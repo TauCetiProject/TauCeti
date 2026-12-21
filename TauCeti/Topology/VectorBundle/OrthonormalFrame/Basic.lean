@@ -430,27 +430,28 @@ basis `b` of `V`. -/
 def orthonormalFrame (y : e.baseSet) : V ≃ₗᵢ[𝕜] E y :=
   b.equiv (e.orthonormalBasis c y) (Equiv.refl ι)
 
-omit [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] in
+omit [FiberBundle F E] [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] in
 /-- The local orthonormal frame sends `v` to the combination of the Gram–Schmidt basis vectors
 with the coordinates of `v` in `b`. -/
 theorem orthonormalFrame_apply (y : e.baseSet) (v : V) :
     e.orthonormalFrame c b y v = ∑ i, ⟪b i, v⟫_𝕜 • e.orthonormalBasis c y i := by
   simp [orthonormalFrame, OrthonormalBasis.equiv_apply, OrthonormalBasis.repr_apply_apply]
 
-omit [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] in
+omit [FiberBundle F E] [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] in
 /-- The inverse of the local orthonormal frame reads a vector of the fibre through its coordinates
 in the Gram–Schmidt basis. -/
 theorem orthonormalFrame_symm_apply (y : e.baseSet) (x : E y) :
     (e.orthonormalFrame c b y).symm x = ∑ i, ⟪e.orthonormalBasis c y i, x⟫_𝕜 • b i := by
   simp [orthonormalFrame, OrthonormalBasis.equiv_apply, OrthonormalBasis.repr_apply_apply]
 
-omit [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] in
+omit [FiberBundle F E] [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] in
 /-- The local orthonormal frame sends the basis `b` to the Gram–Schmidt basis. -/
 @[simp]
 theorem orthonormalFrame_apply_basis (y : e.baseSet) (i : ι) :
     e.orthonormalFrame c b y (b i) = e.orthonormalBasis c y i := by
   simp [orthonormalFrame]
 
+omit [VectorBundle 𝕜 F E] in
 /-- The local orthonormal frame is a continuous local section of the orthonormal frame bundle. -/
 theorem continuous_orthonormalFrame :
     Continuous fun y : e.baseSet ↦
