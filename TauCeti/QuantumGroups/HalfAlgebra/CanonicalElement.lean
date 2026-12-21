@@ -19,9 +19,10 @@ component `f_ν`, which is finite-dimensional, so it has a canonical element
 
 `Θ_ν = ∑_b b* ⊗ b ∈ f_ν ⊗ f_ν`,
 
-where `b` runs over a basis of `f_ν` and `b*` over the dual basis. It is the degree-`ν` part of
-Lusztig's quasi-`R`-matrix before its two factors are placed in the negative and positive halves of
-the quantum group, and the quantum Casimir is built from it.
+where `b` runs over a basis of `f_ν` and `b*` over the dual basis. Lusztig's quasi-`R`-matrix is
+built from these elements by placing the two factors in the two halves of the quantum group; its
+component of degree `ν` also carries a sign and a power of the parameter depending on `ν`, which
+are not part of `Θ_ν`. The quantum Casimir is also built from the `Θ_ν`.
 
 ## Main definitions
 
