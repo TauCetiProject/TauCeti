@@ -107,17 +107,20 @@ private theorem ae_restrict_apply_indicatorConstLp_eq (S : Lp E p μ →L[𝕜] 
       ∀ᵐ x ∂μ, x ∉ s → S f x = 0)
     {s t : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t) (hμt : μ t ≠ ∞)
     (v : E) :
-    S (indicatorConstLp p hs hμs v) =ᵐ[μ.restrict t]
-      s.indicator (S (indicatorConstLp p ht hμt v)) := by
+    S (indicatorConstLp p hs.nullMeasurableSet hμs v) =ᵐ[μ.restrict t]
+      s.indicator (S (indicatorConstLp p ht.nullMeasurableSet hμt v)) := by
   have hμst : μ (s ∩ t) ≠ ∞ := (measure_mono inter_subset_left).trans_lt hμs.lt_top |>.ne
   -- `S (1_{s ∩ t} v)` is the restriction of `S (1_w v)` to `r`, for `{w, r} = {s, t}`.
   have hk {w r : Set α} (hw : MeasurableSet w) (hμw : μ w ≠ ∞) (hr : MeasurableSet r)
       (hwr : s ∩ t = w ∩ r) :
-      S (indicatorConstLp p (hs.inter ht) hμst v) =ᵐ[μ]
-        r.indicator (S (indicatorConstLp p hw hμw v)) := by
+      S (indicatorConstLp p (hs.inter ht).nullMeasurableSet hμst v) =ᵐ[μ]
+        r.indicator (S (indicatorConstLp p hw.nullMeasurableSet hμw v)) := by
     refine S.ae_eq_indicator_apply_of_forall_ae_eq_zero hS hr ?_
-    filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hs.inter ht) (hμs := hμst) (c := v),
-      indicatorConstLp_coeFn (p := p) (hs := hw) (hμs := hμw) (c := v)] with x hx hx'
+    filter_upwards
+      [indicatorConstLp_coeFn (p := p) (hs := (hs.inter ht).nullMeasurableSet) (hμs := hμst)
+        (c := v),
+      indicatorConstLp_coeFn (p := p) (hs := hw.nullMeasurableSet) (hμs := hμw) (c := v)]
+      with x hx hx'
     rw [hx, hwr]
     by_cases hxw : x ∈ w <;> by_cases hxr : x ∈ r <;> simp [hxw, hxr, hx']
   filter_upwards [ae_restrict_mem ht, ae_restrict_of_ae (hk hs hμs ht rfl),
@@ -131,12 +134,13 @@ every `x`. -/
 theorem ae_norm_le_of_forall_apply_indicatorConstLp_ae_eq [SigmaFinite μ]
     [TopologicalSpace.SeparableSpace E] (S : Lp E p μ →L[𝕜] Lp F p μ) {m : α → E →L[𝕜] F}
     (hmS : ∀ (s : Set α) (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (v : E),
-      S (indicatorConstLp p hs hμs v) =ᵐ[μ] fun x ↦ m x (s.indicator (fun _ ↦ v) x)) :
+      S (indicatorConstLp p hs.nullMeasurableSet hμs v) =ᵐ[μ]
+        fun x ↦ m x (s.indicator (fun _ ↦ v) x)) :
     ∀ᵐ x ∂μ, ‖m x‖ ≤ ‖S‖ := by
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   have hv (v : E) : ∀ᵐ x ∂μ, ‖m x v‖ₑ ≤ ‖S‖ₑ * ‖v‖ₑ := by
     have hSs (s : Set α) (hs : MeasurableSet s) (hμs : μ s < ∞) :
-        s.indicator (fun x ↦ m x v) =ᵐ[μ] S (indicatorConstLp p hs hμs.ne v) := by
+        s.indicator (fun x ↦ m x v) =ᵐ[μ] S (indicatorConstLp p hs.nullMeasurableSet hμs.ne v) := by
       filter_upwards [hmS s hs hμs.ne v] with x hx
       by_cases hxs : x ∈ s <;> simp [hx, hxs]
     -- On each set of finite measure, `m · v` agrees with an `Lᵖ` class, so it is a.e. strongly
@@ -170,17 +174,19 @@ variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E]
 private theorem coeFn_apply_indicatorConstLp_ae_eq {ι : Type*} [Fintype ι]
     (b : Module.Basis ι 𝕜 E) (S : Lp E p μ →L[𝕜] Lp F p μ) {t : Set α} (ht : MeasurableSet t)
     (hμt : μ t ≠ ∞) (v : E) :
-    S (indicatorConstLp p ht hμt v) =ᵐ[μ] fun x ↦
-      (∑ i, (b.coord i).toContinuousLinearMap.smulRight (S (indicatorConstLp p ht hμt (b i)) x))
-        v := by
-  have h : S (indicatorConstLp p ht hμt v) =
-      ∑ i, b.repr v i • S (indicatorConstLp p ht hμt (b i)) := by
-    conv_lhs => rw [← b.sum_repr v, ← TauCeti.indicatorConstLpₗ_apply 𝕜, map_sum, map_sum]
+    S (indicatorConstLp p ht.nullMeasurableSet hμt v) =ᵐ[μ] fun x ↦
+      (∑ i, (b.coord i).toContinuousLinearMap.smulRight
+        (S (indicatorConstLp p ht.nullMeasurableSet hμt (b i)) x)) v := by
+  have h : S (indicatorConstLp p ht.nullMeasurableSet hμt v) =
+      ∑ i, b.repr v i • S (indicatorConstLp p ht.nullMeasurableSet hμt (b i)) := by
+    conv_lhs =>
+      rw [← b.sum_repr v, ← TauCeti.indicatorConstLpₗ_apply 𝕜 (hs := ht), map_sum, map_sum]
     simp
   rw [h]
   filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-      fun i ↦ b.repr v i • S (indicatorConstLp p ht hμt (b i)),
-    ae_all_iff.2 fun i ↦ Lp.coeFn_smul (b.repr v i) (S (indicatorConstLp p ht hμt (b i)))]
+      fun i ↦ b.repr v i • S (indicatorConstLp p ht.nullMeasurableSet hμt (b i)),
+    ae_all_iff.2 fun i ↦
+      Lp.coeFn_smul (b.repr v i) (S (indicatorConstLp p ht.nullMeasurableSet hμt (b i)))]
     with x h₁ h₂
   rw [h₁]
   simp [h₂]
@@ -193,7 +199,8 @@ private theorem exists_stronglyMeasurable_forall_apply_indicatorConstLp_ae_eq [S
       ∀ᵐ x ∂μ, x ∉ s → S f x = 0) :
     ∃ m : α → E →L[𝕜] F, StronglyMeasurable m ∧ ∀ (s : Set α) (hs : MeasurableSet s)
       (hμs : μ s ≠ ∞) (v : E),
-      S (indicatorConstLp p hs hμs v) =ᵐ[μ] fun x ↦ m x (s.indicator (fun _ ↦ v) x) := by
+      S (indicatorConstLp p hs.nullMeasurableSet hμs v) =ᵐ[μ]
+        fun x ↦ m x (s.indicator (fun _ ↦ v) x) := by
   classical
   set b := Module.finBasis 𝕜 E
   have hD : ∀ n, MeasurableSet (disjointed (spanningSets μ) n) :=
@@ -203,14 +210,15 @@ private theorem exists_stronglyMeasurable_forall_apply_indicatorConstLp_ae_eq [S
   -- On the `n`-th piece of the partition, the symbol is read off from `S (1_{Dₙ} bᵢ)`.
   obtain ⟨M, hM⟩ : ∃ M : ℕ → α → E →L[𝕜] F, M = fun n x ↦
       ∑ i, (b.coord i).toContinuousLinearMap.smulRight
-        (S (indicatorConstLp p (hD n) (hμD n) (b i)) x) := ⟨_, rfl⟩
+        (S (indicatorConstLp p (hD n).nullMeasurableSet (hμD n) (b i)) x) := ⟨_, rfl⟩
   refine ⟨fun x ↦ M (spanningSetsIndex μ x) x, ?_, fun s hs hμs v ↦ ?_⟩
   · have hMm : StronglyMeasurable (Function.uncurry M) := hM ▸
       stronglyMeasurable_uncurry_of_countable fun n ↦ Finset.stronglyMeasurable_fun_sum _
         fun i _ ↦ ((smulRightL 𝕜 𝕜 𝕜 E F (b.coord i).toContinuousLinearMap).continuous
           |>.comp_stronglyMeasurable (Lp.stronglyMeasurable _))
     exact hMm.comp_measurable ((measurableSet_spanningSetsIndex μ).prodMk measurable_id)
-  have h (n : ℕ) : S (indicatorConstLp p hs hμs v) =ᵐ[μ.restrict (disjointed (spanningSets μ) n)]
+  have h (n : ℕ) : S (indicatorConstLp p hs.nullMeasurableSet hμs v)
+      =ᵐ[μ.restrict (disjointed (spanningSets μ) n)]
       fun x ↦ M (spanningSetsIndex μ x) x (s.indicator (fun _ ↦ v) x) := by
     filter_upwards [ae_restrict_mem (hD n),
       ae_restrict_apply_indicatorConstLp_eq S hS hs hμs (hD n) (hμD n) v,
@@ -251,8 +259,9 @@ theorem exists_forall_ae_eq_apply_of_forall_ae_eq_zero [SigmaFinite μ]
       (isClosed_eq S.continuous M.continuous) f
     rw [Lp.simpleFunc.coe_indicatorConst]
     refine Lp.ext ((hmS s hs hμs.ne v).trans ?_)
-    filter_upwards [hM (indicatorConstLp p hs hμs.ne v),
-      indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs.ne) (c := v)] with x hx hx'
+    filter_upwards [hM (indicatorConstLp p hs.nullMeasurableSet hμs.ne v),
+      indicatorConstLp_coeFn (p := p) (hs := hs.nullMeasurableSet) (hμs := hμs.ne) (c := v)]
+      with x hx hx'
     rw [hx, hx']
   exact fun f ↦ (Lp.ext_iff.1 (key f)).trans (hM f)
 

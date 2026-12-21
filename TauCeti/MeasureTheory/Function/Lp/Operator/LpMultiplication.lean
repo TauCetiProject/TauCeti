@@ -224,8 +224,8 @@ theorem isInvertible_operatorMultiplication_of_comp_eq_id {G : α → E →L[�
   have hu_ne : u ≠ 0 := fun h ↦
     let ⟨x₀, hx₀⟩ := nonempty_of_measure_ne_zero hμt_pos.ne'; absurd (hts x₀ hx₀) (by simp [h])
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  set f := indicatorConstLp p ht hμt_top.ne u
-  set g := indicatorConstLp p ht hμt_top.ne (c * ‖u‖)
+  set f := indicatorConstLp p ht.nullMeasurableSet hμt_top.ne u
+  set g := indicatorConstLp p ht.nullMeasurableSet hμt_top.ne (c * ‖u‖)
   have hf_pos : 0 < ‖f‖ := by
     rw [norm_indicatorConstLp' hp0 hμt_pos.ne']
     exact mul_pos (norm_pos_iff.mpr hu_ne)
@@ -235,8 +235,9 @@ theorem isInvertible_operatorMultiplication_of_comp_eq_id {G : α → E →L[�
       Real.norm_of_nonneg (mul_nonneg hc0 (norm_nonneg u)), mul_assoc]
   have hpoint : ∀ᵐ x ∂μ, ‖g x‖ ≤ ‖operatorMultiplication p A f x‖ := by
     filter_upwards [operatorMultiplication_ae (p := p) A f,
-      indicatorConstLp_coeFn (p := p) (hs := ht) (hμs := hμt_top.ne) (c := u),
-      indicatorConstLp_coeFn (p := p) (hs := ht) (hμs := hμt_top.ne) (c := c * ‖u‖)]
+      indicatorConstLp_coeFn (p := p) (hs := ht.nullMeasurableSet) (hμs := hμt_top.ne) (c := u),
+      indicatorConstLp_coeFn (p := p) (hs := ht.nullMeasurableSet) (hμs := hμt_top.ne)
+        (c := c * ‖u‖)]
       with x hmul hf_ae hg_ae
     rw [hmul, hf_ae, hg_ae]; by_cases hx : x ∈ t
     · simpa [hx, Real.norm_of_nonneg (mul_nonneg hc0 (norm_nonneg u))] using (hts x hx).le
@@ -290,8 +291,8 @@ theorem indicatorMultiplication_congr {t : Set α} (hs : MeasurableSet s)
 /-- Multiplying an `Lᵖ` constant indicator of `t` by the indicator of `s` intersects the sets. -/
 theorem indicatorMultiplication_indicatorConstLp {t : Set α} (hs : MeasurableSet s)
     (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (v : E) :
-    indicatorMultiplication 𝕜 p hs (indicatorConstLp p ht hμt v) =
-      indicatorConstLp p (hs.inter ht)
+    indicatorMultiplication 𝕜 p hs (indicatorConstLp p ht.nullMeasurableSet hμt v) =
+      indicatorConstLp p (hs.inter ht).nullMeasurableSet
         (measure_ne_top_of_subset Set.inter_subset_right hμt) v := by
   rw [indicatorMultiplication_apply]
   exact TauCeti.linftyIndicator_smul_indicatorConstLp hs ht hμt v
@@ -299,8 +300,9 @@ theorem indicatorMultiplication_indicatorConstLp {t : Set α} (hs : MeasurableSe
 /-- Multiplying an `Lᵖ` constant indicator of `s` by the indicator of `s` fixes it. -/
 @[simp] theorem indicatorMultiplication_indicatorConstLp_self (hs : MeasurableSet s)
     (hμs : μ s ≠ ∞) (v : E) :
-    indicatorMultiplication 𝕜 p hs (indicatorConstLp p hs hμs v) = indicatorConstLp p hs hμs v := by
-  rw [indicatorMultiplication_indicatorConstLp]
+    indicatorMultiplication 𝕜 p hs (indicatorConstLp p hs.nullMeasurableSet hμs v) =
+      indicatorConstLp p hs.nullMeasurableSet hμs v := by
+  rw [indicatorMultiplication_indicatorConstLp hs hs]
   simp
 
 /-- If two finite-measure measurable sets induce the same indicator multiplication operator on
@@ -316,11 +318,11 @@ theorem ae_eq_of_indicatorMultiplication_eq [Nontrivial E] {t : Set α}
       (heq : indicatorMultiplication (E := E) (μ := μ) 𝕜 p hu =
         indicatorMultiplication (E := E) (μ := μ) 𝕜 p hw) :
       w ∩ u =ᵐ[μ] u := by
-    have happly := congr($(heq.symm) (indicatorConstLp p hu hμu v))
-    rw [indicatorMultiplication_indicatorConstLp_self, indicatorMultiplication_indicatorConstLp]
-      at happly
-    exact (indicatorConstLp_inj (hw.inter hu)
-      (measure_ne_top_of_subset Set.inter_subset_right hμu) hu hμu hv).mp happly
+    have happly := congr($(heq.symm) (indicatorConstLp p hu.nullMeasurableSet hμu v))
+    rw [indicatorMultiplication_indicatorConstLp_self,
+      indicatorMultiplication_indicatorConstLp hw hu] at happly
+    exact (indicatorConstLp_inj (hw.inter hu).nullMeasurableSet
+      (measure_ne_top_of_subset Set.inter_subset_right hμu) hu.nullMeasurableSet hμu hv).mp happly
   have h1 : t ∩ s =ᵐ[μ] s := hsub hs hμs ht h
   have h2 : s ∩ t =ᵐ[μ] t := hsub ht hμt hs h.symm
   rw [Set.inter_comm] at h1

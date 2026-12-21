@@ -92,7 +92,7 @@ omit [IsFiniteMeasure μ] in
 /-- The bound `‖T 𝟙_s‖ ≤ ‖T‖ μ(s)`, stated against the measure `‖T‖ μ` that dominates the vector
 measure of `T`. -/
 private theorem eNorm_apply_indicatorConstLp_one_le_smul {s : Set S} (hs : MeasurableSet s)
-    (hμs : μ s ≠ ∞) : ‖T (indicatorConstLp 1 hs hμs (1 : 𝕜))‖ₑ ≤ (‖T‖₊ • μ) s :=
+    (hμs : μ s ≠ ∞) : ‖T (indicatorConstLp 1 hs.nullMeasurableSet hμs (1 : 𝕜))‖ₑ ≤ (‖T‖₊ • μ) s :=
   (T.eNorm_apply_indicatorConstLp_one_le hs hμs).trans_eq <| by
     rw [smul_apply, ENNReal.smul_def, smul_eq_mul, eNorm_eq_nnNorm]
 
@@ -101,21 +101,22 @@ open Classical in
 It is countably additive because it is dominated by the finite measure `‖T‖ μ`. -/
 def toVectorMeasure : VectorMeasure S X :=
   VectorMeasure.of_additive_of_le_measure (μ := ‖T‖₊ • μ)
-    (fun s ↦ if hs : MeasurableSet s then T (indicatorConstLp 1 hs (measure_ne_top μ s) 1) else 0)
+    (fun s ↦ if hs : MeasurableSet s then
+      T (indicatorConstLp 1 hs.nullMeasurableSet (measure_ne_top μ s) 1) else 0)
     (fun s ↦ by
       split_ifs with hs
       · exact T.eNorm_apply_indicatorConstLp_one_le_smul hs (measure_ne_top μ s)
       · simp)
     (fun s t hs ht hst ↦ by
       simp only [hs, ht, hs.union ht, dite_true]
-      rw [indicatorConstLp_disjoint_union hs ht (measure_ne_top μ s) (measure_ne_top μ t) hst,
-        map_add])
+      rw [indicatorConstLp_disjoint_union hs.nullMeasurableSet ht.nullMeasurableSet
+        (measure_ne_top μ s) (measure_ne_top μ t) hst, map_add])
     (fun _ hs ↦ by simp [hs])
 
 /-- The vector measure of `T` evaluates `T` on the indicator class of a measurable set. -/
 @[simp]
 theorem toVectorMeasure_apply {s : Set S} (hs : MeasurableSet s) :
-    T.toVectorMeasure s = T (indicatorConstLp 1 hs (measure_ne_top μ s) 1) := by
+    T.toVectorMeasure s = T (indicatorConstLp 1 hs.nullMeasurableSet (measure_ne_top μ s) 1) := by
   -- Mathlib has no evaluation lemma for `of_additive_of_le_measure`, whose values are those of
   -- the given set function, so we unfold it.
   simp [toVectorMeasure, VectorMeasure.of_additive_of_le_measure, hs]
@@ -124,8 +125,8 @@ theorem toVectorMeasure_apply {s : Set S} (hs : MeasurableSet s) :
 vector measure at `s`. -/
 theorem apply_indicatorConstLp_eq_smul_toVectorMeasure {s : Set S} (hs : MeasurableSet s)
     (hμs : μ s ≠ ∞) (c : 𝕜) :
-    T (indicatorConstLp 1 hs hμs c) = c • T.toVectorMeasure s := by
-  rw [toVectorMeasure_apply, ← map_smul, ← TauCeti.indicatorConstLp_eq_smul_one]
+    T (indicatorConstLp 1 hs.nullMeasurableSet hμs c) = c • T.toVectorMeasure s := by
+  rw [toVectorMeasure_apply T hs, ← map_smul, ← TauCeti.indicatorConstLp_eq_smul_one hs]
 
 /-- The vector measure of the zero operator is zero. -/
 @[simp]
@@ -189,8 +190,8 @@ theorem toVectorMeasure_injective :
     Function.Injective (toVectorMeasure : (Lp 𝕜 1 μ →L[𝕜] X) → VectorMeasure S X) := by
   intro T T' h
   refine ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs c ↦ ?_
-  rw [apply_indicatorConstLp_eq_smul_toVectorMeasure,
-    apply_indicatorConstLp_eq_smul_toVectorMeasure, h]
+  rw [apply_indicatorConstLp_eq_smul_toVectorMeasure _ hs,
+    apply_indicatorConstLp_eq_smul_toVectorMeasure _ hs, h]
 
 /-- The vector measure of `T` determines `T`. -/
 @[simp]
@@ -212,8 +213,8 @@ theorem opNNNorm_le_iff_variation_toVectorMeasure_le {C : ℝ≥0} :
     (isClosed_le (by fun_prop) ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp
       continuous_eNorm)) φ
   · intro c s hs hμs
-    rw [Lp.simpleFunc.coe_indicatorConst, apply_indicatorConstLp_eq_smul_toVectorMeasure,
-      eNorm_smul, TauCeti.eNorm_indicatorConstLp_one]
+    rw [Lp.simpleFunc.coe_indicatorConst, apply_indicatorConstLp_eq_smul_toVectorMeasure _ hs,
+      eNorm_smul, TauCeti.eNorm_indicatorConstLp_one hs]
     calc ‖c‖ₑ * ‖T.toVectorMeasure s‖ₑ ≤ ‖c‖ₑ * (C * μ s) := by
           gcongr
           exact (T.toVectorMeasure.eNorm_measure_le_variation s).trans (h s)
@@ -239,7 +240,7 @@ theorem restrict_toVectorMeasure (hs : MeasurableSet s) (T : Lp 𝕜 1 (μ.restr
   ext t ht
   rw [VectorMeasure.restrict_apply _ hs ht, toVectorMeasure_apply _ (ht.inter hs),
     toVectorMeasure_apply _ ht]
-  refine congrArg T (TauCeti.indicatorConstLp_congr_ae _ _ _ _ ?_ _)
+  refine congrArg T (TauCeti.indicatorConstLp_congr_ae (ht.inter hs) ht _ _ ?_ _)
   filter_upwards [ae_restrict_mem hs] with x hx
   simp [hx]
 
@@ -269,8 +270,8 @@ variable {m}
 @[simp]
 theorem integralL1CLM_indicatorConstLp (hm : m.variation ≤ C • μ) {s : Set S}
     (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (c : 𝕜) :
-    m.integralL1CLM 𝕜 hm (indicatorConstLp 1 hs hμs c) = c • m s := by
-  rw [integralL1CLM, ← L1.setToL1_eq_setToL1', L1.setToL1_indicatorConstLp,
+    m.integralL1CLM 𝕜 hm (indicatorConstLp 1 hs.nullMeasurableSet hμs c) = c • m s := by
+  rw [integralL1CLM, ← L1.setToL1_eq_setToL1', L1.setToL1_indicatorConstLp _ hs,
     transpose_lsmul_apply]
 
 /-- The operator `integralL1CLM` is the integral against the vector measure `m`. -/
@@ -295,17 +296,19 @@ theorem norm_integralL1CLM_apply_le (hm : m.variation ≤ C • μ) (φ : Lp �
 indicator class of every measurable set `s` of finite measure to `m s`. -/
 theorem eq_integralL1CLM_iff (hm : m.variation ≤ C • μ) {T : Lp 𝕜 1 μ →L[𝕜] X} :
     T = m.integralL1CLM 𝕜 hm ↔
-      ∀ (s : Set S) (hs : MeasurableSet s) (hμs : μ s ≠ ∞), T (indicatorConstLp 1 hs hμs 1) = m s :=
-  by
-  refine ⟨fun h s hs hμs ↦ by rw [h, integralL1CLM_indicatorConstLp, one_smul], fun h ↦ ?_⟩
+      ∀ (s : Set S) (hs : MeasurableSet s) (hμs : μ s ≠ ∞),
+        T (indicatorConstLp 1 hs.nullMeasurableSet hμs 1) = m s := by
+  refine ⟨fun h s hs hμs ↦ by rw [h, integralL1CLM_indicatorConstLp _ hs, one_smul], fun h ↦ ?_⟩
   refine ContinuousLinearMap.ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs c ↦ ?_
-  rw [integralL1CLM_indicatorConstLp, TauCeti.indicatorConstLp_eq_smul_one, _root_.map_smul,
+  rw [integralL1CLM_indicatorConstLp _ hs, TauCeti.indicatorConstLp_eq_smul_one hs,
+    _root_.map_smul,
     h s hs hμs]
 
 /-- The operator `integralL1CLM` does not depend on the bound used to define it. -/
 theorem integralL1CLM_congr_bound {C' : ℝ≥0} (hm : m.variation ≤ C • μ)
     (hm' : m.variation ≤ C' • μ) : m.integralL1CLM 𝕜 hm = m.integralL1CLM 𝕜 hm' :=
-  (eq_integralL1CLM_iff hm').2 fun s hs hμs ↦ by rw [integralL1CLM_indicatorConstLp, one_smul]
+  (eq_integralL1CLM_iff hm').2 fun s hs hμs ↦ by
+    rw [integralL1CLM_indicatorConstLp _ hs, one_smul]
 
 /-- Integration against the zero vector measure is the zero operator. -/
 @[simp]
@@ -317,19 +320,19 @@ theorem integralL1CLM_zero (h : (0 : VectorMeasure S X).variation ≤ C • μ) 
 theorem integralL1CLM_add {m' : VectorMeasure S X} {C' C'' : ℝ≥0} (hm : m.variation ≤ C • μ)
     (hm' : m'.variation ≤ C' • μ) (hmm' : (m + m').variation ≤ C'' • μ) :
     (m + m').integralL1CLM 𝕜 hmm' = m.integralL1CLM 𝕜 hm + m'.integralL1CLM 𝕜 hm' :=
-  ((eq_integralL1CLM_iff hmm').2 fun s hs hμs ↦ by simp).symm
+  ((eq_integralL1CLM_iff hmm').2 fun s hs hμs ↦ by simp [hs]).symm
 
 /-- Integration against the negative of a vector measure is the negative of the integral. -/
 theorem integralL1CLM_neg {C' : ℝ≥0} (hm : m.variation ≤ C • μ)
     (hm' : (-m).variation ≤ C' • μ) :
     (-m).integralL1CLM 𝕜 hm' = -m.integralL1CLM 𝕜 hm :=
-  ((eq_integralL1CLM_iff hm').2 fun s hs hμs ↦ by simp).symm
+  ((eq_integralL1CLM_iff hm').2 fun s hs hμs ↦ by simp [hs]).symm
 
 /-- Integration against a difference of vector measures is the difference of the integrals. -/
 theorem integralL1CLM_sub {m' : VectorMeasure S X} {C' C'' : ℝ≥0} (hm : m.variation ≤ C • μ)
     (hm' : m'.variation ≤ C' • μ) (hmm' : (m - m').variation ≤ C'' • μ) :
     (m - m').integralL1CLM 𝕜 hmm' = m.integralL1CLM 𝕜 hm - m'.integralL1CLM 𝕜 hm' :=
-  ((eq_integralL1CLM_iff hmm').2 fun s hs hμs ↦ by simp).symm
+  ((eq_integralL1CLM_iff hmm').2 fun s hs hμs ↦ by simp [hs]).symm
 
 /-- Integration against the image of `m` under a bounded operator `L` is `L` composed with the
 integral against `m`. -/
@@ -337,14 +340,14 @@ theorem integralL1CLM_mapRangeL {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 
     [IsBoundedSMul 𝕜 Y] [IsScalarTower ℝ 𝕜 Y] [CompleteSpace Y] (L : X →L[𝕜] Y) {C' : ℝ≥0}
     (hm : m.variation ≤ C • μ) (hLm : (mapRangeL L m).variation ≤ C' • μ) :
     (mapRangeL L m).integralL1CLM 𝕜 hLm = L ∘L m.integralL1CLM 𝕜 hm :=
-  ((eq_integralL1CLM_iff hLm).2 fun s hs hμs ↦ by simp [mapRangeL_apply]).symm
+  ((eq_integralL1CLM_iff hLm).2 fun s hs hμs ↦ by simp [hs, mapRangeL_apply]).symm
 
 /-- Integration against a scalar multiple of a vector measure is the scalar multiple of the
 integral. -/
 theorem integralL1CLM_smul [SMulCommClass 𝕜 𝕜 X] (c : 𝕜) {C' : ℝ≥0} (hm : m.variation ≤ C • μ)
     (hcm : (c • m).variation ≤ C' • μ) :
     (c • m).integralL1CLM 𝕜 hcm = c • m.integralL1CLM 𝕜 hm :=
-  ((eq_integralL1CLM_iff hcm).2 fun s hs hμs ↦ by simp).symm
+  ((eq_integralL1CLM_iff hcm).2 fun s hs hμs ↦ by simp [hs]).symm
 
 end IntegralL1CLM
 
@@ -362,7 +365,8 @@ theorem norm_integralL1CLM_le (hm : m.variation ≤ C • μ) : ‖m.integralL1C
 theorem toVectorMeasure_integralL1CLM [IsFiniteMeasure μ] (hm : m.variation ≤ C • μ) :
     (m.integralL1CLM 𝕜 hm).toVectorMeasure = m := by
   ext s hs
-  rw [ContinuousLinearMap.toVectorMeasure_apply _ hs, integralL1CLM_indicatorConstLp, one_smul]
+  rw [ContinuousLinearMap.toVectorMeasure_apply _ hs, integralL1CLM_indicatorConstLp _ hs,
+    one_smul]
 
 end NontriviallyNormedField
 
@@ -417,12 +421,12 @@ theorem toVectorMeasure_eq_withDensityᵥ_iff {f : S → X} (hf : Integrable f �
       refine toVectorMeasure_injective ?_
       rw [hT]
       ext s hs
-      rw [toVectorMeasure_apply _ hs, hP, TauCeti.integral_indicatorConstLp_one_smul,
+      rw [toVectorMeasure_apply _ hs, hP, TauCeti.integral_indicatorConstLp_one_smul hs,
         withDensityᵥ_apply hf hs]
     intro φ
     rw [hTP, hP]
   · ext s hs
-    rw [toVectorMeasure_apply _ hs, h, TauCeti.integral_indicatorConstLp_one_smul,
+    rw [toVectorMeasure_apply _ hs, h, TauCeti.integral_indicatorConstLp_one_smul hs,
       withDensityᵥ_apply hf hs]
 
 end Density

@@ -93,13 +93,13 @@ theorem isCompactOperator_integralOperatorLp_sum_indicator {ι : Type*} [Fintype
     rintro _ ⟨u, rfl⟩
     refine ⟨fun i ↦ ∫ y, L i y (u y) ∂ν, (integralOperatorLp_eq_iff.2 ?_).symm⟩
     have hΛ : Λ (fun i ↦ ∫ y, L i y (u y) ∂ν) =
-        ∑ i, indicatorConstLp p (hPm i) (hμP i) (∫ y, L i y (u y) ∂ν) := by
+        ∑ i, indicatorConstLp p (hPm i).nullMeasurableSet (hμP i) (∫ y, L i y (u y) ∂ν) := by
       simp [Λ, ind]
     rw [hΛ]
     filter_upwards [Lp.coeFn_finsetSum (μ := μ) (p := p) Finset.univ
-        fun i ↦ indicatorConstLp p (hPm i) (hμP i) (∫ y, L i y (u y) ∂ν),
-      ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hPm i) (hμs := hμP i)
-        (c := ∫ y, L i y (u y) ∂ν)] with x hx hind
+        fun i ↦ indicatorConstLp p (hPm i).nullMeasurableSet (hμP i) (∫ y, L i y (u y) ∂ν),
+      ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := (hPm i).nullMeasurableSet)
+        (hμs := hμP i) (c := ∫ y, L i y (u y) ∂ν)] with x hx hind
     rw [hx, Finset.sum_apply]
     simp only [hind]
     by_cases hxP : ∃ i, x ∈ P i

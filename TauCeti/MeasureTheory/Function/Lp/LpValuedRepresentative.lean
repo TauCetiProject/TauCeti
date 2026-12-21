@@ -104,14 +104,14 @@ theorem dense_integrableRepSubmodule {E : Type*} [NormedAddCommGroup E] [NormedS
   intro Φ
   induction Φ using Lp.induction hp with
   | @indicatorConst c A hA hρA =>
-    rw [Lp.simpleFunc.coe_indicatorConst, ← TauCeti.indicatorConstLpL_apply (𝕜 := ℝ)]
+    rw [Lp.simpleFunc.coe_indicatorConst, ← TauCeti.indicatorConstLpL_apply (𝕜 := ℝ) hA]
     refine map_mem_closure (TauCeti.indicatorConstLpL ℝ p hA hρA.ne).continuous
       (SchwartzMap.denseRange_toLpCLM (F := F) (μ := μ) hr c) ?_
     rintro _ ⟨φ, rfl⟩
-    rw [TauCeti.indicatorConstLpL_apply]
+    rw [TauCeti.indicatorConstLpL_apply hA]
     refine ⟨A.indicator fun _ ↦ φ.toLp s μ,
       (integrable_indicator_iff hA).2 (integrableOn_const hρA.ne eNorm_ne_top), ?_⟩
-    filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hA) (hμs := hρA.ne)
+    filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hA.nullMeasurableSet) (hμs := hρA.ne)
       (c := SchwartzMap.toLpCLM ℝ F r μ φ)] with b hb
     rw [hb]
     by_cases hbA : b ∈ A

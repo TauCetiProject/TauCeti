@@ -86,8 +86,8 @@ theorem separableSpace_of_separableSpace_Lp [Fact (1 ≤ p)] [SeparableSpace (Lp
   · obtain ⟨-, s, hs, hμs0, hμs⟩ := (nontrivial_Lp_iff (E := ℝ) (μ := μ) hp).1 inferInstance
     have hC : 0 < μ.real s ^ (1 / p.toReal) :=
       Real.rpow_pos_of_pos (measureReal_nonneg.lt_of_ne' ((measureReal_ne_zero_iff hμs).2 hμs0)) _
-    refine ⟨indicatorConstLp p hs hμs, Real.toNNReal _, (Real.toNNReal_pos.2 hC).ne',
-      fun a b ↦ ?_⟩
+    refine ⟨indicatorConstLp p hs.nullMeasurableSet hμs, Real.toNNReal _,
+      (Real.toNNReal_pos.2 hC).ne', fun a b ↦ ?_⟩
     rw [dist_indicatorConstLp_eq_dist_mul hp0 hs hμs hμs0, Real.coe_toNNReal _ hC.le, mul_comm]
 
 variable (E p) in
@@ -98,7 +98,7 @@ theorem isSeparable_of_separableSpace_Lp [Fact (1 ≤ p)] [Nontrivial E]
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   obtain ⟨x, hx⟩ := exists_ne (0 : E)
   let F : {s : MeasuredSets μ // μ s ≠ ∞} → Lp E p μ :=
-    fun s ↦ indicatorConstLp p s.val.property s.property x
+    fun s ↦ indicatorConstLp p s.val.property.nullMeasurableSet s.property x
   obtain ⟨D, hDF, hDc, hFD⟩ :=
     (IsSeparable.of_separableSpace (range F)).exists_countable_dense_subset
   obtain ⟨U, -, hUi, hUD⟩ :=
@@ -110,7 +110,7 @@ theorem isSeparable_of_separableSpace_Lp [Fact (1 ≤ p)] [Nontrivial E]
   obtain ⟨d, hdD, hd⟩ := Metric.mem_closure_iff.1 (hFD ⟨s, rfl⟩) δ hδ
   rw [← hUD] at hdD
   obtain ⟨t, htU, rfl⟩ := hdD
-  exact ⟨t, htU, hδε _ _ _ _ hd⟩
+  exact ⟨t, htU, hδε s.val.property _ t.val.property _ hd⟩
 
 /-- **Separability of Bochner spaces.** For `1 ≤ p < ∞`, a nonzero Bochner space `Lᵖ(μ; E)` is
 separable exactly when `E` is separable and the measure `μ` is separable. -/

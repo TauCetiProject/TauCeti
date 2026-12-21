@@ -325,17 +325,17 @@ theorem predictableMeasureExtendLp_indicatorConstLp_Ioc_prod
     (hST : S ≤ T) (s t : ℝ≥0) {A : Set Ω} (hA : MeasurableSet[ℱ s] A)
     {hμ : ℱ.predictableMeasure P S (Ioc s t ×ˢ A) ≠ ∞} (c : E) :
     ℱ.predictableMeasureExtendLp P 𝕜 hST
-        (indicatorConstLp p (measurableSet_predictable_Ioc_prod s t hA) hμ c) =
-      indicatorConstLp p (measurableSet_predictable_Ioc_prod s (min t S) hA)
+        (indicatorConstLp p (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet hμ c) =
+      indicatorConstLp p (measurableSet_predictable_Ioc_prod s (min t S) hA).nullMeasurableSet
         (by rwa [ℱ.predictableMeasure_Ioc_prod P T s (min t S) hA, min_assoc,
           min_eq_left hST, ← ℱ.predictableMeasure_Ioc_prod P S s t hA]) c := by
   let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
   apply Lp.ext
   filter_upwards [ℱ.coeFn_predictableMeasureExtendLp_of_ae_eq P (𝕜 := 𝕜) hST
-    (indicatorConstLp_coeFn (p := p) (hs := measurableSet_predictable_Ioc_prod s t hA)
-      (hμs := hμ) (c := c)),
+    (indicatorConstLp_coeFn (p := p)
+      (hs := (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet) (hμs := hμ) (c := c)),
     indicatorConstLp_coeFn (μ := ℱ.predictableMeasure P T) (p := p)
-      (hs := measurableSet_predictable_Ioc_prod s (min t S) hA)
+      (hs := (measurableSet_predictable_Ioc_prod s (min t S) hA).nullMeasurableSet)
       (hμs := _) (c := c)] with x hx hy
   rw [hx, hy, indicator_indicator, prod_inter_prod, univ_inter, Ioc_inter_Ioc,
     max_eq_right (zero_le : (0 : ℝ≥0) ≤ s), min_comm]
@@ -346,8 +346,8 @@ theorem predictableMeasureExtendLp_indicatorConstLp_Ioc_prod_of_le
     (hA : MeasurableSet[ℱ s] A) {hμ : ℱ.predictableMeasure P S (Ioc s t ×ˢ A) ≠ ∞}
     (c : E) :
     ℱ.predictableMeasureExtendLp P 𝕜 hST
-        (indicatorConstLp p (measurableSet_predictable_Ioc_prod s t hA) hμ c) =
-      indicatorConstLp p (measurableSet_predictable_Ioc_prod s t hA)
+        (indicatorConstLp p (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet hμ c) =
+      indicatorConstLp p (measurableSet_predictable_Ioc_prod s t hA).nullMeasurableSet
         (by rwa [ℱ.predictableMeasure_Ioc_prod_of_le P (ht.trans hST) hA,
           ← ℱ.predictableMeasure_Ioc_prod_of_le P ht hA]) c := by
   simpa only [min_eq_left ht] using
@@ -457,10 +457,10 @@ theorem indicator_Ioc_prod_eq_predictableMeasureExtendLp_sub
 /-- Restriction preserves finite-mass indicator classes. -/
 @[simp]
 theorem predictableMeasureRestrictLp_indicatorConstLp (hST : S ≤ T)
-    {A : Set (ℝ≥0 × Ω)} (hA : MeasurableSet[ℱ.predictable] A)
+    {A : Set (ℝ≥0 × Ω)} (hA : @NullMeasurableSet _ ℱ.predictable A (ℱ.predictableMeasure P T))
     {hμ : ℱ.predictableMeasure P T A ≠ ∞} (c : E) :
     ℱ.predictableMeasureRestrictLp P 𝕜 hST (indicatorConstLp p hA hμ c) =
-      indicatorConstLp p hA
+      indicatorConstLp p (hA.mono (ℱ.predictableMeasure_mono P hST))
         (ne_top_of_le_ne_top hμ (ℱ.predictableMeasure_mono P hST A)) c := by
   apply Lp.ext
   exact (ℱ.coeFn_predictableMeasureRestrictLp P (𝕜 := 𝕜) hST _).trans
