@@ -19,7 +19,7 @@ Let `C` be a category with a shift by an additive commutative group `A`, and let
 
 of `D₁`, the shift of `r`, the isomorphism `shiftFunctorAdd'` and the shift of the inverse of
 `D₀`. With `D₁` and `D₀` Poincaré dualities and `r` a pullback in cohomology, this is how an Umkehr
-map is formed. This file defines it and proves its identity law and two compatibilities:
+map is formed. This file defines it and proves its identity law and three compatibilities:
 
 * `CategoryTheory.Iso.shiftedConjugate_id`: the shifted conjugate of the identity by `D` and `D`
   is the identification of `Y` with its shift by `d - d = 0`;

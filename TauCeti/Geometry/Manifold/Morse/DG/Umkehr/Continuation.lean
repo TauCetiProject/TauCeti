@@ -59,9 +59,10 @@ and over any ring, `ℤ` included, for continuation chain systems signed by orie
 unstable manifolds
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.augment_chain_eq_sum_augment_mul_of_pairSign`).
 
-The hypothesis that `θ` sends the critical points of `f₀` to `y₀` is taken twice, as `hθ₀` for `θ`
-and as `hθφ` for `θ ∘ id`, the two forms in which the Brown model of `f₀` and the continuation
-cocycles along the identity read it.
+The private auxiliary declarations take the hypothesis that `θ` sends the critical points of `f₀`
+to `y₀` a second time, as `hθφ` for `θ ∘ id`, the form in which the continuation cocycles along the
+identity read it; rewriting with their lemmas needs it in that form. The main results take it once,
+as `hθ₀`, and pass `hθ₀` for `hθφ`.
 
 ## Main results
 
@@ -250,14 +251,11 @@ private theorem augmentation_morseBrownModel_comparison_eq_morseContinuationCocy
         (Finsupp.linearCombination (loopChainAlgebra Y y₀ R)
           (hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ₁ K Γ₁ hε₁).comparison
           ((rowFiniteMorseContinuationCocycleId h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
-            hθ₁ C).ν x)) := by
-  rw [morseBrownModel_comparison, morseBrownModel_comparison,
-    CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain, hnorm x (by exact_mod_cast hx),
-    Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp), map_sum]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [cubicalChainModuleAugmentation_smul, ← loopChainAugmentation_def,
-    rowFiniteMorseContinuationCocycleId_ν, loopChainAugmentation_morseContinuationCocycle_ν,
-    CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain]
+            hθ₁ C).ν x)) :=
+  augmentation_morseBrownModel_comparison_eq_of_loopChainAugmentation_eq h₀ h₁ hf₀ hf₁ hc₀ hc₁
+    hdense₀ hdense₁ hθ₀ hθ₁ C K Γ₀ Γ₁ hε₀ hε₁ hnorm _ (fun x r ↦ by
+      rw [rowFiniteMorseContinuationCocycleId_ν, loopChainAugmentation_morseContinuationCocycle_ν])
+    x hx
 
 omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 /-- The Barraud–Cornea cocycles of `S₀` for `id ∘ θ` and for `θ ∘ id` agree. -/
@@ -326,13 +324,15 @@ private theorem nonempty_parametrizedCocycle_morseDirectCocycle_id_morseContinua
 
 omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 /-- The Barraud–Cornea cochain cocycle of `S₀` for `θ ∘ id` is the image of the one for `θ` under
-`C_*(Ω id)`. -/
+`C_*(Ω id)`: `map_loopChainMap_barraudCorneaCochainCocycle` at the identity of `Y`, stated for
+`θ ∘ id` and `hθφ`, the form in which `ContinuationCocycle.ofEq_ν` rewrites
+`morseContinuationCochainCocycleId`. -/
 private theorem barraudCorneaCochainCocycle_comp_id_eq_map_id :
     hX₀.barraudCorneaCochainCocycle (θ := θ.comp (ContinuousMap.id M)) hf₀ hdense₀ hθφ hc₀ S₀ =
       (hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map
-        (loopChainMap R (ContinuousMap.id Y) (ContinuousMap.id_apply y₀)) := by
-  rw [loopChainMap_id, TwistingCocycle.map_id]
-  rfl
+        (loopChainMap R (ContinuousMap.id Y) (ContinuousMap.id_apply y₀)) :=
+  (hX₀.map_loopChainMap_barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ (ContinuousMap.id Y)
+    (ContinuousMap.id_apply y₀) S₀).symm
 
 /-- The cochain continuation cocycle of `C`, followed by the Kronecker cocycle into the image of the
 Barraud–Cornea cochain cocycle of `S₀` under `C_*(Ω id)`: the target of the cochain continuation
@@ -402,23 +402,25 @@ theorem nonempty_homotopy_dgMorseCochainPullbackHom_id_dgMorseCochainContinuatio
     (𝓕 : DGLocalSystem Y y₀ R) :
     Nonempty (Homotopy
       (hX₀.dgMorseCochainPullbackHom (ContinuousMap.id M) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
-        hθ₀ hθφ hθ₁ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T 𝓕)
+        hθ₀ hθ₀ hθ₁ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T 𝓕)
       (hX₀.dgMorseCochainContinuationHom (ContinuousMap.id M) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-          hdense₁ hθφ hθ₁ C 𝓕 ≫
+          hdense₁ hθ₀ hθ₁ C 𝓕 ≫
         (hX₀.dgMorseCochainComplexFunctor hf₀ hdense₀ hθ₀ hc₀ S₀).map
           ((DGLocalSystem.pullbackId R).inv.app 𝓕))) := by
   obtain ⟨η⟩ := nonempty_parametrizedCocycle_morseDirectCocycle_id_morseContinuationCocycle h₀ h₁
-    hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ₁ H Tm T C K Γ₀ Γ₁ hε₀ hε₁ hnormT hnormC
+    hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₀ hθ₁ H Tm T C K Γ₀ Γ₁ hε₀ hε₁ hnormT hnormC
   refine ⟨(Homotopy.ofEq (dgMorseCochainPullbackHom_def ..)).trans
-    ((((morseDirectCochainParametrizedCocycleId h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ₁ H
+    ((((morseDirectCochainParametrizedCocycleId h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₀ hθ₁ H
       Tm T C η).homotopy 𝓕.isDGRightModule).compRight _).symm.trans (Homotopy.ofEq ?_))⟩
-  rw [dgMorseCochainContinuationHom_def, dgMorseCochainComplexFunctor_map,
-    morseContinuationCochainCocycleId, ContinuationCocycle.continuationHom_comp]
+  rw [hX₀.dgMorseCochainContinuationHom_def (ContinuousMap.id M) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+      hdense₁ hθ₀ hθ₁ C 𝓕, dgMorseCochainComplexFunctor_map,
+    morseContinuationCochainCocycleId.eq_1 h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₀ hθ₁ C,
+    ContinuationCocycle.continuationHom_comp]
   -- The objects of the composites are the twisted complexes behind the DG Morse cochain complexes,
   -- which `rw` does not unfold, so the last steps are chained as terms.
   exact (Category.assoc _ _ _).trans (whisker_eq _
     (ContinuationCocycle.continuationHom_ofEq_comp_twistedCochainComplexRestrictScalarsObjIso_inv _
-      (barraudCorneaCochainCocycle_comp_id_eq_map_id hf₀ hc₀ hdense₀ hθ₀ hθφ) 𝓕))
+      (barraudCorneaCochainCocycle_comp_id_eq_map_id hf₀ hc₀ hdense₀ hθ₀ hθ₀) 𝓕))
 
 include K Γ₀ Γ₁ hε₀ hε₁ in
 /-- **The DG Morse cochain pullback along the identity between two Morse functions is the cochain
@@ -438,13 +440,13 @@ theorem homologyMap_dgMorseCochainPullbackHom_id_eq_dgMorseCochainContinuationHo
           NormalizedCubicalChain.augment _ R (Γ₁.chain r 0))
     (𝓕 : DGLocalSystem Y y₀ R) (n : ℤ) :
     homologyMap (hX₀.dgMorseCochainPullbackHom (ContinuousMap.id M) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
-        hdense₀ hdense₁ hθ₀ hθφ hθ₁ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T 𝓕) n =
+        hdense₀ hdense₁ hθ₀ hθ₀ hθ₁ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T 𝓕) n =
       homologyMap (hX₀.dgMorseCochainContinuationHom (ContinuousMap.id M) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
-          hdense₀ hdense₁ hθφ hθ₁ C 𝓕) n ≫
+          hdense₀ hdense₁ hθ₀ hθ₁ C 𝓕) n ≫
         homologyMap ((hX₀.dgMorseCochainComplexFunctor hf₀ hdense₀ hθ₀ hc₀ S₀).map
           ((DGLocalSystem.pullbackId R).inv.app 𝓕)) n :=
   ((nonempty_homotopy_dgMorseCochainPullbackHom_id_dgMorseCochainContinuationHom_of_augment_eq h₀ h₁
-    hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ₁ H Tm T C K Γ₀ Γ₁ hε₀ hε₁ hnormT hnormC
+    hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ H Tm T C K Γ₀ Γ₁ hε₀ hε₁ hnormT hnormC
       𝓕).some.homologyMap_eq n).trans (homologyMap_comp _ _ n)
 
 include K Γ₀ Γ₁ hε₀ hε₁ in
@@ -469,7 +471,7 @@ theorem homologyMap_dgMorseComplexUmkehrHom_id_eq_dgMorseComplexContinuationHom_
           NormalizedCubicalChain.augment _ R (Γ₁.chain r 0))
     (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ) :
     homologyMap (hX₀.dgMorseComplexUmkehrHom (ContinuousMap.id M) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-        hdense₁ hθ₀ hθφ hθ₁ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T 𝓕) k =
+        hdense₁ hθ₀ hθ₀ hθ₁ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T 𝓕) k =
       homologyMap ((hX₁.neg hf₁).dgMorseComplexContinuationHom (.id M) (hX₀.neg hf₀) (h₁.neg hf₁)
           (h₀.neg hf₀) hf₁.neg hf₀.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
@@ -494,8 +496,8 @@ theorem homologyMap_dgMorseComplexUmkehrHom_id_eq_dgMorseComplexContinuationHom_
             ((Module.finrank ℝ E : ℤ) - Module.finrank ℝ E) (sub_self _)).inv.app _) k := by
   obtain ⟨hP⟩ :=
     nonempty_homotopy_dgMorseCochainPullbackHom_id_dgMorseCochainContinuationHom_of_augment_eq h₀ h₁
-      hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ₁ H Tm T C K Γ₀ Γ₁ hε₀ hε₁ hnormT hnormC 𝓕
-  rw [dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθφ)]
+      hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ H Tm T C K Γ₀ Γ₁ hε₀ hε₁ hnormT hnormC 𝓕
+  rw [dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθ₀)]
   refine ((hP.shiftedConjugate _ _).homologyMap_eq k).trans ?_
   congr 1
   -- Conjugating by the Poincaré dualities, the identification of coefficients passes through the
@@ -551,7 +553,7 @@ theorem homologyMap_dgMorseComplexUmkehrHom_id_eq_dgMorseComplexContinuationHom 
       (fun x ↦ hX₁.morseLatourCellBoundary c₁ x) Γ₁ μ₁)
     (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ) :
     homologyMap (hX₀.dgMorseComplexUmkehrHom (ContinuousMap.id M) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-        hdense₁ hθ₀ hθφ hθ₁ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T 𝓕) k =
+        hdense₁ hθ₀ hθ₀ hθ₁ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T 𝓕) k =
       homologyMap ((hX₁.neg hf₁).dgMorseComplexContinuationHom (.id M) (hX₀.neg hf₀) (h₁.neg hf₁)
           (h₀.neg hf₀) hf₁.neg hf₀.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
@@ -576,7 +578,7 @@ theorem homologyMap_dgMorseComplexUmkehrHom_id_eq_dgMorseComplexContinuationHom 
             ((Module.finrank ℝ E : ℤ) - Module.finrank ℝ E) (sub_self _)).inv.app _) k :=
   have hφ : IsMorseSmaleMap hX₀ hX₁ (ContinuousMap.id M) := isMorseSmaleMap_id_iff.2 hp
   homologyMap_dgMorseComplexUmkehrHom_id_eq_dgMorseComplexContinuationHom_of_augment_eq h₀ h₁ hf₀
-    hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ₁ H Tm T C K Γ₀ Γ₁ hε₀ hε₁
+    hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ H Tm T C K Γ₀ Γ₁ hε₀ hε₁
     (fun _ ↦ hφ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₀ h₁ hf₀ hf₁ hc₀ hc₁ T Γ₀ Γ₁ hT
       hμT hμ₀ hΓ₀ hμ₁ hΓ₁)
     (fun _ ↦ hφ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₀ h₁ hf₀ hf₁ hc₀ hc₁ C Γ₀ Γ₁ hC
@@ -617,7 +619,7 @@ theorem homologyMap_dgMorseComplexUmkehrHom_id_eq_dgMorseComplexContinuationHom_
       NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) = (𝔬₁.augmentationSign x : R))
     (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ) :
     homologyMap (hX₀.dgMorseComplexUmkehrHom (ContinuousMap.id M) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-        hdense₁ hθ₀ hθφ hθ₁ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T 𝓕) k =
+        hdense₁ hθ₀ hθ₀ hθ₁ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T 𝓕) k =
       homologyMap ((hX₁.neg hf₁).dgMorseComplexContinuationHom (.id M) (hX₀.neg hf₀) (h₁.neg hf₁)
           (h₀.neg hf₀) hf₁.neg hf₀.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
@@ -641,7 +643,7 @@ theorem homologyMap_dgMorseComplexUmkehrHom_id_eq_dgMorseComplexContinuationHom_
           (shiftFunctorZero' (CochainComplex (ModuleCat R) ℤ)
             ((Module.finrank ℝ E : ℤ) - Module.finrank ℝ E) (sub_self _)).inv.app _) k :=
   homologyMap_dgMorseComplexUmkehrHom_id_eq_dgMorseComplexContinuationHom_of_augment_eq h₀ h₁ hf₀
-    hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ₁ H Tm T C K Γ₀ Γ₁ hε₀ hε₁
+    hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ H Tm T C K Γ₀ Γ₁ hε₀ hε₁
     (fun _ ↦ IsMorseSmalePair.augment_chain_eq_sum_augment_mul_of_pairSign hp h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hT
       Γ₀ Γ₁ hΓ₀ hΓ₁)
     (fun _ ↦ IsMorseSmalePair.augment_chain_eq_sum_augment_mul_of_pairSign hp h₀ h₁ hf₀ C 𝔬₀ 𝔬₁ hC
