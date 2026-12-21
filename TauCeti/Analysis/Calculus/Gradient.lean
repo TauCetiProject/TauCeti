@@ -91,6 +91,9 @@ chain rule for the gradient of a real profile composed with a real function.
   `f' • g'` when `f` has derivative `f'` at `g x` and `g` has gradient `g'` at `x`.
 * `TauCeti.inner_fderiv_gradient`: over `ℝ`,
   `⟪fderiv ℝ (∇ f) x v, w⟫ = iteratedFDeriv ℝ 2 f x ![v, w]`.
+* `DifferentiableAt.inner_gradient_inner_gradient_eq`: over `ℝ`, wherever `∇ u` is differentiable
+  at `x`, `⟪∇ u x, ∇ (fun y ↦ ⟪y, ∇ u y⟫_ℝ) x⟫_ℝ = ‖∇ u x‖ ^ 2 +`
+  `⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ / 2`.
 * `TauCeti.fderiv_apply_neg_gradient`: over `ℝ`, `fderiv ℝ f x (-∇ f x) = -‖∇ f x‖ ^ 2`, with
   `TauCeti.fderiv_apply_neg_gradient_nonpos` and `TauCeti.mul_norm_neg_gradient_le_neg_fderiv`:
   `f` is nonincreasing along `-∇ f`, and decreases at a rate at least `c ‖-∇ f x‖` where
@@ -557,6 +560,33 @@ theorem _root_.ContDiffAt.fderiv_gradient_apply {E : Type*} [NormedAddCommGroup 
     fderiv_clm_apply_const_apply
       ((hu.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero)]
   exact hu.isSymmSndFDerivAt (by norm_num) e v
+
+/-- **The pointwise Rellich identity.** Wherever `∇ u` is differentiable at `x`,
+`⟪∇ u x, ∇ (fun y ↦ ⟪y, ∇ u y⟫_ℝ) x⟫_ℝ = ‖∇ u x‖ ^ 2 + ⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ / 2`,
+by symmetry of the Hessian (`TauCeti.isSymmetric_of_hasFDerivAt_gradient`). -/
+theorem _root_.DifferentiableAt.inner_gradient_inner_gradient_eq {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {u : E → ℝ} {x : E}
+    (hd : DifferentiableAt ℝ (∇ u) x) :
+    ⟪∇ u x, ∇ (fun y ↦ ⟪y, ∇ u y⟫_ℝ) x⟫_ℝ =
+      ‖∇ u x‖ ^ 2 + ⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ / 2 := by
+  have hw : HasFDerivAt (fun y ↦ ‖∇ u y‖ ^ 2) _ x := hd.hasFDerivAt.norm_sq
+  by_cases h0 : ∇ u x = 0
+  · rw [h0, inner_zero_left, norm_zero, zero_pow two_ne_zero, zero_add, inner_gradient_right,
+      hw.fderiv]
+    simp [h0]
+  have hdiff : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ u y := by
+    filter_upwards [hd.continuousAt.eventually (eventually_ne_nhds h0)] with y hy
+    exact by_contra fun h ↦ hy (gradient_eq_zero_iff.2 (fderiv_zero_of_not_differentiableAt h))
+  have hP : HasFDerivAt (fun y ↦ ⟪y, ∇ u y⟫_ℝ) _ x :=
+    (hasFDerivAt_id x).inner ℝ hd.hasFDerivAt
+  have hsym := isSymmetric_of_hasFDerivAt_gradient hdiff hd.hasFDerivAt (∇ u x) x
+  rw [inner_gradient_right, inner_gradient_right, hP.fderiv, hw.fderiv]
+  simp only [id_eq, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+    ContinuousLinearMap.id_apply, fderivInnerCLM_apply, inner_self_eq_norm_sq_to_K,
+    RCLike.ofReal_real_eq_id, conj_trivial, smul_apply, coe_innerSL_apply, nsmul_eq_mul,
+    Nat.cast_ofNat, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, mul_div_cancel_left₀]
+  rw [real_inner_comm _ x, add_comm]
+  exact congrArg (‖∇ u x‖ ^ 2 + ·) hsym
 
 /-- Over `ℝ`, a function decreases along its negative gradient at the rate `‖∇ f x‖ ^ 2`:
 `fderiv ℝ f x (-∇ f x) = -‖∇ f x‖ ^ 2`. No differentiability assumption is needed. -/
