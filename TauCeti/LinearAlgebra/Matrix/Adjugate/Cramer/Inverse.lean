@@ -33,8 +33,8 @@ kernel `range A`, and `G` is a right inverse of `A` when `A` is surjective and a
 when `A` is injective.
 
 Over `ℚ`, for an integer matrix `A` of rank `r` with entries of absolute value at most `M`, this
-gives a generalized inverse `δ⁻¹ S` and the projection `δ⁻¹ Π = 1 - δ⁻¹ S A` onto `ker A`, with
-`δ ≠ 0` and `S`, `Π` integer matrices, all with entries at most `r! Mʳ`
+gives a generalized inverse `δ⁻¹ S` and the projection `δ⁻¹ T = 1 - δ⁻¹ S A` onto `ker A`, with
+`δ ≠ 0` and `S`, `T` integer matrices, all with entries at most `r! Mʳ`
 (`Matrix.exists_int_generalizedInverse`). These are the projections and sections with explicit
 heights that effective linear algebra over `ℚ` builds on.
 
@@ -382,8 +382,8 @@ theorem abs_minorAdjugate_apply_le_of_det_ne_zero {A : Matrix m n ℤ} {M : ℤ}
 
 /-- **Generalized inverses with bounded entries.** Let `A` be an integer matrix of rank `r` over
 `ℚ` whose entries have absolute value at most `M`. There are a nonzero integer `δ` and integer
-matrices `S` and `Π`, all with entries of absolute value at most `r! Mʳ`, such that over `ℚ` the
-matrix `δ⁻¹ S` is a generalized inverse of `A` (`A (δ⁻¹ S) A = A`) and `δ⁻¹ Π = 1 - δ⁻¹ S A` is an
+matrices `S` and `T`, all with entries of absolute value at most `r! Mʳ`, such that over `ℚ` the
+matrix `δ⁻¹ S` is a generalized inverse of `A` (`A (δ⁻¹ S) A = A`) and `δ⁻¹ T = 1 - δ⁻¹ S A` is an
 idempotent with range the kernel of `A`. -/
 theorem exists_int_generalizedInverse [Fintype m] [Fintype n] [DecidableEq n]
     (A : Matrix m n ℤ) {M : ℤ} (hA : ∀ i j, |A i j| ≤ M) :
@@ -401,7 +401,7 @@ theorem exists_int_generalizedInverse [Fintype m] [Fintype n] [DecidableEq n]
       LinearMap.range ((δ : ℚ)⁻¹ • T.map (Int.cast : ℤ → ℚ)).mulVecLin =
         LinearMap.ker (A.map (Int.cast : ℤ → ℚ)).mulVecLin := by
   classical
-  -- `δ` is a nonzero `r × r` minor of `A`, `S` its minor adjugate, and the columns of `Π` are
+  -- `δ` is a nonzero `r × r` minor of `A`, `S` its minor adjugate, and the columns of `T` are
   -- Cramer kernel vectors.
   set B := A.map (Int.cast : ℤ → ℚ) with hB
   set r := B.rank
@@ -418,7 +418,7 @@ theorem exists_int_generalizedInverse [Fintype m] [Fintype n] [DecidableEq n]
     rw [minorInv, hdetB, Ring.inverse_eq_inv']
     congr 1
     exact ((Int.castRingHom ℚ).map_minorAdjugate A P Q).symm
-  -- The cast of `Π` is `δ • (1 - G * B)`.
+  -- The cast of `T` is `δ • (1 - G * B)`.
   have hT : (of fun k l ↦ A.cramerKerVec P Q l k).map (Int.cast : ℤ → ℚ) =
       ((A.submatrix P Q).det : ℚ) • (1 - B.minorInv P Q * B) := by
     rw [← hdetB, det_smul_one_sub_minorInv_mul hPQ.isUnit]
