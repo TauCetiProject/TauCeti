@@ -10,22 +10,27 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
 /-!
 # Nearest-point projection onto the imaginary axis
 
-The nearest point to `z : ℍ` on the imaginary axis has height `‖(z : ℂ)‖`. In the
-formula for the hyperbolic cosine of the distance, the excess over the value at this
-height is a square divided by a positive denominator.
-
-The reverse triangle inequality bounds the Euclidean distance between the projections,
-and the projected heights are at least the original heights. The vertical distance formula
-then gives the contraction of the arclength coordinate.
+The unique point on the imaginary axis closest to `z : ℍ` is `i‖(z : ℂ)‖`, at hyperbolic
+distance `arsinh (|z.re| / z.im)`. Both the projection and its arclength coordinate
+`log ‖(z : ℂ)‖` are 1-Lipschitz. In collar length estimates, after moving a lifted cuff
+to the imaginary axis, these results give the distance to the cuff and bound the arclength
+displacement between projected endpoints by the length of the curve joining them.
 
 ## Main declarations
 
-* `UpperHalfPlane.imaginaryAxisProjection` sends `z` to `i ‖(z : ℂ)‖`.
+* `UpperHalfPlane.imaginaryAxisProjection` and `UpperHalfPlane.coe_imaginaryAxisProjection`
+  give the projection `z ↦ i‖(z : ℂ)‖`.
+* `UpperHalfPlane.imaginaryAxisProjection_eq_self_iff` characterizes the fixed points of the
+  projection, and `UpperHalfPlane.imaginaryAxisProjection_imaginaryAxisProjection` gives its
+  idempotence.
+* `UpperHalfPlane.cosh_dist_of_re_eq_zero` and `UpperHalfPlane.cosh_dist_imaginaryAxisProjection`
+  compute the hyperbolic cosine of the distance to an axis point and to the projection.
 * `UpperHalfPlane.dist_imaginaryAxisProjection_le` gives the minimizing property.
 * `UpperHalfPlane.dist_eq_dist_imaginaryAxisProjection_iff` characterizes equality.
 * `UpperHalfPlane.dist_imaginaryAxisProjection` computes the distance to the axis.
-* `UpperHalfPlane.lipschitzWith_log_norm` gives the contraction of the projected
-  arclength coordinate.
+* `TauCeti.UpperHalfPlane.lipschitzWith_imaginaryAxisProjection` and
+  `TauCeti.UpperHalfPlane.lipschitzWith_log_norm` give the 1-Lipschitz bounds for the projection
+  and its arclength coordinate.
 
 ## References
 
@@ -41,6 +46,8 @@ public section
 
 noncomputable section
 
+open scoped UpperHalfPlane
+
 namespace UpperHalfPlane
 
 /-- The nearest point to `z` on the imaginary axis, at height `‖(z : ℂ)‖`. -/
@@ -55,9 +62,32 @@ theorem re_imaginaryAxisProjection (z : ℍ) : z.imaginaryAxisProjection.re = 0 
 theorem im_imaginaryAxisProjection (z : ℍ) : z.imaginaryAxisProjection.im = ‖(z : ℂ)‖ := by
   simp [imaginaryAxisProjection]
 
-/-- The hyperbolic cosine of the distance to an axis point equals its minimum plus the
-squared height difference divided by twice the product of the heights. -/
-private theorem cosh_dist_of_re_eq_zero (z : ℍ) {w : ℍ} (hw : w.re = 0) :
+/-- The complex coordinate of the imaginary-axis projection. -/
+@[simp]
+theorem coe_imaginaryAxisProjection (z : ℍ) :
+    (z.imaginaryAxisProjection : ℂ) = (‖(z : ℂ)‖ : ℂ) * Complex.I := by
+  rw [imaginaryAxisProjection, coe_mk, Complex.mk_eq_add_mul_I, Complex.ofReal_zero, zero_add]
+
+/-- The projection fixes a point exactly when the point lies on the imaginary axis. -/
+@[simp]
+theorem imaginaryAxisProjection_eq_self_iff (z : ℍ) :
+    z.imaginaryAxisProjection = z ↔ z.re = 0 := by
+  refine ⟨fun h ↦ h ▸ z.re_imaginaryAxisProjection, fun hz ↦ ?_⟩
+  refine ext_re_im (z.re_imaginaryAxisProjection.trans hz.symm) ?_
+  rw [im_imaginaryAxisProjection]
+  simpa only [coe_im, abs_of_pos z.im_pos] using (Complex.abs_im_eq_norm.mpr hz).symm
+
+/-- The imaginary-axis projection is idempotent. -/
+@[simp]
+theorem imaginaryAxisProjection_imaginaryAxisProjection (z : ℍ) :
+    z.imaginaryAxisProjection.imaginaryAxisProjection = z.imaginaryAxisProjection :=
+  (imaginaryAxisProjection_eq_self_iff _).mpr z.re_imaginaryAxisProjection
+
+/-- If `w.re = 0`, then
+`Real.cosh (dist z w) = ‖(z : ℂ)‖ / z.im + (w.im - ‖(z : ℂ)‖) ^ 2 / (2 * z.im * w.im)`.
+The square compares the heights of `w` and the projection, and the denominator uses the heights
+of `z` and `w`. -/
+theorem cosh_dist_of_re_eq_zero (z : ℍ) {w : ℍ} (hw : w.re = 0) :
     Real.cosh (dist z w) =
       ‖(z : ℂ)‖ / z.im + (w.im - ‖(z : ℂ)‖) ^ 2 / (2 * z.im * w.im) := by
   have hnorm : z.re ^ 2 + z.im ^ 2 = ‖(z : ℂ)‖ ^ 2 := by
@@ -67,7 +97,9 @@ private theorem cosh_dist_of_re_eq_zero (z : ℍ) {w : ℍ} (hw : w.re = 0) :
   field_simp [z.im_ne_zero, w.im_ne_zero]
   ring
 
-private theorem cosh_dist_imaginaryAxisProjection (z : ℍ) :
+/-- The hyperbolic cosine of the distance to the projection is the ratio of the projection height
+to the original height. -/
+theorem cosh_dist_imaginaryAxisProjection (z : ℍ) :
     Real.cosh (dist z z.imaginaryAxisProjection) = ‖(z : ℂ)‖ / z.im := by
   simpa using cosh_dist_of_re_eq_zero z (re_imaginaryAxisProjection z)
 
@@ -100,22 +132,30 @@ theorem dist_imaginaryAxisProjection (z : ℍ) :
 
 private theorem dist_imaginaryAxisProjection_le_dist (z w : ℍ) :
     dist z.imaginaryAxisProjection w.imaginaryAxisProjection ≤ dist z w := by
-  have hre : ((z.imaginaryAxisProjection : ℂ) - (w.imaginaryAxisProjection : ℂ)).re = 0 := by
-    simp
-  have hnorm := (Complex.abs_im_eq_norm.mpr hre).symm
-  simp only [Complex.sub_im, coe_im, im_imaginaryAxisProjection] at hnorm
+  have hre : (z.imaginaryAxisProjection : ℂ).re = (w.imaginaryAxisProjection : ℂ).re := by
+    simp only [coe_re, re_imaginaryAxisProjection]
   apply (Real.cosh_strictMonoOn.le_iff_le dist_nonneg dist_nonneg).mp
-  simp only [cosh_dist, Complex.dist_eq, im_imaginaryAxisProjection, hnorm]
+  simp only [cosh_dist, Complex.dist_of_re_eq hre, coe_im, im_imaginaryAxisProjection]
   gcongr
-  · exact abs_norm_sub_norm_le (z : ℂ) (w : ℂ)
+  · simpa only [Complex.dist_eq] using dist_norm_norm_le (z : ℂ) (w : ℂ)
   · exact Complex.im_le_norm (z : ℂ)
   · exact Complex.im_le_norm (w : ℂ)
+
+end UpperHalfPlane
+
+namespace TauCeti.UpperHalfPlane
+
+/-- The nearest-point projection onto the imaginary axis is 1-Lipschitz. -/
+theorem lipschitzWith_imaginaryAxisProjection :
+    LipschitzWith 1 UpperHalfPlane.imaginaryAxisProjection :=
+  LipschitzWith.mk_one UpperHalfPlane.dist_imaginaryAxisProjection_le_dist
 
 /-- The arclength coordinate of the imaginary-axis projection is 1-Lipschitz. -/
 theorem lipschitzWith_log_norm : LipschitzWith 1 (fun z : ℍ ↦ Real.log ‖(z : ℂ)‖) := by
   refine LipschitzWith.of_dist_le_mul fun z w ↦ ?_
-  have haxis := dist_of_re_eq (z.re_imaginaryAxisProjection.trans w.re_imaginaryAxisProjection.symm)
-  simpa only [haxis, im_imaginaryAxisProjection, NNReal.coe_one, one_mul] using
-    dist_imaginaryAxisProjection_le_dist z w
+  have haxis := UpperHalfPlane.dist_of_re_eq
+    (z.re_imaginaryAxisProjection.trans w.re_imaginaryAxisProjection.symm)
+  simpa only [haxis, UpperHalfPlane.im_imaginaryAxisProjection] using
+    lipschitzWith_imaginaryAxisProjection.dist_le_mul z w
 
-end UpperHalfPlane
+end TauCeti.UpperHalfPlane
