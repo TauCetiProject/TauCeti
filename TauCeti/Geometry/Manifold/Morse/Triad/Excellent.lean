@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.PartitionOfUnity.LocallyConstant
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 import TauCeti.Geometry.Manifold.Morse.ScalarComposition
-import TauCeti.Topology.Algebra.Order.InjectiveAffine
+import TauCeti.Topology.Algebra.Ring.InjectiveAffine
 
 /-!
 # Separating critical values: the existence of excellent functions
@@ -22,7 +22,9 @@ A function is excellent (`TauCeti.IsExcellent`) when it is Morse on the interior
 distinct values at its critical points. This file shows that, on a compact manifold, any function
 with finitely many critical points can be made injective on its critical set by an arbitrarily
 small perturbation, without moving the critical points or changing the function near them other
-than by adding a constant. Consequently excellent functions exist and are dense.
+than by adding a constant. Consequently excellent functions exist and are dense on compact
+boundaryless manifolds, and excellent triad functions exist near any triad function which is Morse
+on the interior.
 
 **The perturbation.** Let `F` be the finite critical set of `f`, number its points by an injection
 `a`, and choose a smooth function `ψ` equal to the constant `a q` near each critical point `q` and
@@ -31,7 +33,7 @@ to `0` near a prescribed closed set `C` disjoint from `F`
 function `g_t` is `f` plus the constant `t * a q`, so `q` is still a critical point, nondegenerate
 if it was, with value `f q + t * a q`. Away from a neighbourhood of `F` the function `f` has no
 critical point, and on a compact manifold this is an open condition in the weak Whitney topology
-(`TauCeti.isOpen_setOf_forall_mfderiv_eq_zero_imp`), so for small `t` the function `g_t` has no
+(`TauCeti.isOpen_setOf_forall_mfderiv_eq_zero_imp_mem`), so for small `t` the function `g_t` has no
 new critical point. For all small nonzero `t` the values `f q + t * a q` are pairwise distinct
 (`TauCeti.eventually_nhdsNE_injective_add_mul`), and `t ↦ g_t` is continuous
 (`ContMDiff.continuous_manifoldWeakWhitney`), so such a `t` can be chosen with `g_t` in any
@@ -99,17 +101,15 @@ private theorem eventually_add_smul_mem_and_criticalPoints_subset (f ψ : C^∞�
     (f.contMDiff.comp contMDiff_snd).add (contMDiff_fst.smul (ψ.contMDiff.comp contMDiff_snd))
   have hc : Continuous fun t : ℝ ↦ f + t • ψ :=
     ContMDiff.continuous_manifoldWeakWhitney (I' := 𝓘(ℝ)) hG
-  -- Having no critical point in the compact set `Oᶜ` is an open condition.
-  have hopen := isOpen_setOf_forall_mfderiv_eq_zero_imp (I := I) (J := 𝓘(ℝ)) (n := ∞)
-    (by simp) hO.isClosed_compl.isCompact (U := (∅ : Set (M × ℝ))) isOpen_empty
-  have hfO' : f ∈ {h : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ | ∀ x ∈ Oᶜ, mfderiv I 𝓘(ℝ) h x = 0 →
-      (x, h x) ∈ (∅ : Set (M × ℝ))} := fun x hx hx0 ↦
-    hx (hfO (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx0))
+  -- Having all critical points in `O` is an open condition.
+  have hopen := isOpen_setOf_forall_mfderiv_eq_zero_imp_mem (I := I) (J := 𝓘(ℝ)) (N := ℝ) (n := ∞)
+    (by simp) hO
+  have hfO' : f ∈ {h : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ | ∀ x, mfderiv I 𝓘(ℝ) h x = 0 → x ∈ O} :=
+    fun x hx0 ↦ hfO (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx0)
   have h := hc.tendsto 0
   rw [zero_smul, add_zero] at h
   filter_upwards [h.eventually (inter_mem h𝒰 (hopen.mem_nhds hfO'))] with t ht
-  exact ⟨ht.1, fun x hx ↦ by_contra fun hxO ↦
-    ht.2 x hxO (mem_criticalPoints_iff_mfderiv_eq_zero.1 hx)⟩
+  exact ⟨ht.1, fun x hx ↦ ht.2 x (mem_criticalPoints_iff_mfderiv_eq_zero.1 hx)⟩
 
 /-- **Separating critical values.** On a compact manifold, let `f` be a smooth function with
 finitely many critical points and `C` a closed set containing none of them. In every weak Whitney
@@ -183,11 +183,9 @@ theorem IsTriadFunction.exists_isTriadFunction_isExcellent {V₀ V₁ : Set M}
     (hm : IsMorseOn I f (I.interior M)) {𝒰 : Set C^∞⟮I, M; 𝓘(ℝ), ℝ⟯} (h𝒰 : 𝒰 ∈ 𝓝 f) :
     ∃ g ∈ 𝒰, IsTriadFunction I V₀ V₁ g ∧ IsExcellent I g ∧
       tsupport (fun y ↦ g y - f y) ⊆ (I.boundary M)ᶜ := by
-  have hfin : (criticalPoints I f).Finite := by
-    simpa using finite_criticalPoints_inter_of_forall_isManifoldNondegenerateCriticalPoint
-      (f.contMDiff.of_le (by simp)) isCompact_univ fun x hx ↦
-        hm.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-          (hf.criticalPoints_subset_interior hx.1) hx.1
+  have hfin : (criticalPoints I f).Finite :=
+    hm.finite_criticalPoints_of_subset (f.contMDiff.of_le (by simp))
+      hf.criticalPoints_subset_interior
   -- Having all critical values in `(0, 1)` is an open condition.
   have hopen := isOpen_setOf_forall_mfderiv_eq_zero_imp (I := I) (J := 𝓘(ℝ)) (n := ∞)
     (by simp) (isCompact_univ (X := M)) ((isOpen_Ioo (a := (0 : ℝ)) (b := 1)).preimage
@@ -202,27 +200,28 @@ theorem IsTriadFunction.exists_isTriadFunction_isExcellent {V₀ V₁ : Set M}
       (inter_mem h𝒰 (hopen.mem_nhds hf𝒲))
   have hgf {x : M} (hx : x ∈ I.boundary M) : g x = f x :=
     sub_eq_zero.1 (image_eq_zero_of_notMem_tsupport (f := fun y ↦ g y - f y) fun h ↦ hsupp h hx)
-  refine ⟨g, hg𝒰, ?_, ⟨isMorseOn_iff.2 ⟨g.contMDiff.contMDiffOn, fun x hx h0 ↦ ?_⟩, hinj⟩,
-    hsupp⟩
+  refine ⟨g, hg𝒰, ?_, ⟨(isMorseOn_iff_criticalPoints_of_subset_interior subset_rfl).2
+    ⟨g.contMDiff.contMDiffOn, fun x hx hc ↦ ?_⟩, hinj⟩, hsupp⟩
   · refine (isTriadFunction_iff_mapsTo_criticalPoints_Ioo hV g.contMDiff
       (fun x hx ↦ (hgf (hV ▸ Or.inl hx)).trans (hf.apply_eq_zero_iff.2 hx))
       (fun x hx ↦ (hgf (hV ▸ Or.inr hx)).trans (hf.apply_eq_one_iff.2 hx))).2 fun x hx ↦ ?_
     exact hg𝒲 x (mem_univ x) (mem_criticalPoints_iff_mfderiv_eq_zero.1 hx)
-  · -- At an interior point the chart derivative is the manifold derivative, so `x` is critical.
-    have hd := ((mdifferentiableAt_iff g x).mp (g.contMDiff.mdifferentiableAt (by simp))).2
-    simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-      Function.id_comp] at hd
-    have hc := (mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_differentiableAt
-      (hd.differentiableAt (range_mem_nhds_isInteriorPoint hx))).2 h0
-    rw [hcrit] at hc
+  · rw [hcrit] at hc
     exact hnd x hc (hm.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hx hc)
 
 variable [I.Boundaryless]
 
+omit [FiniteDimensional ℝ E] in
 /-- **Excellent functions are dense.** On a compact boundaryless finite-dimensional Hausdorff
 manifold, the smooth functions which are Morse and take pairwise distinct values at their critical
 points are dense in the weak Whitney topology. -/
 theorem dense_setOf_isExcellent : Dense {f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ | IsExcellent I f} := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · -- On the empty manifold every function is excellent.
+    convert dense_univ using 1
+    exact eq_univ_of_forall fun f ↦
+      isExcellent_of_criticalPoints_eq_empty f.contMDiff (eq_empty_of_isEmpty _)
+  have := FiniteDimensional.of_locallyCompact_manifold M I
   refine fun f ↦ mem_closure_iff_nhds.2 fun 𝒰 h𝒰 ↦ ?_
   obtain ⟨𝒱, h𝒱𝒰, h𝒱o, hf𝒱⟩ := mem_nhds_iff.1 h𝒰
   obtain ⟨f', hf'𝒱, hf'⟩ := (dense_setOf_isMorse (I := I) (M := M) (n := ⊤)).inter_open_nonempty
@@ -235,11 +234,13 @@ theorem dense_setOf_isExcellent : Dense {f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ | I
   rw [hcrit] at hx
   exact hnd x hx (hf'.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hx)
 
+omit [FiniteDimensional ℝ E] in
 /-- **Excellent functions exist** on a compact boundaryless finite-dimensional Hausdorff manifold:
 there is a smooth Morse function taking pairwise distinct values at its critical points. -/
 theorem exists_isExcellent : ∃ f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯, IsExcellent I f :=
   dense_setOf_isExcellent.nonempty_iff.2 ⟨ContMDiffMap.const 0⟩
 
+omit [FiniteDimensional ℝ E] in
 /-- **Closed manifolds carry excellent triad functions.** A compact boundaryless
 finite-dimensional Hausdorff manifold `X` is the triad `(X; ∅, ∅)`, and it carries an excellent
 triad function for it: a smooth Morse function with values in `(0, 1)` taking pairwise distinct
