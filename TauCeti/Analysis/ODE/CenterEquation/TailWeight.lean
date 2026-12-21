@@ -43,7 +43,9 @@ This file constructs that weight and proves its basic estimates. The **tail weig
 * For `c > 0`, and `γ` nonvanishing on `(a, ∞)`, it is positive (`TauCeti.tailWeight_pos`).
 * It is as smooth as `γ` when `γ` does not vanish on `[a, ∞)` (`TauCeti.contDiff_tailWeight`);
   in particular it is continuous (`TauCeti.continuous_tailWeight`) and, for a `C¹` velocity,
-  locally Lipschitz (`TauCeti.locallyLipschitz_tailWeight`).
+  locally Lipschitz (`TauCeti.locallyLipschitz_tailWeight`). On a tail `(b, ∞)` with
+  `a + 1 ≤ b` it is continuous wherever `γ` is continuous and nonzero there
+  (`TauCeti.continuousOn_tailWeight`).
 * Under the fold estimate `‖γ‖ ≍ s⁻²` it grows like `s²` (`TauCeti.isTheta_tailWeight`), so
   `σ ≍ (1 + s)²` at `+∞`, and its square root grows like `s` (`TauCeti.isTheta_sqrt_tailWeight`);
   the lower bound `s⁻² = O(‖γ‖)` alone gives `σ = O(s²)` and `σ^{1/2} = O(s)`
@@ -159,6 +161,13 @@ theorem continuous_tailWeight (hγ : Continuous γ) (hne : ∀ s ≥ a, γ s ≠
       Real.smoothTransition.continuous.comp (continuous_sub_right a)
     exact ((continuous_const.sub hχ).mul continuous_const).continuousAt.add (hχ.continuousAt.mul
       (hγ.continuousAt.norm.inv₀ (norm_ne_zero_iff.2 (hne s h))))
+
+/-- On a tail `(b, ∞)` with `a + 1 ≤ b`, where `γ` is continuous and does not vanish, the tail
+weight `‖γ‖⁻¹` is continuous. -/
+theorem continuousOn_tailWeight {b : ℝ} (hab : a + 1 ≤ b) (hγ : ContinuousOn γ (Ioi b))
+    (hne : ∀ s ∈ Ioi b, γ s ≠ 0) : ContinuousOn (tailWeight γ c a) (Ioi b) :=
+  (hγ.norm.inv₀ fun s hs ↦ norm_ne_zero_iff.2 (hne s hs)).congr fun s (hs : b < s) ↦
+    tailWeight_of_add_one_le (hab.trans hs.le)
 
 /-- The tail weight is eventually nonnegative at `+∞`. -/
 theorem tailWeight_eventually_nonneg : 0 ≤ᶠ[atTop] tailWeight γ c a := by

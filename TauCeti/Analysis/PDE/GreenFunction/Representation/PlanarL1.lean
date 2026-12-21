@@ -71,7 +71,7 @@ public section
 namespace TauCeti
 
 open ContinuousLinearMap InnerProductSpace Laplacian Metric MeasureTheory Set Filter Topology
-open scoped Convolution Distributions ENNReal
+open scoped Convolution ContDiff Distributions ENNReal
 
 variable {c : ℂ} {R : ℝ}
 
@@ -245,7 +245,7 @@ theorem coeFn_integral_smul_planarGreenKernelDiskL1 {ν : Measure ℂ} [SFinite 
 /-- **Green potentials of measures on a disc as `L¹` functions.** Let `ν` be a measure on `ℂ`,
 finite on the disc `D`. The `L¹(D)`-valued integral of `y ↦ 1_D(y) G(y, ·)` against `ν` is the
 Green potential `x ↦ ∫_D G(y, x) dν(y)` of the restriction of `ν` to `D`. -/
-theorem coeFn_integral_planarGreenKernelDiskL1 {ν : Measure ℂ} (hν : ν (ball c R) ≠ ∞) :
+theorem coeFn_integral_planarGreenKernelDiskL1 {ν : Measure ℂ} (hν : ν (ball c R) ≠ ⊤) :
     ⇑(∫ y, planarGreenKernelDiskL1 c R y ∂ν) =ᵐ[volume.restrict (ball c R)]
       fun x ↦ ∫ y in ball c R, planarGreenKernelDisk c R y x ∂ν := by
   -- The integrand vanishes outside `D`, so only the finite measure `ν.restrict D` matters.
@@ -267,39 +267,38 @@ variable {Ω : TopologicalSpace.Opens ℂ} {u : ℂ → ℝ} {ν : Measure Ω} [
 
 /-- **The mollified Riesz measures converge against the disc kernel in `L¹`.** Let `u` be locally
 integrable on an open `Ω` containing the closed disc `closedBall c R`, with distributional
-Laplacian a measure `ν` on `Ω` that is finite on compact sets. If the kernels `ρ i` are eventually
-smooth, nonnegative and of integral `1`, and their supports shrink to `0`, then the `L¹(D)`-valued
-integrals `∫ Δ(ρ i ⋆ u)(y) 1_D(y) G(y, ·) dy` converge to `∫ 1_D(y) G(y, ·) dν(y)`. -/
+Laplacian a measure `ν` on `Ω` that is finite on compact sets. If the smooth nonnegative kernels
+`ρ i` of integral `1` have supports shrinking to `0`, then the `L¹(D)`-valued integrals
+`∫ Δ(ρ i ⋆ u)(y) 1_D(y) G(y, ·) dy` converge to `∫ 1_D(y) G(y, ·) dν(y)`. -/
 theorem tendsto_integral_laplacian_convolution_smul_planarGreenKernelDiskL1
     (hu : LocallyIntegrableOn u Ω)
     (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : ℂ → ℝ) x • u x = ∫ t, (φ : ℂ → ℝ) t ∂ν)
-    (hΩ : closedBall c R ⊆ Ω) (hρd : ∀ᶠ i in l, ContDiff ℝ (⊤ : ℕ∞) (ρ i))
+    (hΩ : closedBall c R ⊆ Ω) (hρc : ∀ᶠ i in l, ContDiff ℝ ∞ (ρ i))
     (hρ0 : ∀ᶠ i in l, ∀ x, 0 ≤ ρ i x) (hρ1 : ∀ᶠ i in l, ∫ x, ρ i x = 1)
     (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets) :
     Tendsto (fun i ↦ ∫ y, Δ (ρ i ⋆[lsmul ℝ ℝ, volume] u) y •
       planarGreenKernelDiskL1 c R y) l (𝓝 (∫ t, planarGreenKernelDiskL1 c R t ∂ν)) :=
   tendsto_integral_laplacian_convolution_smul hu huν (continuous_planarGreenKernelDiskL1 c R)
     (hasCompactSupport_planarGreenKernelDiskL1 c R)
-    ((tsupport_planarGreenKernelDiskL1_subset c R).trans hΩ) hρd hρ0 hρ1 hρs
+    ((tsupport_planarGreenKernelDiskL1_subset c R).trans hΩ) hρc hρ0 hρ1 hρs
 
 /-- **The Green potentials of the mollified Riesz measures converge in `L¹` of a disc.** Let `u` be
 locally integrable on an open `Ω` containing the closed disc `closedBall c R`, with distributional
-Laplacian a measure `ν` on `Ω` that is finite on compact sets. If the kernels `ρ i` are eventually
-smooth, nonnegative and of integral `1`, and their supports shrink to `0`, then the Green
-potentials `x ↦ ∫_D G(y, x) Δ(ρ i ⋆ u)(y) dy` converge in `L¹(D)` to the Green potential
+Laplacian a measure `ν` on `Ω` that is finite on compact sets. If the smooth nonnegative kernels
+`ρ i` of integral `1` have supports shrinking to `0`, then the Green potentials
+`x ↦ ∫_D G(y, x) Δ(ρ i ⋆ u)(y) dy` converge in `L¹(D)` to the Green potential
 `x ↦ ∫_D G(y, x) dν(y)` of `ν` on `D`. -/
 theorem tendsto_setIntegral_abs_setIntegral_planarGreenKernelDisk_mul_laplacian_convolution_sub
     (hu : LocallyIntegrableOn u Ω)
     (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : ℂ → ℝ) x • u x = ∫ t, (φ : ℂ → ℝ) t ∂ν)
-    (hΩ : closedBall c R ⊆ Ω) (hρd : ∀ᶠ i in l, ContDiff ℝ (⊤ : ℕ∞) (ρ i))
+    (hΩ : closedBall c R ⊆ Ω) (hρc : ∀ᶠ i in l, ContDiff ℝ ∞ (ρ i))
     (hρ0 : ∀ᶠ i in l, ∀ x, 0 ≤ ρ i x) (hρ1 : ∀ᶠ i in l, ∫ x, ρ i x = 1)
     (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets) :
     Tendsto (fun i ↦ ∫ x in ball c R, |(∫ y in ball c R, planarGreenKernelDisk c R y x *
         Δ (ρ i ⋆[lsmul ℝ ℝ, volume] u) y) -
         ∫ t in ((↑) : Ω → ℂ) ⁻¹' ball c R, planarGreenKernelDisk c R t x ∂ν|) l (𝓝 0) := by
   have h := tendsto_iff_dist_tendsto_zero.1
-    (tendsto_integral_laplacian_convolution_smul_planarGreenKernelDiskL1 hu huν hΩ hρd hρ0 hρ1
-      hρs)
+    (tendsto_integral_laplacian_convolution_smul_planarGreenKernelDiskL1 hu huν hΩ hρc hρ0 hρ1 hρs)
   -- The limit is the `L¹(D)`-valued integral against the image of `ν` in `ℂ`, which is finite on
   -- the disc.
   have hval : AEMeasurable ((↑) : Ω → ℂ) ν := measurable_subtypeVal.aemeasurable
@@ -309,14 +308,14 @@ theorem tendsto_setIntegral_abs_setIntegral_planarGreenKernelDisk_mul_laplacian_
   have hK : IsCompact (((↑) : Ω → ℂ) ⁻¹' closedBall c R) := by
     rw [Subtype.isCompact_iff, image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x, hΩ hx⟩, rfl⟩]
     exact isCompact_closedBall c R
-  have hfin : ν.map (↑) (ball c R) ≠ ∞ := by
+  have hfin : ν.map (↑) (ball c R) ≠ ⊤ := by
     rw [Measure.map_apply measurable_subtypeVal measurableSet_ball]
     exact ((measure_mono (preimage_mono ball_subset_closedBall)).trans_lt hK.measure_lt_top).ne
-  -- Once the kernels are small, the mollification has continuous Laplacian on the closed disc, so
-  -- that Laplacian is integrable on the disc.
+  -- Once the kernels are small, the mollification is smooth on a neighbourhood of the closed disc,
+  -- so its Laplacian is integrable on the disc.
   refine h.congr' ?_
   filter_upwards [eventually_continuousOn_laplacian_convolution Ω.isOpen hu
-    (isCompact_closedBall c R) hΩ (hρd.mono fun i hi ↦ hi.of_le (by simp)) hρs] with i hcont
+    (isCompact_closedBall c R) hΩ (hρc.mono fun _ h ↦ h.of_le (by simp)) hρs] with i hcont
   rw [hmap, L1.dist_eq_integral_dist]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_integral_smul_planarGreenKernelDiskL1

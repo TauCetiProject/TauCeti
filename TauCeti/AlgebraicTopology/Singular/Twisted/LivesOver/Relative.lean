@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LivesOver.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.OpenEmbedding
+import TauCeti.AlgebraicTopology.Singular.Twisted.HomotopyInvariance.Relative
 
 /-!
 # Classes with local coefficients living over the fundamental class of a base with boundary
@@ -48,6 +49,12 @@ homology. A class `α` of it **lives over the fundamental class at `b ∈ U`, re
   (`TauCeti.LocalCoefficientSystem.LivesOverFundamentalClassRel.of_twistedLocalHomologyMap`);
   in particular `α` does when its image in the base does
   (`TauCeti.LocalCoefficientSystem.LivesOverFundamentalClassRel.of_twistedLocalHomologyMap_proj`).
+  For a system `K' = p'*L` pulled back from the base, the converse holds when `σ` has a left
+  inverse over `B` up to a homotopy through maps over `B`
+  (`livesOverFundamentalClassRel_twistedLocalHomologyMap_iff_of_homotopicWith`, in the namespace
+  `TauCeti.LocalCoefficientSystem`), in particular for a fibre homotopy equivalence
+  (`TauCeti.FiberHomotopyEquiv.livesOverFundamentalClassRel_twistedLocalHomologyMap_iff`): such a
+  homotopy is a homotopy of maps of pairs, and transport along it in `p*L` is trivial.
 * **Constant coefficients.** For a constant system with fibre `N`, twisted homology is ordinary
   homology with coefficients in `N`, and under this identification the notion is the untwisted
   `TauCeti.LivesOverFundamentalClassRel`
@@ -206,6 +213,102 @@ theorem LivesOverFundamentalClassRel.of_twistedLocalHomologyMap_proj {B : TopCat
     ((pullback p.hom).obj L).LivesOverFundamentalClassRel p hb α :=
   .of_twistedLocalHomologyMap p (Function.id_comp _) hα
 
+/-- For maps `σ : E ⟶ E'` and `τ : E' ⟶ E` over `B` such that `τ ∘ σ` is homotopic to the identity
+through maps over `B`, the map `σ_*` on `Hₖ(E, E ∖ p⁻¹(U); σ*(p'*L))`, followed by the
+identification of `p'*L` with its pullback along `τ ≫ σ` and by `τ_*`, is the identity. -/
+private theorem twistedLocalHomologyMap_comp_twistedLocalHomologyMap_eq_id {E' B : TopCat.{v}}
+    {p : E ⟶ B} {p' : E' ⟶ B} (L : LocalCoefficientSystem.{u, v, max v w} R B) {σ : E ⟶ E'}
+    (hσ : ⇑p' ∘ ⇑σ = ⇑p) {τ : E' ⟶ E}
+    (H : (τ.hom.comp σ.hom).HomotopyWith (ContinuousMap.id E) fun f ↦ p.hom.comp f = p.hom)
+    {U : Set B} (hσU : σ ⁻¹' (p' ⁻¹' U) ⊆ p ⁻¹' U) (hτU : τ ⁻¹' (p ⁻¹' U) ⊆ p' ⁻¹' U)
+    (eK : (pullback p'.hom).obj L =
+      (pullback τ.hom).obj ((pullback σ.hom).obj ((pullback p'.hom).obj L))) (k : ℕ) :
+    ((pullback p'.hom).obj L).twistedLocalHomologyMap σ hσU k ≫
+        (TopPair.ofSubset ((p' ⁻¹' U)ᶜ : Set E')).twistedHomologyCoefficientMap (eqToHom eK) k ≫
+          ((pullback σ.hom).obj ((pullback p'.hom).obj L)).twistedLocalHomologyMap τ hτU k =
+      𝟙 _ := by
+  let M := (pullback σ.hom).obj ((pullback p'.hom).obj L)
+  have hU (t : unitInterval) : MapsTo (fun x ↦ H (t, x)) (p ⁻¹' U)ᶜ (p ⁻¹' U)ᶜ :=
+    mapsTo_preimage_homotopyWith H Uᶜ t
+  have hστU : MapsTo (σ ≫ τ) (p ⁻¹' U)ᶜ (p ⁻¹' U)ᶜ := fun x hx ↦ H.apply_zero x ▸ hU 0 hx
+  have h₁ : MapsTo (𝟙 E : E ⟶ E) (p ⁻¹' U)ᶜ (p ⁻¹' U)ᶜ := fun _ hx ↦ hx
+  let Hp : TopPair.Homotopy (TopPair.ofSubsetMap (σ ≫ τ) hστU) (TopPair.ofSubsetMap (𝟙 E) h₁) :=
+    TopPair.ofSubsetHomotopy H.toHomotopy fun t _ hx ↦ hU t hx
+  have hfst (q : unitInterval × E) : Hp.fst q = H q := TopPair.ofSubsetHomotopy_fst_apply _ _ q
+  have eM : M = (pullback (TopPair.Hom.fst (TopPair.ofSubsetMap (𝟙 E) h₁)).hom).obj M := by
+    rw [TopPair.ofSubsetMap_fst]
+    exact (pullback_obj_id E M).symm
+  -- Write `τ_* ∘ σ_*` as `(σ ≫ τ)_*`, and that as the transport along the homotopy followed by the
+  -- map of the identity.
+  rw [twistedLocalHomologyMap_naturality_assoc, twistedLocalHomologyMap_comp,
+    twistedLocalHomologyMap_def, TopPair.twistedHomologyMap_congr M
+      (f' := TopPair.ofSubsetMap (σ ≫ τ) hστU) (by rw [TopPair.ofSubsetMap_fst]; rfl) k,
+    TopPair.Homotopy.twistedHomologyMap_eq_comp Hp M k,
+    ← TopPair.twistedHomologyCoefficientMap_comp_assoc]
+  -- The coefficient systems of these maps agree with the expected ones only up to unfolding the
+  -- ambient components of the maps of pairs, so the remaining compositions are merged by `erw`.
+  erw [← TopPair.twistedHomologyCoefficientMap_comp_assoc,
+    ← TopPair.twistedHomologyCoefficientMap_comp_assoc]
+  refine (congrArg (fun Φ ↦ (TopPair.ofSubset ((p ⁻¹' U)ᶜ : Set E)).twistedHomologyCoefficientMap
+    Φ k ≫ TopPair.twistedHomologyMap (TopPair.ofSubsetMap (𝟙 E) h₁) M k)
+    (?_ : _ = eqToHom eM)).trans ?_
+  · -- Transport along the homotopy in `M`, a system pulled back from `B`, is trivial: the
+    -- homotopy moves points only inside the fibres of `p`.
+    have hM : M = (pullback p.hom).obj L := (pullback_obj_comp σ.hom p'.hom L).symm.trans
+      (congrArg (fun g ↦ (pullback g).obj L) (ContinuousMap.ext (congrFun hσ)))
+    have hq (t : unitInterval) (x : E) :
+        p (Hp.fst (t, x)) = p ((TopPair.Hom.fst (TopPair.ofSubsetMap (σ ≫ τ) hστU)) x) := by
+      rw [hfst, TopPair.ofSubsetMap_fst_apply, apply_homotopyWith H t x]
+      exact (apply_homotopyWith H 0 x).symm.trans (congrArg p (H.apply_zero x))
+    have h : (pullback (TopPair.Hom.fst (TopPair.ofSubsetMap (σ ≫ τ) hστU)).hom).obj M =
+        (pullback (TopPair.Hom.fst (TopPair.ofSubsetMap (𝟙 E) h₁)).hom).obj M :=
+      ((congrArg (fun g : E ⟶ E ↦ (pullback g.hom).obj M) (TopPair.ofSubsetMap_fst _ _)).trans
+        ((pullback_obj_comp σ.hom τ.hom M).trans (congrArg (pullback σ.hom).obj eK.symm))).trans eM
+    rw [eqToHom_map, pullbackHomotopyIso_hom_app_eq_eqToHom Hp.fst p.hom L hM hq h]
+    simp only [eqToHom_trans]
+    -- The last two identifications meet at `(σ ≫ τ)*M` written in two ways, which agree only up to
+    -- unfolding `TopPair.ofSubsetMap`, so they are merged by unification.
+    exact eqToHom_trans _ _
+  · rw [TopPair.twistedHomologyCoefficientMap_comp_twistedHomologyMap_of_eq_id _
+      (TopPair.ofSubsetMap_id h₁) eM rfl k, eqToHom_refl, TopPair.twistedHomologyCoefficientMap_id]
+
+/-- **Maps over the base with a left inverse up to fibrewise homotopy preserve and reflect classes
+living over the fundamental class, relative to the interior, with pulled-back coefficients.** Let
+`σ : E ⟶ E'` and `τ : E' ⟶ E` be maps over `B`, with `σ ≫ p' = p` and `τ ≫ p = p'`, such that
+`τ ∘ σ` is homotopic to the identity of `E` through maps over `B`, and let `L` be a local system on
+`B`. Then the image of `α ∈ Hₖ(E, E ∖ p⁻¹(U); σ*(p'*L))` in `Hₖ(E', E' ∖ p'⁻¹(U); p'*L)` lives over
+the fundamental class at `b ∈ U` for `p'` exactly when `α` lives over the fundamental class at `b`
+for `p`. -/
+theorem livesOverFundamentalClassRel_twistedLocalHomologyMap_iff_of_homotopicWith
+    {E' B : TopCat.{v}} {p : E ⟶ B} {p' : E' ⟶ B} (L : LocalCoefficientSystem.{u, v, max v w} R B)
+    (σ : E ⟶ E') (hσ : σ ≫ p' = p) (τ : E' ⟶ E) (hτ : τ ≫ p = p')
+    (hστ : (τ.hom.comp σ.hom).HomotopicWith (ContinuousMap.id E) fun f ↦ p.hom.comp f = p.hom)
+    {U : Set B} {b : B} (hb : b ∈ U) {k : ℕ}
+    (α : ((pullback σ.hom).obj ((pullback p'.hom).obj L)).twistedLocalHomology (p ⁻¹' U) k) :
+    ((pullback p'.hom).obj L).LivesOverFundamentalClassRel p' hb
+        ((((pullback p'.hom).obj L).twistedLocalHomologyMap σ
+          (by rw [← preimage_comp, ← TopCat.coe_comp, hσ]) k).hom α) ↔
+      ((pullback σ.hom).obj ((pullback p'.hom).obj L)).LivesOverFundamentalClassRel p hb α := by
+  have hσ' : ⇑p' ∘ ⇑σ = ⇑p := congrArg (fun g : E ⟶ B ↦ ⇑g) hσ
+  have hτ' : ⇑p ∘ ⇑τ = ⇑p' := congrArg (fun g : E' ⟶ B ↦ ⇑g) hτ
+  refine ⟨fun h ↦ h.of_twistedLocalHomologyMap σ hσ', fun hα ↦ ?_⟩
+  obtain ⟨H⟩ := hστ
+  -- `p'*L` is its own pullback along `τ ≫ σ`, which lies over `B`.
+  have eK : (pullback p'.hom).obj L =
+      (pullback τ.hom).obj ((pullback σ.hom).obj ((pullback p'.hom).obj L)) :=
+    (congrArg (fun g ↦ (pullback g).obj L) (ContinuousMap.ext fun x ↦
+      (congrArg (· x) hτ').symm.trans (congrArg (· (τ x)) hσ').symm :
+        p'.hom = p'.hom.comp (σ.hom.comp τ.hom))).trans
+      ((pullback_obj_comp _ _ L).trans (pullback_obj_comp τ.hom σ.hom _))
+  have hσU : σ ⁻¹' (p' ⁻¹' U) ⊆ p ⁻¹' U := by rw [← preimage_comp, hσ']
+  have hτU : τ ⁻¹' (p ⁻¹' U) ⊆ p' ⁻¹' U := by rw [← preimage_comp, hτ']
+  -- `α` is the image under `τ_*` of the image of `σ_* α`, so `τ` pulls living over back to it.
+  have hα' := congrArg (fun φ ↦ φ.hom α)
+    (twistedLocalHomologyMap_comp_twistedLocalHomologyMap_eq_id L hσ' H hσU hτU eK k)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.id_apply] at hα'
+  rw [← hα'] at hα
+  exact (hα.of_twistedLocalHomologyMap τ hτ').of_twistedHomologyCoefficientMap (eqToHom eK)
+
 end LivesOverRel
 
 section Constant
@@ -234,3 +337,33 @@ theorem livesOverFundamentalClassRel_constantFunctor_iff (N : ModuleCat.{v} R) (
 end Constant
 
 end TauCeti.LocalCoefficientSystem
+
+namespace TauCeti.FiberHomotopyEquiv
+
+open LocalCoefficientSystem
+
+variable {R : Type u} [Ring R] {E E' B : TopCat.{v}} {p : E ⟶ B} {p' : E' ⟶ B}
+
+/-- **A fibre homotopy equivalence preserves and reflects classes living over the fundamental
+class, relative to the interior, with pulled-back coefficients.** For a fibre homotopy equivalence
+`Φ` from `p : E ⟶ B` to `p' : E' ⟶ B` and a local system `L` on `B`, the image under `Φ` of a
+class `α ∈ Hₖ(E, E ∖ p⁻¹(U); Φ*(p'*L))` in `Hₖ(E', E' ∖ p'⁻¹(U); p'*L)` lives over the
+fundamental class at `b ∈ U` for `p'` exactly when `α` lives over the fundamental class at `b` for
+`p`. -/
+theorem livesOverFundamentalClassRel_twistedLocalHomologyMap_iff
+    (Φ : FiberHomotopyEquiv p.hom p'.hom) (L : LocalCoefficientSystem.{u, v, max v w} R B)
+    {U : Set B} {b : B} (hb : b ∈ U) {k : ℕ}
+    (α : ((LocalCoefficientSystem.pullback Φ.toFun).obj
+      ((LocalCoefficientSystem.pullback p'.hom).obj L)).twistedLocalHomology (p ⁻¹' U) k) :
+    ((LocalCoefficientSystem.pullback p'.hom).obj L).LivesOverFundamentalClassRel p' hb
+        ((((LocalCoefficientSystem.pullback p'.hom).obj L).twistedLocalHomologyMap
+          (TopCat.ofHom Φ.toFun) (S := p ⁻¹' U) (T := p' ⁻¹' U)
+          (fun x hx ↦ (congrArg (· ∈ U) (ContinuousMap.congr_fun Φ.comp_toFun x)).mp hx)
+          k).hom α) ↔
+      ((LocalCoefficientSystem.pullback Φ.toFun).obj
+        ((LocalCoefficientSystem.pullback p'.hom).obj L)).LivesOverFundamentalClassRel p hb α :=
+  livesOverFundamentalClassRel_twistedLocalHomologyMap_iff_of_homotopicWith L
+    (TopCat.ofHom Φ.toFun) (TopCat.hom_ext Φ.comp_toFun) (TopCat.ofHom Φ.invFun)
+    (TopCat.hom_ext Φ.comp_invFun) Φ.left_inv hb α
+
+end TauCeti.FiberHomotopyEquiv

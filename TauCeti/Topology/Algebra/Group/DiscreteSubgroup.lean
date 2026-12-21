@@ -60,6 +60,8 @@ theorem locallyFinite_singleton [IsTopologicalGroup G] :
     ⟨x⁻¹ * b, ⟨x⁻¹ * a, ha, by simp [mul_assoc]⟩, hb⟩)
 
 /-- A discrete subgroup of a σ-compact `T₁` topological group is countable. -/
+@[to_additive /-- A discrete additive subgroup of a σ-compact `T₁` topological additive group is
+countable. -/]
 theorem countable_of_discreteTopology [IsTopologicalGroup G] [SigmaCompactSpace G] [T1Space G] :
     Countable Γ :=
   have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace

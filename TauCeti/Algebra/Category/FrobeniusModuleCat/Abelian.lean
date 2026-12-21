@@ -58,6 +58,34 @@ variable {M N : FrobeniusModuleCat σ}
 instance : (forget σ).Additive :=
   inferInstanceAs (inducedFunctor (toAlgebra (σ := σ)) ⋙ Endofunctor.Algebra.forget _).Additive
 
+/-- The hom module over the fixed subring acts by scaling the underlying map. -/
+noncomputable instance homModule (M N : FrobeniusModuleCat σ) :
+    Module (σ.eqLocus (RingHom.id S)) (M ⟶ N) := by
+  have hsmul (c : σ.eqLocus (RingHom.id S)) (f : M ⟶ N) :
+      (ModuleCat.extendScalars σ).map ((c : S) • f.hom.f) ≫ N.linearization.hom =
+        M.linearization.hom ≫ ((c : S) • f.hom.f) := by
+    let H := homSubmodule (σ.eqLocus (RingHom.id S)) (fun a ↦ a.property) M N
+    have hf : f.hom.f.hom ∈ H := (mem_homSubmodule_iff _ _ M N).mpr (map_frobenius f)
+    exact (map_comp_linearization_hom_iff _).mpr
+      ((mem_homSubmodule_iff _ _ M N).mp (H.smul_mem c hf))
+  letI : SMul (σ.eqLocus (RingHom.id S)) (M ⟶ N) :=
+    ⟨fun c f ↦ homMk ((c : S) • f.hom.f) (hsmul c f)⟩
+  exact Function.Injective.module (σ.eqLocus (RingHom.id S))
+    ((forget σ).mapAddHom (X := M) (Y := N)) (forget σ).map_injective
+    (fun c f ↦ homMk_hom_f ((c : S) • f.hom.f) (hsmul c f))
+
+/-- Scalar multiplication by a fixed element acts on the underlying module map. -/
+@[simp]
+theorem smul_hom_f {M N : FrobeniusModuleCat σ} (c : σ.eqLocus (RingHom.id S)) (f : M ⟶ N) :
+    (c • f).hom.f = (c : S) • f.hom.f :=
+  homMk_hom_f _ _
+
+/-- `FrobeniusModuleCat σ` is linear over the fixed subring `σ.eqLocus (RingHom.id S)`. -/
+noncomputable instance : Linear (σ.eqLocus (RingHom.id S)) (FrobeniusModuleCat σ) where
+  homModule M N := homModule M N
+  smul_comp _ _ _ c f g := hom_ext <| by simp
+  comp_smul _ _ _ f c g := hom_ext <| by simp
+
 /-- Finite direct sums of linearized modules exist for every ring endomorphism. -/
 instance : HasFiniteBiproducts (FrobeniusModuleCat σ) :=
   HasFiniteBiproducts.of_hasFiniteCoproducts

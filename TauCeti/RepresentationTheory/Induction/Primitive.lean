@@ -304,9 +304,9 @@ private theorem injective_restrict_of_index_le {ι : Type*} {χ : ι → G →* 
   refine hχ i j hij' H.index (Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero) hidx ?_
   have hle : H ≤ (χ i / χ j).ker := fun s hs ↦ by
     have h : χ i s = χ j s := DFunLike.congr_fun hij ⟨s, hs⟩
-    rw [MonoidHom.mem_ker, MonoidHom.div_apply, h, div_self']
+    rw [MonoidHom.mem_ker, div_apply, h, div_self']
   refine MonoidHom.ext fun g ↦ ?_
-  rw [MonoidHom.pow_apply, ← map_pow, MonoidHom.one_apply]
+  rw [pow_apply, ← map_pow, one_apply]
   exact Subgroup.pow_mem_of_index_dvd _ (Subgroup.index_dvd_of_le hle) g
 
 /-- **A sum of characters with large ratios is weakly primitive.** Let `χ₁, …, χₙ` (`n ≥ 1`) be
