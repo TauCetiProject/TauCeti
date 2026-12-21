@@ -111,6 +111,30 @@ private theorem kroneckerSym_eq_quadraticChar {A : Matrix n n ℤ} {p : ℕ} [Fa
 
 variable {A : Matrix n n ℤ}
 
+/-- The good-prime Euler product of `∏_{i=1}^{m} ζ^{(S)}(2i)`, where `S` is the set of primes
+dividing `2 det A`. -/
+private theorem hasProd_prod_even_zeta (hdet : A.det ≠ 0) (m : ℕ) :
+    HasProd (fun p : {p : Nat.Primes // ¬ (p : ℕ) ∣ (2 * A.det).natAbs} =>
+        ∏ i ∈ Finset.range m, (1 - ((p : ℕ) : ℂ) ^ (-((2 * (i + 1) : ℕ) : ℂ)))⁻¹)
+      (∏ i ∈ Finset.range m, (∏ q ∈ (2 * A.det).natAbs.primeFactors,
+        (1 - (q : ℂ) ^ (-((2 * (i + 1) : ℕ) : ℂ)))) * riemannZeta ((2 * (i + 1) : ℕ) : ℂ)) := by
+  have hgood (p : Nat.Primes) : ¬ (p : ℕ) ∣ (2 * A.det).natAbs ↔
+      (p : ℕ) ∉ (2 * A.det).natAbs.primeFactors := by
+    simp [Nat.mem_primeFactors, p.prop, Int.natAbs_ne_zero.mpr (mul_ne_zero two_ne_zero hdet)]
+  exact hasProd_prod fun i _ =>
+    TauCeti.riemannZeta_eulerProduct_hasProd_subtype (fun _ => Nat.prime_of_mem_primeFactors)
+      hgood (by simp; norm_cast; omega)
+
+/-- The product `∏_{i=1}^{m} ζ^{(S)}(2i)` of truncated zeta values at the positive even integers
+is nonzero. -/
+private theorem prod_even_zeta_ne_zero (m : ℕ) :
+    (∏ i ∈ Finset.range m, (∏ q ∈ (2 * A.det).natAbs.primeFactors,
+      (1 - (q : ℂ) ^ (-((2 * (i + 1) : ℕ) : ℂ)))) *
+      riemannZeta ((2 * (i + 1) : ℕ) : ℂ)) ≠ 0 :=
+  Finset.prod_ne_zero_iff.mpr fun i _ =>
+    TauCeti.prod_one_sub_cpow_mul_riemannZeta_ne_zero (by simp [Nat.not_prime_one])
+      (by simp; norm_cast; omega)
+
 /-- **The product of the normalized local densities over the good primes, in odd rank.** Let `A`
 be a symmetric `(2m + 1) × (2m + 1)` integer matrix with nonzero determinant, and let `α p` be
 its local density at every prime `p ∤ 2 det A`. Then the product of `(α p / 2)⁻¹` over those
@@ -124,13 +148,7 @@ theorem hasProd_inv_half_localDensity_of_card_eq_two_mul_add_one (hA : Aᵀ = A)
     HasProd (fun p : {p : Nat.Primes // ¬ (p : ℕ) ∣ (2 * A.det).natAbs} => ((α p : ℂ) / 2)⁻¹)
       (∏ i ∈ Finset.range m, (∏ q ∈ (2 * A.det).natAbs.primeFactors,
         (1 - (q : ℂ) ^ (-((2 * (i + 1) : ℕ) : ℂ)))) * riemannZeta ((2 * (i + 1) : ℕ) : ℂ)) := by
-  have hgood (p : Nat.Primes) : ¬ (p : ℕ) ∣ (2 * A.det).natAbs ↔
-      (p : ℕ) ∉ (2 * A.det).natAbs.primeFactors := by
-    simp [Nat.mem_primeFactors, p.prop, Int.natAbs_ne_zero.mpr (mul_ne_zero two_ne_zero hdet)]
-  convert hasProd_prod fun i (_ : i ∈ Finset.range m) =>
-    TauCeti.riemannZeta_eulerProduct_hasProd_subtype (fun _ => Nat.prime_of_mem_primeFactors)
-      hgood (s := ((2 * (i + 1) : ℕ) : ℂ)) (by simp; norm_cast; omega) using 1 with p
-  funext p
+  refine (hasProd_prod_even_zeta hdet m).congr_fun fun p => ?_
   have : Fact (p : ℕ).Prime := ⟨p.val.prop⟩
   obtain ⟨hp2, hu⟩ := ne_two_and_isUnit_det_map p.prop
   rw [tendsto_nhds_unique (hα p p.prop)
@@ -149,9 +167,7 @@ theorem tprod_inv_half_localDensity_ne_zero_of_card_eq_two_mul_add_one (hA : A�
         (p : ℚ) ^ (r * (Fintype.card n).choose 2)) atTop (𝓝 (α p))) :
     ∏' p : {p : Nat.Primes // ¬ (p : ℕ) ∣ (2 * A.det).natAbs}, ((α p : ℂ) / 2)⁻¹ ≠ 0 := by
   rw [(hasProd_inv_half_localDensity_of_card_eq_two_mul_add_one hA hdet hn hα).tprod_eq]
-  exact Finset.prod_ne_zero_iff.mpr fun i _ =>
-    TauCeti.prod_one_sub_cpow_mul_riemannZeta_ne_zero (by simp [Nat.not_prime_one])
-      (by simp; norm_cast; omega)
+  exact prod_even_zeta_ne_zero m
 
 /-- **The product of the normalized local densities over the good primes, in rank `1`**: every
 normalized density `α p / 2` is `1`, and the product is `1`. -/
@@ -187,12 +203,7 @@ theorem hasProd_inv_half_localDensity_of_card_eq_two_mul_add_two (hA : Aᵀ = A)
           (Or.inl (Int.modEq_zero_iff_dvd.mpr (dvd_mul_right 4 _)))
           (mul_ne_zero four_ne_zero (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
             hdet))) ((m + 1 : ℕ) : ℂ)) := by
-  have hgood (p : Nat.Primes) : ¬ (p : ℕ) ∣ (2 * A.det).natAbs ↔
-      (p : ℕ) ∉ (2 * A.det).natAbs.primeFactors := by
-    simp [Nat.mem_primeFactors, p.prop, Int.natAbs_ne_zero.mpr (mul_ne_zero two_ne_zero hdet)]
-  refine ((hasProd_prod fun i (_ : i ∈ Finset.range m) =>
-      TauCeti.riemannZeta_eulerProduct_hasProd_subtype (fun _ => Nat.prime_of_mem_primeFactors)
-        hgood (s := ((2 * (i + 1) : ℕ) : ℂ)) (by simp; norm_cast; omega)).mul
+  refine ((hasProd_prod_even_zeta hdet m).mul
     (DirichletCharacter.LSeries_eulerProduct_hasProd_subtype _
       (by rw [Complex.natCast_re]; exact_mod_cast (by omega : 1 < m + 1)) fun p hp => ?_)).congr_fun
     fun p => ?_
@@ -225,9 +236,7 @@ theorem tprod_inv_half_localDensity_ne_zero_of_card_eq_two_mul_add_two (hA : A�
         (p : ℚ) ^ (r * (Fintype.card n).choose 2)) atTop (𝓝 (α p))) :
     ∏' p : {p : Nat.Primes // ¬ (p : ℕ) ∣ (2 * A.det).natAbs}, ((α p : ℂ) / 2)⁻¹ ≠ 0 := by
   rw [(hasProd_inv_half_localDensity_of_card_eq_two_mul_add_two hA hdet hm hn hα).tprod_eq]
-  exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ =>
-      TauCeti.prod_one_sub_cpow_mul_riemannZeta_ne_zero (by simp [Nat.not_prime_one])
-        (by simp; norm_cast; omega))
+  exact mul_ne_zero (prod_even_zeta_ne_zero m)
     (DirichletCharacter.LSeries_ne_zero_of_one_lt_re _
       (by rw [Complex.natCast_re]; exact_mod_cast (by omega : 1 < m + 1)))
 

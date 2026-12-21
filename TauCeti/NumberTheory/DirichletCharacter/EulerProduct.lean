@@ -13,28 +13,37 @@ import TauCeti.Analysis.SpecialFunctions.Pow.EulerFactor
 /-!
 # Euler products of Dirichlet `L`-series over a set of primes
 
-Mathlib's Euler product `DirichletCharacter.LSeries_eulerProduct_hasProd` runs over all primes.
-Deleting any finite set `S` of primes from the Euler product multiplies the value by the finite
-product `∏_{q ∈ S} (1 - χ(q) q⁻ˢ)`, while omitting primes where `χ` vanishes changes nothing
-because their local factors are `1`. This file proves the combined statement
+For `1 < re s`, Mathlib's Euler product `DirichletCharacter.LSeries_eulerProduct_hasProd` runs
+over all primes. Deleting any finite set `S` of primes from this Euler product multiplies the value
+by the finite product `∏_{q ∈ S} (1 - χ(q) q⁻ˢ)`, while omitting primes where `χ` vanishes changes
+nothing because their local factors are `1`. All Euler product identities and convergence results
+in this file assume `1 < re s`.
+
+This file first records that every Euler factor `1 - χ(q) q⁻ˢ` with `q ≠ 1` is nonzero off the
+imaginary axis (`re s ≠ 0`, `DirichletCharacter.one_sub_mul_natCast_cpow_neg_ne_zero`). It then
+proves the combined partial Euler product for `1 < re s`
 (`DirichletCharacter.LSeries_eulerProduct_hasProd_subtype_of_finset`) and derives its main
 specializations: the product of `(1 - χ(p) p⁻ˢ)⁻¹` over any set of primes outside which `χ`
 vanishes (`S = ∅`), the truncated Euler product of `ζ(s)` with any finite set `S` of primes
 removed (`χ = 1` modulo `1`), and the Euler product of `LFunctionTrivChar N` over the primes not
-dividing `N`. It also records the nonvanishing of a truncated zeta value
-`∏_{q ∈ S} (1 - q⁻ˢ) · ζ(s)` on the closed half-plane `1 ≤ re s` whenever `1 ∉ S`.
+dividing `N`. Separately from the `1 < re s` convergence range, it records the nonvanishing of a
+truncated zeta value `∏_{q ∈ S} (1 - q⁻ˢ) · ζ(s)` on the closed half-plane `1 ≤ re s` whenever
+`1 ∉ S`.
 
 ## Main results
 
-* `DirichletCharacter.LSeries_eulerProduct_hasProd_subtype_of_finset`: the Euler product of
-  `L(χ, s)` over a set of primes obtained by removing a finite set `S` of primes and any primes
-  where `χ` vanishes.
-* `DirichletCharacter.LSeries_eulerProduct_hasProd_subtype`: the Euler product of `L(χ, s)` over
-  any set of primes outside which `χ` vanishes.
-* `DirichletCharacter.LFunctionTrivChar_eulerProduct_hasProd`: the Euler product of `ζ(s)` over
-  the primes not dividing `N` converges to the `L`-function of the trivial character modulo `N`.
-* `TauCeti.riemannZeta_eulerProduct_hasProd_subtype`: the Euler product of `ζ(s)` with any finite
-  set `S` of primes removed converges to `∏_{q ∈ S} (1 - q⁻ˢ) · ζ(s)`.
+* `DirichletCharacter.one_sub_mul_natCast_cpow_neg_ne_zero`: for `q ≠ 1` and `re s ≠ 0`, the Euler
+  factor `1 - χ(q) q⁻ˢ` is nonzero.
+* `DirichletCharacter.LSeries_eulerProduct_hasProd_subtype_of_finset`: for `1 < re s`, the Euler
+  product of `L(χ, s)` over a set of primes obtained by removing a finite set `S` of primes and any
+  primes where `χ` vanishes.
+* `DirichletCharacter.LSeries_eulerProduct_hasProd_subtype`: for `1 < re s`, the Euler product of
+  `L(χ, s)` over any set of primes outside which `χ` vanishes.
+* `DirichletCharacter.LFunctionTrivChar_eulerProduct_hasProd`: for `1 < re s`, the Euler product
+  of `ζ(s)` over the primes not dividing `N` converges to the `L`-function of the trivial character
+  modulo `N`.
+* `TauCeti.riemannZeta_eulerProduct_hasProd_subtype`: for `1 < re s`, the Euler product of `ζ(s)`
+  with any finite set `S` of primes removed converges to `∏_{q ∈ S} (1 - q⁻ˢ) · ζ(s)`.
 * `TauCeti.prod_one_sub_cpow_mul_riemannZeta_ne_zero`: a truncated zeta value
   `∏_{q ∈ S} (1 - q⁻ˢ) · ζ(s)` is nonzero for `1 ∉ S` and `1 ≤ re s`.
 -/
@@ -44,6 +53,21 @@ public section
 open scoped LSeries.notation
 
 namespace DirichletCharacter
+
+/-- An Euler factor `1 - χ(q) q⁻ˢ` of a Dirichlet character with `q ≠ 1` does not vanish off the
+imaginary axis (`re s ≠ 0`). -/
+theorem one_sub_mul_natCast_cpow_neg_ne_zero {N : ℕ} (χ : DirichletCharacter ℂ N) {q : ℕ}
+    (hq : q ≠ 1) {s : ℂ} (hs : s.re ≠ 0) :
+    1 - χ q * (q : ℂ) ^ (-s) ≠ 0 := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · have hs0 : -s ≠ 0 := neg_ne_zero.mpr fun h => by simp [h] at hs
+    simp [Complex.zero_cpow hs0]
+  · by_cases hu : IsUnit (q : ZMod N)
+    · have hq1 : 1 < (q : ℝ) := by exact_mod_cast (by omega : 1 < q)
+      have hnorm : ‖χ q‖ = 1 := hu.unit_spec ▸ χ.unit_norm_eq_one hu.unit
+      exact fun hz => hs (Complex.re_eq_zero_of_one_sub_mul_ofReal_cpow_neg_eq_zero hq1 hnorm
+        (by simpa using hz))
+    · simp [MulChar.map_nonunit _ hu]
 
 /-- **The Euler product of a Dirichlet `L`-series with finitely many primes removed**: for
 `1 < re s`, if `S` is a finite set whose elements with `χ q ≠ 0` are prime, and on the primes
@@ -58,15 +82,6 @@ theorem LSeries_eulerProduct_hasProd_subtype_of_finset {N : ℕ} (χ : Dirichlet
   let f : Nat.Primes → ℂ := fun p => (1 - χ p * ((p : ℕ) : ℂ) ^ (-s))⁻¹
   let g : Nat.Primes → ℂ := Set.mulIndicator {p | P p} f
   let S' : Finset Nat.Primes := S.preimage Subtype.val Subtype.val_injective.injOn
-  have hf_ne (p : Nat.Primes) : f p ≠ 0 := by
-    refine inv_ne_zero (sub_ne_zero.mpr (ne_of_apply_ne norm ?_))
-    have hlt : ‖χ p * ((p : ℕ) : ℂ) ^ (-s)‖ < 1 := by
-      rw [norm_mul]
-      calc ‖χ p‖ * ‖((p : ℕ) : ℂ) ^ (-s)‖ ≤ 1 * (1 / 2) :=
-            mul_le_mul (χ.norm_le_one p) (Complex.norm_prime_cpow_le_one_half p hs)
-              (norm_nonneg _) zero_le_one
-        _ < 1 := by norm_num
-    simpa only [norm_one] using hlt.ne'
   have hfg : ∀ p ∉ S', f p = g p := fun p hp => by
     have hpS : (p : ℕ) ∉ S := mt Finset.mem_preimage.mpr hp
     by_cases hχ : χ p = 0
@@ -87,7 +102,8 @@ theorem LSeries_eulerProduct_hasProd_subtype_of_finset {N : ℕ} (χ : Dirichlet
       exact hrange ⟨⟨q, hS q hq hχ⟩, rfl⟩
     simp [hχ]
   have h := (LSeries_eulerProduct_hasProd χ hs).congr_cofinite₀ (s := S') (g := g)
-    (fun p _ => hf_ne p) hfg
+    (fun p _ =>
+      inv_ne_zero (χ.one_sub_mul_natCast_cpow_neg_ne_zero p.prop.ne_one (by linarith))) hfg
   rw [hgS, hfS, one_div, inv_inv, mul_comm] at h
   exact hasProd_subtype_iff_mulIndicator.mpr h
 
@@ -118,8 +134,8 @@ end DirichletCharacter
 namespace TauCeti
 
 /-- **The Euler product of `ζ` with finitely many primes removed**: for any finite set `S` of
-primes, any predicate `P` holding on the primes outside `S`, and `1 < re s`, the product of
-`(1 - p⁻ˢ)⁻¹` over `{p // P p}` converges to `∏_{q ∈ S} (1 - q⁻ˢ) · ζ(s)`. -/
+primes, any predicate `P` holding precisely on the primes outside `S`, and `1 < re s`, the product
+of `(1 - p⁻ˢ)⁻¹` over `{p // P p}` converges to `∏_{q ∈ S} (1 - q⁻ˢ) · ζ(s)`. -/
 theorem riemannZeta_eulerProduct_hasProd_subtype {S : Finset ℕ} {P : Nat.Primes → Prop}
     (hS : ∀ q ∈ S, q.Prime) (hP : ∀ p : Nat.Primes, P p ↔ (p : ℕ) ∉ S) {s : ℂ}
     (hs : 1 < s.re) :
@@ -138,12 +154,8 @@ theorem prod_one_sub_cpow_mul_riemannZeta_ne_zero {S : Finset ℕ} (hS : 1 ∉ S
     (∏ q ∈ S, (1 - (q : ℂ) ^ (-s))) * riemannZeta s ≠ 0 := by
   refine mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun q hq => ?_)
     (riemannZeta_ne_zero_of_one_le_re hs)
-  rcases eq_or_ne q 0 with rfl | hq0
-  · have hs0 : -s ≠ 0 := neg_ne_zero.mpr fun h => by norm_num [h] at hs
-    simp [Complex.zero_cpow hs0]
-  · have hq1 : 1 < (q : ℝ) := by exact_mod_cast (by grind : 1 < q)
-    exact fun hz => (by linarith : s.re ≠ 0)
-      (Complex.re_eq_zero_of_one_sub_mul_ofReal_cpow_neg_eq_zero hq1 (a := 1) norm_one
-        (by simpa using hz))
+  have h := (1 : DirichletCharacter ℂ 1).one_sub_mul_natCast_cpow_neg_ne_zero
+    (ne_of_mem_of_not_mem hq hS) (by linarith)
+  simpa [MulChar.one_apply (isUnit_of_subsingleton _)] using h
 
 end TauCeti
