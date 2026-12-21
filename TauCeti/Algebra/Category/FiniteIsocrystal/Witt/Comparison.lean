@@ -33,7 +33,7 @@ isomorphisms of the two notions agree.
 
 ## Main results
 
-* `TauCeti.FiniteIsocrystal.toWittHomOfFinite_bijective` and
+* `TauCeti.FiniteIsocrystal.homEquivWittHom` and
   `TauCeti.FiniteIsocrystal.isoEquivWittEquiv` compare arbitrary finite objects.
 
 * `TauCeti.FiniteIsocrystal.ofWittHom_bijective`: `ofWittHom` is a bijection, so the
@@ -122,18 +122,6 @@ def toWittHom (g : ofWitt σ hσ V ⟶ ofWitt σ hσ V') : V →ᶠⁱ[p, k] V' 
   toLinearMap := g.hom
   frob_equivariant x := (g.hom_frobenius x).symm
 
-/-- A morphism of finite isocrystals induces a morphism of their underlying Witt isocrystals. -/
-noncomputable def toWittHomOfFinite {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D') :
-    letI := toWitt σ hσ D
-    letI := toWitt σ hσ D'
-    D →ᶠⁱ[p, k] D' := by
-  letI := toWitt σ hσ D
-  letI := toWitt σ hσ D'
-  letI : Module.Finite K(p, k) D := D.finite
-  letI : Module.Finite K(p, k) D' := D'.finite
-  -- As in ofWitt_toWitt, repackaging the carrier and Frobenius recovers D and D' by eta.
-  exact toWittHom σ hσ (V := D) (V' := D') f
-
 @[simp]
 theorem hom_ofWittHom (f : V →ᶠⁱ[p, k] V') : (ofWittHom σ hσ f).hom = f.toLinearMap := by
   simp [ofWittHom]
@@ -193,6 +181,32 @@ theorem hom_inv_ofWittIso (e : V ≃ᶠⁱ[p, k] V') :
     (ofWittIso σ hσ e).inv.hom = e.toLinearEquiv.symm.toLinearMap := by
   simp [ofWittIso]
 
+variable (V) in
+@[simp]
+theorem ofWittIso_refl :
+    ofWittIso σ hσ (WittVector.IsocrystalEquiv.refl p k V) = Iso.refl _ := by
+  apply Iso.ext
+  apply hom_ext
+  ext x
+  simp
+
+@[simp]
+theorem ofWittIso_symm (e : V ≃ᶠⁱ[p, k] V') :
+    ofWittIso σ hσ e.symm = (ofWittIso σ hσ e).symm := by
+  apply Iso.ext
+  apply hom_ext
+  simp
+
+variable {V'' : Type u} [AddCommGroup V''] [WittVector.Isocrystal p k V'']
+  [Module.Finite K(p, k) V''] in
+@[simp]
+theorem ofWittIso_trans (e : V ≃ᶠⁱ[p, k] V') (e' : V' ≃ᶠⁱ[p, k] V'') :
+    ofWittIso σ hσ (e.trans e') = ofWittIso σ hσ e ≪≫ ofWittIso σ hσ e' := by
+  apply Iso.ext
+  apply hom_ext
+  ext x
+  simp
+
 @[simp]
 theorem toLinearEquiv_toWittEquiv_apply (i : ofWitt σ hσ V ≅ ofWitt σ hσ V') (x : V) :
     (toWittEquiv σ hσ i).toLinearEquiv x = i.hom.hom x := by
@@ -237,16 +251,17 @@ theorem nonempty_equiv_iff_nonempty_iso :
     Nonempty (V ≃ᶠⁱ[p, k] V') ↔ Nonempty (ofWitt σ hσ V ≅ ofWitt σ hσ V') :=
   Nonempty.congr (ofWittIso σ hσ) (toWittEquiv σ hσ)
 
-/-- Forgetting finiteness is fully faithful on arbitrary finite isocrystals. -/
-theorem toWittHomOfFinite_bijective (D D' : FiniteIsocrystal.{u} σ) :
+/-- Morphisms of finite isocrystals correspond to morphisms of their Witt isocrystals. -/
+noncomputable def homEquivWittHom (D D' : FiniteIsocrystal.{u} σ) :
     letI := toWitt σ hσ D
     letI := toWitt σ hσ D'
-    Function.Bijective (toWittHomOfFinite σ hσ (D := D) (D' := D')) := by
-  let := toWitt σ hσ D
-  let := toWitt σ hσ D'
-  let : Module.Finite K(p, k) D := D.finite
-  let : Module.Finite K(p, k) D' := D'.finite
-  exact (ofWittHomEquiv σ hσ (V := D) (V' := D')).symm.bijective
+    (D ⟶ D') ≃ (D →ᶠⁱ[p, k] D') := by
+  letI := toWitt σ hσ D
+  letI := toWitt σ hσ D'
+  letI : Module.Finite K(p, k) D := D.finite
+  letI : Module.Finite K(p, k) D' := D'.finite
+  -- The round trip is definitionally the identity on both objects, as in ofWitt_toWitt.
+  exact (ofWittHomEquiv σ hσ (V := D) (V' := D')).symm
 
 /-- Isomorphisms of finite isocrystals correspond to equivalences of their Witt isocrystals. -/
 noncomputable def isoEquivWittEquiv (D D' : FiniteIsocrystal.{u} σ) :
@@ -265,12 +280,30 @@ section
 variable {D D' : FiniteIsocrystal.{u} σ}
 
 @[simp]
-theorem toLinearMap_toWittHomOfFinite (f : D ⟶ D') :
+theorem homEquivWittHom_apply (i : D ⟶ D') :
     letI := toWitt σ hσ D
     letI := toWitt σ hσ D'
     letI : Module.Finite K(p, k) D := D.finite
     letI : Module.Finite K(p, k) D' := D'.finite
-    (toWittHomOfFinite σ hσ f).toLinearMap = f.hom := (rfl)
+    homEquivWittHom σ hσ D D' i = toWittHom σ hσ (V := D) (V' := D') i := (rfl)
+
+@[simp]
+theorem homEquivWittHom_symm_apply :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    letI : Module.Finite K(p, k) D := D.finite
+    letI : Module.Finite K(p, k) D' := D'.finite
+    ∀ e : D →ᶠⁱ[p, k] D', (homEquivWittHom σ hσ D D').symm e =
+      ofWittHom σ hσ (V := D) (V' := D') e :=
+  fun _ ↦ (rfl)
+
+-- The two simp lemmas homEquivWittHom_apply and toLinearMap_toWittHom already reduce this.
+theorem toLinearMap_homEquivWittHom_apply (f : D ⟶ D') :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    letI : Module.Finite K(p, k) D := D.finite
+    letI : Module.Finite K(p, k) D' := D'.finite
+    (homEquivWittHom σ hσ D D' f).toLinearMap = f.hom := (rfl)
 
 @[simp]
 theorem isoEquivWittEquiv_apply (i : D ≅ D') :
