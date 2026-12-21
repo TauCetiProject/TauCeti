@@ -38,6 +38,22 @@ So the norm of `H¹(M × N)` on the four blocks is equivalent to the graph norm 
 and operators bounded from `H¹(M × N)`, such as classical operators of order `1` on `M × N`, are
 bounded on the core for the graph norm of `D`.
 
+**The even-to-odd block on `M × N`.** The even vectors of the core are read as pairs of sections
+`σ₀₀ = ∑ₐ f₀ₐ ⊠ g₀ₐ` of `E ⊠ E₂` and `σ₁₁ = ∑_b f₁_b ⊠ g₁_b` of `F ⊠ F₂`, and `D` sends them to
+the odd pairs given by the even-to-odd block
+`D⁺ = [[P ⊗ 1, -(1 ⊗ Q')], [1 ⊗ Q, P' ⊗ 1]]`. Read in the `L²` sections over `M × N` for
+`μ ⊗ ν`, with no reference to the completed tensor product or to eigenbases, the first comparison
+becomes the estimate
+
+`‖σ₀₀‖²_{H¹} + ‖σ₁₁‖²_{H¹} ≤`
+`C (‖σ₀₀‖² + ‖σ₁₁‖² + ‖(P ⊗ 1) σ₀₀ - (1 ⊗ Q') σ₁₁‖² + ‖(1 ⊗ Q) σ₀₀ + (P' ⊗ 1) σ₁₁‖²)`
+
+(`exists_pos_forall_norm_sectionChartReading_sq_add_sq_le` in the namespace
+`TauCeti.IsSectionClassicalElliptic`): on these sums the norm of `H¹(M × N)` is bounded by the
+graph norm of `D⁺`. The pairs are the vectors `∑ₐ (f₀ₐ, 0) ⊗ (g₀ₐ, 0) + ∑_b (0, f₁_b) ⊗ (0, g₁_b)`
+of the core, and the norms of the four blocks of a vector and of its image under `D` are norms of
+sums of pointwise tensors in `L²` (`TauCeti.LpSection.norm_sum_prodTmul`).
+
 ## The argument
 
 The partial Sobolev vectors lying over `u` are obtained from the chart readings of order `1` of the
@@ -774,5 +790,395 @@ theorem exists_pos_forall_norm_sectionChartReading_sq_le_and_le_gradedTensorSum_
         (H₀.choose_spec.2 s f₀ f₁ g₀ g₁ u hu)⟩
 
 end IsSectionClassicalElliptic
+
+/-! ### The block `D⁺` on the `L²` sections over `M × N` -/
+
+section ExternalProductBlock
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
+  [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ N] [CompactSpace N]
+  [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N] [ContinuousFiberNorm V₂ E₂] in
+/-- The sections `(x, y) ↦ f₀ₐ x ⊗ g₀ₐ y` of `E ⊠ E₂`, extended by `0` to `α ⊕ β`, add up to the
+same section as over `α`. -/
+private theorem sum_disjSum_externalTensorComplex_elim_zero {α β : Type*} (s : Finset α)
+    (s' : Finset β) (f₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (g₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ Module.complexToReal _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
+        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∑ i ∈ s.disjSum s',
+        ((Sum.elim f₀ 0 i).externalTensorComplex (Sum.elim g₀ 0 i)).prodEuclideanChartedSpace =
+      ∑ a ∈ s, ((f₀ a).externalTensorComplex (g₀ a)).prodEuclideanChartedSpace := by
+  let : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ Module.complexToReal _
+  have : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
+      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  rw [Finset.sum_disjSum]
+  refine add_eq_left.2 (Finset.sum_eq_zero fun _ _ ↦ ContMDiffSection.ext fun p ↦ ?_)
+  simp
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm W F]
+  [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ N] [CompactSpace N]
+  [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N] [ContinuousFiberNorm W₂ F₂] in
+/-- The sections `(x, y) ↦ f₁_b x ⊗ g₁_b y` of `F ⊠ F₂`, extended by `0` to `α ⊕ β`, add up to the
+same section as over `β`. -/
+private theorem sum_disjSum_externalTensorComplex_zero_elim {α β : Type*} (s : Finset α)
+    (s' : Finset β) (f₁ : β → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (g₁ : β → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ F F₂ p) := fun _ ↦ Module.complexToReal _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂)
+        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∑ i ∈ s.disjSum s', ContMDiffSection.prodEuclideanChartedSpace
+        ((Sum.elim 0 f₁ i : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯).externalTensorComplex
+          (Sum.elim 0 g₁ i : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯)) =
+      ∑ a ∈ s', ((f₁ a).externalTensorComplex (g₁ a)).prodEuclideanChartedSpace := by
+  let : ∀ p, Module ℝ (ExternalTensor ℂ F F₂ p) := fun _ ↦ Module.complexToReal _
+  have : VectorBundle ℝ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂)
+      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  rw [Finset.sum_disjSum]
+  refine add_eq_right.2 (Finset.sum_eq_zero fun _ _ ↦ ContMDiffSection.ext fun p ↦ ?_)
+  simp
+
+include hv hw in
+/-- The vector `u = ∑ₐ (f₀ₐ, 0) ⊗ (g₀ₐ, 0) + ∑_b (0, f₁_b) ⊗ (0, g₁_b)`, indexed by `α ⊕ β`, lies
+in the domain of `D = D_P ⊗ 1 + Γ ⊗ D_Q`, and `D u` is the sum of the images of its pure
+tensors. -/
+private theorem exists_coe_eq_sum_and_gradedTensorSum_eq_sum
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators 1)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators 1)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators 1)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators 1)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂ν = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂ν)
+    {α β : Type*} (s : Finset α) (s' : Finset β)
+    (f₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (g₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯)
+    (f₁ : β → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (g₁ : β → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯) :
+    ∃ u : (v.gradedTensorSum w lam mu
+        ((ContinuousLinearMap.id ℂ (LpSection ℂ V E 2 μ)).withLpProdMap 2
+          (-ContinuousLinearMap.id ℂ (LpSection ℂ W F 2 μ)))).domain,
+      (u : Completion (WithLp 2 (LpSection ℂ V E 2 μ × LpSection ℂ W F 2 μ) ⊗[ℂ]
+          WithLp 2 (LpSection ℂ V₂ E₂ 2 ν × LpSection ℂ W₂ F₂ 2 ν))) =
+        Completion.coe' (∑ i ∈ s.disjSum s',
+          WithLp.toLp 2 (ContMDiffSection.toLp 2 μ (Sum.elim f₀ 0 i),
+            ContMDiffSection.toLp 2 μ (Sum.elim 0 f₁ i)) ⊗ₜ[ℂ]
+          WithLp.toLp 2 (ContMDiffSection.toLp 2 ν (Sum.elim g₀ 0 i),
+            ContMDiffSection.toLp 2 ν (Sum.elim 0 g₁ i))) ∧
+      v.gradedTensorSum w lam mu
+          ((ContinuousLinearMap.id ℂ (LpSection ℂ V E 2 μ)).withLpProdMap 2
+            (-ContinuousLinearMap.id ℂ (LpSection ℂ W F 2 μ))) u =
+        Completion.coe' (∑ i ∈ s.disjSum s',
+        (WithLp.toLp 2 (ContMDiffSection.toLp 2 μ (P' (Sum.elim 0 f₁ i)),
+            ContMDiffSection.toLp 2 μ (P (Sum.elim f₀ 0 i))) ⊗ₜ[ℂ]
+          WithLp.toLp 2 (ContMDiffSection.toLp 2 ν (Sum.elim g₀ 0 i),
+            ContMDiffSection.toLp 2 ν (Sum.elim 0 g₁ i)) +
+        WithLp.toLp 2 (ContMDiffSection.toLp 2 μ (Sum.elim f₀ 0 i),
+            -ContMDiffSection.toLp 2 μ (Sum.elim 0 f₁ i)) ⊗ₜ[ℂ]
+          WithLp.toLp 2 (ContMDiffSection.toLp 2 ν (Q' (Sum.elim 0 g₁ i)),
+            ContMDiffSection.toLp 2 ν (Q (Sum.elim g₀ 0 i))))) := by
+  have hmem := Submodule.sum_mem _ (t := s.disjSum s') fun i _ ↦
+    coe_tmul_toLp_mem_graph_gradedTensorSum hv hw hP hP' hPP' hQ hQ' hQQ'
+      (Sum.elim f₀ 0 i) (Sum.elim 0 f₁ i) (Sum.elim g₀ 0 i) (Sum.elim 0 g₁ i)
+  obtain ⟨u, hu₁, hu₂⟩ := (LinearPMap.mem_graph_iff _).1 hmem
+  refine ⟨u, ?_, ?_⟩
+  · rw [hu₁, Prod.fst_sum, ← Completion.coe_toComplₗᵢ (𝕜 := ℂ), map_sum]
+  · rw [hu₂, Prod.snd_sum, ← Completion.coe_toComplₗᵢ (𝕜 := ℂ), map_sum]
+
+variable [∀ x, FiniteDimensional ℂ (E x)] [∀ x, FiniteDimensional ℂ (F x)]
+  [∀ y, FiniteDimensional ℂ (E₂ y)] [∀ y, FiniteDimensional ℂ (F₂ y)]
+
+omit [T2Space M] [CompactSpace M] [VectorBundle ℝ V E] [VectorBundle ℝ W F] [T2Space N]
+  [CompactSpace N] [VectorBundle ℝ V₂ E₂] [VectorBundle ℝ W₂ F₂] in
+/-- The squared norm of a finite sum `∑ᵢ (x₀ᵢ, x₁ᵢ) ⊗ (y₀ᵢ, y₁ᵢ)` in
+`(L²(E) ⊕ L²(F)) ⊗ (L²(E₂) ⊕ L²(F₂))` is the sum of the squared norms of its four blocks, read as
+sums of pointwise tensors in the `L²` sections of the external tensor products over `M × N`. -/
+private theorem norm_sum_toLp_tmul_toLp_sq_eq {γ : Type*} (S : Finset γ)
+    (x₀ : γ → LpSection ℂ V E 2 μ) (x₁ : γ → LpSection ℂ W F 2 μ)
+    (y₀ : γ → LpSection ℂ V₂ E₂ 2 ν) (y₁ : γ → LpSection ℂ W₂ F₂ 2 ν) :
+    ‖∑ i ∈ S, WithLp.toLp 2 (x₀ i, x₁ i) ⊗ₜ[ℂ] WithLp.toLp 2 (y₀ i, y₁ i)‖ ^ 2 =
+      ‖∑ i ∈ S, LpSection.prodTmul (x₀ i) (y₀ i)‖ ^ 2 +
+        ‖∑ i ∈ S, LpSection.prodTmul (x₁ i) (y₁ i)‖ ^ 2 +
+        (‖∑ i ∈ S, LpSection.prodTmul (x₁ i) (y₀ i)‖ ^ 2 +
+          ‖∑ i ∈ S, LpSection.prodTmul (x₀ i) (y₁ i)‖ ^ 2) := by
+  simp only [TensorProduct.norm_sum_toLp_tmul_toLp_sq, LpSection.norm_sum_prodTmul]
+
+omit [T2Space M] [CompactSpace M] [VectorBundle ℝ V E] [VectorBundle ℝ W F] [T2Space N]
+  [CompactSpace N] [VectorBundle ℝ V₂ E₂] [VectorBundle ℝ W₂ F₂] in
+/-- The squared norm of a finite sum
+`∑ᵢ ((x₀ᵢ, x₁ᵢ) ⊗ (y₀ᵢ, y₁ᵢ) + (x₀ᵢ', x₁ᵢ') ⊗ (y₀ᵢ', y₁ᵢ'))`, with two tensor products of pairs for
+each index, is the sum of the squared norms of its four blocks. -/
+private theorem norm_sum_add_toLp_tmul_toLp_sq_eq {γ : Type*} (S : Finset γ)
+    (x₀ x₀' : γ → LpSection ℂ V E 2 μ) (x₁ x₁' : γ → LpSection ℂ W F 2 μ)
+    (y₀ y₀' : γ → LpSection ℂ V₂ E₂ 2 ν) (y₁ y₁' : γ → LpSection ℂ W₂ F₂ 2 ν) :
+    ‖∑ i ∈ S, (WithLp.toLp 2 (x₀ i, x₁ i) ⊗ₜ[ℂ] WithLp.toLp 2 (y₀ i, y₁ i) +
+        WithLp.toLp 2 (x₀' i, x₁' i) ⊗ₜ[ℂ] WithLp.toLp 2 (y₀' i, y₁' i))‖ ^ 2 =
+      ‖∑ i ∈ S, (LpSection.prodTmul (x₀ i) (y₀ i) + LpSection.prodTmul (x₀' i) (y₀' i))‖ ^ 2 +
+        ‖∑ i ∈ S, (LpSection.prodTmul (x₁ i) (y₁ i) + LpSection.prodTmul (x₁' i) (y₁' i))‖ ^ 2 +
+        (‖∑ i ∈ S, (LpSection.prodTmul (x₁ i) (y₀ i) + LpSection.prodTmul (x₁' i) (y₀' i))‖ ^ 2 +
+          ‖∑ i ∈ S,
+            (LpSection.prodTmul (x₀ i) (y₁ i) + LpSection.prodTmul (x₀' i) (y₁' i))‖ ^ 2) := by
+  -- Index the two terms of each summand by `γ ⊕ γ`.
+  have h := norm_sum_toLp_tmul_toLp_sq_eq (S.disjSum S) (Sum.elim x₀ x₀') (Sum.elim x₁ x₁')
+    (Sum.elim y₀ y₀') (Sum.elim y₁ y₁')
+  simp only [Finset.sum_disjSum, Sum.elim_inl, Sum.elim_inr, ← Finset.sum_add_distrib] at h
+  exact h
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ N]
+  [ContMDiffVectorBundle ∞ V₂ E₂ 𝓘(ℝ, CoordinateSpace n₂)]
+  [ContMDiffVectorBundle ∞ W₂ F₂ 𝓘(ℝ, CoordinateSpace n₂)] in
+/-- The squared norm of `u = ∑ₐ (f₀ₐ, 0) ⊗ (g₀ₐ, 0) + ∑_b (0, f₁_b) ⊗ (0, g₁_b)`, indexed by
+`α ⊕ β`, is the sum of the squared `L²` norms of `∑ₐ f₀ₐ ⊠ g₀ₐ` and `∑_b f₁_b ⊠ g₁_b`. -/
+private theorem norm_sum_disjSum_sq {α β : Type*} (s : Finset α) (s' : Finset β)
+    (f₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (g₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯)
+    (f₁ : β → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (g₁ : β → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯) :
+    ‖∑ i ∈ s.disjSum s',
+        WithLp.toLp 2 (ContMDiffSection.toLp 2 μ (Sum.elim f₀ 0 i),
+          ContMDiffSection.toLp 2 μ (Sum.elim 0 f₁ i)) ⊗ₜ[ℂ]
+        WithLp.toLp 2 (ContMDiffSection.toLp 2 ν (Sum.elim g₀ 0 i),
+          ContMDiffSection.toLp 2 ν (Sum.elim 0 g₁ i))‖ ^ 2 =
+      ‖∑ a ∈ s, LpSection.prodTmul (ContMDiffSection.toLp 2 μ (f₀ a))
+          (ContMDiffSection.toLp 2 ν (g₀ a))‖ ^ 2 +
+        ‖∑ a ∈ s', LpSection.prodTmul (ContMDiffSection.toLp 2 μ (f₁ a))
+          (ContMDiffSection.toLp 2 ν (g₁ a))‖ ^ 2 := by
+  rw [norm_sum_toLp_tmul_toLp_sq_eq]
+  simp [Finset.sum_disjSum]
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ N]
+  [ContMDiffVectorBundle ∞ V₂ E₂ 𝓘(ℝ, CoordinateSpace n₂)]
+  [ContMDiffVectorBundle ∞ W₂ F₂ 𝓘(ℝ, CoordinateSpace n₂)] in
+/-- The squared norm of `D u`, for `u` as in the previous lemma, is the sum of the squared `L²`
+norms of `∑ₐ P f₀ₐ ⊠ g₀ₐ - ∑_b f₁_b ⊠ Q' g₁_b` and `∑ₐ f₀ₐ ⊠ Q g₀ₐ + ∑_b P' f₁_b ⊠ g₁_b`. -/
+private theorem norm_sum_disjSum_add_sq {α β : Type*} (s : Finset α) (s' : Finset β)
+    (f₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (g₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯)
+    (f₁ : β → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (g₁ : β → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯) :
+    ‖∑ i ∈ s.disjSum s',
+        (WithLp.toLp 2 (ContMDiffSection.toLp 2 μ (P' (Sum.elim 0 f₁ i)),
+            ContMDiffSection.toLp 2 μ (P (Sum.elim f₀ 0 i))) ⊗ₜ[ℂ]
+          WithLp.toLp 2 (ContMDiffSection.toLp 2 ν (Sum.elim g₀ 0 i),
+            ContMDiffSection.toLp 2 ν (Sum.elim 0 g₁ i)) +
+        WithLp.toLp 2 (ContMDiffSection.toLp 2 μ (Sum.elim f₀ 0 i),
+            -ContMDiffSection.toLp 2 μ (Sum.elim 0 f₁ i)) ⊗ₜ[ℂ]
+          WithLp.toLp 2 (ContMDiffSection.toLp 2 ν (Q' (Sum.elim 0 g₁ i)),
+            ContMDiffSection.toLp 2 ν (Q (Sum.elim g₀ 0 i))))‖ ^ 2 =
+      ‖∑ a ∈ s, LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P (f₀ a)))
+          (ContMDiffSection.toLp 2 ν (g₀ a)) -
+        ∑ a ∈ s', LpSection.prodTmul (ContMDiffSection.toLp 2 μ (f₁ a))
+          (ContMDiffSection.toLp 2 ν (Q' (g₁ a)))‖ ^ 2 +
+      ‖∑ a ∈ s, LpSection.prodTmul (ContMDiffSection.toLp 2 μ (f₀ a))
+          (ContMDiffSection.toLp 2 ν (Q (g₀ a))) +
+        ∑ a ∈ s', LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P' (f₁ a)))
+          (ContMDiffSection.toLp 2 ν (g₁ a))‖ ^ 2 := by
+  rw [norm_sum_add_toLp_tmul_toLp_sq_eq]
+  simp [Finset.sum_disjSum, sub_eq_add_neg]
+
+namespace IsSectionClassicalElliptic
+
+include hv hw in
+/-- The estimate of the next theorem, for given eigenbases `v` and `w` of the Hermitian dilations
+of the realizations of `P` and `Q`. -/
+private theorem exists_pos_forall_norm_sectionChartReading_sq_add_sq_le_of_hilbertBasis
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators 1) (hPe : IsSectionClassicalElliptic 1 P)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators 1)
+    (hP'e : IsSectionClassicalElliptic 1 P')
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hE₂ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₂ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ V₂ E₂)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators 1) (hQe : IsSectionClassicalElliptic 1 Q)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators 1)
+    (hQ'e : IsSectionClassicalElliptic 1 Q')
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂ν = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂ν) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ Module.complexToReal _
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ F F₂ p) := fun _ ↦ Module.complexToReal _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
+        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂)
+        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∃ C : ℝ, 0 < C ∧ ∀ {α β : Type u} (s : Finset α) (s' : Finset β)
+      (f₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (g₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯)
+      (f₁ : β → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+      (g₁ : β → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯),
+      ‖sectionChartReading (fun ij : ι × ι₂ ↦
+            prodEuclidean_mem_maximalAtlas (he ij.1) (he₂ ij.2))
+          (fun ij ↦ (e ij.1).prodEuclideanCutoff (e₂ ij.2) (ψ ij.1) (ψ₂ ij.2))
+          (fun ij ↦ (t ij.1).externalTensor ℂ (t₂ ij.2))
+          (fun ij ↦ (ρ ij.1).prodEuclideanMul (ρ₂ ij.2))
+          (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
+            (hρ ij.1) (hρ₂ ij.2))
+          (ProjectiveTensor.basis b b₂) 1
+          (∑ a ∈ s, ((f₀ a).externalTensorComplex (g₀ a)).prodEuclideanChartedSpace)‖ ^ 2 +
+        ‖sectionChartReading (fun ij : ι' × ι₂' ↦
+            prodEuclidean_mem_maximalAtlas (he' ij.1) (he₂' ij.2))
+          (fun ij ↦ (e' ij.1).prodEuclideanCutoff (e₂' ij.2) (φ ij.1) (φ₂ ij.2))
+          (fun ij ↦ (t' ij.1).externalTensor ℂ (t₂' ij.2))
+          (fun ij ↦ (χ ij.1).prodEuclideanMul (χ₂ ij.2))
+          (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
+            (hχ ij.1) (hχ₂ ij.2))
+          (ProjectiveTensor.basis b' b₂') 1
+          (∑ a ∈ s', ((f₁ a).externalTensorComplex (g₁ a)).prodEuclideanChartedSpace)‖ ^ 2 ≤
+        C * (‖∑ a ∈ s, LpSection.prodTmul (ContMDiffSection.toLp 2 μ (f₀ a))
+              (ContMDiffSection.toLp 2 ν (g₀ a))‖ ^ 2 +
+            ‖∑ a ∈ s', LpSection.prodTmul (ContMDiffSection.toLp 2 μ (f₁ a))
+              (ContMDiffSection.toLp 2 ν (g₁ a))‖ ^ 2 +
+          (‖∑ a ∈ s, LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P (f₀ a)))
+              (ContMDiffSection.toLp 2 ν (g₀ a)) -
+            ∑ a ∈ s', LpSection.prodTmul (ContMDiffSection.toLp 2 μ (f₁ a))
+              (ContMDiffSection.toLp 2 ν (Q' (g₁ a)))‖ ^ 2 +
+          ‖∑ a ∈ s, LpSection.prodTmul (ContMDiffSection.toLp 2 μ (f₀ a))
+              (ContMDiffSection.toLp 2 ν (Q (g₀ a))) +
+            ∑ a ∈ s', LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P' (f₁ a)))
+              (ContMDiffSection.toLp 2 ν (g₁ a))‖ ^ 2)) := by
+  obtain ⟨C, hC, H⟩ :=
+    exists_pos_forall_norm_sectionChartReading_sq_le_and_le_gradedTensorSum_hermitianDilation.{u}
+      hv hw hE hP hPe hP' hP'e hPP' hE₂ hQ hQe hQ' hQ'e hQQ'
+  refine ⟨C, hC, fun {α β} s s' f₀ g₀ f₁ g₁ ↦ ?_⟩
+  obtain ⟨u, hu, hDu⟩ := exists_coe_eq_sum_and_gradedTensorSum_eq_sum hv hw hP hP' hPP' hQ hQ'
+    hQQ' s s' f₀ g₀ f₁ g₁
+  -- The comparison of the graph norm of `D` with `H¹(M × N)` for `u`, whose four blocks are the
+  -- sections `F₀ ⊠ G₀`, `F₁ ⊠ G₁`, `F₁ ⊠ G₀` and `F₀ ⊠ G₁` of the families extended by `0` to
+  -- `α ⊕ β`.
+  have key := (H (s.disjSum s') (Sum.elim f₀ 0) (Sum.elim 0 f₁) (Sum.elim g₀ 0) (Sum.elim 0 g₁)
+    (fun i ↦ ((Sum.elim f₀ 0 i).externalTensorComplex
+      (Sum.elim g₀ 0 i)).prodEuclideanChartedSpace)
+    (fun i ↦ ContMDiffSection.prodEuclideanChartedSpace
+      ((Sum.elim 0 f₁ i : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯).externalTensorComplex
+        (Sum.elim 0 g₁ i : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯)))
+    (fun i ↦ ContMDiffSection.prodEuclideanChartedSpace
+      ((Sum.elim 0 f₁ i : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯).externalTensorComplex
+        (Sum.elim g₀ 0 i)))
+    (fun i ↦ ContMDiffSection.prodEuclideanChartedSpace
+      ((Sum.elim f₀ 0 i).externalTensorComplex
+        (Sum.elim 0 g₁ i : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯)))
+    (fun _ _ p ↦ (ContMDiffSection.prodEuclideanChartedSpace_apply _ p).trans
+      (ContMDiffSection.externalTensorComplex_apply _ _ p))
+    (fun _ _ p ↦ (ContMDiffSection.prodEuclideanChartedSpace_apply _ p).trans
+      (ContMDiffSection.externalTensorComplex_apply _ _ p))
+    (fun _ _ p ↦ (ContMDiffSection.prodEuclideanChartedSpace_apply _ p).trans
+      (ContMDiffSection.externalTensorComplex_apply _ _ p))
+    (fun _ _ p ↦ (ContMDiffSection.prodEuclideanChartedSpace_apply _ p).trans
+      (ContMDiffSection.externalTensorComplex_apply _ _ p)) u hu).1
+  -- The blocks `F₀ ⊠ G₀` and `F₁ ⊠ G₁` are those of the statement; the other two are dropped.
+  rw [sum_disjSum_externalTensorComplex_elim_zero, sum_disjSum_externalTensorComplex_zero_elim, hu,
+    hDu, Completion.norm_coe, Completion.norm_coe, norm_sum_disjSum_sq,
+    norm_sum_disjSum_add_sq] at key
+  exact le_trans
+    (le_add_of_le_of_nonneg (le_add_of_nonneg_right (sq_nonneg _)) (sq_nonneg _)) key
+
+include hμ hψ hρψ hφ hχφ hν hψ₂ hρψ₂ hφ₂ hχφ₂ in
+/-- **The graph norm of the even-to-odd block of `D_P ⊗ 1 + Γ ⊗ D_Q` bounds the norm of
+`H¹(M × N)`.** Let `E` and `E₂` carry smooth Hermitian metrics, and let `P : Γ(E) → Γ(F)` and
+`Q : Γ(E₂) → Γ(F₂)` be elliptic classical pseudodifferential operators of order `1` with elliptic
+classical formal adjoints `P'` and `Q'`. There is `C > 0` such that for all finite sums of pure
+tensors of smooth sections `σ₀₀ = ∑ₐ f₀ₐ ⊠ g₀ₐ` of `E ⊠ E₂` and `σ₁₁ = ∑_b f₁_b ⊠ g₁_b` of
+`F ⊠ F₂`, read with the product chart data,
+
+`‖σ₀₀‖²_{H¹(M × N)} + ‖σ₁₁‖²_{H¹(M × N)} ≤`
+`C (‖σ₀₀‖² + ‖σ₁₁‖² + ‖(P ⊗ 1) σ₀₀ - (1 ⊗ Q') σ₁₁‖² + ‖(1 ⊗ Q) σ₀₀ + (P' ⊗ 1) σ₁₁‖²)`,
+
+where the norms on the right are those of `L²(M × N)` for `μ ⊗ ν`, and `(P ⊗ 1) σ₀₀` is the class
+of `∑ₐ P f₀ₐ ⊠ g₀ₐ` (`TauCeti.LpSection.prodTmul`), and so on. The right-hand side is `C` times the
+squared graph norm, in the `L²` sections over `M × N`, of the even-to-odd block
+`D⁺ = [[P ⊗ 1, -(1 ⊗ Q')], [1 ⊗ Q, P' ⊗ 1]]` of `D = D_P ⊗ 1 + Γ ⊗ D_Q` at `(σ₀₀, σ₁₁)`: on these
+sums, the norm of `H¹(M × N)` is bounded by the graph norm of `D⁺`. -/
+theorem exists_pos_forall_norm_sectionChartReading_sq_add_sq_le
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators 1) (hPe : IsSectionClassicalElliptic 1 P)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators 1)
+    (hP'e : IsSectionClassicalElliptic 1 P')
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hE₂ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₂ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ V₂ E₂)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators 1) (hQe : IsSectionClassicalElliptic 1 Q)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators 1)
+    (hQ'e : IsSectionClassicalElliptic 1 Q')
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂ν = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂ν) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ Module.complexToReal _
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ F F₂ p) := fun _ ↦ Module.complexToReal _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
+        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂)
+        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∃ C : ℝ, 0 < C ∧ ∀ {α β : Type u} (s : Finset α) (s' : Finset β)
+      (f₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (g₀ : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯)
+      (f₁ : β → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+      (g₁ : β → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯),
+      ‖sectionChartReading (fun ij : ι × ι₂ ↦
+            prodEuclidean_mem_maximalAtlas (he ij.1) (he₂ ij.2))
+          (fun ij ↦ (e ij.1).prodEuclideanCutoff (e₂ ij.2) (ψ ij.1) (ψ₂ ij.2))
+          (fun ij ↦ (t ij.1).externalTensor ℂ (t₂ ij.2))
+          (fun ij ↦ (ρ ij.1).prodEuclideanMul (ρ₂ ij.2))
+          (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
+            (hρ ij.1) (hρ₂ ij.2))
+          (ProjectiveTensor.basis b b₂) 1
+          (∑ a ∈ s, ((f₀ a).externalTensorComplex (g₀ a)).prodEuclideanChartedSpace)‖ ^ 2 +
+        ‖sectionChartReading (fun ij : ι' × ι₂' ↦
+            prodEuclidean_mem_maximalAtlas (he' ij.1) (he₂' ij.2))
+          (fun ij ↦ (e' ij.1).prodEuclideanCutoff (e₂' ij.2) (φ ij.1) (φ₂ ij.2))
+          (fun ij ↦ (t' ij.1).externalTensor ℂ (t₂' ij.2))
+          (fun ij ↦ (χ ij.1).prodEuclideanMul (χ₂ ij.2))
+          (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
+            (hχ ij.1) (hχ₂ ij.2))
+          (ProjectiveTensor.basis b' b₂') 1
+          (∑ a ∈ s', ((f₁ a).externalTensorComplex (g₁ a)).prodEuclideanChartedSpace)‖ ^ 2 ≤
+        C * (‖∑ a ∈ s, LpSection.prodTmul (ContMDiffSection.toLp 2 μ (f₀ a))
+              (ContMDiffSection.toLp 2 ν (g₀ a))‖ ^ 2 +
+            ‖∑ a ∈ s', LpSection.prodTmul (ContMDiffSection.toLp 2 μ (f₁ a))
+              (ContMDiffSection.toLp 2 ν (g₁ a))‖ ^ 2 +
+          (‖∑ a ∈ s, LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P (f₀ a)))
+              (ContMDiffSection.toLp 2 ν (g₀ a)) -
+            ∑ a ∈ s', LpSection.prodTmul (ContMDiffSection.toLp 2 μ (f₁ a))
+              (ContMDiffSection.toLp 2 ν (Q' (g₁ a)))‖ ^ 2 +
+          ‖∑ a ∈ s, LpSection.prodTmul (ContMDiffSection.toLp 2 μ (f₀ a))
+              (ContMDiffSection.toLp 2 ν (Q (g₀ a))) +
+            ∑ a ∈ s', LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P' (f₁ a)))
+              (ContMDiffSection.toLp 2 ν (g₁ a))‖ ^ 2)) := by
+  obtain ⟨_, v, _, _, lam, hv, -⟩ :=
+    exists_hilbertBasis_hermitianDilation_sectionChartSobolevRealization_toLp_eq hμ he ψ t ρ hρ b
+      hψ hρψ he' φ t' χ hχ b' hφ hχφ hE hP hPe hP' hP'e hPP' one_pos
+  obtain ⟨_, w, _, _, mu, hw, -⟩ :=
+    exists_hilbertBasis_hermitianDilation_sectionChartSobolevRealization_toLp_eq hν he₂ ψ₂ t₂ ρ₂
+      hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ hE₂ hQ hQe hQ' hQ'e hQQ' one_pos
+  exact exists_pos_forall_norm_sectionChartReading_sq_add_sq_le_of_hilbertBasis
+    (fun k ↦ (hv k).1) (fun k ↦ (hw k).1) hE hP hPe hP' hP'e hPP' hE₂ hQ hQe hQ' hQ'e hQQ'
+
+end IsSectionClassicalElliptic
+
+end ExternalProductBlock
 
 end TauCeti
