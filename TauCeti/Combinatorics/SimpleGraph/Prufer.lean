@@ -11,6 +11,7 @@ import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Finite
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # The Prüfer correspondence and Cayley's formula
@@ -60,6 +61,13 @@ section Count
 
 variable [Fintype V] [DecidableEq V]
 
+omit [Fintype V] [DecidableEq V] in
+/-- The number of indices at which `f` takes the value `v` is the occurrence count of `v`. -/
+private theorem ncard_setOf_eq_occCount {X : Type*} (f : X → V) (v : V) :
+    {i | f i = v}.ncard = Function.occCount f v := by
+  rw [Function.occCount_def, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ => Set.mem_ofPred)
+
 omit [DecidableEq V] in
 /-- If every vertex occurs in a sequence, the sequence has at least as many entries as there are
 vertices. -/
@@ -67,27 +75,14 @@ private theorem card_count_eq_zero {m : ℕ} (hm : m < Fintype.card V) {k : V �
     (hk : ∀ v, k v ≠ 0) : Nat.card {f : Fin m → V // ∀ v, {i | f i = v}.ncard = k v} = 0 := by
   have : IsEmpty {f : Fin m → V // ∀ v, {i | f i = v}.ncard = k v} := by
     refine ⟨fun f => ?_⟩
-    have hsum : ∑ v, {i | f.val i = v}.ncard = m := by
-      classical
-      simp only [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
-      convert (Finset.card_eq_sum_card_fiberwise (f := f.val) (fun _ _ => Finset.mem_univ _)).symm
-      rw [Finset.card_univ, Fintype.card_fin]
-    simp only [f.property] at hsum
+    have hsum := Function.sum_occCount_eq_card f.val (T := Finset.univ) fun _ => Finset.mem_univ _
+    simp only [← ncard_setOf_eq_occCount, f.property, Nat.card_eq_fintype_card,
+      Fintype.card_fin] at hsum
     have : ∑ _v : V, 1 ≤ ∑ v, k v :=
       Finset.sum_le_sum fun v _ => Nat.one_le_iff_ne_zero.2 (hk v)
     rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at this
     omega
   exact Nat.card_of_isEmpty
-
-omit [Fintype V] in
-/-- Prepending `u` to a sequence adds one occurrence of `u`. -/
-private theorem ncard_setOf_cons_eq {m : ℕ} (u : V) (g : Fin m → V) (v : V) :
-    {i | (Fin.cons u g : Fin (m + 1) → V) i = v}.ncard =
-      {i | g i = v}.ncard + if v = u then 1 else 0 := by
-  simp only [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.card_filter,
-    Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
-  rw [add_comm]
-  simp [eq_comm]
 
 /-- Sorting the sequences of length `m + 1` by their first entry. -/
 private theorem card_count_succ (m : ℕ) (k : V → ℕ) :
@@ -98,8 +93,9 @@ private theorem card_count_succ (m : ℕ) (k : V → ℕ) :
   refine Nat.card_congr (((Fin.consEquiv fun _ => V).symm.subtypeEquiv fun f => ?_).trans
     (Equiv.subtypeProdEquivSigmaSubtype fun (u : V) (g : Fin m → V) =>
       ∀ v, {i | g i = v}.ncard + (if v = u then 1 else 0) = k v))
-  conv_lhs => rw [← (Fin.consEquiv fun _ => V).apply_symm_apply f]
-  simp only [Fin.consEquiv_apply, ncard_setOf_cons_eq]
+  -- Splitting off the first entry `f 0` leaves the occurrences in the tail `f ∘ Fin.succ`.
+  simp only [Fin.consEquiv_symm_apply, ncard_setOf_eq_occCount, ← Function.occCount_succ f,
+    Fin.tail_def, Function.comp_def, @eq_comm _ (f 0)]
 
 omit [Fintype V] [DecidableEq V] in
 /-- A sequence in which `ℓ` does not occur is a sequence in `{ℓ}ᶜ`. -/
@@ -112,7 +108,7 @@ private theorem card_count_compl_singleton {m : ℕ} {ℓ : V} (c : V → ℕ) (
     simp [Subtype.ext_iff]
   have hne (g : Fin m → V) (hg : {i | g i = ℓ}.ncard = 0) (i : Fin m) : g i ≠ ℓ := fun h =>
     Set.notMem_empty i (((Set.ncard_eq_zero (Set.toFinite _)).1 hg).subset
-      (show i ∈ {i | g i = ℓ} from h))
+      (Set.mem_ofPred.2 h))
   refine Nat.card_congr
     ({ toFun g := ⟨fun i => ⟨g.val i, hne g.val ((g.property ℓ).trans hc) i⟩, fun w => ?_⟩
        invFun g := ⟨fun i => g.val i, fun v => ?_⟩
@@ -124,7 +120,8 @@ private theorem card_count_compl_singleton {m : ℕ} {ℓ : V} (c : V → ℕ) (
   · by_cases hv : v = ℓ
     · subst hv
       rw [hc, Set.ncard_eq_zero]
-      exact Set.eq_empty_of_forall_notMem fun i h => (g.val i).property h
+      exact Set.eq_empty_of_forall_notMem fun i h =>
+        Set.mem_compl_singleton_iff.1 (g.val i).property (Set.mem_ofPred.1 h)
     · rw [hval g ⟨v, hv⟩, g.property]
 
 omit [DecidableEq V] in
@@ -160,10 +157,10 @@ private theorem card_isTree_adj_eq [Finite V] {ℓ u : V} (hu : u ≠ ℓ) (k : 
       obtain ⟨a, ha⟩ := Set.ncard_eq_one.1 ((hdeg ℓ).trans (by rw [hk]))
       have hau : u = a := by
         rw [← Set.mem_singleton_iff, ← ha]
-        exact hadj
+        exact (T.mem_neighborSet ℓ u).2 hadj
       exact ⟨⟨hT, hau ▸ ha⟩, fun w => hdeg w⟩
     · rintro ⟨⟨hT, hℓ⟩, hdeg⟩
-      refine ⟨⟨hT, fun v => ?_⟩, by rw [← mem_neighborSet, hℓ]; rfl⟩
+      refine ⟨⟨hT, fun v => ?_⟩, (T.mem_neighborSet ℓ u).1 (hℓ ▸ Set.mem_singleton u)⟩
       by_cases hv : v = ℓ
       · subst hv
         rw [hℓ, Set.ncard_singleton, hk]
@@ -198,22 +195,23 @@ private theorem isTree_and_forall_ncard_neighborSet_eq_one_iff [Fintype V]
   constructor
   · rintro ⟨-, hdeg⟩
     ext x y
+    rw [top_adj]
     refine ⟨Adj.ne, fun hxy => ?_⟩
     obtain ⟨a, ha⟩ := Set.ncard_eq_one.1 (hdeg x)
-    have hax : a ≠ x := (show T.Adj x a by rw [← mem_neighborSet, ha]; rfl).ne'
+    have hax : a ≠ x := ((T.mem_neighborSet x a).1 (ha ▸ Set.mem_singleton a)).ne'
     obtain ⟨b, hb⟩ := Set.ncard_eq_one.1 (hcompl x)
     have hya : y = a := by
-      have hy : y ∈ ({x}ᶜ : Set V) := hxy.symm
-      have ha' : a ∈ ({x}ᶜ : Set V) := hax
-      rw [hb] at hy ha'
+      have hy : y ∈ ({x}ᶜ : Set V) := Set.mem_compl_singleton_iff.2 hxy.symm
+      have ha' : a ∈ ({x}ᶜ : Set V) := Set.mem_compl_singleton_iff.2 hax
+      rw [hb, Set.mem_singleton_iff] at hy ha'
       exact hy.trans ha'.symm
     rw [← mem_neighborSet, ha, hya]
-    rfl
+    exact Set.mem_singleton a
   · rintro rfl
     have : Nonempty V := Fintype.card_pos_iff.1 (by omega)
     refine ⟨⟨connected_top, IsAcyclic.of_card_le_two ?_⟩, fun v => ?_⟩
     · rw [ENat.card_eq_coe_fintype_card, hV]
-      rfl
+      norm_num
     · rw [neighborSet_top, hcompl]
 
 /-- On a type with two elements, the trees in which every vertex `v` has degree `k v + 1` are as
@@ -239,7 +237,8 @@ private theorem card_isTree_eq_card_count_of_card_eq_two [Fintype V]
         ∀ v, (T.neighborSet v).ncard = k v + 1} := by
       refine ⟨fun T => hv ?_⟩
       have hle : (T.val.neighborSet v).ncard ≤ ({v}ᶜ : Set V).ncard :=
-        Set.ncard_le_ncard fun w (h : T.val.Adj v w) => h.ne.symm
+        Set.ncard_le_ncard fun w h =>
+          Set.mem_compl_singleton_iff.2 ((T.val.mem_neighborSet v w).1 h).ne'
       rw [Set.ncard_compl, Set.ncard_singleton, Nat.card_eq_fintype_card, hV] at hle
       have := T.property.2 v
       omega
@@ -338,7 +337,7 @@ theorem card_isTree_degree_eq_card_fun [Fintype V] {n : ℕ} (hV : Fintype.card 
       have hs : Fintype.card ({ℓ}ᶜ : Set V) = n + 2 := by
         rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, Set.ncard_compl, Set.ncard_singleton,
           Nat.card_eq_fintype_card, hV]
-        rfl
+        omega
       exact card_isTree_adj_eq_card_count hu hs k hℓ (ih hs)
     · push Not at hleaf
       rw [card_isTree_eq_zero hleaf, card_count_eq_zero (by omega) hleaf]

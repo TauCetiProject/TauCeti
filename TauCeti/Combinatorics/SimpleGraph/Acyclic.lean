@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Contract
+public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Data.List.OneDegenerateOrder
 import Mathlib.GroupTheory.Perm.List
 import TauCeti.Combinatorics.SimpleGraph.SpanningForest
@@ -565,62 +566,11 @@ theorem isAcyclic_fromEdgeSet_iff_forall_finite {V : Type*} {I : Set (Sym2 V)} :
   rw [edgeSet_fromEdgeSet]
   exact ⟨he, (edgeSet_fromEdgeSet I ▸ hsub e he).2⟩
 
-
 /-! ### Deleting and adding a leaf -/
 
 section Leaf
 
-variable {V : Type*} {s : Set V} {ℓ u : V}
-
-/-- A vertex outside `s` has no neighbour in a graph spanned by a graph on `s`. -/
-theorem not_adj_spanningCoe_of_notMem (T : SimpleGraph s) (hℓ : ℓ ∉ s) (x : V) :
-    ¬T.spanningCoe.Adj ℓ x := by
-  rw [map_adj]
-  rintro ⟨a, -, -, ha, -⟩
-  exact hℓ (ha ▸ a.property)
-
-/-- Adding the edge `ℓu` to a graph spanned by a graph on a set `s` not containing `ℓ` makes `u`
-the only neighbour of `ℓ`. -/
-theorem neighborSet_spanningCoe_sup_edge (T : SimpleGraph s) (hℓ : ℓ ∉ s) (hu : u ≠ ℓ) :
-    (T.spanningCoe ⊔ edge ℓ u).neighborSet ℓ = {u} := by
-  ext x
-  simp only [mem_neighborSet, sup_adj, edge_adj, Set.mem_singleton_iff,
-    not_adj_spanningCoe_of_notMem T hℓ x, false_or]
-  grind
-
-/-- Adding an edge at a vertex `ℓ` outside `s` to a graph spanned by a graph on `s`, and
-restricting back to `s`, gives back the graph. -/
-theorem induce_spanningCoe_sup_edge (T : SimpleGraph s) (hℓ : ℓ ∉ s) :
-    (T.spanningCoe ⊔ edge ℓ u).induce s = T := by
-  ext a b
-  simp only [comap_adj, Function.Embedding.coe_subtype, sup_adj, edge_adj]
-  rw [show T.spanningCoe.Adj a b ↔ T.Adj a b from map_adj_apply (f := .subtype _)]
-  have ha : (a : V) ≠ ℓ := fun h => hℓ (h ▸ a.property)
-  have hb : (b : V) ≠ ℓ := fun h => hℓ (h ▸ b.property)
-  grind
-
-/-- Deleting a vertex `ℓ` whose only neighbour is `u` and adding it back as a leaf at `u`
-recovers the graph. -/
-theorem spanningCoe_induce_sup_edge {T : SimpleGraph V} (hℓ : T.neighborSet ℓ = {u}) :
-    (T.induce ({ℓ}ᶜ : Set V)).spanningCoe ⊔ edge ℓ u = T := by
-  have hadj : ∀ x, T.Adj ℓ x ↔ x = u := fun x => by
-    rw [← mem_neighborSet, hℓ, Set.mem_singleton_iff]
-  ext x y
-  simp only [sup_adj, edge_adj, map_adj, comap_adj, Function.Embedding.coe_subtype,
-    Subtype.exists, Set.mem_compl_singleton_iff]
-  constructor
-  · rintro (⟨a, -, b, -, h, rfl, rfl⟩ | ⟨(⟨rfl, rfl⟩ | ⟨rfl, rfl⟩), -⟩)
-    · exact h
-    · exact (hadj _).2 rfl
-    · exact ((hadj _).2 rfl).symm
-  · intro h
-    by_cases hx : x = ℓ
-    · subst hx
-      exact Or.inr ⟨Or.inl ⟨rfl, (hadj y).1 h⟩, h.ne⟩
-    by_cases hy : y = ℓ
-    · subst hy
-      exact Or.inr ⟨Or.inr ⟨(hadj x).1 h.symm, rfl⟩, h.ne⟩
-    exact Or.inl ⟨x, hx, y, hy, h, rfl, rfl⟩
+variable {V : Type*} {ℓ u : V}
 
 /-- Deleting a vertex of degree one from a tree leaves a tree. -/
 theorem IsTree.induce_compl_singleton_of_degree_eq_one {G : SimpleGraph V} {v : V}
@@ -631,16 +581,16 @@ theorem IsTree.induce_compl_singleton_of_degree_eq_one {G : SimpleGraph V} {v : 
 /-- Adding a leaf `ℓ` at `u` to a tree on `{ℓ}ᶜ` gives a tree. -/
 theorem IsTree.spanningCoe_sup_edge [Finite V] (hu : u ≠ ℓ)
     {T : SimpleGraph ({ℓ}ᶜ : Set V)} (hT : T.IsTree) : (T.spanningCoe ⊔ edge ℓ u).IsTree := by
-  have hℓ : ℓ ∉ ({ℓ}ᶜ : Set V) := fun h => h rfl
+  have hℓ : ℓ ∉ ({ℓ}ᶜ : Set V) := Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)
   rw [isTree_iff_connected_and_card]
   refine ⟨(connected_iff_exists_forall_reachable _).2 ⟨u, fun w => ?_⟩, ?_⟩
   · by_cases hw : w = ℓ
     · subst hw
       exact Adj.reachable (by simp [edge_adj, hu])
-    · exact ((hT.connected ⟨u, hu⟩ ⟨w, hw⟩).map
-        (Embedding.map (Function.Embedding.subtype _) T).toHom).mono le_sup_left
+    · exact ((hT.connected ⟨u, hu⟩ ⟨w, hw⟩).map (Embedding.spanningCoe T).toHom).mono le_sup_left
   · -- The new edge `ℓu` is added to the image of the `Nat.card V - 2` edges of `T`.
-    have hnot : s(ℓ, u) ∉ T.spanningCoe.edgeSet := not_adj_spanningCoe_of_notMem T hℓ u
+    have hnot : s(ℓ, u) ∉ T.spanningCoe.edgeSet :=
+      T.spanningCoe.mem_edgeSet.not.2 (not_adj_spanningCoe_of_notMem T hℓ u)
     have hedge : (T.spanningCoe ⊔ edge ℓ u).edgeSet =
         insert s(ℓ, u) ((Function.Embedding.subtype _).sym2Map '' T.edgeSet) := by
       rw [edgeSet_sup, edgeSet_edge_of_ne hu.symm, Set.union_singleton, edgeSet_map]
@@ -664,9 +614,10 @@ def isTreeLeafEquiv [Finite V] (hu : u ≠ ℓ) :
     refine T.property.1.induce_compl_singleton_of_degree_eq_one ?_
     rw [← ncard_neighborSet, T.property.2, Set.ncard_singleton]⟩
   invFun T := ⟨T.val.spanningCoe ⊔ edge ℓ u, T.property.spanningCoe_sup_edge hu,
-    neighborSet_spanningCoe_sup_edge T.val (fun h => h rfl) hu⟩
+    neighborSet_spanningCoe_sup_edge T.val (Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)) hu⟩
   left_inv T := Subtype.ext (spanningCoe_induce_sup_edge T.property.2)
-  right_inv T := Subtype.ext (induce_spanningCoe_sup_edge T.val fun h => h rfl)
+  right_inv T := Subtype.ext
+    (induce_spanningCoe_sup_edge T.val (Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)))
 
 end Leaf
 
