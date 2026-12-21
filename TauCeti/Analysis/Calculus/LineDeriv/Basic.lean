@@ -88,7 +88,7 @@ theorem _root_.HasFDerivAt.hasDerivAt_add_smul_zero {f : E → F} {L : E →L[�
     simpa [Function.comp_def, add_sub_cancel_left, map_smul] using hf.isLittleOTVS.comp_tendsto ht
   have h2 : (fun t : 𝕜 ↦ t • v) =O[𝕜; 𝓝 (0 : 𝕜)] (fun t : 𝕜 ↦ t) :=
     (ContinuousLinearMap.toSpanSingleton 𝕜 v).isBigOTVS_comp
-  refine (hasFDerivAt_iff_isLittleOTVS (f' := ContinuousLinearMap.toSpanSingleton 𝕜 (L v))).2 ?_
+  refine hasDerivAt_iff_hasFDerivAt.2 (hasFDerivAt_iff_isLittleOTVS.2 ?_)
   simpa [sub_zero, zero_smul, add_zero] using h1.trans_isBigOTVS h2
 
 /-- If `f` has Fréchet derivative `L` at `x`, `f (x + t • v) = g (c + t)` for every scalar `t`
@@ -97,6 +97,7 @@ theorem _root_.HasFDerivAt.apply_eq_of_hasDerivAt_add_smul [SeparatelyContinuous
     {f : E → F} {L : E →L[𝕜] F} {x v : E} {g : 𝕜 → F} {g' : F} {c : 𝕜}
     (hf : HasFDerivAt f L x) (hg : HasDerivAt g g' c)
     (h : ∀ᶠ t in 𝓝 (0 : 𝕜), f (x + t • v) = g (c + t)) : L v = g' := by
+  -- `HasDerivAt` and `𝓝[≠] x` are by definition the filter forms used by `tendsto_slope`.
   have hL : Tendsto (slope (fun t : 𝕜 ↦ f (x + t • v)) 0) (𝓝[≠] 0) (𝓝 (L v)) :=
     HasDerivAtFilter.tendsto_slope (hf.hasDerivAt_add_smul_zero v)
   have hshift : Tendsto (fun t : 𝕜 ↦ c + t) (𝓝[≠] 0) (𝓝[≠] c) :=
@@ -104,6 +105,7 @@ theorem _root_.HasFDerivAt.apply_eq_of_hasDerivAt_add_smul [SeparatelyContinuous
       ⟨(Continuous.tendsto' (by fun_prop) 0 c (by simp)).mono_left nhdsWithin_le_nhds,
         Eventually.mono self_mem_nhdsWithin fun t ht ↦ by simpa using ht⟩
   have hg' : Tendsto (slope (fun t : 𝕜 ↦ f (x + t • v)) 0) (𝓝[≠] 0) (𝓝 g') := by
+    -- As above, `HasDerivAt` and `𝓝[≠] c` are definitionally the filter forms for `tendsto_slope`.
     refine ((HasDerivAtFilter.tendsto_slope hg).comp hshift).congr' ?_
     have h0 : f x = g c := by simpa using h.self_of_nhds
     filter_upwards [nhdsWithin_le_nhds h] with t ht
@@ -172,6 +174,7 @@ theorem _root_.HasFDerivAt.hasLineDerivAt' {E : Type*} [AddCommGroup E] [Module 
     [TopologicalSpace E] [SeparatelyContinuousAdd E] [ContinuousSMul 𝕜 E]
     {f : E → F} {L : E →L[𝕜] F} {x : E} (hf : HasFDerivAt f L x) (v : E) :
     HasLineDerivAt 𝕜 f (L v) x v :=
+  -- `HasLineDerivAt` is by definition the derivative at `0` of the restriction to the line.
   hf.hasDerivAt_add_smul_zero v
 
 /-- If `f (x + t • v) = g (c + t)` for every scalar `t` near `0` and `g` has derivative `g'` at `c`,
@@ -298,8 +301,10 @@ theorem _root_.Continuous.hasLineDerivAt_intervalIntegral_comp_sub {E G : Type*}
     hf.aestronglyMeasurable.stronglyMeasurableAtFilter hf.continuousAt hf.continuousAt
   have hγ : HasDerivAt (fun s : ℝ => (a - s, b - s)) (-1, -1) 0 :=
     ((hasDerivAt_id (0 : ℝ)).const_sub a).prodMk ((hasDerivAt_id (0 : ℝ)).const_sub b)
-  simpa [f, Function.comp_def, sub_eq_add_neg, add_comm] using
-    hF.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) hγ (by simp)
+  refine (hF.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) hγ (by simp)).congr_deriv ?_
+  simp only [sub_apply, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_fst',
+    ContinuousLinearMap.coe_snd', neg_smul, one_smul, f]
+  abel
 
 end IntervalIntegral
 
