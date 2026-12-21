@@ -11,10 +11,11 @@ public import Mathlib.Order.Fin.Basic
 public import TauCeti.Topology.MetricSpace.DirectedMetric
 import Mathlib.Data.EReal.BigOperators
 import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.FinCases
+import Mathlib.Order.Fin.Tuple
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
 # Geodesics of negative directed metrics
@@ -30,7 +31,7 @@ maximal length as affine paths.
 * D. Dauvergne, *The 27 geodesic networks in the directed landscape*, equation (2).
 -/
 
-@[expose] public section
+public section
 
 open Set
 
@@ -49,23 +50,42 @@ def IsDirectedGeodesic {X : Type*} (e : X × ℝ → X × ℝ → EReal)
     (γ : ℝ → X) (s t : ℝ) : Prop :=
   directedPathLength e γ s t = e (γ s, s) (γ t, t)
 
+/-- The path length is the infimum of its admissible partition sums. -/
+theorem directedPathLength_def {X : Type*} (e : X × ℝ → X × ℝ → EReal)
+    (γ : ℝ → X) (s t : ℝ) : directedPathLength e γ s t =
+      ⨅ (n : ℕ) (τ : Fin (n + 2) → ℝ) (_ : StrictMono τ) (_ : τ 0 = s)
+          (_ : τ (Fin.last (n + 1)) = t),
+        ∑ i : Fin (n + 1), e (γ (τ i.castSucc), τ i.castSucc) (γ (τ i.succ), τ i.succ) := by
+  rfl
+
+/-- A path is a directed geodesic exactly when its length equals its endpoint metric. -/
+theorem isDirectedGeodesic_iff {X : Type*} (e : X × ℝ → X × ℝ → EReal)
+    (γ : ℝ → X) (s t : ℝ) : IsDirectedGeodesic e γ s t ↔
+      directedPathLength e γ s t = e (γ s, s) (γ t, t) := Iff.rfl
+
+/-- A lower bound for directed path length is exactly a lower bound for every admissible
+partition sum. -/
+theorem le_directedPathLength_iff {X : Type*} {e : X × ℝ → X × ℝ → EReal}
+    {γ : ℝ → X} {s t : ℝ} {a : EReal} : a ≤ directedPathLength e γ s t ↔
+      ∀ (n : ℕ) (τ : Fin (n + 2) → ℝ), StrictMono τ → τ 0 = s →
+        τ (Fin.last (n + 1)) = t → a ≤
+          ∑ i : Fin (n + 1), e (γ (τ i.castSucc), τ i.castSucc) (γ (τ i.succ), τ i.succ) := by
+  simp only [directedPathLength_def, le_iInf_iff]
+
 /-- Any admissible partition gives an upper bound on the directed path length. -/
 theorem directedPathLength_le_sum {X : Type*} {e : X × ℝ → X × ℝ → EReal}
     {γ : ℝ → X} {s t : ℝ} {n : ℕ} {τ : Fin (n + 2) → ℝ}
     (hτ : StrictMono τ) (hs : τ 0 = s) (ht : τ (Fin.last (n + 1)) = t) :
     directedPathLength e γ s t ≤
-      ∑ i : Fin (n + 1), e (γ (τ i.castSucc), τ i.castSucc) (γ (τ i.succ), τ i.succ) :=
-  iInf_le_of_le n (iInf_le_of_le τ (iInf_le_of_le hτ (iInf_le_of_le hs (iInf_le _ ht))))
+      ∑ i : Fin (n + 1), e (γ (τ i.castSucc), τ i.castSucc) (γ (τ i.succ), τ i.succ) := by
+  rw [directedPathLength_def]
+  exact iInf_le_of_le n (iInf_le_of_le τ (iInf_le_of_le hτ (iInf_le_of_le hs (iInf_le _ ht))))
 
 /-- Using the partition with just the two endpoints bounds length by the endpoint value. -/
 theorem directedPathLength_le {X : Type*} (e : X × ℝ → X × ℝ → EReal)
     (γ : ℝ → X) {s t : ℝ} (hst : s < t) :
     directedPathLength e γ s t ≤ e (γ s, s) (γ t, t) := by
-  have hm : StrictMono (![s, t] : Fin 2 → ℝ) := by
-    rw [Fin.strictMono_iff_lt_succ]
-    intro i
-    fin_cases i
-    exact hst
+  have hm : StrictMono (![s, t] : Fin 2 → ℝ) := strictMono_vecEmpty.vecCons hst
   simpa using (directedPathLength_le_sum (e := e) (γ := γ) (n := 0) (τ := ![s, t]) hm rfl rfl)
 
 /-- For an increasing time partition, the Dirichlet sum equals the endpoint value exactly
@@ -107,15 +127,11 @@ theorem isDirectedGeodesic_dirichletMetric_iff {γ : ℝ → ℝ} {s t : ℝ} (h
     rcases eq_or_lt_of_le hr.2 with rfl | hrt
     · field_simp [sub_ne_zero.mpr hst.ne']
       ring
-    have hm : StrictMono (![s, r, t] : Fin 3 → ℝ) := by
-      rw [Fin.strictMono_iff_lt_succ]
-      intro i
-      fin_cases i
-      · exact hsr
-      · exact hrt
+    have hm : StrictMono (![s, r, t] : Fin 3 → ℝ) :=
+      (strictMono_vecEmpty.vecCons hrt).vecCons hsr
     have hl := directedPathLength_le_sum (e := dirichletMetric) (γ := γ) (s := s) (t := t)
       (n := 1) (τ := ![s, r, t]) hm rfl rfl
-    rw [IsDirectedGeodesic] at hg
+    rw [isDirectedGeodesic_iff] at hg
     rw [hg] at hl
     have heq : dirichletMetric (γ s, s) (γ r, r) +
         dirichletMetric (γ r, r) (γ t, t) = dirichletMetric (γ s, s) (γ t, t) :=
@@ -129,10 +145,10 @@ theorem isDirectedGeodesic_dirichletMetric_iff {γ : ℝ → ℝ} {s t : ℝ} (h
     field_simp [sub_ne_zero.mpr hst.ne']
     linear_combination h₀
   · intro hγ
+    apply (isDirectedGeodesic_iff _ _ _ _).mpr
     apply le_antisymm (directedPathLength_le _ _ hst)
-    refine le_iInf fun n ↦ le_iInf fun τ ↦ le_iInf fun hτ ↦ le_iInf fun hs ↦ le_iInf fun ht ↦ ?_
-    have hmem (i : Fin (n + 2)) : τ i ∈ Icc s t :=
-      ⟨hs ▸ hτ.monotone (Fin.zero_le i), ht ▸ hτ.monotone (Fin.le_last i)⟩
+    refine le_directedPathLength_iff.mpr fun n τ hτ hs ht ↦ ?_
+    have hmem := hτ.monotone.mem_Icc_of_map_zero_of_map_last hs ht
     have heq := (dirichletMetric_sum_eq_iff hτ γ).mpr
       ⟨(γ t - γ s) / (t - s), fun i ↦ by
         rw [hγ _ (hmem i.succ), hγ _ (hmem i.castSucc)]
