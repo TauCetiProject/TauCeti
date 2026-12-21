@@ -13,8 +13,8 @@ import TauCeti.Probability.Independence.PhaseContraction
 # Contraction in the finite product-law norm
 
 For a field-symmetric coefficient law, multiplying each vector
-by a scalar of modulus at most one contracts the random norm, including at the essential
-supremum. A nonzero scalar moment then makes its kernel on finite tuples zero.
+by a scalar of modulus at most one contracts the random norm for `1 ≤ p ≤ ∞`.
+At every nonzero exponent, a nonzero scalar moment makes the kernel on finite tuples zero.
 These facts permit finite operator-family tests with extended optimal constants.
 
 ## References
@@ -64,20 +64,26 @@ theorem lawNorm_fun_smul_le (hs : TauCeti.SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p
       (fun i _ ↦ hsym i) ha hp
     simpa only [lawNorm_def, Function.comp_def, id_eq, smul_comm (a _) (_ : 𝕜)] using hbound
 
-/-- With field-symmetric coefficients and a nonzero scalar moment, the random norm
-of a finite tuple vanishes exactly when the tuple is zero. -/
+/-- With field-symmetric coefficients, a nonzero exponent and a nonzero scalar moment,
+the random norm of a finite tuple vanishes exactly when the tuple is zero. -/
 @[simp]
-theorem lawNorm_eq_zero_iff (hs : TauCeti.SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p)
+theorem lawNorm_eq_zero_iff (hs : TauCeti.SymmetricLaw 𝕜 id ν) (hp : p ≠ 0)
     (h0 : eLpNorm id p ν ≠ 0) (x : ι → E) :
     lawNorm ν p x = 0 ↔ x = 0 := by
   classical
   refine ⟨fun hx ↦ funext fun i ↦ ?_, fun hx ↦ hx ▸ lawNorm_zero⟩
-  have h := lawNorm_fun_smul_le hs hp (M := 1)
+  have hx1 : lawNorm ν 1 x = 0 := by
+    rw [lawNorm_def] at hx ⊢
+    exact eLpNorm_eq_zero_of_ae_zero ((eLpNorm_eq_zero_iff hp).1 hx)
+  have h01 : eLpNorm id 1 ν ≠ 0 := by
+    intro hz
+    exact h0 (eLpNorm_eq_zero_of_ae_zero ((eLpNorm_eq_zero_iff one_ne_zero).1 hz))
+  have h := lawNorm_fun_smul_le hs le_rfl (M := 1)
     (a := fun j ↦ if j = i then 1 else 0) (by intro j; split_ifs <;> simp) x
   have heq : (fun j ↦ (if j = i then (1 : 𝕜) else 0) • x j) = Pi.single i (x i) := by
     ext j
     by_cases hj : j = i <;> simp [hj]
-  rw [heq, lawNorm_single, hx, mul_zero] at h
-  exact eNorm_eq_zero.1 ((mul_eq_zero.1 (nonpos_iff_eq_zero.1 h)).resolve_left h0)
+  rw [heq, lawNorm_single, hx1, mul_zero] at h
+  exact eNorm_eq_zero.1 ((mul_eq_zero.1 (nonpos_iff_eq_zero.1 h)).resolve_left h01)
 
 end MeasureTheory.Measure
