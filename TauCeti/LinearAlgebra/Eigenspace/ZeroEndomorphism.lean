@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Smul
 
 /-!
 # Eigenspaces of zero and nilpotent endomorphisms
@@ -31,9 +32,9 @@ nonzero scalar. -/
 @[simp]
 theorem zero_eigenspace_eq_bot {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M]
     [Module R M] [IsTorsionFree R M] {μ : R} (hμ : μ ≠ 0) : (0 : End R M).eigenspace μ = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun m hm ↦ ?_
-  rw [mem_eigenspace_iff, LinearMap.zero_apply, eq_comm, smul_eq_zero] at hm
-  exact hm.resolve_left hμ
+  classical
+  rw [← map_zero (algebraMap R (End R M)), eigenspace_algebraMap]
+  simp [hμ]
 
 /-- On a torsion-free module over a semiring with multiplicative cancellation away from zero,
 if a nilpotent endomorphism acts on a nonzero vector by a scalar, that scalar is zero. -/

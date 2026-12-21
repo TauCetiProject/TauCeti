@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.LinearAlgebra.Eigenspace.EigenPart.Basic
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Smul
@@ -31,9 +32,10 @@ of a complex reductive group whose eigenvalues on every representation have abso
 positive real part of `s` up to conjugacy.
 
 The pattern is built from the subspace `A.normEigenspace r`, the sum of the eigenspaces of `A` at
-the eigenvalues of norm `r`. These subspaces form an independent family indexed by `r : ℝ`; on a
-finite-dimensional space each has as dimension the sum of the dimensions of the eigenspaces it
-collects.
+the eigenvalues of norm `r`, that is the `Module.End.eigenPart` of the whole space selected by
+the eigenvalue condition `‖μ‖ = r`. These subspaces form an independent family indexed by
+`r : ℝ`; on a finite-dimensional space each has as dimension the sum of the dimensions of the
+eigenspaces it collects.
 
 ## Main definitions
 
@@ -73,41 +75,35 @@ namespace Module.End
 variable {K V W : Type*} [NormedField K] [AddCommGroup V] [Module K V] [AddCommGroup W]
   [Module K W]
 
-/-- The sum of the eigenspaces of `A` at the eigenvalues of norm `r`. -/
+/-- The sum of the eigenspaces of `A` at the eigenvalues of norm `r`: the part of the whole space
+selected by the eigenvalue condition `‖μ‖ = r`. -/
 noncomputable def normEigenspace (A : End K V) (r : ℝ) : Submodule K V :=
-  ⨆ (μ : K) (_ : ‖μ‖ = r), A.eigenspace μ
+  A.eigenPart ⊤ fun μ ↦ ‖μ‖ = r
 
 /-- `A.normEigenspace r` is the supremum of the eigenspaces of `A` at the eigenvalues of norm
 `r`. -/
 lemma normEigenspace_def (A : End K V) (r : ℝ) :
-    A.normEigenspace r = ⨆ (μ : K) (_ : ‖μ‖ = r), A.eigenspace μ :=
-  (rfl)
+    A.normEigenspace r = ⨆ (μ : K) (_ : ‖μ‖ = r), A.eigenspace μ := by
+  rw [normEigenspace, eigenPart_def, top_inf_eq]
 
 /-- Each eigenspace lies in the norm eigenspace of the norm of its eigenvalue. -/
 lemma eigenspace_le_normEigenspace (A : End K V) (μ : K) :
     A.eigenspace μ ≤ A.normEigenspace ‖μ‖ :=
-  le_iSup₂_of_le μ rfl le_rfl
+  A.normEigenspace_def ‖μ‖ ▸ le_iSup₂_of_le μ rfl le_rfl
 
 /-- A subspace contains `A.normEigenspace r` exactly when it contains every eigenspace of `A` at
 an eigenvalue of norm `r`. -/
 lemma normEigenspace_le_iff {A : End K V} {r : ℝ} {p : Submodule K V} :
-    A.normEigenspace r ≤ p ↔ ∀ μ : K, ‖μ‖ = r → A.eigenspace μ ≤ p :=
-  iSup₂_le_iff
+    A.normEigenspace r ≤ p ↔ ∀ μ : K, ‖μ‖ = r → A.eigenspace μ ≤ p := by
+  rw [normEigenspace_def, iSup₂_le_iff]
 
 /-- The subspaces `A.normEigenspace r` for distinct norms `r` are independent. -/
 theorem iSupIndep_normEigenspace (A : End K V) : iSupIndep A.normEigenspace := by
   intro r
-  have hsup : ⨆ (s : ℝ) (_ : s ≠ r), A.normEigenspace s =
-      ⨆ μ ∈ {μ : K | ‖μ‖ ≠ r}, A.eigenspace μ := by
-    refine le_antisymm (iSup₂_le fun s hs ↦ normEigenspace_le_iff.2 fun μ hμ ↦ ?_)
-      (iSup₂_le fun μ hμ ↦ ?_)
-    · exact le_iSup₂_of_le (f := fun μ (_ : μ ∈ {μ : K | ‖μ‖ ≠ r}) ↦ A.eigenspace μ) μ
-        (by simpa [hμ] using hs) le_rfl
-    · exact le_iSup₂_of_le (f := fun s (_ : s ≠ r) ↦ A.normEigenspace s) ‖μ‖ hμ
-        (A.eigenspace_le_normEigenspace μ)
-  rw [hsup]
-  exact A.eigenspaces_iSupIndep.disjoint_biSup_biSup (s := {μ : K | ‖μ‖ = r})
-    (Set.disjoint_left.2 fun _ h₁ h₂ ↦ h₂ h₁)
+  refine (A.disjoint_eigenPart ⊤ (p := (‖·‖ = r)) (q := (‖·‖ ≠ r)) fun _ h h' ↦ h' h).mono_right
+    (iSup₂_le fun s hs ↦ normEigenspace_le_iff.2 fun μ hμ ↦ ?_)
+  rw [eigenPart_def, top_inf_eq]
+  exact le_iSup₂_of_le (f := fun μ (_ : ‖μ‖ ≠ r) ↦ A.eigenspace μ) μ (hμ ▸ hs) le_rfl
 
 /-- The subspaces `A.normEigenspace r` together span the sum of all eigenspaces of `A`. -/
 theorem iSup_normEigenspace (A : End K V) : ⨆ r, A.normEigenspace r = ⨆ μ, A.eigenspace μ :=
@@ -124,7 +120,7 @@ theorem finrank_normEigenspace [FiniteDimensional K V] (A : End K V) (r : ℝ) :
   -- Only the finitely many eigenvalues contribute to the supremum.
   have heq : A.normEigenspace r = ⨆ μ ∈ s, A.eigenspace μ := by
     refine le_antisymm (normEigenspace_le_iff.2 fun μ hμ ↦ ?_)
-      (iSup₂_le fun μ hμ ↦ le_iSup₂_of_le μ ((hs μ).1 hμ).2 le_rfl)
+      (iSup₂_le fun μ hμ ↦ ((hs μ).1 hμ).2 ▸ A.eigenspace_le_normEigenspace μ)
     by_cases h : A.HasEigenvalue μ
     · exact le_biSup (fun μ ↦ A.eigenspace μ) ((hs μ).2 ⟨h, hμ⟩)
     · rw [hasEigenvalue_iff, not_not] at h
