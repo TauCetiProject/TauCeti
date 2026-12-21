@@ -62,9 +62,6 @@ diffeomorphism of the model space read through it has explicit source and forwar
   for a boundaryless model to a partial diffeomorphism onto the model vector space.
 * `OpenPartialHomeomorph.centeredPartialDiffeomorph`: the same partial diffeomorphism, translated
   so that it sends a given point to `0`.
-* `PartialDiffeomorph.exists_maximalAtlas_extend_eq`: conversely, for a boundaryless model, every
-  partial diffeomorphism onto an open subset of the model vector space is the extension of a
-  maximal-atlas chart.
 * `OpenPartialHomeomorph.toPartialDiffeomorph`: any maximal-atlas chart as a partial
   diffeomorphism onto its target in the model space.
 * `TauCeti.extChartPartialDiffeomorph`: an extended chart restricted to the interior of its target,
@@ -265,26 +262,6 @@ theorem centeredPartialDiffeomorph_self (x : M) : e.centeredPartialDiffeomorph h
   rw [centeredPartialDiffeomorph_apply, sub_self]
 
 end OpenPartialHomeomorph
-
-namespace PartialDiffeomorph
-
-variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
-  {I : ModelWithCorners 𝕜 E H} [I.Boundaryless]
-  [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞} [IsManifold I n M]
-
-/-- On a boundaryless model, every partial diffeomorphism `e` from `M` onto an open subset of the
-model vector space is the extension of a chart of the maximal atlas, namely of `e` read in the model
-space `H` through the inverse of the model. This is a converse of
-`OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas`. -/
-theorem exists_maximalAtlas_extend_eq (e : PartialDiffeomorph I 𝓘(𝕜, E) M E n) :
-    ∃ φ ∈ IsManifold.maximalAtlas I n M, φ.extend I = e.toPartialEquiv :=
-  ⟨e.toOpenPartialHomeomorph.transHomeomorph I.toHomeomorph.symm,
-    e.toOpenPartialHomeomorph.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas e.contMDiffOn
-      e.symm.contMDiffOn,
-    e.toOpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm⟩
-
-end PartialDiffeomorph
 
 namespace TauCeti
 
