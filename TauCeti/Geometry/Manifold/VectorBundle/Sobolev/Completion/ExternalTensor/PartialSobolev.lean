@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.ExternalTensor.Norm
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2.TensorProduct
 
 /-!
 # The `H¹` norm of a product and the partial Sobolev spaces
@@ -44,10 +44,9 @@ tensor products `x'`, `y'` in which the `L²` factors are also read in charts, i
 `⨁ L²(ℝⁿ)` and `⨁ L²(ℝᵐ)`. On a compact manifold the chart norm of order `0` and the norm of `L²`
 are equivalent (`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection`), and so are the norms of
 finite sums of tensors in which one factor is read in either way
-(`TauCeti.exists_pos_forall_norm_sum_tmul_sectionChartReading_zero_sq_le_and_le`): the tensor
-products of bounded operators (`TensorProduct.mapL`) of this isomorphism and of the orthogonal
-projection onto `H⁰(N; W)` pass between the two. Since `‖w‖_{L²} ≤ ‖w‖_{H¹}` for the chart
-readings, the comparison follows.
+(`TauCeti.exists_pos_forall_norm_sum_tmul_sectionChartReading_zero_sq_le_and_le` and
+`TauCeti.exists_pos_forall_norm_sum_sectionChartReading_zero_tmul_sq_le_and_le`). Since
+`‖w‖_{L²} ≤ ‖w‖_{H¹}` for the chart readings, the comparison follows.
 
 ## References
 
@@ -65,107 +64,6 @@ open Bundle MeasureTheory TauCeti TensorProduct
 open scoped ContDiff Manifold Distributions BesselPotentialSpace
 
 namespace TauCeti
-
-section ZeroOrder
-
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {μ : Measure M} [IsFiniteMeasure μ]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
-  [∀ x, InnerProductSpace ℂ (V x)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm F V]
-  {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
-  (t : ι → Trivialization F (π F V)) [∀ i, MemTrivializationAtlas (t i)]
-  (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
-  (b : Module.Basis κ ℂ F)
-
-/-- **Tensoring with chart readings of order `0` or with `L²`.** For a chart partition of a compact
-manifold, whose cutoffs read on `M` add up to `1`, functions `ρᵢ` equal to `1` on
-`eᵢ⁻¹(supp ψᵢ)`, and a finite measure `μ` with a smooth positive density, there is `D > 0` such
-that for every inner product space `X`, all vectors `xₐ` of `X` and all smooth sections `uₐ` of `V`,
-the finite sums `∑ₐ xₐ ⊗ uₐ` in `X ⊗ ⨁ L²(ℝⁿ)`, reading `uₐ` in charts, and in `X ⊗ L²(V, μ)`
-satisfy
-
-`‖∑ₐ xₐ ⊗ uₐ‖²_{X ⊗ ⨁ L²(ℝⁿ)} ≤ D ‖∑ₐ xₐ ⊗ [uₐ]‖²_{X ⊗ L²(V, μ)}` and conversely. -/
-theorem exists_pos_forall_norm_sum_tmul_sectionChartReading_zero_sq_le_and_le
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) :
-    ∃ D : ℝ, 0 < D ∧ ∀ {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℂ X] {α : Type*}
-      (s : Finset α) (x : α → X) (u : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯),
-      ‖∑ a ∈ s, x a ⊗ₜ[ℂ] sectionChartReading he ψ t ρ hρ b 0 (u a)‖ ^ 2 ≤
-          D * ‖∑ a ∈ s, x a ⊗ₜ[ℂ] ContMDiffSection.toLp 2 μ (u a)‖ ^ 2 ∧
-        ‖∑ a ∈ s, x a ⊗ₜ[ℂ] ContMDiffSection.toLp 2 μ (u a)‖ ^ 2 ≤
-          D * ‖∑ a ∈ s, x a ⊗ₜ[ℂ] sectionChartReading he ψ t ρ hρ b 0 (u a)‖ ^ 2 := by
-  -- `H⁰(M; V)` as a subspace of the Hilbert sum of chart readings, and `H⁰(M; V) ≃ L²(V, μ)`.
-  set K := sectionChartSobolevSpace he ψ t ρ hρ b 0
-  set S := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
-  set T : LpSection ℂ F V 2 μ →L[ℂ] PiLp 2 fun _ : ι × κ ↦ H^{0}(CoordinateSpace n) :=
-    K.subtypeL ∘L (S.symm : LpSection ℂ F V 2 μ →L[ℂ] K)
-  set T' : (PiLp 2 fun _ : ι × κ ↦ H^{0}(CoordinateSpace n)) →L[ℂ] LpSection ℂ F V 2 μ :=
-    (S : K →L[ℂ] LpSection ℂ F V 2 μ) ∘L K.orthogonalProjectionOnto
-  refine ⟨(max ‖T‖ ‖T'‖ + 1) ^ 2, by positivity, fun {X} _ _ α s x u ↦ ?_⟩
-  -- The amplifications `1 ⊗ T` and `1 ⊗ T'` pass between the two sums.
-  have hT : mapL (ContinuousLinearMap.id ℂ X) T
-      (∑ a ∈ s, x a ⊗ₜ[ℂ] ContMDiffSection.toLp 2 μ (u a)) =
-        ∑ a ∈ s, x a ⊗ₜ[ℂ] sectionChartReading he ψ t ρ hρ b 0 (u a) := by
-    simp only [T, S, map_sum, mapL_tmul, ContinuousLinearMap.id_apply,
-      ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ContinuousLinearEquiv.coe_coe,
-      sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp, LinearMap.coe_toRangeClosure]
-  have hT' : mapL (ContinuousLinearMap.id ℂ X) T'
-      (∑ a ∈ s, x a ⊗ₜ[ℂ] sectionChartReading he ψ t ρ hρ b 0 (u a)) =
-        ∑ a ∈ s, x a ⊗ₜ[ℂ] ContMDiffSection.toLp 2 μ (u a) := by
-    simp only [T', S, map_sum, mapL_tmul, ContinuousLinearMap.id_apply,
-      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [← LinearMap.coe_toRangeClosure (sectionChartReading he ψ t ρ hρ b 0) (u a),
-      Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
-      sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace]
-  -- `‖1 ⊗ A‖ ≤ ‖A‖ < max ‖T‖ ‖T'‖ + 1` for `A = T, T'`.
-  have hid := ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := X)
-  have h₁ : ‖mapL (ContinuousLinearMap.id ℂ X) T‖ ≤ max ‖T‖ ‖T'‖ + 1 :=
-    (norm_mapL_le _ _).trans (by nlinarith [norm_nonneg T, le_max_left ‖T‖ ‖T'‖])
-  have h₂ : ‖mapL (ContinuousLinearMap.id ℂ X) T'‖ ≤ max ‖T‖ ‖T'‖ + 1 :=
-    (norm_mapL_le _ _).trans (by nlinarith [norm_nonneg T', le_max_right ‖T‖ ‖T'‖])
-  constructor
-  · rw [← hT, ← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) (ContinuousLinearMap.le_of_opNorm_le _ h₁ _) 2
-  · rw [← hT', ← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) (ContinuousLinearMap.le_of_opNorm_le _ h₂ _) 2
-
-/-- **Tensoring with chart readings of order `0` or with `L²`, in the first factor.** The form of
-`TauCeti.exists_pos_forall_norm_sum_tmul_sectionChartReading_zero_sq_le_and_le` with the sections of
-`V` in the first factor: there is `D > 0` such that
-
-`‖∑ₐ uₐ ⊗ xₐ‖²_{⨁ L²(ℝⁿ) ⊗ X} ≤ D ‖∑ₐ [uₐ] ⊗ xₐ‖²_{L²(V, μ) ⊗ X}` and conversely. -/
-theorem exists_pos_forall_norm_sum_sectionChartReading_zero_tmul_sq_le_and_le
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) :
-    ∃ D : ℝ, 0 < D ∧ ∀ {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℂ X] {α : Type*}
-      (s : Finset α) (u : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯) (x : α → X),
-      ‖∑ a ∈ s, sectionChartReading he ψ t ρ hρ b 0 (u a) ⊗ₜ[ℂ] x a‖ ^ 2 ≤
-          D * ‖∑ a ∈ s, ContMDiffSection.toLp 2 μ (u a) ⊗ₜ[ℂ] x a‖ ^ 2 ∧
-        ‖∑ a ∈ s, ContMDiffSection.toLp 2 μ (u a) ⊗ₜ[ℂ] x a‖ ^ 2 ≤
-          D * ‖∑ a ∈ s, sectionChartReading he ψ t ρ hρ b 0 (u a) ⊗ₜ[ℂ] x a‖ ^ 2 := by
-  obtain ⟨D, hD, H⟩ :=
-    exists_pos_forall_norm_sum_tmul_sectionChartReading_zero_sq_le_and_le he ψ t ρ hρ b hμ hψ hρψ
-  refine ⟨D, hD, fun {X} _ _ α s u x ↦ ?_⟩
-  have e₁ : ‖∑ a ∈ s, sectionChartReading he ψ t ρ hρ b 0 (u a) ⊗ₜ[ℂ] x a‖ =
-      ‖∑ a ∈ s, x a ⊗ₜ[ℂ] sectionChartReading he ψ t ρ hρ b 0 (u a)‖ := by
-    rw [← norm_comm, map_sum]
-    simp
-  have e₂ : ‖∑ a ∈ s, ContMDiffSection.toLp 2 μ (u a) ⊗ₜ[ℂ] x a‖ =
-      ‖∑ a ∈ s, x a ⊗ₜ[ℂ] ContMDiffSection.toLp 2 μ (u a)‖ := by
-    rw [← norm_comm, map_sum]
-    simp
-  rw [e₁, e₂]
-  exact H s x u
-
-end ZeroOrder
 
 /-- The arithmetic combining the norm identity of the chart readings with the comparisons of the
 factors: from `r₁ + r₀ = x' + y'`, `r₀ ≤ r₁`, `x' ≤ D₁ x`, `x ≤ D₁ x'`, `y' ≤ D₂ y` and `y ≤ D₂ y'`
