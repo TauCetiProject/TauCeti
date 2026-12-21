@@ -54,6 +54,8 @@ Hausdorff measures, so this map compares the boundary areas of nested convex set
 * `TauCeti.norm_sub_sq_le_inner_of_inner_sub_le_zero`,
   `TauCeti.norm_sub_le_norm_sub_of_inner_sub_le_zero`: solutions of variational inequalities are
   firmly nonexpansive, hence nonexpansive.
+* `TauCeti.norm_sub_sq_add_norm_sub_sq_le_of_inner_sub_le_zero`: a solution `p` of the
+  variational inequality at `x` satisfies `‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2`.
 * `Convex.isMinOn_norm_sub_iff_real_inner_le_zero`: for convex `K` and `v ∈ K`, `v` is a nearest
   point of `K` to `x` if and only if it satisfies the variational inequality.
 * `Convex.exists_lipschitzWith_one_forall_inner_le_zero`: a nonempty complete convex set has a
@@ -103,6 +105,16 @@ theorem norm_sub_le_norm_sub_of_inner_sub_le_zero {x x' p p' : E} (h : ⟪x - p,
     (h' : ⟪x' - p', p - p'⟫ ≤ 0) : ‖p - p'‖ ≤ ‖x - x'‖ := by
   nlinarith [norm_sub_sq_le_inner_of_inner_sub_le_zero h h',
     real_inner_le_norm (x - x') (p - p'), norm_nonneg (p - p'), norm_nonneg (x - x')]
+
+/-- **The projection inequality of a variational inequality.** If `⟪x - p, u - p⟫ ≤ 0`, as for a
+nearest point `p` of a convex set to `x` and a point `u` of the set, then
+`‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2`. No set is involved. -/
+theorem norm_sub_sq_add_norm_sub_sq_le_of_inner_sub_le_zero {x p u : E}
+    (h : ⟪x - p, u - p⟫ ≤ 0) : ‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2 := by
+  have hneg : ⟪x - p, p - u⟫ = -⟪x - p, u - p⟫ := by rw [← inner_neg_right, neg_sub]
+  have hsplit : x - u = (x - p) + (p - u) := by abel
+  rw [hsplit, norm_add_sq_real, hneg]
+  linarith
 
 /-- **Nearest points of a convex set by the variational inequality.** For a convex set `K` in a
 real inner product space and `v ∈ K`, `v` is a nearest point of `K` to `x` if and only if
