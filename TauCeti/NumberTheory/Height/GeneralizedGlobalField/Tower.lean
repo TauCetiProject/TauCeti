@@ -36,6 +36,9 @@ them:
   uses that the completed tensor products are reduced, which holds since the completions of a
   generalized global field are separable over it.
 
+We use `import all` for Mathlib's private finite support lemma
+`Height.hasFiniteMulSupport_iSup_nonarchAbsVal`.
+
 ## References
 
 * B. Conrad, *Chow's K/k-image and K/k-trace, and the Lang–Néron theorem*, Enseign. Math. 52
