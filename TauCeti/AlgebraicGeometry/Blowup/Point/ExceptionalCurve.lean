@@ -30,7 +30,6 @@ import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
 
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!

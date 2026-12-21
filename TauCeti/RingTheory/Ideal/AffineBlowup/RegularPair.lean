@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 
 /-!
 # The affine blowup algebra of a regular pair

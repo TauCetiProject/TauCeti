@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Cotangent
 public import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 
 /-!
 # Cotangent spaces of local rings under local homomorphisms
@@ -244,17 +245,6 @@ end IsLocalRing
 namespace TauCeti.IsLocalRing
 
 open _root_.IsLocalRing
-
-/-- A local homomorphism sends an element of the square of the maximal ideal to a multiple
-of the square of a generator of the target maximal ideal. -/
-lemma exists_eq_mul_sq_of_mem_maximalIdeal_sq
-    {B V : Type*} [CommRing B] [CommRing V] [IsLocalRing B] [IsLocalRing V]
-    (ψ : B →+* V) [IsLocalHom ψ] {π : V} (hspan : Ideal.span {π} = maximalIdeal V)
-    {x : B} (hx : x ∈ maximalIdeal B ^ 2) : ∃ r, ψ x = π ^ 2 * r := by
-  have hV2 : ψ x ∈ maximalIdeal V ^ 2 :=
-    ((Ideal.map_pow ψ (maximalIdeal B) 2).symm ▸
-      Ideal.pow_right_mono (IsLocalRing.map_maximalIdeal_le ψ) 2) (Ideal.mem_map_of_mem ψ hx)
-  exact Ideal.mem_span_singleton.mp (by rwa [← hspan, Ideal.span_singleton_pow] at hV2)
 
 /-- If `ψ (φ a)` is a nonzero generator of `𝔪_V`, `ψ (φ g) = t * ψ (φ a)`, and the residue of
 `t` lies outside the image of `κ(B)`, then the cotangent classes of `φ a` and `φ g` in

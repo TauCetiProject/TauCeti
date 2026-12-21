@@ -286,4 +286,15 @@ theorem notMem_sq_of_mem_of_span_eq_maximalIdeal {s : Finset R}
   have := Finset.card_pos.mpr ⟨x, hx⟩
   omega
 
+/-- A local homomorphism sends an element of the square of the maximal ideal to a multiple
+of the square of a generator of the target maximal ideal. -/
+lemma exists_eq_mul_sq_of_mem_maximalIdeal_sq
+    {B V : Type*} [CommRing B] [CommRing V] [IsLocalRing B] [IsLocalRing V]
+    (ψ : B →+* V) [IsLocalHom ψ] {π : V} (hspan : Ideal.span {π} = maximalIdeal V)
+    {x : B} (hx : x ∈ maximalIdeal B ^ 2) : ∃ r, ψ x = π ^ 2 * r := by
+  have hV2 : ψ x ∈ maximalIdeal V ^ 2 :=
+    ((Ideal.map_pow ψ (maximalIdeal B) 2).symm ▸
+      Ideal.pow_right_mono (IsLocalRing.map_maximalIdeal_le ψ) 2) (Ideal.mem_map_of_mem ψ hx)
+  exact Ideal.mem_span_singleton.mp (by rwa [← hspan, Ideal.span_singleton_pow] at hV2)
+
 end TauCeti.IsLocalRing

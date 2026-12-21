@@ -23,7 +23,6 @@ import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
 # Where a modification is an isomorphism

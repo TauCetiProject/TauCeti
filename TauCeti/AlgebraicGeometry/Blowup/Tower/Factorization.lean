@@ -84,22 +84,19 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
     (hgη : g ηp = ηy) : y ∉ h.centre := by
   intro hy
   let Pp := vanishingIdeal ⟨closure {p}, isClosed_closure⟩
-  have hhp : h p = y := by
-    have h1 := congrArg (fun k : Pp.blowup ⟶ Y ↦ k ηp) hcomm
-    rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hgη, hηy_p, hηp_p] at h1
-    exact h1.symm
+  have hhp := (congrArg (fun k : Pp.blowup ⟶ Y ↦ k ηp) hcomm).symm
+  simp only [Scheme.Hom.comp_apply, hgη, hηy_p, hηp_p] at hhp
   subst hhp
   let Py := vanishingIdeal ⟨closure {h p}, isClosed_closure⟩
   have hycl : IsClosed ({h p} : Set Y) := h.centre_subset_closedPoints hY hy
   have hdimy := ringKrullDim_stalk_eq_two_of_mem_centre hY h hy
-  have : IsIntegral Py.blowup :=
-    isIntegral_blowup (support_vanishingIdeal_closure_singleton_ne_top (by rw [hdimy]; norm_num))
+  have hproper := support_vanishingIdeal_closure_singleton_ne_top (p := h p)
+    (by rw [hdimy]; norm_num)
+  have : IsIntegral Py.blowup := isIntegral_blowup hproper
   have : IsModification Pp.blowupToBase :=
     isModification_blowupToBase_of_irreducibleSpace
       (support_vanishingIdeal_closure_singleton_ne_top (by rw [hdimp]; norm_num))
-  have : IsModification Py.blowupToBase :=
-    isModification_blowupToBase_of_irreducibleSpace
-      (support_vanishingIdeal_closure_singleton_ne_top (by rw [hdimy]; norm_num))
+  have : IsModification Py.blowupToBase := isModification_blowupToBase_of_irreducibleSpace hproper
   have : IsModification (g ≫ Py.blowupToBase) := hcomm.symm ▸ inferInstance
   have : IsModification g := IsModification.of_comp g Py.blowupToBase
   have : IsRegular Py.blowup := isRegular_blowup_vanishingIdeal_closure_singleton hycl hdimy
@@ -123,9 +120,9 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
     rw [RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom, asIso_hom,
       g.algebraMap_stalkAlgebraOfApplyEq hgη, TopCat.Presheaf.stalkCongr_hom]
   have hψφ : ψ.comp (h.stalkMap p).hom = eg.toRingHom.comp b₀ := by
-    rw [heg, ← h.algebraMap_stalkAlgebraOfApplyEq_rfl p]
-    exact algebraMap_stalkAlgebraOfApplyEq_comp
-      Pp.blowupToBase h g Py.blowupToBase hcomm.symm hηp_p hgη rfl hηy_p
+    simpa only [heg, h.algebraMap_stalkAlgebraOfApplyEq_rfl p] using
+      algebraMap_stalkAlgebraOfApplyEq_comp Pp.blowupToBase h g Py.blowupToBase
+        hcomm.symm hηp_p hgη rfl hηy_p
   have hdimV : ringKrullDim (Pp.blowup.presheaf.stalk ηp) ≠ 0 := by
     rw [← ringKrullDim_eq_of_ringEquiv eg, ringKrullDim_stalk_eq_coheight, hηy_co]
     norm_num
