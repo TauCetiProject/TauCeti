@@ -19,7 +19,7 @@ ring along the reduction `O → O / ϖ O`, which is constant on the open cosets 
 (`TauCeti.isLocallyConstant_of_ker_eq_span`).
 
 Conversely, a locally constant character with values in a nontrivial monoid with zero makes the
-units of `R`, where it is nonzero, a closed and open set (`MulChar.isClopen_setOf_isUnit`).
+units of `R`, where it is nonzero, a closed and open set (`IsLocallyConstant.isClopen_setOf_isUnit`).
 
 ## References
 
@@ -49,15 +49,13 @@ theorem isLocallyConstant_of_comp_eq_inv {R S F C : Type*} [CommMonoid R] [Topol
   rw [hfun]
   exact (hπ.comp η).comp Ring.inverse
 
+end MulChar
+
 /-- If a multiplicative character with values in a nontrivial monoid with zero is locally
 constant, then the units, where it is nonzero, form a closed and open set. -/
-theorem isClopen_setOf_isUnit {R C : Type*} [CommMonoid R] [TopologicalSpace R]
+theorem IsLocallyConstant.isClopen_setOf_isUnit {R C : Type*} [CommMonoid R] [TopologicalSpace R]
     [CommMonoidWithZero C] [Nontrivial C] {χ : MulChar R C} (hχ : IsLocallyConstant χ) :
     IsClopen {u : R | IsUnit u} := by
   convert (hχ.isClopen_fiber 0).compl using 1
   ext u
-  by_cases hu : IsUnit u
-  · simp [hu, (hu.map χ).ne_zero]
-  · simp [hu]
-
-end MulChar
+  exact MulChar.apply_ne_zero_iff.symm

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 
 /-!
 # Matched data are supported on integral frames
@@ -53,9 +53,11 @@ theorem exists_mem_unimodularFrames_of_row_ne_zero (h : O.AreMatrixPartners χ �
     ∃ U ∈ unimodularFrames O (b ⊕ a) a, U.map O.subtype = Z := by
   obtain ⟨g, hg⟩ := h.row_support Zᵀ hZ
   refine ⟨g⁻¹.val.toRows₂ᵀ, mem_unimodularFrames_iff.mpr ⟨g.val.toCols₂ᵀ, ?_⟩, ?_⟩
-  · -- The last rows and columns restrict the inverse identity along `Sum.inr`.
-    have hg₁ : g⁻¹.val.toRows₂ * g.val.toCols₂ = 1 :=
-      submatrix_mul_submatrix_eq_one Sum.inr_injective (Units.inv_mul g)
+  · have hg₁ : g⁻¹.val.toRows₂ * g.val.toCols₂ = 1 := by
+      refine Matrix.ext fun i j ↦ ?_
+      simpa only [Matrix.mul_apply, toRows₂_apply, toCols₂_apply, Matrix.one_apply,
+        Sum.inr.injEq] using
+        congrFun₂ g.toRows₂_coe_inv_mul_self i (Sum.inr j)
     rw [← transpose_mul, hg₁, transpose_one]
   · simpa only [transpose_map, transpose_transpose, Subring.coe_subtype] using
       congrArg transpose hg
@@ -66,8 +68,7 @@ theorem exists_mem_unimodularFrames_of_col_ne_zero (h : O.AreMatrixPartners χ �
     {Z : Matrix (b ⊕ a) b A} (hZ : Ψ Z ≠ 0) :
     ∃ U ∈ unimodularFrames O (b ⊕ a) b, U.map O.subtype = Z := by
   obtain ⟨g, hg⟩ := h.col_support Z hZ
-  -- The first rows and columns restrict the inverse identity along `Sum.inl`.
   exact ⟨g.val.toCols₁, mem_unimodularFrames_iff.mpr
-    ⟨g⁻¹.val.toRows₁, submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul g)⟩, hg⟩
+    ⟨g⁻¹.val.toRows₁, g.toRows₁_coe_inv_mul_toCols₁⟩, hg⟩
 
 end Subring.AreMatrixPartners

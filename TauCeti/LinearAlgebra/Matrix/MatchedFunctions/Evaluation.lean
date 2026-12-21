@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Complementary
 
@@ -17,6 +18,10 @@ independently to split integral frames. The normalized frames have a common inte
 The determinant of that completion converts the integral matching equation into the weighted
 ambient matching equation. These weighted evaluations are the terms used in the local sections
 of matched row and column data.
+
+The matching equation at the inverse of an integral matrix `M` is also stated with the adjugate of
+`M` in place of its inverse (`Subring.AreMatrixPartners.apply_toRows₂_eq_mul_adjugate`), so that
+the column datum is evaluated at a polynomial function of `M`.
 
 The equality of weighted terms is a step in the proof of `New.mem_sameSectionPairs` in
 [lsernau/grh-lean, `New/Determinant/Exchange/MatchingPartners.lean` at `72fead1`][short-proof].
@@ -75,5 +80,31 @@ theorem mul_apply_map_eq_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul
       Ψ (Y.map O.subtype) := by
     simpa only [hgX, hgY, hcompat, Subring.coe_subtype] using h.apply_toRows₂_inv_eq g
   rw [he, ← mul_assoc, hχ, mul_assoc]
+
+/-- The row datum of matched data at the last rows of an invertible matrix `M` over `O`, in terms
+of the column datum at the first columns of the adjugate of `M`. -/
+theorem apply_toRows₂_eq_mul_adjugate {A C a b : Type*} [CommRing A] [CommMonoidWithZero C]
+    [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] {O : Subring A} {χ : MulChar O C}
+    {Φ : Matrix a (b ⊕ a) A → C} {Ψ : Matrix (b ⊕ a) b A → C} (h : O.AreMatrixPartners χ Φ Ψ)
+    {M : Matrix (b ⊕ a) (b ⊕ a) O} (hM : IsUnit M.det) :
+    Φ (M.toRows₂.map Subtype.val) = Ring.inverse (χ M.det) *
+      (χ (M.det ^ Fintype.card b) * Ψ (M.adjugate.toCols₁.map Subtype.val)) := by
+  let g : GL (b ⊕ a) O := (nonsingInvUnit M hM)⁻¹
+  have hg : g⁻¹.val = M := by simp [g, nonsingInvUnit]
+  have hMg : M * g.val = 1 := by rw [← hg, Units.inv_mul]
+  -- The scalar matrix of `det M` is a change of basis taking the first columns of `M⁻¹` to those
+  -- of the adjugate.
+  let u : GL b O := GeneralLinearGroup.scalar b hM.unit
+  have hu : u.val = scalar b M.det := GeneralLinearGroup.coe_scalar hM.unit
+  have hcols : g.val.toCols₁ * u.val = M.adjugate.toCols₁ := by
+    ext i j
+    simp [hu, adjugate_eq_det_smul_of_mul_eq_one hMg, mul_comm]
+  have hudet : u.val.det = M.det ^ Fintype.card b := by
+    simp [hu]
+  have hdet : χ g.val.det = Ring.inverse (χ M.det) := by
+    rw [← inv_eq_right_inv hMg, det_nonsing_inv, hM.map_ringInverse χ]
+  have hcov := h.col_mul_right g u
+  rw [hcols, hudet] at hcov
+  rw [← hg, h.apply_toRows₂_inv_eq g, hg, hdet, ← hcov]
 
 end Subring.AreMatrixPartners

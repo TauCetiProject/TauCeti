@@ -27,9 +27,9 @@ compact Hausdorff (`TauCeti.isClosed_unimodularFrames`), and an open set when it
 (`TauCeti.isOpen_unimodularFrames`).
 
 Over a compact ring with open units, the matrices that are the last rows of the inverse of an
-invertible matrix also form a closed and open set (`Matrix.isClopen_setOf_exists_toRows₂_inv_eq`),
+invertible matrix also form a closed and open set (`IsOpen.isClopen_setOf_exists_toRows₂_inv_eq`),
 and so do their images over a topological ring containing it as an open subring
-(`Matrix.isClopen_setOf_exists_map_toRows₂_inv_eq`).
+(`IsOpen.isClopen_setOf_exists_map_toRows₂_inv_eq`).
 
 ## Formalization source
 
@@ -96,7 +96,7 @@ theorem isClopen_image_map_unimodularFrames {O : Subring A} (hOo : IsOpen (O : S
 
 end TauCeti
 
-namespace Matrix
+namespace IsOpen
 
 /-- Over a compact topological commutative ring whose units form an open set, the matrices that are
 the last rows of the inverse of an invertible matrix form a closed and open set. -/
@@ -108,7 +108,7 @@ theorem isClopen_setOf_exists_toRows₂_inv_eq {R a b : Type*} [CommRing R] [Top
   -- set of pairs `(X, Y)` such that the matrix with first rows `Y` and last rows `X` is invertible.
   let S : Set (Matrix a (b ⊕ a) R × Matrix b (b ⊕ a) R) := {p | IsUnit (fromRows p.2 p.1).det}
   have hS : IsClopen S :=
-    IsClopen.preimage ⟨isClosed_setOf_isUnit_of_isOpen hU, hU⟩
+    IsClopen.preimage ⟨hU.isClosed_setOf_isUnit, hU⟩
       (continuous_snd.matrix_fromRows continuous_fst).matrix_det
   have h : {X : Matrix a (b ⊕ a) R | ∃ g : GL (b ⊕ a) R, g⁻¹.val.toRows₂ = X} =
       Prod.fst '' S := by
@@ -136,10 +136,10 @@ theorem isClopen_setOf_exists_map_toRows₂_inv_eq {A a b : Type*} [CommRing A] 
         {X | ∃ g : GL (b ⊕ a) O, g⁻¹.val.toRows₂ = X} := by
     ext x
     simp
-  have hC := isClopen_setOf_exists_toRows₂_inv_eq (a := a) (b := b) hU
+  have hC := hU.isClopen_setOf_exists_toRows₂_inv_eq (a := a) (b := b)
   rw [h]
   have hOcl : IsClosed (O : Set A) := O.toAddSubgroup.isClosed_of_isOpen hOo
   exact ⟨hOcl.isClosedEmbedding_subtypeVal.matrix_map.isClosedMap _ hC.isClosed,
     hOo.isOpenEmbedding_subtypeVal.matrix_map.isOpenMap _ hC.isOpen⟩
 
-end Matrix
+end IsOpen

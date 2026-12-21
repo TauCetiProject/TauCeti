@@ -7,10 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.SameSection
-import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Reduction
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Topology
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.WeightedCosetSum
+import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Evaluation
 import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.SectionSums
 import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Support
 import TauCeti.NumberTheory.MulChar.LocallyConstant
@@ -23,9 +23,9 @@ Let `O` be an open and compact subring of a topological ring `A`, such as the in
 finite product of nonarchimedean local fields, and let `χ` be a character of `A` whose restriction
 to `O` is locally constant, as for a tame character (`MulChar.isLocallyConstant_of_comp_eq_inv`).
 If `(Φ, Ψ)` are matched over `O` (`Subring.AreMatrixPartners`) and `Ψ` is locally constant, then
-`Φ` is locally constant too, and `(Φ, Ψ)` is a same-section pair (`TauCeti.sameSectionPairs`). So
-linear functionals of `Φ` with the invariance of
-`TauCeti.sameSectionPairs.exists_linear_factor` can be computed from `Ψ`.
+`Φ` is locally constant too, and `(Φ, Ψ)` is a same-section pair (`TauCeti.sameSectionPairs`). When
+`O`, the coset representatives and a linear functional of `Φ` also satisfy the hypotheses of
+`TauCeti.sameSectionPairs.exists_linear_factor`, the functional can be computed from `Ψ`.
 
 ## Main results
 
@@ -54,33 +54,6 @@ namespace Subring.AreMatrixPartners
 variable {A a b : Type*} [CommRing A] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
   {O : Subring A}
 
-/-- The row datum of matched data at the last rows of an invertible matrix `M` over `O`, in terms
-of the column datum at the first columns of the adjugate of `M`. -/
-private theorem row_apply_toRows₂_eq_adjugate {C : Type*} [CommMonoidWithZero C]
-    {χ : MulChar O C} {Φ : Matrix a (b ⊕ a) A → C} {Ψ : Matrix (b ⊕ a) b A → C}
-    (h : O.AreMatrixPartners χ Φ Ψ) {M : Matrix (b ⊕ a) (b ⊕ a) O} (hM : IsUnit M.det) :
-    Φ (M.toRows₂.map Subtype.val) = Ring.inverse (χ M.det) *
-      (χ (M.det ^ Fintype.card b) * Ψ (M.adjugate.toCols₁.map Subtype.val)) := by
-  let g : GL (b ⊕ a) O := (nonsingInvUnit M hM)⁻¹
-  have hg : g⁻¹.val = M := by simp [g, nonsingInvUnit]
-  have hMg : M * g.val = 1 := by rw [← hg, Units.inv_mul]
-  -- The scalar matrix of `det M` is a change of basis taking the first columns of `M⁻¹` to those
-  -- of the adjugate.
-  let u : GL b O := GeneralLinearGroup.scalar b hM.unit
-  have hu : u.val = scalar b M.det := GeneralLinearGroup.coe_scalar hM.unit
-  have hcols : g.val.toCols₁ * u.val = M.adjugate.toCols₁ := by
-    have hadj : M.adjugate = M.det • g.val := by
-      rw [← Matrix.mul_one M.adjugate, ← hMg, ← Matrix.mul_assoc, adjugate_mul, smul_mul,
-        Matrix.one_mul]
-    ext i j
-    simp [hu, hadj, mul_comm]
-  have hdet : χ g.val.det = Ring.inverse (χ M.det) := by
-    have hprod : χ M.det * χ g.val.det = 1 := by rw [← map_mul, ← det_mul, hMg, det_one, map_one]
-    rw [← Ring.inverse_mul_cancel_left _ (χ g.val.det) (hM.map χ), hprod, mul_one]
-  have hcov := h.col_mul_right g u
-  rw [hcols, hu, scalar_apply, det_diagonal, Finset.prod_const, Finset.card_univ] at hcov
-  rw [← hg, h.apply_toRows₂_inv_eq g, hg, hdet, ← hcov]
-
 variable [TopologicalSpace A] [IsTopologicalRing A]
 
 /-- Let `O` be an open and compact subring of a topological ring `A` and `χ` a locally constant
@@ -92,7 +65,7 @@ theorem isLocallyConstant_row {C : Type*} [CommMonoidWithZero C] {χ : MulChar O
     (hΨ : IsLocallyConstant Ψ) : IsLocallyConstant Φ := by
   rcases subsingleton_or_nontrivial C with _ | _
   · exact IsLocallyConstant.of_constant _ fun _ _ ↦ Subsingleton.elim _ _
-  have hU : IsOpen {u : O | IsUnit u} := (MulChar.isClopen_setOf_isUnit hχ).isOpen
+  have hU : IsOpen {u : O | IsUnit u} := hχ.isClopen_setOf_isUnit.isOpen
   have hemb : Topology.IsOpenEmbedding fun X : Matrix a (b ⊕ a) O ↦ X.map Subtype.val :=
     hOo.isOpenEmbedding_subtypeVal.matrix_map
   refine (IsLocallyConstant.iff_eventually_eq _).mpr fun x ↦ ?_
@@ -104,12 +77,14 @@ theorem isLocallyConstant_row {C : Type*} [CommMonoidWithZero C] {χ : MulChar O
     have hMg : M g⁻¹.val.toRows₂ = g⁻¹.val := fromRows_toRows _
     let G (X : Matrix a (b ⊕ a) O) : C := Ring.inverse (χ (M X).det) *
       (χ ((M X).det ^ Fintype.card b) * Ψ ((M X).adjugate.toCols₁.map Subtype.val))
+    have hcols : Continuous fun X ↦ (M X).adjugate.toCols₁ := continuous_matrix fun i j ↦ by
+      simpa only [toCols₁_apply] using hM.matrix_adjugate.matrix_elem i (Sum.inl j)
     have hG : IsLocallyConstant G :=
       ((hχ.comp_continuous hM.matrix_det).comp Ring.inverse).mul
         ((hχ.comp_continuous (hM.matrix_det.pow _)).mul (hΨ.comp_continuous
-          ((hM.matrix_adjugate.matrix_submatrix _ _).matrix_map continuous_subtypeVal)))
+          (hcols.matrix_map continuous_subtypeVal)))
     have hΦG {X : Matrix a (b ⊕ a) O} (hX : IsUnit (M X).det) : Φ (X.map Subtype.val) = G X := by
-      simpa only [M, toRows₂_fromRows] using h.row_apply_toRows₂_eq_adjugate hX
+      simpa only [M, toRows₂_fromRows] using h.apply_toRows₂_eq_mul_adjugate hX
     have hg : IsUnit (M g⁻¹.val.toRows₂).det := by
       rw [hMg]
       exact isUnits_det_units g⁻¹
@@ -120,7 +95,7 @@ theorem isLocallyConstant_row {C : Type*} [CommMonoidWithZero C] {χ : MulChar O
     have h_off {y : Matrix a (b ⊕ a) A}
         (hy : ¬∃ g : GL (b ⊕ a) O, g⁻¹.val.toRows₂.map Subtype.val = y) : Φ y = 0 :=
       not_not.mp (mt (h.row_support y) hy)
-    have hC := (isClopen_setOf_exists_map_toRows₂_inv_eq (a := a) (b := b) hOo hOc hU).isClosed
+    have hC := (hOo.isClopen_setOf_exists_map_toRows₂_inv_eq (a := a) (b := b) hOc hU).isClosed
     filter_upwards [hC.isOpen_compl.mem_nhds hx] with y hy
     rw [h_off hy, h_off hx]
 
@@ -138,17 +113,13 @@ theorem mem_sameSectionPairs {χ : MulChar A ℂ} {Φ : Matrix a (b ⊕ a) A →
     {s : GL b A ⧸ (GeneralLinearGroup.map (n := b) O.subtype).range → GL b A}
     (hs : ∀ q, QuotientGroup.mk (s q) = q) : (Φ, Ψ) ∈ sameSectionPairs χ r s := by
   have : CompactSpace O := isCompact_iff_compactSpace.mp hOc
-  have hemb : Topology.IsClosedEmbedding (Subtype.val : O → A) :=
-    (O.toAddSubgroup.isClosed_of_isOpen hOo).isClosedEmbedding_subtypeVal
-  -- Both data vanish off the matrices with entries in `O`, which form a closed compact set.
-  have hΦc : HasCompactSupport Φ :=
-    HasCompactSupport.intro' (isCompact_range hemb.matrix_map.continuous)
-      hemb.matrix_map.isClosed_range fun x hx ↦ by_contra fun hne ↦ hx <|
-        (h.row_support x hne).imp' (fun g : GL (b ⊕ a) O ↦ g⁻¹.val.toRows₂) fun _ hg ↦ hg
-  have hΨc : HasCompactSupport Ψ :=
-    HasCompactSupport.intro' (isCompact_range hemb.matrix_map.continuous)
-      hemb.matrix_map.isClosed_range fun y hy ↦ by_contra fun hne ↦ hy <|
-        (h.col_support y hne).imp' (fun g : GL (b ⊕ a) O ↦ g.val.toCols₁) fun _ hg ↦ hg
+  -- Both data vanish off the matrices with entries in `O`, the image of a compact space.
+  have hΦc : HasCompactSupport Φ := HasCompactSupport.of_support_subset_isCompact
+    (isCompact_range (continuous_id.matrix_map continuous_subtypeVal)) fun x hx ↦
+      (h.row_support x hx).imp' (fun g : GL (b ⊕ a) O ↦ g⁻¹.val.toRows₂) fun _ hg ↦ hg
+  have hΨc : HasCompactSupport Ψ := HasCompactSupport.of_support_subset_isCompact
+    (isCompact_range (continuous_id.matrix_map continuous_subtypeVal)) fun y hy ↦
+      (h.col_support y hy).imp' (fun g : GL (b ⊕ a) O ↦ g.val.toCols₁) fun _ hg ↦ hg
   refine mem_sameSectionPairs_iff.mpr ⟨h.isLocallyConstant_row hOo hOc hχ hΨ,
     hΦc, fun x hx ↦ ?_, hΨ,
     hΨc, fun y hy ↦ ?_, fun k ↦ ?_⟩
