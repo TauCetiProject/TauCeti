@@ -470,9 +470,9 @@ theorem rTensor_coact_assoc (x : V ⊗[R] W) :
     simp only [LinearEquiv.trans_apply, LinearEquiv.rTensor_tmul,
       LinearEquiv.apply_symm_apply, LinearMap.lTensor_def, LinearMap.rTensor_def,
       TensorProduct.map_map_assoc, TensorProduct.map_tmul, LinearMap.id_apply]
-    -- The left tensor of the associator acts by the tensor map of the identity and
-    -- its underlying linear map, which is exactly the map on the other side.
-    rfl
+    -- Both sides now apply the associator of `D ⊗ D ⊗ W` to the right factor.
+    rw [← LinearEquiv.coe_toLinearMap (LinearEquiv.lTensor _ _), LinearEquiv.coe_lTensor,
+      LinearMap.lTensor_def]
 
 end
 
