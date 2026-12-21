@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import TauCeti.Analysis.Convex.Integral
+import TauCeti.Probability.ImportanceSampling.Log
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.ProductMeasure
 
@@ -19,10 +18,10 @@ probability measure with `log (dp/dq)` integrable under `q`. The importance-weig
 `L_k = E log M_k` (`MeasureTheory.Measure.iwElbo`) is the expectation of the logarithm of the
 average `M_k` of the importance weights `w = dp/dq` of `k` independent samples of `q`.
 
-* `log M_k` is integrable (`MeasureTheory.Measure.integrable_log_isEstimator_one`), since
+* `log M_k` is integrable (`TauCeti.integrable_log_isEstimator_one`), since
   `|log M_k| ≤ ∑_{i<k} |log w(zᵢ)| + log k`.
 * For finite `p`, `q ≪ p` and `k ≥ 1`, `E log M_k ≤ log p(Z)`
-  (`MeasureTheory.Measure.integral_log_isEstimator_one_le_log`), so `L_k ≤ log p(Z)`
+  (`TauCeti.integral_log_isEstimator_one_le_log`), so `L_k ≤ log p(Z)`
   (`MeasureTheory.Measure.iwElbo_le_log`).
 
 These two results only use that each sample has law `q`; the samples need not be independent.
@@ -58,90 +57,32 @@ namespace MeasureTheory.Measure
 
 variable {Z : Type*} {mZ : MeasurableSpace Z} {p q : Measure Z} [IsProbabilityMeasure q]
 
-/-- **Integrability of the logarithm of the average weight.** If `log (dp/dq)` is integrable
-under `q`, the logarithm of the average of the importance weights of the first `k` samples `X i`
-of law `q` is integrable; for the coordinates of `Measure.infinitePi fun _ ↦ q`, the
-importance-weighted bound `L_k` is the expectation of this integrable function. Neither
-independence, `q ≪ p` nor finiteness of `p` is needed: the logarithm of the average is bounded by
-`∑_{i<k} |log w(X i)| + log k`. -/
-theorem integrable_log_isEstimator_one {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    {X : ℕ → Ω → Z} (hX : ∀ i, HasLaw (X i) q P)
-    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) (k : ℕ) :
-    Integrable (fun ω ↦ Real.log (isEstimator p q (fun _ ↦ 1) X k ω)) P := by
-  have := (hX 0).isProbabilityMeasure
-  have hXm (i : ℕ) := (hX i).aemeasurable
-  have hM : AEMeasurable (fun ω ↦ (k : ℝ)⁻¹ * ∑ i ∈ range k, isWeight p q (X i ω)) P := by
-    fun_prop
-  refine ((integrable_finsetSum (range k) fun i _ ↦ ((hX i).integrable_comp hlog).abs).add
-    (integrable_const (Real.log k))).mono'
-    (by simpa only [isEstimator_one] using hM.log.aestronglyMeasurable) (ae_of_all _ fun ω ↦ ?_)
-  -- With `x_m` the largest of the weights `xᵢ`, the average `M` satisfies `x_m / k ≤ M ≤ x_m`.
-  set x : ℕ → ℝ := fun i ↦ isWeight p q (X i ω)
-  have hx (i : ℕ) : 0 ≤ x i := isWeight_nonneg p q _
-  simp only [isEstimator_one, Real.norm_eq_abs, Pi.add_apply, Function.comp_apply]
-  rcases (Finset.sum_nonneg fun i (_ : i ∈ range k) ↦ hx i).eq_or_lt with h0 | hpos
-  · rw [← h0, mul_zero, Real.log_zero, abs_zero]
-    exact add_nonneg (Finset.sum_nonneg fun i _ ↦ abs_nonneg _)
-      (Real.log_natCast_nonneg k)
-  obtain ⟨m, hm, hmax⟩ := Finset.exists_max_image (range k) x
-    (Finset.nonempty_of_sum_ne_zero hpos.ne')
-  have hk0 : (0 : ℝ) < k := Nat.cast_pos.2 (Nat.zero_lt_of_lt (mem_range.1 hm))
-  have hxm : 0 < x m := by
-    by_contra h
-    have : ∑ i ∈ range k, x i ≤ 0 :=
-      Finset.sum_nonpos fun i hi ↦ (hmax i hi).trans (not_lt.1 h)
-    linarith
-  have hle : ∑ i ∈ range k, x i ≤ k * x m := by
-    simpa using Finset.sum_le_card_nsmul (range k) x (x m) hmax
-  have hge : x m ≤ ∑ i ∈ range k, x i := Finset.single_le_sum (fun i _ ↦ hx i) hm
-  have hMpos : 0 < (k : ℝ)⁻¹ * ∑ i ∈ range k, x i := mul_pos (inv_pos.2 hk0) hpos
-  have hup : Real.log ((k : ℝ)⁻¹ * ∑ i ∈ range k, x i) ≤ Real.log (x m) :=
-    Real.log_le_log hMpos (by rw [inv_mul_le_iff₀ hk0]; exact hle)
-  have hlow : Real.log (x m) - Real.log k ≤ Real.log ((k : ℝ)⁻¹ * ∑ i ∈ range k, x i) := by
-    rw [← Real.log_div hxm.ne' hk0.ne']
-    exact Real.log_le_log (div_pos hxm hk0) (by rw [div_eq_inv_mul]; gcongr)
-  have hsum : |Real.log (x m)| ≤ ∑ i ∈ range k, |Real.log (x i)| :=
-    Finset.single_le_sum (f := fun i ↦ |Real.log (x i)|) (fun i _ ↦ abs_nonneg _) hm
-  exact abs_le.2 ⟨by linarith [neg_abs_le (Real.log (x m))],
-    by linarith [le_abs_self (Real.log (x m)), Real.log_natCast_nonneg k]⟩
-
-/-- **The mean logarithm of the average weight lies below the log-evidence.** For a finite `p`, a
-probability measure `q ≪ p` with `log (dp/dq)` integrable under `q`, samples `X i` of law `q` and
-`k ≥ 1`, the mean of the logarithm of the average of the importance weights of the first `k`
-samples is at most `log p(Z)`. The samples need not be independent, and the proposal need not
-dominate `p`. -/
-theorem integral_log_isEstimator_one_le_log [IsFiniteMeasure p] (hqp : q ≪ p) {Ω : Type*}
-    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℕ → Ω → Z} (hX : ∀ i, HasLaw (X i) q P)
-    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) {k : ℕ} (hk : 1 ≤ k) :
-    ∫ ω, Real.log (isEstimator p q (fun _ ↦ 1) X k ω) ∂P ≤ Real.log (p.real Set.univ) := by
-  have := (hX 0).isProbabilityMeasure
-  set M := isEstimator p q (fun _ ↦ 1) X k
-  have hM : Integrable M P := integrable_isEstimator (p := p) hX (integrable_const 1) k
-  -- The mean of `M_k` is `∫ w dq`, which is at most `p(Z)`.
-  have hmean : ∫ ω, M ω ∂P ≤ p.real Set.univ := by
-    have h := integral_inv_mul_sum_comp hX (integrable_isWeight p q) k
-    rw [inv_mul_cancel₀ (Nat.cast_ne_zero.2 (by omega : k ≠ 0) : (k : ℝ) ≠ 0), one_mul] at h
-    simp only [M, isEstimator_one, h]
-    simpa using setIntegral_isWeight_le (p := p) (q := q) (measure_ne_top p Set.univ)
-  have hMpos : ∀ᵐ ω ∂P, M ω ∈ Set.Ioi 0 := by
-    filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω
-    simp only [M, isEstimator_one, Set.mem_Ioi]
-    exact mul_pos (inv_pos.2 (by exact_mod_cast hk))
-      (sum_pos (fun i _ ↦ hω i) (nonempty_range_iff.2 (by omega)))
-  -- Jensen's inequality for the logarithm on the positive reals.
-  refine (strictConcaveOn_log_Ioi.concaveOn.le_map_integral_of_isOpen
-    (Real.continuousOn_log.mono fun _ hx ↦ (Set.mem_Ioi.1 hx).ne') isOpen_Ioi hMpos hM
-    (integrable_log_isEstimator_one hX hlog k)).trans ?_
-  exact Real.log_le_log ((convex_Ioi 0).integral_mem_of_isOpen isOpen_Ioi hMpos hM) hmean
-
 /-- **The importance-weighted bounds lie below the log-evidence.** For a finite `p` and a
 probability measure `q ≪ p` with `log (dp/dq)` integrable under `q`, every importance-weighted
 bound `L_k` with `k ≥ 1` is at most `log p(Z)`. The proposal need not dominate `p`. -/
 theorem iwElbo_le_log [IsFiniteMeasure p] (hqp : q ≪ p)
     (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) {k : ℕ} (hk : 1 ≤ k) :
     iwElbo p q k ≤ Real.log (p.real Set.univ) :=
-  (iwElbo_def p q k).trans_le <| integral_log_isEstimator_one_le_log hqp
+  (iwElbo_def p q k).trans_le <| TauCeti.integral_log_isEstimator_one_le_log hqp
     (fun i ↦ (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw) hlog hk
+
+/-- Summing, over `j ≤ k`, the sums of `k` of the reals `x 0, …, x k` that leave out `x j` counts
+each `x i` exactly `k` times. The sum leaving out `x j` is written as the sum of the first `k`
+values permuted by the transposition of `j` and `k`. -/
+private theorem sum_sum_swap_eq (x : ℕ → ℝ) (k : ℕ) :
+    ∑ j ∈ range (k + 1), ∑ i ∈ range k, x (Equiv.swap j k i) = k * ∑ i ∈ range (k + 1), x i := by
+  -- The `k` values other than `x j` have sum `∑_{i ≤ k} x i - x j`.
+  have hsum (j : ℕ) (hj : j ∈ range (k + 1)) :
+      ∑ i ∈ range k, x (Equiv.swap j k i) = ∑ i ∈ range (k + 1), x i - x j := by
+    have h := Equiv.Perm.sum_comp (Equiv.swap j k) (range (k + 1)) x fun a ha ↦ ?_
+    · rw [sum_range_succ, Equiv.swap_apply_right] at h
+      linarith
+    · have := (Equiv.swap_apply_ne_self_iff.1 ha).2
+      simp only [Finset.mem_coe, mem_range] at hj ⊢
+      omega
+  rw [Finset.sum_congr rfl hsum, sum_sub_distrib, sum_const, card_range, nsmul_eq_mul]
+  push_cast
+  ring
 
 omit [IsProbabilityMeasure q] in
 /-- Pointwise Jensen inequality for the leave-one-out averages: where the weights are positive,
@@ -155,39 +96,23 @@ private theorem inv_mul_sum_log_isEstimator_swap_le {k : ℕ} (hk : 1 ≤ k) {ω
         Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k fun i ↦ ω (Equiv.swap j k i)) ≤
       Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) (k + 1) ω) := by
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
-  set S := ∑ i ∈ range (k + 1), isWeight p q (ω i)
-  -- The `k` samples other than `j` have total weight `S - w(ω j)`.
-  have hsum (j : ℕ) (hj : j ∈ range (k + 1)) :
-      ∑ i ∈ range k, isWeight p q (ω (Equiv.swap j k i)) = S - isWeight p q (ω j) := by
-    have h := Equiv.Perm.sum_comp (Equiv.swap j k) (range (k + 1))
-      (fun i ↦ isWeight p q (ω i)) fun a ha ↦ ?_
-    · rw [sum_range_succ, Equiv.swap_apply_right] at h
-      linarith
-    · have := (Equiv.swap_apply_ne_self_iff.1 ha).2
-      simp only [Finset.mem_coe, mem_range] at hj ⊢
-      omega
   have hpos (j : ℕ) :
       0 < isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k fun i ↦ ω (Equiv.swap j k i) := by
     rw [isEstimator_one]
     exact mul_pos (inv_pos.2 hk0) (sum_pos (fun i _ ↦ hω _) (nonempty_range_iff.2 (by omega)))
-  have hJ := strictConcaveOn_log_Ioi.concaveOn.le_map_sum (t := range (k + 1))
-    (w := fun _ ↦ ((k + 1 : ℕ) : ℝ)⁻¹)
+  -- Jensen's inequality for the uniform average of the leave-one-out averages.
+  have hJ := strictConcaveOn_log_Ioi.concaveOn.le_map_centerMass (t := range (k + 1))
+    (w := fun _ ↦ (1 : ℝ))
     (p := fun j ↦ isEstimator p q (fun _ ↦ 1) (fun i (ω : ℕ → Z) ↦ ω i) k
       fun i ↦ ω (Equiv.swap j k i))
-    (fun _ _ ↦ by positivity)
-    (by rw [sum_const, card_range, nsmul_eq_mul, mul_inv_cancel₀ (by positivity)])
+    (fun _ _ ↦ zero_le_one) (sum_pos (fun _ _ ↦ zero_lt_one) (nonempty_range_iff.2 k.succ_ne_zero))
     (fun j _ ↦ hpos j)
-  simp only [smul_eq_mul, ← mul_sum] at hJ
-  convert hJ using 2
+  simp only [centerMass, sum_const, card_range, nsmul_eq_mul, mul_one, one_mul, smul_eq_mul,
+    Function.comp_apply] at hJ
+  refine hJ.trans_eq ?_
   -- The leave-one-out averages average to the average of all `k + 1` weights.
-  have hy : ∑ j ∈ range (k + 1),
-      (k : ℝ)⁻¹ * ∑ i ∈ range k, isWeight p q (ω (Equiv.swap j k i)) = (k : ℝ)⁻¹ * (k * S) := by
-    rw [← mul_sum, Finset.sum_congr rfl hsum, sum_sub_distrib, sum_const, card_range,
-      nsmul_eq_mul]
-    push_cast
-    ring
-  simp only [isEstimator_one]
-  rw [hy, inv_mul_cancel_left₀ hk0.ne']
+  simp only [isEstimator_one, ← mul_sum, sum_sum_swap_eq (fun i ↦ isWeight p q (ω i))]
+  rw [inv_mul_cancel_left₀ hk0.ne']
 
 /-- One step of monotonicity: `L_k ≤ L_(k+1)` for `k ≥ 1`. Each leave-one-out average of
 `inv_mul_sum_log_isEstimator_swap_le` has the law of `M_k`, since a transposition of the samples
@@ -204,7 +129,8 @@ private theorem iwElbo_le_iwElbo_succ [SigmaFinite p] (hqp : q ≪ p)
   have hInt := integrable_log_isEstimator_one hX hlog k
   have hIntj (j : ℕ) : Integrable (fun ω ↦ Real.log (M k fun i ↦ ω (Equiv.swap j k i))) P :=
     (hmp j).hasLaw.integrable_comp hInt
-  -- Each leave-one-out average has the law of `M_k`, so their average has mean `L_k`.
+  -- Each leave-one-out average has the law of `M_k`, so the average of their logarithms has
+  -- mean `L_k`.
   have hE := integral_inv_mul_sum_comp (fun j ↦ (hmp j).hasLaw) hInt (k + 1)
   rw [inv_mul_cancel₀ (by positivity), one_mul, ← iwElbo_def] at hE
   calc iwElbo p q k = ∫ ω, ((k + 1 : ℕ) : ℝ)⁻¹ *
