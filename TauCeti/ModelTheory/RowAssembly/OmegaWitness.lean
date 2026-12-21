@@ -37,7 +37,8 @@ proving:
 * `IsIsolatingRank.omega0_lt_prefixModelCode`,
   `bfEquivSetoid_omega0_prefixModelCode_companionModelCode`, and
   `mk_quotient_comap_isoSetoid_bfClass_omega0_prefixModelCode`: every isolating rank strictly
-  exceeds `ω` at `prefixModelCode`, whose `ω`-level back-and-forth class splits into `𝔠`
+  exceeds `ω` throughout the `ω`-level class of `prefixModelCode`
+  (`IsIsolatingRank.omega0_lt_of_bfEquivSetoid_prefixModelCode`), which splits into `𝔠`
   isomorphism classes.
 
 ## Construction
@@ -713,6 +714,16 @@ theorem _root_.TauCeti.IsIsolatingRank.omega0_lt_prefixModelCode
   exact not_isoSetoid_prefixModelCode_companionModelCode (fun _ => false)
     (hρ.isolates_of_le hle
       (bfEquivSetoid_omega0_prefixModelCode_companionModelCode (fun _ => false)))
+
+/-- Every code in the depth-`ω` class of the prefix model has rank strictly above `ω`
+for every isolating rank, including the Scott height. -/
+theorem _root_.TauCeti.IsIsolatingRank.omega0_lt_of_bfEquivSetoid_prefixModelCode
+    {ρ : RelationalConfiguration (lang (Label ℕ) Language.empty) ℕ → Ordinal.{0}}
+    (hρ : IsIsolatingRank ρ) {c : RelationalConfiguration (lang (Label ℕ) Language.empty) ℕ}
+    (hc : RelationalConfiguration.bfEquivSetoid (lang (Label ℕ) Language.empty) ℕ
+      Ordinal.omega0.{0} prefixModelCode c) :
+    Ordinal.omega0 < ρ c :=
+  (hρ.lt_iff_of_bfEquivSetoid hc).mp hρ.omega0_lt_prefixModelCode
 
 /-- The internal Scott rank on `RelationalConfiguration (lang (Label ℕ) Language.empty) ℕ` is not
 an isolating rank. -/
