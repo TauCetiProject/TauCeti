@@ -314,10 +314,16 @@ theorem autGroupMulEquivQuaternionGroup_symm_apply_xa (k : ZMod (2 * 3)) :
   rw [autGroupMulEquivQuaternionGroup, MulEquiv.symm_symm, MulEquiv.ofBijective_apply, toAut_xa,
     scaleShift, sign_apply]
 
-/-- Over an integral domain of characteristic three containing a square root of `-1`, the curve
+omit hι in
+/-- Over an integral domain of characteristic three in which `-1` is a square, the curve
 `y² = x³ - x` has exactly twelve automorphisms. -/
-theorem card_autGroup_curve_of_char_three : Nat.card (curve R).autGroup = 12 := by
-  rw [Nat.card_congr (autGroupMulEquivQuaternionGroup hι).toEquiv, Nat.card_eq_fintype_card,
+theorem card_autGroup_curve_of_char_three (h : IsSquare (-1 : R)) :
+    Nat.card (curve R).autGroup = 12 := by
+  -- A square root `ι` of `-1` is a unit, with inverse `-ι`.
+  obtain ⟨ι, hι⟩ := h
+  let ι' : Rˣ := ⟨ι, -ι, by rw [mul_neg, ← hι, neg_neg], by rw [neg_mul, ← hι, neg_neg]⟩
+  have hι' : ι' ^ 2 = -1 := Units.ext (by simp [ι', sq, hι])
+  rw [Nat.card_congr (autGroupMulEquivQuaternionGroup hι').toEquiv, Nat.card_eq_fintype_card,
     QuaternionGroup.card]
 
 end Dicyclic
@@ -328,15 +334,9 @@ theorem card_autGroup_curve_galoisField_three_two :
     Nat.card (curve (GaloisField 3 2)).autGroup = 12 := by
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   let _ := Fintype.ofFinite (GaloisField 3 2)
-  obtain ⟨ι, hι⟩ := (FiniteField.isSquare_neg_one_iff (F := GaloisField 3 2)).mpr <| by
-    rw [← Nat.card_eq_fintype_card, GaloisField.card 3 2 (by norm_num)]
-    norm_num
-  have hι0 : ι ≠ 0 := by
-    rintro rfl
-    rw [mul_zero, neg_eq_zero] at hι
-    exact one_ne_zero hι
-  exact card_autGroup_curve_of_char_three (ι := Units.mk0 ι hι0)
-    (Units.ext (by simp [sq, hι]))
+  refine card_autGroup_curve_of_char_three (FiniteField.isSquare_neg_one_iff.mpr ?_)
+  rw [← Nat.card_eq_fintype_card, GaloisField.card 3 2 (by norm_num)]
+  norm_num
 
 /-! ### Supersingularity -/
 
