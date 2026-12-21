@@ -157,13 +157,6 @@ theorem hasInvariantLine_of_forall_isDiag [Nonempty n] (hρ : ∀ g, (ρ g : Mat
 theorem hasInvariantLine_one [Nonempty n] : (1 : G →* GL n K).HasInvariantLine :=
   hasInvariantLine_of_forall_isDiag fun _ ↦ by simp [isDiag_one]
 
-/-- An invertible matrix acts on a nonzero eigenvector by a nonzero scalar. -/
-private theorem ne_zero_of_mulVec_eq_smul {M : GL n K} {v : n → K} {c : K} (hv : v ≠ 0)
-    (hc : (M : Matrix n n K) *ᵥ v = c • v) : c ≠ 0 := by
-  rintro rfl
-  rw [zero_smul, ← mulVec_zero (M : Matrix n n K)] at hc
-  exact hv (mulVec_injective_of_isUnit M.isUnit hc)
-
 /-- Two values of `ρ` that anticommute leave no line invariant, when `2 ≠ 0` in `K`: on a common
 eigenvector their product would act by a scalar equal to its own negative, which is impossible
 for invertible matrices. -/
@@ -184,8 +177,8 @@ theorem not_hasInvariantLine_of_mul_eq_neg_mul (h2 : (2 : K) ≠ 0) {g h : G}
   rcases mul_eq_zero.1 ((smul_eq_zero.1 hab).resolve_right hv) with h0 | h0
   · exact h2 h0
   rcases mul_eq_zero.1 h0 with h0 | h0
-  · exact ne_zero_of_mulVec_eq_smul hv hb h0
-  · exact ne_zero_of_mulVec_eq_smul hv ha h0
+  · exact GeneralLinearGroup.ne_zero_of_mulVec_eq_smul hv hb h0
+  · exact GeneralLinearGroup.ne_zero_of_mulVec_eq_smul hv ha h0
 
 /-- **The dihedral obstruction.** If `ρ(h) ρ(g) = ρ(g)⁻¹ ρ(h)` and `ρ(g)² - 1` is invertible, then
 `ρ` has no invariant line: `ρ g` would act on a common eigenvector by a scalar equal to its own
@@ -198,18 +191,21 @@ theorem not_hasInvariantLine_of_mul_eq_inv_mul {g h : G} (hgh : ρ h * ρ g = (�
   obtain ⟨v, hv, hρ⟩ := hasInvariantLine_iff_exists_mulVec_eq_smul.1 hline
   obtain ⟨a, ha⟩ := hρ g
   obtain ⟨b, hb⟩ := hρ h
+  have ha0 := GeneralLinearGroup.ne_zero_of_mulVec_eq_smul hv ha
   -- `ρ(g)⁻¹` acts on `v` by `a⁻¹`.
   have hinv : (((ρ g)⁻¹ : GL n K) : Matrix n n K) *ᵥ v = a⁻¹ • v := by
     have h1 := GeneralLinearGroup.inv_mulVec_mulVec (ρ g) v
     rw [ha, mulVec_smul] at h1
-    rw [← h1, smul_smul, inv_mul_cancel₀ (ne_zero_of_mulVec_eq_smul hv ha), one_smul, h1]
-  -- Applying `ρ(h) ρ(g) = ρ(g)⁻¹ ρ(h)` to `v` gives `a b = a⁻¹ b`, so `a² = 1`.
+    exact (eq_inv_smul_iff₀ ha0).2 h1
+  -- Applying `ρ(h) ρ(g) = ρ(g)⁻¹ ρ(h)` to `v` gives `a b = a⁻¹ b`, so `a = a⁻¹` and `a² = 1`.
   have hsq : a * a = 1 := by
     have h1 := congrArg (fun M : GL n K ↦ (M : Matrix n n K) *ᵥ v) hgh
     simp only [Units.val_mul, ← mulVec_mulVec, ha, hb, mulVec_smul, hinv, smul_smul] at h1
     have hab : a * b = a⁻¹ * b := smul_left_injective _ hv (by rwa [mul_comm b a⁻¹] at h1)
-    rw [← mul_inv_cancel₀ (ne_zero_of_mulVec_eq_smul hv ha),
-      ← mul_right_cancel₀ (ne_zero_of_mulVec_eq_smul hv hb) hab]
+    have haa : a = a⁻¹ :=
+      mul_right_cancel₀ (GeneralLinearGroup.ne_zero_of_mulVec_eq_smul hv hb) hab
+    nth_rw 2 [haa]
+    exact mul_inv_cancel₀ ha0
   -- So `(ρ(g)² - 1) v = 0`, which forces `v = 0`.
   refine hv (eq_zero_of_mulVec_eq_zero hdet ?_)
   rw [sub_mulVec, one_mulVec, sq, ← mulVec_mulVec, ha, mulVec_smul, ha, smul_smul, hsq, one_smul,
