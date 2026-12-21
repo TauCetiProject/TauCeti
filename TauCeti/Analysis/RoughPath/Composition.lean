@@ -115,6 +115,6 @@ theorem IsControlled.comp {α T M : ℝ} (hα : 0 ≤ α) {X : ℝ → Vec d} {Y
     (hφb : ∀ y, ‖iteratedFDeriv ℝ 2 φ y‖ ≤ M) :
     IsControlled α T X (fun t ↦ φ (Y t)) fun s ↦ (fderiv ℝ φ (Y s)).comp (Y' s) :=
   hY.comp_of_lipschitzWith_fderiv hα hX hφ
-    (lipschitzWith_fderiv_of_norm_iteratedFDeriv_le hφ' hφb)
+    (TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le hφ' hφb)
 
 end TauCeti
