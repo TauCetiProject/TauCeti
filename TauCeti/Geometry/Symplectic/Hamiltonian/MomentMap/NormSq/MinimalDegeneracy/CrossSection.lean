@@ -58,9 +58,10 @@ cross-section, following Kirwan.
 * **Nearby critical points share the value `B p`.** A point of `Y_p` is critical for the
   restriction exactly when it is critical for `f`
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mem_criticalPoints_comp_coe_crossSection_iff`).
-  By Kirwan's finiteness theorem (`finite_image_mk_orbitRel_criticalPoints_momentNormSq`, in the
-  namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`) the chamber map takes finitely many
-  values on the critical set, so it equals `p` at the critical points near `z`. Near `z`, some
+  By Kirwan's finiteness theorem
+  (`TauCeti.IsRootPlaneDecomposition.finite_image_chamberMap_criticalPoints_momentNormSq`) the
+  chamber map takes finitely many values on the critical set, so it equals `p` at the critical
+  points near `z`. Near `z`, some
   element of `G_p` carries each point of `Y_p` over the chamber, because the action map
   `G ×_{G_p} Y_p → M` is a local diffeomorphism
   (`TauCeti.IsRootPlaneDecomposition.isOpen_setOf_exists_mem_stabilizer_apply_smul_eq`); hence
@@ -196,13 +197,9 @@ private theorem eventually_apply_eq_of_mem_criticalPoints_momentNormSq [CompactS
   have : IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
   set μp := hD.chamberMap hT hB hsep hF ht hX μ
   -- By Kirwan's finiteness theorem, `μ₊` takes finitely many values on the critical set.
-  have hfin : (μp '' criticalPoints I' (momentNormSq μ K)).Finite := by
-    refine ((h.finite_image_mk_orbitRel_criticalPoints_momentNormSq hσ hG hK hKpos
-      (apply_coadjointRepresentation_of_bilinForm_apply_eq hB hsep hKB)).image
-      (hD.chamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX).symm).subset ?_
-    rintro _ ⟨y, hy, rfl⟩
-    exact ⟨_, ⟨y, hy, rfl⟩, (hD.chamberMap_eq_chamberCoadjointOrbitHomeomorph_symm hT hB hsep hF
-      ht hX y).symm⟩
+  have hfin : (μp '' criticalPoints I' (momentNormSq μ K)).Finite :=
+    hD.finite_image_chamberMap_criticalPoints_momentNormSq hT hB hsep hF ht hX h hσ hG hK hKpos
+      (apply_coadjointRepresentation_of_bilinForm_apply_eq hB hsep hKB)
   have hzp : μp z = ⟨p, hp⟩ := hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX hp hz
   -- Near `z`, the only value of `μ₊` at a critical point is `p`.
   have hcont : ContinuousAt (fun y : {x : M //
