@@ -355,7 +355,7 @@ theorem dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff
   have hc := h.isUnit_loopChainAugmentation_morseContinuationCocycle_ν h₀ h₁ hf₀ hc₀ hc₁ hdense₀
     hdense₁ hθφ hθ T (θ.comp φ) (fun _ ↦ rfl) hT hp hpr hμ
   rw [loopChainAugmentation_morseContinuationCocycle_ν,
-    NormalizedCubicalChain.augment_eq_sum_zeroEquiv, hu, Finsupp.sum_single_index rfl] at hc
+    NormalizedCubicalChain.augment_eq_zeroEquiv_apply _ _ u] at hc
   refine dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_eq_single hX₀ φ hX₁ h₀
     h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax
     (fun z _ hz ↦ ?_) hu hc α

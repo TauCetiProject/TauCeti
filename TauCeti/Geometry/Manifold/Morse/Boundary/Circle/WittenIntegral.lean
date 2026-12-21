@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.Witten
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Circle
 public import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral
-import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.OneDimensional
+import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.DegreeZero
 import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 import TauCeti.Geometry.Manifold.Morse.Boundary.Circle.Cohomology
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.AddCircle
@@ -70,8 +70,8 @@ with values in the integral Morse cochains `Hom_ℤ(CM_k(f; ℤ), ℝ)` of index
   `g = 0` (`eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero_circleCosTwo`); and
   every cocycle is the integral of such a `g`
   (`exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_circleCosTwo`, the case of the circle
-  of the general one-dimensional statement
-  `exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_of_finrank_eq_one`). The kernel of
+  of the general statement
+  `IsMorseSmale.exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq`). The kernel of
   `d_t` on functions is spanned by `e^{-t f}`
   (`TauCeti.wittenExtDerivₗ_apply_eq_zero_iff_exists_eq_smul`), which `I_t` sends to the cochain
   `q ↦ η_q`
@@ -316,8 +316,8 @@ theorem exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_circleCosTwo
   revert hX 𝔬 hf a
   rw [← coe_circleCosTwoSmooth]
   intro hX 𝔬 hf a ha
-  exact exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_of_finrank_eq_one
-    (finrank_self ℝ) hf t ha
+  exact (hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)
+    ).exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq hf t ha
 
 end IsAdaptedPseudoGradient
 

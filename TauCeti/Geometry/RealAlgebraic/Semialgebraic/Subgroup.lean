@@ -107,13 +107,13 @@ theorem exists_finite_cosets_of_isSemialgebraic
 variable [TopologicalSpace R] [IsTopologicalRing R] [OrderTopology R]
   [TopologicalSpace G] [IsTopologicalGroup G]
 
-/-- The identity component of an algebraic subgroup `H` lies in `F`, and finitely
-many left cosets of `H` cover each semialgebraic piece of `F`. One can choose `H`
-inside every algebraic set that contains `F`. -/
+/-- There is an algebraic subgroup `H` whose identity component lies in `F`.
+Finitely many left cosets of `H` cover each semialgebraic piece of `F`.
+Every algebraic set that contains `F` also contains `H`. -/
 theorem exists_isAlgebraicSet_subgroup_of_isSemialgebraic
     (hc : Continuous c) (hi : Function.Injective c) (F : Subgroup G) :
     ∃ H : Subgroup G, IsAlgebraicSet c (H : Set G) ∧
-      Subgroup.connectedComponentOfOne H ≤ F.subgroupOf H ∧
+      H.ambientConnectedComponentOfOne ≤ F ∧
       (∀ T : Set G, IsAlgebraicSet c T → (F : Set G) ⊆ T → (H : Set G) ⊆ T) ∧
       ∀ S : Set G, S ⊆ F → IsSemialgebraic (c '' S) →
         ∃ s : Finset G, ∀ y ∈ S, ∃ x ∈ s, x⁻¹ * y ∈ H := by
@@ -128,6 +128,7 @@ theorem exists_isAlgebraicSet_subgroup_of_isSemialgebraic
   obtain ⟨S, H, hs, h1, hh, hA, heq, hH⟩ := exists_isAlgebraicSet_subgroup_of_mul ha he hd
   refine ⟨H, hA, ?_, fun T ht hf ↦ ?_, fun S' hs' hi' ↦ ?_⟩
   · have ho := hs.2.isOpen_subgroupOf_of_coordVanishingIdeal_le hc hi ⟨1, h1⟩ hs.1 hh heq.le
+    rw [Subgroup.ambientConnectedComponentOfOne_eq_map, Subgroup.map_le_iff_le_comap]
     exact Subgroup.connectedComponentOfOne_le_of_isOpen ho
   · exact ht.subset_of_coordVanishingIdeal_le
       ((coordVanishingIdeal_antitone c (hs.1.trans hf)).trans heq.le)

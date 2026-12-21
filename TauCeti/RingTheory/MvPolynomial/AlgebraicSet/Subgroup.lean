@@ -39,8 +39,10 @@ variable {G ι R : Type*} [Group G] [CommRing R] {c : G → ι → R}
 
 include ha
 
-/-- In a family closed under products, the zero set of one prime vanishing ideal
-is a subgroup. It contains all members with prime vanishing ideal that contain `1`. -/
+/-- Suppose a family contains `{1}` and is closed under products. Some member `S`
+that contains `1` has the same vanishing ideal as an algebraic subgroup `H` that
+contains `S`. The subgroup `H` contains every member that contains `1` and has
+prime vanishing ideal. -/
 theorem exists_isAlgebraicSet_subgroup_of_mul [IsDomain R] [IsNoetherianRing (MvPolynomial ι R)]
     {D : Set G → Prop} (he : D {1}) (hm : ∀ S T, D S → D T → D (S * T)) :
     ∃ (S : Set G) (H : Subgroup G), D S ∧ 1 ∈ S ∧ S ⊆ H ∧ IsAlgebraicSet c (H : Set G) ∧
