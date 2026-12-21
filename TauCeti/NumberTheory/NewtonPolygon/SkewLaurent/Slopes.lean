@@ -20,14 +20,13 @@ yields a polynomial over `K` whose lower Newton polygon is a horizontal translat
 Pulling back `Polynomial.newtonSlopes` defines the *Newton slope multiset* `P.newtonSlopes v`,
 whose multiplicities agree with `SkewMonoidAlgebra.newtonSlopeMultiplicity`.
 
-This packages the arithmetic of the Newton polygon for skew Laurent operators: additivity under
-multiplication, invariance under units, negation under exponent reversal, the total multiplicity
-(support width) and geometric slope sum (endpoint valuation difference) formulas,
-rationality with denominator
-dividing multiplicity for integer-valued valuations, and singleton-face locations at non-slopes.
-Module slope labels negate the geometric slopes, reversing threshold inequalities.
-The exact width and sum formulas require finite valuations at both endpoints. The upper bound
-requires neither, and the singleton-face formula only requires a finite lower endpoint.
+When the coefficient action preserves the valuation, slopes are invariant under multiplication by
+units and add under multiplication when each factor has a coefficient of finite valuation.
+The multiset also records negation under exponent reversal, rationality with denominator dividing
+multiplicity for integer-valued valuations, and singleton-face locations at non-slopes.
+Finite endpoint valuations give the support width and endpoint valuation difference as the total
+multiplicity and geometric slope sum. The upper bound on the total multiplicity needs neither
+endpoint valuation. The singleton-face formula needs a finite lower endpoint.
 
 ## References
 
@@ -43,7 +42,9 @@ open Multiplicative Polynomial TauCeti
 
 namespace SkewMonoidAlgebra
 
-variable {K : Type*} [Ring K]
+section Shift
+
+variable {K : Type*} [Semiring K]
 
 /-- Translate the least exponent to zero before taking the Newton polygon. -/
 def shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : K[X] :=
@@ -57,10 +58,64 @@ def shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : K[X] :=
     (shiftPoly P).coeff n = P.coeff (ofAdd (P.laurentInfDegree + n)) := by
   simp only [shiftPoly, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.comapDomain_apply]
 
-private theorem coeff_shiftPoly_of_le {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {i : ℤ}
+/-- Coefficients at or above the least Laurent exponent appear at the translated index. -/
+theorem coeff_shiftPoly_of_le {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {i : ℤ}
     (hi : P.laurentInfDegree ≤ i) :
     (shiftPoly P).coeff (i - P.laurentInfDegree).toNat = P.coeff (ofAdd i) := by
   rw [coeff_shiftPoly, Int.toNat_of_nonneg (by omega), add_sub_cancel]
+
+@[simp] theorem shiftPoly_zero : shiftPoly (0 : SkewMonoidAlgebra K (Multiplicative ℤ)) = 0 := by
+  ext n
+  simp [coeff_zero]
+
+/-- The least exponent of a shift polynomial is zero, including for the zero polynomial. -/
+@[simp] theorem shiftPoly_natTrailingDegree_eq_zero
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : (shiftPoly P).natTrailingDegree = 0 := by
+  by_cases hP : P = 0
+  · simp [hP]
+  · apply Polynomial.natTrailingDegree_eq_zero_of_constantCoeff_ne_zero
+    simpa only [Polynomial.constantCoeff_apply, coeff_shiftPoly, Nat.cast_zero, add_zero] using
+      coeff_laurentInfDegree_ne_zero hP
+
+private theorem shiftPoly_natDegree_eq_of_window
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b : ℤ}
+    (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
+    (ha : P.coeff (ofAdd a) ≠ 0) (hb : P.coeff (ofAdd b) ≠ 0) :
+    (shiftPoly P).natDegree = (b - a).toNat := by
+  have hm : P.laurentInfDegree = a :=
+      (laurentInfDegree_eq_iff (ne_zero_of_coeff_ne_zero ha)).mpr
+        ⟨ha, (fun i hi ↦ hsupp i (.inl hi))⟩
+  refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
+    (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ by
+      rw [coeff_shiftPoly, hm]; exact hsupp _ (.inr (by omega)))
+    (by rw [← hm, coeff_shiftPoly_of_le
+      (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hb).1]; exact hb)
+
+/-- The highest exponent of the shift polynomial is the Laurent support width. -/
+@[simp] theorem shiftPoly_natDegree_eq (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
+    (shiftPoly P).natDegree = P.degWidth := by
+  by_cases hP : P = 0
+  · simp [hP]
+  rw [degWidth_eq_toNat_sub]
+  exact shiftPoly_natDegree_eq_of_window
+    (fun _ h ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt h)
+    (coeff_laurentInfDegree_ne_zero hP) (coeff_laurentSupDegree_ne_zero hP)
+
+/-- The trailing coefficient of the shift polynomial is the least Laurent coefficient. -/
+@[simp] theorem shiftPoly_trailingCoeff (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
+    (shiftPoly P).trailingCoeff = P.coeff (ofAdd P.laurentInfDegree) := by
+  rw [Polynomial.trailingCoeff, shiftPoly_natTrailingDegree_eq_zero, coeff_shiftPoly,
+    Nat.cast_zero, add_zero]
+
+/-- The leading coefficient of the shift polynomial is the greatest Laurent coefficient. -/
+@[simp] theorem shiftPoly_leadingCoeff (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
+    (shiftPoly P).leadingCoeff = P.coeff (ofAdd P.laurentSupDegree) := by
+  rw [Polynomial.leadingCoeff, shiftPoly_natDegree_eq, degWidth_eq_toNat_sub]
+  exact coeff_shiftPoly_of_le (laurentInfDegree_le_laurentSupDegree P)
+
+end Shift
+
+variable {K : Type*} [Ring K]
 
 private theorem shiftPoly_newtonPolygon_eq_top_iff
     (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (v : AddValuation K (WithTop ℝ)) :
@@ -74,7 +129,8 @@ private theorem shiftPoly_newtonPolygon_eq_top_iff
     rw [coeff_shiftPoly_of_le (not_lt.mp ha), ofAdd_toAdd] at this
     exact this
 
-private theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
+/-- Translate both endpoints of a finite shift-polynomial Newton face to Laurent exponents. -/
+theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)}
     {σ : ℝ} {a b : ℕ} (hf : IsFiniteFace ((shiftPoly P).newtonPolygon v) σ a b) :
     IsLeast (P.newtonFace v σ) (P.laurentInfDegree + a) ∧
@@ -104,13 +160,9 @@ private theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
       rw [hva, hline]; congr 1; push_cast; ring)
   have hbound {i : ℤ} (hi : i ∈ P.newtonFace v σ) :
       P.laurentInfDegree + a ≤ i ∧ i ≤ P.laurentInfDegree + b := by
+    have hge := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
+      (coeff_ne_zero_of_mem_newtonFace hi)).1
     rw [mem_newtonFace_iff_of_intSupportingValue_eq hc'] at hi
-    have hge : P.laurentInfDegree ≤ i := not_lt.mp fun hlt ↦
-      WithTop.coe_ne_top
-        (by
-          rw [coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl hlt),
-            v.map_zero] at hi
-          exact hi.symm)
     set n := (i - P.laurentInfDegree).toNat
     have hnr := Int.cast_toNat_sub_of_le (R := ℝ) hge
     have hm : n ∈ supportingFace (fun k ↦ v ((shiftPoly P).coeff k)) σ c :=
@@ -140,17 +192,22 @@ theorem newtonSlopes_eq_of_coeff {P : SkewMonoidAlgebra K (Multiplicative ℤ)} 
     AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦ (coeff_shiftPoly P n).trans (hf n).symm
   rw [newtonSlopes, he]
 
+/-- The slope multiset is empty if all coefficients have infinite valuation. -/
+theorem newtonSlopes_eq_zero_of_forall_eq_top {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    {v : AddValuation K (WithTop ℝ)} (h : ∀ a, v (P.coeff a) = ⊤) :
+    P.newtonSlopes v = 0 := by
+  have hp := (shiftPoly_newtonPolygon_eq_top_iff P v).mpr h
+  exact (Polynomial.newtonSlopes_congr (hp.trans (Polynomial.newtonPolygon_zero v).symm)).trans
+    (Polynomial.newtonSlopes_zero v)
+
 /-- The multiplicity of `σ` in `P.newtonSlopes v` equals `P.newtonSlopeMultiplicity v σ`. -/
 @[simp]
 theorem count_newtonSlopes (P : SkewMonoidAlgebra K (Multiplicative ℤ))
     (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
     (P.newtonSlopes v).count σ = P.newtonSlopeMultiplicity v σ := by
   by_cases htop : ∀ a : Multiplicative ℤ, v (P.coeff a) = ⊤
-  · have hp : (shiftPoly P).newtonPolygon v = ⊤ := (shiftPoly_newtonPolygon_eq_top_iff P v).mpr htop
-    have hempty : P.newtonSlopes v = 0 := by
-      exact (Polynomial.newtonSlopes_congr (hp.trans (Polynomial.newtonPolygon_zero v).symm)).trans
-        (Polynomial.newtonSlopes_zero v)
-    rw [hempty, Multiset.count_zero, newtonSlopeMultiplicity_eq_zero_of_forall_eq_top htop]
+  · rw [newtonSlopes_eq_zero_of_forall_eq_top htop, Multiset.count_zero,
+      newtonSlopeMultiplicity_eq_zero_of_forall_eq_top htop]
   · have hne : (shiftPoly P).newtonPolygon v ≠ ⊤ :=
       mt (shiftPoly_newtonPolygon_eq_top_iff P v).mp htop
     obtain ⟨a, b, hf⟩ := Polynomial.exists_isFiniteFace_newtonPolygon hne σ
@@ -220,13 +277,13 @@ theorem newtonSlopes_eq_zero_of_isUnit {P : SkewMonoidAlgebra K (Multiplicative 
   Multiset.ext.mpr fun _ ↦ by simp [newtonSlopeMultiplicity_eq_zero_of_isUnit hv hP]
 
 include hv in
-/-- Left multiplication by a unit preserves the Newton slope multiset. -/
+/-- Left multiplication by a unit preserves slopes when the action preserves the valuation. -/
 theorem newtonSlopes_mul_left_of_isUnit {P Q : SkewMonoidAlgebra K (Multiplicative ℤ)}
     (hP : IsUnit P) : (P * Q).newtonSlopes v = Q.newtonSlopes v :=
   Multiset.ext.mpr fun _ ↦ by simp [newtonSlopeMultiplicity_mul_left_of_isUnit hv hP]
 
 include hv in
-/-- Right multiplication by a unit preserves the Newton slope multiset. -/
+/-- Right multiplication by a unit preserves slopes when the action preserves the valuation. -/
 theorem newtonSlopes_mul_right_of_isUnit {P Q : SkewMonoidAlgebra K (Multiplicative ℤ)}
     (hQ : IsUnit Q) : (P * Q).newtonSlopes v = P.newtonSlopes v :=
   Multiset.ext.mpr fun _ ↦ by simp [newtonSlopeMultiplicity_mul_right_of_isUnit hv hQ]
@@ -243,48 +300,21 @@ end Mul
 
 section Window
 
-private theorem shiftPoly_natTrailingDegree_eq_zero {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
-    {a : ℤ} (hlo : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0) (ha : P.coeff (ofAdd a) ≠ 0) :
-    (shiftPoly P).natTrailingDegree = 0 := by
-  refine Polynomial.natTrailingDegree_eq_zero_of_constantCoeff_ne_zero ?_
-  rw [Polynomial.constantCoeff_apply, coeff_shiftPoly,
-    (laurentInfDegree_eq_iff (show P ≠ 0 from fun e ↦ ha (by simp [e]))).mpr
-        ⟨ha, hlo⟩]
-  simpa using ha
-
-private theorem shiftPoly_natDegree_eq {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b : ℤ}
-    (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
-    (ha : P.coeff (ofAdd a) ≠ 0) (hb : P.coeff (ofAdd b) ≠ 0) :
-    (shiftPoly P).natDegree = (b - a).toNat := by
-  have hm : P.laurentInfDegree = a :=
-      (laurentInfDegree_eq_iff (show P ≠ 0 from fun e ↦ ha (by simp [e]))).mpr
-        ⟨ha, (fun i hi ↦ hsupp i (.inl hi))⟩
-  refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
-    (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ by
-      rw [coeff_shiftPoly, hm]; exact hsupp _ (.inr (by omega)))
-    (by rw [← hm, coeff_shiftPoly_of_le
-      (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hb).1]; exact hb)
-
 variable {v : AddValuation K (WithTop ℝ)}
 
 private theorem shiftPoly_endpoints
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b : ℤ}
     (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
-    (ha : v (P.coeff (ofAdd a)) ≠ ⊤) (hb : v (P.coeff (ofAdd b)) ≠ ⊤) :
+    (ha : P.coeff (ofAdd a) ≠ 0) (hb : P.coeff (ofAdd b) ≠ 0) :
     (shiftPoly P).natDegree = (b - a).toNat ∧
     (shiftPoly P).natTrailingDegree = 0 ∧
     (shiftPoly P).trailingCoeff = P.coeff (ofAdd a) ∧
     (shiftPoly P).leadingCoeff = P.coeff (ofAdd b) := by
-  have ha' : P.coeff (ofAdd a) ≠ 0 := fun h ↦ ha (by rw [h, v.map_zero])
-  have hb' : P.coeff (ofAdd b) ≠ 0 := fun h ↦ hb (by rw [h, v.map_zero])
-  have hm := (laurentInfDegree_eq_iff (show P ≠ 0 from fun e ↦ ha' (by simp [e]))).mpr
-    ⟨ha', fun i hi ↦ hsupp i (.inl hi)⟩
-  have hd := shiftPoly_natDegree_eq hsupp ha' hb'
-  have ht := shiftPoly_natTrailingDegree_eq_zero (fun i hi ↦ hsupp i (.inl hi)) ha'
-  refine ⟨hd, ht, ?_, ?_⟩
-  · rw [Polynomial.trailingCoeff, ht, coeff_shiftPoly, hm, Nat.cast_zero, add_zero]
-  · rw [Polynomial.leadingCoeff, hd, ← hm]
-    exact coeff_shiftPoly_of_le (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hb').1
+  have hP := ne_zero_of_coeff_ne_zero ha
+  have hlo := (laurentInfDegree_eq_iff hP).mpr ⟨ha, fun i hi ↦ hsupp i (.inl hi)⟩
+  have hhi := (laurentSupDegree_eq_iff hP).mpr ⟨hb, fun i hi ↦ hsupp i (.inr hi)⟩
+  simp only [shiftPoly_natDegree_eq, degWidth_eq_toNat_sub, shiftPoly_natTrailingDegree_eq_zero,
+    shiftPoly_trailingCoeff, shiftPoly_leadingCoeff, hlo, hhi, and_self]
 
 /-- Finite endpoint valuations give the support width as the total slope multiplicity. -/
 theorem card_newtonSlopes_of_window
@@ -292,11 +322,13 @@ theorem card_newtonSlopes_of_window
     (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
     (ha : v (P.coeff (ofAdd a)) ≠ ⊤) (hb : v (P.coeff (ofAdd b)) ≠ ⊤) :
     (P.newtonSlopes v).card = (b - a).toNat := by
-  obtain ⟨hd, ht, hl, hu⟩ := shiftPoly_endpoints hsupp ha hb
+  obtain ⟨hd, ht, hl, hu⟩ := shiftPoly_endpoints hsupp
+    (fun h ↦ ha (h ▸ v.map_zero)) (fun h ↦ hb (h ▸ v.map_zero))
   rw [newtonSlopes, Polynomial.card_newtonSlopes_of_ne_top _ v (hl.symm ▸ ha) (hu.symm ▸ hb),
     hd, ht, Nat.sub_zero]
 
-/-- The total Newton slope multiplicity is the support width. -/
+/-- If only zero has infinite valuation, the total Newton slope multiplicity is the support
+width. -/
 @[simp] theorem card_newtonSlopes_eq_degWidth
     (hv : ∀ x, v x = ⊤ → x = 0) (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
     (P.newtonSlopes v).card = P.degWidth := by
@@ -320,7 +352,7 @@ theorem card_newtonSlopes_le_of_window
   refine le_trans ?_ (degWidth_le_of_window hsupp)
   rw [newtonSlopes, degWidth_eq_toNat_sub]
   refine (Polynomial.card_newtonSlopes_le_natDegree _ v).trans ?_
-  exact le_of_eq (shiftPoly_natDegree_eq
+  exact le_of_eq (shiftPoly_natDegree_eq_of_window
     (fun _ ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt)
     (coeff_laurentInfDegree_ne_zero hP) (coeff_laurentSupDegree_ne_zero hP))
 
@@ -331,7 +363,8 @@ theorem sum_newtonSlopes_of_window
     (ha : v (P.coeff (ofAdd a)) ≠ ⊤) (hb : v (P.coeff (ofAdd b)) ≠ ⊤) :
     (P.newtonSlopes v).sum =
       (v (P.coeff (ofAdd b))).untop₀ - (v (P.coeff (ofAdd a))).untop₀ := by
-  obtain ⟨_, _, hl, hu⟩ := shiftPoly_endpoints hsupp ha hb
+  obtain ⟨_, _, hl, hu⟩ := shiftPoly_endpoints hsupp
+    (fun h ↦ ha (h ▸ v.map_zero)) (fun h ↦ hb (h ▸ v.map_zero))
   rw [newtonSlopes, Polynomial.sum_newtonSlopes_of_ne_top _ v (hl.symm ▸ ha) (hu.symm ▸ hb),
     hl, hu]
 
@@ -384,7 +417,9 @@ theorem newtonSlopes_mul [MulSemiringAction (Multiplicative ℤ) L]
 
 end DivisionRing
 
-/-- Filtering the slopes of a product recovers the slopes of the selected factor. -/
+/-- When the coefficient action preserves the valuation and the left factor has a finite-valued
+coefficient, filtering the product slopes recovers the right factor's slopes if the filter
+rejects every left-factor slope and accepts every right-factor slope. -/
 theorem filter_newtonSlopes_mul [MulSemiringAction (Multiplicative ℤ) K]
     {v : AddValuation K (WithTop ℝ)}
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
@@ -398,10 +433,8 @@ theorem filter_newtonSlopes_mul [MulSemiringAction (Multiplicative ℤ) K]
   · rw [newtonSlopes_mul_of_exists_ne_top hv hq hr, Multiset.filter_add,
       Multiset.filter_eq_nil.mpr hQ, Multiset.filter_eq_self.mpr hR, zero_add]
   push Not at hr
-  have hz {A : SkewMonoidAlgebra K (Multiplicative ℤ)} (ha : ∀ i, v (A.coeff i) = ⊤) :
-      A.newtonSlopes v = 0 := Multiset.ext.mpr fun _ ↦ by
-    rw [count_newtonSlopes, newtonSlopeMultiplicity_eq_zero_of_forall_eq_top ha,
-      Multiset.count_zero]
-  rw [hz hr, hz (forall_valuation_coeff_eq_top_mul_left hv hr), Multiset.filter_zero]
+  rw [newtonSlopes_eq_zero_of_forall_eq_top hr,
+    newtonSlopes_eq_zero_of_forall_eq_top (forall_valuation_coeff_eq_top_mul_left hv hr),
+    Multiset.filter_zero]
 
 end SkewMonoidAlgebra

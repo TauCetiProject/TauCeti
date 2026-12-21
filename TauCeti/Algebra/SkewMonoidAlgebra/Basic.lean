@@ -33,10 +33,10 @@ public section
 
 namespace SkewMonoidAlgebra
 
-/-- A coefficient equal to one witnesses that a skew monoid algebra element is nonzero. -/
-theorem ne_zero_of_coeff_eq_one {k G : Type*} [AddMonoid k] [One k] [NeZero (1 : k)]
-    {P : SkewMonoidAlgebra k G} {x : G} (h : P.coeff x = 1) : P ≠ 0 :=
-  fun h0 ↦ by rw [h0, coeff_zero] at h; exact NeZero.ne' (1 : k) h
+/-- A nonzero coefficient witnesses that a skew monoid algebra element is nonzero. -/
+theorem ne_zero_of_coeff_ne_zero {k G : Type*} [AddMonoid k]
+    {P : SkewMonoidAlgebra k G} {x : G} (h : P.coeff x ≠ 0) : P ≠ 0 :=
+  fun hP ↦ h (by rw [hP, coeff_zero, zero_apply])
 
 variable {k G R : Type*} [Semiring k] [Monoid G] [MulSemiringAction G k] [Semiring R]
 

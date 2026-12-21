@@ -111,12 +111,16 @@ namespace Polynomial
 
 variable {R S : Type*} [Ring R] [Ring S] (f : R[X]) (v : AddValuation R (WithTop ℝ))
 
+/-- The left index of each finite Newton edge is below the polynomial degree. -/
+theorem finiteEdges_newtonPolygon_subset_Iio_natDegree :
+    finiteEdges (f.newtonPolygon v) ⊆ Set.Iio f.natDegree := fun n hn ↦ Set.mem_Iio.mpr <|
+  lt_of_not_ge fun h : f.natDegree ≤ n ↦
+    (mem_finiteEdges.mp hn).2 (f.newtonPolygon_eq_top_of_natDegree_lt v (Nat.lt_succ_of_le h))
+
 /-- The Newton polygon of a polynomial has only finitely many finite unit edges, all before
 the degree. -/
 theorem finite_finiteEdges_newtonPolygon : (finiteEdges (f.newtonPolygon v)).Finite :=
-  (Set.finite_Iio f.natDegree).subset fun n hn => Set.mem_Iio.mpr <|
-    lt_of_not_ge fun h : f.natDegree ≤ n =>
-      (mem_finiteEdges.mp hn).2 (f.newtonPolygon_eq_top_of_natDegree_lt v (by omega))
+  (Set.finite_Iio f.natDegree).subset (finiteEdges_newtonPolygon_subset_Iio_natDegree f v)
 
 /-- The finite slope multiset of the Newton polygon of a polynomial: the slopes of all of its
 finite unit edges, counted with multiplicity. The zero polynomial has no finite slopes. -/
@@ -255,6 +259,7 @@ theorem right_eq_natTrailingDegree_add_card_filter_newtonSlopes_le (hv : ∀ x, 
 
 variable (f v)
 
+/-- The number of Newton slopes counted with multiplicity is the number of finite edges. -/
 theorem card_newtonSlopes_eq_ncard_finiteEdges :
     (f.newtonSlopes v).card = (finiteEdges (f.newtonPolygon v)).ncard := by
   rw [newtonSlopes_def, Multiset.card_map, Finset.card_val,
@@ -264,9 +269,8 @@ theorem card_newtonSlopes_eq_ncard_finiteEdges :
 theorem card_newtonSlopes_le_natDegree : (f.newtonSlopes v).card ≤ f.natDegree := by
   rw [card_newtonSlopes_eq_ncard_finiteEdges]
   calc
-    _ ≤ (Set.Iio f.natDegree).ncard := Set.ncard_le_ncard fun n hn ↦
-      not_le.mp fun h ↦ (mem_finiteEdges.mp hn).2
-        (f.newtonPolygon_eq_top_of_natDegree_lt v (Nat.lt_succ_of_le h))
+    _ ≤ (Set.Iio f.natDegree).ncard :=
+      Set.ncard_le_ncard (f.finiteEdges_newtonPolygon_subset_Iio_natDegree v)
     _ = _ := Set.ncard_Iio_nat _
 
 /-- Finite valuations of the endpoint coefficients suffice to compute the slope count. -/
@@ -422,9 +426,8 @@ theorem newtonSlopes_comp_C_mul_X {c : R} (hc : v c ≠ ⊤) :
 The order of the slopes is reversed, which a multiset does not record. -/
 theorem newtonSlopes_reflect {N : ℕ} (hN : f.natDegree ≤ N) :
     (reflect N f).newtonSlopes v = (f.newtonSlopes v).map Neg.neg := by
-  have hlt : ∀ n ∈ finiteEdges (f.newtonPolygon v), n < N := fun n hn =>
-    lt_of_not_ge fun h => (mem_finiteEdges.mp hn).2
-      (f.newtonPolygon_eq_top_of_natDegree_lt v (by omega))
+  have hlt : ∀ n ∈ finiteEdges (f.newtonPolygon v), n < N := fun n hn ↦
+    (f.finiteEdges_newtonPolygon_subset_Iio_natDegree v hn).trans_le hN
   refine newtonSlopes_eq_map (φ := (N - 1 - ·))
     (fun m hm n hn hmn => by have := hlt m hm; have := hlt n hn; dsimp only at hmn; omega)
     ?_ fun n hn => ?_
@@ -583,9 +586,7 @@ theorem newtonSlopes_eq_replicate_of_eisenstein (hlead : v f.leadingCoeff = 0)
   have htrail : (v f.trailingCoeff).untop₀ = 1 := by
     rw [trailingCoeff, ha, h0, WithTop.untop₀_one]
   refine Multiset.eq_replicate.mpr ⟨?_, ?_⟩
-  · rw [newtonSlopes_def, Multiset.card_map, Finset.card_val,
-      ← Set.ncard_eq_toFinset_card _ (f.finite_finiteEdges_newtonPolygon v),
-      finiteEdges_newtonPolygon_of_ne_top f v htr hld, Set.ncard_Ico_nat, ha, Nat.sub_zero]
+  · rw [card_newtonSlopes_of_ne_top f v htr hld, ha, Nat.sub_zero]
   refine (forall_mem_newtonSlopes_eq_iff htr hld).mpr ⟨?_, fun n => ?_⟩
   · rw [hlead, htrail, ha, WithTop.untop₀_zero]
     field_simp
@@ -621,9 +622,7 @@ theorem newtonSlopes_X_pow_sub_C (n : ℕ) {c : R} (hc : v c ≠ ⊤) :
     rw [hlead, v.map_one]
     exact WithTop.zero_ne_top
   refine Multiset.eq_replicate.mpr ⟨?_, ?_⟩
-  · rw [newtonSlopes_def, Multiset.card_map, Finset.card_val,
-      ← Set.ncard_eq_toFinset_card _ (p.finite_finiteEdges_newtonPolygon v),
-      finiteEdges_newtonPolygon_of_ne_top p v htr hld, Set.ncard_Ico_nat, ha, hdeg, Nat.sub_zero]
+  · rw [card_newtonSlopes_of_ne_top p v htr hld, ha, hdeg, Nat.sub_zero]
   refine (forall_mem_newtonSlopes_eq_iff htr hld).mpr ⟨?_, fun k => ?_⟩
   · rw [hlead, v.map_one, WithTop.untop₀_zero, htrail_v, hdeg, ha, Nat.cast_zero, sub_zero]
     have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
