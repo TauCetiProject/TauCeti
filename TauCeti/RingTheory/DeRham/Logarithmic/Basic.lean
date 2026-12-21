@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.DeRham.Pullback
 import TauCeti.Algebra.BigOperators.Associated
-import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.LinearAlgebra.ExteriorPower.RestrictScalars
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.DeRham.FormallyEtale
@@ -64,17 +63,6 @@ public section
 namespace TauCeti.DeRham
 
 open CategoryTheory _root_.KaehlerDifferential _root_.exteriorPower
-
-/-- The exterior product of closed one-forms is closed. -/
-theorem extDeriv_ιMulti_eq_zero {A B : Type*} [CommRing A] [CommRing B]
-    [Algebra A B] {n : ℕ} (v : Fin n → KaehlerDifferential A B)
-    (hv : ∀ i, KaehlerDeRham.extDeriv A B (ExteriorAlgebra.ι B (v i)) = 0) :
-    KaehlerDeRham.extDeriv A B (ExteriorAlgebra.ιMulti B n v) = 0 := by
-  rw [ExteriorAlgebra.ιMulti_apply]
-  refine (TauCeti.KaehlerDeRham.isDGAlgebra A B).mem_cycles.mp
-    (Subalgebra.list_prod_mem _ fun w hw ↦ ?_)
-  obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hw
-  exact (TauCeti.KaehlerDeRham.isDGAlgebra A B).mem_cycles.mpr (hv i)
 
 section General
 
@@ -433,7 +421,7 @@ private theorem d_logBasisVec (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
   rw [← prod_logFactor_eq_logBasisCoeff (T := T) x s I, exteriorPower.basis_apply,
     exteriorPower.ιMulti_family, exteriorPower.ιMulti_apply_coe,
     ← (_root_.ExteriorAlgebra.ιMulti T n).map_smul_univ]
-  apply extDeriv_ιMulti_eq_zero
+  apply KaehlerDeRham.extDeriv_ιMulti_eq_zero
   intro k
   simp only [Function.comp_apply, map_smul, localizedKaehlerBasis_apply b x s hs]
   by_cases hk : Set.powersetCard.ofFinEmbEquiv.symm I k ∈ s

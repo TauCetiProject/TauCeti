@@ -21,7 +21,6 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.Dual.Basis
-import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.RingTheory.DeRham.FormallyEtale
 
 /-!
@@ -135,7 +134,7 @@ theorem torusDlogOne_nsmul_eq_zero_of_charP (p : ℕ) [CharP R p] (m : N →+ �
     (fun _ _ _ _ h₁ h₂ ↦ by simp [h₁, h₂]) (fun _ _ _ h ↦ by simp [h])
     (exteriorPower.mem_span_ιMulti ω)
   rw [torusDlog_ιMulti, DeRham.coe_d, ZeroMemClass.coe_zero, exteriorPower.ιMulti_apply_coe]
-  apply DeRham.extDeriv_ιMulti_eq_zero
+  apply KaehlerDeRham.extDeriv_ιMulti_eq_zero
   intro k
   rw [exteriorPower.ι_oneEquiv]
   simpa only [torusDlogOne_apply, DeRham.coe_d, ZeroMemClass.coe_zero] using
@@ -251,20 +250,6 @@ theorem mem_toricLogForms_iff_mem_logForms {σ : PointedCone ℝ V} (hσ : IsTor
 
 end ChartDefinition
 
-private theorem pullback_differential_unit {R A T : Type*} [CommRing R] [CommRing A]
-    [CommRing T] [Algebra R A] [Algebra R T] [Algebra A T] [IsScalarTower R A T]
-    (u : Aˣ) (v : Tˣ) (hu : algebraMap A T (u : A) = (v : T)) :
-    DeRham.pullback (IsScalarTower.toAlgHom R A T) 1
-        (exteriorPower.ιMulti A 1 fun _ ↦ KaehlerDifferential.D R A (u : A)) =
-      (u : A) • DeRham.dlogForm R T v := by
-  have hunit : Units.map (IsScalarTower.toAlgHom R A T).toMonoidHom u = v := Units.ext hu
-  have htuple : (fun _ : Fin 1 ↦ KaehlerDifferential.D R A (u : A)) =
-      ![KaehlerDifferential.D R A (u : A)] := by
-    funext j
-    simp [Fin.eq_zero j]
-  rw [htuple, ← DeRham.unit_smul_dlogForm, DeRham.pullback_toAlgHom_smul,
-    DeRham.pullback_dlogForm, hunit]
-
 section RegularChartHelper
 
 variable {R : Type*} [CommRing R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
@@ -348,8 +333,8 @@ private theorem regularChart_dlogOne_inr
   have hu : algebraMap (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ))
       (regularChartUnit R hi hσ hb j : _) = (groupAlgebraUnit R m : _) := by
     rw [halgT]; simp [val_regularChartUnit, m]
-  have hpull := pullback_differential_unit (R := R) (regularChartUnit R hi hσ hb j)
-    (groupAlgebraUnit R m) hu
+  have hpull := DeRham.pullback_toAlgHom_D_unit_eq_smul_dlogForm (A := R)
+    (regularChartUnit R hi hσ hb j) (groupAlgebraUnit R m) hu
   conv_lhs at hpull => rw [← hxk, hs_D k]
   rw [hpull, smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
   dsimp only [m]; rw [coe_dualSemigroupCoord hi hσ hb (Sum.inr j)]
@@ -594,31 +579,32 @@ section GlobalSections
 variable (R : Type*) [CommRing R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V}
 
-/-- The intersection of chart logarithmic forms for a nonempty fan. For regular fans this
-models global logarithmic forms with poles along the toric boundary. -/
-noncomputable def fanLogForms (Φ : Fan i) [Nonempty Φ.cones] (p : ℕ) :
+/-- The intersection of chart logarithmic forms. For a nonempty regular fan, such as a complete
+regular fan, this models the global logarithmic forms with poles along the toric boundary. The
+intersection over an empty fan is the whole module of forms. -/
+noncomputable def fanLogForms (Φ : Fan i) (p : ℕ) :
     Submodule R (DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) :=
   ⨅ σ : Φ.cones, toricLogForms R Φ.lattice (Φ.isToricCone σ.property) p
 
 variable {R}
-@[simp] theorem mem_fanLogForms_iff (Φ : Fan i) [Nonempty Φ.cones] (p : ℕ)
+@[simp] theorem mem_fanLogForms_iff (Φ : Fan i) (p : ℕ)
     (η : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) :
     η ∈ fanLogForms R Φ p ↔
       ∀ σ (hσ : σ ∈ Φ.cones), η ∈ toricLogForms R Φ.lattice (Φ.isToricCone hσ) p := by
   simp [fanLogForms, Subtype.forall]
-/-- The differential preserves logarithmic forms on every nonempty fan. -/
-theorem d_mem_fanLogForms {Φ : Fan i} [Nonempty Φ.cones] {p : ℕ}
+/-- The differential preserves logarithmic forms on any fan. -/
+theorem d_mem_fanLogForms {Φ : Fan i} {p : ℕ}
     {η : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p} (hη : η ∈ fanLogForms R Φ p) :
     DeRham.d R _ p η ∈ fanLogForms R Φ (p + 1) :=
   (mem_fanLogForms_iff Φ (p + 1) _).2 fun σ hσ ↦
     d_mem_toricLogForms (Φ.isToricCone hσ) ((mem_fanLogForms_iff Φ p _).1 hη σ hσ)
-/-- Character forms extend across all charts of a nonempty regular fan. -/
-theorem torusDlog_mem_fanLogForms {Φ : Fan i} [Nonempty Φ.cones] (hreg : Φ.IsRegular) (p : ℕ)
+/-- Character forms extend across all charts of a regular fan. -/
+theorem torusDlog_mem_fanLogForms {Φ : Fan i} (hreg : Φ.IsRegular) (p : ℕ)
     (ω : ⋀[ℤ]^p (N →+ ℤ)) : torusDlog R N p ω ∈ fanLogForms R Φ p :=
   (mem_fanLogForms_iff Φ p _).2 fun σ hσ ↦
     torusDlog_mem_toricLogForms R Φ.lattice (Fan.isRegular_iff.mp hreg σ hσ) p ω
 
-private noncomputable def fanLogFormsMap (R : Type*) [CommRing R] {Φ : Fan i} [Nonempty Φ.cones]
+private noncomputable def fanLogFormsMap (R : Type*) [CommRing R] {Φ : Fan i}
     (hreg : Φ.IsRegular) (p : ℕ) : (R ⊗[ℤ] ⋀[ℤ]^p (N →+ ℤ)) →ₗ[R] fanLogForms R Φ p :=
   (toricGlobalLogMap R N p).codRestrict (fanLogForms R Φ p) fun z ↦ by
     have h : LinearMap.range (toricGlobalLogMap R N p) ≤ fanLogForms R Φ p := by
@@ -627,7 +613,7 @@ private noncomputable def fanLogFormsMap (R : Type*) [CommRing R] {Φ : Fan i} [
       exact torusDlog_mem_fanLogForms hreg p ω
     exact h ⟨z, rfl⟩
 
-private theorem fanLogFormsMap_injective {Φ : Fan i} [Nonempty Φ.cones] (hreg : Φ.IsRegular)
+private theorem fanLogFormsMap_injective {Φ : Fan i} (hreg : Φ.IsRegular)
     (p : ℕ) :
     Function.Injective (fanLogFormsMap R hreg p) := by
   have _ : Module.Free ℤ N := Φ.lattice.free; have _ : Module.Finite ℤ N := Φ.lattice.finite
@@ -665,9 +651,7 @@ private theorem repr_mem_range_chartToTorus_of_mem_toricLogForms
 
 private theorem fanLogFormsMap_surjective {Φ : Fan i} (hreg : Φ.IsRegular)
     (hcomp : Φ.IsComplete)
-    (p : ℕ) : letI := hcomp.nonempty_cones
-      Function.Surjective (fanLogFormsMap R hreg p) := by
-  let _ := hcomp.nonempty_cones
+    (p : ℕ) : Function.Surjective (fanLogFormsMap R hreg p) := by
   have _ : Module.Free ℤ N := Φ.lattice.free; have _ : Module.Finite ℤ N := Φ.lattice.finite
   intro ⟨η, hη⟩
   let b := Module.finBasis ℤ N
@@ -702,16 +686,13 @@ variable (R)
 submodules is linearly equivalent to `R ⊗[ℤ] ⋀[ℤ]^p M` (Hacking–Keel, §3.1). -/
 noncomputable def fanLogFormsEquiv {Φ : Fan i} (hreg : Φ.IsRegular)
     (hcomp : Φ.IsComplete)
-    (p : ℕ) : letI := hcomp.nonempty_cones
-      (R ⊗[ℤ] ⋀[ℤ]^p (N →+ ℤ)) ≃ₗ[R] fanLogForms R Φ p :=
-  letI := hcomp.nonempty_cones
+    (p : ℕ) : (R ⊗[ℤ] ⋀[ℤ]^p (N →+ ℤ)) ≃ₗ[R] fanLogForms R Φ p :=
   LinearEquiv.ofBijective (fanLogFormsMap R hreg p)
     ⟨fanLogFormsMap_injective hreg p, fanLogFormsMap_surjective hreg hcomp p⟩
 
 theorem coe_fanLogFormsEquiv_apply {Φ : Fan i} (hreg : Φ.IsRegular)
     (hcomp : Φ.IsComplete) (p : ℕ) (z : R ⊗[ℤ] ⋀[ℤ]^p (N →+ ℤ)) :
     (fanLogFormsEquiv R hreg hcomp p z).val = toricGlobalLogMap R N p z := by
-  let _ := hcomp.nonempty_cones
   have h := LinearEquiv.ofBijective_apply (fanLogFormsMap R hreg p)
     (hf := ⟨fanLogFormsMap_injective hreg p, fanLogFormsMap_surjective hreg hcomp p⟩) z
   exact (congrArg Subtype.val h).trans
@@ -729,9 +710,8 @@ variable {R}
 theorem d_eq_zero_of_mem_fanLogForms {Φ : Fan i} (hreg : Φ.IsRegular)
     (hcomp : Φ.IsComplete)
     {p : ℕ} {η : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p}
-    (hη : letI := hcomp.nonempty_cones; η ∈ fanLogForms R Φ p) :
+    (hη : η ∈ fanLogForms R Φ p) :
     DeRham.d R _ p η = 0 := by
-  let _ := hcomp.nonempty_cones
   obtain ⟨z, hz⟩ := (fanLogFormsEquiv R hreg hcomp p).surjective ⟨η, hη⟩
   have hker : LinearMap.range (toricGlobalLogMap R N p) ≤ LinearMap.ker (DeRham.d R _ p) := by
     rw [toricGlobalLogMap, LinearMap.range_liftBaseChange, Submodule.span_le]
@@ -745,7 +725,6 @@ theorem d_eq_zero_of_mem_fanLogForms {Φ : Fan i} (hreg : Φ.IsRegular)
 theorem finrank_fanLogForms [StrongRankCondition R] {Φ : Fan i}
     (hreg : Φ.IsRegular)
     (hcomp : Φ.IsComplete) (p : ℕ) :
-    letI := hcomp.nonempty_cones
     Module.finrank R (fanLogForms R Φ p) = (Module.finrank ℤ N).choose p := by
   let _ := Φ.lattice.free
   let _ := Φ.lattice.finite
@@ -787,16 +766,15 @@ theorem toricVolumeForm_mem_toricLogForms (hi : IsIntegralLattice i) {σ : Point
     (hσ : IsRegularCone i σ) (b : Module.Basis (Fin n) ℤ N) :
     toricVolumeForm R b ∈ toricLogForms R hi hσ.toIsToricCone n :=
   torusDlog_mem_toricLogForms R hi hσ n _
-/-- The torus volume form extends logarithmically to any nonempty regular fan. -/
-theorem toricVolumeForm_mem_fanLogForms {Φ : Fan i} [Nonempty Φ.cones] (hreg : Φ.IsRegular)
+/-- The torus volume form extends logarithmically to any regular fan. -/
+theorem toricVolumeForm_mem_fanLogForms {Φ : Fan i} (hreg : Φ.IsRegular)
     (b : Module.Basis (Fin n) ℤ N) : toricVolumeForm R b ∈ fanLogForms R Φ n :=
   torusDlog_mem_fanLogForms hreg n _
 
 /-- On a complete regular fan, global logarithmic top forms are `R • toricVolumeForm R b`. -/
 noncomputable def fanLogFormsTopEquiv {Φ : Fan i} (hreg : Φ.IsRegular)
     (hcomp : Φ.IsComplete)
-    (b : Module.Basis (Fin n) ℤ N) : letI := hcomp.nonempty_cones
-      R ≃ₗ[R] fanLogForms R Φ n :=
+    (b : Module.Basis (Fin n) ℤ N) : R ≃ₗ[R] fanLogForms R Φ n :=
   (AlgebraTensorModule.rid ℤ R R).symm.trans
     ((AlgebraTensorModule.congr (LinearEquiv.refl R R)
         (dualBasisInt b).exteriorPowerTopEquiv.symm).trans
