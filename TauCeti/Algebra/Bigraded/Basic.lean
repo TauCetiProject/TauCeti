@@ -310,8 +310,9 @@ theorem euler_reindex (he₁ : ∀ g, (e g).1.negOnePow = g.1.negOnePow)
   | single g r =>
     obtain ⟨m, a⟩ := g
     have hinv : LaurentPolynomial.invert (single a ((m.negOnePow : ℤˣ) : ℤ)) =
-        single (-a) ((m.negOnePow : ℤˣ) : ℤ) :=
-      domCongr_single _ _ _
+        single (-a) ((m.negOnePow : ℤˣ) : ℤ) := by
+      rw [LaurentPolynomial.single_eq_C_mul_T, map_mul, LaurentPolynomial.invert_C,
+        LaurentPolynomial.invert_T, ← LaurentPolynomial.single_eq_C_mul_T]
     rw [reindex_single, ← Prod.mk.eta (p := e (m, a)), euler_single, euler_single, map_mul,
       map_natCast, hinv, he₁, he₂]
 
