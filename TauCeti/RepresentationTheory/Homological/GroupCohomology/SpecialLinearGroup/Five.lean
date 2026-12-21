@@ -13,7 +13,7 @@ import Mathlib.Algebra.Field.ZMod
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.TriangleGroup.ProjectiveSpecialLinear
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Five
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Sylow
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
@@ -163,12 +163,15 @@ theorem surjective_cocycles₁_apply_adZeroRepresentation_transvection :
   have hq : q U = z 2 3 5 := by
     apply equivPSLTwoFive.injective
     simp [q, U, ProjectiveSpecialLinearGroup.upperRightHom_apply]
-  refine ⟨⟨fun g ↦ f (q g), (mem_cocycles₁_iff _).2 fun g h ↦ ?_⟩, ?_⟩
-  · rw [map_mul, cocycles₁_map_mul]
-    simp [q, triangleAd_symm_apply]
-  · dsimp only [cocycles₁.coe_mk]
-    change f (q U) = V
-    rw [hq, hf, hv]
+  let φ : Rep.res q (Rep.of (triangleAd k)) ⟶ Rep.of
+      (adZeroRepresentation (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)) :=
+    Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap _ _ LinearMap.id fun g W ↦ by
+      simpa [q] using triangleAd_symm_apply k g W
+  refine ⟨groupCohomology.mapCocycles₁ q φ f, ?_⟩
+  dsimp only
+  rw [groupCohomology.mapCocycles₁_apply]
+  change f (q U) = V
+  rw [hq, hf, hv]
 
 /-- Restriction to any subgroup of order five induces a bijection on `H¹` of the trace-zero
 adjoint representation of `SL₂(𝔽₅)` over a commutative `𝔽₅`-algebra. -/
@@ -180,9 +183,9 @@ theorem bijective_map_subtype_adZeroRepresentation_of_card_eq_five
   · intro v
     rw [← Nat.cast_smul_eq_nsmul k, ← map_natCast (algebraMap (ZMod 5) k),
       CharP.cast_eq_zero, map_zero, zero_smul]
-  · rw [index_of_card_eq_five H hH]
+  · rw [H.index_SL_fin_two_zmod_of_natCard_eq hH]
     decide
-  · obtain ⟨s, rfl⟩ := exists_conj_of_card_eq_five H hH
+  · obtain ⟨s, rfl⟩ := H.exists_zpowers_conj_transvection_eq_of_natCard_eq hH
     intro ξ
     refine H1_induction_on ξ fun c ↦ ?_
     let ρ := adZeroRepresentation (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.ZMod
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
 /-!
@@ -45,8 +46,7 @@ private def icosahedralPSLHom : TriangleGroup 2 3 5 →* PSL(2, ZMod 5) :=
         apply Subtype.ext
         simp [Y, pow_succ, one_fin_two]
       rw [← QuotientGroup.mk_pow, hy, mk_neg, QuotientGroup.mk_one])
-    (by rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one, CharP.cast_eq_zero,
-      AddChar.map_zero_eq_one])
+    (AddChar.pow_char_eq_one (R := ZMod 5) 5 upperRightHom 1)
     (by
       rw [upperRightHom_apply, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul]
       rw [← QuotientGroup.mk_one]
