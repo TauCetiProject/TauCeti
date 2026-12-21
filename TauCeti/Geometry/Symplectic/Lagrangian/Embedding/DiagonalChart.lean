@@ -116,11 +116,14 @@ for compact `M` are the case `K = M`.
   equal to the identity outside a fixed compact set `K`, read as one-forms vanishing outside `K`,
   on a manifold which need not be compact.
 * `Diffeomorph.exists_contMDiff_symm_section_eq_graph_of_proj`,
-  `Diffeomorph.contMDiff_family_of_symm_section_eq_graph`: over any manifold of parameters, smooth
-  families of maps whose graphs project by diffeomorphisms are read as smooth families of one-forms,
-  and smooth families of one-forms whose images are graphs are read as smooth families of maps.
+  `Diffeomorph.contMDiff_family_of_symm_section_eq_graph`: over a boundaryless parameter manifold
+  modelled on a complete space, smooth families of maps whose graphs project by diffeomorphisms are
+  read as smooth families of one-forms, and smooth families of one-forms whose images are graphs
+  are read as smooth families of maps.
 * `Diffeomorph.eq_of_symm_section_mem_graph`: the one-form whose graph is carried onto the graph of
   a map is unique.
+* `Diffeomorph.eq_of_symm_section_eq_graph`: the diffeomorphism whose graph is the image of the
+  graph of a one-form is unique.
 * `Diffeomorph.exists_smoothForm_of_proj_eq`: a smooth map into `T*M` over the identity, with
   values `φ(u y)`, is the graph of a one-form carried by `φ⁻¹` onto `{u x}`.
 
@@ -499,6 +502,21 @@ theorem eq_of_symm_section_mem_graph {α β : SmoothForm I M ℝ 1}
   exact eq_of_heq h''
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- **The image of a graph in the Weinstein chart determines the map.** Let `φ : U ≃ V` be a chart
+into `T*M`. If the image under `φ⁻¹` of the graph of a one-form `α` is the graph of a diffeomorphism
+`h`, parametrized as `(f x, h (f x))`, and the image of the graph of `β = α` is the graph of `h'`,
+then `h = h'`. -/
+theorem eq_of_symm_section_eq_graph {α β : SmoothForm I M ℝ 1} (hαβ : α = β)
+    (hα : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) ∈ V)
+    (hβ : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv β x) ∈ V)
+    {f h f' h' : M ≃ₘ⟮I, I⟯ M} (hgr : ∀ x, (φ.symm ⟨_, hα x⟩ : M × M) = (f x, h (f x)))
+    (hgr' : ∀ x, (φ.symm ⟨_, hβ x⟩ : M × M) = (f' x, h' (f' x))) : h = h' := by
+  subst hαβ
+  refine Diffeomorph.ext fun z ↦ ?_
+  obtain ⟨h₁, h₂⟩ := Prod.mk.inj ((hgr (f.symm z)).symm.trans (hgr' (f.symm z)))
+  rwa [← h₁, f.apply_symm_apply] at h₂
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **A map into `T*M` over the identity is the graph of a one-form.** Let `φ : U ≃ V` be a chart
 into `T*M`, and let `S : M → T*M` be a smooth map lying over the identity of `M`, whose value at `y`
 is the image under `φ` of a point `u y` of `U`. Then `S` is the graph `x ↦ θ_x` of a one-form `θ`,
@@ -592,10 +610,11 @@ theorem exists_contMDiff_symm_section_eq_graph_of_proj {W : Opens P} {k : P → 
     fun _ ↦ rfl
   exact ⟨θ, hSc.congr fun q ↦ hθ q.1 q.2, hV, hsymm⟩
 
-/-- **Smooth families of one-forms are read in the chart as smooth families of maps.** Let the
-graphs of one-forms `α_p`, `p ∈ P`, lie in `V` and depend smoothly on `(p, x)`, and let `f_p`, `h_p`
-be diffeomorphisms of `M` with `φ⁻¹(α_p x) = (f_p x, h_p (f_p x))`: the image of the graph of `α_p`
-is the graph of `h_p`. Then `(p, x) ↦ f_p x` and `(p, x) ↦ h_p x` are smooth. -/
+/-- **Smooth families of one-forms are read in the chart as smooth families of maps.** Over a
+boundaryless parameter manifold `P` modelled on a complete space, let the graphs of one-forms
+`α_p`, `p ∈ P`, lie in `V` and depend smoothly on `(p, x)`, and let `f_p`, `h_p` be diffeomorphisms
+of `M` with `φ⁻¹(α_p x) = (f_p x, h_p (f_p x))`: the image of the graph of `α_p` is the graph of
+`h_p`. Then `(p, x) ↦ f_p x` and `(p, x) ↦ h_p x` are smooth. -/
 theorem contMDiff_family_of_symm_section_eq_graph {α : P → SmoothForm I M ℝ 1}
     (hα : ContMDiff (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun q : P × M ↦
       TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) q.2

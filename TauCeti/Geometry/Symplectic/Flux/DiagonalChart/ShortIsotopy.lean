@@ -88,18 +88,6 @@ private def IsShort (g : M ≃ₘ⟮I, I⟯ M) : Prop :=
       (SmoothForm.degreeOneEquiv (a • θ) x) ∈ V) (f h : M ≃ₘ⟮I, I⟯ M),
       ∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, h (f x))
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- The image under `φ⁻¹` of the graph of a one-form determines the map whose graph it is. -/
-private theorem eq_of_symm_section_eq_graph {α β : SmoothForm I M ℝ 1} (hαβ : α = β)
-    (hα : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) ∈ V)
-    (hβ : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv β x) ∈ V)
-    {f h f' h' : M ≃ₘ⟮I, I⟯ M} (hgr : ∀ x, (φ.symm ⟨_, hα x⟩ : M × M) = (f x, h (f x)))
-    (hgr' : ∀ x, (φ.symm ⟨_, hβ x⟩ : M × M) = (f' x, h' (f' x))) : h = h' := by
-  subst hαβ
-  refine Diffeomorph.ext fun z ↦ ?_
-  obtain ⟨h₁, h₂⟩ := Prod.mk.inj ((hgr (f.symm z)).symm.trans (hgr' (f.symm z)))
-  rwa [← h₁, f.apply_symm_apply] at h₂
-
 /-- The maps near the identity whose chart one-forms can be rescaled by `a ∈ [-1, 2]` form a
 neighbourhood of the identity. -/
 private theorem isShort_mem_nhds
@@ -232,8 +220,8 @@ private theorem homotopicWith_of_forall_isShort
   -- At `u = 0` the map is the identity, so its one-form vanishes; at `u = 1` it is `θ`.
   have hθ'₀ : θ' 0 = 0 := by
     obtain ⟨h0V, h0⟩ := φ.exists_symm_section_eq_of_eq_zero hφ₀ (α := 0) rfl
-    exact φ.eq_of_symm_section_mem_graph h0V (hV₁ 0) (fun z ↦ ⟨z, by rw [h0, ← hk₀]; rfl⟩)
-      fun x ↦ ⟨_, hgr₁ 0 x⟩
+    exact φ.eq_of_symm_section_mem_graph h0V (hV₁ 0)
+      (fun z ↦ ⟨z, by rw [h0, ← hk₀, coe_refl, id_eq]⟩) fun x ↦ ⟨_, hgr₁ 0 x⟩
   have hθ'₁ : θ' 1 = θ := φ.eq_of_symm_section_mem_graph hV (hV₁ 1)
     (fun z ↦ ⟨f.symm z, by rw [hgraph, apply_symm_apply, hk₁]⟩) fun x ↦ ⟨_, hgr₁ 1 x⟩
   have hB : Icc (0 : ℝ) 1 ⊆ B := fun a ha ↦ ⟨by linarith [ha.1], by linarith [ha.2]⟩

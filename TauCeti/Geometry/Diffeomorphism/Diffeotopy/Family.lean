@@ -32,6 +32,9 @@ soon as its edge `t = 0` stays where `f` is the identity and its edge `t = 1` wh
 common final diffeomorphism (`TauCeti.Diffeotopy.isHomotopy_of_contMDiff`). If the family takes
 its values in a subgroup `S` along the square, this is a homotopy through `S`
 (`TauCeti.Diffeotopy.homotopicWith_of_contMDiff`).
+In particular, if a family `f (a, u)` over `B × ℝ`, `B ⊇ [0, 1]`, takes its values in `S` and is
+the identity on the axes `a = 0` and `u = 0`, then its edge `t ↦ f (1, t)` is homotopic through `S`
+to its edge `t ↦ f (t, 1)` (`TauCeti.Diffeotopy.homotopicWith_of_contMDiff_of_apply_eq_self`).
 
 ## Main results
 
@@ -40,6 +43,8 @@ its values in a subgroup `S` along the square, this is a homotopy through `S`
 * `TauCeti.Diffeotopy.isHomotopy_of_contMDiff`, `TauCeti.Diffeotopy.homotopicWith_of_contMDiff`: a
   square in a jointly smooth family of diffeomorphisms is a homotopy of diffeotopies fixing both
   time ends, through `S` when the family takes values in `S` along the square.
+* `TauCeti.Diffeotopy.homotopicWith_of_contMDiff_of_apply_eq_self`: a family over `B × ℝ` in `S`
+  which is the identity on both axes joins its edge `a = 1` to its edge `u = 1` through `S`.
 
 ## References
 
@@ -122,9 +127,7 @@ theorem homotopicWith_of_contMDiff {S : Subgroup (M ≃ₘ^n⟮J, J⟯ M)} (f : 
 open set of reals containing `[0, 1]`, and let `f (a, u)`, `(a, u) ∈ B × ℝ`, be diffeomorphisms of
 `M` in a subgroup `S`, jointly `C^n` in `((a, u), x)`, `1 ≤ n ≤ ∞`, which are the identity on the
 axes `a = 0` and `u = 0`. If the motion of `Φ` is `t ↦ f (1, t)` and the motion of `Ψ` is
-`t ↦ f (t, 1)`, then `Φ` and `Ψ` are homotopic through `S`, through the diagonal path
-`t ↦ f (t, t)`: the squares `f (1 - s + s t, t)` and `f (t, (1 - s) t + s)` keep their edge `t = 0`
-on the axes and their edge `t = 1` at `f (1, 1)`. -/
+`t ↦ f (t, 1)`, then `Φ` and `Ψ` are homotopic through `S`. -/
 theorem homotopicWith_of_contMDiff_of_apply_eq_self {S : Subgroup (M ≃ₘ^n⟮J, J⟯ M)}
     {B : TopologicalSpace.Opens ℝ} (hB : Set.Icc (0 : ℝ) 1 ⊆ B) (f : B × ℝ → M ≃ₘ^n⟮J, J⟯ M)
     (hf : ContMDiff ((𝓘(ℝ).prod 𝓘(ℝ)).prod J) J n fun z : (B × ℝ) × M ↦ f z.1 z.2)
@@ -133,6 +136,9 @@ theorem homotopicWith_of_contMDiff_of_apply_eq_self {S : Subgroup (M ≃ₘ^n⟮
     (hΦ : ∀ (t : unitInterval) x, Φ (t, x) = f (⟨1, hB unitInterval.one_mem⟩, t) x)
     (hΨ : ∀ (t : unitInterval) x, Ψ (t, x) = f (⟨t, hB t.property⟩, 1) x) :
     HomotopicWith S Φ Ψ := by
+  -- Both edges are homotopic to the diagonal path `t ↦ f (t, t)`: the squares
+  -- `f (1 - s + s t, t)` and `f (t, (1 - s) t + s)` keep their edge `t = 0` on the axes and their
+  -- edge `t = 1` at `f (1, 1)`.
   have hval : ContMDiff ((𝓡∂ 1).prod (𝓡∂ 1)) (𝓘(ℝ).prod 𝓘(ℝ)) ∞
       fun q : unitInterval × unitInterval ↦ ((q.1 : ℝ), (q.2 : ℝ)) :=
     (contMDiff_subtypeVal_Icc.comp contMDiff_fst).prodMk
