@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.RingTheory.Valuation.Basic
+public import Mathlib.RingTheory.Valuation.Integers
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Algebra.Order.AddGroupWithTop
 
@@ -54,7 +55,8 @@ ring.
 * `AddValuation.IsSeqComplete`, `AddValuation.isSeqComplete_iff`: sequential completeness of an
   additive valuation with values in `WithTop Γ`.
 * `AddValuation.toValuation_le_toValuation_iff`: the multiplicative form of an additive valuation
-  reverses the order of its values.
+  reverses the order of its values; so `AddValuation.mem_integer_toValuation_iff`: its ring of
+  integers consists of the elements of nonnegative additive valuation.
 * `AddValuation.isEquiv_iff_val_le_val`: equivalence of additive valuations unfolded as the
   agreement of their orders, in the orientation of the value monoids.
 
@@ -199,6 +201,15 @@ of its values. -/
 theorem toValuation_le_toValuation_iff {R : Type*} [Ring R] (v : AddValuation R Γ₀) {x y : R} :
     toValuation v x ≤ toValuation v y ↔ v y ≤ v x := by
   rw [toValuation_apply, toValuation_apply, Multiplicative.ofAdd_le, OrderDual.toDual_le_toDual]
+
+/-- An element lies in the ring of integers of the multiplicative form `AddValuation.toValuation v`
+of an additive valuation exactly when its additive valuation is nonnegative. -/
+@[simp]
+theorem mem_integer_toValuation_iff {R Γ : Type*} [Ring R] [LinearOrderedAddCommGroupWithTop Γ]
+    (v : AddValuation R Γ) {x : R} :
+    x ∈ (toValuation v).integer ↔ 0 ≤ v x := by
+  rw [Valuation.mem_integer_iff, ← (toValuation v).map_one, toValuation_le_toValuation_iff,
+    v.map_one]
 
 section DivisionRing
 
