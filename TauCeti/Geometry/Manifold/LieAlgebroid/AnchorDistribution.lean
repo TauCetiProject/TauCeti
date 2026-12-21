@@ -84,7 +84,6 @@ theorem anchor_apply_mem_anchorDistribution (x : M) (w : V x) :
   A.mem_anchorDistribution.2 ⟨w, rfl⟩
 
 /-- The anchor of a section takes values in the anchor distribution. -/
-@[simp]
 theorem anchorField_apply_mem_anchorDistribution (a : Cₛ^∞⟮I; F, V⟯) (x : M) :
     A.anchorField a x ∈ A.anchorDistribution x := by
   rw [anchorField_apply]
