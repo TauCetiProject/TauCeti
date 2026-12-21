@@ -55,19 +55,12 @@ theorem internalHomLeftLinear_μₗ [RightRigidCategory C] (X : C) (n : M) :
     Functor.LaxLeftLinear.μₗ R X n = internalHomTensorStrength adj X n := by
   unfold internalHomLeftLinear
   rw [Adjunction.rightAdjointLeftLinear_μₗ]
-  rw [Functor.LeftLinear.ofOplaxLeftLinear_δₗ, actionRightOplaxLeftLinear_δₗ]
-  let e : ((X ⊗ R.obj n) ⊙ₗ m ⟶ X ⊙ₗ n) ≃
-      (X ⊗ R.obj n ⟶ R.obj (X ⊙ₗ n)) := adj.homEquiv _ _
-  -- Unfold the Hom equivalence of the represented action adjunction.
-  change e ((αₗ X (R.obj n) m).hom ≫ X ⊴ₗ adj.counit.app n) =
-    internalHomTensorStrength adj X n
-  apply e.symm.injective
-  rw [e.symm_apply_apply]
-  -- Write the inverse Hom equivalence as action followed by the counit.
-  change (αₗ X (R.obj n) m).hom ≫ X ⊴ₗ adj.counit.app n =
-    internalHomTensorStrength adj X n ⊵ₗ m ≫ adj.counit.app (X ⊙ₗ n)
-  simpa only [internalHomEval_eq_counit_app] using
-    (internalHomTensorStrength_eval adj X n).symm
+  rw [Functor.LeftLinear.ofOplaxLeftLinear_δₗ]
+  let := actionRightOplaxLeftLinear (C := C) m
+  -- Both lax lineators are the lineator of `rightAdjointLaxLeftLinear` for the same `δₗ`.
+  have h := internalHomLaxLeftLinear_μₗ adj X n
+  rw [internalHomLaxLeftLinear_eq_rightAdjointLaxLeftLinear] at h
+  exact (adj.rightAdjointLaxLeftLinear_μₗ X n).symm.trans h
 
 /-- The oplax internal-Hom lineator is the inverse of the canonical tensor strength. -/
 theorem internalHomLeftLinear_δₗ [RightRigidCategory C] (X : C) (n : M) :
