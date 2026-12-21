@@ -42,16 +42,11 @@ theorem coe_absNorm (z : WeilGroupComplex) :
 /-- The kernel of the complex Weil norm is the unit circle. -/
 theorem mem_ker_absNorm (z : WeilGroupComplex) :
     z ∈ absNorm.ker ↔ ‖(z : ℂ)‖ = 1 := by
-  change absNorm z = 1 ↔ _
-  constructor
-  · intro h
-    have hsq := congrArg (fun u : Units.posSubgroup ℝ ↦ ((u : ℝˣ) : ℝ)) h
-    simp only [coe_absNorm, OneMemClass.coe_one, Units.val_one] at hsq
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by decide)).1 hsq
-  · intro h
-    apply Subtype.ext
-    apply Units.ext
-    simp [h]
+  calc
+    z ∈ absNorm.ker ↔ absNorm z = 1 := MonoidHom.mem_ker
+    _ ↔ ‖(z : ℂ)‖ = 1 := by
+      rw [← Subtype.coe_inj, ← Units.val_inj, coe_absNorm, OneMemClass.coe_one, Units.val_one,
+        pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero]
 
 /-- Every positive real number occurs as a complex Weil norm. -/
 theorem absNorm_surjective : Function.Surjective absNorm := by
@@ -89,8 +84,8 @@ theorem absNorm_includeComplex (z : WeilGroupComplex) :
     absNorm (includeComplex z) = WeilGroupComplex.absNorm z := by
   apply Subtype.ext
   apply Units.ext
-  change |(norm (includeComplex z) : ℝ)| = Complex.normSq (z : ℂ)
-  rw [coe_norm_includeComplex, abs_of_nonneg (Complex.normSq_nonneg _)]
+  rw [coe_absNorm, WeilGroupComplex.coe_absNorm, coe_norm_includeComplex,
+    abs_of_nonneg (Complex.normSq_nonneg _), Complex.normSq_eq_norm_sq]
 
 /-- The element `j` has positive Weil norm `1`. -/
 @[simp]
@@ -104,12 +99,6 @@ theorem absNorm_surjective : Function.Surjective absNorm := by
   intro r
   obtain ⟨z, hz⟩ := WeilGroupComplex.absNorm_surjective r
   exact ⟨includeComplex z, (absNorm_includeComplex z).trans hz⟩
-
-/-- On the nonidentity component, the norm of `jz` is again `|z|²`. -/
-@[simp]
-theorem absNorm_j_mul_includeComplex (z : WeilGroupComplex) :
-    absNorm (j * includeComplex z) = WeilGroupComplex.absNorm z := by
-  rw [map_mul, absNorm_j, one_mul, absNorm_includeComplex]
 
 end WeilGroupReal
 
