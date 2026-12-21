@@ -36,6 +36,10 @@ as a complex manifold, is affine `n`-space.
 * `Sym.coeffHomeomorph_mem_maximalAtlas`: the elementary symmetric chart belongs to the maximal
   analytic atlas of `Sym ℂ n`.
 * `Sym.coeffDiffeomorph`: the elementary symmetric chart as a biholomorphism `Sym ℂ n ≃ ℂⁿ`.
+* `Sym.analyticAt_coeffEquiv_comp_symChartAt_symm` and
+  `Sym.analyticAt_symChartAt_comp_coeffEquiv_symm`: the changes of coordinates between a chosen
+  chart `TauCeti.symChartAt` and the elementary symmetric coordinates are analytic in both
+  directions.
 * `Sym.mdifferentiableOn_iff_differentiableOn_coeffEquiv`: a map into `Sym ℂ n` is holomorphic
   exactly when its elementary symmetric coordinates are.
 * `Sym.differentiableOn_eval_toMonic`: along a holomorphic map into `Sym ℂ n`, the monic
@@ -50,7 +54,7 @@ as a complex manifold, is affine `n`-space.
 public section
 
 open TauCeti
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace Sym
 
@@ -129,6 +133,46 @@ theorem coeffDiffeomorph_toHomeomorph :
   Homeomorph.ext fun _ ↦ (rfl)
 
 variable {n}
+
+/-- The elementary symmetric coordinates of `Sym ℂ n` are analytic in the chosen chart at `s`, near
+the image of a tuple of its source. -/
+theorem analyticAt_coeffEquiv_comp_symChartAt_symm {s x : Sym ℂ n}
+    (hx : x ∈ (symChartAt (K := ℂ) s).source) :
+    AnalyticAt ℂ (fun c => coeffEquiv ℂ n ((symChartAt (K := ℂ) s).symm c))
+      (symChartAt (K := ℂ) s x) := by
+  let := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+  have := isManifold_symChartedSpace (α := ℂ) (n := n)
+  set C := symChartAt (K := ℂ) s
+  have hC : C ∈ IsManifold.maximalAtlas 𝓘(ℂ, Fin n → ℂ) ω (Sym ℂ n) := by
+    simpa [C] using IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℂ, Fin n → ℂ)) (n := ω) s
+  have h := ((contMDiffOn_of_mem_maximalAtlas (coeffHomeomorph_mem_maximalAtlas n)).comp
+    (contMDiffOn_symm_of_mem_maximalAtlas hC) (fun _ _ => trivial)).contDiffOn
+  refine ((h.contDiffAt (C.open_target.mem_nhds (C.map_source hx))).analyticAt).congr ?_
+  exact .of_forall fun c => by simp [coeffHomeomorph_apply]
+
+/-- The chosen chart at `s` is analytic in the elementary symmetric coordinates of `Sym ℂ n`, near
+the coordinates of a tuple of its source. -/
+theorem analyticAt_symChartAt_comp_coeffEquiv_symm {s x : Sym ℂ n}
+    (hx : x ∈ (symChartAt (K := ℂ) s).source) :
+    AnalyticAt ℂ (fun d => symChartAt (K := ℂ) s ((coeffEquiv ℂ n).symm d))
+      (coeffEquiv ℂ n x) := by
+  let := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+  have := isManifold_symChartedSpace (α := ℂ) (n := n)
+  set C := symChartAt (K := ℂ) s
+  have hC : C ∈ IsManifold.maximalAtlas 𝓘(ℂ, Fin n → ℂ) ω (Sym ℂ n) := by
+    simpa [C] using IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℂ, Fin n → ℂ)) (n := ω) s
+  have hcont : Continuous fun d => (coeffEquiv ℂ n).symm d :=
+    (coeffHomeomorph ℂ n).symm.continuous.congr (coeffHomeomorph_symm_apply ℂ n)
+  set U := {d | (coeffEquiv ℂ n).symm d ∈ C.source}
+  have h := ((contMDiffOn_of_mem_maximalAtlas hC).comp
+    ((contMDiffOn_symm_of_mem_maximalAtlas (coeffHomeomorph_mem_maximalAtlas n)).mono
+      (Set.subset_univ U)) (fun d (hd : d ∈ U) => by
+        simpa [coeffHomeomorph_symm_apply, U] using hd)
+    ).contDiffOn
+  have hU : U ∈ 𝓝 (coeffEquiv ℂ n x) :=
+    hcont.continuousAt.preimage_mem_nhds (C.open_source.mem_nhds (by simpa using hx))
+  exact ((h.contDiffAt hU).analyticAt).congr
+    (.of_forall fun d => by simp [coeffHomeomorph_symm_apply])
 
 /-- **A map into `Sym ℂ n` is holomorphic exactly when its elementary symmetric coordinates are.**
 A map `f` from a complex normed space to `Sym ℂ n`, with its elementary-symmetric charted structure
