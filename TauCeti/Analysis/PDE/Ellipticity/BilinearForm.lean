@@ -59,6 +59,8 @@ in `TauCeti.Analysis.PDE.Ellipticity.Basic`.
   `ηᵀ A ξ = ∑ⱼ ⟪η, cⱼ⟫ ξⱼ` with `cⱼ` the columns of `A`.
 * `TauCeti.PDE.le_of_mul_norm_sq_le_toQuadraticForm'_le`: two-sided bounds
   `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` force `λ ≤ Λ`.
+* `Matrix.IsSymm.abs_dotProduct_mulVec_le`: Cauchy–Schwarz for a symmetric matrix with
+  `0 ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²`, which gives `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖`.
 * `TauCeti.PDE.mul_sq_mul_norm_sq_le_matrixBilinearForm_add`: the pointwise absorption
   estimate used in Caccioppoli inequalities.
 * `TauCeti.PDE.norm_matrixBilinearForm_smul`: the operator norm is absolutely homogeneous in
@@ -626,6 +628,30 @@ lemma abs_toQuadraticForm'_le_of_abs_dotProduct_mulVec_le {B : Matrix n n ℝ} {
   rw [Matrix.toQuadraticForm'_apply]
   have h := hB ξ ξ
   simpa [sq, mul_assoc] using h
+
+/-- **Cauchy–Schwarz for a bounded nonnegative symmetric matrix.** If `A` is symmetric with
+`0 ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` for every `ξ`, then `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖`. -/
+theorem _root_.Matrix.IsSymm.abs_dotProduct_mulVec_le {A : Matrix n n ℝ} {Lam : ℝ}
+    (hA : A.IsSymm) (h0 : ∀ ξ : EuclideanSpace ℝ n, 0 ≤ A.toQuadraticForm' ξ)
+    (h1 : ∀ ξ : EuclideanSpace ℝ n, A.toQuadraticForm' ξ ≤ Lam * ‖ξ‖ ^ 2)
+    (η ξ : EuclideanSpace ℝ n) : |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖ := by
+  rcases eq_or_ne η 0 with rfl | hη
+  · simp
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp
+  have hL : 0 ≤ Lam := nonneg_of_mul_nonneg_left ((h0 ξ).trans (h1 ξ)) (by positivity)
+  have hpos (x : n → ℝ) : 0 ≤ Matrix.toBilin' A x x := by
+    simpa [Matrix.toBilin'_apply', toQuadraticForm'_apply] using h0 (WithLp.toLp 2 x)
+  have hcs := (Matrix.toBilin' A).apply_mul_apply_le_of_forall_zero_le hpos η ξ
+  simp only [Matrix.toBilin'_apply', hA.dotProduct_mulVec_comm (x := (ξ : n → ℝ))] at hcs
+  have h0ξ := h0 ξ
+  have h1η := h1 η
+  have h1ξ := h1 ξ
+  rw [toQuadraticForm'_apply] at h0ξ h1η h1ξ
+  refine abs_le_of_sq_le_sq ?_ (by positivity)
+  calc (η ⬝ᵥ (A *ᵥ ξ)) ^ 2 ≤ (η ⬝ᵥ (A *ᵥ η)) * (ξ ⬝ᵥ (A *ᵥ ξ)) := by rw [sq]; exact hcs
+    _ ≤ (Lam * ‖η‖ ^ 2) * (Lam * ‖ξ‖ ^ 2) := mul_le_mul h1η h1ξ h0ξ (by positivity)
+    _ = (Lam * ‖η‖ * ‖ξ‖) ^ 2 := by ring
 
 /-- A pointwise quadratic lower bound makes the associated matrix bilinear form coercive in
 Mathlib's Lax--Milgram sense. -/
