@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Multiplier
@@ -74,6 +75,7 @@ elements supported at a set of places.
   `TauCeti.WeilData.finMultiplier_map_star`, `TauCeti.WeilData.finMultiplier_star`,
   `TauCeti.WeilData.finMultiplier_integralGL_mul_diagGL_mul_integralGL`,
   `TauCeti.WeilData.finMultiplier_reindexGL`, `TauCeti.WeilData.finMultiplier_fromBlocksGL`,
+  `TauCeti.WeilData.finMultiplier_eq_pow_of_eq_one_kronecker`,
   `TauCeti.WeilData.finMultiplier_cutGL_mul_cutGL_one_sub`: the laws on `GL_n(𝔸_f)`.
 * `TauCeti.WeilData.measureReal_setOf_mem_piIntegralAdeles_and_smul_mem`: `Ôⁿ ∩ g⁻¹Ôⁿ` has
   volume `|Δ_f(g)|⁻²` for the Haar measure giving `Ôⁿ` mass one.
@@ -129,7 +131,7 @@ noncomputable section
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.FiniteAdeleRing
 open NumberField.IsCMField Matrix Matrix.GeneralLinearGroup TauCeti.GlobalNumberFields
 open IsDedekindDomain.HeightOneSpectrum
-open scoped NumberField.AdeleRing ComplexConjugate AdeleGaloisAction
+open scoped NumberField.AdeleRing ComplexConjugate AdeleGaloisAction Kronecker
 
 namespace TauCeti.WeilData
 
@@ -272,6 +274,50 @@ theorem finMultiplier_fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] (g₁
 theorem finMultiplier_reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
     (g : GL n 𝔸ᶠ[E]) : W.finMultiplier (e.reindexGL 𝔸ᶠ[E] g) = W.finMultiplier g := by
   simp only [finMultiplier, glMultiplier_reindexGL]
+
+/-- **Power law on `1 ⊗ g`.** If `h ∈ GL_{m × n}(𝔸_f)` has underlying matrix `1_m ⊗ g`, then
+`Δ_f(h) = Δ_f(g)^{|m|}`. -/
+theorem finMultiplier_eq_pow_of_eq_one_kronecker {m : Type*} [Fintype m] [DecidableEq m]
+    {h : GL (m × n) 𝔸ᶠ[E]} {g : GL n 𝔸ᶠ[E]}
+    (hh : (h : Matrix (m × n) (m × n) 𝔸ᶠ[E]) =
+      (1 : Matrix m m 𝔸ᶠ[E]) ⊗ₖ (g : Matrix n n 𝔸ᶠ[E])) :
+    W.finMultiplier h = W.finMultiplier g ^ Fintype.card m := by
+  -- Reduce to `m = Fin k` by reindexing with `Fintype.equivFin m`.
+  have hfin : ∀ (k : ℕ) (h' : GL (Fin k × n) 𝔸ᶠ[E]),
+      (h' : Matrix (Fin k × n) (Fin k × n) 𝔸ᶠ[E]) =
+        (1 : Matrix (Fin k) (Fin k) 𝔸ᶠ[E]) ⊗ₖ (g : Matrix n n 𝔸ᶠ[E]) →
+      W.finMultiplier h' = W.finMultiplier g ^ k := by
+    intro k
+    induction k with
+    | zero =>
+      intro h' _
+      have h1 : h' = 1 := Units.ext (by ext ⟨i, _⟩; exact i.elim0)
+      rw [h1, finMultiplier_one, pow_zero]
+    | succ k ih =>
+      intro h' hh'
+      let e : (Fin k × n) ⊕ n ≃ Fin (k + 1) × n :=
+        (Equiv.sumCongr (Equiv.refl _) (Equiv.uniqueProd n Unit).symm).trans
+          ((Equiv.sumProdDistrib (Fin k) Unit n).symm.trans
+            (Equiv.prodCongr
+              ((Equiv.optionEquivSumPUnit (Fin k)).symm.trans finSuccEquivLast.symm)
+              (Equiv.refl n)))
+      let hk : GL (Fin k × n) 𝔸ᶠ[E] := Units.mkOfMulEqOne
+        ((1 : Matrix (Fin k) (Fin k) 𝔸ᶠ[E]) ⊗ₖ (g : Matrix n n 𝔸ᶠ[E]))
+        ((1 : Matrix (Fin k) (Fin k) 𝔸ᶠ[E]) ⊗ₖ ((g⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]))
+        (by rw [← Matrix.mul_kronecker_mul, mul_one, Units.mul_inv, Matrix.one_kronecker_one])
+      have heq : h' = e.reindexGL 𝔸ᶠ[E] (TauCeti.fromBlocksGL (hk, g)) := by
+        refine Units.ext (Matrix.ext fun ⟨i, a⟩ ⟨j, b⟩ ↦ ?_)
+        rw [hh', Matrix.kroneckerMap_apply, Equiv.coe_reindexGL, Matrix.submatrix_apply]
+        refine Fin.lastCases ?_ (fun i' ↦ ?_) i <;> refine Fin.lastCases ?_ (fun j' ↦ ?_) j <;>
+          simp [e, hk, TauCeti.coe_fromBlocksGL, Matrix.one_apply,
+            Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm]
+      rw [heq, finMultiplier_reindexGL, finMultiplier_fromBlocksGL, ih hk rfl, pow_succ]
+  let e : m × n ≃ Fin (Fintype.card m) × n :=
+    Equiv.prodCongr (Fintype.equivFin m) (Equiv.refl n)
+  rw [← W.finMultiplier_reindexGL e h]
+  refine hfin (Fintype.card m) (e.reindexGL 𝔸ᶠ[E] h) (Matrix.ext fun ⟨i, a⟩ ⟨j, b⟩ ↦ ?_)
+  rw [Equiv.coe_reindexGL, Matrix.submatrix_apply, hh]
+  simp [e, Matrix.kroneckerMap_apply, Matrix.one_apply]
 
 /-! ### The finite multiplier on the finite unitary group -/
 

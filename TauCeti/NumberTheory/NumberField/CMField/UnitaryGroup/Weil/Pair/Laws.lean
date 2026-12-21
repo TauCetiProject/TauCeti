@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilR
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPair
 public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Real points and levels of the Weil representation of a pair
@@ -40,6 +41,8 @@ by `ω_{a,b}(k, k′)` for `k`, `k′` in open subgroups of the finite unitary g
   `TauCeti.WeilData.pairWeilRep_ofInfinite_realIntegrated`: finite points act on `f`, and real
   points act on `v` by `ω_∞`.
 * `TauCeti.WeilData.pairWeilRep_realIntegrated`: the tensor law above.
+* `TauCeti.WeilData.pairWeilRep_one_projOn`: `ω_{a,b}(g, 1)` commutes with `P^A` when `g_f` is
+  integral on `A`.
 * `TauCeti.WeilData.exists_openSubgroup_pairWeilRep_ofFinite_eq_self`: levels of finite data.
 
 ## Attribution
@@ -231,6 +234,48 @@ theorem exists_openSubgroup_pairWeilRep_ofFinite_eq_self {f : W.spaceOfData (pai
     simpa [φ] using hNker _ (fun q hq ↦ (hMM' hq).1) hkk'
   rw [pairWeilRep_apply, hker, Units.val_one, one_smul]
   exact (hMM' hkk').2
+
+/-- If `g ∈ G(s)` has finite part integral on `A`, then `ω_{a,b}(g, 1)` commutes with `P^A`. -/
+theorem pairWeilRep_one_projOn {A : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 E))}
+    {g : adelicUnitaryGroup E s}
+    (hg : adelicUnitaryGroup.finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n A)
+    (f : W.spaceOfData (pairSigns s' s)) :
+    W.pairWeilRep s s' a b h₄ h₇ (g, 1) (W.projOn (pairSigns s' s) A f) =
+      W.projOn (pairSigns s' s) A (W.pairWeilRep s s' a b h₄ h₇ (g, 1) f) := by
+  have hint : adelicUnitaryGroup.finitePart E (pairSigns s' s)
+      (adelicUnitaryGroup.onHom E s s' (g, 1)) ∈
+        finiteAdelicUnitaryGroup.integralOn E (n' × n) A := by
+    rw [finiteAdelicUnitaryGroup.mem_integralOn_iff]
+    intro w hw
+    have hginv : (adelicUnitaryGroup.finitePart E s g)⁻¹ ∈
+        finiteAdelicUnitaryGroup.integralOn E n A := Subgroup.inv_mem _ hg
+    refine (GeneralLinearGroup.mem_range_map_subtype_iff
+      (w.adicCompletionIntegers E).toSubring).2 ⟨?_, ?_⟩
+    · intro i j
+      rw [finiteAdelicUnitaryGroup.proj_apply, adelicUnitaryGroup.coe_finitePart,
+        adelicUnitaryGroup.coe_onHom_snd]
+      simp only [OneMemClass.coe_one, Prod.snd_one, Units.val_one, Matrix.kroneckerMap_apply,
+        Matrix.one_apply, Matrix.transpose_apply]
+      split_ifs
+      · simpa [one_mul, adelicUnitaryGroup.coe_finitePart] using
+          finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn hginv hw
+            j.2 i.2
+      · simp
+    · intro i j
+      have hinv : (adelicUnitaryGroup.finitePart E (pairSigns s' s)
+          (adelicUnitaryGroup.onHom E s s' (g, 1)))⁻¹ =
+            adelicUnitaryGroup.finitePart E (pairSigns s' s)
+              (adelicUnitaryGroup.onHom E s s' (g⁻¹, 1)) := by
+        rw [← map_inv, ← map_inv, Prod.inv_mk, inv_one]
+      rw [← map_inv, hinv, finiteAdelicUnitaryGroup.proj_apply, adelicUnitaryGroup.coe_finitePart,
+        adelicUnitaryGroup.coe_onHom_snd]
+      simp only [OneMemClass.coe_one, Prod.snd_one, Units.val_one, Matrix.kroneckerMap_apply,
+        Matrix.one_apply, Matrix.transpose_apply, InvMemClass.coe_inv, Prod.snd_inv, inv_inv]
+      split_ifs
+      · simpa [one_mul, adelicUnitaryGroup.coe_finitePart] using
+          finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn hg hw j.2 i.2
+      · simp
+  rw [pairWeilRep_apply, pairWeilRep_apply, map_smul, W.dataWeilRep_projOn h₄ h₇ hint f]
 
 end WeilData
 
