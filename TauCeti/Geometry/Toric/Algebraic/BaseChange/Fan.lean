@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.RelativeGluing
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.AffineChart
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Finiteness
@@ -48,6 +50,8 @@ square chart by chart, where it is the base change of an affine semigroup scheme
   is the fibre product of the two charts over the toric scheme.
 * `TauCeti.Toric.Fan.finiteFanSchemeToSpec`: the structure morphism to `Spec R`, which makes
   `X_{Φ,R}` a scheme over `Spec R` (`TauCeti.Toric.Fan.finiteFanSchemeOver`).
+* `TauCeti.Toric.Fan.idealSheaf_ext_of_comap_affineChartι`: ideal sheaves agree if their
+  restrictions to the charts agree.
 * `TauCeti.Toric.Fan.isOver_affineChartι`: the chart inclusions lie over `Spec R`.
 * `TauCeti.Toric.Fan.finiteFanSchemeMap`: the coefficient change morphism `X_{Φ,S} ⟶ X_{Φ,R}`.
 * `TauCeti.Toric.Fan.isPullback_finiteFanSchemeMap`: `X_{Φ,S}` is the base change of `X_{Φ,R}`
@@ -293,6 +297,13 @@ theorem affineChartOpenCover_X (σ : Φ.cones) :
 @[simp]
 theorem affineChartOpenCover_f (σ : Φ.cones) :
     (Φ.affineChartOpenCover R).f σ = Φ.affineChartι R σ := (rfl)
+
+/-- Ideal sheaves on the toric scheme agree if they agree on all affine cone charts. -/
+theorem idealSheaf_ext_of_comap_affineChartι {I J : (Φ.finiteFanScheme R).IdealSheafData}
+    (h : ∀ σ, I.comap (Φ.affineChartι R σ) = J.comap (Φ.affineChartι R σ)) : I = J := by
+  refine Scheme.IdealSheafData.ext_of_comap_openCover (Φ.affineChartOpenCover R) fun σ ↦ ?_
+  rw [Φ.affineChartOpenCover_f R σ]
+  exact h σ
 
 /-- The toric scheme of a finite fan is quasi-compact. -/
 instance compactSpace_finiteFanScheme : CompactSpace (Φ.finiteFanScheme R) := by

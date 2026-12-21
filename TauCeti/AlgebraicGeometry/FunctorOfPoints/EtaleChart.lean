@@ -399,6 +399,19 @@ lemma EtaleChart.locus_map_eq_top {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type
     (c.map p hp).locus = ⊤ := by
   simp [h, Subfunctor.image_top, Subfunctor.range_eq_top]
 
+/-- An atlas transfers along an isomorphism of presheaves: separatedness passes to `G` through the
+monomorphism `G ⟶ F`, and the charts are pushed forward along `F ≅ G`. -/
+theorem HasAtlas.of_iso {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ} (h : HasAtlas F d)
+    (e : F ≅ G) : HasAtlas G d where
+  isSeparated := h.isSeparated.of_mono (Functor.whiskerLeft (opOp _) e.inv)
+  exists_finite_charts := by
+    obtain ⟨S, hS, hcov⟩ := h.exists_finite_charts
+    refine ⟨(fun c ↦ c.map e.hom (.of_isIso _)) '' S, hS.image _, fun K hK x ↦ ?_⟩
+    obtain ⟨c, hc, hx⟩ := hcov K hK (e.inv.app _ x)
+    refine ⟨_, ⟨c, hc, rfl⟩, ?_⟩
+    rw [EtaleChart.locus_map]
+    exact ⟨_, hx, by simp⟩
+
 /-! ### Charts of affine schemes -/
 
 section Yoneda
