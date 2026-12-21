@@ -269,6 +269,22 @@ lemma stackificationOfPseudofunctorUniversal_inverse_map {ψ φ : F ⟶ G} (α :
     (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).inverse.map α =
       stackificationOfPseudofunctorLiftMap.{w, v', u'} J α := (rfl)
 
+private lemma changeInverse_compInverseIso_counitIso_app
+    {A B : Type*} [Category* A] [Category* B] (e : A ≌ B) (L : B ⥤ A)
+    (ε : L ⋙ e.functor ≅ 𝟭 B) (Y : B) :
+    (e.changeInverse (Iso.compInverseIso (H := e) (G := L) ε.symm)).counitIso.app Y =
+      ε.app Y := by
+  apply Iso.ext
+  simp [Equivalence.changeInverse, Iso.compInverseIso]
+
+/-- The counit restricts the canonical extension back to the original transformation. -/
+@[simp]
+lemma stackificationOfPseudofunctorUniversal_counitIso_app (ψ : F ⟶ G) :
+    (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counitIso.app ψ =
+      toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ := by
+  unfold stackificationOfPseudofunctorUniversal
+  exact changeInverse_compInverseIso_counitIso_app _ _ _ ψ
+
 section Equivalence
 
 variable (hJ : ∀ ⦃U : C⦄, ∀ R ∈ J U, ∃ (ι : Type w) (X : ι → C) (f : ∀ i, X i ⟶ U),

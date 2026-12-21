@@ -118,6 +118,12 @@ lemma universal_inverse_map (α : ψ ⟶ φ) :
     (universal F X).inverse.map α = liftMap α :=
   Stack.stackificationOfPseudofunctorUniversal_inverse_map.{u, u, u + 1} Scheme.fppfTopology α
 
+/-- The counit compares the restriction of the canonical lift with the original morphism. -/
+@[simp]
+lemma universal_counitIso_app (ψ : F ⟶ X.toSchPseudofunctor) :
+    (universal F X).counitIso.app ψ = ηCompLiftIso ψ :=
+  Stack.stackificationOfPseudofunctorUniversal_counitIso_app.{u, u, u + 1} Scheme.fppfTopology ψ
+
 @[simp]
 lemma liftMap_id (ψ : F ⟶ X.toSchPseudofunctor) : liftMap (𝟙 ψ) = 𝟙 (lift ψ) :=
   Stack.stackificationOfPseudofunctorLiftMap_id.{u, u, u + 1} Scheme.fppfTopology ψ
