@@ -60,9 +60,9 @@ the `J_N`-holomorphic graphs with the solutions of `D`.
   `D` (`TauCeti.FiniteBundleAtlas.isPseudoholomorphicAt_totalSpaceChart_coord_iff`).
 * **Curves of degree one.** The bundle projection is holomorphic from the normal model structure
   to the base (`TauCeti.FiniteBundleAtlas.isPseudoholomorphic_proj_smoothNormalModelStructure`), so
-  a `J_N`-holomorphic curve `u : X → V` from a compact connected Riemann surface projects to a
-  holomorphic map `X → M`. When that map has degree one it is a biholomorphism `φ`, and `u` is the
-  graph of a section `s` with `J_N`-holomorphic graph, `u x = (φ x, s (φ x))`
+  a `J_N`-holomorphic curve `u : X → TotalSpace ℂ V` from a compact connected Riemann surface
+  projects to a holomorphic map `X → M`. When that map has degree one it is a biholomorphism `φ`,
+  and `u` is the graph of a section `s` with `J_N`-holomorphic graph, `u x = (φ x, s (φ x))`
   (`TauCeti.FiniteBundleAtlas.exists_diffeomorph_and_eq_mk_of_degree_eq_one`).
 
 Applied to the normal line of an embedded curve, presented with model fibre `ℂ`, and its normal
@@ -349,15 +349,9 @@ theorem isPseudoholomorphic_proj_smoothNormalModelStructure
   -- In the chart, the projection is the first coordinate followed by the inverse chart of `M`.
   have hproj : TotalSpace.proj ∘ A.totalSpaceChart i = (A.chart i).symm ∘ Prod.fst :=
     funext fun p ↦ A.totalSpaceChart_proj i p
-  have hstd : (AlmostComplexStructure.ofComplexModule ℂ).constSmooth =
-      const (LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule ℂ).toLinearMap)
-        (AlmostComplexStructure.ofComplexModule ℂ).apply_apply :=
-    SmoothAlmostComplexStructure.ext fun z w ↦
-      (AlmostComplexStructure.constSmooth_apply _ z w).trans
-        (const_apply (LinearMap.toContinuousLinearMap _) _ z w).symm
   have hfst := (isPseudoholomorphic_fst_smoothNormalModelStructure (h.contDiff_coeff i).1
     (h.contDiff_coeff i).2).isPseudoholomorphicAt (A.chart i y.proj, (A.triv i y).2)
-  rw [← hstd] at hfst
+  rw [← AlmostComplexStructure.constSmooth_eq_const] at hfst
   rw [hproj]
   exact (isPseudoholomorphicAt_chartAt_symm
     (A.image_subset_target_inter_preimage_baseSet i hp.1).1).comp hfst

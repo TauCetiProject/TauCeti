@@ -46,14 +46,15 @@ gives a solution of `D_N s = 0`, and the marked points that the limit passes thr
   sphere, every `J_N`-holomorphic graph is the zero section
   (`TauCeti.SmoothEmbedding.eq_zero_of_isPseudoholomorphic_section_of_evalFundamentalClass_neg`).
 
-A limiting component of multiplicity one is a `J_N`-holomorphic curve `u : C → N` from a compact
-connected Riemann surface whose projection to `S` has degree one. Such a curve is a graph: the
-projection is a biholomorphism `φ : C ≃ S`, and `u x = (φ x, s (φ x))` for a section `s` with
-`D_N s = 0`
+Let `u : C → N` be a `J_N`-holomorphic curve from a compact connected Riemann surface whose
+projection to `S` has degree one (the form Taubes's analysis expects for a limiting component of
+multiplicity one; that a limiting component has this form is not proved here). Such a curve is a
+graph: the projection is a biholomorphism `φ : C ≃ S`, and `u x = (φ x, s (φ x))` for a section `s`
+with `D_N s = 0`
 (`TauCeti.SmoothEmbedding.`
 `exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one`). With the two
-vanishing theorems, the graph branch is excluded: such a curve lies on the zero section if it meets
-the zero section over points of nonzero incidence sign
+vanishing theorems, such a curve lies on the zero section if it meets the zero section over points
+of nonzero incidence sign
 (`TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero`), and
 always when `c₁(N)[S] < 0`
 (`TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_evalFundamentalClass_neg`).
