@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Combinatorics.SetFamily.ConnectedLayerFamily
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
-import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Tactic.Linarith
 
 /-!
 # The Kalai–Kleitman bound for connected layer families
@@ -72,6 +70,20 @@ theorem length_add_one_le_of_half_card [DecidableEq α]
     omega
   · omega
 
+/-- The Kalai–Kleitman power bound absorbs the two end blocks and the lower-rank link. -/
+private lemma two_mul_half_rpow_add_rpow_le {n d : ℝ} (hn : 2 ≤ n) (hd : 0 < d) :
+    2 * (n / 2) ^ (Real.logb 2 (d + 1) + 1) + n ^ (Real.logb 2 d + 1) ≤
+      n ^ (Real.logb 2 (d + 1) + 1) := by
+  -- At half the base, raising the rank by one increases the scaling factor by exactly two.
+  have scale (r : ℝ) (hr : 0 < r) : n ^ (Real.logb 2 r + 1) =
+      (n / 2) ^ (Real.logb 2 r + 1) * (r * 2) := by
+    rw [Real.div_rpow (zero_le_two.trans hn) zero_le_two, Real.rpow_add_one (x := 2) (by norm_num),
+      Real.rpow_logb zero_lt_two (by norm_num) hr, div_mul_cancel₀ _ (by positivity)]
+  have hlog := Real.logb_le_logb_of_le one_lt_two hd (le_add_of_nonneg_right zero_le_one)
+  have hpow := Real.rpow_le_rpow_of_exponent_le ((one_le_div zero_lt_two).mpr hn)
+    (add_le_add_left hlog 1)
+  linarith only [scale d hd, scale (d + 1) (by positivity), mul_le_mul_of_nonneg_right hpow hd.le]
+
 /-- **The Kalai–Kleitman bound.** A connected layer family of rank `d ≥ 1` and length `N` on
 `n` points has `N + 1 ≤ n ^ (log₂ d + 1)`. -/
 theorem length_add_one_le_rpow (hL : V.IsConnectedLayerFamily d N L) (hd : 1 ≤ d) :
@@ -87,12 +99,10 @@ theorem length_add_one_le_rpow (hL : V.IsConnectedLayerFamily d N L) (hd : 1 ≤
     have := powersetCard_nonempty.mp ((hL.layer_nonempty N le_rfl).mono (hL.layer_subset N le_rfl))
     omega
   have hd' : (1 : ℝ) ≤ d := Nat.one_le_cast.mpr (Nat.one_le_iff_ne_zero.mpr hd₀)
-  let x := Real.logb 2 (d + 1 : ℝ) + 1
-  let y := Real.logb 2 d + 1
-  have hy : 0 ≤ y := add_nonneg (Real.logb_nonneg one_lt_two hd') zero_le_one
-  have hyx : y ≤ x := add_le_add_left (Real.logb_le_logb_of_le one_lt_two
-    (zero_lt_one.trans_le hd') (le_add_of_nonneg_right zero_le_one)) _
-  have hrec : N + 1 ≤ 2 * ⌊((#V : ℝ) / 2) ^ x⌋₊ + ⌊(#V : ℝ) ^ y⌋₊ := by
+  have hexp {r : ℝ} (hr : 1 ≤ r) : 0 ≤ Real.logb 2 r + 1 :=
+    add_nonneg (Real.logb_nonneg one_lt_two hr) zero_le_one
+  have hrec : N + 1 ≤ 2 * ⌊((#V : ℝ) / 2) ^ (Real.logb 2 (d + 1 : ℝ) + 1)⌋₊ +
+      ⌊(#V : ℝ) ^ (Real.logb 2 d + 1)⌋₊ := by
     apply hL.length_add_one_le_of_half_card
     · intro W hW hw M K hK
       have hWV : W ⊂ V := ssubset_of_subset_of_ne hW (by rintro rfl; omega)
@@ -101,26 +111,17 @@ theorem length_add_one_le_rpow (hL : V.IsConnectedLayerFamily d N L) (hd : 1 ≤
       refine (ih W hWV hK hd).trans ?_
       rw [Nat.cast_add, Nat.cast_one]
       exact Real.rpow_le_rpow (by positivity) (by rw [le_div_iff₀' zero_lt_two]; exact_mod_cast hw)
-        (hy.trans hyx)
+        (hexp (le_add_of_nonneg_left (Nat.cast_nonneg d)))
     · intro e he M K hK
       apply Nat.le_floor
       push_cast
       exact (ih _ (erase_ssubset he) hK (by omega)).trans (Real.rpow_le_rpow (by positivity)
-        (Nat.cast_le.mpr (card_le_card (erase_subset _ _))) hy)
-  have hcast : (N : ℝ) + 1 ≤ 2 * ((#V : ℝ) / 2) ^ x + (#V : ℝ) ^ y := by
-    have h := (Nat.cast_le (α := ℝ)).mpr hrec
-    push_cast at h
-    exact h.trans (add_le_add (mul_le_mul_of_nonneg_left (Nat.floor_le (by positivity)) zero_le_two)
-      (Nat.floor_le (by positivity)))
-  -- At half the base, raising the rank by one increases the scaling factor by exactly two.
-  have scale (r : ℝ) (hr : 0 < r) : (#V : ℝ) ^ (Real.logb 2 r + 1) =
-      ((#V : ℝ) / 2) ^ (Real.logb 2 r + 1) * (r * 2) := by
-    rw [Real.div_rpow (by positivity) zero_le_two, Real.rpow_add_one (x := 2) (by norm_num),
-      Real.rpow_logb zero_lt_two (by norm_num) hr, div_mul_cancel₀ _ (by positivity)]
-  have hpow := Real.rpow_le_rpow_of_exponent_le (x := (#V : ℝ) / 2)
-    (by rw [one_le_div zero_lt_two]; exact_mod_cast hn) hyx
-  push_cast
-  linarith only [hcast, scale d (by positivity), scale (d + 1) (by positivity),
-    mul_le_mul_of_nonneg_right hpow (Nat.cast_nonneg (α := ℝ) d)]
+        (Nat.cast_le.mpr (card_le_card (erase_subset _ _))) (hexp hd'))
+  have h := (Nat.cast_le (α := ℝ)).mpr hrec
+  push_cast at h ⊢
+  refine h.trans (le_trans ?_ (two_mul_half_rpow_add_rpow_le (by exact_mod_cast hn)
+    (zero_lt_one.trans_le hd')))
+  exact add_le_add (mul_le_mul_of_nonneg_left (Nat.floor_le (by positivity)) zero_le_two)
+    (Nat.floor_le (by positivity))
 
 end Finset.IsConnectedLayerFamily
