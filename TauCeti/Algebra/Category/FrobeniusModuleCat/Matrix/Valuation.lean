@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.AddGroupWithTop
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 import Mathlib.LinearAlgebra.Determinant
+import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
 # Valuation of a Frobenius system matrix determinant
@@ -40,11 +41,6 @@ theorem val_det_systemMatrix_eq {K : Type u} [CommRing K] {σ : K →+* K}
   rw [v.map_mul, v.map_mul, hv] at hdet
   have hu : IsUnit (b.toMatrix (b'.reindex e)).det := by
     simpa only [Basis.det_apply] using b.isUnit_det (b'.reindex e)
-  have hne : v (b.toMatrix (b'.reindex e)).det ≠ ⊤ := by
-    intro htop
-    have h := congrArg v hu.unit.mul_inv
-    rw [v.map_mul, hu.unit_spec, htop, top_add, v.map_one] at h
-    exact WithTop.top_ne_coe (a := 0) h
-  exact WithTop.add_right_cancel hne (by simpa only [add_comm] using hdet)
+  exact WithTop.add_right_cancel (v.ne_top_of_isUnit hu) (by simpa only [add_comm] using hdet)
 
 end TauCeti.FrobeniusModuleCat

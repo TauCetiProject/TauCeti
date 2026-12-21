@@ -39,11 +39,8 @@ private theorem cyclicBasis_baseChange_apply (f : K →+* L)
     h.basis.baseChange L j =
       ((extendScalars f hf).obj M).frobenius^[j.val] ((1 : L) ⊗ₜ[K] e) := by
   let := f.toAlgebra
-  have hb : h.basis j = M.frobenius^[j.val] e := by
-    rw [← LinearMap.toAddMonoidHom_coe M.frobenius]
-    exact h.basis_apply j
   exact (h.basis.baseChange_apply L j).trans
-    ((congrArg (fun y ↦ (1 : L) ⊗ₜ[K] y) hb).trans
+    ((congrArg (fun y ↦ (1 : L) ⊗ₜ[K] y) (h.basis_apply_frobenius j)).trans
       (extendScalars_frobenius_iterate_tmul_one f hf M j.val e).symm)
 
 /-- Equivariant scalar extension sends a cyclic vector `e` to the cyclic vector `1 ⊗ e`. -/
@@ -72,7 +69,7 @@ theorem toLaurent_cyclicOperator_extendScalars (f : K →+* L)
   let h' := isCyclicVector_extendScalars f hf h
   have hbasis_eq : h'.basis = h.basis.baseChange L := by
     refine Basis.eq_of_apply_eq fun j ↦ ?_
-    exact (h'.basis_apply j).trans (cyclicBasis_baseChange_apply f hf h j).symm
+    exact (h'.basis_apply_frobenius j).trans (cyclicBasis_baseChange_apply f hf h j).symm
   ext a
   rw [coeff_mapRingHom, ← ofAdd_toAdd a]
   by_cases ha : 0 ≤ a.toAdd

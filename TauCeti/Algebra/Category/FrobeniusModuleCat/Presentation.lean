@@ -31,6 +31,15 @@ open CategoryTheory Module Multiplicative SkewMonoidAlgebra
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
 namespace TauCeti.FrobeniusModuleCat
+
+/-- The basis of a cyclic vector consists of the iterates of Frobenius. -/
+public theorem _root_.TauCeti.IsCyclicVector.basis_apply_frobenius
+    {K : Type*} [CommRing K] {σ : K →+* K} {M : FrobeniusModuleCat σ}
+    {n : ℕ} {e : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) (j : Fin n) :
+    h.basis j = M.frobenius^[j.val] e := by
+  rw [← LinearMap.toAddMonoidHom_coe M.frobenius]
+  exact h.basis_apply j
+
 section CommRing
 
 variable {K : Type*} [CommRing K] [MulSemiringAction (Multiplicative ℤ) K]
@@ -84,8 +93,8 @@ public theorem coeff_cyclicOperator_zero_ne_zero
     simp
   let : NeZero n := ⟨hn⟩
   have hb (i : Fin n) : h.basis i = M.frobeniusEquiv^[i.val] v := by
-    rw [M.coe_frobeniusEquiv, ← LinearMap.toAddMonoidHom_coe M.frobenius]
-    exact h.basis_apply i
+    rw [M.coe_frobeniusEquiv]
+    exact h.basis_apply_frobenius i
   rw [coeff_cyclicOperator, dite_eq_left (Nat.pos_of_ne_zero (NeZero.ne n)),
     ← M.coe_frobeniusEquiv, neg_ne_zero]
   exact M.frobeniusEquiv.repr_iterate_zero_ne_zero h.basis hb
@@ -112,9 +121,7 @@ private theorem eq_zero_of_smul_cyclicVector_of_window
   simp only [Finset.sum_smul, _root_.map_sum, skewLaurentObjAddEquiv_symm_single_natCast_smul,
     AddEquiv.symm_apply_apply, map_zero] at he
   have he' : ∑ i : Fin n, r.coeff (ofAdd (i.val : ℤ)) • h.basis i = 0 := by
-    rw [← LinearMap.toAddMonoidHom_coe M.frobenius] at he
-    simp only [h.basis_apply]
-    exact he
+    simpa only [h.basis_apply_frobenius] using he
   have hc (i : Fin n) : r.coeff (ofAdd (i.val : ℤ)) = 0 := by
     simpa only [h.basis.repr_sum_self, map_zero, zero_apply] using
       congrArg (fun x ↦ h.basis.repr x i) he'

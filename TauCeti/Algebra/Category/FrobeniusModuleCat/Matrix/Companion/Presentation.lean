@@ -37,11 +37,8 @@ theorem cyclicOperator_isCyclicVector_ofCompanion {p : SkewPolynomial K} {n : �
   have hsum : M.frobenius^[n + 1] (Pi.basisFun K (Fin (n + 1)) 0) =
       ∑ i : Fin (n + 1), -p.coeff i • hcyc.basis i := by
     refine (ofCompanion_iterate_succ p h₀).trans ?_
-    exact Finset.sum_congr rfl fun i _ ↦ congrArg (-p.coeff i • ·) <| by
-      have hb : M.frobenius^[i.val] (Pi.basisFun K (Fin (n + 1)) 0) = hcyc.basis i := by
-        rw [← LinearMap.toAddMonoidHom_coe M.frobenius]
-        exact (hcyc.basis_apply i).symm
-      exact (ofCompanion_iterate_basis p h₀ i).symm.trans hb
+    exact Finset.sum_congr rfl fun i _ ↦ congrArg (-p.coeff i • ·)
+      ((ofCompanion_iterate_basis p h₀ i).symm.trans (hcyc.basis_apply_frobenius i).symm)
   refine SkewPolynomial.ext fun j ↦ ?_
   rw [coeff_cyclicOperator hcyc j]
   by_cases hj : j < n + 1

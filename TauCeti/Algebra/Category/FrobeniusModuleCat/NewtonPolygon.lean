@@ -211,7 +211,8 @@ private noncomputable def restrictCyclicPresentation {P : D} {M : Diff}
     map_smul' := fun a x ↦ by
       have ha : a • (1 : D) = singleOneRingHom a := by
         rw [one_def, smul_single, smul_eq_mul, mul_one]
-        rfl
+        simp [singleOneRingHom]
+      rw [ModuleCat.restrictScalars.smul_def']
       exact (congrArg φ (by rw [← ha, smul_assoc, one_smul] :
         a • x = (singleOneRingHom a : D) • x)).trans (φ.map_smul _ _) }
 
@@ -362,7 +363,8 @@ theorem newtonDegree_eq_add_of_shortExact_of_presentation
   simp_rw [newtonDegree_def, hterm]
   exact finsum_add_distrib hf1 hf3
 
-/-- The slopeMultiplicity formula for a direct sum presented by a nonzero operator. -/
+/-- The slope multiplicities of `M ⊞ N` are the sums of those of `M` and `N` when
+`M ⊞ N` has a cyclic presentation by a nonzero operator. -/
 theorem slopeMultiplicity_biprod_of_presentation
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
     {M N : Diff} (hM : M.HasCyclicPresentation) (hN : N.HasCyclicPresentation)
@@ -373,7 +375,8 @@ theorem slopeMultiplicity_biprod_of_presentation
   slopeMultiplicity_eq_add_of_shortExact_of_presentation hv
     (ShortComplex.Splitting.ofHasBinaryBiproduct M N).shortExact hM hN hP e μ
 
-/-- The newtonDegree formula for a direct sum presented by a nonzero operator. -/
+/-- The Newton degree of `M ⊞ N` is the sum of those of `M` and `N` when
+`M ⊞ N` has a cyclic presentation by a nonzero operator. -/
 theorem newtonDegree_biprod_of_presentation
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
     {M N : Diff} (hM : M.HasCyclicPresentation) (hN : N.HasCyclicPresentation)
@@ -495,6 +498,25 @@ theorem hasCyclicPresentation_extendScalars_of_not_isOfFinOrder
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   exact hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)
 
+private theorem valuation_mulSemiringActionHomOfComp (f : K →+* L)
+    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    {r : ℝ} (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·)) (x : K) :
+    vL (mulSemiringActionHomOfComp f hf x) = (vK x).map (r * ·) := by
+  rw [mulSemiringActionHomOfComp_apply]
+  exact hval x
+
+/-- Shift invariance descends along an equivariant scalar extension that scales valuation
+values by a positive factor. -/
+theorem shiftInvariant_of_extendScalars (f : K →+* L)
+    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    (hvL : ∀ (a : Multiplicative ℤ) (x : L), vL (a • x) = vL x)
+    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·)) :
+    ∀ (a : Multiplicative ℤ) (x : K), vK (a • x) = vK x :=
+  AddValuation.smul_eq_of_equivariant_map (mulSemiringActionHomOfComp f hf) hvL hr.ne'
+    (valuation_mulSemiringActionHomOfComp f hf hval)
+
 /-- Given a cyclic vector, equivariant scalar extension scaling valuations by `r > 0`
 preserves the multiplicity at each slope after scaling the slope by `r`. -/
 theorem slopeMultiplicity_extendScalars_of_isCyclicVector (f : K →+* L)
@@ -507,19 +529,17 @@ theorem slopeMultiplicity_extendScalars_of_isCyclicVector (f : K →+* L)
     ((extendScalars f hf).obj M).slopeMultiplicity ⟨vL, hvL⟩
         (hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)) (r * μ) =
       M.slopeMultiplicity ⟨vK,
-        AddValuation.smul_eq_of_equivariant_map (mulSemiringActionHomOfComp f hf) hvL hr.ne'
-          (by simpa only [mulSemiringActionHomOfComp_apply] using hval)⟩
+        shiftInvariant_of_extendScalars f hf hvL hr hval⟩
         (hasCyclicPresentation_of_isCyclicVector he) μ := by
   have h' := isCyclicVector_extendScalars f hf he
   have hmap := toLaurent_cyclicOperator_extendScalars f hf he
   rw [slopeMultiplicity_eq_of_isCyclicVector hvL h' (r * μ),
     slopeMultiplicity_eq_of_isCyclicVector
-      (AddValuation.smul_eq_of_equivariant_map (mulSemiringActionHomOfComp f hf) hvL
-        hr.ne' (by simpa only [mulSemiringActionHomOfComp_apply] using hval)) he μ,
+      (shiftInvariant_of_extendScalars f hf hvL hr hval) he μ,
     hmap,
     show -(r * μ) = r * (-μ) by ring]
   exact newtonSlopeMultiplicity_mapRingHom (mulSemiringActionHomOfComp f hf) hr
-    (fun x ↦ by rw [mulSemiringActionHomOfComp_apply]; exact hval x) _ (-μ)
+    (valuation_mulSemiringActionHomOfComp f hf hval) _ (-μ)
 
 /-- For finite-dimensional modules with infinite-order shift and invariant target valuation,
 equivariant scalar extension scaling valuations by `r > 0`
@@ -534,8 +554,7 @@ theorem slopeMultiplicity_extendScalars (f : K →+* L)
     ((extendScalars f hf).obj M).slopeMultiplicity ⟨vL, hvL⟩
         (hasCyclicPresentation_extendScalars_of_not_isOfFinOrder f hf M hσK) (r * μ) =
       M.slopeMultiplicity ⟨vK,
-        AddValuation.smul_eq_of_equivariant_map (mulSemiringActionHomOfComp f hf) hvL hr.ne'
-          (by simpa only [mulSemiringActionHomOfComp_apply] using hval)⟩
+        shiftInvariant_of_extendScalars f hf hvL hr hval⟩
         (hasCyclicPresentation_of_not_isOfFinOrder M hσK) μ := by
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   exact slopeMultiplicity_extendScalars_of_isCyclicVector f hf hvL hr hval he μ
@@ -552,14 +571,11 @@ theorem newtonDegree_extendScalars_of_isCyclicVector (f : K →+* L)
     ((extendScalars f hf).obj M).newtonDegree ⟨vL, hvL⟩
         (hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)) =
       r * M.newtonDegree ⟨vK,
-        AddValuation.smul_eq_of_equivariant_map (mulSemiringActionHomOfComp f hf) hvL hr.ne'
-          (by simpa only [mulSemiringActionHomOfComp_apply] using hval)⟩
+        shiftInvariant_of_extendScalars f hf hvL hr hval⟩
         (hasCyclicPresentation_of_isCyclicVector he) := by
   let hL := hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)
   let hK := hasCyclicPresentation_of_isCyclicVector he
-  let hvK :=
-    AddValuation.smul_eq_of_equivariant_map (mulSemiringActionHomOfComp f hf) hvL hr.ne'
-          (by simpa only [mulSemiringActionHomOfComp_apply] using hval)
+  let hvK := shiftInvariant_of_extendScalars f hf hvL hr hval
   rw [newtonDegree_def, newtonDegree_def, ← finsum_comp_equiv (Equiv.mulLeft₀ r hr.ne')]
   have hterm (μ : ℝ) :
       (Equiv.mulLeft₀ r hr.ne' μ) *
@@ -585,8 +601,7 @@ theorem newtonDegree_extendScalars (f : K →+* L)
     ((extendScalars f hf).obj M).newtonDegree ⟨vL, hvL⟩
         (hasCyclicPresentation_extendScalars_of_not_isOfFinOrder f hf M hσK) =
       r * M.newtonDegree ⟨vK,
-        AddValuation.smul_eq_of_equivariant_map (mulSemiringActionHomOfComp f hf) hvL hr.ne'
-          (by simpa only [mulSemiringActionHomOfComp_apply] using hval)⟩
+        shiftInvariant_of_extendScalars f hf hvL hr hval⟩
         (hasCyclicPresentation_of_not_isOfFinOrder M hσK) := by
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   exact newtonDegree_extendScalars_of_isCyclicVector f hf hvL hr hval he
