@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.Basic
+public import TauCeti.Analysis.Complex.UnitDisc.Retraction
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.ZeroMultiplicity
@@ -51,6 +52,11 @@ cohomology assignment (`TauCeti.PositiveCohomologyAssignment`) other than positi
   (`ContinuousMap.sectionZeroCharge_eq_sum_of_isOpenEmbedding`), in particular of round subdiscs
   (`ContinuousMap.sectionZeroCharge_eq_sum`).
 
+In particular the zero charge only sees `σ` near the zeros of `α ∘ σ`: cutting `σ` off at a radius
+`r < 1` by the radial retraction of `𝔻` onto the closed disc of radius `r` does not change it when
+every zero of `α ∘ σ` has norm less than `r`
+(`ContinuousMap.sectionZeroCharge_comp_discRetraction`).
+
 Each law is the law of `ContinuousMap.zeroCharge` for the coordinate functions, read in a frame
 along the whole homotopy, reparametrization or disc. These are the integers that a framing section
 of a line bundle on a closed four-manifold assigns to discs, the input of the reconstruction of
@@ -83,6 +89,7 @@ the class `(α ∘ σ)^* U` is the pull-back along `σ` of the relative Euler cl
 * `ContinuousMap.sectionZeroCharge_eq_of_homotopy`, `ContinuousMap.sectionZeroCharge_comp`,
   `ContinuousMap.sectionZeroCharge_eq_sum_of_isOpenEmbedding`: the homotopy, degree and additivity
   laws; `ContinuousMap.sectionZeroCharge_eq_sum` is additivity over round subdiscs.
+* `ContinuousMap.sectionZeroCharge_comp_discRetraction`: cutting a disc off outside its zeros.
 * `ContinuousMap.exists_sectionZeroCharge_comp_eq_zeroCharge`: along a map from a contractible
   space, the zero charges are those of the coordinate function in a frame.
 * `ContinuousMap.sectionZeroCharge_eq_kronecker_thomClass`: the zero charge is the relative Euler
@@ -194,6 +201,19 @@ theorem sectionZeroCharge_eq_zero_of_forall_ne_zero {σ : C(𝔻, Y)}
   refine zeroCharge_eq_zero_of_forall_ne_zero fun z hz ↦ h z ?_
   rw [snd_eq_frame_apply α hC z, (Φ z).map_eq_zero_iff]
   exact hz
+
+/-- **Cutting a disc off outside its zeros.** If every zero of `α ∘ σ` has norm less than
+`r < 1`, the zero charge of `σ` for `α` is that of `σ ∘ D_r`, where `D_r` is the radial retraction
+of `𝔻` onto the closed disc of radius `r` (`TauCeti.Complex.UnitDisc.discRetraction`). -/
+theorem sectionZeroCharge_comp_discRetraction {σ : C(𝔻, Y)} {r : ℝ} (hr : 0 ≤ r) (hr₁ : r < 1)
+    (hσ : ∀ z, (α (σ z)).snd = 0 → ‖(z : ℂ)‖ < r) :
+    α.sectionZeroCharge (σ.comp (discRetraction r hr hr₁)) = α.sectionZeroCharge σ := by
+  obtain ⟨Φ, C, hΦ, hC⟩ := exists_continuous_frame_coordinate (𝕜 := ℂ) (α.comp σ)
+  rw [α.sectionZeroCharge_eq_comp hΦ hC (discRetraction r hr hr₁) fun _ ↦ rfl,
+    α.sectionZeroCharge_eq_comp hΦ hC (ContinuousMap.id 𝔻) fun _ ↦ rfl, C.comp_id]
+  -- The zeros of the coordinate of `σ` are those of `α ∘ σ`.
+  exact zeroCharge_comp_discRetraction hr hr₁ fun z hz ↦
+    hσ z (by rw [snd_eq_frame_apply α hC z, show C z = 0 from hz, map_zero])
 
 /-- **The zero charge in a local trivialization.** If `σ` lands in the base set of a linear
 trivialization `e` of `E` and `c` is the coordinate function `z ↦ (e (α (σ z))).2` of `α ∘ σ` in
