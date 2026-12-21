@@ -247,9 +247,10 @@ private theorem IsGosperForm.exists_gosperOp_eq_of_isGosperSummable [CharZero K]
 
 /-- A polynomial solution of Gosper's equation makes `t` Gosper-summable: if `p ≠ 0`, `(a, b, c)`
 is a Gosper form of `q / p`, `p(k) t(k + 1) = q(k) t(k)` for every `k` and
-`gosperOp a b x = c`, then `t` is Gosper-summable, with the antidifference
+`gosperOp a b x = c`, then `t` is Gosper-summable. In characteristic zero the antidifference is
 `z(k) = b(k - 1) x(k) t(k) / c(k)` at all large `k` (`TauCeti.IsGosperForm.sub_eq`). Over a field
-of prime characteristic every sequence is Gosper-summable. -/
+of prime characteristic `p` or `c` may vanish at infinitely many `k`, but there every sequence is
+Gosper-summable, with its partial sums as an antidifference. -/
 theorem IsGosperForm.isGosperSummable_of_gosperOp_eq {p q a b c x : K[X]} (hp : p ≠ 0)
     (hG : IsGosperForm p q a b c)
     (ht : ∀ k : ℕ, p.eval (k : K) * t (k + 1) = q.eval (k : K) * t k)
@@ -296,8 +297,9 @@ theorem IsGosperForm.isGosperSummable_iff [CharZero K] {p q a b c : K[X]} (hp : 
 /-- *The decision theorem of Gosper's algorithm.* Under the hypotheses of Gosper's theorem
 (`TauCeti.IsGosperForm.isGosperSummable_iff`), `t` is Gosper-summable if and only if Gosper's
 equation `gosperOp a b x = c` has a solution of degree at most `gosperDegreeBound a b c`. The
-solutions of that degree form a finite-dimensional space, so Gosper-summability is decided by a
-finite linear system (Petkovšek–Wilf–Zeilberger, *A = B*, Section 5.4). -/
+polynomials of degree at most that bound form a finite-dimensional space, so the existence of a
+solution, and hence Gosper-summability, is decided by a finite linear system
+(Petkovšek–Wilf–Zeilberger, *A = B*, Section 5.4). -/
 theorem IsGosperForm.isGosperSummable_iff_exists_natDegree_le [CharZero K] {p q a b c : K[X]}
     (hp : p ≠ 0) (hG : IsGosperForm p q a b c)
     (ht : ∀ k : ℕ, p.eval (k : K) * t (k + 1) = q.eval (k : K) * t k)
