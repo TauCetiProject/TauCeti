@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+public import TauCeti.CategoryTheory.GradedObject.Twisted.Comap
 public import TauCeti.CategoryTheory.GradedObject.Twisted.Equivalence
 
 /-!
@@ -13,8 +14,10 @@ public import TauCeti.CategoryTheory.GradedObject.Twisted.Equivalence
 
 An abelian `3`-cocycle on an additive commutative monoid `I` with values in `Rˣ` is a normalized
 `3`-cocycle `ω` together with a function `braid : I → I → Rˣ` satisfying the scalar forms of the
-two hexagon axioms. These are the data of a braiding on `I`-graded objects with associator twisted
-by `ω`, acting on homogeneous objects of degrees `i` and `j` by `braid i j`.
+two hexagon axioms. These are the scalars twisting the braided monoidal structure of `I`-graded
+objects in a braided linear category `C`: on homogeneous objects of degrees `i` and `j`, the twisted
+braiding is `braid i j` times the braiding of `C`. On the rank one objects `δ_i` and `δ_j` of graded
+modules it is multiplication by `braid i j`.
 
 When `I` is a group, the self-braiding `i ↦ braid i i` is a quadratic map from `I` to `Rˣ`, whose
 polar form is the double braiding `braid i j * braid j i`. It depends only on the gauge class of the
@@ -26,6 +29,7 @@ the symmetric bicharacter of the braiding.
 * `TauCeti.GradedObject.AbelianThreeCocycle I R`: a normalized `3`-cocycle with a scalar braiding.
 * `TauCeti.GradedObject.AbelianThreeCocycle.Gauge c d`: a normalized `2`-cochain carrying the
   associator and the braiding of `c` to those of `d`.
+* `TauCeti.GradedObject.AbelianThreeCocycle.comap`: the pullback along an additive homomorphism.
 * `TauCeti.GradedObject.AbelianThreeCocycle.q`: the quadratic map of an abelian `3`-cocycle.
 
 ## Main statements
@@ -49,7 +53,7 @@ equations are those of `CategoryTheory.BraidedCategory`, with the inverses clear
 @[ext]
 structure AbelianThreeCocycle (I : Type*) [AddCommMonoid I] (R : Type*) [CommMonoid R] extends
     TwistingCocycle I R where
-  /-- The scalar by which the braiding acts in bidegree `(i, j)`. -/
+  /-- The scalar multiplying the braiding of the base category in bidegree `(i, j)`. -/
   braid : I → I → Rˣ
   /-- The hexagon equation for braiding `i` past `j + k`. -/
   hexagon_forward (i j k : I) :
@@ -137,6 +141,41 @@ lemma div_ω (i j k : I) : (c / d).ω i j k = c.ω i j k / d.ω i j k := (rfl)
 @[simp]
 lemma div_braid (i j : I) : (c / d).braid i j = c.braid i j / d.braid i j := (rfl)
 
+/-- The pullback of an abelian `3`-cocycle along an additive monoid homomorphism. -/
+def comap {J : Type*} [AddCommMonoid J] (c : AbelianThreeCocycle J R) (f : I →+ J) :
+    AbelianThreeCocycle I R where
+  toTwistingCocycle := c.toTwistingCocycle.comap f
+  braid i j := c.braid (f i) (f j)
+  hexagon_forward i j k := by simpa using c.hexagon_forward (f i) (f j) (f k)
+  hexagon_reverse i j k := by simpa using c.hexagon_reverse (f i) (f j) (f k)
+
+section Comap
+
+variable {J K : Type*} [AddCommMonoid J] [AddCommMonoid K]
+
+/-- The underlying twisting cocycle of a pullback is the pullback. -/
+@[simp]
+lemma comap_toTwistingCocycle (c : AbelianThreeCocycle J R) (f : I →+ J) :
+    (c.comap f).toTwistingCocycle = c.toTwistingCocycle.comap f := (rfl)
+
+/-- The pulled back braiding evaluates the original braiding at the images. -/
+@[simp]
+lemma comap_braid (c : AbelianThreeCocycle J R) (f : I →+ J) (i j : I) :
+    (c.comap f).braid i j = c.braid (f i) (f j) := (rfl)
+
+/-- Pulling back along the identity does nothing. -/
+@[simp]
+lemma comap_id : c.comap (.id I) = c := by
+  ext <;> simp
+
+/-- Pulling back twice is pulling back along the composite. -/
+@[simp]
+lemma comap_comap (c : AbelianThreeCocycle K R) (f : J →+ K) (g : I →+ J) :
+    (c.comap f).comap g = c.comap (f.comp g) := by
+  ext <;> simp
+
+end Comap
+
 /-- A gauge equivalence of abelian `3`-cocycles: a gauge of the underlying twisting cocycles whose
 scalar tensorator also carries the braiding of `c` to the braiding of `d`. -/
 @[ext]
@@ -161,6 +200,23 @@ def symm (g : Gauge c d) : Gauge d c where
     rw [TwistingCocycle.Gauge.symm_u, TwistingCocycle.Gauge.symm_u, inv_mul_eq_iff_eq_mul,
       ← mul_assoc, g.braid_comm, mul_inv_cancel_right]
 
+/-- Gauges of abelian `3`-cocycles compose by multiplying their `2`-cochains. -/
+def trans {e : AbelianThreeCocycle I R} (g : Gauge c d) (h : Gauge d e) : Gauge c e where
+  toGauge := g.toGauge.trans h.toGauge
+  braid_comm i j := by
+    rw [TwistingCocycle.Gauge.trans_u, TwistingCocycle.Gauge.trans_u, mul_right_comm,
+      g.braid_comm, mul_right_comm, mul_comm (d.braid i j), h.braid_comm, mul_assoc,
+      mul_comm (h.u j i)]
+
+/-- The pullback of a gauge along an additive monoid homomorphism. -/
+def comap {J : Type*} [AddCommMonoid J] {c d : AbelianThreeCocycle J R} (g : Gauge c d)
+    (f : I →+ J) : Gauge (c.comap f) (d.comap f) where
+  u i j := g.u (f i) (f j)
+  u_zero_left := by simp
+  u_zero_right := by simp
+  coherence i j k := by simpa using g.coherence (f i) (f j) (f k)
+  braid_comm i j := by simpa using g.braid_comm (f i) (f j)
+
 /-- The identity gauge has the identity as underlying gauge of twisting cocycles. -/
 @[simp]
 lemma refl_toGauge (c : AbelianThreeCocycle I R) : (refl c).toGauge = .refl _ := (rfl)
@@ -168,6 +224,16 @@ lemma refl_toGauge (c : AbelianThreeCocycle I R) : (refl c).toGauge = .refl _ :=
 /-- The reversed gauge has the reverse as underlying gauge of twisting cocycles. -/
 @[simp]
 lemma symm_toGauge (g : Gauge c d) : g.symm.toGauge = g.toGauge.symm := (rfl)
+
+/-- The composite gauge has the composite as underlying gauge of twisting cocycles. -/
+@[simp]
+lemma trans_toGauge {e : AbelianThreeCocycle I R} (g : Gauge c d) (h : Gauge d e) :
+    (g.trans h).toGauge = g.toGauge.trans h.toGauge := (rfl)
+
+/-- The pulled back gauge evaluates the original `2`-cochain at the images. -/
+@[simp]
+lemma comap_u {J : Type*} [AddCommMonoid J] {c d : AbelianThreeCocycle J R} (g : Gauge c d)
+    (f : I →+ J) (i j : I) : (g.comap f).u i j = g.u (f i) (f j) := (rfl)
 
 /-- Trivializing the quotient of two abelian `3`-cocycles gives a gauge between them. -/
 def ofDiv (g : Gauge (c / d) 1) : Gauge c d where
@@ -231,7 +297,7 @@ private lemma braid_zsmul_self (n : ℤ) (i : I) :
     module
 
 /-- The quadratic map of an abelian `3`-cocycle on a group: its value at `i` is the scalar
-`braid i i` by which the braiding acts on the square of a homogeneous object of degree `i`. -/
+`braid i i` multiplying the self-braiding of a homogeneous object of degree `i`. -/
 def q : QuadraticMap ℤ I (Additive Rˣ) :=
   .ofPolar (fun i ↦ Additive.ofMul (c.braid i i)) c.braid_zsmul_self
     (fun i i' j ↦ by
@@ -244,6 +310,25 @@ def q : QuadraticMap ℤ I (Additive Rˣ) :=
 /-- The quadratic map of an abelian `3`-cocycle is its self-braiding. -/
 @[simp]
 lemma q_apply (i : I) : c.q i = Additive.ofMul (c.braid i i) := (rfl)
+
+/-- The trivial abelian `3`-cocycle has zero quadratic map. -/
+@[simp]
+lemma q_one : (1 : AbelianThreeCocycle I R).q = 0 := by
+  ext i
+  simp
+
+/-- The quadratic map takes quotients of abelian `3`-cocycles to differences. -/
+@[simp]
+lemma q_div (c d : AbelianThreeCocycle I R) : (c / d).q = c.q - d.q := by
+  ext i
+  simp
+
+/-- The quadratic map of a pullback is the pullback of the quadratic map. -/
+@[simp]
+lemma q_comap {J : Type*} [AddCommGroup J] (c : AbelianThreeCocycle J R) (f : I →+ J) :
+    (c.comap f).q = c.q.comp f.toIntLinearMap := by
+  ext i
+  simp
 
 /-- The self-braiding is invariant under negation of the degree. -/
 @[simp]

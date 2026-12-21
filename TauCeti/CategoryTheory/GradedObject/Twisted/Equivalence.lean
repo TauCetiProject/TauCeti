@@ -77,6 +77,18 @@ def symm (g : Gauge c d) : Gauge d c where
     apply (mul_right_cancel_iff (a := g.u j k * g.u i (j + k))).mp
     simpa [mul_assoc, mul_comm, mul_left_comm] using h.symm
 
+/-- Multiplying the two-cochains composes changes of cocycle. -/
+def trans {e : TwistingCocycle I R} (g : Gauge c d) (h : Gauge d e) : Gauge c e where
+  u i j := g.u i j * h.u i j
+  u_zero_left _ := by simp
+  u_zero_right _ := by simp
+  coherence i j k := by
+    calc
+      _ = h.u i j * h.u (i + j) k * (g.u i j * g.u (i + j) k * c.ω i j k) := by ac_rfl
+      _ = h.u i j * h.u (i + j) k * d.ω i j k * (g.u j k * g.u i (j + k)) := by
+        rw [g.coherence]; ac_rfl
+      _ = _ := by rw [h.coherence]; ac_rfl
+
 /-- The identity gauge has constant scalar one. -/
 @[simp]
 lemma refl_u (c : TwistingCocycle I R) (i j : I) : (refl c).u i j = 1 := (rfl)
@@ -84,6 +96,11 @@ lemma refl_u (c : TwistingCocycle I R) (i j : I) : (refl c).u i j = 1 := (rfl)
 /-- The reversed gauge uses inverse scalars. -/
 @[simp]
 lemma symm_u (g : Gauge c d) (i j : I) : g.symm.u i j = (g.u i j)⁻¹ := (rfl)
+
+/-- The composite gauge multiplies the scalars. -/
+@[simp]
+lemma trans_u {e : TwistingCocycle I R} (g : Gauge c d) (h : Gauge d e) (i j : I) :
+    (g.trans h).u i j = g.u i j * h.u i j := (rfl)
 
 /-- Normalize a two-cochain satisfying the scalar coherence relation by dividing by its
 value at `(0, 0)`. Normalization of the associator cocycles forces both unit edges of the
