@@ -18,6 +18,8 @@ An isotropic splitting `D` of a hermitian Gram matrix `A` on `n` over a core `A�
 file builds new splittings from old ones by block computations with the frames.
 
 * `TauCeti.IsotropicSplitting.reindex`: the frames `k` and `l` reindexed along `e : p ≃ p'`.
+* `TauCeti.IsotropicSplitting.reindexAmbient`: the splitting of `A` reindexed along `e : n ≃ n'`,
+  with the rows of `k`, `l` and `ι` reindexed.
 * `TauCeti.IsotropicSplitting.comp`: a splitting `D₁` of `A` over `A₁` along `p` followed by a
   splitting `D₂` of `A₁` over `A₀` along `q` gives a splitting of `A` over `A₀` along `p ⊕ q`, with
   frames `(k₁, ι₁ k₂)`, `(l₁, ι₁ l₂)` and core embedding `ι₁ ι₂`. Its coordinates are computed in
@@ -117,6 +119,51 @@ theorem reindex_reindex {p'' : Type*} [Fintype p''] [DecidableEq p''] (e' : p' �
   ext <;> simp
 
 end Reindex
+
+/-! ### Reindexing the ambient space -/
+
+variable {n' : Type*} [Fintype n']
+
+/-- The splitting of the Gram matrix `A` reindexed along `e : n ≃ n'`, with the same core, whose
+frames and core embedding are those of `D` with their rows reindexed along `e`. -/
+def reindexAmbient (D : IsotropicSplitting A A₀ p) (e : n ≃ n') :
+    IsotropicSplitting (Matrix.reindex e e A) A₀ p where
+  k := D.k.submatrix e.symm id
+  l := D.l.submatrix e.symm id
+  ι := D.ι.submatrix e.symm id
+  isHermitian := D.isHermitian.submatrix e.symm
+  isUnit_core := D.isUnit_core
+  gram_kk := by
+    rw [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, D.gram_kk]
+    simp
+  gram_ll := by
+    rw [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, D.gram_ll]
+    simp
+  gram_lk := by
+    rw [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, D.gram_lk]
+    simp
+  gram_ιι := by
+    rw [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, D.gram_ιι]
+    simp
+  gram_ιk := by
+    rw [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, D.gram_ιk]
+    simp
+  gram_ιl := by
+    rw [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, D.gram_ιl]
+    simp
+  card_eq := by rw [← Fintype.card_congr e, D.card_eq]
+
+section ReindexAmbient
+
+variable (D : IsotropicSplitting A A₀ p) (e : n ≃ n')
+
+@[simp] theorem reindexAmbient_k : (D.reindexAmbient e).k = D.k.submatrix e.symm id := (rfl)
+
+@[simp] theorem reindexAmbient_l : (D.reindexAmbient e).l = D.l.submatrix e.symm id := (rfl)
+
+@[simp] theorem reindexAmbient_ι : (D.reindexAmbient e).ι = D.ι.submatrix e.symm id := (rfl)
+
+end ReindexAmbient
 
 /-! ### Composition -/
 
