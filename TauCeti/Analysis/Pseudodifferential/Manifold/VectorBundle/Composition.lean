@@ -84,9 +84,8 @@ contribute to the principal symbol at `x`.
   order `-1`, with orders adding up to `0`, then `σ(Q) ∘ σ(P) = 1` at nonzero covectors.
 * `TauCeti.IsSectionClassicalEllipticAt.of_comp_sub_id_mem`: an operator which is invertible
   modulo order `-1`, with an inverse on both sides, is elliptic.
-* `TauCeti.conj_mem_sectionClassicalPseudodifferentialOperators`,
-  `TauCeti.IsSectionClassicalElliptic.conj`: conjugating by a linear isomorphism `G` with `G` and
-  `G⁻¹` of order `0` preserves the order and ellipticity.
+* `TauCeti.IsSectionClassicalElliptic.conj`: conjugating by a linear isomorphism `G` with `G` and
+  `G⁻¹` of order `0` preserves ellipticity.
 
 ## References
 
@@ -607,25 +606,6 @@ theorem IsSectionClassicalEllipticAt.of_comp_sub_id_mem
     (by rw [add_comm, hm]) hPQ x hξ
   exact ⟨Function.LeftInverse.injective fun u ↦ LinearMap.congr_fun hl u,
     Function.RightInverse.surjective fun u ↦ LinearMap.congr_fun hr u⟩
-
-omit [FiniteDimensional ℂ W] in
-/-- **Conjugation by an invertible operator of order `0` preserves the order.** Let
-`G : Γ(E) ≃ Γ(F)` be a linear isomorphism such that `G` and `G⁻¹` are classical pseudodifferential
-operators of order `0`. If `R : Γ(E) → Γ(E)` is a classical pseudodifferential operator of order
-`m`, then so is its conjugate `G R G⁻¹ : Γ(F) → Γ(F)`. -/
-theorem conj_mem_sectionClassicalPseudodifferentialOperators
-    {R : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hR : R ∈ sectionClassicalPseudodifferentialOperators m)
-    (G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-    (hG : (G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
-      sectionClassicalPseudodifferentialOperators 0)
-    (hG' : (G.symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0) :
-    G.conj R ∈ sectionClassicalPseudodifferentialOperators m := by
-  have h := comp_mem_sectionClassicalPseudodifferentialOperators
-    (comp_mem_sectionClassicalPseudodifferentialOperators hG hR) hG'
-  rw [zero_add, add_zero] at h
-  rwa [LinearEquiv.conj_apply]
 
 /-- **Conjugation by an invertible operator of order `0` preserves ellipticity.** Let
 `G : Γ(E) ≃ Γ(F)` be a linear isomorphism such that `G` and `G⁻¹` are classical pseudodifferential
