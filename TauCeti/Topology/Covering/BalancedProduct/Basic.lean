@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Covering.Quotient
+public import Mathlib.Topology.Homeomorph.Quotient
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Topology.Covering.Quotient
@@ -302,14 +303,11 @@ theorem isOpenMap_mapRight [TopologicalSpace E] [TopologicalSpace A] [Topologica
 the first coordinate fixed: `⟦e, a⟧ ↦ ⟦e, f a⟧`. -/
 def congrRight [TopologicalSpace E] [TopologicalSpace A] [TopologicalSpace B] (f : A ≃ₜ B)
     (hf : ∀ (g : G) a, f (g • a) = g • f a) :
-    BalancedProduct G E A ≃ₜ BalancedProduct G E B where
-  toFun := mapRight f hf
-  invFun := mapRight f.symm fun g b ↦ f.injective (by rw [hf, f.apply_symm_apply,
-    f.apply_symm_apply])
-  left_inv z := Quotient.inductionOn z fun p ↦ congrArg (mk G p.1) (f.symm_apply_apply p.2)
-  right_inv z := Quotient.inductionOn z fun p ↦ congrArg (mk G p.1) (f.apply_symm_apply p.2)
-  continuous_toFun := continuous_mapRight _ hf f.continuous
-  continuous_invFun := continuous_mapRight _ _ f.symm.continuous
+    BalancedProduct G E A ≃ₜ BalancedProduct G E B :=
+  Homeomorph.Quotient.congr ((Homeomorph.refl E).prodCongr f) fun x y ↦
+    ⟨fun ⟨g, hg⟩ ↦ ⟨g, by rw [← hg]; exact Prod.ext rfl (hf g _).symm⟩,
+      fun ⟨g, hg⟩ ↦ ⟨g, Prod.ext (congrArg Prod.fst hg :)
+        (f.injective ((hf g y.2).trans (congrArg Prod.snd hg :)))⟩⟩
 
 /-- The homeomorphism induced by an equivariant homeomorphism of labels is the induced map. -/
 theorem coe_congrRight [TopologicalSpace E] [TopologicalSpace A] [TopologicalSpace B] (f : A ≃ₜ B)
