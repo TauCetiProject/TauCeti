@@ -50,8 +50,8 @@ subspace followed by its inclusion.
 
 ## Main definitions
 
-* `TauCeti.arcAttachingMap y w`: the attaching map of an arc from `y` to `w`, and
-  `Path.diskMap γ`: a path read on the `1`-disk, which extends it.
+* `TauCeti.cwApproximationArcAttachingMap X f z`: the attaching maps of the arcs at `z`, built
+  from `TauCeti.arcAttachingMap`, extended by the paths read on the `1`-disk (`Path.diskMap`).
 * `TopCat.Hom.cwApproximationArcMap f z`: the extension of `f` across the arcs at `z`.
 * `TauCeti.relCWApproximationStage f z m`: stage `m + 1` of the tower, with its base point and its
   map to `X`.
@@ -94,77 +94,18 @@ open scoped Topology.Homotopy unitInterval
 
 namespace TauCeti
 
-/-- The attaching map of an arc from `y` to `w`: the end of the boundary `S⁰` of the `1`-disk that
-`TauCeti.diskHomeomorphCube` sends to `0` goes to `y`, and the other end goes to `w`. -/
-@[expose] def arcAttachingMap {Y : TopCat.{u}} (y w : Y) : TopCat.diskBoundary.{u} 1 ⟶ Y :=
-  TopCat.ofHom ⟨fun s ↦ if diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 s) 0 = 0 then y
-    else w, continuous_of_discreteTopology (X := TopCat.diskBoundary.{u} 1)⟩
-
-@[simp]
-lemma arcAttachingMap_apply {Y : TopCat.{u}} (y w : Y) (s : TopCat.diskBoundary.{u} 1) :
-    arcAttachingMap y w s =
-      if diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 s) 0 = 0 then y else w :=
-  (rfl)
-
-/-- An arc from `y` to itself is attached along the constant map at `y`. -/
-lemma arcAttachingMap_self {Y : TopCat.{u}} (y : Y) :
-    arcAttachingMap y y = TopCat.ofHom (ContinuousMap.const _ y) := by
-  ext s
-  exact ite_self y
-
-end TauCeti
-
-namespace Path
-
-open TauCeti
-
-variable {X : TopCat.{u}} {a b : X}
-
-/-- A path `γ` from `a` to `b`, read on the `1`-disk through `TauCeti.diskHomeomorphCube`. Its
-restriction to the boundary `S⁰` of the disk is the attaching map `TauCeti.arcAttachingMap` of an
-arc from `a` to `b` (`Path.diskBoundaryInclusion_comp_diskMap`). -/
-def diskMap (γ : Path a b) : TopCat.disk.{u} 1 ⟶ X :=
-  TopCat.ofHom (γ.toContinuousMap.comp
-    ((ContinuousMap.eval 0).comp (diskHomeomorphCube 1).toContinuousMap))
-
-@[simp]
-lemma diskMap_apply (γ : Path a b) (s : TopCat.disk.{u} 1) :
-    γ.diskMap s = γ (diskHomeomorphCube 1 s 0) :=
-  (rfl)
-
-/-- A path from `g y` to `g w`, read on the `1`-disk, restricts on the boundary `S⁰` to the arc from
-`y` to `w` followed by `g`. -/
-lemma diskBoundaryInclusion_comp_diskMap {Y : TopCat.{u}} (g : Y ⟶ X) {y w : Y}
-    (γ : Path (g y) (g w)) :
-    TopCat.diskBoundaryInclusion 1 ≫ γ.diskMap = arcAttachingMap y w ≫ g := by
-  ext s
-  -- The boundary `S⁰` goes to the boundary `{0, 1}` of the interval `I^(Fin 1)`.
-  obtain ⟨i, hi⟩ := (diskHomeomorphCube_mem_boundary_iff _).2 ⟨s, rfl⟩
-  obtain rfl : i = 0 := Subsingleton.elim i 0
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, arcAttachingMap_apply,
-    diskMap_apply]
-  split_ifs with h
-  · rw [h, γ.source]
-  · rw [hi.resolve_left h, γ.target]
-
-/-- A loop read on the `1`-disk as a path is the loop read on the disk as a generalized loop. -/
-lemma diskMap_genLoopEquivOfUnique {x : X} (γ : Ω^ (Fin 1) X x) :
-    (genLoopEquivOfUnique (Fin 1) γ).diskMap = GenLoop.diskMap γ := by
-  ext s
-  rw [diskMap_apply, GenLoop.diskMap_apply]
-  -- The loop evaluates `γ` at the constant family of the coordinate, which is the point itself.
-  exact congrArg γ (funext fun i ↦ by rw [Subsingleton.elim i 0])
-
-end Path
-
-namespace TauCeti
-
 /-- The attaching maps of the arcs of CW approximation: an arc from `y` to `w`, once for every
 point `w` of `Y` and every path in `X` from the image of `y` to the image of `w` under `g`. The arcs
 from `y` to itself are circles at `y`, one for every loop of `X` at `g y`. -/
-@[expose] def cwApproximationArcAttachingMap (X : TopCat.{u}) {Y : TopCat.{u}} (g : Y ⟶ X)
+def cwApproximationArcAttachingMap (X : TopCat.{u}) {Y : TopCat.{u}} (g : Y ⟶ X)
     (y : Y) : (Σ w : Y, Path (g y) (g w)) → (TopCat.diskBoundary.{u} 1 ⟶ Y) :=
   fun a ↦ arcAttachingMap y a.1
+
+@[simp]
+lemma cwApproximationArcAttachingMap_apply (X : TopCat.{u}) {Y : TopCat.{u}} (g : Y ⟶ X) (y : Y)
+    (a : Σ w : Y, Path (g y) (g w)) :
+    cwApproximationArcAttachingMap X g y a = arcAttachingMap y a.1 :=
+  (rfl)
 
 variable {Z X : TopCat.{u}} (f : Z ⟶ X) (z : Z)
 
@@ -172,7 +113,8 @@ variable {Z X : TopCat.{u}} (f : Z ⟶ X) (z : Z)
 abbrev _root_.TopCat.Hom.cwApproximationArcMap :
     cellAttachment (cwApproximationArcAttachingMap X f z) ⟶ X :=
   cellAttachmentLift _ f (fun a ↦ a.2.diskMap)
-    fun a ↦ (Path.diskBoundaryInclusion_comp_diskMap f a.2).symm
+    fun a ↦ (cwApproximationArcAttachingMap_apply X f z a).symm ▸
+      (Path.diskBoundaryInclusion_comp_diskMap f a.2).symm
 
 /-- The stages of the tower of the relative CW approximation of `f : Z ⟶ X` built from `z`, each
 with a base point and a map to `X`. `relCWApproximationStage f z m` is stage `m + 1` of the
@@ -407,30 +349,24 @@ theorem joined_relCWApproximationIncl {w : Z} (h : Joined (f z) (f w)) :
     Joined (relCWApproximationIncl f z z) (relCWApproximationIncl f z w) := by
   let φ := cwApproximationArcAttachingMap X f z
   let i : Σ w : Z, Path (f z) (f w) := ⟨w, h.somePath⟩
-  -- The ends of the arc are the points of `S⁰` sent to the ends `0` and `1` of the interval.
-  have hend (t : I) (ht : t = 0 ∨ t = 1) : ∃ s : TopCat.diskBoundary.{u} 1,
-      diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 s) = fun _ ↦ t := by
-    have hmem : diskHomeomorphCube 1 ((diskHomeomorphCube 1).symm fun _ ↦ t) ∈
-        Cube.boundary (Fin 1) := by
-      rw [Homeomorph.apply_symm_apply]
-      exact ⟨0, ht⟩
-    obtain ⟨s, hs⟩ := (diskHomeomorphCube_mem_boundary_iff _).1 hmem
-    exact ⟨s, by rw [hs, Homeomorph.apply_symm_apply]⟩
-  obtain ⟨s₀, hs₀⟩ := hend 0 (Or.inl rfl)
-  obtain ⟨s₁, hs₁⟩ := hend 1 (Or.inr rfl)
+  -- The ends of the arc are the poles of `S⁰`, sent to the ends `0` and `1` of the interval.
+  have hs₀ : diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 sphereMinus) = fun _ ↦ 0 :=
+    diskHomeomorphCube_one_of_neg _ ⟨_, rfl⟩ (by rw [sphereMinus_coord]; norm_num)
+  have hs₁ : diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 spherePlus) = fun _ ↦ 1 :=
+    diskHomeomorphCube_one_of_pos _ ⟨_, rfl⟩ (by rw [spherePlus_coord]; norm_num)
   have hcell (s : TopCat.diskBoundary.{u} 1) :
       cellAttachmentCell φ i (TopCat.diskBoundaryInclusion 1 s) =
         relCWApproximationStageZeroIncl f z (arcAttachingMap z w s) :=
     (ConcreteCategory.congr_hom (cellAttachment_boundary φ i) s).symm
-  have h₀ := hcell s₀
-  have h₁ := hcell s₁
+  have h₀ := hcell sphereMinus
+  have h₁ := hcell spherePlus
   rw [arcAttachingMap_apply, hs₀, ite_eq_left rfl] at h₀
   rw [arcAttachingMap_apply, hs₁, ite_eq_right fun h ↦ by simpa using congrArg Subtype.val h] at h₁
   have hι (w : Z) : colimit.ι (relCWApproximationTower f z) 2
       (relCWApproximationStageZeroIncl f z w) = relCWApproximationIncl f z w :=
     ConcreteCategory.congr_hom (relCWApproximationStageZeroIncl_comp_colimit_ι f z) w
-  have hJ := ((PathConnectedSpace.joined (TopCat.diskBoundaryInclusion 1 s₀)
-    (TopCat.diskBoundaryInclusion 1 s₁)).map (cellAttachmentCell φ i).hom.continuous).map
+  have hJ := ((PathConnectedSpace.joined (TopCat.diskBoundaryInclusion 1 sphereMinus)
+    (TopCat.diskBoundaryInclusion 1 spherePlus)).map (cellAttachmentCell φ i).hom.continuous).map
       (colimit.ι (relCWApproximationTower f z) 2).hom.continuous
   rwa [h₀, h₁, hι, hι] at hJ
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
 public import TauCeti.Topology.CWComplex.Abstract.AttachCells
 public import TauCeti.Topology.CWComplex.Classical.Trans
+public import TauCeti.Topology.Homeomorph.Sigma
 
 /-!
 # CW approximation of pairs
@@ -34,7 +35,7 @@ range of `j`; it is not a CW complex with that range as a subcomplex.
   summands into `c`, and `W` is the disjoint union of these approximations, a CW complex relative to
   the range of `j` (`Topology.RelCWComplex.sigma`). Its map to `X` is a weak homotopy equivalence
   since each summand approximates its path component
-  (`TauCeti.isWeakHomotopyEquivalence_sigma_of_forall_bijective`).
+  (`ContinuousMap.isWeakHomotopyEquivalence_sigma_of_forall_bijective`).
 
 ## Main results
 
@@ -105,41 +106,7 @@ theorem exists_relCWComplex_isWeakHomotopyEquivalence :
 
 end PathConnected
 
-section Components
-
-variable {Y W : Type*} [TopologicalSpace Y] [TopologicalSpace W]
-
-/-- A weak homotopy equivalence onto a path component of `Y`, followed by the inclusion of the path
-component, is bijective on `πₙ₊₁` at every point. -/
-private theorem bijective_homotopyGroupMap_subtypeVal_comp {y : Y} {h : C(W, pathComponent y)}
-    (hh : h.IsWeakHomotopyEquivalence) (n : ℕ) (p : W) :
-    Function.Bijective (HomotopyGroup.map (N := Fin (n + 1)) ((ContinuousMap.subtypeVal _).comp h)
-      (rfl : _ = (ContinuousMap.subtypeVal _).comp h p)) := by
-  have hcomp : HomotopyGroup.map (N := Fin (n + 1)) ⟨Subtype.val, continuous_subtypeVal⟩ rfl ∘
-      HomotopyGroup.map (x := p) h rfl =
-      HomotopyGroup.map ((ContinuousMap.subtypeVal _).comp h) rfl :=
-    HomotopyGroup.map_comp_map_of_comp_eq rfl _ _ _
-  rw [← hcomp]
-  exact (HomotopyGroup.bijective_map_subtypeVal_of_pathComponent_subset
-    (pathComponent_congr (h p).property).subset rfl).comp (hh.map_bijective _ p)
-
-end Components
-
 section Pair
-
-/-- Regroup a disjoint union over `α` along the fibres of a map `ψ : α → β`. -/
-private def sigmaFiberHomeomorph {α β : Type*} (E : α → Type*) [∀ a, TopologicalSpace (E a)]
-    (ψ : α → β) : (Σ a, E a) ≃ₜ Σ b, Σ a : {a // ψ a = b}, E a.val where
-  toFun q := ⟨ψ q.1, ⟨q.1, rfl⟩, q.2⟩
-  invFun q := ⟨q.2.1.val, q.2.2⟩
-  left_inv _ := rfl
-  right_inv := by rintro ⟨b, ⟨a, rfl⟩, e⟩; rfl
-  continuous_toFun := continuous_sigma fun a ↦
-    have : Continuous fun e : E a ↦
-        (⟨ψ a, ⟨a, rfl⟩, e⟩ : Σ b, Σ a' : {a' // ψ a' = b}, E a'.val) :=
-      continuous_sigmaMk.comp continuous_sigmaMk
-    this
-  continuous_invFun := continuous_sigma fun _ ↦ continuous_sigma fun _ ↦ continuous_sigmaMk
 
 variable {A X : TopCat.{u}} (i : A ⟶ X)
 
@@ -171,6 +138,11 @@ private def componentMap (c : ZerothHomotopy X) :
     (continuous_sigma fun a ↦ i.hom.continuous.comp
       (cwApproximationMap A (Quotient.out a.val)).hom.continuous).subtype_mk _⟩
 
+/-- `componentMap i c` sends a point of a summand to the image under `i` of its image in `A`. -/
+private lemma coe_componentMap_apply (c : ZerothHomotopy X) (q : componentSource i c) :
+    (componentMap i c q : X) = i (cwApproximationMap A _ q.2) :=
+  (rfl)
+
 /-- **CW approximation of pairs** (Hatcher, Example 4.14). For every map `i : A ⟶ X`, path
 connected or not, there are a CW complex `C`, a closed embedding `j : C ⟶ W` into a space `W` that
 is a CW complex relative to the range of `j`, and weak homotopy equivalences `g : C ⟶ A` and
@@ -188,15 +160,19 @@ theorem exists_relCWComplex_cwApproximation_pair :
       Quotient.out c))
     exists_relCWComplex_isWeakHomotopyEquivalence (componentMap i c)
   choose W j S h hj hjh hh using this
-  let e := sigmaFiberHomeomorph (fun a ↦ cwApproximation A (Quotient.out a)) (componentImage i)
+  let e := Homeomorph.sigmaFiber (fun a : ZerothHomotopy A ↦ cwApproximation A (Quotient.out a))
+    (componentImage i)
   let jt : sigmaCWApproximation A ⟶ TopCat.of (Σ c, W c) :=
     TopCat.ofHom ⟨Sigma.map (β₂ := fun c ↦ W c) id (fun c ↦ ⇑(ConcreteCategory.hom (j c))) ∘ e,
       ((continuous_sigma_map (f₁ := id)).2 fun c ↦
       (j c).hom.continuous).comp e.continuous⟩
+  -- `jt` regroups the summands of `C` by the path component of `X` they map into, then applies
+  -- `j`: `Sigma.map id j` keeps the index and applies `j` to the summand (`Sigma.map_mk`).
+  have hjt : ⇑jt = (fun q ↦ ⟨q.1, j q.1 q.2⟩ : (Σ c, componentSource i c) → Σ c, W c) ∘ e := rfl
   have hrange : range jt = univ.sigma fun c ↦ range (j c) := by
-    rw [sigma_univ_range_eq]
-    exact e.surjective.range_comp
-      (Sigma.map (β₂ := fun c ↦ W c) id fun c ↦ ⇑(ConcreteCategory.hom (j c)))
+    rw [hjt]
+    exact (e.surjective.range_comp _).trans
+      (sigma_univ_range_eq (f := fun c ↦ ⇑(ConcreteCategory.hom (j c)))).symm
   refine ⟨sigmaCWApproximation A, TopCat.of (Σ c, W c), inferInstance, jt, ?_,
     sigmaCWApproximationMap A,
     TopCat.ofHom (ContinuousMap.sigma fun c ↦ (ContinuousMap.subtypeVal _).comp (h c).hom),
@@ -208,16 +184,22 @@ theorem exists_relCWComplex_cwApproximation_pair :
     rw [hu, hrange]
     exact @RelCWComplex.sigma _ _ _ (fun _ ↦ univ) (fun c ↦ range (j c)) S
   · ext ⟨a, p⟩
-    exact (congrArg Subtype.val (ConcreteCategory.congr_hom (hjh _) ⟨⟨a, rfl⟩, p⟩)).trans
-      (congrArg i (sigmaCWApproximationMap_mk A a p).symm)
+    -- `jt` sends `⟨a, p⟩` to `j` of `⟨⟨a, rfl⟩, p⟩` in the summand of the path component of `X`
+    -- into which `i` sends `a`; there `j` followed by `h` is `componentMap i` (`hjh`).
+    have he : e ⟨a, p⟩ = ⟨componentImage i a, ⟨a, rfl⟩, p⟩ := Homeomorph.sigmaFiber_apply _ _ _
+    have hq : jt ⟨a, p⟩ = ⟨componentImage i a, j _ ⟨⟨a, rfl⟩, p⟩⟩ := by
+      rw [hjt, Function.comp_apply, he]
+    exact (congrArg (fun q : Σ c, W c ↦ ((h q.1) q.2).val) hq).trans
+      ((congrArg Subtype.val (ConcreteCategory.congr_hom (hjh _) ⟨⟨a, rfl⟩, p⟩)).trans
+        ((coe_componentMap_apply i _ _).trans (congrArg i (sigmaCWApproximationMap_mk A a p).symm)))
   · -- Each `W c` approximates the path component `c`, into which it maps.
     have (c : ZerothHomotopy X) : PathConnectedSpace (W c) := (hh c).pathConnectedSpace_iff.2
       (isPathConnected_iff_pathConnectedSpace.1 isPathConnected_pathComponent)
-    exact isWeakHomotopyEquivalence_sigma_of_forall_bijective
+    exact ContinuousMap.isWeakHomotopyEquivalence_sigma_of_forall_bijective
       (fun c ↦ (ContinuousMap.subtypeVal _).comp (h c).hom)
       (fun c p ↦ (ZerothHomotopy.sound ((h c).hom p).property.somePath).symm.trans
         (Quotient.out_eq c))
-      fun c ↦ bijective_homotopyGroupMap_subtypeVal_comp (hh c)
+      fun c ↦ (hh c).map_subtypeVal_comp_bijective
 
 end Pair
 

@@ -27,6 +27,7 @@ the products `X i × B` assemble into an open embedding of `(Σ i, X i) × B`
 ## Main definitions
 
 * `Homeomorph.sigmaAssoc`: the associator for the coproduct topology on dependent sums.
+* `Homeomorph.sigmaFiber`: regrouping a disjoint union along the fibres of a map of the indices.
 * `Homeomorph.Set.univSigma`: the homeomorphism `univ.sigma t ≃ₜ Σ i, t i`.
 -/
 
@@ -57,6 +58,32 @@ theorem Homeomorph.sigmaAssoc_apply {α : Type*} {β : α → Type*} (X : ∀ a,
 theorem Homeomorph.sigmaAssoc_symm_apply {α : Type*} {β : α → Type*} (X : ∀ a, β a → Type*)
     [∀ a b, TopologicalSpace (X a b)] (q : Σ a, Σ b, X a b) :
     (Homeomorph.sigmaAssoc X).symm q = ⟨⟨q.1, q.2.1⟩, q.2.2⟩ :=
+  (rfl)
+
+/-- Regroup a disjoint union over `α` along the fibres of a map `ψ : α → β`: the summand `E a` goes
+to the summand indexed by `⟨a, rfl⟩` of the disjoint union over the fibre of `ψ a`. This is the
+homeomorphism counterpart of Mathlib's `Equiv.sigmaFiberEquiv`, carrying the summands along. -/
+def Homeomorph.sigmaFiber {α β : Type*} (E : α → Type*) [∀ a, TopologicalSpace (E a)]
+    (ψ : α → β) : (Σ a, E a) ≃ₜ Σ b, Σ a : {a // ψ a = b}, E a.val where
+  toFun q := ⟨ψ q.1, ⟨q.1, rfl⟩, q.2⟩
+  invFun q := ⟨q.2.1.val, q.2.2⟩
+  left_inv _ := rfl
+  right_inv := by rintro ⟨b, ⟨a, rfl⟩, e⟩; rfl
+  continuous_toFun := continuous_sigma fun a ↦
+    (continuous_sigmaMk (σ := fun b ↦ Σ a' : {a' // ψ a' = b}, E a'.val) (i := ψ a)).comp
+      (continuous_sigmaMk (σ := fun a' : {a' // ψ a' = ψ a} ↦ E a'.val) (i := ⟨a, rfl⟩))
+  continuous_invFun := continuous_sigma fun _ ↦ continuous_sigma fun _ ↦ continuous_sigmaMk
+
+@[simp]
+theorem Homeomorph.sigmaFiber_apply {α β : Type*} (E : α → Type*) [∀ a, TopologicalSpace (E a)]
+    (ψ : α → β) (q : Σ a, E a) :
+    Homeomorph.sigmaFiber E ψ q = ⟨ψ q.1, ⟨q.1, rfl⟩, q.2⟩ :=
+  (rfl)
+
+@[simp]
+theorem Homeomorph.sigmaFiber_symm_apply {α β : Type*} (E : α → Type*)
+    [∀ a, TopologicalSpace (E a)] (ψ : α → β) (q : Σ b, Σ a : {a // ψ a = b}, E a.val) :
+    (Homeomorph.sigmaFiber E ψ).symm q = ⟨q.2.1.val, q.2.2⟩ :=
   (rfl)
 
 variable {ι : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)]

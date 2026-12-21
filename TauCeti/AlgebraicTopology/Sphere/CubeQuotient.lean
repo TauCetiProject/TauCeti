@@ -84,6 +84,10 @@ kernel of the induced map on `πₙ` (`TopCat.Hom.nullhomotopic_comp_of_ker_le`)
   `TauCeti.diskBoundaryGenLoop` (`GenLoop.map_diskBoundaryMap_diskBoundaryGenLoop`).
 * `GenLoop.diskMap`: a generalized loop `γ` of dimension `n` read on the disk `𝔻 n`, the map onto
   `γ` of a sphere formed by attaching an `n`-cell along a constant map.
+* `TauCeti.arcAttachingMap y w` and `Path.diskMap γ`: the attaching map of an arc from `y` to `w`,
+  along the boundary `S⁰` of the `1`-disk, and a path `γ` read on the `1`-disk, which extends it
+  (`Path.diskBoundaryInclusion_comp_diskMap`). A loop read on the disk as a path is the loop read
+  on the disk as a generalized loop (`Path.diskMap_genLoopEquivOfUnique`).
 * `GenLoop.homotopic_iff_toSphere` and `HomotopyGroup.sphereEquiv`: homotopy relative to the
   boundary of the cube is homotopy relative to the north pole, and `πₙ(X, x)` is the set of pointed
   homotopy classes of maps `Sⁿ → X`, the classes of `TauCeti.pointedHomotopySetoid`.
@@ -797,6 +801,71 @@ theorem diskBoundaryInclusion_comp_diskMap (γ : Ω^ (Fin n) X x) :
   exact γ.property _ ((diskHomeomorphCube_mem_boundary_iff _).2 ⟨s, rfl⟩)
 
 end GenLoop
+
+namespace TauCeti
+
+/-- The attaching map of an arc from `y` to `w`: the end of the boundary `S⁰` of the `1`-disk that
+`TauCeti.diskHomeomorphCube` sends to `0` goes to `y`, and the other end goes to `w`. -/
+def arcAttachingMap {Y : TopCat.{u}} (y w : Y) : TopCat.diskBoundary.{u} 1 ⟶ Y :=
+  TopCat.ofHom ⟨fun s ↦ if diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 s) 0 = 0 then y
+    else w, continuous_of_discreteTopology (X := TopCat.diskBoundary.{u} 1)⟩
+
+@[simp]
+lemma arcAttachingMap_apply {Y : TopCat.{u}} (y w : Y) (s : TopCat.diskBoundary.{u} 1) :
+    arcAttachingMap y w s =
+      if diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 s) 0 = 0 then y else w :=
+  (rfl)
+
+/-- An arc from `y` to itself is attached along the constant map at `y`. -/
+lemma arcAttachingMap_self {Y : TopCat.{u}} (y : Y) :
+    arcAttachingMap y y = TopCat.ofHom (ContinuousMap.const _ y) := by
+  ext s
+  exact ite_self y
+
+end TauCeti
+
+namespace Path
+
+open CategoryTheory TauCeti
+
+variable {X : TopCat.{u}} {a b : X}
+
+/-- A path `γ` from `a` to `b`, read on the `1`-disk through `TauCeti.diskHomeomorphCube`. Its
+restriction to the boundary `S⁰` of the disk is the attaching map `TauCeti.arcAttachingMap` of an
+arc from `a` to `b` (`Path.diskBoundaryInclusion_comp_diskMap`). -/
+def diskMap (γ : Path a b) : TopCat.disk.{u} 1 ⟶ X :=
+  TopCat.ofHom (γ.toContinuousMap.comp
+    ((ContinuousMap.eval 0).comp (diskHomeomorphCube 1).toContinuousMap))
+
+@[simp]
+lemma diskMap_apply (γ : Path a b) (s : TopCat.disk.{u} 1) :
+    γ.diskMap s = γ (diskHomeomorphCube 1 s 0) :=
+  (rfl)
+
+/-- A path from `g y` to `g w`, read on the `1`-disk, restricts on the boundary `S⁰` to the arc from
+`y` to `w` followed by `g`. -/
+lemma diskBoundaryInclusion_comp_diskMap {Y : TopCat.{u}} (g : Y ⟶ X) {y w : Y}
+    (γ : Path (g y) (g w)) :
+    TopCat.diskBoundaryInclusion 1 ≫ γ.diskMap = arcAttachingMap y w ≫ g := by
+  ext s
+  -- The boundary `S⁰` goes to the boundary `{0, 1}` of the interval `I^(Fin 1)`.
+  obtain ⟨i, hi⟩ := (diskHomeomorphCube_mem_boundary_iff _).2 ⟨s, rfl⟩
+  obtain rfl : i = 0 := Subsingleton.elim i 0
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, arcAttachingMap_apply,
+    diskMap_apply]
+  split_ifs with h
+  · rw [h, γ.source]
+  · rw [hi.resolve_left h, γ.target]
+
+/-- A loop read on the `1`-disk as a path is the loop read on the disk as a generalized loop. -/
+lemma diskMap_genLoopEquivOfUnique {x : X} (γ : Ω^ (Fin 1) X x) :
+    (genLoopEquivOfUnique (Fin 1) γ).diskMap = GenLoop.diskMap γ := by
+  ext s
+  rw [diskMap_apply, GenLoop.diskMap_apply]
+  -- The loop evaluates `γ` at the constant family of the coordinate, which is the point itself.
+  exact congrArg γ (funext fun i ↦ by rw [Subsingleton.elim i 0])
+
+end Path
 
 namespace HomotopyGroup
 
