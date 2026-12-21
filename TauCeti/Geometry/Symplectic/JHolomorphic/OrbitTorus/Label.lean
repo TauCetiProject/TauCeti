@@ -13,14 +13,11 @@ import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.Complex.Wirtinger.Coefficients
 import TauCeti.Analysis.ODE.DysonSeries.SymmetricLoop
 import TauCeti.Geometry.Manifold.Algebra.Quotient
-import TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice.Basic
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.TwistSign
 import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Hyperbolic
 import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.LoopHomotopy
 import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.LoopInterpolation
 import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.ModelIndex
 import TauCeti.LinearAlgebra.FreeModule.Int
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -42,12 +39,15 @@ period (`TauCeti.periodic_of_apply_im_eq_two_mul`). The linearized return map of
 Taubes's label `(σ, i)` of `C` is read off the four determinant signs of the normal operator twisted
 by the sign characters of `Λ` (`TauCeti.torusTwistSign`); Ionel and Parker read it off the signs of
 `det (1 ∓ P)` (`TauCeti.orbitTorusTwistSign`). This file proves that the two agree for every such
-loop:
+loop, on the orbit torus and on each of its finite covers:
 
 * **The twisted signs** (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign`). For every sign
   character `χ` whose sign prescribed by `P` is nonzero, the twisted determinant sign is that sign:
   `+` for `χ` nontrivial on the circle, `sgn det (1 - P)` for the trivial character and
-  `sgn det (1 + P)` for the character nontrivial on the orbit only.
+  `sgn det (1 + P)` for the character nontrivial on the orbit only. The same holds on every finite
+  cover, the torus with periods `q ℓ` and `j ℓ + n d i` winding `q` times around the circle and `n`
+  times along the orbit, skew covers included, with the return map `P ^ n` of the cover in place
+  of `P`.
 * **The local series** (`TauCeti.X_mul_derivative_torusWeightSeries_torusTwistSign`). If no
   iterate of `P` has the eigenvalue `1`, the local series `f_(σ, i)` of the label read off the
   twisted signs satisfies `t f' = f ∑_{k ≥ 1} sgn det (1 - P ^ k) t ^ k`: it is the local factor of
@@ -87,12 +87,12 @@ untwisted sign of `S₁` (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_rota
 `sgn det (1 + P)` by the case above. The characters nontrivial on the circle carry the sign `+` on
 both sides (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero`).
 
-**The finite covers.** The cover covers the orbit torus `ℂ ⧸ (ℓ ℤ + d i ℤ)`
-(`TauCeti.rectangularLattice`), and its coefficients are pulled back from those of `S` there. So
-each of its twisted signs is the product of the signs of the orbit torus over the sign characters
-restricting to it (`TauCeti.torusTwistSign_eq_coverTwistSign`), which are the signs prescribed by
-`P`. Read on `ℤ × ℤ` through the basis `ℓ`, `d i` (`TauCeti.coverTwistSign_map_addEquiv`), these
-products are the signs prescribed by `P ^ n` (`TauCeti.coverTwistSign_orbitTorusTwistSign`).
+**Covers.** The same argument runs on a cover turning once along the orbit, with periods `q ℓ`
+and `j ℓ + d i`: the families of loops and the rotation of the frame are the same, and the models
+carry the signs of their return maps on such a cover too
+(`TauCeti.torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign`). A cover turning `n` times along
+the orbit is a cover turning once along the orbit of the loop `S` read with period `n d`, whose
+return map is `Ψ(n d) = P ^ n` (`TauCeti.dysonSeriesLeft_natCast_mul_of_periodic`).
 
 The identification of the normal operator of an actual orbit torus of a symplectic suspension with
 such a loop is not treated here.
@@ -138,14 +138,15 @@ private theorem coeff_eq_of_two_mul_eq {f : ℂ →L[ℝ] ℂ} {ν μ ν' μ' : 
     ((eq_wirtingerPartsCLM_two_mul h).symm.trans (eq_wirtingerPartsCLM_two_mul h'))
   exact ⟨mul_left_cancel₀ two_ne_zero hν, mul_left_cancel₀ two_ne_zero hμ⟩
 
-/-- On the orbit torus with periods `e (1, 0) = ℓ` and `e (0, 1) = d i`, the imaginary part of
-every period is an integer multiple of `d`. -/
-private theorem exists_im_eq_intCast_mul {ℓ : ℝ} {e : ℤ × ℤ ≃+ Λ} (he₁ : (e (1, 0) : ℂ) = ℓ)
-    (he₂ : (e (0, 1) : ℂ) = d * I) (g : Λ) : ∃ m : ℤ, (g : ℂ).im = m * d := by
+/-- On a cover of the orbit torus with periods `e (1, 0) = q ℓ` and `e (0, 1) = j ℓ + d i`, the
+imaginary part of every period is an integer multiple of `d`. -/
+private theorem exists_im_eq_intCast_mul {ℓ : ℝ} {q : ℕ} {j : ℤ} {e : ℤ × ℤ ≃+ Λ}
+    (he₁ : (e (1, 0) : ℂ) = q * ℓ) (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) (g : Λ) :
+    ∃ m : ℤ, (g : ℂ).im = m * d := by
   obtain ⟨⟨m, n⟩, rfl⟩ := e.surjective g
   refine ⟨n, ?_⟩
-  rw [im_coe_addEquiv_of_orbitTorusCover (q := 1) (n := 1) (a := 0)
-    (by rw [he₁, Nat.cast_one, one_mul]) (by rw [he₂]; push_cast; ring), Nat.cast_one, mul_one]
+  rw [im_coe_addEquiv_of_orbitTorusCover (q := q) (n := 1) (a := j) he₁
+    (by rw [he₂, Nat.cast_one, one_mul]), Nat.cast_one, mul_one]
 
 variable [DiscreteTopology Λ]
 
@@ -388,7 +389,7 @@ section Comparison
 
 variable {ℓ d : ℝ} {Λ : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule]
   (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
-  {e : ℤ × ℤ ≃+ Λ}
+  {e : ℤ × ℤ ≃+ Λ} {q : ℕ} {j : ℤ}
 
 /-- **The identification propagates through connected families.** Along a continuous family of
 smooth `d`-periodic symmetric loops over a preconnected space, whose return maps all prescribe a
@@ -396,7 +397,8 @@ nonzero sign for `χ`, the twisted sign of `χ` is the prescribed sign at every 
 is at one, whatever the smooth coefficients chosen to present the members. -/
 private theorem torusTwistSign_eq_of_preconnectedSpace {X : Type*} [TopologicalSpace X]
     [PreconnectedSpace X] (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d)
-    (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) (χ : Λ →+ ZMod 2)
+    (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) (χ : Λ →+ ZMod 2)
     {Sf : X → ℝ → ℂ →L[ℝ] ℂ} (hcont : Continuous (uncurry Sf))
     (hsmooth : ∀ x, ContDiff ℝ ∞ (Sf x)) (hper : ∀ x, Periodic (Sf x) d)
     (hsym : ∀ x t v w, ⟪Sf x t v, w⟫ = ⟪v, Sf x t w⟫)
@@ -416,8 +418,8 @@ private theorem torusTwistSign_eq_of_preconnectedSpace {X : Type*} [TopologicalS
   obtain ⟨rfl, rfl⟩ := eq_and_eq_of_apply_im_eq_two_mul hνμ₀ (hνμ' x₀)
   obtain ⟨rfl, rfl⟩ := eq_and_eq_of_apply_im_eq_two_mul hνμ (hνμ' x)
   have key := torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected_of_continuous A hν' hμ' hp
-    hp_top hℓ hd hsym (fun y ↦ (hsmooth y).of_le (by simp)) hper hνμ' hcont one_pos one_pos 0 e
-    (by rw [he₁, Nat.cast_one, one_mul]) (by rw [he₂]; push_cast; ring) χ isPreconnected_univ
+    hp_top hℓ hd hsym (fun y ↦ (hsmooth y).of_le (by simp)) hper hνμ' hcont hq one_pos j e he₁
+    (by rw [he₂, Nat.cast_one, one_mul]) χ isPreconnected_univ
     (fun y _ ↦ by rw [pow_one]; exact hne y) (mem_univ x₀) (mem_univ x)
     (by rw [pow_one]; exact h₀)
   rwa [pow_one] at key
@@ -434,7 +436,8 @@ private theorem orbitTorusTwistSign_comp_zero_ne_zero {P : Matrix (Fin 2) (Fin 2
 `TauCeti.orbitTorusRotatingLoop k a b d` by smooth coefficients: these are the coefficients of
 `TauCeti.torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign`. -/
 private theorem torusTwistSign_orbitTorusRotatingLoop (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ)
-    (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) {k : ℤ} {a b : ℝ}
+    (hd : 0 < d) (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) {k : ℤ} {a b : ℝ}
     {ν μ : ℂ ⧸ Λ → ℂ} (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν)
     (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
     (hνμ : ∀ (z : ℂ) w, orbitTorusRotatingLoop k a b d z.im w = 2 * (ν z * w + μ z * conj w))
@@ -446,7 +449,7 @@ private theorem torusTwistSign_orbitTorusRotatingLoop (hp : 1 < p) (hp_top : p �
   obtain rfl : ν = fun _ ↦ ((a + k * Real.pi / (2 * d) : ℝ) : ℂ) := funext fun x ↦ by
     obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
     exact (hc z).1
-  exact torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign A k hp hp_top hℓ hd he₁ he₂ hμ
+  exact torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign A k hp hp_top hℓ hd hq he₁ he₂ hμ
     (fun z ↦ (hc z).2) (orbitTorusRotatingLoop_apply k a b d) χ
 
 /-- **Joining a loop by loops with the same return map.** If two smooth `d`-periodic symmetric
@@ -454,7 +457,8 @@ loops `S₀` and `S₁` have the same return map, which prescribes a nonzero sig
 segments between their propagators on `[0, d]` consist of invertible maps, then the twisted sign
 of `χ` is the prescribed sign for `S₁` as soon as it is for `S₀`. -/
 private theorem torusTwistSign_eq_of_forall_isUnit (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ)
-    (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) (χ : Λ →+ ZMod 2)
+    (hd : 0 < d) (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) (χ : Λ →+ ZMod 2)
     {S₀ S₁ : ℝ → ℂ →L[ℝ] ℂ} (hS₀ : ContDiff ℝ ∞ S₀) (hS₁ : ContDiff ℝ ∞ S₁)
     (hper₀ : Periodic S₀ d) (hper₁ : Periodic S₁ d) (hsym₀ : ∀ t v w, ⟪S₀ t v, w⟫ = ⟪v, S₀ t w⟫)
     (hsym₁ : ∀ t v w, ⟪S₁ t v, w⟫ = ⟪v, S₁ t w⟫) (hret : prop S₁ d = prop S₀ d)
@@ -472,7 +476,7 @@ private theorem torusTwistSign_eq_of_forall_isUnit (hp : 1 < p) (hp_top : p ≠ 
       basisOneI basisOneI ((prop S₁ d : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) := by
   obtain ⟨J, hJc, hJ0, hJ1, hJ⟩ := exists_loops_dysonSeriesLeft_eq_of_forall_isUnit hS₀ hS₁ hd.le
     hper₀ hper₁ hsym₀ hsym₁ hret hseg
-  have h := torusTwistSign_eq_of_preconnectedSpace A hp hp_top hℓ hd he₁ he₂ χ hJc
+  have h := torusTwistSign_eq_of_preconnectedSpace A hp hp_top hℓ hd hq he₁ he₂ χ hJc
     (fun τ ↦ (hJ τ).1) (fun τ ↦ (hJ τ).2.1) (fun τ ↦ (hJ τ).2.2.1)
     (fun τ ↦ by simp only [prop, (hJ τ).2.2.2]; exact hne) (x₀ := 0) (x := 1) hν₀ hμ₀
     (by rw [hJ0]; exact hνμ₀) hν₁ hμ₁ (by rw [hJ1]; exact hνμ₁) (by rw [hJ0]; exact h₀)
@@ -527,9 +531,10 @@ private theorem exists_homotopy_prop_orbitTorusRotatingLoop {S : ℝ → ℂ →
 
 /-- **The untwisted sign of an orbit torus is the sign of `det (1 - P)`.** For a smooth
 `d`-periodic loop `S` of symmetric maps whose return map `P` has no eigenvalue `1`, the
-determinant sign of the normal operator of the orbit torus is `sgn det (1 - P)`. -/
+determinant sign of the normal operator of the orbit torus, or of a cover of it with periods `q ℓ`
+and `j ℓ + d i`, is `sgn det (1 - P)`. -/
 private theorem torusTwistSign_zero_eq_of_det_ne_zero (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ)
-    (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
+    (hd : 0 < d) (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ) (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I)
     {S : ℝ → ℂ →L[ℝ] ℂ} (hS : ContDiff ℝ ∞ S) (hper : Periodic S d)
     (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) {ν μ : ℂ ⧸ Λ → ℂ}
     (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
@@ -568,20 +573,20 @@ private theorem torusTwistSign_zero_eq_of_det_ne_zero (hp : 1 < p) (hp_top : p �
   obtain ⟨νm, μm, hνm, hμm, hνμm⟩ := exists_contMDiff_apply_im_eq_two_mul hΛ hSm hSmper
   -- Step 1: from the model to `Sf 0`, by loops with the return map of the model.
   obtain ⟨ν₁, μ₁, hν₁, hμ₁, hνμ₁⟩ := exists_contMDiff_apply_im_eq_two_mul hΛ (hSfs 0) (hSfp 0)
-  have h₁ := torusTwistSign_eq_of_forall_isUnit A hp hp_top hℓ hd he₁ he₂ 0 hSm (hSfs 0) hSmper
+  have h₁ := torusTwistSign_eq_of_forall_isUnit A hp hp_top hℓ hd hq he₁ he₂ 0 hSm (hSfs 0) hSmper
     (hSfp 0) hSmsym (hSfsym' 0) (by simp only [prop, hSfret 0]; rw [hGm, Set.Icc.coe_one, one_mul])
     (fun τ hτ t ht ↦ hδmU t ht _ ((norm_add_smul_sub_sub_self_le hτ).trans_lt (by
       have h := (hclose 0 t ht).trans_le (min_le_left _ _)
       rwa [hGm, projIcc_div_mul hd ht] at h)))
     (orbitTorusTwistSign_comp_zero_ne_zero hSmne) hνm hμm hνμm hν₁ hμ₁ hνμ₁
-    (torusTwistSign_orbitTorusRotatingLoop A hp hp_top hℓ hd he₁ he₂ hνm hμm hνμm 0)
+    (torusTwistSign_orbitTorusRotatingLoop A hp hp_top hℓ hd hq he₁ he₂ hνm hμm hνμm 0)
   -- Step 2: along the loops realizing the homotopy, whose return maps stay nondegenerate.
   obtain ⟨ν₂, μ₂, hν₂, hμ₂, hνμ₂⟩ := exists_contMDiff_apply_im_eq_two_mul hΛ (hSfs 1) (hSfp 1)
-  have h₂ := torusTwistSign_eq_of_preconnectedSpace A hp hp_top hℓ hd he₁ he₂ 0 hSfc hSfs hSfp
+  have h₂ := torusTwistSign_eq_of_preconnectedSpace A hp hp_top hℓ hd hq he₁ he₂ 0 hSfc hSfs hSfp
     hSfsym' (fun s ↦ orbitTorusTwistSign_comp_zero_ne_zero (by
       simp only [prop, hSfret s]; exact hGne s)) (x₀ := 0) (x := 1) hν₁ hμ₁ hνμ₁ hν₂ hμ₂ hνμ₂ h₁
   -- Step 3: from `Sf 1` to `S`, by loops with the return map of `S`.
-  exact torusTwistSign_eq_of_forall_isUnit A hp hp_top hℓ hd he₁ he₂ 0 (hSfs 1) hS (hSfp 1) hper
+  exact torusTwistSign_eq_of_forall_isUnit A hp hp_top hℓ hd hq he₁ he₂ 0 (hSfs 1) hS (hSfp 1) hper
     (hSfsym' 1) hsym (by simp only [prop, hSfret 1]; rw [hGS, Set.Icc.coe_one, one_mul])
     (fun τ hτ t ht ↦ hδSU t ht _ ((norm_add_smul_sub_sub_le hτ).trans_lt (by
       have h := (hclose 1 t ht).trans_le (min_le_right _ _)
@@ -594,8 +599,9 @@ the circle and nontrivial on the orbit, the twisted sign is `sgn det (1 + P)` wh
 nonzero: in the frame rotating by `e^(-π t i / d)` the loop becomes untwisted, with return map
 `-P`. -/
 private theorem torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit (hp : 1 < p)
-    (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ)
-    (he₂ : (e (0, 1) : ℂ) = d * I) {S : ℝ → ℂ →L[ℝ] ℂ} (hS : ContDiff ℝ ∞ S) (hper : Periodic S d)
+    (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d) (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) {S : ℝ → ℂ →L[ℝ] ℂ} (hS : ContDiff ℝ ∞ S)
+    (hper : Periodic S d)
     (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) {ν μ : ℂ ⧸ Λ → ℂ}
     (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
     (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w)) {χ : Λ →+ ZMod 2}
@@ -607,11 +613,8 @@ private theorem torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit (hp
       orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
         ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
           ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) := by
-  have he₁' : (e (1, 0) : ℂ) = ((1 : ℕ) : ℂ) * ℓ := by rw [he₁, Nat.cast_one, one_mul]
-  have he₂' : (e (0, 1) : ℂ) = ((0 : ℤ) : ℂ) * ℓ + ((1 : ℕ) : ℂ) * d * I := by
-    rw [he₂]
-    push_cast
-    ring
+  have he₂' : (e (0, 1) : ℂ) = (j : ℂ) * ℓ + ((1 : ℕ) : ℂ) * d * I := by
+    rw [he₂, Nat.cast_one, one_mul]
   have hχe₁ : (χ.comp e.toAddMonoidHom) (1, 0) = 0 := by
     rw [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
     exact h₁₀
@@ -648,60 +651,75 @@ private theorem torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit (hp
     exact AddMonoidHom.ext_of_addEquiv_prod_int e
       (by simp [h₁₀, prodIntAddMonoidHomEquiv_apply])
       (by simp [h₀₁', prodIntAddMonoidHomEquiv_apply, CharTwo.add_self_eq_zero])
-  have h := torusTwistSign_eq_orbitTorusTwistSign_of_rotate A hν₁ hμ₁ hp hp_top hd.ne' (q := 1)
-    (n := 1) 0 e he₁' he₂' 1 hν hμ hνν₁ hμμ₁ hS₁.continuous hS.continuous hνμ₁ hνμ
+  have h := torusTwistSign_eq_orbitTorusTwistSign_of_rotate A hν₁ hμ₁ hp hp_top hd.ne' (q := q)
+    (n := 1) j e he₁ he₂' 1 hν hμ hνν₁ hμμ₁ hS₁.continuous hS.continuous hνμ₁ hνμ
     (χ := χ) (by
       rw [hι, pow_one]
-      exact torusTwistSign_zero_eq_of_det_ne_zero A hp hp_top hℓ hd he₁ he₂ hS₁ hS₁per hS₁sym hν₁
+      exact torusTwistSign_zero_eq_of_det_ne_zero A hp hp_top hℓ hd hq he₁ he₂ hS₁ hS₁per hS₁sym hν₁
         hμ₁ hνμ₁ hdet)
   rwa [pow_one] at h
 
-/-- **The twisted signs of an orbit torus are the signs of its return map.** Let `ℂ ⧸ Λ` be the
-orbit torus with periods `e (1, 0) = ℓ` and `e (0, 1) = d i`, and let its normal operator
-`∂bar + ν + μ conj`, with smooth coefficients, be the orbit-torus operator of a loop `S` of
-symmetric real-linear maps of `ℂ`: `S (Im z) w = 2 (ν z w + μ z conj w)`, so that `S` is smooth
-and `d`-periodic. Let `P` be
-the matrix in the basis `(1, i)` of the return map `Ψ(d)` of the loop equation `w' = i S(t) w`.
-For every sign character `χ` whose sign `TauCeti.orbitTorusTwistSign P (χ ∘ e)` prescribed by
-the return map is nonzero, the determinant sign of the operator twisted by `χ` is that sign:
-`+` for `χ` nontrivial on the circle, `sgn det (1 - P)` for the trivial character and
-`sgn det (1 + P)` for the character nontrivial on the orbit only.
+/-- **The twisted signs of the finite covers of an orbit torus are the signs of their return
+maps.** Let `ℂ ⧸ Λ` be a finite cover of the orbit torus with periods `ℓ` and `d i`: the torus with
+periods `e (1, 0) = q ℓ` and `e (0, 1) = j ℓ + n d i`, for a basis `e` of `Λ` and integers `q > 0`,
+`n > 0` and `j`, which winds `q` times around the circle and `n` times along the orbit, and is a
+skew cover when `q` does not divide `j`. Let its normal operator `∂bar + ν + μ conj`, with smooth
+coefficients, be the orbit-torus operator of a `d`-periodic loop `S` of symmetric real-linear maps
+of `ℂ`: `S (Im z) w = 2 (ν z w + μ z conj w)`. Let `P` be the matrix in the basis `(1, i)` of the
+return map `Ψ(d)` of the loop equation `w' = i S(t) w`, so that `P ^ n` is the return map of the
+cover. For every sign character `χ` whose sign `TauCeti.orbitTorusTwistSign (P ^ n) (χ ∘ e)`
+prescribed by the return map is nonzero, the determinant sign of the operator twisted by `χ` is
+that sign: `+` for `χ` nontrivial on `e (1, 0)`, `sgn det (1 - P ^ n)` for the trivial character
+and `sgn det (1 + P ^ n)` for the character nontrivial on `e (0, 1)` only.
 
-So when `P` has neither `1` nor `-1` as an eigenvalue, the label of the orbit torus is the one its
-return map prescribes, for every such loop. -/
+So when `P ^ n` has neither `1` nor `-1` as an eigenvalue, the label of the cover is the one its
+return map prescribes, for every such loop. The orbit torus itself is the cover with `q = n = 1`
+and `j = 0`. -/
 theorem torusTwistSign_eq_orbitTorusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ)
-    (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
-    {S : ℝ → ℂ →L[ℝ] ℂ} (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) {ν μ : ℂ ⧸ Λ → ℂ}
+    (hd : 0 < d) {n : ℕ} (hq : 0 < q) (hn : 0 < n) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + n * d * I) {S : ℝ → ℂ →L[ℝ] ℂ} (hper : Periodic S d)
+    (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) {ν μ : ℂ ⧸ Λ → ℂ}
     (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
     (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w)) {χ : Λ →+ ZMod 2}
     (hχ : orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
       ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
-        ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) ≠ 0) :
+        ℂ →ₗ[ℝ] ℂ) ^ n) (χ.comp e.toAddMonoidHom) ≠ 0) :
     torusTwistSign A hν hμ hp hp_top χ =
       orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
         ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
-          ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) := by
+          ℂ →ₗ[ℝ] ℂ) ^ n) (χ.comp e.toAddMonoidHom) := by
   have hS := contDiff_of_apply_im_eq_two_mul hν hμ hνμ
-  have hper := periodic_of_apply_im_eq_two_mul (he₂ ▸ (e (0, 1)).property) hνμ
-  have he₁' : (e (1, 0) : ℂ) = ((1 : ℕ) : ℂ) * ℓ := by rw [he₁, Nat.cast_one, one_mul]
-  have he₂' : (e (0, 1) : ℂ) = ((0 : ℤ) : ℂ) * ℓ + ((1 : ℕ) : ℂ) * d * I := by
-    rw [he₂]
-    push_cast
-    ring
   by_cases h₁₀ : χ (e (1, 0)) = 0
   swap
   · -- A character nontrivial on the circle: both signs are `+`.
-    have h := torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero A hν hμ hp hp_top hℓ hd hsym
-      (hS.of_le (by simp)) hper hνμ one_pos one_pos 0 e he₁' he₂' h₁₀
-    rwa [pow_one] at h
+    exact torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero A hν hμ hp hp_top hℓ hd hsym
+      (hS.of_le (by simp)) hper hνμ hq hn j e he₁ he₂ h₁₀
+  -- The cover turns once along the orbit of `S` read as a loop of period `n d`, whose return map
+  -- is `P ^ n`.
+  have hnd : 0 < (n : ℝ) * d := mul_pos (Nat.cast_pos.2 hn) hd
+  have he₂' : (e (0, 1) : ℂ) = j * ℓ + ((n * d : ℝ) : ℂ) * I := by
+    rw [he₂]
+    push_cast
+    ring
+  have hret : LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) (n * d) :
+        ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) =
+      LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+          ℂ →ₗ[ℝ] ℂ) ^ n := by
+    rw [dysonSeriesLeft_natCast_mul_of_periodic (continuous_const.clm_comp hS.continuous)
+      (fun t ↦ by simp only [hper t]) n, ContinuousLinearMap.toLinearMap_pow,
+      LinearMap.toMatrix_pow]
+  rw [← hret] at hχ ⊢
   by_cases h₀₁ : χ (e (0, 1)) = 0
   · -- The trivial character.
     obtain rfl : χ = 0 := AddMonoidHom.ext_of_addEquiv_prod_int e (by simpa using h₁₀)
       (by simpa using h₀₁)
-    refine torusTwistSign_zero_eq_of_det_ne_zero A hp hp_top hℓ hd he₁ he₂ hS hper hsym hν hμ hνμ ?_
+    refine torusTwistSign_zero_eq_of_det_ne_zero A hp hp_top hℓ hnd hq he₁ he₂' hS
+      (hper.nat_mul n) hsym hν hμ hνμ ?_
     rwa [AddMonoidHom.zero_comp, orbitTorusTwistSign_zero, sign_ne_zero] at hχ
-  exact torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit A hp hp_top hℓ hd he₁ he₂ hS
-    hper hsym hν hμ hνμ h₁₀ h₀₁ hχ
+  exact torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit A hp hp_top hℓ hnd hq he₁ he₂'
+    hS (hper.nat_mul n) hsym hν hμ hνμ h₁₀ h₀₁ hχ
 
 /-- **All twisted signs of an orbit torus at once.** Under the hypotheses of
 `TauCeti.torusTwistSign_eq_orbitTorusTwistSign`, if `det (1 - P ^ 2) ≠ 0`, that is if `P` has
@@ -725,15 +743,23 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_comp (hp : 1 < p) (hp_top : p ≠ 
   rw [show (1 : Matrix (Fin 2) (Fin 2) ℝ) - P ^ 2 = (1 - P) * (1 + P) by noncomm_ring,
     det_mul] at hP
   funext χ
-  rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hsym
-    hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2
-      ⟨left_ne_zero_of_mul hP, right_ne_zero_of_mul hP⟩ _),
-    AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddEquiv.toAddMonoidHom_eq_coe]
+  -- The orbit torus is the cover with `q = n = 1` and `j = 0`.
+  have h := torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd one_pos one_pos
+    (by rw [he₁, Nat.cast_one, one_mul]) (j := 0) (by rw [he₂]; push_cast; ring)
+    (periodic_of_apply_im_eq_two_mul (he₂ ▸ (e (0, 1)).property) hνμ) hsym hν hμ hνμ (χ := χ)
+    (by
+      rw [pow_one]
+      exact (forall_orbitTorusTwistSign_ne_zero_iff P).2
+        ⟨left_ne_zero_of_mul hP, right_ne_zero_of_mul hP⟩ _)
+  rw [pow_one] at h
+  rw [Function.comp_apply, h, AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm,
+    AddEquiv.toAddMonoidHom_eq_coe]
 
 open PowerSeries in
-/-- **The local series of an orbit torus is the local zeta factor of its orbit.** Under the
-hypotheses of `TauCeti.torusTwistSign_eq_orbitTorusTwistSign`, suppose that no iterate of the return
-map `P` has the eigenvalue `1`. Then the local series `f = f_(σ, i)` of the orbit torus, with its
+/-- **The local series of an orbit torus is the local zeta factor of its orbit.** On the orbit
+torus with periods `e (1, 0) = ℓ` and `e (0, 1) = d i`, under the hypotheses of
+`TauCeti.torusTwistSign_eq_orbitTorusTwistSign`, suppose that no iterate of the return map `P` has
+the eigenvalue `1`. Then the local series `f = f_(σ, i)` of the orbit torus, with its
 label read off the twisted determinant signs of its normal operator, `σ` the untwisted sign and `i`
 the twist label of the four signs, satisfies
 `t f' = f ∑_{k ≥ 1} sgn det (1 - P ^ k) t ^ k`: it is `1 - t` for a positive hyperbolic orbit,
@@ -771,18 +797,6 @@ variable {ℓ d : ℝ} {Λ : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice 
   (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {e : ℤ × ℤ ≃+ Λ}
 
-omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
-/-- The basis vectors `e (1, 0) = k ℓ` and `e (0, 1) = a ℓ + n d i` of the lattice of a finite
-cover of the orbit torus are the vectors of the lattice `ℓ ℤ + d i ℤ` of the orbit torus with
-coordinates `(k, 0)` and `(a, n)` in its basis `ℓ`, `d i`. -/
-private theorem coe_addEquiv_eq_rectangularLatticeEquivProd_symm [Fact (0 < ℓ)] [Fact (0 < d)]
-    {k n : ℕ} {a : ℤ} (he₁ : (e (1, 0) : ℂ) = k * ℓ) (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) :
-    (e (1, 0) : ℂ) = (rectangularLatticeEquivProd ℓ d).symm (k, 0) ∧
-      (e (0, 1) : ℂ) = (rectangularLatticeEquivProd ℓ d).symm (a, n) := by
-  simp only [coe_rectangularLatticeEquivProd_symm_apply, he₁, he₂]
-  push_cast
-  constructor <;> ring
-
 /-- **The twisted signs of the finite covers of an orbit torus are the signs of the iterated
 return map.** Let `S` be a smooth `d`-periodic loop of symmetric real-linear maps of `ℂ`, the loop
 of an orbit torus with periods `ℓ` and `d i`, and `P` the matrix in the basis `(1, i)` of the
@@ -798,8 +812,8 @@ or `sgn det (1 + P ^ n)` according as `χ` is trivial on `e (0, 1)` or not.
 
 So if no iterate `P ^ j`, `1 ≤ j ≤ 2 N`, has the eigenvalue `1`, the labels of all the covers of
 the orbit torus that traverse the orbit at most `N` times, the skew covers (`a ≠ 0`) included,
-are the labels their return maps prescribe. For `k = n = 1` and `a = 0` this is
-`TauCeti.torusTwistSign_eq_orbitTorusTwistSign`. -/
+are the labels their return maps prescribe. This is
+`TauCeti.torusTwistSign_eq_orbitTorusTwistSign` for all sign characters at once. -/
 theorem torusTwistSign_eq_orbitTorusTwistSign_pow (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ)
     (hd : 0 < d) {k n : ℕ} {a : ℤ} (he₁ : (e (1, 0) : ℂ) = k * ℓ)
     (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) {S : ℝ → ℂ →L[ℝ] ℂ}
@@ -816,44 +830,18 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_pow (hp : 1 < p) (hp_top : p ≠ �
   set P := LinearMap.toMatrix basisOneI basisOneI
     ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
       ℂ →ₗ[ℝ] ℂ)
-  have hS : ContDiff ℝ ∞ S := contDiff_of_apply_im_eq_two_mul hν hμ hνμ
-  have hdet : P.det = 1 := det_toMatrix_dysonSeriesLeft_eq_one basisOneI hS.continuous hsym d
   -- The cover winds at least once around each factor: `e` is injective, and `P ^ 0 = 1`.
   have hk : 0 < k := Nat.pos_of_ne_zero fun hk ↦ by
     have h : e (1, 0) = e 0 := Subtype.ext (by simp [he₁, hk])
     simpa using e.injective h
   have hn : 0 < n := Nat.pos_of_ne_zero fun hn ↦ hP (by simp [hn])
-  -- The twists of the cover are nondegenerate.
-  have hne := torusTwistSign_ne_zero_of_det_one_sub_pow_ne_zero A hν hμ hp hp_top hℓ hd hsym
-    (hS.of_le (by simp)) hper hνμ hk hn a e he₁ he₂ hP χ
-  -- The cover covers the orbit torus `ℂ ⧸ Λ₀`, `Λ₀ = ℓ ℤ + d i ℤ` with the basis `e₀`, and its
-  -- coefficients are pulled back from the coefficients `ν₀`, `μ₀` of `S` there.
-  have : Fact (0 < ℓ) := ⟨hℓ⟩
-  have : Fact (0 < d) := ⟨hd⟩
-  set e₀ := (rectangularLatticeEquivProd ℓ d).symm
-  have he₀₁ : (e₀ (1, 0) : ℂ) = ℓ := by simp [e₀]
-  have he₀₂ : (e₀ (0, 1) : ℂ) = d * I := by simp [e₀]
-  obtain ⟨ν₀, μ₀, hν₀, hμ₀, hνμ₀⟩ :=
-    exists_contMDiff_apply_im_eq_two_mul (exists_im_eq_intCast_mul he₀₁ he₀₂) hS hper
-  obtain ⟨h₁, h₂⟩ := coe_addEquiv_eq_rectangularLatticeEquivProd_symm he₁ he₂
-  have hΛ : Λ ≤ rectangularLattice ℓ d := AddSubgroup.le_of_addEquiv_prod_int e
-    (h₁ ▸ SetLike.coe_mem _) (h₂ ▸ SetLike.coe_mem _)
-  -- The signs of the orbit torus are those prescribed by `P`, as `det (1 - P ^ 2)` divides
-  -- `det (1 - P ^ (2 n))`, and those of the cover are the products of these over the sign
-  -- characters restricting to `χ`.
-  let A₀ : FiniteBundleAtlas ℂ (ℂ ⧸ rectangularLattice ℓ d) ℂ
-      (Trivial (ℂ ⧸ rectangularLattice ℓ d) ℂ) := Classical.choice FiniteBundleAtlas.nonempty
-  have hbase : torusTwistSign A₀ hν₀ hμ₀ hp hp_top =
-      fun ψ ↦ orbitTorusTwistSign P (ψ.comp e₀.toAddMonoidHom) :=
-    torusTwistSign_eq_orbitTorusTwistSign_comp A₀ hp hp_top hℓ hd he₀₁ he₀₂ hsym hν₀ hμ₀ hνμ₀
-      (det_one_sub_pow_ne_zero_of_mul hP)
-  rw [torusTwistSign_eq_coverTwistSign A₀ A hν₀ hμ₀ hν hμ hΛ
-      (fun z ↦ (coeff_eq_of_two_mul_eq (hνμ z) (hνμ₀ z)).1)
-      (fun z ↦ (coeff_eq_of_two_mul_eq (hνμ z) (hνμ₀ z)).2) hp hp_top hne, hbase,
-    coverTwistSign_orbitTorusTwistSign_comp (k := k) (a := a) hdet e₀
-      (e.trans (AddSubgroup.addSubgroupOfEquivOfLe hΛ).symm) (Subtype.ext (by rw [← h₁]; simp))
-      (Subtype.ext (by rw [← h₂]; simp)) hP]
-  exact congrArg _ (AddMonoidHom.ext fun v ↦ by simp)
+  -- `det (1 - P ^ (2 n)) = det (1 - P ^ n) det (1 + P ^ n)`, so every sign prescribed by `P ^ n`
+  -- is nonzero.
+  rw [pow_mul', show (1 : Matrix (Fin 2) (Fin 2) ℝ) - (P ^ n) ^ 2 = (1 - P ^ n) * (1 + P ^ n) by
+    noncomm_ring, det_mul] at hP
+  exact torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd hk hn he₁ he₂ hper hsym hν hμ hνμ
+    ((forall_orbitTorusTwistSign_ne_zero_iff (P ^ n)).2
+      ⟨left_ne_zero_of_mul hP, right_ne_zero_of_mul hP⟩ _)
 
 open PowerSeries in
 /-- **The local series of a finite cover of an orbit torus is the local zeta factor of the
