@@ -79,8 +79,20 @@ open TopologicalSpace.Opens (isOpen_stokesDomain)
     (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) : Opens ℂ :=
   ⟨stokesDomain U, isOpen_stokesDomain U⟩
 
+@[simp] theorem _root_.TopologicalSpace.Opens.coe_stokesDomainOpen :
+    (U.stokesDomainOpen : Set ℂ) = stokesDomain U :=
+  rfl
+
+@[simp] theorem _root_.TopologicalSpace.Opens.mem_stokesDomainOpen :
+    z ∈ U.stokesDomainOpen ↔ z ∈ stokesDomain U :=
+  Iff.rfl
+
 theorem stokesDomain_mono (h : U ≤ V) : stokesDomain U ⊆ stokesDomain V :=
   Set.image_mono (Set.preimage_mono h)
+
+theorem _root_.TopologicalSpace.Opens.stokesDomainOpen_mono (h : U ≤ V) :
+    U.stokesDomainOpen ≤ V.stokesDomainOpen :=
+  fun _ hz ↦ Opens.mem_stokesDomainOpen.mpr (stokesDomain_mono h (Opens.mem_stokesDomainOpen.mp hz))
 
 theorem ne_zero_of_mem_stokesDomain (hz : z ∈ stokesDomain U) : z ≠ 0 := by
   obtain ⟨x, _, rfl⟩ := hz
