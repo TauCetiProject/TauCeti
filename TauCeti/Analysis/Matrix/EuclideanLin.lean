@@ -74,7 +74,7 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
   adjoint-composition bridges for `toEuclideanLin`;
 * `Matrix.trace_adjoint_comp_toEuclideanLin` — operator trace of
   `A.toEuclideanLin† ∘ₗ B.toEuclideanLin` equals `(Aᴴ * B).trace`;
-* `Matrix.norm_toLp_col_of_conjTranspose_mul_self` — each orthonormal column has unit norm;
+* `Matrix.norm_toLp_col_eq_one_of_conjTranspose_mul_self` — each orthonormal column has unit norm;
 * `Matrix.ker_toEuclideanLin_conjTranspose` — the kernel of the map of `Aᴴ` is the orthogonal
   complement of the span of the columns of `A`;
 * `Matrix.mem_unitaryGroup_iff_inner_toEuclideanCLM` — a matrix is unitary exactly when its
@@ -398,7 +398,8 @@ theorem norm_toLp_mulVec_of_conjTranspose_mul_self {S : Matrix κ ι 𝕜} (hS :
 
 omit [Fintype ι] [DecidableEq κ] in
 /-- Every column of a matrix with orthonormal columns has Euclidean norm one. -/
-theorem norm_toLp_col_of_conjTranspose_mul_self [Finite ι] {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1)
+theorem norm_toLp_col_eq_one_of_conjTranspose_mul_self [Finite ι] {S : Matrix κ ι 𝕜}
+    (hS : Sᴴ * S = 1)
     (j : ι) : ‖WithLp.toLp 2 (S.col j)‖ = 1 := by
   let : Fintype ι := Fintype.ofFinite ι
   have h := norm_toLp_mulVec_of_conjTranspose_mul_self hS (Pi.single j (1 : 𝕜))

@@ -11,10 +11,8 @@ public import TauCeti.Analysis.Calculus.FDeriv.PartialDerivatives
 public import TauCeti.Data.Fin.Interleave
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Fin
@@ -473,7 +471,7 @@ private theorem symmJacobi_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ} {
         have hemp : Finset.univ.filter (fun j : Fin n => i.val ≤ j.val ∧ j.val < i.val) = ∅ := by
           ext j; simp
         rw [hup.1, hup.2, hprev, hdn, hemp, Finset.prod_empty, mul_one,
-          symmJacobi_pow_apply_zero_self]
+          symmJacobi_pow_val_apply_self_zero]
         ring
       · have hilt : i.val < k.val := by omega
         have hin : i.val < n := by omega
@@ -511,15 +509,11 @@ private theorem symmJacobi_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b
         subst hmk
         have hi_eq : (⟨i.val, hin⟩ : Fin n) = k := Fin.ext heq
         have hi1_eq : (⟨i.val + 1, by omega⟩ : Fin (n + 1)) = k.succ := Fin.ext (by simp [heq])
-        have hset : Finset.univ.filter (fun j : Fin n => j.val < k.val + 1) =
-            insert k (Finset.univ.filter (fun j : Fin n => j.val < k.val)) := by
-          ext j
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
-          omega
+        have hset := Fin.filter_univ_val_lt_succ_eq_insert k
         have hself_aux (a₀ : Fin (n + 1) → ℝ) (b₀ : Fin n → ℝ) :
             (symmJacobi a₀ b₀ ^ (k.val + 1)) k.succ 0 =
               b₀ k * ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b₀ j := by
-          have h1 := symmJacobi_pow_apply_zero_self a₀ b₀ k.succ
+          have h1 := symmJacobi_pow_val_apply_self_zero a₀ b₀ k.succ
           simp only [Fin.val_succ] at h1
           rw [h1, hset, Finset.prod_insert (by simp)]
         have hself := hself_aux a b

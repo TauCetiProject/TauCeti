@@ -8,10 +8,8 @@ module
 public import TauCeti.Analysis.Matrix.Jacobi.Moments
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Data.Fin.Sum
@@ -323,6 +321,60 @@ private def spectralJacobianMatrix (n : ℕ) (lam q : Fin (n + 1) → ℝ) :
     else
       lam (Fin.last n) ^ m.val
 
+/-- The spectral Jacobian with its constant row and last column removed is the derivative matrix. -/
+private theorem spectralJacobianMatrix_submatrix_eq_fderiv (n : ℕ) (lam : Fin (n + 1) → ℝ)
+    (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) :
+    (spectralJacobianMatrix n lam (fun k => dirichletChart (Fin.last n) q' k)).submatrix
+        Fin.succ (Fin.last (2 * n + 1)).succAbove =
+      LinearMap.toMatrix' (fderiv ℝ (jacobiSpectralMomentMap n)
+        (jacobiSpectralCoordEquiv n (lam, q')) :
+          (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ)) := by
+  ext r c
+  rw [Matrix.submatrix_apply, Fin.succAbove_last]
+  simp only [spectralJacobianMatrix, Matrix.of_apply, Fin.val_castSucc, Fin.val_succ,
+    Nat.choose_one_right, add_tsub_cancel_right]
+  by_cases hc : c.val < n + 1
+  · rw [dite_eq_left hc,
+      toMatrix'_fderiv_jacobiSpectralMomentMap_apply_lam n lam q' r c hc]
+  · rw [dite_eq_right hc, dite_eq_left c.isLt,
+      toMatrix'_fderiv_jacobiSpectralMomentMap_apply_weight n lam q' r c hc]
+
+/-- The spectral Jacobian determinant is the determinant of its derivative minor. -/
+private theorem abs_det_spectralJacobianMatrix_eq_fderiv (n : ℕ) (lam : Fin (n + 1) → ℝ)
+    (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) :
+    |(spectralJacobianMatrix n lam (fun k => dirichletChart (Fin.last n) q' k)).det| =
+      |(LinearMap.toMatrix' (fderiv ℝ (jacobiSpectralMomentMap n)
+        (jacobiSpectralCoordEquiv n (lam, q')) :
+          (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))).det| := by
+  let q : Fin (n + 1) → ℝ := fun k => dirichletChart (Fin.last n) q' k
+  let A := spectralJacobianMatrix n lam q
+  let M := LinearMap.toMatrix' (fderiv ℝ (jacobiSpectralMomentMap n)
+    (jacobiSpectralCoordEquiv n (lam, q')) :
+      (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))
+  have hMsub : A.submatrix Fin.succ (Fin.last (2 * n + 1)).succAbove = M := by
+    simpa only [A, M, q] using spectralJacobianMatrix_submatrix_eq_fderiv n lam q'
+  have hAlast : A 0 (Fin.last (2 * n + 1)) = 1 := by
+    dsimp only [A, spectralJacobianMatrix, Matrix.of_apply]
+    have h1 : ¬((Fin.last (2 * n + 1)).val < n + 1) := by simp; omega
+    have h2 : ¬((Fin.last (2 * n + 1)).val < 2 * n + 1) := by simp
+    rw [dite_eq_right h1, dite_eq_right h2]
+    simp
+  have hAzero : ∀ c : Fin (2 * n + 2), c ≠ Fin.last (2 * n + 1) → A 0 c = 0 := by
+    intro c hc
+    dsimp only [A, spectralJacobianMatrix, Matrix.of_apply]
+    by_cases h1 : c.val < n + 1
+    · rw [dite_eq_left h1]
+      simp
+    · have h2 : c.val < 2 * n + 1 :=
+        Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp c.isLt) fun h => hc (Fin.ext h)
+      rw [dite_eq_right h1, dite_eq_left h2]
+      simp
+  rw [Matrix.det_eq_neg_one_pow_mul_elem_mul_det_submatrix_succAbove A 0
+    (Fin.last _) hAzero]
+  simp only [Fin.val_zero, zero_add, Fin.val_last, Fin.succAbove_zero, hMsub, hAlast,
+    mul_one, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+  rfl
+
 /-- Add the last column to the difference columns of `spectralJacobianMatrix`. -/
 private def augmentedSpectralJacobianMatrix (n : ℕ) (lam q : Fin (n + 1) → ℝ) :
     Matrix (Fin (2 * n + 2)) (Fin (2 * n + 2)) ℝ :=
@@ -332,6 +384,24 @@ private def augmentedSpectralJacobianMatrix (n : ℕ) (lam q : Fin (n + 1) → �
         spectralJacobianMatrix n lam q m (Fin.last (2 * n + 1))
     else
       spectralJacobianMatrix n lam q m c
+
+/-- Adding the last column to each difference column preserves the determinant. -/
+private theorem augmentedSpectralJacobianMatrix_det_eq_spectralJacobianMatrix (n : ℕ)
+    (lam q : Fin (n + 1) → ℝ) :
+    (augmentedSpectralJacobianMatrix n lam q).det = (spectralJacobianMatrix n lam q).det := by
+  let colRange : Finset (Fin (2 * n + 2)) :=
+    Finset.univ.filter fun c => n + 1 ≤ c.val ∧ c.val < n + 1 + n
+  have hlast : Fin.last (2 * n + 1) ∉ colRange := by
+    simp only [colRange, Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_last]
+    omega
+  rw [← det_transpose (augmentedSpectralJacobianMatrix n lam q),
+    ← det_transpose (spectralJacobianMatrix n lam q)]
+  exact det_eq_of_forall_row_eq_smul_add_const (fun j => if j ∈ colRange then 1 else 0)
+    (Fin.last _) (by simp [hlast])
+    (by
+      intro i j
+      simp [colRange, augmentedSpectralJacobianMatrix, spectralJacobianMatrix]
+      split_ifs <;> ring)
 
 /-- Column weights in the confluent-Vandermonde factorization of the augmented Jacobian. -/
 private def spectralJacobianColumnWeight (n : ℕ) (q : Fin (n + 1) → ℝ) :
@@ -398,6 +468,13 @@ private theorem augmentedSpectralJacobianMatrix_eq_confluentVandermonde (n : ℕ
         Nat.cast_one, Nat.sub_zero, one_mul, mul_one, hclast]
       rw [hem]
 
+/-- The confluent Vandermonde determinant at multiplicity two is nonnegative. -/
+private theorem abs_det_confluentVandermonde_two (lam : Fin (n + 1) → ℝ) :
+    |(Matrix.confluentVandermonde lam (fun _ => 2)).det| =
+      ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
+  rw [Matrix.det_confluentVandermonde_two, abs_of_nonneg]
+  exact Finset.prod_nonneg fun i _ => Finset.prod_nonneg fun j _ => by positivity
+
 /-- **Absolute Jacobian determinant of the spectral moment map**: at `(lam, q')`,
 `|(fderiv ℝ (jacobiSpectralMomentMap n) y).det| = |∏ k, q k| * ∏ i < j, (lam i - lam j) ^ 4`. -/
 theorem abs_det_fderiv_jacobiSpectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
@@ -410,63 +487,16 @@ theorem abs_det_fderiv_jacobiSpectralMomentMap (n : ℕ) (lam : Fin (n + 1) → 
     (jacobiSpectralCoordEquiv n (lam, q')) :
     (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))
   let A := spectralJacobianMatrix n lam q
-  -- The derivative is the minor obtained by deleting the constant-moment row and last column.
-  have hMsub : A.submatrix Fin.succ (Fin.last (2 * n + 1)).succAbove = M := by
-    ext r c
-    rw [Matrix.submatrix_apply, Fin.succAbove_last]
-    dsimp only [M]
-    have hMrc := toMatrix'_fderiv_apply
-      (differentiable_jacobiSpectralMomentMap n (jacobiSpectralCoordEquiv n (lam, q'))) r c
-    rw [hMrc]
-    simp only [A, spectralJacobianMatrix, of_apply, Fin.val_castSucc, Fin.val_succ,
-      Nat.choose_one_right, add_tsub_cancel_right, q]
-    by_cases hc : c.val < n + 1
-    · rw [dite_eq_left hc, deriv_jacobiSpectralMomentMap_lam n lam q' r c hc]
-    · rw [dite_eq_right hc, dite_eq_left c.isLt,
-        deriv_jacobiSpectralMomentMap_weight n lam q' r c hc]
-  have hAlast : A 0 (Fin.last (2 * n + 1)) = 1 := by
-    dsimp only [A, spectralJacobianMatrix, Matrix.of_apply]
-    have h1 : ¬((Fin.last (2 * n + 1)).val < n + 1) := by simp; omega
-    have h2 : ¬((Fin.last (2 * n + 1)).val < 2 * n + 1) := by simp
-    rw [dite_eq_right h1, dite_eq_right h2]
-    simp
-  have hAzero : ∀ c : Fin (2 * n + 2), c ≠ Fin.last (2 * n + 1) → A 0 c = 0 := by
-    intro c hc
-    dsimp only [A, spectralJacobianMatrix, Matrix.of_apply]
-    by_cases h1 : c.val < n + 1
-    · rw [dite_eq_left h1]
-      simp
-    · have h2 : c.val < 2 * n + 1 :=
-        Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp c.isLt) fun h => hc (Fin.ext h)
-      rw [dite_eq_right h1, dite_eq_left h2]
-      simp
   have hAdet : |A.det| = |M.det| := by
-    rw [Matrix.det_eq_neg_one_pow_mul_entry_mul_det_succAbove A 0 (Fin.last _) hAzero]
-    simp only [Fin.val_zero, zero_add, Fin.val_last, Fin.succAbove_zero, hMsub, hAlast,
-      mul_one,
-      abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+    simpa [A, M, q] using abs_det_spectralJacobianMatrix_eq_fderiv n lam q'
   -- Add the last column to the difference columns without changing the determinant.
   let B := augmentedSpectralJacobianMatrix n lam q
-  let colRange : Finset (Fin (2 * n + 2)) :=
-    Finset.univ.filter fun c => n + 1 ≤ c.val ∧ c.val < n + 1 + n
-  have hlast : Fin.last (2 * n + 1) ∉ colRange := by
-    simp only [colRange, Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_last]
-    omega
   have hBdet : B.det = A.det := by
-    rw [← det_transpose B, ← det_transpose A]
-    exact det_eq_of_forall_row_eq_smul_add_const (fun j => if j ∈ colRange then 1 else 0)
-      (Fin.last _) (by simp [hlast])
-      (by
-        intro i j
-        simp [B, A, colRange, augmentedSpectralJacobianMatrix, spectralJacobianMatrix]
-        split_ifs <;> ring)
+    simpa [A, B] using augmentedSpectralJacobianMatrix_det_eq_spectralJacobianMatrix n lam q
   -- The resulting matrix is a permuted confluent Vandermonde times a diagonal weight matrix.
   have hBfac := augmentedSpectralJacobianMatrix_eq_confluentVandermonde n lam q
   have hprodw := prod_spectralJacobianColumnWeight n q
-  have hcv : |(Matrix.confluentVandermonde lam (fun _ => 2)).det| =
-      ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
-    rw [Matrix.det_confluentVandermonde_two, abs_of_nonneg]
-    exact Finset.prod_nonneg fun i _ => Finset.prod_nonneg fun j _ => by positivity
+  have hcv := abs_det_confluentVandermonde_two lam
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix']
   -- The determinant statement is now expressed for the matrix of the derivative.
   change |M.det| = _
@@ -524,6 +554,123 @@ private theorem jacobi_div_spectral_jacobian {n : ℕ} {a : Fin (n + 1) → ℝ}
             ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i,
               (jacobiEigenvalues a b i - jacobiEigenvalues a b j) ^ 4) := by ring
 
+/-- Equal images give equal Jacobian-weighted integrals for injective differentiable maps. -/
+private theorem lintegral_eq_of_same_image {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
+    [Measure.IsAddHaarMeasure (volume : Measure E)]
+    (f₁ f₂ : E → E) (U₁ U₂ : Set E)
+    (hU₁ : MeasurableSet U₁) (hU₂ : MeasurableSet U₂)
+    (hf₁ : ∀ x, DifferentiableAt ℝ f₁ x) (hf₂ : ∀ x, DifferentiableAt ℝ f₂ x)
+    (hinj₁ : InjOn f₁ U₁) (hinj₂ : InjOn f₂ U₂)
+    (himage : f₁ '' U₁ = f₂ '' U₂) (g : E → ℝ≥0∞) :
+    ∫⁻ x in U₁, ENNReal.ofReal |(fderiv ℝ f₁ x).det| * g (f₁ x) =
+      ∫⁻ x in U₂, ENNReal.ofReal |(fderiv ℝ f₂ x).det| * g (f₂ x) := by
+  calc
+    _ = ∫⁻ z in f₁ '' U₁, g z := by
+      symm
+      exact lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hU₁
+        (fun x _ => (hf₁ x).hasFDerivAt.hasFDerivWithinAt) hinj₁ g
+    _ = ∫⁻ z in f₂ '' U₂, g z := by rw [himage]
+    _ = _ := lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hU₂
+      (fun x _ => (hf₂ x).hasFDerivAt.hasFDerivWithinAt) hinj₂ g
+
+/-- Density on the common image of the spectral moment map, obtained from its chart inverse. -/
+private noncomputable def jacobiSpectralMomentMapDensity (n : ℕ)
+    (h : (Fin (n + 1) → ℝ) ×
+      ({i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) → ℝ≥0∞) :
+    (Fin (2 * n + 1) → ℝ) → ℝ≥0∞ := by
+  classical
+  exact fun z =>
+    if hz : z ∈ jacobiSpectralMomentMap n ''
+        (jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n) then
+      h ((jacobiSpectralCoordEquiv n).symm hz.choose) /
+        ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) hz.choose).det|
+    else 0
+
+private theorem jacobiSpectralMomentMapDensity_apply (n : ℕ)
+    (h : (Fin (n + 1) → ℝ) ×
+      ({i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) → ℝ≥0∞)
+    (y : Fin (2 * n + 1) → ℝ)
+    (hy : y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n) :
+    jacobiSpectralMomentMapDensity n h (jacobiSpectralMomentMap n y) =
+      h ((jacobiSpectralCoordEquiv n).symm y) /
+        ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| := by
+  classical
+  have hz : jacobiSpectralMomentMap n y ∈ jacobiSpectralMomentMap n ''
+      (jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n) := ⟨y, hy, rfl⟩
+  have hy' : hz.choose = y :=
+    injOn_jacobiSpectralMomentMap n hz.choose_spec.1 hy hz.choose_spec.2
+  simp only [jacobiSpectralMomentMapDensity, dite_eq_left hz, hy']
+
+private theorem jacobiSpectralMomentMap_abs_det_pos (n : ℕ)
+    (y : Fin (2 * n + 1) → ℝ)
+    (hy : y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n) :
+    0 < |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| := by
+  rcases hy with ⟨s, hs, rfl⟩
+  rcases s with ⟨lam, q'⟩
+  obtain ⟨hlam, hq'⟩ := mem_jacobiSpectralDomain_iff.mp hs
+  rw [abs_det_fderiv_jacobiSpectralMomentMap]
+  refine mul_pos (abs_pos.mpr (Finset.prod_ne_zero_iff.mpr fun k _ =>
+    (dirichletChart_pos hq' k).ne')) (Finset.prod_pos fun i _ => Finset.prod_pos fun j hj =>
+    pow_pos (sub_pos.mpr (hlam (Finset.mem_Ioi.mp hj))) 4)
+
+/-- The pointwise ratio of the two moment Jacobians is the Jacobi spectral-chart density. -/
+private theorem jacobiSpectralChart_jacobian_ratio (n : ℕ)
+    (p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)) (hp : p ∈ jacobiDomain n) :
+    |(fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n p)).det| /
+        |(fderiv ℝ (jacobiSpectralMomentMap n)
+          (jacobiSpectralCoordEquiv n (jacobiSpectralChart n p))).det| =
+      2 ^ n * (∏ k : Fin (n + 1), jacobiSpectralWeight p.1 p.2 k) /
+        ∏ j : Fin n, p.2 j := by
+  have hpb : ∀ j, 0 < p.2 j := mem_jacobiDomain_iff.mp hp
+  have hdetΦ : |(fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n p)).det| =
+      2 ^ n * ∏ j : Fin n, p.2 j ^ (4 * (n - j.val) - 1) := by
+    rw [det_fderiv_jacobiMomentMap]
+    exact abs_of_pos (mul_pos (pow_pos two_pos n)
+      (Finset.prod_pos fun j _ => pow_pos (hpb j) _))
+  have hdetG : |(fderiv ℝ (jacobiSpectralMomentMap n)
+      (jacobiSpectralCoordEquiv n (jacobiSpectralChart n p))).det| =
+      (∏ k : Fin (n + 1), jacobiSpectralWeight p.1 p.2 k) *
+        ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i,
+          (jacobiEigenvalues p.1 p.2 i - jacobiEigenvalues p.1 p.2 j) ^ 4 := by
+    rw [abs_det_fderiv_jacobiSpectralMomentMap]
+    simp_rw [dirichletChart_jacobiSpectralChart_snd hp, jacobiSpectralChart_fst]
+    rw [abs_of_pos (Finset.prod_pos fun k _ =>
+      jacobiSpectralWeight_pos (fun j => (hpb j).ne') k)]
+  rw [hdetΦ, hdetG]
+  exact jacobi_div_spectral_jacobian hpb
+
+/-- The ratio density and chart value agree pointwise after both maps are evaluated. -/
+private theorem jacobiSpectralChart_lintegrand_eq (n : ℕ)
+    (h : (Fin (n + 1) → ℝ) ×
+      ({i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) → ℝ≥0∞)
+    (g : (Fin (2 * n + 1) → ℝ) → ℝ≥0∞)
+    (hgG : ∀ y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
+      g (jacobiSpectralMomentMap n y) =
+        h ((jacobiSpectralCoordEquiv n).symm y) /
+          ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|)
+    (hGpos : ∀ y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
+      0 < |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|)
+    (p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)) (hp : p ∈ jacobiDomain n) :
+    ENNReal.ofReal |(fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n p)).det| *
+        g (jacobiMomentMap n (jacobiCoordEquiv n p)) =
+      ENNReal.ofReal (2 ^ n *
+        (∏ k : Fin (n + 1), jacobiSpectralWeight p.1 p.2 k) / ∏ j : Fin n, p.2 j) *
+        h (jacobiSpectralChart n p) := by
+  let s := jacobiSpectralChart n p
+  have hs : s ∈ jacobiSpectralDomain n := by
+    rw [← image_jacobiSpectralChart_jacobiDomain n]
+    exact ⟨p, hp, rfl⟩
+  have hys : jacobiSpectralCoordEquiv n s ∈
+      jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n := ⟨s, hs, rfl⟩
+  have hΦG : jacobiMomentMap n (jacobiCoordEquiv n p) =
+      jacobiSpectralMomentMap n (jacobiSpectralCoordEquiv n s) :=
+    (jacobiSpectralMomentMap_jacobiSpectralChart hp).symm
+  rw [hΦG, hgG _ hys, MeasurableEquiv.symm_apply_apply]
+  rw [div_eq_mul_inv, mul_left_comm, mul_comm (h s), ← div_eq_mul_inv,
+    ← ENNReal.ofReal_div_of_pos (hGpos _ hys),
+    jacobiSpectralChart_jacobian_ratio n p hp]
+
 /-- **Lebesgue integral change of variables between Jacobi and spectral chart coordinates**:
 for any `ℝ≥0∞`-valued function `h` on spectral chart coordinates, its integral over
 `jacobiSpectralDomain n` equals the weighted integral of `h ∘ jacobiSpectralChart n` over
@@ -543,75 +690,58 @@ theorem setLIntegral_jacobiDomain_eq_setLIntegral_jacobiSpectralDomain (n : ℕ)
     (measurableSet_jacobiDomain n)
   have hUS : MeasurableSet US := eS.measurableEmbedding.measurableSet_image.mpr
     (measurableSet_jacobiSpectralDomain n)
-  let g : (Fin (2 * n + 1) → ℝ) → ℝ≥0∞ := fun z =>
-    if hz : z ∈ jacobiSpectralMomentMap n '' US then
-      let y := hz.choose
-      h (eS.symm y) / ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|
-    else 0
+  let g := jacobiSpectralMomentMapDensity n h
   have hgG : ∀ y ∈ US, g (jacobiSpectralMomentMap n y) =
-      h (eS.symm y) / ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| := by
-    intro y hy
-    have hz : jacobiSpectralMomentMap n y ∈ jacobiSpectralMomentMap n '' US := ⟨y, hy, rfl⟩
-    have hy' : hz.choose = y := injOn_jacobiSpectralMomentMap n hz.choose_spec.1 hy hz.choose_spec.2
-    simp only [g, dite_eq_left hz, hy']
-  have hGpos : ∀ y ∈ US, 0 < |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| := by
-    rintro y ⟨⟨lam, q'⟩, hs, rfl⟩
-    obtain ⟨hlam, hq'⟩ := mem_jacobiSpectralDomain_iff.mp hs
-    rw [abs_det_fderiv_jacobiSpectralMomentMap]
-    refine mul_pos (abs_pos.mpr (Finset.prod_ne_zero_iff.mpr fun k _ =>
-      (dirichletChart_pos hq' k).ne')) (Finset.prod_pos fun i _ => Finset.prod_pos fun j hj =>
-      pow_pos (sub_pos.mpr (hlam (Finset.mem_Ioi.mp hj))) 4)
-  have hRHS : ∫⁻ z in jacobiSpectralMomentMap n '' US, g z =
+      h (eS.symm y) / ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| :=
+    jacobiSpectralMomentMapDensity_apply n h
+  have hGpos : ∀ y ∈ US, 0 < |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| :=
+    jacobiSpectralMomentMap_abs_det_pos n
+  have hRHS : ∫⁻ y in US,
+      ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| *
+        g (jacobiSpectralMomentMap n y) =
       ∫⁻ s in jacobiSpectralDomain n, h s ∂(volume.prod volume) := by
-    -- First change spectral-moment coordinates to the spectral chart coordinates.
-    rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hUS
-      (fun y _ => (differentiable_jacobiSpectralMomentMap n y).hasFDerivAt.hasFDerivWithinAt)
-      (injOn_jacobiSpectralMomentMap n) g]
-    have hcongr : ∫⁻ y in US,
-        ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| *
-            g (jacobiSpectralMomentMap n y) =
-        ∫⁻ y in US, h (eS.symm y) := by
-      refine setLIntegral_congr_fun hUS fun y hy => ?_
-      rw [hgG y hy, ENNReal.mul_div_cancel (ENNReal.ofReal_pos.mpr (hGpos y hy)).ne'
-        ENNReal.ofReal_ne_top]
-    rw [hcongr, ← (measurePreserving_jacobiSpectralCoordEquiv n).setLIntegral_comp_emb
-      eS.measurableEmbedding (fun y => h (eS.symm y)) (jacobiSpectralDomain n)]
-    simp [eS]
-  have hLHS : ∫⁻ z in jacobiMomentMap n '' UJ, g z =
+    calc
+      _ = ∫⁻ y in US, h (eS.symm y) := by
+        refine setLIntegral_congr_fun hUS fun y hy => ?_
+        rw [hgG y hy]
+        exact ENNReal.mul_div_cancel (ENNReal.ofReal_pos.mpr (hGpos y hy)).ne'
+          ENNReal.ofReal_ne_top
+      _ = _ := by
+        rw [← (measurePreserving_jacobiSpectralCoordEquiv n).setLIntegral_comp_emb
+          eS.measurableEmbedding (fun y => h (eS.symm y)) (jacobiSpectralDomain n)]
+        simp [eS]
+  have hLHS : ∫⁻ y in UJ,
+      ENNReal.ofReal |(fderiv ℝ (jacobiMomentMap n) y).det| *
+        g (jacobiMomentMap n y) =
       ∫⁻ p in jacobiDomain n,
         ENNReal.ofReal (2 ^ n * (∏ k : Fin (n + 1), jacobiSpectralWeight p.1 p.2 k) /
           ∏ j : Fin n, p.2 j) * h (jacobiSpectralChart n p) ∂(volume.prod volume) := by
-    -- Then change Jacobi-moment coordinates back to the Jacobi chart and compare the two Jacobians.
-    rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hUJ
-      (fun x _ => (differentiable_jacobiMomentMap n x).hasFDerivAt.hasFDerivWithinAt)
-      (injOn_jacobiMomentMap n) g,
-      ← (measurePreserving_jacobiCoordEquiv n).setLIntegral_comp_emb eJ.measurableEmbedding
-        (fun x => ENNReal.ofReal |(fderiv ℝ (jacobiMomentMap n) x).det| *
-          g (jacobiMomentMap n x)) (jacobiDomain n)]
-    refine setLIntegral_congr_fun (measurableSet_jacobiDomain n) fun p hp => ?_
-    have hpb : ∀ j, 0 < p.2 j := mem_jacobiDomain_iff.mp hp
-    let s := jacobiSpectralChart n p
-    have hs : s ∈ jacobiSpectralDomain n := by
-      rw [← image_jacobiSpectralChart_jacobiDomain n]; exact ⟨p, hp, rfl⟩
-    have hys : eS s ∈ US := ⟨s, hs, rfl⟩
-    have hΦG : jacobiMomentMap n (eJ p) = jacobiSpectralMomentMap n (eS s) :=
-      (jacobiSpectralMomentMap_jacobiSpectralChart hp).symm
-    rw [hΦG, hgG (eS s) hys, MeasurableEquiv.symm_apply_apply]
-    have hdetΦ : |(fderiv ℝ (jacobiMomentMap n) (eJ p)).det| =
-        2 ^ n * ∏ j : Fin n, p.2 j ^ (4 * (n - j.val) - 1) := by
-      rw [det_fderiv_jacobiMomentMap]
-      exact abs_of_pos (mul_pos (pow_pos two_pos n) (Finset.prod_pos fun j _ => pow_pos (hpb j) _))
-    have hdetG : |(fderiv ℝ (jacobiSpectralMomentMap n) (eS s)).det| =
-        (∏ k : Fin (n + 1), jacobiSpectralWeight p.1 p.2 k) *
-          ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i,
-            (jacobiEigenvalues p.1 p.2 i - jacobiEigenvalues p.1 p.2 j) ^ 4 := by
-      rw [abs_det_fderiv_jacobiSpectralMomentMap]
-      simp_rw [dirichletChart_jacobiSpectralChart_snd hp, jacobiSpectralChart_fst]
-      rw [abs_of_pos (Finset.prod_pos fun k _ => jacobiSpectralWeight_pos (fun j => (hpb j).ne') k)]
-    rw [div_eq_mul_inv, mul_left_comm, mul_comm (h s), ← div_eq_mul_inv,
-      ← ENNReal.ofReal_div_of_pos (hGpos (eS s) hys), hdetΦ, hdetG,
-      jacobi_div_spectral_jacobian hpb]
-  rw [← hLHS, ← hRHS, image_jacobiMomentMap_eq_image_jacobiSpectralMomentMap n]
+    calc
+      _ = ∫⁻ y in UJ,
+          ENNReal.ofReal (2 ^ n *
+            (∏ k : Fin (n + 1), jacobiSpectralWeight (eJ.symm y).1 (eJ.symm y).2 k) /
+              ∏ j : Fin n, (eJ.symm y).2 j) *
+            h (jacobiSpectralChart n (eJ.symm y)) := by
+        refine setLIntegral_congr_fun hUJ fun y hy => ?_
+        rcases hy with ⟨p, hp, rfl⟩
+        simpa [eJ] using jacobiSpectralChart_lintegrand_eq n h g hgG hGpos p hp
+      _ = _ := by
+        rw [← (measurePreserving_jacobiCoordEquiv n).setLIntegral_comp_emb
+          eJ.measurableEmbedding (fun y =>
+            ENNReal.ofReal (2 ^ n *
+              (∏ k : Fin (n + 1), jacobiSpectralWeight (eJ.symm y).1 (eJ.symm y).2 k) /
+                ∏ j : Fin n, (eJ.symm y).2 j) *
+              h (jacobiSpectralChart n (eJ.symm y))) (jacobiDomain n)]
+        simp [eJ]
+  have himage : jacobiMomentMap n '' UJ = jacobiSpectralMomentMap n '' US := by
+    simpa [UJ, US, eJ, eS] using image_jacobiMomentMap_eq_image_jacobiSpectralMomentMap n
+  have hBetween := lintegral_eq_of_same_image
+    (f₁ := jacobiMomentMap n) (f₂ := jacobiSpectralMomentMap n)
+    (U₁ := UJ) (U₂ := US) hUJ hUS
+    (fun x => differentiable_jacobiMomentMap n x)
+    (fun x => differentiable_jacobiSpectralMomentMap n x)
+    (injOn_jacobiMomentMap n) (injOn_jacobiSpectralMomentMap n) himage g
+  rw [← hLHS, hBetween, hRHS]
 
 /-- **Change of variables for the Jacobi spectral chart**: pushing forward Lebesgue measure on
 `jacobiDomain n` weighted by `2 ^ n * (∏ k, q k) / (∏ j, b j)` along `jacobiSpectralChart n`

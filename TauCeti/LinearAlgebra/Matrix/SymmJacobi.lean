@@ -173,8 +173,9 @@ theorem symmJacobi_pow_apply_eq_zero_of_lt [Semiring R] (a : Fin (n + 1) → R) 
       · rw [symmJacobi_pow_apply_eq_zero_of_lt a b m hjm, mul_zero]
       · rw [symmJacobi_apply_eq_zero_of_add_one_lt_left a b (by omega), zero_mul]
 
-/-- The leading entry `(J ^ i) i 0` of the `i`-th Krylov vector is `∏_{j < i} b j`. -/
-theorem symmJacobi_pow_apply_zero_self [CommSemiring R] (a : Fin (n + 1) → R) (b : Fin n → R)
+/-- The entry `(i, 0)` of `J ^ i` is `∏_{j < i} b j`. -/
+theorem symmJacobi_pow_val_apply_self_zero [CommSemiring R] (a : Fin (n + 1) → R)
+    (b : Fin n → R)
     (i : Fin (n + 1)) :
     (symmJacobi a b ^ i.val) i 0 =
       ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < i.val), b j := by
@@ -185,11 +186,7 @@ theorem symmJacobi_pow_apply_zero_self [CommSemiring R] (a : Fin (n + 1) → R) 
       · rw [symmJacobi_apply_succ_castSucc]
         have hcast : k.castSucc.val = k.val := Fin.val_castSucc k
         rw [← hcast, ih, hcast]
-        have hfilt : Finset.univ.filter (fun j : Fin n => j.val < k.val + 1) =
-            insert k (Finset.univ.filter (fun j : Fin n => j.val < k.val)) := by
-          ext j
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
-          omega
+        have hfilt := Fin.filter_univ_val_lt_succ_eq_insert k
         have hk_not : k ∉ Finset.univ.filter (fun j : Fin n => j.val < k.val) := by simp
         rw [hfilt, Finset.prod_insert hk_not]
       · intro j _ hjk
@@ -219,7 +216,7 @@ theorem isUpperTriangular_jacobiKrylovMatrix [Semiring R] (a : Fin (n + 1) → R
 theorem det_jacobiKrylovMatrix [CommRing R] (a : Fin (n + 1) → R) (b : Fin n → R) :
     (jacobiKrylovMatrix a b).det = ∏ j : Fin n, b j ^ (n - j.val) := by
   rw [Matrix.det_of_isUpperTriangular (isUpperTriangular_jacobiKrylovMatrix a b)]
-  simp only [jacobiKrylovMatrix, of_apply, symmJacobi_pow_apply_zero_self]
+  simp only [jacobiKrylovMatrix, of_apply, symmJacobi_pow_val_apply_self_zero]
   simpa using Fin.prod_prefix_pow_succ b 1
 
 /-- Entrywise expansion of `(J ^ (m + 1)) i j` using the tridiagonal structure of `J`. -/

@@ -58,7 +58,7 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   determinant.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
   the determinant of its consecutive row differences on the remaining columns.
-* `Matrix.det_eq_neg_one_pow_mul_entry_mul_det_succAbove`: the cofactor expansion for a
+* `Matrix.det_eq_neg_one_pow_mul_elem_mul_det_submatrix_succAbove`: the cofactor expansion for a
   row supported at one column.
 * `Matrix.det_eq_det_of_sum_row_eq_one`: a square matrix whose rows sum to `1` has the determinant
   of the differences of its rows with the first row on the remaining columns.
@@ -101,8 +101,8 @@ public section
 
 namespace Matrix
 
-/-- A row supported at one column reduces the determinant to its entry times a signed minor. -/
-theorem det_eq_neg_one_pow_mul_entry_mul_det_succAbove {R : Type*} [CommRing R] {N : ℕ}
+/-- A row supported at one column reduces the determinant to its element times a signed minor. -/
+theorem det_eq_neg_one_pow_mul_elem_mul_det_submatrix_succAbove {R : Type*} [CommRing R] {N : ℕ}
     (A : Matrix (Fin (N + 1)) (Fin (N + 1)) R) (i j : Fin (N + 1))
     (hzero : ∀ c, c ≠ j → A i c = 0) :
     A.det = (-1) ^ (i.val + j.val) * A i j *

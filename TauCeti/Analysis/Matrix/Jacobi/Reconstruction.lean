@@ -310,7 +310,7 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
       exact (congrFun hvk_col i).symm
     have horth : (Qᵀ)ᴴ * Qᵀ = 1 := by
       simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hQQT
-    simpa only [hvk_eq] using Matrix.norm_toLp_col_of_conjTranspose_mul_self horth k
+    simpa only [hvk_eq] using Matrix.norm_toLp_col_eq_one_of_conjTranspose_mul_self horth k
   have hvk_eig : symmJacobi a b *ᵥ ⇑vk = jacobiEigenvalues a b k • ⇑vk := by
     rw [hlam_eq, hJeq]
     rw [← mulVec_mulVec, hQvk, ← mulVec_mulVec, Matrix.diagonal_mulVec_single, mul_one]

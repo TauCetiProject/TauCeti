@@ -136,6 +136,14 @@ theorem prod_filter_val_Ico_eq_mul_prod_succ_bot {M : Type*} [CommMonoid M] {n :
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
   omega
 
+/-- The indices below `k.val + 1` consist of `k` and the indices below `k.val`. -/
+theorem filter_univ_val_lt_succ_eq_insert {n : ℕ} (k : Fin n) :
+    Finset.univ.filter (fun j : Fin n => j.val < k.val + 1) =
+      insert k (Finset.univ.filter (fun j : Fin n => j.val < k.val)) := by
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
+  omega
+
 /-- Collect the factors in a product of powered prefixes, including the full prefix. -/
 theorem prod_prefix_pow_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) (p : ℕ) :
     ∏ k : Fin (n + 1),

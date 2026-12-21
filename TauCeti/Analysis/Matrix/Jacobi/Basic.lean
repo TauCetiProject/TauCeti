@@ -374,6 +374,7 @@ theorem jacobiSpectralWeight_eq_sq_eigenvector {a : Fin (n + 1) → ℝ} {b : Fi
   have hlin : v 0 • ⇑u = u 0 • ⇑v := by
     obtain ⟨a', b', hb', hmatrix⟩ := exists_symmJacobi_eq_jacobiMatrix hb
     let E := Module.End.eigenspace (symmJacobi a b).mulVecLin (jacobiEigenvalues a b k)
+    -- Generalize the matrix before substituting it, so the eigenspace instances change with it.
     have hdim' (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)
         (hM : M = jacobiMatrix b' a' (fun i ↦ b' (i - 1)) (n + 1)) :
         Module.finrank ℝ (Module.End.eigenspace M.mulVecLin (jacobiEigenvalues a b k)) ≤ 1 := by
