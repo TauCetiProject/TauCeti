@@ -124,6 +124,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
 * `IsDedekindDomain.HeightOneSpectrum.finite_residueField`: this residue field is finite over a
   Dedekind domain with finite quotients.
 * `IsDedekindDomain.HeightOneSpectrum.one_lt_absNorm`: in that case the norm is greater than one.
+* `TauCeti.finprod_mem_absNorm_pos`: so the product of the norms of the height-one primes in any
+  set, cast into a strict ordered semiring, is positive.
 * `Ideal.absNormFiber`: the finite set of nonzero ideals of a given norm in a Dedekind domain with
   finite quotients, with membership `Ideal.mem_absNormFiber` and set coercion
   `Ideal.coe_absNormFiber`. The fibre at zero is empty and the fibre at one contains the unit ideal.
@@ -742,6 +744,20 @@ theorem one_lt_absNorm [Ring.HasFiniteQuotients R] (P : HeightOneSpectrum R) :
   exact Finite.one_lt_card
 
 end IsDedekindDomain.HeightOneSpectrum
+
+namespace TauCeti
+
+open IsDedekindDomain in
+/-- In a Dedekind domain with finite quotients, the product of the absolute norms of the
+height-one primes in any set `S`, cast into a strict ordered semiring, is positive. -/
+theorem finprod_mem_absNorm_pos {R : Type*} [CommRing R] [IsDedekindDomain R]
+    [Ring.HasFiniteQuotients R] {α : Type*} [CommSemiring α] [PartialOrder α]
+    [IsStrictOrderedRing α] (S : Set (HeightOneSpectrum R)) :
+    0 < ∏ᶠ v ∈ S, (Ideal.absNorm v.asIdeal : α) :=
+  finprod_mem_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos)
+    fun v _ ↦ Nat.cast_pos.2 v.one_lt_absNorm.pos
+
+end TauCeti
 
 namespace Ideal
 
