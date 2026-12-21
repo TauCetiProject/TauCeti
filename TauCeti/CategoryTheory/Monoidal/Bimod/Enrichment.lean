@@ -7,15 +7,18 @@ module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
 public import Mathlib.CategoryTheory.Monoidal.Bimod
 public import Mathlib.CategoryTheory.Monoidal.Linear
-public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Module.Submodule.EqLocus
 
 /-! # Native additive and scalar structures on internal bimodules
 
-Both outer equivariance equations define an additive subgroup and scalar submodule of
+Both outer equivariance equations define a scalar submodule of
 ambient carrier morphisms. Only tensoring on the left by A.X and on the right
 by B.X is required to preserve addition and scalars. The native Bimod category
 and Hom structure are retained.
+
+The Preadditive and Linear instances and the carrier-operation, forget_additive,
+and forget_linear API follow the corresponding section of
+Mathlib.CategoryTheory.Action.Limits (Action.add_hom through Action.forget_linear).
 -/
 public section
 noncomputable section
@@ -26,44 +29,50 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
   [Preadditive C] {A B : Mon C}
   [(tensorLeft A.X).Additive] [(tensorRight B.X).Additive]
 
-/-- Actual carrier morphisms equivariant for both outer actions form an additive subgroup. -/
-def homAddSubgroup (M N : Bimod A B) : AddSubgroup (M.X ⟶ N.X) :=
-  (AddMonoidHom.eqLocus (Preadditive.leftComp N.X M.actLeft)
-    ((Preadditive.rightComp (A.X ⊗ M.X) N.actLeft).comp
-      (tensorLeft A.X).mapAddHom)) ⊓
-  (AddMonoidHom.eqLocus (Preadditive.leftComp N.X M.actRight)
-    ((Preadditive.rightComp (M.X ⊗ B.X) N.actRight).comp
-      (tensorRight B.X).mapAddHom))
+section ScalarSubmodule
+variable (R : Type*) [Semiring R] [Linear R C]
+  [(tensorLeft A.X).Linear R] [(tensorRight B.X).Linear R]
 
-/-- Membership means equivariance for both outer actions. -/
-@[simp] theorem mem_homAddSubgroup {M N : Bimod A B} (g : M.X ⟶ N.X) :
-    g ∈ homAddSubgroup M N ↔
+/-- Actual doubly equivariant carrier morphisms form a scalar submodule. -/
+def homSubmodule (M N : Bimod A B) : Submodule R (M.X ⟶ N.X) :=
+  (LinearMap.eqLocus (Linear.leftComp R N.X M.actLeft)
+    ((Linear.rightComp R (A.X ⊗ M.X) N.actLeft).comp
+      ((tensorLeft A.X).mapLinearMap R))) ⊓
+  (LinearMap.eqLocus (Linear.leftComp R N.X M.actRight)
+    ((Linear.rightComp R (M.X ⊗ B.X) N.actRight).comp
+      ((tensorRight B.X).mapLinearMap R)))
+
+/-- Membership in the scalar submodule means equivariance for both outer actions. -/
+@[simp] theorem mem_homSubmodule {M N : Bimod A B} (g : M.X ⟶ N.X) :
+    g ∈ homSubmodule R M N ↔
       M.actLeft ≫ g = (A.X ◁ g) ≫ N.actLeft ∧
         M.actRight ≫ g = (g ▷ B.X) ≫ N.actRight := by rfl
 
-/-- A native bimodule morphism belongs to the equivariant carrier subgroup. -/
-theorem Hom.hom_mem_homAddSubgroup {M N : Bimod A B} (f : M ⟶ N) :
-    f.hom ∈ homAddSubgroup M N := (mem_homAddSubgroup f.hom).mpr
+/-- A native bimodule morphism belongs to the equivariant scalar submodule. -/
+theorem Hom.hom_mem_homSubmodule {M N : Bimod A B} (f : M ⟶ N) :
+    f.hom ∈ homSubmodule R M N := (mem_homSubmodule R f.hom).mpr
   ⟨f.left_act_hom, f.right_act_hom⟩
 
-/-- Native bimodule morphisms are exactly the doubly equivariant carrier subgroup. -/
-def homAddSubgroupEquiv (M N : Bimod A B) : (M ⟶ N) ≃ homAddSubgroup M N where
+/-- Native bimodule morphisms are exactly the doubly equivariant scalar submodule. -/
+def homSubmoduleEquiv (M N : Bimod A B) : (M ⟶ N) ≃ homSubmodule R M N where
   toFun f := ⟨f.hom, f.left_act_hom, f.right_act_hom⟩
   invFun f := ⟨f.val, f.property.1, f.property.2⟩
   left_inv _f := hom_ext _ _ rfl
   right_inv _f := Subtype.ext rfl
 
 /-- The hom bijection retains the actual carrier morphism. -/
-@[simp] theorem homAddSubgroupEquiv_apply {M N : Bimod A B} (f : M ⟶ N) :
-    (homAddSubgroupEquiv M N f).val = f.hom := by rfl
+@[simp] theorem homSubmoduleEquiv_apply {M N : Bimod A B} (f : M ⟶ N) :
+    (homSubmoduleEquiv R M N f).val = f.hom := by rfl
 
 /-- The inverse hom bijection retains the equivariant carrier morphism. -/
-@[simp] theorem homAddSubgroupEquiv_symm_apply_hom {M N : Bimod A B}
-    (f : homAddSubgroup M N) : ((homAddSubgroupEquiv M N).symm f).hom = f.val := by rfl
+@[simp] theorem homSubmoduleEquiv_symm_apply_hom {M N : Bimod A B}
+    (f : homSubmodule R M N) : ((homSubmoduleEquiv R M N).symm f).hom = f.val := by rfl
+
+end ScalarSubmodule
 
 /-- Additive enrichment on the existing native bimodule category. -/
 instance preadditive : Preadditive (Bimod A B) where
-  homGroup M N := (homAddSubgroupEquiv M N).addCommGroup
+  homGroup M N := (homSubmoduleEquiv ℤ M N).addCommGroup
   add_comp _ _ _ f g h := by
     apply hom_ext
     exact Preadditive.add_comp _ _ _ f.hom g.hom h.hom
@@ -101,31 +110,11 @@ instance forget_additive : (forget (A := A) (B := B)).Additive where
 variable (R : Type*) [Semiring R] [Linear R C]
   [(tensorLeft A.X).Linear R] [(tensorRight B.X).Linear R]
 
-/-- Actual doubly equivariant carrier morphisms form a scalar submodule. -/
-def homSubmodule (M N : Bimod A B) : Submodule R (M.X ⟶ N.X) :=
-  (LinearMap.eqLocus (Linear.leftComp R N.X M.actLeft)
-    ((Linear.rightComp R (A.X ⊗ M.X) N.actLeft).comp
-      ((tensorLeft A.X).mapLinearMap R))) ⊓
-  (LinearMap.eqLocus (Linear.leftComp R N.X M.actRight)
-    ((Linear.rightComp R (M.X ⊗ B.X) N.actRight).comp
-      ((tensorRight B.X).mapLinearMap R)))
-
-/-- Membership in the scalar submodule means equivariance for both outer actions. -/
-@[simp] theorem mem_homSubmodule {M N : Bimod A B} (g : M.X ⟶ N.X) :
-    g ∈ homSubmodule R M N ↔
-      M.actLeft ≫ g = (A.X ◁ g) ≫ N.actLeft ∧
-        M.actRight ≫ g = (g ▷ B.X) ≫ N.actRight := by rfl
-
-/-- A native bimodule morphism belongs to the equivariant scalar submodule. -/
-theorem Hom.hom_mem_homSubmodule {M N : Bimod A B} (f : M ⟶ N) :
-    f.hom ∈ homSubmodule R M N := (mem_homSubmodule R f.hom).mpr
-  ⟨f.left_act_hom, f.right_act_hom⟩
-
 /-- The additive native hom bijection into its actual scalar submodule. -/
 def homSubmoduleAddEquiv (M N : Bimod A B) :
     (M ⟶ N) ≃+ homSubmodule R M N where
-  toEquiv := homAddSubgroupEquiv M N
-  map_add' _ _ := by rfl
+  toEquiv := homSubmoduleEquiv R M N
+  map_add' f g := Subtype.ext (by simp)
 
 /-- The scalar hom bijection retains the actual carrier morphism. -/
 @[simp] theorem homSubmoduleAddEquiv_apply {M N : Bimod A B} (f : M ⟶ N) :
@@ -154,10 +143,5 @@ instance linear : Linear R (Bimod A B) where
 /-- The existing bimodule forgetful functor preserves scalars. -/
 instance forget_linear : (forget (A := A) (B := B)).Linear R where
   map_smul := by intros; rfl
-
-/-- Over a ring, the scalar submodule has the same additive carrier subgroup. -/
-@[simp] theorem homSubmodule_toAddSubgroup (R : Type*) [Ring R] [Linear R C]
-    [(tensorLeft A.X).Linear R] [(tensorRight B.X).Linear R] (M N : Bimod A B) :
-    (homSubmodule R M N).toAddSubgroup = homAddSubgroup M N := by rfl
 
 end Bimod
