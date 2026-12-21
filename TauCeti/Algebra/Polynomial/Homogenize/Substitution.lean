@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-public import TauCeti.Algebra.Ring.CayleyChart
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 
 /-!
@@ -253,26 +252,20 @@ theorem aeval_homogSubst_of_eq_mul {A : Type*} [Semiring A] [Algebra R A]
     have h := (Commute.all (C (M 1 0) * X + C (M 1 1)) (C (M 0 0) * X + C (M 0 1))).map
       (aeval (R := R) x)
     simpa only [map_add, map_mul, aeval_C, aeval_X, hxy] using h
-  have hpow : ∀ k m, k ≤ m → (d * y) ^ k * d ^ (m - k) = d ^ m * y ^ k := by
-    intro k
+  have hpow : ∀ k, (d * y) ^ k = d ^ k * y ^ k := fun k ↦ by
     induction k with
-    | zero => intro m _; simp
+    | zero => simp
     | succ k ih =>
-      rintro (_ | m) hkm
-      · exact absurd hkm (Nat.not_succ_le_zero k)
-      · calc (d * y) ^ (k + 1) * d ^ (m + 1 - (k + 1))
-            = (d * y) * ((d * y) ^ k * d ^ (m - k)) := by
-              rw [Nat.succ_sub_succ, pow_succ', mul_assoc]
-          _ = (d * y) * (d ^ m * y ^ k) := by rw [ih m (Nat.le_of_succ_le_succ hkm)]
-          _ = (d ^ m * (d * y)) * y ^ k := by rw [← mul_assoc, ← (hcomm.pow_left m).eq]
-          _ = d ^ (m + 1) * y ^ (k + 1) := by
-              rw [← mul_assoc (d ^ m), ← pow_succ, mul_assoc, ← pow_succ']
+      rw [pow_succ', ih, ← mul_assoc, (hcomm.pow_left k).symm.eq, ← mul_assoc (d ^ k),
+        ← pow_succ, mul_assoc, ← pow_succ']
   rw [homogSubst_eq_sum, map_sum, aeval_def,
     eval₂_eq_sum_range' (algebraMap R A) (Nat.lt_succ_of_le hp), Finset.mul_sum]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   simp only [map_mul, map_pow, map_add, aeval_C, aeval_X, hxy]
-  rw [hpow k n (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)), ← mul_assoc,
-    Algebra.commutes (p.coeff k) (d ^ n), mul_assoc]
+  rw [(hcomm.pow_pow (n - k) k).symm.eq, hpow k,
+    ← mul_assoc (d ^ (n - k)), ← pow_add,
+    Nat.sub_add_cancel (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)),
+    ← mul_assoc, Algebra.commutes (p.coeff k) (d ^ n), mul_assoc]
 
 /-- Evaluating the homogeneous substitution of `p` of degree at most `n` at `x` in an `R`-algebra
 `A` where `M₁₀ x + M₁₁` is a unit gives
@@ -364,28 +357,6 @@ theorem X_sub_C_mul_homogSubst (g : R[X]) (r : R) (M : Matrix (Fin 2) (Fin 2) R)
   rw [(monic_X_sub_C r).natDegree_mul' hg, natDegree_X_sub_C,
     mul_homogSubst _ _ (natDegree_X_sub_C r).le le_rfl, X_sub_C_homogSubst]
 
-/-- For `a` in an `R`-algebra `A` with `IsUnit (1 - a)` and `p : R[X]` with `p.natDegree ≤ n`,
-evaluating `p.homogSubst n !![1, -1; 1, 1]` at the Cayley transform
-`V = TauCeti.cayleyCoord 1 (-a)` gives `(1 + V) ^ n * aeval a p`. -/
-theorem aeval_cayleyCoord_one_neg_homogSubst {A : Type*} [Ring A] [Algebra R A]
-    {a : A} (ha : IsUnit (1 - a)) {n : ℕ} {p : R[X]} (hp : p.natDegree ≤ n) :
-    aeval (TauCeti.cayleyCoord (1 : A) (-a)) (p.homogSubst n !![1, -1; 1, 1]) =
-      (1 + TauCeti.cayleyCoord (1 : A) (-a)) ^ n * aeval a p := by
-  set V : A := TauCeti.cayleyCoord (1 : A) (-a)
-  have hu1 : IsUnit ((1 : A) + (-a)) := by rwa [← sub_eq_add_neg]
-  have h1V : (1 + V) * (1 - a) = 2 := by
-    simpa [V, ← sub_eq_add_neg] using TauCeti.one_add_cayleyCoord_mul_add hu1
-  have hV : V * (1 - a) = 1 + a := by
-    simpa [V, ← sub_eq_add_neg, sub_neg_eq_add] using TauCeti.cayleyCoord_mul_add hu1
-  have hcomm_a : Commute (1 - a) a := (Commute.one_left a).sub_left (Commute.refl a)
-  have hxy : V - 1 = (1 + V) * a := by
-    refine ha.mul_left_inj.mp ?_
-    rw [sub_mul, one_mul, hV, mul_assoc, hcomm_a.symm.eq, ← mul_assoc, h1V, two_mul]
-    abel
-  simpa [V, sub_eq_add_neg, add_comm V 1] using
-    aeval_homogSubst_of_eq_mul (A := A) (x := V) (y := a) hp !![(1 : R), -1; 1, 1]
-      (by simpa [sub_eq_add_neg, add_comm V 1] using hxy)
-
 end CommRing
 
 section Semifield
@@ -400,14 +371,7 @@ theorem eval_homogSubst {p : K[X]} {n : ℕ} (hp : p.natDegree ≤ n)
     (M : Matrix (Fin 2) (Fin 2) K) {x : K} (hx : M 1 0 * x + M 1 1 ≠ 0) :
     (p.homogSubst n M).eval x =
       (M 1 0 * x + M 1 1) ^ n * p.eval ((M 0 0 * x + M 0 1) / (M 1 0 * x + M 1 1)) := by
-  have h : (fun i => aeval x
-      (![C (M 0 0) * X + C (M 0 1), C (M 1 0) * X + C (M 1 1)] i)) =
-      ![M 0 0 * x + M 0 1, M 1 0 * x + M 1 1] := by
-    ext i
-    fin_cases i <;> simp
-  rw [homogSubst_eq_aeval, ← coe_aeval_eq_eval, ← AlgHom.comp_apply, MvPolynomial.comp_aeval, h,
-    MvPolynomial.aeval_eq_eval, eval_homogenize hp _ (by simpa using hx)]
-  simp [mul_comm]
+  simpa [div_eq_mul_inv, Ring.inverse_eq_inv'] using aeval_homogSubst (A := K) hp M hx.isUnit
 
 end Semifield
 
