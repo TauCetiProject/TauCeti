@@ -22,8 +22,8 @@ import TauCeti.Algebra.Ring.SquareZero
 Let `𝔸` be a normed `𝕜`-algebra, `σ : Z → Z` a spatial shift, and `A B : Z → E → 𝔸` families
 depending on a parameter in a normed `𝕜`-space `E`. Suppose
 `A z t * B z t = B (σ z) t * C` near `s` for a constant `C`, and `B z` and `B (σ z)` are
-differentiable at `s`. If both frame values are invertible, cancellation in this horizontal
-equation gives differentiability of `A z` at `s` and the continuous-time `q`-Lax equation
+differentiable at `s`. If both frame values are invertible, the horizontal equation determines
+the derivative of `A z` at `s` by the continuous-time `q`-Lax formula
 
 `∂ᵥ A(z, s) = Ω(σ z, s) v * A(z, s) - A(z, s) * Ω(z, s) v`,
 
@@ -34,7 +34,8 @@ This file proves:
   and its compatibility with parameter pullback;
 * rationality in the spectral variable `z` of the right Maurer–Cartan form for a ratio
   `p(z, s)⁻¹ • P(z, s)` of polynomial families in `z` with differentiable coefficients in `s`
-  (`map_eval_rationalRightMaurerCartan` and `rationalRightMaurerCartan_eq_mul_inv_sub`);
+  (`differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq` and
+  `rationalRightMaurerCartan_eq_mul_inv_sub`);
 * concrete rank-one `q = 1/2` and noncommuting `2 × 2` zero-curvature witnesses.
 -/
 
@@ -54,8 +55,9 @@ variable {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGrou
 
 /-- **Continuous-time `q`-Lax equation**: suppose `B₁` and `B₂` are differentiable
 at `s`, and `B₁ s` and `B₂ s` are invertible. If `A t * B₁ t = B₂ t * C` near `s`
-for a constant `C`, the equation implies differentiability of `A` at `s`. Its derivative is
-determined by `A s` and the right Maurer–Cartan forms of `B₁` and `B₂`. -/
+for a constant `C`, the derivative of `A` at `s` is determined by `A s` and the right
+Maurer–Cartan forms of `B₁` and `B₂`.
+See `DifferentiableAt.and_fderiv_eq_of_eventuallyEq_mul_right` for differentiability of `A`. -/
 theorem _root_.DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul {A B₁ B₂ : E → 𝔸} {C : 𝔸}
     {s : E}
     (hB : DifferentiableAt 𝕜 B₁ s)
@@ -243,7 +245,8 @@ private theorem rationalRightMaurerCartan_eval_entry (p dp : 𝕜) (P dP : Matri
 polynomial `p, P` in `z` whose coefficients are differentiable at `s`, at every `z` where
 `p(z, s) ≠ 0` and `det P(z, s) ≠ 0`, `B z` is differentiable and invertible at `s`, and its
 right Maurer–Cartan form equals the evaluation of `rationalRightMaurerCartan` at `z`. -/
-theorem map_eval_rationalRightMaurerCartan {d m : ℕ} (p_c : Fin d → E → 𝕜)
+theorem differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq
+    {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) {s : E} {z : 𝕜}
     (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
     (hP_diff : ∀ k, DifferentiableAt 𝕜 (P_c k) s)

@@ -63,7 +63,7 @@ theorem IsPairTrivialized.horizontal_div {σ : R →+* R} {A B : S → GL (Fin n
       (Matrix.map_inv_mul_eq_mul_inv σ (h.horizontal s).symm) (h.horizontal s').symm
 
 /-- The trivialization gauges the base system to the system at each point. -/
-theorem IsPairTrivialized.gaugeAt {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
+theorem IsPairTrivialized.gauge_eq {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (s : S) :
     (⟨n, A s₀⟩ : MatrixDifferenceSystem σ).gauge (B s) = ⟨n, A s⟩ := by
   suffices Units.map (RingHom.mapMatrix (m := Fin n) σ :
@@ -78,7 +78,7 @@ trivialized family. Exposed so that `toFunctor.obj a` computes definitionally to
     (h : IsPairTrivialized σ A B s₀) : Codiscrete S ⥤ MatrixDifferenceSystem σ :=
   ((Functor.const (Codiscrete S)).obj (⟨n, A s₀⟩ : MatrixDifferenceSystem σ)).copyObj
     (fun a ↦ ⟨n, A a.as⟩) fun a ↦
-      (⟨n, A s₀⟩ : MatrixDifferenceSystem σ).gaugeIso (B a.as) ≪≫ eqToIso (h.gaugeAt a.as)
+      (⟨n, A s₀⟩ : MatrixDifferenceSystem σ).gaugeIso (B a.as) ≪≫ eqToIso (h.gauge_eq a.as)
 
 /-- The object image of `IsPairTrivialized.toFunctor`. -/
 @[simp]
