@@ -12,10 +12,12 @@ public import TauCeti.RepresentationTheory.Species.Necessity.Vectors
 /-!
 # Reflection of the set of indecomposable dimension vectors
 
-An adjunction identifies the vectors other than the two exceptional simples.
-In particular the number of distinct dimension vectors is unchanged. This
-comparison needs no finiteness hypothesis and allows different objects of
-the same dimension.
+Sink reflection identifies the indecomposable dimension vectors with the
+sink simple removed on one side and the source simple removed on the other.
+The sink has index zero and the source has the last index in the finite case.
+A vector of index one has slope equal to the dimension multiplier.
+The cardinality comparison is proved in `Necessity.Order` by
+`ncard_of_image_sinkReflection`.
 -/
 
 public section

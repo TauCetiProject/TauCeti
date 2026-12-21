@@ -95,7 +95,7 @@ theorem isDimensionSequence_take_ncard (h : IsReflectionSequence F l)
     IsDimensionSequence (l.take (indecomposableVectors F).ncard) := by
   refine isDimensionSequence_take_of_hits (h.sinkReflections_take_source hf hl)
     (h.sinkReflections_take_neg_sink hf hl) fun i hi ↦ ?_
-  obtain ⟨v, he⟩ := (h.bijective_branchIndex hf hl).2 ⟨i, hi⟩
+  obtain ⟨v, he⟩ := (h.branchIndex_bijective hf hl).2 ⟨i, hi⟩
   have he' : branchIndex (indecomposableVectors F) v = i := congrArg Fin.val he
   refine ⟨v, nonneg_of_mem_indecomposableVectors v.property, ?_⟩
   rw [← he']

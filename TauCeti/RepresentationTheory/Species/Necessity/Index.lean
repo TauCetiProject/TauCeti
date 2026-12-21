@@ -11,8 +11,8 @@ public import TauCeti.RepresentationTheory.Species.Necessity.Reflection
 /-!
 # The position of an indecomposable under successive reflections
 
-For a finite set of indecomposable dimensions, the number of strict predecessors
-of a vector counts how many reflections take it to the sink. Since each integral
+For a finite set of indecomposable dimensions, a vector with `i` strict predecessors
+reaches the sink after the first `i` reflections of a sufficiently long list. Since each integral
 reflection is injective, this index separates vectors even when distinct rays
 have not been established in advance.
 -/
@@ -37,8 +37,8 @@ theorem indecomposableVectors_eq_branchSystem (h : IsReflectionSequence F l)
   rintro ⟨X, hX, rfl⟩
   exact h.dimensionVector_mem_branchSystem hl hX
 
-/-- The branch index is the number of reflections needed to reach the sink simple,
-provided the list records sufficiently many adjunctions. -/
+/-- If the list is longer than the branch index of `v`, the reflections
+along the first `branchIndex` coefficients send `v` to the sink simple. -/
 theorem sinkReflections_take_branchIndex (h : IsReflectionSequence F l)
     (hf : (indecomposableVectors F).Finite) {v : ℤ × ℤ} (hv : v ∈ indecomposableVectors F)
     (hi : branchIndex (indecomposableVectors F) v < l.length) :
@@ -88,7 +88,7 @@ theorem sinkReflections_fst_eq_zero_of_branchIndex_eq_length (h : IsReflectionSe
     exact ih hm.1 (Nat.succ.inj hi)
 
 /-- Each position is occupied by exactly one dimension vector. -/
-theorem bijective_branchIndex (h : IsReflectionSequence F l)
+theorem branchIndex_bijective (h : IsReflectionSequence F l)
     (hf : (indecomposableVectors F).Finite) (hl : (indecomposableVectors F).ncard ≤ l.length) :
     Function.Bijective (fun v : indecomposableVectors F ↦
       (⟨branchIndex (indecomposableVectors F) v, branchIndex_lt_ncard hf v.property⟩ :

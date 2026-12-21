@@ -17,7 +17,9 @@ import TauCeti.CategoryTheory.Preadditive.Indecomposable
 # Dimension vectors of the vertex objects
 
 The regular module at the sink gives an indecomposable object for any local
-coefficient ring. Over division rings, the dimension vector detects the zero
+coefficient ring. Over a local ring the regular module at the source also
+gives an indecomposable object whenever the structure map is epic.
+Over division rings, the dimension vector detects the zero
 object and identifies the sink simple up to isomorphism. The effect of kernel
 and cokernel reflection on dimensions follows from rank-nullity.
 -/
