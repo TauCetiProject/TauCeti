@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.RingTheory.Ideal.Maps
 
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # Functors with a closed diagonal
@@ -98,12 +99,9 @@ lemma map_injective_of_injective (hX : X.IsSeparated ι) {A B : C} (f : A ⟶ B)
     (hf : Function.Injective (ι.map f)) : Function.Injective (X.map f) := by
   intro x y hxy
   obtain ⟨J, hJ⟩ := hX x y
-  have hJ_le : J ≤ RingHom.ker (ι.map f).hom := (hJ f).1 hxy
-  have hJ_bot : J ≤ RingHom.ker (ι.map (𝟙 A)).hom := fun r hr ↦ by
-    have hr0 : (ι.map f).hom r = 0 := hJ_le hr
-    have h0 : r = 0 := hf (hr0.trans (map_zero (ι.map f).hom).symm)
-    simp [h0]
-  simpa using (hJ (𝟙 A)).2 hJ_bot
+  have hJ_le : J ≤ ⊥ := by
+    simpa only [(RingHom.injective_iff_ker_eq_bot (ι.map f).hom).mp hf] using (hJ f).1 hxy
+  simpa using (hJ (𝟙 A)).2 (hJ_le.trans bot_le)
 
 /-- The pullback of two morphisms whose sources `Z` and `Y` are separated is separated: two points
 of the pullback agree after `f` iff their projections to `Z` and `Y` both agree after `f`, which is
@@ -117,15 +115,8 @@ lemma of_isPullback {V Z Y W : C ⥤ Type w} {q : V ⟶ Z} {v : V ⟶ Y} {u : Z 
   refine ⟨I ⊔ I', fun B f ↦ ?_⟩
   have heq : V.map f x = V.map f y ↔
       q.app B (V.map f x) = q.app B (V.map f y) ∧
-        v.app B (V.map f x) = v.app B (V.map f y) := by
-    refine ⟨fun h ↦ by simp [h], fun ⟨hq, hv⟩ ↦ ?_⟩
-    have hlim := (hpb.map ((evaluation C (Type w)).obj B)).isLimit
-    have hmor : (TypeCat.ofHom fun _ : PUnit.{w + 1} ↦ V.map f x) =
-        TypeCat.ofHom fun _ : PUnit.{w + 1} ↦ V.map f y :=
-      Limits.PullbackCone.IsLimit.hom_ext hlim
-        (ConcreteCategory.hom_ext _ _ fun _ ↦ hq)
-        (ConcreteCategory.hom_ext _ _ fun _ ↦ hv)
-    exact ConcreteCategory.congr_hom hmor PUnit.unit
+        v.app B (V.map f x) = v.app B (V.map f y) :=
+    ⟨fun h ↦ by simp [h], fun ⟨hq, hv⟩ ↦ Limits.Types.ext_of_isPullback (hpb.app B) hq hv⟩
   rw [heq, NatTrans.naturality_apply, NatTrans.naturality_apply,
     NatTrans.naturality_apply, NatTrans.naturality_apply, hI f, hI' f, sup_le_iff]
 
