@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.Definite
 
 /-!
 # Moderate growth and rapid decay on adelic unitary groups
@@ -37,6 +38,8 @@ functions have moderate growth, and continuous functions with compact support de
   decaying function times a function of moderate growth decays rapidly.
 * `TauCeti.FramedHermitianSpace.hasRapidDecay_of_hasCompactSupport`: continuous functions with
   compact support decay rapidly.
+* `TauCeti.FramedHermitianSpace.hasRapidDecay_iff_of_definite`: for a definite space, rapid decay
+  means bounded.
 
 The definitions follow `[ShortProof]`, `src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean`
 (`New.Space.IsModerate`, `New.Space.IsRapid`) in grh-lean, https://github.com/lsernau/grh-lean,
@@ -320,6 +323,13 @@ theorem hasRapidDecay_of_hasCompactSupport {F : adelicUnitaryGroup E s → W} (h
       (le_max_right _ _)
   · rw [image_eq_zero_of_notMem_tsupport hg, norm_zero, zero_mul]
     exact mul_nonneg (le_max_right _ _) (pow_nonneg (zero_le_one.trans (le_max_right _ _)) _)
+
+/-- On the adelic unitary group of a definite space, one of signs `(1, …, 1)`, a function decays
+rapidly exactly when it is bounded, since the height is constant. -/
+theorem hasRapidDecay_iff_of_definite {V : FramedHermitianSpace E (1 : ι → ℤˣ)}
+    {F : adelicUnitaryGroup E (1 : ι → ℤˣ) → W} :
+    V.HasRapidDecay F ↔ ∃ C : ℝ, ∀ g, ‖F g‖ ≤ C := by
+  simp [hasRapidDecay_iff]
 
 end Growth
 

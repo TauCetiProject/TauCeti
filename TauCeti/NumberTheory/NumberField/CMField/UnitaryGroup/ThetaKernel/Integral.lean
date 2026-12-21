@@ -45,6 +45,9 @@ it is continuous and left invariant under `Γ_S`.
   `I(ω (k, k') φ)(g) = I(φ)(g k)`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_linearMap_eq_thetaIntegral`: a linear map of the
   datum agrees with the theta integral on target-bounded data.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_thetaIntegral`: if the
+  constant function `1` decays rapidly on `G(t)`, the values of the theta integral are continuous
+  linear forms of the datum.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.isAutomorphicFunction_thetaIntegral`:
   the theta integral of a target-bounded datum is automorphic for `S`.
 
@@ -239,6 +242,16 @@ theorem exists_linearMap_eq_thetaIntegral :
       ∀ φ, Θ.IsTargetBounded φ → Λ φ = Θ.thetaIntegral ν φ := by
   obtain ⟨Λ, hΛ⟩ := (Θ.thetaIntegralLinearMap ν).exists_extend
   exact ⟨Λ, fun φ hφ ↦ LinearMap.congr_fun hΛ ⟨φ, hφ⟩⟩
+
+/-- **Continuity in the datum.** Let `ν` be finite and let the constant function `1` decay rapidly
+on `G(t)`, as it does if `T` is definite (`FramedHermitianSpace.hasRapidDecay_iff_of_definite`). Then
+for each `g` the value `I(φ)(g)` of the theta integral is a continuous linear form of the datum
+`φ`. -/
+theorem exists_continuousLinearMap_thetaIntegral
+    (hT : T.HasRapidDecay (1 : adelicUnitaryGroup E t → ℂ)) :
+    ∃ L : adelicUnitaryGroup E s → X →L[ℂ] ℂ, ∀ φ g, Θ.thetaIntegral ν φ g = L g φ := by
+  simp only [thetaIntegral_eq_swap_lift]
+  exact Θ.swap.exists_continuousLinearMap_lift ν hT aestronglyMeasurable_const
 
 variable {Θ} in
 /-- **Automorphy.** For a finite measure, the theta integral of a target-bounded datum is
