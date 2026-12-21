@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -23,12 +22,12 @@ against `μ`. If a single slice `K θ₀ * ψ` satisfies the reproducing identit
 
 ## Main results
 
-* `MeasureTheory.norm_integral_mul_le_of_mean`: Fubini mean bound `‖∫ h, G h * m h ∂μ‖ ≤ M` from
+* `TauCeti.norm_integral_mul_le_of_mean`: Fubini mean bound `‖∫ h, G h * m h ∂μ‖ ≤ M` from
   a uniform slice bound `‖∫ h, G h * W θ h ∂μ‖ ≤ M` for a probability-averaged family `W`.
-* `MeasureTheory.norm_integral_mul_le_of_orth_and_close`: perturbation bound
+* `TauCeti.norm_integral_mul_le_of_orth_and_close`: perturbation bound
   `‖∫ h, K₁ h * ψ h * W h ∂μ‖ ≤ 2 * δ * B * ∫ h, w h * ‖ψ h‖ ∂μ` when `K₁`, `K₂` are both within
   `δ * w` of `K₀` and `K₂` is orthogonal to `W * ψ`.
-* `MeasureTheory.norm_apply_le_of_forall_orth_reproducing`: the combined isolation estimate
+* `TauCeti.norm_apply_le_of_forall_orth_reproducing`: the combined isolation estimate
   `‖K₀ h₀‖ ≤ (2 * B * C / ‖a‖ + 1) * δ`.
 
 ## Provenance
@@ -44,12 +43,14 @@ space `(H, μ)`, and an arbitrary normed field `𝕜` that is a normed `ℝ`-alg
 
 public section
 
-namespace MeasureTheory
+open MeasureTheory
+
+namespace TauCeti
 
 section Perturbation
 
 variable {H 𝕜 : Type*} [MeasurableSpace H] {μ : Measure H}
-  [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [NormedCommRing 𝕜] [NormedAlgebra ℝ 𝕜]
 
 /-- **Orthogonal perturbation bound.** If `K₁` and `K₂` are both within `δ * w` of `K₀`,
 `‖W h‖ ≤ B`, and `∫ h, W h * K₂ h * ψ h ∂μ = 0`, then
@@ -86,7 +87,9 @@ theorem norm_integral_mul_le_of_orth_and_close
       exact norm_sub_le _ _
     linarith [hK₁ h, hK₂ h]
   calc ‖(K₁ h - K₂ h) * ψ h * W h‖
-    _ = ‖K₁ h - K₂ h‖ * ‖ψ h‖ * ‖W h‖ := by simp only [norm_mul]
+    _ ≤ ‖(K₁ h - K₂ h) * ψ h‖ * ‖W h‖ := norm_mul_le _ _
+    _ ≤ (‖K₁ h - K₂ h‖ * ‖ψ h‖) * ‖W h‖ :=
+        mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _)
     _ ≤ (2 * δ * w h) * ‖ψ h‖ * B := by
         have h1 : ‖K₁ h - K₂ h‖ * ‖ψ h‖ ≤ (2 * δ * w h) * ‖ψ h‖ :=
           mul_le_mul_of_nonneg_right hdiff (norm_nonneg _)
@@ -96,11 +99,11 @@ theorem norm_integral_mul_le_of_orth_and_close
 
 end Perturbation
 
-section FubiniIsolation
+section FubiniMean
 
 variable {Θ H 𝕜 : Type*} [MeasurableSpace Θ] [MeasurableSpace H]
   {ρ : Measure Θ} [IsProbabilityMeasure ρ] {μ : Measure H} [SFinite μ]
-  [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [NormedDivisionRing 𝕜] [NormedAlgebra ℝ 𝕜]
 
 /-- **Fubini probability-mean bound.** If `W : Θ → H → 𝕜` has `ρ`-mean `∫ θ, W θ h ∂ρ = m h`,
 `G h * W θ h` is jointly integrable on `ρ.prod μ`, and every integrable slice satisfies
@@ -128,6 +131,14 @@ theorem norm_integral_mul_le_of_mean {G m : H → 𝕜} {W : Θ → H → 𝕜} 
     _ ≤ ∫ _ : Θ, M ∂ρ :=
         integral_mono_ae hprod.integral_prod_left.norm (integrable_const M) hae
     _ = M := by rw [integral_const, probReal_univ, one_smul]
+
+end FubiniMean
+
+section FubiniIsolation
+
+variable {Θ H 𝕜 : Type*} [MeasurableSpace Θ] [MeasurableSpace H]
+  {ρ : Measure Θ} [IsProbabilityMeasure ρ] {μ : Measure H} [SFinite μ]
+  [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
 
 /-- **Reproducing-kernel isolation estimate.** Let `(Θ, ρ)` be a probability space and `(H, μ)` an
 `SFinite` measure space. Suppose `W : Θ → H → 𝕜` satisfies `‖W θ h‖ ≤ B` and
@@ -182,4 +193,4 @@ theorem norm_apply_le_of_forall_orth_reproducing
 
 end FubiniIsolation
 
-end MeasureTheory
+end TauCeti
