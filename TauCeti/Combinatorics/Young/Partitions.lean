@@ -35,6 +35,9 @@ partition** `TauCeti.shapePartition` of a Young diagram, a partition of `μ.card
 than of a number equal to it, whose parts for the diagram of a partition `p` are those of `p`
 (`TauCeti.shapePartition_ofPartition_parts`).
 
+A property true of `0` holds for all the row lengths of `YoungDiagram.ofPartition` exactly when it
+holds for all the parts (`YoungDiagram.forall_rowLen_ofPartition_iff`).
+
 ## References
 
 * [Mathlib PR #39722](https://github.com/leanprover-community/mathlib4/pull/39722)
@@ -88,6 +91,22 @@ theorem map_univ_rowLen_ofPartition {n : ℕ} (ν : n.Partition) :
     rowLens, colLen_zero_ofPartition]
   rw [Fin.univ_val_map, List.ofFn_eq_map, ← List.map_coe_finRange_eq_range, List.map_map,
     Function.comp_def]
+
+/-- **A property of all row lengths is a property of all parts**, if it holds for `0`, the length of
+the empty rows. For instance the rows of the Young diagram of `ν` all have even length exactly when
+the parts of `ν` are all even. -/
+theorem forall_rowLen_ofPartition_iff {n : ℕ} {ν : n.Partition} {P : ℕ → Prop} (h0 : P 0) :
+    (∀ i, P ((ofPartition ν).rowLen i)) ↔ ∀ k ∈ ν.parts, P k := by
+  refine ⟨fun h k hk => ?_, fun h i => ?_⟩
+  · rw [← map_univ_rowLen_ofPartition ν] at hk
+    obtain ⟨i, -, rfl⟩ := Multiset.mem_map.mp hk
+    exact h i
+  · rcases Nat.eq_zero_or_pos ((ofPartition ν).rowLen i) with hi | hi
+    · rwa [hi]
+    · refine h _ ?_
+      rw [← map_univ_rowLen_ofPartition ν]
+      exact Multiset.mem_map.mpr
+        ⟨⟨i, rowLen_ofPartition_pos_iff.mp hi⟩, Finset.mem_univ_val _, rfl⟩
 
 open Finset in
 /-- **Partial row sums over the parts**: the first `k` rows of the Young diagram of `ν` have the

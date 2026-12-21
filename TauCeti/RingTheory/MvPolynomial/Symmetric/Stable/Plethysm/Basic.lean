@@ -60,6 +60,9 @@ None of this needs the pre-λ structure to be special. Specialness enters with t
   `TauCeti.SymmetricFunction.plethysm_zero_apply`, `TauCeti.SymmetricFunction.plethysm_neg_apply`:
   `f[g + h] = ∑ f₁[g] f₂[h]`, `f[0] = ε(f)` and `f[-g] = (S f)[g]`; in particular
   `TauCeti.SymmetricFunction.plethysm_add_of_stableHsymm`, `hₙ[g + h] = Σ_(i + j = n) hᵢ[g] hⱼ[h]`.
+* `TauCeti.SymmetricFunction.plethysm_of_stableHsymm_two_add_plethysm_of_stableEsymm_two`,
+  `TauCeti.SymmetricFunction.plethysm_of_stableHsymm_two_sub_plethysm_of_stableEsymm_two`:
+  `h₂[g] + e₂[g] = g²` and `h₂[g] - e₂[g] = p₂[g]`.
 * `TauCeti.SymmetricFunction.toConv_plethysm_sum`: plethysm turns finite sums into convolution
   products.
 * `TauCeti.SymmetricFunction.plethysm_sum_of_isLine`: plethysm with a sum of line elements is the
@@ -210,6 +213,26 @@ theorem plethysm_of_stableHsymm (g : B) (n : ℕ) :
   rw [← toConv_plethysm_neg] at h
   simp only [plethysm_of_stableEsymm, Algebra.smul_def, map_pow, map_neg, map_one] at h
   simp [h, ← mul_assoc, ← mul_pow]
+
+/-! ### The outer functions `h₂`, `e₂` and `p₂` -/
+
+/-- **The sum of `h₂[g]` and `e₂[g]`** is `g²`. -/
+theorem plethysm_of_stableHsymm_two_add_plethysm_of_stableEsymm_two (g : B) :
+    plethysm R Λ g (DirectSum.of _ 2 (stableHsymm R 2)) +
+      plethysm R Λ g (DirectSum.of _ 2 (stableEsymm R 2)) = g ^ 2 := by
+  have h : 0 = Λ.lambda 2 (-g) + (g * -g + Λ.lambda 2 g) := by
+    simpa [Nat.antidiagonal_succ] using Λ.lambda_add 2 g (-g)
+  rw [plethysm_of_stableHsymm, plethysm_of_stableEsymm]
+  linear_combination -h
+
+/-- **The difference of `h₂[g]` and `e₂[g]`** is `p₂[g]`. -/
+theorem plethysm_of_stableHsymm_two_sub_plethysm_of_stableEsymm_two (g : B) :
+    plethysm R Λ g (DirectSum.of _ 2 (stableHsymm R 2)) -
+        plethysm R Λ g (DirectSum.of _ 2 (stableEsymm R 2)) =
+      plethysm R Λ g (DirectSum.of _ 2 (stablePsum R two_ne_zero)) := by
+  rw [plethysm_of_stablePsum, PreLambdaStructure.adams_two, ← plethysm_of_stableEsymm (R := R)]
+  linear_combination plethysm_of_stableHsymm_two_add_plethysm_of_stableEsymm_two (R := R)
+    (Λ := Λ) g
 
 /-! ### Line elements -/
 

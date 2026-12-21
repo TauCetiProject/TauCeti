@@ -29,7 +29,8 @@ are injective, they send the power sum `p_m` to `p_(nm)` for `m > 0`, and they c
 changing the coefficients.
 
 The compatibility of `ψ_n` with the Hopf structure of `Λ_R` over a commutative ring is in
-`TauCeti/RingTheory/MvPolynomial/Symmetric/Stable/Adams/Bialgebra.lean`, the congruence
+`TauCeti/RingTheory/MvPolynomial/Symmetric/Stable/Adams/Bialgebra.lean`, the values of `ψ_n` on the
+monomial symmetric functions in `…/Adams/Monomial.lean`, the congruence
 `ψ_p f ≡ f^p` modulo `p` over `ℤ` in `…/Adams/Frobenius.lean`, and the sign relation between
 `ψ_n` and the involution `ω` in `…/Adams/Omega.lean`.
 

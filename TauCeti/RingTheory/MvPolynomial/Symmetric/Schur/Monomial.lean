@@ -10,6 +10,8 @@ public import TauCeti.Algebra.MvPolynomial.Rename
 public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 import TauCeti.Algebra.BigOperators.Finset.Erase
+import TauCeti.Data.Finsupp.DivMod
+import TauCeti.Data.Finsupp.Pointwise
 import TauCeti.Data.Fintype.Fiber
 
 /-!
@@ -67,6 +69,8 @@ exactly as the Schur polynomial itself vanishes for such a shape
   its shape and `0` at every other monomial.
   `TauCeti.coeff_msymm_eq_ite` states this with no hypothesis on the degree, using
   `TauCeti.degree_eq_of_map_support_eq`: the shape of a monomial determines its degree.
+* `TauCeti.expand_msymm`: the substitution `xᵢ ↦ xᵢⁿ` sends `m_μ` to `m_ν`, where the
+  parts of `ν` are `n` times the parts of `μ`.
 * `TauCeti.eq_sum_smul_msymm_of_coeff`: a homogeneous polynomial whose coefficients depend only on
   the partition of the exponents is the corresponding combination of monomial symmetric
   polynomials.
@@ -464,6 +468,38 @@ theorem coeff_msymm_eq_ite (ν : n.Partition) (d : σ →₀ ℕ) :
     exact if_congr Nat.Partition.ext_iff rfl rfl
   · rw [coeff_msymm_eq_zero_of_degree_ne R ν hd, eq_comm, ite_eq_right_iff]
     exact fun h => absurd (degree_eq_of_map_support_eq ν h) hd
+
+/-- **The substitution `xᵢ ↦ xᵢⁿ` dilates the partition of a monomial symmetric polynomial**: it
+sends `m_μ` to `m_ν`, where the parts of `ν` are `n` times the parts of `μ`. For `n = 0` there is
+such a partition `ν` only if `μ` is empty. -/
+theorem expand_msymm {n k m : ℕ} {μ : k.Partition} {ν : m.Partition}
+    (h : ν.parts = μ.parts.map (n * ·)) : expand n (msymm σ R μ) = msymm σ R ν := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- a part of `μ` would give a part `0` of `ν`, so both partitions are empty
+    have hμ : μ.parts = 0 := Multiset.eq_zero_of_forall_notMem fun a ha =>
+      (ν.parts_pos (h ▸ Multiset.mem_map_of_mem _ ha)).ne' (zero_mul a)
+    obtain rfl : k = 0 := μ.parts_eq_zero_iff.mp hμ
+    obtain rfl : m = 0 := ν.parts_eq_zero_iff.mp (by rw [h, hμ, Multiset.map_zero])
+    rw [Subsingleton.elim μ (.indiscrete 0), Subsingleton.elim ν (.indiscrete 0), msymm_zero,
+      map_one]
+  ext d
+  rw [coeff_msymm_eq_ite]
+  by_cases hd : ∀ i, n ∣ d i
+  · obtain ⟨e, rfl⟩ := Finsupp.exists_pointwise_smul_eq_of_forall_dvd (s := fun _ => n) hd
+    rw [Finsupp.const_pointwise_smul]
+    have hmap : (n • e).support.val.map (n • e) = (e.support.val.map e).map (n * ·) := by
+      rw [Finsupp.support_smul_eq hn, Multiset.map_map]
+      exact Multiset.map_congr rfl fun i _ => by simp
+    rw [coeff_expand_smul n hn, coeff_msymm_eq_ite, hmap, h]
+    exact if_congr (Multiset.map_injective (mul_right_injective₀ hn)).eq_iff.symm rfl rfl
+  · obtain ⟨i, hi⟩ := not_forall.mp hd
+    rw [coeff_expand_of_not_dvd _ hi, ite_eq_right]
+    intro hν
+    -- the exponent of `i` is a nonzero exponent of `x^d`, hence a part of `ν`, a multiple of `n`
+    have hmem : d i ∈ μ.parts.map (n * ·) := h ▸ hν ▸ Multiset.mem_map_of_mem d
+      (Finsupp.mem_support_iff.mpr fun h0 => hi (h0 ▸ dvd_zero n))
+    obtain ⟨a, -, ha⟩ := Multiset.mem_map.mp hmem
+    exact hi ⟨a, ha.symm⟩
 
 /-- **The coefficients of a combination of monomial symmetric polynomials**: at a monomial `x^d` of
 degree `n`, the coefficient of `∑_ν c ν • m_ν` is `c` at the partition of the exponents of `d`, the
