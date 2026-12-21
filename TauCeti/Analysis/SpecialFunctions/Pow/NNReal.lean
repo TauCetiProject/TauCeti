@@ -692,6 +692,22 @@ theorem min_le_rpow_one_sub_mul_rpow (x y : ℝ≥0∞) {p : ℝ} (hp₀ : 0 ≤
     _ ≤ x ^ (1 - p) * y ^ p := mul_le_mul' (rpow_le_rpow (min_le_left _ _) (sub_nonneg.2 hp₁))
         (rpow_le_rpow (min_le_right _ _) hp₀)
 
+/-- For `1 ≤ p`, `a ^ p = a * a ^ (p - 1)` in `ℝ≥0∞`. -/
+theorem rpow_eq_mul_rpow_sub_one (a : ℝ≥0∞) {p : ℝ} (hp : 1 ≤ p) :
+    a ^ p = a * a ^ (p - 1) := by
+  conv_lhs => rw [← add_sub_cancel 1 p,
+    rpow_add_of_nonneg 1 (p - 1) zero_le_one (sub_nonneg.2 hp), rpow_one]
+
+/-- For `0 < p`, `a ^ p = ⨆ t < a, t ^ p` in `ℝ≥0∞`. -/
+theorem rpow_eq_iSup_lt (a : ℝ≥0∞) {p : ℝ} (hp : 0 < p) :
+    a ^ p = ⨆ (t : ℝ≥0∞) (_ : t < a), t ^ p := by
+  refine le_antisymm ?_ (iSup₂_le fun t ht ↦ rpow_le_rpow ht.le hp.le)
+  refine le_of_forall_lt_imp_le_of_dense fun b hb ↦ ?_
+  have hlt : b ^ p⁻¹ < a := by
+    simpa [← rpow_mul, mul_inv_cancel₀ hp.ne'] using rpow_lt_rpow hb (inv_pos.2 hp)
+  calc b = (b ^ p⁻¹) ^ p := by rw [← rpow_mul, inv_mul_cancel₀ hp.ne', rpow_one]
+    _ ≤ _ := le_iSup₂ (f := fun t (_ : t < a) ↦ t ^ p) (b ^ p⁻¹) hlt
+
 /-- A nonpositive real power is antitone on `ℝ≥0∞`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`. -/
 theorem rpow_le_rpow_of_nonpos {x y : ℝ≥0∞} {z : ℝ} (hxy : x ≤ y) (hz : z ≤ 0) :
     y ^ z ≤ x ^ z := by
