@@ -110,6 +110,14 @@ theorem eq_horizontalLiftField_iff {X : Π b : B, TangentSpace J b} {Y : Π x : 
     exact ⟨hD.horizontalLiftField_mem X x, hD.mfderiv_horizontalLiftField X x⟩
   · exact congrArg Subtype.val ((hD.eq_horizontalLift_iff (w := ⟨Y x, (h x).1⟩)).2 (h x).2)
 
+/-- Lowering the regularity certificate does not change the horizontal lift of a field. -/
+theorem horizontalLiftField_of_le {m : ℕ∞ω} (hmn : m ≤ n)
+    (X : Π b : B, TangentSpace J b) :
+    (hD.of_le hmn).horizontalLiftField X = hD.horizontalLiftField X :=
+  hD.eq_horizontalLiftField_iff.2 fun x ↦
+    ⟨(hD.of_le hmn).horizontalLiftField_mem X x,
+      (hD.of_le hmn).mfderiv_horizontalLiftField X x⟩
+
 @[simp]
 theorem horizontalLiftField_zero : hD.horizontalLiftField (0 : Π b : B, TangentSpace J b) = 0 := by
   funext x
