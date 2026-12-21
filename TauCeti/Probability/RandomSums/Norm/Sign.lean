@@ -42,8 +42,11 @@ namespace MeasureTheory.Measure
 section NormedField
 
 variable {𝕜 E ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
-  [SecondCountableTopology 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
-  {ν : Measure 𝕜} [ν.IsNegInvariant] {p : ℝ≥0∞}
+  [SecondCountableTopology 𝕜] [Fintype ι] {ν : Measure 𝕜} [ν.IsNegInvariant] {p : ℝ≥0∞}
+
+section Seminormed
+
+variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- Changing the signs of some vectors of a tuple does not change its random norm, for a
 σ-finite coefficient law invariant under negation, at every exponent. -/
@@ -67,6 +70,10 @@ theorem lawNorm_units_smul [SigmaFinite ν] (ε : ι → ℤˣ) (x : ι → E) :
   ext z
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
+
+end Seminormed
+
+variable [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- For a sign-symmetric probability coefficient law with nonzero scalar moment of order `p`,
 over a normed field in which `2 ≠ 0`, the random norm of a tuple vanishes only for the zero
