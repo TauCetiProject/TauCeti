@@ -270,26 +270,23 @@ theorem totalWeight_pos_iff : 0 < N.totalWeight ↔ ∃ x, 0 < N.weight x := by
 theorem totalWeight_pos_of_adj {x y : V} (h : N.graph.Adj x y) : 0 < N.totalWeight :=
   N.totalWeight_pos_iff.2 ⟨x, N.weight_pos_of_adj h⟩
 
+private theorem sum_subtype_le_of_nonneg (S : Set V) [Fintype S] {f : V → ℝ}
+    (hf : ∀ x, 0 ≤ f x) : ∑ x : S, f x.val ≤ ∑ x, f x := by
+  simpa only [Finset.sum_map, Function.Embedding.coe_subtype] using
+    Finset.sum_le_univ_sum_of_nonneg
+      (s := Finset.univ.map (Function.Embedding.subtype (· ∈ S))) hf
+
 /-- The weight of a vertex in an induced network is at most its weight in the ambient network. -/
 theorem weight_induce_le (S : Set V) [Fintype S] (x : S) :
     (N.induce S).weight x ≤ N.weight x.val := by
-  rw [weight_def, weight_def]
-  calc ∑ y : S, (N.induce S).cond x y
-      = ∑ y ∈ Finset.univ.map (Function.Embedding.subtype (· ∈ S)), N.cond x.val y := by
-        rw [Finset.sum_map]
-        simp only [induce_cond, Function.Embedding.coe_subtype]
-    _ ≤ ∑ y : V, N.cond x.val y := Finset.sum_le_univ_sum_of_nonneg (N.nonneg x.val)
+  simpa only [weight_def, induce_cond] using sum_subtype_le_of_nonneg S (N.nonneg x.val)
 
 /-- The total weight of an induced network is at most the total weight of the ambient network. -/
 theorem totalWeight_induce_le (S : Set V) [Fintype S] :
     (N.induce S).totalWeight ≤ N.totalWeight := by
   rw [totalWeight_def, totalWeight_def]
-  calc ∑ x : S, (N.induce S).weight x
-      ≤ ∑ x : S, N.weight x.val := Finset.sum_le_sum fun x _ => N.weight_induce_le S x
-    _ = ∑ x ∈ Finset.univ.map (Function.Embedding.subtype (· ∈ S)), N.weight x := by
-        rw [Finset.sum_map]
-        simp only [Function.Embedding.coe_subtype]
-    _ ≤ ∑ x : V, N.weight x := Finset.sum_le_univ_sum_of_nonneg N.weight_nonneg
+  exact (Finset.sum_le_sum fun x _ => N.weight_induce_le S x).trans
+    (sum_subtype_le_of_nonneg S N.weight_nonneg)
 
 end ElectricalNetwork
 
