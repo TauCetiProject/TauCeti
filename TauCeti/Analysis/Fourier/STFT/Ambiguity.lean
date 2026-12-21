@@ -57,7 +57,7 @@ theorem centeredShift_centeredShift (z w : E × E) (f : H) :
     centeredShift z (centeredShift (-z) f) = f := by
   simpa only [neg_neg] using centeredShift_neg_centeredShift (-z) f
 
-/-- A centered shift is unitary, with inverse given by negating the phase point. -/
+/-- Every centered shift is surjective. -/
 theorem centeredShift_surjective (z : E × E) : Function.Surjective (centeredShift z) :=
   fun f ↦ ⟨centeredShift (-z) f, centeredShift_centeredShift_neg z f⟩
 
@@ -70,6 +70,12 @@ theorem centeredShift_surjective (z : E × E) : Function.Surjective (centeredShi
   intro k
   rw [ContinuousLinearMap.adjoint_inner_right]
   simpa using ((centeredShift (-z)).inner_map_map (centeredShift z k) f).symm
+
+/-- A centered shift is unitary, with inverse the shift at the opposite phase point. -/
+@[simp] theorem centeredShift_mem_unitary (z : E × E) :
+    (centeredShift z).toContinuousLinearMap ∈ unitary (H →L[ℂ] H) := by
+  rw [Unitary.mem_iff, ContinuousLinearMap.star_eq_adjoint, adjoint_centeredShift]
+  constructor <;> ext f : 1 <;> simp [ContinuousLinearMap.mul_def]
 
 /-- Cross-ambiguity with signal first and window second. -/
 def ambiguity (f g : H) (z : E × E) : ℂ := ⟪centeredShift z g, f⟫_ℂ
@@ -188,12 +194,18 @@ theorem ambiguityL2_add_right (f g h : H) :
 @[simp] theorem ambiguityL2_zero_right (f : H) : ambiguityL2 f 0 = 0 := by
   simp [← norm_eq_zero]
 
+/-- The L² ambiguity map, linear in the signal and conjugate-linear in the window. -/
+def ambiguityCLM : H →L[ℂ] H →L⋆[ℂ] K :=
+  (LinearMap.mk₂'ₛₗ (RingHom.id ℂ) (starRingEnd ℂ) (ambiguityL2 (E := E))
+    ambiguityL2_add_left ambiguityL2_smul_left
+    ambiguityL2_add_right ambiguityL2_smul_right).mkContinuous₂ 1 fun f g ↦ by simp [mul_comm]
+
+@[simp] theorem ambiguityCLM_apply (f g : H) : ambiguityCLM f g = ambiguityL2 f g := by
+  rw [ambiguityCLM, LinearMap.mkContinuous₂_apply, LinearMap.mk₂'ₛₗ_apply]
+
 /-- The cross-ambiguity function depends jointly continuously on both L² inputs. -/
 theorem continuous_ambiguityL2 : Continuous (fun p : H × H ↦ ambiguityL2 p.1 p.2) := by
-  let B := LinearMap.mk₂'ₛₗ (RingHom.id ℂ) (starRingEnd ℂ) (ambiguityL2 (E := E))
-    ambiguityL2_add_left ambiguityL2_smul_left ambiguityL2_add_right ambiguityL2_smul_right
-  have hb (f g : H) : ‖B f g‖ ≤ 1 * ‖f‖ * ‖g‖ := by
-    simp [B, norm_ambiguityL2, mul_comm]
-  exact ((B.mkContinuous₂ 1 hb).flip.continuous.comp continuous_snd).clm_apply continuous_fst
+  simpa using ((ambiguityCLM (E := E)).flip.continuous.comp continuous_snd).clm_apply
+    continuous_fst
 
 end TauCeti.TimeFrequencyAnalysis

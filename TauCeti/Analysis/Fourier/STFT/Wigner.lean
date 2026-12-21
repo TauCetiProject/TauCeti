@@ -199,10 +199,18 @@ theorem wignerL2_add_right (f g h : H) :
 @[simp] theorem wignerL2_zero_right (f : H) : wignerL2 f 0 = 0 := by
   simp [← norm_eq_zero]
 
+/-- The L² Wigner map, linear in the signal and conjugate-linear in the window. -/
+def wignerCLM : H →L[ℂ] H →L⋆[ℂ] K :=
+  ContinuousLinearMap.compSL H K K (starRingEnd ℂ) (RingHom.id ℂ)
+    (Measure.dilateLp volume ℂ 2 (2 : ℝ)⁻¹ (by norm_num)).toLinearIsometry.toContinuousLinearMap ∘L
+      (ambiguityCLM.flip.comp (negLpₗᵢ ℂ).toLinearIsometry.toContinuousLinearMap).flip
+
+@[simp] theorem wignerCLM_apply (f g : H) : wignerCLM f g = wignerL2 f g := by
+  simp [wignerCLM, wignerL2]
+
 /-- The Wigner distribution depends jointly continuously on both L² inputs. -/
-theorem continuous_wignerL2 : Continuous (fun p : H × H ↦ wignerL2 p.1 p.2) :=
-  (Measure.dilateLp volume ℂ 2 (2 : ℝ)⁻¹ (by norm_num)).continuous.comp
-    (continuous_ambiguityL2.comp
-      (continuous_fst.prodMk ((negLpₗᵢ ℂ).continuous.comp continuous_snd)))
+theorem continuous_wignerL2 : Continuous (fun p : H × H ↦ wignerL2 p.1 p.2) := by
+  simpa using ((wignerCLM (E := E)).flip.continuous.comp continuous_snd).clm_apply
+    continuous_fst
 
 end TauCeti.TimeFrequencyAnalysis
