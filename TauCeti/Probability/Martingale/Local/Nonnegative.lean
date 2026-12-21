@@ -49,11 +49,10 @@ private theorem integrable_of_nonneg_localMartingale [SigmaFiniteFiltration P �
     (hM : Locally (fun Y ↦ Martingale Y ℱ P) ℱ M P)
     (hpos : ∀ᵐ ω ∂P, ∀ t, 0 ≤ M t ω) (h0 : Integrable (M ⊥) P) (t : ι) :
     Integrable (M t) P := by
-  let Y := fun n ↦ stoppedProcess
-    (fun u ↦ {ω | ⊥ < hM.localSeq n ω}.indicator (M u)) (hM.localSeq n)
-  have hY : ∀ n, Martingale (Y n) ℱ P := hM.stoppedProcess_localSeq
+  let Y := fun n ↦ stopIndicator (hM.localSeq n) M
+  have hY : ∀ n, Martingale (Y n) ℱ P := hM.stopIndicator_localSeq
   have hYpos : ∀ n u, 0 ≤ᵐ[P] Y n u := fun n u ↦
-    ae_nonneg_stoppedProcess_indicator hpos (hM.localSeq n) u
+    ae_nonneg_stopIndicator hpos (hM.localSeq n) u
   have hbound : ∀ n, eLpNorm (Y n t) 1 P ≤ ENNReal.ofReal (∫ ω, M ⊥ ω ∂P) := by
     intro n
     rw [eLpNorm_one_eq_lintegral_eNorm ((hY n).integrable t).aestronglyMeasurable,
@@ -69,15 +68,15 @@ private theorem integrable_of_nonneg_localMartingale [SigmaFiniteFiltration P �
       _ ≤ ∫ ω, M ⊥ ω ∂P := by
         apply integral_mono_ae ((hY n).integrable ⊥) h0
         filter_upwards [hpos] with ω hω
-        have hbot : (↑(⊥ : ι) : WithTop ι) ≤ hM.localSeq n ω := by simp
         dsimp only [Y]
-        rw [stoppedProcess_eq_of_le hbot]
+        rw [stopIndicator_bot]
         by_cases hmem : ⊥ < hM.localSeq n ω <;> simp [hmem, hω ⊥]
   -- Fatou bounds the limiting L¹ norm even when the stopped stages are not uniformly integrable.
   have hnorm := Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hbound)
     (fun n ↦ ((hY n).integrable t).aestronglyMeasurable)
-    ((hadp t).mono (ℱ.le t)).aestronglyMeasurable (hM.ae_tendsto_stoppedProcess_localSeq t)
-  exact memLp_one_iff_integrable.mp (hnorm.trans_lt ENNReal.ofReal_lt_top)
+    ((hadp t).mono (ℱ.le t)).aestronglyMeasurable (hM.ae_tendsto_stopIndicator_localSeq t)
+  exact memLp_one_iff_integrable.mp
+    ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (hnorm.trans_lt ENNReal.ofReal_lt_top))
 
 /-- A strongly adapted nonnegative native local martingale with integrable initial value is a
 supermartingale. Nonnegativity is simultaneous in time, as needed for random-time evaluations;
@@ -90,19 +89,18 @@ theorem StronglyAdapted.supermartingale_of_locally_martingale_of_nonneg
   have hint := integrable_of_nonneg_localMartingale hadp hM hpos h0
   refine ⟨hadp, ?_, hint⟩
   intro s t hst
-  let Y := fun n ↦ MeasureTheory.stoppedProcess
-    (fun u ↦ {ω | ⊥ < hM.localSeq n ω}.indicator (M u)) (hM.localSeq n)
-  have hY : ∀ n, Martingale (Y n) ℱ P := hM.stoppedProcess_localSeq
+  let Y := fun n ↦ stopIndicator (hM.localSeq n) M
+  have hY : ∀ n, Martingale (Y n) ℱ P := hM.stopIndicator_localSeq
   -- These minima are dominated by the now-integrable limit, unlike the stopped stages themselves.
   let f := fun n ω ↦ min (Y n t ω) (M t ω)
   have hfint : ∀ n, Integrable (f n) P := fun n ↦ ((hY n).integrable t).inf (hint t)
   have hfbound : ∀ n, ∀ᵐ ω ∂P, ‖f n ω‖ ≤ M t ω := by
     intro n
-    filter_upwards [ae_nonneg_stoppedProcess_indicator hpos (hM.localSeq n) t, hpos] with ω hn hω
+    filter_upwards [ae_nonneg_stopIndicator hpos (hM.localSeq n) t, hpos] with ω hn hω
     rw [Real.norm_of_nonneg (le_min hn (hω t))]
     exact min_le_right _ _
   have hflim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ f n ω) atTop (𝓝 (M t ω)) := by
-    filter_upwards [hM.ae_tendsto_stoppedProcess_localSeq t] with ω hω
+    filter_upwards [hM.ae_tendsto_stopIndicator_localSeq t] with ω hω
     simpa only [min_self] using hω.min (tendsto_const_nhds (x := M t ω))
   have hL1 := tendsto_condExpL1_of_dominated_convergence (ℱ.le s) (M t)
     (fun n ↦ (hfint n).aestronglyMeasurable) (hint t) hfbound hflim
@@ -113,7 +111,7 @@ theorem StronglyAdapted.supermartingale_of_locally_martingale_of_nonneg
       (Eventually.of_forall fun ω ↦ min_le_left _ _)).trans_eq ((hY n).condExp_ae_eq hst)
   filter_upwards [hlim, ae_all_iff.mpr hle,
     ae_all_iff.mpr (fun n ↦ condExp_ae_eq_condExpL1 (ℱ.le s) (f n)),
-    condExp_ae_eq_condExpL1 (ℱ.le s) (M t), hM.ae_tendsto_stoppedProcess_localSeq s]
+    condExp_ae_eq_condExpL1 (ℱ.le s) (M t), hM.ae_tendsto_stopIndicator_localSeq s]
     with ω hω hleω heq hteq hs
   rw [hteq]
   exact le_of_tendsto_of_tendsto hω (hs.comp hns.tendsto_atTop)

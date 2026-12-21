@@ -35,7 +35,13 @@ Mathlib's `multivariateGaussian` on `EuclideanSpace ℝ ι` in coordinates, as t
 * `TauCeti.Probability.gaussianLaw_of_not_posSemidef` and
   `TauCeti.Probability.gaussianLaw_inv_of_not_posDef` — degenerate laws are point masses;
 * `TauCeti.Probability.gaussianLaw_eq_withDensity` — the density of `N(μ, S)` on `ι → ℝ` for
-  positive definite `S`.
+  positive definite `S`;
+* `TauCeti.Probability.map_affine_gaussianLaw` and `ProbabilityTheory.HasLaw.affine_gaussianLaw` —
+  the image of `N(μ, S)` under `x ↦ A x + c` is `N(A μ + c, A S Aᵀ)`;
+* `TauCeti.Probability.map_mulVec_gaussianLaw` and `ProbabilityTheory.HasLaw.mulVec_gaussianLaw` —
+  the linear case `c = 0`;
+* `TauCeti.Probability.map_restrict_gaussianLaw` — the coordinates of `N(μ, S)` in a finite set
+  `A` have the law `N(μ_A, S_{AA})`.
 -/
 
 public section
@@ -150,4 +156,74 @@ theorem gaussianLaw_inv_of_not_posDef (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (
         (Matrix.isUnit_iff_isUnit_det _).2)).inv
   · rw [Matrix.nonsing_inv_apply_not_isUnit _ hdet, gaussianLaw_zero_right]
 
+/-- **Affine images of a Gaussian law on coordinate space.** The image of `N(μ, S)` under
+`x ↦ A x + c` is `N(A μ + c, A S Aᵀ)`. The matrix `A` may be rectangular, and no rank hypothesis is
+needed. -/
+@[simp]
+theorem map_affine_gaussianLaw {κ : Type*} [Fintype κ] [DecidableEq κ] (μ : ι → ℝ)
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (A : Matrix κ ι ℝ) (c : κ → ℝ) :
+    (gaussianLaw μ S).map (fun x ↦ A *ᵥ x + c) = gaussianLaw (A *ᵥ μ + c) (A * S * Aᵀ) := by
+  have h := map_affine_multivariateGaussian (WithLp.toLp 2 μ) hS A (WithLp.toLp 2 c)
+  rw [Matrix.toLpLin_toLp, ← WithLp.toLp_add] at h
+  have hm : Measurable fun x : ι → ℝ ↦ A *ᵥ x + c :=
+    ((continuous_const.matrix_mulVec continuous_id).add continuous_const).measurable
+  rw [gaussianLaw_def, gaussianLaw_def, ← h, Measure.map_map hm (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  exact congrArg (Measure.map · _) (funext fun x ↦ by simp)
+
+/-- **Linear images of a Gaussian law on coordinate space.** The image of `N(μ, S)` under
+`x ↦ A x` is `N(A μ, A S Aᵀ)`. -/
+@[simp]
+theorem map_mulVec_gaussianLaw {κ : Type*} [Fintype κ] [DecidableEq κ] (μ : ι → ℝ)
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (A : Matrix κ ι ℝ) :
+    (gaussianLaw μ S).map (A *ᵥ ·) = gaussianLaw (A *ᵥ μ) (A * S * Aᵀ) := by
+  simpa using map_affine_gaussianLaw μ hS A 0
+
+/-- **Marginals of a Gaussian law on coordinate space.** For positive semidefinite `S`, the
+coordinates of `N(μ, S)` in a finite set `A` have the law `N(μ_A, S_{AA})`. Without positive
+semidefiniteness `N(μ, S)` is the point mass at `μ`, while `S_{AA}` may still be positive
+semidefinite. -/
+@[simp]
+theorem map_restrict_gaussianLaw (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
+    (A : Finset ι) :
+    (gaussianLaw μ S).map A.restrict =
+      gaussianLaw (A.restrict μ) (S.submatrix ((↑) : A → ι) ((↑) : A → ι)) := by
+  -- the restriction is the matrix selecting the rows of `A`
+  let M : Matrix A ι ℝ := (1 : Matrix ι ι ℝ).submatrix (↑) (Equiv.refl ι)
+  have hM (x : ι → ℝ) : M *ᵥ x = A.restrict x := by
+    ext a
+    simp [M, Matrix.mulVec, dotProduct, Matrix.one_apply]
+  have hMS : M * S * Mᵀ = S.submatrix (↑) (↑) := by
+    simp only [M, Matrix.one_submatrix_mul, Matrix.transpose_submatrix, Matrix.transpose_one,
+      Equiv.refl_symm]
+    rw [Matrix.mul_submatrix_one (Equiv.refl ι)]
+    simp
+  simpa only [hM, hMS] using map_mulVec_gaussianLaw μ hS M
+
 end TauCeti.Probability
+
+namespace ProbabilityTheory
+
+open TauCeti.Probability
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- A random vector of law `N(μ, S)` on `ι → ℝ`, sent through `x ↦ A x + c`, has law
+`N(A μ + c, A S Aᵀ)`. -/
+theorem HasLaw.affine_gaussianLaw {κ Ω : Type*} [Fintype κ] [DecidableEq κ]
+    [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ι → ℝ} {μ : ι → ℝ} {S : Matrix ι ι ℝ}
+    (hX : HasLaw X (gaussianLaw μ S) P) (hS : S.PosSemidef) (A : Matrix κ ι ℝ) (c : κ → ℝ) :
+    HasLaw (fun ω ↦ A *ᵥ X ω + c) (gaussianLaw (A *ᵥ μ + c) (A * S * Aᵀ)) P :=
+  (HasLaw.mk ((continuous_const.matrix_mulVec continuous_id).add continuous_const).aemeasurable
+    (map_affine_gaussianLaw μ hS A c)).comp hX
+
+/-- A random vector of law `N(μ, S)` on `ι → ℝ`, sent through `x ↦ A x`, has law
+`N(A μ, A S Aᵀ)`. -/
+theorem HasLaw.mulVec_gaussianLaw {κ Ω : Type*} [Fintype κ] [DecidableEq κ]
+    [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ι → ℝ} {μ : ι → ℝ} {S : Matrix ι ι ℝ}
+    (hX : HasLaw X (gaussianLaw μ S) P) (hS : S.PosSemidef) (A : Matrix κ ι ℝ) :
+    HasLaw (fun ω ↦ A *ᵥ X ω) (gaussianLaw (A *ᵥ μ) (A * S * Aᵀ)) P :=
+  (HasLaw.mk (continuous_const.matrix_mulVec continuous_id).aemeasurable
+    (map_mulVec_gaussianLaw μ hS A)).comp hX
+
+end ProbabilityTheory

@@ -127,14 +127,14 @@ private theorem real_inner_neg_I_smul_mulLoop_inclusion
   have hparseval (f g : C(AddCircle (1 : ℝ), F)) :
       ⟪CircleSobolev.ofContinuousMap 1 f, CircleSobolev.ofContinuousMap 1 g⟫_ℝ =
         ∫ r in (0 : ℝ)..1, (⟪f r, g r⟫_ℂ).re := by
-    rw [CircleSobolev.real_inner_ofContinuousMap, UnitAddCircle.haarAddCircle_eq_volume,
+    rw [CircleSobolev.real_inner_ofContinuousMap, ← UnitAddCircle.volume_eq_haarAddCircle,
       ← AddCircle.intervalIntegral_preimage 1 0, zero_add]
   rw [neg_apply, smul_apply, CircleSobolev.mulLoop_apply, ContinuousLinearMap.coe_restrictScalars',
     ← CircleSobolev.ofContinuousMap_toContinuousMap 1 (by norm_num) a, ← map_smul, ← map_neg,
     hparseval]
   -- Pointwise, `Re ⟪-i w, z⟫ = -ω₀(w, z) = ω₀(z, w)`.
   refine intervalIntegral.integral_congr fun r _ ↦ ?_
-  simp only [ContinuousMap.neg_apply, ContinuousMap.smul_apply,
+  simp only [neg_apply, smul_apply,
     ContinuousMap.applyContinuousLinearMap_apply, inner_neg_left, neg_re]
   rw [← RCLike.re_to_complex, ← real_inner_eq_re_inner, ← imInnerSymplecticForm_apply_eq_real_inner]
   exact (imInnerSymplecticForm F).isAlt.neg_eq _ _

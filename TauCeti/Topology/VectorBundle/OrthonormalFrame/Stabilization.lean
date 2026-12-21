@@ -36,6 +36,10 @@ is followed by the extension along `Spinᶜ(n) → Spinᶜ(n + 1)`
 (`TauCeti.SpinCStructure.stabilize`, in
 `TauCeti.Topology.VectorBundle.SpinStructure.Stabilization`).
 
+Stabilization commutes with pullback along a continuous map `f : Y → X`: stabilizing the pullback
+`f^* s` by the pulled-back data `T ∘ f` and `ι ∘ f` gives the pullback of the stabilization of `s`,
+on the same principal bundle `f *ᵖ P` (`TauCeti.OrthonormalFrameLift.stabilizePullbackEquiv`).
+
 ## Main definitions
 
 * `TauCeti.OrthonormalFrameBundle.stabilize`: the frame `(r, v) ↦ r T + ι (φ v)` of `E'` stabilizing
@@ -43,6 +47,8 @@ is followed by the extension along `Spinᶜ(n) → Spinᶜ(n + 1)`
 * `TauCeti.OrthonormalFrameLift.stabilize`: the stabilization of a lift of the orthonormal frame
   bundle of `E` to one of `E'`.
 * `TauCeti.OrthonormalFrameLift.Equiv.stabilize`: the stabilization of an equivalence of lifts.
+* `TauCeti.OrthonormalFrameLift.stabilizePullbackEquiv`: the stabilization of a pullback is the
+  pullback of the stabilization.
 
 ## Main results
 
@@ -247,6 +253,44 @@ theorem Equiv.stabilize_trans {s t u : OrthonormalFrameLift F E n G ρ} (φ : s.
       (φ.stabilize hT₁ hTι hF' hρ hT hι).trans (ψ.stabilize hT₁ hTι hF' hρ hT hι) :=
   -- Both sides agree up to unfolding `stabilize_P`.
   Equiv.ext fun x _ ↦ by simp only [stabilize_toEquiv, trans_toEquiv]; rfl
+
+/-! ### Pullback -/
+
+section Pullback
+
+variable {Y : Type*} [TopologicalSpace Y] {K : Type*} [FunLike K Y X] [ContinuousMapClass K Y X]
+
+/-- **Stabilization commutes with pullback.** For a continuous map `f : Y → X`, the stabilization
+of the pullback `f^* s` by the pulled-back unit section `T ∘ f` and isometries `ι ∘ f` is the
+pullback of the stabilization of `s`. Both lifts have the principal bundle `f *ᵖ P`, and the
+equivalence is the identity of its fibres. -/
+def stabilizePullbackEquiv (s : OrthonormalFrameLift F E n G ρ) (f : K) :
+    ((s.pullback f).stabilize (E := (f : Y → X) *ᵖ E) (E' := (f : Y → X) *ᵖ E')
+        (T := fun y ↦ T (f y)) (ι := fun y ↦ ι (f y))
+        (fun y ↦ hT₁ (f y)) (fun y v ↦ hTι (f y) v) hF' hρ
+        (Pullback.continuous_section_comp hT (map_continuous f))
+        (Pullback.continuous_fiberwise (Φ := fun x ↦ ι x) hι f)).Equiv
+      ((s.stabilize hT₁ hTι hF' hρ hT hι).pullback f) where
+  toPrincipalBundleEquiv := .refl G ((f : Y → X) *ᵖ s.P)
+  toFrame_map y p := by
+    obtain ⟨φ, hφ⟩ := s.exists_toFrame_eq_mk ⟨f y, p⟩
+    -- Both sides are the frame `(r, v) ↦ r T (f y) + ι (f y) (φ v)` at `y`: the stabilization of
+    -- `φ` at `f y`, read in the pullback fibre, and the stabilization at `y` of `φ` read there.
+    exact ((s.stabilize hT₁ hTι hF' hρ hT hι).toFrame_pullback_mk f y p
+      ((s.toFrame_stabilize hT₁ hTι hF' hρ hT hι ⟨f y, p⟩).trans
+        (congrArg (OrthonormalFrameBundle.stabilize hT₁ hTι hF') hφ))).trans
+      (congrArg (OrthonormalFrameBundle.stabilize (E := (f : Y → X) *ᵖ E)
+        (E' := (f : Y → X) *ᵖ E') (T := fun y ↦ T (f y)) (ι := fun y ↦ ι (f y))
+        (fun y ↦ hT₁ (f y)) (fun y v ↦ hTι (f y) v) hF') (s.toFrame_pullback_mk f y p hφ)).symm
+
+/-- The equivalence `stabilizePullbackEquiv` is the identity of the fibres of `f *ᵖ P`. -/
+-- Not `@[simp]`: `OrthonormalFrameLift.pullback_P` rewrites the left-hand side.
+theorem stabilizePullbackEquiv_toEquiv_apply (s : OrthonormalFrameLift F E n G ρ) (f : K) (y : Y)
+    (p : s.P (f y)) :
+    (s.stabilizePullbackEquiv hT₁ hTι hF' hρ hT hι f).toEquiv y p = p :=
+  (rfl)
+
+end Pullback
 
 end OrthonormalFrameLift
 

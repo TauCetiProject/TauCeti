@@ -241,20 +241,6 @@ private theorem signed_changeChart [FiniteDimensional ℝ E] [IsManifold I 1 M]
   simpa only [Manifold.OrientationLift.signAt_of_mem _ hα,
     Manifold.OrientationLift.signAt_of_mem _ hβ] using l.sign_mul_det α β x hα hβ
 
-private theorem integral_chart_piece_refine [FiniteDimensional ℝ E]
-    (l : Manifold.OrientationLift I M (Fin k)) (φ : RoughForm I M ℝ k)
-    (hi : IntegrableTopForm φ) (b : Module.Basis (Fin k) ℝ E) (α : M)
-    {s : Set M} (c : ChartCover (I := I) s) (hc : (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ) ⊆ s)
-    {u : Set M} (hu : IsChartMeasurable I u) (hus : u ⊆ (extChartAt I α).source) :
-    (∫ y in (extChartAt I α) '' u, φ.signedInChartAt b α (fun x ↦ l.signAt α x) y ∂b.addHaar) =
-      ∑ i, ∫ y in (extChartAt I α) '' (u ∩ c.piece i),
-        φ.signedInChartAt b α (fun x ↦ l.signAt α x) y ∂b.addHaar := by
-  simpa only [ChartCover.piece_def] using setIntegral_image_extChartAt_eq_sum_disjointed α
-    (signed_coefficient_integrable l hi b α).integrableOn hu hus
-    (fun j ↦ (c.isOpen_domain j).isChartMeasurable) fun _ hx hn ↦
-      φ.signedInChartAt_eq_zero_of_notMem_tsupport b α (fun x ↦ l.signAt α x) (hus hx)
-        fun ht ↦ hn (c.covers (hc ht))
-
 private theorem coverIntegral_eq [FiniteDimensional ℝ E] [IsManifold I 1 M]
     (l : Manifold.OrientationLift I M (Fin k)) (φ : RoughForm I M ℝ k)
     (hi : IntegrableTopForm φ) (b : Module.Basis (Fin k) ℝ E) {s t : Set M}
@@ -407,6 +393,24 @@ public theorem IntegrableTopForm.fun_smul {φ : RoughForm I M ℝ k} (hφ : Inte
   by_cases hy : y ∈ t
   · simpa [indicator_of_mem hy] using hg'b _
   · simpa [indicator_of_notMem hy] using hC
+
+/-- **Restricting an integrable top form to a chart-measurable set keeps it integrable.** For an
+integrable top form `φ` and a chart-measurable set `s`, such as an open set, the restriction
+`φ.indicator s` of `φ` to `s`, extended by zero, is integrable. Such restrictions are not
+continuous, which is why they are rough forms; their integrals are the integrals of `φ` over `s`. -/
+public theorem IntegrableTopForm.indicator [MeasurableSpace E] [BorelSpace E]
+    {φ : RoughForm I M ℝ k} (hφ : IntegrableTopForm φ) {s : Set M} (hs : IsChartMeasurable I s) :
+    IntegrableTopForm (φ.indicator s) := by
+  have hφs : φ.indicator s = fun x ↦ s.indicator (fun _ ↦ (1 : ℝ)) x • φ x := by
+    funext x
+    by_cases hx : x ∈ s <;> simp [hx]
+  rw [integrableTopForm_iff] at hφ ⊢
+  refine ⟨hφ.1.of_isClosed_subset (isClosed_tsupport _) (φ.tsupport_indicator_subset s), hφ.2.1,
+    fun b α ↦ ?_⟩
+  -- In the chart at `α` the coefficient of the restriction is the coefficient of `φ` restricted to
+  -- the coordinate image of `s`.
+  rw [hφs, funext (RoughForm.signedInChartAt_indicator s φ b α _)]
+  exact (hφ.2.2 b α).indicator ((isChartMeasurable_def s).1 hs α)
 
 /-- **A partition of unity localizes an integrable top form.** If every point `x` of the support of
 an integrable top form `φ` has a neighbourhood `V x`, then `φ` is a finite sum of integrable top

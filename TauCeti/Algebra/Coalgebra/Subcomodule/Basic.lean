@@ -8,7 +8,7 @@ module
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Hom
 
 /-!
 # Subcomodules
@@ -62,6 +62,8 @@ groups.
   `TauCeti.Comodule.Hom.range_le_iff`: the underlying submodule, membership and order
   characterisation of the range.
 * `TauCeti.Comodule.Hom.range_finite`: ranges of morphisms out of finite modules are finite.
+* `TauCeti.Comodule.Hom.range_eq_top_of_ne_zero`: a nonzero morphism into a simple comodule has
+  full range.
 * The instance `AddSubgroupClass (Subcomodule R C M) M` over a commutative ring and an additive
   group `M`: the subtype of a subcomodule is an additive group.
 
@@ -448,9 +450,10 @@ theorem range_toSubmodule (f : Hom R C M N) :
 
 /-- The range of a comodule morphism out of a finitely generated module is finitely generated
 as an `R`-module. -/
-theorem range_finite (f : Hom R C M N) [Module.Finite R M] :
-    Module.Finite R (range (R := R) (C := C) f).toSubmodule := by
-  rw [range_toSubmodule]
+instance range_finite (f : Hom R C M N) [Module.Finite R M] :
+    Module.Finite R (Hom.range (R := R) (C := C) f) := by
+  apply (Module.Finite.equiv_iff (Hom.range f).toSubmoduleEquiv).mpr
+  rw [Hom.range_toSubmodule]
   infer_instance
 
 @[simp]
@@ -472,6 +475,13 @@ theorem range_le_iff {f : Hom R C M N} {P : Subcomodule R C N} :
   rw [range]
   simpa using
     (Subcomodule.map_le_iff (A := (⊤ : Subcomodule R C M)) (f := f) (B := P))
+
+/-- A nonzero comodule morphism into a simple comodule has full range: its range is a nonzero
+subcomodule of the target. No flatness or projectivity of the coalgebra is needed. -/
+theorem range_eq_top_of_ne_zero [IsSimpleOrder (Subcomodule R C N)] {f : Hom R C M N}
+    (hf : f ≠ 0) : range (R := R) (C := C) f = ⊤ :=
+  (eq_bot_or_eq_top _).resolve_left fun h ↦
+    hf <| ext fun m ↦ Subcomodule.mem_bot.mp (h ▸ mem_range_self f m)
 
 end Hom
 

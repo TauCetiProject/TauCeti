@@ -151,6 +151,10 @@ theorem lensSpace_betaNext_symm_apply (j : ZMod p) :
 theorem lensSpace_basepoint (z : Unit) : (lensSpace p q r).basepoint z = r :=
   (rfl)
 
+/-- The region `r` of the genus-one diagram of `L(p, q)` contains its basepoint. -/
+theorem mem_range_basepoint_lensSpace : r ∈ Set.range (lensSpace p q r).basepoint :=
+  Set.mem_range.mpr ⟨(), lensSpace_basepoint ()⟩
+
 @[simp]
 theorem lensSpace_alphaLeft (j : ZMod p) : (lensSpace p q r).alphaLeft j = j :=
   (rfl)
@@ -393,9 +397,29 @@ theorem eq_zero_of_isDomainBetween_lensSpace {x y : (lensSpace p q r).Generator}
   have hP : E ∈ (lensSpace p q r).periodicDomains := isDomainBetween_self_iff.mp ⟨hE, hz⟩
   rwa [periodicDomains_lensSpace, AddSubgroup.mem_bot] at hP
 
+/-- In the genus-one diagram of `L(p, q)`, for any region Euler characteristics `χ`, every
+nonnegative domain of Maslov index zero between two generators avoiding the basepoint is zero. This
+is `TauCeti.HeegaardRegionSystem.eq_zero_of_isDomainBetween_lensSpace` in the form taken by the
+twisted hat complex after adding a basepoint. -/
+theorem eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace (χ : ZMod p → ℤ) :
+    ∀ x y E, (lensSpace p q r).IsDomainBetween x y E →
+      (∀ z, E ((lensSpace p q r).basepoint z) = 0) → 0 ≤ E →
+        (lensSpace p q r).maslovIndex χ x y E = 0 → E = 0 :=
+  fun _ _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz
+
+/-- In the genus-one diagram of `L(p, q)`, for any region Euler characteristics `χ`, every
+nonnegative domain of nonpositive Maslov index between two generators avoiding the basepoint is
+zero. This is `TauCeti.HeegaardRegionSystem.eq_zero_of_isDomainBetween_lensSpace` in the form taken
+by the twisted hat complex after adding several basepoints. -/
+theorem eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_lensSpace (χ : ZMod p → ℤ) :
+    ∀ x y E, (lensSpace p q r).IsDomainBetween x y E →
+      (∀ z, E ((lensSpace p q r).basepoint z) = 0) → 0 ≤ E →
+        (lensSpace p q r).maslovIndex χ x y E ≤ 0 → E = 0 :=
+  fun _ _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz
+
 /-- The lens space diagram is weakly admissible. -/
 theorem weaklyAdmissible_lensSpace : (lensSpace p q r).WeaklyAdmissible :=
-  weaklyAdmissible_iff.mpr fun P hP _ => by simpa using hP
+  weaklyAdmissible_of_periodicDomains_eq_bot periodicDomains_lensSpace
 
 /-- Each region `R_j` has four corners, at the points `x_j`, `x_{j+1}`, `x_{j+q}` and
 `x_{j+q+1}`. -/

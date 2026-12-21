@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
+import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -22,12 +23,13 @@ import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 This file constructs the open radial domain `radiusDomain`, its logarithmic coordinate
 `radiusLogDiffeomorph`, its unit coordinate vector
 `radialVector`, and the cone parametrization `(r, x) ↦ r • f x`, with smoothness and
-differential formulas. For a link of locally constant unit length, the cone
+differential formulas. The map `radialChange` reparametrizes the positive radial domain by a
+real function with positive values there. For a link of locally constant unit length, the cone
 differential pairs the radial and link components orthogonally. These formulas apply to the
 regular part of a cone over
 an immersion.
-For the unit sphere inclusion, the norm of the parametrized point is its radius and the image
-is the punctured space.
+For the unit sphere inclusion, the parametrization is injective, the norm of the parametrized
+point is its radius, and the image is the punctured space.
 The intrinsic metric is constructed separately in `TauCeti.Geometry.Manifold.Riemannian.Cone`.
 
 Adapted from Yangyang Li's formalization, ported by Riccardo Brasca.
@@ -80,6 +82,34 @@ theorem radiusLogDiffeomorph_apply (r : radiusDomain) :
 theorem coe_radiusLogDiffeomorph_symm_apply (t : ℝ) :
     (radiusLogDiffeomorph.symm t : ℝ) = Real.exp t :=
   Real.coe_expOrderIso_apply t
+
+/-- Restrict a real function that preserves positivity to the positive radial domain. -/
+def radialChange (g : ℝ → ℝ) (hg : ∀ s > 0, 0 < g s) (s : radiusDomain) :
+    radiusDomain :=
+  ⟨g s, mem_radiusDomain.mpr (hg s (coe_radiusDomain_pos s))⟩
+
+/-- The ambient coordinate of a changed radius is the value of the real function. -/
+@[simp]
+theorem coe_radialChange {g : ℝ → ℝ} (hg : ∀ s > 0, 0 < g s) (s : radiusDomain) :
+    (radialChange g hg s : ℝ) = g s :=
+  (rfl)
+
+/-- Restricting a real function to the radial domain preserves its regularity. -/
+theorem contMDiffAt_radialChange {g : ℝ → ℝ} {k : ℕ∞ω} (hg : ∀ s > 0, 0 < g s)
+    (s : radiusDomain) (hs : ContDiffAt ℝ k g s) :
+    ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) k (radialChange g hg) s :=
+  (TauCeti.ContMDiffAt.subtypeVal_comp_iff radiusDomain _ s).mp
+    (hs.contMDiffAt.comp s (contMDiff_subtypeVal s))
+
+/-- The differential of a radial change multiplies by the scalar derivative. -/
+theorem mfderiv_radialChange_apply {g : ℝ → ℝ} (hg : ∀ s > 0, 0 < g s)
+    (s : radiusDomain) (v : TangentSpace 𝓘(ℝ) s) :
+    mfderiv 𝓘(ℝ) 𝓘(ℝ) (radialChange g hg) s v = deriv g s • v := by
+  rw [mfderiv_apply_of_subtype_val_comp_eq (A := g) rfl v, mfderiv_eq_fderiv]
+  -- The tangent space to the open real radius domain has model space ℝ.
+  have h : fderiv ℝ g (s : ℝ) (show ℝ from v) = deriv g s * (show ℝ from v) :=
+    fderiv_eq_deriv_mul
+  exact h.trans (smul_eq_mul (deriv g s) (show ℝ from v)).symm
 
 /-- The outward radial tangent vector with coordinate velocity one. -/
 def radialVector (r : radiusDomain) : TangentSpace 𝓘(ℝ) r :=
@@ -137,6 +167,16 @@ section Sphere
 
 open Metric (sphere)
 
+/-- A positive radius and a unit direction are determined by their polar parametrization. -/
+theorem parametrization_coe_sphere_injective {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] :
+    Function.Injective (parametrization ((↑) : sphere (0 : E) 1 → E)) := by
+  intro p q h
+  apply Prod.swap_injective
+  apply (radiusDomain.isOpen.isOpenEmbedding_subtypeVal.smul_coe_sphere
+    (E := E) coe_radiusDomain_pos).injective
+  simpa only [parametrization_def, Prod.swap] using h
+
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- On the cone over the unit sphere, the norm of the parametrized point is its radius. -/
@@ -158,6 +198,16 @@ theorem range_parametrization_coe_sphere :
   · intro hx
     obtain ⟨r, hr, u, rfl⟩ := (eq_zero_or_exists_eq_smul_coe_sphere x).resolve_left hx
     exact ⟨(⟨r, mem_radiusDomain.mpr hr⟩, u), rfl⟩
+
+/-- A nonzero vector has polar coordinates on the unit sphere with radius its norm. -/
+theorem exists_parametrization_coe_sphere_eq {x : F} (hx : x ≠ 0) :
+    ∃ p : radiusDomain × sphere (0 : F) 1,
+      parametrization ((↑) : sphere (0 : F) 1 → F) p = x ∧ (p.1 : ℝ) = ‖x‖ := by
+  have hx' : x ∈ range (parametrization ((↑) : sphere (0 : F) 1 → F)) := by
+    rw [range_parametrization_coe_sphere]
+    exact mem_compl_singleton_iff.mpr hx
+  obtain ⟨p, rfl⟩ := hx'
+  exact ⟨p, rfl, (norm_parametrization_coe_sphere p).symm⟩
 
 end Sphere
 

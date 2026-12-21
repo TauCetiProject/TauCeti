@@ -121,6 +121,13 @@ theorem mem_permInvariants_iff_forall_coeff_mapDomain :
 theorem permInvariants_anti (hGH : G ≤ H) : permInvariants R H ≤ permInvariants R G :=
   fun _ hp g hg ↦ hp g (hGH hg)
 
+/-- Renaming an invariant polynomial by two permutations in the same left coset of `G` gives the
+same polynomial. -/
+theorem rename_eq_rename_of_inv_mul_mem (hp : p ∈ permInvariants R G) {v w : Equiv.Perm σ}
+    (h : w⁻¹ * v ∈ G) : rename v p = rename w p := by
+  conv_rhs => rw [← hp _ h]
+  rw [rename_rename, ← Equiv.Perm.coe_mul, mul_inv_cancel_left]
+
 @[simp]
 theorem permInvariants_bot : permInvariants R (⊥ : Subgroup (Equiv.Perm σ)) = ⊤ := by
   ext p
@@ -193,7 +200,7 @@ theorem coeff_orbitSum_of_rel (h : permOrbitRel G e f) : (orbitSum R G e).coeff 
   rw [orbitSum, coeff_sum, Finset.sum_eq_single_of_mem f (by simpa using h)]
   · simp
   · intro d _ hd
-    simp [coeff_monomial, hd]
+    simp [coeff_monomial, Ne.symm hd]
 
 theorem coeff_orbitSum_of_not_rel (h : ¬permOrbitRel G e f) : (orbitSum R G e).coeff f = 0 := by
   classical
@@ -202,7 +209,7 @@ theorem coeff_orbitSum_of_not_rel (h : ¬permOrbitRel G e f) : (orbitSum R G e).
   have hdf : d ≠ f := by
     rintro rfl
     exact h (by simpa using hd)
-  simp [coeff_monomial, hdf]
+  simp [coeff_monomial, Ne.symm hdf]
 
 theorem coeff_orbitSum [Decidable (permOrbitRel G e f)] :
     (orbitSum R G e).coeff f = if permOrbitRel G e f then 1 else 0 := by

@@ -12,6 +12,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Data.Nat.Sqrt
 
 /-!
 # Counting in natural intervals
@@ -35,6 +36,10 @@ is the difference `Nat.count p u - Nat.count p l` of two initial counts
 (`Nat.card_filter_Ico_eq_count_sub`); for a closed interval `[l, u]` it is
 `Nat.count p (u + 1) - Nat.count p l` (`Nat.card_filter_Icc_eq_count_sub`). In particular there
 are `⌊n/2⌋` odd numbers below `n` (`Nat.card_filter_odd_range`).
+
+The squares in `[1, N]` are the `m²` for `m ∈ [1, ⌊√N⌋]`, so a sum over them is a sum over `m`
+(`Nat.sum_Icc_filter_isSquare_eq`) and there are `Nat.sqrt N` of them
+(`Nat.card_Icc_filter_isSquare`).
 
 A window `[lo, a + b)` whose lower end `lo` is at least the truncated difference `a - b` has at
 most `2 * b` elements. This covers both `[a - b, a + b)`, the `k` with `a ≤ k + b` and
@@ -210,5 +215,26 @@ theorem card_filter_odd_range (n : ℕ) : ((Finset.range n).filter Odd).card = n
   simp only [count_eq_card_filter_range, show ¬ 1 % 2 < n % 2 by omega, ite_false, add_zero] at h
   rw [← h]
   exact congrArg Finset.card (Finset.filter_congr fun x _ ↦ odd_iff)
+
+/-- A sum over the squares in `[1, N]` is a sum over `m ^ 2` for `m ∈ [1, ⌊√N⌋]`. -/
+theorem sum_Icc_filter_isSquare_eq {M : Type*} [AddCommMonoid M] (g : ℕ → M) (N : ℕ) :
+    ∑ n ∈ Finset.Icc 1 N with IsSquare n, g n = ∑ m ∈ Finset.Icc 1 (Nat.sqrt N), g (m ^ 2) := by
+  have hsq {n : ℕ} (hn : IsSquare n) : Nat.sqrt n ^ 2 = n := by
+    obtain ⟨r, rfl⟩ := hn
+    rw [Nat.sqrt_eq, sq]
+  refine Finset.sum_nbij' Nat.sqrt (· ^ 2) (fun n hn ↦ ?_) (fun m hm ↦ ?_)
+    (fun n hn ↦ hsq (Finset.mem_filter.mp hn).2) (fun m _ ↦ Nat.sqrt_eq' m)
+    (fun n hn ↦ by rw [hsq (Finset.mem_filter.mp hn).2])
+  all_goals simp only [Finset.mem_filter, Finset.mem_Icc] at *
+  · obtain ⟨⟨h1, h2⟩, r, rfl⟩ := hn
+    rw [Nat.sqrt_eq]
+    exact ⟨by nlinarith, Nat.le_sqrt.mpr h2⟩
+  · exact ⟨⟨Nat.one_le_pow _ _ hm.1, Nat.le_sqrt'.mp hm.2⟩, m, sq m⟩
+
+/-- There are `⌊√N⌋` squares in `[1, N]`. -/
+theorem card_Icc_filter_isSquare (N : ℕ) :
+    ((Finset.Icc 1 N).filter IsSquare).card = Nat.sqrt N := by
+  rw [Finset.card_eq_sum_ones, sum_Icc_filter_isSquare_eq (fun _ ↦ 1), ← Finset.card_eq_sum_ones,
+    Nat.card_Icc, add_tsub_cancel_right]
 
 end Nat

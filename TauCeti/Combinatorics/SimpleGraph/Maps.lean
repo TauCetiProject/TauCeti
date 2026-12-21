@@ -48,16 +48,24 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   the common neighbours in the graph;
 * `SimpleGraph.map_sup` — pushing forward along any map commutes with joins;
 * `SimpleGraph.induce_compl` — inducing on a set of vertices commutes with complements;
+* `SimpleGraph.induce_eq_bot_of_subsingleton` — the subgraph induced on a set with at most one
+  vertex is the empty graph.
+* `SimpleGraph.comap_compl`: pulling back along an injective map commutes with complements;
+* `SimpleGraph.compl_comap_compl_adj`: adjacency in `(Gᶜ.comap f)ᶜ`, the graph that replaces
+  each vertex of `G` by a clique on its fibre;
 * `SimpleGraph.restrictFin_adj` — two labels are joined in a window exactly when they are joined
   in the graph;
 * `SimpleGraph.comap_restrictFin_castLE` — a window of a longer window is the shorter window;
 * `SimpleGraph.adjArray_injective` — a graph is determined by its adjacency array;
 * `SimpleGraph.Hom.mapDart_symm` — a graph homomorphism commutes with reversing a dart;
+* `SimpleGraph.Hom.mapDart_injective` — an injective graph homomorphism acts injectively on darts;
 * `SimpleGraph.Hom.mapDart_id`, `SimpleGraph.Hom.mapDart_comp` — mapping darts is functorial;
 * `SimpleGraph.Hom.map_adj_iff_of_injective` — an injective endomorphism of a graph with finitely
   many edges reflects adjacency;
 * `SimpleGraph.Embedding.isoInduceRange_apply` — evaluating `isoInduceRange` at a vertex gives the
   corresponding range subtype vertex;
+* `SimpleGraph.Embedding.isoInduceImage` — the graph induced on a subset is isomorphic to the
+  graph induced on its image under an embedding;
 * `SimpleGraph.Iso.card_filter_dart_fst_apply` — automorphisms preserve the number of darts at a
   vertex with an automorphism-invariant property;
 * `SimpleGraph.Iso.nonempty_iso_of_iso_induce_compl_singleton` — two graphs are isomorphic once
@@ -67,7 +75,9 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   copy of it on another vertex type is;
 * `SimpleGraph.nonempty_iso_of_edgeSet_eq_singleton`,
   `SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one` — any two graphs on the same vertex type
-  with exactly one edge each are isomorphic.
+  with exactly one edge each are isomorphic;
+* `SimpleGraph.nonempty_iso_of_edgeSet_eq_pair` — any two graphs on the same vertex type whose
+  edges are two distinct edges at a common vertex are isomorphic.
 -/
 
 public section
@@ -95,11 +105,32 @@ theorem map_sup (f : V → W) (G H : SimpleGraph V) : (G ⊔ H).map f = G.map f 
   ext
   grind
 
+/-- Pulling a graph back along an injective map commutes with taking complements. -/
+@[simp]
+theorem comap_compl (G : SimpleGraph W) {f : V → W} (hf : f.Injective) :
+    Gᶜ.comap f = (G.comap f)ᶜ := by
+  ext
+  simp [hf.ne_iff]
+
 /-- Inducing on a set of vertices commutes with taking complements. -/
 @[simp]
-theorem induce_compl (G : SimpleGraph V) (s : Set V) : Gᶜ.induce s = (G.induce s)ᶜ := by
-  ext
-  simp [Subtype.ext_iff]
+theorem induce_compl (G : SimpleGraph V) (s : Set V) : Gᶜ.induce s = (G.induce s)ᶜ :=
+  comap_compl G Subtype.val_injective
+
+/-- The subgraph induced on a set with at most one vertex is the empty graph. -/
+theorem induce_eq_bot_of_subsingleton (G : SimpleGraph V) {s : Set V} (hs : s.Subsingleton) :
+    G.induce s = ⊥ :=
+  have := hs.coe_sort
+  Subsingleton.elim _ _
+
+/-- Two vertices of `(Gᶜ.comap f)ᶜ` are adjacent exactly when they are distinct and their images
+are equal or adjacent in `G`: this graph replaces each vertex of `G` by a clique on its fibre.
+This lemma has a higher priority than `SimpleGraph.compl_adj`, so that `simp` reaches this
+form. -/
+@[simp high]
+theorem compl_comap_compl_adj (G : SimpleGraph W) {f : V → W} {a b : V} :
+    (Gᶜ.comap f)ᶜ.Adj a b ↔ a ≠ b ∧ (f a = f b ∨ G.Adj (f a) (f b)) := by
+  simp only [compl_adj, comap_adj, not_and_not_right, imp_iff_not_or, not_not]
 
 /-- The window of a graph on `ℕ` spanned by the first `n` labels. -/
 def restrictFin (G : SimpleGraph ℕ) (n : ℕ) : SimpleGraph (Fin n) :=
@@ -167,6 +198,11 @@ theorem mapDart_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H) (d :
     f.mapDart d.symm = (f.mapDart d).symm := by
   ext <;> simp
 
+/-- An injective graph homomorphism acts injectively on darts. -/
+theorem mapDart_injective {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
+    (hf : Function.Injective f) : Function.Injective f.mapDart := fun _ _ h =>
+  Dart.ext _ _ (hf.prodMap hf (by simpa only [Hom.mapDart_apply] using congrArg Dart.toProd h))
+
 /-- Mapping the dart from a vertex to a neighbor gives the dart to the mapped neighbor. -/
 theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
     (v : V) (w : G.neighborSet v) :
@@ -223,6 +259,40 @@ vertex `⟨f v, ⟨v, rfl⟩⟩`. -/
 theorem isoInduceRange_apply {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H) (v : V) :
     f.isoInduceRange v = ⟨f v, ⟨v, rfl⟩⟩ :=
   Equiv.ofInjective_apply f f.injective v
+
+/-- The inclusion of an induced graph sends each vertex to its underlying vertex. -/
+theorem coe_induce {G : SimpleGraph V} {s : Set V} :
+    ⇑(Embedding.induce (G := G) s) = Subtype.val :=
+  (rfl)
+
+/-- The range of the inclusion of an induced graph is its defining set. -/
+@[simp]
+theorem range_induce {G : SimpleGraph V} {s : Set V} :
+    Set.range (Embedding.induce (G := G) s) = s := by
+  rw [coe_induce, Subtype.range_coe]
+
+/-- A graph embedding identifies the graph induced on a set with the graph induced on its image.
+The target vertex type is the subtype of the set image `f '' s`. -/
+noncomputable def isoInduceImage {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+    (s : Set V) : G.induce s ≃g H.induce (f '' s) where
+  toEquiv := Equiv.Set.image f s f.injective
+  map_rel_iff' := by
+    intro u v
+    simpa only [induce_adj, Equiv.Set.image_apply] using
+      (f.map_adj_iff (v := (u : V)) (w := (v : V)))
+
+/-- On underlying vertices, the induced image isomorphism applies the original embedding. -/
+@[simp]
+theorem isoInduceImage_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+    {s : Set V} (v : s) : (f.isoInduceImage s v).val = f v := by
+  unfold isoInduceImage
+  exact congrArg Subtype.val (Equiv.Set.image_apply f s f.injective v)
+
+/-- Applying the embedding to the inverse image of a vertex recovers that vertex. -/
+@[simp]
+theorem apply_isoInduceImage_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+    {s : Set V} (w : f '' s) : f ((f.isoInduceImage s).symm w).val = w.val := by
+  rw [← isoInduceImage_apply_val, RelIso.apply_symm_apply]
 
 end Embedding
 
@@ -382,9 +452,9 @@ theorem nonempty_iso_of_forall_iso {X U : Type*} (f : X ≃ W) {G : SimpleGraph 
     Nonempty (H ≃g G) :=
   (h _ (Iso.comap f H)).map (Iso.comap f H).symm.trans
 
-/-! ### Graphs with one edge -/
+/-! ### Graphs with one edge and with two edges at a common vertex -/
 
-section OneEdge
+section FewEdges
 
 variable {G H : SimpleGraph V}
 
@@ -411,6 +481,26 @@ theorem nonempty_iso_of_ncard_edgeSet_eq_one (hG : G.edgeSet.ncard = 1)
   have hcd : H.Adj c d := by rw [← mem_edgeSet, he']; exact Set.mem_singleton _
   exact nonempty_iso_of_edgeSet_eq_singleton hab.ne hcd.ne he he'
 
-end OneEdge
+/-- A graph whose only edges are `s(a, b)` and `s(a, c)`, two distinct edges at the vertex `a`, is
+isomorphic to a graph on the same vertex type whose only edges are `s(a', b')` and `s(a', c')`,
+two distinct edges at `a'`: some permutation of the vertices carries `a, b, c` to `a', b', c'`. -/
+theorem nonempty_iso_of_edgeSet_eq_pair {a b c a' b' c' : V} (hbc : b ≠ c) (hbc' : b' ≠ c')
+    (hG : G.edgeSet = {s(a, b), s(a, c)}) (hH : H.edgeSet = {s(a', b'), s(a', c')}) :
+    Nonempty (G ≃g H) := by
+  -- The three endpoints of two distinct edges at a common vertex are distinct.
+  have hinj {K : SimpleGraph V} {x y z : V} (hyz : y ≠ z) (hK : K.edgeSet = {s(x, y), s(x, z)}) :
+      Function.Injective ![x, y, z] := by
+    have hxy : x ≠ y := (K.mem_edgeSet.1 (by simp [hK])).ne
+    have hxz : x ≠ z := (K.mem_edgeSet.1 (by simp [hK])).ne
+    simp [Function.Injective, Fin.forall_fin_succ, hxy, hxz, hyz, hxy.symm, hxz.symm, hyz.symm]
+  obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair _ _ (hinj hbc hG) (hinj hbc' hH)
+  obtain rfl : σ a = a' := by simpa using hσ 0
+  obtain rfl : σ b = b' := by simpa using hσ 1
+  obtain rfl : σ c = c' := by simpa using hσ 2
+  -- `Sym2.map σ` is injective, so `σ` carries the edges of `G` exactly onto those of `H`.
+  refine ⟨⟨σ, fun {x y} => ?_⟩⟩
+  simp [← mem_edgeSet, hG, hH, ← Sym2.map_mk, (Sym2.map.injective σ.injective).eq_iff]
+
+end FewEdges
 
 end SimpleGraph

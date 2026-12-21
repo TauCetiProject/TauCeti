@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Contraction.Perturbation.Adic
 public import TauCeti.Algebra.Homology.Hypercube.Transfer
+public import TauCeti.Algebra.Homology.SquareZero.AdicCompletion
 import TauCeti.RingTheory.AdicCompletion.Pi
 
 /-!
@@ -51,11 +52,23 @@ completed data (`TauCeti.ChainHypercube.arrow_transferIncl_adicCompletion`,
 homotopy exhibiting the completed transfer as a deformation retract of the completed hypercube are
 the completions of those for `H`.
 
+**Homology of the completion.** When `R` is Noetherian and every vertex module is finite, the
+homology of the total complex of the completed hypercube is the completion of the homology of the
+total complex of `H` (`TauCeti.ChainHypercube.homologyAdicCompletionEquiv`), by
+`LinearMap.homologyAdicCompletionEquiv` applied to the total differential. This comparison is
+natural in maps of hypercubes
+(`TauCeti.ChainHypercube.Hom.homologyAdicCompletionEquiv_comp_homologyMap`), so a map of
+such hypercubes that is a quasi-isomorphism of total complexes completes to one
+(`TauCeti.ChainHypercube.Hom.bijective_homologyMap_total_adicCompletion`). Without finiteness the
+two homologies need not agree.
+
 ## Main definitions
 
 * `TauCeti.ChainHypercube.adicCompletion`: the `I`-adic completion of a hypercube.
 * `TauCeti.ChainHypercube.Hom.adicCompletion`: the `I`-adic completion of a map of hypercubes.
 * `TauCeti.ChainHypercube.Hom.Homotopy.adicCompletion`: the `I`-adic completion of a homotopy.
+* `TauCeti.ChainHypercube.homologyAdicCompletionEquiv`: for finite vertex modules over a Noetherian
+  ring, the homology of the completed hypercube is the completion of the homology.
 
 ## Main results
 
@@ -66,6 +79,12 @@ the completions of those for `H`.
   completion preserves identities and composition of maps.
 * `TauCeti.ChainHypercube.transferSeries_adicCompletion`,
   `TauCeti.ChainHypercube.transfer_adicCompletion`: completion commutes with the transfer.
+* `TauCeti.ChainHypercube.homologyAdicCompletionEquiv_mk`: the homology comparison on classes of
+  images of completed cycles.
+* `TauCeti.ChainHypercube.Hom.homologyAdicCompletionEquiv_comp_homologyMap`: the homology
+  comparison is natural in maps of hypercubes.
+* `TauCeti.ChainHypercube.Hom.bijective_homologyMap_total_adicCompletion`: completion preserves
+  quasi-isomorphisms of hypercubes of finite modules over a Noetherian ring.
 
 ## References
 
@@ -288,5 +307,122 @@ theorem arrow_transferHomotopy_adicCompletion (S T : Finset ι) :
       AdicCompletion.map_comp]
 
 end Transfer
+
+end TauCeti.ChainHypercube
+
+/-! ### Homology of completed hypercubes -/
+
+namespace TauCeti.ChainHypercube
+
+open Function LinearMap
+
+variable {R : Type*} [CommRing R] (I : Ideal R) {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {C C' : Finset ι → Type*} [∀ S, AddCommGroup (C S)] [∀ S, Module R (C S)]
+  [∀ S, AddCommGroup (C' S)] [∀ S, Module R (C' S)]
+
+/-- The inverse of the comparison `AdicCompletion.piEquivOfFintype` is a chain map from the total
+complex of the completed hypercube to the completion of the total complex. -/
+private theorem piEquivOfFintype_symm_comp_total (H : ChainHypercube R C) :
+    (AdicCompletion.piEquivOfFintype I C).symm.toLinearMap ∘ₗ (H.adicCompletion I).total =
+      AdicCompletion.map I H.total ∘ₗ (AdicCompletion.piEquivOfFintype I C).symm.toLinearMap := by
+  refine LinearMap.ext fun x ↦ (AdicCompletion.piEquivOfFintype I C).injective ?_
+  have h := congr($(H.pi_comp_map_total I) ((AdicCompletion.piEquivOfFintype I C).symm x))
+  simp only [LinearMap.comp_apply, ← AdicCompletion.piEquivOfFintype_apply,
+    LinearEquiv.apply_symm_apply] at h
+  simp [h]
+
+section Noetherian
+
+variable [IsNoetherianRing R] [∀ S, Module.Finite R (C S)]
+
+/-- **Homology commutes with completion for finite hypercubes.** For a hypercube of chain complexes
+of finite modules over a Noetherian ring `R` and an ideal `I` of `R`, the homology of the total
+complex of the completed hypercube is the completion of the homology of the total complex, as
+modules over `AdicCompletion I R`. -/
+noncomputable def homologyAdicCompletionEquiv (H : ChainHypercube R C) :
+    (H.adicCompletion I).total.homology (H.adicCompletion I).total_comp_total ≃ₗ[AdicCompletion I R]
+      AdicCompletion I (H.total.homology H.total_comp_total) :=
+  ((AdicCompletion.piEquivOfFintype I C).symm.homologyEquiv _ _
+    (piEquivOfFintype_symm_comp_total I H)).trans
+    (H.total.homologyAdicCompletionEquiv I H.total_comp_total)
+
+/-- On the class of the image in the completed total complex of a completed cycle `k` of the total
+complex, the isomorphism `homologyAdicCompletionEquiv` is the completion of the class map
+`LinearMap.homologyπ`. -/
+@[simp]
+theorem homologyAdicCompletionEquiv_mk (H : ChainHypercube R C)
+    (k : AdicCompletion I (ker H.total))
+    (hk : AdicCompletion.pi I C (AdicCompletion.map I (ker H.total).subtype k) ∈
+      ker (H.adicCompletion I).total) :
+    H.homologyAdicCompletionEquiv I
+        (Submodule.Quotient.mk
+          ⟨AdicCompletion.pi I C (AdicCompletion.map I (ker H.total).subtype k), hk⟩) =
+      AdicCompletion.map I (H.total.homologyπ H.total_comp_total) k := by
+  have h : (AdicCompletion.piEquivOfFintype I C).symm
+      (AdicCompletion.pi I C (AdicCompletion.map I (ker H.total).subtype k)) =
+        AdicCompletion.map I (ker H.total).subtype k := by
+    rw [← AdicCompletion.piEquivOfFintype_apply, LinearEquiv.symm_apply_apply]
+  simp only [homologyAdicCompletionEquiv, LinearEquiv.trans_apply, LinearEquiv.homologyEquiv_mk]
+  simp_rw [h]
+  exact LinearMap.homologyAdicCompletionEquiv_mk I _ k _
+
+end Noetherian
+
+namespace Hom
+
+variable {H : ChainHypercube R C} {H' : ChainHypercube R C'}
+
+/-- The inverse comparisons `AdicCompletion.piEquivOfFintype` carry the total map of the completion
+of `F` to the completion of the total map of `F`. -/
+private theorem piEquivOfFintype_symm_total_apply (F : Hom H H')
+    (x : (S : Finset ι) → AdicCompletion I (C S)) :
+    (AdicCompletion.piEquivOfFintype I C').symm ((F.adicCompletion I).total x) =
+      AdicCompletion.map I F.total ((AdicCompletion.piEquivOfFintype I C).symm x) := by
+  rw [LinearEquiv.symm_apply_eq, AdicCompletion.piEquivOfFintype_apply]
+  have h := congr($(F.pi_comp_map_total I) ((AdicCompletion.piEquivOfFintype I C).symm x))
+  simpa [← AdicCompletion.piEquivOfFintype_apply I C] using h.symm
+
+variable [IsNoetherianRing R] [∀ S, Module.Finite R (C S)] [∀ S, Module.Finite R (C' S)]
+
+/-- **Naturality of `homologyAdicCompletionEquiv`.** For a map `F` of hypercubes of finite modules
+over a Noetherian ring, the isomorphisms `ChainHypercube.homologyAdicCompletionEquiv` carry the map
+induced on the homology of the total complexes by the completion of `F` to the completion of the
+map induced by `F`. -/
+theorem homologyAdicCompletionEquiv_comp_homologyMap (F : Hom H H') :
+    (H'.homologyAdicCompletionEquiv I).toLinearMap ∘ₗ
+        homologyMap (F.adicCompletion I).total (H.adicCompletion I).total_comp_total
+          (H'.adicCompletion I).total_comp_total (F.adicCompletion I).total_comm.symm =
+      AdicCompletion.map I (homologyMap F.total H.total_comp_total H'.total_comp_total
+        F.total_comm.symm) ∘ₗ (H.homologyAdicCompletionEquiv I).toLinearMap := by
+  have hpi : (AdicCompletion.piEquivOfFintype I C').symm.toLinearMap ∘ₗ
+      (F.adicCompletion I).total =
+        AdicCompletion.map I F.total ∘ₗ (AdicCompletion.piEquivOfFintype I C).symm.toLinearMap :=
+    LinearMap.ext (piEquivOfFintype_symm_total_apply I F)
+  refine LinearMap.ext fun c ↦ ?_
+  have h := congr($(LinearMap.homologyAdicCompletionEquiv_comp_homologyMap I F.total
+    H.total_comp_total H'.total_comp_total F.total_comm.symm)
+    ((AdicCompletion.piEquivOfFintype I C).symm.homologyEquiv _ _
+      (piEquivOfFintype_symm_comp_total I H) c))
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_homologyEquiv,
+    homologyMap_homologyMap] at h
+  simp only [homologyAdicCompletionEquiv, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply, LinearEquiv.coe_homologyEquiv, homologyMap_homologyMap, hpi, ← h]
+
+omit [DecidableEq ι] in
+/-- **Completion preserves quasi-isomorphisms of finite hypercubes.** If a map of hypercubes of
+finite modules over a Noetherian ring induces a bijection on the homology of the total complexes,
+so does its completion. -/
+theorem bijective_homologyMap_total_adicCompletion (F : Hom H H')
+    (hF : Bijective (homologyMap F.total H.total_comp_total H'.total_comp_total
+      F.total_comm.symm)) :
+    Bijective (homologyMap (F.adicCompletion I).total (H.adicCompletion I).total_comp_total
+      (H'.adicCompletion I).total_comp_total (F.adicCompletion I).total_comm.symm) := by
+  classical
+  have h := congr(⇑$(homologyAdicCompletionEquiv_comp_homologyMap I F))
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at h
+  rw [← (H'.homologyAdicCompletionEquiv I).bijective.of_comp_iff', h]
+  exact (AdicCompletion.map_bijective I hF).comp (H.homologyAdicCompletionEquiv I).bijective
+
+end Hom
 
 end TauCeti.ChainHypercube

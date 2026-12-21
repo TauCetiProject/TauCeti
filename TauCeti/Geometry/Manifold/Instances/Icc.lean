@@ -23,8 +23,10 @@ manifold-with-boundary structure of the unit interval. The smooth transition fun
 smooth interval-valued maps: `unitInterval.smoothTransition`, the smooth transition function
 itself as a map into the unit interval, is smooth (`ContMDiff.smoothTransition`), and so is the
 collared transition
-`TauCeti.collaredSmoothTransitionUnit`, which is `0` up to time `1 / 4` and `1` from time `3 / 4`
-on. Run at double speed on each half of the interval it gives the time maps
+`TauCeti.collaredSmoothTransitionUnit`, which is `0` up to time `1 / 4` and `1` from time
+`3 / 4` on; its derivative is smooth and vanishes outside `[1 / 4, 3 / 4]`. Restricted to the
+unit interval it is the `C^n` time map `TauCeti.collaredSmoothTransitionMap`. Run at double speed
+on each half of the interval it gives the time maps
 `TauCeti.collaredFirstHalf` and `TauCeti.collaredSecondHalf` of a stationary-time concatenation,
 which glue two `C^n` maps on `M × [0, 1]` agreeing at the seam into a `C^n` map
 (`ContMDiff.glue_collaredHalves`). Convex combinations of smooth interval-valued maps are smooth
@@ -46,8 +48,14 @@ The source of the preferred chart is `[a, b)` for the left chart and `(a, b]` fo
 
 Both preferred charts send their endpoints to `0` (`extChartAt_Icc_bot`, `extChartAt_Icc_top`).
 The unit tangent vector `1` of the interval has the chart sign as its coordinate in its own chart
-(`TauCeti.one_tangentSpace_Icc_apply`), and the unit vector field `t ↦ 1` is a smooth section of
-the tangent bundle, including at both endpoints (`TauCeti.contMDiff_one_tangentSpace_Icc`).
+(`TauCeti.one_tangentSpace_Icc_apply`), every preferred chart sends it to its sign times the
+unit vector (`TauCeti.mvfderiv_extChartAt_Icc_one`), and the unit vector field `t ↦ 1` is a
+smooth section of the tangent bundle, including at both endpoints
+(`TauCeti.contMDiff_one_tangentSpace_Icc`). The differential of the inclusion sends this vector
+to `1 ∈ ℝ` (`TauCeti.mvfderiv_subtypeVal_Icc_one`) and recovers the coefficient of every tangent
+vector in this basis (`TauCeti.eq_mvfderiv_subtypeVal_smul_one_Icc`). On a cylinder `M × [a, b]`
+this gives the spatial and time decomposition of a linear map on tangent vectors
+(`ContinuousLinearMap.apply_eq_apply_add_smul_apply_one_Icc`).
 -/
 
 public section
@@ -164,6 +172,52 @@ theorem collaredSmoothTransitionUnit_eq_one_of_ge {t : ℝ} (ht : 3 / 4 ≤ t) :
     collaredSmoothTransitionUnit t = 1 := by
   rw [collaredSmoothTransitionUnit, unitInterval.smoothTransition_eq_one_iff]
   linarith
+
+/-- The collared smooth transition, read in `ℝ`, has derivative `0` below time `1 / 4`, where it is
+constant. -/
+theorem deriv_coe_collaredSmoothTransitionUnit_eq_zero_of_lt {t : ℝ} (ht : t < 1 / 4) :
+    deriv (fun s ↦ (collaredSmoothTransitionUnit s : ℝ)) t = 0 := by
+  have h : (fun s ↦ (collaredSmoothTransitionUnit s : ℝ)) =ᶠ[nhds t] fun _ ↦ 0 :=
+    Filter.eventually_of_mem (Iio_mem_nhds ht) fun s hs ↦ by
+      dsimp only
+      rw [collaredSmoothTransitionUnit_eq_zero_of_le (le_of_lt hs), Set.Icc.coe_zero]
+  rw [h.deriv_eq, deriv_const]
+
+/-- The collared smooth transition, read in `ℝ`, has derivative `0` above time `3 / 4`, where it is
+constant. -/
+theorem deriv_coe_collaredSmoothTransitionUnit_eq_zero_of_gt {t : ℝ} (ht : 3 / 4 < t) :
+    deriv (fun s ↦ (collaredSmoothTransitionUnit s : ℝ)) t = 0 := by
+  have h : (fun s ↦ (collaredSmoothTransitionUnit s : ℝ)) =ᶠ[nhds t] fun _ ↦ 1 :=
+    Filter.eventually_of_mem (Ioi_mem_nhds ht) fun s hs ↦ by
+      dsimp only
+      rw [collaredSmoothTransitionUnit_eq_one_of_ge (le_of_lt hs), Set.Icc.coe_one]
+  rw [h.deriv_eq, deriv_const]
+
+/-- The derivative of the collared smooth transition, read in `ℝ`, is smooth. -/
+theorem contDiff_deriv_coe_collaredSmoothTransitionUnit :
+    ContDiff ℝ ∞ (deriv fun s ↦ (collaredSmoothTransitionUnit s : ℝ)) :=
+  (contDiff_infty_iff_deriv.1 contDiff_coe_collaredSmoothTransitionUnit).2
+
+/-- The collared smooth transition, restricted to the unit interval, as a `C^n` map of the unit
+interval: it is `0` up to time `1 / 4` and `1` from time `3 / 4` on. -/
+noncomputable def collaredSmoothTransitionMap (hn : n ≤ ∞) :
+    C^n⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯ :=
+  ⟨fun t ↦ collaredSmoothTransitionUnit t,
+    (contMDiff_collaredSmoothTransitionUnit hn).comp (contMDiff_subtypeVal_Icc (x := 0) (y := 1))⟩
+
+/-- The collared smooth transition map at `t` is `collaredSmoothTransitionUnit t`. -/
+@[simp]
+theorem collaredSmoothTransitionMap_apply (hn : n ≤ ∞) (t : unitInterval) :
+    collaredSmoothTransitionMap hn t = collaredSmoothTransitionUnit t :=
+  (rfl)
+
+/-- The collared smooth transition map fixes `0`. -/
+theorem collaredSmoothTransitionMap_zero (hn : n ≤ ∞) : collaredSmoothTransitionMap hn 0 = 0 :=
+  collaredSmoothTransitionUnit_eq_zero_of_le (by norm_num)
+
+/-- The collared smooth transition map fixes `1`. -/
+theorem collaredSmoothTransitionMap_one (hn : n ≤ ∞) : collaredSmoothTransitionMap hn 1 = 1 :=
+  collaredSmoothTransitionUnit_eq_one_of_ge (by norm_num)
 
 /-- The first half of a stationary-time concatenation, `t ↦ collaredSmoothTransitionUnit (2 * t)`,
 as a `C^n` map of the unit interval: it is `0` up to time `1 / 8` and `1` from time `3 / 8` on. -/
@@ -579,6 +633,67 @@ theorem _root_.HasDerivAt.mvfderiv_comp_subtypeVal_Icc_one {F : Type*} [NormedAd
   -- `NormedSpace.fromTangentSpace` is the identity of `ℝ`, and `toSpanSingleton ℝ g'` sends `1`
   -- to `1 • g'`.
   exact one_smul ℝ g'
+
+/-- The differential of the inclusion of `[a, b]` into `ℝ`, read in `ℝ`, is injective at every
+point, including both endpoints. -/
+theorem injective_mvfderiv_subtypeVal_Icc (x : Icc a b) :
+    Function.Injective (mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x) := by
+  rw [mvfderiv, ← subtypeValIccTangentEquiv_toContinuousLinearMap]
+  exact (subtypeValIccTangentEquiv x).injective
+
+/-- The differential of the inclusion of `[a, b]` into `ℝ`, read in `ℝ`, sends the unit tangent
+vector `1` to `1 ∈ ℝ`. -/
+@[simp]
+theorem mvfderiv_subtypeVal_Icc_one (x : Icc a b) :
+    mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x 1 = 1 := by
+  simpa only [Function.id_comp] using (hasDerivAt_id (x : ℝ)).mvfderiv_comp_subtypeVal_Icc_one
+
+/-- Every tangent vector `v` of `[a, b]` is the multiple `v = ι'(v) • 1` of the unit tangent
+vector, where `ι'` is the differential of the inclusion into `ℝ`. -/
+theorem eq_mvfderiv_subtypeVal_smul_one_Icc (x : Icc a b) (v : TangentSpace (𝓡∂ 1) x) :
+    v = mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x v • (1 : TangentSpace (𝓡∂ 1) x) := by
+  apply injective_mvfderiv_subtypeVal_Icc x
+  rw [map_smul, mvfderiv_subtypeVal_Icc_one, smul_eq_mul, mul_one]
+
+/-- A continuous linear map on the tangent space of a product `M × [a, b]` is determined by its
+values on the vectors `(v, 0)` and on the unit tangent vector `(0, 1)` of `[a, b]`. Its value on
+`u` is its value on `(u.1, 0)` plus `ι'(u.2)` times its value on `(0, 1)`, where `ι'` is the
+differential of the inclusion of `[a, b]` into `ℝ`. -/
+theorem _root_.ContinuousLinearMap.apply_eq_apply_add_smul_apply_one_Icc {E H : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {G : Type*} [AddCommMonoid G] [Module ℝ G]
+    [TopologicalSpace G] {p : M × Icc a b} (L : TangentSpace (J.prod (𝓡∂ 1)) p →L[ℝ] G)
+    (u : TangentSpace (J.prod (𝓡∂ 1)) p) :
+    L u = L (u.1, (0 : EuclideanSpace ℝ (Fin 1))) +
+      mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) p.2 u.2 •
+        L ((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)) := by
+  -- Read the product tangent space as the product of the two model fibers.
+  let D : E × TangentSpace (𝓡∂ 1) p.2 →L[ℝ] G := L
+  refine (D.comp_inl_add_comp_inr u).symm.trans (congrArg (_ + ·) ?_)
+  exact (congrArg _ (eq_mvfderiv_subtypeVal_smul_one_Icc p.2 u.2)).trans (map_smul _ _ _)
+
+/-- The preferred chart of `[a, b]` at `α` sends the unit tangent vector `1` at any point `x` to
+the sign of the chart times the unit vector: `+1` for the translation chart and `-1` for the
+reflection chart at the right end. -/
+theorem mvfderiv_extChartAt_Icc_one (α x : Icc a b) :
+    mvfderiv (𝓡∂ 1) (extChartAt (𝓡∂ 1) α) x 1 =
+      (if (α : ℝ) < b then (1 : ℝ) else -1) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ) := by
+  set e : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 1
+  have hcoord (r : ℝ) : WithLp.toLp 2 (fun _ : Fin 1 ↦ r) = r • e := by
+    ext i
+    fin_cases i
+    simp [e]
+  -- The chart is an affine function of the real coordinate, by `extChartAt_Icc_apply`.
+  have hchart : (extChartAt (𝓡∂ 1) α : Icc a b → EuclideanSpace ℝ (Fin 1)) =
+      (fun r : ℝ ↦ if (α : ℝ) < b then (r - a) • e else (b - r) • e) ∘ Subtype.val := by
+    funext y
+    rw [extChartAt_Icc_apply]
+    split_ifs <;> simp [hcoord]
+  rw [hchart]
+  apply HasDerivAt.mvfderiv_comp_subtypeVal_Icc_one
+  split_ifs
+  · simpa using ((hasDerivAt_id (x : ℝ)).sub_const a).smul_const e
+  · simpa using ((hasDerivAt_id (x : ℝ)).const_sub b).smul_const e
 
 open Fact.Manifold in
 /-- The preferred chart of `[a, b]` at its bottom endpoint sends it to `0`. -/

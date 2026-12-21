@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Map
 public import Mathlib.MeasureTheory.Function.Jacobian
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!
 # The collision map preserves volume
@@ -19,6 +21,8 @@ determinant `1` (`TauCeti.HardSphere.det_fderiv_collisionMap`), so the change of
 shows that `C` preserves every additive Haar measure on subsets of `{D > 0}`
 (`TauCeti.HardSphere.addHaar_image_collisionMap`). This is the collision-map part of the measure
 preservation of the two-body map, `B_s = S_s ∘ C` on the states colliding before time `s`.
+The collision time and the collision map are measurable on all of phase space
+(`TauCeti.HardSphere.measurable_collisionTime`, `TauCeti.HardSphere.measurable_collisionMap`).
 
 ## References
 
@@ -39,6 +43,21 @@ namespace TauCeti.HardSphere
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
+
+/-- The collision time is a measurable function of the relative state. -/
+@[fun_prop]
+theorem measurable_collisionTime (ε : ℝ) :
+    Measurable fun p : E × E ↦ collisionTime ε p.1 p.2 := by
+  simp only [collisionTime_def, collisionDiscriminant_def]
+  fun_prop
+
+/-- The collision map is measurable. -/
+@[fun_prop]
+theorem measurable_collisionMap (ε : ℝ) : Measurable (collisionMap (E := E) ε) := by
+  rw [funext (collisionMap_def ε)]
+  -- The reflection in the hyperplane orthogonal to `q` is `x ↦ x - (2 ⟪q, x⟫ / ‖q‖²) q`.
+  simp only [reflection_orthogonal_singleton_apply_div_norm_sq, collisionPoint_def]
+  fun_prop
 
 /-- **The collision map preserves volume**: for every additive Haar measure `μ` on `E × E` and
 every null-measurable set `s` on which the reduced discriminant is positive,

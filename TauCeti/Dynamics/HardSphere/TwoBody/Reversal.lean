@@ -50,36 +50,29 @@ private theorem not_hasCollisionBy_reverse_free {ε s : ℝ} {a u : E}
     ⟨inner_neg_of_collisionTime_neg_velocity_nonpos hε ha hD (by linarith), hD,
       by linarith [collisionTime_le_neg_collisionTime_neg_velocity ε a u]⟩)
 
-/-- Retracing a free outgoing leg returns to the contact with the reversed incoming velocity. -/
-private theorem reverse_to_contact {ε d : ℝ} {q u : E} (hq : ‖q‖ = ε)
-    (hout : 0 < inner ℝ q ((ℝ ∙ q)ᗮ.reflection u)) (hd : 0 ≤ d) :
-    let w := (ℝ ∙ q)ᗮ.reflection u
-    twoBodyMap ε d (q + d • w) (-w) = (q, -u) := by
-  let w := (ℝ ∙ q)ᗮ.reflection u
-  let b := q + d • w
+/-- **Retracing an outgoing flight to its contact.** For a contact point `‖q‖ = ε`, an outgoing
+velocity `0 < ⟪q, w⟫` and a time `0 ≤ d`, the reversed flight from `q + d • w` with velocity `-w`
+reaches the contact at time `d`, where the two-body map records the reflected velocity
+`R_q (-w)`. -/
+theorem twoBodyMap_add_smul_neg {ε d : ℝ} {q w : E} (hq : ‖q‖ = ε) (hout : 0 < inner ℝ q w)
+    (hd : 0 ≤ d) : twoBodyMap ε d (q + d • w) (-w) = (q, (ℝ ∙ q)ᗮ.reflection (-w)) := by
   have hqw : inner ℝ q (-w) < 0 := by
     rw [inner_neg_right]
     exact neg_lt_zero.mpr hout
   have hrD := collisionDiscriminant_pos_of_norm_eq hq hqw.ne
   have hwn : -w ≠ 0 := ne_zero_of_collisionDiscriminant_pos hrD
-  have hpr : b = q + (-d) • (-w) := by simp [b]
-  have hrTime : collisionTime ε b (-w) = d := by
+  have hpr : q + d • w = q + (-d) • (-w) := by simp
+  have hrTime : collisionTime ε (q + d • w) (-w) = d := by
     rw [hpr, collisionTime_add_smul _ _ _ hwn, collisionTime_eq_zero_of_norm_eq hq hqw]
     exact zero_sub (-d) |>.trans (neg_neg d)
   have hmono := monotone_inner_add_smul_self_right q (-w) (neg_nonpos.2 hd)
   simp only [zero_smul, add_zero] at hmono
-  have hhit : HasCollisionBy ε d b (-w) := (hasCollisionBy_iff ε d b (-w)).2
+  have hhit : HasCollisionBy ε d (q + d • w) (-w) := (hasCollisionBy_iff ε d _ (-w)).2
     ⟨hpr ▸ hmono.trans_lt hqw, by rw [hpr, collisionDiscriminant_add_smul]; exact hrD, hrTime.le⟩
-  have hq' : collisionPoint ε b (-w) = q := by
+  have hq' : collisionPoint ε (q + d • w) (-w) = q := by
     rw [hpr, collisionPoint_add_smul, collisionPoint_eq_self_of_collisionTime_eq_zero
       (collisionTime_eq_zero_of_norm_eq hq hqw)]
-  have hwd : (ℝ ∙ q)ᗮ.reflection (-w) = -u := by
-    dsimp only [w]
-    rw [map_neg, Submodule.reflection_reflection]
-  -- The endpoint in the statement is the free outgoing position abbreviated by `b`.
-  change twoBodyMap ε d b (-w) = (q, -u)
-  rw [twoBodyMap_of_hasCollisionBy hhit, hrTime]
-  rw [hq', hwd, sub_self, zero_smul, add_zero]
+  rw [twoBodyMap_of_hasCollisionBy hhit, hrTime, hq', sub_self, zero_smul, add_zero]
 
 private theorem reverse_from_collision {ε s : ℝ} {a u : E}
     (hε : 0 ≤ ε) (ha : ε ≤ ‖a‖) (h : HasCollisionBy ε s a u) :
@@ -96,7 +89,8 @@ private theorem reverse_from_collision {ε s : ℝ} {a u : E}
   have hq : ‖q‖ = ε := norm_collisionPoint hε hu hD.le
   have hqu : inner ℝ q u < 0 := (inner_collisionPoint_velocity_lt_zero_iff hu).2 hD
   have hout : 0 < inner ℝ q w := inner_collisionPoint_reflection_pos hD
-  have hreverse := reverse_to_contact hq hout hd
+  have hreverse := twoBodyMap_add_smul_neg hq hout hd
+  rw [map_neg, Submodule.reflection_reflection] at hreverse
   have hfree : ¬ HasCollisionBy ε t q (-u) := by
     intro hh
     have hinner := ((hasCollisionBy_iff ε t q (-u)).1 hh).1

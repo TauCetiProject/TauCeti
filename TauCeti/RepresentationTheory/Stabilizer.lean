@@ -49,11 +49,14 @@ For a vector `v : V`, the **orbit map** `G ⧸ stabilizer ρ v → V`, `[g] ↦ 
 (`Representation.orbitMap`), is well defined because `ρ g v` depends only on the coset
 `g (stabilizer ρ v)`. It is equivariant for the action of `G` on the cosets by left multiplication
 (`Representation.orbitMap_smul`), injective (`Representation.orbitMap_injective`), and its range is
-the orbit `{ρ g v | g ∈ G}` of `v` (`Representation.range_orbitMap`). For a vector fixed by
+the orbit `{ρ g v | g ∈ G}` of `v` (`Representation.range_orbitMap`), which is also the orbit of
+each of its points (`Representation.range_orbitMap_eq_of_mem_range`). For a vector fixed by
 every element of `G`, as in a trivial representation, it is constant
 (`Representation.orbitMap_eq_self_of_forall`, `Representation.orbitMap_eq_self`) on a single coset
 (`Representation.subsingleton_quotient_stabilizer_of_forall`,
-`Representation.subsingleton_quotient_stabilizer`). The coadjoint orbit `G ⧸ G_ν` of a Lie group,
+`Representation.subsingleton_quotient_stabilizer`), and the orbit is the point `v`
+(`Representation.range_orbitMap_eq_singleton_of_forall`,
+`Representation.range_orbitMap_eq_singleton`). The coadjoint orbit `G ⧸ G_ν` of a Lie group,
 with the orbit map of the coadjoint representation, is the main instance.
 
 Let a group `G` act linearly on an `R`-module `M` through `ρ`. Every element fixing a set `s`
@@ -69,10 +72,14 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 ## Main definitions
 
 * `Representation.orbitMap`: the orbit map `G ⧸ ρ.stabilizer v → V`.
+* `Subrepresentation.invariantsToRepresentationCompToInvariants`: the inclusion of the invariants
+  of a subrepresentation into the invariants of the ambient representation.
 
 ## Main results
 
 * `Subrepresentation.stabilizer_toRepresentation`
+* `Subrepresentation.mem_invariants_toRepresentation_comp_iff`: a vector of a subrepresentation is
+  invariant exactly when it is invariant in the ambient representation.
 * `Representation.IntertwiningMap.stabilizer_apply_of_injective`
 * `Representation.Equiv.stabilizer_apply`
 * `Representation.stabilizer_eq_top_iff_mem_invariants`: the vectors with stabilizer `⊤` are the
@@ -98,7 +105,9 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Representation.le_stabilizer_ofMulAction`
 * `Representation.le_stabilizer_dual`
 * `Representation.orbitMap_smul`, `Representation.orbitMap_injective`,
-  `Representation.range_orbitMap`, `Representation.finsum_mem_range_eq_finsum_out` and
+  `Representation.range_orbitMap`, `Representation.range_orbitMap_eq_of_mem_range`,
+  `Representation.range_orbitMap_eq_singleton_of_forall`,
+  `Representation.finsum_mem_range_eq_finsum_out` and
   `Representation.natCard_range_eq_index_stabilizer`: the orbit is in bijection with the cosets of
   the stabilizer.
 * `Representation.biInf_stabilizer_span`: pointwise stabilizer of `Submodule.span R s`.
@@ -132,6 +141,36 @@ theorem stabilizer_toRepresentation {A G V : Type*} [Semiring A] [Group G]
   ext g
   rw [Representation.mem_stabilizer, Representation.mem_stabilizer,
     Subrepresentation.toRepresentation_apply_coe]
+
+/-- A vector of a subrepresentation is invariant under `S.toRepresentation.comp φ` exactly when it
+is invariant under `ρ.comp φ` in the ambient representation. -/
+theorem mem_invariants_toRepresentation_comp_iff {A G H V : Type*} [CommRing A] [Group G]
+    [Group H] [AddCommGroup V] [Module A V] {ρ : Representation A G V}
+    {S : Subrepresentation ρ} {φ : H →* G} {v : S.toSubmodule} :
+    v ∈ Representation.invariants (S.toRepresentation.comp φ) ↔
+      (v : V) ∈ Representation.invariants (ρ.comp φ) := by
+  rw [Representation.mem_invariants, Representation.mem_invariants]
+  exact forall_congr' fun _ ↦ Subtype.ext_iff
+
+/-- The inclusion of the vectors of a subrepresentation invariant under
+`S.toRepresentation.comp φ` into the vectors invariant under `ρ.comp φ`. -/
+def invariantsToRepresentationCompToInvariants {A G H V : Type*} [CommRing A] [Group G]
+    [Group H] [AddCommGroup V] [Module A V] {ρ : Representation A G V}
+    (S : Subrepresentation ρ) (φ : H →* G) :
+    Representation.invariants (S.toRepresentation.comp φ) →ₗ[A]
+      Representation.invariants (ρ.comp φ) where
+  toFun v := ⟨v.val.val, mem_invariants_toRepresentation_comp_iff.1 v.property⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- `invariantsToRepresentationCompToInvariants` does not change the underlying vector. -/
+@[simp]
+theorem coe_invariantsToRepresentationCompToInvariants_apply {A G H V : Type*} [CommRing A]
+    [Group G] [Group H] [AddCommGroup V] [Module A V] {ρ : Representation A G V}
+    (S : Subrepresentation ρ) (φ : H →* G)
+    (v : Representation.invariants (S.toRepresentation.comp φ)) :
+    (S.invariantsToRepresentationCompToInvariants φ v : V) = v.val.val :=
+  (rfl)
 
 /-- Taking the quotient by a subrepresentation can only enlarge the stabilizer of a vector. -/
 theorem le_stabilizer_quotient_mk {A G V : Type*} [Ring A] [Group G]
@@ -483,6 +522,36 @@ instance subsingleton_quotient_stabilizer [ρ.IsTrivial] : Subsingleton (G ⧸ �
 /-- The range of the orbit map is the orbit `{ρ g v | g ∈ G}` of `v`. -/
 theorem range_orbitMap : Set.range (ρ.orbitMap v) = Set.range fun g : G ↦ ρ g v :=
   (QuotientGroup.mk_surjective.range_comp (ρ.orbitMap v)).symm
+
+variable {ρ v} in
+/-- The orbit of a vector `v` fixed by every element of `G` is the point `v`. -/
+theorem range_orbitMap_eq_singleton_of_forall (hv : ∀ g, ρ g v = v) :
+    Set.range (ρ.orbitMap v) = {v} :=
+  Set.eq_singleton_iff_unique_mem.2 ⟨⟨(1 : G), orbitMap_eq_self_of_forall hv _⟩,
+    fun _ ⟨x, hx⟩ ↦ hx ▸ orbitMap_eq_self_of_forall hv x⟩
+
+/-- In a trivial representation the orbit of `v` is the point `v`. -/
+@[simp]
+theorem range_orbitMap_eq_singleton [ρ.IsTrivial] : Set.range (ρ.orbitMap v) = {v} :=
+  range_orbitMap_eq_singleton_of_forall fun g ↦ isTrivial_apply ρ g v
+
+/-- The orbit of `v` is invariant: `ρ g w` lies on it exactly when `w` does. -/
+theorem apply_mem_range_orbitMap_iff (g : G) (w : V) :
+    ρ g w ∈ Set.range (ρ.orbitMap v) ↔ w ∈ Set.range (ρ.orbitMap v) := by
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨g⁻¹ • x, ?_⟩, fun ⟨x, hx⟩ ↦ ⟨g • x, ?_⟩⟩
+  · simp [orbitMap_smul, hx, ← mul_apply_eq_comp, ← map_mul]
+  · rw [orbitMap_smul, hx]
+
+variable {ρ v} in
+/-- The orbit of a point `w` on the orbit of `v` is the orbit of `v`. -/
+theorem range_orbitMap_eq_of_mem_range {w : V} (hw : w ∈ Set.range (ρ.orbitMap v)) :
+    Set.range (ρ.orbitMap w) = Set.range (ρ.orbitMap v) := by
+  obtain ⟨x, rfl⟩ := hw
+  induction x using QuotientGroup.induction_on with | H g =>
+  rw [orbitMap_mk, range_orbitMap, range_orbitMap]
+  -- `ρ h (ρ g v) = ρ (h g) v`, and `ρ h v = ρ (h g⁻¹) (ρ g v)`.
+  refine Set.ext fun u ↦ ⟨fun ⟨h, hh⟩ ↦ ⟨h * g, ?_⟩, fun ⟨h, hh⟩ ↦ ⟨h * g⁻¹, ?_⟩⟩ <;>
+    rw [← hh] <;> simp [← mul_apply_eq_comp, ← map_mul]
 
 /-- The sum over the orbit of `v` is the sum over the cosets of its stabilizer. -/
 theorem finsum_mem_range_eq_finsum_out :

@@ -44,6 +44,8 @@ is therefore a morphism from the binomial structure, so `λⁿ m = (m choose n)`
   `TauCeti.PreLambdaStructure.lambda_natCast_of_isLine_one` and
   `TauCeti.PreLambdaStructure.lambda_neg_natCast_sub_one_of_isLine_one`: the operations on
   integers when `1` is a line element.
+* `TauCeti.PreLambdaStructure.algebraMap_binomial_int_lambda`: if `1` is a line element, the
+  structure map of every `ℤ`-algebra structure commutes with the λ-operations.
 
 ## References
 
@@ -163,6 +165,13 @@ variable (Λ) in
 @[simp]
 theorem coe_intCastHom (h : Λ.IsLine 1) : ⇑(Λ.intCastHom h) = Int.cast :=
   (rfl)
+
+/-- If `1` is a line element, the structure map `ℤ → A` commutes with the λ-operations. This is
+`TauCeti.PreLambdaStructure.intCastHom` for an arbitrary `ℤ`-algebra structure on `A`, which need
+not be definitionally the canonical one. -/
+theorem algebraMap_binomial_int_lambda [Algebra ℤ A] (h : Λ.IsLine 1) (n : ℕ) (m : ℤ) :
+    algebraMap ℤ A ((binomial ℤ).lambda n m) = Λ.lambda n (algebraMap ℤ A m) := by
+  rw [eq_intCast, eq_intCast, lambda_intCast_of_isLine_one h, binomial_lambda]
 
 end IsLine
 

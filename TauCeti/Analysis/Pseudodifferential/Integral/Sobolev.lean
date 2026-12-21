@@ -68,7 +68,6 @@ in `u`, and Schwartz functions are dense in `H^s`.
 
 ## Main results
 
-* `TauCeti.Symbol.exists_forall_norm_quantizeSobolev_le`: uniform operator norm bounds.
 * `TauCeti.Symbol.continuous_quantizeSobolev_apply_of_continuous_jets`: continuity of the
   integrand.
 * `TauCeti.Symbol.quantizeSobolev_integral_apply`,
@@ -119,20 +118,6 @@ private theorem bddAbove_seminorm (K : Compacts (CoordinateSpace n)) (α : List 
     BddAbove (range fun y ↦ Symbol.seminorm K α [] (a y)) := by
   obtain ⟨C, hC0, hC⟩ := hbound K K.isCompact α []
   exact ⟨C, forall_mem_range.2 fun y ↦ seminorm_le_bound K α [] (a y) hC0 (hC y)⟩
-
-omit [TopologicalSpace Y] in
-/-- **Uniform operator bounds.** If the symbols `a_y` of order `m` all vanish at positions
-outside a fixed compact set `K` and their seminorms `p_{K,α,[]}(a_y)` are bounded uniformly in
-`y`, the operators `Op(a_y) : H^s → H^{s - m}` are bounded uniformly in `y`. -/
-theorem exists_forall_norm_quantizeSobolev_le
-    (ha : ∀ α, BddAbove (range fun y ↦ Symbol.seminorm K α [] (a y))) (s : ℝ) :
-    ∃ M, ∀ y, ‖(a y).quantizeSobolev
-      (hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, haK y⟩) s‖ ≤ M := by
-  obtain ⟨t, C, hC0, hop⟩ := exists_norm_quantizeSobolev_le_sum_seminorm (V := V) (W := W)
-    (m := m) K s
-  choose B hB using ha
-  refine ⟨C * ∑ α ∈ t, B α, fun y ↦ (hop _ _ (haK y)).trans ?_⟩
-  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ ↦ hB α ⟨y, rfl⟩) hC0
 
 include hjets hbound in
 /-- **Continuity of the integrand.** For a family of symbols of order `m` with jointly continuous

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.NumberTheory.Modular
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
-import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
 import TauCeti.Analysis.Complex.UpperHalfPlane.Translation
 
 /-!
@@ -41,11 +41,14 @@ right of `i` — exactly once.
 * `TauCeti.ModularGroup.orbit_mk_eq_ρ_iff`: a point of `𝒟` lies in the orbit of `ρ` exactly
   when it is `ρ` or `ρ + 1`.
 * `TauCeti.ModularGroup.orbit_mk_I_ne_orbit_mk_ρ`: the two elliptic orbits are distinct.
+* `TauCeti.ModularGroup.twoI_mem_fdo`: the point `UpperHalfPlane.twoI = 2 i` lies in `𝒟ᵒ`.
 * `TauCeti.ModularGroup.orbit_mk_injOn_fd_left`: the orbit map is injective on `𝒟` minus the
   right vertical edge and the part of the unit arc right of `i`.
 * `TauCeti.ModularGroup.exists_smul_mem_fd_left`: every orbit meets that part of `𝒟`.
 * `ModularGroup.im_smul_eq_or_le_inv`: the imaginary part of an `SL(2, ℤ)`-translate of `z` is
   either `Im z` or at most `(Im z)⁻¹`.
+* `ModularGroup.im_smul_I`: the imaginary part of the translate of `i` by `(a, b; c, d)` is
+  `1 / (c ^ 2 + d ^ 2)`.
 * `TauCeti.ModularGroup.im_smul_vadd_I_le_one`: every `PSL(2, ℤ)`-translate of a point `x + i`
   has height at most `1`.
 
@@ -262,6 +265,10 @@ lemma exists_smul_mem_fd_left (z : ℍ) :
     rw [mul_smul, modular_T_zpow_smul, vadd_re, heq]
     exact ⟨vadd_mem_fd_of_re_eq hg (heq.trans (by norm_num)), by norm_num, fun _ ↦ by norm_num⟩
 
+/-- `2 i` lies in the open fundamental domain, so only `±1` in `SL(2, ℤ)` fix it. -/
+theorem twoI_mem_fdo : twoI ∈ 𝒟ᵒ := by
+  refine ⟨?_, ?_⟩ <;> norm_num [Complex.normSq_apply, UpperHalfPlane.re]
+
 end ModularGroup
 
 end TauCeti
@@ -294,6 +301,22 @@ theorem im_smul_eq_or_le_inv (g : SL(2, ℤ)) (z : ℍ) :
       simpa using z.c_mul_im_sq_le_normSq_denom g
     rw [div_le_iff₀ hden, inv_mul_eq_div, le_div_iff₀ hz]
     nlinarith
+
+/-- The squared norm of the automorphy factor `c i + d` of `g = (a, b; c, d)` in `SL(2, ℤ)` at `i`
+is `c ^ 2 + d ^ 2`. -/
+theorem normSq_denom_I (g : SL(2, ℤ)) :
+    Complex.normSq (denom g UpperHalfPlane.I) = ((g 1 0 ^ 2 + g 1 1 ^ 2 : ℤ) : ℝ) := by
+  rw [denom_apply, UpperHalfPlane.coe_I, Complex.normSq_apply]
+  simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.I_re,
+    Complex.I_im, Complex.intCast_re, Complex.intCast_im]
+  push_cast
+  ring
+
+/-- The imaginary part of the translate of `i` by `g = (a, b; c, d)` in `SL(2, ℤ)` is
+`1 / (c ^ 2 + d ^ 2)`. -/
+theorem im_smul_I (g : SL(2, ℤ)) :
+    (g • UpperHalfPlane.I).im = 1 / ((g 1 0 ^ 2 + g 1 1 ^ 2 : ℤ) : ℝ) := by
+  rw [im_smul_eq_div_normSq, normSq_denom_I, UpperHalfPlane.I_im]
 
 end ModularGroup
 

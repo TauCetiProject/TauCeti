@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPowerSeries.LinearTopology
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Evaluation
+public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
 
@@ -28,14 +29,21 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
 
 * `PowerSeries.HasEval.X_add_C`: adding a topologically nilpotent constant to `X` gives an
   admissible evaluation point in the coefficientwise topology.
+* `PowerSeries.WithPiTopology.hasSum_pow_succ_invOfUnit_one_sub`: positive powers converge
+  to `(1 - f).invOfUnit 1 - 1` for every coefficient topology when `f` has zero constant term.
 * `PowerSeries.WithPiTopology.continuous_map`: continuous coefficient maps induce continuous
   maps of formal series.
 * `PowerSeries.WithPiTopology.continuous_derivative`: the formal derivative is continuous for the
   coefficientwise topology.
+* `PowerSeries.WithPiTopology.hasProd_of_hasProd_bot`: a product converging for discrete
+  coefficients converges for every coefficient topology.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
 * `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
   coefficientwise topology on `R⟦X⟧` is `(X)`-adic.
+* `PowerSeries.WithPiTopology.one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero`: the
+  geometric series `1 + ∑_{j ≥ 0} f ^ (j + 1)` inverts `1 - f` when `f` has constant coefficient
+  `0`.
 -/
 
 public section
@@ -126,6 +134,35 @@ theorem continuous_derivative {R : Type*} [CommSemiring R] [TopologicalSpace R]
   simpa only [coeff_derivative] using
     ((continuous_coeff R (n + 1)).mul_const _).tendsto f
 
+/-- A product of power series that converges for discrete coefficients converges for every
+coefficient topology, since its coefficients are eventually constant. -/
+theorem hasProd_of_hasProd_bot {R ι : Type*} [CommSemiring R] [TopologicalSpace R]
+    {L : SummationFilter ι} {f : ι → R⟦X⟧} {g : R⟦X⟧}
+    (h : let : TopologicalSpace R := ⊥; HasProd f g L) : HasProd f g L := by
+  have hc : ∀ d, Filter.Tendsto (fun s : Finset ι ↦ coeff d (∏ i ∈ s, f i))
+      L.filter (pure (coeff d g)) := by
+    -- Take the discrete topology `⊥` bound in `h` as the local instance.
+    extract_lets _ at h
+    have : DiscreteTopology R := discreteTopology_bot R
+    have hcoeff := (tendsto_iff_coeff_tendsto R _ _ _).mp h
+    simpa only [nhds_discrete] using hcoeff
+  rw [HasProd, tendsto_iff_coeff_tendsto]
+  exact fun d ↦ (hc d).mono_right (pure_le_nhds _)
+
+/-- A sum of power series that converges for discrete coefficients converges for every
+coefficient topology, since its coefficients are eventually constant. -/
+theorem hasSum_of_hasSum_bot {R ι : Type*} [Semiring R] [TopologicalSpace R]
+    {L : SummationFilter ι} {f : ι → R⟦X⟧} {g : R⟦X⟧}
+    (h : let : TopologicalSpace R := ⊥; HasSum f g L) : HasSum f g L := by
+  have hc : ∀ d, Filter.Tendsto (fun s : Finset ι ↦ coeff d (∑ i ∈ s, f i))
+      L.filter (pure (coeff d g)) := by
+    extract_lets _ at h
+    have : DiscreteTopology R := discreteTopology_bot R
+    have hcoeff := (tendsto_iff_coeff_tendsto R _ _ _).mp h
+    simpa only [nhds_discrete] using hcoeff
+  rw [HasSum, tendsto_iff_coeff_tendsto]
+  exact fun d ↦ (hc d).mono_right (pure_le_nhds _)
+
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 
 /-- **Infinite products through finite cutoffs.** If, for each `n`, every factor `g i` with
@@ -167,5 +204,46 @@ theorem isAdic_span_X [DiscreteTopology R] :
       ⟨max i j, Filter.principal_mono.mpr (hf_anti (le_max_left _ _)),
         Filter.principal_mono.mpr (hf_anti (le_max_right _ _))⟩
     simpa only [Filter.mem_principal] using (Filter.mem_iInf_of_directed hdir s).mp (hle hs)
+
+/-- **The geometric series from its first term**: `1 + ∑_{j ≥ 0} f ^ (j + 1)` inverts `1 - f`
+when `f` has constant coefficient `0`. -/
+theorem one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero {R : Type*} [Ring R]
+    [TopologicalSpace R] [IsTopologicalRing R] [T2Space R] {f : R⟦X⟧}
+    (h : constantCoeff f = 0) :
+    (1 + ∑' j : ℕ, f ^ (j + 1)) * (1 - f) = 1 := by
+  have hs := (summable_pow_of_constantCoeff_eq_zero h).tsum_eq_zero_add
+  rw [pow_zero] at hs
+  rw [← hs]
+  exact tsum_pow_mul_one_sub_of_constantCoeff_eq_zero h
+
+/-- The positive powers of a zero-constant-coefficient series sum to the formal inverse
+of `1 - f` minus `1`, for every coefficient topology. -/
+theorem hasSum_pow_succ_invOfUnit_one_sub {R : Type*} [Ring R]
+    [TopologicalSpace R] {f : R⟦X⟧}
+    (h : constantCoeff f = 0) :
+    HasSum (fun j : ℕ => f ^ (j + 1)) ((1 - f).invOfUnit 1 - 1) := by
+  -- First prove convergence for discrete coefficients, where the geometric tsum is available.
+  -- The local topology in hb deliberately replaces the ambient coefficient topology.
+  have hb : let : TopologicalSpace R := ⊥;
+      HasSum (fun j : ℕ => f ^ (j + 1)) ((1 - f).invOfUnit 1 - 1) := by
+    let : TopologicalSpace R := ⊥
+    let : DiscreteTopology R := discreteTopology_bot R
+    have hs : Summable (fun j : ℕ => f ^ (j + 1)) :=
+      (summable_nat_add_iff 1).mpr (summable_pow_of_constantCoeff_eq_zero h)
+    have hc : (1 - f : R⟦X⟧).constantCoeff = ((1 : Rˣ) : R) := by simp [h]
+    have hi : 1 + ∑' j : ℕ, f ^ (j + 1) = (1 - f).invOfUnit 1 := by
+      calc
+        _ = (1 + ∑' j : ℕ, f ^ (j + 1)) * ((1 - f) * (1 - f).invOfUnit 1) := by
+          rw [PowerSeries.mul_invOfUnit _ 1 hc, mul_one]
+        _ = ((1 + ∑' j : ℕ, f ^ (j + 1)) * (1 - f)) * (1 - f).invOfUnit 1 :=
+          (mul_assoc _ _ _).symm
+        _ = _ := by
+          rw [one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero h, one_mul]
+    have he : ∑' j : ℕ, f ^ (j + 1) = (1 - f).invOfUnit 1 - 1 := by
+      rw [eq_sub_iff_add_eq]
+      simpa only [add_comm] using hi
+    rw [← he]
+    exact hs.hasSum
+  exact hasSum_of_hasSum_bot hb
 
 end PowerSeries.WithPiTopology

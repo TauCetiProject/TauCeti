@@ -59,11 +59,10 @@ theorem semiconj_algebraMap_σW :
 evaluation at the Teichmüller representative `[x]`. -/
 theorem frobeniusCompatibleLift_teichmuller (x : k) :
     frobeniusCompatibleLift (F := WittVector.frobeniusEquiv p k) (isFrobeniusLift_σW p k)
-        (WittVector.isFrobeniusLift_frobenius p k)
         (semiconj_algebraMap_σW p k)
         ((Ideal.Quotient.mkₐ _ _).comp (aeval (WittVector.teichmuller p x))) =
       aeval (WittVector.teichmuller p x) := by
-  refine (eq_frobeniusCompatibleLift _ _ _ _ rfl ?_).symm
+  refine (eq_frobeniusCompatibleLift _ _ _ rfl ?_).symm
   have h : (aeval (WittVector.teichmuller p x) : _ →ₐ[WittVector p k] _).toRingHom.comp (σW p k) =
       (WittVector.frobeniusEquiv p k : WittVector p k →+* WittVector p k).comp
         (aeval (WittVector.teichmuller p x)).toRingHom :=
@@ -72,7 +71,6 @@ theorem frobeniusCompatibleLift_teichmuller (x : k) :
 
 example (x : k) :
     frobeniusCompatibleLift (F := WittVector.frobeniusEquiv p k) (isFrobeniusLift_σW p k)
-        (WittVector.isFrobeniusLift_frobenius p k)
         (semiconj_algebraMap_σW p k)
         ((Ideal.Quotient.mkₐ _ _).comp (aeval (WittVector.teichmuller p x))) X =
       WittVector.teichmuller p x := by
@@ -81,14 +79,12 @@ example (x : k) :
 /-- The residue point `0` of the affine line over `W(k)` lifts to `X ↦ 0`. -/
 example :
     frobeniusCompatibleLift (F := WittVector.frobeniusEquiv p k) (isFrobeniusLift_σW p k)
-        (WittVector.isFrobeniusLift_frobenius p k)
         (semiconj_algebraMap_σW p k) ((Ideal.Quotient.mkₐ _ _).comp (aeval 0)) X = 0 := by
   simpa using congr($(frobeniusCompatibleLift_teichmuller p k 0) X)
 
 /-- The residue point `1` of the affine line over `W(k)` lifts to `X ↦ 1`. -/
 example :
     frobeniusCompatibleLift (F := WittVector.frobeniusEquiv p k) (isFrobeniusLift_σW p k)
-        (WittVector.isFrobeniusLift_frobenius p k)
         (semiconj_algebraMap_σW p k) ((Ideal.Quotient.mkₐ _ _).comp (aeval 1)) X = 1 := by
   simpa using congr($(frobeniusCompatibleLift_teichmuller p k 1) X)
 
@@ -142,11 +138,10 @@ theorem sq_dvd_X_sub_p_of_semiconj {P : ℤ_[p][X] →ₐ[ℤ_[p]] ℤ_[p]}
 element congruent to `p` modulo `p ^ 2`. -/
 theorem sq_dvd_frobeniusCompatibleLift_X_sub_p :
     (p : ℤ_[p]) ^ 2 ∣ frobeniusCompatibleLift (F := RingEquiv.refl ℤ_[p])
-      (isFrobeniusLift_σZ p (g := X ^ p + C (p : ℤ_[p])) (by simp)) isFrobeniusLift_id_padicInt
-      (semiconj_algebraMap_σZ p _)
+      (isFrobeniusLift_σZ p (g := X ^ p + C (p : ℤ_[p])) (by simp)) (semiconj_algebraMap_σZ p _)
       ((Ideal.Quotient.mkₐ _ _).comp (aeval 0)) X - p :=
-  sq_dvd_X_sub_p_of_semiconj p (mkₐ_comp_frobeniusCompatibleLift _ _ _ _)
-    (semiconj_frobeniusCompatibleLift _ _ _ _)
+  sq_dvd_X_sub_p_of_semiconj p (mkₐ_comp_frobeniusCompatibleLift _ _ _)
+    (semiconj_frobeniusCompatibleLift _ _ _)
 
 end PadicInt
 

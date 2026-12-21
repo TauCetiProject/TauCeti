@@ -73,12 +73,19 @@ dyadic constituent of type II between constituents of type II
 
 * `LinearMap.BilinForm.IsJordanSplitting`: a family `N : ℕ → Submodule R M` is a Jordan splitting
   of `B` with respect to `π`.
+* `LinearMap.BilinForm.IsJordanSplitting.ranks`: the finitely supported ranks of the
+  constituents of a Jordan splitting.
+* `LinearMap.BilinForm.IsJordanSplitting.constituentForm`: the unimodular rescaling of a
+  constituent, unique when `π` is a non-zero-divisor
+  (`LinearMap.BilinForm.IsJordanSplitting.eq_constituentForm_iff`).
 
 ## Main results
 
 * `LinearMap.BilinForm.IsJordanSplitting.hasFiniteSupport`,
   `LinearMap.BilinForm.IsJordanSplitting.finite_support_finrank`: a finitely generated module has
   only finitely many nonzero Jordan constituents, hence only finitely many of nonzero rank.
+* `LinearMap.BilinForm.IsModular.ranks_isJordanSplitting`: a `π ^ i`-modular form, split as a
+  single constituent, has all its rank at scale `π ^ i`.
 * `LinearMap.BilinForm.IsSymm.exists_isJordanSplitting`: Jordan splittings exist.
 * `LinearMap.BilinForm.IsJordanSplitting.finite_of_finrank_eq`: equal constituent ranks transfer
   finite generation to a splitting with finite free constituents.
@@ -234,11 +241,51 @@ theorem IsJordanSplitting.finite_support_finrank [Nontrivial R] [Module.Finite R
     rw [Function.mem_support, hbot, finrank_bot] at hi
     exact hi rfl
 
+/-- **The ranks of the constituents of a Jordan splitting**, as a finitely supported function:
+its value at `i` is the rank of the constituent `N i` of scale `π ^ i`. -/
+noncomputable def IsJordanSplitting.ranks [Nontrivial R] [Module.Finite R M] {π : R}
+    {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N) : ℕ →₀ ℕ :=
+  Finsupp.ofSupportFinite (fun i ↦ finrank R (N i)) h.finite_support_finrank
+
+/-- The rank of the constituent of scale `π ^ i` is the value of the ranks at `i`. -/
+@[simp]
+theorem IsJordanSplitting.ranks_apply [Nontrivial R] [Module.Finite R M] {π : R}
+    {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N) (i : ℕ) :
+    h.ranks i = finrank R (N i) := by
+  rw [ranks, Finsupp.ofSupportFinite_coe]
+
+/-- The **unimodular rescaling** of the `i`-th constituent of a Jordan splitting: a perfect
+pairing `h.constituentForm i` with `π ^ i • h.constituentForm i = B.restrict (N i)`. It is the
+unique such form when `π` is a non-zero-divisor
+(`LinearMap.BilinForm.IsJordanSplitting.eq_constituentForm_iff`). -/
+noncomputable def IsJordanSplitting.constituentForm {π : R} {N : ℕ → Submodule R M}
+    (h : B.IsJordanSplitting π N) (i : ℕ) : BilinForm R (N i) :=
+  (isModular_def.mp (h.isModular i)).choose
+
+/-- The `i`-th constituent form rescales by `π ^ i` to `B.restrict (N i)`. -/
+theorem IsJordanSplitting.pow_smul_constituentForm {π : R} {N : ℕ → Submodule R M}
+    (h : B.IsJordanSplitting π N) (i : ℕ) : π ^ i • h.constituentForm i = B.restrict (N i) :=
+  (isModular_def.mp (h.isModular i)).choose_spec.1
+
+/-- The constituent form of a Jordan splitting is a perfect pairing. -/
+theorem IsJordanSplitting.isPerfPair_constituentForm {π : R} {N : ℕ → Submodule R M}
+    (h : B.IsJordanSplitting π N) (i : ℕ) : (h.constituentForm i).IsPerfPair :=
+  (isModular_def.mp (h.isModular i)).choose_spec.2
+
 end Basic
 
 section Modular
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
+
+/-- When `π` is a non-zero-divisor, the constituent form is the only rescaling: `C` equals
+`h.constituentForm i` if and only if `π ^ i • C = B.restrict (N i)`. -/
+theorem IsJordanSplitting.eq_constituentForm_iff {π : R} {N : ℕ → Submodule R M}
+    (h : B.IsJordanSplitting π N) (hπ : π ∈ nonZeroDivisors R) {i : ℕ}
+    {C : BilinForm R (N i)} : π ^ i • C = B.restrict (N i) ↔ C = h.constituentForm i :=
+  ⟨fun hC ↦ eq_of_smul_eq (isRegular_iff_mem_nonZeroDivisors.mpr (pow_mem hπ i)).left hC
+      (h.pow_smul_constituentForm i),
+    fun hC ↦ hC ▸ h.pow_smul_constituentForm i⟩
 
 /-- **A modular form is its own Jordan splitting.** A `π ^ i`-modular form has the Jordan
 splitting whose constituent of index `i` is the whole module and whose other constituents are
@@ -277,6 +324,17 @@ theorem IsModular.isJordanSplitting {π : R} {i : ℕ} (h : B.IsModular (π ^ i)
         rw [ite_eq_right hj]
         infer_instance
       exact isModular_of_subsingleton
+
+/-- A `π ^ i`-modular form, split as a single constituent
+(`LinearMap.BilinForm.IsModular.isJordanSplitting`), has all its rank at scale `π ^ i`. -/
+@[simp]
+theorem IsModular.ranks_isJordanSplitting [Nontrivial R] [Module.Finite R M] {π : R} {i : ℕ}
+    (h : B.IsModular (π ^ i)) : h.isJordanSplitting.ranks = Finsupp.single i (finrank R M) := by
+  ext j
+  rw [IsJordanSplitting.ranks_apply]
+  by_cases hj : j = i
+  · rw [ite_eq_left hj, finrank_top, hj, Finsupp.single_eq_same]
+  · rw [ite_eq_right hj, finrank_bot, Finsupp.single_apply, ite_eq_right hj]
 
 /-- **Reversing a Jordan splitting.** Let `N` be an internal direct sum decomposition of `M` with
 `N i = ⊥` for `i > m`, and let `D` be a form for which the `N i` are orthogonal and `N (m - k)` is
@@ -343,7 +401,8 @@ private theorem exists_isJordanSplitting_of_free [Free R M] [Module.Finite R M] 
   obtain ⟨S, k, hS0, hSc, hSk⟩ :=
     hB.exists_ne_bot_isModular_pow_isCompl_orthogonal hnd.ne_zero hπ
   obtain ⟨N'', htop', horth', hmod'⟩ := ih _ (hn ▸ S.finrank_lt_of_isCompl_of_ne_bot hSc hS0)
-    (hB.restrict _) (B.nondegenerate_restrict_orthogonal_of_isCompl hB.isRefl hnd hSc) rfl
+    (hB.restrict _)
+    (B.nondegenerate_restrict_orthogonal_of_sup_eq_top hB.isRefl hnd.2 hSc.sup_eq_top) rfl
   -- Put `S` into the constituent of index `k` of the splitting of `N'`.
   let N : ℕ → Submodule R M := fun i ↦ (N'' i).map (B.orthogonal S).subtype
   have hNle : ∀ i, N i ≤ B.orthogonal S := fun i ↦ by simp [N, Submodule.map_subtype_le]
@@ -512,6 +571,27 @@ theorem IsJordanSplitting.finrank_biSup_Iic [IsLocalRing R] [Module.Flat R M] [M
   rw [iSup_subtype', Finset.sum_subtype (Finset.Iic j) (p := (· ∈ Set.Iic j)) (by simp)]
   exact TauCeti.finrank_iSup_eq_sum_finrank_of_iSupIndep (V := fun i : Set.Iic j ↦ N i)
     (h.isInternal.submodule_iSupIndep.comp Subtype.val_injective)
+
+/-- **A modular form has only one Jordan splitting.** Over a local domain, every Jordan splitting
+of a `π ^ i`-modular form on a finite flat module, with respect to a nonzero non-unit `π`, is the
+single constituent `LinearMap.BilinForm.IsModular.isJordanSplitting`: its constituent of index `i`
+is the whole module and the others are zero. -/
+theorem IsModular.eq_ite_of_isJordanSplitting [IsDomain R] [IsLocalRing R] [Module.Flat R M]
+    [Module.Finite R M] {i : ℕ} (hmod : B.IsModular (π ^ i)) (h : B.IsJordanSplitting π N)
+    (hπ : π ≠ 0) (hπ' : ¬IsUnit π) : N = fun j ↦ if j = i then ⊤ else ⊥ := by
+  have hbot (j : ℕ) (hj : j ≠ i) : N j = ⊥ := by
+    have := h.free j; have := h.finite j
+    have : Subsingleton (N j) := (Module.finrank_eq_zero_iff_of_free R (N j)).mp <| by
+      rw [h.finrank_eq hmod.isJordanSplitting hπ hπ' j, ite_eq_right hj, finrank_bot]
+    exact Submodule.eq_bot_of_subsingleton
+  funext j
+  split_ifs with hj
+  · subst hj
+    refine eq_top_iff.mpr (h.isInternal.submodule_iSup_eq_top ▸ iSup_le fun k ↦ ?_)
+    rcases eq_or_ne k j with rfl | hk
+    · exact le_rfl
+    · exact (hbot k hk).symm ▸ bot_le
+  · exact hbot j hj
 
 /-- The constituent `N k` of a Jordan splitting is orthogonal, on both sides, to the constituents of
 index in any set `s` not containing `k`. -/
@@ -782,10 +862,9 @@ theorem IsJordanSplitting.equivalent_restrict_of_forall_unimodular [IsDomain R] 
 are complementary. -/
 theorem IsJordanSplitting.isCompl_biSup_Iic_biSup_Ici (h : B.IsJordanSplitting π N)
     (j : ℕ) : IsCompl (⨆ i ∈ Set.Iic j, N i) (⨆ i ∈ Set.Ici (j + 1), N i) := by
-  refine ⟨h.isInternal.submodule_iSupIndep.disjoint_biSup_biSup
-    (Set.disjoint_left.mpr fun i hi hi' ↦ by simp_all; omega), codisjoint_iff.mpr ?_⟩
-  rw [← iSup_union, show Set.Iic j ∪ Set.Ici (j + 1) = Set.univ by ext; simp; omega]
-  simpa using h.isInternal.submodule_iSup_eq_top
+  rw [show Set.Ici (j + 1) = (Set.Iic j)ᶜ by ext; simp]
+  exact h.isInternal.submodule_iSupIndep.isCompl_biSup_biSup_compl
+    h.isInternal.submodule_iSup_eq_top _
 
 /-- Projecting to the constituents of index at most `j`, along those of index above `j`, changes
 the form by its values on the components above `j`. -/

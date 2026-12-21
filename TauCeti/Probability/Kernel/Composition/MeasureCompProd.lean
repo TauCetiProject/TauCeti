@@ -32,24 +32,46 @@ kernel masses of the vertical sections.
   given `f` under `μ`, then forgetting `g` in `μ ⊗ₘ η.comap (f, g)` averages `η` over `κ`.
 * `ProbabilityTheory.Kernel.comap_compProd` — pulling back the input of `κ ⊗ₖ η` pulls back the
   input of both factors.
+* `ProbabilityTheory.Kernel.comap_compProd_comap_snd` — when `η` reads only the output of `κ`,
+  pulling back the input of `κ ⊗ₖ η.comap Prod.snd` pulls back the input of `κ` alone.
 * `MeasureTheory.Measure.compProd_comap_map` — pushing a kernel forward along `g` before pulling
   its input back along `f` pushes the composition-product forward along `Prod.map id g`.
+* `MeasureTheory.Measure.map_map_swap_compProd_prodMkLeft` — given `y`, two independent draws
+  from `c y` and `κ y` can be made in either order.
 * `MeasureTheory.Measure.compProd_restrict_left` — restricting the base to `s` restricts the
   composition-product to `s ×ˢ univ`.
+* `MeasureTheory.Measure.restrict_singleton_compProd`: over a point `a` of the base, `μ ⊗ₘ κ` is
+  `μ {a}` times the row `κ a` on the fibre over `a`.
 * `MeasureTheory.Measure.map_fst_restrict_compProd_eq_withDensity` — restricting `μ ⊗ₘ κ` to `A`
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
+* `MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` — for measurable sets `s` and `V` and
+  a measurable `F : W → ℝ≥0∞`, if `κ a V ≤ M` for almost every `a ∈ s`, the integral of `F (p.1)`
+  over `s ×ˢ V` against `μ ⊗ₘ κ` is at most `M` times that of `F` over `s`.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
+* `MeasureTheory.Measure.fst_compProd_of_ae_apply_univ` — the first marginal of `μ ⊗ₘ κ` is `μ`
+  as soon as `κ s` has mass one for `μ`-almost every `s`.
 * `MeasureTheory.Measure.measureReal_compProd_singleton` and
   `MeasureTheory.Measure.measureReal_compProd_prod` — on finite spaces, `μ ⊗ₘ κ` gives the pair
   `(x, y)` the mass `μ {x} κ x {y}`, and a rectangle the sum of these masses over its pairs.
 * `MeasureTheory.Measure.ae_compProd_measure_singleton_ne_zero` — on a countable space with
   measurable singletons, `μ ⊗ₘ κ`-almost every `(x, z)` has `κ x {z} ≠ 0`.
+* `MeasureTheory.Measure.ae_compProd_of_ae_eq_dirac` — if `κ a = Measure.dirac (f a)` for
+  `μ`-almost every `a` and `f` has countable range into a space with measurable singletons, then
+  `μ ⊗ₘ κ`-almost every pair lies on the graph of `f`.
 * `ProbabilityTheory.Kernel.fst_const` — the first marginal of a constant kernel is the constant
   kernel of the first marginal.
 * `ProbabilityTheory.Kernel.const_compProd_prodMkLeft` and
   `ProbabilityTheory.Kernel.const_compProd_prodMkLeft_apply` — bridging `μ ⊗ₘ κ` with
   `Kernel.const γ μ ⊗ₖ Kernel.prodMkLeft γ κ`.
+
+## Provenance
+
+`MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+Apache 2.0, Copyright 2026 Anthropic, PBC), folder `grh`, file
+`src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean` (`New.Floors.setLIntegral_comp_fst_le`), with
+the mass bound required only for almost every point of `s`.
 -/
 
 public section
@@ -57,6 +79,7 @@ public section
 noncomputable section
 
 open ProbabilityTheory
+open scoped ENNReal
 
 namespace ProbabilityTheory.Kernel
 
@@ -70,6 +93,17 @@ theorem comap_compProd (κ : Kernel α β) [IsSFiniteKernel κ] (η : Kernel (α
   ext x s hs
   rw [comap_apply, compProd_apply hs, compProd_apply hs]
   simp [comap_apply]
+
+/-- Pulling back the input of `κ ⊗ₖ η.comap Prod.snd`, whose second factor reads only the output of
+`κ`, pulls back the input of `κ` alone. -/
+theorem comap_compProd_comap_snd (κ : Kernel α β) [IsSFiniteKernel κ] (η : Kernel β γ)
+    [IsSFiniteKernel η] {f : δ → α} (hf : Measurable f) :
+    (κ ⊗ₖ η.comap Prod.snd measurable_snd).comap f hf =
+      κ.comap f hf ⊗ₖ η.comap Prod.snd measurable_snd := by
+  rw [comap_compProd]
+  -- `(η.comap Prod.snd).comap (Prod.map f id)` reads the second component, so it is
+  -- definitionally `η.comap Prod.snd`.
+  rfl
 
 /-- Pulling back the input of a kernel commutes with forgetting the first output coordinate. -/
 @[simp]
@@ -127,6 +161,28 @@ theorem compProd_comap_map {T : Type*} [MeasurableSpace T] (μ : Measure W)
   · simp [compProd_of_not_sfinite _ _ hμ]
   rw [Kernel.comap_map_comm κ hf hg, compProd_map hg]
 
+/-- Given `y`, drawing `w` from `c y` and `z` from `κ y` independently does not depend on the order
+of the two draws: reordering `((w, y), z)` as `((y, z), w)` turns
+`(ν ⊗ₘ c).map Prod.swap ⊗ₘ Kernel.prodMkLeft W κ` into `(ν ⊗ₘ κ) ⊗ₘ Kernel.prodMkRight Z c`. -/
+theorem map_map_swap_compProd_prodMkLeft (ν : Measure Y) [SFinite ν] (c : Kernel Y W)
+    [IsSFiniteKernel c] (κ : Kernel Y Z) [IsSFiniteKernel κ] :
+    ((ν ⊗ₘ c).map Prod.swap ⊗ₘ Kernel.prodMkLeft W κ).map
+        (MeasurableEquiv.prodAssoc.trans MeasurableEquiv.prodComm) =
+      (ν ⊗ₘ κ) ⊗ₘ Kernel.prodMkRight Z c := by
+  set e := (MeasurableEquiv.prodAssoc (α := W) (β := Y) (γ := Z)).trans MeasurableEquiv.prodComm
+  ext s hs
+  have hs' : MeasurableSet (e ⁻¹' s) := e.measurable hs
+  have hm := (Kernel.measurable_kernel_prodMk_left hs' (κ := Kernel.prodMkLeft W κ)).comp
+    measurable_swap
+  simp only [Function.comp_def] at hm
+  rw [map_apply e.measurable hs, compProd_apply hs', compProd_apply hs,
+    lintegral_map (Kernel.measurable_kernel_prodMk_left hs') measurable_swap,
+    lintegral_compProd hm, lintegral_compProd (Kernel.measurable_kernel_prodMk_left hs)]
+  refine lintegral_congr fun y ↦ ?_
+  -- Both inner integrals are the mass of one section of `s` under `c y ⊗ κ y`.
+  have hsy : MeasurableSet {p : W × Z | ((y, p.2), p.1) ∈ s} := hs.preimage (by fun_prop)
+  exact (prod_apply (μ := c y) (ν := κ y) hsy).symm.trans (prod_apply_symm hsy)
+
 /-- **Integrating out a hidden variable.** Suppose that under `Q`, the variable `g` has conditional
 law `κ` given the observed variable `f`. If a kernel `η` depends on both, then replacing `w` by
 `f w` in `Q ⊗ₘ η.comap (f, g)`, which forgets `g` and keeps the output of `η`, leaves the
@@ -167,6 +223,13 @@ theorem compProd_restrict_left (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
   rw [compProd, compProd, ← Kernel.restrict_const hs, ← Kernel.restrict_apply _ (hs.prod .univ),
     Kernel.compProd_restrict_left]
 
+/-- Restricting the base of a composition-product to a point `a` leaves the row `κ a` on the fibre
+over `a`, weighted by the mass `μ {a}`. -/
+theorem restrict_singleton_compProd (μ : Measure W) (a : W)
+    (κ : Kernel W Z) [IsSFiniteKernel κ] :
+    μ.restrict {a} ⊗ₘ κ = μ {a} • (κ a).map (Prod.mk a) := by
+  rw [restrict_singleton, compProd_smul_left, dirac_compProd]
+
 /-- Restricting a composition-product `μ ⊗ₘ κ` to a measurable set `A` and projecting onto the
 first coordinate weights the base measure `μ` by the kernel masses of the sections of `A`.
 This generalizes the product-measure identity `map_fst_restrict_prod_eq_withDensity` to
@@ -180,6 +243,16 @@ theorem map_fst_restrict_compProd_eq_withDensity (μ : Measure W) [SFinite μ]
     withDensity_apply _ hs, ← lintegral_indicator hs]
   refine lintegral_congr fun x ↦ ?_
   by_cases hx : x ∈ s <;> simp [Set.preimage_preimage, hx]
+
+/-- The first marginal of `μ ⊗ₘ κ` is `μ` when `κ s` has mass one for `μ`-almost every `s`. -/
+theorem fst_compProd_of_ae_apply_univ (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
+    [IsSFiniteKernel κ] (hκ : ∀ᵐ s ∂μ, κ s Set.univ = 1) :
+    (μ ⊗ₘ κ).fst = μ := by
+  have h := map_fst_restrict_compProd_eq_withDensity μ κ MeasurableSet.univ
+  rw [restrict_univ] at h
+  simp_rw [Set.preimage_univ] at h
+  rw [fst, h]
+  exact (withDensity_congr_ae hκ).trans withDensity_one
 
 /-- The composition-product `μ ⊗ₘ κ` gives the pair `(x, y)` the mass `μ {x} κ x {y}`. -/
 theorem measureReal_compProd_singleton [MeasurableSingletonClass W] [MeasurableSingletonClass Z]
@@ -206,6 +279,39 @@ theorem ae_compProd_measure_singleton_ne_zero [Countable Z] [MeasurableSingleton
   refine ae_compProd_of_ae_ae ?_ (ae_of_all _ fun _ ↦ ae_iff_of_countable.2 fun _ ↦ id)
   exact (measurableSet_eq_fun (measurable_from_prod_countable_left fun z ↦
     κ.measurable_coe (measurableSet_singleton z)) measurable_const).compl
+
+/-- If a kernel `κ` agrees `μ`-almost everywhere with `Measure.dirac (f a)` for a function `f`
+with countable range into a space with measurable singletons, then almost every pair drawn from
+`μ ⊗ₘ κ` lies on the graph of `f`. -/
+theorem ae_compProd_of_ae_eq_dirac [MeasurableSingletonClass Z]
+    {μ : Measure W} {κ : Kernel W Z} {f : W → Z} (hf : (Set.range f).Countable)
+    (hκ : ∀ᵐ a ∂μ, κ a = Measure.dirac (f a)) :
+    ∀ᵐ x ∂(μ ⊗ₘ κ), x.2 = f x.1 := by
+  -- Test each possible output separately, since the graph of f need not be measurable.
+  have h : ∀ᵐ x ∂(μ ⊗ₘ κ), ∀ z ∈ Set.range f, κ x.1 {z} = 1 → x.2 = z := by
+    refine (ae_ball_iff hf).2 fun z _ ↦ ae_compProd_of_ae_ae ?_ ?_
+    · exact MeasurableSet.imp
+        (((κ.measurable_coe (measurableSet_singleton z)).comp measurable_fst)
+          (measurableSet_singleton 1))
+        (measurable_snd (measurableSet_singleton z))
+    filter_upwards [hκ] with w hw
+    rw [hw, ae_dirac_eq, Filter.eventually_pure]
+    simp [Set.indicator_eq_one_iff_mem]
+  filter_upwards [h, (quasiMeasurePreserving_fst_compProd μ κ).ae hκ] with x hx hκx
+  exact hx _ (Set.mem_range_self x.1) (by simp [hκx])
+
+/-- Let `s` and `V` be measurable sets and `F` a measurable `ℝ≥0∞`-valued function of the first
+variable. If almost every measure `κ a` with `a ∈ s` gives mass at most `M` to `V`, the integral of
+`F (p.1)` over `s ×ˢ V` against `μ ⊗ₘ κ` is at most `M` times the integral of `F` over `s`. -/
+theorem setLIntegral_compProd_comp_fst_le {μ : Measure W} [SFinite μ] {κ : Kernel W Z}
+    [IsSFiniteKernel κ] {s : Set W} {V : Set Z} {M : ℝ≥0∞} {F : W → ℝ≥0∞} (hs : MeasurableSet s)
+    (hV : MeasurableSet V) (hκ : ∀ᵐ a ∂μ, a ∈ s → κ a V ≤ M) (hF : Measurable F) :
+    ∫⁻ p in s ×ˢ V, F p.1 ∂μ ⊗ₘ κ ≤ M * ∫⁻ a in s, F a ∂μ := by
+  rw [Measure.setLIntegral_compProd (by fun_prop) hs hV, ← lintegral_const_mul M hF]
+  refine lintegral_mono_ae (((ae_restrict_iff' hs).mpr hκ).mono fun a ha ↦ ?_)
+  dsimp only
+  rw [setLIntegral_const, mul_comm]
+  exact mul_le_mul_left ha _
 
 end MeasureTheory.Measure
 

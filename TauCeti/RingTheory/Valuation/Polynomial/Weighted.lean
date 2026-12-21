@@ -95,7 +95,7 @@ theorem map_eval_mul_le {G : R[X]} {M : ℕ} (hS : S ≤ 1) (hG₀ : ∀ k < M, 
   refine v.map_sum_mul_le fun k _ ↦ ?_
   rcases lt_or_ge k M with hk | hk
   · simp [hG₀ k hk]
-  · exact (hG k).trans (mul_le_mul_right (pow_le_pow_right_of_le_one' hS hk) A)
+  · exact (hG k).trans (mul_le_mul_right (pow_le_pow_right_of_le_one hS hk) A)
 
 /-- Composition with a polynomial `F` whose coefficients satisfy
 `v (F.coeff n) * A ^ n * S ≤ A * S ^ n` preserves weight `1`. -/

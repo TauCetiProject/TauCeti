@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Submersion
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Hessian
+import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Signature.Radical
 
 /-!
 # Critical points along a submersion
@@ -25,11 +28,15 @@ facts behind the Morse–Bott property of the pullback of a Morse function along
 ## Main results
 
 * `TauCeti.IsRegularPoint.mem_criticalPoints_comp_iff`: at a point where `dπ` is onto, `z` is a
-  critical point of `f ∘ π` exactly when `π z` is a critical point of `f`.
+  critical point of `f ∘ π` exactly when `π z` is a critical point of `f`
+  (`Manifold.IsSubmersionAt.mem_criticalPoints_comp_iff` for a submersion).
 * `TauCeti.IsRegularPoint.ker_criticalHessian_comp`: there the kernel of the Hessian of `f ∘ π` is
   the preimage under `dπ` of the kernel of the Hessian of `f`.
 * `TauCeti.IsRegularPoint.manifoldMorseIndex_comp`: the Morse index of `f ∘ π` at `z` is that of
   `f` at `π z`.
+* `TauCeti.ker_mfderiv_le_of_finrank_add_manifoldMorseIndex_eq`: over a critical point of `f`, a
+  subspace of largest dimension on which the Hessian of `f ∘ π` is positive semidefinite contains
+  `ker dπ`, which lies in the radical of that Hessian.
 * `TauCeti.eventually_mem_preimage_of_mfderiv_eq_zero`: for a submersion `π`, the preimage of a
   piece of the critical set of `f` is a piece of the critical set of `f ∘ π`.
 
@@ -99,6 +106,40 @@ theorem manifoldMorseIndex_comp [FiniteDimensional ℝ E'] (hπ : IsRegularPoint
     QuadraticForm.sigNeg_comp_of_surjective _ (isRegularPoint_iff.1 hπ)]
 
 end IsRegularPoint
+
+/-- **Critical points along a submersion**: if `π` is a `C^n` submersion at `z` with `n ≠ 0` and
+`f` is differentiable at `π z`, then `z` is a critical point of `f ∘ π` exactly when `π z` is a
+critical point of `f`. -/
+theorem _root_.Manifold.IsSubmersionAt.mem_criticalPoints_comp_iff {n : ℕ∞ω}
+    (hπ : Manifold.IsSubmersionAt I' I n π z) (hn : n ≠ 0)
+    (hf : MDifferentiableAt I 𝓘(ℝ) f (π z)) :
+    z ∈ criticalPoints I' (f ∘ π) ↔ π z ∈ criticalPoints I f :=
+  (isRegularPoint_iff.2 (hπ.surjective_mfderiv hn)).mem_criticalPoints_comp_iff
+    (hπ.contMDiffAt.mdifferentiableAt hn) hf
+
+open Module in
+/-- **Maximal positive semidefinite subspaces contain the fibre directions.** Let `π` be `C²` at
+`z` and let `π z` be a critical point of a function `f` which is `C²` there. A subspace `K` of
+`T_z Z` on which the critical Hessian of `f ∘ π` is positive semidefinite, of the largest possible
+dimension `dim K + ind_z (f ∘ π) = dim Z`, contains `ker dπ_z`: the Hessian of `f ∘ π` is that of
+`f` read through `dπ_z`, so `ker dπ_z` lies in its radical, which such a subspace contains. -/
+theorem ker_mfderiv_le_of_finrank_add_manifoldMorseIndex_eq [I.Boundaryless] [I'.Boundaryless]
+    [FiniteDimensional ℝ E'] {K : Submodule ℝ (TangentSpace I' z)}
+    (hπ : ContMDiffAt I' I 2 π z) (hf : ContMDiffAt I 𝓘(ℝ) 2 f (π z))
+    (hcrit : π z ∈ criticalPoints I f) (hK : ∀ v ∈ K, 0 ≤ criticalHessian I' (f ∘ π) z v v)
+    (hdim : finrank ℝ K + manifoldMorseIndex I' (f ∘ π) z = finrank ℝ E') :
+    LinearMap.ker (mfderiv I' I π z : TangentSpace I' z →ₗ[ℝ] TangentSpace I (π z)) ≤ K := by
+  -- Tangent spaces are their model spaces.
+  have : FiniteDimensional ℝ (TangentSpace I' z) := inferInstanceAs (FiniteDimensional ℝ E')
+  have hrad : LinearMap.ker (mfderiv I' I π z : TangentSpace I' z →ₗ[ℝ] TangentSpace I (π z)) ≤
+      (criticalHessian I' (f ∘ π) z).toBilinForm.toQuadraticMap.radical := fun v hv ↦ by
+    have hv' : mfderiv I' I π z v = 0 := by simpa using LinearMap.mem_ker.1 hv
+    rw [toQuadraticMap_toBilinForm_criticalHessian_comp hf hπ hcrit]
+    simp [QuadraticMap.mem_radical_iff', hv']
+  refine hrad.trans <| QuadraticForm.radical_le_of_finrank_add_sigNeg_eq _ (fun v hv ↦ ?_) ?_
+  · simpa using hK v hv
+  · rw [← manifoldMorseIndex_eq_sigNeg_criticalHessian]
+    exact hdim
 
 /-- **Pieces of the critical set along a submersion.** If `π` is differentiable with onto
 derivative everywhere and `f` is differentiable, and every critical point of `f` near a point of `S`

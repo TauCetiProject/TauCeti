@@ -1,11 +1,14 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors and the QICLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, QICLean contributors
 -/
 module
 
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.GeometricMean
+import Mathlib.Algebra.Star.UnitaryStarAlgAut
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Transfer
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
@@ -38,6 +41,21 @@ The definition is phrased through Mathlib's `CFC.conjSqrt`, like `TauCeti.geomet
   `TauCeti.opMean_add`, `TauCeti.opMean_const_mul`: monotonicity and linearity in `f`.
 * `TauCeti.opMean_self`, `TauCeti.opMean_zero_right`: `opMean f a a = f 1 • a` and
   `opMean f a 0 = f 0 • a`.
+* `TauCeti.opMean_const_add_mul`, `TauCeti.opMean_inv_const_add_mul_inv`: the weighted arithmetic
+  and harmonic means are the operator means of `x ↦ r + s * x` and `x ↦ (r + s * x⁻¹)⁻¹`.
+* `TauCeti.opMean_eq_opMean_iff`: for strictly positive `a`, the operator mean determines `f` on
+  the spectrum of `√a⁻¹ * b * √a⁻¹`.
+* `TauCeti.opMean_le_opMean_of_isStrictlyPositive`: for strictly positive `a` and `b`, the operator
+  mean is monotone in a function continuous on `(0, ∞)`.
+* `TauCeti.opMean_of_not_isUnit`: for a nonnegative nonunit `a`, the value is `f 0 • a`;
+  `TauCeti.opMean_congr_of_isStrictlyPositive`: for strictly positive `a` and `b` only the values of
+  `f` on `(0, ∞)` matter.
+* `TauCeti.opMean_star_left_conjugate`: equivariance under invertible congruences.
+* `TauCeti.opMean_swap`: exchanging strictly positive arguments replaces `f` by its transpose
+  `x ↦ x * f x⁻¹`; `TauCeti.opMean_one_right` is the case `b = 1`, and `TauCeti.opMean_comm` the
+  symmetry of the mean when `f` is its own transpose.
+* `TauCeti.opMean_div_one_add`: the operator mean of `x ↦ x / (1 + x)` is the parallel sum
+  `(a⁻¹ + b⁻¹)⁻¹`.
 * `TauCeti.opMean_sqrt`: the operator mean of the square root is the geometric mean.
 * `TauCeti.wgm`: the weighted geometric mean `a #ₜ b`.
 * `TauCeti.wgm_zero`, `TauCeti.wgm_one`, `TauCeti.wgm_self`: the endpoint weights and the
@@ -49,7 +67,13 @@ The definition is phrased through Mathlib's `CFC.conjSqrt`, like `TauCeti.geomet
 ## References
 
 * F. Kubo and T. Ando, *Means of positive linear operators*, Math. Ann. **246** (1980), 205--224.
-* B. Simon, *Loewner's theorem on monotone matrix functions*, Springer, 2019, (36.9), Prop. 37.5.
+* B. Simon, *Loewner's theorem on monotone matrix functions*, Springer, 2019, (36.9), Prop. 37.5,
+  Theorem 36.3 (parallel sum), Theorem 37.7 (transpose).
+* The proofs of `TauCeti.opMean_star_left_conjugate` and `TauCeti.opMean_swap` adapt the proofs of
+  `geomMean_star_conj` and `geomMean_comm` from AxiomMath/AreaLaw2D at
+  `7768136b2e90d736e5de25a6d857b2ea4fdea7b2`,
+  `AreaLawForMathlib/Analysis/Matrix/WeightedGeometricMean.lean`. That file credits QICLean at
+  `5f76b263e3a1c418645102d90f7bef6b92f04cf3`.
 -/
 
 public section
@@ -203,6 +227,71 @@ theorem opMean_id (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsSelfAdjoint 
   rw [opMean_def, cfc_id' ℝ _ (isSelfAdjoint_conjSqrt a⁻¹ʳ hb),
     conjSqrt_conjSqrt_ringInverse a b ha]
 
+/-- For strictly positive `a` and `b`, the operator mean depends only on the values of `f` on
+`(0, ∞)`. -/
+theorem opMean_congr_of_isStrictlyPositive {g : ℝ → ℝ} (hfg : Set.EqOn f g (Set.Ioi 0))
+    (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsStrictlyPositive b := by cfc_tac) :
+    opMean f a b = opMean g a b := by
+  rw [opMean_def, opMean_def, cfc_congr (hfg.mono (spectrum_conjSqrt_ringInverse_subset_Ioi ha hb))]
+
+/-- For strictly positive `a` and `b`, the operator mean is monotone in a function continuous on
+`(0, ∞)`. -/
+theorem opMean_le_opMean_of_isStrictlyPositive {g : ℝ → ℝ} (hfg : ∀ x, 0 < x → f x ≤ g x)
+    (hf : ContinuousOn f (Set.Ioi 0)) (hg : ContinuousOn g (Set.Ioi 0))
+    (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsStrictlyPositive b := by cfc_tac) :
+    opMean f a b ≤ opMean g a b := by
+  have hs := spectrum_conjSqrt_ringInverse_subset_Ioi ha hb
+  exact conjSqrt_le_conjSqrt (cfc_mono (fun x hx ↦ hfg x (hs hx)) (hf.mono hs) (hg.mono hs))
+
+/-- The operator mean of an affine function `x ↦ r + s * x` is `r • a + s • b`. At `r = 1 - t`,
+`s = t` this is the weighted arithmetic mean. -/
+theorem opMean_const_add_mul (r s : ℝ) (ha : IsStrictlyPositive a := by cfc_tac)
+    (hb : IsSelfAdjoint b := by cfc_tac) :
+    opMean (fun x ↦ r + s * x) a b = r • a + s • b := by
+  have hX := isSelfAdjoint_conjSqrt a⁻¹ʳ hb
+  rw [opMean_def, cfc_const_add r (fun x ↦ s * x) _ (by fun_prop) hX, cfc_const_mul_id s _ hX,
+    map_add, map_smul, conjSqrt_algebraMap ha.nonneg, conjSqrt_conjSqrt_ringInverse a b ha]
+
+/-- The operator mean of `x ↦ (r + s * x⁻¹)⁻¹`, for nonnegative weights `r` and `s`, is the
+weighted harmonic mean `(r • a⁻¹ + s • b⁻¹)⁻¹` of strictly positive `a` and `b`. -/
+theorem opMean_inv_const_add_mul_inv {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s)
+    (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsStrictlyPositive b := by cfc_tac) :
+    opMean (fun x ↦ (r + s * x⁻¹)⁻¹) a b = (r • a⁻¹ʳ + s • b⁻¹ʳ)⁻¹ʳ := by
+  rcases (add_nonneg hr hs).eq_or_lt with hrs | hrs
+  · -- both weights vanish, and so do both sides
+    obtain ⟨rfl, rfl⟩ := (add_eq_zero_iff_of_nonneg_left hr hs).1 hrs.symm
+    simp
+  set X := conjSqrt a⁻¹ʳ b with hX_def
+  have hX : IsStrictlyPositive X := isStrictlyPositive_conjSqrt_ringInverse ha hb
+  have hinv : ContinuousOn (fun x : ℝ ↦ x⁻¹) (spectrum ℝ X) :=
+    continuousOn_inv₀.mono fun _ hx ↦ (hX.spectrum_pos hx).ne'
+  have hcont : ContinuousOn (fun x : ℝ ↦ s * x⁻¹) (spectrum ℝ X) := continuousOn_const.mul hinv
+  have hne : ∀ x ∈ spectrum ℝ X, r + s * x⁻¹ ≠ 0 := fun x hx ↦ by
+    have hx := inv_pos.2 (hX.spectrum_pos hx)
+    rcases hr.eq_or_lt with rfl | hr
+    · simpa using (mul_pos (by simpa using hrs) hx).ne'
+    · exact (add_pos_of_pos_of_nonneg hr (mul_nonneg hs hx.le)).ne'
+  have hcfc : cfc (fun x ↦ (r + s * x⁻¹)⁻¹) X = (algebraMap ℝ A r + s • X⁻¹ʳ)⁻¹ʳ := by
+    rw [cfc_inv _ _ hne (continuousOn_const.add hcont) hX.isSelfAdjoint,
+      cfc_const_add r _ _ hcont hX.isSelfAdjoint, cfc_const_mul s _ _ hinv,
+      cfc_ringInverse_id X hX.isUnit hX.isSelfAdjoint]
+  -- `X⁻¹ = √a * b⁻¹ * √a`, so conjugating it back by `√a⁻¹` gives `b⁻¹`
+  have hback : conjSqrt a⁻¹ʳ (algebraMap ℝ A r + s • X⁻¹ʳ) = r • a⁻¹ʳ + s • b⁻¹ʳ := by
+    rw [map_add, map_smul, hX_def, ringInverse_conjSqrt_ringInverse b ha,
+      conjSqrt_algebraMap ha.ringInverse.nonneg, conjSqrt_ringInverse_conjSqrt a _ ha]
+  rw [opMean_def, ← hX_def, hcfc, ← ringInverse_conjSqrt_ringInverse _ ha, hback]
+
+/-- For strictly positive `a`, two functions continuous on the spectrum of `√a⁻¹ * b * √a⁻¹`
+have the same operator mean iff they agree on that spectrum. -/
+theorem opMean_eq_opMean_iff {g : ℝ → ℝ} (hf : ContinuousOn f (spectrum ℝ (conjSqrt a⁻¹ʳ b)))
+    (hg : ContinuousOn g (spectrum ℝ (conjSqrt a⁻¹ʳ b))) (ha : IsStrictlyPositive a := by cfc_tac)
+    (hb : IsSelfAdjoint b := by cfc_tac) :
+    opMean f a b = opMean g a b ↔ (spectrum ℝ (conjSqrt a⁻¹ʳ b)).EqOn f g := by
+  refine ⟨fun h ↦ eqOn_of_cfc_eq_cfc ?_ hf hg (isSelfAdjoint_conjSqrt _ hb), fun h ↦ ?_⟩
+  · simpa only [opMean_def, conjSqrt_ringInverse_conjSqrt a _ ha] using
+      congrArg (conjSqrt a⁻¹ʳ) h
+  · rw [opMean_def, opMean_def, cfc_congr h]
+
 /-- The operator mean of a nonnegative element and `0` is `f 0 • a`. -/
 @[simp]
 theorem opMean_zero_right (f : ℝ → ℝ) (ha : 0 ≤ a := by cfc_tac) : opMean f a 0 = f 0 • a := by
@@ -219,12 +308,136 @@ theorem opMean_sqrt (a : A) (hb : 0 ≤ b := by cfc_tac) :
     opMean Real.sqrt a b = geometricMean a b := by
   rw [opMean_def, geometricMean_def, sqrt_eq_real_sqrt _ (conjSqrt_nonneg _ hb), cfcₙ_eq_cfc]
 
+/-- For a nonnegative nonunit first argument, the operator mean is that argument scaled by `f 0`,
+independently of the second argument. -/
+theorem opMean_of_not_isUnit (ha : ¬ IsUnit a) (hp : 0 ≤ a) (b : A) (f : ℝ → ℝ) :
+    opMean f a b = f 0 • a := by
+  rw [opMean_def, inverse_non_unit _ ha, conjSqrt_apply (c := (0 : A)), sqrt_zero,
+    zero_mul, zero_mul, cfc_apply_zero, conjSqrt_algebraMap hp]
+
 /-- For a nonnegative nonunit first argument, the weighted geometric mean is that argument
 scaled by `0 ^ t`, independently of the second argument. -/
 theorem wgm_of_not_isUnit (ha : ¬ IsUnit a) (hp : 0 ≤ a) (b : A) (t : ℝ) :
-    wgm t a b = (0 : ℝ) ^ t • a := by
-  rw [wgm_def, opMean_def, inverse_non_unit _ ha, conjSqrt_apply (c := (0 : A)), sqrt_zero,
-    zero_mul, zero_mul, cfc_apply_zero, conjSqrt_algebraMap hp]
+    wgm t a b = (0 : ℝ) ^ t • a :=
+  opMean_of_not_isUnit ha hp b _
+
+/-- An invertible congruence commutes with the operator mean, for every function `f`. The statement
+also covers singular first arguments and the junk values of the functional calculus. -/
+theorem opMean_star_left_conjugate (f : ℝ → ℝ) {x : A} (hx : IsUnit x) (a b : A) :
+    opMean f (star x * a * x) (star x * b * x) = star x * opMean f a b * x := by
+  set S := sqrt a with hS_def
+  set T := sqrt (star x * a * x) with hT_def
+  by_cases ha : IsStrictlyPositive a
+  · have hS : IsUnit S := ha.sqrt.isUnit
+    have hc := hx.isStrictlyPositive_star_left_conjugate_iff.2 ha
+    have hT : IsUnit T := hc.sqrt.isUnit
+    have hSs : star S = S := (sqrt_nonneg _).isSelfAdjoint.star_eq
+    have hTs : star T = T := (sqrt_nonneg _).isSelfAdjoint.star_eq
+    obtain ⟨u, hpolar⟩ := hx.exists_unitary_mul_sqrt_star_left_conjugate ha
+    rw [← hS_def, ← hT_def] at hpolar
+    have hxu : x * T⁻¹ʳ = S⁻¹ʳ * (u : A) := by
+      rw [← inverse_mul_cancel_left S x hS, mul_assoc S⁻¹ʳ, ← hpolar,
+        mul_inverse_cancel_right _ _ hT]
+    have hxuStar : T⁻¹ʳ * star x = star (u : A) * S⁻¹ʳ := by
+      simpa only [star_mul, ← inverse_star, hTs, hSs] using congrArg star hxu
+    have hwhite : T⁻¹ʳ * (star x * b * x) * T⁻¹ʳ =
+        star (u : A) * (S⁻¹ʳ * b * S⁻¹ʳ) * (u : A) := by
+      calc
+        _ = (T⁻¹ʳ * star x) * b * (x * T⁻¹ʳ) := by simp only [mul_assoc]
+        _ = _ := by simp only [hxu, hxuStar, mul_assoc]
+    have hpolarStar : T * star (u : A) = star x * S := by
+      simpa only [star_mul, hSs, hTs] using congrArg star hpolar
+    simp only [opMean_eq_sqrt_mul_mul, ← hS_def, ← hT_def, hwhite]
+    let e := Unitary.conjStarAlgAut ℝ A (star u)
+    rw [← Unitary.conjStarAlgAut_star_apply (S := ℝ) u]
+    have he : Continuous (fun z : A => e z) := by
+      simpa only [e, Unitary.conjStarAlgAut_star_apply, Function.comp_def] using
+        (continuous_mul_const (u : A)).comp (continuous_const_mul (star (u : A)))
+    rw [cfc_eq_cfc_transfer (p := IsSelfAdjoint) (q := IsSelfAdjoint) e he
+      (fun _ => (e.injective.isSelfAdjoint_apply_iff e).symm) f (e _), e.symm_apply_apply]
+    simp only [e, Unitary.conjStarAlgAut_star_apply]
+    calc
+      _ = (T * star (u : A)) * cfc f (S⁻¹ʳ * b * S⁻¹ʳ) * ((u : A) * T) := by
+        simp only [mul_assoc]
+      _ = _ := by simp only [hpolar, hpolarStar, mul_assoc]
+  · have hc : ¬ IsStrictlyPositive (star x * a * x) :=
+      mt hx.isStrictlyPositive_star_left_conjugate_iff.1 ha
+    by_cases ha₀ : 0 ≤ a
+    · have hc₀ := star_left_conjugate_nonneg ha₀ x
+      rw [opMean_of_not_isUnit (fun h => hc ⟨hc₀, h⟩) hc₀ _ _,
+        opMean_of_not_isUnit (fun h => ha ⟨ha₀, h⟩) ha₀ _ _]
+      simp only [Algebra.mul_smul_comm, Algebra.smul_mul_assoc]
+    · have hc₀ : ¬ 0 ≤ star x * a * x := mt hx.star_left_conjugate_nonneg_iff.1 ha₀
+      rw [opMean_of_not_nonneg _ hc₀, opMean_of_not_nonneg _ ha₀, mul_zero, zero_mul]
+
+/-- For strictly positive `a` and every function `f`, the operator mean of `a` and `1` is the
+transpose `x ↦ x * f x⁻¹` applied to `a`. -/
+theorem opMean_one_right (f : ℝ → ℝ) (ha : IsStrictlyPositive a := by cfc_tac) :
+    opMean f a 1 = cfc (fun x ↦ x * f x⁻¹) a := by
+  obtain ⟨u, rfl⟩ := ha.isUnit
+  have hne : ∀ x ∈ spectrum ℝ (u : A), x ≠ 0 := fun x hx ↦ (ha.spectrum_pos hx).ne'
+  have hinv : ContinuousOn (·⁻¹) (spectrum ℝ (u : A)) := continuousOn_inv₀.mono hne
+  rw [opMean_def, conjSqrt_one _ ha.ringInverse.nonneg, Ring.inverse_unit]
+  by_cases hf : ContinuousOn f ((·⁻¹) '' spectrum ℝ (u : A))
+  · have hsqrt : ContinuousOn Real.sqrt (spectrum ℝ (u : A)) := by fun_prop
+    have hfi : ContinuousOn (fun x ↦ f x⁻¹) (spectrum ℝ (u : A)) :=
+      hf.comp hinv (Set.mapsTo_image _ _)
+    rw [← cfc_comp_inv f u hf ha.isSelfAdjoint, conjSqrt_apply,
+      sqrt_eq_real_sqrt _ ha.nonneg, cfcₙ_eq_cfc, ← cfc_mul _ _ _ hsqrt hfi,
+      ← cfc_mul (fun x ↦ √x * f x⁻¹) _ _ (hsqrt.mul hfi) hsqrt]
+    refine cfc_congr fun x hx ↦ ?_
+    rw [mul_right_comm, Real.mul_self_sqrt (ha.spectrum_pos hx).le]
+  -- The transpose is discontinuous as well, so both sides take the junk value `0`.
+  have hsp : spectrum ℝ ((u⁻¹ : Aˣ) : A) = (·⁻¹) '' spectrum ℝ (u : A) := by
+    rw [← spectrum.map_inv, Set.image_inv_eq_inv]
+  have hg : ¬ContinuousOn (fun x ↦ x * f x⁻¹) (spectrum ℝ (u : A)) := fun hg ↦ hf <| by
+    have hinv' : ContinuousOn (·⁻¹) ((·⁻¹) '' spectrum ℝ (u : A)) :=
+      continuousOn_inv₀.mono <| Set.forall_mem_image.2 fun x hx ↦ inv_ne_zero (hne x hx)
+    refine (continuousOn_id.mul (hg.comp hinv' ?_)).congr (Set.forall_mem_image.2 fun x hx ↦ ?_)
+    · exact Set.mapsTo_image_iff.2 fun x hx ↦ by simpa using hx
+    · simp [hne x hx]
+  rw [cfc_apply_of_not_continuousOn _ hg, cfc_apply_of_not_continuousOn _ (hsp ▸ hf), map_zero]
+
+/-- **The transpose of an operator mean.** For strictly positive `a` and `b` and every function `f`,
+exchanging the arguments replaces `f` by its transpose `x ↦ x * f x⁻¹`. -/
+theorem opMean_swap (f : ℝ → ℝ) (ha : IsStrictlyPositive a := by cfc_tac)
+    (hb : IsStrictlyPositive b := by cfc_tac) :
+    opMean f b a = opMean (fun x ↦ x * f x⁻¹) a b := by
+  -- The congruence by `S = √a⁻¹` maps `a` to `1`, where `one_opMean` and `opMean_one_right` apply.
+  set S := sqrt a⁻¹ʳ
+  have hS : IsUnit S := ha.ringInverse.sqrt.isUnit
+  have hs : star S = S := (sqrt_nonneg _).isSelfAdjoint.star_eq
+  have hSa : star S * a * S = 1 := by
+    simpa only [hs, S, conjSqrt_apply] using conjSqrt_ringInverse_self a ha
+  have hc : IsStrictlyPositive (star S * b * S) :=
+    hS.isStrictlyPositive_star_left_conjugate_iff.2 hb
+  have h := opMean_one_right f hc
+  rw [← one_opMean, ← hSa, opMean_star_left_conjugate f hS,
+    opMean_star_left_conjugate _ hS] at h
+  exact hS.star.mul_right_inj.mp (hS.mul_left_inj.mp h)
+
+/-- The operator mean of a function equal to its own transpose on `(0, ∞)` is symmetric: if
+`x * f x⁻¹ = f x` for all `x > 0`, then `opMean f a b = opMean f b a` for strictly positive `a`
+and `b`. -/
+theorem opMean_comm (hf : ∀ x, 0 < x → x * f x⁻¹ = f x)
+    (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsStrictlyPositive b := by cfc_tac) :
+    opMean f a b = opMean f b a := by
+  rw [opMean_swap f ha hb]
+  exact opMean_congr_of_isStrictlyPositive (fun x hx ↦ (hf x hx).symm) ha hb
+
+/-- The operator mean of `x ↦ x / (1 + x)` is the parallel sum `(a⁻¹ + b⁻¹)⁻¹` of strictly positive
+`a` and `b`. -/
+theorem opMean_div_one_add (ha : IsStrictlyPositive a := by cfc_tac)
+    (hb : IsStrictlyPositive b := by cfc_tac) :
+    opMean (fun x ↦ x / (1 + x)) a b = (a⁻¹ʳ + b⁻¹ʳ)⁻¹ʳ := by
+  have h := opMean_inv_const_add_mul_inv zero_le_one zero_le_one ha hb
+  rw [one_smul, one_smul] at h
+  rw [← h]
+  refine opMean_congr_of_isStrictlyPositive (fun x hx ↦ ?_) ha hb
+  have hx : 0 < x := hx
+  simp only [one_mul]
+  field_simp
+  exact add_comm x 1
 
 /-- At weight `0` the weighted geometric mean of a nonnegative `a` and a self-adjoint `b` is
 `a`. -/
@@ -256,8 +469,7 @@ continuous on `(0, ∞)`, is strictly positive. -/
 theorem isStrictlyPositive_opMean (hf : ∀ x, 0 < x → 0 < f x)
     (hfc : ContinuousOn f (Set.Ioi 0)) (ha : IsStrictlyPositive a := by cfc_tac)
     (hb : IsStrictlyPositive b := by cfc_tac) : IsStrictlyPositive (opMean f a b) := by
-  have hc : IsStrictlyPositive (conjSqrt a⁻¹ʳ b) :=
-    (isStrictlyPositive_conjSqrt_iff a⁻¹ʳ b ha.ringInverse).2 hb
+  have hc := isStrictlyPositive_conjSqrt_ringInverse ha hb
   rw [opMean_def, isStrictlyPositive_conjSqrt_iff a _ ha,
     cfc_isStrictlyPositive_iff _ _ (hfc.mono fun _ hx ↦ Set.mem_Ioi.2 (hc.spectrum_pos hx))
       hc.isSelfAdjoint]

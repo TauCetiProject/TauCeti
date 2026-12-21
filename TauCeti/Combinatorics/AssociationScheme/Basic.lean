@@ -47,7 +47,8 @@ on a scheme they are the common values of the literature (`IsAssocScheme.valency
 * `IsAssocScheme.adjMat_mul_adjMat`: `A_i A_j = ∑ k, p^k_ij A_k`.
 * `IsAssocScheme.bmSubalgebra`, `IsAssocScheme.mul_comm_of_mem_bmAlgebra`: the Bose–Mesner algebra
   is a commutative subalgebra, closed under the entrywise product
-  (`TauCeti.hadamard_mem_bmAlgebra`) and under transposition.
+  (`TauCeti.hadamard_mem_bmAlgebra`) and under transposition; `IsAssocScheme.bmCommRing` is its
+  commutative ring structure.
 * `IsAssocScheme.intersectionNumber_apply_zero`, `IsAssocScheme.intersectionNumber_zero_left`,
   `IsAssocScheme.intersectionNumber_comm`, `IsAssocScheme.intersectionNumber_mul_valency`:
   `p^0_ij = δ_ij v_j`, `p^k_0j = δ_jk`, `p^k_ij = p^k_ji` and `p^k_ij v_k = p^j_ik v_j`.
@@ -211,6 +212,17 @@ theorem intersectionNumber_def (rel : X → X → Fin (d + 1)) (i j k : Fin (d +
         #{p : X × X | rel p.1 p.2 = k} :=
   (rfl)
 
+/-- The intersection matrix `L_i` of class `i`, with entries `(L_i)_(k,j) = p^k_(i,j)`. -/
+def intersectionMatrix (rel : X → X → Fin (d + 1)) (i : Fin (d + 1)) :
+    Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
+  Matrix.of fun k j => intersectionNumber rel i j k
+
+/-- The `(k, j)` entry of the intersection matrix `L_i` is the intersection number `p^k_ij`. -/
+@[simp]
+theorem intersectionMatrix_apply (rel : X → X → Fin (d + 1)) (i k j : Fin (d + 1)) :
+    intersectionMatrix rel i k j = intersectionNumber rel i j k :=
+  (rfl)
+
 section Counting
 
 variable (rel : X → X → Fin (d + 1))
@@ -237,6 +249,14 @@ theorem card_mul_valency (i : Fin (d + 1)) :
 private theorem card_pairs_eq_sum (k : Fin (d + 1)) :
     #{p : X × X | rel p.1 p.2 = k} = ∑ x, #{y | rel x y = k} := by
   simp only [card_filter, Fintype.sum_prod_type]
+
+/-- If every `x` has exactly `c` partners `y` with `rel x y = i`, the valency of class `i` is `c`;
+the relation need not be a scheme. -/
+theorem valency_eq_of_forall_card_filter_eq [Nonempty X] {i : Fin (d + 1)} {c : ℕ}
+    (h : ∀ x, #{y | rel x y = i} = c) : valency rel i = c := by
+  rw [← mul_right_inj' (Nat.cast_ne_zero.2 (Fintype.card_ne_zero (α := X))), card_mul_valency,
+    card_pairs_eq_sum]
+  simp [h]
 
 /-- Counting the triples `(x, y, z)` with `(x, y)` in class `k` fibrewise over `(x, y)`. -/
 private theorem card_triples_eq_sum (i j k : Fin (d + 1)) :
@@ -281,6 +301,10 @@ theorem nonempty (h : IsAssocScheme rel) : Nonempty X := by
 theorem card_ne_zero (h : IsAssocScheme rel) : Fintype.card X ≠ 0 :=
   have := h.nonempty
   Fintype.card_ne_zero
+
+/-- The underlying type of a scheme has nonzero cardinality, as a real number. -/
+theorem natCast_card_ne_zero (h : IsAssocScheme rel) : (Fintype.card X : ℝ) ≠ 0 := by
+  exact_mod_cast h.card_ne_zero
 
 /-- Every point is in class `0` with itself. -/
 theorem rel_self (h : IsAssocScheme rel) (x : X) : rel x x = 0 :=
@@ -327,8 +351,14 @@ theorem valency_eq_card (h : IsAssocScheme rel) (i : Fin (d + 1)) (x : X) :
     intro x'
     have hc := h.card_eq i i x' x' x x (by rw [h.rel_self, h.rel_self])
     simpa only [h.rel_comm _ x', h.rel_comm _ x, and_self] using hc
-  rw [← mul_right_inj' (Nat.cast_ne_zero.2 h.card_ne_zero), card_mul_valency, card_pairs_eq_sum]
-  simp [hrow]
+  have : Nonempty X := ⟨x⟩
+  exact valency_eq_of_forall_card_filter_eq rel hrow
+
+/-- On a scheme, every class has nonzero valency. -/
+theorem valency_ne_zero (h : IsAssocScheme rel) (i : Fin (d + 1)) : valency rel i ≠ 0 := by
+  obtain ⟨x, y, hxy⟩ := h.exists_rel_eq i
+  rw [h.valency_eq_card i x, Nat.cast_ne_zero]
+  exact Finset.card_ne_zero.2 ⟨y, by simp [hxy]⟩
 
 /-- On a scheme, the intersection number `p^k_ij` is the number of `z` with `rel x z = i` and
 `rel z y = j`, for every pair `(x, y)` in class `k`. -/
@@ -338,6 +368,14 @@ theorem intersectionNumber_eq_card (h : IsAssocScheme rel) {i j k : Fin (d + 1)}
     exact_mod_cast (card_pos.2 ⟨(x, y), by simp [hxy]⟩).ne'
   rw [← mul_right_inj' hpos, card_mul_intersectionNumber, card_triples_eq_sum,
     sum_adjMat_mul_of_eq rel fun x' y' h' => by rw [h.card_eq i j x' y' x y (h'.trans hxy.symm)]]
+
+/-- On a scheme, `p^k_ij ≠ 0` for the class `k` of `(x, y)` exactly when some `z` satisfies
+`rel x z = i` and `rel z y = j`. -/
+theorem intersectionNumber_ne_zero_iff (h : IsAssocScheme rel) {i j : Fin (d + 1)} {x y : X} :
+    intersectionNumber rel i j (rel x y) ≠ 0 ↔ ∃ z, rel x z = i ∧ rel z y = j := by
+  rw [h.intersectionNumber_eq_card rfl, Nat.cast_ne_zero, ← Nat.pos_iff_ne_zero, card_pos,
+    filter_nonempty_iff]
+  simp
 
 /-- On a scheme, the `(x, y)` entry of `A_i A_j` is `p^k_ij` for the class `k` of `(x, y)`. -/
 theorem adjMat_mul_adjMat_apply (h : IsAssocScheme rel) (i j : Fin (d + 1)) (x y : X) :
@@ -352,6 +390,7 @@ theorem adjMat_mul_adjMat (h : IsAssocScheme rel) (i j : Fin (d + 1)) :
   rw [h.adjMat_mul_adjMat_apply, of_apply]
 
 /-- Class `0` of a scheme has valency `1`. -/
+@[simp]
 theorem valency_zero (h : IsAssocScheme rel) : valency rel 0 = 1 := by
   obtain ⟨x⟩ := h.nonempty
   rw [h.valency_eq_card 0 x, Nat.cast_eq_one, card_eq_one]
@@ -415,6 +454,14 @@ theorem toSubmodule_bmSubalgebra [DecidableEq X] (h : IsAssocScheme rel) :
 theorem mem_bmSubalgebra [DecidableEq X] (h : IsAssocScheme rel) {M : Matrix X X ℝ} :
     M ∈ h.bmSubalgebra ↔ M ∈ bmAlgebra rel :=
   Submodule.mem_toSubalgebra
+
+/-- The Bose–Mesner algebra of a scheme as a commutative ring, extending the ring structure of the
+subalgebra `IsAssocScheme.bmSubalgebra` by `IsAssocScheme.mul_comm_of_mem_bmAlgebra`. It is not an
+instance, as it depends on the proof `h`; bring it into scope with `let := h.bmCommRing`. -/
+abbrev bmCommRing [DecidableEq X] (h : IsAssocScheme rel) : CommRing h.bmSubalgebra :=
+  { (inferInstance : Ring h.bmSubalgebra) with
+    mul_comm := fun a b ↦ Subtype.ext <| h.mul_comm_of_mem_bmAlgebra
+      ((h.mem_bmSubalgebra).1 a.property) ((h.mem_bmSubalgebra).1 b.property) }
 
 /-! ### Identities between intersection numbers -/
 

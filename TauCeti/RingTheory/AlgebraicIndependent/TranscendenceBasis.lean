@@ -12,6 +12,8 @@ import Mathlib.RingTheory.Algebraic.Cardinality
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.RankAndCardinality
 import TauCeti.Algebra.Field.Subfield.Basic
+import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # Transcendence bases and transcendence degree in towers
@@ -28,10 +30,15 @@ transcendence degree of at least `n` provides `n` algebraically independent elem
   transcendence degree over the prime subfields.
 * `TauCeti.trdeg_eq_of_isAlgebraic_base`: an injective algebraic extension of the base ring
   preserves transcendence degree in any commutative algebra over the larger base.
+* `TauCeti.lift_trdeg_int_eq_lift_trdeg_rat`: a domain of characteristic zero has the same
+  transcendence degree over `ℤ` as its fraction field over `ℚ`.
 * `TauCeti.isAlgebraic_of_trdeg_le`: if the top ring has finite transcendence degree over the
   middle ring, at least its transcendence degree over the bottom ring, then the middle ring is
   algebraic over the bottom ring; `TauCeti.isAlgebraic_of_trdeg_eq_one` is the case of
   transcendence degree one.
+* `AlgebraicIndependent.isTranscendenceBasis_of_closure_eq_top`: an algebraically independent
+  family that generates a field together with the image of the coefficients is a transcendence
+  basis.
 * `Transcendental.exists_isTranscendenceBasis_mem`: a transcendental element lies in a
   transcendence basis.
 * `IsTranscendenceBasis.nonempty_embedding_of_lift_trdeg_le`,
@@ -58,7 +65,7 @@ theorem RingHom.lift_trdeg_bot_le {K : Type u} {L : Type v} [Field K] [Field L] 
       f.comp (algebraMap ↥(⊥ : Subfield K) K) := by
     ext x
     simp only [RingHom.comp_apply, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingHom.botSubfieldEquiv_apply_coe]
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingHom.botSubfieldEquiv_apply_coe]
   obtain ⟨s, hs⟩ := exists_isTranscendenceBasis (↥(⊥ : Subfield K)) K
   rw [← congrArg Cardinal.lift.{v} hs.cardinalMk_eq_trdeg]
   exact (hs.1.ringHom_of_comp_eq f.botSubfieldEquiv.toRingHom f
@@ -118,6 +125,20 @@ theorem isAlgebraic_of_trdeg_eq_one (h : Algebra.trdeg R A = 1) (h' : Algebra.tr
 
 end TauCeti
 
+/-- A domain `A` of characteristic zero has the same transcendence degree over `ℤ` as its fraction
+field `K` over `ℚ`, since `K` is algebraic over `A` and `ℚ` is algebraic over `ℤ`. -/
+theorem TauCeti.lift_trdeg_int_eq_lift_trdeg_rat (A : Type u) (K : Type v) [CommRing A] [Field K]
+    [Algebra A K] [CharZero K] [IsFractionRing A K] :
+    Cardinal.lift.{v} (Algebra.trdeg ℤ A) = Cardinal.lift.{u} (Algebra.trdeg ℚ K) := by
+  have : IsDomain A := (IsFractionRing.injective A K).isDomain (algebraMap A K)
+  have : CharZero A := (algebraMap A K).charZero
+  have : FaithfulSMul A K := (faithfulSMul_iff_algebraMap_injective A K).2
+    (IsFractionRing.injective A K)
+  have : Algebra.IsAlgebraic A K := IsLocalization.isAlgebraic K (nonZeroDivisors A)
+  have : Algebra.IsAlgebraic ℤ ℚ := IsLocalization.isAlgebraic ℚ (nonZeroDivisors ℤ)
+  simpa [trdeg_eq_zero, ← trdeg_eq_of_isAlgebraic_base (R := ℤ) (S := ℚ) (A := K)] using
+    lift_trdeg_add_eq ℤ A K
+
 /-- A commutative ring over which some element of `A` is transcendental acts faithfully on `A`. -/
 theorem Transcendental.faithfulSMul {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}
     (hx : Transcendental R x) : FaithfulSMul R A :=
@@ -131,6 +152,30 @@ theorem Transcendental.exists_isTranscendenceBasis_mem {R A : Type*} [CommRing R
   obtain ⟨s, hxs, hs⟩ := exists_isTranscendenceBasis_superset (s := {x})
     ((algebraicIndependent_singleton_iff ⟨x, Set.mem_singleton x⟩).2 hx)
   exact ⟨s, hxs (Set.mem_singleton x), hs⟩
+
+/-- An algebraically independent family in a field that generates the field together with
+the image of the coefficients forms a transcendence basis. -/
+theorem AlgebraicIndependent.isTranscendenceBasis_of_closure_eq_top {R F ι : Type*}
+    [CommRing R] [Field F] [Algebra R F] {x : ι → F} (hx : AlgebraicIndependent R x)
+    (hgen : Subfield.closure (Set.range (algebraMap R F) ∪ Set.range x) = ⊤) :
+    IsTranscendenceBasis R x := by
+  let := (algebraMap R F).domain_nontrivial
+  apply hx.isTranscendenceBasis_iff_isAlgebraic.mpr
+  let S := Algebra.adjoin R (Set.range x)
+  have hrange : Set.range (algebraMap S F) =
+      Set.range (MvPolynomial.aeval (R := R) x) := by
+    rw [S.setRange_algebraMap]
+    dsimp only [S]
+    rw [Algebra.adjoin_range_eq_range_aeval, AlgHom.coe_range]
+  have hclosure : Subfield.closure (Set.range (algebraMap S F)) = ⊤ := by
+    rw [hrange, TauCeti.subfieldClosure_range_aeval]
+    exact hgen
+  have hinj : Function.Injective (algebraMap S F) := fun a b hab ↦ by
+    rw [Subalgebra.algebraMap_apply, Subalgebra.algebraMap_apply] at hab
+    exact Subtype.coe_injective hab
+  have : IsFractionRing S F :=
+    (TauCeti.IsFractionRing.iff_injective_and_closure_range S F).mpr ⟨hinj, hclosure⟩
+  exact IsLocalization.isAlgebraic F (nonZeroDivisors S)
 
 namespace IsTranscendenceBasis
 

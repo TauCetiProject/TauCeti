@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Combinatorics.Young.YoungDiagram
+public import Mathlib.Data.Finset.Sort
 import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Data.Fin.StrictAnti
@@ -32,9 +33,12 @@ hook-length API and is developed in `TauCeti/Combinatorics/Young/HookLength/Beta
 ## Main definitions
 
 * `YoungDiagram.betaNumber`: the beta-numbers of `μ` relative to a bound `r` on its number of rows.
+* `YoungDiagram.betaSet`: the set of occupied positions on the `r`-bead abacus.
 
 ## Main results
 
+* `YoungDiagram.betaNumber_bot`: the beta-numbers of the empty diagram are the staircase
+  `r - 1 - i`.
 * `YoungDiagram.betaNumber_lt_betaNumber`: the beta-numbers strictly decrease across the indices
   `i < j < r` inside the bound.
 * `YoungDiagram.injOn_betaNumber`: the beta-numbers of the indices `i < r` are pairwise distinct.
@@ -43,8 +47,12 @@ hook-length API and is developed in `TauCeti/Combinatorics/Young/HookLength/Beta
   `Fin r → ℕ` is the sequence of beta-numbers of a diagram with at most `r` rows.
 * `YoungDiagram.eq_of_betaNumber_eq`: a Young diagram with at most `r` rows is determined by its
   beta-numbers of the indices `i < r`.
+* `YoungDiagram.orderEmbOfFin_betaSet`: sorting the positions reads the rows in reverse order.
+* `Finset.exists_youngDiagram_betaSet_eq`: every finite set of positions arises this way.
 * `YoungDiagram.sum_betaNumber`: the beta-numbers of a diagram with at most `r` rows total its
   number of cells plus the staircase `∑_j (r - 1 - j)`.
+* `YoungDiagram.prod_cells_apply_add_sub_mul_prod_range_eq_prod_range_betaNumber`: the shifted
+  contents `r + j - i` of the cells of row `i` are the numbers from `r - i` to `βᵢ`.
 * `YoungDiagram.cast_prod_betaNumber_sub`: casts the product of beta-number differences from
   `ℕ` to `ℤ`.
 
@@ -68,6 +76,11 @@ def betaNumber (μ : YoungDiagram) (r i : ℕ) : ℕ := μ.rowLen i + (r - 1 - i
 
 theorem betaNumber_def (μ : YoungDiagram) (r i : ℕ) :
     μ.betaNumber r i = μ.rowLen i + (r - 1 - i) := (rfl)
+
+/-- The beta-numbers of the empty diagram are the staircase `r - 1 - i`. -/
+@[simp]
+theorem betaNumber_bot (r i : ℕ) : (⊥ : YoungDiagram).betaNumber r i = r - 1 - i := by
+  rw [betaNumber_def, rowLen_bot, zero_add]
 
 /-- The beta-numbers strictly decrease along the rows, because the row lengths are weakly
 decreasing while the shifts `r - 1 - i` strictly decrease. -/
@@ -140,8 +153,48 @@ theorem exists_eq_betaNumber_of_strictAnti {r : ℕ} {η : Fin r → ℕ} (hη :
   have := hshift j
   omega
 
-
 open Finset
+
+/-- The `r` positions occupied by beads, using the first `r` rows and padding with zeros. -/
+def betaSet (μ : YoungDiagram) (r : ℕ) : Finset ℕ :=
+  univ.image fun i : Fin r ↦ μ.betaNumber r i
+
+/-- The occupied positions are the image of the row indices under the beta-number map. -/
+theorem betaSet_def (μ : YoungDiagram) (r : ℕ) :
+    μ.betaSet r = univ.image fun i : Fin r ↦ μ.betaNumber r i := (rfl)
+
+/-- A bead position is the beta-number of one of the first `r` rows. -/
+@[simp] theorem mem_betaSet {x : ℕ} : x ∈ μ.betaSet r ↔ ∃ i : Fin r, μ.betaNumber r i = x := by
+  simp [betaSet]
+
+/-- Even the padding rows contribute distinct beads. -/
+@[simp] theorem card_betaSet (μ : YoungDiagram) (r : ℕ) : (μ.betaSet r).card = r := by
+  simp [betaSet, card_image_of_injective _ (μ.strictAnti_betaNumber r).injective]
+
+/-- Sorting the occupied positions in increasing order reads the first `r` rows in reverse. -/
+@[simp] theorem orderEmbOfFin_betaSet (μ : YoungDiagram) (r : ℕ) (i : Fin r) :
+    (μ.betaSet r).orderEmbOfFin (card_betaSet μ r) i = μ.betaNumber r i.rev := by
+  have h := orderEmbOfFin_unique (card_betaSet μ r)
+    (fun j : Fin r ↦ mem_betaSet.mpr ⟨j.rev, rfl⟩)
+    ((μ.strictAnti_betaNumber r).comp Fin.rev_strictAnti)
+  exact (congrFun h i).symm
+
+/-- The occupied positions determine a diagram with at most `r` rows. -/
+theorem eq_of_betaSet_eq {ν : YoungDiagram} (hμ : μ.colLen 0 ≤ r) (hν : ν.colLen 0 ≤ r)
+    (h : μ.betaSet r = ν.betaSet r) : μ = ν := by
+  have heq := congrArg (fun s : Finset ℕ ↦ (s : Set ℕ)) h
+  simp only [betaSet, coe_image, coe_univ, Set.image_univ,
+    (μ.strictAnti_betaNumber r).range_inj_of_wellFoundedGT (ν.strictAnti_betaNumber r)] at heq
+  exact eq_of_betaNumber_eq hμ hν fun i hi ↦ congrFun heq ⟨i, hi⟩
+
+/-- Every finite set of bead positions comes from a diagram with at most one row per bead. -/
+theorem _root_.Finset.exists_youngDiagram_betaSet_eq (s : Finset ℕ) :
+    ∃ μ : YoungDiagram, μ.colLen 0 ≤ s.card ∧ μ.betaSet s.card = s := by
+  obtain ⟨μ, hμ, h⟩ := exists_eq_betaNumber_of_strictAnti
+    ((s.orderEmbOfFin rfl).strictMono.comp_strictAnti Fin.rev_strictAnti)
+  refine ⟨μ, hμ, ?_⟩
+  rw [betaSet, funext h, ← image_image, image_univ_of_surjective Fin.rev_involutive.surjective,
+    image_orderEmbOfFin_univ]
 
 /-- **The beta-numbers of a diagram total its size plus the staircase.**  For a diagram with at most
 `r` rows the row lengths add up to the number of cells, and the shifts add up separately. -/
@@ -163,5 +216,21 @@ theorem cast_prod_betaNumber_sub (μ : YoungDiagram) (r : ℕ) :
   refine Finset.prod_congr rfl fun l hl => ?_
   rw [mem_Ico] at hl
   exact Nat.cast_sub (μ.betaNumber_lt_betaNumber (by omega) hl.2).le
+
+/-- **Contents through beta-numbers.** Row `i < r` of a Young diagram `μ` with at most `r` rows
+has the cells `(i, c)` for `c < μ.rowLen i`, at which `r + c - i` runs through the consecutive
+numbers `r - i, …, βᵢ`. So for any `f : ℕ → M`, the values of `f` at the shifted contents
+`r + c₂ - c₁` of the cells of `μ`, together with `f 1 * ⋯ * f (r - 1 - i)` for each row `i < r`,
+multiply to `∏_{i < r} (f 1 * ⋯ * f βᵢ)`. -/
+theorem prod_cells_apply_add_sub_mul_prod_range_eq_prod_range_betaNumber {M : Type*}
+    [CommMonoid M] (μ : YoungDiagram) {r : ℕ} (hμ : μ.colLen 0 ≤ r) (f : ℕ → M) :
+    (∏ c ∈ μ.cells, f (r + c.2 - c.1)) * ∏ i ∈ Finset.range r, ∏ m ∈ Finset.range (r - 1 - i),
+        f (m + 1)
+      = ∏ i ∈ Finset.range r, ∏ m ∈ Finset.range (μ.betaNumber r i), f (m + 1) := by
+  rw [prod_cells_eq_prod_range μ hμ, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i hi => ?_
+  have hi : i < r := Finset.mem_range.mp hi
+  rw [betaNumber_def, add_comm, Finset.prod_range_add, mul_comm]
+  exact congrArg _ (Finset.prod_congr rfl fun c _ => congrArg f (by omega))
 
 end YoungDiagram

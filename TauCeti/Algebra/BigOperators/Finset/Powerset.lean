@@ -16,6 +16,7 @@ public import TauCeti.Algebra.GroupWithZero.Indicator
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Order.Preorder.Finite
 
 /-!
 # Splitting products and sums over the subsets of a finite set
@@ -30,6 +31,10 @@ A product over the `n + 1`-element subsets of `insert a s`, with `a ∉ s`, spli
 product over the `n + 1`-element subsets of `s` and the product over the sets `insert a t` with `t`
 an `n`-element subset of `s`. This is the inductive step for elementary symmetric sums.
 
+A pair of an `n`-element subset `t` of `s` and an element `a ∈ s \ t` is the same as a pair of an
+`n + 1`-element subset `u` of `s` and an element `a ∈ u`, with `t = u.erase a`. This reindexes a
+double product or sum over such pairs.
+
 For a family commuting pairwise only on `s`, a sum of noncommutative products over the
 `n`-element subsets of `u ⊆ s` can be rewritten with the family extended by zero outside `s`,
 which commutes pairwise everywhere.
@@ -39,10 +44,16 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
 
 ## Main results
 
+* `Finset.prod_powerset_eq_singleton_mul_prod_pair`,
+  `Finset.sum_powerset_eq_singleton_add_sum_pair`: a product or sum supported on singletons
+  and pairs containing a fixed element.
+
 * `TauCeti.eq_zero_of_sum_powerset_neg_one_pow_card_inter`: the sign characters
   `S ↦ (-1)^|S ∩ Q|` separate the subsets of a finite set when `2 ≠ 0`.
 * `TauCeti.prod_powerset_eq_mul_prod_singleton_mul_prod_filter_mul`,
   `TauCeti.sum_powerset_eq_add_sum_singleton_add_sum_filter_add`: the four-part splitting.
+* `Finset.prod_powersetCard_one`, `Finset.sum_powersetCard_one`: a product or sum over the
+  one-element subsets of `s` is the product or sum over the singletons of elements of `s`.
 * `Finset.prod_powersetCard_succ_insert`, `Finset.sum_powersetCard_succ_insert`: splitting over
   the `n + 1`-element subsets of `insert a s`.
 * `Finset.sum_powerset_insert_neg_one_pow_smul`: a signed sum over the subsets of `insert a s` as a
@@ -50,6 +61,9 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
   multiplication in place of integer scalars, `Finset.sum_powerset_insert_neg_one_pow_mul`.
 * `Finset.prod_powersetCard_prod`, `Finset.sum_powersetCard_sum`: double counting, each element
   lying in `(#s - 1).choose (n - 1)` of the `n`-element subsets.
+* `Finset.prod_powersetCard_prod_sdiff`, `Finset.sum_powersetCard_sum_sdiff`: reindexing the pairs
+  of an `n`-element subset `t` and an element of `s \ t` by the `n + 1`-element subsets and their
+  elements.
 * `Finset.sum_noncommProd_powersetCard_eq_indicator`: sums of noncommutative products over
   `n`-element subsets, rewritten with the family extended by zero.
 * `Finset.sum_noncommProd_powersetCard_succ_insert`: the recursion for the sum of the products
@@ -58,9 +72,15 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
   sums over `powersetCard` for a family commuting pairwise everywhere.
 * `Finset.sum_powerset_filter_card`: a sum over the subsets of `s` with cardinality in a given set,
   of a function of the cardinality, grouped by cardinality.
+* `Finset.sum_powerset_card`: the sum of the cardinalities of all subsets of `s` equals
+  `#s * 2 ^ (#s - 1)`.
 * `Finset.prod_powerset_eq_mul_prod_insert_max`, `Finset.sum_powerset_eq_add_sum_insert_max`:
   splitting a product or sum over `u.powerset` in a linear order into `∅` and nonempty subsets
   grouped by their maximum element.
+* `Finset.exists_sum_eq_zero_and_forall_sum_sdiff_ne_zero`: removing a vanishing subsum can
+  leave a subsum with the same total and with no nonempty vanishing subsum.
+* `Finset.exists_minimal_nonempty_subsum_eq`: a sum over a nonempty finset has an
+  inclusion-minimal nonempty subsum with the same total, including when the total is zero.
 * `TauCeti.exists_minimal_subprod_eq_one`, `TauCeti.exists_minimal_vanishing_subsum`: a trivial
   product with a nontrivial factor has a minimal trivial subproduct with at least two factors, and
   likewise for sums.
@@ -73,6 +93,63 @@ open scoped Function
 namespace Finset
 
 variable {α β : Type*} [CommMonoid β]
+
+/-- A product over subsets of `s` that is one on sets not containing `i` and on sets of more
+than two elements is the singleton factor times the pair factors containing `i`.
+
+Adapted from `sum_finset_eq_singleton_add_sum_pair` in B. Braams's `lean-MSSS`,
+`MSSS/Lattice/MarkovField.lean` (<https://github.com/bjbraams/lean-MSSS>). -/
+@[to_additive /-- A sum over subsets of `s` that vanishes
+on sets not containing `i` and on sets of more than two elements is the singleton term plus
+the pair terms containing `i`.
+
+Adapted from `sum_finset_eq_singleton_add_sum_pair` in B. Braams's `lean-MSSS`,
+`MSSS/Lattice/MarkovField.lean` (<https://github.com/bjbraams/lean-MSSS>). -/]
+theorem prod_powerset_eq_singleton_mul_prod_pair [DecidableEq α]
+    (s : Finset α) (f : Finset α → β) {i : α} (hi : i ∈ s)
+    (hz : ∀ T ⊆ s, i ∉ T ∨ 2 < T.card → f T = 1) :
+    ∏ T ∈ s.powerset, f T = f {i} * ∏ j ∈ s.erase i, f {i, j} := by
+  have hinj : Set.InjOn (fun j ↦ ({i, j} : Finset α)) ((s.erase i : Finset α) : Set α) := by
+    intro a ha b _ hab
+    have hm : a ∈ ({i, b} : Finset α) := by
+      rw [← show ({i, a} : Finset α) = {i, b} from hab]
+      simp
+    simpa [ne_of_mem_erase ha] using hm
+  have hsingle : ({i} : Finset α) ∉ (s.erase i).image fun j ↦ ({i, j} : Finset α) := by
+    simp only [mem_image, not_exists, not_and]
+    intro j hj heq
+    have := card_pair (ne_of_mem_erase hj).symm
+    rw [heq, card_singleton] at this
+    exact absurd this (by norm_num)
+  rw [← prod_image hinj, ← prod_insert hsingle]
+  have hsub : insert {i} ((s.erase i).image fun j ↦ ({i, j} : Finset α)) ⊆ s.powerset := by
+    intro T hT
+    rcases mem_insert.1 hT with rfl | hT
+    · exact mem_powerset.2 (singleton_subset_iff.2 hi)
+    · obtain ⟨j, hj, rfl⟩ := mem_image.1 hT
+      exact mem_powerset.2 (insert_subset hi (singleton_subset_iff.2 (mem_of_mem_erase hj)))
+  refine (prod_subset hsub fun T hTs ht ↦ hz T (mem_powerset.1 hTs) ?_).symm
+  by_contra! h
+  obtain ⟨hiT, hT2⟩ := h
+  rcases Nat.lt_or_ge T.card 2 with h1 | h2
+  · have h1 : T.card = 1 := le_antisymm (by omega) (card_pos.2 ⟨i, hiT⟩)
+    obtain ⟨k, rfl⟩ := card_eq_one.1 h1
+    exact ht (by simp [mem_singleton.1 hiT])
+  · obtain ⟨j, hj⟩ := card_eq_one.1 (show (T.erase i).card = 1 by
+      rw [card_erase_of_mem hiT]; omega)
+    have hji : j ≠ i := ne_of_mem_erase (hj ▸ mem_singleton_self j)
+    have hjs : j ∈ s := (mem_powerset.1 hTs)
+      (mem_of_mem_erase (hj ▸ mem_singleton_self j))
+    refine ht (mem_insert_of_mem (mem_image.2 ⟨j, mem_erase.2 ⟨hji, hjs⟩, ?_⟩))
+    rw [← hj, insert_erase hiT]
+
+/-- A product over the one-element subsets of `s` is the product over the singletons `{i}` of
+the elements `i ∈ s`. -/
+@[to_additive sum_powersetCard_one /-- A sum over the one-element subsets of `s` is the sum over
+the singletons `{i}` of the elements `i ∈ s`. -/]
+theorem prod_powersetCard_one (s : Finset α) (f : Finset α → β) :
+    ∏ t ∈ s.powersetCard 1, f t = ∏ i ∈ s, f {i} := by
+  simp [powersetCard_one]
 
 /-- A product over the `n + 1`-element subsets of `insert a s`, with `a ∉ s`, is the product over
 the `n + 1`-element subsets of `s` times the product over the sets `insert a t` with `t` an
@@ -137,6 +214,27 @@ theorem prod_powersetCard_prod {n : ℕ} (hn : 0 < n) (s : Finset α) (f : α �
     simp only [mem_filter, mem_powersetCard, singleton_subset_iff]
     exact ⟨fun h ↦ ⟨h, h.1.1 h.2⟩, fun h ↦ h.1⟩
 
+/-- A product over the `n`-element subsets `t` of `s` and the elements `a ∈ s \ t` is the product
+over the `n + 1`-element subsets `u` of `s` and the elements `a ∈ u`, with `t = u.erase a`. -/
+@[to_additive /-- A sum over the `n`-element subsets `t` of `s` and the elements `a ∈ s \ t` is the
+sum over the `n + 1`-element subsets `u` of `s` and the elements `a ∈ u`, with
+`t = u.erase a`. -/]
+theorem prod_powersetCard_prod_sdiff [DecidableEq α] (s : Finset α) (n : ℕ)
+    (f : α → Finset α → β) :
+    ∏ t ∈ s.powersetCard n, ∏ a ∈ s \ t, f a t =
+      ∏ u ∈ s.powersetCard (n + 1), ∏ a ∈ u, f a (u.erase a) := by
+  rw [prod_sigma', prod_sigma']
+  refine prod_nbij' (fun p ↦ ⟨insert p.2 p.1, p.2⟩) (fun p ↦ ⟨p.1.erase p.2, p.2⟩)
+      ?_ ?_ ?_ ?_ ?_ <;>
+    rintro ⟨t, a⟩ h <;> simp only [mem_sigma, mem_powersetCard, mem_sdiff] at h ⊢
+  · exact ⟨⟨insert_subset h.2.1 h.1.1, by rw [card_insert_of_notMem h.2.2, h.1.2]⟩,
+      mem_insert_self _ _⟩
+  · exact ⟨⟨(erase_subset _ _).trans h.1.1, by
+      rw [card_erase_of_mem h.2, h.1.2, Nat.add_sub_cancel]⟩, h.1.1 h.2, notMem_erase _ _⟩
+  · rw [erase_insert h.2.2]
+  · rw [insert_erase h.2]
+  · rw [erase_insert h.2.2]
+
 /-- For `u ⊆ s` and a family commuting pairwise on `s`, the sum of the products over the
 `n`-element subsets of `u` is the corresponding sum for the family extended by zero outside `s`. -/
 theorem sum_noncommProd_powersetCard_eq_indicator {ι R : Type*} [Semiring R] {s u : Finset ι}
@@ -190,6 +288,13 @@ theorem sum_powerset_filter_card {ι M : Type*} [AddCommMonoid M] (s : Finset ι
   rw [sum_filter, sum_powerset_apply_card fun m ↦ if p m then g m else 0, sum_filter]
   simp_rw [smul_ite, nsmul_zero]
 
+/-- The sum of the cardinalities of all subsets of a finite set `s` equals `#s * 2 ^ (#s - 1)`. -/
+theorem sum_powerset_card {ι : Type*} (s : Finset ι) :
+    ∑ t ∈ s.powerset, #t = #s * 2 ^ (#s - 1) := by
+  rw [sum_powerset_apply_card (fun n ↦ n)]
+  simp_rw [smul_eq_mul, mul_comm ((#s).choose _)]
+  exact Nat.sum_range_mul_choose #s
+
 /-- Splitting a product over `u.powerset` in a linear order into `s = ∅` and nonempty subsets
 grouped by their maximum element `j ∈ u`. -/
 @[to_additive
@@ -233,6 +338,39 @@ theorem prod_powerset_eq_mul_prod_insert_max [LinearOrder α] (u : Finset α)
       insert_erase (max'_mem s hne')⟩
     obtain ⟨hxj, hxs⟩ := mem_erase.mp hx
     exact mem_filter.mpr ⟨mem_powerset.mp hsu hxs, lt_of_le_of_ne (le_max' s x hxs) hxj⟩
+
+/-- A finite product can be split into a trivial subproduct and a complementary subproduct
+having no nonempty trivial subproduct. The complementary subproduct has the original total. -/
+@[to_additive /-- A finite sum can be split into a vanishing subsum and a complementary subsum
+having no nonempty vanishing subsum. The complementary subsum has the original total. -/]
+theorem exists_prod_eq_one_and_forall_prod_sdiff_ne_one [DecidableEq α] (s : Finset α) (f : α → β) :
+    ∃ I ⊆ s, (∏ i ∈ I, f i) = 1 ∧ ∀ J ⊆ s \ I, J.Nonempty → ∏ i ∈ J, f i ≠ 1 := by
+  classical
+  let candidates := s.powerset.filter fun I ↦ ∏ i ∈ I, f i = 1
+  obtain ⟨I, hI⟩ := candidates.exists_maximal ⟨∅, by simp [candidates]⟩
+  have ⟨hIs, hI1⟩ : I ⊆ s ∧ ∏ i ∈ I, f i = 1 := by simpa [candidates] using hI.prop
+  refine ⟨I, hIs, hI1, fun J hJ hne hJ1 ↦ ?_⟩
+  obtain ⟨hJs, hdisj⟩ := subset_sdiff.mp hJ
+  have hunion : I ∪ J ∈ candidates := by
+    simp [candidates, union_subset hIs hJs, prod_union hdisj.symm, hI1, hJ1]
+  have hJI : J ⊆ I := subset_union_right.trans (hI.le_of_ge hunion subset_union_left)
+  obtain ⟨j, hj⟩ := hne
+  exact disjoint_left.mp hdisj hj (hJI hj)
+
+/-- A nonempty finite product has an inclusion-minimal nonempty subproduct with the same total. -/
+@[to_additive exists_minimal_nonempty_subsum_eq /-- A nonempty finite sum has an inclusion-minimal
+nonempty subsum with the same total. In particular, a nonempty vanishing sum has a minimal
+nonempty vanishing subsum. -/]
+theorem exists_minimal_nonempty_subprod_eq {s : Finset α} (hs : s.Nonempty) (f : α → β) :
+    ∃ I ⊆ s, I.Nonempty ∧ (∏ i ∈ I, f i) = ∏ i ∈ s, f i ∧
+      ∀ J ⊂ I, J.Nonempty → (∏ i ∈ J, f i) ≠ ∏ i ∈ s, f i := by
+  classical
+  let candidates := s.powerset.filter fun I ↦ I.Nonempty ∧ (∏ i ∈ I, f i) = ∏ i ∈ s, f i
+  obtain ⟨I, hI⟩ := candidates.exists_minimal ⟨s, by simp [candidates, hs]⟩
+  have ⟨hIs, hne, hprod⟩ : I ⊆ s ∧ I.Nonempty ∧ (∏ i ∈ I, f i) = ∏ i ∈ s, f i := by
+    simpa [candidates] using hI.prop
+  refine ⟨I, hIs, hne, hprod, fun J hJI hJ hprodJ ↦ hJI.not_ge (hI.le_of_le ?_ hJI.le)⟩
+  simp [candidates, hJI.le.trans hIs, hJ, hprodJ]
 
 end Finset
 
@@ -283,20 +421,15 @@ theorem exists_minimal_subprod_eq_one {ι M : Type*} [CommMonoid M] {s : Finset 
     (h : ∏ i ∈ s, f i = 1) (hf : ∃ i ∈ s, f i ≠ 1) :
     ∃ I ⊆ s, 2 ≤ #I ∧ ∏ i ∈ I, f i = 1 ∧ ∀ J ⊂ I, J.Nonempty → ∏ i ∈ J, f i ≠ 1 := by
   classical
-  -- Choose `I` of least cardinality among the nonempty trivial subproducts of nontrivial factors.
   let t := s.filter (f · ≠ 1)
-  let F := t.powerset.filter fun J ↦ J.Nonempty ∧ ∏ i ∈ J, f i = 1
-  have htF : t ∈ F := by
-    obtain ⟨i, hi, hfi⟩ := hf
-    exact mem_filter.mpr ⟨mem_powerset_self t, ⟨i, mem_filter.mpr ⟨hi, hfi⟩⟩,
-      by rw [prod_filter_ne_one, h]⟩
-  obtain ⟨I, hIF, hImin⟩ := F.exists_min_image card ⟨t, htF⟩
-  obtain ⟨hIt, hIne, hI1⟩ : I ⊆ t ∧ I.Nonempty ∧ ∏ i ∈ I, f i = 1 := by simpa [F] using hIF
-  refine ⟨I, hIt.trans (filter_subset _ s), ?_, hI1, fun J hJI hJ hJ1 ↦ ?_⟩
-  · by_contra! hI
-    obtain ⟨i, rfl⟩ := card_eq_one.mp (le_antisymm (Nat.lt_succ_iff.mp hI) hIne.card_pos)
-    exact (mem_filter.mp (hIt (mem_singleton_self i))).2 (by simpa using hI1)
-  · exact (card_lt_card hJI).not_ge (hImin J (by simpa [F, hJ, hJ1] using hJI.subset.trans hIt))
+  have ht : t.Nonempty := filter_nonempty_iff.mpr hf
+  have ht1 : ∏ i ∈ t, f i = 1 := (prod_filter_ne_one (f := f) s).trans h
+  obtain ⟨I, hIt, hIne, hI1, hImin⟩ := exists_minimal_nonempty_subprod_eq ht f
+  rw [ht1] at hI1 hImin
+  refine ⟨I, hIt.trans (filter_subset _ s), ?_, hI1, hImin⟩
+  by_contra! hI
+  obtain ⟨i, hi⟩ := hIne
+  exact (mem_filter.mp (hIt hi)).2 (eq_of_card_le_one_of_prod_eq (Nat.lt_succ_iff.mp hI) hI1 i hi)
 
 section SignCharacters
 

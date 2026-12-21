@@ -126,6 +126,14 @@ theorem motionApply_inv (g : MotionGroup n) (x : EuclideanSpace ℝ (Fin n)) :
   rw [motionApply_def, inv_left_toAdd, SemidirectProduct.inv_right, map_sub]
   abel
 
+/-- The norm of the translation component of a relative motion is the distance between the
+translation vectors. This identifies radial kernels on the group with Euclidean distance kernels. -/
+@[simp↓]
+theorem norm_inv_mul_left_toAdd (g h : MotionGroup n) :
+    ‖(g⁻¹ * h).left.toAdd‖ = ‖h.left.toAdd - g.left.toAdd‖ := by
+  rw [mul_left_toAdd, ← motionApply_def, motionApply_inv, Matrix.toLpLin_apply,
+    Matrix.norm_toLp_mulVec_of_conjTranspose_mul_self (g.right⁻¹).property.1.1, WithLp.toLp_ofLp]
+
 end MotionGroup
 
 end TauCeti

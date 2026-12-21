@@ -50,8 +50,10 @@ nondegeneracy of the normal operator on the finite covers of `C` excludes it.
 This nondegeneracy of the normal operators of the finite covers of `C` is Taubes's nondegeneracy
 condition on tori in the Gromov count (Taubes, *Counting pseudo-holomorphic submanifolds in
 dimension 4*, below); for the untwisted realizations `W^{1,p} → Lᵖ` on a torus, the kernel is the
-space of `C¹` periodic solutions (`TauCeti.kerTorusCauchyRiemannSobolevLEquiv`). The reduction of
-an arbitrary unbranched cover of `C` to the quotient `ℂ / Λ'` by a sublattice is not treated here.
+space of `C¹` periodic solutions (`TauCeti.kerTorusCauchyRiemannSobolevLEquiv`). A curve from a
+Riemann surface covering `C` is reduced to this case, through its lift to the plane, in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Curve`
+(`TauCeti.FlatLine.exists_eq_mk_zero_of_isCoveringMap`).
 
 ## Main results
 

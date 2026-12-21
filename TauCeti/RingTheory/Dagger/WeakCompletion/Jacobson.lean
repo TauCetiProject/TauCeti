@@ -202,7 +202,7 @@ theorem span_algebraMap_le_jacobson :
 instance isLocalHom_eval (n : ℕ) [NeZero n] : IsLocalHom (eval π n (S := S)) := by
   have h : IsLocalHom (eval π n (S := S)).toRingHom := by
     rw [RingHom.isLocalHom_iff_ker_le_jacobson (eval_surjective π n), AlgHom.toRingHom_eq_coe,
-      RingHom.ker_coe_toRingHom, ker_eval]
+      ker_eval]
     exact (Ideal.pow_le_self (NeZero.ne n)).trans (span_algebraMap_le_jacobson π S)
   exact ⟨h.map_nonunit⟩
 
@@ -233,7 +233,7 @@ theorem of_mvPolynomial_bijective_iff {σ : Type*} [Nonempty σ] [Finite σ] :
     have hnil := (MvPolynomial.isUnit_iff.mp hu').2 (Finsupp.single i 1) h10
     have hc : p.coeff (Finsupp.single i 1) = algebraMap O S π := by
       classical
-      simp [p, MvPolynomial.coeff_one, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X, h10.symm]
+      simp [p, MvPolynomial.coeff_one, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
     rwa [hc] at hnil
   · rw [IsScalarTower.algebraMap_apply O S (MvPolynomial σ S)]
     exact hπ.map _

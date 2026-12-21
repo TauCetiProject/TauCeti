@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.Data.Set.Finite.Lemmas
 
 /-!
 # Quotients of submodules
@@ -47,7 +48,8 @@ packages this as an additive equivalence. For `I = Ring.jacobson R` it applies t
 
 The images of a set `S` span `M ⧸ p` exactly when `p ⊔ span S = ⊤`
 (`Submodule.span_image_mkQ_eq_top_iff`). When the quotient is finitely generated, finitely many
-vectors of `S` already suffice (`Submodule.exists_finset_subset_sup_span_eq_top`). For the range
+vectors of `S` already suffice (`Submodule.exists_finset_subset_sup_span_eq_top`, or
+`Submodule.exists_fin_sup_span_range_eq_top` for vectors indexed by `Fin n`). For the range
 of a linear map `f`, this says that finitely many vectors `vᵢ` of `S` make
 `(x, c) ↦ f x + ∑ cᵢ vᵢ` onto (`LinearMap.exists_surjective_coprod_fintypeLinearCombination`),
 the form in which transversality arguments enlarge an operator with finite cokernel by finitely
@@ -61,6 +63,9 @@ of an `S`-submodule `Q`, composing `Submodule.quotEquivOfEq` with
 For an ideal `J` of a commutative ring `R`, the image in `M ⧸ J M` of the `R`-span of a family is
 the `R ⧸ J`-span of its classes, viewed as an `R`-submodule
 (`Submodule.map_mkQ_span_eq_restrictScalars_span`).
+
+`LinearMap.ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict` compares the kernels of
+`f` modulo `f(P)` and `g` modulo `g(ker f)` when `P ≤ ker g ≤ ker f ⊔ P`.
 -/
 
 public section
@@ -168,6 +173,17 @@ theorem exists_finset_subset_sup_span_eq_top {p : Submodule R M} [Module.Finite 
   obtain ⟨t, htS, rfl⟩ := Finset.subset_set_image_iff.1 hbS
   refine ⟨t, htS, ?_⟩
   rw [← span_image_mkQ_eq_top_iff, ← Finset.coe_image, ← hbspan, h]
+
+/-- **Finitely many indexed vectors complete a submodule with finitely generated quotient.** If
+`M ⧸ p` is finitely generated and `p ⊔ span R S = ⊤`, then some vectors `v₁, …, vₙ` of `S` already
+give `p ⊔ span R (range v) = ⊤`. This is `Submodule.exists_finset_subset_sup_span_eq_top` with the
+finite subset indexed by `Fin n`. -/
+theorem exists_fin_sup_span_range_eq_top {p : Submodule R M} [Module.Finite R (M ⧸ p)]
+    {S : Set M} (h : p ⊔ span R S = ⊤) :
+    ∃ (n : ℕ) (v : Fin n → M), (∀ i, v i ∈ S) ∧ p ⊔ span R (Set.range v) = ⊤ := by
+  obtain ⟨t, htS, ht⟩ := exists_finset_subset_sup_span_eq_top h
+  obtain ⟨n, v, -, hv⟩ := t.finite_toSet.fin_param
+  exact ⟨n, v, fun i ↦ htS (hv ▸ Set.mem_range_self i), hv ▸ ht⟩
 
 section RestrictScalars
 
@@ -282,12 +298,22 @@ theorem exists_surjective_coprod_fintypeLinearCombination {P : Type*} [AddCommMo
     [Module.Finite R (N ⧸ range f)] {S : Set N} (hS : range f ⊔ Submodule.span R S = ⊤) :
     ∃ (n : ℕ) (v : Fin n → N), (∀ i, v i ∈ S) ∧
       Function.Surjective (f.coprod (Fintype.linearCombination R v)) := by
-  classical
-  obtain ⟨t, htS, htop⟩ := Submodule.exists_finset_subset_sup_span_eq_top hS
-  refine ⟨t.card, fun i ↦ t.equivFin.symm i, fun i ↦ htS (t.equivFin.symm i).property, ?_⟩
-  rw [← range_eq_top, range_coprod, Fintype.range_linearCombination, ← htop]
-  congr
-  exact (EquivLike.range_comp (Subtype.val : t → N) t.equivFin.symm).trans Subtype.range_coe
+  obtain ⟨n, v, hvS, htop⟩ := Submodule.exists_fin_sup_span_range_eq_top hS
+  refine ⟨n, v, hvS, ?_⟩
+  rw [← range_eq_top, range_coprod, Fintype.range_linearCombination, htop]
+
+/-- If `ker f = Q` and `P ≤ ker g ≤ Q ⊔ P`, then the kernel of `f` modulo `f(P)`
+equals the kernel of the range restriction of `g` modulo `g(Q)`. -/
+theorem ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
+    (f : M →ₗ[R] N) (P Q : Submodule R M) (g : M →ₗ[R] N')
+    (hf : ker f = Q) (hP : P ≤ ker g) (hg : ker g ≤ Q ⊔ P) :
+    ker ((range (f.comp P.subtype)).mkQ.comp f) =
+      ker (((Q.map g).submoduleOf (range g)).mkQ.comp g.rangeRestrict) := by
+  rw [ker_comp, ker_comp, Submodule.ker_mkQ, Submodule.ker_mkQ,
+    range_comp, Submodule.range_subtype, Submodule.submoduleOf,
+    ← Submodule.comap_comp, subtype_comp_rangeRestrict, Submodule.comap_map_eq,
+    Submodule.comap_map_eq, hf, sup_comm P Q]
+  exact le_antisymm (sup_le le_sup_left (hP.trans le_sup_right)) (sup_le le_sup_left hg)
 
 end LinearMap
 

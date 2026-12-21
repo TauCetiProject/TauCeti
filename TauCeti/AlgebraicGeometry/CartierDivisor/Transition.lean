@@ -94,7 +94,7 @@ lemma transitionUnit_restrict_spec (D : CartierDivisor X) {U V W : X.Opens}
       (AddCommGrpCat.of (Additive ((X.sheaf.obj.obj (op W))ˣ)))
       (AddCommGrpCat.of (Additive (((rationalFunctionsRing X).obj.obj (op W))ˣ)))
       ((toRationalUnitSheaf X).hom.app (op W)))
-        (TopCat.Presheaf.restrictOpen (F := (regularUnitSheaf X).presheaf)
+        (TopCat.Presheaf.restrictOpen (F := (X.regularUnitSheaf).presheaf)
           (transitionUnit D f g hf hg) W hW) =
       TopCat.Presheaf.restrictOpen (F := (rationalUnitSheaf X).presheaf)
           (V := U) f W (hW.trans inf_le_left) -
@@ -131,9 +131,9 @@ lemma transitionUnit_symm_restrict (D : CartierDivisor X) {U V W : X.Opens}
     (hf : ((toCartierDivisorSheaf X).hom.app (op U)).hom f = D |_ U)
     (hg : ((toCartierDivisorSheaf X).hom.app (op V)).hom g = D |_ V)
     (hW : W ≤ U ⊓ V) :
-    TopCat.Presheaf.restrictOpen (F := (regularUnitSheaf X).presheaf)
+    TopCat.Presheaf.restrictOpen (F := (X.regularUnitSheaf).presheaf)
         (transitionUnit D g f hg hf) W (by simpa [inf_comm] using hW) =
-      -(TopCat.Presheaf.restrictOpen (F := (regularUnitSheaf X).presheaf)
+      -(TopCat.Presheaf.restrictOpen (F := (X.regularUnitSheaf).presheaf)
         (transitionUnit D f g hf hg) W hW) := by
   have hW' : W ≤ V ⊓ U := by simpa [inf_comm] using hW
   apply toRationalUnitSheaf_app_injective X W
@@ -151,14 +151,14 @@ lemma transitionUnit_cocycle (D : CartierDivisor X) {U V W T : X.Opens}
     (hg : ((toCartierDivisorSheaf X).hom.app (op V)).hom g = D |_ V)
     (hh : ((toCartierDivisorSheaf X).hom.app (op W)).hom h = D |_ W)
     (hT : T ≤ U ⊓ V ⊓ W) :
-    TopCat.Presheaf.restrictOpen (F := (regularUnitSheaf X).presheaf)
+    TopCat.Presheaf.restrictOpen (F := (X.regularUnitSheaf).presheaf)
         (transitionUnit D f h hf hh) T (by
           exact le_inf
             (le_trans (le_trans hT inf_le_left) inf_le_left)
             (le_trans hT inf_le_right)) =
-      TopCat.Presheaf.restrictOpen (F := (regularUnitSheaf X).presheaf)
+      TopCat.Presheaf.restrictOpen (F := (X.regularUnitSheaf).presheaf)
         (transitionUnit D f g hf hg) T (le_trans hT inf_le_left) +
-        TopCat.Presheaf.restrictOpen (F := (regularUnitSheaf X).presheaf)
+        TopCat.Presheaf.restrictOpen (F := (X.regularUnitSheaf).presheaf)
           (transitionUnit D g h hg hh) T (by
             exact le_inf
               (le_trans (le_trans hT inf_le_left) inf_le_right)

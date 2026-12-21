@@ -17,7 +17,8 @@ Using the orthonormal eigenbasis from `Mathlib.Analysis.Matrix.Spectrum`,
 `Matrix.IsHermitian.vectorSpectralMeasure` assigns each eigenvalue the squared norm of the
 corresponding coordinates of a vector, rather than counting eigenvalues with equal weights
 as in the empirical `Matrix.spectralMeasure`. Its total mass is the vector's squared Euclidean
-norm (`Matrix.IsHermitian.vectorSpectralMeasure_univ`), and arbitrary functions are integrated by
+norm (`Matrix.IsHermitian.vectorSpectralMeasure_univ`,
+`Matrix.IsHermitian.vectorSpectralMeasure_real_univ`), and arbitrary functions are integrated by
 a weighted sum (`Matrix.IsHermitian.integral_vectorSpectralMeasure`).
 For real polynomials, these integrals are quadratic forms of the polynomial in the matrix
 (`Matrix.IsHermitian.integral_eval_vectorSpectralMeasure`).
@@ -62,6 +63,14 @@ theorem vectorSpectralMeasure_univ (hA : A.IsHermitian) (b : ι → 𝕜) :
   simp only [vectorSpectralMeasure_apply, Set.indicator_univ, Pi.one_apply, mul_one]
   rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ sq_nonneg _]
   simp only [hA.eigenvectorBasis.repr_apply_apply, hA.eigenvectorBasis.sum_sq_norm_inner_right]
+
+/-- The total mass of `hA.vectorSpectralMeasure b`, as a real number, is the squared Euclidean
+norm of `b`. -/
+@[simp]
+theorem vectorSpectralMeasure_real_univ (hA : A.IsHermitian) (b : ι → 𝕜) :
+    (hA.vectorSpectralMeasure b).real Set.univ = ‖WithLp.toLp 2 b‖ ^ 2 := by
+  rw [measureReal_def, vectorSpectralMeasure_univ, ENNReal.toReal_ofReal (sq_nonneg _)]
+
 /-- The scalar spectral measure of a vector is finite. -/
 instance (hA : A.IsHermitian) (b : ι → 𝕜) : IsFiniteMeasure (hA.vectorSpectralMeasure b) := by
   constructor

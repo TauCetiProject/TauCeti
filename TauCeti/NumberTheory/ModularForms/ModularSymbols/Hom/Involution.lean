@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Hecke
+public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Gamma1
 import TauCeti.LinearAlgebra.Eigenspace.Separation
+import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Action
+import TauCeti.NumberTheory.ModularForms.Conjugate
 
 /-!
 # The involution at infinity and the signs of modular symbols
 
 The matrix `ι = !![-1, 0; 0, 1]` has determinant `-1` and square `1`. It acts on the cusps by
 `x ↦ -x`, fixing `0` and `∞`, and it lies in the monoid `Σ₀(N)` of
-`TauCeti.NumberTheory.HeckeRing.GL2.Sigma0` (`HeckeRing.GL2.Sigma0.iota`). So when
+`TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Basic` (`HeckeRing.GL2.Sigma0.iota`). So when
 `Σ₀(N)` acts on the right on the coefficients `V` through `act`, every additive map `φ : Δ₀ → V` has
 the slash `(φ ∣ ι)(D) = φ(ι D) ∣ ι`, and `φ ∣ ι ∣ ι = φ`.
 
@@ -91,11 +93,10 @@ conjugation by `ι` (`Matrix.SpecialLinearGroup.conjJ`), when `act` extends the 
 `Γ`: `ι γ = γ' ι` with `γ' = conjJ γ ∈ Γ`, and `γ'` fixes `φ`. -/
 theorem slash_iota_mem_symb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N)
     (hΓι : ∀ γ ∈ Γ, conjJ γ ∈ Γ) {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
-    slash act (Sigma0.iota N) φ ∈ symb ρ := by
-  refine (mem_symb_iff_slash_eq hact hΓ).mpr fun γ ↦ ?_
-  have hγ' : conjJ ((Subgroup.inclusion hΓ γ : Gamma0 N) : SL(2, ℤ)) ∈ Γ := hΓι _ γ.property
-  rw [slash_slash, Sigma0.iota_mul_gamma0ToSigma0, ← slash_slash,
-    slash_gamma0ToSigma0_eq_self hact hφ (γ := ⟨_, hΓ hγ'⟩) hγ']
+    slash act (Sigma0.iota N) φ ∈ symb ρ :=
+  (mem_symb_iff_slash_eq hact hΓ).mpr fun γ ↦ by
+    simpa only [slashRep_op] using Sigma0.apply_iota_apply_eq (A := slashRep act) hΓι
+      (fun _ ↦ slashRep_gamma0ToSigma0_eq_self hact hφ) γ.property
 
 /-- **The involution at infinity** `φ ↦ φ ∣ ι` of the modular symbols `Symb_Γ(V)`, for a subgroup
 `Γ ≤ Γ₀(N)` stable under conjugation by `ι` and a right action `act` of `Σ₀(N)` extending the
@@ -171,6 +172,21 @@ theorem commute_iotaSymb_heckeTSymb (hact : IsSlashExtension act ρ) (p : ℕ) [
     Commute (iotaSymb hact le_rfl fun _ ↦ TauCeti.conjJ_mem_Gamma0) (heckeTSymb hact p) :=
   LinearMap.ext fun φ ↦ Subtype.ext <| by
     simp [heckeT_slash_iota hact p φ.property]
+
+/-! ### Commutation with the diamond operators at level `Γ₁(N)` -/
+
+/-- The involution at infinity commutes with the diamond operators at level `Γ₁(N)`,
+since conjugation by the involution preserves the diamond label. -/
+theorem commute_diamondSymb_iotaSymb (hact : IsSlashExtension act ρ) (d : (ZMod N)ˣ) :
+    Commute (diamondSymb ρ d)
+      (iotaSymb (hact.comp_inclusion (Gamma1_le_Gamma0 N)) (Gamma1_le_Gamma0 N)
+        fun _ ↦ TauCeti.conjJ_mem_Gamma1) := by
+  obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective d
+  refine LinearMap.ext fun φ ↦ Subtype.ext ?_
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, coe_diamondSymb_eq_slash hact g hg,
+    coe_iotaSymb_apply, coe_iotaSymb_apply,
+    coe_diamondSymb_eq_slash hact _ ((Gamma0Map_conjJ g).trans hg),
+    slash_slash, slash_slash, Sigma0.iota_mul_gamma0ToSigma0]
 
 end CommSemiring
 

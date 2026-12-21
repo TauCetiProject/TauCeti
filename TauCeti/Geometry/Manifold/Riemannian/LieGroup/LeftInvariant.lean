@@ -188,8 +188,7 @@ theorem leftInvariantMetric_inner (x : G) (v w : TangentSpace I x) :
 theorem leftInvariantMetric_inner_one :
     (leftInvariantMetric hmn b hsymm hpos).inner 1 = b := by
   ext v w
-  rw [leftInvariantMetric_inner, show ((1 : G)⁻¹ * ·) = id by funext y; simp, mfderiv_id]
-  rfl
+  rw [leftInvariantMetric_inner, mfderiv_one_inv_mul_apply, mfderiv_one_inv_mul_apply]
 
 /-- Left-invariant vector fields have constant inner products for the left-invariant metric:
 `⟪X_a, X_c⟫ = b(a, c)` at every point. -/

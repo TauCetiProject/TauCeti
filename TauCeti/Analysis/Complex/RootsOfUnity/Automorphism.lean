@@ -24,8 +24,7 @@ theorem Units.exists_ringEquiv_apply_stdAddChar_one {N : ℕ} [NeZero N] (d : (Z
     ∃ σ : ℂ ≃+* ℂ, σ (ZMod.stdAddChar (1 : ZMod N)) = ZMod.stdAddChar (d : ZMod N) := by
   let A := algebraicClosure ℚ ℂ
   let ζ : A := ⟨ZMod.stdAddChar (1 : ZMod N), mem_algebraicClosure_iff.mpr
-    (((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (NeZero.pos N)).tower_top
-      (A := ℚ)).isAlgebraic⟩
+    ((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (A := ℚ) (NeZero.pos N)).isAlgebraic⟩
   have hζ : IsPrimitiveRoot ζ N :=
     (ZMod.isPrimitiveRoot_stdAddChar_one N).of_map_of_injective
       (f := algebraMap A ℂ) (algebraMap A ℂ).injective
@@ -64,7 +63,7 @@ theorem Units.coe_cyclotomicConjugate {N : ℕ} [NeZero N] (d : (ZMod N)ˣ)
   apply RingHom.eqOn_field_closure (s := {z : ℂ | z ^ N = 1}) _ c.property
   intro z hz
   obtain ⟨i, -, rfl⟩ := (ZMod.isPrimitiveRoot_stdAddChar_one N).eq_pow_of_pow_eq_one hz
-  rw [map_pow, map_pow, hσ, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  rw [map_pow, map_pow, hσ, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     Classical.choose_spec d.exists_ringEquiv_apply_stdAddChar_one]
 
 /-- Only `d = 1` fixes every cyclotomic constant, since `ζ_N ↦ ζ_N^d` fixes `ζ_N` only for
@@ -75,5 +74,5 @@ theorem Units.eq_one_of_forall_cyclotomicConjugate_apply_eq {N : ℕ} [NeZero N]
   have hζ : ZMod.stdAddChar (1 : ZMod N) ∈ Subfield.closure {z : ℂ | z ^ N = 1} :=
     Subfield.subset_closure (ZMod.isPrimitiveRoot_stdAddChar_one N).pow_eq_one
   have h' := congrArg Subtype.val (h ⟨_, hζ⟩)
-  rw [d.coe_cyclotomicConjugate (σ := (σ : ℂ →+* ℂ)) hσ, RingEquiv.coe_toRingHom, hσ] at h'
+  rw [d.coe_cyclotomicConjugate (σ := (σ : ℂ →+* ℂ)) hσ, RingHom.coe_coe, hσ] at h'
   exact Units.val_eq_one.mp (ZMod.injective_stdAddChar h')

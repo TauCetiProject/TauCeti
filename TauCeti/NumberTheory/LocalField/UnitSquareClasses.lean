@@ -182,6 +182,13 @@ theorem map_unitFiltration_zero_eq_unitSquareClasses :
     exact ⟨_, (mem_unitFiltration_zero _).mpr
       ((Valuation.integer.integers (valuation K)).valuation_unit u), hu⟩
 
+variable {K} in
+/-- The square class of a unit in `U(K, 0)`, a unit of valuation one, is a unit square class. -/
+theorem mk_mem_unitSquareClasses_of_mem_unitFiltration_zero {x : Kˣ}
+    (hx : x ∈ unitFiltration K 0) : (x : Kˣ ⧸ Subgroup.square Kˣ) ∈ unitSquareClasses K := by
+  rw [← map_unitFiltration_zero_eq_unitSquareClasses]
+  exact Subgroup.mem_map_of_mem _ hx
+
 /-- When two is nonzero, `U(K, 0)` has `2 · q ^ v_K(2)` classes modulo the squares of `Kˣ`, where
 `q` is the cardinality of the residue field. -/
 theorem relIndex_square_unitFiltration_zero (h2 : (2 : K) ≠ 0) :

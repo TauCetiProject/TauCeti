@@ -47,6 +47,8 @@ of the Hodge theorem in these degrees, is proved through the Poisson equation `�
 * `TauCeti.integral_alternatingFormInner_sub_harmonicProjection_eq_zero`,
   `TauCeti.harmonicProjection_eq_iff`: `H φ` is the harmonic form with `φ - H φ` orthogonal to the
   harmonic forms.
+* `TauCeti.harmonicProjection_eq_harmonicProjection_iff`: two forms have the same harmonic
+  projection exactly when they have the same pairing with every harmonic form.
 * `TauCeti.integral_alternatingFormInner_harmonicProjection_left_eq_right`: it is symmetric.
 * `TauCeti.harmonicProjection_mextDerivₗ`, `TauCeti.harmonicProjection_codifferential`,
   `TauCeti.harmonicProjection_hodgeLaplacian`: it kills exact and coexact forms, and so the image
@@ -54,6 +56,8 @@ of the Hodge theorem in these degrees, is proved through the Poisson equation `�
 * `TauCeti.toL2Form_sub_harmonicProjection_mem_sup`,
   `TauCeti.toL2Form_sub_harmonicProjection_mem_topologicalClosure_range_mextDerivₗ`: the
   remainder `φ - H φ` is a limit of exact plus coexact forms, of exact forms if `φ` is closed.
+* `TauCeti.toL2Form_mem_orthogonal_ker_weakCodifferential_of_mem_exactForms`: in every degree, the
+  `L²` class of an exact form is orthogonal to the weakly coclosed forms.
 
 ## References
 
@@ -229,6 +233,21 @@ theorem harmonicProjection_eq_zero_iff {φ : SmoothForm 𝓘(ℝ, CoordinateSpac
           (θ.val x) ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M = 0 := by
   simpa using harmonicProjection_eq_iff o hkl hkl' (φ := φ) (η := 0)
 
+/-- Two smooth forms have the same harmonic projection exactly when they have the same pairing
+`∫_M ⟨·, θ⟩ dvol` with every harmonic form `θ`. -/
+theorem harmonicProjection_eq_harmonicProjection_iff
+    {φ ψ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
+    harmonicProjection o hkl hkl' φ = harmonicProjection o hkl hkl' ψ ↔
+      ∀ θ ∈ harmonicForms o hkl',
+        ∫ x, alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) (k + 1) (φ.val x)
+            (θ.val x) ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M =
+          ∫ x, alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) (k + 1) (ψ.val x)
+            (θ.val x) ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M := by
+  rw [← sub_eq_zero, ← map_sub, harmonicProjection_eq_zero_iff]
+  refine forall₂_congr fun θ _ ↦ ?_
+  rw [← inner_toL2Form_ofCompactSpace, ← inner_toL2Form_ofCompactSpace,
+    ← inner_toL2Form_ofCompactSpace, toL2Form_ofCompactSpace_sub, inner_sub_left, sub_eq_zero]
+
 /-- **The harmonic projection is symmetric**: `∫_M ⟨H φ, η⟩ dvol = ∫_M ⟨φ, H η⟩ dvol`. -/
 theorem integral_alternatingFormInner_harmonicProjection_left_eq_right
     (φ η : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
@@ -353,5 +372,16 @@ theorem toL2Form_sub_harmonicProjection_mem_topologicalClosure_range_mextDeriv�
     L2Form.toL2Form_mem_ker_weakExtDeriv_iff o (l := l)]
   ext1
   simpa [compactlySupportedForms.coe_mextDerivₗ] using hφ
+
+/-- **The `L²` class of an exact form is orthogonal to the weakly coclosed forms.** -/
+theorem toL2Form_mem_orthogonal_ker_weakCodifferential_of_mem_exactForms
+    {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)}
+    (hφ : φ ∈ exactForms 𝓘(ℝ, CoordinateSpace n) M (k + 1)) :
+    toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) φ) ∈
+      (L2Form.weakCodifferential 𝓘(ℝ, CoordinateSpace n) M k).kerᗮ := by
+  obtain ⟨α, rfl⟩ := (exactForms_succ _ k).le hφ
+  rw [← compactlySupportedForms.mextDerivₗ_ofCompactSpace]
+  exact L2Form.toL2Form_mextDerivₗ_mem_orthogonal_ker_weakCodifferential _
 
 end TauCeti

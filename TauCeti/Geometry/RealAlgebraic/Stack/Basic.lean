@@ -12,6 +12,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Topology.Connected.Prod
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import Mathlib.Algebra.Order.Interval.Set.Monoid
+import TauCeti.Topology.Homeomorph.IsEmbedding
 
 /-!
 # Sections and sectors of a stack
@@ -148,6 +149,13 @@ theorem mem_sectorSet {j : Fin (k + 1)} {z : X × α} :
 theorem sectorSet_fin_zero (θ : Fin 0 → X → α) (j : Fin 1) : sectorSet θ j = univ := by
   ext z
   simp
+
+/-- If the section count is known to be zero, the sole sector fills the cylinder even
+when the indexing type is not definitionally `Fin 0`. -/
+theorem sectorSet_eq_univ_of_eq_zero (hk : k = 0) (θ : Fin k → X → α) (j : Fin (k + 1)) :
+    sectorSet θ j = univ := by
+  subst k
+  exact sectorSet_fin_zero θ j
 
 /-- Sectors pull back along a change of base. -/
 theorem sectorSet_comp (θ : Fin k → X → α) (f : Y → X) (j : Fin (k + 1)) :
@@ -466,6 +474,12 @@ theorem range_cylinder : range (cylinder S) = {y : Fin (n + 1) → α | Fin.tail
   rintro ⟨z, rfl⟩
   simp
 
+/-- With no sections, the ambient sector consists of all points whose tail lies in `S`. -/
+theorem image_cylinder_sectorSet_eq_setOf_tail_mem_of_eq_zero [LinearOrder α] (hk : k = 0)
+    (θ : Fin k → S → α) (j : Fin (k + 1)) :
+    cylinder S '' sectorSet θ j = {y : Fin (n + 1) → α | Fin.tail y ∈ S} := by
+  rw [sectorSet_eq_univ_of_eq_zero hk, image_univ, range_cylinder]
+
 variable [TopologicalSpace α]
 
 /-- The cylinder map is continuous. -/
@@ -517,9 +531,8 @@ theorem isOpenEmbedding_cons_image_cylinder_sectorSet {S : Set (Fin n → ℝ)} 
   funext y
   obtain ⟨z, rfl⟩ := e.surjective y
   simp only [comp_apply, Homeomorph.symm_apply_apply]
-  -- Here `rfl` unfolds the forward map of `homeomorphImage`, whose `toHomeomorph`
-  -- applies the cylinder map; its final `setCongr` changes only the membership proof.
-  have hz : (e z : Fin (n + 1) → ℝ) = cylinder S z := rfl
+  have hz : (e z : Fin (n + 1) → ℝ) = cylinder S z :=
+    isEmbedding_cylinder.homeomorphImage_apply_coe _ z
   funext l
   cases l using Fin.cases <;> simp [hz, g]
 

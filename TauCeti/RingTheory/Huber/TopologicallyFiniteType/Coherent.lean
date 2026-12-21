@@ -161,7 +161,7 @@ theorem isAdmissibleAlgebra_of_torsionBy_eq_bot {n : ℕ}
     fun x hx ↦ ?_
   rw [RingHom.mem_ker] at hx ⊢
   have hπx : π x ∈ Submodule.torsionBy O A ϖ := by
-    rw [Submodule.mem_torsionBy_iff, ← map_smul, hx]
+    rw [Submodule.mem_torsionBy_iff, ← map_smul, ← RingHom.coe_coe π, hx]
   rw [htors, Submodule.mem_bot] at hπx
   exact hπx
 
@@ -198,7 +198,8 @@ surjection `(O ⧸ ϖᵏ)[ξ] → A ⧸ ϖᵏA` of finitely presented `O ⧸ ϖ�
 private theorem fg_comap_span_pow_of_surjective (hA : IsTopologicallyFinitePresentation O A)
     {n : ℕ} (π : restrictedMvPowerSeriesCompletion n O →ₐ[O] A) (hπ : Function.Surjective π)
     (k : ℕ) :
-    (Ideal.comap π ((Ideal.span {ϖ ^ k}).map (algebraMap O A))).FG := by
+    (Ideal.comap (π : restrictedMvPowerSeriesCompletion n O →+* A)
+      ((Ideal.span {ϖ ^ k}).map (algebraMap O A))).FG := by
   set P := restrictedMvPowerSeriesCompletion n O
   set IP := (Ideal.span {ϖ ^ k}).map (algebraMap O P)
   set IA := (Ideal.span {ϖ ^ k}).map (algebraMap O A)
@@ -206,7 +207,7 @@ private theorem fg_comap_span_pow_of_surjective (hA : IsTopologicallyFinitePrese
   have hle : IP ≤ IA.comap π := by
     rw [Ideal.map_le_iff_le_comap]
     intro a ha
-    rw [Ideal.mem_comap, Ideal.mem_comap, AlgHom.commutes]
+    rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes]
     exact Ideal.mem_map_of_mem _ ha
   -- the reduction of `π` modulo `ϖᵏ`, as a map of `O ⧸ ϖᵏ`-algebras
   let g : P ⧸ IP →ₐ[O ⧸ Ideal.span {ϖ ^ k}] A ⧸ IA :=
@@ -236,38 +237,39 @@ I, §1, p. 293). Every surjection `π : O⟨ξ₁, …, ξₙ⟩ → A` onto an 
 presentation has finitely generated kernel. -/
 theorem IsTopologicallyFinitePresentation.iff_of_surjective {n : ℕ}
     (π : restrictedMvPowerSeriesCompletion n O →ₐ[O] A) (hπ : Function.Surjective π) :
-    IsTopologicallyFinitePresentation O A ↔ (RingHom.ker π).FG := by
+    IsTopologicallyFinitePresentation O A ↔
+      (RingHom.ker (π : restrictedMvPowerSeriesCompletion n O →+* A)).FG := by
   refine ⟨fun hA ↦ ?_, fun hker ↦ (isTopologicallyFinitePresentation_iff O A).mpr ⟨n, π, hπ, hker⟩⟩
   set P := restrictedMvPowerSeriesCompletion n O
   set T := (Ideal.span {algebraMap O A ϖ}).primaryComponent A
   have := isCoherentRing_restrictedMvPowerSeriesCompletion ϖ n
   -- the preimage of the `ϖ`-power torsion is `ϖ`-saturated, hence finitely generated
-  have hT : (Ideal.comap π T).FG := by
+  have hT : (Ideal.comap (π : P →+* A) T).FG := by
     refine fg_of_forall_smul_mem_of_surjective ϖ (π := AlgHom.id O P) Function.surjective_id
       fun x hx ↦ ?_
-    rw [Ideal.mem_comap, map_smul] at hx
+    rw [Ideal.mem_comap, RingHom.coe_coe, map_smul] at hx
     exact (Ideal.smul_mem_primaryComponent_span_singleton_iff _).mp (by rwa [algebraMap_smul])
   -- a single power `ϖᵏ` kills the `ϖ`-power torsion
   obtain ⟨k, hk⟩ := exists_pow_smul_eq_zero_primaryComponent_of_surjective (E := A) ϖ hπ
-  set B := Ideal.comap π ((Ideal.span {ϖ ^ k}).map (algebraMap O A))
+  set B := Ideal.comap (π : P →+* A) ((Ideal.span {ϖ ^ k}).map (algebraMap O A))
   have hB : B.FG := fg_comap_span_pow_of_surjective ϖ hA π hπ k
   -- `ker π = π⁻¹(ϖᵏA) ∩ π⁻¹(A[ϖ^∞])`
-  have heq : RingHom.ker π = B ⊓ Ideal.comap π T := by
+  have heq : RingHom.ker (π : P →+* A) = B ⊓ Ideal.comap (π : P →+* A) T := by
     refine le_antisymm (le_inf (fun x hx ↦ ?_) fun x hx ↦ ?_) fun x hx ↦ ?_
     · rw [RingHom.mem_ker] at hx
       simp [B, hx]
     · rw [RingHom.mem_ker] at hx
       simp [hx]
     · obtain ⟨hxB, hxT⟩ := Submodule.mem_inf.mp hx
-      rw [Ideal.mem_comap] at hxB hxT
+      rw [Ideal.mem_comap, RingHom.coe_coe] at hxB hxT
       rw [Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton'] at hxB
       obtain ⟨y, hy⟩ := hxB
       have hy' : π x = algebraMap O A ϖ ^ k • y := by rw [← hy, smul_eq_mul, mul_comm, map_pow]
       have hyT : y ∈ T := by
         rwa [hy', Ideal.pow_smul_mem_primaryComponent_span_singleton_iff] at hxT
-      rw [RingHom.mem_ker, hy', ← map_pow, algebraMap_smul, hk y hyT]
+      rw [RingHom.mem_ker, RingHom.coe_coe, hy', ← map_pow, algebraMap_smul, hk y hyT]
   have : Module.IsCoherent P B := (Submodule.isCoherent_iff_fg).mpr hB
-  have : Module.IsCoherent P (Ideal.comap π T) := (Submodule.isCoherent_iff_fg).mpr hT
+  have : Module.IsCoherent P (Ideal.comap (π : P →+* A) T) := (Submodule.isCoherent_iff_fg).mpr hT
   rw [heq]
   exact Module.Finite.iff_fg.mp inferInstance
 

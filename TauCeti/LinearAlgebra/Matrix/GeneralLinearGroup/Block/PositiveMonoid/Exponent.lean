@@ -50,6 +50,8 @@ integral coefficient lattice is rescaled.
   double cosets of `ν_a(ϖ)` and `ν_{a'}(ϖ)` with `a`, `a'` antitone, then `a ∘ b = a' ∘ b`.
 * `TauCeti.positiveParahoricExponent_eq_ofAdd`: the exponent of `q₁ ν_a(ϖ) q₂` is `a ∘ b`.
 * `TauCeti.positiveParahoricExponent_eq_ofAdd_iff`: the fibre of `a ∘ b` is `𝒬 ν_a(ϖ) 𝒬`.
+* `TauCeti.positiveParahoricExponent_eq_of_mem_doubleCoset`: the exponent map is constant on the
+  double cosets of `𝒬`.
 * `TauCeti.positiveParahoricExponent_eq_one_iff`: the kernel of the exponent map is `𝒬`.
 * `TauCeti.positiveParahoricCharacter_eq`, `TauCeti.positiveParahoricCharacter_map`: the values
   of the weight character on `𝒬 ν_a(ϖ) 𝒬` and on `𝒬`.
@@ -97,7 +99,8 @@ theorem comp_eq_of_mem_doubleCoset_blockCocharacter (hπ : Irreducible π)
   have hreindex (c : β → ℤ) (hc : g ∈ doubleCoset (blockCocharacter b ϖ c)
       (GeneralLinearGroup.map (n := I) (algebraMap O L)).range
       (GeneralLinearGroup.map (n := I) (algebraMap O L)).range) :
-      GeneralLinearGroup.reindex L σ.symm g ∈ doubleCoset (diagGL fun j ↦ ϖ ^ (c ∘ b ∘ σ) j)
+      GeneralLinearGroup.reindex L σ.symm g ∈ doubleCoset (GeneralLinearGroup.diagonal fun j ↦
+          ϖ ^ (c ∘ b ∘ σ) j)
         (GeneralLinearGroup.map (n := Fin (Fintype.card I)) (algebraMap O L)).range
         (GeneralLinearGroup.map (n := Fin (Fintype.card I)) (algebraMap O L)).range := by
     have := GeneralLinearGroup.reindex_mem_doubleCoset_map_range σ.symm (algebraMap O L) hc
@@ -217,6 +220,19 @@ theorem positiveParahoricExponent_eq_ofAdd_iff {g : positiveParahoricMonoid b K 
     rw [← Multiplicative.ofAdd.injective.eq_iff, ← h,
       positiveParahoricExponent_eq_ofAdd hK hπ hϖ ha' hg]
   exact ⟨q₁, hq₁, q₂, hq₂, by rwa [← blockCocharacter_congr ϖ hcomp]⟩
+
+/-- **The exponent map is constant on the double cosets of `𝒬`.** If `g'` lies in `𝒬 g 𝒬`, then
+`g` and `g'` have the same exponent. -/
+theorem positiveParahoricExponent_eq_of_mem_doubleCoset {g g' : positiveParahoricMonoid b K ϖ}
+    (h : (g' : GL I L) ∈ doubleCoset (g : GL I L)
+      ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
+      ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))) :
+    positiveParahoricExponent b K hK hπ hϖ g' = positiveParahoricExponent b K hK hπ hϖ g := by
+  obtain ⟨a, ha, q₁, -, q₂, -, hg⟩ := exists_antitone_map_mul_blockCocharacter_mul_map_eq hK hϖ g
+  obtain ⟨_, ⟨p₁, -, rfl⟩, _, ⟨p₂, -, rfl⟩, h'⟩ := mem_doubleCoset.mp h
+  rw [positiveParahoricExponent_eq_ofAdd hK hπ hϖ ha hg,
+    positiveParahoricExponent_eq_ofAdd hK hπ hϖ (q₁ := p₁ * q₁) (q₂ := q₂ * p₂) ha
+      (by rw [h', ← hg]; simp only [map_mul, mul_assoc])]
 
 /-- **The kernel of the exponent map is the parahoric `𝒬`.** -/
 theorem positiveParahoricExponent_eq_one_iff {g : positiveParahoricMonoid b K ϖ} :

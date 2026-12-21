@@ -101,9 +101,9 @@ theorem coeff_derivative (f : R[T;T⁻¹]) (n : ℤ) :
   | add f g hf hg => simp [hf, hg, add_mul]
   | C_mul_T m a =>
     rw [derivative_C_mul_T, ← single_eq_C_mul_T, ← single_eq_C_mul_T]
-    simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply, sub_eq_iff_eq_add]
+    simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply, eq_sub_iff_add_eq]
     split_ifs with h
-    · rw [h, Int.cast_add, Int.cast_one]
+    · rw [← h, Int.cast_add, Int.cast_one]
     · rw [zero_mul]
 
 /-- The coefficient of `Tⁿ⁻¹` in `f'` is `n` times the coefficient of `Tⁿ` in `f`. -/
@@ -164,7 +164,7 @@ commutative. -/
 theorem coeff_neg_one_mul_derivative (f g : R[T;T⁻¹]) :
     (f * derivative g).coeff (-1) = -(derivative f * g).coeff (-1) := by
   have h := coeff_neg_one_derivative (f * g)
-  rw [derivative_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at h
+  rw [derivative_mul, AddMonoidAlgebra.coeff_add, add_apply] at h
   exact eq_neg_of_add_eq_zero_right h
 
 end Ring

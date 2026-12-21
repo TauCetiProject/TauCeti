@@ -19,7 +19,8 @@ The resulting representative has that coordinate equal to `1`, and its other coo
 are the corresponding left ratios `(x i)⁻¹ * x j`, that is the ratios `x j / x i` over a field
 (`Projectivization.exists_rep_apply_eq_one_of_ne_zero`). These ratios do not depend on the
 representative (`TauCeti.projectivization_inv_rep_mul_rep_mk`, and
-`Projectivization.rep_div_rep_mk` over a field). This gives affine coordinates without a
+`Projectivization.rep_div_rep_mk` over a field), nor do the ratios of two linear forms over a field
+(`Projectivization.map_rep_div_map_rep_mk`). This gives affine coordinates without a
 finiteness assumption on the index type.
 
 Two nonzero vectors give the same point exactly when the first lies on the line spanned by the
@@ -43,18 +44,24 @@ The projectivization of a vector space has at most one point exactly when the sp
 at most one, as for `Projectivization K (Fin 1 → K)`
 (`TauCeti.projectivization_subsingleton_iff_rank_le_one`), and two nonzero vectors of a subspace of
 dimension at most one give the same point (`Projectivization.mk_eq_mk_of_mem_of_rank_le_one`).
-So a nonzero singular `2 × 2` matrix has rank one: it kills exactly the vectors of one line and
-sends every other vector into a single line
-(`Projectivization.exists_mk_eq_and_mk_mulVec_eq_of_det_eq_zero`).
+In particular a linear map on `K²` which is not injective sends all vectors at which it does not
+vanish to the same point (`Projectivization.mk_eq_mk_of_not_injective`). So a nonzero singular
+`2 × 2` matrix has rank one: it kills exactly the vectors of one line and sends every other vector
+into a single line (`Projectivization.exists_mk_eq_and_mk_mulVec_eq_of_det_eq_zero`).
 
-The file also records `Projectivization.submodule_map`: the line of the image of a projective
-point under an injective semilinear map is the image of its line. A semilinear equivalence induces
-a bijection of projective spaces (`LinearEquiv.mapProjectivization`), and a vector lies on the line
-of a point exactly when it is zero or spans that point (`Projectivization.mem_submodule_iff`).
-Rescaling an injective semilinear map by a nonzero scalar does not change the map it induces on
-projective spaces (`Projectivization.map_smul_eq_map`), and a point lies in the projectivization
-of a submodule exactly when its representative lies in the submodule
-(`Submodule.mem_projectivization_iff_rep_mem`).
+The file also records `Projectivization.submodule_map`: the line of the image of a projective point
+under an injective semilinear map is the image of its line. So the image of the induced map consists
+of the points whose lines lie in the range (`Projectivization.mem_range_map_iff`), that is, it is
+the projectivization of the range (`Projectivization.range_map`), and two injective
+semilinear maps induce maps with the same image exactly when they have the same range
+(`Projectivization.range_map_eq_range_map_iff`). The line of a nonzero vector lies in a submodule
+exactly when the vector does (`Projectivization.submodule_mk_le_iff`). A semilinear equivalence
+induces a bijection of projective spaces (`LinearEquiv.mapProjectivization`), and a vector lies on
+the line of a point exactly when it is zero or spans that point
+(`Projectivization.mem_submodule_iff`). Rescaling an injective semilinear map by a nonzero scalar
+does not change the map it induces on projective spaces (`Projectivization.map_smul_eq_map`), and a
+point lies in the projectivization of a submodule exactly when its representative lies in the
+submodule (`Submodule.mem_projectivization_iff_rep_mem`).
 Over a field, `Projectivization.mk_eq_mk_iff_forall_mul_eq` characterizes equality of projective
 points by vanishing of all their `2 × 2` homogeneous minors; on the projective line this is the
 vanishing of a single determinant (`Projectivization.mk_eq_mk_iff_det_eq_zero`). In column
@@ -127,6 +134,28 @@ theorem mk_eq_mk_of_mem_of_rank_le_one {S : Submodule K V} (hS : Module.rank K S
   have h := Subsingleton.elim (mk K (⟨v, hv⟩ : S) (by simpa using hv0))
     (mk K (⟨w, hw⟩ : S) (by simpa using hw0))
   simpa [map_mk] using congrArg (map S.subtype S.injective_subtype) h
+
+variable {K} in
+/-- **A non-injective linear map on `K²` has a single projective value.** If `A : K² → V` is not
+injective, its range has dimension at most one, so any two vectors at which `A` does not vanish
+are sent to the same point of `ℙ(V)`. -/
+theorem mk_eq_mk_of_not_injective {A : (Fin 2 → K) →ₗ[K] V} (hA : ¬Function.Injective A)
+    {t t' : Fin 2 → K} (ht : A t ≠ 0) (ht' : A t' ≠ 0) : mk K (A t) ht = mk K (A t') ht' := by
+  -- By rank-nullity, the nonzero kernel leaves the range of dimension at most one.
+  have h := LinearMap.finrank_range_add_finrank_ker A
+  have hker : 0 < Module.finrank K (LinearMap.ker A) :=
+    Nat.pos_of_ne_zero fun h ↦ hA (LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 h))
+  rw [Module.finrank_fin_fun] at h
+  refine mk_eq_mk_of_mem_of_rank_le_one (S := LinearMap.range A) ?_
+    (LinearMap.mem_range_self A t) (LinearMap.mem_range_self A t') ht ht'
+  rw [← Module.finrank_eq_rank]
+  exact_mod_cast (by omega : Module.finrank K (LinearMap.range A) ≤ 1)
+
+variable {K} in
+/-- The line of a nonzero vector `v` lies in a submodule exactly when `v` does. -/
+theorem submodule_mk_le_iff {v : V} (hv : v ≠ 0) {S : Submodule K V} :
+    (mk K v hv).submodule ≤ S ↔ v ∈ S := by
+  rw [submodule_mk, Submodule.span_singleton_le_iff_mem]
 
 end DivisionRing
 
@@ -259,6 +288,15 @@ theorem rep_div_rep_mk (v : ι → K) (hv : v ≠ 0) (i j : ι) :
     (mk K v hv).rep j / (mk K v hv).rep i = v j / v i := by
   simp only [div_eq_inv_mul, TauCeti.projectivization_inv_rep_mul_rep_mk]
 
+/-- The ratio `φ v / γ v` of two linear forms at a point `[v]`, computed on the chosen
+representative, does not depend on the representative: both forms scale by the same factor. -/
+@[simp]
+theorem map_rep_div_map_rep_mk {V : Type*} [AddCommGroup V] [Module K V] (φ γ : V →ₗ[K] K)
+    {v : V} (hv : v ≠ 0) : φ (mk K v hv).rep / γ (mk K v hv).rep = φ v / γ v := by
+  obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep K v hv
+  rw [← ha, Units.smul_def, map_smul, map_smul, smul_eq_mul, smul_eq_mul,
+    mul_div_mul_left _ _ a.ne_zero]
+
 /-- Two nonzero coordinate vectors over a field span the same line if and only if all their
 `2 × 2` homogeneous minors vanish. -/
 theorem mk_eq_mk_iff_forall_mul_eq {x y : ι → K} (hx : x ≠ 0) (hy : y ≠ 0) :
@@ -322,6 +360,48 @@ theorem submodule_map {D E V W : Type*} [DivisionRing D] [DivisionRing E] [AddCo
     (map f hf x).submodule = x.submodule.map f := by
   induction x using ind with
   | h v hv => simp [map_mk, submodule_mk, Submodule.map_span]
+
+section RangeMap
+
+variable {D D' E V U W : Type*} [DivisionRing D] [DivisionRing D'] [DivisionRing E]
+  [AddCommGroup V] [Module D V] [AddCommGroup U] [Module D' U] [AddCommGroup W] [Module E W]
+  {σ : D →+* E} [RingHomSurjective σ] {τ : D' →+* E} [RingHomSurjective τ]
+
+/-- **The points of the image of an injective semilinear map** `f` are the lines contained in the
+range of `f`. -/
+theorem mem_range_map_iff {f : V →ₛₗ[σ] W} (hf : Function.Injective f) (p : Projectivization E W) :
+    p ∈ Set.range (map f hf) ↔ p.submodule ≤ LinearMap.range f := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨x, rfl⟩
+    rw [submodule_map]
+    exact LinearMap.map_le_range
+  induction p using ind with | h w hw =>
+  obtain ⟨v, rfl⟩ := (submodule_mk_le_iff hw).1 h
+  have hv : v ≠ 0 := by
+    rintro rfl
+    exact hw (map_zero f)
+  exact ⟨mk D v hv, map_mk f hf v hv⟩
+
+/-- **The image of an injective semilinear map** `f` on projective spaces is the projectivization
+of the range of `f`. -/
+theorem range_map {f : V →ₛₗ[σ] W} (hf : Function.Injective f) :
+    Set.range (map f hf) = (LinearMap.range f).projectivization := by
+  ext p
+  rw [mem_range_map_iff, SetLike.mem_coe, Submodule.mem_projectivization_iff_submodule_le]
+
+/-- Two injective semilinear maps induce maps of projective spaces with the same image exactly when
+they have the same range. -/
+theorem range_map_eq_range_map_iff {f : V →ₛₗ[σ] W} {g : U →ₛₗ[τ] W} (hf : Function.Injective f)
+    (hg : Function.Injective g) :
+    Set.range (map f hf) = Set.range (map g hg) ↔ LinearMap.range f = LinearMap.range g := by
+  refine ⟨fun h ↦ SetLike.ext fun w ↦ ?_, fun h ↦ Set.ext fun p ↦ ?_⟩
+  · rcases eq_or_ne w 0 with rfl | hw
+    · simp only [zero_mem]
+    rw [← submodule_mk_le_iff hw, ← submodule_mk_le_iff hw, ← mem_range_map_iff hf,
+      ← mem_range_map_iff hg, h]
+  · rw [mem_range_map_iff, mem_range_map_iff, h]
+
+end RangeMap
 
 end Projectivization
 
@@ -410,6 +490,13 @@ theorem mem_submodule_iff {x : Projectivization K V} {v : V} :
   by_cases hv : v = 0
   · simp [hv]
   · simp [hv, submodule_mk, mk_eq_mk_iff_mem_span hv hw]
+
+/-- The chosen representative of a point lies on the line spanned by the chosen representative of
+another point exactly when the two points are equal. -/
+@[simp]
+theorem rep_mem_span_rep_iff {p q : Projectivization K V} : p.rep ∈ K ∙ q.rep ↔ p = q := by
+  rw [← submodule_eq, mem_submodule_iff]
+  exact ⟨fun h => p.mk_rep ▸ h p.rep_ne_zero, fun h _ => by rw [mk_rep, h]⟩
 
 /-- Rescaling an injective semilinear map by a nonzero scalar does not change the induced map of
 projective spaces. -/

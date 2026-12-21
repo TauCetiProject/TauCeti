@@ -18,7 +18,9 @@ packagesDir = "../.lake/packages"
 # `table` mode of those hovers with variable types (https://github.com/leanprover/doc-gen4/pull/453,
 # set by the API docs workflow), and citations made with Mathlib's `{cite "key"}[text]` role
 # (https://github.com/leanprover/doc-gen4/pull/454). Pinned to a fork branch merging the last four,
-# which are stacked on 446, until they land upstream. Interproject linking lets us document only
+# which are stacked on 446, until they land upstream. The fork branch also renders the `table`
+# docstring block of `scripts/DocRoles.lean` as an HTML table; that change is TauCeti-specific and
+# stays on the fork. Interproject linking lets us document only
 # TauCeti's own modules and link references to Mathlib out to the hosted mathlib4_docs (see the
 # `DOCGEN_LOCAL_MODULE_ROOTS` / `DOCGEN_DEPS_DOCS_URL` env vars set in the API docs workflow),
 # instead of analyzing and rendering the whole Mathlib closure locally. The revision is built
@@ -28,7 +30,7 @@ packagesDir = "../.lake/packages"
 [[require]]
 name = "doc-gen4"
 git = "https://github.com/kim-em/doc-gen4"
-rev = "d6c7f3c374c8d0e125791f7998652d8cb87eefca"
+rev = "144cad9a550040dc495bd3576ef56d88d2980e9d"
 
 [[require]]
 name = "TauCeti"

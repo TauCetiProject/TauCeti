@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.Normed.Operator.Banach
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol.ChartQuantization
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart.Frequency
 
 /-!
 # The principal symbol of a chart quantization between bundles
@@ -27,7 +28,9 @@ source and a covector `ξ ∈ T*ₓM`,
 where `η` is the frequency dual to `ξ ∘ (de_x)⁻¹`
 (`OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization`), and it
 vanishes off the chart source
-(`OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem`).
+(`OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem`), and
+indeed off the image `e⁻¹(supp φ)` of the support of the output cutoff
+(`OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem_symm_image`).
 So a chart principal symbol, read back on the cotangent bundle through the chart and the frames,
 is the principal symbol of its quantization: principal symbols of operators between bundles
 transform as `Hom(E, F)`-valued functions on the cotangent bundle (Hörmander III, §18.1; Taylor,
@@ -53,7 +56,16 @@ Consequences:
 * the principal symbol of a patched quantization `∑ᵢ Op_{eᵢ}(aᵢ)`
   (`TauCeti.sectionPatchedQuantization`) is the locally finite sum of the chart principal symbols
   read back through the charts and frames
-  (`TauCeti.sectionClassicalPrincipalSymbol_sectionPatchedQuantization_apply`).
+  (`TauCeti.sectionClassicalPrincipalSymbol_sectionPatchedQuantization_apply`);
+* if the cutoffs `φᵢ` of a finite sum `∑ᵢ Op_{eᵢ}(cᵢ)`, localized by `θᵢ` and `φᵢ`, add up to `1`
+  on `M`, and its chart principal symbols, weighted by `θᵢ`, read a positively homogeneous
+  `Hom(E, F)`-valued function `s` of degree `m` at large frequencies wherever `φᵢ` does not
+  vanish, then the sum has principal symbol `s` off the zero section
+  (`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq`, with the pointwise
+  form `TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_of_forall_eq`). This
+  is the bundle form of `TauCeti.classicalPrincipalSymbol_sum_chartQuantization_eq`, and applies to
+  Seeley's chart descriptions `∑ᵢ θᵢ Op(cᵢ) φᵢ` once the chart principal symbols are known at large
+  frequencies.
 
 ## Main results
 
@@ -64,12 +76,17 @@ Consequences:
   a chart quantization.
 * `TauCeti.sectionClassicalPrincipalSymbol_sectionPatchedQuantization_apply`: the principal symbol
   of a patched quantization between bundles.
+* `TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_of_forall_eq`,
+  `TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq`: the principal symbol
+  of a finite sum of chart quantizations whose cutoffs `φᵢ` add up to `1`.
 
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1
   (pseudodifferential operators between sections of vector bundles and their principal symbols).
 * M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture I, §8.
+* R. T. Seeley, *Complex powers of an elliptic operator*, in *Singular Integrals*, Proc. Sympos.
+  Pure Math. **10**, Amer. Math. Soc., 1967, 288–307.
 -/
 
 public section
@@ -152,8 +169,10 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization {x : M} (hx : x
         (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
           (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse))
           (t.continuousLinearMapAt ℂ x u)) := by
-  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ t.open_baseSet hψ
-  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ t'.open_baseSet hφ
+  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ
+    (t.open_baseSet.mem_nhdsSet.2 hψ)
+  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ
+    (t'.open_baseSet.mem_nhdsSet.2 hφ)
   set bV := finBasis ℂ V
   set bW := finBasis ℂ W
   set A := a.principal.coefficient (e x, (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
@@ -189,12 +208,29 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization {x : M} (hx : x
 theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem {x : M}
     (hx : x ∉ e.source) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     sectionClassicalPrincipalSymbol m (e.sectionChartQuantization he t t' φ ψ hφ hψ a) x ξ = 0 := by
-  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ t.open_baseSet hψ
-  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ t'.open_baseSet hφ
+  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ
+    (t.open_baseSet.mem_nhdsSet.2 hψ)
+  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ
+    (t'.open_baseSet.mem_nhdsSet.2 hφ)
   ext u
   rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_eq_sum he t t' φ ψ hφ hψ a hρ hρψ
     hρ' hρ'φ]
   simp [classicalPrincipalSymbol_chartQuantization_of_notMem he φ ψ _ hx ξ]
+
+/-- Off the image `e⁻¹(supp φ)` of the support of the output cutoff, the principal symbol of a
+chart quantization between bundles vanishes. This strengthens
+`sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem`, since `e⁻¹(supp φ)` lies in
+the chart source. -/
+theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem_symm_image {x : M}
+    (hx : x ∉ e.symm '' tsupport φ) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m (e.sectionChartQuantization he t t' φ ψ hφ hψ a) x ξ = 0 := by
+  by_cases hxe : x ∈ e.source
+  · have hφx : φ (e x) = 0 :=
+      image_eq_zero_of_notMem_tsupport fun h ↦ hx ⟨e x, h, e.left_inv hxe⟩
+    ext u
+    simp [sectionClassicalPrincipalSymbol_sectionChartQuantization he t t' φ ψ hφ hψ a hxe, hφx]
+  · exact sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem he t t' φ ψ hφ hψ a
+      hxe ξ
 
 /-- **Ellipticity of a chart quantization between bundles.** At a point `x` of the chart source
 where `φ ψ` does not vanish, the chart quantization of `a` is elliptic exactly when the principal
@@ -233,9 +269,7 @@ theorem isSectionClassicalEllipticAt_sectionChartQuantization_iff {x : M} (hx : 
     (toDual_symm_comp_inverse_mvfderiv_ne_zero he₁ hx hξ))⟩
   -- The frequency `η` is dual to `ξ ∘ (de_x)⁻¹` for the covector `ξ = ⟪η, ·⟫ ∘ de_x`.
   have hη' := (key _).1 (h _ ((innerSL_comp_mvfderiv_eq_zero_iff he₁ hx).not.2 hη))
-  rwa [toDual_symm_comp_inverse_mvfderiv he₁ he₁ hx hx, OpenPartialHomeomorph.coe_trans,
-    adjoint_ringInverse_fderiv_comp_symm_eq_one (e.map_source hx),
-    one_apply_eq_self] at hη'
+  rwa [toDual_symm_innerSL_comp_mvfderiv_comp_inverse he₁ hx] at hη'
 
 /-- **Chart quantizations of elliptic symbols are elliptic** at the points of the chart source
 where the cutoffs `φ` and `ψ` do not vanish. -/
@@ -248,6 +282,8 @@ theorem isSectionClassicalEllipticAt_sectionChartQuantization (ha : a.IsElliptic
 end OpenPartialHomeomorph
 
 namespace TauCeti
+
+section PatchedQuantization
 
 variable {ι : Type*} {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -301,5 +337,94 @@ theorem sectionClassicalPrincipalSymbol_sectionPatchedQuantization_apply
   · rw [(e i).sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem (he i)
       _ _ _ _ _ _ _ hx, (e i).cutoffPullback_apply_of_notMem (he i) _ _ hx]
     simp
+
+end PatchedQuantization
+
+/-! ### Sums of chart quantizations -/
+
+section ChartQuantizationSum
+
+variable {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+  (t' : ι → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (t' i)]
+  {θ φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+  (hθ : ∀ i, (e i).symm '' tsupport (θ i) ⊆ (t' i).baseSet)
+  (hφt : ∀ i, (e i).symm '' tsupport (φ i) ⊆ (t i).baseSet)
+  (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) (c : ι → ClassicalSymbol n V W m)
+
+include hφ
+
+/-- **The principal symbol of a sum of chart quantizations between bundles at one covector.** Let
+the cutoffs `φᵢ`, read on `M`, add up to `1`. Suppose that in every chart `eᵢ` whose source
+contains `x` and where `φᵢ(eᵢ x) ≠ 0`, the principal symbol of `cᵢ` at the frequency of `ξ`, read
+between the frames `tᵢ` and `t'ᵢ` and weighted by `θᵢ(eᵢ x)`, is `S`. Then the sum
+`∑ᵢ Op_{eᵢ}(cᵢ)` of the chart quantizations localized by `θᵢ` and `φᵢ` has principal symbol `S`
+at `(x, ξ)`. This is the bundle form of
+`TauCeti.classicalPrincipalSymbol_sum_chartQuantization_of_forall_eq`. -/
+theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_of_forall_eq {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} {S : E x →ₗ[ℂ] F x}
+    (hc : ∀ i, x ∈ (e i).source → φ i (e i x) ≠ 0 → ∀ u : E x,
+      (θ i (e i x) : ℂ) • (t' i).symm x ((c i).principal.coefficient (e i x,
+        (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse))
+          ((t i).continuousLinearMapAt ℂ x u)) = S u) :
+    sectionClassicalPrincipalSymbol m (∑ i, (e i).sectionChartQuantization (he i) (t i) (t' i)
+      (θ i) (φ i) (hθ i) (hφt i) (c i)) x ξ = S := by
+  -- The `i`-th chart contributes `φᵢ(eᵢ x) S`, and the `φᵢ` add up to `1`.
+  have hterm (i : ι) (u : E x) : sectionClassicalPrincipalSymbol m
+      ((e i).sectionChartQuantization (he i) (t i) (t' i) (θ i) (φ i) (hθ i) (hφt i) (c i)) x ξ u =
+      ((e i).cutoffPullback (he i) (φ i) 1 x : ℂ) • S u := by
+    by_cases hx : x ∈ (e i).source
+    · rw [(e i).sectionClassicalPrincipalSymbol_sectionChartQuantization (he i) _ _ _ _ _ _ _ hx,
+        (e i).cutoffPullback_one_apply_of_mem (he i) _ hx]
+      by_cases hφx : φ i (e i x) = 0
+      · simp [hφx]
+      rw [← hc i hx hφx u, smul_smul]
+      congr 1
+      push_cast
+      ring
+    · rw [(e i).sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem (he i) _ _ _ _
+        _ _ _ hx, (e i).cutoffPullback_apply_of_notMem (he i) _ _ hx]
+      simp
+  have hsum := sectionClassicalPrincipalSymbol_sum Finset.univ (fun i _ ↦
+    (e i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (he i) (t i)
+      (t' i) (θ i) (φ i) (hθ i) (hφt i) (c i)) x ξ
+  refine LinearMap.ext fun u ↦ (LinearMap.congr_fun hsum u).trans ?_
+  rw [LinearMap.sum_apply, Finset.sum_congr rfl fun i _ ↦ hterm i u, ← Finset.sum_smul,
+    ← Complex.ofReal_sum, hφ x, Complex.ofReal_one, one_smul]
+
+/-- **The principal symbol of a sum of chart quantizations between bundles.** Let the cutoffs
+`φᵢ`, read on `M`, add up to `1`, and let `s` be a positively homogeneous `Hom(E, F)`-valued
+function of degree `m` on the nonzero covectors of `M`. Suppose that at frequencies of norm greater
+than `R`, in every chart `eᵢ` at a point `x` with `φᵢ(eᵢ x) ≠ 0`, the principal symbol of `cᵢ`, read
+between the frames `tᵢ` and `t'ᵢ` and weighted by `θᵢ(eᵢ x)`, is `s`. Then the sum
+`∑ᵢ Op_{eᵢ}(cᵢ)` of the chart quantizations localized by `θᵢ` and `φᵢ` has principal symbol `s` at
+every nonzero covector. This is the bundle form of
+`TauCeti.classicalPrincipalSymbol_sum_chartQuantization_eq`. -/
+theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (hs : ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 → ∀ τ : ℝ, 0 < τ →
+      s x (τ • ξ) = ((τ ^ m : ℝ) : ℂ) • s x ξ) {R : ℝ}
+    (hc : ∀ i x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), x ∈ (e i).source →
+      φ i (e i x) ≠ 0 → R < ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+        (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse)‖ → ∀ u : E x,
+      (θ i (e i x) : ℂ) • (t' i).symm x ((c i).principal.coefficient (e i x,
+        (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+          (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse))
+          ((t i).continuousLinearMapAt ℂ x u)) = s x ξ u)
+    (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    sectionClassicalPrincipalSymbol m (∑ i, (e i).sectionChartQuantization (he i) (t i) (t' i)
+      (θ i) (φ i) (hθ i) (hφt i) (c i)) x ξ = s x ξ := by
+  -- Scale `ξ` by `τ > 0` so that its frequencies in all charts at `x` exceed `R`; both sides are
+  -- homogeneous of degree `m` in `ξ`.
+  obtain ⟨τ, hτ, hτR⟩ := exists_pos_forall_lt_norm_toDual_symm_comp_inverse_mvfderiv_smul
+    (fun i ↦ IsManifold.maximalAtlas_subset_of_le (by simp) (he i)) hξ R
+  have h := sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_of_forall_eq he t t' hθ
+    hφt hφ c fun i hx hφx ↦ hc i x (τ • ξ) hx hφx (hτR i hx)
+  rw [sectionClassicalPrincipalSymbol_smul_covector x ξ hτ, hs x ξ hξ τ hτ] at h
+  exact smul_right_injective _ (Complex.ofReal_ne_zero.2 (Real.rpow_pos_of_pos hτ m).ne') h
+
+end ChartQuantizationSum
 
 end TauCeti

@@ -29,6 +29,9 @@ presentation by rescaled generators.
 * `MvPolynomial.aeval_rescale`: evaluating a rescaled polynomial at `x` is evaluating it at
   `a i • x i`.
 * `MvPolynomial.rescale_mul`: rescalings compose multiplicatively.
+* `MvPolynomial.rescale_rename`: rescaling commutes with renaming the variables.
+* `MvPolynomial.map_rescale`: rescaling commutes with a change of coefficients, which is applied to
+  the scaling factors.
 * `MvPolynomial.rescaleEquiv`: for units `u`, rescaling by `u` as an algebra automorphism, with
   inverse `MvPolynomial.rescaleEquiv u⁻¹`.
 * `MvPolynomial.comap_rescale`, `MvPolynomial.comap_mapAlgHom_rescale`: contraction along the
@@ -104,6 +107,20 @@ theorem rescale_rescale (a b : σ → R) (p : MvPolynomial σ R) :
 theorem rescale_mul (a b : σ → R) : rescale (a * b) = (rescale b).comp (rescale a) :=
   AlgHom.ext fun p ↦ (rescale_rescale a b p).symm
 
+/-- Rescaling commutes with renaming: rescaling `rename e p` by `a` is renaming the rescaling of
+`p` by `a ∘ e`. -/
+theorem rescale_rename {τ : Type*} (e : σ → τ) (a : τ → R) (p : MvPolynomial σ R) :
+    rescale a (rename e p) = rename e (rescale (a ∘ e) p) := by
+  rw [← AlgHom.comp_apply, ← AlgHom.comp_apply]
+  exact DFunLike.congr_fun (algHom_ext fun i ↦ by simp) p
+
+/-- Rescaling commutes with a change of coefficients `φ`: applying `φ` to the coefficients of the
+rescaling of `p` by `a` is rescaling `map φ p` by the images `φ (a i)`. -/
+theorem map_rescale {S : Type*} [CommSemiring S] (φ : R →+* S) (a : σ → R)
+    (p : MvPolynomial σ R) : map φ (rescale a p) = rescale (fun i ↦ φ (a i)) (map φ p) := by
+  ext n
+  simp [coeff_map, Finsupp.prod]
+
 /-- Rescaling by `a` and then by `b` is the identity when `a i * b i = 1` for every `i`. -/
 theorem rescale_rescale_of_mul_eq_one {a b : σ → R} (h : ∀ i, a i * b i = 1)
     (p : MvPolynomial σ R) : rescale b (rescale a p) = p := by
@@ -135,7 +152,7 @@ theorem rescaleEquiv_symm (u : σ → Rˣ) :
 /-- If `a i * b i = 1` for every `i`, then the contraction of an ideal along the rescaling by `a`
 is its extension along the rescaling by `b`. -/
 theorem comap_rescale {a b : σ → R} (h : ∀ i, a i * b i = 1) (I : Ideal (MvPolynomial σ R)) :
-    I.comap (rescale a) = I.map (rescale b) := by
+    I.comap (rescale a) = I.map (rescale b : MvPolynomial σ R →+* MvPolynomial σ R) := by
   have h' (i : σ) : b i * a i = 1 := by rw [mul_comm, h]
   exact le_antisymm (Ideal.comap_le_map_of_inverse _ _ _ (rescale_rescale_of_mul_eq_one h))
     (Ideal.map_le_comap_of_inverse _ _ _ (rescale_rescale_of_mul_eq_one h'))
@@ -146,7 +163,8 @@ the coefficientwise rescaling by `a` equals extending it along the coefficientwi
 theorem comap_mapAlgHom_rescale {a b : σ → R} (h : ∀ i, a i * b i = 1)
     (I : Ideal (MvPolynomial σ R)[X]) :
     I.comap (Polynomial.mapAlgHom (rescale a)) =
-      I.map (Polynomial.mapAlgHom (rescale b)) := by
+      I.map (Polynomial.mapAlgHom (rescale b) :
+        (MvPolynomial σ R)[X] →+* (MvPolynomial σ R)[X]) := by
   have hinv {a' b' : σ → R} (hab : ∀ i, a' i * b' i = 1) (p : (MvPolynomial σ R)[X]) :
       Polynomial.mapAlgHom (rescale b') (Polynomial.mapAlgHom (rescale a') p) = p := by
     ext n

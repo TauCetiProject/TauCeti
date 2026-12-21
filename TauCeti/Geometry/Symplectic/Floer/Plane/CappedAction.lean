@@ -298,7 +298,7 @@ theorem rectangleIntegral_comp_endDisc [IsManifold I 1 M] {φ : RoughForm I M F 
 
 namespace SmoothTwoForm
 
-variable [IsManifold I ⊤ M] [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
+variable [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
 
 namespace IsNondegenerate
 

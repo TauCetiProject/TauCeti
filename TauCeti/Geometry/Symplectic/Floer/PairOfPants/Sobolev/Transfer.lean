@@ -35,7 +35,8 @@ sides.
   and its derivative at `ζ` is a rotation followed by multiplication by the **conformal scale**
   `r(ζ) = 2π |φ'_q(ζ) - c_q|` (`TauCeti.Floer.positiveEndChartScale`), whose square is the
   Jacobian. The band coordinates read smooth sections of the cylinder as smooth maps away from
-  `c_q` (`TauCeti.Floer.contDiffAt_comp_endBandCoord`).
+  `c_q` (`TauCeti.Floer.contDiffAt_comp_endBandCoord`), and those of the output end moved by `v`
+  away from `v` (`TauCeti.Floer.contDiffAt_comp_endBandCoord_inf_sub`).
 * **Transfer of `W^{1,2}`.** If `|β|`, `|w - c_q| √ρ |β|` and `|w - c_q| ‖dβ‖` are bounded, the jet
   coefficient of the transfer with the cutoff `β` is bounded
   (`TauCeti.Floer.norm_transferCoeff_positiveEndBandChart_le_of_bound`), hence essentially bounded
@@ -148,19 +149,29 @@ theorem ne_positiveEndBandChart_center_iff {q : Puncture} {z : ℝ × ℝ} :
     z ≠ (positiveEndBandChart q).center ↔ Complex.equivRealProdCLM.symm z ≠ q.endCenter :=
   Complex.equivRealProdCLM.symm_apply_eq.not.symm
 
-/-- **The end chart leaves every compact subset of `S`.** For a compact subset `K` of `S` there is
-an `N` such that the end chart misses `K` wherever `|s| ≥ N`, because the coordinate `s` of the end
-is bounded on `K`, which lies at a positive distance from the center of the end. -/
+/-- **The end chart leaves every compact set avoiding the center of the end**, such as a compact
+subset of `S`. For a compact set `K` not containing the center `c_q` of the end there is an `N`
+such that the end chart misses `K` wherever `|s| ≥ N`, because the coordinate `s` of the end is
+bounded on `K`, which lies at a positive distance from the center of the end. -/
 theorem exists_forall_le_abs_positiveEndBandChart_chart_notMem (q : Puncture) {K : Set (ℝ × ℝ)}
-    (hKS : K ⊆ thricePuncturedSphereReal) (hK : IsCompact K) :
+    (hKc : ∀ z ∈ K, Complex.equivRealProdCLM.symm z ≠ q.endCenter) (hK : IsCompact K) :
     ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → (positiveEndBandChart q).chart ζ ∉ K := by
   obtain ⟨N, hN⟩ := hK.exists_bound_of_continuousOn fun z hz ↦
-    (continuousAt_fst_positiveEndCoord q
-      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hKS hz)) q)).continuousWithinAt
+    (continuousAt_fst_positiveEndCoord q (hKc z hz)).continuousWithinAt
   refine ⟨N + 1, fun ζ hζ hmem ↦ ?_⟩
   have h := hN _ hmem
   rw [positiveEndBandChart_chart, fst_positiveEndCoord_positiveEndChart, Real.norm_eq_abs] at h
   linarith
+
+/-- **The end chart leaves every compact subset of `S` far out on the end.** For a compact subset
+`K` of `S` there is an `N` such that the end chart misses `K` wherever `s ≥ N`: the one-sided form
+of `TauCeti.Floer.exists_forall_le_abs_positiveEndBandChart_chart_notMem`. -/
+theorem exists_forall_le_fst_positiveEndBandChart_chart_notMem (q : Puncture) {K : Set (ℝ × ℝ)}
+    (hKS : K ⊆ thricePuncturedSphereReal) (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → (positiveEndBandChart q).chart ζ ∉ K :=
+  (exists_forall_le_abs_positiveEndBandChart_chart_notMem q
+    (fun _ hz ↦ ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hKS hz)) q) hK).imp
+      fun _ hN ζ hζ ↦ hN ζ (hζ.trans (le_abs_self _))
 
 /-- **The positive end chart is quasi-measure-preserving** from the strip to `S`: the
 quasi-measure-preservation of a conformal band chart, for the positive end chart of `q`. -/
@@ -179,6 +190,19 @@ theorem contDiffAt_comp_endBandCoord {E : Type*} [NormedAddCommGroup E] [NormedS
     ContDiffAt ℝ n (F ∘ endBandCoord q) z :=
   (contDiffAt_comp_positiveEndCoord q hF (periodic_zero_prodMk_iff.2 hFp) hz).congr_of_eventuallyEq
     (.of_forall fun y ↦ (apply_positiveEndCoord_eq_apply_endBandCoord hFp q y).symm)
+
+/-- **Sections of the cylinder in the band coordinates of the output end moved by `v`.** A `Cⁿ` map
+of period one in the angular coordinate, read in the band coordinates `w ↦ ψ_∞(w - v)` of the
+output end moved by `v`, is `Cⁿ` at every point other than `v`. -/
+theorem contDiffAt_comp_endBandCoord_inf_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {n : WithTop ℕ∞} {F : ℝ × ℝ → E} (hF : ContDiff ℝ n F)
+    (hFp : ∀ s t, F (s, t + 1) = F (s, t)) {v z : ℝ × ℝ} (hz : z ≠ v) :
+    ContDiffAt ℝ n (fun z ↦ F (endBandCoord inf (z - v))) z := by
+  have hz' : Complex.equivRealProdCLM.symm (z - v) ≠ inf.endCenter := by
+    rwa [endCenter_inf, ne_eq, map_eq_zero_iff _ Complex.equivRealProdCLM.symm.injective,
+      sub_eq_zero]
+  exact (contDiffAt_comp_endBandCoord inf hF hFp hz').comp (g := F ∘ endBandCoord inf) z
+    (contDiffAt_id.sub contDiffAt_const)
 
 /-- The part of `S` beyond the height `R` of the end `q`, the points whose longitudinal coordinate
 in the positive end coordinates of `q` is at least `R`, is measurable. -/
@@ -229,23 +253,6 @@ section Transfer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- If a continuous function `β` vanishes near every point of the plane outside `S` other than the
-center of the end `q`, then `√ρ β` is continuous away from that center. -/
-theorem continuousAt_sqrt_cylindricalWeight_mul {q : Puncture} {β : ℝ × ℝ → ℝ}
-    (hβ : Continuous β)
-    (hβS : ∀ z ∈ tsupport β, Complex.equivRealProdCLM.symm z ≠ q.endCenter →
-      z ∈ thricePuncturedSphereReal)
-    {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
-    ContinuousAt (fun z ↦ √(cylindricalWeight z) * β z) z := by
-  by_cases hzS : z ∈ thricePuncturedSphereReal
-  · exact (Real.continuous_sqrt.continuousAt.comp
-      (isWeight_cylindricalWeight.continuousOn.continuousAt
-        (isOpen_thricePuncturedSphereReal.mem_nhds hzS))).mul hβ.continuousAt
-  · have hzβ : z ∉ tsupport β := fun h ↦ hzS (hβS z h hz)
-    refine (continuousAt_const (y := (0 : ℝ))).congr ?_
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hzβ] with y hy
-    simp [hy]
-
 /-- Read along the end chart, a continuous cutoff `β` with `|β| ≤ B` away from the center `c_q` of
 the end is essentially bounded on the strip. -/
 theorem memLp_comp_positiveEndChart (q : Puncture) {β : ℝ × ℝ → ℝ} (hβ : Continuous β)
@@ -255,16 +262,15 @@ theorem memLp_comp_positiveEndChart (q : Puncture) {β : ℝ × ℝ → ℝ} (h�
     |>.aestronglyMeasurable) B (ae_of_all _ fun ζ ↦ by
       simpa using hB _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
 
-/-- The jet coefficient of the transfer along an end chart is bounded by `2πB + 2πB + 2B` if
-`|β|`, `|w - c_q| √ρ |β|` and `|w - c_q| ‖dβ‖` are bounded by `B` away from the center `c_q` of the
-end. -/
-theorem norm_transferCoeff_positiveEndBandChart_le_of_bound (q : Puncture) {β : ℝ × ℝ → ℝ}
+/-- The jet coefficient of the transfer along an end chart, for any weight `ρ`, is bounded by
+`2πB + 2πB + 2B` if `|β|`, `|w - c_q| √ρ |β|` and `|w - c_q| ‖dβ‖` are bounded by `B` away from the
+center `c_q` of the end. -/
+theorem norm_transferCoeff_positiveEndBandChart_le_of_bound (q : Puncture) {ρ β : ℝ × ℝ → ℝ}
     {B : ℝ}
     (hB : ∀ z, Complex.equivRealProdCLM.symm z ≠ q.endCenter →
-      |β z| ≤ B ∧ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ *
-        (√(cylindricalWeight z) * |β z|) ≤ B ∧
+      |β z| ≤ B ∧ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * (√(ρ z) * |β z|) ≤ B ∧
         ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ β z‖ ≤ B) (ζ : ℝ × ℝ) :
-    ‖(positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight β ζ‖ ≤
+    ‖(positiveEndBandChart q).transferCoeff (V := V) ρ β ζ‖ ≤
       2 * π * B + 2 * π * B + 2 * B := by
   obtain ⟨h₁, h₂, h₃⟩ := hB _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
   refine ((positiveEndBandChart q).norm_transferCoeff_le _ _ ζ).trans ?_
@@ -285,10 +291,9 @@ theorem memLp_transferCoeff_positiveEndBandChart (q : Puncture) {β : ℝ × ℝ
     MemLp ((positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight β) ∞
       StripSobolev.stripMeasure :=
   memLp_top_of_bound ((positiveEndBandChart q).continuous_transferCoeff hβ
-    (continuous_iff_continuousAt.2 fun ζ ↦
-      (continuousAt_sqrt_cylindricalWeight_mul hβ.continuous hβS
-        (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)).comp
-        (positiveEndBandChart q).continuous_chart.continuousAt)).aestronglyMeasurable _
+    ((positiveEndBandChart q).continuous_sqrt_chart_mul isOpen_thricePuncturedSphereReal
+      isWeight_cylindricalWeight.continuousOn hβ.continuous
+      fun z hz hzc ↦ hβS z hz (ne_positiveEndBandChart_center_iff.1 hzc))).aestronglyMeasurable _
     (ae_of_all _ (norm_transferCoeff_positiveEndBandChart_le_of_bound q hB))
 
 /-- **The transfer along an end chart maps `W^{1,2}` of the cylinder into `W^{1,2}_0(S)`.** For a
@@ -442,7 +447,7 @@ theorem fderiv_endCutoff_positiveEndChart_eq_zero (q : Puncture) {T : ℝ} {ζ :
     (h.imp (fun h ↦ (endArg_positiveEndChart_neg q h).le) (one_le_endArg_positiveEndChart q))
 
 /-- The end cutoff of `q` at the height `T` lives beyond the height `T - 1` of the end. -/
-private theorem sub_one_lt_fst_positiveEndCoord_of_mem_tsupport (q : Puncture) {T : ℝ}
+theorem sub_one_lt_fst_positiveEndCoord_of_mem_tsupport (q : Puncture) {T : ℝ}
     {z : ℝ × ℝ} (hz : z ∈ tsupport (endCutoff q T))
     (hc : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
     T - 1 < (positiveEndCoord q z).1 := by
@@ -463,7 +468,7 @@ theorem mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff (q : Puncture) {
 /-- The bounds on the end cutoffs required by the transfer along the end chart, uniformly in the
 height `T ≥ 1`, with an explicit constant. -/
 private theorem endCutoff_bound {L : ℝ} (hL : ∀ x, ‖deriv smoothTransition x‖ ≤ L) (q : Puncture)
-    {T : ℝ} (hT : 1 ≤ T) {z : ℝ × ℝ} (hc : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
+    {T : ℝ} (hT : 1 ≤ T) (z : ℝ × ℝ) :
     |endCutoff q T z| ≤ 3 + L * (2 * ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖ * 3) ∧
       ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ *
           (√(cylindricalWeight z) * |endCutoff q T z|) ≤
@@ -476,23 +481,17 @@ private theorem endCutoff_bound {L : ℝ} (hL : ∀ x, ‖deriv smoothTransition
   have h1 := smoothTransition.abs_le_one
     (endA q + endB q T * ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ ^ 2)
   refine ⟨by unfold endCutoff; linarith, ?_, ?_⟩
-  · by_cases h0 : endCutoff q T z = 0
-    · rw [h0, abs_zero, mul_zero, mul_zero]
-      positivity
-    -- On its support the cutoff lives on the part `s ≥ 0` of the end, where `|w - c_q|² ρ ≤ 5`.
-    have hzt : z ∈ tsupport (endCutoff q T) := subset_tsupport _ h0
-    have hs := sub_one_lt_fst_positiveEndCoord_of_mem_tsupport q hzt hc
-    have hρ := norm_sub_endCenter_sq_mul_cylindricalWeight_le q
-      (mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q hT hzt hc) (by linarith)
-    have hsq : ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * √(cylindricalWeight z) ≤ 3 := by
-      rw [← Real.sqrt_sq (norm_nonneg _), ← Real.sqrt_mul (sq_nonneg _)]
-      exact Real.sqrt_le_iff.2 ⟨by norm_num, by linarith⟩
-    calc ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ *
-          (√(cylindricalWeight z) * |endCutoff q T z|)
-        = ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * √(cylindricalWeight z) *
-            |endCutoff q T z| := by ring
-      _ ≤ 3 * 1 := mul_le_mul hsq (by unfold endCutoff; exact h1) (abs_nonneg _) (by norm_num)
-      _ ≤ _ := by linarith
+  · -- On its support the cutoff lives on the part `s ≥ 0` of the end, where `|w - c_q|² ρ ≤ 5`.
+    have h5 := norm_sub_mul_sqrt_mul_le (ρ := cylindricalWeight) (p := q.endCenter) (K := 5)
+      (fun y ↦ by rw [abs_of_nonneg (endCutoff_nonneg q T y)]; exact endCutoff_le_one q T y)
+      (fun y hy hyc ↦ by
+        have hyt : y ∈ tsupport (endCutoff q T) := subset_tsupport _ hy
+        have hs := sub_one_lt_fst_positiveEndCoord_of_mem_tsupport q hyt hyc
+        rw [mul_comm]
+        exact norm_sub_endCenter_sq_mul_cylindricalWeight_le q
+          (mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q hT hyt hyc) (by linarith)) z
+    have h3 : √5 ≤ 3 := Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
+    linarith
   · have hw : ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ (endCutoff q T) z‖ ≤
         2 * L * (1 + |endA q|) * ‖Φ‖ :=
       smoothTransition.norm_sub_mul_norm_fderiv_add_mul_norm_sub_sq_comp_le hL Φ q.endCenter
@@ -576,7 +575,7 @@ theorem exists_endCutoff_bound (q : Puncture) :
         ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ (endCutoff q T) z‖ ≤ B := by
   obtain ⟨L, hL⟩ := smoothTransition.exists_forall_norm_deriv_le
   have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL 0)
-  exact ⟨_, by positivity, fun _ hT _ hc ↦ endCutoff_bound hL q hT hc⟩
+  exact ⟨_, by positivity, fun _ hT z _ ↦ endCutoff_bound hL q hT z⟩
 
 /-- The jet coefficients of the transfers along an end chart with the end cutoffs at the heights
 `T ≥ 1` are bounded, uniformly in `T`. -/

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
-public import TauCeti.LinearAlgebra.Matrix.SchurComplement
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+import TauCeti.Analysis.Matrix.DotProduct
 
 /-!
 # Rank-one updates of Hermitian resolvents
@@ -51,10 +52,8 @@ axis, without any restriction on the sign of the perturbation. -/
 theorem one_add_mul_dotProduct_inv_sub_smul_one_ne_zero (c : ℝ) (u : n → 𝕜) {z : 𝕜}
     (hz : RCLike.im z ≠ 0) :
     1 + (c : 𝕜) * (star u ⬝ᵥ ((A - z • 1)⁻¹ *ᵥ u)) ≠ 0 := by
-  have hu : (vecMulVec u (star u)).IsHermitian := by
-    simp [IsHermitian, conjTranspose_vecMulVec]
   have hB : (A + (c : 𝕜) • vecMulVec u (star u)).IsHermitian :=
-    hA.add (hu.smul (by simp [IsSelfAdjoint]))
+    hA.add (isHermitian_ofReal_smul_vecMulVec_self_star c u)
   have hden := (isUnit_add_vecMulVec_iff (A - z • 1)
     (hA.isUnit_sub_smul_one_of_im_ne_zero hz) ((c : 𝕜) • u) (star u)).1
     (by simpa [smul_vecMulVec, add_sub_right_comm] using

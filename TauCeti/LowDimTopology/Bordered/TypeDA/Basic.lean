@@ -396,9 +396,8 @@ variable {dA dB ιB Y}
 /-- A coefficient matrix of `P` only depends on the length and the entries of its tuple of
 inputs. -/
 theorem coeff_congr (P : TypeDAStructure dA dB ιB Y) {m n : ℕ} (h : m = n) {b : Fin m → A}
-    {a : Fin n → A} (hab : ∀ l, b l = a (Fin.cast h l)) : P.coeff m b = P.coeff n a := by
-  subst h
-  exact congrArg _ (funext hab)
+    {a : Fin n → A} (hab : ∀ l, b l = a (Fin.cast h l)) : P.coeff m b = P.coeff n a :=
+  multilinearFamily_congr P.coeff h hab
 
 /-! ### Restriction to generators closed under the operations -/
 

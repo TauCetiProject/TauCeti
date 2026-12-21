@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Preadditive
+import Mathlib.Algebra.Category.ModuleCat.Biproducts
 
 /-!
 # Colimits of modules over a functor
@@ -26,7 +27,13 @@ Kernels are not pointwise, since extension of scalars is not left exact.
   for which the module categories have colimits, and evaluation at each point preserves them
   (`preservesColimitsOfShape_evalAt`). In particular `Module F` has small colimits, cokernels,
   a zero object and finite biproducts (`hasColimitsOfSize`, `hasFiniteColimits`,
-  `hasZeroObject`, `hasFiniteBiproducts`).
+  `hasZeroObject`, `hasFiniteBiproducts`, `hasBinaryBiproducts`), and evaluation at each point
+  preserves binary biproducts (`preservesBinaryBiproducts_evalAt`).
+* `TauCeti.FunctorOfPoints.Module.biprodObjLinearEquiv`,
+  `TauCeti.FunctorOfPoints.Module.biproductObjLinearEquiv`: the value of a binary or finite
+  biproduct at a point is the product of the values.
+* `TauCeti.FunctorOfPoints.Module.epi_iff_surjective`: epimorphisms of modules over `F` are the
+  morphisms that are surjective at every point.
 -/
 
 public section
@@ -183,6 +190,80 @@ instance hasZeroObject : HasZeroObject (Module F) :=
 
 instance hasFiniteBiproducts : HasFiniteBiproducts (Module F) :=
   HasFiniteBiproducts.of_hasFiniteCoproducts
+
+instance hasBinaryBiproducts : HasBinaryBiproducts (Module F) :=
+  hasBinaryBiproducts_of_finite_biproducts _
+
+/-- Evaluation at a point preserves binary biproducts, since it preserves binary coproducts. -/
+instance preservesBinaryBiproducts_evalAt {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
+    PreservesBinaryBiproducts (evalAt (F := F) x) :=
+  preservesBinaryBiproducts_of_preservesBinaryCoproducts _
+
+/-- Epimorphisms of modules over `F` are the morphisms that are surjective at every point, since
+cokernels of modules over `F` are computed pointwise. -/
+theorem epi_iff_surjective {M N : Module F} (f : M ⟶ N) :
+    Epi f ↔ ∀ {A : CommAlgCat.{u} R} (x : F.obj (op (op A))), Function.Surjective (f.app x) := by
+  refine ⟨fun _ {_} x ↦ (ModuleCat.epi_iff_surjective _).mp
+    (inferInstanceAs (Epi ((evalAt x).map f))), fun h ↦ ⟨fun g g' hg ↦ hom_ext fun x ↦ ?_⟩⟩
+  have := (ModuleCat.epi_iff_surjective (f.app x)).mpr (h x)
+  rw [← cancel_epi (f.app x), ← comp_app, hg, comp_app]
+
+section Biprod
+
+variable {M N : Module F} {A : CommAlgCat.{u} R} (x : F.obj (op (op A)))
+
+/-- The value of the biproduct `M ⊞ N` at a point is the product of the values of `M` and `N`. -/
+noncomputable def biprodObjLinearEquiv : (M.obj x × N.obj x) ≃ₗ[A] (M ⊞ N).obj x :=
+  ((evalAt x).mapBiprod M N ≪≫ ModuleCat.biprodIsoProd _ _).toLinearEquiv.symm
+
+@[simp]
+lemma biprodObjLinearEquiv_symm_apply (y : (M ⊞ N).obj x) :
+    (biprodObjLinearEquiv x).symm y =
+      ((biprod.fst : M ⊞ N ⟶ M).app x y, (biprod.snd : M ⊞ N ⟶ N).app x y) := by
+  have h₁ := ConcreteCategory.congr_hom (((evalAt x).mapBiprod M N).hom ≫=
+    (ModuleCat.biprodIsoProd _ _).hom_inv_id_assoc biprod.fst) y
+  have h₂ := ConcreteCategory.congr_hom (((evalAt x).mapBiprod M N).hom ≫=
+    (ModuleCat.biprodIsoProd _ _).hom_inv_id_assoc biprod.snd) y
+  simp only [ModuleCat.biprodIsoProd_inv_comp_fst, ModuleCat.biprodIsoProd_inv_comp_snd,
+    Functor.mapBiprod_hom, biprod.lift_fst, biprod.lift_snd] at h₁ h₂
+  exact Prod.ext h₁ h₂
+
+@[simp]
+lemma fst_app_biprodObjLinearEquiv (p : M.obj x × N.obj x) :
+    (biprod.fst : M ⊞ N ⟶ M).app x (biprodObjLinearEquiv x p) = p.1 := by
+  simpa using congrArg Prod.fst ((biprodObjLinearEquiv_symm_apply x _).symm.trans
+    ((biprodObjLinearEquiv x).symm_apply_apply p))
+
+@[simp]
+lemma snd_app_biprodObjLinearEquiv (p : M.obj x × N.obj x) :
+    (biprod.snd : M ⊞ N ⟶ N).app x (biprodObjLinearEquiv x p) = p.2 := by
+  simpa using congrArg Prod.snd ((biprodObjLinearEquiv_symm_apply x _).symm.trans
+    ((biprodObjLinearEquiv x).symm_apply_apply p))
+
+end Biprod
+
+section Biproduct
+
+variable {ι : Type} [Finite ι] (M : ι → Module F) {A : CommAlgCat.{u} R} (x : F.obj (op (op A)))
+
+/-- The value of a finite biproduct `⨁ M` at a point is the product of the values of the `M i`. -/
+noncomputable def biproductObjLinearEquiv : (∀ i, (M i).obj x) ≃ₗ[A] (⨁ M).obj x :=
+  ((evalAt x).mapBiproduct M ≪≫ ModuleCat.biproductIsoPi _).toLinearEquiv.symm
+
+@[simp]
+lemma biproductObjLinearEquiv_symm_apply (y : (⨁ M).obj x) (i : ι) :
+    (biproductObjLinearEquiv M x).symm y i = (biproduct.π M i).app x y := by
+  have h := ConcreteCategory.congr_hom (((evalAt x).mapBiproduct M).hom ≫=
+    (ModuleCat.biproductIsoPi _).hom_inv_id_assoc (biproduct.π _ i)) y
+  simp only [ModuleCat.biproductIsoPi_inv_comp_π, Functor.mapBiproduct_hom] at h
+  exact h.trans (ConcreteCategory.congr_hom (biproduct.lift_π _ i) y)
+
+@[simp]
+lemma π_app_biproductObjLinearEquiv (p : ∀ i, (M i).obj x) (i : ι) :
+    (biproduct.π M i).app x (biproductObjLinearEquiv M x p) = p i := by
+  rw [← biproductObjLinearEquiv_symm_apply, LinearEquiv.symm_apply_apply]
+
+end Biproduct
 
 end Module
 

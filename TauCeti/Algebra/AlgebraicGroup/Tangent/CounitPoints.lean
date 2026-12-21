@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 -- `Bialgebra.CounitAlgebra` and its identification with the coefficient algebra live here.
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import TauCeti.Algebra.DualNumber.Map
 
 /-!
@@ -17,7 +20,7 @@ Tangent vectors at the identity of `Spec H` are derivations valued in
 in that same algebra. The counit algebra is `B` carrying one extra `H`-algebra structure, which
 an `R`-algebra homomorphism out of `H` does not see, so those points are just the `B`-points.
 
-This file records that identification as an isomorphism of convolution groups, so that a
+This file records that identification as an isomorphism of convolution monoids, so that a
 computation of the adjoint action stated for counit-algebra-valued points can be read off the
 ordinary functor of points.
 
@@ -35,9 +38,15 @@ the points of `G(B[ε])` over the identity (`Derivation.mem_ker_mapValue_fstHom_
 * `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv_mapValue` and
   `TauCeti.Bialgebra.CounitAlgebra.mapValue_pointsMulEquiv_symm_apply`: the identification is
   natural in the coefficient algebra.
+* `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv_mapDomain`: the identification is natural
+  in the bialgebra of the domain.
 * `Derivation.dualNumberPoint x`: the point `1 + ε x` of `G(B[ε])` of a tangent vector `x`.
 * `Derivation.mem_ker_mapValue_fstHom_iff`: the points of `G(B[ε])` over the identity are the
   points `1 + ε x`.
+* `Derivation.mapValue_dualNumberMap_dualNumberPoint`: the point `1 + ε x` is natural in the
+  coefficient algebra.
+* `Derivation.mapDomain_dualNumberPoint`: a homomorphism of groups carries `1 + ε x` to
+  `1 + ε dφ(x)`, for its differential `dφ` (`TauCeti.derivationComp`).
 -/
 
 public section
@@ -51,12 +60,12 @@ namespace Bialgebra.CounitAlgebra
 universe u v w
 
 variable (R : Type u) (H : Type v) (B : Type w)
-variable [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommSemiring B] [Algebra R B]
+variable [CommSemiring R] [Semiring H] [_root_.Bialgebra R H] [CommSemiring B] [Algebra R B]
 
 /-- Points valued in the counit algebra of `H` are the points valued in the coefficient algebra
 `B` itself: the counit algebra is `B` with one extra `H`-algebra structure, which an `R`-algebra
 homomorphism out of `H` does not see. The identification is an isomorphism of convolution
-groups. -/
+monoids. -/
 noncomputable def pointsMulEquiv :
     WithConv (H →ₐ[R] CounitAlgebra R H B) ≃* WithConv (H →ₐ[R] B) where
   toFun := AlgHom.mapValue (H := H) (algEquivSelf R H B).toAlgHom
@@ -84,21 +93,34 @@ theorem pointsMulEquiv_eq_mapValue (g : WithConv (H →ₐ[R] CounitAlgebra R H 
 @[simp]
 theorem pointsMulEquiv_apply (g : WithConv (H →ₐ[R] CounitAlgebra R H B)) (h : H) :
     (pointsMulEquiv R H B g).ofConv h = algEquivSelf R H B (g.ofConv h) := by
-  -- `pointsMulEquiv` has no equation lemma; unfold its forward map once, explicitly.
-  change (AlgHom.mapValue (H := H) (algEquivSelf R H B).toAlgHom g).ofConv h =
-    algEquivSelf R H B (g.ofConv h)
-  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
+  rw [pointsMulEquiv_eq_mapValue, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
   rfl
 
 /-- Transporting a `B`-valued point into the counit algebra does not change its values. -/
 @[simp]
 theorem pointsMulEquiv_symm_apply (f : WithConv (H →ₐ[R] B)) (h : H) :
     ((pointsMulEquiv R H B).symm f).ofConv h = (algEquivSelf R H B).symm (f.ofConv h) := by
-  -- `pointsMulEquiv` has no equation lemma; unfold its inverse map once, explicitly.
+  -- The inverse map is postcomposition with the inverse coefficient equivalence.
   change (AlgHom.mapValue (H := H) (algEquivSelf R H B).symm.toAlgHom f).ofConv h =
     (algEquivSelf R H B).symm (f.ofConv h)
   rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
   rfl
+
+/-- Changing the domain of a point commutes with the identification of counit-valued points
+with coefficient-valued points. -/
+@[simp]
+theorem pointsMulEquiv_mapDomain {G : Type*} [Semiring G] [_root_.Bialgebra R G]
+    (φ : G →ₐc[R] H) (g : WithConv (H →ₐ[R] CounitAlgebra R H B)) :
+    pointsMulEquiv R G B (BialgHom.mapDomain (A := CounitAlgebra R G B) φ g) =
+      BialgHom.mapDomain φ (pointsMulEquiv R H B g) := by
+  rw [pointsMulEquiv_eq_mapValue, pointsMulEquiv_eq_mapValue]
+  -- The two counit coefficient synonyms have the same inherited `R`-algebra structure.
+  have hCoeff : (algEquivSelf R G B).toAlgHom = (algEquivSelf R H B).toAlgHom := by
+    apply AlgHom.ext
+    intro x
+    exact (algEquivSelf_apply R G B x).trans (algEquivSelf_apply R H B x).symm
+  rw [hCoeff]
+  exact (BialgHom.mapDomain_mapValue_apply φ (algEquivSelf R H B).toAlgHom g).symm
 
 section Naturality
 
@@ -133,7 +155,7 @@ end Bialgebra.CounitAlgebra
 
 section PointsTransport
 
-variable {R H B : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommSemiring B]
+variable {R H B : Type*} [CommSemiring R] [Semiring H] [_root_.Bialgebra R H] [CommSemiring B]
   [Algebra R B]
 
 /-- Transporting a point through the coefficient equivalence does not change its underlying
@@ -226,6 +248,25 @@ theorem mapValue_fstHom_dualNumberPoint (x : Derivation R H (Bialgebra.CounitAlg
     AlgHom.mapValue (fstHom R B B) x.dualNumberPoint = 1 := by
   refine ofConv_injective (AlgHom.ext fun a => ?_)
   simp [AlgHom.convOne_apply, -Bialgebra.CounitAlgebra.algEquivSelf_apply]
+
+/-- **`1 + ε x` is natural in the coefficient algebra**: applying `φ : B →ₐ[R] C` to both
+coefficients of `1 + ε x` gives `1 + ε (φ ∘ x)`. -/
+theorem mapValue_dualNumberMap_dualNumberPoint {C : Type*} [CommRing C] [Algebra R C]
+    (φ : B →ₐ[R] C) (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    AlgHom.mapValue φ.dualNumberMap x.dualNumberPoint = (mapValue φ x).dualNumberPoint := by
+  refine ofConv_injective (AlgHom.ext fun a => TrivSqZeroExt.ext ?_ ?_) <;>
+    simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+
+/-- **The differential by dual-number points**: the homomorphism of groups given by a bialgebra
+morphism `φ : H' →ₐc[R] H` carries the point `1 + ε x` to `1 + ε dφ(x)`, where `dφ(x) = x ∘ φ`
+is the differential `TauCeti.derivationComp φ`. -/
+theorem mapDomain_dualNumberPoint {H' : Type*} [CommRing H'] [HopfAlgebra R H']
+    (φ : H' →ₐc[R] H) (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    BialgHom.mapDomain φ x.dualNumberPoint = (derivationComp φ x).dualNumberPoint := by
+  refine ofConv_injective (AlgHom.ext fun a => TrivSqZeroExt.ext ?_ ?_)
+  · simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+  · simp only [BialgHom.mapDomain_apply_apply, dualNumberPoint_apply, snd_add, snd_inl, snd_inr,
+      zero_add, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom]
 
 /-- **The points of `G(B[ε])` over the identity are the points `1 + ε x`** of tangent vectors. -/
 theorem mem_ker_mapValue_fstHom_iff {g : WithConv (H →ₐ[R] B[ε])} :

@@ -62,11 +62,13 @@ variable (G : InternalGrading R V ι) (H : InternalGrading R W ι)
 
 /-- The graded algebra map `A(V) → A(V × W)` induced by the first inclusion. -/
 noncomputable def inl : signedSymPiece G →ₐᵍ[R] signedSymPiece (G.prod H) :=
-  gradedMap G (G.prod H) (LinearMap.inl R V W) (G.isHomogeneous_inl H)
+  gradedMap G (G.prod H) (LinearMap.inl R V W)
+    (G.prod_piece_eq H ▸ LinearMap.isHomogeneous_inl G.piece H.piece)
 
 /-- The graded algebra map `A(W) → A(V × W)` induced by the second inclusion. -/
 noncomputable def inr : signedSymPiece H →ₐᵍ[R] signedSymPiece (G.prod H) :=
-  gradedMap H (G.prod H) (LinearMap.inr R V W) (G.isHomogeneous_inr H)
+  gradedMap H (G.prod H) (LinearMap.inr R V W)
+    (G.prod_piece_eq H ▸ LinearMap.isHomogeneous_inr G.piece H.piece)
 
 /-- The first inclusion sends the generator of `x` to the generator of `(x, 0)`. -/
 @[simp]
@@ -126,9 +128,9 @@ private theorem ofProdGenerator_mul_comm (p q : ι) (z z' : V × W)
       (generator_mem_signedSymPiece H hz'.2)
   have h₂₁ : (1 : SignedSym G) ᵍ⊗ₜ[R] generator H z.2 * generator G z'.1 ᵍ⊗ₜ[R] 1 =
       ((-1 : ℤˣ) ^ (p * q)) • (generator G z'.1 ᵍ⊗ₜ[R] (1 : SignedSym H) *
-        1 ᵍ⊗ₜ[R] generator H z.2 : signedSymPiece G ᵍ⊗[R] signedSymPiece H) := by
-    rw [gradedTensor_tmul_one_mul_one_tmul_comm (generator_mem_signedSymPiece G hz'.1)
-      (generator_mem_signedSymPiece H hz.2), mul_comm q p, smul_smul, Int.units_mul_self, one_smul]
+        1 ᵍ⊗ₜ[R] generator H z.2 : signedSymPiece G ᵍ⊗[R] signedSymPiece H) :=
+    gradedTensor_one_tmul_mul_tmul_one_comm (generator_mem_signedSymPiece H hz.2)
+      (generator_mem_signedSymPiece G hz'.1)
   rw [add_mul, mul_add, mul_add, h₁₁, h₁₂, h₂₁, h₂₂]
   simp only [add_mul, mul_add, Units.smul_def, zsmul_add]
 

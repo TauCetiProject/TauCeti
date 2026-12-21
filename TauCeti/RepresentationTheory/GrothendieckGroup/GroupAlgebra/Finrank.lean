@@ -10,12 +10,14 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induct
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Ring
 public import TauCeti.GroupTheory.Index.PrimePart
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
 
 /-!
 # Dimension and induction in the Grothendieck group of a group algebra
 
-For a finite group `G` over a field `k`, dimension sends the unit of `G₀(k[G])` to one.
-Induction from a subgroup `S` multiplies dimension by the index `[G : S]`. In particular,
+For a finite monoid `G` over a field `k`, dimension sends the unit of `G₀(k[G])` to one
+and preserves its tensor product multiplication. For a finite group, induction from a
+subgroup `S` multiplies dimension by the index `[G : S]`. In particular,
 every class induced from `S` has dimension divisible by this index, even for virtual classes
 of negative dimension and in characteristic dividing the group order.
 
@@ -30,6 +32,7 @@ These dimension constraints detect necessary multipliers in induction theorems.
 
 public section
 
+open CategoryTheory MonoidalCategory
 open scoped MonoidAlgebra
 
 namespace TauCeti
@@ -58,6 +61,21 @@ theorem finrankK0_fdRepK0RingEquiv_of (V : FDRep k G) :
   -- dimension comparison must use the bundled-module transport rather than `asModuleEquiv`.
   exact_mod_cast Representation.finrank_moduleCat_asModule V.ρ
 
+/-- Dimension is multiplicative for the tensor product of virtual representation classes. -/
+@[simp]
+theorem finrankK0_mul (x y : ExactK0 (finiteModulesExactStructure k[G])) :
+    finrankK0 k k[G] (x * y) = finrankK0 k k[G] x * finrankK0 k k[G] y := by
+  refine (AddMonoidHom.map_mul_iff (finrankK0 k k[G])).2
+    (fdRepK0RingEquiv_hom_ext₂ fun V W ↦ ?_) x y
+  simp only [AddMonoidHom.compr₂_apply, AddMonoidHom.compl₂_apply, AddMonoidHom.coe_comp,
+    Function.comp_apply, AddMonoidHom.mul_apply]
+  rw [← map_mul, ExactK0.of_mul_of, finrankK0_fdRepK0RingEquiv_of,
+    finrankK0_fdRepK0RingEquiv_of, finrankK0_fdRepK0RingEquiv_of]
+  -- The bundled `FDRep` tensor product has carrier `TensorProduct k V W`; expose it
+  -- so that Mathlib's tensor-product dimension formula applies to the inherited module.
+  change (Module.finrank k (TensorProduct k V W) : ℤ) = _
+  rw [Module.finrank_tensorProduct, Nat.cast_mul]
+
 end Monoid
 
 variable {k G : Type u} [Field k] [Group G] [Finite G]
@@ -67,14 +85,15 @@ variable {k G : Type u} [Field k] [Group G] [Finite G]
 theorem finrankK0_indK0 (S : Subgroup G)
     (x : ExactK0 (finiteModulesExactStructure k[S])) :
     finrankK0 k k[G] (indK0 k S x) = (S.index : ℤ) * finrankK0 k k[S] x := by
-  obtain ⟨y, rfl⟩ := (fdRepK0RingEquiv k S).surjective x
-  induction y using ExactK0.induction_on with
-  | zero => simp
-  | of V =>
-    rw [finrankK0_fdRepK0RingEquiv_of, fdRepK0RingEquiv_of, indK0_of_indFDRep,
-      ← fdRepK0RingEquiv_of, finrankK0_fdRepK0RingEquiv_of, finrank_indFDRep, Nat.cast_mul]
-  | add a b ha hb => simp_all [mul_add]
-  | neg a ha => simp_all
+  have h : (finrankK0 k k[G]).comp (indK0 k S) =
+      (S.index : ℤ) • finrankK0 k k[S] := hom_ext_fdRep fun V ↦ by
+    let : Module.Finite k[G] (Representation.asModule (indFDRep V).ρ) :=
+      Module.Finite.of_restrictScalars_finite k k[G] _
+    simp only [AddMonoidHom.comp_apply, AddMonoidHom.smul_apply, smul_eq_mul, indK0_of_indFDRep]
+    rw [← fdRepK0RingEquiv_of, ← fdRepK0RingEquiv_of, finrankK0_fdRepK0RingEquiv_of,
+      finrankK0_fdRepK0RingEquiv_of, finrank_indFDRep, Nat.cast_mul]
+  simpa only [AddMonoidHom.comp_apply, AddMonoidHom.smul_apply, smul_eq_mul] using
+    DFunLike.congr_fun h x
 
 /-- The dimension of an induced class is divisible by the subgroup index. -/
 theorem index_dvd_finrankK0_of_mem_range_indK0 (S : Subgroup G)

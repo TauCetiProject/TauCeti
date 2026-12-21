@@ -41,8 +41,8 @@ and the lower bound follows from `(4 ^ m) ^ 2 ≤ 4m C(2m, m) ^ 2`, that is
 
 * `TauCeti.card_filter_sum_units_eq_card_sub_two_mul_eq_choose`: exactly `C(n, k)` sign vectors
   have sum `n - 2k`.
-* `TauCeti.sum_fin_succ_units_comp_sum`: summing a function of the sum of `n + 1` signs splits
-  off the first sign.
+* `TauCeti.sum_fin_succ_units_comp_sum` and `TauCeti.expect_fin_succ_units_comp_sum`: summing or
+  averaging a function of the sum of `n + 1` signs splits off the first sign.
 * `TauCeti.expect_abs_sum_units_of_card_eq_two_mul` and
   `TauCeti.expect_abs_sum_units_of_card_eq_two_mul_add_one`: the exact average of `|S|`.
 * `TauCeti.sqrt_card_div_two_le_expect_abs_sum_units`: `√(n / 2) ≤ 𝔼_ε |∑ i, εᵢ|`.
@@ -80,7 +80,7 @@ theorem card_filter_sum_units_eq_card_sub_two_mul_eq_choose (k : ℕ) :
     ?_ ?_ ?_ ?_
   · intro ε hε
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq,
-      Int.sum_units_eq_card_sub_two_mul_card_filter] at hε
+      sum_units_eq_card_sub_two_mul_card_filter, card_univ] at hε
     simp only [mem_coe, mem_powersetCard, subset_univ, true_and]
     omega
   · intro s hs
@@ -89,7 +89,7 @@ theorem card_filter_sum_units_eq_card_sub_two_mul_eq_choose (k : ℕ) :
       ext i
       by_cases hi : i ∈ s <;> simp [hi]
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq,
-      Int.sum_units_eq_card_sub_two_mul_card_filter, hs', hs]
+      sum_units_eq_card_sub_two_mul_card_filter, card_univ, hs', hs]
   · intro ε _
     funext i
     rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
@@ -107,6 +107,21 @@ theorem sum_fin_succ_units_comp_sum {M : Type*} [AddCommMonoid M] (n : ℕ) (φ 
   rw [← (Fin.consEquiv fun _ ↦ ℤˣ).sum_comp, Fintype.sum_prod_type, UnitsInt.univ,
     sum_pair (by decide), ← sum_add_distrib]
   simp [Fin.sum_univ_succ, add_comm, sub_eq_add_neg]
+
+/-- Averaging a function of the sum of `n + 1` signs over the sign cube splits off the first sign:
+the average is the mean of the averages over the `n` remaining signs of the sum shifted by `1` and
+by `-1`. -/
+theorem expect_fin_succ_units_comp_sum (n : ℕ) (φ : ℝ → ℝ) :
+    𝔼 ε : Fin (n + 1) → ℤˣ, φ (∑ i, ((ε i : ℤ) : ℝ)) =
+      (𝔼 ε : Fin n → ℤˣ, φ (∑ i, ((ε i : ℤ) : ℝ) + 1) +
+        𝔼 ε : Fin n → ℤˣ, φ (∑ i, ((ε i : ℤ) : ℝ) - 1)) / 2 := by
+  have h := sum_fin_succ_units_comp_sum (M := ℝ) n fun m ↦ φ m
+  push_cast at h
+  simp only [Fintype.expect_eq_sum_div_card, h, sum_add_distrib, Fintype.card_fun,
+    Fintype.card_fin, Fintype.card_units_int, Nat.cast_pow, Nat.cast_ofNat, pow_succ]
+  field_simp
+  push_cast
+  ring
 
 /-- Adding a sign raises the sum of `|S|` over the sign cube by the number of sign vectors with
 `S = 0`, counted twice for the two values of the new sign. -/
@@ -126,7 +141,7 @@ private theorem card_filter_sum_fin_two_mul_add_one_units_eq_zero (m : ℕ) :
     #{ε : Fin (2 * m + 1) → ℤˣ | ∑ i, (ε i : ℤ) = 0} = 0 := by
   rw [card_eq_zero, filter_eq_empty_iff]
   intro ε _ h
-  rw [Int.sum_units_eq_card_sub_two_mul_card_filter, Fintype.card_fin] at h
+  rw [sum_units_eq_card_sub_two_mul_card_filter, card_univ, Fintype.card_fin] at h
   omega
 
 /-- The sum of `|S|` over the sign cube on `2m` and on `2m + 1` coordinates. -/

@@ -52,8 +52,10 @@ variable {N R L M : Type*} [AddCommMonoid N] [CommRing R] [Algebra ℚ R]
   [IsFiltrationRaising d ℒ F]
 
 /-- Rational scalars on the module quotients come from the coefficient algebra. -/
-local instance quotientRatModule (k : ℕ) : Module ℚ (M ⧸ F (k + 1)) :=
+abbrev quotientRatModule (k : ℕ) : Module ℚ (M ⧸ F (k + 1)) :=
   Module.compHom (M ⧸ F (k + 1)) (algebraMap ℚ R)
+
+attribute [local instance] quotientRatModule
 
 /-- Exponentiate a truncated Lie element on the matching filtered-module quotient. -/
 def truncatedExpLieAction (k : ℕ) (x : d.truncatedLie ℒ k) :

@@ -28,6 +28,9 @@ with refinement of coverings. This is the base case of Leray's acyclicity theore
 
 * `TauCeti.CategoryTheory.quasiIsoAt_cechAugmentation_zero_of_coversTop`: for a sheaf and a
   covering family, the augmentation of the Čech complex is a quasi-isomorphism in degree `0`;
+* `TauCeti.CategoryTheory.isIso_kernelLift_cechAugmentation₀_of_coversTop`: equivalently, the
+  degree `0` augmentation identifies the global sections with the chosen kernel of the Čech
+  differential from degree `0` to degree `1`;
 * `TauCeti.CategoryTheory.homologyZeroCechIso`: for an abelian sheaf and a covering family,
   `H⁰(U, F) ≅ H⁰(F)`, induced by the augmentation
   (`TauCeti.CategoryTheory.homologyMap_cechAugmentation_comp_homologyZeroCechIso_hom`), naturally
@@ -80,6 +83,17 @@ theorem quasiIsoAt_cechAugmentation_zero_of_coversTop {A : Type*} [Category* A] 
     QuasiIsoAt (cechAugmentation U hT F.obj) 0 :=
   (quasiIsoAt_cechAugmentation_zero_iff U hT F.obj).2 (isSheafFor_ofArrows_of_coversTop U hT hU F)
 
+/-- For a sheaf and a family covering the terminal object, the global sections are the kernel of
+the Čech differential from degree zero to degree one: the degree-zero augmentation induces an
+isomorphism onto the chosen kernel. -/
+theorem isIso_kernelLift_cechAugmentation₀_of_coversTop {A : Type*} [Category* A] [Preadditive A]
+    [HasProducts.{w} A] [HasZeroObject A] [CategoryWithHomology A] (F : Sheaf J A)
+    [HasKernel (((cechComplexFunctor U).obj F.obj).d 0 1)] :
+    IsIso (kernel.lift _ (cechAugmentation₀ U hT F.obj) (cechAugmentation₀_comp_d U hT F.obj)) := by
+  obtain ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT F.obj).mp
+    (quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU F)
+  exact ((kernelIsKernel _).nonempty_isLimit_iff_isIso_lift).mp ⟨L⟩
+
 /-- For a covering family, a degree-zero Čech cocycle of an abelian sheaf comes from a
 global section at the terminal object. -/
 theorem exists_global_of_cech_zero [HasProducts.{w} AddCommGrpCat.{w'}]
@@ -116,6 +130,35 @@ theorem homologyMap_cechAugmentation_comp_homologyZeroCechIso_hom (F : Sheaf J A
   have := quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU F
   simp only [homologyZeroCechIso, Iso.trans_hom, Iso.symm_hom, asIso_inv, IsIso.hom_inv_id_assoc]
 
+/-- A map of augmented Čech complexes and a compatible map on global sections induce a
+commuting square for the degree-zero cohomology identifications. -/
+@[reassoc]
+theorem homologyMap_comp_homologyZeroCechIso_hom_of_augmentation
+    {D : Type*} [Category* D] [HasFiniteProducts D] {K : GrothendieckTopology D}
+    [HasSheafify K AddCommGrpCat.{w'}] [HasExt.{w'} (Sheaf K AddCommGrpCat.{w'})]
+    {κ : Type w} (V : κ → D) {T' : D} (hT' : IsTerminal T') (hV : K.CoversTop V)
+    {P : Sheaf J AddCommGrpCat.{w'}} {Q : Sheaf K AddCommGrpCat.{w'}}
+    (m : (cechComplexFunctor U).obj P.obj ⟶ (cechComplexFunctor V).obj Q.obj)
+    (g : P.obj.obj (op T) ⟶ Q.obj.obj (op T'))
+    (k : AddCommGrpCat.of (_root_.CategoryTheory.Sheaf.H.{w'} P 0) ⟶
+      AddCommGrpCat.of (_root_.CategoryTheory.Sheaf.H.{w'} Q 0))
+    (haug : cechAugmentation U hT P.obj ≫ m =
+      (CochainComplex.single₀ AddCommGrpCat.{w'}).map g ≫ cechAugmentation V hT' Q.obj)
+    (h₀ : ∀ x, (_root_.CategoryTheory.Sheaf.H.equiv₀ Q hT').symm (g x) =
+      k ((_root_.CategoryTheory.Sheaf.H.equiv₀ P hT).symm x)) :
+    HomologicalComplex.homologyMap m 0 ≫ (homologyZeroCechIso V hT' hV Q).hom =
+      (homologyZeroCechIso U hT hU P).hom ≫ k := by
+  have := quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU P
+  rw [← cancel_epi (HomologicalComplex.homologyMap (cechAugmentation U hT P.obj) 0),
+    ← HomologicalComplex.homologyMap_comp_assoc, haug,
+    HomologicalComplex.homologyMap_comp_assoc,
+    homologyMap_cechAugmentation_comp_homologyZeroCechIso_hom,
+    homologyMap_cechAugmentation_comp_homologyZeroCechIso_hom_assoc,
+    HomologicalComplex.singleObjHomologySelfIso_hom_naturality_assoc]
+  congr 1
+  ext x
+  exact h₀ x
+
 /-- The identification of degree `0` Čech cohomology with degree `0` sheaf cohomology is natural
 in the sheaf. -/
 @[reassoc (attr := simp)]
@@ -124,15 +167,8 @@ theorem homologyMap_comp_homologyZeroCechIso_hom {P Q : Sheaf J AddCommGrpCat.{w
         (homologyZeroCechIso U hT hU Q).hom =
       (homologyZeroCechIso U hT hU P).hom ≫
         AddCommGrpCat.ofHom (_root_.CategoryTheory.Sheaf.H.map g 0) := by
-  have := quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU P
-  rw [← cancel_epi (HomologicalComplex.homologyMap (cechAugmentation U hT P.obj) 0),
-    ← HomologicalComplex.homologyMap_comp_assoc, cechAugmentation_naturality,
-    HomologicalComplex.homologyMap_comp_assoc,
-    homologyMap_cechAugmentation_comp_homologyZeroCechIso_hom,
-    homologyMap_cechAugmentation_comp_homologyZeroCechIso_hom_assoc,
-    HomologicalComplex.singleObjHomologySelfIso_hom_naturality_assoc]
-  congr 1
-  ext x
+  refine homologyMap_comp_homologyZeroCechIso_hom_of_augmentation U hT hU U hT hU
+    _ (g.hom.app (op T)) _ (cechAugmentation_naturality U hT P.obj g.hom) fun x ↦ ?_
   exact (_root_.CategoryTheory.Sheaf.H.equiv₀_symm_naturality hT g x).symm
 
 /-- Refinement maps commute with the identification of degree `0` Čech cohomology with the global

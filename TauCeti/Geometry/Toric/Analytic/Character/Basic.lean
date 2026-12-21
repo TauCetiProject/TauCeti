@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import TauCeti.Algebra.Group.FreeAbelianCharacter
+public import TauCeti.LinearAlgebra.Dual.Basis
 import Mathlib.Algebra.Category.Grp.Injective
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.FieldTheory.IsAlgClosed.Units
@@ -94,21 +94,21 @@ theorem characterEvaluation_apply (m : IntegralCharacter N) (x : ComplexTorus N)
 theorem characterEvaluation_zero :
     characterEvaluation (0 : IntegralCharacter N) = 1 := by
   ext x
-  simp only [characterEvaluation_apply, AddChar.map_zero_eq_one, MonoidHom.one_apply]
+  simp only [characterEvaluation_apply, AddChar.map_zero_eq_one, one_apply]
 
 /-- Evaluation sends addition of integral characters to multiplication of monoid homomorphisms. -/
 @[simp]
 theorem characterEvaluation_add (m₁ m₂ : IntegralCharacter N) :
     characterEvaluation (m₁ + m₂) = characterEvaluation m₁ * characterEvaluation m₂ := by
   ext x
-  simp only [characterEvaluation_apply, AddChar.map_add_eq_mul, MonoidHom.mul_apply]
+  simp only [characterEvaluation_apply, AddChar.map_add_eq_mul, mul_apply]
 
 /-- Evaluation sends negation of an integral character to inversion of a monoid homomorphism. -/
 @[simp]
 theorem characterEvaluation_neg (m : IntegralCharacter N) :
     characterEvaluation (-m) = (characterEvaluation m)⁻¹ := by
   ext x
-  simp only [characterEvaluation_apply, AddChar.map_neg_eq_inv, MonoidHom.inv_apply]
+  simp only [characterEvaluation_apply, AddChar.map_neg_eq_inv, inv_apply]
 
 /-- The map of complex tori induced covariantly by an additive map of lattices. -/
 def complexTorusMap (f : N →+ N') : ComplexTorus N →* ComplexTorus N' where
@@ -166,12 +166,10 @@ injective homomorphisms. -/
 theorem complexTorusMap_surjective {f : N →+ N'} (hf : Function.Surjective f) :
     Function.Surjective (complexTorusMap f) := by
   intro y
-  have : DivisibleBy (Additive ℂˣ) ℕ :=
-    ⟨RootableBy.root (A := ℂˣ), RootableBy.root_zero (A := ℂˣ),
-      fun a hn ↦ RootableBy.root_cancel (A := ℂˣ) a hn⟩
-  have : DivisibleBy (Additive ℂˣ) ℤ := AddGroup.divisibleByIntOfDivisibleByNat _
+  have : IsDivisibleBy (Additive ℂˣ) ℕ := ⟨fun a _ hn ↦
+    (IsRootableBy.exists_root a.toMul hn).imp fun _ h ↦ congrArg Additive.ofMul h⟩
   obtain ⟨h, hh⟩ := Module.Baer.extension_property_addMonoidHom
-    (Module.Baer.of_divisible (Additive ℂˣ))
+    (Module.Baer.of_isDivisibleBy (Additive ℂˣ))
     (AddMonoidHom.compHom' f : IntegralCharacter N' →+ IntegralCharacter N)
     (fun m₁ m₂ hm ↦ AddMonoidHom.ext fun n ↦ by
       obtain ⟨a, rfl⟩ := hf n
@@ -207,7 +205,7 @@ integral character corresponds to the family of its values on the basis vectors.
 noncomputable def _root_.Module.Basis.integralCharacterRepr {ι : Type*} [Finite ι]
     (B : Module.Basis ι ℤ N) : IntegralCharacter N ≃+ (ι →₀ ℤ) := by
   classical
-  exact ((addMonoidHomLequivInt ℤ).trans B.dualBasis.repr).toAddEquiv
+  exact B.dualBasisInt.repr.toAddEquiv
 
 /-- The coordinate of an integral character at a basis index is its value on that basis vector. -/
 @[simp]

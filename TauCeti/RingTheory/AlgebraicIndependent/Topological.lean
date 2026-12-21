@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
+import TauCeti.FieldTheory.IsAlgClosed.Factor
 
 /-!
 # Topological transcendence degree and topological algebraic independence
@@ -49,6 +50,11 @@ algebraic elements.
   field has infinite transcendence degree.
 * `TauCeti.topologicalTrdeg_eq_zero_iff`: the value is zero if and only if some dense
   intermediate field is algebraic over `K`.
+* `TauCeti.topologicalTrdeg_le_iff_exists_encard_le`: `topologicalTrdeg K L ≤ m` if and only if
+  some set `s` of at most `m` elements has the elements algebraic over `K(s)` dense in `L`.
+* `AlgHom.fieldRange_le_of_dense_setOf_isAlgebraic_adjoin`: if the elements algebraic over
+  `K(s)` are dense in `L`, a continuous `K`-algebra map `f : L →ₐ[K] M` lands in every closed
+  algebraically closed intermediate field of `M` containing `f '' s`.
 * `TauCeti.topologicalTrdeg_le_of_continuous_of_denseRange`: a continuous `K`-algebra map with
   dense range does not increase the invariant; in particular it is invariant under continuous
   `K`-algebra isomorphisms (`ContinuousAlgEquiv.topologicalTrdeg_eq`).
@@ -240,6 +246,63 @@ theorem topologicalTrdeg_eq_zero_iff_surjective [IsAlgClosed K]
     topologicalTrdeg K L = 0 ↔ Function.Surjective (algebraMap K L) := by
   rw [topologicalTrdeg_eq_zero_iff_denseRange, DenseRange, h.dense_iff, Set.range_eq_univ]
 
+/-- The topological transcendence degree is at most `m` if and only if some set `s` of at most `m`
+elements of `L` topologically generates `L` up to algebraic elements: the elements of `L`
+algebraic over the field `K(s)` are dense. A transcendence basis of a dense intermediate field is
+such a set; conversely the elements algebraic over `K(s)` form a dense intermediate field of
+transcendence degree at most `#s`. -/
+theorem topologicalTrdeg_le_iff_exists_encard_le {m : ℕ∞} :
+    topologicalTrdeg K L ≤ m ↔
+      ∃ s : Set L, s.encard ≤ m ∧ Dense {y : L | IsAlgebraic (IntermediateField.adjoin K s) y} := by
+  refine ⟨fun h ↦ ?_, fun ⟨s, hs, hd⟩ ↦ ?_⟩
+  · obtain ⟨A, hA, hm⟩ := topologicalTrdeg_le_iff.mp h
+    obtain ⟨t, ht⟩ := exists_isTranscendenceBasis K A
+    refine ⟨Subtype.val '' t, ?_, hA.mono fun y hy ↦ ?_⟩
+    · rwa [Subtype.val_injective.encard_image, ← Set.toENat_cardinalMk, ht.cardinalMk_eq_trdeg]
+    lift y to A using hy with a
+    -- `a` is algebraic over `K[t]` inside `A`; transport this along the inclusion `A → L`.
+    have ha : IsAlgebraic (Algebra.adjoin K t) a := by
+      have := ht.isAlgebraic
+      rw [Subtype.range_coe] at this
+      exact Algebra.IsAlgebraic.isAlgebraic a
+    -- `K[t] ≃ K[val '' t]` along the injective inclusion, compatibly with `A → L`.
+    let e := Subalgebra.equivMapOfInjective (Algebra.adjoin K t) A.val A.val.injective
+    have := ha.ringHom_of_comp_eq e A.val e.injective
+      (RingHom.ext (Subalgebra.coe_equivMapOfInjective_apply _ _ A.val.injective))
+    rw [← Algebra.adjoin_image] at this
+    exact IntermediateField.isAlgebraic_adjoin_iff.mpr this
+  · -- The elements algebraic over `K(s)` form a dense intermediate field, algebraic over `K(s)`.
+    set B := IntermediateField.adjoin K s
+    have hf : DenseRange ((algebraicClosure B L).val.restrictScalars K) := by
+      simpa [DenseRange, mem_algebraicClosure_iff] using hd
+    refine (topologicalTrdeg_le_of_denseRange _ hf).trans ?_
+    rw [← trdeg_add_eq K B, trdeg_eq_zero (R := B), add_zero]
+    exact (toENat.monotone' (trdeg_adjoin_le s)).trans hs
+
+/-- Let the elements of `L` algebraic over `K(s)` be dense in `L`, and let `f : L →ₐ[K] M` be
+continuous. Then every closed algebraically closed intermediate field `F` of `M` containing
+`f '' s` contains the image of `f`. Indeed `f` maps each element algebraic over `K(s)` to an
+element algebraic over `F`, hence into `F`, and continuity carries the closure along. -/
+theorem _root_.AlgHom.fieldRange_le_of_dense_setOf_isAlgebraic_adjoin {M : Type w} [Field M]
+    [Algebra K M] [TopologicalSpace M] (f : L →ₐ[K] M) (hf : Continuous f) {s : Set L}
+    (hs : Dense {y : L | IsAlgebraic (IntermediateField.adjoin K s) y})
+    {F : IntermediateField K M} [IsAlgClosed F] (hFc : IsClosed (F : Set M))
+    (hsF : f '' s ⊆ F) : f.fieldRange ≤ F := by
+  have hle : IntermediateField.adjoin K s ≤ F.comap f :=
+    IntermediateField.adjoin_le_iff.mpr fun x hx ↦ hsF ⟨x, hx, rfl⟩
+  -- `f` restricts to a field embedding `K(s) → F`, compatible with the inclusions into `L`, `M`.
+  let φ : IntermediateField.adjoin K s →+* F :=
+    (f.toRingHom.comp (algebraMap _ L)).codRestrict F fun x ↦ hle x.property
+  have hA : f '' {y : L | IsAlgebraic (IntermediateField.adjoin K s) y} ⊆ F := by
+    rintro _ ⟨y, hy, rfl⟩
+    -- The compatibility `algebraMap F M ∘ φ = f ∘ algebraMap K(s) L` holds by construction of
+    -- `φ` as a corestriction.
+    obtain ⟨z, hz⟩ := IsAlgClosed.isIntegral_iff_mem_range.mp
+      (hy.ringHom_of_comp_eq φ f φ.injective rfl).isIntegral
+    exact hz ▸ z.property
+  rw [← SetLike.coe_subset_coe, AlgHom.coe_fieldRange]
+  exact (hf.range_subset_closure_image_dense hs).trans (closure_minimal hA hFc)
+
 section Independence
 
 variable (K) in
@@ -299,8 +362,7 @@ theorem IsTopAlgIndependent.algebraicIndependent (hs : IsTopAlgIndependent K s) 
 /-- For the discrete topology, topological algebraic independence is algebraic independence. -/
 theorem isTopAlgIndependent_iff_algebraicIndependent [DiscreteTopology L] :
     IsTopAlgIndependent K s ↔ AlgebraicIndependent K ((↑) : s → L) := by
-  simp [isTopAlgIndependent_iff, algebraicIndependent_iff_forall_transcendental_adjoin,
-    Transcendental]
+  simp [isTopAlgIndependent_iff, algebraicIndependent_iff_forall_transcendental_adjoin]
 
 variable (K L) in
 /-- Temkin's topological independence degree of `L` over `K`: the supremum in `ℕ∞` of the

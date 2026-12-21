@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.LocalSubring
 public import TauCeti.FieldTheory.FunctionField.Place.Approximation
 public import TauCeti.FieldTheory.FunctionField.Place.Degree
 public import TauCeti.FieldTheory.FunctionField.Place.OfValuationSubring
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
 # Existence of places of an algebraic function field
@@ -127,8 +128,7 @@ theorem exists_ord_pos (hF : IsFunctionField k F) {x : F} (hx : Transcendental k
 over the constants has a pole: some place at which its order is negative. -/
 theorem exists_ord_neg (hF : IsFunctionField k F) {x : F} (hx : Transcendental k x) :
     ∃ P : Place k F, P.ord x < 0 := by
-  have hxinv : Transcendental k x⁻¹ := fun h ↦ hx (IsAlgebraic.inv_iff.1 h)
-  obtain ⟨P, hP⟩ := exists_ord_pos hF hxinv
+  obtain ⟨P, hP⟩ := exists_ord_pos hF hx.inv
   exact ⟨P, by rwa [P.ord_inv, neg_pos] at hP⟩
 
 /-- An algebraic function field has at least one place (Stichtenoth, Corollary 1.1.20). -/

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
+import TauCeti.RingTheory.MvPolynomial.Symmetric.PDeriv
 
 /-!
 # The polynomial symmetrizer
@@ -16,7 +18,10 @@ of the descending staircase gives the polynomial symmetrizer, with value one on 
 monomial. The quotient is symmetric and is linear over symmetric polynomials.
 
 This constructs the integral operator appearing in the longest-element formula for polynomial
-Demazure operators. It does not identify it with a product of simple Demazure operators.
+Demazure operators. Its identification with the divided difference of the longest permutation,
+that is with any reduced product of simple Demazure operators, is
+`TauCeti.demazurePerm_revPerm_apply` (and `TauCeti.restrictScalars_demazurePerm_revPerm`) in
+`TauCeti.RingTheory.MvPolynomial.Demazure.Symmetrizer`.
 
 The denominator is the alternant with exponents `n - 1, …, 0`; this chooses the sign convention
 of differences `X i - X j` for `i < j`.
@@ -83,15 +88,8 @@ theorem vandermonde_dvd_antisymmetrization (p : MvPolynomial (Fin n) R) :
     (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i)) ∣ antisymmetrization (Fin n) R p := by
   induction p using MvPolynomial.induction_on' with
   | monomial d r =>
-    rw [antisymmetrization_monomial]
-    apply dvd_mul_of_dvd_right
-    apply vandermonde_dvd_of_forall_dvd
-    intro i j hij
-    apply X_sub_X_dvd_iff.mpr
-    rw [alternant_def, AlgHom.map_det]
-    apply Matrix.det_zero_of_row_eq hij.ne'
-    funext k
-    simp [Function.update_of_ne hij.ne]
+    rw [antisymmetrization_monomial, ← alternant_fin_val_eq_vandermonde]
+    exact dvd_mul_of_dvd_right (alternant_fin_val_dvd_alternant d) _
   | add p q hp hq => simpa using dvd_add hp hq
 
 private theorem staircaseAlternant_dvd (p : MvPolynomial (Fin n) R) :
@@ -160,6 +158,21 @@ theorem _root_.TauCeti.antisymmetrization_mul_of_isSymmetric {a : MvPolynomial �
     antisymmetrization σ R (a * p) = a * antisymmetrization σ R p := by
   simp only [antisymmetrization_apply, map_mul, mul_sum, mul_smul_comm]
   exact sum_congr rfl fun w _ => by rw [ha w]
+
+/-- For a symmetric polynomial `f`, antisymmetrization commutes with the pairing
+`p ↦ ∑ᵢ (Xᵢ ∂ᵢ p) (Xᵢ ∂ᵢ f)` of the Euler operators `Xᵢ ∂ᵢ`. -/
+theorem _root_.TauCeti.antisymmetrization_sum_X_mul_pderiv_mul_of_isSymmetric
+    {f : MvPolynomial σ R} (hf : f.IsSymmetric) (p : MvPolynomial σ R) :
+    antisymmetrization σ R (∑ i, X i * pderiv i p * (X i * pderiv i f)) =
+      ∑ i, X i * pderiv i (antisymmetrization σ R p) * (X i * pderiv i f) := by
+  have key (w : Perm σ) : rename w (∑ i, X i * pderiv i p * (X i * pderiv i f)) =
+      ∑ i, X i * pderiv i (rename w p) * (X i * pderiv i f) := by
+    rw [← Equiv.sum_comp w fun i ↦ X i * pderiv i (rename w p) * (X i * pderiv i f)]
+    simp only [map_sum, map_mul, rename_X, hf.rename_pderiv, pderiv_rename w.injective]
+  simp only [antisymmetrization_apply, key]
+  simp only [Units.smul_def, map_sum, map_zsmul, mul_sum, sum_mul, mul_smul_comm, smul_mul_assoc,
+    smul_sum]
+  exact sum_comm
 
 /-- The polynomial symmetrizer is linear with respect to symmetric polynomial factors. -/
 theorem _root_.TauCeti.symmetrizer_mul_of_isSymmetric {a : MvPolynomial (Fin n) R}

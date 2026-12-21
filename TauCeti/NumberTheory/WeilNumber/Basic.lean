@@ -20,7 +20,9 @@ import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.FieldTheory.AlgebraicClosure
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Weil numbers
@@ -43,6 +45,7 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
 ## Main definitions
 
 * `TauCeti.IsWeilNumber q n α`: `α` is a Weil `q`-number of weight `n`.
+* `TauCeti.weilWeight q α`: the weight of a Weil `q`-number, `0` on other elements.
 
 ## Main results
 
@@ -51,19 +54,38 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
 * `TauCeti.isWeilNumber_iff_forall_norm_apply_eq`: over a field algebraic over `ℚ`, this
   modulus condition at every complex embedding characterizes Weil numbers.
 * `TauCeti.isWeilNumber_map_iff`: field homomorphisms preserve and reflect Weil numbers.
+* `TauCeti.IsWeilNumber.of_aeval_minpoly_eq_zero`, `TauCeti.IsWeilNumber.of_irreducible`: Galois
+  conjugates of a Weil number, over `ℚ` or over any coefficient field, are Weil numbers of the
+  same weight.
+* `TauCeti.isWeilNumber_iff_of_irreducible`: a root of an irreducible polynomial is a Weil number
+  of weight `n` exactly when all its roots in an algebraically closed field are.
 * `TauCeti.IsWeilNumber.of_aeval_eq_zero`: a root of a nonzero rational polynomial all of whose
   complex roots have absolute value `q ^ (n / 2)` is a Weil `q`-number of weight `n`.
 * `TauCeti.IsWeilNumber.ne_zero`, `TauCeti.IsWeilNumber.unique`: a Weil number is nonzero and
   its weight is unique.
-* `TauCeti.IsWeilNumber.mul`, `TauCeti.IsWeilNumber.inv`, `TauCeti.IsWeilNumber.zpow`: weights
-  add under products and are negated by inverses.
+* `TauCeti.IsWeilNumber.mul`, `TauCeti.IsWeilNumber.inv`, `TauCeti.IsWeilNumber.zpow`,
+  `TauCeti.IsWeilNumber.multiset_prod`: weights add under products and are negated by inverses.
+* `TauCeti.isWeilNumber_ratCast_iff`: a rational number `r` is a Weil `q`-number of weight `n`
+  exactly when `1 < q` and `|r| = q ^ (n / 2)`.
 * `TauCeti.isWeilNumber_inv_iff`: `α⁻¹` is a Weil `q`-number of weight `n` if and only if `α` is
   one of weight `-n`.
 * `TauCeti.IsWeilNumber.conj_apply`: the complex conjugate of `σ α` is `q ^ n / σ α`.
 * `TauCeti.isWeilNumber_pow_iff`: `α` is a Weil `q`-number of weight `n` if and only if `α ^ r`
   is a Weil `q ^ r`-number of weight `n`, for `r ≠ 0` and `0 ≤ q`.
+* `TauCeti.IsWeilNumber.weilWeight_eq`: a Weil number of weight `n` has weight `n`;
+  `TauCeti.weilWeight_inv`, `TauCeti.weilWeight_mul`, `TauCeti.weilWeight_pow`: the weight is
+  negated by inverses, additive on products of Weil numbers, and unchanged by passing from `α`
+  and `q` to `α ^ r` and `q ^ r`.
 * `TauCeti.norm_eq_sqrt_of_sq_sub_mul_add_eq_zero`: a complex root of `X² - t X + q` with `t`
   real and `t² ≤ 4 q` has absolute value `√q`.
+* `TauCeti.norm_eq_one_or_eq_of_sq_sub_mul_add_eq_zero`: for `0 ≤ q` and `|t| = q + 1`, every
+  complex root of `X² - t X + q` has modulus `1` or `q`.
+* `TauCeti.exists_sq_sub_mul_add_eq_zero_of_two_mul_sqrt_lt`: for `1 < q` and
+  `2 √q < |t| < q + 1`, the same quadratic has a real root `z` with `√q < |z| < q`.
+* `TauCeti.norm_eq_sqrt_of_im_add_div_eq_zero`: for `0 ≤ q` and `z ≠ 0`, if `z + q / z` is a real
+  number in `[-2 √q, 2 √q]`, then `‖z‖ = √q`.
+* `TauCeti.im_eq_zero_and_abs_re_le_of_forall_norm_eq_sqrt`: conversely, if every complex root of
+  `X² - u X + q` has absolute value `√q`, then `u` is real in `[-2 √q, 2 √q]`.
 
 The file closes with the basic examples: the roots of `X² - X + 2` are Weil `2`-numbers of
 weight `1`, roots of unity have weight `0`, `1 + √2` is a Weil number for no `q` and no weight
@@ -160,6 +182,41 @@ theorem isWeilNumber_map_iff {F : Type*} [FunLike F K L] [RingHomClass F K L] (f
     isIntegral_algHom_iff (f : K →+* L).toRatAlgHom (f : K →+* L).injective
   rw [isWeilNumber_iff, isWeilNumber_iff, hmin, hint]
 
+/-- A root, in any field of characteristic zero, of the minimal polynomial over `ℚ` of a Weil
+`q`-number of weight `n` is a Weil `q`-number of weight `n`: Galois conjugates of a Weil number
+are Weil numbers of the same weight. -/
+theorem IsWeilNumber.of_aeval_minpoly_eq_zero (h : IsWeilNumber q n α) {β : L}
+    (hβ : aeval β (minpoly ℚ α) = 0) : IsWeilNumber q n β :=
+  of_aeval_eq_zero h.one_lt (minpoly.ne_zero h.isIntegral) hβ h.norm_eq_of_mem_aroots
+
+/-- Let `p` be an irreducible polynomial over a field `E`. If a root of `p` in a field over `E` is
+a Weil `q`-number of weight `n`, then so is every root of `p` in every field over `E`: two such
+roots are conjugate over `E`, hence over `ℚ`. -/
+theorem IsWeilNumber.of_irreducible {E : Type*} [Field E] [Algebra E K] [Algebra E L] {p : E[X]}
+    (hp : Irreducible p) (hα : aeval α p = 0) (h : IsWeilNumber q n α) {β : L}
+    (hβ : aeval β p = 0) : IsWeilNumber q n β := by
+  -- `E` embeds into `K`, so it has characteristic zero and is an algebra over `ℚ`.
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ K).injective
+  have : CharZero E := RingHom.charZero (algebraMap E K)
+  have hQ : aeval α ((minpoly ℚ α).map (algebraMap ℚ E)) = 0 := by
+    rw [aeval_map_algebraMap, minpoly.aeval]
+  have hdvd : p ∣ (minpoly ℚ α).map (algebraMap ℚ E) :=
+    (dvd_mul_right p _).trans ((minpoly.eq_of_irreducible hp hα).symm ▸ minpoly.dvd E α hQ)
+  refine h.of_aeval_minpoly_eq_zero ?_
+  rw [← aeval_map_algebraMap E]
+  exact aeval_eq_zero_of_dvd_aeval_eq_zero hdvd hβ
+
+/-- Let `p` be an irreducible polynomial over a field `E` and `L` an algebraically closed field
+over `E`. A root of `p` in a field over `E` is a Weil `q`-number of weight `n` exactly when every
+root of `p` in `L` is. -/
+theorem isWeilNumber_iff_of_irreducible {E : Type*} [Field E] [Algebra E K] [Algebra E L]
+    [IsAlgClosed L] {p : E[X]} (hp : Irreducible p) (hα : α ∈ p.aroots K) :
+    IsWeilNumber q n α ↔ ∀ γ ∈ p.aroots L, IsWeilNumber q n γ := by
+  have hα' := (mem_aroots.1 hα).2
+  refine ⟨fun h γ hγ ↦ h.of_irreducible hp hα' (mem_aroots.1 hγ).2, fun h ↦ ?_⟩
+  obtain ⟨γ, hγ⟩ := exists_mem_aroots_of_degree_pos (Ω := L) (degree_pos_of_irreducible hp)
+  exact (h γ hγ).of_irreducible hp (mem_aroots.1 hγ).2 hα'
+
 /-- Over a field algebraic over `ℚ`, an element is a Weil `q`-number of weight `n` if and only
 if `1 < q` and every field embedding into `ℂ` sends it to a complex number of absolute value
 `q ^ (n / 2)`. -/
@@ -248,6 +305,18 @@ theorem zpow (h : IsWeilNumber q n α) (k : ℤ) : IsWeilNumber q (k * n) (α ^ 
       rw [Int.negSucc_eq]; push_cast; ring]
     exact (h.pow (k + 1)).inv
 
+/-- For `q > 1`, the product of a multiset `s` of Weil `q`-numbers of weight `n` is a Weil
+`q`-number of weight `card s * n`. The hypothesis `1 < q` is only needed for the empty product
+`1`. -/
+theorem multiset_prod {s : Multiset K} (hq : 1 < q) (hs : ∀ α ∈ s, IsWeilNumber q n α) :
+    IsWeilNumber q (Multiset.card s * n) s.prod := by
+  induction s using Multiset.induction_on with
+  | empty => simpa using isWeilNumber_one hq
+  | cons a s ih =>
+    rw [Multiset.prod_cons, Multiset.card_cons, Nat.cast_succ, add_one_mul, add_comm]
+    exact (hs a (Multiset.mem_cons_self a s)).mul
+      (ih fun α hα ↦ hs α (Multiset.mem_cons_of_mem hα))
+
 /-- The complex conjugate of the image of a Weil `q`-number `α` of weight `n` under a field
 embedding `σ` into `ℂ` is `q ^ n / σ α`. -/
 theorem conj_apply (h : IsWeilNumber q n α) (σ : K →+* ℂ) :
@@ -280,13 +349,18 @@ of weight `-n`. -/
 theorem isWeilNumber_inv_iff : IsWeilNumber q n α⁻¹ ↔ IsWeilNumber q (-n) α :=
   ⟨fun h ↦ by simpa only [inv_inv] using h.inv, fun h ↦ by simpa only [neg_neg] using h.inv⟩
 
+/-- A rational number `r` is a Weil `q`-number of weight `n` exactly when `1 < q` and
+`|r| = q ^ (n / 2)`: its only conjugate is `r` itself. -/
+theorem isWeilNumber_ratCast_iff {r : ℚ} :
+    IsWeilNumber q n (r : K) ↔ 1 < q ∧ |(r : ℝ)| = q ^ ((n : ℝ) / 2) := by
+  rw [← map_ratCast (algebraMap ℚ K), isWeilNumber_map_iff, isWeilNumber_iff_forall_norm_apply_eq]
+  refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h σ ↦ ?_⟩
+  · simpa using h (Rat.castHom ℂ)
+  · simpa using h
+
 /-- A rational number `q > 1` is a Weil `q`-number of weight `2`. -/
-theorem isWeilNumber_ratCast {q : ℚ} (hq : 1 < q) : IsWeilNumber (q : ℝ) 2 (q : K) := by
-  refine IsWeilNumber.of_aeval_eq_zero (P := X - C q) (by exact_mod_cast hq) (X_sub_C_ne_zero q)
-    (by simp) fun z hz ↦ ?_
-  rw [aroots_X_sub_C, Multiset.mem_singleton] at hz
-  rw [hz, eq_ratCast, Complex.norm_ratCast]
-  norm_num [(zero_lt_one.trans hq).le]
+theorem isWeilNumber_ratCast {q : ℚ} (hq : 1 < q) : IsWeilNumber (q : ℝ) 2 (q : K) :=
+  isWeilNumber_ratCast_iff.mpr ⟨by exact_mod_cast hq, by norm_num [(zero_lt_one.trans hq).le]⟩
 
 /-- If `q > 1` is rational, then `q ^ k` is a Weil `q`-number of weight `2 * k` for every integer
 `k`. -/
@@ -310,6 +384,86 @@ theorem isWeilNumber_pow_iff {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
   · exact iff_of_false (fun h ↦ hα (IsIntegral.of_pow (Nat.pos_of_ne_zero hr) h.isIntegral))
       fun h ↦ hα h.isIntegral
 
+/-! ### The weight of a Weil number -/
+
+section WeilWeight
+
+open Classical in
+/-- The *weight* of a Weil `q`-number `α`: the unique integer `n` such that `α` is a Weil
+`q`-number of weight `n` (`TauCeti.IsWeilNumber.unique`). It is `0` when `α` is not a Weil
+`q`-number of any weight. -/
+noncomputable def weilWeight (q : ℝ) (α : K) : ℤ :=
+  if h : ∃ n : ℤ, IsWeilNumber q n α then h.choose else 0
+
+/-- A Weil `q`-number of weight `n` has weight `n`. -/
+theorem IsWeilNumber.weilWeight_eq (h : IsWeilNumber q n α) : weilWeight q α = n := by
+  have h' : ∃ m : ℤ, IsWeilNumber q m α := ⟨n, h⟩
+  rw [weilWeight]
+  split_ifs
+  exact h'.choose_spec.unique h
+
+/-- An element that is not a Weil `q`-number of any weight has weight `0`. -/
+theorem weilWeight_eq_zero_of_not_exists (h : ¬∃ n : ℤ, IsWeilNumber q n α) :
+    weilWeight q α = 0 := by
+  rw [weilWeight]
+  split_ifs
+  rfl
+
+/-- An element is a Weil `q`-number of its weight exactly when it is a Weil `q`-number of some
+weight. -/
+theorem isWeilNumber_weilWeight_iff :
+    IsWeilNumber q (weilWeight q α) α ↔ ∃ n : ℤ, IsWeilNumber q n α :=
+  ⟨fun h ↦ ⟨_, h⟩, fun ⟨_, h⟩ ↦ h.weilWeight_eq ▸ h⟩
+
+/-- For an element that is a Weil `q`-number of some weight, being a Weil `q`-number of weight
+`n` means having weight `n`. -/
+theorem isWeilNumber_iff_weilWeight_eq (h : ∃ m : ℤ, IsWeilNumber q m α) :
+    IsWeilNumber q n α ↔ weilWeight q α = n :=
+  ⟨IsWeilNumber.weilWeight_eq, fun h' ↦ h' ▸ isWeilNumber_weilWeight_iff.mpr h⟩
+
+/-- The weight is invariant under field homomorphisms. -/
+@[simp]
+theorem weilWeight_map {F : Type*} [FunLike F K L] [RingHomClass F K L] (f : F) :
+    weilWeight q (f α) = weilWeight q α := by
+  by_cases h : ∃ n : ℤ, IsWeilNumber q n α
+  · obtain ⟨n, hn⟩ := h
+    rw [hn.weilWeight_eq, ((isWeilNumber_map_iff f).mpr hn).weilWeight_eq]
+  · rw [weilWeight_eq_zero_of_not_exists h, weilWeight_eq_zero_of_not_exists]
+    simpa only [isWeilNumber_map_iff] using h
+
+/-- Relative to `q ≤ 1` there are no Weil `q`-numbers, so every weight is `0`. -/
+theorem weilWeight_of_le_one (hq : q ≤ 1) (α : K) : weilWeight q α = 0 :=
+  weilWeight_eq_zero_of_not_exists fun ⟨_, h⟩ ↦ hq.not_gt h.one_lt
+
+/-- The weight of `α⁻¹` is the negative of the weight of `α`. -/
+@[simp]
+theorem weilWeight_inv (α : K) : weilWeight q α⁻¹ = -weilWeight q α := by
+  by_cases h : ∃ n : ℤ, IsWeilNumber q n α
+  · obtain ⟨n, hn⟩ := h
+    rw [hn.weilWeight_eq, hn.inv.weilWeight_eq]
+  · rw [weilWeight_eq_zero_of_not_exists h, weilWeight_eq_zero_of_not_exists, neg_zero]
+    rintro ⟨n, hn⟩
+    exact h ⟨-n, isWeilNumber_inv_iff.mp hn⟩
+
+/-- The weight of a product of Weil `q`-numbers is the sum of their weights. -/
+theorem weilWeight_mul (hα : ∃ n : ℤ, IsWeilNumber q n α) (hβ : ∃ n : ℤ, IsWeilNumber q n β) :
+    weilWeight q (α * β) = weilWeight q α + weilWeight q β := by
+  obtain ⟨n, hn⟩ := hα
+  obtain ⟨m, hm⟩ := hβ
+  rw [hn.weilWeight_eq, hm.weilWeight_eq, (hn.mul hm).weilWeight_eq]
+
+/-- The weight of `α ^ r` relative to `q ^ r` is the weight of `α` relative to `q`, for `r ≠ 0`
+and `0 ≤ q`. -/
+theorem weilWeight_pow {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) (α : K) :
+    weilWeight (q ^ r) (α ^ r) = weilWeight q α := by
+  by_cases h : ∃ n : ℤ, IsWeilNumber q n α
+  · obtain ⟨n, hn⟩ := h
+    rw [hn.weilWeight_eq, ((isWeilNumber_pow_iff hr hq).mpr hn).weilWeight_eq]
+  · rw [weilWeight_eq_zero_of_not_exists h, weilWeight_eq_zero_of_not_exists]
+    simpa only [isWeilNumber_pow_iff hr hq] using h
+
+end WeilWeight
+
 /-- A complex root of `X² - t X + q` with `t` real and `t² ≤ 4 q` has absolute value `√q`. -/
 theorem norm_eq_sqrt_of_sq_sub_mul_add_eq_zero {z : ℂ} {t : ℝ} (ht : t ^ 2 ≤ 4 * q)
     (hz : z ^ 2 - t * z + q = 0) : ‖z‖ = √q := by
@@ -329,6 +483,75 @@ theorem norm_eq_sqrt_of_sq_sub_mul_add_eq_zero {z : ℂ} {t : ℝ} (ht : t ^ 2 �
       subst hx
       linear_combination -hre
   rw [Complex.norm_def, hnorm]
+
+/-- A complex root of `X² - t X + q` with `0 ≤ q` and `|t| = q + 1` has absolute value `1`
+or `q`. -/
+theorem norm_eq_one_or_eq_of_sq_sub_mul_add_eq_zero (hq : 0 ≤ q) {z : ℂ} {t : ℝ}
+    (ht : |t| = q + 1) (hz : z ^ 2 - t * z + q = 0) : ‖z‖ = 1 ∨ ‖z‖ = q := by
+  -- `X² ∓ (q + 1) X + q = (X ∓ 1) (X ∓ q)`
+  rcases eq_or_eq_neg_of_abs_eq ht with rfl | rfl
+  · have h : (z - 1) * (z - q) = 0 := by push_cast at hz ⊢; linear_combination hz
+    rcases mul_eq_zero.1 h with h | h <;> simp [sub_eq_zero.1 h, abs_of_nonneg hq]
+  · have h : (z + 1) * (z + q) = 0 := by push_cast at hz ⊢; linear_combination hz
+    rcases mul_eq_zero.1 h with h | h <;> simp [eq_neg_of_add_eq_zero_left h, abs_of_nonneg hq]
+
+/-- If `1 < q` and `2 √q < |t| < q + 1`, then `X² - t X + q` has a real root `z` with
+`√q < |z| < q`. -/
+theorem exists_sq_sub_mul_add_eq_zero_of_two_mul_sqrt_lt (hq : 1 < q) {t : ℝ}
+    (hlo : 2 * √q < |t|) (hhi : |t| < q + 1) :
+    ∃ z : ℝ, z ^ 2 - t * z + q = 0 ∧ √q < |z| ∧ |z| < q := by
+  have hq0 : 0 < q := zero_lt_one.trans hq
+  -- the larger root `(|t| + √(t² - 4 q)) / 2` of `X² - |t| X + q` lies in `(√q, q)`
+  obtain ⟨z, hz, hlo', hhi'⟩ : ∃ z : ℝ, z ^ 2 - |t| * z + q = 0 ∧ √q < z ∧ z < q := by
+    have hd := Real.sq_sqrt (by nlinarith [Real.sq_sqrt hq0.le, Real.sqrt_nonneg q] :
+      0 ≤ |t| ^ 2 - 4 * q)
+    have hlt : √(|t| ^ 2 - 4 * q) < 2 * q - |t| :=
+      (Real.sqrt_lt' (by linarith)).2 (by nlinarith [mul_pos hq0 (sub_pos.2 hhi)])
+    exact ⟨(|t| + √(|t| ^ 2 - 4 * q)) / 2, by linear_combination hd / 4,
+      by linarith [Real.sqrt_nonneg (|t| ^ 2 - 4 * q)], by linarith⟩
+  have hz0 : |z| = z := abs_of_pos ((Real.sqrt_nonneg q).trans_lt hlo')
+  rcases abs_choice t with ht | ht
+  · refine ⟨z, by rwa [ht] at hz, ?_, ?_⟩ <;> rwa [hz0]
+  · refine ⟨-z, by rw [ht] at hz; linear_combination hz, ?_, ?_⟩ <;> rwa [abs_neg, hz0]
+
+/-- A nonzero complex number `z` such that `z + q / z` is a real number in `[-2 √q, 2 √q]` has
+absolute value `√q`, for `0 ≤ q`. -/
+theorem norm_eq_sqrt_of_im_add_div_eq_zero (hq : 0 ≤ q) {z : ℂ} (hz : z ≠ 0)
+    (him : (z + q / z).im = 0) (hre : |(z + q / z).re| ≤ 2 * √q) : ‖z‖ = √q := by
+  -- `z` is a root of `X ^ 2 - t X + q` with `t = Re (z + q / z)` and `t ^ 2 ≤ 4 q`
+  set t := (z + q / z).re
+  have ht : (t : ℂ) = z + q / z := Complex.ext (Complex.ofReal_re _) (by simp [him])
+  refine norm_eq_sqrt_of_sq_sub_mul_add_eq_zero ((Real.abs_le_two_mul_sqrt_iff hq).1 hre) ?_
+  rw [ht]
+  field_simp
+  ring
+
+open ComplexConjugate in
+/-- If every complex root of `X² - u X + q` has absolute value `√q`, then `u` is a real number
+in `[-2 √q, 2 √q]`. This is the converse of `norm_eq_sqrt_of_sq_sub_mul_add_eq_zero`. -/
+theorem im_eq_zero_and_abs_re_le_of_forall_norm_eq_sqrt {u : ℂ}
+    (h : ∀ z : ℂ, z ^ 2 - u * z + q = 0 → ‖z‖ = √q) : u.im = 0 ∧ |u.re| ≤ 2 * √q := by
+  obtain ⟨z, hz⟩ := exists_quadratic_eq_zero (a := (1 : ℂ)) (b := -u) (c := q) one_ne_zero
+    (IsAlgClosed.isSquare _)
+  replace hz : z ^ 2 - u * z + q = 0 := by linear_combination hz
+  rcases eq_or_ne z 0 with rfl | hz0
+  · -- then `q = 0`, so `u` itself is a root, of absolute value `√0 = 0`
+    have hq : q = 0 := by exact_mod_cast (by simpa using hz : (q : ℂ) = 0)
+    have hu : u = 0 := norm_eq_zero.1 <| by
+      rw [h u (by rw [hq, Complex.ofReal_zero]; ring), hq, Real.sqrt_zero]
+    simp [hu]
+  -- otherwise `q > 0`, and `z * conj z = q` with `u * z = z ^ 2 + q` gives `u = z + conj z`
+  have hq : 0 ≤ q := by
+    by_contra! hq
+    exact hz0 (norm_eq_zero.1 (by rw [h z hz, Real.sqrt_eq_zero_of_nonpos hq.le]))
+  have hnorm : Complex.normSq z = q := by
+    rw [← Complex.sq_norm, h z hz, Real.sq_sqrt hq]
+  have hu : u = z + conj z := by
+    apply mul_right_cancel₀ hz0
+    rw [add_mul, mul_comm (conj z), Complex.mul_conj, hnorm]
+    linear_combination -hz
+  rw [hu, Complex.add_conj, Complex.ofReal_im, Complex.ofReal_re, abs_mul, abs_two, ← h z hz]
+  exact ⟨rfl, mul_le_mul_of_nonneg_left (Complex.abs_re_le_norm z) zero_le_two⟩
 
 /-! ### Examples -/
 

@@ -38,8 +38,12 @@ A locally bijective morphism of sheaves is an isomorphism.
 * `Comodule.fppfHomogeneousQuotientToProjectiveOrbitPoints`: the orbit map descended to `G/N`.
 * `Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints`: **`G/N` is represented by the
   projective orbit scheme.**
+* `Comodule.fppfHomogeneousQuotientIsoLineOrbitPoints`: the quotient by the stabilizer of a line
+  `k ∙ m` is represented by the orbit scheme of `[m]`.
 * `HopfIdeal.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints`: every closed subgroup
   has a projective orbit representing its homogeneous quotient.
+* `HopfIdeal.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints_and_mem_iff`:
+  moreover the stabilizer of the line of that orbit is `N` on rational points.
 * `Comodule.mem_quotientPointsSubgroup_iff_projectiveOrbitMap_kernelPoint_eq`: for such a vector,
   the rational points of `N` are the stabilizer of the base point of the orbit.
 
@@ -229,6 +233,28 @@ theorem fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom [_root_.IsReduced H]
 
 end Descent
 
+/-- **The orbit of a line is the homogeneous space of its stabilizer.** For a reduced affine group
+`G` of finite type over an algebraically closed field and a unimodular vector `m`, the fppf
+homogeneous quotient `G / Stab_G(k ∙ m)` is isomorphic to the sheaf of points of the projective
+orbit scheme of `[m]`. -/
+noncomputable def fppfHomogeneousQuotientIsoLineOrbitPoints [_root_.IsReduced H] (m : M)
+    (hm : Module.IsUnimodular k m) :
+    CommHopfAlgCat.fppfHomogeneousQuotient H ((k ∙ m).stabilizerHopfIdeal H) ≅
+      projectiveOrbitPointsSheaf (H := H) m hm :=
+  fppfHomogeneousQuotientIsoProjectiveOrbitPoints _ m hm
+    (coset_stabilizerHopfIdeal_span_singleton_eq_iff_exists_units_matrixCoefficient m hm)
+
+/-- The representing isomorphism for the stabilizer of a line restricts to the orbit map along
+the projection `G ⟶ G / Stab_G(k ∙ m)`. -/
+@[reassoc (attr := simp)]
+theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoLineOrbitPoints_hom
+    [_root_.IsReduced H] (m : M) (hm : Module.IsUnimodular k m) :
+    CommHopfAlgCat.fppfHomogeneousQuotientProjection H ((k ∙ m).stabilizerHopfIdeal H) ≫
+        (fppfHomogeneousQuotientIsoLineOrbitPoints m hm).hom.hom =
+      toProjectiveOrbitPoints m hm :=
+  fppfHomogeneousQuotientProjection_comp_toProjectiveOrbitPoints _ m hm
+    (coset_stabilizerHopfIdeal_span_singleton_eq_iff_exists_units_matrixCoefficient m hm)
+
 omit [IsAlgClosed k] [Algebra.FiniteType k H] in
 /-- If the matrix coefficients at `m` detect the left cosets of the rational points of the closed
 subgroup `N`, then the rational points of `N` are exactly the stabilizer of the base point `[m]`
@@ -260,6 +286,33 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k
 
 attribute [local instance] Comodule.exteriorPower
 
+/-- **Homogeneous quotients are representable by an orbit with stabilizer `N`.** For every
+closed subgroup `N` of a reduced affine group `G` of finite type over an algebraically closed
+field, there are a finite-dimensional representation of `G` and a line in it whose projective
+orbit scheme represents the fppf homogeneous quotient `G/N`, and whose stabilizer on rational
+points is exactly the group of rational points of `N`. -/
+theorem exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints_and_mem_iff
+    (I : HopfIdeal k H) :
+    ∃ (M : Type u) (_ : AddCommGroup M) (_ : Module k M) (_ : Comodule k H M)
+      (_ : Module.Finite k M) (m : M) (hm : Module.IsUnimodular k m),
+      Nonempty (CommHopfAlgCat.fppfHomogeneousQuotient H I ≅
+        Comodule.projectiveOrbitPointsSheaf (H := H) m hm) ∧
+      ∀ a : WithConv (H →ₐ[k] k),
+        a ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k k) ↔
+          Comodule.projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint a.ofConv) =
+            Comodule.projectiveOrbitMap (H := H) m hm
+              (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H)) := by
+  have := Algebra.FiniteType.isNoetherianRing k H
+  obtain ⟨V, n, hV, m, hm, hcoset⟩ :=
+    I.exists_finite_subcomodule_exteriorPower_coset_matrixCoefficient.{u, u, u}
+      (IsNoetherian.noetherian I.toIdeal)
+  let : Module.Finite k V := hV
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
+  exact ⟨⋀[k]^n V, inferInstance, inferInstance, inferInstance, inferInstance, m, hm,
+    ⟨Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m hm hcoset⟩,
+    Comodule.mem_quotientPointsSubgroup_iff_projectiveOrbitMap_kernelPoint_eq hm
+      (hcoset (CommAlgCat.of k k))⟩
+
 /-- **Homogeneous quotients are representable.** For every closed subgroup `N` of a reduced
 affine group `G` of finite type over an algebraically closed field, there are a
 finite-dimensional representation of `G` and a line in it whose projective orbit scheme
@@ -269,13 +322,8 @@ theorem exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints (I : HopfIdeal 
       (_ : Module.Finite k M) (m : M) (hm : Module.IsUnimodular k m),
       Nonempty (CommHopfAlgCat.fppfHomogeneousQuotient H I ≅
         Comodule.projectiveOrbitPointsSheaf (H := H) m hm) := by
-  have := Algebra.FiniteType.isNoetherianRing k H
-  obtain ⟨V, n, hV, m, hm, hcoset⟩ :=
-    I.exists_finite_subcomodule_exteriorPower_coset_matrixCoefficient.{u, u, u}
-      (IsNoetherian.noetherian I.toIdeal)
-  let : Module.Finite k V := hV
-  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
-  exact ⟨⋀[k]^n V, inferInstance, inferInstance, inferInstance, inferInstance, m, hm,
-    ⟨Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m hm hcoset⟩⟩
+  obtain ⟨M, _, _, _, _, m, hm, e, -⟩ :=
+    I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints_and_mem_iff
+  exact ⟨M, _, _, _, _, m, hm, e⟩
 
 end TauCeti.HopfIdeal

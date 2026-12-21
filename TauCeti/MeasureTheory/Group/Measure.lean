@@ -63,12 +63,17 @@ compact.
 * `Measure.measure_inter_addSubgroup_eq_zero_of_encard_le`: if `x + w j ∈ Z` holds for at most
   `D` indices `j`, for every `x`, where the translations `w j` range over infinitely many indices
   in a subgroup `H` of finite measure, then `Z ∩ H` is null.
+* `Measure.measure_sub_pair_add_measure_inter_vadd`: for a translation-invariant measure and a
+  measurable set `K`, `μ(K − {x, y}) + μ(K ∩ (K + (x − y))) = 2 μ(K)`.
 * `Measure.isProbabilityMeasure_inv`, `Measure.isProbabilityMeasure_neg`: the inverse and the
   negation of a probability measure are probability measures.
 * `Measure.map_inv_comp`, `Measure.map_neg_comp`: composing a pushforward from the inverted or
   negated measure with inversion or negation recovers the original pushforward.
 * `Measure.ae_inv_mem_preimage`, `Measure.ae_neg_mem_preimage`: a full-mass set reflects to a
   full-mass set for the inverted or negated measure.
+* `Measure.aemeasurable_inv`, `Measure.aemeasurable_neg`: on a `MeasurableSingletonClass`, an
+  inversion- or negation-invariant measure makes inversion or negation almost everywhere measurable
+  without requiring `MeasurableInv` or `MeasurableNeg`.
 * `Measure.isInvInvariant_restrict`, `Measure.isNegInvariant_restrict`,
   `Measure.isInvInvariant_withDensity`, `Measure.isNegInvariant_withDensity`: restriction to a
   symmetric set and an even density preserve inversion or negation invariance.
@@ -76,7 +81,8 @@ compact.
   set invariant up to null sets under left translations preserves left invariance.
 * `Measure.measurePreserving_div_left_restrict`, `Measure.measurePreserving_sub_left_restrict`:
   for a left- and inversion-invariant measure, `x ↦ g / x` (or the point reflection `x ↦ g - x`)
-  preserves the restriction of the measure to a set that it maps onto itself.
+  carries the restriction of the measure to a set `t` to its restriction to the image `s` of `t`;
+  for `s = t` it preserves the restriction.
 * `Measure.isMulLeftInvariant_comap`, `Measure.isAddLeftInvariant_comap`,
   `Measure.isMulRightInvariant_comap`, `Measure.isAddRightInvariant_comap`: the pullback of a
   left- or right-invariant measure along a group homomorphism is left- or right-invariant, without
@@ -85,15 +91,31 @@ compact.
   `Measure.isMulRightInvariant_comap_subtype`, `Measure.isAddRightInvariant_comap_subtype`: the
   instances for the pullback of an invariant measure to a subgroup, without measurability
   hypotheses on the subgroup.
-* `Measure.isMulRightInvariant_map`, `Measure.isAddRightInvariant_map`: the push-forward of a
+* `Measure.isMulRightInvariant_of_isInvInvariant`, `Measure.isAddRightInvariant_of_isNegInvariant`:
+  a left- and inversion-invariant measure is right-invariant.
+* `Measure.smulInvariantMeasure_of_isScalarTower`, `Measure.vaddInvariantMeasure_of_vaddAssocClass`:
+  a left-invariant measure on `G` is invariant under every action on `G` by left translations, that
+  is with `[IsScalarTower H G G]`.
+* `Measure.isMulRightInvariant_map`, `Measure.isAddRightInvariant_map`,
+  `Measure.isMulRightInvariant_map_of_aemeasurable`,
+  `Measure.isAddRightInvariant_map_of_aemeasurable`,
+  `Measure.isMulRightInvariant_map_of_measurableSingletonClass`,
+  `Measure.isAddRightInvariant_map_of_measurableSingletonClass`: the push-forward of a
   right-invariant measure along a surjective measurable homomorphism is right-invariant.
+* `Measure.isInvInvariant_map`, `Measure.isNegInvariant_map`: the push-forward of an
+  inversion-invariant measure along an almost everywhere measurable homomorphism is
+  inversion-invariant (adapted from the inversion-invariance instance for `volume.map embedH` in
+  `grh/src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean` of `grh-lean`,
+  https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC).
 * `Subgroup.measure_eq_inv_index`, `AddSubgroup.measure_eq_inv_index`: a left-invariant
   probability measure gives mass `n⁻¹` to a measurable subgroup of finite index `n`.
 * `Subgroup.relIndex_mul_measure_of_le`, `AddSubgroup.relIndex_mul_measure_of_le`:
   `[K : H] · μ(H) = μ(K)` for measurable `H ≤ K` of finite relative index and left-invariant `μ`.
-* `Subgroup.relIndex_mul_measure_inf`, `Subgroup.measure_inf_eq_inv_relIndex`: for `K` compact and
-  `H` open in a topological group, `[K : H ∩ K] · μ(H ∩ K) = μ(K)` for a left-invariant `μ`, so
-  `μ(H ∩ K) = [K : H ∩ K]⁻¹` when `μ(K) = 1`.
+* `Subgroup.relIndex_mul_measure_inf`, `AddSubgroup.relIndex_mul_measure_inf`,
+  `Subgroup.measure_inf_eq_inv_relIndex`, `AddSubgroup.measure_inf_eq_inv_relIndex`: for `K`
+  compact and `H` open in a topological group, `[K : H ∩ K] · μ(H ∩ K) = μ(K)` for a left-invariant
+  `μ`, so `μ(H ∩ K) = [K : H ∩ K]⁻¹` when `μ(K) = 1`.
 * `Subgroup.isOpen_of_haar_pos_ne_top`, `AddSubgroup.isOpen_of_addHaar_pos_ne_top`: a measurable
   subgroup of positive finite Haar measure in a locally compact group is open (Steinhaus).
 * `Measure.isMulLeftInvariant_volume_prod`, `Measure.isAddLeftInvariant_volume_prod`,
@@ -130,6 +152,9 @@ compact.
   weakly locally compact group, the complement of a relatively compact set, such as a bounded set
   in a proper metric group, has infinite mass for a left-invariant measure that is positive on
   open sets.
+* `Measure.measure_mul_mem_le_preimage_mul_inv` gives a uniform bound for a right invariant
+  measure on a subgroup `U`. For every `g`, the set of elements `u` of `U` with `u * g ∈ K`
+  has measure at most that of the elements of `U` in `K * K⁻¹`.
 -/
 
 public section
@@ -219,6 +244,33 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
+/-- Right multiplication by a product pushes a measure forward in two steps. -/
+theorem map_mul_right_mul {G : Type*} [Semigroup G] [MeasurableSpace G] [MeasurableMul G]
+    (μ : Measure G) (a b : G) : μ.map (· * (a * b)) = (μ.map (· * a)).map (· * b) := by
+  rw [Measure.map_map (measurable_mul_const _) (measurable_mul_const _)]
+  simp only [Function.comp_def, mul_assoc]
+
+/-- For a measure `μ` invariant under translation and a measurable set `K`, the measure of
+`K − {x, y} = (K − x) ∪ (K − y)` and that of the overlap `K ∩ (K + (x − y))` add up to
+`2 μ(K)`: inclusion–exclusion for the two translates of `K`. -/
+theorem measure_sub_pair_add_measure_inter_vadd {E : Type*}
+    [MeasurableSpace E] [AddCommGroup E] [MeasurableAdd E] (μ : Measure E)
+    [μ.IsAddLeftInvariant] {K : Set E} (hK : MeasurableSet K) (x y : E) :
+    μ (K - {x, y}) + μ (K ∩ ((x - y) +ᵥ K)) = 2 * μ K := by
+  have hpair : K - {x, y} = (-x +ᵥ K) ∪ (-y +ᵥ K) := by
+    ext z
+    simp only [Set.mem_sub, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_union,
+      Set.mem_vadd_set, vadd_eq_add]
+    constructor
+    · rintro ⟨k, hk, b, rfl | rfl, rfl⟩
+      exacts [Or.inl ⟨k, hk, by abel⟩, Or.inr ⟨k, hk, by abel⟩]
+    · rintro (⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩)
+      exacts [⟨k, hk, x, Or.inl rfl, by abel⟩, ⟨k, hk, y, Or.inr rfl, by abel⟩]
+  have hinter : (-x +ᵥ K) ∩ (-y +ᵥ K) = -x +ᵥ (K ∩ ((x - y) +ᵥ K)) := by
+    rw [Set.vadd_set_inter, vadd_vadd, show -x + (x - y) = -y by abel]
+  rw [hpair, ← measure_vadd μ (-x) (K ∩ _), ← hinter,
+    measure_union_add_inter _ (hK.const_vadd _), measure_vadd, measure_vadd, two_mul]
+
 /-- **The pullback of a left-invariant measure along a group homomorphism is left-invariant**,
 without any measurability assumption on the homomorphism: if the pullback is undefined, it is the
 zero measure. -/
@@ -293,6 +345,23 @@ instance isMulRightInvariant_comap_subtype {G S : Type*} [Group G] [MeasurableSp
   isMulRightInvariant_comap μ (SubgroupClass.subtype H)
 
 /-- **The push-forward of a right-invariant measure along a surjective measurable multiplicative
+map is right-invariant**, assuming only that right translations on the source are almost everywhere
+measurable. -/
+@[to_additive /-- **The push-forward of a right-invariant measure along a surjective measurable
+additive map is right-invariant**, assuming only that right translations on the source are almost
+everywhere measurable. -/]
+theorem isMulRightInvariant_map_of_aemeasurable {G H : Type*} [Mul G] [MeasurableSpace G]
+    [Mul H] [MeasurableSpace H] [MeasurableMul H] {μ : Measure G} [μ.IsMulRightInvariant]
+    (h_ae : ∀ g : G, AEMeasurable (· * g) μ)
+    (f : G →ₙ* H) (hf : Measurable f) (h_surj : Function.Surjective f) :
+    (μ.map f).IsMulRightInvariant := by
+  refine ⟨fun h ↦ ?_⟩
+  obtain ⟨g, rfl⟩ := h_surj h
+  have hfg : (· * f g) ∘ f = f ∘ (· * g) := funext fun x ↦ (map_mul f x g).symm
+  rw [map_map (measurable_mul_const _) hf, hfg,
+    ← AEMeasurable.map_map_of_aemeasurable hf.aemeasurable (h_ae g), map_mul_right_eq_self]
+
+/-- **The push-forward of a right-invariant measure along a surjective measurable multiplicative
 map is right-invariant**: the right-handed form of Mathlib's `Measure.isMulLeftInvariant_map`. -/
 @[to_additive /-- **The push-forward of a right-invariant measure along a surjective measurable
 additive map is right-invariant**: the right-handed form of Mathlib's
@@ -300,12 +369,43 @@ additive map is right-invariant**: the right-handed form of Mathlib's
 theorem isMulRightInvariant_map {G H : Type*} [Mul G] [MeasurableSpace G] [MeasurableMul G]
     [Mul H] [MeasurableSpace H] [MeasurableMul H] {μ : Measure G} [μ.IsMulRightInvariant]
     (f : G →ₙ* H) (hf : Measurable f) (h_surj : Function.Surjective f) :
-    (μ.map f).IsMulRightInvariant := by
-  refine ⟨fun h ↦ ?_⟩
-  obtain ⟨g, rfl⟩ := h_surj h
-  have hfg : (· * f g) ∘ f = f ∘ (· * g) := funext fun x ↦ (map_mul f x g).symm
-  rw [map_map (measurable_mul_const _) hf, hfg, ← map_map hf (measurable_mul_const g),
-    map_mul_right_eq_self]
+    (μ.map f).IsMulRightInvariant :=
+  isMulRightInvariant_map_of_aemeasurable (fun g ↦ (measurable_mul_const g).aemeasurable) f hf
+    h_surj
+
+/-- **The push-forward of a right-invariant measure along a surjective measurable multiplicative
+map is right-invariant**, replacing `[MeasurableMul G]` by `[MeasurableSingletonClass G]` via
+`Measure.aemeasurable_of_map_eq_self`. -/
+@[to_additive /-- **The push-forward of a right-invariant measure along a surjective measurable
+additive map is right-invariant**, replacing `[MeasurableAdd G]` by `[MeasurableSingletonClass G]`
+via `Measure.aemeasurable_of_map_eq_self`. -/]
+theorem isMulRightInvariant_map_of_measurableSingletonClass {G H : Type*} [Mul G]
+    [MeasurableSpace G] [MeasurableSingletonClass G] [Mul H] [MeasurableSpace H] [MeasurableMul H]
+    {μ : Measure G} [μ.IsMulRightInvariant]
+    (f : G →ₙ* H) (hf : Measurable f) (h_surj : Function.Surjective f) :
+    (μ.map f).IsMulRightInvariant :=
+  isMulRightInvariant_map_of_aemeasurable
+    (fun g ↦ aemeasurable_of_map_eq_self (map_mul_right_eq_self μ g)) f hf h_surj
+
+/-- **A left- and inversion-invariant measure is right-invariant**, as `μ = μ.inv` and the
+inversion of a left-invariant measure is right-invariant. Not an instance: register it locally. -/
+@[to_additive /-- **A left- and negation-invariant measure is right-invariant**, as
+`μ = μ.neg` and the negation of a left-invariant measure is right-invariant. -/]
+theorem isMulRightInvariant_of_isInvInvariant {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] [MeasurableInv G] (μ : Measure G) [μ.IsMulLeftInvariant]
+    [μ.IsInvInvariant] : μ.IsMulRightInvariant := by
+  rw [← μ.inv_eq_self]
+  infer_instance
+
+/-- **A left-invariant measure is invariant under actions by left translations**: if `H` acts on
+the group `G` with `[IsScalarTower H G G]`, then `h • y = (h • 1) * y`. Not an instance: register it
+locally. -/
+@[to_additive /-- **A left-invariant measure is invariant under actions by left translations**: if
+`H` acts on the additive group `G` with `[VAddAssocClass H G G]`, then `h +ᵥ y = (h +ᵥ 0) + y`. -/]
+theorem smulInvariantMeasure_of_isScalarTower {G H : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] [SMul H G] [IsScalarTower H G G] (μ : Measure G) [μ.IsMulLeftInvariant] :
+    SMulInvariantMeasure H G μ :=
+  ⟨fun h s _ => by simpa only [smul_one_mul] using measure_preimage_mul μ (h • (1 : G)) s⟩
 
 /-- **The product volume of left-invariant measure spaces is left-invariant**: the `volume`
 form of Mathlib's `Measure.prod.instIsMulLeftInvariant`, which instance search does not find
@@ -421,6 +521,15 @@ theorem ae_inv_mem_preimage {G : Type*} [MeasurableSpace G] [InvolutiveInv G] [M
   rw [inv_def, he.ae_map_iff]
   simpa only [Set.mem_preimage, inv_inv] using hμs
 
+/-- For an inversion-invariant measure `μ` on a `MeasurableSingletonClass`, inversion is
+`μ`-almost everywhere measurable, without requiring `MeasurableInv G`. -/
+@[to_additive /-- For a negation-invariant measure `μ` on a `MeasurableSingletonClass`, negation is
+`μ`-almost everywhere measurable, without requiring `MeasurableNeg G`. -/]
+theorem aemeasurable_inv {G : Type*} [Inv G] [MeasurableSpace G]
+    [MeasurableSingletonClass G] (μ : Measure G) [μ.IsInvInvariant] :
+    AEMeasurable (Inv.inv : G → G) μ :=
+  aemeasurable_of_map_eq_self (map_inv_eq_self μ)
+
 section InvolutiveInv
 
 variable {G : Type*} [MeasurableSpace G] [InvolutiveInv G] [MeasurableInv G] {μ : Measure G}
@@ -448,6 +557,24 @@ theorem isInvInvariant_withDensity [μ.IsInvInvariant] {f : G → ℝ≥0∞} (h
 
 end InvolutiveInv
 
+/-- **Images of inversion-invariant measures.** The image of an inversion-invariant measure under
+an almost everywhere measurable group homomorphism is inversion-invariant. The measurability
+hypothesis cannot simply be dropped: Mathlib sends the image of a nonzero measure under a map that
+is not almost everywhere measurable to a Dirac mass at an arbitrary point
+(`Measure.map_of_not_aemeasurable_of_ne_zero`). -/
+@[to_additive /-- **Images of negation-invariant measures.** The image of a negation-invariant
+measure under an almost everywhere measurable additive group homomorphism is negation-invariant.
+-/]
+theorem isInvInvariant_map {G H F : Type*} [Group G] [MeasurableSpace G] [DivisionMonoid H]
+    [MeasurableSpace H] [MeasurableInv G] [MeasurableInv H] [FunLike F G H] [MonoidHomClass F G H]
+    (μ : Measure G) [μ.IsInvInvariant] {f : F} (hf : AEMeasurable f μ) :
+    (μ.map f).IsInvInvariant := by
+  have hf' : AEMeasurable f (μ.map Inv.inv) := by rwa [map_inv_eq_self]
+  have h_comm : Inv.inv ∘ (f : G → H) = f ∘ Inv.inv := funext fun x ↦ (map_inv f x).symm
+  refine ⟨?_⟩
+  rw [Measure.inv, measurable_inv.aemeasurable.map_map_of_aemeasurable hf, h_comm,
+    ← hf'.map_map_of_aemeasurable measurable_inv.aemeasurable, map_inv_eq_self]
+
 section LeftInvariant
 
 variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
@@ -466,14 +593,15 @@ theorem isMulLeftInvariant_restrict (μ : Measure G) [μ.IsMulLeftInvariant] {s 
   rw [map_apply (measurable_const_mul g) ht, restrict_apply (measurable_const_mul g ht),
     restrict_apply ht, measure_congr hinter, ← preimage_inter, measure_preimage_mul]
 
-/-- For a left- and inversion-invariant measure, the map `x ↦ g / x` preserves the restriction of
-the measure to a set that it maps onto itself. -/
+/-- For a left- and inversion-invariant measure, the map `x ↦ g / x` carries the restriction of
+the measure to a set `t` to its restriction to the set `s` onto which it maps `t`. -/
 @[to_additive /-- For a left- and negation-invariant measure, the point reflection `x ↦ g - x`
-preserves the restriction of the measure to a set that it maps onto itself. -/]
+carries the restriction of the measure to a set `t` to its restriction to the set `s` onto which it
+maps `t`. -/]
 theorem measurePreserving_div_left_restrict [MeasurableInv G] (μ : Measure G) [μ.IsInvInvariant]
-    [μ.IsMulLeftInvariant] (g : G) {s : Set G} (hs : ∀ x, g / x ∈ s ↔ x ∈ s) :
-    MeasurePreserving (fun x ↦ g / x) (μ.restrict s) (μ.restrict s) := by
-  have hpre : (fun x ↦ g / x) ⁻¹' s = s := Set.ext hs
+    [μ.IsMulLeftInvariant] (g : G) {s t : Set G} (hs : ∀ x, g / x ∈ s ↔ x ∈ t) :
+    MeasurePreserving (fun x ↦ g / x) (μ.restrict t) (μ.restrict s) := by
+  have hpre : (fun x ↦ g / x) ⁻¹' s = t := Set.ext hs
   simpa [hpre] using (μ.measurePreserving_div_left g).restrict_preimage_emb
     (MeasurableEquiv.divLeft g).measurableEmbedding s
 
@@ -526,6 +654,10 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Sp
 
 /-- For `K` compact, `H` open and `μ` left invariant, `[K : H ∩ K] · μ(H ∩ K) = μ(K)`: the cosets of
 `H ∩ K` in `K`, all of the same measure, partition `K`. -/
+@[to_additive AddSubgroup.relIndex_mul_measure_inf
+/-- For additive subgroups `K` compact, `H` open and `μ` additively left invariant,
+`[K : H ∩ K] · μ(H ∩ K) = μ(K)`: the cosets of `H ∩ K` in `K`, all of the same measure, partition
+`K`. -/]
 theorem Subgroup.relIndex_mul_measure_inf (hK : IsCompact (K : Set G)) (hH : IsOpen (H : Set G))
     (μ : Measure G) [μ.IsMulLeftInvariant] :
     H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K := by
@@ -537,6 +669,9 @@ theorem Subgroup.relIndex_mul_measure_inf (hK : IsCompact (K : Set G)) (hH : IsO
     (hH.measurableSet.inter hK.isClosed.measurableSet) μ
 
 /-- For `K` compact with `μ(K) = 1`, `H` open and `μ` left invariant, `μ(H ∩ K) = [K : H ∩ K]⁻¹`. -/
+@[to_additive AddSubgroup.measure_inf_eq_inv_relIndex
+/-- For additive subgroups `K` compact with `μ(K) = 1`, `H` open and `μ` additively
+left invariant, `μ(H ∩ K) = [K : H ∩ K]⁻¹`. -/]
 theorem Subgroup.measure_inf_eq_inv_relIndex (hK : IsCompact (K : Set G))
     (hH : IsOpen (H : Set G)) (μ : Measure G) [μ.IsMulLeftInvariant] (hμ : μ K = 1) :
     μ (H ⊓ K : Subgroup G) = (H.relIndex K : ℝ≥0∞)⁻¹ := by
@@ -772,3 +907,28 @@ theorem MeasureTheory.Measure.measure_compl_eq_top_of_isCompact_closure_of_isMul
   exact top_unique (h'.ge.trans (measure_mono (Set.compl_subset_compl.2 subset_closure)))
 
 end ComplCompact
+
+namespace MeasureTheory.Measure
+
+variable {G : Type*} [Group G] {U : Subgroup G} [MeasurableSpace U] [MeasurableMul U]
+  (m : Measure U) [m.IsMulRightInvariant]
+
+/-- For any ambient element `g`, the mass of the subgroup elements `u` with
+`u * g ∈ K` is bounded by the mass of the part of `K * K⁻¹` in the subgroup. -/
+theorem measure_mul_mem_le_preimage_mul_inv (K : Set G) (g : G) :
+    m {u : U | u.val * g ∈ K} ≤ m ((Subtype.val : U → G) ⁻¹' (K * K⁻¹)) := by
+  let A := {u : U | u.val * g ∈ K}
+  rcases A.eq_empty_or_nonempty with h | ⟨w, hw⟩
+  · unfold A at h
+    rw [h, measure_empty]
+    exact zero_le
+  rw [← measure_preimage_mul_right m w⁻¹ ((Subtype.val : U → G) ⁻¹' (K * K⁻¹))]
+  apply measure_mono
+  intro u hu
+  rw [Set.mem_preimage, Set.mem_preimage, Subgroup.coe_mul, Subgroup.coe_inv]
+  have he : u.val * w.val⁻¹ = u.val * g * (w.val * g)⁻¹ := by
+    rw [mul_inv_rev, ← mul_assoc, mul_inv_cancel_right]
+  rw [he]
+  exact mul_mem_mul hu (inv_mem_inv.mpr hw)
+
+end MeasureTheory.Measure

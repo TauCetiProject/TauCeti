@@ -27,9 +27,10 @@ involution reversing composition.
 These are the coordinate transition maps of a dual vector bundle presented by finite-matrix
 charts.
 
-On `Fin`-indexed Kronecker coordinates, `ContinuousLinearMap.piTranspose_kronecker_eq_homCoordConj`
-identifies `S.piTranspose.kronecker R` with operator conjugation
-`ContinuousLinearMap.homCoordConj S R`.
+On `Fin`-indexed Kronecker coordinates, transposition commutes with Kronecker products
+(`ContinuousLinearMap.piTranspose_kronecker`), and
+`ContinuousLinearMap.piTranspose_kronecker_eq_homCoordConj` identifies `S.piTranspose.kronecker R`
+with operator conjugation `ContinuousLinearMap.homCoordConj S R`.
 -/
 
 public section
@@ -147,6 +148,14 @@ section Kronecker
 
 variable {m m' n n' : ℕ}
 
+/-- The transpose of a Kronecker product is the Kronecker product of the transposes. -/
+@[simp] theorem piTranspose_kronecker (S : (Fin m → 𝕜) →L[𝕜] (Fin m' → 𝕜))
+    (R : (Fin n → 𝕜) →L[𝕜] (Fin n' → 𝕜)) :
+    (S.kronecker R).piTranspose = S.piTranspose.kronecker R.piTranspose := by
+  refine ContinuousLinearMap.coe_injective (LinearMap.toMatrix'.injective ?_)
+  rw [toMatrix'_piTranspose, toMatrix'_kronecker, toMatrix'_kronecker, toMatrix'_piTranspose,
+    toMatrix'_piTranspose, transpose_reindex, kroneckerMap_transpose]
+
 /-- On `Fin (_ * _) → 𝕜`, `S.piTranspose.kronecker R` equals operator conjugation
 `homCoordConj S R`. -/
 theorem piTranspose_kronecker_eq_homCoordConj (S : (Fin m' → 𝕜) →L[𝕜] (Fin m → 𝕜))
@@ -162,5 +171,24 @@ theorem piTranspose_kronecker_eq_homCoordConj (S : (Fin m' → 𝕜) →L[𝕜] 
   simp [Finset.sum_apply, smul_eq_mul]
 
 end Kronecker
+
+section
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+/-- Taking the transpose of the inverse is multiplicative on invertible operators. -/
+noncomputable def inverseTransposeHom [CompleteSpace 𝕜] {r : ℕ} :
+    ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ →* ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) where
+  toFun u := u⁻¹.val.piTranspose
+  map_one' := by simp [one_def]
+  map_mul' u v := by
+    simp only [_root_.mul_inv_rev, Units.val_mul, mul_def,
+      piTranspose_comp]
+
+@[simp] theorem inverseTransposeHom_apply [CompleteSpace 𝕜] {r : ℕ}
+    (u : ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ) :
+    inverseTransposeHom u = u⁻¹.val.piTranspose := by rfl
+
+end
 
 end ContinuousLinearMap

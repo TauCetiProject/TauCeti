@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Density
 public import TauCeti.Geometry.Manifold.Density.Integral
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 public import TauCeti.Geometry.Manifold.VectorBundle.Density
 import TauCeti.Geometry.Manifold.Density.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
@@ -47,7 +48,8 @@ without an orientation and on manifolds with boundary.
   orientation.
 * `TauCeti.inChartAt_riemannianDensity`: in a chart, the coefficient of `ρ_g` is `√(det g)`.
 * `TauCeti.integral_riemannianVolume_eq_integralDensity`: `∫ f d(vol_g) = ∫ f ρ_g` for continuous
-  compactly supported `f`.
+  compactly supported `f`; for a smooth metric, with the smooth section `ρ_g`, this is
+  `TauCeti.integral_riemannianVolume_eq_integralDensity_riemannianDensitySection`.
 * `TauCeti.riemannianDensity_ne_zero`: `ρ_g` vanishes nowhere.
 * `TauCeti.contMDiff_riemannianDensity`: for a `C^n` metric, `ρ_g` is a `C^n` section of the
   density line `TauCeti.DensityBundle I M`.
@@ -171,6 +173,19 @@ theorem riemannianDensity_apply_eq_abs_riemannianVolumeForm
   rw [riemannianVolumeForm_apply]
   exact volumeDensity_apply_eq_abs_volumeForm _ v
 
+omit [Fact (finrank ℝ E = m)] in
+/-- The Riemannian Jacobian is the oriented volume of the image of the basis when this
+volume is nonnegative. -/
+theorem riemannianJacobian_eq_riemannianVolumeForm_of_nonneg
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (o : Manifold.Orientation I M (Fin m)) (b : Basis (Fin m) ℝ F) (f : F → M) (x : F)
+    (hx : 0 ≤ riemannianVolumeForm o (f x) (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i))) :
+    riemannianJacobian (I := I) b f x =
+      riemannianVolumeForm o (f x) (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i)) := by
+  let : Fact (finrank ℝ E = m) := ⟨o.card_eq.symm.trans (Fintype.card_fin m)⟩
+  rw [← abs_of_nonneg hx, ← riemannianDensity_apply_eq_abs_riemannianVolumeForm o,
+    riemannianDensity_apply, riemannianJacobian_eq_sqrt_det_gram]
+
 /-- On an oriented manifold the Riemannian density is the density of the Riemannian volume
 form. -/
 @[simp]
@@ -247,5 +262,30 @@ theorem integral_riemannianVolume_eq_integralDensity {f : M → ℝ} (hf : Conti
   exact mul_comm _ _
 
 end Integral
+
+section SmoothIntegral
+
+variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+
+-- A smooth Riemannian metric is continuous.
+local instance instIsContinuousRiemannianBundleTangentSpaceVolumeDensity :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+
+/-- **The Riemannian volume is the measure of the Riemannian density section.** For a smooth
+metric, the integral of a continuous compactly supported function `f` against the Riemannian volume
+measure is the integral of the density `f ρ_g`, for the smooth section `ρ_g` of the density line
+given by the Riemannian density (`TauCeti.riemannianDensitySection`). -/
+theorem integral_riemannianVolume_eq_integralDensity_riemannianDensitySection {f : M → ℝ}
+    (hf : Continuous f) (hc : HasCompactSupport f) :
+    ∫ x, f x ∂riemannianVolume I M =
+      integralDensity (fun x ↦ f x • riemannianDensitySection I M x) := by
+  -- The Riemannian density section has degree `dim M`.
+  have : Fact (finrank ℝ E = finrank ℝ E) := ⟨rfl⟩
+  rw [integral_riemannianVolume_eq_integralDensity (m := finrank ℝ E) hf hc]
+  simp
+
+end SmoothIntegral
 
 end TauCeti

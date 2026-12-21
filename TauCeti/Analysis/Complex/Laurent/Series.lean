@@ -112,6 +112,32 @@ theorem hasLaurentSeriesOnAnnulus_of_hasSum {f : ℂ → E} {a : ℤ → E} {c :
   r_lt := by simp
   hasSum {w} hw := h w (by simpa using hw.2)
 
+/-- If all Laurent coefficients vanish, then the function vanishes on the annulus. -/
+theorem HasLaurentSeriesOnAnnulus.eqOn_zero {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (ha : ∀ n, a n = 0) :
+    Set.EqOn f 0 (eball c R \ closedBall c r) := by
+  intro z hz
+  have hs : HasSum (fun _ : ℤ ↦ (0 : E)) (f z) := by
+    simpa only [ha, smul_zero] using h.hasSum hz
+  exact hs.unique hasSum_zero
+
+/-- A polynomial has a Laurent expansion with zero coefficients outside its degree range. -/
+lemma hasLaurentSeriesOnAnnulus_fin_sum_pow_smul {d : ℕ} (y : Fin d → E) :
+    HasLaurentSeriesOnAnnulus (fun z : ℂ ↦ ∑ k : Fin d, z ^ (k : ℕ) • y k)
+      (fun n : ℤ ↦ if h : 0 ≤ n ∧ n < (d : ℤ) then y ⟨n.toNat, by omega⟩ else 0) 0 0 ⊤ := by
+  refine hasLaurentSeriesOnAnnulus_of_hasSum fun z _ ↦ ?_
+  let f n := (z - 0) ^ n • (if h : 0 ≤ n ∧ n < (d : ℤ) then y ⟨n.toNat, by omega⟩ else 0)
+  let e (k : Fin d) : ℤ := k
+  have he : Function.Injective e := (Nat.cast_injective (R := ℤ)).comp Fin.val_injective
+  refine (he.hasSum_iff (f := f) fun n hn ↦ ?_).mp ?_
+  · by_cases h : 0 ≤ n ∧ n < (d : ℤ)
+    · exact (hn ⟨⟨n.toNat, by omega⟩, Int.toNat_of_nonneg h.1⟩).elim
+    · simp [f, h]
+  · refine (hasSum_fintype fun k : Fin d ↦ z ^ (k : ℕ) • y k).congr_fun fun k ↦ ?_
+    have hk : 0 ≤ (k : ℤ) ∧ (k : ℤ) < (d : ℤ) :=
+      ⟨Int.natCast_nonneg _, by exact_mod_cast k.isLt⟩
+    simp [f, e, hk, zpow_natCast]
+
 /-- A formal power series expansion on `Metric.eball c R` restricts to a Laurent series expansion on
 the punctured disk `Metric.eball c R \ Metric.closedBall c 0` whose negative-degree coefficients
 vanish and whose nonnegative-degree coefficients are `p.coeff n`. -/
@@ -424,6 +450,20 @@ theorem summable_norm_mul_zpow {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r ρ :
     (by simpa only [zpow_natCast] using h.summable_norm_mul_pow hrρ hρR)
     (h.summable_norm_mul_zpow_neg_add_one hrρ hρR)
 
+/-- If the circles of radii `ρ'` and `ρ'⁻¹` lie inside the annulus and `ρ' ≥ 1`, both tails
+are absolutely summable with exponential weight `ρ' ^ |n|`. -/
+theorem summable_norm_mul_zpow_abs {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r ρ' : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (hρ' : 1 ≤ ρ')
+    (hr : r < ρ'⁻¹) (hR : ENNReal.ofReal ρ' < R) :
+    Summable fun n : ℤ ↦ ‖a n‖ * ρ' ^ |n| := by
+  have hle : ρ'⁻¹ ≤ ρ' := (inv_le_one_of_one_le₀ hρ').trans hρ'
+  have hpos := h.summable_norm_mul_pow (hr.trans_le hle) hR
+  have hneg := h.summable_norm_mul_zpow_neg_add_one hr ((ENNReal.ofReal_le_ofReal hle).trans_lt hR)
+  exact Summable.of_nat_of_neg_add_one
+    (hpos.congr fun n ↦ by simp [abs_of_nonneg (Int.natCast_nonneg n)])
+    (hneg.congr fun n ↦ by
+      rw [abs_neg, abs_of_nonneg (by positivity), _root_.inv_zpow, _root_.zpow_neg, inv_inv])
+
 /-- On any closed concentric subannulus `Metric.closedBall c R' \ Metric.ball c r'` inside the open
 annulus, the Laurent terms admit a uniform summable norm majorant. -/
 theorem exists_summable_norm_bound_on_closedAnnulus {f : ℂ → E} {a : ℤ → E} {c : ℂ}
@@ -621,6 +661,48 @@ theorem differentiableOn_laurentNegPart {f : ℂ → E} {a : ℤ → E} {c : ℂ
     DifferentiableOn ℂ (laurentNegPart a c) (closedBall c r)ᶜ :=
   h.analyticOnNhd_laurentNegPart.differentiableOn
 
+omit [CompleteSpace E] in
+private theorem negCoordPowerSeries_sum_zero (a : ℤ → E) :
+    (negCoordPowerSeries a).sum 0 = 0 := by
+  rw [FormalMultilinearSeries.sum, tsum_eq_single 0]
+  · exact negCoordPowerSeries_apply_zero a 0
+  · intro n hn
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    rw [negCoordPowerSeries_apply_succ]
+    simp
+
+/-- In the reciprocal coordinate at infinity, the negative Laurent part is holomorphic
+on the open disk of reciprocal inner radius, including the origin. -/
+theorem differentiableOn_laurentNegPart_inv
+    {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) :
+    DifferentiableOn ℂ (fun w : ℂ ↦ laurentNegPart a c (c + w⁻¹))
+      (eball 0 (ENNReal.ofReal r)⁻¹) := by
+  have hout (w : ℂ) (hw : w ∈ eball (0 : ℂ) (ENNReal.ofReal r)⁻¹) (hne : w ≠ 0) :
+      c + w⁻¹ ∉ closedBall c r := by
+    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_inv, not_le]
+    rcases h.r_nonneg.eq_or_lt with hr | hr
+    · rw [← hr]
+      exact inv_pos.mpr (norm_pos_iff.mpr hne)
+    rw [mem_eball, edist_zero_right, eNorm_eq_nnNorm, ← ENNReal.ofReal_inv_of_pos hr] at hw
+    exact (lt_inv_comm₀ hr (norm_pos_iff.mpr hne)).mpr (ENNReal.coe_lt_ofReal.mp hw)
+  have hfp := (negCoordPowerSeries a).hasFPowerSeriesOnBall h.radius_negCoordPowerSeries_pos
+  refine (hfp.analyticOnNhd.differentiableOn.mono ?_).congr ?_
+  · intro w hw
+    by_cases hne : w = 0
+    · exact hne ▸ mem_eball_self h.radius_negCoordPowerSeries_pos
+    simpa only [add_sub_cancel_left, inv_inv] using
+      h.inv_sub_mem_eball_radius_negCoordPowerSeries (hout w hw hne)
+  · intro w hw
+    by_cases hne : w = 0
+    · simp only [hne, inv_zero, add_zero, negCoordPowerSeries_sum_zero, laurentNegPart, sub_self]
+      trans ∑' _ : ℕ, (0 : E)
+      · exact tsum_congr fun n ↦ by
+          rw [zero_zpow _ (by omega : -((n : ℤ) + 1) ≠ 0), zero_smul]
+      exact tsum_zero
+    simpa only [add_sub_cancel_left, inv_inv] using
+      h.laurentNegPart_eq_negCoordPowerSeries_sum (hout w hw hne)
+
 /-- The negative part `laurentNegPart a c` vanishes at infinity (`Filter.cocompact ℂ`). -/
 theorem tendsto_laurentNegPart_cocompact {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
     (h : HasLaurentSeriesOnAnnulus f a c r R) :
@@ -629,13 +711,7 @@ theorem tendsto_laurentNegPart_cocompact {f : ℂ → E} {a : ℤ → E} {c : �
     mem_eball_self h.radius_negCoordPowerSeries_pos
   have hcont0 : ContinuousAt (negCoordPowerSeries a).sum 0 :=
     (negCoordPowerSeries a).continuousOn.continuousAt (isOpen_eball.mem_nhds h0_mem)
-  have hsum0 : (negCoordPowerSeries a).sum 0 = 0 := by
-    rw [FormalMultilinearSeries.sum, tsum_eq_single 0]
-    · exact negCoordPowerSeries_apply_zero a 0
-    · intro n hn
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-      rw [negCoordPowerSeries_apply_succ]
-      simp
+  have hsum0 := negCoordPowerSeries_sum_zero a
   have hinv : Tendsto (fun z : ℂ => (z - c)⁻¹) (cocompact ℂ) (𝓝 0) := by
     rw [← Metric.cobounded_eq_cocompact]
     exact Filter.tendsto_inv₀_cobounded.comp (tendsto_sub_const_cobounded c)

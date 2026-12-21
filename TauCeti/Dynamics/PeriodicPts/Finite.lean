@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Idempotent
+public import Mathlib.Data.Set.Card
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Group.Action.End
+import Mathlib.Order.Interval.Set.Nat
+import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.Dynamics.PeriodicPts.Basic
 
 /-!
 # Finiteness and periodic points
@@ -24,6 +28,12 @@ suspension flow of a diffeomorphism with this property are finite in number belo
 Below a cutoff `C` this needs finiteness only for the iterates `f^[n]` with `0 < n ≤ C`: only
 finitely many of the periods `d i` are then at most `C`
 (`Function.finite_setOf_le_of_finite_ptsOfPeriod`).
+
+## Size of a periodic orbit
+
+For any self-map `f`, the number of distinct points in `Function.periodicOrbit f a` equals the
+minimal period of `a` (`Function.ncard_setOf_mem_periodicOrbit`).
+For a nonperiodic point the cycle is empty and the minimal period is zero.
 
 ## Representatives of periodic orbits
 
@@ -62,6 +72,9 @@ whose orbits are finite modulo each power of an ideal, although the quotients th
 
 A map `f` that sends a finite set `s` into itself, injectively, permutes `s`, so every point of `s`
 is a periodic point of `f` (`Set.MapsTo.mem_periodicPts`).
+
+Whether or not `f` is injective on `s`, the minimal period of a point of `s` is at most the number
+of elements of `s` (`Set.MapsTo.minimalPeriod_le_ncard`).
 
 ## References
 
@@ -107,6 +120,14 @@ theorem tendsto_cofinite_atTop_of_finite_ptsOfPeriod {α ι : Type*} {f : α →
   tendsto_atTop.2 fun C ↦ eventually_cofinite.2 <|
     (finite_setOf_le_of_finite_ptsOfPeriod (C := C) (fun n hn _ ↦ hfin n hn) hx hxd hd).subset
       fun _ hi ↦ (not_le.1 hi).le
+
+/-- The number of distinct points in the periodic orbit is the minimal period.
+Both are zero when `a` is not periodic. -/
+@[simp] theorem ncard_setOf_mem_periodicOrbit {α : Type*} (f : α → α) (a : α) :
+    {x | x ∈ periodicOrbit f a}.ncard = minimalPeriod f a := by
+  classical
+  simp only [periodicOrbit_def, Cycle.mem_coe_iff, List.ncard_ofPred_mem,
+    (nodup_map_iterate_range_minimalPeriod f a).dedup, List.length_map, List.length_range]
 
 /-- **Representatives of finitely many periodic orbits.** Finitely many periodic points have a
 finite family of representatives of their orbits: points `p i` of the set such that every point of
@@ -277,6 +298,15 @@ theorem isPeriodicPt_factorial_iterate_of_card_le (hfin : (Set.range fun j ↦ f
   exact h
 
 end FiniteOrbit
+
+/-- **Minimal periods in a finite invariant set are bounded by its size.** If `f` maps a finite
+set `s` into itself, then the minimal period of every point `x ∈ s` is at most the number of
+elements of `s`: the points `f^[k] x`, `k < minimalPeriod f x`, are distinct and lie in `s`. -/
+theorem _root_.Set.MapsTo.minimalPeriod_le_ncard {α : Type*} {f : α → α} {s : Set α}
+    (h : Set.MapsTo f s s) (hs : s.Finite) {x : α} (hx : x ∈ s) :
+    minimalPeriod f x ≤ s.ncard := by
+  simpa using Set.ncard_le_ncard_of_injOn (f^[·] x) (fun k _ ↦ h.iterate k hx)
+    iterate_injOn_Iio_minimalPeriod hs
 
 /-- **Points of a finite set permuted by a map are periodic.** If `f` maps a finite set `s` into
 itself and is injective on `s`, it permutes `s`, so every point of `s` is a periodic point of

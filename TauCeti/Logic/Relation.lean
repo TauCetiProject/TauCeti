@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Find
+public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Set.Basic
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Preorder.Chain
@@ -27,7 +28,8 @@ every point of the class generate the same class (`Relation.eqvGen_iff_of_forall
 
 A function that strictly decreases along every edge of `r` between distinct points strictly
 decreases along every chain of edges between distinct points
-(`Relation.ReflTransGen.lt_of_forall_ne`).
+(`Relation.ReflTransGen.lt_of_forall_ne`), and a chain of edges leaving its starting point begins
+with an edge to a different point (`Relation.ReflTransGen.exists_ne_head`).
 
 Adjoining one edge from `a` to `b` to `r` creates new chains of edges only through that edge
 (`Relation.transGen_or_eq_and_eq_iff`), and a chain of edges taken from the union of a chain of
@@ -46,6 +48,13 @@ dimension count.
 Successively applying partial maps `g i : α → Option α` along a word reaches exactly the points
 joined by a chain of single defined steps (`List.exists_foldlM_eq_some_iff_reflTransGen`).
 
+The `n`-fold relational power `Relation.relPow r n` relates the points joined by a chain of exactly
+`n` edges. `Relation.relPow_succ_iff` and `Relation.relPow_succ_iff'` split off the first and the
+last edge, and `Relation.relPow_add` splits a chain at any point. Finally, the equivalence
+relations are exactly the reflexive euclidean relations
+(`Relation.equivalence_iff_refl_and_euclidean`), and an element accessible for `r` is not related
+to itself (`Acc.not_rel_self`).
+
 ## Main results
 
 * `Relation.forall_reflTransGen_left_iff`: every point is reachable from `i` exactly when every
@@ -58,6 +67,8 @@ joined by a chain of single defined steps (`List.exists_foldlM_eq_some_iff_reflT
   equivalence classes are totally comparable by directed reachability.
 * `Relation.ReflTransGen.lt_of_forall_ne`: a function strictly decreasing along the edges of `r`
   between distinct points strictly decreases along chains of edges between distinct points.
+* `Relation.ReflTransGen.exists_ne_head`: a chain of edges from `a` to some `b ≠ a` begins with an
+  edge from `a` to some `c ≠ a`.
 * `Relation.transGen_or_eq_and_eq_iff`: the chains of edges after adjoining one edge to `r`.
 * `Relation.TransGen.exists_mem_of_isChain`: a chain of edges along a chain of relations lies in a
   single member.
@@ -65,6 +76,9 @@ joined by a chain of single defined steps (`List.exists_foldlM_eq_some_iff_reflT
   blocks are joined by one with pairwise distinct points and pairwise distinct blocks.
 * `List.exists_foldlM_eq_some_iff_reflTransGen`: a defined word of partial maps is a chain of
   single defined steps.
+* `Relation.relPow_add`: a chain of `m + n` edges is a chain of `m` edges followed by one of `n`.
+* `Relation.equivalence_iff_refl_and_euclidean`: the equivalence relations are the reflexive
+  euclidean relations.
 -/
 
 public section
@@ -155,6 +169,19 @@ theorem ReflTransGen.lt_of_forall_ne {α β : Type*} [Preorder β] {r : α → �
     rcases ih with rfl | ih
     · exact Or.inr (hr _ _ hbc hbc')
     · exact Or.inr ((hr _ _ hbc hbc').trans ih)
+
+/-- **The first step off the starting point.** A chain of edges from `a` to a different point `b`
+begins with an edge from `a` to a point `c ≠ a`, followed by a chain of edges from `c` to `b`: the
+loops at `a` at its start can be dropped. -/
+theorem ReflTransGen.exists_ne_head {α : Type*} {r : α → α → Prop} {a b : α}
+    (hab : ReflTransGen r a b) (hne : a ≠ b) : ∃ c, c ≠ a ∧ r a c ∧ ReflTransGen r c b := by
+  induction hab using ReflTransGen.head_induction_on with
+  | refl => exact absurd rfl hne
+  | @head a c hac hcb ih =>
+    by_cases hca : c = a
+    · subst hca
+      exact ih hne
+    · exact ⟨c, hca, hac, hcb⟩
 
 /-- **Chains through one new edge.** After adjoining an edge from `a` to `b` to a relation `r`, two
 points are joined by a chain of edges exactly when an `r`-chain joins them, or `r`-chains run from
@@ -300,7 +327,66 @@ theorem reflTransGen_iff_exists_injective_chain {κ : Type*} (R : κ → α → 
 
 end IncidenceChain
 
+section Pow
+
+variable {α : Type*}
+
+/-- The `n`-fold relational power of `r`: `relPow r 0` is equality and `relPow r (n + 1) a c`
+holds when `r a b` and `relPow r n b c` for some `b`. So `relPow r n a b` says that `b` is
+reached from `a` in exactly `n` steps of `r`. -/
+def relPow (r : α → α → Prop) : ℕ → α → α → Prop
+  | 0 => Eq
+  | n + 1 => Comp r (relPow r n)
+
+variable {r : α → α → Prop} {n : ℕ} {a c : α}
+
+/-- Zero steps relate a point only to itself. -/
+@[simp] theorem relPow_zero (r : α → α → Prop) : relPow r 0 = Eq := (rfl)
+
+/-- A chain of `n + 1` steps splits off its first step: it is `r` composed with `relPow r n`. -/
+theorem relPow_succ (r : α → α → Prop) (n : ℕ) : relPow r (n + 1) = Comp r (relPow r n) := (rfl)
+
+/-- A chain of `n + 1` steps is a first step to an intermediate point `b`, followed by a chain of
+`n` steps from `b`. -/
+theorem relPow_succ_iff : relPow r (n + 1) a c ↔ ∃ b, r a b ∧ relPow r n b c := Iff.rfl
+
+/-- One step of the power is one step of the relation. -/
+@[simp] theorem relPow_one (r : α → α → Prop) : relPow r 1 = r := by
+  rw [relPow_succ, relPow_zero]
+  exact comp_eq
+
+/-- A chain of `m + n` steps splits into a chain of `m` steps followed by one of `n` steps. -/
+theorem relPow_add (r : α → α → Prop) (m n : ℕ) :
+    relPow r (m + n) = Comp (relPow r m) (relPow r n) := by
+  induction m with
+  | zero => simp [eq_comp]
+  | succ m ih => simp [Nat.succ_add, relPow_succ, ih, comp_assoc]
+
+/-- A chain of `n + 1` steps splits off its last step: it is `relPow r n` composed with `r`. -/
+theorem relPow_succ' (r : α → α → Prop) (n : ℕ) : relPow r (n + 1) = Comp (relPow r n) r := by
+  rw [relPow_add, relPow_one]
+
+/-- A chain of `n + 1` steps is a chain of `n` steps to an intermediate point `b`, followed by a
+last step from `b`. -/
+theorem relPow_succ_iff' : relPow r (n + 1) a c ↔ ∃ b, relPow r n a b ∧ r b c := by
+  rw [relPow_succ', Comp]
+
+/-- The equivalence relations are exactly the reflexive euclidean relations. -/
+theorem equivalence_iff_refl_and_euclidean :
+    Equivalence r ↔ (∀ a, r a a) ∧ ∀ a b c, r a b → r a c → r b c := by
+  refine ⟨fun hr => ⟨hr.refl, fun a b c hab hac => hr.trans (hr.symm hab) hac⟩,
+    fun ⟨hrefl, heucl⟩ => ?_⟩
+  have hsymm {a b : α} (hab : r a b) : r b a := heucl a b a hab (hrefl a)
+  exact ⟨hrefl, hsymm, fun hab hbc => heucl _ _ _ (hsymm hab) hbc⟩
+
+end Pow
+
 end Relation
+
+/-- An element accessible for `r` is not related to itself. -/
+theorem Acc.not_rel_self {α : Type*} {r : α → α → Prop} {a : α} (h : Acc r a) : ¬ r a a := by
+  induction h with
+  | intro a _ ih => exact fun hr ↦ ih a hr hr
 
 /-- **Words of partial maps are chains of single steps.** Folding a word of partial maps
 `g i : α → Option α` from `a` reaches `b` for some word exactly when `b` is joined to `a` by a

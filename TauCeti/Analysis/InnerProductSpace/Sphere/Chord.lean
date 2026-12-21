@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Chord-length characterization on spheres
@@ -15,6 +16,8 @@ This file records a chord-length consequence of the parallelogram law
 
 * `TauCeti.norm_sub_eq_two_mul_iff_of_mem_sphere`: two points on `Metric.sphere c R` lie at the
   diameter distance `2 R` if and only if they are antipodal across `c`, `y - c = -(x - c)`.
+* `TauCeti.dist_smul_smul_of_norm_eq_one` and `TauCeti.dist_smul_smul_of_mem_sphere`:
+  the distance between radial multiples of unit vectors in terms of the radii and chord distance.
 
 The equilateral-triangle chord length `√3 R` is
 `TauCeti.norm_sub_eq_sqrt_three_mul_of_add_add_eq_zero` in
@@ -49,5 +52,23 @@ theorem norm_sub_eq_two_mul_iff_of_mem_sphere [NormedAddCommGroup F] [InnerProdu
     rw [hadd, norm_zero] at hpar
     have hsq : ‖y - x‖ ^ 2 = (2 * R) ^ 2 := by nlinarith
     exact (pow_left_inj₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hsq
+
+/-- The distance between radial multiples of unit vectors is given by the two
+radii and the original chord distance. -/
+theorem dist_smul_smul_of_norm_eq_one {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (r s : ℝ) {u v : E} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) :
+    dist (r • u) (s • v) = Real.sqrt ((r - s) ^ 2 + r * s * dist u v ^ 2) := by
+  have hsquare : dist (r • u) (s • v) ^ 2 = (r - s) ^ 2 + r * s * dist u v ^ 2 := by
+    simp only [dist_eq_norm, norm_sub_sq_real, norm_smul, Real.norm_eq_abs,
+      real_inner_smul_left, real_inner_smul_right, hu, hv, mul_one, sq_abs]
+    ring
+  rw [← hsquare, Real.sqrt_sq dist_nonneg]
+
+/-- The distance between radial multiples of two points of the unit sphere. -/
+theorem dist_smul_smul_of_mem_sphere {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (r s : ℝ) (u v : Metric.sphere (0 : E) 1) :
+    dist (r • (u : E)) (s • (v : E)) = Real.sqrt ((r - s) ^ 2 + r * s * dist u v ^ 2) := by
+  simpa only [Subtype.dist_eq] using
+    dist_smul_smul_of_norm_eq_one r s (norm_eq_of_mem_sphere u) (norm_eq_of_mem_sphere v)
 
 end TauCeti

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Function.EssSup.Basic
@@ -25,7 +26,9 @@ continuous counterpart of Mathlib's `MonotoneOn.memLp_top`, and the restricted-m
 of `Continuous.memLp_top_of_hasCompactSupport`.
 
 Without compactness, a function continuous on a measurable set `s` and bounded there lies in
-`L^∞(μ.restrict s)` (`ContinuousOn.memLp_top_restrict_of_bound`). Multiplication by such a function
+`L^∞(μ.restrict s)` (`ContinuousOn.memLp_top_restrict_of_bound`); so does one continuous on `s`
+that agrees off a compact `K ⊆ s` with a function in `L^∞(μ.restrict s)`
+(`ContinuousOn.memLp_top_restrict_of_eqOn_diff`). Multiplication by such a function
 `φ`, with `‖φ‖ ≤ C` on `s`, scales the `Lᵖ(s)` seminorm by at most `C`
 (`ContinuousOn.eLpNorm_smul_restrict_le_of_norm_le`, the restricted form of
 `MeasureTheory.eLpNorm_smul_le_of_ae_norm_le`).
@@ -37,8 +40,11 @@ continuous on `K`: `A ∘L B` lies in `Lᵖ(s)` whenever `B` does
 
 On a compact space with a measure that is finite on compact sets, every continuous function lies in
 every `Lᵖ`, so for a finite exponent `p ≠ 0` its `Lᵖ` seminorm is the integral
-`(∫ ‖f‖ ^ p dμ) ^ (1 / p)` (`Continuous.eLpNorm_eq_integral_rpow_norm`). On `ℝ`, a continuous
-function with limits at `±∞` is bounded, so it lies in `L^∞` for every measure
+`(∫ ‖f‖ ^ p dμ) ^ (1 / p)` (`Continuous.eLpNorm_eq_integral_rpow_norm`). Along continuous functions
+`gᵢ` with `∑ᵢ gᵢ² = 1`, Minkowski's inequality in `L^{P/2}` then gives `‖u‖²_P ≤ ∑ᵢ ‖gᵢ u‖²_P`
+for every continuous real `u` and `P ≥ 2`
+(`TauCeti.integral_abs_rpow_rpow_le_sum_of_sum_sq_eq_one`). On `ℝ`, a continuous function with
+limits at `±∞` is bounded, so it lies in `L^∞` for every measure
 (`Continuous.memLp_top_of_tendsto`).
 
 In the other direction, for a measure that charges every nonempty open set
@@ -77,6 +83,27 @@ theorem ContinuousOn.memLp_top_restrict_of_bound [SecondCountableTopologyEither 
     (hC : ∀ x ∈ s, ‖f x‖ ≤ C) : MemLp f ∞ (μ.restrict s) :=
   memLp_top_of_bound_eNorm (hf.aestronglyMeasurable hs) C.toNNReal <| (ae_restrict_iff' hs).2 <|
     .of_forall fun x hx ↦ (ofReal_norm (f x)).symm.trans_le (ENNReal.ofReal_le_ofReal (hC x hx))
+
+/-- **Changing an essentially bounded function over a compact set.** A function `f` continuous on a
+measurable set `s` that agrees off a compact set `K ⊆ s` with a function `g` essentially bounded
+on `s` is essentially bounded on `s`: it is bounded on `K` by continuity. -/
+theorem ContinuousOn.memLp_top_restrict_of_eqOn_diff [SecondCountableTopologyEither X E]
+    {f g : X → E} {s K : Set X} {μ : Measure X} (hf : ContinuousOn f s) (hs : MeasurableSet s)
+    (hK : IsCompact K) (hKs : K ⊆ s) (hg : MemLp g ∞ (μ.restrict s)) (h : EqOn g f (s \ K)) :
+    MemLp f ∞ (μ.restrict s) := by
+  obtain ⟨C, hC⟩ :=
+    (hK.image_of_continuousOn (continuous_nnNorm.comp_continuousOn (hf.mono hKs))).bddAbove
+  have hg' : eLpNormEssSup g (μ.restrict s) ≠ ∞ := by
+    rw [← eLpNorm_exponent_top hg.aestronglyMeasurable]
+    exact hg.eLpNorm_ne_top
+  refine memLp_top_of_bound_eNorm (hf.aestronglyMeasurable hs)
+    (max C (eLpNormEssSup g (μ.restrict s)).toNNReal) ?_
+  filter_upwards [eNorm_ae_le_eLpNormEssSup g (μ.restrict s), ae_restrict_mem hs] with x hgx hx
+  by_cases hxK : x ∈ K
+  · exact (eNorm_le_coe.2 (hC ⟨x, hxK, rfl⟩)).trans (ENNReal.coe_le_coe.2 (le_max_left _ _))
+  · rw [← h ⟨hx, hxK⟩]
+    exact hgx.trans ((ENNReal.coe_toNNReal hg').symm.trans_le
+      (ENNReal.coe_le_coe.2 (le_max_right _ _)))
 
 /-- **Multiplication by a bounded continuous factor on `Lᵖ(s)`.** Multiplying by a factor `φ`
 continuous on a measurable set `s` with `‖φ‖ ≤ C` on `s` scales the `Lᵖ(s)` seminorm by at
@@ -166,6 +193,40 @@ theorem Continuous.memLp_top_of_tendsto {F : Type*} [NormedAddCommGroup F] {f : 
     (htop : Filter.Tendsto f Filter.atTop (nhds b)) (μ : Measure ℝ) : MemLp f ∞ μ :=
   have ⟨M, hM⟩ := TauCeti.exists_forall_norm_le_of_tendsto hf hbot htop
   memLp_top_of_bound hf.aestronglyMeasurable M (.of_forall hM)
+
+/-- **Minkowski's inequality along a partition of unity by squares.** On a compact space with a
+measure finite on compact sets, if continuous functions `gᵢ` satisfy `∑ᵢ gᵢ² = 1` and `P ≥ 2`,
+then `‖u‖²_P ≤ ∑ᵢ ‖gᵢ u‖²_P` for every continuous `u`, by the triangle inequality for
+`u² = ∑ᵢ (gᵢ u)²` in `L^{P/2}`. -/
+theorem TauCeti.integral_abs_rpow_rpow_le_sum_of_sum_sq_eq_one [CompactSpace X] {μ : Measure X}
+    [IsFiniteMeasureOnCompacts μ] {ι : Type*} [Fintype ι] {P : ℝ} (hP : 2 ≤ P) {g : ι → X → ℝ}
+    (hg : ∀ i, Continuous (g i)) (hsum : ∀ x, ∑ i, g i x ^ 2 = 1) {u : X → ℝ}
+    (hu : Continuous u) :
+    (∫ x, |u x| ^ P ∂μ) ^ (2 / P) ≤ ∑ i, (∫ x, |g i x * u x| ^ P ∂μ) ^ (2 / P) := by
+  set q : ℝ≥0∞ := ENNReal.ofReal (P / 2)
+  have hqr : q.toReal = P / 2 := ENNReal.toReal_ofReal (by linarith)
+  have hq0 : q ≠ 0 := by
+    rw [Ne, ENNReal.ofReal_eq_zero, not_le]
+    linarith
+  have hq1 : 1 ≤ q := ENNReal.one_le_ofReal.2 (by linarith)
+  have hpow (r : ℝ) : ‖r ^ 2‖ ^ (P / 2) = |r| ^ P := by
+    rw [Real.norm_eq_abs, abs_pow, ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg r)]
+    congr 1
+    push_cast
+    ring
+  have hnorm (f : X → ℝ) (hf : Continuous f) :
+      eLpNorm (fun x ↦ f x ^ 2) q μ = ENNReal.ofReal ((∫ x, |f x| ^ P ∂μ) ^ (2 / P)) := by
+    rw [Continuous.eLpNorm_eq_integral_rpow_norm (f := fun x ↦ f x ^ 2) (hf.pow 2) hq0
+      ENNReal.ofReal_ne_top]
+    simp only [hqr, hpow, inv_div]
+  have hsplit : (fun x ↦ u x ^ 2) = ∑ i, fun x ↦ (g i x * u x) ^ 2 := by
+    ext x
+    simp [Finset.sum_apply, mul_pow, ← Finset.sum_mul, hsum x]
+  have h := (eLpNorm_sum_le (s := Finset.univ) (μ := μ)
+    (f := fun i x ↦ (g i x * u x) ^ 2) hq1).trans_eq
+      (Finset.sum_congr rfl fun i _ ↦ hnorm _ ((hg i).mul hu))
+  rw [← hsplit, hnorm u hu, ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity] at h
+  exact (ENNReal.ofReal_le_ofReal_iff (Finset.sum_nonneg fun i _ ↦ by positivity)).1 h
 
 /-- For an open-positive measure `μ` on `ℝ` and a nonempty open interval `(a, b)`, the real-valued
 `L^∞` norm of the identity function is `max |a| |b|`. -/

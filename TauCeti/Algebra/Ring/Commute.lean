@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.Commute
 import Mathlib.Tactic.NoncommRing
 
@@ -43,11 +44,15 @@ If `a` commutes with `b` and `a * b = 0`, the cross terms of `(a + b) ^ m` vanis
 A square-zero differential commutes with any element `e` satisfying a homotopy identity
 `d * h + h * d = 1 - e`.
 
-Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`.
+Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar multiples
+`g i • 1` of the identity commute pairwise, as for the scalar operators of a Koszul complex.
 
 ## Main results
 
 * `TauCeti.commute_of_add_eq_one`: elements `r` and `s` with `r + s = 1` commute.
+* `TauCeti.pairwise_commute_smul_one`: scalar multiples `g i • 1` of the identity commute
+  pairwise.
+* `Commute.of_smul_left` cancels a scalar acting injectively and compatibly with multiplication.
 * `Commute.one_sub_smul_left`, `Commute.one_sub_smul_right`: commutation with `1 - a • u`.
 * `Commute.one_sub_pow_left`, `Commute.one_sub_pow_right`: commutation with `1 - u ^ n`.
 * `Commute.pow_succ_mul_eq_pow_mul_of_mul_eq`: `C ^ (h + 1) W_h = C ^ h d_h` when `C` commutes
@@ -72,6 +77,12 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`.
 public section
 
 namespace Commute
+
+/-- Cancelling an injective scalar action preserves commutation. -/
+theorem of_smul_left {R A : Type*} [Mul A] [SMul R A] [IsScalarTower R A A]
+    [SMulCommClass R A A] {r t : A} {c : R} (h : Commute (c • r) t)
+    (hc : IsSMulRegular A c) : Commute r t :=
+  hc ((smul_mul_assoc c r t).symm.trans (h.eq.trans (mul_smul_comm c t r)))
 
 section OneSubSmul
 
@@ -184,6 +195,12 @@ theorem mul_mul_add_mul_mul_eq_of_mul_eq_neg_mul {A : Type*} [Ring A] {F η : A}
   have h : η * F = -(F * η) := by rw [hη, neg_neg]
   calc F * (X * η) + X * η * F = F * X * η + X * (η * F) := by noncomm_ring
     _ = _ := by rw [h]; noncomm_ring
+
+/-- Multiplications by scalars commute with each other. -/
+theorem pairwise_commute_smul_one {R ι A : Type*} [MulOneClass A] [SMul R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] (g : ι → R) :
+    Pairwise fun i j ↦ Commute (g i • (1 : A)) (g j • 1) :=
+  fun _ _ _ ↦ (Commute.one_left _).smul_left _
 
 end TauCeti
 

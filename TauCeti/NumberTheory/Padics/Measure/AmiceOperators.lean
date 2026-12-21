@@ -84,14 +84,20 @@ theorem inverseMahler_binomialSeries_of_dvd {x : ℤ_[p]} (hx : (p : ℤ_[p]) �
   rw [← amiceTransform_dirac, inverseMahler_amiceTransform, inverseWeight_dirac_of_dvd hx,
     map_zero]
 
+/-- `ψ` kills division by the coordinate, which lands in the measures supported on `ℤ_pˣ`. -/
+@[simp]
+theorem _root_.AbstractMeasure.psiMeasure_inverseWeight {R : Type*} [NormedCommRing R]
+    [Algebra ℤ_[p] R] [ContinuousSMul ℤ_[p] R] (μ : D(ℤ_[p], R)) :
+    psiMeasure (inverseWeight μ) = 0 :=
+  (psiMeasure_eq_zero_iff_restrictMultiples_eq_zero _).2 (restrictMultiples_inverseWeight μ)
+
 /-- The inverse Mahler operator always produces a series killed by psi. -/
 @[simp]
 theorem psiSeries_inverseMahler (F : ℤ_[p]⟦X⟧) :
     psiSeries p (inverseMahler p F) = 0 := by
   obtain ⟨μ, rfl⟩ := amiceTransformEquiv.surjective F
-  rw [amiceTransformEquiv_apply, inverseMahler_amiceTransform,
-    psiSeries_amiceTransform_eq_zero_iff]
-  exact restrictMultiples_inverseWeight μ
+  rw [amiceTransformEquiv_apply, inverseMahler_amiceTransform, psiSeries_amiceTransform,
+    psiMeasure_inverseWeight, map_zero]
 
 /-- The Mahler derivative of `H F` is the unit projection of `F`. -/
 theorem mahlerDerivation_inverseMahler (F : ℤ_[p]⟦X⟧) :

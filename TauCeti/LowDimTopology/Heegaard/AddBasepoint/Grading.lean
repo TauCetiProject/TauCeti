@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.GradedModule.Prod
+public import TauCeti.Algebra.Module.GradedModule.Shift
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 public import TauCeti.LowDimTopology.Heegaard.AddBasepoint
 public import TauCeti.LowDimTopology.Heegaard.Grading
@@ -68,6 +70,8 @@ multiplicity at the new basepoint twice. Consequently:
 * `TauCeti.HeegaardRegionSystem.isHomogeneous_addBasepointChainEquiv` and
   `TauCeti.HeegaardRegionSystem.hatGrading_addBasepointGrading`: the graded identification
   `CF̂_b ⊗ W ≅ CF̂_{b+1}`.
+* `TauCeti.HeegaardRegionSystem.isHomogeneous_addBasepointChainProdEquiv`: the splitting
+  `CF̂_{b+1} ≅ CF̂_b × CF̂_b` has degree zero when the second copy is graded by `gr - 1`.
 
 ## References
 
@@ -273,6 +277,27 @@ theorem hatGrading_addBasepointGrading :
   rw [InternalGrading.mem_map_piece_iff,
     ← (H.isHomogeneous_addBasepointChainEquiv r₀ gr).linearEquiv_mem_piece_iff q,
     LinearEquiv.apply_symm_apply]
+
+/-- **The splitting `CF̂_{b+1} ≅ CF̂_b × CF̂_b` is graded.** Grade the hat chain group of the
+diagram with an added basepoint by `(x, k) ↦ gr(x) - k`, the first copy of `CF̂_b` by `gr` and the
+second by `gr - 1`, the shift of the grading by `gr` by one. Then the splitting
+`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv` into the components at the generators
+`(x, 0)` and `(x, 1)` has degree zero, for any coefficients. -/
+theorem isHomogeneous_addBasepointChainProdEquiv {R : Type*} [CommRing R] :
+    LinearMap.IsHomogeneous (H.addBasepointChainProdEquiv (R := R) r₀).toLinearMap
+      ((H.addBasepoint r₀).hatGrading R (H.addBasepointGrading r₀ gr)).piece
+      ((H.hatGrading R gr).prod ((H.hatGrading R gr).shift 1)).piece 0 := by
+  refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
+  rw [InternalGrading.mem_finsupp_piece_iff] at hc
+  rw [add_zero, InternalGrading.prod_piece, Submodule.mem_prod, InternalGrading.shift_piece,
+    InternalGrading.mem_finsupp_piece_iff, InternalGrading.mem_finsupp_piece_iff]
+  refine ⟨fun y hy => ?_, fun y hy => ?_⟩
+  · rw [LinearEquiv.coe_toLinearMap, addBasepointChainProdEquiv_apply_fst] at hy
+    simpa using hc _ hy
+  · rw [LinearEquiv.coe_toLinearMap, addBasepointChainProdEquiv_apply_snd] at hy
+    have hq := hc _ hy
+    rw [addBasepointGrading_addBasepointGenerator, Fin.val_one, Nat.cast_one] at hq
+    linarith
 
 end ChainGrading
 

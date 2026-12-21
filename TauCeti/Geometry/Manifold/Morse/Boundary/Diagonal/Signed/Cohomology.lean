@@ -23,8 +23,8 @@ their unstable manifolds, and let `R` be a commutative ring. The integral Morse 
 chains with coefficients in `R`, by dualizing the integral Morse diagonal `Δ`, which counts the
 Y-shaped flow lines with signs. This file makes it a product of the graded integral Morse cochain
 complexes `C^n_M(f; R) = Hom_ℤ(CM_n(f; ℤ), R)`
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseCochainComplex`) and descends it to Morse cohomology
-with coefficients in `R`. It makes no orientability assumption on `M`.
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCochainComplex`) and descends it to Morse
+cohomology with coefficients in `R`. It makes no orientability assumption on `M`.
 
 **Cochains.** An integral cochain `a` of degree `i` extends to an `R`-linear form on all Morse
 chains which vanishes on the critical points of index other than `i`
@@ -52,7 +52,7 @@ satisfies
 
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseCochainCupProduct_comp_signedMorseBoundaryAt`).
 
-**Cohomology.** When moreover the three integral boundaries square to zero, so that the cochain
+**Cohomology.** When moreover the three pseudo-gradients are Morse–Smale, so that the cochain
 complexes are defined, the cup product descends to an `R`-bilinear map
 
 `H^i(f₁, X₁; R) × H^j(f₂, X₂; R) → H^n(f₀, X₀; R)`, `i + j = n`,
@@ -63,8 +63,7 @@ cocycles to the class of their cup product
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct_homologyπ`). It is the instance
 for the integral Morse cochain complexes of the product on the cohomology of cochain complexes of
 modules `TauCeti.CochainComplex.moduleCatHomologyMap₂`. That the diagonal is a chain map, which
-needs the oriented ends of the one-dimensional spaces of Y-flow lines, and that the boundaries
-square to zero, are hypotheses here.
+needs the oriented ends of the one-dimensional spaces of Y-flow lines, is a hypothesis here.
 
 **The unit.** The augmentation `TauCeti.MorseOrientation.signedMorseAugmentation` adds up the
 coefficients of the critical points of index `0`, each weighted by the sign `±1` of the orientation
@@ -270,60 +269,58 @@ theorem signedMorseCochainCupProduct_comp_signedMorseBoundaryAt {i j n : ℕ} (h
     signedMorseCupProduct_comp_signedMorseBoundary_of_degree hf₁ hf₂ hΔ
       (fun _ hq ↦ signedMorseCochainExtension_single_of_ne _ a hq 1), map_add, map_zsmul]
 
-variable (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ = 0)
-  (hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ = 0)
-  (hsq₂ : hX₂.signedMorseBoundary 𝔬₂ hf₂ ℤ ∘ₗ hX₂.signedMorseBoundary 𝔬₂ hf₂ ℤ = 0)
+variable (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
 
 /-- **The graded Leibniz rule in the integral Morse cochain complexes.** When the integral Morse
 diagonal is a chain map for the Koszul differential, the cup product of cochains `a` of degree `i`
 and `b` of degree `j` satisfies `δ(a ∪ b) = δa ∪ b + (-1) ^ i a ∪ δb` for the coboundaries of the
 integral Morse cochain complexes. -/
 theorem signedMorseCochainComplex_d_signedMorseCochainCupProduct {i j n : ℕ} (hn : i + j = n)
-    (a : (hX₁.signedMorseCochainComplex 𝔬₁ hf₁ R hsq₁).X i)
-    (b : (hX₂.signedMorseCochainComplex 𝔬₂ hf₂ R hsq₂).X j) :
-    ((hX₀.signedMorseCochainComplex 𝔬₀ hf₀ R hsq₀).d n (n + 1)).hom
+    (a : (h₁.signedMorseCochainComplex 𝔬₁ hf₁ R).X i)
+    (b : (h₂.signedMorseCochainComplex 𝔬₂ hf₂ R).X j) :
+    ((h₀.signedMorseCochainComplex 𝔬₀ hf₀ R).d n (n + 1)).hom
         (hX₀.signedMorseCochainCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R i j n hn a b) =
       hX₀.signedMorseCochainCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R (i + 1) j (n + 1)
           ((Nat.succ_add i j).trans (congrArg Nat.succ hn))
-          (((hX₁.signedMorseCochainComplex 𝔬₁ hf₁ R hsq₁).d i (i + 1)).hom a) b +
+          (((h₁.signedMorseCochainComplex 𝔬₁ hf₁ R).d i (i + 1)).hom a) b +
         (-1 : ℤ) ^ i • hX₀.signedMorseCochainCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R i (j + 1)
           (n + 1) ((Nat.add_succ i j).trans (congrArg Nat.succ hn)) a
-          (((hX₂.signedMorseCochainComplex 𝔬₂ hf₂ R hsq₂).d j (j + 1)).hom b) := by
-  have h₀ := signedMorseCochainComplex_d_apply (R := R) hsq₀ n
+          (((h₂.signedMorseCochainComplex 𝔬₂ hf₂ R).d j (j + 1)).hom b) := by
+  have hd₀ := h₀.signedMorseCochainComplex_d_apply (𝔬 := 𝔬₀) (hf := hf₀) (R := R) n
     (hX₀.signedMorseCochainCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R i j n hn a b)
-  have h₁ := signedMorseCochainComplex_d_apply (R := R) hsq₁ i a
-  have h₂ := signedMorseCochainComplex_d_apply (R := R) hsq₂ j b
+  have hd₁ := h₁.signedMorseCochainComplex_d_apply (𝔬 := 𝔬₁) (hf := hf₁) (R := R) i a
+  have hd₂ := h₂.signedMorseCochainComplex_d_apply (𝔬 := 𝔬₂) (hf := hf₂) (R := R) j b
   -- The coboundaries of the complexes are the transposes of the graded boundaries.
-  exact h₀.trans ((signedMorseCochainCupProduct_comp_signedMorseBoundaryAt hΔ hn a b).trans
-    (by rw [← h₁, ← h₂]))
+  exact hd₀.trans ((signedMorseCochainCupProduct_comp_signedMorseBoundaryAt hΔ hn a b).trans
+    (by rw [← hd₁, ← hd₂]))
 
 /-! ### The cup product on cohomology -/
 
 variable (hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R) in
 /-- **The integral Morse cup product on cohomology.** For Morse functions `f₀`, `f₁` and `f₂` on a
-compact boundaryless manifold with adapted pseudo-gradients and orientation data whose integral
-Morse boundaries square to zero, and whose integral Morse diagonal is a chain map for the Koszul
-differential, the `R`-bilinear map `H^i(f₁, X₁; R) × H^j(f₂, X₂; R) → H^n(f₀, X₀; R)`, `i + j = n`,
-sending the classes of two cocycles to the class of their cup product, which counts Y-flow lines
-with signs (`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct_homologyπ`). -/
+compact boundaryless manifold with Morse–Smale adapted pseudo-gradients and orientation data, whose
+integral Morse diagonal is a chain map for the Koszul differential, the `R`-bilinear map
+`H^i(f₁, X₁; R) × H^j(f₂, X₂; R) → H^n(f₀, X₀; R)`, `i + j = n`, sending the classes of two cocycles
+to the class of their cup product, which counts Y-flow lines with signs
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct_homologyπ`). -/
 def signedMorseCohomologyCupProduct (i j n : ℕ) (hn : i + j = n) :
-    (hX₁.signedMorseCochainComplex 𝔬₁ hf₁ R hsq₁).homology i →ₗ[R]
-      (hX₂.signedMorseCochainComplex 𝔬₂ hf₂ R hsq₂).homology j →ₗ[R]
-        (hX₀.signedMorseCochainComplex 𝔬₀ hf₀ R hsq₀).homology n :=
+    (h₁.signedMorseCochainComplex 𝔬₁ hf₁ R).homology i →ₗ[R]
+      (h₂.signedMorseCochainComplex 𝔬₂ hf₂ R).homology j →ₗ[R]
+        (h₀.signedMorseCochainComplex 𝔬₀ hf₀ R).homology n :=
   CochainComplex.moduleCatHomologyMap₂
     (hX₀.signedMorseCochainCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R)
     (fun _ _ _ hn a b ↦
-      signedMorseCochainComplex_d_signedMorseCochainCupProduct hΔ hsq₀ hsq₁ hsq₂ hn a b)
+      signedMorseCochainComplex_d_signedMorseCochainCupProduct hΔ h₀ h₁ h₂ hn a b)
     i j n hn
 
 /-- The integral Morse cup product on cohomology is the product on cohomology induced by the cup
 product of integral Morse cochains. -/
 theorem signedMorseCohomologyCupProduct_def (i j n : ℕ) (hn : i + j = n) :
-    signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R hΔ hsq₀ hsq₁ hsq₂ i j n hn =
+    signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R hΔ h₀ h₁ h₂ i j n hn =
       CochainComplex.moduleCatHomologyMap₂
         (hX₀.signedMorseCochainCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R)
         (fun _ _ _ hn a b ↦
-          signedMorseCochainComplex_d_signedMorseCochainCupProduct hΔ hsq₀ hsq₁ hsq₂ hn a b)
+          signedMorseCochainComplex_d_signedMorseCochainCupProduct hΔ h₀ h₁ h₂ hn a b)
         i j n hn :=
   (rfl)
 
@@ -331,16 +328,16 @@ theorem signedMorseCohomologyCupProduct_def (i j n : ℕ) (hn : i + j = n) :
 is the class of their cup product. -/
 @[simp]
 theorem signedMorseCohomologyCupProduct_homologyπ {i j n : ℕ} (hn : i + j = n)
-    (a : (hX₁.signedMorseCochainComplex 𝔬₁ hf₁ R hsq₁).cycles i)
-    (b : (hX₂.signedMorseCochainComplex 𝔬₂ hf₂ R hsq₂).cycles j) :
-    signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R hΔ hsq₀ hsq₁ hsq₂ i j n hn
-        (((hX₁.signedMorseCochainComplex 𝔬₁ hf₁ R hsq₁).homologyπ i).hom a)
-        (((hX₂.signedMorseCochainComplex 𝔬₂ hf₂ R hsq₂).homologyπ j).hom b) =
-      ((hX₀.signedMorseCochainComplex 𝔬₀ hf₀ R hsq₀).homologyπ n).hom
+    (a : (h₁.signedMorseCochainComplex 𝔬₁ hf₁ R).cycles i)
+    (b : (h₂.signedMorseCochainComplex 𝔬₂ hf₂ R).cycles j) :
+    signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R hΔ h₀ h₁ h₂ i j n hn
+        (((h₁.signedMorseCochainComplex 𝔬₁ hf₁ R).homologyπ i).hom a)
+        (((h₂.signedMorseCochainComplex 𝔬₂ hf₂ R).homologyπ j).hom b) =
+      ((h₀.signedMorseCochainComplex 𝔬₀ hf₀ R).homologyπ n).hom
         (CochainComplex.moduleCatCyclesMap₂
           (hX₀.signedMorseCochainCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R)
           (fun _ _ _ hn a b ↦
-            signedMorseCochainComplex_d_signedMorseCochainCupProduct hΔ hsq₀ hsq₁ hsq₂ hn a b)
+            signedMorseCochainComplex_d_signedMorseCochainCupProduct hΔ h₀ h₁ h₂ hn a b)
           i j n hn a b) :=
   CochainComplex.moduleCatHomologyMap₂_homologyπ _ _ i j n hn a b
 
@@ -420,28 +417,28 @@ namespace IsMorseSmale
 
 variable {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX : IsAdaptedPseudoGradient f X}
   (h : hX.IsMorseSmale) (𝔬 : MorseOrientation f X) (hf : IsMorse 𝓘(ℝ, E) f) (R : Type v)
-  [CommRing R] (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
+  [CommRing R]
 
 include h in
 /-- The unit cocycle is a cocycle of the integral Morse cochain complex. -/
 theorem signedMorseCochainComplex_d_signedMorseCochainUnit :
-    ((hX.signedMorseCochainComplex 𝔬 hf R hsq).d 0 1).hom (𝔬.signedMorseCochainUnit R) = 0 :=
-  (signedMorseCochainComplex_d_apply hsq 0 _).trans
+    ((h.signedMorseCochainComplex 𝔬 hf R).d 0 1).hom (𝔬.signedMorseCochainUnit R) = 0 :=
+  (h.signedMorseCochainComplex_d_apply 0 _).trans
     (𝔬.signedMorseCochainUnit_comp_signedMorseBoundaryAt h hf)
 
 /-- **The unit class** of integral Morse cohomology with coefficients in `R`: the class in
 `H⁰(f, X; R)` of the unit cocycle `TauCeti.MorseOrientation.signedMorseCochainUnit`. -/
-def signedMorseCohomologyUnit : (hX.signedMorseCochainComplex 𝔬 hf R hsq).homology 0 :=
-  ((hX.signedMorseCochainComplex 𝔬 hf R hsq).homologyπ 0).hom
-    ((hX.signedMorseCochainComplex 𝔬 hf R hsq).moduleCatCyclesMk (𝔬.signedMorseCochainUnit R) 1
-      (by simp) (h.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬 hf R hsq))
+def signedMorseCohomologyUnit : (h.signedMorseCochainComplex 𝔬 hf R).homology 0 :=
+  ((h.signedMorseCochainComplex 𝔬 hf R).homologyπ 0).hom
+    ((h.signedMorseCochainComplex 𝔬 hf R).moduleCatCyclesMk (𝔬.signedMorseCochainUnit R) 1
+      (by simp) (h.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬 hf R))
 
 /-- The unit class is the class of the unit cocycle. -/
 theorem signedMorseCohomologyUnit_def :
-    h.signedMorseCohomologyUnit 𝔬 hf R hsq = ((hX.signedMorseCochainComplex 𝔬 hf R hsq).homologyπ
-      0).hom ((hX.signedMorseCochainComplex 𝔬 hf R hsq).moduleCatCyclesMk
+    h.signedMorseCohomologyUnit 𝔬 hf R = ((h.signedMorseCochainComplex 𝔬 hf R).homologyπ
+      0).hom ((h.signedMorseCochainComplex 𝔬 hf R).moduleCatCyclesMk
         (𝔬.signedMorseCochainUnit R) 1 (by simp)
-        (h.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬 hf R hsq)) :=
+        (h.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬 hf R)) :=
   (rfl)
 
 end IsMorseSmale
@@ -510,14 +507,13 @@ theorem signedMorseCohomologyCupProduct_signedMorseCohomologyUnit_left
               (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q).toLinearMap
             (hX₀.signedMorseBoundary 𝔬₀ hf₀ R)) ∘ₗ
         hX₀.signedMorseDiagonalMap hX₁ hX₀ 𝔬₀ 𝔬₁ 𝔬₀ hf₁ hf₀ R)
-    (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ = 0)
-    (hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ = 0) {q : ℕ}
-    (β : (hX₀.signedMorseCochainComplex 𝔬₀ hf₀ R hsq₀).homology q) :
-    signedMorseCohomologyCupProduct hX₀ hX₁ hX₀ 𝔬₀ 𝔬₁ 𝔬₀ hf₀ hf₁ hf₀ R hΔ hsq₀ hsq₁ hsq₀ 0 q q
-      (zero_add q) (h₁.signedMorseCohomologyUnit 𝔬₁ hf₁ R hsq₁) β = β := by
+    {q : ℕ}
+    (β : (h₀.signedMorseCochainComplex 𝔬₀ hf₀ R).homology q) :
+    signedMorseCohomologyCupProduct hX₀ hX₁ hX₀ 𝔬₀ 𝔬₁ 𝔬₀ hf₀ hf₁ hf₀ R hΔ h₀ h₁ h₀ 0 q q
+      (zero_add q) (h₁.signedMorseCohomologyUnit 𝔬₁ hf₁ R) β = β := by
   rw [signedMorseCohomologyCupProduct_def, IsMorseSmale.signedMorseCohomologyUnit_def]
   exact CochainComplex.moduleCatHomologyMap₂_unit_left _ _ _
-    (h₁.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬₁ hf₁ R hsq₁)
+    (h₁.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬₁ hf₁ R)
     (h.signedMorseCochainCupProduct_signedMorseCochainUnit_left h₀ hf₀ hf₁) β
 
 /-- **The unit class is a right unit for the integral Morse cup product on cohomology.** For a
@@ -535,14 +531,13 @@ theorem signedMorseCohomologyCupProduct_signedMorseCohomologyUnit_right
               (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₀ q).toLinearMap
             (hX₂.signedMorseBoundary 𝔬₂ hf₂ R)) ∘ₗ
         hX₀.signedMorseDiagonalMap hX₀ hX₂ 𝔬₀ 𝔬₀ 𝔬₂ hf₀ hf₂ R)
-    (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ = 0)
-    (hsq₂ : hX₂.signedMorseBoundary 𝔬₂ hf₂ ℤ ∘ₗ hX₂.signedMorseBoundary 𝔬₂ hf₂ ℤ = 0) {p : ℕ}
-    (α : (hX₀.signedMorseCochainComplex 𝔬₀ hf₀ R hsq₀).homology p) :
-    signedMorseCohomologyCupProduct hX₀ hX₀ hX₂ 𝔬₀ 𝔬₀ 𝔬₂ hf₀ hf₀ hf₂ R hΔ hsq₀ hsq₀ hsq₂ p 0 p
-      (add_zero p) α (h₂.signedMorseCohomologyUnit 𝔬₂ hf₂ R hsq₂) = α := by
+    {p : ℕ}
+    (α : (h₀.signedMorseCochainComplex 𝔬₀ hf₀ R).homology p) :
+    signedMorseCohomologyCupProduct hX₀ hX₀ hX₂ 𝔬₀ 𝔬₀ 𝔬₂ hf₀ hf₀ hf₂ R hΔ h₀ h₀ h₂ p 0 p
+      (add_zero p) α (h₂.signedMorseCohomologyUnit 𝔬₂ hf₂ R) = α := by
   rw [signedMorseCohomologyCupProduct_def, IsMorseSmale.signedMorseCohomologyUnit_def]
   exact CochainComplex.moduleCatHomologyMap₂_unit_right _ _ _
-    (h₂.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬₂ hf₂ R hsq₂)
+    (h₂.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬₂ hf₂ R)
     (h.signedMorseCochainCupProduct_signedMorseCochainUnit_right h₀ hf₀ hf₂) α
 
 end IsMorseSmaleTriple

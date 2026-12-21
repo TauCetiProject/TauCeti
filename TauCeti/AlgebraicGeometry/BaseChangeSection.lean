@@ -9,7 +9,10 @@ public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.AlgebraicGeometry.Limits
 public import TauCeti.CategoryTheory.Comma.Over
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Base change of a section of a scheme morphism
@@ -20,16 +23,23 @@ projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change al
 `T' ×_S X ⟶ T ×_S X` (`isPullback_graphSection`). A section `x₀` of `f` induces a section
 `baseChangeSection` on each base change `T ×_S X`: the graph of the `T`-point `T ⟶ S ⟶ X`
 (`basePoint`), so its projection formulas and naturality in `T` follow from those of graphs.
+Postcomposing a point with a monomorphism over the base also makes its graph a pullback
+of the resulting graph (`isPullback_graphSection_comp_of_mono`).
+A morphism over `S` carrying one section to another carries their base-changed sections to each
+other (`baseChangeSection_comp_whiskerLeft_left`).
 For a base change `X' = S' ×_S X` along `g : S' ⟶ S`, points of `X'` over `S'` correspond to
 points of `X` over `S` on the same test scheme (`baseChangePointEquiv`). The forward map
 `baseChangePointToBase` commutes with precomposition, and corresponding graphs agree under
 the iterated pullback isomorphism (`graphSection_comp_pullbackRightPullbackFstIso_hom`).
 The base-changed sections of `x₀` and of
 its base change `x₀'` agree under `T ×_S X ≅ T ×_{S'} X'`
-(`baseChangeSection_comp_pullbackRightPullbackFstIso_inv`).
+(`baseChangeSection_comp_pullbackRightPullbackFstIso_inv`). A point `t : P ⟶ T` induces
+`fiberToBaseChange : P ×_S X ⟶ T ×_S X`, the inclusion of a fibre when `P` is the spectrum of a
+field, compatibly with morphisms of test schemes and with the iterated pullback isomorphism.
 
 Over an open `U` of `S`, a section `σ` of `g : Z ⟶ S` restricts functions on `g⁻¹ U` to `U`,
-giving a `Γ(S, U)`-algebra map `σ^* : Γ(Z, g⁻¹ U) → Γ(S, U)` (`sectionAlgHom`). More generally, a
+giving the natural transformation `Scheme.Hom.sectionRestriction` and a
+`Γ(S, U)`-algebra map `σ^* : Γ(Z, g⁻¹ U) → Γ(S, U)` (`sectionAlgHom`). More generally, a
 morphism `f : X ⟶ Y` over `S` induces a `Γ(S, ⊤)`-algebra homomorphism
 `Γ(Y, ⊤) →ₐ[Γ(S, ⊤)] Γ(X, ⊤)` (`Scheme.Hom.appTopAlgHom`).
 -/
@@ -66,6 +76,15 @@ lemma graphSection_snd {T : Over S} (x : T ⟶ Over.mk f) :
     graphSection x ≫ pullback.snd T.hom f = x.left :=
   pullback.lift_snd _ _ _
 
+/-- Every section of the first projection of a base change is the graph of a point over
+the base. -/
+theorem exists_graphSection_eq_of_comp_fst_eq_id {T : Over S}
+    (s : T.left ⟶ pullback T.hom f) (hs : s ≫ pullback.fst T.hom f = 𝟙 T.left) :
+    ∃ x : T ⟶ Over.mk f, graphSection x = s := by
+  refine ⟨Over.homMk (s ≫ pullback.snd T.hom f)
+    (by simp [← pullback.condition, reassoc_of% hs]), ?_⟩
+  apply pullback.hom_ext <;> simp [hs]
+
 /-- A graph followed by a change of parameter records the parameter map and the original point
 as the two components of the resulting morphism to the fibre product. -/
 @[reassoc]
@@ -74,6 +93,16 @@ lemma graphSection_comp_pullback_map_eq_lift {T T' : Over S}
     graphSection x ≫ ((Over.pullback f).map φ).left =
       (CartesianMonoidalCategory.lift φ x).left := by
   apply pullback.hom_ext <;> simp [graphSection, Over.lift_left]
+
+/-- A graph followed by change of parameter is the morphism with the prescribed parameter
+and point projections. -/
+lemma graphSection_comp_pullback_map_eq_of_fst_snd {T T' : Over S}
+    (x : T ⟶ Over.mk f) (φ : T ⟶ T') (a : T.left ⟶ pullback T'.hom f)
+    (hfst : a ≫ pullback.fst T'.hom f = φ.left)
+    (hsnd : a ≫ pullback.snd T'.hom f = x.left) :
+    graphSection x ≫ ((Over.pullback f).map φ).left = a := by
+  rw [graphSection_comp_pullback_map_eq_lift, Over.lift_left]
+  apply pullback.hom_ext <;> simp [hfst, hsnd]
 
 /-- Graphs commute with base change: the graph of `φ ≫ x` followed by the induced morphism
 `T' ×_S X ⟶ T ×_S X` is `φ` followed by the graph of `x`. -/
@@ -93,6 +122,21 @@ lemma isPullback_graphSection {T' T : Over S} (φ : T' ⟶ T) (x : T ⟶ Over.mk
     (Over.isPullback_pullback_map_left f φ).flip
   rw [graphSection_fst, graphSection_fst]
   exact IsPullback.id_horiz φ.left
+
+/-- The graph of a point into a subscheme given by a monomorphism is the pullback of
+its graph in the ambient scheme along the induced map of fibre products. -/
+theorem isPullback_graphSection_comp_of_mono {T : Over S} {Y : Scheme.{u}} {g : Y ⟶ S}
+    (x : T ⟶ Over.mk g) (j : Over.mk g ⟶ Over.mk f) [Mono j.left] :
+    IsPullback (graphSection x) (𝟙 T.left)
+      (pullback.mapSnd T.hom f g j.left (Over.w j)) (graphSection (x ≫ j)) := by
+  have hgraph : graphSection x ≫ pullback.mapSnd T.hom f g j.left (Over.w j) =
+      graphSection (x ≫ j) := by
+    apply pullback.hom_ext (f := T.hom) (g := f)
+    · rw [Category.assoc, pullback.mapSnd_fst]
+      exact (graphSection_fst x).trans (graphSection_fst (x ≫ j)).symm
+    · rw [Category.assoc, pullback.mapSnd_snd, ← Category.assoc]
+      exact (congrArg (· ≫ j.left) (graphSection_snd x)).trans (graphSection_snd (x ≫ j)).symm
+  exact IsPullback.of_vert_isIso_mono ⟨hgraph.trans (Category.id_comp _).symm⟩
 
 /-- The `T`-point `T ⟶ S ⟶ X` of `X` over `S` given by a section `x₀` of `f`. -/
 def basePoint (T : Over S) : T ⟶ Over.mk f :=
@@ -179,6 +223,51 @@ lemma isPullback_baseChangeSection {T' T : Over S} (φ : T' ⟶ T) :
   IsPullback.of_right
     (by simpa only [baseChangeSection_fst] using IsPullback.id_horiz φ.left)
     (baseChangeSection_comp_pullback_map f x₀ hx₀ φ) (Over.isPullback_pullback_map_left f φ).flip
+
+/-- The morphism `P ×_S X ⟶ T ×_S X` induced by a `P`-valued point `t : P ⟶ T` of a scheme `T`
+over `S`. For `P = Spec Ω` it is the inclusion of the fibre of `X_T = T ×_S X` over `t`. -/
+abbrev fiberToBaseChange {T : Over S} {P : Scheme.{u}} (t : P ⟶ T.left) :
+    pullback (t ≫ T.hom) f ⟶ pullback T.hom f :=
+  pullback.map _ _ _ _ t (𝟙 X) (𝟙 S) (by simp) (by simp)
+
+/-- The fibre map `fiberToBaseChange f t` lies over `t` on the first factor. -/
+@[reassoc]
+lemma fiberToBaseChange_fst {T : Over S} {P : Scheme.{u}} (t : P ⟶ T.left) :
+    fiberToBaseChange f t ≫ pullback.fst T.hom f = pullback.fst (t ≫ T.hom) f ≫ t := by
+  simp [fiberToBaseChange]
+
+/-- The fibre map `fiberToBaseChange f t` is the identity on the factor `X`. -/
+@[reassoc]
+lemma fiberToBaseChange_snd {T : Over S} {P : Scheme.{u}} (t : P ⟶ T.left) :
+    fiberToBaseChange f t ≫ pullback.snd T.hom f = pullback.snd (t ≫ T.hom) f := by
+  simp [fiberToBaseChange]
+
+/-- The fibre map of `T` over its identity point is the identification of the fibre products
+along the equal morphisms `𝟙 ≫ T.hom = T.hom`. -/
+lemma fiberToBaseChange_id (T : Over S) :
+    fiberToBaseChange f (𝟙 T.left) = (pullback.congrHom (Category.id_comp T.hom) rfl).hom := by
+  apply pullback.hom_ext <;> simp
+
+/-- The fibre over `t` of `X_{T'}`, mapped to `X_T` along `φ : T' ⟶ T`, is the fibre over
+`t ≫ φ`, up to the identification of the fibre products along the two equal maps to `S`. -/
+@[reassoc]
+lemma fiberToBaseChange_comp_pullback_map {T' T : Over S} (φ : T' ⟶ T) {P : Scheme.{u}}
+    (t : P ⟶ T'.left) :
+    fiberToBaseChange f t ≫ ((Over.pullback f).map φ).left =
+      (pullback.congrHom (show t ≫ T'.hom = (t ≫ φ.left) ≫ T.hom by
+        rw [Category.assoc, Over.w φ]) rfl).hom ≫ fiberToBaseChange f (t ≫ φ.left) := by
+  apply pullback.hom_ext <;> simp [fiberToBaseChange]
+
+open MonoidalCategory in
+/-- A morphism `h : Y ⟶ Z` over `S` carrying a section `y₀` of `Y` to a section `z₀` of `Z`
+carries the base-changed section `y₀_T` to `z₀_T` under the induced morphism
+`T ×_S Y ⟶ T ×_S Z`. -/
+@[reassoc]
+lemma baseChangeSection_comp_whiskerLeft_left {Y Z : Over S} {y₀ : S ⟶ Y.left}
+    {z₀ : S ⟶ Z.left} (hy₀ : y₀ ≫ Y.hom = 𝟙 S) (hz₀ : z₀ ≫ Z.hom = 𝟙 S) (h : Y ⟶ Z)
+    (hyz : y₀ ≫ h.left = z₀) (T : Over S) :
+    baseChangeSection Y.hom y₀ hy₀ T ≫ (T ◁ h).left = baseChangeSection Z.hom z₀ hz₀ T := by
+  apply pullback.hom_ext <;> simp [hyz]
 
 variable {S' : Scheme.{u}} (g : S' ⟶ S)
 
@@ -278,6 +367,21 @@ lemma baseChangeSection_comp_pullbackRightPullbackFstIso_inv (T : Over S') :
     · simp [reassoc_of% h₁, h₃]
     · simp [h₂, h₄]
 
+/-- The fibre over `t` of `X_T`, for `T` over `S'` regarded over `S`, corresponds under
+`T ×_S X ≅ T ×_{S'} (S' ×_S X)` to the fibre over `t` of `(S' ×_S X)_T`. -/
+@[reassoc]
+lemma fiberToBaseChange_comp_pullbackRightPullbackFstIso_inv {T : Over S'} {P : Scheme.{u}}
+    (t : P ⟶ T.left) :
+    fiberToBaseChange f (T := (Over.map g).obj T) t ≫
+        (pullbackRightPullbackFstIso g f T.hom).inv =
+      (pullback.congrHom (show t ≫ ((Over.map g).obj T).hom = (t ≫ T.hom) ≫ g from
+          (Category.assoc _ _ _).symm) rfl).hom ≫
+        (pullbackRightPullbackFstIso g f (t ≫ T.hom)).inv ≫
+          fiberToBaseChange (pullback.fst g f) t := by
+  apply pullback.hom_ext
+  · simp [fiberToBaseChange]
+  · apply pullback.hom_ext <;> simp [fiberToBaseChange]
+
 end
 
 section SectionAlgHom
@@ -289,6 +393,24 @@ include hσ in
 theorem preimage_preimage_of_comp_eq_id (U : S.Opens) : σ ⁻¹ᵁ g ⁻¹ᵁ U = U := by
   rw [← Scheme.Hom.comp_preimage, hσ, Scheme.Hom.id_preimage]
 
+/-- Restriction of the structure presheaf along a section of a scheme morphism. -/
+noncomputable def _root_.AlgebraicGeometry.Scheme.Hom.sectionRestriction
+    {X Y : Scheme.{u}} (i : X ⟶ Y) {g : Y ⟶ X} (hi : i ≫ g = 𝟙 X) :
+    (TopologicalSpace.Opens.map g.base).op ⋙ Y.presheaf ⟶ X.presheaf :=
+  let h : CommSq (𝟙 X) i (𝟙 X) g := ⟨by simpa only [Category.id_comp] using hi.symm⟩
+  h.rightSheafMap.hom
+
+/-- The component at an open is the restriction of sections along the given section. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.sectionRestriction_app
+    {X Y : Scheme.{u}} (i : X ⟶ Y) {g : Y ⟶ X} (hi : i ≫ g = 𝟙 X) (U : X.Opens) :
+    (i.sectionRestriction hi).app (Opposite.op U) =
+      i.appLE (g ⁻¹ᵁ U) U (preimage_preimage_of_comp_eq_id g hi U).ge := by
+  have h : CommSq (𝟙 X) i (𝟙 X) g := ⟨by simpa only [Category.id_comp] using hi.symm⟩
+  -- The two pushforwards along identities are definitionally trivial on sections.
+  change h.rightSheafMap.hom.app (Opposite.op U) = _
+  simpa only [Scheme.Hom.id_preimage] using h.rightSheafMap_app U
+
 /-- The ring map `Γ(S, U) → Γ(Z, g⁻¹ U) → Γ(S, U)` of a section is the identity. -/
 theorem app_comp_appLE_of_comp_eq_id (U : S.Opens) :
     g.app U ≫ σ.appLE (g ⁻¹ᵁ U) U (preimage_preimage_of_comp_eq_id g hσ U).ge = 𝟙 _ := by
@@ -298,6 +420,11 @@ theorem app_comp_appLE_of_comp_eq_id (U : S.Opens) :
     simp only [Scheme.Hom.appLE, Scheme.Hom.id_app]
     exact S.presheaf.map_id _
   exact key _ hσ _
+
+/-- Restricting along a section `σ` of `g` recovers a function pulled back along `g`. -/
+theorem app_comp_appLE_of_comp_eq_id_apply (U : S.Opens) (b : Γ(S, U)) :
+    σ.appLE (g ⁻¹ᵁ U) U (preimage_preimage_of_comp_eq_id g hσ U).ge (g.app U b) = b :=
+  congr($(app_comp_appLE_of_comp_eq_id g hσ U).hom b)
 
 /-- The `Γ(S, U)`-algebra map `σ^* : Γ(Z, g⁻¹ U) → Γ(S, U)` of a section `σ` of `g`, over an open
 `U` of `S`. -/

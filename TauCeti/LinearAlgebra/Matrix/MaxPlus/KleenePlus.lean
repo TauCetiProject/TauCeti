@@ -54,6 +54,37 @@ theorem mpPow_le_kleenePlus_of_le_card (A : Matrix n n (WithBot R))
   rw [kleenePlus_apply]
   exact le_sup (f := fun k ↦ mpPow A k i j) (mem_Icc.mpr ⟨hk, hkn⟩)
 
+/-- Each Kleene-plus entry is attained by a positive power with exponent at most `card n`. -/
+theorem exists_mpPow_eq_kleenePlus (A : Matrix n n (WithBot R)) (i j : n) :
+    ∃ k, 0 < k ∧ k ≤ Fintype.card n ∧ A.mpPow k i j = A.kleenePlus i j := by
+  have : Nonempty n := ⟨i⟩
+  have hn : (Icc 1 (Fintype.card n)).Nonempty := ⟨1, mem_Icc.mpr ⟨le_rfl, Fintype.card_pos⟩⟩
+  obtain ⟨k, hk, heq⟩ := (Icc 1 (Fintype.card n)).exists_mem_eq_sup hn (fun k ↦ A.mpPow k i j)
+  exact ⟨k, (mem_Icc.mp hk).1, (mem_Icc.mp hk).2, heq.symm.trans (A.kleenePlus_apply i j).symm⟩
+
+/-- A Kleene-plus entry is finite exactly when some positive power has a finite entry there. -/
+theorem kleenePlus_apply_ne_bot_iff (A : Matrix n n (WithBot R)) (i j : n) :
+    A.kleenePlus i j ≠ ⊥ ↔ ∃ k, 0 < k ∧ A.mpPow k i j ≠ ⊥ := by
+  constructor
+  · intro h
+    obtain ⟨k, hk, -, heq⟩ := A.exists_mpPow_eq_kleenePlus i j
+    exact ⟨k, hk, heq.trans_ne h⟩
+  · rintro ⟨k, hk, hfin⟩
+    let := toQuiver A.mpPattern
+    have hpos := (A.mpPow_ne_bot_iff_pow_mpPattern_pos k i j).mp hfin
+    obtain ⟨⟨p, hp⟩⟩ := (pow_apply_pos_iff_nonempty_path A.mpPattern_apply_nonneg k i j).mp hpos
+    obtain ⟨q, hq, hqn⟩ := p.exists_pos_length_le_card (hp ▸ hk)
+    have hqpos :=
+      (pow_apply_pos_iff_nonempty_path A.mpPattern_apply_nonneg q.length i j).mpr ⟨⟨q, rfl⟩⟩
+    exact ne_bot_of_le_ne_bot ((A.mpPow_ne_bot_iff_pow_mpPattern_pos q.length i j).mpr hqpos)
+      (A.mpPow_le_kleenePlus_of_le_card hq hqn i j)
+
+/-- Every Kleene-plus entry of a matrix with irreducible finite-entry pattern is finite. -/
+@[simp]
+theorem kleenePlus_apply_ne_bot_of_isIrreducible (A : Matrix n n (WithBot R))
+    (hA : A.mpPattern.IsIrreducible) (i j : n) : A.kleenePlus i j ≠ ⊥ :=
+  (A.kleenePlus_apply_ne_bot_iff i j).mpr ((A.isIrreducible_mpPattern_iff.mp hA) i j)
+
 /-- Diagonal entries of the Kleene plus are nonpositive if every closed walk has nonpositive
 weight. Together with attainment, these are the greatest weights of nonempty closed walks. -/
 theorem kleenePlus_apply_self_nonpos (A : Matrix n n (WithBot R))
@@ -82,9 +113,8 @@ theorem mpPow_le_kleenePlus (A : Matrix n n (WithBot R))
     mpPow A k i j ≤ kleenePlus A i j := by
   by_cases h : mpPow A k i j = ⊥
   · simp [h]
-  let : Quiver.{0} n := ⟨fun _ _ ↦ PUnit⟩
-  obtain ⟨p, hp, hw⟩ := A.exists_path_length_eq_addWeight_eq_mpPow
-    (fun _ _ _ ↦ ⟨PUnit.unit⟩) h
+  let := toQuiver A.mpPattern
+  obtain ⟨p, hp, hw⟩ := A.exists_mpPattern_path_length_eq_addWeight_eq_mpPow h
   have hclosed (i : n) (q : Quiver.Path i i) : q.addWeight (fun {i j} _ ↦ A i j) ≤ 0 := by
     cases hlen : q.length with
     | zero =>
@@ -123,18 +153,10 @@ theorem exists_walkWeight_eq_kleenePlus (A : Matrix n n (WithBot R))
     (i j : n) :
     ∃ k, 0 < k ∧ k ≤ Fintype.card n ∧ ∃ w : Fin (k + 1) → n,
       w 0 = i ∧ w (Fin.last k) = j ∧ A.walkWeight w = kleenePlus A i j := by
-  have : Nonempty n := ⟨i⟩
-  have hn : (Icc 1 (Fintype.card n)).Nonempty := ⟨1, mem_Icc.mpr ⟨le_rfl, Fintype.card_pos⟩⟩
-  obtain ⟨k, hk, heq⟩ := (Icc 1 (Fintype.card n)).exists_mem_eq_sup hn
-    (fun k ↦ mpPow A k i j)
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt (mem_Icc.mp hk).1)
-  let s := univ.filter fun w : Fin (k + 2) → n ↦ w 0 = i ∧ w (Fin.last (k + 1)) = j
-  have hs : s.Nonempty := ⟨Fin.cons i (fun _ ↦ j), by simp [s]⟩
-  obtain ⟨w, hw, hweight⟩ := s.exists_mem_eq_sup hs A.walkWeight
-  exact ⟨k + 1, (mem_Icc.mp hk).1, (mem_Icc.mp hk).2, w, (mem_filter.mp hw).2.1,
-    (mem_filter.mp hw).2.2, by
-      rw [kleenePlus_apply, heq, mpPow_apply]
-      exact hweight.symm⟩
+  obtain ⟨k, hk, hkn, heq⟩ := A.exists_mpPow_eq_kleenePlus i j
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+  obtain ⟨w, hfirst, hlast, hweight⟩ := A.exists_walkWeight_eq_mpPow_succ k i j
+  exact ⟨k + 1, hk, hkn, w, hfirst, hlast, hweight.trans heq⟩
 
 /-- The Kleene-plus entry is the greatest weight of all positive-length walks between its
 indices, provided closed walks have nonpositive weight. -/
@@ -164,6 +186,15 @@ theorem mpMul_kleenePlus_self_le (A : Matrix n n (WithBot R))
   rw [← mpMul_apply, ← mpPow_add]
   exact A.mpPow_le_kleenePlus hA (by have := (mem_Icc.mp hk).1; omega) i j
 
+/-- If every closed walk has nonpositive weight, the Kleene plus satisfies the triangle
+inequality: a positive walk from `l` to `i` followed by one from `i` to `j` is a positive walk
+from `l` to `j`. -/
+theorem kleenePlus_add_kleenePlus_le (A : Matrix n n (WithBot R))
+    (hA : ∀ k i, mpPow A (k + 1) i i ≤ 0) (l i j : n) :
+    kleenePlus A l i + kleenePlus A i j ≤ kleenePlus A l j :=
+  (le_sup (f := fun m ↦ kleenePlus A l m + kleenePlus A m j) (mem_univ i)).trans
+    ((mpMul_apply _ _ l j).symm.trans_le (A.mpMul_kleenePlus_self_le hA l j))
+
 /-- When every closed walk has nonpositive weight, the Kleene plus satisfies the positive-walk
 recursion: a positive walk is either one arrow or an arrow followed by a positive walk. -/
 theorem mpMul_kleenePlus_sup_self (A : Matrix n n (WithBot R))
@@ -184,5 +215,14 @@ theorem mpMul_kleenePlus_sup_self (A : Matrix n n (WithBot R))
       rw [mpPow_succ']
       exact mpMul_mono (fun _ _ ↦ le_rfl)
         (fun i j ↦ A.mpPow_le_kleenePlus hA (Nat.succ_pos l) i j) i j
+
+/-- If every closed walk has nonpositive weight, an arc `u → v` followed by a positive walk from
+`v` to `r` weighs at most the Kleene-plus entry from `u` to `r`. -/
+theorem apply_add_kleenePlus_le (A : Matrix n n (WithBot R))
+    (hA : ∀ k i, mpPow A (k + 1) i i ≤ 0) (u v r : n) :
+    A u v + kleenePlus A v r ≤ kleenePlus A u r :=
+  (le_sup (f := fun m ↦ A u m + kleenePlus A m r) (mem_univ v)).trans
+    ((mpMul_apply _ _ u r).symm.trans_le
+      (le_sup_left.trans_eq (A.mpMul_kleenePlus_sup_self hA u r)))
 
 end Matrix

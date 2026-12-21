@@ -13,18 +13,24 @@ public import TauCeti.GroupTheory.DoubleCoset.Basic
 
 Inversion is an anti-automorphism of a group, so it carries the double coset `Γ₁ g Γ₂` to
 `Γ₂ g⁻¹ Γ₁`: the flanking subgroups are exchanged and the element is inverted. This file records
-that, as a set identity and in membership form.
+that, as a set identity, in membership form, and as a bijection between the double coset spaces.
 
 Exchanging the flanking subgroups is what makes inversion useful for comparing the two sides of a
 double coset: it turns a right-coset decomposition into a left-coset one, which is how a count
 indexed by right cosets is matched with one indexed by left cosets.
 
+## Main definitions
+
+* `DoubleCoset.quotientInvEquiv`: the bijection `Γ₁ \ G / Γ₂ ≃ Γ₂ \ G / Γ₁`,
+  `Γ₁ g Γ₂ ↦ Γ₂ g⁻¹ Γ₁`, induced by inversion.
+
 ## Main results
 
 * `DoubleCoset.doubleCoset_inv`: as sets, `(Γ₁ g Γ₂)⁻¹ = Γ₂ g⁻¹ Γ₁`.
 * `DoubleCoset.inv_mem_doubleCoset_inv_iff`: its membership form.
-* `DoubleCoset.indicator_doubleCoset_star_inv`: the conjugate-inversion of the indicator
-  function of `Γ₁ g Γ₂`, valued in a star semiring, is the indicator function of `Γ₂ g⁻¹ Γ₁`.
+* `DoubleCoset.indicator_doubleCoset_inv_map`: precomposing the indicator of `Γ₁ g Γ₂` with
+  inversion and postcomposing with a zero- and one-preserving map yields the indicator of
+  `Γ₂ g⁻¹ Γ₁`. The star specialization is `DoubleCoset.indicator_doubleCoset_star_inv`.
 -/
 
 public section
@@ -55,23 +61,46 @@ lemma inv_mem_doubleCoset_inv_iff {Γ₁ Γ₂ : Subgroup G} {g x : G} :
     x⁻¹ ∈ doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁ ↔ x ∈ doubleCoset g (Γ₁ : Set G) Γ₂ := by
   rw [← doubleCoset_inv, Set.mem_inv, inv_inv]
 
+/-- Inversion followed by a zero- and one-preserving coefficient map sends the indicator of
+`Γ₁ g Γ₂` to the indicator of `Γ₂ g⁻¹ Γ₁`. -/
+theorem indicator_doubleCoset_inv_map {A B : Type*} [Zero A] [One A] [Zero B] [One B]
+    (Γ₁ Γ₂ : Subgroup G) (g : G) (f : A → B) (h₀ : f 0 = 0) (h₁ : f 1 = 1) :
+    (fun x ↦ f ((doubleCoset g (Γ₁ : Set G) Γ₂).indicator (1 : G → A) x⁻¹)) =
+      (doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁).indicator (1 : G → B) := by
+  classical
+  funext x
+  have hmem := inv_mem_doubleCoset_inv_iff (Γ₁ := Γ₁) (Γ₂ := Γ₂) (g := g) (x := x⁻¹)
+  rw [inv_inv] at hmem
+  simp only [Set.indicator_apply, Pi.one_apply, ← hmem, apply_ite f, h₀, h₁]
+
 /-- The conjugate-inversion of the indicator function of a double coset `Γ₁ g Γ₂`, valued in a
 star semiring `A`, is the indicator function of the double coset `Γ₂ g⁻¹ Γ₁`: inversion exchanges
 the flanking subgroups. -/
 theorem indicator_doubleCoset_star_inv {A : Type*} [Semiring A] [StarRing A]
     (Γ₁ Γ₂ : Subgroup G) (g : G) :
     (fun x ↦ star ((doubleCoset g (Γ₁ : Set G) Γ₂).indicator (1 : G → A) x⁻¹)) =
-      (doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁).indicator (1 : G → A) := by
-  classical
-  funext x
-  have hmem : x⁻¹ ∈ doubleCoset g (Γ₁ : Set G) Γ₂ ↔
-      x ∈ doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁ := by
-    have h := inv_mem_doubleCoset_inv_iff (Γ₁ := Γ₂) (Γ₂ := Γ₁) (g := g⁻¹) (x := x)
-    simpa using h
-  by_cases hx : x ∈ doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁
-  · rw [Set.indicator_of_mem (hmem.2 hx), Set.indicator_of_mem hx]
-    simp
-  · rw [Set.indicator_of_notMem (fun h ↦ hx (hmem.1 h)), Set.indicator_of_notMem hx]
-    simp
+      (doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁).indicator (1 : G → A) :=
+  indicator_doubleCoset_inv_map Γ₁ Γ₂ g star (star_zero A) (star_one A)
+
+/-- **Inversion exchanges the two double coset spaces.** The double cosets `Γ₁ \ G / Γ₂`
+correspond to the double cosets `Γ₂ \ G / Γ₁` by `Γ₁ g Γ₂ ↦ Γ₂ g⁻¹ Γ₁`. -/
+def quotientInvEquiv (Γ₁ Γ₂ : Subgroup G) :
+    Quotient (Γ₁ : Set G) Γ₂ ≃ Quotient (Γ₂ : Set G) Γ₁ :=
+  _root_.Quotient.congr (Equiv.inv G) fun a b => by
+    simp only [Equiv.inv_apply, rel_iff]
+    constructor
+    · rintro ⟨x, hx, y, hy, rfl⟩
+      exact ⟨y⁻¹, inv_mem hy, x⁻¹, inv_mem hx, by simp [mul_assoc]⟩
+    · rintro ⟨x, hx, y, hy, h⟩
+      refine ⟨y⁻¹, inv_mem hy, x⁻¹, inv_mem hx, ?_⟩
+      rw [← inv_inv b, h]
+      simp [mul_assoc]
+
+/-- Inversion sends the double coset `Γ₁ g Γ₂` to `Γ₂ g⁻¹ Γ₁`. -/
+@[simp]
+theorem quotientInvEquiv_mk (Γ₁ Γ₂ : Subgroup G) (g : G) :
+    quotientInvEquiv Γ₁ Γ₂ (mk Γ₁ Γ₂ g) = mk Γ₂ Γ₁ g⁻¹ :=
+  -- `Quotient.congr` applies the underlying equivalence to a representative.
+  (rfl)
 
 end DoubleCoset

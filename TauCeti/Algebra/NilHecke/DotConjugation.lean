@@ -20,6 +20,12 @@ rings with zero divisors, and use only the defining relations.
 Conjugacy transports polynomial relations between strands. In particular a cyclotomic
 relation on the first dot forces the same power relation on every dot.
 
+The two reflection identities are proved once, for abstract elements `u`, `v`, `ψ` of a ring
+satisfying the nilHecke relations on an idempotent `ε`
+(`TauCeti.semiconjBy_one_add_sub_mul_mul` and
+`TauCeti.one_add_sub_mul_mul_mul_self`). The nilHecke algebra is the case
+`ε = 1`, `ψ = -d r`; quiver Hecke algebras use the corner at a sequence idempotent.
+
 ## References
 
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
@@ -30,7 +36,58 @@ public section
 
 noncomputable section
 
-namespace TauCeti.NilHeckeAlgebra
+namespace TauCeti
+
+section Relations
+
+variable {B : Type*} [Ring B] {u v ψ ε : B}
+
+/-- Abstract form of the reflection identity exchanging two dots: if `u` and `v` commute, `u`
+commutes with `ε`, and `v ψ ε = (ψ u + 1) ε`, then `(1 + (u - v) ψ) ε` carries `u` to `v`. -/
+theorem semiconjBy_one_add_sub_mul_mul (huv : u * v = v * u) (hue : u * ε = ε * u)
+    (hvψ : v * ψ * ε = (ψ * u + 1) * ε) :
+    SemiconjBy ((1 + (u - v) * ψ) * ε) u v := by
+  have hψu : ψ * u * ε = v * ψ * ε - ε := by rw [hvψ]; noncomm_ring
+  calc (1 + (u - v) * ψ) * ε * u = u * ε + (u - v) * (ψ * u * ε) := by
+        rw [mul_assoc _ ε u, ← hue]; noncomm_ring
+    _ = v * ε + (u * v - v * v) * ψ * ε := by rw [hψu]; noncomm_ring
+    _ = v * ((1 + (u - v) * ψ) * ε) := by rw [huv]; noncomm_ring
+
+/-- Abstract form of the involutivity of a reflection: if `u`, `v` and `ψ` commute with the
+idempotent `ε` and satisfy the nilHecke relations `v ψ ε = (ψ u + 1) ε`,
+`ψ v ε = (u ψ + 1) ε` and `ψ ψ ε = 0`, then `(1 + (u - v) ψ) ε` squares to `ε`. -/
+theorem one_add_sub_mul_mul_mul_self (hue : u * ε = ε * u) (hve : v * ε = ε * v)
+    (hψe : ψ * ε = ε * ψ) (hε : ε * ε = ε) (hvψ : v * ψ * ε = (ψ * u + 1) * ε)
+    (hψv : ψ * v * ε = (u * ψ + 1) * ε) (hψψ : ψ * ψ * ε = 0) :
+    (1 + (u - v) * ψ) * ε * ((1 + (u - v) * ψ) * ε) = ε := by
+  have hψu : ψ * u * ε = v * ψ * ε - ε := by rw [hvψ]; noncomm_ring
+  -- Each crossing–dot–crossing term reduces to `∓ψ ε`, so the cross terms cancel.
+  have hψuψ : ψ * u * ψ * ε = -(ψ * ε) := by
+    calc ψ * u * ψ * ε = (ψ * u * ε) * ψ := by simp only [mul_assoc, hψe]
+      _ = v * (ψ * ψ * ε) - ψ * ε := by rw [hψu]; simp only [sub_mul, mul_assoc, ← hψe]
+      _ = -(ψ * ε) := by rw [hψψ]; noncomm_ring
+  have hψvψ : ψ * v * ψ * ε = ψ * ε := by
+    calc ψ * v * ψ * ε = (ψ * v * ε) * ψ := by simp only [mul_assoc, hψe]
+      _ = u * (ψ * ψ * ε) + ψ * ε := by
+        rw [hψv]; simp only [add_mul, one_mul, mul_assoc, ← hψe]
+      _ = ψ * ε := by rw [hψψ]; noncomm_ring
+  -- The idempotent commutes with `1 + (u - v) ψ`.
+  have hc : Commute ε (1 + (u - v) * ψ) :=
+    (Commute.one_right ε).add_right
+      ((show Commute ε (u - v) by rw [commute_iff_eq, mul_sub, sub_mul, hue, hve]).mul_right
+        hψe.symm)
+  calc (1 + (u - v) * ψ) * ε * ((1 + (u - v) * ψ) * ε)
+      = (1 + (u - v) * ψ) * (1 + (u - v) * ψ) * (ε * ε) := by
+        rw [show (1 + (u - v) * ψ) * ε * ((1 + (u - v) * ψ) * ε) =
+          (1 + (u - v) * ψ) * (ε * (1 + (u - v) * ψ)) * ε by noncomm_ring, hc.eq]
+        noncomm_ring
+    _ = ε + 2 * ((u - v) * (ψ * ε)) + (u - v) * (ψ * u * ψ * ε - ψ * v * ψ * ε) := by
+        rw [hε]; noncomm_ring
+    _ = ε := by rw [hψuψ, hψvψ]; noncomm_ring
+
+end Relations
+
+namespace NilHeckeAlgebra
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
@@ -43,29 +100,35 @@ def reflection (r : Fin (n - 1)) : NilHeckeAlgebra R n :=
 theorem reflection_def (r : Fin (n - 1)) :
     reflection (R := R) r = 1 + (x ⟨r + 1, by omega⟩ - x ⟨r, by omega⟩) * d r := (rfl)
 
+/-- The adjacent permutation in the abstract form `(1 + (u - v) ψ) ε` with `ψ = -d r` and
+`ε = 1`. -/
+private theorem reflection_eq_relations_form (r : Fin (n - 1)) :
+    reflection (R := R) r = (1 + (x ⟨r, by omega⟩ - x ⟨r + 1, by omega⟩) * -d r) * 1 := by
+  rw [reflection_def]
+  noncomm_ring
+
+/-- The nilHecke relation `x (r + 1) * (-d r) = -d r * x r + 1`. -/
+private theorem x_succ_mul_neg_d (r : Fin (n - 1)) :
+    x (R := R) ⟨r + 1, by omega⟩ * -d r * 1 = (-d r * x ⟨r, by omega⟩ + 1) * 1 := by
+  rw [mul_one, mul_one, neg_mul, d_mul_x]
+  noncomm_ring
+
 /-- The adjacent permutation exchanges the left dot with the right dot. -/
 theorem reflection_mul_x_left (r : Fin (n - 1)) :
     reflection (R := R) r * x ⟨r, by omega⟩ =
       x ⟨r + 1, by omega⟩ * reflection r := by
-  rw [reflection_def]
-  noncomm_ring [d_mul_x,
-    (commute_x (R := R) (⟨r + 1, by omega⟩ : Fin n) ⟨r, by omega⟩).left_comm]
+  rw [reflection_eq_relations_form]
+  exact semiconjBy_one_add_sub_mul_mul (commute_x _ _).eq (by simp) (x_succ_mul_neg_d r)
 
 /-- Each adjacent permutation is an involution, also in characteristic two. -/
 @[simp]
 theorem reflection_mul_self (r : Fin (n - 1)) :
     reflection (R := R) r * reflection r = 1 := by
-  have hleft : d (R := R) r * (x ⟨r, by omega⟩ * d r) = d r := by
-    rw [← mul_assoc, d_mul_x]
-    simp [add_mul, mul_assoc]
-  have hright : d (R := R) r * (x ⟨r + 1, by omega⟩ * d r) = -d r := by
-    have h := x_mul_d (R := R) r
-    have heq : d (R := R) r * x ⟨r + 1, by omega⟩ = x ⟨r, by omega⟩ * d r - 1 := by
-      exact eq_sub_iff_add_eq.mpr h.symm
-    rw [← mul_assoc, heq]
-    simp [sub_mul, mul_assoc]
-  rw [reflection_def]
-  noncomm_ring [hleft, hright]
+  rw [reflection_eq_relations_form]
+  refine one_add_sub_mul_mul_mul_self (by simp) (by simp) (by simp) (by simp)
+    (x_succ_mul_neg_d r) ?_ (by simp [d_mul_self])
+  rw [mul_one, mul_one, mul_neg, x_mul_d]
+  noncomm_ring
 
 /-- The unit which exchanges two adjacent dot generators. Its inverse is itself. -/
 def reflectionUnit (r : Fin (n - 1)) : (NilHeckeAlgebra R n)ˣ where
@@ -100,4 +163,6 @@ theorem isConj_x (i j : Fin n) : IsConj (x (R := R) i) (x j) := by
       exact (ih (by omega)).trans (isConj_x_adjacent (R := R) ⟨k, by omega⟩)
   exact (h i i.isLt).symm.trans (h j j.isLt)
 
-end TauCeti.NilHeckeAlgebra
+end NilHeckeAlgebra
+
+end TauCeti

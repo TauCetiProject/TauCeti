@@ -18,7 +18,8 @@ the ambient type is injective exactly when `m` has no duplicates
 below the multiplicity of its value.
 
 The file also records that reindexing a family along a bijection preserves the multiset of its
-values (`Multiset.map_univ_val_eq_of_equiv`).
+values (`Multiset.map_univ_val_eq_of_equiv`), and that every multiset of cardinality `n` is the
+multiset of values of a family indexed by `Fin n` (`Multiset.exists_fin_univ_val_map_eq`).
 -/
 
 public section
@@ -33,6 +34,15 @@ theorem map_univ_val_eq_of_equiv {α β γ : Type*} [Fintype α] [Fintype β]
     Finset.univ.val.map f = Finset.univ.val.map g := by
   have hf : f = g ∘ e := funext h
   rw [hf, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+
+/-- **Every multiset is the multiset of values of a `Fin`-indexed family.** A multiset of
+cardinality `n` is the multiset of values of some `b : Fin n → α`. -/
+theorem exists_fin_univ_val_map_eq {α : Type*} {s : Multiset α} {n : ℕ} (hs : card s = n) :
+    ∃ b : Fin n → α, Finset.univ.val.map b = s := by
+  induction s using Quotient.inductionOn with | h l => ?_
+  simp only [quot_mk_to_coe, coe_card] at hs ⊢
+  subst hs
+  exact ⟨fun j ↦ l[j.val], by rw [Fin.univ_val_map, List.ofFn_getElem]⟩
 
 variable {α : Type*} [DecidableEq α] {m : Multiset α}
 

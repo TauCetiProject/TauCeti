@@ -21,6 +21,7 @@ import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Chart
 import TauCeti.Topology.Codiscrete
+import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.Separation.Hausdorff
 
 /-!
@@ -72,6 +73,15 @@ It is closed there (`TauCeti.germFactorsThrough_of_mem_closure`,
 `TauCeti.isClosed_setOf_germFactorsThrough`): near a limit of related pairs, coincidences
 accumulate.
 
+This closedness, together with the propagation of a factorization of germs to nearby points,
+globalizes the factorization of germs between two curves. If `u₀` is an immersion of a compact
+Riemann surface and the points at which a curve `u₁` on a connected Riemann surface meets the
+image of `u₀` accumulate, then the points at which the germ of `u₁` factors through some germ of
+`u₀` form a nonempty open and closed set, so `u₁` takes all its values in the image of `u₀`
+(`TauCeti.range_subset_range_of_accPt`). For a compact source of `u₁` this says that
+`u₁` meets the image of `u₀` at finitely many points or lies in it
+(`TauCeti.finite_preimage_range_or_range_subset_range`).
+
 Finite fibres also bound the reparametrizations preserving a curve. On a connected Hausdorff `S`,
 a continuous self-map `φ` with `u ∘ φ = u` that fixes one point at which `u` is
 immersed is the identity (`TauCeti.eq_id_of_comp_eq_of_isPseudoholomorphic`): it is the identity
@@ -102,8 +112,13 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
 * `TauCeti.criticalValuePreimage_comp`: composing with a map injective on the image with injective
   differential, such as an embedding, does not change the preimage of the critical values.
 
+* `TauCeti.exists_cauchyRiemann_extChartAt_of_isPseudoholomorphic_of_apply_eq`: two
+  pseudoholomorphic curves with a common value, read in the charts at that value, solve the
+  Cauchy–Riemann equation for the same structure read in the chart.
 * `TauCeti.eq_of_isPseudoholomorphic_of_eventually_eq`: unique continuation on a connected
   Riemann surface.
+* `TauCeti.exists_writtenInExtChartAt_ne_of_isPseudoholomorphic`: the coordinate expression of a
+  nonconstant curve is not constant near the chart image of any point.
 * `TauCeti.setOf_ne_mem_codiscrete_of_isPseudoholomorphic`: the fibres of a nonconstant
   pseudoholomorphic map are discrete.
 * `TauCeti.setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic`: the critical points of a
@@ -130,6 +145,9 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
   coincidence of branches is an equivalence relation on the immersed points.
 * `TauCeti.germFactorsThrough_of_mem_closure`, `TauCeti.isClosed_setOf_germFactorsThrough`:
   coincidence of branches is a closed relation on the immersed points.
+* `TauCeti.range_subset_range_of_accPt`, `TauCeti.finite_preimage_range_or_range_subset_range`:
+  a closed curve meets the image of an immersed closed curve at finitely many points or lies in
+  it.
 
 ## References
 
@@ -276,8 +294,10 @@ theorem eq_of_isPseudoholomorphic_of_eventually_eq [PreconnectedSpace S]
   exact hlc.apply_eq_of_preconnectedSpace x x₀
 
 /-- A nonconstant `C¹` pseudoholomorphic map on a connected Riemann surface has, in the charts at
-any point, a coordinate expression that is not constant on the chart ball. -/
-private theorem exists_ne_of_isPseudoholomorphic [PreconnectedSpace S]
+any point `x`, a coordinate expression that is not constant on any open neighbourhood `B` of the
+chart image of `x` mapped into the target chart: it takes a value other than its value at `x`
+somewhere on `B`. -/
+theorem exists_writtenInExtChartAt_ne_of_isPseudoholomorphic [PreconnectedSpace S]
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {x : S} {B : Set ℂ} (hB : IsOpen B)
     (hxB : extChartAt 𝓘(ℝ, ℂ) x x ∈ B)
@@ -337,7 +357,8 @@ theorem setOf_ne_mem_codiscrete_of_isPseudoholomorphic [PreconnectedSpace S]
     have hJx := hJ _ hxB
     rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at hJx
     have hdisc := setOf_ne_mem_codiscreteWithin_of_cauchyRiemann hJx.1.exists_lipschitzOnWith
-      hJx.2 hBo hBc hcd hCR (exists_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs)
+      hJx.2 hBo hBc hcd hCR
+      (exists_writtenInExtChartAt_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs)
     filter_upwards [eventually_nhdsNE_of_extChartAt
       (hBo.inter_mem_nhdsNE_of_mem_codiscreteWithin hdisc hxB)] with x' ⟨hs, _, hx'⟩ hux'
     apply hx'
@@ -354,7 +375,8 @@ theorem setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic [Preconnecte
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : {x | mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0} ∈ codiscrete S := by
   refine mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦ ?_
   obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
-  obtain ⟨z, hz, hzne⟩ := exists_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs
+  obtain ⟨z, hz, hzne⟩ :=
+    exists_writtenInExtChartAt_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs
   have hdisc := setOf_fderiv_ne_zero_mem_codiscreteWithin_of_cauchyRiemann_comp hBo hBc
     (fun z hz ↦ (hJ z hz).1) (fun z hz ↦ (hJ z hz).2) hcd hCR
     ⟨z, hz, _, hxB, by rwa [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]⟩
@@ -374,6 +396,60 @@ open RiemannSurface
 
 variable {S' : Type*} [TopologicalSpace S'] [ChartedSpace ℂ S'] [IsManifold 𝓘(ℂ) ∞ S']
   {u₀ : S → N} {u₁ : S' → N} {a₀ : S} {b₀ : S'}
+
+omit [FiniteDimensional ℝ E] in
+/-- **Two pseudoholomorphic curves read in the charts at a common value.** Let `u₀ : S → N` and
+`u₁ : S' → N` be pseudoholomorphic curves on Riemann surfaces, of classes `C^n₀` and `C^n₁`, with
+`u₁ b₀ = u₀ a₀` and with `u₀` immersed at `a₀`. Let `φ₀`, `φ₁` and `ψ` be the preferred extended
+charts of `S` at `a₀`, of `S'` at `b₀` and of `N` at `u₀ a₀`. There are open neighbourhoods `B₀`
+of `φ₀ a₀`, inside the target of `φ₀`, and `B₁` of `φ₁ b₀`, mapped by `φ₀⁻¹` and `φ₁⁻¹` into the
+preimages under `u₀` and `u₁` of the source of `ψ`, on which the coordinate expressions
+`w₀ = ψ ∘ u₀ ∘ φ₀⁻¹` and `w₁ = ψ ∘ u₁ ∘ φ₁⁻¹` are of class `C^n₀` and `C^n₁` and solve the
+Cauchy–Riemann equation `∂ₛw + J_ψ(w) ∂ₜw = 0` for the structure `J_ψ = J.inChart (u₀ a₀)` read in
+`ψ`. Moreover `w₀` maps `B₀` into the target of `ψ`, and `dw₀(φ₀ a₀) ≠ 0`. -/
+theorem exists_cauchyRiemann_extChartAt_of_isPseudoholomorphic_of_apply_eq {n₀ n₁ : WithTop ℕ∞}
+    [IsManifold 𝓘(ℝ, ℂ) n₀ S] [IsManifold 𝓘(ℝ, ℂ) n₁ S'] [IsManifold I n₀ N] [IsManifold I n₁ N]
+    (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I n₀ u₀) (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S) J u₀)
+    (hu₁ : ContMDiff 𝓘(ℝ, ℂ) I n₁ u₁) (hJu₁ : IsPseudoholomorphic (ofComplexManifold ℂ S') J u₁)
+    (hdu₀ : mfderiv 𝓘(ℝ, ℂ) I u₀ a₀ ≠ 0) (hub : u₁ b₀ = u₀ a₀) :
+    ∃ B₀ B₁ : Set ℂ, IsOpen B₀ ∧ extChartAt 𝓘(ℝ, ℂ) a₀ a₀ ∈ B₀ ∧
+      B₀ ⊆ (extChartAt 𝓘(ℝ, ℂ) a₀).target ∧
+      (∀ z ∈ B₀, u₀ ((extChartAt 𝓘(ℝ, ℂ) a₀).symm z) ∈ (extChartAt I (u₀ a₀)).source) ∧
+      MapsTo (extChartAt I (u₀ a₀) ∘ u₀ ∘ (extChartAt 𝓘(ℝ, ℂ) a₀).symm) B₀
+        (extChartAt I (u₀ a₀)).target ∧
+      ContDiffOn ℝ n₀ (extChartAt I (u₀ a₀) ∘ u₀ ∘ (extChartAt 𝓘(ℝ, ℂ) a₀).symm) B₀ ∧
+      (∀ z ∈ B₀, fderiv ℝ (extChartAt I (u₀ a₀) ∘ u₀ ∘ (extChartAt 𝓘(ℝ, ℂ) a₀).symm) z 1 +
+        J.inChart (u₀ a₀) ((extChartAt I (u₀ a₀) ∘ u₀ ∘ (extChartAt 𝓘(ℝ, ℂ) a₀).symm) z)
+          (fderiv ℝ (extChartAt I (u₀ a₀) ∘ u₀ ∘ (extChartAt 𝓘(ℝ, ℂ) a₀).symm) z Complex.I) = 0) ∧
+      fderiv ℝ (extChartAt I (u₀ a₀) ∘ u₀ ∘ (extChartAt 𝓘(ℝ, ℂ) a₀).symm)
+        (extChartAt 𝓘(ℝ, ℂ) a₀ a₀) ≠ 0 ∧
+      IsOpen B₁ ∧ extChartAt 𝓘(ℝ, ℂ) b₀ b₀ ∈ B₁ ∧
+      (∀ z ∈ B₁, u₁ ((extChartAt 𝓘(ℝ, ℂ) b₀).symm z) ∈ (extChartAt I (u₀ a₀)).source) ∧
+      ContDiffOn ℝ n₁ (extChartAt I (u₀ a₀) ∘ u₁ ∘ (extChartAt 𝓘(ℝ, ℂ) b₀).symm) B₁ ∧
+      ∀ z ∈ B₁, fderiv ℝ (extChartAt I (u₀ a₀) ∘ u₁ ∘ (extChartAt 𝓘(ℝ, ℂ) b₀).symm) z 1 +
+        J.inChart (u₀ a₀) ((extChartAt I (u₀ a₀) ∘ u₁ ∘ (extChartAt 𝓘(ℝ, ℂ) b₀).symm) z)
+          (fderiv ℝ (extChartAt I (u₀ a₀) ∘ u₁ ∘ (extChartAt 𝓘(ℝ, ℂ) b₀).symm) z Complex.I) =
+            0 := by
+  -- Read both curves in the preferred charts at `a₀`, at `b₀` and at their common image point.
+  obtain ⟨B₀, hB₀o, -, ha₀B, hB₀t, hB₀s, hcd₀, -, hCR₀⟩ := exists_chartBall n₀ hu₀ hJu₀ a₀
+  obtain ⟨B₁, hB₁o, -, hb₀B, -, hB₁s, hcd₁, -, hCR₁⟩ := exists_chartBall n₁ hu₁ hJu₁ b₀
+  simp only [writtenInExtChartAt, hub] at hB₁s hcd₁ hCR₁
+  simp only [writtenInExtChartAt] at hcd₀ hCR₀
+  have hmaps₀ : MapsTo (extChartAt I (u₀ a₀) ∘ u₀ ∘ (extChartAt 𝓘(ℝ, ℂ) a₀).symm) B₀
+      (extChartAt I (u₀ a₀)).target := fun z hz ↦ (extChartAt I (u₀ a₀)).map_source (hB₀s z hz)
+  -- The Cauchy–Riemann equation `∂ₜw = K(w) ∂ₛw` in the form `∂ₛw + K(w) ∂ₜw = 0`, for the
+  -- structure `K` read in the chart at `u₀ a₀`.
+  have hCR : ∀ {w : ℂ → E} {z : ℂ}, w z ∈ (extChartAt I (u₀ a₀)).target →
+      fderiv ℝ w z Complex.I = J.inChart (u₀ a₀) (w z) (fderiv ℝ w z 1) →
+      fderiv ℝ w z 1 + J.inChart (u₀ a₀) (w z) (fderiv ℝ w z Complex.I) = 0 := fun hz h ↦ by
+    rw [h, J.inChart_inChart (u₀ a₀) hz, add_neg_cancel]
+  refine ⟨B₀, B₁, hB₀o, ha₀B, hB₀t, hB₀s, hmaps₀, hcd₀, fun z hz ↦ hCR (hmaps₀ hz) (hCR₀ z hz),
+    ?_, hB₁o, hb₀B, hB₁s, hcd₁, fun z hz ↦
+      hCR ((extChartAt I (u₀ a₀)).map_source (hB₁s z hz)) (hCR₁ z hz)⟩
+  have h := (hu₀.continuous.continuousAt.fderivWithin_extChartAt_comp_extChartAt_symm_eq_zero_iff
+    (mem_extChartAt_source (I := 𝓘(ℝ, ℂ)) a₀) (mem_extChartAt_source (I := I) (u₀ a₀))).not
+  rw [ModelWithCorners.range_eq_univ, fderivWithin_univ] at h
+  exact h.2 hdu₀
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
 /-- A holomorphic factorization of coordinate expressions is a holomorphic factorization of germs.
@@ -427,26 +503,8 @@ private theorem germFactorsThrough_of_frequently_mem_image_of_eq (hu₀ : ContMD
     (hdu₀ : mfderiv 𝓘(ℝ, ℂ) I u₀ a₀ ≠ 0) (hub : u₁ b₀ = u₀ a₀)
     (hacc : ∀ s ∈ 𝓝 a₀, ∃ᶠ b in 𝓝[≠] b₀, u₁ b ∈ u₀ '' s) : GermFactorsThrough u₁ b₀ u₀ a₀ := by
   -- Read both curves in the preferred charts at `a₀`, at `b₀` and at their common image point.
-  obtain ⟨B₀, hB₀o, -, ha₀B, hB₀t, hB₀s, hcd₀, -, hCR₀⟩ := exists_chartBall 2 hu₀ hJu₀ a₀
-  obtain ⟨B₁, hB₁o, -, hb₀B, -, hB₁s, hcd₁, -, hCR₁⟩ := exists_chartBall 1 hu₁ hJu₁ b₀
-  simp only [writtenInExtChartAt, hub] at hB₁s hcd₁ hCR₁
-  simp only [writtenInExtChartAt] at hcd₀ hCR₀
-  have hmaps₀ : MapsTo (extChartAt I (u₀ a₀) ∘ u₀ ∘ (extChartAt 𝓘(ℝ, ℂ) a₀).symm) B₀
-      (extChartAt I (u₀ a₀)).target := fun z hz ↦ (extChartAt I (u₀ a₀)).map_source (hB₀s z hz)
-  have hmaps₁ : MapsTo (extChartAt I (u₀ a₀) ∘ u₁ ∘ (extChartAt 𝓘(ℝ, ℂ) b₀).symm) B₁
-      (extChartAt I (u₀ a₀)).target := fun z hz ↦ (extChartAt I (u₀ a₀)).map_source (hB₁s z hz)
-  -- The Cauchy–Riemann equation `∂ₜw = K(w) ∂ₛw` in the form `∂ₛw + K(w) ∂ₜw = 0`, for the
-  -- structure `K` read in the chart at `u₀ a₀`.
-  have hCR : ∀ {w : ℂ → E} {z : ℂ}, w z ∈ (extChartAt I (u₀ a₀)).target →
-      fderiv ℝ w z Complex.I = J.inChart (u₀ a₀) (w z) (fderiv ℝ w z 1) →
-      fderiv ℝ w z 1 + J.inChart (u₀ a₀) (w z) (fderiv ℝ w z Complex.I) = 0 := fun hz h ↦ by
-    rw [h, J.inChart_inChart (u₀ a₀) hz, add_neg_cancel]
-  have hdw₀ : fderiv ℝ (extChartAt I (u₀ a₀) ∘ u₀ ∘ (extChartAt 𝓘(ℝ, ℂ) a₀).symm)
-      (extChartAt 𝓘(ℝ, ℂ) a₀ a₀) ≠ 0 := by
-    have h := (hu₀.continuous.continuousAt.fderivWithin_extChartAt_comp_extChartAt_symm_eq_zero_iff
-      (mem_extChartAt_source (I := 𝓘(ℝ, ℂ)) a₀) (mem_extChartAt_source (I := I) (u₀ a₀))).not
-    rw [ModelWithCorners.range_eq_univ, fderivWithin_univ] at h
-    exact h.2 hdu₀
+  obtain ⟨B₀, B₁, hB₀o, ha₀B, hB₀t, hB₀s, hmaps₀, hcd₀, hCR₀, hdw₀, hB₁o, hb₀B, hB₁s, hcd₁, hCR₁⟩ :=
+    exists_cauchyRiemann_extChartAt_of_isPseudoholomorphic_of_apply_eq hu₀ hJu₀ hu₁ hJu₁ hdu₀ hub
   -- The coincidences, read in the charts.
   have hacc' : ∀ T ∈ 𝓝 (extChartAt 𝓘(ℝ, ℂ) a₀ a₀), ∃ᶠ ζ in 𝓝[≠] (extChartAt 𝓘(ℝ, ℂ) b₀ b₀),
       (extChartAt I (u₀ a₀) ∘ u₁ ∘ (extChartAt 𝓘(ℝ, ℂ) b₀).symm) ζ ∈
@@ -464,8 +522,7 @@ private theorem germFactorsThrough_of_frequently_mem_image_of_eq (hu₀ : ContMD
   obtain ⟨φ', hφ'a, hφ'b, hφ'u⟩ := exists_analyticAt_eventuallyEq_comp_of_frequently_mem_image
     hB₀o (isOpen_extChartAt_target (u₀ a₀)) ha₀B hcd₀ ((J.contDiffOn_inChart (u₀ a₀)).of_le
       (by simp)) hmaps₀ (fun z hz v ↦ J.inChart_inChart (u₀ a₀) (hmaps₀ hz) v)
-    (fun z hz ↦ hCR (hmaps₀ hz) (hCR₀ z hz)) hdw₀ hB₁o hb₀B hcd₁
-    (fun z hz ↦ hCR (hmaps₁ hz) (hCR₁ z hz)) hacc'
+    hCR₀ hdw₀ hB₁o hb₀B hcd₁ hCR₁ hacc'
   exact germFactorsThrough_of_eventuallyEq_comp hB₀o ha₀B hB₀t hB₀s hB₁o hb₀B hB₁s hφ'a hφ'b hφ'u
 
 /-- **Accumulating coincidences factor a pseudoholomorphic curve** (McDuff–Salamon, Lemma 2.4.3).
@@ -590,6 +647,58 @@ theorem equivalence_germFactorsThrough (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     Equivalence fun z ζ : {x // mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0} ↦ GermFactorsThrough u (ζ : S) u z :=
   ⟨fun z ↦ .refl u z, fun {_ ζ} h ↦ h.symm (hu.of_le one_le_two) hJu hu hJu ζ.prop,
     fun h₁ h₂ ↦ h₂.trans h₁⟩
+
+
+/-- **A curve meeting an immersed closed curve in an accumulating set lies in its image.** Let
+`u₀ : S → N` be a pseudoholomorphic immersion of class `C²` from a compact Riemann surface into a
+Hausdorff almost complex manifold, and `u₁ : S' → N` a pseudoholomorphic map of class `C¹` from a
+connected Riemann surface. If the points of `S'` that `u₁` maps into the image of `u₀` accumulate at
+some point, then `u₁` takes all its values in the image of `u₀`. -/
+theorem range_subset_range_of_accPt [CompactSpace S] [T2Space N] [PreconnectedSpace S']
+    (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 2 u₀) (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S) J u₀)
+    (hdu₀ : ∀ a, mfderiv 𝓘(ℝ, ℂ) I u₀ a ≠ 0) (hu₁ : ContMDiff 𝓘(ℝ, ℂ) I 1 u₁)
+    (hJu₁ : IsPseudoholomorphic (ofComplexManifold ℂ S') J u₁)
+    (hacc : AccPt b₀ (𝓟 (u₁ ⁻¹' range u₀))) : range u₁ ⊆ range u₀ := by
+  -- The coincidences accumulate at `b₀` over some point `a₀` of the compact `S`, so the germ of
+  -- `u₁` at `b₀` factors through the germ of `u₀` at `a₀`.
+  obtain ⟨a₀, -, ha₀⟩ := isCompact_univ.exists_forall_mem_nhds_frequently_exists_mem
+    (p := fun a b ↦ u₀ a = u₁ b) <| (accPt_iff_frequently_nhdsNE.1 hacc).mono
+      fun b ⟨a, hab⟩ ↦ ⟨a, mem_univ a, hab⟩
+  have h₀ : GermFactorsThrough u₁ b₀ u₀ a₀ :=
+    germFactorsThrough_of_frequently_mem_image hu₀ hJu₀ hu₁ hJu₁ (hdu₀ a₀) ha₀
+  -- The points of `S'` whose germ factors through some germ of `u₀` form a clopen set: it is open
+  -- since factorizations propagate to nearby points, and closed as the projection along the
+  -- compact `S` of the relation of coincident branches, which is closed since `u₀` is immersed.
+  have hR : IsClosed {p : S × S' | GermFactorsThrough u₁ p.2 u₀ p.1} :=
+    isClosed_of_closure_subset fun p hp ↦
+      germFactorsThrough_of_mem_closure hu₀ hJu₀ hu₁ hJu₁ hp (hdu₀ p.1)
+  have hG : IsClopen (Prod.snd '' {p : S × S' | GermFactorsThrough u₁ p.2 u₀ p.1}) := by
+    refine ⟨isClosedMap_snd_of_compactSpace _ hR, isOpen_iff_mem_nhds.2 ?_⟩
+    rintro _ ⟨⟨a, b⟩, hab, rfl⟩
+    filter_upwards [GermFactorsThrough.eventually_exists_germFactorsThrough hab univ_mem]
+      with y hy
+    obtain ⟨x, -, hxy⟩ := hy
+    exact ⟨(x, y), hxy, rfl⟩
+  -- On the connected `S'` this set is everything, and related points have the same value.
+  rintro _ ⟨b, rfl⟩
+  obtain ⟨⟨a, b⟩, hab, rfl⟩ := (hG.eq_univ ⟨b₀, (a₀, b₀), h₀, rfl⟩).symm ▸ mem_univ b
+  exact ⟨a, (GermFactorsThrough.apply_eq hab).symm⟩
+
+/-- **Closed curves meet an immersed closed curve finitely often or lie in its image.** Let
+`u₀ : S → N` be a pseudoholomorphic immersion of class `C²` from a compact Riemann surface into a
+Hausdorff almost complex manifold, and `u₁ : S' → N` a pseudoholomorphic map of class `C¹` from a
+compact connected Riemann surface. Then either only finitely many points of `S'` are mapped by
+`u₁` into the image of `u₀`, or `u₁` takes all its values in the image of `u₀`. -/
+theorem finite_preimage_range_or_range_subset_range [CompactSpace S] [T2Space N]
+    [CompactSpace S'] [PreconnectedSpace S'] (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 2 u₀)
+    (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S) J u₀)
+    (hdu₀ : ∀ a, mfderiv 𝓘(ℝ, ℂ) I u₀ a ≠ 0) (hu₁ : ContMDiff 𝓘(ℝ, ℂ) I 1 u₁)
+    (hJu₁ : IsPseudoholomorphic (ofComplexManifold ℂ S') J u₁) :
+    (u₁ ⁻¹' range u₀).Finite ∨ range u₁ ⊆ range u₀ := by
+  refine or_iff_not_imp_left.2 fun h ↦ ?_
+  obtain ⟨b₀, -, hb₀⟩ := Set.Infinite.exists_accPt_of_subset_isCompact h isCompact_univ
+    (subset_univ _)
+  exact range_subset_range_of_accPt hu₀ hJu₀ hdu₀ hu₁ hJu₁ hb₀
 
 end Coincidence
 

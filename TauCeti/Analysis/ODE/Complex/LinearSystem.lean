@@ -17,6 +17,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Complex.Taylor.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Data.Nat.Choose.Sum
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # First-order complex linear ODE systems in a Banach space
@@ -250,7 +252,7 @@ theorem le_radius_mkPiRingSeries_linearSystemCoeff
   refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_) hchoose_sum
   rw [norm_mkPiRingSeries, hR, mul_pow, ← mul_assoc, ← mul_assoc]
   exact mul_le_mul_of_nonneg_right
-    (norm_linearSystemCoeff_mul_pow_le_mul_choose ρ.property hCA hCb hm n)
+    (norm_linearSystemCoeff_mul_pow_le_mul_choose ρ.val_nonneg hCA hCb hm n)
     (pow_nonneg hq_pos.le n)
 
 variable [CompleteSpace E]

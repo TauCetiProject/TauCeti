@@ -58,6 +58,10 @@ span `A` independently is never needed for these compatibilities.
 * `TauCeti.TypeDStructure.idMorphism_mem_homogeneousMatrices`,
   `TauCeti.TypeDStructure.morphismDifferential_mem_homogeneousMatrices`: the graded morphism
   complex.
+* `TauCeti.sum_ite_mem_iSup_of_homogeneousMatrices`: multilinear maps along paths of homogeneous
+  matrices carry graded row vectors to graded entries.
+* `TauCeti.mem_iSup_boxGradedPartAlong_iff`: the sum of the graded parts over a set of degrees,
+  read off entrywise.
 * `TauCeti.continuationMap_mem_boxGradedPart`: homogeneous morphisms act on box tensor products
   by the corresponding shift of the balanced product.
 * `TauCeti.TypeDStructure.boxDifferential_mem_boxGradedPart`: the box tensor differential is
@@ -145,6 +149,73 @@ variable {Mg}
 theorem mem_boxGradedPartAlong_iff {π : S → U → V} {gr : X → U} {v : V} {φ : X → M} :
     φ ∈ boxGradedPartAlong Mg π gr v ↔ ∀ x, φ x ∈ ⨆ s : {s : S // π s (gr x) = v}, Mg s :=
   Iff.rfl
+
+/-- **Sums of graded parts of row vectors.** For finitely many generators, a row vector lies in
+the sum of the parts of degree `v` along `π` over the degrees `v` satisfying a predicate `p` exactly
+when each entry `φ x` is a sum of elements of the `Mg s` with `p (π s (gr x))`. -/
+theorem mem_iSup_boxGradedPartAlong_iff [Finite X] {π : S → U → V} {gr : X → U} {p : V → Prop}
+    {φ : X → M} :
+    φ ∈ ⨆ v : {v // p v}, boxGradedPartAlong Mg π gr v.val ↔
+      ∀ x, φ x ∈ ⨆ s : {s : S // p (π s (gr x))}, Mg s := by
+  classical
+  have := Fintype.ofFinite X
+  refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
+  · -- Evaluating at `x` carries each graded part into the supremum of the entries.
+    refine Submodule.iSup_induction _ (motive := fun ψ : X → M ↦ ψ x ∈ _) h ?_ (zero_mem _)
+      fun _ _ ↦ add_mem
+    rintro ⟨v, hv⟩ ψ hψ
+    have hle : ⨆ s : {s : S // π s (gr x) = v}, Mg s ≤ ⨆ s : {s : S // p (π s (gr x))}, Mg s :=
+      iSup_le fun s ↦ le_iSup_of_le ⟨s.val, by rw [s.property]; exact hv⟩ le_rfl
+    exact hle (mem_boxGradedPartAlong_iff.mp hψ x)
+  · -- Split `φ` into its entries; an entry of degree `s` at `x` has degree `π s (gr x)`.
+    have hφ : φ ∈ Submodule.pi Set.univ fun x ↦ ⨆ s : {s : S // p (π s (gr x))}, Mg s :=
+      fun x _ ↦ h x
+    rw [← Submodule.iSup_map_single] at hφ
+    refine le_iff_mem_imp_mem.mp (iSup_le fun x ↦ ?_) hφ
+    rw [Submodule.map_iSup]
+    refine iSup_le fun s ↦ Submodule.map_le_iff_le_comap.mpr fun m hm ↦ ?_
+    refine Submodule.mem_iSup_of_mem ⟨_, s.property⟩ fun x' ↦ ?_
+    exact Submodule.le_comap_single_pi (I := Set.univ)
+      (fun x' ↦ ⨆ s' : {s' : S // π s' (gr x') = π s.val (gr x)}, Mg s')
+      (Submodule.mem_iSup_of_mem ⟨s.val, rfl⟩ hm) x' trivial
+
+/-- **Multilinear maps along paths of homogeneous matrices.** Let `F₁, …, Fₙ` be matrices
+homogeneous of degree `l`, and let a multilinear map `Φ` send inputs `aⱼ` of degrees `gⱼ` and
+elements of degree `s` to elements of degree `e g s`. If `e g` carries every `s` with
+`π s (gr x₀) = v` to an element with `π (e g s) (gr xₙ) = v'` along every path `x₀, …, xₙ` of
+generators allowed by the degrees `gⱼ`, then the sum of the values of `Φ` along the paths ending at
+`z`, applied to a row vector of degree `v` along `π`, has degree `v'` along `π`. This is the common
+step of the gradings of box tensor products with type `D` structures. -/
+theorem sum_ite_mem_iSup_of_homogeneousMatrices [Fintype X] [DecidableEq X] {M' : Type*}
+    [AddCommMonoid M'] [Module R M'] {Mg' : S → Submodule R M'}
+    {n : ℕ} {Φ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (M →ₗ[R] M')}
+    {e : (Fin n → G) → S → S}
+    (hΦ : ∀ (g : Fin n → G) (a : Fin n → A) (s : S) (m : M), (∀ j, a j ∈ Ag (g j)) →
+      m ∈ Mg s → Φ a m ∈ Mg' (e g s))
+    {π : S → T → V} {gr : X → T} {l : G} {F : Fin n → Matrix X X A}
+    (hF : ∀ j, F j ∈ homogeneousMatrices Ag gr gr l) {v v' : V}
+    (hπ : ∀ (g : Fin n → G) (x : Fin (n + 1) → X) (s : S),
+      (∀ j, g j • gr (x j.succ) = l • gr (x j.castSucc)) → π s (gr (x 0)) = v →
+        π (e g s) (gr (x (Fin.last n))) = v')
+    {φ : X → M} (hφ : φ ∈ boxGradedPartAlong Mg π gr v) (z : X) :
+    (∑ x : Fin (n + 1) → X, if x (Fin.last n) = z then
+        Φ (fun j ↦ F j (x j.castSucc) (x j.succ)) (φ (x 0)) else 0) ∈
+      ⨆ s : {s : S // π s (gr z) = v'}, Mg' s := by
+  rw [mem_boxGradedPartAlong_iff] at hφ
+  refine Submodule.sum_mem _ fun x _ ↦ ?_
+  split_ifs with hz
+  swap
+  · exact zero_mem _
+  refine Submodule.iSup_induction _
+    (motive := fun m ↦ Φ (fun j ↦ F j (x j.castSucc) (x j.succ)) m ∈ _) (hφ (x 0)) ?_
+    (by rw [map_zero]; exact zero_mem _) fun m m' hm hm' ↦ by rw [map_add]; exact add_mem hm hm'
+  rintro ⟨s, hs⟩ m hm
+  -- The entries along the path are sums of homogeneous elements; by multilinearity it suffices to
+  -- treat homogeneous entries.
+  refine ((LinearMap.applyₗ m).compMultilinearMap Φ).map_mem_of_mem_homogeneousMatrices hF x
+    fun g a hg ha ↦ Submodule.mem_iSup_of_mem ⟨_, ?_⟩ (hΦ g a s m ha hm)
+  rw [← hz]
+  exact hπ g x s hg hs
 
 end BoxTensorAlong
 

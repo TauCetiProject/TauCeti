@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 public import TauCeti.Analysis.Semigroups.Generation.LumerPhillips
-import TauCeti.Analysis.Semigroups.CauchyProblem.Uniqueness
+import TauCeti.Analysis.Semigroups.CauchyProblem.Eigenbasis
 import TauCeti.Analysis.Semigroups.Dissipative.Hilbert
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Inverse
@@ -53,13 +53,15 @@ such eigenvectors the semigroup is therefore the diagonal operator
   (`IsCoercive.formGenerator_domain`). Its graph is described variationally by
   `IsCoercive.mem_graph_formGenerator_iff`, `IsCoercive.mem_formGenerator_domain_iff` (the domain)
   and `IsCoercive.formGenerator_apply_eq_neg_iff` (the action on the domain), and `0` is a
-  resolvent point with resolvent `S` (`IsCoercive.zero_mem_resolventSet_formGenerator`,
+  resolvent point with resolvent `S` (`IsCoercive.zero_mem_continuousResolventSet_formGenerator`,
   `IsCoercive.isResolventAt_formGenerator_zero`).
 * `IsCoercive.isMDissipative_formGenerator`, `IsCoercive.dense_formGenerator_domain`: the
   hypotheses of the Lumer–Phillips theorem.
 * `IsCoercive.formSemigroup`: the contraction semigroup, with
   `IsCoercive.formSemigroup_generator`, `IsCoercive.formSemigroup_domain` and
   `IsCoercive.formSemigroup_generator_apply`.
+* `IsCoercive.formSemigroup_generator_eq_smul_of_forall_apply_eq_smul_inner`: the generator
+  acts on a form eigenvector by the negative of its form eigenvalue.
 * `IsCoercive.formSemigroup_apply_of_forall_apply_eq_smul_inner`,
   `IsCoercive.hasSum_formSemigroup_apply`: the action on eigenvectors and the eigenfunction
   expansion.
@@ -213,15 +215,15 @@ theorem isResolventAt_formGenerator_zero (hJ : DenseRange J) :
   -- The resolvent of `S⁻¹` at `0` is `-S`; negate the operator and its resolvent.
   have hS := hB.formSolutionOperator_injective hJ
   have h := LinearPMap.isResolventAt_resolvent
-    (ContinuousLinearMap.zero_mem_resolventSet_inverse_toPMap_top _ hS)
+    (ContinuousLinearMap.zero_mem_continuousResolventSet_inverse_toPMap_top _ hS)
   rw [ContinuousLinearMap.resolvent_inverse_toPMap_top_zero _ hS] at h
   rw [formGenerator_def]
   simpa only [neg_zero] using LinearPMap.isResolventAt_neg_iff.2 h
 
 /-- When `J` has dense range, `0` is a resolvent point of the generator. -/
-theorem zero_mem_resolventSet_formGenerator (hJ : DenseRange J) :
-    (0 : ℝ) ∈ (hB.formGenerator J).resolventSet :=
-  (hB.isResolventAt_formGenerator_zero hJ).mem_resolventSet
+theorem zero_mem_continuousResolventSet_formGenerator (hJ : DenseRange J) :
+    (0 : ℝ) ∈ (hB.formGenerator J).continuousResolventSet :=
+  (hB.isResolventAt_formGenerator_zero hJ).mem_continuousResolventSet
 
 /-- The resolvent of the generator at `0` is the solution operator. -/
 @[simp]
@@ -246,9 +248,9 @@ theorem isDissipative_formGenerator (hJ : DenseRange J) :
 theorem isMDissipative_formGenerator [CompleteSpace H] (hJ : DenseRange J) :
     IsMDissipative (hB.formGenerator J) := by
   -- The range condition at `1`: `1` is a resolvent point of `-S⁻¹` because `I + S` is invertible.
-  have h1 : (1 : ℝ) ∈ (hB.formGenerator J).resolventSet := by
-    rw [formGenerator_def, ← neg_neg (1 : ℝ), LinearPMap.mem_resolventSet_neg_iff,
-      ContinuousLinearMap.mem_resolventSet_inverse_toPMap_top_iff _
+  have h1 : (1 : ℝ) ∈ (hB.formGenerator J).continuousResolventSet := by
+    rw [formGenerator_def, ← neg_neg (1 : ℝ), LinearPMap.mem_continuousResolventSet_neg_iff,
+      ContinuousLinearMap.mem_continuousResolventSet_inverse_toPMap_top_iff _
         (hB.formSolutionOperator_injective hJ), neg_smul, one_smul, sub_neg_eq_add]
     exact hB.isUnit_one_add_formSolutionOperator J
   exact (hB.isDissipative_formGenerator hJ).isMDissipative one_pos
@@ -291,19 +293,29 @@ theorem formSemigroup_generator_apply [CompleteSpace H] (hJ : DenseRange J)
       hB.formGenerator J ⟨x, hx⟩ :=
   LinearPMap.congr_fun (hB.formSemigroup_generator hJ) x.property hx
 
-/-- **The semigroup on an eigenvector.** If `B u v = κ ⟪J u, J v⟫` for every `v`, then the
-semigroup multiplies `J u` by `exp (-κ t)`. -/
-theorem formSemigroup_apply_of_forall_apply_eq_smul_inner [CompleteSpace H] (hJ : DenseRange J)
-    {u : V} {κ : ℝ} (hu : ∀ v, B u v = κ * ⟪J u, J v⟫_ℝ) (t : ℝ≥0) :
-    hB.formSemigroup hJ t (J u) = Real.exp (-(κ * t)) • J u := by
+/-- A form eigenvector `J u` lies in the semigroup generator domain, and the generator acts
+on it by the negative of the form eigenvalue. -/
+theorem formSemigroup_generator_eq_smul_of_forall_apply_eq_smul_inner [CompleteSpace H]
+    (hJ : DenseRange J) {u : V} {κ : ℝ} (hu : ∀ v, B u v = κ * ⟪J u, J v⟫_ℝ) :
+    ∃ hdom : J u ∈ (hB.formSemigroup hJ).toStronglyContinuousSemigroup.generator.domain,
+      (hB.formSemigroup hJ).toStronglyContinuousSemigroup.generator ⟨J u, hdom⟩ =
+        (-κ) • J u := by
   have hu' : ∀ v, B u v = ⟪κ • J u, J v⟫_ℝ := fun v => by rw [hu, real_inner_smul_left]
   set S := (hB.formSemigroup hJ).toStronglyContinuousSemigroup
   have hdom : J u ∈ S.generator.domain := by
     rw [hB.formSemigroup_generator hJ]
     exact hB.apply_mem_formGenerator_domain hu'
-  have hgen : S.generator ⟨J u, hdom⟩ = (-κ) • J u := by
-    rw [hB.formSemigroup_generator_apply hJ _ (hB.apply_mem_formGenerator_domain hu'),
-      hB.formGenerator_apply_eq_neg hJ hu', neg_smul]
+  refine ⟨hdom, ?_⟩
+  rw [hB.formSemigroup_generator_apply hJ _ (hB.apply_mem_formGenerator_domain hu'),
+    hB.formGenerator_apply_eq_neg hJ hu', neg_smul]
+
+/-- **The semigroup on an eigenvector.** If `B u v = κ ⟪J u, J v⟫` for every `v`, then the
+semigroup multiplies `J u` by `exp (-κ t)`. -/
+theorem formSemigroup_apply_of_forall_apply_eq_smul_inner [CompleteSpace H] (hJ : DenseRange J)
+    {u : V} {κ : ℝ} (hu : ∀ v, B u v = κ * ⟪J u, J v⟫_ℝ) (t : ℝ≥0) :
+    hB.formSemigroup hJ t (J u) = Real.exp (-(κ * t)) • J u := by
+  let S := (hB.formSemigroup hJ).toStronglyContinuousSemigroup
+  obtain ⟨hdom, hgen⟩ := hB.formSemigroup_generator_eq_smul_of_forall_apply_eq_smul_inner hJ hu
   have h := S.apply_eq_exp_smul_of_generator_eq_smul ⟨J u, hdom⟩ hgen t
   rw [neg_mul] at h
   exact h
@@ -314,8 +326,13 @@ theorem formSemigroup_apply_of_forall_apply_eq_smul_inner [CompleteSpace H] (hJ 
 theorem hasSum_formSemigroup_apply [CompleteSpace H] (hJ : DenseRange J) {ι : Type*}
     (e : HilbertBasis ι ℝ H) {κ : ι → ℝ} {u : ι → V} (hue : ∀ i, J (u i) = e i)
     (hu : ∀ i v, B (u i) v = κ i * ⟪J (u i), J v⟫_ℝ) (t : ℝ≥0) (f : H) :
-    HasSum (fun i => Real.exp (-(κ i * t)) • e.repr f i • e i) (hB.formSemigroup hJ t f) :=
-  (hB.formSemigroup hJ t).hasSum_smul_repr_of_apply_eq_smul e _ (fun i => by
-    rw [← hue i, hB.formSemigroup_apply_of_forall_apply_eq_smul_inner hJ (hu i) t]) f
+    HasSum (fun i => Real.exp (-(κ i * t)) • e.repr f i • e i) (hB.formSemigroup hJ t f) := by
+  let S := (hB.formSemigroup hJ).toStronglyContinuousSemigroup
+  have he : ∀ i, ∃ hi : e i ∈ S.generator.domain, S.generator ⟨e i, hi⟩ = (-κ i) • e i := by
+    intro i
+    simp only [← hue i]
+    exact hB.formSemigroup_generator_eq_smul_of_forall_apply_eq_smul_inner hJ (hu i)
+  simpa only [S, ContractionSemigroup.toStronglyContinuousSemigroup_apply, neg_mul, smul_smul]
+    using S.hasSum_apply_of_generator_eq_smul he t f
 
 end IsCoercive

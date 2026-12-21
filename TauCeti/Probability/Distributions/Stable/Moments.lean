@@ -154,7 +154,7 @@ theorem integral_abs_sub_rpow_stableMeasure (hα : α ∈ Ioc 0 2) (hq : 0 < q) 
         rw [hν, probReal_univ,
           charFun_stableMeasure_zero_skew_zero_location_re hα,
           abs_of_pos (mul_pos hspos ht)]
-      _ = _ := integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hspos hq hqα
+      _ = _ := integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hspos.le hq hqα
   have hbridge := integral_rpow_mul_sub_re_charFun (μ := ν) hq (hqα.trans_le hα.2)
     ((integrable_abs_rpow_stableMeasure_iff hα hβ hq).2 (Or.inr (Or.inr hqα)))
   rw [hdeficit] at hbridge
@@ -176,7 +176,7 @@ except that zero-scale and Gaussian laws lie in every such `Lᵖ`. -/
 theorem memLp_id_stableMeasure_iff (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp id p (stableMeasure α β s m) ↔ s = 0 ∨ α = 2 ∨ p.toReal < α := by
   rcases eq_or_ne p 0 with rfl | hp₀
-  · simp [memLp_zero_iff_aestronglyMeasurable, aestronglyMeasurable_id, hα.1]
+  · simp [memLp_zero_iff, aestronglyMeasurable_id, hα.1, measure_lt_top]
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
   have h := memLp_id_ofReal_iff_integrable_abs_rpow hp' (stableMeasure α β s m)
   rw [ENNReal.ofReal_toReal hp] at h

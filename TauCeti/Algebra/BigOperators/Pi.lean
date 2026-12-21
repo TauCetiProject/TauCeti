@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Pi
+public import TauCeti.Algebra.Group.Hom.Lift
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Ring.Abs
@@ -36,14 +37,21 @@ coordinate `i` to another coordinate.
 * `Fintype.sum_add_pi_single_sq`: adding `a` at coordinate `j` changes `∑ i, f i ^ 2` by
   `2 a f j + a²`.
 * `Pi.exists_eq_add_single_one`: an exponent vector with a positive `i`-th entry is `γ + e_i`.
-* `Pi.eq_single_of_apply_eq_sum`: an exponent vector of degree `d` with `i`-th entry `d` is
+* `Pi.eq_single_of_apply_eq_sum`: a nonnegative vector of sum `d` with `i`-th entry `d` is
   `Pi.single i d`.
 * `Fintype.exists_ne_pos_of_apply_lt_sum`: an exponent vector whose `i`-th entry is less than its
   degree has another positive entry.
 * `Pi.induction_on_single_of_sum_eq`: induction over the exponent vectors of degree `d`, starting
   from `Pi.single i d` and moving one unit at a time from the coordinate `i` to another coordinate.
+* `Pi.monoidHomMulEquiv_symm_apply`: the inverse of `Pi.monoidHomMulEquiv` is `a ↦ ∏ i, ψ i (a i)`.
+* `MonoidHom.existsUnique_forall_eq_prod_iff_ker_le`: a homomorphism out of a group factors
+  uniquely as `g ↦ ∏ i, ψ i (f g i)` through a surjection `f` onto a finite product of commutative
+  groups exactly when it kills the kernel of `f`; `MonoidHom.eq_of_forall_prod_eq`: such a family
+  `ψ` is determined by its products.
 * `TauCeti.multiIndex_induction_add_single`: induction on exponent vectors by adding unit vectors.
 * `TauCeti.sum_abs_eq_one_iff`: an integer vector of `ℓ¹` norm `1` is `± Pi.single i 1`.
+* `TauCeti.sum_abs_pi_single_sub_pi_single`: the `ℓ¹` norm of `Pi.single i a - Pi.single j b`
+  with `i ≠ j` is `|a| + |b|`.
 -/
 
 public section
@@ -116,12 +124,13 @@ theorem Pi.exists_eq_add_single_one [DecidableEq ι] {β : ι → ℕ} {i : ι} 
   · subst hk; simp; omega
   · simp [hk]
 
-/-- An exponent vector of degree `d` whose `i`-th entry is `d` is the pure power `d e_i`. -/
-theorem Pi.eq_single_of_apply_eq_sum [Fintype ι] [DecidableEq ι] {α : ι → ℕ} {d : ℕ}
-    (hα : ∑ j, α j = d) {i : ι} (hi : α i = d) : α = Pi.single i d := by
+/-- A nonnegative vector whose sum equals its `i`-th entry is supported at `i`. -/
+theorem Pi.eq_single_of_apply_eq_sum [Fintype ι] [DecidableEq ι] {M : Type*}
+    [AddCommMonoid M] [PartialOrder M] [IsOrderedCancelAddMonoid M] {α : ι → M} {d : M}
+    (hα₀ : 0 ≤ α) (hα : ∑ j, α j = d) {i : ι} (hi : α i = d) : α = Pi.single i d := by
   have h0 : ∀ j ∈ univ.erase i, α j = 0 := by
-    rw [← sum_eq_zero_iff, ← add_right_cancel_iff (a := α i), sum_erase_add _ _ (mem_univ i)]
-    omega
+    rw [← sum_eq_zero_iff_of_nonneg (fun j _ ↦ hα₀ j), ← add_right_cancel_iff (a := α i),
+      sum_erase_add _ _ (mem_univ i), zero_add, hα, hi]
   ext j
   by_cases hj : j = i
   · subst hj; simp [hi]
@@ -149,7 +158,7 @@ theorem Pi.induction_on_single_of_sum_eq [Fintype ι] [DecidableEq ι] {d : ℕ}
   induction hm : d - α i generalizing α with
   | zero =>
     have hi : α i ≤ d := hα ▸ single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ i)
-    rwa [Pi.eq_single_of_apply_eq_sum (i := i) hα (by omega)]
+    rwa [Pi.eq_single_of_apply_eq_sum (i := i) (fun _ ↦ Nat.zero_le _) hα (by omega)]
   | succ m ih =>
     obtain ⟨j, hji, hj⟩ := Fintype.exists_ne_pos_of_apply_lt_sum (α := α) (i := i) (by omega)
     obtain ⟨β, rfl⟩ := Pi.exists_eq_add_single_one hj
@@ -157,6 +166,61 @@ theorem Pi.induction_on_single_of_sum_eq [Fintype ι] [DecidableEq ι] {d : ℕ}
     refine step β j hji hα (ih (by simp [sum_add_distrib, hα]) ?_)
     simp [hji.symm] at hm ⊢
     omega
+
+/-- `Pi.monoidHomMulEquiv` restricts a homomorphism to each coordinate axis. -/
+@[to_additive (attr := simp) /-- `Pi.addMonoidHomAddEquiv` restricts an additive homomorphism
+to each coordinate axis. -/]
+theorem Pi.monoidHomMulEquiv_apply {ι M : Type*} {A : ι → Type*} [Fintype ι] [DecidableEq ι]
+    [∀ i, CommMonoid (A i)] [CommMonoid M] (φ : ((i : ι) → A i) →* M) (i : ι) (x : A i) :
+    Pi.monoidHomMulEquiv A M φ i x = φ (Pi.mulSingle i x) := by
+  simp [Pi.monoidHomMulEquiv]
+
+/-- The inverse of `Pi.monoidHomMulEquiv` sends a family `ψ` to `a ↦ ∏ i, ψ i (a i)`. -/
+@[to_additive (attr := simp) /-- The inverse of `Pi.addMonoidHomAddEquiv` sends a family `ψ` to
+`a ↦ ∑ i, ψ i (a i)`. -/]
+theorem Pi.monoidHomMulEquiv_symm_apply {ι M : Type*} {A : ι → Type*} [Fintype ι] [DecidableEq ι]
+    [∀ i, CommMonoid (A i)] [CommMonoid M] (ψ : (i : ι) → A i →* M) (a : (i : ι) → A i) :
+    (Pi.monoidHomMulEquiv A M).symm ψ a = ∏ i, ψ i (a i) := by
+  -- The inverse function of `Pi.monoidHomMulEquiv` has no apply lemma; unfold it.
+  change (∏ i, (ψ i).comp (Pi.evalMonoidHom A i)) a = _
+  simp only [prod_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
+
+namespace MonoidHom
+
+variable {G M : Type*} {A : ι → Type*} [Fintype ι] [CommMonoid M]
+
+/-- Through a surjection onto a finite product, a family of homomorphisms on the factors is
+determined by the products `g ↦ ∏ i, ψ i (f g i)`. -/
+@[to_additive /-- Through a surjection onto a finite product, a family of additive
+homomorphisms on the factors is determined by the sums `g ↦ ∑ i, ψ i (f g i)`. -/]
+theorem eq_of_forall_prod_eq [MulOneClass G] [∀ i, CommMonoid (A i)]
+    (f : G →* (i : ι) → A i) (hf : Function.Surjective f) {ψ ψ' : (i : ι) → A i →* M}
+    (h : ∀ g, ∏ i, ψ i (f g i) = ∏ i, ψ' i (f g i)) : ψ = ψ' := by
+  classical
+  refine (Pi.monoidHomMulEquiv A M).symm.injective
+    ((cancel_right hf).mp (MonoidHom.ext fun g ↦ ?_))
+  simpa only [comp_apply, Pi.monoidHomMulEquiv_symm_apply] using h g
+
+/-- A homomorphism `χ` out of a group factors uniquely as `g ↦ ∏ i, ψ i (f g i)` through a
+surjection `f` onto a finite product of commutative groups if and only if it kills the kernel of
+`f`. The target may be any commutative monoid. -/
+@[to_additive /-- An additive homomorphism `χ` out of an additive group factors uniquely as
+`g ↦ ∑ i, ψ i (f g i)` through a surjection `f` onto a finite product of additive commutative
+groups if and only if it kills the kernel of `f`. The target may be any additive commutative
+monoid. -/]
+theorem existsUnique_forall_eq_prod_iff_ker_le [Group G] [∀ i, CommGroup (A i)]
+    (χ : G →* M) (f : G →* (i : ι) → A i) (hf : Function.Surjective f) :
+    (∃! ψ : (i : ι) → A i →* M, ∀ g, χ g = ∏ i, ψ i (f g i)) ↔ f.ker ≤ χ.ker := by
+  classical
+  let e := Pi.monoidHomMulEquiv A M
+  have key (ψ : (i : ι) → A i →* M) :
+      (∀ g, χ g = ∏ i, ψ i (f g i)) ↔ (e.symm ψ).comp f = χ := by
+    simp only [MonoidHom.ext_iff, comp_apply, e, Pi.monoidHomMulEquiv_symm_apply, eq_comm]
+  exact (existsUnique_congr key).trans <|
+    (e.toEquiv.existsUnique_congr_left (p := fun φ ↦ φ.comp f = χ)).symm.trans
+      (existsUnique_comp_eq_iff_ker_le χ f hf)
+
+end MonoidHom
 
 namespace TauCeti
 
@@ -196,5 +260,14 @@ theorem sum_abs_eq_one_iff [Fintype ι] [DecidableEq ι] {z : ι → ℤ} :
       ext j <;> obtain rfl | hj := eq_or_ne j i <;> simp [*]
   · rintro ⟨i, rfl | rfl⟩ <;>
       simp [Pi.single_apply, apply_ite, abs_one]
+
+/-- The `ℓ¹` norm of the difference `Pi.single i a - Pi.single j b` of two one-hot vectors at
+distinct coordinates is `|a| + |b|`. -/
+theorem sum_abs_pi_single_sub_pi_single [Fintype ι] [DecidableEq ι] {R : Type*}
+    [AddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R] {i j : ι} (hij : i ≠ j) (a b : R) :
+    ∑ p, |Pi.single (M := fun _ ↦ R) i a p - Pi.single (M := fun _ ↦ R) j b p| = |a| + |b| := by
+  rw [sum_eq_add i j hij (fun p _ hp ↦ by simp [Pi.single_eq_of_ne hp.1, Pi.single_eq_of_ne hp.2])
+    (by simp) (by simp)]
+  simp [hij, hij.symm]
 
 end TauCeti

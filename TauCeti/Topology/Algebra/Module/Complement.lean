@@ -12,6 +12,7 @@ import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.Tactic.Abel
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ProjKerAlong
 
 /-!
 # Complemented submodules and continuous linear sections
@@ -140,6 +141,13 @@ theorem apply_projectionL_ker (f : E →L[R] F) {q : Submodule R E} (h : q.IsTop
     LinearMap.mem_ker.mp (Submodule.projection_apply_mem _ x)
   simpa [hk] using congrArg f (Submodule.projection_add_projection_eq_self h.isCompl x)
 
+/-- The projection along the range of a continuous linear map onto a topological complement of
+that range vanishes on the map. -/
+theorem projectionL_range_comp (f : E →L[R] F) {q : Submodule R F} (h : q.IsTopCompl f.range) :
+    q.projectionL f.range h ∘L f = 0 :=
+  ext fun x ↦ Submodule.projectionL_apply_eq_zero_of_mem_right h
+    (LinearMap.mem_range_self (f : E →ₗ[R] F) x)
+
 variable [ContinuousSub E]
 
 /-- A continuous linear quotient map admits a continuous linear right inverse if and only if its
@@ -184,20 +192,21 @@ theorem exists_homeomorph_prod_ker {φ : StrongDual 𝕜 E} {u : E} {L : 𝕜} (
     ∃ e : E ≃ₜ 𝕜 × LinearMap.ker (φ : E →ₗ[𝕜] 𝕜), (∀ x, (e x).1 = φ (x - p)) ∧
       (∀ x, ((e x).2 : E) = (x - p) - (φ (x - p) / L) • u) ∧
       ∀ y, e.symm y = p + (y.1 / L) • u + y.2 := by
-  let ψ : 𝕜 →L[𝕜] E := ContinuousLinearMap.toSpanSingleton 𝕜 (L⁻¹ • u)
-  have hψ (r : 𝕜) : ψ r = (r / L) • u := by
-    rw [ContinuousLinearMap.toSpanSingleton_apply, smul_smul, div_eq_mul_inv]
-  have hψφ : Function.RightInverse ψ φ := fun r ↦ by
-    rw [hψ, map_smul, hu, smul_eq_mul, div_mul_cancel₀ _ hL]
-  refine ⟨(Homeomorph.subRight p).trans
-    (ContinuousLinearEquiv.equivOfRightInverse φ ψ hψφ).toHomeomorph, fun x ↦ ?_, fun x ↦ ?_,
+  subst hu
+  -- The splitting along the right inverse `r ↦ r • L⁻¹ • u` of `φ`; its kernel component is
+  -- `ContinuousLinearMap.projKerAlong`, the projection onto `ker φ` along `u`.
+  refine ⟨(Homeomorph.subRight p).trans (ContinuousLinearEquiv.equivOfRightInverse φ _
+    (φ.rightInverse_toSpanSingleton_inv_smul hL)).toHomeomorph, fun x ↦ ?_, fun x ↦ ?_,
     fun y ↦ ?_⟩
   · simp only [Homeomorph.trans_apply, ContinuousLinearEquiv.coe_toHomeomorph,
       ContinuousLinearEquiv.fst_equivOfRightInverse, Homeomorph.coe_subRight]
   · simp only [Homeomorph.trans_apply, ContinuousLinearEquiv.coe_toHomeomorph,
-      ContinuousLinearEquiv.snd_equivOfRightInverse, Homeomorph.coe_subRight, hψ]
+      ContinuousLinearEquiv.snd_equivOfRightInverse, Homeomorph.coe_subRight,
+      ContinuousLinearMap.toSpanSingleton_apply, smul_smul, div_eq_mul_inv]
   · simp only [Homeomorph.symm_trans_apply, ContinuousLinearEquiv.coe_symm_toHomeomorph,
-      ContinuousLinearEquiv.equivOfRightInverse_symm_apply, hψ, Homeomorph.subRight_symm_apply]
+      ContinuousLinearEquiv.equivOfRightInverse_symm_apply,
+      ContinuousLinearMap.toSpanSingleton_apply, smul_smul, Homeomorph.subRight_symm_apply]
+    rw [← div_eq_mul_inv]
     abel
 
 end KerProd

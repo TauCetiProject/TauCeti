@@ -226,11 +226,12 @@ theorem aeval_eq_zero_of_quotientBasisCoord
       ∑ l, v (m, l) * quotientBasisCoord v (map (algebraMap R A) (X i * w l)) k) :
     ∀ x ∈ quotientBasisRelations w, aeval v x = 0 := by
   intro x hx
-  refine (Ideal.span_le (I := RingHom.ker (aeval v))).2 ?_ hx
+  refine (Ideal.span_le (I := RingHom.ker (aeval (R := R) v : _ →+* A))).2 ?_ hx
   rintro _ (⟨⟨l, k⟩, rfl⟩ | ⟨⟨i, m, k⟩, rfl⟩)
-  · rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, aeval_quotientBasisCoord, ha,
+  · rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, map_sub, aeval_quotientBasisCoord, ha,
       apply_ite (aeval v), map_one, map_zero, sub_self]
-  · rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, map_sum, sub_eq_zero, aeval_X, hb]
+  · rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, map_sub, map_sum, sub_eq_zero,
+      aeval_X, hb]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [map_mul (aeval v), aeval_X, aeval_quotientBasisCoord]
 
@@ -339,7 +340,7 @@ theorem quotientBasisIdealOf_eq_of_isQuotientBasis {I : Ideal (MvPolynomial n A)
   have h0 : quotientBasisCoord hI.coord g = 0 := by
     funext k
     rw [← repr_mk_eq_quotientBasisCoord w _ hI (quotientBasisIdealOf_le_of_isQuotientBasis w hI),
-      Ideal.Quotient.eq_zero_iff_mem.2 hg, map_zero, Finsupp.zero_apply, Pi.zero_apply]
+      Ideal.Quotient.eq_zero_iff_mem.2 hg, map_zero, zero_apply, Pi.zero_apply]
   have h := sub_sum_mem_quotientBasisIdealOf w hI.coord g
   simp only [h0, Pi.zero_apply, map_zero, zero_mul, Finset.sum_const_zero, sub_zero] at h
   exact h
@@ -351,6 +352,7 @@ theorem aeval_eq_zero_of_isQuotientBasis {I : Ideal (MvPolynomial n A)} (hI : Is
   refine aeval_eq_zero_of_quotientBasisCoord w _ (fun l k ↦ ?_) (fun i m k ↦ ?_)
   · rw [← repr_mk_eq_quotientBasisCoord w _ hI hle, ← IsQuotientBasis.basis_apply hI l,
       Module.Basis.repr_self, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   · have hX : monomial (m + Finsupp.single i 1) (1 : A) = X i * monomial m 1 := by
       rw [X, monomial_mul_monomial, one_mul, add_comm]
     have key : Ideal.Quotient.mk I (monomial (m + Finsupp.single i 1) 1) =
@@ -360,9 +362,9 @@ theorem aeval_eq_zero_of_isQuotientBasis {I : Ideal (MvPolynomial n A)} (hI : Is
       refine Finset.sum_congr rfl fun l _ ↦ ?_
       rw [mul_smul_comm, ← map_mul, map_mul (map (algebraMap R A)), map_X]
     rw [IsQuotientBasis.coord_def]
-    rw [key, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+    rw [key, map_sum, FunLike.coe_sum, Finset.sum_apply]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul,
+    rw [map_smul, smul_apply, smul_eq_mul,
       repr_mk_eq_quotientBasisCoord w _ hI hle (map (algebraMap R A) (X i * w l)) k,
       quotientBasisCoord_monomial, one_mul]
 
@@ -508,9 +510,9 @@ theorem IsQuotientBasis.coord_map {w : ι → MvPolynomial n R} {source target :
   have h := congrArg (fun z ↦ (basis.map scalarMap).basis.repr (q z) x.2)
     (basis.basis.linearCombination_repr (Ideal.Quotient.mk ideal (monomial x.1 1)))
   simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, hq, hb, map_smul,
-    Module.Basis.repr_self, Finsupp.coe_finsetSum, Finset.sum_apply,
-    Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq'] at h
+    Module.Basis.repr_self, FunLike.coe_sum, Finset.sum_apply,
+    smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq] at h
   by_cases hx : x.2 ∈ (basis.basis.repr
       (Ideal.Quotient.mk ideal (monomial x.1 1))).support
   · simpa only [ite_eq_left hx, q, Ideal.quotientMap_mk, map_monomial, map_one,

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
 
 import Mathlib.Analysis.MeanInequalitiesPow
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Group.Pi.Lemmas
 
 /-!
@@ -29,6 +30,8 @@ We establish the basic algebra and convexity properties of `K_p`:
   extension along injections;
 * exact evaluation on a single-element index type, on `Pi.single i x`, and on multiples of a fixed
   vector (`K_p(aᵢ • y) = K_p(a) ‖y‖` for `p ≠ 0`);
+* evaluation on two equal coefficients, giving a necessary lower bound for moment comparison
+  multipliers at nonzero exponents on spaces with nontrivial topology;
 * monotonicity in the exponent `0 < p ≤ q` via power means;
 * Minkowski's triangle inequality `K_p(y + z) ≤ K_p(y) + K_p(z)` for `1 ≤ p` via the `PiLp` norm
   on the sign cube, together with the reverse triangle inequality;
@@ -38,6 +41,8 @@ We establish the basic algebra and convexity properties of `K_p`:
 ## Main declarations
 
 * `TauCeti.rademacherMoment`: the `p`-th Rademacher moment `K_p(y)`.
+* `TauCeti.ofReal_rademacherMoment_rpow`: `K_p(y) ^ p` as a sign-cube average in `ℝ≥0∞` for
+  `0 ≤ p`.
 * `TauCeti.rademacherMoment_eq_zero_iff`, `TauCeti.rademacherMoment_eq_zero`: vanishing
   characterizations for `p ≠ 0`.
 * `TauCeti.rademacherMoment_comp_equiv`, `TauCeti.rademacherMoment_units_smul`,
@@ -52,6 +57,8 @@ We establish the basic algebra and convexity properties of `K_p`:
 
 ## References
 
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, Notes to §6.2, pp. 48–49 (the two-equal-coefficient extremal test).
 * M. Ledoux and M. Talagrand, *Probability in Banach Spaces*, §4.1–§4.3.
 * G. Pisier and Q. Xu, *Non-commutative martingale inequalities*, Comm. Math. Phys. 189 (1997),
   667–698, §2.
@@ -94,6 +101,21 @@ theorem rademacherMoment_rpow (p : ℝ) (y : ι → E) :
   · rw [rademacherMoment, ← Real.rpow_mul
       (expect_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _),
       one_div_mul_cancel hp, Real.rpow_one]
+
+/-- The `p`-th power of a Rademacher moment, for `0 ≤ p`, as an average over the sign cube in
+`ℝ≥0∞`. -/
+theorem ofReal_rademacherMoment_rpow (y : ι → E) {p : ℝ} (hp : 0 ≤ p) :
+    ENNReal.ofReal (rademacherMoment p y) ^ p =
+      (Fintype.card (ι → ℤˣ) : ℝ≥0∞)⁻¹ * ∑ ε : ι → ℤˣ, ‖∑ i, ε i • y i‖ₑ ^ p := by
+  have hexp : ENNReal.ofReal (rademacherMoment p y) ^ p =
+      ENNReal.ofReal (𝔼 ε : ι → ℤˣ, ‖∑ i, ε i • y i‖ ^ p) := by
+    rw [ENNReal.ofReal_rpow_of_nonneg (rademacherMoment_nonneg _ _) hp, rademacherMoment_rpow]
+  have hterm (ε : ι → ℤˣ) :
+      ENNReal.ofReal (‖∑ i, ε i • y i‖ ^ p) = ‖∑ i, ε i • y i‖ₑ ^ p := by
+    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp]
+  rw [hexp, expect_eq_sum_div_card, ENNReal.ofReal_div_of_pos (by simp),
+    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity, ENNReal.div_eq_inv_mul]
+  simp [hterm]
 
 /-- At exponent `0`, the Rademacher moment is `1` through `1 / 0 = 0` and `x ^ 0 = 1`. -/
 @[simp]
@@ -277,6 +299,44 @@ theorem rademacherMoment_smul_const {p : ℝ} (hp : p ≠ 0) (a : ι → 𝕜) (
     ← Real.rpow_mul (norm_nonneg y), mul_one_div_cancel hp, Real.rpow_one]
 
 end Scalar
+
+/-! ### Two equal coefficients -/
+
+/-- The moment of two equal vector coefficients at any nonzero exponent. -/
+@[simp] theorem rademacherMoment_const_fin_two [NormedSpace ℝ E] {p : ℝ} (hp : p ≠ 0) (x : E) :
+    rademacherMoment p (fun _ : Fin 2 ↦ x) = (2 : ℝ) ^ (1 - 1 / p) * ‖x‖ := by
+  have hscalar : rademacherMoment p (fun _ : Fin 2 ↦ (1 : ℝ)) =
+      (2 : ℝ) ^ (1 - 1 / p) := by
+    rw [rademacherMoment_def, Fintype.expect_eq_sum_div_card, Fintype.sum_finTwoArrow]
+    simp only [UnitsInt.univ, sum_pair (by decide : (1 : ℤˣ) ≠ -1),
+      Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+    norm_num [Real.zero_rpow hp]
+    rw [show ((2 : ℝ) ^ p + 2 ^ p) / 4 = (2 : ℝ) ^ (p - 1) by
+      rw [Real.rpow_sub_one (by norm_num)]
+      ring, ← Real.rpow_mul (by norm_num)]
+    congr 1
+    field_simp
+  simpa only [one_smul, hscalar] using
+    rademacherMoment_smul_const hp (fun _ : Fin 2 ↦ (1 : ℝ)) x
+
+/-- Two equal coefficients give a necessary lower bound for every moment comparison
+at nonzero exponents on any fixed real seminormed space with nontrivial topology. -/
+theorem two_rpow_one_div_sub_one_div_le_of_rademacherMoment_le_mul
+    [NormedSpace ℝ E] [NontrivialTopology E] {p q C : ℝ} (hp : p ≠ 0) (hq : q ≠ 0)
+    (hC : ∀ x : E, rademacherMoment q (fun _ : Fin 2 ↦ x) ≤
+      C * rademacherMoment p (fun _ : Fin 2 ↦ x)) :
+    (2 : ℝ) ^ (1 / p - 1 / q) ≤ C := by
+  obtain ⟨x, hx⟩ := exists_norm_eq E (by norm_num : (0 : ℝ) ≤ 1)
+  have h := hC x
+  rw [rademacherMoment_const_fin_two hq, rademacherMoment_const_fin_two hp, hx,
+    mul_one, mul_one] at h
+  have hratio : (2 : ℝ) ^ (1 - 1 / q) / 2 ^ (1 - 1 / p) =
+      (2 : ℝ) ^ (1 / p - 1 / q) := by
+    rw [← Real.rpow_sub (by norm_num)]
+    congr 1
+    ring
+  rw [← hratio]
+  exact (div_le_iff₀ (by positivity)).2 h
 
 /-! ### Monotonicity in the exponent, Minkowski's inequality, and summand bounds -/
 

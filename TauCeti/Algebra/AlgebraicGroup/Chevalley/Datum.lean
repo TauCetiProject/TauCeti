@@ -271,7 +271,7 @@ theorem coordinateRoot_reflectionPerm_self (γ : Fin t.numRoots) :
       -⟨_, D.root_mem_weightLattice γ⟩ :=
     Subtype.ext (by simp only [RootPairing.root_reflectionPerm,
       RootPairing.reflection_apply_self, Submodule.coe_neg])
-  simpa only [coordinateRoot_def, map_neg, Finsupp.coe_neg] using congrArg
+  simpa only [coordinateRoot_def, map_neg, FunLike.coe_neg] using congrArg
     (fun μ : D.weightLattice => (D.weightLatticeBasis.repr μ : Fin t.rank → ℤ)) hneg
 
 /-- **The coordinate roots are the coordinates of the roots**: recombining the chosen basis of the
@@ -557,7 +557,8 @@ theorem blockTriangular_torusPoints (A : Type v) [CommRing A] {α : Type*} [Preo
     (b : Fin D.dim → α) (s : Fin t.rank → Aˣ) :
     ((D.torusPoints A s : Matrix.GeneralLinearGroup (Fin D.dim) A) :
       Matrix (Fin D.dim) (Fin D.dim) A).BlockTriangular b := by
-  rw [D.coe_torusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+  rw [D.coe_torusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply]
   exact Matrix.blockTriangular_diagonal _
 
 /-- Maps of value rings carry actual torus parameters coordinatewise to their images. -/

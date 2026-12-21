@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Basic
 public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
+public import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.Algebra.BigOperators.RightInverse
 
 /-!
@@ -133,17 +134,6 @@ theorem lWord_mackeyTransversal (D : DoubleCoset.Quotient (V : Set G) (U : Set G
 section Topological
 
 variable [TopologicalSpace G]
-
-/-- For an open subgroup `U` of a topological group, every Mackey subgroup `V ⊓ sUs⁻¹` is open in
-`V`. -/
-theorem isOpen_mackeySubgroup_subgroupOf [ContinuousMul G] (hU : IsOpen (U : Set G)) (s : G) :
-    IsOpen (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) := by
-  have h : (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) =
-      (fun x : V => s⁻¹ * (x : G) * s) ⁻¹' (U : Set G) := by
-    ext x
-    simp [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
-  rw [h]
-  exact hU.preimage (by fun_prop)
 
 /-- The conjugation `TauCeti.mackeyToH s U V : V ⊓ sUs⁻¹ → U`, `y ↦ s⁻¹ y s`, as a continuous
 homomorphism. -/

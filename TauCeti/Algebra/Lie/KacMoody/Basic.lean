@@ -312,8 +312,8 @@ theorem SatisfiesRelations.neg_swap {φ : H →ₗ[K] L} {E F : I → L}
   lie_positive_negative_of_ne i j hij := by
     simp only [Pi.neg_apply, neg_lie, lie_neg, neg_neg]
     rw [← lie_skew, h.lie_positive_negative_of_ne j i hij.symm, neg_zero]
-  serre_positive i j := by simpa using ad_neg_pow_apply_eq_zero (h.serre_negative i j)
-  serre_negative i j := by simpa using ad_neg_pow_apply_eq_zero (h.serre_positive i j)
+  serre_positive i j := by simpa using ad_neg_pow_apply_eq_zero_iff.mpr (h.serre_negative i j)
+  serre_negative i j := by simpa using ad_neg_pow_apply_eq_zero_iff.mpr (h.serre_positive i j)
 
 /-- The zero map satisfies the relations. -/
 theorem satisfiesRelations_zero : SatisfiesRelations R (0 : H →ₗ[K] L) 0 0 where
@@ -462,10 +462,10 @@ theorem cartanElement_mem_center {z : H} (hz : z ∈ R.cartanCenter) :
     cartanElement R z ∈ center K (PresentedLieAlgebra R) := by
   have hr := (R.mem_cartanCenter_iff z).mp hz
   rw [LieModule.mem_maxTrivSubmodule]
-  have h := lieSpan_le_lieAnnihilator (R := K) (L := PresentedLieAlgebra R)
+  have h := (lieSpan_le_lieAnnihilator_iff (R := K) (L := PresentedLieAlgebra R)
     (M := PresentedLieAlgebra R)
     (s := Set.range (cartanElement R) ∪ Set.range (positiveGenerator R) ∪
-      Set.range (negativeGenerator R)) (v := cartanElement R z) ?_
+      Set.range (negativeGenerator R)) (v := cartanElement R z)).mpr ?_
   · rw [lieSpan_generators_eq_top] at h
     exact fun x => (mem_lieAnnihilator K _).mp (h (LieSubalgebra.mem_top x))
   rintro _ ((⟨x, rfl⟩ | ⟨i, rfl⟩) | ⟨i, rfl⟩) <;>
@@ -526,6 +526,14 @@ theorem SatisfiesRelations.isSerreSystem (h : SatisfiesRelations R φ E F) :
   lie_H_F i j := by simp [h.lie_cartan_negative, Int.cast_smul_eq_zsmul]
   ad_pow_lie_E_E := h.serre_positive
   ad_pow_lie_F_F := h.serre_negative
+
+/-- A simple coroot that is nonzero in the presented algebra, together with its Chevalley
+generators, forms an `sl₂` triple when the corresponding diagonal entry is two. -/
+theorem isSl2Triple_generators {i : I} (hdiag : A i i = 2)
+    (hi : cartanElement R (R.coroot i) ≠ 0) :
+    IsSl2Triple (cartanElement R (R.coroot i)) (positiveGenerator R i)
+      (negativeGenerator R i) :=
+  (satisfiesRelations_generators R).isSerreSystem.isSl2Triple hdiag hi
 
 variable [DecidableEq I] (R)
 

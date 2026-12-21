@@ -12,7 +12,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.RowCol
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
@@ -35,7 +35,7 @@ to `1` (`Matrix.IsHermitian.exists_isUnit_star_dotProduct_mulVec`): a row of `b`
 and if no diagonal entry of the two rows involved is a unit, the trace condition produces a vector
 of unit norm in the plane they span. That unit is a norm, so the vector may be scaled to norm `1`,
 and the orthogonal complement is split off using
-`Matrix.conjTranspose_mul_fromBlocks_one₂₂_mul` from `Matrix/SchurComplement.lean`.
+`Matrix.conjTranspose_mul_fromBlocks_one₂₂_mul` from `Matrix/SchurComplement/Basic.lean`.
 
 The integral finite adeles of a CM field are not local, but they are a product of local rings and
 of pairs of rings exchanged by the involution, and the statement here is the local case of the

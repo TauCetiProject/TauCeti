@@ -67,6 +67,9 @@ on a compact set at one parameter value persists for nearby parameters
   maps.
 * `TauCeti.IsNearId`: closeness to the identity in `C¹`, with its composition law
   `TauCeti.IsNearId.comp`.
+* `ContinuousLinearEquiv.norm_apply_apply_symm_sub_le`,
+  `ContinuousLinearEquiv.norm_fderiv_comp_comp_symm_sub_id_le`: conjugating by a linear
+  equivalence scales the closeness to the identity in value and derivative.
 * `TauCeti.eventually_forall_isNearId_comp`: `C¹`-open conditions on `g` hold for `g ∘ ψ` with `ψ`
   close enough to the identity.
 * `IsCompact.eventually_forall_norm_iterate_sub_le`: iterates of maps `C¹`-close everywhere.
@@ -292,6 +295,35 @@ theorem IsCompact.eventually_forall_fderiv_mem {f : E → F → G} {K : Set F} (
       (by norm_num)).continuous
   exact hK.eventually_forall_of_forall_eventually fun z hz ↦
     hc.continuousAt.preimage_mem_nhds (hs.mem_nhds (h₀ z hz))
+
+/-! ### Conjugation by a linear equivalence -/
+
+/-- **Displacement of a conjugate.** If `ψ` moves no point by more than `a`, its conjugate
+`e ∘ ψ ∘ e⁻¹` by a continuous linear equivalence `e` moves no point by more than `‖e‖ a`. -/
+theorem ContinuousLinearEquiv.norm_apply_apply_symm_sub_le (e : E ≃L[𝕜] F) {ψ : E → E} {a : ℝ}
+    (h : ∀ w, ‖ψ w - w‖ ≤ a) (z : F) : ‖e (ψ (e.symm z)) - z‖ ≤ ‖(e : E →L[𝕜] F)‖ * a := by
+  calc ‖e (ψ (e.symm z)) - z‖ = ‖(e : E →L[𝕜] F) (ψ (e.symm z) - e.symm z)‖ := by
+        rw [ContinuousLinearEquiv.coe_coe, map_sub, e.apply_symm_apply]
+    _ ≤ ‖(e : E →L[𝕜] F)‖ * a :=
+        ((e : E →L[𝕜] F).le_opNorm _).trans (mul_le_mul_of_nonneg_left (h _) (norm_nonneg _))
+
+/-- **Derivative of a conjugate.** If the derivative of `ψ` is within `b` of the identity
+everywhere, the derivative of its conjugate `e ∘ ψ ∘ e⁻¹` by a continuous linear equivalence `e` is
+within `‖e‖ b ‖e⁻¹‖` of the identity everywhere. -/
+theorem ContinuousLinearEquiv.norm_fderiv_comp_comp_symm_sub_id_le (e : E ≃L[𝕜] F) {ψ : E → E}
+    {b : ℝ} (h : ∀ w, ‖fderiv 𝕜 ψ w - ContinuousLinearMap.id 𝕜 E‖ ≤ b) (z : F) :
+    ‖fderiv 𝕜 (e ∘ ψ ∘ e.symm) z - ContinuousLinearMap.id 𝕜 F‖ ≤
+      ‖(e : E →L[𝕜] F)‖ * (b * ‖(e.symm : F →L[𝕜] E)‖) := by
+  -- `D(e ∘ ψ ∘ e⁻¹) - 1 = e ∘ (Dψ - 1) ∘ e⁻¹`.
+  have hid : ContinuousLinearMap.id 𝕜 F = (e : E →L[𝕜] F).comp
+      ((ContinuousLinearMap.id 𝕜 E).comp (e.symm : F →L[𝕜] E)) := by
+    ext v
+    simp
+  rw [e.comp_fderiv, e.symm.comp_right_fderiv, hid, ← ContinuousLinearMap.comp_sub,
+    ← ContinuousLinearMap.sub_comp]
+  exact ((e : E →L[𝕜] F).opNorm_comp_le _).trans (mul_le_mul_of_nonneg_left
+    ((ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul_of_nonneg_right (h _) (norm_nonneg _))) (norm_nonneg _))
 
 namespace TauCeti
 

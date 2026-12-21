@@ -324,7 +324,7 @@ private theorem pullbackThomPairSignLocalSystemIso_inv_coverThomPairMapOfFiberwi
     -- base points do not change values (`liftFiberEquiv_eqToHom_apply`).
     erw [TopPair.fstPullbackCompIso_inv_app, Category.id_comp, ModuleCat.comp_apply,
       ModuleCat.comp_apply, liftFiberEquiv_eqToHom_apply hι rfl _ rfl rfl, ModuleCat.id_apply,
-      ModuleCat.comp_apply, LocalCoefficientSystem.pullback_map_app, eqToHom_app,
+      ModuleCat.comp_apply, LocalCoefficientSystem.pullback_map_app,
       liftFiberEquiv_eqToHom_apply hι rfl _ rfl rfl]
     exact (liftFiberEquiv_apply (R := R) hι _ _ _).trans
       (signLocalSystemObjEquiv_pullbackThomPairSignLocalSystemIso_inv_app_apply hι R

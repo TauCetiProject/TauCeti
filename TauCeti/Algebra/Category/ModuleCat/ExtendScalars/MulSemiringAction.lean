@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Invariant.Defs
+public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.RepresentationTheory.Intertwining.Transport
+import TauCeti.Algebra.TensorProduct.Galois
+import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
+
+/-!
+# Monoid actions on scalar extensions
+
+A monoid acting on an algebra by algebra endomorphisms acts on scalar extensions
+by transforming the coefficient in each pure tensor. The action is semilinear over
+the extension. For a group `G` acting on `L` with `Algebra.IsInvariant K L G` and a free
+`K`-module, `extendScalarsRep_fixed_iff` identifies the fixed vectors with the tensors `1 ⊗ₜ m`.
+-/
+
+public section
+
+universe u
+
+open CategoryTheory
+
+namespace ModuleCat
+
+open scoped ChangeOfRings TensorProduct
+
+variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
+  (G : Type*) [Monoid G] [MulSemiringAction G L] [SMulCommClass G K L]
+  (N : ModuleCat.{u} K)
+
+/-- The tensor action transported to the scalar extension. -/
+noncomputable def extendScalarsRep :
+    Representation K G ((ModuleCat.restrictScalars (algebraMap K L)).obj
+      ((ModuleCat.extendScalars (algebraMap K L)).obj N)) := by
+  letI : SMulCommClass K G L := SMulCommClass.symm _ _ _
+  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
+  letI : Module K ((ModuleCat.extendScalars (algebraMap K L)).obj N) :=
+    Module.compHom _ (algebraMap K L)
+  letI := IsScalarTower.of_compHom K L ((ModuleCat.extendScalars (algebraMap K L)).obj N)
+  exact (Representation.ofDistribMulAction K G (L ⊗[K] N)).transport
+    (e.symm.toLinearEquiv.restrictScalars K)
+
+local instance : SMulCommClass K G L := SMulCommClass.symm _ _ _
+
+/-- Under the scalar extension isomorphism, the representation acts by the tensor product
+action on the coefficients. -/
+theorem extendScalarsRep_apply (g : G)
+    (v : (ModuleCat.extendScalars (algebraMap K L)).obj N) :
+    extendScalarsRep (L := L) G N g v =
+      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv
+        (g • (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).hom v) := by
+  -- The restricted carrier uses Module.compHom. Restricting the linear equivalence
+  -- keeps both underlying functions of the scalar extension isomorphism.
+  unfold extendScalarsRep
+  erw [Representation.transport_apply, Representation.ofDistribMulAction_apply_apply]
+  rfl
+
+/-- The coefficient action is semilinear over `L`, so `g • (a • v) = (g • a) • (g • v)`. -/
+theorem extendScalarsRep_map_smul (g : G) (a : L)
+    (v : (ModuleCat.extendScalars (algebraMap K L)).obj N) :
+    extendScalarsRep (L := L) G N g (a • v) =
+      (g • a) • extendScalarsRep (L := L) G N g v := by
+  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
+  rw [extendScalarsRep_apply, extendScalarsRep_apply, e.hom.hom.map_smul a v,
+    smul_distrib_smul, e.inv.hom.map_smul (g • a)]
+  -- The restricted module and its underlying L-module have the same elements.
+  rfl
+
+@[simp] theorem extendScalarsRep_tmul (g : G) (a : L) (m : N) :
+    extendScalarsRep (L := L) G N g (a ⊗ₜ[K,algebraMap K L] m) =
+      (g • a) ⊗ₜ[K,algebraMap K L] m := by
+  -- The extension carrier is the tensor product with its algebra-map scalar action.
+  erw [extendScalarsRep_apply, ModuleCat.extendScalarsAlgebraMapIso_hom_tmul,
+    TensorProduct.smul_tmul', ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
+
+/-- The fixed vectors of the coefficient action on a free module with invariant scalars are the
+original vectors tensored with one. -/
+theorem extendScalarsRep_fixed_iff {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
+    (G : Type*) [Group G] [MulSemiringAction G L] [SMulCommClass G K L]
+    [Algebra.IsInvariant K L G]
+    (N : ModuleCat.{u} K) [Module.Free K N] (x : (extendScalars (algebraMap K L)).obj N) :
+    (∀ g : G, extendScalarsRep (L := L) G N g x = x) ↔
+      ∃ m : N, (1 : L) ⊗ₜ[K,algebraMap K L] m = x := by
+  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
+  rw [← show (∃ m : N, 1 ⊗ₜ[K] m = e.hom x) ↔
+      ∃ m : N, (1 : L) ⊗ₜ[K,algebraMap K L] m = x from by
+    apply exists_congr
+    intro m
+    rw [← ModuleCat.extendScalarsAlgebraMapIso_hom_tmul]
+    exact e.toLinearEquiv.injective.eq_iff]
+  rw [← TauCeti.GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq G]
+  apply forall_congr'
+  intro g
+  rw [extendScalarsRep_apply]
+  constructor
+  · intro hx
+    exact (ModuleCat.hom_inv_apply e _).symm.trans (congrArg e.hom hx)
+  · intro hx
+    exact (congrArg e.inv hx).trans (ModuleCat.inv_hom_apply e x)
+
+end ModuleCat

@@ -34,7 +34,7 @@ Its inverse, the solution operator `(f, g) ↦ u`, is bounded uniformly over coe
 ellipticity and norm bounds and over horizons `T ≤ T₀`, and it depends continuously on the
 coefficients in operator norm. No symmetry of `a` and no sign condition on `c` is needed. By time
 reversal, the terminal-value problem `∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u = f`, `u(·, T) = g` is well
-posed as well.
+posed as well, and its solution operator also depends continuously on the coefficients.
 
 ## The argument
 
@@ -63,6 +63,8 @@ All declarations are in the `TauCeti.ParabolicC2HolderSpace` namespace.
   solution operator in the coefficients.
 * `isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL` and
   `bijective_euclideanBackwardParabolicOperatorL_prod_spatialTraceL`: the terminal-value problem.
+* `continuousAt_inverse_euclideanBackwardParabolicOperatorL_prod_spatialTraceL`: continuity of the
+  terminal-value solution operator in the coefficients.
 
 ## References
 
@@ -155,13 +157,13 @@ private theorem exists_norm_le_lineMap (hα₀ : 0 < α) (hα₁ : α < 1) {lam 
     (fun i j ↦ by
       push_cast
       exact hball ((HolderSpace.norm_const_le _).trans (by
-        rw [Matrix.one_apply]; split_ifs <;> simp [hK.trans' K.property])) ((hak i j).trans hK))
+        rw [Matrix.one_apply]; split_ifs <;> simp [hK.trans' K.val_nonneg])) ((hak i j).trans hK))
     (fun i ↦ by
       push_cast
-      exact hball (by simpa using K.property.trans hK) ((hbk i).trans hK))
+      exact hball (by simpa using K.val_nonneg.trans hK) ((hbk i).trans hK))
     (by
       push_cast
-      exact hball (by simpa using K.property.trans hK) (hck.trans hK)) u
+      exact hball (by simpa using K.val_nonneg.trans hK) (hck.trans hK)) u
   rw [lineMap_prod_spatialTraceL, ContinuousLinearMap.prod_apply, Prod.norm_mk]
   set P := ‖euclideanParabolicOperatorL hα₁.le
     (AffineMap.lineMap (fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) a s)
@@ -322,6 +324,34 @@ theorem bijective_euclideanBackwardParabolicOperatorL_prod_spatialTraceL (hα₀
       (spatialTraceL (F := ℝ) (hab := hT) ⟨T, right_mem_Icc.2 hT.le⟩)) :=
   (isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT b c hlam
     ha).bijective
+
+/-- **The solution operator of the terminal-value problem depends continuously on the
+coefficients.** Under the hypotheses of
+`isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL`, the solution operator
+`(f, g) ↦ u` of `∂ₜu + a'ⁱʲ ∂ᵢ∂ⱼu + b'ⁱ ∂ᵢu + c' u = f`, `u(·, T) = g` is continuous in operator
+norm as a function of the coefficients `(a', b', c')` at `(a, b, c)`. -/
+theorem continuousAt_inverse_euclideanBackwardParabolicOperatorL_prod_spatialTraceL
+    (hα₀ : 0 < α) (hα₁ : α < 1) (hT : (0 : ℝ) < T)
+    {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) {lam : ℝ} (hlam : 0 < lam)
+    (ha : ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
+    ContinuousAt (fun abc : (ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) ×
+        (ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) ×
+        HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ↦
+      ((euclideanBackwardParabolicOperatorL hα₁.le abc.1 abc.2.1 abc.2.2).prod
+        (spatialTraceL (F := ℝ) (hab := hT) ⟨T, right_mem_Icc.2 hT.le⟩)).inverse) (a, b, c) := by
+  have hL : Continuous fun abc : (ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) ×
+      (ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) ×
+      HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ↦
+      (euclideanBackwardParabolicOperatorL hα₁.le abc.1 abc.2.1 abc.2.2).prod
+        (spatialTraceL (F := ℝ) (hab := hT) ⟨T, right_mem_Icc.2 hT.le⟩) :=
+    (ContinuousLinearMap.prodₗᵢ ℝ).continuous.comp
+      ((continuous_euclideanBackwardParabolicOperatorL hα₁.le).prodMk continuous_const)
+  exact ContinuousAt.comp (g := ContinuousLinearMap.inverse)
+    ((isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT b c hlam
+      ha).contDiffAt_map_inverse (n := 0)).continuousAt hL.continuousAt
 
 end Backward
 

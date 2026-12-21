@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Dual
 public import TauCeti.LinearAlgebra.Dual.Lemmas
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
+import Mathlib.LinearAlgebra.QuadraticForm.Basis
 
 /-!
 # The hyperbolic form on a module and its dual
@@ -16,6 +17,13 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 The polar form of `QuadraticForm.dualProd K M` pairs the two coordinate summands by evaluation.
 It is nondegenerate whenever the linear functionals on `M` separate points, with no assumption
 on the characteristic of `K` or the dimension of `M`.
+
+For a quadratic form `Q` whose polar form identifies a free module `M` with its dual, the
+orthogonal sum `Q ⊥ -Q` is isometric to the hyperbolic form on `Module.Dual R M × M`
+(`QuadraticForm.prod_neg_equivalent_dualProd`), again in every characteristic. Mathlib's
+`QuadraticForm.toDualProd` gives an isometry `Q ⊥ -Q → dualProd R M` when `2` is invertible; the
+isometry equivalence here is built from a bilinear form `B` with `B x x = Q x`, which a free module
+always carries.
 
 More generally, a pairing `ψ : A →ₗ[K] Module.Dual K C` defines the quadratic form
 `(a, c) ↦ ψ a c` on `A × C`, the pullback of the hyperbolic form along `ψ × id`. Over a linearly
@@ -145,3 +153,61 @@ theorem sigNeg_dualProd : sigNeg (QuadraticForm.dualProd K C) = finrank K C := b
 end Signature
 
 end TauCeti
+
+/-! ## `Q ⊥ -Q` is hyperbolic -/
+
+namespace QuadraticForm
+
+section Ring
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
+
+/-- **`Q ⊥ -Q` is hyperbolic**, in every characteristic: if the polar form of a quadratic form `Q`
+on a free module identifies `M` with its dual, then `Q ⊥ -Q` is isometric to the hyperbolic form
+`(f, x) ↦ f x` on `Module.Dual R M × M`.
+
+Mathlib's `QuadraticForm.toDualProd` gives an isometry `Q ⊥ -Q → dualProd R M` when `2` is
+invertible; this theorem shows that `Q ⊥ -Q` and `dualProd R M` are isometric in every
+characteristic, for free `M` with bijective `polarBilin`. -/
+theorem prod_neg_equivalent_dualProd (Q : QuadraticForm R M)
+    (hQ : Function.Bijective Q.polarBilin) :
+    (Q.prod (-Q)).Equivalent (dualProd R M) := by
+  -- Choose a bilinear form `B` with `B x x = Q x`, which exists on a free module even when `2` is
+  -- not invertible. The isometry sends `(u, w)` to `(polar Q w + B (u - w), u - w)`; when `2` is
+  -- invertible, `QuadraticForm.toDualProd` is the isometry obtained from `B = associated Q`.
+  obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective Q
+  let d : M × M →ₗ[R] M := LinearMap.fst R M M - LinearMap.snd R M M
+  let φ : M × M →ₗ[R] Module.Dual R M × M :=
+    (Q.polarBilin ∘ₗ LinearMap.snd R M M + B ∘ₗ d).prod d
+  have hφ : Function.Bijective φ := by
+    refine ⟨(injective_iff_map_eq_zero φ).mpr fun x hx => ?_, fun p => ?_⟩
+    · have hd : x.1 - x.2 = 0 := congrArg Prod.snd hx
+      have h2 : Q.polarBilin x.2 = 0 := by
+        simpa [φ, d, hd] using congrArg Prod.fst hx
+      have hx2 : x.2 = 0 := hQ.1 (h2.trans (map_zero _).symm)
+      exact Prod.ext (by simpa [hx2] using hd) hx2
+    · obtain ⟨w, hw⟩ := hQ.2 (p.1 - B p.2)
+      exact ⟨(w + p.2, w), Prod.ext (by simp [φ, d, hw]) (by simp [φ, d])⟩
+  refine ⟨⟨LinearEquiv.ofBijective φ hφ, fun x => ?_⟩⟩
+  rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply]
+  have hφx : φ x = (Q.polarBilin x.2 + B (x.1 - x.2), x.1 - x.2) := rfl
+  have hBQ : B (x.1 - x.2) (x.1 - x.2) = Q (x.1 - x.2) := by
+    rw [← hB, LinearMap.BilinMap.toQuadraticMap_apply]
+  have hpolar : QuadraticMap.polar Q x.2 (x.1 - x.2) = Q x.1 - Q x.2 - Q (x.1 - x.2) := by
+    simp [QuadraticMap.polar]
+  simp only [hφx, dualProd_apply, LinearMap.add_apply, QuadraticMap.polarBilin_apply_apply, hBQ,
+    hpolar, QuadraticMap.prod_apply, neg_apply]
+  abel
+
+end Ring
+
+/-- **`Q ⊥ -Q` is hyperbolic** over a field, for a finite-dimensional quadratic form `Q` with
+nondegenerate polar form: `Q ⊥ -Q` is isometric to the hyperbolic form on `Module.Dual K V × V`.
+No assumption on the characteristic of `K` is needed. -/
+theorem prod_neg_equivalent_dualProd_of_nondegenerate {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] [FiniteDimensional K V] (Q : QuadraticForm K V)
+    (hQ : Q.polarBilin.Nondegenerate) :
+    (Q.prod (-Q)).Equivalent (dualProd K V) :=
+  Q.prod_neg_equivalent_dualProd (LinearMap.BilinForm.toDual Q.polarBilin hQ).bijective
+
+end QuadraticForm

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Opposite
+public import Mathlib.Algebra.Module.ULift
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
@@ -21,6 +22,13 @@ The universal property identifies linear maps out of this quotient with balanced
 consumers work without unfolding the quotient. This is the underlying module
 construction for tensoring bimodules and differential graded modules. It is not a
 derived tensor product.
+
+When both ground actions come from `A`, `BalancedTensorProduct.liftAddHom` also
+descends balanced biadditive maps to targets without a ground action.
+
+The maps `mapAlong` and equivalences `congrAlong` allow the balancing ring to change.
+The two factor maps intertwine their actions along a common function on scalars,
+which must be bijective for `congrAlong`. The usual `map` and `congr` use the identity.
 
 The quotient uses Mathlib's `TensorProduct` and `Submodule.liftQ`. The mathematical
 construction is the ordinary tensor product used in Keller, *Deriving DG categories*,
@@ -187,13 +195,53 @@ theorem induction_on {P : BalancedTensorProduct k A M N → Prop}
   | tmul m n => exact ht m n
   | add x y hx hy => simpa using ha _ _ hx hy
 
-variable {k A} {P : Type*} [AddCommGroup P] [Module k P]
+variable {k A}
 
 /-- Linear maps out of a balanced tensor product agree if they agree on pure tensors. -/
 @[ext high]
-theorem hom_ext {f g : BalancedTensorProduct k A M N →ₗ[k] P}
+theorem hom_ext {P : Type*} [AddCommMonoid P] [Module k P]
+    {f g : BalancedTensorProduct k A M N →ₗ[k] P}
+    (h : ∀ m n, f (tmul k A m n) = g (tmul k A m n)) : f = g := by
+  apply (mkQ_surjective k A).injective_linearMapComp_right
+  exact TensorProduct.ext' h
+
+/-- Additive maps out of the balanced tensor product agree if they agree on pure tensors. -/
+@[ext high]
+theorem addHom_ext {P : Type*} [AddMonoid P] {f g : BalancedTensorProduct k A M N →+ P}
     (h : ∀ m n, f (tmul k A m n) = g (tmul k A m n)) : f = g :=
-  (balancedTensorRelations k A M N).linearMap_qext (TensorProduct.ext' h)
+  AddMonoidHom.ext fun x ↦ induction_on k A x h fun u v hu hv ↦ by rw [map_add, map_add, hu, hv]
+
+section Additive
+
+variable {P : Type*} [AddCommMonoid P] [SMul k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k A N]
+
+/-- When both ground actions come from the balancing ring, an additive map in
+each argument descends as soon as it is balanced over that ring. -/
+def liftAddHom (f : M →+ N →+ P) (hf : ∀ (a : A) m n, f (op a • m) n = f m (a • n)) :
+    BalancedTensorProduct k A M N →+ P := by
+  have hk (r : k) (m : M) (n : N) : f (r • m) n = f m (r • n) := by
+    simpa only [op_smul, op_one, smul_one_smul] using hf (r • (1 : A)) m n
+  let g := TensorProduct.liftAddHom f hk
+  refine QuotientAddGroup.lift (balancedTensorRelations k A M N).toAddSubgroup g ?_
+  intro x hx
+  rw [Submodule.mem_toAddSubgroup, balancedTensorRelations_def] at hx
+  induction hx using Submodule.closure_induction with
+  | zero => exact g.ker.zero_mem
+  | add _ _ _ _ hx hy => exact g.ker.add_mem hx hy
+  | smul_mem r y hy =>
+    obtain ⟨a, m, n, rfl⟩ := hy
+    rw [smul_sub, AddMonoidHom.sub_mem_ker_iff]
+    simpa only [g, TensorProduct.smul_tmul', TensorProduct.liftAddHom_tmul, op_smul,
+      smul_assoc, hk] using hf (r • a) m n
+
+@[simp]
+theorem liftAddHom_tmul (f : M →+ N →+ P)
+    (hf : ∀ (a : A) m n, f (op a • m) n = f m (a • n)) (m : M) (n : N) :
+    liftAddHom f hf (tmul k A m n) = f m n := (rfl)
+
+end Additive
+
+variable {P : Type*} [AddCommGroup P] [Module k P]
 
 /-- Lift a balanced bilinear map through the tensor product. -/
 def lift (f : M →ₗ[k] N →ₗ[k] P)
@@ -228,6 +276,58 @@ theorem liftEquiv_apply (f :
 theorem liftEquiv_symm_apply (g : BalancedTensorProduct k A M N →ₗ[k] P) (m : M) (n : N) :
     (liftEquiv.symm g).val m n = g (tmul k A m n) := (rfl)
 
+section ChangeRing
+
+variable {B M' N' : Type*} [Semiring B]
+  [AddCommGroup M'] [Module k M'] [Module Bᵐᵒᵖ M']
+  [AddCommGroup N'] [Module k N'] [Module B N']
+
+/-- A pair of linear maps respecting the actions along a common scalar function
+induces a map of balanced tensor products. -/
+def mapAlong (e : A → B) (f : M →ₗ[k] M') (g : N →ₗ[k] N')
+    (hf : ∀ (a : A) m, f (op a • m) = op (e a) • f m)
+    (hg : ∀ (a : A) n, g (a • n) = e a • g n) :
+    BalancedTensorProduct k A M N →ₗ[k] BalancedTensorProduct k B M' N' :=
+  lift (((mk k B).comp f).compl₂ g) (fun a m n ↦ by
+    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, mk_apply, hf, hg]
+    exact balance k B (e a) (f m) (g n))
+
+@[simp]
+theorem mapAlong_tmul (e : A → B) (f : M →ₗ[k] M') (g : N →ₗ[k] N')
+    (hf : ∀ (a : A) m, f (op a • m) = op (e a) • f m)
+    (hg : ∀ (a : A) n, g (a • n) = e a • g n) (m : M) (n : N) :
+    mapAlong e f g hf hg (tmul k A m n) = tmul k B (f m) (g n) :=
+  (rfl)
+
+variable (e : A ≃ B) (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
+  (hf : ∀ (a : A) m, f (op a • m) = op (e a) • f m)
+  (hg : ∀ (a : A) n, g (a • n) = e a • g n)
+
+/-- Equivalences intertwining both actions along a bijection of scalar sets induce a
+linear equivalence of the balanced tensor products over the common ground ring. -/
+def congrAlong :
+    BalancedTensorProduct k A M N ≃ₗ[k] BalancedTensorProduct k B M' N' :=
+  LinearEquiv.ofLinearMap (mapAlong e f.toLinearMap g.toLinearMap hf hg)
+    (mapAlong e.symm f.symm.toLinearMap g.symm.toLinearMap
+      (fun b m ↦ f.injective (by simp [hf]))
+      (fun b n ↦ g.injective (by simp [hg])))
+    (hom_ext fun _ _ ↦ by simp) (hom_ext fun _ _ ↦ by simp)
+
+/-- The forward map of a congruence across balancing rings is the induced tensor map. -/
+theorem congrAlong_apply (z : BalancedTensorProduct k A M N) :
+    congrAlong e f g hf hg z = mapAlong e f.toLinearMap g.toLinearMap hf hg z := (rfl)
+
+@[simp]
+theorem congrAlong_tmul (m : M) (n : N) :
+    congrAlong e f g hf hg (tmul k A m n) = tmul k B (f m) (g n) := (rfl)
+
+@[simp]
+theorem congrAlong_symm_tmul (m : M') (n : N') :
+    (congrAlong e f g hf hg).symm (tmul k B m n) =
+      tmul k A (f.symm m) (g.symm n) := (rfl)
+
+end ChangeRing
+
 section Map
 
 variable {M' N' M'' N'' : Type*}
@@ -241,9 +341,7 @@ def map (f : M →ₗ[k] M') (g : N →ₗ[k] N')
     (hf : ∀ (a : A) m, f (op a • m) = op a • f m)
     (hg : ∀ (a : A) n, g (a • n) = a • g n) :
     BalancedTensorProduct k A M N →ₗ[k] BalancedTensorProduct k A M' N' :=
-  lift (((mk k A).comp f).compl₂ g) (fun a m n ↦ by
-    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, mk_apply, hf, hg]
-    exact balance k A a (f m) (g n))
+  mapAlong id f g hf hg
 
 @[simp]
 theorem map_tmul (f : M →ₗ[k] M') (g : N →ₗ[k] N')
@@ -270,42 +368,78 @@ theorem map_comp (f : M →ₗ[k] M') (g : N →ₗ[k] N')
 
 variable (k M) in
 /-- Tensoring an `A`-linear map `g` on the left with `M`: the map `1 ⊗ g`. -/
-def lTensor [Module k A] [IsScalarTower k A N] [IsScalarTower k A N'] (g : N →ₗ[A] N') :
+def lTensor [LinearMap.CompatibleSMul N N' k A] (g : N →ₗ[A] N') :
     BalancedTensorProduct k A M N →ₗ[k] BalancedTensorProduct k A M N' :=
   map LinearMap.id (g.restrictScalars k) (fun _ _ ↦ rfl) g.map_smul
 
+/-- Left tensoring is the balanced map with identity first factor. -/
+theorem lTensor_eq_map [LinearMap.CompatibleSMul N N' k A] (g : N →ₗ[A] N') :
+    lTensor k M g = map LinearMap.id (g.restrictScalars k) (fun _ _ ↦ rfl) g.map_smul := (rfl)
+
 @[simp]
-theorem lTensor_tmul [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
+theorem lTensor_tmul [LinearMap.CompatibleSMul N N' k A]
     (g : N →ₗ[A] N') (m : M) (n : N) : lTensor k M g (tmul k A m n) = tmul k A m (g n) := (rfl)
+
+@[simp]
+theorem lTensor_id [LinearMap.CompatibleSMul N N k A] :
+    lTensor k M (LinearMap.id : N →ₗ[A] N) = LinearMap.id :=
+  hom_ext fun _ _ ↦ rfl
+
+/-- Tensoring on the left respects composition of `A`-linear maps. -/
+theorem lTensor_comp [LinearMap.CompatibleSMul N N' k A]
+    [LinearMap.CompatibleSMul N' N'' k A] [LinearMap.CompatibleSMul N N'' k A]
+    (g : N →ₗ[A] N') (g' : N' →ₗ[A] N'') :
+    lTensor k M (g' ∘ₗ g) = lTensor k M g' ∘ₗ lTensor k M g :=
+  hom_ext fun _ _ ↦ rfl
 
 variable (k N) in
 /-- Tensoring an `Aᵐᵒᵖ`-linear map `f` on the right with `N`: the map `f ⊗ 1`. -/
-def rTensor [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
+def rTensor [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
     (f : M →ₗ[Aᵐᵒᵖ] M') : BalancedTensorProduct k A M N →ₗ[k] BalancedTensorProduct k A M' N :=
   map (f.restrictScalars k) LinearMap.id (fun a m ↦ f.map_smul (op a) m) (fun _ _ ↦ rfl)
 
+/-- Right tensoring is the balanced map with identity second factor. -/
+theorem rTensor_eq_map [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ] (f : M →ₗ[Aᵐᵒᵖ] M') :
+    rTensor k N f =
+      map (f.restrictScalars k) LinearMap.id (fun a m ↦ f.map_smul (op a) m) (fun _ _ ↦ rfl) :=
+  (rfl)
+
 @[simp]
-theorem rTensor_tmul [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
+theorem rTensor_tmul [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
     (f : M →ₗ[Aᵐᵒᵖ] M') (m : M) (n : N) : rTensor k N f (tmul k A m n) = tmul k A (f m) n :=
   (rfl)
+
+@[simp]
+theorem rTensor_id [LinearMap.CompatibleSMul M M k Aᵐᵒᵖ] :
+    rTensor k N (LinearMap.id : M →ₗ[Aᵐᵒᵖ] M) = LinearMap.id :=
+  hom_ext fun _ _ ↦ rfl
+
+/-- Tensoring on the right respects composition of `Aᵐᵒᵖ`-linear maps. -/
+theorem rTensor_comp [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
+    [LinearMap.CompatibleSMul M' M'' k Aᵐᵒᵖ] [LinearMap.CompatibleSMul M M'' k Aᵐᵒᵖ]
+    (f : M →ₗ[Aᵐᵒᵖ] M') (f' : M' →ₗ[Aᵐᵒᵖ] M'') :
+    rTensor k N (f' ∘ₗ f) = rTensor k N f' ∘ₗ rTensor k N f :=
+  hom_ext fun _ _ ↦ rfl
+
+/-- Tensoring on the right and on the left commute: both composites are `f ⊗ g`. -/
+theorem rTensor_comp_lTensor_comm [LinearMap.CompatibleSMul N N' k A]
+    [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ] (f : M →ₗ[Aᵐᵒᵖ] M') (g : N →ₗ[A] N') :
+    rTensor k N' f ∘ₗ lTensor k M g = lTensor k M' g ∘ₗ rTensor k N f :=
+  hom_ext fun _ _ ↦ rfl
 
 /-- Equivariant linear equivalences of the factors identify their balanced tensor products. -/
 def congr (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
     (hf : ∀ (a : A) m, f (op a • m) = op a • f m)
     (hg : ∀ (a : A) n, g (a • n) = a • g n) :
     BalancedTensorProduct k A M N ≃ₗ[k] BalancedTensorProduct k A M' N' :=
-  LinearEquiv.ofLinearMap (map f.toLinearMap g.toLinearMap hf hg)
-    (map f.symm.toLinearMap g.symm.toLinearMap
-      (fun a m ↦ f.injective (by simp [hf]))
-      (fun a n ↦ g.injective (by simp [hg])))
-    (hom_ext fun _ _ ↦ by simp) (hom_ext fun _ _ ↦ by simp)
+  congrAlong (Equiv.refl A) f g hf hg
 
 /-- The carrier map of tensor congruence is the balanced tensor of the two factor maps. -/
 theorem congr_apply (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
     (hf : ∀ (a : A) m, f (op a • m) = op a • f m)
     (hg : ∀ (a : A) n, g (a • n) = a • g n) (z : BalancedTensorProduct k A M N) :
-    congr f g hf hg z = map f.toLinearMap g.toLinearMap hf hg z := by
-  simp only [congr, LinearEquiv.coe_ofLinearMap]
+    congr f g hf hg z = map f.toLinearMap g.toLinearMap hf hg z :=
+  congrAlong_apply (Equiv.refl A) f g hf hg z
 
 @[simp]
 theorem congr_tmul (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
@@ -319,7 +453,39 @@ theorem congr_symm_tmul (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
     (hg : ∀ (a : A) n, g (a • n) = a • g n) (m : M') (n : N') :
     (congr f g hf hg).symm (tmul k A m n) = tmul k A (f.symm m) (g.symm n) := (rfl)
 
+/-- Tensoring an `Aᵐᵒᵖ`-linear equivalence on the right with `N` is injective, since it is the
+forward map of `congr`. -/
+theorem rTensor_injective [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
+    (f : M ≃ₗ[Aᵐᵒᵖ] M') : Function.Injective (rTensor k N f.toLinearMap) :=
+  (congr (f.restrictScalars k) (LinearEquiv.refl k N) (fun a m ↦ f.map_smul (op a) m)
+    fun _ _ ↦ rfl).injective
+
 end Map
+
+section ULift
+
+universe w
+
+/-- Lifting the universes of both factors lifts the universe of the balanced tensor product:
+`ULift M ⊗_A ULift N ≃ ULift (M ⊗_A N)`, sending `m ⊗ n` to `up (down m ⊗ down n)`. -/
+def ulift :
+    BalancedTensorProduct k A (ULift.{w} M) (ULift.{w} N) ≃ₗ[k]
+      ULift.{w} (BalancedTensorProduct k A M N) :=
+  (congr ULift.moduleEquiv ULift.moduleEquiv (fun _ _ ↦ rfl) fun _ _ ↦ rfl).trans
+    ULift.moduleEquiv.symm
+
+/-- `ulift` moves `ULift.up` out of a pure tensor. -/
+@[simp]
+theorem ulift_tmul (m : ULift.{w} M) (n : ULift.{w} N) :
+    ulift (tmul k A m n) = ULift.up (tmul k A m.down n.down) := (rfl)
+
+/-- The inverse of `ulift` moves `ULift.up` into both factors of a pure tensor. -/
+@[simp]
+theorem ulift_symm_up_tmul (m : M) (n : N) :
+    ulift.{w}.symm (ULift.up (tmul k A m n)) = tmul k A (ULift.up.{w} m) (ULift.up.{w} n) :=
+  (rfl)
+
+end ULift
 
 end BalancedTensorProduct
 

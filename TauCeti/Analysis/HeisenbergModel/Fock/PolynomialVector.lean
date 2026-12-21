@@ -48,6 +48,8 @@ the derivative with `v_{D_x P}`, which therefore lies in `𝓕(ε)`. Taking `x =
   and `P ↦ v_P` is injective.
 * `TauCeti.Fock.raiseOp_eq_oscRaise`, `TauCeti.Fock.lowerOp_eq_oscLower`: `A_i` and `B_i` are the
   oscillator operators `R i` and `L i` with the variables of sign `1` as the even ones.
+* `TauCeti.Fock.conj_polyVector_apply`: the pointwise identity `conj (v_P(x)) = v_{conj P}(x)` of
+  complex values, with `v_P ∈ 𝓕(ε)` and `v_{conj P} ∈ 𝓕(-ε)`.
 * `TauCeti.Fock.hasDerivAt_heisenbergRep_polyVector`: the Heisenberg operators differentiate
   `v_P` into `v_{D_x P}`.
 * `TauCeti.Fock.integrable_exp_mul_norm_gaussian`: the exponential bound behind the domination,
@@ -64,6 +66,8 @@ PBC), file `src/Lib/Weil/Fock/Basic.lean` (`New.Fock.raiseOp`, `New.Fock.lowerOp
 `New.Fock.polyVector`, `New.Fock.polyVector_injective`, `New.Fock.hasDerivAt_realHeisenbergOp`).
 The source differentiates in a complex parameter with Cauchy estimates; here the derivative is
 bounded directly and Mathlib's `hasDerivAt_integral_of_dominated_loc_of_deriv_le` is used.
+`conj_polyVector_apply` is adapted from the step `h_real` of `New.map_negSource_modDatum` in
+`src/Lib/Weil/DualPair/KernelLaws.lean` (grh-lean at 72fead1).
 
 ## References
 
@@ -170,12 +174,6 @@ theorem eval_heisenbergDeriv (v l : ι → ℂ) (P : MvPolynomial ι ℂ) :
 /-! ### Growth estimates -/
 
 omit [DecidableEq ι] in
-theorem norm_gaussian (x : ι → ℂ) : ‖gaussian ι x‖ = Real.exp (-(∑ i, ‖x i‖ ^ 2) / 2) := by
-  rw [gaussian_apply, Complex.norm_exp]
-  congr 1
-  simp [← ofReal_pow, -ofReal_sum]
-
-omit [DecidableEq ι] in
 /-- For every real `C`, the function `exp (C ‖x‖) |e(x)|` is integrable. -/
 theorem integrable_exp_mul_norm_gaussian (C : ℝ) :
     Integrable (fun x : ι → ℂ ↦ Real.exp (C * ‖x‖) * ‖gaussian ι x‖) (measure ι) := by
@@ -258,17 +256,6 @@ private theorem ExpBounded.eval (P : MvPolynomial ι ℂ) (v : ι → ℂ) :
       ≤ P.l1Norm * Real.exp (‖y‖ + ‖v‖) ^ P.totalDegree := by gcongr
     _ = P.l1Norm * Real.exp (P.totalDegree * ‖v‖) * Real.exp (P.totalDegree * ‖y‖) := by
         rw [← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add, mul_add, add_comm]
-
-omit [DecidableEq ι] in
-private theorem norm_phase_le (v y : ι → ℂ) :
-    ‖∑ i, conj (holomorphicCoord ε v i) * holomorphicCoord ε y i‖ ≤
-      Fintype.card ι * ‖v‖ * ‖y‖ :=
-  calc ‖∑ i, conj (holomorphicCoord ε v i) * holomorphicCoord ε y i‖
-      ≤ ∑ _i : ι, ‖v‖ * ‖y‖ := (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ by
-        rw [norm_mul, RCLike.norm_conj, norm_holomorphicCoord_apply, norm_holomorphicCoord_apply]
-        exact mul_le_mul (norm_le_pi_norm v i) (norm_le_pi_norm y i) (norm_nonneg _)
-          (norm_nonneg _))
-    _ = Fintype.card ι * ‖v‖ * ‖y‖ := by simp [mul_assoc]
 
 /-- The phase `S(v, y) = ∑ i, conj (ζ(v) i) * ζ(y) i` is exponentially bounded. -/
 private theorem ExpBounded.phase (v : ι → ℂ) :
@@ -486,10 +473,21 @@ theorem polyVector_one : polyVector ε 1 = ReproducingModel.vacuum :=
 /-- `P ↦ v_P` is injective. -/
 theorem polyVector_injective : Function.Injective (polyVector ε) := by
   refine fun P Q h ↦ MvPolynomial.funext fun x ↦ ?_
-  have h_ne : gaussian ι (holomorphicCoord ε x) ≠ 0 := by
-    rw [gaussian_apply]; exact Complex.exp_ne_zero _
   have := congr($h (holomorphicCoord ε x))
-  simpa [polyVector_apply, h_ne] using this
+  simpa [polyVector_apply] using this
+
+/-- Negating the signs conjugates the polynomial vectors with the conjugate polynomial: for every
+`x`, the complex values satisfy `conj (v_P(x)) = v_{conj P}(x)`, where `v_P` is the polynomial
+vector of `P` in `𝓕(ε)`, `conj P` has the conjugate coefficients, and `v_{conj P}` is its
+polynomial vector in `𝓕(-ε)`. -/
+theorem conj_polyVector_apply (P : MvPolynomial ι ℂ) (x : ι → ℂ) :
+    conj (polyVector ε P x) = polyVector (-ε) (map (starRingEnd ℂ) P) x := by
+  -- Conjugation commutes with evaluation once the coefficients are conjugated too.
+  have h_eval : conj (eval (holomorphicCoord ε x) P) =
+      eval (holomorphicCoord (-ε) x) (map (starRingEnd ℂ) P) := by
+    rw [holomorphicCoord_neg_left, MvPolynomial.map_eval]
+  rw [polyVector_apply, polyVector_apply, map_mul, (isVacuum_gaussian (ε := ε)).conj_apply,
+    h_eval]
 
 /-- **Heisenberg derivatives of polynomial vectors**: `t ↦ ϱ(t x) v_P` (`t ∈ ℝ`) is
 differentiable at `0` in the Fock space, with derivative `v_{D_x P}`. -/

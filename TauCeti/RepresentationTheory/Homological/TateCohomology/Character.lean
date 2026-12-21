@@ -106,7 +106,7 @@ def characterDimensionShift
       apply (coindBotEquivPi ℤ G (AddCircle (1 : ℚ))).injective
       rw [map_add]
       funext h
-      rw [coindBotEquivPi_apply, Representation.coind_apply_coe_apply]
+      rw [coindBotEquivPi_apply, Representation.coe_coind_apply]
       simp only [Pi.add_apply]
       rw [coindBotEquivPi_apply, coindBotEquivPi_apply,
         coindBotEquivPi_symm_apply_coe, coindBotUnit_hom_apply_coe]
@@ -122,10 +122,10 @@ def characterDimensionShift
     rw [hzero, add_zero]
   map_zero' := by
     apply Subtype.ext
-    simp only [AddMonoidHom.zero_apply, ← Pi.zero_def, map_zero, ZeroMemClass.coe_zero]
+    simp only [zero_apply, ← Pi.zero_def, map_zero, ZeroMemClass.coe_zero]
   map_add' χ ψ := by
     apply Subtype.ext
-    simp only [AddMonoidHom.add_apply, ← Pi.add_def, map_add, AddMemClass.coe_add]
+    simp only [add_apply, ← Pi.add_def, map_add, AddMemClass.coe_add]
 
 omit [Fintype G] in
 /-- The underlying value of `characterDimensionShift` is the image in the first upward dimension
@@ -165,7 +165,7 @@ theorem dimensionShiftUpIso_characterDimensionShift
     funext h
     simp only [S, Function.comp_apply]
     rw [coindBotEquivPi_apply, coindBotUnit_hom_apply_coe, Pi.sub_apply,
-      coindBotEquivPi_apply, Representation.coind_apply_coe_apply, coindBotEquivPi_apply]
+      coindBotEquivPi_apply, Representation.coe_coind_apply, coindBotEquivPi_apply]
     simp only [c, f, coindBotEquivPi_symm_apply_coe, Representation.trivial_apply]
     rw [map_mul, ofMul_mul, map_add]
     abel

@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialComplex.Basic
 public import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Finset.Union
+import Mathlib.Data.Fintype.Powerset
 
 /-!
 # Basic abstract simplicial complex API
@@ -20,6 +21,9 @@ the same construction for generators covering all vertices.
 Faces are bundled by `TauCeti.SetLike.Face`, stated for an arbitrary set-like collection of
 finite sets so that the same type describes the faces of an `AbstractSimplicialComplex` and of a
 `PreAbstractSimplicialComplex`; hence its neutral namespace.
+
+`PreAbstractSimplicialComplex.IsFullAt P K v` says that `P` is full in `K` at the vertex `v`:
+faces of `K` through `v` spanned by vertices of `P` are faces of `P`.
 -/
 
 public section
@@ -32,6 +36,11 @@ abbrev Face {ι S : Type*} [_root_.SetLike S (Finset ι)] (K : S) := {σ : Finse
 /-- The order on bundled faces is inclusion of their underlying finite sets. -/
 theorem face_le_iff {ι S : Type*} [_root_.SetLike S (Finset ι)] {K : S} {σ τ : Face K} :
     σ ≤ τ ↔ (σ : Finset ι) ⊆ τ :=
+  Iff.rfl
+
+/-- The strict order on bundled faces is strict inclusion of their underlying finite sets. -/
+theorem face_lt_iff {ι S : Type*} [_root_.SetLike S (Finset ι)] {K : S} {σ τ : Face K} :
+    σ < τ ↔ (σ : Finset ι) ⊂ τ :=
   Iff.rfl
 
 end TauCeti.SetLike
@@ -51,6 +60,11 @@ end AbstractSimplicialComplex
 namespace PreAbstractSimplicialComplex
 
 variable {ι : Type*} {K L : PreAbstractSimplicialComplex ι} {σ : Finset ι} {v : ι}
+
+/-- A complex on a finite vertex type has finitely many faces. -/
+theorem finite_faces [Finite ι] (K : PreAbstractSimplicialComplex ι) : K.faces.Finite := by
+  have := Fintype.ofFinite ι
+  exact Set.toFinite _
 
 /-- A finite set belongs to the underlying face set of a precomplex exactly when it is a face of
 the precomplex. -/
@@ -264,6 +278,28 @@ theorem faceUnion_map {κ : Type*} [DecidableEq ι] [DecidableEq κ] (f : ι →
   ext y
   simp only [mem_faceUnion, singleton_mem_map_iff, Finset.mem_image]
 
+/-- A precomplex `P` is **full in `K` at the vertex `v`** if every face of `K` containing `v`
+whose vertices are all vertices of `P` is a face of `P`. This is the vertex-local form of
+fullness: `P` is a full subcomplex of `K` when it is full at each of its vertices. -/
+def IsFullAt (P K : PreAbstractSimplicialComplex ι) (v : ι) : Prop :=
+  ∀ ⦃τ : Finset ι⦄, τ ∈ K → v ∈ τ → (∀ w ∈ τ, ({w} : Finset ι) ∈ P) → τ ∈ P
+
+/-- Fullness at a vertex unfolds to its defining property. -/
+theorem isFullAt_iff {P : PreAbstractSimplicialComplex ι} :
+    IsFullAt P K v ↔
+      ∀ ⦃τ : Finset ι⦄, τ ∈ K → v ∈ τ → (∀ w ∈ τ, ({w} : Finset ι) ∈ P) → τ ∈ P :=
+  Iff.rfl
+
+/-- If `P` is full in `K` at `v`, the union of a face of `P` with a face of `P` through `v`
+stays in `P` as soon as it stays in `K`. -/
+theorem IsFullAt.union_mem [DecidableEq ι] {P : PreAbstractSimplicialComplex ι}
+    (hfull : IsFullAt P K v) {ρ : Finset ι} (hσ : σ ∈ P) (hvσ : v ∈ σ) (hρ : ρ ∈ P)
+    (h : ρ ∪ σ ∈ K) : ρ ∪ σ ∈ P := by
+  refine hfull h (Finset.mem_union_right _ hvσ) fun w hw => ?_
+  rcases Finset.mem_union.mp hw with hw | hw
+  · exact singleton_mem_of_mem hρ hw
+  · exact singleton_mem_of_mem hσ hw
+
 end PreAbstractSimplicialComplex
 
 namespace TauCeti.PreAbstractSimplicialComplex
@@ -367,5 +403,19 @@ theorem eq_bot_iff_surjective_singleton {ι : Type*} (K : AbstractSimplicialComp
     exact ⟨v, rfl⟩
   · obtain ⟨i, hi⟩ := h ⟨σ, hσ⟩
     exact TauCeti.AbstractSimplicialComplex.mem_bot.mpr ⟨i, (congrArg Subtype.val hi).symm⟩
+
+/-- In a strictly increasing chain of faces, the face of index `i` has at least `i + 1`
+vertices. -/
+theorem add_one_le_card_of_strictMono {ι : Type*} {K : AbstractSimplicialComplex ι} {m : ℕ}
+    {τ : Fin (m + 1) → TauCeti.SetLike.Face K} (hτ : StrictMono τ) (i : Fin (m + 1)) :
+    (i : ℕ) + 1 ≤ (τ i).val.card := by
+  induction i using Fin.induction with
+  | zero => simpa using (K.isRelLowerSet_faces.prop_of_mem (τ 0).property).card_pos
+  | succ i ih =>
+    have h : (τ i.castSucc).val ⊂ (τ i.succ).val :=
+      TauCeti.SetLike.face_lt_iff.mp (hτ Fin.castSucc_lt_succ)
+    have := Finset.card_lt_card h
+    simp only [Fin.val_castSucc, Fin.val_succ] at ih ⊢
+    omega
 
 end AbstractSimplicialComplex

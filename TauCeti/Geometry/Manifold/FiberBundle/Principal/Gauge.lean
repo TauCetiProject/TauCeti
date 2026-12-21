@@ -45,6 +45,13 @@ the circle these are the gauge transformations `u : B → U(1)` of a Hermitian l
 exponential `x ↦ exp(ξ(x))` of a tensorial zero-form `ξ`, a section of the adjoint bundle, is a
 gauge function (`TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`).
 
+**The based gauge group.** Evaluation at a point `x₀` of the total space is a homomorphism
+`TauCeti.PrincipalBundle.evalGauge x₀` from the gauge group to `G`. Its kernel is the based gauge
+group `TauCeti.PrincipalBundle.basedGaugeGroup x₀` of the gauge functions with `u(x₀) = 1`, a
+normal subgroup. Since `u(x₀ · g) = g⁻¹ u(x₀) g`, it only depends on the fibre of `x₀`
+(`TauCeti.PrincipalBundle.basedGaugeGroup_op_smul`), and evaluation identifies the quotient by it
+with the image of `evalGauge x₀` (`TauCeti.PrincipalBundle.quotientBasedGaugeGroupEquivRange`).
+
 **Action on connections.** Since `Φ_u` is equivariant, the pullback `Φ_u^* A` of a connection form
 is a connection form (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap`). The
 derivative of `Φ_u` is the right translate by `u(x)` plus the fundamental vector field of the left
@@ -69,7 +76,9 @@ and so it is for every gauge transformation with central values
 **Action on tensorial forms.** The pullback `Φ_u^* η` of a tensorial form of type `Ad` is
 tensorial (`TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_gaugeMap`): `Φ_u` covers the
 identity of `B`, so it maps vertical vectors to vertical vectors, and it commutes with the right
-action. This gives the linear map `TauCeti.PrincipalBundle.gaugePullback u`, again a right action.
+action. This gives the linear map `TauCeti.PrincipalBundle.gaugePullback u`, again a right action,
+and a linear automorphism `TauCeti.PrincipalBundle.gaugePullbackEquiv u` with inverse the pullback
+by `u⁻¹`.
 
 This is the pullback action, a right action. Applied to `u⁻¹`, these formulas describe the left
 action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matrix group is
@@ -108,18 +117,28 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
 
 * `TauCeti.PrincipalBundle.gaugeGroup`: the gauge group, as a subgroup of the maps `P → G`.
 * `TauCeti.PrincipalBundle.gaugeMap`: the map `x ↦ x · u(x)` of the total space.
+* `TauCeti.PrincipalBundle.evalGauge x₀`: evaluation of gauge functions at `x₀`, a homomorphism to
+  `G`.
+* `TauCeti.PrincipalBundle.basedGaugeGroup x₀`: the based gauge group, its kernel.
+* `TauCeti.PrincipalBundle.quotientBasedGaugeGroupEquivRange`: the quotient by the based gauge
+  group is the image of evaluation at `x₀`.
 * `TauCeti.PrincipalBundle.gaugeDiffeomorph`: the diffeomorphism `Φ_u` of a gauge function.
+* `TauCeti.PrincipalBundle.gaugeDiffeomorphHom`: `u ↦ Φ_u` as a homomorphism to the
+  diffeomorphism group of the total space.
 * `TauCeti.PrincipalBundle.gaugeEquiv`: `Φ_u` as an equivalence of principal bundles.
 * `TauCeti.PrincipalBundle.gaugeOfEquivariant`: the gauge function of an equivariant
   fibrewise map.
 * `TauCeti.PrincipalBundle.gaugePullback u`: the pullback of tensorial forms of type `Ad` along
   `Φ_u`, a linear map.
+* `TauCeti.PrincipalBundle.gaugePullbackEquiv u`: the same pullback as a linear automorphism.
 
 ## Main results
 
 * `TauCeti.PrincipalBundle.gaugeMap_comp_gaugeMap`: `Φ_u ∘ Φ_v = Φ_{u v}`.
 * `TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`: exponentials of tensorial zero-forms
   are gauge functions.
+* `TauCeti.PrincipalBundle.basedGaugeGroup_op_smul`: the based gauge group only depends on the
+  fibre of the base point.
 * `TauCeti.PrincipalBundle.gaugeMap_gaugeOfEquivariant`, `gaugeMap_injective`: gauge functions
   correspond to the equivariant automorphisms covering the identity.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap`: the gauge group acts on
@@ -259,11 +278,8 @@ theorem gaugeMap_injective [PrincipalBundle G P] :
     Injective (gaugeMap : (ManifoldTotalSpace G P → G) → _) := by
   intro u v h
   funext x
-  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-  have h' := congrFun h (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)
-  simp only [gaugeMap_apply, ManifoldTotalSpace.smul_homeomorph] at h'
-  exact smul_eq_smul_iff.mp
-    (TotalSpace.mk_injective (F := G) b ((ManifoldTotalSpace.homeomorph G P).injective h'))
+  have h' := congrFun h x
+  rwa [gaugeMap_apply, gaugeMap_apply, op_smul_eq_op_smul_iff] at h'
 
 /-! ### The gauge group -/
 
@@ -342,6 +358,57 @@ theorem mulInvariantExp_mem_gaugeGroup
     rw [← Lie.tangentAd_apply, ← Lie.conj_mulInvariantExp, inv_inv]
   exact key _ _ h
 
+/-! ### The based gauge group -/
+
+variable (G P IB IG) in
+/-- **Evaluation of gauge functions at a point** `x₀` of the total space, a homomorphism to the
+structure group, as multiplication of gauge functions is pointwise. -/
+def evalGauge (x₀ : ManifoldTotalSpace G P) : gaugeGroup G P IB IG →* G :=
+  (Pi.evalMonoidHom (fun _ ↦ G) x₀).comp (gaugeGroup G P IB IG).subtype
+
+@[simp]
+theorem evalGauge_apply (x₀ : ManifoldTotalSpace G P) (u : gaugeGroup G P IB IG) :
+    evalGauge G P IB IG x₀ u = (u : ManifoldTotalSpace G P → G) x₀ :=
+  (rfl)
+
+variable (IB IG) in
+/-- The **based gauge group** at `x₀`: the gauge functions with `u(x₀) = 1`, the kernel of
+evaluation at `x₀`. It acts on the total space by gauge transformations fixing `x₀`, and it only
+depends on the fibre of `x₀` (`TauCeti.PrincipalBundle.basedGaugeGroup_op_smul`). -/
+def basedGaugeGroup (x₀ : ManifoldTotalSpace G P) : Subgroup (gaugeGroup G P IB IG) :=
+  (evalGauge G P IB IG x₀).ker
+
+@[simp]
+theorem mem_basedGaugeGroup_iff {x₀ : ManifoldTotalSpace G P} {u : gaugeGroup G P IB IG} :
+    u ∈ basedGaugeGroup IB IG x₀ ↔ (u : ManifoldTotalSpace G P → G) x₀ = 1 :=
+  MonoidHom.mem_ker
+
+/-- The based gauge group is normal, as the kernel of evaluation. -/
+instance basedGaugeGroup_normal (x₀ : ManifoldTotalSpace G P) :
+    (basedGaugeGroup IB IG x₀).Normal :=
+  MonoidHom.normal_ker _
+
+/-- **The based gauge group only depends on the fibre**: a gauge function is `1` at `x₀ · g`
+exactly when it is `1` at `x₀`, since `u(x₀ · g) = g⁻¹ u(x₀) g`. -/
+theorem basedGaugeGroup_op_smul (g : G) (x₀ : ManifoldTotalSpace G P) :
+    basedGaugeGroup IB IG (op g • x₀) = basedGaugeGroup IB IG x₀ := by
+  ext u
+  simp [apply_op_smul_of_mem_gaugeGroup u.property, mul_assoc, inv_mul_eq_one]
+
+variable (IB IG) in
+/-- **The residual group of the framed moduli space**: evaluation at `x₀` identifies the quotient
+of the gauge group by the based gauge group with the subgroup of `G` of the values of gauge
+functions at `x₀`. -/
+def quotientBasedGaugeGroupEquivRange (x₀ : ManifoldTotalSpace G P) :
+    gaugeGroup G P IB IG ⧸ basedGaugeGroup IB IG x₀ ≃* (evalGauge G P IB IG x₀).range :=
+  QuotientGroup.quotientKerEquivRange _
+
+@[simp]
+theorem quotientBasedGaugeGroupEquivRange_mk (x₀ : ManifoldTotalSpace G P)
+    (u : gaugeGroup G P IB IG) :
+    (quotientBasedGaugeGroupEquivRange IB IG x₀ u : G) = (u : ManifoldTotalSpace G P → G) x₀ :=
+  (rfl)
+
 end GaugeGroup
 
 /-! ### Gauge transformations as automorphisms -/
@@ -384,6 +451,20 @@ theorem gaugeDiffeomorph_symm (u : gaugeGroup G P IB IG) :
   -- Both are `x ↦ x · u⁻¹(x)` by construction.
   Diffeomorph.ext fun _ ↦ rfl
 
+/-- `Φ_{u⁻¹}` is a left inverse of `Φ_u`: `Φ_{u⁻¹}(Φ_u x) = x`. -/
+theorem gaugeMap_inv_gaugeMap (u : gaugeGroup G P IB IG) (x : ManifoldTotalSpace G P) :
+    gaugeMap (u : ManifoldTotalSpace G P → G)⁻¹ (gaugeMap u x) = x := by
+  have h := (gaugeDiffeomorph u).symm_apply_apply x
+  rwa [gaugeDiffeomorph_symm, coe_gaugeDiffeomorph, coe_gaugeDiffeomorph,
+    InvMemClass.coe_inv] at h
+
+/-- `Φ_{u⁻¹}` is a right inverse of `Φ_u`: `Φ_u(Φ_{u⁻¹} x) = x`. -/
+theorem gaugeMap_gaugeMap_inv (u : gaugeGroup G P IB IG) (x : ManifoldTotalSpace G P) :
+    gaugeMap u (gaugeMap (u : ManifoldTotalSpace G P → G)⁻¹ x) = x := by
+  have h := (gaugeDiffeomorph u).apply_symm_apply x
+  rwa [gaugeDiffeomorph_symm, coe_gaugeDiffeomorph, coe_gaugeDiffeomorph,
+    InvMemClass.coe_inv] at h
+
 @[simp]
 theorem gaugeDiffeomorph_one :
     gaugeDiffeomorph (1 : gaugeGroup G P IB IG) = Diffeomorph.refl _ _ _ :=
@@ -396,6 +477,20 @@ theorem gaugeDiffeomorph_mul (u v : gaugeGroup G P IB IG) :
     gaugeDiffeomorph (u * v) = (gaugeDiffeomorph v).trans (gaugeDiffeomorph u) :=
   Diffeomorph.ext fun x ↦
     (congrFun (gaugeMap_comp_gaugeMap (apply_op_smul_of_mem_gaugeGroup u.property) v) x).symm
+
+variable (G P IB IG) in
+/-- The automorphisms of gauge transformations as a **homomorphism from the gauge group to the
+diffeomorphism group** of the total space, `u ↦ Φ_u`. -/
+def gaugeDiffeomorphHom : gaugeGroup G P IB IG →*
+    (ManifoldTotalSpace G P ≃ₘ^∞⟮IB.prod IG, IB.prod IG⟯ ManifoldTotalSpace G P) where
+  toFun := gaugeDiffeomorph
+  map_one' := by rw [gaugeDiffeomorph_one, Diffeomorph.one_def]
+  map_mul' u v := by rw [gaugeDiffeomorph_mul, Diffeomorph.mul_def]
+
+@[simp]
+theorem gaugeDiffeomorphHom_apply (u : gaugeGroup G P IB IG) :
+    gaugeDiffeomorphHom G P IB IG u = gaugeDiffeomorph u :=
+  (rfl)
 
 private theorem continuous_gaugeFiberMap {u : ManifoldTotalSpace G P → G}
     (hu : ContMDiff (IB.prod IG) IG ∞ u) :
@@ -447,6 +542,15 @@ theorem homeomorph_gaugeEquiv_toEquiv (u : gaugeGroup G P IB IG) (b : B) (p : P 
     ManifoldTotalSpace.homeomorph G P ⟨b, (gaugeEquiv u).toEquiv b p⟩ =
       gaugeMap u (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) :=
   homeomorph_gaugeFiberMap _ b p
+
+/-- The fibrewise map of the equivalence of `u` is the automorphism `Φ_u : x ↦ x · u(x)` of the
+charted total space. -/
+theorem fiberwiseMap_gaugeEquiv_toEquiv (u : gaugeGroup G P IB IG) :
+    ManifoldTotalSpace.fiberwiseMap (F := G) (F' := G) (fun b ↦ (gaugeEquiv u).toEquiv b) =
+      gaugeMap u := by
+  funext x
+  obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+  rw [ManifoldTotalSpace.fiberwiseMap_homeomorph, homeomorph_gaugeEquiv_toEquiv]
 
 /-- The equivalence of the identity gauge transformation is the identity. -/
 @[simp]
@@ -757,6 +861,25 @@ theorem gaugePullback_mul (u v : gaugeGroup G P IB IG) :
 @[simp]
 theorem gaugePullback_one : gaugePullback (k := k) (1 : gaugeGroup G P IB IG) = LinearMap.id :=
   LinearMap.ext fun η ↦ Subtype.ext <| (coe_gaugePullback _ η).trans (mpullback_gaugeMap_one _)
+
+/-- The pullback by a gauge transformation `u` as a linear automorphism of the tensorial forms,
+with inverse the pullback by `u⁻¹`. -/
+def gaugePullbackEquiv (u : gaugeGroup G P IB IG) :
+    adTensorialForms G P IB IG k ≃ₗ[ℝ] adTensorialForms G P IB IG k :=
+  .ofLinearMap (gaugePullback u) (gaugePullback u⁻¹)
+    (by rw [← gaugePullback_mul, inv_mul_cancel, gaugePullback_one])
+    (by rw [← gaugePullback_mul, mul_inv_cancel, gaugePullback_one])
+
+@[simp]
+theorem gaugePullbackEquiv_apply (u : gaugeGroup G P IB IG) (η : adTensorialForms G P IB IG k) :
+    gaugePullbackEquiv u η = gaugePullback u η :=
+  (rfl)
+
+@[simp]
+theorem gaugePullbackEquiv_symm_apply (u : gaugeGroup G P IB IG)
+    (η : adTensorialForms G P IB IG k) :
+    (gaugePullbackEquiv u).symm η = gaugePullback u⁻¹ η :=
+  (rfl)
 
 end Connection
 

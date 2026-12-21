@@ -47,6 +47,8 @@ groups is then an isomorphism of topological groups.
 * `TauCeti.FormalCoordinate.tendsto_iff_X_pow_dvd`: convergence of coordinates is eventual
   agreement modulo each power of `X`.
 * `TauCeti.FormalCoordinate.isClosed_jetLimit`: the compatible families form a closed subgroup.
+* `TauCeti.FormalCoordinate.iInf_jetKernel`: the congruence filtration is separated,
+  `⨅ N, jetKernel R N = ⊥`.
 * `TauCeti.FormalCoordinate.Jet.oneEquivUnits` identifies first jets with the group of units
   via the linear coefficient.
 * `TauCeti.FormalCoordinate.Jet.coeffEquiv` identifies an `(N + 1)`-jet with its unit linear
@@ -107,6 +109,12 @@ instance (N : ℕ) : (jetKernel R N).Normal where
     have h := X_pow_dvd_mul_sub_mul_right χ⁻¹
       (X_pow_dvd_mul_sub_mul_left χ (ψ := 1) hφ)
     rwa [mul_one, mul_inv_cancel, toPowerSeries_one] at h
+
+/-- The coordinate `u⁻¹ φ (u X)` agrees with `X` modulo `X ^ (N + 1)` whenever `φ` does. -/
+theorem homothety_inv_mul_mul_homothety_mem_jetKernel {N : ℕ} (u : Rˣ) {φ : FormalCoordinate R}
+    (hφ : φ ∈ jetKernel R N) : homothety u⁻¹ * φ * homothety u ∈ jetKernel R N := by
+  have h := (inferInstance : (jetKernel R N).Normal).conj_mem φ hφ (homothety u⁻¹)
+  rwa [← map_inv, inv_inv] at h
 
 variable (R) in
 /-- The group of `N`-jets of formal coordinates: formal coordinates modulo `X ^ (N + 1)`, with
@@ -440,6 +448,15 @@ theorem jets_apply (φ : FormalCoordinate R) (N : ℕ) : jets R φ N = jet N φ 
 theorem jets_injective : Function.Injective (jets R) := fun _ _ h ↦
   FormalCoordinate.ext <| PowerSeries.ext fun m ↦
     jet_eq_jet_iff_coeff.mp (congr_fun h m) m le_rfl
+
+variable (R) in
+/-- **The congruence filtration is separated**: a coordinate congruent to `X` modulo every power
+of `X` is `X`. -/
+theorem iInf_jetKernel : ⨅ N, jetKernel R N = ⊥ := by
+  refine (Subgroup.eq_bot_iff_forall _).mpr fun φ hφ ↦ ?_
+  refine jets_injective (funext fun N ↦ ?_)
+  rw [jets_apply, jets_apply, map_one, ← MonoidHom.mem_ker, ker_jet]
+  exact Subgroup.mem_iInf.mp hφ N
 
 /-- Every compatible family of jets is the family of jets of a formal coordinate. -/
 theorem range_jets : (jets R).range = jetLimit R := by

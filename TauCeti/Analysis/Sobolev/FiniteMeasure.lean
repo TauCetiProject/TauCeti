@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Embedding
+public import TauCeti.Analysis.Sobolev.Wkp.Exponent
 import TauCeti.Analysis.Sobolev.Poincare.Potential
+import TauCeti.Analysis.Sobolev.Wkp.Zero
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
@@ -43,6 +45,9 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
   supported `C¹` functions.
 * `TauCeti.W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt`: the bound on
   `W^{1,p}_0(Ω)`.
+* `TauCeti.Wkp.exists_norm_value_le_mul_norm_ofExponentLEL`: the `Lᵖ(Ω)` norm of
+  `u ∈ W^{k+1,p}(Ω)` with first-order part in `W^{1,p}_0(Ω)` is bounded by its `W^{k+1,s}(Ω)` norm
+  for `1/s - 1/p < 1/n`.
 * `TauCeti.W1p.eLpNorm_value_le_mul_rpow_mul_enorm_gradient_of_eq_ball`: the scale-invariant form
   on a ball `B(x₀, R)`, with constant a multiple of `R ^ (1 - n δ)`.
 * `TauCeti.W1p.exists_forall_eLpNorm_value_le_mul_rpow_mul_enorm_gradient_of_eq_ball`: the same
@@ -189,6 +194,45 @@ theorem W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt
       phi.hasCompactSupport phi.tsupport_subset
       (by exact_mod_cast hpp ▸ hp1) (by exact_mod_cast hpp ▸ hpq)
       (by rwa [ENNReal.coe_toNNReal_eq_toReal]) hδn
+
+/-- **The Sobolev inequality across exponents.** Let `n` be the dimension, let `Ω` have finite
+measure, and let `s ≤ p < ∞` with `1/s - 1/p < 1/n`. Then for every `k` the `Lᵖ(Ω)` norm of every
+`u ∈ W^{k+1,p}(Ω)` whose first-order part lies in `W^{1,p}_0(Ω)` is bounded by a fixed multiple of
+the `W^{k+1,s}(Ω)` norm of `u`. -/
+theorem Wkp.exists_norm_value_le_mul_norm_ofExponentLEL {s : ℝ≥0∞} [Fact (1 ≤ s)] (hsp : s ≤ p)
+    (hp_top : p ≠ ∞) [IsFiniteMeasure (mu.restrict (Omega : Set E))] {δ : ℝ}
+    (hδ : s.toReal⁻¹ - p.toReal⁻¹ = δ) (hδn : δ < (finrank ℝ E : ℝ)⁻¹) :
+    ∃ S : ℝ, ∀ (k : ℕ) (u : Wkp mu Omega p (k + 1)),
+      Wkp.firstOrder k u ∈ w1p0Submodule mu Omega p →
+        ‖Wkp.value (k + 1) u‖ ≤ S * ‖Wkp.ofExponentLEL hsp (k + 1) u‖ := by
+  have hΩ : mu Omega ≠ ∞ := by
+    simpa using measure_ne_top (mu.restrict (Omega : Set E)) univ
+  have hpq : s ≤ ((p.toNNReal : ℝ≥0) : ℝ≥0∞) := by rwa [ENNReal.coe_toNNReal hp_top]
+  have hδ' : s.toReal⁻¹ - ((p.toNNReal : ℝ≥0) : ℝ)⁻¹ = δ := by
+    rwa [ENNReal.coe_toNNReal_eq_toReal]
+  set S : ℝ≥0∞ := ENNReal.ofReal ((finrank ℝ E : ℝ)⁻¹ *
+      mu.real (ball 0 1) ^ (-(finrank ℝ E : ℝ)⁻¹) *
+      ((1 - δ) / ((finrank ℝ E : ℝ)⁻¹ - δ)) ^ (1 - δ)) *
+    mu Omega ^ ((finrank ℝ E : ℝ)⁻¹ - δ)
+  have hS : S ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hδn.le) hΩ)
+  refine ⟨S.toReal, fun k u hu0 => ?_⟩
+  have h := W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt hΩ hpq hδ' hδn
+    (Wkp.firstOrder_ofExponentLEL_mem_w1p0Submodule hsp hu0)
+  have hval : eLpNorm (W1p.value (Wkp.firstOrder k (Wkp.ofExponentLEL hsp (k + 1) u)) : E → ℝ) p
+      (mu.restrict Omega) = eLpNorm (Wkp.value (k + 1) u : E → ℝ) p (mu.restrict Omega) :=
+    eLpNorm_congr_ae (by
+      rw [Wkp.value_firstOrder]; exact Wkp.value_ofExponentLEL_ae hsp (k + 1) u)
+  rw [ENNReal.coe_toNNReal hp_top, hval] at h
+  rw [Lp.norm_def]
+  calc (eLpNorm (Wkp.value (k + 1) u) p (mu.restrict Omega)).toReal
+      ≤ (S * ‖W1p.gradient (Wkp.firstOrder k (Wkp.ofExponentLEL hsp (k + 1) u))‖ₑ).toReal :=
+        ENNReal.toReal_mono (ENNReal.mul_ne_top hS eNorm_ne_top) h
+    _ = S.toReal * ‖W1p.gradient (Wkp.firstOrder k (Wkp.ofExponentLEL hsp (k + 1) u))‖ := by
+        rw [ENNReal.toReal_mul, toReal_eNorm]
+    _ ≤ S.toReal * ‖Wkp.ofExponentLEL hsp (k + 1) u‖ :=
+        mul_le_mul_of_nonneg_left ((W1p.norm_gradient_le _).trans (Wkp.norm_firstOrder_le k _))
+          ENNReal.toReal_nonneg
 
 /-- **The Sobolev inequality on `W^{1,p}_0` of a ball.** Let `n` be the dimension and
 `ω = μ(B(0, 1))`, and let `p ≤ q < ∞` with `δ = 1/p - 1/q < 1/n`. If `Ω = B(x₀, R)`, then every
@@ -452,6 +496,7 @@ theorem W1p0.integrable_mul_value_of_memLp [Nontrivial E]
   obtain ⟨t, ht0, h2t, hτn, hrt⟩ :=
     ENNReal.exists_nnreal_two_le_inv_sub_lt_and_inv_add_le_one (zero_lt_one.trans_le hn) hr hrn
   have hmemt : MemLp (W1p.value (v : W1p mu Omega 2)) t (mu.restrict Omega) :=
+    memLp_iff_eLpNorm_of_isFiniteMeasure.2 <|
     (W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt (mu := mu)
       hOmega h2t (δ := 2⁻¹ - (t : ℝ)⁻¹) (by rw [ENNReal.toReal_ofNat])
         hτn v.property).trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
@@ -488,7 +533,8 @@ theorem W1p0.exists_norm_setIntegral_mul_value_le [Nontrivial E]
         hOmega h2t (δ := 2⁻¹ - (t : ℝ)⁻¹) (by rw [ENNReal.toReal_ofNat])
         hτn v.property⟩
   have hmemt : ∀ v : W1p0 mu Omega 2, MemLp (W1p.value (v : W1p mu Omega 2)) t ν := fun v =>
-    (hS v).trans_lt (ENNReal.mul_lt_top hSfin.lt_top eNorm_lt_top)
+    memLp_iff_eLpNorm_of_isFiniteMeasure.2
+      ((hS v).trans_lt (ENNReal.mul_lt_top hSfin.lt_top eNorm_lt_top))
   -- Hölder's inequality: `|∫_Ω f v| ≤ ‖f‖_{Lʳ} ‖v‖_{Lᵗ} |Ω|^{...}`.
   refine ⟨S.toReal * ν.real univ ^ (1 - (r : ℝ)⁻¹ - (t : ℝ)⁻¹), by positivity, fun {f} hf v => ?_⟩
   have hhol := TauCeti.MeasureTheory.norm_integral_smul_le_eLpNorm_mul_eLpNorm_mul_measureReal_rpow

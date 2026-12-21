@@ -67,6 +67,9 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `HasCompactSupport.of_tsupport_subset_ball`: in a proper space, a function whose topological
   support lies in a ball is compactly supported, with multiplicative version
   `HasCompactMulSupport.of_mulTSupport_subset_ball`.
+* `HasCompactSupport.of_tsupport_subset_image`: a function whose topological support lies in the
+  image of a compact set under a map continuous on it is compactly supported, with multiplicative
+  version `HasCompactMulSupport.of_mulTSupport_subset_image`.
 * `HasCompactSupport.mono_of_eq_zero`: a function vanishing wherever a compactly supported
   function vanishes is compactly supported, with multiplicative version
   `HasCompactMulSupport.mono_of_eq_one`.
@@ -80,6 +83,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.hasCompactSupport_pi_iff`: a function with values in a finite product is compactly
   supported exactly when every coordinate is, with multiplicative version
   `TauCeti.hasCompactMulSupport_pi_iff`.
+* `TauCeti.tsupport_pi`: the topological support of a function with values in a finite product is
+  the union of those of its coordinates, with multiplicative version `TauCeti.mulTSupport_pi`.
 * `HasCompactSupport.fintype_prod`: a product `x ↦ ∏ᵢ gᵢ (xᵢ)` of compactly supported functions
   of the coordinates is compactly supported on the product space.
 * `TauCeti.sum_eventuallyEq_of_notMem_tsupport`: near a point outside the topological supports
@@ -303,6 +308,15 @@ theorem HasCompactMulSupport.of_mulTSupport_subset_ball {X β : Type*} [PseudoMe
   .of_mulSupport_subset_isCompact (isCompact_closedBall c r)
     ((subset_mulTSupport g).trans (h.trans Metric.ball_subset_closedBall))
 
+/-- A function whose topological multiplicative support lies in the image `g '' K` of a compact
+set `K` under a map `g` continuous on `K` has compact multiplicative support. -/
+@[to_additive /-- A function whose topological support lies in the image `g '' K` of a compact set
+`K` under a map `g` continuous on `K` has compact support. -/]
+theorem HasCompactMulSupport.of_mulTSupport_subset_image {X Y β : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [One β] {K : Set X} (hK : IsCompact K) {g : X → Y}
+    (hg : ContinuousOn g K) {ψ : Y → β} (h : mulTSupport ψ ⊆ g '' K) : HasCompactMulSupport ψ :=
+  (hK.image_of_continuousOn hg).of_isClosed_subset (isClosed_mulTSupport ψ) h
+
 /-- A function equal to `1` wherever a function with compact multiplicative support is equal to
 `1` has compact multiplicative support. -/
 @[to_additive /-- A function vanishing wherever a compactly supported function vanishes is
@@ -369,6 +383,18 @@ theorem hasCompactMulSupport_pi_iff {X ι : Type*} [TopologicalSpace X] [Finite 
     {M : ι → Type*} [∀ i, One (M i)] {f : X → ∀ i, M i} :
     HasCompactMulSupport f ↔ ∀ i, HasCompactMulSupport (f · i) := by
   simp [hasCompactMulSupport_iff_eventuallyEq, Filter.EventuallyEq, funext_iff]
+
+/-- The topological multiplicative support of a function with values in a finite product is the
+union of those of its coordinates. -/
+@[to_additive /-- The topological support of a function with values in a finite product is the
+union of those of its coordinates. -/]
+theorem mulTSupport_pi {X ι : Type*} [TopologicalSpace X] [Finite ι] {M : ι → Type*}
+    [∀ i, One (M i)] (f : X → ∀ i, M i) : mulTSupport f = ⋃ i, mulTSupport (f · i) := by
+  simp only [mulTSupport]
+  rw [← closure_iUnion_of_finite]
+  congr 1
+  ext x
+  simp [Function.ne_iff]
 
 open scoped Topology in
 /-- Near a point outside the topological multiplicative supports of all `f j` with `j ∈ s` and

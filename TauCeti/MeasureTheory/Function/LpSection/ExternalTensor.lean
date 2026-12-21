@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.L2.TensorProduct.VectorValued
 public import TauCeti.Analysis.Normed.Operator.Completion
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Hermitian
 public import TauCeti.MeasureTheory.Function.LpSection.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 
 /-!
 # `L²` sections of an external tensor product
@@ -61,7 +62,8 @@ The proof reads sections in frames.
 * `TauCeti.LpSection.eq_completedTensorProdEquiv_iff`: it is the only continuous linear map with
   these values on pure tensors.
 * `HilbertBasis.externalTensor`: the product Hilbert basis of `L²(V ⊠ W, μ ⊗ ν)`, whose vectors
-  are the pointwise tensors `prodTmul (b₁ i) (b₂ j)` (`HilbertBasis.externalTensor_apply`).
+  are the pointwise tensors `prodTmul (b₁ i) (b₂ j)` (`HilbertBasis.externalTensor_apply`), the
+  transport of `b₁ ⊗ b₂` along this unitary (`HilbertBasis.externalTensor_eq_mapₗᵢ`).
 
 ## References
 
@@ -265,9 +267,7 @@ theorem IsMeasurableIsometricFrame.externalTensor [SFinite μ] [SFinite ν]
   · -- The coordinates of `σ` are its inner products with the frame vectors.
     refine (Finset.univ.aestronglyMeasurable_fun_sum fun k _ ↦
       ((hu k).aestronglyMeasurable_inner hσ).smul_const (b k)).congr (.of_forall fun p ↦ ?_)
-    dsimp only
-    conv_rhs => rw [← b.sum_repr' ((ExternalTensor.tensorFrame Φ Ψ p).symm (σ p))]
-    simp only [LinearIsometryEquiv.inner_map_eq_flip]
+    exact ((ExternalTensor.tensorFrame Φ Ψ p).symm_apply_eq_sum_inner b (σ p)).symm
   · -- Conversely, `σ` is the combination of the frame vectors with its coordinates.
     refine (AEStronglyMeasurableSection.sum Finset.univ fun k _ ↦
       AEStronglyMeasurableSection.smul
@@ -422,6 +422,13 @@ def externalTensor (b₁ : HilbertBasis ι₁ 𝕜 (LpSection 𝕜 F V 2 μ))
     HilbertBasis (ι₁ × ι₂) 𝕜
       (LpSection 𝕜 (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) 2 (μ.prod ν)) :=
   (b₁.tensorProduct b₂).mapₗᵢ (LpSection.completedTensorProdEquiv)
+
+/-- The product Hilbert basis is the Hilbert basis `b₁ ⊗ b₂` of the completed tensor product,
+transported along the unitary `TauCeti.LpSection.completedTensorProdEquiv`. -/
+theorem externalTensor_eq_mapₗᵢ (b₁ : HilbertBasis ι₁ 𝕜 (LpSection 𝕜 F V 2 μ))
+    (b₂ : HilbertBasis ι₂ 𝕜 (LpSection 𝕜 G W 2 ν)) :
+    b₁.externalTensor b₂ = (b₁.tensorProduct b₂).mapₗᵢ LpSection.completedTensorProdEquiv :=
+  (rfl)
 
 /-- The vector of `HilbertBasis.externalTensor` at `(i, j)` is the pointwise tensor of the
 corresponding factor vectors. -/

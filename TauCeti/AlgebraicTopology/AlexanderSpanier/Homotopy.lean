@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.ChainHomotopy
+public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Relative
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Homotopy invariance of Alexander–Spanier cohomology
@@ -17,7 +19,12 @@ Homotopic maps `f₀ ≃ f₁ : X → Y` out of a compact space `X` induce the s
 `H^n(Y; M) ⟶ H^n(X; M)` in Alexander–Spanier cohomology
 (`TauCeti.AlexanderSpanier.cohomologyMap_eq_of_homotopic`). Consequently a homotopy equivalence
 between compact spaces induces isomorphisms in Alexander–Spanier cohomology
-(`TauCeti.AlexanderSpanier.cohomologyIsoOfHomotopyEquiv`).
+(`TauCeti.AlexanderSpanier.cohomologyIsoOfHomotopyEquiv`). In particular the cohomology of a compact
+contractible space vanishes in positive degree
+(`TauCeti.AlexanderSpanier.subsingleton_cohomology_of_contractibleSpace`), since its identity is
+homotopic to a constant map, which factors through a point. A compact space homotopy equivalent to
+`Y × F`, for `F` compact and contractible, has the cohomology of `Y`
+(`TauCeti.AlexanderSpanier.bijective_cohomologyMap_fst_comp_of_homotopyEquiv`).
 
 The same holds for relative cohomology and maps of pairs. Let `X` be compact and `A` closed in `Y`.
 Maps of pairs `f₀ f₁ : (X, B) → (Y, A)` that are homotopic through maps of pairs, that is, by a
@@ -26,6 +33,10 @@ same map `H^n(Y, A; M) ⟶ H^n(X, B; M)`
 (`TauCeti.AlexanderSpanier.homologyMap_relativeCochainComplexMap_eq_of_homotopicWith`). So a
 homotopy equivalence of pairs between compact spaces with closed subspaces induces isomorphisms in
 relative cohomology (`TauCeti.AlexanderSpanier.relativeCohomologyIsoOfHomotopicWith`).
+
+For a compact contractible subspace `A ⊆ X`, the map `H^n(X, A; M) ⟶ H^n(X; M)` is bijective in
+every positive degree
+(`TauCeti.AlexanderSpanier.relativeCohomologyMap_bijective_of_contractibleSpace`).
 
 ## The prism operator
 
@@ -94,7 +105,7 @@ noncomputable section
 open CategoryTheory Opposite AlgebraicTopology Topology
 open scoped Simplicial
 
-universe w u v
+universe w u u' v
 
 namespace TauCeti.AlexanderSpanier
 
@@ -493,7 +504,43 @@ lemma cohomologyIsoOfHomotopyEquiv_inv [CompactSpace X] [CompactSpace Y]
     (cohomologyIsoOfHomotopyEquiv R M e n).inv = cohomologyMap R M e.invFun n :=
   (rfl)
 
+variable (R M) in
+/-- **The Alexander–Spanier cohomology of a compact contractible space vanishes in positive
+degree.** -/
+theorem subsingleton_cohomology_of_contractibleSpace [CompactSpace X] [ContractibleSpace X]
+    {n : ℕ} (hn : n ≠ 0) : Subsingleton (cohomology R X M n) := by
+  -- `X` is homotopy equivalent to a point, whose cohomology of degree `n` is trivial.
+  obtain ⟨e⟩ := ContractibleSpace.hequiv X PUnit.{u + 1}
+  have := subsingleton_cohomology (R := R) (M := M) (X := PUnit.{u + 1}) hn
+  exact (cohomologyIsoOfHomotopyEquiv R M e n).toLinearEquiv.symm.toEquiv.subsingleton
+
 end Homotopy
+
+/-! ### Spaces homotopy equivalent to a product with a contractible space -/
+
+section ContractibleFactor
+
+variable {R : Type w} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
+
+variable (R M) in
+/-- **A space homotopy equivalent to `Y × F`, for `F` contractible, has the cohomology of `Y`.**
+Let `e : E ≃ₕ Y × F` be a homotopy equivalence of compact spaces with `F` contractible. Then
+pullback along `pr₁ ∘ e : E → Y` is bijective, `Hʲ(Y; M) ≅ Hʲ(E; M)`, in every degree `j`, as the
+projection `Y × F → Y` is a homotopy equivalence too. -/
+theorem bijective_cohomologyMap_fst_comp_of_homotopyEquiv {Y E : Type (max u u')}
+    [TopologicalSpace Y] [CompactSpace Y] [TopologicalSpace E] [CompactSpace E] {F : Type u'}
+    [TopologicalSpace F] [CompactSpace F] [ContractibleSpace F]
+    (e : ContinuousMap.HomotopyEquiv E (Y × F)) (j : ℕ) :
+    Function.Bijective (cohomologyMap R M (ContinuousMap.fst.comp e.toFun) j).hom := by
+  have he := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R M e j).hom
+  have hfst := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R M
+    (ContinuousMap.HomotopyEquiv.prodContractible Y F) j).hom
+  rw [cohomologyIsoOfHomotopyEquiv_hom] at he
+  rw [cohomologyIsoOfHomotopyEquiv_hom, ContinuousMap.HomotopyEquiv.prodContractible_toFun] at hfst
+  convert he.comp hfst using 1
+  exact funext (cohomologyMap_comp_apply (R := R) (M := M) ContinuousMap.fst e.toFun j)
+
+end ContractibleFactor
 
 section Pairs
 
@@ -641,5 +688,38 @@ lemma relativeCohomologyIsoOfHomotopicWith_inv [CompactSpace X] [CompactSpace Y]
   (rfl)
 
 end Pairs
+
+section ContractibleSubspace
+
+variable {R : Type w} [Ring R] {M : Type v} [AddCommGroup M] [Module R M] {X : Type u}
+  [TopologicalSpace X] (A : Set X) [CompactSpace A] [ContractibleSpace A]
+
+variable (R M) in
+/-- **Relative cohomology modulo a compact contractible subspace.** If `A ⊆ X` is compact and
+contractible, the map `H^n(X, A; M) ⟶ H^n(X; M)` of the long exact sequence of the pair is
+bijective in every positive degree `n`. Indeed `H^n(A; M)` vanishes for `n ≠ 0`, and in degree zero
+restriction to the connected subspace `A` is surjective, so the connecting morphism out of
+`H⁰(A; M)` vanishes. -/
+theorem relativeCohomologyMap_bijective_of_contractibleSpace {n : ℕ} (hn : n ≠ 0) :
+    Function.Bijective (relativeCohomologyMap R M A n).hom := by
+  refine ⟨?_, fun c ↦ ?_⟩
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
+    -- A class in the kernel comes from `H^m(A; M)`, on which the connecting morphism vanishes.
+    obtain ⟨b, rfl⟩ :=
+      (ShortComplex.moduleCat_exact_iff _).1 (exact_relativeCohomologyMap R M A m) c hc
+    rcases eq_or_ne m 0 with rfl | hm
+    · obtain ⟨a, rfl⟩ :=
+        cohomologyMap_zero_surjective_of_preconnectedSpace (R := R) (M := M)
+          (ContinuousMap.subtypeVal A) b
+      rw [← ConcreteCategory.comp_apply, cohomologyMap_subtypeVal_comp_connectingHom]
+      simp
+    · have := subsingleton_cohomology_of_contractibleSpace R M (X := A) hm
+      simp [Subsingleton.elim b 0]
+  · have := subsingleton_cohomology_of_contractibleSpace R M (X := A) hn
+    exact (ShortComplex.moduleCat_exact_iff _).1 (exact_cohomologyMap_subtypeVal R M A n) c
+      (Subsingleton.elim _ _)
+
+end ContractibleSubspace
 
 end TauCeti.AlexanderSpanier

@@ -99,7 +99,7 @@ theorem externalProduct_comp_mk₀_comp_pow_comp_mk₀
       comp (comp (externalProduct (comp (DirectSum.of _ a x) κ₁) y) (mk₀ μ))
           (comp (κ₁ ^ l) (mk₀ ε)) := by
       rw [hpow l, ← comp_assoc, ← comp_assoc (comp (externalProduct _ y) (mk₀ μ)) κ₁, hleibniz x y]
-      simp only [map_add, AddMonoidHom.add_apply, map_zsmul, AddMonoidHom.smul_apply, comp_assoc]
+      simp only [map_add, add_apply, map_zsmul, AddMonoidHom.smul_apply, comp_assoc]
     rw [hstep, Finset.sum_choose_succ_nsmul fun h j ↦ (-1 : ℤ) ^ ((a + h) * j) •
       comp (externalProduct
         (comp (DirectSum.of _ a x) (comp (κ₁ ^ h) (mk₀ ε)))

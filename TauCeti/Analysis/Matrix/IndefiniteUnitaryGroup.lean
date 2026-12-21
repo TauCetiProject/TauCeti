@@ -17,8 +17,10 @@ public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Analysis.RCLike.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
 # The indefinite unitary group `U(p, q)` over `ℝ` and `ℂ`
@@ -39,7 +41,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
   `unitaryGroupOf A` is a closed subset of the matrices with the subspace topology
   (`Matrix.unitaryGroupOf.isClosedEmbedding_val`, in
   `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic`); over `ℝ` or `ℂ` this makes
-  `U(p, q)` locally compact and second countable.
+  `U(p, q)` locally compact and second countable, and makes `U(diag s)` locally compact for
+  every sign vector `s`.
 * Over a topological ring, the conjugation `g ↦ b⁻¹ g b` and the bijection `g ↦ a g b` between the
   unitary groups of congruent forms `A` and `bᴴ (t A) b` are continuous.
 * For a unitary Gram matrix `A` over `ℝ` or `ℂ`, such as `diag(1, …, 1, -1, …, -1)`, the inverse
@@ -59,6 +62,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
   preserves the squared Euclidean norm `∑ i, ‖v i‖ ^ 2`.
 * `Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`: over `ℝ` or `ℂ` and for invertible `A`,
   `‖det g‖ = 1`.
+* `Matrix.det_eq_one_of_mem_unitaryGroupOf_of_posDef`: over `ℝ` or `ℂ` and for invertible `A`,
+  a positive definite `g` has `det g = 1`.
 * `Matrix.norm_val_inv_of_mem_unitaryGroupOf`: for unitary `A`, `‖g⁻¹‖ = ‖g‖` in the operator
   norm.
 * `Matrix.one_le_norm_val_of_mem_unitaryGroupOf`: for unitary `A`, `1 ≤ ‖g‖` in the operator norm.
@@ -77,6 +82,9 @@ that use the topology or the order of `ℝ` and `ℂ`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.instLocallyCompactSpace` and
   `TauCeti.Matrix.indefiniteUnitaryGroup.instSecondCountableTopology`: over `ℝ` or `ℂ`, `U(p, q)`
   is locally compact and second countable.
+* `Matrix.unitaryGroupOf.instLocallyCompactSpaceDiagonal`: over `ℝ` or `ℂ`, for a sign vector
+  `s`, the unitary group `U(diag s)` of the diagonal form is locally compact, so it carries Haar
+  measures.
 
 ## Provenance
 
@@ -91,6 +99,17 @@ any invertible Gram matrix over `ℝ` or `ℂ` and generalised to closed balls a
 `Matrix.unitaryGroupOf.norm_conj_fromBlocksInl_le` is adapted from
 `New.DiscreteSeries.norm_conj_inl_le` (file `src/New/Appendix/DiscreteSeries/PositionGroup.lean`,
 same project), generalised from `ℂ`, a `Unit` second block and `‖g - 1‖ ≤ 1`.
+`Matrix.det_eq_one_of_mem_unitaryGroupOf_of_posDef` is adapted from a step of
+`New.Fock.fockInner_detTwist_pos` (file `src/Lib/Weil/Fock/OscillatorPair.lean`) in
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6, Apache 2.0,
+descended from grh-lean), generalised from the signed forms over `ℂ`.
+`Matrix.exists_indefiniteUnitaryGroup_mulVec_eq_single_of_pos` adapts
+`New.Exchange.exists_unitary_mulVec_eq_single` from
+[lsernau/grh-lean, `NegativeIndices.lean` at `72fead1`][negative-indices]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+[negative-indices]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Exchange/NegativeIndices.lean
 -/
 
 public section
@@ -142,19 +161,31 @@ theorem mem_unitaryGroupOf_iff_forall_dotProduct_self {𝕜 : Type*} [RCLike �
     star_dotProduct_conjTranspose_mul_mul_mulVec]
 
 /-- Over `ℝ` or `ℂ`, an element of the unitary group `unitaryGroupOf 1` preserves the squared
-Euclidean norm `∑ i, ‖v i‖ ^ 2` of every vector `v`. -/
+Euclidean norm `∑ i, ‖v i‖ ^ 2` of every vector `v`: its matrix lies in `unitaryGroup n 𝕜`
+(`Matrix.sum_norm_sq_mulVec_of_mem_unitaryGroup`). -/
 theorem sum_norm_sq_mulVec_of_mem_unitaryGroupOf_one {𝕜 : Type*} [RCLike 𝕜] {g : GL n 𝕜}
     (hg : g ∈ unitaryGroupOf (1 : Matrix n n 𝕜)) (v : n → 𝕜) :
-    ∑ i, ‖((g : Matrix n n 𝕜) *ᵥ v) i‖ ^ 2 = ∑ i, ‖v i‖ ^ 2 := by
-  have h := (mem_unitaryGroupOf_iff_forall_dotProduct_self isHermitian_one).mp hg v
-  simp only [one_mulVec, dotProduct, Pi.star_apply, RCLike.star_def, RCLike.conj_mul] at h
-  exact_mod_cast h
+    ∑ i, ‖((g : Matrix n n 𝕜) *ᵥ v) i‖ ^ 2 = ∑ i, ‖v i‖ ^ 2 :=
+  sum_norm_sq_mulVec_of_mem_unitaryGroup
+    (mem_unitaryGroup_iff'.2 (by simpa using mem_unitaryGroupOf_iff.1 hg)) v
 
 /-- Over `ℝ` or `ℂ`, an element of `unitaryGroupOf A`, for invertible `A`, has determinant of
 norm `1`: the determinant is a unitary scalar (`Matrix.det_mem_unitary_of_mem_unitaryGroupOf`). -/
 theorem norm_det_eq_one_of_mem_unitaryGroupOf {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
     (hA : IsUnit A) {g : GL n 𝕜} (hg : g ∈ unitaryGroupOf A) : ‖(g : Matrix n n 𝕜).det‖ = 1 :=
   CStarRing.norm_of_mem_unitary (det_mem_unitary_of_mem_unitaryGroupOf hA hg)
+
+open scoped ComplexOrder in
+/-- Over `ℝ` or `ℂ`, a positive definite element of `unitaryGroupOf A`, for invertible `A`, has
+determinant `1`: the determinant is positive and has norm `1`
+(`Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`). -/
+theorem det_eq_one_of_mem_unitaryGroupOf_of_posDef {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
+    (hA : IsUnit A) {g : GL n 𝕜} (hg : g ∈ unitaryGroupOf A) (hg_pos : (g : Matrix n n 𝕜).PosDef) :
+    (g : Matrix n n 𝕜).det = 1 := by
+  obtain ⟨x, hx, hx_det⟩ := RCLike.nonneg_iff_exists_ofReal.1 hg_pos.det_pos.le
+  have h_norm := norm_det_eq_one_of_mem_unitaryGroupOf hA hg
+  rw [← hx_det, RCLike.norm_ofReal, abs_of_nonneg hx] at h_norm
+  rw [← hx_det, h_norm, RCLike.ofReal_one]
 
 section OperatorNorm
 
@@ -245,6 +276,14 @@ theorem unitaryGroupOf.norm_conj_fromBlocksInl_le {m : Type*} [Fintype m] [Decid
 
 end OperatorNorm
 
+/-- Over `ℝ` or `ℂ`, for a sign vector `s`, the unitary group `U(diag s)` of the diagonal form is
+locally compact, being a closed subset of the matrices
+(`Matrix.unitaryGroupOf.isClosedEmbedding_val`). -/
+instance unitaryGroupOf.instLocallyCompactSpaceDiagonal {𝕜 : Type*} [RCLike 𝕜] (s : n → ℤˣ) :
+    LocallyCompactSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : 𝕜))) :=
+  (unitaryGroupOf.isClosedEmbedding_val
+    (TauCeti.isUnit_diagonal_intCast_units s)).locallyCompactSpace
+
 end Matrix
 
 namespace LieAlgebra.Orthogonal
@@ -281,6 +320,24 @@ end LieAlgebra.Orthogonal
 namespace Matrix
 
 open LieAlgebra.Orthogonal
+
+open scoped ComplexOrder in
+/-- An indefinite unitary matrix carries a vector of positive square onto any specified
+positive coordinate line. -/
+theorem exists_indefiniteUnitaryGroup_mulVec_eq_single_of_pos {𝕜 p q : Type*} [RCLike 𝕜]
+    [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
+    (y : p ⊕ q → 𝕜) (i : p) (hy : 0 < star y ⬝ᵥ indefiniteDiagonal p q 𝕜 *ᵥ y) :
+    ∃ (u : TauCeti.Matrix.indefiniteUnitaryGroup p q 𝕜) (c : 𝕜), c ≠ 0 ∧
+      (u.val : Matrix (p ⊕ q) (p ⊕ q) 𝕜) *ᵥ y = Pi.single (Sum.inl i) c := by
+  let J := indefiniteDiagonal p q 𝕜
+  obtain ⟨c, hc, hc₂⟩ := RCLike.exists_ofReal_mul_self_eq_of_pos hy
+  have hxy : star (Pi.single (Sum.inl i) (c : 𝕜)) ⬝ᵥ
+      J *ᵥ Pi.single (Sum.inl i) (c : 𝕜) = star y ⬝ᵥ J *ᵥ y := by
+    rw [← hc₂, Pi.star_single, single_dotProduct]
+    simp [J, indefiniteDiagonal]
+  obtain ⟨u, hu⟩ := unitaryGroupOf.exists_mulVec_eq_of_eq_of_ne_zero
+    isHermitian_indefiniteDiagonal hxy (ne_of_gt hy)
+  exact ⟨u, c, RCLike.ofReal_ne_zero.mpr hc.ne', hu⟩
 
 /-- A nonpositive vector orthogonal to an independent nonpositive family of at least `#q`
 columns belongs to its column space. -/

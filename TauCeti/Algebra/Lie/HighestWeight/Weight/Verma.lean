@@ -8,9 +8,16 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.Verma
 public import TauCeti.LinearAlgebra.RootSystem.KostantPartition.Basic
 
+-- Non-public: `LieSubmodule.finrank_toSubmodule`, a Lie submodule and its carrier.
+import TauCeti.Algebra.Lie.Submodule.Finrank
+-- Non-public: `TauCeti.UniversalEnvelopingAlgebra.ι_smul_eq_lie_of_smul_eq_map_smul`, the
+-- generators of `U(n⁻)` act on `M(lam)` through the bracket.
+import TauCeti.Algebra.Lie.UniversalEnveloping.Restriction
+-- Non-public: `LieModule.toSubmodule_weightSpace`, a weight space as a joint eigenspace.
+import TauCeti.Algebra.Lie.Weights.Basic
 -- Non-public: `TauCeti.lie_mem_weightSpace_of_mem_weightSpace`, the weight shift by a root vector.
 import TauCeti.Algebra.Lie.Weights.Eigenvector
--- Non-public: `Module.Basis.repr_eq_zero_of_weight_ne`, coordinates of a joint eigenvector.
+-- Non-public: `Module.Basis.iInf_eigenspace_eq_span_image`, joint eigenspaces in a diagonal basis.
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
@@ -58,6 +65,8 @@ spaces (`TauCeti.isInternal_weightSpace_vermaModule`).
   partition function of `lam - mu`.
 * `TauCeti.weightSpace_vermaModule_ne_bot_iff`: `mu` is a weight of `M(lam)` exactly when
   `lam - mu` is a sum of positive roots.
+* `TauCeti.iSup_weightSpace_eq_top_of_span_eq_top`: a module generated over `U(n⁻)` by weight
+  vectors is the sum of its weight spaces.
 * `TauCeti.iSup_weightSpace_vermaModule_eq_top` and `TauCeti.isInternal_weightSpace_vermaModule`:
   the Verma module is the sum, indeed the internal direct sum, of its weight spaces.
 
@@ -120,7 +129,7 @@ the negative nilradical: the vector of exponent `n` is the ordered monomial of
 `v_lam` (`TauCeti.vermaBasis_apply`). It is a basis because `M(lam)` is a free `U(n⁻)`-module of
 rank one on `v_lam`. -/
 noncomputable def vermaBasis : Basis (σ →₀ ℕ) K (VermaModule b lam) :=
-  B.pbwBasis.map (universalEnvelopingEquivVermaModule b lam)
+  B.pbwBasis.map ((universalEnvelopingEquivVermaModule b lam).restrictScalars K)
 
 /-- The basis vector of exponent `n` is the ordered monomial of exponent `n` in `B`, applied to the
 canonical generator. -/
@@ -128,7 +137,8 @@ theorem vermaBasis_apply (n : σ →₀ ℕ) :
     vermaBasis b lam B n =
       UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl (B.pbwBasis n) •
         vermaGenerator b lam := by
-  rw [vermaBasis, Basis.map_apply, universalEnvelopingEquivVermaModule_apply]
+  rw [vermaBasis, Basis.map_apply, LinearEquiv.restrictScalars_apply,
+    universalEnvelopingEquivVermaModule_apply]
 
 /-- **The basis vectors of a Verma module are weight vectors.** If the Cartan subalgebra acts on
 each vector `B i` of the basis of `n⁻` through `w i`, then the basis vector of exponent `n` has
@@ -137,13 +147,9 @@ theorem vermaBasis_mem_weightSpace {w : σ → Dual K H}
     (hB : ∀ i (h : H), ⁅(h : L), (B i : L)⁆ = w i h • (B i : L)) (n : σ →₀ ℕ) :
     vermaBasis b lam B n ∈ weightSpace (VermaModule b lam)
       ((lam + n.sum fun i k ↦ k • w i : Dual K H) : H → K) := by
-  have hsum : ((n.toMultiset.sort (· ≤ ·)).map w).sum = n.sum fun i k ↦ k • w i := by
-    rw [← Multiset.sum_coe, ← Multiset.map_coe, Multiset.sort_eq, Finsupp.toMultiset_map,
-      Finsupp.sum_toMultiset, Finsupp.sum_mapDomain_index (h := fun a k ↦ k • a)
-        (fun _ ↦ zero_nsmul _) fun _ _ _ ↦ add_nsmul _ _ _]
-  rw [← hsum, vermaBasis_apply, Basis.pbwBasis_apply, UniversalEnvelopingAlgebra.pbwMonomial_def,
-    map_list_prod,
-    List.map_map, List.map_map]
+  rw [← Finsupp.sum_map_toMultiset, ← Multiset.sum_map_sort (· ≤ ·), vermaBasis_apply,
+    Basis.pbwBasis_apply, UniversalEnvelopingAlgebra.pbwMonomial_def, map_list_prod, List.map_map,
+    List.map_map]
   convert prod_smul_vermaGenerator_mem_weightSpace b lam hB (n.toMultiset.sort (· ≤ ·))
   simp [Function.comp_def]
 
@@ -155,27 +161,13 @@ theorem weightSpace_vermaModule_eq_span {w : σ → Dual K H}
     (weightSpace (VermaModule b lam) (mu : H → K)).toSubmodule =
       Submodule.span K
         (vermaBasis b lam B '' {n | lam + (n.sum fun i k ↦ k • w i) = mu}) := by
-  set V := vermaBasis b lam B
-  have hV (n : σ →₀ ℕ) : V n ∈ weightSpace (VermaModule b lam)
-      ((lam + n.sum fun i k ↦ k • w i : Dual K H) : H → K) :=
-    vermaBasis_mem_weightSpace b lam B hB n
-  refine le_antisymm (fun m hm ↦ ?_) (Submodule.span_le.mpr ?_)
-  · rw [Basis.mem_span_image]
-    intro n hn
-    rw [Finset.mem_coe, Finsupp.mem_support_iff] at hn
-    by_contra hns
-    -- the action of `H` is diagonal in the basis `V`, with the weights of the basis vectors
-    refine hn (V.repr_eq_zero_of_weight_ne
-      (f := fun h : H ↦ toEnd K L (VermaModule b lam) (h : L))
-      (a := fun n ↦ ((lam + n.sum fun i k ↦ k • w i : Dual K H) : H → K)) (c := (mu : H → K))
-      (fun n' h ↦ ?_) (fun h ↦ ?_) fun heq ↦ hns (DFunLike.coe_injective heq))
-    · rw [toEnd_apply_apply, ← LieSubalgebra.coe_bracket_of_module]
-      exact (mem_weightSpace _ _).mp (hV n') h
-    · rw [toEnd_apply_apply, ← LieSubalgebra.coe_bracket_of_module]
-      exact (mem_weightSpace _ _).mp hm h
-  · rintro _ ⟨n, hn, rfl⟩
-    have := hV n
-    rwa [Set.mem_ofPred_eq.mp hn] at this
+  -- The Cartan subalgebra acts diagonally in the basis, with the weights of its vectors.
+  rw [toSubmodule_weightSpace,
+    (vermaBasis b lam B).iInf_eigenspace_eq_span_image
+      (a := fun n ↦ ((lam + n.sum fun i k ↦ k • w i : Dual K H) : H → K)) (fun n h ↦ ?_) mu]
+  · simp only [DFunLike.coe_fn_eq]
+  · rw [toEnd_apply_apply]
+    exact (mem_weightSpace _ _).mp (vermaBasis_mem_weightSpace b lam B hB n) h
 
 /-- **The weight multiplicities of a Verma module count exponents.** If the Cartan subalgebra acts
 on each vector `B i` of the basis of `n⁻` through `w i`, then the weight space `M(lam)_mu` has
@@ -185,15 +177,12 @@ theorem finrank_weightSpace_vermaModule_eq_natCard {w : σ → Dual K H}
     (hB : ∀ i (h : H), ⁅(h : L), (B i : L)⁆ = w i h • (B i : L)) (mu : Dual K H) :
     finrank K (weightSpace (VermaModule b lam) (mu : H → K)) =
       Nat.card {n : σ →₀ ℕ // lam + (n.sum fun i k ↦ k • w i) = mu} := by
-  have hli : LinearIndependent K
-      fun n : ({n | lam + (n.sum fun i k ↦ k • w i) = mu} : Set (σ →₀ ℕ)) ↦ vermaBasis b lam B n :=
-    (vermaBasis b lam B).linearIndependent.comp _ Subtype.val_injective
-  -- a weight space and its underlying subspace have the same carrier
-  have hfin : finrank K (weightSpace (VermaModule b lam) (mu : H → K)) =
-      finrank K (weightSpace (VermaModule b lam) (mu : H → K)).toSubmodule := rfl
-  rw [hfin, weightSpace_vermaModule_eq_span b lam B hB, Set.image_eq_range, Module.finrank,
-    rank_span hli]
-  exact Nat.card_range_of_injective hli.injective
+  rw [← LieSubmodule.finrank_toSubmodule, toSubmodule_weightSpace,
+    (vermaBasis b lam B).finrank_iInf_eigenspace_eq_natCard
+      (a := fun n ↦ ((lam + n.sum fun i k ↦ k • w i : Dual K H) : H → K)) (fun n h ↦ ?_) mu]
+  · simp only [DFunLike.coe_fn_eq]
+  · rw [toEnd_apply_apply]
+    exact (mem_weightSpace _ _).mp (vermaBasis_mem_weightSpace b lam B hB n) h
 
 /-- **The weights of a Verma module.** If the Cartan subalgebra acts on each vector `B i` of the
 basis of `n⁻` through `w i`, then `mu` is a weight of `M(lam)` exactly when it is
@@ -299,17 +288,67 @@ theorem weightSpace_vermaModule_ne_bot_iff (mu : Dual K H) :
   exact ⟨fun ⟨n, hn⟩ ↦ ⟨_, (exponentEquivKostantPartition b lam mu ⟨n, hn⟩).property⟩,
     fun ⟨c, hc⟩ ↦ ⟨_, ((exponentEquivKostantPartition b lam mu).symm ⟨c, hc⟩).property⟩⟩
 
-/-- **A Verma module is the sum of its weight spaces.** -/
+local notation "U⁻" => _root_.UniversalEnvelopingAlgebra K (negativeNilradical H b)
+
+variable {b} in
+open Submodule in
+/-- **A module generated over `U(n⁻)` by weight vectors is the sum of its weight spaces.** The sum
+of the weight spaces is stable under `n⁻`, which is spanned by root vectors, so it is a
+`U(n⁻)`-submodule; it contains the generators. In particular a module with a `U(n⁻)`-basis of weight
+vectors is the sum of its weight spaces. -/
+theorem iSup_weightSpace_eq_top_of_span_eq_top {M : Type*} [AddCommGroup M] [Module K M]
+    [LieRingModule L M] [LieModule K L M] [Module U⁻ M] [IsScalarTower K U⁻ M]
+    (hM : ∀ (x : negativeNilradical H b) (m : M),
+      _root_.UniversalEnvelopingAlgebra.ι K x • m = ⁅(x : L), m⁆)
+    {s : Set M} (hs : span U⁻ s = ⊤) (hw : ∀ m ∈ s, ∃ χ : Dual K H, m ∈ weightSpace M (χ : H → K)) :
+    ⨆ χ : Dual K H, weightSpace M (χ : H → K) = ⊤ := by
+  set W := ⨆ χ : Dual K H, (weightSpace M (χ : H → K)).toSubmodule
+  -- The sum of the weight spaces is stable under `n⁻`.
+  have hW (x : negativeNilradical H b) (m : M) (hm : m ∈ W) :
+      _root_.UniversalEnvelopingAlgebra.ι K x • m ∈ W := by
+    rw [hM]
+    induction hm using Submodule.iSup_induction' with
+    | mem χ m hm =>
+      have hx : x ∈ span K (Set.range (negativeNilradicalBasis H b)) :=
+        (negativeNilradicalBasis H b).span_eq ▸ mem_top
+      induction hx using Submodule.span_induction with
+      | mem y hy =>
+        obtain ⟨i, rfl⟩ := hy
+        refine mem_iSup_of_mem (-(IsKilling.rootSystem H).root i + χ) ?_
+        rw [LinearMap.coe_add]
+        exact lie_mem_weightSpace_of_mem_weightSpace
+          (fun h ↦ by rw [lie_negativeNilradicalBasis, LinearMap.neg_apply]) hm
+      | zero => simp
+      | add y z _ _ hy hz => simpa [add_lie] using add_mem hy hz
+      | smul c y _ hy => simpa [smul_lie] using smul_mem _ c hy
+    | zero => rw [lie_zero]; exact zero_mem _
+    | add m m' _ _ hm hm' => rw [lie_add]; exact add_mem hm hm'
+  rw [eq_top_iff]
+  rintro m -
+  rw [← LieSubmodule.mem_toSubmodule, LieSubmodule.iSup_toSubmodule]
+  have hm : m ∈ span U⁻ s := hs ▸ mem_top
+  induction hm using Submodule.span_induction with
+  | mem m hm =>
+    obtain ⟨χ, hχ⟩ := hw m hm
+    exact mem_iSup_of_mem χ hχ
+  | zero => exact zero_mem _
+  | add m m' _ _ hm hm' => exact add_mem hm hm'
+  | smul a m _ hm => exact UniversalEnvelopingAlgebra.smul_mem_of_forall_ι_smul_mem hW a m hm
+
+/-- **A Verma module is the sum of its weight spaces**, being generated over `U(n⁻)` by its
+canonical generator, a weight vector. -/
 theorem iSup_weightSpace_vermaModule_eq_top :
     ⨆ mu : Dual K H, weightSpace (VermaModule b lam) (mu : H → K) = ⊤ := by
-  let : LinearOrder (posRoots (IsKilling.rootSystem H) b) :=
-    LinearOrder.lift' (Finite.equivFin _) (Finite.equivFin _).injective
-  rw [← LieSubmodule.toSubmodule_inj, LieSubmodule.iSup_toSubmodule,
-    LieSubmodule.top_toSubmodule, eq_top_iff,
-    ← (vermaBasis b lam (negativeNilradicalBasis H b)).span_eq, Submodule.span_le]
-  rintro _ ⟨n, rfl⟩
-  exact Submodule.mem_iSup_of_mem _
-    (vermaBasis_mem_weightSpace b lam _ (lie_negativeNilradicalBasis_eq_neg_root_smul b) n)
+  refine iSup_weightSpace_eq_top_of_span_eq_top (b := b) (s := {vermaGenerator b lam})
+    (UniversalEnvelopingAlgebra.ι_smul_eq_lie_of_smul_eq_map_smul
+      (UniversalEnvelopingAlgebra.cyclicModule_ι_smul _) (LieSubalgebra.smul_cyclicModule _))
+    ?_ ?_
+  · rw [Submodule.span_singleton_eq_top_iff]
+    intro m
+    obtain ⟨y, rfl⟩ := (universalEnvelopingEquivVermaModule b lam).surjective m
+    exact ⟨y, by rw [universalEnvelopingEquivVermaModule_apply, LieSubalgebra.smul_cyclicModule]⟩
+  · rintro _ rfl
+    exact ⟨lam, vermaGenerator_mem_weightSpace b lam⟩
 
 open scoped Classical in
 /-- **The weight-space decomposition of a Verma module**: `M(lam)` is the internal direct sum of

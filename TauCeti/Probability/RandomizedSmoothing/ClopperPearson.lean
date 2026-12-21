@@ -49,6 +49,8 @@ underlying probability of a hit.
   form.
 * `TauCeti.Probability.RandomizedSmoothing.cpLower_self`: the closed form `α ^ (1 / N)` after
   `N` successes.
+* `TauCeti.Probability.RandomizedSmoothing.quantile_cpLower_le_quantile_rpow`: a quantile of a
+  positive bound is at most the quantile of `α ^ (1 / N)`.
 
 ## References
 
@@ -350,5 +352,21 @@ theorem cpLower_le_rpow (hα : 0 ≤ α) (hkN : k ≤ N) : cpLower α N k ≤ α
   · rw [Nat.le_zero.1 hkN, cpLower_zero h1]
     exact Real.rpow_nonneg hα _
   · exact (monotone_cpLower α N hkN).trans_eq (cpLower_self hα h1.le hN)
+
+/-- **The quantile of the bound.** For `α ∈ [0, 1)` and a count `k ≤ N` whose Clopper–Pearson
+bound is positive, the `μ`-quantile of that bound is at most the `μ`-quantile of `α ^ (1 / N)`,
+the bound after `N` successes in `N` trials. For `μ` the standard Gaussian law, multiplying by
+`σ ≥ 0` bounds the radius `σ Φ⁻¹ q` of a randomized-smoothing certificate computed from `N`
+samples by `σ Φ⁻¹ (α ^ (1 / N))`. -/
+theorem quantile_cpLower_le_quantile_rpow (μ : Measure ℝ) (hα : α ∈ Ico 0 1) (hkN : k ≤ N)
+    (h : 0 < cpLower α N k) : μ.quantile (cpLower α N k) ≤ μ.quantile (α ^ ((1 : ℝ) / N)) := by
+  have hle := cpLower_le_rpow hα.1 hkN
+  -- With no trials the bound is `0`, so `N ≥ 1` and `α ^ (1 / N) < 1`.
+  have hN : 0 < N := Nat.pos_of_ne_zero fun hN => by
+    subst hN
+    rw [Nat.le_zero.1 hkN, cpLower_zero hα.2] at h
+    exact h.false
+  have hlt : α ^ ((1 : ℝ) / N) < 1 := Real.rpow_lt_one hα.1 hα.2 (by positivity)
+  exact Measure.monotoneOn_quantile μ ⟨h, cpLower_lt_one hα.2 hkN⟩ ⟨h.trans_le hle, hlt⟩ hle
 
 end TauCeti.Probability.RandomizedSmoothing

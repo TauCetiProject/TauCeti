@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
-public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable
+public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Normed.Module.Annihilator
@@ -38,6 +38,8 @@ Goldstine's theorem. In particular `E**` is finitely representable in `E`.
   bounds `‖T v‖ ≤ (1 + ε) ‖v‖` and `‖v‖ ≤ (1 + ε) ‖T v‖`.
 * `TauCeti.finitelyRepresentable_doubleDual`: the bidual of a normed space is finitely
   representable in the space.
+* `TauCeti.exists_forall_mem_apply_eq_and_norm_sum_smul_le`: local reflexivity for a finite
+  family of bidual vectors, which bounds every linear combination of the chosen vectors in `E`.
 
 ## Implementation notes
 
@@ -399,5 +401,38 @@ theorem finitelyRepresentable_doubleDual :
     obtain ⟨T, hT, -, -⟩ := LinearIsometry.exists_continuousLinearMap_of_doubleDual
       (𝕜 := 𝕜) (E := E) (V := S) S.subtypeₗᵢ ⊥ hε
     exact ⟨T, hT⟩
+
+/-- Local reflexivity for the span of finitely many vectors `z i` of a normed space `Y` mapped
+isometrically into the bidual of `E`. -/
+private theorem exists_forall_mem_apply_eq_and_norm_sum_smul_le_of_linearIsometry {ι Y : Type*}
+    [Fintype ι] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    (J : Y →ₗᵢ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) (z : ι → Y)
+    (G : Submodule 𝕜 (StrongDual 𝕜 E)) [FiniteDimensional 𝕜 G] {ε : ℝ} (hε : 0 < ε) :
+    ∃ x : ι → E, (∀ i, ∀ g ∈ G, g (x i) = J (z i) g) ∧ ∀ c : ι → 𝕜,
+      (1 - ε) * ‖∑ i, c i • z i‖ ≤ ‖∑ i, c i • x i‖ ∧
+        ‖∑ i, c i • x i‖ ≤ (1 + ε) * ‖∑ i, c i • z i‖ := by
+  let V := Submodule.span 𝕜 (Set.range z)
+  have : FiniteDimensional 𝕜 V := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range z)
+  obtain ⟨T, hT, hTG, -⟩ := (J.comp V.subtypeₗᵢ).exists_continuousLinearMap_of_doubleDual G hε
+  let v : ι → V := fun i ↦ ⟨z i, Submodule.subset_span ⟨i, rfl⟩⟩
+  refine ⟨fun i ↦ T (v i), fun i ↦ hTG (v i), fun c ↦ ?_⟩
+  have hsum : ∑ i, c i • T (v i) = T (∑ i, c i • v i) := by simp [map_sum, map_smul]
+  have hnorm : ‖∑ i, c i • v i‖ = ‖∑ i, c i • z i‖ := by simp [v]
+  rw [hsum, ← hnorm]
+  exact hT _
+
+/-- **Local reflexivity for a finite family.** For finitely many vectors `z i` of the bidual of
+`E`, a finite-dimensional subspace `G` of the dual and `ε > 0`, there are vectors `x i : E` with
+the same pairings with `G` such that every linear combination satisfies
+`(1 - ε) ‖∑ i, c i • z i‖ ≤ ‖∑ i, c i • x i‖ ≤ (1 + ε) ‖∑ i, c i • z i‖`. -/
+theorem exists_forall_mem_apply_eq_and_norm_sum_smul_le {ι : Type*} [Fintype ι]
+    (z : ι → StrongDual 𝕜 (StrongDual 𝕜 E)) (G : Submodule 𝕜 (StrongDual 𝕜 E))
+    [FiniteDimensional 𝕜 G] {ε : ℝ} (hε : 0 < ε) :
+    ∃ x : ι → E, (∀ i, ∀ g ∈ G, g (x i) = z i g) ∧ ∀ c : ι → 𝕜,
+      (1 - ε) * ‖∑ i, c i • z i‖ ≤ ‖∑ i, c i • x i‖ ∧
+        ‖∑ i, c i • x i‖ ≤ (1 + ε) * ‖∑ i, c i • z i‖ :=
+  -- The span of `z` is formed in a normed space structure on the bidual; `LinearIsometry.id`
+  -- identifies it with the bidual in which `G` acts.
+  exists_forall_mem_apply_eq_and_norm_sum_smul_le_of_linearIsometry LinearIsometry.id z G hε
 
 end TauCeti

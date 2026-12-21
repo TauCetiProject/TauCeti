@@ -46,6 +46,10 @@ irreducibility of the specializations: `Y² − T` is regular of degree two at e
 
 ## Main results
 
+* `RatFunc.finite_setOf_notMem_regularSubring`: a rational function has finitely many poles.
+* `RatFunc.eq_zero_of_infinite_eval_eq_zero` and `RatFunc.eq_of_infinite_eval_eq`: vanishing and
+  equality of rational functions follow from the corresponding identities of total evaluations
+  on any infinite set, which may contain poles.
 * `TauCeti.RationalSpecialization.mem_regularSubring_iff`: `f ∈ Rₜ` exactly when the reduced
   denominator of `f` does not vanish at `t`.
 * `TauCeti.RationalSpecialization.algebraMap_regularEval`: `regularEval t` is the residue map of
@@ -111,6 +115,18 @@ theorem mem_regularSubring_zero_iff_mem_integers {f : RatFunc K} :
     f ∈ regularSubring 0 ↔ f ∈ (Place.adicOfIrreducible (irreducible_X (R := K))).integers := by
   rw [mem_regularSubring_iff_mem_integers,
     (Place.adicOfIrreducible_eq_adicOfIrreducible_iff _ irreducible_X).mpr (by simp)]
+
+/-- A power of `X` clears the pole at zero of any rational function. -/
+theorem _root_.RatFunc.exists_X_pow_mul_mem_regularSubring (f : RatFunc K) :
+    ∃ n : ℕ, RatFunc.X ^ n * f ∈ regularSubring (0 : K) := by
+  let P := Place.adicOfIrreducible (Polynomial.irreducible_X (R := K))
+  refine ⟨(-P.ord f).toNat, ?_⟩
+  rw [mem_regularSubring_zero_iff_mem_integers, P.mem_integers_iff_ord_nonneg]
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  rw [P.ord_mul (pow_ne_zero _ RatFunc.X_ne_zero) hf, P.ord_pow,
+    Place.ord_adicOfIrreducible_X_self, mul_one]
+  omega
 
 /-- **Membership by reduced denominator.** A rational function is regular at `t` exactly when its
 reduced denominator does not vanish at `t`. The test uses Mathlib's reduced denominator, so common
@@ -185,6 +201,18 @@ theorem regularEval_apply (t : K) (f : regularSubring t) :
     regularEval t f = RatFunc.eval (RingHom.id K) t f :=
   (rfl)
 
+/-- Restricting total evaluation to the regular subring gives its evaluation homomorphism. -/
+theorem eval_comp_subtype_regularSubring (t : K) :
+    RatFunc.eval (RingHom.id K) t ∘ (regularSubring t).subtype = ⇑(regularEval t) :=
+  funext fun f ↦ (regularEval_apply t f).symm
+
+/-- Total evaluation commutes with subtraction on functions regular at the evaluation point. -/
+theorem eval_sub_of_mem_regularSubring {t : K} {f g : RatFunc K}
+    (hf : f ∈ regularSubring t) (hg : g ∈ regularSubring t) :
+    RatFunc.eval (RingHom.id K) t (f - g) =
+      RatFunc.eval (RingHom.id K) t f - RatFunc.eval (RingHom.id K) t g :=
+  map_sub (regularEval t) ⟨f, hf⟩ ⟨g, hg⟩
+
 /-- On a polynomial, evaluation on the regular subring is polynomial evaluation. -/
 theorem regularEval_algebraMap (t : K) (q : K[X]) :
     regularEval t ⟨algebraMap K[X] (RatFunc K) q, algebraMap_mem_regularSubring t q⟩ =
@@ -231,6 +259,11 @@ theorem algebraMap_regularEval (t : K) (f : regularSubring t) :
 instance (t : K) : IsLocalRing (regularSubring t) :=
   inferInstanceAs (IsLocalRing (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers)
 
+/-- `K(T)` is the fraction field of the valuation ring of functions regular at `t`. -/
+instance (t : K) : IsFractionRing (regularSubring t) (RatFunc K) :=
+  inferInstanceAs
+    (IsFractionRing (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers (RatFunc K))
+
 /-- The maximal ideal of the local ring `Rₜ` is the kernel of evaluation at `t`. -/
 theorem maximalIdeal_regularSubring (t : K) :
     IsLocalRing.maximalIdeal (regularSubring t) = RingHom.ker (regularEval t) :=
@@ -275,7 +308,7 @@ theorem coeff_specialize (t : K) (p : (RatFunc K)[X]) (n : ℕ) :
     (specialize t p).coeff n = RatFunc.eval (RingHom.id K) t (p.coeff n) := by
   rw [specialize, coeff_sum, Polynomial.sum_def]
   simp_rw [coeff_monomial_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with h
   · rfl
   · rw [notMem_support_iff.mp h, RatFunc.eval_zero]
@@ -515,3 +548,45 @@ theorem specialize_comp {t : K} {p q : (RatFunc K)[X]}
   simp only [← map_comp, specialize_map_subtype]
 
 end TauCeti.RationalSpecialization
+
+namespace RatFunc
+
+open TauCeti.RationalSpecialization
+
+variable {K : Type*} [Field K]
+
+/-! ### Pole finiteness and vanishing on infinite sets -/
+
+/-- Every rational function has only finitely many poles in `K`. -/
+theorem finite_setOf_notMem_regularSubring (f : RatFunc K) :
+    {t : K | f ∉ regularSubring t}.Finite := by
+  simpa only [mem_regularSubring_iff, not_not, Polynomial.IsRoot.def] using
+    Polynomial.finite_setOfPred_isRoot f.denom_ne_zero
+
+/-- A rational function vanishing on an infinite set is zero, even allowing poles. -/
+theorem eq_zero_of_infinite_eval_eq_zero (f : RatFunc K) {S : Set K}
+    (hS : S.Infinite)
+    (heval : ∀ t ∈ S, _root_.RatFunc.eval (RingHom.id K) t f = 0) : f = 0 := by
+  by_contra hf
+  apply hS.sdiff f.finite_setOf_notMem_regularSubring
+  refine (Polynomial.finite_setOfPred_isRoot (RatFunc.num_ne_zero hf)).subset ?_
+  rintro t ⟨ht, ht'⟩
+  have hdiv := heval t ht
+  rw [RatFunc.eval_id_eq_div, div_eq_zero_iff] at hdiv
+  exact hdiv.resolve_right (mem_regularSubring_iff.mp (not_not.mp ht'))
+
+/-- Total evaluations on an infinite set determine a rational function. -/
+theorem eq_of_infinite_eval_eq (f g : RatFunc K) {S : Set K}
+    (hS : S.Infinite)
+    (heval : ∀ t ∈ S,
+      _root_.RatFunc.eval (RingHom.id K) t f = _root_.RatFunc.eval (RingHom.id K) t g) :
+    f = g := by
+  apply sub_eq_zero.mp
+  apply eq_zero_of_infinite_eval_eq_zero (f - g) (hS.sdiff
+    (f.finite_setOf_notMem_regularSubring.union g.finite_setOf_notMem_regularSubring))
+  rintro t ⟨ht, ht'⟩
+  have hf : f ∈ regularSubring t := not_not.mp fun h ↦ ht' (Or.inl h)
+  have hg : g ∈ regularSubring t := not_not.mp fun h ↦ ht' (Or.inr h)
+  rw [eval_sub_of_mem_regularSubring hf hg, heval t ht, sub_self]
+
+end RatFunc

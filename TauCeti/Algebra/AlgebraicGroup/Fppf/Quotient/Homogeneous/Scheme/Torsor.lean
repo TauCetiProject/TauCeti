@@ -95,6 +95,23 @@ theorem representedQuotientRightAction_comp_representedQuotientProjection :
   exact mapMulEquiv_mul_comp_representedQuotientProjection H I e g
     ⟨quotientPointsHom H I A n, quotientPointsHom_mem_quotientPointsSubgroup H I A n⟩
 
+/-- The closed subgroup `Spec(H ⧸ I) ⟶ G` maps to the base point of `G/I`: followed by the
+represented quotient projection, it factors through the unit of `G`. -/
+@[reassoc]
+theorem quotientSpecι_hom_hom_comp_representedQuotientProjection :
+    (quotientSpecι H I).hom.hom ≫ representedQuotientProjection H I e =
+      toUnit _ ≫ η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
+        representedQuotientProjection H I e := by
+  let N := (Spec (CommRingCat.of (quotient H I))).asOver (Spec (CommRingCat.of R))
+  have h := congrArg (lift (1 : N ⟶ _) (𝟙 N) ≫ ·)
+    (representedQuotientRightAction_comp_representedQuotientProjection H I e)
+  -- Naming the subgroup object `N`, whose coordinate ring `H ⧸ I` is the carrier of
+  -- `quotient H I`, lets `lift_fst_assoc` match the product in `h`.
+  rw [lift_comp_representedQuotientRightAction_assoc, Category.id_comp, _root_.one_mul,
+    lift_fst_assoc (Y := N), CategoryTheory.Hom.one_def, Category.assoc] at h
+  rw [quotientSpecι_hom_hom]
+  exact h
+
 private theorem rightAction_hom_ext {T : Over (Spec (CommRingCat.of R))}
     {p p' : T ⟶ (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) ⊗
       (Spec (CommRingCat.of (quotient H I))).asOver (Spec (CommRingCat.of R))}

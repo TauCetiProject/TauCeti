@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.RingTheory.Ideal.PrimesOver
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.RingTheory.Unramified.AlgEquiv
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Ramification and inertia in Galois extensions
@@ -266,8 +267,7 @@ theorem natCard_smul_eq_eq_ramificationIdx_mul_inertiaDeg (P Q : Ideal S) [P.IsP
   have := IsGaloisGroup.finite G R S
   obtain ⟨σ, rfl⟩ := exists_smul_eq_of_isGaloisGroup (P.under R) P Q G
   have heq : Nat.card {g : G // g • P = σ • P} = Nat.card (stabilizer G P) :=
-    Nat.card_congr ((Equiv.mulLeft σ⁻¹).subtypeEquiv fun g ↦ by
-      rw [mem_stabilizer_iff, Equiv.coe_mulLeft, mul_smul, inv_smul_eq_iff])
+    Nat.card_congr (stabilizerEquivTransporter (rfl : σ • P = σ • P)).symm
   rw [heq, card_stabilizer_eq_ramificationIdx_mul_inertiaDeg (R := R) (G := G) P]
 
 /-- **`e * f = |G|` means `G` fixes the prime.** A prime `P` of `S` has
@@ -409,7 +409,7 @@ theorem coe_smul_primesOver_ringOfIntegers [FiniteDimensional K L] {p : Ideal A}
     (σ : L ≃ₐ[K] L) (P : p.primesOver (𝓞 L)) :
     (σ • P).val = σ • P.val := by
   rw [Ideal.coe_smul_primesOver_eq_map_galRestrict, Ideal.pointwise_smul_def,
-    ← Ideal.map_coe, coe_galRestrict_eq_toRingHom]
+    coe_galRestrict_eq_toRingHom]
 
 /-- On the prime fiber, the `galRestrict` action agrees with the action induced by the
 canonical automorphism action on the ring of integers. Open the `PrimesOver` scope to use

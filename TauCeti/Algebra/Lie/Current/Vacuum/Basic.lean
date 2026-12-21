@@ -453,6 +453,14 @@ def vacuumPBWEquiv : Uneg ≃ₗ[K] VacuumModule Φ hΦ hΦs a :=
       rw [← smul_vacuum_eq_zero_iff, sub_smul, sub_eq_zero] at hy
       simp [hy]⟩
 
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- The affine vacuum module is nontrivial over every field and at every central value. -/
+instance instNontrivialVacuumModule : Nontrivial (VacuumModule Φ hΦ hΦs a) := by
+  let f : Uneg →ₐ[K] K := UniversalEnvelopingAlgebra.lift K
+    (0 : negativeLieSubalgebra Φ hΦ hΦs →ₗ⁅K⁆ K)
+  let _ : Nontrivial Uneg := f.toRingHom.domain_nontrivial
+  exact (vacuumPBWEquiv Φ hΦ hΦs a).injective.nontrivial
+
 variable {Φ hΦ hΦs a}
 
 /-- The PBW identification sends `y` to `y |0⟩`. -/
@@ -478,6 +486,23 @@ theorem vacuumPBWEquiv_mul (y y' : Uneg) :
     vacuumPBWEquiv Φ hΦ hΦs a (y * y') =
       negativeEnvelopingHom Φ hΦ hΦs a y • vacuumPBWEquiv Φ hΦ hΦs a y' := by
   simp [mul_smul]
+
+section
+
+variable (Φ hΦ hΦs a)
+
+/-- PBW left multiplication by a negative mode is the actual enveloping-current action. -/
+theorem vacuumPBWEquiv_ι_negativeMode_mul (n : ℕ) (x : L)
+    (u : _root_.UniversalEnvelopingAlgebra K (negativeLieSubalgebra Φ hΦ hΦs)) :
+    vacuumPBWEquiv Φ hΦ hΦs a
+      (_root_.UniversalEnvelopingAlgebra.ι K (negativeMode Φ hΦ hΦs n x) * u) =
+      ofTwoCocycle.envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a
+        (HahnSeries.single (-(n : ℤ) - 1) (1 : K) ⊗ₜ[K] x) •
+          vacuumPBWEquiv Φ hΦ hΦs a u := by
+  rw [vacuumPBWEquiv_mul]
+  simp only [negativeMode_apply, negativeEnvelopingHom_ι_negativeSingle]
+
+end
 
 /-- Negative-mode creation on the vacuum is injective: for `m < 0`, `xₘ |0⟩ = 0` only when
 `x = 0`. -/

@@ -8,8 +8,12 @@ module
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.Index
+public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # Transitive actions
@@ -43,6 +47,15 @@ and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransit
   by `g` is the number of points fixed by `g`.
 * `TauCeti.natCard_dvd_natCard_of_isPretransitive`: the number of points of a nonempty set acted
   on transitively divides the order of the group.
+* `TauCeti.card_filter_smul_eq_mul_natCard`, `TauCeti.card_filter_smul_mem_mul_natCard` and
+  `TauCeti.sum_card_filter_smul_mem_mul_natCard`: the counting lemma. In a transitive action of a
+  finite group on `n` points, `|G| / n` elements carry a point `x` to a given point, `#t |G| / n`
+  carry it into a finite set `t`, and so a family indexed by `s` meets `t` in `#s #t / n` members
+  on average over the group.
+* `Finset.card_mul_card_filter_smul_mem`: for a transitive action of a finite group,
+  `|X| · #{g | g • x ∈ t} = |G| · |t|`.
+* `Finset.mul_card_le_card_mul_card_of_forall_le_card_inter`: for a transitive action, if every
+  translate `g • C` meets `B` in at least `k` points, then `k · |X| ≤ |B| · |C|`.
 * `TauCeti.stabilizer_eq_bot_of_natCard_eq`, `TauCeti.eq_one_of_natCard_eq_of_smul_eq_self`: a
   transitive action of a group with as many elements as the finite set acted on is regular, so
   only the identity fixes a point.
@@ -67,6 +80,12 @@ The equivalence is unbundled -- an `Equiv` of types together with a separate equ
 because that is the shape the constructions consuming it take their argument in, for instance
 `TauCeti.ofMulActionEquivCongr`, which builds the induced equivalence of permutation
 representations.
+
+## References
+
+* L. Babai, *Long cycles in vertex-transitive graphs*, J. Graph Theory 3 (1979), 301–304.
+* C. Godsil and G. Royle, *Algebraic Graph Theory*, Graduate Texts in Mathematics 207, Springer,
+  2001, Lemma 3.6.2.
 -/
 
 public section
@@ -174,6 +193,51 @@ theorem natCard_dvd_natCard_of_isPretransitive [Nonempty X] : Nat.card X ∣ Nat
   obtain ⟨x⟩ := ‹Nonempty X›
   simpa [index_stabilizer_of_transitive G x] using (stabilizer G x).index_dvd_card
 
+section Count
+
+open Finset
+
+variable {G} [Fintype G] [DecidableEq X]
+
+/-- In a transitive action of a finite group `G` on `X`, the elements carrying a point `x` to a
+point `y` form a left coset of the stabiliser of `x`, so they number `|G| / |X|`. -/
+theorem card_filter_smul_eq_mul_natCard (x y : X) :
+    #{g : G | g • x = y} * Nat.card X = Fintype.card G := by
+  obtain ⟨h, rfl⟩ := exists_smul_eq G x y
+  -- Left multiplication by `h⁻¹` carries the elements sending `x` to `h • x` onto the stabiliser.
+  have hcard : #{g : G | g • x = h • x} = Nat.card (stabilizer G x) := by
+    rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+    exact Nat.card_congr (stabilizerEquivTransporter (rfl : h • x = h • x)).symm
+  rw [hcard, ← index_stabilizer_of_transitive G x, Subgroup.card_mul_index,
+    Nat.card_eq_fintype_card]
+
+/-- **Counting lemma for transitive actions.** In a transitive action of a finite group `G` on
+`X`, the elements carrying a point `x` into a finite set `t` number `#t * |G| / |X|`. -/
+theorem card_filter_smul_mem_mul_natCard (x : X) (t : Finset X) :
+    #{g : G | g • x ∈ t} * Nat.card X = #t * Fintype.card G := by
+  rw [card_eq_sum_card_fiberwise (s := {g : G | g • x ∈ t}) (f := (· • x)) (t := t)
+      fun g hg => (mem_filter.1 hg).2,
+    sum_mul]
+  refine sum_const_nat fun y hy => ?_
+  rw [filter_filter, ← card_filter_smul_eq_mul_natCard x y]
+  congr 2
+  exact filter_congr fun g _ => ⟨And.right, fun hg => ⟨hg ▸ hy, hg⟩⟩
+
+/-- **Averaging over a transitive action.** In a transitive action of a finite group `G` on `X`,
+for a family `f` of points indexed by a finite set `s` and a finite set `t` of points, the number
+of indices `i ∈ s` with `g • f i ∈ t`, summed over `g : G`, is `#s * #t * |G| / |X|`. -/
+theorem sum_card_filter_smul_mem_mul_natCard {ι : Type*} (f : ι → X) (s : Finset ι)
+    (t : Finset X) :
+    (∑ g : G, #{i ∈ s | g • f i ∈ t}) * Nat.card X = #s * #t * Fintype.card G := by
+  -- Count the pairs `(g, i)` with `g • f i ∈ t` by `i` first.
+  have hswap : ∑ g : G, #{i ∈ s | g • f i ∈ t} = ∑ i ∈ s, #{g : G | g • f i ∈ t} := by
+    simp only [card_filter]
+    exact sum_comm
+  rw [hswap, sum_mul, sum_const_nat fun i _ => card_filter_smul_mem_mul_natCard (f i) t,
+    mul_assoc]
+
+end Count
+
 variable {G} in
 /-- **A transitive action of a group with as many elements as the finite set acted on is
 regular**: every point stabiliser is trivial. The index of a point stabiliser is the number of
@@ -208,6 +272,71 @@ theorem eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul
     exact k.property
 
 end TauCeti
+
+namespace Finset
+
+open scoped Pointwise
+
+variable {G X : Type*} [Group G] [MulAction G X] [IsPretransitive G X] [Fintype G] [Fintype X]
+  [DecidableEq X]
+
+/-- **Double counting for a transitive action.** For a transitive action of a finite group `G` on
+a finite type `X`, a finite set `t ⊆ X` and a point `x`, `|X| · #{g | g • x ∈ t} = |G| · |t|`.
+The number of group elements sending `x` into `t` is independent of `x`. Equivalently, the
+group-indexed inverse translates `g⁻¹ • t` cover every point equally often, counting repeated
+translates with multiplicity.
+
+Generalizes B. Braams's `card_filter_iso_apply_mem` and `exists_card_filter_iso_apply_eq` in
+lean-ASGT, <https://github.com/bjbraams/lean-ASGT>, file
+`ASGT/CocliquesColouringsAndTheta/Colouring.lean`. -/
+theorem card_mul_card_filter_smul_mem (t : Finset X) (x : X) :
+    Fintype.card X * #{g : G | g • x ∈ t} = Fintype.card G * #t := by
+  have hcount := TauCeti.natCard_smul_mem_eq_natCard_mul_natCard_stabilizer
+    (G := G) x (S := (t : Set X)) (by simp [orbit_eq_univ])
+  have hc : #{g : G | g • x ∈ t} = #t * Nat.card (stabilizer G x) := by
+    simpa [Nat.card_eq_fintype_card, Fintype.card_subtype] using hcount
+  have hstab := (stabilizer G x).index_mul_card
+  rw [index_stabilizer_of_transitive G x, Nat.card_eq_fintype_card (α := X),
+    Nat.card_eq_fintype_card (α := G)] at hstab
+  calc
+    Fintype.card X * #{g : G | g • x ∈ t} =
+        Fintype.card X * (#t * Nat.card (stabilizer G x)) := by rw [hc]
+    _ = (Fintype.card X * Nat.card (stabilizer G x)) * #t := by ac_rfl
+    _ = Fintype.card G * #t := by rw [hstab]
+
+omit [Fintype G] in
+/-- **Double counting for a transitive action on two finite sets** (Godsil–Royle, *Algebraic
+Graph Theory*, Lemma 3.6.2, after Babai 1979). If every translate `g • C` meets `B` in at least
+`k` points, then `k * |X| ≤ |B| * |C|`. -/
+theorem mul_card_le_card_mul_card_of_forall_le_card_inter {k : ℕ} (B C : Finset X)
+    (h : ∀ g : G, k ≤ #(B ∩ g • C)) :
+    k * Fintype.card X ≤ #B * #C := by
+  classical
+  let H : Subgroup (Equiv.Perm X) := (MulAction.toPermHom G X).range
+  have : Fintype H := Fintype.ofFinite H
+  have : IsPretransitive H X :=
+    (MulAction.isPretransitive_range_toPermHom_iff G X).2 inferInstance
+  have hH : ∀ σ : H, k ≤ #{y ∈ C | σ • y ∈ B} := by
+    rintro ⟨_, g, rfl⟩
+    have hg := h g
+    rw [inter_comm, ← filter_mem_eq_inter, smul_finset_def, filter_image,
+      card_image_of_injective _ (MulAction.injective g)] at hg
+    simpa only [Subgroup.smul_def, Equiv.Perm.smul_def, MulAction.toPermHom_apply,
+      MulAction.toPerm_apply] using hg
+  have hsum := TauCeti.sum_card_filter_smul_mem_mul_natCard (G := H) id C B
+  rw [Nat.card_eq_fintype_card] at hsum
+  have hlow : Fintype.card H * k ≤ ∑ σ : H, #{y ∈ C | σ • y ∈ B} := by
+    calc Fintype.card H * k = ∑ _σ : H, k := by rw [sum_const, card_univ, smul_eq_mul]
+      _ ≤ _ := sum_le_sum fun σ _ ↦ hH σ
+  have hmul : Fintype.card H * (k * Fintype.card X) ≤ Fintype.card H * (#B * #C) := by
+    calc Fintype.card H * (k * Fintype.card X)
+        = (Fintype.card H * k) * Fintype.card X := by ac_rfl
+      _ ≤ (∑ σ : H, #{y ∈ C | σ • y ∈ B}) * Fintype.card X := Nat.mul_le_mul_right _ hlow
+      _ = #C * #B * Fintype.card H := hsum
+      _ = Fintype.card H * (#B * #C) := by ac_rfl
+  exact Nat.le_of_mul_le_mul_left hmul (Fintype.card_pos_iff.2 ⟨1⟩)
+
+end Finset
 
 namespace MonoidHom
 

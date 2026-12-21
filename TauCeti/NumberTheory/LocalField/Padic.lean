@@ -21,6 +21,8 @@ import Mathlib.NumberTheory.Padics.RingHoms
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -50,7 +52,8 @@ concrete p-adic norm and valuation APIs.
   `Padic.normalizedRealAddVal_valuation`: identifications of `(ValuativeRel.valuation ℚ_[p])`'s
   `discreteNormalization`, `intAddVal`, and `normalizedRealAddVal` with `Padic.mulValuation`,
   `Padic.addValuation`, and `TauCeti.padicRealValuation p`.
-* `Padic.natCard_residueField` computes the residue-field cardinality of `ℚ_[p]`.
+* `Padic.natCard_residueField` computes the residue-field cardinality of `ℚ_[p]`, and
+  `Padic.ringChar_residueField` its characteristic.
 * `Padic.normalizedAbsoluteValue_eq_nnnorm` identifies the normalized absolute value with
   Mathlib's norm on `ℚ_[p]`.
 * `Padic.natCastValuation_eq_padicValNat` identifies the normalized valuation of a natural
@@ -163,9 +166,8 @@ of norm at most `1`. -/
 theorem integerRing_eq_subring : 𝒪[ℚ_[p]] = PadicInt.subring p := by
   ext x
   rw [Valuation.mem_integer_iff, PadicInt.mem_subring_iff]
-  rw [(ValuativeRel.isEquiv (ValuativeRel.valuation ℚ_[p]) Padic.mulValuation).le_one_iff_le_one]
-  simpa using (not_congr (Padic.norm_lt_norm_iff_mulValuation_lt
-    (x := (1 : ℚ_[p])) (y := x))).symm
+  rw [(ValuativeRel.isEquiv (ValuativeRel.valuation ℚ_[p]) Padic.mulValuation).le_one_iff_le_one,
+    Padic.mulValuation_le_one_iff]
 
 /-- The ring of integers of `ℚ_[p]` for its valuative relation is `ℤ_[p]`. -/
 noncomputable def integerRingEquiv : 𝒪[ℚ_[p]] ≃+* ℤ_[p] :=
@@ -199,6 +201,18 @@ theorem natCard_residueField :
   rw [@Fintype.card_congr _ _ (Fintype.ofFinite 𝓀[ℚ_[p]]) inferInstance
     ((IsLocalRing.ResidueField.mapEquiv (integerRingEquiv p)).trans
       PadicInt.residueField).toEquiv, ZMod.card]
+
+/-- The residue field of `ℚ_[p]` has characteristic `p`. -/
+@[simp]
+theorem ringChar_residueField : ringChar 𝓀[ℚ_[p]] = p := by
+  let _ := Fintype.ofFinite 𝓀[ℚ_[p]]
+  refine CharP.ringChar_of_prime_eq_zero Fact.out ?_
+  simpa only [← Nat.card_eq_fintype_card, natCard_residueField] using
+    Nat.cast_card_eq_zero 𝓀[ℚ_[p]]
+
+/-- The residue field of `ℚ_[p]` is a ring of characteristic `p`, as an instance. -/
+instance charP_residueField : CharP 𝓀[ℚ_[p]] p :=
+  ringChar.of_eq (ringChar_residueField p)
 
 /-- The normalized absolute value on `ℚ_[p]` agrees with Mathlib's norm. -/
 @[simp]

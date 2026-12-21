@@ -76,7 +76,9 @@ A map of pairs `(X, A) ⟶ (Y, B)` induces maps from the relative cochains and c
   change of cochain values.
 * `TopPair.singularCohomologyMap_ofSubsetMap_id_comp_singularCohomologyπ`: for `S' ⊆ S`, the map
   `Hⁿ(X, S) ⟶ Hⁿ(X)` factors through `Hⁿ(X, S')`; and
-  `TopPair.singularCohomologyπ_ofSubset_univ`: the map `Hⁿ(X, X) ⟶ Hⁿ(X)` vanishes.
+  `TopPair.singularCohomologyπ_ofSubset_univ`: the map `Hⁿ(X, X) ⟶ Hⁿ(X)` vanishes. Their
+  elementwise forms are `TopPair.mem_range_singularCohomologyπ_of_subset` and
+  `TopPair.eq_zero_of_mem_range_singularCohomologyπ_ofSubset_univ`.
 * `TopPair.isIso_singularCohomologyπ_of_isEmpty`: for an empty subspace, `Hⁿ(X, ∅) ⟶ Hⁿ(X)` is an
   isomorphism.
 * `TopCat.singularCohomologyComplRestrict`: the restriction `Hⁿ(X, X ∖ S) ⟶ Hⁿ(X, X ∖ T)` for
@@ -332,6 +334,21 @@ lemma singularCohomologyChainCoefficientMap_naturality {P P' : TopPair.{w}} (g :
   simp only [op_comp, Functor.map_comp] at h
   exact (HomologicalComplex.homologyMap_comp _ _ _).symm.trans
     ((congrArg (HomologicalComplex.homologyMap · n) h.symm).trans
+      (HomologicalComplex.homologyMap_comp _ _ _))
+
+/-- The change of chain coefficients commutes with the change of cochain values. -/
+@[reassoc]
+lemma homologyMap_linearYonedaObjMap_comp_singularCohomologyChainCoefficientMap
+    (P : TopPair.{w}) (k : Type*) [Ring k] [Linear k C] {R R' M M' : C} (f : R' ⟶ R)
+    (g : M ⟶ M') (n : ℕ) :
+    HomologicalComplex.homologyMap ((P.singularChainComplex R).linearYonedaObjMap k g) n ≫
+        P.singularCohomologyChainCoefficientMap k M' f n =
+      P.singularCohomologyChainCoefficientMap k M f n ≫
+        HomologicalComplex.homologyMap ((P.singularChainComplex R').linearYonedaObjMap k g) n := by
+  have h := ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
+    (((SSetPair.chainComplexFunctor C).map f).app (toSSetPair.obj P)) g
+  exact (HomologicalComplex.homologyMap_comp _ _ _).symm.trans
+    ((congrArg (HomologicalComplex.homologyMap · n) h).trans
       (HomologicalComplex.homologyMap_comp _ _ _))
 
 variable (R k M) in
@@ -747,6 +764,24 @@ lemma singularCohomologyπ_ofSubset_univ (X : TopCat.{w}) (n : ℕ) :
   rw [← cancel_mono (TopCat.singularCohomologyMap P.map n),
     singularCohomologyπ_comp_singularCohomologyMap, zero_comp]
 
+/-- A class of `Hⁿ(X)` coming from `Hⁿ(X, S)` comes from `Hⁿ(X, S')` for every `S' ⊆ S`. -/
+lemma mem_range_singularCohomologyπ_of_subset {X : TopCat.{w}} {S S' : Set X} (h : S' ⊆ S)
+    {n : ℕ} {x : X.singularCohomology R k M n}
+    (hx : x ∈ Set.range ((ofSubset S).singularCohomologyπ R k M n)) :
+    x ∈ Set.range ((ofSubset S').singularCohomologyπ R k M n) := by
+  obtain ⟨a, rfl⟩ := hx
+  exact ⟨_, ConcreteCategory.congr_hom
+    (singularCohomologyMap_ofSubsetMap_id_comp_singularCohomologyπ (R := R) (k := k) (M := M)
+      (fun _ hx ↦ h hx) n) a⟩
+
+/-- A class of `Hⁿ(X)` coming from `Hⁿ(X, S)` with `S = X` vanishes. -/
+lemma eq_zero_of_mem_range_singularCohomologyπ_ofSubset_univ {X : TopCat.{w}} {S : Set X}
+    (hS : S = Set.univ) {n : ℕ} {x : X.singularCohomology R k M n}
+    (hx : x ∈ Set.range ((ofSubset S).singularCohomologyπ R k M n)) : x = 0 := by
+  subst hS
+  obtain ⟨a, rfl⟩ := hx
+  exact ConcreteCategory.congr_hom (singularCohomologyπ_ofSubset_univ X n) a
+
 end LongExactSequence
 
 end TopPair
@@ -793,8 +828,5 @@ lemma singularCohomologyπ_singularCohomologyComplRestrict_apply {S T : Set X} (
       (TopPair.ofSubset Sᶜ).singularCohomologyπ R k M n a := by
   rw [← ConcreteCategory.comp_apply,
     TopPair.singularCohomologyMap_ofSubsetMap_id_comp_singularCohomologyπ]
-  -- The sides differ only in the ambient spaces `(ofSubset Tᶜ).fst` and `(ofSubset Sᶜ).fst` of the
-  -- two maps to `Hⁿ(X)`; both are `X` by definition.
-  rfl
 
 end TopCat

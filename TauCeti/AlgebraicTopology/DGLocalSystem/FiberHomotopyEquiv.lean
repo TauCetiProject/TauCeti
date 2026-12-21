@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Transport
 public import TauCeti.Topology.PathSpace.Moore.Replacement.FiberHomotopyEquiv
+public import TauCeti.Topology.PathSpace.Moore.Replacement.Restrict
 
 /-!
 # Invariance of the DG local system of a map
@@ -26,6 +27,11 @@ change when `p` is replaced by its own Moore-path replacement.
   transport along that lifting function, it is the identity of the underlying chains, so the
   quasi-isomorphism follows from the one for transport
   (`TauCeti.isQuasiIso_transportLocalSystemHom`). No fibration hypothesis on `p` is needed.
+* If `S ⊆ E` contains every point whose image is joined to `b`, for instance the points over the
+  path component of `b`, the inclusion `S → E` induces a quasi-isomorphism from the DG local system
+  at `b` of the restriction of `p` to `S` to that of `p`
+  (`TauCeti.isQuasiIso_fibrationLocalSystemMap_subtypeVal`): the map of fibres over `b` is a
+  homeomorphism (`TauCeti.MooreReplacement.Fiber.subtypeValHomeomorph`).
 
 This is the coefficient-side comparison used in the step of Barraud–Damian–Humilière–Oancea that
 passes from fibrations with a transitive lifting function to arbitrary fibrations, by transport
@@ -37,6 +43,8 @@ along the Moore-path replacement.
   induces a quasi-isomorphism of DG local systems.
 * `TauCeti.isQuasiIso_fibrationLocalSystemMap_incl`: the DG local system of a map is
   quasi-isomorphic to that of its Moore-path replacement.
+* `TauCeti.isQuasiIso_fibrationLocalSystemMap_subtypeVal`: the points of `E` over the path
+  component of `b` carry the DG local system of `p` at `b`.
 
 ## References
 
@@ -90,6 +98,21 @@ theorem isQuasiIso_fibrationLocalSystemMap_incl (p : C(E, B)) (b : B) :
     simp
   rw [DGRightModuleCat.comp_eq_comp] at hcomp
   exact (isQuasiIso_transportLocalSystemHom hΦ b).of_comp_left hcomp
+
+/-- **The DG local system of the points over a path component.** If `S` contains every point of
+`E` whose image is joined to `b`, for instance the points over the path component of `b`, the
+inclusion `S → E` induces a quasi-isomorphism from the DG local system at `b` of the restriction of
+`p` to `S` to that of `p`. -/
+theorem isQuasiIso_fibrationLocalSystemMap_subtypeVal (p : C(E, B)) (b : B) {S : Set E}
+    (hS : ∀ e, Joined (p e) b → e ∈ S) :
+    DGRightModuleCat.IsQuasiIso
+      (fibrationLocalSystemMap R (b := b) (p' := p) (ContinuousMap.subtypeVal S) rfl) :=
+  isQuasiIso_of_apply_eq (G' := MooreLoopSpace B b) R _
+    (MooreReplacement.Fiber.subtypeValHomeomorph S hS).toHomotopyEquiv fun x ↦ by
+      rw [fibrationLocalSystemMap_apply]
+      congr 2
+      ext1
+      simp
 
 end TauCeti
 

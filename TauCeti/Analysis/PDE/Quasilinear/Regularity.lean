@@ -9,10 +9,12 @@ public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.DivergenceForm
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Holder.Superposition
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.Analysis.Sobolev.W1p.Convex
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Holder
@@ -51,7 +53,11 @@ coefficient to `A(x, max (-M) (min M s))` keeps its ellipticity, Hölder and Lip
 that range and makes them hold for every `s`
 (`TauCeti.PDE.uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min`), and when
 `|u| ≤ M` it does not change the equation
-(`TauCeti.PDE.energyFormH1_max_neg_min_eq_of_ae_abs_le`).
+(`TauCeti.PDE.energyFormH1_max_neg_min_eq_of_ae_abs_le`). Dividing the coefficient by its lower
+ellipticity constant `λ` turns the ellipticity constants `λ, Λ ≤ ratio · λ` into `1, ratio`, and
+the constants `K_x λ` and `L λ` of `A` into `K_x` and `L`
+(`TauCeti.PDE.uniformlyEllipticOn_and_holderOnWith_and_lipschitzOnWith_inv_smul_of_le_mul`); the
+global estimates normalized by the ellipticity constant are proved this way.
 
 ## The bootstrap
 
@@ -140,11 +146,16 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (
   have hnr' : (n : ℝ) + 1 < r := by exact_mod_cast hnr
   have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
   have : (0 : ℝ) ≤ n := n.cast_nonneg
-  obtain ⟨γ, C, hγ, -, -, hDG⟩ :=
+  have hr : 1 < r := by exact_mod_cast (show (1 : ℝ) < r by linarith)
+  have hrn : (Fintype.card (Fin (n + 1)) : ℝ) < 2 * r := by rw [hcard]; linarith
+  have hq : 2 < ((n + 3 : ℝ≥0) : ℝ) := by push_cast; linarith
+  have hqn : (Fintype.card (Fin (n + 1)) : ℝ) < (n + 3 : ℝ≥0) := by rw [hcard]; push_cast; linarith
+  obtain ⟨α₀, hα₀, -, hDG⟩ :=
     exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence (ι := Fin (n + 1))
-      (mu := volume) (lam := lam) (Lam := Lam) (r := r) (q := n + 3)
-      (by exact_mod_cast (show (1 : ℝ) < r by linarith))
-      (by rw [hcard]; linarith) (by push_cast; linarith) (by rw [hcard]; push_cast; linarith)
+      (mu := volume) (lam := lam) (Lam := Lam)
+  obtain ⟨γ, hγ, hγα₀, hγr, hγq⟩ :=
+    exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀ (Nat.cast_nonneg _) hrn hqn
+  obtain ⟨C, -, hDG⟩ := hDG hr hrn hq hqn hγ hγα₀ hγr.le hγq.le
   -- Restrict the equation to the bounded open set `B = S_R`.
   obtain ⟨B, hBdef⟩ : ∃ B : Opens (EuclideanSpace ℝ (Fin (n + 1))),
       (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) = thickening R S :=
@@ -252,17 +263,6 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWi
       (M := ↑(Kx * D ^ ((α : ℝ) - γ) + L * (Cv * D ^ ((γ₀ : ℝ) - γ))) * ρ ^ (γ : ℝ))
   exact ⟨_, h hell haK hGK le_rfl (hf.mono_measure (Measure.restrict_mono hρS le_rfl)) hu' hρ hρS⟩
 
-/-- The exponent conditions `0 < β ≤ 1 - (n + 1) / q` of the `C^{1,β}` estimates force
-`q > n + 1`: the datum `f ∈ L^q` costs `(n + 1) / q < 1` of a derivative. -/
-theorem natCast_add_one_lt_of_le_one_sub_div {β : ℝ} (hβ : 0 < β) {q : ℝ≥0∞} (hq : q ≠ 0)
-    (hβq : β ≤ 1 - ((n : ℝ) + 1) / q.toReal) : (n : ℝ≥0∞) + 1 < q := by
-  rcases eq_or_ne q ⊤ with rfl | hqt
-  · simp
-  · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hqt
-    refine (ENNReal.toReal_lt_toReal (by simp) hqt).1 ?_
-    rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one]
-    exact (div_lt_one hq0).1 (by linarith)
-
 /-- **Interior `C^{1,β}` regularity for quasilinear divergence-form equations.** Let `Ω ⊆ ℝⁿ⁺¹`
 be open and let `A(x, s)` be a field of matrices, uniformly elliptic with constants `λ, Λ` in `x`
 for every `s`, `α`-Hölder in `x` with a constant independent of `s`, and Lipschitz in `s` with a
@@ -297,7 +297,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_of_forall_energyFormH
     (hR : 0 < R) (hRS : thickening R S ⊆ Omega) :
     ∃ C : ℝ≥0, HolderOnWith C β (preciseRepresentative volume (W1p.gradient u)) S := by
   have hα : 0 < α := hβ.trans_le hβα
-  have hqn := natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ)
+  have hqn := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ)
     (zero_lt_two.trans_le hq2).ne' hβq
   -- De Giorgi: `ū` is `γ₀`-Hölder on `S_{R/2}`.
   obtain ⟨γ₀, C₀, hγ₀, h₀⟩ :=
@@ -483,6 +483,31 @@ theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min {ι X
     fun x hx => by
       simpa [Function.comp_def, coe_projIcc] using (lipschitzOnWith_iff_restrict.1 (hAs x hx)).comp
         (LipschitzWith.projIcc (neg_le_self hM))⟩
+
+/-! ### Normalizing the coefficient by its ellipticity constant -/
+
+/-- **Normalizing the coefficient.** If `A(x, s)` is, for `s ∈ T`, uniformly elliptic with
+constants `λ, Λ` on `S`, where `Λ ≤ ratio · λ`, `α`-Hölder in `x ∈ S` with constant `K_x λ` and
+`L λ`-Lipschitz in `s ∈ T`, then `λ⁻¹ A(x, s)` is, for `s ∈ T`, uniformly elliptic with constants
+`1, ratio` on `S`, `α`-Hölder in `x ∈ S` with constant `K_x` and `L`-Lipschitz in `s ∈ T`. The
+quasilinear estimates use this with `T = [-M, M]`. -/
+theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzOnWith_inv_smul_of_le_mul {ι X : Type*}
+    [Fintype ι] [DecidableEq ι] [PseudoMetricSpace X] {S : Set X} {T : Set ℝ}
+    {A : X → ℝ → Matrix ι ι ℝ} {lam : ℝ≥0} {Lam ratio : ℝ} {α Kx L : ℝ≥0}
+    (hratio : Lam ≤ ratio * lam) (hA : ∀ s ∈ T, UniformlyEllipticOn S (fun x => A x s) lam Lam)
+    (hAx : ∀ s ∈ T, HolderOnWith (Kx * lam) α (fun x => matrixBilinearForm (A x s)) S)
+    (hAs : ∀ x ∈ S, LipschitzOnWith (L * lam) (fun s => matrixBilinearForm (A x s)) T) :
+    (∀ s ∈ T, UniformlyEllipticOn S (fun x => (lam : ℝ)⁻¹ • A x s) 1 ratio) ∧
+      (∀ s ∈ T, HolderOnWith Kx α (fun x => matrixBilinearForm ((lam : ℝ)⁻¹ • A x s)) S) ∧
+      ∀ x ∈ S, LipschitzOnWith L (fun s => matrixBilinearForm ((lam : ℝ)⁻¹ • A x s)) T := by
+  -- Multiplying by `λ⁻¹` multiplies the constants `K λ` by `‖λ⁻¹‖₊ = λ⁻¹`, giving at most `K`.
+  have hK : ∀ K : ℝ≥0, K * lam * ‖(lam : ℝ)⁻¹‖₊ ≤ K := fun K => by
+    rw [← NNReal.coe_inv, NNReal.nnNorm_eq, mul_assoc]
+    exact mul_le_of_le_one_right' mul_inv_le_one
+  refine ⟨fun s hs => (hA s hs).inv_smul_of_le_mul hratio, fun s hs => ?_, fun x hx => ?_⟩
+  · exact ((hAx s hs).matrixBilinearForm_const_smul (lam : ℝ)⁻¹).mono_const (hK Kx)
+  · exact holderOnWith_one.1
+      (((hAs x hx).holderOnWith.matrixBilinearForm_const_smul (lam : ℝ)⁻¹).mono_const (hK L))
 
 /-- If `|u| ≤ M` almost everywhere on `Ω`, the energy form of the coefficient `A(x, u)` frozen at
 `u` is unchanged when `A` is truncated to `A(x, max (-M) (min M u))`: a weak solution with one of

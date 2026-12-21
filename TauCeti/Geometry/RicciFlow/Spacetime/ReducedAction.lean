@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.RicciFlow.Spacetime.Product
+public import TauCeti.Geometry.RicciFlow.Spacetime.Product.Basic
 public import TauCeti.Geometry.RicciFlow.ReducedAction.Basic
 
 /-!
@@ -101,6 +101,39 @@ omit [TopologicalSpace M] in
 @[simp]
 theorem productBackwardCurve_snd (T : ℝ) (γ : ℝ → M) (s : ℝ) :
     (productBackwardCurve T γ s).2 = γ s := (rfl)
+
+/-- The horizontal representative of a backward lift is the original spatial velocity
+at every parameter. If the spatial curve is not differentiable, both velocities
+use the zero value of the totalized derivative. -/
+@[simp high]
+theorem productHorizontalEquiv_productHorizontalVelocity_productBackwardCurve
+    (T : ℝ) (γ : ℝ → M) (s : ℝ) :
+    productHorizontalEquiv I (productBackwardCurve T γ s)
+        (productHorizontalVelocity I (productBackwardCurve T γ) s) =
+      curveVelocity I γ s := by
+  have hsnd : Prod.snd ∘ productBackwardCurve T γ = γ :=
+    funext (productBackwardCurve_snd T γ)
+  by_cases hγ : MDifferentiableAt 𝓘(ℝ) I γ s
+  · have hclock : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ) (fun t ↦ T - t) s :=
+      (contMDiff_const.sub contMDiff_id).mdifferentiable (n := 1) one_ne_zero s
+    have hcurve : productBackwardCurve T γ = fun t ↦ (T - t, γ t) :=
+      funext fun t ↦ Prod.ext (productBackwardCurve_fst T γ t) (productBackwardCurve_snd T γ t)
+    have hq : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod I) (productBackwardCurve T γ) s := by
+      rw [hcurve]
+      exact hclock.prodMk hγ
+    rw [productHorizontalEquiv_productHorizontalVelocity_of_mdifferentiableAt hq, hsnd]
+  · have hq : ¬ MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod I) (productBackwardCurve T γ) s :=
+      fun h ↦ hγ (by rw [← hsnd]; exact h.snd)
+    rw [productHorizontalEquiv_productHorizontalVelocity, curveVelocity_apply, curveVelocity_apply,
+      mfderiv_zero_of_not_mdifferentiableAt hq, mfderiv_zero_of_not_mdifferentiableAt hγ]
+    -- The real vector `1` is in the tangent space of the parameter at `s`.
+    -- Give zero evaluation this tangent-space type before applying the projection.
+    rw [show (0 : TangentSpace 𝓘(ℝ) s →L[ℝ]
+      TangentSpace (𝓘(ℝ).prod I) (productBackwardCurve T γ s)) (1 : ℝ) = 0 from
+        zero_apply _]
+    rw [map_zero, Prod.snd_zero]
+    exact (show (0 : TangentSpace 𝓘(ℝ) s →L[ℝ] TangentSpace I (γ s)) (1 : ℝ) = 0 from
+      zero_apply _).symm
 
 omit [TopologicalSpace M] in
 /-- The backward lift of the spatial projection agrees with the path wherever the clock agrees. -/

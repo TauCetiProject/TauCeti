@@ -29,7 +29,7 @@ degree. For such a nonzero scalar `c` with `c - A` invertible, `1 - A / c` is a 
 (`ContinuousLinearMap.isUnit_one_add_neg_inv_smul`). Scaling the identity by a nonzero scalar `c`
 from a group with zero acting on the space, such as complex multiplication on `ℂ` viewed as a
 real-linear map, is invertible (`ContinuousLinearMap.isUnit_smul_id_of_ne_zero`). On a
-topological semifield, `a ↦ a • c` is invertible exactly when `c ≠ 0`
+topological division semiring, `a ↦ a • c` is invertible exactly when `c ≠ 0`
 (`ContinuousLinearMap.isInvertible_toSpanSingleton_iff`).
 
 A one-sided inverse of an invertible map is its inverse
@@ -38,6 +38,10 @@ A one-sided inverse of an invertible map is its inverse
 (`ContinuousLinearMap.isInvertible_comp_iff_of_injective_left`), without any dimension or
 completeness assumption; this is how invertibility of a derivative of a composite passes to
 the factors.
+
+An invertible map is a continuous linear equivalence whose inverse is `ContinuousLinearMap.inverse`
+(`ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv`), so it can be used with API stated for
+continuous linear equivalences, such as Schur complements of block operators.
 
 An endomorphism is invertible exactly when it is a unit of the endomorphism ring
 (`ContinuousLinearMap.isInvertible_iff_isUnit`), and two invertible maps determine a transition
@@ -256,6 +260,38 @@ theorem IsInvertible.eq_inverse_of_comp_eq_id_right (hf : f.IsInvertible)
 
 end OneSided
 
+section ToContinuousLinearEquiv
+
+variable {R M M₂ : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M] [Module R M]
+  [TopologicalSpace M₂] [AddCommMonoid M₂] [Module R M₂] {f : M →L[R] M₂}
+
+/-- An invertible continuous linear map `f` as a continuous linear equivalence, with inverse
+`ContinuousLinearMap.inverse f`. -/
+noncomputable def IsInvertible.toContinuousLinearEquiv (hf : f.IsInvertible) : M ≃L[R] M₂ :=
+  .ofContinuousLinearMap f f.inverse hf.self_comp_inverse hf.inverse_comp_self
+
+@[simp]
+theorem IsInvertible.coe_toContinuousLinearEquiv (hf : f.IsInvertible) :
+    (hf.toContinuousLinearEquiv : M →L[R] M₂) = f :=
+  ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap _ _ _ _
+
+@[simp]
+theorem IsInvertible.toContinuousLinearEquiv_apply (hf : f.IsInvertible) (x : M) :
+    hf.toContinuousLinearEquiv x = f x :=
+  (rfl)
+
+@[simp]
+theorem IsInvertible.coe_toContinuousLinearEquiv_symm (hf : f.IsInvertible) :
+    (hf.toContinuousLinearEquiv.symm : M₂ →L[R] M) = f.inverse := by
+  rw [← inverse_equiv, coe_toContinuousLinearEquiv]
+
+@[simp]
+theorem IsInvertible.toContinuousLinearEquiv_symm_apply (hf : f.IsInvertible) (y : M₂) :
+    hf.toContinuousLinearEquiv.symm y = f.inverse y :=
+  DFunLike.congr_fun hf.coe_toContinuousLinearEquiv_symm y
+
+end ToContinuousLinearEquiv
+
 section Comp
 
 variable {R M₁ M₂ M₃ : Type*} [Semiring R]
@@ -418,10 +454,10 @@ end SMulId
 
 section ToSpanSingleton
 
-variable {𝕜 : Type*} [Semifield 𝕜] [TopologicalSpace 𝕜] [ContinuousMul 𝕜]
+variable {𝕜 : Type*} [DivisionSemiring 𝕜] [TopologicalSpace 𝕜] [ContinuousMul 𝕜]
 
-/-- On a topological semifield, the continuous linear map `a ↦ a • c` is invertible exactly when
-`c ≠ 0`. -/
+/-- On a topological division semiring, the continuous linear map `a ↦ a • c` is invertible
+exactly when `c ≠ 0`. -/
 @[simp]
 theorem isInvertible_toSpanSingleton_iff {c : 𝕜} :
     (toSpanSingleton 𝕜 c).IsInvertible ↔ c ≠ 0 := by
@@ -431,12 +467,18 @@ theorem isInvertible_toSpanSingleton_iff {c : 𝕜} :
     exact not_subsingleton 𝕜 h.1
   all_goals ext; simp [hc]
 
-/-- On a topological semifield, a continuous linear map `𝕜 → 𝕜` is invertible exactly when it is
-nonzero, since it is `a ↦ a • f 1`. -/
+/-- On a topological division semiring, a continuous linear map `𝕜 → 𝕜` is invertible exactly
+when it is nonzero, since it is `a ↦ a • f 1`. -/
 theorem isInvertible_iff_ne_zero {f : 𝕜 →L[𝕜] 𝕜} : f.IsInvertible ↔ f ≠ 0 := by
   have hf : f = toSpanSingleton 𝕜 (f 1) := ext_ring (by simp)
   rw [hf, isInvertible_toSpanSingleton_iff, ← hf]
   exact not_congr ⟨fun h ↦ ext_ring (by simp [h]), fun h ↦ by simp [h]⟩
+
+end ToSpanSingleton
+
+section SMulIdSemifield
+
+variable {𝕜 : Type*} [Semifield 𝕜] [TopologicalSpace 𝕜] [ContinuousMul 𝕜]
 
 /-- On a topological semifield, `c • id` is invertible exactly when `c ≠ 0`. -/
 @[simp]
@@ -445,7 +487,7 @@ theorem isInvertible_smul_id_iff {c : 𝕜} :
   rw [show c • ContinuousLinearMap.id 𝕜 𝕜 = toSpanSingleton 𝕜 c from ext_ring (by simp),
     isInvertible_toSpanSingleton_iff]
 
-end ToSpanSingleton
+end SMulIdSemifield
 
 section ProdMap
 

@@ -92,14 +92,6 @@ namespace TauCeti.PDE
 open Complex InnerProductSpace MeasureTheory Metric Set Filter Topology TopologicalSpace
 open scoped Laplacian Distributions Gradient NNReal Real
 
-/-! ### The functionals `h ↦ Im (h c)` -/
-
-/-- The real-linear functional `h ↦ Im (h c)`, as a continuous linear function of `c`. -/
-private def imMul : ℂ →L[ℝ] ℂ →L[ℝ] ℝ :=
-  ContinuousLinearMap.compL ℝ ℂ ℂ ℝ imCLM ∘L (ContinuousLinearMap.mul ℝ ℂ).flip
-
-private theorem imMul_apply (c h : ℂ) : imMul c h = (h * c).im := rfl
-
 /-! ### The two pieces and their derivatives -/
 
 /-- The piece of the corrector on the closed sector `|im z| ≤ re z`. -/
@@ -110,11 +102,11 @@ private def pieceOut (z : ℂ) : ℝ := -(arg (-z) * (z ^ 2).im) / (4 * π)
 
 /-- The derivative of `pieceIn`. -/
 private def dPieceIn (z : ℂ) : ℂ →L[ℝ] ℝ :=
-  (1 / 2 : ℝ) • reInnerCLM z - (4 * π)⁻¹ • ((z ^ 2).im • imMul z⁻¹ + arg z • imMul (2 * z))
+  (1 / 2 : ℝ) • reInnerCLM z - (4 * π)⁻¹ • ((z ^ 2).im • imMulCLM z⁻¹ + arg z • imMulCLM (2 * z))
 
 /-- The derivative of `pieceOut`. -/
 private def dPieceOut (z : ℂ) : ℂ →L[ℝ] ℝ :=
-  -((4 * π)⁻¹ • ((z ^ 2).im • imMul z⁻¹ + arg (-z) • imMul (2 * z)))
+  -((4 * π)⁻¹ • ((z ^ 2).im • imMulCLM z⁻¹ + arg (-z) • imMulCLM (2 * z)))
 
 @[simp] private theorem dPieceIn_zero : dPieceIn 0 = 0 := by
   ext h
@@ -125,23 +117,17 @@ private def dPieceOut (z : ℂ) : ℂ →L[ℝ] ℝ :=
   simp [dPieceOut]
 
 private theorem hasFDerivAt_im_sq (z : ℂ) :
-    HasFDerivAt (fun w : ℂ ↦ (w ^ 2).im) (imMul (2 * z)) z := by
+    HasFDerivAt (fun w : ℂ ↦ (w ^ 2).im) (imMulCLM (2 * z)) z := by
   refine (imCLM.hasFDerivAt.comp z
     ((hasDerivAt_pow 2 z).hasFDerivAt.restrictScalars ℝ)).congr_fderiv ?_
   ext h
-  simp [imMul_apply]
-
-private theorem hasFDerivAt_arg {z : ℂ} (hz : z ∈ slitPlane) :
-    HasFDerivAt (fun w : ℂ ↦ arg w) (imMul z⁻¹) z := by
-  refine ((hasDerivAt_id z).hasFDerivAt_arg hz).congr_fderiv ?_
-  ext h
-  simp [imMul_apply]
+  simp
 
 private theorem hasFDerivAt_arg_neg {z : ℂ} (hz : -z ∈ slitPlane) :
-    HasFDerivAt (fun w : ℂ ↦ arg (-w)) (imMul z⁻¹) z := by
+    HasFDerivAt (fun w : ℂ ↦ arg (-w)) (imMulCLM z⁻¹) z := by
   refine ((hasDerivAt_neg z).hasFDerivAt_arg hz).congr_fderiv ?_
   ext h
-  simp [imMul_apply, div_neg, neg_div]
+  simp [div_neg, neg_div]
 
 private theorem hasFDerivAt_pieceIn {z : ℂ} (hz : z ∈ slitPlane) :
     HasFDerivAt pieceIn (dPieceIn z) z := by
@@ -174,11 +160,11 @@ private theorem hasFDerivAt_pieceOut {z : ℂ} (hz : -z ∈ slitPlane) :
 /-! ### Second derivatives -/
 
 /-- The second derivative of `w ↦ θ(w) Im (w²)` at `z`, where the angle `θ` has derivative
-`imMul z⁻¹` and value `θ` at `z`. Both pieces use it, with `θ = arg z` and `θ = arg (-z)`. -/
+`imMulCLM z⁻¹` and value `θ` at `z`. Both pieces use it, with `θ = arg z` and `θ = arg (-z)`. -/
 private def d2Terms (θ : ℝ) (z : ℂ) : ℂ →L[ℝ] ℂ →L[ℝ] ℝ :=
-  (z ^ 2).im • (imMul ∘L (ContinuousLinearMap.toSpanSingleton ℂ (-(z ^ 2)⁻¹)).restrictScalars ℝ)
-    + (imMul (2 * z)).smulRight (imMul z⁻¹)
-    + (θ • (2 : ℝ) • imMul + (imMul z⁻¹).smulRight (imMul (2 * z)))
+  (z ^ 2).im • (imMulCLM ∘L (ContinuousLinearMap.toSpanSingleton ℂ (-(z ^ 2)⁻¹)).restrictScalars ℝ)
+    + (imMulCLM (2 * z)).smulRight (imMulCLM z⁻¹)
+    + (θ • (2 : ℝ) • imMulCLM + (imMulCLM z⁻¹).smulRight (imMulCLM (2 * z)))
 
 /-- The second derivative of `pieceIn`. -/
 private def d2PieceIn (z : ℂ) : ℂ →L[ℝ] ℂ →L[ℝ] ℝ :=
@@ -193,7 +179,7 @@ private theorem d2Terms_apply (θ : ℝ) (z k h : ℂ) : d2Terms θ z k h =
       + (θ * (h * (2 * k)).im + (k * z⁻¹).im * (h * (2 * z)).im) := by
   simp only [d2Terms, add_apply, smul_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply,
-    ContinuousLinearMap.smulRight_apply, imMul_apply, smul_eq_mul, mul_im, mul_re, re_ofNat,
+    ContinuousLinearMap.smulRight_apply, imMulCLM_apply, smul_eq_mul, mul_im, mul_re, re_ofNat,
     im_ofNat]
   ring
 
@@ -208,24 +194,24 @@ private theorem d2PieceOut_apply (z k h : ℂ) :
     d2PieceOut z k h = -((4 * π)⁻¹ * d2Terms (arg (-z)) z k h) := by
   simp [d2PieceOut]
 
-private theorem hasFDerivAt_imMul_inv {z : ℂ} (hz : z ≠ 0) :
-    HasFDerivAt (fun w : ℂ ↦ imMul w⁻¹)
-      (imMul ∘L (ContinuousLinearMap.toSpanSingleton ℂ (-(z ^ 2)⁻¹)).restrictScalars ℝ) z :=
-  imMul.hasFDerivAt.comp z ((hasDerivAt_inv hz).hasFDerivAt.restrictScalars ℝ)
+private theorem hasFDerivAt_imMulCLM_inv {z : ℂ} (hz : z ≠ 0) :
+    HasFDerivAt (fun w : ℂ ↦ imMulCLM w⁻¹)
+      (imMulCLM ∘L (ContinuousLinearMap.toSpanSingleton ℂ (-(z ^ 2)⁻¹)).restrictScalars ℝ) z :=
+  imMulCLM.hasFDerivAt.comp z ((hasDerivAt_inv hz).hasFDerivAt.restrictScalars ℝ)
 
-private theorem hasFDerivAt_imMul_two_mul (z : ℂ) :
-    HasFDerivAt (fun w : ℂ ↦ imMul (2 * w)) ((2 : ℝ) • imMul) z := by
-  have e : (fun w : ℂ ↦ imMul (2 * w)) = fun w ↦ (2 : ℝ) • imMul w := by
+private theorem hasFDerivAt_imMulCLM_two_mul (z : ℂ) :
+    HasFDerivAt (fun w : ℂ ↦ imMulCLM (2 * w)) ((2 : ℝ) • imMulCLM) z := by
+  have e : (fun w : ℂ ↦ imMulCLM (2 * w)) = fun w ↦ (2 : ℝ) • imMulCLM w := by
     funext w
     rw [← map_smul, real_smul, ofReal_ofNat]
   rw [e]
-  exact imMul.hasFDerivAt.const_smul (2 : ℝ)
+  exact imMulCLM.hasFDerivAt.const_smul (2 : ℝ)
 
 private theorem hasFDerivAt_dPieceIn {z : ℂ} (hz : z ∈ slitPlane) :
     HasFDerivAt dPieceIn (d2PieceIn z) z := by
   have h := (reInnerCLM.hasFDerivAt (x := z)).const_smul (1 / 2 : ℝ) |>.sub
-    ((((hasFDerivAt_im_sq z).smul (hasFDerivAt_imMul_inv (slitPlane_ne_zero hz))).add
-      ((hasFDerivAt_arg hz).smul (hasFDerivAt_imMul_two_mul z))).const_smul (4 * π)⁻¹)
+    ((((hasFDerivAt_im_sq z).smul (hasFDerivAt_imMulCLM_inv (slitPlane_ne_zero hz))).add
+      ((hasFDerivAt_arg hz).smul (hasFDerivAt_imMulCLM_two_mul z))).const_smul (4 * π)⁻¹)
   refine h.congr_fderiv ?_
   ext k h
   simp [d2PieceIn, d2Terms]
@@ -233,8 +219,8 @@ private theorem hasFDerivAt_dPieceIn {z : ℂ} (hz : z ∈ slitPlane) :
 private theorem hasFDerivAt_dPieceOut {z : ℂ} (hz : -z ∈ slitPlane) :
     HasFDerivAt dPieceOut (d2PieceOut z) z := by
   have hz0 : z ≠ 0 := fun h ↦ slitPlane_ne_zero hz (by simp [h])
-  have h := ((((hasFDerivAt_im_sq z).smul (hasFDerivAt_imMul_inv hz0)).add
-      ((hasFDerivAt_arg_neg hz).smul (hasFDerivAt_imMul_two_mul z))).const_smul (4 * π)⁻¹).neg
+  have h := ((((hasFDerivAt_im_sq z).smul (hasFDerivAt_imMulCLM_inv hz0)).add
+      ((hasFDerivAt_arg_neg hz).smul (hasFDerivAt_imMulCLM_two_mul z))).const_smul (4 * π)⁻¹).neg
   refine h.congr_fderiv ?_
   ext k h
   simp [d2PieceOut, d2Terms]
@@ -377,8 +363,8 @@ private theorem dPieceIn_eq_dPieceOut {z : ℂ} (hz : |z.im| = z.re) : dPieceIn 
   have h₂ := arg_sub_arg_neg_mul_abs_im z
   ext h
   simp only [dPieceIn, dPieceOut, sub_apply, smul_apply, add_apply, neg_apply, smul_eq_mul,
-    reInnerCLM_apply, RCLike.inner_apply, imMul_apply, mul_re, mul_im, conj_re, conj_im, re_ofNat,
-    im_ofNat, ← hz]
+    reInnerCLM_apply, RCLike.inner_apply, imMulCLM_apply, mul_re, mul_im, conj_re, conj_im,
+    re_ofNat, im_ofNat, ← hz]
   field_simp
   linear_combination (-4 * h.re) * h₁ - 4 * h.im * h₂
 
@@ -535,7 +521,7 @@ private theorem abs_d_terms_le {θ : ℝ} (hθ : |θ| ≤ π) (z h : ℂ) :
 private theorem norm_dPieceIn_apply_le (z h : ℂ) : |dPieceIn z h| ≤ 2 * ‖z‖ * ‖h‖ := by
   have hd := abs_d_terms_le (abs_arg_le_pi z) z h
   have hI : |re (inner ℂ z h)| ≤ ‖z‖ * ‖h‖ := (abs_re_le_norm _).trans (norm_inner_le_norm z h)
-  simp only [dPieceIn, sub_apply, smul_apply, add_apply, reInnerCLM_apply, imMul_apply,
+  simp only [dPieceIn, sub_apply, smul_apply, add_apply, reInnerCLM_apply, imMulCLM_apply,
     smul_eq_mul]
   refine (abs_sub _ _).trans ?_
   rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
@@ -543,7 +529,7 @@ private theorem norm_dPieceIn_apply_le (z h : ℂ) : |dPieceIn z h| ≤ 2 * ‖z
 
 private theorem norm_dPieceOut_apply_le (z h : ℂ) : |dPieceOut z h| ≤ 2 * ‖z‖ * ‖h‖ := by
   have hd := abs_d_terms_le (abs_arg_le_pi (-z)) z h
-  simp only [dPieceOut, neg_apply, smul_apply, add_apply, imMul_apply, smul_eq_mul, abs_neg]
+  simp only [dPieceOut, neg_apply, smul_apply, add_apply, imMulCLM_apply, smul_eq_mul, abs_neg]
   nlinarith [mul_nonneg (norm_nonneg z) (norm_nonneg h)]
 
 /-- Away from the edges of the sector, `dCorrector` is differentiable with derivative

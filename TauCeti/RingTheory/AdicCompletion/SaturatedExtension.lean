@@ -91,7 +91,7 @@ theorem ext_of_comp_eq_of_saturated_dense {r : S} [IsHausdorff (Ideal.span {r}) 
       exact sub_eq_zero.mpr ha)
   ext x
   have hx := DFunLike.congr_fun h0 x
-  simp only [LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply, AddMonoidHom.zero_apply] at hx
+  simp only [LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply, zero_apply] at hx
   exact sub_eq_zero.mp hx
 
 /-- If `C` is `(r)`-adically complete and `r`-torsion-free, the `r`-saturation of `i(A)` is dense
@@ -176,7 +176,7 @@ theorem eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense {r : S} (lM :
       Function.Semiconj.iterate_right (f := H) (ga := (r • ·)) (gb := (r • ·)) hH_smul d x
   have h0 : (⟨r ^ d, (Submonoid.mem_powers_iff _ _).mpr ⟨d, rfl⟩⟩ : Submonoid.powers r) •
       H x = 0 := by
-    rw [Submonoid.smul_def, ← hH_pow, hx, ← hH₀_map, hH₀, AddMonoidHom.zero_apply, map_zero]
+    rw [Submonoid.smul_def, ← hH_pow, hx, ← hH₀_map, hH₀, zero_apply, map_zero]
   exact smul_injective (S := .powers r) lC _ (h0.trans (smul_zero _).symm)
 
 /-- Additive density vanishing for a natural-number localization scalar `n : ℕ`: if `C` is
@@ -218,7 +218,7 @@ theorem ext_of_comp_eq_of_saturated_dense {r : S} (lM : M →ₗ[S] Mᵣ) (lC : 
       exact sub_eq_zero.mpr ha)
   ext x
   have hx := DFunLike.congr_fun h0 x
-  simp only [LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply, AddMonoidHom.zero_apply] at hx
+  simp only [LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply, zero_apply] at hx
   exact sub_eq_zero.mp hx
 
 /-- Under the hypotheses of `TauCeti.existsUnique_linearMap_comp_eq_of_saturated_dense`, `g` extends

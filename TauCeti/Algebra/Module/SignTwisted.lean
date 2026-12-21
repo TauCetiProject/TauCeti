@@ -226,7 +226,7 @@ theorem mul_mem_signTwisted {S : Type*} [Ring S] [Module R S] {χ' : G →+ ZMod
     (hf : f ∈ signTwisted R j χ) (hv : v ∈ signTwisted R j χ') :
     f * v ∈ signTwisted R j (χ + χ') := by
   intro g z
-  simp only [Pi.mul_apply, hf g z, hv g z, AddMonoidHom.add_apply, uzpow_add, Units.smul_def,
+  simp only [Pi.mul_apply, hf g z, hv g z, add_apply, uzpow_add, Units.smul_def,
     smul_mul_smul_comm, mul_smul]
 
 /-- **Inverses of twisted maps.** The pointwise inverse of a map twisted by `χ` is twisted by `χ`,
@@ -360,7 +360,7 @@ theorem disjoint_signTwisted_add {ι : G →+ ZMod 2} (hι : ι ≠ 0) :
   obtain ⟨g₀, hg₀⟩ := ι.exists_eq_one_of_ne_zero hι
   funext z
   have h := (h₁ g₀ z).symm.trans (h₂ g₀ z)
-  rw [AddMonoidHom.add_apply, hg₀, neg_one_uzpow_add_one, Units.neg_smul] at h
+  rw [add_apply, hg₀, neg_one_uzpow_add_one, Units.neg_smul] at h
   have := eq_zero_of_eq_neg_of_invertible_two (R := R) h
   rwa [smul_eq_zero_iff_eq] at this
 
@@ -398,7 +398,7 @@ theorem signTwisted_domRestrict_ker_inf_eq_sup {ι : G →+ ZMod 2} {S : Submodu
     have h₂ : v - s • w ∈ signTwisted R j (χ + ι) :=
       mem_signTwisted_of_mem_signTwisted_domRestrict_ker (χ := χ + ι) hg₀
         (by rw [AddMonoidHom.domRestrict_ker_add_self]; exact sub_mem hv hsw) fun z ↦ by
-        rw [AddMonoidHom.add_apply, hg₀, neg_one_uzpow_add_one]
+        rw [add_apply, hg₀, neg_one_uzpow_add_one]
         simp only [Pi.sub_apply, Pi.smul_apply, ← hs, hvw, hww, smul_sub, smul_smul, neg_mul,
           Int.units_mul_self, Units.neg_smul, one_smul, sub_neg_eq_add, neg_add_eq_sub]
     have hv₂ : v = ⅟(2 : R) • (v + s • w) + ⅟(2 : R) • (v - s • w) := by
@@ -442,7 +442,7 @@ theorem signTwisted_zero_domRestrict_ker_domRestrict_ker_inf_eq_bot_iff {ι κ :
     (j := j.domRestrict ι.ker) fun g ↦ hS g
   have hz₀ : (0 : G →+ ZMod 2).domRestrict ι.ker = 0 := by ext; simp
   have hz : (0 : ι.ker →+ ZMod 2).domRestrict (κ.domRestrict ι.ker).ker = 0 := by
-    ext; simp only [AddMonoidHom.domRestrict_apply, AddMonoidHom.zero_apply]
+    ext; simp only [AddMonoidHom.domRestrict_apply, zero_apply]
   rw [zero_add, hz₀] at h₀
   rw [zero_add, hz] at h
   rw [h, h₀, signTwisted_domRestrict_ker_inf_eq_bot_iff hS, and_assoc]
@@ -623,12 +623,8 @@ private theorem natCast_finrank_signTwisted_domRestrict_ker_inf {S : Submodule K
   · obtain ⟨χ, rfl⟩ := hψ
     have hset : {χ' : G →+ ZMod 2 | χ'.domRestrict ι.ker = χ.domRestrict ι.ker} = {χ, χ + ι} := by
       ext χ'
-      have hsub : χ'.domRestrict ι.ker = χ.domRestrict ι.ker ↔
-          (χ' - χ).domRestrict ι.ker = 0 := by
-        rw [← sub_eq_zero]
-        exact Iff.of_eq (congrArg (· = 0) (by ext; simp))
-      simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, hsub,
-        AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι, sub_eq_iff_eq_add', add_zero]
+      rw [Set.mem_ofPred_eq, AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two hι,
+        Set.mem_insert_iff, Set.mem_singleton_iff]
     have hne : χ ≠ χ + ι := fun h ↦ hι (by simpa using h)
     -- The two summands lie in the maps twisted along `ker ι`, so they are finite-dimensional.
     have h₁ : signTwisted K j χ ⊓ S ≤

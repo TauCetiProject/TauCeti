@@ -78,7 +78,7 @@ open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {B : Puncture → ℝ}
+  [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {B : Puncture → ℝ}
 
 /-- The core-perturbed datum `K + δ`, as a one-form on `ℂ` with components `K_s + δ_s` and
 `K_t + δ_t`, satisfies the hypotheses of the energy identity for data cylindrical on the ends: it
@@ -124,13 +124,8 @@ private theorem IsNondegenerate.pairOfPantsPerturbation_add_aux
     simp [hKdef]
   refine ⟨hKs, hKt, fun w y ↦ ?_, fun q w y hw ↦ ?_, ?_, fun q ↦ ?_⟩
   · -- The datum is `C¹` on `S × M`.
-    have he : ContMDiff (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) 1
-        (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2)) :=
-      (Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
     subst hKdef
-    exact (contMDiffAt_pairOfPantsPerturbation hH hHs w y).add
-      (((hδs.comp he).contMDiffAt.smul contMDiffAt_const).add
-        ((hδt.comp he).contMDiffAt.smul contMDiffAt_const))
+    exact contMDiffAt_pairOfPantsPerturbation_add hH hHs hδs hδt w y
   · -- Beyond the height `2` on each end the core perturbation vanishes, so `K + δ` is `H_q dt`.
     rw [hKdef]
     exact pairOfPantsPerturbation_add_eq_smul_endAngularForm (fun z hz ↦ hcore z (hDU hz) q) hs ht

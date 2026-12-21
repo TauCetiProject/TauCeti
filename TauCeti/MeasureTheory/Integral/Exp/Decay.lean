@@ -8,12 +8,15 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Basic.Real.Sign
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
+import TauCeti.Basic.Real.Sign
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.SchurTest
@@ -41,6 +44,8 @@ inclusion.
 * `TauCeti.integrableOn_pow_mul_exp_neg_mul_Ioi`: integrability on `(0, ∞)`.
 * `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_rpow`: integrability of
   `t ^ q * exp (a * t - b * t ^ p)` on `(0, ∞)` when `1 < p`, `-1 < q`, and `0 < b`.
+* `TauCeti.integrableOn_exp_neg_mul_mul_rpow_mul_one_add_rpow`: integrability of
+  `exp (-(b * t)) * t ^ s * (1 + t) ^ m` on `(0, ∞)` when `0 < b` and `-1 < s`, for every real `m`.
 * `TauCeti.integral_pow_mul_exp_neg_mul_Ioi`: evaluation in terms of a factorial.
 * `TauCeti.lintegral_ofReal_exp_neg_mul_mul_lintegral`: an iterated exponential integral is a
   Stieltjes-kernel integral.
@@ -53,10 +58,15 @@ inclusion.
   `TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi_of_pos`: `x ↦ x ^ s * exp (a * x)` is not
   integrable on `(c, ∞)` for any `c : ℝ` when `0 < a`, and for `0 < c` is integrable on `(c, ∞)`
   precisely when `a < 0`, or `a = 0` and `s < -1`.
+* `TauCeti.integrable_exp_neg_mul_pow_four_add_mul_sq_iff`: the quartic weight
+  `exp (-λ x⁴ + b x²)` is integrable on `ℝ` exactly when `0 < λ`, or `λ = 0` and `b < 0`;
+  `TauCeti.integrable_exp_neg_mul_pow_four_add_mul_sq` is the case `0 < λ`.
 * `TauCeti.integrable_exp_neg_mul_abs`: `exp (-(a * |·|))` is integrable when `0 < a`.
-* `TauCeti.memLp_exp_neg_mul_abs`: it lies in every `Lᵖ`.
-* `TauCeti.memLp_exp_neg_mul_Ioi`: the decaying exponential `exp (-a t)` lies in every `Lᵖ` of a
-  right half-line.
+* `TauCeti.integrable_sign_mul_exp_neg_mul_abs`: so is the odd two-sided exponential
+  `sign · exp (-(a * |·|))`.
+* `TauCeti.memLp_exp_neg_mul_abs`: it lies in every `Lᵖ` with `p ≠ 0`.
+* `TauCeti.memLp_exp_neg_mul_Ioi`: the decaying exponential `exp (-a t)` lies in every `Lᵖ`,
+  `p ≠ 0`, of a right half-line.
 * `TauCeti.integral_exp_neg_mul_abs`: its integral is `2 / a`.
 * `TauCeti.lintegral_ofReal_mul_exp_neg_mul_abs`: the same evaluation as a lower Lebesgue integral
   of `c * exp (-(a * |·|))`.
@@ -71,7 +81,7 @@ inclusion.
   the polynomial–exponential decay bound `‖g y‖ ≤ C (1 + |y|) ^ R e^{-α |y|}` almost everywhere.
 * `TauCeti.integrable_exp_neg_mul_norm`: `exp (-(a * ‖·‖))` is integrable on a finite-dimensional
   space when `0 < a`.
-* `TauCeti.memLp_exp_neg_mul_norm`: it lies in every `Lᵖ`.
+* `TauCeti.memLp_exp_neg_mul_norm`: it lies in every `Lᵖ` with `p ≠ 0`.
 * `Continuous.memLp_of_isBigO_exp_neg_mul_norm`: so does every continuous function which is
   `O(exp (-(a * ‖·‖)))` at infinity.
 * `TauCeti.integral_norm_mul_norm_le_mul_exp_neg_mul_norm`: two functions decaying
@@ -169,6 +179,34 @@ theorem integrableOn_rpow_mul_exp_mul_sub_mul_rpow {p q b : ℝ} (hp : 1 < p) (h
   gcongr
   linarith
 
+/-- The weight `exp (-(b * t)) * t ^ s * (1 + t) ^ m` is integrable on `(0, ∞)` for `0 < b`,
+`-1 < s` and every real `m`. -/
+theorem integrableOn_exp_neg_mul_mul_rpow_mul_one_add_rpow {b s : ℝ} (hb : 0 < b) (hs : -1 < s)
+    (m : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ Real.exp (-(b * t)) * t ^ s * (1 + t) ^ m) (Ioi 0) := by
+  have hint {q : ℝ} (hq : -1 < q) :
+      IntegrableOn (fun t : ℝ ↦ t ^ q * Real.exp (-(b * t))) (Ioi 0) := by
+    simpa only [Real.rpow_one, neg_mul] using
+      integrableOn_rpow_mul_exp_neg_mul_rpow hq one_pos hb
+  have hM : 0 ≤ max 0 m := le_max_left 0 m
+  refine (((hint hs).add (hint (by linarith : -1 < s + max 0 m))).const_mul
+    (2 ^ max 0 m)).mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+  have hle : (1 + t) ^ m ≤ 2 ^ max 0 m * (1 + t ^ max 0 m) := by
+    refine (Real.rpow_le_rpow_of_exponent_le (by linarith) (le_max_right 0 m)).trans ?_
+    have h2 : (0 : ℝ) < 2 ^ max 0 m := by positivity
+    have htm := Real.rpow_nonneg ht.le (max 0 m)
+    rcases le_total t 1 with ht1 | ht1
+    · have := Real.rpow_le_rpow (by positivity) (by linarith : 1 + t ≤ 2) hM
+      nlinarith
+    · have := Real.rpow_le_rpow (by positivity) (by linarith : 1 + t ≤ 2 * t) hM
+      rw [Real.mul_rpow zero_le_two ht.le] at this
+      nlinarith
+  rw [Real.norm_of_nonneg (by positivity), Pi.add_apply, Real.rpow_add ht]
+  calc Real.exp (-(b * t)) * t ^ s * (1 + t) ^ m
+      ≤ Real.exp (-(b * t)) * t ^ s * (2 ^ max 0 m * (1 + t ^ max 0 m)) := by gcongr
+    _ = _ := by ring
+
 /-- The integral of a natural power times an exponentially decaying factor on `(0, ∞)`. -/
 theorem integral_pow_mul_exp_neg_mul_Ioi (n : ℕ) {a : ℝ} (ha : 0 < a) :
     ∫ t : ℝ in Set.Ioi 0, t ^ n * Real.exp (-(a * t)) = n.factorial / a ^ (n + 1) := by
@@ -238,17 +276,15 @@ theorem integrable_exp_neg_mul_norm {E : Type*} [NormedAddCommGroup E] [NormedSp
   · refine (integrable_fun_norm_addHaar μ (f := fun t ↦ Real.exp (-(a * t)))).mpr ?_
     simpa only [smul_eq_mul] using integrableOn_pow_mul_exp_neg_mul_Ioi _ ha
 
-/-- The radial exponential `exp (-a ‖x‖)` lies in every `Lᵖ` for every additive Haar measure on a
-finite-dimensional real normed space, when `0 < a`: its `p`-th power is the radial exponential
-with rate `p a`. -/
+/-- The radial exponential `exp (-a ‖x‖)` lies in every `Lᵖ`, `p ≠ 0`, for every additive Haar
+measure on a finite-dimensional real normed space, when `0 < a`: its `p`-th power is the radial
+exponential with rate `p a`. -/
 theorem memLp_exp_neg_mul_norm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
-    [μ.IsAddHaarMeasure] {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞) :
+    [μ.IsAddHaarMeasure] {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞) (hp0 : p ≠ 0) :
     MemLp (fun x : E ↦ Real.exp (-(a * ‖x‖))) p μ := by
   have hm : AEStronglyMeasurable (fun x : E ↦ Real.exp (-(a * ‖x‖))) μ :=
     (by fun_prop : Continuous fun x : E ↦ Real.exp (-(a * ‖x‖))).aestronglyMeasurable
-  rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm
   rcases eq_or_ne p ∞ with rfl | hptop
   · refine memLp_top_of_bound hm 1 (.of_forall fun x ↦ ?_)
     rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_one_iff, neg_nonpos]
@@ -261,17 +297,17 @@ theorem memLp_exp_neg_mul_norm {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     ring_nf
 
 /-- A continuous function which is `O(exp (-a ‖x‖))` at infinity, for some `0 < a`, lies in every
-`Lᵖ` for every additive Haar measure on a finite-dimensional real normed space. -/
+`Lᵖ`, `p ≠ 0`, for every additive Haar measure on a finite-dimensional real normed space. -/
 theorem _root_.Continuous.memLp_of_isBigO_exp_neg_mul_norm {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F] {f : E → F}
     (hf : Continuous f) {a : ℝ} (ha : 0 < a)
-    (hdec : f =O[Filter.cocompact E] fun x ↦ Real.exp (-(a * ‖x‖))) (p : ℝ≥0∞) :
+    (hdec : f =O[Filter.cocompact E] fun x ↦ Real.exp (-(a * ‖x‖))) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp f p μ := by
   obtain ⟨C, hC⟩ := hdec.bound
   obtain ⟨K, hK⟩ := exists_forall_le_mul_exp_of_eventually_le hf.norm
     (hC.mono fun x hx ↦ by rwa [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] at hx)
-  refine ((memLp_exp_neg_mul_norm μ ha p).const_mul K).of_le hf.aestronglyMeasurable
+  refine ((memLp_exp_neg_mul_norm μ ha p hp).const_mul K).of_le hf.aestronglyMeasurable
     (.of_forall fun x ↦ (hK x).trans ?_)
   rw [Real.norm_eq_abs]
   exact le_abs_self _
@@ -439,13 +475,19 @@ theorem integrable_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) :
   simpa only [neg_mul] using MeasureTheory.integrable_comp_abs
     (integrableOn_exp_mul_Ioi (a := -a) (by linarith) 0)
 
-/-- The two-sided exponential lies in every `Lᵖ` space of the line when `0 < a`. -/
-theorem memLp_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞) :
+/-- The odd two-sided exponential `x ↦ sign x * exp (-(a * |x|))` is integrable for `0 < a`. -/
+theorem integrable_sign_mul_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) :
+    Integrable (fun x : ℝ ↦ Real.sign x * Real.exp (-(a * |x|))) := by
+  refine (integrable_exp_neg_mul_abs ha).mono'
+    (measurable_real_sign.aestronglyMeasurable.mul (by fun_prop)) (.of_forall fun x ↦ ?_)
+  rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
+  exact mul_le_of_le_one_left (Real.exp_pos _).le (Real.abs_sign_le_one x)
+
+/-- The two-sided exponential lies in every `Lᵖ` space, `p ≠ 0`, of the line when `0 < a`. -/
+theorem memLp_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞) (hp0 : p ≠ 0) :
     MemLp (fun x : ℝ ↦ Real.exp (-(a * |x|))) p := by
   have hm : AEStronglyMeasurable (fun x : ℝ ↦ Real.exp (-(a * |x|))) :=
     (by fun_prop : Continuous fun x : ℝ ↦ Real.exp (-(a * |x|))).aestronglyMeasurable
-  rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm
   rcases eq_or_ne p ∞ with rfl | hptop
   · refine memLp_top_of_bound hm 1 (.of_forall fun x ↦ ?_)
     rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff, neg_nonpos]
@@ -457,14 +499,12 @@ theorem memLp_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞) :
   congr 1
   ring
 
-/-- The decaying exponential `exp (-a t)` lies in every `Lᵖ` space of a right half-line
+/-- The decaying exponential `exp (-a t)` lies in every `Lᵖ` space, `p ≠ 0`, of a right half-line
 `(c, ∞)` when `0 < a`. -/
-theorem memLp_exp_neg_mul_Ioi {a : ℝ} (ha : 0 < a) (c : ℝ) (p : ℝ≥0∞) :
+theorem memLp_exp_neg_mul_Ioi {a : ℝ} (ha : 0 < a) (c : ℝ) (p : ℝ≥0∞) (hp0 : p ≠ 0) :
     MemLp (fun t : ℝ ↦ Real.exp (-a * t)) p (volume.restrict (Ioi c)) := by
   have hm : AEStronglyMeasurable (fun t : ℝ ↦ Real.exp (-a * t)) (volume.restrict (Ioi c)) :=
     (by fun_prop : Continuous fun t : ℝ ↦ Real.exp (-a * t)).aestronglyMeasurable
-  rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm
   rcases eq_or_ne p ∞ with rfl | hptop
   · refine memLp_top_of_bound hm (Real.exp (-a * c)) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
@@ -647,6 +687,55 @@ theorem integrableOn_exp_mul_Iic_iff {a c : ℝ} :
   simpa only [Function.comp_def, neg_preimage, neg_Iio, neg_neg, mul_neg, neg_mul,
     neg_lt_zero] using (integrableOn_exp_mul_Ioi_iff (a := -a) (c := -c))
 
+/-- The weight `exp (-λ φ⁴ + b φ²)` is Lebesgue integrable for `λ > 0`, since
+`-λ φ⁴ + b φ² ≤ (b + 1)² / (4 λ) - φ²`. -/
+theorem integrable_exp_neg_mul_pow_four_add_mul_sq {lam : ℝ} (hlam : 0 < lam) (b : ℝ) :
+    Integrable fun φ : ℝ ↦ Real.exp (-lam * φ ^ 4 + b * φ ^ 2) := by
+  refine ((integrable_exp_neg_mul_sq one_pos).const_mul
+    (Real.exp ((b + 1) ^ 2 / (4 * lam)))).mono' (by fun_prop) (ae_of_all _ fun φ ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add, Real.exp_le_exp]
+  have key : (b + 1) ^ 2 / (4 * lam) + -1 * φ ^ 2 - (-lam * φ ^ 4 + b * φ ^ 2) =
+      (2 * lam * φ ^ 2 - (b + 1)) ^ 2 / (4 * lam) := by
+    field_simp
+    ring
+  have : 0 ≤ (2 * lam * φ ^ 2 - (b + 1)) ^ 2 / (4 * lam) := by positivity
+  linarith
+
+/-- For `λ < 0`, and for `λ = 0` and `b ≥ 0`, the exponent `-λ φ⁴ + b φ²` is eventually
+nonnegative as `φ → ∞`. -/
+private theorem eventually_nonneg_neg_mul_pow_four_add_mul_sq {lam b : ℝ} (hlam : lam ≤ 0)
+    (hb : lam = 0 → 0 ≤ b) : ∀ᶠ φ in atTop, 0 ≤ -lam * φ ^ 4 + b * φ ^ 2 := by
+  rcases hlam.lt_or_eq with hlam | rfl
+  · -- For `φ ≥ |b| / (-λ) + 1 ≥ 1`, `-λ φ² ≥ -λ φ ≥ |b| ≥ -b`.
+    filter_upwards [eventually_ge_atTop (|b| / -lam + 1)] with φ hφ
+    have hl : 0 < -lam := neg_pos.mpr hlam
+    have hR : -lam * (|b| / -lam + 1) = |b| + -lam := by
+      rw [mul_add, mul_div_cancel₀ _ hl.ne', mul_one]
+    have h1 : 1 ≤ φ := by linarith [div_nonneg (abs_nonneg b) hl.le]
+    have h2 : |b| + -lam ≤ -lam * φ := hR ▸ mul_le_mul_of_nonneg_left hφ hl.le
+    have h3 : -lam * φ ≤ -lam * φ ^ 2 := mul_le_mul_of_nonneg_left (by nlinarith) hl.le
+    have h4 : 0 ≤ -lam * φ ^ 2 + b := by linarith [neg_abs_le b]
+    rw [show -lam * φ ^ 4 + b * φ ^ 2 = (-lam * φ ^ 2 + b) * φ ^ 2 by ring]
+    exact mul_nonneg h4 (sq_nonneg φ)
+  · exact Eventually.of_forall fun φ ↦ by simpa using mul_nonneg (hb rfl) (sq_nonneg φ)
+
+/-- The weight `exp (-λ φ⁴ + b φ²)` is Lebesgue integrable exactly when `0 < λ`, or `λ = 0` and
+`b < 0`. -/
+theorem integrable_exp_neg_mul_pow_four_add_mul_sq_iff {lam b : ℝ} :
+    (Integrable fun φ : ℝ ↦ Real.exp (-lam * φ ^ 4 + b * φ ^ 2)) ↔ 0 < lam ∨ lam = 0 ∧ b < 0 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_contra! hcon
+    obtain ⟨R, hR⟩ := eventually_atTop.mp (eventually_nonneg_neg_mul_pow_four_add_mul_sq
+      hcon.1 hcon.2)
+    -- Beyond `R` the weight is at least `1`, which is not integrable on `[R, ∞)`.
+    have h1 : IntegrableOn (fun _ : ℝ ↦ (1 : ℝ)) (Ici R) :=
+      h.integrableOn.mono' (by fun_prop) ((ae_restrict_iff' measurableSet_Ici).mpr
+        (ae_of_all _ fun φ hφ ↦ by simpa using Real.one_le_exp (hR φ hφ)))
+    simp [integrableOn_const_iff] at h1
+  · rintro (hlam | ⟨rfl, hb⟩)
+    · exact integrable_exp_neg_mul_pow_four_add_mul_sq hlam b
+    · simpa using integrable_exp_neg_mul_sq (neg_pos.mpr hb)
+
 /-- If `t ↦ exp (-(p * t)) • f t` is integrable on `(a, ∞)` with respect to a measure `μ`
 satisfying `NullSingletonClass μ`, then `f` is locally integrable on `[a, ∞)` with respect to `μ`.
 -/
@@ -798,11 +887,11 @@ theorem integrableOn_and_norm_integral_exp_neg_mul_mul_pow_smul_le {E : Type*}
 section Cutoff
 
 /-- **A cutoff at `-∞` against a growing exponential.** If the continuous cutoff `χ` is `1` near
-`-∞` and `0` near `+∞`, then `exp (c s) χ s` lies in every `Lᵖ` for every `c > 0`: it vanishes
-near `+∞` and decays like `exp (c s)` at `-∞`, so it is dominated by a multiple of the two-sided
-exponential `exp (-(c |s|))`. -/
+`-∞` and `0` near `+∞`, then `exp (c s) χ s` lies in every `Lᵖ` with `p ≠ 0` for every `c > 0`
+(not in `L⁰`, as `χ = 1` on a half-line): it vanishes near `+∞` and decays like `exp (c s)` at
+`-∞`, so it is dominated by a multiple of the two-sided exponential `exp (-(c |s|))`. -/
 theorem memLp_exp_mul_mul_of_eventually_eq {χ : ℝ → ℝ} {c : ℝ} (hc : 0 < c) (hχ : Continuous χ)
-    (hbot : ∀ᶠ s in atBot, χ s = 1) (htop : ∀ᶠ s in atTop, χ s = 0) (p : ℝ≥0∞) :
+    (hbot : ∀ᶠ s in atBot, χ s = 1) (htop : ∀ᶠ s in atTop, χ s = 0) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (fun s ↦ Real.exp (c * s) * χ s) p := by
   obtain ⟨a, ha⟩ := eventually_atTop.1 htop
   obtain ⟨b, hb⟩ := eventually_atBot.1 hbot
@@ -817,7 +906,7 @@ theorem memLp_exp_mul_mul_of_eventually_eq {χ : ℝ → ℝ} {c : ℝ} (hc : 0 
     · rw [ha s hs'.le, abs_zero]
       exact (zero_le_one.trans (le_max_right _ _))
   -- On `(-∞, a]` the growing exponential is at most `exp (2 c |a|)` times `exp (-(c |s|))`.
-  refine (memLp_exp_neg_mul_abs hc p).of_le_mul (c := max K 1 * Real.exp (2 * c * |a|))
+  refine (memLp_exp_neg_mul_abs hc p hp).of_le_mul (c := max K 1 * Real.exp (2 * c * |a|))
     ((continuous_const.mul continuous_id).rexp.mul hχ).aestronglyMeasurable
     (.of_forall fun s ↦ ?_)
   rw [Real.norm_of_nonneg (Real.exp_pos _).le, norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le,

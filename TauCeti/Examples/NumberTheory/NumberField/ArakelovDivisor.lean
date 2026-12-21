@@ -24,7 +24,7 @@ example (v : InfinitePlace ℚ) :
     (ArakelovDivisor.principal ℚ (Additive.ofMul (Units.mk0 2 two_ne_zero))).infinitePart v =
       -Real.log 2 := by
   have hv : v.IsReal := Subsingleton.elim v Rat.infinitePlace ▸ Rat.isReal_infinitePlace
-  simp [Rat.infinitePlace_apply, InfinitePlace.mult, hv]
+  simp [InfinitePlace.mult, hv]
 
 /-- The degree is a bijection from the compactified Picard group of `ℚ` onto `ℝ`. -/
 example : Function.Bijective (ArakelovPicardGroup.degree ℚ) := by

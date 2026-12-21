@@ -48,6 +48,8 @@ projective module is `m`-fpd.
   projective module, `M` is `(m + 1)`-fpd exactly when `ker f` is `m`-fpd.
 * `TauCeti.Module.IsFPD.cokernel`: in a short exact sequence `0 → M₁ → M → M₂ → 0` with `M₁`
   `m`-fpd and `M` `(m + 1)`-fpd, `M₂` is `(m + 1)`-fpd.
+* `TauCeti.Module.IsFPD.trans`: when `S` is a finitely generated projective `R`-module, an
+  `m`-fpd `S`-module is `m`-fpd over `R`.
 
 ## References
 
@@ -279,6 +281,43 @@ theorem cokernel {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCom
       (e.ofSubmodules _ _ hmap).symm
   exact (cokernel_aux (h₁.of_equiv e₁) (h.of_equiv e.symm)).of_equiv
     ((Submodule.Quotient.equiv _ _ e hmap).trans (g.quotKerEquivOfSurjective hg))
+
+/-! ### Restriction of scalars -/
+
+section RestrictScalars
+
+variable {S : Type w} [Ring S] [Module R S] [IsScalarTower R S S] [Module.Finite R S]
+  [Module.Projective R S]
+
+/-- `IsFPD.trans` for modules in the universe of `S`, where the kernels of surjections from
+`Fin k → S` live, by induction on the length. -/
+private theorem trans_aux : ∀ (m : ℕ) {K : Type w} [AddCommGroup K] [Module R K] [Module S K]
+    [IsScalarTower R S K], IsFPD S K m → IsFPD R K m
+  | 0, K, _, _, _, _, h => by
+    obtain ⟨_, _⟩ := zero_iff.mp h
+    have : Module.Finite R K := .trans S K
+    have : Module.Projective R K := .trans R S K
+    exact of_projective
+  | m + 1, K, _, _, _, _, h => by
+    have := h.isPseudoCoherentOver.finite
+    obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' S K
+    -- `Fin k → S` is finitely generated projective over `R`, and the kernel of `π` over `R` is
+    -- `ker π` (`LinearMap.ker_restrictScalars` holds by `rfl`).
+    have hK : IsFPD R (ker π) m := trans_aux m ((succ_iff_ker hπ).mp h)
+    exact (succ_iff_ker (f := π.restrictScalars R) hπ).mpr hK
+
+/-- **Finite projective dimension descends along a finite projective ring map.** If `S` is
+finitely generated and projective as an `R`-module, every `m`-fpd `S`-module is `m`-fpd over `R`:
+a resolution by finitely generated projective `S`-modules is one by finitely generated projective
+`R`-modules. -/
+theorem trans [Module S M] [IsScalarTower R S M] (h : IsFPD S M m) : IsFPD R M m := by
+  -- Replace `M` by an equivalent quotient of `Sᵏ`, which lies in the universe of `S`.
+  have := h.isPseudoCoherentOver.finite
+  obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' S M
+  let e := π.quotKerEquivOfSurjective hπ
+  exact (trans_aux m (h.of_equiv e.symm)).of_equiv (e.restrictScalars R)
+
+end RestrictScalars
 
 end IsFPD
 

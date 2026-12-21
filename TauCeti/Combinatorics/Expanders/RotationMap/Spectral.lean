@@ -39,6 +39,8 @@ operator, and the supremum and infimum of its Rayleigh quotient there are eigenv
 `λ` depends only on the adjacency counts (`TauCeti.secondEigenvalue_eq_of_adjCount_eq`). These
 bounds are the input to the estimates for powers and zig-zag products of rotation maps.
 
+Port relabeling preserves the spectral parameter (`TauCeti.secondEigenvalue_relabelPorts`).
+
 For an involutive rotation map with at least two vertices and at least one port, this is
 the spectral expansion parameter λ(G) of Reingold, Vadhan, and Wigderson (Definition 2.2):
 the largest absolute eigenvalue on the zero-sum subspace, or the second-largest absolute
@@ -121,6 +123,14 @@ theorem secondEigenvalue_le_iff (R : V × P → V × P) {c : ℝ} :
 @[simp] theorem secondEigenvalue_nonneg (R : V × P → V × P) : 0 ≤ secondEigenvalue R := by
   simpa using
     abs_dotProduct_normAdj_mulVec_le_secondEigenvalue R (x := 0) (by simp) (by simp)
+
+/-- With at most one vertex, the spectral parameter vanishes: the only vector of coordinate sum
+zero is `0`. -/
+@[simp] theorem secondEigenvalue_eq_zero_of_subsingleton [Subsingleton V] (R : V × P → V × P) :
+    secondEigenvalue R = 0 := by
+  refine le_antisymm ((secondEigenvalue_le_iff R).2 fun x hx _ ↦ ?_) (secondEigenvalue_nonneg R)
+  have hx0 : x = 0 := funext fun v ↦ by rwa [Fintype.sum_subsingleton _ v] at hx
+  simp [hx0]
 
 /-- The defining bound of `secondEigenvalue R`, without normalizing the vector: for `x` with
 coordinate sum zero, `|x ⬝ᵥ (normAdj R *ᵥ x)| ≤ secondEigenvalue R * (x ⬝ᵥ x)`. -/
@@ -312,5 +322,11 @@ theorem secondEigenvalue_eq_of_adjCount_eq {P' : Type*} [Fintype P'] {R : V × P
     {R' : V × P' → V × P'} (h : adjCount R = adjCount R') :
     secondEigenvalue R = secondEigenvalue R' := by
   rw [secondEigenvalue, secondEigenvalue, normAdj_eq_of_adjCount_eq h]
+
+/-- Relabeling ports preserves the spectral parameter `secondEigenvalue`. -/
+@[simp] theorem secondEigenvalue_relabelPorts {P' : Type*} [Fintype P']
+    (e : P ≃ P') (R : V × P → V × P) :
+    secondEigenvalue (relabelPorts e R) = secondEigenvalue R :=
+  secondEigenvalue_eq_of_adjCount_eq (adjCount_relabelPorts e R)
 
 end TauCeti

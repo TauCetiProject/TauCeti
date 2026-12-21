@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
@@ -26,12 +28,16 @@ at `exp y`, so the chain rule `(f ∘ exp)'(y) = e^y f'(e^y)` holds with no hypo
 
 ## Main results
 
+* `HasDerivAt.cexp_neg_mul_comp_const_mul`: the derivative of `x ↦ exp (-c * x) * g (a * x)`.
 * `TauCeti.hasDerivAt_mul_exp_neg_mul`: `t ↦ c exp (-k t)` has derivative `-k c exp (-k t)`, so
   it solves `x' = -k x`.
 * `TauCeti.deriv_mul_exp_comp_sq`: for `b(r) = r e^{φ(r²)}`, `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))`.
 * `TauCeti.differentiableAt_comp_exp_iff`: `f ∘ exp` is differentiable at `y` exactly when `f` is
   differentiable at `exp y`.
 * `TauCeti.deriv_comp_exp`: `(f ∘ exp)'(y) = e^y • f'(e^y)`, unconditionally.
+* `TauCeti.norm_fderiv_exp_two_mul_mul_sq_norm_le`: for a real function `v` and a function `g`
+  into a real inner product space, the derivative of `exp (2 v) |g|²` is at most
+  `2 exp v |g| (exp v |Dg| + exp v |g| |Dv|)`.
 * `TauCeti.norm_iteratedFDeriv_real_cexp`: every real iterated derivative of `Complex.exp` at `z`
   has norm `‖exp z‖`.
 * `TauCeti.norm_iteratedFDeriv_real_exp`: every iterated derivative of `Real.exp` at `y` has norm
@@ -75,6 +81,14 @@ theorem hasDerivAt_exp_mul (a x : ℝ) :
     abs_of_pos (exp_pos _)]
 
 end Real
+
+/-- Differentiate `x ↦ exp (-c * x) * g (a * x)` using the derivative of `g` at `a * x`. -/
+theorem HasDerivAt.cexp_neg_mul_comp_const_mul {g : ℂ → ℂ} {g' a c x : ℂ}
+    (hg : HasDerivAt g g' (a * x)) :
+    HasDerivAt (fun y => Complex.exp (-c * y) * g (a * y))
+      (Complex.exp (-c * x) * (a * g' - c * g (a * x))) x := by
+  exact ((hasDerivAt_const_mul (-c)).cexp.mul (hg.comp x (hasDerivAt_const_mul a))).congr_deriv
+    (by simp only [Function.comp_apply]; ring)
 
 namespace TauCeti
 
@@ -156,6 +170,35 @@ theorem deriv_comp_exp : deriv (fun y ↦ f (exp y)) y = exp y • deriv f (exp 
       deriv_zero_of_not_differentiableAt (mt differentiableAt_comp_exp_iff.1 hf)]
 
 end ExpComp
+
+/-- The derivative of `exp (2 v) |g|²`, for a real function `v` and a function `g` into a real
+inner product space, is at most `2 exp v |g| (exp v |Dg| + exp v |g| |Dv|)`. -/
+theorem norm_fderiv_exp_two_mul_mul_sq_norm_le {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [InnerProductSpace ℝ F] {v : E → ℝ} {g : E → F}
+    {z : E} (hv : DifferentiableAt ℝ v z) (hg : DifferentiableAt ℝ g z) :
+    ‖fderiv ℝ (fun w ↦ Real.exp (2 * v w) * ‖g w‖ ^ 2) z‖ ≤
+      2 * (Real.exp (v z) * ‖g z‖) *
+        (Real.exp (v z) * ‖fderiv ℝ g z‖ + Real.exp (v z) * ‖g z‖ * ‖fderiv ℝ v z‖) := by
+  have h1 := (hv.hasFDerivAt.const_mul (2 : ℝ)).exp
+  have h2 := hg.hasFDerivAt.norm_sq
+  rw [fderiv_fun_mul h1.differentiableAt h2.differentiableAt, h1.fderiv, h2.fderiv]
+  have hA : ‖2 • (innerSL ℝ (g z)).comp (fderiv ℝ g z)‖ ≤ 2 * (‖g z‖ * ‖fderiv ℝ g z‖) := by
+    refine norm_nsmul_le.trans ?_
+    push_cast
+    gcongr
+    exact ((innerSL ℝ (g z)).opNorm_comp_le _).trans (by rw [innerSL_apply_norm])
+  have hB : ‖(2 : ℝ) • fderiv ℝ v z‖ = 2 * ‖fderiv ℝ v z‖ := by
+    rw [norm_smul, Real.norm_two]
+  have hexp : Real.exp (2 * v z) = Real.exp (v z) * Real.exp (v z) := by
+    rw [two_mul, Real.exp_add]
+  calc _ ≤ Real.exp (2 * v z) * (2 * (‖g z‖ * ‖fderiv ℝ g z‖)) +
+        ‖g z‖ ^ 2 * (Real.exp (2 * v z) * (2 * ‖fderiv ℝ v z‖)) := by
+        refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+        · rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+          exact mul_le_mul_of_nonneg_left hA (Real.exp_pos _).le
+        · rw [norm_smul, norm_smul, Real.norm_of_nonneg (by positivity),
+            Real.norm_of_nonneg (Real.exp_pos _).le, hB]
+    _ = _ := by rw [hexp]; ring
 
 end TauCeti
 

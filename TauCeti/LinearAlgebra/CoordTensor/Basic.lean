@@ -36,14 +36,16 @@ which is how Strassen organises them into a preordered semiring up to equivalenc
   party.
 * `t.HasDecomposition r` says that `t` is a sum of `r` products of vectors, one for each party:
   `t x = ∑ i, ∏ p, A p (x p) i` for factor matrices `A p` with `r` columns.
-* `t.tensorRank`, the tensor rank (CP rank), is the least `r` such that `t.HasDecomposition r`.
+* `t.tensorRank`, the tensor rank (CP rank), is the least `r` such that `t.HasDecomposition r`,
+  or `0` if there is no such `r`. The zero tensor has a decomposition with no terms, even with
+  no parties.
 
 Restriction is a preorder compatible with the direct sum and the Kronecker product, and
 relabelling the indices of a tensor by bijections gives a tensor equivalent to it. The natural
 number `Nat.unaryCast r` is, with at least one party, the unit tensor `⟨r⟩` of dimension `r` with
 coordinate `1` exactly on the diagonal tuples. Being a restriction of it is having a decomposition
-with `r` terms, for any finite set of parties; so the tensor rank is the least `r` with `t` a
-restriction of `Nat.unaryCast r`, and it is monotone under restriction.
+with `r` terms, for any finite set of parties. Thus the tensor rank is the infimum of the `r` with
+`t` a restriction of `Nat.unaryCast r`, and it is monotone under restriction.
 
 ## Main definitions
 
@@ -67,15 +69,17 @@ restriction of `Nat.unaryCast r`, and it is monotone under restriction.
 * `TauCeti.CoordTensor.coeff_unaryCast`: the coordinates of `Nat.unaryCast r`.
 * `TauCeti.CoordTensor.restrictLE_unaryCast_iff`: `t` is a restriction of `Nat.unaryCast r`
   exactly when it has a decomposition with `r` terms.
-* `TauCeti.CoordTensor.tensorRank_eq_sInf_restrictLE_unaryCast`: the tensor rank is the least `r`
-  with `t` a restriction of `Nat.unaryCast r`.
+* `TauCeti.CoordTensor.tensorRank_eq_sInf_restrictLE_unaryCast`: the tensor rank is the infimum
+  of the `r` with `t` a restriction of `Nat.unaryCast r`.
+* `TauCeti.CoordTensor.tensorRank_zero`: the zero tensor has rank zero, even with no parties.
 * `TauCeti.CoordTensor.tensorRank_le_iff`: with at least one party, `tensorRank t ≤ r` exactly when
   `t` has a decomposition with `r` terms.
 * `TauCeti.CoordTensor.tensorRank_le_card`, `TauCeti.CoordTensor.tensorRank_le_prod_dim`: a
   decomposition indexed by a finite type bounds the tensor rank by its cardinality, and with at
   least one party the tensor rank is at most the number of index tuples.
-* `TauCeti.CoordTensor.tensorRank_le_of_restrictLE`: the tensor rank is monotone under
-  restriction.
+* `TauCeti.CoordTensor.tensorRank_le_of_restrictLE`,
+  `TauCeti.CoordTensor.tensorRank_eq_of_antisymmRel`: the tensor rank is monotone under
+  restriction, so equivalent tensors have the same tensor rank.
 
 ## References
 
@@ -446,6 +450,12 @@ theorem tensorRank_le_card {κ : Type*} [Fintype κ] {t : CoordTensor F ι}
     t.tensorRank ≤ Fintype.card κ :=
   Nat.sInf_le (hasDecomposition_card A h)
 
+/-- The zero tensor has rank zero for any finite set of parties. -/
+@[simp]
+theorem tensorRank_zero : (0 : CoordTensor F ι).tensorRank = 0 := by
+  simpa using tensorRank_le_card (t := (0 : CoordTensor F ι)) (κ := Fin 0)
+    (fun _ => 0) (by funext x; simp)
+
 /-- With at least one party, every tensor is the sum of one product of vectors for each of its
 index tuples. -/
 private theorem exists_coeff_eq_sum_prod_pi [DecidableEq ι] [Nonempty ι]
@@ -506,6 +516,11 @@ theorem tensorRank_le_of_restrictLE [DecidableEq ι] {s t : CoordTensor F ι}
   · simp only [tensorRank_def, hasDecomposition_iff_of_restrictLE_of_isEmpty h, le_refl]
   · exact tensorRank_le_iff.2 (restrictLE_unaryCast_iff.1
       (h.trans (restrictLE_unaryCast_iff.2 (tensorRank_le_iff.1 le_rfl))))
+
+/-- Equivalent tensors, restrictions of each other, have the same tensor rank. -/
+theorem tensorRank_eq_of_antisymmRel [DecidableEq ι] {s t : CoordTensor F ι}
+    (h : AntisymmRel restrictLE s t) : s.tensorRank = t.tensorRank :=
+  (tensorRank_le_of_restrictLE h.1).antisymm (tensorRank_le_of_restrictLE h.2)
 
 end Rank
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
@@ -65,6 +66,12 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `Module.Basis.sum_dual_comp` and `Module.Basis.sum_dual_eq`: naturality and basis independence
   of the canonical element;
 * `TauCeti.IsSplitSimpleFamily`: the hypothesis on `S : ι → C`;
+* `TauCeti.IsSplitSimpleFamily.of_iso`: transport the family along pointwise isomorphisms,
+  with arbitrary label type and no additional categorical equivalence;
+* `TauCeti.IsSplitSimpleFamily.map`: a full, faithful, essentially surjective `R`-linear functor
+  transports the family to its image `fun i ↦ H.obj (S i)`;
+* `TauCeti.IsSplitSimpleFamily.exists_sum_comp_eq_id`: the identity of every object is a finite
+  sum of composites through members;
 * `TauCeti.IsSplitSimpleFamily.exists_dual_bases`, `TauCeti.IsSplitSimpleFamily.free_finite_hom`
   and `TauCeti.IsSplitSimpleFamily.free_finite_homTo`: the Hom modules are free of finite rank, with
   mutually dual bases;
@@ -233,6 +240,51 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [HasFiniteBi
 variable {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily R S)
 include hS
 
+/-- A pointwise isomorphism of families preserves scalar endomorphisms, hom orthogonality,
+and the finite biproduct decompositions of every object. -/
+theorem of_iso {T : ι → C} (e : ∀ i, S i ≅ T i) : IsSplitSimpleFamily R T where
+  bijective_algebraMap i := by
+    let l := (End.linearEquiv (R := R) (X := S i)).trans
+      ((Linear.homCongr R (e i) (e i)).trans
+        (End.linearEquiv (R := R) (X := T i)).symm)
+    have hl (r : R) : l (algebraMap R (End (S i)) r) = algebraMap R (End (T i)) r := by
+      apply End.ext
+      simp [l, Linear.homCongr_apply, End.algebraMap_asHom]
+    simpa only [Function.comp_def, hl] using
+      l.bijective.comp (hS.bijective_algebraMap i)
+  homOrthogonal := by
+    intro i j hij
+    refine ⟨fun f g ↦ ?_⟩
+    apply (Linear.homCongr R (e i) (e j)).symm.injective
+    exact (hS.homOrthogonal hij).elim _ _
+  exists_iso_biproduct X := by
+    obtain ⟨κ, _, f, ⟨d⟩⟩ := hS.exists_iso_biproduct X
+    exact ⟨κ, inferInstance, f, ⟨d ≪≫ biproduct.mapIso (fun k ↦ e (f k))⟩⟩
+
+variable {D : Type*} [Category* D] [Preadditive D] [Linear R D] [HasFiniteBiproducts D]
+
+/-- The image of a split simple family under a full, faithful, essentially surjective
+`R`-linear functor is again a split simple family. -/
+theorem map (H : C ⥤ D) [H.Linear R] [H.Full] [H.Faithful] [H.EssSurj] :
+    IsSplitSimpleFamily R (fun i ↦ H.obj (S i)) := by
+  let : H.IsEquivalence := {}
+  let : H.Additive := Functor.additive_of_preserves_binary_products H
+  refine { bijective_algebraMap := ?_, homOrthogonal := ?_, exists_iso_biproduct := ?_ }
+  · intro i
+    have h : algebraMap R (End (H.obj (S i))) =
+        H.mapEndAlgHom R (S i) ∘ algebraMap R (End (S i)) :=
+      funext fun r ↦ ((H.mapEndAlgHom R (S i)).commutes r).symm
+    rw [h]
+    exact ((H.mapEndAlgHom_bijective_iff R (S i)).2
+      ⟨H.map_injective, H.map_surjective⟩).comp (hS.bijective_algebraMap i)
+  · intro i j hij
+    have := hS.homOrthogonal hij
+    exact (H.map_surjective (X := S i) (Y := S j)).subsingleton
+  · intro Y
+    obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct (H.objPreimage Y)
+    exact ⟨κ, inferInstance, f, ⟨(H.objObjPreimageIso Y).symm ≪≫
+      H.mapIso e ≪≫ H.mapBiproduct (fun k ↦ S (f k))⟩⟩
+
 /-- Morphisms out of an object are determined by their composites with the morphisms into it
 from members of the family. -/
 theorem hom_ext {X Y : C} {g g' : X ⟶ Y} (h : ∀ i (f : S i ⟶ X), f ≫ g = f ≫ g') : g = g' := by
@@ -240,6 +292,20 @@ theorem hom_ext {X Y : C} {g g' : X ⟶ Y} (h : ∀ i (f : S i ⟶ X), f ≫ g =
   rw [← cancel_epi e.inv]
   exact biproduct.hom_ext' _ _ fun k ↦ by
     simpa using h (f k) (biproduct.ι (fun k ↦ S (f k)) k ≫ e.inv)
+
+/-- The identity of every object is a finite sum of composites `p k ≫ q k` factoring through
+members of the family. -/
+theorem exists_sum_comp_eq_id (X : C) :
+    ∃ (K : Type) (_ : Fintype K) (f : K → ι) (p : ∀ k, X ⟶ S (f k)) (q : ∀ k, S (f k) ⟶ X),
+      ∑ k, p k ≫ q k = 𝟙 X := by
+  obtain ⟨K, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
+  refine ⟨K, inferInstance, f, fun k ↦ e.hom ≫ biproduct.π (fun k ↦ S (f k)) k,
+    fun k ↦ biproduct.ι (fun k ↦ S (f k)) k ≫ e.inv, ?_⟩
+  calc ∑ k, (e.hom ≫ biproduct.π (fun k ↦ S (f k)) k) ≫ biproduct.ι (fun k ↦ S (f k)) k ≫ e.inv
+      = e.hom ≫ (∑ k, biproduct.π (fun k ↦ S (f k)) k ≫ biproduct.ι (fun k ↦ S (f k)) k) ≫
+          e.inv := by
+        simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
+    _ = 𝟙 X := by rw [biproduct.total, Category.id_comp, e.hom_inv_id]
 
 /-- Over a nontrivial semiring the members of the family are nonzero: the identity of `S i` is
 the image of `1` under the injective structure map. -/

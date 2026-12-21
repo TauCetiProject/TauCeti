@@ -13,7 +13,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
-public import TauCeti.LinearAlgebra.QuadraticForm.Binary
+public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.MvPolynomial
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
@@ -454,6 +454,13 @@ theorem not_anisotropic_extendScalars [FaithfulSMul K L] {Q : QuadraticForm K (�
   have : algebraMap K L ∘ v = 0 := h _ (by rw [extendScalars_apply_algebraMap_comp, hv, map_zero])
   ext i
   exact hinj (by simpa using congr_fun this i)
+
+/-- The extension of `Q` is anisotropic exactly when the coordinate polynomial of `Q`, with its
+coefficients mapped into `L`, is anisotropic. -/
+theorem anisotropic_extendScalars_iff_map_toMvPolynomial {Q : QuadraticForm K (ι → K)} :
+    (extendScalars L Q).Anisotropic ↔
+      (MvPolynomial.map (algebraMap K L) Q.toMvPolynomial).Anisotropic := by
+  rw [← anisotropic_toMvPolynomial_iff, toMvPolynomial_extendScalars]
 
 /-- With `2` invertible, the coordinate extension, read on `L ⊗[K] (ι → K)`, is Mathlib's
 `QuadraticForm.baseChange`. -/

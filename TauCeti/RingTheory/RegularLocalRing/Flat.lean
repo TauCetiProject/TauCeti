@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.RegularLocalRing.Descent
 
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Quotient
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
 
 /-!
@@ -129,24 +130,21 @@ theorem IsRegularRing.of_flat_of_isRegularRing_fiber [IsRegularRing R] [IsNoethe
   -- Write `Q` as the prime of `S` below a prime `q` of the fibre over `P = Q ∩ R`.
   obtain ⟨P, _, _⟩ : ∃ P : Ideal R, P.IsPrime ∧ Q.LiesOver P :=
     ⟨Q.under R, inferInstance, ⟨rfl⟩⟩
-  obtain ⟨q, rfl⟩ : ∃ q : PrimeSpectrum (P.Fiber S),
-      q.asIdeal.comap Algebra.TensorProduct.includeRight = Q :=
-    ⟨_, congr($((PrimeSpectrum.primesOverOrderIsoFiber R S P).symm_apply_apply
-      ⟨Q, ‹_›, ‹_›⟩).val)⟩
-  set Q := q.asIdeal.comap Algebra.TensorProduct.includeRight
+  obtain ⟨q, _, rfl⟩ := P.exists_isPrime_comap_includeRight_eq Q
+  set Q := q.comap ((Algebra.TensorProduct.includeRight : S →ₐ[R] P.Fiber S) : S →+* P.Fiber S)
   let := Localization.AtPrime.algebraOfLiesOver P Q
   -- The closed fibre of `R_P → S_Q` is the local ring of the fibre `κ(P) ⊗[R] S` at `q`.
   have := h P
-  let e : Localization.AtPrime q.asIdeal ≃+* Localization.AtPrime Q ⧸
+  let e : Localization.AtPrime q ≃+* Localization.AtPrime Q ⧸
       (IsLocalRing.maximalIdeal (Localization.AtPrime P)).map
         (algebraMap (Localization.AtPrime P) (Localization.AtPrime Q)) :=
-    (Ideal.Fiber.localizationAlgEquivQuotient P q.asIdeal).toRingEquiv.trans
+    (Ideal.Fiber.localizationAlgEquivQuotient P q).toRingEquiv.trans
       (Ideal.quotEquivOfEq (by rw [← IsLocalization.AtPrime.map_eq_maximalIdeal P, Ideal.map_map,
         ← IsScalarTower.algebraMap_eq]))
   have : IsRegularLocalRing (Localization.AtPrime Q ⧸
       (maximalIdeal (Localization.AtPrime P)).map
         (algebraMap (Localization.AtPrime P) (Localization.AtPrime Q))) :=
-    _root_.IsRegularLocalRing.of_ringEquiv (R := Localization.AtPrime q.asIdeal) e
+    _root_.IsRegularLocalRing.of_ringEquiv (R := Localization.AtPrime q) e
   exact IsRegularLocalRing.of_hasGoingDown_of_quotient_map_maximalIdeal
     (R := Localization.AtPrime P) (S := Localization.AtPrime Q)
 

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.FingerMove
-public import TauCeti.LowDimTopology.Heegaard.Reverse.Beta
+public import TauCeti.LowDimTopology.Heegaard.FingerMove.Summand
+public import TauCeti.LowDimTopology.Heegaard.Reverse.Summand
 
 /-!
 # Finger moves across a `β`-arc having the finger on its left
@@ -39,6 +39,14 @@ to `P.betaStart` is cut into arcs through `Sum.inr 1` and then `Sum.inr 0`
 `TauCeti.HeegaardRegionSystem.leftFingerMove_betaNext_inr_one`,
 `TauCeti.HeegaardRegionSystem.leftFingerMove_betaNext_inr_zero`).
 
+**Generators.** Reversing the `β`-curves back does not change the curve labels of the intersection
+points, so the generators of the new diagram are those of the finger move of the reversed diagram
+(`TauCeti.HeegaardRegionSystem.leftFingerMoveGeneratorEquiv`), joined by the same domains
+(`TauCeti.HeegaardRegionSystem.isDomainBetween_leftFingerMove_leftFingerMoveGeneratorEquiv`) with
+the same Maslov indices
+(`TauCeti.HeegaardRegionSystem.maslovIndex_leftFingerMove_leftFingerMoveGeneratorEquiv`). This is
+how results about the finger move of the reversed diagram are read in the new diagram.
+
 **Domains.** Since reversing the `β`-curves changes neither the domains between generators, nor the
 periodic domains, nor the Maslov indices, the transport of domains of the finger move of the
 reversed diagram, `H.reverseBeta.fingerMoveDomain P`, has all the properties of the transport of
@@ -70,13 +78,33 @@ move is `leftFingerMove`, with the finger path given by
 `TauCeti.HeegaardRegionSystem.isFingerPath_corner` of the reversed diagram
 (`TauCeti.HeegaardRegionSystem.isFingerPath_corner_or_reverseBeta`).
 
+**`ε`-classes.** Reversing the `β`-curves identifies the groups in which the classes `ε(x, y)`
+live and carries `ε(x, y)` to `ε(x, y)`
+(`TauCeti.HeegaardRegionSystem.reverseBetaCurveHomologyEquiv`).
+Composing these identifications with the subdivision of chains along the finger move of the
+reversed diagram (`TauCeti.HeegaardRegionSystem.fingerMoveCurveHomology`) gives an injective
+homomorphism of curve homology groups
+(`TauCeti.HeegaardRegionSystem.leftFingerMoveCurveHomology`) carrying `ε(x, y)` to the class of
+the same old generators in the new diagram
+(`TauCeti.HeegaardRegionSystem.epsilon_leftFingerMoveGenerator`). So the move preserves and
+reflects lying in the same `ε`-class
+(`TauCeti.HeegaardRegionSystem.epsilonClass_leftFingerMoveGenerator_eq_iff`), and embeds the
+`ε`-classes of the old diagram into those of the new one, compatibly with their differences
+(`TauCeti.HeegaardRegionSystem.leftFingerMoveEpsilonClassEmbedding`).
+
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.leftFingerMove`: the finger move across a `β`-arc having the
   region of the finger to its left.
+* `TauCeti.HeegaardRegionSystem.leftFingerMoveGeneratorEquiv`: the generators of the new diagram
+  are those of the finger move of the reversed diagram.
 * `TauCeti.HeegaardRegionSystem.leftFingerMoveGenerator`: an old generator in the new diagram.
 * `TauCeti.HeegaardRegionSystem.leftFingerMovePeriodicDomainsEquiv`: the periodic domains of the
   two diagrams are identified by transport.
+* `TauCeti.HeegaardRegionSystem.leftFingerMoveCurveHomology`: the homomorphism of curve homology
+  groups.
+* `TauCeti.HeegaardRegionSystem.leftFingerMoveEpsilonClassEmbedding`: the embedding of
+  `ε`-classes.
 
 ## Main results
 
@@ -95,13 +123,16 @@ move is `leftFingerMove`, with the finger path given by
 * `TauCeti.HeegaardRegionSystem.coe_relativeGrading_leftFingerMove` and
   `TauCeti.HeegaardRegionSystem.relativeGrading_leftFingerMove`: the relative grading of old
   generators is unchanged.
+* `TauCeti.HeegaardRegionSystem.epsilon_leftFingerMoveGenerator` and
+  `TauCeti.HeegaardRegionSystem.epsilonClass_leftFingerMoveGenerator_eq_iff`: the move transports
+  the classes `ε(x, y)`, and preserves and reflects lying in the same `ε`-class.
 
 ## References
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
-  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §5 (winding a curve to make a diagram
-  admissible).
+  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4 (the classes `ε(x, y)`) and §5
+  (winding a curve to make a diagram admissible).
 -/
 
 public section
@@ -271,11 +302,44 @@ theorem leftFingerMove_betaNext_inl_of_ne {q : Point} (hq : q ≠ H.betaNext.sym
 
 /-! ### Generators -/
 
+/-- **The generators of the new diagram** are those of the finger move of the reversed diagram:
+reversing the `β`-curves back does not change the curve labels of the intersection points. -/
+def leftFingerMoveGeneratorEquiv :
+    (H.reverseBeta.fingerMove hP).Generator ≃ (H.leftFingerMove hP).Generator :=
+  (H.reverseBeta.fingerMove hP).reverseBetaGeneratorEquiv
+
+@[simp]
+theorem leftFingerMoveGeneratorEquiv_fst (y : (H.reverseBeta.fingerMove hP).Generator) :
+    (H.leftFingerMoveGeneratorEquiv hP y).1 = y.1 :=
+  (H.reverseBeta.fingerMove hP).reverseBetaGeneratorEquiv_fst y
+
+@[simp]
+theorem coe_leftFingerMoveGeneratorEquiv_snd_apply (y : (H.reverseBeta.fingerMove hP).Generator)
+    (i : Fin n) : ((H.leftFingerMoveGeneratorEquiv hP y).2 i : Point ⊕ Fin 2) = y.2 i :=
+  (H.reverseBeta.fingerMove hP).coe_reverseBetaGeneratorEquiv_snd_apply y i
+
+@[simp]
+theorem leftFingerMoveGeneratorEquiv_symm_fst (y : (H.leftFingerMove hP).Generator) :
+    ((H.leftFingerMoveGeneratorEquiv hP).symm y).1 = y.1 :=
+  (H.reverseBeta.fingerMove hP).reverseBetaGeneratorEquiv_symm_fst y
+
+@[simp]
+theorem coe_leftFingerMoveGeneratorEquiv_symm_snd_apply (y : (H.leftFingerMove hP).Generator)
+    (i : Fin n) : (((H.leftFingerMoveGeneratorEquiv hP).symm y).2 i : Point ⊕ Fin 2) = y.2 i :=
+  (H.reverseBeta.fingerMove hP).coe_reverseBetaGeneratorEquiv_symm_snd_apply y i
+
 /-- A generator of the original diagram is a generator of the diagram after the move, using neither
 of the new points. -/
 def leftFingerMoveGenerator (x : H.Generator) : (H.leftFingerMove hP).Generator :=
-  (H.reverseBeta.fingerMove hP).reverseBetaGeneratorEquiv
+  H.leftFingerMoveGeneratorEquiv hP
     (H.reverseBeta.fingerMoveGenerator hP (H.reverseBetaGeneratorEquiv x))
+
+/-- An old generator of the finger move of the reversed diagram is an old generator of the new
+diagram. -/
+theorem leftFingerMoveGeneratorEquiv_fingerMoveGenerator (x : H.reverseBeta.Generator) :
+    H.leftFingerMoveGeneratorEquiv hP (H.reverseBeta.fingerMoveGenerator hP x) =
+      H.leftFingerMoveGenerator hP (H.reverseBetaGeneratorEquiv.symm x) := by
+  rw [leftFingerMoveGenerator, Equiv.apply_symm_apply]
 
 @[simp]
 theorem leftFingerMoveGenerator_fst (x : H.Generator) :
@@ -290,7 +354,7 @@ theorem leftFingerMoveGenerator_val (x : H.Generator) (i : Fin n) :
   simp [leftFingerMoveGenerator]
 
 theorem leftFingerMoveGenerator_injective : Function.Injective (H.leftFingerMoveGenerator hP) :=
-  ((H.reverseBeta.fingerMove hP).reverseBetaGeneratorEquiv.injective.comp
+  ((H.leftFingerMoveGeneratorEquiv hP).injective.comp
     (H.reverseBeta.fingerMoveGenerator_injective hP)).comp H.reverseBetaGeneratorEquiv.injective
 
 /-- Two old generators agree in the new diagram exactly when they agree. -/
@@ -310,6 +374,15 @@ theorem generatorChain_leftFingerMoveGenerator (x : H.Generator) :
       rw [generatorChain_reverseBetaGeneratorEquiv]
 
 /-! ### Domains and periodic domains -/
+
+variable {hP} {x y : (H.reverseBeta.fingerMove hP).Generator} in
+/-- A domain connects two generators in the new diagram exactly when it connects them in the finger
+move of the reversed diagram. -/
+theorem isDomainBetween_leftFingerMove_leftFingerMoveGeneratorEquiv {D : Region ⊕ Fin 2 → ℤ} :
+    (H.leftFingerMove hP).IsDomainBetween (H.leftFingerMoveGeneratorEquiv hP x)
+        (H.leftFingerMoveGeneratorEquiv hP y) D ↔
+      (H.reverseBeta.fingerMove hP).IsDomainBetween x y D :=
+  isDomainBetween_reverseBeta _
 
 variable {hP} {x y : H.Generator} in
 /-- A transported domain connects the old generators `x` and `y` in the new diagram exactly when
@@ -332,6 +405,21 @@ theorem isDomainBetween_leftFingerMove_iff {D : Region ⊕ Fin 2 → ℤ} :
   (isDomainBetween_reverseBeta _).trans <|
     (H.reverseBeta.isDomainBetween_fingerMove_iff).trans <| and_congr_right' <|
       isDomainBetween_reverseBeta _
+
+variable {hP} in
+/-- The `α`- and `β`-parts of the boundary of a domain of the new diagram are cycles exactly when
+the domain is the transport of its restriction to the old regions and the parts of that restriction
+are cycles in the old diagram. -/
+theorem arcBoundary_leftFingerMove_eq_zero_iff {Q : Region ⊕ Fin 2 → ℤ} :
+    ((H.leftFingerMove hP).alphaArcBoundary ((H.leftFingerMove hP).alphaBoundary Q) = 0 ∧
+        (H.leftFingerMove hP).betaArcBoundary ((H.leftFingerMove hP).betaBoundary Q) = 0) ↔
+      Q = H.reverseBeta.fingerMoveDomain P (Q ∘ Sum.inl) ∧
+        H.alphaArcBoundary (H.alphaBoundary (Q ∘ Sum.inl)) = 0 ∧
+          H.betaArcBoundary (H.betaBoundary (Q ∘ Sum.inl)) = 0 := by
+  rw [leftFingerMove_def, alphaBoundary_reverseBeta, alphaArcBoundary_reverseBeta,
+    betaArcBoundary_reverseBeta_betaBoundary, H.reverseBeta.arcBoundary_fingerMove_eq_zero_iff,
+    alphaBoundary_reverseBeta, alphaArcBoundary_reverseBeta,
+    betaArcBoundary_reverseBeta_betaBoundary]
 
 /-- The new diagram has the periodic domains of the finger move of the reversed diagram. -/
 @[simp]
@@ -378,12 +466,104 @@ theorem coe_leftFingerMovePeriodicDomainsEquiv_symm_apply
       (Q : Region ⊕ Fin 2 → ℤ) ∘ Sum.inl := by
   simp [leftFingerMovePeriodicDomainsEquiv]
 
+/-- The new diagram is weakly admissible exactly when the finger move of the reversed diagram
+is. -/
+theorem weaklyAdmissible_leftFingerMove_iff :
+    (H.leftFingerMove hP).WeaklyAdmissible ↔ (H.reverseBeta.fingerMove hP).WeaklyAdmissible :=
+  weaklyAdmissible_reverseBeta _
+
 /-- The move preserves weak admissibility: a nonnegative periodic domain of the new diagram
 restricts to a nonnegative periodic domain of the old one. -/
 theorem WeaklyAdmissible.leftFingerMove (h : H.WeaklyAdmissible) :
     (H.leftFingerMove hP).WeaklyAdmissible :=
   (weaklyAdmissible_reverseBeta _).2 <|
     WeaklyAdmissible.fingerMove (H := H.reverseBeta) hP ((weaklyAdmissible_reverseBeta H).2 h)
+
+/-! ### The classes `ε(x, y)` -/
+
+/-- **Curve homology under the move.** The new diagram is the finger move of the diagram with the
+`β`-curves reversed, with the `β`-curves reversed back, so the groups in which the classes `ε` live
+are related by reversing the `β`-curves
+(`TauCeti.HeegaardRegionSystem.reverseBetaCurveHomologyEquiv`), the subdivision of chains along
+the finger move (`TauCeti.HeegaardRegionSystem.fingerMoveCurveHomology`), and reversing the
+`β`-curves back. -/
+noncomputable def leftFingerMoveCurveHomology :
+    H.CurveHomology →+ (H.leftFingerMove hP).CurveHomology :=
+  ((H.reverseBeta.fingerMove hP).reverseBetaCurveHomologyEquiv.toAddMonoidHom.comp
+      (H.reverseBeta.fingerMoveCurveHomology hP)).comp
+    H.reverseBetaCurveHomologyEquiv.toAddMonoidHom
+
+/-- The homomorphism sends the class of a cycle to the class of its reading in the new diagram:
+reversed along the `β`-curves, subdivided along the finger, and reversed back. -/
+@[simp]
+theorem leftFingerMoveCurveHomology_mk (e : H.arcCycles) :
+    H.leftFingerMoveCurveHomology hP (CurveHomology.mk H e) =
+      CurveHomology.mk (H.leftFingerMove hP)
+        ⟨(H.reverseBeta.fingerMove hP).reverseBetaChain (P.subdivideChain (H.reverseBetaChain e)),
+          by
+            rw [leftFingerMove_def, reverseBetaChain_mem_arcCycles_reverseBeta_iff,
+              subdivideChain_mem_arcCycles_fingerMove_iff,
+              reverseBetaChain_mem_arcCycles_reverseBeta_iff]
+            exact e.property⟩ :=
+  -- By definition, the new diagram is the finger move of the reversed diagram with the `β`-curves
+  -- reversed back.
+  (congrArg (H.reverseBeta.fingerMove hP).reverseBetaCurveHomologyEquiv
+      ((congrArg (H.reverseBeta.fingerMoveCurveHomology hP)
+          (H.reverseBetaCurveHomologyEquiv_mk e)).trans
+        (H.reverseBeta.fingerMoveCurveHomology_mk hP _))).trans
+    ((H.reverseBeta.fingerMove hP).reverseBetaCurveHomologyEquiv_mk _)
+
+/-- **The homomorphism of curve homology groups is injective**, as a composite of two
+identifications and the injective subdivision along the finger move of the reversed diagram. -/
+theorem leftFingerMoveCurveHomology_injective :
+    Function.Injective (H.leftFingerMoveCurveHomology hP) :=
+  (AddEquiv.injective _).comp
+    ((H.reverseBeta.fingerMoveCurveHomology_injective hP).comp (AddEquiv.injective _))
+
+/-- **The move transports the classes `ε`**: the class `ε(x, y)` of two old generators in the new
+diagram is the image of their class in the old diagram. -/
+@[simp]
+theorem epsilon_leftFingerMoveGenerator (x y : H.Generator) :
+    (H.leftFingerMove hP).epsilon (H.leftFingerMoveGenerator hP x)
+        (H.leftFingerMoveGenerator hP y) =
+      H.leftFingerMoveCurveHomology hP (H.epsilon x y) :=
+  -- The new diagram and its old generators are, by definition, those of the finger move of the
+  -- reversed diagram, read with the `β`-curves reversed back.
+  ((H.reverseBeta.fingerMove hP).epsilon_reverseBetaGeneratorEquiv _ _).trans <|
+    by rw [epsilon_fingerMoveGenerator, epsilon_reverseBetaGeneratorEquiv]; rfl
+
+/-- The finger move across a `β`-arc having the finger on its left does not change the
+`ε`-classes of the old generators: two of them lie in the same class of the new diagram exactly
+when they lie in the same class of the old one. -/
+@[simp]
+theorem epsilonClass_leftFingerMoveGenerator_eq_iff {x y : H.Generator} :
+    (H.leftFingerMove hP).epsilonClass (H.leftFingerMoveGenerator hP x) =
+        (H.leftFingerMove hP).epsilonClass (H.leftFingerMoveGenerator hP y) ↔
+      H.epsilonClass x = H.epsilonClass y :=
+  epsilonClass_eq_epsilonClass_iff_of_epsilon_eq (H.leftFingerMoveCurveHomology_injective hP)
+    (H.epsilon_leftFingerMoveGenerator hP)
+
+/-- The embedding of the `ε`-classes of a diagram into those of the diagram after a finger move
+across a `β`-arc having the finger on its left. -/
+def leftFingerMoveEpsilonClassEmbedding : H.EpsilonClass ↪ (H.leftFingerMove hP).EpsilonClass :=
+  EpsilonClass.embedding (H.leftFingerMoveGenerator hP) fun _ _ =>
+    H.epsilonClass_leftFingerMoveGenerator_eq_iff hP
+
+/-- The embedding sends the class of `x` to the class of `x` in the new diagram. -/
+@[simp]
+theorem leftFingerMoveEpsilonClassEmbedding_epsilonClass (x : H.Generator) :
+    H.leftFingerMoveEpsilonClassEmbedding hP (H.epsilonClass x) =
+      (H.leftFingerMove hP).epsilonClass (H.leftFingerMoveGenerator hP x) :=
+  EpsilonClass.embedding_epsilonClass _ _ x
+
+/-- **The move transports the differences of `ε`-classes**: the difference of the images of two
+`ε`-classes is the image of their difference in curve homology. -/
+@[simp]
+theorem EpsilonClass.epsilon_leftFingerMoveEpsilonClassEmbedding (d e : H.EpsilonClass) :
+    EpsilonClass.epsilon (H.leftFingerMove hP) (H.leftFingerMoveEpsilonClassEmbedding hP d)
+        (H.leftFingerMoveEpsilonClassEmbedding hP e) =
+      H.leftFingerMoveCurveHomology hP (EpsilonClass.epsilon H d e) :=
+  EpsilonClass.epsilon_embedding _ (H.epsilon_leftFingerMoveGenerator hP) d e
 
 /-! ### Maslov indices and admissibility at a generator -/
 
@@ -401,6 +581,15 @@ theorem fingerMoveEuler_reverseBeta (P : FingerPath Point) :
   · fin_cases k <;> simp
 
 variable [Fintype Point] [Fintype Region]
+
+/-- The Maslov indices of the new diagram are those of the finger move of the reversed diagram. -/
+@[simp]
+theorem maslovIndex_leftFingerMove_leftFingerMoveGeneratorEquiv (χ' : Region ⊕ Fin 2 → ℤ)
+    (x y : (H.reverseBeta.fingerMove hP).Generator) :
+    (H.leftFingerMove hP).maslovIndex χ' (H.leftFingerMoveGeneratorEquiv hP x)
+        (H.leftFingerMoveGeneratorEquiv hP y) =
+      (H.reverseBeta.fingerMove hP).maslovIndex χ' x y :=
+  (H.reverseBeta.fingerMove hP).maslovIndex_reverseBeta χ' x y
 
 /-- **The Maslov index is unchanged by the move**: a transported domain between old generators has
 the Maslov index of the original domain, for the Euler characteristics of the new regions given by

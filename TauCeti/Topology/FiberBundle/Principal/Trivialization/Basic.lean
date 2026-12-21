@@ -363,7 +363,7 @@ theorem gaugeEquiv_symm_apply : τ.gaugeEquiv.symm υ = τ.transition υ :=
 theorem transition_mul_transition (ρ : GlobalTrivialization G P) :
     υ.transition ρ * τ.transition υ = τ.transition ρ := by
   ext b
-  simp only [ContinuousMap.mul_apply, transition_eq_coordChange]
+  simp only [mul_apply, transition_eq_coordChange]
   exact τ.toTrivialization.coordChange_one_mul_coordChange_one υ.toTrivialization
     ρ.toTrivialization (τ.mem_baseSet b) (υ.mem_baseSet b) (ρ.mem_baseSet b)
 

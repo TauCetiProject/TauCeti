@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Instances.Rat
 
 /-!
@@ -14,13 +15,37 @@ This file records basic facts about topological division rings and fields.
 
 ## Main results
 
+* `DivisionRing.indiscreteTopology_of_not_t1Space`: a non-`T₁` topology on a division ring with
+  continuous translations and left multiplications is indiscrete.
 * `DivisionRing.charZero_of_continuousSMul_rat`: a `T₁` topological division ring with
   continuous rational scalar multiplication has characteristic zero.
+* `RingHom.ext_of_denseRange_div`: continuous ring homomorphisms out of a topological division
+  ring `L` into a Hausdorff space agree once they agree on the image of `φ : R →+* L`, provided
+  the quotients `φ a / φ b` are dense in `L`.
 -/
 
 public section
 
 namespace DivisionRing
+
+/-- In a division ring with continuous translations and left multiplications, if the topology
+is not `T₁`, then it is indiscrete. -/
+theorem indiscreteTopology_of_not_t1Space {K : Type*} [DivisionRing K] [TopologicalSpace K]
+    [ContinuousConstVAdd K K] [ContinuousConstSMul K K] (h : ¬ T1Space K) :
+    IndiscreteTopology K := by
+  rw [t1Space_iff_specializes_imp_eq] at h
+  push Not at h
+  obtain ⟨a, b, hab, hne⟩ := h
+  -- Translate the first endpoint to zero, then scale the second to any prescribed value.
+  have h₀ : (0 : K) ⤳ (b - a) := by
+    simpa only [vadd_eq_add, neg_add_cancel, sub_eq_neg_add] using hab.const_vadd (-a)
+  have h₁ (x : K) : (0 : K) ⤳ x := by
+    simpa only [smul_eq_mul, mul_zero, div_mul_cancel₀ _ (sub_ne_zero.mpr hne.symm)]
+      using h₀.const_smul (x / (b - a))
+  have hz (x : K) : Inseparable 0 x := by
+    refine (h₁ x).antisymm ?_
+    simpa only [vadd_eq_add, add_zero, add_neg_cancel] using (h₁ (-x)).const_vadd x
+  exact .of_forall_inseparable fun x y ↦ (hz x).symm.trans (hz y)
 
 /-- A `T₁` topological division ring with continuous rational scalar multiplication has
 characteristic zero. -/
@@ -44,3 +69,18 @@ theorem charZero_of_continuousSMul_rat {𝕜 : Type*} [DivisionRing 𝕜] [Topol
     exact one_ne_zero htend
 
 end DivisionRing
+
+namespace RingHom
+
+/-- Two continuous ring homomorphisms out of a topological division ring `L` into a Hausdorff
+topological semiring agree as soon as they agree on the image of a ring homomorphism
+`φ : R →+* L` whose quotients `φ a / φ b` are dense in `L`. -/
+theorem ext_of_denseRange_div {R L S : Type*} [Semiring R] [DivisionRing L] [TopologicalSpace L]
+    [Semiring S] [TopologicalSpace S] [T2Space S] {φ : R →+* L}
+    (hφ : DenseRange fun c : R × R ↦ φ c.1 / φ c.2) {f g : L →+* S} (hf : Continuous f)
+    (hg : Continuous g) (h : ∀ a, f (φ a) = g (φ a)) : f = g := by
+  refine RingHom.ext (congrFun (hφ.equalizer hf hg (funext ?_)))
+  rintro ⟨a, b⟩
+  simp [div_eq_mul_inv, h, eq_on_inv₀ f g (h b)]
+
+end RingHom

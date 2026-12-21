@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.ChartData
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Measure
 
 /-!
@@ -53,6 +54,10 @@ product space, the transfer property holds between any two finite bundle atlases
 
 * `TauCeti.SobolevSection.chartValueL_changeAtlas_ae`: the chart data of `changeAtlas h w` are the
   readings in `A'` of any section of `w`.
+* `TauCeti.SobolevSection.toSection_changeAtlas`: the change of atlas keeps the continuous
+  representative.
+* `TauCeti.SobolevSection.HasContinuousRepresentatives.of_transfersTo`: when sections transfer
+  from `A'` to `A` and the elements for `A` have continuous representatives, so do those for `A'`.
 * `TauCeti.SobolevSection.exists_norm_changeAtlas_le`: when sections transfer in both directions the
   norms of the two atlases are equivalent.
 * `TauCeti.SobolevSection.transfersTo`: the transfer property for `Cⁿ` bundles over surfaces at
@@ -219,6 +224,34 @@ theorem changeAtlas_ofContMDiffSection [IsManifold 𝓘(ℝ, E) k M]
     changeAtlas h (ofContMDiffSection A μ p k s) = ofContMDiffSection A' μ p k s :=
   changeAtlas_eq_of_ae_eq_coord h (chartValueL_ofContMDiffSection_ae A μ p k s)
     (chartValueL_ofContMDiffSection_ae A' μ p k s)
+
+/-- **The change of atlas keeps the continuous representative.** When the elements of `W^{k,p}(V)`
+for `A` have continuous representatives, the image of `w` under the change of atlas has the same
+continuous representative (`TauCeti.SobolevSection.toSection`) as `w`. So evaluating the elements
+of `W^{k,p}(V)` at points does not depend on the atlas. -/
+@[simp]
+theorem toSection_changeAtlas (hc : HasContinuousRepresentatives A μ p k)
+    (h : TransfersTo A A' μ p k) (w : SobolevSection A μ p k) :
+    toSection (changeAtlas h w) = toSection w :=
+  (eq_toSection (continuous_toSection hc w)
+    (chartValueL_changeAtlas_ae h (chartValueL_ae_eq_coord_toSection hc w))).symm
+
+/-- **Continuous representatives do not depend on the atlas.** If sections transfer from `A'` to
+`A` and the elements of `W^{k,p}(V)` for `A` have continuous representatives, so do those for `A'`:
+the continuous representative of `w'` is that of its image for `A`. -/
+theorem HasContinuousRepresentatives.of_transfersTo (hc : HasContinuousRepresentatives A μ p k)
+    (h : TransfersTo A' A μ p k) : HasContinuousRepresentatives A' μ p k :=
+    hasContinuousRepresentatives_iff.2 fun w ↦ by
+  obtain ⟨s, hs⟩ := w.exists_ae_eq_coord
+  refine ⟨toSection (changeAtlas h w), continuous_toSection hc _, fun i' ↦ ?_⟩
+  -- The section `s` of `w` and the continuous representative have the same readings in `A`.
+  have hst := (A.sectionChartData_determines A' μ).coord_ae_eq (fun i ↦
+    (A.sectionChartData_coord_ae_eq μ i s).trans <|
+      (chartValueL_changeAtlas_ae h hs i).symm.trans <|
+        (chartValueL_ae_eq_coord_toSection hc _ i).trans
+          (A.sectionChartData_coord_ae_eq μ i _).symm) i'
+  exact (hs i').trans <| (A'.ae_eq_sectionChartData_coord_iff μ).1 <|
+    (A'.sectionChartData_coord_ae_eq μ i' s).symm.trans hst
 
 /-- **Independence of the atlas.** If sections transfer between `A` and `A'` in both directions,
 the Sobolev spaces of sections for the two atlases are isomorphic Banach spaces, an element

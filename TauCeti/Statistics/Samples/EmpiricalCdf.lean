@@ -62,7 +62,14 @@ of an i.i.d. sample of size `n` is a function of `x : Fin n → ℝ`, and the se
   nonempty sample and `p ∈ (0, 1]`, the sample `p`-quantile of `n` observations is the order
   statistic in position `⌈n p⌉ - 1`;
 * `TauCeti.measurable_uncurry_empiricalCdf` and `TauCeti.measurable_uncurry_sampleQuantile` —
-  joint measurability in the sample and the point or level.
+  joint measurability in the sample and the point or level;
+* `MeasureTheory.Measure.measurable_uncurry_empiricalCdf_sub_cdf` — joint measurability of
+  the difference between the empirical and population distribution functions;
+* `MeasureTheory.Measure.empiricalCdf_cdf_comp_ae_eq` — for a probability law `P` with continuous
+  CDF `F`, the empirical CDF of `F ∘ x` at `F t` equals that of `x` at `t` for `P`-almost every `t`.
+* `MeasureTheory.Measure.empiricalCdf_quantile_comp` — the empirical distribution function of a
+  sample in `(0, 1)` transported by the quantile function of a law `P` is that of the sample
+  evaluated along the distribution function of `P`.
 
 ## References
 
@@ -124,6 +131,12 @@ theorem empiricalCdf_le_one (x : κ → ℝ) (t : ℝ) : empiricalCdf x t ≤ 1 
   · rw [empiricalCdf_def]
     exact measureReal_le_one
 
+/-- Two empirical distribution functions differ by at most `1`. -/
+theorem abs_empiricalCdf_sub_le_one (x : κ → ℝ) (y : κ' → ℝ) (t : ℝ) :
+    |empiricalCdf x t - empiricalCdf y t| ≤ 1 :=
+  abs_sub_le_iff.2 ⟨by linarith [empiricalCdf_le_one x t, empiricalCdf_nonneg y t],
+    by linarith [empiricalCdf_le_one y t, empiricalCdf_nonneg x t]⟩
+
 /-- Scaled by the sample size, the empirical distribution function counts the observations at
 most `t`: its value at `t` is `k / card κ`, where `k` is the number of observations at most `t`. -/
 theorem card_mul_empiricalCdf (x : κ → ℝ) (t : ℝ) :
@@ -157,6 +170,15 @@ theorem empiricalCdf_eq_one_iff [Nonempty κ] {x : κ → ℝ} {t : ℝ} :
     simp
   rw [empiricalCdf_eq_card_filter_div,
     div_eq_one_iff_eq (by exact_mod_cast Fintype.card_ne_zero), Nat.cast_inj, hcount]
+
+/-- Two samples with the same index type have the same empirical distribution function value at
+points above all their respective observations: the value is `1` for a nonempty index type and the
+junk value `0` for an empty one. -/
+theorem empiricalCdf_eq_of_forall_le {x x' : κ → ℝ} {t t' : ℝ} (h : ∀ i, x i ≤ t)
+    (h' : ∀ i, x' i ≤ t') : empiricalCdf x t = empiricalCdf x' t' := by
+  rcases isEmpty_or_nonempty κ with hκ | hκ
+  · rw [empiricalCdf_of_isEmpty, empiricalCdf_of_isEmpty]
+  · rw [empiricalCdf_eq_one_iff.2 h, empiricalCdf_eq_one_iff.2 h']
 
 /-- The empirical distribution function is invariant under reindexing the sample. -/
 @[simp]
@@ -332,6 +354,15 @@ theorem sampleQuantile_le_iff [Nonempty κ] (x : κ → ℝ) {p : ℝ} (hp0 : 0 
     Measure.quantile_le_iff_of_nonempty _ hp0 (Measure.nonempty_setOf_le_cdf_of_ae_mem_finset _
       (Probability.ae_mem_image_empiricalFiniteMeasure x) hp1)]
 
+/-- The median of a nonempty finite sample is at most `t` exactly when at least half the
+observations are at most `t`. -/
+theorem sampleQuantile_half_le_iff [Nonempty κ] (y : κ → ℝ) (t : ℝ) :
+    sampleQuantile y (1 / 2) ≤ t ↔ Fintype.card κ ≤ 2 * #{i | y i ≤ t} := by
+  rw [sampleQuantile_le_iff y (by norm_num) (by norm_num), empiricalCdf_eq_card_filter_div,
+    le_div_iff₀ (by positivity), ← Nat.cast_le (α := ℝ)]
+  push_cast
+  constructor <;> intro h <;> linarith
+
 /-- The set-level form of the Galois inequality `TauCeti.sampleQuantile_le_iff`: at a level
 `p ∈ (0, 1]`, the empirical distribution function of a nonempty sample reaches `p` exactly on the
 closed ray above the sample quantile. -/
@@ -415,3 +446,48 @@ theorem measurable_sampleQuantile (p : ℝ) : Measurable fun x : κ → ℝ ↦ 
   measurable_uncurry_sampleQuantile.comp (measurable_id.prodMk measurable_const)
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+open TauCeti
+
+variable {κ : Type*} [Fintype κ]
+
+/-- The difference between the empirical CDF and a fixed CDF is jointly measurable
+in the sample and the evaluation point. -/
+theorem measurable_uncurry_empiricalCdf_sub_cdf (P : Measure ℝ) :
+    Measurable (Function.uncurry fun x : κ → ℝ ↦ empiricalCdf x - ⇑(cdf P)) := by
+  simpa only [Function.uncurry_def, Pi.sub_apply] using
+    (measurable_uncurry_empiricalCdf (κ := κ)).fun_sub
+      ((monotone_cdf P).measurable.fun_comp measurable_snd)
+
+/-- For a probability law `P` with continuous distribution function `F`, the empirical
+distribution function of the transformed sample `F ∘ x` at `F t` is the empirical distribution
+function of `x` at `t`, for `P`-almost every `t`. Almost surely `F t` differs from every
+`F (x i)`, and then `x i ≤ t` exactly when `F (x i) ≤ F t`. -/
+theorem empiricalCdf_cdf_comp_ae_eq (P : Measure ℝ) [IsProbabilityMeasure P]
+    (hP : Continuous (cdf P)) (x : κ → ℝ) :
+    (fun t ↦ empiricalCdf (fun i ↦ cdf P (x i)) (cdf P t)) =ᵐ[P] empiricalCdf x := by
+  have := (continuous_cdf_iff P).1 hP
+  -- The law of `F` under `P` is uniform on `[0, 1]`, which has no atoms.
+  have hne : ∀ i, ∀ᵐ t ∂P, cdf P t ≠ cdf P (x i) := fun i ↦
+    ae_of_ae_map (p := fun v ↦ v ≠ cdf P (x i)) (cdf P).mono.measurable.aemeasurable
+      (by rw [cdf_map_eq_volume_restrict]; exact Measure.ae_ne _ _)
+  filter_upwards [ae_all_iff.2 hne] with t ht
+  have hle (i : κ) : cdf P (x i) ≤ cdf P t ↔ x i ≤ t :=
+    ⟨fun h ↦ ((monotone_cdf P).reflect_lt (h.lt_of_ne (ht i).symm)).le, fun h ↦ monotone_cdf P h⟩
+  simp only [empiricalCdf_eq_card_filter_div, hle]
+
+/-- The empirical distribution function of a sample in `(0, 1)` transported by the quantile
+function of `P` is the empirical distribution function of the sample, evaluated along the
+distribution function of `P`.
+
+Adapted from B. Braams, [lean-CKSD](https://github.com/bjbraams/lean-CKSD),
+`CKSD/Nonparametric/GoodnessOfFit.lean`, `CKSD.finiteEmpiricalCDF_quantile_comp`. -/
+theorem empiricalCdf_quantile_comp (P : Measure ℝ) {u : κ → ℝ} (hu : ∀ i, u i ∈ Ioo (0 : ℝ) 1)
+    (t : ℝ) :
+    empiricalCdf (fun i ↦ P.quantile (u i)) t = empiricalCdf u (cdf P t) := by
+  rw [empiricalCdf_eq_card_filter_div, empiricalCdf_eq_card_filter_div]
+  simp only [quantile_le_iff P (hu _).1 (hu _).2]
+
+end MeasureTheory.Measure
