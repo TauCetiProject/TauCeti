@@ -59,7 +59,7 @@ arbitrary spaces of homogeneous type, without requiring a dyadic cube system:
   Integrals*, Princeton University Press (1993), Chapter IV, §2.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Metric Set Filter
 open scoped ENNReal NNReal
@@ -106,6 +106,7 @@ private theorem ball_four_mul_inter_lt_uncenteredMaximalFunction_subset
   set g : X → F := Bstar.indicator fun w ↦ f w - cstar
   rintro w ⟨hw4, hwt⟩
   obtain ⟨v, s, hwv, hs⟩ := lt_uncenteredMaximalFunction_iff.1 hwt
+  -- Balls of radius ≥ 12 r have `y ∈ B(v, 4 s)`, forcing average ≤ D² t, contradiction.
   have hs_lt : s < 12 * r := by
     by_contra! hs_ge
     have hy4s : y ∈ ball v (4 * s) := by
@@ -125,9 +126,11 @@ private theorem ball_four_mul_inter_lt_uncenteredMaximalFunction_subset
             mul_le_mul_right (setLAverage_le_uncenteredMaximalFunction μ f hy4s) _
         _ ≤ (D : ℝ≥0∞) ^ 2 * t := mul_le_mul_right hy _
     exact (hs.trans_le (hle.trans (mul_le_mul_left le_self_add t))).false
+  -- Smaller balls lie inside `Bstar = B(x, 32 r)`.
   have hvs_sub : ball v s ⊆ Bstar := fun q hq ↦ by
     rw [mem_ball] at hw4 hwv hq ⊢
     linarith [dist_triangle q v w, dist_triangle q w x, dist_comm v w]
+  -- Subtracting `cstar` transfers the average to `g = (f - cstar) 1_{Bstar}`.
   have havg : ⨍⁻ q in ball v s, ‖f q‖ₑ ∂μ ≤ uncenteredMaximalFunction μ g w + t := by
     calc ⨍⁻ q in ball v s, ‖f q‖ₑ ∂μ
         = ⨍⁻ q in ball v s, ‖f q - 0‖ₑ ∂μ := by simp
@@ -167,7 +170,7 @@ private theorem measure_ball_four_mul_inter_lt_uncenteredMaximalFunction_le
     · simp [cstar, setAverage_eq, h0]
     calc ‖cstar‖ₑ = ‖(⨍ w in Bstar, f w ∂μ) - 0‖ₑ := by simp [cstar]
       _ ≤ ⨍⁻ w in Bstar, ‖f w - 0‖ₑ ∂μ :=
-          enorm_setAverage_sub_le_setLAverage_enorm_sub (hf x (32 * r)) h0
+          enorm_setAverage_sub_le_setLAverage (hf x (32 * r)).aestronglyMeasurable h0
             (hD.measure_ball_ne_top _ _) 0
       _ ≤ uncenteredMaximalFunction μ f y := by
           simpa using setLAverage_le_uncenteredMaximalFunction μ f hy_star
@@ -430,66 +433,6 @@ private theorem setLIntegral_meas_lt_uncenteredMaximalFunction_ne_top
             (Real.rpow_nonneg ht.1.le _)
   exact ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hJ) hbound
 
-/-- Integrating the good-`λ` level-set inequality `m (A s) ≤ K γ m s + σ (γ s)` against
-`t ^ (p - 1)` over `(s₀, N)` when `A^p K γ = 1/2`. -/
-private theorem setLIntegral_Ioo_mul_rpow_le_half_add {m σ : ℝ → ℝ≥0∞} {A γ p s₀ N : ℝ}
-    (hA1 : 1 ≤ A) (hγ : 0 < γ) (hs₀ : 0 ≤ s₀) (hN : s₀ ≤ N) {K : ℝ≥0∞}
-    (hσ : Measurable σ)
-    (hlevel : ∀ s : ℝ, s₀ / A < s → m (A * s) ≤ K * ENNReal.ofReal γ * m s + σ (γ * s))
-    (hconst : ENNReal.ofReal (A ^ p) * (K * ENNReal.ofReal γ) = 2⁻¹) :
-    ∫⁻ t in Ioo s₀ N, m t * ENNReal.ofReal (t ^ (p - 1)) ≤
-      2⁻¹ * (∫⁻ t in Ioo 0 N, m t * ENNReal.ofReal (t ^ (p - 1))) +
-        ENNReal.ofReal (A ^ p) * (ENNReal.ofReal (γ ^ (-p)) *
-          ∫⁻ t in Ioi (0 : ℝ), σ t * ENNReal.ofReal (t ^ (p - 1))) := by
-  have hA : 0 < A := zero_lt_one.trans_le hA1
-  set w : ℝ → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (t ^ (p - 1))
-  -- Rescale the left integral by `t = A s` and the right integral by `t = γ s`.
-  have hscale : ∫⁻ t in Ioo s₀ N, m t * w t =
-      ENNReal.ofReal (A ^ p) * ∫⁻ s in Ioo (s₀ / A) (N / A), m (A * s) * w s := by
-    have h := setLIntegral_comp_mul_left_mul_rpow m hA measurableSet_Ioo (S := Ioo s₀ N)
-      (fun s ↦ by
-        simp only [mem_Ioo]
-        exact ⟨fun ⟨h1, h2⟩ ↦ ⟨(div_lt_iff₀' hA).1 h1, (lt_div_iff₀' hA).1 h2⟩,
-          fun ⟨h1, h2⟩ ↦ ⟨(div_lt_iff₀' hA).2 h1, (lt_div_iff₀' hA).2 h2⟩⟩)
-      (fun _ hs ↦ (div_nonneg hs₀ hA.le).trans hs.1.le) (p - 1)
-    rw [sub_add_cancel] at h
-    rw [h, ← mul_assoc, ← ENNReal.ofReal_mul (Real.rpow_nonneg hA.le _),
-      ← Real.rpow_add hA, add_neg_cancel, Real.rpow_zero, ENNReal.ofReal_one, one_mul]
-  have hJ : ∫⁻ s in Ioi (0 : ℝ), σ (γ * s) * w s =
-      ENNReal.ofReal (γ ^ (-p)) * ∫⁻ t in Ioi (0 : ℝ), σ t * w t := by
-    rw [setLIntegral_comp_mul_left_mul_rpow σ hγ measurableSet_Ioi (S := Ioi 0)
-      (fun s ↦ (mul_pos_iff_of_pos_left hγ).symm) Ioi_subset_Ici_self, sub_add_cancel]
-  have hsubIoo : Ioo (s₀ / A) (N / A) ⊆ Ioo 0 N := fun s hs ↦
-    ⟨(div_nonneg hs₀ hA.le).trans_lt hs.1, hs.2.trans_le (div_le_self (hs₀.trans hN) hA1)⟩
-  have hσm : Measurable fun s ↦ σ (γ * s) * w s :=
-    (hσ.comp (measurable_const.mul measurable_id)).mul (by fun_prop)
-  -- Apply the level-set inequality pointwise, pull out `K γ`, and enlarge the integration domains.
-  calc ∫⁻ t in Ioo s₀ N, m t * w t
-      = ENNReal.ofReal (A ^ p) * ∫⁻ s in Ioo (s₀ / A) (N / A), m (A * s) * w s := hscale
-    _ ≤ ENNReal.ofReal (A ^ p) * ∫⁻ s in Ioo (s₀ / A) (N / A),
-          ((K * ENNReal.ofReal γ) * (m s * w s) + σ (γ * s) * w s) := by
-        refine mul_le_mul_right (setLIntegral_mono' measurableSet_Ioo fun s hs ↦ ?_) _
-        calc m (A * s) * w s ≤ (K * ENNReal.ofReal γ * m s + σ (γ * s)) * w s :=
-              mul_le_mul_left (hlevel s hs.1) _
-          _ = (K * ENNReal.ofReal γ) * (m s * w s) + σ (γ * s) * w s := by ring
-    _ = ENNReal.ofReal (A ^ p) * ((K * ENNReal.ofReal γ) *
-          (∫⁻ s in Ioo (s₀ / A) (N / A), m s * w s) +
-          ∫⁻ s in Ioo (s₀ / A) (N / A), σ (γ * s) * w s) := by
-        rw [lintegral_add_right _ hσm, lintegral_const_mul' _ _ (by
-          refine ENNReal.mul_ne_top ?_ ENNReal.ofReal_ne_top
-          intro htop
-          rw [htop, ENNReal.top_mul (ENNReal.ofReal_pos.2 hγ).ne',
-            ENNReal.mul_top (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos hA _)).ne'] at hconst
-          exact ENNReal.inv_ne_top.2 two_ne_zero hconst.symm)]
-    _ ≤ ENNReal.ofReal (A ^ p) * ((K * ENNReal.ofReal γ) *
-          (∫⁻ s in Ioo 0 N, m s * w s) + ∫⁻ s in Ioi (0 : ℝ), σ (γ * s) * w s) :=
-        mul_le_mul_right (add_le_add (mul_le_mul_right (lintegral_mono_set hsubIoo) _)
-          (lintegral_mono_set (hsubIoo.trans Ioo_subset_Ioi_self))) _
-    _ = 2⁻¹ * (∫⁻ s in Ioo 0 N, m s * w s) +
-          ENNReal.ofReal (A ^ p) * (ENNReal.ofReal (γ ^ (-p)) *
-            ∫⁻ t in Ioi (0 : ℝ), σ t * w t) := by
-        rw [mul_add, ← mul_assoc, hconst, hJ]
-
 /-- Simplifies `A^p * ((2 * A^p * D^7)⁻¹)^(-p)` to `A^p * (2 * A^p * D^7)^p` in `ℝ≥0∞`. -/
 private theorem ofReal_rpow_mul_inv_rpow_neg {A D p : ℝ} (hA : 0 < A) (hD : 0 < D) :
     ENNReal.ofReal (A ^ p) * ENNReal.ofReal (((2 * A ^ p * D ^ 7)⁻¹) ^ (-p)) =
@@ -510,42 +453,6 @@ private theorem feffermanStein_const_eq_inv_two {D : ℝ≥0} (hD0 : D ≠ 0) (p
     ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_inv_of_pos two_pos]
   congr 1
   field_simp
-
-/-- If `a ≠ ∞` and `a ≤ 2⁻¹ * a + b`, then `a ≤ 2 * b`. -/
-private theorem le_two_mul_of_le_inv_two_mul_add {a b : ℝ≥0∞} (ha : a ≠ ∞)
-    (h : a ≤ 2⁻¹ * a + b) : a ≤ 2 * b := by
-  have hhalf : (2⁻¹ : ℝ≥0∞) * a ≠ ∞ := ENNReal.mul_ne_top (by finiteness) ha
-  have hIeq : a = 2⁻¹ * a + 2⁻¹ * a := by
-    rw [← two_mul, ← mul_assoc, ENNReal.mul_inv_cancel two_ne_zero (by finiteness), one_mul]
-  have hsub : 2⁻¹ * a ≤ b := (ENNReal.add_le_add_iff_left hhalf).1 (hIeq.symm.le.trans h)
-  calc a = 2 * (2⁻¹ * a) := by
-        rw [← mul_assoc, ENNReal.mul_inv_cancel two_ne_zero (by finiteness), one_mul]
-    _ ≤ 2 * b := mul_le_mul_right hsub _
-
-/-- Exhausting `∫⁻ t in Ioi 0, m t * t^(p-1)` by `Ioo 0 N` for an antitone function `m`. -/
-private theorem setLIntegral_Ioi_mul_rpow_eq_iSup {m : ℝ → ℝ≥0∞} (hm : Antitone m) (p : ℝ) :
-    ∫⁻ t in Ioi (0 : ℝ), m t * ENNReal.ofReal (t ^ (p - 1)) =
-      ⨆ N : ℕ, ∫⁻ t in Ioo (0 : ℝ) (N : ℝ), m t * ENNReal.ofReal (t ^ (p - 1)) := by
-  set w : ℝ → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (t ^ (p - 1))
-  have hU : Ioi (0 : ℝ) = ⋃ N : ℕ, Ioo (0 : ℝ) (N : ℝ) := by
-    ext t; simp only [mem_Ioi, mem_iUnion, mem_Ioo]
-    exact ⟨fun ht ↦ let ⟨N, hN⟩ := exists_nat_gt t; ⟨N, ht, hN⟩, fun ⟨_, ht, _⟩ ↦ ht⟩
-  rw [hU, ← lintegral_indicator (MeasurableSet.iUnion fun _ ↦ measurableSet_Ioo)]
-  simp_rw [← lintegral_indicator measurableSet_Ioo]
-  rw [← lintegral_iSup]
-  · congr 1; ext t
-    by_cases ht : t ∈ ⋃ N : ℕ, Ioo (0 : ℝ) (N : ℝ)
-    · rw [indicator_of_mem ht]
-      refine le_antisymm ?_ (iSup_le fun N ↦ indicator_le_self _ _ t)
-      obtain ⟨N, hN⟩ := mem_iUnion.1 ht
-      exact le_iSup_of_le N (by rw [indicator_of_mem hN])
-    · rw [indicator_of_notMem ht]
-      have h0 : ∀ N : ℕ, indicator (Ioo (0 : ℝ) (N : ℝ)) (fun t ↦ m t * w t) t = 0 :=
-        fun N ↦ indicator_of_notMem (fun hN ↦ ht (mem_iUnion.2 ⟨N, hN⟩)) _
-      exact le_antisymm zero_le (iSup_le fun N ↦ (h0 N).le)
-  · exact fun _ ↦ (hm.measurable.mul (by fun_prop)).indicator measurableSet_Ioo
-  · exact fun _ _ hab t ↦ indicator_le_indicator_of_subset
-      (Ioo_subset_Ioo_right (Nat.cast_le.2 hab)) (fun _ ↦ zero_le) t
 
 /-- Splitting `∫⁻_{Ioo 0 N}` at `s₀ ∈ [0, N]` (the singleton `{s₀}` has Lebesgue measure zero). -/
 private theorem setLIntegral_Ioo_split_le (F : ℝ → ℝ≥0∞) {s₀ N : ℝ} :
@@ -620,6 +527,54 @@ private theorem ne_top_of_antitone_setLIntegral_Ioo_ne_top {m : ℝ → ℝ≥0�
   exact hI (top_unique (hinf ▸ lintegral_mono_set
     (fun t ht ↦ ⟨(half_pos hs).trans ht.1, ht.2⟩)))
 
+/-- Integrating a good-`λ` inequality above threshold `s₀ ≥ 0` together with the trivial bound
+`m ≤ M₀` on `(0, s₀)` against `t ^ (p - 1)` over `(0, ∞)`. -/
+private theorem setLIntegral_Ioi_le_of_goodLambda_above {m σ : ℝ → ℝ≥0∞}
+    (hσ : Antitone σ) {A γ p s₀ : ℝ} (hA1 : 1 ≤ A) (hγ : 0 < γ)
+    (hs₀ : 0 ≤ s₀) (hp : 1 < p) {K M₀ : ℝ≥0∞}
+    (hm_le : ∀ t ∈ Ioo (0 : ℝ) s₀, m t ≤ M₀)
+    (hfin : ∀ N : ℕ, ∫⁻ t in Ioo (0 : ℝ) (N : ℝ), m t * ENNReal.ofReal (t ^ (p - 1)) ≠ ∞)
+    (hlevel : ∀ s : ℝ, s₀ / A < s → m (A * s) ≤ K * ENNReal.ofReal γ * m s + σ (γ * s))
+    (hconst : ENNReal.ofReal (A ^ p) * (K * ENNReal.ofReal γ) = 2⁻¹) :
+    ∫⁻ t in Ioi (0 : ℝ), m t * ENNReal.ofReal (t ^ (p - 1)) ≤
+      2 * (M₀ * ENNReal.ofReal (s₀ ^ p / p) +
+        ENNReal.ofReal (A ^ p) * (ENNReal.ofReal (γ ^ (-p)) *
+          ∫⁻ t in Ioi (0 : ℝ), σ t * ENNReal.ofReal (t ^ (p - 1)))) := by
+  set w : ℝ → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (t ^ (p - 1))
+  set J := ∫⁻ t in Ioi (0 : ℝ), σ t * w t
+  have hlow : ∫⁻ t in Ioo (0 : ℝ) s₀, m t * w t ≤ M₀ * ENNReal.ofReal (s₀ ^ p / p) := by
+    calc ∫⁻ t in Ioo (0 : ℝ) s₀, m t * w t
+        ≤ ∫⁻ t in Ioo (0 : ℝ) s₀, M₀ * w t :=
+          setLIntegral_mono' measurableSet_Ioo fun t ht ↦ mul_le_mul_left (hm_le t ht) _
+      _ = M₀ * ∫⁻ t in Ioo (0 : ℝ) s₀, w t := lintegral_const_mul _ (by fun_prop)
+      _ = M₀ * ENNReal.ofReal (s₀ ^ p / p) := by
+          rw [lintegral_ofReal_rpow_Ioo (by linarith : (-1 : ℝ) < p - 1) hs₀, sub_add_cancel]
+  have hIoi : Ioi (0 : ℝ) = ⋃ N : ℕ, Ioo 0 (N : ℝ) := by
+    ext t
+    simp only [mem_Ioi, mem_iUnion, mem_Ioo]
+    exact ⟨fun ht ↦ (exists_nat_gt t).imp fun N hN ↦ ⟨ht, hN⟩, fun ⟨_, ht, _⟩ ↦ ht⟩
+  have hdir : Directed (· ⊆ ·) fun N : ℕ ↦ Ioo (0 : ℝ) N :=
+    Monotone.directed_le fun _ _ h ↦ Ioo_subset_Ioo_right (by exact_mod_cast h)
+  have hJ : ∫⁻ s in Ioi (0 : ℝ), σ (γ * s) * ENNReal.ofReal (s ^ (p - 1)) =
+      ENNReal.ofReal (γ ^ (-p)) * ∫⁻ t in Ioi (0 : ℝ), σ t * ENNReal.ofReal (t ^ (p - 1)) := by
+    rw [setLIntegral_comp_mul_left_mul_rpow σ hγ measurableSet_Ioi (S := Ioi 0)
+      (fun s ↦ (mul_pos_iff_of_pos_left hγ).symm) Ioi_subset_Ici_self, sub_add_cancel]
+  rw [hIoi, setLIntegral_iUnion_of_directed _ hdir]
+  refine iSup_le fun N ↦ ?_
+  refine (ENNReal.le_mul_two_of_le_add_div_two (hfin N) ?_).trans_eq (mul_comm _ _)
+  rw [add_comm, ENNReal.div_eq_inv_mul]
+  have hhigh := setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add (N := N) hA1 hγ hs₀ hσ.measurable
+    hlevel hJ hconst
+  calc ∫⁻ t in Ioo (0 : ℝ) (N : ℝ), m t * w t
+      ≤ (∫⁻ t in Ioo (0 : ℝ) s₀, m t * w t) + ∫⁻ t in Ioo s₀ (N : ℝ), m t * w t :=
+        setLIntegral_Ioo_split_le (fun t ↦ m t * w t)
+    _ ≤ M₀ * ENNReal.ofReal (s₀ ^ p / p) +
+          (2⁻¹ * (∫⁻ t in Ioo (0 : ℝ) (N : ℝ), m t * w t) +
+            ENNReal.ofReal (A ^ p) * (ENNReal.ofReal (γ ^ (-p)) * J)) := add_le_add hlow hhigh
+    _ = 2⁻¹ * (∫⁻ t in Ioo (0 : ℝ) (N : ℝ), m t * w t) +
+          (M₀ * ENNReal.ofReal (s₀ ^ p / p) +
+            ENNReal.ofReal (A ^ p) * (ENNReal.ofReal (γ ^ (-p)) * J)) := by ring
+
 /-- **The Fefferman–Stein inequality on an infinite-measure doubling space**, in `lintegral` form:
 for `μ univ = ∞`, `1 ≤ p₀ ≤ p`, `1 < p < ∞`, and `f` with `∫⁻ ‖f‖ₑ ^ p₀ < ∞`,
 `∫⁻ (M_u f)^p ≤ C(D, p) ∫⁻ (f^#)^p`. -/
@@ -659,13 +614,12 @@ theorem lintegral_uncenteredMaximalFunction_rpow_le_lintegral_sharpMaximalFuncti
       exact hΩ_fin (by simp [m, hemp, huniv])
     exact goodLambda_level_step hD (integrableOn_ball_of_lintegral_rpow_ne_top hD hf hp₀ hfp₀)
       rfl hs hγ hΩ_fin hΩ_ne
-  have htrunc (N : ℕ) : ∫⁻ t in Ioo (0 : ℝ) (N : ℝ), m t * w t ≤
-      2 * (ENNReal.ofReal (A ^ p) * (ENNReal.ofReal (γ ^ (-p)) * J)) :=
-    le_two_mul_of_le_inv_two_mul_add
-      (setLIntegral_meas_lt_uncenteredMaximalFunction_ne_top hD hf hp₀ hp₀p hp hfp₀
-        (Nat.cast_nonneg N))
-      (setLIntegral_Ioo_mul_rpow_le_half_add hA1 hγ le_rfl (Nat.cast_nonneg N) hσ.measurable
-        hlevel (feffermanStein_const_eq_inv_two hD0 p))
+  have hIoi := setLIntegral_Ioi_le_of_goodLambda_above (M₀ := 0) hσ hA1 hγ le_rfl hp
+    (fun _ ht ↦ absurd (ht.1.trans ht.2) (lt_irrefl _))
+    (fun N ↦ setLIntegral_meas_lt_uncenteredMaximalFunction_ne_top hD hf hp₀ hp₀p hp hfp₀
+      (Nat.cast_nonneg N))
+    hlevel (feffermanStein_const_eq_inv_two hD0 p)
+  rw [zero_mul, zero_add] at hIoi
   rw [lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul μ
       (measurable_uncenteredMaximalFunction μ f).aemeasurable hp0,
     lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul μ
@@ -676,7 +630,7 @@ theorem lintegral_uncenteredMaximalFunction_rpow_le_lintegral_sharpMaximalFuncti
       ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul zero_le_two, ← mul_assoc]
   calc ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), m t * w t
       ≤ ENNReal.ofReal p * (2 * (ENNReal.ofReal (A ^ p) * (ENNReal.ofReal (γ ^ (-p)) * J))) :=
-        mul_le_mul_right (by rw [setLIntegral_Ioi_mul_rpow_eq_iSup hm p]; exact iSup_le htrunc) _
+        mul_le_mul_right hIoi _
     _ = ENNReal.ofReal (2 * A ^ p * (2 * A ^ p * (D : ℝ) ^ 7) ^ p) * (ENNReal.ofReal p * J) := by
         rw [← hconst]; ring
 
@@ -735,14 +689,7 @@ theorem eLpNorm_le_eLpNorm_sharpMaximalFunction_of_isDoubling
         (2 * ((D : ℝ) ^ 2 + 2) ^ p.toReal * (D : ℝ) ^ 7)) *
         eLpNorm (sharpMaximalFunction μ f) p μ := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
-  have hp₀_top : p₀ ≠ ∞ := ne_top_of_le_ne_top hp_top hp₀p
-  have hp₀0 : p₀ ≠ 0 := (zero_lt_one.trans_le hp₀).ne'
-  have hp₀r : 1 ≤ p₀.toReal := by simpa using ENNReal.toReal_mono hp₀_top hp₀
-  have hfp₀ : ∫⁻ x, ‖f x‖ₑ ^ p₀.toReal ∂μ ≠ ∞ :=
-    ((memLp_iff_lintegral_rpow_eNorm_lt_top hp₀0 hp₀_top hf.aestronglyMeasurable).1 hf).ne
-  have hloc : LocallyIntegrable f μ := fun x ↦
-    ⟨ball x 1, ball_mem_nhds x one_pos,
-      integrableOn_ball_of_lintegral_rpow_ne_top hD hf.aestronglyMeasurable hp₀r hfp₀ x 1⟩
+  have hloc := hf.locallyIntegrable hp₀
   have hae : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ uncenteredMaximalFunction μ f x := by
     filter_upwards [ae_forall_lt_exists_ball_lt_setLAverage hD hloc 0 one_pos] with x hx
     refine le_of_forall_lt_imp_le_of_dense fun t ht ↦ ?_
@@ -817,47 +764,6 @@ private theorem compl_set_lt_uncenteredMaximalFunction_nonempty_of_gt
       ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal ha₀_fin]
   rw [hDa] at hle_s
   exact hs_gt.not_ge ((ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hle_s)
-
-/-- Integrating a good-`λ` inequality above threshold `s₀ ≥ 0` together with the trivial bound
-`m ≤ M₀` on `(0, s₀)` against `t ^ (p - 1)` over `(0, ∞)`. -/
-private theorem setLIntegral_Ioi_le_of_goodLambda_above {m σ : ℝ → ℝ≥0∞}
-    (hm : Antitone m) (hσ : Antitone σ) {A γ p s₀ : ℝ} (hA1 : 1 ≤ A) (hγ : 0 < γ)
-    (hs₀ : 0 ≤ s₀) (hp : 1 < p) {K M₀ : ℝ≥0∞}
-    (hm_le : ∀ t, m t ≤ M₀)
-    (hfin : ∀ N : ℕ, ∫⁻ t in Ioo (0 : ℝ) (N : ℝ), m t * ENNReal.ofReal (t ^ (p - 1)) ≠ ∞)
-    (hlevel : ∀ s : ℝ, s₀ / A < s → m (A * s) ≤ K * ENNReal.ofReal γ * m s + σ (γ * s))
-    (hconst : ENNReal.ofReal (A ^ p) * (K * ENNReal.ofReal γ) = 2⁻¹) :
-    ∫⁻ t in Ioi (0 : ℝ), m t * ENNReal.ofReal (t ^ (p - 1)) ≤
-      2 * (M₀ * ENNReal.ofReal (s₀ ^ p / p) +
-        ENNReal.ofReal (A ^ p) * (ENNReal.ofReal (γ ^ (-p)) *
-          ∫⁻ t in Ioi (0 : ℝ), σ t * ENNReal.ofReal (t ^ (p - 1)))) := by
-  set w : ℝ → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (t ^ (p - 1))
-  set J := ∫⁻ t in Ioi (0 : ℝ), σ t * w t
-  have hlow : ∫⁻ t in Ioo (0 : ℝ) s₀, m t * w t ≤ M₀ * ENNReal.ofReal (s₀ ^ p / p) := by
-    calc ∫⁻ t in Ioo (0 : ℝ) s₀, m t * w t
-        ≤ ∫⁻ t in Ioo (0 : ℝ) s₀, M₀ * w t :=
-          setLIntegral_mono' measurableSet_Ioo fun t _ ↦ mul_le_mul_left (hm_le t) _
-      _ = M₀ * ∫⁻ t in Ioo (0 : ℝ) s₀, w t := lintegral_const_mul _ (by fun_prop)
-      _ = M₀ * ENNReal.ofReal (s₀ ^ p / p) := by
-          rw [lintegral_ofReal_rpow_Ioo (by linarith : (-1 : ℝ) < p - 1) hs₀, sub_add_cancel]
-  rw [setLIntegral_Ioi_mul_rpow_eq_iSup hm p]
-  refine iSup_le fun N ↦ ?_
-  by_cases hNs₀ : (N : ℝ) ≤ s₀
-  · exact (lintegral_mono_set (Ioo_subset_Ioo_right hNs₀)).trans
-      (hlow.trans (le_trans le_self_add (le_mul_of_one_le_left zero_le one_le_two)))
-  · push Not at hNs₀
-    refine le_two_mul_of_le_inv_two_mul_add (hfin N) ?_
-    have hhigh := setLIntegral_Ioo_mul_rpow_le_half_add hA1 hγ hs₀ hNs₀.le hσ.measurable
-      hlevel hconst
-    calc ∫⁻ t in Ioo (0 : ℝ) (N : ℝ), m t * w t
-        ≤ (∫⁻ t in Ioo (0 : ℝ) s₀, m t * w t) + ∫⁻ t in Ioo s₀ (N : ℝ), m t * w t :=
-          setLIntegral_Ioo_split_le (fun t ↦ m t * w t)
-      _ ≤ M₀ * ENNReal.ofReal (s₀ ^ p / p) +
-            (2⁻¹ * (∫⁻ t in Ioo (0 : ℝ) (N : ℝ), m t * w t) +
-              ENNReal.ofReal (A ^ p) * (ENNReal.ofReal (γ ^ (-p)) * J)) := add_le_add hlow hhigh
-      _ = 2⁻¹ * (∫⁻ t in Ioo (0 : ℝ) (N : ℝ), m t * w t) +
-            (M₀ * ENNReal.ofReal (s₀ ^ p / p) +
-              ENNReal.ofReal (A ^ p) * (ENNReal.ofReal (γ ^ (-p)) * J)) := by ring
 
 /-- Combines the low-height `s₀` term and the good-`λ` layer-cake tail into the final
 finite-measure Fefferman–Stein bound. -/
@@ -936,8 +842,6 @@ theorem lintegral_uncenteredMaximalFunction_sub_average_rpow_le
   set σ : ℝ → ℝ≥0∞ := fun t ↦ μ {x | ENNReal.ofReal t < sharpMaximalFunction μ f x}
   set w : ℝ → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (t ^ (p - 1))
   set J := ∫⁻ t in Ioi (0 : ℝ), σ t * w t
-  have hm : Antitone m := fun s t hst ↦ measure_mono fun x hx ↦
-    (ENNReal.ofReal_le_ofReal hst).trans_lt hx
   have hσ : Antitone σ := fun s t hst ↦ measure_mono fun x hx ↦
     (ENNReal.ofReal_le_ofReal hst).trans_lt hx
   -- Good-`λ` for `s > s₀ / A = D² a₀`, and trivial `m ≤ μ univ` bound on `(0, s₀)`.
@@ -951,8 +855,8 @@ theorem lintegral_uncenteredMaximalFunction_sub_average_rpow_le
       (lt_of_le_of_lt (by positivity) hs_gt) hγ
       (ne_top_of_le_ne_top huniv (measure_mono (subset_univ _)))
       (compl_set_lt_uncenteredMaximalFunction_nonempty_of_gt hD huniv hμ0 hD0 ha₀_fin hs_gt)
-  have hIoi := setLIntegral_Ioi_le_of_goodLambda_above hm hσ hA1 hγ hs₀ hp
-    (fun _ ↦ measure_mono (subset_univ _))
+  have hIoi := setLIntegral_Ioi_le_of_goodLambda_above hσ hA1 hγ hs₀ hp
+    (fun _ _ ↦ measure_mono (subset_univ _))
     (fun N ↦ setLIntegral_meas_lt_uncenteredMaximalFunction_ne_top hD hg_int.aestronglyMeasurable
       le_rfl hp.le hp (by simpa using hg_int.2.ne) (Nat.cast_nonneg N))
     hlevel (feffermanStein_const_eq_inv_two hD0 p)

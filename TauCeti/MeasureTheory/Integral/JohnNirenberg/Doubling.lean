@@ -7,8 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Lp
 public import TauCeti.MeasureTheory.Measure.Doubling
-import Mathlib.MeasureTheory.Covering.DensityTheorem
 import Mathlib.MeasureTheory.Covering.Vitali
+import TauCeti.MeasureTheory.Covering.DensityTheorem
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Analysis.Normed.Group.Basic
@@ -114,22 +114,6 @@ theorem integrableOn_ball_of_bmoSeminorm_lt_top {f : X → F}
   convert hsub.add hconst using 1
   ext x; simp
 
-omit [PseudoMetricSpace X] in
-/-- The deviation of the average `⨍_s f` from a constant `a` is bounded by the mean deviation
-`⨍⁻_s ‖f - a‖ₑ`. -/
-theorem enorm_setAverage_sub_le_setLAverage_enorm_sub [CompleteSpace F] {f : X → F} {s : Set X}
-    (hf : IntegrableOn f s μ) (h0 : μ s ≠ 0) (hfin : μ s ≠ ∞) (a : F) :
-    ‖(⨍ z in s, f z ∂μ) - a‖ₑ ≤ ⨍⁻ z in s, ‖f z - a‖ₑ ∂μ := by
-  have havg : (⨍ z in s, f z ∂μ) - a = ⨍ z in s, (f z - a) ∂μ := by
-    rw [setAverage_eq, setAverage_eq, integral_sub hf (integrableOn_const hfin),
-      setIntegral_const, smul_sub, smul_smul, Measure.real,
-      inv_mul_cancel₀ (ENNReal.toReal_ne_zero.2 ⟨h0, hfin⟩), one_smul]
-  rw [havg, setAverage_eq, setLAverage_eq, eNorm_smul, ENNReal.div_eq_inv_mul]
-  have hreal : ‖(μ.real s)⁻¹‖ₑ = (μ s)⁻¹ := by
-    rw [Measure.real, ← ofReal_norm, Real.norm_of_nonneg (by positivity),
-      ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos h0 hfin), ENNReal.ofReal_toReal hfin]
-  rw [hreal]; exact mul_le_mul_right (eNorm_integral_le_lintegral_eNorm _) _
-
 omit [PseudoMetricSpace X] [NormedSpace ℝ F] in
 /-- Triangle inequality for mean deviations on a finite-measure set: changing the reference
 constant from `a` to `b` adds at most `‖b - a‖ₑ`. -/
@@ -151,7 +135,8 @@ theorem setLAverage_enorm_sub_le_add_enorm_sub {f : X → F} {s : Set X} (hfin :
 /-- If `B(x, s) ⊆ B(y, r)` with `μ(B(y, r)) ≤ C μ(B(x, s))` and `μ(B(y, r)) < ∞`, then the
 averages of `f` over the two balls differ by at most `C ‖f‖_{BMO}`. -/
 theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le [CompleteSpace F]
-    {f : X → F} {x y : X} {s r : ℝ} {C : ℝ≥0∞} (hf : IntegrableOn f (ball x s) μ)
+    {f : X → F} {x y : X} {s r : ℝ} {C : ℝ≥0∞}
+    (hf : AEStronglyMeasurable f (μ.restrict (ball x s)))
     (hsub : ball x s ⊆ ball y r) (hμr : μ (ball y r) ≠ ∞) (hC : μ (ball y r) ≤ C * μ (ball x s)) :
     ‖(⨍ z in ball x s, f z ∂μ) - ⨍ z in ball y r, f z ∂μ‖ₑ ≤ C * bmoSeminorm f μ := by
   rcases eq_or_ne (μ (ball x s)) 0 with h0 | h0
@@ -161,7 +146,7 @@ theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le [CompleteSpac
   set a := ⨍ z in ball y r, f z ∂μ
   calc ‖(⨍ z in ball x s, f z ∂μ) - a‖ₑ
       ≤ ⨍⁻ z in ball x s, ‖f z - a‖ₑ ∂μ :=
-        enorm_setAverage_sub_le_setLAverage_enorm_sub hf h0 hμs a
+        enorm_setAverage_sub_le_setLAverage hf h0 hμs a
     _ ≤ C * ⨍⁻ z in ball y r, ‖f z - a‖ₑ ∂μ := by
         simpa only [ENNReal.rpow_one] using
           rpow_setLAverage_le_mul_rpow_setLAverage_of_subset (g := fun z ↦ ‖f z - a‖ₑ)
@@ -184,17 +169,6 @@ theorem enorm_setAverage_ball_two_pow_mul_sub_le [IsLocallyFiniteMeasure μ]
     ‖(⨍ z in ball c (2 ^ k * r), f z ∂μ) - ⨍ z in ball c r, f z ∂μ‖ₑ ≤ k * D * bmoSeminorm f μ
   | 0 => by simp
   | k + 1 => by
-      rcases eq_or_ne (bmoSeminorm f μ) ∞ with htop | htop
-      · rcases eq_or_ne D 0 with rfl | hD0
-        · have h0 : ∀ s, μ (ball c s) = 0 := fun s ↦ by
-            have := hD.measure_ball_two_mul_le c (s / 2)
-            rw [mul_div_cancel₀ s two_ne_zero, ENNReal.coe_zero, zero_mul,
-              nonpos_iff_eq_zero] at this
-            exact this
-          simp [setAverage_eq, h0]
-        · rw [htop, ENNReal.mul_top (mul_ne_zero (Nat.cast_ne_zero.2 (Nat.succ_ne_zero k))
-            (ENNReal.coe_ne_zero.2 hD0))]
-          exact le_top
       have hstep : ‖(⨍ z in ball c (2 ^ (k + 1) * r), f z ∂μ) -
           ⨍ z in ball c (2 ^ k * r), f z ∂μ‖ₑ ≤ D * bmoSeminorm f μ := by
         rw [eNorm_sub_rev]
@@ -203,8 +177,7 @@ theorem enorm_setAverage_ball_two_pow_mul_sub_le [IsLocallyFiniteMeasure μ]
         have hμ : μ (ball c (2 ^ (k + 1) * r)) ≤ D * μ (ball c (2 ^ k * r)) := by
           rw [pow_succ', mul_assoc]; exact hD.measure_ball_two_mul_le c (2 ^ k * r)
         exact enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le
-          (integrableOn_ball_of_bmoSeminorm_lt_top hf htop.lt_top (hD.measure_ball_ne_top _ _))
-          hsub (hD.measure_ball_ne_top _ _) hμ
+          hf.restrict hsub (hD.measure_ball_ne_top _ _) hμ
       calc ‖(⨍ z in ball c (2 ^ (k + 1) * r), f z ∂μ) - ⨍ z in ball c r, f z ∂μ‖ₑ
           ≤ ‖(⨍ z in ball c (2 ^ (k + 1) * r), f z ∂μ) - ⨍ z in ball c (2 ^ k * r), f z ∂μ‖ₑ +
               ‖(⨍ z in ball c (2 ^ k * r), f z ∂μ) - ⨍ z in ball c r, f z ∂μ‖ₑ :=
@@ -247,43 +220,23 @@ theorem ae_tendsto_setLAverage_ball_enorm_sub [BorelSpace X] [IsLocallyFiniteMea
     ∀ᵐ y ∂μ, Tendsto (fun r : ℝ ↦ ⨍⁻ z in ball y r, ‖f z - f y‖ₑ ∂μ) (𝓝[>] 0) (𝓝 0) := by
   have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
   have : IsUnifLocDoublingMeasure μ := isUnifLocDoublingMeasure_of_isDoubling hD
-  filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_average_norm_sub μ hf 1] with y hy
-  have hlim : Tendsto (fun r : ℝ ↦ ⨍ z in closedBall y r, ‖f z - f y‖ ∂μ) (𝓝[>] 0) (𝓝 0) :=
-    hy (fun _ ↦ y) id tendsto_id (eventually_nhdsWithin_of_forall fun r hr ↦ by
-      simp [mem_closedBall, hr.le])
-  obtain ⟨s, hs, hfs⟩ := hf y
-  obtain ⟨ε, hε, hεs⟩ := Metric.mem_nhds_iff.1 hs
+  filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_lintegral_closedBall_eNorm_sub_div μ hf]
+    with y hy
   have hDlim : Tendsto (fun r : ℝ ↦ (D : ℝ≥0∞) *
-      ENNReal.ofReal (⨍ z in closedBall y r, ‖f z - f y‖ ∂μ)) (𝓝[>] 0) (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul
-      ((ENNReal.continuous_ofReal.tendsto 0).comp hlim) (Or.inr ENNReal.coe_ne_top)
+      ⨍⁻ z in closedBall y r, ‖f z - f y‖ₑ ∂μ) (𝓝[>] 0) (𝓝 0) := by
+    simpa [setLAverage_eq] using ENNReal.Tendsto.const_mul hy (Or.inr ENNReal.coe_ne_top)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hDlim
     (Eventually.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT hε] with r (hr : 0 < r) hrε
+  filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
   have hμc : μ (closedBall y r) ≠ ∞ :=
     ne_top_of_le_ne_top (hD.measure_ball_ne_top y (2 * r))
       (measure_mono (closedBall_subset_ball (by linarith)))
   have hμle : μ (closedBall y r) ≤ D * μ (ball y r) :=
     (measure_mono (closedBall_subset_ball (by linarith))).trans (hD.measure_ball_two_mul_le y r)
   -- Compare the open-ball average to the closed-ball average via doubling.
-  have h1 : ⨍⁻ z in ball y r, ‖f z - f y‖ₑ ∂μ ≤
-      D * ⨍⁻ z in closedBall y r, ‖f z - f y‖ₑ ∂μ := by
-    simpa only [ENNReal.rpow_one] using
-      rpow_setLAverage_le_mul_rpow_setLAverage_of_subset (g := fun z ↦ ‖f z - f y‖ₑ)
-        zero_le_one ball_subset_closedBall hμc hμle
-  refine h1.trans (mul_le_mul_right ?_ _)
-  have hint : IntegrableOn (fun z ↦ ‖f z - f y‖) (closedBall y r) μ :=
-    ((hfs.mono_set ((closedBall_subset_ball hrε.2).trans hεs)).sub (integrableOn_const hμc)).norm
-  have hpos : μ (closedBall y r) ≠ 0 :=
-    ((isOpen_ball.measure_pos μ ⟨y, mem_ball_self hr⟩).trans_le
-      (measure_mono ball_subset_closedBall)).ne'
-  rw [setAverage_eq, setLAverage_eq, ENNReal.div_eq_inv_mul, smul_eq_mul, Measure.real,
-    ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos hpos hμc), ENNReal.ofReal_toReal hμc]
-  gcongr
-  rw [ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun _ ↦ norm_nonneg _)]
-  simp_rw [ofReal_norm]
-  exact le_rfl
+  simpa only [ENNReal.rpow_one] using
+    rpow_setLAverage_le_mul_rpow_setLAverage_of_subset (g := fun z ↦ ‖f z - f y‖ₑ)
+      zero_le_one ball_subset_closedBall hμc hμle
 
 omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- For a locally integrable function on a doubling space, for almost every `y`, any strict lower
@@ -346,10 +299,9 @@ theorem setLAverage_enorm_sub_setAverage_le_of_radius_ge [IsLocallyFiniteMeasure
   have hμ₀₂ : μ B₂ ≤ (D : ℝ≥0∞) ^ 2 * μ B₀ :=
     (measure_mono hsub₂₄).trans (hD.measure_ball_two_pow_mul_le x₀ r₀ 2)
   have hdrift : ‖c₂ - c₀‖ₑ ≤ (D : ℝ≥0∞) ^ 2 * M := by
-    rw [eNorm_sub_rev]; exact (enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le
-      (integrableOn_ball_of_bmoSeminorm_lt_top hf (hfM.trans_lt ENNReal.coe_lt_top)
-        (hD.measure_ball_ne_top _ _)) hsub₀₂ (hD.measure_ball_ne_top _ _) hμ₀₂).trans
-      (mul_le_mul_right hfM _)
+    rw [eNorm_sub_rev]
+    exact (enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le
+      hf.restrict hsub₀₂ (hD.measure_ball_ne_top _ _) hμ₀₂).trans (mul_le_mul_right hfM _)
   have hB₂ : ⨍⁻ z in B₂, ‖f z - c₀‖ₑ ∂μ ≤ (1 + (D : ℝ≥0∞) ^ 2) * M := by
     calc ⨍⁻ z in B₂, ‖f z - c₀‖ₑ ∂μ
         ≤ (⨍⁻ z in B₂, ‖f z - c₂‖ₑ ∂μ) + ‖c₂ - c₀‖ₑ :=
@@ -421,9 +373,9 @@ private theorem setLAverage_enorm_sub_setAverage_ball_two_mul_le_of_isDoubling
   set c₀ := ⨍ w in ball x₀ r₀, f w ∂μ
   set c₁ := ⨍ w in ball x₀ (2 * r₀), f w ∂μ
   have hdrift : ‖c₁ - c₀‖ₑ ≤ (D : ℝ≥0∞) * M := by
-    rw [eNorm_sub_rev]; exact (enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le
-      (integrableOn_ball_of_bmoSeminorm_lt_top hf (hfM.trans_lt ENNReal.coe_lt_top)
-        (hD.measure_ball_ne_top _ _)) (ball_subset_ball (by linarith))
+    rw [eNorm_sub_rev]
+    exact (enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le
+      hf.restrict (ball_subset_ball (by linarith))
       (hD.measure_ball_ne_top _ _) (hD.measure_ball_two_mul_le x₀ r₀)).trans
       (mul_le_mul_right hfM _)
   calc ⨍⁻ z in ball x₀ (2 * r₀), ‖f z - c₀‖ₑ ∂μ
@@ -512,7 +464,7 @@ private theorem one_le_of_isDoubling_of_measure_ball_ne_zero [IsLocallyFiniteMea
 `f_{B4}`. -/
 private theorem measure_inter_ball_four_mul_le_of_ih [IsLocallyFiniteMeasure μ]
     [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {f : X → F} (hf : AEStronglyMeasurable f μ)
-    {M : ℝ≥0} (hfM : bmoSeminorm f μ ≤ M) {N : ℕ} {x₀ y : X} {r₀ r : ℝ} (hr : 0 < r)
+    {M : ℝ≥0} {N : ℕ} {x₀ y : X} {r₀ r : ℝ} (hr : 0 < r)
     {E' : Set X}
     (hE' : ∀ z ∈ E', (2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2)) * ((N + 1 : ℕ) : ℝ≥0∞) * M <
       ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ)
@@ -530,9 +482,8 @@ private theorem measure_inter_ball_four_mul_le_of_ih [IsLocallyFiniteMeasure μ]
   have hβtop : β ≠ ∞ := ENNReal.mul_ne_top (by finiteness) ENNReal.coe_ne_top
   have hpos4 : μ B4 ≠ 0 := (isOpen_ball.measure_pos μ ⟨y, mem_ball_self (by linarith)⟩).ne'
   have hdrift4 : ‖c4 - c₀‖ₑ ≤ β :=
-    (enorm_setAverage_sub_le_setLAverage_enorm_sub
-      (integrableOn_ball_of_bmoSeminorm_lt_top hf (hfM.trans_lt ENNReal.coe_lt_top)
-        (hD.measure_ball_ne_top _ _)) hpos4 (hD.measure_ball_ne_top _ _) c₀).trans h4le
+    (enorm_setAverage_sub_le_setLAverage hf.restrict hpos4
+      (hD.measure_ball_ne_top _ _) c₀).trans h4le
   have hsubE' : E' ∩ B4 ⊆ {z ∈ B4 | K * (N : ℝ≥0∞) * M < ‖f z - c4‖ₑ} := by
     rintro z ⟨hzE', hzB4⟩
     refine ⟨hzB4, (ENNReal.add_lt_add_iff_right hβtop).1 (lt_of_lt_of_le (b := ‖f z - c₀‖ₑ) ?_ ?_)⟩
@@ -643,7 +594,7 @@ theorem measure_ball_inter_lt_enorm_sub_setAverage_le_inv_two_pow_of_isDoubling
       -- Sum the induction hypothesis over `u`, multiply by `β`, apply `hsum`, and cancel `β`.
       have hE'step (y : u) : μ (E' ∩ ball (y : X) (4 * rfun y)) ≤
           2⁻¹ ^ N * (D : ℝ≥0∞) ^ 2 * μ (ball (y : X) (rfun y)) :=
-        measure_inter_ball_four_mul_le_of_ih hD hf.aestronglyMeasurable hfM
+        measure_inter_ball_four_mul_le_of_ih hD hf.aestronglyMeasurable
           (hrfun (huE' y.property) ▸ hrad_pos ⟨y, huE' y.property⟩) (fun z hz ↦ hz.1.2)
           (hrfun (huE' y.property) ▸ hrad_4le ⟨y, huE' y.property⟩)
           (measure_ball_inter_lt_enorm_sub_setAverage_le_inv_two_pow_of_isDoubling
