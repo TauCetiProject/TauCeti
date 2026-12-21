@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.CotangentSequence
-import TauCeti.AlgebraicGeometry.Modules.Differentials.CotangentCokernelPullback
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Sequence
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.CokernelPullback
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 import TauCeti.CategoryTheory.Comma.Over.OverClass
 
@@ -16,7 +16,7 @@ import TauCeti.CategoryTheory.Comma.Over.OverClass
 For a morphism `f : X ⟶ Y` of schemes over `Spec R`, the sheaf `Ω_{X/Y}` of relative
 differentials is the cokernel of the cotangent map `f^* Ω_{Y/R} ⟶ Ω_{X/R}`. Its formation commutes
 with arbitrary base change of schemes over `Spec R` (`cotangentCokernelPullbackIso`, in
-`TauCeti.AlgebraicGeometry.Modules.Differentials.CotangentCokernelPullback`). This file identifies
+`TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.CokernelPullback`). This file identifies
 its restriction to a fiber of `f` over an `R`-point of `Y` with the differentials of the fiber.
 
 A scheme formally unramified over `Spec R` has no relative differentials
