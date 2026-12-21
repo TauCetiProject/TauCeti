@@ -258,7 +258,7 @@ theorem exists_eqOn_map_mfderiv_eq (Ψ : PartialDiffeomorph I K M N ∞)
       (fun z hz ↦ (bijective_distributionLeviForm_iff_of_isLocalDiffeomorphAt hξ (by simp) (hι z)
         (by simp) (.of_forall fun _ ↦ rfl)).1 (hξS z hz)) hK
       fun z hz ↦ Ψ.distributionLeviForm_comap_mfderiv_comp_subtypeVal (hξ.of_le (by simp))
-        (hξ'.of_le (by simp)) (by simp) (hΨξ z hz) (hΨL z hz) (hK z hz)
+        (hξ'.of_le (by simp)) (by simp) (hΨξ z hz) (hΨL z hz)
   -- Correct `Ψ` to `φ = Ψ ∘ Θ`.
   obtain ⟨φ, hφS, hφΨ, hφ, hφL, -⟩ := Ψ.exists_eqOn_map_mfderiv_eq_of_opens hS
     (fun x hx ↦ (hΨξ x hx).le) Θ hsrc hfix hΘ hΘS

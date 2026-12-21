@@ -643,15 +643,15 @@ theorem _root_.PartialDiffeomorph.distributionLeviForm_comap_mfderiv_comp_subtyp
       distributionLeviForm D' (Ψ z) ((mfderiv I I' Ψ z).toLinearMap.restrict hz.le u)
           ((mfderiv I I' Ψ z).toLinearMap.restrict hz.le v) =
         (D z).mapQ (D' (Ψ z)) (mfderiv I I' Ψ z).toLinearMap hz.le (distributionLeviForm D z u v))
-    (hK : (D' ((Ψ ∘ Subtype.val) z)).comap (mfderiv I I' (Ψ ∘ Subtype.val) z).toLinearMap =
-      (D z).comap (mfderiv I I Subtype.val z).toLinearMap)
     (u v : (D z).comap (mfderiv I I Subtype.val z).toLinearMap) :
     distributionLeviForm (fun y : (⟨Ψ.source, Ψ.open_source⟩ : TopologicalSpace.Opens M) ↦
         (D' ((Ψ ∘ Subtype.val) y)).comap (mfderiv I I' (Ψ ∘ Subtype.val) y).toLinearMap) z
-        (Submodule.inclusion hK.ge u) (Submodule.inclusion hK.ge v) =
-      Submodule.factor hK.ge (distributionLeviForm
+        (Submodule.inclusion (comap_mfderiv_comp_subtypeVal_eq hz).ge u)
+        (Submodule.inclusion (comap_mfderiv_comp_subtypeVal_eq hz).ge v) =
+      Submodule.factor (comap_mfderiv_comp_subtypeVal_eq hz).ge (distributionLeviForm
         (fun y : (⟨Ψ.source, Ψ.open_source⟩ : TopologicalSpace.Opens M) ↦
           (D y).comap (mfderiv I I Subtype.val y).toLinearMap) z u v) := by
+  have hK := comap_mfderiv_comp_subtypeVal_eq hz
   let U : TopologicalSpace.Opens M := ⟨Ψ.source, Ψ.open_source⟩
   let D₀ : Π y : U, Submodule 𝕜 (TangentSpace I y) :=
     fun y ↦ (D y).comap (mfderiv I I Subtype.val y).toLinearMap

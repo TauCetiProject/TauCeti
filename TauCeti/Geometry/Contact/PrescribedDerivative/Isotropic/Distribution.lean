@@ -132,7 +132,7 @@ theorem exists_eqOn_map_mfderiv_eq_mfderiv_apply_eq (Ψ : PartialDiffeomorph I K
   have hK (z : U) (hz : (z : M) ∈ range i) := comap_mfderiv_comp_subtypeVal_eq (hΨξ z hz)
   have hL (z : U) (hz : (z : M) ∈ range i) := Ψ.distributionLeviForm_comap_mfderiv_comp_subtypeVal
     (hξ.isContMDiffDistribution.of_le (by simp)) (hξ'.of_le (by simp)) (by simp) (hΨξ z hz)
-    (hΨL z hz) (hK z hz)
+    (hΨL z hz)
   -- Write `i` as its corestriction `iU` to `U` followed by the inclusion of `U`.
   set iU := i.codRestrict U fun q ↦ hS (mem_range_self q)
   have hmem (q : Q) : ((iU q : U) : M) ∈ range i := ⟨q, (i.val_codRestrict_apply U _ q).symm⟩
