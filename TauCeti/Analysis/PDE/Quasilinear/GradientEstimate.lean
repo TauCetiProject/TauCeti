@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 import TauCeti.Data.ENNReal.Inv

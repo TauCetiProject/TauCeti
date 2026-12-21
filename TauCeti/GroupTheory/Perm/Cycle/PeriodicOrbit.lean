@@ -22,9 +22,6 @@ by the iterates of `a` below its minimal period.
 
 * `Equiv.Perm.mem_periodicOrbit_iff_sameCycle`: the periodic orbit of `a` under a permutation of
   a finite type consists of the points on the cycle of `a`.
-* `Function.nodup_map_iterate_range_minimalPeriod`: for any self-map, the list
-  `[a, f a, …, f^(k - 1) a]` has no repetitions. This is `Function.nodup_periodicOrbit` for the
-  list underlying the periodic orbit.
 * `Equiv.Perm.mem_map_iterate_range_minimalPeriod_iff`: for a permutation `σ` of a finite type,
   the members of the list `[a, σ a, …, σ^(k - 1) a]` are the points on the cycle of `a`.
 * `Equiv.Perm.exists_nodup_flatten_forall_mem_iff_sameCycle`: a set mapped into itself by a
@@ -40,19 +37,6 @@ by the iterates of `a` below its minimal period.
 public section
 
 open Function
-
-namespace Function
-
-variable {α : Type*}
-
-/-- The iterates of a point `a` under a self-map `f` below the minimal period of `a` are pairwise
-distinct: the list `[a, f a, …, f^(k - 1) a]` underlying the periodic orbit of `a` has no
-repetitions. -/
-theorem nodup_map_iterate_range_minimalPeriod (f : α → α) (a : α) :
-    ((List.range (minimalPeriod f a)).map fun i => f^[i] a).Nodup := by
-  simpa only [periodicOrbit_def, Cycle.nodup_coe_iff] using nodup_periodicOrbit (f := f) (x := a)
-
-end Function
 
 namespace Equiv.Perm
 

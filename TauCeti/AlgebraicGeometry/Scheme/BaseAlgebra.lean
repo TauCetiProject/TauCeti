@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.FieldTheory.Separable
+public import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
@@ -142,6 +143,34 @@ lemma baseRingToStalk_apply (x : X) (c : k) :
     Scheme.baseRingToStalk k X x c =
       X.presheaf.germ ⊤ x trivial (Scheme.Modules.baseRingToGlobalSections k X c) :=
   by simp only [Scheme.baseRingToStalk, RingHom.comp_apply]
+
+/-- On an affine preimage, the base-ring map into the original stalk factors through
+the germ of the base and the stalk map of the morphism. -/
+theorem Hom.baseRingToStalk_comp_stalkIso_hom_eq_germ_comp_stalkMap
+    {Y S : Scheme.{u}} (f : Y ⟶ S) {U : S.Opens} (hU : IsAffineOpen U)
+    (x : (f ⁻¹ᵁ U).toScheme) :
+    let W := f ⁻¹ᵁ U
+    let := f.preimageOverAffineOpen hU
+    CommRingCat.ofHom (W.toScheme.baseRingToStalk Γ(S, U) x) ≫ (W.stalkIso x).hom =
+      S.presheaf.germ U (f (W.ι x)) x.property ≫ f.stalkMap (W.ι x) := by
+  intro W _
+  have hx : x ∈ (⊤ : W.toScheme.Opens) := TopologicalSpace.Opens.mem_top x
+  have hgerm : W.topIso.inv ≫ W.toScheme.presheaf.germ ⊤ x hx ≫ (W.stalkIso x).hom =
+      Y.presheaf.germ W (W.ι x) x.property := by
+    refine (congrArg (W.topIso.inv ≫ ·) (W.germ_stalkIso_hom (V := ⊤) x hx)).trans ?_
+    rw [Scheme.Opens.topIso_inv]
+    exact Y.presheaf.germ_res' (eqToHom W.ι_image_top).op (W.ι x) ⟨x, hx, rfl⟩
+  refine ConcreteCategory.hom_ext _ _ fun r ↦ ?_
+  have hbase : Scheme.Modules.baseRingToGlobalSections Γ(S, U) W.toScheme r =
+      W.topIso.inv (f.app U r) := f.baseRingToGlobalSections_preimage hU r
+  have hpoint : (W.stalkIso x).hom (W.toScheme.baseRingToStalk Γ(S, U) x r) =
+      f.stalkMap (W.ι x) (S.presheaf.germ U (f (W.ι x)) x.property r) := by
+    rw [Scheme.baseRingToStalk_apply, hbase]
+    simpa only [CommRingCat.comp_apply] using (ConcreteCategory.congr_hom hgerm (f.app U r)).trans
+      (f.germ_stalkMap_apply U (W.ι x) x.property r).symm
+  rw [CommRingCat.comp_apply, CommRingCat.ofHom_apply]
+  exact hpoint.trans (CommRingCat.comp_apply (S.presheaf.germ U (f (W.ι x)) x.property)
+    (f.stalkMap (W.ι x)) r).symm
 
 /-- Every stalk of a scheme over `Spec k` is canonically a `k`-algebra. -/
 instance (priority := 900) stalkBaseAlgebra (x : X) :

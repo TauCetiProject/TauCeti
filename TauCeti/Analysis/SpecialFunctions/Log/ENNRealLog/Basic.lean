@@ -29,6 +29,8 @@ logarithm `Real.log ‖x‖`, which turns logarithms of distances in `EReal` int
 
 * `TauCeti.ENNReal.log_enorm_of_ne_zero`: off zero, the extended logarithm of the extended norm
   is the real logarithm of the norm.
+* `ENNReal.toReal_log`: the real part of the extended logarithm is the real logarithm of
+  the real part.
 * `TauCeti.ENNReal.coe_mul_log_monotone`: the scaled logarithm is monotone.
 * `TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul`: the scaled logarithm turns a factor
   `exp (r / e)` into the summand `r`.
@@ -62,6 +64,16 @@ namespace TauCeti.ENNReal
 theorem log_enorm_of_ne_zero {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 0) :
     ENNReal.log ‖x‖ₑ = (Real.log ‖x‖ : EReal) := by
   rw [← ofReal_norm, ENNReal.log_ofReal_of_pos (norm_pos_iff.2 hx)]
+
+/-- The real part of the extended logarithm is the real logarithm of the real part. At `0` and `∞`
+both sides vanish: the logarithms `⊥` and `⊤` have real part `0`, and so does `Real.log 0`. -/
+@[simp]
+theorem _root_.ENNReal.toReal_log (x : ℝ≥0∞) : (ENNReal.log x).toReal = Real.log x.toReal := by
+  rcases eq_or_ne x 0 with rfl | h0
+  · simp
+  rcases eq_or_ne x ⊤ with rfl | htop
+  · simp
+  rw [ENNReal.log_pos_real h0 htop, EReal.toReal_coe]
 
 /-- At a nonnegative multiplier `e`, the scaled logarithm `x ↦ e * log x` is monotone. -/
 theorem coe_mul_log_monotone (e : ℝ≥0) :

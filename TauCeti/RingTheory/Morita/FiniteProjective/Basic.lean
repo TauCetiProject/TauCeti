@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Morita.Basic
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Morita
-public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 
 /-!
 # Modules over the category of finitely generated projective modules

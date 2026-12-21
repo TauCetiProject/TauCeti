@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Regular.IsSMulRegular
@@ -29,6 +30,10 @@ form a basis of the quotient by any submodule.
 
 ## Main results
 
+* `Submodule.quotientAddSubgroupEquiv`: the quotient by the underlying additive subgroup is
+  additively equivalent to the submodule quotient.
+* `Submodule.multiplicativeQuotientEquiv`: the multiplicative tag of a quotient module
+  agrees with the quotient group by the tagged submodule.
 * `Submodule.Quotient.mk_span_singleton_self`: the class of a vector modulo its own span is zero.
 * `Submodule.mapQ_surjective`: induced maps on quotients preserve surjectivity.
 * `Submodule.mapQ_injective_iff`: the map `M ⧸ p → M₂ ⧸ q` induced by `f` is injective exactly
@@ -70,6 +75,31 @@ public section
 universe u
 
 namespace Submodule
+
+/-- A submodule quotient and the quotient by its underlying additive subgroup use the same
+coset relation. -/
+def quotientAddSubgroupEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (P : Submodule R M) : (M ⧸ P.toAddSubgroup) ≃+ (M ⧸ P) :=
+  AddEquiv.refl _
+
+/-- The additive subgroup quotient comparison preserves the coset representative. -/
+@[simp] theorem quotientAddSubgroupEquiv_mk {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (P : Submodule R M) (x : M) :
+    P.quotientAddSubgroupEquiv (QuotientAddGroup.mk x) = Quotient.mk x :=
+  AddEquiv.refl_apply _
+
+/-- The additive and multiplicative quotients use the same coset relation. -/
+def multiplicativeQuotientEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (S : Submodule R M) :
+    Multiplicative (M ⧸ S) ≃* Multiplicative M ⧸ S.toAddSubgroup.toSubgroup :=
+  MulEquiv.refl _
+
+/-- The multiplicative quotient equivalence preserves the coset representative. -/
+@[simp] theorem multiplicativeQuotientEquiv_mk {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] (S : Submodule R M) (x : M) :
+    S.multiplicativeQuotientEquiv (Multiplicative.ofAdd (Submodule.Quotient.mk x)) =
+      QuotientGroup.mk (Multiplicative.ofAdd x) :=
+  MulEquiv.refl_apply _
 
 variable {R M R₂ M₂ : Type*} [Ring R] [AddCommGroup M] [Module R M] [Ring R₂] [AddCommGroup M₂]
   [Module R₂ M₂] {τ₁₂ : R →+* R₂} (p : Submodule R M) (q : Submodule R₂ M₂)

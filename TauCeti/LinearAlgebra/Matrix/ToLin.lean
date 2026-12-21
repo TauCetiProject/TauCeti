@@ -17,6 +17,7 @@ public import Mathlib.LinearAlgebra.Determinant
 -- `Function.Exact` occurs in `Function.Exact.toMatrix_mulVecLin`.
 public import Mathlib.Algebra.Exact.Basic
 
+public import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -33,8 +34,10 @@ computation every matrix model of a Lie algebra performs on its root vectors.
 
 ## Main results
 
-* `TauCeti.Algebra.endAlgEquivMatrix`: the above, read off the basis
-  `Module.finBasisOfFinrankEq`.
+* `Function.ExtendByZero.toMatrix_linearMap`: the matrix of extension by zero is given by the
+  columns of the identity selected by the embedding.
+* `TauCeti.Algebra.endAlgEquivMatrix` uses `Module.finBasisOfFinrankEq` to identify
+  `Module.End R M` with `Matrix (Fin n) (Fin n) R` as `R`-algebras.
 * `TauCeti.Algebra.endAlgEquivMatrix_apply`: its evaluation as `LinearMap.toMatrix` in that basis.
 * `TauCeti.Algebra.det_endAlgEquivMatrix`: its matrices compute determinants of endomorphisms.
 * `Module.Basis.toLinAlgEquiv_single_apply_basis`: the endomorphism of a matrix unit sends a basis
@@ -107,6 +110,23 @@ into a matrix algebra in `TauCeti/Algebra/CentralSimple/Opposite.lean`.
 -/
 
 public section
+
+namespace Function.ExtendByZero
+
+/-- The basis matrix for extension by zero along an embedding consists of the
+corresponding columns of the identity. -/
+theorem toMatrix_linearMap {ι κ S : Type*} [CommSemiring S]
+    [Fintype ι] [Finite κ] [DecidableEq ι] [DecidableEq κ] (e : ι ↪ κ) :
+    LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
+        (Function.ExtendByZero.linearMap S S e) =
+      (1 : Matrix κ κ S).submatrix id e := by
+  ext q p
+  simp only [LinearMap.toMatrix_apply, Pi.basisFun_repr, Pi.basisFun_apply,
+    Function.ExtendByZero.linearMap_single S e.injective]
+  simp [Pi.single_apply, Matrix.one_apply]
+
+end Function.ExtendByZero
+
 
 namespace TauCeti
 

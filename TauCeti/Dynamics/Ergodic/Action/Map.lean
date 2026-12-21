@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Factor
+import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
 # Ergodic actions along equivariant maps
@@ -26,10 +27,21 @@ more convenient, for instance a structure and its coordinate array.
 * `MeasurableEmbedding.smulInvariantMeasure_map_iff` — along an equivariant measurable embedding,
   the pushforward is invariant exactly when the measure is (additive version
   `MeasurableEmbedding.vaddInvariantMeasure_map_iff`);
+* `MeasurableEmbedding.exists_smulInvariantMeasure_measurePreserving_iff` characterizes
+  invariant measures that lift along an equivariant measurable embedding. In particular,
+  the quotient by a point stabilizer can carry an invariant probability that models
+  an orbit of full measure before we know that the orbit is closed.
 * `MeasurableEmbedding.ergodicSMul_map_iff` — along an equivariant measurable embedding, the
   pushforward is ergodic exactly when the measure is.
 * The variants with suffix `_of_surjective` allow different scalar types.
   A surjection sends the source scalars to the target scalars.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3 and §10,
+  pp. 356–358 and 386–387. The orbit model is used in the reduction to minimal
+  algebraic support and the proof of closedness.
 -/
 
 public section
@@ -70,6 +82,23 @@ theorem smulInvariantMeasure_map_iff (hf : MeasurableEmbedding f)
       ← hf.map_apply, h.measure_preimage_smul g (hf.measurableSet_image' hs)]
   · rw [hf.map_apply, hf.map_apply, ← preimage_smul_preimage hfg,
       h.measure_preimage_smul g (hf.measurable hs)]
+
+/-- An invariant measure lifts to an invariant measure along an equivariant
+measurable embedding exactly when the range has full measure. -/
+theorem exists_smulInvariantMeasure_measurePreserving_iff {ν : Measure β}
+    [SMulInvariantMeasure G β ν] (hf : MeasurableEmbedding f)
+    (hfg : ∀ (g : G) x, f (g • x) = g • f x) :
+    (∃ μ : Measure α, SMulInvariantMeasure G α μ ∧ MeasurePreserving f μ ν) ↔
+      ∀ᵐ y ∂ν, y ∈ range f := by
+  constructor
+  · rintro ⟨μ, _, hp⟩
+    rw [← hp.map_eq]
+    exact ae_map_mem_range hf.measurableSet_range hf.measurable.aemeasurable
+  · intro h
+    have hp := hf.measurePreserving_comap h
+    refine ⟨_, ?_, hp⟩
+    rw [← hf.smulInvariantMeasure_map_iff hfg, hp.map_eq]
+    infer_instance
 
 /-- **Ergodicity along an equivariant embedding**: the pushforward of a measure along an
 equivariant measurable embedding is ergodic exactly when the measure is. -/
