@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Equivaria
 public import Mathlib.Topology.Homotopy.Basic
 
 import TauCeti.Geometry.Manifold.Riemannian.Invariant
+import TauCeti.Geometry.Manifold.TubularNeighborhood.DeformationRetract
 import TauCeti.Geometry.Manifold.VectorBundle.FiberScaling
 import TauCeti.Topology.ContinuousMap.Glue.DisjointOpen
 import TauCeti.Topology.Separation.Regular
@@ -35,9 +36,9 @@ cohomology rests; the comparison of `N` with `W` comes from the nonzero weights.
   `{ν | ‖ν‖ < r}` of the normal bundle, on which `K` acts linearly through the isotropy
   representation, onto an invariant open neighbourhood `W` of `f(M)`
   (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_normalExp_fixedNormalRepresentation`). The
-  deformation is the fibre scaling `ν ↦ t • ν` (`TauCeti.vectorBundleFiberScaling`) read through
-  `Φ`: it preserves the disc bundle, and it commutes with the action because the isotropy
-  representation is linear on each fibre
+  deformation is the fibre scaling `ν ↦ t • ν` read through `Φ`, the straight-line deformation of
+  the tube (`TauCeti.IsTubularNeighborhood.deformation`). It commutes with the action because the
+  isotropy representation is linear on each fibre
   (`TauCeti.SmoothEmbedding.exists_deformation_subset_of_forall_smul_eq`).
 * **The whole fixed set.** The fixed set is the disjoint union of the finitely many closed sets
   `N^K_d` of the fixed points at which the fixed tangent subspace has dimension `d`
@@ -85,11 +86,18 @@ variable {N : Type*} [TopologicalSpace N]
 /-- A deformation `Γ : [0, 1] × W → N` of a set `W` onto a subset `F`, fixing `F`, whose stages
 commute with an action of `K`: it maps `W` into itself, ends in `F` at time `0`, is the identity at
 time `1` and on `F`, and `Γ (t, k • w) = k • Γ (t, w)`. -/
-private def IsEquivariantDeformation (K : Type*) [SMul K N] (F W : Set N)
-    (Γ : C(unitInterval × W, N)) : Prop :=
-  (∀ t w, Γ (t, w) ∈ W) ∧ (∀ w, Γ (0, w) ∈ F) ∧ (∀ w, Γ (1, w) = w) ∧
-    (∀ t (w : W), (w : N) ∈ F → Γ (t, w) = w) ∧
-    ∀ t (k : K) (w : W) (hkw : k • (w : N) ∈ W), Γ (t, ⟨k • (w : N), hkw⟩) = k • Γ (t, w)
+private structure IsEquivariantDeformation (K : Type*) [SMul K N] (F W : Set N)
+    (Γ : C(unitInterval × W, N)) : Prop where
+  /-- Every stage maps `W` into itself. -/
+  mapsTo : ∀ t w, Γ (t, w) ∈ W
+  /-- At time `0` the deformation ends in `F`. -/
+  zero_mem : ∀ w, Γ (0, w) ∈ F
+  /-- At time `1` the deformation is the identity. -/
+  one_eq : ∀ w, Γ (1, w) = w
+  /-- The deformation fixes `F` at all times. -/
+  eq_of_mem : ∀ t (w : W), (w : N) ∈ F → Γ (t, w) = w
+  /-- Every stage commutes with the action. -/
+  smul : ∀ t (k : K) (w : W) (hkw : k • (w : N) ∈ W), Γ (t, ⟨k • (w : N), hkw⟩) = k • Γ (t, w)
 
 /-- The empty set deforms onto itself. -/
 private theorem exists_isEquivariantDeformation_empty (K : Type*) [SMul K N] (F : Set N) :
@@ -107,17 +115,17 @@ private theorem IsEquivariantDeformation.exists_homotopyRel {K : Type*} [SMul K 
           {w | (w : N) ∈ F},
         ∀ (t : unitInterval) (k : K) (w : W) (hkw : k • (w : N) ∈ W),
           (H (t, ⟨k • (w : N), hkw⟩) : N) = k • (H (t, w) : N) := by
-  obtain ⟨hΓW, hΓ0, hΓ1, hΓF, hΓK⟩ := hΓ
   let r : C(W, F) :=
-    ⟨fun w ↦ ⟨Γ (0, w), hΓ0 w⟩,
+    ⟨fun w ↦ ⟨Γ (0, w), hΓ.zero_mem w⟩,
       (Γ.continuous.comp (continuous_const.prodMk continuous_id)).subtype_mk _⟩
-  refine ⟨r, fun b ↦ Subtype.ext (hΓF 0 _ b.property), ?_⟩
-  refine ⟨{ toFun := fun p ↦ ⟨Γ p, hΓW p.1 p.2⟩
+  refine ⟨r, fun b ↦ Subtype.ext (hΓ.eq_of_mem 0 _ b.property), ?_⟩
+  refine ⟨{ toFun := fun p ↦ ⟨Γ p, hΓ.mapsTo p.1 p.2⟩
             continuous_toFun := Γ.continuous.subtype_mk _
             map_zero_left := fun w ↦ rfl
-            map_one_left := fun w ↦ Subtype.ext (hΓ1 w)
-            prop' := fun t w hw ↦ Subtype.ext ((hΓF t w hw).trans (hΓF 0 w hw).symm) },
-    fun t k w hkw ↦ hΓK t k w hkw⟩
+            map_one_left := fun w ↦ Subtype.ext (hΓ.one_eq w)
+            prop' := fun t w hw ↦
+              Subtype.ext ((hΓ.eq_of_mem t w hw).trans (hΓ.eq_of_mem 0 w hw).symm) },
+    hΓ.smul⟩
 
 end Deformation
 
@@ -151,46 +159,47 @@ private theorem exists_isEquivariantDeformation_of_nonempty [Nonempty M]
   have := f.normalSpaceVectorBundle hn hdim
   let ν : M → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
   let : RiemannianBundle ν := ⟨f.normalRiemannianMetric hn⟩
-  obtain ⟨Φ, ρr, hΦ, hr, hsource, hΦO, -, htgt, hequiv, hsymm⟩ :=
+  obtain ⟨Φ, ρr, hΦ, hr, hsource, hΦO, hρ, htgt, hequiv, -⟩ :=
     f.exists_partialDiffeomorph_normalExp_fixedNormalRepresentation hf hK hdim hO hfO
-  -- Fibre scaling by a time in `[0, 1]` preserves the disc bundle `Φ.source`.
-  have hscale (t : unitInterval) {p : TotalSpace P ν} (hp : p ∈ Φ.source) :
-      vectorBundleFiberScaling P ν (p, t) ∈ Φ.source := by
-    rw [hsource] at hp ⊢
-    rw [vectorBundleFiberScaling_apply]
-    exact (show ‖(t : ℝ) • p.snd‖ < ρr p.proj by
-      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg t.property.1]
-      exact (mul_le_of_le_one_left (norm_nonneg _) t.property.2).trans_lt hp)
-  -- The zero section lies in the disc bundle, over the image of `f`.
-  have hzero (x : M) : (⟨x, 0⟩ : TotalSpace P ν) ∈ Φ.source :=
-    hsource ▸ (norm_zero (E := ν x)).trans_lt (hr x)
+  -- The disc bundle `Φ.source` and the normal exponential `Φ` form a tubular neighbourhood of `f`.
+  have hzero (x : M) : (⟨x, 0⟩ : TotalSpace P ν) ∈ Φ.source := by
+    rw [hsource, Set.mem_ofPred_eq]
+    dsimp only
+    exact (norm_zero (E := ν x)).trans_lt (hr x)
   have hΦzero (x : M) : Φ ⟨x, 0⟩ = f x := by
     simpa [hΦ, zeroSection] using f.normalExp_zeroSection hn x
-  let Γ : C(unitInterval × Φ.target, N) :=
-    ⟨fun p ↦ Φ (vectorBundleFiberScaling P ν (Φ.symm p.2, p.1)),
-      Φ.toOpenPartialHomeomorph.continuousOn.comp_continuous
-        (continuous_vectorBundleFiberScaling.comp
-          ((Φ.toOpenPartialHomeomorph.continuousOn_symm.comp_continuous
-            continuous_snd.subtypeVal fun p ↦ p.2.property).prodMk continuous_fst))
-        fun p ↦ hscale p.1 (Φ.map_target p.2.property)⟩
-  have hΓ (p : unitInterval × Φ.target) :
-      Γ p = Φ (vectorBundleFiberScaling P ν (Φ.symm p.2, p.1)) := rfl
-  refine ⟨Φ.target, Φ.open_target, ?_, hΦO, htgt, Γ,
-    fun t w ↦ Φ.map_source (hscale t (Φ.map_target w.property)), fun w ↦ ?_, fun w ↦ ?_, ?_, ?_⟩
-  · rintro _ ⟨x, rfl⟩
-    exact hΦzero x ▸ Φ.map_source (hzero x)
-  · rw [hΓ, vectorBundleFiberScaling_apply, Set.Icc.coe_zero, zero_smul]
-    exact ⟨_, (hΦzero _).symm⟩
-  · rw [hΓ, vectorBundleFiberScaling_apply, Set.Icc.coe_one, one_smul]
-    exact Φ.right_inv w.property
-  · rintro t ⟨_, -⟩ ⟨x, rfl⟩
-    have hx : Φ.symm (f x) = ⟨x, 0⟩ := hΦzero x ▸ Φ.left_inv (hzero x)
-    rw [hΓ, hx, vectorBundleFiberScaling_apply, smul_zero, hΦzero]
-  · intro t k w hkw
-    rw [hΓ, hΓ, hsymm k w w.property, ← hequiv]
-    congr 1
+  -- Each fibre of the disc bundle is a ball about `0`.
+  have hstar (x : M) : StarConvex ℝ 0 {v : ν x | (⟨x, v⟩ : TotalSpace P ν) ∈ Φ.source} := by
+    have hball : {v : ν x | (⟨x, v⟩ : TotalSpace P ν) ∈ Φ.source} = Metric.ball 0 (ρr x) := by
+      ext v
+      rw [Set.mem_ofPred_eq, hsource, Set.mem_ofPred_eq, mem_ball_zero_iff]
+    rw [hball]
+    exact (convex_ball _ _).starConvex (Metric.mem_ball_self (hr x))
+  let φ := Φ.source.domRestrict Φ
+  have T : IsTubularNeighborhood f Φ.source φ :=
+    ⟨Φ.open_source, hzero, hstar, Φ.toOpenPartialHomeomorph.isOpenEmbedding_restrict,
+      f.isEmbedding, hΦzero,
+      (continuous_vectorBundleFiberScaling.comp
+        ((continuous_subtypeVal.comp continuous_snd).prodMk continuous_fst)).congr
+        fun p ↦ vectorBundleFiberScaling_apply _ _⟩
+  have hrange : range φ = Φ.target := (range_domRestrict _ _).trans Φ.image_source_eq_target
+  -- The deformation of the tube is the fibre scaling of the normal bundle, read through `Φ`.
+  let Γ : C(unitInterval × range φ, N) := ⟨fun p ↦ T.deformation p, by fun_prop⟩
+  refine ⟨range φ, hrange ▸ Φ.open_target, T.range_f_subset, hrange ▸ hΦO, hrange ▸ htgt, Γ,
+    fun t w ↦ (T.deformation (t, w)).property, fun w ↦ ?_, fun w ↦ ?_, fun t w hw ↦ ?_, ?_⟩
+  · rw [show Γ (0, w) = _ from congrArg Subtype.val (T.deformation.apply_zero w),
+      ContinuousMap.comp_apply, T.coe_coreMap_apply]
+    exact mem_range_self _
+  · exact congrArg Subtype.val (T.deformation.apply_one w)
+  · exact congrArg Subtype.val (T.deformation.eq_snd t (T.range_coreMap ▸ hw))
+  · rintro t k ⟨_, u, rfl⟩ hkw
+    have hku : (⟨k • φ u, hkw⟩ : range φ) =
+        ⟨φ ⟨_, (hρ k u).2 u.property⟩, mem_range_self _⟩ :=
+      Subtype.ext (hequiv k u).symm
+    simp only [Γ, ContinuousMap.coe_mk, hku, T.deformation_apply_mk]
+    simp only [φ, Set.domRestrict_apply, T.coe_radialContraction]
+    rw [← hequiv]
     -- Fibre scaling commutes with the isotropy representation, which is linear on each fibre.
-    rw [vectorBundleFiberScaling_apply, vectorBundleFiberScaling_apply]
     dsimp only
     rw [map_smul]
 
@@ -293,18 +302,17 @@ theorem exists_deformation_fixedPoints_subset
   have hFix : MulAction.fixedPoints K N = ⋃ d, F d := by
     refine Subset.antisymm (fun y hy ↦ mem_iUnion.2 ⟨⟨_, Nat.lt_succ_of_le
       (Submodule.finrank_le (fixedTangentSubspace I K y))⟩, mem_fixedPointsOfFinrank.2 ⟨hy, rfl⟩⟩)
-      (iUnion_subset fun d y hy ↦ (mem_fixedPointsOfFinrank.1 hy).1)
+      (iUnion_subset fun d ↦ fixedPointsOfFinrank_subset_fixedPoints _)
   -- Since `N` is normal, the `F d` have pairwise disjoint open neighbourhoods `U d`.
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace H N
   obtain ⟨U, hUo, hFU, hUd⟩ := Topology.exists_isOpen_superset_pairwise_disjoint (L := F)
-    (fun d ↦ isClosed_fixedPointsOfFinrank hK d) fun d d' hdd' ↦ disjoint_left.2 fun y hy hy' ↦
-      hdd' (Fin.ext ((mem_fixedPointsOfFinrank.1 hy).2.symm.trans
-        (mem_fixedPointsOfFinrank.1 hy').2))
+    (fun d ↦ isClosed_fixedPointsOfFinrank hK d)
+    ((pairwise_disjoint_fixedPointsOfFinrank I K N).comp_of_injective Fin.val_injective)
   -- Each `F d` has an equivariant tube inside `O ∩ U d`; these tubes are pairwise disjoint.
   choose W hWo hFW hWU hWK Γ hΓ using fun d : Fin (Module.finrank ℝ E + 1) ↦
     exists_isEquivariantDeformation_fixedPointsOfFinrank hK d ((hO.inter (hUo d)))
-      fun y hy ↦ ⟨hFO (hFix ▸ mem_iUnion_of_mem d hy), hFU d hy⟩
+      fun y hy ↦ ⟨hFO (fixedPointsOfFinrank_subset_fixedPoints _ hy), hFU d hy⟩
   have hWd : Pairwise (Disjoint on W) := fun d d' hdd' ↦
     (hUd hdd').mono (fun y hy ↦ (hWU d hy).2) fun y hy ↦ (hWU d' hy).2
   -- The deformations glue on the union of the tubes.
@@ -317,18 +325,18 @@ theorem exists_deformation_fixedPoints_subset
   refine ⟨fun t w ↦ ?_, fun w ↦ ?_, fun w ↦ ?_, fun t w hw ↦ ?_, fun t k w hkw ↦ ?_⟩ <;>
     obtain ⟨d, hd⟩ := hmem.1 w.property
   · rw [hΨ d t w hd]
-    exact mem_iUnion_of_mem d ((hΓ d).1 t _)
+    exact mem_iUnion_of_mem d ((hΓ d).mapsTo t _)
   · rw [hΨ d 0 w hd, hFix]
-    exact mem_iUnion_of_mem d ((hΓ d).2.1 _)
+    exact mem_iUnion_of_mem d ((hΓ d).zero_mem _)
   · rw [hΨ d 1 w hd]
-    exact (hΓ d).2.2.1 _
+    exact (hΓ d).one_eq _
   · rw [hΨ d t w hd]
     rw [hFix] at hw
     obtain ⟨d', hd'⟩ := mem_iUnion.1 hw
     obtain rfl : d = d' := by_contra fun hne ↦ (hWd hne).ne_of_mem hd (hFW d' hd') rfl
-    exact (hΓ d).2.2.2.1 t _ hd'
+    exact (hΓ d).eq_of_mem t _ hd'
   · rw [hΨ d t _ ((hWK d k w).2 hd), hΨ d t w hd]
-    exact (hΓ d).2.2.2.2 t k ⟨w, hd⟩ ((hWK d k w).2 hd)
+    exact (hΓ d).smul t k ⟨w, hd⟩ ((hWK d k w).2 hd)
 
 end Isometry
 
@@ -337,6 +345,7 @@ variable {EK HK K : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK] [Topolog
   [CompactSpace K] [T2Space K] [ChartedSpace HK K] [IsManifold IK ∞ K]
   [MulAction K N] [ContMDiffSMul IK I ∞ K N]
 
+variable (I) in
 include I IK in
 /-- **The fixed set of a compact Lie group is an equivariant deformation retract of an invariant
 neighbourhood.** Let a compact Lie group `K` act smoothly on a second countable manifold `N`, for
