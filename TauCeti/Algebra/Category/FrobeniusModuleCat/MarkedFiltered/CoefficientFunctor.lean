@@ -29,11 +29,11 @@ public noncomputable section
 
 open CategoryTheory Limits TensorProduct
 
-universe u
+universe u v
 
 section TensorCoefficients
 
-variable {k K : Type u} [CommRing k] [CommRing K] [Algebra k K]
+variable {k : Type v} {K : Type u} [CommRing k] [CommRing K] [Algebra k K]
 
 local notation "includeRight(" A₀ ")" =>
   Algebra.TensorProduct.includeRightRingHom (R := k) (A := A₀) (B := K)
@@ -45,46 +45,51 @@ variable {σ : K ≃ₐ[k] K} {n : ℕ}
 /-- Scalar extension of a graded tuple `P` from `K` to `R ⊗[k] K`. -/
 abbrev gradedExtend (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     (R : CommAlgCat.{u} k) : Fin n → FrobeniusModuleCat (σ.coeffShift R).toRingHom :=
-  fun i ↦ (extendScalars (includeRight(R)) (σ.includeRightRingHom_comp_coeffShift R)).obj (P i)
+  fun i ↦
+    (extendScalars (includeRight(R)) (σ.includeRightRingHom_comp_eq_coeffShift_comp R)).obj (P i)
 
 /-- Canonical comparison isomorphism identifying base change of `gradedExtend P R i` along
 `f.coeffMap` with `gradedExtend P S i`. -/
 def gradedExtendMapIso (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     {R S : CommAlgCat.{u} k} (f : R ⟶ S) (i : Fin n) :
-    (extendScalars f.coeffMap (f.coeffMap_comp_coeffShift σ)).obj (gradedExtend P R i) ≅
+    (extendScalars (f.coeffMap (K := K)) (f.coeffMap_comp_coeffShift σ)).obj (gradedExtend P R i) ≅
       gradedExtend P S i :=
-  ((extendScalarsComp' (includeRight(R)) (σ.includeRightRingHom_comp_coeffShift R)
-    f.coeffMap (f.coeffMap_comp_coeffShift σ) (includeRight(S)) f.coeffMap_comp_includeRight.symm
-    (σ.includeRightRingHom_comp_coeffShift S)).app (P i)).symm
+  ((extendScalarsComp' (includeRight(R)) (σ.includeRightRingHom_comp_eq_coeffShift_comp R)
+    (f.coeffMap (K := K)) (f.coeffMap_comp_coeffShift σ) (includeRight(S))
+    f.coeffMap_comp_includeRightRingHom.symm
+    (σ.includeRightRingHom_comp_eq_coeffShift_comp S)).app (P i)).symm
 
 @[simp]
 theorem gradedExtendMapIso_hom_hom_f (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     {R S : CommAlgCat.{u} k} (f : R ⟶ S) (i : Fin n) :
     (gradedExtendMapIso P f i).hom.hom.f =
-      (ModuleCat.extendScalarsComp' (includeRight(R)) f.coeffMap (includeRight(S))
-        f.coeffMap_comp_includeRight.symm).inv.app (P i).carrier :=
+      (ModuleCat.extendScalarsComp' (includeRight(R)) (f.coeffMap (K := K)) (includeRight(S))
+        f.coeffMap_comp_includeRightRingHom.symm).inv.app (P i).carrier :=
   extendScalarsComp'_inv_app_hom_f _ _ _ _ _ _ _ _
 
 @[simp]
 theorem gradedExtendMapIso_inv_hom_f (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     {R S : CommAlgCat.{u} k} (f : R ⟶ S) (i : Fin n) :
     (gradedExtendMapIso P f i).inv.hom.f =
-      (ModuleCat.extendScalarsComp' (includeRight(R)) f.coeffMap (includeRight(S))
-        f.coeffMap_comp_includeRight.symm).hom.app (P i).carrier :=
+      (ModuleCat.extendScalarsComp' (includeRight(R)) (f.coeffMap (K := K)) (includeRight(S))
+        f.coeffMap_comp_includeRightRingHom.symm).hom.app (P i).carrier :=
   extendScalarsComp'_hom_app_hom_f _ _ _ _ _ _ _ _
 
 /-- The base-change comparison is natural in morphisms between graded pieces. -/
 theorem gradedExtendMapIso_naturality (P Q : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     {R S : CommAlgCat.{u} k} (f : R ⟶ S) {i : Fin n} (φ : P i ⟶ Q i) :
-    (extendScalars f.coeffMap (f.coeffMap_comp_coeffShift σ)).map
-        ((extendScalars (includeRight(R)) (σ.includeRightRingHom_comp_coeffShift R)).map φ) ≫
+    (extendScalars (f.coeffMap (K := K)) (f.coeffMap_comp_coeffShift σ)).map
+        ((extendScalars (includeRight(R))
+          (σ.includeRightRingHom_comp_eq_coeffShift_comp R)).map φ) ≫
       (gradedExtendMapIso Q f i).hom =
       (gradedExtendMapIso P f i).hom ≫
-        (extendScalars (includeRight(S)) (σ.includeRightRingHom_comp_coeffShift S)).map φ := by
+        (extendScalars (includeRight(S))
+          (σ.includeRightRingHom_comp_eq_coeffShift_comp S)).map φ := by
   simpa only [gradedExtendMapIso, Functor.comp_map, Iso.symm_hom, Iso.app_inv] using
-    (extendScalarsComp' (includeRight(R)) (σ.includeRightRingHom_comp_coeffShift R)
-      f.coeffMap (f.coeffMap_comp_coeffShift σ) (includeRight(S)) f.coeffMap_comp_includeRight.symm
-      (σ.includeRightRingHom_comp_coeffShift S)).inv.naturality φ
+    (extendScalarsComp' (includeRight(R)) (σ.includeRightRingHom_comp_eq_coeffShift_comp R)
+      (f.coeffMap (K := K)) (f.coeffMap_comp_coeffShift σ) (includeRight(S))
+      f.coeffMap_comp_includeRightRingHom.symm
+      (σ.includeRightRingHom_comp_eq_coeffShift_comp S)).inv.naturality φ
 
 /-- Applying the identity base-change comparison recovers the class unchanged. -/
 theorem mapGrading_gradedExtendMapIso_id (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
@@ -100,14 +105,14 @@ theorem mapGrading_gradedExtendMapIso_id (P : Fin n → FrobeniusModuleCat σ.to
         (P := fun i ↦ (extendScalars id₂ hidσ).obj (gradedExtend P R i))
         (Q := gradedExtend P R)
         (fun i ↦ ((extendScalarsComp' (includeRight(R))
-        (σ.includeRightRingHom_comp_coeffShift R) id₂ hidσ (includeRight(R)) hcomp.symm
-        (σ.includeRightRingHom_comp_coeffShift R)).app (P i)).symm)
+        (σ.includeRightRingHom_comp_eq_coeffShift_comp R) id₂ hidσ (includeRight(R)) hcomp.symm
+        (σ.includeRightRingHom_comp_eq_coeffShift_comp R)).app (P i)).symm)
         (MarkedFormalTypeClasses.extendScalars id₂ hidσ x) = x := by
     subst hid
     convert MarkedFormalTypeClasses.extendScalars_id
       (R := R ⊗[k] K) (σ := (σ.coeffShift R).toRingHom) rfl x using 2
     funext i; exact Iso.ext (extendScalarsComp'_inv_app_id _ _ (P i))
-  exact haux _ (R.coeffMap_id) _ (CommAlgCat.Hom.coeffMap_comp_includeRight (𝟙 R))
+  exact haux _ (R.coeffMap_id) _ (CommAlgCat.Hom.coeffMap_comp_includeRightRingHom (𝟙 R))
 
 /-- Applying the base-change comparison is compatible with composition of algebra maps. -/
 theorem mapGrading_gradedExtendMapIso_comp (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
@@ -117,39 +122,45 @@ theorem mapGrading_gradedExtendMapIso_comp (P : Fin n → FrobeniusModuleCat σ.
       (MarkedFormalTypeClasses.extendScalars (CommAlgCat.Hom.coeffMap (K := K) (f ≫ g))
         (CommAlgCat.Hom.coeffMap_comp_coeffShift (f ≫ g) σ) x) =
       MarkedFormalTypeClasses.mapGrading (gradedExtendMapIso P g)
-        (MarkedFormalTypeClasses.extendScalars g.coeffMap (g.coeffMap_comp_coeffShift σ)
+        (MarkedFormalTypeClasses.extendScalars (P := gradedExtend P S)
+          (g.coeffMap (K := K)) (g.coeffMap_comp_coeffShift σ)
           (MarkedFormalTypeClasses.mapGrading (gradedExtendMapIso P f)
-            (MarkedFormalTypeClasses.extendScalars f.coeffMap
+            (MarkedFormalTypeClasses.extendScalars (P := gradedExtend P R) (f.coeffMap (K := K))
               (f.coeffMap_comp_coeffShift σ) x))) := by
   rw [MarkedFormalTypeClasses.extendScalars_mapGrading, ← MarkedFormalTypeClasses.mapGrading_trans]
-  have haux (gh : R ⊗[k] K →+* T ⊗[k] K) (hgh_eq : g.coeffMap.comp f.coeffMap = gh)
+  have haux (gh : R ⊗[k] K →+* T ⊗[k] K)
+      (hgh_eq : (g.coeffMap (K := K)).comp (f.coeffMap (K := K)) = gh)
       (hgh : gh.comp (σ.coeffShift R).toRingHom = (σ.coeffShift T).toRingHom.comp gh)
       (hcomp : gh.comp (includeRight(R)) = includeRight(T)) :
       MarkedFormalTypeClasses.mapGrading
         (P := fun i ↦ (extendScalars gh hgh).obj (gradedExtend P R i))
         (Q := gradedExtend P T)
         (fun i ↦ ((extendScalarsComp' (includeRight(R))
-        (σ.includeRightRingHom_comp_coeffShift R) gh hgh (includeRight(T)) hcomp.symm
-        (σ.includeRightRingHom_comp_coeffShift T)).app (P i)).symm)
+        (σ.includeRightRingHom_comp_eq_coeffShift_comp R) gh hgh (includeRight(T)) hcomp.symm
+        (σ.includeRightRingHom_comp_eq_coeffShift_comp T)).app (P i)).symm)
         (MarkedFormalTypeClasses.extendScalars gh hgh x) =
       MarkedFormalTypeClasses.mapGrading (fun i ↦
-        (extendScalars g.coeffMap (g.coeffMap_comp_coeffShift σ)).mapIso (gradedExtendMapIso P f i)
+        (extendScalars (g.coeffMap (K := K)) (g.coeffMap_comp_coeffShift σ)).mapIso
+          (gradedExtendMapIso P f i)
           ≪≫ gradedExtendMapIso P g i)
-        (MarkedFormalTypeClasses.extendScalars g.coeffMap (g.coeffMap_comp_coeffShift σ)
-          (MarkedFormalTypeClasses.extendScalars f.coeffMap (f.coeffMap_comp_coeffShift σ) x)) := by
+        (MarkedFormalTypeClasses.extendScalars (g.coeffMap (K := K)) (g.coeffMap_comp_coeffShift σ)
+          (MarkedFormalTypeClasses.extendScalars (P := gradedExtend P R)
+            (f.coeffMap (K := K)) (f.coeffMap_comp_coeffShift σ) x)) := by
     subst hgh_eq
-    rw [← MarkedFormalTypeClasses.extendScalars_comp f.coeffMap (f.coeffMap_comp_coeffShift σ)
-        g.coeffMap (g.coeffMap_comp_coeffShift σ) hgh, ← MarkedFormalTypeClasses.mapGrading_trans]
+    rw [← MarkedFormalTypeClasses.extendScalars_comp (f.coeffMap (K := K))
+        (f.coeffMap_comp_coeffShift σ) (g.coeffMap (K := K)) (g.coeffMap_comp_coeffShift σ) hgh,
+      ← MarkedFormalTypeClasses.mapGrading_trans]
     congr 1; funext i; exact Iso.ext (extendScalarsComp'_inv_app_assoc _ _ _ _ _ _ _
-      f.coeffMap_comp_includeRight _ hgh _ hcomp _ (P i)).symm
-  exact haux _ (f.coeffMap_comp g).symm _ (CommAlgCat.Hom.coeffMap_comp_includeRight (f ≫ g))
+      f.coeffMap_comp_includeRightRingHom _ hgh _ hcomp _ (P i)).symm
+  exact haux _ (f.coeffMap_comp g).symm _ (CommAlgCat.Hom.coeffMap_comp_includeRightRingHom (f ≫ g))
 
 /-- The coefficient functor of marked filtered modules with graded tuple `P`. -/
 @[expose] def markedFormalTypeFunctor (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     [∀ i, Module.Projective K (P i).carrier] : CommAlgCat.{u} k ⥤ Type u where
   obj R := MarkedFormalTypeClasses (gradedExtend P R)
-  map f := TypeCat.ofHom fun x ↦ MarkedFormalTypeClasses.mapGrading (gradedExtendMapIso P f)
-    (MarkedFormalTypeClasses.extendScalars f.coeffMap (f.coeffMap_comp_coeffShift σ) x)
+  map {R _} f := TypeCat.ofHom fun x ↦ MarkedFormalTypeClasses.mapGrading (gradedExtendMapIso P f)
+    (MarkedFormalTypeClasses.extendScalars (P := gradedExtend P R)
+      (f.coeffMap (K := K)) (f.coeffMap_comp_coeffShift σ) x)
   map_id R := by ext x; exact mapGrading_gradedExtendMapIso_id P R x
   map_comp f g := by ext x; exact mapGrading_gradedExtendMapIso_comp P f g x
 
@@ -163,7 +174,8 @@ theorem markedFormalTypeFunctor_map_apply
     (x : MarkedFormalTypeClasses (gradedExtend P R)) :
     (markedFormalTypeFunctor P).map f x =
       MarkedFormalTypeClasses.mapGrading (gradedExtendMapIso P f)
-        (MarkedFormalTypeClasses.extendScalars f.coeffMap (f.coeffMap_comp_coeffShift σ) x) := (rfl)
+        (MarkedFormalTypeClasses.extendScalars (P := gradedExtend P R)
+          (f.coeffMap (K := K)) (f.coeffMap_comp_coeffShift σ) x) := (rfl)
 @[simp] theorem markedFormalTypeFunctor_map_basepoint
     (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     [∀ i, Module.Projective K (P i).carrier] {R S : CommAlgCat.{u} k} (f : R ⟶ S) :
@@ -176,14 +188,14 @@ theorem markedFormalTypeFunctor_map_apply
 def markingAction (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     (R : CommAlgCat.{u} k) : ((i : Fin n) → Aut (P i)) →*
       ((i : Fin n) → Aut (gradedExtend P R i)) :=
-  let F := extendScalars (includeRight(R)) (σ.includeRightRingHom_comp_coeffShift R)
+  let F := extendScalars (includeRight(R)) (σ.includeRightRingHom_comp_eq_coeffShift_comp R)
   MonoidHom.piMap fun i ↦ F.mapAut (P i)
 
 @[simp]
 theorem markingAction_apply (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     (R : CommAlgCat.{u} k) (h : (i : Fin n) → Aut (P i)) (i : Fin n) :
     markingAction P R h i =
-      (extendScalars (includeRight(R)) (σ.includeRightRingHom_comp_coeffShift R)).mapAut
+      (extendScalars (includeRight(R)) (σ.includeRightRingHom_comp_eq_coeffShift_comp R)).mapAut
         (P i) (h i) :=
   (rfl)
 

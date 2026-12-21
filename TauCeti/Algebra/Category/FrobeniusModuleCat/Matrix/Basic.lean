@@ -192,6 +192,26 @@ theorem map_comp_linearization_hom_iff_toMatrix (f : M.carrier ⟶ N.carrier) :
       simp only [ModuleCat.hom_comp, LinearMap.toMatrix_comp b bσ cσ,
         LinearMap.toMatrix_comp b c cσ, hmap, coe_systemMatrix, bσ, cσ]
 
+/-- Equal system matrices in bases indexed by the same finite type determine an
+isomorphism taking each source basis vector to the corresponding target basis vector. -/
+def isoOfSystemMatrixEq (d : Basis ι R N.carrier)
+    (h : (M.systemMatrix b).val = (N.systemMatrix d).val) : M ≅ N := by
+  refine isoMk ((b.equiv d (Equiv.refl _)).toModuleIso)
+    ((map_comp_linearization_hom_iff_toMatrix b d _).mpr ?_)
+  rw [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearMap.toMatrix_basis_equiv,
+    Matrix.map_one _ (map_zero σ) (map_one σ), Matrix.one_mul, Matrix.mul_one]
+  exact h
+
+@[simp] theorem isoOfSystemMatrixEq_hom_hom_f (d : Basis ι R N.carrier)
+    (h : (M.systemMatrix b).val = (N.systemMatrix d).val) :
+    (isoOfSystemMatrixEq b d h).hom.hom.f = (b.equiv d (Equiv.refl _)).toModuleIso.hom :=
+  isoMk_hom_hom_f _ _
+
+@[simp] theorem isoOfSystemMatrixEq_inv_hom_f (d : Basis ι R N.carrier)
+    (h : (M.systemMatrix b).val = (N.systemMatrix d).val) :
+    (isoOfSystemMatrixEq b d h).inv.hom.f = (b.equiv d (Equiv.refl _)).toModuleIso.inv :=
+  isoMk_inv_hom_f _ _
+
 /-- A horizontal map that sends basis vectors to distinct basis vectors identifies the source
 system matrix with the corresponding submatrix of the target system matrix. -/
 theorem systemMatrix_apply_eq_of_map_basis (φ : M ⟶ N) (e : ι ↪ κ)

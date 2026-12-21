@@ -190,13 +190,12 @@ theorem extendScalarsComp'_inv_app_id (f : R₁ →+* R₂) (hf : f.comp σ₁ =
     (M : FrobeniusModuleCat σ₁) :
     (extendScalarsComp' f hf (RingHom.id R₂) rfl f (RingHom.id_comp f).symm hf).inv.app M =
       (extendScalarsId (σ := σ₂) rfl).hom.app ((extendScalars f hf).obj M) := by
-  have he : extendScalarsComp' f hf (RingHom.id R₂) rfl f (RingHom.id_comp f).symm hf =
-      extendScalarsComp f hf (RingHom.id R₂) rfl hf :=
-    extendScalarsComp'_rfl f hf (RingHom.id R₂) rfl hf
-  rw [he]
-  simpa only [Iso.app_inv, Category.comp_id] using
-    (((extendScalarsComp f hf (RingHom.id R₂) rfl hf).app M).inv_comp_eq).mpr
-      (extendScalars_comp_id_app f hf M).symm
+  apply hom_ext
+  simp only [extendScalarsComp'_inv_app_hom_f, extendScalarsId_hom_app_hom_f]
+  have h := ModuleCat.extendScalarsComp'_comp_id_inv_app f (RingHom.id R₂) f rfl
+    (RingHom.id_comp f).symm M.carrier
+  simp only [ModuleCat.extendScalarsId'_rfl, eqToHom_refl, Category.comp_id] at h
+  exact h
 
 /-- The inverse comparisons for named composites satisfy associativity. -/
 theorem extendScalarsComp'_inv_app_assoc (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
@@ -210,19 +209,14 @@ theorem extendScalarsComp'_inv_app_assoc (f : R₁ →+* R₂) (hf : f.comp σ�
       (extendScalarsComp' fg hfg h hh fgh
         (by rw [← hfg_eq, ← RingHom.comp_assoc, hfgh_eq]) hfgh).inv.app M =
       (extendScalarsComp' f hf (h.comp g) hgh fgh hfgh_eq.symm hfgh).inv.app M := by
-  subst hfg_eq
-  subst hfgh_eq
-  simp only [extendScalarsComp'_rfl]
-  rw [← cancel_epi ((extendScalarsComp f hf (h.comp g) _ hfgh).hom.app M), Iso.hom_inv_id_app]
-  rw [← Category.assoc, ← extendScalars_assoc_app f g h hf hg hh M]
-  simp only [Category.assoc, ← Functor.map_comp_assoc, Iso.hom_inv_id_app,
-    CategoryTheory.Functor.map_id, Category.id_comp]
-  have he : extendScalarsComp' (g.comp f) hfg h hh ((h.comp g).comp f)
-      (RingHom.comp_assoc f g h) hfgh = extendScalarsComp (g.comp f) hfg h hh hfgh :=
-    extendScalarsComp'_rfl (g.comp f) hfg h hh hfgh
-  rw [he, Iso.hom_inv_id_app]
-  -- Composition of ring homomorphisms is definitionally associative.
-  rfl
+  apply hom_ext
+  simp only [comp_hom_f, extendScalarsComp_hom_app_hom_f, extendScalars_map_hom_f,
+    extendScalarsComp'_inv_app_hom_f]
+  have h' := ModuleCat.extendScalarsComp'_assoc_inv_app f g h fg (h.comp g) fgh fgh
+    hfg_eq.symm rfl hfgh_eq.symm
+    (by rw [← hfg_eq, ← RingHom.comp_assoc, hfgh_eq]) M.carrier
+  simp only [ModuleCat.extendScalarsComp'_rfl, eqToHom_refl, Category.comp_id] at h'
+  exact h'.symm
 
 end NamedComposite
 

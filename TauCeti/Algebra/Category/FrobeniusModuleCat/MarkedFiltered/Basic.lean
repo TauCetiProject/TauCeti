@@ -560,7 +560,7 @@ theorem stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
   rfl
 
 /-- The second coordinate of the product comparison is the filtration projection. -/
-theorem stepCarrierIsoProd_hom_apply_snd (M : MarkedFilteredModule P) (i : Fin n)
+@[simp] theorem stepCarrierIsoProd_hom_apply_snd (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] (z : (M.step i.succ).carrier) :
     ((stepCarrierIsoProd M i).hom z).2 = (M.proj i).hom.f z := by
   let sp := (M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)
@@ -571,9 +571,26 @@ theorem stepCarrierIsoProd_hom_apply_snd (M : MarkedFilteredModule P) (i : Fin n
     Iso.trans_hom sp.isoBinaryBiproduct e
   have hproj : ψ ≫ biprod.snd = (M.proj i).hom.f := biprod.lift_snd sp.r _
   rw [hhom, ConcreteCategory.comp_apply]
-  change ((ModuleCat.biprodIsoProd _ _).hom (ψ z)).2 = _
+  dsimp only [e]
   rw [ModuleCat.biprodIsoProd_hom_apply]
   exact congrArg (fun φ : (M.step i.succ).carrier ⟶ (P i).carrier ↦ φ z) hproj
+
+/-- The inverse product comparison sends the first factor to the filtration inclusion. -/
+@[simp] theorem stepCarrierIsoProd_inv_apply_fst_zero (M : MarkedFilteredModule P) (i : Fin n)
+    [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) :
+    (stepCarrierIsoProd M i).inv (x, 0) = (M.incl i).hom.f x := by
+  rw [stepCarrierIsoProd_inv_apply]
+  let sec : (P i).carrier ⟶ (M.step i.succ).carrier :=
+    ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).s
+  exact (congrArg (fun z : (M.step i.succ).carrier ↦ (M.incl i).hom.f x + z)
+    sec.hom.map_zero).trans (add_zero _)
+
+/-- Projecting after the inverse product comparison recovers the second coordinate. -/
+@[simp] theorem stepCarrierIsoProd_proj_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
+    [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) (y : (P i).carrier) :
+    (M.proj i).hom.f ((stepCarrierIsoProd M i).inv (x, y)) = y := by
+  rw [← stepCarrierIsoProd_hom_apply_snd, ← ConcreteCategory.comp_apply, Iso.inv_hom_id,
+    ConcreteCategory.id_apply]
 
 /-- Projectivity of all graded pieces propagates to every filtration step. -/
 instance projective_step (M : MarkedFilteredModule P) [∀ i, Module.Projective R (P i).carrier] :

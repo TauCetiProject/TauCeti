@@ -29,7 +29,7 @@ universe u v w
 
 section TensorCoefficients
 
-variable {k K : Type u} [CommRing k] [CommRing K] [Algebra k K]
+variable {k : Type u} {K : Type v} [CommRing k] [Semiring K] [Algebra k K]
 
 local notation "includeRight(" A₀ ")" =>
   Algebra.TensorProduct.includeRightRingHom (R := k) (A := A₀) (B := K)
@@ -37,15 +37,15 @@ local notation "includeRight(" A₀ ")" =>
 namespace AlgEquiv
 
 /-- The coefficient-ring shift `id_R ⊗ σ` on `R ⊗[k] K`. -/
-def coeffShift (σ : K ≃ₐ[k] K) (R : CommAlgCat.{u} k) : R ⊗[k] K ≃+* R ⊗[k] K :=
+def coeffShift (σ : K ≃ₐ[k] K) (R : CommAlgCat.{w} k) : R ⊗[k] K ≃+* R ⊗[k] K :=
   (Algebra.TensorProduct.congr (AlgEquiv.refl : R ≃ₐ[k] R) σ).toRingEquiv
 
 /-- The coefficient shift acts on the right tensor factor. -/
-@[simp] theorem coeffShift_tmul (σ : K ≃ₐ[k] K) (R : CommAlgCat.{u} k) (r : R) (x : K) :
+@[simp] theorem coeffShift_tmul (σ : K ≃ₐ[k] K) (R : CommAlgCat.{w} k) (r : R) (x : K) :
     coeffShift σ R (r ⊗ₜ[k] x) = r ⊗ₜ[k] σ x := (rfl)
 
 /-- The right tensor inclusion intertwines `σ` with `coeffShift σ R`. -/
-theorem includeRightRingHom_comp_coeffShift (σ : K ≃ₐ[k] K) (R : CommAlgCat.{u} k) :
+theorem includeRightRingHom_comp_eq_coeffShift_comp (σ : K ≃ₐ[k] K) (R : CommAlgCat.{w} k) :
     (includeRight(R)).comp σ.toRingEquiv.toRingHom =
       (coeffShift σ R).toRingHom.comp (includeRight(R)) := by
   ext x
@@ -57,15 +57,15 @@ end AlgEquiv
 namespace CommAlgCat.Hom
 
 /-- The induced ring homomorphism `f ⊗ id_K : R ⊗[k] K →+* S ⊗[k] K`. -/
-def coeffMap {R S : CommAlgCat.{u} k} (f : R ⟶ S) : R ⊗[k] K →+* S ⊗[k] K :=
+def coeffMap {R S : CommAlgCat.{w} k} (f : R ⟶ S) : R ⊗[k] K →+* S ⊗[k] K :=
   (Algebra.TensorProduct.rTensor K f.hom).toRingHom
 
 /-- The coefficient map applies the homomorphism to the left tensor factor. -/
-@[simp] theorem coeffMap_tmul {R S : CommAlgCat.{u} k} (f : R ⟶ S) (r : R) (x : K) :
+@[simp] theorem coeffMap_tmul {R S : CommAlgCat.{w} k} (f : R ⟶ S) (r : R) (x : K) :
     coeffMap f (r ⊗ₜ[k] x) = f.hom r ⊗ₜ[k] x := (rfl)
 
 /-- `coeffMap f` intertwines the coefficient-ring shifts. -/
-theorem coeffMap_comp_coeffShift {R S : CommAlgCat.{u} k} (f : R ⟶ S) (σ : K ≃ₐ[k] K) :
+theorem coeffMap_comp_coeffShift {R S : CommAlgCat.{w} k} (f : R ⟶ S) (σ : K ≃ₐ[k] K) :
     (coeffMap (K := K) f).comp (σ.coeffShift R).toRingHom =
       (σ.coeffShift S).toRingHom.comp (coeffMap f) :=
   congrArg AlgHom.toRingHom
@@ -73,12 +73,12 @@ theorem coeffMap_comp_coeffShift {R S : CommAlgCat.{u} k} (f : R ⟶ S) (σ : K 
       (Algebra.TensorProduct.map_comp (AlgHom.id k S) f.hom σ.toAlgHom (AlgHom.id k K)))
 
 /-- The coefficient map commutes with the right tensor inclusions. -/
-@[simp] theorem coeffMap_comp_includeRight {R S : CommAlgCat.{u} k} (f : R ⟶ S) :
+@[simp] theorem coeffMap_comp_includeRightRingHom {R S : CommAlgCat.{w} k} (f : R ⟶ S) :
     (coeffMap (K := K) f).comp (includeRight(R)) = includeRight(S) :=
   congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_comp_includeRight f.hom (AlgHom.id k K))
 
 /-- Coefficient maps respect composition of algebra homomorphisms. -/
-theorem coeffMap_comp {R S T : CommAlgCat.{u} k} (f : R ⟶ S) (g : S ⟶ T) :
+theorem coeffMap_comp {R S T : CommAlgCat.{w} k} (f : R ⟶ S) (g : S ⟶ T) :
     coeffMap (K := K) (f ≫ g) = (coeffMap g).comp (coeffMap f) :=
   congrArg AlgHom.toRingHom
     (Algebra.TensorProduct.map_comp g.hom f.hom (AlgHom.id k K) (AlgHom.id k K))
@@ -86,7 +86,7 @@ theorem coeffMap_comp {R S T : CommAlgCat.{u} k} (f : R ⟶ S) (g : S ⟶ T) :
 end CommAlgCat.Hom
 
 /-- The identity on the coefficient algebra induces the identity on the tensor product. -/
-@[simp] theorem CommAlgCat.coeffMap_id (R : CommAlgCat.{u} k) :
+@[simp] theorem CommAlgCat.coeffMap_id (R : CommAlgCat.{w} k) :
     CommAlgCat.Hom.coeffMap (K := K) (𝟙 R) = RingHom.id (R ⊗[k] K) :=
   congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_id (R := k) (A := R) (B := K))
 

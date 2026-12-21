@@ -287,24 +287,19 @@ def realizationIso (M : FrobeniusModuleCat σ) {n : ℕ} (b : Basis (Fin n) R M.
     (realization σ).obj ⟨n, M.systemMatrix b⟩ ≅ M := by
   let X : MatrixDifferenceSystem σ := ⟨n, M.systemMatrix b⟩
   let d : Basis (Fin n) R ((realization σ).obj X).carrier := Pi.basisFun R _
-  refine isoMk ((d.equiv b (Equiv.refl _)).toModuleIso)
-    ((map_comp_linearization_hom_iff_toMatrix d b _).mpr ?_)
-  have he : LinearMap.toMatrix d b (d.equiv b (Equiv.refl _)).toModuleIso.hom.hom = 1 := by
-    simpa only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom] using
-      LinearMap.toMatrix_basis_equiv b d
-  rw [he, Matrix.map_one _ (map_zero σ) (map_one σ), Matrix.one_mul, Matrix.mul_one]
-  -- Realization's object is X.toFrobeniusModule, with d its standard coordinate basis.
-  exact congrArg Units.val (systemMatrix_toFrobeniusModule X)
+  refine isoOfSystemMatrixEq d b ?_
+  have h := congrArg Units.val (systemMatrix_toFrobeniusModule X)
+  exact h
 
 @[simp] theorem realizationIso_hom_hom_f (M : FrobeniusModuleCat σ) {n : ℕ}
     (b : Basis (Fin n) R M.carrier) :
     (realizationIso M b).hom.hom.f = ((Pi.basisFun R _).equiv b (Equiv.refl _)).toModuleIso.hom :=
-  isoMk_hom_hom_f _ _
+  isoOfSystemMatrixEq_hom_hom_f _ _ _
 
 @[simp] theorem realizationIso_inv_hom_f (M : FrobeniusModuleCat σ) {n : ℕ}
     (b : Basis (Fin n) R M.carrier) :
     (realizationIso M b).inv.hom.f = ((Pi.basisFun R _).equiv b (Equiv.refl _)).toModuleIso.inv :=
-  isoMk_inv_hom_f _ _
+  isoOfSystemMatrixEq_inv_hom_f _ _ _
 
 /-- The essential image of realization consists precisely of the finite free modules,
 with their given linearizations. -/
