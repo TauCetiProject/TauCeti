@@ -51,6 +51,33 @@ public section
 
 namespace LinearMap
 
+variable {R S T M N : Type*} [Semiring R] [Semiring S] [Semiring T]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N] [Module T N]
+
+/-- View a map semilinear along `τ` as a map semilinear along `σ` when both homomorphisms
+induce the same action of the source scalars on the target. -/
+def restrictTargetScalars {τ : R →+* T} (σ : R →+* S)
+    (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N) : M →ₛₗ[σ] N where
+  toFun := f
+  map_add' := map_add f
+  map_smul' r x := by rw [map_smulₛₗ, h]
+
+/-- Restricting target scalars preserves the value of the map at each input. -/
+@[simp]
+theorem restrictTargetScalars_apply {τ : R →+* T} (σ : R →+* S)
+    (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N)
+    (x : M) : restrictTargetScalars σ h f x = f x :=
+  (rfl)
+
+/-- The underlying function does not change on restricting target scalars. -/
+theorem coe_restrictTargetScalars {τ : R →+* T} (σ : R →+* S)
+    (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N) :
+    ⇑(restrictTargetScalars σ h f) = f := (rfl)
+
+end LinearMap
+
+namespace LinearMap
+
 variable {R S : Type*} [Semiring R] [Semiring S] {σ : R →+* S}
   {P : Type*} [AddCommMonoid P] [Module R P]
   {M N : Type*} [AddCommMonoid M] [Module S M] [AddCommMonoid N] [Module S N]
@@ -78,10 +105,8 @@ theorem coe_toLinearMapOfCompHom (g : P →ₛₗ[σ] M) (hM : ∀ (a : R) (m : 
 
 /-- An `R`-linear map into a module on which `R` acts through `σ`, as a `σ`-semilinear map. -/
 def toSemilinearMapOfCompHom (g : P →ₗ[R] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
-    P →ₛₗ[σ] M where
-  toFun := g
-  map_add' := g.map_add
-  map_smul' a x := by rw [g.map_smul, hM]
+    P →ₛₗ[σ] M :=
+  restrictTargetScalars (τ := RingHom.id R) σ hM g
 
 @[simp]
 theorem coe_toSemilinearMapOfCompHom (g : P →ₗ[R] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
@@ -133,28 +158,6 @@ theorem semilinearEquivLinearOfCompHom_symm_apply (K : Type*) [Semiring K] [Modu
 theorem CompatibleSMul.of_compHom (hM : ∀ (a : R) (m : M), a • m = σ a • m)
     (hN : ∀ (a : R) (n : N), a • n = σ a • n) : CompatibleSMul M N R S :=
   ⟨fun g a m ↦ by rw [hM, hN, g.map_smul]⟩
-
-end LinearMap
-
-namespace LinearMap
-
-variable {R S T M N : Type*} [Semiring R] [Semiring S] [Semiring T]
-  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N] [Module T N]
-
-/-- View a map semilinear along `τ` as a map semilinear along `σ` when both homomorphisms
-induce the same action of the source scalars on the target. -/
-def restrictTargetScalars {τ : R →+* T} (σ : R →+* S)
-    (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N) : M →ₛₗ[σ] N where
-  toFun := f
-  map_add' := map_add f
-  map_smul' r x := by rw [map_smulₛₗ, h]
-
-/-- Restricting target scalars preserves the value of the map at each input. -/
-@[simp]
-theorem restrictTargetScalars_apply {τ : R →+* T} (σ : R →+* S)
-    (h : ∀ (r : R) (n : N), τ r • n = σ r • n) (f : M →ₛₗ[τ] N)
-    (x : M) : restrictTargetScalars σ h f x = f x :=
-  (rfl)
 
 end LinearMap
 

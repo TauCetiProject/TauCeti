@@ -16,8 +16,9 @@ import TauCeti.LinearAlgebra.Basis.Semilinear
 # Branch residues on affine logarithmic differential forms
 
 In normal crossings coordinates `x : ι → R` with `f = ∏ i ∈ s, x i` and `T = R[1/f]`, choose
-an index `k`, an algebra map `π : R →ₐ[A] Q` and a `Q`-algebra `Tk`. For compatibility with
-regular pullback in positive degree, we assume the remaining divisor product maps to a unit.
+an index `k`, an algebra map `π : R →ₐ[A] Q` and a `Q`-algebra `Tk`. The maps are defined for
+every such `Tk`. For compatibility of projection with regular pullback in positive degree,
+the remaining divisor product must map to a unit.
 The maps `logFormsCoordinateProjection` and `logFormsCoordinateContraction` depend on the
 chosen coordinates. For `k ∈ s`, contraction along the quotient map `R → R/(x k)` gives
 the Poincaré residue on the branch.
@@ -37,10 +38,9 @@ the Poincaré residue on the branch.
   the target exterior algebra.
 * `logFormsCoordinateContraction_of_coe_eq_logFormsBasisOne_mul` gives the contraction of
   `e_k ∧ β` as `logFormsCoordinateProjection β`.
-* `logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add_degree_zero` and
-  `logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add` give the logarithmic coefficient
+* `logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add` gives the logarithmic coefficient
   of `dt/t ∧ β + γ` for `t = u · x_k`, `u : Rˣ`, `k ∈ s`, and `π (x_k)` vanishing
-  in `Tk`. They require `γ` to have zero contraction and, in positive degree, impose the
+  in `Tk`. It requires `γ` to have zero contraction and, in positive degree, imposes the
   same condition on `β`.
 * `logFormsCoordinateProjection_pullbackLogForms_of_D_map_eq_zero` gives agreement with
   regular pullback when the remaining divisor product maps to a unit and the image of
@@ -185,27 +185,14 @@ one-form. Both the target form of the branch basis vector and the other branch i
   simp only [logFormsCoordinateContractionCoeffMap,
     Module.Basis.semilinearMapEquivFun_symm_apply_basis, targetOne]
 
-variable (T) in
-private noncomputable def resRestrictHom :
-    ExteriorAlgebra R (logForms A R T (∏ i ∈ s, x i) 1) →+* ExteriorAlgebra Tk Ω[Tk⁄A] :=
-  ExteriorAlgebra.semilinearMap
-    (LinearMap.snd Tk Tk Ω[Tk⁄A] ∘ₛₗ
-      logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k)
-
 omit [IsScalarTower A Q Tk] in
-private theorem resRestrictHom_def :
-    resRestrictHom T (Tk := Tk) b x s hs hreg hx π k =
-      ExteriorAlgebra.semilinearMap
-        (LinearMap.snd Tk Tk Ω[Tk⁄A] ∘ₛₗ
-      logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k) :=
-  rfl
-
-omit [IsScalarTower A Q Tk] in
-private theorem resRestrictHom_ι_basisOne (i : ι) :
-    resRestrictHom T (Tk := Tk) b x s hs hreg hx π k
+private theorem semilinearMap_ι_basisOne (i : ι) :
+    ExteriorAlgebra.semilinearMap
+      (LinearMap.snd Tk Tk Ω[Tk⁄A] ∘ₛₗ
+        logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k)
       (ExteriorAlgebra.ι R (logFormsBasisOne T b x s hs hreg hx i)) =
       ExteriorAlgebra.ι Tk (targetOne (Tk := Tk) x s π k i) := by
-  simp [resRestrictHom_def, ExteriorAlgebra.semilinearMap_ι, targetOne]
+  simp [ExteriorAlgebra.semilinearMap_ι, targetOne]
 
 private noncomputable def projectionToForms (n : ℕ) :
     logForms A R T (∏ i ∈ s, x i) n →ₛₗ[(π : R →+* Q)] Forms A Tk n :=
@@ -217,19 +204,24 @@ private noncomputable def projectionToForms (n : ℕ) :
   (F.restrict (p := ⋀[R]^n (logForms A R T (∏ i ∈ s, x i) 1))
     (q := (⋀[Tk]^n Ω[Tk⁄A]).restrictScalars Q) (fun z h ↦ by
       dsimp only [F]
-      erw [LinearMap.restrictTargetScalars_apply, ExteriorAlgebra.semilinearMapLinear_apply]
+      rw [LinearMap.coe_restrictTargetScalars (π : R →+* Q)
+        (fun r z ↦ algebraMap_smul Tk (π r) z), ExteriorAlgebra.semilinearMapLinear_apply]
       exact ExteriorAlgebra.semilinearMap_mem_exteriorPower (R := R) (R' := Tk)
         (M := logForms A R T (∏ i ∈ s, x i) 1) (M' := Ω[Tk⁄A]) ψ h)).comp e.toLinearMap
 
 private theorem coe_projectionToForms {n : ℕ} (η : logForms A R T (∏ i ∈ s, x i) n) :
     (projectionToForms (Tk := Tk) b x s hs hreg hx π k n η : ExteriorAlgebra Tk Ω[Tk⁄A]) =
-      resRestrictHom T (Tk := Tk) b x s hs hreg hx π k
+      ExteriorAlgebra.semilinearMap
+      (LinearMap.snd Tk Tk Ω[Tk⁄A] ∘ₛₗ
+        logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k)
         ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm η).val := by
-  rw [projectionToForms, resRestrictHom_def]
-  -- The restricted map uses the target module action through the composite ring homomorphism.
+  rw [projectionToForms]
+  -- The target exterior power acts through the composite R → Q → Tk. Its restricted
+  -- submodule instance and the ambient Q-module instance agree after unfolding.
   erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.restrict_apply]
   dsimp only
-  erw [LinearMap.restrictTargetScalars_apply, ExteriorAlgebra.semilinearMapLinear_apply]
+  rw [LinearMap.coe_restrictTargetScalars (π : R →+* Q)
+    (fun r z ↦ algebraMap_smul Tk (π r) z), ExteriorAlgebra.semilinearMapLinear_apply]
 
 private theorem projectionToForms_basis [LinearOrder ι] {n : ℕ} (I : Set.powersetCard ι n) :
     projectionToForms (T := T) (Tk := Tk) b x s hs hreg hx π k n
@@ -237,7 +229,7 @@ private theorem projectionToForms_basis [LinearOrder ι] {n : ℕ} (I : Set.powe
         (targetBasisForm (Tk := Tk) x s π k I : Forms A Tk n) := by
   apply Subtype.ext
   rw [coe_projectionToForms, exteriorPowerLogFormsEquiv_symm_logFormsBasis,
-    coe_targetBasisForm, resRestrictHom_def, exteriorPower.ιMulti_family_apply_coe,
+    coe_targetBasisForm, exteriorPower.ιMulti_family_apply_coe,
     exteriorPower.ιMulti_family_apply_coe, ExteriorAlgebra.ιMulti_family,
     ExteriorAlgebra.ιMulti_family, ExteriorAlgebra.semilinearMap_ιMulti]
   congr 1
@@ -279,18 +271,6 @@ noncomputable def logFormsContractLeft (n : ℕ) :
   let e := exteriorPowerLogFormsEquiv T b x s hs hreg hx
   let d := (logFormsBasisOne T b x s hs hreg hx).coord k
   LinearEquiv.arrowCongr (e (n + 1)) (e n) (TauCeti.koszulDifferential d n)
-
-omit [DecidableEq ι] in
-/-- The inverse exterior-power comparison intertwines `logFormsContractLeft` with
-`CliffordAlgebra.contractLeft` for the selected coordinate functional. -/
-theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsContractLeft {n : ℕ}
-    (η : logForms A R T (∏ i ∈ s, x i) (n + 1)) :
-    ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm
-      (logFormsContractLeft T b x s hs hreg hx k n η)).val =
-        CliffordAlgebra.contractLeft (Q := 0) ((logFormsBasisOne T b x s hs hreg hx).coord k)
-          ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm η).val := by
-  simp only [logFormsContractLeft, LinearEquiv.arrowCongr_apply,
-    LinearEquiv.symm_apply_apply, TauCeti.coe_koszulDifferential_apply]
 
 variable (Tk) in
 /-- The left coefficient of the `k`-th logarithmic basis one-form, mapped along
@@ -357,8 +337,7 @@ theorem coe_logFormsCoordinateProjection_eq_semilinearMap {n : ℕ}
         (LinearMap.snd Tk Tk Ω[Tk⁄A] ∘ₛₗ
       logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k)
         ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm η).val := by
-  rw [logFormsCoordinateProjection, LinearMap.codRestrict_apply, coe_projectionToForms,
-    resRestrictHom_def]
+  rw [logFormsCoordinateProjection, LinearMap.codRestrict_apply, coe_projectionToForms]
 
 omit [IsScalarTower A Q Tk] in
 private theorem resContract_ι_branch_mul
@@ -366,8 +345,10 @@ private theorem resContract_ι_branch_mul
     ExteriorAlgebra.semilinearContraction
       (logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k)
       (ExteriorAlgebra.ι R (logFormsBasisOne T b x s hs hreg hx k) * z) =
-      resRestrictHom T (Tk := Tk) b x s hs hreg hx π k z := by
-  rw [ExteriorAlgebra.semilinearContraction_ι_mul, resRestrictHom_def]
+      ExteriorAlgebra.semilinearMap
+      (LinearMap.snd Tk Tk Ω[Tk⁄A] ∘ₛₗ
+        logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k) z := by
+  rw [ExteriorAlgebra.semilinearContraction_ι_mul]
   simp only [logFormsCoordinateContractionCoeffMap_logFormsBasisOne, ↓reduceIte, map_zero, zero_mul,
     sub_zero,
     one_smul]
@@ -400,7 +381,8 @@ theorem coe_logFormsCoordinateContraction_eq_semilinearContraction {n : ℕ}
         ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm η).val := by
   rw [logFormsCoordinateContraction, LinearMap.comp_apply,
     coe_logFormsCoordinateProjection_eq_semilinearMap,
-    coe_exteriorPowerLogFormsEquiv_symm_logFormsContractLeft,
+    exteriorPowerLogFormsEquiv_symm_logFormsContractLeft,
+    TauCeti.coe_koszulDifferential_apply,
     ExteriorAlgebra.semilinearContraction_eq_semilinearMap_contractLeft _ _
       (fst_logFormsCoordinateContractionCoeffMap (T := T) (Tk := Tk) b x s hs hreg hx π k)]
 
@@ -410,7 +392,7 @@ private theorem coe_logFormsCoordinateProjection_logFormsBasisOne (i : ι) :
       ExteriorAlgebra.ι Tk (targetOne (Tk := Tk) x s π k i) := by
   rw [coe_logFormsCoordinateProjection_eq_semilinearMap,
     coe_exteriorPowerLogFormsEquiv_symm_one T,
-    ← resRestrictHom_def, resRestrictHom_ι_basisOne]
+    semilinearMap_ι_basisOne]
 
 variable (Tk) in
 /-- `logFormsCoordinateProjection` annihilates the `k`-th logarithmic basis one-form. -/
@@ -474,7 +456,7 @@ variable (Tk) in
         ((logFormsCoordinateProjection Tk b x s hs hreg hx π k q β : Forms A Tk q) :
           ExteriorAlgebra Tk Ω[Tk⁄A]) := by
   rw [coe_logFormsCoordinateProjection_eq_semilinearMap,
-    coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge,
+    exteriorPowerLogFormsEquiv_symm_logFormsWedge, exteriorPower.coe_wedge,
     map_mul, coe_logFormsCoordinateProjection_eq_semilinearMap,
     coe_logFormsCoordinateProjection_eq_semilinearMap]
 
@@ -588,8 +570,9 @@ theorem logFormsContractLeft_logFormsBasis [LinearOrder ι] {n : ℕ}
       have hb {m : ℕ} (J : Set.powersetCard ι m) :
           exteriorPowerLogFormsEquiv T b x s hs hreg hx m (B.exteriorPower m J) =
             logFormsBasis T b x s hs hreg hx m J := by
-        rw [exteriorPower.basis_apply]
-        exact exteriorPowerLogFormsEquiv_ιMulti_family b x s hs hreg hx J
+        apply (exteriorPowerLogFormsEquiv T b x s hs hreg hx m).symm.injective
+        rw [LinearEquiv.symm_apply_apply, exteriorPowerLogFormsEquiv_symm_logFormsBasis,
+          exteriorPower.basis_apply]
       rw [logFormsContractLeft, LinearEquiv.arrowCongr_apply, ← hb I,
         LinearEquiv.symm_apply_apply]
       split_ifs with hkI
@@ -639,10 +622,12 @@ theorem logFormsContractLeft_logFormsWedgeLeft {n : ℕ}
         β := by
   apply (exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm.injective
   apply Subtype.ext
-  rw [coe_exteriorPowerLogFormsEquiv_symm_logFormsContractLeft,
+  rw [exteriorPowerLogFormsEquiv_symm_logFormsContractLeft,
+    TauCeti.coe_koszulDifferential_apply,
     coe_exteriorPowerLogFormsEquiv_symm_logFormsWedgeLeft,
     coe_exteriorPowerLogFormsEquiv_symm_one T, CliffordAlgebra.contractLeft_ι_mul,
-    ← coe_exteriorPowerLogFormsEquiv_symm_logFormsContractLeft, hβ]
+    ← TauCeti.coe_koszulDifferential_apply,
+    ← exteriorPowerLogFormsEquiv_symm_logFormsContractLeft, hβ]
   simp [Module.Basis.coord_apply]
 
 variable (Tk) in
@@ -697,7 +682,7 @@ theorem logFormsCoordinateContraction_logFormsWedgeLeft_logFormsBasisOne {n : �
   rw [coe_logFormsCoordinateContraction_eq_semilinearContraction,
     coe_exteriorPowerLogFormsEquiv_symm_logFormsWedgeLeft,
     coe_exteriorPowerLogFormsEquiv_symm_one T, resContract_ι_branch_mul,
-    resRestrictHom_def, coe_logFormsCoordinateProjection_eq_semilinearMap]
+    coe_logFormsCoordinateProjection_eq_semilinearMap]
 
 variable (Tk) in
 /-- `ι_k (e_k ∧ β) = β|_k` for any form factoring as `e_k ∧ β` inside
@@ -717,7 +702,7 @@ theorem logFormsCoordinateContraction_of_coe_eq_logFormsBasisOne_mul {n : ℕ}
 
 variable (Tk) in
 /-- Coordinate contraction in the target exterior algebra, including degree zero. -/
-noncomputable def logFormsCoordinateContractionValue {n : ℕ} :
+noncomputable def logFormsCoordinateContractionValue (n : ℕ) :
     logForms A R T (∏ i ∈ s, x i) n →ₛₗ[(π : R →+* Q)] ExteriorAlgebra Tk Ω[Tk⁄A] :=
   let φ := logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k
   let e := (exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm
@@ -728,20 +713,21 @@ noncomputable def logFormsCoordinateContractionValue {n : ℕ} :
 variable (Tk) in
 theorem logFormsCoordinateContractionValue_apply {n : ℕ}
     (α : logForms A R T (∏ i ∈ s, x i) n) :
-    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k α =
+    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k n α =
       ExteriorAlgebra.semilinearContraction
         (logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k)
         ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm α).val := by
   simp only [logFormsCoordinateContractionValue, LinearMap.comp_apply,
     Submodule.subtype_apply, LinearEquiv.coe_toLinearMap]
-  erw [LinearMap.restrictTargetScalars_apply]
+  rw [LinearMap.coe_restrictTargetScalars (π : R →+* Q)
+    (fun r z ↦ algebraMap_smul Tk (π r) z)]
 
 variable (Tk) in
 /-- Coordinate contraction vanishes on scalars. -/
 @[simp]
 theorem logFormsCoordinateContractionValue_degree_zero
     (α : logForms A R T (∏ i ∈ s, x i) 0) :
-    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k α = 0 := by
+    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k 0 α = 0 := by
   rw [logFormsCoordinateContractionValue_apply, exteriorPower.coe_eq_algebraMap_zeroEquiv,
     ExteriorAlgebra.semilinearContraction_algebraMap]
 
@@ -750,7 +736,7 @@ variable (Tk) in
 @[simp]
 theorem logFormsCoordinateContractionValue_succ {n : ℕ}
     (α : logForms A R T (∏ i ∈ s, x i) (n + 1)) :
-    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k α =
+    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k (n + 1) α =
       ((logFormsCoordinateContraction Tk b x s hs hreg hx π k n α : Forms A Tk n) :
         ExteriorAlgebra Tk Ω[Tk⁄A]) :=
   (logFormsCoordinateContractionValue_apply Tk b x s hs hreg hx π k α).trans
@@ -760,16 +746,16 @@ variable (Tk) in
 /-- Graded Leibniz rule in the target exterior algebra, including both scalar cases. -/
 theorem logFormsCoordinateContractionValue_logFormsWedge {p q : ℕ}
     (α : logForms A R T (∏ i ∈ s, x i) p) (β : logForms A R T (∏ i ∈ s, x i) q) :
-    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k
+    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k (p + q)
         (logFormsWedge T b x s hs hreg hx p q α β) =
       (-1 : ℤ) ^ p • (((logFormsCoordinateProjection Tk b x s hs hreg hx π k p α : Forms A Tk p) :
         ExteriorAlgebra Tk Ω[Tk⁄A]) *
-          logFormsCoordinateContractionValue Tk b x s hs hreg hx π k β) +
-      logFormsCoordinateContractionValue Tk b x s hs hreg hx π k α *
+          logFormsCoordinateContractionValue Tk b x s hs hreg hx π k q β) +
+      logFormsCoordinateContractionValue Tk b x s hs hreg hx π k p α *
         ((logFormsCoordinateProjection Tk b x s hs hreg hx π k q β : Forms A Tk q) :
           ExteriorAlgebra Tk Ω[Tk⁄A]) := by
   simp only [logFormsCoordinateContractionValue_apply]
-  rw [coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge,
+  rw [exteriorPowerLogFormsEquiv_symm_logFormsWedge, exteriorPower.coe_wedge,
     ExteriorAlgebra.semilinearContraction_mul,
     ← coe_logFormsCoordinateProjection_eq_semilinearMap,
     ← coe_logFormsCoordinateProjection_eq_semilinearMap,
@@ -882,7 +868,10 @@ private theorem coe_logFormsCoordinateProjection_pullbackLogForms_basis [LinearO
   · exact coe_logFormsCoordinateProjection_pullbackLogForms_basis_of_notMem
       b x s hs hreg hx π k hu I hkI
 
-private theorem logFormsCoordinateProjection_pullbackLogForms_aux {n : ℕ}
+variable (Tk) in
+/-- Projection commutes with regular pullback. In positive degree the remaining divisor
+product must map to a unit and the erased coordinate must have zero differential in `Tk`. -/
+theorem logFormsCoordinateProjection_pullbackLogForms_of_D_map_eq_zero {n : ℕ}
     (hu : 0 < n → IsUnit (algebraMap Q Tk (∏ j ∈ s.erase k, π (x j))))
     (hxk : 0 < n → D A Tk (algebraMap Q Tk (π (x k))) = 0) (ω : Forms A R n) :
     logFormsCoordinateProjection Tk b x s hs hreg hx π k n
@@ -910,24 +899,12 @@ theorem logFormsCoordinateProjection_pullbackLogForms_zero (ω : Forms A R 0) :
     logFormsCoordinateProjection Tk b x s hs hreg hx π k 0
       (pullbackLogForms T (∏ i ∈ s, x i) 0 ω) =
       pullbackLogForms Tk (∏ j ∈ s.erase k, π (x j)) 0 (pullback π 0 ω) :=
-  logFormsCoordinateProjection_pullbackLogForms_aux b x s hs hreg hx π k
+  logFormsCoordinateProjection_pullbackLogForms_of_D_map_eq_zero Tk b x s hs hreg hx π k
     (fun h ↦ False.elim ((Nat.lt_irrefl 0) h)) (fun h ↦ False.elim ((Nat.lt_irrefl 0) h)) ω
 
 variable (Tk) in
-/-- Coordinate projection commutes with regular pullback when the erased coordinate
-has vanishing differential over `A` in `Ω[Tk⁄A]`. -/
-theorem logFormsCoordinateProjection_pullbackLogForms_of_D_map_eq_zero
-    (hu : IsUnit (algebraMap Q Tk (∏ j ∈ s.erase k, π (x j))))
-    (hxk : D A Tk (algebraMap Q Tk (π (x k))) = 0) {n : ℕ} (ω : Forms A R n) :
-    logFormsCoordinateProjection Tk b x s hs hreg hx π k n
-      (pullbackLogForms T (∏ i ∈ s, x i) n ω) =
-      pullbackLogForms Tk (∏ j ∈ s.erase k, π (x j)) n (pullback π n ω) :=
-  logFormsCoordinateProjection_pullbackLogForms_aux b x s hs hreg hx π k
-    (fun _ ↦ hu) (fun _ ↦ hxk) ω
-
-variable (Tk) in
 /-- On regular forms pulled back from `R`, coordinate projection agrees with pullback along
-`π` whenever the image of `π (x k)` in `Tk` is zero. -/
+`π` when `π (x k)` vanishes in `Tk` and the remaining divisor coordinates map to units. -/
 @[simp]
 theorem logFormsCoordinateProjection_pullbackLogForms (hxk : algebraMap Q Tk (π (x k)) = 0)
     (hu : ∀ j, j ≠ k → j ∈ s → IsUnit (algebraMap Q Tk (π (x j))))
@@ -936,8 +913,8 @@ theorem logFormsCoordinateProjection_pullbackLogForms (hxk : algebraMap Q Tk (π
       (pullbackLogForms T (∏ i ∈ s, x i) n ω) =
       pullbackLogForms Tk (∏ j ∈ s.erase k, π (x j)) n (pullback π n ω) :=
   logFormsCoordinateProjection_pullbackLogForms_of_D_map_eq_zero Tk b x s hs hreg hx π k
-    (by simpa only [map_prod, IsUnit.prod_iff, Finset.mem_erase, and_imp] using hu)
-    (by rw [hxk, map_zero]) ω
+    (fun _ ↦ by simpa only [map_prod, IsUnit.prod_iff, Finset.mem_erase, and_imp] using hu)
+    (fun _ ↦ by rw [hxk, map_zero]) ω
 
 variable (Tk) in
 /-- Coordinate contraction vanishes on regular `(n + 1)`-forms pulled back from `R`
@@ -969,13 +946,14 @@ theorem logFormsCoordinateContraction_pullbackLogForms
     DFunLike.congr_fun he ω
 
 variable (Tk) in
-/-- Contraction of a regular pullback is zero, including degree zero. -/
+/-- Contraction of a regular pullback is zero in every degree when `k ∈ s`
+and `π (x k)` vanishes in `Tk`. -/
 @[simp] theorem logFormsCoordinateContractionValue_pullbackLogForms
     (hk : k ∈ s) (hxk : algebraMap Q Tk (π (x k)) = 0) {n : ℕ} (ω : Forms A R n) :
-    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k
+    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k n
       (pullbackLogForms T (∏ i ∈ s, x i) n ω) = 0 := by
   cases n with
-  | zero => exact logFormsCoordinateContractionValue_degree_zero _ _ _ _ _ _ _ _ _ _
+  | zero => simp
   | succ n =>
     rw [logFormsCoordinateContractionValue_succ,
       logFormsCoordinateContraction_pullbackLogForms Tk b x s hs hreg hx π k hk hxk]
@@ -985,9 +963,9 @@ variable (Tk) in
 /-- The contraction value vanishes on a wedge of two forms with zero contraction value. -/
 theorem logFormsCoordinateContractionValue_logFormsWedge_eq_zero {p q : ℕ}
     (α : logForms A R T (∏ i ∈ s, x i) p) (β : logForms A R T (∏ i ∈ s, x i) q)
-    (hα : logFormsCoordinateContractionValue Tk b x s hs hreg hx π k α = 0)
-    (hβ : logFormsCoordinateContractionValue Tk b x s hs hreg hx π k β = 0) :
-    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k
+    (hα : logFormsCoordinateContractionValue Tk b x s hs hreg hx π k p α = 0)
+    (hβ : logFormsCoordinateContractionValue Tk b x s hs hreg hx π k q β = 0) :
+    logFormsCoordinateContractionValue Tk b x s hs hreg hx π k (p + q)
       (logFormsWedge T b x s hs hreg hx p q α β) = 0 := by
   rw [logFormsCoordinateContractionValue_logFormsWedge, hα, hβ, zero_mul, mul_zero,
     smul_zero, add_zero]
@@ -998,7 +976,7 @@ contraction. The second factor may be a scalar. -/
 theorem logFormsCoordinateContraction_logFormsWedgeLeft_eq_zero {n : ℕ}
     (α : logForms A R T (∏ i ∈ s, x i) 1) (β : logForms A R T (∏ i ∈ s, x i) n)
     (hα : logFormsCoordinateContraction Tk b x s hs hreg hx π k 0 α = 0)
-    (hβ : logFormsCoordinateContractionValue Tk b x s hs hreg hx π k β = 0) :
+    (hβ : logFormsCoordinateContractionValue Tk b x s hs hreg hx π k n β = 0) :
     logFormsCoordinateContraction Tk b x s hs hreg hx π k n
       (logFormsWedgeLeft T b x s hs hreg hx α n β) = 0 := by
   apply Subtype.ext
@@ -1008,9 +986,13 @@ theorem logFormsCoordinateContraction_logFormsWedgeLeft_eq_zero {n : ℕ}
     α β (by simp [hα]) hβ
   simp only [logFormsCoordinateContractionValue_apply] at hw ⊢
   rw [coe_exteriorPowerLogFormsEquiv_symm_logFormsWedgeLeft]
-  rwa [coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge] at hw
+  rwa [exteriorPowerLogFormsEquiv_symm_logFormsWedge, exteriorPower.coe_wedge] at hw
 
-private theorem logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add_aux (hk : k ∈ s)
+variable (Tk) in
+/-- For a divisor coordinate vanishing in `Tk` and `t = u · x k` with `u` a unit, the
+contraction of `dt/t ∧ β + γ` is the projection of `β` when both `β` and `γ` have zero
+contraction. This includes scalar `β`. -/
+theorem logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add (hk : k ∈ s)
     (hxk : algebraMap Q Tk (π (x k)) = 0) (u : Rˣ)
     (t : Tˣ) (ht : (t : T) = algebraMap R T (↑u * x k))
     {n : ℕ} (η γ : logForms A R T (∏ i ∈ s, x i) (n + 1))
@@ -1019,7 +1001,7 @@ private theorem logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add_aux (hk
       (dlogForm A T t : ExteriorAlgebra T Ω[T⁄A]) *
         ((β : Forms A T n) : ExteriorAlgebra T Ω[T⁄A]) +
         ((γ : Forms A T (n + 1)) : ExteriorAlgebra T Ω[T⁄A]))
-    (hβ : logFormsCoordinateContractionValue Tk b x s hs hreg hx π k β = 0)
+    (hβ : logFormsCoordinateContractionValue Tk b x s hs hreg hx π k n β = 0)
     (hγ : logFormsCoordinateContraction Tk b x s hs hreg hx π k n γ = 0) :
     logFormsCoordinateContraction Tk b x s hs hreg hx π k n η =
       logFormsCoordinateProjection Tk b x s hs hreg hx π k n β := by
@@ -1047,46 +1029,6 @@ private theorem logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add_aux (hk
   rw [hη_eq, map_add, map_add, hωres, hγ, zero_add, add_zero,
     show logFormsCoordinateContraction Tk b x s hs hreg hx π k n ζ = _ from
       logFormsCoordinateContraction_logFormsWedgeLeft_logFormsBasisOne Tk b x s hs hreg hx π k β]
-
-variable (Tk) in
-/-- Let `k ∈ s`, let the image of `π (x k)` in `Tk` vanish, and let
-`t = u · x_k` with `u : Rˣ`. For a logarithmic `0`-form `β` and a `1`-form `γ` with zero
-contraction, the contraction of `dt/t ∧ β + γ` is `logFormsCoordinateProjection β`. -/
-theorem logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add_degree_zero (hk : k ∈ s)
-    (hxk : algebraMap Q Tk (π (x k)) = 0)
-    (u : Rˣ) (t : Tˣ) (ht : (t : T) = algebraMap R T (↑u * x k))
-    (η γ : logForms A R T (∏ i ∈ s, x i) 1) (β : logForms A R T (∏ i ∈ s, x i) 0)
-    (hη : ((η : Forms A T 1) : ExteriorAlgebra T Ω[T⁄A]) =
-      (dlogForm A T t : ExteriorAlgebra T Ω[T⁄A]) *
-        ((β : Forms A T 0) : ExteriorAlgebra T Ω[T⁄A]) +
-        ((γ : Forms A T 1) : ExteriorAlgebra T Ω[T⁄A]))
-    (hγ : logFormsCoordinateContraction Tk b x s hs hreg hx π k 0 γ = 0) :
-    logFormsCoordinateContraction Tk b x s hs hreg hx π k 0 η =
-      logFormsCoordinateProjection Tk b x s hs hreg hx π k 0 β := by
-  exact logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add_aux
-    b x s hs hreg hx π k hk hxk u t ht η γ β hη
-    (logFormsCoordinateContractionValue_degree_zero Tk b x s hs hreg hx π k β) hγ
-
-variable (Tk) in
-/-- Let `k ∈ s`, let the image of `π (x k)` in `Tk` vanish, and let
-`t = u · x_k` with `u : Rˣ`. For positive-degree logarithmic forms `β` and `γ` with zero
-contraction, the contraction of `dt/t ∧ β + γ` is `logFormsCoordinateProjection β`. -/
-theorem logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add (hk : k ∈ s)
-    (hxk : algebraMap Q Tk (π (x k)) = 0) (u : Rˣ)
-    (t : Tˣ) (ht : (t : T) = algebraMap R T (↑u * x k))
-    {n : ℕ} (η γ : logForms A R T (∏ i ∈ s, x i) (n + 2))
-    (β : logForms A R T (∏ i ∈ s, x i) (n + 1))
-    (hη : ((η : Forms A T (n + 2)) : ExteriorAlgebra T Ω[T⁄A]) =
-      (dlogForm A T t : ExteriorAlgebra T Ω[T⁄A]) *
-        ((β : Forms A T (n + 1)) : ExteriorAlgebra T Ω[T⁄A]) +
-        ((γ : Forms A T (n + 2)) : ExteriorAlgebra T Ω[T⁄A]))
-    (hβ : logFormsCoordinateContraction Tk b x s hs hreg hx π k n β = 0)
-    (hγ : logFormsCoordinateContraction Tk b x s hs hreg hx π k (n + 1) γ = 0) :
-    logFormsCoordinateContraction Tk b x s hs hreg hx π k (n + 1) η =
-      logFormsCoordinateProjection Tk b x s hs hreg hx π k (n + 1) β := by
-  refine logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add_aux
-    b x s hs hreg hx π k hk hxk u t ht η γ β hη ?_ hγ
-  rw [logFormsCoordinateContractionValue_succ, hβ, Submodule.coe_zero, Submodule.coe_zero]
 
 end Core
 

@@ -42,6 +42,10 @@ wedge closure across degrees (`TauCeti.DeRham.wedge_mem_logForms`,
 
 ## Main definitions
 
+* `pullbackLogForms` pulls regular forms back to logarithmic forms in the localization.
+* `logBasisFactor` is the coordinate factor for a logarithmic basis one-form.
+* `logFormsWedgeLeft` wedges on the left with a fixed logarithmic one-form.
+
 * `TauCeti.DeRham.simplePoleForms`, `TauCeti.DeRham.logForms`: simple-pole and logarithmic forms.
 * `TauCeti.DeRham.logD`, `TauCeti.DeRham.logComplex`, `TauCeti.DeRham.logComplexInclusion`:
   logarithmic de Rham differential, complex, and inclusion into `complex A T`.
@@ -1073,16 +1077,6 @@ theorem exteriorPowerLogFormsEquiv_symm_logFormsWedge {p q : ℕ}
     coe_exteriorPowerLogFormsEquiv_wedge, LinearEquiv.apply_symm_apply,
     LinearEquiv.apply_symm_apply]
 
-/-- The inverse exterior-power equivalence sends logarithmic wedges to exterior
-algebra products. -/
-theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge {p q : ℕ}
-    (α : logForms A R T (∏ i ∈ s, x i) p) (β : logForms A R T (∏ i ∈ s, x i) q) :
-    ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (p + q)).symm
-        (logFormsWedge T b x s hs hreg hx p q α β)).val =
-      ((exteriorPowerLogFormsEquiv T b x s hs hreg hx p).symm α).val *
-        ((exteriorPowerLogFormsEquiv T b x s hs hreg hx q).symm β).val := by
-  rw [exteriorPowerLogFormsEquiv_symm_logFormsWedge, exteriorPower.coe_wedge]
-
 variable (T) in
 /-- Left multiplication by a logarithmic one-form, with target degree written as `n + 1`. -/
 noncomputable def logFormsWedgeLeft (α : logForms A R T (∏ i ∈ s, x i) 1) (n : ℕ) :
@@ -1125,11 +1119,15 @@ theorem coe_logFormsWedgeLeft {n : ℕ}
         ((α : Forms A T 1) : ExteriorAlgebra T Ω[T⁄A]) *
           ((β : Forms A T n) : ExteriorAlgebra T Ω[T⁄A]) from
     this _ (coe_exteriorPowerLogFormsEquiv_symm_logFormsWedgeLeft b x s hs hreg hx α β)
+  -- Generalizing the form lets us rewrite its degree from n + 1 to 1 + n for logFormsWedge.
   rw [← Nat.add_comm 1 n]
   intro ξ hξ
-  have he : ξ = logFormsWedge T b x s hs hreg hx 1 n α β :=
-    (e (1 + n)).symm.injective <| Subtype.ext <| hξ.trans
-      (coe_exteriorPowerLogFormsEquiv_symm_logFormsWedge b x s hs hreg hx α β).symm
+  have he : ξ = logFormsWedge T b x s hs hreg hx 1 n α β := by
+    apply (e (1 + n)).symm.injective
+    apply Subtype.ext
+    dsimp only [e]
+    rw [exteriorPowerLogFormsEquiv_symm_logFormsWedge, exteriorPower.coe_wedge]
+    exact hξ
   rw [he, coe_logFormsWedge]
 
 end WedgeComputations
