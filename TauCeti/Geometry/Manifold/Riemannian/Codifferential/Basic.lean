@@ -130,8 +130,9 @@ theorem codifferential_congr_of_eventuallyEq (o : Manifold.Orientation I M (Fin 
   simp only [SetLike.val_smul, Pi.smul_apply, coe_hodgeStar, RoughForm.hodgeStar_apply,
     mextDerivₗ_apply, hd]
 
-/-- The sign relating `⋆d*` to `d⋆`. -/
-private theorem neg_one_pow_mul_neg_one_pow (hkl : k + 1 + l = m) :
+/-- The sign relating `⋆d*` to `d⋆`: for `k + 1 + l = m`,
+`(-1) ^ (m (k + 2) + 1) (-1) ^ ((l + 1) k) = (-1) ^ (k + 1)`. -/
+theorem neg_one_pow_mul_neg_one_pow_eq_neg_one_pow_add_one (hkl : k + 1 + l = m) :
     (-1 : ℝ) ^ (m * (k + 2) + 1) * (-1) ^ ((l + 1) * k) = (-1) ^ (k + 1) := by
   subst hkl
   rw [← pow_add]
@@ -146,7 +147,7 @@ theorem hodgeStar_codifferential (o : Manifold.Orientation I M (Fin m)) (hkl : k
     hodgeStar o hkl' (codifferential o hkl β) =
       (-1 : ℝ) ^ (k + 1) • mextDerivₗ I l (hodgeStar o hkl β) := by
   rw [codifferential_apply o hkl (by omega : l + 1 + k = m), map_smul, hodgeStar_hodgeStar,
-    smul_smul, neg_one_pow_mul_neg_one_pow hkl]
+    smul_smul, neg_one_pow_mul_neg_one_pow_eq_neg_one_pow_add_one hkl]
 
 /-- The codifferential does not depend on the orientation: reversing it negates both Hodge
 stars. -/
