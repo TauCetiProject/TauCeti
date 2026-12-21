@@ -299,13 +299,21 @@ def homTargetScaling : GL (p × n') (InfiniteAdeleRing E) × GL (p × n') 𝔸�
   (GeneralLinearGroup.kroneckerHom (1, GeneralLinearGroup.inverseTranspose (star T.frame.1)⁻¹),
     GeneralLinearGroup.kroneckerHom (1, GeneralLinearGroup.inverseTranspose (star T.frame.2)⁻¹))
 
+/-- The target scaling `t = 1 ⊗ (x_T*)ᵀ` is the pair of Kronecker products of `1` with the
+inverse transpose of `(x_T*)⁻¹`. -/
+theorem homTargetScaling_def : T.homTargetScaling p =
+    (GeneralLinearGroup.kroneckerHom (1, GeneralLinearGroup.inverseTranspose (star T.frame.1)⁻¹),
+      GeneralLinearGroup.kroneckerHom
+        (1, GeneralLinearGroup.inverseTranspose (star T.frame.2)⁻¹)) :=
+  (rfl)
+
 /-- The archimedean component of the target scaling is `1 ⊗ (x_{T,∞}*)ᵀ`. -/
 @[simp]
 theorem coe_homTargetScaling_fst :
     (((T.homTargetScaling p).1 : GL (p × n') (InfiniteAdeleRing E)) :
         Matrix (p × n') (p × n') (InfiniteAdeleRing E)) =
       (1 : Matrix p p _) ⊗ₖ (star (T.frame.1 : Matrix n' n' (InfiniteAdeleRing E)))ᵀ := by
-  rw [homTargetScaling, GeneralLinearGroup.coe_kroneckerHom,
+  rw [homTargetScaling_def, GeneralLinearGroup.coe_kroneckerHom,
     GeneralLinearGroup.coe_inverseTranspose, inv_inv, Units.coe_star, Units.val_one]
 
 /-- The finite component of the target scaling is `1 ⊗ (x_{T,f}*)ᵀ`. -/
@@ -313,7 +321,7 @@ theorem coe_homTargetScaling_fst :
 theorem coe_homTargetScaling_snd :
     (((T.homTargetScaling p).2 : GL (p × n') 𝔸ᶠ[E]) : Matrix (p × n') (p × n') 𝔸ᶠ[E]) =
       (1 : Matrix p p _) ⊗ₖ (star (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]))ᵀ := by
-  rw [homTargetScaling, GeneralLinearGroup.coe_kroneckerHom,
+  rw [homTargetScaling_def, GeneralLinearGroup.coe_kroneckerHom,
     GeneralLinearGroup.coe_inverseTranspose, inv_inv, Units.coe_star, Units.val_one]
 
 /-- The archimedean component of the inverse of the target scaling is
@@ -322,7 +330,7 @@ theorem coe_inv_homTargetScaling_fst :
     (((T.homTargetScaling p).1⁻¹ : GL (p × n') (InfiniteAdeleRing E)) :
         Matrix (p × n') (p × n') (InfiniteAdeleRing E)) =
       (1 : Matrix p p _) ⊗ₖ (star (T.frame.1 : Matrix n' n' (InfiniteAdeleRing E)))⁻¹ᵀ := by
-  rw [homTargetScaling, ← map_inv, Prod.inv_mk, inv_one, ← map_inv,
+  rw [homTargetScaling_def, ← map_inv, Prod.inv_mk, inv_one, ← map_inv,
     GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose, inv_inv,
     coe_units_inv, Units.coe_star, Units.val_one]
 
@@ -330,7 +338,7 @@ theorem coe_inv_homTargetScaling_fst :
 theorem coe_inv_homTargetScaling_snd :
     (((T.homTargetScaling p).2⁻¹ : GL (p × n') 𝔸ᶠ[E]) : Matrix (p × n') (p × n') 𝔸ᶠ[E]) =
       (1 : Matrix p p _) ⊗ₖ (star (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]))⁻¹ᵀ := by
-  rw [homTargetScaling, ← map_inv, Prod.inv_mk, inv_one, ← map_inv,
+  rw [homTargetScaling_def, ← map_inv, Prod.inv_mk, inv_one, ← map_inv,
     GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose, inv_inv,
     coe_units_inv, Units.coe_star, Units.val_one]
 

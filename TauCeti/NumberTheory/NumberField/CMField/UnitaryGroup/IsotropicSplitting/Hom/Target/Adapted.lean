@@ -70,27 +70,25 @@ theorem adelicFramesAt_homTarget_one_homTargetScaling :
           (D.finiteSplitting.ι ⊗ₖ (1 : Matrix m m 𝔸ᶠ[E]))) := by
   -- `(J x)ᵀ (x*)ᵀ = (x* J x)ᵀ` is `diag(t)` at the infinite places and `1` at the finite places,
   -- and `xᵀ ((x*)⁻¹ᵀ)ᴴ = (x⁻¹ x)ᵀ = 1`.
+  have h_inf := T.star_mul_gram_mul_fst
+  have h_fin := T.star_mul_gram_mul_snd
+  rw [star_eq_conjTranspose] at h_inf h_fin
   refine Prod.ext ?_ ?_
-  · rw [adelicFramesAt_fst, adelicFrames_fst_eq_fromCols_infiniteSplitting, frameScaling_def,
+  on_goal 1 =>
+    rw [adelicFramesAt_fst, adelicFrames_fst_eq_fromCols_infiniteSplitting, frameScaling_def,
       T.coe_inv_homTargetScaling_fst, T.coe_homTargetScaling_fst, homTarget_infiniteSplitting_l,
       homTarget_infiniteSplitting_k, homTarget_infiniteSplitting_ι]
-    simp only [inv_one, OneMemClass.coe_one, Prod.fst_one, Units.val_one, Matrix.one_mul,
-      fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
-      conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul]
-    rw [← transpose_mul, ← Matrix.mul_assoc, T.star_mul_gram_mul_fst, diagonal_transpose,
-      conjTranspose_transpose_eq_transpose_conjTranspose, conjTranspose_nonsing_inv,
-      star_eq_conjTranspose, conjTranspose_conjTranspose, ← transpose_mul,
-      nonsing_inv_mul _ (isUnits_det_units _), transpose_one]
-  · rw [adelicFramesAt_snd, adelicFrames_snd_eq_fromCols_finiteSplitting, frameScaling_def,
+  on_goal 2 =>
+    rw [adelicFramesAt_snd, adelicFrames_snd_eq_fromCols_finiteSplitting, frameScaling_def,
       T.coe_inv_homTargetScaling_snd, T.coe_homTargetScaling_snd, homTarget_finiteSplitting_l,
       homTarget_finiteSplitting_k, homTarget_finiteSplitting_ι]
-    simp only [inv_one, OneMemClass.coe_one, Prod.snd_one, Units.val_one, Matrix.one_mul,
-      fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
-      conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul]
-    rw [← transpose_mul, ← Matrix.mul_assoc, T.star_mul_gram_mul_snd, transpose_one,
-      conjTranspose_transpose_eq_transpose_conjTranspose, conjTranspose_nonsing_inv,
-      star_eq_conjTranspose, conjTranspose_conjTranspose, ← transpose_mul,
-      nonsing_inv_mul _ (isUnits_det_units _), transpose_one]
+  -- The same block calculation at both places.
+  all_goals simp only [inv_one, OneMemClass.coe_one, Prod.fst_one, Prod.snd_one, Units.val_one,
+    Matrix.one_mul, fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
+    conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, ← transpose_mul,
+    ← Matrix.mul_assoc, star_eq_conjTranspose, conjTranspose_transpose_eq_transpose_conjTranspose,
+    conjTranspose_nonsing_inv, conjTranspose_conjTranspose, nonsing_inv_mul _ (isUnits_det_units _),
+    h_inf, h_fin, diagonal_transpose, transpose_one]
 
 /-- **The induced splitting of maps into a base-adapted space is adapted**: if `D` is
 base-adapted, the point `1` is adapted to the scaling `t = 1 ⊗ (x_T*)ᵀ` for the induced splitting
