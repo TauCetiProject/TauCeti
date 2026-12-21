@@ -12,6 +12,7 @@ import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.MonoidAlgebra.SubalgebraCoefficients
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.RingTheory.TensorProduct.DirectLimitFG
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Specializing split diagonalizable subgroups to an algebraically closed field
@@ -125,11 +126,10 @@ private theorem exists_descent
     simp only [F, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, BialgEquiv.apply_symm_apply,
       TensorProduct.baseChangeTowerBialgEquiv_one_tmul, MonoidAlgebra.scalarTensorBialgEquiv_tmul,
       one_smul]
+    -- The scalar tower algebra map for a subalgebra is its inclusion.
     have hmap : Algebra.TensorProduct.map (IsScalarTower.toAlgHom k A K) (AlgHom.id k H) z =
-        LinearMap.rTensor H A.val.toLinearMap z := by
-      induction z using TensorProduct.inductionOn with
-      | tmul a h => simp
-      | add z z' hz hz' => simp only [map_add, hz, hz']
+        LinearMap.rTensor H A.val.toLinearMap z :=
+      (AlgHom.rTensor_toLinearMap_apply H A.val z).symm
     rw [hmap, hof]
     exact (hfA z).symm
   have hT : Function.Injective (algebraMap A K) := Subtype.val_injective
