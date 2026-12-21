@@ -60,6 +60,8 @@ tori in the symmetric product is geometric and is not formalized here.
   indicator of its points.
 * `TauCeti.BorderedHeegaardIntersectionSystem.typeAIdem`,
   `TauCeti.BorderedHeegaardIntersectionSystem.typeDIdem`: the idempotents `I_A(x)` and `I_D(x)`.
+* `TauCeti.BorderedHeegaardIntersectionSystem.genusOneGeneratorEquiv`: the generators of a
+  genus-one diagram without `α`-circles are its intersection points.
 * `TauCeti.BorderedHeegaardIntersectionSystem.glue`: the intersection data of the closed diagram
   `H₁ ∪ H₂`.
 * `TauCeti.BorderedHeegaardIntersectionSystem.glueBeta`: the `β`-circles of the intersection
@@ -187,6 +189,35 @@ theorem occupied_eq_singleton {a : Arc} (h : H.alpha () = .inl a) (x : H.Generat
   simp [show ∀ p : Unit, H.alpha p = .inl a from fun _ ↦ h, eq_comm]
 
 end OnePoint
+
+/-! ### Genus-one diagrams without `α`-circles -/
+
+section GenusOne
+
+variable {Arc : Type u} {Point : Type w} (H : BorderedHeegaardIntersectionSystem 1 Arc Empty Point)
+
+/-- **The generators of a genus-one diagram without `α`-circles are its intersection points**: a
+generator is a single point on the only `β`-circle, and there is no `α`-circle for it to meet. -/
+def genusOneGeneratorEquiv : H.Generator ≃ Point where
+  toFun x := x.point 0
+  invFun p :=
+    { point _ := p
+      beta_point _ := Subsingleton.elim _ _
+      alpha_comp_point_injective := Function.injective_of_subsingleton _
+      exists_alpha_point_eq_inr c := c.elim }
+  left_inv x := Generator.ext (funext fun j ↦ by rw [Subsingleton.elim j 0])
+  right_inv _ := rfl
+
+@[simp]
+theorem genusOneGeneratorEquiv_apply (x : H.Generator) : H.genusOneGeneratorEquiv x = x.point 0 :=
+  (rfl)
+
+@[simp]
+theorem genusOneGeneratorEquiv_symm_apply_point (p : Point) (j : Fin 1) :
+    (H.genusOneGeneratorEquiv.symm p).point j = p :=
+  (rfl)
+
+end GenusOne
 
 /-! ### The `0`-chain of a generator -/
 
