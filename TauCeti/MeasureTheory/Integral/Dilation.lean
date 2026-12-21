@@ -55,10 +55,11 @@ integral is restated with its Jacobian computed: substituting `z = c • z'` con
 `c * c`. On the complex plane, the Bochner case `MeasureTheory.Measure.integral_comp_smul` is
 restated likewise: pulling back by the real dilation `z ↦ t • z` divides the integral by `t²`.
 
-A positive parameter-dependent dilation in the first coordinate preserves a product integral
-after compensation by its inverse Haar Jacobian. For a profile paired with the derivative of
-a test function along dilated rays, this change of variables gives a product of the mass of the
-profile and the negative of the test value at the origin.
+Dilation in the first coordinate preserves the product integral after compensation by the
+inverse Haar Jacobian. The parameter measure can be any s-finite measure for which the dilation
+factor is positive almost everywhere. For Lebesgue measure on the positive half-line, pairing a
+profile with the derivative of a test function along dilated rays gives the mass of the profile
+times the negative of the test value at the origin.
 
 ## Main declarations
 
@@ -118,7 +119,8 @@ profile and the negative of the test value at the origin.
 * `MeasureTheory.Measure.integral_comp_real_smul_complex`:
   `∫ z, g (t • z) = (t ^ 2)⁻¹ • ∫ z, g z` on `ℂ`, for every real `t`.
 * `MeasureTheory.Measure.integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul`:
-  the dilation in the first coordinate preserves integrability and the product integral.
+  dilation preserves integrability and the product integral for any s-finite parameter measure
+  with almost everywhere positive parameter.
 * `MeasureTheory.Measure.integrable_and_integral_Ioi_inv_pow_finrank_mul_fderiv_comp_inv_smul`:
   the ray pairing is integrable, and its integral factors as the mass of the profile times
   the negative of the test value at the origin.
@@ -605,19 +607,19 @@ namespace MeasureTheory.Measure
 
 open Filter Set
 
-/-- A positive, parameter-dependent dilation in the first coordinate preserves the product
-integral when it is compensated by the inverse Haar Jacobian. It also preserves integrability. -/
+/-- If `t > 0` almost everywhere for an s-finite measure `ν`, dilation by `t⁻¹` in the first
+coordinate, compensated by the inverse Haar Jacobian, preserves integrability and the integral
+with respect to `μ.prod ν`. -/
 theorem integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {F : E × ℝ → V} (hiF : Integrable F (μ.prod (volume.restrict (Ioi (0 : ℝ))))) :
+    {ν : Measure ℝ} [SFinite ν] (hν : ∀ᵐ t ∂ν, 0 < t)
+    {F : E × ℝ → V} (hiF : Integrable F (μ.prod ν)) :
     Integrable (fun p : E × ℝ ↦ (p.2 ^ Module.finrank ℝ E)⁻¹ • F (p.2⁻¹ • p.1, p.2))
-      (μ.prod (volume.restrict (Ioi (0 : ℝ)))) ∧
+      (μ.prod ν) ∧
     (∫ p : E × ℝ, (p.2 ^ Module.finrank ℝ E)⁻¹ • F (p.2⁻¹ • p.1, p.2)
-      ∂(μ.prod (volume.restrict (Ioi (0 : ℝ))))) =
-    ∫ p, F p ∂(μ.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-  let ν := volume.restrict (Ioi (0 : ℝ))
+      ∂(μ.prod ν)) = ∫ p, F p ∂(μ.prod ν) := by
   let n := Module.finrank ℝ E
   let G (p : E × ℝ) := (p.2 ^ n)⁻¹ • F (p.2⁻¹ • p.1, p.2)
   have hdil : QuasiMeasurePreserving (fun p : E × ℝ ↦ (p.2⁻¹ • p.1, p.2))
@@ -627,7 +629,7 @@ theorem integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul
     rw [map_apply hm hs, prod_apply_symm (hm hs)]
     rw [prod_apply_symm hs, lintegral_eq_zero_iff (measurable_measure_prodMk_right hs)] at hzero
     apply (lintegral_eq_zero_iff (measurable_measure_prodMk_right (hm hs))).mpr
-    filter_upwards [ae_restrict_mem measurableSet_Ioi, hzero] with t (ht : 0 < t) h
+    filter_upwards [hν, hzero] with t (ht : 0 < t) h
     exact (quasiMeasurePreserving_smul μ (inv_ne_zero ht.ne')).preimage_null h
   have hmG : AEStronglyMeasurable G (μ.prod ν) :=
     (measurable_snd.pow_const n).inv.aestronglyMeasurable.smul
@@ -637,13 +639,13 @@ theorem integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul
     refine (integrable_prod_iff' hmG).mpr ⟨?_, ?_⟩
     · exact hslices.mono fun t hf ↦ hf.inv_pow_finrank_smul_comp_inv_smul t
     · apply hnorm.congr
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+      filter_upwards [hν] with t (ht : 0 < t)
       exact (TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul (μ := μ)
         (fun x ↦ F (x, t)) ht.ne').symm
   refine ⟨hiG, ?_⟩
   rw [integral_prod_symm _ hiG, integral_prod_symm _ hiF]
   apply integral_congr_ae
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+  filter_upwards [hν] with t (ht : 0 < t)
   exact TauCeti.integral_inv_pow_finrank_smul_comp_inv_smul (μ := μ) ht (fun x ↦ F (x, t))
 
 /-- The integral of a profile paired with the derivative along positively dilated rays
@@ -675,7 +677,8 @@ theorem integrable_and_integral_Ioi_inv_pow_finrank_mul_fderiv_comp_inv_smul
       rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
       simp only [F, norm_mul, integral_const_mul]
       exact mul_le_mul_of_nonneg_left (hC z).2 (norm_nonneg _)
-  obtain ⟨hi, he⟩ := integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul μ hiF
+  obtain ⟨hi, he⟩ := integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul μ
+    (ν := ν) (ae_restrict_mem measurableSet_Ioi) hiF
   have hG : (fun p : E × ℝ ↦ (p.2 ^ Module.finrank ℝ E)⁻¹ • F (p.2⁻¹ • p.1, p.2))
       =ᵐ[μ.prod ν] G := by
     have ht : ∀ᵐ t ∂ν, 0 < t := ae_restrict_mem measurableSet_Ioi
