@@ -266,7 +266,9 @@ theorem integral_mconvolution (hf : Integrable f ν) (hg : Integrable g μ) :
 /-- Pointwise associativity of convolution: for an s-finite measure `ν` on the first factor and
 a left-invariant s-finite measure `μ` on the second, under integrability of the triple product
 `(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` on `ν.prod μ`, the two parenthesizations of
-`f ⋆ₘ[ν] g ⋆ₘ[μ] h` agree at `x`. -/
+`f ⋆ₘ[ν] g ⋆ₘ[μ] h` agree at `x`. The proof adapts Mathlib's
+`MeasureTheory.convolution_assoc'` to left-translate convolution on a possibly noncommutative
+group. -/
 theorem mconvolution_assoc_apply {x : G}
     (hint : Integrable (fun p : G × G ↦ f p.1 * g p.2 * h ((p.1 * p.2)⁻¹ * x)) (ν.prod μ)) :
     ((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x := by
