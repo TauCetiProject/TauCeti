@@ -312,6 +312,27 @@ theorem sipgPenalty_comm : M.sipgPenalty u v = M.sipgPenalty v u := by
 @[simp] theorem sipgPenalty_smul_right : M.sipgPenalty u (r • v) = r * M.sipgPenalty u v := by
   rw [sipgPenalty_comm, sipgPenalty_smul_left, sipgPenalty_comm]
 
+@[simp] theorem sipgFlux_add_left :
+    M.sipgFlux (u + v) w = M.sipgFlux u w + M.sipgFlux v w := by
+  simp (disch := fun_prop) only [sipgFlux_def, Pi.add_apply, map_add, gradient_add,
+    inner_add_left, add_mul]
+  simp (disch := apply M.integrable_facet <;> fun_prop) only
+    [integral_add, mul_add, Finset.sum_add_distrib]
+
+@[simp] theorem sipgFlux_add_right :
+    M.sipgFlux u (v + w) = M.sipgFlux u v + M.sipgFlux u w := by
+  simp only [sipgFlux_def, jumpPoly_add, map_add, Pi.add_apply, mul_add]
+  simp (disch := apply M.integrable_facet <;> fun_prop) only
+    [integral_add, mul_add, Finset.sum_add_distrib]
+
+@[simp] theorem sipgFlux_smul_left : M.sipgFlux (r • u) v = r * M.sipgFlux u v := by
+  simp only [sipgFlux_def, Pi.smul_apply, map_smul, gradient_const_smul, conj_trivial,
+    real_inner_smul_left, mul_assoc r, integral_const_mul, mul_left_comm _ r, ← Finset.mul_sum]
+
+@[simp] theorem sipgFlux_smul_right : M.sipgFlux u (r • v) = r * M.sipgFlux u v := by
+  simp only [sipgFlux_def, jumpPoly_smul, map_smul, Pi.smul_apply, smul_eq_mul,
+    mul_left_comm _ r, integral_const_mul, ← Finset.mul_sum]
+
 /-- The two flux terms make the method symmetric. -/
 theorem sipgForm_comm : M.sipgForm η u v = M.sipgForm η v u := by
   rw [sipgForm_def, sipgForm_def, brokenDirichletForm_comm, sipgPenalty_comm, sub_right_comm]
@@ -319,19 +340,14 @@ theorem sipgForm_comm : M.sipgForm η u v = M.sipgForm η v u := by
 /-- Additivity of the SIPG form in its trial function. -/
 @[simp] theorem sipgForm_add_left :
     M.sipgForm η (u + v) w = M.sipgForm η u w + M.sipgForm η v w := by
-  simp (disch := fun_prop) only [sipgForm_def, brokenDirichletForm_add_left, sipgPenalty_add_left,
-    sipgFlux_def, jumpPoly_add, Pi.add_apply, map_add, gradient_add, inner_add_left,
-    add_mul, mul_add]
-  simp (disch := apply M.integrable_facet <;> fun_prop) only
-    [integral_add, mul_add, Finset.sum_add_distrib]
+  simp only [sipgForm_def, brokenDirichletForm_add_left, sipgPenalty_add_left,
+    sipgFlux_add_left, sipgFlux_add_right]
   ring
 
 /-- Homogeneity of the SIPG form in its trial function. -/
 @[simp] theorem sipgForm_smul_left : M.sipgForm η (r • u) v = r * M.sipgForm η u v := by
-  simp only [sipgForm_def, brokenDirichletForm_smul_left, sipgPenalty_smul_left, sipgFlux_def,
-    jumpPoly_smul, Pi.smul_apply, map_smul, gradient_const_smul, conj_trivial,
-    real_inner_smul_left, smul_eq_mul, mul_assoc r, mul_left_comm _ r, integral_const_mul,
-    ← Finset.mul_sum]
+  simp only [sipgForm_def, brokenDirichletForm_smul_left, sipgPenalty_smul_left,
+    sipgFlux_smul_left, sipgFlux_smul_right]
   ring
 
 /-- Additivity of the SIPG form in its test function. -/

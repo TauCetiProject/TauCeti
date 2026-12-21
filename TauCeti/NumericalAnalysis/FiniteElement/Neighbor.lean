@@ -29,24 +29,6 @@ namespace TauCeti.SimplicialMesh
 variable {d : ℕ} [NeZero d] (M : SimplicialMesh d)
   {i j l : Fin M.numCells} {a b : Fin (d + 1)}
 
-private theorem eventually_mem_cellOpen_iff (i : Fin M.numCells) (a : Fin (d + 1)) :
-    ∀ᶠ z in 𝓝 ((M.cell i).faceOppositeCentroid a),
-      z ∈ interior (M.cell i).closedInterior ↔
-        ⟪z - (M.cell i).faceOppositeCentroid a, (M.cell i).facetNormal a⟫ < 0 := by
-  let K := M.cell i
-  have hK := K.affineSpan_eq_top finrank_euclideanSpace_fin
-  have hpos (k : Fin (d + 1)) (hk : k ≠ a) :
-      0 < (K.affineBasis hK).coord k (K.faceOppositeCentroid a) := by
-    rw [K.coord_faceOppositeCentroid hK, ite_eq_right hk]
-    exact inv_pos.mpr (Nat.cast_pos.mpr (NeZero.pos d))
-  apply K.eventually_mem_interior_closedInterior_iff hK _ hpos
-  rw [K.mem_closedInterior_faceOpposite_iff_coord hK]
-  constructor
-  · intro k
-    rw [K.coord_faceOppositeCentroid hK]
-    split <;> positivity
-  · simp [K.coord_faceOppositeCentroid hK]
-
 /-- The two outward normals at a shared facet are opposite. -/
 theorem facetNormal_eq_neg_of_range_eq (hij : i ≠ j)
     (hab : range ((M.cell i).faceOpposite a).points =
@@ -54,8 +36,10 @@ theorem facetNormal_eq_neg_of_range_eq (hij : i ≠ j)
     (M.cell i).facetNormal a = -(M.cell j).facetNormal b := by
   have hc : (M.cell i).faceOppositeCentroid a = (M.cell j).faceOppositeCentroid b :=
     Affine.Simplex.centroid_eq_of_range_eq hab
-  have hi := M.eventually_mem_cellOpen_iff i a
-  have hj := M.eventually_mem_cellOpen_iff j b
+  have hKi := (M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin
+  have hKj := (M.cell j).affineSpan_eq_top finrank_euclideanSpace_fin
+  have hi := (M.cell i).eventually_mem_interior_closedInterior_iff_faceOppositeCentroid hKi a
+  have hj := (M.cell j).eventually_mem_interior_closedInterior_iff_faceOppositeCentroid hKj b
   rw [← hc] at hj
   let x := (M.cell i).faceOppositeCentroid a
   let u := (M.cell i).facetNormal a
@@ -73,10 +57,7 @@ theorem facetNormal_eq_neg_of_range_eq (hij : i ≠ j)
   have hneg : -t * (1 + ⟪u, v⟫) < 0 :=
     mul_neg_of_neg_of_pos (neg_neg_of_pos ht0) (by linarith)
   have hdis : Disjoint (M.cell i).interior (M.cell j).interior := M.disjoint_interior hij
-  rw [← (M.cell i).interior_closedInterior
-      ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin),
-    ← (M.cell j).interior_closedInterior ((M.cell j).affineSpan_eq_top finrank_euclideanSpace_fin)]
-    at hdis
+  rw [← (M.cell i).interior_closedInterior hKi, ← (M.cell j).interior_closedInterior hKj] at hdis
   have hinner (p q : EuclideanSpace ℝ (Fin d)) (hp : ‖p‖ = 1) :
       ⟪x - t • (p + q) - x, p⟫ = -t * (1 + ⟪p, q⟫) := by
     rw [sub_sub_cancel_left, inner_neg_left, real_inner_smul_left, inner_add_left]
@@ -153,6 +134,15 @@ theorem neighbor_eq_some_of_range_eq (hji : j ≠ i)
   rw [hab, Affine.Simplex.range_faceOpposite_points]
   exact image_subset_range _ _
 
+/-- Across an interior facet, the neighboring cell has a facet with the same vertices
+whose neighbor is the original cell. -/
+theorem neighbor_symm (h : M.neighbor i a = some j) :
+    ∃ b, M.neighbor j b = some i ∧
+      range ((M.cell i).faceOpposite a).points = range ((M.cell j).faceOpposite b).points := by
+  obtain ⟨hji, hsub⟩ := M.neighbor_eq_some_iff.mp h
+  obtain ⟨b, hb⟩ := (M.cell i).exists_range_faceOpposite_eq (M.cell j) a hsub
+  exact ⟨b, M.neighbor_eq_some_of_range_eq hji.symm hb.symm, hb⟩
+
 /-- Cancellation in a sum over oriented facets. The summands vanish on boundary facets
 and the two orientations of each interior facet have opposite contributions. -/
 theorem sum_eq_zero_of_neighbor {G : Type*} [AddCommMonoid G]
@@ -164,32 +154,30 @@ theorem sum_eq_zero_of_neighbor {G : Type*} [AddCommMonoid G]
     ∑ i, ∑ a, f i a = 0 := by
   let F := Fin M.numCells × Fin (d + 1)
   let R (p q : F) := M.neighbor p.1 p.2 = some q.1 ∧
+    M.neighbor q.1 q.2 = some p.1 ∧
     range ((M.cell p.1).faceOpposite p.2).points = range ((M.cell q.1).faceOpposite q.2).points
-  have symm {p q : F} (h : R p q) : R q p :=
-    ⟨M.neighbor_eq_some_of_range_eq (M.neighbor_eq_some_iff.mp h.1).1.symm h.2.symm, h.2.symm⟩
   have unique {p q r : F} (hq : R p q) (hr : R p r) : q = r := by
     obtain ⟨j, b⟩ := q
     obtain ⟨l, c⟩ := r
     have hjl : j = l := Option.some.inj (hq.1.symm.trans hr.1)
     subst l
-    have hbc : b = c := (M.cell j).range_faceOpposite_points_injective (hq.2.symm.trans hr.2)
+    have hbc : b = c := (M.cell j).range_faceOpposite_points_injective (hq.2.2.symm.trans hr.2.2)
     rw [hbc]
   have hex (p : F) : ∃ q, (M.neighbor p.1 p.2 = none ∧ q = p) ∨ R p q := by
     cases h : M.neighbor p.1 p.2 with
     | none => exact ⟨p, .inl ⟨rfl, rfl⟩⟩
     | some j =>
-      obtain ⟨b, hb⟩ := (M.cell p.1).exists_range_faceOpposite_eq (M.cell j) p.2
-        (M.neighbor_eq_some_iff.mp h).2
+      obtain ⟨b, hb⟩ := M.neighbor_symm h
       exact ⟨(j, b), .inr ⟨h, hb⟩⟩
   choose g hg using hex
   rw [← Fintype.sum_prod_type']
   refine Finset.sum_ninvolution g (fun p ↦ ?_) (fun p hp ↦ ?_) (fun _ ↦ Finset.mem_univ _) ?_
   · rcases hg p with ⟨hn, he⟩ | h
     · simp [he, hboundary _ _ hn]
-    · refine hinterior _ _ _ _ h.1 (symm h).1 ?_
-        (M.facetNormal_eq_neg_of_range_eq (M.neighbor_eq_some_iff.mp h.1).1.symm h.2)
+    · refine hinterior _ _ _ _ h.1 h.2.1 ?_
+        (M.facetNormal_eq_neg_of_range_eq (M.neighbor_eq_some_iff.mp h.1).1.symm h.2.2)
       rw [← Affine.Simplex.convexHull_eq_closedInterior,
-        ← Affine.Simplex.convexHull_eq_closedInterior, h.2]
+        ← Affine.Simplex.convexHull_eq_closedInterior, h.2.2]
   · rcases hg p with ⟨hn, -⟩ | h
     · exact (hp (hboundary _ _ hn)).elim
     · exact fun he ↦ (M.neighbor_eq_some_iff.mp h.1).1 (congrArg Prod.fst he)
@@ -197,7 +185,7 @@ theorem sum_eq_zero_of_neighbor {G : Type*} [AddCommMonoid G]
     rcases hg p with ⟨-, he⟩ | h
     · rw [he, he]
     rcases hg (g p) with ⟨hn, -⟩ | h'
-    · exact (Option.some_ne_none _ ((symm h).1.symm.trans hn)).elim
-    exact unique h' (symm h)
+    · exact (Option.some_ne_none _ (h.2.1.symm.trans hn)).elim
+    exact unique h' ⟨h.2.1, h.1, h.2.2.symm⟩
 
 end TauCeti.SimplicialMesh

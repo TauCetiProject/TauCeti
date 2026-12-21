@@ -170,6 +170,22 @@ theorem eventually_mem_interior_closedInterior_iff {i : Fin (n + 1)} {x : E}
       exact h
     · exact hz j hj
 
+/-- Near the centroid of a facet, the interior of a spanning simplex is the open
+half-space on the inward side of that facet. -/
+theorem eventually_mem_interior_closedInterior_iff_faceOppositeCentroid (i : Fin (n + 1)) :
+    ∀ᶠ z in 𝓝 (K.faceOppositeCentroid i), z ∈ interior K.closedInterior ↔
+      ⟪z - K.faceOppositeCentroid i, K.facetNormal i⟫ < 0 := by
+  apply K.eventually_mem_interior_closedInterior_iff hK
+  · rw [K.mem_closedInterior_faceOpposite_iff_coord hK]
+    constructor
+    · intro j
+      rw [K.coord_faceOppositeCentroid hK]
+      split <;> positivity
+    · simp [K.coord_faceOppositeCentroid hK]
+  · intro j hj
+    rw [K.coord_faceOppositeCentroid hK, ite_eq_right hj]
+    exact inv_pos.mpr (Nat.cast_pos.mpr (NeZero.pos n))
+
 end HalfSpace
 
 end Affine.Simplex
