@@ -71,11 +71,13 @@ sending `s ⊠ u` to `P s ⊠ u`
 (`TauCeti.exists_continuousLinearMap_toSectionChartSobolevSpace_eq_apply_tmul`), and likewise
 `1 ⊗ Q` for `Q` on `N`
 (`TauCeti.exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_apply`). For `m = r = 1`
-and `q = 0` these are maps from `H¹(M × N)` to `H⁰(M × N)`, which is `L²(M × N)` up to equivalent
-norms (`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection`). For elliptic `P` and `Q` of order `1`
-with formal adjoints `P'` and `Q'`, the operators `P ⊗ 1`, `P' ⊗ 1`, `1 ⊗ Q` and `1 ⊗ Q'` are, up
-to sign, the entries of the even-to-odd block of the operator `D_P ⊗ 1 + Γ ⊗ D_Q` of Atiyah and
-Singer, which the product index theorem compares with its classical approximations `D_ε`.
+and `q = 0` these are maps from `H¹(M × N)` to `H⁰(M × N)`. When the target chart data also have
+cutoffs adding up to `1` and frame cutoffs equal to `1` over them, `H⁰(M × N)` is `L²(M × N)` up
+to equivalent norms (`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection`). For elliptic `P`
+and `Q` of order `1` with formal adjoints `P'` and `Q'`, the operators `P ⊗ 1`, `P' ⊗ 1`, `1 ⊗ Q`
+and `1 ⊗ Q'` are, up to sign, the entries of the even-to-odd block of the operator
+`D_P ⊗ 1 + Γ ⊗ D_Q` of Atiyah and Singer, which the product index theorem compares with its
+classical approximations `D_ε`.
 
 ## References
 
