@@ -34,6 +34,8 @@ The intersection matrix `L_i`, with entries `p^k_(i,j)`, is defined in
   `A_j = ∑_i P_ij E_i` and `E_j = |X|⁻¹ ∑_i Q_ij A_i`.
 * `TauCeti.eigenmatrix_mul_dualEigenmatrix`: `P Q = Q P = |X| I` and the weighted orthogonality
   relations `∑_i m_i P_ij P_ik = |X| v_j δ_jk`, with the multiplicities `m_i = tr E_i`.
+* `TauCeti.sum_valency_mul_dualEigenmatrix_mul_dualEigenmatrix`: the weighted orthogonality
+  `∑_l v_l Q_(li) Q_(lj) = |X| m_j δ_(ij)` of the columns of the dual eigenmatrix.
 * `TauCeti.charpoly_intersectionMatrix`: the characteristic polynomial of `L_j` is
   `∏_i (X - P_ij)`.
 
@@ -289,6 +291,31 @@ theorem sum_trace_mul_eigenmatrix_apply_mul_eigenmatrix_apply {rel : X → X →
     _ = _ := by
       rw [hjk]
       by_cases hjk' : j = k <;> simp [hjk', mul_comm]
+
+/-- Weighted orthogonality of the columns of the dual eigenmatrix:
+`∑ l, v_l Q_(li) Q_(lj) = |X| m_j` if `i = j` and `0` otherwise. -/
+theorem sum_valency_mul_dualEigenmatrix_mul_dualEigenmatrix {rel : X → X → Fin (d + 1)}
+    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
+    (i j : Fin (d + 1)) :
+    ∑ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j =
+      if i = j then (Fintype.card X : ℝ) * (E j).trace else 0 := by
+  have hPQ := eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one h hE
+  have hstep : ∀ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j =
+      (E i).trace * (eigenmatrix rel E i l * dualEigenmatrix rel E l j) := by
+    intro l
+    have htr := trace_mul_eigenmatrix_apply h hE i l
+    calc valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j
+        = (valency rel l * dualEigenmatrix rel E l i) * dualEigenmatrix rel E l j := by ring
+      _ = ((E i).trace * eigenmatrix rel E i l) * dualEigenmatrix rel E l j := by rw [htr]
+      _ = (E i).trace * (eigenmatrix rel E i l * dualEigenmatrix rel E l j) := by ring
+  simp_rw [hstep]
+  rw [← Finset.mul_sum]
+  have h2 := congrFun (congrFun hPQ i) j
+  simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at h2
+  rw [h2]
+  by_cases hij : i = j
+  · subst hij; simp [mul_comm]
+  · simp [hij]
 
 /-- The eigenmatrices satisfy the inverse identities `P Q = Q P = |X| I` and the weighted
 orthogonality formula `∑_i m_i P_ij P_ik = |X| v_j δ_jk`, where `m_i = tr E_i`. -/

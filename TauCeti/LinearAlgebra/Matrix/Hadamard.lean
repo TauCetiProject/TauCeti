@@ -55,7 +55,8 @@ theorem fromBlocks_hadamard_fromBlocks {l o β : Type*} [Mul β] (A A' : Matrix 
 /-- The trace of the product of an entrywise product with a matrix, as a double sum:
 `tr ((M ⊙ N) P) = ∑ z, ∑ x, M x z * N x z * P z x`. This is `Matrix.sum_hadamard_eq` for
 `M ⊙ N` and `Pᵀ`, with the transpose invisible in the symmetric matrix `P`. -/
-theorem trace_hadamard_mul {n : Type*} [Fintype n] (M N P : Matrix n n α) :
+theorem trace_hadamard_mul {n : Type*} [Fintype n] {β : Type*} [NonUnitalSemiring β]
+    (M N P : Matrix n n β) :
     ((M ⊙ N) * P).trace = ∑ z : n, ∑ x : n, M x z * N x z * P z x := by
   conv_lhs => rw [← transpose_transpose P]
   rw [← sum_hadamard_eq (A := M ⊙ N) (B := Pᵀ)]

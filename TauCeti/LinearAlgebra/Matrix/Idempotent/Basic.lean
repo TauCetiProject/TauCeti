@@ -163,6 +163,18 @@ theorem IsIdempotentElem.eq_sum_smul_row {e : Matrix ι ι A} (he : IsIdempotent
   simp only [Submodule.coe_smul, ← vecMul_eq_sum]
   exact (he.mem_range_vecMulLinear_iff.1 v.property).symm
 
+/-- A nonzero idempotent matrix `e` has a nonzero vector in its range: some `v` satisfies
+`e *ᵥ v = v ≠ 0`. -/
+theorem IsIdempotentElem.exists_mulVec_eq_self_ne_zero {e : Matrix ι ι A} (he : IsIdempotentElem e)
+    (h0 : e ≠ 0) : ∃ v : ι → A, e *ᵥ v = v ∧ v ≠ 0 := by
+  by_contra hcon
+  push Not at hcon
+  apply h0
+  refine Matrix.ext_iff_mulVec.mpr fun v => ?_
+  have hv : e *ᵥ (e *ᵥ v) = e *ᵥ v := by
+    rw [Matrix.mulVec_mulVec, he.eq]
+  rw [hcon _ hv, Matrix.zero_mulVec]
+
 omit [Fintype ι] in
 /-- A linear map from the range of an idempotent matrix `f` to row vectors is right multiplication
 by the matrix of its values on the rows of `f`. -/

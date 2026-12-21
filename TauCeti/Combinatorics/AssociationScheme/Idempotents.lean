@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.Eigenvalues.Idempotents
 import TauCeti.LinearAlgebra.Matrix.Averaging
+import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
 import TauCeti.RingTheory.Idempotents.LinearIndependent
 import TauCeti.RingTheory.Idempotents.Primitive.Central
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
@@ -135,14 +136,8 @@ theorem posSemidef (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
 /-- A nonzero idempotent `E k` has a nonzero vector in its range: some `v` satisfies
 `E k *ᵥ v = v ≠ 0`. -/
 theorem exists_mulVec_eq_self_ne_zero (hE : IsPrimitiveIdempotents rel E) (k : Fin (d + 1)) :
-    ∃ v : X → ℝ, E k *ᵥ v = v ∧ v ≠ 0 := by
-  by_contra hcon
-  push Not at hcon
-  apply hE.ne_zero k
-  refine Matrix.ext_iff_mulVec.mpr fun v => ?_
-  have hv : E k *ᵥ (E k *ᵥ v) = E k *ᵥ v := by
-    rw [Matrix.mulVec_mulVec, hE.complete.idem k]
-  rw [hcon _ hv, Matrix.zero_mulVec]
+    ∃ v : X → ℝ, E k *ᵥ v = v ∧ v ≠ 0 :=
+  IsIdempotentElem.exists_mulVec_eq_self_ne_zero (hE.complete.idem k) (hE.ne_zero k)
 
 /-- Every primitive idempotent has nonzero trace: its multiplicity is nonzero. -/
 theorem trace_ne_zero (hE : IsPrimitiveIdempotents rel E)

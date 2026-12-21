@@ -34,8 +34,6 @@ semidefinite.
 * `TauCeti.kreinParam_zero_left`, `TauCeti.kreinParam_zero_right`, `TauCeti.kreinParam_comm`,
   `TauCeti.sum_kreinParam`: the boundary and symmetry identities `q^k_(0j) = δ_jk`,
   `q^0_(ij) = δ_ij m_j`, `q^k_(ij) = q^k_(ji)` and `∑_i q^k_(ij) = m_j`.
-* `TauCeti.sum_valency_mul_dualEigenmatrix_mul_dualEigenmatrix`: the weighted orthogonality
-  `∑_l v_l Q_(li) Q_(lj) = |X| m_j δ_(ij)` of the columns of the second eigenmatrix.
 
 ## References
 
@@ -223,30 +221,6 @@ theorem hadamard_eq_sum_kreinParam (h : IsAssocScheme rel)
     E i ⊙ E j = (Fintype.card X : ℝ)⁻¹ • ∑ k, kreinParam rel E i j k • E k ∧
       ∀ k, 0 ≤ kreinParam rel E i j k :=
   ⟨hadamard_eq_sum_kreinParam_expansion h hE i j, fun k => kreinParam_nonneg h hE i j k⟩
-
-/-- Weighted orthogonality of the columns of the dual eigenmatrix:
-`∑ l, v_l Q_(li) Q_(lj) = |X| m_j` if `i = j` and `0` otherwise. -/
-theorem sum_valency_mul_dualEigenmatrix_mul_dualEigenmatrix (h : IsAssocScheme rel)
-    (hE : IsPrimitiveIdempotents rel E) (i j : Fin (d + 1)) :
-    ∑ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j =
-      if i = j then (Fintype.card X : ℝ) * (E j).trace else 0 := by
-  have hPQ := eigenmatrix_mul_dualEigenmatrix h hE
-  have hstep : ∀ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j =
-      (E i).trace * (eigenmatrix rel E i l * dualEigenmatrix rel E l j) := by
-    intro l
-    have htr := trace_mul_eigenmatrix_apply h hE i l
-    calc valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j
-        = (valency rel l * dualEigenmatrix rel E l i) * dualEigenmatrix rel E l j := by ring
-      _ = ((E i).trace * eigenmatrix rel E i l) * dualEigenmatrix rel E l j := by rw [htr]
-      _ = (E i).trace * (eigenmatrix rel E i l * dualEigenmatrix rel E l j) := by ring
-  simp_rw [hstep]
-  rw [← Finset.mul_sum]
-  have h2 := congrFun (congrFun hPQ.1 i) j
-  simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at h2
-  rw [h2]
-  by_cases hij : i = j
-  · subst hij; simp [mul_comm]
-  · simp [hij]
 
 /-- The Krein parameters with last index `0`: `q^0_(ij) = δ_ij m_j`. -/
 theorem kreinParam_zero_right (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
