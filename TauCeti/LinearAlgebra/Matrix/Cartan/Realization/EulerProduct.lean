@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CharacterRing
 
+import Mathlib.Data.Finset.Finsupp
 import TauCeti.RingTheory.HahnSeries.Multiplication
 
 /-!
@@ -132,28 +133,23 @@ theorem IsPartitionFamily.finite_setOf_weight_eq (hw : R.IsPartitionFamily w) (�
     {n : σ →₀ ℕ | Finsupp.weight w n = ν}.Finite := by
   set D := {α | α ∈ R.posRootCone ∧ ν - α ∈ R.posRootCone}
   have hD : D.Finite := R.finite_setOf_mem_posRootCone_sub_mem ν
-  set F := {i | ν - w i ∈ R.posRootCone}
-  have : Finite F := (hw.finite_setOf_sub_mem ν).to_subtype
-  -- A partition is determined by its parts `nᵢ wᵢ ∈ D` at the finitely many `i ∈ F`.
+  -- A partition is determined by its parts `nᵢ wᵢ ∈ D` at the finitely many `i` with
+  -- `ν - wᵢ ∈ Q₊`.
   have hpart : ∀ n : σ →₀ ℕ, Finsupp.weight w n = ν → ∀ i, n i • w i ∈ D := by
     intro n hn i
     refine ⟨Submodule.smul_mem _ _ (hw.mem_posRootCone i), ?_⟩
     have h := weight_sub_weight_mem hw (Finsupp.single_le_iff.mpr le_rfl :
       Finsupp.single i (n i) ≤ n)
     rwa [hn, Finsupp.weight_single] at h
-  have hfin : ∀ i : F, {k : ℕ | k • w i ∈ D}.Finite := fun i ↦
+  have hfin : ∀ i, {k : ℕ | k • w i ∈ D}.Finite := fun i ↦
     hD.preimage fun a _ b _ hab ↦ Nat.cast_injective (R := K) (smul_left_injective K
       (hw.ne_zero i) (by simpa only [Nat.cast_smul_eq_nsmul] using hab))
-  refine Set.Finite.of_finite_image (f := fun (n : σ →₀ ℕ) (i : F) ↦ n i)
-    ((Set.Finite.pi hfin).subset ?_) ?_
-  · rintro _ ⟨n, hn, rfl⟩ i -
-    exact hpart n hn i
-  · intro n hn m hm h
-    ext i
-    by_cases hi : i ∈ F
-    · exact congrFun h ⟨i, hi⟩
-    · rw [not_ne_iff.mp (mt (sub_mem_of_ne_zero hw hn) hi),
-        not_ne_iff.mp (mt (sub_mem_of_ne_zero hw hm) hi)]
+  classical
+  refine ((hw.finite_setOf_sub_mem ν).toFinset.finsupp fun i ↦ (hfin i).toFinset).finite_toSet
+    |>.subset fun n hn ↦ Finset.mem_finsupp_iff.mpr ⟨fun i hi ↦ ?_, fun i _ ↦ ?_⟩
+  · exact (Set.Finite.mem_toFinset _).mpr
+      (sub_mem_of_ne_zero hw hn (Finsupp.mem_support_iff.mp hi))
+  · exact (Set.Finite.mem_toFinset _).mpr (hpart n hn i)
 
 private theorem finite_avoiding (hw : R.IsPartitionFamily w) (F : Finset σ) (ν : Dual K H) :
     Finite {n : σ →₀ ℕ // Disjoint n.support F ∧ Finsupp.weight w n = ν} :=

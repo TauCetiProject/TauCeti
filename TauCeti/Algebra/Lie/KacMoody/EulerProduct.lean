@@ -83,8 +83,9 @@ theorem isPartitionFamily_rootFamily : R.IsPartitionFamily (rootFamily R) where
         ν - α ∈ R.posRootCone}.Finite :=
       (R.finite_setOf_mem_posRootCone_sub_mem ν).preimage Subtype.val_injective.injOn |>.subset
         fun α hα ↦ ⟨α.property.1, hα⟩
-    refine (hfin.biUnion fun α _ ↦ Set.finite_range (Sigma.mk α)).subset fun i hi ↦ ?_
-    exact Set.mem_biUnion (x := i.fst) hi ⟨i.snd, rfl⟩
+    exact (hfin.sigma fun _ _ ↦ Set.finite_univ).subset fun i hi ↦ by
+      rw [Set.sigma_univ]
+      exact hi
 
 variable [Finite I]
 
@@ -125,11 +126,9 @@ theorem coeff_eulerProduct {ν : Module.Dual K H} {T : Finset (Module.Dual K H)}
       (hTν _ i.fst.property.1 i.fst.property.2 (by simpa using i.snd.pos.ne') hi),
       Finset.mem_univ _⟩,
     Finset.prod_sigma]
-  simp only [rootFamily_apply, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    finrank_rootSpace_neg]
-  rw [Finset.prod_subtype_eq_prod_filter
-    (fun α ↦ (1 - R.formalExp S (.ofAdd (-α))) ^ finrank K (rootSpace R α)),
-    Finset.filter_true_of_mem hT]
+  simp only [rootFamily_apply, Fin.prod_const, finrank_rootSpace_neg]
+  rw [Finset.prod_subtype_of_mem
+    (fun α ↦ (1 - R.formalExp S (.ofAdd (-α))) ^ finrank K (rootSpace R α)) hT]
 
 /-- The Euler product of the positive roots is a unit of the character ring. -/
 theorem isUnit_eulerProduct : IsUnit (eulerProduct R S) :=
