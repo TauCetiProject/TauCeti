@@ -129,6 +129,8 @@ bounded `H^{s,p} → H^{s - m,p}` for every uniform symbol `a` of order `m`
 * `sectionChartSobolevExtension_add_of_mem`, `sectionChartSobolevExtension_sub_of_mem`,
   `sectionChartSobolevExtension_smul_of_mem` and `sectionChartSobolevExtension_sum_of_mem`: the
   extension is linear in the operator.
+* `sum_mem_and_continuous_sectionChartSobolevExtension`: finite sums of families of operators of
+  order `m` whose extensions depend continuously on the parameter are again such families.
 * `continuous_sectionChartSobolevExtension_sum_smul` and
   `continuous_inverse_sectionChartSobolevExtension_sum_smul`: along a continuous
   finite-dimensional family `∑ₖ fₖ(y) Aₖ` of operators, the extensions and, when they are
@@ -806,6 +808,25 @@ theorem sectionChartSobolevExtension_sum_of_mem {α : Type*} (S : Finset α)
     rw [sum_apply, LinearMap.sum_apply, map_sum]
     exact Finset.sum_congr rfl fun k hk ↦
       sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (hA k hk) hψ hρψ hq u
+
+/-- **Extensions of finite sums of continuous families.** Let `A_a(y) : Γ(E) → Γ(F)`, for `a`
+in a finite set `S`, be families of classical pseudodifferential operators of order `m` depending
+on a point `y` of a topological space, whose extensions to `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`,
+depend continuously on `y` in operator norm. Then `∑_{a ∈ S} A_a(y)` is again such a family. The
+conclusion has the form of the hypothesis on each term, so the lemma applies to iterated sums. -/
+theorem sum_mem_and_continuous_sectionChartSobolevExtension {Y α : Type*} [TopologicalSpace Y]
+    (S : Finset α)
+    {A : α → Y → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hq : q ≤ s - m)
+    (hA : ∀ a ∈ S, (∀ y, A a y ∈ sectionClassicalPseudodifferentialOperators m) ∧
+      Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (A a y) s q) :
+    (∀ y, ∑ a ∈ S, A a y ∈ sectionClassicalPseudodifferentialOperators m) ∧
+      Continuous fun y ↦
+        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (∑ a ∈ S, A a y) s q := by
+  refine ⟨fun y ↦ Submodule.sum_mem _ fun a ha ↦ (hA a ha).1 y, ?_⟩
+  simp_rw [sectionChartSobolevExtension_sum_of_mem S (fun a ha ↦ (hA a ha).1 _) hψ hρψ hq]
+  exact continuous_finsetSum S fun a ha ↦ (hA a ha).2
 
 /-- **Extensions of continuous families.** For classical pseudodifferential operators
 `A₁, …, A_N : Γ(E) → Γ(F)` of order `m` and continuous complex functions `f₁, …, f_N` on a
