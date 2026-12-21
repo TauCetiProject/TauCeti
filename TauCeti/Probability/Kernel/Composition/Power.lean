@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.Composition.CompMap
 public import Mathlib.Probability.Kernel.Invariance
+import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.GiryMonad
 
 /-!
@@ -16,6 +17,12 @@ Iterating an s-finite kernel remains s-finite; iterating a uniformly finite kern
 uniformly finite. The latter permits taking finite transition masses, and thus nonnegative real
 transition matrices, for every iterate.
 Iterating a Markov kernel also preserves the probability normalization of every row.
+A setwise limit of the powers from one state is invariant if the one-step probabilities also
+converge in integral. A common limit from all states agrees with every invariant probability
+when the powers have mass at most one. These two results isolate the limit arguments of
+`invariant_map_backwardMap_backwardCoalescenceTime` and `hasLaw_backwardMap_backwardCoalescenceTime`
+in `TauCeti.Probability.MarkovChain.CouplingFromThePast.Coalescence`.
+
 Every power of a kernel preserves each of its invariant measures. Consequently, for an invariant
 measure `π` of a Markov kernel, the chain started from `π` restricted to a measurable set `A` has
 mass at most `t` times the one-step flow out of `A` outside `A` after `t` steps. If the law of a
@@ -107,6 +114,42 @@ theorem Invariant.pow_comp {κ : Kernel α α} {ν : Measure α} (hν : κ.Invar
   | succ n ih =>
     simpa only [Nat.add_comm n 1, pow_add, pow_one, ← Measure.comp_assoc, ih]
       using hν.def
+
+section Limits
+
+open Filter Topology
+
+/-- A setwise limit of the powers from one state is invariant if the integrals of the
+one-step transition probabilities also converge to their integrals under the limit. -/
+theorem invariant_of_tendsto_pow_apply (κ : Kernel α α) {x : α} {μ : Measure α}
+    (hlim : ∀ s, MeasurableSet s → Tendsto (fun n : ℕ ↦ (κ ^ n) x s) atTop (𝓝 (μ s)))
+    (hstep : ∀ s, MeasurableSet s →
+      Tendsto (fun n : ℕ ↦ ∫⁻ y, κ y s ∂(κ ^ n) x) atTop (𝓝 (∫⁻ y, κ y s ∂μ))) :
+    κ.Invariant μ := by
+  rw [Invariant]
+  ext s hs
+  rw [Measure.bind_apply hs κ.aemeasurable]
+  exact tendsto_nhds_unique
+    ((hstep s hs).congr fun n ↦ (κ.pow_succ_apply_eq_lintegral n x hs).symm)
+    ((tendsto_add_atTop_iff_nat (f := fun n ↦ (κ ^ n) x s) 1).2 (hlim s hs))
+
+/-- If the powers have mass at most one and converge setwise to the same measure from
+every state, then every invariant probability equals that measure. -/
+theorem Invariant.eq_of_tendsto_pow_apply {κ : Kernel α α} {π μ : Measure α}
+    [IsProbabilityMeasure π] (hπ : κ.Invariant π)
+    (hle : ∀ (n : ℕ) x s, (κ ^ n) x s ≤ 1)
+    (hlim : ∀ x s, MeasurableSet s → Tendsto (fun n : ℕ ↦ (κ ^ n) x s) atTop (𝓝 (μ s))) :
+    π = μ := by
+  ext s hs
+  have hstat (n : ℕ) : ∫⁻ x, (κ ^ n) x s ∂π = π s := by
+    rw [← Measure.bind_apply hs (κ ^ n).aemeasurable, hπ.pow_comp n]
+  have hconv := tendsto_lintegral_of_dominated_convergence (μ := π) (fun _ ↦ 1)
+    (fun n ↦ (κ ^ n).measurable_coe hs) (fun n ↦ ae_of_all _ fun x ↦ hle n x s)
+    (by simp) (ae_of_all _ fun x ↦ hlim x s hs)
+  simp only [hstat, MeasureTheory.lintegral_const, measure_univ, mul_one] at hconv
+  exact tendsto_nhds_unique tendsto_const_nhds hconv
+
+end Limits
 
 /-- For an invariant measure `π` of a Markov kernel `κ` and a measurable set `A`, the chain
 started from `π` restricted to `A` carries mass at most `t` times the one-step flow

@@ -336,6 +336,30 @@ variable [MeasurableSpace S] [MeasurableSpace ξ] [MeasurableSpace Ω] {f : S �
 
 open Filter Topology
 
+open scoped ENNReal
+
+/-- For a random mapping representation driven by i.i.d. noise, eventual agreement of the
+backward compositions from a fixed state with `Y` gives convergence of bounded nonnegative
+test integrals. The stabilization time may depend on the starting state. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_lintegral_pow_of_ae_eventually_eq_backwardMap
+    (hindep : iIndepFun U P) (hf : Measurable (uncurry f)) (hlaw : ∀ i, HasLaw (U i) ρ P)
+    {κ : Kernel S S} (hrep : ∀ x, ρ.map (f x) = κ x) {x : S} {Y : Ω → S}
+    (hY : ∀ᵐ ω ∂P, ∀ᶠ n in atTop, backwardMap f (fun i => U i ω) n x = Y ω)
+    {g : S → ℝ≥0∞} (hg : Measurable g) {C : ℝ≥0∞} (hC : C ≠ ∞) (hbound : ∀ z, g z ≤ C) :
+    Tendsto (fun n : ℕ => ∫⁻ z, g z ∂(κ ^ n) x) atTop (𝓝 (∫⁻ ω, g (Y ω) ∂P)) := by
+  have := hindep.isProbabilityMeasure
+  let F (n : ℕ) (ω : Ω) := backwardMap f (fun i => U i ω) n x
+  have hF (n) : AEMeasurable (F n) P :=
+    ((measurable_pi_apply x).comp (measurable_backwardMap hf n)).comp_aemeasurable
+      (AEMeasurable.of_eval fun i => (hlaw i).aemeasurable)
+  have hconv : Tendsto (fun n => ∫⁻ ω, g (F n ω) ∂P) atTop (𝓝 (∫⁻ ω, g (Y ω) ∂P)) := by
+    refine tendsto_lintegral_of_dominated_convergence' (fun _ => C)
+      (fun n => hg.comp_aemeasurable (hF n)) (fun n => ae_of_all _ fun _ => hbound _)
+      (by simp [hC]) ?_
+    exact hY.mono fun _ h => tendsto_const_nhds.congr' (h.mono fun _ he => congrArg g he.symm)
+  refine hconv.congr fun n => ?_
+  rw [← map_backwardMap_apply hf hindep hlaw hrep n x, lintegral_map' hg.aemeasurable (hF n)]
+
 /-- If the update is jointly measurable, the noise sequence is almost everywhere measurable under
 `P` and the backward coalescence time `T` is almost surely finite, then the value `F_T x` of the
 backward composition at time `T` is almost everywhere measurable under `P`. -/
@@ -387,19 +411,11 @@ theorem hasLaw_backwardMap_backwardCoalescenceTime (hf : Measurable (uncurry f))
   have hU : AEMeasurable (fun ω i => U i ω) P :=
     aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
   refine ⟨aemeasurable_backwardMap_toNat_backwardCoalescenceTime hf hU hT x,
-    Measure.ext fun A hA => ?_⟩
-  -- For each `t`, the average of `(κ ^ t) y A` over `y` under `π` is `π A`, by stationarity.
-  have hstat : ∀ t, ∫⁻ y, (κ ^ t) y A ∂π = π A := fun t => by
-    rw [← Measure.bind_apply hA (κ ^ t).measurable.aemeasurable, hπ.pow_comp t]
-  -- The probabilities `(κ ^ t) y A` are at most `1` and tend to `P (F_T x ∈ A)` for each `y`.
-  have hle : ∀ t y, (κ ^ t) y A ≤ 1 := fun t y => by
-    rw [← map_backwardMap_apply hf hindep hlaw hrep t y]
-    exact prob_le_one
-  have hconv := tendsto_lintegral_of_dominated_convergence (μ := π) (fun _ => 1)
-    (fun t => (κ ^ t).measurable_coe hA) (fun t => ae_of_all _ (hle t)) (by simp)
-    (ae_of_all _ fun y => tendsto_pow_apply_backwardCoalescenceTime hf hindep hlaw hrep hT x y hA)
-  simp only [hstat, lintegral_const, measure_univ, mul_one] at hconv
-  exact tendsto_nhds_unique tendsto_const_nhds hconv |>.symm
+    (hπ.eq_of_tendsto_pow_apply ?_ fun y _ hA =>
+      tendsto_pow_apply_backwardCoalescenceTime hf hindep hlaw hrep hT x y hA).symm⟩
+  intro n y A
+  rw [← map_backwardMap_apply hf hindep hlaw hrep n y]
+  exact prob_le_one
 
 end Law
 
@@ -573,33 +589,17 @@ theorem invariant_map_backwardMap_backwardCoalescenceTime (hf : Measurable (uncu
   have hU : AEMeasurable (fun ω i => U i ω) P :=
     aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
   have hY := aemeasurable_backwardMap_toNat_backwardCoalescenceTime hf hU hT x
-  have hFt : ∀ t, AEMeasurable (fun ω => backwardMap f (fun i => U i ω) t x) P := fun t =>
-    ((measurable_pi_apply x).comp (measurable_backwardMap hf t)).comp_aemeasurable hU
-  rw [Kernel.Invariant]
-  ext A hA
-  rw [Measure.bind_apply hA κ.measurable.aemeasurable,
-    lintegral_map' (κ.measurable_coe hA).aemeasurable hY]
-  -- Pass to the limit in `(κ ^ (t + 1)) x A = ∫⁻ ω, κ (F_t x) A ∂P`.
-  have hstep : ∀ t, (κ ^ (t + 1)) x A =
-      ∫⁻ ω, κ (backwardMap f (fun i => U i ω) t x) A ∂P := fun t => by
-    rw [Kernel.pow_succ_apply_eq_lintegral κ t x hA,
-      ← map_backwardMap_apply hf hindep hlaw hrep t x,
-      lintegral_map' (κ.measurable_coe hA).aemeasurable (hFt t)]
-  have hle : ∀ y, κ y A ≤ 1 := fun y => by
-    rw [← hrep y]
-    exact prob_le_one
-  have hlim := tendsto_lintegral_of_dominated_convergence' (μ := P)
-    (F := fun t ω => κ (backwardMap f (fun i => U i ω) t x) A)
-    (f := fun ω => κ (backwardMap f (fun i => U i ω)
-      (backwardCoalescenceTime f (fun i => U i ω)).toNat x) A) (fun _ => 1)
-    (fun t => (κ.measurable_coe hA).comp_aemeasurable (hFt t))
-    (fun t => ae_of_all _ fun _ => hle _) (by simp)
-    (hT.mono fun ω hω => tendsto_const_nhds.congr'
-      ((eventually_backwardMap_eq_backwardMap_toNat_backwardCoalescenceTime hω.ne x x).mono
-        fun t ht => by simp only [ht]))
-  exact tendsto_nhds_unique (hlim.congr fun t => (hstep t).symm)
-    ((tendsto_add_atTop_iff_nat (f := fun t => (κ ^ t) x A) 1).2
-      (tendsto_pow_apply_backwardCoalescenceTime hf hindep hlaw hrep hT x x hA))
+  refine κ.invariant_of_tendsto_pow_apply (x := x)
+    (fun _ hA => tendsto_pow_apply_backwardCoalescenceTime hf hindep hlaw hrep hT x x hA) ?_
+  intro A hA
+  rw [lintegral_map' (κ.measurable_coe hA).aemeasurable hY]
+  refine hindep.tendsto_lintegral_pow_of_ae_eventually_eq_backwardMap hf hlaw hrep
+    (hT.mono fun _ hω =>
+      eventually_backwardMap_eq_backwardMap_toNat_backwardCoalescenceTime hω.ne x x)
+    (κ.measurable_coe hA) ENNReal.one_ne_top ?_
+  intro y
+  rw [← hrep y]
+  exact prob_le_one
 
 end Invariance
 
