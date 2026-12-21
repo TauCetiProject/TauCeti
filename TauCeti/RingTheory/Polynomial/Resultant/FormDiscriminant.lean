@@ -427,16 +427,16 @@ theorem formDiscr_prod_linear {ι : Type*} [Fintype ι] [LinearOrder ι] [Locall
   subst hn
   let U := MvPolynomial (ι ⊕ ι) ℤ
   let K := FractionRing U
-  let j := algebraMap U K
+  let toK := algebraMap U K
   let A (i : ι) : U := MvPolynomial.X (.inl i)
   let B (i : ι) : U := MvPolynomial.X (.inr i)
   have h : (∏ i, (C (A i) * X + C (B i))).formDiscr (Fintype.card ι) =
       ∏ i, ∏ j ∈ Ioi i, (A i * B j - B i * A j) ^ 2 := by
     apply IsFractionRing.injective U K
-    have hA (i : ι) : j (A i) ≠ 0 :=
-      (map_ne_zero_iff j (IsFractionRing.injective U K)).2 (MvPolynomial.X_ne_zero _)
-    exact (map_formDiscr_prod_linear_iff j A B).2
-      (formDiscr_prod_linear_of_field (j ∘ A) (j ∘ B) hA)
+    have hA (i : ι) : toK (A i) ≠ 0 :=
+      (map_ne_zero_iff toK (IsFractionRing.injective U K)).2 (MvPolynomial.X_ne_zero _)
+    exact (map_formDiscr_prod_linear_iff toK A B).2
+      (formDiscr_prod_linear_of_field (toK ∘ A) (toK ∘ B) hA)
   let φ : U →ₐ[ℤ] R := MvPolynomial.aeval (Sum.elim a b)
   have hA (i : ι) : φ.toRingHom (A i) = a i :=
     MvPolynomial.aeval_X (Sum.elim a b) (.inl i)
