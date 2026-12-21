@@ -34,8 +34,8 @@ of `(Re z, Im z)` (the chamber `TauCeti.lexChamber`) makes the triangular form u
 conjugation by the torus. Integrating a unitarily conjugation-invariant test against Lebesgue
 measure on the matrix entries then reduces to an integral over these triangular forms, weighted
 by the squared Vandermonde of the diagonal
-(`TauCeti.exists_lintegral_eq_mul_setLIntegral_lexChamber`). This is the Schur change of variables
-behind the complex Ginibre eigenvalue density.
+(`TauCeti.exists_lintegral_eq_mul_setLIntegral_schurMatrixEquiv`). This is the Schur change of
+variables behind the complex Ginibre eigenvalue density.
 
 The proof follows the self-adjoint spectral integration of
 `TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration`. The Schur parametrization
@@ -292,7 +292,7 @@ test `g` on complex `n × n` matrices that is invariant under unitary conjugatio
 `∫ g = c ∫ ∏_{i<j} |aᵢᵢ - aⱼⱼ|² g(T(a)) da`, the integral running over the upper triangular
 matrices `T(a)` with entries `a` whose diagonal is strictly increasing for the lexicographic order
 of `(Re z, Im z)`, with Lebesgue measure on the upper triangular entries. -/
-theorem exists_lintegral_eq_mul_setLIntegral_lexChamber :
+theorem exists_lintegral_eq_mul_setLIntegral_schurMatrixEquiv :
     ∃ c : ℝ≥0∞, c ∈ Ioo 0 ⊤ ∧ ∀ g : Mat → ℝ≥0∞, Measurable g →
       (∀ (U : Frames) (A : Mat), g (Unitary.conjStarAlgAut ℂ Mat U A) = g A) →
       ∫⁻ A, g A = c * ∫⁻ a in {a : Upper | (fun i ↦ a ⟨(i, i), le_rfl⟩) ∈ lexChamber n},
