@@ -249,6 +249,12 @@ theorem coe_logD (f : R) (n : ℕ) (η : logForms A R T f n) :
     (LinearMap.restrict_apply (f := d A T n) (p := (logForms A R T f n).restrictScalars A)
       (q := (logForms A R T f (n + 1)).restrictScalars A) (fun _ h ↦ d_mem_logForms h) η)
 
+/-- The logarithmic differential commutes with pulling back a regular form. -/
+@[simp]
+theorem logD_pullbackLogForms (f : R) (n : ℕ) (ω : Forms A R n) :
+    logD A R T f n (pullbackLogForms f n ω) = pullbackLogForms f (n + 1) (d A R n ω) :=
+  Subtype.ext (by rw [coe_logD, coe_pullbackLogForms, coe_pullbackLogForms, pullback_d])
+
 /-- `logD f (n + 1) (logD f n η) = 0`. -/
 @[simp]
 theorem logD_logD (f : R) (n : ℕ) (η : logForms A R T f n) :
