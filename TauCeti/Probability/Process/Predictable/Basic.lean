@@ -379,6 +379,14 @@ theorem MeasureTheory.IsStronglyPredictable.stronglyMeasurable_uncurry {ι Ω E 
     StronglyMeasurable[ℱ.predictable] (Function.uncurry H) := by
   rwa [IsStronglyPredictable] at hH
 
+/-- A process which, as a function on `ι × Ω`, is strongly measurable for the predictable σ-algebra
+is strongly predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.of_stronglyMeasurable_uncurry {ι Ω E : Type*}
+    {m : MeasurableSpace Ω} [Preorder ι] [OrderBot ι] [TopologicalSpace E] {ℱ : Filtration ι m}
+    {H : ι → Ω → E} (hH : StronglyMeasurable[ℱ.predictable] (Function.uncurry H)) :
+    IsStronglyPredictable ℱ H := by
+  rwa [IsStronglyPredictable]
+
 /-- Each time-section (path) `t ↦ H t ω` of a strongly predictable process is strongly measurable
 in time. -/
 theorem MeasureTheory.IsStronglyPredictable.stronglyMeasurable_path {ι Ω E : Type*}

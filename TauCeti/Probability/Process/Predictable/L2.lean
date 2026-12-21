@@ -144,7 +144,8 @@ theorem toL2Predictable_add (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp 
 /-- The class of the opposite of a square-integrable predictable process is the opposite of its
 class. -/
 theorem toL2Predictable_neg (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν) :
-    toL2Predictable (V := -V) (by exact hV.stronglyMeasurable_uncurry.neg)
+    toL2Predictable (V := -V)
+      (by exact .of_stronglyMeasurable_uncurry hV.stronglyMeasurable_uncurry.neg)
       (by exact hV_mem.neg) = -hV.toL2Predictable hV_mem :=
   MemLp.toLp_neg _
 
@@ -153,7 +154,9 @@ classes. -/
 theorem toL2Predictable_sub (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν)
     (hW : IsStronglyPredictable 𝓕 W) (hW_mem : MemLp (uncurry W) 2 ν) :
     toL2Predictable (V := V - W)
-      (by exact hV.stronglyMeasurable_uncurry.sub hW.stronglyMeasurable_uncurry)
+      (by
+        exact .of_stronglyMeasurable_uncurry
+          (hV.stronglyMeasurable_uncurry.sub hW.stronglyMeasurable_uncurry))
       (by exact hV_mem.sub hW_mem) = hV.toL2Predictable hV_mem - hW.toL2Predictable hW_mem :=
   MemLp.toLp_sub _ _
 
@@ -161,7 +164,8 @@ theorem toL2Predictable_sub (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp 
 its class. -/
 theorem toL2Predictable_const_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
     (c : 𝕜) (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν) :
-    toL2Predictable (V := c • V) (by exact hV.stronglyMeasurable_uncurry.const_smul c)
+    toL2Predictable (V := c • V)
+      (by exact .of_stronglyMeasurable_uncurry (hV.stronglyMeasurable_uncurry.const_smul c))
       (by exact hV_mem.const_smul c) = c • hV.toL2Predictable hV_mem :=
   MemLp.toLp_const_smul c _
 
