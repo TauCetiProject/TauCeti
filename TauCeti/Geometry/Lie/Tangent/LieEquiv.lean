@@ -20,6 +20,7 @@ tangent adjoint action to Mathlib's Lie algebra `LeftInvariantDerivation I G`.
 ## Main results
 
 * `tangentToLeftInvariantDerivation_lie`: the invariant derivation construction preserves brackets.
+* `tangentToDerivationLieHom`: the resulting Lie action on smooth real-valued functions.
 * `leftInvariantDerivationLieEquivGroupLieAlgebra`: the canonical derivation–tangent Lie
   equivalence.
 * `leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply`: the
@@ -92,6 +93,25 @@ theorem tangentToLeftInvariantDerivation_lie [CompleteSpace E]
       ((contMDiff_mulInvariantVectorField_infty w).mdifferentiable
         (by simp)).mdifferentiableAt
   exact hbridge.trans (congrArg₂ (· - ·) hwapply.symm hvapply.symm)
+
+variable (I G) in
+/-- The Lie action of the tangent Lie algebra on smooth real-valued functions
+by the corresponding left-invariant derivations. -/
+noncomputable def tangentToDerivationLieHom [CompleteSpace E] :
+    GroupLieAlgebra I G →ₗ⁅ℝ⁆ Derivation ℝ C^∞⟮I, G; ℝ⟯ C^∞⟮I, G; ℝ⟯ where
+  toFun X := (tangentToLeftInvariantDerivation X).toDerivation
+  map_add' X Y := by rw [map_add, LeftInvariantDerivation.lift_add]
+  map_smul' c X := by rw [map_smul, LeftInvariantDerivation.lift_smul, RingHom.id_apply]
+  map_lie' {X Y} := by
+    rw [tangentToLeftInvariantDerivation_lie]
+    apply DFunLike.coe_injective
+    rw [LeftInvariantDerivation.coe_derivation,
+      LeftInvariantDerivation.commutator_coe_derivation]
+
+@[simp]
+theorem tangentToDerivationLieHom_apply [CompleteSpace E] (X : GroupLieAlgebra I G) :
+    tangentToDerivationLieHom I G X = (tangentToLeftInvariantDerivation X).toDerivation := by
+  rfl
 
 /-- Evaluation at the identity identifies left-invariant derivations with the tangent Lie algebra as
 Lie algebras. -/
