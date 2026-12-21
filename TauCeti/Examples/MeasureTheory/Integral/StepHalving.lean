@@ -34,4 +34,4 @@ example : ∀ n ∈ [1, 2, 3, 4],
   fin_cases hn <;> constructor <;>
     norm_num only [trapezoidal_integral, midpointRule_def, simpsonRule_def,
       Finset.sum_range_succ] <;>
-    ring_nf
+    grind only

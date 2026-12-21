@@ -58,8 +58,13 @@ theorem trapezoidal_two_mul_and_richardson (f : ℝ → ℝ) (n : ℕ) (a b : �
     have hlen : 2 * n - 1 = 2 * (n - 1) + 1 := by omega
     rw [trapezoidal_integral, hlen, Finset.sum_range_two_mul_add_one,
       Nat.sub_one_add_one_eq_of_pos hn, trapezoidal_integral, midpointRule_def]
-    push_cast
-    ring_nf
+    simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+    have heven (j : ℕ) : f (a + (2 * (j : ℝ) + 1) * (b - a) / (2 * n)) =
+        f (a + (j + 1 / 2) * ((b - a) / n)) := congrArg f (by ring)
+    have hodd (j : ℕ) : f (a + (2 * (j : ℝ) + 1 + 1) * (b - a) / (2 * n)) =
+        f (a + ((j : ℝ) + 1) * (b - a) / n) := congrArg f (by ring)
+    rw [Finset.sum_congr rfl (fun j _ ↦ heven j), Finset.sum_congr rfl (fun j _ ↦ hodd j)]
+    ring
   refine ⟨hhalf, ?_⟩
   rw [hhalf, simpsonRule_eq_two_mul_midpointRule_add_trapezoidal_div_three]
   ring
