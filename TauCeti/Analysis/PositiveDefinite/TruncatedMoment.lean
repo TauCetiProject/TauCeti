@@ -22,19 +22,21 @@ the moments `∑_{z ∈ s} w z zᵏ` of positive weights at `r` distinct points 
 moments `∫ zᵏ dμ(z)` of some finite measure `μ` on the circle (the Carathéodory–Toeplitz
 theorem).
 
-The proof extends the data to a positive-definite sequence on all of `ℤ`. Write the transposed
-section as the Gram matrix of vectors `v₀, …, v_{N-1}` of an `N`-dimensional complex inner product
-space `H`, so that `⟪vⱼ, vₖ⟫ = φ (k - j)`. The Toeplitz structure says that the families
-`v₀, …, v_{N-2}` and `v₁, …, v_{N-1}` have the same Gram matrix, so a unitary `U` of `H` maps
-each `vⱼ` to `vⱼ₊₁` (`TauCeti.exists_linearIsometryEquiv_of_inner_eq`). Then `vⱼ = Uʲ v₀`, and
+The proof extends the data to a positive-definite sequence on all of `ℤ`. Its first step follows
+the proof of Theorem 1 of Yang and Xie (pp. 4–5). Write the transposed section as the Gram matrix
+of vectors `v₀, …, v_{N-1}` of an `N`-dimensional complex inner product space `H`, so that
+`⟪vⱼ, vₖ⟫ = φ (k - j)`. The Toeplitz structure says that the families `v₀, …, v_{N-2}` and
+`v₁, …, v_{N-1}` have the same Gram matrix, so a unitary `U` of `H` maps each `vⱼ` to `vⱼ₊₁`
+(`TauCeti.exists_linearIsometryEquiv_of_inner_eq`). Then `vⱼ = Uʲ v₀`, and
 `ψ t = ⟪v₀, Uᵗ v₀⟫` is a positive-definite sequence that agrees with `φ` on `|k| < N`. Its section
 of size `N + 1` is the Gram matrix of `N + 1` vectors in the `N`-dimensional space `H`, so it is
 not positive definite. Herglotz's theorem and the finitely atomic case
 (`TauCeti.exists_finset_of_not_posDef_toeplitzSection`) then represent `ψ` by at most `N`
 positive point masses, whose number is the rank of the section of size `N`.
 
-This avoids the spectral theorem for the unitary `U`: Herglotz's theorem supplies the
-representing measure, and the rank formula for atomic moment sequences counts its atoms.
+Here the proof departs from Yang and Xie, who diagonalise `U` and treat the full-rank case
+separately: Herglotz's theorem supplies the representing measure instead, and the rank formula for
+atomic moment sequences counts its atoms.
 
 ## Main results
 
@@ -47,8 +49,9 @@ representing measure, and the rank formula for atomic moment sequences counts it
 ## References
 
 * Zai Yang and Lihua Xie, *Frequency-selective Vandermonde decomposition of Toeplitz matrices
-  with applications*, arXiv:1605.02431, Theorem 1, p. 4 (the Carathéodory–Fejér decomposition of
-  a positive semidefinite Toeplitz matrix, with as many atoms as its rank).
+  with applications*, arXiv:1605.02431, Theorem 1, p. 4, and its proof, pp. 4–5 (the
+  Carathéodory–Fejér decomposition of a positive semidefinite Toeplitz matrix, with as many atoms
+  as its rank; the Gram factorization and unitary shift used here).
 -/
 
 public section
@@ -76,6 +79,14 @@ private theorem IsInnerStationary.not_posDef_toeplitzSection {H : Type*} [Normed
   simp only [Fintype.card_fin] at this
   omega
 
+/-- The orbit `t ↦ Uᵗ x` of a vector under a unitary `U` is inner-stationary. -/
+private theorem isInnerStationary_zpow_apply {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (U : H ≃ₗᵢ[ℂ] H) (x : H) :
+    IsInnerStationary ℂ fun t : ℤ ↦ (U ^ t) x :=
+  isInnerStationary_iff.mpr fun s t ↦ by
+    have hst : U ^ t = U ^ s * U ^ (t - s) := by rw [← zpow_add, add_sub_cancel]
+    simp [hst, LinearIsometryEquiv.inner_map_map]
+
 /-- **Positive-definite extension of a Toeplitz section.** If the Toeplitz section of size `N` of
 `φ : ℤ → ℂ` is positive semidefinite, some positive-definite sequence `ψ` on `ℤ` agrees with `φ`
 on `|k| < N` and has a section of size `N + 1` that is not positive definite. -/
@@ -99,11 +110,7 @@ theorem exists_isPositiveDefiniteSub_of_posSemidef_toeplitzSection {φ : ℤ →
       simp only [hinner, Fin.val_castSucc, Fin.val_succ, Nat.cast_add, Nat.cast_one,
         add_sub_add_right_eq_sub]
   set X : ℤ → EuclideanSpace ℂ (Fin (n + 1)) := fun t ↦ (U ^ t) (v 0)
-  have hX : IsInnerStationary ℂ X := isInnerStationary_iff.mpr fun s t ↦ by
-    have hst : U ^ t = U ^ s * U ^ (t - s) := by rw [← zpow_add, add_sub_cancel]
-    simp only [X]
-    rw [hst, LinearIsometryEquiv.coe_mul, Function.comp_apply, LinearIsometryEquiv.inner_map_map,
-      zpow_zero, LinearIsometryEquiv.coe_one, id]
+  have hX : IsInnerStationary ℂ X := isInnerStationary_zpow_apply U (v 0)
   have hXv (j : Fin (n + 1)) : X j = v j := by
     induction j using Fin.induction with
     | zero => simp [X]
@@ -111,20 +118,12 @@ theorem exists_isPositiveDefiniteSub_of_posSemidef_toeplitzSection {φ : ℤ →
       have h1 : ((i.succ : Fin (n + 1)) : ℤ) = 1 + (i.castSucc : Fin (n + 1)) := by
         simp [add_comm]
       simp only [X] at ih ⊢
-      rw [h1, zpow_add, zpow_one, LinearIsometryEquiv.coe_mul, Function.comp_apply, ih, hU]
-  refine ⟨_, hX.isPositiveDefiniteSub, fun k hk ↦ ?_, hX.not_posDef_toeplitzSection (by simp)⟩
-  obtain ⟨hk₁, hk₂⟩ := abs_lt.mp hk
-  rcases le_or_gt 0 k with h0 | h0
-  · -- `k = k - 0` with both indices in range
-    lift k to ℕ using h0
-    have := hinner 0 ⟨k, by omega⟩
-    rw [← hXv, ← hXv] at this
-    simpa using this
-  · -- `k = 0 - (-k)` with both indices in range
-    obtain ⟨m, rfl⟩ : ∃ m : ℕ, k = -m := ⟨(-k).toNat, by omega⟩
-    have := hinner ⟨m, by omega⟩ 0
-    rw [← hXv, ← hXv] at this
-    simpa [isInnerStationary_iff.mp hX (m : ℤ) 0] using this
+      simp only [h1, zpow_add, zpow_one, LinearIsometryEquiv.coe_mul, Function.comp_apply, ih, hU]
+  refine ⟨_, hX.isPositiveDefiniteSub, (toeplitzSection_eq_iff _ φ (n + 1)).mp ?_,
+    hX.not_posDef_toeplitzSection (by simp)⟩
+  ext i j
+  rw [toeplitzSection_apply, toeplitzSection_apply, ← isInnerStationary_iff.mp hX j i, hXv, hXv,
+    hinner]
 
 /-- **The Carathéodory–Fejér decomposition.** The Toeplitz section of size `N` of `φ : ℤ → ℂ` is
 positive semidefinite if and only if there are a set `s` of points of the circle, with exactly as
