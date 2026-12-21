@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
-public import TauCeti.CategoryTheory.Sites.Hypercover.FilteredColimits
+public import TauCeti.CategoryTheory.Sites.Hypercover.One
 
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
@@ -48,12 +48,10 @@ contains a finite family of flat maps with faithfully flat product, with pairwis
 instance : (fpqcTopology R).finiteOneHypercoverFamily.{w}.IsGenerating :=
   (fpqcTopology R).finiteOneHypercoverFamily_isGenerating fun {A} S hS ↦ by
     obtain ⟨n, B, f, hff, hS⟩ := mem_fpqcTopology_iff.mp hS
-    -- Index the covering family by Fin n, lifted to the universe of the family.
-    let E : PreZeroHypercover.{w} A :=
-      { I₀ := ULift.{w} (Fin n), X := fun i ↦ op (B i.down), f := fun i ↦ (f i.down).op }
-    have hE : E.sieve₀ ∈ fpqcTopology R A :=
-      mem_fpqcTopology_iff.mpr ⟨n, B, f, hff, fun i ↦ E.sieve₀_f (ULift.up i)⟩
-    refine ⟨E, inferInstance, inferInstanceAs (Finite (ULift.{w} (Fin n))), hE, ?_⟩
-    exact Sieve.ofArrows_le_iff.mpr fun i ↦ hS i.down
+    let E : PreZeroHypercover.{0} A :=
+      { I₀ := Fin n, X := fun i ↦ op (B i), f := fun i ↦ (f i).op }
+    refine ⟨E, inferInstance, inferInstanceAs (Finite (Fin n)),
+      generate_ofArrows_mem_fpqcTopology f hff, ?_⟩
+    exact Sieve.ofArrows_le_iff.mpr hS
 
 end TauCeti.CommAlgCat

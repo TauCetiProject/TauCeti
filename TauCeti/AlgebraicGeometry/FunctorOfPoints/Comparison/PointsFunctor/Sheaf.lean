@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.Zariski.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.Fpqc.Basic
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.FiniteHypercovers
+import TauCeti.CategoryTheory.Sites.Hypercover.FilteredColimits
 import Mathlib.CategoryTheory.Limits.FilteredColimitCommutesFiniteLimit
 
 /-!
@@ -26,9 +27,9 @@ this is the sheaf property of an ind-scheme presented as a filtered colimit of s
 
 * `TauCeti.CommAlgCat.isSheaf_pointsFunctor_obj_zariskiTopology`: `pointsFunctor X` is a sheaf
   for `zariskiTopology R`.
-* `TauCeti.CommAlgCat.isSheaf_pointsFunctor_obj_fpqcTopology`: `pointsFunctor X` is a sheaf
+* `CategoryTheory.Over.isSheaf_pointsFunctor_obj_fpqcTopology`: `pointsFunctor X` is a sheaf
   for `fpqcTopology R`, including at nonreduced test algebras.
-* `TauCeti.CommAlgCat.isSheaf_colimit_pointsFunctor_fpqcTopology`: a filtered colimit of points
+* `CategoryTheory.Functor.isSheaf_colimit_pointsFunctor_fpqcTopology`: a filtered colimit of points
   functors is a sheaf for `fpqcTopology R`.
 -/
 
@@ -38,9 +39,9 @@ open CategoryTheory AlgebraicGeometry Limits
 
 universe u
 
-namespace TauCeti.CommAlgCat
-
 variable {R : Type u} [CommRing R]
+
+namespace TauCeti.CommAlgCat
 
 /-- **LRS points functors are Zariski sheaves.** For an LRS-scheme `X` over `Spec R`, the presheaf
 `A ↦ (Spec A ⟶ X)` is a sheaf for the algebraic Zariski topology. -/
@@ -50,6 +51,12 @@ theorem isSheaf_pointsFunctor_obj_zariskiTopology (X : Over (Spec (CommRingCat.o
     (Scheme.zariskiTopology.over (Spec (CommRingCat.of R)))
     ((Scheme.zariskiTopology.over (Spec (CommRingCat.of R))).yoneda.obj X)
 
+end TauCeti.CommAlgCat
+
+open TauCeti.CommAlgCat
+
+namespace CategoryTheory.Over
+
 /-- **LRS points functors are fpqc sheaves.** For an LRS-scheme `X` over `Spec R`, the presheaf
 `A ↦ (Spec A ⟶ X)` is a sheaf for the algebraic fpqc topology. -/
 theorem isSheaf_pointsFunctor_obj_fpqcTopology (X : Over (Spec (CommRingCat.of R))) :
@@ -58,6 +65,10 @@ theorem isSheaf_pointsFunctor_obj_fpqcTopology (X : Over (Spec (CommRingCat.of R
     (Scheme.fpqcTopology.over (Spec (CommRingCat.of R)))
     ((Scheme.fpqcTopology.over (Spec (CommRingCat.of R))).yoneda.obj X)
 
+end CategoryTheory.Over
+
+namespace CategoryTheory.Functor
+
 /-- **Filtered colimits of points functors are fpqc sheaves.** For a filtered diagram `X` of
 LRS-schemes over `Spec R`, the presheaf colimit of the points functors `A ↦ (Spec A ⟶ X i)` is a
 sheaf for the algebraic fpqc topology. -/
@@ -65,6 +76,6 @@ theorem isSheaf_colimit_pointsFunctor_fpqcTopology {I : Type*} [Category I] [Sma
     [IsFiltered I] (X : I ⥤ Over (Spec (CommRingCat.of R))) :
     Presheaf.IsSheaf (fpqcTopology R) (colimit (X ⋙ pointsFunctor R)) :=
   (fpqcTopology R).isSheaf_colimit_of_finiteOneHypercoverFamily.{0} _ fun i ↦
-    isSheaf_pointsFunctor_obj_fpqcTopology (X.obj i)
+    (X.obj i).isSheaf_pointsFunctor_obj_fpqcTopology
 
-end TauCeti.CommAlgCat
+end CategoryTheory.Functor

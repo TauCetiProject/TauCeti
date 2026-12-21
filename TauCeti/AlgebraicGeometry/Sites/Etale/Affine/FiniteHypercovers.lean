@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
-public import TauCeti.CategoryTheory.Sites.Hypercover.FilteredColimits
+public import TauCeti.CategoryTheory.Sites.Hypercover.One
 
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
@@ -72,20 +72,16 @@ instance (S : Scheme.{u}) : (topology S).finiteOneHypercoverFamily.{w}.IsGenerat
     obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover
       (fun x ↦ Set.range ((AffineEtale.Spec S).map (f x)).left)
       (fun x ↦ ((AffineEtale.Spec S).map (f x)).left.isOpenMap.isOpen_range) hcover
-    -- Index the finite subcover in the universe of the hypercover family.
-    let e : ULift.{w} (Fin t.card) ≃ t := Equiv.ulift.trans t.equivFin.symm
-    let E : PreZeroHypercover.{w} U :=
-      { I₀ := ULift.{w} (Fin t.card), X := fun i ↦ V (e i), f := fun i ↦ f (e i) }
+    -- Index the covering by the finite subcover of the ranges.
+    let E : PreZeroHypercover.{u} U :=
+      { I₀ := ↥t, X := fun i ↦ V i, f := fun i ↦ f i }
     have hE : E.sieve₀ ∈ topology S U := by
       refine (ofArrows_mem_topology_iff E.f).2 (Set.eq_univ_of_univ_subset ?_)
       intro x _
       obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (ht (Set.mem_univ x))
       obtain ⟨hit, hx⟩ := Set.mem_iUnion.mp hi
-      obtain ⟨j, hj⟩ := e.surjective ⟨i, hit⟩
-      have he : (e j).val = i := congrArg Subtype.val hj
-      subst i
-      exact Set.mem_iUnion.mpr ⟨j, hx⟩
-    refine ⟨E, inferInstance, inferInstanceAs (Finite (ULift.{w} (Fin t.card))), hE, ?_⟩
-    exact Sieve.ofArrows_le_iff.mpr fun i ↦ hf (e i)
+      exact Set.mem_iUnion.mpr ⟨⟨i, hit⟩, hx⟩
+    refine ⟨E, inferInstance, inferInstanceAs (Finite ↥t), hE, ?_⟩
+    exact Sieve.ofArrows_le_iff.mpr fun i ↦ hf i
 
 end AlgebraicGeometry.Scheme.AffineEtale
