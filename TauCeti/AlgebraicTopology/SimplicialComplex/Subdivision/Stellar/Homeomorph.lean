@@ -312,7 +312,8 @@ theorem exists_homeomorph_stellarSubdivision_closedStar_link_join (hσ : σ ∈ 
     simp only [mem_inf, mem_deletion, mem_closedStar, Finset.union_assoc, Finset.union_self]
     tauto
   let j := ((Homeomorph.setCongr
-      (s := {x : Realization A | x.val.support ∈ link (stellarSubdivision (closedStar K σ) σ v) {v}})
+      (s := {x : Realization A |
+        x.val.support ∈ link (stellarSubdivision (closedStar K σ) σ v) {v}})
       (t := {x : Realization A |
         x.val.support ∈ closedStar (closedStar K σ) σ ⊓ deletion (closedStar K σ) σ})
       (by rw [hbase])).trans
