@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.Algebra.Module.Equiv.Basic
 
@@ -96,17 +96,17 @@ noncomputable abbrev specRingEquiv : Γ(Spec (.of k), ⊤) ≃+* k :=
 private lemma pullbackSectionsEquiv_pair (p : Spec (.of k) ⟶ X)
     (hr : E.rank (p (IsLocalRing.closedPoint k)) = r) :
     Nonempty (((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
-      ((QuasicoherentSheaf.pullback p).obj ⟨E.obj, inferInstance⟩).obj) ≃ₗ[Γ(Spec (.of k), ⊤)]
+      ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj) ≃ₗ[Γ(Spec (.of k), ⊤)]
       (Fin r → Γ(Spec (.of k), ⊤))) := by
   let F := FiniteLocallyFreeSheaf.pullbackFixedRank p E (r := r) fun x ↦ by
     exact (((IsLocalRing.specializes_closedPoint (R := k) x).map p.continuous).map
       E.rank.continuous).eq.trans hr
   obtain ⟨b⟩ := F.nonempty_basis_sections_top_of_specializes
     (x := IsLocalRing.closedPoint k) (IsLocalRing.specializes_closedPoint (R := k))
-  have hF : F.obj.obj = ((QuasicoherentSheaf.pullback p).obj ⟨E.obj, inferInstance⟩).obj := by
+  have hF : F.obj.obj = ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj := by
     dsimp only [F]
     rw [FiniteLocallyFreeSheaf.pullbackFixedRank_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
-      QuasicoherentSheaf.pullback_obj_obj]
+      QuasicoherentSheaf.pullback_obj_obj, toQuasicoherent_obj_obj]
   rw [← hF]
   exact ⟨b.equivFun⟩
 
@@ -124,7 +124,7 @@ local instance :
 noncomputable def pullbackSectionsEquiv (p : Spec (.of k) ⟶ X)
     (hr : E.rank (p (IsLocalRing.closedPoint k)) = r) :
     ((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
-      ((QuasicoherentSheaf.pullback p).obj ⟨E.obj, inferInstance⟩).obj) ≃ₛₗ[
+      ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj) ≃ₛₗ[
         (specRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)] (Fin r → k) :=
   (pullbackSectionsEquiv_pair k E p hr).some.trans
     (LinearEquiv.piCongrRightₛₗ fun _ : Fin r ↦ (specRingEquiv k).toSemilinearEquiv)

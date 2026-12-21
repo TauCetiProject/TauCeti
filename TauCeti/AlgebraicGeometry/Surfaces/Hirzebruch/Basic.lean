@@ -75,9 +75,6 @@ theorem bundleObjIso_eq :
         E.obj.obj) (bundle_def R n)) ≪≫ projectiveLine.splitObjIso R 0 n := by
   exact (Iso.refl_trans (projectiveLine.splitObjIso R 0 n)).symm
 
-private abbrev bundleQC : QuasicoherentSheaf (projectiveLine R) :=
-  ⟨(bundle R n).obj.obj, inferInstance⟩
-
 end TauCeti.AlgebraicGeometry.hirzebruchSurface
 
 namespace TauCeti.AlgebraicGeometry
@@ -214,23 +211,27 @@ instance epi_infinityQuotient : Epi (infinityQuotient R n) := by
 
 /-- The canonical section `σ₀ : ℙ¹_R ⟶ F_n` induced by the projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(0)`. -/
 def zeroSection : projectiveLine R ⟶ hirzebruchSurface R n :=
-  @projectiveBundle.sectionOfQuotient (projectiveLine R) (bundleQC R n)
+  @projectiveBundle.sectionOfQuotient (projectiveLine R)
+    ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
     (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n)
 
 /-- The canonical section `σ_∞ : ℙ¹_R ⟶ F_n` induced by the projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(n)`. -/
 def infinitySection : projectiveLine R ⟶ hirzebruchSurface R n :=
-  @projectiveBundle.sectionOfQuotient (projectiveLine R) (bundleQC R n)
+  @projectiveBundle.sectionOfQuotient (projectiveLine R)
+    ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
     (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n)
 
 /-- The zero section is the projective bundle section of `zeroQuotient`. -/
 theorem zeroSection_def : zeroSection R n =
-    @projectiveBundle.sectionOfQuotient (projectiveLine R) ⟨(bundle R n).obj.obj, inferInstance⟩
+    @projectiveBundle.sectionOfQuotient (projectiveLine R)
+      ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
       (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n) :=
   (rfl)
 
 /-- The infinity section is the projective bundle section of `infinityQuotient`. -/
 theorem infinitySection_def : infinitySection R n =
-    @projectiveBundle.sectionOfQuotient (projectiveLine R) ⟨(bundle R n).obj.obj, inferInstance⟩
+    @projectiveBundle.sectionOfQuotient (projectiveLine R)
+      ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
       (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n) :=
   (rfl)
 
@@ -239,7 +240,8 @@ theorem infinitySection_def : infinitySection R n =
 theorem zeroSection_projection :
     zeroSection R n ≫ projection R n = 𝟙 (projectiveLine R) := by
   rw [zeroSection_def, projection_def]
-  exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R) (bundleQC R n)
+  exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R)
+    ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
     (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n)
 
 /-- The infinity section `σ_∞` is a section of the ruling projection. -/
@@ -247,7 +249,8 @@ theorem zeroSection_projection :
 theorem infinitySection_projection :
     infinitySection R n ≫ projection R n = 𝟙 (projectiveLine R) := by
   rw [infinitySection_def, projection_def]
-  exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R) (bundleQC R n)
+  exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R)
+    ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
     (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n)
 
 /-- The zero section is a morphism over the base ring spectrum. -/
@@ -276,15 +279,18 @@ def zeroSectionTwistingSheafOneIso :
     ((InvertibleSheaf.pullback (zeroSection R n)).obj (twistingSheaf R n 1)).obj ≅
       (ℒ 0).obj :=
   eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
-    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
+    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R)
+      ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
       (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n)
 
 /-- The zero comparison is induced by its coordinate quotient. -/
 theorem zeroSectionTwistingSheafOneIso_def :
     zeroSectionTwistingSheafOneIso R n =
-      eqToIso (by rw [InvertibleSheaf.pullback_obj_obj, zeroSection_def, twistingSheaf_def]) ≪≫
+      eqToIso (by
+        rw [InvertibleSheaf.pullback_obj_obj, zeroSection_def, twistingSheaf_def]
+        rfl) ≪≫
         @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R)
-          ⟨(bundle R n).obj.obj, inferInstance⟩
+          ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
           (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n) :=
   (rfl)
 
@@ -301,15 +307,18 @@ def infinitySectionTwistingSheafOneIso :
     ((InvertibleSheaf.pullback (infinitySection R n)).obj (twistingSheaf R n 1)).obj ≅
       (ℒ (n : ℤ)).obj :=
   eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
-    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
+    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R)
+      ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
       (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n)
 
 /-- The infinity comparison is induced by its coordinate quotient. -/
 theorem infinitySectionTwistingSheafOneIso_def :
     infinitySectionTwistingSheafOneIso R n =
-      eqToIso (by rw [InvertibleSheaf.pullback_obj_obj, infinitySection_def, twistingSheaf_def]) ≪≫
+      eqToIso (by
+        rw [InvertibleSheaf.pullback_obj_obj, infinitySection_def, twistingSheaf_def]
+        rfl) ≪≫
         @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R)
-          ⟨(bundle R n).obj.obj, inferInstance⟩
+          ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
           (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n) :=
   (rfl)
 

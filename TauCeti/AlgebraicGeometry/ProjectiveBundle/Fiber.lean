@@ -45,10 +45,6 @@ variable (k : Type u) [CommRing k] [IsLocalRing k] {X : Scheme.{u}} {r : ℕ}
 
 local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule k (Fin r → k)
 
-/-- The underlying quasicoherent sheaf of the bundle used in the fibre construction. -/
-abbrev fiberQC : QuasicoherentSheaf X :=
-  ⟨E.obj, inferInstance⟩
-
 open FiniteLocallyFreeSheaf
 local instance :
     RingHomInvPair (specRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)
@@ -66,7 +62,7 @@ variable (p : Spec (.of k) ⟶ X) (hr : E.rank (p (IsLocalRing.closedPoint k)) =
 private abbrev fiberGrading :=
   SymmetricAlgebra.homogeneousSubmodule Γ(Spec (.of k), ⊤)
     ((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
-      ((QuasicoherentSheaf.pullback p).obj (fiberQC E)).obj)
+      ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj)
 
 /-- Change from the local ring to the global sections of its spectrum in projective coordinates. -/
 private def fiberChartIso : Proj 𝒜 ≅ Proj (fiberGrading k E p) :=
@@ -78,24 +74,26 @@ private def fiberChartIso : Proj 𝒜 ≅ Proj (fiberGrading k E p) :=
 /-- The graded symmetric algebra of the bundle pulled back to the local spectrum. -/
 abbrev fiberAlg :=
   ((gradedSymmetricAlgebra (Spec (.of k))).obj
-    ((QuasicoherentSheaf.pullback p).obj (fiberQC E))).obj
+    ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E))).obj
 
-local notation "Ψ" => sectionsProjIso (Functor.obj (QuasicoherentSheaf.pullback p) (fiberQC E))
+local notation "Ψ" => sectionsProjIso (Functor.obj (QuasicoherentSheaf.pullback p)
+  (Functor.obj (toQuasicoherent X) E))
   (isAffineOpen_top (Spec (CommRingCat.of k)))
 
 /-- The chosen coordinates on the fiber of a projective bundle at a local-ring-valued point. -/
 def fiberIso : Proj 𝒜 ≅ projectiveBundle (Spec (.of k))
-    ((QuasicoherentSheaf.pullback p).obj ⟨E.obj, inferInstance⟩).obj :=
+    ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj :=
   fiberChartIso k E p hr ≪≫ Ψ ≪≫ (fiberAlg k E p).relativeProjIsoProj.symm
 
 /-- The map from the projective space of `k^r` to the total space over `p`. It composes the
 coordinates from an arbitrary choice of basis with the canonical base-change map. -/
 def fiberToTotalSpace : Proj 𝒜 ⟶ projectiveBundle X E.obj :=
-  (fiberIso k E p hr).hom ≫ pullbackHom p ⟨E.obj, inferInstance⟩
+  (fiberIso k E p hr).hom ≫ pullbackHom p ((toQuasicoherent X).obj E)
 
 /-- The fibre map is the chosen parametrization followed by the base-change map. -/
 theorem fiberToTotalSpace_def :
-    fiberToTotalSpace k E p hr = (fiberIso k E p hr).hom ≫ pullbackHom p ⟨E.obj, inferInstance⟩ :=
+    fiberToTotalSpace k E p hr = (fiberIso k E p hr).hom ≫ pullbackHom p
+      ((toQuasicoherent X).obj E) :=
   (rfl)
 
 private theorem fiberChartIso_hom_projToSpec :
@@ -125,7 +123,7 @@ private lemma fiberIso_hom_eq :
 @[reassoc (attr := simp)]
 theorem fiberIso_hom_projection :
     (fiberIso k E p hr).hom ≫ projection (Spec (.of k))
-      ((QuasicoherentSheaf.pullback p).obj ⟨E.obj, inferInstance⟩).obj =
+      ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj =
       Proj 𝒜 ↘ Spec (.of k) := by
   -- Rewriting projection_def fails to match the bundled pullback sheaf at implicit transparency.
   change ((fiberChartIso k E p hr).hom ≫ (Ψ).hom ≫
@@ -147,11 +145,13 @@ theorem isPullback_fiberToTotalSpace :
     IsPullback (fiberToTotalSpace k E p hr) (Proj 𝒜 ↘ Spec (.of k)) (projection X E.obj) p := by
   have hp : IsPullback (fiberIso k E p hr).hom (Proj 𝒜 ↘ Spec (.of k))
       (projection (Spec (.of k))
-        ((QuasicoherentSheaf.pullback p).obj (fiberQC E)).obj) (𝟙 (Spec (.of k))) :=
+        ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj) (𝟙 (Spec (.of k))) :=
     IsPullback.of_horiz_isIso ⟨by rw [fiberIso_hom_projection, Category.comp_id]⟩
   rw [fiberToTotalSpace_def]
-  simpa only [Category.id_comp] using
-    hp.paste_horiz (projectiveBundle.isPullback p (fiberQC E)).flip
+  have h := hp.paste_horiz (projectiveBundle.isPullback p ((toQuasicoherent X).obj E)).flip
+  rw [Category.id_comp] at h
+  -- The inclusion into quasicoherent sheaves preserves the underlying module.
+  exact h
 
 /-- The map from the fiber to the total space lies above the given point. -/
 @[reassoc (attr := simp)]
@@ -168,14 +168,14 @@ instance isClosedImmersion_fiberToTotalSpace [IsClosedImmersion p] :
 def fiberCoordMap : (fiberAlg k E p).gradedSectionsGrading ⊤ →+*ᵍ 𝒜 :=
   (LinearMap.symmetricAlgebraGradedMap (pullbackSectionsEquiv k E p hr).toLinearMap).comp
     (gradedSymmetricAlgebraSectionsGradedHomInv
-      ((QuasicoherentSheaf.pullback p).obj (fiberQC E)) (isAffineOpen_top _))
+      ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)) (isAffineOpen_top _))
 
 omit [IsLocalRing k] in
 private lemma irrelevant_le_map_sectionsInv :
     HomogeneousIdeal.irrelevant (fiberGrading k E p) ≤
       (HomogeneousIdeal.irrelevant ((fiberAlg k E p).gradedSectionsGrading ⊤)).map
         (gradedSymmetricAlgebraSectionsGradedHomInv
-          ((QuasicoherentSheaf.pullback p).obj (fiberQC E)) (isAffineOpen_top _)) :=
+          ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)) (isAffineOpen_top _)) :=
   HomogeneousIdeal.irrelevant_le_map_of_surjective _
     (gradedSymmetricAlgebraSectionsGradedHomInv_surjective _ _)
 
@@ -212,7 +212,7 @@ def fiberToTotalSpaceTwistingSheafIso (m : ℤ) :
     (Scheme.Modules.pullback (fiberToTotalSpace k E p hr)).obj (twistingSheaf X E.obj m).obj ≅
       Proj.twistingSheaf 𝒜 m :=
   let U : (Spec (.of k)).AffineZariskiSite := ⟨⊤, isAffineOpen_top (Spec (.of k))⟩
-  let Fp := (QuasicoherentSheaf.pullback p).obj (fiberQC E)
+  let Fp := (QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)
   let s : (fiberAlg k E p).gradedSectionsGrading ⊤ 1 → _ := fun t ↦ t.val
   have hcov := Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top
     ((fiberAlg k E p).gradedSectionsGrading ⊤) (CommMon.isGeneratedInDegreeOne_iff.mp
@@ -221,8 +221,10 @@ def fiberToTotalSpaceTwistingSheafIso (m : ℤ) :
   have hφ := irrelevant_le_map_fiberCoordMap k E p hr
   eqToIso (congrArg (fun u ↦ (Scheme.Modules.pullback u).obj
       (twistingSheaf X E.obj m).obj) (fiberToTotalSpace_def k E p hr)) ≪≫
-    (Scheme.Modules.pullbackComp (fiberIso k E p hr).hom (pullbackHom p (fiberQC E))).symm.app _ ≪≫
-    (Scheme.Modules.pullback _).mapIso (pullbackHomTwistingSheafIso p (fiberQC E) m) ≪≫
+    (Scheme.Modules.pullbackComp (fiberIso k E p hr).hom (pullbackHom p
+      ((toQuasicoherent X).obj E))).symm.app _ ≪≫
+    (Scheme.Modules.pullback _).mapIso (pullbackHomTwistingSheafIso p
+      ((toQuasicoherent X).obj E) m) ≪≫
     eqToIso (congrArg (fun u ↦ (Scheme.Modules.pullback u).obj
       (twistingSheaf (Spec (.of k)) Fp.obj m).obj) (fiberIso_hom k E p hr)) ≪≫
     (Scheme.Modules.pullbackComp _ _).symm.app _ ≪≫
@@ -234,7 +236,7 @@ def fiberToTotalSpaceTwistingSheafIso (m : ℤ) :
 theorem fiberToTotalSpaceTwistingSheafIso_hom (m : ℤ) :
     (fiberToTotalSpaceTwistingSheafIso k E p hr m).hom =
   let U : (Spec (.of k)).AffineZariskiSite := ⟨⊤, isAffineOpen_top (Spec (.of k))⟩
-  let Fp := (QuasicoherentSheaf.pullback p).obj (fiberQC E)
+  let Fp := (QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)
   let s : (fiberAlg k E p).gradedSectionsGrading ⊤ 1 → _ := fun t ↦ t.val
   have hcov := Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top
     ((fiberAlg k E p).gradedSectionsGrading ⊤) (CommMon.isGeneratedInDegreeOne_iff.mp
@@ -243,8 +245,10 @@ theorem fiberToTotalSpaceTwistingSheafIso_hom (m : ℤ) :
   have hφ := irrelevant_le_map_fiberCoordMap k E p hr
   (eqToIso (congrArg (fun u ↦ (Scheme.Modules.pullback u).obj
       (twistingSheaf X E.obj m).obj) (fiberToTotalSpace_def k E p hr)) ≪≫
-    (Scheme.Modules.pullbackComp (fiberIso k E p hr).hom (pullbackHom p (fiberQC E))).symm.app _ ≪≫
-    (Scheme.Modules.pullback _).mapIso (pullbackHomTwistingSheafIso p (fiberQC E) m) ≪≫
+    (Scheme.Modules.pullbackComp (fiberIso k E p hr).hom (pullbackHom p
+      ((toQuasicoherent X).obj E))).symm.app _ ≪≫
+    (Scheme.Modules.pullback _).mapIso (pullbackHomTwistingSheafIso p
+      ((toQuasicoherent X).obj E) m) ≪≫
     eqToIso (congrArg (fun u ↦ (Scheme.Modules.pullback u).obj
       (twistingSheaf (Spec (.of k)) Fp.obj m).obj) (fiberIso_hom k E p hr)) ≪≫
     (Scheme.Modules.pullbackComp _ _).symm.app _ ≪≫
