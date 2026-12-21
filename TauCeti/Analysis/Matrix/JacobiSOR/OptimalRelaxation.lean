@@ -20,9 +20,11 @@ exactly at `ω = ω_opt`, among all real relaxation parameters: `ρ(L_ω_opt) = 
 The proof reads the values off Young's formula
 (`Matrix.IsConsistentlyOrdered.spectralRadius_sorMatrix_eq`) for `0 ≤ ω < 2`, and uses Kahan's
 bound `ρ(L_ω) ≥ |ω - 1| ≥ 1` (`Matrix.ofReal_abs_sub_one_le_spectralRadius_sorMatrix`) for the
-other real `ω`. With `s = √(1 - β ^ 2)` and `q = 1 - ω + ω ^ 2 * β ^ 2 / 4`, Young's value for
-`0 ≤ ω ≤ ω_opt` is the square `(ω * β / 2 + √q) ^ 2`, and `ω_opt - 1 = (ω_opt * β / 2) ^ 2`; the
-identity `q - ((ω_opt - ω) * β / 2) ^ 2 = (ω_opt - ω) * s` then shows that the value exceeds
+other real `ω`; the Gauss–Seidel value `ρ(L_1) = β ^ 2` follows from
+`Matrix.IsConsistentlyOrdered.spectralRadius_sorMatrix_one`. With `s = √(1 - β ^ 2)` and
+`q = 1 - ω + ω ^ 2 * β ^ 2 / 4`, Young's value for `0 ≤ ω ≤ ω_opt` is the square
+`(ω * β / 2 + √q) ^ 2`, and `ω_opt - 1 = (ω_opt * β / 2) ^ 2`; the identity
+`q - ((ω_opt - ω) * β / 2) ^ 2 = (ω_opt - ω) * s` then shows that the value exceeds
 `ω_opt - 1` for `ω < ω_opt`. For `ω_opt < ω < 2` the value is `ω - 1 > ω_opt - 1`.
 
 ## Main declarations

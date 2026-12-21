@@ -172,8 +172,9 @@ theorem jacobiMatrix_eq_nonsing_inv_mul_sub {A : Matrix ι ι R} (hD : IsUnit (d
 /-- A local ring homomorphism applied entrywise commutes with the Jacobi matrix. For instance,
 the Jacobi matrix of a real matrix, viewed as a complex matrix, is the Jacobi matrix of the
 complex matrix. -/
-theorem jacobiMatrix_map {S : Type*} [CommRing S] (f : R →+* S) [IsLocalHom f]
-    (A : Matrix ι ι R) : (jacobiMatrix A).map f = jacobiMatrix (A.map f) := by
+@[simp]
+theorem jacobiMatrix_map {S F : Type*} [CommRing S] [FunLike F R S] [RingHomClass F R S] (f : F)
+    [IsLocalHom f] (A : Matrix ι ι R) : (jacobiMatrix A).map f = jacobiMatrix (A.map f) := by
   rw [jacobiMatrix_def, jacobiMatrix_def, Matrix.map_sub _ (map_sub f),
     Matrix.map_one _ (map_zero f) (map_one f), Matrix.map_mul, map_nonsing_inv,
     diagonal_map (map_zero f), diag_map, Function.comp_def]
@@ -269,8 +270,10 @@ theorem sorMatrix_zero {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) : sorMa
 
 /-- A local ring homomorphism applied entrywise commutes with the SOR matrix, the relaxation
 parameter being mapped too. -/
-theorem sorMatrix_map {S : Type*} [CommRing S] (f : R →+* S) [IsLocalHom f] (A : Matrix ι ι R)
-    (ω : R) : (sorMatrix A ω).map f = sorMatrix (A.map f) (f ω) := by
+@[simp]
+theorem sorMatrix_map {S F : Type*} [CommRing S] [FunLike F R S] [RingHomClass F R S] (f : F)
+    [IsLocalHom f] (A : Matrix ι ι R) (ω : R) :
+    (sorMatrix A ω).map f = sorMatrix (A.map f) (f ω) := by
   rw [sorMatrix_def, sorMatrix_def, Matrix.map_mul, map_nonsing_inv]
   congr 2 <;> ext i j <;> by_cases h : i = j <;>
     simp [h, strictLowerPart_apply, strictUpperPart_apply, apply_ite f]

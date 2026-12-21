@@ -28,7 +28,8 @@ systems; for `a = 2` and `b = -1` it is the second difference matrix, the discre
   strictly, as it has a single neighbour; so `T` is irreducibly diagonally dominant. Then `T` is
   invertible by Taussky's theorem (`Matrix.det_ne_zero_of_isIrreduciblyDiagDominant`), its Jacobi
   and Gauss–Seidel matrices have spectral radius less than one
-  (`Matrix.IsIrreduciblyDiagDominant.spectralRadius_jacobiMatrix_lt_one`), and a real `T` with
+  (`Matrix.IsIrreduciblyDiagDominant.spectralRadius_jacobiMatrix_lt_one` and
+  `Matrix.IsIrreduciblyDiagDominant.spectralRadius_sorMatrix_one_lt_one`), and a real `T` with
   `b < 0` and `-2 b ≤ a` is a nonsingular M-matrix whose inverse is entrywise positive.
 * *The Jacobi matrix.* For `a ≠ 0` the Jacobi matrix of `T` is
   `tridiagonalToeplitz n 0 (-(b / a))`. The discrete sine vector `ℓ ↦ sin (π (ℓ + 1) / (n + 1))`
@@ -37,7 +38,7 @@ systems; for `a = 2` and `b = -1` it is the second difference matrix, the discre
   radius; scaling by `c` gives `2 ‖c‖ cos (π / (n + 1))` for `tridiagonalToeplitz n 0 c`. Hence
   the Jacobi matrix of `T` has spectral radius `2 ‖b / a‖ cos (π / (n + 1))`.
 * *The Gauss–Seidel matrix.* A tridiagonal matrix is consistently ordered, so the Gauss–Seidel
-  matrix of `T` has spectral radius `(2 |b / a| cos (π / (n + 1))) ^ 2`.
+  matrix of `T` has spectral radius `(2 ‖b / a‖ cos (π / (n + 1))) ^ 2`.
 
 For the second difference matrix, the spectral radii are `ρ_J = cos (π / (n + 1))` and
 `ρ_G = cos (π / (n + 1)) ^ 2`. For `n = 3` they are `√2 / 2` and `1 / 2`, and for every `n ≥ 2`
@@ -61,14 +62,14 @@ right-hand side `ENNReal.ofReal (2 * ‖c‖ * cos π)` of the formulas, as `cos
   `tridiagonalToeplitz n 0 c` is `2 ‖c‖ cos (π / (n + 1))`;
   `TauCeti.spectralRadius_map_tridiagonalToeplitz_zero` is the real case.
 * `TauCeti.isConsistentlyOrdered_tridiagonalToeplitz`: `T` is consistently ordered.
-* `TauCeti.jacobiMatrix_tridiagonalToeplitz`: the Jacobi matrix of `T` is
+* `TauCeti.matrixJacobiMatrix_tridiagonalToeplitz`: the Jacobi matrix of `T` is
   `tridiagonalToeplitz n 0 (-(b / a))`.
-* `TauCeti.spectralRadius_jacobiMatrix_tridiagonalToeplitz`,
+* `TauCeti.spectralRadius_matrixJacobiMatrix_tridiagonalToeplitz`,
   `TauCeti.spectralRadius_sorMatrix_one_tridiagonalToeplitz`: the spectral radii of the Jacobi
   and the Gauss–Seidel matrices of a complex `T`;
-  `TauCeti.spectralRadius_map_jacobiMatrix_tridiagonalToeplitz` and
+  `TauCeti.spectralRadius_map_matrixJacobiMatrix_tridiagonalToeplitz` and
   `TauCeti.spectralRadius_map_sorMatrix_one_tridiagonalToeplitz` are the real case.
-* `TauCeti.spectralRadius_map_jacobiMatrix_tridiagonalToeplitz_two_neg_one`,
+* `TauCeti.spectralRadius_map_matrixJacobiMatrix_tridiagonalToeplitz_two_neg_one`,
   `TauCeti.spectralRadius_map_sorMatrix_one_tridiagonalToeplitz_two_neg_one`:
   `ρ_J = cos (π / (n + 1))` and `ρ_G = cos (π / (n + 1)) ^ 2` for the second difference matrix.
 
@@ -210,7 +211,8 @@ theorem isConsistentlyOrdered_tridiagonalToeplitz {K : Type*} [Field K] (a b : K
 
 /-- The Jacobi matrix of the tridiagonal Toeplitz matrix with coefficients `a ≠ 0` and `b` is the
 tridiagonal Toeplitz matrix with coefficients `0` and `-(b / a)`. -/
-theorem jacobiMatrix_tridiagonalToeplitz {K : Type*} [Field K] {a : K} (ha : a ≠ 0) (b : K) :
+theorem matrixJacobiMatrix_tridiagonalToeplitz {K : Type*} [Field K] {a : K} (ha : a ≠ 0)
+    (b : K) :
     Matrix.jacobiMatrix (tridiagonalToeplitz n a b) = tridiagonalToeplitz n 0 (-(b / a)) := by
   ext i j
   rw [Matrix.jacobiMatrix_apply fun _ ↦ by simpa using ha.isUnit, tridiagonalToeplitz_apply_self,
@@ -223,17 +225,19 @@ theorem jacobiMatrix_tridiagonalToeplitz {K : Type*} [Field K] {a : K} (ha : a �
 
 /-- The Jacobi matrix of the complex tridiagonal Toeplitz matrix with coefficients `a ≠ 0` and `b`
 has spectral radius `2 ‖b / a‖ cos (π / (n + 1))`. -/
-theorem spectralRadius_jacobiMatrix_tridiagonalToeplitz {a : ℂ} (ha : a ≠ 0) (b : ℂ) :
+theorem spectralRadius_matrixJacobiMatrix_tridiagonalToeplitz {a : ℂ} (ha : a ≠ 0) (b : ℂ) :
     spectralRadius ℂ (Matrix.jacobiMatrix (tridiagonalToeplitz n a b)) =
       ENNReal.ofReal (2 * ‖b / a‖ * cos (π / (n + 1))) := by
-  rw [jacobiMatrix_tridiagonalToeplitz ha, spectralRadius_tridiagonalToeplitz_zero, norm_neg]
+  rw [matrixJacobiMatrix_tridiagonalToeplitz ha, spectralRadius_tridiagonalToeplitz_zero, norm_neg]
 
 /-- The Jacobi matrix of the real tridiagonal Toeplitz matrix with coefficients `a ≠ 0` and `b`
 has spectral radius `2 |b / a| cos (π / (n + 1))`. -/
-theorem spectralRadius_map_jacobiMatrix_tridiagonalToeplitz {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
+theorem spectralRadius_map_matrixJacobiMatrix_tridiagonalToeplitz {a : ℝ} (ha : a ≠ 0)
+    (b : ℝ) :
     spectralRadius ℂ ((Matrix.jacobiMatrix (tridiagonalToeplitz n a b)).map ((↑) : ℝ → ℂ)) =
       ENNReal.ofReal (2 * |b / a| * cos (π / (n + 1))) := by
-  rw [jacobiMatrix_tridiagonalToeplitz ha, spectralRadius_map_tridiagonalToeplitz_zero, abs_neg]
+  rw [matrixJacobiMatrix_tridiagonalToeplitz ha, spectralRadius_map_tridiagonalToeplitz_zero,
+    abs_neg]
 
 /-- The Gauss–Seidel matrix `sorMatrix A 1` of the complex tridiagonal Toeplitz matrix `A` with
 coefficients `a` and `b` has spectral radius `(2 ‖b / a‖ cos (π / (n + 1))) ^ 2`, the square of
@@ -252,7 +256,7 @@ theorem spectralRadius_sorMatrix_one_tridiagonalToeplitz (a b : ℂ) :
       simp [hn.ne']
     simp [h]
   rw [(isConsistentlyOrdered_tridiagonalToeplitz _ _).spectralRadius_sorMatrix_one
-      fun _ ↦ by simpa using ha, spectralRadius_jacobiMatrix_tridiagonalToeplitz ha]
+      fun _ ↦ by simpa using ha, spectralRadius_matrixJacobiMatrix_tridiagonalToeplitz ha]
 
 /-- The Gauss–Seidel matrix `sorMatrix A 1` of the real tridiagonal Toeplitz matrix `A` with
 coefficients `a` and `b` has spectral radius `(2 |b / a| cos (π / (n + 1))) ^ 2`, the square of
@@ -273,11 +277,11 @@ theorem spectralRadius_map_sorMatrix_one_tridiagonalToeplitz (a b : ℝ) :
 
 /-- The Jacobi matrix of the second difference matrix `tridiag(-1, 2, -1)` of order `n` has
 spectral radius `cos (π / (n + 1))`. -/
-theorem spectralRadius_map_jacobiMatrix_tridiagonalToeplitz_two_neg_one :
+theorem spectralRadius_map_matrixJacobiMatrix_tridiagonalToeplitz_two_neg_one :
     spectralRadius ℂ
         ((Matrix.jacobiMatrix (tridiagonalToeplitz n (2 : ℝ) (-1))).map ((↑) : ℝ → ℂ)) =
       ENNReal.ofReal (cos (π / (n + 1))) := by
-  rw [spectralRadius_map_jacobiMatrix_tridiagonalToeplitz two_ne_zero]
+  rw [spectralRadius_map_matrixJacobiMatrix_tridiagonalToeplitz two_ne_zero]
   norm_num
 
 /-- The Gauss–Seidel matrix of the second difference matrix `tridiag(-1, 2, -1)` of order `n` has
