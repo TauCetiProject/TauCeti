@@ -608,17 +608,14 @@ theorem endOfPoint_tensor_tmul_of_coact_eq [Comodule R H (V ⊗[R] W)]
     (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm
         (endOfPoint V g (a ⊗ₜ[R] v) ⊗ₜ[A] endOfPoint W g (b ⊗ₜ[R] w)) =
       endOfPoint (V ⊗[R] W) g ((a * b) ⊗ₜ[R] (v ⊗ₜ[R] w)) := by
-  rw [endOfPoint_tmul, endOfPoint_tmul, endOfPoint_tmul, hcoact, tensorCoact_tmul]
-  simp only [TensorProduct.smul_tmul', TensorProduct.tmul_smul, smul_smul]
-  rw [mul_comm b a, ← TensorProduct.smul_tmul', map_smul]
-  congr 1
-  have h := LinearMap.congr_fun
-    (lTensor_comp_tensorCombine (R := R) (C := H) (D := A) (M := V) (N := W) g)
-    (coact (R := R) (C := H) (M := V) v ⊗ₜ[R] coact (R := R) (C := H) (M := W) w)
-  simp only [LinearMap.comp_apply, TensorProduct.map_tmul] at h
-  rw [h]
-  exact (comm_tensorCombine_eq_distribBaseChange_symm_tmul
-    (R := R) (A := A) (M := V) (N := W) _ _).symm
+  have hid : TensorProduct.mapOfCompatibleSMul R R R V W = LinearMap.id :=
+    TensorProduct.ext' fun _ _ ↦ by simp
+  have h := distribBaseChange_evalBaseChange_tensorCombine (A := R) g
+    (coact (R := R) (C := H) v) (coact (R := R) (C := H) w)
+  rw [hid, LinearMap.rTensor_id, LinearMap.id_apply] at h
+  rw [LinearEquiv.symm_apply_eq, endOfPoint_tmul, endOfPoint_tmul, endOfPoint_tmul, hcoact,
+    tensorCoact_tmul, map_smul, TensorProduct.smul_tmul_smul]
+  simpa only [← pointCochain_apply, pointCochain] using congrArg ((a * b) • ·) h.symm
 
 /-- A point action preserves tensor products. Under the canonical comparison
 `(A ⊗ M) ⊗[A] (A ⊗ N) ≃ A ⊗ (M ⊗ N)`, acting on the two factors separately

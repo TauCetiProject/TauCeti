@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Convolution
-public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.LinearAlgebra.TensorProduct.EvalBaseChange
 
 /-!
@@ -16,7 +16,8 @@ Let `N` be a right comodule over an `R`-coalgebra `C`, with an action of an `R`-
 `T` be an `A`-algebra. A linear map `l : C → T` gives the map `N → T ⊗[A] N`, `n ↦ ∑ l (n₁) ⊗ n₀`,
 which is `TensorProduct.evalBaseChange` after the coaction. This file proves that the counit
 gives the map `n ↦ 1 ⊗ n`. No compatibility between the coaction and the action of `A` is necessary.
-It also computes the evaluation at a convolution product of points of a bialgebra.
+It also computes the evaluation at a convolution product of points of a bialgebra, and proves that
+the evaluation at an algebra morphism respects tensor products over `A`.
 
 For `A = R` and a point `g` of a bialgebra, the evaluation is `TauCeti.Comodule.pointCochain`.
 
@@ -26,6 +27,8 @@ For `A = R` and a point `g` of a bialgebra, the evaluation is `TauCeti.Comodule.
 * `TauCeti.Comodule.evalBaseChange_one_coact`: the statement for the unit of the monoid of points of
   a bialgebra.
 * `TauCeti.Comodule.evalBaseChange_convMul`: the evaluation at a convolution product of points.
+* `TauCeti.Comodule.distribBaseChange_evalBaseChange_tensorCombine`: the evaluation of the product
+  `(m ⊗ n) ⊗ h h'` is the tensor product of the evaluations of `m ⊗ h` and `n ⊗ h'`.
 -/
 
 public section
@@ -73,5 +76,24 @@ theorem evalBaseChange_convMul {H : Type*} [Semiring H] [Bialgebra R H]
         Coalgebra.comul :=
     LinearMap.ext (AlgHom.convMul_apply g h)
   rw [hgh, evalBaseChange_comp]
+
+/-- **The evaluation at an algebra morphism respects tensor products.** Under the isomorphism
+`T ⊗[A] (M ⊗[A] N) ≃ (T ⊗[A] M) ⊗[T] (T ⊗[A] N)`, the value `g (h h') ⊗ (m ⊗ n)` at the product of
+`m ⊗ h` and `n ⊗ h'` is the tensor product of the values `g (h) ⊗ m` and `g (h') ⊗ n`. -/
+theorem distribBaseChange_evalBaseChange_tensorCombine {H M : Type*} [Semiring H] [Algebra R H]
+    [CommSemiring T] [Algebra R T] [Algebra A T] [IsScalarTower R A T]
+    [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+    (g : H →ₐ[R] T) (y : M ⊗[R] H) (z : N ⊗[R] H) :
+    TensorProduct.AlgebraTensorModule.distribBaseChange A T M N
+        (evalBaseChange A (M ⊗[A] N) g.toLinearMap
+          ((TensorProduct.mapOfCompatibleSMul A R R M N).rTensor H (tensorCombine (y ⊗ₜ z)))) =
+      evalBaseChange A M g.toLinearMap y ⊗ₜ evalBaseChange A N g.toLinearMap z := by
+  rw [← LinearEquiv.eq_symm_apply]
+  induction y with
+  | add y y' hy hy' => simp only [TensorProduct.add_tmul, map_add, hy, hy']
+  | tmul m h =>
+    induction z with
+    | add z z' hz hz' => simp only [TensorProduct.tmul_add, map_add, hz, hz']
+    | tmul n h' => simp
 
 end TauCeti.Comodule
