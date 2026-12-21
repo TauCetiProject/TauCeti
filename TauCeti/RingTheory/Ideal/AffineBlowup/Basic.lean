@@ -521,15 +521,4 @@ theorem span_setOf_mul_eq_eq_top {A : Type*} [CommSemiring A] {φ : A →+* B} {
 
 end Cover
 
-/-- The proper exceptional ideal of a maximal centre contracts to the centre. -/
-theorem comap_span_algebraMap_affineBlowup_eq_of_isMaximal
-    {R : Type*} [CommSemiring R] {a : R}
-    (S : Type*) [CommSemiring S] [Algebra R S] [IsLocalization.Away a S]
-    (I : Ideal R) [I.IsMaximal] (ha : a ∈ I)
-    (hproper : span {algebraMap R (I.affineBlowup a S) a} ≠ ⊤) :
-    (span {algebraMap R (I.affineBlowup a S) a}).comap
-      (algebraMap R (I.affineBlowup a S)) = I :=
-  (Ideal.IsMaximal.eq_of_le inferInstance (comap_ne_top _ hproper)
-    (Ideal.map_le_iff_le_comap.mp (Ideal.map_algebraMap_affineBlowup ha).le)).symm
-
 end Ideal

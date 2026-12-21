@@ -49,6 +49,7 @@ private theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup
     {a g : Y.presheaf.stalk y}
     (S : Type u) [CommRing S] [Algebra (Y.presheaf.stalk y) S] [IsLocalization.Away a S]
     (hgen : Ideal.span {a, g} = maximalIdeal (Y.presheaf.stalk y))
+    (hreg : RingTheory.Sequence.IsWeaklyRegular (Y.presheaf.stalk y) [a, g])
     [(Ideal.span
       {algebraMap (Y.presheaf.stalk y) ((Ideal.span {a, g}).affineBlowup a S) a}).IsPrime]
     (h𝔭_nmax : ¬ (Ideal.span
@@ -63,10 +64,9 @@ private theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup
       c ⟨Ideal.span {algebraMap (Y.presheaf.stalk y) B a}, inferInstance⟩ = η := by
   let P := vanishingIdeal ⟨closure {y}, isClosed_closure⟩
   let R := Y.presheaf.stalk y; let ψ := Y.fromSpecStalk y
-  have : (Ideal.span {a, g}).IsMaximal := hgen.symm ▸ maximalIdeal.isMaximal R
   have ha_mem : a ∈ Ideal.span {a, g} := Ideal.subset_span (Set.mem_insert _ _)
-  have hunder := ((Ideal.comap_span_algebraMap_affineBlowup_eq_of_isMaximal
-    S (Ideal.span {a, g}) ha_mem Ideal.IsPrime.ne_top').trans hgen).symm
+  have hunder := ((TauCeti.comap_span_algebraMap_affineBlowup S
+    (g := fun _ : Fin 1 ↦ g) (Ideal.ofList_pair a g) hreg).trans hgen).symm
   let J := P.comap ψ
   have hJ_top : equivOfIsAffine J = (maximalIdeal R).map (Scheme.ΓSpecIso R).inv.hom := by
     rw [equivOfIsAffine_apply, P.ideal_comap_fromSpecStalk_top y,
@@ -151,7 +151,7 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
   have h𝔭_nmax := Ideal.not_isMaximal_span_algebraMap_affineBlowup (Localization.Away a) hreg
   obtain ⟨c, hc_base, hc_η⟩ :=
     exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup hη_uniq
-      (Localization.Away a) hgen h𝔭_nmax
+      (Localization.Away a) hgen hreg h𝔭_nmax
   have : IsLocallyNoetherian P.blowup := LocallyOfFiniteType.isLocallyNoetherian P.blowupToBase
   have : IsRegularLocalRing (P.blowup.presheaf.stalk η) :=
     isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton hdim hη_p

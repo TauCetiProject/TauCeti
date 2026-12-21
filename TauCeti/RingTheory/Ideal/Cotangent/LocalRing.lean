@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
+import TauCeti.RingTheory.Ideal.Cotangent.Span
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 
 /-!
@@ -302,22 +303,6 @@ lemma _root_.RingHom.linearIndependent_toCotangent_of_residue_notMem_range
   · exact hc0
   · exact hc1
 
-/-- Cotangent generators lift to generators of a finitely generated maximal ideal. -/
-theorem span_eq_top_of_span_toCotangent_eq_top
-    {B : Type*} [CommRing B] [IsLocalRing B] (hfg : (maximalIdeal B).FG)
-    {s : Set (maximalIdeal B)}
-    (hs : Submodule.span (ResidueField B) ((maximalIdeal B).toCotangent '' s) = ⊤) :
-    Submodule.span B s = ⊤ := by
-  rw [← Submodule.restrictScalars_eq_top_iff B,
-    Submodule.restrictScalars_span B (ResidueField B) Ideal.Quotient.mk_surjective,
-    ← Submodule.map_span] at hs
-  refine eq_top_iff.mpr ?_
-  refine (Submodule.map_le_map_iff_of_injective (Submodule.injective_subtype _) _ _).mp ?_
-  rw [Submodule.map_top, Submodule.range_subtype]
-  apply Submodule.le_of_le_smul_of_le_jacobson hfg (ringJacobson_eq_maximalIdeal B).ge
-  rw [smul_eq_mul, ← pow_two, ← Ideal.map_toCotangent_ker, ← Submodule.map_sup,
-    ← Submodule.comap_map_eq, hs, Submodule.comap_top, Submodule.map_top, Submodule.range_subtype]
-
 /-- If `ψ (φ a)` is a nonzero generator of `𝔪_V`, and `ψ (φ g) = t * ψ (φ a)`
 with `residue V t ∉ Set.range (ResidueField.map ψ)`, then the image of `𝔪_A` under `φ`
 generates `𝔪_B` when `𝔪_B` is finitely generated and the cotangent space has dimension two. -/
@@ -359,12 +344,14 @@ theorem map_maximalIdeal_eq_of_residue_notMem_range
       (fun i ↦ (⟨x i, hx i⟩ : maximalIdeal B)) := by
     funext i
     fin_cases i <;> rfl
-  rw [hv, Set.range_comp] at hspan
-  replace hspan := span_eq_top_of_span_toCotangent_eq_top hfg hspan
-  rw [Submodule.span_range_subtype_eq_top_iff _ hx] at hspan
-  rw [show x = ![φ a, φ g] from rfl, Matrix.range_cons_cons_empty] at hspan
+  rw [hv] at hspan
+  have hle := ((maximalIdeal B).span_quotient_range_toCotangent_eq_top_iff x hx).mp hspan
   refine le_antisymm (IsLocalRing.map_maximalIdeal_le φ) ?_
-  rw [← hspan, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
+  apply Submodule.le_of_le_smul_of_le_jacobson hfg (ringJacobson_eq_maximalIdeal B).ge
+  rw [smul_eq_mul, ← pow_two]
+  refine hle.trans (sup_le_sup ?_ le_rfl)
+  rw [show x = ![φ a, φ g] from rfl, Matrix.range_cons_cons_empty,
+    Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
   exact ⟨Ideal.mem_map_of_mem φ ha, Ideal.mem_map_of_mem φ hg⟩
 
 /-- Suppose `B` is a local ring with finitely generated maximal ideal and
