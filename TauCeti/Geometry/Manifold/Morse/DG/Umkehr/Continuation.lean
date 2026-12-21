@@ -56,8 +56,9 @@ whose only unit is `1`, such as `ZMod 2`, for chain systems representing fundame
 (in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`,
 `augment_chain_eq_sum_augment_mul_of_isRepresenting`),
 and over any ring, `ℤ` included, for continuation chain systems signed by orientations of the
-unstable manifolds
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.augment_chain_eq_sum_augment_mul_of_pairSign`).
+unstable manifolds (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
+`IsMorseSmaleMap.augment_chain_eq_sum_augment_mul_of_augmentationSign` through
+`IsMorseSmalePair.zeroEquiv_chain_eq_augmentationSign_mul_of_pairSign`).
 
 The private auxiliary declarations take the hypothesis that `θ` sends the critical points of `f₀`
 to `y₀` a second time, as `hθφ` for `θ ∘ id`, the form in which the continuation cocycles along the
@@ -645,9 +646,13 @@ theorem homologyMap_dgMorseComplexUmkehrHom_id_eq_dgMorseComplexContinuationHom_
             ((Module.finrank ℝ E : ℤ) - Module.finrank ℝ E) (sub_self _)).inv.app _) k :=
   homologyMap_dgMorseComplexUmkehrHom_id_eq_dgMorseComplexContinuationHom_of_augment_eq h₀ h₁ hf₀
     hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ H Tm T C K Γ₀ Γ₁ hε₀ hε₁
-    (fun _ ↦ IsMorseSmalePair.augment_chain_eq_sum_augment_mul_of_pairSign hp h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hT
+    (fun _ ↦ (isMorseSmaleMap_id_iff.2 hp).augment_chain_eq_sum_augment_mul_of_augmentationSign h₀
+      h₁ hf₀ T 𝔬₀ 𝔬₁ (fun _ hx y v ↦
+        hp.zeroEquiv_chain_eq_augmentationSign_mul_of_pairSign h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hT hx y v)
       Γ₀ Γ₁ hΓ₀ hΓ₁)
-    (fun _ ↦ IsMorseSmalePair.augment_chain_eq_sum_augment_mul_of_pairSign hp h₀ h₁ hf₀ C 𝔬₀ 𝔬₁ hC
+    (fun _ ↦ (isMorseSmaleMap_id_iff.2 hp).augment_chain_eq_sum_augment_mul_of_augmentationSign h₀
+      h₁ hf₀ C 𝔬₀ 𝔬₁ (fun _ hx y v ↦
+        hp.zeroEquiv_chain_eq_augmentationSign_mul_of_pairSign h₀ h₁ hf₀ C 𝔬₀ 𝔬₁ hC hx y v)
       Γ₀ Γ₁ hΓ₀ hΓ₁) 𝓕 k
 
 end IsMorseSmale
