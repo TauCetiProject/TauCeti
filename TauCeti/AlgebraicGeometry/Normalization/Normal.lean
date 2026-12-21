@@ -38,10 +38,11 @@ normalization is an isomorphism over each affine open with integrally closed rin
 A dominant generic section of a morphism with reduced source identifies its normalization
 with the normal integral target (`Hom.isIso_fromNormalization_of_isDominant_section`).
 A normal scheme is its own normalization along a dominant quasi-compact open immersion
-(`Hom.isIso_fromNormalization_of_isOpenImmersion`). An integral morphism from a normal scheme
-realizes the relative normalization in an open with quasi-compact inclusion when the morphism
-is an isomorphism there and the preimage is dense
-(`Hom.isIso_normalizationDesc_of_isIso_morphismRestrict`).
+(`Hom.isIso_fromNormalization_of_isOpenImmersion`). The same conclusion holds after flat base
+change to a normal scheme (`Hom.isIso_pullback_normalization`). More generally, if `W` maps to
+a normal scheme `T` by a dominant quasi-compact open immersion and `T` is integral over `Y`,
+then `T` is the relative normalization of `Y` in `W`
+(`Hom.isIso_normalizationDesc_of_isOpenImmersion`).
 
 ## References
 
@@ -141,7 +142,7 @@ theorem Hom.isIso_fromNormalization_of_isDominant_section {X Y : Scheme.{u}}
 
 /-- A nonempty quasi-compact open immersion into a normal integral scheme has trivial
 relative normalization. -/
-theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIntegral Z]
+private theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIntegral Z]
     [IsNormalScheme Z] (f : W ⟶ Z) [IsOpenImmersion f] [QuasiCompact f]
     (hW : Nonempty W) : IsIso f.fromNormalization := by
   have : IsIntegral W := isIntegral_of_isOpenImmersion f
@@ -151,12 +152,10 @@ theorem Hom.isIso_fromNormalization_of_nonempty {W Z : Scheme.{u}} [IsIntegral Z
   exact f.isIso_fromNormalization_of_isDominant_section f.fromBaseFunctionField
     (by rw [f.fromBaseFunctionField_comp, fromSpecFunctionField_def])
 
-/-- After flat base change to a normal integral scheme, the relative normalization along
-a scheme-theoretically dominant quasi-compact open immersion is trivial. -/
-theorem Hom.isIso_pullback_normalization {X Y S : Scheme.{u}}
-    [IsIntegral S] [IsNormalScheme S]
-    (f : X ⟶ Y) [QuasiCompact f] [IsOpenImmersion f] [IsSchemeTheoreticallyDominant f]
-    (g : S ⟶ Y) [Flat g] : IsIso (pullback.snd f.fromNormalization g) := by
+private theorem Hom.isIso_pullback_normalization_of_isIso {X Y S : Scheme.{u}}
+    [IsReduced S] (f : X ⟶ Y) [QuasiCompact f] [IsOpenImmersion f]
+    (g : S ⟶ Y) [Flat g] [IsIso (pullback.snd f g).fromNormalization] :
+    IsIso (pullback.snd f.fromNormalization g) := by
   let m := (pullback.snd f g).toNormalization ≫ f.normalizationPullback g
   have sq : IsPullback (pullback.fst f g) m f.toNormalization
       (pullback.fst f.fromNormalization g) :=
@@ -171,8 +170,6 @@ theorem Hom.isIso_pullback_normalization {X Y S : Scheme.{u}}
     IsSchemeTheoreticallyDominant.isReduced m
   have : IsDominant (f.normalizationPullback g) :=
     IsDominant.of_comp (pullback.snd f g).toNormalization _
-  have hn : Nonempty (Limits.pullback f g : Scheme.{u}) := (pullback.snd f g).denseRange.nonempty
-  have := (pullback.snd f g).isIso_fromNormalization_of_nonempty hn
   exact isIso_of_isDominant_of_comp_eq_id
     (s := inv (pullback.snd f g).fromNormalization ≫ f.normalizationPullback g)
     (by rw [Category.assoc, Hom.normalizationPullback_snd, IsIso.inv_hom_id])
@@ -188,32 +185,30 @@ theorem Hom.isIso_fromNormalization_of_isOpenImmersion {X Y : Scheme.{u}} [IsNor
   have := IsNormalScheme.isDomain_stalk y
   have : IsNormalScheme (Spec (Y.presheaf.stalk y)) :=
     (isNormalScheme_Spec_iff _).mpr (IsNormalScheme.isIntegrallyClosed_stalk y)
-  exact f.isIso_pullback_normalization (Y.fromSpecStalk y)
+  let g := Y.fromSpecStalk y
+  have hn : Nonempty (Limits.pullback f g : Scheme.{u}) := (pullback.snd f g).denseRange.nonempty
+  have := (pullback.snd f g).isIso_fromNormalization_of_nonempty hn
+  exact f.isIso_pullback_normalization_of_isIso g
 
-/-- If `f₂ : T ⟶ Y` is an integral morphism from a normal scheme `T` which is
-an isomorphism over an open `U ⊆ Y` with quasi-compact inclusion `U.ι` and dense preimage
-`f₂ ⁻¹ᵁ U`, then `T` is the relative normalization of `Y` in `U`. -/
-theorem Hom.isIso_normalizationDesc_of_isIso_morphismRestrict
-    {T Y : Scheme.{u}} (f₂ : T ⟶ Y) [IsIntegralHom f₂]
-    [IsNormalScheme T] (U : Y.Opens) [QuasiCompact U.ι]
-    (hpre : Dense (f₂ ⁻¹ᵁ U : Set T)) [IsIso (f₂ ∣_ U)] :
-    IsIso (U.ι.normalizationDesc (inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι) f₂
-      (by rw [Category.assoc, ← morphismRestrict_ι, IsIso.inv_hom_id_assoc])) := by
-  have hcomp : U.ι = (inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι) ≫ f₂ := by
-    rw [Category.assoc, ← morphismRestrict_ι, IsIso.inv_hom_id_assoc]
-  have : QuasiCompact (f₂ ⁻¹ᵁ U).ι :=
-    MorphismProperty.of_isPullback (isPullback_morphismRestrict f₂ U) inferInstance
-  let a := inv (f₂ ∣_ U) ≫ (f₂ ⁻¹ᵁ U).ι
-  have := AlgebraicGeometry.Opens.isDominant_ι hpre
+/-- After flat base change to a normal scheme, the relative normalization along
+a scheme-theoretically dominant quasi-compact open immersion is trivial. -/
+theorem Hom.isIso_pullback_normalization {X Y S : Scheme.{u}}
+    [IsNormalScheme S]
+    (f : X ⟶ Y) [QuasiCompact f] [IsOpenImmersion f] [IsSchemeTheoreticallyDominant f]
+    (g : S ⟶ Y) [Flat g] : IsIso (pullback.snd f.fromNormalization g) := by
+  have := (pullback.snd f g).isIso_fromNormalization_of_isOpenImmersion
+  exact f.isIso_pullback_normalization_of_isIso g
+
+/-- If `a : W ⟶ T` is a dominant quasi-compact open immersion, `T` is normal and `h : T ⟶ Y`
+is integral, then `T` realizes the relative normalization of `Y` in `W`. -/
+theorem Hom.isIso_normalizationDesc_of_isOpenImmersion {W T Y : Scheme.{u}}
+    (a : W ⟶ T) [IsOpenImmersion a] [QuasiCompact a] [IsDominant a] [IsNormalScheme T]
+    (h : T ⟶ Y) [IsIntegralHom h] (b : W ⟶ Y) [QuasiCompact b] [QuasiSeparated b]
+    (hb : b = a ≫ h) : IsIso (b.normalizationDesc a h hb) := by
+  subst b
   have := a.isIso_fromNormalization_of_isOpenImmersion
-  -- The integral-composition comparison applies when the base map is literally `a ≫ f₂`.
-  -- A variable for the base map lets substitution put the normalization in that form.
-  have aux (b : U.toScheme ⟶ Y) [QuasiCompact b] [QuasiSeparated b] (hb : b = a ≫ f₂) :
-      IsIso (b.normalizationDesc a f₂ hb) := by
-    subst b
-    rw [← Hom.normalizationCompIntegralInv_fromNormalization,
-      ← Hom.normalizationCompIntegralIso_inv]
-    infer_instance
-  exact aux U.ι hcomp
+  rw [← Hom.normalizationCompIntegralInv_fromNormalization,
+    ← Hom.normalizationCompIntegralIso_inv]
+  infer_instance
 
 end AlgebraicGeometry.Scheme
