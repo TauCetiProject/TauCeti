@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Complex
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Basic
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # The type components `∂*` and `∂bar*` of the codifferential
@@ -164,7 +165,7 @@ theorem complexHodgeStar_delCodifferential (o : Manifold.Orientation I M (Fin m)
       (-1 : ℝ) ^ (k + 1) • J.delBar (complexHodgeStar o hkl β) := by
   rw [delCodifferential_apply J o hkl (by omega), LinearMap.map_smul_of_tower,
     complexHodgeStar_complexHodgeStar, smul_smul,
-    SmoothForm.neg_one_pow_mul_neg_one_pow_eq_neg_one_pow_add_one hkl]
+    neg_one_pow_mul_neg_one_pow_eq_neg_one_pow_add_one hkl]
 
 /-- **The Hodge star of `∂bar*`**: `⋆∂bar*β = (-1) ^ (k + 1) ∂ ⋆β`. -/
 theorem complexHodgeStar_delBarCodifferential (o : Manifold.Orientation I M (Fin m))
@@ -173,7 +174,7 @@ theorem complexHodgeStar_delBarCodifferential (o : Manifold.Orientation I M (Fin
       (-1 : ℝ) ^ (k + 1) • J.del (complexHodgeStar o hkl β) := by
   rw [delBarCodifferential_apply J o hkl (by omega), LinearMap.map_smul_of_tower,
     complexHodgeStar_complexHodgeStar, smul_smul,
-    SmoothForm.neg_one_pow_mul_neg_one_pow_eq_neg_one_pow_add_one hkl]
+    neg_one_pow_mul_neg_one_pow_eq_neg_one_pow_add_one hkl]
 
 /-- **The Hodge star of `∂bar`**: `⋆∂bar α = (-1) ^ (k + 1) ∂*⋆α` for a complex-valued
 `k`-form `α`. -/
@@ -183,7 +184,7 @@ theorem complexHodgeStar_delBar (o : Manifold.Orientation I M (Fin m)) (hkl : k 
       (-1 : ℝ) ^ (k + 1) • J.delCodifferential o hlk (complexHodgeStar o hkl α) := by
   rw [delCodifferential_apply J o hlk hkl', complexHodgeStar_complexHodgeStar,
     LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, smul_smul, smul_smul,
-    SmoothForm.neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one hkl, one_smul]
+    neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one hkl, one_smul]
 
 /-- **The Hodge star of `∂`**: `⋆∂α = (-1) ^ (k + 1) ∂bar*⋆α` for a complex-valued `k`-form
 `α`. -/
@@ -193,7 +194,7 @@ theorem complexHodgeStar_del (o : Manifold.Orientation I M (Fin m)) (hkl : k + (
       (-1 : ℝ) ^ (k + 1) • J.delBarCodifferential o hlk (complexHodgeStar o hkl α) := by
   rw [delBarCodifferential_apply J o hlk hkl', complexHodgeStar_complexHodgeStar,
     LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, smul_smul, smul_smul,
-    SmoothForm.neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one hkl, one_smul]
+    neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one hkl, one_smul]
 
 /-! ### `d* = ∂* + ∂bar*` on complex manifolds -/
 

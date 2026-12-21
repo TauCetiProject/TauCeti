@@ -391,15 +391,9 @@ theorem typeProjection_eq_zero_of_alternatingDerivation_eq_smul {c : ℂ}
     (hφ : J.toEndomorphism.alternatingDerivation φ = c • φ) (hc : c ≠ ((p : ℂ) - q) * Complex.I) :
     J.typeProjection p q φ = 0 := by
   refine Subtype.ext <| funext fun x ↦ ?_
-  have h₁ := (J.toEndomorphism x).typeProjection_alternatingDerivation (p := p) (q := q)
-    (J.apply_apply x) (φ.val x)
-  rw [show (J.toEndomorphism x).alternatingDerivation (φ.val x) = c • φ.val x from
-    congrArg (·.val x) hφ, map_smul] at h₁
-  have h₂ : (c - ((p : ℂ) - q) * Complex.I) •
-      (J.toEndomorphism x).typeProjection p q (φ.val x) = 0 := by
-    rw [sub_smul, h₁, sub_self]
   rw [coe_typeProjection]
-  exact (smul_eq_zero.1 h₂).resolve_left (sub_ne_zero.2 hc)
+  exact (J.toEndomorphism x).typeProjection_eq_zero_of_alternatingDerivation_eq_smul
+    (J.apply_apply x) (congrArg (·.val x) hφ) hc
 
 end SmoothAlmostComplexStructure
 
