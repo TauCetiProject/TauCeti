@@ -120,9 +120,7 @@ theorem tendsto_gaussHypergeometric_sub_natCast_lower (b : ℂ) (m ℓ : ℕ) (z
     simp
   have ht : Tendsto (fun a : ℂ => a - ℓ) (𝓝[≠] (-(m : ℂ))) (𝓝[≠] (-↑(m + ℓ))) := by
     rw [he]
-    refine tendsto_nhdsWithin_iff.2 ⟨tendsto_nhdsWithin_of_tendsto_nhds
-      (tendsto_id.sub_const _), ?_⟩
-    filter_upwards [self_mem_nhdsWithin] with a ha using sub_left_injective.ne ha
+    exact Filter.map_subRight_nhdsNE.le
   refine (((tendsto_add_natCast_mul_Gamma (m + ℓ)).comp ht).mul
     hd.hasDerivAt.tendsto_slope).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with a ha
