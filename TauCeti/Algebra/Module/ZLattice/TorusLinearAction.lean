@@ -67,7 +67,8 @@ theorem torusLinearLift_toLinearMap (A : GL ι ℤ) :
   apply (LinearMap.toMatrix c c).injective
   rw [LinearMap.toMatrix_toLin, ← c.coe_toGL, torusLinearLift, MonoidHom.comp_apply,
     MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
-  rfl
+  ext i j : 1
+  rw [GeneralLinearGroup.map_apply, Matrix.map_apply]
 
 /-- The image of a basis vector under the real lift is given by the corresponding matrix
 column. -/
