@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.CircleMoment
+public import TauCeti.Analysis.PositiveDefinite.Inner
 import TauCeti.Analysis.Bochner.Herglotz
 import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.PositiveDefinite.FinitelyAtomic
-import TauCeti.Analysis.PositiveDefinite.Inner
 
 /-!
 # The truncated trigonometric moment problem
@@ -64,7 +64,7 @@ namespace TauCeti
 /-- If a stationary family lies in a complex inner product space `H` of dimension at most `N`, the
 Toeplitz section of size `N + 1` of its lag function is not positive definite: it is the
 transposed Gram matrix of `N + 1` vectors of `H`. -/
-private theorem IsInnerStationary.not_posDef_toeplitzSection {H : Type*} [NormedAddCommGroup H]
+theorem IsInnerStationary.not_posDef_toeplitzSection {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [FiniteDimensional ℂ H] {X : ℤ → H} (hX : IsInnerStationary ℂ X)
     {N : ℕ} (hN : Module.finrank ℂ H ≤ N) :
     ¬(toeplitzSection (fun t ↦ ⟪X 0, X t⟫_ℂ) (N + 1)).PosDef := by
@@ -78,14 +78,6 @@ private theorem IsInnerStationary.not_posDef_toeplitzSection {H : Type*} [Normed
   have := (Matrix.linearIndependent_of_posDef_gram hpos.transpose).fintype_card_le_finrank
   simp only [Fintype.card_fin] at this
   omega
-
-/-- The orbit `t ↦ Uᵗ x` of a vector under a unitary `U` is inner-stationary. -/
-private theorem isInnerStationary_zpow_apply {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] (U : H ≃ₗᵢ[ℂ] H) (x : H) :
-    IsInnerStationary ℂ fun t : ℤ ↦ (U ^ t) x :=
-  isInnerStationary_iff.mpr fun s t ↦ by
-    have hst : U ^ t = U ^ s * U ^ (t - s) := by rw [← zpow_add, add_sub_cancel]
-    simp [hst, LinearIsometryEquiv.inner_map_map]
 
 /-- **Positive-definite extension of a Toeplitz section.** If the Toeplitz section of size `N` of
 `φ : ℤ → ℂ` is positive semidefinite, some positive-definite sequence `ψ` on `ℤ` agrees with `φ`
