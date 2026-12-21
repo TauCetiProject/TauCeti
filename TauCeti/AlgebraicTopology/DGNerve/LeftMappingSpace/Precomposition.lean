@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGNerve.LeftMappingSpace.Basic
-public import TauCeti.AlgebraicTopology.DGNerve.Quasicategory
 public import TauCeti.AlgebraicTopology.DGNerve.Postcomposition
 
 /-!
@@ -70,6 +69,14 @@ noncomputable def leftPrecomp
       ((dgNerveEquiv R D).symm X') ((dgNerveEquiv R D).symm Y) : SSet) :=
   (leftMappingSpaceOpIso X Y).symm.homCongr (leftMappingSpaceOpIso X' Y).symm
     (SSet.opFunctor.map (rightPostcomp (op Y) (opDGCycle f)))
+
+/-- Strict precomposition is transported right postcomposition in the opposite dg nerve. -/
+@[reassoc (attr := simp)]
+theorem leftPrecomp_comp_leftMappingSpaceOpIso_hom (X' X Y : D) (f : dgCycles R X' X) :
+    leftPrecomp X' X Y f ≫ (leftMappingSpaceOpIso X' Y).hom =
+      (leftMappingSpaceOpIso X Y).hom ≫
+        SSet.opFunctor.map (rightPostcomp (op Y) (opDGCycle f)) := by
+  simp [leftPrecomp, Category.assoc]
 
 /-- Strict precomposition and geometric precomposition on the native left mapping spaces
 are homotopic. -/

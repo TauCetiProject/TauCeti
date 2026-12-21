@@ -478,6 +478,43 @@ lemma vertexJoinCollapse_const_zero (n : ℕ) :
   rw [Functor.map_comp, rev_map_const, rev_map_const, Fin.rev_last]
   rfl
 
+/-- An operator extended by a final vertex has exactly one preimage of the new final vertex. -/
+@[simp]
+theorem joinVertex_map_eq_last_iff {m n : SimplexCategory} (f : m ⟶ n)
+    (i : Fin (m.len + 2)) :
+    (joinVertex.map f).toOrderHom i = Fin.last (n.len + 1) ↔
+      i = Fin.last (m.len + 1) := by
+  cases i using Fin.lastCases with
+  | last =>
+    rw [joinVertex_map_last]
+    exact iff_of_true rfl rfl
+  | cast i =>
+    rw [joinVertex_map_castSucc]
+    exact iff_of_false (Fin.castSucc_ne_last _) (Fin.castSucc_ne_last _)
+
+/-- The codegeneracy collapsing the final vertex commutes with maps that fix that vertex. -/
+theorem σ_last_naturality {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
+    (hf : f.toOrderHom (Fin.last m) = Fin.last n) :
+    joinVertex.map f ≫ σ (Fin.last n) = σ (Fin.last m) ≫ f := by
+  let α : ⦋m + 1⦌ ⟶ ⦋n + 1⦌ := joinVertex.map f
+  change α ≫ σ (Fin.last n) = σ (Fin.last m) ≫ f
+  apply hom_ext_castSucc_last
+  · intro i
+    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply]
+    rw [show α.toOrderHom i.castSucc = (f.toOrderHom i).castSucc
+      from joinVertex_map_castSucc f i]
+    -- Both codegeneracies restrict to the identity on all earlier vertices.
+    -- The toOrderHom of a codegeneracy is predAbove.
+    change (Fin.last n).predAbove ((f.toOrderHom i).castSucc) =
+      f.toOrderHom ((Fin.last m).predAbove i.castSucc)
+    simp only [Fin.predAbove_last_castSucc]
+  · simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply]
+    rw [show α.toOrderHom (Fin.last (m + 1)) = Fin.last (n + 1) from joinVertex_map_last f]
+    -- At the last vertex the same predAbove formula gives the old last vertex.
+    change (Fin.last n).predAbove (Fin.last (n + 1)) =
+      f.toOrderHom ((Fin.last m).predAbove (Fin.last (m + 1)))
+    simp only [Fin.predAbove_right_last, hf]
+
 end SimplexCategory
 
 namespace CategoryTheory.SimplicialObject

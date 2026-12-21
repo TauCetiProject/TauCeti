@@ -220,4 +220,108 @@ theorem associator_hom_comp_stdSimplexIso :
     rightTripleπ_stdSimplex_zero.symm).trans
       ((associator_hom_rightTripleπ _ _ _).trans leftTripleπ_stdSimplex_zero)
 
+open SimplexCategory
+
+/-- Read a join with an edge as two successive joins with a final vertex. -/
+noncomputable def joinEdgeHom (m : SimplexCategory) :
+    join (stdSimplex.obj m) (Δ[1] : SSet.{u}) ⟶
+      stdSimplex.obj (joinVertex.obj (joinVertex.obj m)) :=
+  join.map (𝟙 _) (join.coneIso 0).inv ≫
+    (join.associator (stdSimplex.obj m) Δ[0] Δ[0]).inv ≫
+      join.map (join.joinVertexIso m).hom (𝟙 _) ≫ (join.joinVertexIso (joinVertex.obj m)).hom
+
+/-- The comparison is natural in the simplex to the left of the edge. -/
+@[reassoc]
+theorem joinEdgeHom_naturality {m n : SimplexCategory} (f : m ⟶ n) :
+    join.map (stdSimplex.map f) (𝟙 (Δ[1] : SSet.{u})) ≫ joinEdgeHom n =
+      joinEdgeHom m ≫ stdSimplex.map (joinVertex.map (joinVertex.map f)) := by
+  have h₁ : join.map (stdSimplex.map f) (𝟙 (Δ[1] : SSet.{u})) ≫
+      join.map (𝟙 _) (join.coneIso 0).inv =
+      join.map (𝟙 _) (join.coneIso 0).inv ≫
+        join.map (stdSimplex.map f) (join.map (𝟙 Δ[0]) (𝟙 Δ[0])) := by
+    rw [join.map_id_comp_id_map, join.map_id]
+  have h₂ : join.map (join.map (stdSimplex.map f) (𝟙 Δ[0])) (𝟙 Δ[0]) ≫
+      join.map (join.joinVertexIso.{u} n).hom (𝟙 _) =
+      join.map (join.joinVertexIso m).hom (𝟙 _) ≫
+        join.map (stdSimplex.map (joinVertex.map f)) (𝟙 _) := by
+    rw [← join.map_comp, Category.id_comp, join.map_comp_joinVertexIso_hom,
+      ← join.map_comp, Category.id_comp]
+  simp only [joinEdgeHom, Category.assoc, reassoc_of% h₁,
+    join.map_associator_inv_assoc, reassoc_of% h₂, join.map_comp_joinVertexIso_hom]
+
+/-- The comparison restricts to the final edge on the right factor. -/
+@[reassoc]
+theorem joinEdgeHom_inr (m : SimplexCategory) :
+    join.inr (stdSimplex.obj m) (Δ[1] : SSet.{u}) ≫ joinEdgeHom m =
+      stdSimplex.map (joinVertex.map (joinVertexInr m)) := by
+  have h : join.map (join.inr (stdSimplex.obj m) Δ[0]) (𝟙 Δ[0]) ≫
+      join.map (join.joinVertexIso.{u} m).hom (𝟙 Δ[0]) =
+      join.map (stdSimplex.map (joinVertexInr m)) (𝟙 Δ[0]) := by
+    rw [← join.map_comp, Category.id_comp, join.inr_comp_joinVertexIso_hom]
+  simp only [joinEdgeHom, join.inr_map_assoc, join.inr_associator_inv_assoc,
+    reassoc_of% h, join.map_comp_joinVertexIso_hom, join.joinVertexIso_zero]
+  exact Iso.inv_hom_id_assoc (join.coneIso 0) (stdSimplex.map (joinVertex.map (joinVertexInr m)))
+
+/-- Joining with the first endpoint gives the first cone inclusion. -/
+@[reassoc]
+theorem joinEdgeHom_src (m : SimplexCategory) :
+    join.map (𝟙 (stdSimplex.obj m)) (stdSimplex.δ 1) ≫ joinEdgeHom.{u} m =
+      (join.joinVertexIso m).hom ≫ stdSimplex.map (joinVertexInl (joinVertex.obj m)) := by
+  have h : stdSimplex.δ 1 ≫ (join.coneIso.{u} 0).inv = join.inl _ _ := by
+    rw [join.coneIso_zero, join.δ_one_comp_stdSimplexIso_inv]
+  have hc : join.map (𝟙 (stdSimplex.obj m)) (stdSimplex.δ 1) ≫
+      join.map (𝟙 _) (join.coneIso.{u} 0).inv =
+      join.map (𝟙 _) (join.inl Δ[0] Δ[0]) := by
+    rw [← join.map_comp, Category.id_comp, h]
+  simp only [joinEdgeHom, reassoc_of% hc, ← join.inl_associator_hom,
+    Category.assoc, Iso.hom_inv_id_assoc, join.inl_map_assoc,
+    join.inl_comp_joinVertexIso_hom]
+
+/-- Joining with the second endpoint gives the last cone inclusion. -/
+@[reassoc]
+theorem joinEdgeHom_tgt (m : SimplexCategory) :
+    join.map (𝟙 (stdSimplex.obj m)) (stdSimplex.δ 0) ≫ joinEdgeHom.{u} m =
+      (join.joinVertexIso m).hom ≫ stdSimplex.map (joinVertex.map (joinVertexInl m)) := by
+  have h₁ : join.map (𝟙 (stdSimplex.obj m)) (stdSimplex.δ 0) ≫
+      join.map (𝟙 _) (join.coneIso.{u} 0).inv =
+      join.map (𝟙 _) (join.inr Δ[0] Δ[0]) := by
+    rw [← join.map_comp, Category.id_comp, join.δ_zero_comp_coneIso_inv]
+  have h₂ : join.map (join.inl (stdSimplex.obj m) Δ[0]) (𝟙 Δ[0]) ≫
+      join.map (join.joinVertexIso.{u} m).hom (𝟙 Δ[0]) =
+      join.map (stdSimplex.map (joinVertexInl m)) (𝟙 Δ[0]) := by
+    rw [← join.map_comp, Category.id_comp, join.inl_comp_joinVertexIso_hom]
+  simp only [joinEdgeHom, reassoc_of% h₁, ← join.map_inl_id_associator_hom,
+    Category.assoc, Iso.hom_inv_id_assoc, reassoc_of% h₂, join.map_comp_joinVertexIso_hom]
+
+/-- The iterated final-vertex comparison is the standard-simplex join isomorphism. -/
+theorem joinEdgeHom_eq_stdSimplexIso_hom (m : SimplexCategory) :
+    joinEdgeHom.{u} m = (stdSimplexIso m.len 1).hom := by
+  induction m using SimplexCategory.rec with | _ n
+  have hl : inl (stdSimplex.obj ⦋n⦌) (Δ[1] : SSet.{u}) ≫ joinEdgeHom ⦋n⦌ =
+      stdSimplex.map (joinVertexInl ⦋n⦌ ≫ joinVertexInl (joinVertex.obj ⦋n⦌)) := by
+    simp only [joinEdgeHom, inl_map_assoc, Category.id_comp, inl_associator_inv_assoc,
+      inl_map_assoc, inl_comp_joinVertexIso_hom_assoc, inl_comp_joinVertexIso_hom,
+      ← Functor.map_comp]
+  apply hom_ext_stdSimplex (k := n + 2)
+  · refine hl.trans ?_
+    apply yonedaEquiv.injective
+    refine stdSimplex.ext _ _ fun i ↦ ?_
+    refine (stdSimplex.yonedaEquiv_map_apply (d := n) (a := n + 2) _ i).trans ?_
+    refine Eq.trans ?_ (yonedaEquiv_inl_comp_stdSimplexIso_hom (n := n) (m := 1) i).symm
+    exact (joinVertexInl_apply (joinVertex.obj ⦋n⦌)
+      ((joinVertexInl ⦋n⦌).toOrderHom i)).trans
+        ((congrArg Fin.castSucc (joinVertexInl_apply ⦋n⦌ i)).trans (Fin.ext rfl))
+  · refine (joinEdgeHom_inr ⦋n⦌).trans ?_
+    apply yonedaEquiv.injective
+    refine stdSimplex.ext _ _ fun i ↦ ?_
+    refine (stdSimplex.yonedaEquiv_map_apply (d := 1) (a := n + 2) _ i).trans ?_
+    refine Eq.trans ?_ (yonedaEquiv_inr_comp_stdSimplexIso_hom (n := n) (m := 1) i).symm
+    fin_cases i
+    · refine (joinVertex_map_castSucc (joinVertexInr ⦋n⦌) 0).trans ?_
+      have h : (joinVertexInr ⦋n⦌).toOrderHom 0 = Fin.last (n + 1) := by
+        rw [joinVertexInr_mk]
+        rfl
+      exact (congrArg Fin.castSucc h).trans (Fin.ext rfl)
+    · exact (joinVertex_map_last (joinVertexInr ⦋n⦌)).trans (by rfl)
+
 end SSet.join

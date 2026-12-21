@@ -23,7 +23,7 @@ universe u
 
 namespace CochainComplex
 
-variable (R : Type u) [CommRing R]
+variable (R : Type u) [Ring R]
 
 /-- The normalized simplex chain description is natural in the coefficient cochain complex. -/
 def simplexChainMapsNatIso : simplexChainMapsFunctor R ≅ TauCeti.cochainToSSet R :=

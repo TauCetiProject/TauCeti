@@ -20,14 +20,14 @@ mapping-space universal property of a cone or cocone to be computed using linear
 
 public section
 
-open CategoryTheory CochainComplex HomComplex Opposite Simplicial
-
-namespace TauCeti.dgNerve
+open CategoryTheory CochainComplex HomComplex Opposite Simplicial TauCeti TauCeti.dgNerve
 
 universe v u
 
 variable {R : Type v} [CommRing R] {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C]
 variable {F G K : CochainComplex C ℤ}
+
+namespace CochainComplex
 
 /-- Strict postcomposition corresponds under the Dold–Kan mapping-space comparison to the
 Dold–Kan map of the cochain map on linear Hom complexes. -/
@@ -40,6 +40,10 @@ theorem rightPostcomp_comp_rightMappingSpaceIsoCochainToSSet_hom_cochainComplex
         ((cochainToSSet R).map (linearHomComplexPostcomp R F f)) := by
   rw [rightPostcomp_comp_rightMappingSpaceIsoCochainToSSet_hom,
     dgHomComplexPostcomp_cochainHom]
+
+end CochainComplex
+
+namespace TauCeti.dgNerve
 
 /-- Strict precomposition corresponds under the Dold–Kan mapping-space comparison to the
 Dold–Kan map of the cochain map on linear Hom complexes. -/

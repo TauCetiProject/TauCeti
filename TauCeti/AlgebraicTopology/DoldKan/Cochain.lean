@@ -35,7 +35,11 @@ universe u
 
 noncomputable section
 
-variable (R : Type u) [CommRing R]
+variable (R : Type u)
+
+section Ring
+
+variable [Ring R]
 
 /-- Send a cochain complex to the underlying simplicial set of the Dold–Kan image of its
 good homological truncation. The values of this functor are Kan complexes.
@@ -77,6 +81,16 @@ theorem cochainToSSet_map_comp_eqToHom {K L : CochainComplex (ModuleCat.{u} R) �
   change (cochainToSSet R).map f ≫ 𝟙 _ = 𝟙 _ ≫ _
   exact (Category.comp_id _).trans (Category.id_comp _).symm
 
+/-- The simplicial set assigned to every cochain complex is a Kan complex. -/
+instance (K : CochainComplex (ModuleCat.{u} R) ℤ) :
+    SSet.KanComplex ((cochainToSSet R).obj K) := by
+  rw [cochainToSSet_obj]
+  infer_instance
+
+end Ring
+
+variable [CommRing R]
+
 /-- The functor to simplicial sets uses the Alexander–Whitney lax monoidal structure
 on Dold–Kan and the lax monoidal good truncation. -/
 instance cochainToSSetLaxMonoidal : (cochainToSSet R).LaxMonoidal :=
@@ -114,12 +128,6 @@ theorem cochainToSSet_μ (K L : CochainComplex (ModuleCat.{u} R) ℤ) :
             (ComplexShape.embeddingDownNat.truncLE'Functor (ModuleCat.{u} R)) K L))
           (forget (ModuleCat.{u} R))) :=
   (rfl)
-
-/-- The simplicial set assigned to every cochain complex is a Kan complex. -/
-instance (K : CochainComplex (ModuleCat.{u} R) ℤ) :
-    SSet.KanComplex ((cochainToSSet R).obj K) := by
-  rw [cochainToSSet_obj]
-  infer_instance
 
 end
 

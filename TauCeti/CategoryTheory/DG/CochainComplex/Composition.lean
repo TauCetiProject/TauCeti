@@ -18,7 +18,7 @@ in a full DG subcategory, including the full DG subcategory of K-injective compl
 
 public section
 
-open CategoryTheory CochainComplex HomComplex
+open CategoryTheory CochainComplex HomComplex TauCeti
 
 namespace TauCeti
 
@@ -29,7 +29,7 @@ variable {F G K : CochainComplex C ℤ}
 
 /-- The postcomposition map of DG Hom complexes is the linear Hom postcomposition map
 for cochain complexes. -/
-theorem dgHomComplexPostcomp_cochainHom (F : CochainComplex C ℤ) (f : G ⟶ K) :
+theorem _root_.CochainComplex.dgHomComplexPostcomp_cochainHom (F : CochainComplex C ℤ) (f : G ⟶ K) :
     dgHomComplexPostcomp F (cochainHomLinearEquivDGCycles R G K f) =
       linearHomComplexPostcomp R F f := by
   ext d : 1
@@ -62,24 +62,20 @@ postcomposition of linear Hom complexes by the underlying cochain map. -/
 theorem dgHomComplexPostcomp_cochainHom (F : DGFullSubcategory P) (f : G.obj ⟶ K.obj)
     (g : dgCycles R G K) (hg : g.val = Cochain.ofHom f) :
     dgHomComplexPostcomp F g = linearHomComplexPostcomp R F.obj f := by
-  ext d : 1
-  apply ModuleCat.hom_ext
-  apply LinearMap.ext
-  intro z
-  rw [dgHomComplexPostcomp_f_apply, DGFullSubcategory.dgComp_eq, hg, dgComp_degree_zero_right]
-  exact (linearHomComplexPostcomp_f_apply F.obj f _ _).symm
+  rw [DGFullSubcategory.dgHomComplexPostcomp_eq F g
+    (cochainHomLinearEquivDGCycles R G.obj K.obj f)
+    (hg.trans (cochainHomLinearEquivDGCycles_apply_coe R f).symm),
+    CochainComplex.dgHomComplexPostcomp_cochainHom]
 
 /-- In a full DG subcategory of cochain complexes, precomposition of Hom complexes is
 precomposition of linear Hom complexes by the underlying cochain map. -/
 theorem dgHomComplexPrecomp_cochainHom (f : F.obj ⟶ G.obj) (K : DGFullSubcategory P)
     (g : dgCycles R F G) (hg : g.val = Cochain.ofHom f) :
     dgHomComplexPrecomp g K = linearHomComplexPrecomp R f K.obj := by
-  ext d : 1
-  apply ModuleCat.hom_ext
-  apply LinearMap.ext
-  intro z
-  rw [dgHomComplexPrecomp_f_apply, DGFullSubcategory.dgComp_eq, hg, dgComp_degree_zero_left]
-  exact (linearHomComplexPrecomp_f_apply f K.obj _ _).symm
+  rw [DGFullSubcategory.dgHomComplexPrecomp_eq g K
+    (cochainHomLinearEquivDGCycles R F.obj G.obj f)
+    (hg.trans (cochainHomLinearEquivDGCycles_apply_coe R f).symm),
+    TauCeti.dgHomComplexPrecomp_cochainHom]
 
 end DGFullSubcategory
 
