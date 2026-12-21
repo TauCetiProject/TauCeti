@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Functoriality
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 
 /-!
 # Constant finite groups
@@ -37,6 +38,8 @@ stated for a finite monoid.
 * `TauCeti.ConstantGroup.comul_delta`, `TauCeti.ConstantGroup.ofConv_delta_one`: the coalgebra
   structure on indicator functions, with the counit in its simp-normal form.
 * `TauCeti.ConstantGroup.toPoints`: the monoid homomorphism from `G` to its algebra points.
+* `TauCeti.ConstantGroup.ofId_comp_eval_one` and `TauCeti.ConstantGroup.ofId_comp_eval_mul` give
+  the unit and product of evaluation points over a commutative algebra.
 * `TauCeti.ConstantGroup.coordinateBialgHom`: contravariant pullback along a group homomorphism.
 
 * `TauCeti.ConstantGroup.completeOrthogonalIdempotents_comp_delta`: the images of the indicator
@@ -221,6 +224,27 @@ noncomputable def toPoints : G →* WithConv (coordinateRing R G →ₐ[R] R) wh
 @[simp]
 theorem toPoints_apply (g : G) : (toPoints R G g).ofConv = eval R G g := by
   simp [toPoints]
+
+/-- The convolution unit over `A` is evaluation at the identity followed by the structure map. -/
+@[simp]
+theorem ofId_comp_eval_one {R G A : Type*} [CommRing R] [Finite G] [Monoid G]
+    [CommSemiring A] [Algebra R A] :
+    (1 : WithConv (coordinateRing R G →ₐ[R] A)).ofConv =
+      (Algebra.ofId R A).comp (eval R G 1) := by
+  let p := (AlgHom.mapValue (Algebra.ofId R A)).comp (toPoints R G)
+  simpa only [p, MonoidHom.comp_apply, AlgHom.mapValue_apply, toPoints_apply,
+    WithConv.ofConv_toConv] using congrArg WithConv.ofConv (map_one p).symm
+
+/-- The convolution product of two evaluation points over `A` evaluates at their product. -/
+@[simp]
+theorem ofId_comp_eval_mul {R G A : Type*} [CommRing R] [Finite G] [Monoid G]
+    [CommSemiring A] [Algebra R A] (a b : G) :
+    (WithConv.toConv ((Algebra.ofId R A).comp (eval R G a)) *
+      WithConv.toConv ((Algebra.ofId R A).comp (eval R G b))).ofConv =
+      (Algebra.ofId R A).comp (eval R G (a * b)) := by
+  let p := (AlgHom.mapValue (Algebra.ofId R A)).comp (toPoints R G)
+  simpa only [p, MonoidHom.comp_apply, AlgHom.mapValue_apply, toPoints_apply,
+    WithConv.ofConv_toConv] using congrArg WithConv.ofConv (map_mul p a b).symm
 
 /-- Over a nontrivial base ring, evaluation distinguishes the elements of the constant monoid. -/
 theorem toPoints_injective [Nontrivial R] : Function.Injective (toPoints R G) := by
