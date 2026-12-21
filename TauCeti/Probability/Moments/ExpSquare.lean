@@ -14,6 +14,7 @@ import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -30,6 +31,11 @@ factorially with `c = 2e ‖Z‖₂²`. Therefore `exp (δ ‖Z‖²)` is integr
 `2e δ ‖Z‖₂² < 1` (for `δ ≤ 0` because the integrand is at most `1`), and
 `𝔼 exp (δ ‖Z‖²) ≤ (1 - 2e δ ‖Z‖₂²)⁻¹` when in addition `0 ≤ δ`.
 
+For `L²`-convergent sequences whose increments satisfy this moment comparison, each
+exponential square moment of the remaining error is eventually finite. If every
+approximating function is essentially bounded, the limit has all exponential square
+moments. This applies to convergent Rademacher series.
+
 ## Main results
 
 * `AEMeasurable.lintegral_ofReal_exp_mul_norm_sq_le_of_lintegral_pow_le`: factorial growth of the
@@ -41,7 +47,7 @@ factorially with `c = 2e ‖Z‖₂²`. Therefore `exp (δ ‖Z‖²)` is integr
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, Proposition 6.2.7, p. 24.
+  Springer, 2017, Proposition 6.2.7, p. 24, and Theorem 6.4.4, pp. 36–37.
 -/
 
 public section
@@ -171,3 +177,73 @@ theorem integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul (hZ : AEStronglyMeasu
   exact lintegral_ofReal_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul hZ hμ h2 hmom hδ hsmall
 
 end MeasureTheory.AEStronglyMeasurable
+
+namespace MeasureTheory
+
+open Filter
+open scoped Topology
+
+variable {F : Type*} [NormedAddCommGroup F] {f : ℕ → Ω → F} {S : Ω → F}
+
+/-- If the increments of an `L²`-convergent sequence have hypercontractive even moments,
+then every fixed exponential square moment of the remaining error is eventually finite.
+The increment comparison need only hold eventually in the terminal index. -/
+theorem eventually_integrable_exp_mul_norm_sq_sub_of_tendsto_eLpNorm_sub
+    (hf : ∀ n, MemLp (f n) 2 μ) (hμ : μ Set.univ ≤ 1)
+    (hcomp : ∀ n k : ℕ, 1 ≤ k → ∀ᶠ m in atTop,
+      eLpNorm (f m - f n) (2 * k) μ ≤
+        ENNReal.ofReal √(2 * k - 1) * eLpNorm (f m - f n) 2 μ)
+    (h : Tendsto (fun n ↦ eLpNorm (f n - S) 2 μ) atTop (𝓝 0)) (δ : ℝ) :
+    ∀ᶠ n in atTop, Integrable (fun ω ↦ exp (δ * ‖S ω - f n ω‖ ^ 2)) μ := by
+  have hS := memLp_of_tendsto_eLpNorm_sub (by norm_num : (2 : ℝ≥0∞) ≠ 0)
+    (.of_forall hf) h
+  have hsmall : Tendsto (fun n ↦
+      2 * exp 1 * δ * (eLpNorm (f n - S) 2 μ).toReal ^ 2) atTop (𝓝 0) := by
+    simpa using tendsto_const_nhds.mul
+      (((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h).pow 2)
+  filter_upwards [hsmall.eventually (gt_mem_nhds zero_lt_one)] with n hn
+  refine AEStronglyMeasurable.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul
+    (hS.sub (hf n)).aestronglyMeasurable hμ
+      (hS.sub (hf n)).eLpNorm_ne_top (fun k hk ↦ ?_) ?_
+  · have ht : Tendsto (fun m ↦ eLpNorm ((f m - f n) - (S - f n)) 2 μ)
+        atTop (𝓝 0) := by
+      simpa only [sub_sub_sub_cancel_right] using h
+    have hbound := eLpNorm_le_mul_of_tendsto_eLpNorm_sub (q := (2 * k : ℝ≥0∞))
+      (fun m ↦ ((hf m).sub (hf n)).aestronglyMeasurable) (by norm_num)
+      (NNReal.mk √(2 * k - 1) (sqrt_nonneg _)) ht (by
+        simpa only [ENNReal.coe_nnreal_eq, NNReal.coe_mk] using hcomp n k hk)
+    simpa only [ENNReal.coe_nnreal_eq, NNReal.coe_mk] using hbound
+  · simpa only [eLpNorm_sub_comm] using hn
+
+/-- An `L²` limit of essentially bounded functions has every exponential square moment
+if the increments satisfy the hypercontractive even-moment comparison. No common bound
+on the approximating functions, completeness, or scalar structure is required. -/
+theorem integrable_exp_mul_norm_sq_of_tendsto_eLpNorm_sub_of_bounded
+    (hf : ∀ n, MemLp (f n) 2 μ) (hμ : μ Set.univ ≤ 1)
+    (hb : ∀ n, ∃ M : ℝ, ∀ᵐ ω ∂μ, ‖f n ω‖ ≤ M)
+    (hcomp : ∀ n k : ℕ, 1 ≤ k → ∀ᶠ m in atTop,
+      eLpNorm (f m - f n) (2 * k) μ ≤
+        ENNReal.ofReal √(2 * k - 1) * eLpNorm (f m - f n) 2 μ)
+    (h : Tendsto (fun n ↦ eLpNorm (f n - S) 2 μ) atTop (𝓝 0)) (δ : ℝ) :
+    Integrable (fun ω ↦ exp (δ * ‖S ω‖ ^ 2)) μ := by
+  have hS := memLp_of_tendsto_eLpNorm_sub (by norm_num : (2 : ℝ≥0∞) ≠ 0)
+    (.of_forall hf) h
+  have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+  rcases le_or_gt 0 δ with hδ | hδ
+  · obtain ⟨n, hn⟩ :=
+      (eventually_integrable_exp_mul_norm_sq_sub_of_tendsto_eLpNorm_sub
+        hf hμ hcomp h (2 * δ)).exists
+    obtain ⟨M, hM⟩ := hb n
+    refine TauCeti.integrable_exp_of_ae_le_add
+      ((hS.aestronglyMeasurable.norm.pow 2).const_mul δ).aemeasurable hn
+      (2 * δ * |M| ^ 2) ?_
+    filter_upwards [hM] with ω hω
+    have hnorm : ‖S ω‖ ≤ ‖S ω - f n ω‖ + |M| :=
+      (norm_le_norm_sub_add _ _).trans (add_le_add le_rfl (hω.trans (le_abs_self M)))
+    have hsq := (pow_le_pow_left₀ (norm_nonneg _) hnorm 2).trans
+      add_sq_le
+    nlinarith [mul_le_mul_of_nonneg_left hsq hδ]
+  · exact TauCeti.integrable_exp_mul_of_ge δ 0 hδ.le
+      (hS.aestronglyMeasurable.norm.pow 2).aemeasurable (.of_forall fun _ ↦ sq_nonneg _)
+
+end MeasureTheory
