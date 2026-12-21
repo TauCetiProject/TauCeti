@@ -273,6 +273,9 @@ theorem stokesFiltrationToStokes_hom (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → 
     (stokesFiltrationToStokes q μ B d).hom =
       eqToHom (stokesFiltrationSheaf_obj q μ B d) ≫
         stokesFiltrationToPresheaf q μ B d ≫ eqToHom (stokesSheaf_obj q μ B).symm := by
+  -- The source transport makes the statement well-typed without exposing the sheaf definition.
+  -- Here the underlying presheaf is definitionally the filtration presheaf, so the cast is the
+  -- identity.
   change _ = eqToHom (rfl : stokesFiltrationPresheaf q μ B d = _) ≫ _
   rw [eqToHom_refl, Category.id_comp]
   rfl
@@ -941,20 +944,22 @@ theorem isGroupExtension_stokesFiltration_toGap (q : ℂˣ) (μ : ι → ℤ) (B
     let hBU (z : ℂ) (hz : z ∈ stokesDomain U.unop) := hB z (ne_zero_of_mem_stokesDomain hz)
     ext S
     simp only [MonoidHom.mem_range, MonoidHom.mem_ker]
-    change (∃ T, (stokesFiltrationIncl q μ B (Nat.le_succ d)).hom.app U T = S) ↔
-      e (stokesFiltrationToGapHom hBU (eD S)) = 1
-    rw [e.map_eq_one_iff, ← StokesSection.mem_gapSubgroup_succ_iff hBU]
+    have hπ : ((stokesFiltrationToGap q μ B hB d).hom.app U).hom S =
+        e (stokesFiltrationToGapHom hBU (eD S)) :=
+      stokesFiltrationToGap_hom_app_apply q μ B hB d U S
+    rw [hπ, e.map_eq_one_iff, ← StokesSection.mem_gapSubgroup_succ_iff hBU]
     constructor
     · rintro ⟨T, rfl⟩
       rw [stokesFiltrationIncl_hom_app_apply]
       exact (eNext T).property
     · intro h
       let T : StokesSection.gapSubgroup μ B U.unop (d + 1) := ⟨(eD S).val, h⟩
-      refine ⟨eNext.symm T, eD.injective ?_⟩
-      change stokesFiltrationSheafObjEquiv q μ B d U
-        ((stokesFiltrationIncl q μ B (Nat.le_succ d)).hom.app U (eNext.symm T)) = eD S
-      rw [stokesFiltrationIncl_hom_app_apply, eNext.apply_symm_apply]
-      rfl
+      have hinc : eD ((stokesFiltrationIncl q μ B (Nat.le_succ d)).hom.app U (eNext.symm T)) =
+          eD S := by
+        exact (stokesFiltrationIncl_hom_app_apply q μ B (Nat.le_succ d) U (eNext.symm T)).trans
+          (congrArg (Subgroup.inclusion (StokesSection.gapSubgroup_anti (Nat.le_succ d)))
+            (eNext.apply_symm_apply T))
+      exact ⟨eNext.symm T, eD.injective hinc⟩
   isLocallySurjective := Presheaf.isLocallySurjective_of_surjective _ _ fun U X ↦ by
     let e := (stokesGapSheafObjEquiv q μ B d U).symm.toMultiplicative.trans
       (abelianSheafToGrpSheafObjEquiv (stokesGapSheaf q μ B d) U)
@@ -962,8 +967,10 @@ theorem isGroupExtension_stokesFiltration_toGap (q : ℂˣ) (μ : ι → ℤ) (B
     let hBU (z : ℂ) (hz : z ∈ stokesDomain U.unop) := hB z (ne_zero_of_mem_stokesDomain hz)
     let S := StokesGapSection.oneAdd hd (e.symm X).toAdd
     refine ⟨eD.symm S, ?_⟩
-    change e (stokesFiltrationToGapHom hBU (eD (eD.symm S))) = X
-    rw [eD.apply_symm_apply, stokesFiltrationToGapHom_oneAdd, ofAdd_toAdd, e.apply_symm_apply]
+    refine (stokesFiltrationToGap_hom_app_apply q μ B hB d U (eD.symm S)).trans ?_
+    have h : e (stokesFiltrationToGapHom hBU (eD (eD.symm S))) = X := by
+      rw [eD.apply_symm_apply, stokesFiltrationToGapHom_oneAdd, ofAdd_toAdd, e.apply_symm_apply]
+    exact h
 
 /-! ### Section 4: Global-section vanishing for the integral-slope model -/
 
