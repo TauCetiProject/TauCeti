@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.PlaceProduct
 public import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 public import Mathlib.Algebra.MvPolynomial.Supported
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
@@ -63,13 +64,6 @@ variable {R C T : Type*} [Fintype C] (ε : R → ℤˣ) (ε' : C → ℤˣ)
 
 /-! ### The matrices of linear forms -/
 
-omit [Fintype C] in
-/-- The sign of the coordinate `(τ, i, c)` is `1` if and only if `i` and `c` have the same sign. -/
-theorem blockSign_pairSigns_eq_one_iff {ε : R → ℤˣ} {ε' : C → ℤˣ} {τ : T} {i : R} {c : C} :
-    blockSign T (pairSigns ε ε') (τ, i, c) = 1 ↔ ε i = ε' c := by
-  rw [show blockSign T (pairSigns ε ε') (τ, i, c) = ε i * ε' c by simp [blockSign, pairSigns_apply],
-    mul_eq_one_iff_eq_inv, Int.units_inv_eq_self]
-
 /-- The square matrix on the indices of sign `σ` of `ε` whose entry at `(i, l)` is the linear form
 `∑_c conj (F_τ)_{c,l} X_{τ,i,c}`, over the indices `c` of sign `σ` of `ε'`. -/
 def signBlockForm (F : T → Matrix C R ℂ) (τ : T) (σ : ℤˣ) :
@@ -101,14 +95,6 @@ theorem eval_det_signBlockForm (F : T → Matrix C R ℂ) (τ : T) (σ : ℤˣ) 
     rw [blockSign_pairSigns_eq_one_iff, i.property, c.property]
   simp [signBlockForm_apply, Matrix.mul_apply, h_sign]
 
-omit [Fintype C] [Fintype R] [DecidableEq R] in
-/-- A sum over the indices of sign `σ` is the sum over all indices of a function that vanishes at
-the others. -/
-private theorem sum_sign_eq {κ M : Type*} [Fintype κ] [AddCommMonoid M] {δ : κ → ℤˣ} {σ : ℤˣ}
-    {f : κ → M} (hf : ∀ i, δ i ≠ σ → f i = 0) : ∑ i : {i // δ i = σ}, f i = ∑ i, f i :=
-  Fintype.sum_of_injective _ Subtype.val_injective _ _
-    (fun i hi ↦ hf i fun h ↦ hi ⟨⟨i, h⟩, rfl⟩) fun _ ↦ rfl
-
 variable {ε ε'} in
 /-- **Substitution in the matrix of linear forms.** Let `Y_τ` and `Z_τ` not mix the signs, and let
 the matrix `M` have the entry `(Y_τ)_{i a} (Z_τ)_{b j}` at `((τ, a, b), (τ, i, j))` if
@@ -133,28 +119,22 @@ theorem linearSubst_det_signBlockForm [DecidableEq T] [Fintype T]
     have hX (b : {b // ε' b = σ}) : linearSubst M (X (τ, (a : R), (b : C))) =
         ∑ i : {i // ε i = σ}, ∑ j : {j // ε' j = σ},
           MvPolynomial.C (Y τ i a * Z τ b j) * X (τ, (i : R), (j : C)) := by
-      rw [linearSubst_X, Fintype.sum_prod_type, Finset.sum_eq_single τ, Fintype.sum_prod_type,
-        ← sum_sign_eq (δ := ε) (σ := σ)]
-      · refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [← sum_sign_eq (δ := ε') (σ := σ)]
-        · exact Finset.sum_congr rfl fun j _ ↦ by
-            rw [hM _ _ _ _ (a.property.trans b.property.symm), ite_eq_left rfl]
-        · intro j hj
-          rw [hM _ _ _ _ (a.property.trans b.property.symm), ite_eq_left rfl,
-            hZ τ b j fun h ↦ hj (h.symm.trans b.property), mul_zero, map_zero, zero_mul]
-      · intro i hi
-        refine Finset.sum_eq_zero fun j _ ↦ ?_
-        rw [hM _ _ _ _ (a.property.trans b.property.symm), ite_eq_left rfl,
-          hY τ i a fun h ↦ hi (h.trans a.property), zero_mul, map_zero, zero_mul]
-      · intro τ' _ hτ'
-        refine Finset.sum_eq_zero fun d _ ↦ ?_
-        rw [hM _ _ _ _ (a.property.trans b.property.symm), ite_eq_right (Ne.symm hτ'), map_zero,
-          zero_mul]
-      · simp
+      have hMab (d) := hM τ a b d (a.property.trans b.property.symm)
+      rw [Finset.sum_subtype_eq_sum_of_mem Finset.univ (fun _ _ ↦ Finset.mem_univ _)
+        (fun i ↦ ∑ j : {j // ε' j = σ}, MvPolynomial.C (Y τ i a * Z τ b j) * X (τ, i, (j : C)))
+        fun i _ hi ↦ by simp [hY τ i a fun h ↦ hi (h.trans a.property)]]
+      rw [linearSubst_X, Fintype.sum_prod_type, Fintype.sum_eq_single τ fun τ' hτ' ↦ by
+        simp [hMab, hτ'.symm], Fintype.sum_prod_type]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [Finset.sum_subtype_eq_sum_of_mem Finset.univ (fun _ _ ↦ Finset.mem_univ _)
+        (fun j ↦ MvPolynomial.C (Y τ i a * Z τ b j) * X (τ, i, j))
+        fun j _ hj ↦ by simp [hZ τ b j fun h ↦ hj (h.symm.trans b.property)]]
+      simp [hMab]
     have hF (j : {j // ε' j = σ}) : conj (((Z τ)ᴴ * F τ) j l) =
         ∑ b : {b // ε' b = σ}, Z τ b j * conj (F τ b l) := by
-      rw [sum_sign_eq (f := fun b ↦ Z τ b j * conj (F τ b l)) fun b hb ↦ by
-        rw [hZ τ b j fun h ↦ hb (h.trans j.property), zero_mul]]
+      rw [Finset.sum_subtype_eq_sum_of_mem Finset.univ (fun _ _ ↦ Finset.mem_univ _)
+        (fun b ↦ Z τ b j * conj (F τ b l)) fun b _ hb ↦ by
+          rw [hZ τ b j fun h ↦ hb (h.trans j.property), zero_mul]]
       simp [Matrix.mul_apply]
     rw [Matrix.mul_apply]
     simp only [AlgHom.mapMatrix_apply, RingHom.mapMatrix_apply, Matrix.map_apply,
@@ -188,7 +168,7 @@ theorem detPoly_mem_supported : detPoly ε ε' e F ∈
   rw [Units.smul_def]
   refine zsmul_mem (prod_mem fun i _ ↦ ?_) _
   rw [signBlockForm_apply]
-  refine sum_mem fun c _ ↦ mul_mem (Algebra.subset_adjoin ⟨_, ?_, rfl⟩)
+  refine sum_mem fun c _ ↦ mul_mem (X_mem_supported.2 ?_)
     ((supported ℂ _).algebraMap_mem _)
   rw [Set.mem_ofPred_eq, blockSign_pairSigns_eq_one_iff, (π i).property, c.property]
 
