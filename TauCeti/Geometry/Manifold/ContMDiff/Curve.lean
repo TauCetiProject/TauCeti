@@ -371,9 +371,11 @@ theorem eventually_contMDiff_chartSegment [IsManifold I n M] {x : M} {U : Set M}
       ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
   have hc : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, E) n c :=
     (contDiff_const.add (Real.smoothTransition.contDiff.smul contDiff_const)).contMDiff
-  exact ⟨(contMDiffOn_extChartAt_symm x).comp_contMDiff hc fun t ↦ (hsub (hmem t)).1,
-    fun t ht ↦ chartSegment_of_nonpos x y ht, fun t ht ↦ chartSegment_of_one_le hys ht,
-    fun t ↦ (hsub (hmem t)).2⟩
+  have hcs : chartSegment I x y = (extChartAt I x).symm ∘ c := funext (chartSegment_apply x y)
+  refine ⟨?_, fun t ht ↦ chartSegment_of_nonpos x y ht, fun t ht ↦ chartSegment_of_one_le hys ht,
+    fun t ↦ by rw [hcs]; exact (hsub (hmem t)).2⟩
+  rw [hcs]
+  exact (contMDiffOn_extChartAt_symm x).comp_contMDiff hc fun t ↦ (hsub (hmem t)).1
 
 /-- Points close to `x` are joined to `x` by `C^n` curves staying in a prescribed neighbourhood
 `U` of `x`, which are constant on `(-∞, 0]` and on `[1, ∞)`. -/

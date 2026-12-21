@@ -645,7 +645,7 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
   set δ := curveConcat γ₁ γ₂ with hδdef
   have hδ : ContMDiff 𝓘(ℝ, ℝ) IB 2 δ := hγ₁.curveConcat hγ₂ h₁ h₂
   have hδ₀ : proj G P p₀ = δ 0 := by
-    rw [hp₀, hδdef, curveConcat_of_le (by norm_num : (0 : ℝ) ≤ 2⁻¹), mul_zero]
+    rw [hp₀, hδdef, curveConcat_zero]
   -- Before time `2/3`, `δ` is `γ₁` at triple speed, and its lift is the lift of `γ₁` at triple
   -- speed.
   have hφ₁ : ContDiff ℝ 2 fun u : ℝ ↦ 3 * u := by fun_prop
