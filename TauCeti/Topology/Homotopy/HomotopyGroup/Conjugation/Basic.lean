@@ -311,8 +311,7 @@ theorem conjLoopReflPath_apply_of_apply {Z : Type*} [TopologicalSpace Z] (f : Z 
     {ℓ : Ω X x} {ℓ' : Ω Z x'} (h : ∀ t, ℓ t = f (ℓ' t)) (r t : I) :
     conjLoopReflPath ℓ r t = f (conjLoopReflPath ℓ' r t) := by
   rw [conjLoopReflPath_apply, conjLoopReflPath_apply]
-  simp only [extend, ContinuousMap.coe_mk, Set.IccExtend_apply]
-  exact h _
+  exact extend_apply_of_apply f h _
 
 /-- At the constant loop, the reparametrization `Path.conjLoopReflPath` is the reverse of the
 contraction `Path.conjLoopContraction` of the conjugated constant loop. -/

@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThreePoleSphere
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped.CapClass
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Sphere.RiemannSphere
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.FundamentalClass
 public import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Absolute
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.FubiniStudySphere
+import TauCeti.Geometry.Manifold.Instances.OnePoint.RealChart
 import TauCeti.Geometry.Manifold.SmoothSingular.Sphere
 
 /-!
@@ -226,25 +227,6 @@ private theorem contMDiff_planeCoe :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) ((⊤ : ℕ∞) : WithTop ℕ∞) planeCoe :=
   contMDiff_coe_real.comp Complex.equivRealProdCLM.symm.contDiff.contMDiff
 
-/-- Read in the chart `w ↦ w⁻¹` at `∞`, the plane `s + it` is the inverse of the inverted chart. -/
-private theorem update_planeCoe_realChart_inv :
-    Function.update (fun w ↦ planeCoe (TauCeti.Complex.realChart (·⁻¹) w)) 0 ∞ =
-      fun w ↦ invChart.symm (Complex.equivRealProdCLM.symm w) := by
-  funext w
-  by_cases hw : w = 0
-  · subst hw
-    simp [invChart_symm_zero]
-  · have hw' : Complex.equivRealProdCLM.symm w ≠ 0 := by simpa using hw
-    rw [Function.update_of_ne hw, invChart_symm_of_ne_zero hw', planeCoe,
-      TauCeti.Complex.realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
-
-private theorem contMDiffAt_update_planeCoe_realChart_inv :
-    ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) 1
-      (Function.update (fun w ↦ planeCoe (TauCeti.Complex.realChart (·⁻¹) w)) 0 ∞) 0 := by
-  rw [update_planeCoe_realChart_inv]
-  exact (contMDiff_invChart_symm_real.comp
-    Complex.equivRealProdCLM.symm.contDiff.contMDiff).contMDiffAt
-
 private theorem exists_isSmoothBasedCap_pairOfPantsInputLoop_planeCoe {q : Puncture}
     (hq : q ≠ .inf) :
     ∃ v, IsSmoothBasedCap 𝓘(ℝ, ℂ)
@@ -262,13 +244,14 @@ standard sphere. -/
 private theorem mk_fromDoubleLoop_threePoleDoubleLoop_planeCoe :
     (⟦GenLoop.fromDoubleLoop (threePoleDoubleLoop contMDiff_planeCoe.continuous
       (TauCeti.Complex.tendsto_cocompact_of_continuousAt_update_realChart_inv
-        contMDiffAt_update_planeCoe_realChart_inv.continuousAt))⟧ :
+        (contMDiffAt_update_coe_equivRealProdCLM_symm_realChart_inv (n := 0)).continuousAt))⟧ :
           HomotopyGroup (Fin 2) (OnePoint ℂ) ∞) = ⟦riemannSphereSquare⟧ := by
   obtain ⟨P, hP⟩ := exists_addMonoidHom_hurewiczIntHom_eq_sphereIntegralHom
     isSmoothForm_fubiniStudyForm mextDeriv_fubiniStudyForm
   -- The class of the plane has Fubini–Study area `1`.
   have harea := SmoothTwoForm.area_threePoleSphereClass_eq_integral_eval₂ (ω := fubiniStudyForm)
-    (a := P) (c := 0) contMDiff_planeCoe contMDiffAt_update_planeCoe_realChart_inv
+    (a := P) (c := 0) contMDiff_planeCoe
+    contMDiffAt_update_coe_equivRealProdCLM_symm_realChart_inv
     integrable_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm (hP _) (hP _) (hP _)
     (exists_isSmoothBasedCap_pairOfPantsInputLoop_planeCoe _)
     (exists_isSmoothBasedCap_pairOfPantsInputLoop_planeCoe _)
@@ -286,7 +269,8 @@ private theorem mk_fromDoubleLoop_threePoleDoubleLoop_planeCoe :
       (HomotopyGroup.hurewiczIntHom (OnePoint ℂ) ∞ 1 (Additive.ofMul ⟦GenLoop.fromDoubleLoop
         (threePoleDoubleLoop contMDiff_planeCoe.continuous
           (TauCeti.Complex.tendsto_cocompact_of_continuousAt_update_realChart_inv
-            contMDiffAt_update_planeCoe_realChart_inv.continuousAt))⟧)))
+            (contMDiffAt_update_coe_equivRealProdCLM_symm_realChart_inv
+              (n := 0)).continuousAt))⟧)))
   have hk1 : k = 1 := by
     have h := congrArg P hk
     rw [map_zsmul, hstd, harea'] at h

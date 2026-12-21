@@ -160,6 +160,12 @@ def collaredPantsGluePath {ℓ₀ ℓ₁ : Ω X x} (e₀ : Path ℓ₀ (Path.ref
   ((Path.collaredTransPath ℓ₀ ℓ₁).symm.trans
     ((e₀.prod e₁).map (HSpace.hmul (X := Ω X x)).continuous)).cast rfl HSpace.hmul_e_e.symm
 
+theorem collaredPantsGluePath_def {ℓ₀ ℓ₁ : Ω X x} (e₀ : Path ℓ₀ (Path.refl x))
+    (e₁ : Path ℓ₁ (Path.refl x)) :
+    collaredPantsGluePath e₀ e₁ = ((Path.collaredTransPath ℓ₀ ℓ₁).symm.trans
+      ((e₀.prod e₁).map (HSpace.hmul (X := Ω X x)).continuous)).cast rfl HSpace.hmul_e_e.symm :=
+  (rfl)
+
 /-- **Gluing caps given by paths of loops along the collared concatenation.** Gluing the classes of
 paths of loops `e₀` and `e₁` along the comparison `Path.collaredTransHom` of the collared
 concatenation of their loops with the concatenation is the class of the path of loops
@@ -231,9 +237,7 @@ theorem exists_continuous_pantsGlue_inv_collaredTransHom {Λ : Type*} [Topologic
     change ((Path.Homotopy.reparam ((ℓ₀ μ).trans (ℓ₁ μ)) Path.collaredTransReparam
       Path.continuous_collaredTransReparam Path.collaredTransReparam_zero
       Path.collaredTransReparam_one).eval s) t = Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ) s t
-    rw [Path.collaredTransPath_apply]
-    exact Path.Homotopy.reparam_apply ((ℓ₀ μ).trans (ℓ₁ μ)) Path.continuous_collaredTransReparam
-      Path.collaredTransReparam_zero Path.collaredTransReparam_one (s, t)
+    rw [Path.collaredTransPath_apply_eq_eval]
   -- The reversed comparison followed by the caps placed side by side.
   let f : ∀ μ, Path ((ℓ₀ μ).collaredTrans (ℓ₁ μ)) (Path.refl (z μ)) := fun μ ↦
     collaredPantsGluePath (e₀ μ) (e₁ μ)

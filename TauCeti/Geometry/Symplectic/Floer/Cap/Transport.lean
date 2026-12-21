@@ -518,6 +518,13 @@ def transportPath {x : X} {γ₀ : Ω X x}
   (Path.conjLoopReflPath γ₁).trans (F.conjLoopPath.symm.trans
     ((d.map F.basepointPath.conjLoop.continuous).trans F.basepointPath.conjLoopContraction))
 
+theorem transportPath_def {x : X} {γ₀ : Ω X x}
+    (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
+    (d : Path γ₀ (Path.refl x)) :
+    transportPath F d = (Path.conjLoopReflPath γ₁).trans (F.conjLoopPath.symm.trans
+      ((d.map F.basepointPath.conjLoop.continuous).trans F.basepointPath.conjLoopContraction)) :=
+  (rfl)
+
 /-- Transporting the class of a path of loops `d` along a free homotopy of loops `F` is the class
 of the path of loops `TauCeti.Floer.RawCap.transportPath F d`. -/
 theorem transportAlong_fromPath_mk_eq_transportPath {x : X} {γ₀ : Ω X x}
@@ -526,9 +533,7 @@ theorem transportAlong_fromPath_mk_eq_transportPath {x : X} {γ₀ : Ω X x}
     transportAlong F (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d)) =
       FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (transportPath F d)) := by
   rw [transportAlong_fromPath_mk, FundamentalGroupoid.comp_eq,
-    ← Path.Homotopic.Quotient.mk_trans]
-  -- The concatenated path is `transportPath F d` by definition.
-  rfl
+    ← Path.Homotopic.Quotient.mk_trans, transportPath_def]
 
 /-- **Transport paths of images.** If a free homotopy of loops `F` and a path of loops `d` are
 pointwise the images under `v` of a free homotopy of loops `G` and a path of loops `d'`, every
@@ -577,7 +582,8 @@ theorem exists_continuous_transportAlong_fromPath_mk {Λ : Type*} [TopologicalSp
         FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (e μ)) := by
   refine ⟨fun μ ↦ transportPath (F μ) (d μ), ?_, fun μ ↦
     transportAlong_fromPath_mk_eq_transportPath (F μ) (d μ)⟩
-  · have hp := HomotopyWith.basepointPath_continuous_family F hF
+  · simp only [transportPath_def]
+    have hp := HomotopyWith.basepointPath_continuous_family F hF
     -- The loops `γ₁ μ` are the ends of the free homotopies.
     have hγ₁ : Continuous fun w : Λ × I ↦ γ₁ w.1 w.2 :=
       (hF.comp (continuous_fst.prodMk ((continuous_const (y := (1 : I))).prodMk

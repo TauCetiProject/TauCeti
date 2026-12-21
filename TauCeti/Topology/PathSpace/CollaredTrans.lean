@@ -332,18 +332,22 @@ theorem collaredTransPath_def (γ₁ : Path a b) (γ₂ : Path b c) :
       collaredTransReparam_zero collaredTransReparam_one).evalAt (γ₁.trans γ₂) :=
   (rfl)
 
+/-- At time `r`, the path `Path.collaredTransPath γ₁ γ₂` is the path at time `r` of the
+straight-line reparametrization homotopy of the concatenation to `Path.collaredTransReparam`. -/
+theorem collaredTransPath_apply_eq_eval (γ₁ : Path a b) (γ₂ : Path b c) (r : unitInterval) :
+    collaredTransPath γ₁ γ₂ r = (Homotopy.reparam (γ₁.trans γ₂) collaredTransReparam
+      continuous_collaredTransReparam collaredTransReparam_zero collaredTransReparam_one).eval r :=
+  -- `evalAt_apply` states its value through `ContinuousMap.id`, so it is used through `show`.
+  (show collaredTransPath γ₁ γ₂ r = _ from ContinuousMap.Homotopy.evalAt_apply _ _ _).trans
+    (reparamHomotopy_apply _ _ _ _ _ _)
+
 /-- At time `r`, the path `Path.collaredTransPath γ₁ γ₂` runs along the concatenation
 reparametrized by the straight line from the identity of `I` to `Path.collaredTransReparam`. -/
 theorem collaredTransPath_apply (γ₁ : Path a b) (γ₂ : Path b c) (r t : unitInterval) :
     collaredTransPath γ₁ γ₂ r t =
       (γ₁.trans γ₂).extend (unitInterval.symm r * t + r * collaredTransReparam t) := by
-  have h : collaredTransPath γ₁ γ₂ r = (Homotopy.reparam (γ₁.trans γ₂) collaredTransReparam
-      continuous_collaredTransReparam collaredTransReparam_zero collaredTransReparam_one).eval r :=
-    -- `evalAt_apply` states its value through `ContinuousMap.id`, so it is used through `show`.
-    (show collaredTransPath γ₁ γ₂ r = _ from ContinuousMap.Homotopy.evalAt_apply _ _ _).trans
-      (reparamHomotopy_apply _ _ _ _ _ _)
+  rw [collaredTransPath_apply_eq_eval]
   -- The loop `(F.eval r) t` of a homotopy `F` is `F (r, t)` by definition.
-  rw [h]
   exact Homotopy.reparam_apply (γ₁.trans γ₂) continuous_collaredTransReparam
     collaredTransReparam_zero collaredTransReparam_one (r, t)
 
@@ -354,8 +358,7 @@ theorem collaredTransPath_apply_of_apply {Z : Type*} [TopologicalSpace Z] (f : Z
     (h₁ : ∀ t, γ₁ t = f (δ₁ t)) (h₂ : ∀ t, γ₂ t = f (δ₂ t)) (r t : unitInterval) :
     collaredTransPath γ₁ γ₂ r t = f (collaredTransPath δ₁ δ₂ r t) := by
   rw [collaredTransPath_apply, collaredTransPath_apply]
-  simp only [extend, ContinuousMap.coe_mk, IccExtend_apply]
-  exact trans_apply_of_apply f h₁ h₂ _
+  exact extend_apply_of_apply f (trans_apply_of_apply f h₁ h₂) _
 
 /-- The class of the straight-line path `Path.collaredTransPath γ₁ γ₂` from the concatenation of
 two paths to their collared concatenation. It is an isomorphism in the fundamental groupoid of the
