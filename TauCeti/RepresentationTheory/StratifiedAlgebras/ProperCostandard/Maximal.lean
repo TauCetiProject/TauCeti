@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Support
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
+public import TauCeti.Algebra.Module.Injective.Envelope.CompositionFactor
 
 /-!
 # Multiplicities above an essential simple socle
 
-Every nonzero submodule contains the essential simple socle. For a finite-length
-submodule, maps killing that socle detect precisely the additional composition factors.
+For any finite-length submodule, maps killing its intersection with the marked image
+detect the additional composition factors. If the image is an essential simple socle,
+every nonzero submodule contains it.
 When the labels form a preorder, the test includes all labels in the same stratum.
 For a partial order and a submodule already supported below or at the given label,
 only the diagonal multiplicity remains to be tested.
@@ -33,26 +34,45 @@ namespace TauCeti.StratifiedAlgebras
 universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w} {L E : I → ModuleCat.{v} R}
-  {ι : ∀ j, L j ⟶ E j} (i : I) (p : Submodule R (E i)) (hp : p ≠ ⊥)
-  [IsNoetherian R p] [IsArtinian R p] [Simple (L i)] (hi : IsInjectiveEnvelope (ι i).hom)
+  {ι : ∀ j, L j ⟶ E j} (i : I) (p : Submodule R (E i))
+  [IsNoetherian R p] [IsArtinian R p]
+
+/-- At every excluded label the multiplicity in a submodule must already occur in
+its intersection with the marked image, viewed as a submodule of `p`. -/
+theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_submoduleOf [LT I]
+    (hL : ∀ j, ¬j < i → Simple (L j))
+    (hι : ∀ j, ¬j < i → IsInjectiveEnvelope (ι j).hom) :
+    p ≤ properCostandardSubmodule ι i ↔ ∀ j, ¬j < i →
+      jordanHolderMultiplicity R p (L j) =
+        jordanHolderMultiplicity R ((LinearMap.range (ι i).hom).submoduleOf p) (L j) := by
+  rw [le_properCostandardSubmodule_iff ι i (fun j hj ↦ (hι j hj).injective_obj) p]
+  refine forall_congr' fun j ↦ imp_congr_right fun hj ↦ ?_
+  have := hL j hj
+  exact (hι j hj).forall_eq_zero_of_submodule_iff_jordanHolderMultiplicity_eq
+    ((LinearMap.range (ι i).hom).submoduleOf p)
+
+variable (hp : p ≠ ⊥) [Simple (L i)] (hi : IsInjectiveEnvelope (ι i).hom)
 
 include hi hp in
-/-- The excluded multiplicities must already be accounted for by the marked submodule. -/
+private theorem jordanHolderMultiplicity_submoduleOf_range_eq (j : I) :
+    jordanHolderMultiplicity R ((LinearMap.range (ι i).hom).submoduleOf p) (L j) =
+      jordanHolderMultiplicity R (L i) (L j) := by
+  have hne : p.subtype ≠ 0 := fun h ↦ hp (by simpa using congrArg LinearMap.range h)
+  have hle := (hi.isEssential_range.range_le_range_of_ne_zero hne).trans_eq p.range_subtype
+  let e := LinearEquiv.ofInjective (ι i).hom hi.injective
+  exact jordanHolderMultiplicity_eq_of_linearEquiv
+    ((Submodule.submoduleOfEquivOfLe hle).trans e.symm) (L j)
+
+include hi hp in
+/-- For a nonzero submodule of an injective envelope, only the marked simple
+contributes at excluded labels. -/
 theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq [LT I]
     (hL : ∀ j, ¬j < i → Simple (L j))
     (hι : ∀ j, ¬j < i → IsInjectiveEnvelope (ι j).hom) :
     p ≤ properCostandardSubmodule ι i ↔ ∀ j, ¬j < i →
       jordanHolderMultiplicity R p (L j) = jordanHolderMultiplicity R (L i) (L j) := by
-  have hne : p.subtype ≠ 0 := fun h ↦ hp (by simpa using congrArg LinearMap.range h)
-  have hle := (hi.isEssential_range.range_le_range_of_ne_zero hne).trans_eq p.range_subtype
-  rw [le_properCostandardSubmodule_iff ι i (fun j hj ↦ (hι j hj).injective_obj) p hle]
-  let e := LinearEquiv.ofInjective (ι i).hom hi.injective
-  let q := (LinearMap.range (ι i).hom).submoduleOf p
-  let a : q ≃ₗ[R] L i := (Submodule.submoduleOfEquivOfLe hle).trans e.symm
-  refine forall_congr' fun j ↦ imp_congr_right fun hj ↦ ?_
-  have := hL j hj
-  refine ((hι j hj).forall_eq_zero_of_submodule_iff_jordanHolderMultiplicity_eq q).trans ?_
-  rw [jordanHolderMultiplicity_eq_of_linearEquiv a (L j)]
+  rw [le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_submoduleOf i p hL hι]
+  simp only [jordanHolderMultiplicity_submoduleOf_range_eq i p hp hi]
 
 include hi hp in
 /-- For distinct representatives at the tested labels, only the diagonal contributes. -/
@@ -76,38 +96,29 @@ include hi hp in
 /-- Inside the ordinary costandard, a partial order leaves only the diagonal test.
 No distinctness of the representatives is required. -/
 theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one [PartialOrder I]
-    (hL : ∀ j, ¬j ≤ i → Simple (L j))
-    (hι : ∀ j, ¬j ≤ i → IsInjectiveEnvelope (ι j).hom)
     (hs : p ≤ LinearMap.range (costandardι E i).hom) :
     p ≤ properCostandardSubmodule ι i ↔ jordanHolderMultiplicity R p (L i) = 1 := by
-  have hsup := (le_range_costandardι_iff_jordanHolderMultiplicity i hL
-    (ι := fun j _ ↦ ι j) hι p).mp hs
-  have hsplit (j : I) (hj : ¬j < i) : j = i ∨ ¬j ≤ i :=
-    or_iff_not_imp_left.mpr fun hne hji ↦ hj (lt_of_le_of_ne hji hne)
-  have h₁ : ∀ j, ¬j < i → Simple (L j) := by
-    intro j hj
-    rcases hsplit j hj with rfl | hn
-    · infer_instance
-    · exact hL j hn
-  have h₂ : ∀ j, ¬j < i → IsInjectiveEnvelope (ι j).hom := by
-    intro j hj
-    rcases hsplit j hj with rfl | hn
-    · exact hi
-    · exact hι j hn
-  rw [le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq i p hp hi h₁ h₂]
-  have hone := jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv
-    (L i) (LinearEquiv.refl R (L i))
+  have := hi.injective_obj
+  let q := (LinearMap.range (ι i).hom).submoduleOf p
+  have hdiag := hi.forall_eq_zero_of_submodule_iff_jordanHolderMultiplicity_eq q
+  rw [jordanHolderMultiplicity_submoduleOf_range_eq i p hp hi i,
+    jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (LinearEquiv.refl R _)]
+    at hdiag
+  rw [← hdiag]
   constructor
-  · exact fun h ↦ (h i (lt_irrefl i)).trans hone
-  intro h j hj
-  rcases hsplit j hj with rfl | hn
-  · exact h.trans hone.symm
-  have hz : jordanHolderMultiplicity R p (L j) = 0 :=
-    by_contra fun hne ↦ hn (hsup j hne)
-  have hempty : IsEmpty (L i ≃ₗ[R] L j) := by
-    refine ⟨fun e ↦ ?_⟩
-    rw [← jordanHolderMultiplicity_congr e, h] at hz
-    exact one_ne_zero hz
-  rw [hz, jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _ hempty]
+  · intro h
+    exact eq_zero_of_le_properCostandardSubmodule ι i h (lt_irrefl i)
+  intro h x hx
+  refine (mem_properCostandardSubmodule_iff ι i x).mpr fun j hj f hf ↦ ?_
+  by_cases hji : j ≤ i
+  · obtain rfl := eq_of_le_of_not_lt hji hj
+    have he : f.hom.comp p.subtype = 0 := by
+      apply h
+      rintro y ⟨z, hz⟩
+      rw [LinearMap.comp_apply, ← hz]
+      exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom hf) z
+    exact DFunLike.congr_fun he (⟨x, hx⟩ : p)
+  · obtain ⟨y, rfl⟩ := hs hx
+    exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (costandardι_comp_eq_zero E i hji f)) y
 
 end TauCeti.StratifiedAlgebras

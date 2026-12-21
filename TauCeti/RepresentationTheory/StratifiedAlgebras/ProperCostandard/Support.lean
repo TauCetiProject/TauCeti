@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Basic
+import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.Algebra.Module.LinearMap.Defs
 
 /-!
 # Strict support of proper costandards
 
-For a submodule containing the given simple, test maps out of that submodule
-instead of the ambient module. Injectivity permits the passage between the tests.
+For any submodule, test maps out of that submodule that vanish on its intersection
+with the marked image. Such maps descend to the image in the ambient quotient,
+where injectivity permits extension to the whole quotient.
 In particular the quotient by the distinguished image is left orthogonal
 to the envelopes outside the strict lower set.
 
@@ -88,28 +90,39 @@ theorem properCostandardLiftOfComp_ι {M S : ModuleCat.{v} R} (u : S ⟶ M)
     properCostandardLiftOfComp ι i u hu g a ha ≫ properCostandardι ι i = g :=
   properCostandardLift_ι _ _ _ _
 
-/-- Among submodules containing the marked image, the proper costandard is the largest
-with strictly lower support modulo that image. -/
+/-- On any submodule of the proper costandard, the intersection with the marked image
+detects maps to each excluded injective. -/
+theorem eq_zero_of_le_properCostandardSubmodule {p : Submodule R (E i)}
+    (h : p ≤ properCostandardSubmodule ι i) {j : I} (hj : ¬j < i) [Injective (E j)]
+    (f : p →ₗ[R] E j) (hf : ∀ x : p, x.val ∈ LinearMap.range (ι i).hom → f x = 0) :
+    f = 0 := by
+  let q := LinearMap.range (ι i).hom
+  let u := q.mkQ.comp p.subtype
+  have hk : LinearMap.ker u.rangeRestrict ≤ LinearMap.ker f := by
+    rw [LinearMap.ker_rangeRestrict, LinearMap.ker_comp, Submodule.ker_mkQ]
+    exact fun x hx ↦ hf x hx
+  let a := LinearMap.liftOfSurjective u.surjective_rangeRestrict ⟨f, hk⟩
+  have inj := Module.injective_module_of_injective_object R (E j)
+  obtain ⟨g, hg⟩ := inj.out (LinearMap.range u).subtype (LinearMap.range u).injective_subtype a
+  rw [properCostandardSubmodule_def] at h
+  refine LinearMap.ext fun x ↦ ?_
+  have hx := h x.property
+  rw [Submodule.mem_comap, Module.mem_cotraceFamily_iff] at hx
+  have hz : g (u x) = 0 := hx ⟨j, hj⟩ g
+  exact (LinearMap.equivOfSurjective_apply u.surjective_rangeRestrict hk (m := x)).symm.trans
+    ((hg (u.rangeRestrict x)).symm.trans hz)
+
+/-- A submodule lies in the proper costandard exactly when the quotient by its
+intersection with the marked image has strictly lower support. -/
 theorem le_properCostandardSubmodule_iff
-    (hE : ∀ j, ¬j < i → Injective (E j)) (p : Submodule R (E i))
-    (hp : LinearMap.range (ι i).hom ≤ p) :
+    (hE : ∀ j, ¬j < i → Injective (E j)) (p : Submodule R (E i)) :
     p ≤ properCostandardSubmodule ι i ↔
       ∀ j, ¬j < i → ∀ f : p →ₗ[R] E j,
         (∀ x : p, x.val ∈ LinearMap.range (ι i).hom → f x = 0) → f = 0 := by
   constructor
-  · intro h j hj f hf
+  · intro h j hj
     have := hE j hj
-    let g : E i ⟶ E j := Injective.factorThru (ModuleCat.ofHom f) (ModuleCat.ofHom p.subtype)
-    have hg (x : p) : g.hom x.val = f x :=
-      DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-        (Injective.comp_factorThru (ModuleCat.ofHom f) (ModuleCat.ofHom p.subtype))) x
-    have hu : ι i ≫ g = 0 := by
-      apply ModuleCat.hom_ext
-      refine LinearMap.ext fun x ↦ ?_
-      have hx := LinearMap.mem_range_self (ι i).hom x
-      exact (hg ⟨_, hp hx⟩).trans (hf _ hx)
-    exact LinearMap.ext fun x ↦ (hg x).symm.trans
-      ((mem_properCostandardSubmodule_iff ι i _).mp (h x.property) j hj g hu)
+    exact eq_zero_of_le_properCostandardSubmodule ι i h hj
   · intro h x hx
     refine (mem_properCostandardSubmodule_iff ι i x).mpr fun j hj f hf ↦ ?_
     have he : f.hom.comp p.subtype = 0 := by

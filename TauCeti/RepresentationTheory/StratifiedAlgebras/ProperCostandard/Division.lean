@@ -12,8 +12,9 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Hom
 # When the costandard is proper
 
 For a partial order the comparison is invertible exactly when the costandard
-has division endomorphisms. For a preorder, maps to costandards at other labels
-in the stratum must also vanish. Neither assertion requires finite length.
+has division endomorphisms. For a preorder, assume that no other label in the
+stratum represents the given simple. Then maps to costandards at those other
+labels must also vanish. Neither assertion requires finite length.
 
 ## References
 
@@ -37,16 +38,17 @@ Only the representatives in the stratum need to be distinguished from the given 
 theorem isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero_and_forall_eq_zero
     [Preorder I]
     (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
-    (ei : IsEssentialMono (ι i)) (hE : ∀ j, ¬j < i → Injective (E j))
+    (ei : IsEssentialMono (ι i)) (hE : ∀ j, j ≤ i → i ≤ j → Injective (E j))
     (hL : ∀ j, j ≤ i → i ≤ j → j ≠ i → Simple (L j))
     (he : ∀ j, j ≤ i → i ≤ j → j ≠ i → IsEssentialMono (ι j))
     (hd : ∀ j, j ≤ i → i ≤ j → Nonempty (L i ≅ L j) → j = i) :
     IsIso (properCostandardToCostandard h) ↔
       (∀ f : costandard E i ⟶ costandard E i, f ≠ 0 → IsIso f) ∧
       ∀ j, j ≤ i → i ≤ j → j ≠ i → ∀ f : costandard E i ⟶ costandard E j, f = 0 := by
-  have := hE i (lt_irrefl i)
-  rw [isIso_properCostandardToCostandard_iff_forall_costandard_hom_eq_zero h hE,
-    ← forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso h ei]
+  have := hE i le_rfl le_rfl
+  rw [isIso_properCostandardToCostandard_iff_forall_eq_zero_of_costandardLift_comp_eq_zero
+      h hE,
+    ← forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso_of_ne_zero h ei]
   constructor
   · intro ht
     refine ⟨ht i le_rfl le_rfl, fun j hji hij hj f ↦ ht j hji hij f ?_⟩
@@ -63,12 +65,15 @@ theorem isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero_and_foral
 /-- For partial orders only the division condition survives. -/
 theorem isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero [PartialOrder I]
     (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
-    (ei : IsEssentialMono (ι i)) (hE : ∀ j, ¬j < i → Injective (E j)) :
+    (ei : IsEssentialMono (ι i)) [Injective (E i)] :
     IsIso (properCostandardToCostandard h) ↔
       ∀ f : costandard E i ⟶ costandard E i, f ≠ 0 → IsIso f := by
-  have := hE i (lt_irrefl i)
-  rw [isIso_properCostandardToCostandard_iff_forall_costandard_hom_eq_zero h hE,
-    ← forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso h ei]
+  have hE (j : I) (hji : j ≤ i) (hij : i ≤ j) : Injective (E j) := by
+    obtain rfl := le_antisymm hji hij
+    infer_instance
+  rw [isIso_properCostandardToCostandard_iff_forall_eq_zero_of_costandardLift_comp_eq_zero
+      h hE,
+    ← forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso_of_ne_zero h ei]
   refine ⟨fun ht ↦ ht i le_rfl le_rfl, ?_⟩
   intro ht j hji hij
   obtain rfl := le_antisymm hji hij
