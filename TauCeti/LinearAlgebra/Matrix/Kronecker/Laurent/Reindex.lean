@@ -147,7 +147,7 @@ theorem laurentFlatten_laurentReindexMatrix_laurentKronecker_laurentReindexMatri
   rw [laurentReindexMatrix_eq_single, laurentReindexMatrix_eq_single,
     laurentReindexMatrix_eq_single,
     laurentKronecker_single_single, add_zero, laurentFlatten_single,
-    Matrix.reindex_finProdFinEquiv_toMatrix_toPEquiv_kronecker]
+    Matrix.reindex_finProdFinEquiv_toMatrix_toPEquiv_kronecker_toMatrix_toPEquiv]
 
 theorem laurentFlatten_single_one_laurentKronecker_single_one [NonAssocSemiring K] (m n : ℕ) :
     laurentFlatten ((Finsupp.single (0 : ℤ) (1 : Matrix (Fin m) (Fin m) K)).laurentKronecker
