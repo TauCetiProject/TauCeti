@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Quiver.Prefunctor
 public import TauCeti.RepresentationTheory.Quiver.Band.Basic
 
 /-!
@@ -49,6 +50,14 @@ def reverse (p : OrientedBand I) : OrientedBand I :=
   ⟨p.base, p.word.reverse, p.isBand.reverse⟩
 
 @[simp]
+theorem reverse_base (p : OrientedBand I) : p.reverse.base = p.base := (rfl)
+
+@[simp]
+theorem reverse_word (p : OrientedBand I) :
+    p.reverse.word =
+      p.word.reverse.cast p.reverse_base.symm p.reverse_base.symm := (rfl)
+
+@[simp]
 theorem reverse_mk {a : Symmetrify Q} (x : Path a a) (h : IsBand I x) :
     reverse (⟨a, x, h⟩ : OrientedBand I) = ⟨a, x.reverse, h.reverse⟩ := (rfl)
 
@@ -68,6 +77,16 @@ theorem reverse_reverse (p : OrientedBand I) : p.reverse.reverse = p := by
 def rotate {a b : Symmetrify Q} (x : Path a b) (y : Path b a)
     (h : IsBand I (x.comp y)) : OrientedBand I :=
   ⟨b, y.comp x, h.rotate (Path.IsRotation.isRotation_iff.mpr ⟨x, y, rfl, rfl⟩)⟩
+
+@[simp]
+theorem rotate_base {a b : Symmetrify Q} (x : Path a b) (y : Path b a)
+    (h : IsBand I (x.comp y)) : (rotate x y h).base = b := (rfl)
+
+@[simp]
+theorem rotate_word {a b : Symmetrify Q} (x : Path a b) (y : Path b a)
+    (h : IsBand I (x.comp y)) :
+    (rotate x y h).word =
+      (y.comp x).cast (rotate_base x y h).symm (rotate_base x y h).symm := (rfl)
 
 theorem rotate_eq {a b : Symmetrify Q} (x : Path a b) (y : Path b a)
     (h : IsBand I (x.comp y)) :

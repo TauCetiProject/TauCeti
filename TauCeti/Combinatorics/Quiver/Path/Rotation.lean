@@ -61,11 +61,18 @@ theorem reverse [HasReverse V] (h : IsRotation x y) : IsRotation x.reverse y.rev
   obtain ⟨p, q, rfl, rfl⟩ := h
   exact ⟨q.reverse, p.reverse, reverse_comp .., reverse_comp ..⟩
 
-/-- Cut a repeated word inside its first copy, or remove that copy and recurse.
-The additional commutation identity records the position of the cut. -/
+/-- Reversing both loops preserves and reflects rotation. -/
+@[simp]
+theorem reverse_iff [HasInvolutiveReverse V] :
+    IsRotation x.reverse y.reverse ↔ IsRotation x y :=
+  ⟨fun h => by simpa only [reverse_reverse] using h.reverse, reverse⟩
+
+/-- If `p.comp q` is a positive power of `r`, then `q.comp p` is the same power of a
+rotation `s` of `r` satisfying `r.comp p = p.comp s`. -/
 private theorem cut_power {r : Path a a} {p : Path a b} {q : Path b a} {n : ℕ}
     (h : p.comp q = r.loopPow (n + 1)) :
     ∃ s : Path b b, IsRotation r s ∧ q.comp p = s.loopPow (n + 1) ∧ r.comp p = p.comp s := by
+  -- Cut inside the first copy or remove that copy and recurse.
   induction n generalizing p with
   | zero =>
     rw [loopPow_one] at h
@@ -118,5 +125,11 @@ theorem IsPrimitiveLoop.reverse [HasInvolutiveReverse V] {x : Path a a}
   intro r n he
   apply hx r.reverse n
   simpa only [reverse_reverse, reverse_loopPow] using congrArg Path.reverse he
+
+/-- Reversal preserves and reflects primitivity. -/
+@[simp]
+theorem isPrimitiveLoop_reverse_iff [HasInvolutiveReverse V] {x : Path a a} :
+    IsPrimitiveLoop x.reverse ↔ IsPrimitiveLoop x :=
+  ⟨fun h => by simpa only [reverse_reverse] using h.reverse, IsPrimitiveLoop.reverse⟩
 
 end Quiver.Path

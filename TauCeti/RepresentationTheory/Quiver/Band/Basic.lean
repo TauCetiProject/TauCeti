@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Quiver.Path.Rotation
-public import TauCeti.RepresentationTheory.Quiver.Band.Admissible
-public import TauCeti.RepresentationTheory.Quiver.Band.Square
+public import TauCeti.RepresentationTheory.Quiver.String.Periodic
 
 /-!
 # Band words
@@ -31,14 +29,6 @@ section Semiring
 
 variable {k : Type w} [Semiring k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
   {I : Ideal (pathAlgebra k Q)} {a b : Symmetrify Q} {p : Path a a} {q : Path b b}
-
-/-- The periodic string condition is independent of the chosen cut. -/
-theorem IsString.loopPow_rotate (h : ∀ n, IsString I (p.loopPow n))
-    (hr : p.IsRotation q) (n : ℕ) : IsString I (q.loopPow n) := by
-  obtain ⟨x, y, rfl, rfl⟩ := Path.IsRotation.isRotation_iff.mp hr
-  have hs := h (n + 1)
-  rw [Path.loopPow_rotate_succ] at hs
-  exact hs.suffix.prefix
 
 /-- A based band word before taking rotations and formal inverses. -/
 structure IsBand (I : Ideal (pathAlgebra k Q)) {a : Symmetrify Q} (p : Path a a) : Prop where
@@ -68,29 +58,26 @@ theorem reverse_iff : IsBand I p.reverse ↔ IsBand I p :=
 
 end IsBand
 
+/-- The square test for band words. The empty word fails the primitivity test. -/
+theorem isBand_iff_of_exists_ofPath_mem
+    (hI : ∃ N, ∀ x : Quiver.TotalPath Q, N ≤ x.2.2.length → ofPath x ∈ I) :
+    IsBand I p ↔ p.IsPrimitiveLoop ∧ IsString I (p.comp p) ∧
+      (¬ ∃ q : Path (V := Q) a a, Symmetrify.of.mapPath q = p) ∧
+      (¬ ∃ q : Path (V := Q) a a, (Symmetrify.of.mapPath q).reverse = p) :=
+  ⟨fun h => ⟨h.primitive,
+    (isString_loopPow_iff_of_exists_ofPath_mem hI h.length_ne_zero).mp h.powers⟩,
+    fun ⟨hp, hs, hd, hi⟩ => ⟨hp, hs.loopPow_of_square hd hi⟩⟩
+
 end Semiring
 
 variable {k : Type w} [CommSemiring k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
   {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] {a : Symmetrify Q} {p : Path a a}
-
-/-- For a nonempty closed word, all powers are strings precisely when the square
-is a string and the word is neither wholly direct nor wholly inverse. -/
-theorem isString_loopPow_iff (hI : IsAdmissibleIdeal I) (hp : p.length ≠ 0) :
-    (∀ n, IsString I (p.loopPow n)) ↔ IsString I (p.comp p) ∧
-      (¬ ∃ q : Path (V := Q) a a, Symmetrify.of.mapPath q = p) ∧
-      (¬ ∃ q : Path (V := Q) a a, (Symmetrify.of.mapPath q).reverse = p) := by
-  refine ⟨fun h => ⟨?_, IsString.not_direct_of_loopPow hI hp h,
-    IsString.not_inverse_of_loopPow hI hp h⟩, fun ⟨hs, hd, hi⟩ => hs.loopPow_of_square hd hi⟩
-  have hs := h (1 + 1)
-  rw [Path.loopPow_succ, Path.loopPow_one] at hs
-  exact hs
 
 /-- The square test for band words. The empty word fails the primitivity test. -/
 theorem isBand_iff (hI : IsAdmissibleIdeal I) :
     IsBand I p ↔ p.IsPrimitiveLoop ∧ IsString I (p.comp p) ∧
       (¬ ∃ q : Path (V := Q) a a, Symmetrify.of.mapPath q = p) ∧
       (¬ ∃ q : Path (V := Q) a a, (Symmetrify.of.mapPath q).reverse = p) :=
-  ⟨fun h => ⟨h.primitive, (isString_loopPow_iff hI h.length_ne_zero).mp h.powers⟩,
-    fun ⟨hp, hs, hd, hi⟩ => ⟨hp, hs.loopPow_of_square hd hi⟩⟩
+  isBand_iff_of_exists_ofPath_mem hI.exists_ofPath_mem
 
 end TauCeti.PathAlgebra
