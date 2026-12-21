@@ -375,9 +375,7 @@ theorem zeroTerm_of_isEmpty [IsEmpty n₀] (hθ₀ : θ₀ ≠ 0) :
       ((θ₀ (W.dataVacuum s₀))⁻¹ • D.kMean W μ hθ).smulRight (W.dataVacuum s₀) := by
   -- On the zero space every vector is `v 0 • vac`, so `θ₀ v = v 0 · θ₀(vac)` with `θ₀(vac) ≠ 0`.
   have hv (v : W.spaceOfData s₀) : v = v 0 • W.dataVacuum s₀ := by
-    ext x
-    rw [Subsingleton.elim x 0, ReproducingModel.smul_apply, dataVacuum_eq, vacuum_apply_zero,
-      mul_one]
+    rw [dataVacuum_eq, ← eq_apply_zero_smul_vacuum]
   have hθv (v : W.spaceOfData s₀) : θ₀ v = v 0 * θ₀ (W.dataVacuum s₀) := by
     conv_lhs => rw [hv v]
     rw [map_smul, smul_eq_mul]
