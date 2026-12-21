@@ -151,7 +151,7 @@ theorem relativeCharge_tubeNormalDisc_eq_singularKronecker (hΦ : Injective Φ)
       simp only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
         ContinuousLinearEquiv.complZeroPairIso_hom_fst_apply, fiberThomPairMap_fst_apply,
         tubePairMap_fst, TopPair.ofSubsetMap_fst_apply]
-      exact (tubeHom_apply (B := S) ℂ N (X := Y) (Φ := Φ) _).trans rfl)
+      simp [g, tubeHom_apply (B := S) ℂ N (X := Y) (Φ := Φ)])
   rw [hpair]
   exact relativeCharge_comp_coe_eq_singularKronecker a g hg
     ⟨x, by simp [g, ← hΦf, zeroSection]⟩ _
@@ -312,7 +312,8 @@ theorem relativeCharge_tubeNormalDisc_eq_of_continuous (hΦ : Injective Φ)
       map_one_left := fun _ ↦ rfl }
   -- The homotopy at time `t` is a normal disc at `p t`, which meets the core at its centre.
   refine relativeCharge_eq_of_homotopy_of_mem_iff a F (fun t z ↦ ?_) _ _
-  rw [show F (t, z) = Φ.tubeNormalDisc (p t) (ψ t) z from rfl, ← mem_preimage,
+  rw [show F (t, z) = Φ.tubeNormalDisc (p t) (ψ t) z from
+      (ContinuousMap.tubeNormalDisc_apply _ _ _).symm, ← mem_preimage,
     preimage_tubeNormalDisc_range hΦ hΦf, mem_singleton_iff]
 
 /-- **The Thom class detects the orientation of a frame.** A frame of the fibre over `x` carries the
@@ -415,13 +416,10 @@ theorem preimage_tubeNormalDisc_iUnion_range (hΦ : ∀ i, Injective (Φ i))
     (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
     (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (range (f j))) (i : ι) (x : S i)
     (φ : ℂ ≃L[ℝ] N i x) :
-    (Φ i).tubeNormalDisc x φ ⁻¹' ⋃ j, range (f j) = {0} := by
-  rw [preimage_iUnion, ← preimage_tubeNormalDisc_range (hΦ i) (hΦf i) x φ]
-  refine subset_antisymm (iUnion_subset fun j ↦ ?_) (subset_iUnion_of_subset i subset_rfl)
-  rcases eq_or_ne i j with rfl | hij
-  · exact subset_rfl
-  · rintro z hz
-    exact ((hd hij).ne_of_mem (mem_range_self _) hz rfl).elim
+    (Φ i).tubeNormalDisc x φ ⁻¹' ⋃ j, range (f j) = {0} :=
+  -- The normal disc of the tube `i` lies in its image, which misses the core of the tube `j`.
+  preimage_iUnion_eq_singleton_zero_of_ne (preimage_tubeNormalDisc_range (hΦ i) (hΦf i) x φ)
+    fun _ hji _ hz ↦ (hd hji.symm).ne_of_mem (mem_range_self _) hz rfl
 
 /-- A normal disc of one of a family of tubes, the image of each tube missing the cores of the
 others, meets the union of their cores in a compact set. -/

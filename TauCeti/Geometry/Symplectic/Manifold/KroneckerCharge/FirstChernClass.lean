@@ -10,16 +10,19 @@ public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.FramedTube
 public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.Tube
 
 /-!
-# The first Chern class of a line from the winding numbers of a section around framed tubes
+# The first Chern class of a line from the winding numbers of a section around the cores of tubes
 
-Let `E → Y` be a complex line bundle over a Hausdorff space, and let `s` be a continuous section of
-`E` vanishing nowhere off the union `Z = ⋃ i, f i (S i)` of the cores of finitely many framed tubes
-`τ i : S i × ℂ → Y` (`TauCeti.IsFramedTube`), around compact path-connected cores, the image of each
-tube missing the cores of the others. The **winding number** of `s` around the core `f i (S i)` is
-the zero charge of `s` on a normal disc `z ↦ τ i (x, z)` of the tube
-(`ContinuousMap.sectionZeroCharge`, `TauCeti.IsFramedTube.normalDisc`): the local degree of `s` at
-the centre of the disc, its only zero there, read in a frame of `E` along the disc. It does not
-depend on the point `x` of the core (`TauCeti.sectionZeroCharge_normalDisc_eq`). This file shows
+This file treats two kinds of tubes: framed tubes first, and then tubes on oriented plane bundles,
+whose normal bundles need not be trivial (see **Tubes on oriented plane bundles** below).
+
+In the framed setting, let `E → Y` be a complex line bundle over a Hausdorff space, and let `s` be a
+continuous section of `E` vanishing nowhere off the union `Z = ⋃ i, f i (S i)` of the cores of
+finitely many framed tubes `τ i : S i × ℂ → Y` (`TauCeti.IsFramedTube`), around compact
+path-connected cores, the image of each tube missing the cores of the others. The **winding number**
+of `s` around the core `f i (S i)` is the zero charge of `s` on a normal disc `z ↦ τ i (x, z)` of
+the tube (`ContinuousMap.sectionZeroCharge`, `TauCeti.IsFramedTube.normalDisc`): the local degree of
+`s` at the centre of the disc, its only zero there, read in a frame of `E` along the disc. It does
+not depend on the point `x` of the core (`TauCeti.sectionZeroCharge_normalDisc_eq`). This file shows
 that these winding numbers determine `c₁(E)`:
 
 `c₁(E) = ∑ i, wᵢ • c_(τ i)^* θ`,   `wᵢ` the winding number of `s` around `f i (S i)`

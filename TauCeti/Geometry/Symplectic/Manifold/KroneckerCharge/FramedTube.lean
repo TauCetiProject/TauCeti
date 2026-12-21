@@ -289,15 +289,10 @@ variable {Y : Type} [TopologicalSpace Y] {ι : Type*} {S : ι → Type} [∀ i, 
 the others, meets the union of their cores exactly at its centre. -/
 theorem preimage_normalDisc_iUnion_range (h : ∀ i, IsFramedTube (f i) (τ i))
     (hd : Pairwise fun i j ↦ Disjoint (range (τ i)) (range (f j))) (i : ι) (x : S i) :
-    (h i).normalDisc x ⁻¹' ⋃ j, range (f j) = {0} := by
-  rw [preimage_iUnion, ← (h i).preimage_normalDisc_range x]
-  refine subset_antisymm (iUnion_subset fun j ↦ ?_) (subset_iUnion_of_subset i subset_rfl)
-  obtain rfl | hji := eq_or_ne j i
-  · exact subset_rfl
+    (h i).normalDisc x ⁻¹' ⋃ j, range (f j) = {0} :=
   -- The normal disc of the tube `i` lies in its image, which misses the core of the tube `j`.
-  rintro z ⟨y, hy⟩
-  exact ((hd hji.symm).ne_of_mem ⟨(x, (z : ℂ)), rfl⟩ ⟨y, rfl⟩
-    (((h i).normalDisc_apply x z).symm.trans hy.symm)).elim
+  preimage_iUnion_eq_singleton_zero_of_ne ((h i).preimage_normalDisc_range x) fun _ hji z hz ↦
+    (hd hji.symm).ne_of_mem ⟨(x, (z : ℂ)), rfl⟩ hz ((h i).normalDisc_apply x z).symm
 
 /-- A normal disc of one of a family of framed tubes, the image of each tube missing the cores of
 the others, meets the union of their cores in a compact set. -/

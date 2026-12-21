@@ -423,6 +423,16 @@ theorem relativeCharge_eq_of_homotopy_of_mem_iff {σ₀ σ₁ : C(𝔻, Y)} (F :
 
 end Laws
 
+/-- A disc meeting `Z i` exactly at its centre and missing every `Z j` with `j ≠ i` meets the
+union of the `Z j` exactly at its centre. -/
+theorem preimage_iUnion_eq_singleton_zero_of_ne {ι : Type*} {Z : ι → Set Y} {σ : C(𝔻, Y)}
+    {i : ι} (h : σ ⁻¹' Z i = {0}) (hσ : ∀ j ≠ i, ∀ z, σ z ∉ Z j) : σ ⁻¹' ⋃ j, Z j = {0} := by
+  rw [preimage_iUnion, ← h]
+  refine subset_antisymm (iUnion_subset fun j ↦ ?_) (subset_iUnion_of_subset i subset_rfl)
+  obtain rfl | hji := eq_or_ne j i
+  · exact subset_rfl
+  · exact fun z hz ↦ (hσ j hji z hz).elim
+
 /-- **Classes supported on separate sets.** Let `c j ∈ H²(Y, Y ∖ Z j; ℤ)` be finitely many classes
 and `σ` a disc missing every `Z j` with `j ≠ i`. On `σ`, the sum of the images of the `c j` in
 `H²(Y, Y ∖ ⋃ j, Z j; ℤ)` has the charge of `c i`. -/
