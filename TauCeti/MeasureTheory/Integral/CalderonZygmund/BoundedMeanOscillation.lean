@@ -54,12 +54,17 @@ it is given by the kernel, and for `x, x' ∈ Q` every point `y` with `f₂ y �
 `‖T f₂ x - T f₂ x'‖ ≤ B ‖f‖_∞` (`TauCeti.enorm_integral_sub_integral_le_of_hormander`): `T f₂` is
 nearly constant on `Q`. Comparing `T f` with the constant `T f₂ x'` bounds its mean oscillation,
 and replacing the constant by the average costs a factor `2`
-(`TauCeti.setLAverage_enorm_sub_setAverage_le`).
+(`TauCeti.setLAverage_enorm_sub_setAverage_le`). These last two steps only use that `T f` stays
+within `B ‖f‖_∞` of `T f₁` plus a constant on `Q`
+(`ContinuousLinearMap.setLAverage_enorm_sub_setAverage_le_of_enorm_sub_apply_sub_le`).
 
 ## Main declarations
 
 * `TauCeti.enorm_integral_sub_integral_le_of_hormander`: a bounded function vanishing near `x'`
   has kernel integrals at `x` and `x'` that differ by at most `B ‖b‖_∞`.
+* `ContinuousLinearMap.setLAverage_enorm_sub_setAverage_le_of_enorm_sub_apply_sub_le`: the
+  comparison step, for any function within `B ‖f‖_∞` of `T f₁` plus a constant on a set, where
+  `f₁` is `f` cut off to a set of comparable measure.
 * `ContinuousLinearMap.setLAverage_enorm_sub_setAverage_le_of_hormander_of_measure_closedBall_le`:
   the mean oscillation of `T f` on a ball, in a metric measure space with a doubling bound for
   that ball.
@@ -133,6 +138,54 @@ namespace ContinuousLinearMap
 
 open MeasureTheory Metric Set TauCeti
 open scoped ENNReal
+
+section LocalPart
+
+variable {X 𝕜 𝕜' E F : Type*} [MeasurableSpace X] {μ : Measure X} [NontriviallyNormedField 𝕜]
+  [NontriviallyNormedField 𝕜'] {σ : 𝕜 →+* 𝕜'} [RingHomIsometric σ] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜' F] [NormedSpace ℝ F] [CompleteSpace F]
+
+/-- **Mean oscillation from a local part and a nearly constant far part.** Let `T` be a bounded
+(semi)linear operator on `L²(μ)`, let `μ t ≤ D μ s`, and let `f' ∈ L²` agree almost everywhere
+with `f` cut off to `t`. If `g` is integrable on `s` and, almost everywhere on `s`, stays within
+`B ‖f‖_∞` of `T f' + a` for a constant `a`, then the mean oscillation of `g` on `s` is at most
+`2 (√D ‖T‖ + B) ‖f‖_∞`: the local part `T f'` contributes `√D ‖T‖ ‖f‖_∞` on average by the `L²`
+bound, and replacing `a` by the average of `g` costs a factor `2`. -/
+theorem setLAverage_enorm_sub_setAverage_le_of_enorm_sub_apply_sub_le
+    (T : Lp E 2 μ →SL[σ] Lp F 2 μ) {f : X → E} {f' : Lp E 2 μ} {s t : Set X} {D : ℝ≥0∞}
+    (hf' : f' =ᵐ[μ] t.indicator f) (hD : μ t ≤ D * μ s) {g : X → F} (hg : IntegrableOn g s μ)
+    {a : F} {B : ℝ≥0∞} (ha : ∀ᵐ x ∂μ.restrict s, ‖g x - T f' x - a‖ₑ ≤ B * eLpNorm f ∞ μ) :
+    ⨍⁻ x in s, ‖g x - ⨍ z in s, g z ∂μ‖ₑ ∂μ ≤
+      2 * (D ^ (2⁻¹ : ℝ) * ‖T‖ₑ + B) * eLpNorm f ∞ μ := by
+  set M := eLpNorm f ∞ μ
+  -- A set of measure `0` or `∞` has mean oscillation `0`.
+  rcases eq_or_ne (μ s) 0 with h0 | h0
+  · simp [Measure.restrict_eq_zero.2 h0]
+  rcases eq_or_ne (μ s) ∞ with htop | htop
+  · simp [setLAverage_eq, htop]
+  -- The local part is controlled by the `L²` bound.
+  have hloc : ∫⁻ x in s, ‖T f' x‖ₑ ∂μ ≤ D ^ (2⁻¹ : ℝ) * ‖T‖ₑ * M * μ s := by
+    refine (T.setLIntegral_enorm_apply_le_of_ae_eq_indicator_of_measure_le hf' hD).trans ?_
+    rw [ENNReal.toReal_ofNat]
+    gcongr
+    exact eLpNorm_mono_measure _ Measure.restrict_le_self
+  have hconst : ⨍⁻ x in s, ‖g x - a‖ₑ ∂μ ≤ (D ^ (2⁻¹ : ℝ) * ‖T‖ₑ + B) * M := by
+    rw [setLAverage_eq, ENNReal.div_le_iff h0 htop]
+    calc ∫⁻ x in s, ‖g x - a‖ₑ ∂μ
+        ≤ ∫⁻ x in s, (‖T f' x‖ₑ + B * M) ∂μ := by
+          refine lintegral_mono_ae ?_
+          filter_upwards [ha] with x hx
+          rw [show g x - a = T f' x + (g x - T f' x - a) by abel]
+          exact (eNorm_add_le _ _).trans (by gcongr)
+      _ = ∫⁻ x in s, ‖T f' x‖ₑ ∂μ + B * M * μ s := by
+          rw [lintegral_add_right _ measurable_const, setLIntegral_const]
+      _ ≤ D ^ (2⁻¹ : ℝ) * ‖T‖ₑ * M * μ s + B * M * μ s := by gcongr
+      _ = (D ^ (2⁻¹ : ℝ) * ‖T‖ₑ + B) * M * μ s := by ring
+  calc ⨍⁻ x in s, ‖g x - ⨍ z in s, g z ∂μ‖ₑ ∂μ
+      ≤ 2 * ⨍⁻ x in s, ‖g x - a‖ₑ ∂μ := setLAverage_enorm_sub_setAverage_le hg a
+    _ ≤ _ := by rw [mul_assoc]; gcongr
+
+end LocalPart
 
 section Doubling
 
@@ -212,32 +265,12 @@ theorem setLAverage_enorm_sub_setAverage_le_of_hormander_of_measure_closedBall_l
   have hvan : ∀ᵐ y ∂μ, y ∈ closedBall c (5 * r) → f₂ y = 0 := by
     filter_upwards [hf₂] with y h hy using by rw [h, indicator_of_notMem (notMem_compl_iff.2 hy)]
   obtain ⟨a, ha⟩ := exists_ae_enorm_apply_sub_le_of_hormander T hK hB hrep hM₂ hr hvan h0
-  have hloc : ∫⁻ x in closedBall c r, ‖T (f - f₂) x‖ₑ ∂μ ≤
-      D ^ (2⁻¹ : ℝ) * ‖T‖ₑ * M * μ (closedBall c r) := by
-    refine (T.setLIntegral_enorm_apply_le_of_ae_eq_indicator_of_measure_le hf₁ hD).trans ?_
-    rw [ENNReal.toReal_ofNat]
-    gcongr
-    exact eLpNorm_mono_measure _ Measure.restrict_le_self
-  -- Comparing `T f = T f₁ + T f₂` with the constant `a` bounds its mean oscillation.
-  have hconst : ⨍⁻ x in closedBall c r, ‖T f x - a‖ₑ ∂μ ≤ (D ^ (2⁻¹ : ℝ) * ‖T‖ₑ + B) * M := by
-    rw [setLAverage_eq, ENNReal.div_le_iff h0 htop]
-    calc ∫⁻ x in closedBall c r, ‖T f x - a‖ₑ ∂μ
-        ≤ ∫⁻ x in closedBall c r, (‖T (f - f₂) x‖ₑ + B * M) ∂μ := by
-          refine lintegral_mono_ae ?_
-          filter_upwards [ae_restrict_of_ae hTf, ha] with x h1 h2
-          rw [h1, Pi.add_apply, add_sub_assoc]
-          exact (eNorm_add_le _ _).trans (by gcongr)
-      _ = ∫⁻ x in closedBall c r, ‖T (f - f₂) x‖ₑ ∂μ + B * M * μ (closedBall c r) := by
-          rw [lintegral_add_right _ measurable_const, setLIntegral_const]
-      _ ≤ D ^ (2⁻¹ : ℝ) * ‖T‖ₑ * M * μ (closedBall c r) + B * M * μ (closedBall c r) := by
-          gcongr
-      _ = (D ^ (2⁻¹ : ℝ) * ‖T‖ₑ + B) * M * μ (closedBall c r) := by ring
   have hint : IntegrableOn (T f) (closedBall c r) μ :=
     have := isFiniteMeasure_restrict.2 htop; ((Lp.memLp (T f)).restrict _).integrable one_le_two
-  calc ⨍⁻ x in closedBall c r, ‖T f x - ⨍ z in closedBall c r, T f z ∂μ‖ₑ ∂μ
-      ≤ 2 * ⨍⁻ x in closedBall c r, ‖T f x - a‖ₑ ∂μ :=
-        setLAverage_enorm_sub_setAverage_le hint _
-    _ ≤ _ := by rw [mul_assoc]; gcongr
+  -- `T f = T f₁ + T f₂` stays within `B M` of `T f₁ + a`.
+  refine T.setLAverage_enorm_sub_setAverage_le_of_enorm_sub_apply_sub_le (a := a) hf₁ hD hint ?_
+  filter_upwards [ae_restrict_of_ae hTf, ha] with x h1 h2
+  rwa [h1, Pi.add_apply, add_sub_cancel_left]
 
 end Doubling
 

@@ -547,7 +547,7 @@ theorem signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff :
   refine (signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalDefect hf₀ hf₁
     hf₂).trans (forall₃_congr fun p q r ↦ ?_)
   rw [← finsuppTensorFinsupp'_signedMorseDiagonalMap_signedMorseBoundary_single_apply_sub hf₀ hf₁
-      hf₂, LinearMap.add_apply, map_add, Finsupp.add_apply,
+      hf₂, LinearMap.add_apply, map_add, add_apply,
     finsuppTensorFinsupp'_signedMorseDiagonalMap_signedMorseBoundary_single_apply h₀ hf₀ hf₁ hf₂ hS,
     finsuppTensorFinsupp'_rTensor_signedMorseBoundary_signedMorseDiagonalMap_single_apply h₁ hf₁ hf₂
       hS,

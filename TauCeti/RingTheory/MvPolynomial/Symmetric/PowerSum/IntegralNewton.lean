@@ -15,7 +15,7 @@ import Mathlib.Tactic.Ring
 `integralNewtonPolynomial j m` is the integral recurrence
 `P₀,ₘ = 1`, `Pⱼ₊₁,ₘ = Xₘ Pⱼ,₁ - j Pⱼ,ₘ₊₁`.
 At power sums, `Pⱼ,₁` evaluates to `j!` times the elementary symmetric function.
-Unlike `esymmPsumPoly`, this family uses no division and is defined over every commutative ring;
+Unlike `esymmPsumPoly`, this family uses no division and is meaningful over every commutative ring;
 the extra index supports the geometric-power evaluations in
 `TauCeti.RingTheory.TraceFunctional.Newton`. This family recovers factorially scaled elementary
 symmetric functions from power sums, whereas `newtonMvPolynomial` expresses power sums in

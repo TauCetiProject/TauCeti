@@ -32,13 +32,13 @@ polynomials with the character table of `Sₙ` as the matrix of coefficients,
 and on its inverse `∑_{π ∈ Sₙ} χ^μ(π) · p_{ρ(π)} = n! · s_μ`. Both are proved here, in any finite
 alphabet and over any commutative ring, through the monomial symmetric polynomials `m_ν`. The
 power sums expand as `p_ρ = ∑_ν ψ^ν(ρ) m_ν` with the permutation characters `ψ^ν` as coefficients
-(`TauCeti.psumPart_eq_sum_card_fixedPoints_smul_msymm`), and the Schur polynomials as
+(`TauCeti.psumPart_eq_sum_character_smul_msymm`), and the Schur polynomials as
 `s_λ = ∑_ν K_{λν} m_ν` with the Kostka numbers (`TauCeti.schurPoly_eq_sum_kostkaNumber_smul_msymm`).
 Young's rule `ψ^ν = ∑_λ K_{λν} χ^λ`
 (`TauCeti.char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar`) converts the first expansion
 into the second, which is Frobenius's formula; its character-pairing form
 `∑_π χ^μ(π) ψ^ν(π) = n! K_{μν}` (`TauCeti.sum_spechtChar_mul_char_permutationModule`) gives the
-inverse directly, without passing through the orthogonality relations.
+inverse directly.
 
 ## Main definitions
 
@@ -146,29 +146,6 @@ open Equiv MvPolynomial
 
 variable (R : Type*) [CommRing R]
 
-/-- Young's rule on the fixed-tabloid counts, over `ℤ`: the number of `ν`-tabloids fixed by `π` is
-`∑_λ K_{λν} χ^λ(π)`. -/
-private theorem card_fixedPoints_eq_sum_kostkaNumber_mul_spechtChar (ν : n.Partition)
-    (π : Perm (Fin n)) :
-    (Nat.card {q : Perm (Fin n) ⧸ youngSubgroup ν // π • q = q} : ℤ) =
-      ∑ l : n.Partition, (kostkaNumber l ν : ℤ) * spechtChar l π := by
-  have h := char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar ν π
-  rw [char_permutationModule] at h
-  exact_mod_cast h
-
-/-- Young's rule as a character pairing, over `ℤ` and with the permutation character written as
-the fixed-tabloid count: `∑_π χ^λ(π) ψ^ν(π) = n! K_{λν}`. -/
-private theorem sum_spechtChar_mul_card_fixedPoints (l ν : n.Partition) :
-    ∑ π : Perm (Fin n),
-        spechtChar l π * (Nat.card {q : Perm (Fin n) ⧸ youngSubgroup ν // π • q = q} : ℤ) =
-      n.factorial * kostkaNumber l ν := by
-  have h : ∑ π : Perm (Fin n), (spechtChar l π : ℚ) *
-      (Nat.card {q : Perm (Fin n) ⧸ youngSubgroup ν // π • q = q} : ℚ) =
-      n.factorial * kostkaNumber l ν := by
-    rw [← sum_spechtChar_mul_char_permutationModule]
-    exact Finset.sum_congr rfl fun π _ => by rw [char_permutationModule]
-  exact_mod_cast h
-
 /-- **Frobenius's formula**: the power-sum product of a partition `ρ` of `n` expands in the Schur
 polynomials as `p_ρ = ∑_{λ ⊢ n} χ^λ(ρ) s_λ`, the coefficients being the column of `ρ` in the
 character table of `Sₙ`. This holds in every finite alphabet and over every commutative ring; the
@@ -179,15 +156,14 @@ theorem psumPart_eq_sum_spechtCharValue_smul_schurPoly (ρ : n.Partition) :
   have hχ (l : n.Partition) : spechtCharValue l ρ = spechtChar l π :=
     spechtCharValue_eq_spechtChar l ρ hπ
   classical
-  simp_rw [psumPart_eq_sum_card_fixedPoints_smul_msymm R hπ, hχ,
-    schurPoly_eq_sum_kostkaNumber_smul_msymm, Finset.smul_sum, ← smul_assoc]
+  rw [psumPart_eq_sum_character_smul_msymm R hπ]
+  conv_lhs =>
+    enter [2, ν]
+    rw [char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar, Finset.sum_smul]
+  simp_rw [hχ, schurPoly_eq_sum_kostkaNumber_smul_msymm, Finset.smul_sum, ← smul_assoc,
+    zsmul_eq_mul]
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun ν _ => ?_
-  rw [← Finset.sum_smul]
-  congr 1
-  have h := congrArg (Int.cast : ℤ → R) (card_fixedPoints_eq_sum_kostkaNumber_mul_spechtChar ν π)
-  push_cast at h
-  simp_rw [h, zsmul_eq_mul, mul_comm]
+  simp only [mul_comm]
 
 /-- **The inverse of Frobenius's formula**: weighting the power-sum products over the cycle types by
 a Specht character recovers the Schur polynomial, `∑_{π ∈ Sₙ} χ^μ(π) p_{ρ(π)} = n! s_μ`. Over a
@@ -196,19 +172,16 @@ theorem sum_spechtChar_smul_psumPart (μ : n.Partition) :
     ∑ π : Perm (Fin n), spechtChar μ π • psumPart σ R π.partition =
       n.factorial • schurPoly σ R μ := by
   classical
-  have hp (π : Perm (Fin n)) : psumPart σ R π.partition =
-      psumPart σ R ((partitionEquivConjClasses n).symm (ConjClasses.mk π)) :=
-    (psumPart_eq_psumPart_partition R ((partitionEquivConjClasses n).apply_symm_apply _).symm).symm
-  have hm (π : Perm (Fin n)) := psumPart_eq_sum_card_fixedPoints_smul_msymm (σ := σ) R
+  have hπ (π : Perm (Fin n)) :=
     ((partitionEquivConjClasses n).apply_symm_apply (ConjClasses.mk π)).symm
-  simp_rw [hp, hm, schurPoly_eq_sum_kostkaNumber_smul_msymm, Finset.smul_sum, ← smul_assoc]
+  simp_rw [← psumPart_eq_psumPart_partition R (hπ _), psumPart_eq_sum_character_smul_msymm R (hπ _),
+    schurPoly_eq_sum_kostkaNumber_smul_msymm, Finset.smul_sum, ← smul_assoc, zsmul_eq_mul,
+    nsmul_eq_mul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun ν _ => ?_
   rw [← Finset.sum_smul]
   congr 1
-  have h := congrArg (Int.cast : ℤ → R) (sum_spechtChar_mul_card_fixedPoints μ ν)
-  push_cast at h
-  simp_rw [zsmul_eq_mul, nsmul_eq_mul, h]
+  exact sum_spechtChar_mul_char_permutationModule μ ν
 
 end Formula
 
@@ -319,7 +292,7 @@ theorem hallInner_frobeniusCharacteristic (h : n ≤ Fintype.card σ)
     rw [← hν, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, frobeniusCharacteristic,
       Module.Basis.equiv_apply, Module.Basis.equiv_apply, hallInner_schurPolyBasis,
       Finsupp.single_apply]
-    exact if_congr ((partitionEquivSchurIndex σ n h).injective.eq_iff.trans eq_comm) rfl rfl
+    exact if_congr ((partitionEquivSchurIndex σ n h).injective.eq_iff) rfl rfl
   exact congr($key f g)
 
 end HallInner

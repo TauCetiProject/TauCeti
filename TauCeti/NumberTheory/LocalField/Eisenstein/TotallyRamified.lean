@@ -11,6 +11,7 @@ import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.LocalField.Monogenic
 import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 import TauCeti.RingTheory.Polynomial.Eisenstein.Minpoly
+import TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified
 
 /-!
 # Totally ramified extensions of local fields are Eisenstein
@@ -65,55 +66,9 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 uniformizer of `L` as a root is Eisenstein at the maximal ideal of `𝒪[K]`. -/
 theorem isEisensteinAt_of_isRoot_of_irreducible {g : 𝒪[K][X]} (hg : g.leadingCoeff ∉ 𝓂[K])
     (hdeg : g.natDegree = ramificationIndex K L) {ϖ : 𝒪[L]} (hϖ : Irreducible ϖ)
-    (hroot : (g.map (algebraMap 𝒪[K] 𝒪[L])).IsRoot ϖ) : g.IsEisensteinAt 𝓂[K] := by
-  set n := g.natDegree
-  let c : Fin n → 𝒪[K] := fun i ↦ g.coeff i
-  have hn : 0 < n := hdeg ▸ ramificationIndex_pos
-  -- The root equation, as `∑_{i < n} c_i ϖ ^ i = -u ϖ ^ n` with `u` the leading coefficient.
-  have hsum : ∑ i, algebraMap 𝒪[K] 𝒪[L] (c i) * ϖ ^ (i : ℕ) =
-      -(algebraMap 𝒪[K] 𝒪[L] g.leadingCoeff * ϖ ^ n) := by
-    have h0 : eval₂ (algebraMap 𝒪[K] 𝒪[L]) ϖ g = 0 := by
-      rwa [IsRoot, eval_map] at hroot
-    rw [eval₂_eq_sum_range, Finset.sum_range_succ, coeff_natDegree] at h0
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦ algebraMap 𝒪[K] 𝒪[L] (g.coeff i) * ϖ ^ i)]
-    linear_combination h0
-  -- Hence the least term valuation `e v_K(c_i) + i` is `v_L(u ϖ ^ n) = e`.
-  set e := ramificationIndex K L
-  have hval : ⨅ i, e • IsDiscreteValuationRing.addVal 𝒪[K] (c i) + (i : ℕ) = e := by
-    rw [← addVal_sum_algebraMap_mul_pow_of_irreducible hϖ hdeg.le c, hsum,
-      AddValuation.map_neg, IsDiscreteValuationRing.addVal_mul, addVal_algebraMap,
-      IsDiscreteValuationRing.addVal_eq_zero_iff.mpr (notMem_maximalIdeal.mp hg), smul_zero,
-      zero_add, hϖ.addVal_pow, hdeg]
-  have hle (i : Fin n) : (e : ℕ∞) ≤ e • IsDiscreteValuationRing.addVal 𝒪[K] (c i) + (i : ℕ) :=
-    hval ▸ iInf_le _ i
-  have hmem (i : Fin n) : c i ∈ 𝓂[K] := by
-    by_contra hi
-    have h := hle i
-    rw [IsDiscreteValuationRing.addVal_eq_zero_iff.mpr (notMem_maximalIdeal.mp hi), smul_zero,
-      zero_add, Nat.cast_le] at h
-    exact (i.isLt.trans_eq hdeg).not_ge h
-  refine ⟨hg, fun hi ↦ hmem ⟨_, hi⟩, ?_⟩
-  -- The minimum `e` is attained, and only at `i = 0`, where `v_K(c_0) = 1`.
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  obtain ⟨j, hj⟩ := ENat.exists_eq_iInf
-    fun i : Fin n ↦ e • IsDiscreteValuationRing.addVal 𝒪[K] (c i) + (i : ℕ)
-  rw [hval] at hj
-  have hcj : 1 ≤ IsDiscreteValuationRing.addVal 𝒪[K] (c j) := by
-    simpa using (TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal
-      (n := 1)).mp (by simpa using hmem j)
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, (k : ℕ∞) = IsDiscreteValuationRing.addVal 𝒪[K] (c j) :=
-    ENat.ne_top_iff_exists.mp fun htop ↦ by simp [htop, e, ramificationIndex_pos.ne'] at hj
-  rw [← hk, nsmul_eq_mul] at hj
-  rw [← hk] at hcj
-  have hj' : e * k + (j : ℕ) = e := by exact_mod_cast hj
-  have hk1 : 1 ≤ k := by exact_mod_cast hcj
-  have hj0 : (j : ℕ) = 0 := by nlinarith
-  have hkn : k = 1 := by
-    rw [hj0, add_zero] at hj'
-    exact (Nat.mul_eq_left (hdeg ▸ hn).ne').mp hj'
-  have hc0 : g.coeff 0 = c j := by simp [c, hj0]
-  rw [hc0, TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal, ← hk, hkn]
-  simp
+    (hroot : (g.map (algebraMap 𝒪[K] 𝒪[L])).IsRoot ϖ) : g.IsEisensteinAt 𝓂[K] :=
+  IsDiscreteValuationRing.isEisensteinAt_of_aeval_eq_zero hϖ hg
+    (hdeg.trans (ramificationIndex_eq_ramificationIdx K L)) (by rwa [IsRoot, eval_map] at hroot)
 
 /-- In a totally ramified extension of nonarchimedean local fields, the minimal polynomial over
 `𝒪[K]` of any uniformizer of `L` is Eisenstein at the maximal ideal of `𝒪[K]`. -/

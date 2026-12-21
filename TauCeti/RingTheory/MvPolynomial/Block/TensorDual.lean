@@ -206,9 +206,9 @@ theorem exists_of_not_dvd_coeff_blockTensorDualExcept [Finite ι] (f : MvPolynom
     smul_monomial, coeff_monomial, smul_eq_mul, mul_one]
   by_cases h_part : ν.curry j = α
   · obtain ⟨i, hi, h_zero⟩ := h_all ν h_part h_dvd
-    rw [ite_eq_left h_part]
+    rw [ite_eq_left h_part.symm]
     exact Finset.prod_eq_zero (Finset.mem_erase.2 ⟨hi, Finset.mem_univ i⟩) h_zero
-  · exact ite_eq_right h_part
+  · exact ite_eq_right (Ne.symm h_part)
 
 /-- `blockTensorDualExcept l j f` has total degree at most `D` whenever every exponent `ν` in the
 support of `f` has `j`-th block slice of degree at most `D`. -/

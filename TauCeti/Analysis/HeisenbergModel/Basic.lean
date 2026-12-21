@@ -41,6 +41,8 @@ measures the failure of the Weil operators of `Δ` to multiply
 * `TauCeti.HeisenbergDatum.prod`: the product `β₁ ⊠ β₂ ((x₁, x₂), (y₁, y₂)) = β₁ x₁ y₁ * β₂ x₂ y₂`
   of two Heisenberg data, a Heisenberg datum on `W₁ × W₂`.
 * `TauCeti.HeisenbergDatum.Representation β X`: a representation of `β` on `X`.
+* `TauCeti.HeisenbergDatum.Representation.conj`: the transport `x ↦ U ∘ ϱ x ∘ U⁻¹` of a
+  representation `ϱ` along a linear isometry equivalence `U`.
 * `TauCeti.HeisenbergDatum.IsVacuum β μ e`: `e` is a vacuum for `β` and `μ`.
 * `TauCeti.HeisenbergDatum.Multiplier β μ G`: a multiplier for an action of `G` that preserves `β`
   and `μ`, and `TauCeti.HeisenbergDatum.Multiplier.cocycle`, its cocycle for a vacuum.
@@ -230,6 +232,10 @@ theorem apply_add_of_apply_eq_one {x y : W} (h : β x y = 1) (v : X) :
 @[simp]
 theorem norm_apply : ‖ϱ x v‖ = ‖v‖ := ϱ.norm_apply' x v
 
+@[simp]
+theorem enorm_apply : ‖ϱ x v‖ₑ = ‖v‖ₑ := by
+  rw [← ofReal_norm, ϱ.norm_apply, ofReal_norm]
+
 theorem continuous_uncurry : Continuous fun p : W × X ↦ ϱ p.1 p.2 := ϱ.continuous_uncurry'
 
 @[fun_prop]
@@ -255,6 +261,50 @@ theorem topologicalClosure_span_mem_invtSubmodule (ξ : X) (x : W) :
   rintro _ ⟨y, rfl⟩
   simp only [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe, apply_apply]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨x + y, rfl⟩)
+
+section Conj
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+
+-- The name is quoted because `conj` is the complex conjugation notation in this file.
+/-- The transport of a representation `ϱ` of `β` on `X` along a linear isometry equivalence
+`U : X ≃ₗᵢ[ℂ] Y`: the representation `x ↦ U ∘ ϱ x ∘ U⁻¹` of `β` on `Y`. -/
+def «conj» (U : X ≃ₗᵢ[ℂ] Y) : β.Representation Y where
+  toFun x := (U : X →L[ℂ] Y) ∘L ϱ x ∘L (U.symm : Y →L[ℂ] X)
+  apply_apply' x y w := by simp [apply_apply]
+  norm_apply' x w := by simp
+  continuous_uncurry' := U.continuous.comp <|
+    ϱ.continuous_apply_apply continuous_fst (U.symm.continuous.comp continuous_snd)
+
+/-- The transport `ϱ.conj U` acts by `U ∘ ϱ x ∘ U⁻¹`. -/
+@[simp]
+theorem conj_apply (U : X ≃ₗᵢ[ℂ] Y) (x : W) (w : Y) : ϱ.conj U x w = U (ϱ x (U.symm w)) :=
+  (rfl)
+
+/-- Transport along the identity does not change a representation. -/
+@[simp]
+theorem conj_refl : ϱ.conj (LinearIsometryEquiv.refl ℂ X) = ϱ := by
+  cases ϱ
+  simp [«conj»]
+
+/-- Transport along `U.trans U'` is transport along `U` followed by transport along `U'`. -/
+@[simp]
+theorem conj_trans {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z] (U : X ≃ₗᵢ[ℂ] Y)
+    (U' : Y ≃ₗᵢ[ℂ] Z) : ϱ.conj (U.trans U') = (ϱ.conj U).conj U' :=
+  -- By definition both sides have the operators `U' ∘ U ∘ ϱ x ∘ U.symm ∘ U'.symm`.
+  (rfl)
+
+/-- Transport along `U` and then along `U.symm` gives back the representation. -/
+@[simp]
+theorem conj_conj_symm (U : X ≃ₗᵢ[ℂ] Y) : (ϱ.conj U).conj U.symm = ϱ := by
+  rw [← conj_trans, LinearIsometryEquiv.self_trans_symm, conj_refl]
+
+/-- Transport along `U.symm` and then along `U` gives back the representation. -/
+@[simp]
+theorem conj_symm_conj (U : Y ≃ₗᵢ[ℂ] X) : (ϱ.conj U.symm).conj U = ϱ := by
+  rw [← conj_trans, LinearIsometryEquiv.symm_trans_self, conj_refl]
+
+end Conj
 
 end Representation
 

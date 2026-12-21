@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Section
 import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.FiberBundle.Trivial
+import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.Convergence
 
 /-!
 # The Banach space of continuous sections of a vector bundle
@@ -490,22 +491,12 @@ theorem continuous_compBundleMap_apply (s : ContinuousSection 𝕜 F E) :
     Continuous fun g ↦
       compBundleMap (A g) (fun s hs ↦ (hcont s hs).comp (.prodMk_right g)) s := by
   refine continuous_iff_continuousAt.2 fun g₀ ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  have hΦ := hcont s s.continuous
-  -- The fibre norm of the difference of the transported sections is continuous in `(g, y)`.
-  have hΦ₀ : Continuous fun q : G × N ↦ TotalSpace.mk' F' q.2 (A g₀ q.2 (s (ψ g₀ q.2))) :=
-    hΦ.comp (continuous_const.prodMk continuous_snd)
-  have hD : Continuous fun q : G × N ↦
-      ‖A q.1 q.2 (s (ψ q.1 q.2)) - A g₀ q.2 (s (ψ g₀ q.2))‖ :=
-    (hΦ.sub_totalSpace 𝕜 hΦ₀).norm_bundle_of_continuousFiberNorm
-  -- By compactness of `N`, the difference is uniformly small for `g` near `g₀`.
-  have hunif : ∀ᶠ g in 𝓝 g₀, ∀ y ∈ (univ : Set N),
-      ‖A g y (s (ψ g y)) - A g₀ y (s (ψ g₀ y))‖ < ε / 2 :=
-    isCompact_univ.eventually_forall_of_forall_eventually fun y _ ↦
-      hD.continuousAt.eventually (gt_mem_nhds (by simpa using half_pos hε))
-  filter_upwards [hunif] with g hg
+  -- By compactness of `N`, the transported sections converge uniformly in the fibre norm.
+  filter_upwards [(hcont s s.continuous).eventually_forall_norm_sub_lt 𝕜
+    (t := fun g y ↦ A g y (s (ψ g y))) g₀ (half_pos hε)] with g hg
   rw [dist_eq_norm]
   refine ((norm_le_iff (half_pos hε).le).2 fun y ↦ ?_).trans_lt (half_lt_self hε)
-  simpa using (hg y (mem_univ y)).le
+  simpa using (hg y).le
 
 include hcont in
 /-- **Joint continuity of transport along a continuous family of bundle maps.** Under the

@@ -21,6 +21,8 @@ and for `RootPairing.pairingIn`; this file states it for `RootPairing.RootForm` 
 
 * `RootPairing.zero_lt_rootForm_root_root_iff`: `0 < B(αᵢ, αⱼ) ↔ 0 < ⟨αᵢ, αⱼ^∨⟩`.
 * `RootPairing.rootForm_root_root_le_zero_iff`: `B(αᵢ, αⱼ) ≤ 0 ↔ ⟨αᵢ, αⱼ^∨⟩ ≤ 0`.
+* `RootPairing.rootForm_root_self_mul_coroot'`: `B(αₖ, αₖ) ⟨x, αₖ^∨⟩ = 2 B(αₖ, x)`, the pointwise
+  form of Mathlib's `RootPairing.rootForm_self_smul_coroot`.
 -/
 
 public section
@@ -43,5 +45,13 @@ lemma zero_lt_rootForm_root_root_iff :
 lemma rootForm_root_root_le_zero_iff :
     P.RootForm (P.root i) (P.root j) ≤ 0 ↔ P.pairing i j ≤ 0 := by
   rw [← not_iff_not, not_le, not_le, zero_lt_rootForm_root_root_iff]
+
+omit [LinearOrder R] [IsStrictOrderedRing R] in
+/-- For the canonical bilinear form, `B(αₖ, αₖ) ⟨x, αₖ^∨⟩ = 2 B(αₖ, x)`. This is the pointwise
+form of `RootPairing.rootForm_self_smul_coroot`. -/
+lemma rootForm_root_self_mul_coroot' (k : ι) (x : M) :
+    P.RootForm (P.root k) (P.root k) * P.coroot' k x = 2 * P.RootForm (P.root k) x := by
+  simpa [two_mul, toLinearMap_apply_apply_Polarization, -Polarization_apply] using
+    congrArg (P.toLinearMap x) (P.rootForm_self_smul_coroot k)
 
 end RootPairing

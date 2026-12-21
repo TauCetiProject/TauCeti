@@ -65,7 +65,7 @@ private theorem mem_range_mapRange_toRatCirclePrimaryComponent_iff {ι : Type*} 
       p • x = 0 := by
   rw [Finsupp.range_mapRange, ← AddMonoidHom.coe_range, ZMod.toRatCirclePrimaryComponent_range]
   simp only [Set.mem_ofPred_eq, SetLike.mem_coe, torsionBy.nsmul_iff, Finsupp.ext_iff,
-    Finsupp.smul_apply, Finsupp.zero_apply]
+    smul_apply, zero_apply]
 
 section Primary
 
@@ -79,11 +79,10 @@ private theorem exists_ratCirclePrimaryComponent_hom [NeZero p]
     (D : AddSubgroup A) (hD : D.IsDivisible) (hle : A[p] ≤ D) (v : A[p]) :
     ∃ f : ratCirclePrimaryComponent p →+ A,
       ∀ a : ZMod p, f (ZMod.toRatCirclePrimaryComponent p a) = ((a • v : A[p]) : A) := by
-  obtain ⟨_⟩ := isDivisible_iff_nonempty_divisibleBy.mp hD
-  let : DivisibleBy D ℤ := AddGroup.divisibleByIntOfDivisibleByNat _
+  have := isDivisible_iff_isDivisibleBy.mp hD
   let g : ZMod p →+ D := ((A[p]).inclusion hle).comp
     (LinearMap.toSpanSingleton (ZMod p) A[p] v).toAddMonoidHom
-  obtain ⟨f, hf⟩ := (Module.Baer.of_divisible D).extension_property_addMonoidHom
+  obtain ⟨f, hf⟩ := (Module.Baer.of_isDivisibleBy D).extension_property_addMonoidHom
     (ZMod.toRatCirclePrimaryComponent p) (ZMod.toRatCirclePrimaryComponent_injective p) g
   exact ⟨D.subtype.comp f, fun a ↦ congrArg Subtype.val (DFunLike.congr_fun hf a)⟩
 
@@ -117,19 +116,19 @@ theorem _root_.Module.Basis.exists_injective_addMonoidHom_ratCirclePrimarySum [N
 /-- A divisible `p`-primary group with a basis of its `p`-torsion is a sum of copies of the
 `p`-primary component of `ℚ/ℤ`. The inverse sends each canonical cyclic generator to the
 specified basis line. For prime `p`, the summands are Prüfer groups. -/
-theorem _root_.IsAddPGroup.exists_addEquiv_ratCirclePrimarySum [NeZero p] [DivisibleBy A ℕ]
+theorem _root_.IsAddPGroup.exists_addEquiv_ratCirclePrimarySum [NeZero p] [IsDivisibleBy A ℕ]
     (hA : IsAddPGroup p A) (b : Module.Basis ι (ZMod p) A[p]) :
     ∃ e : A ≃+ (ι →₀ ratCirclePrimaryComponent p), ∀ (i : ι) (a : ZMod p),
       e.symm (Finsupp.single i (ZMod.toRatCirclePrimaryComponent p a)) =
         ((a • b i : A[p]) : A) := by
   classical
   have htop : (⊤ : AddSubgroup A).IsDivisible :=
-    isDivisible_top_iff.mpr fun _ hn ↦ DivisibleBy.surjective_smul _ ℕ hn
+    isDivisible_top_iff.mpr fun _ hn ↦ IsDivisibleBy.surjective_smul _ ℕ hn
   obtain ⟨f, hf, hcomp⟩ := b.exists_injective_addMonoidHom_ratCirclePrimarySum ⊤ htop le_top
   have hdiv : f.range.IsDivisible := by
-    obtain ⟨_⟩ := isDivisible_iff_nonempty_divisibleBy.mp (isDivisible_ratCirclePrimaryComponent p)
+    have := isDivisible_iff_isDivisibleBy.mp (isDivisible_ratCirclePrimaryComponent p)
     have htop : (⊤ : AddSubgroup (ι →₀ ratCirclePrimaryComponent p)).IsDivisible :=
-      isDivisible_top_iff.mpr fun _ hn ↦ DivisibleBy.surjective_smul _ ℕ hn
+      isDivisible_top_iff.mpr fun _ hn ↦ IsDivisibleBy.surjective_smul _ ℕ hn
     have h := htop.map f
     rwa [AddSubgroup.map_top] at h
   obtain ⟨r, hr⟩ := hdiv.exists_retraction
@@ -167,7 +166,7 @@ attribute [local instance] AddSubgroup.torsionBy.zmodModule
 /-- A divisible torsion abelian group is a sum of Prüfer groups indexed by bases of its
 `p`-torsion. The inverse sends canonical cyclic generators to the specified basis lines. -/
 theorem _root_.IsAddTorsion.exists_addEquiv_pruferSum {A : Type*} [AddCommGroup A]
-    [DivisibleBy A ℕ] (hA : IsAddTorsion A) {ι : Nat.Primes → Type*}
+    [IsDivisibleBy A ℕ] (hA : IsAddTorsion A) {ι : Nat.Primes → Type*}
     [∀ p : Nat.Primes, Module (ZMod p) A[(p : ℤ)]]
     (b : ∀ p : Nat.Primes, Module.Basis (ι p) (ZMod p) A[(p : ℤ)]) :
     ∃ e : A ≃+ ⨁ p : Nat.Primes, (ι p →₀ ratCirclePrimaryComponent p),
@@ -187,7 +186,7 @@ theorem _root_.IsAddTorsion.exists_addEquiv_pruferSum {A : Type*} [AddCommGroup 
             ((a • B p i : (AddCommGroup.primaryComponent A p)[(p : ℤ)]) :
               AddCommGroup.primaryComponent A p) := by
     let : Fact (p : ℕ).Prime := ⟨p.property⟩
-    obtain ⟨_⟩ := isDivisible_iff_nonempty_divisibleBy.mp
+    have := isDivisible_iff_isDivisibleBy.mp
       (AddCommGroup.isDivisible_primaryComponent (A := A) p)
     exact (_root_.AddCommGroup.primaryComponent.isAddPGroup A p).exists_addEquiv_ratCirclePrimarySum
       (B p)
@@ -220,7 +219,7 @@ Prüfer summands to the supplied `p`-torsion basis lines. The caller chooses bot
 structures and bases. In the `i`th Prüfer summand at `p`, the inverse sends
 `ZMod.toRatCirclePrimaryComponent p a` to `a • b p i`. -/
 theorem _root_.Module.Basis.exists_addEquiv_rat_pruferSum {A ι₀ : Type*} [AddCommGroup A]
-    [DivisibleBy A ℕ] [Module ℚ (A ⧸ AddCommGroup.torsion A)]
+    [IsDivisibleBy A ℕ] [Module ℚ (A ⧸ AddCommGroup.torsion A)]
     {ι : Nat.Primes → Type*} [∀ p : Nat.Primes, Module (ZMod p) A[(p : ℤ)]]
     (b₀ : Module.Basis ι₀ ℚ (A ⧸ AddCommGroup.torsion A))
     (b : ∀ p : Nat.Primes, Module.Basis (ι p) (ZMod p) A[(p : ℤ)]) :
@@ -233,7 +232,7 @@ theorem _root_.Module.Basis.exists_addEquiv_rat_pruferSum {A ι₀ : Type*} [Add
   let D := AddCommGroup.torsion A
   have hD := AddCommGroup.isDivisible_torsion (A := A)
   obtain ⟨e, he, hei⟩ := hD.exists_addEquiv_prod_quotient
-  obtain ⟨_⟩ := isDivisible_iff_nonempty_divisibleBy.mp hD
+  have := isDivisible_iff_isDivisibleBy.mp hD
   have hle (p : Nat.Primes) : A[(p : ℤ)] ≤ D := by
     intro x hx
     exact isOfFinAddOrder_iff_nsmul_eq_zero.mpr

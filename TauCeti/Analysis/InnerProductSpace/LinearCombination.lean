@@ -21,6 +21,9 @@ and hence the same norms. This comparison applies in seminormed inner product sp
 useful for comparing realizations of a positive-definite kernel before constructing an isometry
 between their closed spans.
 
+A weighted sum of values `⟪v, x i⟫ + c` of an affine function is `⟪v, ∑ aᵢ xᵢ⟫ + c ∑ aᵢ`
+(`TauCeti.sum_mul_inner_add`).
+
 In a real inner product space, the squared norm of a linear combination `g = ∑ sᵢ aᵢ` is
 `∑ sᵢ ⟪g, aᵢ⟫` (`Finset.norm_sum_smul_sq`). So for nonnegative coefficients, `g` vanishes as soon
 as `∑ sᵢ ⟪g, aᵢ⟫² = 0` (`Finset.sum_smul_eq_zero_of_sum_mul_inner_sq_eq_zero`).
@@ -35,6 +38,11 @@ public section
 open InnerProductSpace
 
 namespace TauCeti
+
+/-- The squared nonnegative norm is the real self-inner product viewed in `ℝ≥0`. -/
+theorem nnNorm_sq_eq_toNNReal_inner {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (x : E) : ‖x‖₊ ^ 2 = (⟪x, x⟫_ℝ).toNNReal := by
+  rw [real_inner_self_eq_norm_sq, Real.toNNReal_pow (norm_nonneg _), norm_toNNReal]
 
 variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
@@ -53,6 +61,13 @@ theorem inner_sum_smul_sum_smul (φ : ι → E) (ψ : κ → E) (s : Finset ι) 
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
       simp only [inner_smul_right, inner_smul_left, starRingEnd_apply]
       ac_rfl
+
+/-- A weighted sum of values of the affine function `z ↦ ⟪v, z⟫ + c`: it is the inner product of
+`v` with the weighted sum of the points, plus `c` times the sum of the weights. -/
+theorem sum_mul_inner_add (s : Finset ι) (a : ι → 𝕜) (x : ι → E) (v : E) (c : 𝕜) :
+    ∑ i ∈ s, a i * (⟪v, x i⟫_𝕜 + c) = ⟪v, ∑ i ∈ s, a i • x i⟫_𝕜 + c * ∑ i ∈ s, a i := by
+  simp only [mul_add, Finset.sum_add_distrib, inner_sum, inner_smul_right, ← Finset.sum_mul,
+    mul_comm c]
 
 /-- The inner product of two `Finsupp.linearCombination`s is a double sum over the coefficient
 supports, with the left coefficients conjugated by `star`. -/

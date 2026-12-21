@@ -13,7 +13,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 public import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.Data.Set.BoolIndicator
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Block triangular, unitriangular, Levi, and parahoric subgroups of `GL n R`
@@ -62,6 +64,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g ∈ GL n R` maps the vectors with coordinates
   in `I` on `s` into those with coordinates in `I` on `t` exactly when `g_{ab} ∈ I` for `a ∈ t`,
   `b ∉ s` (the case of `Matrix.map_mulVecLin_pi_le_pi_iff` for a square invertible matrix).
+* `TauCeti.exists_mem_unitriangularSubgroup_mul_map_apply_mem`: if `N - 1` is strictly block
+  upper triangular and every `a : S` is moved into `A` by adding an element of the image of `f`,
+  some block upper unitriangular `r` puts every entry of `N * r.map f` in `{0, 1} ∪ A`.
 * `TauCeti.parahoricSubgroup_eq_stabilizer_pi`: the parahoric subgroup modulo `I` of the labelling
   `i ↦ decide (i ∉ s)` is the stabilizer of the vectors whose coordinates in `s` lie in `I`.
 
@@ -75,6 +80,9 @@ stated for any index type, commutative ring, and ideal.
 `TauCeti.blockTriangularGroup_inf_leviSubgroup_le` is adapted from
 `New.IsBorelMatrix.of_mem_blockDiagAlg` in `src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean`
 of the same project (commit `72fead1`).
+`TauCeti.exists_mem_unitriangularSubgroup_mul_map_apply_mem` is adapted from
+`New.Grading.exists_unitriangular_mul_map_mem_matrix` in `src/Lib/Weil/Periods/BesselIntegral.lean`
+of the same project, for any level, entry map fixing `0` and `1`, and target set.
 -/
 
 public section
@@ -147,30 +155,66 @@ theorem comap_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing 
     (unitriangularSubgroup lev S).comap (GeneralLinearGroup.map f) =
       unitriangularSubgroup lev R := by
   ext g
-  simp only [Subgroup.mem_comap, mem_unitriangularSubgroup, blockUnitriangular_iff,
-    GeneralLinearGroup.map_apply, BlockTriangular, Matrix.map_apply,
-    ← Matrix.map_one f (map_zero f) (map_one f), map_eq_zero_iff f hf, hf.eq_iff]
+  simp only [Subgroup.mem_comap, mem_unitriangularSubgroup, GeneralLinearGroup.val_map_apply,
+    blockUnitriangular_map_iff f hf]
 
 variable {lev}
+
+/-- A transported triangular basis change preserves block unitriangularity. -/
+theorem _root_.RingHom.blockUnitriangular_map_conj {S : Type*} [Semiring S]
+    (f : R →+* S) {d : GL n R} (hd : d ∈ blockTriangularGroup R lev)
+    {A : Matrix n n S} (hA : A.BlockUnitriangular lev) :
+    (d.val.map f * A * d⁻¹.val.map f).BlockUnitriangular lev := by
+  refine Matrix.blockUnitriangular_iff.mpr ⟨f.blockTriangular_map_conj hd hA.blockTriangular, ?_⟩
+  have h := (mem_blockTriangularGroup_iff.mp hd).map f
+  have hi := (mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R lev).inv_mem hd)).map f
+  have he a : (d.val.map f * A * d⁻¹.val.map f).toSquareBlock lev a =
+      (1 : Matrix n n S).toSquareBlock lev a := by
+    rw [(h.mul hA.blockTriangular).toSquareBlock_mul hi, h.toSquareBlock_mul hA.blockTriangular,
+      hA.toSquareBlock_eq_one, Matrix.mul_one, ← h.toSquareBlock_mul hi,
+      ← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero f) (map_one f)]
+  exact fun _ _ hij ↦ Matrix.apply_eq_of_toSquareBlock_eq he hij
 
 /-- If `d` is block upper triangular and `u` is block upper unitriangular for `lev`, then
 `d⁻¹ * u * d` is block upper unitriangular for `lev`. -/
 theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangularGroup R lev)
     (hu : u ∈ unitriangularSubgroup lev R) : d⁻¹ * u * d ∈ unitriangularSubgroup lev R := by
-  -- In a nonzero term `d⁻¹ i k * u k l * d l j` with `lev j ≤ lev i` we have
-  -- `lev l ≤ lev j ≤ lev i ≤ lev k`, so `u k l` is the entry of `1`.
-  refine blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun i j hij ↦ ?_
-  have hd_bt : (d : Matrix n n R).BlockTriangular lev := mem_blockTriangularGroup_iff.1 hd
-  have hd_inv : ((d⁻¹ : GL n R) : Matrix n n R).BlockTriangular lev :=
-    mem_blockTriangularGroup_iff.1 ((blockTriangularGroup R lev).inv_mem hd)
-  have hu_entry : ∀ k l : n, lev l ≤ lev k → u.val k l = (1 : Matrix n n R) k l :=
-    blockUnitriangular_iff_forall_le.1 hu
-  have h_term : ∀ k l : n, d⁻¹.val i k * u.val k l * d.val l j =
-      d⁻¹.val i k * (1 : Matrix n n R) k l * d.val l j := fun k l ↦ by
-    grind [@hd_inv i k, @hd_bt l j, hu_entry k l, not_le, not_lt]
-  calc (d⁻¹ * u * d).val i j = (d⁻¹.val * (1 : Matrix n n R) * d.val) i j := by
-        simp only [Units.val_mul, Matrix.mul_apply, Finset.sum_mul, h_term]
-    _ = (1 : Matrix n n R) i j := by simp
+  simpa [mem_unitriangularSubgroup, Matrix.map_id] using
+    (RingHom.id R).blockUnitriangular_map_conj ((blockTriangularGroup R lev).inv_mem hd)
+      (mem_unitriangularSubgroup _ |>.mp hu)
+
+/-- **Unitriangular reduction.** Let `N - 1` be strictly block triangular for the level `lev`
+(its entry `(i, l)` vanishes unless `lev i < lev l`), and let `q a` shift every `a : S` into `A`,
+in the sense that `f (q a) + a ∈ A`. Then some block upper unitriangular matrix `r` over `R`
+makes every entry of `N * r.map f` lie in `{0, 1} ∪ A`. -/
+theorem exists_mem_unitriangularSubgroup_mul_map_apply_mem {S : Type*} [Ring S] (f : R → S)
+    (h₀ : f 0 = 0) (h₁ : f 1 = 1)
+    {A : Set S} {q : S → R} (hq : ∀ a, f (q a) + a ∈ A) {N : Matrix n n S}
+    (hN : (N - 1).StrictBlockTriangular lev) :
+    ∃ r ∈ unitriangularSubgroup lev R, ∀ i k,
+      (N * (r : Matrix n n R).map f) i k ∈ insert 0 (insert 1 A) := by
+  -- On and below the diagonal blocks `Z` is `1`; above them `N * Z = Z + (N - 1) * Z` has entries
+  -- `f (q a) + a ∈ A`.
+  obtain ⟨Z, hZ⟩ := hN.exists_apply_eq_ite f q
+  have hZ_le {i k : n} (h : lev k ≤ lev i) : Z i k = (1 : Matrix n n R) i k :=
+    (hZ i k).trans (ite_eq_left h)
+  have hZ_tri : Z.BlockUnitriangular lev := blockUnitriangular_iff_forall_le.2 fun _ _ ↦ hZ_le
+  obtain ⟨r, hr⟩ : IsUnit Z := (isUnit_iff_isUnit_det Z).2 hZ_tri.isUnit_det
+  rw [← hr] at hZ hZ_le hZ_tri
+  refine ⟨r, hZ_tri, fun i k ↦ ?_⟩
+  have h_entry : (N * (r : Matrix n n R).map f) i k =
+      f ((r : Matrix n n R) i k) + ((N - 1) * (r : Matrix n n R).map f) i k := by
+    simp [sub_mul]
+  rw [h_entry, hZ i k]
+  split_ifs with h
+  · -- On and below the diagonal blocks `(N - 1) * r` vanishes and `r` agrees with `1`.
+    have h_zero : ((N - 1) * (r : Matrix n n R).map f) i k = 0 :=
+      hN.mul_blockTriangular (hZ_tri.blockTriangular.map (⟨f, h₀⟩ : ZeroHom R S)) h
+    rw [h_zero, add_zero]
+    by_cases hik : i = k
+    · exact .inr (.inl (by rw [hik, one_apply_eq, h₁]))
+    · exact .inl (by rw [one_apply_ne hik, h₀])
+  · exact .inr (.inr (hq _))
 
 end Triangular
 
@@ -191,6 +235,13 @@ def leviSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) :=
 
 @[simp] theorem mem_leviSubgroup {g : GL n R} :
     g ∈ leviSubgroup τ R ↔ ∀ i j : n, τ i ≠ τ j → (g : Matrix n n R) i j = 0 := .rfl
+
+/-- A diagonal matrix constant on each block commutes with the Levi subgroup. -/
+theorem commute_diagonal_of_mem_leviSubgroup {μ : n → α} {C : GL n R}
+    (hC : C ∈ leviSubgroup μ R) (f : α → R) :
+    Commute (diagonal fun i ↦ f (μ i)) C.val :=
+  commute_diagonal_of_apply_eq_zero (t := fun i ↦ f (μ i)) fun i j hij ↦
+    (mem_leviSubgroup μ).mp hC i j fun h ↦ hij (congrArg f h)
 
 variable {τ} in
 /-- The Levi subgroup is closed under transposition. -/
@@ -247,6 +298,11 @@ variable {τ} in
 theorem leviSubgroup_le_blockTriangularGroup [LinearOrder α] :
     leviSubgroup τ R ≤ blockTriangularGroup R τ :=
   fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦ (mem_leviSubgroup τ).mp hg _ _ hji.ne'
+
+/-- The underlying matrix of a Levi element is block triangular. -/
+theorem blockTriangular_val_of_mem_leviSubgroup [LinearOrder α] {μ : n → α} {C : GL n R}
+    (hC : C ∈ leviSubgroup μ R) : C.val.BlockTriangular μ :=
+  mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC)
 
 variable {τ} in
 /-- A block-diagonal element of `blockTriangularGroup R b` for the labelling `τ` lies in

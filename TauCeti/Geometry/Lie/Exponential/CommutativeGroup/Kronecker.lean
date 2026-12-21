@@ -101,11 +101,6 @@ section Compact
 
 variable [CompactSpace G] [PreconnectedSpace G]
 
-/-- The Lie algebra is finite-dimensional; a local instance for the lattice argument. -/
-private noncomputable local instance : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-  finiteDimensional_leftInvariantDerivation
-    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
-
 variable (I)
 include I
 

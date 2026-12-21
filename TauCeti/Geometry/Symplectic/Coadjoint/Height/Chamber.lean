@@ -159,7 +159,7 @@ theorem existsUnique_mem_range_weylOrbitPoint_and_mem_closedChamber
   -- The perfect Morse height `f_{-X}` has as many minima as the orbit has path components, one,
   -- and its minima are the points of the Weyl orbit at which no root has the sign it has at `-X`.
   have hb := hD.bettiNumber_quotient_stabilizer_coadjointRepresentation_two_mul_eq_ncard
-    (ULift.{u} ℚ) hT hB hsep hF ht μ (X := -X) (fun i ↦ by simpa using hX i) 0
+    (ULift.{u} ℚ) hT.isTorus hB hsep hF ht μ (X := -X) (fun i ↦ by simpa using hX i) 0
   rw [mul_zero, bettiNumber_zero, Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, inferInstance⟩,
     eq_comm, Set.ncard_eq_one] at hb
   obtain ⟨p, hp⟩ := hb

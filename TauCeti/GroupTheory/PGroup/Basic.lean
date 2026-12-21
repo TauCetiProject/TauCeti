@@ -38,6 +38,8 @@ that a homomorphism into a pro-`p` group kills their intersection.
   homomorphism has `p`-power order.
 * `IsPGroup.natCard_eq_pow_padicValNat`, `IsAddPGroup.natCard_eq_pow_padicValNat`: for prime `p`,
   the cardinality of a finite (additive) `p`-group is `p ^ padicValNat p (Nat.card G)`.
+* `IsPGroup.isUnit_natCard`, `IsPGroup.invertibleCard`: for prime `p`, the order of a finite
+  `p`-group is a unit in every semiring in which `p` is a unit.
 * `TauCeti.isAddPGroup_additive_iff`: `Additive G` is an additive `p`-group if and only if `G` is a
   `p`-group.
 * `IsPGroup.prod`, `IsAddPGroup.prod`: a product of two (additive) `p`-groups is a `p`-group.
@@ -99,6 +101,22 @@ theorem _root_.IsPGroup.natCard_eq_pow_padicValNat [Fact p.Prime] [Finite G] (hG
   obtain ⟨n, hcard⟩ := hG.exists_card_eq
   rw [hcard, Nat.padicValNat_def, Nat.multiplicity_prime_pow]
 
+/-- **The order of a finite `p`-group is a unit wherever `p` is.** For prime `p`, if the image of
+`p` in a semiring `M` is a unit, so is the image of the order of every finite `p`-group. -/
+theorem _root_.IsPGroup.isUnit_natCard [Fact p.Prime] [Finite G] (hG : IsPGroup p G)
+    {M : Type*} [Semiring M] (hp : IsUnit (p : M)) : IsUnit (Nat.card G : M) := by
+  obtain ⟨n, hn⟩ := hG.exists_card_eq
+  rw [hn, Nat.cast_pow]
+  exact hp.pow n
+
+/-- For prime `p`, the order of a finite `p`-group is invertible in every semiring in which `p` is
+a unit. This supplies the hypothesis `Invertible (Fintype.card G : M)` of averaging arguments
+over a `p`-group. -/
+@[instance_reducible]
+noncomputable def _root_.IsPGroup.invertibleCard [Fact p.Prime] [Fintype G] (hG : IsPGroup p G)
+    {M : Type*} [Semiring M] (hp : IsUnit (p : M)) : Invertible (Fintype.card G : M) :=
+  IsUnit.invertible (Nat.card_eq_fintype_card (α := G) ▸ hG.isUnit_natCard hp)
+
 /-- `Additive G` is an additive `p`-group if and only if `G` is a `p`-group. -/
 @[simp]
 theorem isAddPGroup_additive_iff : IsAddPGroup p (Additive G) ↔ IsPGroup p G := by
@@ -124,8 +142,8 @@ theorem _root_.IsAddPGroup.finsupp {ι M : Type*} [AddGroup M] {p : ℕ}
   ext i
   by_cases hi : i ∈ x.support
   · obtain ⟨k, hk⟩ := pow_dvd_pow p (Finset.le_sup (f := n) hi)
-    simp only [Finsupp.smul_apply, hk, mul_nsmul, hn,
-      smul_zero, Finsupp.zero_apply]
+    simp only [smul_apply, hk, mul_nsmul, hn,
+      smul_zero, zero_apply]
   · simp [Finsupp.notMem_support_iff.mp hi]
 
 /-- An additive homomorphism out of an additive `p`-group is injective if its kernel meets

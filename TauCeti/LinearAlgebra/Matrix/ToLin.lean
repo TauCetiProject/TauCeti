@@ -43,8 +43,13 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   vectors are equivalent over a commutative semiring; the abbreviation
   `TauCeti.matrixLinearEquiv` lands in `(n → R) ≃ₗ[R] (n → R)`, and evaluates through
   `TauCeti.matrixGeneralLinearEquiv_apply`.
+* `LinearMap.toMatrixAlgEquiv_eq_toMatrix`: the algebra equivalence of a basis is the matrix in
+  that basis on both sides.
 * `Module.Basis.toMatrixAlgEquiv_eq_single_of_apply_basis`: an endomorphism with one matrix-unit
   coordinate action has the corresponding single-entry matrix.
+* `LinearMap.toMatrix_eq_fromBlocks_iff`: for bases indexed by sums, a linear map has a given
+  block matrix exactly when its values on the two halves of the source basis are given by the
+  columns of the blocks.
 * `LinearMap.vecMul_toMatrixRight'` and `LinearMap.isIdempotentElem_toMatrixRight'_iff`: over a
   possibly noncommutative semiring, linear maps of coordinate vectors are matrices acting on row
   vectors, and idempotent endomorphisms correspond to idempotent matrices.
@@ -75,6 +80,9 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `Matrix.toLin_bijective_iff`, and `Matrix.toLin_bijective_iff_isUnit_det`: for bases of two
   modules indexed by the same finite type, the representing matrix (and, over a commutative ring,
   its determinant) is a unit if and only if the linear map is bijective.
+* `Matrix.mulVecLin_comp_mulVecLin_eq_iff` and `Matrix.mulVecLin_pow_comp_mulVecLin_eq_smul_iff`:
+  the matrix equations `M J = K A` and `M ^ k J = ε K` are the equations between the corresponding
+  linear maps.
 * `Matrix.toLin_apply_fin_two`: for bases indexed by `Fin 2`, the linear map of a matrix acts on
   coordinates by the matrix.
 * `LinearEquiv.map_toMatrix_mul_map_toMatrix_symm`: even after applying a ring homomorphism to
@@ -356,6 +364,32 @@ namespace LinearMap
 
 open Matrix
 
+/-- The algebra equivalence `LinearMap.toMatrixAlgEquiv` of a basis is the matrix of an
+endomorphism in that basis on both sides. -/
+theorem toMatrixAlgEquiv_eq_toMatrix {R M n : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype n] [DecidableEq n] (b : Module.Basis n R M) (f : M →ₗ[R] M) :
+    toMatrixAlgEquiv b f = toMatrix b b f :=
+  rfl
+
+/-- **Block matrices of a linear map.** For bases `e₁` and `e₂` indexed by sums, a linear map has
+the block matrix `[[A, B], [C, D]]` exactly when its values on the two halves of `e₁` are given by
+the columns of the blocks. -/
+theorem toMatrix_eq_fromBlocks_iff {R M₁ M₂ n o p q : Type*} [CommSemiring R] [AddCommMonoid M₁]
+    [Module R M₁] [AddCommMonoid M₂] [Module R M₂] [Fintype n] [Fintype o] [Fintype p]
+    [Fintype q] [DecidableEq n] [DecidableEq o] (e₁ : Module.Basis (n ⊕ o) R M₁)
+    (e₂ : Module.Basis (p ⊕ q) R M₂) (f : M₁ →ₗ[R] M₂) (A : Matrix p n R) (B : Matrix p o R)
+    (C : Matrix q n R) (D : Matrix q o R) :
+    toMatrix e₁ e₂ f = fromBlocks A B C D ↔
+      (∀ k, f (e₁ (.inl k)) = ∑ i, A i k • e₂ (.inl i) + ∑ i, C i k • e₂ (.inr i)) ∧
+        ∀ k, f (e₁ (.inr k)) = ∑ i, B i k • e₂ (.inl i) + ∑ i, D i k • e₂ (.inr i) := by
+  -- Both sides say that `f` agrees with `toLin e₁ e₂ (fromBlocks A B C D)` on the basis `e₁`.
+  rw [← toMatrix_toLin e₁ e₂ (fromBlocks A B C D), (toMatrix e₁ e₂).injective.eq_iff,
+    show f = toLin e₁ e₂ (fromBlocks A B C D) ↔
+      ∀ x, f (e₁ x) = toLin e₁ e₂ (fromBlocks A B C D) (e₁ x) from ⟨fun h _ ↦ h ▸ rfl, e₁.ext⟩,
+    Sum.forall]
+  simp only [Matrix.toLin_self, Fintype.sum_sum_type, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
+    fromBlocks_apply₂₁, fromBlocks_apply₂₂]
+
 /-- **A linear map of coordinate vectors is a matrix.** Over a commutative semiring, a linear
 map `f` of coordinate vectors is left multiplication of column vectors by the matrix with entries
 `f (Pi.single j 1) i`. This is the `R`-linear companion of
@@ -522,6 +556,20 @@ theorem toLin_bijective_iff_isUnit_det {R V M ι : Type*} [CommRing R] [AddCommM
     (v : Module.Basis ι R V) (b : Module.Basis ι R M) (A : Matrix ι ι R) :
     Function.Bijective (Matrix.toLin v b A) ↔ IsUnit A.det := by
   rw [toLin_bijective_iff, isUnit_iff_isUnit_det]
+
+/-- A matrix equation `M J = K A` is the equation between the corresponding linear maps. -/
+theorem mulVecLin_comp_mulVecLin_eq_iff {R l m n p : Type*} [CommSemiring R] [Fintype m]
+    [Fintype n] [Fintype p] (M : Matrix l n R) (J : Matrix n m R) (K : Matrix l p R)
+    (A : Matrix p m R) :
+    M.mulVecLin ∘ₗ J.mulVecLin = K.mulVecLin ∘ₗ A.mulVecLin ↔ M * J = K * A := by
+  rw [← mulVecLin_mul, ← mulVecLin_mul, mulVecLin_inj]
+
+/-- The matrix equation `M ^ k J = ε K` is the equation between the corresponding linear maps. -/
+theorem mulVecLin_pow_comp_mulVecLin_eq_smul_iff {R m n : Type*} [CommSemiring R] [Fintype m]
+    [Fintype n] [DecidableEq n] (M : Matrix n n R) (k : ℕ) (J K : Matrix n m R) (ε : R) :
+    (M.mulVecLin ^ k) ∘ₗ J.mulVecLin = ε • K.mulVecLin ↔ M ^ k * J = ε • K := by
+  have hsmul : ε • K.mulVecLin = (ε • K).mulVecLin := (map_smul (mulVecBilin R R) ε K).symm
+  rw [← mulVecLin_pow, ← mulVecLin_mul, hsmul, mulVecLin_inj]
 
 /-- For bases `v` and `b` indexed by `Fin 2`, the linear map with matrix `A` sends the vector with
 coordinates `(x, y)` in `v` to the vector with coordinates `A (x, y)` in `b`. -/

@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
+public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Logic.Equiv.Bool
+public import TauCeti.Combinatorics.SimpleGraph.Sum
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.Metric
 import TauCeti.Data.Fin.Parity
 
 /-!
@@ -47,6 +50,16 @@ two-colouring exactly when it has an even number of vertices or a single vertex;
 of the two happens is read off the parity of the number of steps the endomorphism moves a single
 vertex.
 
+Deleting one part of a bipartite graph isolates every vertex of the other part, so it leaves at
+least as many connected components as the other part has vertices; this is how an unbalanced
+bipartition violates the toughness bounds for Hamiltonian cycles and paths. In the complete
+bipartite graph the independent sets are exactly the sets lying in one side, so on finite sides its
+independence number is the size of the larger side.
+
+A `k`-regular bipartite graph on `2k` vertices is the complete bipartite graph `K_{k,k}`: counting
+edges from either side shows that both colour classes have `k` vertices, so each vertex is
+adjacent to the whole of the other class.
+
 A graph is bipartite exactly when it has no cycle of odd length. A non-bipartite graph has a
 closed walk of odd length, and a shortest one is a cycle: a repeated vertex would split it into
 two shorter closed walks, one of them of odd length.
@@ -67,6 +80,11 @@ two shorter closed walks, one of them of odd length.
   `SimpleGraph.IsBipartiteWith.isVertexCover_right`,
   `SimpleGraph.IsBipartiteWith.isVertexCover_sdiff_union_biUnion_neighborSet`: vertex covers
   associated with a bipartition.
+* `SimpleGraph.IsBipartiteWith.ncard_le_card_connectedComponent_induce_compl`: deleting one part of
+  a bipartite graph leaves at least as many components as the other part has vertices.
+* `SimpleGraph.isIndepSet_completeBipartiteGraph_iff`,
+  `SimpleGraph.indepNum_completeBipartiteGraph`: the independent sets of a complete bipartite graph
+  lie in one side, and its independence number is the size of the larger side.
 * `SimpleGraph.exists_odd_cycleGraph_isContained_of_not_isBipartite`: a graph that is not
   bipartite contains a cycle graph of odd length at least three.
 * `SimpleGraph.isBipartite_iff_forall_isCycle_even_length`: a graph is bipartite exactly when
@@ -83,6 +101,9 @@ two shorter closed walks, one of them of odd length.
   `Bool`-colourings agree or differ by exchanging the colours.
 * `SimpleGraph.Coloring.forall_apply_eq_or_forall_apply_eq_not`: on a preconnected graph, an
   endomorphism either keeps the colour of every vertex or changes the colour of every vertex.
+* `SimpleGraph.IsRegularOfDegree.nonempty_iso_completeBipartiteGraph`: a `k`-regular bipartite
+  graph on `2k` vertices is isomorphic to the complete bipartite graph `K_{k,k}`, which is
+  `k`-regular (`SimpleGraph.isRegularOfDegree_completeBipartiteGraph`).
 * `SimpleGraph.isBipartite_cycleGraph_iff`: a cycle graph is bipartite exactly when it has an even
   number of vertices or a single vertex.
 * `SimpleGraph.Coloring.cycleGraph_apply_add_eq_iff_even_val`,
@@ -253,6 +274,24 @@ theorem IsBipartiteWith.isVertexCover_sdiff_union_biUnion_neighborSet {G : Simpl
     · exact Or.inl (Set.subset_union_right <| Set.mem_biUnion hvS huv.symm)
     · exact Or.inr (Set.subset_union_left ⟨hvL, hvS⟩)
 
+/-- Deleting one part of a bipartite graph isolates each vertex of the other part, so it leaves
+at least as many connected components as the other part has vertices. -/
+theorem IsBipartiteWith.ncard_le_card_connectedComponent_induce_compl [Finite V]
+    {G : SimpleGraph V} {s t : Set V} (h : G.IsBipartiteWith s t) :
+    t.ncard ≤ Nat.card (G.induce sᶜ).ConnectedComponent := by
+  let H := G.induce sᶜ
+  let f (x : t) : H.ConnectedComponent :=
+    H.connectedComponentMk ⟨x, Set.disjoint_right.mp h.disjoint x.property⟩
+  have hf : Function.Injective f := by
+    intro x y hxy
+    apply Subtype.ext
+    by_contra hne
+    obtain ⟨z, hz⟩ :=
+      (ConnectedComponent.exact hxy).nonempty_neighborSet_left (by simpa using hne)
+    exact z.property (h.symm.mem_of_mem_adj x.property hz)
+  rw [← Nat.card_coe_set_eq]
+  exact Nat.card_le_card_of_injective f hf
+
 /-- **A cycle graph is bipartite exactly when it has an even number of vertices**, or a single
 vertex, in which case it has no edges. -/
 @[simp]
@@ -411,6 +450,154 @@ theorem exists_ne_zero_forall_adj_add_eq_zero_iff (G : SimpleGraph V) {R : Type*
           zero_smul]
       · have hb : b ∉ c.supp := fun hb ↦ ha ((c.mem_supp_congr_adj hab).mpr hb)
         simp [ha, hb]
+
+/-! ### Regular bipartite graphs and complete bipartite graphs -/
+
+/-- A set of vertices of a complete bipartite graph is independent exactly when it lies in one of
+the two sides. -/
+theorem isIndepSet_completeBipartiteGraph_iff {α β : Type*} {s : Set (α ⊕ β)} :
+    (completeBipartiteGraph α β).IsIndepSet s ↔
+      s ⊆ Set.range Sum.inl ∨ s ⊆ Set.range Sum.inr := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_contra! hs
+    obtain ⟨⟨x, hxs, hx⟩, ⟨y, hys, hy⟩⟩ := Set.not_subset.1 hs.1, Set.not_subset.1 hs.2
+    obtain ⟨b, rfl⟩ : ∃ b, x = .inr b := by cases x <;> simp_all
+    obtain ⟨a, rfl⟩ : ∃ a, y = .inl a := by cases y <;> simp_all
+    exact h hxs hys (by simp) (by simp)
+  · rintro (hs | hs) x hx y hy - hxy <;>
+      obtain ⟨a, rfl⟩ := hs hx <;> obtain ⟨b, rfl⟩ := hs hy <;> simp at hxy
+
+section CompleteBipartite
+
+variable {α β : Type*} [Fintype α] [Fintype β]
+
+/-- The independence number of a finite complete bipartite graph is the size of its larger
+side. -/
+@[simp]
+theorem indepNum_completeBipartiteGraph :
+    (completeBipartiteGraph α β).indepNum = max (Fintype.card α) (Fintype.card β) := by
+  classical
+  have hl : #(Finset.univ.map .inl : Finset (α ⊕ β)) = Fintype.card α := by simp
+  have hr : #(Finset.univ.map .inr : Finset (α ⊕ β)) = Fintype.card β := by simp
+  refine le_antisymm ?_ (max_le ?_ ?_)
+  · obtain ⟨s, hs⟩ := (completeBipartiteGraph α β).exists_isNIndepSet_indepNum
+    rw [← hs.card_eq]
+    rcases isIndepSet_completeBipartiteGraph_iff.1 hs.isIndepSet with h | h
+    · refine (Finset.card_le_card fun x hx ↦ ?_).trans (hl.trans_le (le_max_left _ _))
+      obtain ⟨a, rfl⟩ := h hx
+      simp
+    · refine (Finset.card_le_card fun x hx ↦ ?_).trans (hr.trans_le (le_max_right _ _))
+      obtain ⟨b, rfl⟩ := h hx
+      simp
+  · exact hl ▸ IsIndepSet.card_le_indepNum
+      (isIndepSet_completeBipartiteGraph_iff.2 (.inl (by simp)))
+  · exact hr ▸ IsIndepSet.card_le_indepNum
+      (isIndepSet_completeBipartiteGraph_iff.2 (.inr (by simp)))
+
+/-- In `completeBipartiteGraph α β` a vertex of `α` has degree `|β|`. -/
+@[simp]
+theorem degree_completeBipartiteGraph_inl (a : α) :
+    (completeBipartiteGraph α β).degree (.inl a) = Fintype.card β := by
+  rw [← ncard_neighborSet, show (completeBipartiteGraph α β).neighborSet (.inl a) = Set.range .inr
+    by ext (_ | _) <;> simp, Set.ncard_range_of_injective Sum.inr_injective,
+    Nat.card_eq_fintype_card]
+
+/-- In `completeBipartiteGraph α β` a vertex of `β` has degree `|α|`. -/
+@[simp]
+theorem degree_completeBipartiteGraph_inr (b : β) :
+    (completeBipartiteGraph α β).degree (.inr b) = Fintype.card α := by
+  rw [← ncard_neighborSet, show (completeBipartiteGraph α β).neighborSet (.inr b) = Set.range .inl
+    by ext (_ | _) <;> simp, Set.ncard_range_of_injective Sum.inl_injective,
+    Nat.card_eq_fintype_card]
+
+/-- `K_{m,m}` is `m`-regular. -/
+theorem isRegularOfDegree_completeBipartiteGraph (h : Fintype.card α = Fintype.card β) :
+    (completeBipartiteGraph α β).IsRegularOfDegree (Fintype.card α) := by
+  rintro (a | b) <;> simp [h]
+
+end CompleteBipartite
+
+/-- **A `k`-regular bipartite graph on `2k` vertices is `K_{k,k}`**: each colour class has `k`
+vertices, and each vertex is adjacent to all `k` vertices of the other class. -/
+theorem IsRegularOfDegree.nonempty_iso_completeBipartiteGraph [Fintype V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] {k : ℕ} (hG : G.IsRegularOfDegree k) (hb : G.IsBipartite)
+    (hV : Fintype.card V = 2 * k) {α β : Type*} [Fintype α] [Fintype β]
+    (hα : Fintype.card α = k) (hβ : Fintype.card β = k) :
+    Nonempty (G ≃g completeBipartiteGraph α β) := by
+  classical
+  obtain ⟨c⟩ := hb
+  -- `s` is one colour class and `sᶜ` the other.
+  set s : Finset V := {v | c v = 0}
+  have hst : G.IsBipartiteWith ↑s ↑sᶜ :=
+    { disjoint := by simp [Set.disjoint_left]
+      mem_of_adj := fun v w h ↦ by
+        have := c.valid h
+        simp only [Finset.mem_coe, Finset.mem_compl, s, Finset.mem_filter, Finset.mem_univ,
+          true_and]
+        omega }
+  -- Each colour class has `k` vertices, as both sides carry all `k |s| = k |sᶜ|` edges.
+  have hsum := isBipartiteWith_sum_degrees_eq hst
+  simp only [hG.degree_eq, Finset.sum_const, smul_eq_mul] at hsum
+  have hcard : #s + #sᶜ = 2 * k := by rw [Finset.card_add_card_compl, hV]
+  have hs : #s = k ∧ #sᶜ = k := by
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · omega
+    · have := Nat.eq_of_mul_eq_mul_right hk hsum; omega
+  -- A vertex of one class has `k` neighbours, all in the other class, so it is adjacent to
+  -- every vertex there.
+  have hadj (v w : V) : G.Adj v w ↔ (v ∈ s ↔ w ∉ s) := by
+    by_cases hv : v ∈ s
+    · have hN : G.neighborFinset v = sᶜ :=
+        Finset.eq_of_subset_of_card_le (isBipartiteWith_neighborFinset_subset hst hv)
+          (by rw [card_neighborFinset_eq_degree, hG.degree_eq, hs.2])
+      rw [← mem_neighborFinset, hN, Finset.mem_compl]; tauto
+    · have hN : G.neighborFinset v = s :=
+        Finset.eq_of_subset_of_card_le
+          (isBipartiteWith_neighborFinset_subset' hst (by simpa using hv))
+          (by rw [card_neighborFinset_eq_degree, hG.degree_eq, hs.1])
+      rw [← mem_neighborFinset, hN]; tauto
+  let f : G ≃g completeBipartiteGraph {v // v ∈ s} {v // v ∉ s} :=
+    { toEquiv := (Equiv.sumCompl (· ∈ s)).symm
+      map_rel_iff' := fun {v w} ↦ by
+        by_cases hv : v ∈ s <;> by_cases hw : w ∈ s <;>
+          simp [Equiv.sumCompl_symm_apply_of_pos, Equiv.sumCompl_symm_apply_of_neg, hv, hw,
+            hadj] }
+  have h1 : Fintype.card {v // v ∈ s} = Fintype.card α := by simp [hs.1, hα]
+  have h2 : Fintype.card {v // v ∉ s} = Fintype.card β := by
+    rw [Fintype.card_subtype_compl, Fintype.card_coe]; omega
+  exact ⟨f.trans (completeBipartiteGraphCongr (Fintype.equivOfCardEq h1)
+    (Fintype.equivOfCardEq h2))⟩
+
+/-- In a graph coloured by `Bool`, the distance between two reachable vertices is even exactly
+when they have the same colour. -/
+theorem Coloring.even_dist_iff {G : SimpleGraph V} (c : G.Coloring Bool) {u v : V}
+    (h : G.Reachable u v) :
+    Even (G.dist u v) ↔ (c u ↔ c v) := by
+  obtain ⟨p, hp⟩ := h.exists_walk_length_eq_dist
+  rw [← hp, c.even_length_iff_congr]
+
+/-- Two reachable vertices at even distance in a graph coloured by `Bool` have the same colour. -/
+theorem Coloring.eq_of_even_dist {G : SimpleGraph V} (c : G.Coloring Bool) {u v : V}
+    (huv : G.Reachable u v) (h : Even (G.dist u v)) : c u = c v := by
+  simpa using (c.even_dist_iff huv).1 h
+
+/-- Two distinct neighbours of a vertex in a graph coloured by `Bool` are at distance `2`. -/
+theorem Coloring.dist_eq_two_of_adj {G : SimpleGraph V} (c : G.Coloring Bool) {p q L : V}
+    (hpq : p ≠ q) (hpL : G.Adj p L) (hqL : G.Adj q L) : G.dist p q = 2 := by
+  refine dist_eq_two_of_adj_of_not_adj hpq (fun h ↦ ?_) hpL hqL
+  have h1 := c.valid h
+  have h2 := c.valid hpL
+  have h3 := c.valid hqL
+  revert h1 h2 h3
+  cases c p <;> cases c q <;> cases c L <;> simp
+
+/-- In a graph coloured by `Bool`, two vertices at distance `2` have the same colour. -/
+theorem Coloring.eq_of_dist_eq_two {G : SimpleGraph V} (c : G.Coloring Bool) {p q : V}
+    (h : G.dist p q = 2) :
+    c p = c q := by
+  have := (c.even_dist_iff (Reachable.of_dist_ne_zero (u := p) (v := q) (by rw [h]; decide))).1
+    (by rw [h]; decide)
+  simpa using this
 
 end SimpleGraph
 

@@ -1,13 +1,14 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
@@ -27,7 +28,7 @@ import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 
 /-!
-# Derivatives of matrix-vector products
+# Derivatives of matrix-vector products and matrix products
 
 For a matrix field `A`, a vector field `v`, and specified coordinate directions `e i`,
 the sum of the directional derivatives of the components of `A *ᵥ v` is the trace contraction
@@ -68,9 +69,30 @@ at `x` (`HasFDerivAt.of_eventuallyEq_mulVec_add`). Conversely, if the derivative
 maps `A` and `A'` on an open preconnected set differ at each point by an integer matrix, and the
 derivative of `A` is injective, then `A' = M A + b` for a constant integer matrix `M`
 (`TauCeti.exists_eq_mulVec_add_of_forall_exists_fderiv_eq`).
+
+The product of two differentiable rectangular matrix families is differentiable
+(`DifferentiableAt.matrix_mul`).
+
+Evaluating a differentiable family of continuous bilinear forms on two fixed indexed families
+of vectors gives a differentiable matrix field (`DifferentiableAt.toMatrix₂Aux_toBilinForm`).
 -/
 
 public section
+
+/-- Evaluating a differentiable family of continuous bilinear forms on two fixed indexed
+families of vectors gives a differentiable matrix field. -/
+theorem DifferentiableAt.toMatrix₂Aux_toBilinForm
+    {𝕜 V E ι κ : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [ContinuousAdd V] [ContinuousSMul 𝕜 V]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E]
+    {g : V → E →L[𝕜] E →L[𝕜] 𝕜} {x : V}
+    (hg : DifferentiableAt 𝕜 g x) (v : ι → E) (w : κ → E) :
+    DifferentiableAt 𝕜 (fun z ↦ LinearMap.toMatrix₂Aux 𝕜 v w (g z).toBilinForm) x := by
+  let A : (E →L[𝕜] E →L[𝕜] 𝕜) →L[𝕜] (ι → κ → 𝕜) :=
+    ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.pi fun j ↦
+      (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) (w j)).comp
+        (ContinuousLinearMap.applyₗ (E →L[𝕜] 𝕜) (RingHom.id 𝕜) (v i))
+  exact A.differentiableAt.comp x hg
 
 namespace Matrix
 
@@ -432,3 +454,46 @@ theorem exists_eq_mulVec_add_of_forall_exists_fderiv_eq (hDo : IsOpen D) (hD : I
   abel
 
 end TauCeti
+
+/-- The product of two differentiable rectangular matrix families is differentiable. -/
+@[fun_prop]
+theorem DifferentiableAt.matrix_mul {𝕜 R E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing R] [NormedAlgebra 𝕜 R] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {a b c : Type*} [Fintype b] {f : E → Matrix a b R} {g : E → Matrix b c R} {x : E}
+    (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt 𝕜 g x) :
+    DifferentiableAt 𝕜 (fun y ↦ f y * g y) x := by
+  -- `Matrix m n R` is definitionally `m → n → R` with the product topology.
+  have hcomp (i : a) (j : c) : DifferentiableAt 𝕜 (fun y ↦ (f y * g y) i j) x := by
+    simp only [Matrix.mul_apply]
+    refine DifferentiableAt.fun_sum fun k _ ↦ DifferentiableAt.fun_mul ?_ ?_
+    · exact (((ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : b ↦ R) k).comp
+        (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : a ↦ b → R) i)).differentiableAt).comp
+        x hf
+    · exact (((ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : c ↦ R) j).comp
+        (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : b ↦ c → R) k)).differentiableAt).comp
+        x hg
+  let L : E →L[𝕜] Matrix a c R :=
+    ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.pi fun j ↦
+      fderiv 𝕜 (fun y ↦ (f y * g y) i j) x
+  refine ⟨L, hasFDerivAt_iff_isLittleOTVS.mpr ?_⟩
+  refine (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)).mpr fun i ↦
+    (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)).mpr fun j ↦ ?_
+  exact hasFDerivAt_iff_isLittleOTVS.mp (hcomp i j).hasFDerivAt
+
+/-- Each entry of a matrix product is differentiable on the common domain. -/
+theorem TauCeti.differentiableOn_matrix_mul_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E R : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedRing R] [NormedAlgebra 𝕜 R]
+    {s : Set E} {I J K : Type*} [Fintype J]
+    {M : E → Matrix I J R} {N : E → Matrix J K R}
+    (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) s)
+    (hN : ∀ j k, DifferentiableOn 𝕜 (fun z ↦ N z j k) s) (i : I) (k : K) :
+    DifferentiableOn 𝕜 (fun z ↦ (M z * N z) i k) s := by
+  simp_rw [Matrix.mul_apply]
+  exact DifferentiableOn.fun_sum fun j _ ↦ (hM i j).mul (hN j k)
+
+/-- Precomposing matrix entries with nonzero scaling preserves differentiability off zero. -/
+theorem TauCeti.differentiableOn_matrix_apply_const_mul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {R : Type*} [NormedAddCommGroup R] [NormedSpace 𝕜 R] {I J : Type*} {M : 𝕜 → Matrix I J R}
+    (q : 𝕜ˣ) (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) {0}ᶜ) (i : I) (j : J) :
+    DifferentiableOn 𝕜 (fun z ↦ M ((q : 𝕜) * z) i j) {0}ᶜ :=
+  (hM i j).comp (differentiableOn_id.const_mul _) (fun _ hz ↦ mul_ne_zero (Units.ne_zero q) hz)

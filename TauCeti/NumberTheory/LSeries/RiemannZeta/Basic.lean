@@ -57,6 +57,8 @@ Siegel's theorem on real zeros.
 * `TauCeti.norm_riemannZeta_le`, `TauCeti.norm_riemannZeta_le_two`, and
   `TauCeti.riemannZeta_re_le_two`: `‖ζ(s)‖ ≤ Re ζ(Re s)` for `Re s > 1`, and `‖ζ(s)‖ ≤ 2` and
   `Re ζ(s) ≤ 2` for `Re s ≥ 2`;
+* `TauCeti.norm_LSeries_le_riemannZeta_re`: `‖L(f, s)‖ ≤ Re ζ(Re s)` for `Re s > 1` when every
+  coefficient has norm at most `1`;
 * `TauCeti.norm_riemannZeta_sub_one_le`, `TauCeti.two_sub_pi_sq_div_six_le_riemannZeta_re` and
   `TauCeti.riemannZeta_re_pos_of_two_le_re`: `‖ζ(s) - 1‖ ≤ Re ζ(Re s) - 1` for `Re s > 1`, so
   `Re ζ(s) ≥ 2 - π² / 6 > 0` for `Re s ≥ 2`;
@@ -156,6 +158,19 @@ theorem norm_riemannZeta_le {s : ℂ} (hs : 1 < s.re) :
   rw [zeta_eq_tsum_one_div_nat_add_one_cpow hs]
   exact tsum_of_norm_bounded (hasSum_nat_add_one_rpow_neg_riemannZeta_re hs)
     fun n ↦ (norm_one_div_nat_add_one_cpow s n).le
+
+/-- On `Re s > 1`, an `L`-series with coefficients of norm at most `1` is dominated termwise by
+that of `ζ`: `‖L(f, s)‖ ≤ Re ζ(Re s)`. -/
+theorem norm_LSeries_le_riemannZeta_re {f : ℕ → ℂ} (hf : ∀ n, ‖f n‖ ≤ 1) {s : ℂ}
+    (hs : 1 < s.re) : ‖LSeries f s‖ ≤ (riemannZeta s.re).re := by
+  refine tsum_of_norm_bounded (hasSum_nat_rpow_neg_riemannZeta_re hs) fun n ↦ ?_
+  rw [LSeries.norm_term_eq]
+  split_ifs with h0
+  · simp [h0, Real.zero_rpow (by linarith : -s.re ≠ 0)]
+  · calc
+      ‖f n‖ / (n : ℝ) ^ s.re ≤ 1 / (n : ℝ) ^ s.re :=
+        div_le_div_of_nonneg_right (hf n) (Real.rpow_nonneg n.cast_nonneg _)
+      _ = (n : ℝ) ^ (-s.re) := by rw [one_div, Real.rpow_neg n.cast_nonneg]
 
 /-- On `Re s > 1`, `‖ζ(s) - 1‖` is bounded by `Re ζ(Re s) - 1`: both are controlled by the series
 `∑ n⁻ˢ` with its term `n = 1` removed. -/
@@ -311,6 +326,20 @@ theorem hasSum_two_mul_add_one_cpow_neg_riemannZeta {s : ℂ} (hs : 1 < s.re) :
     linear_combination (heven.even_add_odd hodd).unique hζ
   rw [← hE]
   simpa using heven
+
+/-- The sum of the reciprocal squares of the positive odd integers is `π²/8`. -/
+theorem hasSum_one_div_two_mul_add_one_sq :
+    HasSum (fun j : ℕ => (1 : ℝ) / (2 * j + 1) ^ 2) (Real.pi ^ 2 / 8) := by
+  apply Complex.hasSum_ofReal.mp
+  convert TauCeti.hasSum_two_mul_add_one_cpow_neg_riemannZeta
+    (s := (2 : ℕ)) (by norm_num) using 1
+  · funext j
+    simp only [cpow_neg, cpow_natCast]
+    push_cast
+    simp [one_div]
+  · rw [cpow_neg, cpow_natCast]
+    norm_num [riemannZeta_two]
+    ring
 
 /-- **Continuation of the alternating zeta series.** On `Re s > 0`, `s ≠ 1`, the function
 `(1 - 2 ^ (1 - s)) ζ(s)` is the partial-summation integral `s ∫_1^∞ A(t) t^(-s-1) dt` of the

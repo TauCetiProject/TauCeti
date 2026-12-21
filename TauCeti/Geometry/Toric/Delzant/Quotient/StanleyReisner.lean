@@ -233,8 +233,9 @@ theorem facetMonomial_mem_range_singularCohomologyπ
       exact isOpen_iUnion fun k ↦ isOpen_iUnion fun _ ↦ isOpen_setOf_reducedMomentMap_apply_ne hβ k
     refine TopPair.mem_range_singularCohomologyπ_of_subset ?_
       (TopCat.singularCup_mem_range_singularCohomologyπ ℤ _ _
-        ((isOpen_setOf_reducedMomentMap_apply_ne hβ j).preimage continuous_subtypeVal)
-        (hopen'.preimage continuous_subtypeVal) _
+        (TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion _ ℤ _ _ _
+          ((isOpen_setOf_reducedMomentMap_apply_ne hβ j).preimage continuous_subtypeVal)
+          (hopen'.preimage continuous_subtypeVal)) _
         (hΔ.facetClass_mem_range_singularCohomologyπ hi hβ j) ih)
     rintro x ⟨k, hk, hx⟩
     rcases List.mem_cons.1 hk with rfl | hk

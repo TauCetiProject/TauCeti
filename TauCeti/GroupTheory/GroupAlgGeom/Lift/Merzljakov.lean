@@ -114,7 +114,7 @@ private theorem eval_sumElim_mul_prod_eq_one {G K : Type*} [Group G] [CommGroup 
       · simp only [P, Sum.elim_inr, Pi.mul_apply]
         rw [Finset.prod_eq_single x (fun x' _ hx' => by simp [Pi.mulSingle_eq_of_ne hx'])
           (by simp), Pi.mulSingle_eq_same]
-    rw [Pi.mulSingle_zpow, map_zpow, hx, one_zpow, MonoidHom.one_apply]
+    rw [Pi.mulSingle_zpow, map_zpow, hx, one_zpow, one_apply]
   exact DFunLike.congr_fun hL θ
 
 open scoped IsMulCommutative in

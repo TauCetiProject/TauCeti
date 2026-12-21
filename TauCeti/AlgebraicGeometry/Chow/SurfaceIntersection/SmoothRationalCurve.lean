@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Adjunction
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.Zero
-import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 
 /-!
 # Smooth rational curves on surfaces

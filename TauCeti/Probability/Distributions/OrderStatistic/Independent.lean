@@ -113,7 +113,8 @@ theorem cdf_map_orderStatistic_pi_eq_poissonBinomial (k : Fin n) (t : ℝ) :
   rw [cdf_eq_real, map_measureReal_apply (measurable_orderStatistic k) measurableSet_Iic,
     preimage_orderStatistic_Iic]
   simpa only [cdf_eq_real, Set.mem_Iic, Set.Ioi] using
-    (hasLaw_card_filter_mem_pi μ (fun _ ↦ measurableSet_Iic (a := t))).measureReal_eq
+    (hasLaw_card_filter_mem_pi μ fun _ ↦
+      (measurableSet_Iic (a := t)).nullMeasurableSet).measureReal_eq
       (p := fun j ↦ (k : ℕ) < j) measurableSet_Ioi
 
 open Classical in

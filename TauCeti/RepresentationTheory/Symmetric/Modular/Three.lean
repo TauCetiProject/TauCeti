@@ -58,7 +58,8 @@ theorem coe_standardThreeTrivialInclusion_apply (c : k) :
 noncomputable def standardThreeSignQuotient :
     (standardRepresentation k (Fin 3)).IntertwiningMap
       (Representation.ofLinearCharacter (signLinearCharacter k (Fin 3))) where
-  toLinearMap := ((Finsupp.lapply (R := k) (M := k) (α := Fin 3) 0 - Finsupp.lapply 1).comp
+  toLinearMap := ((FunLike.evalLinearMap k (Fin 3 →₀ k) 0 -
+      FunLike.evalLinearMap k (Fin 3 →₀ k) 1).comp
     (MonoidAlgebra.coeffLinearEquiv k).toLinearMap).comp
       (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule.subtype
   isIntertwining' g := by
@@ -70,7 +71,8 @@ noncomputable def standardThreeSignQuotient :
     have hs := MonoidHom.apply_finRotate_three (signLinearCharacter k (Fin 3))
     rcases Equiv.Perm.fin_three_cases g with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp only [LinearMap.coe_comp, LinearMap.sub_apply, Function.comp_apply,
-        Finsupp.lapply_apply, LinearEquiv.coe_toLinearMap, MonoidAlgebra.coeffLinearEquiv_apply,
+        FunLike.evalLinearMap_apply, LinearEquiv.coe_toLinearMap,
+        MonoidAlgebra.coeffLinearEquiv_apply,
         Submodule.coe_subtype, coe_standardRepresentation_apply,
         Representation.ofLinearCharacter_apply]
     · simp

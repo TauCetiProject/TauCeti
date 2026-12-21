@@ -40,6 +40,8 @@ invertible matrix, and `GL(n, k)` is transitive on nonzero vectors.
   acts on the standard comodule corestricted along `f` by the invertible matrix of `g ∘ f`.
 * `TauCeti.GeneralLinear.charpoly_endOfPoint_standardComodule`: the characteristic polynomial of a
   point on the standard comodule is that of its matrix.
+* `TauCeti.GeneralLinear.isSemisimple_endOfPoint_standardComodule_iff`: a point acts semisimply
+  on the standard comodule exactly when its matrix is semisimple.
 * `TauCeti.GeneralLinear.exists_basePointsRepresentation_eq`: over a field, the rational points
   of `GLₙ` carry every nonzero vector of the standard comodule to every other.
 * `TauCeti.GeneralLinear.mulVec_mem`: a subcomodule of the standard comodule is stable under
@@ -313,6 +315,17 @@ theorem charpoly_endOfPoint_standardComodule (g : WithConv (coordinateHopfAlgebr
   rw [← Comodule.map_charpoly, Comodule.charpoly_eq_charpoly_coefficientMatrix (Pi.basisFun R _),
     coefficientMatrix_basisFun, ← Matrix.charpoly_map,
     ← map_genericMatrix_eq_coe_pointToGeneralLinear, AlgHom.coe_toRingHom]
+
+/-- A point of `GLₙ` acts semisimply on the standard representation exactly when the invertible
+matrix it names is semisimple. -/
+theorem isSemisimple_endOfPoint_standardComodule_iff
+    (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    letI := standardComodule R n
+    Module.End.IsSemisimple (Comodule.endOfPoint (Fin n → R) g.ofConv) ↔
+      Module.End.IsSemisimple (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) A).toLin' := by
+  let _ := standardComodule R n
+  refine LinearEquiv.isSemisimple_iff _ _ (TensorProduct.piScalarRight R A A (Fin n)) ?_
+  rw [piScalarRight_comp_endOfPoint, Matrix.GeneralLinearGroup.coe_toLin, Matrix.toLin'_apply']
 
 end PointAction
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Gray
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Opens
 
 /-!
 # The Gray vector field of a family of contact structures
@@ -328,26 +329,10 @@ theorem contMDiffAt_distributionGrayVectorField (hα : IsLocalContactFormFamily 
       (fun q : ℝ × U ↦ (⟨q.2, α.grayVectorField q.1 q.2⟩ : TangentBundle I U)) (T ×ˢ Set.univ) :=
     by simpa only [grayVectorField_def] using
       contMDiffOn_contactMoserVectorField_mpullback_prodMk α α.timeDeriv hTo fun t ht ↦ (hT t ht).1
-  -- On the open set `T × U`, the glued field is the local field pushed forward to `M`.
-  let W : Opens (ℝ × M) := ⟨T ×ˢ U, hTo.prod U.isOpen⟩
-  let e : W → ℝ × U := fun q ↦ (q.val.1, ⟨q.val.2, q.property.2⟩)
-  have he : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I) ∞ e :=
-    (contMDiff_fst.comp contMDiff_subtypeVal).prodMk
-      ((ContMDiff.subtypeVal_comp_iff U _).1 (contMDiff_snd.comp contMDiff_subtypeVal))
-  have heq : (fun q : W ↦
-      (⟨q.val.2, distributionGrayVectorField ξ q.val.1 q.val.2⟩ : TangentBundle I M)) =
-      tangentMap I I (Subtype.val : U → M) ∘
-        (fun q : ℝ × U ↦ (⟨q.2, α.grayVectorField q.1 q.2⟩ : TangentBundle I U)) ∘ e := by
-    funext q
-    have hq : IsLocalContactFormFamily ξ U α q.val.1 :=
-      Filter.eventually_of_mem (hTo.mem_nhds q.property.1) hT
-    simp only [Function.comp_apply, tangentMap, e]
-    rw [hq.distributionGrayVectorField_eq q.property.2]
-  refine contMDiffAt_subtype_iff (U := W) (x := ⟨(t₀, x₀), ht₀, hx₀⟩) |>.1 ?_
-  rw [heq]
-  exact (((contMDiff_subtypeVal (n := ω)).contMDiff_tangentMap le_top).contMDiffAt).comp _
-    ((hloc.contMDiffAt (x := e ⟨(t₀, x₀), ht₀, hx₀⟩)
-      (prod_mem_nhds (hTo.mem_nhds ht₀) Filter.univ_mem)).comp _ he.contMDiffAt)
+  -- On `T × U`, the glued field is the local field pushed forward to `M`.
+  exact contMDiffAt_timeDependentField_of_opens hTo hloc
+    (fun t ht z ↦ distributionGrayVectorField_eq
+      (Filter.eventually_of_mem (hTo.mem_nhds ht) hT) z.property) ht₀ hx₀
 
 end IsLocalContactFormFamily
 
@@ -455,8 +440,7 @@ theorem IsContMDiffDistribution.top_prod {n : ℕ∞ω} {k : ℕ}
     funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
   refine ⟨U, hU, hpU, Y, ⟨fun i ↦ ?_, fun {q} hq ↦ ?_, fun {q} hq ↦ ?_⟩⟩
   · refine Fin.cases ?_ (fun j ↦ ?_) i
-    · exact (contMDiff_const_prod_field (X := fun _ _ ↦ 0) 1
-        ((Bundle.contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd)).contMDiffOn
+    · exact contMDiff_unitTimeField.contMDiffOn
     · exact hX.contMDiffOn j
   · rw [hcons]
     refine (hX.linearIndependent hq).finCons ?_

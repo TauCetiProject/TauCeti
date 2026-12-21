@@ -32,7 +32,9 @@ cohomology ring `⨁ i, H²ⁱ(CPⁿ; K)` (`TopCat.evenSingularCohomologyGCommRi
 `H²(CPⁿ; K)` (one exists: `TauCeti.ComplexProjectiveSpace.exists_span_singleton_eq_top`), the cup
 power `cⁱ` is a basis of `H²ⁱ(CPⁿ; K)` for `i ≤ n`
 (`TauCeti.ComplexProjectiveSpace.span_of_one_pow_apply_eq_top`,
-`TauCeti.ComplexProjectiveSpace.smul_left_injective_of_one_pow_apply`), and `cⁿ⁺¹ = 0`
+`TauCeti.ComplexProjectiveSpace.smul_left_injective_of_one_pow_apply`; for the cup power
+`TopCat.singularCohomologyPow`, `TauCeti.ComplexProjectiveSpace.span_singularCohomologyPow_eq_top`,
+`TauCeti.ComplexProjectiveSpace.smul_left_injective_singularCohomologyPow`), and `cⁿ⁺¹ = 0`
 (`TauCeti.ComplexProjectiveSpace.of_one_pow_eq_zero_of_lt`). So the
 cohomology ring is a truncated polynomial ring (Hatcher, Theorem 3.12):
 
@@ -278,6 +280,23 @@ theorem smul_left_injective_of_one_pow_apply {c : H K n 1} (hc : Submodule.span 
   have h' := congrArg (fun y ↦ s • φ y) h
   simp only [map_smul, smul_comm s, hs] at h'
   simpa using h'
+
+/-- **The cup powers of a generator of `H²(CPⁿ; K)` span the even cohomology.** If `c` spans
+`H²(CPⁿ; K)`, then the cup power `cⁱ` (`TopCat.singularCohomologyPow`) spans `H²ⁱ(CPⁿ; K)` for
+every `i`. -/
+theorem span_singularCohomologyPow_eq_top {c : H K n 1} (hc : Submodule.span K {c} = ⊤) (i : ℕ) :
+    Submodule.span K {TopCat.singularCohomologyPow c i (mul_comm i 2)} = ⊤ := by
+  rw [TopCat.singularCohomologyPow_eq_of_one_pow_apply]
+  exact span_of_one_pow_apply_eq_top hc i
+
+/-- **The cup powers of a generator of `H²(CPⁿ; K)` are free up to the dimension.** If `c` spans
+`H²(CPⁿ; K)` and `i ≤ n`, then `r ↦ r • cⁱ` is injective for the cup power `cⁱ`
+(`TopCat.singularCohomologyPow`), so `cⁱ` is a basis of `H²ⁱ(CPⁿ; K) ≅ K`. -/
+theorem smul_left_injective_singularCohomologyPow {c : H K n 1} (hc : Submodule.span K {c} = ⊤)
+    {i : ℕ} (hi : i ≤ n) :
+    Function.Injective fun r : K ↦ r • TopCat.singularCohomologyPow c i (mul_comm i 2) := by
+  rw [TopCat.singularCohomologyPow_eq_of_one_pow_apply]
+  exact smul_left_injective_of_one_pow_apply hc hi
 
 /-- **The powers of a generator of `H²(CPⁿ; K)` vanish exactly above the dimension.** For a class
 `c` spanning `H²(CPⁿ; K)`, over a nontrivial ring, `cᵈ = 0` in the even cohomology ring exactly

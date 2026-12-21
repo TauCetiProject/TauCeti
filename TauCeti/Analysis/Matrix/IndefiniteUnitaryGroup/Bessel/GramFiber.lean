@@ -46,7 +46,7 @@ private theorem frameColumns_gram_pair_eq {g h : G}
     (heq : frameGram T (mat g) = frameGram T (mat h)) :
     (fromCols E (mat g * E))ᴴ * J * fromCols E (mat g * E) =
       (fromCols E (mat h * E))ᴴ * J * fromCols E (mat h * E) := by
-  have hJ : Matrix.IsHermitian J := isHermitian_splitGram (isHermitian_middleGram (by simp))
+  have hJ : Matrix.IsHermitian J := isHermitian_hyperbolicGram (isHermitian_middleGram (by simp))
   have hblock (x : G) : (fromCols E (mat x * E))ᴴ * J * fromCols E (mat x * E) =
       fromBlocks (Eᴴ * J * E) (frameGram T (mat x)) (frameGram T (mat x))ᴴ (Eᴴ * J * E) := by
     have hx : star (mat x) * J * mat x = J := mem_unitaryGroupOf_iff.1 x.property
@@ -58,7 +58,7 @@ private theorem frameColumns_gram_pair_det_ne_zero (g : G)
     (hg : frameGram T (mat g) ∈ TauCeti.Matrix.besselOpenCell ℂ r) :
     ((fromCols E (mat g * E))ᴴ * J * fromCols E (mat g * E)).det ≠ 0 := by
   rw [det_conjTranspose_fromCols_mul_mul_fromCols_mul_of_frame
-      (isHermitian_splitGram (isHermitian_middleGram (by simp)))
+      (isHermitian_hyperbolicGram (isHermitian_middleGram (by simp)))
       (mem_unitaryGroupOf_iff.1 g.property) besselFrame_selfGram besselFrame_selfGram,
     frameColumns_gram, one_mul, one_mul]
   exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
@@ -83,7 +83,7 @@ theorem frameGram_eq_iff_exists_mul_mul_of_mem_besselOpenCell (g h : G)
         intro he
         have him := congrArg Complex.im he
         norm_num [Complex.star_def] at him⟩
-      (isHermitian_splitGram (isHermitian_middleGram (by simp)))
+      (isHermitian_hyperbolicGram (isHermitian_middleGram (by simp)))
       (Nondegenerate.of_det_ne_zero ((isUnit_iff_isUnit_det _).mp hJu).ne_zero).separatingLeft
       (fun _ _ _ ↦ Subgroup.mem_top _)
       (mulVec_injective_iff.2 hdet.linearIndependent_col_of_mul)

@@ -9,12 +9,13 @@ public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.AlgebraicTopology.UniversalCover.Group
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Existence
-public import TauCeti.Geometry.Manifold.Instances.Comap
+public import TauCeti.Geometry.Manifold.Instances.Comap.Basic
+public import TauCeti.Geometry.Manifold.Instances.Comap.MDifferentiable
 public import TauCeti.AlgebraicTopology.UniversalCover.Countable
+public import TauCeti.Geometry.Manifold.Topology
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import TauCeti.AlgebraicTopology.UniversalCover.Compact
-import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
 
 /-!
@@ -45,7 +46,18 @@ Lie group.
 ## Main results
 
 * `TauCeti.UniversalCover.instChartedSpace`, `TauCeti.UniversalCover.instIsManifold`: the universal
-  cover of a `C^n` manifold is a `C^n` manifold over the same model.
+  cover of a space charted over a real normed space carries the pulled-back charts, and the cover
+  of a `C^n` manifold modelled on `𝓘(𝕜, E)` is a `C^n` manifold over the same model, for any
+  normed field `𝕜` and real normed space `E`. Complex normed spaces are included by restriction of
+  scalars.
+* `TauCeti.UniversalCover.instChartedSpaceOfLocallyPathConnected`,
+  `TauCeti.UniversalCover.instIsManifoldOfLocallyPathConnected`: the topology-hypothesis versions
+  for arbitrary models `H`, used when the base topology is supplied directly.
+* `TauCeti.UniversalCover.mdifferentiable_proj`, `mdifferentiableAt_iff`, `mdifferentiable_iff`,
+  `existsUnique_mdifferentiable_lifts`: the projection is differentiable for the pulled-back charts
+  and maps into the cover are differentiable iff continuous with differentiable composite;
+  differentiable maps lift uniquely. These are generic statements for `MDifferentiable` over
+  arbitrary models (holomorphic when the models are complex).
 * `TauCeti.UniversalCover.isLocalDiffeomorph_proj`: the projection is a `C^n` local
   diffeomorphism.
 * `TauCeti.UniversalCover.isInvertible_mfderiv_proj`: the differential of the projection is
@@ -92,11 +104,13 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace H X] [LocallyPathConnect
 
 /-- The universal cover of a charted space carries the charts of the base pulled back along the
 covering projection. -/
-noncomputable instance instChartedSpace : ChartedSpace H (UniversalCover x₀) :=
+noncomputable instance instChartedSpaceOfLocallyPathConnected :
+    ChartedSpace H (UniversalCover x₀) :=
   (isCoveringMap x₀).isLocalHomeomorph.chartedSpaceComap
 
 /-- The universal cover of a `C^n` manifold is a `C^n` manifold. -/
-instance instIsManifold [IsManifold I n X] : IsManifold I n (UniversalCover x₀) :=
+instance instIsManifoldOfLocallyPathConnected [IsManifold I n X] :
+    IsManifold I n (UniversalCover x₀) :=
   (isCoveringMap x₀).isLocalHomeomorph.isManifold_chartedSpaceComap
 
 /-- The covering projection of the universal cover is a `C^n` local diffeomorphism. -/
@@ -111,6 +125,11 @@ instance instBoundarylessManifold [BoundarylessManifold I X] :
 /-- The covering projection of the universal cover is `C^n`. -/
 theorem contMDiff_proj : ContMDiff I I n (proj : UniversalCover x₀ → X) :=
   (isCoveringMap x₀).isLocalHomeomorph.contMDiff_chartedSpaceComap
+
+/-- The covering projection of the universal cover is differentiable for the pulled-back charts
+(holomorphic for complex models). -/
+theorem mdifferentiable_proj : MDifferentiable I I (proj : UniversalCover x₀ → X) :=
+  (isLocalDiffeomorph_proj (I := I) (n := ∞) x₀).mdifferentiable (by simp)
 
 /-- The differential of the projection of the universal cover is invertible at every point. -/
 theorem isInvertible_mfderiv_proj {x₀ : X} (z : UniversalCover x₀) :
@@ -144,7 +163,63 @@ theorem contMDiff_iff :
     ContMDiff I' I n f ↔ Continuous f ∧ ContMDiff I' I n (proj ∘ f) :=
   (isCoveringMap x₀).isLocalHomeomorph.contMDiff_chartedSpaceComap_iff
 
+/-- A map into the universal cover is differentiable at a point for the pulled-back charts
+(holomorphic for complex models) exactly when it is continuous there and its composite with the
+projection is differentiable. -/
+theorem mdifferentiableAt_iff :
+    MDifferentiableAt I' I f z ↔ ContinuousAt f z ∧ MDifferentiableAt I' I (proj ∘ f) z :=
+  (isCoveringMap x₀).isLocalHomeomorph.mdifferentiableAt_chartedSpaceComap_iff
+
+/-- A map into the universal cover is differentiable for the pulled-back charts (holomorphic for
+complex models) exactly when it is continuous and its composite with the projection is
+differentiable. -/
+theorem mdifferentiable_iff :
+    MDifferentiable I' I f ↔ Continuous f ∧ MDifferentiable I' I (proj ∘ f) :=
+  (isCoveringMap x₀).isLocalHomeomorph.mdifferentiable_chartedSpaceComap_iff
+
+/-- A differentiable map from a simply connected, locally path-connected charted space lifts
+uniquely through the universal cover after prescribing the lift of one point (holomorphically for
+complex models). -/
+theorem existsUnique_mdifferentiable_lifts [SimplyConnectedSpace N]
+    [LocallyPathConnectedSpace N] {f : N → X} (hf : MDifferentiable I' I f) (a₀ : N)
+    (e₀ : UniversalCover x₀) (he : proj e₀ = f a₀) :
+    ∃! F : N → UniversalCover x₀,
+      MDifferentiable I' I F ∧ F a₀ = e₀ ∧ proj ∘ F = f :=
+  (isCoveringMap x₀).existsUnique_mdifferentiable_lifts hf a₀ e₀ he
+
 end Manifold
+
+section NormedCover
+
+/-- The universal cover of a space charted over a real normed space carries the pulled-back charts.
+The topology hypotheses are derived from the real model `𝓘(ℝ, E)`; a complex normed space is
+covered by restriction of scalars. -/
+noncomputable instance (priority := 1100) instChartedSpace
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {X : Type*} [TopologicalSpace X] [ChartedSpace E X] (x₀ : X) :
+    ChartedSpace E (UniversalCover x₀) := by
+  letI : LocallyPathConnectedSpace X :=
+    (𝓘(ℝ, E)).locallyPathConnectedSpace_of_chartedSpace X
+  letI : TauCeti.SemilocallySimplyConnectedSpace X :=
+    (𝓘(ℝ, E)).semilocallySimplyConnectedSpace X
+  exact (isCoveringMap x₀).isLocalHomeomorph.chartedSpaceComap
+
+/-- The universal cover of a `C^n` manifold modelled on `𝓘(𝕜, E)`, with `E` also a real normed
+space, is a `C^n` manifold over the same model. The topology hypotheses are derived from
+`𝓘(ℝ, E)`; complex analytic manifolds are the case `𝕜 = ℂ`. -/
+instance (priority := 1100) instIsManifold
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
+    {X : Type*} [TopologicalSpace X] [ChartedSpace E X] {n : ℕ∞ω}
+    [IsManifold 𝓘(𝕜, E) n X] (x₀ : X) :
+    IsManifold 𝓘(𝕜, E) n (UniversalCover x₀) := by
+  let : LocallyPathConnectedSpace X :=
+    (𝓘(ℝ, E)).locallyPathConnectedSpace_of_chartedSpace X
+  let : TauCeti.SemilocallySimplyConnectedSpace X :=
+    (𝓘(ℝ, E)).semilocallySimplyConnectedSpace X
+  exact (isCoveringMap x₀).isLocalHomeomorph.isManifold_chartedSpaceComap
+
+end NormedCover
 
 section SubgroupQuotient
 

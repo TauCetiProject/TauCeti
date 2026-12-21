@@ -37,7 +37,8 @@ The action is adapted from the instance `DistribMulAction (New.G E s) (n → �
   `TauCeti.finiteHeisenbergDatum_unitary_smul_smul`: the infinite and finite data are invariant
   under `G_∞(s)` and `G_f`.
 * `TauCeti.adelicUnitaryGroup.smul_def`: `g • (x_∞, x_f) = (g_∞ • x_∞, g_f • x_f)`, through
-  `adelicUnitaryGroup.infinitePart` and `adelicUnitaryGroup.finitePart`.
+  `adelicUnitaryGroup.infinitePart` and `adelicUnitaryGroup.finitePart`, and
+  `TauCeti.adelicUnitaryGroup.smul_eq_mulVec`: `g • (x_∞, x_f) = (g_∞ *ᵥ x_∞, g_f *ᵥ x_f)`.
 * `TauCeti.adelicHeisenbergDatum_smul_smul`: the adelic datum is invariant under `G(s)`.
 -/
 
@@ -107,6 +108,15 @@ theorem smul_finite_def (g : adelicUnitaryGroup E s) (x : ι → 𝔸ᶠ[E]) :
 theorem smul_def (g : adelicUnitaryGroup E s) (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
     g • x = (infinitePart E s g • x.1, finitePart E s g • x.2) :=
   Prod.ext (smul_infinite_def g x.1) (smul_finite_def g x.2)
+
+/-- `g ∈ G(s)` acts on `𝔸^ι = E_∞^ι × 𝔸_f^ι` by matrix-vector multiplication in each component:
+`g • (x_∞, x_f) = (g_∞ *ᵥ x_∞, g_f *ᵥ x_f)`. -/
+theorem smul_eq_mulVec (g : adelicUnitaryGroup E s)
+    (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
+    g • x = (((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι _) *ᵥ x.1,
+      ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι _) *ᵥ x.2) := by
+  rw [smul_def, Subgroup.smul_def, Subgroup.smul_def, coe_infinitePart, coe_finitePart,
+    Units.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, Matrix.smul_eq_mulVec]
 
 /-- The action of `G(s)` on `E_∞^ι` is jointly continuous. -/
 instance instContinuousSMulInfinite :

@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Young.Rect.Basic
 public import TauCeti.Combinatorics.Young.BetaNumbers
 import TauCeti.Combinatorics.Young.OfRowLens
-import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Fintype.Powerset
 
 /-!
@@ -56,65 +55,57 @@ theorem strictAnti_rectBeta (μ : Set.Iic (rect d m)) : StrictAnti (rectBeta μ)
 def rectBetaSet (μ : Set.Iic (rect d m)) : Finset (Fin (d + m)) :=
   univ.image (rectBeta μ)
 
+/-- Forgetting the rectangular bound gives the ordinary `d`-bead display. -/
+@[simp] theorem map_valEmbedding_rectBetaSet (μ : Set.Iic (rect d m)) :
+    (rectBetaSet μ).map Fin.valEmbedding = μ.val.betaSet d := by
+  simp only [rectBetaSet, map_eq_image, image_image, Function.comp_def, Fin.valEmbedding_apply,
+    rectBeta_val, betaSet_def]
+
 /-- Membership in the beta-number subset is membership in the bounded beta-number family. -/
 @[simp] theorem mem_rectBetaSet (μ : Set.Iic (rect d m)) (k : Fin (d + m)) :
     k ∈ rectBetaSet μ ↔ ∃ i, rectBeta μ i = k := by
-  simp [rectBetaSet]
+  rw [← mem_map' Fin.valEmbedding, map_valEmbedding_rectBetaSet, mem_betaSet]
+  simp only [← Fin.val_inj, rectBeta_val, Fin.valEmbedding_apply]
 
 /-- The beta-number subset has one element for each row, including empty rows. -/
 @[simp] theorem card_rectBetaSet (μ : Set.Iic (rect d m)) : (rectBetaSet μ).card = d := by
-  rw [rectBetaSet, card_image_of_injective _ (strictAnti_rectBeta μ).injective, card_univ,
-    Fintype.card_fin]
+  rw [← card_map (f := Fin.valEmbedding), map_valEmbedding_rectBetaSet, card_betaSet]
 
 /-- The increasing enumeration of the beta-number subset reads the rows in reverse order. -/
 @[simp] theorem orderEmbOfFin_rectBetaSet (μ : Set.Iic (rect d m)) (i : Fin d) :
     (rectBetaSet μ).orderEmbOfFin (card_rectBetaSet μ) i = rectBeta μ i.rev := by
-  have h := Finset.orderEmbOfFin_unique (card_rectBetaSet μ)
-    (fun j : Fin d ↦ (mem_rectBetaSet μ _).mpr ⟨j.rev, rfl⟩)
-    (fun _ _ hij ↦ strictAnti_rectBeta μ (Fin.rev_strictAnti hij))
-  exact (congrFun h i).symm
+  let e := (rectBetaSet μ).orderEmbOfFin (card_rectBetaSet μ)
+  have h := orderEmbOfFin_unique (card_betaSet μ.val d) (f := Fin.val ∘ e)
+    (fun j ↦ by
+      rw [← map_valEmbedding_rectBetaSet]
+      exact mem_map_of_mem Fin.valEmbedding (orderEmbOfFin_mem _ _ j))
+    (Fin.val_strictMono.comp e.strictMono)
+  exact Fin.ext ((congrFun h i).trans (orderEmbOfFin_betaSet μ.val d i))
 
 /-- A rectangular diagram is determined by its beta-number subset. -/
 theorem rectBetaSet_injective : Function.Injective (rectBetaSet (d := d) (m := m)) := by
   intro μ ν h
-  have hrange : Set.range (rectBeta μ) = Set.range (rectBeta ν) := by
-    ext k
-    simp only [Set.mem_range, ← mem_rectBetaSet, h]
-  have heq := ((strictAnti_rectBeta μ).range_inj_of_wellFoundedGT
-    (strictAnti_rectBeta ν)).mp hrange
   apply Subtype.ext
-  apply eq_of_betaNumber_eq (le_rect_iff.mp μ.property).1 (le_rect_iff.mp ν.property).1
-  intro i hi
-  exact congrArg Fin.val (congrFun heq ⟨i, hi⟩)
+  apply eq_of_betaSet_eq (le_rect_iff.mp μ.property).1 (le_rect_iff.mp ν.property).1
+  rw [← map_valEmbedding_rectBetaSet, h, map_valEmbedding_rectBetaSet]
 
 private theorem exists_rectBetaSet (s : Finset (Fin (d + m))) (hs : s.card = d) :
     ∃ μ : Set.Iic (rect d m), rectBetaSet μ = s := by
-  let f : Fin d → Fin (d + m) := fun i ↦ s.orderEmbOfFin hs i.rev
-  have hf : StrictAnti (fun i ↦ (f i : ℕ)) :=
-    Fin.val_strictMono.comp_strictAnti ((s.orderEmbOfFin hs).strictMono.comp_strictAnti
-      Fin.rev_strictAnti)
-  obtain ⟨μ, hμ, hb⟩ := exists_eq_betaNumber_of_strictAnti hf
+  obtain ⟨μ, hμ, hb⟩ := (s.map Fin.valEmbedding).exists_youngDiagram_betaSet_eq
+  rw [card_map, hs] at hμ hb
   have hwidth : μ.rowLen 0 ≤ m := by
     by_cases hd : 0 < d
-    · have hb0 := hb ⟨0, hd⟩
-      have hlt := (f ⟨0, hd⟩).isLt
-      simp only [betaNumber_def, Nat.sub_zero] at hb0
+    · have h0 : μ.betaNumber d 0 ∈ μ.betaSet d := mem_betaSet.mpr ⟨⟨0, hd⟩, rfl⟩
+      rw [hb] at h0
+      obtain ⟨i, _, hi⟩ := mem_map.mp h0
+      simp only [Fin.valEmbedding_apply, betaNumber_def, Nat.sub_zero] at hi
       omega
     · have := rowLen_eq_zero_iff.mpr (by omega : μ.colLen 0 ≤ 0)
       omega
   refine ⟨⟨μ, le_rect_iff.mpr ⟨hμ, hwidth⟩⟩, ?_⟩
-  ext k
-  rw [mem_rectBetaSet]
-  constructor
-  · rintro ⟨i, rfl⟩
-    have heq : rectBeta ⟨μ, le_rect_iff.mpr ⟨hμ, hwidth⟩⟩ i = f i :=
-      Fin.ext (hb i)
-    rw [heq]
-    exact s.orderEmbOfFin_mem hs i.rev
-  · intro hk
-    obtain ⟨j, hj⟩ := (s.range_orderEmbOfFin hs ▸ hk : k ∈ Set.range (s.orderEmbOfFin hs))
-    refine ⟨j.rev, Fin.ext ?_⟩
-    simp only [rectBeta_val, hb, f, Fin.rev_rev, hj]
+  apply map_injective Fin.valEmbedding
+  rw [map_valEmbedding_rectBetaSet]
+  exact hb
 
 /-- Rectangular diagrams correspond to fixed-cardinality subsets by their beta-numbers. -/
 noncomputable def rectEquivFinset (d m : ℕ) :

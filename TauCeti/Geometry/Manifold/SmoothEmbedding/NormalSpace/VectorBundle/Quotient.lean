@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle
 public import TauCeti.Topology.VectorBundle.Pullback
 import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 -- Use the complementary charts chosen by the normal-bundle atlas without exporting their data.
 import all TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Basic
 
@@ -98,6 +99,31 @@ theorem contMDiff_normalQuotientMap (f : SmoothEmbedding I J n M N) (hn : n ≠ 
     Function.comp_apply] using
     f.normalSpaceEquivOfComplement_normalClass hn
       (d.subset_charts hq).1 (d.subset_charts hq).2 d.complement (d.invertible q.proj hq) q.snd
+
+/-- A `C^m` ambient tangent section along a `C^n` embedding gives a `C^m` section of
+its intrinsic normal bundle when `m + 1 ≤ n`. -/
+theorem contMDiff_normalClass_section (f : SmoothEmbedding I J n M N) (hn : n ≠ 0)
+    (hm : m + 1 ≤ n)
+    (hdim : Module.finrank 𝕜 P = Module.finrank 𝕜 V - Module.finrank 𝕜 E)
+    (ν : ∀ x : M, TangentSpace J (f x))
+    (hν : haveI : IsManifold J 1 N := .of_le (n := m + 1) le_add_self
+      ContMDiff I J.tangent m (fun x ↦ TotalSpace.mk' V (f x) (ν x))) :
+    haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+    haveI : IsManifold J 1 N := .of_le (n := m + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    ContMDiff I (I.prod 𝓘(𝕜, P)) m
+      (fun x ↦ TotalSpace.mk' P x (f.isImmersion.normalClass x hn (ν x))) := by
+  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+  have : IsManifold J 1 N := .of_le (n := m + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := TangentBundle.contMDiffVectorBundle (I := J) (M := N) (n := m)
+  let fc : C^m⟮I, M; J, N⟯ := ⟨f, f.contMDiff.of_le ((le_add_right le_rfl).trans hm)⟩
+  let := ContMDiffVectorBundle.pullback V (TangentSpace J) I fc
+  have hpb : ContMDiff I (I.prod 𝓘(𝕜, V)) m
+      (fun x : M ↦ (⟨x, ν x⟩ : TotalSpace V ((f : M → N) *ᵖ (TangentSpace J)))) :=
+    (Pullback.contMDiff_iff fc.toContinuousMap fc.contMDiff).2 ⟨contMDiff_id, hν⟩
+  exact ((f.contMDiff_normalQuotientMap hn hm hdim).comp hpb).congr
+    (fun x ↦ (f.normalQuotientMap_apply hn ⟨x, ν x⟩).symm)
 
 /-- The normal-class maps `x ↦ normalClassL x` form a `C^m` section of the bundle of linear maps
 from the pulled-back ambient tangent bundle to the intrinsic normal bundle, for a `C^n` embedding

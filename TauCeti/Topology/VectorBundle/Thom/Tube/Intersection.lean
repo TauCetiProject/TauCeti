@@ -47,18 +47,19 @@ of local evaluations at these points.
   which pairs with the local orientation at its only zero to the local index there
   (`ContinuousMap.kronecker_zeroClass_eq_localIndex`).
 
-For a closed oriented four-manifold `X`, a closed oriented surface `B` with its normal bundle and
-its Thom class, and a closed oriented surface `N`, the left side is the intersection number
-`f_*[B] · g_*[N]` when the tubular extension is Poincaré dual to `f_*[B]`, and the formula expresses
-it as a sum of local terms at the finitely many intersection points. When every local term is
-positive, the evaluation is at least the number of intersection points
+When every local term is positive, the evaluation is at least the number of intersection points
 (`TauCeti.HomologicalOrientation.card_le_evalFundamentalClass_tubeExtension`), so an evaluation
 `≤ 0` forces `g` to miss the core
 (`TauCeti.HomologicalOrientation.disjoint_range_of_evalFundamentalClass_tubeExtension_nonpos`).
+
+For a Thom class, `TauCeti.Topology.VectorBundle.Thom.IntersectionPairing` identifies the
+intersection number of the core with `g_*[N]` with this evaluation up to sign, and so with the sum
+of the local evaluations.
+
 In Taubes's count of embedded pseudoholomorphic curves this is how distinct images on a
 square-zero ray are shown to be disjoint: they meet in finitely many points, each local
-intersection number of two distinct `J`-holomorphic curves is positive, and the sum is the
-intersection number `0`. The positivity of those local intersection numbers is not proved here.
+intersection number of two distinct `J`-holomorphic curves is positive, and the sum is, up to sign,
+the intersection number `0`. The positivity of the local intersection numbers is not proved here.
 
 ## Main results
 

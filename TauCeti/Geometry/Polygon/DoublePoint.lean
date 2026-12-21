@@ -34,7 +34,7 @@ distinct partner, and for any two edges there is at most one pair of distinct po
 image. If their projected edges overlap along a nontrivial segment, regularity forces the overlap
 endpoints to be common points of the edges, so the matching points throughout the overlap
 coincide. The projection along a direction,
-`Polygon.projAlong`, is affine, so these results apply to it.
+`TauCeti.projAlong`, is affine, so these results apply to it.
 
 Third, for a simple real polygon and the projection along a direction `d`, the crossings are
 transverse: at a double point and its partner, the directions of the two edges through them and
@@ -96,7 +96,7 @@ projection of `poly` along `d` (`Polygon.doublePoints_map_projAlong`).
 
 public section
 
-open Set Function AffineMap
+open Set Function AffineMap TauCeti
 
 namespace Polygon
 

@@ -35,6 +35,9 @@ vanishing of `f` at `∞` to the norm.
   bound are equal, with no discreteness assumption on the strict periods;
   `CuspForm.eq_of_sturm_bound_SL2Z` is the classical form for finite-index subgroups of
   `SL(2, ℤ)`.
+* `CuspForm.sturmCoeffsₗ` records the coefficients `a₁, …, a_B` up to the Sturm bound `B`,
+  omitting the constant term. For finite relative index this linear map is injective
+  (`CuspForm.sturmCoeffsₗ_injective`).
 * `CuspForm.eq_zero_of_mul_index_lt_twelve`, `CuspForm.finrank_eq_zero_of_mul_index_lt_twelve`:
   if `k · [SL(2, ℤ) : Γ] < 12`, the cusp forms of weight `k` for `Γ` vanish, so
   `dim S_k(Γ) = 0`.
@@ -203,6 +206,39 @@ theorem eq_of_sturm_bound {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsFiniteRelIn
       obtain ⟨c, hc⟩ := ModularFormClass.exists_const_of_not_discreteTopology_strictPeriods F hd
       exact DFunLike.ext _ _ (congrFun (CuspFormClass.coe_eq_zero_of_coe_eq_const hc))
     rw [h0 f, h0 g]
+
+section
+
+variable {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.HasDetOne] {k : ℤ}
+
+/-- The Fourier coefficients `a₁, …, a_B` of a cusp form at `∞`, where
+`B = ModularForm.sturmBound 𝒢 k`. At width zero the expansion is constant, so this map is zero. -/
+def sturmCoeffsₗ (k : ℤ) : CuspForm 𝒢 k →ₗ[ℂ] Fin (ModularForm.sturmBound 𝒢 k) → ℂ :=
+  if hh : 0 < 𝒢.strictWidthInfty then
+    LinearMap.pi fun i ↦ qExpansionCoeffₗ hh 𝒢.strictWidthInfty_mem_strictPeriods k (i.val + 1)
+  else 0
+
+/-- Entry `i` records the coefficient of `q ^ (i + 1)`, skipping the constant term. -/
+@[simp]
+theorem sturmCoeffsₗ_apply (f : CuspForm 𝒢 k) (i : Fin (ModularForm.sturmBound 𝒢 k)) :
+    sturmCoeffsₗ k f i = (qExpansion 𝒢.strictWidthInfty f).coeff (i.val + 1) := by
+  by_cases hh : 0 < 𝒢.strictWidthInfty
+  · simp [sturmCoeffsₗ, hh]
+  · rw [TauCeti.UpperHalfPlane.qExpansion_of_nonpos (le_of_not_gt hh)]
+    simp [sturmCoeffsₗ, hh]
+
+/-- A cusp form for a subgroup of finite relative index is determined by its coefficients
+`a₁, …, a_B` up to the Sturm bound, even when the strict periods are not discrete. -/
+theorem sturmCoeffsₗ_injective [𝒢.IsFiniteRelIndex 𝒮ℒ] :
+    Function.Injective (sturmCoeffsₗ (𝒢 := 𝒢) k) := by
+  intro f g h
+  apply eq_of_sturm_bound
+  rw [← ModularForm.sturmBound_def]
+  intro n hn hnB
+  simpa only [sturmCoeffsₗ_apply, Nat.sub_add_cancel (Nat.succ_le_of_lt hn)] using
+    congrFun h ⟨n - 1, by omega⟩
+
+end
 
 open Matrix.SpecialLinearGroup in
 /-- **Cusp forms agreeing up to the Sturm bound are equal**, for a finite-index subgroup `Γ` of

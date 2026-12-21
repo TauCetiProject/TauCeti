@@ -133,7 +133,7 @@ theorem coeff_dehomogenize_of_isHomogeneous {p : MvPolynomial (Fin (n + 1)) R} {
   · intro t ht hne
     refine ite_eq_right fun h ↦ hne ?_
     have hts : ∀ m, t (i.succAbove m) = s (i.succAbove m) := fun m ↦ by
-      simpa using DFunLike.congr_fun h m
+      simpa using (DFunLike.congr_fun h m).symm
     -- By homogeneity `t` has total degree `d`, which fixes its `i`-th entry.
     have ht' : t.degree = d := by
       rw [Finsupp.degree_eq_weight_one]

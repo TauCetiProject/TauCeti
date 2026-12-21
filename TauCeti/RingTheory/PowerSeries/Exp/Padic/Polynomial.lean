@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.RingTheory.PowerSeries.Exp.Padic.Basic
 import Mathlib.Analysis.Normed.Algebra.Ultra
-import TauCeti.RingTheory.PowerSeries.Exp.Eval
+public import TauCeti.RingTheory.PowerSeries.Exp.Eval
 import TauCeti.RingTheory.PowerSeries.Restricted
 
 /-!
@@ -17,7 +17,7 @@ import TauCeti.RingTheory.PowerSeries.Restricted
 Let `L` be a normed field over `ℚ_[p]` and `ρ = p ^ (-1 / (p - 1))` the radius of the `p`-adic
 exponential. For a polynomial `Q` over `L` and `ψ ∈ L`, the exponential polynomial
 `Q (X) exp (ψ X)` is the formal power series `Q * rescale ψ (exp L)`. This file bounds its
-coefficients and evaluates it.
+coefficients and evaluates it and its Hasse derivatives.
 
 * If the coefficients of `Q` satisfy `‖Q_j‖ r ^ j ≤ M` and `‖ψ‖ r ≤ ρ`, then the coefficients `c_k`
   of `Q (X) exp (ψ X)` satisfy `‖c_k‖ r ^ k ≤ M`. This is the polynomial case of
@@ -27,7 +27,8 @@ coefficients and evaluates it.
   is closed: at its boundary the weighted coefficients of `exp (ψ X)` stay bounded by `1`
   although they no longer tend to `0`.
 * If `L` is complete and `‖ψ x‖ < ρ`, the series `∑ c_k x ^ k` converges to
-  `Q (x) exp (ψ x)`, with Mathlib's `NormedSpace.exp`.
+  `Q (x) exp (ψ x)`, with Mathlib's `NormedSpace.exp`. By the Leibniz rule, its `t`-th Hasse
+  derivative then takes at `x` the value `∑_{u + v = t} (D⁽ᵘ⁾ Q)(x) (ψ ^ v / v!) exp (ψ x)`.
 
 Together with `PowerSeries.iterate_derivative_coe_mul_rescale_exp`, which computes the
 derivatives of `Q (X) exp (ψ X)` as exponential polynomials with the same frequency `ψ`, these are
@@ -39,6 +40,8 @@ radius `r > 1`.
 * `PowerSeries.norm_coeff_coe_mul_rescale_exp_mul_pow_le`: the coefficient bound for
   `Q (X) exp (ψ X)`.
 * `PowerSeries.hasSum_coeff_coe_mul_rescale_exp`: the value `Q (x) exp (ψ x)` for `‖ψ x‖ < ρ`.
+* `PowerSeries.evalAt_hasseDeriv_coe_mul_rescale_exp`: the value of the `t`-th Hasse derivative,
+  `∑_{u + v = t} (D⁽ᵘ⁾ Q)(x) (ψ ^ v / v!) exp (ψ x)` for `‖ψ x‖ < ρ`.
 
 ## References
 
@@ -52,7 +55,7 @@ radius `r > 1`.
 
 public section
 
-open scoped Polynomial
+open scoped Nat Polynomial
 
 namespace PowerSeries
 
@@ -85,5 +88,33 @@ theorem hasSum_coeff_coe_mul_rescale_exp (Q : L[X]) {ψ x : L}
   have h := hQE.hasSum_evalAt le_rfl
   rw [IsRestricted.evalAt_mul hQ hE le_rfl, evalAt_coe, evalAt_rescale, evalAt_exp] at h
   simpa only [smul_eq_mul, Polynomial.coe_aeval_eq_eval] using h
+
+/-- **The Hasse derivatives of `Q (X) exp (ψ X)`.** Over a complete normed field over `ℚ_[p]`, if
+`‖ψ x‖ < p ^ (-1 / (p - 1))`, then the `t`-th Hasse derivative of `Q (X) exp (ψ X)` takes at `x`
+the value given by the Leibniz rule,
+`∑_{u + v = t} (D⁽ᵘ⁾ Q)(x) (ψ ^ v / v!) exp (ψ x)`. -/
+theorem evalAt_hasseDeriv_coe_mul_rescale_exp (Q : L[X]) {ψ x : L}
+    (hψx : ‖ψ * x‖ < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) (t : ℕ) :
+    (hasseDeriv t ((Q : L⟦X⟧) * rescale ψ (exp L))).evalAt x =
+      ∑ uv ∈ Finset.antidiagonal t, (Polynomial.hasseDeriv uv.1 Q).eval x *
+        (ψ ^ uv.2 / uv.2 !) * NormedSpace.exp (ψ * x) := by
+  have : IsUltrametricDist L := .of_normedAlgebra ℚ_[p]
+  have hE := isRestricted_rescale_exp (p := p) (norm_nonneg x) (by rwa [← norm_mul])
+  -- each term of the Leibniz rule is again a polynomial times `exp (ψ X)`
+  have hterm (uv : ℕ × ℕ) : hasseDeriv uv.1 (Q : L⟦X⟧) * hasseDeriv uv.2 (rescale ψ (exp L)) =
+      ((Polynomial.C ((uv.2 ! : ℚ)⁻¹ • ψ ^ uv.2) * Polynomial.hasseDeriv uv.1 Q : L[X]) : L⟦X⟧) *
+        rescale ψ (exp L) := by
+    rw [hasseDeriv_coe, hasseDeriv_rescale, hasseDeriv_exp, rescale_smul]
+    simp only [Polynomial.coe_mul, Polynomial.coe_C, ← smul_eq_C_mul, smul_mul_assoc,
+      mul_smul_comm, smul_assoc]
+  rw [hasseDeriv_mul, Finset.sum_congr rfl fun uv _ ↦ hterm uv,
+    IsRestricted.evalAt_sum _ (fun uv _ ↦ (TauCeti.PowerSeries.isRestricted_polynomial _).mul hE)
+      le_rfl]
+  refine Finset.sum_congr rfl fun uv _ ↦ ?_
+  rw [IsRestricted.evalAt_mul (TauCeti.PowerSeries.isRestricted_polynomial _) hE le_rfl, evalAt_coe,
+    evalAt_rescale, evalAt_exp]
+  simp only [Polynomial.coe_aeval_eq_eval, Polynomial.eval_mul, Polynomial.eval_C, smul_eq_mul,
+    Algebra.smul_def, map_inv₀, map_natCast, div_eq_inv_mul]
+  ring
 
 end PowerSeries

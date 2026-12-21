@@ -8,9 +8,13 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
+import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Naturality
+import TauCeti.Analysis.Normed.Algebra.Logarithm.Ultrametric
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
+import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicNorm
 import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 import TauCeti.NumberTheory.Padics.PadicVal.Nat
 import TauCeti.RingTheory.Valuation.PowSubPow
@@ -30,6 +34,12 @@ converges on the whole disc `v_K(x - 1) ≥ 1`, that is on `U(K,1)`: this is
 `TauCeti.hasSum_log_of_mem_unitFiltration_one`. The same estimate bounds the difference of two
 logarithm series uniformly, so the logarithm is continuous on `U(K,1)`.
 
+The product law `log (u * w) = log u + log w` also holds on the whole of `U(K,1)`. It is read off
+from the product law on the open unit disc of a complete ultrametric normed field
+(`NormedSpace.log_mul_of_norm_sub_one_lt_one`), applied to the `p`-adic norm of `K`
+(`TauCeti.padicNormedField`), whose topology is definitionally that of `K`, so that the logarithm
+is the same for the norm as for the valuation.
+
 At a depth `i` with `(p - 1) * i > e`, the terms of degree `n ≥ 2` are strictly deeper than the
 linear term, uniformly in the argument: for `x, y ∈ 𝓂[K] ^ i` one has
 `e * v_p(n) < i * (n - 1)`, and hence
@@ -46,6 +56,8 @@ In particular it is injective on `U(K,i)`, and `v_K(log u) = v_K(u - 1)`, so it 
 * `TauCeti.hasSum_log_of_mem_unitFiltration_one`: the logarithm series converges to
   `NormedSpace.log u` for every `u ∈ U(K,1)`.
 * `TauCeti.continuous_log_unitFiltration`: the logarithm is continuous on `U(K,i)` for `i ≥ 1`.
+* `TauCeti.log_mul_of_mem_unitFiltration_one`: `log (u * w) = log u + log w` on `U(K,1)`, with
+  `TauCeti.log_pow_of_mem_unitFiltration_one` and `TauCeti.log_inv_of_mem_unitFiltration_one`.
 * `TauCeti.valuation_log_sub_log_sub_sub_lt`: on `U(K,i)` with `(p - 1) * i > e`, the difference
   `log u - log w` agrees with `u - w` up to strictly deeper terms.
 * `TauCeti.valuation_log_sub_log`: the logarithm is an isometry on `U(K,i)`.
@@ -192,6 +204,46 @@ theorem continuous_log_unitFiltration (p : ℕ) [Fact p.Prime] [FinitePadicExten
     hn).trans_lt ?_
   simpa only [sub_sub_sub_cancel_right, Units.val_mul, Units.val_pow_eq_pow_val,
     Units.val_mk0] using hw
+
+section ProductLaw
+
+variable (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]
+include p
+
+/-- **The logarithm is a homomorphism on principal units.** On a finite extension `K` of
+`ℚ_[p]`, `log (u * w) = log u + log w` for all `u, w ∈ U(K,1)`. -/
+theorem log_mul_of_mem_unitFiltration_one {u w : Kˣ} (hu : u ∈ unitFiltration K 1)
+    (hw : w ∈ unitFiltration K 1) :
+    log ((u : K) * w) = log (u : K) + log (w : K) := by
+  let _ := padicNormedField K p
+  let _ := padicNormedAlgebra K p
+  have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
+  have : CompleteSpace K := FiniteDimensional.completeSpace ℚ_[p] K
+  -- `padicNormedField K p` carries the given topology of `K` definitionally, so its `log` is the
+  -- `log` of `K` and the normed product law applies as stated.
+  exact log_mul_of_norm_sub_one_lt_one
+    ((mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one p _).mp hu)
+    ((mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one p _).mp hw)
+
+/-- On a finite extension `K` of `ℚ_[p]`, `log (u ^ n) = n * log u` for every `u ∈ U(K,1)`. -/
+theorem log_pow_of_mem_unitFiltration_one {u : Kˣ} (hu : u ∈ unitFiltration K 1) (n : ℕ) :
+    log ((u : K) ^ n) = n * log (u : K) := by
+  let _ := padicNormedField K p
+  let _ := padicNormedAlgebra K p
+  have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
+  have : CompleteSpace K := FiniteDimensional.completeSpace ℚ_[p] K
+  -- As for the product law, the `log` of `padicNormedField K p` is the `log` of `K`.
+  exact log_pow_of_norm_sub_one_lt_one
+    ((mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one p _).mp hu) n
+
+/-- On a finite extension `K` of `ℚ_[p]`, `log u⁻¹ = -log u` for every `u ∈ U(K,1)`. -/
+theorem log_inv_of_mem_unitFiltration_one {u : Kˣ} (hu : u ∈ unitFiltration K 1) :
+    log ((u⁻¹ : Kˣ) : K) = -log (u : K) := by
+  have h := log_mul_of_mem_unitFiltration_one p hu (inv_mem hu)
+  rw [← Units.val_mul, mul_inv_cancel, Units.val_one, log_one] at h
+  exact eq_neg_of_add_eq_zero_right h.symm
+
+end ProductLaw
 
 variable {p : ℕ} [Fact p.Prime] [FinitePadicExtension K p]
 

@@ -36,6 +36,8 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
   on either pair of factors.
 * `LinearMap.lTensor_lTensor_of_comp_eq_smul`: composing `lTensor` with maps whose composite is
   scalar multiplication yields scalar multiplication by the extended scalar.
+* `LinearMap.baseChange_bijective_of_comp_eq_smul`: a linear map with scalar inverse composites
+  becomes bijective after base change to an algebra in which both scalars are units.
 * `LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self`: the twisted co-Leibniz operator
   `b ⊗ 𝟙 + (𝟙 ⊗ d) ∘ (τ ⊗ 𝟙)` on `N ⊗ P` composed with itself, for `τ` anticommuting with `b`;
   `LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self_of_comp_self_eq_id` simplifies it for an
@@ -46,13 +48,18 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
   an element of the kernel of `f ⊗ 𝟙`.
 * `TauCeti.tensorProductMulLeft`: multiply the first two algebra factors in `S ⊗ (S ⊗ M)`.
 * `LinearMap.tensorComponent`: contraction against the right factor of a tensor product.
+* `LinearMap.lTensor_smulRight_apply`: the rank-one endomorphism `u ↦ φ u • n` acting on the
+  right factor is contraction against `φ` followed by `· ⊗ n`.
 * `LinearMap.tensorComponentEquiv`: tensors as linear maps from the dual of a finite projective
   right factor.
 * `LinearMap.sum_tensorComponent_tmul`: reconstruct a tensor from a dual family.
 * `LinearMap.tensorComponent_eq_liftBaseChange`: contraction as scalar-linear extension.
-* `LinearMap.tensorComponent_map`: naturality of contraction under `TensorProduct.map`.
+* `LinearMap.tensorComponent_map`, `LinearMap.tensorComponent_rTensor` and
+  `LinearMap.tensorComponent_lTensor`: naturality of contraction under `TensorProduct.map`.
 * `LinearMap.tensorComponent_assoc_symm`: contraction commutes with reassociation.
 * `LinearMap.comp_tensorComponent`: contraction commutes with a functional on the left.
+* `LinearMap.tensorComponent_dualDistrib_tensorTensorTensorComm`: contraction against a product of
+  two functionals distributes over the exchange of the middle factors.
 * `LinearMap.tensorComponent_comp_tensorComponent`: successive contractions combine after
   reassociation.
 * `LinearMap.tensorComponent_comp_tensorComponent_assoc_symm_comm`: successive contractions
@@ -163,6 +170,21 @@ theorem lTensor_lTensor_of_comp_eq_smul {W A B : Type*} [Semiring W] [Algebra R 
   rw [← LinearMap.lTensor_comp_apply, hg, LinearMap.lTensor_smul, LinearMap.lTensor_id,
     LinearMap.smul_apply, LinearMap.id_apply, IsScalarTower.algebraMap_smul]
 
+/-- A linear map `f` with two scalar inverse composites, `g ∘ₗ f = r • id` and `f ∘ₗ g = s • id`,
+becomes bijective after base change to any algebra `A` in which both scalars become units. -/
+theorem baseChange_bijective_of_comp_eq_smul {f : M →ₗ[R] N} {g : N →ₗ[R] M} {r s : R}
+    (hgf : g ∘ₗ f = r • LinearMap.id) (hfg : f ∘ₗ g = s • LinearMap.id)
+    (A : Type*) [Semiring A] [Algebra R A] (hr : IsUnit (algebraMap R A r))
+    (hs : IsUnit (algebraMap R A s)) :
+    Function.Bijective (f.baseChange A) := by
+  have hgfA (x) := lTensor_lTensor_of_comp_eq_smul (W := A) f g hgf x
+  have hfgA (y) := lTensor_lTensor_of_comp_eq_smul (W := A) g f hfg y
+  simp only [← baseChange_eq_lTensor] at hgfA hfgA
+  refine ⟨fun x y hxy ↦ hr.smul_left_cancel.1 ?_, fun y ↦ ?_⟩
+  · rw [← hgfA, ← hgfA, hxy]
+  · obtain ⟨z, rfl⟩ := hs.smul_bijective.surjective y
+    exact ⟨g.baseChange A z, hfgA z⟩
+
 /-- Injectivity of `f ⊗ 𝟙 M` only depends on `M` up to isomorphism. -/
 theorem injective_rTensor_congr (f : N →ₗ[R] P) (e : M ≃ₗ[R] Q) :
     Function.Injective (f.rTensor M) ↔ Function.Injective (f.rTensor Q) := by
@@ -233,6 +255,14 @@ theorem tensorComponent_tmul (phi : N →ₗ[R] R) (m : M) (n : N) :
     tensorComponent (R := R) (M := M) phi (m ⊗ₜ[R] n) = phi n • m := by
   simp [tensorComponent]
 
+/-- The endomorphism `u ↦ φ u • n` acting on the right factor of `M ⊗ N` contracts that factor
+against `φ` and puts `n` in its place. -/
+theorem lTensor_smulRight_apply (phi : N →ₗ[R] R) (n : N) (z : M ⊗[R] N) :
+    (phi.smulRight n).lTensor M z = tensorComponent phi z ⊗ₜ[R] n := by
+  induction z using TensorProduct.inductionOn with
+  | tmul m u => simp [TensorProduct.smul_tmul]
+  | add z z' hz hz' => simp [hz, hz', TensorProduct.add_tmul]
+
 /-- For a finite projective right factor, contraction identifies tensors with linear maps
 from its dual. This is `dualTensorHomEquiv` transported through `Module.evalEquiv` and
 `TensorProduct.comm`. -/
@@ -290,6 +320,14 @@ theorem tensorComponent_rTensor {M' : Type x} [AddCommMonoid M'] [Module R M']
     tensorComponent phi (f.rTensor N t) = f (tensorComponent phi t) := by
   simp [rTensor_def]
 
+/-- Taking a right tensor component after a map on the right factor is taking the component
+against the pulled-back functional. -/
+@[simp]
+theorem tensorComponent_lTensor {N' : Type y} [AddCommMonoid N'] [Module R N']
+    (phi : N' →ₗ[R] R) (g : N →ₗ[R] N') (t : M ⊗[R] N) :
+    tensorComponent phi (g.lTensor M t) = tensorComponent (phi ∘ₗ g) t := by
+  simp [lTensor_def]
+
 section
 
 variable {R M N P : Type*} [CommSemiring R]
@@ -344,6 +382,21 @@ theorem tensorComponent_comp_tensorComponent_assoc_symm_comm
   rw [← LinearMap.comp_assoc, tensorComponent_comp_tensorComponent]
   ext m n p
   simp [mul_comm]
+
+/-- Contraction against a product of two functionals distributes over the exchange of the two middle
+tensor factors. -/
+@[simp]
+theorem tensorComponent_dualDistrib_tensorTensorTensorComm {Q : Type*} [AddCommMonoid Q]
+    [Module R Q] (φ : Module.Dual R N) (ψ : Module.Dual R Q) (x : M ⊗[R] N) (y : P ⊗[R] Q) :
+    tensorComponent (TensorProduct.dualDistrib R N Q (φ ⊗ₜ[R] ψ))
+        (TensorProduct.tensorTensorTensorComm R M N P Q (x ⊗ₜ[R] y)) =
+      tensorComponent φ x ⊗ₜ[R] tensorComponent ψ y := by
+  induction x using TensorProduct.inductionOn with
+  | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, hx, hx']
+  | tmul m n =>
+    induction y using TensorProduct.inductionOn with
+    | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
+    | tmul p q => simp [TensorProduct.smul_tmul', smul_smul, mul_comm]
 
 /-- Applying functionals to both factors is independent of the order of contraction. -/
 theorem comp_tensorComponent (psi : M →ₗ[R] R) (phi : N →ₗ[R] R) :
@@ -468,6 +521,17 @@ theorem subsingleton_tensor_of_lTensor_eq_zero {R M N κ : Type*} [CommSemiring 
 end LinearMap
 
 namespace TensorProduct
+
+/-- Tensoring the identity with the identity intertwines two equal linear maps.
+Specifying `M` lets `exact` apply this identity to a colinearity goal for distinct bundled
+comodules whose carriers are both definitionally `M`. -/
+theorem map_refl_id_comp_of_eq {R₀ C₀ M : Type*} [CommSemiring R₀]
+    [AddCommMonoid C₀] [Module R₀ C₀] [AddCommMonoid M] [Module R₀ M]
+    {ρ σ : M →ₗ[R₀] TensorProduct R₀ M C₀} (h : ρ = σ) :
+    TensorProduct.map (LinearEquiv.refl R₀ M).toLinearMap LinearMap.id ∘ₗ ρ =
+      σ ∘ₗ (LinearEquiv.refl R₀ M).toLinearMap := by
+  subst h
+  simp
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N]

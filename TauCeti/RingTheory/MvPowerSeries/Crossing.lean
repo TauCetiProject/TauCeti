@@ -119,7 +119,7 @@ private theorem dvd_coeff_of_eq_mul [IsDomain O] {ϖ : O} (hϖ : Prime ϖ) {i j 
     rintro rfl
     refine hg (isUnit_iff_constantCoeff.2 ?_)
     have := isUnit_iff_constantCoeff.1 (associated_one_iff_isUnit.1 (pow_zero (C ϖ) ▸ ha))
-    rwa [← coeff_zero_eq_constantCoeff_apply, hcoeff _ (Finsupp.zero_apply ..),
+    rwa [← coeff_zero_eq_constantCoeff_apply, hcoeff _ (zero_apply ..),
       coeff_zero_eq_constantCoeff_apply] at this
   rw [← hcoeff g ht]
   exact (C_dvd_iff_dvd_coeff _ _).1 ((dvd_pow_self _ ha0).trans ha.symm.dvd) t
@@ -172,7 +172,7 @@ theorem span_X_mul_X_add_C_pow_mul_ne_span_X [IsDomain O] {ϖ : O} (hϖ : ϖ ≠
     Ideal.span {X i * X j + C (ϖ ^ d) * u} ≠ Ideal.span {X i} := by
   intro h
   have hmem : X i * X j + C (ϖ ^ d) * u ∈ Ideal.span {X i} := h ▸ Ideal.mem_span_singleton_self _
-  have := X_dvd_iff.1 (Ideal.mem_span_singleton.1 hmem) 0 (Finsupp.zero_apply ..)
+  have := X_dvd_iff.1 (Ideal.mem_span_singleton.1 hmem) 0 (zero_apply ..)
   rw [coeff_zero_eq_constantCoeff_apply] at this
   simp only [map_add, map_mul, constantCoeff_X, mul_zero, constantCoeff_C, zero_add] at this
   exact mul_ne_zero (pow_ne_zero d hϖ) (isUnit_iff_constantCoeff.1 hu).ne_zero this

@@ -47,6 +47,8 @@ distributive negation.
   `1` or `-1`, is a unit.
 * `SignType.sign_eq_self`: a sign is its own sign.
 * `SignType.coe_eq_neg_one_or_eq_zero_or_eq_one`: the image of a sign is `-1`, `0` or `1`.
+* `SignType.coe_update_of_eq_zero`: updating a vanishing coordinate of a sign vector to `a` adds
+  `a` at that coordinate to its image.
 * `SignType.eq_and_eq_of_coe_add_mul_eq`: `a + m b = a' + m b'` in `ℤ` with `m ≥ 2` and nonzero
   signs `b`, `b'` forces `b = b'` and `a = a'`.
 * `Int.mem_range_signType_cast_iff`: an integer is the image of a sign if and only if it lies
@@ -165,6 +167,17 @@ hypotheses on `b` and `b'` cannot be dropped: `1 + 2 · 0 = -1 + 2 · 1`. -/
 theorem eq_and_eq_of_coe_add_mul_eq {m : ℕ} (hm : 1 < m) {a a' b b' : SignType} (hb : b ≠ 0)
     (hb' : b' ≠ 0) (h : (a : ℤ) + m * b = a' + m * b') : b = b' ∧ a = a' := by
   cases a <;> cases a' <;> cases b <;> cases b' <;> simp at hb hb' h ⊢ <;> omega
+
+/-- Updating a vanishing coordinate `i` of a sign vector to `a` adds `a` at `i` to its image:
+`σ[i ↦ a] = σ + a eᵢ` when `σ i = 0`. -/
+theorem coe_update_of_eq_zero {ι R : Type*} [DecidableEq ι] [AddGroupWithOne R]
+    {σ : ι → SignType} {i : ι} (hσ : σ i = 0) (a : SignType) :
+    (fun k ↦ (Function.update σ i a k : R)) = (fun k ↦ (σ k : R)) + Pi.single i (a : R) := by
+  ext k
+  by_cases hk : k = i
+  · subst hk
+    simp [hσ]
+  · simp [hk]
 
 end SignType
 
