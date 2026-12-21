@@ -103,7 +103,7 @@ theorem pairEquivRefineBy_mk (x : (B.pair D).snd) :
       Quotient.mk (⟨x, (B.mapsTo_refineBy D).snd_le x.property⟩ : (B.refineBy D).snd) := by
   rw [pairEquivRefineBy, LinearEquiv.trans_apply, subquotientEquivOfEq_mk,
     infSubquotientEquivOfLeSup_apply_mk]
-  rfl
+  exact congrArg Quotient.mk (Subtype.ext rfl)
 
 /-- The inverse sends the class of a vector in both upper endpoints back to its paired class. -/
 @[simp]

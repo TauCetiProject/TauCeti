@@ -211,11 +211,10 @@ theorem mem_relFlat_iff_of_step {x y : M} (hx : x ∈ C.relInfiniteChain)
     C.mem_relFlat_iff_of_shift LinearMap.id.graph
       (by rwa [relComp_graph_id]) (by rwa [graph_id_relComp]) h
 
-/-- The regular quotient C♯/C♭ is the factor of `relRegularSection`. The explicit endpoints
-keep the quotient operations in the same form as their simplification lemmas.
-Here `C.relFlat.submoduleOf C.relSharp` is definitionally `C.relFlat.comap C.relSharp.subtype`.
-Thus transport, inversion, the map of regular quotients and the iterated comparison
-use the subquotient and section APIs on this quotient without a conversion map. -/
+-- Keep the endpoints explicit to match the simplification lemmas for quotient operations.
+-- The section API applies because `C.relFlat.submoduleOf C.relSharp` is definitionally
+-- `C.relFlat.comap C.relSharp.subtype`.
+/-- The regular quotient C♯/C♭, the factor of `relRegularSection`. -/
 abbrev RelRegular := C.relSharp ⧸ C.relFlat.submoduleOf C.relSharp
 
 /-- Transport regular quotients along equality of relations, for example when
