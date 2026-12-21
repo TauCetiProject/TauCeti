@@ -69,7 +69,7 @@ support.
 * `TauCeti.coe_spectralValuation`: the spectral valuation is the spectral norm.
 * `TauCeti.spectralValuation_algebraMap`, `TauCeti.comap_spectralValuation`, and
   `TauCeti.hasExtension_spectralValuation`: it extends the norm of `K`.
-* `TauCeti.isIntegral_of_spectralNorm_le_one` and
+* `IsIntegral.of_spectralNorm_le_one` and
   `TauCeti.spectralValuation_valuationSubring_isIntegralClosure`: integral elements are
   precisely the closed unit ball.
 * `TauCeti.spectralValuation_valuationSubring_moduleFinite`: the integral closure in a finite
@@ -107,7 +107,7 @@ variable {K L : Type*} [NormedField K] [IsUltrametricDist K] [Field L] [Algebra 
 open scoped NormedField in
 /-- An algebraic element of spectral norm at most one is integral over the valuation subring
 of the base. -/
-theorem isIntegral_of_spectralNorm_le_one {a : L} (haInt : IsIntegral K a)
+theorem _root_.IsIntegral.of_spectralNorm_le_one {a : L} (haInt : IsIntegral K a)
     (ha : spectralNorm K L a ≤ 1) :
     IsIntegral (NormedField.valuation (K := K)).valuationSubring a := by
   rw [spectralNorm] at ha
@@ -172,7 +172,7 @@ private theorem le_one_of_spectralValuation_le_one {Γ₀ : Type*}
     (ha : spectralValuation K L a ≤ 1) : w a ≤ 1 := by
   have ha' : spectralNorm K L a ≤ 1 := by
     rwa [← coe_spectralValuation, ← NNReal.coe_one, NNReal.coe_le_coe]
-  have hi := isIntegral_of_spectralNorm_le_one (Algebra.IsIntegral.isIntegral a) ha'
+  have hi := (Algebra.IsIntegral.isIntegral (R := K) a).of_spectralNorm_le_one ha'
   have hc : (NormedField.valuation (K := K)).valuationSubring ≤
       w.valuationSubring.comap (algebraMap K L) := by
     intro c hc
@@ -272,7 +272,7 @@ theorem spectralValuation_valuationSubring_isIntegralClosure :
       ((v).valuationSubring.isIntegral_iff_forall_comap_le.mp hx) (w).valuationSubring hc.ge
     exact ⟨⟨x, hm⟩, rfl⟩
   · rintro ⟨a, rfl⟩
-    apply isIntegral_of_spectralNorm_le_one (Algebra.IsIntegral.isIntegral _)
+    apply (Algebra.IsIntegral.isIntegral (R := K) (a : L)).of_spectralNorm_le_one
     have ha := a.property
     rw [Valuation.mem_valuationSubring_iff] at ha
     rwa [← coe_spectralValuation, ← NNReal.coe_one, NNReal.coe_le_coe]
