@@ -72,7 +72,6 @@ private theorem algebraMap_teichmuller_eq_div (hp : ¬ ringChar 𝓀[F] ∣ Nat.
     algebraMap F (AlgebraicClosure F) (((unitFiltrationZeroEquivProd F ⟨u, hu⟩).1 : Fˣ) : F) =
       DFunLike.coe (F := Gal(AlgebraicClosure F/F)) σ α / α := by
   have : NeZero (Nat.card 𝓀[F] - 1) := ⟨card_residueField_sub_one_ne_zero 𝒪[F]⟩
-  have := hasEnoughRootsOfUnity_natCard_residueField_sub_one F
   have hσ' : (σ : Field.absoluteGaloisGroupAbelianization F) = artinMap F u⁻¹ := by
     rw [hσ, geometricArtinMap_apply, map_inv]
   rw [← algebraMap_normResidueSymbol u⁻¹ π σ hσ' hα, normResidueSymbol_swap π u⁻¹,

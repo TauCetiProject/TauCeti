@@ -120,9 +120,10 @@ theorem dvd_natCard_residueField_sub_one {m : ℕ} [HasEnoughRootsOfUnity K m]
     (rootsOfUnity_le_rootsOfUnity_natCard_residueField_sub_one hm hζ.toRootsOfUnity.property)
   simpa using congrArg Units.val h
 
+variable {K} in
 /-- A nonarchimedean local field contains the `(q - 1)`-st roots of unity, where `q` is the
 cardinality of the residue field: they are the Teichmüller lifts of `𝓀[K]ˣ`. -/
-theorem hasEnoughRootsOfUnity_natCard_residueField_sub_one :
+instance hasEnoughRootsOfUnity_natCard_residueField_sub_one :
     HasEnoughRootsOfUnity K (Nat.card 𝓀[K] - 1) := by
   have : NeZero (Nat.card 𝓀[K] - 1) := ⟨card_residueField_sub_one_ne_zero 𝒪[K]⟩
   exact ⟨exists_isPrimitiveRoot_natCard_residueField_sub_one K, rootsOfUnity.isCyclic K _⟩
