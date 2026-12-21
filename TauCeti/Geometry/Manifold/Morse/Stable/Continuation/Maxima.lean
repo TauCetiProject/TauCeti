@@ -23,9 +23,11 @@ is a copy of the fibre `φ⁻¹ {r}` (in the namespace
 `natCard_morseContinuationSpace_eq_natCard_preimage_singleton`). This file drops the uniqueness of
 the maximum of `f₀`. For every critical point `p` of `f₀`, no configuration from `p` to `r` breaks,
 so `N(p, r)` is a copy of `W^u_{X₀}(p) ∩ φ⁻¹ {r}`
-(`natCard_morseContinuationSpace_eq_ncard_unstableSet_inter_preimage_singleton`, in the same
-namespace). Every point of `M` lies in the unstable manifold of exactly one critical point, so these
-sets partition the fibre, and
+(`exists_homeomorph_morseContinuationSpace_unstableSet_inter_preimage_singleton`, in the same
+namespace) and has as many points
+(`natCard_morseContinuationSpace_eq_ncard_unstableSet_inter_preimage_singleton`). Every point of
+`M` lies in the unstable manifold of exactly one critical point, so these sets partition the fibre,
+and
 
 `∑ₚ #N(p, r) = #φ⁻¹ {r}`
 
@@ -92,15 +94,10 @@ theorem natCard_morseContinuationSpace_eq_ncard_unstableSet_inter_preimage_singl
     (p : criticalPoints 𝓘(ℝ, E) f₀) :
     Nat.card (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) =
       (hX₀.flow.unstableSet p ∩ φ ⁻¹' {(r : M')}).ncard := by
-  obtain ⟨Φ, -⟩ := exists_homeomorph_compl_morseContinuationSpaceBoundary (hX₀ := hX₀) (φ := φ)
-    (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) p r
-  have hb : (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r)ᶜ = univ := by
-    rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀
-      (manifoldMorseIndex_le_finrank.trans (hdim.trans hind.symm).le), compl_empty]
-  have hs := hX₁.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hind
-  rw [← Nat.card_coe_set_eq, ← hs, ← Nat.card_congr Φ.toEquiv]
-  exact Nat.card_congr ((Equiv.Set.univ _).symm.trans (Homeomorph.setCongr hb.symm).toEquiv)
+  obtain ⟨Φ, -⟩ := h.exists_homeomorph_morseContinuationSpace_unstableSet_inter_preimage_singleton
+    h₀ h₁ hf₀ hdim hind (c₀ := c₀) (c₁ := c₁) (p := p)
+  rw [← Nat.card_coe_set_eq]
+  exact Nat.card_congr Φ.toEquiv
 
 include hφ in
 /-- **The continuation trajectories into a maximum count its fibre.** Let `φ` be a Morse–Smale map

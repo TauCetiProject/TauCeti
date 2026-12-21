@@ -120,6 +120,8 @@ The statements in the namespaces `IsMorseSmalePair` and `IsMorseSmaleMap` are in
 * `IsMorseSmaleMap.zeroEquiv_chain_apply_eq_one_of_isRepresenting`: the `0`-chains of a
   representing continuation chain system along a Morse–Smale map give every rigid continuation
   trajectory the coefficient `1`.
+* `IsMorseSmaleMap.augment_chain_eq_natCard_of_isRepresenting`: so their augmentations count the
+  rigid continuation trajectories.
 * `IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_forall_le`: along a
   Morse–Smale map of class `C¹` all of whose continuation spaces are rigid, over any commutative
   ring, fundamental classes of the continuation spaces exist and are represented by a continuation
@@ -216,6 +218,59 @@ theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting (h : IsMorseSmaleMap hX�
     manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat = n at μ ha hν
   obtain rfl : n = 0 := by omega
   exact isUnit_iff_eq_one.1 (ha.isFundamentalClassRel_iff.1 hν w hw)
+
+/-- **Representing continuation chain systems count the rigid configurations.** Over a commutative
+ring `k` whose only unit is `1`, such as `ZMod 2`, let the continuation chain system `T` along the
+Morse–Smale map `φ` of class `C¹` represent fundamental classes of the continuation spaces. If
+`ind x ≤ ind y`, the augmentation of the `0`-dimensional part of the chain `T(x, y)` is the number
+of configurations from `x` to `y`: there are none if `ind x < ind y`, and in equal indices each
+has the coefficient `1` (`zeroEquiv_chain_apply_eq_one_of_isRepresenting`). -/
+theorem augment_chain_eq_natCard_of_isRepresenting (h : IsMorseSmaleMap hX₀ hX₁ φ)
+    (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ) [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
+    [Fintype (criticalPoints 𝓘(ℝ, E') f₁)] (k : Type) [CommRing k] [Subsingleton kˣ]
+    {hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x}
+    {hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x}
+    {S₀ : TwistingChainSystem
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x y))
+      (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ))
+      (hX₀.morseBrokenTrajectorySpaceComp hc₀) k}
+    {S₁ : TwistingChainSystem
+      (M := fun x y : criticalPoints 𝓘(ℝ, E') f₁ ↦
+        TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ x y))
+      (fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦ (manifoldMorseIndex 𝓘(ℝ, E') f₁ x : ℤ))
+      (hX₁.morseBrokenTrajectorySpaceComp hc₁) k}
+    {ν : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+      ((TopPair.ofSubset
+        (X := TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+        (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y)).cubicalChainComplex k).homology
+        ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat}
+    {T : ContinuationChainSystem
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+      (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁}
+    (hT : T.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) ν)
+    {x : criticalPoints 𝓘(ℝ, E) f₀} {y : criticalPoints 𝓘(ℝ, E') f₁}
+    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f₀ x ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ y)
+    (hν : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E') f₁ y →
+      IsFundamentalClassRel (ν x y)) :
+    NormalizedCubicalChain.augment _ k (T.chain x y 0) =
+      (Nat.card (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y) : k) := by
+  rcases hxy.lt_or_eq with hlt | heq
+  · -- The continuation space is empty, so its chain vanishes.
+    have := h.isEmpty_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hlt
+    rw [Subsingleton.elim (T.chain x y) 0, Nat.card_of_isEmpty]
+    simp
+  · -- Every configuration has the coefficient `1`.
+    have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hφ hxy
+    exact NormalizedCubicalChain.augment_eq_natCard_of_forall_zeroEquiv_eq_one _
+      (h.zeroEquiv_chain_apply_eq_one_of_isRepresenting h₀ h₁ hf₀ hφ k hT heq (hν heq))
 
 variable [Countable ι] (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale)
   (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)

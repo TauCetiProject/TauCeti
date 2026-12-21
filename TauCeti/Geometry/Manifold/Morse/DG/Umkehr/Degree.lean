@@ -58,8 +58,6 @@ file proves it with `r = d`, from three counts of rigid configurations.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 
-* `augment_chain_eq_natCard_of_isRepresenting`: a representing continuation chain system over a
-  ring whose only unit is `1` counts the rigid configurations.
 * `sum_augment_chain_eq_of_isRepresenting`: summed over the critical points of `f₀`, its
   augmentations into a maximum of `f₁` give the degree of `φ`.
 * `nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_smul_id`: `φ_* φ_!` is
@@ -130,34 +128,6 @@ variable {ι : Type} {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {φ : C(M, M')}
 
 include h h₀ h₁ hf₀ hφ hT hμT
 
-/-- **Representing continuation chain systems count the rigid configurations.** Over a commutative
-ring `R` whose only unit is `1`, such as `ZMod 2`, let the continuation chain system `T` along the
-Morse–Smale map `φ` of class `C¹` represent fundamental classes of the continuation spaces. If
-`ind p ≤ ind r`, the augmentation of the `0`-dimensional part of the chain `T(p, r)` is the number
-of configurations from `p` to `r`: there are none if `ind p < ind r`, and in equal indices each
-has the coefficient `1`. -/
-theorem augment_chain_eq_natCard_of_isRepresenting {p : criticalPoints 𝓘(ℝ, E) f₀}
-    {r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
-    NormalizedCubicalChain.augment _ R (T.chain p r 0) =
-      (Nat.card (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) : R) := by
-  rcases hind.lt_or_eq with hlt | heq
-  · -- The continuation space is empty, so its chain vanishes.
-    have := h.isEmpty_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hlt
-    rw [Subsingleton.elim (T.chain p r) 0, Nat.card_of_isEmpty]
-    simp
-  · rcases subsingleton_or_nontrivial R with hR | hR
-    · exact Subsingleton.elim _ _
-    -- Every configuration has the nonzero coefficient `1`, so the support is everything.
-    have ha := h.zeroEquiv_chain_apply_eq_one_of_isRepresenting h₀ h₁ hf₀ hφ R hT heq
-      (hμT p r (by exact_mod_cast heq.ge))
-    have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hφ hind
-    have hsupp : ((NormalizedCubicalChain.zeroEquiv _ R (T.chain p r 0)).support :
-        Set (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r)) = univ :=
-      eq_univ_of_forall fun u ↦ by simp [ha u]
-    rw [NormalizedCubicalChain.augment_eq_sum_zeroEquiv, ← ncard_univ, ← hsupp]
-    simp [Finsupp.sum, ha]
-
 variable [ConnectedSpace M'] (hdim : finrank ℝ E = finrank ℝ E')
   {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of R R) (finrank ℝ E) :
     ModuleCat R)} (hμ : IsFundamentalClass μ)
@@ -181,7 +151,8 @@ theorem sum_augment_chain_eq_of_isRepresenting {r : criticalPoints 𝓘(ℝ, E')
       manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r :=
     manifoldMorseIndex_le_finrank.trans (hdim.trans hind.symm).le
   rw [Finset.sum_congr rfl fun p _ ↦
-      h.augment_chain_eq_natCard_of_isRepresenting h₀ h₁ hf₀ hφ hT hμT (hle p),
+      h.augment_chain_eq_natCard_of_isRepresenting h₀ h₁ hf₀ hφ R hT (hle p) fun heq ↦
+        hμT p r (by exact_mod_cast heq.ge),
     ← Nat.cast_sum, h.sum_natCard_morseContinuationSpace_eq_natCard_preimage_singleton h₀ h₁ hf₀ hφ
       hdim hind, Nat.card_coe_set_eq]
   -- The maximum `r` is a regular value of `φ`, so the number of its preimages is the degree.
