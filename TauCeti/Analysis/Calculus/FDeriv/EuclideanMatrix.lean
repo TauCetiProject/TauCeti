@@ -10,7 +10,10 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Topology.Sets.Opens
 
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 
 /-!
 # The Jacobian matrix of a map on Euclidean space
@@ -32,6 +35,7 @@ Jacobian enters coefficient formulas after a change of variables.
 
 ## Main results
 
+* `TauCeti.fderiv_derivMatrix_symm`: symmetry of mixed partial derivatives of `u`.
 * `TauCeti.det_derivMatrix`: its determinant equals `(fderiv ℝ F t).det`.
 * `TauCeti.toEuclideanCLM_inv_fderiv_of_invOn`: the operator of the inverse Jacobian matrix
   `DΦ(y)⁻¹` is `DΨ(Φ y)`.
@@ -40,6 +44,7 @@ Jacobian enters coefficient formulas after a change of variables.
 public section
 
 open Set TopologicalSpace
+open scoped Topology
 
 namespace TauCeti
 
@@ -85,6 +90,22 @@ theorem derivMatrix_apply (F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ
     derivMatrix F t i j = fderiv ℝ F t (EuclideanSpace.single j 1) i := by
   rw [← Matrix.of_apply (derivMatrix F t), of_derivMatrix_eq_toMatrix, LinearMap.toMatrix_apply]
   simp
+
+/-- Mixed partial derivatives of `u` commute at any point `x` where `u` is differentiable in a
+neighborhood and `fderiv ℝ u` is differentiable at `x`. -/
+theorem fderiv_derivMatrix_symm
+    {u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {x : EuclideanSpace ℝ (Fin n)} (hu : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ u y)
+    (hdu : DifferentiableAt ℝ (fderiv ℝ u) x) (r j₁ j₂ : Fin n) :
+    fderiv ℝ (fun y => derivMatrix u y r j₁) x (EuclideanSpace.single j₂ 1) =
+      fderiv ℝ (fun y => derivMatrix u y r j₂) x (EuclideanSpace.single j₁ 1) := by
+  simp_rw [derivMatrix_apply]
+  rw [(hdu.clm_apply (differentiableAt_const _)).fderiv_piLp_apply,
+    (hdu.clm_apply (differentiableAt_const _)).fderiv_piLp_apply,
+    fderiv_clm_apply_const_apply hdu, fderiv_clm_apply_const_apply hdu]
+  exact congrArg (· r) <| second_derivative_symmetric_of_eventually
+    (hu.mono fun _ hy => hy.hasFDerivAt) hdu.hasFDerivAt
+    (EuclideanSpace.single j₂ 1) (EuclideanSpace.single j₁ 1)
 
 /-- The determinant of `derivMatrix F t` equals `(fderiv ℝ F t).det`. At differentiable points
 this is the determinant of the matrix of partial derivatives `(∂ⱼ Fᵢ(t))ᵢⱼ`. -/
