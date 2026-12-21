@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
-import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!

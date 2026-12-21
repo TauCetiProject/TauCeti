@@ -168,8 +168,6 @@ submanifold is compared with the normal coordinate of a chart flattening it.
 * `TauCeti.continuous_fderiv_apply_slice_right`: for a `C¹` map, `t ↦ df(a, t) v` is continuous.
 * `TauCeti.continuous_fderiv_slice_right`: the derivative of the second-variable slices of a `C¹`
   function of two variables is continuous in both variables.
-* `TauCeti.contDiff_uncurry_of_comp_eq`: a family that is, along a `Cⁿ` curve, the slices of a
-  family `Cⁿ` jointly on `U × F` is `Cⁿ` jointly.
 * `TauCeti.tsupport_fderiv_slice_right_subset`: the derivatives of the second-variable slices
   are supported in the topological support of the function.
 * `TauCeti.tsupport_deriv_slice_fst_subset`: a common closed support for nearby slices
@@ -866,19 +864,6 @@ theorem continuous_fderiv_slice_right {f : E → F → G}
     Continuous fun p : E × F ↦ fderiv 𝕜 (f p.1) p.2 :=
   (ContDiff.fderiv (f := fun (q : E × F) y ↦ f q.1 y)
     (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) (contDiff_snd (n := 0)) (by simp)).continuous
-
-/-- **A family that is, along a curve, the slices of a regular family is as regular.** If `f` is
-`Cⁿ` jointly in `(x, y)` on `U × F` and `g t` is the slice `f (χ t)` along a `Cⁿ` map `χ` with
-values in `U`, then `g` is `Cⁿ` jointly in `(t, y)`. -/
-theorem contDiff_uncurry_of_comp_eq {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H]
-    {f : E → F → G} {g : H → F → G} {χ : H → E} {U : Set E} {n : WithTop ℕ∞}
-    (hf : ContDiffOn 𝕜 n (Function.uncurry f) (U ×ˢ Set.univ)) (hχ : ContDiff 𝕜 n χ)
-    (hχU : ∀ t, χ t ∈ U) (hfg : ∀ t, f (χ t) = g t) : ContDiff 𝕜 n (Function.uncurry g) := by
-  have h : Function.uncurry g = Function.uncurry f ∘ fun q : H × F ↦ (χ q.1, q.2) := by
-    ext1 ⟨t, y⟩
-    simp [hfg t]
-  rw [h]
-  exact hf.comp_contDiff ((hχ.comp contDiff_fst).prodMk contDiff_snd) fun q ↦ ⟨hχU q.1, trivial⟩
 
 /-- The derivatives `fderiv 𝕜 (f a) y` of the second-variable slices of `f` vanish outside the
 topological support of `(a, y) ↦ f a y`. -/
