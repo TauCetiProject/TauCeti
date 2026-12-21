@@ -34,13 +34,14 @@ of each degree `a` form a complex for the shape `ComplexShape.up A`
 (`TauCeti.gradedMatrixComplex_d_basis`). Conversely, a complex whose terms have bases indexed by
 the generators of each degree, on which the differential is given by the rows of `D`, is
 isomorphic to `gradedMatrixComplex e D` (`TauCeti.isoGradedMatrixComplexOfBasis`). For generators
-of nonpositive integer degrees `-ind i`, a chain complex `C` indexed by `ℕ` whose term of degree `n`
-has a basis indexed by the generators of index `n`, on which the differential is given by the rows
-of `D`, is `gradedMatrixComplex` read along `n ↦ -n`: the complex of `D` is `C` extended along this
-embedding (`TauCeti.gradedMatrixComplexIsoExtendOfBasis`). When `A` is an
-additive group, `gradedMatrixComplex e D` is exact in degree `a` exactly when every vector on the
-generators of degree `a` killed by the rows of `D` is a combination of the rows of the generators
-of degree `a - 1` (`TauCeti.gradedMatrixComplex_exactAt_iff`).
+of integer degrees `emb (ind i)`, for an embedding `emb` of the chain complexes indexed by `ℕ` into
+the cochain complexes indexed by `ℤ` such as `n ↦ -n` or `n ↦ p - n`, a chain complex `C` indexed by
+`ℕ` whose term of degree `n` has a basis indexed by the generators of index `n`, on which the
+differential is given by the rows of `D`, is `gradedMatrixComplex` read along `emb`: the complex of
+`D` is `C` extended along this embedding (`TauCeti.gradedMatrixComplexIsoExtendOfBasis`). When `A`
+is an additive group, `gradedMatrixComplex e D` is exact in degree `a` exactly when every vector on
+the generators of degree `a` killed by the rows of `D` is a combination of the rows of the
+generators of degree `a - 1` (`TauCeti.gradedMatrixComplex_exactAt_iff`).
 
 A degree-preserving matrix `Φ` with `D * Φ = Φ * D'` gives a chain map, again read by rows
 (`TauCeti.gradedMatrixComplexHom`, `TauCeti.gradedMatrixComplexHom_f_basis`). Composition of such
@@ -574,106 +575,104 @@ end Bounds
 
 section ExtendOfBasis
 
-variable {R : Type u} [CommRing R] {ι : Type v} [Fintype ι] (ind : ι → ℕ) (D : Matrix ι ι R)
-  (hD : ∀ i k, D i k ≠ 0 → -(ind k : ℤ) = -(ind i : ℤ) + 1) (hDD : D * D = 0)
+variable {R : Type u} [CommRing R] {ι : Type v} [Fintype ι]
+  (emb : (ComplexShape.down ℕ).Embedding (ComplexShape.up ℤ)) [emb.IsTruncLE]
+  (ind : ι → ℕ) (D : Matrix ι ι R)
+  (hD : ∀ i k, D i k ≠ 0 → emb.f (ind k) = emb.f (ind i) + 1) (hDD : D * D = 0)
   {C : ChainComplex (ModuleCat.{max u v} R) ℕ}
   (b : ∀ n, Module.Basis {i // ind i = n} R (C.X n))
   (hb : ∀ n i k, (b n).repr ((C.d (n + 1) n).hom (b (n + 1) i)) k = D i k)
 
-/-- The generators of degree `-n` are those of index `n`. -/
-private def degreeEquiv (n : ℕ) :
-    {i // -(ind i : ℤ) = ComplexShape.embeddingDownNat.f n} ≃ {i // ind i = n} :=
-  Equiv.subtypeEquivRight fun i ↦ by simp
+/-- The generators of degree `emb n` are those of index `n`. -/
+private def degreeEquiv (n : ℕ) : {i // emb.f (ind i) = emb.f n} ≃ {i // ind i = n} :=
+  Equiv.subtypeEquivRight fun _ ↦ emb.injective_f.eq_iff
 
-/-- The term of degree `n` of the restriction along `n ↦ -n`, matched with the term of degree `n`
-of `C` along the bases. -/
+/-- The term of degree `n` of the restriction along `emb`, matched with the term of degree `n` of
+`C` along the bases. -/
 private def restrictionXIso (n : ℕ) :
-    ((gradedMatrixComplex (fun i ↦ -(ind i : ℤ)) D hD hDD).restriction
-        ComplexShape.embeddingDownNat).X n ≅ C.X n :=
-  ((gradedMatrixComplexBasis _ D hD hDD _).equiv (b n) (degreeEquiv ind n)).toModuleIso
+    ((gradedMatrixComplex (fun i ↦ emb.f (ind i)) D hD hDD).restriction emb).X n ≅ C.X n :=
+  ((gradedMatrixComplexBasis _ D hD hDD _).equiv (b n) (degreeEquiv emb ind n)).toModuleIso
 
 private theorem restrictionXIso_hom_basis (n : ℕ) (i) :
-    (restrictionXIso ind D hD hDD b n).hom.hom (gradedMatrixComplexBasis _ D hD hDD _ i) =
-      b n (degreeEquiv ind n i) :=
+    (restrictionXIso emb ind D hD hDD b n).hom.hom (gradedMatrixComplexBasis _ D hD hDD _ i) =
+      b n (degreeEquiv emb ind n i) :=
   -- The morphism of `ModuleCat` underlying `LinearEquiv.toModuleIso` is the linear equivalence.
   Module.Basis.equiv_apply _ _ _ _
 
 include hb in
-/-- The restriction along `n ↦ -n` is `C`. -/
+/-- The restriction along `emb` is `C`. -/
 private def restrictionIso :
-    (gradedMatrixComplex (fun i ↦ -(ind i : ℤ)) D hD hDD).restriction
-        ComplexShape.embeddingDownNat ≅ C :=
-  HomologicalComplex.Hom.isoOfComponents (restrictionXIso ind D hD hDD b) fun i j hij ↦ by
+    (gradedMatrixComplex (fun i ↦ emb.f (ind i)) D hD hDD).restriction emb ≅ C :=
+  HomologicalComplex.Hom.isoOfComponents (restrictionXIso emb ind D hD hDD b) fun i j hij ↦ by
     obtain rfl : j + 1 = i := hij
     refine ModuleCat.hom_ext <| (gradedMatrixComplexBasis _ D hD hDD _).ext fun i ↦ ?_
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, HomologicalComplex.restriction_d]
     rw [restrictionXIso_hom_basis, gradedMatrixComplex_d_basis, map_sum,
-      ← (b j).sum_repr ((C.d _ j).hom _), ← (degreeEquiv ind j).sum_comp]
+      ← (b j).sum_repr ((C.d _ j).hom _), ← (degreeEquiv emb ind j).sum_comp]
     simp_rw [hb, map_smul, restrictionXIso_hom_basis]
     -- `degreeEquiv` keeps the underlying generator, so the two sums agree term by term.
     rfl
 
 include hb in
-/-- The comparison of the restriction along `n ↦ -n`, extended to `C.extend`. -/
+/-- The comparison of the restriction along `emb`, extended to `C.extend`. -/
 private def toExtend :
-    gradedMatrixComplex (fun i ↦ -(ind i : ℤ)) D hD hDD ⟶ C.extend ComplexShape.embeddingDownNat :=
-  ComplexShape.embeddingDownNat.liftExtend (restrictionIso ind D hD hDD b hb).hom
+    gradedMatrixComplex (fun i ↦ emb.f (ind i)) D hD hDD ⟶ C.extend emb :=
+  emb.liftExtend (restrictionIso emb ind D hD hDD b hb).hom
     (ComplexShape.Embedding.hasLift_of_isTruncLE _ _)
 
-/-- The morphism `toExtend` is an isomorphism: in degree `-n` it is the comparison along the bases,
-and in positive degrees both complexes vanish. -/
-private theorem isIso_toExtend : IsIso (toExtend ind D hD hDD b hb) := by
-  have (a : ℤ) : IsIso ((toExtend ind D hD hDD b hb).f a) := by
-    by_cases ha : ∃ n, ComplexShape.embeddingDownNat.f n = a
+/-- The morphism `toExtend` is an isomorphism: in degree `emb n` it is the comparison along the
+bases, and off the image of `emb` both complexes vanish. -/
+private theorem isIso_toExtend : IsIso (toExtend emb ind D hD hDD b hb) := by
+  have (a : ℤ) : IsIso ((toExtend emb ind D hD hDD b hb).f a) := by
+    by_cases ha : ∃ n, emb.f n = a
     · obtain ⟨n, rfl⟩ := ha
       exact (ComplexShape.Embedding.isIso_liftExtend_f_iff _ _ _ rfl).2 inferInstance
-    · -- Off the image of `n ↦ -n`, both terms vanish: there are no generators of positive degree.
-      have ha' : 0 < a := (ComplexShape.notMem_range_embeddingUpIntLE_iff 0 a).1
-        (by simpa [ComplexShape.embeddingUpIntLE_zero] using ha)
+    · -- Off the image of `emb`, both terms vanish: every generator has a degree in the image.
       exact Limits.isIso_of_source_target_iso_zero _
-        (isZero_gradedMatrixComplex_X fun i ↦ by omega).isoZero
-        ((C.isZero_extend_X _ a (by simpa using ha))).isoZero
+        (isZero_gradedMatrixComplex_X fun i h ↦ ha ⟨ind i, h⟩).isoZero
+        ((C.isZero_extend_X _ a fun n h ↦ ha ⟨n, h⟩)).isoZero
   exact HomologicalComplex.Hom.isIso_of_components _
 
-/-- **Recognizing the complex of a graded matrix as an extension.** Let `D` be a matrix on
-generators of degrees `-ind i ≤ 0`, and `C` a chain complex indexed by `ℕ` whose term of degree
-`n` has a basis indexed by the generators of index `n`, on which the differential is given by the
-rows of `D`. Then the complex of `D` is `C` extended along `n ↦ -n`. The isomorphism matches the
-generators with the basis vectors
+/-- **Recognizing the complex of a graded matrix as an extension.** Let `emb` embed the chain
+complexes indexed by `ℕ` into the cochain complexes indexed by `ℤ`, as `n ↦ -n` or `n ↦ p - n` do,
+let `D` be a matrix on generators of degrees `emb (ind i)`, and `C` a chain complex indexed by `ℕ`
+whose term of degree `n` has a basis indexed by the generators of index `n`, on which the
+differential is given by the rows of `D`. Then the complex of `D` is `C` extended along `emb`. The
+isomorphism matches the generators with the basis vectors
 (`TauCeti.extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis`,
 `TauCeti.gradedMatrixComplexIsoExtendOfBasis_inv_f_extendXIso_inv_basis`). -/
 def gradedMatrixComplexIsoExtendOfBasis :
-    gradedMatrixComplex (fun i ↦ -(ind i : ℤ)) D hD hDD ≅ C.extend ComplexShape.embeddingDownNat :=
-  haveI := isIso_toExtend ind D hD hDD b hb
-  asIso (toExtend ind D hD hDD b hb)
+    gradedMatrixComplex (fun i ↦ emb.f (ind i)) D hD hDD ≅ C.extend emb :=
+  haveI := isIso_toExtend emb ind D hD hDD b hb
+  asIso (toExtend emb ind D hD hDD b hb)
 
 /-- The isomorphism `gradedMatrixComplexIsoExtendOfBasis` sends a generator `i` of index `n`, in
-degree `j = -n`, to the basis vector of `C` in degree `n` with index `i`. -/
+degree `j = emb n`, to the basis vector of `C` in degree `n` with index `i`. -/
 @[simp]
 theorem extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis {n : ℕ} {j : ℤ}
-    (hj : ComplexShape.embeddingDownNat.f n = j) (i : {i // -(ind i : ℤ) = j}) :
-    (C.extendXIso ComplexShape.embeddingDownNat hj).hom.hom
-        (((gradedMatrixComplexIsoExtendOfBasis ind D hD hDD b hb).hom.f j).hom
+    (hj : emb.f n = j) (i : {i // emb.f (ind i) = j}) :
+    (C.extendXIso emb hj).hom.hom
+        (((gradedMatrixComplexIsoExtendOfBasis emb ind D hD hDD b hb).hom.f j).hom
           (gradedMatrixComplexBasis _ D hD hDD j i)) =
-      b n ⟨i, by simpa [← hj] using i.property⟩ := by
+      b n ⟨i, emb.injective_f (i.property.trans hj.symm)⟩ := by
   subst hj
   rw [gradedMatrixComplexIsoExtendOfBasis, asIso_hom, toExtend,
     ComplexShape.Embedding.liftExtend_f _ _ _ rfl]
   simp only [HomologicalComplex.restrictionXIso, restrictionIso, eqToIso_refl, Iso.refl_inv,
     ModuleCat.hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply,
     HomologicalComplex.Hom.isoOfComponents_hom_f]
-  exact restrictionXIso_hom_basis ind D hD hDD b n i
+  exact restrictionXIso_hom_basis emb ind D hD hDD b n i
 
 /-- The inverse of `gradedMatrixComplexIsoExtendOfBasis` sends the basis vector of `C` in degree `n`
-with index `i` to the generator `i`, in degree `j = -n`. -/
+with index `i` to the generator `i`, in degree `j = emb n`. -/
 @[simp]
 theorem gradedMatrixComplexIsoExtendOfBasis_inv_f_extendXIso_inv_basis {n : ℕ} {j : ℤ}
-    (hj : ComplexShape.embeddingDownNat.f n = j) (i : {i // -(ind i : ℤ) = j}) :
-    ((gradedMatrixComplexIsoExtendOfBasis ind D hD hDD b hb).inv.f j).hom
-        ((C.extendXIso ComplexShape.embeddingDownNat hj).inv.hom
-          (b n ⟨i, by simpa [← hj] using i.property⟩)) =
+    (hj : emb.f n = j) (i : {i // emb.f (ind i) = j}) :
+    ((gradedMatrixComplexIsoExtendOfBasis emb ind D hD hDD b hb).inv.f j).hom
+        ((C.extendXIso emb hj).inv.hom
+          (b n ⟨i, emb.injective_f (i.property.trans hj.symm)⟩)) =
       gradedMatrixComplexBasis _ D hD hDD j i := by
-  rw [← extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis ind D hD hDD b hb hj i,
+  rw [← extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis emb ind D hD hDD b hb hj i,
     Iso.hom_inv_id_apply, ← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, Iso.hom_inv_id,
     HomologicalComplex.id_f, ModuleCat.id_apply]
 

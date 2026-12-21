@@ -55,6 +55,6 @@ theorem measurable_extendWeights (p : StdSimplex R ι) : Measurable p.extendWeig
 instance instBorelSpaceNNReal : BorelSpace (StdSimplex ℝ≥0 ι) where
   measurable_eq := by
     simp only [instMeasurableSpace, borel_comap, Finsupp.equivFunOnFinite_apply,
-      ← BorelSpace.measurable_eq (α := ι → ℝ≥0)]
+      ← BorelSpace.measurable_eq (X := ι → ℝ≥0)]
 
 end Convexity.StdSimplex

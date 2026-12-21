@@ -136,9 +136,8 @@ theorem exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_com
                   ((ψ i).contDiff.smul contDiff_const))).comp
                     (expansionRightNormalizedResolventParametrix (p i) (hp i) (a i) N)).eval
                       (-(t : ℂ)⁻¹)))
-              (fun i ↦ (hasCompactSpatialSupport_eval _ (ψ i).hasCompactSupport.isCompact
-                (fun _ hx ξ r ↦ coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-                  (ψ i).contDiff _ hx ξ r) _).inclusion (by linarith)) s ∘L Q) =
+              (fun i ↦ (hasCompactSpatialSupport_eval_ofSymbol_ofSpatial_comp (ψ i).contDiff
+                (ψ i).hasCompactSupport _ _).inclusion (by linarith)) s ∘L Q) =
           P ∘L (chartSobolevInclusion he φ (by nlinarith : s - m' ≤ s - (0 - d * σ)) ∘L
               chartSobolevQuantization he φ θ φ' (fun i ↦ (c i).toSymbol) hc s -
             chartSobolevInclusion he φ

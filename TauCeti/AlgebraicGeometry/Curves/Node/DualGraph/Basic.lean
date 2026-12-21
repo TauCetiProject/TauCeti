@@ -44,9 +44,9 @@ The graph is connected because `X` is: the images in `X` of the components reach
 one and of the remaining components are closed, cover `X`, and can only meet at a node joining a
 reachable component to a remaining one.
 
-The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to `X` is not proved
-here. Its form `pₐ(X) + #V = Σ_v g_v + 1 + δ` with the `δ`-invariant of `X`, for the vertex set
-`V`, is `AlgebraicGeometry.Scheme.genus_add_card_vertex_dualGraph`.
+The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to `X` is
+`AlgebraicGeometry.Scheme.genus_eq_arithmeticGenus_dualGraph`, in
+`TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Genus`.
 
 ## Main definitions
 
@@ -109,13 +109,19 @@ an open subscheme: the blowup is regular, so its irreducible components are disj
 is an integral scheme, proper over `K`, of dimension at most one. -/
 def blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup) :
     (X.singularLocus K).blowup.Opens :=
-  ⟨v, isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk (fun _ ↦ inferInstance)
-    v.property⟩
+  irreducibleComponentAsOpen (fun _ ↦ inferInstance) v
 
 @[simp]
 theorem coe_blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup) :
     (X.blowupComponent v : Set (X.singularLocus K).blowup) = v :=
-  (rfl)
+  coe_irreducibleComponentAsOpen _ v
+
+/-- A point in a component open of the blowup lies in the underlying irreducible component. -/
+@[simp]
+theorem mem_blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup)
+    {x : (X.singularLocus K).blowup} :
+    x ∈ X.blowupComponent v ↔ x ∈ (v : Set (X.singularLocus K).blowup) :=
+  mem_irreducibleComponentAsOpen _ v
 
 /-- A component of the blowup is a scheme over `K` through the blowup morphism to the curve. -/
 instance blowupComponentOver (v : irreducibleComponents (X.singularLocus K).blowup) :
@@ -135,7 +141,8 @@ subscheme of a regular scheme. -/
 instance isIntegral_blowupComponent (v : irreducibleComponents (X.singularLocus K).blowup) :
     IsIntegral (X.blowupComponent v).toScheme := by
   have : IsReduced (X.singularLocus K).blowup := isReduced_of_isReduced_stalk _
-  have : IrreducibleSpace (X.blowupComponent v) := Subtype.irreducibleSpace v.property.1
+  have : IrreducibleSpace (X.blowupComponent v) :=
+    irreducibleSpace_irreducibleComponentAsOpen _ v
   exact isIntegral_of_irreducibleSpace_of_isReduced _
 
 /-- A component of the blowup is proper over `K`: it is also closed in the blowup, which is finite
@@ -145,7 +152,8 @@ instance isProper_blowupComponent (v : irreducibleComponents (X.singularLocus K)
   have := X.isFinite_blowupToBase_singularLocus (atWorstNodal K X)
   have : IsClosedImmersion (X.blowupComponent v).ι :=
     .of_isPreimmersion _ (by
-      rw [Opens.range_ι]; exact isClosed_of_mem_irreducibleComponents _ v.property)
+      rw [Opens.range_ι, X.coe_blowupComponent]
+      exact isClosed_of_mem_irreducibleComponents _ v.property)
   rw [blowupComponent_over]
   infer_instance
 
@@ -154,25 +162,20 @@ theorem topologicalKrullDim_blowupComponent_le_one
     (v : irreducibleComponents (X.singularLocus K).blowup) :
     topologicalKrullDim (X.blowupComponent v) ≤ 1 := by
   have := X.isFinite_blowupToBase_singularLocus (atWorstNodal K X)
-  have hX : topologicalKrullDim X ≤ 1 :=
-    ((familyOfCurves_iff_of_field (X ↘ Spec (.of K))).mp inferInstance).2
-  exact
-    ((X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase).topologicalKrullDim_le.trans hX
+  exact ((X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase).topologicalKrullDim_le.trans
+    (X.topologicalKrullDim_le_one_of_atWorstNodal (atWorstNodal K X))
 
 variable (K) in
 /-- The components of the blowup cover it: every point lies on its own irreducible component. -/
 theorem iSup_blowupComponent_eq_top : ⨆ v, X.blowupComponent (K := K) v = ⊤ :=
-  eq_top_iff.mpr fun b _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
-    ⟨irreducibleComponentOf b, mem_irreducibleComponentOf b⟩
+  iSup_irreducibleComponentAsOpen_eq_top (fun _ ↦ inferInstance)
 
 variable (K) in
 /-- Distinct components of the blowup are disjoint: each point lies on exactly one of them, as
 the blowup is regular. -/
 theorem pairwise_disjoint_blowupComponent :
     _root_.Pairwise (Function.onFun Disjoint (X.blowupComponent (K := K))) :=
-  fun _ _ hvw ↦ disjoint_iff.mpr <| eq_bot_iff.mpr fun _ ⟨hv, hw⟩ ↦
-    (hvw <| (irreducibleComponentOf_eq_iff.mpr hv).symm.trans
-      (irreducibleComponentOf_eq_iff.mpr hw)).elim
+  pairwise_disjoint_irreducibleComponentAsOpen (fun _ ↦ inferInstance)
 
 /-- The cohomology of the structure sheaf of a component of the blowup is finite-dimensional: the
 component is a proper integral scheme of dimension at most one. -/

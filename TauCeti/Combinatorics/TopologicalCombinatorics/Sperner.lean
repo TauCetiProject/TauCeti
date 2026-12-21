@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Parity
-public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
+public import TauCeti.Combinatorics.TopologicalCombinatorics.Labelling
+public import TauCeti.Combinatorics.TopologicalCombinatorics.Owners
 import Mathlib.Algebra.BigOperators.Ring.Nat
 import Mathlib.Algebra.Group.Fin.Tuple
 import Mathlib.Data.ZMod.Basic
@@ -26,6 +27,13 @@ every Sperner labelling has an odd number of fully labelled cells, so at least o
 combinatorial input for fixed-point and fair-division arguments that pass to the limit over finer
 and finer subdivisions.
 
+*Sperner's lemma with owners*, `exists_close_bijective_labels`, is the form made for envy-free
+division. Each of `n + 1` agents labels the grid by a Sperner labelling of its own. Then there are
+`n + 1` grid points, pairwise within one step in every coordinate, one for each agent, at which
+the agents choose `n + 1` different labels. It is derived from the cell form,
+`exists_mem_kuhnCells_bijective_kuhnVertexByOwner`, which gives a single cell whose vertices, each
+read by the labelling of the agent that owns it (`kuhnOwner`), carry different labels.
+
 ## Implementation notes
 
 The proof counts doors, as in Su's proof for arbitrary triangulations, by induction on `n`. A
@@ -42,11 +50,15 @@ a Sperner labelling of the subdivision of dimension `n - 1`.
 ## Main results
 
 * `TauCeti.TopologicalCombinatorics.odd_card_fullyLabelledCells`: Sperner's lemma.
+* `TauCeti.TopologicalCombinatorics.exists_mem_kuhnCells_bijective_kuhnVertexByOwner`: a cell
+  at whose vertices the labels read by the owners' labellings are all different.
+* `TauCeti.TopologicalCombinatorics.exists_close_bijective_labels`: Sperner's lemma with owners.
+* `TauCeti.TopologicalCombinatorics.exists_close_bijective_label`: its case of one labelling.
 
 ## References
 
 * F. E. Su, *Rental harmony: Sperner's lemma in fair division*, Amer. Math. Monthly 106 (1999),
-  930–942, §2.
+  930–942, §2 for Sperner's lemma and §§3–4 for owners.
 * H. W. Kuhn, *Some combinatorial lemmas in topology*, IBM J. Res. Develop. 4 (1960), 518–524.
 -/
 
@@ -58,30 +70,6 @@ open Equiv.Perm (finRotatePowEquiv)
 namespace TauCeti.TopologicalCombinatorics
 
 variable {n N : ℕ}
-
-/-- A labelling `lab` of the grid `simplexGrid n N` by `Fin (n + 1)` is a *Sperner labelling* when
-every grid point `x` gets a label `i` with `x i ≠ 0`: no point of the facet `xᵢ = 0` of the
-simplex is labelled `i`. Only the values of `lab` on the grid matter. -/
-def IsSpernerLabelling (n N : ℕ) (lab : (Fin (n + 1) → ℤ) → Fin (n + 1)) : Prop :=
-  ∀ x ∈ simplexGrid n N, x (lab x) ≠ 0
-
-/-- Unfolds `IsSpernerLabelling`. -/
-theorem isSpernerLabelling_iff {lab : (Fin (n + 1) → ℤ) → Fin (n + 1)} :
-    IsSpernerLabelling n N lab ↔ ∀ x ∈ simplexGrid n N, x (lab x) ≠ 0 :=
-  Iff.rfl
-
-/-- The cells of the staircase subdivision `kuhnCells n N` that are *fully labelled* by `lab`:
-their `n + 1` vertices carry `n + 1` different labels. -/
-def fullyLabelledCells (n N : ℕ) (lab : (Fin (n + 1) → ℤ) → Fin (n + 1)) :
-    Finset ((Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)) :=
-  (kuhnCells n N).filter fun c => Function.Injective fun t => lab (kuhnVertex c.1 c.2 t)
-
-/-- A cell is fully labelled when the labels of its vertices are pairwise distinct. -/
-@[simp] theorem mem_fullyLabelledCells {lab : (Fin (n + 1) → ℤ) → Fin (n + 1)}
-    {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} :
-    c ∈ fullyLabelledCells n N lab ↔
-      c ∈ kuhnCells n N ∧ Function.Injective fun t => lab (kuhnVertex c.1 c.2 t) :=
-  mem_filter
 
 /-- The step `e_j - e_(j+1)` of a staircase. -/
 private def step (j : Fin n) : Fin (n + 1) → ℤ := Pi.single j.castSucc 1 - Pi.single j.succ 1
@@ -444,8 +432,11 @@ private lemma odd_card_doors_iff (lab : (Fin (n + 1) → ℤ) → Fin (n + 1)) :
       Odd #(fullyLabelledCells n N lab) := by
   rw [card_filter, sum_product, odd_sum_iff_odd_card_odd]
   simp only [← card_filter]
-  exact iff_of_eq (congrArg (fun s => Odd #s) (filter_congr fun c _ =>
-    odd_card_filter_image_erase_eq_iff (fun s => lab (kuhnVertex c.1 c.2 s)) 0))
+  refine iff_of_eq (congrArg (fun s => Odd #s) ?_)
+  ext c
+  rw [mem_filter, mem_fullyLabelledCells]
+  exact and_congr_right'
+    (odd_card_filter_image_erase_eq_iff (fun s => lab (kuhnVertex c.1 c.2 s)) 0)
 
 /-! ### The facet `x₀ = 0` -/
 
@@ -480,14 +471,14 @@ private lemma succ_lowerLabel {lab : (Fin (n + 2) → ℤ) → Fin (n + 2)}
     (hlab : IsSpernerLabelling (n + 1) N lab) {y : Fin (n + 1) → ℤ} (hy : y ∈ simplexGrid n N) :
     (lowerLabel lab y).succ = lab (Fin.cons 0 y) := by
   have h : lab (Fin.cons 0 y) ≠ 0 := fun h =>
-    hlab _ (cons_zero_mem_simplexGrid_iff.2 hy) (by simp [h])
+    isSpernerLabelling_iff.1 hlab _ (cons_zero_mem_simplexGrid_iff.2 hy) (by simp [h])
   simp [lowerLabel, h]
 
 /-- The labelling induced on the facet `x₀ = 0` is a Sperner labelling. -/
 private lemma isSpernerLabelling_lowerLabel {lab : (Fin (n + 2) → ℤ) → Fin (n + 2)}
     (hlab : IsSpernerLabelling (n + 1) N lab) : IsSpernerLabelling n N (lowerLabel lab) :=
-  fun y hy => by
-    have := hlab _ (cons_zero_mem_simplexGrid_iff.2 hy)
+  isSpernerLabelling_iff.2 fun y hy => by
+    have := isSpernerLabelling_iff.1 hlab _ (cons_zero_mem_simplexGrid_iff.2 hy)
     rwa [← succ_lowerLabel hlab hy, Fin.cons_succ] at this
 
 /-- A step of the facet `x₀ = 0`, seen in the simplex. -/
@@ -538,7 +529,7 @@ private lemma eq_last_of_isDoor_of_flip_notMem {lab : (Fin (n + 2) → ℤ) → 
     rw [← hd, mem_image] at this
     obtain ⟨s, hs, hls⟩ := this
     dsimp only at hls
-    exact hlab _ (mem_kuhnCells_iff_forall_mem.1 hc s)
+    exact isSpernerLabelling_iff.1 hlab _ (mem_kuhnCells_iff_forall_mem.1 hc s)
       (by rw [hls]; exact hi s (ne_of_mem_erase hs))
   exact ⟨(eq_last_of_forall_ne_eq_zero hc hi).1, (eq_last_of_forall_ne_eq_zero hc hi).2, hi⟩
 
@@ -558,7 +549,7 @@ private lemma one_le_kuhnVertex_last_zero
     mem_kuhnCells_iff_forall_mem.1 hc s
   obtain ⟨s, hs⟩ := Finite.injective_iff_surjective.1 hinj 0
   dsimp only at hs
-  have h1 := hlab _ (cons_zero_mem_simplexGrid_iff.2 (hy s))
+  have h1 := isSpernerLabelling_iff.1 hlab _ (cons_zero_mem_simplexGrid_iff.2 (hy s))
   rw [← succ_lowerLabel hlab (hy s), hs, Fin.cons_succ] at h1
   have h2 := (mem_simplexGrid.1 (hy s)).1 0
   have h3 := kuhnVertex_apply_le (v := u) (σ := τ) (i := 0) (Fin.le_last s)
@@ -721,5 +712,46 @@ theorem odd_card_fullyLabelledCells {lab : (Fin (n + 1) → ℤ) → Fin (n + 1)
       simp
   | succ n ih =>
     exact odd_card_fullyLabelledCells_succ hlab (ih (isSpernerLabelling_lowerLabel hlab))
+
+/-- Given a labelling `L p` for each owner `p`, some cell of the staircase subdivision has `n + 1`
+different labels when each vertex is read by the labelling of its owner. Each `L p` only needs the
+Sperner condition at the grid points owned by `p`: the hypothesis is that reading every grid point
+by its owner's labelling is a Sperner labelling. -/
+theorem exists_mem_kuhnCells_bijective_kuhnVertexByOwner
+    {L : Fin (n + 1) → (Fin (n + 1) → ℤ) → Fin (n + 1)}
+    (hL : IsSpernerLabelling n N fun x => L (kuhnOwner x) x) :
+    ∃ c ∈ kuhnCells n N, Function.Bijective fun p => L p (kuhnVertexByOwner c.1 c.2 p) := by
+  obtain ⟨c, hc⟩ := card_pos.1 (odd_card_fullyLabelledCells hL).pos
+  obtain ⟨hcell, hinj⟩ := mem_fullyLabelledCells.1 hc
+  exact ⟨c, hcell, (labels_kuhnVertexByOwner_bijective_iff c.1 c.2 L).2
+    (Finite.injective_iff_bijective.1 hinj)⟩
+
+/-- **Sperner's lemma with owners.** Let `L p`, for `p : Fin (n + 1)`, be `n + 1` Sperner
+labellings of the grid `simplexGrid n N`, one for each of `n + 1` agents. Then there are grid
+points `x p`, one for each agent, within one step of each other in every coordinate, at which the
+agents choose `n + 1` different labels: `p ↦ L p (x p)` is a bijection. For the cell and its
+owner-indexed vertices, see `exists_mem_kuhnCells_bijective_kuhnVertexByOwner`. -/
+theorem exists_close_bijective_labels {L : Fin (n + 1) → (Fin (n + 1) → ℤ) → Fin (n + 1)}
+    (hL : ∀ p, IsSpernerLabelling n N (L p)) :
+    ∃ x : Fin (n + 1) → Fin (n + 1) → ℤ, (∀ p, x p ∈ simplexGrid n N) ∧
+      (∀ p q i, |x p i - x q i| ≤ 1) ∧ Function.Bijective fun p => L p (x p) := by
+  obtain ⟨⟨v, σ⟩, hc, hbij⟩ :=
+    exists_mem_kuhnCells_bijective_kuhnVertexByOwner <|
+      isSpernerLabelling_iff.2 fun x hx => isSpernerLabelling_iff.1 (hL _) x hx
+  refine ⟨kuhnVertexByOwner v σ, fun p => ?_, fun p q i => ?_, hbij⟩
+  · rw [kuhnVertexByOwner_eq]
+    exact mem_kuhnCells_iff_forall_mem.1 hc _
+  · rw [kuhnVertexByOwner_eq, kuhnVertexByOwner_eq]
+    exact abs_kuhnVertex_sub_le_one v σ _ _ i
+
+/-- Sperner's lemma with owners for a single Sperner labelling: there are `n + 1` grid points,
+within one step of each other in every coordinate, carrying all `n + 1` labels. Scaled by `1 / N`,
+the points lie within `1 / N` of each other, the form used in limit arguments over finer and
+finer subdivisions. -/
+theorem exists_close_bijective_label {lab : (Fin (n + 1) → ℤ) → Fin (n + 1)}
+    (hlab : IsSpernerLabelling n N lab) :
+    ∃ x : Fin (n + 1) → Fin (n + 1) → ℤ, (∀ p, x p ∈ simplexGrid n N) ∧
+      (∀ p q i, |x p i - x q i| ≤ 1) ∧ Function.Bijective (lab ∘ x) :=
+  exists_close_bijective_labels fun _ => hlab
 
 end TauCeti.TopologicalCombinatorics

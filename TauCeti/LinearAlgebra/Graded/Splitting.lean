@@ -17,6 +17,10 @@ retain the appropriate homogeneous component on each target piece and assemble t
 the internal direct-sum decomposition. Over a division ring the target is automatically projective,
 so every surjective homogeneous map of vector spaces splits.
 
+The degrees lie in any commutative additive group. For the weight decomposition of a representation
+of a diagonalizable group, the degrees are the characters, and a map of degree zero is a map that
+respects the weight spaces.
+
 The degree of the section is the negative of the degree of the original map. For vector spaces,
 a degree-zero quotient map admits homogeneous representatives, while a degree-one differential
 admits a degree-minus-one choice of preimages on its range. Those are the two splittings used to
@@ -34,11 +38,12 @@ namespace LinearMap.IsHomogeneous
 
 open TauCeti (InternalGrading)
 
-universe uR uM uN
+universe uι uR uM uN
 
-variable {R : Type uR} {M : Type uM} {N : Type uN} [Semiring R]
+variable {ι : Type uι} [AddCommGroup ι] [DecidableEq ι] {R : Type uR} {M : Type uM} {N : Type uN}
+  [Semiring R]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-  {G : InternalGrading R M ℤ} {H : InternalGrading R N ℤ} {f : M →ₗ[R] N} {r : ℤ}
+  {G : InternalGrading R M ι} {H : InternalGrading R N ι} {f : M →ₗ[R] N} {r : ι}
 
 /-- A surjective homogeneous linear map of degree `r` between internally graded modules has a
 homogeneous right inverse of degree `-r` if its target is projective. -/

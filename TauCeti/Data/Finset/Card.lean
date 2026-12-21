@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fintype.Card
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Finset.Density
@@ -19,6 +20,8 @@ import Mathlib.Data.Rat.Cast.Order
 /-!
 # Cardinality bounds for finsets
 
+* `List.sum_map_card_le_of_forall_sum_map_ite_le`: a pointwise inequality between the membership
+  counts of two lists of finsets bounds their sums of cardinalities.
 * `Finset.card_div_fintype_card_mem_Icc`: the normalized cardinality of a finset is in
   the unit interval, by the density bounds in `Mathlib.Data.Finset.Density`.
 * `Finset.card_compl_of_card_eq`: in a finite type with `m + n` elements, the complement of an
@@ -31,6 +34,12 @@ import Mathlib.Data.Rat.Cast.Order
   `TauCeti.two_le_card_filter_eq_of_no_singleton_fiber`: if every element of a finset (or finite
   type) shares its value under a map with another element, every fiber over the image has at least
   two elements.
+* `Finset.card_union_inter_add_card_union_inter_of_partition`: given `T_X ⊆ Y ∪ T_Y ∪ Y'`,
+  `T_Y ⊆ X ∪ T_X ∪ X'`, `X ⊥ X'`, and `Y ⊥ Y'`, the cardinalities of the two opposite unions
+  `(T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)` and `(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` sum to
+  `#T_X + #T_Y`.
+* `Finset.card_le_card_sdiff_add_card_inter`: if `s ⊆ t ∪ u` and `s` is disjoint from `r`,
+  then `#s ≤ #(t \ r) + #(s ∩ u)`.
 * `TauCeti.two_mul_card_image_le_of_no_singleton_fiber`: a map with no singleton fiber has
   at most half as many image elements as domain elements.
 * `TauCeti.card_filter_eq_true_eq_card_filter_eq_false` and
@@ -75,6 +84,9 @@ import Mathlib.Data.Rat.Cast.Order
   meeting `f a`.
 * `Finset.exists_inl_notMem_and_inr_notMem_of_card_lt`: a finset with fewer elements than there
   are disjoint pairs of points misses both points of some pair.
+* `TauCeti.mem_compl_map_univ_iff` and `TauCeti.card_compl_map_univ`: for an embedding
+  `I : α ↪ β` of finite types, the complement of the image of `I` consists of the
+  `Fintype.card β - Fintype.card α` elements off the range of `I`.
 -/
 
 public section
@@ -406,6 +418,39 @@ theorem exists_inl_notMem_and_inr_notMem_of_card_lt {α ι : Type*} [Fintype ι]
 
 end Finset
 
+namespace List
+
+open Finset
+
+/-- A pointwise inequality between the membership counts of two lists of finsets yields the
+corresponding inequality between their sums of cardinalities. -/
+theorem sum_map_card_le_of_forall_sum_map_ite_le {V : Type*} [DecidableEq V]
+    (l₁ l₂ : List (Finset V))
+    (h : ∀ v, (l₁.map fun s ↦ if v ∈ s then 1 else 0).sum ≤
+      (l₂.map fun s ↦ if v ∈ s then 1 else 0).sum) :
+    (l₁.map card).sum ≤ (l₂.map card).sum := by
+  let U : Finset V := l₁.foldr (· ∪ ·) ∅ ∪ l₂.foldr (· ∪ ·) ∅
+  have hcard (l : List (Finset V)) (hl : ∀ s ∈ l, s ⊆ U) :
+      (l.map card).sum = ∑ v ∈ U, (l.map fun s ↦ if v ∈ s then 1 else 0).sum := by
+    induction l with
+    | nil => simp
+    | cons s l ih =>
+      simp only [List.map_cons, List.sum_cons, ih fun t ht ↦ hl t (List.mem_cons_of_mem _ ht),
+        ← sum_add_distrib, Finset.card_eq_sum_ite (hl s List.mem_cons_self)]
+  have hsub (l : List (Finset V)) : ∀ s ∈ l, s ⊆ l.foldr (· ∪ ·) ∅ := by
+    induction l with
+    | nil => simp
+    | cons t l ih =>
+      intro s hs
+      rcases List.mem_cons.1 hs with rfl | hs
+      · exact subset_union_left
+      · exact (ih s hs).trans subset_union_right
+  rw [hcard l₁ fun s hs ↦ (hsub l₁ s hs).trans subset_union_left,
+    hcard l₂ fun s hs ↦ (hsub l₂ s hs).trans subset_union_right]
+  exact Finset.sum_le_sum fun v _ ↦ h v
+
+end List
+
 namespace TauCeti
 
 open Finset
@@ -436,6 +481,22 @@ theorem two_mul_card_filter_eq_true (c : V → Bool) (f : V ≃ V) (h : ∀ v, c
 
 end BoolFibres
 
+section ComplMapUniv
+
+variable {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
+
+/-- The elements off the image of `I` are the complement of the image of `I`. -/
+theorem mem_compl_map_univ_iff {I : α ↪ β} {m : β} :
+    m ∈ (univ.map I)ᶜ ↔ m ∉ Set.range I := by
+  simp
+
+/-- There are `Fintype.card β - Fintype.card α` elements off the image of `I`. -/
+theorem card_compl_map_univ (I : α ↪ β) :
+    #(univ.map I)ᶜ = Fintype.card β - Fintype.card α := by
+  rw [card_compl, card_map, card_univ]
+
+end ComplMapUniv
+
 variable {ι β : Type*} [Fintype ι] [DecidableEq β] {f : ι → β}
 
 /-- If every element of a finite type shares its value under `f` with another element, then
@@ -453,3 +514,73 @@ theorem two_mul_card_image_le_of_no_singleton_fiber (h : ∀ a, ∃ b ≠ a, f b
     mul_card_image_le_card univ 2 (two_le_card_filter_eq_of_no_singleton_fiber h)
 
 end TauCeti
+
+namespace Finset
+
+/-- Given `T_X ⊆ Y ∪ T_Y ∪ Y'`, `T_Y ⊆ X ∪ T_X ∪ X'`, `X ⊥ X'`, and `Y ⊥ Y'`, the
+cardinalities of the two opposite unions `(T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)` and
+`(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` sum to `#T_X + #T_Y` (counting each element of `T_X`
+once and each element of `T_Y` once, hence `T_X ∩ T_Y` twice). -/
+theorem card_union_inter_add_card_union_inter_of_partition {α : Type*} [DecidableEq α]
+    {X T_X X' Y T_Y Y' : Finset α}
+    (hTX : T_X ⊆ Y ∪ T_Y ∪ Y') (hTY : T_Y ⊆ X ∪ T_X ∪ X')
+    (hX : Disjoint X X') (hY : Disjoint Y Y') :
+    #((T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)) + #((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) =
+      #T_X + #T_Y := by
+  have hunion :
+      ((T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)) ∪ ((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) =
+        T_X ∪ T_Y := by
+    ext a
+    simp only [mem_union, mem_inter]
+    constructor
+    · rintro (((⟨h, _⟩ | ⟨h, _⟩) | ⟨_, h⟩) | ((⟨h, _⟩ | ⟨h, _⟩) | ⟨_, h⟩))
+      · exact .inl h
+      · exact .inl h
+      · exact .inr h
+      · exact .inl h
+      · exact .inl h
+      · exact .inr h
+    · rintro (h | h)
+      · have h' := hTX h
+        simp only [mem_union] at h'
+        rcases h' with (hy | hty) | hy'
+        · exact .inl (.inl (.inl ⟨h, hy⟩))
+        · exact .inl (.inl (.inr ⟨h, hty⟩))
+        · exact .inr (.inl (.inl ⟨h, hy'⟩))
+      · have h' := hTY h
+        simp only [mem_union] at h'
+        rcases h' with (hx | htx) | hx'
+        · exact .inl (.inr ⟨hx, h⟩)
+        · exact .inl (.inl (.inr ⟨htx, h⟩))
+        · exact .inr (.inr ⟨hx', h⟩)
+  have hinter :
+      ((T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)) ∩ ((T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)) =
+        T_X ∩ T_Y := by
+    ext a
+    simp only [mem_inter, mem_union]
+    constructor
+    · rintro ⟨((⟨htx, hy⟩ | ⟨htx, hty⟩) | ⟨hx, hty⟩),
+        ((⟨htx', hy'⟩ | ⟨htx', hty'⟩) | ⟨hx', hty'⟩)⟩
+      · exact (Finset.disjoint_left.1 hY hy hy').elim
+      · exact ⟨htx, hty'⟩
+      · exact ⟨htx, hty'⟩
+      · exact ⟨htx, hty⟩
+      · exact ⟨htx, hty⟩
+      · exact ⟨htx, hty⟩
+      · exact ⟨htx', hty⟩
+      · exact ⟨htx', hty⟩
+      · exact (Finset.disjoint_left.1 hX hx hx').elim
+    · rintro ⟨htx, hty⟩
+      exact ⟨.inl (.inr ⟨htx, hty⟩), .inl (.inr ⟨htx, hty⟩)⟩
+  rw [← card_union_add_card_inter, hunion, hinter, card_union_add_card_inter]
+
+/-- If `s ⊆ t ∪ u` and `s` is disjoint from `r`, then `#s ≤ #(t \ r) + #(s ∩ u)`. -/
+theorem card_le_card_sdiff_add_card_inter {α : Type*} [DecidableEq α]
+    {r s t u : Finset α} (hdisj : Disjoint s r) (hsub : s ⊆ t ∪ u) :
+    #s ≤ #(t \ r) + #(s ∩ u) := by
+  have hsdiff : s \ u ⊆ t \ r :=
+    subset_sdiff.2 ⟨sdiff_le_iff'.2 (union_comm t u ▸ hsub), hdisj.mono_left sdiff_subset⟩
+  rw [← card_sdiff_add_card_inter s u]
+  exact Nat.add_le_add_right (card_le_card hsdiff) _
+
+end Finset

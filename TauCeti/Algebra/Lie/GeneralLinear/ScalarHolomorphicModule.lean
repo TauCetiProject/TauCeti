@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.LowerBlockTriangular
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
 
 /-!

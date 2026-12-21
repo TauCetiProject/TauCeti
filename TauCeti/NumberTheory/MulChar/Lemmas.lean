@@ -25,6 +25,8 @@ commutes with inversion, and restricting to the top subring changes no values.
 * `MulChar.ofUnitHom_inv`: `ofUnitHom χ⁻¹ = (ofUnitHom χ)⁻¹`.
 * `MulChar.ofUnitHom_inv_eq_star`: for `RCLike` values, `ofUnitHom χ⁻¹ = star (ofUnitHom χ)`.
 * `MulChar.ofUnitHom_zpow`: `ofUnitHom (χ ^ n) = ofUnitHom χ ^ n`.
+* `MulChar.star_apply_eq_pow_orderOf_sub_one`: for a nontrivial complex character `χ` of order
+  `d`, `conj (χ y) = χ y ^ (d - 1)`.
 * `MulChar.ofUnitHom_comp_injective`: for a surjection `f : Rˣ →* G`, the map
   `χ ↦ ofUnitHom (χ.comp f)` is injective.
 * `MulChar.domRestrict_inv`: `(χ.domRestrict T)⁻¹ = χ⁻¹.domRestrict T`.
@@ -61,6 +63,15 @@ theorem ofUnitHom_inv_eq_star {R K : Type*} [CommRing R] [Finite Rˣ] [RCLike K]
   ext a
   simpa using RCLike.inv_eq_conj
     (((Units.coeHom K).comp χ).isOfFinOrder (isOfFinOrder_of_finite a)).norm_eq_one
+
+/-- For a nontrivial complex multiplicative character `χ` of order `d` on a commutative ring with
+finitely many units, `conj (χ y) = χ y ^ (d - 1)`. -/
+theorem star_apply_eq_pow_orderOf_sub_one {R : Type*} [CommRing R] [Finite Rˣ]
+    {χ : MulChar R ℂ} (hχ : χ ≠ 1) (y : R) : star (χ y) = χ y ^ (orderOf χ - 1) := by
+  have hd : orderOf χ ≠ 1 := mt orderOf_eq_one_iff.mp hχ
+  have hinv : χ⁻¹ = χ ^ (orderOf χ - 1) := inv_eq_of_mul_eq_one_right <| by
+    rw [← pow_succ', Nat.sub_add_cancel χ.orderOf_pos, pow_orderOf_eq_one]
+  rw [star_apply', hinv, pow_apply' χ (by have := χ.orderOf_pos; omega)]
 
 /-- Restricting a character to a submonoid commutes with inversion. -/
 @[simp]

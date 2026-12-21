@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
+import TauCeti.Geometry.Manifold.TangentCone.Singleton
 
 /-!
 # The rigid continuation spaces along a Morse–Smale map or homotopy
@@ -81,6 +82,15 @@ Along the identity it is a single point
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.natCard_morseContinuationSpace_id_eq_one`). This
 is the geometric input to the comparison of the components at the maximum of two Morse functions
 with a unique maximum (`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent`) under continuation.
+Since the tangent space of the point `r` is zero, the Morse–Smale condition at a point of the fibre
+says that the derivative of `φ` is onto there, so `r` is a regular value of `φ`
+(`IsMorseSmaleMap.isRegularValue_of_manifoldMorseIndex_eq_finrank`). The number of points of
+`N(p, r)` is the number of points of the fibre `φ⁻¹ {r}`
+(`IsMorseSmaleMap.natCard_morseContinuationSpace_eq_natCard_preimage_singleton`). For `φ` of class
+`C¹` and `M'` connected, that count over the regular value `r` is the degree of `φ` modulo two: on
+fundamental classes over a ring whose only unit is `1`, such as `ZMod 2`, `φ_* μ = #φ⁻¹(r) • ν`
+(`TauCeti.IsRegularValue.singularHomologyMap_eq_ncard_smul` in
+`TauCeti/Geometry/Manifold/Degree/ModTwo.lean`).
 
 The emptiness and finiteness results hold one dimension up for the parametrized spaces along a
 homotopy `Φ : [0, 1] × M → M'` (`TauCeti.IsAdaptedPseudoGradient.morseParametrizedSpace`), when `Φ`
@@ -106,6 +116,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `isEmpty_morseContinuationSpace`: the continuation spaces of negative dimension are empty.
 * `morseContinuationSpaceBoundary_eq_empty`: the continuation spaces of dimension at most zero have
   empty boundary.
+* `manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary`: a broken configuration from `p`
+  to `r` has `ind r < ind p`.
 * `discreteTopology_morseContinuationSpace`, `finite_morseContinuationSpace`: the continuation
   spaces of dimension at most zero are discrete and finite.
 * `finite_unstableSet_inter_preimage_stableSet`: there are finitely many rigid continuation
@@ -125,6 +137,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `exists_homeomorph_morseContinuationSpace_preimage_singleton`,
   `natCard_morseContinuationSpace_eq_natCard_preimage_singleton`: the continuation space between
   these maxima is a copy of the fibre `φ⁻¹ {r}`.
+* `isRegularValue_of_manifoldMorseIndex_eq_finrank`: a critical point of `f₁` of top index is a
+  regular value of `φ`.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`:
 
@@ -244,6 +258,16 @@ theorem morseContinuationSpaceBoundary_eq_empty
     omega
   · have := hv (mem_morseLatourCellBoundary.1 hv')
     omega
+
+/-- **A broken configuration lowers the index.** For a Morse–Smale map `φ` and Morse–Smale
+pseudo-gradients adapted to Morse functions, the boundary of the continuation space from `p` to `r`
+along `φ` is empty unless `ind r < ind p`. -/
+theorem manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary
+    {uv : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r}
+    (huv : uv ∈ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r) :
+    manifoldMorseIndex 𝓘(ℝ, E') f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₀ p :=
+  not_le.1 fun hind ↦
+    eq_empty_iff_forall_notMem.1 (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hind) uv huv
 
 /-- **The rigid continuation spaces are discrete.** For a Morse–Smale map `φ` of class `C¹` and
 Morse–Smale pseudo-gradients adapted to Morse functions, if `ind p ≤ ind r` the continuation space
@@ -388,6 +412,27 @@ theorem unstableSet_inter_preimage_stableSet_eq_preimage_singleton {φ : M → M
   have hle := h.manifoldMorseIndex_le hf₀ ⟨y, hya, hs ▸ hy⟩
   have hn : manifoldMorseIndex 𝓘(ℝ, E) f₀ a ≤ Module.finrank ℝ E := manifoldMorseIndex_le_finrank
   rwa [← hx₀ a (mem_criticalPoints_iff_mfderiv_eq_zero.2 ha) (by omega)]
+
+/-- **A critical point of top index is a regular value of a Morse–Smale map.** Let `φ` be
+Morse–Smale for `(X₀, X₁)` and let `x₁` be a critical point of `f₁` of index `dim M'`. Then `x₁` is
+a regular value of `φ`: the stable manifold of `x₁` is the point `x₁`, whose tangent space is zero,
+so at every point `y` of the fibre `φ⁻¹ {x₁}` transversality says that the derivative of `φ` maps
+the tangent space of the unstable manifold through `y` onto the tangent space of `M'`. -/
+theorem isRegularValue_of_manifoldMorseIndex_eq_finrank {φ : M → M'}
+    (h : IsMorseSmaleMap hX₀ hX₁ φ) {x₁ : M'} (hx₁ : x₁ ∈ criticalPoints 𝓘(ℝ, E') f₁)
+    (hind₁ : manifoldMorseIndex 𝓘(ℝ, E') f₁ x₁ = Module.finrank ℝ E') :
+    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ, E') φ x₁ := by
+  refine isRegularValue_iff.2 fun y hy ↦ isRegularPoint_iff.2 ?_
+  have hs := hX₁.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 hx₁) hind₁
+  obtain ⟨a, -, hya⟩ := hX₀.exists_mem_unstableSet y
+  have ht := (isMorseSmaleMap_iff.1 h) (b := x₁)
+    ⟨hya, mem_preimage.2 (by rw [hs, hy]; exact mem_singleton _)⟩
+  have hb : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet x₁) (φ y)) = ⊥ := by
+    rw [hs, hy, span_mtangentConeAt_singleton]
+  rw [hb, sup_bot_eq] at ht
+  -- The image of the tangent space of the unstable manifold lies in the range of the derivative.
+  exact LinearMap.range_eq_top.1 (eq_top_iff.2 (ht.ge.trans LinearMap.map_le_range))
 
 variable (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
   (hf₀ : IsMorse 𝓘(ℝ, E) f₀)

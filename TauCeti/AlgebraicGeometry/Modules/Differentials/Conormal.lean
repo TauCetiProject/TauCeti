@@ -311,7 +311,7 @@ private theorem surjective_conormalKernelLift_app (U : X.affineOpens) :
   have hy : g.app V ((kernel.ι g).app V y) = 0 := by
     have h := congrArg (fun f ↦ f.app V) (kernel.condition g)
     rw [Scheme.Modules.Hom.comp_app, Hom.zero_app] at h
-    simpa only [ConcreteCategory.comp_apply, AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply] using
+    simpa only [ConcreteCategory.comp_apply, AddCommGrpCat.hom_zero, zero_apply] using
       ConcreteCategory.congr_hom h y
   obtain ⟨x, hx⟩ := (I.conormalMap_exact_on_affine R U _).mp hy
   refine ⟨x, ?_⟩

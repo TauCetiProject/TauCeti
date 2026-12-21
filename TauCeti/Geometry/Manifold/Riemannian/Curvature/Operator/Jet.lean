@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram.NondegenerateMetric
 
 /-!
 # Curvature operator convergence from second metric jets
@@ -61,7 +62,7 @@ theorem _root_.Module.Basis.tendsto_bivectorInner_of_tendsto_chartMetric
         r.inner x (B i) (B j) = (LinearMap.toMatrix₂ b b
           (r.toNondegenerateMetric.chartMetric a (extChartAt I a x)).toBilinForm) i j := by
       let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r.toRiemannianMetric⟩
-      simpa only [Matrix.gram_apply, inner_riemannianBundle] using
+      simpa only [Matrix.gram_apply, inner_riemannianBundle, LinearMap.toMatrix₂Aux_eq] using
         congrFun (congrFun (r.gram_basisAt_eq_chartMetric b hx) i) j
     simp_rw [hgram]
     exact Matrix.tendsto_iff_tendsto_apply.mp h₀ i j

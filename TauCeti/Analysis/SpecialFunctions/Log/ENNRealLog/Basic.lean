@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
@@ -21,8 +22,15 @@ logarithms `ε i * log (u i)` are the logarithms of the upper and lower limits o
 `0 * log x = 0`, a negative limsup of `ε i * log (u i)` forces the multipliers `ε i` to be
 eventually positive; if moreover `ε i → 0`, it forces `u i → 0` at an exponential rate.
 
+The file starts with the extended logarithm of an extended norm `‖x‖ₑ`: off zero it is the real
+logarithm `Real.log ‖x‖`, which turns logarithms of distances in `EReal` into real ones.
+
 ## Main results
 
+* `TauCeti.ENNReal.log_enorm_of_ne_zero`: off zero, the extended logarithm of the extended norm
+  is the real logarithm of the norm.
+* `ENNReal.toReal_log`: the real part of the extended logarithm is the real logarithm of
+  the real part.
 * `TauCeti.ENNReal.coe_mul_log_monotone`: the scaled logarithm is monotone.
 * `TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul`: the scaled logarithm turns a factor
   `exp (r / e)` into the summand `r`.
@@ -32,6 +40,8 @@ eventually positive; if moreover `ε i → 0`, it forces `u i → 0` at an expon
   and lower limits of scaled logarithms are monotone in the sequence.
 * `TauCeti.ENNReal.le_liminf_coe_mul_log_of_ofReal_exp_div_le`: eventual exponential lower
   bounds `exp (r i / ε i) ≤ u i` with `r i → t` give the lower rate at least `t`.
+* `TauCeti.ENNReal.limsup_coe_mul_log_le_of_le_ofReal_exp_div`: eventual exponential upper
+  bounds `u i ≤ exp (r i / ε i)` with `r i → t` give the upper rate at most `t`.
 * `TauCeti.ENNReal.eventually_pos_of_limsup_coe_mul_log_lt_zero`: a negative limsup of scaled
   logarithms forces eventually positive multipliers.
 * `TauCeti.ENNReal.eventually_pos_of_bot_lt_liminf_coe_mul_log`: at eventually positive
@@ -49,6 +59,21 @@ open Filter
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti.ENNReal
+
+/-- Off zero, the extended logarithm of the extended norm is the real logarithm of the norm. -/
+theorem log_enorm_of_ne_zero {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 0) :
+    ENNReal.log ‖x‖ₑ = (Real.log ‖x‖ : EReal) := by
+  rw [← ofReal_norm, ENNReal.log_ofReal_of_pos (norm_pos_iff.2 hx)]
+
+/-- The real part of the extended logarithm is the real logarithm of the real part. At `0` and `∞`
+both sides vanish: the logarithms `⊥` and `⊤` have real part `0`, and so does `Real.log 0`. -/
+@[simp]
+theorem _root_.ENNReal.toReal_log (x : ℝ≥0∞) : (ENNReal.log x).toReal = Real.log x.toReal := by
+  rcases eq_or_ne x 0 with rfl | h0
+  · simp
+  rcases eq_or_ne x ⊤ with rfl | htop
+  · simp
+  rw [ENNReal.log_pos_real h0 htop, EReal.toReal_coe]
 
 /-- At a nonnegative multiplier `e`, the scaled logarithm `x ↦ e * log x` is monotone. -/
 theorem coe_mul_log_monotone (e : ℝ≥0) :
@@ -110,6 +135,24 @@ theorem le_liminf_coe_mul_log_of_ofReal_exp_div_le {u : ι → ℝ≥0∞} {r : 
         liminf_congr (hε.mono fun i hi => by
           simpa using (coe_mul_log_ofReal_exp_div_mul hi (r i) 1).symm)
     _ ≤ _ := liminf_coe_mul_log_mono hu
+
+/-- **Exponential upper bounds give upper rates.** If eventually `ε i > 0` and
+`u i ≤ exp (r i / ε i)` along `l`, with `r i → t`, then the upper limit of the scaled logarithms
+`ε i * log (u i)` is at most `t`. -/
+theorem limsup_coe_mul_log_le_of_le_ofReal_exp_div {u : ι → ℝ≥0∞} {r : ι → ℝ} {t : ℝ}
+    (hε : ∀ᶠ i in l, 0 < ε i) (hu : ∀ᶠ i in l, u i ≤ ENNReal.ofReal (Real.exp (r i / ε i)))
+    (hr : Tendsto r l (𝓝 t)) :
+    limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (u i)) l ≤ t := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  calc limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (u i)) l
+      ≤ limsup (fun i => ((ε i : ℝ) : EReal) *
+          ENNReal.log (ENNReal.ofReal (Real.exp (r i / ε i)))) l :=
+        limsup_coe_mul_log_mono hu
+    _ = limsup (fun i => (r i : EReal)) l :=
+        limsup_congr (hε.mono fun i hi => by
+          simpa using coe_mul_log_ofReal_exp_div_mul hi (r i) 1)
+    _ = t := ((continuous_coe_real_ereal.tendsto _).comp hr).limsup_eq
 
 /-- If the scaled logarithms `ε i * log (u i)` have negative limsup, the multipliers `ε i` are
 eventually positive: at `ε i = 0` the scaled logarithm is `0 * log (u i) = 0`. -/

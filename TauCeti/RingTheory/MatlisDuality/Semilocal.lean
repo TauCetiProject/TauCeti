@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.HopkinsLevitzki
 public import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 public import TauCeti.Algebra.Module.Injective.Envelope.Existence
 public import TauCeti.Algebra.Module.Injective.SelfInjective
+public import TauCeti.RingTheory.Jacobson.Semilocal
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.RingTheory.Jacobson.Basic
 
@@ -71,7 +72,7 @@ universe u v w
 
 namespace Ideal
 
-variable {R : Type u} [CommRing R] [IsSemisimpleRing (R ⧸ Ring.jacobson R)]
+variable {R : Type u} [CommRing R] [TauCeti.IsSemilocalRing R]
 
 /-- **Each simple module occurs once in `R ⧸ J(R)`.** If `R ⧸ J(R)` is a semisimple ring, then for
 every maximal ideal `𝔪` the module `Hom_R(R ⧸ 𝔪, R ⧸ J(R))` is simple. -/
@@ -121,7 +122,7 @@ section Semilocal
 
 section Quotient
 
-variable {R : Type u} [CommRing R] [IsSemisimpleRing (R ⧸ Ring.jacobson R)]
+variable {R : Type u} [CommRing R] [IsSemilocalRing R]
   {E : Type v} [AddCommGroup E] [Module R E] {f : R ⧸ Ring.jacobson R →ₗ[R] E}
 
 /-- In an injective hull of `R ⧸ J(R)`, each simple module occurs once: `Hom_R(R ⧸ 𝔪, E)` has
@@ -144,7 +145,7 @@ theorem IsInjectiveEnvelope.length_quotient_linearMap_eq_one (hf : IsInjectiveEn
 
 end Quotient
 
-variable {R : Type u} [CommRing R] [IsSemisimpleRing (R ⧸ Ring.jacobson R)]
+variable {R : Type u} [CommRing R] [IsSemilocalRing R]
   {E : Type v} [AddCommGroup E] [Module R E] [Small.{v} R]
   {f : R ⧸ Ring.jacobson R →ₗ[R] E}
 

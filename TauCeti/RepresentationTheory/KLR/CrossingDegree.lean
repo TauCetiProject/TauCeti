@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 
@@ -195,6 +196,18 @@ theorem crossingDegree_comm (i j : I) : A.crossingDegree i j = A.crossingDegree 
 theorem crossingDegree_self (i : I) : A.crossingDegree i i = -2 * A.symmetrizer i := by
   simp [crossingDegree, SymmetrizableDatum.symmetrizedMatrix_apply, mul_comm]
 
+/-- The content-weighted crossing degree is minus the symmetrized Cartan pairing. -/
+theorem weight_crossingDegree (β : I →₀ ℕ) (c : I) :
+    Finsupp.weight (fun j => A.crossingDegree j c) β =
+      -(A.symmetrizer c : ℤ) * β.sum (fun j m => A.cartan c j * m) := by
+  classical
+  simp only [Finsupp.weight_apply, Finsupp.sum, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [A.crossingDegree_comm j c, A.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  simp only [nsmul_eq_mul]
+  ring
+
 /-- The degree of a reduced permutation crossing on a source colour sequence: sum the
 local degrees at the pairs of source positions reversed by the permutation. -/
 def permutationDegree (w : Equiv.Perm (Fin n)) (i : Fin n → I) : ℤ :=
@@ -268,6 +281,17 @@ theorem wordDegree_cons (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (i : Fin n �
     A.wordDegree (r :: ω) i =
       A.crossingDegree (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
         (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) + A.wordDegree ω i := (rfl)
+
+/-- Prepending a crossing changes the word degree by minus the corresponding
+symmetrized Cartan entry, after transporting colours through the suffix. -/
+theorem wordDegree_cons_eq_sub_symmetrizer_mul_cartan
+    (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (c : Fin n → I) :
+    A.wordDegree (r :: ω) c = A.wordDegree ω c -
+      (A.symmetrizer (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r))) : ℤ) *
+        A.cartan (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
+          (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) := by
+  rw [wordDegree_cons, crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  ring
 
 /-- Concatenating diagrams adds their degrees, using the target colours of the right
 diagram as the source colours of the left diagram. This holds for all words. -/

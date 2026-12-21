@@ -222,18 +222,21 @@ theorem appTop_awayMk_eq_mul (a : A) (ha : a ∈ 𝒜 (1 • d)) :
   rw [hq _, hq _, hp _, ← map_mul]
   exact congrArg _ (HomogeneousLocalization.awayMap_mk_one_eq_mul 𝒜 hf hg ha)
 
+/-- The transition ratios between two projective charts are reciprocal. -/
+theorem appTop_awayMk_mul_appTop_awayMk_eq_one :
+    ((Scheme.ΓSpecIso _).inv ≫ q.appTop).hom
+        (Away.mk 𝒜 hg 1 f (by simpa using hf)) *
+      ((Scheme.ΓSpecIso _).inv ≫ p.appTop).hom
+        (Away.mk 𝒜 hf 1 g (by simpa using hg)) = 1 := by
+  rw [mul_comm, ← appTop_awayMk_eq_mul 𝒜 hd hf hg p q h g (by simpa using hg)]
+  simp
+
 /-- The ratio of two chart denominators is invertible wherever
 both charts describe the same projective morphism. -/
 theorem isUnit_appTop_awayMk :
     IsUnit (((Scheme.ΓSpecIso _).inv ≫ q.appTop).hom
       (Away.mk 𝒜 hg 1 f (by simpa using hf))) := by
-  have he : ((Scheme.ΓSpecIso _).inv ≫ q.appTop).hom
-        (Away.mk 𝒜 hg 1 f (by simpa using hf)) *
-      ((Scheme.ΓSpecIso _).inv ≫ p.appTop).hom
-        (Away.mk 𝒜 hf 1 g (by simpa using hg)) = 1 := by
-    rw [mul_comm, ← appTop_awayMk_eq_mul 𝒜 hd hf hg p q h g (by simpa using hg)]
-    simp
-  exact ⟨⟨_, _, he, by rw [mul_comm]; exact he⟩, rfl⟩
+  exact IsUnit.of_mul_eq_one _ (appTop_awayMk_mul_appTop_awayMk_eq_one 𝒜 hd hf hg p q h)
 
 end Transition
 

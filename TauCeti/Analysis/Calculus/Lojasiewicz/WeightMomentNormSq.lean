@@ -260,7 +260,7 @@ private theorem slope_eq_zero_iff (hx₀ : ∀ i ∈ T, 0 ≤ x₀.2 i) :
     slope W ν a T x₀ = 0 ↔
       W.starProjection (resid ν a T x₀) = 0 ∧ ∀ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ slope_eq_zero h.1 h.2⟩
-  rw [slope_apply, add_eq_zero_iff_of_nonneg (sq_nonneg _)
+  rw [slope_apply, add_eq_zero_iff_of_nonneg_left (sq_nonneg _)
     (sum_nonneg fun i hi ↦ mul_nonneg (hx₀ i hi) (sq_nonneg _))] at h
   exact ⟨by simpa using h.1, Finset.mul_eq_zero_of_sum_mul_sq_eq_zero hx₀ h.2⟩
 

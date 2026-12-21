@@ -367,6 +367,18 @@ theorem _root_.IsSelfAdjoint.intertwines_iff_forall_commute_spectralPVM_proj
       ← hA.integral_spectralPVM_resolventSymbol (by simp : I.im ≠ 0)]
     exact ((A.spectralPVM hA).forall_commute_integral_iff X).2 (fun B hB ↦ (h B hB).symm) _
 
+/-- If the spectral PVM of `B` is the pushforward of that of `A` along a measurable map, then
+every bounded operator intertwining `A` also intertwines `B`. -/
+theorem _root_.IsSelfAdjoint.intertwines_of_spectralPVM_eq_map {A B : H →ₗ.[ℂ] H}
+    (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) {f : ℝ → ℝ} (hf : Measurable f)
+    (hmap : B.spectralPVM hB = (A.spectralPVM hA).map f hf) (X : H →L[ℂ] H)
+    (h : A.Intertwines A X) : B.Intertwines B X := by
+  have hc := (hA.intertwines_iff_forall_commute_spectralPVM_proj X).mp h
+  apply (hB.intertwines_iff_forall_commute_spectralPVM_proj X).mpr
+  intro C hC
+  rw [hmap, ProjValMeasure.map_proj]
+  exact hc _ _
+
 /-- **The spectral measure lives on the spectrum.** The spectral projection of a Borel set of real
 resolvent points of a self-adjoint partial linear map vanishes. -/
 theorem _root_.IsSelfAdjoint.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet

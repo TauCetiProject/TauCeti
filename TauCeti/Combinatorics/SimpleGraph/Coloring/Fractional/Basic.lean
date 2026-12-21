@@ -33,6 +33,9 @@ total weights `∑ s, w s` of the fractional colourings.
   fractional colouring `s ↦ ∑_{i, S i = s} c i`;
   `SimpleGraph.exists_isFractionalColoring_sum_eq_of_cover` records that its total weight is
   `∑ i, c i`.
+* `SimpleGraph.IsFractionalColoring.isFractionalCover_isIndepSet`: conversely, a fractional
+  colouring restricts to a fractional cover of the family of the cocliques of `G`, with the same
+  sums (`SimpleGraph.IsFractionalColoring.sum_isIndepSet_filter`).
 * `SimpleGraph.Hom.exists_isFractionalColoring_sum_eq`: a homomorphism `G →g H` pulls a
   fractional colouring of `H` back to one of `G` of the same total weight, using
   `SimpleGraph.Hom.isIndepSet_preimage`.
@@ -147,6 +150,29 @@ theorem exists_isFractionalColoring_sum_eq_of_cover {ι : Type*} [Fintype ι] (S
     (hcover : ∀ x, 1 ≤ ∑ i with x ∈ S i, c i) :
     ∃ w, G.IsFractionalColoring w ∧ ∑ s, w s = ∑ i, c i :=
   ⟨_, isFractionalColoring_sum_fiber_of_cover S c hc hS hcover, sum_fiberwise univ S c⟩
+
+/-- Summing a fractional colouring over the cocliques that satisfy `p` gives the same value as
+summing it over all vertex sets that satisfy `p`. -/
+theorem IsFractionalColoring.sum_isIndepSet_filter (hw : G.IsFractionalColoring w)
+    [Fintype {s : Finset V // G.IsIndepSet (s : Set V)}] (p : Finset V → Prop)
+    [DecidablePred p] :
+    ∑ s : {s : Finset V // G.IsIndepSet (s : Set V)} with p s.val, w s.val = ∑ s with p s, w s := by
+  classical
+  -- the subtype sum is the sum over the finset of cocliques
+  have hmem (s : Finset V) :
+      s ∈ ({s | G.IsIndepSet (s : Set V)} : Finset (Finset V)) ↔ G.IsIndepSet (s : Set V) := by
+    simp
+  rw [sum_filter, sum_filter, ← sum_subtype _ hmem fun s ↦ if p s then w s else 0]
+  exact sum_filter_of_ne fun s _ hs ↦ hw.isIndepSet fun h ↦ hs (by simp [h])
+
+/-- A fractional colouring of `G` restricts to a fractional cover of the family of the cocliques
+of `G`. -/
+theorem IsFractionalColoring.isFractionalCover_isIndepSet (hw : G.IsFractionalColoring w)
+    [Fintype {s : Finset V // G.IsIndepSet (s : Set V)}] :
+    TauCeti.IsFractionalCover (fun s : {s : Finset V // G.IsIndepSet (s : Set V)} ↦ (s : Finset V))
+      fun s ↦ w s where
+  nonneg s := hw.nonneg s
+  one_le_sum _ x _ := (hw.one_le_sum x).trans_eq (hw.sum_isIndepSet_filter (x ∈ ·)).symm
 
 variable (G) in
 /-- The total weights of the fractional colourings form a set bounded below. -/

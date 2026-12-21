@@ -228,7 +228,7 @@ theorem ae_floorMeasure_mem_floorFixingSubgroup (l : ℕ) :
   · exact P.ae_lowerFloorMeasure_mem_floorFixingSubgroup hT ⟨l, h⟩
   · exact h ▸ F.ae_topFloorMeasure_mem_floorFixingSubgroup
   · exact h ▸ F.ae_measureH_mem_besselH
-  · exact (ae_dirac_iff (isClosed_floorFixingSubgroup T l).measurableSet).2
+  · exact (ae_dirac_iff (measurableSet_floorFixingSubgroup T l)).2
       (floorFixingSubgroup ϱ T l).one_mem
 
 end PlaceData

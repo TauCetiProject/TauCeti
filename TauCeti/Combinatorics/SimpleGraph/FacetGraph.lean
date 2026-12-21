@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Johnson
+public import TauCeti.Combinatorics.SimpleGraph.Johnson.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
 

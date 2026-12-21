@@ -13,8 +13,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 # Kernels and images of weak-module morphisms
 
 The range-stability proof adapts ZhuVermaAnArchHoleG.rangeSub in Popov and
-Rastelli's Lean_VOA at faedf8eb9e3fe275d3ac09e645aac694e496e965. The kernel
-argument is the mode-stable kernel construction used in AdmissibleGradedComplement.
+Rastelli's Lean_VOA at faedf8eb9e3fe275d3ac09e645aac694e496e965.
 The kernel and image carry the induced weak actions. A morphism factors through its
 image, and the kernel quotient is isomorphic to that image by mutually inverse
 weak-module morphisms. Composing this isomorphism with the quotient projection
@@ -32,13 +31,6 @@ variable {R V M N : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   {A : FormalVertexAxioms R V} {B : A.WeakModule M} {C : A.WeakModule N}
 
 open scoped VertexOperator
-
-/-- The kernel of a weak-module morphism is stable under every state mode. -/
-theorem isStable_ker (f : Hom B C) : B.IsStable (LinearMap.ker f.toLinearMap) := by
-  rw [B.isStable_iff]
-  intro a n x hx
-  rw [LinearMap.mem_ker, Hom.coe_toLinearMap] at hx ⊢
-  rw [f.map_ncoeff_field_apply, hx, map_zero]
 
 /-- The range of a weak-module morphism is stable under every state mode. -/
 theorem isStable_range (f : Hom B C) : C.IsStable (LinearMap.range f.toLinearMap) := by

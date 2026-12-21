@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.SquareFunction
 public import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
 
 import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.InnerProductSpace.Polar.Finite
 
 /-!
@@ -84,9 +85,8 @@ theorem adjoint_comp_columnEuclideanLM [Fintype ι] (b : ι → CStarMatrix m m 
       (CStarMatrix.toEuclideanCLM (∑ k, star (b k) * b k)).toLinearMap :=
   LinearMap.ext fun _ => ext_inner_left ℂ fun _ => by
     simp only [LinearMap.comp_apply, LinearMap.adjoint_inner_right, PiLp.inner_apply,
-      columnEuclideanLM_apply, map_sum, ContinuousLinearMap.coe_coe, sum_apply, inner_sum, map_mul,
-      map_star, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
-      ContinuousLinearMap.adjoint_inner_right]
+      columnEuclideanLM_apply, map_sum, ContinuousLinearMap.coe_coe, sum_apply, inner_sum,
+      TauCeti.inner_star_mul_right]
 
 /-- The operator modulus `|columnEuclideanLM b|` agrees with the Euclidean operator of
 `columnSquare b`. -/

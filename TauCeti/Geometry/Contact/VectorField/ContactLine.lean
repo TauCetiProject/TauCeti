@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Contact.VectorField
 public import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.Distribution.Preserving.Opens
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 
 /-!
 # Contact vector fields of sections of the contact line
@@ -86,6 +88,11 @@ brackets of the local contact forms.
   transition law of the local brackets.
 * `TauCeti.IsContactDistribution.mlieBracket_contactVectorField_sub_mem_iff`: the bracket of
   sections is characterized by its local Jacobi brackets.
+* `TauCeti.IsContactDistribution.contactVectorField_restrict_opens`,
+  `TauCeti.IsContactDistribution.contactVectorField_eq_contactHamiltonianVectorField_of_opens`:
+  `X_V` restricts to open subsets, and in a contact form `γ` on an open subset it is `X_(γ(V))`.
+* `TauCeti.IsContactDistribution.contactVectorField_eq_zero_of_jet_eq_zero`: `X_V` vanishes where
+  `γ(V)` vanishes to second order.
 
 ## References
 
@@ -449,6 +456,62 @@ theorem mlieBracket_contactVectorField_sub_mem_iff (hV : CMDiff ∞ (T% V))
   refine ⟨fun h α x hαD ↦ (key hαD).1 (h x), fun h x ↦ ?_⟩
   obtain ⟨α, hαD⟩ := hD.exists_smoothForm_eventually_kerDistribution_eq x
   exact (key hαD).2 (h α x hαD)
+
+/-! ### Restriction to open subsets -/
+
+/-- **The contact vector field of a section restricts to open subsets.** On an open subset `U`,
+the restriction of the contact vector field of `V` for a smooth contact structure `D` is the
+contact vector field of the restriction of `V` for the restriction `D|_U` of `D`. -/
+theorem contactVectorField_restrict_opens (hV : CMDiff ∞ (T% V)) (U : TopologicalSpace.Opens M) :
+    (fun y : U ↦ (contactVectorField I D V y : TangentSpace I y)) =
+      contactVectorField I
+        (fun y : U ↦ (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap)
+        (fun y : U ↦ (V y : TangentSpace I y)) := by
+  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := ∞) (by simp)
+  have hXs := contMDiff_contactVectorField hD hV
+  have hVU := Manifold.contMDiff_restrictOpen_vectorField hV U
+  have hXU := Manifold.contMDiff_restrictOpen_vectorField hXs U
+  simp only [Manifold.tangentSpaceOpenEquiv_symm_apply] at hVU hXU
+  refine (eq_contactVectorField_iff (hD.comap_mfderiv_subtypeVal (by simp) U) hVU
+    (hXU.mdifferentiable (by simp))).2 ⟨?_, fun y ↦ ?_⟩
+  · simpa only [Manifold.tangentSpaceOpenEquiv_symm_apply] using
+      (preservesDistribution_contactVectorField hD hV).comap_mfderiv_subtypeVal (U := U)
+        (hXs.of_le (by simp)).contMDiffOn
+  · rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, Manifold.mfderiv_subtype_val_apply]
+    exact contactVectorField_sub_mem hD hV y
+
+/-- **The contact vector field of a section in a contact form on an open subset.** If `γ` is a
+contact form on an open subset `U` whose kernel is the restriction of the smooth contact structure
+`D`, then on `U` the contact vector field of `V` is the contact Hamiltonian vector field of
+`γ(V)`, the function representing the section `[V]` in the trivialization of the contact line
+given by `γ`. -/
+theorem contactVectorField_eq_contactHamiltonianVectorField_of_opens (hV : CMDiff ∞ (T% V))
+    {U : TopologicalSpace.Opens M} {γ : SmoothForm I U ℝ 1} (hγ : γ.IsContactForm)
+    (hγD : ∀ y : U,
+      γ.kerDistribution y = (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap)
+    (y : U) :
+    contactVectorField I D V y =
+      γ.contactHamiltonianVectorField (fun z ↦ γ.val z ![(V z : TangentSpace I z)]) y := by
+  have h := congrFun (hD.contactVectorField_restrict_opens hV U) y
+  have hVU := Manifold.contMDiff_restrictOpen_vectorField hV U
+  simp only [Manifold.tangentSpaceOpenEquiv_symm_apply] at hVU
+  rw [show (fun y : U ↦ (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap) =
+      γ.kerDistribution from (funext hγD).symm] at h
+  exact h.trans (congrFun (hγ.contactVectorField_kerDistribution hVU) y)
+
+/-- **The contact vector field vanishes at a second-order zero of a section.** If, in a contact
+form `γ` on an open subset defining the smooth contact structure `D`, the `γ`-component of the
+section `[V]` vanishes together with its differential at `p`, then the contact vector field of `V`
+vanishes at `p`. -/
+theorem contactVectorField_eq_zero_of_jet_eq_zero (hV : CMDiff ∞ (T% V))
+    {U : TopologicalSpace.Opens M} {γ : SmoothForm I U ℝ 1} (hγ : γ.IsContactForm)
+    (hγD : ∀ y : U,
+      γ.kerDistribution y = (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap)
+    {p : U} (h0 : γ.val p ![(V p : TangentSpace I p)] = 0)
+    (hd : mvfderiv I (fun z : U ↦ γ.val z ![(V z : TangentSpace I z)]) p = 0) :
+    contactVectorField I D V p = 0 :=
+  (hD.contactVectorField_eq_contactHamiltonianVectorField_of_opens hV hγ hγD p).trans
+    (γ.contactHamiltonianVectorField_eq_zero_of_jet_eq_zero h0 hd)
 
 end IsContactDistribution
 

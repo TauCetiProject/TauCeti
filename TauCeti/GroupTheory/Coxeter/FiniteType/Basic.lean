@@ -20,6 +20,8 @@ It preserves the entries of `TauCeti.DynkinType.coxeterMatrix`, including the na
 numbering of D with short arms at nodes 0 and 1 in ranks at least four.
 Both B and C map to B, and G₂ maps to I 6. The valid types outside the image
 of valid Dynkin types are H₃, H₄ and the valid dihedral types other than I 6.
+A valid Coxeter type with all entries at most three comes from a valid simply laced
+Dynkin type.
 -/
 
 public section
@@ -209,6 +211,33 @@ theorem exists_valid_toFiniteCoxeterType_eq_iff {t : FiniteCoxeterType} (ht : t.
         omega
       subst m
       exact ⟨.G2, by simp, by simp⟩
+
+/-- A valid finite Coxeter type with all labels at most three comes from a valid
+simply laced Dynkin type by forgetting edge orientations. -/
+theorem exists_valid_isSimplyLaced_toFiniteCoxeterType_eq_of_le_three
+    {t : FiniteCoxeterType} (ht : t.Valid)
+    (h : ∀ i j, t.coxeterMatrix i j ≤ 3) :
+    ∃ d : DynkinType, d.Valid ∧ d.IsSimplyLaced ∧ d.toFiniteCoxeterType = t := by
+  cases t with
+  | A n => exact ⟨.A n, by simpa using ht, by simp⟩
+  | D n => exact ⟨.D n, by simpa using ht, by simp⟩
+  | E6 => exact ⟨.E6, by simp⟩
+  | E7 => exact ⟨.E7, by simp⟩
+  | E8 => exact ⟨.E8, by simp⟩
+  | B n =>
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (valid_B.mp ht)
+    rw [coxeterMatrix_B] at h
+    have h' := h (Fin.natAdd k (0 : Fin 2)) (Fin.natAdd k (1 : Fin 2))
+    rw [CoxeterMatrix.B_natAdd] at h'
+    exact absurd h' (by decide)
+  | F4 => exact absurd (h (1 : Fin 4) (2 : Fin 4)) (by rw [coxeterMatrix_F4]; decide)
+  | H3 => exact absurd (h (1 : Fin 3) (2 : Fin 3)) (by rw [coxeterMatrix_H3]; decide)
+  | H4 => exact absurd (h (2 : Fin 4) (3 : Fin 4)) (by rw [coxeterMatrix_H4]; decide)
+  | I m =>
+    have hm := valid_I.mp ht
+    have h' := h (0 : Fin 2) (1 : Fin 2)
+    rw [coxeterMatrix_I_apply_of_ne (by omega) (by decide)] at h'
+    omega
 
 end FiniteCoxeterType
 

@@ -44,6 +44,8 @@ passes from a subgroup to any subgroup relative to which it has finite index.
 
 * `MulAction.natCard_orbit_zpowers`: the `Subgroup.zpowers a`-orbit of `b` has natural cardinality
   `Function.minimalPeriod (a • ·) b` (with both sides `0` for an infinite orbit).
+* `MulAction.natCard_orbit_dvd_of_pow_smul`: if a generator `g` of `G` satisfies `g ^ n • x = x`,
+  then the `G`-orbit size of `x` divides `n`.
 * `MulAction.natCard_out_smul_eq`: for a surjective `f : H →* G` and the preimage `P` of the
   stabilizer of `x`, the cosets `i ∈ H ⧸ P` whose point `f i.out • x` satisfies a predicate are
   counted by the points of the orbit of `x` satisfying it.
@@ -90,6 +92,16 @@ orbit is infinite, then both sides are `0`. -/
 theorem natCard_orbit_zpowers {G β : Type*} [Group G] [MulAction G β] (a : G) (b : β) :
     Nat.card (orbit (Subgroup.zpowers a) b) = Function.minimalPeriod (a • ·) b :=
   (Nat.card_congr (orbitZPowersEquiv a b)).trans (Nat.card_zmod _)
+
+/-- If `g` generates `G` and `g ^ n` fixes `x`, then the size of the `G`-orbit of `x` divides
+`n`. -/
+@[to_additive /-- If `g` generates `G` and `n • g` fixes `x`, then the size of the additive
+`G`-orbit of `x` divides `n`. -/]
+theorem natCard_orbit_dvd_of_pow_smul {G X : Type*} [Group G] [MulAction G X]
+    {g : G} (hg : ∀ a, a ∈ Subgroup.zpowers g) {n : ℕ} {x : X} (hn : g ^ n • x = x) :
+    Nat.card (orbit G x) ∣ n := by
+  rw [← orbit_eq_of_eq_top ((Subgroup.eq_top_iff' _).2 hg), natCard_orbit_zpowers]
+  exact pow_smul_eq_iff_minimalPeriod_dvd.mp hn
 
 /-- Let `f : H →* G` be surjective and let `P ≤ H` be the preimage of the stabilizer of `x`.
 Then `i ↦ f i.out • x` identifies `H ⧸ P` with the orbit of `x` (the orbit-stabilizer theorem

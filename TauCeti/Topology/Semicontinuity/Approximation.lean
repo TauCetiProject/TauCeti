@@ -33,7 +33,8 @@ function: the weak topology on measures is defined by pairing with exactly these
 * `TauCeti.lscApproxAux`: the truncated inf-convolution, a real-valued function bounded by `n` and
   Lipschitz with constant `n`.
 * `TauCeti.iSup_ofReal_lscApproxAux`: at a point where `f` is lower semicontinuous, the
-  approximations increase to the value of `f`.
+  approximations increase to the value of `f`; `TauCeti.tendsto_lscApproxAux` is the resulting
+  convergence of real numbers where `f` is finite.
 * `TauCeti.lscApprox`: the same sequence bundled as bounded continuous `ℝ≥0`-valued functions.
 * `LowerSemicontinuous.exists_boundedContinuous_monotone_iSup_eq`: the resulting interface,
   stating only that some monotone sequence of bounded continuous functions has pointwise
@@ -54,8 +55,8 @@ are the intended target. The construction is the one used for `LipschitzOnWith.e
 
 public section
 
-open Metric Set
-open scoped BoundedContinuousFunction ENNReal NNReal
+open Filter Metric Set
+open scoped BoundedContinuousFunction ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -152,6 +153,16 @@ theorem iSup_ofReal_lscApproxAux (hf : LowerSemicontinuousAt f x) :
     linarith [show (0 : ℝ) ≤ n * dist x y by positivity]
   · have : (n : ℝ) * ε ≤ n * dist x y := by gcongr
     linarith [ENNReal.toReal_nonneg (a := f y ⊓ (n : ℝ≥0∞))]
+
+/-- At a point where `f : Ω → ℝ≥0∞` is lower semicontinuous and finite, its truncated
+inf-convolutions converge to the value of `f`. -/
+theorem tendsto_lscApproxAux (hf : LowerSemicontinuousAt f x) (hx : f x ≠ ∞) :
+    Tendsto (fun n ↦ lscApproxAux f n x) atTop (𝓝 (f x).toReal) := by
+  have hmono : Monotone fun n ↦ ENNReal.ofReal (lscApproxAux f n x) :=
+    fun _ _ hmn ↦ ENNReal.ofReal_le_ofReal (monotone_lscApproxAux f x hmn)
+  have h := (ENNReal.tendsto_toReal hx).comp
+    (iSup_ofReal_lscApproxAux hf ▸ tendsto_atTop_iSup hmono)
+  simpa only [Function.comp_def, ENNReal.toReal_ofReal (lscApproxAux_nonneg f _ x)] using h
 
 /-- The truncated inf-convolution of `f : Ω → ℝ≥0∞`, bundled as a bounded continuous
 `ℝ≥0`-valued function: the nonnegative part of `TauCeti.lscApproxAux f n`, which is bounded

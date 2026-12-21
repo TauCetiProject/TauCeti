@@ -35,7 +35,9 @@ fundamental group acts on `H(𝓕)` as the group ring element `g⁻¹` does from
 class of `γ` acts as the point chain of `γ`
 (`TauCeti.IsDGRightModule.cohomologyRepresentation_fundamentalGroupHom_inv_apply`). So a group ring
 element `∑ u_g g` acts as `∑ u_g ρ(g⁻¹)`, with `ρ` the representation
-(`TauCeti.IsDGRightModule.cohomologyAction_groupAlgebraToLoopChainCohomology`).
+(`TauCeti.IsDGRightModule.cohomologyAction_groupAlgebraToLoopChainCohomology`), and when `ρ` is
+trivial, as multiplication by its augmentation `∑ u_g`
+(`TauCeti.IsDGRightModule.cohomologyAction_groupAlgebraToLoopChainCohomology_of_isTrivial`).
 
 The DG local system is given here unbundled, as a DG right module structure `hM` on a graded
 module `ℳ` with differential `dM`, as in `TauCeti.RankOneLocalSystem.twistedCochainComplexIso`.
@@ -139,6 +141,19 @@ theorem cohomologyAction_groupAlgebraToLoopChainCohomology
   simp_rw [cohomologyRepresentation_apply, inv_inv]
   rw [← AlgHom.comp_apply, MonoidAlgebra.lift_unique]
   simp [Finsupp.linearCombination_apply, Finsupp.sum]
+
+/-- **Under trivial monodromy the group ring acts through the augmentation**: when the fundamental
+group acts trivially on `H(𝓕)`, an element `u = ∑ u_g g` of `R[π₁(B, b)]` acts on `H(𝓕)` as
+multiplication by its augmentation `∑ u_g`. -/
+theorem cohomologyAction_groupAlgebraToLoopChainCohomology_of_isTrivial
+    [hM.cohomologyRepresentation.IsTrivial] (u : MonoidAlgebra R (FundamentalGroup B b))
+    (x : hM.Cohomology) :
+    (hM.cohomologyAction (groupAlgebraToLoopChainCohomology B b R u)).unop x =
+      MonoidAlgebra.augmentation R (FundamentalGroup B b) u • x := by
+  rw [cohomologyAction_groupAlgebraToLoopChainCohomology,
+    MonoidAlgebra.augmentation_eq_sum_coeff, Finset.sum_smul, Finsupp.linearCombination_apply,
+    Finsupp.sum]
+  simp only [Representation.isTrivial_apply]
 
 /-- The fundamental group preserves the degrees of the homology of a DG local system. -/
 theorem cohomologyRepresentation_apply_mem_cohomologyGrading (g : FundamentalGroup B b) {p : ℤ}

@@ -8,8 +8,9 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Girth
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Combinatorics.SimpleGraph.Backtracking
-public import TauCeti.Combinatorics.SimpleGraph.Transitive
+public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 import Mathlib.Data.Fin.VecNotation
+import Mathlib.GroupTheory.Index
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.WalkFrom
 
@@ -31,6 +32,7 @@ but not arc-transitive.
 * `SimpleGraph.sArcs`: the `s`-arcs, as a set of vertex sequences stable under the automorphism
   group, which therefore acts on them.
 * `SimpleGraph.IsSArcTransitive`: `G ≃g G` acts transitively on the `s`-arcs.
+* `SimpleGraph.sArcStabilizer`: the pointwise stabilizer of an `s`-arc in `G ≃g G`.
 
 ## Main results
 
@@ -38,6 +40,12 @@ but not arc-transitive.
 * `SimpleGraph.isSArc_zero`, `SimpleGraph.isSArc_one_iff`: every vertex is a `0`-arc, and a
   `1`-arc is a pair of adjacent vertices.
 * `SimpleGraph.isSArc_snoc_iff`: when a vertex sequence extended by one vertex is an arc.
+* `SimpleGraph.IsSArc.init`, `SimpleGraph.IsSArc.tail`, `SimpleGraph.IsSArc.rev`: prefix, suffix,
+  and reversal of an `s`-arc.
+* `SimpleGraph.card_sArcs_zero`, `SimpleGraph.mem_sArcStabilizer`,
+  `SimpleGraph.card_aut_eq_card_sArcs_mul_card_sArcStabilizer`, `SimpleGraph.exists_sArc_from`:
+  `0`-arc cardinality, `s`-arc stabilizer membership, orbit-stabilizer for `s`-arc-transitive
+  graphs, and existence of `s`-arcs from any vertex when every vertex has degree at least `2`.
 * `SimpleGraph.IsSArc.exists_isSArc_snoc`: an `s`-arc whose last vertex has at least two
   neighbours extends to an `(s + 1)`-arc.
 * `SimpleGraph.Embedding.isSArc_comp_iff`, `SimpleGraph.Iso.isSArc_comp_iff`: graph embeddings
@@ -393,5 +401,66 @@ theorem IsSArcTransitive.le_egirth [G.LocallyFinite] (hs : G.IsSArcTransitive s)
   rw [← hg, Nat.cast_le]
   have := two_mul_le_add_two_of_egirth_eq hs h3 hg.symm
   omega
+
+
+/-- Dropping the last vertex of an `(s + 1)`-arc gives an `s`-arc. -/
+theorem IsSArc.init {s : ℕ} {a : Fin (s + 2) → V} (ha : G.IsSArc (s + 1) a) :
+    G.IsSArc s (Fin.init a) := by
+  have h := ha
+  rw [← Fin.snoc_init_self a] at h
+  exact (isSArc_snoc_iff.1 h).1
+
+/-- Dropping the first vertex of an `(s + 1)`-arc gives an `s`-arc. -/
+theorem IsSArc.tail {s : ℕ} {a : Fin (s + 2) → V} (ha : G.IsSArc (s + 1) a) :
+    G.IsSArc s (fun i => a i.succ) := by
+  rw [isSArc_iff]
+  refine ⟨fun i => ha.adj i.succ, fun i j hij => ?_⟩
+  exact ha.ne (i := i.succ) (j := j.succ) (by simp; omega)
+
+/-- Reversing an `s`-arc gives an `s`-arc. -/
+theorem IsSArc.rev {s : ℕ} {a : Fin (s + 1) → V} (ha : G.IsSArc s a) :
+    G.IsSArc s (fun i => a i.rev) := by
+  rw [isSArc_iff]
+  refine ⟨fun i => ?_, fun i j hij => ?_⟩
+  · have h := (ha.adj i.rev).symm
+    have h1 : i.castSucc.rev = i.rev.succ := by ext; simp [Fin.rev]; omega
+    have h2 : i.succ.rev = i.rev.castSucc := by ext; simp [Fin.rev]
+    rwa [h1, h2]
+  · intro heq
+    exact ha.ne (i := j.rev) (j := i.rev) (by simp [Fin.rev]; omega) heq.symm
+
+/-- The pointwise stabilizer of an `s`-arc. -/
+def sArcStabilizer (G : SimpleGraph V) {s : ℕ} (a : G.sArcs s) : Subgroup (G ≃g G) :=
+  MulAction.stabilizer (G ≃g G) a
+
+/-- An automorphism stabilizes an `s`-arc iff it fixes each of its vertices. -/
+@[simp]
+theorem mem_sArcStabilizer {s : ℕ} {a : G.sArcs s} {φ : G ≃g G} :
+    φ ∈ G.sArcStabilizer a ↔ ∀ i, φ (a.val i) = a.val i := by
+  rw [sArcStabilizer, MulAction.mem_stabilizer_iff]
+  simp [Subtype.ext_iff, funext_iff]
+
+/-- Orbit-stabilizer for `s`-arcs of an `s`-arc-transitive graph. -/
+theorem card_aut_eq_card_sArcs_mul_card_sArcStabilizer {s : ℕ}
+    (hs : G.IsSArcTransitive s) (a : G.sArcs s) :
+    Nat.card (G ≃g G) = Nat.card (G.sArcs s) * Nat.card (G.sArcStabilizer a) := by
+  have : MulAction.IsPretransitive (G ≃g G) (G.sArcs s) :=
+    isSArcTransitive_iff_isPretransitive.1 hs
+  rw [sArcStabilizer, ← Subgroup.card_mul_index (MulAction.stabilizer (G ≃g G) a),
+    MulAction.index_stabilizer_of_transitive, mul_comm]
+
+/-- In a locally finite graph where every vertex has degree at least `2`, there exists an
+`s`-arc starting at any vertex. -/
+theorem exists_sArc_from [G.LocallyFinite] (hdeg : ∀ v, 2 ≤ G.degree v) (v : V) :
+    ∀ s, ∃ a : Fin (s + 1) → V, G.IsSArc s a ∧ a 0 = v := by
+  intro s
+  induction s with
+  | zero => exact ⟨fun _ => v, isSArc_zero _, rfl⟩
+  | succ s ih =>
+    obtain ⟨a, ha, h0⟩ := ih
+    have hnt : (G.neighborSet (a (Fin.last s))).Nontrivial :=
+      (neighborSet_nontrivial_iff_one_lt_degree _).2 (by have := hdeg (a (Fin.last s)); omega)
+    obtain ⟨w, hw⟩ := ha.exists_isSArc_snoc hnt
+    exact ⟨Fin.snoc a w, hw, by rw [Fin.snoc_apply_zero]; exact h0⟩
 
 end SimpleGraph

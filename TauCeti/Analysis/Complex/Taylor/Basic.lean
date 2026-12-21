@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.TaylorSeries
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.Analytic.TaylorSeries
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.Analytic.Basic
 import TauCeti.Analysis.Complex.IteratedDeriv
 
 /-!
@@ -48,25 +49,13 @@ theorem DifferentiableOn.hasFPowerSeriesOnBall_eball
     (hf : DifferentiableOn ℂ f (Metric.eball z₀ r)) (hr : 0 < r) :
     HasFPowerSeriesOnBall f
       (TauCeti.mkPiRingSeries ℂ fun n ↦ (n ! : ℂ)⁻¹ • iteratedDeriv n f z₀) z₀ r := by
-  let c : ℕ → E := fun n ↦ (n ! : ℂ)⁻¹ • iteratedDeriv n f z₀
-  have hsum : ∀ {y : ℂ}, y ∈ Metric.eball (0 : ℂ) r →
-      HasSum (fun n ↦ TauCeti.mkPiRingSeries ℂ c n fun _ ↦ y) (f (z₀ + y)) := by
-    intro y hy
-    have hzy : z₀ + y ∈ Metric.eball z₀ r := by
-      rw [Metric.mem_eball, eDist_eq_eNorm_sub, add_sub_cancel_left]
-      exact mem_eball_zero_iff.mp hy
-    convert Complex.hasSum_taylorSeries_on_eball hf hzy using 1
-    ext n
-    simp [c, smul_comm ((n ! : ℂ)⁻¹) (y ^ n)]
-  refine ⟨ENNReal.le_of_forall_nnreal_lt fun R hRr ↦ ?_, hr, fun {y} hy ↦ hsum hy⟩
-  have hR_mem : ((R : ℝ) : ℂ) ∈ Metric.eball (0 : ℂ) r := by
-    rw [mem_eball_zero_iff]
-    simpa [eNorm_eq_nnNorm] using hRr
-  have htend :
-      Tendsto (fun n ↦ ‖TauCeti.mkPiRingSeries ℂ c n fun _ ↦ ((R : ℝ) : ℂ)‖) atTop (𝓝 0) := by
-    simpa using (hsum hR_mem).summable.tendsto_atTop_zero.norm
-  refine (TauCeti.mkPiRingSeries ℂ c).le_radius_of_tendsto (htend.congr fun n ↦ ?_)
-  simp [norm_smul, mul_comm]
+  refine TauCeti.hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum hr fun y hy ↦ ?_
+  have hzy : z₀ + y ∈ Metric.eball z₀ r := by
+    rw [Metric.mem_eball, eDist_eq_eNorm_sub, add_sub_cancel_left]
+    exact mem_eball_zero_iff.mp hy
+  convert Complex.hasSum_taylorSeries_on_eball hf hzy using 1
+  ext n
+  simp [smul_comm ((n ! : ℂ)⁻¹) (y ^ n)]
 
 /-- A scalar function `f : ℂ → ℂ` that is complex differentiable on an open extended disc
 `Metric.eball z₀ r` (`0 < r ≤ ∞`) admits its scalar iterated-derivative Taylor series

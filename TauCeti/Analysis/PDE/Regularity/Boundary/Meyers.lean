@@ -975,9 +975,7 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_conj
   have hD : (C * (1 + (mu Omega / mu (ball 0 r₀)) ^ (ε / 2))) ^ (2 + ε)⁻¹ /
       ENNReal.ofReal lam ≠ ∞ :=
     ENNReal.div_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity)
-      (ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top,
-        ENNReal.rpow_ne_top_of_nonneg (by positivity) (ENNReal.div_ne_top hfin
-          (measure_ball_pos mu 0 hr₀).ne')⟩))) (ENNReal.ofReal_pos.2 h.pos).ne'
+      (coe_mul_one_add_div_rpow_ne_top C hfin hr₀ hε.le)) (ENNReal.ofReal_pos.2 h.pos).ne'
   obtain ⟨u, hu, hle⟩ := exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le
     (q := ENNReal.ofReal (2 + ε)) hp2 hfin h ha hD
     (fun u _ hu => (hC (u := u) h hK ha hu hdens hr₀ hfin).trans_eq

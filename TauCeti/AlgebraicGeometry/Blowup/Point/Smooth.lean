@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
+public import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.AlgebraicGeometry.Blowup.Smooth
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal.Regular
@@ -58,5 +59,16 @@ theorem smoothOfRelativeDimension_blowupToBase_comp_of_closedPoint
       (X.fromSpecResidueField x).toImage, ← Category.assoc, Scheme.Hom.toImage_imageι]
     exact inferInstance
   exact f.smoothOfRelativeDimension_blowupToBase_comp hI (Nat.zero_add n)
+
+/-- Blowing up the ideal of a closed point of residue degree one preserves smoothness. -/
+theorem smoothOfRelativeDimension_blowupToBase_comp_of_residueDegree_eq_one
+    {k : Type u} [Field k] {Z : Scheme.{u}} (f : Z ⟶ Spec (.of k))
+    {n : ℕ} [SmoothOfRelativeDimension n f] {p : Z} (hp : IsClosed ({p} : Set Z))
+    (hdeg : f.residueDegree p = 1) (I : Z.IdealSheafData)
+    (hI : (Z.fromSpecResidueField p).ker = I) :
+    SmoothOfRelativeDimension n (I.blowupToBase ≫ f) := by
+  subst hI
+  have := (f.isIso_fromSpecResidueField_comp_iff_residueDegree_eq_one p).mpr hdeg
+  exact Scheme.Hom.smoothOfRelativeDimension_blowupToBase_comp_of_closedPoint f hp
 
 end AlgebraicGeometry.Scheme.Hom

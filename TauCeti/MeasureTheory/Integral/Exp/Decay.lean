@@ -8,12 +8,15 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Basic.Real.Sign
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
+import TauCeti.Basic.Real.Sign
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.SchurTest
@@ -59,6 +62,8 @@ inclusion.
   `exp (-λ x⁴ + b x²)` is integrable on `ℝ` exactly when `0 < λ`, or `λ = 0` and `b < 0`;
   `TauCeti.integrable_exp_neg_mul_pow_four_add_mul_sq` is the case `0 < λ`.
 * `TauCeti.integrable_exp_neg_mul_abs`: `exp (-(a * |·|))` is integrable when `0 < a`.
+* `TauCeti.integrable_sign_mul_exp_neg_mul_abs`: so is the odd two-sided exponential
+  `sign · exp (-(a * |·|))`.
 * `TauCeti.memLp_exp_neg_mul_abs`: it lies in every `Lᵖ` with `p ≠ 0`.
 * `TauCeti.memLp_exp_neg_mul_Ioi`: the decaying exponential `exp (-a t)` lies in every `Lᵖ`,
   `p ≠ 0`, of a right half-line.
@@ -469,6 +474,14 @@ theorem integrable_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) :
     Integrable (fun x : ℝ ↦ Real.exp (-(a * |x|))) := by
   simpa only [neg_mul] using MeasureTheory.integrable_comp_abs
     (integrableOn_exp_mul_Ioi (a := -a) (by linarith) 0)
+
+/-- The odd two-sided exponential `x ↦ sign x * exp (-(a * |x|))` is integrable for `0 < a`. -/
+theorem integrable_sign_mul_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) :
+    Integrable (fun x : ℝ ↦ Real.sign x * Real.exp (-(a * |x|))) := by
+  refine (integrable_exp_neg_mul_abs ha).mono'
+    (measurable_real_sign.aestronglyMeasurable.mul (by fun_prop)) (.of_forall fun x ↦ ?_)
+  rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
+  exact mul_le_of_le_one_left (Real.exp_pos _).le (Real.abs_sign_le_one x)
 
 /-- The two-sided exponential lies in every `Lᵖ` space, `p ≠ 0`, of the line when `0 < a`. -/
 theorem memLp_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞) (hp0 : p ≠ 0) :

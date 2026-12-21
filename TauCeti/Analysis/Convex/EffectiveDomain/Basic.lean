@@ -42,7 +42,8 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 * `TauCeti.setOf_ite_ne_top`, `TauCeti.ite_ne_bot` and `TauCeti.convexOn_iff_convex_epigraph_ite`
   — a real function extended by `⊤` off `Ω` has effective domain `Ω`, never takes the value `⊥`,
   and has convex real epigraph exactly when it is convex on `Ω`;
-* `ConvexOn.convex_epigraph_coe` — a real function convex on all of `E` has convex real epigraph.
+* `ConvexOn.convex_epigraph_coe` — a real function convex on all of `E` has convex real epigraph;
+* `TauCeti.convex_epigraph_zero` — in particular the zero function has convex real epigraph.
 
 ## References
 
@@ -205,6 +206,10 @@ function. This is the converse of `TauCeti.convexOn_univ_toReal`. -/
 theorem _root_.ConvexOn.convex_epigraph_coe {u : E → ℝ} (hu : ConvexOn ℝ univ u) :
     Convex ℝ {p : E × ℝ | (u p.1 : EReal) ≤ p.2} := by
   simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hu
+
+/-- The zero function `E → EReal` has convex real epigraph. -/
+theorem convex_epigraph_zero : Convex ℝ {p : E × ℝ | (0 : E → EReal) p.1 ≤ p.2} := by
+  simpa using (convexOn_const (0 : ℝ) convex_univ).convex_epigraph_coe
 
 /-- Scaling an extended-real potential by a positive real number `c` does not change convexity of
 its real epigraph: the two epigraphs differ by scaling the height coordinate. -/

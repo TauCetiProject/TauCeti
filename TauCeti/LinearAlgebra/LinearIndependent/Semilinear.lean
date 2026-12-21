@@ -24,9 +24,11 @@ over `F`: `LinearIndependent.extend_scalars_of_semilinear_eq`.
 Taking `P` to be a `σ`-semilinear endomorphism of `M` and `Q` the identity recovers the
 injectivity half of Galois descent for vector spaces (Speiser's lemma): vectors fixed by `P`
 that are linearly independent over `F` stay linearly independent over `E`. The equalizer
-form also covers `E`-linear maps `f : V → W` intertwining a surjective `σ`-semilinear map `φ`
-of `V` with a `σ`-semilinear map `ψ` of `W` (`f ∘ φ = ψ ∘ f`), taking `P g = ψ ∘ g` and
-`Q g = g ∘ φ`: `TauCeti.linearIndependent_of_intertwining`. Hence an `F`-subspace of such
+form also covers `E`-linear maps `f : V → W` intertwining a `σ`-semilinear map `φ` whose range
+spans `V` with a `σ`-semilinear map `ψ` of `W` (`f ∘ φ = ψ ∘ f`), taking `P g = ψ ∘ g` and
+`Q g = g ∘ φ`: `TauCeti.linearIndependent_of_intertwining`. Hence
+when `V` and `W` are finite-dimensional
+over `E`, an `F`-subspace of such
 intertwiners has dimension at most `dim_E V · dim_E W` (`TauCeti.rank_le_of_intertwining`).
 These two results generalize the argument of Lawrence–Venkatesh, Lemma 2.1, from endomorphisms
 commuting with a Frobenius to intertwiners between two semilinear maps.
@@ -109,11 +111,12 @@ variable {F E V W : Type*} [CommRing F] [Field E] [Algebra F E] [AddCommGroup V]
   [AddCommGroup W] [Module E W] [Module F W] [IsScalarTower F E W] {σ : E →+* E} {φ : V →ₛₗ[σ] V}
 
 /-- **Descent for semilinear intertwiners** (after Lawrence–Venkatesh, Lemma 2.1). If every
-element of `E` fixed by `σ` comes from `F` and `φ` is surjective, a family of `E`-linear maps
+`σ`-fixed element of `E` comes from `F` and `φ` has spanning range, a family of `E`-linear maps
 `f i : V → W` intertwining `φ` with a `σ`-semilinear map `ψ` (`f i ∘ φ = ψ ∘ f i`) that is linearly
 independent over `F` is linearly independent over `E`. -/
 theorem linearIndependent_of_intertwining
-    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ)
+    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range)
+    (hφ : Submodule.span E (Set.range φ) = ⊤)
     {ψ : W →ₛₗ[σ] W} {ι : Type*} {f : ι → V →ₗ[E] W} (hf : ∀ i v, f i (φ v) = ψ (f i v))
     (hli : LinearIndependent F f) : LinearIndependent E f := by
   -- `g ↦ ψ ∘ g` is `σ`-semilinear, `g ↦ g ∘ φ` is linear and injective, and they agree on the
@@ -127,18 +130,18 @@ theorem linearIndependent_of_intertwining
       map_add' g h := by ext; simp
       map_smul' a g := by ext; simp }
   have hQ : Function.Injective Q := fun g h hgh ↦
-    LinearMap.ext fun v ↦ by
-      obtain ⟨w, rfl⟩ := hφ v
-      exact congr_fun hgh w
+    LinearMap.ext_on_range hφ (congr_fun hgh)
   exact LinearIndependent.extend_scalars_of_semilinear_eq hfix P Q hQ
     (fun i ↦ funext fun v ↦ (hf i v).symm) hli
 
 /-- **Dimension of a space of semilinear intertwiners** (after Lawrence–Venkatesh, Lemma 2.1).
-If every element of `E` fixed by `σ` comes from `F` and `φ` is surjective, an `F`-subspace `S` of
+For finite-dimensional `E`-spaces `V` and `W`, if all `σ`-fixed elements come from `F` and `φ` has
+spanning range, an `F`-subspace `S` of
 `V →ₗ[E] W` whose members intertwine `φ` with a `σ`-semilinear map `ψ` has
 `dim_F S ≤ dim_E V · dim_E W`, as a bound on the rank. -/
 theorem rank_le_of_intertwining [FiniteDimensional E V] [FiniteDimensional E W]
-    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ)
+    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range)
+    (hφ : Submodule.span E (Set.range φ) = ⊤)
     {ψ : W →ₛₗ[σ] W} {S : Submodule F (V →ₗ[E] W)}
     (hS : ∀ f ∈ S, ∀ v, f (φ v) = ψ (f v)) :
     Module.rank F S ≤ (Module.finrank E V * Module.finrank E W : ℕ) := by

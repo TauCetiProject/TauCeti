@@ -66,6 +66,14 @@ theorem map {x : ι → completedGroup F} (hx : HasFiniteSupport x)
   intro h
   exact hi (by simp [h])
 
+/-- A tower isomorphism preserves finite support at each cutoff. -/
+theorem congr {x : ι → completedGroup F} (hx : HasFiniteSupport x)
+    (e : ∀ k, F.obj (op k) ≃* G.obj (op k))
+    (he : IsCompatible F G OrderHom.id fun k => (e k).toMonoidHom) :
+    HasFiniteSupport (fun i => CompletedGroup.congr e he (x i)) := by
+  simp only [congr_apply]
+  exact hx.map OrderHom.id _ he
+
 end HasFiniteSupport
 
 variable [LinearOrder ι] [LinearOrder κ]
@@ -233,5 +241,14 @@ theorem map_orderedProd (ρ : ℕ →o ℕ) (g : ∀ k, F.obj (op (ρ k)) →* G
     apply (hf (ρ k)).mem_toFinset.mpr
     intro he
     exact hi (by simp [he])
+
+/-- Tower isomorphisms transport ordered products at every cutoff. -/
+@[simp] theorem congr_orderedProd (e : ∀ k, F.obj (op k) ≃* G.obj (op k))
+    (he : IsCompatible F G OrderHom.id fun k => (e k).toMonoidHom)
+    (f : ι → completedGroup F) (hf : HasFiniteSupport f) :
+    congr e he (orderedProd f hf) =
+      orderedProd (fun i => congr e he (f i)) (hf.congr e he) := by
+  simp only [congr_apply]
+  exact map_orderedProd OrderHom.id _ he f hf
 
 end TauCeti.CompletedGroup

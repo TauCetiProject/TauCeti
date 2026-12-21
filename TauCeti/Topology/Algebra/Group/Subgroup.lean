@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.GroupTheory.Commutator.Basic
+public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -68,9 +70,7 @@ series of a profinite group.
 * `Subgroup.isClosed_center`: the center of a Hausdorff group with separately continuous
   multiplication is closed.
 * `Subgroup.isClosed_subgroupOf`: a closed subgroup read inside another subgroup is closed there.
-* `Subgroup.dense_iff_topologicalClosure_eq_top`: a subgroup is dense exactly when its topological
-  closure is everything; `IsClosed.subgroup_topologicalClosure_eq`: a closed subgroup is its own
-  topological closure.
+* `IsClosed.subgroup_topologicalClosure_eq`: a closed subgroup is its own topological closure.
 * `Subgroup.dense_preimage_val_iff_le_topologicalClosure`: a subgroup `H ≤ K` is dense in `K`
   exactly when `K` lies in the topological closure of `H`.
 * `TauCeti.instNormal_topologicalClosure_normalClosure`: the closure of a normal closure is
@@ -154,6 +154,23 @@ series of a profinite group.
 
 public section
 
+open Set in
+/-- The orbit under the closure of a subgroup lies in the closure of the orbit. -/
+theorem Subgroup.orbit_topologicalClosure_subset_closure {G X : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [MulAction G X]
+    [ContinuousSMul G X] (H : Subgroup G) (x : X) :
+    MulAction.orbit H.topologicalClosure x ⊆ _root_.closure (MulAction.orbit H x) := by
+  have h : MapsTo (· • x) (H : Set G) (MulAction.orbit H x) :=
+    fun g hg ↦ MulAction.mem_orbit x (⟨g, hg⟩ : H)
+  rintro y ⟨g, he⟩
+  have hg : g.val ∈ _root_.closure (H : Set G) := by
+    rw [← Subgroup.topologicalClosure_coe]
+    exact g.property
+  rw [← he]
+  dsimp only
+  rw [Subgroup.smul_def]
+  exact h.closure (continuous_id.smul continuous_const) hg
+
 namespace TauCeti
 
 /-- The closure of the normal closure of a set is a normal subgroup. -/
@@ -177,6 +194,11 @@ end TauCeti
 namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- A subgroup inherits a countable base for its topology from the ambient group. -/
+instance secondCountableTopology [SecondCountableTopology G] (H : Subgroup G) :
+    SecondCountableTopology H :=
+  inferInstanceAs (SecondCountableTopology (H : Set G))
 
 -- Normalize the action before `subgroupOfContinuousMulEquivOfLe_apply` rewrites the scalar.
 /-- The canonical topological identification of `V.subgroupOf U` with `V` respects every action
@@ -308,13 +330,6 @@ theorem continuous_inclusion {H K : Subgroup G} (h : H ≤ K) : Continuous (incl
 instance instIsClosedTopologicalClosure (s : Subgroup G) :
     IsClosed (s.topologicalClosure : Set G) :=
   s.isClosed_topologicalClosure
-
-/-- A subgroup is dense exactly when its topological closure is the whole group. -/
-@[to_additive /-- An additive subgroup is dense exactly when its topological closure is the whole
-group. -/]
-theorem dense_iff_topologicalClosure_eq_top {s : Subgroup G} :
-    Dense (s : Set G) ↔ s.topologicalClosure = ⊤ := by
-  rw [SetLike.ext'_iff, topologicalClosure_coe, coe_top, dense_iff_closure_eq]
 
 /-- A closed subgroup is its own topological closure. -/
 @[to_additive /-- A closed additive subgroup is its own topological closure. -/]

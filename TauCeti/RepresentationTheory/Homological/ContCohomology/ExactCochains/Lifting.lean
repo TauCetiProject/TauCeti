@@ -24,6 +24,8 @@ open CategoryTheory Topology
 
 namespace TauCeti.ContinuousCohomology
 
+open _root_.ContinuousCohomology (homogeneousCochainsFunctor)
+
 universe u v
 
 variable {R : Type u} [Ring R] [TopologicalSpace R]
@@ -33,11 +35,11 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
 /-- Over a topological group, a surjective coefficient map onto a discrete representation
 induces a surjection on continuous homogeneous cochains in every degree, when the
 source action is jointly continuous. -/
-theorem continuousCochainsFunctor_map_f_surjective_of_discrete [DiscreteTopology Z.V] (g : Y ⟶ Z)
+theorem homogeneousCochainsFunctor_map_f_surjective_of_discrete [DiscreteTopology Z.V] (g : Y ⟶ Z)
     (hg : Function.Surjective g.hom)
     (hρ : Continuous fun p : G × Y.V ↦ Y.ρ p.1 p.2) (n : ℕ) :
-    Function.Surjective (((continuousCochainsFunctor R G).map g).f n).hom :=
-  continuousCochainsFunctor_map_f_surjective_of_continuous_section g
+    Function.Surjective (((homogeneousCochainsFunctor R G).map g).f n).hom :=
+  homogeneousCochainsFunctor_map_f_surjective_of_continuous_section g
     (TauCeti.exists_continuous_lift hg continuous_id) hρ n
 
 end TauCeti.ContinuousCohomology

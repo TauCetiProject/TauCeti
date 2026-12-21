@@ -20,6 +20,10 @@ endomorphism `g ↦ x * F g * x⁻¹`, written `(MulAut.conj x).toMonoidHom.comp
 subgroup is the stabilizer of `x` under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹`, and
 its cosets are the fibres of the orbit map `g ↦ g⁻¹ * x * F g`.
 
+Changing `x` by twisted conjugation transports the fixed subgroup by ordinary conjugation
+(`MonoidHom.fixedSubgroupConjEquiv`). This commutes with intertwining homomorphisms
+(`MonoidHom.map_fixedSubgroupConjEquiv`).
+
 Suppose `x` is fixed by `F ^ m` and write `y = x * F x * ⋯ * F^(m - 1) x` for its twisted norm.
 The `m`-th power of the inner twist is the inner twist of `F ^ m` by `y`, and `F ^ m` fixes `y`;
 so if `y ^ r = 1`, the inner twist and `F` have the same `m * r`-th power, and every fixed point
@@ -34,6 +38,11 @@ fixed points, so the orbit map `g ↦ g⁻¹ * x * F g` of every point `x` has f
 holds for an endomorphism one of whose positive powers is such a Frobenius.
 
 ## Main results
+
+* `MonoidHom.fixedSubgroupConjEquiv` transports the fixed subgroup by conjugation with `g`
+  when `b` changes to `g * b * (F g)⁻¹`.
+* `MonoidHom.map_fixedSubgroupConjEquiv` shows that this transport commutes with intertwining
+  homomorphisms.
 
 * `MonoidHom.mem_fixedSubgroup_conj_comp_iff`: `g` is fixed by the inner twist of `F` by `x`
   when `x * F g * x⁻¹ = g`.
@@ -110,6 +119,56 @@ theorem finite_preimage_twistedConjugate (F : G →* G) (x z : G)
       (fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) : Set G)).image (· * h)).subset
       fun g hg ↦ ⟨g * h⁻¹, ?_, inv_mul_cancel_right g h⟩
     exact (F.twistedConjugate_eq_twistedConjugate_iff x g h).mp (hg.trans hh.symm)
+
+/-- An intertwining map also intertwines the inner twists at corresponding points. -/
+theorem comp_conj_comp_of_comp_eq {G' : Type*} [Group G'] {F : G →* G} {F' : G' →* G'}
+    (ψ : G →* G') (hψ : ψ.comp F = F'.comp ψ) (b : G) :
+    ψ.comp ((MulAut.conj b : G →* G).comp F) =
+      ((MulAut.conj (ψ b) : G' →* G').comp F').comp ψ := by
+  ext x
+  have hx : ψ (F x) = F' (ψ x) := DFunLike.congr_fun hψ x
+  simp only [comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply, map_mul, map_inv, hx]
+
+/-- Conjugation by `g` intertwines the inner twist of `F` by `b` with the inner twist of `F`
+by `g * b * (F g)⁻¹`. -/
+theorem conj_comp_conj_comp (F : G →* G) (b g : G) :
+    (MulAut.conj g : G →* G).comp ((MulAut.conj b : G →* G).comp F) =
+      ((MulAut.conj (g * b * (F g)⁻¹) : G →* G).comp F).comp
+        (MulAut.conj g : G →* G) := by
+  ext x
+  simp only [comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply]
+  simp only [map_mul, map_inv, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
+
+/-- Changing the representative `b` to `g * b * (F g)⁻¹` transports the fixed subgroup
+of the inner twist by conjugation with `g`. -/
+def fixedSubgroupConjEquiv (F : G →* G) (b g : G) :
+    ↥(fixedSubgroup ((MulAut.conj b : G →* G).comp F)) ≃*
+      ↥(fixedSubgroup ((MulAut.conj (g * b * (F g)⁻¹) : G →* G).comp F)) :=
+  fixedSubgroupCongr (MulAut.conj g) (F.conj_comp_conj_comp b g)
+
+/-- The change of representative uses `g` on both sides of the fixed element. -/
+@[simp]
+theorem coe_fixedSubgroupConjEquiv_apply (F : G →* G) (b g : G)
+    (x : fixedSubgroup ((MulAut.conj b : G →* G).comp F)) :
+    (F.fixedSubgroupConjEquiv b g x : G) = g * (x : G) * g⁻¹ := by
+  rw [fixedSubgroupConjEquiv, coe_fixedSubgroupCongr_apply, MulAut.conj_apply]
+
+/-- The inverse change of representative conjugates by `g⁻¹`. -/
+@[simp]
+theorem coe_fixedSubgroupConjEquiv_symm_apply (F : G →* G) (b g : G)
+    (x : fixedSubgroup ((MulAut.conj (g * b * (F g)⁻¹) : G →* G).comp F)) :
+    ((F.fixedSubgroupConjEquiv b g).symm x : G) = g⁻¹ * (x : G) * g := by
+  rw [fixedSubgroupConjEquiv, coe_fixedSubgroupCongr_symm_apply, MulAut.conj_symm_apply]
+
+/-- **Naturality of representative change.** A homomorphism `ψ` intertwining `F` and `F'`
+commutes with transport on fixed subgroups, in the ambient target group. -/
+theorem map_fixedSubgroupConjEquiv {G' : Type*} [Group G'] {F : G →* G} {F' : G' →* G'}
+    (ψ : G →* G') (hψ : ψ.comp F = F'.comp ψ) (b g : G)
+    (x : fixedSubgroup ((MulAut.conj b : G →* G).comp F)) :
+    ψ (F.fixedSubgroupConjEquiv b g x) =
+      (F'.fixedSubgroupConjEquiv (ψ b) (ψ g)
+        (ψ.fixedSubgroupMap (comp_conj_comp_of_comp_eq ψ hψ b) x) : G') := by
+  simp only [coe_fixedSubgroupConjEquiv_apply, coe_fixedSubgroupMap_apply, map_mul, map_inv]
 
 end MonoidHom
 

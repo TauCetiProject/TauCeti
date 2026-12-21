@@ -47,7 +47,8 @@ its inverse are mutually inverse submodules.
 
 When `algebraMap R A` is injective, the submodule `1 = R · 1` of `A` is a copy of `R`
 (`Submodule.oneEquivOfInjective`), with basis the single vector `1`
-(`Submodule.basisOneOfInjective`); for instance `ℤ` inside `ℚ`, or `ℤ_p` inside `ℚ_p`.
+(`Submodule.basisOneOfInjective`); for instance `ℤ` inside `ℚ`, or `ℤ_p` inside `ℚ_p`. For a
+subring `R` of `K`, the submodule `1` of `K` is `R` itself (`Subring.mem_one_submodule_iff`).
 
 The span `R ∙ algebraMap R A t` consists of the images of the multiples of `t`; along an
 injective `algebraMap`, membership of `algebraMap R A x` in it is divisibility `t ∣ x`.
@@ -70,6 +71,8 @@ injective `algebraMap`, membership of `algebraMap R A x` in it is divisibility `
   to `1` in either order.
 * `Submodule.algebraMap_mem_span_singleton_algebraMap_iff`: along an injective `algebraMap`,
   `algebraMap R A x ∈ R ∙ algebraMap R A t ↔ t ∣ x`.
+* `Subring.mem_one_submodule_iff`: for a subring `R` of `K`, the submodule `(1 : Submodule R K)`
+  consists of the elements of `R`.
 -/
 
 public section
@@ -204,6 +207,19 @@ theorem algebraMap_mul_mem_span_singleton_algebraMap {t : R} {x : A}
   exact mem_span_singleton.2 ⟨r, by rw [Algebra.smul_def, Algebra.commutes]⟩
 
 end Ring
+
+end Submodule
+
+/-- An element of `K` lies in the submodule `1` of `K` over a subring `R` exactly when it lies
+in `R`. -/
+@[simp high]
+theorem Subring.mem_one_submodule_iff {K : Type*} [CommRing K] {R : Subring K} {a : K} :
+    a ∈ (1 : Submodule R K) ↔ a ∈ R :=
+  Submodule.mem_one.trans
+    ⟨fun ⟨y, hy⟩ ↦ by rw [← hy, Algebra.algebraMap_ofSubsemiring_apply]; exact y.property,
+      fun h ↦ ⟨⟨a, h⟩, Algebra.algebraMap_ofSubsemiring_apply _ _⟩⟩
+
+namespace Submodule
 
 section CommSemiring
 

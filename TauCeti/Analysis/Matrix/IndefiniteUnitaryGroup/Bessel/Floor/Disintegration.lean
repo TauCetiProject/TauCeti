@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Quadric
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Volume
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -14,7 +16,8 @@ import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 Let `A` be a place (`TauCeti.HermitianPlace`), `h = splitGram ϱ T` the split form on
 `A^{SplitIndex ϱ μ}`, and `V_b` the span of the basis vectors of floor at least `b`, with the Haar
-measure `TauCeti.floorVolume A ϱ μ b`. For a hyperbolic basis `F` of the middle block the quadric
+measure `TauCeti.floorVolume A ϱ μ b`. Suppose that `det T` is a unit `u` of modulus
+`distribHaarChar A u = 1`. Then for a hyperbolic basis `F` of the middle block the quadric
 measures `TauCeti.HyperbolicBasis.floorQuadricMeasure` of floor `b ≤ ϱ` disintegrate this Haar
 measure along `h`. As disintegrations are unique, a matrix that preserves `h` and the Haar measure
 of `V_b` preserves each of the quadric measures of floor `b`; such matrices are given by
@@ -22,10 +25,13 @@ of `V_b` preserves each of the quadric measures of floor `b`; such matrices are 
 
 ## Main results
 
-* `TauCeti.HyperbolicBasis.isDisintegration_floorQuadricMeasure`: the quadric measures of floor `b`
-  disintegrate the Haar measure of `V_b`.
-* `TauCeti.HyperbolicBasis.map_mulVec_floorQuadricMeasure`: a left-invertible matrix that preserves
-  the form and the Haar measure of `V_b` preserves the quadric measures of floor `b`.
+* `TauCeti.HyperbolicBasis.isDisintegration_floorQuadricMeasure`: when `det T` is a unit of
+  modulus `1`, the quadric measures of floor `b` disintegrate the Haar measure of `V_b`.
+* `TauCeti.HyperbolicBasis.map_mulVec_floorQuadricMeasure`: when `det T` is a unit of modulus `1`,
+  a left-invertible matrix that preserves the form and the Haar measure of `V_b` preserves the
+  quadric measures of floor `b`.
+* `TauCeti.HyperbolicBasis.map_mulVec_floorQuadricMeasure_of_mem_floorFixingSubgroup`: the fixer
+  `G_b` of the basis vectors of floor below `b` preserves the quadric measures of floor `b`.
 
 ## Attribution
 
@@ -75,7 +81,7 @@ theorem isDisintegration_floorQuadricMeasure (hb : b ≤ ϱ) (hu : T.det = u)
   have h := (P.isDisintegration_quadricMeasure (isHermitian_hyperbolicGram
     (κ := FloorPairs ϱ b m) (isHermitian_one (n := ι) (α := A)))).map P (F.gram_floorBasis b) h_left
   rw [← F.map_floorBasis_volume b P hb hu h_mod]
-  rw [show F.floorQuadricMeasure P ϱ b = _ from funext (F.floorQuadricMeasure_def P ϱ b)]
+  rw [funext (F.floorQuadricMeasure_def P ϱ b)]
   exact h
 
 /-- A matrix `M` with a left inverse that preserves the split form and the Haar measure of `V_b`,
@@ -89,6 +95,33 @@ theorem map_mulVec_floorQuadricMeasure (hb : b ≤ ϱ) (hu : T.det = u)
   have h := F.isDisintegration_floorQuadricMeasure P hb hu h_mod
   have h_image := h.map P h_form hL
   exact congrFun ((h_vol ▸ h_image).unique P h) β
+
+end HyperbolicBasis
+
+namespace HyperbolicBasis
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A}
+  {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ℕ}
+
+/-- The fixer `G_b` of the basis vectors of floor below `b ≤ ϱ` preserves the quadric measures of
+floor `b`, when `det T` is a unit of modulus `1`. -/
+theorem map_mulVec_floorQuadricMeasure_of_mem_floorFixingSubgroup (F : HyperbolicBasis T ι m)
+    {b : ℕ} (hb : b ≤ ϱ) {u : Aˣ} (hu : T.det = u) (h_mod : distribHaarChar A u = 1)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T b)
+    (β : skewAdjoint A) :
+    (F.floorQuadricMeasure P ϱ b β).map ((s : GL (BesselIndex ϱ κ) A).val *ᵥ ·) =
+      F.floorQuadricMeasure P ϱ b β := by
+  let M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A := (s : GL (BesselIndex ϱ κ) A)
+  let B := M.toBlock (b ≤ splitFloor ·) (b ≤ splitFloor ·)
+  have hTu : IsUnit T := (isUnit_iff_isUnit_det T).2 (hu ▸ u.isUnit)
+  have hdet : M.det = B.det := det_eq_det_toBlock_of_mem_floorFixingSubgroup hb hs
+  have hB : B.det ∈ unitary A :=
+    hdet ▸ det_mem_unitary_of_mem_unitaryGroupOf (isUnit_splitGram ϱ hTu) s.property
+  exact F.map_mulVec_floorQuadricMeasure P hb hu h_mod (Units.inv_mul _)
+    ((Matrix.mul_assoc _ _ _).trans (unitaryGroupOf.conjTranspose_mul_mul_cancel s))
+    (P.map_mulVec_floorVolume (u := Unitary.toUnits ⟨B.det, hB⟩)
+      (fun i j ↦ apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le hs) rfl
+      (distribHaarChar_eq_one_of_mem_unitary hB)) β
 
 end HyperbolicBasis
 

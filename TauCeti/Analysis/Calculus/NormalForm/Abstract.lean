@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Normed.Module.Complemented
+public import TauCeti.Analysis.Normed.Operator.GeneralizedInverse.Characterization
 
 /-!
 # Abstract normal forms
@@ -38,6 +39,8 @@ charts, when its derivative has a generalized inverse. The component of the map 
 * `TauCeti.AbstractNormalForm.singular_eq_zero_of_ker_eq_bot` and
   `TauCeti.AbstractNormalForm.singular_eq_zero_of_cokernel_eq_bot`: the singular part vanishes when
   the linear part is injective, and when the cokernel is trivial.
+* `TauCeti.AbstractNormalForm.hasGeneralizedInverse_linear`: on Banach spaces, the linear part
+  has a generalized inverse.
 * `TauCeti.AbstractNormalForm.kuranishiMap`: the singular part on the kernel, as a map into the
   cokernel. The zeros of `A` are the zeros of the Kuranishi map
   (`TauCeti.AbstractNormalForm.apply_eq_zero_iff_exists_kuranishiMap_eq_zero`).
@@ -56,7 +59,7 @@ The last two are the chart equations of Mathlib's chart-based immersions and sub
 ## References
 
 * T. Diez and G. Rudolph, *Normal form of equivariant maps in infinite dimensions*, Ann. Global
-  Anal. Geom. (2021), doi:10.1007/s10455-021-09777-2, Definition 3.1, (3.2) and
+  Anal. Geom. (2021), doi:10.1007/s10455-021-09777-2, Corollary 2.6, Definition 3.1, (3.2) and
   Proposition 3.3 (1), (2).
 -/
 
@@ -269,9 +272,19 @@ theorem hasFDerivAt_kuranishiMap_zero :
   have h := (A.cokernel.projectionOntoL _ A.isTopCompl_cokernel_range).hasFDerivAt.comp _ hs
   rwa [ContinuousLinearMap.comp_zero] at h
 
-/-! ### Immersion and submersion forms -/
+/-! ### Banach spaces -/
 
 variable [CompleteSpace E] [CompleteSpace F]
+
+/-- On Banach spaces, the linear part of an abstract normal form has a generalized inverse: its
+kernel and range are closed complemented, by the complements `A.coimage` and `A.cokernel`
+([Diez–Rudolph, Corollary 2.6]). -/
+theorem hasGeneralizedInverse_linear : A.linear.HasGeneralizedInverse :=
+  ContinuousLinearMap.hasGeneralizedInverse_iff_closedComplemented.2
+    ⟨A.isTopCompl_ker_coimage.closedComplemented,
+      A.isTopCompl_cokernel_range.symm.closedComplemented⟩
+
+/-! ### Immersion and submersion forms -/
 
 /-- The *immersion equivalence* of an abstract normal form with injective linear part: the
 continuous linear equivalence `(u, q) ↦ A.linear u + q` from `E × A.cokernel` onto `F`

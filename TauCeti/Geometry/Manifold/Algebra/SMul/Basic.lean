@@ -59,6 +59,8 @@ underlying real manifold.
   by `g` and `g⁻¹` are inverse to each other, and each of them is injective.
 * `ContMDiffSMul.prod_of_smul_eq`: an action on `M × N` through `C^n` maps to types acting by
   `C^n` actions on `M` and on `N`, such as the factorwise action of a product group, is `C^n`.
+* `Prod.contMDiffSMul_modelWithCornersSelf`: a factorwise smooth action on a product of normed
+  spaces is smooth for the model of the product normed space.
 * `ContMDiffSMul.contMDiffOn_comp_smul_symm`: in the coordinates `(w, g) ↦ e (g • e.symm w)` of
   a `C^n` partial homeomorphism `e` with `C^n` inverse, a `C^n` action is jointly `C^n`.
 * `ContinuousLinearEquiv.contMDiffConstSMul_transContinuousLinearEquiv_iff`: a linear change of
@@ -344,6 +346,24 @@ theorem ContMDiffSMul.prod_of_smul_eq {𝕜 : Type*} [NontriviallyNormedField �
     simp only [hsmul]
     exact ((hφ.comp contMDiff_fst).smul (contMDiff_fst.comp contMDiff_snd)).prodMk
       ((hψ.comp contMDiff_fst).smul (contMDiff_snd.comp contMDiff_snd))
+
+/-- A type acting smoothly on two normed spaces acts smoothly, factorwise, on their product, for
+the model `𝓘(𝕜, A × B)` of the product normed space rather than the product model
+`𝓘(𝕜, A).prod 𝓘(𝕜, B)` of `ContMDiffSMul.prod_of_smul_eq`. Constructions taking a normed space
+with a smooth linear action, such as associated bundles, then apply to products. -/
+instance Prod.contMDiffSMul_modelWithCornersSelf {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {HK : Type*} [TopologicalSpace HK] {J : ModelWithCorners 𝕜 F HK}
+    {K : Type*} [TopologicalSpace K] [ChartedSpace HK K]
+    {A : Type*} [NormedAddCommGroup A] [NormedSpace 𝕜 A]
+    {B : Type*} [NormedAddCommGroup B] [NormedSpace 𝕜 B] [SMul K A] [SMul K B] {n : ℕ∞ω}
+    [ContMDiffSMul J 𝓘(𝕜, A) n K A] [ContMDiffSMul J 𝓘(𝕜, B) n K B] :
+    ContMDiffSMul J 𝓘(𝕜, A × B) n K (A × B) where
+  contMDiff_smul :=
+    ((ContMDiffSMul.contMDiff_smul (I := J) (I' := 𝓘(𝕜, A))).comp
+      (contMDiff_fst.prodMk (contDiff_fst.contMDiff.comp contMDiff_snd))).prodMk_space
+    ((ContMDiffSMul.contMDiff_smul (I := J) (I' := 𝓘(𝕜, B))).comp
+      (contMDiff_fst.prodMk (contDiff_snd.contMDiff.comp contMDiff_snd)))
 
 /-- In the coordinates of a `C^n` partial homeomorphism `e` with `C^n` inverse, a `C^n` action is
 the jointly `C^n` map `(w, g) ↦ e (g • e.symm w)` on the set of pairs for which it is defined.

@@ -285,7 +285,7 @@ theorem IsLeviCivitaConnection.eval₂_cartanTwoForm_mechanicalLagrangian_zero
   -- Metric compatibility in coordinates, and the symmetries of `G` and of `Γ`.
   have hx : x ∈ (extChartAt I x).source := mem_extChartAt_source x
   have hc (p q r : E) : DG p q r = G (Γ q p) r + G q (Γ r p) :=
-    hcov.isMetricCompatible.fderivWithin_chartMetric_apply basis hx p q r
+    hcov.isMetricCompatible.fderivWithin_chartMetric_apply basis (by simp) hx p q r
   have hsymm (p q : E) : G p q = G q p :=
     (g.isSymm_chartMetric (mem_extChartAt_target x)).eq p q
   have : IsManifold I (minSmoothness ℝ 2) M := by
@@ -339,7 +339,7 @@ theorem hamiltonianVectorField_lagrangianEnergy_mechanicalLagrangian_zero [I.Bou
   rw [hcov.hamiltonianVectorField_lagrangianEnergy_mechanicalLagrangian_zero
       (Module.finBasis ℝ E) z]
   have h := hcov.christoffelMap_apply_eq_christoffelSecondKind (Module.finBasis ℝ E)
-    (mem_extChartAt_source z.proj) (by simp [I.range_eq_univ]) z.snd z.snd
+    (by simp) (mem_extChartAt_source z.proj) (by simp [I.range_eq_univ]) z.snd z.snd
   exact congrArg (fun w : E ↦ ((z.snd, -w) : TangentSpace I.tangent z)) h
 
 end Manifold.ContMDiffNondegenerateMetric

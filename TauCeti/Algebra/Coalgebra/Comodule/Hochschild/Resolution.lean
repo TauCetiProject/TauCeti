@@ -284,8 +284,7 @@ instance quasiIso_toCobarResolution : QuasiIso (toCobarResolution R H M) := by
       rw [cobarHom_toLinearMap, Hom.cofreeUnit_toLinearMap]
       exact h
     · rw [toCobarResolution_f_zero]
-      exact (forget₂ _ (ModuleCat.{max v w} R)).mono_of_mono_map
-        ((ModuleCat.mono_iff_injective _).2 (coact_injective (R := R) (C := H) (M := M)))
+      exact ComoduleCat.mono_cofreeUnit.{u, v, w} (k := R) (C := H) M
   · rw [quasiIsoAt_iff_exactAt _ _ (CochainComplex.exactAt_succ_single_obj _ _),
       HomologicalComplex.exactAt_iff' _ n (n + 1) (n + 2) (by simp)
         (by simp)]

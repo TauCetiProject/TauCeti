@@ -207,11 +207,9 @@ theorem completedMap_mem_wallGroup (f : GradedLieHom T ℒ ℳ) {w : SupportedRa
     {θ : d.completedBCHGroup ℒ} (hθ : θ ∈ H.wallGroup d w m) :
     f.completedMap θ ∈ H'.wallGroup e v m' := by
   refine mem_wallGroup_iff.mpr fun k => ?_
-  obtain ⟨x, hx, hxθ⟩ := exists_mem_raySubmodule_of_mem_wallGroup hθ (T.modulus k)
-  have hlog := f.log_projection_completedMap k θ
-  rw [← hxθ, LieIdeal.mkQ_apply, GradedLieHom.truncatedMap_mk, ← LieIdeal.mkQ_apply] at hlog
-  exact Eq.mpr (congrArg (· ∈ (H'.truncated e k).raySubmodule v m') hlog)
-    (H'.mkQ_mem_truncated_raySubmodule e k (hf x hx))
+  -- The tower object is definitionally the BCH group of the truncated Lie algebra.
+  erw [f.log_projection_completedMap k θ]
+  exact truncatedMap_mem_raySubmodule f hf le_rfl (mem_wallGroup_iff.mp hθ (T.modulus k))
 
 /-- The image of a wall group under the map induced by a graded Lie homomorphism carrying one ray
 wall sum into another lies in the target wall group. -/
@@ -222,5 +220,24 @@ theorem map_completedMap_wallGroup_le (f : GradedLieHom T ℒ ℳ) {w : Supporte
   Subgroup.map_le_iff_le_comap.mpr fun _ hθ => completedMap_mem_wallGroup f hf hθ
 
 end Map
+
+section Projection
+
+variable {Γ Λ Λ' L : Type*} [AddCommGroup Γ] [DecidableEq Γ]
+  [AddCommMonoid Λ] [AddCommMonoid Λ']
+  [LieRing L] [LieAlgebra ℚ L]
+  {ρ : Γ →+ Λ} {ℒ : Γ → Submodule ℚ L} [GradedLieAlgebra ℒ]
+  (H : DirectedWallSpaces ρ ℒ) (π : Λ →+ Λ')
+  (d : PositiveDegrees Γ) [IsPositiveGrading d ℒ]
+
+/-- Spatial projection preserves the completed wall group as an actual subgroup of the same
+completed BCH group, pulling back the integral normal. -/
+@[simp]
+theorem mapTangent_wallGroup (w : SupportedRay d) (m : Λ' →+ ℤ) :
+    (H.mapTangent π).wallGroup d w m = H.wallGroup d w (m.comp π) := by
+  ext θ
+  simp only [mem_wallGroup_iff, truncated_mapTangent, mapTangent_raySubmodule]
+
+end Projection
 
 end TauCeti.DirectedWallSpaces

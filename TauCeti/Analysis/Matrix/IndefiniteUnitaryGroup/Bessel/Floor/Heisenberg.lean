@@ -18,7 +18,6 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Data.Matrix.ExtendByZero
 import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
@@ -531,10 +530,7 @@ theorem dirac_mconv_floorHeisenbergMeasure_comm_of_det_mem_unitary [ContinuousSt
   let M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A := (s : GL (BesselIndex ϱ κ) A)
   let B := M.toBlock (a + 1 ≤ splitFloor ·) (a + 1 ≤ splitFloor ·)
   have hdet : M.det = B.det :=
-    M.det_eq_det_submatrix_of_col_eq_one (Function.Embedding.subtype (a + 1 ≤ splitFloor ·))
-      fun k hk i ↦ (mem_floorFixingSubgroup ϱ T).1 hs i k <|
-        (splitFloor_lt_iff_besselFloor_lt (Nat.succ_le_of_lt a.isLt) k).1 <|
-          not_le.1 fun h ↦ hk ⟨⟨k, h⟩, rfl⟩
+    det_eq_det_toBlock_of_mem_floorFixingSubgroup (Nat.succ_le_of_lt a.isLt) hs
   have hBunit : B.det ∈ unitary A := hdet ▸ hsdet
   let u : Aˣ := Unitary.toUnits ⟨B.det, hBunit⟩
   have hmp : MeasurePreserving (B *ᵥ ·) volume volume := by

@@ -28,6 +28,9 @@ power of the exceptional ideal `I.comap I.blowupToBase`.
 * `comap_ramificationIdealSheaf_of_subset_compl_support`: on an open of the blowup lying over the
   complement of the center, both the ramification ideal and any power of the exceptional ideal are
   the unit ideal.
+* `exists_comap_ramificationIdealSheaf_eq_of_isWeaklyRegular`: if `m + 1` generators of `I(U)`
+  remain weakly regular when any entry is moved to the front, then the ramification ideal agrees
+  with `(I.comap I.blowupToBase) ^ m` on an affine chart through the given blowup point.
 * `ramificationIdealSheaf_blowupToBase_of_isLocallyRegular`: on a locally Noetherian scheme, if
   `I` is locally regular of codimension `c`, then
   `ramificationIdealSheaf R I.blowupToBase = (I.comap I.blowupToBase) ^ (c - 1)`.
@@ -104,6 +107,26 @@ theorem comap_ramificationIdealSheaf_of_subset_compl_support (k : ℕ)
     exact top_unique (j.preimage_opensRange.symm.le.trans (j.preimage_mono hj))),
     ← one_eq_top, one_pow]
 
+/-- Suppose `s : Fin (m + 1) → Γ(X, U)` generates `I(U)` and remains weakly regular
+when any entry is moved to the front, with the other entries in their original order.
+On an affine chart through the given blowup point over `U`, the ramification ideal agrees with
+`(I.comap I.blowupToBase) ^ m`. -/
+theorem exists_comap_ramificationIdealSheaf_eq_of_isWeaklyRegular
+    {m : ℕ} {y : I.blowup} (U : X.affineOpens) (hfyU : I.blowupToBase y ∈ U.val)
+    (s : Fin (m + 1) → Γ(X, U)) (hof : Ideal.ofList (List.ofFn s) = I.ideal U)
+    (hreg : ∀ i : Fin (m + 1), IsWeaklyRegular Γ(X, U) (s i :: List.ofFn (s ∘ i.succAbove))) :
+    ∃ (B : CommRingCat.{u}) (g : Spec B ⟶ I.blowup),
+      IsOpenImmersion g ∧ y ∈ Set.range g ∧
+        (ramificationIdealSheaf R I.blowupToBase).comap g =
+          ((I.comap I.blowupToBase) ^ m).comap g := by
+  have hU : IsAffineOpen U.val := U.property
+  have hs : Ideal.span (Set.range s) = I.ideal U := by rwa [← Ideal.ofList_ofFn]
+  obtain ⟨i, hy⟩ := I.exists_mem_range_affineBlowupι_blowupChart hU hs hfyU
+  have hperm := List.ofFn_perm_cons_succAbove s i
+  exact ⟨_, _, IsOpenImmersion.comp _ _, hy,
+    I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart R hU
+      (hperm.symm.ideal_ofList_eq.trans hof) (hreg i)⟩
+
 end Charts
 
 private lemma ramificationIdealSheaf_blowupToBase_succ_chart [IsLocallyNoetherian X] {m : ℕ}
@@ -113,13 +136,7 @@ private lemma ramificationIdealSheaf_blowupToBase_succ_chart [IsLocallyNoetheria
         (ramificationIdealSheaf R I.blowupToBase).comap g =
           ((I.comap I.blowupToBase) ^ m).comap g := by
   obtain ⟨U, hfyU, s, hof, hreg⟩ := hI.exists_ofList_eq_ideal hfy
-  have hU : IsAffineOpen U.val := U.property
-  have hs : Ideal.span (Set.range s) = I.ideal U := by rwa [← Ideal.ofList_ofFn]
-  obtain ⟨i, hy⟩ := I.exists_mem_range_affineBlowupι_blowupChart hU hs hfyU
-  have hperm := List.ofFn_perm_cons_succAbove s i
-  exact ⟨_, _, IsOpenImmersion.comp _ _, hy,
-    I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart R hU
-      (hperm.symm.ideal_ofList_eq.trans hof) (hreg i)⟩
+  exact I.exists_comap_ramificationIdealSheaf_eq_of_isWeaklyRegular R U hfyU s hof hreg
 
 /-- On a locally Noetherian scheme, the ramification ideal of the blowup along a locally regular
 ideal sheaf of codimension `c` is the `(c - 1)`-st power of the exceptional ideal. -/
