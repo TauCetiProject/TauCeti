@@ -37,7 +37,9 @@ the paths moved by `Ψ (s t)` at time `t`, and from naturality under the single 
 ## Main declarations
 
 * `TauCeti.SymplecticForm.LagrangianPath.mapPath`: the path `t ↦ Ψ t (Λ t)` of Lagrangian
-  subspaces, for a continuous path `Ψ` of linear maps preserving `ω`.
+  subspaces, for a continuous path `Ψ` of linear maps preserving `ω`, with its compatibility with
+  `map` (`mapPath_fun_const`), `symm` (`symm_mapPath`), `subpath` (`subpath_mapPath`) and `trans`
+  (`mapPath_trans`).
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath`: the change of trivialization
   law `μ(Ψ Λ, Ψ Λ') = μ(Λ, Λ')`.
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath_const`: the same law for the
@@ -91,7 +93,49 @@ theorem mapPath_const {L : Submodule ℝ V} (hL : ω.IsLagrangian L) (Ψ : I →
     (hΨL : ∀ t, L.map (Ψ t : V →ₗ[ℝ] V) = L) : (const ω hL).mapPath Ψ hΨc hΨ = const ω hL :=
   ext fun t ↦ by simpa using hΨL t
 
+/-- Reversing a path moved along `Ψ` is moving the reversed path along the reversed path
+`t ↦ Ψ (1 - t)` of symplectic maps. -/
+@[simp]
+theorem symm_mapPath (Λ : ω.LagrangianPath) (Ψ : I → V →L[ℝ] V) (hΨc : Continuous Ψ)
+    (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v) :
+    (Λ.mapPath Ψ hΨc hΨ).symm =
+      Λ.symm.mapPath (fun t ↦ Ψ (σ t)) (hΨc.comp unitInterval.continuous_symm)
+        (fun t ↦ hΨ (σ t)) :=
+  ext fun t ↦ by simp
+
+/-- Restricting a path moved along `Ψ` to the interval from `p` to `q` is moving the restricted
+path along the restriction `t ↦ Ψ ((1 - t) p + t q)` of `Ψ`. -/
+@[simp]
+theorem subpath_mapPath (Λ : ω.LagrangianPath) (Ψ : I → V →L[ℝ] V) (hΨc : Continuous Ψ)
+    (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v) (p q : I) :
+    (Λ.mapPath Ψ hΨc hΨ).subpath p q =
+      (Λ.subpath p q).mapPath (fun t ↦ Ψ (Set.Icc.convexComb p q t))
+        (hΨc.comp (Set.Icc.continuous_convexComb p q)) (fun _ ↦ hΨ _) :=
+  ext fun t ↦ by simp [subpath_apply]
+
 variable [FiniteDimensional ℝ V]
+
+/-- Moving a path along a constant path `ψ` of symplectic maps is moving it by the single linear
+symplectomorphism `ψ`. -/
+@[simp]
+theorem mapPath_fun_const (Λ : ω.LagrangianPath) (ψ : V →L[ℝ] V)
+    (hψ : ∀ u v, ω (ψ u) (ψ v) = ω u v) :
+    Λ.mapPath (fun _ ↦ ψ) continuous_const (fun _ ↦ hψ) =
+      Λ.map (ω.equivOfMapEq (ψ : V →ₗ[ℝ] V) hψ) (ω.isSymplectomorphism_equivOfMapEq _ hψ) :=
+  ext fun t ↦ by simp
+
+/-- Moving a catenation along `Ψ` catenates the two paths moved along the two halves
+`t ↦ Ψ (t / 2)` and `t ↦ Ψ ((1 + t) / 2)` of `Ψ`. -/
+theorem mapPath_trans (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) (Ψ : I → V →L[ℝ] V)
+    (hΨc : Continuous Ψ) (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v) :
+    (Λ₁.trans Λ₂ h).mapPath Ψ hΨc hΨ =
+      (Λ₁.mapPath (fun t ↦ Ψ (Set.Icc.convexComb 0 unitInterval.half t))
+        (hΨc.comp (Set.Icc.continuous_convexComb _ _)) (fun _ ↦ hΨ _)).trans
+      (Λ₂.mapPath (fun t ↦ Ψ (Set.Icc.convexComb unitInterval.half 1 t))
+        (hΨc.comp (Set.Icc.continuous_convexComb _ _)) (fun _ ↦ hΨ _)) (by simp [h]) :=
+  ext fun t ↦ by
+    simp only [mapPath_apply, trans_apply]
+    split_ifs <;> congr 3 <;> ext <;> simp [unitInterval.coe_half] <;> ring
 
 /-- The homotopy `(s, t) ↦ Ψ (s t) (Λ t)` from the path `Λ` moved by the single symplectomorphism
 `Ψ 0` to the path `Λ` moved along `Ψ`. -/
