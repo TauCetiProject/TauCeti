@@ -218,17 +218,11 @@ private theorem eulerProduct_injective (N : ℕ) :
     Function.Injective (fun x : BigWittVector (TruncationSet.Ioc N) R ↦
       jet R (N + 1) (prodOneSubCMulXPow N x.coeff)) := by
   intro x y h
-  apply BigWittVector.ext
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    by_cases hn : n ∈ TruncationSet.Ioc N
-    · obtain ⟨h₀, hN⟩ := TruncationSet.mem_Ioc.mp hn
-      have hc := jet_eq_jet_iff.mp h n (Nat.lt_succ_of_le hN)
-      rw [coeff_prodOneSubCMulXPow _ n h₀ hN, coeff_prodOneSubCMulXPow _ n h₀ hN,
-        prodOneSubCMulXPow_congr (n - 1) fun d hd ↦ ih d (by have := (mem_Ioc.mp hd).2; lia)] at hc
-      exact sub_right_inj.mp hc
-    · rw [x.coeff_eq_zero_of_notMem _ hn, y.coeff_eq_zero_of_notMem _ hn]
+  refine BigWittVector.ext fun n ↦ ?_
+  by_cases hn : n ∈ TruncationSet.Ioc N
+  · obtain ⟨h₀, hN⟩ := TruncationSet.mem_Ioc.mp hn
+    exact jet_prodOneSubCMulXPow_eq_jet_iff.mp h n h₀ hN
+  · rw [x.coeff_eq_zero_of_notMem _ hn, y.coeff_eq_zero_of_notMem _ hn]
 
 private noncomputable def eulerUnit (N : ℕ) (x : BigWittVector (TruncationSet.Ioc N) R) :
     jetOneUnits R N := by
@@ -403,42 +397,25 @@ private theorem tprodOneSubCMulXPow_coeff_injective :
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · rw [x.coeff_eq_zero_of_notMem 0 (TruncationSet.zero_notMem _),
       y.coeff_eq_zero_of_notMem 0 (TruncationSet.zero_notMem _)]
-  -- the restrictions to `{1, …, n}` have the same Euler product modulo `X ^ (n + 1)`
-  have hr : BigWittVector.restrict (le_top : TruncationSet.Ioc n ≤ ⊤) x =
-      BigWittVector.restrict le_top y := by
-    refine eulerProduct_injective n ?_
-    simp only [prodOneSubCMulXPow_coeff_restrict, ← jet_tprodOneSubCMulXPow, h]
-  have hmem : n ∈ TruncationSet.Ioc n := TruncationSet.mem_Ioc.mpr ⟨hn, le_rfl⟩
-  simpa only [BigWittVector.coeff_restrict_of_mem _ _ hmem] using
-    congrArg (BigWittVector.coeff · n) hr
+  · exact tprodOneSubCMulXPow_eq_iff.mp h n hn
 
 private theorem exists_tprodOneSubCMulXPow_coeff_eq (f : R⟦X⟧) (hf : constantCoeff f = 1) :
     ∃ x : BigWittVector ⊤ R, tprodOneSubCMulXPow x.coeff = f := by
-  choose a ha using fun N ↦ exists_prodOneSubCMulXPow N f hf
-  -- the finite factorizations agree wherever both are defined
-  have hcompat {n N : ℕ} (hn : 0 < n) (hN : n ≤ N) : a N n = a n n := by
-    have hmem : n ∈ TruncationSet.Ioc n := TruncationSet.mem_Ioc.mpr ⟨hn, le_rfl⟩
-    have hprod (b : ℕ → R) : prodOneSubCMulXPow n
-        (BigWittVector.mk' b : BigWittVector (TruncationSet.Ioc n) R).coeff =
-          prodOneSubCMulXPow n b := prodOneSubCMulXPow_congr n fun d hd ↦
-      BigWittVector.coeff_mk'_of_mem _ (TruncationSet.mem_Ioc.mpr (mem_Ioc.mp hd))
-    have h := eulerProduct_injective n (R := R) (a₁ := BigWittVector.mk' (a N))
-      (a₂ := BigWittVector.mk' (a n)) (by
-        simp only [hprod]
-        rw [← jet_prodOneSubCMulXPow_of_le hN, ha n, ← algHomOfDvd_jet (Nat.succ_le_succ hN) f,
-          ← ha N, algHomOfDvd_jet (Nat.succ_le_succ hN)])
-    simpa only [BigWittVector.coeff_mk'_of_mem _ hmem] using congrArg (BigWittVector.coeff · n) h
-  refine ⟨BigWittVector.mk' fun n ↦ a n n, eq_of_forall_jet_succ_eq fun n ↦ ?_⟩
-  rw [jet_tprodOneSubCMulXPow, prodOneSubCMulXPow_congr n (b := a n) fun d hd ↦ by
-    rw [BigWittVector.coeff_mk'_of_mem _ (TruncationSet.mem_top.mpr (mem_Ioc.mp hd).1),
-      hcompat (mem_Ioc.mp hd).1 (mem_Ioc.mp hd).2], ha n]
+  obtain ⟨a, rfl⟩ := exists_tprodOneSubCMulXPow f hf
+  exact ⟨BigWittVector.mk' a, tprodOneSubCMulXPow_eq_iff.mpr fun d hd ↦
+    BigWittVector.coeff_mk'_of_mem _ (TruncationSet.mem_top.mpr hd)⟩
+
+/-- A unit power series lies in the kernel of the constant coefficient exactly when its constant
+coefficient is one. -/
+private theorem mem_ker_units_map_constantCoeff_iff {u : R⟦X⟧ˣ} :
+    u ∈ (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R)).ker ↔ constantCoeff (u : R⟦X⟧) = 1 := by
+  rw [MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass, Units.val_one]
 
 private noncomputable def eulerSeriesUnit (x : BigWittVector ⊤ R) :
     (Units.map (constantCoeff (R := R) : R⟦X⟧ →* R)).ker :=
   ⟨(isUnit_iff_constantCoeff.mpr
       ((constantCoeff_tprodOneSubCMulXPow x.coeff).symm ▸ isUnit_one)).unit, by
-    rw [MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, IsUnit.unit_spec, MonoidHom.coe_ofClass,
-      constantCoeff_tprodOneSubCMulXPow, Units.val_one]⟩
+    rw [mem_ker_units_map_constantCoeff_iff, IsUnit.unit_spec, constantCoeff_tprodOneSubCMulXPow]⟩
 
 private theorem coe_eulerSeriesUnit (x : BigWittVector ⊤ R) :
     ((eulerSeriesUnit x).val : R⟦X⟧) = tprodOneSubCMulXPow x.coeff :=
@@ -456,14 +433,12 @@ private noncomputable def eulerSeriesHom :
 
 private theorem eulerSeriesHom_bijective : Function.Bijective (eulerSeriesHom (R := R)) := by
   refine ⟨fun x y h ↦ tprodOneSubCMulXPow_coeff_injective ?_, fun u ↦ ?_⟩
-  · simpa only [coe_eulerSeriesUnit] using congrArg (fun z ↦ (z.val.val : R⟦X⟧))
+  · simp only [eulerSeriesHom, AddMonoidHom.mk'_apply] at h
+    simpa only [coe_eulerSeriesUnit] using congrArg (fun z ↦ (z.val.val : R⟦X⟧))
       (inv_injective (Additive.ofMul.injective h))
   obtain ⟨v, hv⟩ : ∃ v, u.toMul⁻¹ = v := ⟨_, rfl⟩
-  have hc : constantCoeff (v.val.val : R⟦X⟧) = 1 := by
-    have h := v.property
-    rw [MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, Units.val_one] at h
-    exact h
-  obtain ⟨x, hx⟩ := exists_tprodOneSubCMulXPow_coeff_eq _ hc
+  obtain ⟨x, hx⟩ := exists_tprodOneSubCMulXPow_coeff_eq _
+    (mem_ker_units_map_constantCoeff_iff.mp v.property)
   refine ⟨x, Additive.toMul.injective (inv_injective (Subtype.ext (Units.ext ?_)))⟩
   simp only [eulerSeriesHom, AddMonoidHom.mk'_apply, toMul_ofMul, inv_inv, coe_eulerSeriesUnit,
     hx, hv]
