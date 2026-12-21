@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Data.Finsupp.Single
 public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.NoZeroDivisors
 public import TauCeti.RingTheory.GradedAlgebra.Degree.Width
@@ -352,25 +351,6 @@ theorem degWidth_eq_zero_iff_exists_single {P : SkewMonoidAlgebra R (Multiplicat
   · rintro ⟨a, c, _, rfl⟩
     exact degWidth_single a c
 
-/-- Coefficients of a finite Laurent window, extended by zero outside the window. -/
-@[simp]
-theorem coeff_sum_single_window {n : ℕ} (c : Fin n → R) (i : ℤ) :
-    (∑ j : Fin n, single (ofAdd (j.val : ℤ)) (c j)).coeff (ofAdd i) =
-      if h : 0 ≤ i ∧ i < n then c ⟨i.toNat, by omega⟩ else 0 := by
-  rw [← coeffAddEquiv_apply, _root_.map_sum]
-  simp only [coeffAddEquiv_apply, coeff_single]
-  let a (j : Fin n) := ofAdd (j.val : ℤ)
-  split
-  · next h =>
-      let k : Fin n := ⟨i.toNat, by omega⟩
-      have ha : Function.Injective a := fun x y hxy ↦ Fin.ext (by simpa [a] using hxy)
-      have hk : a k = ofAdd i := by simp [a, k, h.1]
-      exact hk ▸ Finsupp.finsetSum_single_apply_of_injOn ha.injOn c (Finset.mem_univ k)
-  · apply Finsupp.finsetSum_single_apply_of_forall_ne
-    intro j _ he
-    have := ofAdd.injective he
-    omega
-
 /-- A Laurent operator supported in `[0, n)` is the sum of its monomials in that range. -/
 theorem sum_single_coeff_of_window {n : ℕ} (r : SkewMonoidAlgebra R (Multiplicative ℤ))
     (hr : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0) :
@@ -474,26 +454,32 @@ variable {R : Type*} [Semiring R] [MulSemiringAction (Multiplicative ℤ) R]
 
 local notation "D" => SkewMonoidAlgebra R (Multiplicative ℤ)
 
-/-- A lower product bound descends to the right factor if the left lower coefficient is regular. -/
-theorem coeff_eq_zero_of_mul_eq_of_left_lowest_regular {A B P : D} {d m : ℤ} (hAB : A * B = P)
+/-- A lower product bound descends to the right factor if the left lower coefficient
+is a left non-zero-divisor. -/
+theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsLeft_lower {A B P : D} {d m : ℤ}
+    (hAB : A * B = P)
     (hAlo : ∀ i < d, A.coeff (ofAdd i) = 0) (hA0 : A.coeff (ofAdd d) ∈ nonZeroDivisorsLeft R)
     (hPlo : ∀ i < m + d, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < m) :
     B.coeff (ofAdd i) = 0 := by
   by_contra h0
-  have hB := ne_zero_of_coeff_ne_zero h0
+  have hB : B ≠ 0 := ne_of_apply_ne (fun Q : D ↦ Q.coeff (ofAdd i))
+    (by simpa only [coeff_zero, zero_apply] using h0)
   have hdeg := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0).1
   have hzero := hPlo (d + B.laurentInfDegree) (by omega)
   rw [← hAB, coeff_mul_add_of_lower_bounds hAlo
     (fun _ hj ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl hj))] at hzero
   exact coeff_laurentInfDegree_ne_zero hB ((smul_eq_zero_iff_eq (ofAdd d)).mp (hA0 _ hzero))
 
-/-- A lower product bound descends to the left factor if the right lower coefficient is regular. -/
-theorem coeff_eq_zero_of_mul_eq_of_right_lowest_regular {A B P : D} {d m : ℤ} (hAB : A * B = P)
+/-- A lower product bound descends to the left factor if the right lower coefficient
+is a right non-zero-divisor. -/
+theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsRight_lower {A B P : D} {d m : ℤ}
+    (hAB : A * B = P)
     (hBlo : ∀ i < d, B.coeff (ofAdd i) = 0) (hB0 : B.coeff (ofAdd d) ∈ nonZeroDivisorsRight R)
     (hPlo : ∀ i < m + d, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < m) :
     A.coeff (ofAdd i) = 0 := by
   by_contra h0
-  have hA := ne_zero_of_coeff_ne_zero h0
+  have hA : A ≠ 0 := ne_of_apply_ne (fun Q : D ↦ Q.coeff (ofAdd i))
+    (by simpa only [coeff_zero, zero_apply] using h0)
   have hdeg := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0).1
   have hzero := hPlo (A.laurentInfDegree + d) (by omega)
   rw [← hAB, coeff_mul_add_of_lower_bounds
@@ -503,13 +489,15 @@ theorem coeff_eq_zero_of_mul_eq_of_right_lowest_regular {A B P : D} {d m : ℤ} 
   exact coeff_laurentInfDegree_ne_zero hA (hreg _ hzero)
 
 /-- An upper product bound descends to the left factor if the right leading coefficient
-is regular. -/
-theorem coeff_eq_zero_of_mul_eq_of_right_leading_regular {A B P : D} {d m : ℤ} (hAB : A * B = P)
+is a right non-zero-divisor. -/
+theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsRight_upper {A B P : D} {d m : ℤ}
+    (hAB : A * B = P)
     (hBhi : ∀ i, d < i → B.coeff (ofAdd i) = 0) (hBd : B.coeff (ofAdd d) ∈ nonZeroDivisorsRight R)
     (hPhi : ∀ i, m + d < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
     A.coeff (ofAdd i) = 0 := by
   by_contra h0
-  have hA := ne_zero_of_coeff_ne_zero h0
+  have hA : A ≠ 0 := ne_of_apply_ne (fun Q : D ↦ Q.coeff (ofAdd i))
+    (by simpa only [coeff_zero, zero_apply] using h0)
   have hdeg := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0).2
   have hzero := hPhi (A.laurentSupDegree + d) (by omega)
   rw [← hAB, coeff_mul_add_of_upper_bounds
@@ -519,13 +507,15 @@ theorem coeff_eq_zero_of_mul_eq_of_right_leading_regular {A B P : D} {d m : ℤ}
   exact coeff_laurentSupDegree_ne_zero hA (hreg _ hzero)
 
 /-- An upper product bound descends to the right factor if the left leading coefficient
-is regular. -/
-theorem coeff_eq_zero_of_mul_eq_of_left_leading_regular {A B P : D} {d m : ℤ} (hAB : A * B = P)
+is a left non-zero-divisor. -/
+theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsLeft_upper {A B P : D} {d m : ℤ}
+    (hAB : A * B = P)
     (hAhi : ∀ i, d < i → A.coeff (ofAdd i) = 0) (hAd : A.coeff (ofAdd d) ∈ nonZeroDivisorsLeft R)
     (hPhi : ∀ i, d + m < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
     B.coeff (ofAdd i) = 0 := by
   by_contra h0
-  have hB := ne_zero_of_coeff_ne_zero h0
+  have hB : B ≠ 0 := ne_of_apply_ne (fun Q : D ↦ Q.coeff (ofAdd i))
+    (by simpa only [coeff_zero, zero_apply] using h0)
   have hdeg := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0).2
   have hzero := hPhi (d + B.laurentSupDegree) (by omega)
   rw [← hAB, coeff_mul_add_of_upper_bounds hAhi

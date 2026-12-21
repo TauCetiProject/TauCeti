@@ -33,11 +33,6 @@ public section
 
 namespace SkewMonoidAlgebra
 
-/-- A nonzero coefficient witnesses that a skew monoid algebra element is nonzero. -/
-theorem ne_zero_of_coeff_ne_zero {k G : Type*} [AddMonoid k]
-    {P : SkewMonoidAlgebra k G} {x : G} (h : P.coeff x ≠ 0) : P ≠ 0 :=
-  fun hP ↦ h (by rw [hP, coeff_zero, zero_apply])
-
 variable {k G R : Type*} [Semiring k] [Monoid G] [MulSemiringAction G k] [Semiring R]
 
 /-- Ring homomorphisms from a skew monoid algebra to any semiring agree if they agree

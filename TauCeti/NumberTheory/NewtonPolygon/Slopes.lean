@@ -227,6 +227,16 @@ theorem card_filter_newtonSlopes (p : ℝ → Prop) [DecidablePred p] :
   ext i
   simp
 
+/-- A finite trailing valuation suffices to locate the left endpoint by counting slopes. -/
+theorem left_eq_natTrailingDegree_add_card_filter_newtonSlopes_lt_of_ne_top
+    (htr : v f.trailingCoeff ≠ ⊤)
+    {σ : ℝ} {l u : ℕ} (hface : IsFiniteFace (f.newtonPolygon v) σ l u) :
+    l = f.natTrailingDegree + ((f.newtonSlopes v).filter (· < σ)).card := by
+  rw [card_filter_newtonSlopes]
+  exact hface.left_eq_start_add_ncard_unitSlope_lt (f.isConvexSeq_newtonPolygon v)
+    (by rwa [newtonPolygon_natTrailingDegree])
+    fun n hn ↦ le_of_not_gt fun h ↦ hn (f.newtonPolygon_eq_top_of_lt_natTrailingDegree v h)
+
 /-- If only zero has infinite valuation, the left endpoint of the finite face of slope `σ` is
 the order of vanishing at zero plus the number of finite slopes strictly less than `σ`. The
 endpoint is an absolute index. -/
@@ -236,10 +246,8 @@ theorem left_eq_natTrailingDegree_add_card_filter_newtonSlopes_lt (hv : ∀ x, v
   have hf : f ≠ 0 := by
     rintro rfl
     exact hface.left_ne_top (by simp)
-  rw [card_filter_newtonSlopes]
-  exact hface.left_eq_start_add_ncard_unitSlope_lt (f.isConvexSeq_newtonPolygon v)
-    ((newtonPolygon_ne_top_iff v hv hf).mpr ⟨le_rfl, natTrailingDegree_le_natDegree f⟩)
-    fun n hn => ((newtonPolygon_ne_top_iff v hv hf).mp hn).1
+  exact left_eq_natTrailingDegree_add_card_filter_newtonSlopes_lt_of_ne_top
+    (mt (hv _) (trailingCoeff_ne_zero.mpr hf)) hface
 
 /-- If only zero has infinite valuation, the right endpoint of the finite face of slope `σ` is
 the order of vanishing at zero plus the number of finite slopes at most `σ`. The endpoint is an

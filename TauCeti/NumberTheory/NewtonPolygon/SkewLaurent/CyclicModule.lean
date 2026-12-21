@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Quotient.Defs
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Factorization
-import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
+import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Splitting
 import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Quotient
 import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.NearbyFace
@@ -64,106 +64,6 @@ variable {L : Type*} [DivisionRing L] [MulSemiringAction (Multiplicative ℤ) L]
 
 local notation "D" => SkewMonoidAlgebra L (Multiplicative ℤ)
 
-/-- An operator with no terms above `d` and Newton face `{d}` at `γ` generates the same left ideal
-as a monic operator supported in `[0, n]` with nonzero constant coefficient and Newton face
-`{n}` at `γ`. -/
-private theorem exists_monic_span_singleton_eq
-    (hv : ∀ (a : Multiplicative ℤ) (x : L), v (a • x) = v x) {R : D} {γ : ℝ} {d : ℤ}
-    (hRs : ∀ i : ℤ, d < i → R.coeff (ofAdd i) = 0) (hRf : R.newtonFace v γ = {d}) :
-    ∃ (n : ℕ) (R' : D), Ideal.span {R'} = Ideal.span {R} ∧ R'.coeff (ofAdd (n : ℤ)) = 1 ∧
-      (∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → R'.coeff (ofAdd i) = 0) ∧ R'.coeff (ofAdd 0) ≠ 0 ∧
-      R'.newtonFace v γ = {(n : ℤ)} := by
-  have hR0 := ne_zero_of_newtonFace_eq_singleton hRf
-  obtain ⟨u, hmonic, hwin, h₀⟩ := exists_unit_mul_monic hR0
-  obtain ⟨a, c, hc, hu⟩ := (degWidth_eq_zero_iff_exists_single u.ne_zero).mp
-    (degWidth_eq_zero_of_isUnit u.isUnit)
-  have hface : ((u : D) * R).newtonFace v γ = {d + a.toAdd} := by
-    rw [hu, newtonFace_single_mul hv R γ a (v.ne_top_iff.mpr hc), hRf, Set.image_singleton]
-  have hd : d + a.toAdd = R.degWidth := by
-    have hle : d + a.toAdd ≤ R.degWidth := by
-      by_contra! hlt
-      exact coeff_ne_zero_of_newtonFace_eq_singleton hface (hwin _ (.inr hlt))
-    have hge : (R.degWidth : ℤ) - a.toAdd ≤ d := by
-      by_contra! hlt
-      have hn := hmonic
-      rw [hu, coeff_single_mul_ofAdd, hRs _ hlt, smul_zero, mul_zero] at hn
-      exact zero_ne_one hn
-    omega
-  exact ⟨R.degWidth, u * R, Ideal.span_singleton_mul_left_unit u.isUnit R, hmonic, hwin, h₀,
-    hd ▸ hface⟩
-
-/-- If `Y * R = A * U`, where `A` and `U` are nonzero without negative terms and `R` has no
-negative terms, a nonzero constant coefficient and Newton face `{n}` at `γ`, then the Newton face
-of `A * U` at `γ` contains an index at least `n`: the last contact index of `Y` is at least the
-least exponent of `Y`, which is nonnegative. -/
-private theorem exists_le_mem_newtonFace_of_mul_eq
-    (hv : ∀ (a : Multiplicative ℤ) (x : L), v (a • x) = v x) {A R U Y : D} {γ : ℝ} {n : ℕ}
-    (hAs : ∀ i : ℤ, i < 0 → A.coeff (ofAdd i) = 0) (hA0 : A ≠ 0)
-    (hRs : ∀ i : ℤ, i < 0 → R.coeff (ofAdd i) = 0) (hR₀ : R.coeff (ofAdd 0) ≠ 0)
-    (hRf : R.newtonFace v γ = {(n : ℤ)})
-    (hUs : ∀ i : ℤ, i < 0 → U.coeff (ofAdd i) = 0) (hU0 : U ≠ 0) (hY : Y * R = A * U) :
-    ∃ k : ℤ, (n : ℤ) ≤ k ∧ k ∈ (A * U).newtonFace v γ := by
-  have hR0 : R ≠ 0 := ne_zero_of_newtonFace_eq_singleton hRf
-  have hY0 : Y ≠ 0 := by
-    rintro rfl
-    exact mul_ne_zero hA0 hU0 (by rw [← hY, zero_mul])
-  have hRinf : R.laurentInfDegree = 0 := (laurentInfDegree_eq_iff hR0).mpr ⟨hR₀, hRs⟩
-  have hYinf : 0 ≤ Y.laurentInfDegree := by
-    have h := congrArg laurentInfDegree hY
-    rw [laurentInfDegree_mul hY0 hR0, laurentInfDegree_mul hA0 hU0, hRinf] at h
-    linarith [le_laurentInfDegree_of_forall_lt_coeff_eq_zero hA0 hAs,
-      le_laurentInfDegree_of_forall_lt_coeff_eq_zero hU0 hUs]
-  obtain ⟨hlY, huY⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace hY0 v γ
-  have hk := (isLeast_add_and_isGreatest_add_newtonFace_mul hv hlY huY
-    (hRf ▸ isLeast_singleton) (hRf ▸ isGreatest_singleton)).2.1
-  rw [hY] at hk
-  refine ⟨_, ?_, hk⟩
-  have := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
-    (coeff_ne_zero_of_mem_newtonFace huY.1)).1
-  omega
-
-/-- The core of `mem_span_singleton_of_mul_mem_span_singleton_of_newtonFace`, for `A` with constant
-coefficient one and `R` monic supported in `[0, n]` with nonzero constant coefficient: an operator
-`U` supported in `[0, n)` with `A * U ∈ D R` vanishes. Write `A * U = U + α * U`. The term `α * U`
-lies strictly above the supporting line of `U` at `γ`, so the supporting line of `A * U` is no
-higher than that of `U`. At a contact index `k ≥ n` of `A * U` only `α * U` contributes, which is
-impossible. -/
-private theorem eq_zero_of_mul_mem_span_singleton_of_window
-    (hv : ∀ (a : Multiplicative ℤ) (x : L), v (a • x) = v x) {A R U : D} {γ : ℝ} {n : ℕ}
-    (hAs : ∀ i : ℤ, i < 0 → A.coeff (ofAdd i) = 0) (hA₁ : A.coeff (ofAdd 0) = 1)
-    (hAf : A.newtonFace v γ = {0})
-    (hRs : ∀ i : ℤ, i < 0 → R.coeff (ofAdd i) = 0) (hR₀ : R.coeff (ofAdd 0) ≠ 0)
-    (hRf : R.newtonFace v γ = {(n : ℤ)})
-    (hU : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → U.coeff (ofAdd i) = 0) (h : A * U ∈ Ideal.span {R}) :
-    U = 0 := by
-  by_contra hU0
-  obtain ⟨ε, hε, hα⟩ := exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton hAf hA₁
-  obtain ⟨i₀, hi₀⟩ := newtonFace_nonempty hU0 v γ
-  obtain ⟨c, hc, hci₀⟩ := mem_newtonFace.mp hi₀
-  have hαU := isTiltedBound_mul hv hα (isTiltedBound_iff_coe_le_intSupportingValue.mpr hc.ge)
-  have hsplit (i : ℤ) : (A * U).coeff (ofAdd i) =
-      U.coeff (ofAdd i) + ((A - single (ofAdd 0) 1) * U).coeff (ofAdd i) := by
-    simp [sub_mul]
-  have hαle (i : ℤ) : ((-γ * (0 : ℤ) + ε + c + γ * i : ℝ) : WithTop ℝ) ≤
-      v (((A - single (ofAdd 0) 1) * U).coeff (ofAdd i)) := hαU.le i
-  have hi₀v : v ((A * U).coeff (ofAdd i₀)) = ((c + γ * i₀ : ℝ) : WithTop ℝ) := by
-    rw [hsplit, v.map_add_eq_of_lt_left, hci₀]
-    exact hci₀ ▸ lt_of_lt_of_le (WithTop.coe_lt_coe.mpr (by push_cast; linarith)) (hαle i₀)
-  obtain ⟨Y, hY⟩ := Ideal.mem_span_singleton'.mp h
-  obtain ⟨k, hkn, hk⟩ := exists_le_mem_newtonFace_of_mul_eq hv hAs (by rintro rfl; simp at hA₁)
-    hRs hR₀ hRf (fun i hi ↦ hU i (.inl hi)) hU0 hY
-  obtain ⟨c', hc', hck⟩ := mem_newtonFace.mp hk
-  have hc'c : c' ≤ c := by
-    have := coe_le_intSupportingValue_iff.mp hc'.ge i₀
-    rw [hi₀v, WithTop.coe_le_coe] at this
-    linarith
-  have hgk : (A * U).coeff (ofAdd k) = ((A - single (ofAdd 0) 1) * U).coeff (ofAdd k) := by
-    rw [hsplit, hU k (.inr hkn), zero_add]
-  have hαk := hαle k
-  rw [← hgk, hck, WithTop.coe_le_coe] at hαk
-  push_cast at hαk
-  linarith
-
 /-- **No solutions across a slope threshold.** Let every slope of `A` lie above the geometric
 slope `γ` and every slope of `R` below it, in the normalized form produced by threshold
 factorization: `A` has no terms below `0` and Newton face `{0}` at `γ`, and `R` has no terms
@@ -175,25 +75,21 @@ theorem mem_span_singleton_of_mul_mem_span_singleton_of_newtonFace
     (hAs : ∀ i : ℤ, i < 0 → A.coeff (ofAdd i) = 0) (hAf : A.newtonFace v γ = {0})
     (hRs : ∀ i : ℤ, d < i → R.coeff (ofAdd i) = 0) (hRf : R.newtonFace v γ = {d})
     (h : A * U ∈ Ideal.span {R}) : U ∈ Ideal.span {R} := by
-  obtain ⟨n, R', hspan, hmonic, hwin, h₀, hR'f⟩ := exists_monic_span_singleton_eq hv hRs hRf
-  rw [← hspan] at h ⊢
-  -- Normalize the constant coefficient of `A` to one.
-  set A' : D := single 1 (A.coeff 1)⁻¹ * A
-  obtain ⟨hA's, hA'₁, hA'f⟩ := coeff_and_newtonFace_single_inv_mul hAs hAf
-  -- Divide `U` by `R'` and show that the remainder vanishes.
-  obtain ⟨X, U₀, hXU, hU₀⟩ := exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hmonic hwin
-    h₀.isUnit U
-  have hmem : A' * U₀ ∈ Ideal.span {R'} := by
-    have h₁ : A' * U ∈ Ideal.span {R'} := by
-      simpa only [A', mul_assoc] using Ideal.mul_mem_left _ (single 1 (A.coeff 1)⁻¹) h
-    have h₂ : A' * X * R' ∈ Ideal.span {R'} :=
-      Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self R')
-    have hsub : A' * U₀ = A' * U - A' * X * R' := by
-      rw [hXU, mul_add, ← mul_assoc, add_sub_cancel_left]
-    exact hsub ▸ Ideal.sub_mem _ h₁ h₂
-  rw [eq_zero_of_mul_mem_span_singleton_of_window hv hA's hA'₁ hA'f
-    (fun i hi ↦ hwin i (.inl hi)) h₀ hR'f hU₀ hmem, add_zero] at hXU
-  exact hXU ▸ Ideal.mul_mem_left _ X (Ideal.mem_span_singleton_self R')
+  have hd : Disjoint (A.newtonSlopes v) (R.newtonSlopes v) := by
+    refine Multiset.disjoint_left.mpr fun {σ} hA hR ↦ ?_
+    rcases le_total σ γ with hσ | hσ
+    · exact (mem_newtonSlopes_iff.mp hA).ne'
+        (newtonSlopeMultiplicity_eq_zero_of_le hAs hAf hσ)
+    · exact (mem_newtonSlopes_iff.mp hR).ne'
+        (newtonSlopeMultiplicity_eq_zero_of_ge hRs hRf hσ)
+  have := subsingleton_linearMap_quotient_span_of_disjoint_newtonSlopes hv
+    (ne_zero_of_newtonFace_eq_singleton hAf) hd
+  let e := Submodule.quotSpanSingletonLinearMapEquivKer ℕ (D ⧸ Ideal.span {R}) A
+  have hk : A • (Submodule.Quotient.mk U : D ⧸ Ideal.span {R}) = 0 :=
+    Submodule.Quotient.mk_eq_zero _ |>.mpr h
+  have he := e.surjective.subsingleton
+  exact (Submodule.Quotient.mk_eq_zero _).mp
+    (congrArg Subtype.val (he.elim ⟨_, LinearMap.mem_ker.mpr hk⟩ 0))
 
 /-- For a threshold factorization `A * R = P` with `A` of constant coefficient nonzero and no
 negative terms, and `R` with top coefficient at `d`, the support width of `R` is `d` minus the
