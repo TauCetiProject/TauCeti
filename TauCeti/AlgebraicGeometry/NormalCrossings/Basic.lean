@@ -139,7 +139,7 @@ theorem isNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite ι] {U 
     (f : ∀ i, U i ⟶ X) [∀ i, Etale (f i)] {D : X.IdealSheafData}
     (hcov : (D.support : Set X) ⊆ ⋃ i, Set.range (f i))
     (hD : ∀ i, (D.comap (f i)).IsNormalCrossings) : D.IsNormalCrossings := by
-  refine Scheme.exists_surjective_etale_of_finite_family D.support
+  refine D.support.exists_surjective_etale_of_finite_family
     (fun v ↦ (D.comap v).IsStrictNormalCrossings) ?_ ?_ f hcov ?_
   · rw [(D.comap_eq_top_iff _).mpr (Scheme.Opens.ι_preimage_self D.support.compl)]
     exact isStrictNormalCrossings_top
@@ -182,7 +182,7 @@ theorem isNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData}
       Etale f ∧ (x : X) ∈ Set.range f ∧ (D.comap f).IsNormalCrossings) :
     D.IsNormalCrossings := by
   obtain ⟨ι, _, U, g, _, hcov, hg⟩ :=
-    Scheme.exists_finite_etale_family_of_isCompact D.support
+    Set.exists_finite_etale_family_of_isCompact D.support
       (fun v ↦ (D.comap v).IsNormalCrossings) hcomp hD
   exact isNormalCrossings_of_finite_family_of_etale g hcov hg
 

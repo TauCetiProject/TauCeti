@@ -18,7 +18,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Smooth.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.Stalk
-import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
+import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.RelativeTransversality
 import TauCeti.RingTheory.Kaehler.Conormal
 
 /-!

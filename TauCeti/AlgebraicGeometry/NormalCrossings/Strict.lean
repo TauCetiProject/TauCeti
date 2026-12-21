@@ -624,6 +624,12 @@ noncomputable abbrev sigma {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (p : Σ i, (C i).ι) :
     (sigma X C).comp p = ((C p.1).comp p.2).map (Sigma.ι X p.1) := (rfl)
 
+/-- Restriction of a component of the disjoint union to its own summand recovers that component. -/
+@[simp↓] theorem comap_comp_sigma {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+    (C : ∀ i, (X i).SNCData) (i : ι) (q : (C i).ι) :
+    ((sigma X C).comp ⟨i, q⟩).comap (Sigma.ι X i) = (C i).comp q :=
+  comap_map_of_isClosedImmersion_comp _ _
+
 @[simp↓] theorem comap_comp_sigma_eq_top_of_ne {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) {i j : ι} (hij : j ≠ i) (q : (C j).ι) :
     ((sigma X C).comp ⟨j, q⟩).comap (Sigma.ι X i) = ⊤ := by
@@ -648,7 +654,7 @@ noncomputable abbrev sigma {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
       ∏ p : Σ j, (C j).ι, ((sigma X C).comp p).comap (Sigma.ι X i) :=
     Fintype.prod_equiv (Equiv.refl _) _ _ fun _ ↦ rfl
   rw [hprod, Fintype.prod_sigma, Fintype.prod_eq_single i]
-  · exact Finset.prod_congr rfl fun q _ ↦ comap_map_of_isClosedImmersion_comp _ _
+  · exact Finset.prod_congr rfl fun q _ ↦ comap_comp_sigma X C i q
   · intro j hij
     refine Finset.prod_eq_one fun q _ ↦ ?_
     rw [one_eq_top]
@@ -681,7 +687,7 @@ theorem comap_stratum_sigma_of_all_eq {ι : Type u} [Fintype ι]
     rw [Finset.image_preimage, Finset.filter_true_of_mem]
     simpa [Set.range_sigmaMk] using hi
   conv_lhs => rw [← himage, Finset.sup_image]
-  exact Finset.sup_congr rfl fun q _ ↦ comap_map_of_isClosedImmersion_comp _ _
+  exact Finset.sup_congr rfl fun q _ ↦ comap_comp_sigma X C i q
 
 /-- The support of a stratum of `sigma` containing `p` lies in the summand of `p`. -/
 theorem support_stratum_sigma_subset_range {ι : Type u} [Fintype ι]

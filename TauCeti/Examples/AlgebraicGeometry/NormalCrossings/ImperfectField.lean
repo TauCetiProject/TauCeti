@@ -16,7 +16,7 @@ import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.NormalCrossings.AffineLine
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
-import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
+import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.RelativeTransversality
 import TauCeti.FieldTheory.RatFunc.Valuation
 
 /-!

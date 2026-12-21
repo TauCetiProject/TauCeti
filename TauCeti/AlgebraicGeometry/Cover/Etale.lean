@@ -18,11 +18,11 @@ subset to a surjective étale morphism by adjoining the open complement.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits AlgebraicGeometry AlgebraicGeometry.Scheme
 
 universe u v
 
-namespace AlgebraicGeometry.Scheme
+namespace TopologicalSpace.Closeds
 
 variable {X : Scheme.{u}}
 
@@ -50,13 +50,19 @@ theorem exists_surjective_etale_of_finite_family
     · exact (inferInstance : Etale W.ι)
     · exact (inferInstance : Etale (g i ≫ f i))
   · have h₀ : Set.range (u none) = (Z : Set X)ᶜ := W.range_ι
-    rw [Set.iUnion_option, h₀, ← Set.compl_subset_iff_union, compl_compl]
+    rw [Set.iUnion_option, h₀, ← Set.compl_subset_iff_union, _root_.compl_compl]
     have hrange (i : ι) : Set.range (u (some i)) = Set.range (f i) :=
       by
         have : Surjective (g i) := hgS i
         exact range_eq_range_of_surjective (g i ≫ f i) (f i) (g i) rfl
     simpa only [hrange] using hcov
   · exact fun | none => htop | some i => hg i
+
+end TopologicalSpace.Closeds
+
+namespace Set
+
+variable {X : Scheme.{u}}
 
 /-- A compact subset admits a finite family of étale neighborhoods with any
 prescribed property whenever each point has such a neighborhood. -/
@@ -72,4 +78,4 @@ theorem exists_finite_etale_family_of_isCompact (Z : Set X)
   exact ⟨s, inferInstance, fun i ↦ U i.val, fun i ↦ f i.val, fun i ↦ hfE i.val,
     by simpa only [Set.iUnion_subtype] using hs, fun i ↦ hf i.val⟩
 
-end AlgebraicGeometry.Scheme
+end Set

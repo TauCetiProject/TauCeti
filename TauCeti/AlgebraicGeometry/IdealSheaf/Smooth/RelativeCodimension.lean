@@ -73,6 +73,29 @@ theorem isSmoothOfRelativeCodimension_of_local_dimensions {X S : Scheme.{u}}
   · exact IsZariskiLocalAtSource.ι_comp_of_le hn inf_le_left
   · exact IsZariskiLocalAtSource.ι_comp_of_le hm (hf.le_functorObj_iff.mp inf_le_right)
 
+private theorem exists_smoothOfRelativeDimension_etale_image {Y : Scheme.{u}}
+    (u : Y ⟶ X) [Etale u] (W : Y.Opens) (f : X ⟶ S) {d : ℕ}
+    (hdW : SmoothOfRelativeDimension d (W.ι ≫ u ≫ f)) :
+    ∃ U : X.Opens, (U : Set X) = Set.range (W.ι ≫ u) ∧
+      SmoothOfRelativeDimension d (U.ι ≫ f) := by
+  let g := W.ι ≫ u
+  have : Etale g := inferInstanceAs (Etale (W.ι ≫ u))
+  let U : X.Opens := ⟨Set.range g, g.isOpenMap.isOpen_range⟩
+  have h : W ≤ u ⁻¹ᵁ U := fun w hw ↦ ⟨⟨w, hw⟩, rfl⟩
+  let p := u.resLE U W h
+  have : Etale p := inferInstanceAs (Etale (u.resLE U W h))
+  have : Surjective p := ⟨fun z ↦ by
+    obtain ⟨w, hw⟩ : z.val ∈ Set.range g := z.property
+    exact ⟨w, Subtype.ext ((u.coe_resLE_apply h w).trans hw)⟩⟩
+  have hd : SmoothOfRelativeDimension d (p ≫ U.ι ≫ f) := by
+    rw [← Category.assoc, u.resLE_comp_ι h, Category.assoc]
+    exact hdW
+  have : Smooth (p ≫ U.ι ≫ f) := SmoothOfRelativeDimension.smooth d _
+  have : LocallyOfFinitePresentation (U.ι ≫ f) :=
+    LocallyOfFinitePresentation.of_comp_surjective p (U.ι ≫ f)
+  have : SmoothOfRelativeDimension (0 + d) (p ≫ U.ι ≫ f) := by rwa [zero_add]
+  exact ⟨U, rfl, SmoothOfRelativeDimension.of_comp_surjective (m := 0) p (U.ι ≫ f)⟩
+
 /-- Relative codimension descends through a commuting square with an étale map of
 ambient schemes and a surjective étale map of closed subschemes. -/
 theorem isSmoothOfRelativeCodimension_of_etale
@@ -91,35 +114,20 @@ theorem isSmoothOfRelativeCodimension_of_etale
   refine ⟨‹Smooth (I.subschemeι ≫ f)›, fun y ↦ ?_⟩
   obtain ⟨y', rfl⟩ := v.surjective y
   obtain ⟨W, d, m, hyW, hdW, hmW, hdm⟩ := hdim y'
-  let g := W.ι ≫ u
-  have : Etale g := inferInstanceAs (Etale (W.ι ≫ u))
-  let U : X.Opens := ⟨Set.range g, g.isOpenMap.isOpen_range⟩
-  have h : W ≤ u ⁻¹ᵁ U := fun w hw ↦ ⟨⟨w, hw⟩, rfl⟩
-  let p := u.resLE U W h
-  have : Etale p := inferInstanceAs (Etale (u.resLE U W h))
-  have : Surjective p := ⟨fun z ↦ by
-    obtain ⟨w, hw⟩ : z.val ∈ Set.range g := z.property
-    exact ⟨w, Subtype.ext ((u.coe_resLE_apply h w).trans hw)⟩⟩
-  have hd : SmoothOfRelativeDimension d (p ≫ U.ι ≫ f) := by
-    rw [← Category.assoc, u.resLE_comp_ι h, Category.assoc]
-    exact hdW
-  have : Smooth (p ≫ U.ι ≫ f) := SmoothOfRelativeDimension.smooth d _
-  have : LocallyOfFinitePresentation (U.ι ≫ f) :=
-    LocallyOfFinitePresentation.of_comp_surjective p (U.ι ≫ f)
-  have hdU : SmoothOfRelativeDimension d (U.ι ≫ f) := by
-    have : SmoothOfRelativeDimension (0 + d) (p ≫ U.ι ≫ f) := by rwa [zero_add]
-    exact SmoothOfRelativeDimension.of_comp_surjective (m := 0) p (U.ι ≫ f)
+  obtain ⟨U, hU, hdU⟩ := exists_smoothOfRelativeDimension_etale_image u W f hdW
+  obtain ⟨V, hV, hmV⟩ := exists_smoothOfRelativeDimension_etale_image v
+    (J.subschemeι ⁻¹ᵁ W) (I.subschemeι ≫ f) (hcomp ▸ hmW)
   have hyU : I.subschemeι (v y') ∈ U := by
+    rw [← SetLike.mem_coe, hU]
     refine ⟨⟨J.subschemeι y', hyW⟩, ?_⟩
     exact congrFun (congrArg (fun q : J.subscheme ⟶ X ↦ (q : J.subscheme → X)) hw) y'
-  obtain ⟨V, m', hyV, hmV⟩ :=
-    (I.subschemeι ≫ f).exists_smoothOfRelativeDimension_ι_comp_of_smooth (v y')
-  have hm : m' = m := v.relativeDimension_eq_of_etale (I.subschemeι ≫ f)
-    hmV (hcomp ▸ hmW) ((J.subschemeι.mem_preimage).mpr hyW) hyV
+  have hyV : v y' ∈ V := by
+    rw [← SetLike.mem_coe, hV]
+    exact ⟨⟨y', J.subschemeι.mem_preimage.mpr hyW⟩, rfl⟩
   let hf := I.subschemeι.isClosedEmbedding.isInducing
   let U' := hf.functorObj V
   have hyU' : I.subschemeι (v y') ∈ U' := (hf.mem_functorObj_iff V).mpr hyV
-  exact ⟨U ⊓ U', d, m', ⟨hyU, hyU'⟩, IsZariskiLocalAtSource.ι_comp_of_le hdU inf_le_left,
-    IsZariskiLocalAtSource.ι_comp_of_le hmV (hf.le_functorObj_iff.mp inf_le_right), hm.symm ▸ hdm⟩
+  exact ⟨U ⊓ U', d, m, ⟨hyU, hyU'⟩, IsZariskiLocalAtSource.ι_comp_of_le hdU inf_le_left,
+    IsZariskiLocalAtSource.ι_comp_of_le hmV (hf.le_functorObj_iff.mp inf_le_right), hdm⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData

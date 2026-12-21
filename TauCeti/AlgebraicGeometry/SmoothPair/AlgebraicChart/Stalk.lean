@@ -54,7 +54,7 @@ theorem exists_algebraicChart_of_exists_stalkIdeal_eq_span_prod
     -- The algebra map from sections to the stalk is the germ map by definition.
     rw [← hDx, D.stalkIdeal_eq_map U x hxU₀]; rfl
   obtain ⟨h, hh, hchart⟩ :=
-    TauCeti.SmoothPair.exists_algebraicChart_of_linearIndependent_tmul_D (K := k) q _ f hli hI
+    q.exists_algebraicChart_of_linearIndependent_tmul_D (K := k) _ f hli hI
   refine ⟨X.affineBasicOpen (U := U) h,
     (U.property.mem_basicOpen_iff_notMem_primeIdealOf ⟨x, hxU₀⟩ h).mpr hh, ?_⟩
   have := U.property.isLocalization_basicOpen h
