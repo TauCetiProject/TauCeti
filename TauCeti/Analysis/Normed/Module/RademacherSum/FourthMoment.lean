@@ -207,7 +207,8 @@ Normalized equal scalar coefficients approach this value. -/
     have hroot : ((3 : ℝ) ^ (1 / 4 : ℝ)) ^ 4 = 3 := by
       simpa using Real.rpow_inv_natCast_pow (by norm_num : (0 : ℝ) ≤ 3)
         (by decide : 4 ≠ 0)
-    have h' : (bestSignConstant 4 2 : ℝ) ≤ (3 : ℝ) ^ (1 / 4 : ℝ) := h
+    have h' : (bestSignConstant 4 2 : ℝ) ≤ (3 : ℝ) ^ (1 / 4 : ℝ) :=
+      (NNReal.coe_le_coe.2 h).trans_eq (NNReal.coe_mk _ _)
     exact (pow_le_pow_left₀ (NNReal.coe_nonneg _) h' 4).trans_eq hroot
   · exact three_le_pow_four_of_rademacherMoment_four_le_mul (E := ℝ)
       (fun _ v ↦ rademacherMoment_le_bestSignConstant_mul (by norm_num) (by norm_num) v)
