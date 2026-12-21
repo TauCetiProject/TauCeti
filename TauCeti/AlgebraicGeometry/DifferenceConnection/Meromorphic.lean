@@ -186,13 +186,6 @@ section Core
 
 variable {X : Scheme.{u}} {σ : X ⟶ X} {𝒟 : PoleClass σ}
 
-/-- The complement of the support of `K * K.comap σ` lies in the inverse image under `σ`
-of the complement for `K`. -/
-theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.compl_support_mul_comap_le_preimage
-    {X : Scheme.{u}} {σ : X ⟶ X} (K : X.IdealSheafData) :
-    (K * K.comap σ).support.compl ≤ σ ⁻¹ᵁ K.support.compl :=
-  ((compl_support_mul K (K.comap σ)).le.trans inf_le_right).trans (K.compl_support_comap σ).le
-
 /-- A representative of a meromorphic horizontal morphism: a morphism on `X ∖ V(bound)` for an
 allowed divisor `bound`, intertwining the connections on `X ∖ V(bound * bound.comap σ)`. -/
 structure HomRep (E F : Meromorphic 𝒟) where
@@ -917,6 +910,20 @@ target's pole complement. -/
     (ofEnlarged h f).hom = (FiniteLocallyFreeSheaf.pullback (ι F.pole.support.compl)).map
       f.hom.hom := (rfl)
 
+private lemma mkHom_comp_eq_mkHom_comp_of_restrict {E F G H : Meromorphic 𝒟}
+    (a : HomRep E F) (b : HomRep F H) (c : HomRep E G) (d : HomRep G H)
+    {K : X.IdealSheafData} (hK : K ∈ 𝒟)
+    (ha : K.support.compl ≤ a.bound.support.compl) (hb : K.support.compl ≤ b.bound.support.compl)
+    (hc : K.support.compl ≤ c.bound.support.compl) (hd : K.support.compl ≤ d.bound.support.compl)
+    (h : restrictOpenHom ha a.hom ≫ restrictOpenHom hb b.hom =
+      restrictOpenHom hc c.hom ≫ restrictOpenHom hd d.hom) :
+    mkHom a ≫ mkHom b = mkHom c ≫ mkHom d := by
+  rw [comp_mkHom, comp_mkHom, mkHom_eq_iff, HomRep.rel_iff_exists]
+  refine ⟨K, hK, HomRep.le_compl_support_comp a b ha hb,
+    HomRep.le_compl_support_comp c d hc hd, ?_⟩
+  rw [HomRep.restrictOpenHom_comp_hom, HomRep.restrictOpenHom_comp_hom]
+  exact h
+
 section Identity
 
 variable (𝒟 : PoleClass σ)
@@ -950,22 +957,13 @@ connections. -/
 def pullbackId : pullback (𝟙 X) (by simp) (PoleClass.comap_id_mem 𝒟) ≅ 𝟭 (Meromorphic 𝒟) :=
   NatIso.ofComponents (fun E ↦ isoOfRep (HomRep.pullbackId 𝒟 E)) fun {E F} f ↦ by
     obtain ⟨r, rfl⟩ := mkHom_surjective f
-    -- Express both composites as single representatives on the original pole complement.
-    change mkHom ((r.pullback (𝟙 X) (by simp) (PoleClass.comap_id_mem 𝒟)).comp
-      (HomRep.pullbackId 𝒟 F)) = mkHom ((HomRep.pullbackId 𝒟 E).comp r)
-    refine (mkHom_eq_iff _ _).mpr ((HomRep.rel_iff_exists _ _).mpr ?_)
-    refine ⟨r.bound, r.bound_mem, ?_, ?_, ?_⟩
-    · refine HomRep.le_compl_support_comp _ _ ?_ ?_
-      · rw [HomRep.pullback_bound, Scheme.IdealSheafData.comap_id]
-      · rw [HomRep.pullbackId_bound]
-        exact r.le_tgt
-    · rw [HomRep.comp_bound, HomRep.pullbackId_bound, compl_support_mul]
-      exact le_inf r.le_src le_rfl
-    -- The objects in this square reduce to the component sheaves.
-    erw [HomRep.restrictOpenHom_comp_hom, HomRep.restrictOpenHom_comp_hom]
-    dsimp only [HomRep.pullback]
+    refine mkHom_comp_eq_mkHom_comp_of_restrict
+      (r.pullback (𝟙 X) (by simp) (PoleClass.comap_id_mem 𝒟)) (HomRep.pullbackId 𝒟 F)
+      (HomRep.pullbackId 𝒟 E) r r.bound_mem ?_ r.le_tgt r.le_src le_rfl ?_
+    · rw [HomRep.pullback_bound, Scheme.IdealSheafData.comap_id]
+    rw [HomRep.pullback_hom, HomRep.pullbackId_hom, HomRep.pullbackId_hom]
     -- The pullback component sheaves agree after reducing the functor objects.
-    erw [HomRep.pullbackId_hom, HomRep.pullbackId_hom, restrictOpenHom_map, restrictOpenHom_map,
+    erw [restrictOpenHom_map, restrictOpenHom_map,
       restrictOpenHom_pullbackOpenHom, restrictOpenHom_rfl, pullbackOpenHom_id_base,
       Category.assoc, Category.assoc, ← Functor.map_comp, Iso.inv_hom_id_app,
       CategoryTheory.Functor.map_id]
@@ -987,53 +985,13 @@ variable {X'' : Scheme.{u}} {σ'' : X'' ⟶ X''} {𝒟'' : PoleClass σ''}
   (dp : ∀ {I : X.IdealSheafData}, I ∈ 𝒟 → I.comap p ∈ 𝒟')
   (dq : ∀ {J : X'.IdealSheafData}, J ∈ 𝒟' → J.comap q ∈ 𝒟'')
 
-/-- The sheaf comparison for iterated pullback intertwines the connections. -/
-lemma pullbackComp_hom_app_horizontal (E : Meromorphic 𝒟) :
-    let A := (Meromorphic.pullback q hq dq).obj ((Meromorphic.pullback p hp dp).obj E)
-    let B := (Meromorphic.pullback (q ≫ p) ((CommSq.mk hq.symm).vert_comp
-      (CommSq.mk hp.symm)).w.symm (PoleClass.comap_comp_mem p q dp dq)).obj E
-    let h : B.pole.support.compl ≤ A.pole.support.compl :=
-      by simp [A, B, Scheme.IdealSheafData.comap_comp]
-    let U := FiniteLocallyFreeSheaf.pullback (ι B.pole.support.compl)
-    let f := (FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.conn.sheaf
-    ((RelativeDifferenceConnection.enlarge σ'' h).obj A.conn).iso.hom ≫
-        U.map ((FiniteLocallyFreeSheaf.pullback σ'').map f) = U.map f ≫ B.conn.iso.hom := by
-  dsimp only
-  dsimp only [Meromorphic.pullback, RelativeDifferenceConnection.enlarge,
-    RelativeDifferenceConnection.pullback, mk_sheaf]
-  simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
-  -- The enlarged source has the sheaf of the iterated pullback by `enlarge_obj_sheaf`.
-  erw [enlargeIso_hom_eq_restrictOpenHom]
-  simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
-  -- Pull back the inner open morphism and its comparison separately. The sheaf
-  -- projections of the intermediate connection reduce by `pullback_obj_sheaf`.
-  erw [pullbackOpenHom_comp, pullbackOpenHom_map]
-  -- Push restriction through pullback and composition, using the same reduced
-  -- sheaves at the twice-comapped complement.
-  erw [restrictOpenHom_comp, restrictOpenHom_comp, restrictOpenHom_map,
-    restrictOpenHom_map, restrictOpenHom_pullbackOpenHom]
-  -- Collect the three comparison arrows under the open pullback. The iterated
-  -- pullback objects here are also the objects of the composite functors.
-  erw [Category.assoc (pullbackOpenHom _ _ _ ≫ _) _ _,
-    Category.assoc (pullbackOpenHom _ _ _) _ _,
-    ← Functor.map_comp, ← Functor.map_comp]
-  -- Paste the equivariance squares before restricting. Their source and target
-  -- are the reduced sheaves of the iterated and composite pullbacks.
-  erw [pullbackCompIsoOfCommSq_vert_comp_inv_app (CommSq.mk hq.symm) (CommSq.mk hp.symm),
-    Functor.map_comp, ← Category.assoc (pullbackOpenHom _ _ _) _ _]
-  -- Compose the base maps. The restriction uses the composite-comap open on
-  -- the left, transported from the twice-comapped open by the enlargement.
-  erw [pullbackOpenHom_comp_base,
-    Category.assoc ((FiniteLocallyFreeSheaf.pullback _).map _) _ _]
-
 /-- The comparison between two successive pullbacks and pullback along their composite. -/
 @[expose] def HomRep.pullbackComp (E : Meromorphic 𝒟) :
     HomRep ((Meromorphic.pullback q hq dq).obj ((Meromorphic.pullback p hp dp).obj E))
       ((Meromorphic.pullback (q ≫ p) ((CommSq.mk hq.symm).vert_comp
         (CommSq.mk hp.symm)).w.symm (PoleClass.comap_comp_mem p q dp dq)).obj E) :=
   ofEnlarged (by simp [Scheme.IdealSheafData.comap_comp])
-    (homMk ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.conn.sheaf)
-      (pullbackComp_hom_app_horizontal p q hp hq dp dq E))
+    ((RelativeDifferenceConnection.pullbackComp p q hp hq E.pole).hom.app E.conn)
 
 @[simp] lemma HomRep.pullbackComp_bound (E : Meromorphic 𝒟) :
     (pullbackComp p q hp hq dp dq E).bound = E.pole.comap (q ≫ p) := (rfl)
@@ -1041,7 +999,10 @@ lemma pullbackComp_hom_app_horizontal (E : Meromorphic 𝒟) :
 @[simp] lemma HomRep.pullbackComp_hom (E : Meromorphic 𝒟) :
     (pullbackComp p q hp hq dp dq E).hom =
       (FiniteLocallyFreeSheaf.pullback (ι (E.pole.comap (q ≫ p)).support.compl)).map
-        ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.conn.sheaf) := (rfl)
+        ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.conn.sheaf) := by
+  exact congrArg (fun g ↦ (FiniteLocallyFreeSheaf.pullback
+    (ι (E.pole.comap (q ≫ p)).support.compl)).map g)
+      (RelativeDifferenceConnection.pullbackComp_hom_app_hom_hom p q hp hq E.pole E.conn)
 
 instance (E : Meromorphic 𝒟) : IsIso (HomRep.pullbackComp p q hp hq dp dq E).hom := by
   rw [HomRep.pullbackComp_hom]
@@ -1056,27 +1017,17 @@ def pullbackComp : pullback p hp dp ⋙ pullback q hq dq ≅
   NatIso.ofComponents (fun E ↦ isoOfRep (HomRep.pullbackComp p q hp hq dp dq E))
     fun {E F} f ↦ by
       obtain ⟨r, rfl⟩ := mkHom_surjective f
-      -- Compare representatives over the common bound obtained by pulling back along q ≫ p.
-      change mkHom (((r.pullback p hp dp).pullback q hq dq).comp
-        (HomRep.pullbackComp p q hp hq dp dq F)) =
-        mkHom ((HomRep.pullbackComp p q hp hq dp dq E).comp
-          (r.pullback (q ≫ p) ((CommSq.mk hq.symm).vert_comp (CommSq.mk hp.symm)).w.symm
-            (PoleClass.comap_comp_mem p q dp dq)))
-      refine (mkHom_eq_iff _ _).mpr ((HomRep.rel_iff_exists _ _).mpr ?_)
-      refine ⟨r.bound.comap (q ≫ p), PoleClass.comap_comp_mem p q dp dq r.bound_mem, ?_, ?_, ?_⟩
-      · refine HomRep.le_compl_support_comp _ _ ?_ ?_
-        · rw [HomRep.pullback_bound, HomRep.pullback_bound, ← Scheme.IdealSheafData.comap_comp]
-        · rw [HomRep.pullbackComp_bound]
-          exact Scheme.IdealSheafData.compl_support_comap_mono r.le_tgt _
-      · refine HomRep.le_compl_support_comp _ _ ?_ ?_
-        · rw [HomRep.pullbackComp_bound]
-          exact Scheme.IdealSheafData.compl_support_comap_mono r.le_src _
-        · rw [HomRep.pullback_bound]
-      -- The functor objects and the corresponding representatives agree by reduction.
-      erw [HomRep.restrictOpenHom_comp_hom, HomRep.restrictOpenHom_comp_hom]
-      dsimp only [HomRep.pullback]
-      erw [HomRep.pullbackComp_hom, HomRep.pullbackComp_hom,
-        restrictOpenHom_map, restrictOpenHom_map, restrictOpenHom_pullbackOpenHom,
+      refine mkHom_comp_eq_mkHom_comp_of_restrict
+        ((r.pullback p hp dp).pullback q hq dq) (HomRep.pullbackComp p q hp hq dp dq F)
+        (HomRep.pullbackComp p q hp hq dp dq E)
+        (r.pullback (q ≫ p) ((CommSq.mk hq.symm).vert_comp (CommSq.mk hp.symm)).w.symm
+          (PoleClass.comap_comp_mem p q dp dq))
+        (PoleClass.comap_comp_mem p q dp dq r.bound_mem) ?_
+        (Scheme.IdealSheafData.compl_support_comap_mono r.le_tgt _)
+        (Scheme.IdealSheafData.compl_support_comap_mono r.le_src _) le_rfl ?_
+      · rw [HomRep.pullback_bound, HomRep.pullback_bound, ← Scheme.IdealSheafData.comap_comp]
+      simp only [HomRep.pullback_hom, HomRep.pullbackComp_hom]
+      erw [restrictOpenHom_map, restrictOpenHom_map, restrictOpenHom_pullbackOpenHom,
         restrictOpenHom_rfl, pullbackOpenHom_comp_base]
       -- Only the witnesses of the inclusion of pole complements differ.
       exact Eq.refl _

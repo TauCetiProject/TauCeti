@@ -20,7 +20,7 @@ compatible in the following ways.
   equivalence of categories. This applies in particular to thickening a pole divisor,
   since positive powers of an ideal sheaf have the same support.
 * `enlargePullbackIso` commutes divisor enlargement with equivariant pullback.
-* `pullbackCongr` and `pullbackId` give the congruence and identity comparisons for equivariant
+* `pullbackCongr`, `pullbackId` and `pullbackComp` compare congruent, identity and composite
   pullback.
 
 ## References
@@ -392,6 +392,79 @@ def pullbackId {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealSheafData)
   exact isoMk_inv_hom_hom _ _
 
 end PullbackCoherence
+
+section Composition
+
+open FiniteLocallyFreeSheaf
+open Scheme.Opens (ι)
+
+variable {X X' X'' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} {σ'' : X'' ⟶ X''}
+  (p : X' ⟶ X) (q : X'' ⟶ X') (hp : p ≫ σ = σ' ≫ p) (hq : q ≫ σ' = σ'' ≫ q)
+  (I : X.IdealSheafData)
+
+private lemma pullbackComp_horizontal (E : RelativeDifferenceConnection σ I) :
+    let A := (RelativeDifferenceConnection.pullback q hq _).obj
+      ((RelativeDifferenceConnection.pullback p hp I).obj E)
+    let B := (RelativeDifferenceConnection.pullback (q ≫ p)
+      ((CommSq.mk hq.symm).vert_comp (CommSq.mk hp.symm)).w.symm I).obj E
+    let U := FiniteLocallyFreeSheaf.pullback (ι (I.comap (q ≫ p)).support.compl)
+    let f := (FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.sheaf
+    ((enlarge (I := (I.comap p).comap q) (I' := I.comap (q ≫ p)) σ''
+        (by rw [Scheme.IdealSheafData.comap_comp])).obj A).iso.hom ≫
+        U.map ((FiniteLocallyFreeSheaf.pullback σ'').map f) = U.map f ≫ B.iso.hom := by
+  dsimp only
+  dsimp only [RelativeDifferenceConnection.enlarge,
+    RelativeDifferenceConnection.pullback, mk_sheaf]
+  simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
+  -- The enlarged source has the sheaf of the iterated pullback by `enlarge_obj_sheaf`.
+  erw [enlargeIso_hom_eq_restrictOpenHom]
+  simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
+  -- Pull back the inner open morphism and its comparison separately. The sheaf
+  -- projections of the intermediate connection reduce by `pullback_obj_sheaf`.
+  erw [pullbackOpenHom_comp, pullbackOpenHom_map]
+  -- Push restriction through pullback and composition, using the same reduced
+  -- sheaves at the twice-comapped complement.
+  erw [restrictOpenHom_comp, restrictOpenHom_comp, restrictOpenHom_map,
+    restrictOpenHom_map, restrictOpenHom_pullbackOpenHom]
+  -- Collect the three comparison arrows under the open pullback. The iterated
+  -- pullback objects here are also the objects of the composite functors.
+  erw [Category.assoc (pullbackOpenHom _ _ _ ≫ _) _ _,
+    Category.assoc (pullbackOpenHom _ _ _) _ _,
+    ← Functor.map_comp, ← Functor.map_comp]
+  -- Paste the equivariance squares before restricting. Their source and target
+  -- are the reduced sheaves of the iterated and composite pullbacks.
+  erw [pullbackCompIsoOfCommSq_vert_comp_inv_app (CommSq.mk hq.symm) (CommSq.mk hp.symm),
+    Functor.map_comp, ← Category.assoc (pullbackOpenHom _ _ _) _ _]
+  -- Compose the base maps. The restriction uses the composite-comap open on
+  -- the left, transported from the twice-comapped open by the enlargement.
+  erw [pullbackOpenHom_comp_base,
+    Category.assoc ((FiniteLocallyFreeSheaf.pullback _).map _) _ _]
+
+/-- Two equivariant pullbacks identify naturally with pullback along the composite. -/
+def pullbackComp :
+    RelativeDifferenceConnection.pullback p hp I ⋙
+      RelativeDifferenceConnection.pullback q hq _ ⋙
+        enlarge σ'' (by rw [Scheme.IdealSheafData.comap_comp]) ≅
+    RelativeDifferenceConnection.pullback (q ≫ p)
+      ((CommSq.mk hq.symm).vert_comp (CommSq.mk hp.symm)).w.symm I :=
+  NatIso.ofComponents (fun E ↦ isoMk ((FiniteLocallyFreeSheaf.pullbackComp q p).app E.sheaf)
+    (pullbackComp_horizontal p q hp hq I E)) fun f ↦
+      comp_isoMk_hom _ _ _ _ _ _
+        ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.naturality f.hom.hom)
+
+@[simp] lemma pullbackComp_hom_app_hom_hom (E : RelativeDifferenceConnection σ I) :
+    ((RelativeDifferenceConnection.pullbackComp p q hp hq I).hom.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E.sheaf := by
+  dsimp only [pullbackComp, NatIso.ofComponents_hom_app]
+  exact isoMk_hom_hom_hom _ _
+
+@[simp] lemma pullbackComp_inv_app_hom_hom (E : RelativeDifferenceConnection σ I) :
+    ((RelativeDifferenceConnection.pullbackComp p q hp hq I).inv.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackComp q p).inv.app E.sheaf := by
+  dsimp only [pullbackComp, NatIso.ofComponents_inv_app]
+  exact isoMk_inv_hom_hom _ _
+
+end Composition
 
 end
 
