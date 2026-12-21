@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.ExternalProductBlock
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.HermitianDilation.Core
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.HermitianDilation
 import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
 import TauCeti.Topology.Algebra.Module.LinearPMap.Conj
 
