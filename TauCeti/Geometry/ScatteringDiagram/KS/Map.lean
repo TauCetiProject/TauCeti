@@ -179,6 +179,7 @@ theorem isConsistent_map {D : KSComplex s d ℒ C k} (hD : D.toFiniteWallDiagram
   exact hD.mapLabels _
 
 /-- Coefficient change commutes with transport in a consistent finite KS complex. -/
+@[simp↓]
 theorem transport_map_of_isConsistent {D : KSComplex s d ℒ C k}
     (hD : D.toFiniteWallDiagram.IsConsistent) (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ)
     (x y : WallComplement (fun P : C.walls => (P : Set V))) :
