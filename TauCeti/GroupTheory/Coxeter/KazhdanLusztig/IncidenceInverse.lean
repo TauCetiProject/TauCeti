@@ -245,8 +245,7 @@ theorem pIncidenceInverse_eq_sum_strictChains (u v : W) :
   exact geometricInverse_neg_sub_one_apply_eq_sum_strictChains _ cs.pPolynomial_self _ u v
 
 /-- Along a strict Bruhat chain with `m` steps from `a` to `b`, the product of the KL
-polynomials of the steps satisfies `2 deg + m ≤ ℓ(b) - ℓ(a)`. The product may vanish only
-through its factors, and then its degree is zero. -/
+polynomials of the steps satisfies `2 deg + m ≤ ℓ(b) - ℓ(a)`. -/
 theorem two_mul_natDegree_prod_zipWith_pPolynomial_add_le {a b : W} {m : ℕ} {l : List W}
     (hl : letI := cs.bruhatPartialOrder
       letI := cs.bruhatLocallyFiniteOrder

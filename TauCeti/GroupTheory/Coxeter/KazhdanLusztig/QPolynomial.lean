@@ -212,9 +212,8 @@ theorem two_mul_natDegree_qPolynomial_lt {u v : W} (huv : cs.BruhatLE u v) (hne 
     _ = (l.zipWith cs.pPolynomial l.tail).prod.natDegree := by simp
     _ ≤ (cs.length v - cs.length u - 1) / 2 := by omega
 
-/-- Coefficients of an inverse KL polynomial at or above half the length difference vanish for
-distinct elements: on a strict Bruhat interval by the degree bound, and off Bruhat order because
-the polynomial is zero. -/
+/-- For distinct `u` and `v`, the coefficient of `q^k` in the inverse KL polynomial `Q u v`
+vanishes once `ℓ(v) - ℓ(u) ≤ 2k`; no Bruhat hypothesis is needed. -/
 theorem qPolynomial_coeff_eq_zero {u v : W} (hne : u ≠ v)
     {k : ℕ} (hk : cs.length v - cs.length u ≤ 2 * k) : (cs.qPolynomial u v).coeff k = 0 := by
   by_cases huv : cs.BruhatLE u v

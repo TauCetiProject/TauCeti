@@ -204,9 +204,9 @@ theorem pow_apply_eq_sum_strictChains (f : IncidenceAlgebra R α) (hf : ∀ a, f
         ((head?_eq_of_mem_strictChains hl₁).symm.trans (head?_eq_of_mem_strictChains hl₂))
 
 /-- *Alternating strict-chain formula* for a finite geometric inverse: for an incidence
-function `g` with unit diagonal, the geometric inverse of `1 - (-(g - 1))`, that is of `g`, is
-the sum over the strict chains `a = a₀ < ⋯ < a_m = b` with at most `ρ b - ρ a` steps of
-`(-1)^m g(a₀, a₁) ⋯ g(a_{m-1}, a_m)`. -/
+function `g` with unit diagonal, the finite geometric series `(-(g - 1)).geometricInverse ρ`,
+which inverts `g` when `ρ` is strictly monotone, is the sum over the strict chains
+`a = a₀ < ⋯ < a_m = b` with at most `ρ b - ρ a` steps of `(-1)^m g(a₀, a₁) ⋯ g(a_{m-1}, a_m)`. -/
 theorem geometricInverse_neg_sub_one_apply_eq_sum_strictChains {R : Type*} [Ring R]
     (g : IncidenceAlgebra R α) (hg : ∀ a, g a a = 1) (ρ : α → ℕ) (a b : α) :
     (-(g - 1)).geometricInverse ρ a b =
