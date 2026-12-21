@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.PermutationOrbit
 public import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.Superadditive
 
 /-!
@@ -48,9 +49,7 @@ theorem append_eigenvalues_mem_convexHull_eigenvalues_add (hG : G.IsPositive) (h
     refine prefixSum_le_of_sum_max_sub_le hpad.antitone_right hpad.nonneg_right ?_ k
     intro t ht
     have hφ : ConvexOn ℝ (Set.Ici 0) (fun x : ℝ ↦ max (x - t) 0) :=
-      ((convexOn_id (convex_Ici (0 : ℝ))).add_const (-t)).sup
-        (convexOn_const 0 (convex_Ici (0 : ℝ))) |>.congr
-          (fun x _ ↦ by simp only [Pi.sup_apply, Pi.add_apply, id_eq, sub_eq_add_neg])
+      TauCeti.convexOn_max_sub_zero (convex_Ici 0) t
     have ht₀ : max (0 - t) 0 = 0 := max_eq_right (sub_nonpos.mpr ht)
     have hsum :=
       hG.sum_map_eigenvalues_add_sum_map_eigenvalues_le_sum_map_eigenvalues_add hH hn hφ ht₀.le

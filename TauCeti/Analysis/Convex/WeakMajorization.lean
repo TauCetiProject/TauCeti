@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
 # Weak majorization
@@ -170,8 +171,7 @@ theorem weaklyMajorizes_iff_forall_monotone_convexOn (x y : ι → ℝ) :
     refine (weaklyMajorizes_iff_forall_sum_max_sub_le x y).2 fun c ↦
       h (fun t ↦ max (t - c) 0) ?_ ?_
     · exact fun s t hst ↦ max_le_max (sub_le_sub_right hst c) le_rfl
-    · exact ((convexOn_id convex_univ).sub (concaveOn_const c convex_univ)).sup
-        (convexOn_const 0 convex_univ)
+    · exact convexOn_max_sub_zero convex_univ c
 
 /-! ### Doubly substochastic matrices -/
 
