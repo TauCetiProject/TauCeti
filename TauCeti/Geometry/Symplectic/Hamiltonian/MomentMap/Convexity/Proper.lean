@@ -12,10 +12,10 @@ import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 # Convexity of moment maps of proper torus actions
 
 Let a commutative Lie group `G`, such as a torus, act smoothly and properly on a finite-dimensional
-Hausdorff symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment map
-`μ : M → 𝔤*`. Neither `G` nor `M` need be compact. This file proves the convexity theorem for such
-actions, for moment maps that are proper into a convex open set, together with the connectedness
-of the fibres of `μ`.
+Hausdorff symplectic manifold `(M, σ)` without boundary, preserving `σ`, with equivariant moment
+map `μ : M → 𝔤*`. Neither `G` nor `M` need be compact. This file proves the convexity theorem for
+such actions, for equivariant moment maps that are proper into a convex open set, together with the
+connectedness of the fibres of `μ`.
 
 Every point `x` of `M` lies in a convexity chart of `μ`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_isConvexChart_of_properSMul`). The stabilizer
@@ -25,16 +25,17 @@ With these, the local model of `μ` in weight coordinates near the orbit of `x`
 (`TauCeti.CotangentBundle.exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative`)
 gives the convexity chart. By the local-to-global principle
 (`TauCeti.IsProperMap.convex_range_of_codRestrict_of_isConvexChart`), a moment map proper into a
-convex open set then has convex image and connected fibres on a preconnected `M`. These extend
+convex open set then has convex image and connected fibres on a preconnected `M`. For equivariant
+moment maps, these extend
 `TauCeti.SmoothTwoForm.IsMomentMap.convex_range_toContinuousLinearMap_of_codRestrict` from compact
-groups to proper actions.
+groups to proper actions; that theorem needs only a moment map, not an equivariant one.
 
 ## Main results
 
 The following declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
-* `exists_isConvexChart_of_properSMul`: every point lies in a convexity chart of a moment map of a
-  proper action of a commutative Lie group.
+* `exists_isConvexChart_of_properSMul`: every point lies in a convexity chart of an equivariant
+  moment map of a proper action of a commutative Lie group.
 * `convex_range_toContinuousLinearMap_of_codRestrict_of_properSMul`,
   `isPreconnected_preimage_singleton_toContinuousLinearMap_of_codRestrict_of_properSMul`: such a
   moment map, proper into a convex open set, has convex image and connected fibres.
