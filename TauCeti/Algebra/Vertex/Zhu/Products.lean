@@ -50,11 +50,14 @@ particular compatible with transport along linear equivalences.
 * `TauCeti.VertexOperatorAlgebraAxioms.zhuCircle_vacuum_right`: `u ∘ 1 = (L(-1) + L(0)) u`, so
   `(L(-1) + L(0)) u ∈ O(V)`.
 * `TauCeti.FormalVertexAxioms.Hom.map_zhuResidueProduct`,
-  `TauCeti.FormalVertexAxioms.Hom.map_zhuStar`, `TauCeti.FormalVertexAxioms.Hom.map_zhuCircle`
-  and `TauCeti.FormalVertexAxioms.Hom.map_zhuCircleSpan_of_surjective`: naturality.
+  `TauCeti.FormalVertexAxioms.Hom.map_zhuStar`, `TauCeti.FormalVertexAxioms.Hom.map_zhuCircle`,
+  `TauCeti.FormalVertexAxioms.Hom.map_zhuCircleSpan_of_surjective` and
+  `TauCeti.FormalVertexAxioms.Hom.map_zhuDerivativeSpan_of_surjective`: naturality.
 * `TauCeti.VertexOperatorAlgebraAxioms.transport_zhuStar`,
-  `TauCeti.VertexOperatorAlgebraAxioms.transport_zhuCircle` and
-  `TauCeti.VertexOperatorAlgebraAxioms.transport_zhuCircleSpan`: compatibility with transport.
+  `TauCeti.VertexOperatorAlgebraAxioms.transport_zhuCircle`,
+  `TauCeti.VertexOperatorAlgebraAxioms.transport_zhuCircleSpan` and
+  `TauCeti.VertexOperatorAlgebraAxioms.transport_zhuDerivativeSpan`: compatibility with
+  transport.
 
 ## References
 
@@ -90,8 +93,8 @@ def zhuResidueProduct (n : ℤ) (k : ℕ) : V →ₗ[K] V →ₗ[K] V :=
 theorem zhuResidueProduct_apply_of_mem (n : ℤ) (k : ℕ) {d : ℤ} {u : V} (hu : u ∈ A.grading d)
     (v : V) : A.zhuResidueProduct n k u v = zhuResidue (d + n) k (A.field u) v := by
   let _ := A.isInternal_grading.chooseDecomposition
-  rw [zhuResidueProduct, DirectSum.homogeneousExtend_of_mem A.grading _ hu]
-  rfl
+  rw [zhuResidueProduct, DirectSum.homogeneousExtend_of_mem A.grading _ hu, LinearMap.comp_apply,
+    LinearMap.comp_apply, Submodule.subtype_apply]
 
 /-- On a homogeneous state `u ∈ V_d` with `d + n = m ≥ 0`, the residue product is the finite
 binomial sum `∑_{i ≤ m} (m choose i) u₍ᵢ₋ₖ₎ v`. -/
@@ -111,27 +114,35 @@ linearly in `u` along the grading. -/
 def zhuCircle : V →ₗ[K] V →ₗ[K] V :=
   A.zhuResidueProduct 0 2
 
+/-- Zhu's product is the residue product with shift `0` and pole order `1`. -/
+theorem zhuStar_eq_zhuResidueProduct : A.zhuStar = A.zhuResidueProduct 0 1 := (rfl)
+
+/-- Zhu's circle product is the residue product with shift `0` and pole order `2`. -/
+theorem zhuCircle_eq_zhuResidueProduct : A.zhuCircle = A.zhuResidueProduct 0 2 := (rfl)
+
 /-- On a homogeneous state `u ∈ V_d`, `u * v = ∑_{i ∈ ℕ} (d choose i) u₍ᵢ₋₁₎ v`. -/
 theorem zhuStar_apply_of_mem {d : ℤ} {u : V} (hu : u ∈ A.grading d) (v : V) :
     A.zhuStar u v = zhuResidue d 1 (A.field u) v := by
-  rw [zhuStar, A.zhuResidueProduct_apply_of_mem 0 1 hu, add_zero]
+  rw [zhuStar_eq_zhuResidueProduct, A.zhuResidueProduct_apply_of_mem 0 1 hu, add_zero]
 
 /-- On a homogeneous state `u ∈ V_d`, `u ∘ v = ∑_{i ∈ ℕ} (d choose i) u₍ᵢ₋₂₎ v`. -/
 theorem zhuCircle_apply_of_mem {d : ℤ} {u : V} (hu : u ∈ A.grading d) (v : V) :
     A.zhuCircle u v = zhuResidue d 2 (A.field u) v := by
-  rw [zhuCircle, A.zhuResidueProduct_apply_of_mem 0 2 hu, add_zero]
+  rw [zhuCircle_eq_zhuResidueProduct, A.zhuResidueProduct_apply_of_mem 0 2 hu, add_zero]
 
 /-- For a state `u ∈ V_n` of nonnegative weight, `u * v = ∑_{i ≤ n} (n choose i) u₍ᵢ₋₁₎ v`. -/
 theorem zhuStar_apply_of_mem_natCast {n : ℕ} {u : V} (hu : u ∈ A.grading n) (v : V) :
     A.zhuStar u v =
       ∑ i ∈ Finset.range (n + 1), n.choose i • ((A.field u)[[(i : ℤ) - 1]]) v := by
-  rw [zhuStar, A.zhuResidueProduct_apply_of_mem_natCast 1 hu (add_zero _), Nat.cast_one]
+  rw [zhuStar_eq_zhuResidueProduct, A.zhuResidueProduct_apply_of_mem_natCast 1 hu (add_zero _),
+    Nat.cast_one]
 
 /-- For a state `u ∈ V_n` of nonnegative weight, `u ∘ v = ∑_{i ≤ n} (n choose i) u₍ᵢ₋₂₎ v`. -/
 theorem zhuCircle_apply_of_mem_natCast {n : ℕ} {u : V} (hu : u ∈ A.grading n) (v : V) :
     A.zhuCircle u v =
       ∑ i ∈ Finset.range (n + 1), n.choose i • ((A.field u)[[(i : ℤ) - 2]]) v := by
-  rw [zhuCircle, A.zhuResidueProduct_apply_of_mem_natCast 2 hu (add_zero _), Nat.cast_ofNat]
+  rw [zhuCircle_eq_zhuResidueProduct, A.zhuResidueProduct_apply_of_mem_natCast 2 hu (add_zero _),
+    Nat.cast_ofNat]
 
 /-! ### The vacuum -/
 
@@ -201,8 +212,7 @@ def zhuCircleSpan : Submodule K V :=
 theorem zhuCircleSpan_eq_span :
     A.zhuCircleSpan = Submodule.span K (Set.range fun p : V × V ↦ A.zhuCircle p.1 p.2) := by
   rw [zhuCircleSpan, Submodule.map₂_eq_span_image2, Submodule.top_coe, ← Set.image_uncurry_prod,
-    Set.univ_prod_univ, Set.image_univ]
-  rfl
+    Set.univ_prod_univ, Set.image_univ, Function.uncurry_def]
 
 /-- Every circle product lies in `O(V)`. -/
 @[simp]
@@ -279,6 +289,12 @@ theorem map_zhuCircle (hf : ∀ d u, u ∈ A.grading d → f u ∈ B.grading d) 
     f (A.zhuCircle u v) = B.zhuCircle (f u) (f v) :=
   f.map_zhuResidueProduct hf 0 2 u v
 
+/-- A grading-preserving morphism of vertex algebras intertwines Zhu's products, as an equality
+of bilinear maps. -/
+theorem zhuStar_compr₂ (hf : ∀ d u, u ∈ A.grading d → f u ∈ B.grading d) :
+    A.zhuStar.compr₂ (f : V →ₗ[K] W) = B.zhuStar.compl₁₂ f f :=
+  f.zhuResidueProduct_compr₂ hf 0 1
+
 /-- A grading-preserving morphism of vertex algebras intertwines the circle products, as an
 equality of bilinear maps. -/
 theorem zhuCircle_compr₂ (hf : ∀ d u, u ∈ A.grading d → f u ∈ B.grading d) :
@@ -306,6 +322,19 @@ theorem map_zhuCircleSpan_of_surjective (hf : ∀ d u, u ∈ A.grading d → f u
     A.zhuCircleSpan.map (f : V →ₗ[K] W) = B.zhuCircleSpan := by
   rw [f.map_zhuCircleSpan_eq hf, Submodule.map_top, LinearMap.range_eq_top.mpr hs,
     VertexOperatorAlgebraAxioms.zhuCircleSpan]
+
+/-- A grading-preserving morphism of vertex algebras maps `O_D(V)` into `O_D(W)`. -/
+theorem map_zhuDerivativeSpan_le (hf : ∀ d u, u ∈ A.grading d → f u ∈ B.grading d) :
+    A.zhuDerivativeSpan.map (f : V →ₗ[K] W) ≤ B.zhuDerivativeSpan := by
+  rw [A.zhuDerivativeSpan_eq_zhuCircleSpan, B.zhuDerivativeSpan_eq_zhuCircleSpan]
+  exact f.map_zhuCircleSpan_le hf
+
+/-- A surjective grading-preserving morphism of vertex algebras maps `O_D(V)` onto `O_D(W)`. -/
+theorem map_zhuDerivativeSpan_of_surjective (hf : ∀ d u, u ∈ A.grading d → f u ∈ B.grading d)
+    (hs : Function.Surjective f) :
+    A.zhuDerivativeSpan.map (f : V →ₗ[K] W) = B.zhuDerivativeSpan := by
+  rw [A.zhuDerivativeSpan_eq_zhuCircleSpan, B.zhuDerivativeSpan_eq_zhuCircleSpan]
+  exact f.map_zhuCircleSpan_of_surjective hf hs
 
 end FormalVertexAxioms.Hom
 
@@ -354,6 +383,13 @@ theorem transport_zhuCircleSpan :
   obtain ⟨φ, hφe, hφ⟩ := A.exists_hom_transport e
   have h : (e : V →ₗ[K] W) = φ := LinearMap.ext fun u ↦ congrFun hφe.symm u
   rw [h, φ.map_zhuCircleSpan_of_surjective hφ (hφe ▸ e.surjective)]
+
+/-- The derivative span of the transport is the image of `O_D(V)`. -/
+@[simp]
+theorem transport_zhuDerivativeSpan :
+    (A.transport e).zhuDerivativeSpan = A.zhuDerivativeSpan.map (e : V →ₗ[K] W) := by
+  rw [zhuDerivativeSpan_eq_zhuCircleSpan, zhuDerivativeSpan_eq_zhuCircleSpan,
+    transport_zhuCircleSpan]
 
 end VertexOperatorAlgebraAxioms
 

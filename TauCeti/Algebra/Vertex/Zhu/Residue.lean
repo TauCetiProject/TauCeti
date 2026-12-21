@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Hom
 public import Mathlib.RingTheory.Binomial
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -60,22 +61,12 @@ namespace VertexOperator
 variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [AddCommGroup W]
   [Module R W]
 
-/-- The terms of the binomial residue sum vanish from any cutoff of the field on the vector,
-shifted by the pole order. -/
-private theorem support_choose_smul_subset (w : ℤ) (k : ℕ) {Y : VertexOperator R V} {v : V}
-    {N : ℕ} (hN : ∀ n : ℤ, (N : ℤ) ≤ n → (Y[[n]]) v = 0) :
-    Function.support (fun i : ℕ ↦ Ring.choose w i • (Y[[(i : ℤ) - k]]) v) ⊆
-      Finset.range (N + k) := by
-  intro i hi
-  rw [Finset.coe_range, Set.mem_Iio]
-  by_contra h
-  exact hi (by simp only [hN _ (by omega : (N : ℤ) ≤ (i : ℤ) - k), smul_zero])
-
 /-- The terms of the binomial residue sum have finite support, by lower truncation. -/
 private theorem hasFiniteSupport_choose_smul (w : ℤ) (k : ℕ) (Y : VertexOperator R V) (v : V) :
     (fun i : ℕ ↦ Ring.choose w i • (Y[[(i : ℤ) - k]]) v).HasFiniteSupport :=
-  have ⟨_, hN⟩ := Y.exists_forall_ncoeff_apply_eq_zero v
-  (Finset.range _).finite_toSet.subset (support_choose_smul_subset w k hN)
+  have ⟨N, hN⟩ := Y.exists_forall_ncoeff_apply_eq_zero v
+  TauCeti.hasFiniteSupport_of_forall_eq_zero (N + k) fun i hi ↦ by
+    simp [hN ((i : ℤ) - k) (by omega)]
 
 /-- Zhu's residue `Res_z ((1 + z)^w Y(z) v / z^k) = ∑_{i ∈ ℕ} (w choose i) Y₍ᵢ₋ₖ₎ v`, bilinear in
 the field `Y` and the vector `v`. The sum is finite by lower truncation of `Y(z) v`. -/
@@ -105,20 +96,15 @@ theorem zhuResidue_apply (w : ℤ) (k : ℕ) (Y : VertexOperator R V) (v : V) :
 theorem zhuResidue_eq_sum_range {w : ℤ} {k : ℕ} {Y : VertexOperator R V} {v : V} {N M : ℕ}
     (hN : ∀ n : ℤ, (N : ℤ) ≤ n → (Y[[n]]) v = 0) (hM : N + k ≤ M) :
     zhuResidue w k Y v = ∑ i ∈ Finset.range M, Ring.choose w i • (Y[[(i : ℤ) - k]]) v :=
-  finsum_eq_sum_of_support_subset _ <| (support_choose_smul_subset w k hN).trans <|
-    Finset.coe_subset.mpr (Finset.range_subset_range.mpr hM)
+  TauCeti.finsum_eq_sum_range_of_forall_eq_zero fun i hi ↦ by simp [hN ((i : ℤ) - k) (by omega)]
 
 /-- For a natural exponent `n`, Zhu's residue is the finite binomial sum over `i ≤ n`. -/
 theorem zhuResidue_natCast (n k : ℕ) (Y : VertexOperator R V) (v : V) :
     zhuResidue n k Y v = ∑ i ∈ Finset.range (n + 1), n.choose i • (Y[[(i : ℤ) - k]]) v := by
-  rw [zhuResidue_apply, finsum_eq_sum_of_support_subset]
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Ring.choose_natCast, natCast_zsmul]
-  · intro i hi
-    rw [Finset.coe_range, Set.mem_Iio]
-    by_contra h
-    exact hi (by simp only [Ring.choose_natCast, Nat.choose_eq_zero_of_lt (by omega : n < i),
-      Nat.cast_zero, zero_smul])
+  rw [zhuResidue_apply, TauCeti.finsum_eq_sum_range_of_forall_eq_zero (K := n + 1) (fun i hi ↦ by
+    simp [Ring.choose_natCast, Nat.choose_eq_zero_of_lt (by omega : n < i)])]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Ring.choose_natCast, natCast_zsmul]
 
 /-- The residues of the identity field: `Res_z ((1 + z)^w v / z^{k+1}) = (w choose k) v`. -/
 theorem zhuResidue_idField_succ (w : ℤ) (k : ℕ) (v : V) :
