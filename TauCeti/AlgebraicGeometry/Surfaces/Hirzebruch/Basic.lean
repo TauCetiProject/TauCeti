@@ -54,26 +54,13 @@ variable (R : Type u) [CommRing R] (n : ℕ)
 local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)
 /-- The rank-two vector bundle `𝒪(0) ⊕ 𝒪(n)` on `ℙ¹_R` whose projective bundle is the
 Hirzebruch surface `F_n`. -/
-def bundle : FiniteLocallyFreeSheaf.FixedRank (projectiveLine R) 2 :=
+abbrev bundle : FiniteLocallyFreeSheaf.FixedRank (projectiveLine R) 2 :=
   projectiveLine.split R 0 n
 
 /-- The Hirzebruch bundle is the direct sum of the two indicated twisting sheaves. -/
 theorem bundle_def :
     bundle R n = projectiveLine.split R 0 n :=
   (rfl)
-
-/-- The isomorphism identifying the underlying sheaf of `bundle R n` with the direct sum
-`𝒪(0) ⊞ 𝒪(n)` on `ℙ¹_R`. -/
-def bundleObjIso :
-    (bundle R n).obj.obj ≅ Proj.twistingSheaf 𝒜 0 ⊞ Proj.twistingSheaf 𝒜 (n : ℤ) :=
-  projectiveLine.splitObjIso R 0 n
-
-/-- The coordinate comparison specializes the split comparison to twists zero and `n`. -/
-theorem bundleObjIso_eq :
-    bundleObjIso R n =
-      eqToIso (congrArg (fun E : FiniteLocallyFreeSheaf.FixedRank (projectiveLine R) 2 ↦
-        E.obj.obj) (bundle_def R n)) ≪≫ projectiveLine.splitObjIso R 0 n := by
-  exact (Iso.refl_trans (projectiveLine.splitObjIso R 0 n)).symm
 
 end TauCeti.AlgebraicGeometry.hirzebruchSurface
 
@@ -188,18 +175,20 @@ theorem negativeSectionClass_def :
 /-- The first projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(0)` on `ℙ¹_R`, defining the zero section `σ₀`. -/
 def zeroQuotient :
     (bundle R n).obj.obj ⟶ (ℒ 0).obj :=
-  (bundleObjIso R n).hom ≫ biprod.fst
+  (projectiveLine.splitObjIso R 0 n).hom ≫ biprod.fst
 
 /-- The second projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(n)` on `ℙ¹_R`, defining the infinity section `σ_∞`. -/
 def infinityQuotient :
     (bundle R n).obj.obj ⟶ (ℒ (n : ℤ)).obj :=
-  (bundleObjIso R n).hom ≫ biprod.snd
+  (projectiveLine.splitObjIso R 0 n).hom ≫ biprod.snd
 
 /-- In direct sum coordinates, the zero section quotient is the first projection. -/
-theorem zeroQuotient_def : zeroQuotient R n = (bundleObjIso R n).hom ≫ biprod.fst := (rfl)
+theorem zeroQuotient_def : zeroQuotient R n =
+    (projectiveLine.splitObjIso R 0 n).hom ≫ biprod.fst := (rfl)
 
 /-- In direct sum coordinates, the infinity section quotient is the second projection. -/
-theorem infinityQuotient_def : infinityQuotient R n = (bundleObjIso R n).hom ≫ biprod.snd := (rfl)
+theorem infinityQuotient_def : infinityQuotient R n =
+    (projectiveLine.splitObjIso R 0 n).hom ≫ biprod.snd := (rfl)
 
 instance epi_zeroQuotient : Epi (zeroQuotient R n) := by
   rw [zeroQuotient_def]
@@ -334,10 +323,10 @@ theorem pullback_infinitySection_twistingSheaf_one :
 theorem pullback_infinitySection_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (infinitySection R n)).obj
         (twistingSheaf R n m)) = projectiveLine.twistingSheafClass R (m * n) := by
-  rw [← LineBundleClass.pullback_mk, twistingSheaf_def,
-    projectiveBundle.lineBundleClass_twistingSheaf_eq_zpow,
-    LineBundleClass.pullback_zpow,
-    ← twistingSheaf_def, LineBundleClass.pullback_mk, pullback_infinitySection_twistingSheaf_one]
+  erw [infinitySection_def, twistingSheaf_def,
+    @projectiveBundle.pullback_sectionOfQuotient_twistingSheaf (projectiveLine R)
+      ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
+      (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n) m]
   simp only [projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ),
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n * m), mul_comm m, zpow_mul]
@@ -347,10 +336,10 @@ theorem pullback_infinitySection_twistingSheaf (m : ℤ) :
 theorem pullback_zeroSection_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (zeroSection R n)).obj
         (twistingSheaf R n m)) = projectiveLine.twistingSheafClass R 0 := by
-  rw [← LineBundleClass.pullback_mk, twistingSheaf_def,
-    projectiveBundle.lineBundleClass_twistingSheaf_eq_zpow,
-    LineBundleClass.pullback_zpow,
-    ← twistingSheaf_def, LineBundleClass.pullback_mk, pullback_zeroSection_twistingSheaf_one]
+  erw [zeroSection_def, twistingSheaf_def,
+    @projectiveBundle.pullback_sectionOfQuotient_twistingSheaf (projectiveLine R)
+      ((FiniteLocallyFreeSheaf.toQuasicoherent _).obj (bundle R n).obj)
+      (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n) m]
   simp only [projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0, zpow_zero, one_zpow]
 

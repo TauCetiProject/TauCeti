@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
-public import TauCeti.Algebra.Module.Equiv.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
 # Affine frames of vector bundles of fixed rank
@@ -17,7 +19,8 @@ every point `x` has arbitrarily small affine open neighbourhoods `U` on which th
 `Γ(X, U)`-module of sections `Γ(E, U)` has a basis indexed by `Fin r`, a *frame* of `E` over `U`.
 For finitely many such sheaves the frames can be chosen over a common neighbourhood. Such frames
 reduce sheaf-level constructions on vector bundles, such as determinants, to computations with free
-modules over the rings of sections.
+modules over the rings of sections. Over a local ring the rank at the closed point gives
+global coordinates via `Scheme.ΓSpecRingEquiv` for the projective bundle fibre comparison.
 
 ## Main declarations
 
@@ -26,6 +29,8 @@ modules over the rings of sections.
   each point;
 * `FiniteLocallyFreeSheaf.FixedRank.exists_isAffineOpen_basis_sections_pi`: the same
   simultaneously for a finite family of vector bundles.
+* `FiniteLocallyFreeSheaf.pullbackSectionsEquiv`: a choice of semilinear coordinates over
+  a local ring used by `projectiveBundle.fiberIso`.
 
 This file is adapted from `QPainleve.AlgebraicGeometry.VectorBundle.Affine` in
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache 2.0).
@@ -70,16 +75,6 @@ theorem exists_isAffineOpen_basis_sections {X : Scheme.{u}} {r : ℕ}
   obtain ⟨U, hU, hxU, hUW, hb⟩ := exists_isAffineOpen_basis_sections_pi (fun _ : Unit ↦ E) hx
   exact ⟨U, hU, hxU, hUW, hb ()⟩
 
-/-- A fixed-rank bundle admits a global frame if every point specializes to `x`. -/
-theorem nonempty_basis_sections_top_of_specializes {X : Scheme.{u}} {r : ℕ}
-    (E : FixedRank X r) {x : X} (hx : ∀ y : X, y ⤳ x) :
-    Nonempty (Module.Basis (Fin r) Γ(X, ⊤) Γ(E.obj.obj, ⊤)) := by
-  obtain ⟨U, _, hxU, _, hb⟩ :=
-    E.exists_isAffineOpen_basis_sections (W := ⊤) (x := x) trivial
-  have hU : U = ⊤ := top_unique fun y _ ↦ (hx y).mem_open U.isOpen hxU
-  subst U
-  exact hb
-
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank
 
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
@@ -89,44 +84,29 @@ open _root_.AlgebraicGeometry
 variable (k : Type u) [CommRing k] [IsLocalRing k] {X : Scheme.{u}} {r : ℕ}
   (E : FiniteLocallyFreeSheaf X)
 
-/-- Global functions on the spectrum identify with the coefficient ring. -/
-noncomputable abbrev specRingEquiv : Γ(Spec (.of k), ⊤) ≃+* k :=
-  (Scheme.ΓSpecIso (.of k)).commRingCatIsoToRingEquiv
-
-private lemma pullbackSectionsEquiv_pair (p : Spec (.of k) ⟶ X)
-    (hr : E.rank (p (IsLocalRing.closedPoint k)) = r) :
-    Nonempty (((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
-      ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj) ≃ₗ[Γ(Spec (.of k), ⊤)]
-      (Fin r → Γ(Spec (.of k), ⊤))) := by
-  let F := FiniteLocallyFreeSheaf.pullbackFixedRank p E (r := r) fun x ↦ by
-    exact (((IsLocalRing.specializes_closedPoint (R := k) x).map p.continuous).map
-      E.rank.continuous).eq.trans hr
-  obtain ⟨b⟩ := F.nonempty_basis_sections_top_of_specializes
-    (x := IsLocalRing.closedPoint k) (IsLocalRing.specializes_closedPoint (R := k))
-  have hF : F.obj.obj = ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj := by
-    dsimp only [F]
-    rw [FiniteLocallyFreeSheaf.pullbackFixedRank_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
-      QuasicoherentSheaf.pullback_obj_obj, toQuasicoherent_obj_obj]
-  rw [← hF]
-  exact ⟨b.equivFun⟩
-
-local instance :
-    RingHomInvPair (specRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)
-      ((specRingEquiv k).symm : k →+* Γ(Spec (.of k), ⊤)) :=
-  RingHomInvPair.of_ringEquiv (specRingEquiv k)
-
-local instance :
-    RingHomInvPair ((specRingEquiv k).symm : k →+* Γ(Spec (.of k), ⊤))
-      (specRingEquiv k : Γ(Spec (.of k), ⊤) →+* k) :=
-  RingHomInvPair.of_ringEquiv_symm (specRingEquiv k)
-
-/-- Semilinear coordinates on sections over a local-ring-valued point. -/
+/-- Noncanonical semilinear coordinates on sections over a local-ring-valued point,
+obtained by choosing a basis of the pullback. The rank is measured at the closed point. -/
 noncomputable def pullbackSectionsEquiv (p : Spec (.of k) ⟶ X)
     (hr : E.rank (p (IsLocalRing.closedPoint k)) = r) :
     ((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
       ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj) ≃ₛₗ[
-        (specRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)] (Fin r → k) :=
-  (pullbackSectionsEquiv_pair k E p hr).some.trans
-    (LinearEquiv.piCongrRightₛₗ fun _ : Fin r ↦ (specRingEquiv k).toSemilinearEquiv)
+        (Scheme.ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)] (Fin r → k) := by
+  let F := (FiniteLocallyFreeSheaf.pullback p).obj E
+  have := (finite_projective_moduleSpecΓ F).1
+  letI : Module.Free k (moduleSpecΓFunctor.obj F.obj) := free_moduleSpecΓ F
+  let b := Module.finBasisOfFinrankEq k (moduleSpecΓFunctor.obj F.obj)
+    ((finrank_moduleSpecΓ F _).trans ((rank_pullback_apply p E _).trans hr))
+  have hF : F.obj = ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj := by
+    rw [QuasicoherentSheaf.pullback_obj_obj, toQuasicoherent_obj_obj]
+    exact FiniteLocallyFreeSheaf.pullback_obj_obj p E
+  rw [← hF]
+  let e : Γ(F.obj, ⊤) ≃ₛₗ[(Scheme.ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)]
+      moduleSpecΓFunctor.obj F.obj :=
+    { F.obj.moduleSpecΓAddEquiv.symm with
+      map_smul' := fun a y ↦ by
+        have h := F.obj.moduleSpecΓAddEquiv_symm_smul ((Scheme.ΓSpecIso (.of k)).hom a) y
+        rw [← ConcreteCategory.comp_apply, Iso.hom_inv_id, ConcreteCategory.id_apply] at h
+        exact h }
+  exact e.trans b.equivFun
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

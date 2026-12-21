@@ -122,6 +122,26 @@ namespace AlgebraicGeometry.Scheme
 
 universe u
 
+section
+
+variable (k : Type u) [CommRing k]
+
+/-- Global functions on the spectrum identify with the coefficient ring. -/
+noncomputable abbrev ΓSpecRingEquiv : Γ(Spec (.of k), ⊤) ≃+* k :=
+  (Scheme.ΓSpecIso (.of k)).commRingCatIsoToRingEquiv
+
+instance :
+    RingHomInvPair (ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)
+      ((ΓSpecRingEquiv k).symm : k →+* Γ(Spec (.of k), ⊤)) :=
+  RingHomInvPair.of_ringEquiv (ΓSpecRingEquiv k)
+
+instance :
+    RingHomInvPair ((ΓSpecRingEquiv k).symm : k →+* Γ(Spec (.of k), ⊤))
+      (ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k) :=
+  RingHomInvPair.of_ringEquiv_symm (ΓSpecRingEquiv k)
+
+end
+
 /-- Pullback of a section obtained from the algebra map is pullback from the base spectrum. -/
 theorem Hom.appTop_ΓSpecIso_inv_algebraMap {X : Scheme.{u}} {A B : Type u}
     [CommRing A] [CommRing B] [Algebra A B] (f : X ⟶ Spec (.of B)) (a : A) :
