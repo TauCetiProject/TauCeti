@@ -37,8 +37,11 @@ so a vector `x` with `Q x ≥ 0` and `polar Q x y = 0` vanishes
 geometry: a timelike vector is orthogonal to no nonzero causal vector. It implies that the sign of
 `polar Q x y`, for a fixed nonzero `x` with `Q x ≥ 0`, is the same for all `y` in one component of
 the cone `{y | Q y > 0}`: if `Q y > 0`, `Q z > 0` and `polar Q y z > 0`, then `polar Q x y` and
-`polar Q x z` have the same sign (`QuadraticForm.sign_polar_eq_sign_polar`). For a four-manifold
-with `b₂⁺ = 1`, the class `[ω_g]` of a self-dual harmonic form lies in the cone of positive classes.
+`polar Q x z` have the same sign (`QuadraticForm.sign_polar_eq_sign_polar`). Conversely, the sign
+of `polar Q x y` tells the two components apart: `y` lies on the side of `z` exactly when
+`polar Q x y` has the sign of `polar Q x z` (`QuadraticForm.polar_pos_iff_polar_pos`). For a
+four-manifold with `b₂⁺ = 1`, the class `[ω_g]` of a self-dual harmonic form lies in the cone of
+positive classes.
 So for a nonzero class `l` with `l² ≥ 0`, the sign of `l · [ω_g]`, which places `l` in a
 Seiberg–Witten chamber, is the same for all metrics whose classes `[ω_g]` are normalized to pair
 positively with a fixed positive class, for instance the class of a symplectic form.
@@ -61,6 +64,8 @@ modulo torsion. If `B x x > 0`, or if `B_K` is nondegenerate, `x` has infinite o
 * `QuadraticForm.sign_polar_eq_sign_polar`: for nondegenerate `Q` with `sigPos Q ≤ 1` and a
   nonzero `x` with `Q x ≥ 0`, the sign of `polar Q x y` is constant on each component of the
   positive cone.
+* `QuadraticForm.polar_pos_iff_polar_pos`: under the same hypotheses, that sign tells the two
+  components of the positive cone apart.
 * `LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_pos`,
   `LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_nonneg`: for the scalar extension
   `B_K` of a symmetric integral form, a class `x` with `B x x > 0`, or of infinite order with
@@ -189,6 +194,26 @@ theorem sign_polar_eq_sign_polar (hQ : Q.Nondegenerate) (hsig : sigPos Q ≤ 1) 
   rcases ha.lt_or_gt with ha' | ha'
   · rw [sign_neg ha', sign_neg (by nlinarith)]
   · rw [sign_pos ha', sign_pos (by nlinarith)]
+
+/-- **A causal vector detects the halves of the positive cone.** Let `Q` be nondegenerate with
+positive index of inertia at most one, and let `x ≠ 0` satisfy `Q x ≥ 0`. If `Q y > 0`, `Q z > 0`
+and `polar Q x z > 0`, then `y` lies in the component of the cone `{y | Q y > 0}` containing `z`,
+`polar Q y z > 0`, exactly when `polar Q x y > 0`. -/
+theorem polar_pos_iff_polar_pos (hQ : Q.Nondegenerate) (hsig : sigPos Q ≤ 1) {x y z : M}
+    (hx : 0 ≤ Q x) (hx0 : x ≠ 0) (hy : 0 < Q y) (hz : 0 < Q z) (hxz : 0 < polar Q x z) :
+    0 < polar Q y z ↔ 0 < polar Q x y := by
+  have key {y : M} (hy : 0 < Q y) (hyz : 0 < polar Q y z) : 0 < polar Q x y := by
+    have h := sign_polar_eq_sign_polar hQ hsig hx hx0 hy hz hyz
+    rw [sign_pos hxz, sign_eq_one_iff] at h
+    exact h
+  refine ⟨key hy, fun hxy ↦ ?_⟩
+  -- `y` is not orthogonal to `z`; if `polar Q y z < 0`, then `-y` lies on the side of `z`.
+  have hyz : polar Q y z ≠ 0 := fun h ↦ by
+    simp [eq_zero_of_polar_eq_zero_of_nonneg hQ hsig hz h hy.le] at hy
+  refine hyz.lt_or_gt.resolve_left fun hyz ↦ ?_
+  have := key (y := -y) (by rwa [QuadraticMap.map_neg]) (by rw [polar_neg_left]; linarith)
+  rw [polar_neg_right] at this
+  linarith
 
 end QuadraticForm
 

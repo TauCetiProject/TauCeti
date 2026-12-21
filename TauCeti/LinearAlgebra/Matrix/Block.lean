@@ -41,6 +41,8 @@ On a single diagonal block `{i | b i = a}` of a ranking `b`, the square block of
 block triangular matrices is the product of their square blocks, the square block of a block
 triangular matrix with unit determinant has unit determinant, and the block diagonal matrix
 with prescribed diagonal blocks on the fibres of `b` is block triangular with those blocks.
+The nonsingular inverse of a block triangular matrix is block triangular for the same ranking,
+including when the determinant is a nonunit and the nonsingular inverse is zero.
 Mathlib's nonsingular inverse `M⁻¹` preserves zero entries from columns in a subset `s` to rows
 outside `s`.
 More generally, if the rows of an invertible matrix `P` are labelled by `f` and its columns by
@@ -102,6 +104,7 @@ identity matrices.
   diagonal blocks `M a`.
 * `Matrix.reindex_blockDiagonal'_toSquareBlock`: a matrix vanishing between different fibres of
   `b` is the block diagonal matrix of its diagonal blocks.
+* `Matrix.BlockTriangular.inv`: Mathlib's nonsingular inverse preserves block triangularity.
 * `Matrix.inv_apply_eq_zero_of_notMem_of_mem`: Mathlib's nonsingular inverse preserves a zero block
   from columns in a subset `s` to rows outside `s`.
 * `Matrix.units_inv_apply_eq_zero_of_apply_eq_zero`: the inverse of an invertible matrix whose
@@ -412,6 +415,17 @@ public theorem BlockTriangular.toSquareBlock_mul [Fintype m] [LinearOrder α]
   · rw [hA (i.property.symm ▸ hk : b k < b i), zero_mul]
   · rw [hB (j.property.symm ▸ hk : b j < b k), mul_zero]
 
+/-- The nonsingular inverse of a block triangular matrix is block triangular.
+When the determinant is a nonunit, the nonsingular inverse is zero. -/
+public theorem BlockTriangular.inv [Fintype m] [DecidableEq m] [CommRing R]
+    [LinearOrder α] {b : m → α} {M : Matrix m m R} (hM : M.BlockTriangular b) :
+    M⁻¹.BlockTriangular b := by
+  by_cases hdet : IsUnit M.det
+  · let : Invertible M := invertibleOfIsUnitDet M hdet
+    exact blockTriangular_inv_of_blockTriangular hM
+  · rw [nonsing_inv_apply_not_isUnit _ hdet]
+    exact BlockTriangular.zero
+
 /-- The diagonal blocks of a block triangular matrix with unit determinant have unit
 determinant. -/
 public theorem BlockTriangular.isUnit_det_toSquareBlock [Fintype m] [DecidableEq m] [CommRing R]
@@ -707,3 +721,13 @@ public theorem det_toSquareBlock_of_forall_eq {m β R : Type*} [Fintype m] [Deci
     exact det_isEmpty
 
 end Matrix
+
+/-- A diagonal matrix constant on each fiber has scalar diagonal blocks. -/
+public theorem Matrix.toSquareBlock_diagonal_comp {ι α R : Type*} [DecidableEq ι] [Semiring R]
+    (μ : ι → α) (f : α → R) (b : α) :
+    (Matrix.diagonal (fun i ↦ f (μ i))).toSquareBlock μ b =
+      f b • (1 : Matrix {i // μ i = b} {i // μ i = b} R) := by
+  rw [Matrix.toSquareBlock_def, Matrix.toBlock_diagonal_self, Matrix.smul_one_eq_diagonal]
+  congr 1
+  funext i
+  exact congrArg f i.property

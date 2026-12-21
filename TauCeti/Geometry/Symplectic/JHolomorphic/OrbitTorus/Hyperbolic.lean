@@ -497,11 +497,31 @@ theorem orbitTorusRotatingLoop_apply (k : ℤ) (a c d t : ℝ) (w : ℂ) :
   push_cast
   ring
 
+/-- The rotating model loop is smooth. -/
+theorem contDiff_orbitTorusRotatingLoop {n : WithTop ℕ∞} (k : ℤ) (a c d : ℝ) :
+    ContDiff ℝ n (orbitTorusRotatingLoop k a c d) := by
+  have hf : ContDiff ℝ n fun t : ℝ ↦ 2 * (c : ℂ) * cexp (2 * k * Real.pi * I * t / d) :=
+    contDiff_const.mul (Complex.contDiff_exp.comp
+      ((contDiff_const.mul Complex.ofRealCLM.contDiff).div_const _))
+  exact contDiff_const.add (hf.smul contDiff_const)
+
 theorem continuous_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
-    Continuous (orbitTorusRotatingLoop k a c d) := by
-  have hf : Continuous fun t : ℝ ↦ 2 * (c : ℂ) * cexp (2 * k * Real.pi * I * t / d) := by
-    fun_prop
-  exact continuous_const.add (hf.smul continuous_const)
+    Continuous (orbitTorusRotatingLoop k a c d) :=
+  (contDiff_orbitTorusRotatingLoop (n := 0) k a c d).continuous
+
+/-- The rotating model loop is `d`-periodic. -/
+theorem periodic_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
+    Function.Periodic (orbitTorusRotatingLoop k a c d) d := fun t ↦ by
+  rcases eq_or_ne d 0 with rfl | hd
+  · rw [add_zero]
+  have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+  have h : cexp (2 * k * Real.pi * I * ((t + d : ℝ) : ℂ) / d) =
+      cexp (2 * k * Real.pi * I * t / d) := by
+    rw [show 2 * k * Real.pi * I * ((t + d : ℝ) : ℂ) / d =
+        2 * k * Real.pi * I * t / d + k * (2 * Real.pi * I) by push_cast; field_simp,
+      Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  rw [orbitTorusRotatingLoop_apply, orbitTorusRotatingLoop_apply, h]
 
 /-- The rotating loop is symmetric for the real inner product of `ℂ`. -/
 theorem inner_orbitTorusRotatingLoop (k : ℤ) (a c d t : ℝ) (x y : ℂ) :
@@ -663,7 +683,7 @@ private theorem bijective_torusCauchyRiemannSobolevL_const {a c : ℝ} (hp : 1 <
     (fun _ w ↦ orbitTorusConstLoop_apply a c w) one_pos one_pos 0 e
     (by simpa using he₁) (by simpa using he₂) 0
   rw [torusTwistSign_zero, Module.Ray.detLineSign_eq_zero_iff, orbitTorusTwistSign_def] at h
-  simp only [AddMonoidHom.zero_comp, AddMonoidHom.zero_apply, ite_true, pow_one,
+  simp only [AddMonoidHom.zero_comp, zero_apply, ite_true, pow_one,
     sign_eq_zero_iff] at h
   by_contra hb
   exact hdet (h.1 hb)
@@ -855,7 +875,7 @@ private theorem torusTwistSign_zero_const_eq_orbitTorusTwistSign {a b : ℝ} (ha
       (hS t w).trans (orbitTorusConstLoop_apply a b w).symm
   rw [torusTwistSign_zero_const_eq_neg_one A ha hab hp hp_top hℓ hd had he₁ he₂, hSc,
     ← constLoopReturn_def, orbitTorusTwistSign_def]
-  simp only [AddMonoidHom.zero_comp, AddMonoidHom.zero_apply, ite_true]
+  simp only [AddMonoidHom.zero_comp, zero_apply, ite_true]
   rw [sign_neg (det_one_sub_constLoopReturn_neg
     (sq_lt_sq' (by linarith only [ha, hab]) hab) hd)]
 

@@ -229,7 +229,7 @@ theorem isOddAt_twist_iff [TopologicalSpace A] [ContinuousSMul A M] {d : ℕ}
   obtain ⟨e, rfl⟩ := hd2
   have hχ : (χ c) ^ (e + e) = 1 := by
     rw [← two_mul, pow_mul, sq, ← map_mul, hc.mul_self, map_one, one_pow]
-  simp only [det_twist hd, MonoidHom.mul_apply, MonoidHom.pow_apply, MonoidHom.coe_ofClass, hχ,
+  simp only [det_twist hd, mul_apply, pow_apply, MonoidHom.coe_ofClass, hχ,
     mul_one]
 
 /-- **Oddness is unchanged by twisting** in even constant rank `d`, at every real place. -/

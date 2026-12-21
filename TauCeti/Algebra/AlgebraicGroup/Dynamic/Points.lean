@@ -33,7 +33,8 @@ extension and evaluation operations used to define dynamic parabolic subgroups a
 * `TauCeti.Cocharacter.evalZeroPoint`: evaluation of polynomial-valued points at the origin.
 * `TauCeti.Cocharacter.pointsHom` and `TauCeti.Cocharacter.genericPoint`: the map from
   multiplicative-group points and its generic value, which determines the cocharacter
-  (`TauCeti.Cocharacter.genericPoint_injective`).
+  (`TauCeti.Cocharacter.genericPoint_injective`). Its value at a unit `u` is
+  `BialgHom.mapValue_laurentEval_genericPoint`.
 * `BialgHom.oppositeCocharacter`: the opposite cocharacter, with its point formulas
   `TauCeti.Cocharacter.pointsHom_oppositeCocharacter` and
   `TauCeti.Cocharacter.genericPoint_oppositeCocharacter`.
@@ -305,6 +306,14 @@ theorem genericPoint_ofConv (l : H →ₐc[R] LaurentPolynomial R) :
   rw [genericPoint_eq_pointsHom, pointsHom_apply, BialgHom.mapDomain_apply,
     ofConv_toConv, he]
 
+/-- Over the base ring, the generic point is the cocharacter itself, as a point with values in
+`R[T;T⁻¹]`. This is not a `simp` lemma, because the formulas for opposite and conjugate cocharacters
+are stated for `genericPoint`. -/
+theorem _root_.BialgHom.genericPoint_self (l : H →ₐc[R] LaurentPolynomial R) :
+    genericPoint R l = toConv (l : H →ₐ[R] LaurentPolynomial R) := by
+  ext h
+  simp [genericPoint_ofConv]
+
 /-- A cocharacter is determined by its generic point `l(T)` with values in `R[T;T⁻¹]`. -/
 theorem genericPoint_injective :
     Function.Injective (genericPoint (R := R) (H := H) R) := by
@@ -327,6 +336,15 @@ theorem mapValue_pointsHom (u : Aˣ) :
     ← BialgHom.mapValue_mapDomain, MonoidHom.comp_apply]
   congr 1
   simp [AlgHom.mapValue_apply, comp_laurentEval]
+
+/-- The value of the generic point at a unit `u` is the value of the cocharacter at `u`. -/
+theorem _root_.BialgHom.mapValue_laurentEval_genericPoint (u : Aˣ) :
+    AlgHom.mapValue ((laurentEval (R := A) u).restrictScalars R) (genericPoint A l) =
+      pointsHom A l u := by
+  rw [genericPoint_eq_pointsHom, mapValue_pointsHom]
+  congr 1
+  ext
+  simp
 
 /-- The constant-point inclusion is natural in the value algebra. -/
 theorem mapValue_constPoint (g : WithConv (H →ₐ[R] A)) :

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Sobolev.GraphStep.TemperedDistribution
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -32,12 +33,17 @@ because the Bessel potential of even order `J^{2ℓ} = (1 - (2π)⁻² Δ)^ℓ` 
 `J^{2ℓ} u` is a finite combination of the iterated weak derivatives of `u`
 (`TemperedDistribution.memSobolev_add_two_mul_of_forall_iteratedLineDerivOp`), which are its
 iterated tempered derivatives
-(`TauCeti.HasWeakIteratedLineDerivOn.iteratedLineDerivOp_toTemperedDistribution_eq`). At order 1
+(`TauCeti.HasWeakIteratedLineDerivOn.iteratedLineDerivOp_toTemperedDistribution_eq`). In this form,
+an `Lᵖ` function lies in `W^{k,p}(E; X)` exactly when its iterated tempered derivatives of order at
+most `k` lie in `H^{0,p}(E, X) = Lᵖ(E; X)`
+(`TauCeti.memWkp_iff_forall_memSobolev_zero_iteratedLineDerivOp`), for every order `k`. At order 1
 and `p ∈ {1, ∞}` the inclusion fails already for scalars on the line
 (`TauCeti.exists_wkp_value_ae_eq_and_not_memSobolev_one_one`,
 `TauCeti.exists_wkp_value_ae_eq_and_not_memSobolev_one_top`). The reverse inclusion, and so the
 equivalence of the two norms for `1 < p < ∞`, is a multiplier estimate; for scalar functions it is
-Calderón's theorem (`MeasureTheory.Lp.memSobolev_natCast_iff_exists_wkp_value_eq`).
+Calderón's theorem (`MeasureTheory.Lp.memSobolev_natCast_iff_exists_wkp_value_eq`), and for targets
+on which the line Hilbert transform is bounded it is
+`TauCeti.memWkp_iff_memSobolev_of_hilbert`.
 
 Continuity comes from the closed graph theorem
 (`BesselPotentialSpace.continuous_of_continuous_toDistr`): both spaces embed continuously in the
@@ -69,12 +75,8 @@ in the Bessel-potential space `H^{2ℓ,p}`, for every complex Banach space `X` a
 theorem MemWkp.memSobolev_two_mul {ℓ : ℕ} {f : Lp X p (volume : Measure E)}
     (hf : MemWkp (2 * ℓ) p ⊤ f) : MemSobolev (2 * ℓ) p (f : 𝓢'(E, X)) := by
   rw [← zero_add (2 * (ℓ : ℝ))]
-  refine memSobolev_add_two_mul_of_forall_iteratedLineDerivOp fun n hn v ↦ ?_
-  obtain ⟨u', hu', hd⟩ := hf.exists_hasWeakIteratedLineDerivOn hn v
-  rw [Measure.restrict_coe_opens_top] at hu'
-  have hd' : HasWeakIteratedLineDerivOn volume ⊤ f (hu'.toLp u') v :=
-    hd.congr_ae_deriv (by rw [Measure.restrict_coe_opens_top]; exact hu'.coeFn_toLp.symm)
-  exact memSobolev_zero_iff.2 ⟨_, hd'.iteratedLineDerivOp_toTemperedDistribution_eq⟩
+  exact memSobolev_add_two_mul_of_forall_iteratedLineDerivOp
+    (memWkp_iff_forall_memSobolev_zero_iteratedLineDerivOp.1 hf)
 
 /-- The value of an element of the graph on the whole space, as an `Lᵖ` function for `volume`. -/
 private def valueL (k : ℕ) :

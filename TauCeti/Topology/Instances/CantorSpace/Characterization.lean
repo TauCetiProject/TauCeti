@@ -280,7 +280,7 @@ theorem nonempty_homeomorph_cantor [Nonempty X] [CompactSpace X] [T2Space X]
     [SecondCountableTopology X] [TotallyDisconnectedSpace X] [PerfectSpace X] :
     Nonempty (X ≃ₜ (ℕ → Bool)) := by
   -- List a countable clopen basis as `V 0, V 1, …` and repeat each set infinitely often.
-  obtain ⟨s, hs, hsc, hsb⟩ := isTopologicalBasis_isClopen.exists_countable (α := X)
+  obtain ⟨s, hs, hsc, hsb⟩ := isTopologicalBasis_isClopen.exists_countable (X := X)
   obtain ⟨x₀⟩ := ‹Nonempty X›
   obtain ⟨v, hv, -⟩ := hsb.exists_subset_of_mem_open (mem_univ x₀) isOpen_univ
   obtain ⟨V, rfl⟩ := hsc.exists_eq_range ⟨v, hv⟩

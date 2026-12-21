@@ -24,7 +24,11 @@ circle, the Poisson integral is continuous on the closed disk
 uniformly (`TauCeti.exists_dist_planarPoissonIntegral_lt`), in particular along a uniform radial
 dilation of the circle (`TauCeti.exists_dist_planarPoissonIntegral_add_smul_sub_lt`). At the
 center the Poisson integral is the circle average of the data
-(`TauCeti.planarPoissonIntegral_self`).
+(`TauCeti.planarPoissonIntegral_self`), and along the parametrization of the circle it is
+`(2π)⁻¹` times the integral over one period of the kernel times the data
+(`TauCeti.planarPoissonIntegral_eq_integral`). Poisson integrals of dominated, almost everywhere
+convergent boundary data converge off the circle
+(`TauCeti.tendsto_planarPoissonIntegral_of_dominated`).
 
 The Poisson integral is the real part of Mathlib's analytic Herglotz–Riesz integral, on a circle
 of any center
@@ -41,7 +45,7 @@ noncomputable section
 namespace TauCeti
 
 open Complex Filter InnerProductSpace Metric MeasureTheory Real Set
-open scoped Topology
+open scoped Interval Topology
 
 /-- The Poisson average of real boundary data on the circle of radius `R` centered at `c`.
 For integrable data it is harmonic at points off the circle. -/
@@ -152,6 +156,12 @@ boundary data. -/
     exact abs_ne_zero.2 hR
   simp [poissonKernel_def, div_self (pow_ne_zero 2 hz)]
 
+/-- For a pole in the closed unit disk, the circle Poisson kernel equals its norm. -/
+theorem norm_poissonKernel_toCircle {T : ℝ} {w : ℂ} (hw : ‖w‖ ≤ 1)
+    (t : AddCircle T) :
+    ‖poissonKernel 0 w (AddCircle.toCircle t)‖ = poissonKernel 0 w (AddCircle.toCircle t) :=
+  Real.norm_of_nonneg (poissonKernel_nonneg (by simpa using hw))
+
 /-- For a pole inside the unit disk, the Poisson kernel parametrized by `AddCircle.toCircle` is
 continuous on the additive circle. -/
 theorem continuous_poissonKernel_toCircle {T : ℝ} {w : ℂ} (hw : ‖w‖ < 1) :
@@ -183,6 +193,24 @@ theorem planarPoissonIntegral_sub_const {g : ℂ → ℝ} {c : ℂ} {R : ℝ} {w
   ext y
   simp [mul_sub]
 
+/-- The Poisson integral is `(2π)⁻¹` times the integral over one period of the Poisson kernel times
+the boundary data, along the parametrization `θ ↦ circleMap c R θ` of the circle. -/
+theorem planarPoissonIntegral_eq_integral (g : ℂ → ℝ) (c : ℂ) (R : ℝ) (w : ℂ) :
+    planarPoissonIntegral g c R w = (2 * π)⁻¹ *
+      ∫ θ in Ioc 0 (2 * π), poissonKernel c w (circleMap c R θ) * g (circleMap c R θ) := by
+  rw [planarPoissonIntegral_def, circleAverage_def, intervalIntegral.integral_of_le two_pi_pos.le]
+  simp only [smul_eq_mul, Pi.mul_apply]
+
+/-- Inside the disk, over one period, `2π` times the excess of the Poisson integral of
+circle-integrable data over a constant `a` is the integral of the Poisson kernel times the excess
+of the data over `a`. -/
+theorem two_pi_mul_planarPoissonIntegral_sub_const {g : ℂ → ℝ} {c : ℂ} {R : ℝ} {w : ℂ}
+    (hg : CircleIntegrable g c R) (hw : w ∈ ball c |R|) (a : ℝ) :
+    2 * π * (planarPoissonIntegral g c R w - a) =
+      ∫ θ in Ioc 0 (2 * π), poissonKernel c w (circleMap c R θ) * (g (circleMap c R θ) - a) := by
+  rw [planarPoissonIntegral_sub_const hg hw a, circleAverage_def,
+    intervalIntegral.integral_of_le two_pi_pos.le, smul_eq_mul, mul_inv_cancel_left₀ two_pi_pos.ne']
+
 /-- The Poisson integral preserves order between circle-integrable boundary data in the disk. -/
 theorem planarPoissonIntegral_mono {g₁ g₂ : ℂ → ℝ} {c : ℂ} {R : ℝ} {w : ℂ}
     (hg₁ : CircleIntegrable g₁ c R) (hg₂ : CircleIntegrable g₂ c R)
@@ -208,6 +236,50 @@ theorem planarPoissonIntegral_nonneg {g : ℂ → ℝ} {c : ℂ} {R : ℝ} {w : 
       (poissonKernel_nonneg ((mem_ball_iff_norm.1 hw).le.trans (mem_sphere_iff_norm.1 hz).ge))
       (hnonneg z hz)
   simpa [planarPoissonIntegral_def] using circleAverage_nonneg_of_nonneg hpoint
+
+/-- **Dominated convergence for the Poisson integral.** If boundary data `g i`, measurable along
+the parametrization `θ ↦ circleMap c R θ` of the circle over one period, are bounded there almost
+everywhere by a circle-integrable `bound` and converge almost everywhere to `g₀`, then their
+Poisson integrals converge to that of `g₀` at every point off the circle. -/
+theorem tendsto_planarPoissonIntegral_of_dominated {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {g : ι → ℂ → ℝ} {g₀ bound : ℂ → ℝ} {c z : ℂ} {R : ℝ}
+    (hmeas : ∀ᶠ i in l, AEStronglyMeasurable (fun θ ↦ g i (circleMap c R θ))
+      (volume.restrict (Ioc 0 (2 * π))))
+    (hbound : ∀ᶠ i in l, ∀ᵐ θ ∂volume.restrict (Ioc 0 (2 * π)),
+      ‖g i (circleMap c R θ)‖ ≤ bound (circleMap c R θ))
+    (hint : CircleIntegrable bound c R)
+    (hlim : ∀ᵐ θ ∂volume.restrict (Ioc 0 (2 * π)),
+      Tendsto (fun i ↦ g i (circleMap c R θ)) l (𝓝 (g₀ (circleMap c R θ))))
+    (hz : z ∉ sphere c |R|) :
+    Tendsto (fun i ↦ planarPoissonIntegral (g i) c R z) l
+      (𝓝 (planarPoissonIntegral g₀ c R z)) := by
+  have hI : Ι 0 (2 * π) = Ioc 0 (2 * π) := uIoc_of_le two_pi_pos.le
+  -- The Poisson kernel with pole `z` is continuous, hence bounded, on the circle.
+  have hK : Continuous fun θ ↦ poissonKernel c z (circleMap c R θ) :=
+    (continuousOn_poissonKernel hz).comp_continuous (continuous_circleMap c R)
+      (circleMap_mem_sphere' c R)
+  obtain ⟨K, hKb⟩ := (isCompact_sphere c |R|).exists_bound_of_continuousOn
+    (continuousOn_poissonKernel (c := c) hz)
+  have hconv : Tendsto (fun i ↦ ∫ θ in 0..2 * π,
+      poissonKernel c z (circleMap c R θ) * g i (circleMap c R θ)) l
+      (𝓝 (∫ θ in 0..2 * π, poissonKernel c z (circleMap c R θ) * g₀ (circleMap c R θ))) := by
+    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+      (fun θ ↦ K * bound (circleMap c R θ)) ?_ ?_
+      (((circleIntegrable_def _ c R).1 hint).const_mul K) ?_
+    · filter_upwards [hmeas] with i hi
+      rw [hI]
+      exact hK.aestronglyMeasurable.mul hi
+    · filter_upwards [hbound] with i hi
+      rw [hI, ← ae_restrict_iff' measurableSet_Ioc]
+      filter_upwards [hi] with θ hθ
+      rw [norm_mul]
+      exact mul_le_mul (hKb _ (circleMap_mem_sphere' c R θ)) hθ (norm_nonneg _)
+        ((norm_nonneg _).trans (hKb _ (circleMap_mem_sphere' c R θ)))
+    · rw [hI, ← ae_restrict_iff' measurableSet_Ioc]
+      filter_upwards [hlim] with θ hθ
+      exact hθ.const_mul _
+  simpa only [planarPoissonIntegral_def, circleAverage_def, Pi.smul_apply, Pi.mul_apply,
+    smul_eq_mul] using hconv.const_smul (2 * π)⁻¹
 
 /-- The approximate-identity estimate behind boundary recovery: on the arc where the data are
 `eps`-close to `g z`, the integrand is controlled by the kernel times `eps`; on the remaining arc,

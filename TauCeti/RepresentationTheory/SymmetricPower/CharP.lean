@@ -140,7 +140,7 @@ theorem charpoly_symmetricPower_add_sub_one_apply (hV : finrank k V = 2) {r : �
     rw [symmetricPower_apply]
     exact (ρ g).map_charpoly_symmetricPower_map hV hαβ n
   have hchar : ((ofLinearCharacter (ρ.detChar ^ r)) g).charpoly.aroots Ω = {(α * β) ^ r} := by
-    rw [charpoly_ofLinearCharacter_apply, aroots_X_sub_C, MonoidHom.pow_apply,
+    rw [charpoly_ofLinearCharacter_apply, aroots_X_sub_C, pow_apply,
       Units.val_pow_eq_pow_val, map_pow, coe_detChar_apply, hdet]
   have hfrob : ((ρ.coeffTwist (frobeniusEquiv k p)) g).charpoly.aroots Ω =
       {α ^ p} + {β ^ p} := by

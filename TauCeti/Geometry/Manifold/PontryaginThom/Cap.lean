@@ -91,7 +91,9 @@ and `pr₂_*((o × x) ⌢ pr₁^* u) = ⟨u, o⟩ • x` because `V` is contract
 * `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse`: `z ⌢ c^* u = ⟨u, o⟩ • f_* x` when
   `z` restricts along the core to the image of `o × x`.
 * `TauCeti.isIso_singularCohomologyMap_onePointThomPairIncl`: excision of the point at infinity,
-  `Hⁿ(V⁺, V⁺ ∖ 0) ≅ Hⁿ(V, V ∖ 0)`.
+  `Hⁿ(V⁺, V⁺ ∖ 0) ≅ Hⁿ(V, V ∖ 0)`, so restriction to `(V, V ∖ 0)` is surjective
+  (`TauCeti.exists_singularCohomologyMap_onePointThomPairIncl_eq`) and injective
+  (`TauCeti.singularCohomologyMap_onePointThomPairIncl_injective`).
 * `TauCeti.exists_singularKronecker_onePointThomPairIncl_eq_one`: for a finite-dimensional real
   normed space `V`, every generator `o` of the local homology of `V` at `0` has a class `u` of
   `(V⁺, V⁺ ∖ 0)` with `⟨u, o⟩ = 1`, so the formula has instances with `⟨u, o⟩ = 1`.
@@ -336,6 +338,31 @@ theorem isIso_singularCohomologyMap_onePointThomPairIncl {C : Type*} [Category.{
     (isClosed_singleton (x := ((0 : V) : OnePoint V))).isOpen_compl
     (fun _ hx ↦ ⟨0, (not_not.1 hx).symm⟩) n
 
+/-- **Every class of `(V, V ∖ 0)` extends to `(V⁺, V⁺ ∖ 0)`.** For a `T₁` space `V`, every class of
+`(V, V ∖ 0)` is the restriction of a class of `(V⁺, V⁺ ∖ 0)`, by excision onto the finite part of
+`V⁺` (`TauCeti.isIso_singularCohomologyMap_onePointThomPairIncl`). -/
+theorem exists_singularCohomologyMap_onePointThomPairIncl_eq {C : Type*} [Category.{w} C]
+    [HasCoproducts.{w} C] [Abelian C] {R : C} {k : Type*} [Ring k] [Linear k C] {N : C}
+    (V : Type w) [TopologicalSpace V] [T1Space V] [Zero V] {n : ℕ}
+    (γ : (TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularCohomology R k N n) :
+    ∃ θ : (onePointThomPair V).singularCohomology R k N n,
+      TopPair.singularCohomologyMap (onePointThomPairIncl V) n θ = γ :=
+  have := isIso_singularCohomologyMap_onePointThomPairIncl (R := R) (k := k) (N := N) V n
+  (ConcreteCategory.bijective_of_isIso
+    (TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (onePointThomPairIncl V) n)).2 γ
+
+/-- **A class of `(V⁺, V⁺ ∖ 0)` is determined by its restriction to `(V, V ∖ 0)`.** For a `T₁`
+space `V`, restriction along `(V, V ∖ 0) → (V⁺, V⁺ ∖ 0)` is injective, by excision onto the finite
+part of `V⁺` (`TauCeti.isIso_singularCohomologyMap_onePointThomPairIncl`). -/
+theorem singularCohomologyMap_onePointThomPairIncl_injective {C : Type*} [Category.{w} C]
+    [HasCoproducts.{w} C] [Abelian C] {R : C} {k : Type*} [Ring k] [Linear k C] {N : C}
+    (V : Type w) [TopologicalSpace V] [T1Space V] [Zero V] (n : ℕ) :
+    Function.Injective (TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
+      (onePointThomPairIncl V) n) :=
+  have := isIso_singularCohomologyMap_onePointThomPairIncl (R := R) (k := k) (N := N) V n
+  (ConcreteCategory.bijective_of_isIso
+    (TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (onePointThomPairIncl V) n)).1
+
 /-- **A Thom class dual to a generator of the fibre.** Let `V` be a real normed space of finite
 dimension `d` and `o` a generator of `H_d(V, V ∖ 0; k)`. There is a class `u ∈ Hᵈ(V⁺, V⁺ ∖ 0; k)`
 whose restriction to `(V, V ∖ 0)` has Kronecker pairing `1` with `o`, such as the class of
@@ -351,10 +378,8 @@ theorem exists_singularKronecker_onePointThomPairIncl_eq_one {V : Type w} [Norme
         (TopPair.singularCohomologyMap (onePointThomPairIncl V) d u) o = (1 : k) := by
   obtain ⟨u, hu⟩ := exists_singularKronecker_complSingleton_eq_one
     (OpenPartialHomeomorph.refl V) (mem_univ 0) hd ho
-  have := isIso_singularCohomologyMap_onePointThomPairIncl (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
-    (N := 𝟙_ (ModuleCat.{w} k)) V d
-  refine ⟨(inv (TopPair.singularCohomologyMap (onePointThomPairIncl V) d)).hom u, ?_⟩
-  rwa [← ModuleCat.comp_apply, IsIso.inv_hom_id, ModuleCat.id_apply]
+  obtain ⟨θ, rfl⟩ := exists_singularCohomologyMap_onePointThomPairIncl_eq V u
+  exact ⟨θ, hu⟩
 
 end ThomClass
 

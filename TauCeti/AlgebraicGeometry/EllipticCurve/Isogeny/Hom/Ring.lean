@@ -48,6 +48,8 @@ field is perfect.
 
 * `TauCeti.Isogeny.Hom.pointMap_add`: every morphism acts additively on points, over any field
   (Silverman III.4.8), with `pointMap_neg`, `pointMap_sub`, `pointMap_nsmul` and `pointMap_zsmul`.
+* `TauCeti.Isogeny.Hom.pointMapHom_ofIsogeny_eq_toPointHom`: for a separable isogeny over a
+  separably closed field the induced homomorphism agrees with the class-group point map.
 * `TauCeti.Isogeny.Hom.pointMap_surjective`: a nonzero morphism is surjective on points over an
   algebraically closed field (Silverman II.2.3).
 * `TauCeti.Isogeny.Hom.comp_add`: composition is additive in the inner morphism, over any field.
@@ -112,15 +114,21 @@ noncomputable def pointMapHom (f : Hom W₁ W₂) : W₁.Point →+ W₂.Point :
 theorem pointMapHom_apply (f : Hom W₁ W₂) (P : W₁.Point) : f.pointMapHom P = f.pointMap P :=
   (rfl)
 
+/-- For a separable isogeny over a separably closed field, the induced homomorphism on
+points is the class-group point map. -/
+theorem pointMapHom_ofIsogeny_eq_toPointHom [IsSepClosed F] (φ : Isogeny W₁ W₂)
+    [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.FunctionField] :
+    (ofIsogeny φ).pointMapHom = φ.toPointHom := by
+  ext P
+  rw [pointMapHom_apply, pointMap_ofIsogeny_eq_toPointHom]
+
 /-- Over a separably closed field, the kernel of a separable isogeny on points has
 cardinality equal to its degree. -/
 @[simp↓] theorem _root_.TauCeti.Isogeny.card_ker_pointMapHom_ofIsogeny
     [IsSepClosed F] (φ : Isogeny W₁ W₂)
     [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.FunctionField] :
     Nat.card (Hom.ofIsogeny φ).pointMapHom.ker = φ.degree := by
-  have h : (Hom.ofIsogeny φ).pointMapHom = φ.toPointHom :=
-    AddMonoidHom.ext fun P ↦ by rw [Hom.pointMapHom_apply, Hom.pointMap_ofIsogeny_eq_toPointHom]
-  rw [h, card_ker_toPointHom_eq_degree]
+  rw [Hom.pointMapHom_ofIsogeny_eq_toPointHom, card_ker_toPointHom_eq_degree]
 
 /-- The identity morphism induces the identity point homomorphism. -/
 @[simp]

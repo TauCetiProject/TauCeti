@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Grade
+public import Mathlib.Order.RelSeries
 public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Data.Finset.Basic
 public import TauCeti.Order.Pi
@@ -42,6 +43,10 @@ maxima as an upper bound for this rank.
 * `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
   coordinate maxima.
+* `RelSeries.grade_apply_of_covBy`: along a saturated chain `RelSeries {(a, b) | a ⋖ b}`, the
+  grade increases by one at each step.
+* `RelSeries.length_eq_grade_last_sub_grade_head`: the length of a saturated chain equals the
+  grade difference between its endpoints.
 -/
 
 public section
@@ -216,4 +221,34 @@ theorem grade_piFin_le [Fintype ι] (x : (i : ι) → Fin (t i + 1)) : grade ℕ
   simp only [Pi.grade_eq_sum, Fin.grade_eq_val]
   exact Finset.sum_le_sum fun i _ ↦ Nat.le_of_lt_succ (x i).isLt
 
+
 end TauCeti
+
+namespace RelSeries
+
+/-- In an `ℕ`-graded preorder, the grade increases by one at each step of a saturated chain. -/
+theorem grade_apply_of_covBy {α : Type*} [Preorder α] [GradeOrder ℕ α]
+    (s : RelSeries {(a, b) : α × α | a ⋖ b}) (i : Fin (s.length + 1)) :
+    grade ℕ (s i) = grade ℕ s.head + i := by
+  let p : ℕ → α := fun k => if h : k < s.length + 1 then s ⟨k, h⟩ else s.head
+  have hcov : ∀ t < (i : ℕ), p t ⋖ p (t + 1) := fun t ht => by
+    have htm : t < s.length := by omega
+    have h1 : p t = s (⟨t, htm⟩ : Fin s.length).castSucc := dite_eq_left (by omega)
+    have h2 : p (t + 1) = s (⟨t, htm⟩ : Fin s.length).succ := dite_eq_left (by omega)
+    rw [h1, h2]
+    exact s.step ⟨t, htm⟩
+  have hi : p i = s i := dite_eq_left i.isLt
+  have h0 : p 0 = s.head := dite_eq_left (Nat.succ_pos s.length)
+  rw [← hi, ← h0]
+  exact TauCeti.grade_eq_add_of_forall_covBy hcov
+
+/-- In an `ℕ`-graded preorder, the length of a saturated chain equals the grade difference between
+its endpoints. -/
+theorem length_eq_grade_last_sub_grade_head {α : Type*} [Preorder α] [GradeOrder ℕ α]
+    (s : RelSeries {(a, b) : α × α | a ⋖ b}) :
+    s.length = grade ℕ s.last - grade ℕ s.head := by
+  have h := s.grade_apply_of_covBy (Fin.last _)
+  rw [RelSeries.apply_last, Fin.val_last] at h
+  omega
+
+end RelSeries

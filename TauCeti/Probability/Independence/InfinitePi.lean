@@ -21,7 +21,10 @@ probability law are moreover identically distributed: they realize an i.i.d. seq
 
 The restrictions of a product sample to disjoint index sets are independent, and so are its
 selections along maps with disjoint ranges.  The resulting joint-law identities are useful when a
-conditionally independent process is split into observed and unobserved coordinates.
+conditionally independent process is split into observed and unobserved coordinates. In particular,
+a coordinate outside a finite set of indices is independent of the restriction to that set, and
+together they have the product law
+(`TauCeti.Probability.measurePreserving_eval_restrict_infinitePi`).
 
 When one of two factors has no atoms, the two corresponding coordinates of a product sample are
 moreover almost surely different, so a sample can be used to order the indices it is attached to.
@@ -175,6 +178,22 @@ theorem infinitePi_map_pair_comp {ι κ₁ κ₂ β : Type*} [MeasurableSpace β
     (Measurable.of_eval fun a => measurable_pi_apply _).aemeasurable
     (Measurable.of_eval fun b => measurable_pi_apply _).aemeasurable,
     Measure.map_infinitePi_infinitePi_of_inj hg]
+
+/-- Under a product probability law, a coordinate `i` outside a finite set `s` of indices is
+independent of the restriction to `s`. The pair of the coordinate and the restriction therefore
+has the product of `P i` and the finite product of the laws on `s` as its law. -/
+theorem measurePreserving_eval_restrict_infinitePi (P : ∀ i, Measure (α i))
+    [∀ i, IsProbabilityMeasure (P i)] {s : Finset ι} {i : ι} (hi : i ∉ s) :
+    MeasurePreserving (fun x : ∀ k, α k => (x i, s.restrict x))
+      (Measure.infinitePi P) ((P i).prod (Measure.pi fun k : s => P k)) := by
+  have hind : IndepFun (fun x : ∀ k, α k => x i) s.restrict (Measure.infinitePi P) := by
+    have h := (iIndepFun_eval_infinitePi P).indepFun_finset {i} s
+      (by simpa using hi) fun k => measurable_pi_apply k
+    exact h.comp (measurable_pi_apply ⟨i, Finset.mem_singleton_self i⟩) measurable_id
+  refine ⟨(measurable_pi_apply i).prodMk (Finset.measurable_restrict s), ?_⟩
+  rw [(indepFun_iff_map_prod_eq_prod_map_map (measurable_pi_apply i).aemeasurable
+    (Finset.measurable_restrict s).aemeasurable).1 hind, Measure.infinitePi_map_eval,
+    Measure.infinitePi_map_restrict]
 
 /-- **Two coordinates of a product are almost surely distinct when one law is atomless.** Under a
 product of probability laws on a space with a measurable diagonal, two distinct coordinates `i` and

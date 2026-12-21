@@ -7,7 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.Automorphisms
-public import Mathlib.Algebra.Category.Grp.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
+public import TauCeti.Algebra.Category.Grp.Cokernel
+
+import Mathlib.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # The relative Picard presheaf and the rigidified Picard functor
@@ -37,8 +41,14 @@ presheaf.
 
 * `TauCeti.AlgebraicGeometry.relativePicardPresheaf`: the presheaf of commutative groups
   `T ↦ Pic(X_T) / Pic(T)` on schemes over `S`;
-* `TauCeti.AlgebraicGeometry.relativePicardPresheafObjMulEquiv`: its value at a scheme `T` with
-  trivial Picard group, such as the spectrum of a field, is `Pic(X_T)`;
+* `TauCeti.AlgebraicGeometry.basePicardToBaseChange`: pullback from `Pic(T)` to `Pic(X_T)`;
+* `TauCeti.AlgebraicGeometry.baseChangePicardToRelative`: the natural quotient from `Pic(X_T)`
+  to the relative Picard group;
+* `TauCeti.AlgebraicGeometry.isColimitRelativePicardCofork`: the pointwise cokernel presentation of
+  that quotient by the pullback homomorphism `Pic(T) → Pic(X_T)`;
+* `TauCeti.AlgebraicGeometry.relativePicardPresheafObjMulEquiv`: the value of
+  `relativePicardPresheaf` at a scheme `T` with trivial Picard group, such as the spectrum of a
+  field, is `Pic(X_T)`;
 * `TauCeti.AlgebraicGeometry.rigidifiedPicardFunctorIso`: the rigidified Picard functor of
   `(X, x₀)` is naturally isomorphic to the relative Picard presheaf, as presheaves of commutative
   groups.
@@ -52,7 +62,7 @@ presheaf.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
 namespace TauCeti
 
@@ -129,6 +139,103 @@ lemma relativePicardPresheaf_map_mk {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
   (QuotientGroup.map_mk _ _ _ (range_pullbackHom_fst_le_comap f φ.unop) a).trans
     (by rw [LineBundleClass.pullbackHom_apply])
 
+/-- The presheaf assigning to `T` over `S` the Picard group `Pic(T)`. -/
+abbrev basePicardPresheaf (S : Scheme.{u}) : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1} :=
+  (Over.forget S).op ⋙ lineBundleClassFunctor
+
+/-- The presheaf assigning to `T` over `S` the Picard group of its base change `X_T`. -/
+abbrev baseChangePicardPresheaf : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1} :=
+  (Over.pullback f ⋙ Over.forget X).op ⋙ lineBundleClassFunctor
+
+/-- Pullback along `X_T → T` defines a natural map from `Pic(T)` to `Pic(X_T)`. -/
+def basePicardToBaseChange : basePicardPresheaf S ⟶ baseChangePicardPresheaf f :=
+  Functor.whiskerRight (NatTrans.op (Over.mapPullbackAdj f).counit) (basePicardPresheaf S)
+
+private def relativePicardProjection (T : (Over S)ᵒᵖ) :
+    (baseChangePicardPresheaf f).obj T ⟶ (relativePicardPresheaf f).obj T :=
+  CommGrpCat.ofHom (QuotientGroup.mk' (LineBundleClass.pullbackHom
+    (pullback.fst T.unop.hom f)).range)
+
+-- Give the quotient evaluation its precise bundled source and target for both callers.
+private theorem relativePicardProjection_apply (T : (Over S)ᵒᵖ)
+    (a : (baseChangePicardPresheaf f).obj T) :
+    relativePicardProjection f T a = QuotientGroup.mk a := by
+  let p := (LineBundleClass.pullbackHom (pullback.fst T.unop.hom f)).range
+  exact (CommGrpCat.ofHom_apply (QuotientGroup.mk' p) a).trans (QuotientGroup.mk'_apply p a)
+
+/-- The quotient `Pic(X_T) → Pic(X_T) / Pic(T)` is natural in `T` over `S`. -/
+def baseChangePicardToRelative : baseChangePicardPresheaf f ⟶ relativePicardPresheaf f where
+  app := relativePicardProjection f
+  naturality {T _} g := by
+    apply CommGrpCat.ext
+    intro a
+    let φ := ((Over.pullback f).map g.unop).left
+    have h : (baseChangePicardPresheaf f).map g a = LineBundleClass.pullback φ a :=
+      lineBundleClassFunctor_map_apply φ.op a
+    simp only [CommGrpCat.comp_apply, relativePicardProjection_apply]
+    exact (congrArg QuotientGroup.mk h).trans (relativePicardPresheaf_map_mk f g a).symm
+
+/-- At `T`, the map to the relative Picard group takes a bundle class to its quotient class. -/
+@[simp↓]
+theorem baseChangePicardToRelative_app_apply (T : (Over S)ᵒᵖ)
+    (a : (baseChangePicardPresheaf f).obj T) :
+    (baseChangePicardToRelative f).app T a = QuotientGroup.mk a :=
+  relativePicardProjection_apply f T a
+
+/-- At `T`, the map from `Pic(T)` pulls back the class along the projection `X_T → T`. -/
+@[simp↓]
+theorem basePicardToBaseChange_app_apply (T : (Over S)ᵒᵖ)
+    (a : (basePicardPresheaf S).obj T) :
+    (basePicardToBaseChange f).app T a =
+      LineBundleClass.pullback (pullback.fst T.unop.hom f) a := by
+  simp only [basePicardToBaseChange, Functor.whiskerRight_app, NatTrans.op_app,
+    basePicardPresheaf, Functor.comp_map, Functor.op_map, Over.forget_map,
+    Quiver.Hom.unop_op, Over.mapPullbackAdj_counit_app,
+    Over.homMk_left]
+  exact lineBundleClassFunctor_map_apply (pullback.fst T.unop.hom f).op a
+
+/-- The image of `Pic(T)` in `Pic(X_T)` is the kernel of the relative Picard projection. -/
+theorem basePicardToBaseChange_app_range_eq_ker (T : (Over S)ᵒᵖ) :
+    ((basePicardToBaseChange f).app T).hom.range =
+      ((baseChangePicardToRelative f).app T).hom.ker := by
+  let p := LineBundleClass.pullbackHom (pullback.fst T.unop.hom f)
+  let q := QuotientGroup.mk' p.range
+  have hp : ((basePicardToBaseChange f).app T).hom = p := by
+    ext a
+    exact (basePicardToBaseChange_app_apply f T a).trans
+      (LineBundleClass.pullbackHom_apply _ _).symm
+  have hq : ((baseChangePicardToRelative f).app T).hom = q := by
+    ext a
+    exact (baseChangePicardToRelative_app_apply f T a).trans
+      (QuotientGroup.mk'_apply p.range a).symm
+  calc
+    _ = p.range := congrArg MonoidHom.range hp
+    _ = q.ker := (QuotientGroup.ker_mk' p.range).symm
+    _ = _ := congrArg MonoidHom.ker hq.symm
+
+/-- Every relative Picard class at `T` has a representative in `Pic(X_T)`. -/
+theorem baseChangePicardToRelative_app_surjective (T : (Over S)ᵒᵖ) :
+    Function.Surjective ((baseChangePicardToRelative f).app T) := by
+  intro x
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+  exact ⟨a, baseChangePicardToRelative_app_apply f T a⟩
+
+/-- The composite from `Pic(T)` to the relative Picard group is trivial. -/
+@[simp, reassoc (attr := simp)]
+theorem basePicardToBaseChange_app_comp_baseChangePicardToRelative (T : (Over S)ᵒᵖ) :
+    (basePicardToBaseChange f).app T ≫ (baseChangePicardToRelative f).app T = 1 :=
+  TauCeti.CommGrpCat.comp_eq_one_of_range_le_ker (basePicardToBaseChange_app_range_eq_ker f T).le
+
+/-- Pointwise, the relative Picard projection is a cokernel of pullback from `Pic(T)`, expressed
+as the coequalizer of pullback and the trivial homomorphism in `CommGrpCat`. -/
+def isColimitRelativePicardCofork (T : (Over S)ᵒᵖ) :
+    IsColimit (Cofork.ofπ ((baseChangePicardToRelative f).app T)
+      (f := (basePicardToBaseChange f).app T) (g := 1)
+      (TauCeti.CommGrpCat.comp_eq_one_comp_of_range_le_ker
+        (basePicardToBaseChange_app_range_eq_ker f T).le)) :=
+  TauCeti.CommGrpCat.isColimitCoforkOfRangeEqKer _ _
+    (basePicardToBaseChange_app_range_eq_ker f T) (baseChangePicardToRelative_app_surjective f T)
+
 /-- **`Pic(X_T) / Pic(T)` is `Pic(X_T)` when `T` has trivial Picard group**, for instance when `T`
 is the spectrum of a field or of a local ring
 (`TauCeti.AlgebraicGeometry.LineBundleClass.subsingleton_spec_of_isLocalRing`): no nontrivial
@@ -137,7 +244,7 @@ def relativePicardPresheafObjMulEquiv (T : (Over S)ᵒᵖ)
     [Subsingleton (LineBundleClass T.unop.left)] :
     (relativePicardPresheaf f).obj T ≃* LineBundleClass (pullback T.unop.hom f) :=
   (QuotientGroup.quotientMulEquivOfEq (MonoidHom.range_eq_bot_iff.mpr
-    (MonoidHom.ext fun a ↦ by rw [Subsingleton.elim a 1, map_one, MonoidHom.one_apply]))).trans
+    (MonoidHom.ext fun a ↦ by rw [Subsingleton.elim a 1, map_one, one_apply]))).trans
     QuotientGroup.quotientBot
 
 /-- The isomorphism `relativePicardPresheafObjMulEquiv` sends the image in `Pic(X_T) / Pic(T)` of

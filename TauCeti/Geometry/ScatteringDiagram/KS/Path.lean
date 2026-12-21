@@ -117,17 +117,27 @@ theorem exists_pos_pathProduct_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x y
   refine ⟨ε, hε, fun q hdist => ?_⟩
   rw [pathProduct_def, pathProduct_def, hq q hdist]
 
+variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
+  {ℳ : N → Submodule R L'} [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
+
+/-- Applying a homomorphism to labels applies it to every path product. -/
+@[simp] theorem pathProduct_mapLabels (D : KSComplex s d ℒ C l)
+    (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
+    (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k)
+    (p : AdmissiblePLPath x y) :
+    (D.mapLabels φ hφ).pathProduct p = φ (D.pathProduct p) := by
+  have he : FreeGroup.lift (D.mapLabels φ hφ).label = φ.comp (FreeGroup.lift D.label) := by
+    ext P
+    simp
+  simp only [pathProduct_def, mapLabels_degree, he, MonoidHom.comp_apply]
+
 /-- Truncating a diagram projects its path products by the BCH transition homomorphism. -/
 @[simp]
 theorem pathProduct_truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l)
     (p : AdmissiblePLPath x y) :
     (D.truncate hkl).pathProduct p =
       BCHGroup.truncationMap d ℒ hkl (D.pathProduct p) := by
-  let f := BCHGroup.truncationMap d ℒ hkl
-  have he : FreeGroup.lift (D.truncate hkl).label = f.comp (FreeGroup.lift D.label) := by
-    ext P
-    simp [f]
-  simp only [pathProduct_def, truncate_degree, he, MonoidHom.comp_apply, f]
+  rw [truncate_eq_mapLabels, pathProduct_mapLabels]
 
 /-- Consistency means that the path product depends only on the two off-wall endpoints. -/
 def IsConsistent : Prop :=
@@ -152,11 +162,19 @@ theorem isConsistent_iff_pathProduct_eq_one :
     rw [pathProduct_comp, pathProduct_reverse] at he
     exact (eq_of_inv_mul_eq_one he).symm
 
+/-- A homomorphism on labels preserves consistency. -/
+theorem IsConsistent.mapLabels {D : KSComplex s d ℒ C l} (hD : D.IsConsistent)
+    (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
+    (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) :
+    (D.mapLabels φ hφ).IsConsistent := by
+  intro x y p q
+  rw [pathProduct_mapLabels, pathProduct_mapLabels, hD.pathProduct_eq p q]
+
 /-- A consistent KS complex remains consistent after truncation. -/
 theorem IsConsistent.truncate {D : KSComplex s d ℒ C l}
     (hD : D.IsConsistent) (hkl : k ≤ l) : (D.truncate hkl).IsConsistent := by
-  intro x y p q
-  rw [pathProduct_truncate, pathProduct_truncate, hD.pathProduct_eq p q]
+  rw [truncate_eq_mapLabels]
+  exact hD.mapLabels _ _
 
 variable {D} (hD : D.IsConsistent)
 
@@ -197,14 +215,23 @@ theorem IsConsistent.transport_symm : hD.transport y x = (hD.transport x y)⁻¹
   obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
   rw [← hD.pathProduct_eq_transport p.reverse, D.pathProduct_reverse, hD.pathProduct_eq_transport]
 
+/-- Transport commutes with homomorphisms on labels. -/
+@[simp] theorem IsConsistent.transport_mapLabels
+    (φ : BCHGroup (d.truncatedLie ℒ k) →* BCHGroup (d.truncatedLie ℳ l))
+    (hφ : ∀ S, (s.labelSubgroup d ℒ S k).map φ ≤ s.labelSubgroup d ℳ S l)
+    (x y : WallComplement (fun P : C.walls => (P : Set V))) :
+    (hD.mapLabels φ hφ).transport x y = φ (hD.transport x y) := by
+  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
+  rw [← (hD.mapLabels φ hφ).pathProduct_eq_transport p, ← hD.pathProduct_eq_transport p,
+    pathProduct_mapLabels]
+
 /-- Truncating a consistent complex projects transport by the BCH transition homomorphism. -/
 @[simp]
 theorem IsConsistent.transport_truncate (hkl : l ≤ k)
     (x y : WallComplement (fun P : C.walls => (P : Set V))) :
     (hD.truncate hkl).transport x y =
       BCHGroup.truncationMap d ℒ hkl (hD.transport x y) := by
-  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
-  rw [← (hD.truncate hkl).pathProduct_eq_transport p, ← hD.pathProduct_eq_transport p,
-    pathProduct_truncate]
+  simpa only [truncate_eq_mapLabels] using hD.transport_mapLabels
+    (BCHGroup.truncationMap d ℒ hkl) (fun S => (s.map_labelSubgroup d ℒ S hkl).le) x y
 
 end TauCeti.KSComplex
