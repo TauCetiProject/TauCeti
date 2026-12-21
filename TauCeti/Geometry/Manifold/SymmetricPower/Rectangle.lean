@@ -89,13 +89,16 @@ does not change the basepoint multiplicities at points `p ∉ s`
 disc in `Sym ℂ (n + 2)` from `s.append {x₁, x₂}` to `s.append {y₁, y₂}`, with boundary on the
 products of the curves through the sides and through `s`, and with domain `Ω`
 (`TauCeti.exists_contMDiffOn_append_mapsTo_symPi_of_isJordanCurve_frontier`). Conversely, when
-the points of `s` lie outside the closure of `Ω`, every holomorphic disc in `Sym ℂ (n + 2)` with
-these ends, boundary conditions and domain keeps `n` of its points at `s`, and its moving part is
-a holomorphic disc in `Sym² ℂ` with the ends, boundary conditions and domain of `v`
+the points of `s` lie outside the closure of `Ω` and the union of all the attaching curves has
+empty interior, every holomorphic disc in `Sym ℂ (n + 2)` with these ends, boundary conditions and
+domain keeps `n` of its points at `s`. Its moving part is a holomorphic disc in `Sym² ℂ` with the
+ends and domain of `v`, whose boundary points lie on the union of the `α`-curves, respectively of
+the `β`-curves, those through `s` included
 (`TauCeti.exists_eqOn_append_of_basepointIntersectionNumber_eq_indicator` with two moving
-points). The uniqueness of `v` up to translation among the holomorphic discs in `Sym² ℂ` with the
-same ends and domain, and the surjectivity of the linearized operator at `v`, are not addressed
-here.
+points). That the moving part has the boundary conditions `Sym.pi Tα` and `Sym.pi Tβ` of `v`, the
+uniqueness of `v` up to translation among the holomorphic discs in `Sym² ℂ` with the same ends,
+boundary conditions and domain, and the surjectivity of the linearized operator at `v`, are not
+addressed here.
 
 ## References
 

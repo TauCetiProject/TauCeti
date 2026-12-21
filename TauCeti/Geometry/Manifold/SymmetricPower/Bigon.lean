@@ -391,6 +391,42 @@ section Constant
 
 variable {n : ℕ} {v : ℂ → Sym ℂ (n + 1)}
 
+/-- Adjoining a point `a` to `s` is appending the one-point tuple `{a}`. -/
+private theorem cons_eq_append_oneEquiv (a : ℂ) (s : Sym ℂ n) :
+    a ::ₛ s = s.append (Sym.oneEquiv a) :=
+  Sym.coe_injective (by rw [Sym.coe_cons, Sym.coe_append, Sym.oneEquiv_apply, Sym.coe_mk,
+    Multiset.add_comm, Multiset.singleton_add])
+
+/-- The only point of the one-point tuple `{x}` is `x`. -/
+private theorem eq_of_mem_oneEquiv {p x : ℂ} (hp : p ∈ Sym.oneEquiv x) : p = x := by
+  simpa [← Sym.mem_coe, Sym.oneEquiv_apply] using hp
+
+/-- With one moving point, a strip `v = s.append w` with `w` a strip in `Sym ℂ 1` is
+`t ↦ g t ::ₛ s` for the single point `g t` of `w t`, which is continuous and holomorphic where
+`w` is: it is minus the coefficient of the monic polynomial of `w t`. -/
+private theorem eqOn_cons_oneEquiv_symm_of_eqOn_append {s : Sym ℂ n} {w : ℂ → Sym ℂ 1}
+    (hwc : ContinuousOn w {z | z.im ∈ Icc 0 1})
+    (hwd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := 1)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin 1 → ℂ) w {z | z.im ∈ Ioo 0 1})
+    (hvw : EqOn v (fun t => s.append (w t)) {z | z.im ∈ Icc 0 1}) :
+    ContinuousOn (fun z => Sym.oneEquiv.symm (w z)) {z | z.im ∈ Icc 0 1} ∧
+      DifferentiableOn ℂ (fun z => Sym.oneEquiv.symm (w z)) {z | z.im ∈ Ioo 0 1} ∧
+      (∀ z, Sym.oneEquiv.symm (w z) ∈ w z) ∧
+      EqOn v (fun t => Sym.oneEquiv.symm (w t) ::ₛ s) {z | z.im ∈ Icc 0 1} := by
+  set g : ℂ → ℂ := fun z => Sym.oneEquiv.symm (w z)
+  have hwg (z : ℂ) : w z = Sym.oneEquiv (g z) := (Sym.oneEquiv.apply_symm_apply (w z)).symm
+  refine ⟨(Sym.oneHomeomorph.symm.continuous.comp_continuousOn hwc).congr fun z _ =>
+    (Sym.oneHomeomorph_symm_apply (w z)).symm, ?_, fun z => ?_, fun z hz => ?_⟩
+  · have hc := Sym.mdifferentiableOn_iff_differentiableOn_coeffEquiv.1 hwd
+    refine (differentiableOn_pi.1 hc (Fin.last 0)).neg.congr fun z _ => ?_
+    simp only [Pi.neg_apply, Sym.coeffEquiv_apply_last, neg_neg, hwg z, Sym.oneEquiv_apply,
+      Sym.coe_mk, Multiset.sum_singleton]
+  · rw [hwg z, ← Sym.mem_coe, Sym.oneEquiv_apply, Sym.coe_mk]
+    exact Multiset.mem_singleton_self _
+  · rw [hvw hz]
+    dsimp only
+    rw [cons_eq_append_oneEquiv, ← hwg z]
+
 /-- **A holomorphic strip with domain off its constant coordinates keeps them fixed.** Let `K` be
 a closed subset of `ℂ`, such as the closure of a bigon, `s` an unordered `n`-tuple of points
 outside `K`, and `Tα` and `Tβ` families of `n + 1` sets, such as the `α`- and `β`-curves of a
@@ -416,32 +452,12 @@ theorem exists_eqOn_cons_of_basepointIntersectionNumber_eq_zero {K : Set ℂ} (h
       EqOn v (fun t => g t ::ₛ s) {z | z.im ∈ Icc 0 1} := by
   -- This is the case of one moving point of
   -- `TauCeti.exists_eqOn_append_of_basepointIntersectionNumber_eq_zero`.
-  have hcons (a : ℂ) : a ::ₛ s = s.append (Sym.oneEquiv a) :=
-    Sym.coe_injective (by rw [Sym.coe_cons, Sym.coe_append, Sym.oneEquiv_apply, Sym.coe_mk,
-      Multiset.add_comm, Multiset.singleton_add])
   obtain ⟨w, hwc, hwd, hwK, -, -, hvw⟩ :=
     exists_eqOn_append_of_basepointIntersectionNumber_eq_zero hK hsK hT hvc hvd hvα hvβ
-      (a := Sym.oneEquiv x) (b := Sym.oneEquiv y) (fun p hp => by
-        obtain rfl : p = x := by simpa [← Sym.mem_coe, Sym.oneEquiv_apply] using hp
-        exact hx) (hcons x ▸ hvx) (hcons y ▸ hvy) hdom
-  -- The moving point is the single point of `w z`, which is minus the coefficient of its monic
-  -- polynomial, so it is holomorphic.
-  set g : ℂ → ℂ := fun z => Sym.oneEquiv.symm (w z)
-  have hwg (z : ℂ) : w z = Sym.oneEquiv (g z) := (Sym.oneEquiv.apply_symm_apply (w z)).symm
-  have hgc : ContinuousOn g {z | z.im ∈ Icc 0 1} :=
-    (Sym.oneHomeomorph.symm.continuous.comp_continuousOn hwc).congr fun z _ =>
-      (Sym.oneHomeomorph_symm_apply (w z)).symm
-  have hgd : DifferentiableOn ℂ g {z | z.im ∈ Ioo 0 1} := by
-    have hc := Sym.mdifferentiableOn_iff_differentiableOn_coeffEquiv.1 hwd
-    refine (differentiableOn_pi.1 hc (Fin.last 0)).neg.congr fun z _ => ?_
-    simp only [Pi.neg_apply, Sym.coeffEquiv_apply_last, neg_neg, hwg z, Sym.oneEquiv_apply,
-      Sym.coe_mk, Multiset.sum_singleton]
-  refine ⟨g, hgc, hgd, fun z hz => hwK z hz (g z) ?_, fun z hz => ?_⟩
-  · rw [hwg z, ← Sym.mem_coe, Sym.oneEquiv_apply, Sym.coe_mk]
-    exact Multiset.mem_singleton_self _
-  · rw [hvw hz]
-    dsimp only
-    rw [hcons, ← hwg z]
+      (a := Sym.oneEquiv x) (b := Sym.oneEquiv y) (fun p hp => eq_of_mem_oneEquiv hp ▸ hx)
+      (cons_eq_append_oneEquiv x s ▸ hvx) (cons_eq_append_oneEquiv y s ▸ hvy) hdom
+  obtain ⟨hgc, hgd, hgw, hvg⟩ := eqOn_cons_oneEquiv_symm_of_eqOn_append hwc hwd hvw
+  exact ⟨_, hgc, hgd, fun z hz => hwK z hz _ (hgw z), hvg⟩
 
 /-- A holomorphic strip in `Sym^(n + 1) ℂ` in the class of an empty bigon `Ω`, with points `s`
 outside the closure of `Ω`, is `t ↦ g t ::ₛ s` for a strip `g` in `ℂ` which satisfies the
@@ -465,36 +481,21 @@ private theorem exists_eqOn_cons_of_basepointIntersectionNumber_eq_indicator {Ω
       (∀ p ∉ s, basepointIntersectionNumber p (fun t => g t ::ₛ s) {z | z.im ∈ Ioo 0 1} =
         Ω.indicator 1 p) ∧
       EqOn v (fun t => g t ::ₛ s) {z | z.im ∈ Icc 0 1} := by
-  set C := {z : ℂ | z.im ∈ Icc 0 1}
-  obtain ⟨g, hgc, hgd, -, hvg⟩ := exists_eqOn_cons_of_basepointIntersectionNumber_eq_zero
-    isClosed_closure hsΩ hT hvc hvd hvα hvβ hx hvx hvy fun p hp hps => by
-      rw [hdom p hps, indicator_of_notMem fun h => hp (subset_closure h)]
-  -- On a boundary line, the moving point `g t` of `v t ∈ Sym.pi T` lies in some `T i`.
-  have hline {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1) {T : Fin (n + 1) → Set ℂ}
-      (hvT : MapsTo v {z | z.im = c} (Sym.pi T)) : MapsTo g {z | z.im = c} (⋃ i, T i) := by
-    intro t ht
-    have htC : t ∈ C := by
-      simp only [C, mem_ofPred_eq]
-      rw [show t.im = c from ht]
-      exact hc
-    have hmem := hvT ht
-    rw [hvg htC] at hmem
-    by_contra hgT
-    simp only [mem_iUnion, not_exists] at hgT
-    exact disjoint_left.1 (Sym.disjoint_basepointDivisor_pi hgT)
-      (Sym.mem_basepointDivisor.2 (Sym.mem_cons_self _ _)) hmem
-  -- At an end, `g t` is the sum of the points of `v t` minus that of `s`, and so has a limit.
-  have hend (a : ℂ) {l : Filter ℂ} (hl : C ∈ l) (hv : Tendsto v l (𝓝 (a ::ₛ s))) :
-      Tendsto g l (𝓝 a) := by
-    have h := ((((Sym.continuous_sum_map (n := n + 1) continuous_id).tendsto _).comp hv).sub_const
-      (s : Multiset ℂ).sum)
-    simp only [Function.comp_def, Multiset.map_id, Sym.coe_cons, Multiset.sum_cons,
-      add_sub_cancel_right] at h
-    refine h.congr' (eventually_of_mem hl fun t ht => ?_)
-    rw [hvg ht, Sym.coe_cons, Multiset.sum_cons, add_sub_cancel_right]
-  refine ⟨g, hgc, hgd, hline ⟨le_rfl, zero_le_one⟩ hvα, hline ⟨zero_le_one, le_rfl⟩ hvβ,
-    hend x (mem_inf_of_right (mem_principal_self C)) hvx,
-    hend y (mem_inf_of_right (mem_principal_self C)) hvy, fun p hp => ?_, hvg⟩
+  -- This is the case of one moving point of
+  -- `TauCeti.exists_eqOn_append_of_basepointIntersectionNumber_eq_indicator`.
+  obtain ⟨w, hwc, hwd, hwα, hwβ, hwx, hwy, -, hvw⟩ :=
+    exists_eqOn_append_of_basepointIntersectionNumber_eq_indicator hsΩ hT hvc hvd hvα hvβ
+      (a := Sym.oneEquiv x) (b := Sym.oneEquiv y) (fun p hp => eq_of_mem_oneEquiv hp ▸ hx)
+      (cons_eq_append_oneEquiv x s ▸ hvx) (cons_eq_append_oneEquiv y s ▸ hvy) hdom
+  obtain ⟨hgc, hgd, hgw, hvg⟩ := eqOn_cons_oneEquiv_symm_of_eqOn_append hwc hwd hvw
+  -- At the ends, the point of `w t` tends to the point of the limit of `w`.
+  have hend {l : Filter ℂ} {a : ℂ} (hw : Tendsto w l (𝓝 (Sym.oneEquiv a))) :
+      Tendsto (fun t => Sym.oneEquiv.symm (w t)) l (𝓝 a) := by
+    have h := (Sym.oneHomeomorph.symm.continuous.tendsto _).comp hw
+    simp only [Sym.oneHomeomorph_symm_apply, Equiv.symm_apply_apply, Function.comp_def] at h
+    exact h
+  refine ⟨_, hgc, hgd, fun t ht => hwα t ht _ (hgw t), fun t ht => hwβ t ht _ (hgw t), hend hwx,
+    hend hwy, fun p hp => ?_, hvg⟩
   exact (basepointIntersectionNumber_congr (isOpen_Ioo.preimage continuous_im) subset_rfl
     fun t ht => hvg (Ioo_subset_Icc_self ht)).symm.trans (hdom p hp)
 

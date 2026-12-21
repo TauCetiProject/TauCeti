@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Number
 public import TauCeti.Geometry.Manifold.SymmetricPower.ElementarySymmetric
+import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Polynomial.Monic.OfCoeff
 import TauCeti.Geometry.Manifold.SymmetricPower.Incidence
 
 /-!
@@ -59,8 +61,8 @@ variable {n : ℕ}
 `c ↦ P(z)` of the basepoint divisor `V_z`, with `P` the monic polynomial of the tuple `C.symm c`,
 is analytic at `C x` with nonzero differential. It is the evaluation at `z` of the monic polynomial
 with given lower coefficients, an affine function with nonzero differential, composed with the
-analytic change of coordinates from `C` to the global coefficient chart, whose differential is
-invertible. -/
+analytic change of coordinates from `C` to the global coefficient chart, which has an analytic
+local right inverse. -/
 private theorem analyticAt_and_fderiv_ne_zero_eval_toMonic_symChartAt_symm (x : Sym ℂ (n + 1))
     (z : ℂ) :
     AnalyticAt ℂ (fun c => (Sym.toMonic ((symChartAt (K := ℂ) x).symm c) : ℂ[X]).eval z)
@@ -86,38 +88,20 @@ private theorem analyticAt_and_fderiv_ne_zero_eval_toMonic_symChartAt_symm (x : 
   have hS : ContDiffAt ℂ ω S (T (C x)) :=
     (contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_of_mem_maximalAtlas hCa).comp
       E.symm.contMDiff.contMDiffOn fun d hd => hd)).contDiffAt (hSo.mem_nhds hTx)
-  -- `S` is a right inverse of `T` near `T (C x)`, so the differential of `T` is surjective
-  have hid : (fderiv ℂ T (C x)).comp (fderiv ℂ S (T (C x))) = ContinuousLinearMap.id ℂ _ := by
-    have hST : S (T (C x)) = C x := by simp [S, T, C.left_inv hs]
-    have hTS : (fun d => T (S d)) =ᶠ[𝓝 (T (C x))] id := by
-      filter_upwards [hSo.mem_nhds hTx] with d hd
-      simp only [T, S, id, C.left_inv hd, Diffeomorph.apply_symm_apply]
-    have hcomp := fderiv_fun_comp (T (C x)) (by rw [hST]; exact hT.differentiableAt (by simp))
-      (hS.differentiableAt (by simp))
-    rw [hST] at hcomp
-    rw [← hcomp, hTS.fderiv_eq, fderiv_id]
+  -- `S` is a right inverse of `T` near `T (C x)`
+  have hTS : (fun d => T (S d)) =ᶠ[𝓝 (T (C x))] id := by
+    filter_upwards [hSo.mem_nhds hTx] with d hd
+    simp only [T, S, id, C.left_inv hd, Diffeomorph.apply_symm_apply]
+  -- in the global coefficient chart, the equation is the evaluation of `Polynomial.monicOfCoeff`
   set L : (Fin (n + 1) → ℂ) → ℂ := fun d => (Polynomial.monicOfCoeff d).eval z
-  have hLa : AnalyticAt ℂ L (T (C x)) :=
-    Polynomial.analyticAt_linearMap_monicOfCoeff (Polynomial.leval z) _
   have hH : (fun c => (Sym.toMonic (C.symm c) : ℂ[X]).eval z) = fun c => L (T c) := by
     funext c
     simp only [L, T, E, Sym.coeffDiffeomorph_apply, Sym.toMonic_eq_monicOfCoeff_coeffEquiv]
-  -- `L` is affine with nonzero linear part: the constant coefficient enters with weight `1`
-  have hL' : fderiv ℂ L (T (C x)) ≠ 0 := by
-    set ℓ : (Fin (n + 1) → ℂ) →L[ℂ] ℂ :=
-      ∑ i : Fin (n + 1), z ^ (i : ℕ) • ContinuousLinearMap.proj i
-    have hL : L = fun d => z ^ (n + 1) + ℓ d := by
-      funext d
-      simp [L, ℓ, Polynomial.eval_monicOfCoeff, mul_comm]
-    rw [hL, fderiv_const_add, ContinuousLinearMap.fderiv]
-    intro h0
-    have h := congrArg (fun φ : (Fin (n + 1) → ℂ) →L[ℂ] ℂ => φ (Pi.single 0 1)) h0
-    simp [ℓ, Pi.single_apply] at h
   rw [hH]
-  refine ⟨hLa.comp hT.analyticAt, fun h0 => hL' ?_⟩
-  rw [fderiv_fun_comp _ hLa.differentiableAt (hT.differentiableAt (by simp))] at h0
-  rw [← ContinuousLinearMap.comp_id (fderiv ℂ L (T (C x))), ← hid,
-    ← ContinuousLinearMap.comp_assoc, h0, ContinuousLinearMap.zero_comp]
+  exact ⟨(Polynomial.analyticAt_linearMap_monicOfCoeff (Polynomial.leval z) _).comp hT.analyticAt,
+    fderiv_comp_ne_zero_of_eventually_comp_eq_id (hT.differentiableAt (by simp))
+      (hS.differentiableAt (by simp)) (by simp [S, T, C.left_inv hs]) hTS
+      (Polynomial.fderiv_eval_monicOfCoeff_ne_zero n.succ_pos _ z)⟩
 
 /-- **The intersection order of a curve in `Sym ℂ n` is the order of vanishing of its monic
 polynomial.** Let `f : ℂ → Sym ℂ n` be holomorphic near `w` for the elementary-symmetric complex

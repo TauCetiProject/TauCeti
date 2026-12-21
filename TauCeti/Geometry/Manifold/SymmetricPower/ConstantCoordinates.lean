@@ -45,7 +45,9 @@ moving part `w t` is the tuple of roots of `P_t / P_s`, whose coefficients are l
 With one moving point (`k = 1`) this gives the holomorphic discs in the class of an empty bigon
 (`TauCeti.exists_eqOn_cons_of_basepointIntersectionNumber_eq_zero`); with two (`k = 2`) it
 reduces the holomorphic discs in the class of an empty rectangle with constant coordinates to
-holomorphic discs in `Sym² ℂ`.
+holomorphic discs in `Sym² ℂ` with the same ends and domain. Their boundary points are only shown
+to lie on the union of all the attaching curves, those through `s` included; that they lie one on
+each curve through the sides of the rectangle is not derived here.
 
 ## Main results
 
@@ -55,7 +57,8 @@ holomorphic discs in `Sym² ℂ`.
 * `TauCeti.exists_eqOn_append_of_basepointIntersectionNumber_eq_indicator`: a holomorphic strip in
   `Sym ℂ (n + k)` with domain `Ω`, whose closure contains the points of `a` but no point of `s`, is
   `t ↦ s.append (w t)` for a holomorphic strip `w` in `Sym ℂ k` with domain `Ω`, with the
-  corresponding ends and boundary conditions.
+  corresponding ends, and with the points of its lower and upper lines on `⋃ i, Tα i` and
+  `⋃ i, Tβ i`.
 
 ## References
 
@@ -233,20 +236,15 @@ private theorem exists_eq_append_of_count_eq {K : Set ℂ} {s : Sym ℂ n} {m : 
     (hcount : ∀ q ∈ s, (m : Multiset ℂ).count q = (s : Multiset ℂ).count q) :
     ∃ r : Sym ℂ k, m = s.append r ∧ ∀ w ∈ r, w ∈ K := by
   classical
-  have hle : (s : Multiset ℂ) ≤ m := Multiset.le_iff_count.2 fun a => by
+  obtain ⟨r, rfl⟩ := Sym.exists_eq_append_of_coe_le (k := k) (Multiset.le_iff_count.2 fun a => by
     by_cases ha : a ∈ s
     · exact (hcount a ha).ge
-    · simp [Multiset.count_eq_zero_of_notMem (Sym.mem_coe.not.2 ha)]
-  have hcard : Multiset.card ((m : Multiset ℂ) - (s : Multiset ℂ)) = k := by
-    rw [Multiset.card_sub hle, Sym.card_coe, Sym.card_coe, Nat.add_sub_cancel_left]
-  refine ⟨Sym.mk ((m : Multiset ℂ) - (s : Multiset ℂ)) hcard, Sym.coe_injective ?_, fun w hw => ?_⟩
-  · rw [Sym.coe_append, Sym.coe_mk]
-    exact (add_tsub_cancel_of_le hle).symm
-  · have hw' : w ∈ (m : Multiset ℂ) - (s : Multiset ℂ) := by rwa [← Sym.mem_coe, Sym.coe_mk] at hw
-    refine (hm w (Sym.mem_coe.1 (Multiset.mem_of_le (Multiset.sub_le_self _ _) hw'))).resolve_right
-      fun hws => ?_
-    rw [← Multiset.count_pos, Multiset.count_sub, hcount w hws, Nat.sub_self] at hw'
-    exact lt_irrefl 0 hw'
+    · simp [Multiset.count_eq_zero_of_notMem (Sym.mem_coe.not.2 ha)])
+  refine ⟨r, rfl, fun w hw => (hm w (Sym.mem_append_iff.2 (.inr hw))).resolve_right fun hws => ?_⟩
+  -- a point of both `s` and `r` would occur in `s.append r` more often than in `s`
+  have h := hcount w hws
+  rw [Sym.coe_append, Multiset.count_add, add_eq_left, Multiset.count_eq_zero] at h
+  exact h (Sym.mem_coe.2 hw)
 
 /-- **A holomorphic strip with domain off its constant coordinates keeps them fixed.** Let `K` be
 a closed subset of `ℂ`, such as the closure of a bigon or of a rectangle, `s` an unordered
