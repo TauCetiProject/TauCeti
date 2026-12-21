@@ -66,6 +66,7 @@ theorem isAboveLevel_iff {A : ValuationSubring Ω} : IsAboveLevel N A ↔ A.valu
 
 /-- **Places above `N` are permuted.** A translate of a place lies above `N` exactly when the
 place does. -/
+@[simp]
 theorem isAboveLevel_smul_iff {G : Type*} [Group G] [MulSemiringAction G Ω] (g : G)
     {A : ValuationSubring Ω} : IsAboveLevel N (g • A) ↔ IsAboveLevel N A := by
   -- `g` acts by a ring automorphism, so it fixes the integer `N`
@@ -93,11 +94,11 @@ namespace PlaceAboveLevel
 variable {Ω N}
 
 /-- A finite place above `N`, as a place above `N` and infinity. -/
-@[expose] def finite (A : ValuationSubring Ω) (hA : IsAboveLevel N A) : PlaceAboveLevel Ω N :=
+def finite (A : ValuationSubring Ω) (hA : IsAboveLevel N A) : PlaceAboveLevel Ω N :=
   Sum.inl ⟨A, hA⟩
 
 /-- An infinite place, as a place above `N` and infinity. -/
-@[expose] def infinite (w : InfinitePlace Ω) : PlaceAboveLevel Ω N :=
+def infinite (w : InfinitePlace Ω) : PlaceAboveLevel Ω N :=
   Sum.inr w
 
 /-- **Cases on a place above `N` and infinity**: every place above `N` and infinity is
@@ -182,14 +183,14 @@ instance : MulAction G (PlaceAboveLevel Ω N) where
 theorem smul_finite (g : G) (A : ValuationSubring Ω) (hA : IsAboveLevel N A) :
     g • finite A hA = finite (g • A) ((isAboveLevel_smul_iff g).2 hA) :=
   -- by definition, the action is `Sum.map` with translation on the finite places
-  rfl
+  (rfl)
 
 @[simp]
 theorem smul_infinite (g : G) (w : InfinitePlace Ω) :
     g • (infinite w : PlaceAboveLevel Ω N) =
       infinite (w.comap (MulSemiringAction.toRingHom G Ω g⁻¹)) :=
   -- by definition, the action is `Sum.map` with `comap` of `g⁻¹` on the infinite places
-  rfl
+  (rfl)
 
 end PlaceAboveLevel
 
