@@ -136,11 +136,9 @@ private theorem IsSuperharmonicOn.lintegral_poissonKernel_mul_le_of_le_toENNReal
       exact EReal.coe_add_le_of_le_toENNReal_sub (ha z hz) (hgs ⟨z, hz⟩)) hx
   have hPa : 2 * π * (planarPoissonIntegral (fun z ↦ a + G z) c R x - a) =
       ∫ θ in Ioc 0 (2 * π), poissonKernel c x (circleMap c R θ) * G (circleMap c R θ) := by
-    rw [planarPoissonIntegral_sub_const (g := fun z ↦ a + G z)
+    rw [two_pi_mul_planarPoissonIntegral_sub_const (g := fun z ↦ a + G z)
       (continuous_const.add G.continuous).continuousOn.circleIntegrable'
-      (by rwa [abs_of_pos hR]) a, circleAverage_def,
-      intervalIntegral.integral_of_le two_pi_pos.le, smul_eq_mul, ← mul_assoc,
-      mul_inv_cancel₀ two_pi_pos.ne', one_mul]
+      (by rwa [abs_of_pos hR]) a]
     simp only [add_sub_cancel_left]
   have hlint : ∫⁻ θ in Ioc 0 (2 * π), ENNReal.ofReal (poissonKernel c x (circleMap c R θ)) *
         g ⟨circleMap c R θ, hmem θ⟩ =
@@ -286,9 +284,8 @@ theorem IsSuperharmonicOn.planarPoissonIntegral_le (hs : IsSuperharmonicOn s Ω)
   have hP : 2 * π * (planarPoissonIntegral (fun z ↦ (s z).toReal) c R x - a) =
       (∫⁻ θ in Ioc 0 (2 * π), ENNReal.ofReal (poissonKernel c x (circleMap c R θ)) *
         (s (circleMap c R θ) - a).toENNReal).toReal := by
-    rw [planarPoissonIntegral_sub_const (hs.circleIntegrable_toReal hΩ hx htop) hxR a,
-      circleAverage_def, intervalIntegral.integral_of_le two_pi_pos.le, smul_eq_mul, ← mul_assoc,
-      mul_inv_cancel₀ two_pi_pos.ne', one_mul, ← integral_toReal hmeas.aemeasurable
+    rw [two_pi_mul_planarPoissonIntegral_sub_const (hs.circleIntegrable_toReal hΩ hx htop) hxR a,
+      ← integral_toReal hmeas.aemeasurable
         (hae.mono fun θ hθ ↦
           ENNReal.mul_lt_top ENNReal.ofReal_lt_top (EReal.toENNReal_sub_coe_lt_top hθ a))]
     refine integral_congr_ae (hae.mono fun θ hθ ↦ ?_)
