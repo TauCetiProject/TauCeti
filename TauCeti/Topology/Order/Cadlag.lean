@@ -17,7 +17,7 @@ A step function taking its right-hand value at its jump time is càdlàg
 càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with a continuous strictly
 increasing map (`IsCadlag.comp_strictMono`) or, for linearly ordered times, with a continuous
 monotone map (`IsCadlag.comp_monotone`). Conversely, a path is càdlàg as soon as it is càdlàg when
-stopped at every horizon (`isCadlag_iff_forall_comp_min_const`). Precomposition with a
+stopped at every horizon (`TauCeti.isCadlag_iff_forall_comp_min_const`). Precomposition with a
 right-continuous monotone map also preserves right continuity (`IsRightContinuous.comp_monotone`).
 Every monotone right-continuous function into a conditionally complete linear order with the order
 topology is càdlàg (`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is
@@ -39,6 +39,16 @@ reaches `ε` if and only if its values on `(-∞, T]` admit a uniform upper boun
 (`IsCadlag.forall_lt_and_leftLim_lt_iff_exists_le`), yielding the conditionally complete supremum
 criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order form
 `IsCadlag.exists_le_or_le_leftLim_iff_le_biSup`.
+
+## Provenance
+
+`IsCadlag.comp_monotone` and `TauCeti.isCadlag_iff_forall_comp_min_const` are adapted from
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, by Rémy Degenne: the first from
+`IsCadlag.comp_of_monotone_of_continuous` in `BrownianMotion/StochasticIntegral/Cadlag.lean`,
+Copyright (c) 2025 Rémy Degenne, and the second from the localization of càdlàg paths in the proof
+of `ClassDL.doob_meyer` in `BrownianMotion/StochasticIntegral/DoobMeyerClassDL.lean`,
+Copyright (c) 2026 Rémy Degenne.
 -/
 
 public section
@@ -136,44 +146,9 @@ theorem tendsto_nhdsGT_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X
     (x : X) : Tendsto f.leftLim (𝓝[>] x) (𝓝 (f x)) :=
   (hf.isRightContinuous x).tendsto.leftLim_nhdsGT
 
-/-- Stopping a càdlàg path at a deterministic horizon preserves the càdlàg property. -/
-theorem comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X]
-    [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) (u : X) :
-    IsCadlag (fun t => f (min t u)) where
-  isRightContinuous t := by
-    rcases lt_or_ge t u with htu | hut
-    · refine (hf.isRightContinuous t).congr_of_eventuallyEq ?_ (by simp [htu.le])
-      filter_upwards [Ioo_mem_nhdsGT htu] with s hs
-      simp [hs.2.le]
-    · refine (continuousWithinAt_const (b := f u)).congr (fun s hs => ?_)
-        (by simp [min_eq_right hut])
-      simp [min_eq_right (hut.trans (le_of_lt hs))]
-  tendsto_nhdsLT t := by
-    rcases le_or_gt t u with htu | hut
-    · obtain ⟨l, hl⟩ := hf.tendsto_nhdsLT t
-      refine ⟨l, hl.congr' ?_⟩
-      filter_upwards [self_mem_nhdsWithin] with s hs
-      simp [(le_of_lt hs).trans htu]
-    · refine ⟨f u, tendsto_const_nhds.congr' ?_⟩
-      filter_upwards [Ioo_mem_nhdsLT hut] with s hs
-      simp [min_eq_right hs.1.le]
-
-/-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
-function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of
-random-trees-lean. -/
-theorem comp_strictMono {α β Y : Type*} [Preorder α] [TopologicalSpace α]
-    [Preorder β] [TopologicalSpace β] [TopologicalSpace Y]
-    {f : β → Y} {g : α → β} (hf : IsCadlag f) (hg : StrictMono g) (hgc : Continuous g) :
-    IsCadlag (f ∘ g) where
-  isRightContinuous t :=
-    (hf.isRightContinuous (g t)).comp hgc.continuousWithinAt hg.mapsTo_Ioi
-  tendsto_nhdsLT t := by
-    obtain ⟨a, ha⟩ := hf.tendsto_nhdsLT (g t)
-    exact ⟨a, ha.comp (hgc.continuousWithinAt.tendsto_nhdsWithin hg.mapsTo_Iio)⟩
-
 /-- Precomposing a càdlàg function with a continuous monotone map of a linear order gives a càdlàg
 function. The map may be constant on intervals, as a projection onto a closed interval is. -/
-theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]
     [PartialOrder β] [TopologicalSpace β] [TopologicalSpace Y]
     {f : β → Y} {g : α → β} (hf : IsCadlag f) (hg : Monotone g) (hgc : Continuous g) :
     IsCadlag (f ∘ g) where
@@ -192,23 +167,24 @@ theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [
       exact ⟨a, ha.comp (hgc.continuousWithinAt.tendsto_nhdsWithin fun s hs ↦
         (hg (mem_Iio.1 hs).le).lt_of_ne (h s hs))⟩
 
-/-- A path is càdlàg if and only if it is càdlàg when stopped at every deterministic horizon. -/
-theorem _root_.isCadlag_iff_forall_comp_min_const {X Y : Type*} [LinearOrder X]
-    [TopologicalSpace X] [OrderClosedTopology X] [TopologicalSpace Y] {f : X → Y} :
-    IsCadlag f ↔ ∀ u, IsCadlag (fun t ↦ f (min t u)) := by
-  refine ⟨fun hf u ↦ hf.comp_min_const u, fun h ↦ ?_⟩
-  -- near `t`, the path coincides with the path stopped at some horizon `u ≥ t`
-  have key (t : X) : ∃ u, t ≤ u ∧ ∀ᶠ s in 𝓝 t, f (min s u) = f s := by
-    by_cases ht : ∃ u, t < u
-    · obtain ⟨u, htu⟩ := ht
-      exact ⟨u, htu.le, by filter_upwards [Iio_mem_nhds htu] with s hs; rw [min_eq_left hs.le]⟩
-    · push Not at ht
-      exact ⟨t, le_rfl, .of_forall fun s ↦ by rw [min_eq_left (ht s)]⟩
-  refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩ <;> obtain ⟨u, htu, hu⟩ := key t
-  · refine ((h u).isRightContinuous t).congr_of_eventuallyEq ?_ (by rw [min_eq_left htu])
-    filter_upwards [hu.filter_mono nhdsWithin_le_nhds] with s hs using hs.symm
-  · obtain ⟨a, ha⟩ := (h u).tendsto_nhdsLT t
-    exact ⟨a, ha.congr' (hu.filter_mono nhdsWithin_le_nhds)⟩
+/-- Stopping a càdlàg path at a deterministic horizon preserves the càdlàg property. -/
+theorem comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X]
+    [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) (u : X) :
+    IsCadlag (fun t => f (min t u)) :=
+  hf.comp_monotone (fun _ _ h ↦ min_le_min_right u h) (continuous_id.min continuous_const)
+
+/-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
+function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of
+random-trees-lean. -/
+theorem comp_strictMono {α β Y : Type*} [Preorder α] [TopologicalSpace α]
+    [Preorder β] [TopologicalSpace β] [TopologicalSpace Y]
+    {f : β → Y} {g : α → β} (hf : IsCadlag f) (hg : StrictMono g) (hgc : Continuous g) :
+    IsCadlag (f ∘ g) where
+  isRightContinuous t :=
+    (hf.isRightContinuous (g t)).comp hgc.continuousWithinAt hg.mapsTo_Ioi
+  tendsto_nhdsLT t := by
+    obtain ⟨a, ha⟩ := hf.tendsto_nhdsLT (g t)
+    exact ⟨a, ha.comp (hgc.continuousWithinAt.tendsto_nhdsWithin hg.mapsTo_Iio)⟩
 
 /-- On a compact lower ray `(-∞, T]`, no value or strict left limit of a càdlàg function into a
 linear order with closed upper and lower rays reaches `ε` if and only if its values on `(-∞, T]`
@@ -285,6 +261,28 @@ theorem exists_le_or_le_leftLim_iff_le_biSup {X α : Type*}
     hg.exists_le_or_le_leftLim_iff_le_sSup hT (OrderTop.bddAbove _) ε
 
 end IsCadlag
+
+namespace TauCeti
+
+/-- A path is càdlàg if and only if it is càdlàg when stopped at every deterministic horizon. -/
+theorem isCadlag_iff_forall_comp_min_const {X Y : Type*} [LinearOrder X]
+    [TopologicalSpace X] [OrderClosedTopology X] [TopologicalSpace Y] {f : X → Y} :
+    IsCadlag f ↔ ∀ u, IsCadlag (fun t ↦ f (min t u)) := by
+  refine ⟨fun hf u ↦ hf.comp_min_const u, fun h ↦ ?_⟩
+  -- near `t`, the path coincides with the path stopped at some horizon `u ≥ t`
+  have key (t : X) : ∃ u, t ≤ u ∧ ∀ᶠ s in 𝓝 t, f (min s u) = f s := by
+    by_cases ht : ∃ u, t < u
+    · obtain ⟨u, htu⟩ := ht
+      exact ⟨u, htu.le, by filter_upwards [Iio_mem_nhds htu] with s hs; rw [min_eq_left hs.le]⟩
+    · push Not at ht
+      exact ⟨t, le_rfl, .of_forall fun s ↦ by rw [min_eq_left (ht s)]⟩
+  refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩ <;> obtain ⟨u, htu, hu⟩ := key t
+  · refine ((h u).isRightContinuous t).congr_of_eventuallyEq ?_ (by rw [min_eq_left htu])
+    filter_upwards [hu.filter_mono nhdsWithin_le_nhds] with s hs using hs.symm
+  · obtain ⟨a, ha⟩ := (h u).tendsto_nhdsLT t
+    exact ⟨a, ha.congr' (hu.filter_mono nhdsWithin_le_nhds)⟩
+
+end TauCeti
 
 /-- For a path into a regular space that is right-continuous at the infimum `s` of times at which
 either the path or its strict left limit lies in a closed set `C`, `s` itself belongs to that entry

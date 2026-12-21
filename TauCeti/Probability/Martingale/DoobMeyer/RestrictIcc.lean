@@ -9,7 +9,6 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.Filtration.RestrictIcc
 import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
-import Mathlib.Topology.Order.ProjIcc
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.RestrictIcc
 import TauCeti.Topology.Order.Cadlag
@@ -25,10 +24,11 @@ hypothesis is class DL, and the restriction of a process of class DL to every in
 of class D (`TauCeti.IsClassDL.isClassD_restrictIcc`).
 
 This file proves that a process has a Doob–Meyer decomposition if and only if its restriction to
-`[⊥, b]` has one for every `b` (`TauCeti.exists_doobMeyer_iff_forall_restrictIcc`). The
-decompositions on the different intervals need not be compatible with each other, and no uniqueness
-is used: only their increments between consecutive horizons `b 0 ≤ b 1 ≤ ⋯` are kept, and these are
-summed.
+`[⊥, b]` has one for every `b` (`TauCeti.exists_doobMeyer_iff_forall_restrictIcc`), when the measure
+is σ-finite relative to the filtration and the time set has a countable cofinal sequence of times,
+that is, `atTop` is countably generated. The decompositions on the different intervals need not be
+compatible with each other, and no uniqueness is used: only their increments between consecutive
+horizons `b 0 ≤ b 1 ≤ ⋯` are kept, and these are summed.
 
 ## Provenance
 
@@ -53,10 +53,25 @@ private def increment (X : ∀ n, Icc ⊥ (b n) → Ω → ℝ) : ℕ → ι →
   | 0 => IccExtend bot_le (X 0)
   | n + 1 => fun t ↦ IccExtend bot_le (X (n + 1)) t - IccExtend bot_le (X (n + 1)) (min (b n) t)
 
+/-- A property of processes that passes to differences and to processes frozen at a fixed date
+passes from the extended processes to their increments. -/
+private theorem increment_induction {P : (ι → Ω → ℝ) → Prop}
+    (hsub : ∀ {Y Z}, P Y → P Z → P (Y - Z)) (hmin : ∀ {Y} w, P Y → P fun t ↦ Y (min w t))
+    (hX : ∀ n, P (IccExtend bot_le (X n))) : ∀ n, P (increment X n)
+  | 0 => hX 0
+  | n + 1 => hsub (hX (n + 1)) (hmin (b n) (hX (n + 1)))
+
+/-- A property of processes that moreover passes to sums passes to the finite sums of increments. -/
+private theorem sum_increment_induction {P : (ι → Ω → ℝ) → Prop} (hzero : P 0)
+    (hadd : ∀ {Y Z}, P Y → P Z → P (Y + Z)) (hsub : ∀ {Y Z}, P Y → P Z → P (Y - Z))
+    (hmin : ∀ {Y} w, P Y → P fun t ↦ Y (min w t)) (hX : ∀ n, P (IccExtend bot_le (X n))) (k : ℕ) :
+    P (∑ n ∈ Finset.range k, increment X n) :=
+  Finset.sum_induction _ P (fun _ _ ↦ hadd) hzero fun n _ ↦ increment_induction hsub hmin hX n
+
 /-- The sum of the increments of the processes `X n`. At each time only finitely many of them are
 nonzero, when the horizons `b n` are nondecreasing and cofinal. -/
-private noncomputable def glue (X : ∀ n, Icc ⊥ (b n) → Ω → ℝ) (t : ι) : Ω → ℝ :=
-  ∑' n, increment X n t
+private noncomputable def glue (X : ∀ n, Icc ⊥ (b n) → Ω → ℝ) (t : ι) (ω : Ω) : ℝ :=
+  ∑' n, increment X n t ω
 
 private theorem increment_eq_zero (hb : Monotone b) {k n : ℕ} (hkn : k < n) {t : ι}
     (ht : t ≤ b k) : increment X n t = 0 := by
@@ -69,8 +84,10 @@ private theorem increment_eq_zero (hb : Monotone b) {k n : ℕ} (hkn : k < n) {t
 /-- Up to time `b k`, the glued process is the sum of the first `k + 1` increments. -/
 private theorem glue_eq_sum (hb : Monotone b) {k : ℕ} {t : ι} (ht : t ≤ b k) :
     glue X t = (∑ n ∈ Finset.range (k + 1), increment X n) t := by
-  rw [Finset.sum_apply]
-  exact tsum_eq_sum fun n hn ↦ increment_eq_zero hb (by simpa [Nat.lt_succ_iff] using hn) ht
+  funext ω
+  rw [Finset.sum_apply, Finset.sum_apply]
+  exact tsum_eq_sum fun n hn ↦
+    congrFun (increment_eq_zero hb (by simpa [Nat.lt_succ_iff] using hn) ht) ω
 
 /-- If each `X n + Y n` is the restriction of `S`, the increments of `X` and `Y` sum to `S`. -/
 private theorem glue_add_glue (hb : Monotone b) (hbt : Tendsto b atTop atTop) {S : ι → Ω → ℝ}
@@ -81,28 +98,26 @@ private theorem glue_add_glue (hb : Monotone b) (hbt : Tendsto b atTop atTop) {S
     simpa [IccExtend, coe_projIcc] using (congrFun (hS n) (projIcc ⊥ (b n) bot_le t)).symm
   have hsum (k : ℕ) (t : ι) : ∑ n ∈ Finset.range (k + 1), (increment X n t + increment Y n t) =
       S (min (b k) t) := by
-    induction k with
-    | zero => simp only [zero_add, Finset.sum_range_one, increment, hE]
-    | succ k ih =>
-      have h := hE (k + 1) (min (b k) t)
-      rw [← min_assoc, min_eq_right (hb k.le_succ)] at h
-      rw [Finset.sum_range_succ, ih, increment, increment, sub_add_sub_comm, hE, h,
-        add_sub_cancel]
+    rw [Finset.eq_sum_range_sub' (fun n ↦ S (min (b n) t)) k]
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    cases n with
+    | zero => simp only [increment, hE, ite_true]
+    | succ n =>
+      have hmin : min (b (n + 1)) (min (b n) t) = min (b n) t :=
+        min_eq_right ((min_le_left _ _).trans (hb n.le_succ))
+      simp only [increment, sub_add_sub_comm, hE, hmin, n.succ_ne_zero, ite_false,
+        Nat.add_sub_cancel]
   funext t
   obtain ⟨k, hk⟩ := (hbt.eventually_ge_atTop t).exists
-  rw [Pi.add_apply, glue_eq_sum hb hk, glue_eq_sum hb hk, Finset.sum_apply, Finset.sum_apply,
-    ← Finset.sum_add_distrib, hsum, min_eq_right hk]
+  simp only [Pi.add_apply, glue_eq_sum hb hk, Finset.sum_apply]
+  rw [← Finset.sum_add_distrib, hsum, min_eq_right hk]
 
 private theorem martingale_glue {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ι mΩ}
     [SigmaFiniteFiltration μ ℱ] (hb : Monotone b) (hbt : Tendsto b atTop atTop)
     (hX : ∀ n, Martingale (X n) (ℱ.restrictIcc (b n)) μ) : Martingale (glue X) ℱ μ := by
-  have hinc (n : ℕ) : Martingale (increment X n) ℱ μ := by
-    cases n with
-    | zero => exact (hX 0).IccExtend
-    | succ n => exact (hX (n + 1)).IccExtend.sub ((hX (n + 1)).IccExtend.const_min (b n))
   have hsum (k : ℕ) : Martingale (∑ n ∈ Finset.range (k + 1), increment X n) ℱ μ :=
-    Finset.sum_induction _ (Martingale · ℱ μ) (fun _ _ h h' ↦ h.add h') (martingale_zero ℝ ℱ μ)
-      fun n _ ↦ hinc n
+    sum_increment_induction (P := (Martingale · ℱ μ)) (martingale_zero ℝ ℱ μ) .add .sub
+      (fun w h ↦ h.const_min w) (fun n ↦ (hX n).IccExtend) _
   refine ⟨fun t ↦ ?_, fun {s t} hst ↦ ?_⟩
   · obtain ⟨k, hk⟩ := (hbt.eventually_ge_atTop t).exists
     rw [glue_eq_sum hb hk]
@@ -112,43 +127,30 @@ private theorem martingale_glue {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {�
     exact (hsum k).condExp_ae_eq hst
 
 private theorem isStronglyPredictable_glue {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
-    (hb : Monotone b) (hbt : Tendsto b atTop atTop)
     (hX : ∀ n, IsStronglyPredictable (ℱ.restrictIcc (b n)) (X n)) :
     IsStronglyPredictable ℱ (glue X) := by
-  have hinc (n : ℕ) : IsStronglyPredictable ℱ (increment X n) := by
-    cases n with
-    | zero => exact (hX 0).IccExtend
-    | succ n => exact (hX (n + 1)).IccExtend.sub ((hX (n + 1)).IccExtend.const_min (b n))
-  have hsum (k : ℕ) : IsStronglyPredictable ℱ (∑ n ∈ Finset.range (k + 1), increment X n) :=
-    Finset.sum_induction _ (IsStronglyPredictable ℱ ·) (fun _ _ h h' ↦ h.add h')
-      (isStronglyPredictable_const ℱ 0) fun n _ ↦ hinc n
-  refine stronglyMeasurable_of_tendsto atTop hsum (tendsto_pi_nhds.2 fun p ↦ ?_)
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [hbt.eventually_ge_atTop p.1] with k hk
-  exact congrFun (glue_eq_sum hb hk) p.2
+  have hinc : ∀ n, IsStronglyPredictable ℱ (increment X n) :=
+    increment_induction .sub (fun w h ↦ h.const_min w) fun n ↦ (hX n).IccExtend
+  let : MeasurableSpace (ι × Ω) := ℱ.predictable
+  exact StronglyMeasurable.tsum hinc
 
-private theorem isCadlag_glue [TopologicalSpace ι] [OrderTopology ι] (hb : Monotone b)
+private theorem isCadlag_glue [TopologicalSpace ι] [OrderClosedTopology ι] (hb : Monotone b)
     (hbt : Tendsto b atTop atTop) (hX : ∀ n ω, IsCadlag (X n · ω)) (ω : Ω) :
     IsCadlag (glue X · ω) := by
-  have hext (n : ℕ) : IsCadlag (fun t ↦ IccExtend bot_le (X n) t ω) :=
-    (hX n ω).comp_monotone (monotone_projIcc bot_le) continuous_projIcc
-  have hinc (n : ℕ) : IsCadlag (increment X n · ω) := by
-    cases n with
-    | zero => exact hext 0
-    | succ n =>
-      simpa only [increment, min_comm (b n)] using! (hext (n + 1)).sub
-        ((hext (n + 1)).comp_min_const (b n))
+  -- `continuous_projIcc` assumes the order topology, which is not needed
+  have hproj (n : ℕ) : Continuous (projIcc ⊥ (b n) bot_le) :=
+    (continuous_const.max (continuous_const.min continuous_id)).subtype_mk _
   have hsum (k : ℕ) : IsCadlag ((∑ n ∈ Finset.range (k + 1), increment X n) · ω) :=
-    Finset.sum_induction _ (fun Y : ι → Ω → ℝ ↦ IsCadlag (Y · ω)) (fun _ _ h h' ↦ h.add h')
-      IsCadlag.const fun n _ ↦ hinc n
+    sum_increment_induction (P := fun Y ↦ IsCadlag (Y · ω)) IsCadlag.const .add .sub
+      (fun w h ↦ by simpa only [min_comm w] using h.comp_min_const w)
+      (fun n ↦ (hX n ω).comp_monotone (monotone_projIcc bot_le) (hproj n)) _
   refine isCadlag_iff_forall_comp_min_const.2 fun u ↦ ?_
   obtain ⟨k, hk⟩ := (hbt.eventually_ge_atTop u).exists
   simpa only [glue_eq_sum hb ((min_le_right _ u).trans hk)] using (hsum k).comp_min_const u
 
 private theorem monotone_glue (hb : Monotone b) (hbt : Tendsto b atTop atTop)
     (hX : ∀ n ω, Monotone (X n · ω)) (ω : Ω) : Monotone (glue X · ω) := by
-  have hext (n : ℕ) : Monotone (fun t ↦ IccExtend bot_le (X n) t ω) :=
-    (hX n ω).comp (monotone_projIcc bot_le)
+  have hext (n : ℕ) : Monotone (fun t ↦ IccExtend bot_le (X n) t ω) := (hX n ω).IccExtend bot_le
   have hinc (n : ℕ) : Monotone (increment X n · ω) := by
     cases n with
     | zero => exact hext 0
@@ -165,12 +167,14 @@ private theorem monotone_glue (hb : Monotone b) (hbt : Tendsto b atTop atTop)
   simp only [glue_eq_sum hb hk, glue_eq_sum hb (hst.trans hk), Finset.sum_apply]
   exact Finset.sum_le_sum fun n _ ↦ hinc n hst
 
-/-- **Doob–Meyer decompositions are local in time.** A real process `S` is the sum of a martingale
+/-- **Doob–Meyer decompositions are local in time.** Suppose that the time set has a countable
+cofinal sequence of times (`atTop` is countably generated) and that the measure is σ-finite relative
+to the filtration. A real process `S` is the sum of a martingale
 with càdlàg paths and of a strongly predictable process with càdlàg nondecreasing paths started
 from `0` if and only if, for every `b`, its restriction to `[⊥, b]` is such a sum for the restricted
 filtration. The decompositions on the intervals `[⊥, b]` are not assumed to be compatible. -/
 theorem exists_doobMeyer_iff_forall_restrictIcc {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    [TopologicalSpace ι] [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [(atTop : Filter ι).IsCountablyGenerated]
     {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ] {S : ι → Ω → ℝ} :
     (∃ M A : ι → Ω → ℝ, S = M + A ∧ Martingale M ℱ μ ∧ (∀ ω, IsCadlag (M · ω)) ∧
         IsStronglyPredictable ℱ A ∧ (∀ ω, IsCadlag (A · ω)) ∧ (∀ ω, Monotone (A · ω)) ∧ A ⊥ = 0) ↔
@@ -189,7 +193,7 @@ theorem exists_doobMeyer_iff_forall_restrictIcc {mΩ : MeasurableSpace Ω} {μ :
     obtain ⟨b, hb, hbt⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
     choose M A hS hM hMc hA hAc hAm hA0 using fun n ↦ h (b n)
     refine ⟨glue M, glue A, glue_add_glue hb hbt hS, martingale_glue hb hbt hM,
-      isCadlag_glue hb hbt hMc, isStronglyPredictable_glue hb hbt hA, isCadlag_glue hb hbt hAc,
+      isCadlag_glue hb hbt hMc, isStronglyPredictable_glue hA, isCadlag_glue hb hbt hAc,
       monotone_glue hb hbt hAm, ?_⟩
     rw [glue_eq_sum hb (k := 0) bot_le]
     simpa [increment, IccExtend] using hA0 0

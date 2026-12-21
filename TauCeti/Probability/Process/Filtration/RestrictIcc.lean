@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Order.Interval.Set.Bot
+public import TauCeti.Order.BoundedOrder.Basic
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.Process.Predictable.Basic
 public import Mathlib.Order.Interval.Set.ProjIcc
-import Mathlib.Topology.Order.Basic
+public import Mathlib.Order.LatticeIntervals
 
 /-!
 # Restriction of a filtration to an interval `[⊥, b]`
@@ -38,46 +38,19 @@ restricted along the inclusion `Set.Icc ⊥ b → ι`. A process `Y` on `[⊥, b
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
 file `BrownianMotion/StochasticIntegral/DoobMeyerClassDL.lean` by Rémy Degenne, declarations
-`Filtration.restrictIcc` and its two instances, `IsStronglyPredictable.restrictIcc`,
-`IsStronglyPredictable.comp_minIcc`, and the stopping time part of `ClassDL.classD_restrictIcc`.
+`Filtration.restrictIcc`, `IsStronglyPredictable.restrictIcc`, `IsStronglyPredictable.comp_minIcc`,
+and the stopping time part of `ClassDL.classD_restrictIcc`.
 -/
 
 public section
 
-open Filter Set
-open scoped Topology
+open Set
 
 namespace MeasureTheory
 
 variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω}
 
 namespace Filtration
-
-/-- The restriction of a right-continuous filtration to an order-connected set of times is
-right-continuous. -/
-instance isRightContinuous_comp_subtypeVal [LinearOrder ι] (ℱ : Filtration ι mΩ)
-    [ℱ.IsRightContinuous] {s : Set ι} [s.OrdConnected] (hs : Monotone (Subtype.val : s → ι)) :
-    (ℱ.comp hs).IsRightContinuous := by
-  let := Preorder.topology ι
-  have : OrderTopology ι := ⟨rfl⟩
-  refine ⟨fun t ↦ ?_⟩
-  by_cases hne : (𝓝[>] t).NeBot
-  · -- some `u ∈ s` is after `t`, and `t` is not isolated on the right in `ι` either
-    obtain ⟨u, hu⟩ : (Ioi t).Nonempty := hne.nonempty_of_mem self_mem_nhdsWithin
-    have hne' : (𝓝[>] (t : ι)).NeBot :=
-      (continuous_subtypeVal.continuousWithinAt.tendsto_nhdsWithin
-        (s := Ioi t) (t := Ioi (t : ι)) fun _ h ↦ Subtype.coe_lt_coe.2 h).neBot
-    have hrc : ℱ (t : ι) = ⨅ j > (t : ι), ℱ j :=
-      (congrArg (· (t : ι)) (IsRightContinuous.eq (𝓕 := ℱ))).symm.trans
-        (rightCont_eq_of_neBot_nhdsGT ℱ (t : ι))
-    rw [rightCont_eq_of_neBot_nhdsGT, comp_apply, hrc]
-    refine le_iInf₂ fun j hj ↦ ?_
-    -- `min j u` is in `s`, after `t`
-    have hmem : min j u ∈ s := Set.OrdConnected.out ‹_› t.property u.property
-      ⟨le_min hj.le (Subtype.coe_le_coe.2 hu.le), min_le_right _ _⟩
-    refine iInf₂_le_of_le ⟨min j u, hmem⟩ (Subtype.coe_lt_coe.1 (lt_min hj hu)) ?_
-    exact (comp_apply ..).le.trans (ℱ.mono (min_le_left _ _))
-  · rw [rightCont_eq_of_nhdsGT_eq_bot _ (not_neBot.1 hne)]
 
 /-- The restriction of a filtration to the interval `[⊥, b]`: the σ-algebra at time `t ≤ b` is
 `ℱ t`. -/
@@ -89,25 +62,25 @@ end Filtration
 
 /-- A stopping time of the filtration restricted to `[⊥, b]`, read in `ι`, is a stopping time. It
 takes the value `⊤` where the original one does. -/
-theorem IsStoppingTime.map_subtypeVal_restrictIcc [LinearOrder ι] [OrderBot ι]
+theorem IsStoppingTime.map_subtypeVal_restrictIcc [SemilatticeInf ι] [OrderBot ι]
     {ℱ : Filtration ι mΩ} {b : ι} {σ : Ω → WithTop (Icc ⊥ b)}
     (hσ : IsStoppingTime (ℱ.restrictIcc b) σ) :
     IsStoppingTime ℱ (fun ω ↦ (σ ω).map Subtype.val) := by
   intro i
   have he : {ω | (σ ω).map Subtype.val ≤ (i : WithTop ι)} =
-      {ω | σ ω ≤ ((⟨min i b, bot_le, min_le_right i b⟩ : Icc ⊥ b) : WithTop (Icc ⊥ b))} := by
+      {ω | σ ω ≤ ((⟨i ⊓ b, bot_le, inf_le_right⟩ : Icc ⊥ b) : WithTop (Icc ⊥ b))} := by
     ext ω
     cases h : σ ω with
     | top => simp [h]
     | coe x => simp [h, ← Subtype.coe_le_coe, x.property.2]
-  have h := hσ ⟨min i b, bot_le, min_le_right i b⟩
+  have h := hσ ⟨i ⊓ b, bot_le, inf_le_right⟩
   rw [Filtration.measurableSet_comp_iff] at h
   rw [he]
-  exact ℱ.mono (min_le_left i b) _ h
+  exact ℱ.mono inf_le_left _ h
 
-section Predictable
+section Inclusion
 
-variable [LinearOrder ι] [OrderBot ι] {ℱ : Filtration ι mΩ} {b : ι}
+variable [Preorder ι] [OrderBot ι] {ℱ : Filtration ι mΩ}
 
 /-- The inclusion of `[⊥, b] × Ω` in `ι × Ω` is measurable for the predictable σ-algebras. -/
 theorem Filtration.measurable_subtypeVal_predictable (ℱ : Filtration ι mΩ) (b : ι) :
@@ -120,19 +93,33 @@ theorem Filtration.measurable_subtypeVal_predictable (ℱ : Filtration ι mΩ) (
       ext p
       simp only [mem_preimage, mem_prod, mem_singleton_iff, Subtype.ext_iff, Icc.coe_bot]
     rw [he]
-    exact measurableSet_predictable_singleton_bot_prod (by simpa using hA)
+    exact MeasurableSpace.measurableSet_generateFrom (Or.inl ⟨A, by simpa using hA, rfl⟩)
   · by_cases hsb : s ≤ b
     · have he : (fun p : Icc ⊥ b × Ω ↦ ((p.1 : ι), p.2)) ⁻¹' (Ioi s ×ˢ A) =
           Ioi ⟨s, bot_le, hsb⟩ ×ˢ A := by
         ext p
         simp [← Subtype.coe_lt_coe]
       rw [he]
-      exact measurableSet_predictable_Ioi_prod (by simpa using hA)
+      exact MeasurableSpace.measurableSet_generateFrom
+        (Or.inr ⟨⟨s, bot_le, hsb⟩, A, by simpa using hA, rfl⟩)
     · have he : (fun p : Icc ⊥ b × Ω ↦ ((p.1 : ι), p.2)) ⁻¹' (Ioi s ×ˢ A) = ∅ := by
         ext p
         simpa using fun h ↦ absurd (h.le.trans p.1.property.2) hsb
       rw [he]
       exact @MeasurableSet.empty _ (ℱ.restrictIcc b).predictable
+
+/-- The restriction of a strongly predictable process to `[⊥, b]` is strongly predictable for the
+restricted filtration. -/
+theorem IsStronglyPredictable.restrictIcc [TopologicalSpace E] {X : ι → Ω → E}
+    (hX : IsStronglyPredictable ℱ X) (b : ι) :
+    IsStronglyPredictable (ℱ.restrictIcc b) (fun t : Icc ⊥ b ↦ X t) :=
+  StronglyMeasurable.comp_measurable hX (ℱ.measurable_subtypeVal_predictable b)
+
+end Inclusion
+
+section Projection
+
+variable [LinearOrder ι] [OrderBot ι] {ℱ : Filtration ι mΩ} {b : ι}
 
 /-- The projection of `ι × Ω` onto `[⊥, b] × Ω`, which reads times after `b` at `b`, is measurable
 for the predictable σ-algebras. -/
@@ -166,12 +153,6 @@ theorem Filtration.measurable_projIcc_predictable (ℱ : Filtration ι mΩ) (b :
 
 variable [TopologicalSpace E]
 
-/-- The restriction of a strongly predictable process to `[⊥, b]` is strongly predictable for the
-restricted filtration. -/
-theorem IsStronglyPredictable.restrictIcc {X : ι → Ω → E} (hX : IsStronglyPredictable ℱ X) (b : ι) :
-    IsStronglyPredictable (ℱ.restrictIcc b) (fun t : Icc ⊥ b ↦ X t) :=
-  StronglyMeasurable.comp_measurable hX (ℱ.measurable_subtypeVal_predictable b)
-
 /-- A strongly predictable process on `[⊥, b]`, extended by its value at `b` after `b`, is strongly
 predictable. -/
 theorem IsStronglyPredictable.IccExtend {Y : Icc ⊥ b → Ω → E}
@@ -186,6 +167,6 @@ theorem IsStronglyPredictable.const_min {X : ι → Ω → E} (hX : IsStronglyPr
   convert (hX.restrictIcc w).IccExtend using 2 with t
   simp [Set.IccExtend_apply]
 
-end Predictable
+end Projection
 
 end MeasureTheory

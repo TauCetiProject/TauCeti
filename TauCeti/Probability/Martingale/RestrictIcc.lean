@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Martingale.ClassD
 public import TauCeti.Probability.Process.Filtration.RestrictIcc
 import TauCeti.MeasureTheory.Function.UniformIntegrable
+import TauCeti.Probability.Martingale.Basic
 
 /-!
 # Martingales and processes of class DL on an interval `[⊥, b]`
@@ -51,18 +52,12 @@ theorem MeasureTheory.Martingale.IccExtend {ι Ω E : Type*} {mΩ : MeasurableSp
     rwa [Filtration.comp_apply, hs] at h
   · have he : Set.IccExtend bot_le M t = Set.IccExtend bot_le M s := by
       rw [IccExtend_of_right_le _ _ hbs, IccExtend_of_right_le _ _ (hbs.trans hst)]
-    -- if `M s` were not integrable, its conditional expectation would vanish, forcing `M s = 0`
-    have hint : Integrable (M (projIcc ⊥ b bot_le s)) μ := by
-      by_contra h
-      have h0 := hM.condExp_ae_eq (le_refl (projIcc ⊥ b bot_le s))
-      rw [condExp_of_not_integrable h] at h0
-      exact h ((integrable_zero _ _ _).congr h0)
-    rw [he, condExp_of_stronglyMeasurable (ℱ.le s) (hadp s) hint]
+    rw [he, condExp_of_stronglyMeasurable (ℱ.le s) (hadp s) (hM.integrable_apply _)]
 
 /-- The restriction to `[⊥, b]` of a process of class DL is of class D for the restricted
 filtration. -/
 theorem TauCeti.IsClassDL.isClassD_restrictIcc {ι Ω E : Type*} {mΩ : MeasurableSpace Ω}
-    {μ : Measure Ω} [LinearOrder ι] [OrderBot ι] [NormedAddCommGroup E] {ℱ : Filtration ι mΩ}
+    {μ : Measure Ω} [SemilatticeInf ι] [OrderBot ι] [NormedAddCommGroup E] {ℱ : Filtration ι mΩ}
     {X : ι → Ω → E} (hX : IsClassDL X ℱ μ) (b : ι) :
     IsClassD (fun t : Icc ⊥ b ↦ X t) (ℱ.restrictIcc b) μ := by
   have hle (σ : FiniteHorizonStoppingTime (ℱ.restrictIcc b)) (ω : Ω) : σ.val ω ≠ ⊤ := by
