@@ -72,16 +72,23 @@ theorem liftToOrthogonalBiproducts_map {M N : Mat_ C} (f : M ⟶ N) :
     Iso.app_hom, Iso.symm_inv, Iso.symm_hom, Category.assoc, (liftIso F).inv.naturality_assoc,
     Iso.hom_inv_id_app_assoc, liftToBiproducts_map]
 
+-- This definitional equation lets simp normalize the implicit endpoints of both legs.
+private theorem liftToOrthogonalBiproducts_obj (M : Mat_ C) :
+    F.liftToOrthogonalBiproducts.obj M =
+      (limitBicone fun k => F.obj (M.X k)).bicone.pt := rfl
+
 private theorem liftToOrthogonalBiproductsObjIso_legs (M : Mat_ C) (i : M.ι) :
     (F.liftToOrthogonalBiproductsObjIso M).hom ≫ biproduct.π _ i =
       (limitBicone fun k => F.obj (M.X k)).bicone.π i ∧
     biproduct.ι _ i ≫ (F.liftToOrthogonalBiproductsObjIso M).inv =
       (limitBicone fun k => F.obj (M.X k)).bicone.ι i := by
-  simp [liftToOrthogonalBiproductsObjIso, liftIso, liftToOrthogonalBiproducts]
-  -- Unfold the copied object to identify its source and target with the chosen
-  -- bicone point, so the ordinary biproduct comparisons cancel on both legs.
-  dsimp only [Functor.copyObj]
-  simp [orthogonalSumIso]
+  have happ : (liftIso F).symm.app M = (orthogonalSumIso F M).symm := by
+    apply Iso.ext
+    rw [Iso.app_hom, Iso.symm_hom, Iso.symm_hom, liftIso, isoCopyObj_inv_app]
+  simp only [liftToOrthogonalBiproductsObjIso, happ, liftToOrthogonalBiproducts_obj,
+    orthogonalSumIso, Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv,
+    Category.assoc, Iso.inv_hom_id_assoc, biproduct.uniqueUpToIso_hom,
+    biproduct.uniqueUpToIso_inv, biproduct.lift_π, biproduct.ι_desc, and_self]
 
 -- Simplify the adjoint legs before dagger_comp distributes over the comparison.
 /-- The projections onto the summands of the orthogonal extension have the inclusions
