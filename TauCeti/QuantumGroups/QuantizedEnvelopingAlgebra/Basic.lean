@@ -51,6 +51,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`, and
   `TauCeti.QuantizedEnvelopingAlgebra.e_mul_f_pow_succ_sub`:
   `[Eᵢ, Fᵢⁿ⁺¹] = [n + 1]ᵢ Fᵢⁿ (qᵢ^(-n) Kᵢ - qᵢ^n Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_mul_quantumDividedPower_f_of_ne`: the
+  divided powers of `Eᵢ` and `Fⱼ` commute for `i ≠ j`.
 * `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple`, `lift`, `liftEquiv`, `hom_ext`, `induction`:
   universal property and generator induction; `GeneratorTuple` extends the tuples of the algebra
   without Serre relations by the vanishing of `J` in both halves.
@@ -344,6 +346,15 @@ theorem e_mul_f_sub_f_mul_e_of_ne {i j : ι} (hij : i ≠ j) :
 theorem commute_e_f {i j : ι} (hij : i ≠ j) : Commute (e D q i) (f D q j) :=
   sub_eq_zero.mp (e_mul_f_sub_f_mul_e_of_ne D q hij)
 
+variable {D q} in
+/-- For `i ≠ j` the divided powers of `Eᵢ` and `Fⱼ` commute, in any parameters. -/
+theorem quantumDividedPower_e_mul_quantumDividedPower_f_of_ne {i j : ι} (hij : i ≠ j)
+    (q' q'' : K) (a b : ℕ) :
+    quantumDividedPower q' (e D q i) a * quantumDividedPower q'' (f D q j) b =
+      quantumDividedPower q'' (f D q j) b * quantumDividedPower q' (e D q i) a :=
+  (((commute_e_f D q hij).quantumDividedPower_left q' a).symm.quantumDividedPower_left q''
+    b).symm.eq
+
 /-- Combined `Eᵢ`--`Fⱼ` commutator formula. -/
 theorem e_mul_f_sub_f_mul_e (i j : ι) :
     e D q i * f D q j - f D q j * e D q i =
@@ -437,17 +448,17 @@ theorem quantumDividedPower_e_succ_mul_f_sub (i : ι) (m : ℕ)
       -hc1 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleK D q i)) +
       hc2 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleKInv D q i))
 
-/-- `Kᵢ Fᵢⁿ = qᵢ^(-2n) Fᵢⁿ Kᵢ`. -/
-theorem simpleK_mul_f_pow (i : ι) (n : ℕ) :
-    simpleK D q i * f D q i ^ n =
-      ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ n • (f D q i ^ n * simpleK D q i) :=
-  mul_pow_of_mul_eq_smul_mul (by rw [simpleK_mul_f, D.cartan_apply_self]) n
+/-- `Kᵢ Fⱼⁿ = qᵢ^(-n aᵢⱼ) Fⱼⁿ Kᵢ`. -/
+theorem simpleK_mul_f_pow (i j : ι) (n : ℕ) :
+    simpleK D q i * f D q j ^ n =
+      ((q ^ D.symmetrizer i) ^ (-D.cartan i j)) ^ n • (f D q j ^ n * simpleK D q i) :=
+  mul_pow_of_mul_eq_smul_mul (simpleK_mul_f D q i j) n
 
-/-- `Kᵢ⁻¹ Fᵢⁿ = qᵢ^(2n) Fᵢⁿ Kᵢ⁻¹`. -/
-theorem simpleKInv_mul_f_pow (i : ι) (n : ℕ) :
-    simpleKInv D q i * f D q i ^ n =
-      ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ n • (f D q i ^ n * simpleKInv D q i) :=
-  mul_pow_of_mul_eq_smul_mul (by rw [simpleKInv_mul_f, D.cartan_apply_self]) n
+/-- `Kᵢ⁻¹ Fⱼⁿ = qᵢ^(n aᵢⱼ) Fⱼⁿ Kᵢ⁻¹`. -/
+theorem simpleKInv_mul_f_pow (i j : ι) (n : ℕ) :
+    simpleKInv D q i * f D q j ^ n =
+      ((q ^ D.symmetrizer i) ^ D.cartan i j) ^ n • (f D q j ^ n * simpleKInv D q i) :=
+  mul_pow_of_mul_eq_smul_mul (simpleKInv_mul_f D q i j) n
 
 end RankOne
 
@@ -555,9 +566,8 @@ theorem e_mul_f_pow_succ_sub (i : ι) (n : ℕ) :
           (q ^ D.symmetrizer i) ^ (n : ℤ) • simpleKInv D q i)) := by
   have h := e_mul_negativeHalf_sub_negativeHalf_mul_e D q i
     (halfMk _ (cartanBraiding_symm D q) (FreeAlgebra.ι K i ^ (n + 1)))
-  rw [halfRemove_halfMk, halfRemoveRight_halfMk, freeRemoveRight_eq_star, star_pow,
-    FreeAlgebra.star_ι, freeRemove_ι_pow_succ, FreeAlgebra.star_smul, star_pow,
-    FreeAlgebra.star_ι] at h
+  simp only [halfRemove_halfMk, halfRemoveRight_halfMk, freeRemoveRight_eq_star, star_pow,
+    FreeAlgebra.star_ι, freeRemove_ι_pow_succ, FreeAlgebra.star_smul] at h
   simp only [negativeHalf_halfMk, map_pow, map_smul, FreeAlgebra.lift_ι_apply,
     cartanBraiding_self] at h
   rw [h]
@@ -568,8 +578,8 @@ theorem e_mul_f_pow_succ_sub (i : ι) (n : ℕ) :
     rw [← sum_range_pow_two_mul_eq_pow_mul_quantumInteger hq1]
     exact Finset.sum_congr rfl fun m _ => (pow_mul _ _ _).symm
   rw [hs]
-  simp only [mul_smul_comm, smul_mul_assoc, simpleK_mul_f_pow, mul_sub, smul_sub, smul_smul,
-    zpow_neg, zpow_natCast]
+  simp only [mul_smul_comm, smul_mul_assoc, simpleK_mul_f_pow, D.cartan_apply_self, mul_sub,
+    smul_sub, smul_smul, zpow_neg, zpow_natCast]
   match_scalars
   · have ht := ne_zero_of_sub_inv_ne_zero hq1
     generalize q ^ D.symmetrizer i = t at ht ⊢
@@ -613,6 +623,17 @@ theorem range_negativeHalf : (negativeHalf D q).range = Algebra.adjoin K (Set.ra
   simpa only [← Set.range_comp, Function.comp_def, negativeHalf_generator] using
     (Algebra.adjoin_image_eq_range (negativeHalf D q)
       (adjoin_range_halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q))).symm
+
+/-- Every element of `U⁻` is a linear combination of `F`-words `Fᵢ₁ ⋯ Fᵢₙ`. -/
+theorem negativeHalf_mem_span_list_prod_f
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    negativeHalf D q x ∈ Submodule.span K (Set.range fun w : List ι => (w.map (f D q)).prod) := by
+  have hx : negativeHalf D q x ∈ Algebra.adjoin K (Set.range (f D q)) :=
+    range_negativeHalf D q ▸ ⟨x, rfl⟩
+  rw [← Subalgebra.mem_toSubmodule, Algebra.adjoin_eq_span, ← FreeMonoid.mrange_lift] at hx
+  refine Submodule.span_mono ?_ hx
+  rintro _ ⟨w, rfl⟩
+  exact ⟨w.toList, (FreeMonoid.lift_apply _ _).symm⟩
 
 /-- The image of `f → U`, `θᵢ ↦ Eᵢ`, is the subalgebra `U⁺` generated by the `Eᵢ`. -/
 theorem range_positiveHalf : (positiveHalf D q).range = Algebra.adjoin K (Set.range (e D q)) := by

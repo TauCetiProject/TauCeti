@@ -47,7 +47,8 @@ variance, form a semigroup:
   `κ_n(μ) = ∑_{π ∈ NC(n)} μ(π, 1_n) ∏_{B ∈ π} m_{|B|}(μ)`.
 * `MeasureTheory.Measure.abs_freeCumulant_le`: the free cumulants of a probability measure
   concentrated on `[-r, r]` satisfy `|κ_n(μ)| ≤ (16 r) ^ n`.
-* `PositiveLinearMap.ofReal_freeCumulant_law`: `κ_n(μ_a) = κ_n(a, …, a)`.
+* `PositiveLinearMap.ofReal_freeCumulant_law` and
+  `PositiveLinearMap.freeCumulant_const_eq_ofReal_freeCumulant_law`: `κ_n(μ_a) = κ_n(a, …, a)`.
 * `MeasureTheory.Measure.ext_of_forall_freeCumulant_eq`: compactly supported probability
   measures with the same free cumulants are equal.
 * `MeasureTheory.Measure.freeCumulant_freeConv`: `κ_n(μ ⊞ ν) = κ_n(μ) + κ_n(ν)`.
@@ -252,6 +253,15 @@ theorem ofReal_freeCumulant_law (ha : IsSelfAdjoint a) (n : ℕ) :
   rw [coe_toLinearMap, ← ofReal_integral_pow_law φ ha,
     Measure.integral_pow_card_eq_sum_prod_freeCumulant _ ht]
   simp
+
+/-- For a selfadjoint element `a` of a C⋆-algebra, the free cumulant of the constant word
+`(a, …, a)` along a finite set `s` of positions in a linear order is the free cumulant
+`κ_{|s|}(μ_a)` of the law of `a`. -/
+theorem freeCumulant_const_eq_ofReal_freeCumulant_law (ha : IsSelfAdjoint a) {α : Type*}
+    [LinearOrder α] (s : Finset α) :
+    freeCumulant φ.toLinearMap (fun _ : α => a) s = ((law φ a).freeCumulant #s : ℂ) := by
+  rw [freeCumulant_const_eq_coeff_freeCumulantSeries, coeff_freeCumulantSeries,
+    ofReal_freeCumulant_law φ ha]
 
 end PositiveLinearMap
 

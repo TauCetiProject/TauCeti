@@ -435,7 +435,12 @@ theorem
   rw [← smul_division (G := SpinC) z₀ z, PrincipalBundle.Equiv.map_smul,
     PrincipalBundle.Equiv.map_smul]
   congr 1
-  rw [SpinCStructure.chargeConjChargeConjEquiv_toEquiv_inl_inl]
+  -- `z₀` is `[[y, 1], 1]`, written with the canonical maps `SpinCStructure.chargeConjInl`.
+  conv_rhs =>
+    rw [show z₀ = ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).twist Q).chargeConj.chargeConjInl
+        x (((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).twist Q).chargeConjInl x y) by
+      rw [SpinCStructure.chargeConjInl_def, SpinCStructure.chargeConjInl_def]; exact hz₀,
+      SpinCStructure.chargeConjChargeConjEquiv_toEquiv_chargeConjInl_chargeConjInl]
   refine OrthonormalFrameLift.Equiv.trans_toEquiv_apply_of_eq _ _ ?_
     (OrthonormalFrameLift.Equiv.trans_toEquiv_apply_of_eq _ _
       (chargeConjTwistEquivTwistCanonicalBundle_toEquiv_inl hJ hJ₂ hJ₀ hF e h₀ h₂ _ p

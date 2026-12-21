@@ -122,6 +122,47 @@ def symm (e : RigidifiedIso P Q) : RigidifiedIso Q P := by
 lemma symm_iso (e : RigidifiedIso P Q) : e.symm.iso = e.iso.symm :=
   (rfl)
 
+/-- The inverse of the identity is the identity. -/
+@[simp]
+lemma refl_symm : (refl P).symm = refl P :=
+  RigidifiedIso.ext (Iso.refl_symm _)
+
+/-- The inverse of a composite is the composite of the inverses, in the opposite order. -/
+@[simp]
+lemma trans_symm (e : RigidifiedIso P Q) (e' : RigidifiedIso Q R) :
+    (e.trans e').symm = e'.symm.trans e.symm :=
+  RigidifiedIso.ext (Iso.trans_symm _ _)
+
+/-- Inverting twice gives back the isomorphism. -/
+@[simp]
+lemma symm_symm (e : RigidifiedIso P Q) : e.symm.symm = e :=
+  RigidifiedIso.ext (Iso.symm_symm_eq _)
+
+/-- The identity is a left unit for composition. -/
+@[simp]
+lemma refl_trans (e : RigidifiedIso P Q) : (refl P).trans e = e :=
+  RigidifiedIso.ext (Iso.refl_trans _)
+
+/-- The identity is a right unit for composition. -/
+@[simp]
+lemma trans_refl (e : RigidifiedIso P Q) : e.trans (refl Q) = e :=
+  RigidifiedIso.ext (Iso.trans_refl _)
+
+/-- Composition of rigidification-preserving isomorphisms is associative. -/
+lemma trans_assoc {P' : RigidifiedLineBundle s} (e : RigidifiedIso P Q) (e' : RigidifiedIso Q R)
+    (e'' : RigidifiedIso R P') : (e.trans e').trans e'' = e.trans (e'.trans e'') :=
+  RigidifiedIso.ext (Iso.trans_assoc _ _ _)
+
+/-- An isomorphism followed by its inverse is the identity. -/
+@[simp]
+lemma self_trans_symm (e : RigidifiedIso P Q) : e.trans e.symm = refl P :=
+  RigidifiedIso.ext e.iso.self_symm_id
+
+/-- The inverse of an isomorphism followed by the isomorphism is the identity. -/
+@[simp]
+lemma symm_trans_self (e : RigidifiedIso P Q) : e.symm.trans e = refl Q :=
+  RigidifiedIso.ext e.iso.symm_self_id
+
 end RigidifiedIso
 
 namespace RigidifiedLineBundle
