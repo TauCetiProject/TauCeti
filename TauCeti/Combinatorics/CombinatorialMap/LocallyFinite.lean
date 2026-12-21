@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.CombinatorialMap.Graph
 public import TauCeti.Dynamics.Ergodic.InducedMap.PeriodicPts
 import TauCeti.Combinatorics.SimpleGraph.Metric
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Locally finite maps and their submaps
@@ -180,11 +181,6 @@ the set. -/
 theorem bijOn_inducedMap_σ : BijOn (inducedMap M.σ S) S S :=
   bijOn_inducedMap fun d _ ↦ M.σ_periodic d
 
-/-- The first-return permutation of a set of darts is the first return of the rotation. -/
-private theorem coe_equiv_bijOn_inducedMap_σ (d : S) :
-    ((M.bijOn_inducedMap_σ S).equiv _ d : D) = inducedMap M.σ S d :=
-  (rfl)
-
 /-- The submap of a locally finite map on a set `S` of darts closed under the edge involution: the
 edge involution restricted to `S`, and the first return of the rotation to `S`. -/
 noncomputable def submap : LocallyFiniteMap S where
@@ -196,14 +192,14 @@ noncomputable def submap : LocallyFiniteMap S where
     obtain ⟨n, hn, hd⟩ :=
       mem_periodicPts.1 (mem_periodicPts_inducedMap (fun d _ ↦ M.σ_periodic d) d.property)
     refine mk_mem_periodicPts hn (Subtype.val_injective ?_)
-    exact (Semiconj.iterate_right (M.coe_equiv_bijOn_inducedMap_σ S) n d).trans hd
+    exact (Semiconj.iterate_right (M.bijOn_inducedMap_σ S).equiv_apply n d).trans hd
 
 variable {M S}
 
 /-- The rotation of the submap is the first return of the rotation. -/
 @[simp]
 theorem coe_submap_σ_apply (d : S) : ((M.submap S hS).σ d : D) = inducedMap M.σ S d :=
-  M.coe_equiv_bijOn_inducedMap_σ S d
+  (M.bijOn_inducedMap_σ S).equiv_apply d
 
 /-- The edge involution of the submap is the edge involution of the map. -/
 @[simp]

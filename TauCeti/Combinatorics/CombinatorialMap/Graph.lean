@@ -95,7 +95,7 @@ theorem graph_adj_or_eq (d : D) :
 theorem reachable_vertexOf_α (d : D) : M.graph.Reachable (M.vertexOf d) (M.vertexOf (M.α d)) :=
   (M.graph_adj_or_eq d).elim SimpleGraph.Adj.reachable fun h ↦ h ▸ SimpleGraph.Reachable.refl _
 
-/-- The neighbours of a vertex are the vertices of the opposite darts of its darts. -/
+/-- Every neighbour of a vertex is the vertex of the opposite dart of one of its darts. -/
 theorem neighborSet_graph_subset (v : M.Vertex) :
     M.graph.neighborSet v ⊆ (fun d ↦ M.vertexOf (M.α d)) '' (M.vertexOf ⁻¹' {v}) := by
   intro w hw
@@ -114,13 +114,13 @@ variable {M}
 
 /-- A dart lies in the ball darts of radius `r` exactly when it or its opposite dart starts at
 distance `< r` from the vertex of `ρ`. -/
+@[simp]
 theorem mem_ballDarts {ρ d : D} {r : ℕ} :
     d ∈ M.ballDarts ρ r ↔ M.graph.edist (M.vertexOf d) (M.vertexOf ρ) < r ∨
       M.graph.edist (M.vertexOf (M.α d)) (M.vertexOf ρ) < r :=
   Iff.rfl
 
 /-- The ball darts are closed under the edge involution. -/
-@[simp]
 theorem α_mem_ballDarts_iff {ρ d : D} {r : ℕ} : M.α d ∈ M.ballDarts ρ r ↔ d ∈ M.ballDarts ρ r := by
   simp only [mem_ballDarts, α_α, or_comm]
 
