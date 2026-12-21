@@ -66,8 +66,8 @@ injective (`TauCeti.PrincipalBundle.framedFlatModuliHolonomy_injective`,
 framed point exactly when their holonomy representations at `x₀` are equal, and the same unbased
 point exactly when they are conjugate
 (`TauCeti.PrincipalBundle.framedFlatModuli_mk_eq_mk_iff_flatHolonomy`,
-`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff_flatHolonomy`). Connections are determined up to
-gauge by their holonomies along `C²` loops
+`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff_conjugacyClass_flatHolonomy_eq`). Connections are
+determined up to gauge by their holonomies along `C²` loops
 (`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff`), and the holonomy of a `C²` loop is the value of
 the holonomy representation of every connection at one loop class, that of its affine
 reparametrization (`TauCeti.PrincipalBundle.flatHolonomy_ofCurve`), so equal or conjugate
@@ -470,9 +470,9 @@ theorem framedFlatModuliHolonomy_injective
 representation.** Over a connected finite-dimensional base without boundary, two flat connections
 define the same point of the moduli space of flat connections exactly when their holonomy
 representations `π₁(B, b) →* G` based at a point `x₀` over `b` are conjugate. -/
-theorem flatModuli_mk_eq_mk_iff_flatHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    {b : B} {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
-    (A A' : flatConnectionForms G P IB IG hβ) :
+theorem flatModuli_mk_eq_mk_iff_conjugacyClass_flatHolonomy_eq
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B} {x₀ : ManifoldTotalSpace G P}
+    (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) (A A' : flatConnectionForms G P IB IG hβ) :
     (Quotient.mk'' A : flatModuli G P IB IG hβ) = Quotient.mk'' A' ↔
       (flatHolonomy hβ x₀ hx₀ A).conjugacyClass = (flatHolonomy hβ x₀ hx₀ A').conjugacyClass := by
   refine ⟨fun h ↦ by simpa using congrArg (flatModuliHolonomy IB IG hβ x₀ hx₀) h, fun h ↦ ?_⟩
@@ -493,7 +493,7 @@ theorem flatModuliHolonomy_injective (hβ : ∀ a b : GroupLieAlgebra IG G, β a
   obtain ⟨A, rfl⟩ := Quotient.mk''_surjective c
   obtain ⟨A', rfl⟩ := Quotient.mk''_surjective c'
   rw [flatModuliHolonomy_mk, flatModuliHolonomy_mk] at h
-  exact (flatModuli_mk_eq_mk_iff_flatHolonomy hβ hx₀ A A').2 h
+  exact (flatModuli_mk_eq_mk_iff_conjugacyClass_flatHolonomy_eq hβ hx₀ A A').2 h
 
 end Injective
 
@@ -510,9 +510,7 @@ variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [Preconnecte
 /-- **The holonomies of `C²` loops and the holonomy representation have the same centralizer.**
 Over a connected finite-dimensional base without boundary, an element of `G` commutes with every
 holonomy of a flat connection form `A` along a `C²` loop based at `x₀` exactly when it commutes with
-every value of the holonomy representation `π₁(B, b) →* G` based at `x₀`. One inclusion holds since
-the `C²` holonomies are values of the representation; for the other, such an element is the value
-at `x₀` of a gauge transformation fixing `A`, and the representation is gauge covariant. -/
+every value of the holonomy representation `π₁(B, b) →* G` based at `x₀`. -/
 theorem centralizer_holonomySet_eq_centralizer_range_holonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap
       (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
