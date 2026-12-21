@@ -56,6 +56,8 @@ operator `D⁺` whose index is the product of the indices
 * `HilbertBasis.finrank_ker_lpSectionExternalProductBlock` and
   `HilbertBasis.finrank_ker_adjoint_lpSectionExternalProductBlock`: the dimensions of `ker K` and
   `ker K†` are those of the even and the odd part of `ker D`.
+* `HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock`: `K` is Fredholm on its graph
+  space when `D` is.
 
 ## References
 
@@ -335,5 +337,21 @@ theorem prodTmul_mem_graph_lpSectionExternalProductBlock
   simp only [WithLp.toLp_fst, WithLp.toLp_snd, _root_.map_sub, _root_.map_add,
     completedTensorProdEquiv_symm_prodTmul]
   exact mem_graph_externalProductBlock hT hb hS hc x y x' y'
+
+/-- **The external product block on `L²` sections is Fredholm** on its graph space when the graded
+tensor sum `D` is, whenever the gradings only pair basis vectors with opposite eigenvalues: its
+kernel and the kernel of its adjoint are the even and odd parts of `ker D`, and its range is
+closed. -/
+theorem isFredholm_graphSnd_lpSectionExternalProductBlock
+    (hΓb : ∀ i k, ⟪b k, (ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F₀ V₀ 2 μ)).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F₁ V₁ 2 μ)) (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
+    (hΓ'c : ∀ j l, ⟪c l, (ContinuousLinearMap.id 𝕜 (LpSection 𝕜 G₀ W₀ 2 ν)).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 G₁ W₁ 2 ν)) (c j)⟫_𝕜 ≠ 0 → mu l = -mu j)
+    (hF : (b.gradedTensorSum c lam mu
+      ((ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F₀ V₀ 2 μ)).withLpProdMap 2
+        (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F₁ V₁ 2 μ)))).graphSnd.IsFredholm) :
+    (b.lpSectionExternalProductBlock c lam mu).graphSnd.IsFredholm := by
+  rw [lpSectionExternalProductBlock_eq_arrowCongr]
+  exact isFredholm_graphSnd_arrowCongr_externalProductBlock _ _ hΓb hΓ'c hF
 
 end HilbertBasis
