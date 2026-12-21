@@ -360,6 +360,15 @@ theorem isEffectiveCartier_comp [IsLocallyNoetherian X] (hC : C.IsTransverse) (i
     rw [Ideal.span_singleton_one]
     exact (C.comp i).stalkIdeal_eq_top_of_notMem_support hx
 
+/-- The ambient stalk at a point of a nonempty transverse stratum has dimension at least
+the number of components defining that stratum. -/
+theorem card_le_ringKrullDim_stalk (hC : C.IsTransverse) {J : Finset C.ι} (hJ : J.Nonempty)
+    {x : X} (hx : x ∈ (C.stratum J).support) :
+    (J.card : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x) := by
+  have := hC.isRegularLocalRing_quotient hJ hx
+  rw [hC.ringKrullDim_stalk hJ hx]
+  exact le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial
+
 /-- The ambient stalk at a point on two distinct transverse components has dimension at least
 two. -/
 theorem two_le_ringKrullDim_stalk_of_mem_inf (hC : C.IsTransverse) {i j : C.ι} (hij : i ≠ j)
@@ -368,9 +377,8 @@ theorem two_le_ringKrullDim_stalk_of_mem_inf (hC : C.IsTransverse) {i j : C.ι} 
   classical
   have hx₂ : x ∈ (C.stratum {i, j}).support := by
     simpa only [C.stratum_pair, IdealSheafData.support_sup] using hx
-  have := hC.isRegularLocalRing_quotient (Finset.insert_nonempty i {j}) hx₂
-  rw [hC.ringKrullDim_stalk (Finset.insert_nonempty i {j}) hx₂, Finset.card_pair hij]
-  exact le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial
+  simpa [Finset.card_pair hij] using
+    hC.card_le_ringKrullDim_stalk (Finset.insert_nonempty i {j}) hx₂
 
 /-- **A repeated component is empty.** If two distinct indices of a transverse datum carry the
 same ideal sheaf, its support is empty: the intersection of the two would have codimension two,
