@@ -602,7 +602,8 @@ theorem exists_strictMono_mass_and_isBubbleTree_capping_pants
   -- The masses at the bubbling points, since off them the maps converge in `C¹`.
   obtain ⟨ψ, m, hψ, hf, -, hδm, hm, -⟩ :=
     hω.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_capping_pants hq hHb
-      hHbs hD subset_rfl hΩ hΩD (fun z hz ↦ hJt z (hDS hz)) he he_inj (fun n ↦ (hLN n).1)
+      (fun r ↦ (hHbs r).of_le (by norm_num)) hD subset_rfl hΩ hΩD (fun z hz ↦ hJt z (hDS hz))
+      (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj (fun n ↦ (hLN n).1)
       (fun n ↦ (hu (n + N)).of_le (by simp)) (fun n ↦ hfl (n + N)) (fun n ↦ (hLN n).2)
       (fun n ↦ hE (n + N)) hZΩ hconc' (hv.mono hΩZ) ((hloc.mono hΩZ).comp_tendsto hshift)
       fun α ↦ ((hdconv α).mono (inter_subset_inter_left _ hΩZ)).comp_tendsto hshift

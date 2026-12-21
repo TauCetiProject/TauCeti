@@ -224,6 +224,7 @@ theorem nonneg_and_integrableOn_and_setIntegral_le_capping_pants
     (Ha := Pi.single inf (Hb q)) (Hb := Hb) (q := q) hq (by simp) hLR u (hDT (hΩD hz)) ▸
       hfl z (Or.inr (truncation_subset R (hDT (hΩD hz))))
 
+omit [NormedSpace ℝ F] in
 /-- **The masses at the bubbling points of a window of the pair of pants.** Let `uₖ` solve the
 Floer equation of the capping datum `K_{Lₖ}` for structures `Jₖ`, with Floer energy at most `E` and
 neck lengths `Lₖ ≥ R + 2`, and let `Ω` be an open subset of a compact window `D` of the truncation
@@ -236,12 +237,12 @@ the energies over the discs `B_ε(z)` minus the energy of `v` over the punctured
 energy of `v` over `Ω \ Z` and the masses together are at most `E`. -/
 theorem exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_capping_pants
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) {R : ℝ}
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) {R : ℝ}
     {D Ω : Set (ℝ × ℝ)} (hD : IsCompact D) (hDT : D ⊆ equivRealProdCLM.symm ⁻¹' truncation R)
     (hΩ : IsOpen Ω) (hΩD : Ω ⊆ D)
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJt : ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {L : ℕ → ℝ}
+    (he : Continuous e) (he_inj : Injective e) {L : ℕ → ℝ}
     {u : ℕ → ℝ × ℝ → M} {Jk : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {E₀ : ℝ≥0} (hLR : ∀ k, R + 2 ≤ L k)
     (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u k) {z | equivRealProdCLM.symm z = q.endCenter ∨
@@ -295,14 +296,12 @@ theorem exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_ca
   -- On `Ω` each `uₖ` solves the Floer equation of the pair-of-pants datum, with energy at most
   -- `E` there.
   have hEk (k : ℕ) := nonneg_and_integrableOn_and_setIntegral_le_capping_pants hω hq hHb
-    (fun r ↦ (hHbs r).of_le (by norm_num)) (hLR k) hD hDT hΩ.measurableSet hΩD hJt (hu k) (hfl k)
+    hHbs (hLR k) hD hDT hΩ.measurableSet hΩD hJt (hu k) (hfl k)
     (hJΩ k) (hE k)
   -- The energy densities converge off the bubbling points.
   have hdens := hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
-    (fun z hz x ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x 1).of_le (by simp))
-    (fun z hz x ↦
-      (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x Complex.I).of_le (by simp))
-    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj
+    (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x 1)
+    (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x Complex.I) he he_inj
     (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans hΩS)
     (fun n ↦ ((hu n).mono fun z (hz : z ∈ Ω \ ↑Z) ↦ Or.inr (hΩS hz.1)).mdifferentiableOn
       one_ne_zero) hv hconv hdconv
@@ -459,7 +458,8 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
     h0 hΩ hΩD hLR hu hfl hJΩ hE
   obtain ⟨ψ, m, hψ, hint_v, hconcψ, hδm, hm, hmE⟩ :=
     exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_capping_pants hω hq hHb
-      hHbs hD hDT hΩ hΩD hJt he he_inj (fun n ↦ hLR (φ n))
+      (fun r ↦ (hHbs r).of_le (by norm_num)) hD hDT hΩ hΩD hJt
+      (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj (fun n ↦ hLR (φ n))
       (fun n ↦ (hu (φ n)).of_le (by norm_num)) (fun n ↦ hfl (φ n)) (fun n ↦ hJΩ (φ n))
       (fun n ↦ hE (φ n)) hZΩ hconc hv hconv hdconv
   exact ⟨φ ∘ ψ, hφ.comp hψ, Z, v, m, hZΩ, hconcψ, hv, hconv.comp_tendsto hψ.tendsto_atTop,
