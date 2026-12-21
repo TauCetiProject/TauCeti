@@ -22,9 +22,9 @@ derivative of the Siegel function `g_(α,β)` is Kato's weight-two Eisenstein se
 
 with `q = e^{2πiτ}` (Kato, Prop. 3.11(2)). Through it the logarithmic derivatives of the Siegel
 units, from whose symbols Kato's Euler system is built, are Eisenstein series of weight two. The
-sign is visible on constant terms: the constant term of `F^(2)_(α,β)` is `-B₂(α)/2`, with
-`B₂(x) = x² - x + 1/6`, while `g_(α,β)` is `q^(B₂(α)/2)` times a power series in `q^(1/N)` with
-constant term a nonzero constant.
+sign is visible on constant terms: for the least lift `0 ≤ α < 1` and `(α, β) ∉ ℤ²`, the
+constant term of `F^(2)_(α,β)` is `-B₂(α)/2`, with `B₂(x) = x² - x + 1/6`, while `g_(α,β)` is
+`q^(B₂(α)/2)` times a power series in `q^(1/N)` with constant term a nonzero constant.
 
 For `0 ≤ α < 1` the product formula
 `g_(α,β) = -e^{π i B₂(α) τ} e^{π i β (α - 1)} (1 - w) ∏_{n ≥ 1} (1 - qⁿ w) (1 - qⁿ w⁻¹)`,
