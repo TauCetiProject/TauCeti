@@ -69,7 +69,7 @@ zeta functions of perturbations nondegenerate up to growing cutoffs. For every p
 nondegenerate up to `C` and every class `g` of time period at most `C`, Taubes's count
 `Gr_J(χ (F_* g))` is the coefficient at `g` of that series
 (`TauCeti.SmoothMappingTorus.`
-`intCast_configurationCount_congrDiffeotopy_eq_coeff_perturbedOrbitZeta`).
+`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_perturbedOrbitZeta`).
 
 As for the counts this file combines, the labels of the orbit tori are those that their return
 maps prescribe.
@@ -84,8 +84,8 @@ maps prescribe.
   `configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_congrDiffeotopy_eq`:
   two perturbations have the same count in every class of `H₁(Y_φ; ℤ)` of time period at most `C`.
 * `TauCeti.SmoothMappingTorus.`
-  `intCast_configurationCount_congrDiffeotopy_eq_coeff_perturbedOrbitZeta`: that count is the
-  coefficient at `g` of the orbit zeta function of `φ` through its perturbations.
+  `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_perturbedOrbitZeta`: that
+  count is the coefficient at `g` of the orbit zeta function of `φ` through its perturbations.
 
 ## References
 
@@ -261,7 +261,7 @@ return maps. Then over every `ℚ`-algebra `K`, for every class `g ∈ H₁(Y_φ
 most `C`, torsion classes included, Taubes's count of embedded curves in the class `χ (F_* g)` is
 the coefficient at `g` of the orbit zeta function of `φ` through its perturbations, which depends on
 `φ` alone. -/
-theorem intCast_configurationCount_congrDiffeotopy_eq_coeff_perturbedOrbitZeta
+theorem intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_perturbedOrbitZeta
     (hφσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (K : Type*) [CommRing K] [Algebra ℚ K]
     {g : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1}
     (hg : timePeriodHom φ g ≤ C) :

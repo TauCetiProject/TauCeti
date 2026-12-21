@@ -39,19 +39,17 @@ open scoped Classical in
 /-- The orbit logarithm of a subfamily of orbits, given by an injective map `e : ι' → ι`, is the
 orbit logarithm of the whole family with the signs of the orbits outside the range of `e` set to
 zero. -/
-theorem orbitLog_comp_eq_orbitLog_ite (hpos : ∀ i, 0 < N (γ i))
-    (hfin : Tendsto (fun i ↦ N (γ i)) cofinite atTop) {e : ι' → ι} (he : Injective e)
-    (ε : ι → ℕ → ℤ) :
+theorem orbitLog_comp_eq_orbitLog_ite {e : ι' → ι} (he : Injective e) (ε : ι → ℕ → ℤ) :
     orbitLog K N (γ ∘ e) (fun i ↦ ε (e i)) =
       orbitLog K N γ (fun i n ↦ if i ∈ range e then ε i n else 0) := by
-  refine (hasSum_orbitLog (fun i ↦ hpos (e i)) (hfin.comp he.tendsto_cofinite) _).unique ?_
   -- The terms of the orbits outside the range of `e` vanish, so the sum over the subfamily is the
   -- sum over the whole family.
-  have h := ((he.prodMap injective_id).hasSum_iff fun p hp ↦ ?_).2
-    (hasSum_orbitLog (K := K) hpos hfin (fun i n ↦ if i ∈ range e then ε i n else 0))
-  · simpa [comp_def] using h
-  · have hi : p.1 ∉ range e := fun ⟨i', hi'⟩ ↦ hp ⟨(i', p.2), Prod.ext hi' rfl⟩
-    simp [hi]
+  rw [orbitLog_def, orbitLog_def]
+  refine Eq.trans ?_ ((he.prodMap injective_id).tsum_eq fun p hp ↦ ?_)
+  · simp
+  · by_contra hp'
+    have hi : ¬∃ i', e i' = p.1 := fun ⟨i', hi'⟩ ↦ hp' ⟨(i', p.2), Prod.ext hi' rfl⟩
+    simp [hi] at hp
 
 /-- **Restricting to a subfamily of orbits changes nothing below the periods left out.** Let `γ`
 have positive periods, only finitely many below each cutoff, and let `e : ι' → ι` be injective.
@@ -62,7 +60,7 @@ theorem orbitZeta_sub_orbitZeta_comp_mem_periodFiltration (hpos : ∀ i, 0 < N (
     (hc : ∀ i, i ∉ range e → c ≤ N (γ i)) (ε : ι → ℕ → ℤ) :
     orbitZeta K N γ ε - orbitZeta K N (γ ∘ e) (fun i ↦ ε (e i)) ∈ periodFiltration K N c := by
   classical
-  rw [orbitZeta_def (γ := γ ∘ e), orbitLog_comp_eq_orbitLog_ite hpos hfin he, ← orbitZeta_def]
+  rw [orbitZeta_def (γ := γ ∘ e), orbitLog_comp_eq_orbitLog_ite he, ← orbitZeta_def]
   refine orbitZeta_sub_orbitZeta_mem_periodFiltration hpos hfin fun i n hn hnc ↦ ?_
   by_cases hi : i ∈ range e
   · simp [hi]
