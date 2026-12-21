@@ -40,6 +40,9 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
 * `TauCeti.PreStabilityCondition.mass_eq_sum_factor`: the mass is the sum of the norms of the
   central charges of the factors of any Harder–Narasimhan filtration of `E`.
 * `TauCeti.PreStabilityCondition.norm_Z_le_mass`: `|Z(v[E])| ≤ σ.mass E`.
+* `TauCeti.PreStabilityCondition.norm_map_le_mul_mass`: more generally, a bound
+  `‖f(v[A])‖ ≤ K |Z(v[A])|` on the objects of the slices, for an additive map `f`, gives
+  `‖f(v[E])‖ ≤ K · σ.mass E` for every object `E`.
 * `TauCeti.PreStabilityCondition.mass_eq_norm_Z_of_mem`: for an object of a slice,
   `σ.mass E = |Z(v[E])|`.
 * `TauCeti.PreStabilityCondition.mass_eq_zero_iff`, `TauCeti.PreStabilityCondition.mass_pos_iff`:
@@ -154,12 +157,20 @@ theorem mass_pos_iff : 0 < σ.mass E ↔ ¬ IsZero E := by
 theorem mass_eq_zero_iff : σ.mass E = 0 ↔ IsZero E := by
   rw [← not_iff_not, ← σ.mass_pos_iff, (σ.mass_nonneg E).lt_iff_ne', ne_eq]
 
+/-- A bound `‖f(v[A])‖ ≤ K |Z(v[A])|` on the objects `A` of the slices, for an additive map `f` from
+`Λ` to a seminormed group, gives `‖f(v[E])‖ ≤ K · σ.mass E` for every object `E`. -/
+theorem norm_map_le_mul_mass {V : Type*} [SeminormedAddCommGroup V] (f : Λ →+ V) {K : ℝ}
+    (h : ∀ {φ : ℝ} {A : C}, σ.slicing.P φ A →
+      ‖f (v (TriangulatedK0.of A))‖ ≤ K * ‖σ.Z (v (TriangulatedK0.of A))‖) (E : C) :
+    ‖f (v (TriangulatedK0.of E))‖ ≤ K * σ.mass E := by
+  let F := σ.slicing.hnFiltration E
+  rw [F.map_map_of_eq_sum_factor f v, σ.mass_eq_sum_factor F, Finset.mul_sum]
+  exact norm_sum_le_of_le _ fun i _ ↦ h (F.mem_factor i)
+
 /-- **The mass bounds the central charge** (Bridgeland, the paragraph after Lemma 5.2):
 `|Z(v[E])| ≤ σ.mass E`. -/
 theorem norm_Z_le_mass (E : C) : ‖σ.Z (v (TriangulatedK0.of E))‖ ≤ σ.mass E := by
-  rw [(σ.slicing.hnFiltration E).map_map_of_eq_sum_factor σ.Z v,
-    σ.mass_eq_sum_factor (σ.slicing.hnFiltration E)]
-  exact norm_sum_le _ _
+  simpa using σ.norm_map_le_mul_mass σ.Z (K := 1) (fun _ ↦ by simp) E
 
 /-- The mass of an object of a slice `σ.slicing.P φ` is the norm of its central charge. -/
 theorem mass_eq_norm_Z_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
