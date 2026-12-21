@@ -12,8 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelRockafellar
 import TauCeti.Analysis.Convex.StrictConvexSpace
-import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Analysis.InnerProductSpace.WeakSpace
 
 /-!
 # Minty's theorem
@@ -41,8 +40,8 @@ identified as zeros. Weak convergence of `x` to `z` is convergence of `toWeakSpa
 * `TauCeti.maximal_isMonotoneSet_of_forall_exists`: a monotone set with `ran (Id + Γ) = E` is
   maximal monotone.
 * `TauCeti.maximal_isMonotoneSet_iff`: **Minty's theorem**.
-* `TauCeti.mem_of_maximal_isMonotoneSet_of_tendsto`: a maximal monotone set is sequentially
-  closed for weak convergence in the first and norm convergence in the second coordinate.
+* `Maximal.mem_of_isMonotoneSet_of_tendsto`: a maximal monotone set is sequentially closed for
+  weak convergence in the first and norm convergence in the second coordinate.
 
 ## References
 
@@ -82,29 +81,18 @@ theorem maximal_isMonotoneSet_of_forall_exists (hΓ : IsMonotoneSet (innerₗ E)
 /-- **Maximal monotone sets are weak–strong sequentially closed** (Bauschke–Combettes,
 Proposition 20.38(ii)): if `(x n, u n) ∈ Γ` for a maximal monotone `Γ`, `x n` converges weakly to
 `z` and `u n` converges in norm to `w`, then `(z, w) ∈ Γ`. -/
-theorem mem_of_maximal_isMonotoneSet_of_tendsto (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ)
+theorem _root_.Maximal.mem_of_isMonotoneSet_of_tendsto {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {Γ : Set (E × E)} (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ)
     {x u : ℕ → E} {z w : E} (hmem : ∀ n, (x n, u n) ∈ Γ)
     (hx : Tendsto (fun n ↦ toWeakSpace ℝ E (x n)) atTop (𝓝 (toWeakSpace ℝ E z)))
     (hu : Tendsto u atTop (𝓝 w)) : (z, w) ∈ Γ := by
   refine (maximal_isMonotoneSet_iff_forall_mem.1 hΓ).2 (z, w) fun q hq ↦ ?_
-  simp only [innerₗ_apply_apply]
-  -- `⟪x n - q.1, u n - q.2⟫` is the pairing of the bounded sequence `x n - q.1` with the null
-  -- sequence `u n - w`, plus the pairing of `x n - q.1` with the fixed vector `w - q.2`.
-  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hx.isBounded_range_of_toWeakSpace
-  have h₁ : Tendsto (fun n ↦ ⟪x n - q.1, u n - w⟫) atTop (𝓝 0) := by
-    refine squeeze_zero_norm (fun n ↦ ?_)
-      (by simpa using (tendsto_iff_norm_sub_tendsto_zero.1 hu).const_mul (C + ‖q.1‖))
-    calc ‖⟪x n - q.1, u n - w⟫‖ ≤ ‖x n - q.1‖ * ‖u n - w‖ := norm_inner_le_norm _ _
-      _ ≤ (C + ‖q.1‖) * ‖u n - w‖ := mul_le_mul_of_nonneg_right
-          ((norm_sub_le _ _).trans (add_le_add_left (hC _ (mem_range_self n)) _))
-          (norm_nonneg _)
-  have h₂ : Tendsto (fun n ↦ ⟪x n - q.1, w - q.2⟫) atTop (𝓝 ⟪z - q.1, w - q.2⟫) := by
-    simpa only [innerSL_apply_apply, ← inner_sub_right, real_inner_comm (w - q.2)] using
-      (tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hx (innerSL ℝ (w - q.2))).sub_const
-        ⟪w - q.2, q.1⟫
-  refine ge_of_tendsto' (by simpa using h₁.add h₂) fun n ↦ ?_
-  rw [← inner_add_right, sub_add_sub_cancel]
-  exact hΓ.prop.nonneg (hmem n) hq
+  -- `⟪x n - q.1, u n - q.2⟫ ≥ 0` pairs a weakly and a strongly convergent sequence.
+  have hx' : Tendsto (fun n ↦ toWeakSpace ℝ E (x n - q.1)) atTop
+      (𝓝 (toWeakSpace ℝ E (z - q.1))) := by
+    simpa only [map_sub] using hx.sub_const (toWeakSpace ℝ E q.1)
+  exact ge_of_tendsto' (hx'.inner_of_toWeakSpace (hu.sub_const q.2)) fun n ↦
+    hΓ.prop.nonneg (hmem n) hq
 
 /-- Fenchel–Rockafellar duality for the Fitzpatrick function `f` of a maximal monotone `Γ` and
 `g (y, v) = (‖y‖² + ‖v‖²) / 2`: since `f + g ≥ 0`, some continuous linear functional `φ` on
