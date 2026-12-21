@@ -147,6 +147,16 @@ theorem occupied_glueLeft_solidTorus
       ((BorderedHeegaardIntersectionSystem.glueGeneratorEquiv e x).property.trans
         (compl_occupied_solidTorus _))
 
+/-- **A generator glued to `solidTorus` is determined by its left piece**: the generator of
+`TauCeti.BorderedHeegaardRegionSystem.solidTorus` is unique. -/
+theorem glueLeft_injective_solidTorus :
+    Function.Injective (BorderedHeegaardIntersectionSystem.glueLeft e :
+      (glue H solidTorus e hopp hH isPointCovered_solidTorus).Generator → H.Generator) :=
+  fun x y h ↦ (BorderedHeegaardIntersectionSystem.glueGeneratorEquiv e).injective (Subtype.ext
+    ((BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv e x).trans
+      ((Prod.ext h (Subsingleton.elim _ _)).trans
+        (BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv e y).symm)))
+
 /-- **The generators of a diagram glued to `solidTorus`** are counted by the generators of the
 other piece occupying the arc `1`: the generator of
 `TauCeti.BorderedHeegaardRegionSystem.solidTorus` is unique and occupies the arc `0`. -/

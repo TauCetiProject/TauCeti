@@ -220,6 +220,18 @@ theorem fingerMirrorSolidTorus_alpha :
   rw [fingerMirrorSolidTorus_def, leftFingerMove_alpha]
   ext (_ | _) <;> simp [alphaCurve_inr]
 
+/-- The point `()` lies on the arc `0`. -/
+@[simp]
+theorem fingerMirrorSolidTorus_alpha_inl (u : Unit) :
+    fingerMirrorSolidTorus.alpha (.inl u) = .inl 0 := by
+  rw [fingerMirrorSolidTorus_alpha, Sum.elim_inl]
+
+/-- The new points lie on the arc `1`. -/
+@[simp]
+theorem fingerMirrorSolidTorus_alpha_inr (k : Fin 2) :
+    fingerMirrorSolidTorus.alpha (.inr k) = .inl 1 := by
+  rw [fingerMirrorSolidTorus_alpha, Sum.elim_inr]
+
 /-- The arcs end where those of `mirrorSolidTorus` do: the arc `0` runs from the point `1` to the
 point `3`, the arc `1` from the point `2` to the point `0`. -/
 theorem fingerMirrorSolidTorus_arcEnd :
@@ -314,6 +326,27 @@ theorem fingerMirrorSolidTorus_betaLeft :
   · obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
     all_goals simp [fingerMirrorSolidTorus_def, mirrorSolidTorus_alphaRight]
 
+/-- The `β`-arc starting at `()` has the left piece `Sum.inl 1` of the old region `1` on its
+left. -/
+@[simp]
+theorem fingerMirrorSolidTorus_betaLeft_inl (u : Unit) :
+    fingerMirrorSolidTorus.betaLeft (.inl u) = .inl 1 := by
+  rw [fingerMirrorSolidTorus_betaLeft, Sum.elim_inl]
+
+/-- The `β`-arc starting at `Sum.inr 0` has the right piece `Sum.inr 0` of the old region `1` on
+its left. -/
+@[simp]
+theorem fingerMirrorSolidTorus_betaLeft_inr_zero :
+    fingerMirrorSolidTorus.betaLeft (.inr 0) = .inr 0 := by
+  rw [fingerMirrorSolidTorus_betaLeft, Sum.elim_inr, Matrix.cons_val_zero]
+
+/-- The `β`-arc starting at `Sum.inr 1` has the inside of the finger, in the region of the
+basepoint, on its left. -/
+@[simp]
+theorem fingerMirrorSolidTorus_betaLeft_inr_one :
+    fingerMirrorSolidTorus.betaLeft (.inr 1) = .inl 0 := by
+  rw [fingerMirrorSolidTorus_betaLeft, Sum.elim_inr, Matrix.cons_val_one, Matrix.cons_val_zero]
+
 /-- The regions to the right of the `β`-arcs starting at `()`, `Sum.inr 0` and `Sum.inr 1`: the
 region of the basepoint, and the tip of the finger. -/
 theorem fingerMirrorSolidTorus_betaRight :
@@ -322,6 +355,24 @@ theorem fingerMirrorSolidTorus_betaRight :
   · simp [fingerMirrorSolidTorus_def, mirror_reverseBeta_fingerMoveBetaNext_symm_inl]
   · obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
     all_goals simp [fingerMirrorSolidTorus_def]
+
+/-- The `β`-arc starting at `()` has the region of the basepoint on its right. -/
+@[simp]
+theorem fingerMirrorSolidTorus_betaRight_inl (u : Unit) :
+    fingerMirrorSolidTorus.betaRight (.inl u) = .inl 0 := by
+  rw [fingerMirrorSolidTorus_betaRight, Sum.elim_inl]
+
+/-- The `β`-arc starting at `Sum.inr 0` has the region of the basepoint on its right. -/
+@[simp]
+theorem fingerMirrorSolidTorus_betaRight_inr_zero :
+    fingerMirrorSolidTorus.betaRight (.inr 0) = .inl 0 := by
+  rw [fingerMirrorSolidTorus_betaRight, Sum.elim_inr, Matrix.cons_val_zero]
+
+/-- The `β`-arc starting at `Sum.inr 1` has the tip `Sum.inr 1` of the finger on its right. -/
+@[simp]
+theorem fingerMirrorSolidTorus_betaRight_inr_one :
+    fingerMirrorSolidTorus.betaRight (.inr 1) = .inr 1 := by
+  rw [fingerMirrorSolidTorus_betaRight, Sum.elim_inr, Matrix.cons_val_one, Matrix.cons_val_zero]
 
 /-- The boundary intervals lie in the region of the basepoint, except the interval `1`, beside the
 left piece `Sum.inl 1` of the old region `1`, and the interval `2`, beside its right piece
@@ -407,10 +458,10 @@ theorem admissible_fingerMirrorSolidTorus : fingerMirrorSolidTorus.Admissible :=
 theorem isPointCovered_fingerMirrorSolidTorus : fingerMirrorSolidTorus.IsPointCovered := by
   refine isPointCovered_iff.2 fun r ↦ ?_
   rcases r with k | k <;> obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
-  · exact ⟨.inl (), by simp [fingerMirrorSolidTorus_betaRight]⟩
-  · exact ⟨.inl (), by simp [fingerMirrorSolidTorus_betaLeft]⟩
-  · exact ⟨.inr 0, by simp [fingerMirrorSolidTorus_betaLeft]⟩
-  · exact ⟨.inr 1, by simp [fingerMirrorSolidTorus_betaRight]⟩
+  · exact ⟨.inl (), by simp⟩
+  · exact ⟨.inl (), by simp⟩
+  · exact ⟨.inr 0, by simp⟩
+  · exact ⟨.inr 1, by simp⟩
 
 /-- The finger-moved mirror solid torus and the solid torus have opposite boundaries, as the arcs
 are those of `mirrorSolidTorus`. -/
@@ -533,7 +584,7 @@ private theorem point_glueLeft_fingerMirrorSolidTorus
   · have : (0 : Fin 2) ∈ fingerMirrorSolidTorus.occupied
         (BorderedHeegaardIntersectionSystem.glueLeft e x) :=
       BorderedHeegaardIntersectionSystem.mem_occupied.2
-        ⟨0, by rw [hx, fingerMirrorSolidTorus_alpha]; rfl⟩
+        ⟨0, by simp [hx]⟩
     rw [h] at this
     exact absurd this (by decide)
   · exact ⟨k, rfl⟩
@@ -579,10 +630,7 @@ private theorem eq_of_generatorChain_glue_fingerMirrorSolidTorus_eq
       (glue fingerMirrorSolidTorus solidTorus e
         isOppositeBoundary_fingerMirrorSolidTorus_solidTorus isPointCovered_fingerMirrorSolidTorus
         isPointCovered_solidTorus).generatorChain y (.inl (.inr 1))) : x = y := by
-  refine (BorderedHeegaardIntersectionSystem.glueGeneratorEquiv e).injective (Subtype.ext ?_)
-  refine (BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv e x).trans
-    ((Prod.ext ?_ (Subsingleton.elim _ _)).trans
-      (BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv e y).symm)
+  refine glueLeft_injective_solidTorus ?_
   obtain ⟨k, hk⟩ := point_glueLeft_fingerMirrorSolidTorus x
   obtain ⟨l, hl⟩ := point_glueLeft_fingerMirrorSolidTorus y
   rw [glue_generatorChain_inl, glue_generatorChain_inl,

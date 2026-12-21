@@ -499,11 +499,7 @@ private theorem eq_and_apply_eq_of_isDomainBetween_glue_lensSolidTorus
   have hx := occupied_glueLeft_solidTorus x
   have hy := occupied_glueLeft_solidTorus y
   refine ⟨?_, fun r ↦ ?_⟩
-  · refine (BorderedHeegaardIntersectionSystem.glueGeneratorEquiv e).injective (Subtype.ext ?_)
-    refine (BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv e x).trans
-      ((Prod.ext ?_ (Subsingleton.elim _ _)).trans
-        (BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv e y).symm)
-    exact eq_of_isDomainBetween_lensSolidTorus hD₁ hx hy h1
+  · exact glueLeft_injective_solidTorus (eq_of_isDomainBetween_lensSolidTorus hD₁ hx hy h1)
   · have hL (r : Fin (n + 3)) : D (glueRegionLeft (lensSolidTorus n) solidTorus r) =
         D (glueRegionLeft (lensSolidTorus n) solidTorus ((lensSolidTorus n).borderRegion 0)) :=
       apply_eq_of_isDomainBetween_lensSolidTorus hD₁ hx hy h1 r
