@@ -198,9 +198,9 @@ private theorem norm_partialFst_le_and_norm_partialSnd_le
   generalize externalTensorLinearMap (∑ a, u a ⊗ₜ[ℂ] v a) = σ at hσ ⊢
   simp only [map_sum, TensorProduct.map_tmul]
   exact ⟨norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left he ψ t ρ hρ b he' φ t' χ hχ b'
-      u v hσ,
+      Finset.univ u v hσ,
     norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_right he ψ t ρ hρ b he' φ t' χ hχ b'
-      u v hσ⟩
+      Finset.univ u v hσ⟩
 
 variable [T2Space M] [CompactSpace M] [T2Space N] [CompactSpace N]
 

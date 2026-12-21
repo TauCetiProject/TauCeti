@@ -417,16 +417,16 @@ theorem norm_sectionChartReading_zero_le_of_forall_apply_eq_sum_tmul
   exact TensorProduct.norm_sum_tmul_le_of_norm_le_right _
     (sectionChartReading he₂' φ₂ t₂' χ₂ hχ₂ b₂' 0 ∘ₗ B) hKB Finset.univ _ v
 
-/-- The `H¹` norm of `σ = ∑ₗ sₗ ⊠ uₗ` bounds the norms of `∑ₗ sₗ ⊗ uₗ` in `H¹ ⊗ L²` and in
+/-- The `H¹` norm of `σ = ∑ₗ uₗ ⊠ vₗ` bounds the norms of `∑ₗ uₗ ⊗ vₗ` in `H¹ ⊗ L²` and in
 `L² ⊗ H¹`, up to a factor `2`; the two halves are
 `norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left` and `_right`. -/
-private theorem norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left_and_right {k : ℕ}
-    (s : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯)
-    (u : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace m); G, W⟯)
+private theorem norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left_and_right {α : Type*}
+    (s : Finset α) (u : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯)
+    (v : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace m); G, W⟯)
     {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + m)); ProjectiveTensor ℂ F G, ExternalTensor ℂ V W⟯}
-    (hσ : ∀ p, σ p = ∑ l, (s l p.1 ⊗ₜ[ℂ] u l p.2 : ExternalTensor ℂ V W p)) :
-    ‖∑ l, sectionChartReading he ψ t ρ hρ b 1 (s l) ⊗ₜ[ℂ]
-        sectionChartReading he' φ t' χ hχ b' 0 (u l)‖ ≤ 2 * ‖sectionChartReading
+    (hσ : ∀ p, σ p = ∑ l ∈ s, (u l p.1 ⊗ₜ[ℂ] v l p.2 : ExternalTensor ℂ V W p)) :
+    ‖∑ l ∈ s, sectionChartReading he ψ t ρ hρ b 1 (u l) ⊗ₜ[ℂ]
+        sectionChartReading he' φ t' χ hχ b' 0 (v l)‖ ≤ 2 * ‖sectionChartReading
       (fun ij : ι × ι' ↦
         OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he ij.1) (he' ij.2))
       (fun ij ↦ (e ij.1).prodEuclideanCutoff (e' ij.2) (ψ ij.1) (φ ij.2))
@@ -434,8 +434,8 @@ private theorem norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left_and_r
       (fun ij ↦ (ρ ij.1).prodEuclideanMul (χ ij.2))
       (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
         (hρ ij.1) (hχ ij.2)) (ProjectiveTensor.basis b b') 1 σ‖ ∧
-    ‖∑ l, sectionChartReading he ψ t ρ hρ b 0 (s l) ⊗ₜ[ℂ]
-        sectionChartReading he' φ t' χ hχ b' 1 (u l)‖ ≤ 2 * ‖sectionChartReading
+    ‖∑ l ∈ s, sectionChartReading he ψ t ρ hρ b 0 (u l) ⊗ₜ[ℂ]
+        sectionChartReading he' φ t' χ hχ b' 1 (v l)‖ ≤ 2 * ‖sectionChartReading
       (fun ij : ι × ι' ↦
         OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he ij.1) (he' ij.2))
       (fun ij ↦ (e ij.1).prodEuclideanCutoff (e' ij.2) (ψ ij.1) (φ ij.2))
@@ -448,26 +448,26 @@ private theorem norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left_and_r
     have hzw2 : z ^ 2 ≤ w ^ 2 := pow_le_pow_left₀ hz hzw 2
     constructor <;> refine (pow_le_pow_iff_left₀ (by assumption) (by linarith) two_ne_zero).1 ?_ <;>
       nlinarith
-  have hσs : σ = ∑ l, ((s l).externalTensorComplex (u l)).prodEuclideanChartedSpace := by
+  have hσs : σ = ∑ l ∈ s, ((u l).externalTensorComplex (v l)).prodEuclideanChartedSpace := by
     ext p
     simp [hσ]
   have hid := norm_sectionChartReading_one_sq_add_norm_zero_sq_of_forall_apply_eq_tmul he ψ t ρ
-    hρ b he' φ t' χ hχ b' Finset.univ s u
-    (fun l ↦ ((s l).externalTensorComplex (u l)).prodEuclideanChartedSpace) fun _ _ _ ↦ by simp
+    hρ b he' φ t' χ hχ b' s u v
+    (fun l ↦ ((u l).externalTensorComplex (v l)).prodEuclideanChartedSpace) fun _ _ _ ↦ by simp
   rw [← hσs] at hid
   exact key _ _ _ _ (norm_nonneg _) (norm_nonneg _) (norm_nonneg _)
     (norm_sectionChartReading_le_of_le _ _ _ _ _ _ zero_le_one σ) hid
 
 /-- **The partial Sobolev norm of `H¹ ⊗ L²` of a finite sum.** In product chart data, the `H¹`
-norm of `σ = ∑ₗ sₗ ⊠ uₗ` bounds, up to a factor `2`, the norm of `∑ₗ sₗ ⊗ uₗ` in the tensor
+norm of `σ = ∑ₗ uₗ ⊠ vₗ` bounds, up to a factor `2`, the norm of `∑ₗ uₗ ⊗ vₗ` in the tensor
 product of the readings of order `1` of the first factor and of order `0` of the second. -/
-theorem norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left {k : ℕ}
-    (s : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯)
-    (u : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace m); G, W⟯)
+theorem norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left {α : Type*}
+    (s : Finset α) (u : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯)
+    (v : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace m); G, W⟯)
     {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + m)); ProjectiveTensor ℂ F G, ExternalTensor ℂ V W⟯}
-    (hσ : ∀ p, σ p = ∑ l, (s l p.1 ⊗ₜ[ℂ] u l p.2 : ExternalTensor ℂ V W p)) :
-    ‖∑ l, sectionChartReading he ψ t ρ hρ b 1 (s l) ⊗ₜ[ℂ]
-        sectionChartReading he' φ t' χ hχ b' 0 (u l)‖ ≤ 2 * ‖sectionChartReading
+    (hσ : ∀ p, σ p = ∑ l ∈ s, (u l p.1 ⊗ₜ[ℂ] v l p.2 : ExternalTensor ℂ V W p)) :
+    ‖∑ l ∈ s, sectionChartReading he ψ t ρ hρ b 1 (u l) ⊗ₜ[ℂ]
+        sectionChartReading he' φ t' χ hχ b' 0 (v l)‖ ≤ 2 * ‖sectionChartReading
       (fun ij : ι × ι' ↦
         OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he ij.1) (he' ij.2))
       (fun ij ↦ (e ij.1).prodEuclideanCutoff (e' ij.2) (ψ ij.1) (φ ij.2))
@@ -476,18 +476,18 @@ theorem norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left {k : ℕ}
       (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
         (hρ ij.1) (hχ ij.2)) (ProjectiveTensor.basis b b') 1 σ‖ :=
   (norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left_and_right he ψ t ρ hρ b he' φ t' χ
-    hχ b' s u hσ).1
+    hχ b' s u v hσ).1
 
 /-- **The partial Sobolev norm of `L² ⊗ H¹` of a finite sum.** In product chart data, the `H¹`
-norm of `σ = ∑ₗ sₗ ⊠ uₗ` bounds, up to a factor `2`, the norm of `∑ₗ sₗ ⊗ uₗ` in the tensor
+norm of `σ = ∑ₗ uₗ ⊠ vₗ` bounds, up to a factor `2`, the norm of `∑ₗ uₗ ⊗ vₗ` in the tensor
 product of the readings of order `0` of the first factor and of order `1` of the second. -/
-theorem norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_right {k : ℕ}
-    (s : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯)
-    (u : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace m); G, W⟯)
+theorem norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_right {α : Type*}
+    (s : Finset α) (u : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯)
+    (v : α → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace m); G, W⟯)
     {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + m)); ProjectiveTensor ℂ F G, ExternalTensor ℂ V W⟯}
-    (hσ : ∀ p, σ p = ∑ l, (s l p.1 ⊗ₜ[ℂ] u l p.2 : ExternalTensor ℂ V W p)) :
-    ‖∑ l, sectionChartReading he ψ t ρ hρ b 0 (s l) ⊗ₜ[ℂ]
-        sectionChartReading he' φ t' χ hχ b' 1 (u l)‖ ≤ 2 * ‖sectionChartReading
+    (hσ : ∀ p, σ p = ∑ l ∈ s, (u l p.1 ⊗ₜ[ℂ] v l p.2 : ExternalTensor ℂ V W p)) :
+    ‖∑ l ∈ s, sectionChartReading he ψ t ρ hρ b 0 (u l) ⊗ₜ[ℂ]
+        sectionChartReading he' φ t' χ hχ b' 1 (v l)‖ ≤ 2 * ‖sectionChartReading
       (fun ij : ι × ι' ↦
         OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he ij.1) (he' ij.2))
       (fun ij ↦ (e ij.1).prodEuclideanCutoff (e' ij.2) (ψ ij.1) (φ ij.2))
@@ -496,7 +496,7 @@ theorem norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_right {k : ℕ}
       (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
         (hρ ij.1) (hχ ij.2)) (ProjectiveTensor.basis b b') 1 σ‖ :=
   (norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left_and_right he ψ t ρ hρ b he' φ t' χ
-    hχ b' s u hσ).2
+    hχ b' s u v hσ).2
 
 /-- **Bounds for sums of tensor products of operators, gaining a derivative in the second
 factor.** In product chart data, let `σ = ∑ₗ sₗ ⊠ uₗ` and
@@ -548,7 +548,7 @@ theorem norm_sectionChartReading_zero_le_of_forall_apply_eq_add_rTensor
     (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
       (hρ ij.1) (hχ ij.2)) (ProjectiveTensor.basis b b') zero_le_one σ
   have h01 := norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_right he ψ t ρ hρ b he' φ t'
-    χ hχ b' s u hσ
+    χ hχ b' Finset.univ s u hσ
   rw [hτs, map_add]
   refine (norm_add_le _ _).trans ?_
   -- The first sum is bounded on `L²`, the second through the gain of `B`.
@@ -621,7 +621,7 @@ theorem norm_sectionChartReading_zero_le_of_forall_apply_eq_add_lTensor
     (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
       (hρ ij.1) (hχ ij.2)) (ProjectiveTensor.basis b b') zero_le_one σ
   have h10 := norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left he ψ t ρ hρ b he' φ t'
-    χ hχ b' s u hσ
+    χ hχ b' Finset.univ s u hσ
   rw [hτs, map_add]
   refine (norm_add_le _ _).trans ?_
   -- The first sum is bounded on `L²`, the second through the gain of `A`.
