@@ -440,19 +440,13 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_charac
     (g : C^∞⟮𝓘(ℝ, X), N; IB, B⟯) :
     (oN.toHomologicalOrientation hX).evalFundamentalClass hX (ModuleCat.of ℤ (ULift.{0} ℤ))
       (ContinuousMap.ofClass g) (o.eulerClass (CharacterLine.finrank_real_eq_two χ)) = 0 := by
-  have : ContMDiffVectorBundle ∞ (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) IB :=
-    contMDiffVectorBundle IG
-  have hJ₀ : ∀ (g : G) (w : CharacterLine χ), ContinuousLinearMap.lsmul ℝ ℂ Complex.I (g • w) =
-      g • ContinuousLinearMap.lsmul ℝ ℂ Complex.I w := fun g w ↦ (smul_comm g Complex.I w).symm
-  refine evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero hJ₀
-    (CharacterLine.finrank_real_eq_two χ) CharacterLine.real_inner_I_smul_left
-    (fun a ↦ by simp [smul_smul])
-    hβ hA hflat (fun ξ w ↦ CharacterLine.fundamentalLinearMap_apply ξ w) hX oN o (fun x ↦ ?_) g
-  -- The model `J₀ = i` descends to multiplication by `i` on each fibre.
-  obtain ⟨b, hb, hb'⟩ := hJo x
-  obtain ⟨p, v, hv⟩ := exists_mk (b 0)
-  exact ⟨b, hb, by rw [hb', ← hv, continuousLinearMap_mk, ContinuousLinearMap.lsmul_apply,
-    mk_smul_scalar]⟩
+  -- A flat connection has zero central curvature form, so the Chern–Weil integral vanishes.
+  have h := integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine
+    hβ hA hX oN o hJo g
+  rw [PrincipalBundle.IsConnectionForm.curvaturePairing_eq_zero_of_gaugeCurvature_eq_zero hA hflat,
+    ZeroMemClass.coe_zero, map_zero, integralTopForm_zero, eq_comm, neg_eq_zero, mul_eq_zero] at h
+  refine ULift.ext ?_
+  exact_mod_cast h.resolve_left (by positivity)
 
 end Character
 
