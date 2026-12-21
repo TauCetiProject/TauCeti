@@ -39,7 +39,7 @@ optional sampling theorem hold, for stopping times of arbitrary range:
   `τ` bounded;
 * `MeasureTheory.Martingale.stoppedProcess`: the stopped process `M^τ` is a martingale for every
   stopping time `τ`, and so is `1_{⊥ < τ} M^τ`
-  (`MeasureTheory.Martingale.stoppedProcess_indicator`), the form used in localization.
+  (`MeasureTheory.Martingale.stopIndicator`), the form used in localization.
 
 Strong progressivity cannot be omitted from these statements: on a raw filtration, almost sure
 regularity of the paths does not make the stopped process adapted. It is automatic for an adapted
@@ -251,13 +251,12 @@ end Nonempty
 /-- The process obtained from a strongly progressive martingale with almost surely right-continuous
 paths by stopping it at `τ` and replacing it by zero where `τ = ⊥` is a martingale. This is the form
 of stopping used by `ProbabilityTheory.Locally`. -/
-theorem stoppedProcess_indicator [OrderBot ι] (hM : Martingale M ℱ μ)
+protected theorem stopIndicator [OrderBot ι] (hM : Martingale M ℱ μ)
     (hprog : IsStronglyProgressive ℱ M) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
-    (hτ : IsStoppingTime ℱ τ) :
-    Martingale (MeasureTheory.stoppedProcess (fun t ↦ {ω | ⊥ < τ ω}.indicator (M t)) τ) ℱ μ := by
-  rw [stoppedProcess_indicator_comm']
+    (hτ : IsStoppingTime ℱ τ) : Martingale (MeasureTheory.stopIndicator τ M) ℱ μ := by
+  rw [stopIndicator_eq_indicator']
   refine (hM.stoppedProcess hprog hcont hτ).indicator (fun t ↦ ℱ.mono bot_le _ ?_)
-  simpa only [compl_ofPred, not_le, WithTop.coe_bot] using (hτ ⊥).compl
+  simpa only [WithTop.coe_bot] using hτ.measurableSet_gt ⊥
 
 end Progressive
 

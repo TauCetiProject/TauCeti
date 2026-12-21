@@ -62,7 +62,7 @@ open Filter
 
 namespace TauCeti
 
-open MeasureTheory
+open _root_.MeasureTheory
 
 variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} [Preorder ι] [Nonempty ι]
   [NormedAddCommGroup E] {X : ι → Ω → E} {ℱ : Filtration ι mΩ} {μ : Measure Ω}
@@ -206,7 +206,7 @@ end MeasureTheory.Martingale
 
 namespace TauCeti
 
-open MeasureTheory
+open _root_.MeasureTheory
 
 variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
