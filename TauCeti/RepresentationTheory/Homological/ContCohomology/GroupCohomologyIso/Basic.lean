@@ -324,6 +324,10 @@ private def transportCocycle₁ : Z1 G M →+ cocycles₁ B :=
   ((transport₁ φ ψ).toAddMonoidHom.domRestrict (Z1 G M)).codRestrict (cocycles₁ B) fun z ↦
     (transport₁_mem_cocycles₁_iff φ ψ hψ z).2 (mem_Z1_iff.1 z.property).2
 
+omit [ContinuousSMul G M] in
+private theorem transportCocycle₁_apply (z : Z1 G M) (h : H) :
+    (transportCocycle₁ φ ψ hψ z : H → B) h = ψ ((z : G → M) (φ.symm h)) := rfl
+
 /-- Transport a continuous cocycle to an abstract cohomology class. -/
 private noncomputable def abstractClass₁ : Z1 G M →+ groupCohomology B 1 :=
   (H1π B).hom.toAddMonoidHom.comp (transportCocycle₁ φ ψ hψ)
@@ -372,13 +376,15 @@ theorem explicitH1ToGroupCohomology_explicitRes1
   induction x using QuotientAddGroup.induction_on with
   | H z =>
     let c := transportCocycle₁ φ ψ hψ z
-    rw [explicitRes1_mk, explicitH1ToGroupCohomology_mk φ ψ hψ z c (fun _ ↦ rfl),
+    rw [explicitRes1_mk, explicitH1ToGroupCohomology_mk φ ψ hψ z c
+      (transportCocycle₁_apply φ ψ hψ z),
       H1π_comp_map_apply]
     apply explicitH1ToGroupCohomology_mk
     intro s
     rw [TauCeti.groupCohomology.mapCocycles₁_apply, cocyclesMap1_apply]
-    change ψ ((z : G → M) (φ.symm s)) = ψ ((z : G → M) (φS.symm s))
-    rw [φ.coe_symm_apply_of_coe_apply hφS]
+    -- Restriction uses the identity on coefficients and precomposes with subgroup inclusion.
+    change (transportCocycle₁ φ ψ hψ z : H → B) s = ψ ((z : G → M) (φS.symm s))
+    rw [transportCocycle₁_apply, φ.coe_symm_apply_of_coe_apply hφS]
 
 /-- An abstract restriction detects vanishing of the continuous restriction, even for a
 non-open subgroup. -/
