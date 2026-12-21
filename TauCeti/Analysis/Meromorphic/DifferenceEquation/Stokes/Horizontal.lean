@@ -25,6 +25,8 @@ open TopologicalSpace.Opens (stokesDomain isOpen_stokesDomain)
 
 namespace TauCeti
 
+open Units
+
 variable {q : ℂˣ} {U V : Opens (ℂˣ ⧸ Subgroup.zpowers q)} {z : ℂ}
 
 variable {r s : Type*} [Fintype r] [Fintype s]
@@ -159,7 +161,7 @@ theorem restrict_restrict
 end StokesHorizontalSection
 
 /-- Presheaf of horizontal matrices with prescribed support. -/
-@[expose] def stokesHorizontalPresheaf
+@[expose] def _root_.Units.stokesHorizontalPresheaf
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop) :
     TopCat.Presheaf AddCommGrpCat (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)) where
   obj U :=
@@ -170,20 +172,20 @@ end StokesHorizontalSection
   map_comp f g := AddCommGrpCat.ext fun X ↦
     (StokesHorizontalSection.restrict_restrict f.unop.le g.unop.le X).symm
 
-@[simp] theorem stokesHorizontalPresheaf_obj
+@[simp] theorem _root_.Units.stokesHorizontalPresheaf_obj
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
     (stokesHorizontalPresheaf q B₁ B₂ P).obj U =
       AddCommGrpCat.of (StokesHorizontalSection B₁ B₂ P U.unop) := (rfl)
 
-@[simp] theorem stokesHorizontalPresheaf_map
+@[simp] theorem _root_.Units.stokesHorizontalPresheaf_map
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (h : U ⟶ V) :
     (stokesHorizontalPresheaf q B₁ B₂ P).map h =
       AddCommGrpCat.ofHom (StokesHorizontalSection.restrict h.unop.le).toAddMonoidHom :=
   (rfl)
 
-theorem stokesHorizontalPresheaf_map_apply
+theorem _root_.Units.stokesHorizontalPresheaf_map_apply
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (h : U ⟶ V)
     (X : StokesHorizontalSection B₁ B₂ P U.unop) :
@@ -193,7 +195,7 @@ theorem stokesHorizontalPresheaf_map_apply
   exact AddCommGrpCat.ofHom_apply _ _
 
 /-- The horizontal presheaf is a sheaf. -/
-theorem stokesHorizontalPresheaf_isSheaf
+theorem _root_.Units.stokesHorizontalPresheaf_isSheaf
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop) :
     (stokesHorizontalPresheaf q B₁ B₂ P).IsSheaf :=
   (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing _).2 fun _ O sf hc ↦ by
@@ -221,38 +223,39 @@ theorem stokesHorizontalPresheaf_isSheaf
 
 /-- The abelian sheaf of horizontal matrices on `ℂˣ ⧸ ⟨q⟩`. -/
 -- Expose the underlying presheaf so that its sections can be used in coordinates.
-@[expose] def stokesHorizontalSheaf
+@[expose] def _root_.Units.stokesHorizontalSheaf
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop) :
     TopCat.Sheaf AddCommGrpCat (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)) :=
   ⟨stokesHorizontalPresheaf q B₁ B₂ P, stokesHorizontalPresheaf_isSheaf q B₁ B₂ P⟩
 
-@[simp] theorem stokesHorizontalSheaf_obj
+@[simp] theorem _root_.Units.stokesHorizontalSheaf_obj
     (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ) (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop) :
     (stokesHorizontalSheaf q B₁ B₂ P).obj = stokesHorizontalPresheaf q B₁ B₂ P := (rfl)
 
 /-- Sections of the bundled horizontal sheaf in horizontal matrix coordinates. -/
-def stokesHorizontalSheafObjEquiv (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
+def _root_.Units.stokesHorizontalSheafObjEquiv (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
     (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
     (stokesHorizontalSheaf q B₁ B₂ P).obj.obj U ≃+ StokesHorizontalSection B₁ B₂ P U.unop :=
   AddEquiv.refl _
 
 /-- The horizontal sheaf coordinate equivalence preserves the underlying section. -/
-@[simp] theorem stokesHorizontalSheafObjEquiv_apply (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
+@[simp] theorem _root_.Units.stokesHorizontalSheafObjEquiv_apply (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
     (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ)
     (X : (stokesHorizontalSheaf q B₁ B₂ P).obj.obj U) :
     stokesHorizontalSheafObjEquiv q B₁ B₂ P U X = X := (rfl)
 
 /-- The inverse horizontal sheaf coordinate equivalence preserves the underlying section. -/
-@[simp] theorem stokesHorizontalSheafObjEquiv_symm_apply (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
+@[simp] theorem _root_.Units.stokesHorizontalSheafObjEquiv_symm_apply
+    (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
     (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ)
     (X : StokesHorizontalSection B₁ B₂ P U.unop) :
     (stokesHorizontalSheafObjEquiv q B₁ B₂ P U).symm X = X := (rfl)
 
 /-- Restriction in the horizontal sheaf agrees with restriction in section coordinates. -/
-@[simp] theorem stokesHorizontalSheaf_map_apply (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
+@[simp] theorem _root_.Units.stokesHorizontalSheaf_map_apply (q : ℂˣ) (B₁ : ℂ → Matrix r r ℂ)
     (B₂ : ℂ → Matrix s s ℂ) (P : r → s → Prop)
     {U V : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ} (f : U ⟶ V)
     (X : (stokesHorizontalSheaf q B₁ B₂ P).obj.obj U) :
