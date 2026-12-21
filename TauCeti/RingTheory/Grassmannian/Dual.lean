@@ -27,10 +27,11 @@ rank-`l` quotients of `P^∨`. Conversely the coannihilator of a point of `G(l, 
 of `G(k, P; A)` (`Module.Grassmannian.dualCoannihilator`), and the two constructions are inverse
 bijections `G(k, P; A) ≃ G(l, P^∨; A)` (`Module.Grassmannian.dualEquiv`).
 
-A perfect bilinear form `ω` on `P` identifies `P` with `P^∨` by `y ↦ ω(·, y)`, and this carries
-the orthogonal of `N` to its annihilator. So the orthogonal of `N` is a point of `G(l, P; A)`
-(`Module.Grassmannian.orthogonal`), and it is the only point of `G(l, P; A)` orthogonal to `N`
-(`Module.Grassmannian.eq_orthogonal_iff`).
+A perfect pairing `ω : P × P' → A` identifies `P'` with `P^∨` by `y ↦ ω(·, y)`, and this carries
+the orthogonal of `N` to its annihilator. So the orthogonal of `N` is a point of `G(l, P'; A)`
+(`Module.Grassmannian.orthogonal`), and it is the only point of `G(l, P'; A)` orthogonal to `N`
+(`Module.Grassmannian.eq_orthogonal_iff`). For a perfect bilinear form on `P` it is the orthogonal
+`LinearMap.BilinForm.orthogonal` (`Module.Grassmannian.toSubmodule_orthogonal`).
 
 Both inverse laws come from `Module.Grassmannian.eq_of_le` in
 `TauCeti/RingTheory/Grassmannian/Basic.lean`: two points of the same Grassmannian, one contained in
@@ -50,14 +51,14 @@ functors underlying the isomorphism of Grassmannian schemes `G(k, M) ≅ G(l, M^
 * `Module.Grassmannian.dualCoannihilator h K`: the coannihilator of `K ∈ G(l, P^∨; A)`, a point
   of `G(k, P; A)`.
 * `Module.Grassmannian.dualEquiv h`: the bijection `G(k, P; A) ≃ G(l, P^∨; A)`.
-* `Module.Grassmannian.orthogonal h ω N`: for a perfect bilinear form `ω` on `P`, the orthogonal of
-  `N ∈ G(k, P; A)`, a point of `G(l, P; A)`.
+* `Module.Grassmannian.orthogonal h ω N`: for a perfect pairing `ω : P × P' → A`, the orthogonal
+  of `N ∈ G(k, P; A)`, a point of `G(l, P'; A)`.
 * `Module.Grassmannian.baseChangeDualEquiv h A`: the bijection
   `G(k, A ⊗[R] M; A) ≃ G(l, A ⊗[R] M^∨; A)`.
 
 ## Main results
 
-* `Module.Grassmannian.eq_orthogonal_iff`: for a perfect form, a point of `G(l, P; A)` is the
+* `Module.Grassmannian.eq_orthogonal_iff`: for a perfect pairing, a point of `G(l, P'; A)` is the
   orthogonal of `N` exactly when it is orthogonal to `N`.
 * `Module.Grassmannian.mem_baseChangeDualEquiv_iff` and
   `Module.Grassmannian.mem_baseChangeDualEquiv_symm_iff`: `baseChangeDualEquiv` and its inverse on
@@ -80,6 +81,7 @@ open TensorProduct
 namespace Module.Grassmannian
 
 variable {A : Type*} [CommRing A] {P : Type*} [AddCommGroup P] [Module A P] {k l : ℕ}
+  {P' : Type*} [AddCommGroup P'] [Module A P']
 
 section Dual
 
@@ -139,34 +141,39 @@ theorem dualEquiv_symm_apply (h : ∀ p, rankAtStalk (R := A) P p = k + l)
     (dualEquiv h).symm K = K.dualCoannihilator h :=
   (rfl)
 
-/-- **The orthogonal of a point for a perfect form.** If `P` is finite projective of constant rank
-`k + l` and `ω` is a perfect bilinear form on `P`, the orthogonal `{y | ∀ x ∈ N, ω x y = 0}` of
-`N ∈ G(k, P; A)` is a point of `G(l, P; A)`: it is the annihilator of `N` transported along the
-isomorphism `P ≃ P^∨`, `y ↦ ω(·, y)`. -/
+/-- **The orthogonal of a point for a perfect pairing.** If `P` is finite projective of constant
+rank `k + l` and `ω : P × P' → A` is a perfect pairing, the orthogonal `{y | ∀ x ∈ N, ω x y = 0}`
+of `N ∈ G(k, P; A)` is a point of `G(l, P'; A)`: it is the annihilator of `N` transported along
+the isomorphism `P' ≃ P^∨`, `y ↦ ω(·, y)`. -/
 noncomputable def orthogonal (h : ∀ p, rankAtStalk (R := A) P p = k + l)
-    (ω : LinearMap.BilinForm A P) [ω.IsPerfPair] (N : G(k, P; A)) : G(l, P; A) :=
+    (ω : P →ₗ[A] P' →ₗ[A] A) [ω.IsPerfPair] (N : G(k, P; A)) : G(l, P'; A) :=
   (LinearMap.flip ω).toPerfPair.symm.grassmannianCongr (N.dualAnnihilator h)
 
+/-- A vector of `P'` lies in the orthogonal of `N` exactly when `ω` pairs it to zero with `N`. -/
+@[simp]
+theorem mem_toSubmodule_orthogonal (h : ∀ p, rankAtStalk (R := A) P p = k + l)
+    (ω : P →ₗ[A] P' →ₗ[A] A) [ω.IsPerfPair] (N : G(k, P; A)) {y : P'} :
+    y ∈ (N.orthogonal h ω).toSubmodule ↔ ∀ x ∈ N.toSubmodule, ω x y = 0 := by
+  simp [orthogonal, Submodule.mem_map_equiv, Submodule.mem_dualAnnihilator]
+
+/-- For a perfect bilinear form `ω` on `P`, the orthogonal of `N` is `ω.orthogonal N`. -/
 @[simp]
 theorem toSubmodule_orthogonal (h : ∀ p, rankAtStalk (R := A) P p = k + l)
     (ω : LinearMap.BilinForm A P) [ω.IsPerfPair] (N : G(k, P; A)) :
     (N.orthogonal h ω).toSubmodule = ω.orthogonal N.toSubmodule := by
   ext y
-  simp [orthogonal, Submodule.mem_map_equiv, Submodule.mem_dualAnnihilator,
-    LinearMap.BilinForm.mem_orthogonal_iff]
+  rw [mem_toSubmodule_orthogonal, LinearMap.BilinForm.mem_orthogonal_iff]
 
-/-- **The orthogonal is the only complementary point orthogonal to `N`.** For a perfect form `ω`
-on `P` of constant rank `k + l`, a point `N'` of `G(l, P; A)` is the orthogonal of `N ∈ G(k, P; A)`
-exactly when `ω` vanishes on `N × N'`. -/
+/-- **The orthogonal is the only complementary point orthogonal to `N`.** For a perfect pairing
+`ω : P × P' → A` with `P` of constant rank `k + l`, a point `N'` of `G(l, P'; A)` is the orthogonal
+of `N ∈ G(k, P; A)` exactly when `ω` vanishes on `N × N'`. -/
 theorem eq_orthogonal_iff (h : ∀ p, rankAtStalk (R := A) P p = k + l)
-    (ω : LinearMap.BilinForm A P) [ω.IsPerfPair] (N : G(k, P; A)) (N' : G(l, P; A)) :
+    (ω : P →ₗ[A] P' →ₗ[A] A) [ω.IsPerfPair] (N : G(k, P; A)) (N' : G(l, P'; A)) :
     N' = N.orthogonal h ω ↔ ∀ x ∈ N.toSubmodule, ∀ y ∈ N'.toSubmodule, ω x y = 0 := by
   refine ⟨?_, fun H ↦ eq_of_le fun y hy ↦ ?_⟩
   · rintro rfl x hx y hy
-    rw [toSubmodule_orthogonal] at hy
-    exact hy x hx
-  · rw [toSubmodule_orthogonal]
-    exact fun x hx ↦ H x hx y hy
+    exact (mem_toSubmodule_orthogonal h ω N).1 hy x hx
+  · exact (mem_toSubmodule_orthogonal h ω N).2 fun x hx ↦ H x hx y hy
 
 end Dual
 

@@ -160,8 +160,8 @@ theorem isUnit_det_of_isPerfPair (b : Basis ι R M) (c : Basis ι R N) (B : M �
 theorem _root_.Matrix.isPerfPair_toBilin'_iff {A : Matrix ι ι R} :
     (Matrix.toBilin' A).IsPerfPair ↔ IsUnit A := by
   have hA : LinearMap.toMatrix₂ (Pi.basisFun R ι) (Pi.basisFun R ι) (Matrix.toBilin' A) = A := by
-    ext i j
-    simp [LinearMap.toMatrix₂_apply, Matrix.toBilin'_apply']
+    rw [LinearMap.toMatrix₂_basisFun]
+    exact LinearMap.BilinForm.toMatrix'_toBilin' A
   rw [isUnit_iff_isUnit_det]
   refine ⟨fun h ↦ ?_, fun h ↦ isPerfPair_of_isUnit_det (Pi.basisFun R ι) (Pi.basisFun R ι) _
     (by rwa [hA])⟩

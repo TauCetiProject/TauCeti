@@ -41,9 +41,10 @@ flatness is not treated here.
 The summands attached to dual lattices are not merely orthogonal: each is the orthogonal of the
 other (`TauCeti.AlgebraicGeometry.standardSymplecticChain_toSubmodule_eq_orthogonal`), because
 `Q` is a perfect pairing over every ring (`TauCeti.isPerfPair_toBilin'_JAntidiag`) and the two
-summands have the complementary rank `m`. In particular the summand of a self-dual lattice of the
-chain, such as `Λ₀`, is Lagrangian: it is its own orthogonal
-(`TauCeti.AlgebraicGeometry.standardSymplecticChain_toSubmodule_eq_orthogonal_self`).
+summands have the complementary rank `m`. In particular the summand of a lattice of the chain
+fixed by the duality `j ↦ -j`, that is `Λ₀` or `Λ_m`, is Lagrangian: it is its own orthogonal
+(`TauCeti.AlgebraicGeometry.standardSymplecticChain_toSubmodule_eq_orthogonal_self`). Here `Λ₀` is
+self-dual, while the dual of `Λ_m` is `Λ_{-m} = π⁻¹ Λ_m`.
 
 ## Main definitions
 
@@ -53,11 +54,12 @@ chain, such as `Λ₀`, is Lagrangian: it is its own orthogonal
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.standardSymplecticChainSchemeHomEquivFinOne`: for the chain of a
-  single self-dual lattice, the points are the Lagrangian points of `G(m, A^(2m); A)`.
+  single lattice fixed by the duality `j ↦ -j`, a self-dual periodic chain, the points are the
+  Lagrangian points of `G(m, A^(2m); A)`.
 * `TauCeti.AlgebraicGeometry.standardSymplecticChain_toSubmodule_eq_orthogonal`: the summands
   attached to dual lattices are each other's orthogonals.
 * `TauCeti.AlgebraicGeometry.standardSymplecticChain_toSubmodule_eq_orthogonal_self`: the summand
-  attached to a self-dual lattice is Lagrangian.
+  attached to a lattice fixed by the duality `j ↦ -j` is Lagrangian.
 
 ## References
 
@@ -84,7 +86,8 @@ variable {r : ℕ} (R : Type u) [CommRing R] (π : R) (m : ℕ)
 `F_i` of the base changes of `R^(2m)`, with finite projective quotients of rank `m`, such that the
 `i`th transition of the chain maps `F_{i+1}` into `F_i`, cyclically, and such that `F_i` and `F_j`
 are orthogonal for the antidiagonal form `TauCeti.JAntidiag m R` whenever `a j = -a i`, that is,
-whenever the lattices `Λ_{a i}` and `Λ_{a j}` of the chain are dual to each other. -/
+whenever `Λ_{a j}` represents the dual lattice `Λ_{a i}^∨ = Λ_{-a i}` of `Λ_{a i}` in the periodic
+chain: `Λ_{-a i}` is `Λ_{a j}` if `a i = 0`, and `π⁻¹ Λ_{a j}` otherwise. -/
 noncomputable abbrev standardSymplecticChainScheme (a : Fin r → Fin (m + m)) :
     Over (Spec (.of R)) :=
   pairingScheme R (Fin (m + m) → R) (fun _ ↦ m) (finRotate r) id (standardChainTransition R π a)
@@ -113,9 +116,10 @@ theorem standardSymplecticChain_toSubmodule_eq_orthogonal {A : Type u} [CommRing
   rw [← toSubmodule_orthogonal hrank,
     (eq_orthogonal_iff hrank _ _ _).mpr ((pairingSchemeHomEquiv g).property.2 ⟨(i, j), hij⟩)]
 
-/-- **The summand of a self-dual lattice is Lagrangian.** For an affine point of the symplectic
-incidence scheme over `A` and a lattice index with `a i = -a i`, the summand `F_i` is its own
-orthogonal for the base change of the antidiagonal form. -/
+/-- **The summand of a lattice fixed by the duality is Lagrangian.** For an affine point of the
+symplectic incidence scheme over `A` and a lattice index with `a i = -a i`, that is `a i = 0` or
+`a i = m` (`Λ₀` is self-dual and `Λ_m^∨ = π⁻¹ Λ_m`), the summand `F_i` is its own orthogonal for
+the base change of the antidiagonal form. -/
 theorem standardSymplecticChain_toSubmodule_eq_orthogonal_self {A : Type u} [CommRing A]
     [Algebra R A] {a : Fin r → Fin (m + m)}
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
@@ -125,10 +129,11 @@ theorem standardSymplecticChain_toSubmodule_eq_orthogonal_self {A : Type u} [Com
         ((pairingSchemeHomEquiv g).val i).toSubmodule :=
   standardSymplecticChain_toSubmodule_eq_orthogonal g hi
 
-/-- **A single self-dual lattice gives the Lagrangian points.** For the chain of one self-dual
-lattice, `a 0 = -a 0`, the affine points of the symplectic incidence scheme over `A` are the points
-of `G(m, A^(2m); A)` that are isotropic for the base change of the antidiagonal form; the
-periodicity condition is vacuous because the only transition is multiplication by `π`. -/
+/-- **A single lattice fixed by the duality gives the Lagrangian points.** For the chain of one
+lattice with `a 0 = -a 0`, that is `Λ₀` or `Λ_m`, which is self-dual as a periodic chain, the affine
+points of the symplectic incidence scheme over `A` are the points of `G(m, A^(2m); A)` that are
+isotropic for the base change of the antidiagonal form; the periodicity condition is vacuous
+because the only transition is multiplication by `π`. -/
 noncomputable def standardSymplecticChainSchemeHomEquivFinOne {A : Type u} [CommRing A]
     [Algebra R A] {a : Fin 1 → Fin (m + m)} (ha : a 0 = -a 0) :
     (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
@@ -145,6 +150,30 @@ noncomputable def standardSymplecticChainSchemeHomEquivFinOne {A : Type u} [Comm
     -- every pairing condition pairs the unique summand with itself, and there is one
     simp only [Fin.forall_fin_one, Subtype.forall, Prod.forall, Equiv.funUnique_apply,
       Fin.default_eq_zero, finRotate_one, Equiv.refl_apply, id_eq, htrans, true_and]
-    exact ⟨fun h y hy x hx ↦ h ha x hx y hy, fun h _ x hx y hy ↦ h hy x hx⟩
+    simp only [iff_true_intro ha, true_implies, le_iff_mem_imp_mem,
+      LinearMap.BilinForm.mem_orthogonal_iff]
+    exact ⟨fun h y hy x hx ↦ h x hx y hy, fun h x hx y hy ↦ h hy x hx⟩
+
+/-- The Lagrangian point attached to an affine point of the one-lattice symplectic incidence scheme
+is the unique summand of its family. -/
+@[simp]
+theorem coe_standardSymplecticChainSchemeHomEquivFinOne_apply {A : Type u} [CommRing A]
+    [Algebra R A] {a : Fin 1 → Fin (m + m)} (ha : a 0 = -a 0)
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+      standardSymplecticChainScheme R π m a) :
+    (standardSymplecticChainSchemeHomEquivFinOne ha g).val = (pairingSchemeHomEquiv g).val 0 :=
+  (rfl)
+
+/-- The family of the affine point attached to a Lagrangian point `N` has `N` as its unique
+summand. -/
+@[simp]
+theorem pairingSchemeHomEquiv_standardSymplecticChainSchemeHomEquivFinOne_symm_apply
+    {A : Type u} [CommRing A] [Algebra R A] {a : Fin 1 → Fin (m + m)} (ha : a 0 = -a 0)
+    (N : {N : G(m, A ⊗[R] (Fin (m + m) → R); A) //
+      N.toSubmodule ≤ ((toBilin' (JAntidiag m R)).baseChange A).orthogonal N.toSubmodule})
+    (i : Fin 1) :
+    (pairingSchemeHomEquiv
+      ((standardSymplecticChainSchemeHomEquivFinOne (π := π) ha).symm N)).val i = N.val := by
+  simp [standardSymplecticChainSchemeHomEquivFinOne]
 
 end TauCeti.AlgebraicGeometry
