@@ -54,10 +54,7 @@ No claim is made that the structure constants are integers or positive.
 * `TauCeti.SymmetricFunction.weightedSkew_of_stablePsum`: `pᵣ^⊥_c = c(r) pᵣ^⊥`.
 * `TauCeti.SymmetricFunction.weightedSkew_of_of_apply_eq_zero`: `f^⊥_c` lowers degrees by the degree
   of `f`.
-* `TauCeti.SymmetricFunction.counit_weightedSkew_apply`,
-  `TauCeti.SymmetricFunction.comul_weightedSkew_apply_eq_rTensor`,
-  `TauCeti.SymmetricFunction.comul_weightedSkew_apply_eq_lTensor`: `ε(f^⊥_c x) = ⟨f, x⟩_c`, and `Δ`
-  commutes with `f^⊥_c` in either factor.
+* `TauCeti.SymmetricFunction.counit_weightedSkew_apply`: `ε(f^⊥_c x) = ⟨f, x⟩_c`.
 * `TauCeti.SymmetricFunction.repr_weightedSkew`: the coordinates of `f^⊥_c g`.
 * `TauCeti.SymmetricFunction.comul_eq_sum_tmul_weightedSkew`,
   `TauCeti.SymmetricFunction.comul_of_eq_sum_tmul_weightedSkew`: `Δ x = ∑ᵢ bᵢ ⊗ b'ᵢ^⊥_c x`, with the
@@ -66,8 +63,6 @@ No claim is made that the structure constants are integers or positive.
   `TauCeti.SymmetricFunction.eq_macdonaldSkew_iff`,
   `TauCeti.SymmetricFunction.macdonaldSkew_of_of_apply_eq_zero`,
   `TauCeti.SymmetricFunction.counit_macdonaldSkew_apply`,
-  `TauCeti.SymmetricFunction.comul_macdonaldSkew_apply_eq_rTensor`,
-  `TauCeti.SymmetricFunction.comul_macdonaldSkew_apply_eq_lTensor`,
   `TauCeti.SymmetricFunction.repr_macdonaldSkew`,
   `TauCeti.SymmetricFunction.comul_of_eq_sum_tmul_macdonaldSkew`: the same for the
   `(q, t)`-scalar product.
@@ -102,10 +97,15 @@ noncomputable def weightedSkew (c : ℕ → R) :
     SymmetricFunction R →ₐ[R] Module.End R (SymmetricFunction R) :=
   (skew R).comp (psumScale c)
 
+/-- The skewing operators for the weight `c` are the Hall skewing operators precomposed with
+`psumScale c`. -/
+theorem weightedSkew_def (c : ℕ → R) : weightedSkew c = (skew R).comp (psumScale c) :=
+  (rfl)
+
 /-- **`f^⊥_c` is the Hall skewing operator of `psumScale c f`.** -/
 theorem weightedSkew_apply (c : ℕ → R) (f : SymmetricFunction R) :
-    weightedSkew c f = skew R (psumScale c f) :=
-  (rfl)
+    weightedSkew c f = skew R (psumScale c f) := by
+  rw [weightedSkew_def, AlgHom.comp_apply]
 
 /-- **`f^⊥_c` is an adjoint of multiplication by `f`**: `⟨f^⊥_c g, h⟩_c = ⟨g, f h⟩_c`. -/
 @[simp]
@@ -121,50 +121,34 @@ theorem eq_weightedSkew_iff {c : ℕ → R} (hc : ∀ r, 0 < r → c r ∈ nonZe
     φ = weightedSkew c f ↔
       ∀ g h, weightedHallInner R c (φ g) h = weightedHallInner R c g (f * h) := by
   refine ⟨fun hφ g h => hφ ▸ weightedHallInner_weightedSkew c f g h, fun hφ => ?_⟩
-  refine LinearMap.ext fun g => LinearMap.ker_eq_bot.mp
-    (nondegenerate_weightedHallInner hc).ker_eq_bot (LinearMap.ext fun h => ?_)
-  rw [hφ, weightedHallInner_weightedSkew]
+  exact LinearMap.BilinForm.isAdjointPair_unique_of_nondegenerate _
+    (nondegenerate_weightedHallInner hc) (LinearMap.mulLeft R f) _ _ hφ
+    (weightedHallInner_weightedSkew c f)
 
 /-- **`f^⊥_c` depends only on the weights of positive part sizes.** -/
 theorem weightedSkew_congr {c c' : ℕ → R} (h : ∀ r, 0 < r → c r = c' r) :
     weightedSkew c = weightedSkew c' := by
-  rw [weightedSkew, psumScale_congr h, weightedSkew]
+  rw [weightedSkew_def, psumScale_congr h, weightedSkew_def]
 
 /-- **The weight `1` gives the skewing operators of the Hall inner product.** -/
 @[simp]
 theorem weightedSkew_one : weightedSkew (fun _ => (1 : R)) = skew R := by
-  rw [weightedSkew, psumScale_one, AlgHom.comp_id]
+  rw [weightedSkew_def, psumScale_one, AlgHom.comp_id]
 
-/-- **Skewing by a power sum**: `pᵣ^⊥_c = c(r) pᵣ^⊥` for `r ≥ 1`. -/
-@[simp]
+/-- **Skewing by a power sum**: `pᵣ^⊥_c = c(r) pᵣ^⊥` for `r ≥ 1`.
+
+This is not a `simp` lemma: it would rewrite `pᵣ^⊥_c` inside `⟨pᵣ^⊥_c g, h⟩_c` and `ε(pᵣ^⊥_c x)`
+before `TauCeti.SymmetricFunction.weightedHallInner_weightedSkew` and
+`TauCeti.SymmetricFunction.counit_weightedSkew_apply` apply. -/
 theorem weightedSkew_of_stablePsum (c : ℕ → R) {r : ℕ} (hr : r ≠ 0) :
     weightedSkew c (of _ r (stablePsum R hr)) = c r • skew R (of _ r (stablePsum R hr)) := by
   rw [weightedSkew_apply, psumScale_of_stablePsum, map_smul]
-
-/-- **The operators `f^⊥_c` commute with each other.** -/
-theorem commute_weightedSkew (c : ℕ → R) (f g : SymmetricFunction R) :
-    Commute (weightedSkew c f) (weightedSkew c g) :=
-  (Commute.all f g).map (weightedSkew c)
 
 /-- **The counit of a skewed symmetric function**: `ε(f^⊥_c x) = ⟨f, x⟩_c`. -/
 @[simp]
 theorem counit_weightedSkew_apply (c : ℕ → R) (f x : SymmetricFunction R) :
     Coalgebra.counit (R := R) (weightedSkew c f x) = weightedHallInner R c f x := by
   rw [weightedSkew_apply, counit_skew_apply, hallInner_psumScale_left]
-
-/-- **Skewing commutes with the coproduct, in the first factor**:
-`Δ(f^⊥_c x) = (f^⊥_c ⊗ id)(Δ x)`. -/
-theorem comul_weightedSkew_apply_eq_rTensor (c : ℕ → R) (f x : SymmetricFunction R) :
-    Coalgebra.comul (R := R) (weightedSkew c f x) =
-      (weightedSkew c f).rTensor _ (Coalgebra.comul x) := by
-  rw [weightedSkew_apply, comul_skew_apply_eq_rTensor]
-
-/-- **Skewing commutes with the coproduct, in the second factor**:
-`Δ(f^⊥_c x) = (id ⊗ f^⊥_c)(Δ x)`. -/
-theorem comul_weightedSkew_apply_eq_lTensor (c : ℕ → R) (f x : SymmetricFunction R) :
-    Coalgebra.comul (R := R) (weightedSkew c f x) =
-      (weightedSkew c f).lTensor _ (Coalgebra.comul x) := by
-  rw [weightedSkew_apply, comul_skew_apply_eq_lTensor]
 
 /-- For `f` of degree `n`, `f^⊥_c` is the Hall skewing operator of a function of degree `n`. -/
 private theorem weightedSkew_of (c : ℕ → R) {n : ℕ} (f : stableSymmetricSubmodule R n) :
@@ -213,8 +197,9 @@ theorem comul_eq_sum_tmul_weightedSkew {ι : Type*} [DecidableEq ι] {c : ℕ �
     {b : Module.Basis ι R (SymmetricFunction R)} {b' : ι → SymmetricFunction R}
     (hb : ∀ i j, weightedHallInner R c (b i) (b' j) = if i = j then 1 else 0)
     (x : SymmetricFunction R) {S : Finset ι} (hS : ∀ i ∉ S, weightedSkew c (b' i) x = 0) :
-    Coalgebra.comul x = ∑ i ∈ S, b i ⊗ₜ[R] weightedSkew c (b' i) x :=
-  comul_eq_sum_tmul_skew (b' := fun i => psumScale c (b' i))
+    Coalgebra.comul x = ∑ i ∈ S, b i ⊗ₜ[R] weightedSkew c (b' i) x := by
+  simp only [weightedSkew_apply] at hS ⊢
+  exact comul_eq_sum_tmul_skew (b' := fun i => psumScale c (b' i))
     (fun i j => by rw [hallInner_psumScale_right, hb]) x hS
 
 /-- **The coproduct of a homogeneous symmetric function in a pair of dual families**: let
@@ -270,17 +255,19 @@ theorem eq_macdonaldSkew_iff {q t : F} (hq : ∀ r, 0 < r → q ^ r ≠ 1) (ht :
     {f : SymmetricFunction F} {φ : Module.End F (SymmetricFunction F)} :
     φ = macdonaldSkew q t f ↔
       ∀ g h, macdonaldHallInner F q t (φ g) h = macdonaldHallInner F q t g (f * h) := by
-  rw [macdonaldHallInner_def, macdonaldSkew_def]
-  exact eq_weightedSkew_iff fun r hr => mem_nonZeroDivisors_of_ne_zero <|
-    div_ne_zero (sub_ne_zero.mpr (hq r hr).symm) (sub_ne_zero.mpr (ht r hr).symm)
+  refine ⟨fun hφ g h => hφ ▸ macdonaldHallInner_macdonaldSkew q t f g h, fun hφ => ?_⟩
+  exact LinearMap.BilinForm.isAdjointPair_unique_of_nondegenerate _
+    (nondegenerate_macdonaldHallInner hq ht) (LinearMap.mulLeft F f) _ _ hφ
+    (macdonaldHallInner_macdonaldSkew q t f)
 
 /-- **Skewing by a power sum**: `pᵣ^⊥ = (1 - qʳ) / (1 - tʳ) pᵣ^⊥`, with the adjoint for the
-`(q, t)`-scalar product on the left and for the Hall inner product on the right. -/
-@[simp]
+`(q, t)`-scalar product on the left and for the Hall inner product on the right. Like
+`TauCeti.SymmetricFunction.weightedSkew_of_stablePsum`, this is not a `simp` lemma. -/
 theorem macdonaldSkew_of_stablePsum (q t : F) {r : ℕ} (hr : r ≠ 0) :
     macdonaldSkew q t (of _ r (stablePsum F hr)) =
-      ((1 - q ^ r) / (1 - t ^ r)) • skew F (of _ r (stablePsum F hr)) :=
-  weightedSkew_of_stablePsum _ hr
+      ((1 - q ^ r) / (1 - t ^ r)) • skew F (of _ r (stablePsum F hr)) := by
+  rw [macdonaldSkew_def]
+  exact weightedSkew_of_stablePsum _ hr
 
 /-- **For `q = t` not a root of unity these are the Hall skewing operators.** -/
 theorem macdonaldSkew_self {q : F} (hq : ∀ r, 0 < r → q ^ r ≠ 1) : macdonaldSkew q q = skew F := by
@@ -294,33 +281,21 @@ theorem counit_macdonaldSkew_apply (q t : F) (f x : SymmetricFunction F) :
     Coalgebra.counit (R := F) (macdonaldSkew q t f x) = macdonaldHallInner F q t f x := by
   rw [macdonaldSkew_def, counit_weightedSkew_apply, macdonaldHallInner_def]
 
-/-- **Skewing commutes with the coproduct, in the first factor**, for the `(q, t)`-scalar
-product. -/
-theorem comul_macdonaldSkew_apply_eq_rTensor (q t : F) (f x : SymmetricFunction F) :
-    Coalgebra.comul (R := F) (macdonaldSkew q t f x) =
-      (macdonaldSkew q t f).rTensor _ (Coalgebra.comul x) :=
-  comul_weightedSkew_apply_eq_rTensor _ f x
-
-/-- **Skewing commutes with the coproduct, in the second factor**, for the `(q, t)`-scalar
-product. -/
-theorem comul_macdonaldSkew_apply_eq_lTensor (q t : F) (f x : SymmetricFunction F) :
-    Coalgebra.comul (R := F) (macdonaldSkew q t f x) =
-      (macdonaldSkew q t f).lTensor _ (Coalgebra.comul x) :=
-  comul_weightedSkew_apply_eq_lTensor _ f x
-
 /-- **Skewing by a function of degree `n` lowers degrees by `n`**, for the `(q, t)`-scalar product:
 `P_(λ/μ)` and `Q_(λ/μ)` have no component in degrees other than `|λ| - |μ|`. -/
 theorem macdonaldSkew_of_of_apply_eq_zero (q t : F) {n m k : ℕ}
     (f : stableSymmetricSubmodule F n) (g : stableSymmetricSubmodule F m) (h : k + n ≠ m) :
-    macdonaldSkew q t (of _ n f) (of _ m g) k = 0 :=
-  weightedSkew_of_of_apply_eq_zero _ f g h
+    macdonaldSkew q t (of _ n f) (of _ m g) k = 0 := by
+  rw [macdonaldSkew_def]
+  exact weightedSkew_of_of_apply_eq_zero _ f g h
 
 /-- **Skewing by a function of larger degree gives zero**, for the `(q, t)`-scalar product:
 `P_(λ/μ)` and `Q_(λ/μ)` vanish when `|λ| < |μ|`. -/
 theorem macdonaldSkew_of_of_eq_zero_of_lt (q t : F) {n m : ℕ}
     (f : stableSymmetricSubmodule F n) (g : stableSymmetricSubmodule F m) (h : m < n) :
-    macdonaldSkew q t (of _ n f) (of _ m g) = 0 :=
-  weightedSkew_of_of_eq_zero_of_lt _ f g h
+    macdonaldSkew q t (of _ n f) (of _ m g) = 0 := by
+  rw [macdonaldSkew_def]
+  exact weightedSkew_of_of_eq_zero_of_lt _ f g h
 
 /-- **Skewing a homogeneous function gives its component of degree `m - n`**, for the
 `(q, t)`-scalar product. -/
@@ -328,8 +303,9 @@ theorem macdonaldSkew_of_of_eq_zero_of_lt (q t : F) {n m : ℕ}
 theorem of_macdonaldSkew_of_of_apply (q t : F) {n m : ℕ}
     (f : stableSymmetricSubmodule F n) (g : stableSymmetricSubmodule F m) :
     of _ (m - n) (macdonaldSkew q t (of _ n f) (of _ m g) (m - n)) =
-      macdonaldSkew q t (of _ n f) (of _ m g) :=
-  of_weightedSkew_of_of_apply _ f g
+      macdonaldSkew q t (of _ n f) (of _ m g) := by
+  rw [macdonaldSkew_def]
+  exact of_weightedSkew_of_of_apply _ f g
 
 /-- **The expansion of Macdonald's skew functions**: if `(b'ᵢ)` is dual to the basis `(bᵢ)` for the
 `(q, t)`-scalar product, then the coordinate of `macdonaldSkew q t f g` at `bᵢ` is
@@ -341,6 +317,7 @@ theorem repr_macdonaldSkew {ι : Type*} [DecidableEq ι] {q t : F}
     (f g : SymmetricFunction F) (i : ι) :
     b.repr (macdonaldSkew q t f g) i = macdonaldHallInner F q t g (f * b' i) := by
   rw [macdonaldHallInner_def] at hb ⊢
+  rw [macdonaldSkew_def]
   exact repr_weightedSkew hb f g i
 
 /-- **The addition formula for Macdonald's skew functions**: let `(b_μ)` be a basis of `Λ_F` indexed
@@ -356,6 +333,7 @@ theorem comul_of_eq_sum_tmul_macdonaldSkew {q t : F}
       ∑ k ∈ Finset.range (n + 1), ∑ μ : k.Partition,
         b ⟨k, μ⟩ ⊗ₜ[F] macdonaldSkew q t (of _ k (b' k μ)) (of _ n g) := by
   rw [macdonaldHallInner_def] at hb
+  rw [macdonaldSkew_def]
   exact comul_of_eq_sum_tmul_weightedSkew hb g
 
 end Macdonald
