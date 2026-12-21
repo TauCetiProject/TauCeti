@@ -241,6 +241,47 @@ omit [Algebra R K] in
   exact (LinearMap.coe_restrict_apply _ v).trans
     (ModuleCat.restrictScalars.map_apply f φ.hom.f v.val)
 
+omit [Algebra R K] in
+/-- The identity on a difference module restricts to the identity on the stable submodule. -/
+@[simp] theorem restrictToSubmoduleMap_id
+    (f : R →+* K) (hf : f.comp (ρ : R →+* R) = (τ : K →+* K).comp f)
+    {L : Submodule R ((ModuleCat.restrictScalars f).obj M.carrier)}
+    {hF : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobenius v ∈ L}
+    {hFinv : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobeniusEquiv.symm v ∈ L} :
+    restrictToSubmoduleMap f hf (𝟙 M) (fun _ hv ↦ by simpa only [id_hom_f, ModuleCat.id_apply]
+      using hv) = 𝟙 (M.restrictToSubmodule f hf L hF hFinv) := by
+  apply hom_ext
+  apply ConcreteCategory.ext_apply
+  intro v
+  apply Subtype.ext
+  erw [restrictToSubmoduleMap_val, id_hom_f, ModuleCat.id_apply, ModuleCat.id_apply]
+
+omit [Algebra R K] in
+/-- Restriction to stable submodules commutes with composition of horizontal maps. -/
+@[simp, reassoc] theorem restrictToSubmoduleMap_comp {N P : FrobeniusModuleCat (τ : K →+* K)}
+    (f : R →+* K) (hf : f.comp (ρ : R →+* R) = (τ : K →+* K).comp f)
+    {L : Submodule R ((ModuleCat.restrictScalars f).obj M.carrier)}
+    {L' : Submodule R ((ModuleCat.restrictScalars f).obj N.carrier)}
+    {L'' : Submodule R ((ModuleCat.restrictScalars f).obj P.carrier)}
+    {hF : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobenius v ∈ L}
+    {hFinv : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobeniusEquiv.symm v ∈ L}
+    {hF' : ∀ ⦃v : N.carrier⦄, v ∈ L' → N.frobenius v ∈ L'}
+    {hFinv' : ∀ ⦃v : N.carrier⦄, v ∈ L' → N.frobeniusEquiv.symm v ∈ L'}
+    {hF'' : ∀ ⦃v : P.carrier⦄, v ∈ L'' → P.frobenius v ∈ L''}
+    {hFinv'' : ∀ ⦃v : P.carrier⦄, v ∈ L'' → P.frobeniusEquiv.symm v ∈ L''}
+    (φ : M ⟶ N) (ψ : N ⟶ P) (hφ : ∀ ⦃v : M.carrier⦄, v ∈ L → φ.hom.f v ∈ L')
+    (hψ : ∀ ⦃v : N.carrier⦄, v ∈ L' → ψ.hom.f v ∈ L'') :
+    restrictToSubmoduleMap f hf (hF := hF) (hFinv := hFinv) (hF' := hF') (hFinv' := hFinv') φ hφ ≫
+      restrictToSubmoduleMap f hf (hF' := hF'') (hFinv' := hFinv'') ψ hψ =
+        restrictToSubmoduleMap f hf (φ ≫ ψ)
+          (fun _ hv ↦ by simpa only [comp_hom_f, ModuleCat.comp_apply] using hψ (hφ hv)) := by
+  apply hom_ext
+  apply ConcreteCategory.ext_apply
+  intro v
+  apply Subtype.ext
+  erw [comp_hom_f, ModuleCat.comp_apply, restrictToSubmoduleMap_val, restrictToSubmoduleMap_val,
+    restrictToSubmoduleMap_val, comp_hom_f, ModuleCat.comp_apply]
+
 variable (M) in
 omit [Algebra R K] in
 private def restrictToSubmoduleLift

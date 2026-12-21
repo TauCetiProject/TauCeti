@@ -53,13 +53,6 @@ local notation "restrictBase" => ModuleCat.restrictScalars (algebraMap 𝕜 K)
 
 open scoped ModuleCat.RestrictedAction
 
-/-- Iterating `Φ` is `rescale (q ^ k)`-semilinear. -/
-theorem frobenius_iterate_smul (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
-    (k : ℕ) (f : K) (v : M.carrier) :
-    M.frobenius^[k] (f • v) = rescale (q ^ k) f • M.frobenius^[k] v := by
-  rw [TauCeti.iterate_map_smulₛₗ, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
-    map_pow, AlgEquiv.coe_pow]
-
 /-- The `𝕜`-linear orbit operator `v ↦ z^(-a) Φ^r v` on a local `q`-difference module. -/
 def orbitOp (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K)) (r : ℕ) (a : ℤ) :
     Module.End 𝕜 ((restrictBase).obj M.carrier) :=
@@ -99,7 +92,9 @@ theorem orbitOp_coordinate_zpow_smul (M : FrobeniusModuleCat ((rescale q).toRing
   change coordinate (0 : 𝕜) ^ (-a) • M.frobenius^[r] (coordinate (0 : 𝕜) ^ m • w) =
     algebraMap 𝕜 K ((q : 𝕜) ^ ((r : ℤ) * m)) •
       (coordinate (0 : 𝕜) ^ m • (coordinate (0 : 𝕜) ^ (-a) • M.frobenius^[r] w))
-  simp only [frobenius_iterate_smul, map_zpow₀, rescale_coordinate, mul_zpow, smul_smul]
+  rw [TauCeti.iterate_map_smulₛₗ, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
+    ← AlgEquiv.coe_pow, ← map_pow]
+  simp only [map_zpow₀, rescale_coordinate, mul_zpow, smul_smul]
   congr 1
   simp only [map_zpow₀] at hq
   rw [hq]
@@ -319,21 +314,14 @@ def laurentModelFunctor (q : 𝕜ˣ) (r : ℕ) (a : ℤ) :
       (ofLaurentPolynomial_comp_rescale q) (L := laurentModelSubmodule M r a)
       (L' := laurentModelSubmodule N r a) φ (fun _ hv ↦ map_mem_laurentModelSubmodule φ r a hv)
     map_id M := by
-      apply FrobeniusModuleCat.hom_ext
-      apply ConcreteCategory.ext_apply
-      intro v
-      apply Subtype.ext
-      erw [FrobeniusModuleCat.restrictToSubmoduleMap_val, FrobeniusModuleCat.id_hom_f,
-        ModuleCat.id_apply, ModuleCat.id_apply]
+      exact FrobeniusModuleCat.restrictToSubmoduleMap_id laurentScalarMap
+        (ofLaurentPolynomial_comp_rescale q)
     map_comp {X Y Z} φ ψ := by
-      apply FrobeniusModuleCat.hom_ext
-      apply ConcreteCategory.ext_apply
-      intro v
-      apply Subtype.ext
-      erw [FrobeniusModuleCat.restrictToSubmoduleMap_val, FrobeniusModuleCat.comp_hom_f,
-        ModuleCat.comp_apply, FrobeniusModuleCat.comp_hom_f, ModuleCat.comp_apply,
-        FrobeniusModuleCat.restrictToSubmoduleMap_val,
-        FrobeniusModuleCat.restrictToSubmoduleMap_val] }
+      symm
+      exact FrobeniusModuleCat.restrictToSubmoduleMap_comp laurentScalarMap
+        (ofLaurentPolynomial_comp_rescale q) φ ψ
+        (fun _ hv ↦ map_mem_laurentModelSubmodule φ r a hv)
+        (fun _ hv ↦ map_mem_laurentModelSubmodule ψ r a hv) }
 
 @[simp]
 theorem laurentModelFunctor_obj (q : 𝕜ˣ) (r : ℕ) (a : ℤ)

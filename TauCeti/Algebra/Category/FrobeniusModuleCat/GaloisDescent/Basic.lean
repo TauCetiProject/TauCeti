@@ -204,11 +204,7 @@ theorem IsEquivariant.comp {P : FrobeniusModuleCat (τ : L →+* L)} {J : Galois
 /-- Descending the identity map gives the identity of the descended module. -/
 @[simp]
 theorem descendMap_id : D.descendMap h D (𝟙 M) D.isEquivariant_id = 𝟙 (D.descend h) := by
-  apply hom_ext
-  apply ConcreteCategory.ext_apply
-  intro v
-  apply Subtype.ext
-  erw [descendMap_val, id_hom_f, ModuleCat.id_apply, ModuleCat.id_apply]
+  exact restrictToSubmoduleMap_id (algebraMap K L) h
 
 /-- The composite of descended maps is the descent of the original composite. -/
 @[simp, reassoc]
@@ -216,12 +212,8 @@ theorem descendMap_comp {P : FrobeniusModuleCat (τ : L →+* L)} (J : GaloisDes
     {f : M ⟶ N} {g : N ⟶ P} (hf : D.IsEquivariant E f) (hg : E.IsEquivariant J g) :
     D.descendMap h E f hf ≫ E.descendMap h J g hg =
       D.descendMap h J (f ≫ g) (hf.comp hg) := by
-  apply hom_ext
-  apply ConcreteCategory.ext_apply
-  intro v
-  apply Subtype.ext
-  erw [comp_hom_f, ModuleCat.comp_apply, descendMap_val, descendMap_val, descendMap_val]
-  erw [comp_hom_f, ModuleCat.comp_apply]
+  exact restrictToSubmoduleMap_comp (algebraMap K L) h f g
+    (fun _ hv ↦ D.map_mem_invariants E f hf hv) (fun _ hv ↦ E.map_mem_invariants J g hg hv)
 
 /-- The zero horizontal map is equivariant for any Galois descent data. -/
 @[simp]

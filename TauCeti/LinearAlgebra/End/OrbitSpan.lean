@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.Algebra.Module.Torsion.Domain
 import TauCeti.LinearAlgebra.LinearMap.TransferProduct
@@ -135,10 +136,9 @@ namespace LinearMap
 
 open Module.End
 
-variable {R : Type*} [CommSemiring R]
+variable {R : Type*} [CommRing R] [IsNoetherianRing R]
 
-/-- Over a commutative semiring, scaled intertwining preserves finitely generated
-orbit spans. -/
+/-- Over a Noetherian ring, scaled intertwining preserves finitely generated orbit spans. -/
 theorem finite_span_range_iterate_of_map_apply_eq_smul {V W : Type*} [AddCommMonoid V] [Module R V]
     [AddCommMonoid W] [Module R W] {T : Module.End R V} {U : Module.End R W}
     (g : V →ₗ[R] W) {c : R}
@@ -150,32 +150,11 @@ theorem finite_span_range_iterate_of_map_apply_eq_smul {V W : Type*} [AddCommMon
     have hc : U.comp g = c • g.comp T := LinearMap.ext hg
     simpa only [LinearMap.comp_apply, LinearMap.smul_apply, pow_apply_eq_iterate] using
       LinearMap.congr_fun (g.pow_comp_eq_smul_comp_pow hc n) v
-  classical
-  obtain ⟨s, hs, he⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).mp
-    (Module.Finite.iff_fg.mp hv)
-  choose k hk using fun x : s ↦ hs x.property
-  let N := Finset.univ.sup k
-  let P := Submodule.span R ((fun n : ℕ ↦ U^[n] (g v)) '' Set.Iic N)
-  have gen (n : ℕ) (hn : n ≤ N) : U^[n] (g v) ∈ P :=
-    Submodule.subset_span ⟨n, hn, rfl⟩
-  suffices Submodule.span R (Set.range fun n : ℕ ↦ U^[n] (g v)) = P by
-    rw [this]
-    exact Module.Finite.span_of_finite R ((Set.finite_Iic N).image _)
-  refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_mono (Set.image_subset_range _ _))
+  let : AddCommGroup W := Module.addCommMonoidToAddCommGroup R
+  refine Module.Finite.of_fg (((Module.Finite.iff_fg.mp hv).map g).of_le (Submodule.span_le.mpr ?_))
   rintro _ ⟨n, rfl⟩
-  by_cases hn : n ≤ N
-  · exact gen n hn
-  simp only [SetLike.mem_coe, hiter]
-  have hmem : T^[n] v ∈ Submodule.span R (s : Set V) := by
-    rw [← he]
-    exact Submodule.subset_span ⟨n, rfl⟩
-  have himage := (Submodule.image_span_subset (c ^ n • g) (s : Set V) P).mpr fun x hx ↦ by
-    let y : s := ⟨x, hx⟩
-    have hy : k y ≤ N := Finset.le_sup (f := k) (Finset.mem_univ y)
-    have h := P.smul_mem (c ^ (n - k y)) (gen (k y) hy)
-    have hky : T^[k y] v = x := hk y
-    rw [hiter, smul_smul, ← pow_add, Nat.sub_add_cancel (hy.trans (le_of_not_ge hn)), hky] at h
-    simpa only [LinearMap.smul_apply] using h
-  exact himage ⟨T^[n] v, hmem, rfl⟩
+  change U^[n] (g v) ∈ _
+  rw [hiter]
+  exact Submodule.smul_mem _ _ (Submodule.mem_map_of_mem (Submodule.subset_span ⟨n, rfl⟩))
 
 end LinearMap
