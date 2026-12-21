@@ -105,8 +105,8 @@ theorem genericMatrices_standardPolynomial :
     (C := MvPolynomial (Fin (2 * Fintype.card n) × n × n) ℤ)
     (.of_ne_zero (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)))).lift_eq_zero
     fun a => Matrix.of fun i j => MvPolynomial.X (a, i, j)
-  rw [genericMatrices_def, lift_standardPolynomial]
-  rwa [lift_standardPolynomial] at h
+  rw [genericMatrices_def]
+  exact (lift_standardPolynomial_int _).trans h
 
 /-- **The Amitsur–Levitzki theorem.** For every commutative ring `R` and every commutative
 `R`-algebra `C`, the standard polynomial `S_{2n}` with coefficients in `R` is a polynomial
@@ -114,11 +114,9 @@ identity of the `n × n` matrices over `C`. For `C = R`, this says that `S_{2n}`
 the `n × n` matrices over every commutative ring. -/
 theorem isPolynomialIdentity_standardPolynomial_two_mul {R : Type*} [CommRing R] [Algebra R C] :
     (standardPolynomial R (2 * Fintype.card n)).IsPolynomialIdentity (Matrix n n C) :=
-  isPolynomialIdentity_iff.2 fun x => by
-    have h := (isPolynomialIdentity_of_genericMatrices_eq_zero (R := C)
-      (genericMatrices_standardPolynomial n)).lift_eq_zero x
-    rw [lift_standardPolynomial] at h ⊢
-    exact h
+  isPolynomialIdentity_iff.2 fun x => (lift_standardPolynomial_int x).symm.trans
+    ((isPolynomialIdentity_of_genericMatrices_eq_zero (R := C)
+      (genericMatrices_standardPolynomial n)).lift_eq_zero x)
 
 /-- The `n × n` matrices over a commutative `R`-algebra satisfy the standard polynomial `S_m` with
 coefficients in `R` for every `m ≥ 2n`. -/
