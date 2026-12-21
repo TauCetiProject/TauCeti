@@ -34,7 +34,7 @@ variable (R : Type*) [CommSemiring R] {ι : Type*}
   (V : ι → ι → Type*) [∀ i j, AddCommMonoid (V i j)] [∀ i j, Module R (V i j)]
 
 /-- Length-two tensors of arrows from `i` to `j`, through an arbitrary intermediate vertex. -/
-abbrev Square (i j : ι) := ⨁ x, V x j ⊗[R] V i x
+abbrev Square (i j : ι) : Type _ := ⨁ x, V x j ⊗[R] V i x
 
 namespace Square
 
