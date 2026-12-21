@@ -54,6 +54,8 @@ changes and trivializations. For disjoint unions see
 * `TangentBundle.chartFrame`: the canonical tangent trivialization of the intrinsic chart source
   at its centre, which covers the whole source
   (`TangentBundle.trivializationAt_chartSource_baseSet`).
+* `TangentBundle.extChartAt_symm_eq_tangentMap`: at interior coordinates the inverse
+  tangent chart is the tangent map of the inverse base chart.
 * `TangentBundle.trivializationAt_snd_eq_tangentCoordChange`: the fibre coordinate at `x` of a
   vector at `y` is the tangent coordinate change from the chart at `y` to the chart at `x`, applied
   to that vector, and `TangentBundle.coe_chartAt_snd` is the same statement for the chart of the
@@ -78,6 +80,8 @@ changes and trivializations. For disjoint unions see
 * `TauCeti.Manifold.inTangentCoordinates_eq_self_of_eq`: a field of linear maps read in the tangent
   coordinates of a point with the same base points is unchanged, and
   `TauCeti.Manifold.inCoordinates_tangentSpace_self` is the same statement for a single map;
+  consequently a family of endomorphisms `L u q` continuous in tangent coordinates is continuous
+  in `u` for each fixed `q` (`TauCeti.Manifold.continuous_of_continuousAt_inTangentCoordinates`);
   `TauCeti.Manifold.inCoordinates_tangentSpace_congr` replaces the target base points by equal
   points.
 * `TauCeti.Manifold.localFrame_trivializationAt_self`: consequently its local frame at `x` is the
@@ -194,6 +198,21 @@ theorem extChartAt_symm_mem_trivializationAt_baseSet [IsManifold I 1 M] {x : M} 
     (hz : z ∈ (extChartAt I x).target) :
     (extChartAt I x).symm z ∈ (trivializationAt E (TangentSpace I) x).baseSet :=
   mem_trivializationAt_baseSet_of_mem_extChartAt_source ((extChartAt I x).map_target hz)
+
+/-- At a point of the chart target interior to the model range, the inverse tangent
+chart acts by the tangent map of the inverse base chart. -/
+theorem extChartAt_symm_eq_tangentMap [IsManifold I 1 M] (p : TangentBundle I M)
+    {y : E} (hy : y ∈ (extChartAt I p.proj).target) (hI : range I ∈ 𝓝 y) (u : E) :
+    (extChartAt I.tangent p).symm (y, u) =
+      tangentMap 𝓘(𝕜, E) I (extChartAt I p.proj).symm ⟨y, u⟩ := by
+  have hb := extChartAt_symm_mem_trivializationAt_baseSet (I := I) (x := p.proj) hy
+  rw [Bundle.extChartAt_symm_apply_of_mem_baseSet p (IB := I) hb u,
+    ← Bundle.Trivialization.symmL_apply _ (R := 𝕜) hb,
+    symmL_trivializationAt (I := I) (x₀ := p.proj) (x := (extChartAt I p.proj).symm y) hb,
+    (extChartAt I p.proj).right_inv hy, mfderivWithin_of_mem_nhds hI]
+  -- Over the model space the tangent vector based at `y` has fibre coordinate `u : E`.
+  rw [tangentMap]
+  rfl
 
 /-- The canonical tangent trivialization of an intrinsic chart source covers that whole source. -/
 theorem trivializationAt_chartSource_baseSet [IsManifold I 1 M] (x : M) :
@@ -394,6 +413,21 @@ theorem inTangentCoordinates_eq_self_of_eq {E' H' M' N : Type*} [NormedAddCommGr
     (hf : f x = f x₀) (hg : g x = g x₀) :
     inTangentCoordinates I I' f g ϕ x₀ x = ϕ x := by
   rw [inTangentCoordinates, ← hf, ← hg, inCoordinates_tangentSpace_self]
+
+/-- **A family of endomorphisms continuous in tangent coordinates is continuous in time.** If the
+endomorphisms `L u q` of `T_{i q} M` are jointly continuous in `(u, q)` in tangent coordinates,
+then `u ↦ L u q` is continuous for each `q`: at points with the same `q`, reading in the tangent
+coordinates of `(u₀, q)` changes nothing. -/
+theorem continuous_of_continuousAt_inTangentCoordinates {T Q : Type*} [TopologicalSpace T]
+    [TopologicalSpace Q] {i : Q → M}
+    {L : T → (q : Q) → TangentSpace I (i q) →L[𝕜] TangentSpace I (i q)}
+    (hL : ∀ p₀ : T × Q, ContinuousAt
+      (inTangentCoordinates I I (fun p : T × Q ↦ i p.2) (fun p ↦ i p.2)
+        (fun p ↦ L p.1 p.2) p₀) p₀) (q : Q) :
+    Continuous fun u ↦ (L u q : E →L[𝕜] E) := continuous_iff_continuousAt.2 fun u₀ ↦
+  ((hL (u₀, q)).comp (f := fun u : T ↦ (u, q))
+    (continuous_id.prodMk continuous_const).continuousAt).congr
+    (Eventually.of_forall fun _ ↦ inTangentCoordinates_eq_self_of_eq _ _ _ rfl rfl)
 
 /-- The differential of the extended chart at `x₀`, at a point `x` of its source, is inverted by
 the inverse of the canonical tangent-bundle trivialization at `x₀`.  This is the inverse form of

@@ -139,7 +139,7 @@ theorem coeff_convolution_eq_sum {B : V →+ W →+ U} {v : NovikovSeries V H N}
     exact hvw p.1 p.2 hp.1 hp.2.1 hp.2.2
   · rw [Set.Finite.mem_toFinset] at hp
     by_cases hv : v.coeff p.1 = 0
-    · rw [hv, map_zero, AddMonoidHom.zero_apply]
+    · rw [hv, map_zero, zero_apply]
     by_cases hw : w.coeff p.2 = 0
     · rw [hw, map_zero]
     exact absurd ⟨hs p hps, hv, hw⟩ hp
@@ -200,7 +200,7 @@ theorem convolution_add_left (B : V →+ W →+ U) (v v' : NovikovSeries V H N)
     coeff_convolution_eq_sum_union v v' w w fun u u' hu hu' => Or.inl ⟨hu, hu'⟩,
     coeff_convolution_eq_sum_union v v' w w fun u u' hu hu' => Or.inr ⟨hu, hu'⟩,
     ← sum_add_distrib]
-  · simp only [coeff_add, map_add, AddMonoidHom.add_apply]
+  · simp only [coeff_add, map_add, add_apply]
   · rw [coeff_add] at hu
     by_cases hv : v.coeff u = 0
     · exact Or.inr ⟨by rwa [hv, zero_add] at hu, hu'⟩
@@ -315,7 +315,7 @@ theorem coeff_convolution_convolution_eq_sum (B₁ : V₁ →+ V₂ →+ W) (B :
     Prod.ext_iff.1 (mem_filter.1 ht').2
   rw [coeff_convolution_eq_sum_of_injOn (F := F) (f := fun t' => (t'.1, t'.2.1))
     (fun t' ht' => (hF t' ht').1) (fun u v huv hu hv => ?_) fun t₁ ht₁ t₂ ht₂ h₁₂ => ?_,
-    map_sum, AddMonoidHom.finsetSum_apply]
+    map_sum, sum_apply]
   · exact sum_congr rfl fun t' ht' => by rw [(hF t' ht').2]
   · refine ⟨(u, v, t.2.2), mem_filter.2 ⟨(hT _).2 ⟨?_, hu, hv, ((hT t).1 ht).2.2.2⟩,
       by rw [huv]⟩, rfl⟩

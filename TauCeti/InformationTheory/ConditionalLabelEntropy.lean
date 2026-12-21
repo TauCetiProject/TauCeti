@@ -31,6 +31,7 @@ conditional probability given `b x` is integrated over `x`.
 * `TauCeti.atomInformation_zero`, `TauCeti.atomInformation_one`, `TauCeti.atomInformation_half`:
   the values `∞`, `0` and `log 2`.
 * `TauCeti.atomInformation_mul`: information is additive on products of probabilities.
+* `TauCeti.atomInformation_pow` gives the information of a natural power of a weight.
 * `TauCeti.continuous_atomInformation_ofReal`: `p ↦ -log p` (with value `∞` for `p ≤ 0`) is
   continuous from `ℝ` to `ℝ≥0∞`.
 * `TauCeti.ofReal_mul_atomInformation_ofReal`: `p * I(p) = negMulLog p` for `p ≥ 0`.
@@ -119,6 +120,20 @@ theorem atomInformation_mul {p q : ℝ≥0∞} (hp : p ≤ 1) (hq : q ≤ 1) :
     atomInformation_of_ne_zero hq0, ENNReal.toReal_mul, log_mul hp'.ne' hq'.ne', neg_add,
     ENNReal.ofReal_add (neg_nonneg.2 (log_nonpos hp'.le hp1))
       (neg_nonneg.2 (log_nonpos hq'.le hq1))]
+
+/-- Raising an atom weight to a natural power multiplies its information by that power. -/
+@[simp]
+theorem atomInformation_pow (q : ℝ≥0∞) (n : ℕ) :
+    atomInformation (q ^ n) = atomInformation q * n := by
+  by_cases hq : q = 0
+  · subst q
+    cases n with
+    | zero => simp
+    | succ n =>
+      rw [zero_pow (Nat.succ_ne_zero n), atomInformation_zero, ENNReal.top_mul (by positivity)]
+  rw [atomInformation_of_ne_zero (pow_ne_zero n hq), atomInformation_of_ne_zero hq,
+    mul_comm _ (n : ℝ≥0∞)]
+  simpa using ENNReal.ofReal_mul (q := -log q.toReal) (Nat.cast_nonneg n)
 
 /-- The information `atomInformation` is a measurable function of the probability. -/
 @[fun_prop]

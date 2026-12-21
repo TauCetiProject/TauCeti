@@ -198,12 +198,12 @@ theorem unstableSubspace_saddle :
 
 /-- The stable subspace of the saddle is a line. -/
 theorem finrank_stableSubspace_saddle : Module.finrank ℝ saddle.stableSubspace = 1 := by
-  rw [stableSubspace_saddle, LinearMap.ker_snd,
+  rw [stableSubspace_saddle, LinearMap.ker_snd, ← LinearMap.range_inl,
     LinearMap.finrank_range_of_inj LinearMap.inl_injective, Module.finrank_self]
 
 /-- The unstable subspace of the saddle is a line. -/
 theorem finrank_unstableSubspace_saddle : Module.finrank ℝ saddle.unstableSubspace = 1 := by
-  rw [unstableSubspace_saddle, LinearMap.ker_fst,
+  rw [unstableSubspace_saddle, LinearMap.ker_fst, ← LinearMap.range_inr,
     LinearMap.finrank_range_of_inj LinearMap.inr_injective, Module.finrank_self]
 
 /-- **The axis `x = 0` is not stable**: along it the forward flow `e^{2 t} y` is unbounded. -/

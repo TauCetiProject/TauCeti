@@ -82,6 +82,8 @@ conjugacy, with no finiteness assumption.
   with `ConjClasses.map_pow` the consequence that the power is natural in the monoid, and
   `ConjClasses.carrier_map_of_surjective` the carrier of the image under a surjective
   homomorphism of groups.
+* `ConjClasses.map_coeHom_injective`: the conjugacy classes of units inject into the conjugacy
+  classes of the monoid.
 * `MulEquiv.conjClassesEquiv`: a multiplicative equivalence induces an equivalence of
   conjugacy classes, compatible with representatives, powers, inversion, composition, and
   multiplicative automorphisms acting on conjugacy classes.
@@ -746,6 +748,14 @@ variable {M : Type*} [Monoid M]
 theorem mk_ne_mk_of_orderOf_ne {a b : M} (h : orderOf a ≠ orderOf b) :
     ConjClasses.mk a ≠ ConjClasses.mk b :=
   fun hclasses => h (mk_eq_mk_iff_isConj.mp hclasses).orderOf_eq
+
+/-- Two units that are conjugate in the monoid `M` are conjugate in the group of units, so the
+conjugacy classes of units inject into the conjugacy classes of `M`. -/
+theorem map_coeHom_injective (M : Type*) [Monoid M] :
+    Function.Injective (ConjClasses.map (Units.coeHom M)) := by
+  refine ConjClasses.forall_isConj.mpr fun u ↦ ConjClasses.forall_isConj.mpr fun v h ↦ ?_
+  rw [ConjClasses.map_mk, ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj] at h
+  exact ConjClasses.mk_eq_mk_iff_isConj.mpr (IsConj.units_val_iff.mp h)
 
 /-- **A nonidentity square in the cyclic group of order four.** The generator has order four, its
 class squares to the class of the element of order two, and those two classes are distinct. A group

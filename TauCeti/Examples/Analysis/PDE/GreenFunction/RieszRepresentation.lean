@@ -40,7 +40,10 @@ fundamental solutions of `-Δ`.
   `log ‖z - c‖ = log R - 2π G_{c,R}(c, z)`
   (`TauCeti.Examples.RieszRepresentation.log_norm_sub_eq_planarPoissonIntegral_sub`).
 
-In each case the distributional identity identifies the Riesz measure as a point mass. The
+In each case the distributional identity identifies the Riesz measure `TauCeti.rieszMeasure` as a
+point mass: `δ₀` for `-Φₙ` (`TauCeti.rieszMeasure_neg_newtonianKernel_sub`), `2δ₀` for `|x|`
+(`TauCeti.rieszMeasure_norm_sub`) and `2π δ_c` for `log ‖z - c‖`
+(`TauCeti.rieszMeasure_log_norm_sub`). The
 planar representation is stated away from the pole, where `u = -∞`. The line and
 `n`-dimensional representations are stated on the whole open ball: `|x|` is finite at the pole,
 while for `n ≥ 3` the pole case only relates the convention value `Φₙ(0) = 0`

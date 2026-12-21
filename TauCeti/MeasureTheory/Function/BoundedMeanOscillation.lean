@@ -69,6 +69,8 @@ easy half of Sarason's characterization.
   BMO seminorm the exponential averages `⨍_B exp (ε ‖f - f_B‖)` equal `1`.
 * `TauCeti.setLAverage_enorm_sub_setAverage_closedBall_le_bmoSeminorm`: for an additive Haar
   measure, the mean oscillation on a closed ball is also at most `‖f‖_{BMO}`.
+* `TauCeti.bmoSeminorm_inv_smul_le`: a bound `‖f‖_{BMO} ≤ λ e` gives `‖f/λ‖_{BMO} ≤ e` for
+  `λ > 0`.
 * `TauCeti.bmoSeminorm_comp_add_right`, `TauCeti.bmoSeminorm_comp_smul`: translation and
   dilation invariance, and `TauCeti.vmoModulus_comp_add_right`: translation invariance of the VMO
   modulus.
@@ -193,6 +195,19 @@ theorem bmoSeminorm_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 
 @[simp]
 theorem bmoSeminorm_neg : bmoSeminorm (-f) μ = bmoSeminorm f μ := by
   simpa using bmoSeminorm_const_smul (μ := μ) (f := f) (-1 : ℝ)
+
+/-- If the BMO seminorm of `f` is at most `λ e`, then that of `f / λ` is at most `e`, for
+`λ > 0`. This normalizes a small-oscillation bound on coefficients with ellipticity constant
+`λ`. -/
+theorem bmoSeminorm_inv_smul_le {lam : ℝ} {e : ℝ≥0∞} (hlam : 0 < lam)
+    (h : bmoSeminorm f μ ≤ ENNReal.ofReal lam * e) : bmoSeminorm (lam⁻¹ • f) μ ≤ e := by
+  have hlam' : 0 ≤ lam⁻¹ := (inv_pos.2 hlam).le
+  rw [bmoSeminorm_const_smul, Real.eNorm_of_nonneg hlam']
+  calc ENNReal.ofReal lam⁻¹ * bmoSeminorm f μ
+      ≤ ENNReal.ofReal lam⁻¹ * (ENNReal.ofReal lam * e) := by gcongr
+    _ = e := by
+      rw [← mul_assoc, ← ENNReal.ofReal_mul hlam', inv_mul_cancel₀ hlam.ne', ENNReal.ofReal_one,
+        one_mul]
 
 /-- The BMO seminorm is subadditive on a.e. strongly measurable functions. -/
 theorem bmoSeminorm_add_le (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ) :

@@ -48,7 +48,7 @@ theorem geometricallyUnipotentPoints_rootsOfUnity (p : ℕ) [Fact p.Prime] [Char
   apply (DiagonalizableGroup.pointsMulEquiv (R := k) (A := AlgebraicClosure k)
     (G := ULift.{u} (Multiplicative (ZMod p)))).injective
   ext a
-  rw [map_pow, MonoidHom.pow_apply, ← map_pow, pow_one]
+  rw [map_pow, pow_apply, ← map_pow, pow_one]
   have ha : a ^ p = 1 := ULift.ext
     (Multiplicative.toAdd.injective (by simp [nsmul_eq_mul]))
   simp [ha]

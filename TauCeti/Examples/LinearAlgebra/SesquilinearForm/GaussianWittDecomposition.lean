@@ -68,7 +68,7 @@ theorem anisotropic_planeOneOne : planeOneOne.Anisotropic := by
   rw [mul_comm (star (x 0)), mul_comm (star (x 1)),
     ← QuadraticAlgebra.algebraMap_norm_eq_mul_star, ← QuadraticAlgebra.algebraMap_norm_eq_mul_star,
     ← map_add, map_eq_zero_iff _ (algebraMap ℚ E).injective] at hxx
-  obtain ⟨h₀, h₁⟩ := (add_eq_zero_iff_of_nonneg (norm_nonneg _) (norm_nonneg _)).1 hxx
+  obtain ⟨h₀, h₁⟩ := (add_eq_zero_iff_of_nonneg_left (norm_nonneg _) (norm_nonneg _)).1 hxx
   exact one_ne_zero (hx 1 (by
     funext i
     fin_cases i <;>

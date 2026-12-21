@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.JacobiSum
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.StickelbergerPhi.Basic
 import Mathlib.NumberTheory.NumberField.Cyclotomic.PID
+import Mathlib.RingTheory.Prime
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
@@ -48,6 +49,19 @@ primary, and `(-1 / 𝔞)_3 = 1`. A primary divisor of `A` factors as `-(ρ δ)`
 prime and `δ` primary, and `ρ` has a norm different from that of `π` unless `π` divides `A`, in
 which case both symbols vanish.
 
+In the normalisation `c ≡ 1 (mod 3)` of `TauCeti.IsOneModThree`, which is closed under products,
+the law holds for all elements: `(b / a)_3 = (a / b)_3` for every `a, b ≡ 1 (mod 3)`, prime or
+not (`TauCeti.IsOneModThree.cubic_reciprocity`). As `-1` is a cube, the case of primes of different
+norms is the law above. The remaining case is a pair of distinct conjugate primes `π`, `τ π` of one
+split norm, `τ` being complex conjugation (`TauCeti.exists_gal_apply_eq_sq_of_three`). There
+`t = π + τ π` is a rational integer prime to `3`
+(`TauCeti.IsOneModThree.exists_intCast_eq_add_apply`), and `τ π ≡ t (mod π)` and
+`π ≡ -τ π (mod t)`, so reciprocity against `t` gives
+`(τ π / π)_3 = (π / t)_3 = (τ π / t)_3`. The last symbol is the conjugate of `(π / t)_3`, since
+`τ t = t`, so this cube root of unity is fixed by `τ`, which squares the cube roots of unity:
+it is `1`. Both sides of the law are multiplicative, and every element `≡ 1 (mod 3)` is a product
+of primes `≡ 1 (mod 3)` (`TauCeti.IsOneModThree.induction_on_prime`).
+
 ## Main results
 
 * `Ideal.gaussSum_powerResidueSymbol_three_pow_three_eq`: `g(χ, ψ) ^ 3 = p π` for the cubic residue
@@ -56,6 +70,8 @@ which case both symbols vanish.
 * `TauCeti.IsPrimaryEisenstein.cubic_reciprocity`: the law of cubic reciprocity.
 * `TauCeti.IsPrimaryEisenstein.cubic_reciprocity_intCast`: cubic reciprocity between a primary
   prime and a rational integer prime to `3`.
+* `TauCeti.IsOneModThree.cubic_reciprocity`: cubic reciprocity between any two elements
+  `≡ 1 (mod 3)`.
 
 ## References
 
@@ -66,6 +82,8 @@ which case both symbols vanish.
 * S. D. Adhikari, *The early reciprocity laws: from Gauss to Eisenstein*, §3, Williams' proof of
   the supplement to cubic reciprocity, for the extension to rational integers.
 * N. Xu, *Reciprocity Laws*, §4, Theorem 4.6.
+* A. Dunn and M. Radziwiłł, *Bias in cubic Gauss sums: Patterson's conjecture*, (1.4), for the
+  law at composite moduli in the normalisation `c ≡ 1 (mod 3)`.
 -/
 
 public section
@@ -304,6 +322,146 @@ theorem IsPrimaryEisenstein.cubic_reciprocity_intCast {π : 𝓞 K} (hπ : IsPri
       (isPrimaryEisenstein_intCast_iff.mpr h) (by simp)
     rwa [Int.cast_neg, span_singleton_neg, map_neg, powerResidueSymbolIdeal_neg (by decide)] at h'
 
+/-! ### Cubic reciprocity at composite moduli
+
+Let `τ` be complex conjugation, the automorphism of `𝓞 K` with `τ ω = ω ^ 2`. Since a prime of
+`ℤ[ω]` divides its norm `π τ π`, two primes `≡ 1 (mod 3)` of the same norm are equal or
+distinct conjugates, and in the second case the symbols `(τ π / π)_3` and `(π / τ π)_3` are
+both `1`. Both sides of the reciprocity law being multiplicative, it extends from primes to all
+elements `≡ 1 (mod 3)`. -/
+
+section Composite
+
+variable {τ : 𝓞 K ≃+* 𝓞 K}
+
+/-- **Cubic reciprocity between conjugate primes.** Let `τ` be an automorphism of `𝓞 K` squaring
+the cube roots of unity and `π ≡ 1 (mod 3)` a prime not dividing `τ π`. Then
+`(τ π / π)_3 = 1`. -/
+private theorem powerResidueSymbolIdeal_conj_eq_one (hτ : ∀ x : 𝓞 K, x ^ 3 = 1 → τ x = x ^ 2)
+    {π : 𝓞 K} (hπ : IsOneModThree π) (hp : Prime π) (hπτ : ¬ π ∣ τ π) :
+    powerResidueSymbolIdeal (span {π}) 3 (Ideal.Quotient.mk _ (τ π)) = 1 := by
+  have := IsCyclotomicExtension.Rat.three_pid K
+  -- The trace `t = π + τ π` is a rational integer prime to `3`.
+  obtain ⟨t, ht3, ht⟩ := hπ.exists_intCast_eq_add_apply hτ
+  -- Since `τ π ≡ t (mod π)`, reciprocity against `t` for the prime `-π` gives
+  -- `(τ π / π)_3 = (π / t)_3`.
+  have h₁ : powerResidueSymbolIdeal (span {π}) 3 (Ideal.Quotient.mk _ (τ π)) =
+      powerResidueSymbolIdeal (span {(t : 𝓞 K)}) 3 (Ideal.Quotient.mk _ π) := by
+    have h := (isPrimaryEisenstein_neg_iff.mpr hπ).cubic_reciprocity_intCast hp.neg ht3
+    simp only [powerResidueSymbolIdeal_span_singleton_neg, map_neg,
+      powerResidueSymbolIdeal_neg (show Odd 3 by decide)] at h
+    rw [← h]
+    congr 1
+    rw [Ideal.Quotient.eq, ht, mem_span_singleton]
+    exact ⟨-1, by ring⟩
+  -- Since `π ≡ -τ π (mod t)`, `(π / t)_3 = (τ π / t)_3`, the conjugate of `(π / t)_3`.
+  have h₂ : powerResidueSymbolIdeal (span {(t : 𝓞 K)}) 3 (Ideal.Quotient.mk _ π) =
+      powerResidueSymbolIdeal (span {(t : 𝓞 K)}) 3 (Ideal.Quotient.mk _ (τ π)) := by
+    have h : Ideal.Quotient.mk (span {(t : 𝓞 K)}) π = Ideal.Quotient.mk _ (-τ π) := by
+      rw [Ideal.Quotient.eq, ht, mem_span_singleton]
+      exact ⟨1, by ring⟩
+    simp [h, powerResidueSymbolIdeal_neg (show Odd 3 by decide)]
+  have hfix : τ (powerResidueSymbolIdeal (span {(t : 𝓞 K)}) 3 (Ideal.Quotient.mk _ π)) =
+      powerResidueSymbolIdeal (span {(t : 𝓞 K)}) 3 (Ideal.Quotient.mk _ π) := by
+    rw [map_powerResidueSymbolIdeal, map_span, Set.image_singleton, map_intCast, h₂]
+  -- A cube root of unity fixed by `τ` is `1`, since `τ` squares the cube roots of unity.
+  have hne : powerResidueSymbolIdeal (span {π}) 3 (Ideal.Quotient.mk _ (τ π)) ≠ 0 := by
+    rw [Ne, powerResidueSymbolIdeal_mk_eq_zero_iff, not_not, isCoprime_span_singleton_iff]
+    exact (hp.irreducible.coprime_iff_not_dvd.mpr hπτ).symm
+  rcases powerResidueSymbolIdeal_eq_zero_or_pow_eq_one (n := 3) _
+    (Ideal.Quotient.mk (span {π}) (τ π)) with h0 | h3
+  · exact absurd h0 hne
+  rw [h₁] at h3 hne ⊢
+  have hsq := hτ _ h3
+  rw [hfix, sq] at hsq
+  exact (mul_eq_left₀ hne).mp hsq.symm
+
+/-- **Cubic reciprocity for primes `≡ 1 (mod 3)`**, including two primes of the same norm. -/
+private theorem cubic_reciprocity_of_prime (hτ : ∀ x : 𝓞 K, x ^ 3 = 1 → τ x = x ^ 2)
+    {π₁ π₂ : 𝓞 K} (hπ₁ : IsOneModThree π₁) (hπ₂ : IsOneModThree π₂) (hp₁ : Prime π₁)
+    (hp₂ : Prime π₂) :
+    powerResidueSymbolIdeal (span {π₁}) 3 (Ideal.Quotient.mk _ π₂) =
+      powerResidueSymbolIdeal (span {π₂}) 3 (Ideal.Quotient.mk _ π₁) := by
+  have := IsCyclotomicExtension.Rat.three_pid K
+  by_cases hdvd : π₂ ∣ π₁
+  · -- Both residue classes are nonunits.
+    have h : ¬IsCoprime (span {π₂}) (span {π₁}) := by
+      rwa [isCoprime_span_singleton_iff, hp₂.irreducible.coprime_iff_not_dvd, not_not]
+    rw [powerResidueSymbolIdeal_mk_eq_zero_iff.mpr h,
+      powerResidueSymbolIdeal_mk_eq_zero_iff.mpr (mt IsCoprime.symm h)]
+  by_cases hN : absNorm (span {π₁}) = absNorm (span {π₂})
+  · -- `π₂` divides `N(π₂) = N(π₁) = π₁ τ π₁` but not `π₁`, so `π₂ = τ π₁`.
+    have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 3) K (by norm_num)
+    have hd : π₂ ∣ π₁ * τ π₁ := by
+      have h := congrArg (fun n : ℕ ↦ ((n : ℤ) : 𝓞 K)) hN
+      simp only [RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex,
+        intCast_norm_eq_mul_of_three hτ] at h
+      rw [h]
+      exact dvd_mul_right _ _
+    have hpτ : Prime (τ π₁) := (MulEquiv.prime_iff τ).mpr hp₁
+    obtain ⟨u, hu⟩ := hp₂.associated_of_dvd hpτ ((hp₂.dvd_or_dvd hd).resolve_left hdvd)
+    have hu1 : u = 1 := by
+      rw [← isOneModThree_unit_iff, ← hπ₂.mul_left_iff, hu]
+      exact hπ₁.map (τ : 𝓞 K →+* 𝓞 K)
+    rw [hu1, Units.val_one, mul_one] at hu
+    subst hu
+    have h1 := powerResidueSymbolIdeal_conj_eq_one hτ hπ₁ hp₁
+      fun h ↦ hdvd (hp₁.associated_of_dvd hpτ h).symm.dvd
+    -- `(π₁ / τ π₁)_3` is the conjugate of `(τ π₁ / π₁)_3`.
+    have h2 := map_powerResidueSymbolIdeal (n := 3) (span {π₁}) τ (τ π₁)
+    rw [h1, map_one, map_span, Set.image_singleton, RingHom.coe_coe,
+      apply_apply_eq_self_of_three hτ] at h2
+    rw [h1, h2]
+  · -- Different norms: the law for the primary primes `-π₁` and `-π₂`.
+    have hN' : Algebra.norm ℤ (-π₁) ≠ Algebra.norm ℤ (-π₂) := fun h ↦ hN <| by
+      rw [← span_singleton_neg π₁, ← span_singleton_neg π₂, absNorm_span_singleton,
+        absNorm_span_singleton, h]
+    have h := (isPrimaryEisenstein_neg_iff.mpr hπ₁).cubic_reciprocity
+      (isPrimaryEisenstein_neg_iff.mpr hπ₂) hp₁.neg hp₂.neg hN'
+    simpa [powerResidueSymbolIdeal_neg (show Odd 3 by decide)] using h
+
+/-- Both sides of the reciprocity law are multiplicative in `b`. -/
+private theorem cubic_reciprocity_mul {a b₁ b₂ : 𝓞 K} (hb₁ : b₁ ≠ 0) (hb₂ : b₂ ≠ 0)
+    (h₁ : powerResidueSymbolIdeal (span {a}) 3 (Ideal.Quotient.mk _ b₁) =
+      powerResidueSymbolIdeal (span {b₁}) 3 (Ideal.Quotient.mk _ a))
+    (h₂ : powerResidueSymbolIdeal (span {a}) 3 (Ideal.Quotient.mk _ b₂) =
+      powerResidueSymbolIdeal (span {b₂}) 3 (Ideal.Quotient.mk _ a)) :
+    powerResidueSymbolIdeal (span {a}) 3 (Ideal.Quotient.mk _ (b₁ * b₂)) =
+      powerResidueSymbolIdeal (span {b₁ * b₂}) 3 (Ideal.Quotient.mk _ a) := by
+  rw [map_mul, map_mul, h₁, h₂, ← span_singleton_mul_span_singleton,
+    powerResidueSymbolIdeal_mul_right (span_singleton_eq_bot.not.mpr hb₁)
+      (span_singleton_eq_bot.not.mpr hb₂)]
+
+/-- **Cubic reciprocity at composite moduli.** Let `K = ℚ(ζ₃)`, so that `𝓞 K = ℤ[ω]`, and let `a`
+and `b` be elements of `𝓞 K` congruent to `1` modulo `3`. Then `(b / a)_3 = (a / b)_3`, the cubic
+residue symbols being taken at the ideals `a 𝓞 K` and `b 𝓞 K`. Neither element needs to be prime,
+and if they are not coprime, both symbols vanish. -/
+theorem IsOneModThree.cubic_reciprocity {a b : 𝓞 K} (ha : IsOneModThree a)
+    (hb : IsOneModThree b) :
+    powerResidueSymbolIdeal (span {a}) 3 (Ideal.Quotient.mk _ b) =
+      powerResidueSymbolIdeal (span {b}) 3 (Ideal.Quotient.mk _ a) := by
+  -- Complex conjugation, which squares the cube roots of unity.
+  obtain ⟨σ, -, hτ⟩ := exists_gal_apply_eq_sq_of_three (K := K)
+  -- The law holds when one of the two elements is `1`.
+  have hone (c : 𝓞 K) : powerResidueSymbolIdeal (span {c}) 3 (Ideal.Quotient.mk _ 1) =
+      powerResidueSymbolIdeal (span {1}) 3 (Ideal.Quotient.mk _ c) := by
+    rw [map_one, MulChar.map_one, span_singleton_one, powerResidueSymbolIdeal_top]
+  -- First for a prime `a`, by induction on `b`; then for every `a`, by induction on `a`.
+  have hprime {π : 𝓞 K} (hπ : IsOneModThree π) (hp : Prime π) :
+      powerResidueSymbolIdeal (span {π}) 3 (Ideal.Quotient.mk _ b) =
+        powerResidueSymbolIdeal (span {b}) 3 (Ideal.Quotient.mk _ π) := by
+    induction hb using IsOneModThree.induction_on_prime with
+    | one => exact hone π
+    | mul ρ y hpρ hρ hy ih =>
+      exact cubic_reciprocity_mul hρ.ne_zero hy.ne_zero
+        (cubic_reciprocity_of_prime hτ hπ hρ hp hpρ) ih
+  induction ha using IsOneModThree.induction_on_prime with
+  | one => exact (hone b).symm
+  | mul π y hp hπ hy ih => exact (cubic_reciprocity_mul hπ.ne_zero hy.ne_zero
+      (hprime hπ hp).symm ih.symm).symm
+
+end Composite
+
 end TauCeti
 
 section Examples
@@ -330,5 +488,21 @@ example {π : 𝓞 K} (hπ : TauCeti.IsPrimaryEisenstein π) (hp : Prime π) :
     powerResidueSymbolIdeal (span {π}) 3 (Ideal.Quotient.mk _ ((-10 : ℤ) : 𝓞 K)) =
       powerResidueSymbolIdeal (span {((10 : ℤ) : 𝓞 K)}) 3 (Ideal.Quotient.mk _ π) := by
   rw [hπ.cubic_reciprocity_intCast hp (by decide), Int.cast_neg, span_singleton_neg]
+
+/- Cubic reciprocity between the conjugate primes `-2 + 3ω` and `-5 - 3ω` of norm `19`, both
+`≡ 1 (mod 3)`: a pair of primes of the same norm. -/
+example {ζ : K} (hζ : IsPrimitiveRoot ζ 3) :
+    powerResidueSymbolIdeal (span {((-2 : ℤ) : 𝓞 K) + (3 : ℤ) * hζ.toInteger}) 3
+        (Ideal.Quotient.mk _ (((-5 : ℤ) : 𝓞 K) + (-3 : ℤ) * hζ.toInteger)) =
+      powerResidueSymbolIdeal (span {((-5 : ℤ) : 𝓞 K) + (-3 : ℤ) * hζ.toInteger}) 3
+        (Ideal.Quotient.mk _ (((-2 : ℤ) : 𝓞 K) + (3 : ℤ) * hζ.toInteger)) :=
+  TauCeti.IsOneModThree.cubic_reciprocity (by rw [hζ.isOneModThree_add_mul_iff]; decide)
+    (by rw [hζ.isOneModThree_add_mul_iff]; decide)
+
+/- Cubic reciprocity between the composite `7 = (1 + 3ω)(-2 - 3ω)` and the inert prime `-2`. -/
+example : powerResidueSymbolIdeal (span {(7 : 𝓞 K)}) 3 (Ideal.Quotient.mk _ (-2)) =
+    powerResidueSymbolIdeal (span {(-2 : 𝓞 K)}) 3 (Ideal.Quotient.mk _ 7) :=
+  TauCeti.IsOneModThree.cubic_reciprocity (TauCeti.isOneModThree_ofNat_iff.mpr (by decide))
+    (TauCeti.isOneModThree_neg_iff.mpr (TauCeti.isPrimaryEisenstein_ofNat_iff.mpr (by decide)))
 
 end Examples

@@ -37,7 +37,7 @@ theorem matrix_map (h : ApproximatelyUnitarilyEquivalent φ ψ) (n : Type*)
   intro F ε hε
   -- The matrix norm induces the product topology, so a common entrywise tolerance suffices.
   obtain ⟨δ, hδ, hδε⟩ := (Metric.continuousAt_iff
-    (α := Matrix n n B) (β := CStarMatrix n n B)).mp
+    (X := Matrix n n B) (Y := CStarMatrix n n B)).mp
     ((CStarMatrix.ofMatrixL (m := n) (n := n) (A := B)).continuous.continuousAt
       (x := (0 : Matrix n n B))) ε hε
   let S : Finset A := F.biUnion fun M ↦ Finset.univ.image fun ij : n × n ↦ M ij.1 ij.2

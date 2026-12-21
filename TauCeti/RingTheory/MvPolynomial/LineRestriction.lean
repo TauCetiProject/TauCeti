@@ -33,7 +33,9 @@ algebra-valued base points and an arbitrary variable type.
 Over a domain, a polynomial that vanishes at more points of a line than its total degree
 restricts to zero on the line (`MvPolynomial.aeval_C_add_C_mul_X_eq_zero_of_eval_eq_zero`), so it
 vanishes on the whole line (`MvPolynomial.eval_eq_zero_of_eval_eq_zero_on_line`). This is the step
-the polynomial method takes on every line, for example in Dvir's bound for Kakeya sets.
+the polynomial method takes on every line, for example in Dvir's bound for Kakeya sets. Over an
+infinite domain the restriction is zero exactly when the polynomial vanishes on the whole line
+(`MvPolynomial.aeval_C_add_C_mul_X_eq_zero_iff`).
 
 Restricting to lines through the origin also detects homogeneity and bounds the total degree.
 Over an infinite domain, `MvPolynomial.isHomogeneous_iff_forall_eval_smul` says that `p` is
@@ -294,6 +296,17 @@ theorem isHomogeneous_of_forall_eval_smul (p : MvPolynomial σ A) {n : ℕ} {S :
   exact homogeneousComponent_isHomogeneous n p
 
 variable [Infinite A]
+
+/-- Over an infinite domain, the restriction of `p` to the affine line through `z` in the direction
+`y` is zero exactly when `p` vanishes at every point `z + t • y` of that line. Over a finite field
+with `q` elements this fails: `X ^ q - X` vanishes everywhere and restricts to `t ^ q - t` on the
+line through `0` in the direction `1`. -/
+theorem aeval_C_add_C_mul_X_eq_zero_iff (p : MvPolynomial σ A) (z y : σ → A) :
+    aeval (fun i ↦ Polynomial.C (z i) + Polynomial.C (y i) * Polynomial.X) p = 0 ↔
+      ∀ t : A, eval (z + t • y) p = 0 := by
+  refine ⟨fun h t ↦ ?_, fun h ↦ Polynomial.funext fun t ↦ ?_⟩
+  · rw [← eval_aeval_C_add_C_mul_X, h, Polynomial.eval_zero]
+  · rw [eval_aeval_C_add_C_mul_X, h, Polynomial.eval_zero]
 
 /-- Over an infinite domain, a polynomial whose restriction to every line through the origin has
 degree at most `d` has total degree at most `d`. Over a finite field with `q` elements this fails:

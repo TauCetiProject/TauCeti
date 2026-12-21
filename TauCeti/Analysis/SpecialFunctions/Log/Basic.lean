@@ -33,6 +33,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   `log y - log x ≤ (y - x) / x` for positive `x`, `y`, strict for `y ≠ x`.
 * `Real.mul_log_sub_log_nonneg`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
   `0 ≤ c * (log b - log a)`.
+* `Real.eq_of_sub_mul_log_sub_log_eq_zero`: for positive `a` and `b`, the product
+  `(a - b) * (log a - log b)` vanishes only for `a = b`.
 
 ## Upper boundedness of `Real.log` on bounded and compact sets
 
@@ -104,6 +106,13 @@ theorem mul_log_sub_log_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 �
   rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · exact Or.inl ⟨h1, sub_nonneg.mpr ((log_le_log_iff ha hb).mpr (sub_nonneg.mp h2))⟩
   · exact Or.inr ⟨h1, sub_nonpos.mpr ((log_le_log_iff hb ha).mpr (sub_nonpos.mp h2))⟩
+
+/-- For positive `a` and `b`, the product `(a - b) * (log a - log b)` vanishes only for `a = b`. -/
+theorem eq_of_sub_mul_log_sub_log_eq_zero {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (h : (a - b) * (log a - log b) = 0) : a = b := by
+  rcases mul_eq_zero.1 h with h | h
+  · linarith
+  · exact log_injOn_pos ha hb (by linarith)
 
 /-- The tangent-line bound for `log` at a positive `x`: `log y - log x ≤ (y - x) / x` for
 positive `y`. -/

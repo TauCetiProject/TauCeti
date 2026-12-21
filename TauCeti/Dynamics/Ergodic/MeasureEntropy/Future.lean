@@ -129,9 +129,10 @@ theorem preimage_futureLabel_comp_symm_singleton (T : X ≃ᵐ X) (b : X → Z) 
   simp only [mem_inter_iff, mem_preimage, mem_singleton_iff,
     Function.comp_apply, funext_iff, futureLabel_apply,
     Function.iterate_succ_apply, T.apply_symm_apply]
-  exact ⟨fun h ↦ ⟨h 0, fun n ↦ h (n + 1)⟩, fun h n ↦ by cases n with
+  exact ⟨fun h ↦ ⟨h 0, fun n ↦ by simpa only [Function.iterate_succ_apply] using h (n + 1)⟩,
+    fun h n ↦ by cases n with
     | zero => exact h.1
-    | succ n => exact h.2 n⟩
+    | succ n => simpa only [Function.iterate_succ_apply] using h.2 n⟩
 
 end FutureLabel
 
