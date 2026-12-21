@@ -1074,7 +1074,7 @@ theorem not_admissible_mirrorSolidTorus : ¬mirrorSolidTorus.Admissible :=
     (Pi.single_ne_zero_iff.2 one_ne_zero)
 
 /-- Both regions of the mirror solid-torus diagram are hexagons. -/
-theorem mirrorSolidTorus_cornerCount (r : Fin 2) : mirrorSolidTorus.cornerCount r = 6 := by
+theorem cornerCount_mirrorSolidTorus (r : Fin 2) : mirrorSolidTorus.cornerCount r = 6 := by
   rw [cornerCount_eq_sum_sum_add_sum]
   simp only [Fintype.univ_unit, sum_singleton, Fin.sum_univ_four, cornerRegion_eq,
     mirrorSolidTorus_alphaNext, mirrorSolidTorus_alphaLeft, mirrorSolidTorus_alphaRight,

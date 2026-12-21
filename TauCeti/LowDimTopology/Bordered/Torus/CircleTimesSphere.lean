@@ -10,7 +10,7 @@ public import TauCeti.LowDimTopology.Bordered.Grading.Glue
 public import TauCeti.LowDimTopology.Bordered.Torus.Glue
 
 /-!
-# An admissible diagram of `S¹ × S²` glued from two solid tori
+# A weakly admissible diagram of `S¹ × S²` glued from two solid tori
 
 Gluing the mirror solid-torus diagram `TauCeti.BorderedHeegaardRegionSystem.mirrorSolidTorus` to
 the solid-torus diagram `TauCeti.BorderedHeegaardRegionSystem.solidTorus` gives a closed diagram
@@ -324,12 +324,13 @@ theorem admissible_fingerSolidTorus : fingerSolidTorus.Admissible := by
     · simpa [h1] using h2
     · simpa [h1] using h3
 
-/-- The mirror solid torus and the solid torus after the finger move have opposite boundaries. -/
+/-- The mirror solid torus and the solid torus after the finger move have opposite boundaries,
+since the finger move leaves the arcs ending where those of `solidTorus` do. -/
 theorem isOppositeBoundary_mirrorSolidTorus_fingerSolidTorus :
-    IsOppositeBoundary mirrorSolidTorus fingerSolidTorus := by
-  refine isOppositeBoundary_iff.2 fun c ↦ ?_
-  rw [fingerSolidTorus_arcEnd, mirrorSolidTorus_arcEnd]
-  rcases c with a | a <;> fin_cases a <;> decide
+    IsOppositeBoundary mirrorSolidTorus fingerSolidTorus :=
+  isOppositeBoundary_iff.2 fun c ↦ by
+    rw [fingerSolidTorus_def, fingerMove_arcEnd]
+    exact isOppositeBoundary_iff.1 isOppositeBoundary_mirrorSolidTorus_solidTorus c
 
 /-- Every region of the solid torus after the finger move lies beside its `β`-circle. -/
 theorem isPointCovered_fingerSolidTorus : fingerSolidTorus.IsPointCovered := by
@@ -362,7 +363,7 @@ theorem occupied_fingerSolidTorusGenerator (k : Fin 2) :
 
 /-- The numbers of corners of the regions of the solid torus after the finger move: the upper and
 the lower piece of the old region `1` are squares and the tip is a bigon. -/
-theorem fingerSolidTorus_cornerCount (r : Fin 2 ⊕ Fin 2) :
+theorem cornerCount_fingerSolidTorus (r : Fin 2 ⊕ Fin 2) :
     fingerSolidTorus.cornerCount r = Sum.elim ![10, 4] ![4, 2] r := by
   rw [cornerCount_eq_sum_sum_add_sum]
   simp only [Fintype.sum_sum_type, Fintype.univ_unit, Finset.sum_singleton, Fin.sum_univ_four,
@@ -370,7 +371,7 @@ theorem fingerSolidTorus_cornerCount (r : Fin 2 ⊕ Fin 2) :
     fingerSolidTorus_alphaRight, fingerSolidTorus_borderRegion]
   rcases r with r | r <;> fin_cases r <;> decide
 
-/-- **An admissible diagram of `S¹ × S²` of genus two**: the mirror solid-torus diagram
+/-- **A weakly admissible diagram of `S¹ × S²` of genus two**: the mirror solid-torus diagram
 `TauCeti.BorderedHeegaardRegionSystem.mirrorSolidTorus` glued to the solid torus after the finger
 move, `TauCeti.BorderedHeegaardRegionSystem.fingerSolidTorus`. It differs from
 `TauCeti.BorderedHeegaardRegionSystem.glueMirrorSolidTorus` by the finger move of the `α`-circle
@@ -614,7 +615,7 @@ theorem maslovIndex_glueMirrorFingerSolidTorusTip :
   rw [glueMirrorFingerSolidTorusTip_comp_glueRegionLeft,
     glueMirrorFingerSolidTorusTip_comp_glueRegionRight,
     glueRight_glueMirrorFingerSolidTorusGenerator, glueRight_glueMirrorFingerSolidTorusGenerator,
-    eulerMeasure_single, fingerSolidTorus_cornerCount]
+    eulerMeasure_single, cornerCount_fingerSolidTorus]
   simp [fingerSolidTorus_alphaNext, fingerSolidTorus_alphaLeft,
     fingerSolidTorus_alphaRight, Equiv.swap_apply_def, Equiv.Perm.mul_def, Pi.single_apply]
   norm_num
@@ -633,9 +634,9 @@ theorem maslovIndex_glueMirrorFingerSolidTorusPeriodicDomain (k l : Fin 2) :
   rw [glueMirrorFingerSolidTorusPeriodicDomain_comp_glueRegionLeft,
     glueMirrorFingerSolidTorusPeriodicDomain_comp_glueRegionRight,
     glueRight_glueMirrorFingerSolidTorusGenerator, glueRight_glueMirrorFingerSolidTorusGenerator,
-    eulerMeasure_single, mirrorSolidTorus_cornerCount, eulerMeasure_apply, Fintype.sum_sum_type,
-    Fin.sum_univ_two, Fin.sum_univ_two, fingerSolidTorus_cornerCount, fingerSolidTorus_cornerCount,
-    fingerSolidTorus_cornerCount, fingerSolidTorus_cornerCount]
+    eulerMeasure_single, cornerCount_mirrorSolidTorus, eulerMeasure_apply, Fintype.sum_sum_type,
+    Fin.sum_univ_two, Fin.sum_univ_two, cornerCount_fingerSolidTorus, cornerCount_fingerSolidTorus,
+    cornerCount_fingerSolidTorus, cornerCount_fingerSolidTorus]
   fin_cases k <;> fin_cases l <;>
     norm_num [
       fingerSolidTorus_alphaNext, fingerSolidTorus_alphaLeft, fingerSolidTorus_alphaRight,
@@ -725,7 +726,7 @@ theorem hatDomains_glueMirrorFingerSolidTorus_zero_one
   norm_num at h1 h2
   omega
 
-/-- **The hat differential of the admissible diagram of `S¹ × S²` vanishes**, for the Euler
+/-- **The hat differential of the weakly admissible diagram of `S¹ × S²` vanishes**, for the Euler
 characteristics of its regions glued from discs: the two domains counted from the generator `1` to
 the generator `0` cancel modulo two, and no domain is counted in the other direction. -/
 @[simp]
@@ -753,7 +754,7 @@ theorem hatDifferential_glueMirrorFingerSolidTorus_comp_self_eq_zero :
           (glueEulerChar mirrorSolidTorus fingerSolidTorus 1 1) = 0 := by
   rw [hatDifferential_glueMirrorFingerSolidTorus, LinearMap.zero_comp]
 
-/-- **The hat homology of the admissible diagram of `S¹ × S²` has rank two**, the rank of
+/-- **The hat homology of the weakly admissible diagram of `S¹ × S²` has rank two**, the rank of
 `\widehat{HF}(S¹ × S²)`. -/
 theorem finrank_hatHomology_glueMirrorFingerSolidTorus :
     Module.finrank (ZMod 2)
