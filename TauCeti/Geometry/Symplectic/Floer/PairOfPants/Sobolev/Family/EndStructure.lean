@@ -9,8 +9,9 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.SemiFredholm
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Analysis.Fredholm.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
+import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
+import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
 # The pair-of-pants operator along a family of end structures
@@ -147,17 +148,12 @@ private theorem mul_norm_floerConformalJetCoeff_sub_le_of_endStructure
       (Ks' := fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1)
       (Kt' := fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y Complex.I)
       hKs' hKt', ← hJeq p hp q ζ hζR.le, ← hJeq p' hp' q ζ hζR.le]
-  have hfl (p₁ : P) (hp₁ : p₁ ∈ s) :=
-    (isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_endStructure ω hH hHs hx hJeq
-      (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) hu hux hp₁).1 q _ hzS
-      (by rw [fst_positiveEndCoord_positiveEndChart]; exact hζ.le)
   have hux' : u ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun ζ' ↦ x q ζ'.2 := by
     filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζR] with ζ' hζ'
     exact hux q ζ' hζ'.le
   exact ω.mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_positiveEndChart_le_of_orbit
     hH (fun t ↦ (hHs q).comp (contDiff_const.prodMk contDiff_id)) (J := fun z ↦ J (p, z))
     (J' := fun z ↦ J (p', z)) (by linarith [le_max_right R 2]) (hx q ζ.2) hux' (hu _ hzS)
-    (hfl p hp) (hfl p' hp')
 
 /-- **Uniform closeness on the ends.** Under the hypotheses of
 `continuousOn_floerConformalSobolevOperator_of_endStructure_family`, for every `ε > 0` and every
@@ -189,23 +185,15 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_sub_le_of_endStruc
         ω.floerConformalJetCoeff cylindricalWeight
           (fun z y ↦ (J (lam, z) y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ ε := by
   -- The linearized vector fields along the orbits are bounded over `t ∈ [0, 1]`.
-  have hD (q : Puncture) : ∃ B, 0 ≤ B ∧ ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) (x q t)‖ ≤ B := by
-    obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn
-      (ω.continuous_fderiv_hamiltonianVectorField_positiveEndHamiltonian (hHs q)
-        (continuous_iff_continuousAt.2 fun t ↦ (hx q t).continuousAt)).continuousOn
-    exact ⟨|B|, abs_nonneg B, fun t ht ↦ (hB t ht).trans (le_abs_self B)⟩
-  choose B hB0 hB using hD
+  choose B hB0 hB using fun q ↦ ω.exists_forall_norm_fderiv_hamiltonianVectorField_comp_le
+    (contDiff_uncurry_positiveEndHamiltonian (hHs q))
+    (continuous_iff_continuousAt.2 fun t ↦ (hx q t).continuousAt) isCompact_Icc
   have hpos (q : Puncture) : 0 < 2 * π + B q := by linarith [hB0 q, pi_pos]
   -- The end structures along the orbits converge uniformly over `t ∈ [0, 1]`.
-  have hclose (q : Puncture) : ∀ᶠ p in 𝓝[s] lam, ∀ t ∈ Icc (0 : ℝ) 1,
-      dist (Je p q t (x q t)).toLinearMap.toContinuousLinearMap
-        (Je lam q t (x q t)).toLinearMap.toContinuousLinearMap < 2 * π * ε / (2 * π + B q) := by
-    obtain ⟨v, hv, hvp⟩ := isCompact_Icc.mem_uniformity_of_prod
-      (f := fun p t ↦ (Je p q t (x q t)).toLinearMap.toContinuousLinearMap)
-      ((hJex q).mono (prod_mono subset_rfl (subset_univ _))) hlam (Metric.dist_mem_uniformity
-        (div_pos (by positivity) (hpos q) : 0 < 2 * π * ε / (2 * π + B q)))
-    filter_upwards [hv] with p hp t ht using hvp p hp t ht
+  have hclose (q : Puncture) := isCompact_Icc.eventually_forall_dist_lt_of_continuousOn
+    (f := fun p t ↦ (Je p q t (x q t)).toLinearMap.toContinuousLinearMap)
+    ((hJex q).mono (prod_mono subset_rfl (subset_univ (Icc 0 1)))) hlam
+    (div_pos (by positivity) (hpos q) : 0 < 2 * π * ε / (2 * π + B q))
   filter_upwards [eventually_all.2 hclose, self_mem_nhdsWithin] with p hp hps z hz hzK
   rcases subset_preimage_truncation_union_iUnion_image_positiveEndChart (max R 2 + 1) hz with
     hzT | hzT
