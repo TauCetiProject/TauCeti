@@ -69,7 +69,7 @@ failure of absolute irreducibility of `ρ`. In every dimension at least two, an 
   subgroup, in particular for the decomposition and inertia groups of `σ • Q` and `Q`.
 * `MonoidHom.hasAbsoluteInvariantLineOn_of_commute`, `MonoidHom.hasAbsoluteInvariantLineOn_bot`,
   `MonoidHom.hasAbsoluteInvariantLineOn_zpowers`: commuting matrices have a common eigenvector.
-* `MonoidHom.not_hasAbsoluteInvariantLineOn_of_apply_mul_mul_inv_eq_inv`: the dihedral obstruction.
+* `MonoidHom.not_hasAbsoluteInvariantLineOn_of_mul_eq_inv_mul`: the dihedral obstruction.
 * `MonoidHom.HasAbsoluteInvariantLineOn.not_isAbsolutelyIrreducible`: an invariant line excludes
   absolute irreducibility of the restriction in dimension at least two.
 * `MonoidHom.hasAbsoluteInvariantLineOn_iff_not_isAbsolutelyIrreducible`,
@@ -219,17 +219,16 @@ theorem hasAbsoluteInvariantLineOn_zpowers [Nonempty n] (g : G) :
     exact (((Commute.refl g).zpow_zpow i j).map ρ).units_val
 
 /-- **The dihedral obstruction.** If `H` contains elements `g` and `h` with
-`ρ(h g h⁻¹) = ρ(g)⁻¹` and `ρ(g)² - 1` invertible, then `ρ` has no absolute invariant line on `H`:
-this is `MonoidHom.not_hasInvariantLine_of_apply_mul_mul_inv_eq_inv` over the algebraic
-closure. -/
-theorem not_hasAbsoluteInvariantLineOn_of_apply_mul_mul_inv_eq_inv {g h : G} (hg : g ∈ H)
-    (hh : h ∈ H) (hgh : ρ (h * g * h⁻¹) = (ρ g)⁻¹)
-    (hdet : ((ρ g : Matrix n n k) ^ 2 - 1).det ≠ 0) :
+`ρ(h) ρ(g) = ρ(g)⁻¹ ρ(h)` and `ρ(g)² - 1` invertible, then `ρ` has no absolute invariant line on
+`H`: this is `MonoidHom.not_hasInvariantLine_of_mul_eq_inv_mul` over the algebraic closure. -/
+theorem not_hasAbsoluteInvariantLineOn_of_mul_eq_inv_mul {g h : G} (hg : g ∈ H) (hh : h ∈ H)
+    (hgh : ρ h * ρ g = (ρ g)⁻¹ * ρ h) (hdet : ((ρ g : Matrix n n k) ^ 2 - 1).det ≠ 0) :
     ¬ ρ.HasAbsoluteInvariantLineOn H := by
-  refine not_hasInvariantLine_of_apply_mul_mul_inv_eq_inv (g := ⟨g, hg⟩) (h := ⟨h, hh⟩)
-    (by simp [hgh]) ?_
-  have hmap := (FaithfulSMul.algebraMap_eq_zero_iff k (AlgebraicClosure k)).not.2 hdet
-  rwa [RingHom.map_det, map_sub, map_pow, map_one] at hmap
+  refine not_hasInvariantLine_of_mul_eq_inv_mul (g := ⟨g, hg⟩) (h := ⟨h, hh⟩) ?_ ?_
+  · simp only [MonoidHom.comp_apply, Subgroup.coe_subtype]
+    rw [← map_mul, hgh, map_mul, map_inv]
+  · have hmap := (FaithfulSMul.algebraMap_eq_zero_iff k (AlgebraicClosure k)).not.2 hdet
+    rwa [RingHom.map_det, map_sub, map_pow, map_one] at hmap
 
 /-- **An invariant line excludes absolute irreducibility.** In dimension at least two, if `ρ` has
 an absolute invariant line on `H`, then its restriction to `H` is not absolutely irreducible. The
