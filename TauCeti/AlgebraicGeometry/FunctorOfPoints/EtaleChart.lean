@@ -51,6 +51,9 @@ not treated in this file.
   open immersions `h_(R[1/r]) ⟶ h_R ⟶ F` (`TauCeti.FunctorOfPoints.IsOpenImmersion.comp`).
   Restricting to the locus where all coordinates are units gives a chart étale over a torus
   (`TauCeti.FunctorOfPoints.EtaleChart.awayProd`).
+* `TauCeti.FunctorOfPoints.EtaleChart.addConst`: the chart with the same algebra, point and locus
+  whose coordinates are shifted by constants of `k`, which keeps them étale
+  (`TauCeti.FunctorOfPoints.EtaleChart.etale_aeval_add_algebraMap`).
 * `TauCeti.FunctorOfPoints.EtaleChart.ofEtale`: for an algebra `R` étale over affine space, the
   chart of `h_R` on `R` itself, whose locus is everything; and
   `TauCeti.FunctorOfPoints.EtaleChart.ofEtaleAway`: for `r ∈ R`, a localization `R[1/r]` étale
@@ -286,6 +289,51 @@ lemma mem_locus_awayProd_obj_iff {A : CommAlgCat.{u} k} {x : F.obj (op (op A))} 
       ∃ φ : c.R ⟶ A, (∀ i, IsUnit (φ (c.coord i))) ∧ F.map φ.op.op c.pt = x := by
   rw [awayProd, mem_locus_away_obj_iff]
   simp [map_prod]
+
+/-! #### Shifting the coordinates of a chart -/
+
+open MvPolynomial in
+/-- The coordinates of an étale chart, shifted by constants `sᵢ ∈ k`, still make its algebra étale
+over the polynomial ring: `Xᵢ ↦ Xᵢ + sᵢ` is an automorphism of the polynomial ring. -/
+lemma etale_aeval_add_algebraMap (s : Fin d → k) :
+    (aeval (R := k) fun i ↦ c.coord i + algebraMap k c.R (s i)).toRingHom.Etale := by
+  let e : MvPolynomial (Fin d) k →ₐ[k] MvPolynomial (Fin d) k := aeval fun i ↦ X i + C (s i)
+  let e' : MvPolynomial (Fin d) k →ₐ[k] MvPolynomial (Fin d) k := aeval fun i ↦ X i - C (s i)
+  have h : (aeval (R := k) fun i ↦ c.coord i + algebraMap k c.R (s i)).toRingHom =
+      (aeval (R := k) c.coord).toRingHom.comp e.toRingHom := by
+    ext <;> simp [e]
+  rw [h]
+  exact RingHom.Etale.stableUnderComposition _ _ (RingHom.Etale.of_bijective
+    (AlgEquiv.ofAlgHom e e' (algHom_ext fun i ↦ by simp [e, e'])
+      (algHom_ext fun i ↦ by simp [e, e'])).bijective) c.etale_aeval
+
+/-- The chart with the coordinates of `c` shifted by constants `sᵢ ∈ k`, and the same algebra and
+point; its locus is that of `c` (`TauCeti.FunctorOfPoints.EtaleChart.locus_addConst`). -/
+@[expose] def addConst (s : Fin d → k) : EtaleChart F d where
+  R := c.R
+  coord i := c.coord i + algebraMap k c.R (s i)
+  etale_aeval := c.etale_aeval_add_algebraMap s
+  pt := c.pt
+  isOpenImmersion := c.isOpenImmersion
+
+/-- Shifting the coordinates keeps the algebra of a chart. -/
+@[simp]
+lemma addConst_R (s : Fin d → k) : (c.addConst s).R = c.R := rfl
+
+/-- The coordinates of `c.addConst s` are those of `c` shifted by `s`. -/
+@[simp]
+lemma addConst_coord (s : Fin d → k) (i : Fin d) :
+    (c.addConst s).coord i = c.coord i + algebraMap k c.R (s i) :=
+  rfl
+
+/-- Shifting the coordinates keeps the point of a chart. -/
+@[simp]
+lemma addConst_pt (s : Fin d → k) : (c.addConst s).pt = c.pt := rfl
+
+/-- Shifting the coordinates keeps the locus of a chart. -/
+@[simp]
+lemma locus_addConst (s : Fin d → k) : (c.addConst s).locus = c.locus := by
+  rw [locus_eq_range, locus_eq_range]; rfl
 
 end EtaleChart
 
