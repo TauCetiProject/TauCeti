@@ -18,7 +18,7 @@ pseudofunctor `(A ⥤ᵖ B) ⥤ᵖ (A ⥤ᵖ C)`. Its unit and composition compa
 invertible modifications `H.whiskerRightId` and `H.whiskerRightComp`, with components given
 by `H.mapId` and `H.mapComp`.
 
-This follows the packaging of `Pseudofunctor.precomposition`, using
+This follows the packaging of `Pseudofunctor.precomp`, using
 `Pseudofunctor.whiskerRight` and `Pseudofunctor.whiskerRight₂` from the transformation API
 and Mathlib's bicategory of pseudofunctors, strong transformations, and modifications.
 
@@ -218,10 +218,10 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
 /-- Postcomposing and precomposing the identity adjoint equivalence along a strictly unitary
 pseudofunctor
 agree heterogeneously. -/
-theorem postcomposition_mapEquivalence_id_heq_precomposition_mapEquivalence_id :
+theorem postcomposition_mapEquivalence_id_heq_precomp_mapEquivalence_id :
     HEq ((H.toPseudofunctor.postcomposition B).mapEquivalence
           (Bicategory.Equivalence.id (Pseudofunctor.id B)))
-      ((H.toPseudofunctor.precomposition C).mapEquivalence
+      ((H.toPseudofunctor.precomp C).mapEquivalence
         (Bicategory.Equivalence.id (Pseudofunctor.id C))) := by
   have heq : (Pseudofunctor.id B).comp H.toPseudofunctor =
       H.toPseudofunctor.comp (Pseudofunctor.id C) :=
@@ -233,14 +233,14 @@ theorem postcomposition_mapEquivalence_id_heq_precomposition_mapEquivalence_id :
         H.whiskerRight_id_heq_whiskerLeft_id)
       fun a ↦ ?_
     simp only [postcomposition_mapEquivalence_unit_hom_as_app,
-      precomposition_mapEquivalence_unit_hom_as_app]
+      precomp_mapEquivalence_unit_hom_as_app]
     exact H.mapId_inv_comp_map₂_rightUnitor_inv_comp_mapComp_hom_heq a
   · refine StrongTrans.iso_hext heq heq
       (Bicategory.comp_heq heq heq heq H.whiskerRight_id_heq_whiskerLeft_id
         H.whiskerRight_id_heq_whiskerLeft_id)
       (congr_arg_heq (fun K : B ⥤ᵖ C ↦ 𝟙 K) heq) fun a ↦ ?_
     simp only [postcomposition_mapEquivalence_counit_hom_as_app,
-      precomposition_mapEquivalence_counit_hom_as_app]
+      precomp_mapEquivalence_counit_hom_as_app]
     exact H.mapComp_inv_comp_map₂_rightUnitor_hom_comp_mapId_hom_heq a
 
 end CategoryTheory.StrictlyUnitaryPseudofunctor

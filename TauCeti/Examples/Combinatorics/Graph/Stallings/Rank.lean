@@ -46,7 +46,7 @@ private theorem rank_closure_add_natCard {ws : List (List (α × Bool))} {s : Se
   subst hs
   rw [← Subgroup.rank_congr (subgroup_stallingsGraph ws)]
   have h := rank_subgroup_add_card _ (stallingsGraph ws).base (stallingsGraph_isFolded ws)
-    (isOrientation_setOf_label_snd _) (stallingsGraph_connected ws)
+    (isOrientation_setOf_label_snd _) (stallingsGraph_isCore ws).connected
   -- The isomorphism preserves labels, so it matches the positive darts with the drawn edges.
   let g : {e : ι × Bool // e.2 = true} ≃ ι :=
     { toFun e := e.val.1

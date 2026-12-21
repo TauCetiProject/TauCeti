@@ -121,15 +121,16 @@ theorem equivMvPolynomial_ι_single_basis (b : Module.Basis ι R H) (j : ℕ) (a
   simpa only [Finsupp.coe_basis] using
     SymmetricAlgebra.equivMvPolynomial_ι_apply (Finsupp.basis fun _ : ℕ => b) ⟨j, a⟩
 
-/-- A creation generator is the coordinate linear polynomial in the existing Sigma chart. -/
-theorem equivMvPolynomial_ι_single [Fintype ι] (b : Module.Basis ι R H) (j : ℕ) (h : H) :
+/-- A creation generator is the sparse coordinate linear polynomial in the existing Sigma chart.
+The basis index may be infinite: only the support of `b.repr h` is summed. -/
+theorem equivMvPolynomial_ι_single (b : Module.Basis ι R H) (j : ℕ) (h : H) :
     SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
       (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j h)) =
-        ∑ a, b.repr h a • MvPolynomial.X ⟨j, a⟩ := by
-  conv_lhs => rw [← b.sum_repr h, Finsupp.single_finsetSum, map_sum, map_sum]
-  apply Finset.sum_congr rfl
-  intro a _ha
-  rw [← Finsupp.smul_single, map_smul, map_smul, equivMvPolynomial_ι_single_basis]
+      (b.repr h).sum fun a c => c • MvPolynomial.X ⟨j, a⟩ := by
+  conv_lhs =>
+    rw [← b.linearCombination_repr h, Finsupp.linearCombination_apply, Finsupp.single_sum]
+  simp only [map_finsuppSum, ← Finsupp.smul_single, map_smul,
+    equivMvPolynomial_ι_single_basis]
 
 end PolynomialChart
 
