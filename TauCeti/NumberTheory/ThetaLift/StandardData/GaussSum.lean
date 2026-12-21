@@ -116,13 +116,13 @@ end Shear
 
 section GaussSum
 
-variable [Field C] {χ : MulChar O C} {R : Type*} [CommRing R] [Fintype R] {π : O →+* R}
+variable [Field C] {χ : MulChar O C} {R : Type*} [CommRing R] {π : O →+* R}
   {η : MulChar R C}
 
 /-- Let `ψ` be an additive character of `A` with conductor `O`, let `T` be integral and let `l r`
 lift the matrix `r` over `R = O / ϖ O` to `O`. If `det T` is not a unit of `O`, the Gauss sum of
 `r ↦ η (det r) ψ (ϖ⁻¹ tr (T l(r)))` over the matrices `r` vanishes. -/
-private theorem sum_mul_addChar_lift_eq_zero {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
+private theorem sum_mul_addChar_lift_eq_zero [Fintype R] {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
     (hπ : Function.Surjective π) (hker : RingHom.ker π = Ideal.span {⟨ϖ, hϖ⟩})
     (hη : ∀ c : R, c ≠ 0 → ∃ d : R, IsUnit (1 + d * c) ∧ η (1 + d * c) ≠ 1)
     (hχ : ∀ x, η (π x) = (χ x)⁻¹) {ψ : AddChar A C}
@@ -150,8 +150,8 @@ private theorem sum_mul_addChar_lift_eq_zero {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
 /-- Let `Λ` be a linear functional that multiplies by `ψ (tr (T z))` under the shears
 `S_z(y) = Ψ_s (y + u z s y)` of the standard column datum `Ψ_s`, and that kills `Ψ_s` when
 `T ∈ GL_b(O)`. Then `Λ` kills the Gauss sum of the shears. -/
-private theorem map_sum_shear_eq_zero {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O) (hπ : Function.Surjective π)
-    (hker : RingHom.ker π = Ideal.span {⟨ϖ, hϖ⟩})
+private theorem map_sum_shear_eq_zero [Fintype R] {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
+    (hπ : Function.Surjective π) (hker : RingHom.ker π = Ideal.span {⟨ϖ, hϖ⟩})
     (hη : ∀ c : R, c ≠ 0 → ∃ d : R, IsUnit (1 + d * c) ∧ η (1 + d * c) ≠ 1)
     (hχ : ∀ x, η (π x) = (χ x)⁻¹) {ψ : AddChar A C}
     (hψ : ∀ t : A, (∀ x ∈ O, ψ (t * x) = 1) ↔ t ∈ O) {l : Matrix b b R → Matrix b b O}
@@ -182,7 +182,7 @@ private theorem map_sum_shear_eq_zero {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O) (hπ : F
   simp only [map_sum, map_smul, hΛ, smul_eq_mul, ← mul_assoc, ← Finset.sum_mul]
   rw [sum_mul_addChar_lift_eq_zero hϖ hπ hker hη hχ hψ hl hdet, zero_mul]
 
-omit [Field C] [Fintype R] in
+omit [DecidableEq b] [Field C] in
 /-- Let `x` be the shear by `ϖ⁻¹ l` of `-ϖ⁻¹ y`, that is `x = -ϖ⁻¹ y + u (ϖ⁻¹ l) s (-ϖ⁻¹ y)`, with
 `s u = 0`. If `x` is integral, then `s x = -ϖ⁻¹ s y` and `y = u l s x - ϖ x`. -/
 private theorem map_mul_eq_and_eq_map_of_shear {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
@@ -209,7 +209,6 @@ private theorem map_mul_eq_and_eq_map_of_shear {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
   rw [hmap, hsx, hx]
   simp [smul_smul]
 
-omit [Fintype R] in
 variable (χ) in
 /-- The shear by `ϖ⁻¹` of the standard column datum of `s` is `1` at `-ϖ⁻¹ (u - ϖ k)` when
 `s u = 0` and `s k = 1`. -/
@@ -238,10 +237,11 @@ private theorem shear_neg_inv_smul_eq_one {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O) {s :
 /-- At `-ϖ⁻¹ y`, at most one term `η (det r) S_z`, `z = ϖ⁻¹ l(r)`, of the Gauss sum of the shears
 of the standard column datum of `s` is not zero, and such a term is the standard column datum of
 `s'` at `y`. So the sum is equal to it. -/
-private theorem sum_shear_eq_standardColDatum_of_ne_zero {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
-    (hϖπ : π ⟨ϖ, hϖ⟩ = 0) (hχ : ∀ x, η (π x) = (χ x)⁻¹) {l : Matrix b b R → Matrix b b O}
-    (hl : ∀ r, (l r).map π = r) {s s' : Matrix b (b ⊕ a) O} {u : Matrix (b ⊕ a) b O}
-    (hsu : s * u = 0) (hs'u : s' * u = 1) {S : Matrix b b A → Matrix (b ⊕ a) b A → C}
+private theorem sum_shear_eq_standardColDatum_of_ne_zero [Fintype R] {ϖ : Aˣ}
+    (hϖ : (ϖ : A) ∈ O) (hϖπ : π ⟨ϖ, hϖ⟩ = 0) (hχ : ∀ x, η (π x) = (χ x)⁻¹)
+    {l : Matrix b b R → Matrix b b O} (hl : ∀ r, (l r).map π = r) {s s' : Matrix b (b ⊕ a) O}
+    {u : Matrix (b ⊕ a) b O} (hsu : s * u = 0) (hs'u : s' * u = 1)
+    {S : Matrix b b A → Matrix (b ⊕ a) b A → C}
     (hS : ∀ z y, S z y = O.standardColDatum χ s
       (y + u.map Subtype.val * (z * (s.map Subtype.val * y)))) {y : Matrix (b ⊕ a) b A}
     {r : Matrix b b R}
@@ -292,7 +292,7 @@ data. There is a linear combination `G` of the shears `S_z(y) = Ψ_s (y + u z s 
   `Λ (S_z) = ψ (tr (T z)) Λ (Ψ_s)` for all `z`, and with `Λ (Ψ_s) = 0` in case `T ∈ GL_b(O)`;
 * `G (-ϖ⁻¹ y)` is `0` or `Ψ_{s'}(y)` for every `y`, and it is `1` at `y = u - ϖ k` for every
   integral `k` with `s k = 1`. -/
-theorem exists_mem_span_shear_standardColDatum {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
+theorem exists_mem_span_shear_standardColDatum [Finite R] {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
     (hπ : Function.Surjective π) (hker : RingHom.ker π = Ideal.span {⟨ϖ, hϖ⟩})
     (hη : ∀ c : R, c ≠ 0 → ∃ d : R, IsUnit (1 + d * c) ∧ η (1 + d * c) ≠ 1)
     (hχ : ∀ x, η (π x) = (χ x)⁻¹) {ψ : AddChar A C}
@@ -311,6 +311,7 @@ theorem exists_mem_span_shear_standardColDatum {ϖ : Aˣ} (hϖ : (ϖ : A) ∈ O)
       ∀ k : Matrix (b ⊕ a) b O, s * k = 1 →
         G (-((ϖ⁻¹ : Aˣ) : A) • (u - (⟨ϖ, hϖ⟩ : O) • k).map Subtype.val) = 1 := by
   classical
+  cases nonempty_fintype R
   have hϖπ : π ⟨ϖ, hϖ⟩ = 0 := by
     rw [← RingHom.mem_ker, hker]
     exact Ideal.mem_span_singleton_self _
