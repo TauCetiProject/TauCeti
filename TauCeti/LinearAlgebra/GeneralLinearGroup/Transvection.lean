@@ -14,12 +14,13 @@ import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.Generation
 
 /-!
-# Generating the special linear group of a plane over a prime field
+# Generating the special linear group of a plane over `𝔽ₚ`
 
-Two elements of order `p` fixing independent vectors generate the special linear group.
+In a plane over `𝔽ₚ`, two elements of order `p` fixing independent vectors generate the
+special linear group.
 This detects large subgroups of `GL₂` from their elements of order `p`. In the basis of
-fixed vectors the generators are opposite transvections. The prime field assumption lets
-us obtain every parameter by taking powers, via `TauCeti.transvectionUnit_mem_of_ne_zero`.
+fixed vectors the generators are opposite transvections. Since `𝔽ₚ` has prime order,
+we obtain every parameter by taking powers, via `TauCeti.transvectionUnit_mem_of_ne_zero`.
 
 ## References
 
@@ -35,10 +36,11 @@ variable {p : ℕ} [Fact p.Prime]
 
 namespace LinearMap.GeneralLinearGroup
 
-/-- An order-`p` automorphism of a plane over a field of characteristic `p` that fixes the
-`i`th basis vector is a nonidentity transvection in the `(i,j)` position in that basis. -/
+/-- Over a reduced commutative ring of characteristic `p`, an order-`p` automorphism of a
+free module of rank two fixing the `i`th basis vector is a nonidentity transvection
+in the `(i,j)` position in that basis. -/
 theorem exists_transvectionUnit_of_fixed_basis
-    {K V : Type*} [Field K] [CharP K p] [AddCommGroup V] [Module K V]
+    {K V : Type*} [CommRing K] [IsReduced K] [CharP K p] [AddCommGroup V] [Module K V]
     (g : GeneralLinearGroup K V) (B : Module.Basis (Fin 2) K V)
     {i j : Fin 2} (hij : i ≠ j) (hg : orderOf g = p) (hi : g.val (B i) = B i) :
     ∃ a : K, a ≠ 0 ∧ B.toGL g.toLinearEquiv = transvectionUnit hij a := by
@@ -96,7 +98,7 @@ theorem closure_pair_eq_range_toGeneralLinearGroup_of_orderOf_eq
 
 end LinearMap.GeneralLinearGroup
 
-/-- A subgroup of the general linear group of a plane over a prime field contains the
+/-- A subgroup of the general linear group of a plane over `𝔽ₚ` contains the
 special linear group if it has two elements of order `p` stabilizing distinct lines. -/
 theorem Subgroup.range_toGeneralLinearGroup_le_of_stable_lines
     {V : Type*} [AddCommGroup V] [Module (ZMod p) V]

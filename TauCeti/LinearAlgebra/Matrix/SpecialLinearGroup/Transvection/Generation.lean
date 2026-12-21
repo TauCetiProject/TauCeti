@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.RankOne
 /-!
 # Generation by opposite transvections
 
-Over a prime field, any two nonidentity opposite transvections generate the special
+Over the finite prime field `𝔽ₚ`, any two nonidentity opposite transvections generate the special
 linear group in dimension two. Over a commutative ring of prime characteristic, the
 two unit-parameter transvections generate exactly when the ring is its prime subring.
 -/
@@ -30,7 +30,7 @@ namespace TauCeti
 
 open Matrix
 
-/-- Opposite nonidentity transvections over a prime field generate the determinant kernel. -/
+/-- Opposite nonidentity transvections over `𝔽ₚ` generate the determinant kernel. -/
 theorem closure_pair_transvectionUnit_eq_ker_det {a b : ZMod p} (ha : a ≠ 0) (hb : b ≠ 0) :
     closure {transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) a,
       transvectionUnit one_ne_zero b} = GeneralLinearGroup.det.ker := by
