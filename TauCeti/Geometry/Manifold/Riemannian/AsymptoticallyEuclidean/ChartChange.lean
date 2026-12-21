@@ -24,7 +24,8 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.LinearMap
-import TauCeti.Analysis.Matrix.EuclideanLin.QuadraticForm
+import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Topology.MetricSpace.Bounded
@@ -92,7 +93,7 @@ adapted from https://github.com/TauCetiProject/TauCeti/pull/59837.
 public section
 
 open Set Filter Asymptotics Bornology
-open scoped Topology RealInnerProductSpace
+open scoped Matrix Topology RealInnerProductSpace
 
 namespace TauCeti
 
@@ -331,10 +332,10 @@ Euclidean rigid motion by a symbol of order `σ ≥ 1 - t` (with `σ > 0` when `
 `2`. No symmetry assumption on `g₁` or `g₂` is needed. -/
 theorem exists_forall_isSymbolAtInfinity_sub_of_coordinatePullback
     {ι : Type*} [Fintype ι] [DecidableEq ι] {t : ℝ}
-    {g₁ g₂ : EuclideanSpace ℝ ι → ι → ι → ℝ}
+    {g₁ g₂ : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hι : 1 < Fintype.card ι) (ht : 0 < t)
-    (hg₁ : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ g₁ x i j - (1 : Matrix ι ι ℝ) i j)
-    (hg₂ : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ g₂ x i j - (1 : Matrix ι ι ℝ) i j)
+    (hg₁ : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ (g₁ x - 1) i j)
+    (hg₂ : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ (g₂ x - 1) i j)
     (hψ : ∀ᶠ x in cobounded _, ContDiffAt ℝ 2 ψ x)
     (hψx : (fun x ↦ x) =O[cobounded _] ψ)
     (hpull : g₁ =ᶠ[cobounded _] coordinatePullback ψ g₂) :
@@ -343,17 +344,17 @@ theorem exists_forall_isSymbolAtInfinity_sub_of_coordinatePullback
         IsSymbolAtInfinity 2 σ fun x ↦ ψ x - A x - c := by
   -- Symmetrizing both coefficient fields preserves the pullback identity and the symbol bounds,
   -- and makes `g₂` yield a self-adjoint operator field.
-  let sym (g : EuclideanSpace ℝ ι → ι → ι → ℝ) : EuclideanSpace ℝ ι → ι → ι → ℝ :=
-    (2⁻¹ : ℝ) • (g + fun y i j ↦ g y j i)
-  have hsym_decay {g : EuclideanSpace ℝ ι → ι → ι → ℝ}
-      (hg : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ g x i j - (1 : Matrix ι ι ℝ) i j)
-      (i j : ι) :
-      IsSymbolAtInfinity 1 (-t) fun x ↦ Matrix.of (sym g x) i j - (1 : Matrix ι ι ℝ) i j := by
+  let sym (g : EuclideanSpace ℝ ι → Matrix ι ι ℝ) : EuclideanSpace ℝ ι → Matrix ι ι ℝ :=
+    (2⁻¹ : ℝ) • (g + fun y ↦ (g y)ᵀ)
+  have hsym_decay {g : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      (hg : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ (g x - 1) i j) (i j : ι) :
+      IsSymbolAtInfinity 1 (-t) fun x ↦ sym g x i j - (1 : Matrix ι ι ℝ) i j := by
     have h1 : (1 : Matrix ι ι ℝ) j i = (1 : Matrix ι ι ℝ) i j := by
       simp [Matrix.one_apply, eq_comm]
     refine IsSymbolAtInfinity.congr (((hg i j).add (hg j i)).const_smul (2⁻¹ : ℝ))
       (.of_forall fun x ↦ ?_)
-    simp only [Matrix.of_apply, sym, Pi.smul_apply, Pi.add_apply, smul_eq_mul, h1]
+    simp only [sym, Pi.smul_apply, Pi.add_apply, Matrix.smul_apply, Matrix.add_apply,
+      Matrix.sub_apply, Matrix.transpose_apply, smul_eq_mul, h1]
     ring
   refine exists_forall_isSymbolAtInfinity_sub_of_pullback (by rwa [finrank_euclideanSpace]) ht
     (isSymbolAlong_toEuclideanCLM_sub_one_iff.2 (hsym_decay hg₁))
@@ -361,11 +362,11 @@ theorem exists_forall_isSymbolAtInfinity_sub_of_coordinatePullback
     (.of_forall fun y ↦ IsSelfAdjoint.map (Matrix.toEuclideanCLM (𝕜 := ℝ))
       (by ext i j; simp [sym, add_comm]))
     hψ hψx (hpull.mono fun x hx u v ↦ ?_)
-  have hpull_sym : Matrix.of (sym g₁ x) = Matrix.of (coordinatePullback ψ (sym g₂) x) := by
-    ext i j
+  have hpull_sym : sym g₁ x = coordinatePullback ψ (sym g₂) x := by
     simp [sym, coordinatePullback_transpose, hx]
-  rw [hpull_sym, coordinatePullback_eq_transpose_mul_mul,
-    Matrix.inner_toEuclideanCLM_transpose_mul_mul]
-  simp
+  rw [hpull_sym, coordinatePullback_eq_transpose_mul_mul]
+  simp only [Matrix.toEuclideanCLM_apply, Matrix.toLpLin_mul_same, LinearMap.comp_apply,
+    ← Matrix.inner_toEuclideanLin_eq_inner_transpose, LinearEquiv.apply_symm_apply,
+    ContinuousLinearMap.coe_coe]
 
 end TauCeti
