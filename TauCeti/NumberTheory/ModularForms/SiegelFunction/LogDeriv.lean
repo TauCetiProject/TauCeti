@@ -69,11 +69,6 @@ private lemma norm_exp_lt_one {s : ℝ} (hs : 0 < s) (t : ℝ) {τ : ℂ} (hτ :
     ‖cexp (2 * π * I * (s * τ + t))‖ < 1 :=
   norm_exp_two_pi_I_lt_one ⟨s * τ + t, by simpa using mul_pos hs hτ⟩
 
-private lemma one_sub_exp_ne_zero {s : ℝ} (hs : 0 < s) (t : ℝ) {τ : ℂ} (hτ : 0 < τ.im) :
-    1 - cexp (2 * π * I * (s * τ + t)) ≠ 0 := by
-  rw [sub_ne_zero]
-  exact fun h ↦ (norm_exp_lt_one hs t hτ).ne (by rw [← h, norm_one])
-
 /-- The logarithmic derivative of `τ ↦ 1 - e^{2πi (s τ + t)}` is `-2πi s w / (1 - w)`. -/
 private lemma logDeriv_one_sub_exp (s t : ℝ) (τ : ℂ) :
     logDeriv (fun τ ↦ 1 - cexp (2 * π * I * (s * τ + t))) τ =
@@ -94,12 +89,12 @@ private lemma hasSum_lambertTerm {s : ℝ} (hs : 0 < s) (t : ℝ) {τ : ℂ} (h�
   simpa only [lambertTerm, mul_div_assoc] using
     (hasSum_geometric_pnat (norm_exp_lt_one hs t hτ)).mul_left (s : ℂ)
 
-/-- **The logarithmic derivative of the product formula.** For `0 ≤ r₁ < 1` and `r ∉ ℤ²`, the
-product `g_r = -e^{π i B₂(r₁) τ} e^{π i r₂ (r₁ - 1)} (1 - w) ∏_{n ≥ 1} (1 - qⁿ w) (1 - qⁿ w⁻¹)`
+/-- **The logarithmic derivative of the product formula.** For `r ∉ ℤ²`, the product
+`g_r = -e^{π i B₂(r₁) τ} e^{π i r₂ (r₁ - 1)} (1 - w) ∏_{n ≥ 1} (1 - qⁿ w) (1 - qⁿ w⁻¹)`
 differentiates logarithmically term by term:
 `g_r'/g_r = π i B₂(r₁) - 2πi (r₁ w / (1 - w) + ∑_{n ≥ 1} ((n + r₁) qⁿ w / (1 - qⁿ w) +
 (n - r₁) qⁿ w⁻¹ / (1 - qⁿ w⁻¹)))`. -/
-private lemma logDeriv_siegelFunction_eq_tsum {r : Fin 2 → ℝ} (h0 : 0 ≤ r 0) (h1 : r 0 < 1)
+private lemma logDeriv_siegelFunction_eq_tsum {r : Fin 2 → ℝ}
     (hr : ∀ s : Fin 2 → ℤ, r ≠ fun i ↦ (s i : ℝ)) {τ : ℂ} (hτ : 0 < τ.im) :
     logDeriv (siegelFunction r) τ = π * I * bernoulliFun 2 (r 0) - 2 * π * I *
       (lambertTerm (r 0) (r 1) τ + ∑' n : ℕ,
@@ -121,10 +116,9 @@ private lemma logDeriv_siegelFunction_eq_tsum {r : Fin 2 → ℝ} (h0 : 0 ≤ r 
     funext τ
     simp only [hFdef, ← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 3 <;> push_cast <;> ring
-  have hF₀ (n : ℕ) : F n τ ≠ 0 := by
-    rw [hF]
-    exact mul_ne_zero (one_sub_exp_ne_zero (by positivity) _ hτ)
-      (one_sub_exp_ne_zero (by linarith) _ hτ)
+  -- no factor vanishes, since the product does not
+  have hF₀ (n : ℕ) : F n τ ≠ 0 := fun h ↦
+    right_ne_zero_of_mul hne (tprod_of_exists_eq_zero ⟨n, h⟩)
   have hFd (n : ℕ) : DifferentiableOn ℂ (F n) upperHalfPlaneSet := by
     simp only [hFdef]
     fun_prop
@@ -144,9 +138,10 @@ private lemma logDeriv_siegelFunction_eq_tsum {r : Fin 2 → ℝ} (h0 : 0 ≤ r 
       (lambertTerm (n + 1 + r 0) (r 1) τ + lambertTerm (n + 1 - r 0) (-r 1) τ) := by
     rw [hprod.logDeriv_eq_tsum isOpen_upperHalfPlaneSet hFd hτ hF₀ (right_ne_zero_of_mul hne)]
     refine tsum_congr fun n ↦ ?_
-    rw [hF, logDeriv_fun_mul τ (one_sub_exp_ne_zero (by positivity) _ hτ)
-      (one_sub_exp_ne_zero (by linarith) _ hτ) (by fun_prop) (by fun_prop),
-      logDeriv_one_sub_exp, logDeriv_one_sub_exp, mul_add]
+    have h := hF₀ n
+    rw [hF] at h ⊢
+    rw [logDeriv_fun_mul τ (left_ne_zero_of_mul h) (right_ne_zero_of_mul h) (by fun_prop)
+      (by fun_prop), logDeriv_one_sub_exp, logDeriv_one_sub_exp, mul_add]
   rw [hg, logDeriv_fun_mul (f := fun τ ↦ A τ * W τ) τ (left_ne_zero_of_mul hne)
       (right_ne_zero_of_mul hne) (by fun_prop) hPd,
     logDeriv_fun_mul τ (left_ne_zero_of_mul (left_ne_zero_of_mul hne))
@@ -340,7 +335,7 @@ private lemma logDeriv_siegelFunction_val {a : Fin 2 → ZMod N} (ha : a ≠ 0) 
       (∑' p, halfTerm (a 0).val (a 1) τ p - lambertTerm (r 0) (r 1) τ) := by
     have := (hasSum_nat_add_iff' 1).mpr Hpos
     simpa [Finset.sum_range_one] using this
-  rw [logDeriv_siegelFunction_eq_tsum (hr0 0) (hr1 0) hnot τ.im_pos, katoEisensteinF2_apply_eq ha,
+  rw [logDeriv_siegelFunction_eq_tsum hnot τ.im_pos, katoEisensteinF2_apply_eq ha,
     (Hpos'.add Hneg).tsum_eq]
   simp only [hr]
   ring
