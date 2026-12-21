@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+public import Mathlib.AlgebraicGeometry.Morphisms.Integral
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.QuasiFinite.UnitLifting
 
 /-!
 # Local lifting of units along closed immersions
 
-After shrinking around a point of the base of a finite morphism, every unit on a closed
-subscheme lifts to a unit on the whole preimage.
+After shrinking around a point of the base of an integral locally quasi-finite morphism, every unit
+on a closed subscheme lifts to a unit on the whole preimage.
 -/
 
 public section
@@ -26,11 +27,18 @@ namespace AlgebraicGeometry.Scheme.Opens
 
 variable {W X Z : Scheme.{u}} {i : W ⟶ X} {f : X ⟶ Z}
 
-/-- **Local unit lifting along a closed immersion over a finite morphism.** Given a finite
-morphism `f : X ⟶ Z`, a closed immersion `i : W ⟶ X`, an open `U ⊆ Z`, a point `z ∈ U`, and a
-unit `u` on `i ⁻¹ᵁ f ⁻¹ᵁ U`, there is a smaller open neighbourhood `V ⊆ U` of `z` on which `u`
-lifts to a unit on `f ⁻¹ᵁ V`. -/
-theorem exists_open_mem_unit_lift [IsFinite f] [IsClosedImmersion i]
+private theorem app_naturality_on_sections {U V : X.Opens} (h : V ≤ U) (x : Γ(X, U)) :
+    W.presheaf.map (homOfLE (i.preimage_mono h)).op (i.app U x) =
+      i.app V (X.presheaf.map (homOfLE h).op x) := by
+  rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply]
+  exact congrArg (fun k : Γ(X, U) ⟶ Γ(W, i ⁻¹ᵁ V) ↦ k x) <| by
+    simpa only [Quiver.Hom.unop_op, Opens.map_homOfLE] using
+      (i.naturality (homOfLE h).op).symm
+
+/-- Given an integral locally quasi-finite morphism `f : X ⟶ Z`, a closed immersion `i : W ⟶ X`,
+an open `U ⊆ Z`, a point `z ∈ U`, and a unit `u` on `i ⁻¹ᵁ f ⁻¹ᵁ U`, there is a smaller open
+neighbourhood `V ⊆ U` of `z` on which `u` lifts to a unit on `f ⁻¹ᵁ V`. -/
+theorem exists_open_mem_unit_lift [IsIntegralHom f] [LocallyQuasiFinite f] [IsClosedImmersion i]
     (U : Z.Opens) {z : Z} (hz : z ∈ U) (u : Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ U)ˣ) :
     ∃ (V : Z.Opens) (hVU : V ≤ U), z ∈ V ∧
       ∃ v : Γ(X, f ⁻¹ᵁ V)ˣ,
@@ -39,7 +47,10 @@ theorem exists_open_mem_unit_lift [IsFinite f] [IsClosedImmersion i]
   obtain ⟨U₀, hU₀, hz₀, hU₀U⟩ := exists_isAffineOpen_mem_and_subset hz
   let _ : Algebra Γ(Z, U₀) Γ(X, f ⁻¹ᵁ U₀) := (f.app U₀).hom.toAlgebra
   let _ : Algebra Γ(Z, U₀) Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ U₀) := (f.app U₀ ≫ i.app (f ⁻¹ᵁ U₀)).hom.toAlgebra
-  have _ : Module.Finite Γ(Z, U₀) Γ(X, f ⁻¹ᵁ U₀) := f.finite_app U₀ hU₀
+  have _ : Algebra.IsIntegral Γ(Z, U₀) Γ(X, f ⁻¹ᵁ U₀) := ⟨f.isIntegral_app U₀ hU₀⟩
+  have hqf := LocallyQuasiFinite.quasiFinite_appLE hU₀ (hU₀.preimage f) le_rfl
+  rw [Scheme.Hom.appLE_eq_app] at hqf
+  have _ : Algebra.QuasiFinite Γ(Z, U₀) Γ(X, f ⁻¹ᵁ U₀) := hqf.toAlgebra
   let φ : Γ(X, f ⁻¹ᵁ U₀) →ₐ[Γ(Z, U₀)] Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ U₀) :=
     { (i.app (f ⁻¹ᵁ U₀)).hom with commutes' := fun _ ↦ rfl }
   have hφ (x) : φ x = i.app (f ⁻¹ᵁ U₀) x := rfl
@@ -60,9 +71,9 @@ theorem exists_open_mem_unit_lift [IsFinite f] [IsClosedImmersion i]
   obtain ⟨⟨hu₁, hu₂⟩, hu₃⟩ := hs
   have hu₃W := hu₃.map (i.app (f ⁻¹ᵁ V)).hom
   have ha_unit : IsUnit (ρX a) := isUnit_of_dvd_unit (map_dvd ρX.hom hdvd) hu₂
-  have hnatW (x : Γ(X, f ⁻¹ᵁ U₀)) : ρW (i.app (f ⁻¹ᵁ U₀) x) = i.app (f ⁻¹ᵁ V) (ρX x) :=
-    congrArg (fun k : Γ(X, f ⁻¹ᵁ U₀) ⟶ Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ V) ↦ k x)
-      (i.naturality (homOfLE (f.preimage_mono (Z.basicOpen_le s.val))).op).symm
+  have hnatW (x : Γ(X, f ⁻¹ᵁ U₀)) :
+      ρW (i.app (f ⁻¹ᵁ U₀) x) = i.app (f ⁻¹ᵁ V) (ρX x) :=
+    app_naturality_on_sections (f.preimage_mono (Z.basicOpen_le s.val)) x
   have hlift₀ : i.app (f ⁻¹ᵁ U₀) (f.app U₀ s₃.val) * i.app (f ⁻¹ᵁ U₀) a =
       i.app (f ⁻¹ᵁ U₀) (f.app U₀ s₃.val) * (u₀.val * i.app (f ⁻¹ᵁ U₀) (f.app U₀ s₁.val)) := by
     simpa only [RingHom.algebraMap_toAlgebra, CommRingCat.hom_comp, RingHom.comp_apply, hφ]
@@ -76,8 +87,10 @@ theorem exists_open_mem_unit_lift [IsFinite f] [IsClosedImmersion i]
     ha_unit.unit * hu₁.unit⁻¹, ?_⟩
   rw [Units.val_mul, IsUnit.unit_spec]
   rw [map_mul, hliftV, mul_assoc, ← map_mul, hu₁.mul_val_inv, map_one, mul_one]
-  exact (congrArg (fun k : Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ U) ⟶ Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ V) ↦ k u.val)
-    (W.presheaf.map_comp (homOfLE (i.preimage_mono (f.preimage_mono hU₀U))).op
-      (homOfLE (i.preimage_mono (f.preimage_mono (Z.basicOpen_le s.val)))).op)).symm
+  simp only [u₀, Units.coe_map]
+  -- Evaluating the underlying ring hom is application of the corresponding ring morphism.
+  change ρW (W.presheaf.map (homOfLE (i.preimage_mono (f.preimage_mono hU₀U))).op u.val) = _
+  dsimp only [ρW]
+  rw [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
 
 end AlgebraicGeometry.Scheme.Opens

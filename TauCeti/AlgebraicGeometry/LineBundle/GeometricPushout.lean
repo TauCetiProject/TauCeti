@@ -25,8 +25,9 @@ compatibly with the gluing on `W` are isomorphic
 `CategoryTheory.CommSq.nonempty_iso_of_isCompatibleGluing`).
 
 Global units exactness for scheme pushouts is proved in
-`TauCeti.AlgebraicGeometry.Limits.Pushout`. Local unit lifting along a closed immersion over a
-finite morphism is proved in `TauCeti.AlgebraicGeometry.Morphisms.Finite.UnitLifting`.
+`TauCeti.AlgebraicGeometry.Limits.Pushout`. Local unit lifting along a closed immersion over an
+integral locally quasi-finite morphism is proved in
+`TauCeti.AlgebraicGeometry.Morphisms.Integral.UnitLifting`.
 
 ## References
 
@@ -173,8 +174,14 @@ private lemma cocycle_overlap_of_pullback {κ : Type*} {U : κ → Z.Opens}
       (Z.homOfLE (inf_le_right : U a ⊓ U b ≤ U b)).appTop (uZ b).val := by
   apply Limits.Types.ext_of_isPullback
     ((forget CommRingCat.{u}).map_isPullback (h.isPullback_appTop_restrict _ (hp (U a ⊓ U b))))
-  · exact appTop_overlap_eq_of_restriction c f (fun k ↦ (hspec k).1) hovX a b
-  · exact appTop_overlap_eq_of_restriction c g (fun k ↦ (hspec k).2) hovY a b
+  · change (f ∣_ (U a ⊓ U b)).appTop (_ * c.valInf a b) = (f ∣_ (U a ⊓ U b)).appTop _
+    rw [map_mul, appTop_morphismRestrict_homOfLE_apply, appTop_morphismRestrict_homOfLE_apply,
+      (hspec a).1, (hspec b).1, ← c.pull_valInf_eq_appTop f a b]
+    exact hovX a b
+  · change (g ∣_ (U a ⊓ U b)).appTop (_ * c.valInf a b) = (g ∣_ (U a ⊓ U b)).appTop _
+    rw [map_mul, appTop_morphismRestrict_homOfLE_apply, appTop_morphismRestrict_homOfLE_apply,
+      (hspec a).2, (hspec b).2, ← c.pull_valInf_eq_appTop g a b]
+    exact hovY a b
 
 /-- Two invertible sheaves with pullback isomorphisms on the two sides of a sectionwise
 pullback square are isomorphic if the isomorphisms agree on the overlap. -/

@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
 
-import TauCeti.AlgebraicGeometry.Scheme.Opens
-
 /-!
 # Comparison of unit cocycles under pullback
 
@@ -48,17 +46,24 @@ def descentDataComparisonIso {κ : Type*} {U : κ → Z.Opens}
       ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
         ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩)).obj a)
     :
-    let fZ a := (U a).ι; let fS a := (q ⁻¹ᵁ U a).ι; let w a := morphismRestrict_ι q (U a)
-    let D₂ := (qcohPseudofunctor.toDescentData fZ).obj
-      ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩)
-    let c := UnitCocycle.ofIso ((qcohPseudofunctor.toDescentData fZ).obj
-      ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₁, inferInstance⟩)) D₂ σQ
-        (isInvertible_descentData_chart L₂)
     (Pseudofunctor.DescentData.pullFunctor qcohPseudofunctor
-        (f := fZ) (f' := fS) (α := id) (p' := fun a ↦ q ∣_ U a) w).obj D₂ ≅
-      (c.pull (f := fZ) (f' := fS) (α := id) (p' := fun a ↦ q ∣_ U a) w).twist
+        (f := fun a ↦ (U a).ι) (f' := fun a ↦ (q ⁻¹ᵁ U a).ι) (α := id)
+        (p' := fun a ↦ q ∣_ U a) (fun a ↦ morphismRestrict_ι q (U a))).obj
+      ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
+        ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩)) ≅
+      ((UnitCocycle.ofIso
+          ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
+            ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₁, inferInstance⟩))
+          ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
+            ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩))
+          σQ (isInvertible_descentData_chart L₂)).pull
+            (f := fun a ↦ (U a).ι) (f' := fun a ↦ (q ⁻¹ᵁ U a).ι) (α := id)
+            (p' := fun a ↦ q ∣_ U a) (fun a ↦ morphismRestrict_ι q (U a))).twist
         ((Pseudofunctor.DescentData.pullFunctor qcohPseudofunctor
-          (f := fZ) (f' := fS) (α := id) (p' := fun a ↦ q ∣_ U a) w).obj D₂) :=
+          (f := fun a ↦ (U a).ι) (f' := fun a ↦ (q ⁻¹ᵁ U a).ι) (α := id)
+          (p' := fun a ↦ q ∣_ U a) (fun a ↦ morphismRestrict_ι q (U a))).obj
+          ((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
+            ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩))) :=
   let fZ a := (U a).ι; let fS a := (q ⁻¹ᵁ U a).ι; let w a := morphismRestrict_ι q (U a)
   let Q₁ := (InvertibleSheaf.toQuasicoherent Z).obj ⟨L₁, inferInstance⟩
   let Q₂ := (InvertibleSheaf.toQuasicoherent Z).obj ⟨L₂, inferInstance⟩
@@ -116,25 +121,5 @@ lemma descentDataComparisonIso_hom_app {κ : Type*} {U : κ → Z.Opens}
   erw [InducedCategory.comp_hom]
   refine congrArg (_ ≫ ·) ?_
   exact congrArg (fun k ↦ (pullback (q ∣_ U a)).map k.hom) h3
-
-/-- A transition equation for pullbacks of chart units gives the corresponding equation after
-restricting the original chart units and cocycle to the pulled-back intersection. -/
-lemma appTop_overlap_eq_of_restriction {κ : Type*} {U : κ → Z.Opens}
-    (c : UnitCocycle fun a ↦ (U a).ι) {S : Scheme.{u}} (q : S ⟶ Z)
-    {uZ : ∀ a, Γ((U a).toScheme, ⊤)ˣ} {u : ∀ a, Γ((q ⁻¹ᵁ U a).toScheme, ⊤)ˣ}
-    (hspec : ∀ a, (q ∣_ U a).appTop (uZ a).val = (u a).val)
-    (hov : ∀ a b,
-      (S.homOfLE (inf_le_left : q ⁻¹ᵁ U a ⊓ q ⁻¹ᵁ U b ≤ q ⁻¹ᵁ U a)).appTop (u a).val *
-        (c.pull (f := fun a ↦ (U a).ι) (f' := fun a ↦ (q ⁻¹ᵁ U a).ι) (α := id)
-          (p' := fun a ↦ q ∣_ U a) (fun a ↦ morphismRestrict_ι q (U a))).valInf a b =
-      (S.homOfLE (inf_le_right : q ⁻¹ᵁ U a ⊓ q ⁻¹ᵁ U b ≤ q ⁻¹ᵁ U b)).appTop (u b).val)
-    (a b : κ) :
-    (q ∣_ (U a ⊓ U b)).appTop
-      ((Z.homOfLE (inf_le_left : U a ⊓ U b ≤ U a)).appTop (uZ a).val * c.valInf a b) =
-    (q ∣_ (U a ⊓ U b)).appTop
-      ((Z.homOfLE (inf_le_right : U a ⊓ U b ≤ U b)).appTop (uZ b).val) := by
-  rw [map_mul, appTop_morphismRestrict_homOfLE_apply, appTop_morphismRestrict_homOfLE_apply,
-    hspec a, hspec b, ← c.pull_valInf_eq_appTop q a b]
-  exact hov a b
 
 end TauCeti.AlgebraicGeometry
