@@ -28,12 +28,13 @@ kernel satisfies:
   supports by `cauchyCurveKernel z` satisfies
   `TauCeti.HasStandardKernel T (cauchyCurveKernel z) C 1`
   with `C = max δ⁻¹ (4 * M / δ²)`.
-* **Logarithmic primitive and cancellation (`T(z') = 0`)**: because `z y - z x` (for `y > x`) and
+* **Logarithmic primitive and inner-boundary cancellation**: because `z y - z x` (for `y > x`) and
   `z x - z y` (for `y < x`) stay in the right half-plane `{w : ℂ | 0 < w.re} ⊆ Complex.slitPlane`,
   `Complex.log` provides an exact branch-cut-free primitive for `z' y * cauchyCurveKernel z x y`.
-  The symmetric annular integral over `[x - R, x - ε] ∪ [x + ε, x + R]` evaluates in closed form,
-  and the inner boundary term `log (z (x + ε) - z x) - log (z x - z (x - ε))` tends to `0` as
-  `ε → 0⁺` at every point where `z` has derivative `d` with `0 < d.re`.
+  The symmetric annular integral over `[x - R, x - ε] ∪ [x + ε, x + R]` evaluates in closed form as
+  an outer boundary term plus an inner boundary term, and the inner boundary term
+  `log (z (x + ε) - z x) - log (z x - z (x - ε))` tends to `0` as `ε → 0⁺` at every point where
+  `z` has derivative `d` with `0 < d.re`.
 
 ## Main declarations
 
@@ -45,7 +46,7 @@ kernel satisfies:
 * `TauCeti.intervalIntegral_cauchyCurveKernel_mul_deriv_right`,
   `TauCeti.intervalIntegral_cauchyCurveKernel_mul_deriv_left`,
   `TauCeti.intervalIntegral_cauchyCurveKernel_mul_deriv_annulus`: exact logarithmic primitives.
-* `TauCeti.tendsto_log_sub_log_of_hasDerivAt`: principal-value cancellation `T(z') = 0` as `ε → 0⁺`.
+* `TauCeti.tendsto_log_sub_log_of_hasDerivAt`: inner-boundary logarithmic cancellation as `ε → 0⁺`.
 
 ## References
 
@@ -237,8 +238,8 @@ theorem hasStandardKernel_cauchyCurveKernel {F : Type*} [NormedAddCommGroup F]
 
 section LogarithmicPrimitive
 
-/-- **Right-side logarithmic primitive** for `z' y * cauchyCurveKernel z x y`: on `[x + ε, x + R]`
-(with `0 < ε ≤ R`), when `z` has positive real increment on `(x, ∞)`,
+/-- **Right-side logarithmic primitive** for `z' y * cauchyCurveKernel z x y`: on
+`uIcc (x + ε) (x + R)`, when `0 < (z y - z x).re` throughout the interval,
 `∫ y in (x + ε)..(x + R), z' y * cauchyCurveKernel z x y =
 log (z (x + ε) - z x) - log (z (x + R) - z x)`. -/
 theorem intervalIntegral_cauchyCurveKernel_mul_deriv_right {z z' : ℝ → ℂ} {x ε R : ℝ}
@@ -258,8 +259,8 @@ theorem intervalIntegral_cauchyCurveKernel_mul_deriv_right {z z' : ℝ → ℂ} 
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF hint]
   ring
 
-/-- **Left-side logarithmic primitive** for `z' y * cauchyCurveKernel z x y`: on `[x - R, x - ε]`
-(with `0 < ε ≤ R`), when `z` has positive real increment on `(-∞, x)`,
+/-- **Left-side logarithmic primitive** for `z' y * cauchyCurveKernel z x y`: on
+`uIcc (x - R) (x - ε)`, when `0 < (z x - z y).re` throughout the interval,
 `∫ y in (x - R)..(x - ε), z' y * cauchyCurveKernel z x y =
 log (z x - z (x - R)) - log (z x - z (x - ε))`. -/
 theorem intervalIntegral_cauchyCurveKernel_mul_deriv_left {z z' : ℝ → ℂ} {x ε R : ℝ}
@@ -279,8 +280,11 @@ theorem intervalIntegral_cauchyCurveKernel_mul_deriv_left {z z' : ℝ → ℂ} {
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF hint]
   ring
 
-/-- **Symmetric annular evaluation of `T(z')`.** Combining the left and right logarithmic primitives
-gives the exact closed-form identity on `[x - R, x - ε] ∪ [x + ε, x + R]`. -/
+/-- **Symmetric annular logarithmic evaluation.** Combining the left and right logarithmic
+primitives evaluates the sum of integrals of `z' y * cauchyCurveKernel z x y` over
+`(x - R)..(x - ε)` and `(x + ε)..(x + R)` as an outer boundary term
+`log (z x - z (x - R)) - log (z (x + R) - z x)` plus an inner boundary term
+`log (z (x + ε) - z x) - log (z x - z (x - ε))`. -/
 theorem intervalIntegral_cauchyCurveKernel_mul_deriv_annulus {z z' : ℝ → ℂ} {x ε R : ℝ}
     (hreL : ∀ y ∈ uIcc (x - R) (x - ε), 0 < (z x - z y).re)
     (hreR : ∀ y ∈ uIcc (x + ε) (x + R), 0 < (z y - z x).re)
@@ -307,9 +311,10 @@ private theorem complex_log_ofReal_mul {r : ℝ} (hr : 0 < r) {w : ℂ} (hw : 0 
     exact ⟨Complex.neg_pi_lt_arg w, Complex.arg_le_pi w⟩
   exact Complex.log_mul hrne hwne hmem
 
-/-- **Principal-value cancellation `T(z') = 0` as `ε → 0⁺`.** At any point `x` where `z` has
+/-- **Inner-boundary logarithmic cancellation as `ε → 0⁺`.** At any point `x` where `z` has
 derivative `d` with `0 < d.re`, the inner logarithmic boundary term
-`log (z (x + ε) - z x) - log (z x - z (x - ε))` tends to `0` as `ε → 0⁺`. -/
+`log (z (x + ε) - z x) - log (z x - z (x - ε))` of
+`intervalIntegral_cauchyCurveKernel_mul_deriv_annulus` tends to `0` as `ε → 0⁺`. -/
 theorem tendsto_log_sub_log_of_hasDerivAt {z : ℝ → ℂ} {d : ℂ} {x : ℝ}
     (hd : HasDerivAt z d x) (hd_re : 0 < d.re) :
     Tendsto (fun ε : ℝ ↦ Complex.log (z (x + ε) - z x) - Complex.log (z x - z (x - ε)))
