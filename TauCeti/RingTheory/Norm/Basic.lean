@@ -9,13 +9,15 @@ public import Mathlib.RingTheory.Norm.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 
 /-!
-# Norms of negatives and of shifted power-basis generators
+# Norms of negatives, congruences and shifted power-basis generators
 
-Two elementary evaluations of the algebra norm `Algebra.norm R` of a finite free `R`-algebra `S`.
+Elementary properties of the algebra norm `Algebra.norm R` of a finite free `R`-algebra `S`.
 
 * `Algebra.norm_neg`: `N(-x) = (-1) ^ [S : R] * N(x)`. It converts between the two sign
   conventions `ζ - 1` and `1 - ζ` for norms of cyclotomic elements. Its special case
   `Algebra.norm_neg_one` is `N(-1) = (-1) ^ [S : R]`.
+* `Algebra.dvd_norm_sub_norm_of_algebraMap_dvd_sub`: if `r` divides `x - y`, then `r` divides
+  `N(x) - N(y)`; the norm preserves congruences modulo scalars.
 * `PowerBasis.norm_algebraMap_sub_gen`: for a power basis with generator `x`,
   `N(r - x) = f(r)`, where `f` is the minimal polynomial of `x` over `R`. This is the
   characteristic-polynomial form of Mathlib's `Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly`,
@@ -41,6 +43,24 @@ theorem Algebra.norm_neg [Module.Free R S] (x : S) :
 theorem Algebra.norm_neg_one [Module.Free R S] :
     Algebra.norm R (-1 : S) = (-1) ^ Module.finrank R S := by
   rw [Algebra.norm_neg, map_one, mul_one]
+
+/-- **The norm preserves congruences modulo a scalar.** If `r` divides `x - y` in `S`, then `r`
+divides `N(x) - N(y)` in `R`, although the norm is not additive. -/
+theorem Algebra.dvd_norm_sub_norm_of_algebraMap_dvd_sub {r : R} {x y : S}
+    (h : algebraMap R S r ∣ x - y) : r ∣ Algebra.norm R x - Algebra.norm R y := by
+  classical
+  by_cases hb : ∃ s : Finset S, Nonempty (Module.Basis s R S)
+  swap
+  · simp [Algebra.norm_eq_one_of_not_exists_basis R hb]
+  obtain ⟨s, ⟨b⟩⟩ := hb
+  obtain ⟨z, hz⟩ := h
+  -- The matrices of `x = r • z + y` and of `y` agree modulo `r`, hence so do their determinants.
+  rw [sub_eq_iff_eq_add.mp hz, ← Algebra.smul_def, ← Ideal.mem_span_singleton,
+    ← Ideal.Quotient.eq, Algebra.norm_eq_matrix_det b, Algebra.norm_eq_matrix_det b,
+    RingHom.map_det, RingHom.map_det]
+  congr 1
+  ext i j
+  simp [Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self r)]
 
 /-- For a power basis with generator `x`, the norm of `r - x` is the value at `r` of the minimal
 polynomial of `x`: the matrix of multiplication by `x` has the minimal polynomial as its
