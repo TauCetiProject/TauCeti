@@ -505,8 +505,8 @@ theorem isEffectiveCartier_comap_contraction (hm : m ≠ 0) :
   refine ⟨_, (elemTransCover R hi hv m hmv c e he).f k, inferInstance, ⟨y, hy⟩, ?_⟩
   rw [← Scheme.IdealSheafData.comap_comp]
   clear hy y
-  -- The `elemTransCover_f_*` rewrites leave the domain expressed as a cover object.
-  -- Expose the concrete chart domain so that the comap rewrites can match it.
+  -- The source of `.f k` depends on `.X k`, so rewriting just the map leaves a dependent
+  -- domain. Reduce both the chart and its map together in each case.
   match k with
   | (0 : Fin 3) =>
     change ((centerIdealNeg R hi hv m hmv c).comap
@@ -516,16 +516,14 @@ theorem isEffectiveCartier_comap_contraction (hm : m ≠ 0) :
   | (1 : Fin 3) =>
     change ((centerIdealNeg R hi hv m hmv c).comap
       (chartX R hi hv m hmv c e he ≫ contraction R hi hv m hmv c e he)).IsEffectiveCartier
-    rw [comap_centerIdealNeg_chartX_contraction,
-      Scheme.IdealSheafData.ofIdealSpec, Ideal.map_span, Set.image_singleton]
-    exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealTop_span_ΓSpecIso_inv
+    rw [comap_centerIdealNeg_chartX_contraction]
+    exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealSpec_span_singleton
       (isSMulRegular_chartS R hi hv m hmv c e he hm)
   | (2 : Fin 3) =>
     change ((centerIdealNeg R hi hv m hmv c).comap
       (chartNeg R hi hv m hmv c ≫ contraction R hi hv m hmv c e he)).IsEffectiveCartier
-    rw [comap_centerIdealNeg_chartNeg_contraction,
-      Scheme.IdealSheafData.ofIdealSpec, Ideal.map_span, Set.image_singleton]
-    exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealTop_span_ΓSpecIso_inv
+    rw [comap_centerIdealNeg_chartNeg_contraction]
+    exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealSpec_span_singleton
       (isSMulRegular_binomial R hi hv m hmv hm c
         ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩)
 

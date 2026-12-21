@@ -202,9 +202,8 @@ theorem isEffectiveCartier_binomialIdeal (m : N →+ ℤ) (hmv : m v = 0) (hm : 
   refine Scheme.IdealSheafData.isEffectiveCartier_of_forall_exists_isOpenImmersion _ fun x ↦ ?_
   obtain ⟨σ, y, hy⟩ := (oppositeRays hi hv).exists_affineChartι_apply_eq R x
   refine ⟨_, (oppositeRays hi hv).affineChartι R σ, inferInstance, ⟨y, hy⟩, ?_⟩
-  rw [comap_binomialIdeal, Scheme.IdealSheafData.ofIdealSpec, Ideal.map_span,
-    Set.image_singleton]
-  exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealTop_span_ΓSpecIso_inv
+  rw [comap_binomialIdeal]
+  exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealSpec_span_singleton
     (isSMulRegular_binomial R hi hv m hmv hm c σ)
 
 private noncomputable def boundaryIdealPosPiece
