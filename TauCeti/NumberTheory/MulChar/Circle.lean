@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pi.Units
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.NumberTheory.MulChar.Basic
@@ -16,6 +17,9 @@ import Mathlib.Analysis.Normed.Ring.Finite
 For a commutative monoid with torsion unit group, complex multiplicative characters are
 equivalent to circle-valued homomorphisms on units. The equivalence refines Mathlib's
 `MulChar.mulEquivToUnitHom` using `IsOfFinOrder.norm_eq_one` for the character values.
+
+A finite family of circle-valued homomorphisms `ψ_i` on the units of commutative monoids `M_i`
+gives the multiplicative character `x ↦ ∏_i ψ_i(x_i)` of `∏_i M_i` (`MulChar.circlePiCoprod`).
 -/
 
 public noncomputable section
@@ -51,5 +55,24 @@ def mulEquivToCircleValuedHom (h : IsMulTorsion Rˣ) : MulChar R ℂ ≃* (Rˣ �
     (χ : Rˣ →* Circle) (u : Rˣ) :
     (mulEquivToCircleValuedHom h).symm χ u = (χ u : ℂ) := by
   rw [← coe_mulEquivToCircleValuedHom_apply h, MulEquiv.apply_symm_apply]
+
+section PiCoprod
+
+variable {ι : Type*} [Fintype ι] {M : ι → Type*} [∀ i, CommMonoid (M i)]
+
+/-- The multiplicative character `x ↦ ∏_i ψ_i(x_i)` of `∏_i M_i` defined by a finite family of
+circle-valued homomorphisms `ψ_i` on the units of the `M_i`, `0` on the elements that are not
+invertible. -/
+def circlePiCoprod (ψ : ∀ i, (M i)ˣ →* Circle) : MulChar (∀ i, M i) ℂ :=
+  ofUnitHom <| (∏ i, (Circle.toUnits.comp (ψ i)).comp (Pi.evalMonoidHom _ i)).comp
+    MulEquiv.piUnits.toMonoidHom
+
+/-- On a unit `x` of `∏_i M_i`, the character is `∏_i ψ_i(x_i)`. -/
+@[simp]
+theorem circlePiCoprod_apply_units (ψ : ∀ i, (M i)ˣ →* Circle) (x : (∀ i, M i)ˣ) :
+    circlePiCoprod ψ x = ∏ i, (ψ i (MulEquiv.piUnits x i) : ℂ) := by
+  simp [circlePiCoprod, FunLike.coe_prod, Finset.prod_apply, Units.coe_prod]
+
+end PiCoprod
 
 end MulChar

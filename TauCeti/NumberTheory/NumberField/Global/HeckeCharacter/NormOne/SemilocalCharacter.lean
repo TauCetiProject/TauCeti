@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
 
 /-!
 # The semilocal character of a character of the norm-one ideles
@@ -26,9 +27,15 @@ of `E_S = ∏_{v ∈ S} E_v` on its invertible elements, where `t` is read as th
 invertible. For a split tame character `ν` ramified at `S` (`TauCeti.CMType.IsSplitTame`) it is the
 local character `χ_𝔠` of the theta integrals with finite data at `S`.
 
+Its **integral character**
+(`TauCeti.GlobalNumberFields.HeckeCharacter.semilocalIntegerCharacter`) is the multiplicative
+character of the integers `𝒪_S = ∏_{v ∈ S} 𝒪_v` that is `χ` on the units of `𝒪_S` and `0` on the
+other elements of `𝒪_S`.
+
 ## Main definitions
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.semilocalCharacter`: the character `χ` of `E_S`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.semilocalIntegerCharacter`: the character of `𝒪_S`.
 
 ## Main results
 
@@ -51,6 +58,9 @@ at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean. There the ch
 through the base change `x ↦ ν(x / conj x)` of `ν` to a Hecke character of `E`, as the product
 over `S` of its local components, and is attached to the bundled split tame character; here it is
 defined for any character `ν` and any finite set `S`, through a single idele supported on `S`.
+The integral character is adapted from `New.Exchange.SplitTameChar.localChar_apply_of_isUnit` in
+the same file, where the local character is evaluated on the integral elements of `E_S` directly;
+here it is a character of the subring `𝒪_S`.
 -/
 
 public section
@@ -107,5 +117,23 @@ theorem semilocalCharacter_mul (ν' : normOneIdeles (maximalRealSubfield E) E �
   rw [MulChar.coeToFun_mul, Pi.mul_apply, semilocalCharacter_apply_units,
     semilocalCharacter_apply_units, semilocalCharacter_apply_units]
   simp
+
+/-- The **integral character** of the semilocal character at `S`: the multiplicative character of
+the integers `∏_{v ∈ S} 𝒪_v` that is `t ↦ ν(t / conj t)` on their units and `0` on their other
+elements. -/
+def semilocalIntegerCharacter : MulChar (piIntegers E S) ℂ :=
+  MulChar.ofUnitHom <| (semilocalCharacter hS ν).toUnitHom.comp <|
+    Units.map (piIntegers E S).subtype.toMonoidHom
+
+/-- On a unit of `∏_{v ∈ S} 𝒪_v`, the integral character is the semilocal character. -/
+theorem semilocalIntegerCharacter_apply_units (t : (piIntegers E S)ˣ) :
+    semilocalIntegerCharacter hS ν t = semilocalCharacter hS ν (t : piIntegers E S).val := by
+  simp [semilocalIntegerCharacter]
+
+/-- The integral character vanishes on the elements of `∏_{v ∈ S} 𝒪_v` that are not invertible
+in `∏_{v ∈ S} 𝒪_v`. -/
+theorem semilocalIntegerCharacter_apply_of_not_isUnit {x : piIntegers E S} (hx : ¬IsUnit x) :
+    semilocalIntegerCharacter hS ν x = 0 :=
+  MulChar.map_nonunit _ hx
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

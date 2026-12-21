@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Basic
@@ -36,7 +35,7 @@ residue ring along the reduction modulo a uniformizer, which is locally constant
 ## Main definitions
 
 * `Subring.standardRowSchwartzBruhat`, `Subring.standardColSchwartzBruhat`: over an open compact
-  subring, the standard data of a locally constant complex character, as compactly supported
+  subring, the standard data of a locally constant character, as compactly supported
   locally constant functions of the entries `(i, j) ↦ x i j` of a matrix `x`.
 
 The support of the column datum consists of matrices with an integral left inverse by
@@ -103,9 +102,9 @@ end Subring
 
 namespace Subring
 
-variable {A b a : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [R1Space A]
+variable {A C b a : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [Semifield C]
   [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a] (O : Subring A)
-  (hO : IsOpen (O : Set A)) (hOc : IsCompact (O : Set A)) (χ : MulChar O ℂ)
+  (hO : IsOpen (O : Set A)) (hOc : IsCompact (O : Set A)) (χ : MulChar O C)
   (hχ : IsLocallyConstant χ) (s : Matrix b (b ⊕ a) O)
 
 /-- Over an open compact subring `O`, the standard row datum of a locally constant character `χ`
@@ -113,8 +112,8 @@ as a compactly supported locally constant function of the entries `(i, j) ↦ x 
 `a × (b ⊕ a)` matrix `x`: it sends `x` to `χ(det (s; x))⁻¹` if `x` is integral, and to `0`
 otherwise. -/
 noncomputable def standardRowSchwartzBruhat :
-    LocallyConstant.compactlySupported ℂ (a × (b ⊕ a) → A) ℂ :=
-  LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+    LocallyConstant.compactlySupported C (a × (b ⊕ a) → A) C :=
+  LocallyConstant.compactlySupported.congrLeftₗ C C
     (Homeomorph.piCurry.symm : Matrix a (b ⊕ a) A ≃ₜ (a × (b ⊕ a) → A))
     ⟨⟨O.standardRowDatum χ s, O.isLocallyConstant_standardRowDatum χ s hO hχ⟩,
       LocallyConstant.mem_compactlySupported.2 (O.hasCompactSupport_standardRowDatum χ s hOc)⟩
@@ -122,7 +121,7 @@ noncomputable def standardRowSchwartzBruhat :
 /-- The standard row datum, read on the entries of a matrix. -/
 @[simp]
 theorem standardRowSchwartzBruhat_apply (x : a × (b ⊕ a) → A) :
-    (O.standardRowSchwartzBruhat hO hOc χ hχ s : LocallyConstant (a × (b ⊕ a) → A) ℂ) x =
+    (O.standardRowSchwartzBruhat hO hOc χ hχ s : LocallyConstant (a × (b ⊕ a) → A) C) x =
       O.standardRowDatum χ s (Matrix.of fun i j ↦ x (i, j)) := by
   rw [standardRowSchwartzBruhat, LocallyConstant.compactlySupported.congrLeftₗ_apply]
   -- `Homeomorph.piCurry` curries `x`
@@ -134,8 +133,8 @@ omit [DecidableEq a] in
 `(b ⊕ a) × b` matrix `y`: it sends `y` to `χ(det (s y))⁻¹` if `y` is integral, and to `0`
 otherwise. -/
 noncomputable def standardColSchwartzBruhat :
-    LocallyConstant.compactlySupported ℂ ((b ⊕ a) × b → A) ℂ :=
-  LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+    LocallyConstant.compactlySupported C ((b ⊕ a) × b → A) C :=
+  LocallyConstant.compactlySupported.congrLeftₗ C C
     (Homeomorph.piCurry.symm : Matrix (b ⊕ a) b A ≃ₜ ((b ⊕ a) × b → A))
     ⟨⟨O.standardColDatum χ s, O.isLocallyConstant_standardColDatum χ s hO hχ⟩,
       LocallyConstant.mem_compactlySupported.2 (O.hasCompactSupport_standardColDatum χ s hOc)⟩
@@ -144,7 +143,7 @@ omit [DecidableEq a] in
 /-- The standard column datum, read on the entries of a matrix. -/
 @[simp]
 theorem standardColSchwartzBruhat_apply (y : (b ⊕ a) × b → A) :
-    (O.standardColSchwartzBruhat hO hOc χ hχ s : LocallyConstant ((b ⊕ a) × b → A) ℂ) y =
+    (O.standardColSchwartzBruhat hO hOc χ hχ s : LocallyConstant ((b ⊕ a) × b → A) C) y =
       O.standardColDatum χ s (Matrix.of fun i j ↦ y (i, j)) := by
   rw [standardColSchwartzBruhat, LocallyConstant.compactlySupported.congrLeftₗ_apply]
   -- `Homeomorph.piCurry` curries `y`
