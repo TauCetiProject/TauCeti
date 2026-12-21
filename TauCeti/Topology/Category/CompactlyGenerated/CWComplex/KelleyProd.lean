@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.CWComplex.Classical.Subcomplex
 public import TauCeti.Topology.Category.CompactlyGenerated.CWComplex
 public import TauCeti.Topology.CWComplex.Classical.Map
+public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 
 /-!
 # Subcomplexes, maps and locally compact factors of the Kelley product
@@ -37,8 +38,10 @@ three facts about it.
 ## Main declarations
 
 * `Topology.RelCWComplex.Subcomplex.kelleyProd`: the Kelley product of two subcomplexes, with its
-  carrier `Topology.RelCWComplex.Subcomplex.coe_kelleyProd` and cells
-  `Topology.RelCWComplex.Subcomplex.kelleyProd_I`.
+  carrier `Topology.RelCWComplex.Subcomplex.coe_kelleyProd`, cells
+  `Topology.RelCWComplex.Subcomplex.kelleyProd_I`, and its compatibility with `⊓` and `⊤`
+  (`Topology.RelCWComplex.Subcomplex.kelleyProd_inf_kelleyProd`,
+  `Topology.RelCWComplex.Subcomplex.top_kelleyProd_top`).
 * `Topology.RelCWComplex.Subcomplex.isLUB_kelleyProd_skeleton`: the `m`-skeleton of the Kelley
   product is the join of the products of a `p`-skeleton and a `q`-skeleton with `p + q ≤ m`.
 * `Topology.RelCWComplex.Subcomplex.kelleyProd_skeleton_le_skeleton`: the product of a
@@ -122,9 +125,23 @@ theorem kelleyProd_I (A : Subcomplex C) (B : Subcomplex D) (n : ℕ) :
   (rfl)
 
 /-- The Kelley product of subcomplexes is monotone in both factors. -/
+@[gcongr]
 theorem kelleyProd_mono {A A' : Subcomplex C} {B B' : Subcomplex D} (hA : A ≤ A')
     (hB : B ≤ B') : A.kelleyProd.{u} B ≤ A'.kelleyProd.{u} B' := fun _ hp ↦
   (mem_kelleyProd A' B').2 ⟨hA ((mem_kelleyProd A B).1 hp).1, hB ((mem_kelleyProd A B).1 hp).2⟩
+
+/-- The intersection of two Kelley products of subcomplexes is the Kelley product of the
+intersections. -/
+@[simp]
+theorem kelleyProd_inf_kelleyProd (A A' : Subcomplex C) (B B' : Subcomplex D) :
+    A.kelleyProd.{u} B ⊓ A'.kelleyProd.{u} B' = (A ⊓ A').kelleyProd.{u} (B ⊓ B') :=
+  SetLike.ext fun _ ↦ by simp only [mem_inf, mem_kelleyProd, and_and_and_comm]
+
+/-- The Kelley product of the whole complexes `C` and `D` is the whole Kelley product. -/
+@[simp]
+theorem top_kelleyProd_top :
+    (⊤ : Subcomplex C).kelleyProd.{u} (⊤ : Subcomplex D) = ⊤ :=
+  SetLike.ext fun _ ↦ by simp only [mem_kelleyProd, mem_top, TauCeti.mem_kelleyProd]
 
 /-- **The product-cell filtration.** The `m`-skeleton of the Kelley product is the least subcomplex
 containing the Kelley products of the `p`-skeleton of `C` and the `q`-skeleton of `D` with
