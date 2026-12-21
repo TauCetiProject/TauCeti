@@ -22,7 +22,7 @@ a continuous group action coboundedness agrees with compactness of the orbit spa
 
 ## References
 
-* C. Druţu and M. Kapovich, *Geometric Group Theory* (2018), §5.6.
+* C. Drutu and M. Kapovich, *Geometric Group Theory* (2018), §5.6.
 -/
 
 public section
