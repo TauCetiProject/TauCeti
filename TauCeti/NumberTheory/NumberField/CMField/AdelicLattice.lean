@@ -119,6 +119,16 @@ theorem genIndex_gramDet_mul (B : Matrix κ (Fin r) 𝔸ᶠ[E]) (M : Matrix (Fin
   rw [gramDet_mul, map_mul, map_mul, finiteAdeleConj_apply, genIndex_star]
   ring
 
+/-- Multiplying the columns of `B` by `M` scales the square root of the generalised index
+of the Gram determinant by the generalised index of `det M`. -/
+theorem sqrt_genIndex_gramDet_mul (B : Matrix κ (Fin r) 𝔸ᶠ[E])
+    (M : Matrix (Fin r) (Fin r) 𝔸ᶠ[E]) :
+    √(genIndex E (gramDet (B * M)) : ℝ) =
+      (genIndex E M.det : ℝ) * √(genIndex E (gramDet B) : ℝ) := by
+  rw [genIndex_gramDet_mul]
+  push_cast
+  rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by exact_mod_cast genIndex_nonneg M.det)]
+
 /-- The Gram determinant of a matrix `x` over `E`, mapped to `𝔸_f`, is the image of `det(xᴴ x)`.
 -/
 theorem gramDet_map_algebraMap (x : Matrix κ (Fin r) E) :
@@ -300,12 +310,11 @@ theorem latticeDiscriminant_eq_mul_relIndex
       latticeDiscriminant r L * M.toAddSubgroup.relIndex L.toAddSubgroup := by
   obtain ⟨x, a, hx, rfl⟩ := isLatticeOfRank_iff.1 hL
   obtain ⟨u, hu_span, hu_index⟩ := exists_span_col_mul_eq_of_le hML h_index
-  -- In `ℚ`: `[det((x a u)^*(x a u))] = [L : M]² · [det((x a)^*(x a))]`.
+  -- The columns for `M` come from those for `L` by multiplication by `u`.
   conv_lhs => rw [← hu_span, latticeDiscriminant_span_col hx, Units.val_mul, ← Matrix.mul_assoc,
-    genIndex_gramDet_mul, hu_index]
-  -- Then take square roots in `ℝ`.
+    sqrt_genIndex_gramDet_mul, hu_index]
   rw [latticeDiscriminant_span_col hx]
   push_cast
-  rw [Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity), mul_comm]
+  exact mul_comm _ _
 
 end NumberField.FiniteAdeleRing.IsLatticeOfRank
