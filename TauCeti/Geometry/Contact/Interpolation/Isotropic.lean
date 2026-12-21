@@ -21,7 +21,6 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
 # Gray's isotopy along an isotropic submanifold, corrected to first order
@@ -124,41 +123,6 @@ variable {α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1}
   (hc : ∀ t, (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).IsContactForm)
   (h₀ : mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α = α₀)
 include hc h₀
-
-omit [FiniteDimensional ℝ E'] [J.Boundaryless] in
-/-- The generator `L u q = -Λ_{1-u}(i q) ∘ π` of the correcting flow, where `Λ_τ(x)` is the
-linearization of the Gray vector field at its zero `x` and `π` the projection along the Reeb
-vector, is smooth in tangent coordinates. -/
-private theorem contMDiffAt_inTangentCoordinates_neg_comp_reebProj (i : SmoothEmbedding J I ∞ Q M)
-    (hz : ∀ u q, α.grayVectorField u (i q) = 0) (p₀ : ℝ × Q) :
-    ContMDiffAt (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, E →L[ℝ] E) ∞
-      (inTangentCoordinates I I (fun p : ℝ × Q ↦ i p.2) (fun p ↦ i p.2)
-        (fun p ↦ (-((fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I (i p.2)).symm
-          (α.grayVectorField (1 - p.1)) (range I)) (extChartAt I (i p.2) (i p.2)) : E →L[ℝ] E) :
-            TangentSpace I (i p.2) →L[ℝ] TangentSpace I (i p.2))).comp
-              (α₀.reebProj (i p.2))) p₀) p₀ := by
-  have hα₀ : ∀ q, IsContactFormAt α₀.val (i q) := fun q ↦
-    isContactForm_iff_forall_isContactFormAt.1 (h₀ ▸ hc 0) (i q)
-  have hΛs := (contMDiffAt_inTangentCoordinates_fderiv_mpullbackWithin_of_forall_eq_zero
-    (contMDiff_grayVectorField hc) i.contMDiff hz (1 - p₀.1, p₀.2)).comp p₀
-      (f := fun p : ℝ × Q ↦ (1 - p.1, p.2))
-      (((contMDiffAt_const (I := 𝓘(ℝ, ℝ).prod J) (I' := 𝓘(ℝ, ℝ)) (c := (1 : ℝ))).sub
-        contMDiffAt_fst).prodMk contMDiffAt_snd)
-  have hπs := (contMDiffAt_inTangentCoordinates_reebProj_comp i.contMDiff hα₀ p₀.2).comp p₀
-    (f := fun p : ℝ × Q ↦ p.2) (contMDiffAt_snd (I := 𝓘(ℝ, ℝ)) (J := J))
-  refine (hΛs.neg.clm_comp hπs).congr_of_eventuallyEq ?_
-  filter_upwards [((i.contMDiff.continuous.comp continuous_snd).continuousAt (x := p₀))
-    |>.preimage_mem_nhds ((trivializationAt E (TangentSpace I) (i p₀.2)).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt' (i p₀.2)))] with p hp
-  -- In the trivialization at `i p₀.2`, the coordinates of a composite are the composite of the
-  -- coordinates.
-  refine (ContinuousLinearMap.inCoordinates_comp (F := E) (V := TangentSpace I) (F' := E)
-    (W := TangentSpace I) (F'' := E) (U := TangentSpace I) (x₀ := i p₀.2) (x := i p.2)
-    (y₀ := i p₀.2) (y := i p.2) (z₀ := i p₀.2) (z := i p.2) (σ := RingHom.id ℝ)
-    (τ := RingHom.id ℝ) (ρ := RingHom.id ℝ) _ (α₀.reebProj (i p.2)) hp).trans ?_
-  congr 1
-  ext v
-  exact map_neg ((trivializationAt E (TangentSpace I) (i p₀.2)).continuousLinearMapAt ℝ (i p.2)) _
 
 omit [T2Space M] [I.Boundaryless] hc h₀ in
 /-- At a contact point, `dα(-Λ (π v), w)` is symmetric in `v` and `w` when `Λ` is infinitesimally
@@ -314,10 +278,14 @@ theorem exists_partialDiffeomorph_mfderiv_apply_eq_mfderiv_timeDependentFlowOf_g
     mextDeriv_neg_comp_reebProj_comm (hα₀ q) (Λ (1 - u) q) (fun v w hv hw ↦
       mextDeriv_fderiv_mpullbackWithin_grayVectorField_add_eq_zero hc (hx q) (hd q) _
         (RoughForm.mem_ker.2 hv) (RoughForm.mem_ker.2 hw)) v w
+  -- `L` is smooth in tangent coordinates, as `Λ` and the projection along the Reeb vector are.
+  have hLs := contMDiffAt_inTangentCoordinates_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero
+    (contMDiff_grayVectorField hc) i.contMDiff hz
+    (P := fun q ↦ (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).reebProj (i q))
+    (contMDiffAt_inTangentCoordinates_reebProj_comp i.contMDiff hα₀)
   -- The contact flow with linearization `L` along `i(Q)`.
   obtain ⟨Γ, hΓs, hΓt, hΓfix, hΓ, hΓi, hΓd⟩ :=
-    (hc 0).exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_eq i hi L
-      (contMDiffAt_inTangentCoordinates_neg_comp_reebProj hc rfl i hz) hLα hLsymm hLi 0 1
+    (hc 0).exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_eq i hi L hLs hLα hLsymm hLi 0 1
   refine ⟨Γ, hΓs, hΓt, hΓfix, hΓ, hΓi, fun q v hv ↦ ?_⟩
   obtain ⟨A, hA, hA₀, hA₁⟩ := exists_hasDerivAt_neg_comp_reebProj hc rfl (hx q)
   rw [hΓd q A hA hA₀]
