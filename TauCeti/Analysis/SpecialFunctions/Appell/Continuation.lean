@@ -90,4 +90,12 @@ theorem eqOn_appellDomain2 (hf : IsAppellContinuation appellDomain2 s f)
 
 end IsAppellContinuation
 
+/-- An analytic function on `appellDomain1` that vanishes on the bidisc vanishes. -/
+theorem eq_zero_on_appellDomain1_of_eqOn_appellBidisc {P : ℂ × ℂ → ℂ}
+    (hP : AnalyticOnNhd ℂ P appellDomain1) (h₀ : ∀ p ∈ appellBidisc, P p = 0) {p : ℂ × ℂ}
+    (hp : p ∈ appellDomain1) : P p = 0 :=
+  hP.eqOn_zero_of_preconnected_of_eventuallyEq_zero isConnected_appellDomain1.isPreconnected
+    zero_mem_appellDomain1
+    (Filter.eventually_of_mem (isOpen_appellBidisc.mem_nhds (by simp)) h₀) hp
+
 end Complex

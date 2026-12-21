@@ -120,16 +120,20 @@ theorem isAppellContinuation_regularizedAppellF1 (a b b' c : ℂ) :
 `appellDomain1` both sides are the junk value `0`). -/
 theorem regularizedAppellF1_swap (a b b' c x y : ℂ) :
     regularizedAppellF1 a b b' c x y = regularizedAppellF1 a b' b c y x := by
-  by_cases h : (x, y) ∈ appellDomain1
-  · have hc := isAppellContinuation_regularizedAppellF1 a b' b c
-    refine IsAppellContinuation.regularizedAppellF1_eq
-      (f := fun p => regularizedAppellF1 a b' b c p.2 p.1) ⟨fun p hp => ?_, fun p hp => ?_⟩ h
-    · exact (hc.analyticOnNhd p.swap (mem_appellDomain1_swap hp)).comp_of_eq
-        (analyticAt_snd.prod analyticAt_fst) rfl
-    · exact (hc.eqOn_appellSimplex (mem_appellSimplex_swap hp)).trans
-        (regularizedAppellF1Series_swap a b b' c p.1 p.2).symm
-  · rw [regularizedAppellF1_of_notMem_appellDomain1 h,
-      regularizedAppellF1_of_notMem_appellDomain1 fun h' => h (mem_appellDomain1_swap h')]
+  have hc := isAppellContinuation_regularizedAppellF1 a b' b c
+  refine IsAppellContinuation.regularizedAppellF1_eq_of_eq_zero
+    (f := fun p => regularizedAppellF1 a b' b c p.2 p.1)
+    ⟨fun p hp => ?_, fun p hp => ?_⟩ (fun p hp => ?_) (x, y)
+  · exact (hc.analyticOnNhd p.swap (mem_appellDomain1_swap hp)).comp_of_eq
+      (analyticAt_snd.prod analyticAt_fst) rfl
+  · exact (hc.eqOn_appellSimplex (mem_appellSimplex_swap hp)).trans
+      (regularizedAppellF1Series_swap a b b' c p.1 p.2).symm
+  · exact regularizedAppellF1_of_notMem_appellDomain1 fun h => hp (mem_appellDomain1_swap h)
+
+/-- Exchanging the variables of the classical `F₁` exchanges their parameters `β` and `β′`. -/
+theorem appellF1_swap (a b b' c x y : ℂ) :
+    appellF1 a b b' c x y = appellF1 a b' b c y x := by
+  rw [appellF1_def, appellF1_def, regularizedAppellF1_swap]
 
 /-- **Euler's integral for `𝐅₁`** (DLMF 16.15.1, regularized): for `0 < re α < re γ` and
 `(x, y) ∈ appellDomain1`,
