@@ -9,8 +9,7 @@ public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Cocoercive
-import TauCeti.Analysis.InnerProductSpace.Lipschitz
-import TauCeti.Analysis.Optimization.ConvexSmooth
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # Gradient descent for strongly convex smooth functions
@@ -54,8 +53,9 @@ theorem _root_.StrongConvexOn.lipschitzWith_gradientStep
     (hη : 0 ≤ η) (hηK : η * (μ + K) ≤ 2) :
     LipschitzWith (1 - η * μ).toNNReal (gradientStep f η) := by
   rw [funext (gradientStep_def f η)]
-  -- The forward map of `toDual ℝ E` in the gradient witness is definitionally `innerSL ℝ`.
-  exact hs.lipschitzWith_sub_smul (fun x ↦ (hf x).hasGradientAt.hasFDerivAt) hL hη hηK
+  refine hs.lipschitzWith_sub_smul (fun x ↦ ?_) hL hη hηK
+  rw [hasFDerivAt_iff_hasGradientAt, InnerProductSpace.toDual_symm_innerSL]
+  exact (hf x).hasGradientAt
 
 /-- For a differentiable, `μ`-strongly convex function with `K`-Lipschitz gradient, gradient descent
 with `0 ≤ η` and `η * (μ + K) ≤ 2` multiplies the distance to any stationary point `xstar`
@@ -79,12 +79,10 @@ theorem gradientDescent_strongConvex_rate
     (hmin : ∀ y, f xstar ≤ f y) (hη : 0 ≤ η) (hηK : η * (μ + K) ≤ 2) (x₀ : E) (k : ℕ) :
     ‖gradientDescent f η x₀ k - xstar‖ ^ 2 ≤
       (1 - 2 * η * μ * K / (μ + K)) ^ k * ‖x₀ - xstar‖ ^ 2 := by
-  have hc := strongConvexOn_zero.mp (hs.mono hμ)
-  have hco := hc.norm_gradient_sub_sq_le_mul_inner hf
   have hz := ((isMinOn_univ_iff.mpr hmin).isLocalMin Filter.univ_mem).hasGradientAt_eq_zero
     hf.differentiable.differentiableAt.hasGradientAt
-  have hnorm := hs.norm_gradientDescent_sub_le hf.differentiable
-    (lipschitzWith_of_norm_sub_sq_le_mul_inner_sub hco) hz hη hηK x₀ k
+  have hnorm := hs.norm_gradientDescent_sub_le hf.differentiable hf.lipschitzWith_gradient hz hη
+    hηK x₀ k
   -- For μ > 0 the difference of the factors is ημ²(2 - η(μ + K)) / (μ + K).
   have hfactor : (1 - η * μ) ^ 2 ≤ 1 - 2 * η * μ * K / (μ + K) := by
     rcases hμ.eq_or_lt with rfl | hμ
