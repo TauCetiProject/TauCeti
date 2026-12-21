@@ -44,6 +44,9 @@ groups), these lifted open-kernel characters separate closed subgroups and point
 * `MonoidHom.continuous_iff_forall_isOpen_ker_comp_topologicalAbelianization`: a homomorphism into
   `TopologicalAbelianization G` is continuous if and only if its composite with every lifted
   open-kernel `ℚ/ℤ`-character has open kernel.
+* `MonoidHom.continuous_topologicalAbelianization_of_forall_finiteIndex_isOpen`: if every subgroup
+  of finite index of `H` is open, every homomorphism `H →* TopologicalAbelianization G` is
+  continuous.
 
 ## Provenance
 
@@ -169,3 +172,19 @@ theorem MonoidHom.continuous_iff_forall_isOpen_ker_comp_topologicalAbelianizatio
   change Continuous ((QuotientGroup.mk' (N χ)).comp f) ↔ _
   rw [MonoidHom.continuous_iff_isOpen_ker, ← MonoidHom.comap_ker,
     QuotientGroup.ker_mk', MonoidHom.comap_ker]
+
+/-- **Automatic continuity into a compact abelianization.** If every subgroup of finite index of a
+group `H` with continuous left translations is open, then every homomorphism from `H` into the
+topological abelianization of a compact nonarchimedean group `G` is continuous. -/
+theorem MonoidHom.continuous_topologicalAbelianization_of_forall_finiteIndex_isOpen
+    {G H : Type*} [Group G] [TopologicalSpace G] [NonarchimedeanGroup G] [CompactSpace G]
+    [Group H] [TopologicalSpace H] [ContinuousConstSMul H H]
+    (h : ∀ K : Subgroup H, K.FiniteIndex → IsOpen (K : Set H))
+    (f : H →* TopologicalAbelianization G) : Continuous f := by
+  refine f.continuous_iff_forall_isOpen_ker_comp_topologicalAbelianization.mpr fun χ ↦ ?_
+  -- an open subgroup of the compact group `G^ab` has finite index, hence so does its preimage
+  have : Finite (TopologicalAbelianization G ⧸ (TauCeti.openKerHom.lift χ).ker) :=
+    Subgroup.quotient_finite_of_isOpen _ (TauCeti.openKerHom.isOpen_ker_lift χ)
+  have := (TauCeti.openKerHom.lift χ).ker.finiteIndex_of_finite_quotient
+  rw [← MonoidHom.comap_ker]
+  exact h _ inferInstance

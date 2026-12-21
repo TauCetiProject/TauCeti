@@ -12,6 +12,8 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.NumberTheory.LocalField.PowerSubgroup.Continuous
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
@@ -106,6 +108,9 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
   symbols of units, inverse Frobenius elements symbols of uniformizers.
 * `TauCeti.PadicAlgCl.continuous_geometricArtinMapAt`,
   `TauCeti.PadicAlgCl.denseRange_geometricArtinMapAt`: `Art_A` is continuous with dense image.
+* `TauCeti.PadicAlgCl.continuous_monoidHom_topologicalAbelianization_decompositionSubgroup`: every
+  group homomorphism `K_vˣ →* D_A^ab` is continuous
+  (`TauCeti.continuous_monoidHom_topologicalAbelianization`).
 
 ## Provenance
 
@@ -116,7 +121,8 @@ and Tau Ceti's geometric local Artin map, of `New.artinAt` and
 `New.IsPlaceOver.exists_mem_inertiaGroup_localArtin_eq`, with converses
 `New.IsPlaceOver.exists_localArtin_eq_of_isFrob_pow`,
 `New.IsPlaceOver.exists_localArtin_eq_of_mem_inertiaGroup` and
-`New.IsPlaceOver.exists_localArtin_eq_of_isFrob`, in
+`New.IsPlaceOver.exists_localArtin_eq_of_isFrob`, and the automatic continuity is that of
+`New.continuous_hom_locField_units`, in
 `grh/src/Lib/ClassField/Local/ArtinMap.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The map is transported here along
@@ -381,6 +387,17 @@ theorem continuous_geometricArtinMapAt : Continuous (geometricArtinMapAt K e) :=
 theorem denseRange_geometricArtinMapAt : DenseRange (geometricArtinMapAt K e) :=
   let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
   j.surjective.denseRange.comp (ClassFieldTheory.denseRange_geometricArtinMap Kᵥ) j.continuous
+
+/-- **Automatic continuity at a place.** Every group homomorphism `K_vˣ →* D_A^ab` is continuous.
+-/
+theorem continuous_monoidHom_topologicalAbelianization_decompositionSubgroup
+    (f : (Kᵥ)ˣ →* TopologicalAbelianization
+      (((integerValuationSubring p).comap e).decompositionSubgroup K)) :
+    Continuous f := by
+  -- transport to `G_{K_v}^ab`, the abelianization of a profinite group
+  let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
+  exact j.symm.toHomeomorph.comp_continuous_iff.mp
+    (continuous_monoidHom_topologicalAbelianization (j.symm.toMulEquiv.toMonoidHom.comp f))
 
 open _root_.ValuativeRel in
 /-- **Uniformizers go to inverse Frobenius elements.** For a uniformizer `π` of `K_v`, `Art_A(π)`
