@@ -237,8 +237,22 @@ scoped instance instIsLocalizationAwayRayMonomial {v : N} (e : N →+ ℤ) (he :
 
 variable {v : N}
 
+/-- On the zero cone a monomial retains the underlying lattice character. -/
+theorem faceAffineChartRingMap_bot_single (h : (⊥ : PointedCone ℝ V).IsFaceOf σ)
+    (a : dualSemigroup hi σ) (r : R) :
+    faceAffineChartRingMap R hi h (single a r) = single ⟨a.val, by simp⟩ r := by
+  rw [faceAffineChartRingMap_single]
+  exact congrArg (single · r) (Subtype.ext (AddSubmonoid.coe_inclusion ..))
+
+/-- The ray monomial restricts to its character on the torus. -/
+theorem faceAffineChartRingMap_rayMonomial {v : N} (e : N →+ ℤ) (he : e v = 1) :
+    faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) (rayMonomial R hi e he) =
+      single ⟨e, by simp⟩ (1 : R) := by
+  rw [rayMonomial, faceAffineChartRingMap_single]
+  exact congrArg (single · (1 : R)) (Subtype.ext (rayCharacter_val ..))
+
 /-- The images of opposite torus monomials multiply to one. -/
-theorem bot_monomial_mul_neg {B : Type*} [CommSemiring B] (β : affineChartRing R hi ⊥ →+* B)
+theorem bot_monomial_mul_neg {B : Type*} [Semiring B] (β : affineChartRing R hi ⊥ →+* B)
     (e : N →+ ℤ) :
     β (single ⟨e, by simp⟩ (1 : R)) * β (single ⟨-e, by simp⟩ (1 : R)) = 1 := by
   rw [← map_mul, single_mul_single, one_mul,
@@ -246,29 +260,31 @@ theorem bot_monomial_mul_neg {B : Type*} [CommSemiring B] (β : affineChartRing 
     ← AddMonoidAlgebra.one_def, map_one]
 
 /-- Solve a product equation by multiplying by the opposite torus monomial. -/
-theorem eq_bot_monomial_neg_mul_of_mul_eq {B : Type*} [CommSemiring B]
+theorem eq_bot_monomial_neg_mul_of_mul_eq {B : Type*} [Semiring B]
     (β : affineChartRing R hi ⊥ →+* B) (e : N →+ ℤ) {y b : B}
     (h : β (single ⟨e, by simp⟩ (1 : R)) * y = b) :
     y = β (single ⟨-e, by simp⟩ (1 : R)) * b := by
-  rw [← h, ← mul_assoc, mul_comm _ (β _), bot_monomial_mul_neg R hi β e, one_mul]
+  have hneg := bot_monomial_mul_neg R hi β (-e)
+  simp only [neg_neg] at hneg
+  rw [← h, ← mul_assoc, hneg, one_mul]
 
 /-- Torus ring maps agreeing on scalars and characters vanishing on `v` agree everywhere
 if the images of the opposite splitting monomials multiply to one. -/
 theorem bot_hom_eq_of_common_and_inv
-    {B : Type*} [CommSemiring B] {e : N →+ ℤ} (he : e v = 1)
+    {B : Type*} [Semiring B] {e : N →+ ℤ} (he : e v = 1)
     {β₀ β₁ : affineChartRing R hi ⊥ →+* B}
     (hR : ∀ r : R, β₀ (algebraMap R _ r) = β₁ (algebraMap R _ r))
     (hcommon : ∀ (a₀ : N →+ ℤ), a₀ v = 0 →
       β₀ (single ⟨a₀, by simp⟩ 1) = β₁ (single ⟨a₀, by simp⟩ 1))
     (hinv : β₀ (single ⟨e, by simp⟩ 1) * β₁ (single ⟨-e, by simp⟩ 1) = 1) :
     β₀ = β₁ := by
-  have heq_e : β₁ (single ⟨e, by simp⟩ (1 : R)) = β₀ (single ⟨e, by simp⟩ (1 : R)) :=
-    (IsUnit.of_mul_eq_one_right _ hinv).mul_right_cancel <|
-      (bot_monomial_mul_neg R hi β₁ e).trans hinv.symm
-  have heq_nege : β₀ (single ⟨-e, by simp⟩ (1 : R)) = β₁ (single ⟨-e, by simp⟩ (1 : R)) :=
-    (IsUnit.of_mul_eq_one _ hinv).mul_left_cancel <|
-      (bot_monomial_mul_neg R hi β₀ e).trans hinv.symm
-  refine AddMonoidAlgebra.ringHom_ext (fun r ↦ hR r) (fun a ↦ ?_)
+  have hneg (β : affineChartRing R hi ⊥ →+* B) :
+      β (single ⟨-e, by simp⟩ (1 : R)) * β (single ⟨e, by simp⟩ (1 : R)) = 1 := by
+    simpa only [neg_neg] using bot_monomial_mul_neg R hi β (-e)
+  have heq_e := (left_inv_eq_right_inv hinv (hneg β₁)).symm
+  have heq_nege := left_inv_eq_right_inv (hneg β₀) hinv
+  refine AddMonoidAlgebra.ringHom_ext
+    (fun r ↦ by simpa [AddMonoidAlgebra.coe_algebraMap] using hR r) (fun a ↦ ?_)
   rcases le_total 0 (a.val v) with h | h
   · let k := (a.val v).toNat
     have hsp : single a (1 : R) =
@@ -424,22 +440,15 @@ theorem isPullback_faceAffineChartMap (hτσ : τ.IsFaceOf σ) :
     (AlgebraicGeometry.isPullback_addMonoidAlgebraSpec R S (dualSemigroup hi σ)).flip
   simpa using (AlgebraicGeometry.isPullback_addMonoidAlgebraSpec R S (dualSemigroup hi τ)).flip
 
-/-- The ray monomial restricts to its character on the torus. -/
-theorem faceAffineChartRingMap_rayMonomial {v : N} (e : N →+ ℤ) (he : e v = 1) :
-    faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) (rayMonomial R hi e he) =
-      single ⟨e, by simp⟩ (1 : R) := by
-  rw [rayMonomial, faceAffineChartRingMap_single]
-  exact congrArg (single · (1 : R)) (Subtype.ext (rayCharacter_val ..))
-
 /-- Pullback along a face chart inclusion precomposes with its map of coordinate rings. -/
-theorem specHomRingHom_comp_faceAffineChartMap {σ τ : PointedCone ℝ V}
+@[simp↓] theorem specHomRingHom_comp_faceAffineChartMap {σ τ : PointedCone ℝ V}
     (h : τ.IsFaceOf σ) {P : Scheme.{u}} (f : P ⟶ affineChart R hi τ) :
     (f ≫ faceAffineChartMap R hi h).specHomRingHom =
       f.specHomRingHom.comp (faceAffineChartRingMap R hi h).toRingHom := by
   rw [faceAffineChartMap_def, Scheme.Hom.specHomRingHom_comp_SpecMap]
 
 /-- A map into a face chart restricts functions along the face map before evaluating them. -/
-theorem specHomRingHom_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap
+@[simp↓ 1100] theorem specHomRingHom_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap
     {P : Scheme.{u}} (h : τ.IsFaceOf σ) (β : affineChartRing R hi τ →+* Γ(P, ⊤)) :
       (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β) ≫
         faceAffineChartMap R hi h).specHomRingHom =

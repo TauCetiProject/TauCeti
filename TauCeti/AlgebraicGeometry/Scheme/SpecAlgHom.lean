@@ -188,7 +188,7 @@ theorem specHomRingHom_injective {A : Type u} [CommRing A] {P : Scheme.{u}} :
       CommRingCat.ofHom φ ≫ (Scheme.ΓSpecIso (.of B)).inv ≫ f.appTop
     rw [Scheme.Hom.comp_appTop, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc]
 
-variable {R : Type u} [CommRing R]
+variable {R : Type*} [CommSemiring R]
 
 -- The ring homomorphism simp lemma already proves this specialization.
 theorem specHomRingHom_comp_SpecMap_algHom {A B : Type u} [CommRing A] [CommRing B]

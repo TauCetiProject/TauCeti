@@ -76,7 +76,7 @@ theorem comp_affineChartι_pos_eq_comp_affineChartι_neg
     (fun a₀ ha₀ ↦ by
       have h0 := hβ₀ (single ⟨a₀, (mem_dualSemigroup_rayCone_iff hi v _).mpr (by omega)⟩ 1)
       have h1 := hβ₁ (single ⟨a₀, (mem_dualSemigroup_rayCone_neg_iff hi v _).mpr (by omega)⟩ 1)
-      rw [algebraMap_rayToBot, faceAffineChartRingMap_single] at h0 h1
+      rw [algebraMap_rayToBot, faceAffineChartRingMap_bot_single] at h0 h1
       exact h0.trans ((hcommon a₀ ha₀).trans h1.symm))
     (by
       have h0 := hβ₀ (rayMonomial R hi e he); have h1 := hβ₁ (rayMonomial R hi (v := -v) (-e) he')

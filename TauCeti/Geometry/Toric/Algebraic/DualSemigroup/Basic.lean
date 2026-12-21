@@ -316,7 +316,7 @@ theorem characterProjection_of_nonpos (e : N →+ ℤ) (a : N →+ ℤ) (ha : a 
   rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr ha), neg_smul, ← sub_eq_add_neg]
   exact characterProjection_apply v e a
 
-/-- Project the characters of a cone onto the characters annihilating the ray. -/
+/-- Send characters of `σ` to characters annihilating `v` by `a ↦ a - a(v)e`. -/
 def rayShift (σ : PointedCone ℝ V) (he : e v = 1) :
     dualSemigroup hi σ →+ dualSemigroup hi (rayCone i v) where
   toFun a := ⟨characterProjection v e a.val,

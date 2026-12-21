@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Gluing
+public import TauCeti.Geometry.Toric.Algebraic.BaseChange.OppositeRays
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.RayIdeal
 public import TauCeti.Geometry.Toric.Algebraic.Fan.OppositeRays
@@ -745,7 +746,7 @@ theorem chartS_def :
       (rayMonomial R hi e he) := (rfl)
 
 /-- Defining relation `h_+ · u = x` on the `h`-chart. -/
-theorem binomial_mul_chartU :
+@[simp] theorem binomial_mul_chartU :
     algebraMap (affineChartRing R hi (rayCone i v)) (chartHRing R hi hv m hmv c e he)
         (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) *
       chartU R hi hv m hmv c e he =
@@ -754,7 +755,7 @@ theorem binomial_mul_chartU :
   Subtype.ext (TauCeti.Localization.algebraMap_mul_divBy _ _)
 
 /-- Defining relation `x · s = h_+` on the `x`-chart. -/
-theorem rayMonomial_mul_chartS :
+@[simp] theorem rayMonomial_mul_chartS :
     algebraMap (affineChartRing R hi (rayCone i v)) (chartXRing R hi hv m hmv c e he)
         (rayMonomial R hi e he) *
       chartS R hi hv m hmv c e he =
@@ -796,6 +797,83 @@ theorem comap_centerIdealNeg_specMap {B : Type u} [CommRing B] [Algebra R B]
     Ideal.map_span, Set.image_pair, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     binomial_opposite R hi hv m hmv c]
 
+/-- The two positive charts agree on functions pulled back from the base on their overlap. -/
+theorem chartHX_agree_on_base {P : Scheme.{u}}
+    (p₀ : P ⟶ Spec (.of (chartHRing R hi hv m hmv c e he)))
+    (p₁ : P ⟶ Spec (.of (chartXRing R hi hv m hmv c e he)))
+    (hcond : p₀ ≫ chartH R hi hv m hmv c e he = p₁ ≫ chartX R hi hv m hmv c e he)
+    (x : affineChartRing R hi (rayCone i v)) :
+      p₀.specHomRingHom (algebraMap (affineChartRing R hi (rayCone i v))
+        (chartHRing R hi hv m hmv c e he) x) =
+      p₁.specHomRingHom (algebraMap (affineChartRing R hi (rayCone i v))
+        (chartXRing R hi hv m hmv c e he) x) := by
+    have h := congrArg (· ≫ (centerIdealPos R hi hv m hmv c).blowupToBase) hcond
+    simp only [Category.assoc, chartH_blowupToBase, chartX_blowupToBase] at h
+    rw [← Category.assoc, ← Category.assoc] at h
+    simpa only [Scheme.Hom.specHomRingHom_comp_SpecMap, RingHom.comp_apply] using congrArg
+      (fun g ↦ g.specHomRingHom x)
+      ((cancel_mono ((oppositeRays hi hv).affineChartι R
+        ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)).mp h)
+
 end Atlas
+
+/-- On the overlap of a positive chart with the negative chart, both evaluations factor
+through the torus and agree on scalars and the binomial defining the centre. -/
+theorem pullback_chart_neg_data
+    (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
+    {B : Type u} [CommRing B] [Algebra (affineChartRing R hi (rayCone i v)) B]
+    [Algebra R B] [IsScalarTower R (affineChartRing R hi (rayCone i v)) B]
+    {f : Spec (.of B) ⟶ (centerIdealPos R hi hv m hmv c).blowup}
+    (hf : f ≫ (centerIdealPos R hi hv m hmv c).blowupToBase =
+      Spec.map (CommRingCat.ofHom (algebraMap (affineChartRing R hi (rayCone i v)) B)) ≫
+        (oppositeRays hi hv).affineChartι R ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) :
+    let p₁ := pullback.fst f (chartNeg R hi hv m hmv c)
+    let p₂ := pullback.snd f (chartNeg R hi hv m hmv c)
+    ∃ q : pullback f (chartNeg R hi hv m hmv c) ⟶ affineChart R hi ⊥,
+      (∀ x, p₁.specHomRingHom (algebraMap (affineChartRing R hi (rayCone i v)) B x) =
+        q.specHomRingHom (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) x)) ∧
+      (∀ x, p₂.specHomRingHom x =
+        q.specHomRingHom (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i (-v)) x)) ∧
+      (∀ r : R, p₁.specHomRingHom (algebraMap R B r) =
+        p₂.specHomRingHom (algebraMap R (affineChartRing R hi (rayCone i (-v))) r)) ∧
+      p₁.specHomRingHom (algebraMap _ B
+          (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)) =
+        p₂.specHomRingHom (binomial R hi hv m hmv c
+          ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩) := by
+  let p₁ := pullback.fst f (chartNeg R hi hv m hmv c)
+  let p₂ := pullback.snd f (chartNeg R hi hv m hmv c)
+  have hbase : (p₁ ≫ Spec.map (CommRingCat.ofHom (algebraMap _ B))) ≫
+        (oppositeRays hi hv).affineChartι R ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩ =
+      p₂ ≫ (oppositeRays hi hv).affineChartι R
+        ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩ := by
+    simpa only [Category.assoc, hf, chartNeg_blowupToBase] using
+      congrArg (· ≫ (centerIdealPos R hi hv m hmv c).blowupToBase)
+        (pullback.condition (f := f) (g := chartNeg R hi hv m hmv c))
+  let q := (isPullback_affineChartι_pos_neg R hi hv).lift _ _ hbase
+  have hpos (x : affineChartRing R hi (rayCone i v)) :
+      p₁.specHomRingHom (algebraMap _ B x) =
+        q.specHomRingHom (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) x) := by
+    have h := congrArg (fun g ↦ g.specHomRingHom x)
+      ((isPullback_affineChartι_pos_neg R hi hv).lift_fst _ _ hbase)
+    rw [specHomRingHom_comp_faceAffineChartMap, Scheme.Hom.specHomRingHom_comp_SpecMap] at h
+    exact h.symm
+  have hneg (x : affineChartRing R hi (rayCone i (-v))) :
+      p₂.specHomRingHom x =
+        q.specHomRingHom (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i (-v)) x) := by
+    have h := congrArg (fun g ↦ g.specHomRingHom x)
+      ((isPullback_affineChartι_pos_neg R hi hv).lift_snd _ _ hbase)
+    rw [specHomRingHom_comp_faceAffineChartMap] at h; exact h.symm
+  refine ⟨q, hpos, hneg, ?_, ?_⟩
+  · intro r
+    rw [IsScalarTower.algebraMap_apply R (affineChartRing R hi (rayCone i v)) B,
+      hpos, hneg, AlgHom.commutes, AlgHom.commutes]
+  rw [hpos, hneg,
+    faceAffineChartRingMap_binomial R hi hv m hmv c (τ := ⟨⊥, bot_mem_oppositeRays hi hv⟩)
+      (σ :=
+        ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) (show (⊥ : PointedCone ℝ V) ≤ _ from bot_le),
+    faceAffineChartRingMap_binomial R hi hv m hmv c (τ := ⟨⊥, bot_mem_oppositeRays hi hv⟩)
+      (σ :=
+        ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩)
+        (show (⊥ : PointedCone ℝ V) ≤ _ from bot_le)]
 
 end TauCeti.ElementaryTransformation

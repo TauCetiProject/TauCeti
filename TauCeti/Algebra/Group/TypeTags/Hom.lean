@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Nat.Hom
-public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Algebra.Group.Units.Equiv
 
 /-!
