@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.DiscontinuousCoefficient
 public import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
-import TauCeti.Analysis.Sobolev.Wkp.Classical
-import TauCeti.Analysis.Sobolev.Wkp.Kernel
+import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.DiscontinuousCoefficient
 import TauCeti.Analysis.Sobolev.Wkp.NormRpow
 
 /-!
@@ -71,50 +70,6 @@ namespace TauCeti
 namespace PDE
 
 variable {n : ℕ} {b : ℝ}
-
-/-- Subtract from a radial `W ∈ W^{2,p}(B(0, R))`, equal to `f ‖x‖`, the limit `c` of `f` at `R`.
-The difference vanishes on the sphere, so it lies in `W^{1,p}_0(B(0, R))`; it has the weak Hessian
-of `W`; and it is nonzero if `f` does not take the value `c` on `(0, R)`. -/
-private theorem exists_ne_zero_sub_const_firstOrder_mem_w1p0Submodule (hn : 0 < n)
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {R : ℝ} (hR : 0 < R) {f : ℝ → ℝ} {c : ℝ}
-    (hf : Tendsto f (𝓝[<] R) (𝓝 c)) (hfc : ∀ t, 0 < t → t < R → f t ≠ c)
-    (W : Wkp volume (⟨ball 0 R, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin n))) p 2)
-    (hW : Wkp.value 2 W =ᵐ[volume.restrict (ball 0 R)] fun x => f ‖x‖) :
-    ∃ u : Wkp volume (⟨ball 0 R, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin n))) p 2,
-      u ≠ 0 ∧ Wkp.value 2 u =ᵐ[volume.restrict (ball 0 R)] (fun x => f ‖x‖ - c) ∧
-      Wkp.firstOrder 1 u ∈ w1p0Submodule volume ⟨ball 0 R, isOpen_ball⟩ p ∧
-      Wkp.iteratedGradient 1 u = Wkp.iteratedGradient 1 W := by
-  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rwa [finrank_euclideanSpace_fin])
-  -- `u = W - W₀`, where `W₀` represents the constant `c`.
-  obtain ⟨W₀, hW₀⟩ := Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact (mu := volume)
-    (Omega := (⟨ball 0 R, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin n)))) (p := p) 2
-    isOpen_univ (contDiffOn_const (c := c)) (isCompact_closedBall 0 R) ball_subset_closedBall
-    (subset_univ _)
-  have hval : Wkp.value 2 (W - W₀) =ᵐ[volume.restrict (ball (0 : EuclideanSpace ℝ (Fin n)) R)]
-      fun x => f ‖x‖ - c := by
-    rw [Wkp.value_sub]
-    filter_upwards [Lp.coeFn_sub (Wkp.value 2 W) (Wkp.value 2 W₀), hW, hW₀] with x hx h₁ h₀
-    rw [hx, Pi.sub_apply, h₁, h₀]
-  refine ⟨W - W₀, fun h0 => ?_, hval, ?_, ?_⟩
-  · -- `f ‖x‖ - c` does not vanish on the punctured ball, which has positive measure.
-    rw [h0, ← Wkp.valueL_apply, map_zero] at hval
-    have hfalse : ∀ᵐ _ ∂volume.restrict (ball (0 : EuclideanSpace ℝ (Fin n)) R), False := by
-      filter_upwards [hval, Lp.coeFn_zero ℝ p (volume.restrict (ball 0 R)),
-        ae_restrict_mem measurableSet_ball,
-        ae_restrict_of_ae (volume.ae_ne (0 : EuclideanSpace ℝ (Fin n)))] with x hx hx0 hxb hxne
-      rw [hx0, Pi.zero_apply] at hx
-      exact hfc ‖x‖ (norm_pos_iff.2 hxne) (mem_ball_zero_iff.1 hxb) (sub_eq_zero.1 hx.symm)
-    exact (measure_ball_pos volume (0 : EuclideanSpace ℝ (Fin n)) hR).ne'
-      (Measure.restrict_eq_zero.1 (ae_eq_bot.1 (eventually_false_iff_eq_bot.1 hfalse)))
-  · refine W1p.mem_w1p0Submodule_ball_of_tendsto hp (φ := fun t => f t - c)
-      (by simpa only [sub_self] using hf.sub_const c) ?_
-    rw [Wkp.value_firstOrder]
-    simpa only [sub_zero] using hval
-  · -- The constant has zero Hessian.
-    rw [Wkp.iteratedGradient_sub,
-      Wkp.iteratedGradient_eq_zero_of_ae_eq_mem_polynomialsDegLE (Nat.zero_le 1)
-        (const_mem_polynomialsDegLE (Fin n) 0 c) hW₀, sub_zero]
 
 /-- **Beyond Cordes' threshold the Dirichlet problem is not unique: power solutions.** Let `n ≥ 3`,
 `b > n / (n - 2)` with `b ≠ n - 2`, and `α = (2 + b - n) / (1 + b)`, a nonzero exponent with
