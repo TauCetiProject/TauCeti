@@ -391,13 +391,10 @@ theorem coe_equivKer_symm_apply (hE : IsSpectralProjection u C h E) (x : E.ker) 
 /-- **Uniqueness of spectral projections.** Two spectral projections for the same spectral operator
 `C` are equal, even for different ambient operators or nilpotence bounds. -/
 theorem unique {v E' : M →L[R] M} {k : ℕ} (hE : IsSpectralProjection u C h E)
-    (hE' : IsSpectralProjection v C k E') : E = E' := by
-  have hEn := hE.of_le (Nat.le_max_left h k)
-  have hE'n := hE'.of_le (Nat.le_max_right h k)
-  obtain ⟨w, hw, hw', -⟩ := hE.exists_inverse
-  obtain ⟨w', hw₂, hw₂', -⟩ := hE'.exists_inverse
-  exact hE.isIdempotentElem.eq_of_pow_mul_eq_zero hE'.isIdempotentElem hEn.pow_mul_eq_zero
-    hE'n.pow_mul_eq_zero hw hw' hw₂ hw₂'
+    (hE' : IsSpectralProjection v C k E') : E = E' :=
+  hE.isIdempotentElem.eq_of_pow_mul_eq_zero hE'.isIdempotentElem hE.pow_mul_eq_zero
+    hE'.pow_mul_eq_zero hE.spectral_mul_inverse hE.inverse_mul_spectral
+    hE'.spectral_mul_inverse hE'.inverse_mul_spectral
 
 end IsSpectralProjection
 
@@ -587,7 +584,12 @@ theorem IsSpectralProjection.map {u C E : M →L[R] M} {h : ℕ}
     IsSpectralProjection (φ u) (φ C) h (φ E) :=
   ⟨hE.isIdempotentElem.map φ, hE.commute.map φ, hφ hE.mem_closure_adjoin,
     by simpa only [map_mul, map_pow, map_zero] using congrArg φ hE.pow_mul_eq_zero,
-    φ.exists_mul_eq_one_sub_map rfl hE.exists_inverse hφ⟩
+    ⟨φ hE.inverse,
+      by rw [← map_mul, hE.spectral_mul_inverse, map_sub, map_one],
+      by rw [← map_mul, hE.inverse_mul_spectral, map_sub, map_one],
+      by rw [← map_mul, hE.mul_inverse_eq_zero, map_zero],
+      by rw [← map_mul, hE.inverse_mul_eq_zero, map_zero],
+      hφ hE.inverse_mem_closure_adjoin⟩⟩
 
 /-- The complementary inverse of any spectral projection `hF` whose spectral operator and
 projector match `φ C` and `φ E` under a ring homomorphism `φ` is the image `φ hE.inverse` of the
@@ -596,10 +598,10 @@ theorem IsSpectralProjection.inverse_map {u C E : M →L[R] M} {h : ℕ}
     (hE : IsSpectralProjection u C h E) (φ : (M →L[R] M) →+* (N →L[S] N))
     {u' C' E' : N →L[S] N} {k : ℕ} (hF : IsSpectralProjection u' C' k E')
     (hC : C' = φ C) (hE' : E' = φ E) :
-    hF.inverse = φ hE.inverse := by
-  obtain ⟨hw₁, -, hw₃, -⟩ := φ.map_mul_eq_one_sub_and_mul_eq_zero hC.symm
-    hE.spectral_mul_inverse hE.inverse_mul_spectral hE.mul_inverse_eq_zero hE.inverse_mul_eq_zero
-  exact (hF.eq_inverse (hE' ▸ hw₁) (hE' ▸ hw₃)).symm
+    hF.inverse = φ hE.inverse :=
+  (hF.eq_inverse
+    (by rw [hC, hE', ← map_mul, hE.spectral_mul_inverse, map_sub, map_one])
+    (by rw [hE', ← map_mul, hE.mul_inverse_eq_zero, map_zero])).symm
 
 end Map
 

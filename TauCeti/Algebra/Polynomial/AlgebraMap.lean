@@ -15,7 +15,6 @@ public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.SpectralIdempotent
 
@@ -158,21 +157,15 @@ theorem aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommSemiring R] [Ri
 
 /-- If `e` is a commuting idempotent for `u`, `P(0)` is a unit, and `P(u)` is invertible modulo
 `e`, then `P(u * (1 - e))` is invertible. -/
-theorem isUnit_aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommRing R] [Ring A]
+theorem isUnit_aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommSemiring R] [Ring A]
     [Algebra R A] {u e w : A} {P : R[X]} (he : IsIdempotentElem e) (hue : Commute u e)
     (hP0 : IsUnit (P.coeff 0)) (hw₁ : aeval u P * w = 1 - e) (hw₂ : w * aeval u P = 1 - e) :
     IsUnit (aeval (u * (1 - e)) P) := by
-  have hunit := he.isUnit_add_mul_one_sub hw₁ hw₂
-  have hscale := he.isUnit_one_add_sub_one_smul hP0
-  have hCE : Commute (aeval u P) e := Commute.of_mul_eq_one_sub hw₁ hw₂
-  have hE_mul : e * (aeval u P * (1 - e)) = 0 := by
-    rw [← mul_assoc, ← hCE.eq, mul_assoc]
-    simp [mul_sub, he.eq]
-  have heq : (1 + (P.coeff 0 - 1) • e) * (e + aeval u P * (1 - e)) = aeval (u * (1 - e)) P := by
-    rw [aeval_mul_one_sub_of_isIdempotentElem he hue]
-    simp only [add_mul, one_mul, mul_add, smul_mul_assoc, he.eq, hE_mul, smul_zero, add_zero]
-    module
-  exact heq ▸ hscale.mul hunit
+  obtain ⟨c, hc⟩ := hP0
+  rw [aeval_mul_one_sub_of_isIdempotentElem he hue, add_comm, ← hc, Algebra.smul_def]
+  refine he.isUnit_mul_add_mul_one_sub (v := algebraMap R A ↑c⁻¹ * e) ?_ ?_ hw₁ hw₂
+  · rw [← mul_assoc, ← map_mul, Units.mul_inv, map_one, one_mul]
+  · rw [mul_assoc, ← Algebra.commutes, ← mul_assoc, ← map_mul, Units.inv_mul, map_one, one_mul]
 
 /-- If a monic polynomial `p` over `A` of positive degree divides every polynomial over `A`
 that vanishes at `f : B`, then `A` acts faithfully on `B`: a nonzero constant is not divisible
