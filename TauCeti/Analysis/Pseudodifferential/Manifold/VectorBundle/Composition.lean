@@ -605,6 +605,32 @@ theorem IsSectionClassicalEllipticAt.of_comp_sub_id_mem
   exact ⟨Function.LeftInverse.injective fun u ↦ LinearMap.congr_fun hl u,
     Function.RightInverse.surjective fun u ↦ LinearMap.congr_fun hr u⟩
 
+/-- **Conjugation by an invertible operator of order `0` preserves ellipticity.** Let
+`G : Γ(E) ≃ Γ(F)` be a linear isomorphism such that `G` and `G⁻¹` are classical pseudodifferential
+operators of order `0`, for instance a smooth bundle isomorphism. If `R : Γ(E) → Γ(E)` is elliptic
+of order `m`, then so is its conjugate `G R G⁻¹ : Γ(F) → Γ(F)`. -/
+theorem IsSectionClassicalElliptic.conj
+    {R : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m) (hRe : IsSectionClassicalElliptic m R)
+    (G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (hG : (G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
+      sectionClassicalPseudodifferentialOperators 0)
+    (hG' : (G.symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0) :
+    IsSectionClassicalElliptic m (G.conj R) := by
+  -- `G` and `G⁻¹` are inverse to each other, so both are elliptic of order `0`.
+  have hGe : IsSectionClassicalElliptic 0
+      (G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :=
+    isSectionClassicalElliptic_iff.2 <| IsSectionClassicalEllipticAt.of_comp_sub_id_mem hG' hG
+      (add_zero 0) (by simp [zero_mem]) (by simp [zero_mem])
+  have hG'e : IsSectionClassicalElliptic 0
+      (G.symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :=
+    isSectionClassicalElliptic_iff.2 <| IsSectionClassicalEllipticAt.of_comp_sub_id_mem hG hG'
+      (add_zero 0) (by simp [zero_mem]) (by simp [zero_mem])
+  have h := (hGe.comp hG hR hRe).comp (comp_mem_sectionClassicalPseudodifferentialOperators hG hR)
+    hG' hG'e
+  rwa [zero_add, add_zero] at h
+
 end Inverse
 
 end TauCeti

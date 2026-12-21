@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Intertwining
 public import TauCeti.MeasureTheory.Function.LpSection.WithDensity
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Conj
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
@@ -33,8 +33,8 @@ operator `g P g⁻¹`, characterized by `Q (g u) = g (P u)` on smooth sections, 
 * `U` conjugates the realization `A` of `P` in `L²(E, ν)` to the realization `B` of `Q` in
   `L²(E, μ)`, `U A U⁻¹ = B`, both with domain `H^m(M; E)`
   (`TauCeti.sectionChartSobolevRealization_conj_smulWithDensityEquiv`). It follows from a general
-  intertwining statement for bounded maps acting on smooth sections as multiplication by a smooth
-  function (`TauCeti.intertwines_sectionChartSobolevRealization_of_apply_toLp_eq_smul`).
+  intertwining statement for bounded maps acting on smooth sections as an operator of order `0`
+  (`TauCeti.intertwines_sectionChartSobolevRealization_of_apply_toLp_eq`).
 * So `B` is self-adjoint, has compact resolvent, is nonnegative and injective when `A` is
   (`TauCeti.isSelfAdjoint_sectionChartSobolevRealization_of_eq_withDensity` and the following
   lemmas). For self-adjoint realizations with compact resolvent, `U` carries the Green powers
@@ -88,90 +88,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
   {m : ℝ} {hm : 0 ≤ m}
 
-/-! ### Multiplication operators intertwine realizations -/
-
-section Intertwines
-
-variable {μ₁ μ₂ : Measure M} [IsFiniteMeasure μ₁] [IsFiniteMeasure μ₂]
-  (hμ₁ : HasSmoothPositiveDensity (CoordinateSpace n) μ₁)
-  (hμ₂ : HasSmoothPositiveDensity (CoordinateSpace n) μ₂)
-  (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-  {Y : LpSection ℂ V E 2 μ₁ →L[ℂ] LpSection ℂ V E 2 μ₂}
-
-include hψ hρψ in
-/-- A bounded map `Y : L²(E, μ₁) → L²(E, μ₂)` acting on smooth sections as multiplication by a
-smooth function `f` acts on the image of `H^s(M; E)`, `s ≥ 0`, as the extension of the
-multiplication by `f`. -/
-private theorem comp_sectionChartSobolevToLpSection_eq
-    (hY : ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
-      Y (ContMDiffSection.toLp 2 μ₁ u) = ContMDiffSection.toLp 2 μ₂ (f • u))
-    {s : ℝ} (hs : 0 ≤ s) :
-    Y ∘L sectionChartSobolevToLpSection μ₁ he ψ t ρ hρ b hμ₁ hψ hρψ hs =
-      sectionChartSobolevToLpSection μ₂ he ψ t ρ hρ b hμ₂ hψ hρψ hs ∘L
-        sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (f • LinearMap.id) s s := by
-  have hf := smul_mem_sectionClassicalPseudodifferentialOperators
-    (id_mem_sectionClassicalPseudodifferentialOperators (V := V) (E := E)) f
-  refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    sectionChartSobolevToLpSection_toSectionChartSobolevSpace, hY,
-    sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hf hψ hρψ (by linarith) u,
-    sectionChartSobolevToLpSection_toSectionChartSobolevSpace, LinearMap.smul_apply,
-    LinearMap.id_apply]
-
-/-- **Multiplication operators intertwine realizations.** Let `Y : L²(E, μ₁) → L²(E, μ₂)` be a
-bounded map, between the `L²` spaces of two measures with smooth positive densities, acting on
-smooth sections as multiplication by a complex smooth function `f`. Let `P` and `Q` be classical
-pseudodifferential operators of order `m ≥ 0` on the smooth sections of `E` with
-`Q (f u) = f (P u)`. Then `Y` intertwines the realizations of `P` in `L²(E, μ₁)` and of `Q` in
-`L²(E, μ₂)`, both with domain `H^m(M; E)`: it maps the domain of the first into that of the
-second, and `Y (A x) = B (Y x)` there. -/
-theorem intertwines_sectionChartSobolevRealization_of_apply_toLp_eq_smul
-    (hY : ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
-      Y (ContMDiffSection.toLp 2 μ₁ u) = ContMDiffSection.toLp 2 μ₂ (f • u))
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hPQ : ∀ u, Q (f • u) = f • P u) :
-    (sectionChartSobolevRealization hμ₁ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-      hm).Intertwines
-      (sectionChartSobolevRealization hμ₂ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hm) Y := by
-  have hf := smul_mem_sectionClassicalPseudodifferentialOperators
-    (id_mem_sectionClassicalPseudodifferentialOperators (V := V) (E := E)) f
-  have hm' := comp_sectionChartSobolevToLpSection_eq hμ₁ hμ₂ f hY hm (he := he) (ψ := ψ) (t := t)
-    (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ)
-  have h0 := comp_sectionChartSobolevToLpSection_eq hμ₁ hμ₂ f hY le_rfl (he := he) (ψ := ψ) (t := t)
-    (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ)
-  rw [sectionChartSobolevToLpSection_zero, sectionChartSobolevToLpSection_zero] at h0
-  -- On `H^m(M; E)`, the extensions of `f P` and of `Q f` agree, since `f P = Q f`.
-  have hcomm : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (f • LinearMap.id) 0 0 ∘L
-        sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b P m 0 =
-      sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b Q m 0 ∘L
-        sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (f • LinearMap.id) m m := by
-    rw [sectionChartSobolevExtension_comp_of_mem hP hf hψ hρψ hψ hρψ (by linarith) (by linarith),
-      sectionChartSobolevExtension_comp_of_mem hf hQ hψ hρψ hψ hρψ (by linarith) (by linarith)]
-    congr 1
-    ext u : 1
-    simp [hPQ]
-  have hmem (x : sectionChartSobolevSpace he ψ t ρ hρ b m) :
-      Y (sectionChartSobolevToLpSection μ₁ he ψ t ρ hρ b hμ₁ hψ hρψ hm x) =
-        sectionChartSobolevToLpSection μ₂ he ψ t ρ hρ b hμ₂ hψ hρψ hm
-          (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (f • LinearMap.id) m m x) :=
-    congr($hm' x)
-  refine ⟨fun y ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ₁ he ψ t ρ hρ b hψ hρψ he ψ
-      t ρ hρ b hψ hρψ P hm).1 y.property
-    rw [← hx, hmem]
-    exact sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ₂ he ψ t ρ hρ
-      b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hm _
-  · obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ₁ he ψ t ρ hρ b hψ hρψ he ψ
-      t ρ hρ b hψ hρψ P hm).1 y.property
-    rw [sectionChartSobolevRealization_apply hμ₁ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm hx,
-      sectionChartSobolevRealization_apply hμ₂ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hm
-        (x := sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (f • LinearMap.id) m m x)
-        (by rw [← hmem, hx])]
-    exact congr($h0 _).trans congr(sectionChartSobolevSpaceZeroEquivLpSection μ₂ he ψ t ρ hρ b
-      hμ₂ hψ hρψ ($hcomm x))
-
-end Intertwines
-
 /-! ### Change of density -/
 
 variable {μ ν : Measure M} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
@@ -197,11 +113,14 @@ private theorem intertwines_sectionChartSobolevRealization_smulWithDensityEquiv_
   set g' := ((g⁻¹ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
   -- `P (g⁻¹ u) = g⁻¹ (Q u)`, from `Q (g (g⁻¹ u)) = g (P (g⁻¹ u))`.
-  refine intertwines_sectionChartSobolevRealization_of_apply_toLp_eq_smul hμ hν g' (fun u ↦ ?_) hQ
-    hP fun u ↦ ?_
-  · exact LpSection.smulWithDensityEquiv_symm_toLp g hgν u
+  refine intertwines_sectionChartSobolevRealization_of_apply_toLp_eq hμ hν
+    (smul_mem_sectionClassicalPseudodifferentialOperators
+      id_mem_sectionClassicalPseudodifferentialOperators g') (fun u ↦ ?_) hQ hP fun u ↦ ?_
+  · rw [LinearMap.smul_apply, LinearMap.id_apply]
+    exact LpSection.smulWithDensityEquiv_symm_toLp g hgν u
   · have h := congrArg (g' • ·) (hPQ (g' • u))
     simp only [g', smul_smul, Units.inv_mul, Units.mul_inv, one_smul] at h
+    rw [LinearMap.smul_apply, LinearMap.id_apply, LinearMap.smul_apply, LinearMap.id_apply]
     exact h.symm
 
 /-- **Change of density.** For a unit `g` of the ring of complex smooth functions and the density
@@ -216,8 +135,10 @@ theorem sectionChartSobolevRealization_conj_smulWithDensityEquiv :
           LpSection ℂ V E 2 ν ≃ₗ[ℂ] LpSection ℂ V E 2 μ) =
       sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q hm :=
   (LinearPMap.conj_eq_iff_intertwines _).2
-    ⟨intertwines_sectionChartSobolevRealization_of_apply_toLp_eq_smul hν hμ _
-      (LpSection.smulWithDensityEquiv_toLp g hgν) hP hQ hPQ,
+    ⟨intertwines_sectionChartSobolevRealization_of_apply_toLp_eq hν hμ
+      (smul_mem_sectionClassicalPseudodifferentialOperators
+        (id_mem_sectionClassicalPseudodifferentialOperators (V := V) (E := E)) _)
+      (fun u ↦ LpSection.smulWithDensityEquiv_toLp g hgν u) hP hQ hPQ,
     intertwines_sectionChartSobolevRealization_smulWithDensityEquiv_symm g hgν hP hQ hPQ⟩
 
 /-! ### Transport of self-adjointness, positivity and the spectral powers -/
@@ -294,8 +215,10 @@ theorem smulWithDensityEquiv_comp_negPow_sectionChartSobolevRealization (s : ℝ
           hm).negPow hB h' s ∘L
         ((LpSection.smulWithDensityEquiv (F := V) (E := E) g hgν).toContinuousLinearEquiv :
           LpSection ℂ V E 2 ν →L[ℂ] LpSection ℂ V E 2 μ) := by
-  refine (intertwines_sectionChartSobolevRealization_of_apply_toLp_eq_smul hν hμ _
-    (LpSection.smulWithDensityEquiv_toLp g hgν) hP hQ hPQ).comp_negPow ?_ s
+  refine (intertwines_sectionChartSobolevRealization_of_apply_toLp_eq hν hμ
+    (smul_mem_sectionClassicalPseudodifferentialOperators
+      (id_mem_sectionClassicalPseudodifferentialOperators (V := V) (E := E)) _)
+    (fun u ↦ LpSection.smulWithDensityEquiv_toLp g hgν u) hP hQ hPQ).comp_negPow ?_ s
   rw [LinearPMap.greenOperator_nonneg_iff, LinearPMap.greenOperator_nonneg_iff]
   refine ⟨re_inner_sectionChartSobolevRealization_nonneg_of_eq_withDensity g hgν hP hQ hPQ,
     fun hpos ↦ ?_⟩
