@@ -108,6 +108,13 @@ theorem blockTuple_self (a : M) : blockTuple R M n j (a, a) = Function.const _ a
   ext i
   simp
 
+/-- Pulling back the two entries along the Boolean cut gives their block tuple. -/
+theorem blockTuple_eq_funLeft (a b : M) :
+    blockTuple R M n j (a, b) =
+      LinearMap.funLeft R M (fun i : Fin n ↦ decide (i.val < j)) (fun u ↦ if u then a else b) := by
+  funext i
+  simp [LinearMap.funLeft_apply]
+
 /-- The block tuples are exactly the pullbacks along the Boolean map recording whether a
 coordinate lies before the cut. This includes cuts with an empty block. -/
 theorem range_blockTuple_eq_range_funLeft :
@@ -115,11 +122,11 @@ theorem range_blockTuple_eq_range_funLeft :
       LinearMap.range (LinearMap.funLeft R M (fun i : Fin n ↦ decide (i.val < j))) := by
   apply le_antisymm
   · rintro _ ⟨⟨a, b⟩, rfl⟩
-    refine ⟨fun u ↦ if u then a else b, funext fun i ↦ ?_⟩
-    simp [LinearMap.funLeft_apply]
+    exact ⟨_, (blockTuple_eq_funLeft a b).symm⟩
   · rintro _ ⟨u, rfl⟩
-    refine ⟨(u true, u false), funext fun i ↦ ?_⟩
-    by_cases hi : i.val < j <;> simp [hi, LinearMap.funLeft_apply]
+    refine ⟨(u true, u false), ?_⟩
+    rw [blockTuple_eq_funLeft]
+    exact congrArg _ (funext fun t ↦ by cases t <;> rfl)
 
 open scoped Pointwise in
 /-- A tuple belongs to the block space exactly when it is fixed by every permutation
@@ -128,14 +135,10 @@ the block space, even though it can move other tuples. -/
 theorem mem_range_blockTuple_iff {v : Fin n → M} :
     v ∈ LinearMap.range (blockTuple R M n j) ↔
       ∀ σ ∈ MulAction.stabilizer (Equiv.Perm (Fin n)) {i : Fin n | i.val < j}, v ∘ σ = v := by
-  rw [range_blockTuple_eq_range_funLeft, LinearMap.mem_range_funLeft_iff]
-  constructor
-  · intro hv σ hσ
-    exact funext fun i ↦ hv (decide_eq_decide.mpr (MulAction.mem_stabilizer_set.mp hσ i))
-  · intro hv i k hik
-    have hcut : i.val < j ↔ k.val < j := decide_eq_decide.mp hik
-    have h := hv (Equiv.swap i k) (Equiv.swap_mem_stabilizer.mpr hcut)
-    simpa using congrFun h k
+  rw [range_blockTuple_eq_range_funLeft, LinearMap.mem_range_funLeft_iff_forall_perm]
+  refine forall_congr' fun σ ↦ imp_congr ?_ Iff.rfl
+  rw [funext_iff, MulAction.mem_stabilizer_set]
+  exact forall_congr' fun i ↦ decide_eq_decide
 
 /-- Every constant tuple is a block tuple at every `j`. -/
 theorem range_const_le_range_blockTuple :

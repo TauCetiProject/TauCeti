@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # Tuples in a submodule up to tuples constant on blocks
@@ -79,6 +80,18 @@ theorem mem_range_funLeft_iff (b : ι → κ) {v : ι → M} :
     v ∈ range (funLeft R M b) ↔ v.FactorsThrough b := by
   rw [factorsThrough_iff, mem_range]
   exact ⟨fun ⟨u, hu⟩ ↦ ⟨u, hu.symm⟩, fun ⟨u, hu⟩ ↦ ⟨u, hu.symm⟩⟩
+
+/-- A tuple factors through `b` exactly when every permutation preserving each fibre of `b`
+fixes the tuple. -/
+theorem mem_range_funLeft_iff_forall_perm (b : ι → κ) {v : ι → M} :
+    v ∈ range (funLeft R M b) ↔ ∀ σ : Equiv.Perm ι, b ∘ σ = b → v ∘ σ = v := by
+  classical
+  rw [mem_range_funLeft_iff]
+  constructor
+  · exact fun hv _ hσ ↦ funext fun i ↦ hv (congrFun hσ i)
+  · intro hv i k hik
+    exact TauCeti.comp_swap_eq_self_iff.mp
+      (hv (Equiv.swap i k) (TauCeti.comp_swap_eq_self_iff.mpr hik))
 
 end LinearMap
 

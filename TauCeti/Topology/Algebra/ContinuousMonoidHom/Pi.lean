@@ -98,13 +98,8 @@ theorem continuousAddHomPiEquiv_symm_blockTuple_apply {G : Type*} [CommMonoid G]
         (blockTuple R _ n j (a, c))).val (fun i ↦ Additive.ofMul (t i)) =
       a.val (Additive.ofMul (∏ i with i.val < j, t i)) +
         c.val (Additive.ofMul (∏ i with j ≤ i.val, t i)) := by
-  have h : blockTuple R _ n j (a, c) =
-      LinearMap.funLeft R _ (fun i : Fin n ↦ decide (i.val < j))
-        (fun u ↦ if u then a else c) := by
-    funext i
-    simp [LinearMap.funLeft_apply]
-  rw [h, continuousAddHomPiEquiv_symm_funLeft_apply, continuousAddHomPiEquiv_symm_apply,
-    Fintype.sum_bool]
+  rw [blockTuple_eq_funLeft, continuousAddHomPiEquiv_symm_funLeft_apply,
+    continuousAddHomPiEquiv_symm_apply, Fintype.sum_bool]
   simp [ofMul_prod]
 
 end TauCeti

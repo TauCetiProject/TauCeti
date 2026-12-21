@@ -64,13 +64,13 @@ theorem parabolicAddHom_def (b : ι → κ) :
 
 variable {G R M}
 
-/-- Reindexing by a map preserving every block preserves the parabolic character space.
-In particular this applies to the Weyl group of the Levi. -/
-theorem funLeft_mem_parabolicAddHom {b : ι → κ} {f : ι → ι} (hf : b ∘ f = b)
+/-- Reindexing by `f` carries parabolic characters for `b` to those for `b ∘ f`.
+In particular the Weyl group of the Levi preserves the parabolic character space. -/
+theorem funLeft_mem_parabolicAddHom {ι' : Type*} {b : ι → κ} (f : ι' → ι)
     {ψ : ι → continuousAddHom (Additive G) R M} (hψ : ψ ∈ parabolicAddHom G R M b) :
-    LinearMap.funLeft R _ f ψ ∈ parabolicAddHom G R M b := by
+    LinearMap.funLeft R _ f ψ ∈ parabolicAddHom G R M (b ∘ f) := by
   rw [parabolicAddHom_def] at hψ ⊢
-  simpa only [hf] using Submodule.funLeft_mem_pi_sup_range_funLeft _ b f hψ
+  exact Submodule.funLeft_mem_pi_sup_range_funLeft _ b f hψ
 
 /-- The character directions `H_j` are contained in the parabolic space for the two blocks
 before and from `j`, including the boundary cases when one block is empty. -/
