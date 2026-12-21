@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Sites.Descent.Precoverage
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Pseudofunctor
 public import TauCeti.CategoryTheory.Sites.Precoverage
+public import TauCeti.CategoryTheory.Sites.CofinalSmallCovers
+public import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # The stackification of a prestack is a stack
@@ -507,6 +509,16 @@ theorem isStack_stackification
     obtain ⟨ι, X, f, hf, hle⟩ := hJ R hR
     exact ((isStackFor_ofArrows_stackification J F f hf).of_le _ hf
       fun Y g hg ↦ hle _ ⟨_, 𝟙 _, g, hg, Category.id_comp _⟩).essSurj
+
+/-- A site with cofinal small covers has a stackification in the corresponding universe. -/
+instance isStack_stackification_of_hasCofinalSmallCovers [J.HasCofinalSmallCovers.{w}] :
+    (stackification.{w} J F).IsStack J := by
+  apply isStack_stackification
+  intro U R hR
+  obtain ⟨ι, Y, f, h⟩ := GrothendieckTopology.HasCofinalSmallCovers.exists_ofArrows_mem.{w}
+    (J := J) U
+  exact ⟨{ i // R (f i) }, fun i ↦ Y i, fun i ↦ f i, h R hR,
+    Sieve.ofArrows_le_iff.2 fun i ↦ i.property⟩
 
 end TauCeti.Stack
 
