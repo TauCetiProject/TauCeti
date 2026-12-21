@@ -29,7 +29,8 @@ the local density of a form modulo `Q` counts zeros. This file defines the finit
 
 * membership is unimodularity (`FormDensity.mem_primitiveVectors`), and modulo `Q` it is the
   condition `gcd(Q, b₀, …, bₙ) = 1` on integer lifts
-  (`FormDensity.mem_primitiveVectors_zmod_iff_gcd`);
+  (`FormDensity.mem_primitiveVectors_zmod_iff_gcd`), and modulo `p ^ r` it only depends on the
+  residues modulo `p` (`FormDensity.mem_primitiveVectors_of_natCast_pow_dvd_sub`);
 * by the Chinese remainder theorem the count is multiplicative in coprime moduli
   (`FormDensity.card_primitiveVectors_zmod_mul`);
 * modulo a positive prime power there are `p ^ (r m) - p ^ ((r - 1) m)` primitive vectors of length
@@ -102,6 +103,27 @@ theorem mem_primitiveVectors_zmod_iff_gcd {Q : ℕ} [NeZero Q] {b : ι → ℤ} 
       rw [Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by push_cast; ring
     linear_combination hsum + hQ
+
+/-- **Primitivity is a congruence condition modulo `p`.** A residue vector congruent modulo
+`p ^ k`, for `k ≠ 0`, to a primitive vector modulo `p ^ r` is primitive: the two differ by a vector
+with nilpotent coordinates. -/
+theorem mem_primitiveVectors_of_natCast_pow_dvd_sub {p r k : ℕ} [NeZero p] (hk : k ≠ 0)
+    {x b : ι → ZMod (p ^ r)} (hx : x ∈ primitiveVectors ι (ZMod (p ^ r)))
+    (hb : ∀ i, (p : ZMod (p ^ r)) ^ k ∣ b i - x i) : b ∈ primitiveVectors ι (ZMod (p ^ r)) := by
+  rw [mem_primitiveVectors] at hx ⊢
+  obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp hx
+  choose c hc using hb
+  have hbx : b = x + (p : ZMod (p ^ r)) ^ k • c := funext fun i ↦ by
+    simp [← hc i]
+  -- `f b = 1 + p ^ k f(c)` is a unit, since `p ^ k` is nilpotent modulo `p ^ r`.
+  have hnil : IsNilpotent ((p : ZMod (p ^ r)) ^ k * f c) :=
+    ⟨r, by rw [mul_pow, ← pow_mul, ZMod.natCast_pow_eq_zero_of_le p
+      (Nat.le_mul_of_pos_left r (Nat.pos_of_ne_zero hk)), zero_mul]⟩
+  have hu : IsUnit (f b) := by
+    rw [hbx, map_add, map_smul, hf, smul_eq_mul]
+    exact hnil.isUnit_one_add
+  exact Module.isUnimodular_of_apply_eq_one
+    (f := (LinearMap.mulRight _ (↑hu.unit⁻¹ : ZMod (p ^ r))).comp f) (by simp)
 
 /-- The number of primitive vectors is the number of unimodular vectors. -/
 theorem card_primitiveVectors :

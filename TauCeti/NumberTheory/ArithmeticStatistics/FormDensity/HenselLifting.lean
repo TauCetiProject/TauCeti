@@ -50,7 +50,11 @@ valuation of its gradient, leaves that valuation unchanged
 modulo `p ^ (e + 1)` has gradient valuation `e` again, so `R_e(p ^ M, A; p ^ (e + 1))` with centre
 `x` is the set of all solutions of `F ≡ A` congruent to `x` modulo `p ^ (e + 1)`
 (`FormDensity.mem_gradientValuationSolutions_iff_of_dvd_of_not_dvd`), and their number divided by
-`p ^ (M (s - 1))` is the same at every level `M ≥ 2e + 1`.
+`p ^ (M (s - 1))` is the same at every level `M ≥ 2e + 1`. Up to level `2e + 1` every residue
+congruent to a zero `x` modulo `p ^ (e + 1)` is again a zero, so for a zero `x` of `F` modulo
+`p ^ M` with `e < M` there are at least `p ^ ((M - e - 1)(s - 1))` such solutions
+(`FormDensity.pow_le_pow_mul_card_gradientValuationSolutions`). This is the count behind the lower
+bound for local densities of forms on a gradient stratum.
 
 ## References
 
@@ -345,18 +349,12 @@ theorem mem_gradientValuationSolutions_iff_of_dvd_of_not_dvd [NeZero p] {F : MvP
     b ∈ gradientValuationSolutions p M F A e x (e + 1) ↔
       (∀ i, (p : ZMod (p ^ M)) ^ (e + 1) ∣ b i - x i) ∧ aeval b F = A := by
   set X : σ → ZMod (p ^ M) := fun j ↦ (x j : ZMod (p ^ M))
-  have hint {k : ℕ} (hk : k ≤ M) (z : ℤ) :
-      (p : ZMod (p ^ M)) ^ k ∣ (z : ZMod (p ^ M)) ↔ (p : ℤ) ^ k ∣ z := by
-    simpa only [Nat.cast_pow] using ZMod.natCast_dvd_intCast_iff (pow_dvd_pow p hk) z
   -- The gradient at the residue of `x` has capped valuation exactly `e`.
   have hx : ZMod.cappedValuation (fun i ↦ aeval X (pderiv i F)) = e := by
-    have hX : X = Int.castRingHom (ZMod (p ^ M)) ∘ x := by
-      funext j
-      simp [X]
-    have heval (i : σ) : aeval X (pderiv i F) = (eval x (pderiv i F) : ZMod (p ^ M)) := by
-      rw [hX, aeval_ringHom_comp, aeval_eq_eval, eq_intCast]
-    simp only [heval, ZMod.cappedValuation_eq_iff_natCast_pow_dvd_of_lt _ he, hint he.le,
-      hint (Nat.succ_le_of_lt he)]
+    simp only [X, aeval_intCast_eq_intCast_eval,
+      ZMod.cappedValuation_eq_iff_natCast_pow_dvd_of_lt _ he,
+      ZMod.natCast_pow_dvd_intCast_iff he.le,
+      ZMod.natCast_pow_dvd_intCast_iff (Nat.succ_le_of_lt he)]
     exact ⟨hdvd, hndvd⟩
   rw [mem_gradientValuationSolutions]
   constructor
@@ -366,5 +364,105 @@ theorem mem_gradientValuationSolutions_iff_of_dvd_of_not_dvd [NeZero p] {F : MvP
     refine ⟨hF, ?_, hb⟩
     -- Moving from `x` to `b` is a multiple of `p ^ (e + 1)`, beyond the gradient valuation `e`.
     rw [cappedValuation_aeval_pderiv_eq_of_dvd_sub (hx.trans_lt e.lt_succ_self) hb, hx]
+
+open scoped Classical in
+/-- The residues modulo `p ^ M` congruent to a given vector `y` modulo `p ^ k`, for `k ≤ M`, number
+`p ^ ((M - k) #σ)`. -/
+private theorem card_filter_forall_natCast_pow_dvd_sub [NeZero p] {M k : ℕ}
+    (hk : k ≤ M) (y : σ → ZMod (p ^ M)) :
+    #{b : σ → ZMod (p ^ M) | ∀ i, (p : ZMod (p ^ M)) ^ k ∣ b i - y i} =
+      p ^ ((M - k) * Fintype.card σ) := by
+  have h : p ^ (M - k) * p ^ k = p ^ M := by rw [← pow_add, Nat.sub_add_cancel hk]
+  have hcard := ZMod.card_filter_castHom_comp_mem (ι := σ) (p ^ k) h
+    {ZMod.castHom (Dvd.intro_left _ h) (ZMod (p ^ k)) ∘ y}
+  rw [card_singleton, mul_one, ← pow_mul] at hcard
+  rw [← hcard]
+  congr 1
+  ext b
+  simp only [mem_filter, mem_univ, true_and, mem_singleton, funext_iff, Function.comp_apply]
+  refine forall_congr' fun i ↦ ?_
+  rw [← sub_eq_zero, ← map_sub, ← RingHom.mem_ker, ZMod.ker_castHom_eq_span,
+    Ideal.mem_span_singleton, Nat.cast_pow]
+
+open scoped Classical in
+/-- Up to level `2e + 1`, every residue congruent modulo `p ^ (e + 1)` to an integral zero `x` of
+`F` modulo `p ^ M`, whose gradient has `p`-adic valuation exactly `e`, is again a zero of `F`: the
+linear term of the Taylor expansion is divisible by `p ^ (2e + 1)`. -/
+private theorem gradientValuationSolutions_eq_filter_of_le_two_mul_add_one [NeZero p]
+    {F : MvPolynomial σ ℤ} {x : σ → ℤ} {e M : ℕ} (he : e < M) (hM : M ≤ 2 * e + 1)
+    (hdvd : ∀ i, (p : ℤ) ^ e ∣ eval x (pderiv i F))
+    (hndvd : ∃ i, ¬ (p : ℤ) ^ (e + 1) ∣ eval x (pderiv i F)) (hF : (p : ℤ) ^ M ∣ eval x F) :
+    gradientValuationSolutions p M F 0 e x (e + 1) =
+      ({b : σ → ZMod (p ^ M) | ∀ i, (p : ZMod (p ^ M)) ^ (e + 1) ∣ b i - x i} :
+        Finset (σ → ZMod (p ^ M))) := by
+  ext b
+  rw [mem_gradientValuationSolutions_iff_of_dvd_of_not_dvd he hdvd hndvd, mem_filter]
+  simp only [mem_univ, true_and, and_iff_left_iff_imp]
+  intro hb
+  choose u hu using hb
+  set X : σ → ZMod (p ^ M) := fun j ↦ (x j : ZMod (p ^ M))
+  have hbX : b = X + (p : ZMod (p ^ M)) ^ (e + 1) • u := by
+    funext i
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, X, ← hu i, add_sub_cancel]
+  have hsq : ((p : ZMod (p ^ M)) ^ (e + 1)) ^ 2 = 0 := by
+    rw [← pow_mul, ZMod.natCast_pow_eq_zero_of_le p (by omega)]
+  -- The linear term is divisible by `p ^ (e + 1) * p ^ e`, which vanishes modulo `p ^ M`.
+  obtain ⟨w, hw⟩ : (p : ZMod (p ^ M)) ^ e ∣ ∑ i, aeval X (pderiv i F) * u i :=
+    dvd_sum fun i _ ↦ dvd_mul_of_dvd_left (by
+      rw [aeval_intCast_eq_intCast_eval, ZMod.natCast_pow_dvd_intCast_iff he.le]
+      exact hdvd i) _
+  have hX : aeval X F = 0 := by
+    rw [aeval_intCast_eq_intCast_eval, ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_pow]
+    exact hF
+  rw [hbX, aeval_add_smul_of_sq_eq_zero F hsq, hX, hw, ← mul_assoc, ← pow_add,
+    ZMod.natCast_pow_eq_zero_of_le p (by omega), zero_mul, zero_add, Int.cast_zero]
+
+/-- **Solutions near a zero of exact gradient valuation.** Let `p` be prime and `x ∈ ℤ^σ` a zero of
+`F` modulo `p ^ M` such that `p ^ e` divides every partial derivative `∂F/∂tᵢ(x)` but `p ^ (e + 1)`
+does not divide one of them, with `e < M`. Then the solutions of `F ≡ 0 mod p ^ M` congruent to `x`
+modulo `p ^ (e + 1)` number at least `p ^ ((M - e - 1)(#σ - 1))`, in the form
+`p ^ (M (#σ - 1)) ≤ p ^ ((e + 1)(#σ - 1)) · #R_e(p ^ M, 0; p ^ (e + 1))`.
+
+Up to level `2e + 1` all residues congruent to `x` modulo `p ^ (e + 1)` are solutions; beyond it
+the normalized count is constant by `FormDensity.pow_mul_card_gradientValuationSolutions_add`. -/
+theorem pow_le_pow_mul_card_gradientValuationSolutions [hp : Fact p.Prime] {F : MvPolynomial σ ℤ}
+    {x : σ → ℤ} {e M : ℕ} (he : e < M) (hdvd : ∀ i, (p : ℤ) ^ e ∣ eval x (pderiv i F))
+    (hndvd : ∃ i, ¬ (p : ℤ) ^ (e + 1) ∣ eval x (pderiv i F)) (hF : (p : ℤ) ^ M ∣ eval x F) :
+    p ^ (M * (Fintype.card σ - 1)) ≤
+      p ^ ((e + 1) * (Fintype.card σ - 1)) * #(gradientValuationSolutions p M F 0 e x (e + 1)) := by
+  classical
+  have hp0 : 0 < p := hp.out.pos
+  have : Nonempty σ := ⟨hndvd.choose⟩
+  obtain ⟨s, hs⟩ : ∃ s, Fintype.card σ = s + 1 := Nat.exists_eq_succ_of_ne_zero Fintype.card_ne_zero
+  rw [hs, Nat.add_sub_cancel]
+  -- Up to level `2e + 1`, the solutions are all residues congruent to `x` modulo `p ^ (e + 1)`.
+  have base {M' : ℕ} (he' : e < M') (hM' : M' ≤ 2 * e + 1) (hF' : (p : ℤ) ^ M' ∣ eval x F) :
+      p ^ (M' * s) ≤ p ^ ((e + 1) * s) * #(gradientValuationSolutions p M' F 0 e x (e + 1)) := by
+    rw [gradientValuationSolutions_eq_filter_of_le_two_mul_add_one he' hM' hdvd hndvd hF',
+      card_filter_forall_natCast_pow_dvd_sub he', hs, ← pow_add]
+    refine Nat.pow_le_pow_right hp0 ?_
+    obtain ⟨t, rfl⟩ : ∃ t, M' = e + 1 + t := ⟨M' - (e + 1), by omega⟩
+    rw [Nat.add_sub_cancel_left]
+    nlinarith
+  rcases le_or_gt M (2 * e + 1) with hM | hM
+  · exact base he hM hF
+  -- Beyond level `2e + 1`, lift the count from level `2e + 1` by Hensel's lemma.
+  obtain ⟨j, rfl⟩ : ∃ j, M = 2 * e + 1 + j := ⟨M - (2 * e + 1), by omega⟩
+  have hH := pow_mul_card_gradientValuationSolutions_add (p := p) (δ := e) (ℓ := e + 1)
+    (m := 2 * e + 1) F 0 x (by omega) (by omega) j
+  have hb := base (M' := 2 * e + 1) (by omega) le_rfl
+    ((pow_dvd_pow _ (Nat.le_add_right _ j)).trans hF)
+  rw [hs] at hH
+  refine Nat.le_of_mul_le_mul_left ?_ (pow_pos hp0 j)
+  calc p ^ j * p ^ ((2 * e + 1 + j) * s)
+      = p ^ (j * (s + 1)) * p ^ ((2 * e + 1) * s) := by
+        rw [← pow_add, ← pow_add]
+        ring_nf
+    _ ≤ p ^ (j * (s + 1)) * (p ^ ((e + 1) * s) *
+          #(gradientValuationSolutions p (2 * e + 1) F 0 e x (e + 1))) :=
+        Nat.mul_le_mul_left _ hb
+    _ = p ^ j * (p ^ ((e + 1) * s) *
+          #(gradientValuationSolutions p (2 * e + 1 + j) F 0 e x (e + 1))) := by
+        rw [mul_left_comm (p ^ j), hH, mul_left_comm]
 
 end TauCeti.FormDensity
