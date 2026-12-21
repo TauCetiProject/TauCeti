@@ -326,16 +326,21 @@ private theorem contraction_compat_01 :
     specHomRingHom_algebraMap_eq_of_comp_chartH_eq_comp_chartX R hi hv m hmv c e he p₀ p₁ hcond
   rw [contractionPiece_zero, contractionPiece_one]
   refine comp_SpecMap_comp_affineChartι_pos_eq_comp_SpecMap_comp_affineChartι_neg
-    R hi hv e he p₀ p₁ _ _ (fun r ↦ by
+    R hi hv e he p₀ p₁
+    (contractionChartHAlgHom R hi hv m hmv c e he).toRingHom
+    (contractionChartXAlgHom R hi hv m hmv c e he).toRingHom (fun r ↦ by
+      simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
       rw [AlgHom.commutes, AlgHom.commutes,
         IsScalarTower.algebraMap_apply R (affineChartRing R hi (rayCone i v))
           (chartHRing ..), IsScalarTower.algebraMap_apply R (affineChartRing R hi (rayCone i v))
           (chartXRing ..)]
       exact hbase (algebraMap R _ r)) (fun a₀ ha₀ ↦ by
+      simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
       rw [contractionChartHAlgHom_single, contractionChartXAlgHom_single,
         one_smul, one_smul, rayProjection_rayCone_of_eq_zero hi he ha₀,
         rayProjection_rayCone_neg_of_eq_zero hi he ha₀]
       simp only [ha₀, neg_zero, Int.toNat_zero, pow_zero, mul_one]; exact hbase _) (by
+      simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
       rw [contractionChartHAlgHom_rayMonomial, contractionChartXAlgHom_rayMonomial_neg]
       rw [chartU_def, chartS_def]
       exact mul_divBy_eq_one_of_comp_affineBlowupι_eq _ _ _ _ p₀ p₁ hproj)
@@ -353,17 +358,23 @@ private theorem contraction_compat_02 :
   rw [overlap.binomial_apply, faceAffineChartRingMap_rayMonomial] at hhu
   rw [contractionPiece_zero, contractionPiece_two]
   refine comp_SpecMap_comp_affineChartι_pos_eq_comp_SpecMap_comp_affineChartι_neg
-    R hi hv e he p₀ p₂ _ _
-    (fun r ↦ by rw [AlgHom.commutes, AlgHom.commutes, overlap.algebraMap_apply r])
+    R hi hv e he p₀ p₂
+    (contractionChartHAlgHom R hi hv m hmv c e he).toRingHom
+    (contractionChartNegAlgHom R hi hv m hmv c).toRingHom
+    (fun r ↦ by
+      simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+      rw [AlgHom.commutes, AlgHom.commutes, overlap.algebraMap_apply r])
     (fun a₀ ha₀ ↦ by
       have hpos := rayProjection_rayCone_of_eq_zero hi he
         (a := ⟨a₀, (mem_dualSemigroup_rayCone_iff hi v _).mpr (by omega)⟩) ha₀
+      simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
       rw [contractionChartHAlgHom_single, contractionChartNegAlgHom_single, one_smul, one_smul,
         hpos]
       simp only [ha₀, neg_zero, Int.toNat_zero, pow_zero, mul_one]
       rw [overlap.positive_apply, overlap.negative_apply, faceAffineChartRingMap_bot_single,
         faceAffineChartRingMap_bot_single])
     (by
+      simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
       rw [contractionChartHAlgHom_rayMonomial, contractionChartNegAlgHom_rayMonomial_neg
           R hi hv m hmv c e he,
         map_mul, overlap.negative_apply,

@@ -92,10 +92,10 @@ theorem comp_affineChartι_pos_eq_comp_affineChartι_neg
 /-- The opposite-ray gluing criterion after precomposing maps of affine charts. -/
 theorem comp_SpecMap_comp_affineChartι_pos_eq_comp_SpecMap_comp_affineChartι_neg
     (e : N →+ ℤ) (he : e v = 1)
-    {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] {P : Scheme.{u}}
+    {A B : Type u} [CommRing A] [CommRing B] {P : Scheme.{u}}
     (p₀ : P ⟶ Spec (.of A)) (p₁ : P ⟶ Spec (.of B))
-    (φ₀ : affineChartRing R hi (rayCone i v) →ₐ[R] A)
-    (φ₁ : affineChartRing R hi (rayCone i (-v)) →ₐ[R] B)
+    (φ₀ : affineChartRing R hi (rayCone i v) →+* A)
+    (φ₁ : affineChartRing R hi (rayCone i (-v)) →+* B)
     (hR : ∀ r : R, p₀.specHomRingHom (φ₀ (algebraMap R _ r)) =
       p₁.specHomRingHom (φ₁ (algebraMap R _ r)))
     (hcommon : ∀ (a₀ : N →+ ℤ) (ha₀ : a₀ v = 0),
@@ -104,20 +104,17 @@ theorem comp_SpecMap_comp_affineChartι_pos_eq_comp_SpecMap_comp_affineChartι_n
         (φ₁ (single ⟨a₀, (mem_dualSemigroup_rayCone_neg_iff hi v _).mpr ha₀.le⟩ 1)))
     (hinv : p₀.specHomRingHom (φ₀ (rayMonomial R hi e he)) *
       p₁.specHomRingHom (φ₁ (rayMonomial R hi (v := -v) (-e) (by simp [he]))) = 1) :
-    p₀ ≫ Spec.map (CommRingCat.ofHom φ₀.toRingHom) ≫
+    p₀ ≫ Spec.map (CommRingCat.ofHom φ₀) ≫
         (oppositeRays hi hv).affineChartι R ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩ =
-      p₁ ≫ Spec.map (CommRingCat.ofHom φ₁.toRingHom) ≫
+      p₁ ≫ Spec.map (CommRingCat.ofHom φ₁) ≫
         (oppositeRays hi hv).affineChartι R
           ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩ := by
   rw [← Category.assoc, ← Category.assoc]
   refine comp_affineChartι_pos_eq_comp_affineChartι_neg R hi hv he _ _ ?_ ?_ ?_
   · intro r
-    simpa only [Scheme.Hom.comp_SpecMap_specHomRingHom, RingHom.comp_apply,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hR r
+    simpa only [Scheme.Hom.comp_SpecMap_specHomRingHom, RingHom.comp_apply] using hR r
   · intro a₀ ha₀
-    simpa only [Scheme.Hom.comp_SpecMap_specHomRingHom, RingHom.comp_apply,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hcommon a₀ ha₀
-  · simpa only [Scheme.Hom.comp_SpecMap_specHomRingHom, RingHom.comp_apply,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hinv
+    simpa only [Scheme.Hom.comp_SpecMap_specHomRingHom, RingHom.comp_apply] using hcommon a₀ ha₀
+  · simpa only [Scheme.Hom.comp_SpecMap_specHomRingHom, RingHom.comp_apply] using hinv
 
 end TauCeti.Toric.Fan
