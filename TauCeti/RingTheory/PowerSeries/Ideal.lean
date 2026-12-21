@@ -167,20 +167,48 @@ theorem _root_.Polynomial.map_mk_span_X_eq_X_pow_iff {S : Type*} [CommRing S]
       (quotientSpanXAlgEquiv S S).injective).eq_iff,
     Polynomial.map_pow, Polynomial.map_X]
 
+section Coinvariants
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+/-- The identity on coinvariants is semilinear for the identification of the coefficients
+with the power series ring modulo `X`. -/
+noncomputable def quotSMulTopXSemilinearEquiv (R M : Type*) [CommRing R] [AddCommGroup M]
+    [Module R⟦X⟧ M] [Module R M] [IsScalarTower R R⟦X⟧ M] :
+    let Q := R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)}
+    let e := (quotientSpanXAlgEquiv R R).symm.toRingEquiv
+    QuotSMulTop (X : R⟦X⟧) M ≃ₛₗ[(e : R →+* Q)] QuotSMulTop (X : R⟦X⟧) M := by
+  intro Q e
+  refine { AddEquiv.refl _ with map_smul' := fun a m ↦ ?_ }
+  -- The underlying map is `AddEquiv.refl`, so both applications reduce to the identity.
+  change a • m = e.toRingHom a • m
+  rw [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv (quotientSpanXAlgEquiv R R).symm,
+    quotientSpanXAlgEquiv_symm_apply]
+  rw [Module.IsTorsionBy.mk_smul (Module.isTorsionBy_quotient_element_smul M (X : R⟦X⟧)),
+    ← algebraMap_eq, algebraMap_smul]
+
+variable {S M : Type*} [CommRing S] [AddCommGroup M] [Module S⟦X⟧ M] [Module S M]
+  [IsScalarTower S S⟦X⟧ M]
+
+@[simp]
+theorem quotSMulTopXSemilinearEquiv_apply (m : QuotSMulTop (X : S⟦X⟧) M) :
+    quotSMulTopXSemilinearEquiv S M m = m := (rfl)
+
+@[simp]
+theorem quotSMulTopXSemilinearEquiv_symm_apply (m : QuotSMulTop (X : S⟦X⟧) M) :
+    (quotSMulTopXSemilinearEquiv S M).symm m = m := (rfl)
+
 /-- Through `S⟦X⟧ ⧸ (X) ≃ S`, the `S`-rank of `M ⧸ X M` is its rank over `S⟦X⟧ ⧸ (X)`. -/
-theorem rank_quotSMulTop_X_eq_rank_quotient {S M : Type*} [CommRing S] [AddCommGroup M]
-    [Module S⟦X⟧ M] [Module S M] [IsScalarTower S S⟦X⟧ M] :
+theorem rank_quotSMulTop_X_eq_rank_quotient :
     Module.rank S (QuotSMulTop (X : S⟦X⟧) M) =
       Module.rank (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)})
         (M ⧸ Ideal.span {(X : S⟦X⟧)} • (⊤ : Submodule S⟦X⟧ M)) := by
   rw [(QuotSMulTop.quotSpanSingletonSMulTopEquiv (X : S⟦X⟧) M).rank_eq]
-  refine rank_eq_of_equiv_equiv (quotientSpanXAlgEquiv S S).symm (.refl _)
-    (quotientSpanXAlgEquiv S S).symm.bijective fun a m ↦ ?_
-  induction m using Submodule.Quotient.induction_on with
-  | H m =>
-    rw [quotientSpanXAlgEquiv_symm_apply, AddEquiv.refl_apply, AddEquiv.refl_apply,
-      QuotSMulTop.mk_smul_mk, ← Submodule.Quotient.mk_smul, ← algebraMap_smul S⟦X⟧ a m,
-      algebraMap_eq]
+  let e := (quotientSpanXAlgEquiv S S).symm.toRingEquiv
+  let E := quotSMulTopXSemilinearEquiv S M
+  exact rank_eq_of_equiv_equiv e E.toAddEquiv e.bijective E.map_smulₛₗ
+
+end Coinvariants
 
 /-- Over a nontrivial noetherian ring `R`, the ideal `(X)` of `R⟦X⟧` has height one. -/
 theorem height_span_X [CommRing R] [Nontrivial R] [IsNoetherianRing R] :
@@ -189,6 +217,11 @@ theorem height_span_X [CommRing R] [Nontrivial R] [IsNoetherianRing R] :
   Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
     (mem_nonZeroDivisors_iff_left.mpr fun _ h ↦ X_mul_cancel (h.trans (mul_zero X).symm))
     fun h ↦ by simpa using isUnit_constantCoeff _ h
+
+/-- Reduction modulo `X` makes the power series ring finite over its coefficients. -/
+instance finite_quotient_span_X (R : Type*) [CommRing R] :
+    Module.Finite R (R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)}) :=
+  Module.Finite.equiv (quotientSpanXAlgEquiv R R).symm.toLinearEquiv
 
 section CharP
 
