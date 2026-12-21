@@ -175,64 +175,6 @@ lemma toStackificationOfPseudofunctorCompLiftIso_inv_as_app_toNatTrans_app (ψ :
   rw [toPrestackificationCompLiftIso_inv_as_app_toNatTrans_app]
   exact (Category.comp_id _).trans (Category.id_comp _)
 
-section Modifications
-
-variable {ψ φ χ : F ⟶ G}
-
-/-- Extend a modification between strong transformations to their canonical lifts. -/
-def stackificationOfPseudofunctorLiftMap (α : ψ ⟶ φ) :
-    stackificationOfPseudofunctorLift.{w, v', u'} J ψ ⟶
-      stackificationOfPseudofunctorLift.{w, v', u'} J φ :=
-  (precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)).preimage
-    ((toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom ≫ α ≫
-      (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J φ).inv)
-
-/-- The restriction isomorphisms are natural in modifications of strong transformations. -/
-@[reassoc (attr := simp)]
-lemma toStackificationOfPseudofunctorCompLiftIso_hom_naturality (α : ψ ⟶ φ) :
-    (toStackificationOfPseudofunctor.{w, v', u'} J F ◁
-      stackificationOfPseudofunctorLiftMap.{w, v', u'} J α) ≫
-        (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J φ).hom =
-      (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom ≫ α := by
-  rw [← Iso.eq_comp_inv, Category.assoc, ← precomp_map, stackificationOfPseudofunctorLiftMap,
-    Functor.map_preimage]
-  -- On objects, precomposition by the unit is definitionally composition with it.
-  rfl
-
-/-- The canonical extension preserves identity modifications. -/
-@[simp]
-lemma stackificationOfPseudofunctorLiftMap_id (ψ : F ⟶ G) :
-    stackificationOfPseudofunctorLiftMap.{w, v', u'} J (𝟙 ψ) =
-      𝟙 (stackificationOfPseudofunctorLift.{w, v', u'} J ψ) := by
-  apply (precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)).map_injective
-  rw [CategoryTheory.Functor.map_id, precomp_map]
-  -- On objects the action of precomposition by the unit is definitionally composition with it.
-  -- Rewriting just the object of the identity would change the type of the dependent equality.
-  change _ = 𝟙 (toStackificationOfPseudofunctor.{w, v', u'} J F ≫
-    stackificationOfPseudofunctorLift.{w, v', u'} J ψ)
-  apply (cancel_mono (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom).1
-  rw [toStackificationOfPseudofunctorCompLiftIso_hom_naturality, Category.comp_id, Category.id_comp]
-
-/-- The canonical extension preserves composition of modifications. -/
-@[simp]
-lemma stackificationOfPseudofunctorLiftMap_comp (α : ψ ⟶ φ) (β : φ ⟶ χ) :
-    stackificationOfPseudofunctorLiftMap.{w, v', u'} J (α ≫ β) =
-      stackificationOfPseudofunctorLiftMap.{w, v', u'} J α ≫
-        stackificationOfPseudofunctorLiftMap.{w, v', u'} J β := by
-  apply (precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)).map_injective
-  rw [Functor.map_comp, precomp_map, precomp_map, precomp_map]
-  -- View the composite as a composition of modifications between strong transformations
-  -- composed with the unit, which are definitionally the objects of precomposition.
-  change _ = (toStackificationOfPseudofunctor.{w, v', u'} J F ◁
-    stackificationOfPseudofunctorLiftMap.{w, v', u'} J α) ≫
-      (toStackificationOfPseudofunctor.{w, v', u'} J F ◁
-        stackificationOfPseudofunctorLiftMap.{w, v', u'} J β)
-  apply (cancel_mono (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J χ).hom).1
-  simp only [Category.assoc, toStackificationOfPseudofunctorCompLiftIso_hom_naturality,
-    toStackificationOfPseudofunctorCompLiftIso_hom_naturality_assoc]
-
-end Modifications
-
 variable (F G) in
 /-- Precomposition with the unit of the associated stack is an equivalence on strong
 transformations into a stack. -/
@@ -243,14 +185,14 @@ instance isEquivalence_precomp_toStackificationOfPseudofunctor :
 
 variable (F G) in
 /-- Canonical extension along the unit on strong transformations and modifications. -/
--- The map formula uses the definitional action on objects.
+-- Exposed so that consumers can apply the map to the specified canonical lifts.
 @[expose]
 def stackificationOfPseudofunctorLiftFunctor :
     (F ⟶ G) ⥤ (stackificationOfPseudofunctor.{w} J F ⟶ G) :=
-  { obj := stackificationOfPseudofunctorLift.{w, v', u'} J
-    map := stackificationOfPseudofunctorLiftMap.{w, v', u'} J
-    map_id := stackificationOfPseudofunctorLiftMap_id.{w, v', u'} J
-    map_comp := stackificationOfPseudofunctorLiftMap_comp.{w, v', u'} J }
+  let P := precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)
+  P.inv.copyObj (stackificationOfPseudofunctorLift.{w, v', u'} J) fun ψ ↦
+    P.preimageIso (P.asEquivalence.counitIso.app ψ ≪≫
+      (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).symm)
 
 /-- On objects, the extension functor is the canonical lift of a strong transformation. -/
 @[simp]
@@ -258,11 +200,24 @@ lemma stackificationOfPseudofunctorLiftFunctor_obj (ψ : F ⟶ G) :
     (stackificationOfPseudofunctorLiftFunctor.{w, v', u'} J F G).obj ψ =
       stackificationOfPseudofunctorLift.{w, v', u'} J ψ := (rfl)
 
-/-- On morphisms, the extension functor is the canonical lift of a modification. -/
-@[simp]
-lemma stackificationOfPseudofunctorLiftFunctor_map {ψ φ : F ⟶ G} (α : ψ ⟶ φ) :
-    (stackificationOfPseudofunctorLiftFunctor.{w, v', u'} J F G).map α =
-      stackificationOfPseudofunctorLiftMap.{w, v', u'} J α := (rfl)
+/-- The restriction comparisons are natural in modifications of strong transformations. -/
+@[reassoc, simp]
+lemma toStackificationOfPseudofunctorCompLiftIso_hom_naturality {ψ φ : F ⟶ G} (α : ψ ⟶ φ) :
+    (toStackificationOfPseudofunctor.{w, v', u'} J F ◁
+      (stackificationOfPseudofunctorLiftFunctor.{w, v', u'} J F G).map α) ≫
+        (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J φ).hom =
+      (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom ≫ α := by
+  rw [← precomp_map]
+  simp only [stackificationOfPseudofunctorLiftFunctor, Functor.copyObj, Functor.map_comp,
+    Functor.preimageIso, Functor.map_preimage, Functor.fun_inv_map]
+  let P := precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)
+  let e (θ : F ⟶ G) : P.obj (P.inv.obj θ) ≅ θ := P.asEquivalence.counitIso.app θ
+  let c (θ : F ⟶ G) : P.obj (stackificationOfPseudofunctorLift.{w, v', u'} J θ) ≅ θ :=
+    toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J θ
+  -- Put the comparisons in the same hom-category, with precomposition expressed on objects.
+  change ((e ψ ≪≫ (c ψ).symm).inv ≫ ((e ψ).hom ≫ α ≫ (e φ).inv) ≫
+    (e φ ≪≫ (c φ).symm).hom) ≫ (c φ).hom = (c ψ).hom ≫ α
+  simp
 
 variable (F G) in
 /-- **The universal property of the associated stack** (Stacks, Lemmas 02ZN and 0435): for an
