@@ -48,8 +48,10 @@ its Taylor series.
   `∑ (f(0) αₙ z^{2n} / (2n)! + f′(0) βₙ z^{2n+1} / (2n+1)!)`.
 * `Real.hasSum_parabolicCylinderEven_exp_pi_mul_I_div_four_mul`,
   `Real.hasSum_exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd`: the series of `w₁` and `w₂`
-  at every complex argument, and `Real.summable_norm_parabolicCylinderWEvenCoeff_mul_pow`,
-  `Real.summable_norm_parabolicCylinderWOddCoeff_mul_pow`: their absolute convergence.
+  at every complex argument, and
+  `Real.summable_norm_parabolicCylinderWEvenCoeff_mul_pow_div_factorial`,
+  `Real.summable_norm_parabolicCylinderWOddCoeff_mul_pow_div_factorial`: their absolute
+  convergence.
 * `Real.hasSum_re_parabolicCylinderEven_exp_pi_mul_I_div_four_mul`,
   `Real.hasSum_re_exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd`: the real series of `w₁`
   and `w₂` on the real line (DLMF 12.14.9–12.14.10).
@@ -57,7 +59,7 @@ its Taylor series.
 
 ## References
 
-* *NIST Digital Library of Mathematical Functions*, [§12.14(ii)](https://dlmf.nist.gov/12.14.ii).
+* *NIST Digital Library of Mathematical Functions*, [§12.14(v)](https://dlmf.nist.gov/12.14.v).
 -/
 
 public section
@@ -265,13 +267,13 @@ theorem hasSum_exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd (a : ℝ) (z :
 
 /-- The Maclaurin series of the even solution of the oscillatory Weber equation converges
 absolutely at every complex argument. -/
-theorem summable_norm_parabolicCylinderWEvenCoeff_mul_pow (a : ℝ) (z : ℂ) :
+theorem summable_norm_parabolicCylinderWEvenCoeff_mul_pow_div_factorial (a : ℝ) (z : ℂ) :
     Summable fun n : ℕ => ‖(parabolicCylinderWEvenCoeff a n : ℂ) * z ^ (2 * n) / (2 * n)!‖ :=
   summable_norm_iff.mpr (hasSum_parabolicCylinderEven_exp_pi_mul_I_div_four_mul a z).summable
 
 /-- The Maclaurin series of the odd solution of the oscillatory Weber equation converges
 absolutely at every complex argument. -/
-theorem summable_norm_parabolicCylinderWOddCoeff_mul_pow (a : ℝ) (z : ℂ) :
+theorem summable_norm_parabolicCylinderWOddCoeff_mul_pow_div_factorial (a : ℝ) (z : ℂ) :
     Summable fun n : ℕ =>
       ‖(parabolicCylinderWOddCoeff a n : ℂ) * z ^ (2 * n + 1) / (2 * n + 1)!‖ :=
   summable_norm_iff.mpr (hasSum_exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd a z).summable
