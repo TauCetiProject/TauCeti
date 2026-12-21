@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.WeakBialgebra.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import Mathlib.LinearAlgebra.Projection
 
 /-!
 # Counital subalgebras of a weak bialgebra
