@@ -53,8 +53,11 @@ The following axioms carry over:
   (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq_zero_of_finrank_eq`).
 
 The product axiom is `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_prod`, in
-`TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Prod`. The homotopy, catenation and
-localization axioms of Robbin–Salamon's Theorem 3.2 are not yet proved for this index.
+`TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Prod`. The localization axiom of
+Robbin–Salamon's Theorem 3.2, for paths of graphs over a Lagrangian splitting, is
+`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_graph` in
+`TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Localization`. The homotopy and catenation
+axioms are not yet proved for this index.
 
 ## Main declarations
 
