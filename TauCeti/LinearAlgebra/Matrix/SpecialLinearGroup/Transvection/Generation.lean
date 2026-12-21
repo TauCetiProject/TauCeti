@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
-import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwoGeneration
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.RankOne

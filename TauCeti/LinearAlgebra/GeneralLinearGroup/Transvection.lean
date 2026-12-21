@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.Generation
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
@@ -90,16 +91,14 @@ theorem closure_pair_eq_range_specialLinearGroup_of_orderOf_eq
     Set.image_pair, MulEquiv.coe_toMonoidHom, hga, hhb]
   rw [closure_pair_transvectionUnit_eq_ker_det ha hb, MonoidHom.mem_ker, MonoidHom.mem_range',
     _root_.SpecialLinearGroup.mem_range_toGeneralLinearGroup_iff]
-  have hcoe : x.toLinearEquiv.toLinearMap = x.val := by
-    ext v
-    exact congrFun (coe_toLinearEquiv x) v
   have hmatrix : (LinearMap.toMatrixAlgEquiv B).toMulEquiv x.val =
       LinearMap.toMatrix B B x.val := by
     -- Forgetting the algebra structure does not change the forward matrix map.
     change LinearMap.toMatrixAlgEquiv B x.val = _
     exact LinearMap.toMatrixAlgEquiv_eq_toMatrix B x.val
   simp only [← Units.val_inj, Matrix.GeneralLinearGroup.val_det_apply, Units.val_one,
-    LinearEquiv.coe_det, e, Units.coe_mapEquiv, hmatrix, LinearMap.det_toMatrix, hcoe]
+    LinearEquiv.coe_det, e, Units.coe_mapEquiv, hmatrix, LinearMap.det_toMatrix,
+    toLinearEquiv_toLinearMap]
 
 end LinearMap.GeneralLinearGroup
 
