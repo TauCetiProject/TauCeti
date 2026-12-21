@@ -283,6 +283,7 @@ theorem setOf_realize_formula₁_eq_codeSet (P : L.Relations 1) (c : RelationalC
 
 /-- The configurations in which exactly `k : ℕ∞` elements satisfy `P` are the models of the
 `L_{ω₁ω}` sentence saying so, on every carrier. -/
+@[simp]
 theorem modelsOf_cardEq_formula₁ (P : L.Relations 1) (k : ℕ∞) :
     modelsOf (V := V) ((P.formula₁ (Term.var 0)).cardEq k) = {c | (codeSet P c).encard = k} := by
   ext c
@@ -291,6 +292,7 @@ theorem modelsOf_cardEq_formula₁ (P : L.Relations 1) (k : ℕ∞) :
 
 /-- The configurations in which exactly `k : ℕ∞` elements fail `P` are the models of the
 `L_{ω₁ω}` sentence saying so, on every carrier. -/
+@[simp]
 theorem modelsOf_cardEq_not_formula₁ (P : L.Relations 1) (k : ℕ∞) :
     modelsOf (V := V) ((P.formula₁ (Term.var 0)).not.cardEq k) =
       {c | (codeSet P c)ᶜ.encard = k} := by
@@ -487,20 +489,10 @@ elements satisfying and failing the predicate, and every pair adding up to the c
 carrier occurs. -/
 noncomputable def quotientIsoSetoidUnaryPredicateLanguageEquiv [Countable V] :
     Quotient (isoSetoid unaryPredicateLanguage V) ≃ {p : ℕ∞ × ℕ∞ // p.1 + p.2 = ENat.card V} :=
-  Equiv.ofBijective
-    (Quotient.lift
-      (fun c => ⟨((codeSet unaryPredicateSymb c).encard, (codeSet unaryPredicateSymb c)ᶜ.encard),
-        encard_add_encard_compl _⟩)
-      fun _ _ h => Subtype.ext (Prod.ext (isoSetoid_unaryPredicateLanguage_iff_encard.1 h).1
-        (isoSetoid_unaryPredicateLanguage_iff_encard.1 h).2))
-    ⟨fun p q h => by
-      induction p using Quotient.inductionOn
-      induction q using Quotient.inductionOn
-      obtain ⟨h₁, h₂⟩ := Prod.mk.inj (Subtype.ext_iff.1 h)
-      exact Quotient.sound (isoSetoid_unaryPredicateLanguage_iff_encard.2 ⟨h₁, h₂⟩),
-    fun ⟨p, hp⟩ => by
-      obtain ⟨c, hc⟩ := (range_encard_codeSet_unaryPredicateSymb (V := V)).ge hp
-      exact ⟨⟦c⟧, Subtype.ext hc⟩⟩
+  (Quotient.congrRight fun _ _ =>
+      isoSetoid_unaryPredicateLanguage_iff_encard.trans Prod.mk_inj.symm).trans
+    ((Setoid.quotientKerEquivRange _).trans
+      (equivOfEq range_encard_codeSet_unaryPredicateSymb))
 
 /-- The class of a configuration corresponds to the numbers of elements satisfying and failing
 the predicate. -/

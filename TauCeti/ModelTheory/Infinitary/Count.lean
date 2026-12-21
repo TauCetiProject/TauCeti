@@ -59,6 +59,14 @@ noncomputable def cardGe (φ : L.Formula (Fin 1)) (n : ℕ) : L.Sentence :=
         (Term.equal (var (Sum.inr ij.val.1)) (var (Sum.inr ij.val.2))).not) ⊓
       Formula.iInf fun i => φ.relabel fun _ => Sum.inr i)
 
+/-- `cardGe φ n` says that some `n` pairwise distinct elements all satisfy `φ`. -/
+theorem cardGe_def (φ : L.Formula (Fin 1)) (n : ℕ) :
+    φ.cardGe n = Formula.iExs (Fin n)
+      ((Formula.iInf fun ij : {ij : Fin n × Fin n // ij.1 ≠ ij.2} =>
+          (Term.equal (var (Sum.inr ij.val.1)) (var (Sum.inr ij.val.2))).not) ⊓
+        Formula.iInf fun i => φ.relabel fun _ => Sum.inr i) :=
+  (rfl)
+
 /-- A structure satisfies `cardGe φ n` exactly when at least `n` elements satisfy `φ`, counted
 with the extended cardinality `Set.encard`. -/
 @[simp]
@@ -82,6 +90,13 @@ satisfy `φ` when `n ≤ k`, and that fewer do otherwise. For `k = ⊤` it says 
 elements satisfy `φ`. -/
 noncomputable def cardEq (φ : L.Formula (Fin 1)) (k : ℕ∞) : L.Sentenceω :=
   .iInf fun n : ℕ => if (n : ℕ∞) ≤ k then (φ.cardGe n).toInf else (φ.cardGe n).toInf.not
+
+/-- `cardEq φ k` is the countable conjunction, over all natural numbers `n`, of `cardGe φ n` when
+`n ≤ k` and of its negation otherwise. -/
+theorem cardEq_def (φ : L.Formula (Fin 1)) (k : ℕ∞) :
+    φ.cardEq k =
+      .iInf fun n : ℕ => if (n : ℕ∞) ≤ k then (φ.cardGe n).toInf else (φ.cardGe n).toInf.not :=
+  (rfl)
 
 /-- A structure satisfies `cardEq φ k` exactly when `k` elements satisfy `φ`, counted with the
 extended cardinality `Set.encard`. -/
