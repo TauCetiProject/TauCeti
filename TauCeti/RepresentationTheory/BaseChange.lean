@@ -19,7 +19,9 @@ public import TauCeti.RepresentationTheory.RestrictScalars
 -- intertwiner comparisons.
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.GroupTheory.GroupAction.Closure
--- Non-public: the finite-product tensor criterion is used only in the fixed-vector proof.
+-- Non-public: the finite-product tensor criterion is used only in the fixed-vector proof, and the
+-- splitting of a module over a finite product of rings (`TensorProduct.equivPiOfBijective`) only
+-- in the proof of `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`.
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 -- Non-public: bijectivity of the base-changed quotient map (`QuotSMulTop.baseChange_mkQ_bijective`)
 -- is used only to construct `Representation.baseChangeQuotSMulTopEquiv`.
@@ -119,6 +121,11 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `Representation.Equiv.baseChange`: base change transports an equivalence of representations.
 * `Representation.baseChangeSelfEquiv`: extension of scalars to the coefficient ring itself is
   equivalent to the original representation.
+* `Representation.baseChangeTowerEquiv`: extension of scalars along a tower `R → A → B` in two
+  stages is equivalent to extension to `B` at once.
+* `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`: over a finite product of
+  rings, two representations whose extensions of scalars to every factor are equivalent are
+  equivalent.
 * `LinearMap.isIntertwiningMap_liftBaseChange_iff`: the `A`-linear extension of an `R`-linear map
   intertwines the base-changed representation exactly when the map intertwines on `V`.
 * `Representation.baseChangeQuotSMulTopEquiv`: if `r` maps to `0` in `A`, the base change of `ρ`
@@ -248,6 +255,68 @@ theorem baseChangeProdEquiv_tmul (ρ : Representation R G W) (σ : Representatio
   TensorProduct.prodRight_tmul R A A W X a (w, x)
 
 end BaseChangeProd
+
+section BaseChangeTower
+
+variable {R : Type u} {A : Type v} {B : Type*} [CommSemiring R] [CommSemiring A] [Semiring B]
+  [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B] [AddCommMonoid V] [Module R V]
+
+/-- **Extension of scalars in stages.** For a tower `R → A → B`, extending the scalars of `ρ` to
+`A` and then to `B` is equivalent to extending them to `B` at once: the underlying linear
+equivalence `B ⊗[A] (A ⊗[R] V) ≃ B ⊗[R] V` is Mathlib's
+`TensorProduct.AlgebraTensorModule.cancelBaseChange`. -/
+noncomputable def baseChangeTowerEquiv (ρ : Representation R G V) :
+    (baseChange B (baseChange A ρ)).Equiv (baseChange B ρ) :=
+  .mk (AlgebraTensorModule.cancelBaseChange R A B B V) fun g ↦ by
+    ext
+    simp
+
+/-- The equivalence `B ⊗[A] (A ⊗[R] V) ≃ B ⊗[R] V` moves the scalar `a` into the first factor. -/
+@[simp]
+theorem baseChangeTowerEquiv_tmul (ρ : Representation R G V) (b : B) (a : A) (v : V) :
+    baseChangeTowerEquiv ρ (b ⊗ₜ[A] (a ⊗ₜ[R] v)) = (a • b) ⊗ₜ[R] v :=
+  AlgebraTensorModule.cancelBaseChange_tmul R A B b v a
+
+/-- The inverse of `B ⊗[A] (A ⊗[R] V) ≃ B ⊗[R] V` sends `b ⊗ v` to `b ⊗ (1 ⊗ v)`. -/
+@[simp]
+theorem baseChangeTowerEquiv_symm_tmul (ρ : Representation R G V) (b : B) (v : V) :
+    (baseChangeTowerEquiv (A := A) ρ).symm (b ⊗ₜ[R] v) = b ⊗ₜ[A] ((1 : A) ⊗ₜ[R] v) :=
+  AlgebraTensorModule.cancelBaseChange_symm_tmul R A B b v
+
+end BaseChangeTower
+
+section BaseChangePi
+
+variable {R : Type u} {ι : Type*} {A : ι → Type*} [CommSemiring R] [∀ i, Semiring (A i)]
+  [∀ i, Algebra R (A i)] {W : Type*} [AddCommMonoid V] [Module R V] [AddCommMonoid W]
+  [Module R W] {ρ : Representation R G V} {σ : Representation R G W}
+
+/-- **Equivalence over a finite product of rings is checked on the factors.** If `R → ∀ i, A i` is
+an isomorphism onto a finite product, and the extensions of scalars of `ρ` and `σ` to every factor
+`A i` are equivalent, then `ρ` and `σ` are equivalent. -/
+theorem nonempty_equiv_of_forall_nonempty_equiv_baseChange [Finite ι]
+    (hR : Function.Bijective (RingHom.pi fun i ↦ algebraMap R (A i)))
+    (h : ∀ i, Nonempty ((baseChange (A i) ρ).Equiv (baseChange (A i) σ))) :
+    Nonempty (ρ.Equiv σ) := by
+  obtain ⟨φ⟩ : Nonempty (∀ i, (baseChange (A i) ρ).Equiv (baseChange (A i) σ)) :=
+    ⟨fun i ↦ (h i).some⟩
+  have hb : Function.Bijective fun (r : R) i ↦ r • (1 : A i) := by
+    convert hR using 2 with r
+    ext i
+    simp [Algebra.smul_def]
+  let eV := TensorProduct.equivPiOfBijective V (fun i ↦ (1 : A i)) hb
+  let eW := TensorProduct.equivPiOfBijective W (fun i ↦ (1 : A i)) hb
+  let ψ : V ≃ₗ[R] W := eV ≪≫ₗ
+    LinearEquiv.piCongrRight (fun i ↦ (φ i).toLinearEquiv.restrictScalars R) ≪≫ₗ eW.symm
+  -- The `i`th component of `ψ v` is `φ i (1 ⊗ v)`, and `φ i` intertwines the base changes.
+  have hψ (v : V) (i : ι) : eW (ψ v) i = φ i (1 ⊗ₜ v) := by simp [ψ, eV]
+  refine ⟨.mk ψ fun g ↦ LinearMap.ext fun v ↦ eW.injective <| funext fun i ↦ ?_⟩
+  have hφ := IntertwiningMap.isIntertwining _ _ (φ i).toIntertwiningMap g (1 ⊗ₜ v)
+  simp only [baseChange_apply, LinearMap.baseChange_tmul, Equiv.coe_toIntertwiningMap] at hφ
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hψ, hφ, ← hψ]
+  simp [eW]
+
+end BaseChangePi
 
 section AsAlgebraHom
 
