@@ -18,6 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Rad
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Jensen
 import TauCeti.Analysis.PDE.GreenFunction.Representation.PlanarL1
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Pointwise
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # The Riesz representation of a subharmonic function on a disc
@@ -325,11 +326,11 @@ theorem ESubharmonicOn.eq_planarPoissonIntegral_sub_setIntegral_planarGreenKerne
     rwa [← e.preimage_ball, mem_preimage, e.apply_symm_apply]
   have hk := (hu.eq_bot_iff_setLIntegral_greenFunction_ball_two_eq_top e hfin huν hΩ hx).not.1 hux
   -- The Green function is `⊤` at the pole, so a finite potential forces `ν` to have no atom there.
-  have hatom : ν {⟨x, hxΩ⟩} = 0 := by
-    by_contra hne
-    refine hk (eq_top_mono (lintegral_mono_set (singleton_subset_iff.2
-      (show (⟨x, hxΩ⟩ : Ω) ∈ ((↑) : Ω → ℂ) ⁻¹' ball c R from hx))) ?_)
-    rw [lintegral_singleton, Subtype.coe_mk, greenFunction_ball_two_self hxB, ENNReal.top_mul hne]
+  have hatom : ν {⟨x, hxΩ⟩} = 0 :=
+    measure_singleton_eq_zero_of_setLIntegral_ne_top
+      (f := fun t : Ω ↦ greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t))
+      (show (⟨x, hxΩ⟩ : Ω) ∈ ((↑) : Ω → ℂ) ⁻¹' ball c R from hx)
+      (greenFunction_ball_two_self hxB) hk
   -- Off the pole, the Green function is `ofReal` of the nonnegative Green kernel.
   have hae : ∀ᵐ t : Ω ∂ν.restrict (((↑) : Ω → ℂ) ⁻¹' ball c R),
       greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t) =
