@@ -41,7 +41,7 @@ theorem isUnit_map_iff (hφ : IsFrobeniusLift p φ) (f : A →+* B)
 end IsFrobeniusLift
 
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [DeltaRing p A] {S : Submonoid A}
-  {B : Type*} [CommRing B] [Algebra A B]
+  {B : Type*} [Ring B] [Algebra A B]
 
 /-- If an algebra inverts `S` and has `p` in its Jacobson radical, then it also inverts
 the Frobenius images of all elements of `S`. -/
