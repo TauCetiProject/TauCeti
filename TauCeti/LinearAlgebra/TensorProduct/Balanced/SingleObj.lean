@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Opposite
-public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Functor
 
