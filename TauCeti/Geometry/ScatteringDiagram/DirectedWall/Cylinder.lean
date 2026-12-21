@@ -22,10 +22,7 @@ This is the geometric cylinder construction used in the principal realization of
 P. Hacking, S. Keel and M. Kontsevich, *Canonical bases for cluster algebras*,
 [arXiv:1411.1394v2](https://arxiv.org/abs/1411.1394v2), §1 and Appendix B, with the directed wall
 conventions of T. Mandel, *Scattering diagrams, theta functions, and refined tropical curve
-counts*, [arXiv:1503.06183v5](https://arxiv.org/abs/1503.06183v5), §2.2. We use
-`TauCeti.DirectedWallSpaces.mapTangent` for labels, `TauCeti.RationalAffinePolyhedron.preimage`
-for supports, `LinearMap.direction_affineSpan_preimage` for affine directions and
-`TauCeti.Toric.IsIntegralLattice.realCharacter_comp_fst` for normals.
+counts*, [arXiv:1503.06183v5](https://arxiv.org/abs/1503.06183v5), §2.2.
 
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedWall/Cylinder.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
