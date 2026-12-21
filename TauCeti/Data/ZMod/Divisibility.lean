@@ -6,14 +6,12 @@ Authors: Chris Birkbeck, The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Units
-import TauCeti.Algebra.Module.Injective.SelfInjective
-import TauCeti.Algebra.Module.ZMod.Injective
 
 /-!
 # Divisibility read off congruences modulo `n`
 
-Facts about integers read off congruences in `ZMod n`, linear congruences modulo a nonzero modulus
-`n`, and divisibility inside the ring `ZMod n` itself.
+Facts about integers read off congruences in `ZMod n` and linear congruences modulo a nonzero
+modulus `n`.
 
 For `n ≠ 0`, a linear congruence `j b ≡ a (mod n)` has a solution `j : ZMod n` with canonical
 representative `j.val` satisfying `n ∣ a - j.val * b` over `ℤ` if and only if `gcd b n ∣ a`
@@ -45,15 +43,11 @@ a solution `j : ZMod n` with canonical representative `j.val` always exists
   `j : ZMod n` whose canonical representative `j.val` satisfies `n ∣ a - j.val * b`.
 * `ZMod.natCast_dvd_val_sub_of_unitsMap_eq`: two units with the same image under `ZMod.unitsMap`
   along `d ∣ N` have `ZMod.val`s congruent modulo `d`, as integers.
-* `ZMod.dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero`: divisibility inside `ZMod n` (`n ≠ 0`) from
-  annihilators: `d ∣ x` if and only if every `r` with `r d = 0` has `r x = 0`.
 -/
 
 public section
 
 namespace ZMod
-
-/-! ### Divisibility and linear congruences -/
 
 /-- Divisibility of an integer `x` by a divisor `d` of the modulus `N` can be read off the
 representative of its residue modulo `N`. -/
@@ -96,7 +90,7 @@ theorem natCast_val_div_eq_intCast_div {N m d : ℕ} [NeZero N] (hmd : m * d ∣
     Nat.cast_ne_zero.mpr (right_ne_zero_of_mul (ne_zero_of_dvd_ne_zero (NeZero.ne N) hmd))
   obtain ⟨k, hk⟩ : (m : ℤ) * d ∣ ((x : ZMod N).val : ℤ) - x :=
     dvd_trans (by exact_mod_cast hmd) ((intCast_eq_intCast_iff_dvd_sub _ _ _).mp (by simp))
-  have hval : ((x : ZMod N).val : ℤ) = x + d * (m * k) := by linarith
+  have hval : ((x : ZMod N).val : ℤ) = x + d * (m * k) := by grind
   rw [← Int.cast_natCast, Int.natCast_div, hval, Int.add_mul_ediv_left _ _ hd0,
     intCast_eq_intCast_iff_dvd_sub]
   exact ⟨-k, by ring⟩
@@ -143,14 +137,5 @@ theorem natCast_dvd_val_sub_of_unitsMap_eq {N d : ℕ} {hd : d ∣ N}
     simpa only [unitsMap_val, cast_eq_val] using congr_arg Units.val h_eq
   rw [← intCast_eq_intCast_iff_dvd_sub]
   exact_mod_cast h_cast.symm
-
-/-! ### Divisibility inside `ZMod n` -/
-
-/-- **Divisibility in `ℤ/nℤ` from annihilators.** For `n ≠ 0`, `d ∣ x` in `ZMod n` if and only if
-every annihilator of `d` also annihilates `x`. -/
-theorem dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero {n : ℕ} [NeZero n] {d x : ZMod n} :
-    d ∣ x ↔ ∀ r : ZMod n, r * d = 0 → r * x = 0 :=
-  have : Module.Injective (ZMod n) (ZMod n) := (Module.Baer.zmod_self n).injective
-  TauCeti.dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero
 
 end ZMod
