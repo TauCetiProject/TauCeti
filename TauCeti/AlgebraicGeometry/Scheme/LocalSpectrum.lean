@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
-public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.PullbackCarrier
@@ -37,7 +36,7 @@ Base change to the spectrum of a stalk leaves any scheme mapping into the generi
 that point isomorphic to the original scheme. This uses the localization comparison in
 `QPainleve/AlgebraicGeometry/Scheme/Stalk.lean` of
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
-A universally closed morphism is an isomorphism if its base change to the spectrum of every
+A morphism closed on underlying spaces is an isomorphism if its base change to the spectrum of every
 stalk of its target is an isomorphism.
 
 When `X` is irreducible, the spectrum `Spec 𝒪_{X,x}` of every stalk is irreducible
@@ -119,15 +118,15 @@ theorem _root_.CategoryTheory.IsPullback.isIso_fst_of_fromSpecStalk
   have : QuasiCompact a := ⟨fun U _ hU ↦ ha.homeomorph.isCompact_preimage.mpr hU⟩
   exact Flat.isIso_of_surjective_of_mono a
 
-/-- A universally closed morphism is an isomorphism if its base change to the spectrum of
+/-- A morphism closed on underlying spaces is an isomorphism if its base change to the spectrum of
 each stalk of its target is an isomorphism. -/
 theorem Hom.isIso_of_isIso_pullback_stalk {X Y : Scheme.{u}} (p : X ⟶ Y)
-    [UniversallyClosed p]
+    (hp : IsClosedMap p)
     (h : ∀ y : Y, IsIso (pullback.snd p (Y.fromSpecStalk y))) : IsIso p := by
   have lift (x : X) (y : Y) (he : p x = y) :
-      ∃ z, pullback.fst p (Y.fromSpecStalk y) z = x := by
-    rw [← Set.mem_range, Pullback.range_fst]
-    exact ⟨_, fromSpecStalk_closedPoint.trans he.symm⟩
+      ∃ z, pullback.fst p (Y.fromSpecStalk y) z = x ∧
+        pullback.snd p (Y.fromSpecStalk y) z = IsLocalRing.closedPoint _ :=
+    Pullback.exists_preimage_pullback x _ (he.trans fromSpecStalk_closedPoint.symm)
   have comm (y : Y) (z : (Limits.pullback p (Y.fromSpecStalk y) : Scheme.{u})) :
       Y.fromSpecStalk y (pullback.snd p (Y.fromSpecStalk y) z) =
         p (pullback.fst p (Y.fromSpecStalk y) z) :=
@@ -140,15 +139,15 @@ theorem Hom.isIso_of_isIso_pullback_stalk {X Y : Scheme.{u}} (p : X ⟶ Y)
     rw [hz, fromSpecStalk_closedPoint]
   refine (isIso_iff_isIso_stalkMap p).mpr ⟨(TopCat.isIso_iff_isHomeomorph _).mpr
     (isHomeomorph_iff_continuous_isClosedMap_bijective.mpr
-      ⟨p.continuous, p.isClosedMap, ?_, hsurj⟩), fun x ↦ ?_⟩
+      ⟨p.continuous, hp, ?_, hsurj⟩), fun x ↦ ?_⟩
   · intro x x' he
-    obtain ⟨z, hz⟩ := lift x (p x') he
-    obtain ⟨w, hw⟩ := lift x' (p x') rfl
+    obtain ⟨z, hz, hz'⟩ := lift x (p x') he
+    obtain ⟨w, hw, hw'⟩ := lift x' (p x') rfl
     have := h (p x')
     have hzw := (pullback.snd p (Y.fromSpecStalk (p x'))).injective
-      ((Y.fromSpecStalk (p x')).injective ((comm _ z).trans (by rw [hz, he, comm, hw])))
+      (hz'.trans hw'.symm)
     exact hz.symm.trans ((congrArg _ hzw).trans hw)
-  · obtain ⟨z, hz⟩ := lift x (p x) rfl
+  · obtain ⟨z, hz, -⟩ := lift x (p x) rfl
     let a := pullback.fst p (Y.fromSpecStalk (p x))
     let b := pullback.snd p (Y.fromSpecStalk (p x))
     have : IsIso b := h _

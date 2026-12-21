@@ -180,6 +180,24 @@ theorem mem_support_divisor {x : X} : x ∈ C.divisor.support ↔ ∃ i, x ∈ (
     TopologicalSpace.Closeds.coe_finset_sup]
   simp
 
+/-- The open locus of `C.divisor.subscheme` where at most one component of `C` passes through a
+point (the complement of all pairwise intersections of distinct components). -/
+noncomputable def nonCrossingOpen : C.divisor.subscheme.Opens :=
+  ⟨(⋃ (i : C.ι) (j : C.ι) (_ : i ≠ j),
+      C.divisor.subschemeι ⁻¹' ((C.comp i).support ∩ (C.comp j).support : Set X))ᶜ,
+    isOpen_compl_iff.mpr <| isClosed_iUnion_of_finite fun i ↦
+      isClosed_iUnion_of_finite fun j ↦ isClosed_iUnion_of_finite fun _ ↦
+        ((C.comp i).support.isClosed.inter (C.comp j).support.isClosed).preimage
+          C.divisor.subschemeι.continuous⟩
+
+/-- Membership characterization for `C.nonCrossingOpen`. -/
+@[simp] theorem mem_nonCrossingOpen_iff (y : C.divisor.subscheme) :
+    y ∈ C.nonCrossingOpen ↔
+      ∀ i j : C.ι, i ≠ j → C.divisor.subschemeι y ∈ (C.comp i).support →
+        C.divisor.subschemeι y ∉ (C.comp j).support := by
+  simp only [nonCrossingOpen, TopologicalSpace.Opens.mem_mk, Set.mem_compl_iff,
+    Set.mem_iUnion, Set.mem_preimage, Set.mem_inter_iff, not_exists, SetLike.mem_coe, Ne, not_and]
+
 /-- The stalk of a stratum is the sum of the stalks of its components. -/
 @[simp]
 theorem stalkIdeal_stratum (J : Finset C.ι) (x : X) :
@@ -356,14 +374,17 @@ theorem isEffectiveCartier_comp [IsLocallyNoetherian X] (hC : C.IsTransverse) (i
     rw [Ideal.span_singleton_one]
     exact (C.comp i).stalkIdeal_eq_top_of_notMem_support hx
 
-/-- The ambient stalk at a point of a nonempty transverse stratum has dimension at least
+/-- The ambient stalk at a point of a transverse stratum has dimension at least
 the number of components defining that stratum. -/
-theorem card_le_ringKrullDim_stalk (hC : C.IsTransverse) {J : Finset C.ι} (hJ : J.Nonempty)
+theorem card_le_ringKrullDim_stalk (hC : C.IsTransverse) {J : Finset C.ι}
     {x : X} (hx : x ∈ (C.stratum J).support) :
     (J.card : WithBot ℕ∞) ≤ ringKrullDim (X.presheaf.stalk x) := by
-  have := hC.isRegularLocalRing_quotient hJ hx
-  rw [hC.ringKrullDim_stalk hJ hx]
-  exact le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial
+  rcases J.eq_empty_or_nonempty with rfl | hJ
+  · simpa only [Finset.card_empty, Nat.cast_zero] using
+      (ringKrullDim_nonneg_of_nontrivial (R := X.presheaf.stalk x))
+  · have := hC.isRegularLocalRing_quotient hJ hx
+    rw [hC.ringKrullDim_stalk hJ hx]
+    exact le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial
 
 /-- The ambient stalk at a point on two distinct transverse components has dimension at least
 two. -/
@@ -374,7 +395,7 @@ theorem two_le_ringKrullDim_stalk_of_mem_inf (hC : C.IsTransverse) {i j : C.ι} 
   have hx₂ : x ∈ (C.stratum {i, j}).support := by
     simpa only [C.stratum_pair, IdealSheafData.support_sup] using hx
   simpa [Finset.card_pair hij] using
-    hC.card_le_ringKrullDim_stalk (Finset.insert_nonempty i {j}) hx₂
+    hC.card_le_ringKrullDim_stalk hx₂
 
 /-- **A repeated component is empty.** If two distinct indices of a transverse datum carry the
 same ideal sheaf, its support is empty: the intersection of the two would have codimension two,
