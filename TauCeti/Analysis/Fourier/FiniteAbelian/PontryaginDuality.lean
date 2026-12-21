@@ -83,6 +83,27 @@ theorem zmodPairing_eq_one_iff (a b : Multiplicative (ZMod n)) :
   rw [zmodPairing_apply]
   exact ZMod.injective_toCircle.eq_iff' (map_zero_eq_one _)
 
+variable {n} in
+/-- The dual of the inclusion of a cyclic group of order `m` into one of order `n`
+is reduction of residues modulo `m`. The inclusion multiplies a representative by `n / m`. -/
+theorem zmodPairing_natCast_div_mul {m : ℕ} [NeZero m] (h : m ∣ n)
+    (a : ZMod n) (b : ZMod m) :
+    zmodPairing n (ofAdd a) (ofAdd ((n / m * b.val : ℕ) : ZMod n)) =
+      zmodPairing m (ofAdd (ZMod.cast a)) (ofAdd b) := by
+  simp only [zmodPairing_apply, toAdd_ofAdd]
+  rw [← ZMod.natCast_zmod_val a, ZMod.cast_natCast h]
+  conv_rhs => rw [← ZMod.natCast_zmod_val b]
+  rw [← Nat.cast_mul, ← Nat.cast_mul]
+  apply Subtype.ext
+  rw [ZMod.toCircle_natCast, ZMod.toCircle_natCast]
+  congr 1
+  have hc : ((n / m : ℕ) : ℂ) * m = n := by exact_mod_cast Nat.div_mul_cancel h
+  have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
+  have hm : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne m)
+  push_cast
+  field_simp [hn, hm]
+  linear_combination (a.val * b.val) * hc
+
 end TauCeti
 
 namespace AddChar

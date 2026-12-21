@@ -59,7 +59,8 @@ namespace TauCeti
 
 open _root_.AddSubgroup
 
-private theorem mem_range_mapRange_toRatCirclePrimaryComponent_iff {ι : Type*} {p : ℕ} [NeZero p]
+/-- The sum of the canonical cyclic subgroups is the subgroup killed by the modulus. -/
+theorem mem_range_mapRange_toRatCirclePrimaryComponent_iff {ι : Type*} {p : ℕ} [NeZero p]
     (x : ι →₀ ratCirclePrimaryComponent p) :
     x ∈ Set.range (Finsupp.mapRange (ZMod.toRatCirclePrimaryComponent p) (map_zero _)) ↔
       p • x = 0 := by
