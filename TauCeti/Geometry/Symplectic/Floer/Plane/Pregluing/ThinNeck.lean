@@ -90,42 +90,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {K : Set V}
 
 open SymplecticForm in
-/-- **Solutions on the plane read on its end as Floer cylinders.** Let `(J, K_s, K_t)` be Floer
-data on the positive PSS plane which at the image `φ(ζ)` of a point `ζ = (s, t)` with `s ≥ 2` under
-the end lift `φ` are the structure `J_e(t)` and the perturbation of the plane given by a period-one
-`C¹` Hamiltonian `G`. If a map `w`, differentiable at `φ(ζ)`, solves the Floer equation of these
-data at `φ(ζ)`, then its reading `w ∘ φ` solves the Floer equation
-`∂_s v + J_e(t) (∂_t v - X_{G_t}(v)) = 0` of the cylinder at `ζ`. This is how the readings of the
-planes in the thin-neck theorem below arise, for the data of a PSS plane or of a PSS plane with a
-continuation neck (`TauCeti.Floer.PSSPlane.continuationPerturbation`). -/
-theorem isComplexLinearMap_perturbedFDeriv_comp_realChart_of_floerOperator_eq_zero
-    {G : ℝ → V → ℝ} (hG : Periodic G 1) (hGs : ContDiff ℝ 1 (uncurry G))
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
-    {Ks Kt : ℝ × ℝ → V → ℝ} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
-    (hJ : J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
-    (hKs : Ks (realChart positive.cylindricalEndLift ζ) = fun y ↦ positive.perturbation G
-      (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)) y 1)
-    (hKt : Kt (realChart positive.cylindricalEndLift ζ) = fun y ↦ positive.perturbation G
-      (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)) y Complex.I)
-    {w : ℝ × ℝ → V} (hw : DifferentiableAt ℝ w (realChart positive.cylindricalEndLift ζ))
-    (hF : ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
-      (realChart positive.cylindricalEndLift ζ) = 0) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (Je ζ.2 ((w ∘ realChart positive.cylindricalEndLift) ζ))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ G z.2) (w ∘ realChart positive.cylindricalEndLift)
-        ζ : ℝ × ℝ →ₗ[ℝ] V) := by
-  have h := (ω.floerOperator_eq_zero_iff J
-    (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y 1)
-    (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y Complex.I) w
-    (realChart positive.cylindricalEndLift ζ)).1
-    ((ω.floerOperator_congr_data w rfl hKs hKt).symm.trans hF)
-  rw [hJ] at h
-  exact isComplexLinearMap_perturbedFDeriv_comp_realChart_cylindricalEndLift (T₀ := 2)
-    (fun _ y _ hw ↦ perturbation_eq_smul_endAngularForm hw y) hG
-    (by rw [endSign_positive, one_mul]; exact hζ) hw
-    ((hGs.differentiable one_ne_zero).comp ((differentiable_const _).prodMk differentiable_id) _) h
-
-open SymplecticForm in
 /-- **Uniform neck and end bounds for PSS planes converging to a broken PSS plane.** Let `H₋`,
 `H₊` be `C³` Hamiltonians of period one in time and `J₋`, `J₊` families of almost complex
 structures of period one, `C²` on open sets `W₋, W₊ ⊇ ℝ × K` and tamed by `ω` on a compact set `K`,
