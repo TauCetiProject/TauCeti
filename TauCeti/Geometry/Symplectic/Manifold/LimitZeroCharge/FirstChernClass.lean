@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.FirstChernCla
 public import TauCeti.Geometry.Symplectic.Manifold.LimitZeroCharge
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Trivialization
+import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 
 /-!
 # The first Chern class of a line bundle along a zero-charge limit of its sections
@@ -76,6 +77,26 @@ cores compute `c₁(L)`
 and these winding numbers are the limit zero charges, its zeros on a normal disc lying in the
 subdisc where the cut-off of the limit does not move it.
 
+**Limits supported on the cores of tubes.** The normal bundles of the cores need not be trivial:
+the limit curve may have components of nonzero self-intersection, such as exceptional spheres. Let
+`Φ i` be finitely many tubes with closed path-connected cores on oriented plane bundles `N i`
+(`TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.Tube`), with fibre gauges `ρ i` whose closed
+disc bundles `Φ i {ρ i ≤ 1}` are closed, the image of each tube missing the closed disc bundles of
+the others, and let `Z` lie in the union of the cores. Then
+
+`c₁(L) = ∑ i, mᵢ • i_!(U_(N i))`
+
+(`TauCeti.IsSectionZeroChargeLimit.`
+`lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension`),
+where `mᵢ` is the limit zero charge of a positively oriented normal disc of `Φ i` in a frame
+carrying `{ρ i ≤ 1}` into the open unit disc, and `i_!(U_(N i))` is the tubular extension of the
+Thom class of `N i`. Eventually along `l` a section `s k` vanishes nowhere off the open set
+`⋃ i, Φ i {ρ i < 1}`, a neighbourhood of `Z` inside the closed disc bundles, so its winding numbers
+compute `c₁(L)`
+(`TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension_of_gaugeDiscBundle`). In
+the frame, the points of the closed disc bundle lie in a subdisc of radius `r < 1`, and the zeros
+of `s k` on the normal disc with them, so the winding numbers are the limit zero charges.
+
 ## Main results
 
 * `TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_mem_range_singularCohomologyπ`: `c₁(L)`
@@ -90,6 +111,9 @@ subdisc where the cut-off of the limit does not move it.
   `TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore`:
   for a limit supported on framed cores, `c₁(L) = ∑ i, mᵢ • c_(τ i)^* θ`, and
   `c₁(L) = c₁(𝒪(Σ mᵢ Cᵢ))` for natural multiplicities.
+* `TauCeti.IsSectionZeroChargeLimit.`
+  `lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension`: for a limit supported on
+  the cores of tubes on oriented plane bundles, `c₁(L) = ∑ i, mᵢ • i_!(U_(N i))`.
 
 ## References
 
@@ -366,6 +390,118 @@ theorem lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore [Finite κ]
     (by norm_num) (by norm_num) hk m x fun i ↦ (hk' i).trans (hm i)
 
 end FramedTube
+
+section Tube
+
+variable {κ : Type*} {S : κ → Type} [∀ i, TopologicalSpace (S i)] {N : ∀ i, S i → Type}
+  [∀ i x, AddCommGroup (N i x)] [∀ i x, Module ℝ (N i x)] [∀ i x, TopologicalSpace (N i x)]
+  [∀ i, TopologicalSpace (TotalSpace ℂ (N i))] [∀ i, FiberBundle ℂ (N i)] {f : ∀ i, C(S i, Y)}
+  {Φ : ∀ i, C(TotalSpace ℂ (N i), Y)} {ρ : ∀ i, TotalSpace ℂ (N i) → ℝ}
+
+omit [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)] in
+/-- Eventually along a section zero-charge limit supported on the cores of tubes in a compact
+space, the image of each tube missing the closed disc bundles `Φ j {ρ j ≤ 1}` of the others, a
+section vanishes nowhere off the closed disc bundles, and its zero charges on the normal discs in
+frames carrying the disc bundles into the open unit disc are the limit zero charges. -/
+private theorem eventually_forall_ne_zero_and_sectionZeroCharge_tubeNormalDisc_eq
+    [CompactSpace Y] [Finite κ] [l.NeBot]
+    (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
+    (hΦ : ∀ i, Topology.IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
+    (hρ : ∀ i, IsFiberGauge (ρ i))
+    (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (Φ j '' gaugeDiscBundle (ρ j)))
+    (hZ : Z ⊆ ⋃ i, range (f i)) (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
+    (hφρ : ∀ i z, ρ i (TotalSpace.mk' ℂ (x i) (φ i z)) ≤ 1 → ‖z‖ < 1) :
+    ∀ᶠ k in l, (∀ y ∉ ⋃ i, Φ i '' gaugeDiscBundle (ρ i), s k y ≠ 0) ∧
+      ∀ i, (⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩ : C(Y, TotalSpace ℂ L)).sectionZeroCharge
+          ((Φ i).tubeNormalDisc (x i) (φ i)) =
+        limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z
+          ((Φ i).tubeNormalDisc (x i) (φ i)) := by
+  have hdf : Pairwise fun i j ↦ Disjoint (range (Φ i)) (range (f j)) := fun _ j hij ↦
+    (hd hij).mono_right (range_subset_image_gaugeDiscBundle (hΦf j) (hρ j))
+  -- The open sets `Φ i {ρ i < 1}` form an open neighbourhood `U` of `Z` with compact complement.
+  set U := ⋃ i, Φ i '' {v | ρ i v < 1}
+  have hU : IsOpen U := isOpen_iUnion fun i ↦
+    (hΦ i).isOpenMap _ (isOpen_lt (hρ i).continuous continuous_const)
+  have hZU : Z ⊆ U := hZ.trans (iUnion_mono fun i ↦ by
+    rintro _ ⟨b, rfl⟩
+    exact ⟨_, ((hρ i).eq_zero_of_snd_eq_zero (zeroSection_snd ℂ (N i) b)).trans_lt one_pos,
+      hΦf i b⟩)
+  have hUN : U ⊆ ⋃ i, Φ i '' gaugeDiscBundle (ρ i) :=
+    iUnion_mono fun i ↦ image_mono fun v hv ↦ mem_gaugeDiscBundle.2 (le_of_lt hv)
+  -- In the frame `φ i`, the points of the fibre where `ρ i ≤ 1` lie in a disc of radius `r i < 1`.
+  have hr (i : κ) :
+      ∃ r < 1, {z : ℂ | ρ i (TotalSpace.mk' ℂ (x i) (φ i z)) ≤ 1} ⊆ Metric.ball 0 r :=
+    exists_lt_subset_ball (isClosed_le ((hρ i).continuous.comp
+      ((FiberBundle.continuous_totalSpaceMk ℂ (N i) (x i)).comp (φ i).continuous))
+        continuous_const) fun z hz ↦ mem_ball_zero_iff.2 (hφρ i z hz)
+  choose r hr₁ hr using hr
+  have hr₀ (i : κ) : 0 < r i := by
+    simpa using hr i (show ρ i (TotalSpace.mk' ℂ (x i) (φ i 0)) ≤ 1 from
+      ((hρ i).eq_zero_of_snd_eq_zero (by simp)).trans_le zero_le_one)
+  -- A normal disc meets `Z` only at its centre, so its cut-off charges at radius `(r i + 1) / 2`
+  -- converge.
+  have hcut (i : κ) := h.eventually_sectionZeroCharge_eq_limitSectionZeroCharge
+    (σ := (Φ i).tubeNormalDisc (x i) (φ i)) (ρ₀ := r i) (ρ := (r i + 1) / 2)
+    (by linarith [hr₀ i]) (by linarith [hr₁ i]) (by linarith [hr₁ i]) fun z hz ↦ by
+      have hz0 := hZ hz
+      rw [← mem_preimage, preimage_tubeNormalDisc_iUnion_range (fun i ↦ (hΦ i).injective) hΦf hdf i
+        (x i) (φ i), mem_singleton_iff] at hz0
+      simp [hz0, hr₀ i]
+  filter_upwards [h.eventually_forall_ne_zero hU.isClosed_compl.isCompact hZU,
+    eventually_all.2 hcut] with k hk hk'
+  refine ⟨fun y hy ↦ hk y fun hyU ↦ hy (hUN hyU), fun i ↦ (Eq.trans ?_ (hk' i))⟩
+  -- The zeros of the section on the normal disc lie in its subdisc of radius `r i`.
+  refine (ContinuousMap.sectionZeroCharge_comp_discRetraction _ _ _ fun z hz ↦ ?_).symm
+  have hz' : (Φ i).tubeNormalDisc (x i) (φ i) z ∈ ⋃ j, Φ j '' gaugeDiscBundle (ρ j) :=
+    by_contra fun hzN ↦ hk _ (fun hzU ↦ hzN (hUN hzU)) hz
+  rw [← mem_preimage, preimage_iUnion_eq_of_ne ((Φ i).tubeNormalDisc (x i) (φ i))
+    fun j hji _ hz ↦ (hd hji.symm).ne_of_mem (mem_range_self _) hz
+      (ContinuousMap.tubeNormalDisc_apply _ _ _).symm] at hz'
+  obtain ⟨v, hv, hvz⟩ := hz'
+  obtain rfl := (hΦ i).injective (hvz.trans (ContinuousMap.tubeNormalDisc_apply _ _ _))
+  linarith [mem_ball_zero_iff.1 (hr i (mem_gaugeDiscBundle.1 hv)), hr₁ i]
+
+/-- **The first Chern class of a line along a zero-charge limit supported on the cores of tubes.**
+Let `Φ i` be finitely many tubes with closed path-connected cores `f i (S i)` on oriented plane
+bundles `N i` in a compact space, and `ρ i` fibre gauges on the `N i` whose closed disc bundles
+`Φ i (D_(ρ i)(N i))` are closed, the image of each tube missing the closed disc bundles of the
+others. Let the sections `s k` form a section zero-charge limit whose support lies in the union of
+the cores. Then
+
+`c₁(L) = ∑ i, mᵢ • i_!(U_(N i))`,
+
+where `mᵢ` is the limit zero charge of a positively oriented normal disc of `Φ i`, in a frame
+carrying the disc bundle into the open unit disc, and `i_!(U_(N i))` is the tubular extension of
+the Thom class of `N i`. Unlike in
+`TauCeti.IsSectionZeroChargeLimit.`
+`lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_pontryaginThomCollapse`, the normal bundles
+of the cores need not be trivial. -/
+theorem lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension
+    [∀ i, VectorBundle ℝ ℂ (N i)] [∀ i x, IsTopologicalAddGroup (N i x)]
+    [∀ i x, ContinuousSMul ℝ (N i x)]
+    [∀ i, PathConnectedSpace (S i)] [CompactSpace Y] [Fintype κ] [l.NeBot]
+    (oN : ∀ i, VectorBundleOrientation ℂ (N i) (Fin 2))
+    (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
+    (hΦ : ∀ i, Topology.IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
+    (hf : ∀ i, IsClosed (range (f i))) (hρ : ∀ i, IsFiberGauge (ρ i))
+    (hD : ∀ i, IsClosed (Φ i '' gaugeDiscBundle (ρ i)))
+    (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (Φ j '' gaugeDiscBundle (ρ j)))
+    (hZ : Z ⊆ ⋃ i, range (f i)) (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
+    (hφ : ∀ i, Complex.orientation.map (Fin 2) (φ i).toLinearEquiv = oN i (x i))
+    (hφρ : ∀ i z, ρ i (TotalSpace.mk' ℂ (x i) (φ i z)) ≤ 1 → ‖z‖ < 1) :
+    lineFirstChernClass ℂ L (finrank_self ℂ) =
+      ∑ i, limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z
+          ((Φ i).tubeNormalDisc (x i) (φ i)) •
+        tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i)
+          (hΦ i) (hΦf i) (hf i) 2 ((oN i).thomClass Complex.finrank_real_complex) := by
+  obtain ⟨k, hk, hk'⟩ :=
+    (eventually_forall_ne_zero_and_sectionZeroCharge_tubeNormalDisc_eq h hΦ hΦf hρ hd hZ x φ
+      hφρ).exists
+  rw [lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension_of_gaugeDiscBundle (hs k) oN
+    hΦ hΦf hf hρ hD hd hk x φ hφ hφρ]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [hk' i]
+
+end Tube
 
 end IsSectionZeroChargeLimit
 

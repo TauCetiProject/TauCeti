@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge
 public import TauCeti.Topology.VectorBundle.Contractible
 public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 public import TauCeti.Topology.VectorBundle.Thom.Tube.Basic
+public import TauCeti.Topology.VectorBundle.Thom.Tube.DiscBundle
 import TauCeti.AlgebraicTopology.Cohomology.Local.Orientation
 import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Disjoint
 import TauCeti.Data.Set.Lattice
@@ -64,6 +65,17 @@ is `∑ i, mᵢ • i_!(U_(N i))`, where `mᵢ` is the charge of `c` on a positi
 relative Euler class of a section of a complex line, this computes the first Chern class of the line
 from the winding numbers of the section around the cores
 (`TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.FirstChernClass`).
+
+**Closed disc bundles.** Let `ρ i` be fibre gauges on the `N i` (`TauCeti.IsFiberGauge`), whose
+closed disc bundles `Φ i {ρ i ≤ 1}` are closed, the image of each tube missing the closed disc
+bundles of the others. A normal disc in a frame carrying `{ρ i ≤ 1}` into the open unit disc meets
+their union in a compact set
+(`TauCeti.isCompact_preimage_tubeNormalDisc_iUnion_image_gaugeDiscBundle`), so a class `c`
+supported on the union of the closed disc bundles has charges on these discs. It is the restriction
+of a class supported on the cores, with the same charges
+(`TauCeti.exists_singularCohomologyComplRestrict_iUnion_image_gaugeDiscBundle_eq`), so its image in
+`H²(Y; ℤ)` is again `∑ i, mᵢ • i_!(U_(N i))`
+(`TauCeti.singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul_of_gaugeDiscBundle`).
 
 ## References
 
@@ -474,6 +486,73 @@ theorem singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul
   conv_lhs => rw [eq_relativeCharge_tubeNormalDisc_smul (a i) (oN i) (hΦ i) (hΦf i) (hf i) (x i)
     (φ i) (hφ i)]
   rw [map_zsmul]
+
+omit [∀ i, VectorBundle ℝ ℂ (N i)] [∀ i x, IsTopologicalAddGroup (N i x)]
+  [∀ i x, ContinuousSMul ℝ (N i x)] [∀ i, PathConnectedSpace (S i)] [Fintype ι] in
+/-- A normal disc of one of a family of tubes meets the union of the closed sets
+`Φ j {ρ j ≤ 1}` in a compact set, provided the frame `φ` carries the points of the fibre where
+`ρ i ≤ 1` into the open unit disc and the image of each tube misses those sets of the others. -/
+theorem isCompact_preimage_tubeNormalDisc_iUnion_image_gaugeDiscBundle (hΦ : ∀ i, Injective (Φ i))
+    {ρ : ∀ i, TotalSpace ℂ (N i) → ℝ} (hρ : ∀ i, Continuous (ρ i))
+    (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (Φ j '' gaugeDiscBundle (ρ j))) (i : ι)
+    (x : S i) (φ : ℂ ≃L[ℝ] N i x) (hφ : ∀ z, ρ i (TotalSpace.mk' ℂ x (φ z)) ≤ 1 → ‖z‖ < 1) :
+    IsCompact ((Φ i).tubeNormalDisc x φ ⁻¹' ⋃ j, Φ j '' gaugeDiscBundle (ρ j)) := by
+  -- The normal disc of the tube `i` lies in its image, which misses the sets of the others.
+  rw [preimage_iUnion_eq_of_ne ((Φ i).tubeNormalDisc x φ) fun j hji _ hz ↦
+    (hd hji.symm).ne_of_mem (mem_range_self _) hz rfl]
+  -- On the normal disc, the set of the tube `i` is the set of points where `ρ i ≤ 1` in the frame.
+  have hK : (Φ i).tubeNormalDisc x φ ⁻¹' (Φ i '' gaugeDiscBundle (ρ i)) =
+      ((↑) : 𝔻 → ℂ) ⁻¹' {z : ℂ | ρ i (TotalSpace.mk' ℂ x (φ z)) ≤ 1} := by
+    ext z
+    simp only [mem_preimage, ContinuousMap.tubeNormalDisc_apply, (hΦ i).mem_set_image,
+      mem_gaugeDiscBundle, mem_ofPred_eq]
+  rw [hK, Complex.UnitDisc.isEmbedding_coe.isInducing.isCompact_preimage_iff
+    fun z hz ↦ ⟨Complex.UnitDisc.mk z (hφ z hz), Complex.UnitDisc.coe_mk _ _⟩]
+  exact (isCompact_closedBall (0 : ℂ) 1).of_isClosed_subset
+    (isClosed_le ((hρ i).comp ((FiberBundle.continuous_totalSpaceMk ℂ (N i) x).comp
+      φ.continuous)) continuous_const)
+    fun z hz ↦ mem_closedBall_zero_iff.2 (hφ z hz).le
+
+/-- **The absolute class of a relative class on closed disc bundles about the cores of tubes.** Let
+`Φ i` be finitely many tubes with closed path-connected cores `f i (S i)` on oriented plane bundles
+`N i`, and `ρ i` fibre gauges on the `N i` whose closed disc bundles `Φ i (D_(ρ i)(N i))` are
+closed, the image of each tube missing the closed disc bundles of the others. The image in
+`H²(Y; ℤ)` of a class `c ∈ H²(Y, Y ∖ ⋃ i, Φ i (D_(ρ i)(N i)); ℤ)` is the sum over `i` of its charge
+on a positively oriented normal disc of `Φ i`, in a frame carrying the disc bundle into the open
+unit disc, times the tubular extension of the Thom class of `N i`. -/
+theorem singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul_of_gaugeDiscBundle
+    (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
+    (hf : ∀ i, IsClosed (range (f i))) {ρ : ∀ i, TotalSpace ℂ (N i) → ℝ}
+    (hρ : ∀ i, IsFiberGauge (ρ i)) (hD : ∀ i, IsClosed (Φ i '' gaugeDiscBundle (ρ i)))
+    (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (Φ j '' gaugeDiscBundle (ρ j)))
+    (c : (TopPair.ofSubset ((⋃ i, Φ i '' gaugeDiscBundle (ρ i))ᶜ :
+      Set (TopCat.of Y))).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
+    (hφ : ∀ i, Complex.orientation.map (Fin 2) (φ i).toLinearEquiv = oN i (x i))
+    (hφρ : ∀ i z, ρ i (TotalSpace.mk' ℂ (x i) (φ i z)) ≤ 1 → ‖z‖ < 1) :
+    (TopPair.ofSubset ((⋃ i, Φ i '' gaugeDiscBundle (ρ i))ᶜ :
+        Set (TopCat.of Y))).singularCohomologyπ _ ℤ _ 2 c =
+      ∑ i, relativeCharge c ((Φ i).tubeNormalDisc (x i) (φ i))
+          (isCompact_preimage_tubeNormalDisc_iUnion_image_gaugeDiscBundle
+            (fun i ↦ (hΦ i).injective) (fun i ↦ (hρ i).continuous) hd i (x i) (φ i) (hφρ i)) •
+        tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i)
+          (hΦ i) (hΦf i) (hf i) 2 ((oN i).thomClass Complex.finrank_real_complex) := by
+  -- The closed disc bundles lie in the images of their tubes, and contain the cores.
+  have hdD : Pairwise (Disjoint on fun i ↦ Φ i '' gaugeDiscBundle (ρ i)) := fun _ _ hij ↦
+    (hd hij).mono_left (image_subset_range _ _)
+  have hdf : Pairwise fun i j ↦ Disjoint (range (Φ i)) (range (f j)) := fun _ j hij ↦
+    (hd hij).mono_right (range_subset_image_gaugeDiscBundle (hΦf j) (hρ j))
+  -- The class `c` is the restriction of a class `a` supported on the cores, with the same charges.
+  obtain ⟨a, rfl⟩ := exists_singularCohomologyComplRestrict_iUnion_image_gaugeDiscBundle_eq
+    (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) hΦ hΦf hf hρ hD hdD c
+  rw [TopCat.singularCohomologyπ_singularCohomologyComplRestrict_apply,
+    singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hdf a x φ hφ]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • _)
+    (relativeCharge_singularCohomologyMap_ofSubsetMap a
+      (iUnion_mono fun i ↦ range_subset_image_gaugeDiscBundle (hΦf i) (hρ i))
+      (isCompact_preimage_tubeNormalDisc_iUnion_range (fun i ↦ (hΦ i).injective) hΦf hdf i (x i)
+        (φ i)) _).symm
 
 end Family
 
