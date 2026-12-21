@@ -87,7 +87,8 @@ theorem weightedPairing_isotropicQuotientComp (j : ZMod n) :
     C.weightedPairing (C.isotropicQuotientComp j) = 0 := by
   rw [weightedPairing_apply]
   have h := congrArg (Int.cast : ℤ → ZMod n)
-    (C.integralForm_isotropicQuotientComp_sum (fun i ↦ (i.val : ℤ)) j)
+    (C.integralForm_isotropicQuotientComp_sum_smul_isotropicQuotientComp
+      (fun i ↦ (i.val : ℤ)) j)
   simp only [map_sum, map_zsmul, smul_eq_mul] at h
   push_cast at h
   simp only [ZMod.natCast_zmod_val] at h
@@ -122,7 +123,7 @@ theorem exists_mem_isotropicQuotientCycle_integralForm_eq (v : ZMod n → ℤ)
   refine ⟨∑ k : ZMod n, a k • C.isotropicQuotientComp k,
     Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _
       (C.isotropicQuotientComp_mem_isotropicQuotientCycle k), fun j ↦ ?_⟩
-  rw [C.integralForm_isotropicQuotientComp_sum]
+  rw [C.integralForm_isotropicQuotientComp_sum_smul_isotropicQuotientComp]
   have h2 := ha_diff (j - 1); rw [sub_add_cancel] at h2
   linarith [ha_diff j, hb_diff j]
 
@@ -165,14 +166,15 @@ theorem negToDual_injective : Function.Injective C.negToDual := by
   exact neg_injective.comp ((E).integralForm_restrict_injective C.isotropicQuotientOrthogonal)
 
 /-- The combined map `E →ₗ[ℤ] R^* × ZMod n`, `w ↦ (-(w · -)|_R, c(w))`. -/
-noncomputable def dualProdWeightedPairing :
+noncomputable def negPairingOnOrthogonalProdWeightedPairing :
     E →ₗ[ℤ] Module.Dual ℤ C.isotropicQuotientOrthogonal × ZMod n :=
   C.negPairingOnOrthogonal.prod C.weightedPairing
 
-/-- Evaluation of `dualProdWeightedPairing`. -/
+/-- Evaluation of `negPairingOnOrthogonalProdWeightedPairing`. -/
 @[simp]
-theorem dualProdWeightedPairing_apply (w : E) :
-    C.dualProdWeightedPairing w = (C.negPairingOnOrthogonal w, C.weightedPairing w) := (rfl)
+theorem negPairingOnOrthogonalProdWeightedPairing_apply (w : E) :
+    C.negPairingOnOrthogonalProdWeightedPairing w =
+      (C.negPairingOnOrthogonal w, C.weightedPairing w) := (rfl)
 
 /-- The kernel of `E → R^*` is `Mbar^sat`. -/
 theorem ker_negPairingOnOrthogonal :
@@ -281,10 +283,10 @@ theorem isotropicQuotientSaturation_inf_ker_weightedPairing :
       C.isotropicQuotientCycle_le_ker_weightedPairing
 
 /-- The kernel of `w ↦ (-(w · -)|_R, c(w))` is `Mbar`. -/
-theorem ker_dualProdWeightedPairing :
-    LinearMap.ker C.dualProdWeightedPairing = C.isotropicQuotientCycle := by
-  rw [dualProdWeightedPairing, LinearMap.ker_prod, C.ker_negPairingOnOrthogonal,
-    C.isotropicQuotientSaturation_inf_ker_weightedPairing]
+theorem ker_negPairingOnOrthogonalProdWeightedPairing :
+    LinearMap.ker C.negPairingOnOrthogonalProdWeightedPairing = C.isotropicQuotientCycle := by
+  rw [negPairingOnOrthogonalProdWeightedPairing, LinearMap.ker_prod,
+    C.ker_negPairingOnOrthogonal, C.isotropicQuotientSaturation_inf_ker_weightedPairing]
 
 
 /-- When `E` is unimodular, `E → R^*` is surjective. -/
@@ -445,7 +447,7 @@ class of its weighted pairing in the cyclic quotient. -/
   unfold dualQuotRangeNegToDualEquivSpanQuot
   simp only [LinearEquiv.trans_apply, dualQuotRangeNegToDualEquivWeightedPairingQuot_mk,
     Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
-  rfl
+  exact congrArg Submodule.Quotient.mk (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
 
 /-- For nondegenerate `L` and unimodular `E`, `[R^* : b(R)] = n / s ^ 2`. -/
 theorem natCard_dual_quotient_range_negToDual [L.IsNondegenerate]

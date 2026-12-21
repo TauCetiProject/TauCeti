@@ -85,7 +85,8 @@ theorem isotropicQuotientComp_def (i : ZMod n) :
   L.integralForm_restrictRadicalQuotientMap P _ _
 
 /-- Pairing with a cycle component gives the cyclic second difference of the coefficients. -/
-theorem integralForm_isotropicQuotientComp_sum (a : ZMod n → ℤ) (j : ZMod n) :
+theorem integralForm_isotropicQuotientComp_sum_smul_isotropicQuotientComp
+    (a : ZMod n → ℤ) (j : ZMod n) :
     (E).integralForm (C.isotropicQuotientComp j) (∑ k, a k • C.isotropicQuotientComp k) =
       a (j - 1) - 2 * a j + a (j + 1) := by
   apply Int.cast_injective (α := ℚ)
