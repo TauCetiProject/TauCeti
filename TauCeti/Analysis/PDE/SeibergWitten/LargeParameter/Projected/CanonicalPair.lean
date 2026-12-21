@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.ScalarOneForm
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 
 /-!
 # The complementary Weitzenböck inequality relative to the canonical pair
@@ -26,9 +27,12 @@ The Weitzenböck formula and the curvature equation give Taubes's vector equatio
 
 `∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + R χ = 0`,   `∇' = ∇ + θ ⊗ J`,
 
-where `R` is the zeroth-order term, built from the curvature of the reference connection
+where `R` is the zeroth-order term
 (`TauCeti.SeibergWitten.roughLaplacian_add_smul_add_smul_add_eq_zero_of_diracOperator_eq_zero`).
-For the canonical pair the same formula gives `∇*∇u₀ + R u₀ = 0`, since `D_{A₀} u₀ = 0`
+We take that equation with no extra perturbation, `η = 0`, Taubes's normalization for which the
+canonical pair solves the equations; then `R` is the Clifford curvature term of the reference
+connection alone, and for the canonical pair the Weitzenböck formula gives `∇*∇u₀ + R u₀ = 0` with
+the same `R`, since `D_{A₀} u₀ = 0`
 (`CovariantDerivative.roughLaplacian_add_eq_zero_of_diracOperator_eq_zero`,
 `TauCeti.SeibergWitten.diracOperator_unitSectionConnection_self_eq_zero`). Because the canonical
 pair solves the equations, the projection of the vector equation onto the complement of the
@@ -77,25 +81,6 @@ open scoped ContDiff Manifold RealInnerProductSpace
 noncomputable section
 
 namespace TauCeti.SeibergWitten
-
-/-- The norm of `a u + c J u + β`, where `u` is a unit vector, `J` a skew-adjoint endomorphism with
-`J² = -1` and `β` is orthogonal to `u` and `J u`: `|a u + c J u + β|² = a² + c² + |β|²`. -/
-private theorem norm_smul_add_smul_add_sq {W : Type*} [NormedAddCommGroup W]
-    [InnerProductSpace ℝ W] {J : W →L[ℝ] W} {u β : W} (hJJ : ∀ s, J (J s) = -s)
-    (hJskew : ∀ s t, ⟪J s, t⟫ = -⟪s, J t⟫) (hu : ‖u‖ = 1) (huβ : ⟪u, β⟫ = 0)
-    (hJuβ : ⟪J u, β⟫ = 0) (a c : ℝ) :
-    ‖a • u + c • J u + β‖ ^ 2 = a ^ 2 + c ^ 2 + ‖β‖ ^ 2 := by
-  have huJu : ⟪u, J u⟫ = 0 := by
-    have h := hJskew u u
-    rw [real_inner_comm] at h
-    linarith
-  have hJuJu : ⟪J u, J u⟫ = 1 := by
-    rw [hJskew, hJJ, inner_neg_right, neg_neg, real_inner_self_eq_norm_sq, hu, one_pow]
-  rw [← real_inner_self_eq_norm_sq]
-  simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
-    RCLike.conj_to_real, real_inner_self_eq_norm_sq, hu, huβ, hJuβ, huJu, hJuJu,
-    real_inner_comm u (J u), real_inner_comm u β, real_inner_comm (J u) β]
-  ring
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -172,8 +157,7 @@ private theorem inner_roughLaplacian_smul_add_smul_eq
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib,
       ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
-  rw [hS]
-  ring
+  linear_combination 2 * hS
 
 /-- **The vector equation paired with `β`, relative to the canonical pair.** Let `∇` be a smooth
 connection with a smooth parallel field `J` of endomorphisms, with `J² = -1` and `J` skew-adjoint
@@ -218,6 +202,10 @@ theorem inner_roughLaplacian_add_mul_norm_sq_add_inner_eq_two_mul_sum
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
   have hJu : CMDiff ∞ (T% (fun y ↦ J y (u y))) := hJs.clm_bundle_apply hu
+  -- `|f u + g J u + β|² = f² + g² + |β|²`, since `u ⊥ J u`, `|J u| = |u| = 1` and `β ⊥ u, J u`.
+  have hnorm : ‖f x • u x + g x • J x (u x) + β x‖ ^ 2 = f x ^ 2 + g x ^ 2 + ‖β x‖ ^ 2 := by
+    rw [norm_add_sq_real, norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id hJskew hJJ, hux]
+    simp [inner_add_left, real_inner_smul_left, huβ, hJuβ]
   -- The vector equation paired with `β`; the canonical component contributes through
   -- `inner_roughLaplacian_smul_add_smul_eq`, and `⟪χ, β⟫ = |β|²`.
   have hpair := congrArg (⟪·, β x⟫) heq
@@ -225,7 +213,7 @@ theorem inner_roughLaplacian_add_mul_norm_sq_add_inner_eq_two_mul_sum
     map_smul, hRJ, huβ, hJuβ, mul_zero, zero_add, real_inner_self_eq_norm_sq] at hpair
   rw [roughLaplacian_add _ _ ((hf.smul_section hu).add_section (hg.smul_section hJu)) hβ,
     inner_add_left, inner_roughLaplacian_smul_add_smul_eq θ hJs hJpar hu hf hg hJJ huβ hJuβ b hL,
-    norm_smul_add_smul_add_sq (J := J x) hJJ hJskew hux huβ hJuβ] at hpair
+    hnorm] at hpair
   -- The canonical pair: `⟪∇*∇u + R u, β⟫ = 0` and `⟪J (∇*∇u + R u), β⟫ = 0`.
   have hA := congrArg (⟪·, β x⟫) hcan
   have hA' := congrArg (fun s ↦ ⟪J x s, β x⟫) hcan
@@ -279,9 +267,7 @@ theorem neg_laplaceBeltrami_norm_sq_div_two_add_le_complement_of_roughLaplacian_
   have hA := inner_roughLaplacian_add_mul_norm_sq_add_inner_eq_two_mul_sum θ hJs hJpar hu hf hg
     hβ hJJ (hJskew x) hRJ hux huβ hJuβ hcan heq b hL
   -- Each term of the sum is at most `2 |L| c₀ |β|`, since `J` is an isometry at `x`.
-  have hJnorm (v : V x) : ‖J x v‖ = ‖v‖ := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
-      ← real_inner_self_eq_norm_sq, hJskew, hJJ, inner_neg_right, neg_neg]
+  have hJnorm := norm_apply_of_skew_of_sq_neg_id (hJskew x) hJJ
   have hL₀ : 0 ≤ ‖L‖ := L.opNorm_nonneg
   have hc₀' : 0 ≤ c₀ := (cov u x).opNorm_nonneg.trans hc₀
   have hterm (i : Fin (finrank ℝ (TangentSpace I x))) :
