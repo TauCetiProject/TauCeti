@@ -24,8 +24,8 @@ ordered field `𝕜`, such as `ℝ`, given through its inverse `K : L* → L` (s
 This file shows that this identification restricts to `L_p`: for every linear injection
 `ι : L' → L` onto `L_p`, there is a symmetric positive definite `K' : L'* → L'` with
 `ι (K' (ν ∘ ι)) = K ν` for every covector `ν` vanishing on `⁅p, L⁆`
-(`TauCeti.exists_comp_eq_of_range_eq_lieAnnihilator`). Consequently the norm square of such a
-covector is the norm square of its restriction `ν ∘ ι` for `K'`.
+(`TauCeti.exists_symm_posDef_apply_comp_eq_of_range_eq_lieAnnihilator`). Consequently the norm
+square of such a covector is the norm square of its restriction `ν ∘ ι` for `K'`.
 
 This is the linear algebra behind the reduction of a Hamiltonian `G`-space to the symplectic
 cross-section at `p`, a Hamiltonian space of the centralizer `G_p` whose moment map is the
@@ -33,9 +33,9 @@ restriction of that of `G` to the Lie algebra of `G_p`.
 
 ## Main results
 
-* `TauCeti.exists_comp_eq_of_range_eq_lieAnnihilator`: the inverse `K` of an invariant inner
-  product induces a symmetric positive definite map `K'` from the dual of the centralizer of `p`
-  to it, compatible with restriction of the covectors vanishing on `⁅p, L⁆`.
+* `TauCeti.exists_symm_posDef_apply_comp_eq_of_range_eq_lieAnnihilator`: the inverse `K` of an
+  invariant inner product induces a symmetric positive definite map `K'` from the dual of the
+  centralizer of `p` to it, compatible with restriction of the covectors vanishing on `⁅p, L⁆`.
 -/
 
 public section
@@ -57,7 +57,7 @@ finite-dimensional Lie algebra `L` over a partially ordered field `𝕜` with in
 onto the centralizer `L_p` of `p ∈ L`. Then there is a symmetric positive definite
 `K' : L'* → L'` such that `ι (K' (ν ∘ ι)) = K ν` for every covector `ν` vanishing on the image
 `⁅p, L⁆` of `ad p`. -/
-theorem exists_comp_eq_of_range_eq_lieAnnihilator (hB : B.lieInvariant L)
+theorem exists_symm_posDef_apply_comp_eq_of_range_eq_lieAnnihilator (hB : B.lieInvariant L)
     (hKB : ∀ ν, B (K ν) = ν) (hK : ∀ ν ν' : Dual 𝕜 L, ν (K ν') = ν' (K ν))
     (hKpos : ∀ ν : Dual 𝕜 L, ν ≠ 0 → 0 < ν (K ν)) {p : L} {ι : L' →ₗ[𝕜] L} (hι : Injective ι)
     (hrange : LinearMap.range ι = (lieAnnihilator 𝕜 L p).toSubmodule) :

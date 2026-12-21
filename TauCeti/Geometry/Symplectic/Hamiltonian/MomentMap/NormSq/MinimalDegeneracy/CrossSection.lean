@@ -54,7 +54,7 @@ cross-section, following Kirwan.
   moment map `μ_Y = μ ∘ dι`. Its Lie algebra is the centralizer of `p`, with a symmetric positive
   definite map `K'` from its dual to it, compatible with `K` on the covectors vanishing on the image
   of `ad p`, and the restriction of `f` to `Y_p` is the norm square `⟨μ_Y, K' μ_Y⟩`
-  (`TauCeti.exists_comp_eq_of_range_eq_lieAnnihilator`). At `z`, the value
+  (`TauCeti.exists_symm_posDef_apply_comp_eq_of_range_eq_lieAnnihilator`). At `z`, the value
   `K' (μ_Y z)` is the element `p` of the Lie algebra of `G_p`, which `G_p` fixes.
 * **Nearby critical points share the value `B p`.** A point of `Y_p` is critical for the
   restriction exactly when it is critical for `f`
@@ -269,7 +269,7 @@ private theorem isMinimallyDegenerateAt_momentNormSq_comp_coe_crossSection [Comp
   let _ := h.crossSectionMulAction hKp (h.kirillovOpens _) (h.smul_mem_kirillovOpens hKp)
   have := h.contMDiffSMul_crossSection hKp _ (h.smul_mem_kirillovOpens hKp) hreg hn hL
   -- On `Y_p`, `‖μ‖²` is the norm square of `μ_Y` for the restriction `K'` of `K`.
-  obtain ⟨K', hK', hK'pos, hK'K⟩ := exists_comp_eq_of_range_eq_lieAnnihilator
+  obtain ⟨K', hK', hK'pos, hK'K⟩ := exists_symm_posDef_apply_comp_eq_of_range_eq_lieAnnihilator
     (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hKB hK hKpos hLinj hLrange
   set ιp := (((coadjointRepresentation ℝ I G).stabilizer (B p)).subtype.groupLieAlgebraMap
     𝓘(ℝ, FL) I).toLinearMap
