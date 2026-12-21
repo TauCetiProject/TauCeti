@@ -41,7 +41,7 @@ through which the diamond operators act, and Taylor–Wiles patching uses the in
 `X_Δ(Q)` attached to quotients `Δ = Δ_Q / D`. This file formalizes their level groups: the preimage
 `K_D(Q) = {γ ∈ K₀(Q) : ⟨γ⟩ ∈ D}` (`TauCeti.GSp.klingenDiamondLevel`), which lies between `K₁(Q)`
 and `K₀(Q)`, equals `K₁(Q)` for `D = ⊥` and `K₀(Q)` for the trivial quotient `D = ⊤`, and satisfies
-`K₀(Q) / K_D(Q) ≃* Δ_Q / D`.
+`K₀(Q) / K_D(Q) ≃* Δ_Q / D` when the diamond map is surjective.
 
 Everything is stated for an arbitrary family of ring morphisms `f x : R x →+* K x` to fields,
 indexed by any type, and then specialised to the reductions `ℤ_x → ℤ/xℤ`. There `[K₀(Q) : K₁(Q)]`
@@ -57,7 +57,8 @@ For `Q` empty the diamond group is trivial and `K₀(Q) = K₁(Q)`.
 * `TauCeti.GSp.klingenLevelPi.character`: the diamond map `K₀(Q) →* Δ_Q`.
 * `TauCeti.GSp.klingenLevelPi.quotientKlingenLevelPlusPiEquivPiUnits`: `K₀(Q) / K₁(Q) ≃* Δ_Q`.
 * `TauCeti.GSp.klingenDiamondLevel`: the intermediate level `K_D(Q)` of a subgroup `D ≤ Δ_Q`.
-* `TauCeti.GSp.klingenLevelPi.quotientKlingenDiamondLevelEquiv`: `K₀(Q) / K_D(Q) ≃* Δ_Q / D`.
+* `TauCeti.GSp.klingenLevelPi.quotientKlingenDiamondLevelEquiv`: `K₀(Q) / K_D(Q) ≃* Δ_Q / D` when
+  every `f x` is surjective and reflects units.
 
 ## Main results
 
@@ -202,8 +203,9 @@ end klingenLevelPi
 
 variable (l) in
 /-- The **intermediate Klingen level** `K_D(Q)` of a subgroup `D` of the diamond group
-`Δ_Q = ∏_x (K x)ˣ`: the elements of `K₀(Q)` whose image under the diamond map lies in `D`, with
-`K₀(Q) / K_D(Q) ≃* Δ_Q / D` (`TauCeti.GSp.klingenLevelPi.quotientKlingenDiamondLevelEquiv`).
+`Δ_Q = ∏_x (K x)ˣ`: the elements of `K₀(Q)` whose image under the diamond map lies in `D`. When
+every `f x` is surjective and reflects units, `K₀(Q) / K_D(Q) ≃* Δ_Q / D`
+(`TauCeti.GSp.klingenLevelPi.quotientKlingenDiamondLevelEquiv`).
 In the motivating (not formalized) geometry it is the level of the intermediate cover `X_Δ(Q)` for
 the quotient `Δ = Δ_Q / D`. -/
 noncomputable def klingenDiamondLevel (f : ∀ x, R x →+* K x) (i : l)
