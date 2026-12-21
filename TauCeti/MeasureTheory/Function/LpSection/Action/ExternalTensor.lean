@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.IsometricAction
 public import TauCeti.MeasureTheory.Function.LpSection.Action
+public import TauCeti.MeasureTheory.Function.LpSection.Action.HermitianSum
 public import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.ExternalProduct
@@ -46,12 +47,24 @@ This is the multiplicativity of the equivariant index for the product of a `G`-e
 operator on a bundle over `M` and an `H`-equivariant one on a bundle over `N`, acting on sections
 of external tensor products over `M × N`.
 
+The same block acts between the `L²` sections of the even and odd bundles
+`V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁` and `V₁ ⊠ W₀ ⊕ V₀ ⊠ W₁`, the orthogonal direct sums of the external tensor
+products (`TauCeti.HermitianSum`), on which `G × H` acts componentwise
+(`TauCeti.IsometricBundleAction.hermitianSum`): reading the sections of a sum as pairs of sections
+of the summands (`TauCeti.IsometricBundleAction.lpSectionHermitianSumEquiv`) gives
+`ContIntertwiningMap.lpSectionHermitianSumExternalProductBlock`, with the same equivariant index
+(`ContIntertwiningMap.equivariantIndex_lpSectionHermitianSumExternalProductBlock`). These are the
+bundles on which the equivariant index of a classical pseudodifferential operator between them is
+taken.
+
 ## Main definitions
 
 * `TauCeti.IsometricBundleAction.lpSectionExternalTensorEquiv`: the equivalence of
   representations `π ⊠̂ ρ ≃ L²(V ⊠ W, μ ⊗ ν)`.
 * `ContIntertwiningMap.lpSectionExternalProductBlock`: the external product block on `L²` sections
   of external tensor products.
+* `ContIntertwiningMap.lpSectionHermitianSumExternalProductBlock`: the external product block
+  between the `L²` sections of the even and odd Hermitian sums.
 
 ## Main results
 
@@ -59,6 +72,10 @@ of external tensor products over `M × N`.
   continuity of the representation of `G × H`.
 * `ContIntertwiningMap.equivariantIndex_lpSectionExternalProductBlock`: the equivariant index of
   the external product block is the external product of the equivariant indices.
+* `ContIntertwiningMap.lpSectionHermitianSumExternalProductBlock_hermitianSumEquiv_symm_prodTmul`:
+  the block between the Hermitian sums on pairs of pointwise tensors.
+* `ContIntertwiningMap.equivariantIndex_lpSectionHermitianSumExternalProductBlock`: its equivariant
+  index is the external product of the equivariant indices.
 
 ## References
 
@@ -335,5 +352,124 @@ theorem equivariantIndex_lpSectionExternalProductBlock [TopologicalSpace G] [Top
     ContIntertwiningMap.equivariantIndex_equiv_comp _ _ (hD.comp_equiv _) _ hc₁,
     ContIntertwiningMap.equivariantIndex_comp_equiv _ _ hD _ hc₀ hc₁]
   exact A.equivariantIndex_externalProductBlockCompletion B hA hB hu₀ hu₁ hu₀' hu₁' hΦ₀ hΦ₁ hΨ₀ hΨ₁
+
+/-! ### The external product block between the even and odd Hermitian sums -/
+
+/-- **The external product block between the even and odd Hermitian sums.** For equivariant
+operators `A : L²(V₀, μ) → L²(V₁, μ)` and `B : L²(W₀, ν) → L²(W₁, ν)`, the operator
+
+`D = [[A ⊗ 1, -(1 ⊗ B†)], [1 ⊗ B, A† ⊗ 1]] : L²(V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁) → L²(V₁ ⊠ W₀ ⊕ V₀ ⊠ W₁)`
+
+on the `L²` sections over `M × N` of the orthogonal direct sums of external tensor products
+(`TauCeti.HermitianSum`), intertwining the representations of `G × H` acting componentwise on the
+sums (`TauCeti.IsometricBundleAction.hermitianSum`). It is
+`ContIntertwiningMap.lpSectionExternalProductBlock` read through the identifications
+`L²(E ⊕ E') ≃ L²(E) ⊕₂ L²(E')` (`TauCeti.IsometricBundleAction.lpSectionHermitianSumEquiv`). -/
+def lpSectionHermitianSumExternalProductBlock
+    (A : Φ₀.lpSectionRepresentation hμ 2 →ⁱL Φ₁.lpSectionRepresentation hμ 2)
+    (B : Ψ₀.lpSectionRepresentation hν 2 →ⁱL Ψ₁.lpSectionRepresentation hν 2) :
+    ((Φ₀.externalTensor Ψ₀).hermitianSum (Φ₁.externalTensor Ψ₁)).lpSectionRepresentation
+        (IndependentProd.measurePreserving_smul hμ hν) 2 →ⁱL
+      ((Φ₁.externalTensor Ψ₀).hermitianSum (Φ₀.externalTensor Ψ₁)).lpSectionRepresentation
+        (IndependentProd.measurePreserving_smul hμ hν) 2 :=
+  (lpSectionHermitianSumEquiv _ _ _).symm.toContIntertwiningMap.comp
+    ((A.lpSectionExternalProductBlock hμ hν B).comp
+      (lpSectionHermitianSumEquiv _ _ _).toContIntertwiningMap)
+
+/-- The external product block between the Hermitian sums is
+`ContIntertwiningMap.lpSectionExternalProductBlock` composed on both sides with the equivalences
+`L²(E ⊕ E') ≃ L²(E) ⊕₂ L²(E')`. -/
+theorem lpSectionHermitianSumExternalProductBlock_def
+    (A : Φ₀.lpSectionRepresentation hμ 2 →ⁱL Φ₁.lpSectionRepresentation hμ 2)
+    (B : Ψ₀.lpSectionRepresentation hν 2 →ⁱL Ψ₁.lpSectionRepresentation hν 2) :
+    A.lpSectionHermitianSumExternalProductBlock hμ hν B =
+      (lpSectionHermitianSumEquiv _ _ _).symm.toContIntertwiningMap.comp
+        ((A.lpSectionExternalProductBlock hμ hν B).comp
+          (lpSectionHermitianSumEquiv _ _ _).toContIntertwiningMap) :=
+  (rfl)
+
+/-- The external product block between the Hermitian sums is the external product block on the
+pairs of components of an `L²` section: `TauCeti.LpSection.hermitianSumEquiv` carries one to the
+other. -/
+@[simp]
+theorem hermitianSumEquiv_lpSectionHermitianSumExternalProductBlock
+    (A : Φ₀.lpSectionRepresentation hμ 2 →ⁱL Φ₁.lpSectionRepresentation hμ 2)
+    (B : Ψ₀.lpSectionRepresentation hν 2 →ⁱL Ψ₁.lpSectionRepresentation hν 2)
+    (f : LpSection 𝕜 ((ProjectiveTensor 𝕜 F₀ F₀') × ProjectiveTensor 𝕜 F₁ F₁')
+      (HermitianSum 𝕜 (ExternalTensor 𝕜 V₀ W₀) (ExternalTensor 𝕜 V₁ W₁)) 2 (μ.prod ν)) :
+    LpSection.hermitianSumEquiv (A.lpSectionHermitianSumExternalProductBlock hμ hν B f) =
+      A.lpSectionExternalProductBlock hμ hν B (LpSection.hermitianSumEquiv f) := by
+  simp [lpSectionHermitianSumExternalProductBlock_def]
+
+/-- **The block matrix on pointwise tensors.** The external product block between the Hermitian
+sums sends the section `(s₀ ⊗ t₀, s₁ ⊗ t₁)` of `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁`, formed by two pointwise tensors,
+to the section `(A s₀ ⊗ t₀ - s₁ ⊗ B† t₁, s₀ ⊗ B t₀ + A† s₁ ⊗ t₁)` of `V₁ ⊠ W₀ ⊕ V₀ ⊠ W₁`. -/
+theorem lpSectionHermitianSumExternalProductBlock_hermitianSumEquiv_symm_prodTmul
+    (A : Φ₀.lpSectionRepresentation hμ 2 →ⁱL Φ₁.lpSectionRepresentation hμ 2)
+    (B : Ψ₀.lpSectionRepresentation hν 2 →ⁱL Ψ₁.lpSectionRepresentation hν 2)
+    (s₀ : LpSection 𝕜 F₀ V₀ 2 μ) (t₀ : LpSection 𝕜 F₀' W₀ 2 ν) (s₁ : LpSection 𝕜 F₁ V₁ 2 μ)
+    (t₁ : LpSection 𝕜 F₁' W₁ 2 ν) :
+    A.lpSectionHermitianSumExternalProductBlock hμ hν B (LpSection.hermitianSumEquiv.symm
+        (WithLp.toLp 2 (LpSection.prodTmul s₀ t₀, LpSection.prodTmul s₁ t₁))) =
+      LpSection.hermitianSumEquiv.symm (WithLp.toLp 2
+        (LpSection.prodTmul (A s₀) t₀ -
+            LpSection.prodTmul s₁ (ContinuousLinearMap.adjoint B.toContinuousLinearMap t₁),
+          LpSection.prodTmul s₀ (B t₀) +
+            LpSection.prodTmul (ContinuousLinearMap.adjoint A.toContinuousLinearMap s₁) t₁)) :=
+  LpSection.hermitianSumEquiv.injective (by simp)
+
+/-- **The external product block between the Hermitian sums of Fredholm operators is
+Fredholm.** -/
+theorem isFredholm_lpSectionHermitianSumExternalProductBlock
+    {A : Φ₀.lpSectionRepresentation hμ 2 →ⁱL Φ₁.lpSectionRepresentation hμ 2}
+    {B : Ψ₀.lpSectionRepresentation hν 2 →ⁱL Ψ₁.lpSectionRepresentation hν 2}
+    (hA : A.toContinuousLinearMap.IsFredholm) (hB : B.toContinuousLinearMap.IsFredholm) :
+    (A.lpSectionHermitianSumExternalProductBlock hμ hν B).toContinuousLinearMap.IsFredholm :=
+  ((isFredholm_lpSectionExternalProductBlock hμ hν hA hB).comp_equiv
+      (lpSectionHermitianSumEquiv _ _ _).toContinuousLinearEquiv).equiv_comp
+    (lpSectionHermitianSumEquiv _ _ _).symm.toContinuousLinearEquiv
+
+/-- **The equivariant index between the even and odd Hermitian sums is multiplicative.** Let `G`
+act on `(M, μ)` and isometrically on Hermitian bundles `V₀`, `V₁`, and `H` act on `(N, ν)` and
+isometrically on Hermitian bundles `W₀`, `W₁`, with strongly continuous `L²`-section
+representations. For equivariant Fredholm operators `A : L²(V₀) → L²(V₁)` and
+`B : L²(W₀) → L²(W₁)`, the external product block
+`D : L²(V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁) → L²(V₁ ⊠ W₀ ⊕ V₀ ⊠ W₁)` between the orthogonal direct sums, with
+`G × H` acting componentwise on them, has the equivariant index
+
+`ind_{G × H} D = ind_G A ⊠ ind_H B`. -/
+theorem equivariantIndex_lpSectionHermitianSumExternalProductBlock [TopologicalSpace G]
+    [TopologicalSpace H]
+    {A : Φ₀.lpSectionRepresentation hμ 2 →ⁱL Φ₁.lpSectionRepresentation hμ 2}
+    {B : Ψ₀.lpSectionRepresentation hν 2 →ⁱL Ψ₁.lpSectionRepresentation hν 2}
+    (hA : A.toContinuousLinearMap.IsFredholm) (hB : B.toContinuousLinearMap.IsFredholm)
+    (hΦ₀ : ∀ f, Continuous fun g ↦ Φ₀.lpSectionRepresentation hμ 2 g f)
+    (hΦ₁ : ∀ f, Continuous fun g ↦ Φ₁.lpSectionRepresentation hμ 2 g f)
+    (hΨ₀ : ∀ f, Continuous fun h ↦ Ψ₀.lpSectionRepresentation hν 2 h f)
+    (hΨ₁ : ∀ f, Continuous fun h ↦ Ψ₁.lpSectionRepresentation hν 2 h f) :
+    (A.lpSectionHermitianSumExternalProductBlock hμ hν B).equivariantIndex
+        (isFredholm_lpSectionHermitianSumExternalProductBlock hμ hν hA hB)
+        (continuous_lpSectionRepresentation_hermitianSum_apply _ _ _
+          (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₀ Ψ₀ hΦ₀ hΨ₀)
+          (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₁ Ψ₁ hΦ₁ hΨ₁))
+        (continuous_lpSectionRepresentation_hermitianSum_apply _ _ _
+          (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₁ Ψ₀ hΦ₁ hΨ₀)
+          (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₀ Ψ₁ hΦ₀ hΨ₁)) =
+      contRepRingExternalTensor 𝕜 G H (A.equivariantIndex hA hΦ₀ hΦ₁)
+        (B.equivariantIndex hB hΨ₀ hΨ₁) := by
+  have hD := isFredholm_lpSectionExternalProductBlock hμ hν hA hB
+  have hc₀ := continuous_withLpProd_apply (p := 2)
+    (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₀ Ψ₀ hΦ₀ hΨ₀)
+    (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₁ Ψ₁ hΦ₁ hΨ₁)
+  have hc₁ := continuous_withLpProd_apply (p := 2)
+    (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₁ Ψ₀ hΦ₁ hΨ₀)
+    (continuous_lpSectionRepresentation_externalTensor_apply hμ hν Φ₀ Ψ₁ hΦ₀ hΨ₁)
+  -- Composing with the equivalences of representations on both sides does not change the index.
+  rw [ContIntertwiningMap.equivariantIndex_congr
+      (lpSectionHermitianSumExternalProductBlock_def hμ hν A B) _
+      ((hD.comp_equiv _).equiv_comp _),
+    ContIntertwiningMap.equivariantIndex_equiv_comp _ _ (hD.comp_equiv _) _ hc₁,
+    ContIntertwiningMap.equivariantIndex_comp_equiv _ _ hD _ hc₀ hc₁]
+  exact A.equivariantIndex_lpSectionExternalProductBlock hμ hν hA hB hΦ₀ hΦ₁ hΨ₀ hΨ₁
 
 end ContIntertwiningMap
