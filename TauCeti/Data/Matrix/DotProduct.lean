@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import Mathlib.LinearAlgebra.Matrix.Symmetric
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
@@ -63,9 +61,6 @@ linearly ordered commutative ring yields the entrywise bound
 At weights of total weight `1`, the bilinear form of an affine change `c • A + d` of a matrix is
 the same affine change of the bilinear form of `A`.
 
-A symmetric idempotent matrix kills a vector exactly when the vector is orthogonal to the range
-of its action.
-
 ## Main results
 
 * `RingHom.map_dotProduct_mulVec`: a ring homomorphism commutes with the bilinear form
@@ -79,8 +74,6 @@ of its action.
 * `Matrix.sum_mulVec_dotProduct`: `(∑ j ∈ s, A j *ᵥ w j) ⬝ᵥ u = ∑ j ∈ s, w j ⬝ᵥ (A j)ᵀ *ᵥ u`.
 * `Matrix.dotProduct_mulVec_sub_diagonal_eq_sum_offDiag`: the zero-diagonal part of a matrix
   bilinear form over a non-unital ring is its sum over ordered off-diagonal pairs.
-* `Matrix.IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero`: a symmetric idempotent matrix
-  kills a vector exactly when the vector is orthogonal to the range of its action.
 * `Matrix.dotProduct_self_nonneg`: over a linearly ordered semiring satisfying `ExistsAddOfLE`,
   `v ⬝ᵥ v` is nonnegative.
 * `Matrix.dotProduct_self_eq_sum_sq`: `v ⬝ᵥ v = ∑ i, v i ^ 2`, and
@@ -177,32 +170,6 @@ theorem of_const_mulVec {m n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R
     (Matrix.of fun _ _ ↦ c : Matrix m n R) *ᵥ u = fun _ ↦ c * ∑ i, u i := by
   ext
   simp [mulVec, dotProduct, Finset.mul_sum]
-
-/-- A symmetric idempotent matrix kills a vector exactly when the vector is orthogonal to the
-range of its action. -/
-theorem IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero {ι R : Type*} [Fintype ι]
-    [DecidableEq ι] [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {P : Matrix ι ι R}
-    (hP_symm : P.IsSymm) (hP_idem : P * P = P) (z : ι → R) :
-    P *ᵥ z = 0 ↔ ∀ f ∈ LinearMap.range (Matrix.toLin' P), z ⬝ᵥ f = 0 := by
-  constructor
-  · intro hz f hf
-    obtain ⟨u, rfl⟩ := hf
-    rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply]
-    calc z ⬝ᵥ (P *ᵥ u) = u ⬝ᵥ (Pᵀ *ᵥ z) :=
-          (Matrix.dotProduct_transpose_mulVec P u z).symm
-      _ = u ⬝ᵥ (P *ᵥ z) := by rw [hP_symm.eq]
-      _ = 0 := by rw [hz, dotProduct_zero]
-  · intro horth
-    have hmem : P *ᵥ z ∈ LinearMap.range (Matrix.toLin' P) :=
-      ⟨z, by rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply]⟩
-    have hzero : z ⬝ᵥ (P *ᵥ z) = 0 := horth _ hmem
-    have hnorm : (P *ᵥ z) ⬝ᵥ (P *ᵥ z) = 0 := by
-      calc (P *ᵥ z) ⬝ᵥ (P *ᵥ z) = z ⬝ᵥ (P *ᵥ (P *ᵥ z)) := by
-            simpa using hP_symm.dotProduct_mulVec_comm (x := P *ᵥ z) (y := z)
-        _ = z ⬝ᵥ ((P * P) *ᵥ z) := by rw [Matrix.mulVec_mulVec]
-        _ = z ⬝ᵥ (P *ᵥ z) := by rw [hP_idem]
-        _ = 0 := hzero
-    exact dotProduct_self_eq_zero.mp hnorm
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 

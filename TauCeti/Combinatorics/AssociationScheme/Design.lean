@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SetFamily.InclusionMatrix
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Data.Finset.Card
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Delsarte designs in association schemes
@@ -31,6 +32,8 @@ number of blocks.
 * `TauCeti.isDesign_def`: unfolds `TauCeti.IsDesign` to its defining condition.
 * `TauCeti.isDesign_iff_forall_mulVec_eq_zero`: a subset is a Delsarte `t`-design exactly when
   every primitive idempotent of positive index at most `t` kills its characteristic vector.
+* `TauCeti.IsDesign.mono`, `TauCeti.isDesign_zero`: the basic `t`-dependence of `IsDesign`;
+  every subset is a `0`-design and a `t`-design is an `s`-design for `s ≤ t`.
 * `TauCeti.isDesign_iff_sum_Iic_mulVec_eq`: a subset is a Delsarte `t`-design exactly when
   the sum of the first `t + 1` primitive idempotents has the same action on its
   characteristic vector as `E_0`.
@@ -73,6 +76,19 @@ theorem isDesign_def (rel : X → X → Fin (d + 1)) (E : Fin (d + 1) → Matrix
         ∑ i, innerDistribution rel Y i * dualEigenmatrix rel E i j = 0 :=
   Iff.rfl
 
+omit [DecidableEq X] in
+/-- A `t`-design is an `s`-design for every `s ≤ t`. -/
+theorem IsDesign.mono {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
+    {s t : ℕ} {Y : Finset X} (hst : s ≤ t) (h : IsDesign rel E t Y) : IsDesign rel E s Y :=
+  fun j hj1 hjs => h j hj1 (hjs.trans hst)
+
+omit [DecidableEq X] in
+/-- Every subset is a Delsarte `0`-design. -/
+@[simp]
+theorem isDesign_zero {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
+    (Y : Finset X) : IsDesign rel E 0 Y :=
+  fun j _ hj0 => by omega
+
 /-- A subset `Y` of a scheme is a Delsarte `t`-design exactly when every primitive idempotent
 of positive index at most `t` kills its characteristic vector. -/
 theorem isDesign_iff_forall_mulVec_eq_zero {rel : X → X → Fin (d + 1)}
@@ -81,13 +97,9 @@ theorem isDesign_iff_forall_mulVec_eq_zero {rel : X → X → Fin (d + 1)}
     IsDesign rel E t Y ↔
       ∀ j : Fin (d + 1), 1 ≤ (j : ℕ) → (j : ℕ) ≤ t →
         E j *ᵥ (fun x : X => if x ∈ Y then (1 : ℝ) else 0) = 0 := by
-  constructor
-  · intro hdes j hj1 hjt
-    exact ((sum_innerDistribution_mul_dualEigenmatrix_nonneg h hE Y j).2).mp
-      (hdes j hj1 hjt)
-  · intro hzero j hj1 hjt
-    exact ((sum_innerDistribution_mul_dualEigenmatrix_nonneg h hE Y j).2).mpr
-      (hzero j hj1 hjt)
+  rw [isDesign_def]
+  exact forall₃_congr fun j _ _ =>
+    (sum_innerDistribution_mul_dualEigenmatrix_nonneg h hE Y j).2
 
 /-- The sum of the primitive idempotents in `Iic t'` is symmetric. -/
 private lemma sum_Iic_isSymm {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
@@ -96,15 +108,6 @@ private lemma sum_Iic_isSymm {rel : X → X → Fin (d + 1)} (h : IsAssocScheme 
     (∑ l ∈ Finset.Iic t', E l).IsSymm := by
   rw [Matrix.IsSymm, Matrix.transpose_sum]
   exact Finset.sum_congr rfl fun l _ => hE.transpose_eq_self h l
-
-/-- The sum of the primitive idempotents in `Iic t'` is idempotent. -/
-private lemma sum_Iic_mul_self {rel : X → X → Fin (d + 1)}
-    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
-    (t' : Fin (d + 1)) :
-    (∑ l ∈ Finset.Iic t', E l) * (∑ l ∈ Finset.Iic t', E l) =
-      ∑ l ∈ Finset.Iic t', E l := by
-  simpa using
-    (hE.complete.toOrthogonalIdempotents.isIdempotentElem_sum (s := Finset.Iic t')).eq
 
 /-- Multiplying the sum of the primitive idempotents in `Iic t'` by `E 0` returns `E 0`. -/
 private lemma sum_Iic_mul_apply_zero {rel : X → X → Fin (d + 1)}
@@ -150,8 +153,7 @@ private lemma apply_zero_mulVec_indicator {rel : X → X → Fin (d + 1)}
   funext x
   rw [hE.apply_zero, Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul]
   simp only [Matrix.of_const_mulVec, one_mul, Finset.sum_boole, Finset.filter_mem_eq_inter,
-    Finset.univ_inter]
-  rw [div_eq_mul_inv, mul_comm]
+    Finset.univ_inter, div_eq_inv_mul]
 
 /-- Pairing the centered characteristic vector of `Y` with `f` gives the difference between
 the sample sum and the ambient density times the full sum. -/
@@ -180,27 +182,21 @@ theorem isDesign_iff_sum_Iic_mulVec_eq {rel : X → X → Fin (d + 1)} (h : IsAs
       (∑ l ∈ Finset.Iic (⟨t, Nat.lt_succ_of_le ht⟩ : Fin (d + 1)), E l) *ᵥ
           (fun x : X => if x ∈ Y then (1 : ℝ) else 0) =
         E 0 *ᵥ (fun x : X => if x ∈ Y then (1 : ℝ) else 0) := by
-  rw [sum_Iic_mulVec_eq_apply_zero_iff hE]
+  rw [isDesign_iff_forall_mulVec_eq_zero h hE, sum_Iic_mulVec_eq_apply_zero_iff hE]
+  refine forall_congr' fun l => ?_
+  simp only [Finset.mem_Iic, Fin.le_def]
   constructor
-  · intro hdes l hl hl0
+  · intro hdes hle hl0
     have hl1 : 1 ≤ (l : ℕ) := by
       rw [Nat.one_le_iff_ne_zero]
-      intro hval
-      exact hl0 (Fin.ext (by simpa using hval))
-    have hlt : (l : ℕ) ≤ t := by
-      exact Fin.le_def.mp (Finset.mem_Iic.mp hl)
-    exact ((sum_innerDistribution_mul_dualEigenmatrix_nonneg h hE Y l).2).mp
-      (hdes l hl1 hlt)
-  · intro hzero l hl1 hlt
-    have hmem : l ∈ Finset.Iic (⟨t, Nat.lt_succ_of_le ht⟩ : Fin (d + 1)) := by
-      simp only [Finset.mem_Iic, Fin.le_def]
-      exact hlt
-    have hne : l ≠ 0 := by
       intro h0
-      rw [h0] at hl1
-      simp at hl1
-    exact ((sum_innerDistribution_mul_dualEigenmatrix_nonneg h hE Y l).2).mpr
-      (hzero l hmem hne)
+      exact hl0 (Fin.ext (by simpa using h0))
+    exact hdes hl1 hle
+  · intro hzero h1 hle
+    refine hzero hle ?_
+    intro h0
+    rw [h0] at h1
+    simp at h1
 
 /-- A subset `Y` of a scheme is a Delsarte `t`-design exactly when it has the density of the
 ambient space against every function in the column space of `E_0 + ⋯ + E_t`. -/
@@ -211,22 +207,27 @@ theorem isDesign_iff_forall_sum_eq {rel : X → X → Fin (d + 1)} (h : IsAssocS
       ∀ f ∈ LinearMap.range (Matrix.toLin' (∑ l ∈ Finset.Iic
           (⟨t, Nat.lt_succ_of_le ht⟩ : Fin (d + 1)), E l)),
         ∑ x ∈ Y, f x = (#Y : ℝ) / (Fintype.card X : ℝ) * ∑ x, f x := by
-  let t' : Fin (d + 1) := ⟨t, Nat.lt_succ_of_le ht⟩
-  let P : Matrix X X ℝ := ∑ l ∈ Finset.Iic t', E l
-  let χ : X → ℝ := fun x => if x ∈ Y then 1 else 0
-  have hP_symm : P.IsSymm := sum_Iic_isSymm h hE t'
-  have hP_idem : P * P = P := sum_Iic_mul_self hE t'
+  set P : Matrix X X ℝ :=
+    ∑ l ∈ Finset.Iic (⟨t, Nat.lt_succ_of_le ht⟩ : Fin (d + 1)), E l with hP
+  set χ : X → ℝ := fun x => if x ∈ Y then 1 else 0 with hχ
+  have hP_symm : P.IsSymm := by
+    rw [hP]
+    exact sum_Iic_isSymm h hE _
   have hz_iff : P *ᵥ (χ - E 0 *ᵥ χ) = 0 ↔ P *ᵥ χ = E 0 *ᵥ χ := by
-    rw [Matrix.mulVec_sub, Matrix.mulVec_mulVec, sum_Iic_mul_apply_zero hE t', sub_eq_zero]
-  rw [isDesign_iff_sum_Iic_mulVec_eq h hE ht Y, ← hz_iff,
-    Matrix.IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero hP_symm hP_idem]
+    rw [Matrix.mulVec_sub, Matrix.mulVec_mulVec]
+    have hPE0 : P * E 0 = E 0 := by
+      rw [hP]
+      exact sum_Iic_mul_apply_zero hE _
+    rw [hPE0, sub_eq_zero]
+  rw [isDesign_iff_sum_Iic_mulVec_eq h hE ht Y, ← hP, ← hχ, ← hz_iff,
+    Matrix.IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero hP_symm]
   constructor
   · intro hsum f hf
     have hf' := hsum f hf
-    rw [dotProduct_indicator_sub_apply_zero hE Y f] at hf'
+    rw [hχ, dotProduct_indicator_sub_apply_zero hE Y f] at hf'
     exact sub_eq_zero.mp hf'
   · intro hsum f hf
-    rw [dotProduct_indicator_sub_apply_zero hE Y f]
+    rw [hχ, dotProduct_indicator_sub_apply_zero hE Y f]
     exact sub_eq_zero.mpr (hsum f hf)
 
 /-- **Designs in the Johnson scheme.** For `2k ≤ |α|`, `t ≤ k` and the idempotents of the

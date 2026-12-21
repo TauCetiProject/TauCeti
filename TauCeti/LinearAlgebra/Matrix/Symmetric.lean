@@ -16,6 +16,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Algebra.Star.Pi
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Data.Sym.Card
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -39,7 +40,8 @@ For a symmetric integer matrix `A` and an integer vector `m`, the quadratic form
 because the summand is symmetric under swapping the indices, and `mᵢ² ≡ mᵢ` modulo two. In
 particular `∑ᵢ mᵢ aᵢᵢ` is even whenever `mᵀ A m = 0`, for instance whenever `A m = 0`.
 
-A symmetric idempotent matrix fixes each of its rows, since each row is also a column.
+A symmetric idempotent matrix fixes each of its rows, since each row is also a column. A
+symmetric matrix kills a vector exactly when the vector is orthogonal to the range of its action.
 
 If a symmetric matrix over an ordered ring has nonpositive off-diagonal entries and constant row
 sums `d` on a block `O`, the Laplacian identity
@@ -91,6 +93,8 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
   matrix then `∑ᵢ mᵢ aᵢᵢ` is even if and only if `mᵀ A m` is.
 * `Matrix.IsSymm.even_sum_mul_diag_of_dotProduct_mulVec_eq_zero`: if `A` is a symmetric integer
   matrix and `mᵀ A m = 0`, then `∑ᵢ mᵢ aᵢᵢ` is even.
+* `Matrix.IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero`: a symmetric matrix kills a vector
+  exactly when the vector is orthogonal to the range of its action.
 * `Matrix.IsSymm.mulVec_row_of_isIdempotentElem`: a symmetric idempotent matrix fixes its rows.
 * `Matrix.IsSymm.mul_sum_sq_le`: with nonpositive off-diagonal entries and constant row sums `d`
   on a block `O`, `d ∑_{i ∈ O} sᵢ² ≤ ∑_{i, i' ∈ O} sᵢ A i i' sᵢ'`.
@@ -271,6 +275,28 @@ theorem IsSymm.mulVec_row_of_isIdempotentElem {ι R : Type*} [Fintype ι] [Semir
     ext j
     rw [mulVec_single_one, col_apply, hS.apply]
   rw [← hcol, mulVec_mulVec, hI.eq]
+
+/-- A symmetric matrix kills a vector exactly when the vector is orthogonal to the range of its
+action. -/
+theorem IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero {ι R : Type*} [Fintype ι]
+    [DecidableEq ι] [CommSemiring R] {P : Matrix ι ι R} (hP : P.IsSymm) (z : ι → R) :
+    P *ᵥ z = 0 ↔ ∀ f ∈ LinearMap.range (Matrix.toLin' P), z ⬝ᵥ f = 0 := by
+  constructor
+  · intro hz f hf
+    obtain ⟨u, rfl⟩ := hf
+    rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply]
+    calc z ⬝ᵥ (P *ᵥ u) = u ⬝ᵥ (Pᵀ *ᵥ z) :=
+          (Matrix.dotProduct_transpose_mulVec P u z).symm
+      _ = u ⬝ᵥ (P *ᵥ z) := by rw [hP.eq]
+      _ = 0 := by rw [hz, dotProduct_zero]
+  · intro horth
+    rw [← hP.eq]
+    exact dotProduct_eq_zero_iff.mp fun u => by
+      have hu : P *ᵥ u ∈ LinearMap.range (Matrix.toLin' P) :=
+        ⟨u, by rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply]⟩
+      calc (Pᵀ *ᵥ z) ⬝ᵥ u = z ⬝ᵥ (P *ᵥ u) := by
+            rw [dotProduct_comm, Matrix.dotProduct_transpose_mulVec]
+        _ = 0 := horth _ hu
 
 /-- **A Laplacian bound on a block with constant row sums.** If a symmetric matrix `A` over an
 ordered commutative ring has nonpositive off-diagonal entries and constant row sums `d` on a
