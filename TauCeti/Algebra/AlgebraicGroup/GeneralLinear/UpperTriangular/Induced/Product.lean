@@ -53,7 +53,6 @@ through a Hopf algebra structure on the coordinate ring.
 
 ## Main declarations
 
-* `TauCeti.GeneralLinear.Product.detZPow`: the unit `∏_τ det_τ ^ e_τ` of the coordinate ring.
 * `TauCeti.GeneralLinear.Product.rightWeightSubmodule`: the regular functions of right weight
   `χ_d`.
 * `TauCeti.GeneralLinear.Product.mul_detZPow_mem_rightWeightSubmodule_iff`: multiplying by
@@ -96,57 +95,6 @@ namespace TauCeti.GeneralLinear.Product
 universe u v
 
 variable {R : Type u} [CommRing R] {Φ : Type v} [Fintype Φ] {N : Φ → ℕ}
-
-/-! ### Powers of the generic determinants -/
-
-variable (R N) in
-/-- The unit `∏_τ det_τ ^ e_τ` of the coordinate ring of `∏_τ GL(N_τ)`, `det_τ` the determinant
-of the generic matrix at the place `τ`. -/
-noncomputable def detZPow (e : Φ → ℤ) : (CoordinateRing R N)ˣ :=
-  ∏ τ, (isUnit_det_genericMatrix R N τ).unit ^ e τ
-
-/-- The unit `∏_τ det_τ ^ e_τ` is the product of the powers of the generic determinants. -/
-theorem detZPow_def (e : Φ → ℤ) :
-    detZPow R N e = ∏ τ, (isUnit_det_genericMatrix R N τ).unit ^ e τ := (rfl)
-
-/-- With all exponents zero, `∏_τ det_τ ^ e_τ` is `1`. -/
-@[simp]
-theorem detZPow_zero : detZPow R N 0 = 1 := by
-  simp [detZPow_def]
-
-/-- `∏_τ det_τ ^ e_τ` is multiplicative in the exponents. -/
-theorem detZPow_add (e e' : Φ → ℤ) :
-    detZPow R N (e + e') = detZPow R N e * detZPow R N e' := by
-  simp only [detZPow_def, Pi.add_apply, _root_.zpow_add, Finset.prod_mul_distrib]
-
-/-- Negating the exponents inverts `∏_τ det_τ ^ e_τ`. -/
-@[simp]
-theorem detZPow_neg (e : Φ → ℤ) : detZPow R N (-e) = (detZPow R N e)⁻¹ := by
-  simp only [detZPow_def, Pi.neg_apply, _root_.zpow_neg, Finset.prod_inv_distrib]
-
-/-- For a constant natural exponent `m`, `∏_τ det_τ ^ m` is the `m`-th power of the product of
-the generic determinants. -/
-theorem val_detZPow_natCast (m : ℕ) :
-    ((detZPow R N fun _ ↦ (m : ℤ) : (CoordinateRing R N)ˣ) : CoordinateRing R N) =
-      (∏ τ, (genericMatrix R N τ).det) ^ m := by
-  simp [detZPow_def, Finset.prod_pow]
-
-/-- Evaluating `∏_τ det_τ ^ e_τ` at a point `g` gives `∏_τ det(g_τ) ^ e_τ`. -/
-theorem eval_detZPow {A : Type*} [CommRing A] [Algebra R A]
-    (g : ∀ τ, GL (Fin (N τ)) A) (e : Φ → ℤ) :
-    eval g ((detZPow R N e : (CoordinateRing R N)ˣ) : CoordinateRing R N) =
-      ((∏ τ, GeneralLinearGroup.det (g τ) ^ e τ : Aˣ) : A) := by
-  have h := Units.coe_map (eval (R := R) g : CoordinateRing R N →* A) (detZPow R N e)
-  rw [MonoidHom.coe_ofClass] at h
-  rw [← h, detZPow_def, map_prod]
-  congr 1
-  refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  rw [map_zpow]
-  congr 1
-  ext
-  rw [Units.coe_map, IsUnit.unit_spec, GeneralLinearGroup.val_det_apply, MonoidHom.coe_ofClass,
-    AlgHom.map_det]
-  exact congrArg Matrix.det (map_genericMatrix_eval g τ)
 
 /-! ### Regular functions of a given right weight -/
 
@@ -302,8 +250,7 @@ theorem mem_rightWeightSubmodule_rowLen_add_iff {μ : Φ → YoungDiagram}
   -- Untwist: `G = F ∏_τ det_τ ^ (-e_τ)` has weight `λ_μ`.
   have hG := (mul_detZPow_mem_rightWeightSubmodule_iff (d := fun τ i ↦ ((μ τ).rowLen i : ℤ))
     (F := F * (detZPow R N (-e) : CoordinateRing R N)) e).mp (by
-      rwa [mul_assoc, ← Units.val_mul, ← detZPow_add, neg_add_cancel, detZPow_zero,
-        Units.val_one, mul_one])
+      rwa [detZPow_neg, Units.inv_mul_cancel_right])
   -- Clear the denominator: `G (∏_τ det_τ) ^ m` is the function of a polynomial `p₀`.
   obtain ⟨m, p₀, hp₀⟩ := exists_mul_prod_det_pow_eq R N (F * (detZPow R N (-e) : _))
   rw [← val_detZPow_natCast] at hp₀
@@ -329,8 +276,7 @@ theorem mem_rightWeightSubmodule_rowLen_add_iff {μ : Φ → YoungDiagram}
     (Units.mul_left_inj (detZPow R N fun _ ↦ (m : ℤ))).mp <| by
       rw [hp₀, hq, map_mul, coordinateRingMap_prod_minor_pow, mul_comm]
   refine ⟨q, q.property, ?_⟩
-  rw [← hFq, mul_assoc, ← Units.val_mul, ← detZPow_add, neg_add_cancel, detZPow_zero,
-    Units.val_one, mul_one]
+  rw [← hFq, detZPow_neg, Units.inv_mul_cancel_right]
 
 /-! ### The comparison with the multi-place dual Weyl modules -/
 
@@ -373,8 +319,7 @@ theorem coordinateRingMap_multiDualWeylModuleEquiv_symm_apply {μ : Φ → Young
       F * (detZPow R N (-e) : CoordinateRing R N) := by
   have hF := congrArg Subtype.val ((multiDualWeylModuleEquiv hμ e).apply_symm_apply F)
   rw [coe_multiDualWeylModuleEquiv_apply] at hF
-  rw [← hF, mul_assoc, ← Units.val_mul, ← detZPow_add, add_neg_cancel, detZPow_zero,
-    Units.val_one, mul_one]
+  rw [← hF, detZPow_neg, Units.mul_inv_cancel_right]
 
 /-- **The standard basis of the functions of right weight `λ_μ + e`**, over every commutative
 ring: the products over the places of the standard bideterminants of the families of bounded

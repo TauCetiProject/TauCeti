@@ -19,7 +19,8 @@ invertible. Its coordinate ring is the localization of the joint polynomial ring
 from that product. This file gives the universal evaluation map, identifies its points
 with families of invertible matrices, and proves that polynomial coordinates embed over
 every commutative ring. Every regular function becomes polynomial after multiplication
-by a power of the determinant product.
+by a power of the determinant product. For integer exponents `e_τ`, `detZPow` is the unit
+`∏_τ det_τ ^ e_τ` of the coordinate ring.
 
 These coordinates allow polynomial semi-invariance criteria to be applied to regular
 functions on a product of general linear groups without assuming that rational points
@@ -226,5 +227,60 @@ theorem exists_mul_prod_det_pow_eq (f : CoordinateRing R N) :
       f * (∏ τ, (genericMatrix R N τ).det) ^ m = coordinateRingMap R N p := by
   rw [prod_det_genericMatrix]
   exact IsLocalization.Away.surj (determinantProduct R N) f
+
+section DetZPow
+
+variable {R N}
+
+variable (R N) in
+/-- The unit `∏_τ det_τ ^ e_τ` of the coordinate ring of `∏_τ GL(N_τ)`, `det_τ` the determinant
+of the generic matrix at the place `τ`. -/
+noncomputable def detZPow (e : Φ → ℤ) : (CoordinateRing R N)ˣ :=
+  ∏ τ, (isUnit_det_genericMatrix R N τ).unit ^ e τ
+
+/-- The unit `∏_τ det_τ ^ e_τ` is the product of the powers of the generic determinants. -/
+theorem detZPow_def (e : Φ → ℤ) :
+    detZPow R N e = ∏ τ, (isUnit_det_genericMatrix R N τ).unit ^ e τ := (rfl)
+
+/-- With all exponents zero, `∏_τ det_τ ^ e_τ` is `1`. -/
+@[simp]
+theorem detZPow_zero : detZPow R N 0 = 1 := by
+  simp [detZPow_def]
+
+/-- `∏_τ det_τ ^ e_τ` is multiplicative in the exponents. -/
+theorem detZPow_add (e e' : Φ → ℤ) :
+    detZPow R N (e + e') = detZPow R N e * detZPow R N e' := by
+  simp only [detZPow_def, Pi.add_apply, _root_.zpow_add, Finset.prod_mul_distrib]
+
+/-- Negating the exponents inverts `∏_τ det_τ ^ e_τ`. -/
+@[simp]
+theorem detZPow_neg (e : Φ → ℤ) : detZPow R N (-e) = (detZPow R N e)⁻¹ := by
+  simp only [detZPow_def, Pi.neg_apply, _root_.zpow_neg, Finset.prod_inv_distrib]
+
+/-- For a constant natural exponent `m`, `∏_τ det_τ ^ m` is the `m`-th power of the product of
+the generic determinants. -/
+theorem val_detZPow_natCast (m : ℕ) :
+    ((detZPow R N fun _ ↦ (m : ℤ) : (CoordinateRing R N)ˣ) : CoordinateRing R N) =
+      (∏ τ, (genericMatrix R N τ).det) ^ m := by
+  simp [detZPow_def, Finset.prod_pow]
+
+/-- Evaluating `∏_τ det_τ ^ e_τ` at a point `g` gives `∏_τ det(g_τ) ^ e_τ`. -/
+@[simp]
+theorem eval_detZPow (g : ∀ τ, GL (Fin (N τ)) A) (e : Φ → ℤ) :
+    eval g ((detZPow R N e : (CoordinateRing R N)ˣ) : CoordinateRing R N) =
+      ((∏ τ, GeneralLinearGroup.det (g τ) ^ e τ : Aˣ) : A) := by
+  have h := Units.coe_map (eval (R := R) g : CoordinateRing R N →* A) (detZPow R N e)
+  rw [MonoidHom.coe_ofClass] at h
+  rw [← h, detZPow_def, map_prod]
+  congr 1
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  rw [map_zpow]
+  congr 1
+  ext
+  rw [Units.coe_map, IsUnit.unit_spec, GeneralLinearGroup.val_det_apply, MonoidHom.coe_ofClass,
+    AlgHom.map_det]
+  exact congrArg Matrix.det (map_genericMatrix_eval g τ)
+
+end DetZPow
 
 end TauCeti.GeneralLinear.Product
