@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Order
+import TauCeti.Analysis.Analytic.Order
 import TauCeti.Geometry.Manifold.SymmetricPower.ElementarySymmetric
 
 /-!
@@ -30,6 +31,8 @@ single holomorphic function of the parameter, counted with their orders.
 
 * `TauCeti.basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic`: the intersection order of
   a curve in `Sym ℂ n` with `V_z` is the order of vanishing of `t ↦ ∏_{a ∈ f t} (z - a)`.
+* `TauCeti.deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one`: so an intersection
+  of order one is a simple zero of `t ↦ ∏_{a ∈ f t} (z - a)`.
 
 ## References
 
@@ -79,13 +82,10 @@ private theorem analyticAt_and_fderiv_ne_zero_eval_toMonic_symChartAt_symm {m : 
   have hΨ : DifferentiableAt ℂ Ψ c₀ :=
     (Sym.analyticAt_symChartAt_coeffEquiv_symm hs).differentiableAt
   have hΨc₀ : Ψ c₀ = C s := by simp only [Ψ, c₀, Equiv.symm_apply_apply]
-  have hcont : Continuous (Sym.coeffEquiv ℂ (m + 1)).symm :=
-    (Sym.coeffHomeomorph ℂ (m + 1)).symm.continuous.congr fun c =>
-      Sym.coeffHomeomorph_symm_apply ℂ (m + 1) c
   have hsrc : (Sym.coeffEquiv ℂ (m + 1)).symm c₀ ∈ C.source := by
     rwa [Equiv.symm_apply_apply]
   have heq : (fun c => z ^ (m + 1) + ℓ c) =ᶠ[𝓝 c₀] fun c => H (Ψ c) := by
-    filter_upwards [(C.open_source.preimage hcont).mem_nhds hsrc] with c hc
+    filter_upwards [(C.open_source.preimage Sym.continuous_coeffEquiv_symm).mem_nhds hsrc] with c hc
     simp only [H, Ψ, C.left_inv hc, hℓ, Equiv.apply_symm_apply]
   have hHΨ : DifferentiableAt ℂ H (Ψ c₀) := by rw [hΨc₀]; exact hH.differentiableAt
   have hcomp : fderiv ℂ (fun c => H (Ψ c)) c₀ = 0 := by
@@ -131,5 +131,22 @@ theorem basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic {f : ℂ → 
   refine analyticOrderAt_congr ?_
   filter_upwards [hf.preimage_mem_nhds (C.open_source.mem_nhds hs)] with t ht
   exact hHC _ ht
+
+/-- **A transverse intersection is a simple zero of `∏ (z - a)`.** Let `f : ℂ → Sym ℂ n` be
+continuous at `w`, with analytic coordinates at `w` in the chosen elementary-symmetric chart at
+`f w`. Where `f` meets the basepoint divisor `V_z` at `w` with intersection order one, the function
+`t ↦ ∏_{a ∈ f t} (z - a)` has nonzero derivative at `w`. -/
+theorem deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one {f : ℂ → Sym ℂ n}
+    {w z : ℂ} (hf : ContinuousAt f w)
+    (ha : AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
+    (hord : basepointIntersectionOrder z f w = 1) :
+    deriv (fun t => (Sym.toMonic (f t) : Polynomial ℂ).eval z) w ≠ 0 := by
+  have hz : z ∈ f w := by_contra fun h => by
+    simp [basepointIntersectionOrder_eq_zero_of_notMem (mt Sym.mem_basepointDivisor.1 h)] at hord
+  rw [basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic hf ha z] at hord
+  have hfa : AnalyticAt ℂ (fun t => (Sym.toMonic (f t) : Polynomial ℂ).eval z) w :=
+    by_contra fun h => by rw [analyticOrderAt_of_not_analyticAt h] at hord; exact zero_ne_one hord
+  have hf0 : (Sym.toMonic (f w) : Polynomial ℂ).eval z = 0 := Sym.eval_toMonic_eq_zero_iff.2 hz
+  exact hfa.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero.1 (by simpa [hf0] using hord)
 
 end TauCeti

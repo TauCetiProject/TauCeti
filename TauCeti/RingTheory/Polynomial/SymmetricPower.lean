@@ -43,8 +43,9 @@ are separate later steps.
 * `Sym.toMonic_append`, `Sym.toMonic_cons`, `Sym.toMonic_replicate`: the
   map is multiplicative in the tuple, so adjoining a point multiplies by a linear factor and a
   constant tuple gives a pure power.
-* `Sym.roots_toMonic`, `Sym.toMonic_injective`, `Sym.mem_iff_isRoot`: over
-  an integral domain the tuple is recovered from the polynomial as its root multiset, and
+* `Sym.roots_toMonic`, `Sym.toMonic_injective`, `Sym.mem_iff_isRoot`,
+  `Sym.eval_toMonic_eq_zero_iff`: over an integral domain the tuple is recovered from the
+  polynomial as its root multiset, and
   `Sym.toMonic_ofFn_eq_of_forall_isRoot`, that a monic polynomial of degree `n` with `n`
   distinct roots is the monic polynomial of the unordered tuple of those roots.
 * `Sym.toMonic_coeffEquiv_symm`: the inverse chart, read as a polynomial rather than as a
@@ -214,10 +215,14 @@ theorem mem_iff_isRoot {a : R} {s : Sym R n} :
     a ∈ (s : Multiset R) ↔ (toMonic s : R[X]).IsRoot a := by
   rw [← roots_toMonic s, mem_roots (monic_toMonic s).ne_zero]
 
+/-- The monic polynomial of a tuple vanishes exactly at the points of the tuple. -/
+theorem eval_toMonic_eq_zero_iff {a : R} {s : Sym R n} : (toMonic s : R[X]).eval a = 0 ↔ a ∈ s := by
+  rw [← IsRoot.def, ← mem_iff_isRoot, _root_.Sym.mem_coe]
+
 /-- Over an integral domain the monic polynomial of a tuple does not vanish at a scalar outside the
 tuple. -/
 theorem eval_toMonic_ne_zero {a : R} {s : Sym R n} (ha : a ∉ s) : (toMonic s : R[X]).eval a ≠ 0 :=
-  fun h => ha (mem_coe.1 (mem_iff_isRoot.2 h))
+  mt eval_toMonic_eq_zero_iff.1 ha
 
 /-- A monic polynomial of degree `n` with `n` pairwise distinct roots is the monic polynomial of
 the unordered tuple of those roots: a full set of simple roots pins the polynomial down. -/

@@ -222,7 +222,8 @@ holomorphic on the open strip, and let `v` meet `V_{q₀}` with order one at a p
 open strip. Then near `q₀` there is a holomorphic choice `ψ q` of a parameter of the open strip with
 `q ∈ v (ψ q)`. This is the implicit function theorem for `(q, t) ↦ ∏_{w ∈ v t} (q - w)`, whose
 partial derivative in `t` at `(q₀, t₀)` does not vanish, since `t ↦ ∏_{w ∈ v t} (q₀ - w)` has a
-simple zero at `t₀` (`TauCeti.basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic`). -/
+simple zero at `t₀` (`TauCeti.deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one`).
+-/
 private theorem exists_differentiableAt_eventually_mem_of_basepointIntersectionOrder_eq_one
     (hvd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
       MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin m → ℂ) v {z | z.im ∈ Ioo 0 1}) {q₀ t₀ : ℂ}
@@ -235,29 +236,17 @@ private theorem exists_differentiableAt_eventually_mem_of_basepointIntersectionO
   have hSo : IsOpen S := isOpen_Ioo.preimage continuous_im
   -- The function `F (q, t) = ∏_{w ∈ v t} (q - w)` is analytic near `(q₀, t₀)`.
   set F : ℂ × ℂ → ℂ := fun p => (Sym.toMonic (v p.2) : Polynomial ℂ).eval p.1
-  have hc : AnalyticAt ℂ (fun t => Sym.coeffEquiv ℂ m (v t)) t₀ :=
-    (Sym.mdifferentiableOn_iff_differentiableOn_coeffEquiv.1 hvd).analyticAt (hSo.mem_nhds ht₀)
-  have hF : F = fun p => p.1 ^ m + ∑ i : Fin m, Sym.coeffEquiv ℂ m (v p.2) i * p.1 ^ (i : ℕ) := by
-    funext p
-    simp only [F, Sym.toMonic_eq_monicOfCoeff_coeffEquiv, TauCeti.Polynomial.eval_monicOfCoeff]
-  have hFa : AnalyticAt ℂ F (q₀, t₀) := by
-    rw [hF]
-    refine (analyticAt_fst.pow m).add (Finset.analyticAt_fun_sum _ fun i _ => ?_)
-    exact ((((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin m => ℂ) i).analyticAt
-      _).comp hc).comp_of_eq analyticAt_snd rfl).mul (analyticAt_fst.pow _)
+  have hFa : AnalyticAt ℂ F (q₀, t₀) := Sym.analyticAt_eval_toMonic hSo hvd ht₀ q₀
   -- Its derivative `L` in `t` at `(q₀, t₀)` does not vanish, since `t ↦ F (q₀, t)` has a simple
   -- zero at `t₀`.
-  have hF0 : F (q₀, t₀) = 0 := Sym.mem_iff_isRoot.1 (Sym.mem_coe.2 hq₀)
+  have hF0 : F (q₀, t₀) = 0 := Sym.eval_toMonic_eq_zero_iff.2 hq₀
   set L := fderiv ℂ F (q₀, t₀) ∘L ContinuousLinearMap.inr ℂ ℂ ℂ
   have hL : HasFDerivAt (fun t => F (q₀, t)) L t₀ :=
     hFa.differentiableAt.hasFDerivAt.comp t₀ (hasFDerivAt_prodMk_right q₀ t₀)
   have hL0 : L ≠ 0 := by
-    have hg : AnalyticAt ℂ (fun t => F (q₀, t)) t₀ := hFa.comp (analyticAt_const.prod analyticAt_id)
-    have hord1 : analyticOrderAt (fun t => F (q₀, t)) t₀ = 1 := by
-      rw [← basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic
-        (hvd.continuousOn.continuousAt (hSo.mem_nhds ht₀))
-        (analyticAt_symChartAt_of_mdifferentiableOn hSo hvd ht₀), hord]
-    have hd := hg.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero.1 (by simpa [hF0] using hord1)
+    have hd := deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one
+      (hvd.continuousOn.continuousAt (hSo.mem_nhds ht₀))
+      (analyticAt_symChartAt_of_mdifferentiableOn hSo hvd ht₀) hord
     rw [hL.hasDerivAt.deriv] at hd
     exact fun h0 => hd (by simp [h0])
   -- The implicit function theorem follows the zero `t₀` of `F (q₀, ·)` holomorphically in `q`.
@@ -266,7 +255,7 @@ private theorem exists_differentiableAt_eventually_mem_of_basepointIntersectionO
   refine ⟨ψ, hψd.differentiableAt (by simp), ?_⟩
   filter_upwards [hψF, hψd.continuousAt.tendsto.eventually (hψ₀ ▸ hSo.mem_nhds ht₀)]
     with q hqF hqS
-  exact ⟨hqS, Sym.mem_coe.1 (Sym.mem_iff_isRoot.2 hqF)⟩
+  exact ⟨hqS, Sym.eval_toMonic_eq_zero_iff.1 hqF⟩
 
 /-- **The parameter map of a holomorphic strip of multiplicity one is holomorphic.** Let `v` be a
 strip in `Sym^m ℂ`, holomorphic on the open strip `S = {0 < Im z < 1}`, and `Ω` an open set of
@@ -419,7 +408,7 @@ open strip such that `q ∈ v t` exactly when `t = T q`, whose imaginary part te
 frontier points of `Ω` off the ends and the curves `Tβ i`, and to `1` at those off the ends and the
 curves `Tα i`. -/
 theorem exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator
-    {Ω : Set ℂ} (hΩo : IsOpen Ω) (hΩ : interior (closure Ω) = Ω)
+    {Ω : Set ℂ} (hΩ : interior (closure Ω) = Ω)
     (hT : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅) (hvc : ContinuousOn v {z | z.im ∈ Icc 0 1})
     (hvd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
       MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin m → ℂ) v {z | z.im ∈ Ioo 0 1})
@@ -433,6 +422,7 @@ theorem exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_ind
         Tendsto (fun q => (T q).im) (𝓝[Ω] p) (𝓝 0)) ∧
       (∀ p ∈ frontier Ω, p ∉ a → p ∉ b → (∀ i, p ∉ Tα i) →
         Tendsto (fun q => (T q).im) (𝓝[Ω] p) (𝓝 1)) := by
+  have hΩo : IsOpen Ω := hΩ ▸ isOpen_interior
   obtain ⟨T, hTd, hTS, hTv⟩ := exists_differentiableOn_of_basepointIntersectionNumber_eq_one hΩo hvd
     fun q hq => by rw [hdom q, indicator_of_mem hq, Pi.one_apply]
   have hT' (q : ℂ) (hq : q ∈ Ω) : T q ∈ {z : ℂ | z.im ∈ Ioo 0 1} ∧ q ∈ v (T q) :=

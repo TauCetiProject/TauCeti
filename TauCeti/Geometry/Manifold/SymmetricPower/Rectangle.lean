@@ -646,7 +646,7 @@ maximum principle `T₁ - T₂` is a real constant `c`
 (`Complex.exists_eqOn_add_ofReal_of_tendsto_im_sub_im`), so `v₁ t` and `v₂ (t - c)` have the same
 points, which determine an unordered pair. -/
 theorem exists_eqOn_add_sym_two_of_basepointIntersectionNumber_eq_indicator {Ω : Set ℂ}
-    (hΩo : IsOpen Ω) (hΩc : IsPreconnected Ω) (hΩb : Bornology.IsBounded Ω)
+    (hΩc : IsPreconnected Ω) (hΩb : Bornology.IsBounded Ω)
     (hΩ : interior (closure Ω) = Ω) {Tα Tβ : Fin 2 → Set ℂ}
     (hT : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅)
     (hαβ : (frontier Ω ∩ (⋃ i, Tα i) ∩ ⋃ i, Tβ i).Finite) {a b : Sym ℂ 2}
@@ -666,12 +666,13 @@ theorem exists_eqOn_add_sym_two_of_basepointIntersectionNumber_eq_indicator {Ω 
     (hv₂b : Tendsto v₂ (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 b))
     (hv₂ : ∀ p, basepointIntersectionNumber p v₂ {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p) :
     ∃ c : ℝ, EqOn v₁ (fun z => v₂ (z + c)) {z | z.im ∈ Icc 0 1} := by
+  have hΩo : IsOpen Ω := hΩ ▸ isOpen_interior
   set S := {z : ℂ | z.im ∈ Ioo 0 1}
   obtain ⟨T₁, hT₁d, hT₁S, hT₁v, hT₁0, hT₁1⟩ :=
-    exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator hΩo hΩ hT
+    exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator hΩ hT
       hv₁c hv₁d hv₁α hv₁β hv₁a hv₁b hv₁
   obtain ⟨T₂, hT₂d, hT₂S, hT₂v, hT₂0, hT₂1⟩ :=
-    exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator hΩo hΩ hT
+    exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator hΩ hT
       hv₂c hv₂d hv₂α hv₂β hv₂a hv₂b hv₂
   -- The tuples of both strips on the open strip consist of points of `Ω`.
   have hv₁Ω (t : ℂ) (ht : t ∈ S) (w : ℂ) (hw : w ∈ v₁ t) : w ∈ Ω :=
