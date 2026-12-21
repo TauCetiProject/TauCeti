@@ -16,7 +16,9 @@ For an electrical network `N : ElectricalNetwork V` on a possibly infinite verte
 define local finiteness, the wired network `N.wired S` of a finite set `S`, in which all
 vertices outside `S` are merged into one vertex `none`, the wired resistance from `a` to
 `none`, and the resistance to infinity `N.resistanceToInfty a`, its supremum over all finite
-`S`.
+`S`. On a locally finite connected infinite network, `R(a ↔ ∞)` is the increasing limit of the
+wired resistances along an exhaustion, and the random walk is transient exactly when it is
+finite; this file provides the objects for those results.
 
 ## Main definitions
 
@@ -111,8 +113,9 @@ noncomputable def wiredResistance (S : Finset V) (a : V) : ℝ := by
 
 /-- The resistance to infinity `R(a ↔ ∞) ∈ [0, ∞]`: the supremum of the wired resistances over
 all finite sets of vertices. This is the intended quantity only for a locally finite network
-(`IsLocallyFiniteNetwork`): otherwise `wired` silently drops the edges to `none` whose `finsum`
-is infinite. On a finite or disconnected network it is also a junk value. -/
+(`IsLocallyFiniteNetwork`): otherwise `wired` drops the edge from `x` to `none` when infinitely
+many vertices outside `S` have positive conductance to `x`, since the `finsum` then takes its
+junk value `0`. On a finite or disconnected network it is also a junk value. -/
 noncomputable def resistanceToInfty (a : V) : ℝ≥0∞ :=
   ⨆ S : Finset V, ENNReal.ofReal (N.wiredResistance S a)
 
