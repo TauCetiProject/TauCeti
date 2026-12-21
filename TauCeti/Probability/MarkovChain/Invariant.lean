@@ -630,14 +630,15 @@ theorem Invariant.eq_smul_cycleOccupation {κ : Kernel α α} [IsMarkovKernel κ
   have hlt : ν {y} < μ {y} := not_le.mp hnot
   obtain ⟨n, hn⟩ := (reaches_def y x).mp ((isIrreducible_count_iff_forall_reaches.mp ‹_›) y x)
   have hntop : (κ ^ n) y {x} ≠ ∞ := measure_ne_top _ _
+  -- `Invariant κ μ` is by definition `μ.bind κ = μ`, and `∘ₘ` is notation for `bind`
+  have hνn : (κ ^ n).Invariant ν := hν.pow_comp n
+  have hμn : (κ ^ n).Invariant μ := hμ.pow_comp n
   have hν_eq : ν {x} =
       ν {y} * (κ ^ n) y {x} + ∑' z : α, if z = y then 0 else ν {z} * (κ ^ n) z {x} :=
-    (invariant_iff_singleton.mp (show Kernel.Invariant (κ ^ n) ν from hν.pow_comp n) x).symm.trans
-      (tsum_eq_add_tsum_ite y)
+    (invariant_iff_singleton.mp hνn x).symm.trans (tsum_eq_add_tsum_ite y)
   have hμ_eq : μ {x} =
       μ {y} * (κ ^ n) y {x} + ∑' z : α, if z = y then 0 else μ {z} * (κ ^ n) z {x} :=
-    (invariant_iff_singleton.mp (show Kernel.Invariant (κ ^ n) μ from hμ.pow_comp n) x).symm.trans
-      (tsum_eq_add_tsum_ite y)
+    (invariant_iff_singleton.mp hμn x).symm.trans (tsum_eq_add_tsum_ite y)
   have hrest_ne_top : (∑' z : α, if z = y then 0 else ν {z} * (κ ^ n) z {x}) ≠ ∞ :=
     ne_top_of_le_ne_top (hνx ▸ hμx) (hν_eq ▸ le_add_self)
   have hrest_le : (∑' z : α, if z = y then 0 else ν {z} * (κ ^ n) z {x}) ≤
