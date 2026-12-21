@@ -87,7 +87,7 @@ variable {Ω} in
 /-- A set is a part of `countablePartition Ω n` exactly when it is a nonempty member of
 `MeasurableSpace.countablePartition Ω n`. -/
 @[simp]
-theorem mem_countablePartition_parts {n : ℕ} {s : Set Ω} :
+theorem mem_parts_countablePartition {n : ℕ} {s : Set Ω} :
     s ∈ (countablePartition Ω n).parts ↔
       s ∈ MeasurableSpace.countablePartition Ω n ∧ s ≠ ∅ := by
   rw [← Finset.mem_coe, coe_parts_countablePartition, Set.mem_sdiff, Set.mem_singleton_iff]
@@ -95,11 +95,11 @@ theorem mem_countablePartition_parts {n : ℕ} {s : Set Ω} :
 /-- The canonical finite partitions become finer as the level increases. -/
 theorem countablePartition_antitone : Antitone (countablePartition Ω) := by
   refine antitone_nat_of_succ_le fun n s hs => ?_
-  rw [mem_countablePartition_parts, MeasurableSpace.countablePartition, memPartition_succ] at hs
+  rw [mem_parts_countablePartition, MeasurableSpace.countablePartition, memPartition_succ] at hs
   obtain ⟨⟨u, hu, rfl | rfl⟩, hne⟩ := hs
-  · exact ⟨u, mem_countablePartition_parts.2 ⟨hu, fun h => hne (by simp [h])⟩,
+  · exact ⟨u, mem_parts_countablePartition.2 ⟨hu, fun h => hne (by simp [h])⟩,
       Set.inter_subset_left⟩
-  · exact ⟨u, mem_countablePartition_parts.2 ⟨hu, fun h => hne (by simp [h])⟩,
+  · exact ⟨u, mem_parts_countablePartition.2 ⟨hu, fun h => hne (by simp [h])⟩,
       Set.sdiff_subset⟩
 
 variable {Ω} in
@@ -107,7 +107,7 @@ variable {Ω} in
 measurable. -/
 theorem measurableSet_of_mem_countablePartition {n : ℕ} {s : Set Ω}
     (hs : s ∈ (countablePartition Ω n).parts) : MeasurableSet s :=
-  MeasurableSpace.measurableSet_countablePartition n (mem_countablePartition_parts.1 hs).1
+  MeasurableSpace.measurableSet_countablePartition n (mem_parts_countablePartition.1 hs).1
 
 /-- The index map of the canonical finite partition generates Mathlib's canonical finite
 σ-algebra at the same level. -/
