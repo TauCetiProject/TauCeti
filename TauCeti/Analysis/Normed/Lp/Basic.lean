@@ -112,6 +112,7 @@ uncurried sequence lies in `ℓᵖ` on the product index type (`lp.memℓp_prod`
 the `p`-th powers of the doubly indexed coordinate norms are summable
 (`lp.summable_norm_rpow_prod`).
 
+
 ## References
 
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Chapter 1.

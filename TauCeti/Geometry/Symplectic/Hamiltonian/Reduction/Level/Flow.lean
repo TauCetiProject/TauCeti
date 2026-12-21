@@ -49,13 +49,10 @@ equivariantly.
   `TauCeti.SmoothTwoForm.IsMomentMap.equivOfDiffeomorph_mk_eq_add_of_isConnectionForm`.
 
 Neither closedness nor nondegeneracy of `σ`, nor compactness of `M`, is used, only properness of
-`μ`. By properness, every space presenting a level of `μ` is compact
-(`TauCeti.compactSpace_of_isProperMap`).
+`μ`.
 
 ## Main results
 
-* `TauCeti.compactSpace_of_isProperMap`: a space mapped by an inducing map onto a level of a map
-  that is proper when read in a basis is compact.
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_flow_apply_eq_add_smul`: an equivariant
   flow moving the levels of `μ` over a segment of regular values along it.
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_and_homotopy`: two levels over
@@ -79,21 +76,6 @@ open Set Function
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-/-- **A space presenting a level of a proper map is compact.** Let `μ : M → V*` be proper when read
-in a basis `b` of `V`. A space mapped by an inducing map `i₀` onto a level `μ⁻¹(c₀)` is compact. -/
-theorem compactSpace_of_isProperMap {R V M X ι : Type*} [CommSemiring R] [TopologicalSpace R]
-    [AddCommMonoid V] [Module R V] [TopologicalSpace M] [TopologicalSpace X]
-    {μ : M → Module.Dual R V} {b : Module.Basis ι R V} (hμp : IsProperMap fun x i ↦ μ x (b i))
-    {c₀ : Module.Dual R V} {i₀ : X → M} (hi₀ : Topology.IsInducing i₀)
-    (hi₀μ : range i₀ = μ ⁻¹' {c₀}) : CompactSpace X := by
-  -- The level `μ⁻¹(c₀)` is a fibre of the coordinates of `μ`.
-  have hlevel : μ ⁻¹' {c₀} = (fun x i ↦ μ x (b i)) ⁻¹' {fun i ↦ c₀ (b i)} := by
-    ext x
-    simpa only [mem_preimage, mem_singleton_iff] using
-      ⟨fun hx ↦ hx ▸ rfl, fun hx ↦ b.ext fun i ↦ congrFun hx i⟩
-  rw [← isCompact_univ_iff, hi₀.isCompact_iff, image_univ, hi₀μ, hlevel]
-  exact hμp.isCompact_preimage isCompact_singleton
 
 namespace SmoothTwoForm
 

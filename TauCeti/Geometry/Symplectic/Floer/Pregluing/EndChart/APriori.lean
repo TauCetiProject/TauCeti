@@ -385,7 +385,7 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
   -- Along the ends of `E`, the bounds of the half-cylinders `w_k ∘ φ_e` with offset `0`, with one
   -- choice of constants for the finitely many ends.
   refine exists_pos_eventually_le_mul_exp_of_neck_of_ends hA
-    (exists_pos_forall_mem_eventually_le_mul_exp fun e he ↦ ?_)
+    (exists_pos_forall_mem_eventually_le_mul_exp E.toFinite fun e he ↦ ?_)
   choose hC hper using fun k ↦ contDiffOn_comp_and_periodic (hφ e) (hφU e) (hφper e) (hw k) R₁
   simpa only [zero_add, sub_zero] using
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end

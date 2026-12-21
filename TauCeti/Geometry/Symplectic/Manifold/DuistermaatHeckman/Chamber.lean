@@ -8,12 +8,10 @@ module
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Basic
-public import TauCeti.Geometry.Manifold.GroupAction.Quotient
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Density
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
 public import TauCeti.Topology.Algebra.ProperAction.Basic
-import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
@@ -40,10 +38,7 @@ measure, the image of Lebesgue measure under `a ↦ ∑ⱼ aⱼ Bⱼ`, with dens
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.duistermaatHeckmanMeasure_restrict_eq_withDensity`).
 The reduced spaces enter only through their defining properties: for each `c ∈ C`, a smooth
 embedding `i_c : P_c → M` onto the level `μ⁻¹(c)` and a differentiable surjection
-`π_c : P_c → X_c` whose fibres are the orbits, with `π_c^* τ_c = i_c^* σ`. When `G` acts freely and
-properly on `P_c`, the orbit space `X_c = P_c ⧸ G` with the manifold structure of the quotient
-manifold theorem and its orbit map are such a reduced space, and only the reduced forms remain to
-be given (`duistermaatHeckmanMeasure_restrict_eq_withDensity_orbitRelQuotient`).
+`π_c : P_c → X_c` whose fibres are the orbits, with `π_c^* τ_c = i_c^* σ`.
 
 For a compact connected `G` and the basis `B` dual to a basis of the period lattice, the
 lattice-normalised measure is the Lebesgue measure for which the weight lattice has covolume one
@@ -74,22 +69,18 @@ height function on the sphere over the open interval of heights
 When `μ` is proper and the levels are connected, the Liouville volumes of the reduced spaces
 `P ⧸ G` of presentations `P` of the levels are given by one polynomial over a star-shaped set of
 regular values (`exists_totalDegree_le_liouvilleMeasure_real_univ_eq_eval`, in the namespace
-`TauCeti.SmoothTwoForm.IsMomentMap`). Together with the orbit spaces as reduced spaces, this makes
-the density a polynomial on star-shaped sets of free values
-(`TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.PolynomialDensity`). Showing that the
-critical values form a null set is not part of this file.
+`TauCeti.SmoothTwoForm.IsMomentMap`). Reading the density here through these reduced spaces, so
+that it is a polynomial on such sets, and showing that the critical values form a null set are not
+part of this file.
 
 ## Main results
 
-The results are in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`.
-
-* `duistermaatHeckmanMeasure_restrict_eq_withDensity`: over an open set of values with free
-  action, the Duistermaat–Heckman measure is lattice-normalised Lebesgue measure with density
-  `(2π)ⁿ` times the reduced volume.
-* `duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure`: the same for a torus, with
-  the Lebesgue measure for which the weight lattice has covolume one.
-* `duistermaatHeckmanMeasure_restrict_eq_withDensity_orbitRelQuotient`: the same, with the orbit
-  spaces of free and proper actions as reduced spaces.
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.duistermaatHeckmanMeasure_restrict_eq_withDensity`:
+  over an open set of values with free action, the Duistermaat–Heckman measure is
+  lattice-normalised Lebesgue measure with density `(2π)ⁿ` times the reduced volume.
+* `duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure`, in the namespace
+  `TauCeti.SmoothTwoForm.HamiltonianTorusData`: the same for a torus, with the Lebesgue measure for
+  which the weight lattice has covolume one.
 
 ## References
 
@@ -409,9 +400,8 @@ theorem duistermaatHeckmanMeasure_restrict_eq_withDensity
       funext fun a ↦ indicator_liouvilleMeasure_univ_eq_zero (J := J) hrange hπsurj hne _
     rw [hne, Measure.restrict_empty, Measure.map_zero, h0, withDensity_zero, Measure.map_zero,
       smul_zero]
-  have : CompactSpace G := compactSpace_of_span_eq_top_of_mulInvariantExp_eq_one hexp
-    (by rw [Set.range_smul, Submodule.span_smul_eq_of_isUnit _ _ Real.two_pi_pos.ne'.isUnit,
-      B.span_range_eq_top_of_dual hRB]) hper
+  have : CompactSpace G :=
+    compactSpace_of_dual_of_mulInvariantExp_two_pi_smul_eq_one B hexp hRB hper
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, E')) ∞
   have : ProperSMul G M := properSMul_of_compactSpace G M
   have hdim : finrank ℝ E' = 2 * (r + finrank ℝ E) := by
@@ -506,67 +496,6 @@ theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure
   simp only [he']
   exact e.measurableEmbedding.map_withDensity_comp
     (C.indicator fun c ↦ (τ c).liouvilleMeasure r univ)
-
-/-! ### The reduced spaces as orbit spaces -/
-
-/-- **The Duistermaat–Heckman density over free values, read on orbit spaces.** Let the reduced
-space over each `c ∈ C` be the orbit space `P c ⧸ G` of a manifold `P c` on which `G` acts smoothly,
-freely and properly, presented as the level `μ⁻¹(c)` by a `G`-equivariant smooth embedding
-`i c : P c → M`, such as the level itself. Give `P c ⧸ G` the manifold structure of the quotient
-manifold theorem (`ProperSMul.orbitRelQuotientChartedSpace`), and let `τ c` be the reduced form on
-it, the two-form whose pullback along the orbit map is `(i c)^* σ`. Then, as in
-`TauCeti.SmoothTwoForm.HamiltonianTorusData.duistermaatHeckmanMeasure_restrict_eq_withDensity`,
-the Duistermaat–Heckman measure restricted to `C` is the lattice-normalised Lebesgue measure, the
-image of Lebesgue measure under `a ↦ ∑ⱼ aⱼ Bⱼ`, with density `c ↦ (2π)ⁿ vol(P c ⧸ G, τ c)`. -/
-theorem duistermaatHeckmanMeasure_restrict_eq_withDensity_orbitRelQuotient
-    [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] [FiniteDimensional ℝ EP]
-    [IP.Boundaryless] {N : ℕ} [Fact (finrank ℝ E' = 2 * N)]
-    [Fact (finrank ℝ (ProperSMul.QuotientModelSpace E EP) = 2 * r)]
-    [MeasurableSpace (StrongDual ℝ E)] [BorelSpace (StrongDual ℝ E)]
-    (h : σ.HamiltonianTorusData μ) (hσ : σ.IsNondegenerate)
-    (B : Basis (Fin n) ℝ (StrongDual ℝ E))
-    (hexp : ∀ g : G, ∃ ξ : E, mulInvariantExp (I := I) (G := G) ξ = g)
-    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0)
-    (hper : ∀ i, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E) = 1)
-    (hlat : ∀ v : E, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • v : E) = 1 →
-      ∀ j, ∃ k : ℤ, B j v = k) (hN : r + n = N)
-    {C : Set (StrongDual ℝ E)} (hC : IsOpen C)
-    (hfree : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C →
-      MulAction.stabilizer G x = ⊥)
-    {P : StrongDual ℝ E → Type*} [∀ c, TopologicalSpace (P c)] [∀ c, ChartedSpace HP (P c)]
-    [∀ c, IsManifold IP ∞ (P c)] [∀ c, MulAction G (P c)] [∀ c, ContMDiffSMul I IP ∞ G (P c)]
-    [∀ c, ProperSMul G (P c)] [∀ c, IsCancelSMul G (P c)]
-    [∀ c, MeasurableSpace (MulAction.orbitRel.Quotient G (P c))]
-    [∀ c, BorelSpace (MulAction.orbitRel.Quotient G (P c))]
-    [∀ c, LindelofSpace (MulAction.orbitRel.Quotient G (P c))] {i : ∀ c, P c → M}
-    (hi : ∀ c ∈ C, Manifold.IsSmoothEmbedding IP 𝓘(ℝ, E') ∞ (i c))
-    (hiG : ∀ c ∈ C, ∀ (g : G) p, i c (g • p) = g • i c p)
-    (hrange : ∀ c ∈ C, range (i c) =
-      (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' {c}) :
-    letI (c : StrongDual ℝ E) := ProperSMul.orbitRelQuotientChartedSpace I G IP (P c)
-    ∀ {τ : ∀ c, SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace E EP)
-        (MulAction.orbitRel.Quotient G (P c))},
-      (∀ c (hc : c ∈ C), SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G (P c)))
-          (ProperSMul.contMDiff_quotientMk (I := I) (G := G) (I' := IP) (M := P c)) (τ c) =
-        SmoothForm.mpullback (i c) (hi c hc).contMDiff σ) →
-      (σ.duistermaatHeckmanMeasure N
-          fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).restrict C =
-        ENNReal.ofReal (2 * Real.pi) ^ n •
-          (volume.withDensity fun a : Fin n → ℝ ↦
-            C.indicator (fun c ↦ (τ c).liouvilleMeasure r univ) (∑ j, a j • B j)).map
-            fun a ↦ ∑ j, a j • B j := by
-  let _ (c : StrongDual ℝ E) := ProperSMul.orbitRelQuotientChartedSpace I G IP (P c)
-  intro τ hτ
-  refine h.duistermaatHeckmanMeasure_restrict_eq_withDensity hσ B hexp hRB hper hlat hN hC hfree
-    hi hrange (fun c _ ↦ (ProperSMul.contMDiff_quotientMk (I := I) (G := G) (I' := IP)
-      (M := P c)).mdifferentiable (by simp)) (fun _ _ ↦ Quotient.mk_surjective)
-    (fun c hc p p' ↦ ?_) fun c hc ↦ by
-      simpa only [SmoothForm.coe_mpullback] using congrArg Subtype.val (hτ c hc)
-  -- Two points of `P c` lie in one orbit exactly when their images in `M` do.
-  rw [Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
-  refine ⟨fun ⟨g, hg⟩ ↦ ⟨g⁻¹, by rw [← hiG c hc, ← hg, inv_smul_smul]⟩,
-    fun ⟨g, hg⟩ ↦ ⟨g⁻¹, (hi c hc).isEmbedding.injective ?_⟩⟩
-  rw [hiG c hc, ← hg, inv_smul_smul]
 
 end SmoothTwoForm.HamiltonianTorusData
 

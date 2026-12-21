@@ -181,6 +181,16 @@ theorem integralTopForm_mpullback_volumeForm_eq_add
     integralTopForm_smul] at key
   exact mul_left_cancel₀ (by positivity) key
 
+omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [FiniteDimensional ℝ F] [TopologicalSpace M]
+  [IsManifold J ∞ M] [MulAction G M] [ContMDiffSMul I J ∞ G M] in
+/-- A level `μ⁻¹(c₀)` of a moment map is the level of `μ` read in a basis `b` of `𝔤`. -/
+private theorem preimage_singleton_eq_preimage_apply_basis {ι : Type*}
+    (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) :
+    μ ⁻¹' {c₀} = (fun x i ↦ μ x (b i)) ⁻¹' {fun i ↦ c₀ (b i)} := by
+  ext x
+  simpa only [mem_preimage, mem_singleton_iff] using
+    ⟨fun hx ↦ hx ▸ rfl, fun hx ↦ b.ext fun i ↦ congrFun hx i⟩
+
 /-- **Reduced volumes are polynomial over a star-shaped set of regular values.** Let a compact Lie
 group `G` act on `M`, preserving a closed two-form `σ`, with a `G`-invariant moment map `μ`, proper
 when read in a basis `b` of `𝔤`. Let `U` be a set of values, star-shaped about `c₀` (for instance a
@@ -249,7 +259,8 @@ theorem exists_totalDegree_le_integralTopForm_mpullback_volumeForm_eq_eval [T2Sp
   intro o ω₀ F hω₀ hF h₀ hFA
   have := Fintype.ofFinite ι
   -- The level `μ⁻¹(c₀)` is compact, since `μ` is proper, so the reduced space `P₀ ⧸ G` is too.
-  have : CompactSpace P₀ := compactSpace_of_isProperMap hμp hi₀.isEmbedding.isInducing hi₀μ
+  have : CompactSpace P₀ := hμp.compactSpace_of_isInducing_of_range_eq
+    hi₀.isEmbedding.isInducing (hi₀μ.trans (preimage_singleton_eq_preimage_apply_basis b))
   -- The polynomial is the volume of the affine class `[ω₀] + Σ (c - c₀)(b i) [F_i]`.
   have hFsum (a : ι → ℝ) : ∑ i, a i • F i ∈ closedForms 𝓘(ℝ, QuotientModelSpace E E') _ 2 :=
     Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hF i)
@@ -352,7 +363,8 @@ theorem exists_totalDegree_le_liouvilleMeasure_real_univ_eq_eval [T2Space M]
   -- Read the reduced volumes through the symplectic orientation of `ω₀` on `P₀ ⧸ G`.
   obtain ⟨Q, hQ, hQc⟩ := h.exists_totalDegree_le_integralTopForm_mpullback_volumeForm_eq_eval hσ
     hσinv hμG b hμp hU hreg hUc hi₀ hi₀G hi₀μ hA hβ (hω₀nd.volumeOrientation hn) hω₀ hF h₀ hFA
-  have : CompactSpace P₀ := compactSpace_of_isProperMap hμp hi₀.isEmbedding.isInducing hi₀μ
+  have : CompactSpace P₀ := hμp.compactSpace_of_isInducing_of_range_eq
+    hi₀.isEmbedding.isInducing (hi₀μ.trans (preimage_singleton_eq_preimage_apply_basis b))
   have : PreconnectedSpace P₀ := ⟨by
     rw [← hi₀.isEmbedding.isInducing.isPreconnected_image, image_univ, hi₀μ]
     exact hlevel⟩
