@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import Mathlib.Analysis.SpecialFunctions.Sigmoid
+import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Separable
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
 
 /-!
 # The standard Borel space of probability measures
@@ -19,7 +19,8 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Separable
 The Giry measurable space of laws on a standard Borel space is standard Borel. This allows
 measurable selection of probability measures, for instance couplings with a cost constraint.
 As in `TauCeti.MeasureTheory.exists_standardBorelSpace_code`, we use the compact space of
-laws on the unit interval; here pushforward realizes the desired space as a measurable retract.
+laws on the unit interval. When the underlying space is nonempty, pushforward realizes its
+space of laws as a measurable retract of this compact space.
 -/
 
 public section

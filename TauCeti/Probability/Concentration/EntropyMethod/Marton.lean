@@ -10,18 +10,20 @@ public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.KullbackLeibler.Pinsker
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
+import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Kernel
-import TauCeti.Probability.Kernel.Composition.MeasurePreserving
 
 /-!
 # Tensorization of quadratic transport bounds and Marton's inequality
 
-A bound on the square of the mean cost in each coordinate yields a bound on the sum of
-these squares, minimized over couplings of a product law with an arbitrary joint law.
-The infimum is taken *outside* the sum and need not be attained. `sum_sq_transport_pi_le`
+For each factor and each target law, assume a bound on the infimum of the squared mean
+cost over their couplings. The product bound takes the infimum over a single coupling of
+the product law with an arbitrary joint law, with the sum of squared coordinate means
+*inside* the infimum. The infimum need not be attained. `sum_sq_transport_pi_le`
 uses measurable selection of conditional couplings and the chain rule for relative entropy.
 For the cost of disagreement, maximal coupling and Pinsker's inequality give the
 one-coordinate bound, yielding `MeasureTheory.Measure.marton`.
@@ -43,7 +45,7 @@ namespace TauCeti
 section Step
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
-  [StandardBorelSpace X] [StandardBorelSpace Y]
+  [StandardBorelSpace Y]
   {P : Measure Y} [IsProbabilityMeasure P] {w : Y × Y → ℝ≥0∞} {C ε : ℝ≥0∞}
 
 /-- Select conditional couplings up to an additive error, then average the cost before
@@ -63,7 +65,7 @@ private theorem exists_kernel_sq_transport_le (hw : Measurable w)
       (Measure.measurable_lintegral hw).comp measurable_subtypeVal
     exact measurableSet_le (measurable_const.mul ((hc.comp measurable_snd).pow_const 2))
       ((hk.comp measurable_fst).add measurable_const)
-  obtain ⟨ξ, hξ, hsel⟩ := (Kernel.const X P).exists_isCoupling_ae κ (μ := μ) hR (by
+  obtain ⟨ξ, hξ, hsel⟩ := (Kernel.const X P).exists_ae_isCoupling_and κ (μ := μ) hR (by
     refine .of_forall fun x ↦ ?_
     rw [Kernel.const_apply]
     by_cases htop : klDiv (κ x) P = ∞
@@ -95,28 +97,19 @@ private theorem exists_isCoupling_prod_sq_transport_le (hw : Measurable w)
   have := hπ.isProbabilityMeasure_of_right
   have := hπ.swap.isProbabilityMeasure_right
   obtain ⟨ξ, hξ, hcouple, hcost⟩ := exists_kernel_sq_transport_le hw h (μ := ν) κ hε
-  let ρ := π ⊗ₘ ξ.comap Prod.snd measurable_snd
-  have hae := hπ.measurePreserving_snd.quasiMeasurePreserving.ae hcouple
-  have h₁ : MeasurePreserving (Prod.map Prod.fst Prod.fst) ρ (μ.prod P) := by
-    rw [← Measure.compProd_const]
-    refine hπ.measurePreserving_fst.compProd measurable_fst ?_
-    filter_upwards [hae] with z hz
-    rw [Kernel.comap_apply, Kernel.const_apply]
-    exact hz.measurePreserving_fst
-  have h₂ : MeasurePreserving (Prod.map Prod.snd Prod.snd) ρ (ν ⊗ₘ κ) :=
-    hπ.measurePreserving_snd.compProd measurable_snd (hae.mono fun _ hz ↦ hz.measurePreserving_snd)
-  refine ⟨_, isCoupling_map_prodMk_of_measurePreserving h₁ h₂, ?_, ?_⟩
-  · rw [Measure.map_map (measurable_fst.prodMap measurable_fst)
-      (h₁.measurable.prodMk h₂.measurable)]
-    exact Measure.fst_compProd π _
-  · have hm : Measurable fun z : (X × Y) × X × Y ↦ w (z.1.2, z.2.2) := by fun_prop
-    rw [lintegral_map hm (h₁.measurable.prodMk h₂.measurable)]
-    simp only [Prod.map_snd, Prod.mk.eta]
-    have heq : ∫⁻ z, w z.2 ∂ρ = ∫⁻ x, ∫⁻ z, w z ∂ξ x ∂ν := by
-      rw [Measure.lintegral_compProd (f := fun z ↦ w z.2) (hw.comp measurable_snd)]
-      simp only [Kernel.comap_apply]
-      exact hπ.lintegral_comp_snd hw.lintegral_kernel.aemeasurable
-    rwa [heq]
+  obtain ⟨hγ, hfst⟩ := hπ.compProd (κ := Kernel.const X P) (η := κ)
+    (ξ := ξ.comap Prod.snd measurable_snd) (by
+      filter_upwards [hπ.measurePreserving_snd.quasiMeasurePreserving.ae hcouple] with z hz
+      rw [Kernel.comap_apply, Kernel.const_apply]
+      exact hz)
+  rw [Measure.compProd_const] at hγ
+  refine ⟨_, hγ, hfst, ?_⟩
+  have hm : Measurable fun z : (X × Y) × X × Y ↦ w (z.1.2, z.2.2) := by fun_prop
+  rw [lintegral_map hm (by fun_prop)]
+  simp only [Prod.mk.eta]
+  rw [Measure.lintegral_compProd (f := fun z ↦ w z.2) (hw.comp measurable_snd)]
+  simp only [Kernel.comap_apply]
+  rwa [hπ.lintegral_comp_snd hw.lintegral_kernel.aemeasurable]
 
 /-- The induction step: the cost of the old coordinates depends only on their joint marginal. -/
 private theorem sq_transport_prod_le (hw : Measurable w)
@@ -147,29 +140,13 @@ end Step
 variable {ι : Type*} [fi : Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
   {P : ∀ i, Measure (α i)} {w : ∀ i, α i → α i → ℝ≥0∞} {C : ℝ≥0∞}
 
-/-- Use a coupling in reindexed coordinates to bound the infimum in the original coordinates. -/
-private theorem sum_sq_transport_le_map (hw : ∀ i, Measurable (Function.uncurry (w i)))
-    {X : Type*} [MeasurableSpace X] {μ ν : Measure X} {Q : Measure (∀ i, α i)}
-    {e : X → ∀ i, α i} (hp : MeasurePreserving e μ (Measure.pi P)) (hq : MeasurePreserving e ν Q)
-    {π : Measure (X × X)} (hπ : IsCoupling π μ ν) :
-    ⨅ γ, ⨅ _ : IsCoupling γ (Measure.pi P) Q,
-      C * ∑ i, (∫⁻ z, w i (z.1 i) (z.2 i) ∂γ) ^ 2 ≤
-        C * ∑ i, (∫⁻ z, w i (e z.1 i) (e z.2 i) ∂π) ^ 2 := by
-  have hγ := hπ.map hp.measurable hq.measurable
-  rw [hp.map_eq, hq.map_eq] at hγ
-  refine iInf₂_le_of_le _ hγ (le_of_eq ?_)
-  congr 1
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hm : Measurable fun z : (∀ i, α i) × (∀ i, α i) ↦ w i (z.1 i) (z.2 i) :=
-    (hw i).comp ((measurable_pi_apply i).prodMap (measurable_pi_apply i))
-  rw [lintegral_map hm (hp.measurable.prodMap hq.measurable)]
-  simp only [Prod.map_fst, Prod.map_snd]
-
 variable [∀ i, IsProbabilityMeasure (P i)] [∀ i, StandardBorelSpace (α i)]
 
-/-- **Tensorization of quadratic transport inequalities.** If the squared mean cost of
-transport from each factor is controlled by relative entropy, the same constant controls
-the sum of the squared coordinate means for transport from the product. -/
+/-- **Tensorization of quadratic transport inequalities.** Suppose that for each factor and
+each target law the infimum of `C` times the squared mean cost over their couplings is at most
+the relative entropy of the target with respect to the factor. The same bound holds for the
+infimum over a single coupling of the product law and `Q`, with the sum of squared coordinate
+means inside the infimum. -/
 theorem sum_sq_transport_pi_le (hw : ∀ i, Measurable (Function.uncurry (w i)))
     (h : ∀ i (ν : Measure (α i)), IsProbabilityMeasure ν →
       ⨅ π, ⨅ _ : IsCoupling π (P i) ν, C * (∫⁻ z, w i z.1 z.2 ∂π) ^ 2 ≤ klDiv ν (P i))
@@ -185,30 +162,28 @@ theorem sum_sq_transport_pi_le (hw : ∀ i, Measurable (Function.uncurry (w i)))
     let := Fintype.ofEquiv J f.symm
     let e := MeasurableEquiv.piCongrLeft β f
     have hp := measurePreserving_piCongrLeft p f
-    have hq : MeasurePreserving e (q.map e.symm) q := ⟨e.measurable, e.symm.map_symm_map⟩
+    have hq : MeasurePreserving e (q.map e.symm) q := e.symm.measurePreserving_symm q
     have hrec := ih (fun i ↦ β (f i)) (P := fun i ↦ p (f i)) (w := fun i ↦ v (f i))
       (fun i ↦ hv (f i)) (fun i ↦ h (f i)) (q.map e.symm)
     conv_rhs => rw [← hp.map_eq, ← hq.map_eq, Measure.klDiv_map_measurableEquiv]
     refine le_trans (le_iInf₂ fun π hπ ↦ ?_) hrec
-    refine (sum_sq_transport_le_map hv hp hq hπ).trans_eq ?_
+    refine (hπ.sum_sq_transport_le_map hp hq (fun i z ↦ v i (z.1 i) (z.2 i))).trans_eq ?_
     rw [← Equiv.sum_comp f]
-    simp only [MeasurableEquiv.piCongrLeft_apply_apply]
+    simp only [e, MeasurableEquiv.piCongrLeft_apply_apply]
   · intro _ _ p _ _ _ _ _ q _
     exact iInf₂_le_of_le _ (isCoupling_prod (Measure.pi p) q) (by simp)
   · -- The `some` coordinates form the old block and `none` is the new coordinate.
     intro I _ ih β _ p v _ _ hv h q _
     let e := MeasurableEquiv.piOptionEquivProd β
-    let μ := Measure.pi fun i ↦ p (some i)
-    have hp : MeasurePreserving e.symm (μ.prod (p none)) (Measure.pi p) :=
-      ⟨e.symm.measurable, Measure.pi_map_piOptionEquivProd p⟩
-    have hq : MeasurePreserving e.symm (q.map e) q := ⟨e.symm.measurable, e.map_symm_map⟩
+    have hp := measurePreserving_piOptionEquivProd_symm p
+    have hq := e.measurePreserving_symm q
     have hrec := ih (fun i ↦ β (some i)) (P := fun i ↦ p (some i)) (w := fun i ↦ v (some i))
       (fun i ↦ hv (some i)) (fun i ↦ h (some i)) (q.map e).fst
     have hprod := sq_transport_prod_le (hv none) (h none) (q.map e)
       (fun π ↦ C * ∑ i, (∫⁻ z, v (some i) (z.1 i) (z.2 i) ∂π) ^ 2) hrec
     conv_rhs => rw [← hp.map_eq, ← hq.map_eq, Measure.klDiv_map_measurableEquiv]
     refine le_trans (le_iInf₂ fun γ hγ ↦ ?_) hprod
-    refine (sum_sq_transport_le_map hv hp hq hγ).trans_eq ?_
+    refine (hγ.sum_sq_transport_le_map hp hq (fun i z ↦ v i (z.1 i) (z.2 i))).trans_eq ?_
     rw [Fintype.sum_option, mul_add, add_comm]
     simp only [e, MeasurableEquiv.piOptionEquivProd_symm_apply_some,
       MeasurableEquiv.piOptionEquivProd_symm_apply_none, Function.uncurry_apply_pair]
@@ -219,9 +194,9 @@ theorem sum_sq_transport_pi_le (hw : ∀ i, Measurable (Function.uncurry (w i)))
     · simp only [Prod.map_fst, Prod.map_snd]
     · exact (hv (some i)).comp (hi.prodMap hi)
 
-/-- **Marton's inequality.** The infimum of the sum of squared disagreement probabilities
-between a product law and a joint law is at most half their relative entropy, with the
-product law as reference. -/
+/-- **Marton's inequality.** Take the infimum over a single coupling of the product law and
+`Q`, summing the squared coordinate disagreement probabilities inside the infimum. The result
+is at most half the relative entropy of `Q` with respect to the product law. -/
 theorem _root_.MeasureTheory.Measure.marton (Q : Measure (∀ i, α i)) [IsProbabilityMeasure Q] :
     ⨅ π, ⨅ _ : IsCoupling π (Measure.pi P) Q,
       ∑ i, π {z | z.1 i ≠ z.2 i} ^ 2 ≤ klDiv Q (Measure.pi P) / 2 := by
@@ -235,9 +210,11 @@ theorem _root_.MeasureTheory.Measure.marton (Q : Measure (∀ i, α i)) [IsProba
   · refine iInf₂_mono fun π _ ↦ le_of_eq ?_
     congr 1
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hm : MeasurableSet {z : (∀ i, α i) × (∀ i, α i) | z.1 i ≠ z.2 i} :=
-      (hd i).preimage ((measurable_pi_apply i).prodMap (measurable_pi_apply i))
-    exact congrArg (· ^ 2) (lintegral_indicator_one (μ := π) hm).symm
+    let f := Prod.map (fun x : ∀ j, α j ↦ x i) (fun x : ∀ j, α j ↦ x i)
+    have hf : Measurable f := (measurable_pi_apply i).prodMap (measurable_pi_apply i)
+    have heq := lintegral_indicator_const_comp (μ := π) hf (hd i) 1
+    rw [one_mul] at heq
+    exact congrArg (· ^ 2) heq.symm
   · intro i ν hν
     obtain ⟨π, hπ, hne⟩ :=
       (exists_isCoupling_measure_ne_eq (μ := P i) (ν := ν) (by simp)).1
@@ -245,8 +222,11 @@ theorem _root_.MeasureTheory.Measure.marton (Q : Measure (∀ i, α i)) [IsProba
     have heq : ∫⁻ z, w i z.1 z.2 ∂π = etvDist ν (P i) / 2 := by
       rw [etvDist_comm, ← hne]
       exact lintegral_indicator_one (hd i)
-    rw [heq, ← ENNReal.mul_le_mul_iff_right (a := 2) two_ne_zero ENNReal.ofNat_ne_top,
-      ← mul_assoc, ← sq, ← mul_pow, ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top]
-    exact etvDist_sq_le_two_mul_klDiv
+    rw [heq]
+    apply (ENNReal.mul_le_mul_iff_right (a := 2) two_ne_zero ENNReal.ofNat_ne_top).mp
+    calc
+      _ = (2 * (etvDist ν (P i) / 2)) ^ 2 := by ring
+      _ = etvDist ν (P i) ^ 2 := by rw [ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top]
+      _ ≤ 2 * klDiv ν (P i) := etvDist_sq_le_two_mul_klDiv
 
 end TauCeti
