@@ -21,9 +21,9 @@ A criterion for ultrahomogeneity and for being a Fraïssé limit, phrased for a 
 
 Under cofinality, extension richness is equivalent to ultrahomogeneity of a countably generated `M`
 (`FirstOrder.Language.extensionRich_iff_isUltrahomogeneous`). The forward half gives `M` the
-extension property against itself with no countability at all. The age of `M` is the union of the
-ages of the members, and is identified with any hereditary class that contains the members and
-embeds each of its own elements into some member. Together these give a Fraïssé limit
+extension property against itself with no countability at all. Also under cofinality, the age of
+`M` is the union of the ages of the members, so it equals any class that contains the ages of the
+members and is covered by them. Together these give a Fraïssé limit
 (`FirstOrder.Language.isFraisseLimit_of_extensionRich`).
 
 This is the criterion through which the stage images of a direct limit of structures are shown to
@@ -49,8 +49,8 @@ direction goes through Mathlib's `isExtensionPair_iff_exists_embedding_closure_s
 * `FirstOrder.Language.fgCofinal_of_directed`: a directed family covering `M`, over a nonempty
   index type, is cofinal.
 * `FirstOrder.Language.age_eq_iUnion_of_fgCofinal` and `FirstOrder.Language.age_eq_of_fgCofinal`:
-  the age of `M` is the union of the ages of the members, and equals a hereditary class containing
-  the members and covered by them.
+  under cofinality, the age of `M` is the union of the ages of the members, and equals a class
+  containing those ages and covered by them.
 * `FirstOrder.Language.isFraisseLimit_of_extensionRich`: the resulting Fraïssé limit.
 
 ## References
@@ -122,11 +122,11 @@ theorem isUltrahomogeneous_of_extensionRich (hCG : Structure.CG L M) (hcof : FGC
   (isUltrahomogeneous_iff_IsExtensionPair hCG).2 (isExtensionPair_of_extensionRich hcof hrich)
 
 /-- **The converse**: under cofinality, ultrahomogeneity gives extension richness. No countable
-generation is needed: extend to an automorphism, restrict it to `T`, and place its finitely
-generated image in a member. -/
+generation is needed. -/
 theorem extensionRich_of_isUltrahomogeneous (hcof : FGCofinal U)
     (hU : L.IsUltrahomogeneous M) : ExtensionRich U := by
   intro i S T hS hT hST _ f
+  -- extend `f` to an automorphism, restrict it to `T`, and place its image in a member
   obtain ⟨σ, hσ⟩ := hU S hS ((U i).subtype.comp f)
   obtain ⟨j, hj⟩ := hcof _ (Substructure.FG.map σ.toHom hT)
   have hmem : ∀ x : T, σ.toEmbedding.comp T.subtype x ∈ U j := fun x ↦ hj ⟨x, x.property, rfl⟩
@@ -162,32 +162,21 @@ theorem age_eq_iUnion_of_fgCofinal (hcof : FGCofinal U) :
   · rintro ⟨i, hN, ⟨e⟩⟩
     exact ⟨hN, ⟨(U i).subtype.comp e⟩⟩
 
-/-- **The age, identified with a class**: under cofinality, the age of `M` is any hereditary class
-of finitely generated structures that contains every member and embeds each of its elements into
-some member. -/
-theorem age_eq_of_fgCofinal (K : Set (Bundled.{w} L.Structure)) (hK : Hereditary K)
-    (hstage : ∀ i, Bundled.of (c := L.Structure) (U i) ∈ K)
-    (hcov : ∀ N ∈ K, ∃ i, Nonempty (N ↪[L] U i))
-    (hfg : ∀ N ∈ K, Structure.FG L N) (hcof : FGCofinal U) : L.age M = K := by
+/-- **The age, identified with a class**: under cofinality, the age of `M` is any class that
+contains the ages of the members and is covered by them. -/
+theorem age_eq_of_fgCofinal {K : Set (Bundled.{w} L.Structure)} (hage : ∀ i, L.age (U i) ⊆ K)
+    (hcov : K ⊆ ⋃ i, L.age (U i)) (hcof : FGCofinal U) : L.age M = K := by
   rw [age_eq_iUnion_of_fgCofinal hcof]
-  ext N
-  simp only [Set.mem_iUnion]
-  constructor
-  · rintro ⟨i, hN⟩
-    exact hK _ (hstage i) hN
-  · intro hN
-    obtain ⟨i, he⟩ := hcov N hN
-    exact ⟨i, hfg N hN, he⟩
+  exact (Set.iUnion_subset hage).antisymm hcov
 
-/-- **A Fraïssé limit** from a cofinal extension-rich family whose members lie in a hereditary
-class of finitely generated structures and cover it. -/
+/-- **A Fraïssé limit** from a cofinal extension-rich family: `M` is a Fraïssé limit of any class
+that contains the ages of the members and is covered by them. -/
 theorem isFraisseLimit_of_extensionRich [Countable (Σ n, L.Functions n)] [Countable M]
-    (K : Set (Bundled.{w} L.Structure)) (hcof : FGCofinal U) (hrich : ExtensionRich U)
-    (hK : Hereditary K) (hstage : ∀ i, Bundled.of (c := L.Structure) (U i) ∈ K)
-    (hcov : ∀ N ∈ K, ∃ i, Nonempty (N ↪[L] U i)) (hfg : ∀ N ∈ K, Structure.FG L N) :
+    {K : Set (Bundled.{w} L.Structure)} (hcof : FGCofinal U) (hrich : ExtensionRich U)
+    (hage : ∀ i, L.age (U i) ⊆ K) (hcov : K ⊆ ⋃ i, L.age (U i)) :
     L.IsFraisseLimit K M :=
   ⟨isUltrahomogeneous_of_extensionRich Structure.cg_of_countable hcof hrich,
-    age_eq_of_fgCofinal K hK hstage hcov hfg hcof⟩
+    age_eq_of_fgCofinal hage hcov hcof⟩
 
 end Family
 
