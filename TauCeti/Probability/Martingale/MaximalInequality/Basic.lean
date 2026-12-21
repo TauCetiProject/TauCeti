@@ -90,6 +90,8 @@ this is how the running maximum of an exponential martingale is shown to be inte
   inequality `TauCeti.mul_measure_lt_iSup_le_setLIntegral`.
 * `MeasureTheory.Martingale.mul_measure_exists_le_norm_lt_le`: the weak maximal inequality for
   martingale norms.
+* `MeasureTheory.Martingale.mul_measure_exists_norm_lt_le_iSup`: the weak maximal inequality for
+  martingale norms over all times.
 * `MeasureTheory.Martingale.measure_exists_le_norm_lt_le`: a terminal L¹ bound gives an outer
   probability bound for the path-error event.
 * `MeasureTheory.Martingale.tendsto_measure_exists_le_norm_sub_lt`: terminal L¹ convergence
@@ -639,6 +641,31 @@ theorem mul_measure_exists_le_norm_lt_le (hM : Martingale M ℱ μ) {T : ι}
       ENNReal.ofReal (∫ ω, ‖M T ω‖ ∂μ) := by
   exact hM.submartingale_norm.mul_measure_exists_le_lt_le (fun _ _ ↦ norm_nonneg _)
     (hcont.mono fun ω hω t ht ↦ (hω t ht).norm) ε
+
+/-- **Doob's weak maximal inequality over all times.** For a martingale with almost surely
+right-continuous paths, `ε P(∃ t, ε < ‖M_t‖) ≤ sup_t E‖M_t‖`. The event need not be measurable; the
+bound holds for its outer measure. -/
+theorem mul_measure_exists_norm_lt_le_iSup (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (ε : ℝ≥0) :
+    ε * μ {ω | ∃ t, (ε : ℝ) < ‖M t ω‖} ≤ ⨆ t, eLpNorm (M t) 1 μ := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp
+  -- Exhaust the times by a cofinal sequence of horizons.
+  obtain ⟨T, hT, hT_top⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
+  have hunion : {ω | ∃ t, (ε : ℝ) < ‖M t ω‖} = ⋃ k, {ω | ∃ t ≤ T k, (ε : ℝ) < ‖M t ω‖} := by
+    ext ω
+    simp only [mem_ofPred_eq, mem_iUnion]
+    refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun ⟨_, t, _, ht⟩ ↦ ⟨t, ht⟩⟩
+    obtain ⟨k, hk⟩ := (hT_top.eventually_ge_atTop t).exists
+    exact ⟨k, t, hk, ht⟩
+  have hmono : Monotone fun k ↦ {ω | ∃ t ≤ T k, (ε : ℝ) < ‖M t ω‖} :=
+    fun k l hkl ω ⟨t, ht, h⟩ ↦ ⟨t, ht.trans (hT hkl), h⟩
+  rw [hunion, hmono.measure_iUnion, ENNReal.mul_iSup]
+  refine iSup_le fun k ↦ ?_
+  refine (hM.mul_measure_exists_le_norm_lt_le
+    (hcont.mono fun ω hω t _ ↦ hω t) ε).trans (le_iSup_of_le (T k) ?_)
+  rw [ofReal_integral_norm_eq_lintegral_eNorm (hM.integrable _),
+    eLpNorm_one_eq_lintegral_eNorm (hM.integrable _).aestronglyMeasurable]
 
 /-- A terminal L¹ bound of `ε * δ` bounds by `δ` the outer probability that a martingale's
 norm exceeds the threshold `ε` before `T`. Apply this to a difference of martingales
