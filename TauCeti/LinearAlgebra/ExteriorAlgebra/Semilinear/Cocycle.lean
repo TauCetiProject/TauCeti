@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Contraction
 public import TauCeti.LinearAlgebra.LinearMap.SemilinearPair
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 
 /-!
 # Cocycle composition law for semilinear exterior contraction
@@ -67,5 +68,30 @@ theorem semilinearContraction_pairComp {a : R →+* R'} {b : R' →+* R''} {c : 
     simp only [semilinearContraction_mul, semilinearMap_snd_pairComp, map_mul,
       semilinearMap_involute, map_add, hx, hy, mul_add, add_mul]
     abel
+
+variable {a : R →+* R'}
+
+/-- If the scalar component is the image of a functional on the source, contract
+by this functional before applying the semilinear map on the vector component. -/
+theorem semilinearContraction_eq_semilinearMap_contractLeft (φ : M →ₛₗ[a] R' × M')
+    (d : Module.Dual R M) (h : ∀ m, (φ m).1 = a (d m)) (x : ExteriorAlgebra R M) :
+    semilinearContraction φ x =
+      semilinearMap (LinearMap.snd R' R' M' ∘ₛₗ φ)
+        (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R M)) d x) := by
+  let f := LinearMap.snd R' R' M' ∘ₛₗ φ
+  let ψ := LinearMap.inr R' R' M' ∘ₛₗ f
+  let g := d.prod LinearMap.id
+  have he : ψ.pairComp (c := a) g = φ := by
+    ext m <;> simp [ψ, f, g, h]
+  have hg : semilinearContraction g x =
+      CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R M)) d x := by
+    rw [semilinearContraction_apply, semilinearMap_linearMap, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom, contractLeft_map, ← AlgHom.comp_apply, map_comp_map]
+    change ExteriorAlgebra.map (LinearMap.id (R := R) (M := M)) _ = _
+    rw [map_id]
+    rfl
+  rw [← he, semilinearContraction_pairComp, hg, semilinearContraction_inr_comp,
+    add_zero, he]
+  rfl
 
 end ExteriorAlgebra

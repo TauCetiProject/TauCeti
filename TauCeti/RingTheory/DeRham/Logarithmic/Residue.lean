@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Contraction
+public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Cocycle
+public import TauCeti.RingTheory.KoszulComplex.Basis
 public import TauCeti.RingTheory.DeRham.Logarithmic.Basic
 
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
@@ -207,50 +208,6 @@ private theorem resRestrictHom_ι_basisOne (i : ι) :
       ExteriorAlgebra.ι Tk (targetOne (Tk := Tk) x s π k i) := by
   simp [resRestrictHom_def, ExteriorAlgebra.semilinearMap_ι, targetOne]
 
-variable (Tk) in
-/-- The coordinate-dependent coefficient map along `π : R →ₐ[A] Q` that kills the `k`-th
-logarithmic basis one-form and sends the others to their corresponding forms over `Q`.
-When `π (x k) = 0`, it agrees with pullback along `π` on regular forms pulled back from `R`
-(`logFormsCoordinateProjection_pullbackLogForms`). On forms with a pole along the branch,
-it depends on `x k`. -/
-noncomputable def logFormsCoordinateProjection (n : ℕ) :
-    logForms A R T (∏ i ∈ s, x i) n →ₛₗ[(π : R →+* Q)]
-      logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n :=
-  letI : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
-  ((logFormsBasis T b x s hs hreg hx n).semilinearMapEquivFun A
-    (π : R →+* Q)).symm
-    (targetBasisForm (Tk := Tk) x s π k)
-
-variable (T) in
-/-- Contract a logarithmic form with the coordinate dual to the selected basis one-form. -/
-noncomputable def logFormsContractLeft (n : ℕ) :
-    logForms A R T (∏ i ∈ s, x i) (n + 1) →ₗ[R] logForms A R T (∏ i ∈ s, x i) n :=
-  let e := exteriorPowerLogFormsEquiv T b x s hs hreg hx
-  let d := (logFormsBasisOne T b x s hs hreg hx).coord k
-  (e n).toLinearMap.comp ((TauCeti.ExteriorAlgebra.contractLeftLinear d n).comp
-    (e (n + 1)).symm.toLinearMap)
-
-omit [DecidableEq ι] in
-/-- The exterior-power comparison intertwines coordinate contraction and left contraction. -/
-theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsContractLeft {n : ℕ}
-    (η : logForms A R T (∏ i ∈ s, x i) (n + 1)) :
-    ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm
-      (logFormsContractLeft T b x s hs hreg hx k n η)).val =
-        CliffordAlgebra.contractLeft (Q := 0) ((logFormsBasisOne T b x s hs hreg hx).coord k)
-          ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm η).val := by
-  simp only [logFormsContractLeft, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply, TauCeti.ExteriorAlgebra.coe_contractLeftLinear]
-
-variable (Tk) in
-/-- The left coefficient of the `k`-th logarithmic basis one-form, mapped along
-`π : R →ₐ[A] Q`. When `k ∈ s` and the image of `π (x k)` in `Tk` is zero, the map extracts the
-logarithmic coefficient and vanishes on regular forms. -/
-noncomputable def logFormsCoordinateContraction (n : ℕ) :
-    logForms A R T (∏ i ∈ s, x i) (n + 1) →ₛₗ[(π : R →+* Q)]
-      logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n :=
-  (logFormsCoordinateProjection Tk b x s hs hreg hx π k n).comp
-    (logFormsContractLeft T b x s hs hreg hx k n)
-
 private theorem coe_targetBasisForm_eq_resRestrict [LinearOrder ι] {n : ℕ}
     (I : Set.powersetCard ι n) :
     ((targetBasisForm (Tk := Tk) x s π k I : Forms A Tk n) : ExteriorAlgebra Tk Ω[Tk⁄A]) =
@@ -265,36 +222,93 @@ private theorem coe_targetBasisForm_eq_resRestrict [LinearOrder ι] {n : ℕ}
   funext i
   simp [Function.comp_def, targetOne]
 
+private noncomputable def projectionToForms (n : ℕ) :
+    logForms A R T (∏ i ∈ s, x i) n →ₛₗ[(π : R →+* Q)] Forms A Tk n :=
+  let ψ := LinearMap.snd Tk Tk Ω[Tk⁄A] ∘ₛₗ
+    logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k
+  let e := (exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm
+  let F := LinearMap.restrictTargetScalars (π : R →+* Q) (algebraMap Q Tk)
+    (algebraMap_smul Tk) (ExteriorAlgebra.semilinearMapLinear ψ)
+  (F ∘ₛₗ ((⋀[R]^n (logForms A R T (∏ i ∈ s, x i) 1)).subtype ∘ₗ e.toLinearMap)).codRestrict
+    ((⋀[Tk]^n Ω[Tk⁄A]).restrictScalars Q)
+    (fun η ↦ by
+      simp only [F, LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
+        LinearMap.restrictTargetScalars_apply, ExteriorAlgebra.semilinearMapLinear_apply]
+      exact ExteriorAlgebra.semilinearMap_mem_exteriorPower (R := R) (R' := Tk)
+        (M := logForms A R T (∏ i ∈ s, x i) 1) (M' := Ω[Tk⁄A]) ψ (e η).property)
+
 omit [IsLocalization.Away (∏ j ∈ s.erase k, π (x j)) Tk] in
-private theorem coe_semilinearMapEquivFun_symm [LinearOrder ι] {n m : ℕ}
-    (f : Set.powersetCard ι n → logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) m)
-    (F : ExteriorAlgebra R (logForms A R T (∏ i ∈ s, x i) 1)
-      →ₛₗ[(algebraMap Q Tk).comp (π : R →+* Q)] ExteriorAlgebra Tk Ω[Tk⁄A])
-    (hf : ∀ I, ((f I : Forms A Tk m) : ExteriorAlgebra Tk Ω[Tk⁄A]) =
-      F (((I.val.sort.map (logFormsBasisOne T b x s hs hreg hx)).map
-        (ExteriorAlgebra.ι R)).prod))
-    (η : logForms A R T (∏ i ∈ s, x i) n) :
-    ((((logFormsBasis T b x s hs hreg hx n).semilinearMapEquivFun A (π : R →+* Q)).symm f η :
-      Forms A Tk m) : ExteriorAlgebra Tk Ω[Tk⁄A]) =
-      F ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm η).val := by
+private theorem coe_projectionToForms {n : ℕ} (η : logForms A R T (∏ i ∈ s, x i) n) :
+    (projectionToForms (Tk := Tk) b x s hs hreg hx π k n η : ExteriorAlgebra Tk Ω[Tk⁄A]) =
+      resRestrictHom T (Tk := Tk) b x s hs hreg hx π k
+        ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm η).val := by
+  rw [resRestrictHom_def]
+  exact (LinearMap.restrictTargetScalars_apply (π : R →+* Q) (algebraMap Q Tk)
+    (algebraMap_smul Tk) (ExteriorAlgebra.semilinearMapLinear
+      (LinearMap.snd Tk Tk Ω[Tk⁄A] ∘ₛₗ
+        logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k))
+    ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm η).val).trans
+      (ExteriorAlgebra.semilinearMapLinear_apply _ _)
+
+private theorem projectionToForms_mem {n : ℕ} (η : logForms A R T (∏ i ∈ s, x i) n) :
+    projectionToForms (Tk := Tk) b x s hs hreg hx π k n η ∈
+      logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n := by
+  let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
   let B := logFormsBasis T b x s hs hreg hx n
-  let fL := (B.semilinearMapEquivFun A (π : R →+* Q)).symm f
-  let coeTarget := ((⋀[Tk]^m Ω[Tk⁄A]).subtype.restrictScalars Q).comp
-    (logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) m).subtype
-  let coeSource := (⋀[R]^n (logForms A R T (∏ i ∈ s, x i) 1)).subtype.comp
-    (exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm.toLinearMap
-  have hfL (I : Set.powersetCard ι n) : fL (B I) = f I :=
-    Module.Basis.semilinearMapEquivFun_symm_apply_basis A B (π : R →+* Q) f I
-  have he : coeTarget ∘ₛₗ fL =
-      LinearMap.restrictTargetScalars (π : R →+* Q) (algebraMap Q Tk)
-        (algebraMap_smul Tk) F ∘ₛₗ coeSource := B.ext fun I ↦ by
-    simpa only [coeTarget, coeSource, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      Submodule.subtype_apply, LinearEquiv.coe_toLinearMap, hfL, B,
-      LinearMap.restrictTargetScalars_apply,
-      coe_exteriorPowerLogFormsEquiv_symm_logFormsBasis T] using hf I
-  simpa only [coeTarget, coeSource, fL, B, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.restrictTargetScalars_apply] using DFunLike.congr_fun he η
+  let F := projectionToForms (T := T) (Tk := Tk) b x s hs hreg hx π k n
+  suffices ⊤ ≤ (logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n).comap F from
+    this (Submodule.mem_top : η ∈ (⊤ : Submodule R _))
+  rw [← B.span_eq, Submodule.span_le]
+  rintro _ ⟨I, rfl⟩
+  have he : F (B I) = (targetBasisForm (Tk := Tk) x s π k I : Forms A Tk n) := by
+    apply Subtype.ext
+    dsimp only [F, B]
+    rw [coe_projectionToForms, coe_exteriorPowerLogFormsEquiv_symm_logFormsBasis T,
+      coe_targetBasisForm_eq_resRestrict (T := T) (Tk := Tk) b x s hs hreg hx π k]
+  rw [SetLike.mem_coe, Submodule.mem_comap, he]
+  exact (targetBasisForm (Tk := Tk) x s π k I).property
+
+variable (Tk) in
+/-- The coordinate-dependent coefficient map along `π : R →ₐ[A] Q` that kills the `k`-th
+logarithmic basis one-form and sends the others to their corresponding forms over `Q`.
+When `π (x k) = 0`, it agrees with pullback along `π` on regular forms pulled back from `R`
+(`logFormsCoordinateProjection_pullbackLogForms`). On forms with a pole along the branch,
+it depends on `x k`. -/
+noncomputable def logFormsCoordinateProjection (n : ℕ) :
+    logForms A R T (∏ i ∈ s, x i) n →ₛₗ[(π : R →+* Q)]
+      logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n :=
+  (projectionToForms (Tk := Tk) b x s hs hreg hx π k n).codRestrict _
+    (projectionToForms_mem b x s hs hreg hx π k)
+
+variable (T) in
+/-- Contract a logarithmic form with the coordinate dual to the selected basis one-form. -/
+noncomputable def logFormsContractLeft (n : ℕ) :
+    logForms A R T (∏ i ∈ s, x i) (n + 1) →ₗ[R] logForms A R T (∏ i ∈ s, x i) n :=
+  let e := exteriorPowerLogFormsEquiv T b x s hs hreg hx
+  let d := (logFormsBasisOne T b x s hs hreg hx).coord k
+  (e n).toLinearMap.comp ((TauCeti.koszulDifferential d n).comp
+    (e (n + 1)).symm.toLinearMap)
+
+omit [DecidableEq ι] in
+/-- The exterior-power comparison intertwines coordinate contraction and left contraction. -/
+theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsContractLeft {n : ℕ}
+    (η : logForms A R T (∏ i ∈ s, x i) (n + 1)) :
+    ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm
+      (logFormsContractLeft T b x s hs hreg hx k n η)).val =
+        CliffordAlgebra.contractLeft (Q := 0) ((logFormsBasisOne T b x s hs hreg hx).coord k)
+          ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm η).val := by
+  simp only [logFormsContractLeft, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply, TauCeti.coe_koszulDifferential_apply]
+
+variable (Tk) in
+/-- The left coefficient of the `k`-th logarithmic basis one-form, mapped along
+`π : R →ₐ[A] Q`. When `k ∈ s` and the image of `π (x k)` in `Tk` is zero, the map extracts the
+logarithmic coefficient and vanishes on regular forms. -/
+noncomputable def logFormsCoordinateContraction (n : ℕ) :
+    logForms A R T (∏ i ∈ s, x i) (n + 1) →ₛₗ[(π : R →+* Q)]
+      logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n :=
+  (logFormsCoordinateProjection Tk b x s hs hreg hx π k n).comp
+    (logFormsContractLeft T b x s hs hreg hx k n)
 
 variable (Tk) in
 /-- `logFormsCoordinateProjection` is induced by the one-form component of
@@ -307,16 +321,8 @@ theorem coe_logFormsCoordinateProjection_eq_semilinearMap {n : ℕ}
         (LinearMap.snd Tk Tk Ω[Tk⁄A] ∘ₛₗ
       logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k)
         ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm η).val := by
-  let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
-  rw [logFormsCoordinateProjection]
-  simpa only [ExteriorAlgebra.semilinearMapLinear_apply] using
-    coe_semilinearMapEquivFun_symm b x s hs hreg hx π k
-      (targetBasisForm (Tk := Tk) x s π k)
-      (ExteriorAlgebra.semilinearMapLinear
-        (LinearMap.snd Tk Tk Ω[Tk⁄A] ∘ₛₗ
-      logFormsCoordinateContractionCoeffMap T Tk b x s hs hreg hx π k))
-      (by simpa only [ExteriorAlgebra.semilinearMapLinear_apply, ← resRestrictHom_def] using
-        coe_targetBasisForm_eq_resRestrict (T := T) (Tk := Tk) b x s hs hreg hx π k) η
+  rw [← resRestrictHom_def]
+  exact coe_projectionToForms b x s hs hreg hx π k η
 
 omit [IsScalarTower A Q Tk] [IsLocalization.Away (∏ j ∈ s.erase k, π (x j)) Tk] in
 private theorem resContract_ι_branch_mul
@@ -505,23 +511,20 @@ theorem logFormsCoordinateContraction_logFormsBasis [LinearOrder ι]
         if hkI : k ∈ I.val then TauCeti.ExteriorAlgebra.basisEraseSign k I.val •
           logFormsBasis T b x s hs hreg hx n (Set.powersetCard.eraseOfMem I hkI)
         else 0 := by
-      apply (exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm.injective
-      apply Subtype.ext
-      rw [coe_exteriorPowerLogFormsEquiv_symm_logFormsContractLeft,
-        coe_exteriorPowerLogFormsEquiv_symm_logFormsBasis T,
-        ← Module.Basis.exteriorAlgebra_eq_prod_map_sort,
-        TauCeti.ExteriorAlgebra.contractLeft_coord_basis]
+      let B := logFormsBasisOne T b x s hs hreg hx
+      have hb {m : ℕ} (J : Set.powersetCard ι m) :
+          exteriorPowerLogFormsEquiv T b x s hs hreg hx m (B.exteriorPower m J) =
+            logFormsBasis T b x s hs hreg hx m J := by
+        rw [exteriorPower.basis_apply]
+        exact exteriorPowerLogFormsEquiv_ιMulti_family b x s hs hreg hx J
+      rw [logFormsContractLeft, LinearMap.comp_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, ← hb I,
+        LinearEquiv.symm_apply_apply]
       split_ifs with hkI
-      · let J := Set.powersetCard.eraseOfMem I hkI
-        let e := (exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm
-        refine Eq.trans ?_ (congrArg Subtype.val (map_zsmul_unit e
-          (TauCeti.ExteriorAlgebra.basisEraseSign k I.val)
-          (logFormsBasis T b x s hs hreg hx n J))).symm
-        dsimp only [e, J]
-        rw [Units.smul_def, Units.smul_def, Submodule.coe_smul_of_tower,
-          coe_exteriorPowerLogFormsEquiv_symm_logFormsBasis T,
-          Set.powersetCard.val_eraseOfMem, Module.Basis.exteriorAlgebra_eq_prod_map_sort]
-      · rw [map_zero, Submodule.coe_zero]
+      · rw [Module.Basis.koszulDifferential_coord_exteriorPower_basis_of_mem
+          (M := logForms A R T (∏ i ∈ s, x i) 1) B hkI, map_zsmul_unit, hb]
+      · rw [Module.Basis.koszulDifferential_coord_exteriorPower_basis_of_notMem
+          (M := logForms A R T (∏ i ∈ s, x i) 1) B hkI, map_zero]
     rw [h]
     split_ifs
     · exact map_zsmul_unit (logFormsCoordinateProjection (T := T) Tk b x s hs hreg hx π k n) _ _

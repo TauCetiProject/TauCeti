@@ -118,23 +118,6 @@ theorem semilinearContraction_mul (φ : M →ₛₗ[a] R' × M') (x y : Exterior
     ExteriorAlgebra.map_involute, map_semilinearMap]
   rw [add_comm]
 
-/-- If the scalar component is the image of a functional on the source, contract
-by this functional before applying the semilinear map on the vector component. -/
-theorem semilinearContraction_eq_semilinearMap_contractLeft (φ : M →ₛₗ[a] R' × M')
-    (d : Module.Dual R M) (h : ∀ m, (φ m).1 = a (d m)) (x : ExteriorAlgebra R M) :
-    semilinearContraction φ x =
-      semilinearMap (LinearMap.snd R' R' M' ∘ₛₗ φ)
-        (contractLeft (Q := (0 : QuadraticForm R M)) d x) := by
-  induction x using CliffordAlgebra.left_induction with
-  | algebraMap r => simp [contractLeft_algebraMap]
-  | add x y hx hy => rw [map_add, hx, hy, map_add, map_add]
-  | ι_mul x m ih =>
-    -- The generator in Clifford left induction at the zero form is the exterior generator.
-    change semilinearContraction φ (ExteriorAlgebra.ι R m * x) = _
-    rw [semilinearContraction_ι_mul, contractLeft_ι_mul, map_sub, semilinearMap_smul,
-      map_mul, h, ih]
-    simp
-
 /-- Semilinear contraction vanishes whenever the scalar component `(φ m).fst` vanishes
 for all `m`. -/
 theorem semilinearContraction_eq_zero_of_fst_eq_zero (φ : M →ₛₗ[a] R' × M')
