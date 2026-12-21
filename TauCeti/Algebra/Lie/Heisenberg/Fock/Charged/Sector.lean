@@ -143,6 +143,13 @@ theorem chargeProjector_chargeSector_self (mu : L) (p : HeisenbergFockSpace R H)
   classical
   simp [chargeProjector]
 
+/-- Projection onto a different charge sector vanishes on every oscillator state. -/
+@[simp↓]
+theorem chargeProjector_chargeSector_of_ne {mu nu : L} (hne : mu ≠ nu)
+    (p : HeisenbergFockSpace R H) :
+    chargeProjector mu (chargeSector nu p) = 0 := by
+  rw [chargeProjector_apply, chargeComponent_chargeSector_of_ne hne, map_zero]
+
 /-- Repeated projection onto one charge sector is idempotent on arbitrary carrier states. -/
 @[simp]
 theorem chargeProjector_chargeProjector (mu : L) (x : ChargeCarrier R H L) :

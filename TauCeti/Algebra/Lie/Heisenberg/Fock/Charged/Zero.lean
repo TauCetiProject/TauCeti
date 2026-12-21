@@ -74,11 +74,9 @@ to the charge coefficients. -/
 theorem chargeZeroMode_tmul (q : L →+ R) (p : HeisenbergFockSpace R H) (c : L →₀ R) :
     chargeZeroMode q (p ⊗ₜ[R] c) =
       p ⊗ₜ[R] (AddMonoidAlgebra.weightDerivation q (AddMonoidAlgebra.ofCoeff c)).coeff := by
-  -- Expose only the AlgHom.ofLinearMap coercion to the public lTensor bridge.
-  change (((AddMonoidAlgebra.coeffLinearEquiv R).conjAlgEquiv R
-    (AddMonoidAlgebra.weightDerivation q : Module.End R (AddMonoidAlgebra R L))).lTensor
-      (HeisenbergFockSpace R H)) (p ⊗ₜ[R] c) = _
-  simp only [LinearMap.lTensor_tmul, LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply,
+  simp only [chargeZeroMode, Module.End.lTensorAlgHom, AlgHom.ofLinearMap_apply,
+    LinearMap.coe_lTensorHom, LinearMap.lTensor_tmul, LinearEquiv.conjAlgEquiv_apply,
+    LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply,
     AddMonoidAlgebra.coeffLinearEquiv_symm_apply, Derivation.coeFn_coe]
 
