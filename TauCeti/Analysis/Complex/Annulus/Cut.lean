@@ -90,26 +90,6 @@ private theorem exp_smul_eq_of_exp_mul_I_eq_neg_one {c : ℝ} (hc : exp (c * I) 
   rw [this, hc]
   ring
 
-/-- `exp` maps the rectangle `[log ε, log r] × [-π, π]` into the closed annulus `ε ≤ |z| ≤ r`, and
-the interior of the rectangle into the open annulus `ε < |z| < r`. -/
-private theorem mapsTo_exp_reProdIm {ε r : ℝ} (hε : 0 < ε) (hεr : ε ≤ r) :
-    MapsTo exp ([[Real.log ε, Real.log r]] ×ℂ [[-π, π]]) (closedBall 0 r \ ball 0 ε) ∧
-      MapsTo exp (Ioo (min (Real.log ε) (Real.log r)) (max (Real.log ε) (Real.log r)) ×ℂ
-        Ioo (min (-π) π) (max (-π) π)) (ball 0 r \ closedBall 0 ε) := by
-  have hr : 0 < r := hε.trans_le hεr
-  have hlog := Real.log_le_log hε hεr
-  refine ⟨fun w hw ↦ ?_, fun w hw ↦ ?_⟩
-  · have hw := hw.1
-    rw [mem_preimage, uIcc_of_le hlog] at hw
-    rw [closedBall_diff_ball_eq_preimage, mem_preimage, norm_exp, mem_Icc]
-    exact ⟨by simpa [Real.exp_log hε] using Real.exp_le_exp.2 hw.1,
-      by simpa [Real.exp_log hr] using Real.exp_le_exp.2 hw.2⟩
-  · have hw := hw.1
-    rw [mem_preimage, min_eq_left hlog, max_eq_right hlog] at hw
-    rw [ball_diff_closedBall_eq_preimage, mem_preimage, norm_exp, mem_Ioo]
-    exact ⟨by simpa [Real.exp_log hε] using Real.exp_lt_exp.2 hw.1,
-      by simpa [Real.exp_log hr] using Real.exp_lt_exp.2 hw.2⟩
-
 /-- **Cauchy's theorem on the cut annulus.** Let `0 < ε ≤ r` and let `F` be continuous on the
 closed annulus `ε ≤ |z| ≤ r` and holomorphic on the open annulus `ε < |z| < r`. For every `s ∈ ℂ`,
 with the principal branch of `z ^ s`,
@@ -128,13 +108,20 @@ theorem circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul {F : ℂ → E}
   set g : ℂ → E := fun w ↦ exp ((1 + s) * w) • F (exp w) with hg
   -- `g` is continuous on the rectangle `[log ε, log r] × [-π, π]` and holomorphic on its
   -- interior, since `exp` maps them into the closed and the open annulus.
-  have hmaps := mapsTo_exp_reProdIm hε hεr
+  have hlog := Real.log_le_log hε hεr
+  have hmc : MapsTo exp ([[Real.log ε, Real.log r]] ×ℂ [[-π, π]]) (closedBall 0 r \ ball 0 ε) := by
+    rw [uIcc_of_le hlog]
+    exact mapsTo_exp_reProdIm_closedBall_diff_ball hε hr _
+  have hmo : MapsTo exp (Ioo (min (Real.log ε) (Real.log r)) (max (Real.log ε) (Real.log r)) ×ℂ
+      Ioo (min (-π) π) (max (-π) π)) (ball 0 r \ closedBall 0 ε) := by
+    rw [min_eq_left hlog, max_eq_right hlog]
+    exact mapsTo_exp_reProdIm_ball_diff_closedBall hε hr _
   have hexp : Differentiable ℂ fun w : ℂ ↦ exp ((1 + s) * w) :=
     differentiable_exp.comp ((differentiable_const _).mul differentiable_id)
   have hrect := integral_boundary_rect_eq_zero_of_continuousOn_of_differentiableOn g
     ⟨Real.log ε, -π⟩ ⟨Real.log r, π⟩
-    (hexp.continuous.continuousOn.smul (hFc.comp continuous_exp.continuousOn hmaps.1))
-    (hexp.differentiableOn.smul (hFd.comp differentiable_exp.differentiableOn hmaps.2))
+    (hexp.continuous.continuousOn.smul (hFc.comp continuous_exp.continuousOn hmc))
+    (hexp.differentiableOn.smul (hFd.comp differentiable_exp.differentiableOn hmo))
   simp only [hg] at hrect
   -- The vertical sides are the two circle integrals.
   rw [← circleIntegral_cpow_smul_eq hr, ← circleIntegral_cpow_smul_eq hε] at hrect
@@ -154,9 +141,9 @@ theorem circleIntegral_cpow_smul_sub_circleIntegral_cpow_smul {F : ℂ → E}
   rw [hside hnπ, hside hπ] at hrect
   -- What remains is `e^{-i π s} - e^{i π s} = -2 i sin (π s)`.
   have hsin : -exp ((π : ℝ) * I * s) - -exp ((-π : ℝ) * I * s) = -2 * I * sin (π * s) := by
-    rw [sin, show ((-π : ℝ) : ℂ) * I * s = -(π * s) * I by push_cast; ring,
+    rw [show ((-π : ℝ) : ℂ) * I * s = -(π * s) * I by push_cast; ring,
       show (π : ℂ) * I * s = π * s * I by ring]
-    linear_combination (exp (-(π * s) * I) - exp (π * s * I)) * I_sq
+    linear_combination I * two_sin (π * s) + (exp (-(π * s) * I) - exp (π * s * I)) * I_sq
   rw [← hsin, sub_smul]
   linear_combination (norm := module) hrect
 

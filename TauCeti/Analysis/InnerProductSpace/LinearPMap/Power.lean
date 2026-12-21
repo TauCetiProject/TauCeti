@@ -54,8 +54,10 @@ The same powers are integrals of the resolvent. For `t ≥ 0`, `(A + t)⁻¹ = G
 
 Balakrishnan's real-axis form of the resolvent integral. Classically it is the contour integral
 `(i / 2π) ∫_Γ λ ^ (-σ) (A - λ)⁻¹ dλ` around the spectrum collapsed onto the negative real axis, the
-form in which a parametrix for `A - λ` describes `A^{-σ}` as a pseudodifferential operator; the
-contour integral itself is not formalized here.
+form in which a parametrix for `A - λ` describes `A^{-σ}` as a pseudodifferential operator. The
+contour form, for a circle of radius `r ≥ 0` with `r ‖G‖ < 1`, is
+`LinearPMap.negPow_eq_integral_Ioi_add_circleIntegral_resolvent` in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.Power.Contour`.
 
 A parametrix computes the powers up to an explicit correction. If bounded operators `B t` invert
 `A + t` up to remainders `R t`, that is `(A + t) B t = 1 + R t` for `t > 0`, then
@@ -742,8 +744,10 @@ compact resolvent and `0 < σ < 1`,
 
 a Bochner integral in operator norm; here `(A + t)⁻¹ = -LinearPMap.resolvent A (-t)`. Classically
 this real-axis integral is the contour integral `(i / 2π) ∫_Γ λ ^ (-σ) (A - λ)⁻¹ dλ` around the
-spectrum collapsed onto the negative real axis; only the real-axis form is proved here. Other
-powers follow from the semigroup law `LinearPMap.negPow_add`. -/
+spectrum collapsed onto the negative real axis. The contour form, for any circle of radius
+`r ≥ 0` with `r ‖G‖ < 1` for the Green operator `G`, is
+`LinearPMap.negPow_eq_integral_Ioi_add_circleIntegral_resolvent`; this theorem is its case `r = 0`.
+Other powers follow from the semigroup law `LinearPMap.negPow_add`. -/
 theorem negPow_eq_integral_resolvent {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) :
     A.negPow hA h σ = (Real.sin (Real.pi * σ) / Real.pi) •
       ∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • -A.resolvent (-(t : ℂ)) := by
