@@ -15,8 +15,8 @@ public import TauCeti.Analysis.InnerProductSpace.StandardSubspace.Conjugation
 
 For a standard real subspace `K`, let `p` and `q` be the real orthogonal projections onto
 `K` and `iK`. The involutive antiunitary `J = StandardSubspace.modularConjugation` gives the
-polar decomposition `p - q = JT = TJ` with `T = |p - q|`. It satisfies `Jp = (1 - q)J`
-and `JRJ = 2 - R` for `R = p + q`.
+polar decomposition `p - q = JT = TJ` with `T = |p - q|`. It satisfies `Jp = (1 - q)J`,
+`Jq = (1 - p)J` and `JRJ = 2 - R` for `R = p + q`.
 
 The signed characterization `StandardSubspace.eq_modularConjugation_iff` and
 `StandardSubspace.existsUnique_modularConjugation` identify `J` as the unique involutive
@@ -102,6 +102,7 @@ public theorem modularConjugation_projectionSum_apply (x : H) : J (R x) = (2 - R
     S.projectionSubModulus_modularConjugation_apply,
     projectionSub_projectionSum_apply]
 
+-- Match before `projectionSum_apply` expands the sum into two projections.
 /-- Conjugating the projection sum `R` by `J` gives `2 - R`. -/
 @[simp↓]
 public theorem modularConjugation_projectionSum_modularConjugation (x : H) :
@@ -115,6 +116,7 @@ public theorem conjOperator_modularConjugation_projectionSum : (J).conjOperator 
   rw [LinearIsometryEquiv.conjOperator_apply, S.modularConjugation_symm,
     S.modularConjugation_projectionSum_modularConjugation]
 
+-- Match before `projectionSubModulus_modularConjugation_apply` replaces `T (J x)` by `D x`.
 /-- The modulus of the projection difference is invariant under conjugation by `J`. -/
 @[simp↓]
 public theorem modularConjugation_projectionSubModulus_modularConjugation (x : H) :
@@ -148,6 +150,20 @@ public theorem modularConjugation_starProjection_apply (x : H) : J (p x) = J x -
     (J (p x) - J (q x)) by abel, jr, jd]
   abel
 
+/-- Applying `J` after projection onto `iK` projects `J x` onto the real orthogonal
+complement of `K`. The projection onto `iK` is written in the simp normal form of
+`K.mulI.toSubmodule` given by `ClosedSubmodule.mapEquiv_apply`. -/
+@[simp]
+public theorem modularConjugation_starProjection_mulI_apply (x : H) :
+    letI : ((K).toSubmodule.map (scalarSMulCLE H UnitI).toLinearMap).HasOrthogonalProjection :=
+      inferInstanceAs (K).mulI.toSubmodule.HasOrthogonalProjection
+    J (((K).toSubmodule.map (scalarSMulCLE H UnitI).toLinearMap).starProjection x) =
+      J x - p (J x) := by
+  change J (q x) = _
+  apply (J).injective
+  simp only [map_sub, S.modularConjugation_starProjection_apply,
+    S.modularConjugation_modularConjugation, sub_sub_cancel]
+
 /-- Membership of the conjugate in the symplectic complement detects membership in `K`. -/
 @[simp↓]
 public theorem modularConjugation_mem_symplComp_iff (x : H) :
@@ -160,14 +176,24 @@ public theorem modularConjugation_mem_symplComp_iff (x : H) :
     _ ↔ p x = x := (J).injective.eq_iff
     _ ↔ x ∈ K := Submodule.starProjection_eq_self_iff.trans (mem_toSubmodule_iff x _)
 
+/-- Membership of the conjugate in `K` detects membership in its symplectic complement. -/
+@[simp]
+public theorem modularConjugation_mem_iff (x : H) :
+    J x ∈ K ↔ x ∈ (K).symplComp := by
+  rw [← S.modularConjugation_mem_symplComp_iff, S.modularConjugation_modularConjugation]
+
 /-- The modular conjugation maps the standard subspace onto its symplectic complement. -/
 @[simp]
 public theorem image_modularConjugation : J '' (K : Set H) = ((K).symplComp : Set H) := by
   rw [S.involutive_modularConjugation.image_eq_preimage_symm]
-  ext x
-  rw [Set.mem_preimage, SetLike.mem_coe, SetLike.mem_coe,
-    ← S.modularConjugation_mem_symplComp_iff,
-    S.modularConjugation_modularConjugation]
+  exact Set.ext S.modularConjugation_mem_iff
+
+/-- The modular conjugation maps the symplectic complement back onto the standard subspace. -/
+@[simp]
+public theorem image_modularConjugation_symplComp :
+    J '' ((K).symplComp : Set H) = (K : Set H) := by
+  rw [S.involutive_modularConjugation.image_eq_preimage_symm]
+  exact Set.ext S.modularConjugation_mem_symplComp_iff
 
 /-- A standard subspace and its symplectic complement have the same modular conjugation. -/
 @[simp]
@@ -194,9 +220,7 @@ public theorem re_inner_modularConjugation_nonneg {x : H} (hx : x ∈ K) :
 /-- The modular conjugation fixes vectors common to `K` and its symplectic complement. -/
 public theorem modularConjugation_eq_self_of_mem_symplComp {x : H} (hx : x ∈ K)
     (hy : x ∈ (K).symplComp) : J x = x := by
-  have hj : J x ∈ K := by
-    rw [← S.modularConjugation_mem_symplComp_iff, S.modularConjugation_modularConjugation]
-    exact hy
+  have hj := (S.modularConjugation_mem_iff x).mpr hy
   -- The difference lies in K and is negated by J, so the sign forces it to vanish.
   have h := S.re_inner_modularConjugation_nonneg ((K).sub_mem hj hx)
   rw [map_sub, S.modularConjugation_modularConjugation, ← neg_sub (J x) x,
