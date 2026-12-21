@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.Logic.Equiv.Fintype
+import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Set.Finite.Basic
 
 /-!
@@ -36,6 +37,18 @@ on the original finset. -/
 theorem image_coe_map {α β γ : Type*} (s : Finset α) (e : α ↪ β) (f : β → γ) :
     f '' (s.map e : Set β) = Set.range ((f ∘ e) ∘ (Subtype.val : ↥s → α)) := by
   rw [coe_map, ← Set.image_comp, Set.range_comp, Subtype.range_coe]
+
+/-- An embedding that enumerates a finset by a finite ordinal of the same cardinality. -/
+noncomputable def embeddingOfCardEq {α : Type*} (s : Finset α) {n : ℕ} (h : s.card = n) :
+    Fin n ↪ α :=
+  (Fintype.equivFinOfCardEq ((Fintype.card_coe s).trans h)).symm.toEmbedding.trans
+    (Function.Embedding.subtype _)
+
+@[simp]
+theorem map_univ_embeddingOfCardEq {α : Type*} (s : Finset α) {n : ℕ} (h : s.card = n) :
+    Finset.univ.map (s.embeddingOfCardEq h) = s := by
+  rw [embeddingOfCardEq, ← Finset.map_map, Finset.map_univ_equiv, Finset.univ_eq_attach,
+    Finset.attach_map_val]
 
 variable {α : Type*} [DecidableEq α]
 

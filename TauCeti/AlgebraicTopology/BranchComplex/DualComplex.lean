@@ -25,8 +25,8 @@ identifications are given precisely by `B.stabilizer c`. The final topology for 
 positive-rank cells. The construction is functorial for morphisms of branch complexes.
 
 The file also characterizes when `B.DualComplex` is empty (iff `B.cell 1` is empty, iff
-`B.dualDim = ⊥`) and when it is a singleton (a unique `1`-cell and no `2`-cells, corresponding to
-a smooth connected divisor).
+`B.dualDim = ⊥`) and shows that a unique `1`-cell and no `2`-cells give a one-point dual
+complex, as for a smooth connected divisor.
 
 ## References
 
@@ -44,30 +44,6 @@ open CategoryTheory CategoryTheory.Limits Convexity Opposite Topology
 namespace TauCeti.BranchComplex
 
 universe u
-
-/-- If `B` has no rank-`m` cells and `m ≤ n`, then `B` has no rank-`n` cells. -/
-theorem isEmpty_cell_of_le (B : BranchComplex.{u}) {m n : ℕ} (h : m ≤ n)
-    [IsEmpty (B.cell m)] : IsEmpty (B.cell n) :=
-  ⟨fun c ↦ IsEmpty.false (B.restrict (Fin.castLEEmb h) c)⟩
-
-/-- If `B` has finitely many cells of ranks `1, …, N` and none of rank `N + 1`, then the total
-type of positive-rank cells is finite. -/
-theorem finite_sigma_cell_succ_of_bdd (B : BranchComplex.{u}) {N : ℕ}
-    (hfin : ∀ n < N, Finite (B.cell (n + 1))) [IsEmpty (B.cell (N + 1))] :
-    Finite (Σ n : ℕ, B.cell (n + 1)) := by
-  have : ∀ n : Fin N, Finite (B.cell (n.val + 1)) := fun n ↦ hfin n.val n.isLt
-  refine Finite.of_injective (f := fun p : Σ n : ℕ, B.cell (n + 1) ↦
-    (⟨⟨p.1, by
-      by_contra h
-      have := B.isEmpty_cell_of_le (Nat.succ_le_succ (not_lt.mp h))
-      exact IsEmpty.false p.2⟩, p.2⟩ : Σ n : Fin N, B.cell (n.val + 1))) ?_
-  rintro ⟨n₁, c₁⟩ ⟨n₂, c₂⟩ h
-  have hn : n₁ = n₂ := by
-    simpa using congrArg (fun q : Σ n : Fin N, B.cell (n.val + 1) ↦ q.1.val) h
-  subst hn
-  exact Sigma.ext rfl (heq_of_eq (by
-    cases h
-    rfl))
 
 private noncomputable def dualObj (B : BranchComplex.{u}) (m : FinInjᵒᵖ) : FinInj ⥤ Type u where
   obj n := B.cell m.unop.len × ULift.{u} (StdSimplex ℝ (Fin n.len))
@@ -94,11 +70,13 @@ private noncomputable def dualDiagram (B : BranchComplex.{u}) : FinInjᵒᵖ ⥤
   map_id X := by
     ext _ ⟨c, ⟨w⟩⟩
     refine Prod.ext ?_ rfl
+    -- The cell component of `dualDiagram` restricts along the underlying identity embedding.
     change B.restrict (FinInj.toEmbedding (𝟙 X.unop)) c = c
     rw [show FinInj.toEmbedding (𝟙 X.unop) = Function.Embedding.refl _ by ext; simp, B.restrict_id]
   map_comp f g := by
     ext _ ⟨c, ⟨w⟩⟩
     refine Prod.ext ?_ rfl
+    -- The cell component restricts along the composite in `FinInj`, reversing the opposite order.
     change B.restrict (FinInj.toEmbedding (g.unop ≫ f.unop)) c =
       B.restrict (FinInj.toEmbedding g.unop) (B.restrict (FinInj.toEmbedding f.unop) c)
     rw [show FinInj.toEmbedding (g.unop ≫ f.unop) =
@@ -129,7 +107,7 @@ theorem mk_restrict {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : StdSim
   simpa only [FinInj.toEmbedding_homMk] using h
 
 /-- Relation for the permutation action of `Equiv.Perm (Fin n)` on rank-`n` cells. -/
-theorem mk_permAction {n : ℕ} (σ : Equiv.Perm (Fin n)) (c : B.cell n)
+theorem mk_smul {n : ℕ} (σ : Equiv.Perm (Fin n)) (c : B.cell n)
     (w : StdSimplex ℝ (Fin n)) :
     letI := B.permAction n
     mk (σ • c) w = mk c (w.map (σ⁻¹ : Equiv.Perm (Fin n))) := by
@@ -160,7 +138,7 @@ theorem lift_mk {α : Type*}
     {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)) : lift f hf (mk c w) = f c w := (rfl)
 
 @[ext]
-theorem funext {α : Type*} {f g : DualComplex B → α}
+theorem hom_ext {α : Type*} {f g : DualComplex B → α}
     (h : ∀ {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)), f (mk c w) = g (mk c w)) :
     f = g :=
   _root_.funext fun x ↦ ind (fun c w ↦ h c w) x
@@ -173,12 +151,9 @@ theorem lift_unique {α : Type*}
     (g : DualComplex B → α)
     (hg : ∀ {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)), g (mk c w) = f c w) :
     g = lift f hf :=
-  funext fun c w ↦ (hg c w).trans (lift_mk f hf c w).symm
+  hom_ext fun c w ↦ (hg c w).trans (lift_mk f hf c w).symm
 
 /-! ### Interior-point normal form and stabilizers -/
-
-private lemma subsingleton_stdSimplex_fin_one : Subsingleton (StdSimplex ℝ (Fin 1)) :=
-  inferInstance
 
 /-- Every point of `B.DualComplex` has a positive-rank representative with all weights nonzero.
 -/
@@ -204,13 +179,24 @@ private def interiorSetoid (B : BranchComplex.{u}) : Setoid (InteriorPoint B) wh
           rw [← hc₁, ← hc₂, ← B.restrict_comp]; rfl, by
           rw [← hw₂, ← hw₁, ← StdSimplex.map_comp]; rfl⟩ }
 
+private structure InteriorSimplex {n : ℕ} (w : StdSimplex ℝ (Fin n)) where
+  rankPred : ℕ
+  embedding : Fin (rankPred + 1) ↪ Fin n
+  weights : StdSimplex ℝ (Fin (rankPred + 1))
+  weights_ne_zero : ∀ i, weights.weights i ≠ 0
+  map_eq : w = weights.map embedding
+
+private noncomputable def interiorSimplex {n : ℕ} (w : StdSimplex ℝ (Fin n)) :
+    InteriorSimplex w :=
+  Classical.choice (by
+    obtain ⟨k, f, w₀, hf, hw₀, hmap⟩ := w.exists_strictMono_map_eq
+    exact ⟨⟨k, ⟨f, hf.injective⟩, w₀, hw₀, hmap⟩⟩)
+
 private noncomputable def stripToInterior {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)) :
     Quotient (interiorSetoid B) :=
-  let h := w.exists_strictMono_map_eq
+  let w₀ := interiorSimplex w
   Quotient.mk (interiorSetoid B)
-    ⟨h.choose + 1,
-      B.restrict ⟨h.choose_spec.choose, h.choose_spec.choose_spec.choose_spec.1.injective⟩ c,
-      ⟨h.choose_spec.choose_spec.choose, h.choose_spec.choose_spec.choose_spec.2.1⟩⟩
+    ⟨w₀.rankPred + 1, B.restrict w₀.embedding c, ⟨w₀.weights, w₀.weights_ne_zero⟩⟩
 
 private lemma stripToInterior_eq_of_map_eq {m n : ℕ} (c : B.cell n) (g : Fin m ↪ Fin n)
     (w : StdSimplex ℝ (Fin m)) {k₁ k₂ : ℕ}
@@ -229,35 +215,34 @@ private lemma stripToInterior_eq_of_map_eq {m n : ℕ} (c : B.cell n) (g : Fin m
   · rw [← B.restrict_comp, ← B.restrict_comp]
     exact congrArg (fun h ↦ B.restrict h c) (Function.Embedding.ext he)
   · apply StdSimplex.map_injective hf₂
+    -- The weight relation in `interiorSetoid` uses the underlying function of `e`.
     change (w₁.map e).map f₂ = w₂.map f₂
     rw [← StdSimplex.map_comp, show f₂ ∘ e = g ∘ f₁ from _root_.funext he, hmap]
 
 private noncomputable def toInteriorQuot : DualComplex B → Quotient (interiorSetoid B) :=
   lift (fun c w ↦ stripToInterior c w) fun g c w ↦
-    stripToInterior_eq_of_map_eq c g w
-      w.exists_strictMono_map_eq.choose_spec.choose_spec.choose_spec.1.injective
-      w.exists_strictMono_map_eq.choose_spec.choose_spec.choose_spec.2.1
-      w.exists_strictMono_map_eq.choose_spec.choose_spec.choose_spec.2.2
-      (w.map g).exists_strictMono_map_eq.choose_spec.choose_spec.choose_spec.1.injective
-      (w.map g).exists_strictMono_map_eq.choose_spec.choose_spec.choose_spec.2.1
-      (w.map g).exists_strictMono_map_eq.choose_spec.choose_spec.choose_spec.2.2
+    let w₁ := interiorSimplex w
+    let w₂ := interiorSimplex (w.map g)
+    stripToInterior_eq_of_map_eq c g w w₁.embedding.injective w₁.weights_ne_zero w₁.map_eq
+      w₂.embedding.injective w₂.weights_ne_zero w₂.map_eq
 
 private lemma toInteriorQuot_mk_of_weights_ne_zero {n : ℕ} (c : B.cell n)
     (w : StdSimplex ℝ (Fin n)) (hw : ∀ i, w.weights i ≠ 0) :
     toInteriorQuot (mk c w) = Quotient.mk (interiorSetoid B) ⟨n, c, ⟨w, hw⟩⟩ := by
-  have h := w.exists_strictMono_map_eq
-  have hf := h.choose_spec.choose_spec.choose_spec.1.injective
-  have hw₀ := h.choose_spec.choose_spec.choose_spec.2.1
-  have hm : h.choose_spec.choose_spec.choose.map h.choose_spec.choose = w.map id := by
-    rw [StdSimplex.map_id]; exact h.choose_spec.choose_spec.choose_spec.2.2.symm
-  let e := StdSimplex.equivOfInjectiveMapEq hf hw₀ Function.injective_id hw hm
-  have he : ∀ i, e i = h.choose_spec.choose i :=
-    StdSimplex.apply_equivOfInjectiveMapEq hf hw₀ Function.injective_id hw hm
+  let w₀ := interiorSimplex w
+  have hf := w₀.embedding.injective
+  have hm : w₀.weights.map w₀.embedding = w.map id := by
+    rw [StdSimplex.map_id]
+    exact w₀.map_eq.symm
+  let e := StdSimplex.equivOfInjectiveMapEq hf w₀.weights_ne_zero Function.injective_id hw hm
+  have he : ∀ i, e i = w₀.embedding i :=
+    StdSimplex.apply_equivOfInjectiveMapEq hf w₀.weights_ne_zero Function.injective_id hw hm
   refine Quotient.sound ⟨e, ?_, ?_⟩
-  · exact congrArg (fun k ↦ B.restrict k c) (Function.Embedding.ext fun i ↦ he i)
-  · change h.choose_spec.choose_spec.choose.map e = w
-    rw [show (⇑e : Fin _ → Fin n) = h.choose_spec.choose from _root_.funext he]
-    exact h.choose_spec.choose_spec.choose_spec.2.2.symm
+  · exact congrArg (fun k ↦ B.restrict k c) (Function.Embedding.ext he)
+  · -- Unfold the weight component of `interiorSetoid` for the chosen representative.
+    change w₀.weights.map e = w
+    rw [show (⇑e : Fin _ → Fin n) = w₀.embedding from _root_.funext he]
+    exact w₀.map_eq.symm
 
 /-- Two interior representatives denote the same point of `B.DualComplex` iff they differ by a
 bijection of index sets respecting branch restriction and barycentric weights. -/
@@ -281,27 +266,17 @@ theorem rank_eq_of_mk_eq_mk_of_weights_ne_zero {m n : ℕ} (c₁ : B.cell m)
   obtain ⟨e, -, -⟩ := (mk_eq_mk_iff_of_weights_ne_zero c₁ w₁ hw₁ c₂ w₂ hw₂).mp h
   simpa using Fintype.card_congr e
 
-/-- Two same-rank interior representatives denote the same point iff they differ by a permutation.
--/
-theorem mk_eq_mk_iff_exists_perm_of_weights_ne_zero {n : ℕ} (c₁ : B.cell n)
-    (w₁ : StdSimplex ℝ (Fin n)) (hw₁ : ∀ i, w₁.weights i ≠ 0) (c₂ : B.cell n)
-    (w₂ : StdSimplex ℝ (Fin n)) (hw₂ : ∀ j, w₂.weights j ≠ 0) :
-    mk c₁ w₁ = mk c₂ w₂ ↔
-      ∃ σ : Equiv.Perm (Fin n), B.restrict σ.toEmbedding c₂ = c₁ ∧ w₁.map σ = w₂ :=
-  mk_eq_mk_iff_of_weights_ne_zero c₁ w₁ hw₁ c₂ w₂ hw₂
-
 /-- On the open interior of a cell `c`, points are identified precisely by `B.stabilizer c`. -/
 theorem mk_eq_mk_iff_exists_mem_stabilizer {n : ℕ} (c : B.cell n)
     (w₁ w₂ : StdSimplex ℝ (Fin n)) (hw₁ : ∀ i, w₁.weights i ≠ 0) (hw₂ : ∀ j, w₂.weights j ≠ 0) :
     mk c w₁ = mk c w₂ ↔ ∃ σ ∈ B.stabilizer c, w₁.map σ = w₂ := by
   simp_rw [mem_stabilizer_iff]
-  exact mk_eq_mk_iff_exists_perm_of_weights_ne_zero c w₁ hw₁ c w₂ hw₂
+  exact mk_eq_mk_iff_of_weights_ne_zero c w₁ hw₁ c w₂ hw₂
 
 /-- If a cell has trivial stabilizer, then `mk c` is injective on the open interior of `Δⁿ`. -/
-theorem mk_injective_on_interior_of_stabilizer_eq_bot {n : ℕ} (c : B.cell n)
-    (hstab : B.stabilizer c = ⊥) {w₁ w₂ : StdSimplex ℝ (Fin n)}
-    (hw₁ : ∀ i, w₁.weights i ≠ 0) (hw₂ : ∀ j, w₂.weights j ≠ 0) (h : mk c w₁ = mk c w₂) :
-    w₁ = w₂ := by
+theorem mk_injOn_of_stabilizer_eq_bot {n : ℕ} (c : B.cell n) (hstab : B.stabilizer c = ⊥) :
+    Set.InjOn (mk c) {w | ∀ i, w.weights i ≠ 0} := by
+  intro w₁ hw₁ w₂ hw₂ h
   obtain ⟨σ, hσ, hw⟩ := (mk_eq_mk_iff_exists_mem_stabilizer c w₁ w₂ hw₁ hw₂).mp h
   rw [hstab, Subgroup.mem_bot] at hσ
   simpa [hσ] using hw
@@ -311,7 +286,7 @@ theorem mk_single_injective :
     Function.Injective fun c : B.cell 1 ↦ mk c (StdSimplex.single 0) := fun c₁ c₂ h ↦ by
   have hw : ∀ i : Fin 1, (StdSimplex.single (R := ℝ) (0 : Fin 1)).weights i ≠ 0 := fun i ↦ by
     rw [Subsingleton.elim i 0]; simp
-  obtain ⟨σ, hσ, -⟩ := (mk_eq_mk_iff_exists_perm_of_weights_ne_zero c₁ _ hw c₂ _ hw).mp h
+  obtain ⟨σ, hσ, -⟩ := (mk_eq_mk_iff_of_weights_ne_zero c₁ _ hw c₂ _ hw).mp h
   rw [Subsingleton.elim σ 1] at hσ
   exact hσ.symm.trans (B.restrict_id c₂)
 
@@ -343,7 +318,8 @@ theorem subsingleton_of_subsingleton_cell_one_of_isEmpty_cell_two
     obtain ⟨n, c₂, w₂, -, rfl⟩ := exists_mk_weights_ne_zero y
     cases m with
     | zero => cases n with
-      | zero => rw [Subsingleton.elim c₁ c₂, subsingleton_stdSimplex_fin_one.elim w₁ w₂]
+      | zero =>
+        rw [Subsingleton.elim c₁ c₂, Subsingleton.elim (α := StdSimplex ℝ (Fin 1)) w₁ w₂]
       | succ n => exact (B.isEmpty_cell_of_le (by omega : 2 ≤ n + 2)).elim c₂
     | succ m => exact (B.isEmpty_cell_of_le (by omega : 2 ≤ m + 2)).elim c₁⟩
 
@@ -463,11 +439,11 @@ theorem map_mk {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) {n : ℕ} (c
     (w : StdSimplex ℝ (Fin n)) : map φ (mk c w) = mk (φ.app (op ⟨n⟩) c) w := (rfl)
 
 @[simp]
-theorem map_id (B : BranchComplex.{u}) : map (𝟙 B) = id := funext fun c w ↦ by simp
+theorem map_id (B : BranchComplex.{u}) : map (𝟙 B) = id := hom_ext fun c w ↦ by simp
 
 @[simp]
 theorem map_comp {B₁ B₂ B₃ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) (ψ : B₂ ⟶ B₃) :
-    map (φ ≫ ψ) = map ψ ∘ map φ := funext fun c w ↦ by simp
+    map (φ ≫ ψ) = map ψ ∘ map φ := hom_ext fun c w ↦ by simp
 
 /-- The map induced by a morphism of branch complexes is continuous. -/
 @[fun_prop]
