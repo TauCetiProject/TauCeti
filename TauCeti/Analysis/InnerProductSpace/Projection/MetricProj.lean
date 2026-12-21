@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.Analysis.Normed.Group.FirmlyNonexpansive
 public import TauCeti.Topology.MetricSpace.Reach
 
 import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
+import TauCeti.Analysis.InnerProductSpace.FirmlyNonexpansive
 import TauCeti.Analysis.InnerProductSpace.Projection.Minimal
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -31,6 +33,16 @@ which says that projecting onto `K` brings a point closer to every point of `K`,
 at least the squared distance moved. It is the step that controls the iterates of projected and
 online gradient descent.
 
+Comparing the variational inequalities at two points shows that the metric projection onto a
+complete convex set is firmly nonexpansive,
+
+`‖metricProj K x - metricProj K y‖ ^ 2 ≤ ⟪x - y, metricProj K x - metricProj K y⟫`,
+
+hence `1`-Lipschitz. This is the property of the projection, and more generally of proximal maps,
+on which the convergence of projected and proximal gradient methods rests. The variational
+inequality alone, without completeness, already identifies the projection, which computes it onto
+a closed ball and onto a subspace with an orthogonal projection.
+
 ## Main definitions
 
 * `TauCeti.metricProj s x`: a point of `s` nearest to `x` when one exists, and `0` otherwise.
@@ -51,16 +63,29 @@ online gradient descent.
   nearest point and for the metric projection.
 * `TauCeti.metricProj_eq_iff`, `TauCeti.eq_metricProj_of_norm_sub_eq_infDist`: the variational
   inequality characterizes the metric projection, which is the unique nearest point.
-  In set form this is `TauCeti.nearestPoints_eq_singleton_metricProj`.
+  In set form this is `TauCeti.nearestPoints_eq_singleton_metricProj`. One direction,
+  `TauCeti.metricProj_eq_of_forall_inner_sub_sub_nonpos`, holds for every convex set, complete or
+  not.
 * `TauCeti.isMinOn_norm_sub_iff_metricProj_eq`: the metric projection is the unique minimizer
   of the distance to `x`, and `TauCeti.isMinOn_norm_sq_div_two_add_inner_iff`: the metric
   projection of `-w` is the unique minimizer of `y ↦ ‖y‖ ^ 2 / 2 + ⟪w, y⟫`.
 * `TauCeti.norm_metricProj_sub_sq_add_norm_sub_metricProj_sq_le`: the projection inequality.
 * `TauCeti.norm_metricProj_sub_le`: projecting onto `K` does not increase the distance to points
   of `K`.
+* `TauCeti.norm_metricProj_sub_metricProj_sq_le_inner`, `TauCeti.firmlyNonexpansiveOn_metricProj`,
+  `TauCeti.lipschitzWith_one_metricProj`: the metric projection onto a complete convex set is
+  firmly nonexpansive and `1`-Lipschitz.
+* `TauCeti.metricProj_eq_self_iff`, `TauCeti.metricProj_metricProj`: the fixed points of the
+  metric projection are the points of the set, and the projection is idempotent.
+* `Submodule.metricProj_eq_starProjection`: onto a subspace with an orthogonal projection, the
+  metric projection is the orthogonal projection.
+* `TauCeti.metricProj_closedBall`: the metric projection onto `closedBall c r` is the radial
+  retraction `x ↦ c + (r / max r ‖x - c‖) • (x - c)`.
 
 ## References
 
+* H. H. Bauschke and P. L. Combettes, *Convex analysis and monotone operator theory in Hilbert
+  spaces*, 2nd ed., Springer, 2017, Theorem 3.16 and Proposition 4.16.
 * S. Bubeck, *Convex optimization: algorithms and complexity*, Foundations and Trends in Machine
   Learning 8 (2015), Lemma 3.1.
 * E. Hazan, *Introduction to online convex optimization*, 2nd ed., MIT Press, 2022, Theorem 2.1.
@@ -163,6 +188,21 @@ theorem inner_sub_metricProj_sub_metricProj_nonpos (hc : IsComplete K) (hK : Con
   exact inner_sub_sub_nonpos_of_norm_sub_eq_infDist hK (metricProj_mem_of_exists h)
     (norm_sub_metricProj_of_exists h) u hu
 
+/-- **The variational inequality determines the metric projection.** If `K` is convex, `p ∈ K`
+and `⟪x - p, z - p⟫ ≤ 0` for every `z ∈ K`, then `metricProj K x = p`. Neither completeness nor
+closedness of `K` is needed. -/
+theorem metricProj_eq_of_forall_inner_sub_sub_nonpos (hK : Convex ℝ K) {x p : E} (hp : p ∈ K)
+    (hvar : ∀ z ∈ K, ⟪x - p, z - p⟫ ≤ 0) : metricProj K x = p := by
+  have hex : ∃ y ∈ K, ‖x - y‖ = infDist x K :=
+    ⟨p, hp, ((norm_eq_iInf_iff_real_inner_le_zero hK hp).2 hvar).trans
+      infDist_eq_iInf_norm_sub.symm⟩
+  have hmem := metricProj_mem_of_exists hex
+  have h := norm_sub_le_norm_sub_of_inner_sub_le_zero
+    (inner_sub_sub_nonpos_of_norm_sub_eq_infDist hK hmem (norm_sub_metricProj_of_exists hex) p hp)
+    (hvar _ hmem)
+  rw [sub_self, norm_zero] at h
+  exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
+
 /-- **The variational characterization of the metric projection.** For a nonempty complete
 convex set `K`, `metricProj K x = p` if and only if `p ∈ K` and `⟪x - p, z - p⟫ ≤ 0` for every
 `z ∈ K`. -/
@@ -173,11 +213,7 @@ theorem metricProj_eq_iff (hne : K.Nonempty) (hc : IsComplete K) (hK : Convex �
     exact ⟨metricProj_mem hne hc hK x,
       fun z hz ↦ inner_sub_metricProj_sub_metricProj_nonpos hc hK x hz⟩
   · rintro ⟨hp, hvar⟩
-    have h₁ := hvar _ (metricProj_mem hne hc hK x)
-    have h := norm_sub_le_norm_sub_of_inner_sub_le_zero
-      (inner_sub_metricProj_sub_metricProj_nonpos hc hK x hp) h₁
-    rw [sub_self, norm_zero] at h
-    exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
+    exact metricProj_eq_of_forall_inner_sub_sub_nonpos hK hp hvar
 
 /-- Every nearest point of a complete convex set `K` to `x` is the metric projection of `x`. -/
 theorem eq_metricProj_of_norm_sub_eq_infDist (hc : IsComplete K) (hK : Convex ℝ K) {x y : E}
@@ -238,6 +274,82 @@ theorem norm_metricProj_sub_le (hc : IsComplete K) (hK : Convex ℝ K) (x : E) {
   have h := norm_metricProj_sub_sq_add_norm_sub_metricProj_sq_le hc hK x hu
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
   linarith [sq_nonneg ‖x - metricProj K x‖]
+
+/-- **The metric projection onto a complete convex set is firmly nonexpansive**, in inner-product
+form: `‖metricProj K x - metricProj K y‖ ^ 2 ≤ ⟪x - y, metricProj K x - metricProj K y⟫`. When `K`
+is empty both sides vanish. -/
+theorem norm_metricProj_sub_metricProj_sq_le_inner (hc : IsComplete K) (hK : Convex ℝ K)
+    (x y : E) :
+    ‖metricProj K x - metricProj K y‖ ^ 2 ≤ ⟪x - y, metricProj K x - metricProj K y⟫ := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · simp
+  exact norm_sub_sq_le_inner_of_inner_sub_le_zero
+    (inner_sub_metricProj_sub_metricProj_nonpos hc hK x (metricProj_mem hne hc hK y))
+    (inner_sub_metricProj_sub_metricProj_nonpos hc hK y (metricProj_mem hne hc hK x))
+
+/-- The metric projection onto a complete convex set is firmly nonexpansive:
+`‖metricProj K x - metricProj K y‖ ^ 2 + ‖(x - metricProj K x) - (y - metricProj K y)‖ ^ 2` is
+at most `‖x - y‖ ^ 2`. -/
+theorem firmlyNonexpansiveOn_metricProj (hc : IsComplete K) (hK : Convex ℝ K) :
+    FirmlyNonexpansiveOn (metricProj K) Set.univ :=
+  (FirmlyNonexpansiveOn.iff_norm_sub_sq_le_re_inner (𝕜 := ℝ) _ _).2 fun x _ y _ ↦ by
+    simpa using norm_metricProj_sub_metricProj_sq_le_inner hc hK x y
+
+/-- The metric projection onto a complete convex set is `1`-Lipschitz. -/
+theorem lipschitzWith_one_metricProj (hc : IsComplete K) (hK : Convex ℝ K) :
+    LipschitzWith 1 (metricProj K) :=
+  lipschitzOnWith_univ.1 (firmlyNonexpansiveOn_metricProj hc hK).lipschitzOnWith_one
+
+/-- The fixed points of the metric projection onto a nonempty complete convex set `K` are the
+points of `K`. -/
+theorem metricProj_eq_self_iff (hne : K.Nonempty) (hc : IsComplete K) (hK : Convex ℝ K) {x : E} :
+    metricProj K x = x ↔ x ∈ K :=
+  ⟨fun h ↦ h ▸ metricProj_mem hne hc hK x, metricProj_eq_self_of_mem⟩
+
+/-- The metric projection onto a complete convex set is idempotent. -/
+theorem metricProj_metricProj (hc : IsComplete K) (hK : Convex ℝ K) (x : E) :
+    metricProj K (metricProj K x) = metricProj K x := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · simp
+  exact metricProj_eq_self_of_mem (metricProj_mem hne hc hK x)
+
+/-- The metric projection onto a subspace `U` with an orthogonal projection, for instance a
+complete subspace, is the orthogonal projection `U.starProjection`. -/
+@[simp]
+theorem _root_.Submodule.metricProj_eq_starProjection (U : Submodule ℝ E)
+    [U.HasOrthogonalProjection] (x : E) : metricProj (U : Set E) x = U.starProjection x :=
+  metricProj_eq_of_forall_inner_sub_sub_nonpos U.convex (U.starProjection_apply_mem x)
+    fun _ hz ↦ (Submodule.inner_left_of_mem_orthogonal
+      (U.sub_mem hz (U.starProjection_apply_mem x)) (U.sub_starProjection_mem_orthogonal x)).le
+
+/-- **The metric projection onto a closed ball** is the radial retraction onto it: for `0 ≤ r`,
+`metricProj (closedBall c r) x = c + (r / max r ‖x - c‖) • (x - c)`, which is `x` inside the ball
+and the point of the sphere on the ray from `c` through `x` outside it. -/
+theorem metricProj_closedBall (c : E) {r : ℝ} (hr : 0 ≤ r) (x : E) :
+    metricProj (closedBall c r) x = c + (r / max r ‖x - c‖) • (x - c) := by
+  rcases le_or_gt ‖x - c‖ r with hxr | hxr
+  · rw [metricProj_eq_self_of_mem (mem_closedBall_iff_norm.2 hxr), max_eq_left hxr]
+    rcases hr.eq_or_lt with rfl | hr
+    · rw [norm_le_zero_iff.1 hxr, smul_zero, add_zero, ← sub_eq_zero.1 (norm_le_zero_iff.1 hxr)]
+    · rw [div_self hr.ne', one_smul, add_sub_cancel]
+  have hd : 0 < ‖x - c‖ := hr.trans_lt hxr
+  rw [max_eq_right hxr.le]
+  refine metricProj_eq_of_forall_inner_sub_sub_nonpos (convex_closedBall c r) ?_ fun z hz ↦ ?_
+  · rw [mem_closedBall_iff_norm, add_sub_cancel_left, norm_smul,
+      Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ hd.ne']
+  rw [mem_closedBall_iff_norm] at hz
+  have hxp : x - (c + (r / ‖x - c‖) • (x - c)) = (1 - r / ‖x - c‖) • (x - c) := by
+    rw [sub_smul, one_smul]
+    abel
+  have hzp : z - (c + (r / ‖x - c‖) • (x - c)) = (z - c) - (r / ‖x - c‖) • (x - c) := by abel
+  have h₁ : 0 ≤ 1 - r / ‖x - c‖ := sub_nonneg.2 ((div_le_one hd).2 hxr.le)
+  have h₂ : ⟪x - c, z - c⟫ - r / ‖x - c‖ * ‖x - c‖ ^ 2 ≤ 0 := by
+    have h₃ : r / ‖x - c‖ * ‖x - c‖ ^ 2 = ‖x - c‖ * r := by
+      field_simp
+    linarith [(real_inner_le_norm (x - c) (z - c)).trans (mul_le_mul_of_nonneg_left hz hd.le)]
+  rw [hxp, hzp, real_inner_smul_left, inner_sub_right, real_inner_smul_right,
+    real_inner_self_eq_norm_sq]
+  exact mul_nonpos_of_nonneg_of_nonpos h₁ h₂
 
 end InnerProductSpace
 

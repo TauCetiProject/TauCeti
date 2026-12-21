@@ -51,8 +51,9 @@ Hausdorff measures, so this map compares the boundary areas of nested convex set
 
 ## Main results
 
-* `TauCeti.norm_sub_le_norm_sub_of_inner_sub_le_zero`: solutions of variational inequalities are
-  nonexpansive.
+* `TauCeti.norm_sub_sq_le_inner_of_inner_sub_le_zero`,
+  `TauCeti.norm_sub_le_norm_sub_of_inner_sub_le_zero`: solutions of variational inequalities are
+  firmly nonexpansive, hence nonexpansive.
 * `Convex.isMinOn_norm_sub_iff_real_inner_le_zero`: for convex `K` and `v ∈ K`, `v` is a nearest
   point of `K` to `x` if and only if it satisfies the variational inequality.
 * `Convex.exists_lipschitzWith_one_forall_inner_le_zero`: a nonempty complete convex set has a
@@ -85,17 +86,23 @@ section InnerProduct
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- **Solutions of variational inequalities are firmly nonexpansive.** If `p` and `p'` satisfy
+the variational inequalities `⟪x - p, p' - p⟫ ≤ 0` and `⟪x' - p', p - p'⟫ ≤ 0`, as nearest points
+`p` of a convex set to `x` and `p'` to `x'` do, then `‖p - p'‖ ^ 2 ≤ ⟪x - x', p - p'⟫`. -/
+theorem norm_sub_sq_le_inner_of_inner_sub_le_zero {x x' p p' : E} (h : ⟪x - p, p' - p⟫ ≤ 0)
+    (h' : ⟪x' - p', p - p'⟫ ≤ 0) : ‖p - p'‖ ^ 2 ≤ ⟪x - x', p - p'⟫ := by
+  have hxx : x - x' = (x - p) - (x' - p') + (p - p') := by abel
+  rw [← neg_sub p p', inner_neg_right] at h
+  rw [hxx, inner_add_left, inner_sub_left, real_inner_self_eq_norm_sq]
+  linarith
+
 /-- **Solutions of variational inequalities are nonexpansive.** If `p` and `p'` satisfy the
 variational inequalities `⟪x - p, p' - p⟫ ≤ 0` and `⟪x' - p', p - p'⟫ ≤ 0`, as nearest points
 `p` of a convex set to `x` and `p'` to `x'` do, then `‖p - p'‖ ≤ ‖x - x'‖`. -/
 theorem norm_sub_le_norm_sub_of_inner_sub_le_zero {x x' p p' : E} (h : ⟪x - p, p' - p⟫ ≤ 0)
     (h' : ⟪x' - p', p - p'⟫ ≤ 0) : ‖p - p'‖ ≤ ‖x - x'‖ := by
-  have hxx : x - x' = (x - p) - (x' - p') + (p - p') := by abel
-  rw [← neg_sub p p', inner_neg_right] at h
-  have hsq : ‖p - p'‖ ^ 2 ≤ ⟪x - x', p - p'⟫ := by
-    rw [hxx, inner_add_left, inner_sub_left, real_inner_self_eq_norm_sq]
-    linarith
-  nlinarith [real_inner_le_norm (x - x') (p - p'), norm_nonneg (p - p'), norm_nonneg (x - x')]
+  nlinarith [norm_sub_sq_le_inner_of_inner_sub_le_zero h h',
+    real_inner_le_norm (x - x') (p - p'), norm_nonneg (p - p'), norm_nonneg (x - x')]
 
 /-- **Nearest points of a convex set by the variational inequality.** For a convex set `K` in a
 real inner product space and `v ∈ K`, `v` is a nearest point of `K` to `x` if and only if
