@@ -32,10 +32,11 @@ stage: there are finitely many nonzero weights `a¹, …, aʳ ∈ ℤ^ι`, indep
 (`exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul_of_contMDiff`
 in the namespace `TauCeti.ComplexProjectiveSpace`). Here `c ∈ H²(CPⁿ; ℤ)` is the first Chern
 class of the Hopf line (`TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass`) and
-`pᵢ : (CPⁿ)^ι → CPⁿ` are the projections. So once the nonzero weights are inverted, the
-equivariant cohomology of `M` becomes that of its fixed locus. The statement is integral and holds
-at each finite stage; the stable equivariant cohomology and its localization at the weights are
-not constructed here.
+`pᵢ : (CPⁿ)^ι → CPⁿ` are the projections. The statement is integral and holds at each finite
+stage, where `e` is nilpotent, so inverting it here would kill both sides. In the limit over `n`,
+it is the statement that inverting the nonzero weights identifies the equivariant cohomology of
+`M` with that of its fixed locus; that limit, the stable equivariant cohomology, is not
+constructed here.
 
 The fixed locus may have components of different dimensions. The topological localization theorem
 (`exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul`, in the
@@ -108,6 +109,12 @@ private theorem exists_retraction_fixedPointsSubMul (IK : ModelWithCorners ℝ E
   let i : fixedPointsSubMul (ι → sphere (0 : ℂ) 1) M →[ι → sphere (0 : ℂ) 1] V :=
     { toFun x := ⟨x, hFW (hfixK ▸ mem_fixedPointsSubMul.1 x.property)⟩
       map_smul' _ _ := rfl }
+  have hi_apply (x : fixedPointsSubMul (ι → sphere (0 : ℂ) 1) M) : (i x : M) = x := rfl
+  -- A point `t • v` of `V`, read in `W`, is `φ t • v`.
+  have hW (t : ι → sphere (0 : ℂ) 1) (v : V) :
+      (⟨((t • v : V) : M), (t • v).property⟩ : W) =
+        ⟨φ t • (v : M), (hWK (φ t) v).2 v.property⟩ :=
+    Subtype.ext (by rw [SubMulAction.val_smul, hsmul])
   -- The retraction `r` is `K`-invariant, since at time `0` the deformation is `r`.
   have hrK (k : K) (w : W) (hkw : k • (w : M) ∈ W) : (r ⟨k • (w : M), hkw⟩ : M) = r w := by
     have h0 : (r ⟨k • (w : M), hkw⟩ : M) = k • (r w : M) := by simpa using hΓ 0 k w hkw
@@ -118,10 +125,10 @@ private theorem exists_retraction_fixedPointsSubMul (IK : ModelWithCorners ℝ E
       map_smul' t v := by
         rw [smul_fixedPointsSubMul]
         refine Subtype.ext ?_
-        have := hrK (φ t) ⟨v, v.property⟩ ((hWK (φ t) v).2 v.property)
-        simp only [← hsmul] at this
-        -- `t • v` in `V` is `t • (v : M)` by the definition of the action on a `SubMulAction`.
-        exact this }
+        -- Unfold `r'` at `t • v` and `v`.
+        change (r ⟨((t • v : V) : M), (t • v).property⟩ : M) = r ⟨v, v.property⟩
+        rw [hW]
+        exact hrK (φ t) ⟨v, v.property⟩ _ }
   have hr'_apply (v : V) : (r' v : M) = r ⟨v, v.property⟩ := rfl
   have hr' : Continuous r' :=
     ((continuous_subtypeVal.comp r.continuous).comp
@@ -132,19 +139,18 @@ private theorem exists_retraction_fixedPointsSubMul (IK : ModelWithCorners ℝ E
       ((continuous_subtypeVal.comp Γ.continuous).comp (continuous_fst.prodMk
         ((continuous_subtypeVal.comp continuous_snd).subtype_mk _))).subtype_mk _⟩
   have hg (p : unitInterval × V) : (g p : M) = Γ (p.1, ⟨p.2, p.2.property⟩) := rfl
-  refine ⟨V, hWo, i, r', continuous_subtypeVal.subtype_mk _, hr', fun _ ↦ rfl,
-    fun x ↦ Subtype.ext ((hr'_apply (i x)).trans
-      (congrArg Subtype.val (hr ⟨x, hfixK ▸ mem_fixedPointsSubMul.1 x.property⟩))), ?_⟩
+  refine ⟨V, hWo, i, r', continuous_subtypeVal.subtype_mk _, hr', hi_apply, fun x ↦ ?_, ?_⟩
+  · have hix : (⟨(i x : M), (i x).property⟩ : W) = ContinuousMap.inclusion hFW
+        ⟨x, hfixK ▸ mem_fixedPointsSubMul.1 x.property⟩ := Subtype.ext (by simp [hi_apply])
+    exact Subtype.ext (by rw [hr'_apply, hix, hr])
   refine ⟨{ toContinuousMap := g
-            map_zero_left v := Subtype.ext <| (hg (0, v)).trans <|
-              (congrArg Subtype.val (Γ.apply_zero ⟨v, v.property⟩)).trans (hr'_apply v).symm
-            map_one_left v := Subtype.ext <| (hg (1, v)).trans <|
-              congrArg Subtype.val (Γ.apply_one ⟨v, v.property⟩) }, fun s t v ↦ ?_⟩
+            map_zero_left v := Subtype.ext <| by simp [hg, hi_apply, hr'_apply]
+            map_one_left v := Subtype.ext <| by simp [hg] }, fun s t v ↦ ?_⟩
   refine Subtype.ext ?_
-  have := hΓ s (φ t) ⟨v, v.property⟩ ((hWK (φ t) v).2 v.property)
-  simp only [← hsmul] at this
-  -- `Γ'` is `Γ` read on `V`, and `t • v` in `V` is `t • (v : M)`, by definition.
-  exact this
+  -- The homotopy is `g`.
+  change (g (s, t • v) : M) = ((t • g (s, v) : V) : M)
+  rw [SubMulAction.val_smul, hg, hg, hW, hsmul]
+  exact hΓ s (φ t) ⟨v, v.property⟩ _
 
 variable (I) in
 include I in
