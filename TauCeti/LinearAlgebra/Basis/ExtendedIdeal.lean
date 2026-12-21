@@ -269,37 +269,52 @@ end Quotient
 
 section QuotientMapKer
 
-variable {R A B ι : Type*} [CommRing R] [CommRing A] [Ring B] [Algebra R A] [Algebra A B]
+variable {R A B ι : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra A B]
   [Algebra R B] [IsScalarTower R A B]
 
+/-- An element `c` of `A ⧸ ker σ` and its image `σ c` in `R` act in the same way on the quotient
+of `B` by the extension of `ker σ`. -/
+private theorem quotientKerAlgEquiv_smul (σ : A →ₐ[R] R)
+    (c : A ⧸ RingHom.ker (σ : A →+* R))
+    (x : B ⧸ (RingHom.ker (σ : A →+* R)).map (algebraMap A B)) :
+    (Ideal.quotientKerAlgEquivOfRightInverse (f := σ) (g := algebraMap R A)
+      σ.commutes).toRingEquiv c • x = c • x := by
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective c
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
+  have he : (Ideal.quotientKerAlgEquivOfRightInverse (f := σ) (g := algebraMap R A)
+      σ.commutes).toRingEquiv (Ideal.Quotient.mk _ a) = σ a := Ideal.kerLiftAlg_mk σ a
+  rw [he, Ideal.Quotient.mk_smul_mk_quotient_map_quotient, Algebra.smul_def,
+    ← Ideal.Quotient.mk_algebraMap, ← map_mul, Ideal.Quotient.eq,
+    IsScalarTower.algebraMap_apply R A B, ← sub_mul, ← map_sub]
+  -- `σ` vanishes on `algebraMap R A (σ a) - a`, because `σ` is the identity on `R`.
+  refine Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ ?_)
+  simp [RingHom.mem_ker]
+
 /-- Let `b` be a basis of the `A`-algebra `B`, and let `σ : A →ₐ[R] R` be a point. The classes of
-the vectors of `b` are a basis over `R` of the quotient of `B` by the extension of `ker σ`. -/
+the vectors of `b` are a basis over `R` of the quotient of `B` by the extension of `ker σ`. It is
+the basis `b.quotient (ker σ)` over `A ⧸ ker σ`, with the scalars moved to `R` along the
+isomorphism `A ⧸ ker σ ≃ R` that `σ` induces. -/
 noncomputable def quotientMapKer (b : Module.Basis ι A B) (σ : A →ₐ[R] R) :
     Module.Basis ι R (B ⧸ (RingHom.ker (σ : A →+* R)).map (algebraMap A B)) :=
-  Module.Basis.ofRepr <|
-    ((b.quotientEquiv (RingHom.ker (σ : A →+* R))).restrictScalars R) ≪≫ₗ
-      Finsupp.mapRange.linearEquiv
-        (Ideal.quotientKerAlgEquivOfRightInverse (f := σ) (g := algebraMap R A)
-          σ.commutes).toLinearEquiv
+  (b.quotient (RingHom.ker (σ : A →+* R))).mapCoeffs
+    (Ideal.quotientKerAlgEquivOfRightInverse (f := σ) (g := algebraMap R A)
+      σ.commutes).toRingEquiv (quotientKerAlgEquiv_smul σ)
 
 /-- The coordinates of the class of `x` are the values of `σ` on the coordinates of `x`. -/
 @[simp]
 theorem quotientMapKer_repr_mk (b : Module.Basis ι A B) (σ : A →ₐ[R] R) (x : B)
     (i : ι) : (b.quotientMapKer σ).repr (Ideal.Quotient.mk _ x) i = σ (b.repr x i) := by
-  simp only [Module.Basis.quotientMapKer, LinearEquiv.trans_apply,
+  simp only [quotientMapKer, Module.Basis.mapCoeffs_repr, LinearEquiv.trans_apply,
     LinearEquiv.restrictScalars_apply, Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_apply,
-    Module.Basis.quotientEquiv_mk, AlgEquiv.toLinearEquiv_apply]
-  rw [Ideal.quotientKerAlgEquivOfRightInverse]
+    quotient_repr_mk]
+  -- The inverse of the scalar change along `e.symm` is `e`, and `e` is the map induced by `σ`.
   exact Ideal.kerLiftAlg_mk σ (b.repr x i)
 
 /-- The basis vectors are the classes of the given basis vectors. -/
 @[simp]
 theorem quotientMapKer_apply (b : Module.Basis ι A B) (σ : A →ₐ[R] R) (i : ι) :
     b.quotientMapKer σ i = Ideal.Quotient.mk _ (b i) := by
-  apply (b.quotientMapKer σ).repr.injective
-  ext j
-  classical
-  simp [Finsupp.single_apply, apply_ite σ]
+  rw [quotientMapKer, Module.Basis.mapCoeffs_apply, quotient_apply]
 
 end QuotientMapKer
 
