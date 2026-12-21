@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 public import TauCeti.Geometry.ScatteringDiagram.Path.Common
-import TauCeti.Data.List.Forall2
 import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
 import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Combinatorics.Quiver.Vertices
