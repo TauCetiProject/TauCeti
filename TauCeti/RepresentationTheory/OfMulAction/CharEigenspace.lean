@@ -101,7 +101,7 @@ theorem coeff_smul_out_eq_mul_repr (v : (ofMulAction k Γ X).charEigenspace χ)
   have hv : (v : k[X]) ∈ (charTwist χ⁻¹ (ofMulAction k Γ X)).invariants :=
     charEigenspace_eq_invariants_charTwist (ofMulAction k Γ X) χ ▸ v.property
   rw [charEigenspaceOfMulActionBasis_repr_apply,
-    (mem_invariants_charTwist_ofMulAction_iff χ⁻¹).1 hv, MonoidHom.inv_apply, map_inv]
+    (mem_invariants_charTwist_ofMulAction_iff χ⁻¹).1 hv, inv_apply, map_inv]
 
 variable (Γ X) in
 /-- **The rank of an eigensubmodule of a base-changed permutation lattice**: for a finite group

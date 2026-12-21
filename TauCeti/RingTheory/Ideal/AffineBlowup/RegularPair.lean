@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Height
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
+import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
@@ -15,6 +16,7 @@ import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.Localization.AtPrime.Basic
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # The affine blowup algebra of a regular pair
@@ -27,11 +29,12 @@ of `aX - g`. Specializing the multivariate chart presentation in
 `TauCeti/RingTheory/Ideal/AffineBlowup/Presentation.lean` to `m = 1` shows that `aX - g` generates
 all the relations, giving `R[X] ⧸ (aX - g) ≃ₐ[R] R[g/a]`. The blowup algebra is thereby a
 hypersurface algebra in one variable, to which flatness and syntomicity criteria for a single
-equation apply. Modulo `a` the relation `aX - g` becomes `-g`, so specializing
-`AdjoinRoot.quotSpanEquivPolynomial` identifies the exceptional fibre `R[g/a] ⧸ (a)` with the
-polynomial ring `(R ⧸ (a, g))[X]`. When `(a, g)` is a maximal ideal of a Noetherian ring, the
-maximal ideals of `R[g/a]` containing `a` therefore have height two, so the local rings of the
-blowup at the closed points of the exceptional line are again two-dimensional.
+equation apply. The case `m = 1` of `TauCeti.affineBlowupQuotEquivMvPolynomial` in
+`Presentation.lean` identifies the exceptional fibre `R[g/a] ⧸ (a)` with the polynomial ring
+`(R ⧸ (a, g))[X]`. The defining ideal of the fibre is prime when `(a, g)` is prime by
+`TauCeti.isPrime_span_algebraMap_affineBlowup`. When `(a, g)` is a maximal ideal of a
+Noetherian ring, the maximal ideals of `R[g/a]` containing `a` therefore have height two, so the
+local rings of the blowup at the closed points of the exceptional line are again two-dimensional.
 
 The regularity of `g` modulo `a` cannot be dropped: for `R = ℤ` and `a = g = 2` the blowup algebra
 `ℤ[2/2]` is `ℤ`, while `ℤ[X] ⧸ (2X - 2)` has the nonzero `2`-torsion class of `X - 1`.
@@ -48,8 +51,6 @@ The regularity of `g` modulo `a` cannot be dropped: for `R = ℤ` and `a = g = 2
   `a, g` generate a maximal ideal of a Noetherian ring `R`, every maximal ideal of `R[g/a]`
   containing `a` has height two.
 
-* `Ideal.isPrime_span_algebraMap_affineBlowup`: the exceptional ideal is prime when the
-  regular pair generates a prime ideal.
 * `Ideal.not_isMaximal_span_algebraMap_affineBlowup`: the exceptional ideal of a regular pair
   is never maximal.
 * `TauCeti.transcendental_residue_affineBlowupChartRatio`: when a weakly regular pair generates the
@@ -121,13 +122,10 @@ an isomorphism from `R[X] ⧸ (aX - g)` onto the affine blowup algebra `R[g/a] =
 inside a localization `S` of `R` away from `a`. -/
 noncomputable def adjoinRootEquivAffineBlowup (hag : IsWeaklyRegular R [a, g]) :
     AdjoinRoot (C a * X - C g) ≃ₐ[R] (span {a, g}).affineBlowup a S := by
-  have hlist : List.ofFn (fun _ : Fin 1 ↦ g) = [g] := by simp
-  have hag' : IsWeaklyRegular R (a :: List.ofFn fun _ : Fin 1 ↦ g) := by rwa [hlist]
-  have hI : ofList (a :: List.ofFn fun _ : Fin 1 ↦ g) = span {a, g} := by
-    rw [hlist, ofList_cons, ofList_singleton, span_insert]
   exact (adjoinRootEquivMvPolynomialQuot a g).trans
-    ((TauCeti.mvPolynomialQuotEquivAffineBlowup S hag').trans
-      (Subalgebra.equivOfEq _ _ (congrArg (fun I : Ideal R ↦ I.affineBlowup a S) hI)))
+    ((TauCeti.mvPolynomialQuotEquivAffineBlowup S (g := fun _ : Fin 1 ↦ g) hag).trans
+      (Subalgebra.equivOfEq _ _ (congrArg (fun I : Ideal R ↦ I.affineBlowup a S)
+        (ofList_pair a g))))
 
 /-- The isomorphism `R[X] ⧸ (aX - g) ≃ₐ[R] R[g/a]` evaluates polynomials at `g/a`. -/
 @[simp]
@@ -135,7 +133,8 @@ theorem coe_adjoinRootEquivAffineBlowup_mk (hag : IsWeaklyRegular R [a, g]) (f :
     (adjoinRootEquivAffineBlowup S hag (AdjoinRoot.mk _ f) : S) = aeval (divBy g a : S) f := by
   rw [adjoinRootEquivAffineBlowup, AlgEquiv.trans_apply, adjoinRootEquivMvPolynomialQuot_mk,
     AlgEquiv.trans_apply]
-  simp only [Subalgebra.equivOfEq_apply, TauCeti.coe_mvPolynomialQuotEquivAffineBlowup_mk]
+  simp only [Subalgebra.equivOfEq_apply,
+    TauCeti.coe_mvPolynomialQuotEquivAffineBlowup_mk S (g := fun _ : Fin 1 ↦ g) hag]
   exact MvPolynomial.eval₂_uniqueAlgEquiv_symm
 
 /-- The isomorphism `R[X] ⧸ (aX - g) ≃ₐ[R] R[g/a]` sends the class of `X` to `g/a`. -/
@@ -167,19 +166,29 @@ noncomputable def affineBlowupQuotEquivPolynomial (hag : IsWeaklyRegular R [a, g
     ((span {a, g}).affineBlowup a S ⧸
         span {algebraMap R ((span {a, g}).affineBlowup a S) a}) ≃ₐ[R]
       (R ⧸ span {a, g})[X] :=
-  let e := adjoinRootEquivAffineBlowup S hag
-  (quotientEquivAlg _ _ e.symm (by
-    simp only [map_span, Set.image_singleton, RingHom.coe_coe, e.symm.commutes,
-      AdjoinRoot.algebraMap_eq])).trans (AdjoinRoot.quotSpanEquivPolynomial a g)
+  let hI : ofList (a :: List.ofFn fun _ : Fin 1 ↦ g) = span {a, g} := ofList_pair a g
+  (Ideal.quotientEquivAlg _ _
+    (Subalgebra.equivOfEq _ _ (congrArg (fun I : Ideal R ↦ I.affineBlowup a S)
+      hI.symm)) (by simp [Ideal.map_span])).trans
+    ((TauCeti.affineBlowupQuotEquivMvPolynomial S (g := fun _ : Fin 1 ↦ g) hag).trans
+      (((MvPolynomial.uniqueAlgEquiv _ (Fin 1)).restrictScalars R).trans
+        (Polynomial.mapAlgEquiv (Ideal.quotientEquivAlgOfEq R hI))))
 
 /-- The isomorphism `R[g/a] ⧸ (a) ≃ₐ[R] (R ⧸ (a, g))[X]` sends the class of `g/a` to `X`. -/
 @[simp]
 theorem affineBlowupQuotEquivPolynomial_mk_affineBlowupChartRatio (hag : IsWeaklyRegular R [a, g]) :
     affineBlowupQuotEquivPolynomial S hag
         (Ideal.Quotient.mk _ (affineBlowupChartRatio S a g)) = X := by
-  rw [affineBlowupQuotEquivPolynomial, AlgEquiv.trans_apply, quotientEquivAlg_mk,
-    adjoinRootEquivAffineBlowup_symm_affineBlowupChartRatio, ← AdjoinRoot.mk_X,
-    AdjoinRoot.quotSpanEquivPolynomial_mk, map_X]
+  rw [affineBlowupQuotEquivPolynomial, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_mk,
+    AlgEquiv.trans_apply]
+  have hI : ofList (a :: List.ofFn fun _ : Fin 1 ↦ g) = span {a, g} := ofList_pair a g
+  have he : Subalgebra.equivOfEq _ _ (congrArg (fun I : Ideal R ↦ I.affineBlowup a S) hI.symm)
+      (affineBlowupChartRatio S a g) =
+      ⟨divBy g a, divBy_mem_affineBlowup (hI.symm ▸ subset_span (Set.mem_insert_of_mem a rfl))⟩ :=
+    (Subalgebra.equivOfEq_apply _ _ _ _).trans (Subtype.ext (coe_affineBlowupChartRatio S a g))
+  rw [he, TauCeti.affineBlowupQuotEquivMvPolynomial_mk_divBy S
+      (g := fun _ : Fin 1 ↦ g) hag 0]
+  simp [Polynomial.coe_mapAlgEquiv]
 
 /-- The inverse exceptional-fibre presentation sends `X` to the class of the chart ratio. -/
 @[simp] theorem affineBlowupQuotEquivPolynomial_symm_X (hag : IsWeaklyRegular R [a, g]) :
@@ -187,13 +196,6 @@ theorem affineBlowupQuotEquivPolynomial_mk_affineBlowupChartRatio (hag : IsWeakl
       Ideal.Quotient.mk _ (affineBlowupChartRatio S a g) :=
   (AlgEquiv.symm_apply_eq _).mpr
     (affineBlowupQuotEquivPolynomial_mk_affineBlowupChartRatio S hag).symm
-
-/-- The exceptional ideal of a weakly regular pair generating a prime ideal is prime. -/
-theorem isPrime_span_algebraMap_affineBlowup (hag : IsWeaklyRegular R [a, g])
-    [(span {a, g}).IsPrime] :
-    (span {algebraMap R ((span {a, g}).affineBlowup a S) a}).IsPrime := by
-  rw [← Quotient.isDomain_iff_prime]
-  exact (affineBlowupQuotEquivPolynomial S hag).toRingEquiv.toMulEquiv.isDomain _
 
 /-- The exceptional ideal of a weakly regular pair is not maximal. -/
 theorem not_isMaximal_span_algebraMap_affineBlowup (hag : IsWeaklyRegular R [a, g]) :
@@ -217,7 +219,9 @@ theorem _root_.RingTheory.Sequence.IsWeaklyRegular.height_eq_two_of_isMaximal_of
     isNoetherianRing_of_ringEquiv _ (adjoinRootEquivAffineBlowup S hag).toRingEquiv
   let := Quotient.field (span {a, g})
   let e := (affineBlowupQuotEquivPolynomial S hag).toRingEquiv
-  have := isPrime_span_algebraMap_affineBlowup S hag
+  have := TauCeti.isPrime_span_algebraMap_affineBlowup S
+    (g := fun _ : Fin 1 ↦ g) (ofList_pair a g) hag
+  -- It is strictly contained in `q`, since the affine line is not a field.
   have hlt : span {algebraMap R ((span {a, g}).affineBlowup a S) a} < q := by
     refine lt_of_le_of_ne ((span_singleton_le_iff_mem _).mpr hq) fun h ↦ ?_
     exact not_isMaximal_span_algebraMap_affineBlowup S hag (h.symm ▸ ‹q.IsMaximal›)

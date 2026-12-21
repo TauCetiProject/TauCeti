@@ -344,6 +344,25 @@ theorem relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf {T : (Over S)ᵒ
   ConcreteCategory.congr_hom (NatTrans.congr_app
     (relativePicardDegreeZeroToFppfSheaf_comp_relativePicardDegreeZeroFppfSheafι_hom f) T) c
 
+/-- The image in the full Picard fppf sheaf of a class sheafified in degree zero agrees with
+its sheafification as a class in the full relative Picard presheaf. -/
+@[simp↓]
+theorem relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf_mk {T : (Over S)ᵒᵖ}
+    (c : (relativePicardPresheaf f).obj T)
+    (hc : c ∈ (relativePicardDegreeZeroSubfunctor f).obj T) :
+    (relativePicardDegreeZeroFppfSheafι f).hom.app T
+        ((relativePicardDegreeZeroToFppfSheaf f).app T
+          (relativePicardDegreeZeroAddPresheafAddEquiv f T
+            (Additive.ofMul (relativePicardDegreeZeroFunctor.mk f c hc)))) =
+      (relativePicardToFppfSheafOfMul f).app T c := by
+  obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective c
+  have hclass : (relativePicardDegreeZeroFunctorι f).app T
+      (relativePicardDegreeZeroFunctor.mk f c hc) = QuotientGroup.mk a := by
+    rw [relativePicardDegreeZeroFunctorι_app_mk, ha]
+  rw [relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf,
+    relativePicardDegreeZeroAddPresheafι_app_addEquiv_ofMul f _ _ hclass,
+    ← relativePicardToFppfSheafOfMul_app_mk, ha]
+
 /-- **Universal property of the degree-zero relative Picard fppf sheaf.** Maps from its
 sheafification to an fppf sheaf `F` are naturally equivalent to maps from the additive
 degree-zero presheaf to the underlying presheaf of `F`. -/

@@ -56,7 +56,8 @@ where `J` is finite. For a real function and its derivative, `bregmanDist` agree
   and additive in `ψ` for summands differentiable at `v`.
 * `StrongConvexOn.mul_norm_sub_sq_le_bregmanDiv`: the Bregman divergence of a function
   `m`-strongly convex on `K` is at least `m / 2 * ‖u - v‖ ^ 2` for `u, v ∈ K` with `ψ`
-  differentiable at `v`.
+  differentiable at `v`; so for `m > 0` it dominates `C * ‖u - v‖ ^ 2` up to the factor
+  `2 / m` (`StrongConvexOn.mul_norm_sub_sq_le_mul_bregmanDiv`).
 * `ConvexOn.bregmanDiv_nonneg`: the Bregman divergence of a function convex on `K` is nonnegative
   for `u, v ∈ K` with `ψ` differentiable at `v`.
 * `TauCeti.bregmanDiv_pos_of_fderiv_fderiv_pos`: the Bregman divergence of a function
@@ -182,6 +183,17 @@ theorem StrongConvexOn.mul_norm_sub_sq_le_bregmanDiv (hψ : StrongConvexOn K m �
   have h := hψ.add_add_le_of_hasFDerivWithinAt hv hu hd.hasFDerivAt.hasFDerivWithinAt
   rw [bregmanDiv_def]
   linarith
+
+/-- **A strongly convex Bregman divergence dominates quadratic quantities.** If `ψ` is
+`m`-strongly convex on `K` with `m > 0`, `u, v ∈ K`, `ψ` is differentiable at `v` and `C ≥ 0`, then
+`C * ‖u - v‖ ^ 2 ≤ 2 * C / m * bregmanDiv ψ u v`. -/
+theorem StrongConvexOn.mul_norm_sub_sq_le_mul_bregmanDiv (hψ : StrongConvexOn K m ψ) (hm : 0 < m)
+    {C : ℝ} (hC : 0 ≤ C) (hu : u ∈ K) (hv : v ∈ K) (hd : DifferentiableAt ℝ ψ v) :
+    C * ‖u - v‖ ^ 2 ≤ 2 * C / m * bregmanDiv ψ u v :=
+  calc C * ‖u - v‖ ^ 2 = 2 * C / m * (m / 2 * ‖u - v‖ ^ 2) := by field_simp
+    _ ≤ 2 * C / m * bregmanDiv ψ u v := by
+      gcongr
+      exact hψ.mul_norm_sub_sq_le_bregmanDiv hu hv hd
 
 /-- The Bregman divergence of a function convex on `K` from `u ∈ K` to a point `v ∈ K` at which it
 is differentiable is nonnegative. -/

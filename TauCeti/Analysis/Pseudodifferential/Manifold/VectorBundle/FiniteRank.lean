@@ -52,9 +52,10 @@ smooth for every trivialization `t` of `E`, which makes the kernel smooth in `y`
   orthogonal projection onto a finite-dimensional space of classes of smooth sections is given on
   smooth sections by an operator of order `-∞`.
 * `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset`:
-  for a Hilbert basis `B` of `L²(E, μ)` and a finite set `s` of indices whose basis vectors and
-  their images under a linear map `T` are classes of smooth sections, `T ∘ B.projection s` is given
-  on smooth sections by an operator of order `-∞`.
+  for a Hilbert basis `B` of a Hilbert space `H`, a bounded operator `A : L²(E, μ) → H` and a finite
+  set `s` of indices such that the `A† (B i)` and the images `T (B i)` under a linear map `T` are
+  classes of smooth sections, `T ∘ B.projection s ∘ A` is given on smooth sections by an operator of
+  order `-∞`.
 
 ## References
 
@@ -246,11 +247,13 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_starProje
 
 /-- **Finite-rank truncations by smooth sections have order `-∞`.** On a compact manifold, let `μ`
 be a finite measure with a smooth density `ρ` in every chart `e` of the maximal atlas, let the
-Hermitian metric of `E` be smooth, and let `B` be a Hilbert basis of `L²(E, μ)`. For a finite set
-`s` of indices such that every `B i`, `i ∈ s`, is the class of a smooth section `uᵢ`, and a linear
-map `T : L²(E, μ) → L²(F, μ)` sending every such `B i` to the class of a smooth section `wᵢ`, the
-operator `T ∘ Π_s`, where `Π_s = B.projection s`, is given on smooth sections by an operator `Q` of
-order `-∞`: `[Q σ] = T (Π_s [σ])`. -/
+Hermitian metric of `E` be smooth, let `B` be a Hilbert basis of a Hilbert space `H`, and let
+`A : L²(E, μ) → H` be a bounded operator. For a finite set `s` of indices such that every
+`A† (B i)`, `i ∈ s`, is the class of a smooth section `uᵢ`, and a linear map `T : H → L²(F, μ)`
+sending every such `B i` to the class of a smooth section `wᵢ`, the operator `T ∘ Π_s ∘ A`, where
+`Π_s = B.projection s`, is given on smooth sections by an operator `Q` of order `-∞`:
+`[Q σ] = T (Π_s (A [σ]))`. For `H = L²(E, μ)` and `A = 1` this is the truncation `T ∘ Π_s` by a
+Hilbert basis of `L²(E, μ)` itself. -/
 theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
@@ -259,19 +262,22 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_proj
             ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (B : HilbertBasis ι ℂ (LpSection ℂ V E 2 μ)) (s : Finset ι)
-    (hu : ∀ i ∈ s, ContMDiffSection.toLp 2 μ (u i) = B i)
-    (T : LpSection ℂ V E 2 μ →ₗ[ℂ] LpSection ℂ W F 2 μ)
+    [CompleteSpace (LpSection ℂ V E 2 μ)]
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+    (B : HilbertBasis ι ℂ H) (s : Finset ι) (A : LpSection ℂ V E 2 μ →L[ℂ] H)
+    (hu : ∀ i ∈ s, ContMDiffSection.toLp 2 μ (u i) = A.adjoint (B i))
+    (T : H →ₗ[ℂ] LpSection ℂ W F 2 μ)
     (hw : ∀ i ∈ s, T (B i) = ContMDiffSection.toLp 2 μ (w i)) :
     ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
       Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ σ,
-        ContMDiffSection.toLp 2 μ (Q σ) = T (B.projection s (ContMDiffSection.toLp 2 μ σ)) := by
+        ContMDiffSection.toLp 2 μ (Q σ) = T (B.projection s (A (ContMDiffSection.toLp 2 μ σ))) := by
   obtain ⟨Q, hQ, hQσ⟩ :=
     exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul s u w hμ hE
   refine ⟨Q, hQ, fun σ ↦ ?_⟩
   rw [hQσ, B.projection_eq_sum, map_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [map_smul, hw i hi, hu i hi]
+  -- The coordinate of `A [σ]` along `B i` is that of `[σ]` along `A† (B i) = [uᵢ]`.
+  rw [map_smul, hw i hi, hu i hi, ContinuousLinearMap.adjoint_inner_left]
 
 end L2
 

@@ -252,8 +252,7 @@ theorem map_algEquiv_span_X_image (hprec : WellFounded prec) (hf : IsTriangular 
     (Ideal.span ((X : σ → MvPolynomial σ R) '' s)).map
         (hf.algEquiv hprec : MvPolynomial σ R →+* MvPolynomial σ R) =
       Ideal.span (f '' s) := by
-  rw [Ideal.map_span, Set.image_image]
-  simp
+  simp [AlgEquiv.map_span_X_image]
 
 /-- **Eliminating a subset of a triangular family.** Quotienting `MvPolynomial σ R` by the ideal
 spanned by `f '' s` gives the polynomial ring `MvPolynomial {i : σ // i ∉ s} R` in the remaining
@@ -261,9 +260,7 @@ variables. -/
 noncomputable def quotientSpanImageEquiv (hprec : WellFounded prec) (hf : IsTriangular prec f)
     (s : Set σ) :
     (MvPolynomial σ R ⧸ Ideal.span (f '' s)) ≃ₐ[R] MvPolynomial {i : σ // i ∉ s} R :=
-  (Ideal.quotientEquivAlg (Ideal.span ((X : σ → MvPolynomial σ R) '' s)) (Ideal.span (f '' s))
-    (hf.algEquiv hprec) (hf.map_algEquiv_span_X_image hprec s).symm).symm.trans
-      (quotientSpanXImageEquiv R s)
+  (Ideal.quotientEquivAlgOfEq R (by simp)).trans ((hf.algEquiv hprec).quotientSpanImageEquiv s)
 
 /-- On a representative polynomial, `quotientSpanImageEquiv` applies `(hf.algEquiv hprec).symm`
 and discards the variables in `s`. -/
@@ -273,7 +270,7 @@ theorem quotientSpanImageEquiv_mk (hprec : WellFounded prec) (hf : IsTriangular 
     (s : Set σ) (p : MvPolynomial σ R) :
     hf.quotientSpanImageEquiv hprec s (Ideal.Quotient.mk _ p) =
       killCompl (Subtype.val_injective (p := (· ∉ s))) ((hf.algEquiv hprec).symm p) := by
-  simp [quotientSpanImageEquiv, quotientSpanXImageEquiv_mk]
+  simp [quotientSpanImageEquiv, AlgEquiv.quotientSpanImageEquiv_mk]
 
 /-- For `i ∉ s`, `quotientSpanImageEquiv` sends the class of `f i` to `X ⟨i, hi⟩`. -/
 @[simp]

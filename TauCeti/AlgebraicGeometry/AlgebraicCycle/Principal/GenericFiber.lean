@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Degree
 public import TauCeti.AlgebraicGeometry.Fibers.Stalk
 public import TauCeti.AlgebraicGeometry.Fibers.Composition
-import TauCeti.AlgebraicGeometry.Fibers.Dimension
+import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order

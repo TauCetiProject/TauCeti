@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Blowup.Regular
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.Descent.Contraction
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
+import TauCeti.RingTheory.Regular.RegularSequence
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
@@ -144,7 +145,8 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
     fun q hq hn ↦ (huniq q hq hn).trans hη.symm
   obtain ⟨a, g, hgen, hreg, -⟩ := TauCeti.IsRegularLocalRing.exists_regular_pair_maximalIdeal hdim
   have : (Ideal.span {a, g}).IsMaximal := hgen.symm ▸ maximalIdeal.isMaximal R
-  have h𝔭 := Ideal.isPrime_span_algebraMap_affineBlowup (Localization.Away a) hreg
+  have h𝔭 := TauCeti.isPrime_span_algebraMap_affineBlowup (Localization.Away a)
+    (g := fun _ : Fin 1 ↦ g) (Ideal.ofList_pair a g) hreg
   let := h𝔭
   have h𝔭_nmax := Ideal.not_isMaximal_span_algebraMap_affineBlowup (Localization.Away a) hreg
   obtain ⟨c, hc_base, hc_η⟩ :=

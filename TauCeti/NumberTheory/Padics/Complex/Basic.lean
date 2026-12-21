@@ -242,7 +242,7 @@ theorem dense_setOf_isAlgebraic : Dense {x : ℂ_[p] | IsAlgebraic ℚ x} := by
     rw [show ⇑(algebraMap ℚ ℚ_[p]) = Rat.cast from funext (eq_ratCast _)]
     exact Padic.denseRange_ratCast p
   refine dense_closure.mp <|
-    Dense.mono ?_ (UniformSpace.Completion.denseRange_coe (α := PadicAlgCl p))
+    Dense.mono ?_ (UniformSpace.Completion.denseRange_coe (X := PadicAlgCl p))
   rintro _ ⟨x, rfl⟩
   rw [coe_eq]
   exact ((Algebra.IsAlgebraic.isAlgebraic x).algebraMap (A := ℂ_[p])).mem_closure_setOf_isAlgebraic

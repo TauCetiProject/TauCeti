@@ -178,6 +178,13 @@ theorem of_tendsto_coe_sub {α : Type*} {l : Filter α} [l.NeBot] {τ : α → S
 variable (hD : IsSeparationMatrix D)
 include hD
 
+/-- The transpose of an extended separation matrix, which reverses the order of time, is an
+extended separation matrix. -/
+theorem transpose : IsSeparationMatrix fun i j ↦ D j i where
+  apply_swap i j := hD.apply_swap j i
+  apply_add i j k h₁ h₂ := by
+    rw [hD.apply_add k j i h₂.symm h₁.symm, add_comm]
+
 theorem apply_self (i : S) : D i i = 0 := by
   have h := hD.apply_swap i i
   generalize D i i = x at h ⊢

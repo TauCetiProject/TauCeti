@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.Jordan.Rectangle
 public import TauCeti.Data.Sym.Pi
-public import TauCeti.Geometry.Manifold.SymmetricPower.Fiber
+public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Fiber
+import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.StripEnd
 import TauCeti.Data.Sym.Pair
+import TauCeti.Geometry.Manifold.SymmetricPower.Strip
 import TauCeti.Topology.JordanCurve.Separation
 import TauCeti.Topology.Maps.Proper.Frontier
 
@@ -45,6 +47,14 @@ disjoint closed sets `Tα` and `Tβ`, such as two `α`-curves and two `β`-curve
 a boundary line lie one on each member of the pair carrying the sides sent to that line, so the
 boundary lines are mapped to the tori `Sym.pi Tα` and `Sym.pi Tβ`.
 
+The domain of `v` is the rectangle: for every point `p` of `ℂ`, such as a basepoint of the diagram,
+the multiplicity `n_p(v)` with which `v` meets the basepoint divisor `V_p` on the open strip is `1`
+if `p ∈ Ω` and `0` otherwise. This holds for the unordered fibres of every proper holomorphic map
+from `Ω` to a connected open set with one fibre a single point and all other fibres of the same
+size (`TauCeti.basepointIntersectionNumber_eq_indicator_of_forall_mem_iff`): the only parameter at
+which `v` meets `V_p` is `u p`, transversally, also when `p` is the branch point `b` and `v (u p)`
+is the double point `{b, b}`. The multiplicity of `u` at `p` does not enter.
+
 ## Main results
 
 * `TauCeti.exists_contMDiffOn_sym_two_of_mapsTo_strip`: for a holomorphic double cover `u` of the
@@ -55,20 +65,39 @@ boundary lines are mapped to the tori `Sym.pi Tα` and `Sym.pi Tβ`.
   strip for its elementary-symmetric complex structure and continuous on the closed strip, with
   `v z` the fibre of `u` over `z` in the closure of `Ω` away from the corners, such that these
   points over a compact set form a compact set, `v z` tends to `{x₁, x₂}` as `Re z → -∞` and to
-  `{y₁, y₂}` as `Re z → ∞`, and `v` meets the diagonal of `Sym² ℂ` only at `u b`, where it is the
-  double point `{b, b}`.
+  `{y₁, y₂}` as `Re z → ∞`, `v` meets the diagonal of `Sym² ℂ` only at `u b`, where it is the
+  double point `{b, b}`, and `v` has domain `Ω`: it meets the basepoint divisor `V_p` on the open
+  strip with multiplicity `1` if `p ∈ Ω` and `0` otherwise.
 * `TauCeti.exists_contMDiffOn_sym_two_of_isJordanCurve_frontier`: for a Jordan rectangle `Ω`, the
   conformal double cover `u` of the strip by `Ω` and such a map `v`.
 * `TauCeti.exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier`: when the sides of
   the rectangle lie alternately on closed sets `A` and `B`, those on `A` covered by disjoint closed
   sets `Tα 0 ∋ x₁` and `Tα 1 ∋ x₂` and those on `B` by `Tβ 0 ∋ x₁` and `Tβ 1 ∋ x₂`, such a map `v`
   sending one boundary line of the strip into `Sym.pi Tα` and the other into `Sym.pi Tβ`.
+* `TauCeti.exists_eqOn_add_sym_two_of_basepointIntersectionNumber_eq_indicator`: two holomorphic
+  strips in `Sym² ℂ` with the same ends, boundary lines on `Sym.pi Tα` and `Sym.pi Tβ` and domain
+  `Ω` differ by a real translation.
 
 Which two sides of the rectangle carry the two boundary lines of the strip is settled for the
 double cover `u` in `TauCeti.exists_mapsTo_frontier_diff_setOf_im_eq_of_isJordanCurve_frontier`.
 The double cover `u` is unique up to translation among strip maps of `Ω` with the same side
-labelling and the same negative corner (`TauCeti.exists_eqOn_add_of_mapsTo_frontier_diff`). The
-uniqueness of `v` up to translation among all holomorphic discs of its class is not addressed here.
+labelling and the same negative corner (`TauCeti.exists_eqOn_add_of_mapsTo_frontier_diff`).
+
+**Uniqueness.** When `interior (closure Ω) = Ω` and the curves `Tα i`, `Tβ i` have empty
+interior together and meet on the frontier of `Ω` at finitely many points, the disc `v` is unique
+up to translation among all holomorphic discs in `Sym² ℂ` with its ends, its boundary conditions
+and its domain (`TauCeti.exists_eqOn_add_sym_two_of_basepointIntersectionNumber_eq_indicator`).
+Conversely to the construction, each such disc `w` defines a holomorphic map `T` from `Ω` to the
+strip with `q ∈ w t ↔ T q = t`, since `w` meets each `V_q`, `q ∈ Ω`, exactly once and with order
+one (`TauCeti.exists_differentiableOn_of_basepointIntersectionNumber_eq_one`). The points of the
+tuples of `w` lie in `Ω` (`TauCeti.mem_of_forall_basepointIntersectionNumber_eq_zero`), so the
+imaginary part of `T` tends to `0` along the sides on the curves of the lower line and to `1` along
+the others
+(`TauCeti.exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator`). Two
+such maps differ by a real constant by the maximum principle
+(`Complex.exists_eqOn_add_ofReal_of_tendsto_im_sub_im`), and an unordered pair is determined by its
+points (`Sym.eq_iff_forall_mem_iff`). The surjectivity of the linearized operator at `v` is not
+addressed here.
 
 ## References
 
@@ -118,7 +147,7 @@ private theorem disjoint_and_mapsTo_compl_and_tendsto_cocompact {Ω : Set ℂ} (
       hy₂u.mono_right (hcoc _ atTop_le_cocompact)]
 
 /-- The holomorphic map to `Sym² ℂ` on the open strip given by the unordered fibres of the double
-cover `u`, with its double point at `u b` and distinct points elsewhere. -/
+cover `u`, with its double point at `u b`, distinct points elsewhere, and domain `Ω`. -/
 private theorem exists_contMDiffOn_sym_two_mem_iff {Ω : Set ℂ} (hΩo : IsOpen Ω)
     (hΩb : Bornology.IsBounded Ω) {x₁ y₁ x₂ y₂ : ℂ} (hx₁ : x₁ ∈ frontier Ω)
     (hx₂ : x₂ ∈ frontier Ω) (hy₁ : y₁ ∈ frontier Ω) (hy₂ : y₂ ∈ frontier Ω) {u : ℂ → ℂ}
@@ -135,7 +164,8 @@ private theorem exists_contMDiffOn_sym_two_mem_iff {Ω : Set ℂ} (hΩo : IsOpen
     ∃ v : ℂ → Sym ℂ 2, ContMDiffOn 𝓘(ℂ) 𝓘(ℂ, Fin 2 → ℂ) ω v {z | z.im ∈ Ioo 0 1} ∧
       (∀ z ∈ {z : ℂ | z.im ∈ Ioo 0 1}, ∀ w, w ∈ v z ↔ w ∈ Ω ∧ u w = z) ∧
       v (u b) = Sym.replicate 2 b ∧
-      ∀ z ∈ {z : ℂ | z.im ∈ Ioo 0 1}, z ≠ u b → (v z : Multiset ℂ).Nodup := by
+      (∀ z ∈ {z : ℂ | z.im ∈ Ioo 0 1}, z ≠ u b → (v z : Multiset ℂ).Nodup) ∧
+      ∀ p, basepointIntersectionNumber p v {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p := by
   set S : Set ℂ := {z | z.im ∈ Ioo 0 1}
   let := symChartedSpace (K := ℂ) (α := ℂ) (n := 2)
   -- `u` is proper from `Ω` to the strip
@@ -149,20 +179,17 @@ private theorem exists_contMDiffOn_sym_two_mem_iff {Ω : Set ℂ} (hΩo : IsOpen
     rw [ha, mem_singleton_iff.1 hba]
   have hcard₂ (z : ℂ) (hz : z ∈ S) (hzb : z ≠ u b) : (Ω ∩ u ⁻¹' {z}).ncard = 2 :=
     (hcard z hz).trans (ite_eq_right hzb)
-  obtain ⟨v, hvc, hvu⟩ := exists_contMDiffOn_sym_mem_iff hΩo (isOpen_Ioo.preimage continuous_im)
-    ⟨⟨I / 2, by norm_num [S]⟩, ((convex_Ioo 0 1).linear_preimage imLm).isPreconnected⟩ hud huΩ
-    hp hb hcard₁ two_pos hcard₂
-  refine ⟨v, hvc, hvu, ?_, fun z hz hzb => ?_⟩
-  · -- the double point
-    refine Sym.coe_injective (Multiset.eq_replicate.2 ⟨(v (u b)).property, fun c hc => ?_⟩)
-    have : c ∈ Ω ∩ u ⁻¹' {u b} := (hvu _ (huΩ hb) c).1 hc
-    rwa [hcard₁] at this
-  · -- elsewhere the two points are distinct
-    classical
-    rw [← Multiset.toFinset_card_eq_card_iff_nodup, Sym.card_coe, ← ncard_coe_finset]
-    convert hcard₂ z hz hzb using 2
-    ext w
-    simp [hvu z hz]
+  have hSo : IsOpen S := isOpen_Ioo.preimage continuous_im
+  have hSc : IsConnected S :=
+    ⟨⟨I / 2, by norm_num [S]⟩, ((convex_Ioo 0 1).linear_preimage imLm).isPreconnected⟩
+  obtain ⟨v, hvc, hvu⟩ :=
+    exists_contMDiffOn_sym_mem_iff hΩo hSo hSc hud huΩ hp hb hcard₁ two_pos hcard₂
+  -- the double point, and elsewhere the two points are distinct
+  refine ⟨v, hvc, hvu, Sym.eq_replicate_iff.2 fun a ha => hcard₁.subset ((hvu _ (huΩ hb) a).1 ha),
+    fun z hz hzb => Sym.nodup_of_forall_mem_iff (hvu z hz) (hcard₂ z hz hzb), fun p => ?_⟩
+  -- the domain: every point of `Ω` lies over the strip
+  rw [basepointIntersectionNumber_eq_indicator_of_forall_mem_iff hΩo hSo hSc hud huΩ hp hb
+    hcard₁ two_pos hcard₂ hvu subset_rfl, inter_eq_left.2 huΩ]
 
 /-- Over the boundary lines of the strip, where the points of `closure Ω \ C` over each point form
 a pair, the unordered fibres of `u` extend a map `v` given on the open strip by the fibres of `u` on
@@ -217,7 +244,9 @@ closed strip, such that
 * `v z` is the fibre of `u` over `z` in the closure of `Ω` away from the four points;
 * the points of the closure of `Ω` away from the four points over a compact set form a compact set;
 * `v z` tends to `{x₁, x₂}` as `Re z → -∞` and to `{y₁, y₂}` as `Re z → ∞`;
-* `v` meets the diagonal of `Sym² ℂ` only at `u b`, where its value is the double point `{b, b}`.
+* `v` meets the diagonal of `Sym² ℂ` only at `u b`, where its value is the double point `{b, b}`;
+* `v` has domain `Ω`: for every point `p`, it meets the basepoint divisor `V_p` on the open strip
+  with multiplicity `1` if `p ∈ Ω` and `0` otherwise.
 
 The conformal double cover of the strip by a Jordan rectangle has these properties
 (`TauCeti.exists_mapsTo_strip_ncard_inter_preimage_of_isJordanCurve_frontier`). -/
@@ -244,13 +273,14 @@ theorem exists_contMDiffOn_sym_two_of_mapsTo_strip {Ω : Set ℂ} (hΩo : IsOpen
       Tendsto v (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (x₁ ::ₛ x₂ ::ₛ .nil)) ∧
       Tendsto v (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (y₁ ::ₛ y₂ ::ₛ .nil)) ∧
       v (u b) = Sym.replicate 2 b ∧
-      ∀ z ∈ {z : ℂ | z.im ∈ Icc 0 1}, z ≠ u b → (v z : Multiset ℂ).Nodup := by
+      (∀ z ∈ {z : ℂ | z.im ∈ Icc 0 1}, z ≠ u b → (v z : Multiset ℂ).Nodup) ∧
+      ∀ p, basepointIntersectionNumber p v {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p := by
   set C : Set ℂ := {x₁, y₁, x₂, y₂}
   let := symChartedSpace (K := ℂ) (α := ℂ) (n := 2)
   obtain ⟨hΩC, hfrS, hCu⟩ := disjoint_and_mapsTo_compl_and_tendsto_cocompact hΩo hx₁ hx₂ hy₁
     hy₂ hufr hx₁u hx₂u hy₁u hy₂u
-  obtain ⟨v₀, hv₀c, hv₀u, hv₀b, hv₀nd⟩ := exists_contMDiffOn_sym_two_mem_iff hΩo hΩb hx₁ hx₂ hy₁
-    hy₂ hud huc huΩ hufr hx₁u hx₂u hy₁u hy₂u hb hcard
+  obtain ⟨v₀, hv₀c, hv₀u, hv₀b, hv₀nd, hv₀n⟩ := exists_contMDiffOn_sym_two_mem_iff hΩo hΩb hx₁ hx₂
+    hy₁ hy₂ hud huc huΩ hufr hx₁u hx₂u hy₁u hy₂u hb hcard
   -- extend `v₀` to the boundary lines by the pairs over them
   obtain ⟨v, hvv₀, hvu, hvnd⟩ := exists_eqOn_mem_iff_of_eq_pair hΩo hΩC hfrS hbd hv₀u
   have hΩK : Ω ⊆ closure Ω \ C := fun w hw => ⟨subset_closure hw, hΩC.notMem_of_mem_left hw⟩
@@ -280,11 +310,14 @@ theorem exists_contMDiffOn_sym_two_of_mapsTo_strip {Ω : Set ℂ} (hΩo : IsOpen
     tendsto_comap_re_atTop_of_mem_iff (hΩb.closure.subset sdiff_subset) (hcl hy₁) (hcl hy₂)
       disjoint_sdiff_left hy (huc.mono hKcl) (convex_Icc 0 1) hKS (hlim hx₁u) (hlim hx₂u)
       (hlim hy₁u) (hlim hy₂u) hcont hvu,
-    (hvv₀ (huΩ hb)).trans hv₀b, fun z hz hzb => ?_⟩
-  by_cases hzS : z.im ∈ Ioo 0 1
-  · rw [hvv₀ hzS]
-    exact hv₀nd z hzS hzb
-  · exact hvnd z (im_mem_Icc_sdiff_Ioo_iff.1 ⟨hz, hzS⟩)
+    (hvv₀ (huΩ hb)).trans hv₀b, fun z hz hzb => ?_, fun p => ?_⟩
+  · by_cases hzS : z.im ∈ Ioo 0 1
+    · rw [hvv₀ hzS]
+      exact hv₀nd z hzS hzb
+    · exact hvnd z (im_mem_Icc_sdiff_Ioo_iff.1 ⟨hz, hzS⟩)
+  · -- on the open strip `v` is the map of unordered fibres in `Ω`
+    exact (basepointIntersectionNumber_congr (isOpen_Ioo.preimage continuous_im) subset_rfl
+      hvv₀).trans (hv₀n p)
 
 /-- **The holomorphic map to `Sym² ℂ` with a Jordan rectangle as domain.** Let `Ω` be a bounded
 domain whose frontier is a Jordan curve, with frontier points `x₁`, `y₁`, `x₂`, `y₂` in cyclic
@@ -299,7 +332,9 @@ continuous on the closed strip, such that
   point lies in `v z` for exactly one `z`;
 * the points of the closure of `Ω` away from the corners over a compact set form a compact set;
 * `v z` tends to `{x₁, x₂}` as `Re z → -∞` and to `{y₁, y₂}` as `Re z → ∞`;
-* `v` meets the diagonal of `Sym² ℂ` only at `u b`, where it is the double point `{b, b}`.
+* `v` meets the diagonal of `Sym² ℂ` only at `u b`, where it is the double point `{b, b}`;
+* `v` has domain `Ω`: for every point `p`, it meets the basepoint divisor `V_p` on the open strip
+  with multiplicity `1` if `p ∈ Ω` and `0` otherwise.
 
 This is the holomorphic disc in `Sym² ℂ` with the rectangle `Ω` as domain. Its boundary lies on the
 products of the curves through the sides of the rectangle
@@ -325,7 +360,8 @@ theorem exists_contMDiffOn_sym_two_of_isJordanCurve_frontier {Ω : Set ℂ} (hΩ
         Tendsto v (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (x₁ ::ₛ x₂ ::ₛ .nil)) ∧
         Tendsto v (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (y₁ ::ₛ y₂ ::ₛ .nil)) ∧
         v (u b) = Sym.replicate 2 b ∧
-        ∀ z ∈ {z : ℂ | z.im ∈ Icc 0 1}, z ≠ u b → (v z : Multiset ℂ).Nodup := by
+        (∀ z ∈ {z : ℂ | z.im ∈ Icc 0 1}, z ≠ u b → (v z : Multiset ℂ).Nodup) ∧
+        ∀ p, basepointIntersectionNumber p v {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p := by
   obtain ⟨u, hud, huc, huΩ, hufr, hx₁u, hx₂u, hy₁u, hy₂u, ⟨b, hb, hcard⟩, hbd⟩ :=
     exists_mapsTo_strip_ncard_inter_preimage_of_isJordanCurve_frontier hΩo hΩc hΩb hΩJ hx₁ hx₂
       hy₁ hy₂ hsep
@@ -407,10 +443,10 @@ two `α`-curves and the two `β`-curves through the corners, with the sides on `
 `Tα 0 ∪ Tα 1`, the sides on `B` covered by `Tβ 0 ∪ Tβ 1`, `x₁ ∈ Tα 0 ∩ Tβ 0` and
 `x₂ ∈ Tα 1 ∩ Tβ 1`. Then the unordered fibres of a conformal double cover `u` of the strip by `Ω`
 form a map `v` from the closed strip `0 ≤ Im z ≤ 1` to `Sym² ℂ`, as in
-`TauCeti.exists_contMDiffOn_sym_two_of_isJordanCurve_frontier`, which maps one boundary line of
-the strip into `Sym.pi Tα` and the other into `Sym.pi Tβ`. This is the holomorphic disc in `Sym² ℂ`
-from the generator `{x₁, x₂}` to the generator `{y₁, y₂}` with boundary on the tori `T_α` and
-`T_β`. -/
+`TauCeti.exists_contMDiffOn_sym_two_of_isJordanCurve_frontier`, with domain `Ω`, which maps one
+boundary line of the strip into `Sym.pi Tα` and the other into `Sym.pi Tβ`. This is the holomorphic
+disc in `Sym² ℂ` from the generator `{x₁, x₂}` to the generator `{y₁, y₂}` with boundary on the tori
+`T_α` and `T_β`, whose domain is the rectangle. -/
 theorem exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier {Ω A B : Set ℂ}
     (hΩo : IsOpen Ω) (hΩc : IsConnected Ω) (hΩb : Bornology.IsBounded Ω)
     (hΩJ : IsJordanCurve (frontier Ω)) {x₁ y₁ x₂ y₂ : ℂ} (hy₁ : y₁ ∉ ({x₁, x₂} : Set ℂ))
@@ -432,6 +468,7 @@ theorem exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier {Ω A 
       Tendsto v (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (y₁ ::ₛ y₂ ::ₛ .nil)) ∧
       v (u b) = Sym.replicate 2 b ∧
       (∀ z ∈ {z : ℂ | z.im ∈ Icc 0 1}, z ≠ u b → (v z : Multiset ℂ).Nodup) ∧
+      (∀ p, basepointIntersectionNumber p v {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p) ∧
       ((MapsTo v {z | z.im = 0} (Sym.pi Tα) ∧ MapsTo v {z | z.im = 1} (Sym.pi Tβ)) ∨
         (MapsTo v {z | z.im = 0} (Sym.pi Tβ) ∧ MapsTo v {z | z.im = 1} (Sym.pi Tα))) := by
   obtain ⟨u, hud, huc, huΩ, hx₁u, hx₂u, hy₁u, hy₂u, ⟨b, hb, hcard⟩, hbd, hlines⟩ :=
@@ -445,14 +482,14 @@ theorem exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier {Ω A 
     have hwAB : w ∉ A ∨ w ∉ B := not_and_or.1 fun h => hwC (hcorners ▸ ⟨hwF, h⟩)
     rcases hlines with ⟨hB₀, hA₁⟩ | ⟨hB₁, hA₀⟩ <;> rcases hwAB with h | h
     exacts [.inr (hA₁ ⟨hwF, h⟩), .inl (hB₀ ⟨hwF, h⟩), .inl (hA₀ ⟨hwF, h⟩), .inr (hB₁ ⟨hwF, h⟩)]
-  obtain ⟨v, hvc, hcont, hvu, -, hend₁, hend₂, hvb, hvnd⟩ :=
+  obtain ⟨v, hvc, hcont, hvu, -, hend₁, hend₂, hvb, hvnd, hvn⟩ :=
     exists_contMDiffOn_sym_two_of_mapsTo_strip hΩo hΩb (hfr x₁ (by simp)) (hfr x₂ (by simp))
       (hfr y₁ (by simp)) (hfr y₂ (by simp)) (fun h => hTα₀₁.notMem_of_mem_left hx₁.1 (h ▸ hx₂.1))
       (fun h => hsep (h ▸ mem_connectedComponentIn ⟨hfr y₁ (by simp), hy₁⟩)) hud huc huΩ hufr
       hx₁u hx₂u hy₁u hy₂u hb hcard fun ζ hζ => by
         obtain ⟨w₁, w₂, hne, h, -⟩ := hbd ζ hζ
         exact ⟨w₁, w₂, hne, h⟩
-  refine ⟨u, hud, b, hb, v, hvc, hcont, hvu, hend₁, hend₂, hvb, hvnd, ?_⟩
+  refine ⟨u, hud, b, hb, v, hvc, hcont, hvu, hend₁, hend₂, hvb, hvnd, hvn, ?_⟩
   -- each boundary line goes to the torus of the curves carrying the sides sent to it
   have hline {c : ℝ} (hc : c = 0 ∨ c = 1) {S S' : Set ℂ} (hS : IsClosed S) (hS' : IsClosed S')
       (hSS' : frontier Ω ⊆ S ∪ S') (hcS : frontier Ω ∩ (S ∩ S') = {x₁, y₁, x₂, y₂})
@@ -472,5 +509,124 @@ theorem exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier {Ω A 
       (fun w hw h => one_ne_zero ((hB₁ hw : (u w).im = 1).symm.trans h)) hTβ hTβ₀₁ hβ hx₁.2 hx₂.2,
       hline (.inr rfl) hA hB hAB hcorners
       (fun w hw h => zero_ne_one ((hA₀ hw : (u w).im = 0).symm.trans h)) hTα hTα₀₁ hα hx₁.1 hx₂.1⟩
+
+/-! ### Uniqueness up to translation -/
+
+/-- Two strips in `Sym² ℂ` whose tuples on the open strip consist of points of `Ω`, with parameter
+maps `T₁` and `T₂` differing by a real constant `c`, `T₁ = T₂ + c` on `Ω`, agree up to the
+translation by `-c` on the open strip: `v₁ t` and `v₂ (t - c)` have the same points, and an
+unordered pair is determined by its points. -/
+private theorem eq_add_of_eqOn_add {Ω : Set ℂ} {v₁ v₂ : ℂ → Sym ℂ 2} {T₁ T₂ : ℂ → ℂ} {c : ℝ}
+    (hc : EqOn T₁ (fun z => T₂ z + c) Ω)
+    (hT₁v : ∀ q ∈ Ω, ∀ t ∈ {z : ℂ | z.im ∈ Ioo 0 1}, q ∈ v₁ t ↔ T₁ q = t)
+    (hT₂v : ∀ q ∈ Ω, ∀ t ∈ {z : ℂ | z.im ∈ Ioo 0 1}, q ∈ v₂ t ↔ T₂ q = t)
+    (hv₁Ω : ∀ t ∈ {z : ℂ | z.im ∈ Ioo 0 1}, ∀ w ∈ v₁ t, w ∈ Ω)
+    (hv₂Ω : ∀ t ∈ {z : ℂ | z.im ∈ Ioo 0 1}, ∀ w ∈ v₂ t, w ∈ Ω) {t : ℂ}
+    (ht : t ∈ {z : ℂ | z.im ∈ Ioo 0 1}) : v₁ t = v₂ (t + ↑(-c)) := by
+  have ht' : t + ↑(-c) ∈ {z : ℂ | z.im ∈ Ioo 0 1} := by simpa using ht
+  refine Sym.eq_iff_forall_mem_iff.2 fun w => ⟨fun hw => ?_, fun hw => ?_⟩
+  · have hwΩ := hv₁Ω t ht w hw
+    refine (hT₂v w hwΩ _ ht').2 ?_
+    have h₂ : T₁ w = T₂ w + c := hc hwΩ
+    rw [(hT₁v w hwΩ t ht).1 hw] at h₂
+    rw [h₂]
+    push_cast
+    ring
+  · have hwΩ := hv₂Ω _ ht' w hw
+    refine (hT₁v w hwΩ t ht).2 ?_
+    have h₂ : T₁ w = T₂ w + c := hc hwΩ
+    rw [h₂, (hT₂v w hwΩ _ ht').1 hw]
+    push_cast
+    ring
+
+/-- **The holomorphic disc of a rectangle is unique up to translation.** Let `Ω` be a bounded,
+preconnected open set with `interior (closure Ω) = Ω`, such as a Jordan rectangle, and `Tα`, `Tβ`
+pairs of sets, such as the `α`- and `β`-curves along the sides of the rectangle, whose union has
+empty interior and which meet on the frontier of `Ω` at finitely many points, the corners. Let `a`
+and `b` be unordered pairs with no common point. Let `v₁` and `v₂` be strips in `Sym² ℂ`,
+continuous on the closed strip `0 ≤ Im z ≤ 1` and holomorphic on the open strip, with lower line on
+`Sym.pi Tα`, upper line on `Sym.pi Tβ`, and limits `a` and `b` at the negative and the positive
+end. If both meet the basepoint divisor `V_p` of each point `p` with multiplicity `1` if `p ∈ Ω`
+and `0` otherwise, then they differ by a real translation on the closed strip.
+
+This applies to the disc of
+`TauCeti.exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier` when, in addition to
+the hypotheses of that theorem, `interior (closure Ω) = Ω` and the curves `Tα i`, `Tβ i` have
+empty interior together and meet on the frontier of `Ω` at finitely many points: then every
+holomorphic disc in its class, with its ends, boundary conditions and domain, is a translate of it.
+Following Lipshitz's tautological correspondence, each `vᵢ` has a holomorphic parameter map
+`Tᵢ : Ω → {0 < Im z < 1}` with `q ∈ vᵢ t ↔ Tᵢ q = t`, whose imaginary part tends to `0` along the
+sides on the `α`-curves and to `1` along those on the `β`-curves
+(`TauCeti.exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator`). By the
+maximum principle `T₁ - T₂` is a real constant `c`
+(`Complex.exists_eqOn_add_ofReal_of_tendsto_im_sub_im`), so `v₁ t` and `v₂ (t - c)` have the same
+points, which determine an unordered pair. -/
+theorem exists_eqOn_add_sym_two_of_basepointIntersectionNumber_eq_indicator {Ω : Set ℂ}
+    (hΩo : IsOpen Ω) (hΩc : IsPreconnected Ω) (hΩb : Bornology.IsBounded Ω)
+    (hΩ : interior (closure Ω) = Ω) {Tα Tβ : Fin 2 → Set ℂ}
+    (hT : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅)
+    (hαβ : (frontier Ω ∩ (⋃ i, Tα i) ∩ ⋃ i, Tβ i).Finite) {a b : Sym ℂ 2}
+    (hab : ∀ p ∈ a, p ∉ b) {v₁ v₂ : ℂ → Sym ℂ 2}
+    (hv₁c : ContinuousOn v₁ {z | z.im ∈ Icc 0 1})
+    (hv₁d : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := 2)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin 2 → ℂ) v₁ {z | z.im ∈ Ioo 0 1})
+    (hv₁α : MapsTo v₁ {z | z.im = 0} (Sym.pi Tα)) (hv₁β : MapsTo v₁ {z | z.im = 1} (Sym.pi Tβ))
+    (hv₁a : Tendsto v₁ (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 a))
+    (hv₁b : Tendsto v₁ (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 b))
+    (hv₁ : ∀ p, basepointIntersectionNumber p v₁ {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p)
+    (hv₂c : ContinuousOn v₂ {z | z.im ∈ Icc 0 1})
+    (hv₂d : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := 2)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin 2 → ℂ) v₂ {z | z.im ∈ Ioo 0 1})
+    (hv₂α : MapsTo v₂ {z | z.im = 0} (Sym.pi Tα)) (hv₂β : MapsTo v₂ {z | z.im = 1} (Sym.pi Tβ))
+    (hv₂a : Tendsto v₂ (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 a))
+    (hv₂b : Tendsto v₂ (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 b))
+    (hv₂ : ∀ p, basepointIntersectionNumber p v₂ {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p) :
+    ∃ c : ℝ, EqOn v₁ (fun z => v₂ (z + c)) {z | z.im ∈ Icc 0 1} := by
+  set S := {z : ℂ | z.im ∈ Ioo 0 1}
+  obtain ⟨T₁, hT₁d, hT₁S, hT₁v, hT₁0, hT₁1⟩ :=
+    exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator hΩo hΩ hT
+      hv₁c hv₁d hv₁α hv₁β hv₁a hv₁b hv₁
+  obtain ⟨T₂, hT₂d, hT₂S, hT₂v, hT₂0, hT₂1⟩ :=
+    exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator hΩo hΩ hT
+      hv₂c hv₂d hv₂α hv₂β hv₂a hv₂b hv₂
+  -- The tuples of both strips on the open strip consist of points of `Ω`.
+  have hv₁Ω (t : ℂ) (ht : t ∈ S) (w : ℂ) (hw : w ∈ v₁ t) : w ∈ Ω :=
+    mem_of_forall_basepointIntersectionNumber_eq_zero hΩ hab hT hv₁c hv₁d hv₁α hv₁β hv₁a hv₁b
+      (fun p hp => by rw [hv₁ p, indicator_of_notMem fun h => hp (subset_closure h)]) ht hw
+  have hv₂Ω (t : ℂ) (ht : t ∈ S) (w : ℂ) (hw : w ∈ v₂ t) : w ∈ Ω :=
+    mem_of_forall_basepointIntersectionNumber_eq_zero hΩ hab hT hv₂c hv₂d hv₂α hv₂β hv₂a hv₂b
+      (fun p hp => by rw [hv₂ p, indicator_of_notMem fun h => hp (subset_closure h)]) ht hw
+  -- The parameter maps have the same boundary values away from the corners and the ends.
+  set F : Set ℂ := (frontier Ω ∩ (⋃ i, Tα i) ∩ ⋃ i, Tβ i) ∪ ({p | p ∈ a} ∪ {p | p ∈ b})
+  have hF : F.Finite := hαβ.union ((Multiset.finite_toSet (a : Multiset ℂ)).union
+    (Multiset.finite_toSet (b : Multiset ℂ)))
+  have hlim (p : ℂ) (hp : p ∈ frontier Ω \ F) :
+      Tendsto (fun q => (T₁ q).im - (T₂ q).im) (𝓝[Ω] p) (𝓝 0) := by
+    obtain ⟨hpfr, hpF⟩ := hp
+    simp only [F, mem_union, mem_inter_iff, mem_ofPred_eq, not_or, not_and] at hpF
+    obtain ⟨hpαβ, hpa, hpb⟩ := hpF
+    by_cases hpβ : p ∈ ⋃ i, Tβ i
+    · have hpα : ∀ i, p ∉ Tα i := fun i hi => hpαβ ⟨hpfr, mem_iUnion.2 ⟨i, hi⟩⟩ hpβ
+      simpa using (hT₁1 p hpfr hpa hpb hpα).sub (hT₂1 p hpfr hpa hpb hpα)
+    · have hpβ' : ∀ i, p ∉ Tβ i := fun i hi => hpβ (mem_iUnion.2 ⟨i, hi⟩)
+      simpa using (hT₁0 p hpfr hpa hpb hpβ').sub (hT₂0 p hpfr hpa hpb hpβ')
+  have hbdd : Bornology.IsBounded ((fun q => (T₁ q).im - (T₂ q).im) '' Ω) :=
+    (Metric.isBounded_Ioo (-1 : ℝ) 1).subset <| by
+      rintro _ ⟨q, hq, rfl⟩
+      have h₁ := hT₁S hq
+      have h₂ := hT₂S hq
+      simp only [mem_ofPred_eq, mem_Ioo] at h₁ h₂
+      exact ⟨by linarith, by linarith⟩
+  -- By the maximum principle `T₁ = T₂ + c`, so `v₁ t = v₂ (t - c)` on the open strip.
+  obtain ⟨c, hc⟩ := Complex.exists_eqOn_add_ofReal_of_tendsto_im_sub_im hΩo hΩc hΩb hF hT₁d hT₂d
+    hbdd hlim
+  have heq : EqOn v₁ (fun z => v₂ (z + ↑(-c))) S := fun t ht =>
+    eq_add_of_eqOn_add hc hT₁v hT₂v hv₁Ω hv₂Ω ht
+  -- The identity extends from the open strip to the closed strip by continuity.
+  refine ⟨-c, EqOn.of_subset_closure heq hv₁c
+    (hv₂c.comp (continuous_id.add continuous_const).continuousOn fun z hz => by simpa using hz)
+    (fun z hz => Ioo_subset_Icc_self hz) ?_⟩
+  simp only [S, ← mem_preimage, ofPred_mem_eq]
+  rw [closure_preimage_im, closure_Ioo zero_ne_one]
 
 end TauCeti

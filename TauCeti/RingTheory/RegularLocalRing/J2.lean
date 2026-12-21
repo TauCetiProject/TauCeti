@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.RingTheory.RegularLocalRing.Locus
 import TauCeti.RingTheory.RegularLocalRing.Smooth
+import TauCeti.RingTheory.Noetherian.Localization
+import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
 
 /-!
 # J-2 rings
@@ -34,6 +36,8 @@ for instance `ℚ[x, y] ⧸ (y ^ 2 - x ^ 3)`, has open regular locus.
 * `TauCeti.Excellence.IsJ2.of_essFiniteType`: an algebra essentially of finite type over a J-2
   ring is J-2. Quotients, localizations and polynomial rings in finitely many variables over J-2
   rings are J-2.
+* `TauCeti.Excellence.isJ2_iff_of_span_eq_top` checks the J-2 condition on a principal open
+  cover given by `Ideal.span s = ⊤`.
 * `TauCeti.Excellence.IsJ2.of_perfectField`: a perfect field is J-2.
 
 ## Implementation notes
@@ -177,6 +181,32 @@ instance isJ2_localization [IsJ2 R] (M : Submonoid R) : IsJ2 (Localization M) :=
 end Submonoid
 
 namespace TauCeti.Excellence
+
+open PrimeSpectrum in
+/-- The J-2 condition can be checked on a principal open cover. -/
+theorem isJ2_iff_of_span_eq_top {R : Type u} [CommRing R] {s : Set R}
+    (hs : Ideal.span s = ⊤) :
+    IsJ2 R ↔ ∀ f ∈ s, IsJ2 (Localization.Away f) := by
+  refine ⟨fun _ _ _ ↦ inferInstance, fun h ↦
+    ⟨isNoetherianRing_of_span_eq_top hs fun f hf ↦ (h f hf).isNoetherianRing, ?_⟩⟩
+  intro B _ _ _
+  refine isOpen_iff_forall_mem_open.mpr fun p hp ↦ ?_
+  have hB : Ideal.span (algebraMap R B '' s) = ⊤ := by rw [← Ideal.map_span, hs, Ideal.map_top]
+  obtain ⟨_, ⟨f, hf, rfl⟩, q, rfl⟩ := p.exists_comap_away_of_span_eq_top hB
+  let g := algebraMap R B f
+  let C := Localization.Away g
+  have := h f hf
+  let : Algebra (Localization.Away f) C :=
+    (Localization.awayMapₐ (Algebra.ofId R B) f).toRingHom.toAlgebra
+  have : IsScalarTower R (Localization.Away f) C := IsScalarTower.of_algebraMap_eq'
+    (Localization.awayMapₐ (Algebra.ofId R B) f).comp_algebraMap.symm
+  have := Algebra.FiniteType.trans (R := R) (S := B) (A := C)
+  have : Algebra.FiniteType (Localization.Away f) C := .of_restrictScalars_finiteType R _ _
+  have ho : IsOpen (comap (algebraMap B C) ⁻¹' regularLocus B) := by
+    rw [(Submonoid.powers g).preimage_comap_regularLocus]
+    exact IsJ2.isOpen_regularLocus_of_finiteType (R := Localization.Away f)
+  exact ⟨_, Set.image_preimage_subset _ _, (localization_away_isOpenEmbedding C g).isOpenMap _ ho,
+    q, hp, rfl⟩
 
 /-- A polynomial ring in finitely many variables over a J-2 ring is J-2. -/
 instance IsJ2.mvPolynomial {σ : Type v} {R : Type u} [Finite σ] [CommRing R] [IsJ2 R] :

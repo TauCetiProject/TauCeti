@@ -71,12 +71,7 @@ theorem comp {T : Type*} [TopologicalSpace T] {g : C(M, T)}
   intro γ₁ γ₂ hγ
   apply hf.fundamentalGroup_injective s
   apply hg.fundamentalGroup_injective (f s)
-  have hcomp (γ : FundamentalGroup S s) :
-      FundamentalGroup.map (g.comp f) s γ =
-        FundamentalGroup.map g (f s) (FundamentalGroup.map f s γ) := by
-    exact CategoryTheory.End.ext (FundamentalGroupoid.map_comp_map g f γ.asHom)
-  rw [hcomp γ₁, hcomp γ₂] at hγ
-  exact hγ
+  simpa only [FundamentalGroup.map_comp, MonoidHom.comp_apply] using hγ
 
 end IsIncompressible
 

@@ -210,9 +210,9 @@ theorem sw2_append {m : ℕ} (v : Fin m → Kˣ) (w : Fin n → Kˣ) :
       (trivialF2TopPairing (AbsoluteGaloisGroup K)).cup 1 1 (sw1 v) (sw1 w) := by
   rw [sw2_def, sw2_def, sw2_def, sum_sum_Ioi_append_of_mul
     (fun a b : Kˣ => kummerCup K (squareClass a) (squareClass b))
-    (fun b => by rw [squareClass_one, map_zero, AddMonoidHom.zero_apply])
+    (fun b => by rw [squareClass_one, map_zero, zero_apply])
     (fun a => by rw [squareClass_one, map_zero])
-    (fun a b c => by rw [squareClass_mul, map_add, AddMonoidHom.add_apply])
+    (fun a b c => by rw [squareClass_mul, map_add, add_apply])
     (fun a b c => by rw [squareClass_mul, map_add]) v w,
     sw1_eq_kummerClass_prod, sw1_eq_kummerClass_prod, kummerCup_squareClass_squareClass]
 
@@ -228,7 +228,7 @@ theorem sw1_eq_zero_of_isSquare {w : Fin n → Kˣ} (hw : ∀ i, IsSquare (w i))
 theorem sw2_eq_zero_of_isSquare {w : Fin n → Kˣ} (hw : ∀ i, IsSquare (w i)) : sw2 w = 0 := by
   rw [sw2_def]
   exact sum_eq_zero fun i _ => sum_eq_zero fun j _ => by
-    rw [(squareClass_eq_zero_iff _).mpr (hw i), map_zero, AddMonoidHom.zero_apply]
+    rw [(squareClass_eq_zero_iff _).mpr (hw i), map_zero, zero_apply]
 
 /-- `w₁⟨1, …, 1⟩ = 0`. -/
 @[simp]

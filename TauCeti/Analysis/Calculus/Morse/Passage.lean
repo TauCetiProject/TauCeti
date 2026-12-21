@@ -250,6 +250,11 @@ theorem splitQuadraticFlow_splitEntryTime (hε : 0 < ε) (hz : z.fst ≠ 0) :
   rw [splitQuadraticFlow_apply, splitEntryTime, Real.exp_neg,
     Real.exp_log (div_pos (norm_pos_iff.2 hz) hε), inv_div]
 
+/-- At the entry time, the second coordinate of the orbit is `(‖x‖ / ε) y`. -/
+theorem snd_splitQuadraticFlow_splitEntryTime (hε : 0 < ε) (hz : z.fst ≠ 0) :
+    (splitQuadraticFlow (splitEntryTime ε z) z).snd = (‖z.fst‖ / ε) • z.snd := by
+  rw [splitQuadraticFlow_splitEntryTime hε hz, WithLp.toLp_snd]
+
 /-- At the exit time, the second coordinate of the orbit has norm `ε`. -/
 theorem norm_snd_splitQuadraticFlow_splitExitTime (hε : 0 < ε) (hz : z.snd ≠ 0) :
     ‖(splitQuadraticFlow (splitExitTime ε z) z).snd‖ = ε := by

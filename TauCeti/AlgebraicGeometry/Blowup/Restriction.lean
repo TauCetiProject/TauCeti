@@ -20,6 +20,8 @@ from the closed subscheme defined by the ideal. No finite-generation hypothesis 
 This allows blowups with centre in a special fibre to preserve the complementary open,
 including its identification with the generic fibre. Fibres outside the centre are subsingletons
 (`subsingleton_preimage_blowupToBase_of_notMem_support`).
+For the blowup at a closed point, every non-closed point with closed image lies over the centre
+(`blowupToBase_vanishingIdeal_closure_singleton_eq_of_not_isClosed`).
 
 The proof uses the affine blowup calculation and the affine charts of relative `Proj`.
 It does not require a global universal property for the blowup.
@@ -111,6 +113,16 @@ theorem subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton_of_n
   apply subsingleton_preimage_blowupToBase_of_notMem_support
   rw [← SetLike.mem_coe, coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_mk, hp.closure_eq]
   exact hz
+
+/-- A non-closed point of the blowup at a closed point `p` whose image is closed lies over `p`. -/
+theorem blowupToBase_vanishingIdeal_closure_singleton_eq_of_not_isClosed {p : X}
+    (hp : IsClosed ({p} : Set X)) {q : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowup}
+    (hq : IsClosed ({(vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase q} : Set X))
+    (hqncl : ¬ IsClosed ({q} : Set _)) :
+    (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase q = p := by
+  by_contra hne
+  have hsub := subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton_of_ne hp hne
+  exact hqncl (hsub.eq_singleton_of_mem rfl ▸ hq.preimage (Scheme.Hom.continuous _))
 
 /-- The blowup map on the complement of the exceptional divisor is an open immersion into the
 base scheme. -/

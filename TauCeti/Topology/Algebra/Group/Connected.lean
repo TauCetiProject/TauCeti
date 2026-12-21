@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Topology.ConnectedComponents
 
 import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.Topology.Connected.Clopen
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
@@ -74,6 +75,8 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
   neighbourhood of `1`.
 * `Submonoid.eq_top_of_mem_nhds_one`: in a preconnected topological group a submonoid that is a
   neighbourhood of `1` is the whole group.
+* `Submonoid.eq_top_of_isClosed_of_finite_cover_of_pow_mem` gives a criterion for a closed submonoid
+  in terms of a finite cover by translates. It uses only continuous left translations.
 * `Joined.inv_mul_mem_connectedComponentOfOne`: elements joined by a path differ by an element of
   the identity component.
 * `Subgroup.mem_connectedComponentOfOne_iff_joined`: in a locally path-connected group, the
@@ -425,6 +428,45 @@ theorem _root_.Submonoid.eq_top_of_mem_nhds_one [PreconnectedSpace G] {S : Submo
   · exact hx.1
   · simpa using hx.2
 
+open Filter in
+/-- Let finitely many left translates of a closed submonoid cover a preconnected group.
+If each translating element has a positive power in the submonoid, it is the whole group. -/
+theorem _root_.Submonoid.eq_top_of_isClosed_of_finite_cover_of_pow_mem {K ι : Type*}
+    [Group K] [TopologicalSpace K] [SeparatelyContinuousMul K] [PreconnectedSpace K]
+    {M : Submonoid K} (hc : IsClosed (M : Set K)) [Finite ι] {r : ι → K}
+    (hpow : ∀ i, ∃ m : ℕ, 0 < m ∧ r i ^ m ∈ M)
+    (hcov : ∀ b : K, ∃ i, (r i)⁻¹ * b ∈ M) : M = ⊤ := by
+  have hleft (a : K) : Continuous (fun b : K ↦ a⁻¹ * b) := continuous_const_mul _
+  have hmem (i : ι) (ha : (r i)⁻¹ ∈ M) : r i ∈ M := by
+    obtain ⟨_ | n, hn, hp⟩ := hpow i
+    · exact (lt_irrefl _ hn).elim
+    simpa [pow_succ] using M.mul_mem (M.pow_mem ha n) hp
+  have hnear : ∀ᶠ b in 𝓝 (1 : K), ∀ i, (r i)⁻¹ * b ∈ M → (r i) ∈ M := by
+    apply eventually_all.mpr
+    intro i
+    by_cases hi : (r i) ∈ M
+    · exact Eventually.of_forall fun _ _ ↦ hi
+    have h₁ : (r i)⁻¹ * 1 ∈ (M : Set K)ᶜ := by
+      rw [mul_one]
+      exact fun h ↦ hi (hmem _ h)
+    have he : ∀ᶠ b in 𝓝 (1 : K), (r i)⁻¹ * b ∉ M :=
+      ((hleft (r i)).tendsto 1) (hc.isOpen_compl.mem_nhds h₁)
+    exact he.mono fun _ hb h ↦ (hb h).elim
+  have h₁ : ∀ᶠ b in 𝓝 (1 : K), b ∈ M := by
+    filter_upwards [hnear] with b hb
+    obtain ⟨i, hi⟩ := hcov b
+    simpa only [mul_inv_cancel_left] using M.mul_mem (hb i hi) hi
+  have ho : IsOpen (M : Set K) := by
+    refine isOpen_iff_mem_nhds.mpr fun a ha ↦ ?_
+    have ht : Tendsto (fun b : K ↦ a⁻¹ * b) (𝓝 a) (𝓝 1) := by
+      simpa only [inv_mul_cancel] using (hleft a).tendsto a
+    exact (ht.eventually h₁).mono fun b hb ↦ by
+      have hprod := M.mul_mem ha hb
+      rw [mul_inv_cancel_left] at hprod
+      exact hprod
+  have he := IsClopen.eq_univ ⟨hc, ho⟩ ⟨1, M.one_mem⟩
+  exact SetLike.coe_injective (he.trans Submonoid.coe_top.symm)
+
 /-- In a topological group, an element joined to `y` differs from it by an element of the
 identity component. -/
 theorem _root_.Joined.inv_mul_mem_connectedComponentOfOne {x y : G} (h : Joined x y) :
@@ -458,6 +500,14 @@ theorem _root_.ContinuousMonoidHom.mem_connectedComponentOfOne {M : Type*} [Mono
   rw [Subgroup.mem_connectedComponentOfOne_iff]
   have hone : (1 : G) ∈ Set.range f := ⟨1, map_one f⟩
   exact (isPreconnected_range f.continuous).subset_connectedComponent hone ⟨x, rfl⟩
+
+/-- If a continuous homomorphism from a preconnected monoid takes values in a subgroup,
+its values belong to the identity component of that subgroup. -/
+theorem _root_.ContinuousMonoidHom.mk_mem_connectedComponentOfOne {M : Type*} [Monoid M]
+    [TopologicalSpace M] [PreconnectedSpace M] (f : M →ₜ* G) {H : Subgroup G}
+    (h : ∀ x, f x ∈ H) (x : M) : (⟨f x, h x⟩ : H) ∈ Subgroup.connectedComponentOfOne H := by
+  let φ : M →ₜ* H := ⟨f.toMonoidHom.codRestrict H h, f.continuous.subtype_mk h⟩
+  exact φ.mem_connectedComponentOfOne x
 
 /-- A continuous homomorphism with open range is onto the identity component of its target,
 provided its kernel and the identity component of its source generate the source. The latter
