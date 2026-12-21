@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Nondegenerate
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
+import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.LinearAlgebra.Prod
 
 /-!
@@ -121,6 +122,8 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
 * `mpullback_smul_localModelForm_eq_iff`: an element of `K` preserves the fibre form exactly when
   it acts on `V` by a linear symplectomorphism.
 * `isMomentMap_localModelForm_linearActionMomentMap`: `μ_V ∘ pr_V` is a moment map of the fibre.
+* `mvfderiv_linearActionMomentMap_snd_apply`, `mvfderiv_localModelMap_apply`: the derivatives of
+  `μ_V ∘ pr_V` and of the fibre map at any point.
 * `localModelMap_comp_eq_add_linearActionMomentMap`, `localModelMap_eq_iff`: on `𝔨` the fibre map
   is `ν|_𝔨 + μ_V`, and its level through the base point is `{0} × μ_V⁻¹(0)`.
 * `range_localModelMap`: when `𝔤 = 𝔨 ⊕ j(𝔪)`, the values of the fibre map are the covectors whose
@@ -346,6 +349,74 @@ theorem isMomentMap_localModelForm (hω : ∀ (k : K) (u w : V), ωV (k • u) (
   have hκ := localModelMap_apply ωV ν P R p (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ)
   rw [hPι, hRι, map_zero, add_zero, add_comm] at hκ
   exact hκ
+
+omit [DistribMulAction K (StrongDual ℝ 𝔪)]
+  [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)] in
+/-- **The derivative of the quadratic momentum map on the fibre.** When `K` acts on `V` by linear
+symplectomorphisms, the derivative at `(a, v)` of `(a, v) ↦ μ_V(v)(κ)` in the direction `(b, w)` is
+`ω(κ_V v, w)`. -/
+theorem mvfderiv_linearActionMomentMap_snd_apply
+    (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (κ : GroupLieAlgebra 𝓘(ℝ, F) K)
+    (p : StrongDual ℝ 𝔪 × V) (c : TangentSpace 𝓘(ℝ, StrongDual ℝ 𝔪 × V) p) :
+    mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V)
+        (fun p : StrongDual ℝ 𝔪 × V ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV p.2 κ) p
+        c =
+      ωV (fundamentalLinearMap 𝓘(ℝ, F) K V κ p.2) c.2 := by
+  have hμV := ωV.isMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F)) hω
+  have h : HasFDerivAt
+      (fun p : StrongDual ℝ 𝔪 × V ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV p.2 κ)
+      ((fderiv ℝ (fun v ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v κ) p.2).comp
+        (ContinuousLinearMap.snd ℝ (StrongDual ℝ 𝔪) V)) p :=
+    (hμV.mdifferentiableAt κ p.2).differentiableAt.hasFDerivAt.comp p hasFDerivAt_snd
+  -- On `V` the derivative of `μ_V(·)(κ)` is `ω(κ_V v, ·)`, by the momentum map equation.
+  rw [mvfderiv_eq_fderiv_apply, h.fderiv]
+  have hA : NormedSpace.fromTangentSpace p.2
+      (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, V) V κ p.2) =
+        fundamentalLinearMap 𝓘(ℝ, F) K V κ p.2 := by
+    rw [InfinitesimalAction.fundamental_apply,
+      fundamentalLinearMap_apply_eq_fundamentalVectorField]
+  refine (mvfderiv_eq_fderiv_apply _ p.2 c.2).symm.trans
+    ((hμV.eval₂_apply κ p.2 c.2).symm.trans
+      ((SymplecticForm.fromTangentSpace_constSmooth_apply ωV p.2 _ _).trans ?_))
+  rw [hA]
+  rfl
+
+omit [DistribMulAction K (StrongDual ℝ 𝔪)]
+  [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)] in
+/-- **The derivative of the fibre map of the local model.** When `K` acts on `V` by linear
+symplectomorphisms, the derivative of `f(a, v) = ν + a ∘ P + μ_V(v) ∘ R` at `(a, v)` in the
+direction `(b, w)` is `ζ ↦ b(P ζ) + ω((R ζ)_V v, w)`. -/
+theorem mvfderiv_localModelMap_apply (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w)
+    (p : StrongDual ℝ 𝔪 × V) (c : TangentSpace 𝓘(ℝ, StrongDual ℝ 𝔪 × V) p) (ζ : E) :
+    mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (localModelMap ωV ν P R) p c ζ =
+      c.1 (P ζ) + ωV (fundamentalLinearMap 𝓘(ℝ, F) K V (R ζ) p.2) c.2 := by
+  have hμV := ωV.isMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F)) hω
+  have hf : MDifferentiableAt 𝓘(ℝ, StrongDual ℝ 𝔪 × V) 𝓘(ℝ, E →L[ℝ] ℝ)
+      (localModelMap ωV ν P R) p :=
+    (contDiff_localModelMap ωV ν P R).contMDiff.mdifferentiableAt (by simp)
+  -- Evaluating at `ζ` commutes with differentiation, and `f(·)(ζ)` is the constant `ν ζ` plus the
+  -- linear map `(a, v) ↦ a(P ζ)` plus a component of `μ_V ∘ pr_V`.
+  have hμd : DifferentiableAt ℝ
+      (fun p : StrongDual ℝ 𝔪 × V ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV p.2 (R ζ))
+      p :=
+    (hμV.mdifferentiableAt (R ζ) p.2).differentiableAt.comp p differentiableAt_snd
+  have hfst : HasFDerivAt (fun z : StrongDual ℝ 𝔪 × V ↦ z.1 (P ζ))
+      ((ContinuousLinearMap.apply ℝ ℝ (P ζ)).comp
+        (ContinuousLinearMap.fst ℝ (StrongDual ℝ 𝔪) V)) p :=
+    (ContinuousLinearMap.apply ℝ ℝ (P ζ)).hasFDerivAt.comp p hasFDerivAt_fst
+  have h : HasFDerivAt (fun z : StrongDual ℝ 𝔪 × V ↦
+        ν ζ + z.1 (P ζ) + SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV z.2 (R ζ))
+      ((ContinuousLinearMap.apply ℝ ℝ (P ζ)).comp (ContinuousLinearMap.fst ℝ (StrongDual ℝ 𝔪) V) +
+        fderiv ℝ (fun p : StrongDual ℝ 𝔪 × V ↦
+          SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV p.2 (R ζ)) p) p :=
+    (hfst.const_add (ν ζ)).add hμd.hasFDerivAt
+  have hfun : (fun z : StrongDual ℝ 𝔪 × V ↦ localModelMap ωV ν P R z ζ) =
+      fun z ↦ ν ζ + z.1 (P ζ) + SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV z.2 (R ζ) :=
+    funext fun z ↦ localModelMap_apply ωV ν P R z ζ
+  rw [← mvfderiv_clm_apply_const hf ζ c, hfun, mvfderiv_eq_fderiv_apply, h.fderiv]
+  exact (add_apply _ _ _).trans (congrArg₂ (· + ·) rfl
+    ((mvfderiv_eq_fderiv_apply _ p c).symm.trans
+      (mvfderiv_linearActionMomentMap_snd_apply ωV hω (R ζ) p c)))
 
 variable {ωV ν P R}
 

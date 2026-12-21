@@ -108,6 +108,8 @@ compared with reduction at zero of the shifted moment map on the product with th
   `G ⧸ K → G ×_K Z` at a `K`-fixed point is a smooth embedding.
 * `TauCeti.BalancedProduct.contMDiff_mk_rightTranslation`: the inclusion `z ↦ [g, z]` of a fibre
   is smooth.
+* `TauCeti.BalancedProduct.exists_contMDiff_mk_toRightTranslation_eq`: a `K`-invariant smooth map
+  on `Z` extends to the smooth map `[g, z] ↦ h z` on `G ×_K Z`.
 * `TauCeti.BalancedProduct.liftDiffeomorphRightTranslationOfForallMem`: when `K` is all of `G`,
   `[g, z] ↦ g • e z` is a diffeomorphism `G ×_K Z ≃ M` for a `K`-equivariant diffeomorphism
   `e : Z ≃ M` onto a `G`-manifold, with inverse `m ↦ [1, e⁻¹ m]`.
@@ -541,6 +543,22 @@ theorem contMDiff_mk_rightTranslation (g : G) :
   let _ := rightTranslationChartedSpace K Z I IZ F
   exact (isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
     (F := F)).contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
+
+/-- **`K`-invariant maps on `Z` extend to `G ×_K Z`.** For `m ≤ ∞`, a `K`-invariant `C^m` map `h`
+on `Z` is the restriction along `z ↦ [1, z]` of the `C^m` map `[g, z] ↦ h z` on `G ×_K Z`, which is
+constant on the orbits of `G`. -/
+theorem exists_contMDiff_mk_toRightTranslation_eq {EN HN : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type*}
+    [TopologicalSpace N] [ChartedSpace HN N] {m : ℕ∞ω} (hm : m ≤ ∞) {h : Z → N}
+    (hh : ContMDiff IZ IN m h) (hK : ∀ (k : K) (z : Z), h (k • z) = h z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    ∃ H : BalancedProduct K K.RightTranslation Z → N,
+      ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN m H ∧
+        ∀ (g : G) (z : Z), H (mk K (K.toRightTranslation g) z) = h z := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  refine ⟨Quotient.lift (fun x ↦ h x.2) fun _ _ ⟨k, hk⟩ ↦ ?_, ?_, fun _ _ ↦ rfl⟩
+  · rw [← hk, Prod.smul_snd, hK]
+  · exact (contMDiff_iff_rightTranslation hm).2 (hh.comp contMDiff_snd)
 
 section Top
 
