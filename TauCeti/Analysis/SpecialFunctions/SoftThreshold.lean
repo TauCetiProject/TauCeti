@@ -14,10 +14,10 @@ import TauCeti.MeasureTheory.Function.Sign
 /-!
 # Soft thresholding
 
-Soft thresholding at level `λ` is `η_λ(y) = sign y · (|y| - λ)₊`: it shrinks `y` towards `0` by
-`λ`, and sends `[-λ, λ]` to `0`. Applied coordinatewise, it is the proximal map of the `ℓ¹` norm
-and the classical estimator of a sparse Gaussian mean (Johnstone, *Gaussian Estimation: Sequence
-and Wavelet Models*, §8.2).
+Soft thresholding at level `λ` is `η_λ(y) = sign y · (|y| - λ)₊`. For `λ ≥ 0` it shrinks `y`
+towards `0` by `λ` and sends `[-λ, λ]` to `0`; applied coordinatewise, it is then the proximal map
+of `λ ‖·‖₁` with unit step, and the classical estimator of a sparse Gaussian mean (Johnstone,
+*Gaussian Estimation: Sequence and Wavelet Models*, §8.2).
 
 ## Main definitions
 
