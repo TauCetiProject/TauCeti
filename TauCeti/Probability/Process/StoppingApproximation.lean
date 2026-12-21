@@ -11,10 +11,17 @@ public import TauCeti.Topology.Instances.NNReal.Dyadic.Grid
 import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
+import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
-# Dyadic approximation of stopping times
+# Approximation of stopping times from above
+
+On a second-countable linear order every stopping time is the decreasing limit of stopping times
+with finitely many values
+(`MeasureTheory.IsStoppingTime.exists_seq_antitone_finite_range_tendsto`): the approximating times
+are the least points above it of growing finite sets of times. The rest of the file concerns the
+time index `ℝ≥0`, where the dyadic grids give an explicit approximation.
 
 Round a nonnegative stopping time upwards to the grid of mesh `2⁻ⁿ`, leaving infinity
 unchanged. The resulting times have countable range, remain stopping times on the original
@@ -252,6 +259,58 @@ theorem tendsto_stoppedProcess_dyadicCeilTime {Ω E : Type*} [TopologicalSpace E
 end TauCeti
 
 namespace MeasureTheory.IsStoppingTime
+
+/-- Every stopping time on a second-countable linear order is the pointwise limit of a decreasing
+sequence of stopping times which are above it and take finitely many values. Neither density of the
+order nor right continuity of the filtration is needed. -/
+theorem exists_seq_antitone_finite_range_tendsto {Ω ι : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
+    ∃ σ : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime ℱ (σ n)) ∧ (∀ n, (range (σ n)).Finite) ∧
+      Antitone σ ∧ (∀ n, τ ≤ σ n) ∧ ∀ ω, Tendsto (σ · ω) atTop (𝓝 (τ ω)) := by
+  classical
+  -- Enumerate a countable dense set together with the points isolated from the right.
+  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ι
+  obtain ⟨d, hd⟩ := (hDc.union countable_setOfPred_isolated_right).exists_eq_range
+    (hDd.nonempty.mono subset_union_left)
+  -- The `n`-th time is the least of the first `n` points of the enumeration at or above `τ`.
+  let σ (n : ℕ) (ω : Ω) : WithTop ι :=
+    ({i ∈ Finset.range n | τ ω ≤ d i} : Finset ℕ).inf fun i ↦ (d i : WithTop ι)
+  have hσ_le {n i : ℕ} {ω : Ω} (hi : i < n) (hle : τ ω ≤ d i) : σ n ω ≤ d i :=
+    Finset.inf_le (Finset.mem_filter.2 ⟨Finset.mem_range.2 hi, hle⟩)
+  have hle_σ (n : ℕ) (ω : Ω) : τ ω ≤ σ n ω := Finset.le_inf fun i hi ↦ (Finset.mem_filter.1 hi).2
+  refine ⟨σ, fun n t ↦ ?_, fun n ↦ ?_, fun n k hnk ω ↦ ?_, hle_σ, fun ω ↦ ?_⟩
+  · have heq : {ω | σ n ω ≤ t} = ⋃ i ∈ Finset.range n, ⋃ _ : d i ≤ t, {ω | τ ω ≤ d i} := by
+      ext ω
+      simp only [σ, mem_ofPred_eq, Finset.inf_le_iff (WithTop.coe_lt_top t), Finset.mem_filter,
+        WithTop.coe_le_coe, mem_iUnion, exists_prop]
+      tauto
+    rw [heq]
+    exact Finset.measurableSet_biUnion _ fun i _ ↦
+      MeasurableSet.iUnion fun hi ↦ ℱ.mono hi _ (hτ (d i))
+  · refine ((Finset.range n).powerset.finite_toSet.image
+      fun s ↦ s.inf fun i ↦ (d i : WithTop ι)).subset ?_
+    rintro _ ⟨ω, rfl⟩
+    exact ⟨_, Finset.mem_powerset.2 (Finset.filter_subset _ _), rfl⟩
+  · exact Finset.inf_mono (Finset.filter_subset_filter _ (Finset.range_mono hnk))
+  · refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun n ↦ ha.trans_le (hle_σ n ω), fun b hb ↦ ?_⟩
+    obtain ⟨i, hi, hib⟩ : ∃ i, τ ω ≤ d i ∧ (d i : WithTop ι) < b := by
+      obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hb.ne_top
+      rw [← ht] at hb ⊢
+      suffices ∃ s ∈ range d, t ≤ s ∧ (s : WithTop ι) < b by
+        obtain ⟨_, ⟨i, rfl⟩, hts, hsb⟩ := this
+        exact ⟨i, WithTop.coe_le_coe.2 hts, hsb⟩
+      rw [← hd]
+      by_cases hiso : 𝓝[>] t = ⊥
+      · exact ⟨t, .inr hiso, le_rfl, hb⟩
+      · have hopen : IsOpen {s : ι | (s : WithTop ι) < b} :=
+          isOpen_Iio.preimage WithTop.continuous_coe
+        have : (𝓝[>] t).NeBot := ⟨hiso⟩
+        obtain ⟨s, hsD, hs, hts⟩ := hDd.exists_mem_open (hopen.inter (isOpen_Ioi (a := t)))
+          (Filter.nonempty_of_mem (inter_mem (mem_nhdsWithin_of_mem_nhds (hopen.mem_nhds hb))
+            self_mem_nhdsWithin))
+        exact ⟨s, .inl hsD, le_of_lt hts, hs⟩
+    filter_upwards [eventually_gt_atTop i] with n hn using (hσ_le hn hi).trans_lt hib
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {τ : Ω → WithTop ℝ≥0}

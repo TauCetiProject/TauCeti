@@ -45,7 +45,8 @@ stopping times on `[0, ∞)`.
   `TauCeti.IsClassDL.integrable_stoppedValue`.
 * `TauCeti.IsClassD.isClassDL`: class D implies class DL.
 * `MeasureTheory.Martingale.isClassDL_of_ae_isRightContinuous`: a strongly progressive martingale
-  indexed by `ℝ≥0` with almost surely right-continuous paths is of class DL.
+  indexed by a second-countable linear order, with almost surely right-continuous paths, is of
+  class DL.
 * `TauCeti.isClassD_of_ae_eq_condExp`: a strongly progressive process with almost surely
   right-continuous paths of the form `M_t = E[ξ | ℱ_t]` for an integrable `ξ` is of class D.
 
@@ -58,7 +59,6 @@ stopping times on `[0, ∞)`.
 public section
 
 open Filter
-open scoped NNReal ENNReal
 
 namespace TauCeti
 
@@ -186,9 +186,10 @@ namespace MeasureTheory.Martingale
 
 open TauCeti
 
-variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
+variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {ℱ : Filtration ℝ≥0 mΩ} {M : ℝ≥0 → Ω → E}
+  [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+  [MeasurableSpace ι] [BorelSpace ι] {ℱ : Filtration ι mΩ} {M : ι → Ω → E}
 
 /-- A strongly progressive martingale with almost surely right-continuous paths is of class DL:
 at a stopping time `τ ≤ T` its value is the conditional expectation of `M_T` given `ℱ_τ`. -/
@@ -198,7 +199,7 @@ theorem isClassDL_of_ae_isRightContinuous (hM : Martingale M ℱ μ)
   intro T
   exact ((memLp_one_iff_integrable.2 (hM.integrable T)).uniformIntegrable_condExp le_rfl
     ENNReal.one_ne_top (fun τ ↦ τ.property.1.measurableSpace_le)).ae_eq fun τ ↦
-      (hM.stoppedValue_ae_eq_condExp_of_le_const_of_ae_isRightContinuous hprog hcont τ.property.1
+      (hM.stoppedValue_ae_eq_condExp_of_le_const' hprog hcont τ.property.1
         τ.property.2).symm
 
 end MeasureTheory.Martingale
@@ -207,9 +208,10 @@ namespace TauCeti
 
 open MeasureTheory
 
-variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
+variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {ℱ : Filtration ℝ≥0 mΩ} {M : ℝ≥0 → Ω → E}
+  [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+  [MeasurableSpace ι] [BorelSpace ι] {ℱ : Filtration ι mΩ} {M : ι → Ω → E}
 
 /-- A strongly progressive process with almost surely right-continuous paths that is the
 conditional expectation `M_t = E[ξ | ℱ_t]` of one integrable variable `ξ` is of class D. -/
@@ -226,7 +228,7 @@ theorem isClassD_of_ae_eq_condExp (hprog : IsStronglyProgressive ℱ M)
   refine (condExp_condExp_of_le (τ.property.1.measurableSpace_le_of_le_const hT)
       (ℱ.le T)).symm.trans ?_
   exact (condExp_congr_ae (hMξ T)).symm.trans
-    (hM.stoppedValue_ae_eq_condExp_of_le_const_of_ae_isRightContinuous hprog hcont τ.property.1
+    (hM.stoppedValue_ae_eq_condExp_of_le_const' hprog hcont τ.property.1
         hT).symm
 
 end TauCeti
