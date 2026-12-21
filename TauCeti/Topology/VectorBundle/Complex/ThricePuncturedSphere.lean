@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.EMetricSpace.Paracompact
 import TauCeti.AlgebraicTopology.ThricePuncturedSphere.ClosedHalfPlanes
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Connected
+import TauCeti.Analysis.SpecialFunctions.Ramp
 
 /-!
 # Complex vector bundles along the thrice-punctured sphere are trivial
@@ -361,35 +362,18 @@ section DiscExtension
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- The time `(t - ε) / (1 - 2 ε)` clamped to `[0, 1]`, which is `0` for `t ≤ ε` and `1` for
-`1 - ε ≤ t`. -/
-private def ramp (ε t : ℝ) : unitInterval :=
-  projIcc 0 1 zero_le_one ((t - ε) / (1 - 2 * ε))
-
-private theorem continuous_ramp (ε : ℝ) : Continuous (ramp ε) :=
-  continuous_projIcc.comp (by fun_prop)
-
-private theorem ramp_eq_zero {ε t : ℝ} (hε : ε ≤ 1 / 2) (ht : t ≤ ε) : ramp ε t = 0 := by
-  have h : (t - ε) / (1 - 2 * ε) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
-  exact Subtype.ext <| by simp [ramp, projIcc_of_le_left _ h]
-
-private theorem ramp_eq_one {ε t : ℝ} (hε : ε < 1 / 2) (ht : 1 - ε ≤ t) : ramp ε t = 1 := by
-  have h : 1 ≤ (t - ε) / (1 - 2 * ε) := by
-    rw [le_div_iff₀ (by linarith)]
-    linarith
-  exact Subtype.ext <| by simp [ramp, projIcc_of_right_le _ h]
-
-/-- The time which is `1` on the disc `‖z - 1‖ ≤ ε` and `0` off the disc `‖z - 1‖ < 1 - ε`. -/
+/-- The time which is `1` on the disc `‖z - 1‖ ≤ ε` and `0` off the disc `‖z - 1‖ < 1 - ε`: one
+minus the ramp `TauCeti.ramp ε (1 - 2 ε)` from `0` at `ε` to `1` at `1 - ε`. -/
 private def freezeWeight (ε : ℝ) (z : ℂ) : unitInterval :=
-  unitInterval.symm (ramp ε ‖z - 1‖)
+  unitInterval.symm ⟨ramp ε (1 - 2 * ε) ‖z - 1‖, ramp_nonneg _ _ _, ramp_le_one _ _ _⟩
 
 private theorem freezeWeight_eq_zero {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ} (hz : 1 - ε ≤ ‖z - 1‖) :
     (freezeWeight ε z : ℝ) = 0 := by
-  simp [freezeWeight, ramp_eq_one hε hz]
+  simp [freezeWeight, ramp_eq_one (by linarith : 0 < 1 - 2 * ε) (by linarith : ε + (1 - 2 * ε) ≤ _)]
 
-private theorem freezeWeight_eq_one {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ} (hz : ‖z - 1‖ ≤ ε) :
+private theorem freezeWeight_eq_one {ε : ℝ} (hε : ε ≤ 1 / 2) {z : ℂ} (hz : ‖z - 1‖ ≤ ε) :
     (freezeWeight ε z : ℝ) = 1 := by
-  simp [freezeWeight, ramp_eq_zero hε.le hz]
+  simp [freezeWeight, ramp_eq_zero (by linarith : 0 ≤ 1 - 2 * ε) hz]
 
 /-- The direction `(1 - λ) z + λ ‖z‖` for the weight `λ = freezeWeight ε z`, which turns the
 direction of `z` to the positive real axis near `1`. -/
@@ -397,9 +381,9 @@ private def frozenDir (ε : ℝ) (z : ℂ) : ℂ :=
   ((1 - freezeWeight ε z : ℝ) : ℂ) * z + ((freezeWeight ε z * ‖z‖ : ℝ) : ℂ)
 
 private theorem continuous_frozenDir (ε : ℝ) : Continuous (frozenDir ε) := by
-  have : Continuous fun z ↦ (freezeWeight ε z : ℝ) :=
-    continuous_subtypeVal.comp (unitInterval.continuous_symm.comp
-      ((continuous_ramp ε).comp (by fun_prop)))
+  have : Continuous fun z ↦ (freezeWeight ε z : ℝ) := by
+    simp only [freezeWeight, unitInterval.coe_symm_eq]
+    fun_prop
   unfold frozenDir
   fun_prop
 
@@ -444,7 +428,7 @@ private theorem frozenRetraction_of_norm_sub_one_le {ε : ℝ} (hε : ε < 1 / 2
   have h₁ : 1 - ε ≤ ‖z‖ := by
     linarith [norm_le_norm_sub_add (1 : ℂ) z, norm_sub_rev (1 : ℂ) z, norm_one (α := ℂ)]
   have hz₀ : 0 < ‖z‖ := by linarith
-  have hd : frozenDir ε z = (‖z‖ : ℂ) := by simp [frozenDir, freezeWeight_eq_one hε hz]
+  have hd : frozenDir ε z = (‖z‖ : ℂ) := by simp [frozenDir, freezeWeight_eq_one hε.le hz]
   rw [frozenRetraction, hd, min_eq_right (by linarith), Complex.norm_real, Real.norm_eq_abs,
     abs_of_pos hz₀, ← Complex.ofReal_mul, div_mul_cancel₀ _ hz₀.ne']
 
@@ -488,11 +472,13 @@ private theorem exists_continuous_eq_of_norm_le {g : ThricePuncturedSphere → F
   let c : ThricePuncturedSphere :=
     ⟨(ε : ℂ), by exact_mod_cast hε₀.ne', by exact_mod_cast (show ε ≠ 1 by linarith)⟩
   -- The time which is `0` on the disc about `0` and `1` on the disc about `1`.
-  let τ : ThricePuncturedSphere → unitInterval := fun z ↦ ramp ε ‖(z : ℂ)‖
-  have hτ : Continuous τ := (continuous_ramp ε).comp (by fun_prop)
+  let τ : ThricePuncturedSphere → unitInterval :=
+    fun z ↦ ⟨ramp ε (1 - 2 * ε) ‖(z : ℂ)‖, ramp_nonneg _ _ _, ramp_le_one _ _ _⟩
+  have hτ : Continuous τ := (by fun_prop : Continuous fun z : ThricePuncturedSphere ↦
+    ramp ε (1 - 2 * ε) ‖(z : ℂ)‖).subtype_mk _
   obtain ⟨A, hAc, hA₀, hA₁⟩ := exists_continuous_eq_and_eq_refl hg hpc hpε c hτ
-  refine ⟨A, hAc, fun z hz ↦ hA₀ z (ramp_eq_zero hε.le hz) (hp₀ z hz),
-    fun z hz ↦ hA₁ z (ramp_eq_one hε ?_) (Subtype.ext (hp₁ z hz))⟩
+  refine ⟨A, hAc, fun z hz ↦ hA₀ z (Subtype.ext (ramp_eq_zero (by linarith) hz)) (hp₀ z hz),
+    fun z hz ↦ hA₁ z (Subtype.ext (ramp_eq_one (by linarith) ?_)) (Subtype.ext (hp₁ z hz))⟩
   linarith [norm_le_norm_sub_add (1 : ℂ) z, norm_sub_rev (1 : ℂ) (z : ℂ), norm_one (α := ℂ)]
 
 /-- **Extension from the discs about `0` and `1`.** Continuous families of automorphisms of `F` on
