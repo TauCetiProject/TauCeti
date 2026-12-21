@@ -89,20 +89,15 @@ theorem exists_negativeHalf_smul_highestVector_ne_zero [Finite ι] (hq : q ≠ 0
     ∃ lam : X, D.IsDominant lam ∧ negativeHalf D q x • highestVector D q lam ≠ 0 := by
   classical
   obtain ⟨lam, hlam⟩ := D.exists_forall_le_coweight
-    ((DirectSum.decompose 𝒜 x).support.sup fun ν => ν.sum fun _ n => n)
+    ((DirectSum.decompose 𝒜 x).support.sup Finsupp.degree)
   have hdom : D.IsDominant lam :=
     D.isDominant_iff.mpr fun i => (Int.natCast_nonneg _).trans (hlam i)
   refine ⟨lam, hdom, fun h => hx ?_⟩
   refine eq_zero_of_negativeHalf_smul_highestVector_eq_zero hq (fun ν hν i => ?_) h
   refine le_trans ?_ (hlam i)
-  have h1 : ν i ≤ ν.sum fun _ n => n := by
-    by_cases hi : i ∈ ν.support
-    · exact Finset.single_le_sum (f := fun j => ν j) (fun _ _ => Nat.zero_le _) hi
-    · simp [Finsupp.notMem_support_iff.mp hi]
-  have h2 : (ν.sum fun _ n => n) ≤
-      (DirectSum.decompose 𝒜 x).support.sup fun ν => ν.sum fun _ n => n :=
-    Finset.le_sup (f := fun ν : ι →₀ ℕ => ν.sum fun _ n => n)
+  have h : ν.degree ≤ (DirectSum.decompose 𝒜 x).support.sup Finsupp.degree :=
+    Finset.le_sup (f := Finsupp.degree)
       (DFinsupp.mem_support_iff.mpr fun h0 => hν (by rw [h0, Submodule.coe_zero]))
-  exact_mod_cast h1.trans h2
+  exact_mod_cast (Finsupp.le_degree i ν).trans h
 
 end TauCeti.QuantizedEnvelopingAlgebra
