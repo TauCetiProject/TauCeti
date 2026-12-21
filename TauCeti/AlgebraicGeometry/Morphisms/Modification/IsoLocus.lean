@@ -24,7 +24,6 @@ import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 
 /-!
 # Where a modification is an isomorphism
@@ -67,6 +66,8 @@ away from finitely many closed points, at each of which one shows it factors thr
   `AlgebraicGeometry.Scheme.Hom.finite_centre`: over a normal, locally Noetherian, integral scheme
   of dimension at most two, its centre consists of closed points; when the target is Noetherian,
   it is finite.
+* `AlgebraicGeometry.Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre`: the local ring at
+  each centre point of a normal surface has dimension two.
 
 ## References
 
@@ -225,17 +226,8 @@ namespace AlgebraicGeometry
 
 attribute [local instance] specializationOrder
 
-lemma IsModification.genericPoint_mem_isoLocus {X Y : Scheme.{u}} [IrreducibleSpace Y]
-    (f : X ⟶ Y) [IsModification f] : genericPoint Y ∈ f.isoLocus :=
-  let ⟨y, hy⟩ := (IsModification.dense_isoLocus f).nonempty
-  (genericPoint_specializes y).mem_open f.isoLocus.isOpen hy
-
-lemma IsModification.isIntegral_of_isRegular {X Y : Scheme.{u}} [IrreducibleSpace Y]
-    [TauCeti.AlgebraicGeometry.IsRegular X] (f : X ⟶ Y) [IsModification f] : IsIntegral X := by
-  have := (IsModification.birational f).irreducibleSpace
-  exact isIntegral_of_irreducibleSpace_of_isReduced X
-
-lemma Scheme.Hom.ringKrullDim_stalk_of_mem_centre {X Y : Scheme.{u}} [IsReduced X]
+/-- The local ring at a centre point of a modification of a normal surface has dimension two. -/
+lemma Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre {X Y : Scheme.{u}} [IsReduced X]
     [IsIntegral Y] [IsLocallyNoetherian Y] [IsNormalScheme Y]
     (hY : topologicalKrullDim Y ≤ 2) (f : X ⟶ Y) [IsModification f] {y : Y} (hy : y ∈ f.centre) :
     ringKrullDim (Y.presheaf.stalk y) = 2 := by

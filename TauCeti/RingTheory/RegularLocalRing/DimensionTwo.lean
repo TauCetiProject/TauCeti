@@ -40,6 +40,9 @@ for instance over the Iwasawa algebra `O⟦T⟧`.
 
 ## Main results
 
+* `TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_residue_notMem_range`: a cotangent
+  independence criterion for mapping onto the maximal ideal of a regular local surface ring.
+
 * `TauCeti.IsRegularLocalRing.isRegular_of_span_pair_eq_maximalIdeal`: a pair generating the
   maximal ideal of a two-dimensional regular local ring is a regular sequence.
 * `TauCeti.IsRegularLocalRing.exists_regular_pair_maximalIdeal`: such a generating pair can be
@@ -196,56 +199,10 @@ open IsLocalRing
 
 namespace TauCeti.IsRegularLocalRing
 
-lemma linearIndependent_toCotangent_of_transcendental_ratio
-    {A B V : Type*} [CommRing A] [CommRing B] [CommRing V]
-    [IsLocalRing B] [IsLocalRing V] [IsDomain V]
-    (φ : A →+* B) (ψ : B →+* V) [IsLocalHom ψ]
-    {a g : A} {t : V} (haB : φ a ∈ maximalIdeal B) (hgB : φ g ∈ maximalIdeal B)
-    (ha0 : ψ (φ a) ≠ 0) (hspanV : Ideal.span {ψ (φ a)} = maximalIdeal V)
-    (hrel : ψ (φ g) = t * ψ (φ a)) (ht : IsLocalRing.residue V t ∉ Set.range (ResidueField.map ψ)) :
-    LinearIndependent (ResidueField B)
-      (![Ideal.toCotangent (maximalIdeal B) ⟨φ a, haB⟩,
-         Ideal.toCotangent (maximalIdeal B) ⟨φ g, hgB⟩] : Fin 2 → CotangentSpace B) := by
-  refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
-  rw [Fin.sum_univ_two] at hc
-  obtain ⟨b₀, hb₀⟩ := IsLocalRing.residue_surjective (c 0)
-  obtain ⟨b₁, hb₁⟩ := IsLocalRing.residue_surjective (c 1)
-  have hmem2 : b₀ * φ a + b₁ * φ g ∈ maximalIdeal B ^ 2 := by
-    have h0 : Ideal.toCotangent (maximalIdeal B) ⟨b₀ * φ a + b₁ * φ g,
-        Ideal.add_mem _ (Ideal.mul_mem_left _ _ haB) (Ideal.mul_mem_left _ _ hgB)⟩ = 0 := by
-      rw [← hb₀, ← hb₁] at hc
-      change (algebraMap B (ResidueField B) b₀) • (maximalIdeal B).toCotangent ⟨φ a, haB⟩ +
-        (algebraMap B (ResidueField B) b₁) • (maximalIdeal B).toCotangent ⟨φ g, hgB⟩ = 0 at hc
-      rw [algebraMap_smul, algebraMap_smul, ← map_smul, ← map_smul, ← map_add] at hc
-      exact hc
-    simpa only [Ideal.toCotangent_eq_zero, pow_two] using h0
-  have hV2 : ψ (b₀ * φ a + b₁ * φ g) ∈ maximalIdeal V ^ 2 :=
-    ((Ideal.map_pow ψ (maximalIdeal B) 2).symm ▸
-      Ideal.pow_right_mono (IsLocalRing.map_maximalIdeal_le ψ) 2) (Ideal.mem_map_of_mem ψ hmem2)
-  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp
-    (by rwa [← hspanV, Ideal.span_singleton_pow] at hV2)
-  have hmul : (ψ b₀ + ψ b₁ * t) * ψ (φ a) = (r * ψ (φ a)) * ψ (φ a) := by
-    rw [add_mul, mul_assoc, ← hrel, ← map_mul, ← map_mul, ← map_add, hr]; ring
-  have hres : ResidueField.map ψ (c 0) +
-      ResidueField.map ψ (c 1) * IsLocalRing.residue V t = 0 := by
-    rw [← hb₀, ← hb₁, ResidueField.map_residue, ResidueField.map_residue, ← map_mul, ← map_add]
-    exact (IsLocalRing.residue_eq_zero_iff _).mpr <| by
-      rw [mul_right_cancel₀ ha0 hmul, ← hspanV]
-      exact Ideal.mul_mem_left _ _ (Ideal.subset_span rfl)
-  have hc1 : c 1 = 0 := by
-    by_contra h1; refine ht ⟨-c 0 / c 1, ?_⟩
-    rw [map_div₀, map_neg]
-    exact (div_eq_iff ((map_ne_zero_iff _ (RingHom.injective _)).mpr h1)).mpr
-      (by rw [eq_neg_of_add_eq_zero_left hres]; ring)
-  have hc0 : c 0 = 0 := by
-    rw [hc1, map_zero, zero_mul, add_zero] at hres
-    exact (map_eq_zero_iff _ (RingHom.injective _)).mp hres
-  intro i; fin_cases i <;> assumption
-
 /-- If `a, g` generate `𝔪_A`, `ψ (φ a)` is a nonzero generator of `𝔪_V`, and `ψ (φ g) = t * ψ (φ a)`
 with `B` regular local of dimension two and `residue V t ∉ Set.range (ResidueField.map ψ)`, then
 `φ` maps `𝔪_A` onto `𝔪_B`. -/
-theorem map_maximalIdeal_eq_of_transcendental_ratio
+theorem map_maximalIdeal_eq_of_residue_notMem_range
     {A B V : Type*} [CommRing A] [CommRing B] [CommRing V]
     [IsLocalRing A] [IsRegularLocalRing B] [IsLocalRing V] [IsDomain V]
     (hdim : ringKrullDim B = 2) (φ : A →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
@@ -261,7 +218,9 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio
   let v : Fin 2 → CotangentSpace B :=
     ![Ideal.toCotangent (maximalIdeal B) ⟨φ a, haB⟩,
       Ideal.toCotangent (maximalIdeal B) ⟨φ g, hgB⟩]
-  have hli := linearIndependent_toCotangent_of_transcendental_ratio φ ψ haB hgB ha0 hspanV hrel ht
+  have hli :=
+    TauCeti.IsLocalRing.linearIndependent_toCotangent_of_residue_notMem_range φ ψ
+      haB hgB ha0 hspanV hrel ht
   have hfin : Module.finrank (ResidueField B) (CotangentSpace B) = 2 := by
     rw [← IsLocalRing.spanFinrank_maximalIdeal_eq_finrank_cotangentSpace]
     exact TauCeti.IsRegularLocalRing.spanFinrank_maximalIdeal_eq_two hdim
@@ -279,47 +238,5 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio
     rw [hspan]; trivial
   exact (Submodule.mem_span_pair.mp hmem).elim fun r ⟨s, hs⟩ ↦
     Ideal.mem_span_pair.mpr ⟨r, s, congrArg Subtype.val hs⟩
-
-lemma notMem_range_residueField_map_of_transcendental
-    {K L M : Type*} [Field K] [Field L] [Field M]
-    (φ : K →+* L) (ψ : L →+* M) (hfin : φ.Finite) {t : M}
-    (htr : ∀ q : Polynomial K, q.eval₂ (ψ.comp φ) t = 0 → q = 0) :
-    t ∉ Set.range ψ := by
-  rintro ⟨u, hu⟩
-  let := φ.toAlgebra; let := (ψ.comp φ).toAlgebra; let := ψ.toAlgebra
-  have : Module.Finite K L := hfin
-  have : IsScalarTower K L M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  exact (transcendental_iff.mpr htr)
-    (hu ▸ (isAlgebraic_algebraMap_iff (RingHom.injective ψ)).mpr (IsAlgebraic.of_finite (R := K) u))
-
-lemma map_maximalIdeal_eq_of_local_diagram
-    {R B V₀ V : Type*} [CommRing R] [CommRing B] [CommRing V₀] [CommRing V]
-    [IsLocalRing R] [IsRegularLocalRing B] [IsLocalRing V₀] [IsLocalRing V] [IsDomain V]
-    (hdimB : ringKrullDim B = 2) (hdimV : ringKrullDim V ≠ 0)
-    (φ : R →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
-    (b₀ : R →+* V₀) [IsLocalHom b₀] (eg : V₀ ≃+* V)
-    (hcomp : ψ.comp φ = eg.toRingHom.comp b₀) (hfin : (ResidueField.map φ).Finite)
-    {a g : R} {t : V₀} (hgen : Ideal.span {a, g} = maximalIdeal R)
-    (hspan : Ideal.span {b₀ a} = maximalIdeal V₀) (hrel : b₀ g = t * b₀ a)
-    (htr : ∀ q : Polynomial (ResidueField R),
-      q.eval₂ (ResidueField.map b₀) (IsLocalRing.residue V₀ t) = 0 → q = 0) :
-    (maximalIdeal R).map φ = maximalIdeal B := by
-  have hcomp' (x) : ψ (φ x) = eg (b₀ x) := congrFun (congrArg DFunLike.coe hcomp) x
-  have hspan_p : Ideal.span {ψ (φ a)} = maximalIdeal V := by
-    rw [hcomp', ← Set.image_singleton,
-      show Ideal.span (eg '' _) = Ideal.span (eg.toRingHom '' _) from rfl,
-      ← Ideal.map_span, hspan]
-    exact IsLocalRing.map_ringEquiv_maximalIdeal eg
-  have hrel' : ψ (φ g) = eg t * ψ (φ a) := by rw [hcomp', hcomp', hrel, map_mul]
-  have htr' : IsLocalRing.residue V (eg t) ∉ Set.range (ResidueField.map ψ) :=
-    notMem_range_residueField_map_of_transcendental (ResidueField.map φ) (ResidueField.map ψ)
-      hfin fun q hq ↦ htr q (by
-        apply (ResidueField.mapEquiv eg).injective
-        simpa [← ResidueField.map_comp, hcomp, Polynomial.hom_eval₂,
-          ResidueField.map_residue] using hq)
-  have ha0 : ψ (φ a) ≠ 0 := fun h0 ↦ hdimV <|
-    ringKrullDim_eq_zero_of_isField (IsLocalRing.isField_iff_maximalIdeal_eq.mpr
-      (by rw [← hspan_p, h0]; simp))
-  exact map_maximalIdeal_eq_of_transcendental_ratio hdimB φ ψ hgen ha0 hspan_p hrel' htr'
 
 end TauCeti.IsRegularLocalRing

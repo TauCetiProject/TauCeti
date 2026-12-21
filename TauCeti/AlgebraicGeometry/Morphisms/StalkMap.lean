@@ -22,8 +22,6 @@ import Mathlib.RingTheory.ZariskisMainTheorem
 import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.Unramified.Normal
 
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-
 /-!
 # Unramified, étale and quasi-finite at a point, read off from the stalk map
 
@@ -448,56 +446,6 @@ theorem quasiFiniteAt_of_appLE {f : X ⟶ Y} {x : X} {V : X.Opens} (hV : IsAffin
   exact (Localization.quasiFinite_localRingHom_iff _ _
     congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hxV).asIdeal).symm).mpr h
 
-/-- If a local homomorphism `φ : A →+* B` is isomorphic as an arrow to `R_p → S_q`, generates
-`𝔪_B` from `𝔪_A`, and has finite residue field extension, then `p` generates `𝔪_{S_q}` and the
-residue field extension of `R_p → S_q` is finite. -/
-private lemma map_maximalIdeal_and_finite_residueField_of_comm
-    {R S A B : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [CommRing A] [CommRing B] [IsLocalRing A] [IsLocalRing B]
-    (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime]
-    (hqp : p = q.comap (algebraMap R S))
-    (φ : A →+* B) [IsLocalHom φ]
-    (eL : Localization.AtPrime p ≃+* A) (eR : Localization.AtPrime q ≃+* B)
-    (hcomm : eR.toRingHom.comp (Localization.localRingHom p q (algebraMap R S) hqp) =
-      φ.comp eL.toRingHom)
-    (hmax : (IsLocalRing.maximalIdeal A).map φ = IsLocalRing.maximalIdeal B)
-    (hfin : (IsLocalRing.ResidueField.map φ).Finite) :
-    p.map (algebraMap R (Localization.AtPrime q)) =
-        IsLocalRing.maximalIdeal (Localization.AtPrime q) ∧
-      (IsLocalRing.ResidueField.map
-        (Localization.localRingHom p q (algebraMap R S) hqp)).Finite := by
-  refine ⟨?_, ?_⟩
-  · apply eR.idealComapOrderIso.symm.injective
-    have hloc : (Localization.localRingHom p q (algebraMap R S) hqp).comp
-        (algebraMap R (Localization.AtPrime p)) = algebraMap R (Localization.AtPrime q) :=
-      RingHom.ext fun r ↦ by
-        rw [RingHom.comp_apply, Localization.localRingHom_to_map,
-          IsScalarTower.algebraMap_apply R S (Localization.AtPrime q)]
-    have hcomp_eq : p.map (algebraMap R (Localization.AtPrime q)) =
-        (IsLocalRing.maximalIdeal (Localization.AtPrime p)).map
-          (Localization.localRingHom p q (algebraMap R S) hqp) := by
-      rw [← IsLocalization.AtPrime.map_eq_maximalIdeal p (Localization.AtPrime p),
-        Ideal.map_map, hloc]
-    rw [hcomp_eq, RingEquiv.idealComapOrderIso_symm_apply, RingEquiv.idealComapOrderIso_symm_apply,
-      Ideal.map_map, ← RingEquiv.toRingHom_eq_coe, hcomm, ← Ideal.map_map,
-      RingEquiv.toRingHom_eq_coe, IsLocalRing.map_ringEquiv_maximalIdeal, hmax,
-      RingEquiv.toRingHom_eq_coe, IsLocalRing.map_ringEquiv_maximalIdeal]
-  · have heq : IsLocalRing.ResidueField.map (Localization.localRingHom p q (algebraMap R S) hqp) =
-        (IsLocalRing.ResidueField.mapEquiv eR).symm.toRingHom.comp
-          ((IsLocalRing.ResidueField.map φ).comp
-            (IsLocalRing.ResidueField.mapEquiv eL).toRingHom) :=
-      RingHom.ext fun z ↦ by
-        obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective z
-        apply (IsLocalRing.ResidueField.mapEquiv eR).injective
-        simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-          RingEquiv.apply_symm_apply, IsLocalRing.ResidueField.mapEquiv_apply,
-          IsLocalRing.ResidueField.map_residue] using
-          congrArg (IsLocalRing.residue B) (congrFun (congrArg DFunLike.coe hcomm) r)
-    rw [heq]
-    have hR := RingHom.Finite.of_surjective _ (IsLocalRing.ResidueField.mapEquiv eR).symm.surjective
-    have hL := RingHom.Finite.of_surjective _ (IsLocalRing.ResidueField.mapEquiv eL).surjective
-    exact hR.comp (hfin.comp hL)
-
 /-- A morphism `f : X ⟶ Y` locally of finite type is quasi-finite at `x` if the maximal ideal of
 `𝒪_{Y, f x}` generates the maximal ideal of `𝒪_{X, x}` and the induced residue field extension is
 finite. -/
@@ -661,32 +609,3 @@ theorem FormallyUnramified.of_comp_surjective {X' : Scheme.{u}} (g : X' ⟶ X) (
     (FormallyUnramified.stalkMap (g ≫ f) x')
 
 end AlgebraicGeometry
-
-open AlgebraicGeometry CategoryTheory Order TopologicalSpace
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-attribute [local instance] specializationOrder
-
-lemma coheight_eq_of_isIso_stalkMap {X Y : Scheme.{u}}
-    (f : X ⟶ Y) {x : X} [IsIso (f.stalkMap x)] :
-    coheight x = coheight (f x) := by
-  have h := ringKrullDim_eq_of_ringEquiv (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv
-  rw [ringKrullDim_stalk_eq_coheight, ringKrullDim_stalk_eq_coheight] at h
-  exact_mod_cast h.symm
-
-lemma stalkMap_comp_congr {A B C D : Scheme.{u}}
-    (f₁ : A ⟶ B) (g₁ : B ⟶ D) (f₂ : A ⟶ C) (g₂ : C ⟶ D) (hcomm : f₁ ≫ g₁ = f₂ ≫ g₂)
-    {a : A} {b : B} {c : C} {d : D}
-    (hb : f₁ a = b) (hc : f₂ a = c) (hd₁ : g₁ b = d) (hd₂ : g₂ c = d) :
-    (D.presheaf.stalkCongr (.of_eq hd₁.symm)).hom ≫ g₁.stalkMap b ≫
-      (B.presheaf.stalkCongr (.of_eq hb.symm)).hom ≫ f₁.stalkMap a =
-    (D.presheaf.stalkCongr (.of_eq hd₂.symm)).hom ≫ g₂.stalkMap c ≫
-      (C.presheaf.stalkCongr (.of_eq hc.symm)).hom ≫ f₂.stalkMap a := by
-  subst hb hc hd₁
-  simp only [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl,
-    Category.id_comp]
-  rw [← Scheme.Hom.stalkMap_comp f₁ g₁ a, Scheme.Hom.stalkMap_congr_hom _ _ hcomm a,
-    Scheme.Hom.stalkMap_comp f₂ g₂ a, TopCat.Presheaf.stalkCongr_hom]; rfl
-
-end AlgebraicGeometry.Scheme.Hom

@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 public import TauCeti.RingTheory.ReesAlgebra.BaseChange
 import TauCeti.AlgebraicGeometry.Blowup.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -266,6 +268,48 @@ variable {g} in
 theorem isPullback_blowupMapOfEq_of_flat {J : X'.IdealSheafData} (h : J = I.comap g) :
     IsPullback J.blowupToBase (I.blowupMapOfEq h) g I.blowupToBase :=
   I.isPullback_blowupMapOfEq_of_isIso h
+
+/-- Over a closed point `y`, `P.blowupMap (Y.fromSpecStalk y)` is injective on points over the
+closed point of `Spec 𝒪_{Y,y}`. -/
+theorem eq_of_blowupMap_fromSpecStalk_eq {Y : Scheme.{u}} {y : Y}
+    (hy : IsClosed ({y} : Set Y)) {P : Y.IdealSheafData}
+    {x₁ x₂ : (P.comap (Y.fromSpecStalk y)).blowup}
+    (hm : P.blowupMap (Y.fromSpecStalk y) x₁ = P.blowupMap (Y.fromSpecStalk y) x₂)
+    (hx₁ : (P.comap (Y.fromSpecStalk y)).blowupToBase x₁ =
+      IsLocalRing.closedPoint (Y.presheaf.stalk y))
+    (hx₂ : (P.comap (Y.fromSpecStalk y)).blowupToBase x₂ =
+      IsLocalRing.closedPoint (Y.presheaf.stalk y)) :
+    x₁ = x₂ := by
+  let ψ := Y.fromSpecStalk y; let m := P.blowupMap ψ; let q := Spec.map (Y.residue y)
+  have : Flat ψ := Flat.of_stalkMap ψ fun z ↦
+    RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso (ψ.stalkMap z))
+  have : IsClosedImmersion (Y.fromSpecResidueField y) :=
+    isClosed_singleton_iff_isClosedImmersion.mp hy
+  have hq_pt : q (IsLocalRing.closedPoint (Y.residueField y)) =
+      IsLocalRing.closedPoint (Y.presheaf.stalk y) :=
+    PrimeSpectrum.ext (by
+      -- Identify the closed point via the kernel of the residue homomorphism.
+      change Ideal.comap (Y.residue y).hom (IsLocalRing.maximalIdeal (Y.residueField y)) =
+        IsLocalRing.maximalIdeal (Y.presheaf.stalk y)
+      rw [IsLocalRing.maximalIdeal_eq_bot, ← RingHom.ker_eq_comap_bot]
+      exact IsLocalRing.ker_eq_maximalIdeal (Y.residue y).hom (Y.residue_surjective y))
+  have hcomp : IsPullback (pullback.fst (P.comap ψ).blowupToBase q ≫ m)
+      (pullback.snd (P.comap ψ).blowupToBase q) P.blowupToBase (Y.fromSpecResidueField y) :=
+    -- The residue-field point factors through the spectrum of the stalk by definition.
+    (show q ≫ ψ = Y.fromSpecResidueField y from rfl) ▸
+      (IsPullback.of_hasPullback (P.comap ψ).blowupToBase q).paste_horiz
+        (P.isPullback_blowupMap_of_flat ψ).flip
+  have hj_ci : IsClosedImmersion (pullback.fst (P.comap ψ).blowupToBase q ≫ m) :=
+    MorphismProperty.IsStableUnderBaseChange.of_isPullback hcomp.flip inferInstance
+  obtain ⟨z₁, hz₁, -⟩ := Scheme.Pullback.exists_preimage_pullback
+    (f := (P.comap ψ).blowupToBase) (g := q) x₁ _ (hx₁.trans hq_pt.symm)
+  obtain ⟨z₂, hz₂, -⟩ := Scheme.Pullback.exists_preimage_pullback
+    (f := (P.comap ψ).blowupToBase) (g := q) x₂ _ (hx₂.trans hq_pt.symm)
+  have hz_eq : (pullback.fst (P.comap ψ).blowupToBase q ≫ m) z₁ =
+      (pullback.fst (P.comap ψ).blowupToBase q ≫ m) z₂ := by
+    rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hz₁, hz₂, hm]
+  exact hz₁.symm.trans ((congrArg (pullback.fst (P.comap ψ).blowupToBase q)
+    (hj_ci.isClosedEmbedding.injective hz_eq)).trans hz₂)
 
 end Flat
 
