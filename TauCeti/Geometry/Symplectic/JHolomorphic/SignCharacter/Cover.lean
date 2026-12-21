@@ -202,14 +202,10 @@ theorem coverTwistSign_map_addEquiv {Λ' : Type*} [AddCommGroup Λ'] (f : Λ ≃
   have hbij : Set.BijOn (fun χ : Λ →+ ZMod 2 ↦ χ.comp f.symm.toAddMonoidHom)
       {χ | χ.domRestrict H = φ.comp (f.addSubgroupMap H).toAddMonoidHom}
       {χ' | χ'.domRestrict (H.map (f : Λ →+ Λ')) = φ} := by
-    have hcomp (χ' : Λ' →+ ZMod 2) :
-        (χ'.comp f.toAddMonoidHom).comp f.symm.toAddMonoidHom = χ' := by
-      ext x
-      simp
-    refine ⟨fun χ hχ ↦ (hres χ).2 hχ, fun χ _ χ' _ h ↦ ?_, fun χ' hχ' ↦ ⟨χ'.comp f.toAddMonoidHom,
-      (hres _).1 ((hcomp χ').symm ▸ hχ'), hcomp χ'⟩⟩
-    ext x
-    simpa using DFunLike.congr_fun h (f x)
+    set E := f.addMonoidHomCongrLeftEquiv (N := ZMod 2)
+    refine ⟨fun χ hχ ↦ (hres χ).2 hχ, E.injective.injOn, fun χ' hχ' ↦
+      ⟨E.symm χ', (hres _).1 ?_, E.apply_symm_apply χ'⟩⟩
+    rwa [← E.apply_symm_apply χ'] at hχ'
   rw [coverTwistSign_def, coverTwistSign_def]
   exact (finprod_mem_eq_of_bijOn _ hbij fun _ _ ↦ rfl).symm
 

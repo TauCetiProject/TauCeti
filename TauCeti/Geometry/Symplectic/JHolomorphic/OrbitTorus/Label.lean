@@ -772,23 +772,6 @@ private theorem coe_addEquiv_eq_rectangularLatticeEquivProd_symm [Fact (0 < ℓ)
   push_cast
   constructor <;> ring
 
-omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
-/-- The lattice `Λ` of a finite cover of the orbit torus, with a basis as in
-`coe_addEquiv_eq_rectangularLatticeEquivProd_symm`, lies in the lattice `ℓ ℤ + d i ℤ` of the orbit
-torus. -/
-private theorem le_rectangularLattice [Fact (0 < ℓ)] [Fact (0 < d)] {k n : ℕ} {a : ℤ}
-    (he₁ : (e (1, 0) : ℂ) = k * ℓ) (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) :
-    Λ ≤ rectangularLattice ℓ d := fun z hz ↦ by
-  obtain ⟨h₁, h₂⟩ := coe_addEquiv_eq_rectangularLatticeEquivProd_symm he₁ he₂
-  obtain ⟨v, hv⟩ := e.surjective ⟨z, hz⟩
-  -- `e v = v.1 • e (1, 0) + v.2 • e (0, 1)`.
-  have hev : e v = v.1 • e (1, 0) + v.2 • e (0, 1) := by
-    simpa [prodIntAddMonoidHomEquiv_apply] using (DFunLike.congr_fun
-      ((prodIntAddMonoidHomEquiv Λ).apply_symm_apply e.toAddMonoidHom) v).symm
-  rw [show z = (e v : ℂ) by rw [hv], hev, AddSubgroup.coe_add, AddSubgroup.coe_zsmul,
-    AddSubgroup.coe_zsmul, h₁, h₂]
-  exact add_mem (zsmul_mem (SetLike.coe_mem _) _) (zsmul_mem (SetLike.coe_mem _) _)
-
 /-- **The twisted signs of the finite covers of an orbit torus are the signs of the iterated
 return map.** Let `S` be a smooth `d`-periodic loop of symmetric real-linear maps of `ℂ`, the loop
 of an orbit torus with periods `ℓ` and `d i`, and `P` the matrix in the basis `(1, i)` of the
@@ -849,8 +832,9 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_pow (hp : 1 < p) (hp_top : p ≠ �
   have he₀₂ : (e₀ (0, 1) : ℂ) = d * I := by simp [e₀]
   obtain ⟨ν₀, μ₀, hν₀, hμ₀, hνμ₀⟩ :=
     exists_contMDiff_apply_im_eq_two_mul (exists_im_eq_intCast_mul he₀₁ he₀₂) hS hper
-  have hΛ := le_rectangularLattice he₁ he₂
   obtain ⟨h₁, h₂⟩ := coe_addEquiv_eq_rectangularLatticeEquivProd_symm he₁ he₂
+  have hΛ : Λ ≤ rectangularLattice ℓ d := AddSubgroup.le_of_addEquiv_prod_int e
+    (h₁ ▸ SetLike.coe_mem _) (h₂ ▸ SetLike.coe_mem _)
   -- The signs of the orbit torus are those prescribed by `P`, and those of the cover are the
   -- products of these over the sign characters restricting to `χ`.
   let A₀ : FiniteBundleAtlas ℂ (ℂ ⧸ rectangularLattice ℓ d) ℂ
