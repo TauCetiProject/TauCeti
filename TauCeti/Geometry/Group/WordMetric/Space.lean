@@ -16,7 +16,9 @@ import Mathlib.Data.Fintype.Order
 `P.WithWordMetric` places Mathlib's `Group.Generators.normedGroup` on a separate copy of the
 group for each generating family `P`. Thus two word metrics can be used simultaneously.
 The group equivalence `P.toWithWordMetric` identifies elements of the original group with
-points of this space. Mathlib's `isometry_mul_left` gives left invariance, and
+points of this space. For arbitrary points, `norm_eq_wordLength` and `dist_eq_wordLength`
+compute norms and distances via the inverse equivalence.
+Mathlib's `isometry_mul_left` gives left invariance, and
 `dist_self_mul_right` with `norm_toWithWordMetric` computes the displacement of right
 multiplication.
 
@@ -55,17 +57,29 @@ theorem dist_toWithWordMetric (g h : G) :
     dist (P.toWithWordMetric g) (P.toWithWordMetric h) = (P.wordLength (g⁻¹ * h) : ℝ) := by
   rw [dist_eq_norm_inv_mul, ← map_inv, ← map_mul, norm_toWithWordMetric]
 
+/-- The norm of a point is the word length of its preimage in the group. -/
+@[to_additive /-- The norm of a point is the word length of its preimage in the additive group. -/]
+theorem norm_eq_wordLength (x : P.WithWordMetric) :
+    ‖x‖ = (P.wordLength (P.toWithWordMetric.symm x) : ℝ) := by
+  simpa only [MulEquiv.apply_symm_apply] using P.norm_toWithWordMetric (P.toWithWordMetric.symm x)
+
+/-- Distance is the word length of `g⁻¹ * h` for the preimages `g` and `h` of the two points. -/
+@[to_additive /-- Distance is the word length of `-g + h` for the preimages `g` and `h`. -/]
+theorem dist_eq_wordLength (x y : P.WithWordMetric) :
+    dist x y = (P.wordLength ((P.toWithWordMetric.symm x)⁻¹ * P.toWithWordMetric.symm y) : ℝ) := by
+  simpa only [MulEquiv.apply_symm_apply] using
+    P.dist_toWithWordMetric (P.toWithWordMetric.symm x) (P.toWithWordMetric.symm y)
+
 /-- Every closed ball for a finite generating family is finite, at any real radius. -/
 @[to_additive /-- Every closed ball for a finite additive generating family is finite. -/]
 theorem finite_closedBall [Finite ι] (x : P.WithWordMetric) (r : ℝ) :
     (Metric.closedBall x r).Finite := by
   obtain ⟨n, hn⟩ := exists_nat_gt r
-  obtain ⟨g, rfl⟩ := P.toWithWordMetric.surjective x
+  let g := P.toWithWordMetric.symm x
   refine ((P.finite_setOf_wordLength_le n).image (fun a => P.toWithWordMetric (g * a))).subset ?_
   intro y hy
-  obtain ⟨h, rfl⟩ := P.toWithWordMetric.surjective y
-  rw [Metric.mem_closedBall, dist_comm, dist_toWithWordMetric] at hy
-  exact ⟨g⁻¹ * h, Nat.cast_le.mp (hy.trans hn.le), by simp⟩
+  rw [Metric.mem_closedBall, dist_comm, P.dist_eq_wordLength] at hy
+  exact ⟨g⁻¹ * P.toWithWordMetric.symm y, Nat.cast_le.mp (hy.trans hn.le), by simp⟩
 
 /-- A word metric from a finite family is proper. -/
 @[to_additive /-- An additive word metric from a finite family is proper. -/]
@@ -81,10 +95,10 @@ theorem lipschitzWith_map (Q : Group.Generators H κ) (f : G →* H) {M : ℕ}
   let F := Q.toWithWordMetric.toMonoidHom.comp (f.comp P.toWithWordMetric.symm.toMonoidHom)
   have hF : ∀ x, ‖F x‖ ≤ (M : ℝ) * ‖x‖ := by
     intro x
-    obtain ⟨g, rfl⟩ := P.toWithWordMetric.surjective x
+    rw [P.norm_eq_wordLength x]
     simp only [F, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-      MulEquiv.symm_apply_apply, norm_toWithWordMetric]
-    exact_mod_cast P.wordLength_map_le_mul Q f hf g
+      norm_toWithWordMetric]
+    exact_mod_cast P.wordLength_map_le_mul Q f hf (P.toWithWordMetric.symm x)
   simpa [F, MonoidHom.coe_comp] using MonoidHomClass.lipschitz_of_bound F M hF
 
 /-- The identity on the underlying group is Lipschitz from a finite generating family
