@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 import TauCeti.LinearAlgebra.End.Log
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Representations with exponential monodromy
@@ -33,6 +34,8 @@ Frobenius element are special cases.
 * `Representation.HasExpMonodromy.comp_eq_smul_comp`: naturality along a homomorphism of groups.
 * `Representation.HasExpMonodromy.comp_eq_comp`: naturality for one group.
 * `Representation.HasExpMonodromy.unique`: uniqueness of the monodromy.
+* `Representation.HasExpMonodromy.mul_eq_smul_mul`: the conjugation relation with a Frobenius
+  element.
 
 ## References
 
@@ -95,6 +98,33 @@ theorem unique {N' : Module.End E V} (h : ρ.HasExpMonodromy τ N) (h' : ρ.HasE
     (hτ : ∀ U : Subgroup W, IsOpen (U : Set W) → ∃ w ∈ U, IsUnit (τ w)) : N = N' := by
   have h1 := h.comp_eq_comp h' (f := .id) (fun _ ↦ rfl) hτ
   rwa [LinearMap.id_comp, LinearMap.comp_id] at h1
+
+section Conjugation
+
+variable {K W V : Type*} [Field K] [Group W] [TopologicalSpace W] [SeparatelyContinuousMul W]
+  [AddCommGroup V] [Module K V] [Module ℚ V] {ρ : Representation K W V} {τ : W → K}
+  {N : Module.End K V} {deg : W →* Multiplicative ℤ} {q : ℕ}
+
+/-- **The conjugation relation.** Let `τ` be a cocycle for the character `w ↦ q ^ deg w`, and
+assume that each open subgroup has an element `w` of degree `1` with `τ w ≠ 0`. Then
+`ρ w * N = q ^ deg w • N * ρ w`. -/
+theorem mul_eq_smul_mul (h : ρ.HasExpMonodromy τ N)
+    (hτ : ∀ w w', τ (w * w') = τ w + (q : K) ^ (deg w).toAdd * τ w')
+    (hτ0 : ∀ U : Subgroup W, IsOpen (U : Set W) → ∃ w ∈ U, deg w = 1 ∧ τ w ≠ 0) (w : W) :
+    ρ w * N = ((q : K) ^ (deg w).toAdd • N) * ρ w := by
+  refine h.comp_eq_smul_comp h (φ := (MulAut.conj w).toMonoidHom)
+    (IsTopologicalGroup.continuous_conj w) (fun x ↦ ?_) fun U hU ↦ ?_
+  · simp [← Module.End.mul_eq_comp, ← map_mul]
+  · obtain ⟨x, hx, hdeg, hx0⟩ := hτ0 U hU
+    refine ⟨x, hx, hx0.isUnit, ?_⟩
+    have h2 := hτ (w * x * w⁻¹) w
+    rw [inv_mul_cancel_right, hτ w x] at h2
+    simp only [map_mul, map_inv, hdeg, mul_one, mul_inv_cancel, toAdd_one, zpow_zero,
+      one_mul] at h2
+    simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+    linear_combination -h2
+
+end Conjugation
 
 end HasExpMonodromy
 

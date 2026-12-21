@@ -44,8 +44,9 @@ noncomputable def expTwist (hN : IsNilpotent N)
     rw [h0, exp_zero, map_one, one_mul]
   map_mul' w w' := by
     have hadd (a b : E) : exp ((a + b) • N) = exp (a • N) * exp (b • N) := by
-      simpa only [Units.val_mul, TauCeti.coe_expSMulHom, toAdd_mul, toAdd_ofAdd] using
-        congrArg Units.val ((TauCeti.expSMulHom E hN).map_mul (.ofAdd a) (.ofAdd b))
+      rw [add_smul]
+      exact exp_add_of_commute (((Commute.refl N).smul_left a).smul_right b) (hN.smul a)
+        (hN.smul b)
     have hcomm : exp ((χ w * σ w') • N) * ρ w = ρ w * exp (σ w' • N) := by
       refine Module.End.commute_exp_left_of_commute (hN.smul _) (hN.smul _) (Eq.symm ?_)
       rw [LinearMap.comp_smul, mul_comm, mul_smul, LinearMap.smul_comp (σ w')]

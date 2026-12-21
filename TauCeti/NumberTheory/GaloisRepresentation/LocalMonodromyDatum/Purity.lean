@@ -101,10 +101,6 @@ abbrev IsMonodromyOperator (N : End E V) : Prop :=
 
 variable {D ρ} {N N' : End E V}
 
-/-- A monodromy operator is nilpotent. -/
-theorem IsMonodromyOperator.isNilpotent (h : D.IsMonodromyOperator ρ N) : IsNilpotent N :=
-  Representation.HasExpMonodromy.isNilpotent h
-
 /-- An open subgroup of inertia acts through `σ ↦ exp(t(σ) N)`. -/
 theorem IsMonodromyOperator.exists_isOpen (h : D.IsMonodromyOperator ρ N) :
     ∃ U : Subgroup D.inertia, IsOpen (U : Set D.inertia) ∧
