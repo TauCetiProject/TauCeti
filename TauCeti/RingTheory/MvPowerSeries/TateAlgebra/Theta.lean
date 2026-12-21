@@ -25,6 +25,9 @@ every matrix in `Σ₀(I)`, including the local matrices of the action on residu
   gives the identity on families of discs with an additional scalar character on both sides.
 * `TauCeti.MvPowerSeries.AnalyticWeight.iterate_restrictedPDeriv_automorphyFactor_toDiscs`
   accounts for the change of scale between the global and local coordinates.
+* `iterate_restrictedPDeriv_automorphyFactor_toDiscs_eq_zero_iff`, in the namespace
+  `TauCeti.MvPowerSeries.AnalyticWeight`, shows that restriction to a disc preserves the kernel of
+  the partial theta operator when no `σⱼ(π)` is a zero divisor.
 
 ## References
 
@@ -121,6 +124,20 @@ theorem iterate_restrictedPDeriv_automorphyFactor_toDiscs (i : Fin k) (l : ℕ)
         ((restrictedPDeriv i)^[l] f) a := by
   simp only [RestrictedAutomorphyFactor.toDiscs_apply, automorphyFactor_slash_sigma0Chart_apply,
     iterate_restrictedPDeriv_restrictedAffine]
+
+/-- **Restriction to a residue disc preserves the kernel of `∂ᵢˡ`** when no `σⱼ(π)` is a zero
+divisor: a function on the closed unit polydisc is killed by `∂ᵢˡ` exactly when its restriction
+to one disc, in the chart `z = s(a) + π w`, is killed by `∂ᵢˡ` in `wᵢ`. This is the case of the
+chart of `TauCeti.MvPowerSeries.iterate_restrictedPDeriv_restrictedAffine_eq_zero_iff`. Over a
+ring without additive torsion both conditions say that the function has degree less than `l` in
+the `i`-th coordinate (`TauCeti.MvPowerSeries.iterate_restrictedPDeriv_eq_zero_iff`). -/
+theorem iterate_restrictedPDeriv_automorphyFactor_toDiscs_eq_zero_iff
+    (hπ : ∀ j, σ j π ∈ nonZeroDivisors R) (i : Fin k) (l : ℕ)
+    (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) (a : O ⧸ Ideal.span {π}) :
+    (restrictedPDeriv i)^[l] ((κ.automorphyFactor (hI := hI) hσ hσI hr).toDiscs s f a) = 0 ↔
+      (restrictedPDeriv i)^[l] f = 0 := by
+  simpa only [RestrictedAutomorphyFactor.toDiscs_apply, automorphyFactor_slash_sigma0Chart_apply]
+    using iterate_restrictedPDeriv_restrictedAffine_eq_zero_iff _ _ _ _ hπ i l f
 
 end AnalyticWeight
 

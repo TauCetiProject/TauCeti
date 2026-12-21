@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.FDeriv.NormalQuotient
+public import TauCeti.Analysis.Calculus.FDeriv.Normal.Quotient
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Linearization
 
