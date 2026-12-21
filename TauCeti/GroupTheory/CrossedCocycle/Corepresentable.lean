@@ -78,12 +78,20 @@ def relationRight : d.pt ⟶ c.pt :=
   Cofan.IsColimit.desc hd fun g ↦ e.homEquiv.symm
     (id (α := P.obj c.pt) (e.homEquiv (c.inj g.1)) * φ c.pt g.1 (e.homEquiv (c.inj g.2)))
 
+/-- The `(γ, δ)`-th injection followed by `relationRight` is the morphism that classifies the
+product of the point at `γ` with the action of `γ` on the point at `δ`. -/
+@[reassoc (attr := simp)]
+theorem inj_relationRight (γ δ : Γ) :
+    d.inj (γ, δ) ≫ relationRight P φ e c d hd = e.homEquiv.symm
+      (id (α := P.obj c.pt) (e.homEquiv (c.inj γ)) * φ c.pt γ (e.homEquiv (c.inj δ))) :=
+  Cofan.IsColimit.fac hd _ _
+
 /-- The `(γ, δ)`-th injection followed by `relationRight` classifies the product of the point at
 `γ` with the action of `γ` on the point at `δ`. -/
 theorem homEquiv_inj_relationRight (γ δ : Γ) :
     e.homEquiv (d.inj (γ, δ) ≫ relationRight P φ e c d hd) =
       id (α := P.obj c.pt) (e.homEquiv (c.inj γ)) * φ c.pt γ (e.homEquiv (c.inj δ)) := by
-  rw [relationRight, Cofan.IsColimit.fac, Equiv.apply_symm_apply]
+  rw [inj_relationRight, Equiv.apply_symm_apply]
 
 /-- The left side `x ↦ (x (γ * δ))` of the cocycle identity, as a natural transformation between
 functors of tuples of points. -/
@@ -176,6 +184,19 @@ theorem inj_π_comp_corepresentableByCofork_homEquiv_symm {B : C} (z : CrossedCo
 point of the cofork classifies. -/
 def universalCocycle : CrossedCocycle (φ κ.pt) :=
   (corepresentableByCofork P φ hφ e c d hd hc hκ).homEquiv (𝟙 κ.pt)
+
+/-- The identity classifies the universal crossed cocycle. -/
+theorem corepresentableByCofork_homEquiv_id :
+    (corepresentableByCofork P φ hφ e c d hd hc hκ).homEquiv (𝟙 κ.pt) =
+      universalCocycle P φ hφ e c d hd hc hκ :=
+  (rfl)
+
+/-- The morphism that classifies the universal crossed cocycle is the identity. -/
+@[simp]
+theorem corepresentableByCofork_homEquiv_symm_universalCocycle :
+    (corepresentableByCofork P φ hφ e c d hd hc hκ).homEquiv.symm
+      (universalCocycle P φ hφ e c d hd hc hκ) = 𝟙 κ.pt :=
+  Equiv.symm_apply_apply _ _
 
 /-- The universal crossed cocycle takes at `γ` the point classified by the `γ`-th injection
 followed by the cofork map. -/
