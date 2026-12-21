@@ -289,21 +289,16 @@ theorem exists_sum_one_eq_iff_mulVec_single (g : symplecticGroup (n ⊕ m) R) :
   set e := Equiv.sumSumSumComm n m n m
   constructor
   · rintro ⟨h, rfl⟩ z
+    have hne (w : n ⊕ n) :
+        Sum.map Sum.inl Sum.inl w ≠ (Sum.map Sum.inr Sum.inr z : (n ⊕ m) ⊕ (n ⊕ m)) := by
+      cases w <;> cases z <;> simp
     ext x
     rw [← e.symm_apply_apply x]
     rcases e x with y | y
-    · have hzero : (fun w : n ⊕ n ↦
-          (Pi.single (Sum.map Sum.inr Sum.inr z) (1 : R) : (n ⊕ m) ⊕ (n ⊕ m) → R)
-            (Sum.map Sum.inl Sum.inl w)) = 0 := by
-        ext w
-        rw [← Equiv.sumSumSumComm_apply_inl n n m m, ← Equiv.sumSumSumComm_apply_inr n n m m]
-        simp [-Equiv.sumSumSumComm_apply, (Equiv.sumSumSumComm n n m m).injective.eq_iff]
-      rw [Equiv.sumSumSumComm_symm, Equiv.sumSumSumComm_apply_inl, coe_sum,
-        symplecticSum_mulVec_sumMap_inl, hzero, mulVec_zero, Pi.zero_apply,
-        ← Equiv.sumSumSumComm_apply_inl n n m m, ← Equiv.sumSumSumComm_apply_inr n n m m,
-        Pi.single_eq_of_ne ((Equiv.sumSumSumComm n n m m).injective.ne Sum.inl_ne_inr)]
-    · rw [Equiv.sumSumSumComm_symm, Equiv.sumSumSumComm_apply_inr, coe_sum,
-        symplecticSum_mulVec_sumMap_inr, Submonoid.coe_one, one_mulVec]
+    · rw [Equiv.sumSumSumComm_symm, Equiv.sumSumSumComm_apply_inl]
+      simp [hne, ← Pi.zero_def]
+    · rw [Equiv.sumSumSumComm_symm, Equiv.sumSumSumComm_apply_inr]
+      simp
   · intro hfix
     set G := (g : Matrix ((n ⊕ m) ⊕ (n ⊕ m)) ((n ⊕ m) ⊕ (n ⊕ m)) R)
     have hcol (x : (n ⊕ m) ⊕ (n ⊕ m)) (z : m ⊕ m) :
