@@ -30,7 +30,8 @@ variable {X : Type*} [Fintype X] [DecidableEq X] {d : ℕ}
 
 /-- Every clique `C` of class `i` satisfies `(|C| - 1)(-P_ji) ≤ v_i`. For `P_ji < 0` this gives
 the size bound `|C| ≤ 1 - v_i / P_ji`. -/
-theorem card_sub_one_mul_neg_eigenmatrix_apply_le_valency {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+theorem card_sub_one_mul_neg_eigenmatrix_apply_le_valency {rel : X → X → Fin (d + 1)}
+    (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E) {i j : Fin (d + 1)}
     {C : Finset X} (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → rel x y = i) :
     ((#C : ℝ) - 1) * -eigenmatrix rel E j i ≤ valency rel i := by

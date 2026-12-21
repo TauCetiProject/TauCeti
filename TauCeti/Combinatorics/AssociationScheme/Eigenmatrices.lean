@@ -130,7 +130,7 @@ theorem adjMat_mul_eq_eigenmatrix_smul {rel : X → X → Fin (d + 1)} (h : IsAs
   rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE j).1, Finset.sum_mul]
   simp [hE.complete.toOrthogonalIdempotents.mul_eq]
 
-/-- Every eigenvalue `P_ij` of the class adjacency matrix `A_j` has absolute value at most its valency. -/
+/-- The absolute value of each eigenvalue `P_ij` is at most the valency of `A_j`. -/
 theorem abs_eigenmatrix_apply_le_valency {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (i j : Fin (d + 1)) : |eigenmatrix rel E i j| ≤ valency rel j := by
