@@ -216,8 +216,7 @@ theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity
   refine congrArg _ (congrArg _ (congrArg _ (funext fun a ↦ ?_)))
   by_cases ha : ∑ j, a j • B j ∈ C
   · -- The level `μ⁻¹(c)` of the proper map `μ` is compact, so the reduced space has finite volume.
-    have : CompactSpace (P (∑ j, a j • B j)) :=
-      hμp.compactSpace_of_isInducing_of_range_eq (hi _ ha).isEmbedding.isInducing (hiμ _ ha)
+    have := hμp.compactSpace_of_isInducing_of_range_eq (hi _ ha).isEmbedding.isInducing (hiμ _ ha)
     rw [indicator_of_mem ha, indicator_of_mem (show a ∈ {a | ∑ j, a j • B j ∈ C} from ha),
       ← ofReal_measureReal isCompact_univ.measure_lt_top.ne]
     -- Write the value as `T d`; the coordinates of `d` in the basis `R` are the `aᵢ`.
