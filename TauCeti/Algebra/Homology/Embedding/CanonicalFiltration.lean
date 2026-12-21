@@ -38,7 +38,8 @@ noncomputable section
 
 section Filtration
 
-variable {C : Type*} [Category* C] [Abelian C] (K : CochainComplex C ℤ)
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasZeroObject C]
+  (K : CochainComplex C ℤ) [∀ i, K.HasHomology i]
 
 /-- The canonical filtration, indexed so that the stage at `q` is `τ<q K`. -/
 def canonicalFiltration (q : ℤ) : Subobject K :=
@@ -69,7 +70,7 @@ lemma canonicalFiltration_eq_bot (q : ℤ) [K.IsStrictlyGE q] :
   · exact (K.isZero_of_isStrictlyGE q i hi).eq_of_tgt _ _
   · exact ((K.truncLE (q - 1)).isZero_of_isStrictlyLE (q - 1) i).eq_of_src _ _
 
-variable {K} {L : CochainComplex C ℤ}
+variable {K} {L : CochainComplex C ℤ} [∀ i, L.HasHomology i]
 
 /-- Any morphism of complexes gives a morphism of the canonical filtrations. -/
 lemma canonicalFiltration_factors (f : K ⟶ L) (q : ℤ) :
