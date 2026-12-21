@@ -326,7 +326,7 @@ only finitely many distinct ambient component sets. -/
 theorem _root_.TauCeti.finite_connectedComponents_iff_finite_image_connectedComponentIn
     {s : Set X} : Finite (ConnectedComponents s) ↔ (connectedComponentIn s '' s).Finite := by
   rw [← finite_range_iff (carrierIn_injective (s := s)),
-    ← (surjective_coe (α := s)).range_comp carrierIn, image_eq_range]
+    ← (surjective_coe (X := s)).range_comp carrierIn, image_eq_range]
   simp [Function.comp_def]
 
 /-- A clopen subset is saturated for the connected-components equivalence relation: pulling its

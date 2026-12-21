@@ -58,6 +58,20 @@ namespace IsReflectionSequence
 variable {D E : Type u} [DivisionRing D] [DivisionRing E]
     {F : FGModuleCat.{u} D ⥤ FGModuleCat.{u} E} [F.Additive] {l : List ℕ}
 
+/-- A nonempty initial segment of an adjoint sequence is an adjoint sequence. -/
+theorem take (h : IsReflectionSequence F l) {i : ℕ} (hi : 0 < i) :
+    IsReflectionSequence F (l.take i) := by
+  induction h generalizing i with
+  | single rank =>
+    cases i with
+    | zero => contradiction
+    | succ i => simpa using IsReflectionSequence.single rank
+  | cons rank adj _ ih =>
+    match i with
+    | 0 => contradiction
+    | 1 => exact .single rank
+    | i + 2 => exact .cons rank adj (ih (Nat.succ_pos i))
+
 /-- An indecomposable that would acquire a negative coordinate reaches the sink
 simple at a proper prefix. -/
 theorem mem_branchSystem_of_not_nonneg (h : IsReflectionSequence F l)

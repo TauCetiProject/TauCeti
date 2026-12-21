@@ -190,8 +190,8 @@ open TauCeti
 /-- The Cramér–von Mises statistic is a measurable function of the sample. -/
 theorem measurable_cvmStatistic (P : Measure ℝ) [SFinite P] :
     Measurable (cvmStatistic P : (κ → ℝ) → ℝ) := by
-  have h : Measurable fun z : (κ → ℝ) × ℝ ↦ (empiricalCdf z.1 z.2 - cdf P z.2) ^ 2 :=
-    (measurable_uncurry_empiricalCdf.sub ((cdf P).mono.measurable.comp measurable_snd)).pow_const 2
+  have h := (measurable_uncurry_empiricalCdf_sub_cdf (κ := κ) P).pow_const 2
+  simp only [Function.uncurry_def, Pi.sub_apply] at h
   exact measurable_const.mul (h.stronglyMeasurable.integral_prod_right' (ν := P)).measurable
 
 /-- For a probability law `P` with continuous distribution function, the Cramér–von Mises

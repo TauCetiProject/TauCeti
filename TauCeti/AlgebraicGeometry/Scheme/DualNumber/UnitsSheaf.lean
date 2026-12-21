@@ -21,6 +21,8 @@ import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.Algebra.Group.Subgroup.Prod
 import TauCeti.CategoryTheory.Sites.TopologicalBasis
 
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+
 /-!
 # Pushforward of units on a trivial first-order thickening
 
@@ -131,25 +133,21 @@ private theorem dualNumberSectionUnitsAddEquiv_apply (U : X.Opens) (hU : IsAffin
         (dualNumberSectionUnitsMulEquiv H hU.isCompact hU.isQuasiSeparated v.toMul).2.toAdd) := by
   simp [dualNumberSectionUnitsAddEquiv, AddEquiv.prodCongr]
 
-private abbrev affineOpen (X : Scheme.{u}) : X.affineOpens → X.Opens := Subtype.val
-
-private theorem affineOpen_isBasis (X : Scheme.{u}) : Opens.IsBasis (Set.range (affineOpen X)) := by
-  rw [Subtype.range_coe]
-  exact X.isBasis_affineOpens
-
 private abbrev thickeningUnits (g : Y ⟶ X) :=
   (TopCat.Sheaf.pushforward AddCommGrpCat g.base).obj
     ((Sheaf.additiveUnitsFunctor (Opens.grothendieckTopology Y)).obj Y.sheaf)
 
 private def affineUnitsPresheafIso :
-    (inducedFunctor (affineOpen X)).op ⋙ (thickeningUnits g).obj ≅
-      (inducedFunctor (affineOpen X)).op ⋙ X.unitsAndAdditiveStructurePresheaf :=
+    (inducedFunctor (Subtype.val : X.affineOpens → X.Opens)).op ⋙ (thickeningUnits g).obj ≅
+      (inducedFunctor (Subtype.val : X.affineOpens → X.Opens)).op ⋙
+        X.unitsAndAdditiveStructurePresheaf :=
   NatIso.ofComponents (fun U ↦
     ((dualNumberSectionUnitsAddEquiv H U.unop.val U.unop.property).trans
       (X.unitsAndAdditiveStructurePresheafObjAddEquiv (op U.unop.val)).symm).toAddCommGrpIso)
     (fun {U V} i ↦ by
       ext v
-      let j : V.unop.val ⟶ U.unop.val := (inducedFunctor (affineOpen X)).map i.unop
+      let j : V.unop.val ⟶ U.unop.val :=
+        (inducedFunctor (Subtype.val : X.affineOpens → X.Opens)).map i.unop
       have hU : IsAffineOpen U.unop.val := U.unop.property
       have hV : IsAffineOpen V.unop.val := V.unop.property
       let a : Additive (Γ(Y, g ⁻¹ᵁ U.unop.val))ˣ := v
@@ -294,7 +292,7 @@ theorem dualNumberUnitsSheafReduction_app
         v.toMul) := by
   let ψ := Functor.whiskerRight (i.sectionRestriction hi) CommRingCat.additiveUnits
   have he : (dualNumberUnitsSheafReduction H).hom = ψ := by
-    apply TopCat.Sheaf.hom_ext _ (X.regularUnitSheaf) (affineOpen_isBasis X)
+    apply TopCat.Sheaf.hom_ext _ (X.regularUnitSheaf) X.isBasis_range_affineOpens
     intro V
     ext a
     have hV : IsAffineOpen V.val := V.property

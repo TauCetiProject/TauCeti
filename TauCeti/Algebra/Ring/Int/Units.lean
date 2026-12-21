@@ -32,6 +32,7 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 
 ## Main results
 
+* `Int.not_isUnit_iff_one_lt_natAbs` detects nonunit Smith entries by their absolute values.
 * `Int.units_eq_iff_mul_eq_one`: `u = v ↔ u * v = 1` for signs `u v : ℤˣ`.
 * `Int.units_ne_iff_mul_eq_neg_one`: `u ≠ v ↔ u * v = -1` for signs `u v : ℤˣ`.
 * `Int.units_eq_one_iff_eq_one_iff_eq`: `(u = 1 ↔ v = 1) ↔ u = v` for signs `u v : ℤˣ`.
@@ -84,6 +85,14 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 -/
 
 public section
+
+/-- A nonzero integer is a nonunit exactly when its absolute value exceeds one. -/
+theorem Int.not_isUnit_iff_one_lt_natAbs {a : ℤ} (ha : a ≠ 0) :
+    ¬ IsUnit a ↔ 1 < a.natAbs := by
+  rw [Int.isUnit_iff_natAbs_eq]
+  have := Int.natAbs_pos.mpr ha
+  omega
+
 
 namespace Int
 

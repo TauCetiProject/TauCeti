@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
+public import Mathlib.Algebra.Homology.DerivedCategory.Plus
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
@@ -33,6 +34,15 @@ complexes with homology concentrated in degrees `≤ n` (or `≥ n`) to such com
 moreover faithful, so that it reflects zero objects, the converse holds as well
 (`CategoryTheory.Functor.isLE_mapDerivedCategory_obj_iff`,
 `CategoryTheory.Functor.isGE_mapDerivedCategory_obj_iff`).
+
+The induced functor restricts to the bounded below derived categories because it is
+`t`-exact (`CategoryTheory.Functor.mapDerivedCategoryPlus`). Its inclusion into the original
+derived category commutes with the original derived functor, and it is induced by the map of
+the bounded below homotopy categories after localization.
+
+The bounded below construction is adapted from Paul-Lez/HodgeConjecture, PR 184, commit
+8e2c6e031559b77a70734c30de60f6df95fc7eba,
+`HodgeConjecture/Mathlib/Algebra/Homology/DerivedCategory/ExactFunctorPlus.lean`.
 -/
 
 public section
@@ -98,6 +108,81 @@ instance tExact_mapDerivedCategory : F.mapDerivedCategory.TExact TStructure.t TS
     F.isZero_homologyFunctor_obj_mapDerivedCategory_obj (K.isZero_of_isLE 0 _ hi)
   leftTExact := .mk _ _ _ fun K _ ↦ (isGE_iff _ _).2 fun _ hi ↦
     F.isZero_homologyFunctor_obj_mapDerivedCategory_obj (K.isZero_of_isGE 0 _ hi)
+
+/-- An exact functor induces a functor between bounded below derived categories. -/
+noncomputable abbrev mapDerivedCategoryPlus : DerivedCategory.Plus C₁ ⥤ DerivedCategory.Plus C₂ :=
+  (DerivedCategory.TStructure.t (C := C₂)).plus.lift
+    (DerivedCategory.Plus.ι ⋙ F.mapDerivedCategory) (by
+      intro K
+      obtain ⟨n, hK⟩ := K.property
+      have : (DerivedCategory.Plus.ι.obj K).IsGE n := hK
+      exact ⟨n, F.mapDerivedCategory.isGE_obj DerivedCategory.TStructure.t
+        DerivedCategory.TStructure.t _ n⟩)
+
+/-- After inclusion, the bounded below functor agrees with the original derived functor. -/
+noncomputable def mapDerivedCategoryPlusCompι :
+    F.mapDerivedCategoryPlus ⋙ DerivedCategory.Plus.ι ≅
+      DerivedCategory.Plus.ι ⋙ F.mapDerivedCategory :=
+  (DerivedCategory.TStructure.t (C := C₂)).plus.liftCompιIso _ _
+
+/-- The inclusion comparison has identity forward components. -/
+@[simp]
+lemma mapDerivedCategoryPlusCompι_hom_app (K : DerivedCategory.Plus C₁) :
+    F.mapDerivedCategoryPlusCompι.hom.app K = 𝟙 _ := by
+  simp [mapDerivedCategoryPlusCompι, ObjectProperty.liftCompιIso]
+
+/-- The inclusion comparison has identity inverse components. -/
+@[simp]
+lemma mapDerivedCategoryPlusCompι_inv_app (K : DerivedCategory.Plus C₁) :
+    F.mapDerivedCategoryPlusCompι.inv.app K = 𝟙 _ := by
+  simp [mapDerivedCategoryPlusCompι, ObjectProperty.liftCompιIso]
+
+/-- The functor induced by an exact functor on bounded below derived categories
+agrees with the map of bounded below homotopy categories after localization. -/
+noncomputable def mapDerivedCategoryPlusFactorsh :
+    DerivedCategory.Plus.Qh ⋙ F.mapDerivedCategoryPlus ≅
+      F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh :=
+  -- liftCompιIso, QhCompιIsoιCompQh and mapHomotopyCategoryPlusCompι are Iso.refl _,
+  -- so the whiskered comparison has the required type definitionally.
+  ((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).preimageIso
+    (isoWhiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh)
+
+/-- Inclusion sends the localization comparison to its unbounded counterpart. -/
+lemma whiskerRight_mapDerivedCategoryPlusFactorsh_hom :
+    whiskerRight F.mapDerivedCategoryPlusFactorsh.hom DerivedCategory.Plus.ι =
+      whiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh.hom := by
+  unfold mapDerivedCategoryPlusFactorsh
+  rw [← Functor.whiskeringRight_obj_map, Functor.FullyFaithful.preimageIso,
+    Functor.FullyFaithful.map_preimage]
+  rfl
+
+/-- Inclusion sends the inverse localization comparison to its unbounded counterpart. -/
+lemma whiskerRight_mapDerivedCategoryPlusFactorsh_inv :
+    whiskerRight F.mapDerivedCategoryPlusFactorsh.inv DerivedCategory.Plus.ι =
+      whiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh.inv := by
+  unfold mapDerivedCategoryPlusFactorsh
+  rw [← Functor.whiskeringRight_obj_map, Functor.FullyFaithful.preimageIso,
+    Functor.FullyFaithful.map_preimage]
+  rfl
+
+/-- The underlying hom component is the unbounded localization comparison. -/
+@[simp]
+lemma mapDerivedCategoryPlusFactorsh_hom_app_hom (K : HomotopyCategory.Plus C₁) :
+    (F.mapDerivedCategoryPlusFactorsh.hom.app K).hom =
+      F.mapDerivedCategoryFactorsh.hom.app ((HomotopyCategory.Plus.ι C₁).obj K) :=
+  NatTrans.congr_app F.whiskerRight_mapDerivedCategoryPlusFactorsh_hom K
+
+/-- The underlying inverse component is the inverse unbounded localization comparison. -/
+@[simp]
+lemma mapDerivedCategoryPlusFactorsh_inv_app_hom (K : HomotopyCategory.Plus C₁) :
+    (F.mapDerivedCategoryPlusFactorsh.inv.app K).hom =
+      F.mapDerivedCategoryFactorsh.inv.app ((HomotopyCategory.Plus.ι C₁).obj K) :=
+  NatTrans.congr_app F.whiskerRight_mapDerivedCategoryPlusFactorsh_inv K
+
+/-- An exact functor induces an additive functor on bounded below derived categories. -/
+instance : F.mapDerivedCategoryPlus.Additive := by
+  unfold mapDerivedCategoryPlus
+  infer_instance
 
 /-- The homology of `F.mapDerivedCategory.obj K` vanishes exactly where that of `K` does, for a
 faithful exact functor `F`. -/

@@ -214,22 +214,11 @@ theorem laplacian_convolution_apply_eq_integral_of_integral_laplacian_smul_eq [�
     {ρ : E → ℝ} (hρ : ContDiff ℝ ∞ ρ) (hρc : HasCompactSupport ρ) {y : E}
     (hy : ∀ t ∈ tsupport ρ, y - t ∈ Ω) :
     Δ (ρ ⋆[lsmul ℝ ℝ, μ] u) y = ∫ t, ρ (y - t) ∂ν := by
-  -- The reflected translate `y - tsupport ρ` has a compact neighbourhood `K` in `Ω`.
-  have hK₀ : IsCompact ((y - ·) '' tsupport ρ) :=
-    hρc.isCompact.image (continuous_const.sub continuous_id)
-  obtain ⟨δ, hδ, hδΩ⟩ := hK₀.exists_cthickening_subset_open Ω.isOpen
-    (Set.image_subset_iff.2 hy)
+  -- Cutting `u` off outside a compact neighbourhood `K` of `y - tsupport ρ` in `Ω` changes
+  -- `ρ ⋆ u` nowhere near `y`.
+  obtain ⟨δ, hw, heq⟩ :=
+    hρc.exists_convolution_eventuallyEq_indicator_cthickening (lsmul ℝ ℝ) Ω.isOpen hu hy
   set K := cthickening δ ((y - ·) '' tsupport ρ)
-  have hK : IsCompact K := hK₀.cthickening
-  -- Cutting `u` off outside `K` changes `ρ ⋆ u` nowhere near `y`.
-  have hw : LocallyIntegrable (K.indicator u) μ :=
-    ((integrable_indicator_iff hK.measurableSet).2
-      (hu.integrableOn_compact_subset hδΩ hK)).locallyIntegrable
-  have heq : ρ ⋆[lsmul ℝ ℝ, μ] u =ᶠ[𝓝 y] ρ ⋆[lsmul ℝ ℝ, μ] K.indicator u := by
-    filter_upwards [ball_mem_nhds y hδ] with z hz
-    exact (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦
-      mem_cthickening_of_dist_le (z - t) (y - t) δ ((y - ·) '' tsupport ρ)
-        ⟨t, subset_tsupport _ ht, rfl⟩ (by rw [dist_sub_right]; exact (mem_ball.1 hz).le)).symm
   rw [(laplacian_congr_nhds heq).self_of_nhds, ← convolution_flip,
     hρc.laplacian_convolution_right _ hw (hρ.of_le (by simp)), convolution_def]
   have h := huν (reflectTranslateTestFunction ρ y hρ hρc hy)

@@ -306,7 +306,7 @@ private theorem exists_forall_exists_ae_eq_and_holderOnWith
   obtain ⟨α₀, hα₀, hreg⟩ := hΩ.exists_ae_eq_and_holderOnWith_add_divergence
     (mu := volume) hb (lam := lam) (Lam := Lam)
   refine ⟨α₀, hα₀, fun {α} hα hαα₀ hαr hαq => ?_⟩
-  obtain ⟨C, -, hreg⟩ := hreg hr (by rwa [hcard]) hq (by rwa [hcard]) hα hαα₀ (by rwa [hcard])
+  obtain ⟨C, -, hreg⟩ := hreg hr.le (by rwa [hcard]) hq (by rwa [hcard]) hα hαα₀ (by rwa [hcard])
     (by rwa [hcard])
   refine ⟨_, fun w hw =>
     hreg (UniformlyEllipticOn.apply_of_forall hA w)
@@ -905,7 +905,7 @@ private theorem exists_forall_holderWith_of_ae_eq_value
   -- Any exponent below `α₀` and the two Morrey gains will do.
   obtain ⟨α, hα, hαα₀, hαr, hαq⟩ := exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀
     (Nat.cast_nonneg (Fintype.card (Fin (n + 1)))) (by rwa [hcard]) (by rwa [hcard])
-  obtain ⟨C, hC, hreg⟩ := hreg hr (by rwa [hcard]) hq (by rwa [hcard]) hα hαα₀ hαr hαq
+  obtain ⟨C, hC, hreg⟩ := hreg hr.le (by rwa [hcard]) hq (by rwa [hcard]) hα hαα₀ hαr hαq
   refine ⟨α, C, hα, hC, fun {A f F u g G M K₀ K₁ v} hA hAm hAc hf hF hfM hFM hug hu hgG hG hG0
     hv => ?_⟩
   obtain ⟨h, huh, hh⟩ := hreg hA hAm hAc hf hF hug hu hgG hG hG0

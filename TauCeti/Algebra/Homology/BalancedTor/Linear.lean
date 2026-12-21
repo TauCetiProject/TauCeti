@@ -23,6 +23,10 @@ comparison in the left module identifies `Tor_n^A(M, N)` with the `R`-linear
 This is the `R`-linear counterpart of `TauCeti.balancedTorForgetIsoOfFunctorForgetIso`, which
 compares the underlying abelian groups with `ModCat.tor`.
 
+For `C = SingleObj Aᵐᵒᵖ`, with `F` and `V` the equivalences `moduleCatMulOppositeEquivModCatOp A`
+and `moduleCatEquivModCat A`, this identifies `Tor_n^A` with `ModCat.linearTor R n`
+(`TauCeti.balancedTorLinearIso`), refining `TauCeti.balancedTorForgetIso`.
+
 ## References
 
 * C. A. Weibel, *An Introduction to Homological Algebra*, Theorem 2.7.2, p. 58, where
@@ -125,5 +129,36 @@ theorem balancedTorLinearIsoOfFunctorLinearIso_hom_app
         Functor.whiskerLeft V (eqToHom (ModCat.linearTor_obj R n (F.obj M)).symm) :=
   (Category.assoc _ _ _).trans (congrArg (· ≫ _)
     (NatIso.leftDerived_hom (G := V ⋙ (ModCat.linearTensor R).obj (F.obj M)) (e.app M) n))
+
+open scoped ModCat ModuleCat.Algebra in
+variable (R A) in
+/-- **`Tor` over a ring as `R`-linear `Tor` over its one-object category.** The `R`-modules
+`Tor_n^A(M, N)` are the `R`-modules `ModCat.linearTor R n` over the `R`-linear category
+`SingleObj Aᵐᵒᵖ` of the corresponding modules, naturally in both modules. This refines
+`balancedTorForgetIso`, which compares the underlying abelian groups with `ModCat.tor`. -/
+def balancedTorLinearIso (n : ℕ) :
+    BalancedTor R A n ≅ (moduleCatMulOppositeEquivModCatOp.{v} A).functor ⋙
+      ModCat.linearTor (C := SingleObj Aᵐᵒᵖ) R n ⋙
+        (Functor.whiskeringLeft _ _ _).obj (moduleCatEquivModCat.{v} A).functor :=
+  balancedTorLinearIsoOfFunctorLinearIso R A (BalancedTensorProduct.functorLinearIso R A) n
+
+open scoped ModCat ModuleCat.Algebra in
+/-- The component of `balancedTorLinearIso` at a right module `M` is the left derived functor of
+the component of `BalancedTensorProduct.functorLinearIso` at `M`, followed by
+`leftDerivedPrecompIso` for the equivalence `moduleCatEquivModCat`. -/
+@[simp]
+theorem balancedTorLinearIso_hom_app (n : ℕ) (M : ModuleCat.{v} Aᵐᵒᵖ) :
+    (balancedTorLinearIso R A n).hom.app M =
+      NatTrans.leftDerived
+          (G := (moduleCatEquivModCat.{v} A).functor ⋙ (ModCat.linearTensor R).obj
+            ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M))
+          ((BalancedTensorProduct.functorLinearIso R A).hom.app M) n ≫
+        (Functor.leftDerivedPrecompIso (moduleCatEquivModCat.{v} A).functor
+          (Iso.refl ((moduleCatEquivModCat.{v} A).functor ⋙ (ModCat.linearTensor R).obj
+            ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M))) n).inv ≫
+        Functor.whiskerLeft (moduleCatEquivModCat.{v} A).functor
+          (eqToHom (ModCat.linearTor_obj (C := SingleObj Aᵐᵒᵖ) R n
+            ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M)).symm) :=
+  balancedTorLinearIsoOfFunctorLinearIso_hom_app _ n M
 
 end TauCeti

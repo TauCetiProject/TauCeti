@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
+public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Submanifold
 public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Evaluation
-import TauCeti.Geometry.Manifold.AnalyticSubmanifold.Transport
+public import TauCeti.LinearAlgebra.Quotient.Prod
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
@@ -66,6 +67,17 @@ tangent space of `H` as a submanifold. These are the transversality and dimensio
 count of lines through two points meeting a hyperplane, read on the compact incidence manifold
 rather than on its open stratum.
 
+* **The sign.** For every complex manifold structure of complex dimension `2 n + 3` whose
+  inclusion is a `C^r` embedding, `r ≠ 0`, for instance the fixed atlas of the incidence
+  correspondence (`TauCeti.ComplexProjectiveSpace.instChartedSpacePointedLineIncidence`), the
+  derivative of the evaluation at the marked line followed by the projection onto the normal space
+  `(T_h ℙⁿ⁺¹ ⧸ T_h H) × T_p ℙⁿ⁺¹ × T_q ℙⁿ⁺¹` of `H × {p} × {q}` is an isomorphism
+  (`TauCeti.ComplexProjectiveSpace.pointedLineEvalNormalEquiv`). It is complex-linear, so it
+  carries the complex orientation of the manifold at the marked line to the product of the
+  complex orientations of the three normal factors
+  (`LinearEquiv.map_complexOrientation_eq_prod_prod`): the intersection point counts with sign
+  `+1`.
+
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.contMDiffOn_markedLinePoint`: the point of a three-pointed line
@@ -77,10 +89,10 @@ rather than on its open stratum.
   `TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineEval_eq_bot`: the evaluation meets
   `H × {p} × {q}` transversally, and for a structure of complex dimension `2 n + 3` in a point of
   dimension zero.
-* `exists_isSmoothEmbedding_and_range_mfderiv_pointedLineEval_sup_eq_top_and_comap_eq_bot`, in
-  the namespace `TauCeti.ComplexProjectiveSpace`: the incidence correspondence has a complex
-  manifold structure of dimension `2 n + 3` with analytically embedded inclusion, and for it the
-  evaluation meets `H × {p} × {q}` transversally in a point of dimension zero.
+* `map_orientationAt_complexManifoldOrientation_pointedLineEvalNormalEquiv`, in the namespace
+  `TauCeti.ComplexProjectiveSpace`: for every embedded complex structure of complex dimension
+  `2 n + 3` on the incidence correspondence, such as its fixed atlas, the line through `p` and `q`
+  meets `H × {p} × {q}` with sign `+1`.
 
 ## References
 
@@ -323,39 +335,6 @@ theorem comap_mfderiv_pointedLineEval_eq_bot [FiniteDimensional ℂ E]
   rw [hzero Y hX, map_zero]
   exact Submodule.zero_mem _
 
-/-- **The compact incidence manifold and its transverse evaluation.** The pointed line incidence
-correspondence carries a complex manifold structure of dimension `2 n + 3` whose inclusion into
-`Gr(2, n + 2) × (CPⁿ⁺¹)³` is an analytic embedding, and for it the evaluation meets
-`H × {[v]} × {[w]}` transversally at the point of the line through `[v]` and `[w]` marked at its
-point on `H = ℙ(ker φ)`, in a point of dimension zero. -/
-theorem exists_isSmoothEmbedding_and_range_mfderiv_pointedLineEval_sup_eq_top_and_comap_eq_bot
-    (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0)
-    {v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ} (hv₀ : v₀ ≠ 0)
-    (h₀ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ v w) :
-    ∃ C : ChartedSpace (Fin (2 * n + 3) → ℂ) (pointedLineIncidence n (Fin 3)), letI := C
-      IsManifold 𝓘(ℂ, Fin (2 * n + 3) → ℂ) ω (pointedLineIncidence n (Fin 3)) ∧
-      IsSmoothEmbedding 𝓘(ℂ, Fin (2 * n + 3) → ℂ) ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
-        (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) ω
-        (Subtype.val : pointedLineIncidence n (Fin 3) → _) ∧
-      LinearMap.range (mfderiv 𝓘(ℂ, Fin (2 * n + 3) → ℂ) ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
-          ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineEval (n := n))
-          ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
-            markedLinePoint_mem_pointedLineIncidence _⟩).toLinearMap ⊔
-          ((LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap).prod
-            ⊥ = ⊤ ∧
-      (((LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap).prod
-          ⊥).comap (mfderiv 𝓘(ℂ, Fin (2 * n + 3) → ℂ) ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
-          ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineEval (n := n))
-          ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
-            markedLinePoint_mem_pointedLineIncidence _⟩).toLinearMap = ⊥ := by
-  have hsub := isMAnalyticSubmanifold_pointedLineIncidence (n := n) (L := Fin 3)
-    (ContinuousLinearEquiv.ofFinrankEq (F := Fin (finrank ℂ
-      ((Fin 2 → Fin (n + 2 - 2) → ℂ) × (Fin 3 → Fin (n + 1) → ℂ))) → ℂ) (by simp))
-  rw [Fintype.card_fin 3] at hsub
-  obtain ⟨C, hC, hemb⟩ := hsub.exists_isSmoothEmbedding
-  exact ⟨C, hC, hemb, range_mfderiv_pointedLineEval_sup_eq_top hemb (by simp) hvw hv hw hv₀ h₀,
-    comap_mfderiv_pointedLineEval_eq_bot (by simp) hemb (by simp) hvw hv hw hv₀ h₀⟩
-
 /-! ### Transversality to the embedded hyperplane -/
 
 variable {m : ℕ} {f : (Fin (m + 1) → ℂ) →ₗ[ℂ] Fin (n + 1 + 1) → ℂ} {x : ℙ ℂ (Fin (m + 1) → ℂ)}
@@ -410,5 +389,104 @@ theorem comap_mfderiv_pointedLineEval_range_mfderiv_map_eq_bot [FiniteDimensiona
           markedLinePoint_mem_pointedLineIncidence _⟩).toLinearMap = ⊥ := by
   rw [range_mfderiv_map_eq_map_mfderivMk_markedLine hvw hv hw hv₀ h₀ hf hfφ hx]
   exact comap_mfderiv_pointedLineEval_eq_bot hE hs hr hvw hv hw hv₀ h₀
+
+/-! ### The sign of the intersection point -/
+
+/-- **The normal derivative of the evaluation of the incidence manifold.** In the setting of
+`TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineEval_eq_bot`, for a manifold structure of
+complex dimension `2 n + 3` whose inclusion is a `C^r` embedding, `r ≠ 0`, at the point of the line
+through `[v]` and `[w]` marked at its point `h` on `H = ℙ(ker φ)`, the derivative of the evaluation
+followed by the projection onto the normal space `(T_h ℙⁿ⁺¹ ⧸ T_h H) × T_p ℙⁿ⁺¹ × T_q ℙⁿ⁺¹` of
+`H × {[v]} × {[w]}` is an isomorphism from the tangent space
+(`TauCeti.ComplexProjectiveSpace.pointedLineEvalNormalEquiv_apply`). Here `T_h H` is the image of
+`ker φ` under the derivative of the projection at a representative of `h`, as in
+`TauCeti.ComplexProjectiveSpace.range_mfderiv_pointedLineEval_sup_eq_top`. The fixed atlas
+`TauCeti.ComplexProjectiveSpace.instChartedSpacePointedLineIncidence` is one such structure, by
+`TauCeti.ComplexProjectiveSpace.isSmoothEmbedding_subtypeVal_pointedLineIncidence`. -/
+def pointedLineEvalNormalEquiv [FiniteDimensional ℂ E] (hE : finrank ℂ E = 2 * n + 3)
+    (hs : IsSmoothEmbedding I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+      (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
+      (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hr : r ≠ 0)
+    (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0)
+    {v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ} (hv₀ : v₀ ≠ 0)
+    (h₀ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ v w) :
+    E ≃ₗ[ℂ]
+      ((Fin (n + 1) → ℂ) ⧸
+        (LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap) ×
+        (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ) :=
+  -- The tangent spaces are their model spaces, so the derivative of the evaluation is read as a
+  -- linear map between the model spaces. The kernel is elaborated last (`by exact`), so that it is
+  -- stated on the model spaces too.
+  LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot
+    (ContinuousLinearMap.toLinearMap (R := ℂ) (S := ℂ) (M := E)
+      (M₂ := (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ))
+      (mfderiv I ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
+        ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineEval (n := n))
+        ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
+          markedLinePoint_mem_pointedLineIncidence _⟩)) _
+    (range_mfderiv_pointedLineEval_sup_eq_top hs hr hvw hv hw hv₀ h₀)
+    (by exact comap_mfderiv_pointedLineEval_eq_bot hE hs hr hvw hv hw hv₀ h₀)
+
+/-- The normal derivative of the evaluation sends a tangent vector `X` at the marked line to the
+class of the first component of the derivative of the evaluation along `X`, and to its other two
+components. -/
+@[simp]
+theorem pointedLineEvalNormalEquiv_apply [FiniteDimensional ℂ E] (hE : finrank ℂ E = 2 * n + 3)
+    (hs : IsSmoothEmbedding I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+      (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
+      (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hr : r ≠ 0)
+    (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0)
+    {v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ} (hv₀ : v₀ ≠ 0)
+    (h₀ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ v w) (X : E) :
+    pointedLineEvalNormalEquiv hE hs hr hvw hv hw hv₀ h₀ X =
+      (Submodule.Quotient.mk (mfderiv I
+        ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
+        (pointedLineEval (n := n))
+        ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
+          markedLinePoint_mem_pointedLineIncidence _⟩ X).1,
+        (mfderiv I
+        ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
+        (pointedLineEval (n := n))
+        ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
+          markedLinePoint_mem_pointedLineIncidence _⟩ X).2) := by
+  -- The tangent spaces of the derivative are its model spaces only up to unfolding, so the
+  -- computation rule is applied up to definitional unfolding.
+  exact LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot_apply _ _ _ _ X
+
+-- The tangent orientations are those of the underlying real manifold.
+open scoped TauCeti.ComplexManifold in
+/-- **In the incidence manifold, the line through two points meets `H × {p} × {q}` with sign
+`+1`.** For a complex manifold structure on the pointed line incidence correspondence, modelled on
+a boundaryless complex model `I` on `E` of complex dimension `2 n + 3`, whose inclusion is a `C^r`
+embedding, `r ≠ 0` (for instance the fixed atlas
+`TauCeti.ComplexProjectiveSpace.instChartedSpacePointedLineIncidence`, by
+`TauCeti.ComplexProjectiveSpace.isSmoothEmbedding_subtypeVal_pointedLineIncidence`), at the point
+of the line through `[v]` and `[w]` marked at its point on `H = ℙ(ker φ)`, the normal derivative of
+the evaluation carries the canonical orientation of the complex manifold to the ordered product of
+the canonical orientations of the three normal factors `T_h ℙⁿ⁺¹ ⧸ T_h H`, `T_p ℙⁿ⁺¹` and
+`T_q ℙⁿ⁺¹`, with no sign. -/
+theorem map_orientationAt_complexManifoldOrientation_pointedLineEvalNormalEquiv
+    [FiniteDimensional ℂ E] [I.Boundaryless] [IsManifold I 1 (pointedLineIncidence n (Fin 3))]
+    (hE : finrank ℂ E = 2 * n + 3)
+    (hs : IsSmoothEmbedding I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+      (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
+      (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hr : r ≠ 0)
+    (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0)
+    {v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ} (hv₀ : v₀ ≠ 0)
+    (h₀ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ v w) :
+    Orientation.map _ ((pointedLineEvalNormalEquiv hE hs hr hvw hv hw hv₀ h₀).restrictScalars ℝ)
+        ((I.complexManifoldOrientation (pointedLineIncidence n (Fin 3))).orientationAt
+          ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
+            markedLinePoint_mem_pointedLineIncidence _⟩) =
+      Orientation.reindex ℝ _
+        (finCongr (by rw [(pointedLineEvalNormalEquiv hE hs hr hvw hv hw hv₀ h₀).finrank_eq,
+          finrank_prod, finrank_prod]; ring))
+        ((complexOrientation _).prod
+          ((complexOrientation (Fin (n + 1) → ℂ)).prod (complexOrientation (Fin (n + 1) → ℂ))
+            finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
+          finrank_real_eq_two_mul_finrank_complex
+          (by rw [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
+  rw [I.orientationAt_complexManifoldOrientation_eq_complexOrientation]
+  exact (pointedLineEvalNormalEquiv hE hs hr hvw hv hw hv₀ h₀).map_complexOrientation_eq_prod_prod
 
 end TauCeti.ComplexProjectiveSpace

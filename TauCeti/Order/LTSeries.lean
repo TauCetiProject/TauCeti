@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Order.Cover
 public import Mathlib.Order.RelSeries
 
 /-!
@@ -22,6 +23,10 @@ terms of homological perturbation along a triangular perturbation, are computed.
 ## Main results
 
 * `RelSeries.eq_singleton_last`: a series of length zero is the singleton of its last element.
+* `RelSeries.take_apply`: evaluating `p.take i` at index `k` gives `p k`.
+* `RelSeries.drop_apply`: evaluating `p.drop i` at index `k` gives `p (i + k)`.
+* `RelSeries.apply_eq_of_eq`: equal series agree at every common index.
+* `RelSeries.finite_covBy`: instance: a finite preorder has finitely many saturated chains.
 * `LTSeries.sum_toList_eq_sum_cons`: the recursion for sums over the chains from `a` to `b`.
 -/
 
@@ -41,6 +46,45 @@ theorem eq_singleton_last (p : RelSeries r) (hp : p.length = 0) :
   have hlast := p.getLast_toList
   simp only [ha, List.getLast_singleton] at hlast
   rw [ha, RelSeries.toList_singleton, hlast]
+
+/-- Evaluating `p.take i` at index `k` gives the `k`-th entry of `p`. -/
+@[simp]
+theorem take_apply (p : RelSeries r) (i : Fin (p.length + 1))
+    (k : Fin ((p.take i).length + 1)) :
+    p.take i k = p ⟨k, by have := k.isLt; have := p.take_length i; omega⟩ :=
+  -- Unfolds Mathlib's `RelSeries.take` once; Mathlib has no evaluation lemma for `take`.
+  congrArg p (Fin.ext rfl)
+
+/-- Evaluating `p.drop i` at index `k` gives the `(i + k)`-th entry of `p`. -/
+@[simp]
+theorem drop_apply (p : RelSeries r) (i : Fin (p.length + 1))
+    (k : Fin ((p.drop i).length + 1)) :
+    p.drop i k = p ⟨(i : ℕ) + k, by have := k.isLt; have := p.drop_length i; omega⟩ := by
+  -- Unfolds Mathlib's `RelSeries.drop` once; Mathlib has no evaluation lemma for `drop`.
+  exact congrArg p (Fin.ext (by dsimp only [RelSeries.drop, Fin.val_cast]; omega))
+
+/-- Equal series agree at every common index. -/
+theorem apply_eq_of_eq {p q : RelSeries r} (h : p = q) {m : ℕ} (hp : m < p.length + 1)
+    (hq : m < q.length + 1) : p ⟨m, hp⟩ = q ⟨m, hq⟩ := by
+  subst h
+  rfl
+
+/-- A finite preorder has only finitely many saturated chains: forgetting that the steps
+are covers embeds them into the finite type `LTSeries α`. -/
+instance finite_covBy {α : Type*} [Preorder α] [Finite α] :
+    Finite (RelSeries {(a, b) : α × α | a ⋖ b}) := by
+  classical
+  have := Fintype.ofFinite α
+  exact Finite.of_injective (fun s : RelSeries {(a, b) : α × α | a ⋖ b} =>
+    (s.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries α)) fun s₁ s₂ h => by
+    have hlen : s₁.length = s₂.length := by
+      simpa using congrArg RelSeries.length h
+    refine RelSeries.ext hlen (funext fun k => ?_)
+    have h1 : (s₁.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries α) k =
+        (s₂.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries α)
+          (k.cast (congrArg (· + 1) hlen) : Fin (s₂.length + 1)) :=
+      apply_eq_of_eq h (by simp) (by simp [← hlen])
+    simpa using h1
 
 end RelSeries
 

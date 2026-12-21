@@ -178,19 +178,19 @@ theorem exists_topologicalClosure_closure_range_eq_top_of_bijective_explicitCoef
     X.exists_surjective_continuousMonoidHom_of_comparison Y φ hφ hN f hf hs hc hy hcard
   -- The composite `F → X.E → Y.E` is a continuous surjection carrying `of i` to a lift of `g i`.
   let π : freeProfiniteGroup ι →ₜ* Y.E :=
-    ψ.comp (Subgroup.quotientMkContinuousMonoidHom _)
+    ψ.comp (QuotientTopGroup.mk _)
   refine ⟨fun i ↦ π (of i), fun i ↦ ?_, ?_⟩
   -- Evaluate the local bundled composite π at the generator before rewriting.
   -- The projection computation lemma matches its application, which is hidden behind
   -- π and the composition's function coercions in the original goal.
   · change Y.toGroupExtension.rightHom
-        (ψ (Subgroup.quotientMkContinuousMonoidHom _ (of i))) = g i
-    rw [Subgroup.quotientMkContinuousMonoidHom_apply]
+        (ψ (QuotientTopGroup.mk _ (of i))) = g i
+    rw [QuotientTopGroup.mk_apply]
     refine (DFunLike.congr_fun hψ (QuotientGroup.mk (of i))).trans ?_
     rw [presentationProfiniteExtension_rightHom_mk, lift_of]
   · have hπ : Function.Surjective π := hψs.comp (fun q ↦ by
       obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-      exact ⟨x, Subgroup.quotientMkContinuousMonoidHom_apply _ x⟩)
+      exact ⟨x, QuotientTopGroup.mk_apply _ x⟩)
     have hF : (Subgroup.closure (Set.range (of : ι → freeProfiniteGroup ι))).topologicalClosure =
         ⊤ := SetLike.coe_injective <| Subgroup.topologicalClosure_coe.trans
           (dense_closure_range_of ι).closure_eq

@@ -14,6 +14,9 @@ public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.Algebra.Group.End
 -- Non-public: `TauCeti.natCard_GL_fin_two_of_card_eq_two` gives the order `6`, in one proof only.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+-- Non-public: matrices act faithfully on vectors, hence on nonzero vectors, in one proof only.
+import TauCeti.GroupTheory.GroupAction.SubMulAction
+import TauCeti.LinearAlgebra.Matrix.Action
 -- Non-public: `Nat.card_perm` counts the permutations of a finite type, in one proof only.
 import Mathlib.Data.Finite.Perm
 
@@ -21,7 +24,8 @@ import Mathlib.Data.Finite.Perm
 # `GL₂` over a field with two elements is the symmetric group on three letters
 
 A plane over a field `F` with two elements has exactly three nonzero vectors, and `GL (Fin 2) F`
-permutes them faithfully, by `TauCeti.faithfulSMulNonZeroSubMul`. The permutation representation
+permutes them faithfully, by `Matrix.instFaithfulSMul` and `Units.nonZeroSubMul.faithfulSMul`.
+The permutation representation
 is therefore an embedding into a group of order `3! = 6`, and it is an isomorphism because
 `TauCeti.natCard_GL_fin_two` gives `|GL₂(F)| = (2 - 1)² · 2 · 3 = 6` as well. Numbering the three
 vectors turns this into `GL₂(F) ≃* Equiv.Perm (Fin 3)`, that is `GL₂(𝔽₂) ≅ S₃`.
