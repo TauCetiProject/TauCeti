@@ -29,9 +29,11 @@ the product map, constructed in `TauCeti.RepresentationTheory.Tensor.Pi.TrivialF
 prepending pairing into the multiplication of `𝔽₂`
 (`TauCeti.smoothPiTensorProductTrivialF2Mul_hom_hom_consPairing`).
 
-This is the step of the double-coset formula for Evens' norm at which the restricted norm, already
-written as a class in the tensor product of the tensor-induced resolutions of the Mackey subgroups,
-becomes a cup product of norms from those subgroups.
+In the double-coset formula for Evens' norm, this turns the class of a tensor of diagonal tensors
+over the Mackey subgroups, pushed forward along a product of `𝔽₂`-valued maps, into a product of
+the pushed-forward diagonal (norm) classes of the factors. Identifying this product map with the
+Mackey comparison followed by the `𝔽₂` identification, and the factors with Evens' norms, is not
+done here.
 
 ## Main results
 
