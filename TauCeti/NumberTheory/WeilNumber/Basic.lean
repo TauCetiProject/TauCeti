@@ -65,6 +65,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   its weight is unique.
 * `TauCeti.IsWeilNumber.mul`, `TauCeti.IsWeilNumber.inv`, `TauCeti.IsWeilNumber.zpow`,
   `TauCeti.IsWeilNumber.multiset_prod`: weights add under products and are negated by inverses.
+* `TauCeti.isWeilNumber_ratCast_iff`: a rational number `r` is a Weil `q`-number of weight `n`
+  exactly when `1 < q` and `|r| = q ^ (n / 2)`.
 * `TauCeti.isWeilNumber_inv_iff`: `α⁻¹` is a Weil `q`-number of weight `n` if and only if `α` is
   one of weight `-n`.
 * `TauCeti.IsWeilNumber.conj_apply`: the complex conjugate of `σ α` is `q ^ n / σ α`.
@@ -76,6 +78,10 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   and `q` to `α ^ r` and `q ^ r`.
 * `TauCeti.norm_eq_sqrt_of_sq_sub_mul_add_eq_zero`: a complex root of `X² - t X + q` with `t`
   real and `t² ≤ 4 q` has absolute value `√q`.
+* `TauCeti.norm_eq_one_or_eq_of_sq_sub_mul_add_eq_zero`: for `0 ≤ q` and `|t| = q + 1`, every
+  complex root of `X² - t X + q` has modulus `1` or `q`.
+* `TauCeti.exists_sq_sub_mul_add_eq_zero_of_two_mul_sqrt_lt`: for `1 < q` and
+  `2 √q < |t| < q + 1`, the same quadratic has a real root `z` with `√q < |z| < q`.
 * `TauCeti.norm_eq_sqrt_of_im_add_div_eq_zero`: for `0 ≤ q` and `z ≠ 0`, if `z + q / z` is a real
   number in `[-2 √q, 2 √q]`, then `‖z‖ = √q`.
 * `TauCeti.im_eq_zero_and_abs_re_le_of_forall_norm_eq_sqrt`: conversely, if every complex root of
@@ -343,13 +349,18 @@ of weight `-n`. -/
 theorem isWeilNumber_inv_iff : IsWeilNumber q n α⁻¹ ↔ IsWeilNumber q (-n) α :=
   ⟨fun h ↦ by simpa only [inv_inv] using h.inv, fun h ↦ by simpa only [neg_neg] using h.inv⟩
 
+/-- A rational number `r` is a Weil `q`-number of weight `n` exactly when `1 < q` and
+`|r| = q ^ (n / 2)`: its only conjugate is `r` itself. -/
+theorem isWeilNumber_ratCast_iff {r : ℚ} :
+    IsWeilNumber q n (r : K) ↔ 1 < q ∧ |(r : ℝ)| = q ^ ((n : ℝ) / 2) := by
+  rw [← map_ratCast (algebraMap ℚ K), isWeilNumber_map_iff, isWeilNumber_iff_forall_norm_apply_eq]
+  refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h σ ↦ ?_⟩
+  · simpa using h (Rat.castHom ℂ)
+  · simpa using h
+
 /-- A rational number `q > 1` is a Weil `q`-number of weight `2`. -/
-theorem isWeilNumber_ratCast {q : ℚ} (hq : 1 < q) : IsWeilNumber (q : ℝ) 2 (q : K) := by
-  refine IsWeilNumber.of_aeval_eq_zero (P := X - C q) (by exact_mod_cast hq) (X_sub_C_ne_zero q)
-    (by simp) fun z hz ↦ ?_
-  rw [aroots_X_sub_C, Multiset.mem_singleton] at hz
-  rw [hz, eq_ratCast, Complex.norm_ratCast]
-  norm_num [(zero_lt_one.trans hq).le]
+theorem isWeilNumber_ratCast {q : ℚ} (hq : 1 < q) : IsWeilNumber (q : ℝ) 2 (q : K) :=
+  isWeilNumber_ratCast_iff.mpr ⟨by exact_mod_cast hq, by norm_num [(zero_lt_one.trans hq).le]⟩
 
 /-- If `q > 1` is rational, then `q ^ k` is a Weil `q`-number of weight `2 * k` for every integer
 `k`. -/
@@ -472,6 +483,36 @@ theorem norm_eq_sqrt_of_sq_sub_mul_add_eq_zero {z : ℂ} {t : ℝ} (ht : t ^ 2 �
       subst hx
       linear_combination -hre
   rw [Complex.norm_def, hnorm]
+
+/-- A complex root of `X² - t X + q` with `0 ≤ q` and `|t| = q + 1` has absolute value `1`
+or `q`. -/
+theorem norm_eq_one_or_eq_of_sq_sub_mul_add_eq_zero (hq : 0 ≤ q) {z : ℂ} {t : ℝ}
+    (ht : |t| = q + 1) (hz : z ^ 2 - t * z + q = 0) : ‖z‖ = 1 ∨ ‖z‖ = q := by
+  -- `X² ∓ (q + 1) X + q = (X ∓ 1) (X ∓ q)`
+  rcases eq_or_eq_neg_of_abs_eq ht with rfl | rfl
+  · have h : (z - 1) * (z - q) = 0 := by push_cast at hz ⊢; linear_combination hz
+    rcases mul_eq_zero.1 h with h | h <;> simp [sub_eq_zero.1 h, abs_of_nonneg hq]
+  · have h : (z + 1) * (z + q) = 0 := by push_cast at hz ⊢; linear_combination hz
+    rcases mul_eq_zero.1 h with h | h <;> simp [eq_neg_of_add_eq_zero_left h, abs_of_nonneg hq]
+
+/-- If `1 < q` and `2 √q < |t| < q + 1`, then `X² - t X + q` has a real root `z` with
+`√q < |z| < q`. -/
+theorem exists_sq_sub_mul_add_eq_zero_of_two_mul_sqrt_lt (hq : 1 < q) {t : ℝ}
+    (hlo : 2 * √q < |t|) (hhi : |t| < q + 1) :
+    ∃ z : ℝ, z ^ 2 - t * z + q = 0 ∧ √q < |z| ∧ |z| < q := by
+  have hq0 : 0 < q := zero_lt_one.trans hq
+  -- the larger root `(|t| + √(t² - 4 q)) / 2` of `X² - |t| X + q` lies in `(√q, q)`
+  obtain ⟨z, hz, hlo', hhi'⟩ : ∃ z : ℝ, z ^ 2 - |t| * z + q = 0 ∧ √q < z ∧ z < q := by
+    have hd := Real.sq_sqrt (by nlinarith [Real.sq_sqrt hq0.le, Real.sqrt_nonneg q] :
+      0 ≤ |t| ^ 2 - 4 * q)
+    have hlt : √(|t| ^ 2 - 4 * q) < 2 * q - |t| :=
+      (Real.sqrt_lt' (by linarith)).2 (by nlinarith [mul_pos hq0 (sub_pos.2 hhi)])
+    exact ⟨(|t| + √(|t| ^ 2 - 4 * q)) / 2, by linear_combination hd / 4,
+      by linarith [Real.sqrt_nonneg (|t| ^ 2 - 4 * q)], by linarith⟩
+  have hz0 : |z| = z := abs_of_pos ((Real.sqrt_nonneg q).trans_lt hlo')
+  rcases abs_choice t with ht | ht
+  · refine ⟨z, by rwa [ht] at hz, ?_, ?_⟩ <;> rwa [hz0]
+  · refine ⟨-z, by rw [ht] at hz; linear_combination hz, ?_, ?_⟩ <;> rwa [abs_neg, hz0]
 
 /-- A nonzero complex number `z` such that `z + q / z` is a real number in `[-2 √q, 2 √q]` has
 absolute value `√q`, for `0 ≤ q`. -/

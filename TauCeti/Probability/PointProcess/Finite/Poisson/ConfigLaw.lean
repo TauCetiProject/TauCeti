@@ -615,6 +615,14 @@ theorem isProbabilityMeasure_poissonConfigLaw (μ : Measure S) {W : Set S} (hW :
   simp [Measure.map_apply (measurable_toConfig n), Measure.pi_univ, ← hr,
     div_eq_mul_inv, mul_comm, mul_left_comm]
 
+/-- The Poisson configuration law is a probability measure exactly when the intensity
+measure gives the window finite mass. -/
+theorem isProbabilityMeasure_poissonConfigLaw_iff (μ : Measure S) (W : Set S) :
+    IsProbabilityMeasure (poissonConfigLaw μ W) ↔ μ W ≠ ∞ := by
+  refine ⟨fun h htop ↦ ?_, isProbabilityMeasure_poissonConfigLaw _⟩
+  rw [poissonConfigLaw_eq_zero_of_measure_eq_top _ htop] at h
+  exact h.ne_zero _ rfl
+
 /-- **The generating function of the number of points.** For an intensity `μ` that gives every
 point of the window `W` measure zero and `μ(W) < ∞`, `∫ β^{n(x)} = e^{(β - 1) μ(W)}`: a tuple
 drawn from `(μ|W)ⁿ` has distinct entries almost surely, so its configuration has `n` points. -/

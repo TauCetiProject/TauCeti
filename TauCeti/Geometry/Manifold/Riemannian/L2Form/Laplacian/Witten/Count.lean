@@ -78,6 +78,9 @@ degree `k`, each form `α` lying at `L²` distance at most `(ε / t) ^ (1 / 2) �
   for large `t`, the low-lying eigenforms are the projections of a space of smooth forms of
   dimension the number of critical points of index `k`, each `α` within
   `(ε / t) ^ (1 / 2) ‖α‖` of its projection.
+* `eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot_of_normalized`:
+  the same count when the metric is Euclidean in the normalized coordinates
+  `f = f x - |v⁻|² + |v⁺|²` of Morse charts, with no eigenvalue in `(ε, 2 t]`.
 
 ## References
 
@@ -330,7 +333,8 @@ function with finitely many critical points on a compact, oriented, Hausdorff Ri
 `M` of positive dimension `n`, modelled on `ℝⁿ`. Suppose that the metric is Euclidean near the
 critical points: each critical point `x` has a Morse chart `φₓ` (`TauCeti.MorseChart`), in which
 `f = f x + ∑ᵢ wᵢ yᵢ² / 2` with `wᵢ = ±1`, whose Euclidean chart
-(`TauCeti.MorseBottChart.euclideanChart`) is a local Riemannian isometry, and the images of these
+(`TauCeti.MorseBottChart.euclideanChart`) in the coordinates
+`TauCeti.MorseBottChart.euclideanCoord` is a local Riemannian isometry, and the images of these
 charts are pairwise disjoint. Let `N` be the number of critical points of `f` of Morse index `k`
 (`TauCeti.manifoldMorseIndex`). Then for every `ε > 0` and all large `t`, the Witten Laplacian
 `Δ_t` on `L²Ωᵏ(M)` has exactly `N` eigenvalues at most `ε`, counted with multiplicity, and no
@@ -344,8 +348,9 @@ theorem eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_
     (φ : ∀ x : criticalPoints 𝓘(ℝ, CoordinateSpace n) f, MorseChart (CoordinateSpace n) f x)
     (hφ : ∀ x, IsLocalRiemannianIsometry
       𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ (CoordinateSpace n)))) 𝓘(ℝ, CoordinateSpace n)
-      (φ x).euclideanChart)
-    (hdisj : Pairwise fun x y ↦ Disjoint (range (φ x).euclideanChart) (range (φ y).euclideanChart))
+      ((φ x).euclideanChart (φ x).euclideanCoord))
+    (hdisj : Pairwise fun x y ↦ Disjoint (range ((φ x).euclideanChart (φ x).euclideanCoord))
+      (range ((φ y).euclideanChart (φ y).euclideanCoord)))
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ t in atTop,
       finrank ℝ ((wittenLaplacian o f t hkl).pointSpectralSubspace (Iic ε)) =
@@ -375,8 +380,9 @@ theorem eventually_exists_bijective_orthogonalProjectionOnto_wittenLaplacian
     (φ : ∀ x : criticalPoints 𝓘(ℝ, CoordinateSpace n) f, MorseChart (CoordinateSpace n) f x)
     (hφ : ∀ x, IsLocalRiemannianIsometry
       𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ (CoordinateSpace n)))) 𝓘(ℝ, CoordinateSpace n)
-      (φ x).euclideanChart)
-    (hdisj : Pairwise fun x y ↦ Disjoint (range (φ x).euclideanChart) (range (φ y).euclideanChart))
+      ((φ x).euclideanChart (φ x).euclideanCoord))
+    (hdisj : Pairwise fun x y ↦ Disjoint (range ((φ x).euclideanChart (φ x).euclideanCoord))
+      (range ((φ y).euclideanChart (φ y).euclideanCoord)))
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ t in atTop, ∃ W : Submodule ℝ (SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k),
       finrank ℝ W =
@@ -401,6 +407,39 @@ theorem eventually_exists_bijective_orthogonalProjectionOnto_wittenLaplacian
     mul_norm_toL2Form_sub_starProjection_sq_le_wittenLaplacian o f t hkl hgap (hW α hα),
     bijective_orthogonalProjectionOnto_toL2Form_wittenLaplacian o f t hkl hεt hgap hW
       (hWdim.trans hE.symm)⟩
+
+/-- **Witten's count of the low-lying eigenvalues for metrics Euclidean in normalized Morse
+coordinates.** Let `f` be a smooth function with finitely many critical points on a compact,
+oriented, Hausdorff Riemannian manifold `M` of positive dimension `n`, modelled on `ℝⁿ`. Suppose
+that the metric is Euclidean in the normalized coordinates near the critical points: each critical
+point `x` has a Morse chart `φₓ` (`TauCeti.MorseChart`) in whose normalized coordinates
+`f = f x - |v⁻|² + |v⁺|²` and the metric is Euclidean
+(`TauCeti.MorseChart.IsNormalizedEuclidean`), and the sources of these charts are pairwise
+disjoint. Let `N` be the number of critical points of `f` of Morse index `k`
+(`TauCeti.manifoldMorseIndex`). Then for every `ε > 0` and all large `t`, the Witten Laplacian
+`Δ_t` on `L²Ωᵏ(M)` has exactly `N` eigenvalues at most `ε`, counted with multiplicity, and no
+eigenvalue in `(ε, 2 t]`. The gap `2 t` reflects the Hessian eigenvalues `±2` of `f` in the
+normalized coordinates. -/
+theorem eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot_of_normalized
+    [CompactSpace M] [NeZero n] {l : ℕ}
+    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (finrank ℝ (CoordinateSpace n))))
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hkl : k + l = finrank ℝ (CoordinateSpace n))
+    (hfin : (criticalPoints 𝓘(ℝ, CoordinateSpace n) f).Finite)
+    (φ : ∀ x : criticalPoints 𝓘(ℝ, CoordinateSpace n) f, MorseChart (CoordinateSpace n) f x)
+    (hφ : ∀ x, (φ x).IsNormalizedEuclidean)
+    (hdisj : Pairwise fun x y ↦ Disjoint (φ x).toChart.source (φ y).toChart.source)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ t in atTop,
+      finrank ℝ ((wittenLaplacian o f t hkl).pointSpectralSubspace (Iic ε)) =
+          {x ∈ criticalPoints 𝓘(ℝ, CoordinateSpace n) f |
+            manifoldMorseIndex 𝓘(ℝ, CoordinateSpace n) f x = k}.ncard ∧
+        (wittenLaplacian o f t hkl).pointSpectralSubspace (Ioc ε (2 * t)) = ⊥ := by
+  have : NeZero (finrank ℝ (CoordinateSpace n)) := ⟨by simpa using NeZero.ne n⟩
+  filter_upwards [
+    eventually_exists_finrank_eq_ncard_and_forall_rank_le_ncard_wittenLaplacian_of_normalized o f
+      hkl hfin φ hφ hdisj hε, eventually_ge_atTop ε] with t ⟨hlow, hup⟩ hεt
+  exact finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot o f t hkl
+    (by linarith) hlow hup
 
 end L2Form
 

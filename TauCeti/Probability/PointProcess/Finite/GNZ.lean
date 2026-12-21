@@ -189,8 +189,9 @@ private theorem succ_mul_smul_apply_inter_card_of_gnz {Q : Measure (Finset S)} {
   -- the test function `1_E(x ∪ {ξ})` on the configurations with `n` points
   let g : S → Finset S → ℝ≥0∞ := fun ξ ↦
     {x | x.card = n}.indicator fun x ↦ E.indicator 1 (insert ξ x)
-  have hg (m : ℕ) : Measurable fun z : S × (Fin m → S) ↦ g z.1 (toConfig z.2) :=
-    Measurable.ite ((hcard n).preimage ((measurable_toConfig m).comp measurable_snd))
+  have hg (m : ℕ) : Measurable fun z : S × (Fin m → S) ↦ g z.1 (toConfig z.2) := by
+    simp only [g, Set.indicator_apply (s := {x : Finset S | x.card = n})]
+    exact Measurable.ite ((hcard n).preimage ((measurable_toConfig m).comp measurable_snd))
       (measurable_insert_toConfig hFE m) measurable_const
   have hsum (x : Finset S) : ∑ ξ ∈ x, g ξ (x.erase ξ) =
       (n + 1 : ℝ≥0∞) * (E ∩ {x | x.card = n + 1}).indicator 1 x := by
@@ -199,12 +200,7 @@ private theorem succ_mul_smul_apply_inter_card_of_gnz {Q : Measure (Finset S)} {
       have hc := Finset.card_erase_add_one hξ
       by_cases hx : x.card = n + 1
       · have hn : (x.erase ξ).card = n := by omega
-        have hgx : g ξ (x.erase ξ) = E.indicator 1 x := by
-          simpa only [Finset.insert_erase hξ] using
-            Set.indicator_of_mem (s := {x | x.card = n}) hn fun x ↦
-              E.indicator (1 : Finset S → ℝ≥0∞) (insert ξ x)
-        rw [hgx]
-        by_cases hxE : x ∈ E <;> simp [hxE, hx]
+        by_cases hxE : x ∈ E <;> simp [g, hn, Finset.insert_erase hξ, hxE, hx]
       · have hn : (x.erase ξ).card ≠ n := by omega
         simp [g, hn, hx]
     rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul]

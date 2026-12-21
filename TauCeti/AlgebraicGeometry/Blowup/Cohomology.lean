@@ -393,7 +393,7 @@ theorem bijective_appTop_affineBlowup (hI : I.FG)
     simp only [Algebra.linearMap_apply, LinearMap.restrictScalars_apply,
       RingHom.algebraMap_toAlgebra]
     exact ConcreteCategory.congr_hom
-      (baseRingToStructurePresheaf_app_comp_appLE_of_isPullback (H q) (htop q).le) r
+      (baseRingToStructurePresheaf_app_comp_appLE (H q).w (htop q).le) r
   rw [heq]
   exact (bijective_algebraMap_top_proj_reesAlgebra_iff _).mpr
     (bijective_appTop_local_blowup _ (h q))

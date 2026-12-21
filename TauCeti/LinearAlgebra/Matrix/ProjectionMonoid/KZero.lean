@@ -216,7 +216,7 @@ theorem map_map (g : S →⋆ₙ+* T) (f : R →⋆ₙ+* S) (x : ProjectionKZero
 theorem map_eq_zero_of_forall_eq_zero {f : R →⋆ₙ+* S} (hf : ∀ r, f r = 0) : map f = 0 :=
   GrothendieckAddGroup.addHom_ext fun x ↦ by
     rw [map_of, ProjectionMonoid.map_eq_zero_of_forall_eq_zero hf, map_zero,
-      AddMonoidHom.zero_apply]
+      zero_apply]
 
 /-- **Invariance under isomorphism.** A star ring isomorphism `e : R ≃⋆+* S` induces an
 isomorphism `K₀(R) ≃+ K₀(S)`, with inverse induced by `e.symm`. -/

@@ -46,7 +46,9 @@ characterizations `MeasureTheory.Measure.isUnitLaw_iff_eq_rademacherMeasure`,
 `MeasureTheory.Measure.isStandardGaussianLaw_iff_eq_properComplexGaussianScalar`.
 
 Every positive moment of a unit probability law is one
-(`MeasureTheory.Measure.IsUnitLaw.eLpNorm_id`). A standard Gaussian law has finite moments of all
+(`MeasureTheory.Measure.IsUnitLaw.eLpNorm_id`); a unit law of finite mass has finite moments at
+every exponent (`MeasureTheory.Measure.IsUnitLaw.memLp_id`), and every unit law is centred
+(`MeasureTheory.Measure.IsUnitLaw.integral_id`). A standard Gaussian law has finite moments of all
 finite orders (`MeasureTheory.Measure.IsStandardGaussianLaw.memLp_id`) and second absolute moment
 one (`MeasureTheory.Measure.IsStandardGaussianLaw.integral_norm_sq`). Together with
 `MeasureTheory.MemLp.lawNorm_ne_top` these make the random norms finite at every exponent for
@@ -105,6 +107,21 @@ theorem IsUnitLaw.eLpNorm_id {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν 
   rw [eLpNorm_congr_norm_ae aestronglyMeasurable_id (aestronglyMeasurable_const (b := (1 : ℝ)))
     (hν.ae_norm_eq_one.mono fun z hz ↦ by simpa using hz)]
   simp [eLpNorm_const _ hp (IsProbabilityMeasure.ne_zero ν)]
+
+/-- A unit law of finite total mass has finite moments at every exponent, including
+infinity. -/
+theorem IsUnitLaw.memLp_id {ν : Measure 𝕜} [IsFiniteMeasure ν] (hν : IsUnitLaw ν)
+    (p : ℝ≥0∞) : MemLp id p ν :=
+  hν.memLp_id_top.mono_exponent le_top
+
+/-- A unit law is centred, even without probability normalization. -/
+theorem IsUnitLaw.integral_id {ν : Measure 𝕜} (hν : IsUnitLaw ν) : ∫ z, z ∂ν = 0 := by
+  -- Multiplication by `-1` preserves the law, so the integral equals its negative.
+  have h : ∫ z, z ∂(ν.map (-1 * ·)) = ∫ z, z ∂ν := by rw [hν.map_const_mul (by simp)]
+  rw [integral_map (measurable_const_mul _).aemeasurable (by fun_prop)] at h
+  simp only [neg_one_mul] at h
+  rw [integral_neg] at h
+  exact _root_.neg_eq_self.mp h
 
 /-- A unit law is characterized by its concentration on unit scalars and its invariance under
 multiplication by them. -/

@@ -742,12 +742,8 @@ theorem flow_apply_eq_of_sphereHeight_eq
     (hy : sphereHeight v y = c) (t : ℝ) : Φ t y = y := by
   have hcrit := mem_criticalPoints_of_sphereHeight_eq (n := n) (hφ.differentiable (by norm_num))
     hc hy
-  have hz : (-mgradient (𝓡 n) (φ ∘ sphereHeight v)) (Φ 0 y) = 0 := by
-    rw [Φ.map_zero_apply, Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff]
-    exact mem_criticalPoints.1 hcrit
-  have h := (hΦ y).apply_eq_of_eq_zero
-    (contMDiff_neg_mgradient_one (hφ.comp_contMDiff (contMDiff_sphereHeight v))).contMDiffAt hz t
-  rwa [Φ.map_zero_apply] at h
+  exact apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient
+    (hφ.comp_contMDiff (contMDiff_sphereHeight v)) (hΦ y) hcrit t
 
 /-- The points of the lower critical level `h = c₁` of a band are fixed by the flow. -/
 private theorem flow_apply_eq_of_sphereHeight_eq_left

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 public import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
@@ -40,6 +41,8 @@ built from finitely many eigenvectors.
 * `HilbertBasis.repr_projection`, `HilbertBasis.projection_apply_self`,
   `HilbertBasis.hasSum_projection`, `HilbertBasis.projection_eq_sum`: its coordinates, its values
   on the basis and its expansion in the basis.
+* `HilbertBasis.projection_mapₗᵢ_apply`: the coordinate projection of a basis transported along a
+  linear isometric equivalence `e` is the conjugate of the original one by `e`.
 * `HilbertBasis.mem_span_image_iff`: for finite `s`, the span of the `b i` with `i ∈ s` consists
   of the vectors whose coordinates off `s` vanish.
 * `HilbertBasis.tendsto_projection_apply`: the projections onto growing finite sets of indices
@@ -140,6 +143,16 @@ theorem projection_eq_sum (s : Finset ι) (x : E) :
     Set.indicator_of_mem (Finset.mem_coe.2 hi) (fun i ↦ ⟪b i, x⟫_𝕜 • b i)]
   exact (b.hasSum_projection s x).unique
     (hasSum_sum_of_ne_finset_zero fun i hi ↦ Set.indicator_of_notMem (by simpa using hi) _)
+
+/-- The coordinate projection of a Hilbert basis transported along a linear isometric equivalence
+`e` is the conjugate by `e` of the coordinate projection of the original basis. -/
+@[simp]
+theorem projection_mapₗᵢ_apply {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    (e : E ≃ₗᵢ[𝕜] F) (x : F) : (b.mapₗᵢ e).projection s x = e (b.projection s (e.symm x)) := by
+  apply (b.mapₗᵢ e).repr.injective
+  ext i
+  rw [repr_projection]
+  simp
 
 variable {s} in
 /-- A vector lies in the span of the basis vectors `b i` with `i` in a finite set `s` exactly when

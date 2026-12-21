@@ -13,6 +13,8 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Star.Free
 
 /-!
 # The quantized enveloping algebra of a Cartan datum
@@ -46,7 +48,9 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveHalf`, `negativeHalf`, `torusAlgHom`: the algebra
   maps from `f`, `θᵢ ↦ Eᵢ` and `θᵢ ↦ Fᵢ`, and from the group algebra `K[Y]`, `e_y ↦ K_y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_succ_mul_f_sub`: the rank-one
-  commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`.
+  commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`, and
+  `TauCeti.QuantizedEnvelopingAlgebra.e_mul_f_pow_succ_sub`:
+  `[Eᵢ, Fᵢⁿ⁺¹] = [n + 1]ᵢ Fᵢⁿ (qᵢ^(-n) Kᵢ - qᵢ^n Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple`, `lift`, `liftEquiv`, `hom_ext`, `induction`:
   universal property and generator induction; `GeneratorTuple` extends the tuples of the algebra
   without Serre relations by the vanishing of `J` in both halves.
@@ -433,6 +437,18 @@ theorem quantumDividedPower_e_succ_mul_f_sub (i : ι) (m : ℕ)
       -hc1 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleK D q i)) +
       hc2 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleKInv D q i))
 
+/-- `Kᵢ Fⱼⁿ = qᵢ^(-n aᵢⱼ) Fⱼⁿ Kᵢ`. -/
+theorem simpleK_mul_f_pow (i j : ι) (n : ℕ) :
+    simpleK D q i * f D q j ^ n =
+      ((q ^ D.symmetrizer i) ^ (-D.cartan i j)) ^ n • (f D q j ^ n * simpleK D q i) :=
+  mul_pow_of_mul_eq_smul_mul (simpleK_mul_f D q i j) n
+
+/-- `Kᵢ⁻¹ Fⱼⁿ = qᵢ^(n aᵢⱼ) Fⱼⁿ Kᵢ⁻¹`. -/
+theorem simpleKInv_mul_f_pow (i j : ι) (n : ℕ) :
+    simpleKInv D q i * f D q j ^ n =
+      ((q ^ D.symmetrizer i) ^ D.cartan i j) ^ n • (f D q j ^ n * simpleKInv D q i) :=
+  mul_pow_of_mul_eq_smul_mul (simpleKInv_mul_f D q i j) n
+
 end RankOne
 
 /-! ### The negative, toral and positive parts -/
@@ -528,6 +544,39 @@ theorem e_mul_negativeHalf_sub_negativeHalf_mul_e (i : ι)
     simpleK_def, simpleKInv_def] using
     congrArg (ofWithoutSerre D q)
       (WithoutSerre.e_mul_negativeAlgHom_sub_negativeAlgHom_mul_e D q i x)
+
+/-- The rank-one commutator
+`Eᵢ Fᵢⁿ⁺¹ - Fᵢⁿ⁺¹ Eᵢ = [n + 1]ᵢ Fᵢⁿ (qᵢ^(-n) Kᵢ - qᵢ^n Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`. -/
+theorem e_mul_f_pow_succ_sub (i : ι) (n : ℕ) :
+    e D q i * f D q i ^ (n + 1) - f D q i ^ (n + 1) * e D q i =
+      (quantumInteger (q ^ D.symmetrizer i) ((n : ℤ) + 1) *
+          (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹) •
+        (f D q i ^ n * ((q ^ D.symmetrizer i) ^ (-(n : ℤ)) • simpleK D q i -
+          (q ^ D.symmetrizer i) ^ (n : ℤ) • simpleKInv D q i)) := by
+  have h := e_mul_negativeHalf_sub_negativeHalf_mul_e D q i
+    (halfMk _ (cartanBraiding_symm D q) (FreeAlgebra.ι K i ^ (n + 1)))
+  simp only [halfRemove_halfMk, halfRemoveRight_halfMk, freeRemoveRight_eq_star, star_pow,
+    FreeAlgebra.star_ι, freeRemove_ι_pow_succ, FreeAlgebra.star_smul] at h
+  simp only [negativeHalf_halfMk, map_pow, map_smul, FreeAlgebra.lift_ι_apply,
+    cartanBraiding_self] at h
+  rw [h]
+  by_cases hq1 : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ = 0
+  · simp [hq1]
+  have hs : ∑ m ∈ Finset.range (n + 1), ((q ^ D.symmetrizer i) ^ 2) ^ m =
+      (q ^ D.symmetrizer i) ^ n * quantumInteger (q ^ D.symmetrizer i) ((n : ℤ) + 1) := by
+    rw [← sum_range_pow_two_mul_eq_pow_mul_quantumInteger hq1]
+    exact Finset.sum_congr rfl fun m _ => (pow_mul _ _ _).symm
+  rw [hs]
+  simp only [mul_smul_comm, smul_mul_assoc, simpleK_mul_f_pow, D.cartan_apply_self, mul_sub,
+    smul_sub, smul_smul, zpow_neg, zpow_natCast]
+  match_scalars
+  · have ht := ne_zero_of_sub_inv_ne_zero hq1
+    generalize q ^ D.symmetrizer i = t at ht ⊢
+    have h2 : (t ^ (2 : ℤ))⁻¹ ^ n = (t ^ n)⁻¹ * (t ^ n)⁻¹ := by
+      rw [zpow_two, inv_pow, ← mul_inv, ← mul_pow]
+    rw [h2]
+    field_simp
+  · ring
 
 /-- The commutator of an element of the positive half with a lowering generator, in terms of
 the left and right skew derivatives of that element. -/

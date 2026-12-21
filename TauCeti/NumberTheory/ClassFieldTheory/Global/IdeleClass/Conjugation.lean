@@ -168,7 +168,7 @@ private theorem decompositionRestrict_finiteIdeleArtinMap_unitsMap_eq
     exact (isOpen_discrete ({1} : Set (Group.Abelianization Gal(L/K)))).preimage <|
       ((continuous_decompositionRestrict_comp_finiteIdeleArtinMap K L).comp
         (Continuous.units_map _ (continuous_finiteAdeleEquiv K K σ))).mul
-      ((continuous_of_discreteTopology (α := Group.Abelianization Gal(L₀/K))).comp
+      ((continuous_of_discreteTopology (X := Group.Abelianization Gal(L₀/K))).comp
         (continuous_decompositionRestrict_comp_finiteIdeleArtinMap K L₀)).inv
   have hψ_pos : totallyPositiveUnits ≤ ψ.ker.comap (unitEmbedding (𝓞 K) K) := fun x hx ↦ by
     have hσx : IsTotallyPositive ((Units.map σ.toMonoidHom x : Kˣ) : K) := by
