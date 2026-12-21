@@ -38,6 +38,7 @@ Young’s theorems `countable_setOf_upperRightDini_lt_lowerLeftDini` and
 derivative from one side is strictly below the lower derivative from the other, including when one
 or both derivatives are infinite. Negation interchanges upper and lower derivatives on each side:
 `upperRightDini_neg`, `lowerRightDini_neg`, `upperLeftDini_neg`, and `lowerLeftDini_neg`.
+The lower Dini derivatives are superadditive (`le_lowerRightDini_add`, `le_lowerLeftDini_add`).
 
 The four definitions adapt the Dini derivatives in `CKMA/Analysis/Real/Dini/Basic.lean` from
 [lean-CKMA](https://github.com/bjbraams/lean-CKMA) (commit `f4bd822`, Apache 2.0).
@@ -142,6 +143,22 @@ theorem lowerLeftDini_le_upperLeftDini (f : ℝ → ℝ) (x : ℝ) :
     lowerLeftDini f x ≤ upperLeftDini f x := by
   rw [lowerLeftDini_def, upperLeftDini_def]
   exact Filter.liminf_le_limsup
+
+/-- The lower right Dini derivative is superadditive, with the `EReal` convention `⊥ + ⊤ = ⊥`. -/
+theorem le_lowerRightDini_add (f g : ℝ → ℝ) (x : ℝ) :
+    lowerRightDini f x + lowerRightDini g x ≤ lowerRightDini (f + g) x := by
+  simp only [lowerRightDini_def]
+  refine EReal.le_liminf_add.trans_eq (congrArg (liminf · _) (funext fun y ↦ ?_))
+  rw [Pi.add_apply, ← EReal.coe_add, slope_def_field, slope_def_field, slope_def_field,
+    Pi.add_apply, Pi.add_apply, add_sub_add_comm, add_div]
+
+/-- The lower left Dini derivative is superadditive, with the `EReal` convention `⊥ + ⊤ = ⊥`. -/
+theorem le_lowerLeftDini_add (f g : ℝ → ℝ) (x : ℝ) :
+    lowerLeftDini f x + lowerLeftDini g x ≤ lowerLeftDini (f + g) x := by
+  simp only [lowerLeftDini_def]
+  refine EReal.le_liminf_add.trans_eq (congrArg (liminf · _) (funext fun y ↦ ?_))
+  rw [Pi.add_apply, ← EReal.coe_add, slope_def_field, slope_def_field, slope_def_field,
+    Pi.add_apply, Pi.add_apply, add_sub_add_comm, add_div]
 
 /-- A real function has derivative `d` from the right at `x` exactly when both right Dini
 derivatives equal `(d : EReal)`. -/

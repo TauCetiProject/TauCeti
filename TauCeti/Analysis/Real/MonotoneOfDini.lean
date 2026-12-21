@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Real.DiniDeriv
 import Mathlib.Analysis.Real.Cardinality
+import TauCeti.Topology.Order.LocalMonotone
 
 /-!
-# Monotonicity from Dini derivatives off a countable set
+# Monotonicity from Dini derivatives
 
 A continuous function whose upper right Dini derivative is nonnegative at every point outside a
 countable set is monotone (`monotoneOn_of_upperRightDini_nonneg`). No differentiability,
@@ -25,6 +26,14 @@ dual statements for the lower right Dini derivative, `image_sub_le_mul_sub_of_lo
 `image_le_of_liminf_slope_right_lt_deriv_boundary` is a comparison principle of the same kind,
 with a bound on the lower right difference quotients at every point.
 
+Without continuity, both one-sided derivatives must be controlled at every point:
+`monotoneOn_of_lowerDini_nonneg` shows that a function whose lower right Dini derivative is
+nonnegative on `[a, b)` and whose lower left Dini derivative is nonnegative on `(a, b]` is monotone
+on `[a, b]`. This is the monotonicity that Perron major and minor functions, which need not be
+continuous, rely on. The function equal to `-1` on `(0, 1]` and to `0` on `[-1, 0]` has both left
+Dini derivatives `0` everywhere, yet it is not monotone: its right difference quotients at `0` are
+`-1 / h`.
+
 ## Implementation notes
 
 The mean value inequality follows Bruckner's proof. If it fails, tilting `f` by a slope slightly
@@ -32,6 +41,10 @@ below `m` gives a function `g` with `g b < g a`. Some level strictly between the
 `g` on the exceptional set, since the image of a countable set is countable and an open interval
 of reals is not. The last point of `[a, b]` at which `g` reaches that level lies in `(a, b)`
 outside the exceptional set, and the upper right Dini derivative of `f` there is below `m`.
+
+For `monotoneOn_of_lowerDini_nonneg`, tilting `f` by `t ↦ ε * t` with `ε > 0` makes it not
+decrease just to the right, and not increase just to the left, of every point; then
+`TauCeti.monotoneOn_Icc_of_eventually_le` applies, and `ε → 0`.
 
 ## References
 
@@ -143,5 +156,37 @@ theorem antitoneOn_of_lowerRightDini_nonpos {f : ℝ → ℝ} {D s : Set ℝ} (h
     fun z hz hzs ↦ by
       simpa using hf' z (hint hz) hzs
   linarith
+
+/-- **Monotonicity without continuity.** A function whose lower right Dini derivative is
+nonnegative at every point of `[a, b)` and whose lower left Dini derivative is nonnegative at every
+point of `(a, b]` is monotone on `[a, b]`. -/
+theorem monotoneOn_of_lowerDini_nonneg {f : ℝ → ℝ} {a b : ℝ}
+    (hr : ∀ x ∈ Ico a b, 0 ≤ lowerRightDini f x)
+    (hl : ∀ x ∈ Ioc a b, 0 ≤ lowerLeftDini f x) : MonotoneOn f (Icc a b) := by
+  -- Tilted by a positive slope `ε`, `f` does not decrease to the right of any point of `[a, b)`
+  -- and does not increase to the left of any point of `(a, b]`, so it is monotone.
+  have htilt (ε : ℝ) (hε : 0 < ε) : MonotoneOn (fun t ↦ f t + ε * t) (Icc a b) := by
+    have hlt : ((-ε : ℝ) : EReal) < 0 := EReal.coe_lt_coe_iff.2 (neg_neg_iff_pos.2 hε)
+    refine TauCeti.monotoneOn_Icc_of_eventually_le (fun x hx ↦ ?_) fun x hx ↦ ?_
+    · have hx' := hlt.trans_le (hr x hx)
+      rw [lowerRightDini_def] at hx'
+      filter_upwards [eventually_lt_of_lt_liminf hx', self_mem_nhdsWithin] with y hy hxy
+      have hs : (y - x) * slope f x y = f y - f x := sub_smul_slope f x y
+      nlinarith [EReal.coe_lt_coe_iff.1 hy, sub_pos.2 (mem_Ioi.1 hxy)]
+    · have hx' := hlt.trans_le (hl x hx)
+      rw [lowerLeftDini_def] at hx'
+      filter_upwards [eventually_lt_of_lt_liminf hx', self_mem_nhdsWithin] with y hy hyx
+      have hs : (y - x) * slope f x y = f y - f x := sub_smul_slope f x y
+      nlinarith [EReal.coe_lt_coe_iff.1 hy, sub_pos.2 (mem_Iio.1 hyx)]
+  -- Let the tilt `ε = δ / (y - x + 1)` tend to `0`.
+  intro x hx y hy hxy
+  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+  have hyx : 0 < y - x + 1 := by linarith
+  have h : f x + δ / (y - x + 1) * x ≤ f y + δ / (y - x + 1) * y :=
+    htilt (δ / (y - x + 1)) (div_pos hδ hyx) hx hy hxy
+  have hεδ : δ / (y - x + 1) * (y - x) ≤ δ := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ hyx]
+    nlinarith
+  nlinarith
 
 end TauCeti.Real

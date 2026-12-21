@@ -1,0 +1,271 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Real.MonotoneOfDini
+import Mathlib.Analysis.Calculus.Deriv.Mul
+
+/-!
+# Perron major and minor functions
+
+The Perron integral of `f : ℝ → ℝ` on `[a, b]` is defined by comparison functions with
+one-sided Dini derivatives bounding `f`. A *major function* `M` (`TauCeti.IsPerronMajor`) has
+lower right Dini derivative at least `f x` at every `x ∈ [a, b)` and lower left Dini derivative at
+least `f x` at every `x ∈ (a, b]`; a *minor function* `m` (`TauCeti.IsPerronMinor`) has the upper
+Dini derivatives at most `f x` at the same points. No continuity is required of either. The
+*upper Perron integral* `TauCeti.perronUpper f a b` is the infimum of `M b - M a` over major
+functions and the *lower Perron integral* `TauCeti.perronLower f a b` the supremum of `m b - m a`
+over minor functions, both in `EReal`, so that they are `⊤` and `⊥` when there is no major or no
+minor function. The function `f` has Perron integral `y` (`TauCeti.HasPerronIntegral`) when both
+equal `y`.
+
+## Main results
+
+* `TauCeti.IsPerronMajor.add`, `TauCeti.isPerronMajor_neg_iff`: major functions add, and `m` is a
+  minor function of `f` exactly when `-m` is a major function of `-f`.
+* `TauCeti.IsPerronMajor.monotoneOn_sub`: a major function minus a minor function of the same
+  `f` is monotone on `[a, b]`. It rests on `TauCeti.Real.monotoneOn_of_lowerDini_nonneg`, the
+  monotonicity of a function with nonnegative lower Dini derivatives from both sides, which needs
+  no continuity.
+* `TauCeti.perronLower_eq_neg_perronUpper_neg`: the lower Perron integral of `f` is the negative
+  of the upper Perron integral of `-f`.
+* `TauCeti.perronLower_le_perronUpper`: for `a ≤ b` the lower Perron integral is at most the
+  upper one, so the Perron integral is well defined (`TauCeti.HasPerronIntegral.unique`).
+* `TauCeti.hasPerronIntegral_of_hasDerivWithinAt`: a function with a derivative relative to
+  `[a, b]` at every point of `[a, b]` is both a major and a minor function of its derivative, so the
+  derivative has Perron integral `F b - F a`. This applies, for instance, to the derivative of
+  `x ↦ x² sin (x⁻²)` on `[0, 1]`, which is not Lebesgue integrable there
+  (`TauCeti.BoxIntegral.Examples.hasPerronIntegral_deriv_oscillatoryPrimitive`).
+* `TauCeti.not_isPerronMajor_endpoint_jump`: the left condition at the endpoint `b` cannot be
+  dropped. The function equal to `-1` at `1` and to `0` elsewhere has every Dini derivative `0` on
+  `[0, 1)`, but it is not a major function of `0` on `[0, 1]`; with the left condition imposed only
+  on `(a, b)` it would be one, and the upper Perron integral of `0` on `[0, 1]` would be at most
+  `-1`.
+
+## References
+
+* R. M. Dudley and R. Norvaiša, *Concrete Functional Calculus*, Springer Monographs in
+  Mathematics, Springer, 2011, Lemma 2.62, p. 62 (major functions dominate minor functions).
+* R. A. Gordon, *The Integrals of Lebesgue, Denjoy, Perron, and Henstock*, Graduate Studies in
+  Mathematics 4, American Mathematical Society, 1994, Chapter 8.
+-/
+
+public section
+
+open Filter Set
+open TauCeti.Real
+
+namespace TauCeti
+
+variable {f g M N m n F : ℝ → ℝ} {a b y : ℝ}
+
+/-- `M` is a *Perron major function* of `f` on `[a, b]`: its lower right Dini derivative is at
+least `f x` at every `x ∈ [a, b)`, and its lower left Dini derivative is at least `f x` at every
+`x ∈ (a, b]`. Since `f x` is real, both lower Dini derivatives are `> ⊥` there. No continuity of
+`M` is required. -/
+@[mk_iff]
+structure IsPerronMajor (f M : ℝ → ℝ) (a b : ℝ) : Prop where
+  /-- The lower right Dini derivative of `M` is at least `f` on `[a, b)`. -/
+  le_lowerRightDini : ∀ x ∈ Ico a b, (f x : EReal) ≤ lowerRightDini M x
+  /-- The lower left Dini derivative of `M` is at least `f` on `(a, b]`. -/
+  le_lowerLeftDini : ∀ x ∈ Ioc a b, (f x : EReal) ≤ lowerLeftDini M x
+
+/-- `m` is a *Perron minor function* of `f` on `[a, b]`: its upper right Dini derivative is at
+most `f x` at every `x ∈ [a, b)`, and its upper left Dini derivative is at most `f x` at every
+`x ∈ (a, b]`. No continuity of `m` is required. -/
+@[mk_iff]
+structure IsPerronMinor (f m : ℝ → ℝ) (a b : ℝ) : Prop where
+  /-- The upper right Dini derivative of `m` is at most `f` on `[a, b)`. -/
+  upperRightDini_le : ∀ x ∈ Ico a b, upperRightDini m x ≤ (f x : EReal)
+  /-- The upper left Dini derivative of `m` is at most `f` on `(a, b]`. -/
+  upperLeftDini_le : ∀ x ∈ Ioc a b, upperLeftDini m x ≤ (f x : EReal)
+
+/-- `-m` is a major function of `-f` exactly when `m` is a minor function of `f`. -/
+@[simp]
+theorem isPerronMajor_neg_iff : IsPerronMajor (-f) (-m) a b ↔ IsPerronMinor f m a b := by
+  have hr (x : ℝ) : ((-f) x : EReal) ≤ lowerRightDini (-m) x ↔ upperRightDini m x ≤ f x := by
+    rw [lowerRightDini_neg, Pi.neg_apply, EReal.coe_neg, EReal.neg_le_neg_iff]
+  have hl (x : ℝ) : ((-f) x : EReal) ≤ lowerLeftDini (-m) x ↔ upperLeftDini m x ≤ f x := by
+    rw [lowerLeftDini_neg, Pi.neg_apply, EReal.coe_neg, EReal.neg_le_neg_iff]
+  simp only [isPerronMajor_iff, isPerronMinor_iff, hr, hl]
+
+/-- `-M` is a minor function of `-f` exactly when `M` is a major function of `f`. -/
+@[simp]
+theorem isPerronMinor_neg_iff : IsPerronMinor (-f) (-M) a b ↔ IsPerronMajor f M a b := by
+  simpa only [neg_neg] using (isPerronMajor_neg_iff (f := -f) (m := -M)).symm
+
+/-- The sum of major functions of `f` and `g` is a major function of `f + g`. -/
+theorem IsPerronMajor.add (hM : IsPerronMajor f M a b) (hN : IsPerronMajor g N a b) :
+    IsPerronMajor (f + g) (M + N) a b where
+  le_lowerRightDini x hx := by
+    rw [Pi.add_apply, EReal.coe_add]
+    exact (add_le_add (hM.le_lowerRightDini x hx) (hN.le_lowerRightDini x hx)).trans
+      (le_lowerRightDini_add M N x)
+  le_lowerLeftDini x hx := by
+    rw [Pi.add_apply, EReal.coe_add]
+    exact (add_le_add (hM.le_lowerLeftDini x hx) (hN.le_lowerLeftDini x hx)).trans
+      (le_lowerLeftDini_add M N x)
+
+/-- The sum of minor functions of `f` and `g` is a minor function of `f + g`. -/
+theorem IsPerronMinor.add (hm : IsPerronMinor f m a b) (hn : IsPerronMinor g n a b) :
+    IsPerronMinor (f + g) (m + n) a b := by
+  rw [← isPerronMajor_neg_iff, neg_add, neg_add]
+  exact (isPerronMajor_neg_iff.2 hm).add (isPerronMajor_neg_iff.2 hn)
+
+/-- A major function of a function nonnegative on `[a, b]` is monotone on `[a, b]`. -/
+theorem IsPerronMajor.monotoneOn (hM : IsPerronMajor f M a b) (hf : ∀ x ∈ Icc a b, 0 ≤ f x) :
+    MonotoneOn M (Icc a b) :=
+  monotoneOn_of_lowerDini_nonneg
+    (fun x hx ↦ (EReal.coe_nonneg.2 (hf x (Ico_subset_Icc_self hx))).trans
+      (hM.le_lowerRightDini x hx))
+    fun x hx ↦ (EReal.coe_nonneg.2 (hf x (Ioc_subset_Icc_self hx))).trans
+      (hM.le_lowerLeftDini x hx)
+
+/-- **Major functions dominate minor functions.** A major function minus a minor function of the
+same `f` is monotone on `[a, b]` (Dudley–Norvaiša, Lemma 2.62). -/
+theorem IsPerronMajor.monotoneOn_sub (hM : IsPerronMajor f M a b) (hm : IsPerronMinor f m a b) :
+    MonotoneOn (M - m) (Icc a b) := by
+  rw [sub_eq_add_neg]
+  exact (hM.add (isPerronMajor_neg_iff.2 hm)).monotoneOn fun x _ ↦ by simp
+
+/-- The increment of a major function over `[a, b]` is at least that of a minor function. -/
+theorem IsPerronMajor.sub_le_sub (hM : IsPerronMajor f M a b) (hm : IsPerronMinor f m a b)
+    (hab : a ≤ b) : m b - m a ≤ M b - M a := by
+  have := hM.monotoneOn_sub hm (left_mem_Icc.2 hab) (right_mem_Icc.2 hab) hab
+  simp only [Pi.sub_apply] at this
+  linarith
+
+/-- The *upper Perron integral* of `f` on `[a, b]`: the infimum of `M b - M a` over the major
+functions `M` of `f` on `[a, b]`, in `EReal`. It is `⊤` when `f` has no major function. -/
+noncomputable def perronUpper (f : ℝ → ℝ) (a b : ℝ) : EReal :=
+  ⨅ (M : ℝ → ℝ) (_ : IsPerronMajor f M a b), ((M b - M a : ℝ) : EReal)
+
+/-- The *lower Perron integral* of `f` on `[a, b]`: the supremum of `m b - m a` over the minor
+functions `m` of `f` on `[a, b]`, in `EReal`. It is `⊥` when `f` has no minor function. -/
+noncomputable def perronLower (f : ℝ → ℝ) (a b : ℝ) : EReal :=
+  ⨆ (m : ℝ → ℝ) (_ : IsPerronMinor f m a b), ((m b - m a : ℝ) : EReal)
+
+/-- A lower bound for the upper Perron integral is a lower bound for the increment of every
+major function. -/
+theorem le_perronUpper_iff {z : EReal} :
+    z ≤ perronUpper f a b ↔ ∀ M, IsPerronMajor f M a b → z ≤ ((M b - M a : ℝ) : EReal) :=
+  le_iInf₂_iff
+
+/-- An upper bound for the lower Perron integral is an upper bound for the increment of every
+minor function. -/
+theorem perronLower_le_iff {z : EReal} :
+    perronLower f a b ≤ z ↔ ∀ m, IsPerronMinor f m a b → ((m b - m a : ℝ) : EReal) ≤ z :=
+  iSup₂_le_iff
+
+/-- The upper Perron integral is at most the increment of any major function. -/
+theorem IsPerronMajor.perronUpper_le (hM : IsPerronMajor f M a b) :
+    perronUpper f a b ≤ ((M b - M a : ℝ) : EReal) :=
+  iInf₂_le M hM
+
+/-- The lower Perron integral is at least the increment of any minor function. -/
+theorem IsPerronMinor.le_perronLower (hm : IsPerronMinor f m a b) :
+    ((m b - m a : ℝ) : EReal) ≤ perronLower f a b :=
+  le_iSup₂ (f := fun m (_ : IsPerronMinor f m a b) ↦ ((m b - m a : ℝ) : EReal)) m hm
+
+/-- The upper Perron integral is `⊤` exactly when there is no major function. -/
+@[simp]
+theorem perronUpper_eq_top_iff : perronUpper f a b = ⊤ ↔ ∀ M, ¬IsPerronMajor f M a b := by
+  simp only [perronUpper, iInf_eq_top, EReal.coe_ne_top, imp_false]
+
+/-- The lower Perron integral is `⊥` exactly when there is no minor function. -/
+@[simp]
+theorem perronLower_eq_bot_iff : perronLower f a b = ⊥ ↔ ∀ m, ¬IsPerronMinor f m a b := by
+  simp only [perronLower, iSup_eq_bot, EReal.coe_ne_bot, imp_false]
+
+/-- The lower Perron integral of `f` is the negative of the upper Perron integral of `-f`. -/
+theorem perronLower_eq_neg_perronUpper_neg : perronLower f a b = -perronUpper (-f) a b := by
+  refine le_antisymm (perronLower_le_iff.2 fun m hm ↦ ?_) (EReal.neg_le.1 ?_)
+  · refine EReal.le_neg.1 ((isPerronMajor_neg_iff.2 hm).perronUpper_le.trans_eq ?_)
+    simp only [Pi.neg_apply, ← EReal.coe_neg, neg_sub_neg, neg_sub]
+  · refine le_perronUpper_iff.2 fun M hM ↦ EReal.neg_le.1 ?_
+    have hM' : IsPerronMinor f (-M) a b := by
+      simpa only [neg_neg] using (isPerronMinor_neg_iff (f := -f)).2 hM
+    refine Eq.trans_le ?_ hM'.le_perronLower
+    simp only [Pi.neg_apply, ← EReal.coe_neg, neg_sub_neg, neg_sub]
+
+/-- **The lower Perron integral is at most the upper one** on an interval `[a, b]` with
+`a ≤ b`. -/
+theorem perronLower_le_perronUpper (hab : a ≤ b) : perronLower f a b ≤ perronUpper f a b :=
+  perronLower_le_iff.2 fun _ hm ↦ le_perronUpper_iff.2 fun _ hM ↦
+    EReal.coe_le_coe_iff.2 (hM.sub_le_sub hm hab)
+
+/-- `f` has *Perron integral* `y` on `[a, b]`: its upper and lower Perron integrals both equal
+`y`. -/
+structure HasPerronIntegral (f : ℝ → ℝ) (a b y : ℝ) : Prop where
+  /-- The upper Perron integral is `y`. -/
+  perronUpper_eq : perronUpper f a b = y
+  /-- The lower Perron integral is `y`. -/
+  perronLower_eq : perronLower f a b = y
+
+/-- The Perron integral is unique. -/
+theorem HasPerronIntegral.unique {y' : ℝ} (h : HasPerronIntegral f a b y)
+    (h' : HasPerronIntegral f a b y') : y = y' :=
+  EReal.coe_injective (h.perronUpper_eq.symm.trans h'.perronUpper_eq)
+
+/-- For `a ≤ b`, `f` has Perron integral `y` on `[a, b]` exactly when the upper Perron integral is
+at most `y` and the lower one is at least `y`. -/
+theorem hasPerronIntegral_iff_perronUpper_le_and_le_perronLower (hab : a ≤ b) :
+    HasPerronIntegral f a b y ↔ perronUpper f a b ≤ y ∧ (y : EReal) ≤ perronLower f a b := by
+  refine ⟨fun h ↦ ⟨h.perronUpper_eq.le, h.perronLower_eq.ge⟩, fun ⟨hu, hl⟩ ↦ ?_⟩
+  have := perronLower_le_perronUpper (f := f) hab
+  exact ⟨le_antisymm hu (hl.trans this), le_antisymm (this.trans hu) hl⟩
+
+/-- A function with derivative `f x` relative to `[a, b]` at every `x ∈ [a, b]` is a major function
+of `f` on `[a, b]`. -/
+theorem isPerronMajor_of_hasDerivWithinAt
+    (hF : ∀ x ∈ Icc a b, HasDerivWithinAt F (f x) (Icc a b) x) : IsPerronMajor f F a b where
+  le_lowerRightDini x hx := (hasDerivWithinAt_Ioi_iff_dini.1 <|
+    (hF x (Ico_subset_Icc_self hx)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGT_of_mem hx)).2.ge
+  le_lowerLeftDini x hx := (hasDerivWithinAt_Iio_iff_dini.1 <|
+    (hF x (Ioc_subset_Icc_self hx)).mono_of_mem_nhdsWithin (Icc_mem_nhdsLT_of_mem hx)).2.ge
+
+/-- A function with derivative `f x` relative to `[a, b]` at every `x ∈ [a, b]` is a minor function
+of `f` on `[a, b]`. -/
+theorem isPerronMinor_of_hasDerivWithinAt
+    (hF : ∀ x ∈ Icc a b, HasDerivWithinAt F (f x) (Icc a b) x) : IsPerronMinor f F a b := by
+  rw [← isPerronMajor_neg_iff]
+  exact isPerronMajor_of_hasDerivWithinAt fun x hx ↦ (hF x hx).neg
+
+/-- **Derivatives are Perron integrable.** If `F` has derivative `f x` relative to `[a, b]` at
+every `x ∈ [a, b]`, then `f` has Perron integral `F b - F a` on `[a, b]`. -/
+theorem hasPerronIntegral_of_hasDerivWithinAt (hab : a ≤ b)
+    (hF : ∀ x ∈ Icc a b, HasDerivWithinAt F (f x) (Icc a b) x) :
+    HasPerronIntegral f a b (F b - F a) :=
+  (hasPerronIntegral_iff_perronUpper_le_and_le_perronLower hab).2
+    ⟨(isPerronMajor_of_hasDerivWithinAt hF).perronUpper_le,
+      (isPerronMinor_of_hasDerivWithinAt hF).le_perronLower⟩
+
+/-- A constant `c` has Perron integral `c * (b - a)` on `[a, b]`, with the major and minor function
+`x ↦ x * c`. -/
+theorem hasPerronIntegral_const (c : ℝ) (hab : a ≤ b) :
+    HasPerronIntegral (fun _ ↦ c) a b (c * (b - a)) := by
+  rw [mul_sub, mul_comm c b, mul_comm c a]
+  exact hasPerronIntegral_of_hasDerivWithinAt hab fun _ _ ↦
+    (hasDerivAt_mul_const c).hasDerivWithinAt
+
+/-- The left condition at the right endpoint cannot be dropped from `TauCeti.IsPerronMajor`. The
+function equal to `-1` at `1` and to `0` elsewhere has every Dini derivative `0` on `[0, 1)`, but
+its left difference quotients at `1` tend to `-∞`, so it is not a major function of `0` on
+`[0, 1]`. -/
+theorem not_isPerronMajor_endpoint_jump :
+    ¬IsPerronMajor (fun _ ↦ 0) (fun x ↦ if x = 1 then -1 else 0) 0 1 := by
+  intro h
+  have h1 := (EReal.coe_lt_coe_iff.2 (by norm_num : (-1 : ℝ) < (fun _ : ℝ ↦ (0 : ℝ)) 1)).trans_le
+    (h.le_lowerLeftDini 1 ⟨one_pos, le_rfl⟩)
+  rw [lowerLeftDini_def] at h1
+  obtain ⟨y, hy, hy01⟩ :=
+    ((eventually_lt_of_lt_liminf h1).and (Ioo_mem_nhdsLT (zero_lt_one' ℝ))).exists
+  have hy1 : y - 1 < 0 := by linarith [hy01.2]
+  simp only [EReal.coe_lt_coe_iff, slope_def_field, hy01.2.ne, ↓reduceIte] at hy
+  rw [lt_div_iff_of_neg hy1] at hy
+  linarith [hy01.1]
+
+end TauCeti

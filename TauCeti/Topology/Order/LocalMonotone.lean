@@ -9,7 +9,7 @@ public import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Order.Monotone.Basic
 
 /-!
-# Strict monotonicity near a point
+# Monotonicity near a point
 
 A function `f` between orders is *strictly monotone at `a`* (`TauCeti.StrictMonoAt f a`) when it
 is strictly monotone on a neighbourhood of `a`, and *strictly antitone at `a`*
@@ -22,6 +22,10 @@ function continuous and injective near `a` is one of the two at `a`, by
 `ContinuousOn.strictMonoOn_of_injOn_Icc'`. If `g = h ∘ τ` near `a`, and each of `τ` at `a` and
 `h` at `τ a` is strictly monotone or strictly antitone, then `g` is strictly monotone at `a`
 exactly when `h` and `τ` go in the same direction.
+
+Local one-sided comparisons also give monotonicity on an interval, without continuity: if `f` does
+not decrease just to the right of each point of `[a, b)` and does not increase just to the left of
+each point of `(a, b]`, then `f` is monotone on `[a, b]`.
 
 ## Main results
 
@@ -37,6 +41,8 @@ exactly when `h` and `τ` go in the same direction.
 * `TauCeti.not_strictMonoAt_and_strictAntiAt`: no function is both at a point that is not
   isolated.
 * `TauCeti.strictMonoAt_iff_of_eventuallyEq_comp`: the direction of a composite.
+* `TauCeti.monotoneOn_Icc_of_eventually_le`: one-sided local comparisons at every point of `[a, b]`
+  make a function monotone on `[a, b]`.
 -/
 
 public section
@@ -217,5 +223,38 @@ theorem strictMonoAt_iff_of_eventuallyEq_comp [LinearOrder α] [TopologicalSpace
     tauto
   · have := hh.comp hτ hτc
     tauto
+
+/-- **Monotonicity from one-sided local comparisons.** On a densely ordered conditionally complete
+linear order, a function `f` with `f x ≤ f y` for all `y` just to the right of each point
+`x ∈ [a, b)`, and with `f y ≤ f x` for all `y` just to the left of each point `x ∈ (a, b]`, is
+monotone on `[a, b]`. No continuity is assumed. -/
+theorem monotoneOn_Icc_of_eventually_le [ConditionallyCompleteLinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [DenselyOrdered α] [Preorder β] {f : α → β} {a b : α}
+    (hr : ∀ x ∈ Ico a b, ∀ᶠ y in 𝓝[>] x, f x ≤ f y)
+    (hl : ∀ x ∈ Ioc a b, ∀ᶠ y in 𝓝[<] x, f y ≤ f x) : MonotoneOn f (Icc a b) := by
+  intro x hx y hy hxy
+  -- Let `c` be the least upper bound of the points `t ∈ [x, y]` with `f x ≤ f t`.
+  have hxB : x ∈ {t ∈ Icc x y | f x ≤ f t} := ⟨left_mem_Icc.2 hxy, le_rfl⟩
+  obtain ⟨c, hc⟩ : ∃ c, IsLUB {t ∈ Icc x y | f x ≤ f t} c :=
+    ⟨_, isLUB_csSup ⟨x, hxB⟩ ⟨y, fun t ht ↦ ht.1.2⟩⟩
+  have hxc : x ≤ c := hc.1 hxB
+  have hcy : c ≤ y := hc.2 fun t ht ↦ ht.1.2
+  -- The bound is attained, by the left-hand condition at `c`.
+  have hcB : f x ≤ f c := by
+    rcases hxc.eq_or_lt with rfl | hxc'
+    · exact le_rfl
+    obtain ⟨l, hlc, hlB⟩ := (mem_nhdsLT_iff_exists_Ioo_subset' hxc').1
+      (hl c ⟨hx.1.trans_lt hxc', hcy.trans hy.2⟩)
+    obtain ⟨t, htB, hlt, htc⟩ := hc.exists_between hlc
+    rcases htc.eq_or_lt with rfl | htc
+    · exact htB.2
+    · exact htB.2.trans (hlB ⟨hlt, htc⟩)
+  -- The bound is `y`, by the right-hand condition at `c`.
+  obtain rfl : c = y := hcy.eq_or_lt.resolve_right fun hcy' ↦ by
+    have := nhdsGT_neBot_of_exists_gt ⟨y, hcy'⟩
+    obtain ⟨u, hcu, hu⟩ :=
+      ((hr c ⟨hx.1.trans hxc, hcy'.trans_le hy.2⟩).and (Ioo_mem_nhdsGT hcy')).exists
+    exact hu.1.not_ge (hc.1 ⟨⟨hxc.trans hu.1.le, hu.2.le⟩, hcB.trans hcu⟩)
+  exact hcB
 
 end TauCeti
