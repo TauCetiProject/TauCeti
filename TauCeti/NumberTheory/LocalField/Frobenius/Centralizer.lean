@@ -130,7 +130,7 @@ theorem finrank_semilinearCentralizer_le_finrank_semilinearCentralizer_frobenius
   rw [Module.finrank_eq_rank]
   exact rank_semilinearCentralizer_le_rank_semilinearCentralizer_iterate
     (σ := ((σ₀) : L →+* L)) (τ := ((τ₀) : L →+* L)) (σ₀).commutes (τ₀).commutes
-    (frobeniusIterate_twist K M) hK hφ
+    (frobeniusIterate_twist K M) hK (by rw [hφ.range_eq, Submodule.span_univ])
 
 /-- For surjective `φ`, the dimension of the iterate's centralizer over `M` equals that
 of the full linear iterate's centralizer over `L` (Lawrence–Venkatesh, §6, proof of Lemma 6.2). -/

@@ -77,6 +77,13 @@ namespace Matrix.GeneralLinearGroup
 
 variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
 
+/-- Equality to a unit from a monoid homomorphism after a change of scalars
+is equivalent to equality of the underlying matrices. -/
+theorem map_eq_toHomUnits_iff {M : Type*} [Group M] {f : R →+* S} {F : M →* Matrix n n S}
+    {x : GeneralLinearGroup n R} {z : M} :
+    map f x = F.toHomUnits z ↔ f.mapMatrix x.val = F z := by
+  rw [Units.ext_iff, val_map_apply, MonoidHom.coe_toHomUnits, RingHom.mapMatrix_apply]
+
 /-- Change of scalars `map f` is `Units.map` of the entrywise ring hom `f.mapMatrix`; this lets a
 lemma stated with `Units.map`, such as `map_inverseTranspose`, be applied to `map f`. -/
 theorem map_eq_unitsMap (f : R →+* S) :

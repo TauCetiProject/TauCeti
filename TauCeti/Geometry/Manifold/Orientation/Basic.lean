@@ -17,8 +17,10 @@ tangent bundle. This definition includes boundary and corner points.
 Orientability records existence; every model with corners is orientable.
 
 Reindexing along an equivalence of index types (`TauCeti.Manifold.Orientation.reindex`) reindexes
-every tangent orientation. It compares orientations indexed by `Fin (m + n)` and `Fin (n + m)`,
-such as the products of two oriented manifolds taken in either order.
+every tangent orientation, and reindexing twice is reindexing along the composite
+(`TauCeti.Manifold.Orientation.reindex_reindex`). It compares orientations indexed by
+`Fin (m + n)` and `Fin (n + m)`, such as the products of two oriented manifolds taken in either
+order.
 
 Orientability records existence; every model with corners is orientable, and
 `TauCeti.Manifold.Orientation.congrModel` casts manifold orientations along an equality of models.
@@ -152,6 +154,15 @@ theorem reindex_refl (o : Orientation I M ι) : o.reindex (Equiv.refl ι) = o :=
     rw [reindex_mk]
     congr 1
     ext α x <;> simp
+
+/-- Reindexing an orientation twice is reindexing it along the composite equivalence. -/
+@[simp]
+theorem reindex_reindex {ι' ι'' : Type*} [Fintype ι'] [Fintype ι''] (e : ι ≃ ι') (e' : ι' ≃ ι'')
+    (o : Orientation I M ι) : (o.reindex e).reindex e' = o.reindex (e.trans e') := by
+  induction o using Orientation.inductionOn with | h l =>
+    simp only [reindex_mk]
+    congr 1
+    ext α x <;> simp [_root_.Orientation.reindex_trans]
 
 variable [IsManifold I 1 M]
 

@@ -31,6 +31,9 @@ of the quotients; the two mean computations are `TauCeti.integral_out_adelicSpli
   span of `k`.
 * `TauCeti.IsotropicSplitting.kMean_eq_of_range_k_eq`: the mean along `k` depends only on the span
   of `k`, for splittings over any cores.
+* `TauCeti.IsotropicSplitting.zeroTerm_comp_slice_eq_slice_comp_zeroTerm`: for two factorizations
+  `D ∘ D'` and `P ∘ R` with the same `ι` and orthogonal frames `k`, a slice of `D` followed by the
+  zero term of `D'` is the zero term of `P` followed by a slice of `R`.
 
 ## References
 
@@ -179,6 +182,53 @@ theorem zeroTerm_eq_of_ι_eq (D : IsotropicSplitting V.gram V₀.gram p)
     D'.integral_apply_dataHeisenbergRep_coreVec_add_kVec W μ' hθ,
     D.integral_apply_dataHeisenbergRep_coreVec_add_kVec W μ hθ, coreVec_eq_of_ι_eq D hι,
     D.kMean_eq_of_range_k_eq W μ μ' hθ hrange]
+
+variable {nU p' q' : Type*} [Fintype nU] [DecidableEq nU] [Fintype p'] [DecidableEq p']
+  [Fintype q'] [DecidableEq q'] {sU : nU → ℤˣ} {U : FramedHermitianSpace E sU}
+  (μP : Measure (((p' → InfiniteAdeleRing E) × (p' → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E p').rationalVectors.range))
+  (μR : Measure (((q' → InfiniteAdeleRing E) × (q' → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E q').rationalVectors.range))
+  [IsProbabilityMeasure μP] [μP.IsAddRightInvariant] [IsProbabilityMeasure μR]
+  [μR.IsAddRightInvariant] {θU : W.spaceOfData sU →L[ℂ] ℂ}
+  {νU : Measure (((nU → InfiniteAdeleRing E) × (nU → 𝔸ᶠ[E])) ⧸ U.rationalVectors.range)}
+  [IsProbabilityMeasure νU] [νU.IsAddRightInvariant]
+  (hθU : IsThetaFunctional U.rationalVectors νU θU)
+
+include hθ h₄ h₇ hθ₀ hθ₁ hθU in
+/-- **A slice in stages is a slice of another zero term**: let `D` split `V` over `V₀` and `D'`
+split `V₀` over `V₁`, and `P` split `V` over `U` and `R` split `U` over `V₁`, such that `D ∘ D'`
+and `P ∘ R` have the same core embedding and `kᴴ J k' = 0` for their frames `k`, `k'`. If the
+vector `x⁻¹ l_R x` of `U` embeds by `P` as the vector `x⁻¹ l_D y` of `V`, then the slice of `D` at
+`y` followed by the zero term of `D'` is the zero term of `P` followed by the slice of `R` at `x`.
+Here `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational
+vectors of `V`, `θ₀`, `θ₁` and `θ_U` are theta functionals of `V₀`, `V₁` and `U` for
+right-invariant probability measures on their core quotients, and the means are taken against
+right-invariant probability measures `μ`, `μ'`, `μ_P`, `μ_R` on `𝔸^p / E^p`, `𝔸^q / E^q`,
+`𝔸^{p'} / E^{p'}` and `𝔸^{q'} / E^{q'}`. -/
+theorem zeroTerm_comp_slice_eq_slice_comp_zeroTerm (D : IsotropicSplitting V.gram V₀.gram p)
+    (D' : IsotropicSplitting V₀.gram V₁.gram q) (P : IsotropicSplitting V.gram U.gram p')
+    (R : IsotropicSplitting U.gram V₁.gram q') (hι : (P.comp R).ι = (D.comp D').ι)
+    (hk : (D.comp D').kᴴ * V.gram * (P.comp R).k = 0)
+    {x : (q' → InfiniteAdeleRing E) × (q' → 𝔸ᶠ[E])} {y : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])}
+    (hxy : P.coreVec (R.lVec x) = D.lVec y) :
+    D'.zeroTerm W μ' θ₀ θ₁ ∘L D.slice W μ θ θ₀ y =
+      R.slice W μR θU θ₁ x ∘L P.zeroTerm W μP θ θU := by
+  let μC : Measure (((p ⊕ q → InfiniteAdeleRing E) × (p ⊕ q → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E (p ⊕ q)).rationalVectors.range) :=
+    Measure.addHaarMeasure ⊤
+  have : IsProbabilityMeasure μC := ⟨Measure.addHaarMeasure_self⟩
+  let μPR : Measure (((p' ⊕ q' → InfiniteAdeleRing E) × (p' ⊕ q' → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E (p' ⊕ q')).rationalVectors.range) :=
+    Measure.addHaarMeasure ⊤
+  have : IsProbabilityMeasure μPR := ⟨Measure.addHaarMeasure_self⟩
+  have hC := zeroTerm_comp W μ μ' hθ h₄ h₇ hθ₀ hθ₁ D D' μC
+  have hPR := zeroTerm_comp W μP μR hθ h₄ h₇ hθU hθ₁ P R μPR
+  have hPC := zeroTerm_eq_of_ι_eq W μC μPR hθ h₄ h₇ hθ₁ (D.comp D') hι hk
+  ext1 f
+  rw [ContinuousLinearMap.comp_apply, slice_apply, ← ContinuousLinearMap.comp_apply, ← hC, ← hPC,
+    hPR, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, slice_apply, ← hxy,
+    zeroTerm_dataHeisenbergRep_coreVec _ W μP hθU]
 
 end ZeroTerm
 

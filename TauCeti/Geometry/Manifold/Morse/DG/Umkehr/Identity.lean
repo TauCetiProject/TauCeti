@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.DGLocalSystem.TwistedPullbackId
+public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftedConjugate
+public import TauCeti.AlgebraicTopology.DGLocalSystem.TwistedPullback
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 
@@ -182,9 +183,10 @@ theorem nonempty_parametrizedCocycle_morseDirectCocycle_id_refl [Subsingleton R�
     (hX.morseBrownModel h hf hc hdense hθ K Γ hε) (morseBrownModel_cocycle ..)
     (hX.rowFiniteMorseDirectCocycle (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ hθ
       (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T)
-    (hφ.augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle h h hf hf hc hc
-      hdense hdense hθ hθ hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T K Γ Γ hε hε hT
-      hμT hμ hΓ hμ hΓ)
+    (augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle_of_augment_eq h h hf hf
+      hc hc hdense hdense hθ hθ hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T K Γ Γ hε
+      hε (fun _ ↦ hφ.augment_chain_eq_sum_augment_mul_of_isRepresenting h h hf hf hc hc T Γ Γ hT
+        hμT hμ hΓ hμ hΓ))
   refine ⟨ParametrizedCocycle.ofRowFinite η (fun x y ↦ ?_) (fun x y ↦ ?_) (fun x y ↦ ?_)
     (fun x y ↦ ?_)⟩
   · simp
@@ -209,30 +211,20 @@ private noncomputable def morseDirectCochainParametrizedCocycleId
         (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T)
       (ContinuationCocycle.ofEq (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
         (by rw [loopChainMap_id, TwistingCocycle.map_id])) :=
-  let η' := (η.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
-    (loopChainOpReversal Y y₀ R)
-  { h := η'.h
-    mem_graded := η'.mem_graded
-    parametrized := fun z x ↦ by
-      have h' := η'.parametrized z x
-      simp only [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, map_zsmul_unit,
-        loopChainOpReversal_op] at h'
-      -- The transposed identity matrix, read through the reversal of loops, is the identity matrix.
-      have hκ : loopChainOpReversal Y y₀ R
-          (((ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
-            (hX.barraudCorneaCocycle hf hdense hθ hc S)).transpose
-              (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).ν z x) =
-          (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) z x := by
-        rw [ContinuationCocycle.transpose_ν, ContinuationCocycle.refl_ν, map_zsmul_unit,
-          loopChainOpReversal_op, Matrix.one_apply, Matrix.one_apply]
-        by_cases hxz : x = z
-        · subst hxz
-          simp
-        · simp [hxz, Ne.symm hxz]
-      rw [hX.morseDirectCochainCocycle_ν (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ
-        hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T z x, ContinuationCocycle.ofEq_ν,
-        loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def, ← hκ]
-      exact h' }
+  ((η.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
+    (loopChainOpReversal Y y₀ R)).copy (barraudCorneaCochainCocycle_def ..).symm
+    -- After the rewrites, the Barraud–Cornea cocycles for `id ∘ θ` and `θ` agree by definition.
+    (by rw [loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def]; rfl)
+    (fun z x ↦ congr_fun₂ (morseDirectCochainCocycle_ν_eq_map_transpose ..).symm z x)
+    (fun z x ↦ by
+      -- The identity cocycle is read from the Barraud–Cornea cocycle for `θ`, which the one for
+      -- `id ∘ θ` is by definition.
+      change (((ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
+        (hX.barraudCorneaCocycle hf hdense hθ hc S)).transpose
+          (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
+            (loopChainOpReversal Y y₀ R)).ν z x = _
+      rw [ContinuationCocycle.transpose_refl, ContinuationCocycle.map_refl,
+        ContinuationCocycle.refl_ν, ContinuationCocycle.ofEq_ν])
 
 include K Γ hε in
 /-- **The DG Morse cochain pullback along the identity is homotopic to the identity.** Over a
@@ -332,35 +324,19 @@ theorem homologyMap_dgMorseComplexUmkehrHom_id [Subsingleton Rˣ]
             ((Module.finrank ℝ E : ℤ) - Module.finrank ℝ E) (sub_self _)).inv.app _) n := by
   obtain ⟨hP⟩ := nonempty_homotopy_dgMorseCochainPullbackHom_id h hf hc hdense hθ H Tm T K Γ hε hT
     hμT hμ hΓ 𝓕
-  rw [dgMorseComplexUmkehrHom_def (hθφ := hθ)]
-  refine ((((hP.shift (Module.finrank ℝ E : ℤ)).compRight _).compLeft _).homologyMap_eq n).trans ?_
+  rw [dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθ)]
+  refine ((hP.shiftedConjugate _ _).homologyMap_eq n).trans ?_
   congr 1
-  -- For a shift `b` by zero, the composition isomorphism `X⟦d⟧ ≅ X⟦d⟧⟦b⟧` is the inverse of the
-  -- shift by zero at `X⟦d⟧`.
-  have hz : ∀ (b : ℤ) (hb : b = 0) (hd : (Module.finrank ℝ E : ℤ) + b = Module.finrank ℝ E)
-      (B : CochainComplex (ModuleCat R) ℤ),
-      (shiftFunctorAdd' _ (Module.finrank ℝ E : ℤ) b _ hd).hom.app B =
-        (shiftFunctorZero' _ b hb).inv.app (B⟦(Module.finrank ℝ E : ℤ)⟧) := by
-    rintro b rfl hd B
-    rw [shiftFunctorAdd'_add_zero_hom_app, shiftFunctorZero'_eq_shiftFunctorZero]
-  -- The objects of the naturality square of the Poincaré duality are stated through the
-  -- coefficient functors, those of the goal through the complexes they unfold to, so `rw` cannot
-  -- rewrite across them, and the equations are pasted as terms.
-  have key : (hX.dgMorsePoincareDualityIso hf hdense hθ hc S
-      ((DGLocalSystem.pullback R (ContinuousMap.id Y) (ContinuousMap.id_apply y₀)).obj 𝓕)).hom ≫
-        (shiftFunctorAdd' _ (Module.finrank ℝ E : ℤ) ((Module.finrank ℝ E : ℤ) - Module.finrank ℝ E)
-          _ (add_sub_cancel _ _)).hom.app _ ≫
-        (hX.dgMorsePoincareDualityIso hf hdense hθ hc S
-          ((DGLocalSystem.pullback R (ContinuousMap.id Y) (ContinuousMap.id_apply y₀)).obj
-            𝓕)).inv⟦(Module.finrank ℝ E : ℤ) - Module.finrank ℝ E⟧' =
-      (shiftFunctorZero' _ ((Module.finrank ℝ E : ℤ) - Module.finrank ℝ E)
-        (sub_self _)).inv.app _ :=
-    (whisker_eq _ ((eq_whisker (hz _ (sub_self _) _ _) _).trans
-      ((shiftFunctorZero' _ _ (sub_self _)).inv.naturality _).symm)).trans
-      (Iso.hom_inv_id_assoc _ _)
-  exact (Category.assoc _ _ _).symm.trans ((eq_whisker
+  -- The naturality of the Poincaré duality moves the identification of coefficients past it,
+  -- leaving the shifted conjugate of the identity.
+  refine Eq.trans ?_ (whisker_eq _ (Iso.shiftedConjugate_id (hX.dgMorsePoincareDualityIso hf hdense
+    hθ hc S ((DGLocalSystem.pullback R (ContinuousMap.id Y) (ContinuousMap.id_apply y₀)).obj 𝓕))))
+  rw [Iso.shiftedConjugate_def, CategoryTheory.Functor.map_id, Category.id_comp]
+  -- The objects of the naturality square are stated through the coefficient functors, those of
+  -- the goal through the complexes they unfold to, so `rw` cannot rewrite across them.
+  exact (Iso.shiftedConjugate_def _ _ _).trans ((Category.assoc _ _ _).symm.trans ((eq_whisker
     (hX.dgMorsePoincareDualityIso_hom_naturality hf hdense hθ hc S _).symm _).trans
-      ((Category.assoc _ _ _).trans (whisker_eq _ key)))
+      (Category.assoc _ _ _)))
 
 end IsMorseSmale
 

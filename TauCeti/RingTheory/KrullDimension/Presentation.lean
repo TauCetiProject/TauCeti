@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Extension.Presentation.Basic
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.RingTheory.KrullDimension.FiniteType
 public import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.Data.Set.Card
@@ -43,6 +44,8 @@ contains `Q`, so `dim A[1/g] ≤ dim (A ⧸ Q)`, while `A[1/g]` is nonzero and s
   irreducible closed subset that it meets by at most one.
 * `Algebra.Presentation.dimension_le_height_of_isMaximal`: every maximal ideal of a finitely
   presented algebra over a field has height at least the dimension `m - c` of the presentation.
+* `Algebra.Presentation.le_ringKrullDim_fiber`: over any commutative base, a presentation with
+  `n + c` generators and `c` relations gives dimension at least `n` on each nontrivial fibre.
 * `Algebra.Presentation.ringKrullDim_eq_of_isLocalization_away`: if `dim A ≤ m - c`, every nonzero
   localization `A[1/g]` has Krull dimension `m - c`.
 * `Algebra.Presentation.ringKrullDim_quotient_of_mem_minimalPrimes` and
@@ -170,6 +173,19 @@ theorem dimension_le_height_of_isMaximal (m : Ideal A) [m.IsMaximal] :
     norm_cast at hM ⊢
     simp only [dimension]
     omega
+
+/-- Krull's height theorem bounds the dimension of every nontrivial fibre from below by
+the number of generators minus the number of relations. -/
+theorem le_ringKrullDim_fiber {n : ℕ} {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {ι σ : Type*} [Finite ι] [Finite σ] (P : Presentation R S ι σ)
+    (hP : Nat.card ι = n + Nat.card σ) (p : Ideal R) [p.IsPrime] [Nontrivial (p.Fiber S)] :
+    ↑n ≤ ringKrullDim (p.Fiber S) := by
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal (p.Fiber S)
+  have hdim : (P.baseChange p.ResidueField).dimension = n := by
+    rw [dimension, hP, Nat.add_sub_cancel]
+  have h := (P.baseChange p.ResidueField).dimension_le_height_of_isMaximal m
+  rw [hdim] at h
+  exact (WithBot.coe_le_coe.mpr h).trans Ideal.height_le_ringKrullDim_of_isPrime
 
 /-- Let `A` be an algebra over a field with a finite presentation by `m` generators and `c`
 relations, such that `dim A ≤ m - c`. Then every nonzero localization `A[1/g]` has Krull dimension

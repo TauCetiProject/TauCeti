@@ -7,13 +7,12 @@ module
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
-public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import Mathlib.Topology.QuasiSeparated
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
-import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -237,6 +236,23 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.span_singleton_pullbackSections_eq_t
   exact ⟨b, (((g.pullbackSectionsEquiv M hU hV).map_smul b _).trans
     (congrArg (b • ·) (g.pullbackSectionsEquiv_one_tmul M hU hV m₀))).symm⟩
 end AlgebraicGeometry.Scheme.Modules
+
+/-- On affine schemes the tensor of one with a section pulls back to that section. -/
+theorem CommRingCat.Hom.moduleSpecΓPullback_app_one_tmul_eq_pullbackSectionsLE
+    {R S : CommRingCat.{u}} (f : R ⟶ S)
+    (N : (Spec R).Modules) (x : Γ(N, ⊤)) :
+    ((Scheme.Modules.pullback (Spec.map f)).obj N).moduleSpecΓAddEquiv
+      ((f.moduleSpecΓPullback.app N).hom ((1 : S) ⊗ₜ[R, f.hom] N.moduleSpecΓAddEquiv.symm x)) =
+      (Spec.map f).pullbackSectionsLE N ⊤ ⊤ (by simp) x := by
+  have hnat := ((Scheme.Modules.pullbackPushforwardAdjunction
+    (Spec.map f)).unit.app N).moduleSpecΓAddEquiv_naturality (N.moduleSpecΓAddEquiv.symm x)
+  dsimp only [Functor.id_obj] at hnat; rw [AddEquiv.apply_symm_apply] at hnat
+  -- moduleSpecΓAddEquiv is AddEquiv.refl on sections, so both transports are identities.
+  have hunit := (Scheme.Hom.pullbackSectionsLE_self (Spec.map f) N ⊤ x).trans
+    (Scheme.Hom.pullbackSections_apply (Spec.map f) N ⊤ x)
+  rw [Scheme.Modules.moduleSpecΓAddEquiv_apply, f.moduleSpecΓPullback_app_one_tmul]
+  exact (Scheme.Modules.moduleSpecΓAddEquiv_apply _ _).symm.trans (hnat.trans hunit.symm)
+
 namespace AlgebraicGeometry.Scheme.Hom
 
 /-- Over affine opens, a morphism out of a pulled-back module is bijective on sections if
@@ -614,7 +630,7 @@ private theorem isBaseChange_pullbackSections_top
   rcases hX with hX | ⟨_, _, _⟩
   · exact g.isBaseChange_pullbackSections M ⊤ H (isAffineOpen_top X)
   · exact g.isBaseChange_pullbackSections_of_isQuasiSeparated M H
-      (by simpa using isCompact_univ (X := X)) (by simpa using isQuasiSeparated_univ (α := X))
+      (by simpa using isCompact_univ (X := X)) (by simpa using isQuasiSeparated_univ (X := X))
 
 end AlgebraicGeometry.Scheme.Hom
 
@@ -942,17 +958,15 @@ theorem pullbackSectionsLE_injective_of_tensorProduct_mk_injective
     [Algebra Γ(X, U) Γ(Y, V)] (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
     (hinj : Function.Injective (TensorProduct.mk Γ(X, U) Γ(Y, V) Γ(M, U) 1)) :
     Function.Injective (g.pullbackSectionsLE M U V hVU) := by
-  let := Module.compHom Γ((pullback g).obj M, V) (algebraMap Γ(X, U) Γ(Y, V))
-  have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
-    IsScalarTower.of_compHom _ _ _
-  let φ : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V) :=
-    { toFun := g.pullbackSectionsLE M U V hVU
-      map_add' := map_add _
-      map_smul' r s := by
-        rw [RingHom.id_apply, (g.pullbackSectionsLE M U V hVU).map_smulₛₗ, ← hA r,
-          algebraMap_smul] }
-  have hφ := g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ (fun _ ↦ rfl)
-  exact (LinearMap.injective_iff_tensorProduct_mk_injective hφ.liftBaseChange_injective).mpr hinj
+  obtain rfl : ‹Algebra Γ(X, U) Γ(Y, V)› = (g.appLE U V hVU).hom.toAlgebra :=
+    Algebra.algebra_ext _ _ hA
+  let := (g.appLE U V hVU).hom.toAlgebra
+  let := Module.compHom Γ((pullback g).obj M, V) (g.appLE U V hVU).hom
+  let := IsScalarTower.of_compHom Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)
+  have hb := g.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU
+  intro x y he
+  exact (LinearMap.injective_iff_tensorProduct_mk_injective hb.liftBaseChange_injective).mpr hinj
+    (by simpa only [LinearMap.coe_toLinearMapOfCompHom] using he)
 
 -- Adapted from roed-math/TauCeti-w2-fresh, lookahead/StableReduction/relative-ampleness,
 -- commit efa6fc8f3735.
@@ -1019,22 +1033,19 @@ theorem isBaseChange_app_pullbackSectionsLE_of_isIso {N : Y.Modules}
     [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)]
     (φ : Γ(M, U) →ₗ[Γ(X, U)] Γ(N, V))
     (hφ : ∀ s, φ s = α.app V (g.pullbackSectionsLE M U V hVU s)) : IsBaseChange Γ(Y, V) φ := by
-  -- Restrict scalars on `Γ(V, g^* M)` along `Γ(X, U) → Γ(Y, V)`, so that pulling back sections
-  -- is `Γ(X, U)`-linear, and transport the base change along the sections of `α` over `V`.
-  let : Module Γ(X, U) Γ((pullback g).obj M, V) := Module.compHom _ (algebraMap Γ(X, U) Γ(Y, V))
-  have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  let ψ : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V) :=
-    { toFun := g.pullbackSectionsLE M U V hVU
-      map_add' := map_add _
-      map_smul' r s := ((g.pullbackSectionsLE M U V hVU).map_smulₛₗ r s).trans
-        (congrArg (· • _) (hA r).symm) }
+  obtain rfl : ‹Algebra Γ(X, U) Γ(Y, V)› = (g.appLE U V hVU).hom.toAlgebra :=
+    Algebra.algebra_ext _ _ hA
+  let := (g.appLE U V hVU).hom.toAlgebra
+  let := Module.compHom Γ((pullback g).obj M, V) (g.appLE U V hVU).hom
+  let := IsScalarTower.of_compHom Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)
   let e : Γ((pullback g).obj M, V) ≃ₗ[Γ(Y, V)] Γ(N, V) :=
     LinearEquiv.ofBijective (α.appₗ V)
       (by rw [Scheme.Modules.Hom.coe_appₗ]; exact ConcreteCategory.bijective_of_isIso (α.app V))
-  exact (IsBaseChange.iff_of_equiv_comm (.refl _ _) e
-    (LinearMap.ext fun s ↦ (hφ s).trans (Scheme.Modules.Hom.appₗ_apply α V _).symm)).mp
-    (g.isBaseChange_pullbackSectionsLE M hU hV hVU hA ψ fun _ ↦ rfl)
+  refine (IsBaseChange.iff_of_equiv_comm (.refl _ _) e ?_).mp
+    (g.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU)
+  ext s
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.coe_toLinearMapOfCompHom]
+  exact (hφ s).trans (Scheme.Modules.Hom.appₗ_apply α V _).symm
 
 end AlgebraicGeometry.Scheme.Hom
 

@@ -236,8 +236,7 @@ private theorem natDegree_minpoly_le_ncard_range [CharZero K]
       (fun a : ℤ_[p]ˣ ↦ ξ ^ (PadicInt.toZModPow n (a : ℤ_[p])).val) ''
         (localCyclotomicCharacter p K).range := by
     intro y hy
-    obtain ⟨σ, hσ⟩ := minpoly.exists_algEquiv_of_root'
-      (Algebra.IsIntegral.isIntegral (R := K) ξ).isAlgebraic (mem_rootSet.mp hy).2
+    obtain ⟨σ, hσ⟩ := minpoly.exists_algEquiv_of_root' (K := K) (mem_rootSet.mp hy).2
     let τ : Field.absoluteGaloisGroup K := σ
     refine ⟨localCyclotomicCharacter p K τ, ⟨τ, rfl⟩, ?_⟩
     beta_reduce
