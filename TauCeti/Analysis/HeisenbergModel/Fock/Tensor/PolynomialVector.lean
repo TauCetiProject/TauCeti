@@ -16,15 +16,14 @@ Let `P` be a polynomial in the variables of a set `S` of coordinates of the Fock
 the external product of a polynomial vector and a vacuum. So the value at `v_P` of a bounded linear
 map is determined by its values at the translates `ϱ(y) e` of the vacuum by the vectors `y`
 supported on `S`. If `S` is the set of the coordinates of positive sign, these `y` are fixed by the
-matrix of the signs, and the translates are the exponentials
-`x ↦ exp (x* y - (|x|² + |y|²) / 2)`.
+matrix of the signs (`TauCeti.Fock.signMatrix_mulVec_eq_of_forall_eq_zero`), and the translates are
+the exponentials `x ↦ exp (x* y - (|x|² + |y|²) / 2)`
+(`TauCeti.Fock.heisenbergRep_vacuum_apply_of_signMatrix_mulVec_eq`).
 
 ## Main results
 
 * `TauCeti.Fock.map_polyVector_eq_of_mem_supported`: two bounded linear maps that agree on the
   translates of the vacuum by the vectors supported on `S` agree on `v_P`.
-* `TauCeti.Fock.heisenbergRep_vacuum_apply_of_signMatrix_mulVec_eq`: the values of `ϱ(y) e` for `y`
-  fixed by the matrix of the signs.
 
 ## References
 
@@ -78,32 +77,8 @@ theorem map_polyVector_eq_of_mem_supported {S : Set ι} {Y : Type*} [NormedAddCo
     simpa [j] using coordSumEquiv_apply j (y, 0) (Sum.inr ⟨i, hi⟩)
   have h_vec : boxProd hj (polyVector _ Q) ReproducingModel.vacuum =
       polyVector ε (rename Subtype.val Q) := by
-    -- `j ∘ Sum.inl` is the inclusion of `S`, by definition of `Equiv.sumCompl`.
-    rw [← polyVector_one, boxProd_polyVector, map_one, mul_one]
-    rfl
+    have h_inl : j ∘ Sum.inl = Subtype.val := funext (Equiv.sumCompl_apply_inl (p := (· ∈ S)))
+    rw [← polyVector_one, boxProd_polyVector, map_one, mul_one, h_inl]
   simpa [h_vec] using congr($h_comp (polyVector _ Q))
-
-/-- If `ε y = y`, the translate `ϱ(y) e` of the vacuum has the value
-`exp (x* y - (|x|² + |y|²) / 2)` at `x`. -/
-theorem heisenbergRep_vacuum_apply_of_signMatrix_mulVec_eq {y : ι → ℂ}
-    (hy : signMatrix ε *ᵥ y = y) (x : ι → ℂ) :
-    (ReproducingModel.heisenbergRep y ReproducingModel.vacuum : FockSpace ε) x =
-      cexp (star x ⬝ᵥ y - (star x ⬝ᵥ x + star y ⬝ᵥ y) / 2) := by
-  have h : star y ⬝ᵥ signMatrix ε *ᵥ x = star y ⬝ᵥ x := by
-    rw [dotProduct_mulVec, ← conjTranspose_signMatrix, ← star_mulVec, hy]
-  rw [ReproducingModel.heisenbergRep_apply, ReproducingModel.vacuum_apply,
-    gaussian_eq_exp_star_dotProduct, heisenbergDatum_apply, hy, h, ← Complex.exp_add]
-  congr 1
-  simp only [star_sub, sub_dotProduct, dotProduct_sub]
-  ring
-
-/-- A vector supported on the coordinates of positive sign is fixed by the matrix of the signs. -/
-theorem signMatrix_mulVec_eq_of_forall_eq_zero {y : ι → ℂ} (hy : ∀ i ∉ {i | ε i = 1}, y i = 0) :
-    signMatrix ε *ᵥ y = y := by
-  ext i
-  rw [signMatrix_eq_diagonal, mulVec_diagonal]
-  by_cases hi : ε i = 1
-  · simp [hi]
-  · simp [hy i hi]
 
 end TauCeti.Fock

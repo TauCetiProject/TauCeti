@@ -73,7 +73,7 @@ private theorem IsAdapted.mixedModel_slice_heisenbergRep_vacuum (hT : D.IsMixedL
             (Φ.realMatrixI (D.adelicFramesAt g t).1 *ᵥ u -
               (Φ.realMatrixL (D.adelicFramesAt g t).1 *ᵥ a +
                 Φ.realMatrixK (D.adelicFramesAt g t).1 *ᵥ a)) := by
-  obtain ⟨c, w, hw, h_eq⟩ := hg.exists_eq_realFrame_of_signMatrix_mulVec_eq Φ hy
+  obtain ⟨c, w, hw, h_eq⟩ := hg.exists_realMatrixL_add_realMatrixI_add_realMatrixK_eq Φ hy
   have h_slice := (hg.mixedModel W h₄ h₇ hT hT0).slice_heisenbergRep a c w c
     ReproducingModel.vacuum
   rw [IsAdapted.mixedModel_L, IsAdapted.mixedModel_I, IsAdapted.mixedModel_K, h_eq,
@@ -93,8 +93,9 @@ private theorem IsAdapted.mixedModel_slice_heisenbergRep_vacuum (hT : D.IsMixedL
     Fock.heisenbergRep_vacuum_apply_of_signMatrix_mulVec_eq hy, Fock.heisenbergDatum_apply,
     Fock.signMatrix_one, one_mulVec, one_mulVec, ← Complex.exp_add, ← Complex.exp_add, h_pt]
   conv_rhs => rw [← h_eq]
-  rw [hg.star_realFrame_dotProduct Φ, hg.star_realFrame_dotProduct Φ,
-    hg.star_realFrame_dotProduct Φ]
+  rw [hg.star_realMatrixL_add_realMatrixI_add_realMatrixK_dotProduct Φ,
+    hg.star_realMatrixL_add_realMatrixI_add_realMatrixK_dotProduct Φ,
+    hg.star_realMatrixL_add_realMatrixI_add_realMatrixK_dotProduct Φ]
   congr 1
   simp only [two_nsmul, star_add, star_neg, add_dotProduct, dotProduct_add, neg_dotProduct,
     dotProduct_neg]

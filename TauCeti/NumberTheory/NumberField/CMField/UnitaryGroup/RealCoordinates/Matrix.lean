@@ -119,6 +119,7 @@ theorem realMatrix_one [DecidableEq n] :
 omit [NumberField E] [IsCMField E] in
 /-- The real matrix of the diagonal matrix of the signs `s` is the matrix of the signs `s` repeated
 at every infinite place. -/
+@[simp]
 theorem realMatrix_diagonal_intCast [DecidableEq n] (s : n → ℤˣ) :
     Φ.realMatrix (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) =
       Fock.signMatrix (Fock.blockSign (InfinitePlace E) s) := by
