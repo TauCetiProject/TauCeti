@@ -54,11 +54,11 @@ theorem rightDualIndecomposableEquiv_atSink :
 
 /-- An epic structure map gives the class of its sink reflection. -/
 @[simp]
-theorem rightDualIndecomposableEquiv_of_epi {X : Comma (M.tensorFunctor h) (𝟭 _)}
+theorem rightDualIndecomposableEquiv_toSkeleton_of_epi {X : Comma (M.tensorFunctor h) (𝟭 _)}
     (hX : Indecomposable X) [Epi X.hom] :
     rightDualIndecomposableEquiv h hr (toSkeleton ⟨X, hX⟩) =
       toSkeleton ⟨_, (M.tensorAdjunction h hr).indecomposable_commaSinkReflection_obj_of_epi hX⟩ :=
-  (M.tensorAdjunction h hr).indecomposableSkeletonEquiv_of_epi hX
+  (M.tensorAdjunction h hr).indecomposableSkeletonEquiv_toSkeleton_of_epi hX
 
 /-- The inverse reflection sends the transposed source simple to the sink simple. -/
 @[simp]
@@ -71,12 +71,12 @@ theorem rightDualIndecomposableEquiv_symm_atSource :
 
 /-- A monic transpose gives the class of its source reflection under the inverse. -/
 @[simp]
-theorem rightDualIndecomposableEquiv_symm_of_mono
+theorem rightDualIndecomposableEquiv_symm_toSkeleton_of_mono
     {Y : Comma (M.rightDual.tensorFunctor (M.finiteLeft_rightDual_iff.mpr hr)) (𝟭 _)}
     (hY : Indecomposable Y) [Mono ((M.tensorAdjunction h hr).commaEquivalence.inverse.obj Y).hom] :
     (rightDualIndecomposableEquiv h hr).symm (toSkeleton ⟨Y, hY⟩) =
       toSkeleton ⟨_,
         (M.tensorAdjunction h hr).indecomposable_commaSourceReflection_obj_of_mono hY⟩ :=
-  (M.tensorAdjunction h hr).indecomposableSkeletonEquiv_symm_of_mono hY
+  (M.tensorAdjunction h hr).indecomposableSkeletonEquiv_symm_toSkeleton_of_mono hY
 
 end TauCeti.Species.Arrow

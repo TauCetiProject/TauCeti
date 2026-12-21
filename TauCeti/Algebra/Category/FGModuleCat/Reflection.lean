@@ -76,7 +76,7 @@ theorem indecomposableSkeletonEquiv_atSink :
 
 /-- On an epic structure map the bijection acts by sink reflection. -/
 @[simp]
-theorem indecomposableSkeletonEquiv_of_epi {X : Comma F (𝟭 _)} (hX : Indecomposable X)
+theorem indecomposableSkeletonEquiv_toSkeleton_of_epi {X : Comma F (𝟭 _)} (hX : Indecomposable X)
     [Epi X.hom] :
     adj.indecomposableSkeletonEquiv (toSkeleton ⟨X, hX⟩) =
       toSkeleton ⟨_, adj.indecomposable_commaSinkReflection_obj_of_epi hX⟩ := by
@@ -102,11 +102,12 @@ theorem indecomposableSkeletonEquiv_symm_atSource :
 
 /-- On a monic transpose the inverse acts by source reflection. -/
 @[simp]
-theorem indecomposableSkeletonEquiv_symm_of_mono {Y : Comma G (𝟭 _)} (hY : Indecomposable Y)
+theorem indecomposableSkeletonEquiv_symm_toSkeleton_of_mono
+    {Y : Comma G (𝟭 _)} (hY : Indecomposable Y)
     [Mono (adj.commaEquivalence.inverse.obj Y).hom] :
     adj.indecomposableSkeletonEquiv.symm (toSkeleton ⟨Y, hY⟩) =
       toSkeleton ⟨_, adj.indecomposable_commaSourceReflection_obj_of_mono hY⟩ := by
-  rw [Equiv.symm_apply_eq, indecomposableSkeletonEquiv_of_epi]
+  rw [Equiv.symm_apply_eq, indecomposableSkeletonEquiv_toSkeleton_of_epi]
   let Q := (MorphismProperty.commaObj (𝟭 _) F (monomorphisms _)).inverseImage
     adj.commaEquivalence.inverse
   let Y' : Q.FullSubcategory := ⟨Y, (ObjectProperty.prop_inverseImage_iff _ _ _).mpr
