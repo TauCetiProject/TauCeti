@@ -51,12 +51,6 @@ noncomputable def IsCohomologicallyConnected.algEquiv {h : IsDGAlgebra 𝒜 d}
     (hc : h.IsCohomologicallyConnected) : R ≃ₐ[R] h.cohomologyGrading 0 :=
   AlgEquiv.ofBijective (Algebra.ofId R _) (h.isCohomologicallyConnected_def.mp hc)
 
-@[simp]
-theorem IsCohomologicallyConnected.algEquiv_apply {h : IsDGAlgebra 𝒜 d}
-    (hc : h.IsCohomologicallyConnected) (r : R) :
-    hc.algEquiv r = algebraMap R (h.cohomologyGrading 0) r :=
-  hc.algEquiv.commutes r
-
 /-- A module identification of `H⁰(A)` with the ground ring suffices: the unit then gives
 an algebra identification, regardless of which linear equivalence was supplied. -/
 theorem isCohomologicallyConnected_iff_nonempty_linearEquiv (h : IsDGAlgebra 𝒜 d) :
