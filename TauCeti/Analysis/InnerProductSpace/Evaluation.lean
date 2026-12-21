@@ -64,9 +64,9 @@ private theorem norm_pairFunctional_le {u v : V} (hu : ‖u‖ ≤ 1) (hv : ‖v
   have hre : ((⟪u, y⟫_ℝ : ℂ) - Complex.I * ⟪v, y⟫_ℝ).re = ⟪u, y⟫_ℝ := by simp
   have him : ((⟪u, y⟫_ℝ : ℂ) - Complex.I * ⟪v, y⟫_ℝ).im = -⟪v, y⟫_ℝ := by simp
   rw [hre, him]
-  rw [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero,
-    Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs, real_inner_comm u y,
-    real_inner_comm v y] at h
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Real.norm_eq_abs,
+    sq_abs] at h
+  rw [real_inner_comm u y, real_inner_comm v y] at h
   nlinarith
 
 /-- **Evaluation at a pair of orthogonal directions.** In `(V →L[ℝ] ℂ) →L[ℝ] ℂ`, the element
