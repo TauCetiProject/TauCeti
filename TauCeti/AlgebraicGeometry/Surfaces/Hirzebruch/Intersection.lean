@@ -58,7 +58,8 @@ theorem intersectionNumber_baseChangeProjection_comp_zeroSection_twistingSheaf (
     LineBundleClass.intersectionNumber k
       (projectiveLine.baseChangeProjection R k ≫ zeroSection R n)
         (LineBundleClass.mk (twistingSheaf R n m)) = 0 := by
-  apply projectiveLine.intersectionNumber_comp_of_pullback_eq_twistingSheafClass
+  apply
+    projectiveLine.intersectionNumber_baseChangeProjection_comp_of_pullback_eq_twistingSheafClass
   rw [LineBundleClass.pullback_mk,
     pullback_zeroSection_twistingSheaf,
     projectiveLine.twistingSheafClass_zero]
@@ -69,7 +70,8 @@ theorem intersectionNumber_baseChangeProjection_comp_zeroSection_fiberClass :
     LineBundleClass.intersectionNumber k
       (projectiveLine.baseChangeProjection R k ≫ zeroSection R n)
         (fiberClass R n) = 1 := by
-  apply projectiveLine.intersectionNumber_comp_of_pullback_eq_twistingSheafClass
+  apply
+    projectiveLine.intersectionNumber_baseChangeProjection_comp_of_pullback_eq_twistingSheafClass
   rw [pullback_zeroSection_fiberClass]
 
 /-- The restriction of `s` to the zero section has degree `-n`. -/
@@ -78,7 +80,8 @@ theorem intersectionNumber_baseChangeProjection_comp_zeroSection_negativeSection
     LineBundleClass.intersectionNumber k
       (projectiveLine.baseChangeProjection R k ≫ zeroSection R n)
         (negativeSectionClass R n) = -(n : ℤ) := by
-  apply projectiveLine.intersectionNumber_comp_of_pullback_eq_twistingSheafClass
+  apply
+    projectiveLine.intersectionNumber_baseChangeProjection_comp_of_pullback_eq_twistingSheafClass
   rw [pullback_zeroSection_negativeSectionClass]
 
 /-- The restriction of `𝒪(m)` to the infinity section has degree `m * n`. -/
@@ -87,7 +90,8 @@ theorem intersectionNumber_baseChangeProjection_comp_infinitySection_twistingShe
     LineBundleClass.intersectionNumber k
       (projectiveLine.baseChangeProjection R k ≫ infinitySection R n)
         (LineBundleClass.mk (twistingSheaf R n m)) = m * n := by
-  apply projectiveLine.intersectionNumber_comp_of_pullback_eq_twistingSheafClass
+  apply
+    projectiveLine.intersectionNumber_baseChangeProjection_comp_of_pullback_eq_twistingSheafClass
   rw [LineBundleClass.pullback_mk,
     pullback_infinitySection_twistingSheaf]
 
@@ -97,7 +101,8 @@ theorem intersectionNumber_baseChangeProjection_comp_infinitySection_fiberClass 
     LineBundleClass.intersectionNumber k
       (projectiveLine.baseChangeProjection R k ≫ infinitySection R n)
         (fiberClass R n) = 1 := by
-  apply projectiveLine.intersectionNumber_comp_of_pullback_eq_twistingSheafClass
+  apply
+    projectiveLine.intersectionNumber_baseChangeProjection_comp_of_pullback_eq_twistingSheafClass
   rw [pullback_infinitySection_fiberClass]
 
 /-- The restriction of `s` to the infinity section has degree `0`. -/
@@ -106,7 +111,8 @@ theorem intersectionNumber_baseChangeProjection_comp_infinitySection_negativeSec
     LineBundleClass.intersectionNumber k
       (projectiveLine.baseChangeProjection R k ≫ infinitySection R n)
         (negativeSectionClass R n) = 0 := by
-  apply projectiveLine.intersectionNumber_comp_of_pullback_eq_twistingSheafClass
+  apply
+    projectiveLine.intersectionNumber_baseChangeProjection_comp_of_pullback_eq_twistingSheafClass
   rw [pullback_infinitySection_negativeSectionClass,
     projectiveLine.twistingSheafClass_zero]
 

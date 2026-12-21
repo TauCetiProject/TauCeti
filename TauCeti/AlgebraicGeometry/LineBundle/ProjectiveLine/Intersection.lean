@@ -24,7 +24,7 @@ universe u
 
 /-- If a line bundle restricts to `𝒪(d)` along a projective line over `R`, then its
 intersection number along the induced curve over any field over `R` is `d`. -/
-theorem intersectionNumber_comp_of_pullback_eq_twistingSheafClass
+theorem intersectionNumber_baseChangeProjection_comp_of_pullback_eq_twistingSheafClass
     {R k : Type u} [CommRing R] [Field k] [Algebra R k] {Y : Scheme.{u}}
     {g : projectiveLine R ⟶ Y} {L : LineBundleClass Y} {d : ℤ}
     (h : LineBundleClass.pullback g L = twistingSheafClass R d) :
