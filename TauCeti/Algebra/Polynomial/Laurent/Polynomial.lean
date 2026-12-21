@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Quotient.Defs
+public import Mathlib.RingTheory.PolynomialAlgebra
 
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
@@ -46,6 +47,9 @@ of `T⁻¹`.
   `T ^ (-k N)` times the reflection of `p` at `T ^ k`.
 * `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
   of coefficient rings.
+* `LaurentPolynomial.algebraPolynomialBaseChange` and its scalar towers give the algebra from
+  polynomials to Laurent polynomials over an extended coefficient ring. These instances are
+  local to avoid interfering with the usual polynomial algebra structures.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
 * `LaurentPolynomial.C_mul_T_eq_toLaurent_iff`: `a Tⁿ` with `n < 0` is a polynomial only when
   `a = 0`.
@@ -150,6 +154,46 @@ theorem toLaurent_comp_mapRingHom {A B : Type*} [Semiring A] [Semiring B] (f : A
   refine Polynomial.ringHom_ext (fun a ↦ ?_) ?_ <;>
     simp only [RingHom.comp_apply, coe_mapRingHom, map_C, map_X, toLaurent_C, toLaurent_X,
       mapRingHom_C, mapRingHom_T]
+
+section BaseChange
+
+noncomputable section
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+attribute [local instance] Polynomial.algebra AddMonoidAlgebra.algebraAddMonoidAlgebra
+
+/-- The scalar map from polynomials to Laurent polynomials over the new coefficient ring. -/
+local instance (priority := low) algebraPolynomialBaseChange : Algebra R[X] A[T;T⁻¹] :=
+  (Polynomial.toLaurent.comp (Polynomial.mapRingHom (algebraMap R A))).toAlgebra
+
+/-- Extending coefficients and then inverting the variable defines the scalar tower. -/
+local instance isScalarTower_polynomial_baseChange : IsScalarTower R[X] A[X] A[T;T⁻¹] :=
+  IsScalarTower.of_algebraMap_eq' (by
+    apply RingHom.ext
+    intro p
+    simp only [RingHom.algebraMap_toAlgebra, RingHom.comp_apply])
+
+/-- Inverting the variable and then extending coefficients gives the same scalar map. -/
+local instance isScalarTower_laurentPolynomial_baseChange : IsScalarTower R[X] R[T;T⁻¹] A[T;T⁻¹] :=
+  IsScalarTower.of_algebraMap_eq' (by
+    apply RingHom.ext
+    intro p
+    simpa only [RingHom.algebraMap_toAlgebra, LaurentPolynomial.algebraMap_eq_toLaurent,
+      AddMonoidAlgebra.algebraMap_def]
+      using DFunLike.congr_fun (LaurentPolynomial.toLaurent_comp_mapRingHom (algebraMap R A)) p)
+
+/-- After coefficient extension, Laurent polynomials are the localization at the image of
+the powers of the original polynomial variable. -/
+local instance isLocalization_algebraMapSubmonoid_powers_X : IsLocalization
+    (Algebra.algebraMapSubmonoid A[X] (Submonoid.powers (X : R[X]))) A[T;T⁻¹] := by
+  simpa only [Algebra.algebraMapSubmonoid, Submonoid.map_powers,
+    Polynomial.algebraMap_def, coe_mapRingHom, map_X] using
+    (inferInstance : IsLocalization.Away (X : A[X]) A[T;T⁻¹])
+
+end
+
+end BaseChange
 
 variable {R : Type*} [Semiring R]
 

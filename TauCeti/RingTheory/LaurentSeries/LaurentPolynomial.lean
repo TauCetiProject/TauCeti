@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Derivative
 public import TauCeti.RingTheory.LaurentSeries.Convergence
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
@@ -45,6 +46,8 @@ polynomials.
 ## Main results
 
 * `LaurentPolynomial.toLaurentSeries_T`: `Tⁿ` is sent to `Xⁿ`, for every integer `n`.
+* `LaurentPolynomial.toLaurentSeries_eq_eval₂`: the inclusion is evaluation at the image of the
+  Laurent variable as a unit.
 * `LaurentPolynomial.coeff_toLaurentSeries`: the inclusion preserves coefficients.
 * `LaurentPolynomial.toLaurentSeries_injective`: the inclusion is injective.
 * `LaurentPolynomial.toLaurentSeries_toLaurent`: the polynomial embedding commutes with the
@@ -224,6 +227,18 @@ end Ring
 section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
+
+/-- The Laurent-polynomial inclusion is evaluation at the Laurent-series unit which is
+the image of the Laurent variable. -/
+theorem toLaurentSeries_eq_eval₂ (p : R[T;T⁻¹]) :
+    toLaurentSeries p = eval₂ HahnSeries.C
+      (Units.map toLaurentSeries.toMonoidHom (genericUnit R)) p := by
+  induction p using LaurentPolynomial.induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | C_mul_T n a =>
+    rw [map_mul, toLaurentSeries_C, eval₂_C_mul_T, ← map_zpow]
+    simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      genericUnit_zpow_val]
 
 /-- Laurent series form an algebra over Laurent polynomials through the finite-support
 inclusion. -/
