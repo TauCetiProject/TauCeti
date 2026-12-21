@@ -27,13 +27,18 @@ variable {A : Type u₁} {B : Type u₂} {C : Type u₃}
   (F : A ⥤ B) (G : C ⥤ B)
 
 /-- Regard an invertible comparison as an arrow in the comma category. -/
-@[expose, simps] def toComma : F ⊡ G ⥤ Comma F G where
+def toComma : F ⊡ G ⥤ Comma F G where
   obj x := ⟨x.fst, x.snd, x.iso.hom⟩
   map f := ⟨f.fst, f.snd, f.w⟩
 
+/-- The left projection after the comma embedding is the first pullback projection. -/
+@[simp] theorem toComma_comp_fst : toComma F G ⋙ Comma.fst F G = π₁ F G := (rfl)
+
+/-- The right projection after the comma embedding is the second pullback projection. -/
+@[simp] theorem toComma_comp_snd : toComma F G ⋙ Comma.snd F G = π₂ F G := (rfl)
+
 /-- The functor `toComma F G` is fully faithful. -/
--- The preimage computes the additive operations of the pullback in Preadditive.lean.
-@[expose] def fullyFaithfulToComma : (toComma F G).FullyFaithful where
+def fullyFaithfulToComma : (toComma F G).FullyFaithful where
   preimage f := ⟨f.left, f.right, f.w⟩
   map_preimage _ := (rfl)
   preimage_map _ := (rfl)

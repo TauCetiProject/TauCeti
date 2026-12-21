@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import Mathlib.CategoryTheory.Preadditive.Comma
-public import Mathlib.CategoryTheory.Preadditive.Transfer
 public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
@@ -18,8 +17,8 @@ pullback `F ⊡ G` inherits a preadditive structure with componentwise addition 
 and both projections `π₁ F G` and `π₂ F G` are additive. A functor into `F ⊡ G` is additive
 whenever its compositions with both projections are additive. When `A` and `C` have zero
 objects (respectively binary biproducts), so does `F ⊡ G`, computed componentwise using the
-preserved zero objects (respectively biproducts) in `B`. The fully faithful functor
-`toComma F G` transports the preadditive structure from the comma category.
+preserved zero objects (respectively biproducts) in `B`. The fully faithful embedding
+`toComma F G` into the comma category is additive.
 -/
 
 public section
@@ -39,8 +38,11 @@ section Zero
 variable [HasZeroMorphisms A] [HasZeroMorphisms B] [HasZeroMorphisms C]
   [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms]
 
+instance instHomZero {x y : F ⊡ G} : Zero (x ⟶ y) where
+  zero := ⟨0, 0, by simp⟩
+
 instance instHasZeroMorphisms : HasZeroMorphisms (F ⊡ G) where
-  zero _ _ := ⟨⟨0, 0, by simp⟩⟩
+  zero _ _ := inferInstance
   comp_zero _ _ := hom_ext Limits.comp_zero Limits.comp_zero
   zero_comp _ _ _ _ := hom_ext Limits.zero_comp Limits.zero_comp
 
@@ -132,14 +134,16 @@ end Zero
 
 variable [Preadditive A] [Preadditive B] [Preadditive C] [F.Additive] [G.Additive]
 
-/-- Pull back the preadditive structure of the comma category. -/
-instance instPreadditive : Preadditive (F ⊡ G) :=
-  Preadditive.ofFullyFaithful (fullyFaithfulToComma F G)
-
-/-- The comma embedding is additive for the transported preadditive structure. -/
-instance : (toComma F G).Additive := (fullyFaithfulToComma F G).additive_ofFullyFaithful
-
 variable {F G}
+
+instance instHomAdd {x y : F ⊡ G} : Add (x ⟶ y) where
+  add f g := ⟨f.fst + g.fst, f.snd + g.snd, by simp⟩
+
+instance instHomNeg {x y : F ⊡ G} : Neg (x ⟶ y) where
+  neg f := ⟨-f.fst, -f.snd, by simp⟩
+
+instance instHomSub {x y : F ⊡ G} : Sub (x ⟶ y) where
+  sub f g := ⟨f.fst - g.fst, f.snd - g.snd, by simp⟩
 
 @[simp] lemma add_fst {x y : F ⊡ G} (f g : x ⟶ y) : (f + g).fst = f.fst + g.fst := (rfl)
 @[simp] lemma add_snd {x y : F ⊡ G} (f g : x ⟶ y) : (f + g).snd = f.snd + g.snd := (rfl)
@@ -150,11 +154,47 @@ variable {F G}
 
 variable (F G)
 
+instance instHomAddCommGroup {x y : F ⊡ G} : AddCommGroup (x ⟶ y) where
+  add_assoc _ _ _ := hom_ext (add_assoc _ _ _) (add_assoc _ _ _)
+  zero_add _ := hom_ext (zero_add _) (zero_add _)
+  add_zero _ := hom_ext (add_zero _) (add_zero _)
+  neg_add_cancel _ := hom_ext (neg_add_cancel _) (neg_add_cancel _)
+  add_comm _ _ := hom_ext (add_comm _ _) (add_comm _ _)
+  sub_eq_add_neg _ _ := hom_ext (sub_eq_add_neg _ _) (sub_eq_add_neg _ _)
+  nsmul n f := ⟨n • f.fst, n • f.snd, by
+    simp [Functor.map_nsmul, Preadditive.nsmul_comp, Preadditive.comp_nsmul]⟩
+  nsmul_zero _ := hom_ext (zero_nsmul _) (zero_nsmul _)
+  nsmul_succ _ _ := hom_ext (succ_nsmul _ _) (succ_nsmul _ _)
+  zsmul n f := ⟨n • f.fst, n • f.snd, by
+    simp [Functor.map_zsmul, Preadditive.zsmul_comp, Preadditive.comp_zsmul]⟩
+  zsmul_zero' _ := hom_ext (zero_zsmul _) (zero_zsmul _)
+  zsmul_succ' _ _ := hom_ext (SubNegMonoid.zsmul_succ' _ _) (SubNegMonoid.zsmul_succ' _ _)
+  zsmul_neg' _ _ := hom_ext (SubNegMonoid.zsmul_neg' _ _) (SubNegMonoid.zsmul_neg' _ _)
+
+/-- The categorical pullback of additive functors has componentwise preadditive structure. -/
+instance instPreadditive : Preadditive (F ⊡ G) where
+  add_comp _ _ _ _ _ _ := hom_ext (Preadditive.add_comp ..) (Preadditive.add_comp ..)
+  comp_add _ _ _ _ _ _ := hom_ext (Preadditive.comp_add ..) (Preadditive.comp_add ..)
+
+example : instHasZeroMorphisms F G = Preadditive.preadditiveHasZeroMorphisms := by
+  with_reducible_and_instances rfl
+
 /-- The first projection from the categorical pullback of additive functors is additive. -/
 instance instAdditiveπ₁ : (π₁ F G).Additive where
 
 /-- The second projection from the categorical pullback of additive functors is additive. -/
 instance instAdditiveπ₂ : (π₂ F G).Additive where
+
+/-- The embedding into the comma category preserves componentwise addition. -/
+instance : (toComma F G).Additive where
+  map_add {x y f g} := by
+    apply Comma.hom_ext
+    · change (toComma F G ⋙ Comma.fst F G).map (f + g) =
+        (toComma F G ⋙ Comma.fst F G).map f + (toComma F G ⋙ Comma.fst F G).map g
+      rw [toComma_comp_fst, Functor.map_add]
+    · change (toComma F G ⋙ Comma.snd F G).map (f + g) =
+        (toComma F G ⋙ Comma.snd F G).map f + (toComma F G ⋙ Comma.snd F G).map g
+      rw [toComma_comp_snd, Functor.map_add]
 
 variable {F G}
 
