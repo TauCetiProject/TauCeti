@@ -18,12 +18,12 @@ the Bessel operator `Δ_ν f = f'' + r⁻¹ f' − ν² r⁻² f`.
 
 The derivative rule integrates by parts against `r ↦ r J_ν(k r)`, whose derivative for
 `ν ≠ 0` and `r ≠ 0` is `(k r / (2ν)) ((1 + ν) J_{ν−1}(k r) + (1 − ν) J_{ν+1}(k r))`
-(`TauCeti.hasDerivAt_ofReal_mul_besselJ_mul_symm`). The Bessel-operator rule integrates the
+(`Complex.hasDerivAt_ofReal_mul_besselJ_mul'`). The Bessel-operator rule integrates the
 derivative of the Wronskian-type boundary term `W(r) = r (f'(r) J_ν(k r) − k f(r) J_ν'(k r))`,
 which by Bessel's equation is `r J_ν(k r) Δ_ν f(r) + k² r J_ν(k r) f(r)`
-(`TauCeti.hasDerivAt_ofReal_mul_besselJ_wronskian`). In both rules the boundary terms are assumed
-to tend to `0` at `0⁺` and at `∞`. See the individual derivative and Bessel-operator theorems for
-the differentiability and integrability hypotheses. The Bessel operator requires `k ≥ 0`.
+(`Complex.hasDerivAt_ofReal_mul_besselJ_wronskian`). The unweighted derivative rule derives both
+boundary limits from integrability. The weighted and order-one rules and the Bessel-operator
+rule assume vanishing boundary terms at `0⁺` and `∞`. The Bessel operator requires `k ≥ 0`.
 
 ## Main results
 
@@ -138,7 +138,7 @@ theorem hankelTransform_deriv_of_integrable_mul {ν : ℂ} (hν : ν ≠ 0) {f f
     simp only [c₁, c₂]
     ring
   rw [hankelTransform_eq_neg_integral_mul hf
-    (fun r (hr : 0 < r) ↦ hasDerivAt_ofReal_mul_besselJ_mul_symm hν k hr.ne') h'
+    (fun r (hr : 0 < r) ↦ hasDerivAt_ofReal_mul_besselJ_mul' hν k hr.ne') h'
     (IntegrableOn.congr_fun (h₁.add h₂) (fun r _ ↦ (hfg r).symm) measurableSet_Ioi) h0 hinf]
   simp_rw [hfg]
   rw [integral_add h₁ h₂, integral_const_mul, integral_const_mul, ← hankelTransform_def,
@@ -146,20 +146,53 @@ theorem hankelTransform_deriv_of_integrable_mul {ν : ℂ} (hν : ν ≠ 0) {f f
   simp only [c₁, c₂]
   ring
 
+/-- In logarithmic coordinates both the boundary term and its derivative are integrable. -/
+private theorem tendsto_mul_of_integrable_deriv {u g : ℝ → ℂ}
+    (hu : IntegrableOn u (Ioi 0)) (hg : IntegrableOn g (Ioi 0))
+    (hd : ∀ r : ℝ, 0 < r → HasDerivAt (fun t : ℝ ↦ u t * t) (g r) r) :
+    Tendsto (fun r : ℝ ↦ u r * r) (𝓝[>] 0) (𝓝 0) ∧
+      Tendsto (fun r : ℝ ↦ u r * r) atTop (𝓝 0) := by
+  let F := fun r : ℝ ↦ u r * r
+  have hi : Integrable (F ∘ Real.exp) := by
+    simpa only [F, Function.comp_def, real_smul, mul_comm] using (integrable_comp_exp u).2 hu
+  have hi' := (integrable_comp_exp g).2 hg
+  have hd' (x : ℝ) : HasDerivAt (F ∘ Real.exp) (Real.exp x • g (Real.exp x)) x :=
+    (hd _ (Real.exp_pos x)).scomp x (Real.hasDerivAt_exp x)
+  have hbot : Tendsto (F ∘ Real.exp) atBot (𝓝 0) :=
+    tendsto_zero_of_hasDerivAt_of_integrableOn_Iic (a := 0) (fun x _ ↦ hd' x)
+      hi'.integrableOn hi.integrableOn
+  have htop : Tendsto (F ∘ Real.exp) atTop (𝓝 0) :=
+    tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (a := 0) (fun x _ ↦ hd' x)
+      hi'.integrableOn hi.integrableOn
+  constructor
+  · exact (hbot.comp Real.tendsto_log_nhdsGT_zero).congr'
+      (eventually_mem_nhdsWithin.mono fun r hr ↦ congrArg F (Real.exp_log hr))
+  · exact (htop.comp Real.tendsto_log_atTop).congr'
+      ((eventually_gt_atTop 0).mono fun r hr ↦ congrArg F (Real.exp_log hr))
+
 /-- **Derivative rule** for the Hankel transform (Sneddon (5-4-2)): for `ν ≠ 0` and real `k`, if
 `f` has derivative `f'` on `(0, ∞)`, the integrands of `H_ν f'(k)` and `H_{ν±1} f(k)` are
-integrable and `f(r) J_ν(k r) r → 0` as `r → 0⁺` and as `r → ∞`, then
+integrable, then
 `H_ν f'(k) = (k / (2ν)) ((ν − 1) H_{ν+1} f(k) − (ν + 1) H_{ν−1} f(k))`. -/
 theorem hankelTransform_deriv {ν : ℂ} (hν : ν ≠ 0) {f f' : ℝ → ℂ} {k : ℝ}
     (hf : ∀ r ∈ Ioi (0 : ℝ), HasDerivAt f (f' r) r)
     (h' : IntegrableOn (fun r : ℝ ↦ f' r * besselJ ν (k * r) * r) (Ioi 0))
     (h₁ : IntegrableOn (fun r : ℝ ↦ f r * besselJ (ν - 1) (k * r) * r) (Ioi 0))
-    (h₂ : IntegrableOn (fun r : ℝ ↦ f r * besselJ (ν + 1) (k * r) * r) (Ioi 0))
-    (h0 : Tendsto (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) (𝓝[>] 0) (𝓝 0))
-    (hinf : Tendsto (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) atTop (𝓝 0)) :
+    (h₂ : IntegrableOn (fun r : ℝ ↦ f r * besselJ (ν + 1) (k * r) * r) (Ioi 0)) :
     hankelTransform ν f' k =
       k / (2 * ν) *
         ((ν - 1) * hankelTransform (ν + 1) f k - (ν + 1) * hankelTransform (ν - 1) f k) := by
+  have hu : IntegrableOn (fun r : ℝ ↦ f r * besselJ ν (k * r)) (Ioi 0) := by
+    refine IntegrableOn.congr_fun ((h₁.add h₂).const_mul ((k : ℂ) / (2 * ν))) ?_ measurableSet_Ioi
+    intro r _
+    simp only [Pi.add_apply]
+    field_simp
+    linear_combination -f r * two_mul_self_mul_besselJ ν (k * r)
+  obtain ⟨h0, hinf⟩ := tendsto_mul_of_integrable_deriv hu
+    (h'.add ((hu.const_mul (1 - ν)).add (h₁.const_mul (k : ℂ)))) (by
+      intro r hr
+      have hd := (hf r hr).mul (hasDerivAt_ofReal_mul_besselJ_mul ν k hr.ne')
+      simpa only [Pi.mul_def, Pi.add_apply, mul_add, mul_assoc, mul_comm, mul_left_comm] using hd)
   exact hankelTransform_deriv_of_integrable_mul hν hf h' (h₁.const_mul _) (h₂.const_mul _) h0 hinf
 
 /-- **Derivative rule of order one** for the Hankel transform: for real `k`, if `f` has derivative

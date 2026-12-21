@@ -21,11 +21,11 @@ need the transform itself.
 
 ## Main results
 
-* `TauCeti.hasDerivAt_ofReal_mul_besselJ_mul`: the derivative of `r ↦ r J_ν(k r)` at `r ≠ 0` is
+* `Complex.hasDerivAt_ofReal_mul_besselJ_mul`: the derivative of `r ↦ r J_ν(k r)` at `r ≠ 0` is
   `(1 − ν) J_ν(k r) + k r J_{ν−1}(k r)`, for every complex order `ν` and every real `k`.
-* `TauCeti.hasDerivAt_ofReal_mul_besselJ_mul_symm`: for `ν ≠ 0` it is
+* `Complex.hasDerivAt_ofReal_mul_besselJ_mul'`: for `ν ≠ 0` it is
   `(k r / (2ν)) ((1 + ν) J_{ν−1}(k r) + (1 − ν) J_{ν+1}(k r))`.
-* `TauCeti.hasDerivAt_ofReal_mul_besselJ_wronskian`: the derivative of the boundary term `W`,
+* `Complex.hasDerivAt_ofReal_mul_besselJ_wronskian`: the derivative of the boundary term `W`,
   at `r ≠ 0` with `k r ≥ 0`.
 
 ## References
@@ -38,10 +38,9 @@ need the transform itself.
 
 public section
 
-open Complex
 open scoped Real
 
-namespace TauCeti
+namespace Complex
 
 private theorem ofReal_mul_ofReal_mem_slitPlane {k r : ℝ} (hkr : 0 < k * r) :
     (k : ℂ) * r ∈ slitPlane := by
@@ -96,7 +95,7 @@ theorem hasDerivAt_ofReal_mul_besselJ_mul (ν : ℂ) (k : ℝ) {r : ℝ} (hr : r
 /-- The derivative of the Hankel kernel `r J_ν(k r)` in terms of the two adjacent orders: for
 `ν ≠ 0`, every real `k` and every real `r ≠ 0`, it is
 `(k r / (2ν)) ((1 + ν) J_{ν−1}(k r) + (1 − ν) J_{ν+1}(k r))`. -/
-theorem hasDerivAt_ofReal_mul_besselJ_mul_symm {ν : ℂ} (hν : ν ≠ 0) (k : ℝ) {r : ℝ}
+theorem hasDerivAt_ofReal_mul_besselJ_mul' {ν : ℂ} (hν : ν ≠ 0) (k : ℝ) {r : ℝ}
     (hr : r ≠ 0) :
     HasDerivAt (fun r : ℝ ↦ (r : ℂ) * besselJ ν (k * r))
       (k * r / (2 * ν) *
@@ -146,4 +145,4 @@ theorem hasDerivAt_ofReal_mul_besselJ_wronskian (ν : ℂ) {k r : ℝ} (hr : r �
   field_simp
   linear_combination (-(f r)) * hode
 
-end TauCeti
+end Complex
