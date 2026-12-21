@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
 public import TauCeti.Combinatorics.AssociationScheme.Idempotents
-public import TauCeti.Combinatorics.AssociationScheme.Johnson
+public import TauCeti.Combinatorics.AssociationScheme.Johnson.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.Data.Set.PowersetCard
 import TauCeti.LinearAlgebra.Dimension.DirectSum
