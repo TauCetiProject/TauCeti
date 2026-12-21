@@ -213,8 +213,8 @@ variable {J : Matrix n n K} {J' : Matrix m m K} {v : Matrix n (Fin (d + 1)) K}
 
 /-- The vectors `v_j` are orthogonal to the image of `i₀`. -/
 theorem conjTranspose_mul_mul_eq_zero (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitian) :
-    vᴴ * J * i₀ = 0 := by
-  simpa [Matrix.mul_assoc, hJ.eq] using congrArg conjTranspose hP.orthogonal
+    vᴴ * J * i₀ = 0 :=
+  hJ.conjTranspose_mul_mul_eq_zero_of_eq_zero hP.orthogonal
 
 /-- For a Hermitian form `J`, the framing matrix `fromCols i₀ v` pulls `J` back to
 `fromBlocks J' 0 0 (vᴴ * J * v)`. -/

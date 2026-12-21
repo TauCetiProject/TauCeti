@@ -10,12 +10,14 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
@@ -50,6 +52,11 @@ under a logarithmic lower bound by a real power of `1 + |x|`.
 
 For any `θ < 1` and any exponent `β`, some base `τ ∈ (0, 1)` has `θ < τ ^ β`. This is how a
 geometric ratio is chosen in iteration arguments, such as the absorption lemma.
+
+A real number `A < √x` is at most `x ^ a` for some exponent `0 < a < 1 / 2`, since `x ^ a` is
+continuous in `a` at `1 / 2` for `x ≠ 0`. This turns a strict gain over a square-root bound into a
+power bound with exponent strictly below `1 / 2`, as in the finite tests for Rademacher type and
+cotype.
 
 For `0 < α` and `0 < b`, every multiple `c r ^ α` is at most `b` for some `r ∈ (0, 1]`. This is
 how a small scale is chosen to absorb a term `c r ^ α X` into `X` in a priori estimates. Likewise,
@@ -124,6 +131,11 @@ For `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`, `1 - ε ≤ (1 + δ)⁻�
 between positive quantities into a relative bound of size `ε` between their powers of exponent
 `θ ≤ 1`, such as the negative powers of comparable operators.
 
+For `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`,
+`(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α`: the concavity of `x ↦ x ^ α` compares
+the pairs `(l a, b)` and `(l b, l a + b - l b)`, which have the same sum. This is Enger's
+two-number inequality, the induction step of the power inequality for a reliability function.
+
 For `0 ≤ x` and `0 < ε ≤ 1`, `log (x + 1) ≤ x ^ ε / ε`. Unlike Mathlib's `Real.log_le_rpow_div`
 for `log x`, the shifted logarithm is dominated by the power of `x` itself, so a coefficient bound
 `log (n + 1)` becomes a power bound `n ^ ε / ε` at every `n ≥ 0`. Applying `Real.log_le_rpow_div`
@@ -159,6 +171,8 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.finsetProd_rpow_add_le`: a positive lower bound for a product of nonnegative factors
   bounds the nonpositive part of a split exponent.
 * `Real.exists_pos_lt_one_lt_rpow`: for `θ < 1` and any `β`, some `τ ∈ (0, 1)` has `θ < τ ^ β`.
+* `Real.exists_pos_lt_one_half_le_rpow_of_lt_sqrt`: for `A < √x`, some `a ∈ (0, 1 / 2)` has
+  `A ≤ x ^ a`.
 * `Real.exists_mul_rpow_le_rpow_mul`: for `0 < c` and `1 < X₀`, some `D` has `K X ^ B ≤ X ^ D y`
   whenever `X₀ ≤ X` and `c ≤ y`.
 * `Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow`,
@@ -184,6 +198,8 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.log_add_one_le_rpow_div`: `log (x + 1) ≤ x ^ ε / ε` for `0 ≤ x` and `0 < ε ≤ 1`.
 * `Real.one_sub_le_inv_rpow_and_inv_rpow_le`: `1 - ε ≤ (1 + δ)⁻¹ ^ θ` and
   `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε` for `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`.
+* `Real.rpow_mul_add_mul_le`: `(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α` for
+  `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`.
 * `Real.antitoneOn_rpow_inv_log_div_log`: `t ^ (1 / log z) / log t` is antitone on `(1, z]`.
 * `TauCeti.log_rpow_le_div_rpow_mul_rpow` and `TauCeti.log_pow_le_div_pow_mul_rpow`:
   `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for `1 ≤ x`, `0 < ε` and a real `p ≥ 0` or a natural `p`.
@@ -315,6 +331,20 @@ theorem exists_pos_lt_one_lt_rpow {θ : ℝ} (hθ : θ < 1) (β : ℝ) :
     refine ⟨c ^ β⁻¹, rpow_pos_of_pos hc0 _, rpow_lt_one hc0.le hc1 (inv_pos.2 hβ), ?_⟩
     rw [← rpow_mul hc0.le, inv_mul_cancel₀ hβ.ne', rpow_one]
     exact lt_max_of_lt_left (by linarith)
+
+/-- A real number below `√x` is at most `x ^ a` for some exponent `0 < a < 1 / 2`. -/
+theorem exists_pos_lt_one_half_le_rpow_of_lt_sqrt {x A : ℝ} (h : A < √x) :
+    ∃ a : ℝ, 0 < a ∧ a < 1 / 2 ∧ A ≤ x ^ a := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · refine ⟨1 / 4, by norm_num, by norm_num, ?_⟩
+    rw [zero_rpow (by norm_num)]
+    simpa using h.le
+  have hev : ∀ᶠ a : ℝ in nhds (1 / 2), A < x ^ a :=
+    (continuousAt_const_rpow hx).eventually (lt_mem_nhds (by simpa only [sqrt_eq_rpow] using h))
+  obtain ⟨l, u, hlu, hsub⟩ := hev.exists_Ioo_subset
+  obtain ⟨a, ha, ha'⟩ := exists_between (max_lt hlu.1 (by norm_num : (0 : ℝ) < 1 / 2))
+  exact ⟨a, (le_max_right l 0).trans_lt ha, ha',
+    (hsub ⟨(le_max_left l 0).trans_lt ha, ha'.trans hlu.2⟩).le⟩
 
 /-- For `0 < α` and `0 < b`, every multiple `c r ^ α` is at most `b` for some `r ∈ (0, 1]`, since
 `r ^ α → 0` as `r → 0`. -/
@@ -699,6 +729,26 @@ theorem one_sub_le_inv_rpow_and_inv_rpow_le {δ ε θ : ℝ} (hδ : 0 < δ) (hδ
       _ ≤ 1 + ε := by
           rw [inv_eq_one_div, div_le_iff₀ hδ1]
           nlinarith
+
+/-- **Enger's two-number inequality.** For `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`,
+`(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α`. This is the form
+`z ^ α + u ^ α - v ^ α ≥ (z + u - v) ^ α` of J. Enger, *Om IFRA-fördelningar* (KTH course note,
+SF2937), with `z = l a`, `u = b` and `v = l b`. -/
+theorem rpow_mul_add_mul_le {a b l α : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
+    (hl : l ∈ Set.Icc 0 1) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) :
+    (l * a + (1 - l) * b) ^ α ≤ l ^ α * a ^ α + (1 - l ^ α) * b ^ α := by
+  have hv : 0 ≤ l * b := mul_nonneg hl.1 hb
+  have hz : l * b ≤ l * a := mul_le_mul_of_nonneg_left hba hl.1
+  have hu : l * b ≤ b := mul_le_of_le_one_left hb hl.2
+  -- The pair `(l * a, b)` lies between `l * b` and `l * a + b - l * b`, with the same sum.
+  have hconv : ConvexOn ℝ (Set.Icc (l * b) (l * a + b - l * b)) (-fun x : ℝ ↦ x ^ α) :=
+    ((Real.concaveOn_rpow hα₀ hα₁).subset
+      (Set.Icc_subset_Ici_self.trans (Set.Ici_subset_Ici.2 hv)) (convex_Icc _ _)).neg
+  have h := hconv.map_add_map_add_sub_le (x := l * a) ⟨hz, by linarith⟩
+  rw [show l * b + (l * a + b - l * b) - l * a = b by ring] at h
+  simp only [Pi.neg_apply, Real.mul_rpow hl.1 (hb.trans hba), Real.mul_rpow hl.1 hb] at h
+  rw [show l * a + (1 - l) * b = l * a + b - l * b by ring]
+  linarith
 
 end Real
 

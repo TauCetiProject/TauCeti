@@ -368,18 +368,35 @@ theorem map_eval_betaGasMeasure_eq (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (i j :
   rw [Measure.map_apply (measurable_pi_apply i) hA, Measure.map_apply (measurable_pi_apply j) hA,
     betaGasMeasure_preimage_eval_eq]
 
+/-- **The union bound for the particles of the beta gas, on a symmetric event.** Let `S` be a set
+of configurations that is invariant under relabeling the particles. Some particle lies in `A` while
+the configuration lies in `S` with probability at most `n` times the probability that the
+particle `i` lies in `A` while the configuration lies in `S`, since relabeling the particles
+preserves the gas. -/
+theorem betaGasMeasure_setOf_exists_mem_and_mem_le (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (A : Set ℝ)
+    {S : Set (Fin n → ℝ)} (hS : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), x ∈ S → x ∘ σ ∈ S)
+    (i : Fin n) :
+    betaGasMeasure n β V {x | (∃ j, x j ∈ A) ∧ x ∈ S} ≤
+      n * betaGasMeasure n β V {x | x i ∈ A ∧ x ∈ S} := by
+  -- Relabeling by the transposition of `i` and `j` moves the particle `j` to `i`.
+  have hsub : {x : Fin n → ℝ | (∃ j, x j ∈ A) ∧ x ∈ S} ⊆
+      ⋃ j, (fun x ↦ x ∘ Equiv.swap i j) ⁻¹' {x | x i ∈ A ∧ x ∈ S} := by
+    rintro x ⟨⟨j, hj⟩, hx⟩
+    refine Set.mem_iUnion.2 ⟨j, ?_⟩
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Function.comp_apply, Equiv.swap_apply_left]
+    exact ⟨hj, hS _ x hx⟩
+  refine (measure_mono hsub).trans <| (measure_iUnion_fintype_le _ _).trans <|
+    (Finset.sum_le_sum fun j _ ↦ (measurePreserving_comp_perm_betaGasMeasure n β V
+      (Equiv.swap i j)).measure_preimage_le _).trans_eq ?_
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+
 /-- **The union bound for the particles of the beta gas.** Some particle lies in `A` with
 probability at most `n` times the probability that the particle `i` does, since the particles are
 identically distributed. -/
 theorem betaGasMeasure_setOf_exists_mem_le (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (A : Set ℝ) (i : Fin n) :
     betaGasMeasure n β V {x | ∃ j, x j ∈ A} ≤ n * betaGasMeasure n β V {x | x i ∈ A} := by
-  have hset : {x : Fin n → ℝ | ∃ j, x j ∈ A} = ⋃ j, (fun x ↦ x j) ⁻¹' A := by
-    ext x
-    simp
-  rw [hset]
-  refine (measure_iUnion_fintype_le _ _).trans_eq ?_
-  rw [Finset.sum_congr rfl fun j _ ↦ betaGasMeasure_preimage_eval_eq n β V A j i]
-  simp [Set.preimage]
+  simpa using betaGasMeasure_setOf_exists_mem_and_mem_le n β V A (S := Set.univ)
+    (fun _ _ _ ↦ Set.mem_univ _) i
 
 /-- Under the beta-gas measure the particles are almost everywhere at distinct positions, since
 the measure has a density with respect to Lebesgue measure. -/

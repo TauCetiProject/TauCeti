@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.Fpqc
 public import TauCeti.AlgebraicGeometry.Descent.ModuleDatum
+import TauCeti.AlgebraicGeometry.Descent.ModuleDatum.BaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.QuasiAffine
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -47,6 +48,19 @@ moreover surjective, `D` is effective as soon as the nonvanishing loci of arbitr
 of positive powers of the relatively ample class, each with a compatible descent datum, cover `X`
 (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isRelativelyAmple_of_moduleDatum`).
 
+A datum on a single relatively ample invertible sheaf suffices: tensor powers inherit compatible
+data (`TauCeti.DescentDatum.ModuleDatum.tensorPow`), and over an affine `S'`, ampleness gives a
+positive power whose global sections have nonvanishing loci covering `X`. Thus the covering and
+the data on the powers are consequences, rather than additional hypotheses. Neither base need be
+affine either: along a surjective, flat and quasi-compact `p`, effectivity is local on `S`
+(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_forall_affineOpens_pullbackAlong`), and over
+an affine `S` it can be checked after refining `S'` by an affine scheme covering it
+(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_iff_refine`). The line bundle, its relative
+ampleness and its descent datum all pull back along these reductions
+(`TauCeti.DescentDatum.ModuleDatum.pullbackAlong`, `TauCeti.DescentDatum.ModuleDatum.refine`).
+This is effective descent for schemes with a compatibly descended relatively ample invertible
+sheaf (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple`).
+
 Ampleness itself descends along faithfully flat base change
 (`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.of_isPullback_of_faithfullyFlat`). Let
 `R → S` be faithfully flat, `X` a scheme over `R` and `g : Y = X ×_R S ⟶ X` the base change. If
@@ -75,6 +89,10 @@ ample over the algebraic closure of `k`.
   carrying a compatible descent datum, is effective.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.of_isPullback_of_faithfullyFlat`: ampleness
   descends along faithfully flat base change.
+* `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple`:
+  **polarised descent**. Along a surjective, flat and quasi-compact morphism, over an arbitrary
+  base, a single relatively ample invertible sheaf with compatible descent datum makes the scheme
+  descent datum effective.
 
 ## References
 
@@ -175,6 +193,57 @@ theorem exists_baseChange_hom_isIso_of_isRelativelyAmple_of_moduleDatum [IsAffin
     (fun s ↦ s.2) (fun s ↦ ModuleDatum.mem_invariants_iff.mp s.2.property) ?_
   rw [iSup_sigma]
   simpa only [ModuleDatum.iSup_nonvanishingLocus_invariants_eq] using hcov
+
+/-- Effective descent from a single relatively ample invertible sheaf, along a flat surjective
+morphism of affine schemes. -/
+private theorem exists_baseChange_hom_isIso_of_invertibleSheaf_of_isAffine_of_isAffine
+    [IsAffine S] [IsAffine S'] [Surjective p] [Flat p] (D : DescentDatum p X)
+    (L : InvertibleSheaf X.left) (φ : D.ModuleDatum L.obj)
+    (hL : (LineBundleClass.mk L).IsRelativelyAmple X.hom) :
+    ∃ (Y : Over S) (g : Hom (baseChange p Y) D), IsIso g.hom := by
+  obtain ⟨n, hn, hcov⟩ := L.exists_common_power_nonvanishing_cover
+    ((LineBundleClass.isRelativelyAmple_iff_isAmple _ _).mp hL)
+  refine D.exists_baseChange_hom_isIso_of_isRelativelyAmple_of_moduleDatum hL
+    (ι := Unit) (fun _ ↦ n) (fun _ ↦ hn) (fun _ ↦ L.objTensorPow n)
+    (fun _ ↦ LineBundleClass.mk_objTensorPow L n) (fun _ ↦ φ.tensorPow n) ?_
+  apply top_unique
+  intro x _
+  obtain ⟨s, hs, -⟩ := hcov x
+  exact TopologicalSpace.Opens.mem_iSup.mpr
+    ⟨Unit.unit, TopologicalSpace.Opens.mem_iSup.mpr ⟨s, hs⟩⟩
+
+/-- Effective descent from a single relatively ample invertible sheaf, along a flat surjective
+quasi-compact morphism with affine target. -/
+private theorem exists_baseChange_hom_isIso_of_invertibleSheaf_of_isAffine [IsAffine S]
+    [Surjective p] [Flat p] [QuasiCompact p] (D : DescentDatum p X) (L : InvertibleSheaf X.left)
+    (φ : D.ModuleDatum L.obj) (hL : (LineBundleClass.mk L).IsRelativelyAmple X.hom) :
+    ∃ (Y : Over S) (g : Hom (baseChange p Y) D), IsIso g.hom := by
+  have : CompactSpace S' := QuasiCompact.compactSpace_of_compactSpace p
+  obtain ⟨T, q, _, _, _⟩ := S'.exists_hom_isAffine_etale
+  -- Refine the cover by the affine scheme `T`, pulling back the line bundle and its datum.
+  obtain ⟨Y, f, hf⟩ := exists_baseChange_hom_isIso_of_invertibleSheaf_of_isAffine_of_isAffine
+    (D.refine q) ((InvertibleSheaf.pullback (pullback.fst X.hom q)).obj L) (φ.refine q) (by
+      rw [← LineBundleClass.pullback_mk]
+      exact hL.of_isPullback (IsPullback.of_hasPullback X.hom q))
+  exact ⟨Y, (D.exists_baseChange_hom_isIso_iff_refine q Y).mpr ⟨f, hf⟩⟩
+
+/-- **Polarised descent.** Let `p : S' ⟶ S` be a surjective, flat and quasi-compact morphism, over
+an arbitrary base `S`, and `D` a descent datum relative to `p` on a scheme `X` over `S'`. If `X`
+carries an invertible sheaf `L`, relatively ample for `X ⟶ S'`, with a descent datum compatible
+with `D` (cocycle and unit conditions included), then `D` is effective: it is isomorphic to the
+canonical descent datum on the base change of a scheme over `S`. -/
+theorem exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple [Surjective p]
+    [Flat p] [QuasiCompact p] (D : DescentDatum p X) (L : InvertibleSheaf X.left)
+    (φ : D.ModuleDatum L.obj) (hL : (LineBundleClass.mk L).IsRelativelyAmple X.hom) :
+    ∃ (Y : Over S) (g : Hom (baseChange p Y) D), IsIso g.hom :=
+  exists_baseChange_hom_isIso_of_forall_affineOpens_pullbackAlong fun U ↦ by
+    have : IsAffine U.val.toScheme := U.property
+    -- Over an affine open `U` of `S`, base change the datum, the line bundle and its datum.
+    exact exists_baseChange_hom_isIso_of_invertibleSheaf_of_isAffine (D.pullbackAlong U.val.ι)
+      ((InvertibleSheaf.pullback (pullback.fst X.hom (pullback.snd U.val.ι p))).obj L)
+      (φ.pullbackAlong U.val.ι) (by
+        rw [← LineBundleClass.pullback_mk]
+        exact hL.of_isPullback (IsPullback.of_hasPullback X.hom (pullback.snd U.val.ι p)))
 
 end TauCeti.DescentDatum
 

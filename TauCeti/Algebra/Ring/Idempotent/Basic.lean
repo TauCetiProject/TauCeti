@@ -80,10 +80,15 @@ operator and restricts it to a scalar.
 * `TauCeti.one_add_add_sq_mul_one_add_add_sq_mul_one_add_add_sq_of_pow_three_eq_one`: if
   `u ^ 3 = 1`, `v * u = c • (u * v)` and `1 + c + c ^ 2 = 0`, then
   `(1 + u + u ^ 2) * (1 + v + v ^ 2) * (1 + u + u ^ 2) = 3 * (1 + u + u ^ 2)`.
-* `TauCeti.mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one`,
-  `TauCeti.sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one`: in a finite family with
-  pairwise zero products summing to `1`,
-  `eᵢ (∑ₖ cₖ eₖ) = cᵢ eᵢ` and `(∑ₖ cₖ eₖ) eᵢ = cᵢ eᵢ`.
+* `TauCeti.mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero`,
+  `TauCeti.sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero`: in a finite family with pairwise zero
+  products, `eᵢ (∑ₖ cₖ eₖ) = cᵢ eᵢ` and `(∑ₖ cₖ eₖ) eᵢ = cᵢ eᵢ` for each idempotent member `eᵢ`
+  (not necessarily unital).
+* `TauCeti.isIdempotentElem_of_pairwise_mul_eq_zero_of_sum_eq_one`: in a finite family with
+  pairwise zero products summing to `1`, each member is idempotent. The `_of_sum_eq_one` forms
+  `TauCeti.mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one` and
+  `TauCeti.sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one` of the extraction identities
+  use it.
 -/
 
 public section
@@ -174,6 +179,23 @@ theorem compress_sub_compress_mul_compress (hp : IsIdempotentElem p) (x y z : R)
 
 end Ring
 
+/-- Extend an operator on the range of an idempotent by the identity
+on the kernel. Taking powers commutes with this extension. -/
+theorem mul_add_one_sub_pow {R : Type*} [Ring R]
+    {P A : R} (hp : IsIdempotentElem P)
+    (ha : P * A * P = A * P) (n : ℕ) :
+    (A * P + (1 - P)) ^ n = A ^ n * P + (1 - P) := by
+  set B := A * P + (1 - P) with hB
+  have he : P * B = A * P := by
+    simp only [hB, mul_add, ← mul_assoc, ha, mul_sub, mul_one, hp.eq, sub_self, add_zero]
+  have he' : (1 - P) * B = 1 - P := by
+    rw [sub_mul, one_mul, he]
+    exact add_sub_cancel_left _ _
+  induction n with
+  | zero => simp only [pow_zero, one_mul, add_sub_cancel]
+  | succ n ih =>
+    simp only [pow_succ, ih, add_mul, mul_assoc, he, he']
+
 end IsIdempotentElem
 
 namespace TauCeti
@@ -261,31 +283,56 @@ theorem one_add_add_sq_mul_one_add_add_sq_mul_one_add_add_sq_of_pow_three_eq_one
 
 section Family
 
+variable {ι K R : Type*} {s : Finset ι} {e : ι → R} {i : ι} [NonUnitalSemiring R]
+  [SMulZeroClass K R]
+
+/-- In a finite family with pairwise zero products, multiplying a combination `∑ₖ cₖ eₖ` on the
+left by an idempotent member `eᵢ` extracts its `i`-th term: `eᵢ (∑ₖ cₖ eₖ) = cᵢ eᵢ`. -/
+theorem mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero [SMulCommClass K R R]
+    (he : (s : Set ι).Pairwise fun i j ↦ e i * e j = 0) (hidem : IsIdempotentElem (e i))
+    (c : ι → K) (hi : i ∈ s) : e i * ∑ k ∈ s, c k • e k = c i • e i := by
+  rw [Finset.mul_sum, Finset.sum_eq_single_of_mem i hi fun k hk hki ↦ by
+    rw [mul_smul_comm, he hi hk hki.symm, smul_zero], mul_smul_comm, hidem.eq]
+
+/-- In a finite family with pairwise zero products, multiplying a combination `∑ₖ cₖ eₖ` on the
+right by an idempotent member `eᵢ` extracts its `i`-th term: `(∑ₖ cₖ eₖ) eᵢ = cᵢ eᵢ`. -/
+theorem sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero [IsScalarTower K R R]
+    (he : (s : Set ι).Pairwise fun i j ↦ e i * e j = 0) (hidem : IsIdempotentElem (e i))
+    (c : ι → K) (hi : i ∈ s) : (∑ k ∈ s, c k • e k) * e i = c i • e i := by
+  rw [Finset.sum_mul, Finset.sum_eq_single_of_mem i hi fun k hk hki ↦ by
+    rw [smul_mul_assoc, he hk hi hki, smul_zero], smul_mul_assoc, hidem.eq]
+
+end Family
+
+section CompleteFamily
+
 variable {ι K R : Type*} [Semiring R] {s : Finset ι} {e : ι → R} {i : ι}
   [SMulZeroClass K R]
+
+/-- In a finite family with pairwise zero products summing to `1`, each member is idempotent. -/
+theorem isIdempotentElem_of_pairwise_mul_eq_zero_of_sum_eq_one
+    (he : (s : Set ι).Pairwise fun i j ↦ e i * e j = 0) (h1 : ∑ k ∈ s, e k = 1) (hi : i ∈ s) :
+    IsIdempotentElem (e i) :=
+  ((CompleteOrthogonalIdempotents.iff_ortho_complete (e := fun k : s ↦ e k)).2
+    ⟨fun a b hab ↦ he a.property b.property (Subtype.coe_ne_coe.2 hab),
+      by rw [Finset.sum_coe_sort, h1]⟩).idem ⟨i, hi⟩
 
 /-- In a finite family with pairwise zero products summing to `1`, multiplying a combination
 `∑ₖ cₖ eₖ` on the left by `eᵢ` extracts its `i`-th term: `eᵢ (∑ₖ cₖ eₖ) = cᵢ eᵢ`. -/
 theorem mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one [SMulCommClass K R R]
     (he : (s : Set ι).Pairwise fun i j ↦ e i * e j = 0) (h1 : ∑ k ∈ s, e k = 1) (c : ι → K)
-    (hi : i ∈ s) : e i * ∑ k ∈ s, c k • e k = c i • e i := by
-  have hidem := ((CompleteOrthogonalIdempotents.iff_ortho_complete (e := fun k : s ↦ e k)).2
-    ⟨fun a b hab ↦ he a.property b.property (Subtype.coe_ne_coe.2 hab),
-      by rw [Finset.sum_coe_sort, h1]⟩).idem ⟨i, hi⟩
-  rw [Finset.mul_sum, Finset.sum_eq_single_of_mem i hi fun k hk hki ↦ by
-    rw [mul_smul_comm, he hi hk hki.symm, smul_zero], mul_smul_comm, hidem.eq]
+    (hi : i ∈ s) : e i * ∑ k ∈ s, c k • e k = c i • e i :=
+  mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero he
+    (isIdempotentElem_of_pairwise_mul_eq_zero_of_sum_eq_one he h1 hi) c hi
 
 /-- In a finite family with pairwise zero products summing to `1`, multiplying a combination
 `∑ₖ cₖ eₖ` on the right by `eᵢ` extracts its `i`-th term: `(∑ₖ cₖ eₖ) eᵢ = cᵢ eᵢ`. -/
 theorem sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one [IsScalarTower K R R]
     (he : (s : Set ι).Pairwise fun i j ↦ e i * e j = 0) (h1 : ∑ k ∈ s, e k = 1) (c : ι → K)
-    (hi : i ∈ s) : (∑ k ∈ s, c k • e k) * e i = c i • e i := by
-  have hidem := ((CompleteOrthogonalIdempotents.iff_ortho_complete (e := fun k : s ↦ e k)).2
-    ⟨fun a b hab ↦ he a.property b.property (Subtype.coe_ne_coe.2 hab),
-      by rw [Finset.sum_coe_sort, h1]⟩).idem ⟨i, hi⟩
-  rw [Finset.sum_mul, Finset.sum_eq_single_of_mem i hi fun k hk hki ↦ by
-    rw [smul_mul_assoc, he hk hi hki, smul_zero], smul_mul_assoc, hidem.eq]
+    (hi : i ∈ s) : (∑ k ∈ s, c k • e k) * e i = c i • e i :=
+  sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero he
+    (isIdempotentElem_of_pairwise_mul_eq_zero_of_sum_eq_one he h1 hi) c hi
 
-end Family
+end CompleteFamily
 
 end TauCeti

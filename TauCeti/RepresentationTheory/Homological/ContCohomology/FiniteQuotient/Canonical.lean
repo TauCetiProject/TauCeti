@@ -53,7 +53,7 @@ Corollary 6.5.6(a).
 * `TauCeti.ContCohomology.continuousFiniteQuotientTransition_eq_map` and
   `TauCeti.ContCohomology.continuousFiniteQuotientComparisonApp_eq_map`: the characteristic
   equations of the two maps, identifying each with the compatible-pair pullback
-  `ContinuousCohomology.map` it is built from, so that no consumer unfolds either body.
+  `ContinuousCohomology.resMap` it is built from, so that no consumer unfolds either body.
 * `TauCeti.ContCohomology.continuousFiniteQuotientTransition_refl` and
   `continuousFiniteQuotientTransition_comp`: the two functor laws.
 * `TauCeti.ContCohomology.continuousFiniteQuotientTransition_comp_comparisonApp`: comparison
@@ -174,14 +174,14 @@ noncomputable def continuousFiniteQuotientTransition (hVU : V ≤ U) (n : ℕ) :
         (ofDiscreteModule ℤ (G ⧸ U.toSubgroup) (FixedPoints.addSubgroup U.toSubgroup M)) ⟶
       continuousCohomology n
         (ofDiscreteModule ℤ (G ⧸ V.toSubgroup) (FixedPoints.addSubgroup V.toSubgroup M)) :=
-  _root_.ContinuousCohomology.map (continuousFiniteQuotientMap G hVU)
+  _root_.ContinuousCohomology.resMap (continuousFiniteQuotientMap G hVU)
     (continuousFiniteQuotientPair G M hVU) n
 
 /-- **The characteristic equation of the canonical transition**: it is the compatible-pair pullback
 along the quotient homomorphism `G ⧸ V → G ⧸ U` and the inclusion `M^U → M^V`. -/
 theorem continuousFiniteQuotientTransition_eq_map (hVU : V ≤ U) (n : ℕ) :
     continuousFiniteQuotientTransition G M hVU n =
-      _root_.ContinuousCohomology.map (continuousFiniteQuotientMap G hVU)
+      _root_.ContinuousCohomology.resMap (continuousFiniteQuotientMap G hVU)
         (continuousFiniteQuotientPair G M hVU) n :=
   (rfl)
 
@@ -190,7 +190,7 @@ theorem continuousFiniteQuotientTransition_eq_map (hVU : V ≤ U) (n : ℕ) :
 theorem continuousFiniteQuotientTransition_refl (U : OpenNormalSubgroup G) (n : ℕ) :
     continuousFiniteQuotientTransition G M (le_refl U) n = 𝟙 _ := by
   rw [continuousFiniteQuotientTransition_eq_map,
-    ← _root_.ContinuousCohomology.map_id
+    ← _root_.ContinuousCohomology.resMap_id
       (ofDiscreteModule ℤ (G ⧸ U.toSubgroup) (FixedPoints.addSubgroup U.toSubgroup M)) n]
   refine TauCeti.ContinuousCohomology.map_congr
     (continuousFiniteQuotientMap_refl G U) (continuousFiniteQuotientPair_refl G M U) n
@@ -203,7 +203,7 @@ theorem continuousFiniteQuotientTransition_comp (hWV : W ≤ V) (hVU : V ≤ U) 
       continuousFiniteQuotientTransition G M hVU n ≫
         continuousFiniteQuotientTransition G M hWV n := by
   rw [continuousFiniteQuotientTransition_eq_map, continuousFiniteQuotientTransition_eq_map,
-    continuousFiniteQuotientTransition_eq_map, ← _root_.ContinuousCohomology.map_comp]
+    continuousFiniteQuotientTransition_eq_map, ← _root_.ContinuousCohomology.resMap_comp]
   refine TauCeti.ContinuousCohomology.map_congr
     (continuousFiniteQuotientMap_comp G hWV hVU).symm
       (continuousFiniteQuotientPair_comp G M hWV hVU) n
@@ -265,9 +265,9 @@ compatible-pair pullback along the quotient homomorphism `G → G ⧸ U` and the
 `M^U → M`. -/
 theorem continuousFiniteQuotientComparisonApp_eq_map (U : OpenNormalSubgroup G) (n : ℕ) :
     continuousFiniteQuotientComparisonApp G M U n =
-      _root_.ContinuousCohomology.map (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup)
+      _root_.ContinuousCohomology.resMap (QuotientTopGroup.mk U.toSubgroup)
         (ofDiscreteModulePair
-          (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup : G →* G ⧸ U.toSubgroup)
+          (QuotientTopGroup.mk U.toSubgroup : G →* G ⧸ U.toSubgroup)
           (FixedPoints.addSubgroup U.toSubgroup M).subtype.toIntLinearMap
           U.toSubgroup.fixedPoints_subtype_quotientMk_smul) n :=
   coeffMap_ofDiscreteModuleQuotient_comp_infl G M U.toSubgroup n
@@ -281,7 +281,7 @@ theorem continuousFiniteQuotientTransition_comp_comparisonApp (hVU : V ≤ U) (n
       continuousFiniteQuotientComparisonApp G M U n := by
   rw [continuousFiniteQuotientTransition_eq_map,
     continuousFiniteQuotientComparisonApp_eq_map, continuousFiniteQuotientComparisonApp_eq_map,
-    ← _root_.ContinuousCohomology.map_comp]
+    ← _root_.ContinuousCohomology.resMap_comp]
   refine TauCeti.ContinuousCohomology.map_congr
     (continuousFiniteQuotientMap_comp_quotientMk G hVU) ?_ n
   refine (ofDiscreteModulePair_heq_of_hom_apply
@@ -290,13 +290,13 @@ theorem continuousFiniteQuotientTransition_comp_comparisonApp (hVU : V ≤ U) (n
   intro m
   -- `change`: the same definitional composition as in `continuousFiniteQuotientPair_comp`.
   change (ofDiscreteModulePair
-      (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup : G →* G ⧸ V.toSubgroup)
+      (QuotientTopGroup.mk V.toSubgroup : G →* G ⧸ V.toSubgroup)
       (FixedPoints.addSubgroup V.toSubgroup M).subtype.toIntLinearMap
       V.toSubgroup.fixedPoints_subtype_quotientMk_smul).hom
       ((continuousFiniteQuotientPair G M hVU).hom m) = (m : M)
   rw [continuousFiniteQuotientPair_hom_apply (G := G) (M := M) hVU m,
     ofDiscreteModulePair_hom_apply
-      (Subgroup.quotientMkContinuousMonoidHom V.toSubgroup : G →* G ⧸ V.toSubgroup)
+      (QuotientTopGroup.mk V.toSubgroup : G →* G ⧸ V.toSubgroup)
       (FixedPoints.addSubgroup V.toSubgroup M).subtype.toIntLinearMap
       V.toSubgroup.fixedPoints_subtype_quotientMk_smul (fixedPointsInclusion hVU m)]
   exact coe_fixedPointsInclusion hVU m

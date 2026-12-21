@@ -58,12 +58,14 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.mextDeriv_exp_mul_smul`: `d (e^{t f} φ) = e^{t f} (dφ + t df ∧ φ)` for rough forms.
 * `TauCeti.wittenExtDerivₗ_apply`: `d_t φ = dφ + t df ∧ φ`.
 * `TauCeti.wittenExtDerivₗ_eq_add_smul`: `d_t = d + t ε_f` as linear maps.
-* `TauCeti.wittenExtDerivₗ_comp_wittenExtDerivₗ`: `d_t ∘ d_t = 0`.
+* `TauCeti.wittenExtDerivₗ_comp_wittenExtDerivₗ`, `TauCeti.wittenExtDerivₗ_wittenExtDerivₗ`:
+  `d_t ∘ d_t = 0`.
 * `TauCeti.wittenComplexIso`: multiplication by `e^{t f}` identifies the Witten complex with the
   de Rham complex.
 * `TauCeti.wittenCohomologyIso`: the cohomology of `d_t` is de Rham cohomology.
 * `TauCeti.exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms`: `α` is `d_t`-exact
   exactly when `e^{t f} α` is exact.
+* `TauCeti.expSMulEquiv_mem_closedForms_iff`: `e^{t f} α` is closed exactly when `d_t α = 0`.
 * `TauCeti.wittenExtDerivₗ_apply_eq_zero_iff_exists_eq_smul`: on a preconnected manifold,
   `d_t g = 0` exactly when `g` is a constant multiple of `e^{-t f}`.
 * `TauCeti.tsupport_expSMulEquiv`, `TauCeti.tsupport_wittenExtDerivₗ_subset`: multiplication by
@@ -200,6 +202,13 @@ theorem exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms (f : C^∞�
     refine ⟨expSMulEquiv k f (-t) h, (expSMulEquiv (k + 1) f t).injective ?_⟩
     rw [expSMulEquiv_wittenExtDerivₗ, ← expSMulEquiv_symm, LinearEquiv.apply_symm_apply, hh]
 
+/-- **Witten-closed forms are the `e^{-t f}`-multiples of closed forms**: `e^{t f} α` is closed
+exactly when `d_t α = 0`. -/
+theorem expSMulEquiv_mem_closedForms_iff (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (α : SmoothForm I M ℝ k) :
+    expSMulEquiv k f t α ∈ closedForms I M k ↔ wittenExtDerivₗ f t k α = 0 := by
+  rw [mem_closedForms_iff_mextDerivₗ_eq_zero, ← expSMulEquiv_wittenExtDerivₗ,
+    LinearEquiv.map_eq_zero_iff]
+
 /-- **The Witten differential is the local operator `d_t φ = dφ + t df ∧ φ`.** The degree
 `0 + 1 + k` of `df ∧ φ` is identified with `k + 1` by `Fin.cast`. -/
 theorem wittenExtDerivₗ_apply (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (φ : SmoothForm I M ℝ k) (x : M)
@@ -244,6 +253,12 @@ theorem wittenExtDerivₗ_comp_wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t :
   rw [LinearMap.comp_apply, LinearMap.zero_apply, wittenExtDerivₗ_def (k := k + 1),
     expSMulEquiv_wittenExtDerivₗ, ← LinearMap.comp_apply (mextDerivₗ I (k + 1)),
     mextDerivₗ_comp_mextDerivₗ, LinearMap.zero_apply, map_zero]
+
+/-- **The Witten differential squares to zero**, applied to a form: `d_t (d_t φ) = 0`. -/
+@[simp]
+theorem wittenExtDerivₗ_wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (k : ℕ)
+    (φ : SmoothForm I M ℝ k) : wittenExtDerivₗ f t (k + 1) (wittenExtDerivₗ f t k φ) = 0 :=
+  LinearMap.congr_fun (wittenExtDerivₗ_comp_wittenExtDerivₗ f t k) φ
 
 variable (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
 
@@ -421,9 +436,7 @@ theorem wittenExtDerivₗ_zero (f : C^∞⟮I, M; ℝ⟯) (k : ℕ) :
 theorem wittenExtDerivₗ_comp_wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (k : ℕ) :
     wittenExtDerivₗ f t (k + 1) ∘ₗ wittenExtDerivₗ f t k = 0 := by
   ext φ : 2
-  have h := LinearMap.congr_fun (TauCeti.wittenExtDerivₗ_comp_wittenExtDerivₗ f t k) φ.val
-  rw [LinearMap.comp_apply] at h
-  simpa using h
+  simp
 
 end compactlySupportedForms
 

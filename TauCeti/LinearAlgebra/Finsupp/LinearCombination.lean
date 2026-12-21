@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 
@@ -86,9 +87,10 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
   the same for the trilinear map on free modules with a given four-index matrix.
 * `Fintype.linearCombination_intCast`: an additive map sends an integer linear combination to the
   linear combination of the images with the integer coefficients cast to the scalar ring.
-* `Fintype.linearCombination_comp_equiv` and `Fintype.bijective_linearCombination_comp_equiv_iff`:
+* `Fintype.linearCombination_comp_equiv`, `Fintype.bijective_linearCombination_comp_equiv_iff`,
+  `Fintype.comp_mem_ker_linearCombination_iff`, and `Fintype.kerLinearCombinationCompEquiv`:
   reindexing a family along an equivalence reindexes the coefficients of its linear combinations,
-  and preserves the bijectivity of the linear combination map.
+  preserves the bijectivity of the linear combination map, and induces an equivalence on kernels.
 * `Finsupp.mapRange_linearCombination`: applying a ring homomorphism `f` coefficientwise sends
   `∑ᵢ gᵢ • vᵢ` to `∑ᵢ f gᵢ • (f ∘ vᵢ)`, for finitely supported vectors `vᵢ`.
 * `Finsupp.apply_linearCombinationₛₗ`: a `σ`-semilinear map `f` sends `∑ᵢ lᵢ • vᵢ` to
@@ -96,6 +98,8 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
 * `Finsupp.linearCombination_mapRange_algebraMap`: `∑ᵢ algebraMap R A θᵢ • vᵢ = ∑ᵢ θᵢ • vᵢ`.
 * `Finsupp.exists_linearCombination_mapRange_algebraMap_eq`: an element of the `R`-span of `v`
   is `∑ᵢ algebraMap R A θᵢ • vᵢ` for some finitely supported `θ`.
+* `Finsupp.linearCombination_add` and `Finsupp.linearCombination_sub`: a linear combination is
+  additive in the family of vectors.
 -/
 
 public section
@@ -335,6 +339,24 @@ end Finsupp
 
 namespace Finsupp
 
+variable {ι R : Type*} [CommSemiring R]
+
+/-- The image of the diagonal map multiplying the coefficient of each `i` by `m i` consists of the
+finitely supported functions whose coefficient of each `i` is divisible by `m i`. -/
+theorem mem_range_linearCombination_single_iff {m : ι → R} {d : ι →₀ R} :
+    d ∈ LinearMap.range (linearCombination R fun j => single j (m j)) ↔ ∀ i, m i ∣ d i := by
+  refine ⟨fun ⟨c, hc⟩ i => ⟨c i, by rw [← hc, linearCombination_single_apply_eq_mul, mul_comm]⟩,
+    fun h => ?_⟩
+  choose c hc using h
+  refine ⟨d.sum fun i _ => single i (c i), ?_⟩
+  rw [map_finsuppSum]
+  refine (sum_congr fun i _ => ?_).trans d.sum_single
+  rw [linearCombination_single, smul_single, smul_eq_mul, mul_comm, ← hc]
+
+end Finsupp
+
+namespace Finsupp
+
 variable {ι κ μ R : Type*} [CommSemiring R] [Finite μ]
 
 /-- The matrix coefficients of the `R`-bilinear map on free modules with matrix coefficients `f`,
@@ -408,6 +430,27 @@ section Reindex
 
 variable {ι κ R M : Type*} [Fintype ι] [Fintype κ] [Semiring R] [AddCommMonoid M] [Module R M]
 
+/-- Group a linear combination of a reindexed family by the fibers of the index map. -/
+theorem Fintype.linearCombination_comp_eq_sum_fiber {R N ι κ : Type*} [Semiring R]
+    [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι] [Fintype κ]
+    (v : ι → N) (j : κ → ι) (x : κ → R) :
+    Fintype.linearCombination R (v ∘ j) x =
+      Fintype.linearCombination R v (fun c ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ j i = c), x i) := by
+  rw [Fintype.linearCombination_apply, Fintype.linearCombination_apply,
+    ← Finset.sum_fiberwise Finset.univ j (fun i ↦ x i • (v ∘ j) i)]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [Finset.sum_smul]
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [Function.comp_apply, (Finset.mem_filter.mp hi).2]
+
+/-- Summing coefficients over fibers preserves and reflects membership in the kernel. -/
+theorem Fintype.sum_fiber_mem_ker_linearCombination_iff {R N ι κ : Type*} [Semiring R]
+    [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι] [Fintype κ]
+    (v : ι → N) (j : κ → ι) (x : κ → R) :
+    (fun c ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ j i = c), x i) ∈
+        LinearMap.ker (Fintype.linearCombination R v) ↔
+      x ∈ LinearMap.ker (Fintype.linearCombination R (v ∘ j)) := by
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, Fintype.linearCombination_comp_eq_sum_fiber]
+
 /-- Reindexing a family `v` along an equivalence `e : κ ≃ ι` reindexes the coefficients of its
 linear combinations along `e.symm`. -/
 theorem Fintype.linearCombination_comp_equiv (e : κ ≃ ι) (v : ι → M) :
@@ -425,6 +468,42 @@ theorem Fintype.bijective_linearCombination_comp_equiv_iff (e : κ ≃ ι) {v : 
       Function.Bijective (Fintype.linearCombination R v) := by
   rw [Fintype.linearCombination_comp_equiv, LinearMap.coe_comp]
   exact Function.Bijective.of_comp_iff _ (LinearEquiv.funCongrLeft R R e.symm).bijective
+
+/-- Membership in `ker (Fintype.linearCombination R v)` is invariant under precomposition by an
+equivalence of index types. -/
+-- Normalize reindexing before `LinearMap.mem_ker` turns membership into an equation.
+@[simp high]
+theorem Fintype.comp_mem_ker_linearCombination_iff (e : κ ≃ ι) (v : ι → M) (x : ι → R) :
+    x ∘ e ∈ LinearMap.ker (Fintype.linearCombination R (v ∘ e)) ↔
+      x ∈ LinearMap.ker (Fintype.linearCombination R v) := by
+  simp only [LinearMap.mem_ker, Fintype.linearCombination_apply, Function.comp_apply]
+  rw [Equiv.sum_comp e (fun i ↦ x i • v i)]
+
+/-- Reindexing a finite family `v` along an equivalence `e : κ ≃ ι` induces a linear equivalence
+between the kernels of the corresponding linear combination maps. -/
+def Fintype.kerLinearCombinationCompEquiv (R : Type*) [Semiring R] {ι κ M : Type*} [Fintype ι]
+    [Fintype κ] [AddCommMonoid M] [Module R M] (e : κ ≃ ι) (v : ι → M) :
+    LinearMap.ker (Fintype.linearCombination R (v ∘ e)) ≃ₗ[R]
+      LinearMap.ker (Fintype.linearCombination R v) :=
+  (LinearEquiv.funCongrLeft R R e.symm).ofSubmodules _ _ (by
+    ext x
+    rw [Submodule.mem_map_equiv]
+    simp only [LinearEquiv.funCongrLeft_symm, LinearEquiv.funCongrLeft_apply, Equiv.symm_symm]
+    exact Fintype.comp_mem_ker_linearCombination_iff e v x)
+
+@[simp]
+theorem Fintype.coe_kerLinearCombinationCompEquiv_apply (e : κ ≃ ι) (v : ι → M)
+    (x : LinearMap.ker (Fintype.linearCombination R (v ∘ e))) :
+    (Fintype.kerLinearCombinationCompEquiv R e v x : ι → R) = x.val ∘ e.symm := by
+  ext i
+  simp [kerLinearCombinationCompEquiv, LinearEquiv.ofSubmodules_apply]
+
+@[simp]
+theorem Fintype.coe_kerLinearCombinationCompEquiv_symm_apply (e : κ ≃ ι) (v : ι → M)
+    (y : LinearMap.ker (Fintype.linearCombination R v)) :
+    ((Fintype.kerLinearCombinationCompEquiv R e v).symm y : κ → R) = y.val ∘ e := by
+  ext i
+  simp [kerLinearCombinationCompEquiv]
 
 end Reindex
 
@@ -484,3 +563,16 @@ theorem Finsupp.exists_linearCombination_mapRange_algebraMap_eq {α R A M : Type
     ∃ θ : α →₀ R, linearCombination A v (θ.mapRange (algebraMap R A) (map_zero _)) = x := by
   obtain ⟨θ, rfl⟩ := mem_span_range_iff_exists_finsupp.mp hx
   exact ⟨θ, by rw [linearCombination_mapRange_algebraMap, linearCombination_apply]⟩
+
+/-- A linear combination is additive in the family of vectors. -/
+theorem Finsupp.linearCombination_add {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (v w : ι → M) :
+    linearCombination R (v + w) = linearCombination R v + linearCombination R w := by
+  simpa only [bilinearCombination_apply] using map_add (bilinearCombination R ℕ) v w
+
+/-- A linear combination of a difference of families is the difference of the linear
+combinations. -/
+theorem Finsupp.linearCombination_sub {ι R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    (v w : ι → M) :
+    linearCombination R (v - w) = linearCombination R v - linearCombination R w := by
+  simpa only [bilinearCombination_apply] using map_sub (bilinearCombination R ℤ) v w

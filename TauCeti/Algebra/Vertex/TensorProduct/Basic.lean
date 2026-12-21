@@ -49,7 +49,9 @@ private theorem tensorModes_bddBelow (f : ℤ → Module.End R (V ⊗[R] W))
       exact ⟨max K L, fun n hn ↦ by
         rw [map_add, hK n (by omega), hL n (by omega), add_zero]⟩
   obtain ⟨K, hK⟩ := h
-  exact ⟨-(K : ℤ) - 1, fun k hk ↦ not_lt.1 fun h ↦ hk (hK (-k - 1) (by omega))⟩
+  apply Function.bddBelow_support_of_eventually_mode_eq_zero (N := (K : ℤ))
+  intro n hn
+  simpa only [neg_sub, sub_neg_eq_add, add_sub_cancel_left] using hK n hn
 
 private theorem rTensor_bddBelow (F : VertexOperator R V) (x : V ⊗[R] W) :
     BddBelow (Function.support fun k : ℤ ↦ LinearMap.rTensor W (F[[-k - 1]]) x) := by

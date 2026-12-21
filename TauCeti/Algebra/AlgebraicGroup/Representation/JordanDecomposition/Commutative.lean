@@ -129,8 +129,7 @@ private theorem iSup_iInf_eigenspace_semisimplePart_eq_top_of_finiteDimensional
   classical
   let ρ := Comodule.basePointsRepresentation (R := k) (H := H) M
   have hss : ∀ g, (ρ (semisimplePart k H k g)).IsSemisimple := fun g ↦
-    IsSemisimplePoint.isSemisimple_basePointsRepresentation
-      ((isSemisimplePoint_def _).mpr (isSemisimple_pointsAction_semisimplePart k H k g))
+    IsSemisimplePoint.isSemisimple_basePointsRepresentation (isSemisimplePoint_semisimplePart g)
   rw [eq_top_iff, ← iSup_iInf_eigenspace_eq_top_of_isSemisimple
     (fun g ↦ ρ (semisimplePart k H k g)) (fun g h _ ↦ (Commute.all _ _).map ρ) hss]
   refine iSup_le fun χ ↦ ?_
@@ -392,8 +391,7 @@ theorem semisimplePartBialgHom_comp_self :
 theorem mapDomain_semisimplePartBialgHom_eq_self_iff (g : WithConv (H →ₐ[k] k)) :
     BialgHom.mapDomain (semisimplePartBialgHom k H) g = g ↔ IsSemisimplePoint g := by
   rw [mapDomain_semisimplePartBialgHom]
-  refine ⟨fun h ↦ h ▸ (isSemisimplePoint_def _).mpr
-    (isSemisimple_pointsAction_semisimplePart k H k g), fun h ↦ ?_⟩
+  refine ⟨fun h ↦ h ▸ isSemisimplePoint_semisimplePart g, fun h ↦ ?_⟩
   exact semisimplePart_eq_self k H k ((isSemisimplePoint_def g).mp h)
 
 /-- The kernel of the semisimple-part endomorphism on points consists exactly of the unipotent
