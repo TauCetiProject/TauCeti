@@ -30,6 +30,8 @@ under the module structure `Module.compHom M ρ`, the element `a ∈ R` acts as 
   `σ`, as an `R`-linear map.
 * `LinearMap.toSemilinearMapOfCompHom`: the inverse conversion, viewing an `R`-linear map into a
   module on which `R` acts through `σ` as a `σ`-semilinear map.
+* `LinearMap.restrictTargetScalars`: restricts the target action of a semilinear map from a
+  semiring to an algebra base through which its coefficient homomorphism factors.
 * `LinearMap.semilinearEquivLinearOfCompHom`: the bundled `K`-linear equivalence
   `(P →ₛₗ[σ] M) ≃ₗ[K] (P →ₗ[R] M)` for any commuting scalar action of `K`.
 
@@ -131,6 +133,27 @@ theorem semilinearEquivLinearOfCompHom_symm_apply (K : Type*) [Semiring K] [Modu
 theorem CompatibleSMul.of_compHom (hM : ∀ (a : R) (m : M), a • m = σ a • m)
     (hN : ∀ (a : R) (n : N), a • n = σ a • n) : CompatibleSMul M N R S :=
   ⟨fun g a m ↦ by rw [hM, hN, g.map_smul]⟩
+
+end LinearMap
+
+namespace LinearMap
+
+variable {R S T M N : Type*} [Semiring R] [CommSemiring S] [Semiring T] [Algebra S T]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N] [Module T N]
+  [IsScalarTower S T N]
+
+/-- View a map semilinear along `(algebraMap S T).comp σ` as a map semilinear along `σ`,
+using the restricted `S`-action on the target. -/
+def restrictTargetScalars (σ : R →+* S) (f : M →ₛₗ[(algebraMap S T).comp σ] N) :
+    M →ₛₗ[σ] N where
+  toFun := f
+  map_add' := map_add f
+  map_smul' r x := by rw [map_smulₛₗ, RingHom.comp_apply, algebraMap_smul]
+
+@[simp]
+theorem restrictTargetScalars_apply (σ : R →+* S) (f : M →ₛₗ[(algebraMap S T).comp σ] N)
+    (x : M) : restrictTargetScalars σ f x = f x :=
+  (rfl)
 
 end LinearMap
 
