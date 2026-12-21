@@ -895,6 +895,12 @@ theorem enorm_sub_setAverage_eq_zero_of_subsingleton [Subsingleton X] (x : X)
 
 end Subsingleton
 
+/-- The lower average of a constant `c` is at most `c`. -/
+theorem laverage_const_le {α : Type*} [MeasurableSpace α] {μ : Measure α} (c : ℝ≥0∞) :
+    ⨍⁻ _, c ∂μ ≤ c := by
+  rw [laverage_eq, lintegral_const, mul_comm, mul_div_assoc]
+  exact ENNReal.mul_div_le
+
 end TauCeti
 
 namespace ConvexOn

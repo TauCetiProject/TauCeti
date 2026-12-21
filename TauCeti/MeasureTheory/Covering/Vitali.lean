@@ -133,6 +133,77 @@ theorem mul_measure_le_lintegral_of_forall_exists_ball {S : Set X} {R : ℝ} {g 
         rw [lintegral_iUnion (fun b => measurableSet_ball) hdisj']
     _ ≤ ∫⁻ y, g y ∂μ := setLIntegral_le_lintegral _ _
 
+
+/-- A ball with positive measure has positive radius. -/
+theorem radius_pos_of_measure_ball_pos {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+    {μ : Measure X} {x : X} {r : ℝ} (h : 0 < μ (ball x r)) : 0 < r := by
+  by_contra hle
+  simp only [not_lt] at hle
+  simp [ball_eq_empty.2 hle] at h
+
+/-- **Vitali selection for open balls with quadruples.** Given a predicate `P : X → ℝ → Prop` on
+centres and radii such that every selected ball has positive radius, there is a pairwise disjoint
+subfamily of balls of radius at most `R` satisfying `P` whose fourfold enlargements cover the
+union of all such balls. -/
+theorem exists_disjoint_subfamily_ball_four_mul {X : Type*} [PseudoMetricSpace X]
+    {P : X → ℝ → Prop} (hpos : ∀ y r, P y r → 0 < r) (R : ℝ) :
+    ∃ u : Set (X × ℝ), (∀ b ∈ u, P b.1 b.2) ∧
+      u.PairwiseDisjoint (fun p ↦ ball p.1 p.2) ∧
+      {x | ∃ y r, r ≤ R ∧ x ∈ ball y r ∧ P y r} ⊆ ⋃ b ∈ u, ball b.1 (4 * b.2) := by
+  set T : Set (X × ℝ) := {p | p.2 ≤ R ∧ P p.1 p.2}
+  set B : X × ℝ → Set X := fun p ↦ ball p.1 p.2
+  have hTpos : ∀ p ∈ T, 0 < p.2 := fun p hp ↦ hpos p.1 p.2 hp.2
+  obtain ⟨u, huT, hdisj, hcov⟩ := Vitali.exists_disjoint_subfamily_covering_enlargement
+    B T Prod.snd (3 / 2) (by norm_num) (fun p hp ↦ (hTpos p hp).le) R (fun p hp ↦ hp.1)
+    (fun p hp ↦ nonempty_ball.2 (hTpos p hp))
+  refine ⟨u, fun b hb ↦ (huT hb).2, hdisj, fun x ⟨y, r, hr, hx, hP⟩ ↦ ?_⟩
+  obtain ⟨b, hb, ⟨w, hw₁, hw₂⟩, hδ⟩ := hcov (y, r) ⟨hr, hP⟩
+  refine mem_biUnion hb (mem_ball.2 ?_)
+  simp only [B, mem_ball] at hx hw₁ hw₂ hδ
+  linarith [dist_triangle4 x y w b.1, dist_comm y w]
+
+/-- **Vitali covering estimate for two measures on radius-bounded unions of balls.** If every
+ball `B(y, r)` satisfying `P y r` has positive radius, satisfies
+`s * ν (B(y, 4r)) ≤ K * ∫⁻ z in B(y, r), g z ∂μ`, and has `0 < ν (B(y, 4r))`, then
+`s * ν {x | ∃ y r, r ≤ R ∧ x ∈ ball y r ∧ P y r} ≤ K * ∫⁻ x, g x ∂μ`. -/
+theorem mul_meas_ball_radius_le_of_ball_bound {X : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ ν : Measure X}
+    {P : X → ℝ → Prop} (hpos : ∀ y r, P y r → 0 < r)
+    {g : X → ℝ≥0∞} {s K : ℝ≥0∞} (R : ℝ)
+    (hball : ∀ y r, P y r → s * ν (ball y (4 * r)) ≤ K * ∫⁻ z in ball y r, g z ∂μ)
+    (hνpos : ∀ y r, P y r → 0 < ν (ball y (4 * r))) :
+    s * ν {x | ∃ y r, r ≤ R ∧ x ∈ ball y r ∧ P y r} ≤ K * ∫⁻ x, g x ∂μ := by
+  obtain ⟨u, hu, hdisj, hsub⟩ := exists_disjoint_subfamily_ball_four_mul hpos R
+  have hsum : s * ∑' b : u, ν (ball (b : X × ℝ).1 (4 * (b : X × ℝ).2)) ≤ K * ∫⁻ x, g x ∂μ := by
+    rw [tsum_eq_iSup_sum, ENNReal.mul_iSup]
+    refine iSup_le fun fin ↦ ?_
+    rw [Finset.mul_sum]
+    calc ∑ b ∈ fin, s * ν (ball (b : X × ℝ).1 (4 * (b : X × ℝ).2))
+        ≤ ∑ b ∈ fin, K * ∫⁻ z in ball (b : X × ℝ).1 (b : X × ℝ).2, g z ∂μ :=
+          Finset.sum_le_sum fun b _ ↦ hball _ _ (hu b b.property)
+      _ = K * ∑ b ∈ fin, ∫⁻ z in ball (b : X × ℝ).1 (b : X × ℝ).2, g z ∂μ :=
+          (Finset.mul_sum _ _ _).symm
+      _ = K * ∫⁻ z in ⋃ b ∈ fin, ball (b : X × ℝ).1 (b : X × ℝ).2, g z ∂μ := by
+          rw [lintegral_biUnion_finset (t := fun b : u ↦ ball (b : X × ℝ).1 (b : X × ℝ).2)
+            (fun b _ c _ hbc ↦ hdisj b.property c.property (Subtype.coe_injective.ne hbc))
+            (fun _ _ ↦ measurableSet_ball)]
+      _ ≤ K * ∫⁻ z, g z ∂μ := mul_le_mul_right (setLIntegral_le_lintegral _ _) K
+  rcases eq_or_ne s 0 with rfl | hs0
+  · simp
+  rcases eq_or_ne (K * ∫⁻ x, g x ∂μ) ∞ with htop | hfin_rhs
+  · rw [htop]; exact le_top
+  have hfin_sum : ∑' b : u, ν (ball (b : X × ℝ).1 (4 * (b : X × ℝ).2)) ≠ ∞ := fun h ↦
+    hfin_rhs (top_unique (hsum.trans' (by rw [h, ENNReal.mul_top hs0])))
+  have hu_count : u.Countable := by
+    have hc := Summable.countable_support_ennreal hfin_sum
+    rw [Function.support_eq_univ fun b : u ↦ (hνpos _ _ (hu b b.property)).ne'] at hc
+    exact countable_coe_iff.1 (countable_univ_iff.1 hc)
+  calc s * ν {x | ∃ y r, r ≤ R ∧ x ∈ ball y r ∧ P y r}
+      ≤ s * ∑' b : u, ν (ball (b : X × ℝ).1 (4 * (b : X × ℝ).2)) := by
+        gcongr
+        exact (measure_mono hsub).trans (measure_biUnion_le ν hu_count _)
+    _ ≤ K * ∫⁻ x, g x ∂μ := hsum
+
 end TwoMeasures
 
 section Separability

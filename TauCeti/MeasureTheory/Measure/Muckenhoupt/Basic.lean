@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 public import TauCeti.MeasureTheory.Measure.Doubling
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
-import Mathlib.MeasureTheory.Covering.Vitali
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Integral.Average
 
@@ -32,15 +32,19 @@ everywhere, and `[w]_{A₁} < ∞`.
   `[w]_{A₁} ≥ 1` on a nonempty space where balls have positive finite measure.
 * `TauCeti.muckenhouptApConst_dual`, `TauCeti.isMuckenhouptAp_dual_iff`: duality
   `w ∈ A_p ↔ w^{-(p - 1)⁻¹} ∈ A_{p'}` with `[w^{-(p - 1)⁻¹}]_{A_{p'}} = [w]_{A_p}^{(p - 1)⁻¹}`.
-* `TauCeti.muckenhouptApConst_le_of_le`, `TauCeti.IsMuckenhouptAp.mono`,
+* `TauCeti.muckenhouptApConst_le_of_exponent_ge`, `TauCeti.IsMuckenhouptAp.mono`,
   `TauCeti.IsMuckenhouptA1.isMuckenhouptAp`: nesting `A₁ ⊆ A_p ⊆ A_q` for `1 < p ≤ q`, with
   `[w]_{A_q} ≤ [w]_{A_p} ≤ [w]_{A₁}`.
 * `TauCeti.IsMuckenhouptAp.measure_mul_rpow_setLAverage_le`,
   `TauCeti.IsMuckenhouptAp.measure_div_rpow_le`: the Hölder average bound
   `w(B) (⨍_B f)^p ≤ [w]_{A_p} ∫_B f^p w` and the measure-ratio bound
   `(μ(E) / μ(B))^p ≤ [w]_{A_p} w(E) / w(B)` for `E ⊆ B`.
+* `TauCeti.muckenhouptA1Const_le_of_ae_le`, `TauCeti.muckenhouptA1Const_le_iff`: introduction
+  lemmas for `[w]_{A₁} ≤ C`.
 * `TauCeti.IsMuckenhouptAp.isDoubling`, `TauCeti.IsMuckenhouptA1.isDoubling`: weighted
   doubling `w(2B) ≤ D^p [w]_{A_p} w(B)` and `w(2B) ≤ D [w]_{A₁} w(B)`.
+* `TauCeti.IsMuckenhouptAp.withDensity_le_of_measure_le_half`,
+  `TauCeti.IsMuckenhouptAp.exists_aInfty_measure_le`: small-measure `A_∞` property of `A_p`.
 For the weak-type maximal inequalities and characterization of `A_p`, see
 `TauCeti.MeasureTheory.Measure.Muckenhoupt.WeakType`.
 
@@ -136,6 +140,25 @@ theorem muckenhouptApConst_le {C : ℝ≥0∞}
       (⨍⁻ z in ball x r, w z ∂μ) * (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) ≤ C) :
     muckenhouptApConst μ p w ≤ C :=
   iSup₂_le fun x r ↦ iSup_le fun hr ↦ h x r hr
+
+/-- To bound `TauCeti.muckenhouptA1Const` by `C`, it suffices that `M_u w ≤ C * w` almost
+everywhere. -/
+theorem muckenhouptA1Const_le_of_ae_le {C : ℝ≥0∞}
+    (h : ∀ᵐ x ∂μ, uncenteredMaximalFunction μ w x ≤ C * w x) :
+    muckenhouptA1Const μ w ≤ C := by
+  rw [muckenhouptA1Const_def]
+  exact essSup_le_of_ae_le C (h.mono fun _ hx ↦ ENNReal.div_le_of_le_mul hx)
+
+/-- Characterization of `[w]_{A₁} ≤ C` for a weight satisfying `0 < w < ∞` almost everywhere. -/
+theorem muckenhouptA1Const_le_iff (hw0 : ∀ᵐ x ∂μ, 0 < w x) (hwtop : ∀ᵐ x ∂μ, w x < ∞)
+    {C : ℝ≥0∞} :
+    muckenhouptA1Const μ w ≤ C ↔ ∀ᵐ x ∂μ, uncenteredMaximalFunction μ w x ≤ C * w x := by
+  constructor
+  · intro hC
+    filter_upwards [ae_le_essSup (μ := μ) (f := fun x ↦ uncenteredMaximalFunction μ w x / w x),
+      hw0, hwtop] with x hx hx0 hxtop
+    exact (ENNReal.div_le_iff_le_mul (.inl hx0.ne') (.inl hxtop.ne)).1 (hx.trans hC)
+  · exact muckenhouptA1Const_le_of_ae_le
 
 /-- `TauCeti.muckenhouptApConst` is invariant under a.e. equality of weights. -/
 theorem muckenhouptApConst_congr_ae (h : w =ᵐ[μ] v) :
@@ -264,25 +287,39 @@ section LowerBoundAndDuality
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} {p q : ℝ}
   {w : X → ℝ≥0∞}
 
-/-- Helper: `a ^ p = a * a ^ (p - 1)` in `ℝ≥0∞` for `1 < p`. -/
-private lemma rpow_eq_mul_rpow_sub_one (a : ℝ≥0∞) {p : ℝ} (hp : 1 < p) :
-    a ^ p = a * a ^ (p - 1) := by
-  have hp1 : 0 ≤ p - 1 := (sub_pos.2 hp).le
-  have h1 : p = 1 + (p - 1) := by ring
-  conv_lhs => rw [h1, ENNReal.rpow_add_of_nonneg (x := a) (y := 1) (z := p - 1) zero_le_one hp1,
-    ENNReal.rpow_one]
-
-/-- Helper: the lower average of a constant `c` is at most `c`. -/
-private lemma laverage_const_le {α : Type*} [MeasurableSpace α] {μ : Measure α} (c : ℝ≥0∞) :
-    ⨍⁻ _, c ∂μ ≤ c := by
-  rw [laverage_eq, lintegral_const, mul_comm, mul_div_assoc]
-  exact ENNReal.mul_div_le
-
-/-- Helper: negative powers reverse inequalities in `ℝ≥0∞`. -/
-private lemma rpow_neg_le_rpow_neg {a b : ℝ≥0∞} {r : ℝ} (hr : 0 ≤ r) (h : a ≤ b) :
-    b ^ (-r) ≤ a ^ (-r) := by
-  rw [ENNReal.rpow_neg, ENNReal.rpow_neg]
-  exact ENNReal.inv_le_inv.2 (ENNReal.rpow_le_rpow h hr)
+omit [PseudoMetricSpace X] in
+/-- Shared Hölder split: for `1 < p`, a.e. `0 < w < ∞`, and a.e. measurable `f, w`,
+`(∫⁻_s f)^p ≤ (∫⁻_s f^p w) * (∫⁻_s w^{-(p - 1)⁻¹})^{p - 1}`. -/
+private lemma rpow_setLIntegral_le_mul_rpow {s : Set X} {f : X → ℝ≥0∞} (hp : 1 < p)
+    (hw : AEMeasurable w μ) (hw0 : ∀ᵐ x ∂μ, 0 < w x) (hwtop : ∀ᵐ x ∂μ, w x < ∞)
+    (hf : AEMeasurable f μ) :
+    (∫⁻ z in s, f z ∂μ) ^ p ≤
+      (∫⁻ z in s, f z ^ p * w z ∂μ) * (∫⁻ z in s, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := by
+  have hp0 : 0 < p := one_pos.trans hp
+  have hp1 : 0 < p - 1 := sub_pos.2 hp
+  have hconj : p.HolderConjugate (p / (p - 1)) := Real.holderConjugate_iff.2 ⟨hp, by
+    field_simp [hp1.ne']; ring⟩
+  set ν := μ.restrict s
+  have hae : ∀ᵐ z ∂ν, f z = ((f * fun z ↦ w z ^ p⁻¹) * (fun z ↦ w z ^ (-p⁻¹))) z := by
+    filter_upwards [ae_restrict_of_ae hw0, ae_restrict_of_ae hwtop] with z hz0 hztop
+    simp only [Pi.mul_apply]
+    rw [mul_assoc, ← ENNReal.rpow_add _ _ hz0.ne' hztop.ne, add_neg_cancel, ENNReal.rpow_zero,
+      mul_one]
+  have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq ν hconj
+    (hf.restrict.mul (hw.restrict.pow_const p⁻¹)) (hw.restrict.pow_const (-p⁻¹))
+  rw [← lintegral_congr_ae hae, one_div, one_div] at hH
+  have hfac1 : ∫⁻ z, (f * fun z ↦ w z ^ p⁻¹) z ^ p ∂ν = ∫⁻ z in s, f z ^ p * w z ∂μ :=
+    lintegral_congr fun z ↦ by
+      simp only [Pi.mul_apply]
+      rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul, inv_mul_cancel₀ hp0.ne',
+        ENNReal.rpow_one]
+  have hfac2 : ∫⁻ z, (w z ^ (-p⁻¹)) ^ (p / (p - 1)) ∂ν = ∫⁻ z in s, w z ^ (-(p - 1)⁻¹) ∂μ :=
+    lintegral_congr fun z ↦ by rw [← ENNReal.rpow_mul]; congr 1; field_simp [hp0.ne', hp1.ne']
+  rw [hfac1, hfac2] at hH
+  have hrpow := ENNReal.rpow_le_rpow hH hp0.le
+  rwa [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul, inv_mul_cancel₀ hp0.ne',
+    ENNReal.rpow_one, ← ENNReal.rpow_mul,
+    show (p / (p - 1))⁻¹ * p = p - 1 by field_simp [hp0.ne', hp1.ne']] at hrpow
 
 /-- **Lower bound `[w]_{A_p} ≥ 1`.** On a nonempty space where every ball of positive radius has
 positive finite measure, any a.e. measurable weight with `0 < w < ∞` a.e. has `A_p` constant at
@@ -295,45 +332,25 @@ theorem one_le_muckenhouptApConst [Nonempty X] (hp : 1 < p)
   obtain ⟨x⟩ := ‹Nonempty X›
   have hp0 : 0 < p := one_pos.trans hp
   have hp1 : 0 < p - 1 := sub_pos.2 hp
-  have hconj : p.HolderConjugate (p / (p - 1)) := Real.holderConjugate_iff.2 ⟨hp, by
-    field_simp [hp1.ne']; ring⟩
-  set ν := μ.restrict (ball x 1)
-  -- Split `1 = w ^ (1 / p) * w ^ (-1 / p)` a.e. and apply Hölder's inequality on `B(x, 1)`.
-  have h1 : ν univ = ∫⁻ z, ((fun z ↦ w z ^ p⁻¹) * (fun z ↦ w z ^ (-p⁻¹))) z ∂ν := by
-    rw [← lintegral_one]
-    refine lintegral_congr_ae ?_
-    filter_upwards [ae_restrict_of_ae hw0, ae_restrict_of_ae hwtop] with z hz0 hztop
-    simp only [Pi.mul_apply]
-    rw [← ENNReal.rpow_add _ _ hz0.ne' hztop.ne, add_neg_cancel, ENNReal.rpow_zero]
-  have hHolder := ENNReal.lintegral_mul_le_Lp_mul_Lq ν hconj
-    (hw.restrict.pow_const p⁻¹) (hw.restrict.pow_const (-p⁻¹))
-  have hpow1 : (∫⁻ z, (w z ^ p⁻¹) ^ p ∂ν) = ∫⁻ z, w z ∂ν :=
-    lintegral_congr fun z ↦ by rw [← ENNReal.rpow_mul, inv_mul_cancel₀ hp0.ne', ENNReal.rpow_one]
-  have hpow2 : (∫⁻ z, (w z ^ (-p⁻¹)) ^ (p / (p - 1)) ∂ν) = ∫⁻ z, w z ^ (-(p - 1)⁻¹) ∂ν :=
-    lintegral_congr fun z ↦ by rw [← ENNReal.rpow_mul]; congr 1; field_simp [hp0.ne', hp1.ne']
-  rw [← h1, hpow1, hpow2, one_div, one_div] at hHolder
-  have hrpow := ENNReal.rpow_le_rpow hHolder hp0.le
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul, inv_mul_cancel₀ hp0.ne',
-    ENNReal.rpow_one, ← ENNReal.rpow_mul,
-    show (p / (p - 1))⁻¹ * p = p - 1 by field_simp [hp0.ne', hp1.ne']] at hrpow
-  -- Divide by `μ(B(x, 1)) ^ p = μ(B(x, 1)) * μ(B(x, 1)) ^ (p - 1)`.
-  have hdiv : (1 : ℝ≥0∞) ≤
-      (⨍⁻ z in ball x 1, w z ∂μ) * (⨍⁻ z in ball x 1, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := by
-    rw [setLAverage_eq, setLAverage_eq, ENNReal.div_rpow_of_nonneg _ _ hp1.le]
-    have hrearr :
-        (μ (ball x 1))⁻¹ * (∫⁻ z in ball x 1, w z ∂μ) *
-          (((μ (ball x 1)) ^ (p - 1))⁻¹ * (∫⁻ z in ball x 1, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) =
-        ((μ (ball x 1))⁻¹ * ((μ (ball x 1)) ^ (p - 1))⁻¹) *
-          ((∫⁻ z in ball x 1, w z ∂μ) * (∫⁻ z in ball x 1, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) := by
-      ring
-    rw [ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul, hrearr,
-      ← ENNReal.mul_inv (.inl (hpos x 1 one_pos)) (.inl (hfin x 1 one_pos)),
-      ← rpow_eq_mul_rpow_sub_one _ hp, ← ENNReal.div_eq_inv_mul,
+  have hrpow := rpow_setLIntegral_le_mul_rpow (s := ball x 1) (f := fun _ ↦ 1) hp hw hw0 hwtop
+    aemeasurable_const
+  simp only [setLIntegral_const, one_mul, ENNReal.one_rpow] at hrpow
+  have hdiv : 1 ≤ (⨍⁻ z in ball x 1, w z ∂μ) *
+      (⨍⁻ z in ball x 1, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := by
+    rw [setLAverage_eq, setLAverage_eq, ENNReal.div_rpow_of_nonneg _ _ hp1.le,
+      ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul,
+      show (μ (ball x 1))⁻¹ * (∫⁻ z in ball x 1, w z ∂μ) *
+          ((μ (ball x 1) ^ (p - 1))⁻¹ * (∫⁻ z in ball x 1, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) =
+        ((∫⁻ z in ball x 1, w z ∂μ) * (∫⁻ z in ball x 1, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) /
+          (μ (ball x 1) ^ p) by
+        rw [ENNReal.rpow_eq_mul_rpow_sub_one _ hp, ENNReal.div_eq_inv_mul,
+          ENNReal.mul_inv (.inl (hpos x 1 one_pos)) (.inl (hfin x 1 one_pos))]
+        ring,
       ENNReal.le_div_iff_mul_le
         (.inl (ENNReal.rpow_pos_of_nonneg (hpos x 1 one_pos).bot_lt hp0.le).ne')
         (.inl (ENNReal.rpow_ne_top_of_nonneg hp0.le (hfin x 1 one_pos))),
       one_mul]
-    simpa [ν] using hrpow
+    exact hrpow
   exact hdiv.trans (setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst μ p w x one_pos)
 
 /-- **Duality for the `A_p` constant:** for `1 < p` and `p' = p / (p - 1)`,
@@ -384,7 +401,7 @@ theorem isMuckenhouptAp_dual_iff (hp : 1 < p) :
   simpa only [hp'', hw''] using h.dual
 
 /-- **Monotonicity of `A_p` constants:** for `1 < p ≤ q`, `[w]_{A_q} ≤ [w]_{A_p}`. -/
-theorem muckenhouptApConst_le_of_le (hp : 1 < p) (hpq : p ≤ q) (w : X → ℝ≥0∞) :
+theorem muckenhouptApConst_le_of_exponent_ge (hp : 1 < p) (hpq : p ≤ q) (w : X → ℝ≥0∞) :
     muckenhouptApConst μ q w ≤ muckenhouptApConst μ p w := by
   have hp1 : 0 < p - 1 := sub_pos.2 hp
   have hq1 : 0 < q - 1 := by linarith
@@ -411,7 +428,7 @@ theorem IsMuckenhouptAp.mono (hw : IsMuckenhouptAp μ p w) (hpq : p ≤ q) :
   aemeasurable := hw.aemeasurable
   ae_pos := hw.ae_pos
   ae_lt_top := hw.ae_lt_top
-  const_lt_top := (muckenhouptApConst_le_of_le hw.one_lt hpq w).trans_lt hw.const_lt_top
+  const_lt_top := (muckenhouptApConst_le_of_exponent_ge hw.one_lt hpq w).trans_lt hw.const_lt_top
 
 /-- **`A₁ ⊆ A_p` constant bound:** for `1 < p` and `w ∈ A₁`, `[w]_{A_p} ≤ [w]_{A₁}`. -/
 theorem IsMuckenhouptA1.muckenhouptApConst_le [OpensMeasurableSpace X]
@@ -435,7 +452,7 @@ theorem IsMuckenhouptA1.muckenhouptApConst_le [OpensMeasurableSpace X]
       · rw [hC0, zero_mul, nonpos_iff_eq_zero] at hz
         exact (ha0 hz).elim
       exact (ENNReal.div_le_iff_le_mul (.inl hC0) (.inl hw.const_lt_top.ne)).2 (by rwa [mul_comm])
-    refine (rpow_neg_le_rpow_neg hinv.le h1).trans_eq ?_
+    refine (ENNReal.rpow_le_rpow_of_nonpos h1 (neg_nonpos.2 hinv.le)).trans_eq ?_
     rw [ENNReal.rpow_neg, ← ENNReal.inv_rpow, ENNReal.inv_div (.inl hw.const_lt_top.ne) (.inr ha0)]
   have havg : (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ≤ (C / a) ^ (p - 1)⁻¹ :=
     (laverage_mono_ae hle).trans (laverage_const_le _)
@@ -482,37 +499,11 @@ theorem IsMuckenhouptAp.measure_mul_rpow_setLAverage_le (hw : IsMuckenhouptAp μ
       muckenhouptApConst μ p w * ∫⁻ z in ball x r, f z ^ p * w z ∂μ := by
   have hp0 : 0 < p := one_pos.trans hw.one_lt
   have hp1 : 0 < p - 1 := sub_pos.2 hw.one_lt
-  have hconj : p.HolderConjugate (p / (p - 1)) := Real.holderConjugate_iff.2 ⟨hw.one_lt, by
-    field_simp [hp1.ne']; ring⟩
-  set ν := μ.restrict (ball x r)
   rcases eq_or_ne (μ (ball x r)) 0 with hμ0 | hμ0
-  · have hν0 : ν = 0 := by simp [ν, hμ0]
-    rw [withDensity_apply w measurableSet_ball]
-    simp [ν, hν0]
-  -- Split `f = (f * w ^ (1 / p)) * w ^ (-1 / p)` a.e. and apply Hölder's inequality.
-  have hae : ∀ᵐ z ∂ν, f z = ((f * fun z ↦ w z ^ p⁻¹) * (fun z ↦ w z ^ (-p⁻¹))) z := by
-    filter_upwards [ae_restrict_of_ae hw.ae_pos, ae_restrict_of_ae hw.ae_lt_top] with z hz0 hztop
-    simp only [Pi.mul_apply]
-    rw [mul_assoc, ← ENNReal.rpow_add _ _ hz0.ne' hztop.ne, add_neg_cancel, ENNReal.rpow_zero,
-      mul_one]
-  have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq ν hconj
-    (hf.restrict.mul (hw.aemeasurable.restrict.pow_const p⁻¹))
-    (hw.aemeasurable.restrict.pow_const (-p⁻¹))
-  rw [← lintegral_congr_ae hae, one_div, one_div] at hH
-  have hfac1 : ∫⁻ z, (f * fun z ↦ w z ^ p⁻¹) z ^ p ∂ν = ∫⁻ z in ball x r, f z ^ p * w z ∂μ :=
-    lintegral_congr fun z ↦ by
-      simp only [Pi.mul_apply]
-      rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul, inv_mul_cancel₀ hp0.ne',
-        ENNReal.rpow_one]
-  have hfac2 : ∫⁻ z, (w z ^ (-p⁻¹)) ^ (p / (p - 1)) ∂ν =
-      ∫⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ :=
-    lintegral_congr fun z ↦ by rw [← ENNReal.rpow_mul]; congr 1; field_simp [hp0.ne', hp1.ne']
-  rw [hfac1, hfac2] at hH
-  have hrpow := ENNReal.rpow_le_rpow hH hp0.le
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul, inv_mul_cancel₀ hp0.ne',
-    ENNReal.rpow_one, ← ENNReal.rpow_mul,
-    show (p / (p - 1))⁻¹ * p = p - 1 by field_simp [hp0.ne', hp1.ne']] at hrpow
-  -- Multiply by `w(B)` and divide by `μ(B) ^ p`, then apply the `A_p` bound on `B`.
+  · rw [withDensity_apply w measurableSet_ball, Measure.restrict_eq_zero.2 hμ0]
+    simp
+  have hrpow := rpow_setLIntegral_le_mul_rpow (s := ball x r) hw.one_lt hw.aemeasurable hw.ae_pos
+    hw.ae_lt_top hf
   have hAp := setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst μ p w x hr
   rw [withDensity_apply w measurableSet_ball, setLAverage_eq,
     ENNReal.div_rpow_of_nonneg _ _ hp0.le]
@@ -524,8 +515,9 @@ theorem IsMuckenhouptAp.measure_mul_rpow_setLAverage_le (hw : IsMuckenhouptAp μ
     _ = ((⨍⁻ z in ball x r, w z ∂μ) * (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) *
           ∫⁻ z in ball x r, f z ^ p * w z ∂μ := by
         rw [setLAverage_eq, setLAverage_eq, ENNReal.div_rpow_of_nonneg _ _ hp1.le,
-          rpow_eq_mul_rpow_sub_one _ hw.one_lt, ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul,
-          ENNReal.div_eq_inv_mul, ENNReal.mul_inv (.inl hμ0) (.inl hfin)]
+          ENNReal.rpow_eq_mul_rpow_sub_one _ hw.one_lt, ENNReal.div_eq_inv_mul,
+          ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul,
+          ENNReal.mul_inv (.inl hμ0) (.inl hfin)]
         ring
     _ ≤ muckenhouptApConst μ p w * ∫⁻ z in ball x r, f z ^ p * w z ∂μ := by gcongr
 
@@ -594,7 +586,21 @@ theorem IsMuckenhouptAp.measure_div_rpow_le (hw : IsMuckenhouptAp μ p w)
   rw [← mul_div_assoc, ENNReal.le_div_iff_mul_le (.inl hwB0) (.inl hwBtop), mul_comm]
   exact hw.measure_mul_div_rpow_le x hr hfin hEm hEB
 
-/-- **Weighted balls have finite measure:** for `w ∈ A_p` and a ball `B = B(x, r)` with
+omit [PseudoMetricSpace X] [OpensMeasurableSpace X] in
+/-- Shared positivity helper: an a.e.-positive a.e.-measurable function has positive set integral
+over any set of positive measure. -/
+private lemma setLIntegral_pos_of_ae_pos {s : Set X} {g : X → ℝ≥0∞}
+    (hg : AEMeasurable g (μ.restrict s))
+    (hg0 : ∀ᵐ z ∂μ.restrict s, 0 < g z) (hpos : μ s ≠ 0) :
+    0 < ∫⁻ z in s, g z ∂μ := by
+  refine pos_iff_ne_zero.2 fun h0 ↦ hpos ?_
+  have hzero : g =ᵐ[μ.restrict s] 0 := (lintegral_eq_zero_iff' hg).1 h0
+  have hbot : ∀ᵐ z ∂μ.restrict s, False := by
+    filter_upwards [hg0, hzero] with z hz0 hz
+    exact hz0.ne' hz
+  simpa [Measure.restrict_apply_univ] using ae_iff.1 hbot
+
+/-- **Weighted balls have finite measure:** for `w ∈ A_p` and a ball `B = B(x, r)` (`r > 0`) with
 `0 < μ(B) < ∞`, the weighted measure `w(B)` is finite. -/
 theorem IsMuckenhouptAp.withDensity_ball_ne_top (hw : IsMuckenhouptAp μ p w)
     (x : X) {r : ℝ} (hr : 0 < r) (hpos : μ (ball x r) ≠ 0) (hfin : μ (ball x r) ≠ ∞) :
@@ -605,22 +611,11 @@ theorem IsMuckenhouptAp.withDensity_ball_ne_top (hw : IsMuckenhouptAp μ p w)
     hw.const_lt_top
   have hdual_pos : 0 < ⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ := by
     rw [setLAverage_eq]
-    refine ENNReal.div_pos ?_ hfin
-    have h0 : ∀ᵐ z ∂μ.restrict (ball x r), 0 < w z ^ (-(p - 1)⁻¹) := by
-      filter_upwards [ae_restrict_of_ae hw.ae_lt_top] with z hz
-      rw [ENNReal.rpow_neg]
-      exact ENNReal.inv_pos.2 (ENNReal.rpow_ne_top_of_nonneg hinv.le hz.ne)
-    have hmk : AEMeasurable (fun z ↦ w z ^ (-(p - 1)⁻¹)) (μ.restrict (ball x r)) :=
-      (hw.aemeasurable.restrict (s := ball x r)).pow_const (-(p - 1)⁻¹)
-    rw [lintegral_congr_ae hmk.ae_eq_mk]
-    refine ((lintegral_pos_iff_support hmk.measurable_mk).2 ?_).ne'
-    have hsup : μ.restrict (ball x r) (Function.support (hmk.mk _)) =
-        μ.restrict (ball x r) univ := by
-      refine measure_congr ?_
-      filter_upwards [h0, hmk.ae_eq_mk] with z hz hzeq
-      simp [Function.mem_support, ← hzeq, hz.ne']
-    rw [hsup, Measure.restrict_apply_univ]
-    exact hpos.bot_lt
+    refine ENNReal.div_pos (setLIntegral_pos_of_ae_pos
+      (hw.aemeasurable.restrict.pow_const _) ?_ hpos).ne' hfin
+    filter_upwards [ae_restrict_of_ae hw.ae_lt_top] with z hz
+    rw [ENNReal.rpow_neg]
+    exact ENNReal.inv_pos.2 (ENNReal.rpow_ne_top_of_nonneg hinv.le hz.ne)
   have hpow_pos : (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) ≠ 0 :=
     (ENNReal.rpow_pos_of_nonneg hdual_pos hp1.le).ne'
   have havg_ne_top : ⨍⁻ z in ball x r, w z ∂μ ≠ ∞ := fun htop ↦ by
@@ -634,35 +629,9 @@ theorem IsMuckenhouptAp.withDensity_ball_ne_top (hw : IsMuckenhouptAp μ p w)
 theorem IsMuckenhouptAp.withDensity_ball_pos (hw : IsMuckenhouptAp μ p w)
     (x : X) {r : ℝ} (hpos : μ (ball x r) ≠ 0) :
     0 < (μ.withDensity w) (ball x r) := by
-  have hmk : AEMeasurable w (μ.restrict (ball x r)) := hw.aemeasurable.restrict
-  rw [withDensity_apply w measurableSet_ball, lintegral_congr_ae hmk.ae_eq_mk]
-  refine (lintegral_pos_iff_support hmk.measurable_mk).2 ?_
-  have hsup : μ.restrict (ball x r) (Function.support (hmk.mk w)) =
-      μ.restrict (ball x r) univ := by
-    refine measure_congr ?_
-    filter_upwards [ae_restrict_of_ae hw.ae_pos, hmk.ae_eq_mk] with z hz hzeq
-    simp [Function.mem_support, ← hzeq, hz.ne']
-  rw [hsup, Measure.restrict_apply_univ]
-  exact hpos.bot_lt
-
-omit [OpensMeasurableSpace X] in
-/-- Helper: on a locally finite open-positive doubling space, `D⁻¹ ≤ μ(B(x, r)) / μ(B(x, 2r))`. -/
-private lemma inv_le_measure_ball_div_two_mul [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
-    (hD : IsDoubling μ D) (x : X) {r : ℝ} (hr : 0 < r) :
-    (0 : ℝ≥0∞) < D ∧ (D : ℝ≥0∞)⁻¹ ≤ μ (ball x r) / μ (ball x (2 * r)) := by
-  have h2r : 0 < 2 * r := mul_pos two_pos hr
-  have hfin2 : μ (ball x (2 * r)) ≠ ∞ := hD.measure_ball_ne_top x (2 * r)
-  have hpos2 : μ (ball x (2 * r)) ≠ 0 := (measure_ball_pos μ x h2r).ne'
-  have hD_pos : (0 : ℝ≥0∞) < D := by
-    by_contra hD0
-    simp only [not_lt, nonpos_iff_eq_zero] at hD0
-    have h2 := hD.measure_ball_two_mul_le x r
-    rw [hD0, zero_mul, nonpos_iff_eq_zero] at h2
-    exact hpos2 h2
-  refine ⟨hD_pos, ?_⟩
-  rw [ENNReal.le_div_iff_mul_le (.inl hpos2) (.inl hfin2),
-    ENNReal.inv_mul_le_iff hD_pos.ne' ENNReal.coe_ne_top]
-  exact hD.measure_ball_two_mul_le x r
+  rw [withDensity_apply w measurableSet_ball]
+  exact setLIntegral_pos_of_ae_pos hw.aemeasurable.restrict
+    (ae_restrict_of_ae hw.ae_pos) hpos
 
 /-- **Weighted doubling for `A_p`:** if `μ` is locally finite, open-positive and doubling with
 constant `D`, and `w ∈ A_p`, then `μ.withDensity w` is doubling with constant
@@ -675,7 +644,7 @@ theorem IsMuckenhouptAp.isDoubling [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeas
   intro x r
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 (by linarith : 2 * r ≤ 0)]
-  obtain ⟨hD_pos, hD_le⟩ := inv_le_measure_ball_div_two_mul hD x hr
+  obtain ⟨hD_pos, hD_le⟩ := hD.inv_le_measure_ball_div_two_mul x hr
   have hmr := hw.measure_mul_div_rpow_le x (mul_pos two_pos hr)
     (hD.measure_ball_ne_top x (2 * r)) measurableSet_ball (ball_subset_ball (by linarith))
   have hD_rpow : ((D : ℝ≥0∞) ^ p)⁻¹ ≤ (μ (ball x r) / μ (ball x (2 * r))) ^ p := by
@@ -701,7 +670,7 @@ theorem IsMuckenhouptA1.isDoubling [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeas
   intro x r
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 (by linarith : 2 * r ≤ 0)]
-  obtain ⟨hD_pos, hD_le⟩ := inv_le_measure_ball_div_two_mul hD x hr
+  obtain ⟨hD_pos, hD_le⟩ := hD.inv_le_measure_ball_div_two_mul x hr
   -- Apply the `A₁` average bound to `1_{B(x, r)}` on `B(x, 2r)`.
   have h := hw.measure_mul_setLAverage_le ((ball x r).indicator (1 : X → ℝ≥0∞)) x
     (hD.measure_ball_ne_top x (2 * r))
@@ -726,6 +695,80 @@ theorem IsMuckenhouptA1.isDoubling [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeas
   refine h1.trans_eq ?_
   rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hw.const_lt_top.ne]
   ring
+
+
+/-- **Explicit small-measure `A_∞` estimate for `A_p` weights:** if `w ∈ A_p` (`1 < p`), `μ` is
+locally finite, open-positive and `D`-doubling, and `E ⊆ B(y, r)` is measurable with
+`μ(E) ≤ 2⁻¹ * μ(B(y, r))`, then
+`(μ.withDensity w)(E) ≤ (1 - (2 ^ p * max [w]_{A_p} 1)⁻¹) * (μ.withDensity w)(B(y, r))`. -/
+theorem IsMuckenhouptAp.withDensity_le_of_measure_le_half [IsLocallyFiniteMeasure μ]
+    [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) (hw : IsMuckenhouptAp μ p w)
+    {y : X} {r : ℝ} {E : Set X} (hEm : MeasurableSet E) (hEB : E ⊆ ball y r)
+    (hμE : μ E ≤ (2 : ℝ≥0∞)⁻¹ * μ (ball y r)) :
+    (μ.withDensity w) E ≤
+      (1 - ((2 : ℝ≥0∞) ^ p * max (muckenhouptApConst μ p w) 1)⁻¹) *
+        (μ.withDensity w) (ball y r) := by
+  have hp0 : 0 < p := one_pos.trans hw.one_lt
+  rcases le_or_gt r 0 with hr | hr
+  · simp [subset_empty_iff.1 (hEB.trans (ball_eq_empty.2 hr).subset), ball_eq_empty.2 hr]
+  have hfin : μ (ball y r) ≠ ∞ := hD.measure_ball_ne_top y r
+  have hpos : μ (ball y r) ≠ 0 := (measure_ball_pos μ y hr).ne'
+  have hwBfin : (μ.withDensity w) (ball y r) ≠ ∞ := hw.withDensity_ball_ne_top y hr hpos hfin
+  set K : ℝ≥0∞ := (2 : ℝ≥0∞) ^ p * max (muckenhouptApConst μ p w) 1
+  have hKfin : K ≠ ∞ := ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hp0.le (by simp))
+    (max_lt hw.const_lt_top ENNReal.one_lt_top).ne
+  have hKpos : K ≠ 0 := mul_ne_zero (ENNReal.rpow_pos_of_nonneg two_pos hp0.le).ne'
+    (one_pos.trans_le (le_max_right _ _)).ne'
+  have hKinv_le : K⁻¹ ≤ 1 := ENNReal.inv_le_one.2 <|
+    (ENNReal.one_lt_rpow (by norm_num) hp0).le.trans
+      (le_mul_of_one_le_right zero_le (le_max_right _ _))
+  -- From `μ(E) ≤ 2⁻¹ μ(B)`, the complement `B \ E` has `μ(B \ E) ≥ 2⁻¹ μ(B)`.
+  have hcompl : (2 : ℝ≥0∞)⁻¹ * μ (ball y r) ≤ μ (ball y r \ E) := by
+    rw [measure_sdiff hEB hEm.nullMeasurableSet (ne_top_of_le_ne_top hfin (measure_mono hEB))]
+    have hhalf : (1 - (2 : ℝ≥0∞)⁻¹) * μ (ball y r) = (2 : ℝ≥0∞)⁻¹ * μ (ball y r) := by
+      congr 1; exact ENNReal.sub_eq_of_eq_add (by simp) ENNReal.inv_two_add_inv_two.symm
+    rw [← hhalf, ENNReal.sub_mul (fun _ _ ↦ hfin), one_mul]
+    exact tsub_le_tsub_left hμE _
+  have hrat : (2 : ℝ≥0∞)⁻¹ ≤ μ (ball y r \ E) / μ (ball y r) :=
+    (ENNReal.le_div_iff_mul_le (.inl hpos) (.inl hfin)).2 hcompl
+  have hmr := hw.measure_mul_div_rpow_le y hr hfin (measurableSet_ball.diff hEm) sdiff_subset
+  have hpow : ((2 : ℝ≥0∞) ^ p)⁻¹ ≤ (μ (ball y r \ E) / μ (ball y r)) ^ p := by
+    rw [← ENNReal.inv_rpow]; exact ENNReal.rpow_le_rpow hrat hp0.le
+  have hνcompl : K⁻¹ * (μ.withDensity w) (ball y r) ≤ (μ.withDensity w) (ball y r \ E) := by
+    rw [ENNReal.inv_mul_le_iff hKpos hKfin]
+    have h1 : (μ.withDensity w) (ball y r) * ((2 : ℝ≥0∞) ^ p)⁻¹ ≤
+        max (muckenhouptApConst μ p w) 1 * (μ.withDensity w) (ball y r \ E) :=
+      ((mul_le_mul_right hpow _).trans hmr).trans (by gcongr; exact le_max_left _ _)
+    rw [ENNReal.mul_inv_le_iff (ENNReal.rpow_pos_of_nonneg two_pos hp0.le).ne'
+      (ENNReal.rpow_ne_top_of_nonneg hp0.le (by simp))] at h1
+    exact h1.trans_eq (by ring)
+  -- Convert `K⁻¹ w(B) ≤ w(B \ E)` to `w(E) ≤ (1 - K⁻¹) w(B)`.
+  rw [measure_sdiff hEB hEm.nullMeasurableSet
+    (ne_top_of_le_ne_top hwBfin (measure_mono hEB))] at hνcompl
+  rw [ENNReal.sub_mul (fun _ _ ↦ hwBfin), one_mul]
+  refine ENNReal.le_sub_of_add_le_right
+    (ENNReal.mul_ne_top (hKinv_le.trans_lt ENNReal.one_lt_top).ne hwBfin) ?_
+  rw [add_comm]
+  exact (ENNReal.le_sub_iff_add_le_right
+    (ne_top_of_le_ne_top hwBfin (measure_mono hEB)) (measure_mono hEB)).1 hνcompl
+
+/-- Every `A_p` weight (`1 < p`) satisfies the small-measure `A_∞` condition: there exist
+`α ∈ (0, 1)` and `β < 1` such that for every measurable `E ⊆ B(y, r)` with `μ(E) ≤ α * μ(B(y, r))`,
+`(μ.withDensity w)(E) ≤ β * (μ.withDensity w)(B(y, r))`. -/
+theorem IsMuckenhouptAp.exists_aInfty_measure_le [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
+    (hD : IsDoubling μ D) (hw : IsMuckenhouptAp μ p w) :
+    ∃ (α β : ℝ≥0∞), 0 < α ∧ α < 1 ∧ β < 1 ∧
+      ∀ (y : X) (r : ℝ) (E : Set X), MeasurableSet E → E ⊆ ball y r →
+        μ E ≤ α * μ (ball y r) →
+        (μ.withDensity w) E ≤ β * (μ.withDensity w) (ball y r) := by
+  have hp0 : 0 < p := one_pos.trans hw.one_lt
+  have hKfin : (2 : ℝ≥0∞) ^ p * max (muckenhouptApConst μ p w) 1 ≠ ∞ :=
+    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hp0.le (by simp))
+      (max_lt hw.const_lt_top ENNReal.one_lt_top).ne
+  exact ⟨(2 : ℝ≥0∞)⁻¹, 1 - ((2 : ℝ≥0∞) ^ p * max (muckenhouptApConst μ p w) 1)⁻¹,
+    by simp, ENNReal.inv_lt_one.2 (by norm_num),
+    ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero (ENNReal.inv_ne_zero.2 hKfin),
+    fun _ _ _ hEm hEB hμE ↦ hw.withDensity_le_of_measure_le_half hD hEm hEB hμE⟩
 
 end HolderAndDoubling
 

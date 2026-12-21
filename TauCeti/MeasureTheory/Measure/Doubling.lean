@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.MeasureTheory.Measure.Doubling
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
@@ -88,6 +89,99 @@ theorem measure_ball_ne_top [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (
   refine ne_top_of_le_ne_top ?_ ((measure_mono (ball_subset_ball hr)).trans
     (hD.measure_ball_two_pow_mul_le x ε k))
   exact ENNReal.mul_ne_top (by simp) (measure_mono hεs |>.trans_lt hμs).ne
+
+
+/-- On a locally finite open-positive doubling space, `0 < D` and
+`D⁻¹ ≤ μ (B(x, r)) / μ (B(x, 2r))` for every `r > 0`. -/
+theorem inv_le_measure_ball_div_two_mul [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
+    (hD : IsDoubling μ D) (x : X) {r : ℝ} (hr : 0 < r) :
+    (0 : ℝ≥0∞) < D ∧ (D : ℝ≥0∞)⁻¹ ≤ μ (ball x r) / μ (ball x (2 * r)) := by
+  have h2r : 0 < 2 * r := mul_pos two_pos hr
+  have hfin2 : μ (ball x (2 * r)) ≠ ∞ := hD.measure_ball_ne_top x (2 * r)
+  have hpos2 : μ (ball x (2 * r)) ≠ 0 := (measure_ball_pos μ x h2r).ne'
+  have hD_pos : (0 : ℝ≥0∞) < D := by
+    by_contra hD0
+    simp only [not_lt, nonpos_iff_eq_zero] at hD0
+    have h2 := hD.measure_ball_two_mul_le x r
+    rw [hD0, zero_mul, nonpos_iff_eq_zero] at h2
+    exact hpos2 h2
+  refine ⟨hD_pos, ?_⟩
+  rw [ENNReal.le_div_iff_mul_le (.inl hpos2) (.inl hfin2),
+    ENNReal.inv_mul_le_iff hD_pos.ne' ENNReal.coe_ne_top]
+  exact hD.measure_ball_two_mul_le x r
+
+/-- A doubling measure that is finite on a single positive-radius ball is locally finite. -/
+theorem isLocallyFiniteMeasure_of_ball_ne_top (hD : IsDoubling μ D) {x₀ : X} {R : ℝ} (hR : 0 < R)
+    (hfin : μ (ball x₀ R) ≠ ∞) : IsLocallyFiniteMeasure μ := by
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨k, hk⟩ := exists_nat_gt ((dist x x₀ + 1) / R)
+  refine ⟨ball x 1, ball_mem_nhds x one_pos, ?_⟩
+  have hsub : ball x 1 ⊆ ball x₀ ((2 : ℝ) ^ k * R) := fun z hz ↦ by
+    rw [mem_ball] at hz ⊢
+    have h1 : dist x x₀ + 1 < (k : ℝ) * R := (div_lt_iff₀ hR).1 hk
+    have h2 : (k : ℝ) ≤ (2 : ℝ) ^ k := by exact_mod_cast Nat.lt_two_pow_self.le
+    calc dist z x₀ ≤ dist z x + dist x x₀ := dist_triangle z x x₀
+      _ < 1 + dist x x₀ := by linarith
+      _ < (k : ℝ) * R := by linarith
+      _ ≤ (2 : ℝ) ^ k * R := by gcongr
+  exact (measure_mono hsub).trans_lt ((hD.measure_ball_two_pow_mul_le x₀ R k).trans_lt
+    (ENNReal.mul_lt_top (ENNReal.pow_lt_top ENNReal.coe_lt_top) hfin.lt_top))
+
+/-- **Quantitative doubling dimension bound:** if `y ∈ B(x₀, R)` and `0 < ρ ≤ R`, then
+`μ(B(x₀, R)) ≤ max D 2 * (2 * R / ρ) ^ log₂(max D 2) * μ(B(y, ρ))`. -/
+theorem measure_ball_le_rpow_mul_of_mem_ball (hD : IsDoubling μ D)
+    {x₀ y : X} {R ρ : ℝ} (hρ : 0 < ρ) (hρR : ρ ≤ R) (hy : y ∈ ball x₀ R) :
+    μ (ball x₀ R) ≤
+      ENNReal.ofReal (max (D : ℝ) 2 * (2 * R / ρ) ^ Real.logb 2 (max (D : ℝ) 2)) *
+        μ (ball y ρ) := by
+  have hR : 0 < R := hρ.trans_le hρR
+  set C : ℝ := max (D : ℝ) 2
+  have hC2 : 2 ≤ C := le_max_right _ _
+  have hC1 : 1 < C := by linarith
+  have hDC : (D : ℝ) ≤ C := le_max_left _ _
+  have hq : 2 ≤ 2 * R / ρ := by rw [le_div_iff₀ hρ]; linarith
+  set k : ℕ := Nat.ceil (Real.logb 2 (2 * R / ρ))
+  have hk_ge : Real.logb 2 (2 * R / ρ) ≤ k := Nat.le_ceil _
+  have h2R_le : 2 * R ≤ (2 : ℝ) ^ k * ρ := by
+    have h1 : 2 * R / ρ ≤ (2 : ℝ) ^ k := by
+      calc 2 * R / ρ = (2 : ℝ) ^ Real.logb 2 (2 * R / ρ) :=
+            (Real.rpow_logb zero_lt_two (by norm_num) (by positivity)).symm
+        _ ≤ (2 : ℝ) ^ (k : ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) hk_ge
+        _ = (2 : ℝ) ^ k := Real.rpow_natCast 2 k
+    exact (div_le_iff₀ hρ).1 h1
+  have hsub : ball x₀ R ⊆ ball y ((2 : ℝ) ^ k * ρ) := fun z hz ↦ by
+    rw [mem_ball] at hz hy ⊢
+    calc dist z y ≤ dist z x₀ + dist x₀ y := dist_triangle z x₀ y
+      _ = dist z x₀ + dist y x₀ := by rw [dist_comm x₀ y]
+      _ < R + R := add_lt_add hz hy
+      _ ≤ (2 : ℝ) ^ k * ρ := by linarith
+  have hlog_nonneg : 0 ≤ Real.logb 2 (2 * R / ρ) :=
+    Real.logb_nonneg (by norm_num) (by linarith)
+  have hk_lt : (k : ℝ) < Real.logb 2 (2 * R / ρ) + 1 := Nat.ceil_lt_add_one hlog_nonneg
+  have hCk : (D : ℝ≥0∞) ^ k ≤ ENNReal.ofReal (C * (2 * R / ρ) ^ Real.logb 2 C) := by
+    have h1 : (D : ℝ) ^ k ≤ C ^ (Real.logb 2 (2 * R / ρ) + 1) := by
+      calc (D : ℝ) ^ k ≤ C ^ k := pow_le_pow_left₀ (NNReal.coe_nonneg D) hDC k
+        _ = C ^ (k : ℝ) := (Real.rpow_natCast C k).symm
+        _ ≤ C ^ (Real.logb 2 (2 * R / ρ) + 1) :=
+            Real.rpow_le_rpow_of_exponent_le hC1.le hk_lt.le
+    have h2 : C ^ (Real.logb 2 (2 * R / ρ) + 1) = C * (2 * R / ρ) ^ Real.logb 2 C := by
+      rw [Real.rpow_add (by positivity), Real.rpow_one, mul_comm]
+      congr 1
+      have hCeq : C = (2 : ℝ) ^ Real.logb 2 C :=
+        (Real.rpow_logb zero_lt_two (by norm_num) (by positivity)).symm
+      have hqeq : 2 * R / ρ = (2 : ℝ) ^ Real.logb 2 (2 * R / ρ) :=
+        (Real.rpow_logb zero_lt_two (by norm_num) (by positivity)).symm
+      conv_lhs => rw [hCeq]
+      conv_rhs => rw [hqeq]
+      rw [← Real.rpow_mul zero_le_two, ← Real.rpow_mul zero_le_two, mul_comm]
+    rw [← h2]
+    calc (D : ℝ≥0∞) ^ k = ENNReal.ofReal ((D : ℝ) ^ k) := by
+          rw [ENNReal.ofReal_pow (NNReal.coe_nonneg D), ENNReal.ofReal_coe_nnreal]
+      _ ≤ ENNReal.ofReal (C ^ (Real.logb 2 (2 * R / ρ) + 1)) := ENNReal.ofReal_le_ofReal h1
+  calc μ (ball x₀ R) ≤ μ (ball y ((2 : ℝ) ^ k * ρ)) := measure_mono hsub
+    _ ≤ (D : ℝ≥0∞) ^ k * μ (ball y ρ) := by
+        exact_mod_cast hD.measure_ball_two_pow_mul_le y ρ k
+    _ ≤ ENNReal.ofReal (C * (2 * R / ρ) ^ Real.logb 2 C) * μ (ball y ρ) := by gcongr
 
 end IsDoubling
 
