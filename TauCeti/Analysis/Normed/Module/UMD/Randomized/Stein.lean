@@ -19,6 +19,7 @@ import TauCeti.Probability.Martingale.Transform.Maximal.Extrapolation
 import TauCeti.Probability.Martingale.Transform.Maximal.WeakOne.TwoSided
 import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Probability.Process.Filtration.Comap
 import TauCeti.Probability.Process.Filtration.Interleave
 import TauCeti.Probability.Process.Filtration.TruncTop
@@ -34,13 +35,13 @@ upper randomized UMD bound of the target space at the same exponent `1 ≤ p < �
 infinite; only the filtration needs to be σ-finite.
 
 A cube bound `C` at a single exponent `1 ≤ q < ∞` controls the maximal partial sums
-`max_{k ≤ n} ‖∑_{i < k} rᵢ gᵢ‖` (`TauCeti.prefixSum`) at every other exponent, by extrapolation
-of martingale transforms:
+`max_{k ≤ n} ‖∑_{i < k} rᵢ gᵢ‖` (`TauCeti.prefixSum`) in every Lʳ with `1 < r < ∞`, and in weak
+L¹ for integrable inputs, by extrapolation of martingale transforms:
 
-* `TauCeti.UMD.CubeBound.eLpNorm_iSup_eNorm_sum_smul_le_of_isRelativeCondExp`: for
+* `TauCeti.UMD.CubeBound.eLpNorm_iSup_eNorm_prefixSum_smul_le_of_isRelativeCondExp`: for
   `1 < r < ∞` and `fᵢ ∈ Lʳ`, the strong bound with constant `113 r (1 + r / q) r' C`, where
   `r' = r / (r - 1)`;
-* `TauCeti.UMD.CubeBound.eLorentzNorm_iSup_eNorm_sum_smul_le_of_isRelativeCondExp`: for
+* `TauCeti.UMD.CubeBound.eLorentzNorm_iSup_eNorm_prefixSum_smul_le_of_isRelativeCondExp`: for
   integrable `fᵢ`, the weak type `(1, 1)` bound with constant `48 C` if `q = 1` and `1632 C`
   otherwise.
 
@@ -62,9 +63,8 @@ indexed by `ℤ`. Keeping its differences at odd times, the sign steps, is a mar
 with deterministic coefficients `0` and `1`, whose partial sums are the partial randomized sums
 `∑_{i < k} rᵢ gᵢ`. On every finite window the cube bound controls this transform at the exponent
 `q`, which is the hypothesis of the extrapolation theorems
-`TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le` and
-`TauCeti.MartingaleOnCover.eLorentzNorm_iSup_transform_le`; Doob's inequality bounds the maximal
-function of the path in the strong case.
+`TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_one_lt` and
+`TauCeti.MartingaleOnCover.eLorentzNorm_iSup_transform_le`.
 
 ## References
 
@@ -459,13 +459,6 @@ private theorem CubeBound.eLpNorm_sum_oddSelection_le {𝕜 : Type*} [RCLike �
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   split_ifs <;> simp
 
-/-- Reading times along `m ↦ (m.toNat + 1) / 2` up to `2 n` reaches exactly the times up to `n`. -/
-private theorem iSup_le_two_mul_eq {α : Type*} [CompleteLattice α] (s : ℕ → α) :
-    ⨆ m ≤ 2 * (n : ℤ), s ((m.toNat + 1) / 2) = ⨆ k ≤ n, s k :=
-  le_antisymm (iSup₂_le fun m hm ↦ le_iSup₂_of_le ((m.toNat + 1) / 2) (by omega) le_rfl)
-    (iSup₂_le fun k hk ↦ le_iSup₂_of_le (2 * (k : ℤ)) (by omega)
-      (by rw [show ((2 * (k : ℤ)).toNat + 1) / 2 = k by omega]))
-
 /-- The sign-revealing path read along `Int.toNat` is a martingale on a cover. It vanishes up to
 time `0` and is constant from time `2 n` on, with terminal value the randomized family, and the
 partial transforms keeping its odd differences are the partial randomized sums of the
@@ -519,7 +512,7 @@ private theorem exists_steinMartingale [SigmaFiniteFiltration μ F] (hp : 1 ≤ 
 omit [CompleteSpace E] in
 /-- The maximal transform keeping the odd differences of the sign-revealing martingale up to
 time `2 n` is the maximal partial randomized sum of the conditional expectations. -/
-private theorem ae_iSup_eNorm_sum_smul_eq {ν : Measure ((Fin n → ℤˣ) × Ω)}
+private theorem ae_iSup_eNorm_prefixSum_smul_eq {ν : Measure ((Fin n → ℤˣ) × Ω)}
     {Z : ℤ → (Fin n → ℤˣ) × Ω → E} {g : Fin n → Ω → E}
     (hZT : ∀ m : ℤ, martingaleTransform (fun _ ↦ 0) (oddSelection E) 0 Z m =ᵐ[ν]
       fun z ↦ prefixSum ((m.toNat + 1) / 2) fun i ↦ z.1 i • g i z.2) :
@@ -527,7 +520,8 @@ private theorem ae_iSup_eNorm_sum_smul_eq {ν : Measure ((Fin n → ℤˣ) × Ω
       fun z ↦ ⨆ j ≤ 2 * (n : ℤ), ‖martingaleTransform (fun _ ↦ 0) (oddSelection E) 0 Z j z‖ₑ := by
   filter_upwards [ae_all_iff.2 hZT] with z hz
   simp only [hz]
-  exact (iSup_le_two_mul_eq fun k ↦ ‖prefixSum k fun i ↦ z.1 i • g i z.2‖ₑ).symm
+  exact (iSup_le_two_mul_toNat_add_one_div_two fun k ↦
+    ‖prefixSum k fun i ↦ z.1 i • g i z.2‖ₑ).symm
 
 variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] [SigmaFiniteFiltration μ F]
   {q : ℝ≥0∞} {C : ℝ≥0}
@@ -552,10 +546,8 @@ private theorem CubeBound.eLorentzNorm_sum_oddSelection_le_runningMax {α : Type
       C * eLpNorm (runningMax u b) q ν := by
   refine (hC.eLorentzNorm_sum_oddSelection_le hq hq_top hab hu).trans ?_
   gcongr
-  refine eLpNorm_mono_eNorm ((hu.stronglyAdapted b).mono (ℱ.le b)).aestronglyMeasurable
-    fun x ↦ ?_
-  rw [eNorm_eq_self, runningMax_def]
-  exact le_iSup_of_le (⟨b, le_refl b⟩ : {i : ℤ // i ≤ b}) le_rfl
+  exact eLpNorm_le_eLpNorm_runningMax le_rfl
+    ((hu.stronglyAdapted b).mono (ℱ.le b)).aestronglyMeasurable
 
 /-- **Stein's inequality by extrapolation, strong maximal form.** Let `F` be a σ-finite
 filtration and, for `i < n`, let `g i` be a relative conditional expectation of `f i ∈ Lʳ` given
@@ -564,9 +556,9 @@ filtration and, for `i < n`, let `g i` be a relative conditional expectation of 
 independent fair real signs, `max_{k ≤ n} ‖∑_{i < k} rᵢ gᵢ‖`, has Lʳ norm at most
 `113 r (1 + r / q) r' C` times the randomized Lʳ seminorm of the original family, where
 `r' = r / (r - 1)`. The ambient measure may be infinite. -/
-theorem CubeBound.eLpNorm_iSup_eNorm_sum_smul_le_of_isRelativeCondExp (hC : CubeBound 𝕜 E q C)
-    (hq : 1 ≤ q) (hq_top : q ≠ ∞) {r : ℝ} (hr : 1 < r) {f g : Fin n → Ω → E}
-    (hf : ∀ i, MemLp (f i) (.ofReal r) μ)
+theorem CubeBound.eLpNorm_iSup_eNorm_prefixSum_smul_le_of_isRelativeCondExp
+    (hC : CubeBound 𝕜 E q C) (hq : 1 ≤ q) (hq_top : q ≠ ∞) {r : ℝ} (hr : 1 < r)
+    {f g : Fin n → Ω → E} (hf : ∀ i, MemLp (f i) (.ofReal r) μ)
     (hg : ∀ i, IsRelativeCondExp (F.le i.val) μ (f i) (g i)) :
     eLpNorm (fun z : (Fin n → ℤˣ) × Ω ↦
         ⨆ k ≤ n, ‖prefixSum k fun i ↦ z.1 i • g i z.2‖ₑ)
@@ -582,40 +574,23 @@ theorem CubeBound.eLpNorm_iSup_eNorm_sum_smul_le_of_isRelativeCondExp (hC : Cube
   have := sigmaFiniteFiltration_steinFiltration (n := n) (μ := μ) (F := F.truncTop n)
   have hr1 : 1 ≤ ENNReal.ofReal r := ENNReal.one_le_ofReal.2 hr.le
   obtain ⟨Z, hZ, hZ0, hZn, -, hZf, hZT⟩ := exists_steinMartingale hr1 hf hg
-  -- Extrapolate the weak Hardy bound on all windows.
-  have hmax := hZ.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le hq hq_top hr1
-    ENNReal.ofReal_ne_top (K := C) (L := 1)
-    (fun a b hab u hu _ _ _ ↦ hC.eLorentzNorm_sum_oddSelection_le_runningMax hq hq_top hab hu)
-    (by push_cast; nlinarith)
-    (z := fun _ ↦ 0) (fun _ ↦ aestronglyMeasurable_const) (fun _ ↦ .of_forall fun _ ↦ by simp)
+  -- Extrapolate the weak Hardy bound on all windows, and apply Doob's inequality.
+  have hmax := hZ.eLpNorm_iSup_eNorm_martingaleTransform_le_of_one_lt (r := q.toReal) (K := C)
+    (L := 1) (z := fun _ ↦ 0) (ENNReal.toReal_mono hq_top hq) (by push_cast; nlinarith)
+    (fun a b hab u hu _ _ _ ↦ by
+      simpa only [ENNReal.ofReal_toReal hq_top] using
+        hC.eLorentzNorm_sum_oddSelection_le_runningMax hq hq_top hab hu)
+    (fun _ ↦ aestronglyMeasurable_const) (fun _ ↦ .of_forall fun _ ↦ by simp)
     (fun j _ x ↦ by simp only [oddSelection_apply]; exact stronglyMeasurable_const)
     (fun j _ x ↦ .of_forall fun _ ↦ by rw [oddSelection_apply]; split_ifs <;> simp)
-    (a := 0) (b := 2 * n) (by positivity) (fun j hj ↦ by rw [hZ0 j hj, hZ0 0 le_rfl])
-    (fun j hj ↦ by rw [hZn j hj])
-  rw [ENNReal.toReal_ofReal (by linarith)] at hmax
-  -- Doob's inequality for the sign-revealing martingale.
-  have hdoob : eLpNorm (fun z ↦ ⨆ j ∈ Finset.Icc 0 (2 * (n : ℤ)), ‖Z j z‖ₑ) (.ofReal r)
-      ((uniformOn univ).prod μ) ≤
-        ENNReal.ofReal (r / (r - 1)) * rademacherELpNorm f (.ofReal r) μ := by
-    rw [rademacherELpNorm_eq_eLpNorm_prod f _ μ fun i ↦ (hf i).aestronglyMeasurable,
-      ← eLpNorm_congr_ae hZf]
-    refine le_trans (eLpNorm_mono_eNorm ?_ fun z ↦ ?_) (hZ.eLpNorm_biSup_eNorm_le hr)
-    · exact (Measurable.biSup _ (Finset.Icc 0 (2 * (n : ℤ))).countable_toSet fun j _ ↦
-        ((hZ.stronglyAdapted j).mono (Filtration.le _ j)).eNorm).aestronglyMeasurable
-    · simp only [eNorm_eq_self]
-      exact biSup_mono fun j hj ↦ (Finset.mem_Icc.1 hj).2
+    (by positivity : (0 : ℤ) ≤ 2 * n) (fun j hj ↦ by rw [hZ0 j hj, hZ0 0 le_rfl])
+    (fun j hj ↦ by rw [hZn j hj]) hr
   -- The maximal transform is the maximal partial randomized sum.
-  have hlhs := ae_iSup_eNorm_sum_smul_eq hZT
+  have hlhs := ae_iSup_eNorm_prefixSum_smul_eq hZT
   rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc (by positivity)] at hlhs
-  rw [eLpNorm_congr_ae hlhs]
-  calc _ ≤ _ := hmax
-    _ ≤ ENNReal.ofReal (113 * r * (1 + r / q.toReal)) * C *
-          (ENNReal.ofReal (r / (r - 1)) * rademacherELpNorm f (.ofReal r) μ) := by
-        gcongr
-    _ = _ := by
-        rw [ENNReal.ofReal_mul (p := 113 * r * (1 + r / q.toReal)) (q := r / (r - 1))
-          (by have := ENNReal.toReal_nonneg (a := q); positivity)]
-        ring
+  rw [eLpNorm_congr_ae hlhs, rademacherELpNorm_eq_eLpNorm_prod f _ μ fun i ↦
+    (hf i).aestronglyMeasurable, ← eLpNorm_congr_ae hZf]
+  exact hmax
 
 /-- **Stein's inequality by extrapolation, weak type `(1, 1)`.** Let `F` be a σ-finite filtration
 and, for `i < n`, let `g i` be a relative conditional expectation of an integrable `f i` given
@@ -624,7 +599,7 @@ partial sum of the conditional expectations randomized by independent fair real 
 `max_{k ≤ n} ‖∑_{i < k} rᵢ gᵢ‖`, has weak `L¹` quasinorm at most `C_q C` times the randomized
 `L¹` seminorm of the original family, with `C₁ = 48` and `C_q = 1632` for `q > 1`. The ambient
 measure may be infinite. -/
-theorem CubeBound.eLorentzNorm_iSup_eNorm_sum_smul_le_of_isRelativeCondExp
+theorem CubeBound.eLorentzNorm_iSup_eNorm_prefixSum_smul_le_of_isRelativeCondExp
     (hC : CubeBound 𝕜 E q C) (hq : 1 ≤ q) (hq_top : q ≠ ∞) {f g : Fin n → Ω → E}
     (hf : ∀ i, Integrable (f i) μ) (hg : ∀ i, IsRelativeCondExp (F.le i.val) μ (f i) (g i)) :
     eLorentzNorm (fun z : (Fin n → ℤˣ) × Ω ↦
@@ -645,13 +620,9 @@ theorem CubeBound.eLorentzNorm_iSup_eNorm_sum_smul_le_of_isRelativeCondExp
     (fun a b hab u hu _ _ _ ↦ by
       simpa only [hqr, zero_apply, zero_add] using
         hC.eLorentzNorm_sum_oddSelection_le hq hq_top hab hu)
-  rw [show (fun ω ↦ ⨆ j ≤ 2 * (n : ℤ), ‖(0 : E →L[ℝ] E) (Z 0 ω) +
-      ∑ k ∈ Finset.Ioc 0 j, oddSelection E k ω (Z k ω - Z (k - 1) ω)‖ₑ) =
-        fun ω ↦ ⨆ j ≤ 2 * (n : ℤ),
-          ‖martingaleTransform (fun _ ↦ 0) (oddSelection E) 0 Z j ω‖ₑ by
-      simp only [martingaleTransform_apply]] at h
   -- The maximal transform is the maximal partial randomized sum.
-  rw [eLorentzNorm_congr_ae (ae_iSup_eNorm_sum_smul_eq hZT)]
+  rw [eLorentzNorm_congr_ae (ae_iSup_eNorm_prefixSum_smul_eq hZT)]
+  simp only [martingaleTransform_apply]
   refine h.trans_eq ?_
   simp only [ENNReal.toReal_eq_one_iff]
   rw [eLpNorm_congr_ae hZf, ← rademacherELpNorm_eq_eLpNorm_prod f _ μ fun i ↦
