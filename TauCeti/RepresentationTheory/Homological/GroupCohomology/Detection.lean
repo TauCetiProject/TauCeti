@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.Index
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Evaluation
+import Mathlib.GroupTheory.Abelianization.Defs
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
@@ -37,28 +37,13 @@ The index is then 24.
 
 public section
 
-open scoped commutatorElement
-
 universe u
 
-namespace groupCohomology
+namespace TauCeti.groupCohomology
+
+open _root_.groupCohomology
 
 variable {k G : Type u} [CommRing k] [Group G] {A : Rep k G}
-
-/-- When `n` acts trivially, a class evaluates to zero at `⁅g, n⁆` exactly when `g` fixes the
-value of its representing cocycle at `n`. -/
-theorem H1Eval_commutatorElement_H1π_eq_zero_iff (g : G) {n : G} (hn : A.ρ n = 1)
-    (c : cocycles₁ A) :
-    H1Eval A ⁅g, n⁆ (H1π A c) = 0 ↔ A.ρ g (c n) = c n := by
-  have hcomm : A.ρ ⁅g, n⁆ = 1 :=
-    MonoidHom.mem_ker.mp <| Subgroup.commutator_le_right ⊤ A.ρ.ker <|
-      Subgroup.commutator_mem_commutator (Subgroup.mem_top g) (MonoidHom.mem_ker.mpr hn)
-  rw [H1Eval_H1π_eq_zero_iff_of_eq_one hcomm]
-  have he : ⁅g, n⁆ * (n * g) = g * n := by simp [commutatorElement_def, mul_assoc]
-  have h := congrArg c he
-  simp only [cocycles₁_map_mul, hcomm, hn, one_apply_eq_self] at h
-  rw [add_comm (A.ρ g (c n)), add_assoc, add_right_inj] at h
-  rw [← h, add_eq_left]
 
 /-- Suppose `N` acts trivially, `A` has no nonzero invariant vectors, and `S` contains
 `[G, N]`. A class restricting to zero on `S` and `I` also restricts to zero on `I ⊔ N`. -/
@@ -87,21 +72,18 @@ theorem resNatTrans_app_sup_eq_zero_of_commutator_le {I N S : Subgroup G}
 If `A` has no nonzero invariants and the index of `π(I)` in `π(G)` is prime to `m`, the
 restrictions to `ker π ∩ ker χ` and `I` detect every class of `H¹(G, A)` killed by `m`. -/
 theorem eq_zero_of_resNatTrans_app_ker_inf_ker_eq_zero_of_coprime
-    {H C : Type*} [Group H] [MulOneClass C] [IsMulCommutative C]
+    {H C : Type*} [Group H] [Group C] [IsMulCommutative C]
     (π : G →* H) (χ : G →* C) (I : Subgroup G)
     (hπ : π.ker ≤ A.ρ.ker) (hA : A.ρ.invariants = ⊥) {m : ℕ}
     (hcop : Nat.Coprime ((I.map π).relIndex π.range) m) {x : H1 A} (hx : m • x = 0)
     (hj : (resNatTrans k (π.ker ⊓ χ.ker).subtype 1).app A x = 0)
     (hI : (resNatTrans k I.subtype 1).app A x = 0) : x = 0 := by
-  have hcomm : ⁅(⊤ : Subgroup G), π.ker⁆ ≤ π.ker ⊓ χ.ker := by
-    refine le_inf (Subgroup.commutator_le_right _ _) (Subgroup.commutator_le.mpr ?_)
-    intro g _ n _
-    rw [MonoidHom.mem_ker, commutatorElement_def]
-    simp only [map_mul, mul_comm' (χ g) (χ n)]
-    simp [← map_mul]
+  have hcomm : ⁅(⊤ : Subgroup G), π.ker⁆ ≤ π.ker ⊓ χ.ker :=
+    le_inf (Subgroup.commutator_le_right _ _)
+      ((Subgroup.commutator_mono_right le_top).trans (Group.Abelianization.commutator_le_ker χ))
   have h := resNatTrans_app_sup_eq_zero_of_commutator_le hπ hA hcomm hj hI
   rw [resNatTrans_app] at h
   rw [← Subgroup.index_comap, Subgroup.comap_map_eq] at hcop
-  exact TauCeti.groupCohomology.eq_zero_of_nsmul_eq_zero_of_map_eq_zero _ hcop hx h
+  exact eq_zero_of_nsmul_eq_zero_of_map_eq_zero _ hcop hx h
 
-end groupCohomology
+end TauCeti.groupCohomology
