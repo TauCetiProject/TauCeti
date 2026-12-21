@@ -796,7 +796,7 @@ private theorem mpullback_prodMk_one_prod_neg_coadjointOrbitForm :
         σ := by
   let _ := h.levelSubMulActionChartedSpace c hreg hn
   have := h.isManifold_levelSubMulAction hreg hn
-  rw [prod_def, map_add, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
+  rw [mpullback_prod]
   -- The first summand is the right-hand side: `Prod.fst ∘ (fun z ↦ (↑z, 1))` is `Subtype.val` by
   -- unfolding `Function.comp` and `Prod.fst`, so it remains to kill the second summand.
   refine add_eq_left.2 (Subtype.ext ?_)

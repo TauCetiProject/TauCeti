@@ -9,12 +9,10 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Orbit
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Stratum
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.Shifting
 
-import TauCeti.Geometry.Manifold.Riemannian.Invariant
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.Topology.Algebra.Group.SigmaCompact
 import TauCeti.Topology.Algebra.ProperAction.Basic
-import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
 # The orbit-type strata of the singular reduced space at a coadjoint orbit
@@ -50,10 +48,9 @@ onto a set of points of `μ⁻¹(O)` with stabilizer `K`, equivariantly
 (`smul_eq_of_smul_fst_eq_of_apply_eq_orbitMap`). For σ-compact `M` and `G`, and `σ` nondegenerate
 and preserved by `K`, the piece is an embedded submanifold of `M × O` with tangent spaces
 `ker dΨ ∩ (T (M × O))^K`
-(`exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction_prod_neg_coadjointOrbitForm`). This is
-the single-level theorem `exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction` for `Ψ`, with
-the `K`-invariant Riemannian metric it asks for obtained by averaging over the compact group `K`
-(`TauCeti.of_forall_riemannianBundle_inner_mfderiv`).
+(`exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction_prod_neg_coadjointOrbitForm`), by the
+single-level theorem `exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction_of_sigmaCompactSpace`
+applied to `Ψ`.
 
 **The strata and their symplectic forms.** The stratum is the orbit space of the piece for the
 free and proper action of the Weyl group `N_G(K) ⧸ ker`, the quotient by the kernel of the action
@@ -176,40 +173,11 @@ theorem exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction_prod_neg_coadjoi
             fixedTangentSubspace (I'.prod 𝓘(ℝ, Subgroup.QuotientModelSpace I
               ((Lie.coadjointRepresentation ℝ I G).stabilizer c))) K
               (z : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  rcases isEmpty_or_nonempty ((h.prod_neg_coadjointOrbitForm c).orbitTypeLevelSubMulAction K d 0)
-    with _ | _
-  · -- An empty piece is a manifold of dimension `0`.
-    let _ : ChartedSpace (Fin 0 → ℝ)
-        ((h.prod_neg_coadjointOrbitForm c).orbitTypeLevelSubMulAction K d 0) :=
-      ChartedSpace.empty _ _
-    exact ⟨0, inferInstance, inferInstance,
-      ⟨IsImmersionOfComplement.isImmersion (F := PUnit.{1}) fun z ↦ isEmptyElim z, .subtypeVal⟩,
-      fun z ↦ isEmptyElim z⟩
-  obtain ⟨z⟩ := ‹Nonempty ((h.prod_neg_coadjointOrbitForm c).orbitTypeLevelSubMulAction K d 0)›
-  -- `K` is the stabilizer of a point of `M`, hence compact, and `d` is the dimension of the
-  -- `K`-fixed tangent vectors at a point.
-  obtain ⟨hzK, hzd, -⟩ := h.mem_orbitTypeLevelSubMulAction_prod_neg_coadjointOrbitForm.1 z.property
-  have hKc : IsCompact (K : Set G) := hzK ▸ ProperSMul.isCompact_stabilizer _
-  -- `K` is a compact Lie group acting smoothly on `M × O`, so it preserves some smooth metric.
-  let D := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hKc.isClosed
-  let _ := D.chartedSpace
-  have := D.lieGroup
-  have := D.contMDiffSMul (I'' := I'.prod 𝓘(ℝ, Subgroup.QuotientModelSpace I
-    ((Lie.coadjointRepresentation ℝ I G).stabilizer c)))
-    (M := M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c)
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  refine of_forall_riemannianBundle_inner_mfderiv (I := I'.prod 𝓘(ℝ, Subgroup.QuotientModelSpace I
-      ((Lie.coadjointRepresentation ℝ I G).stabilizer c)))
-    (M := M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c)
-    𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) K fun hK ↦ ?_
-  exact (h.prod_neg_coadjointOrbitForm c).exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction
+  exact exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction_of_sigmaCompactSpace
+    (h.prod_neg_coadjointOrbitForm c)
     (hσ.prod (isNondegenerate_neg_iff.2 c.isSymplectic_coadjointOrbitForm.isNondegenerate))
-    (fun k hk ↦ hK ⟨k, hk⟩)
-    (fun k hk ↦ mpullback_smul_prod_neg_coadjointOrbitForm (hσK k hk))
-    (mem_fixedPointsOfFinrank.1 hzd).2
+    fun k hk ↦ SmoothTwoForm.mpullback_smul_prod_neg_coadjointOrbitForm (hσK k hk)
 
 /-! ### The strata and their symplectic forms -/
 
@@ -282,24 +250,13 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum_prod_neg
   have := D.finiteDimensional
   let _ := (h.prod_neg_coadjointOrbitForm c).orbitTypeStratumChartedSpace K d 0 D hP
   have := (h.prod_neg_coadjointOrbitForm c).isManifold_orbitTypeStratum D hP
-  rcases isEmpty_or_nonempty ((h.prod_neg_coadjointOrbitForm c).orbitTypeLevelSubMulAction K d 0)
-    with _ | _
-  · -- Over an empty piece the stratum is empty, and its only two-form is `0`.
-    refine ⟨0, ⟨⟨SmoothForm.isClosed_zero,
-      SmoothTwoForm.isNondegenerate_iff_separatingLeft.2 fun x ↦ isEmptyElim x⟩, ?_⟩,
-      fun η _ ↦ ?_⟩ <;> ext x <;> exact isEmptyElim x
-  obtain ⟨z⟩ := ‹Nonempty ((h.prod_neg_coadjointOrbitForm c).orbitTypeLevelSubMulAction K d 0)›
-  -- `K` is the stabilizer of a point of `M`, hence compact.
-  have hKc : IsCompact (K : Set G) :=
-    (h.mem_orbitTypeLevelSubMulAction_prod_neg_coadjointOrbitForm.1 z.property).1 ▸
-      ProperSMul.isCompact_stabilizer _
   -- The restriction of the shifted form `σ ⊞ (-ω_KKS)` to the piece is `pr_M^* σ - pr_O^* ω_KKS`.
   have key := (SmoothTwoForm.mpullback_prod hP.contMDiff σ (-c.coadjointOrbitForm)).trans
     (by rw [map_neg, ← sub_eq_add_neg])
   obtain ⟨η, ⟨hη, hπ⟩, huniq⟩ := existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum
     (h.prod_neg_coadjointOrbitForm c) D hP
     (hσ.prod (SmoothTwoForm.isSymplectic_neg_iff.2 c.isSymplectic_coadjointOrbitForm))
-    (fun g ↦ SmoothTwoForm.mpullback_smul_prod_neg_coadjointOrbitForm (hG g)) hKc hrange
+    (fun g ↦ SmoothTwoForm.mpullback_smul_prod_neg_coadjointOrbitForm (hG g)) hrange
   exact ⟨η, ⟨hη, hπ.trans key⟩, fun η' hη' ↦ huniq η' ⟨hη'.1, hη'.2.trans key.symm⟩⟩
 
 end Stratum

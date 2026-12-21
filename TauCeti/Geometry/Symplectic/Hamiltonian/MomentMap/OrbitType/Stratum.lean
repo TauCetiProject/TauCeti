@@ -18,10 +18,12 @@ import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.PullbackGroupoid
+import TauCeti.Geometry.Manifold.Riemannian.Invariant
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.LevelAction
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.ReducedForm
 import TauCeti.Topology.Algebra.ProperAction.Basic
+import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
 # The orbit-type strata of a moment level as symplectic manifolds
@@ -55,7 +57,11 @@ acts properly on `M`, that `K` acts by isometries of a smooth Riemannian metric 
 nondegenerate form `σ`, and that `d` is the dimension of some subspace of the model space of `M`.
 Then the piece `P` is an embedded submanifold of `M` whose tangent space at `z` is
 `ker dμ_z ∩ (T_z M)^K` (`exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction`), by the
-constant-rank level theorem on the symplectic submanifold of points with stabilizer `K`.
+constant-rank level theorem on the symplectic submanifold of points with stabilizer `K`. On a
+σ-compact `M` no metric needs to be given
+(`exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction_of_sigmaCompactSpace`): a nonempty piece
+makes `K` a stabilizer of the proper action, hence compact, so averaging any metric over `K` gives
+one, and `d` is the dimension of the `K`-fixed tangent vectors at a point of the piece.
 
 **The stratum.** Give `P` any manifold structure for which its inclusion into `M` is a smooth
 embedding, such as the one above. Then `N_{G_c}(K)`, and hence `W`, acts smoothly on `P`
@@ -74,7 +80,8 @@ embedding, such as the one above. Then `N_{G_c}(K)`, and hence `W`, acts smoothl
 generate exactly `𝔤_c · z ∩ (T_z M)^K`
 (`TauCeti.mem_map_lieAnnihilator_inf_fixedTangentSubspace_iff`).
 If moreover `σ` is symplectic and preserved by `G`, and the tangent spaces of `P` are
-`ker dμ ∩ (T M)^K`, the form `σ` restricted to `P` descends to a unique symplectic form `ω_K` on
+`ker dμ ∩ (T M)^K`, then, with no compactness assumption on `K`, the form `σ` restricted to `P`
+descends to a unique symplectic form `ω_K` on
 the stratum with `π^* ω_K = i^* σ`
 (`existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum`), by the descent theorem for
 stratum data (`existsUnique_isSymplectic_mpullback_eq_mpullback_of_fixedTangentSubspace`, in the
@@ -94,6 +101,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 * `properSMul_orbitTypeLevelSubMulAction`: `N_{G_c}(K)` acts properly on `P`.
 * `exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction`: `P` is an embedded submanifold of
   `M` with tangent spaces `ker dμ ∩ (T M)^K`.
+* `exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction_of_sigmaCompactSpace`: the same on a
+  σ-compact `M`, with no metric and no subspace of dimension `d` given.
 * `isManifold_orbitTypeStratum`, `isSubmersion_quotientMk_orbitTypeStratum`: the stratum `P / W`
   is a smooth manifold and the orbit projection is a submersion.
 * `ker_mfderiv_quotientMk_orbitTypeStratum`: the vertical directions of the orbit projection.
@@ -261,6 +270,50 @@ theorem exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction [I.Boundaryless]
   · rw [← hcomp, ((e.pullbackDiffeomorph 𝓘(ℝ, Fin n → ℝ) ∞).isLocalDiffeomorph _).range_mfderiv_comp
       (by simp)]
     exact hrange _
+
+/-- **Orbit-type pieces of a moment level are embedded submanifolds, without a given metric.** Let
+`G` act properly on a σ-compact `M`, both with boundaryless models, with a nondegenerate two-form
+`σ` and an equivariant moment map `μ`, and let `K` be a subgroup of `G` preserving `σ`. Then for
+every value `c`, regular or not, and every `d`, the orbit-type piece of the level `μ⁻¹(c)` carries
+a manifold structure for which its inclusion into `M` is a smooth embedding whose tangent space at
+`z` is `ker dμ_z ∩ (T_z M)^K`. -/
+theorem exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction_of_sigmaCompactSpace
+    [I.Boundaryless] [I'.Boundaryless] [ProperSMul G M] [SigmaCompactSpace M]
+    (hσ : σ.IsNondegenerate)
+    (hσK : ∀ k ∈ K, SmoothForm.mpullback (fun y : M ↦ k • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) k) σ = σ) :
+    ∃ (n : ℕ) (_ : ChartedSpace (Fin n → ℝ) (h.orbitTypeLevelSubMulAction K d c)),
+      IsManifold 𝓘(ℝ, Fin n → ℝ) ∞ (h.orbitTypeLevelSubMulAction K d c) ∧
+      Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin n → ℝ) I' ∞
+        (Subtype.val : h.orbitTypeLevelSubMulAction K d c → M) ∧
+      ∀ z : h.orbitTypeLevelSubMulAction K d c,
+        LinearMap.range (mfderiv 𝓘(ℝ, Fin n → ℝ) I'
+            (Subtype.val : h.orbitTypeLevelSubMulAction K d c → M) z).toLinearMap =
+          LinearMap.ker (h.differential z) ⊓ fixedTangentSubspace I' K (z : M) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
+  rcases isEmpty_or_nonempty (h.orbitTypeLevelSubMulAction K d c) with _ | _
+  · -- An empty piece is a manifold of dimension `0`.
+    let _ : ChartedSpace (Fin 0 → ℝ) (h.orbitTypeLevelSubMulAction K d c) := ChartedSpace.empty _ _
+    exact ⟨0, inferInstance, inferInstance,
+      ⟨Manifold.IsImmersionOfComplement.isImmersion (F := PUnit.{1}) fun z ↦ isEmptyElim z,
+        .subtypeVal⟩, fun z ↦ isEmptyElim z⟩
+  obtain ⟨z⟩ := ‹Nonempty (h.orbitTypeLevelSubMulAction K d c)›
+  -- `K` is the stabilizer of a point of the piece, hence compact, and `d` is the dimension of the
+  -- `K`-fixed tangent vectors there.
+  obtain ⟨hzK, hzd, -⟩ := h.mem_orbitTypeLevelSubMulAction.1 z.property
+  have hKc : IsCompact (K : Set G) := hzK ▸ ProperSMul.isCompact_stabilizer _
+  -- `K` is a compact Lie group acting smoothly on `M`, so it preserves some smooth metric.
+  let D := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hKc.isClosed
+  let _ := D.chartedSpace
+  have := D.lieGroup
+  have := D.contMDiffSMul (I'' := I') (M := M)
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+  refine of_forall_riemannianBundle_inner_mfderiv (I := I') (M := M)
+    𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) K fun hK ↦ ?_
+  exact h.exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction hσ (fun k hk ↦ hK ⟨k, hk⟩) hσK
+    (mem_fixedPointsOfFinrank.1 hzd).2
 
 /-! ### The stratum -/
 
@@ -528,7 +581,7 @@ theorem ker_mfderiv_quotientMk_orbitTypeStratum (hKc : IsCompact (K : Set G))
 
 /-- **The reduced symplectic form on an orbit-type stratum.** Let a Lie group `G` act smoothly and
 properly on a symplectic manifold `(M, σ)` by symplectomorphisms, with coadjoint-equivariant moment
-map `μ`, and let `K` be a compact subgroup. Give the orbit-type piece `P` of the level `μ⁻¹(c)`
+map `μ`, and let `K` be a subgroup of `G`. Give the orbit-type piece `P` of the level `μ⁻¹(c)`
 a manifold structure for which its inclusion `i` into `M` is a smooth embedding with tangent spaces
 `ker dμ ∩ (T M)^K`, and give `N_{G_c}(K)` an embedded Lie subgroup structure `D`. Then the stratum
 `P / W` of the singular reduced space carries a unique symplectic form `ω_K` with
@@ -536,7 +589,6 @@ a manifold structure for which its inclusion `i` into `M` is a smooth embedding 
 theorem existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    (hKc : IsCompact (K : Set G))
     (hrange : ∀ z : h.orbitTypeLevelSubMulAction K d c,
       LinearMap.range
           (mfderiv 𝓘(ℝ, EP) I' (Subtype.val : h.orbitTypeLevelSubMulAction K d c → M)
@@ -565,6 +617,15 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum (hσ : �
   have := h.contMDiffSMul_orbitTypeLevelSubMulAction D hP
   let := h.orbitTypeStratumChartedSpace K d c D hP
   have := h.isManifold_orbitTypeStratum D hP
+  rcases isEmpty_or_nonempty (h.orbitTypeLevelSubMulAction K d c) with _ | _
+  · -- Over an empty piece the stratum is empty, and its only two-form is `0`.
+    refine ⟨0, ⟨⟨SmoothForm.isClosed_zero,
+      SmoothTwoForm.isNondegenerate_iff_separatingLeft.2 fun x ↦ isEmptyElim x⟩, ?_⟩,
+      fun η _ ↦ ?_⟩ <;> ext x <;> exact isEmptyElim x
+  obtain ⟨z₀⟩ := ‹Nonempty (h.orbitTypeLevelSubMulAction K d c)›
+  -- `K` is the stabilizer of a point of the piece, hence compact.
+  have hKc : IsCompact (K : Set G) :=
+    (h.mem_orbitTypeLevelSubMulAction.1 z₀.property).1 ▸ ProperSMul.isCompact_stabilizer _
   -- The group `N_{G_c}(K)` acts on the piece with the same orbits as the Weyl group.
   refine h.toIsMomentMap.existsUnique_isSymplectic_mpullback_eq_mpullback_of_fixedTangentSubspace
     (L := ↥(Subgroup.normalizer (K : Set G) ⊓ (Lie.coadjointRepresentation ℝ I G).stabilizer c))
