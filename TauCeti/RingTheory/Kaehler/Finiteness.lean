@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Kaehler.PBasis
 public import TauCeti.RingTheory.Kaehler.BaseChange
 public import TauCeti.RingTheory.Unramified.LocalRing
 import TauCeti.FieldTheory.Frobenius.Range
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RingTheory.Derivation.Basic
 
 /-!
@@ -42,9 +43,8 @@ theorem finite_kaehlerDifferential_of_essFiniteType {B : Type*} [CommRing B]
   have : Algebra.EssFiniteType B S := hf
   let d := (D R S).ofMapAlgebraMap (R := B) h
   apply Module.Finite.of_surjective d.liftKaehlerDifferential
-  rw [← LinearMap.range_eq_top, eq_top_iff, ← span_range_derivation, Submodule.span_le]
-  rintro _ ⟨s, rfl⟩
-  exact ⟨D B S s, by simp [d]⟩
+  exact LinearMap.surjective_of_span_range_eq_top _ (span_range_derivation R S) fun s ↦
+    ⟨D B S s, by simp [d]⟩
 
 /-- Finite Frobenius suffices for finiteness of differentials, even over an imperfect base. -/
 theorem finite_kaehlerDifferential_of_finite_frobenius {p : ℕ} [Fact p.Prime] [CharP S p]
