@@ -232,7 +232,8 @@ theorem _root_.Ideal.map_algebraMap_localizationAtPrime_prod_asIdeal_pow {R : Ty
 
 /-- **Localising an ideal of a Dedekind domain at a prime reads off its multiplicity**: at a
 prime `q`, a nonzero ideal `I` generates `𝔪 ^ n` in the localization at `q`, where `n` is the
-multiplicity of `q` in `I`. -/
+multiplicity of `q` in `I`. The proof adapts Mathlib's
+`Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count`. -/
 theorem _root_.Ideal.map_algebraMap_eq_maximalIdeal_pow_multiplicity {R : Type*} [CommRing R]
     [IsDedekindDomain R] {q I : Ideal R} [q.IsPrime] (hI : I ≠ ⊥) (T : Type*)
     [CommRing T] [Algebra R T] [IsLocalization.AtPrime T q] [IsLocalRing T] :
