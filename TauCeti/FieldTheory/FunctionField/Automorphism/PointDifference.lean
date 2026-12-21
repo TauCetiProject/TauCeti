@@ -15,7 +15,9 @@ import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 
 Let `F / k` be a function field and `σ ∈ Aut(F / k)`. For a rational place `P` consider the
 degree-zero divisor class `[σP - P]`. This file proves that `σ` is the identity as soon as this
-class does not depend on `P`, provided the genus is at least two.
+class takes the same value at each of `2g + 3` rational places, provided the genus `g` is at
+least two. Over an algebraically closed field every place is rational and there are infinitely
+many, so there it suffices that the class does not depend on `P`.
 
 Writing `φ(P) = [P - P₀]` for the Abel–Jacobi map normalized at a rational place `P₀`, the
 hypothesis reads `φ(σP) = φ(σP₀) + φ(P)`. This is what the rigidity lemma for abelian varieties
@@ -32,12 +34,11 @@ every rational place by the same class, and in genus zero every degree-zero divi
 
 ## Main results
 
-* `TauCeti.Divisor.dim_add_card_le_dim_add_ofFinset`: if adding each place of a finite set `T`
-  to `D` raises `ℓ`, then adding all of `T` raises `ℓ` by at least `#T`.
 * `TauCeti.eq_one_of_forall_divisorClass_pointDifference_smul_eq_zero`: in positive genus, an
   automorphism with `[σP - P] = 0` at `2g + 3` rational places is the identity.
 * `TauCeti.eq_one_of_forall_divisorClass_pointDifference_smul_eq`: in genus at least two, an
-  automorphism with `[σP - P] = [σP₀ - P₀]` at `2g + 3` rational places is the identity.
+  automorphism with `[σP - P] = [σP₀ - P₀]` at `2g + 3` rational places, for any place `P₀`,
+  is the identity.
 * `TauCeti.eq_one_of_forall_divisorClass_pointDifference_smul_eq_of_isAlgClosed`: the same over
   an algebraically closed field, where every place is rational, for the class constant on all
   places.
@@ -58,44 +59,6 @@ open AlgebraicGeometry
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
-/-- If adding each place `P` of a finite set `T` to the divisor `D` raises `ℓ`, then adding all
-of `T` raises `ℓ` by at least the number of places: `ℓ(D) + #T ≤ ℓ(D + ∑_{P ∈ T} P)`. -/
-theorem Divisor.dim_add_card_le_dim_add_ofFinset (hF : IsFunctionField k F) {D : Divisor k F}
-    {T : Finset (Place k F)}
-    (hT : ∀ P ∈ T, Divisor.dim D < Divisor.dim (D + WeilDivisor.ofPoint P)) :
-    Divisor.dim D + T.card ≤ Divisor.dim (D + WeilDivisor.ofFinset T) := by
-  classical
-  induction T using Finset.induction_on with
-  | empty => simp
-  | insert P T hPT ih =>
-    have ih := ih fun Q hQ ↦ hT Q (Finset.mem_insert_of_mem hQ)
-    -- a section `f ∈ L(D + P)` outside `L(D)`, with a pole of order `D(P) + 1` at `P`
-    obtain ⟨f, hf, hfD⟩ := exists_mem_notMem_of_lt (Divisor.riemannRochSpace_lt_of_dim_lt
-      (riemannRochSpace_mono (le_add_of_nonneg_right (WeilDivisor.ofPoint_nonneg P)))
-      (hT P (Finset.mem_insert_self P T)))
-    have hord : P.ord f = -(D + WeilDivisor.ofPoint P).coeff P :=
-      Divisor.ord_eq_neg_coeff_of_not_mem_sub_ofPoint hf (by rwa [add_sub_cancel_right])
-    have hf0 : f ≠ 0 := by
-      rintro rfl
-      exact hfD (Submodule.zero_mem _)
-    -- it lies in `L(D + P + ∑_{T} P')` but not in `L(D + ∑_{T} P')`
-    have hlt : riemannRochSpace (D + WeilDivisor.ofFinset T) <
-        riemannRochSpace (D + WeilDivisor.ofFinset (insert P T)) := by
-      rw [WeilDivisor.ofFinset_insert hPT]
-      refine lt_iff_le_and_exists_mem_notMem.mpr ⟨riemannRochSpace_mono ?_, f, ?_, fun hfT ↦ ?_⟩
-      · rw [← add_assoc]
-        exact add_le_add_left (le_add_of_nonneg_right (WeilDivisor.ofPoint_nonneg P)) _
-      · refine riemannRochSpace_mono ?_ hf
-        rw [← add_assoc]
-        exact le_add_of_nonneg_right (WeilDivisor.ofFinset_nonneg T)
-      · have h := (mem_riemannRochSpace_iff_neg_le_ord hf0).mp hfT P
-        simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_ofFinset, hPT, ite_false,
-          WeilDivisor.coeff_ofPoint_self] at h hord
-        omega
-    have := Divisor.dim_lt_dim_of_riemannRochSpace_lt hF hlt
-    rw [Finset.card_insert_of_notMem hPT]
-    omega
-
 /-- **An automorphism moving every rational place within its class is the identity** in
 positive genus: if `σ ∈ Aut(F / k)` satisfies `[σP - P] = 0` at each place of a set `S` of at
 least `2g + 3` rational places, then `σ = 1`. In genus zero every degree-zero divisor is
@@ -114,68 +77,46 @@ theorem eq_one_of_forall_divisorClass_pointDifference_smul_eq_zero (hF : IsFunct
   exact (Place.eq_of_linearlyEquivalent_ofPoint_of_genus_pos hF hg (hS Q hQ).1
     ((Place.orderSystem hF).divisorClass_eq_iff.mp h).symm).symm
 
-/-- If `Q + P` is linearly equivalent to `R + P₀` for rational `Q` and places `P`, `Q` other
-than `P₀`, then in positive genus `ℓ(Q) < ℓ(Q + P)`: the two effective divisors differ at `P₀`, so
-`ℓ(Q + P) ≠ 1 = ℓ(Q)`. -/
-private theorem dim_ofPoint_lt_dim_ofPoint_add_ofPoint (hF : IsFunctionField k F)
-    (hg : 0 < genus k F) {P P₀ Q R : Place k F} (hQ : Q.degree = 1) (hQP₀ : Q ≠ P₀)
-    (hPP₀ : P ≠ P₀)
-    (h : (Place.orderSystem hF).LinearlyEquivalent
-      (WeilDivisor.ofPoint Q + WeilDivisor.ofPoint P) (WeilDivisor.ofPoint R +
-        WeilDivisor.ofPoint P₀)) :
-    Divisor.dim (WeilDivisor.ofPoint Q : Divisor k F) <
-      Divisor.dim (WeilDivisor.ofPoint Q + WeilDivisor.ofPoint P) := by
-  have hdimQ : Divisor.dim (WeilDivisor.ofPoint Q : Divisor k F) = 1 :=
-    Divisor.dim_ofPoint_eq_one_of_genus_pos hF (Q.isIntegrallyClosedIn_of_degree_eq_one hQ) hg hQ
-  have hle := Divisor.dim_mono hF
-    (le_add_of_nonneg_right (WeilDivisor.ofPoint_nonneg P) :
-      (WeilDivisor.ofPoint Q : Divisor k F) ≤ WeilDivisor.ofPoint Q + WeilDivisor.ofPoint P)
-  refine lt_of_le_of_ne hle fun hdim ↦ ?_
-  have heq := Divisor.eq_of_linearlyEquivalent_of_dim_eq_one hF
-    (add_nonneg (WeilDivisor.ofPoint_nonneg Q) (WeilDivisor.ofPoint_nonneg P))
-    (add_nonneg (WeilDivisor.ofPoint_nonneg R) (WeilDivisor.ofPoint_nonneg P₀))
-    (by rw [← hdim, hdimQ]) h
-  have hcoeff := congrArg (fun D : Divisor k F ↦ D.coeff P₀) heq
-  simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_self,
-    WeilDivisor.coeff_ofPoint_of_ne (Ne.symm hPP₀),
-    WeilDivisor.coeff_ofPoint_of_ne (Ne.symm hQP₀)] at hcoeff
-  have := WeilDivisor.coeff_le_coeff (WeilDivisor.ofPoint_nonneg R) P₀
-  rw [WeilDivisor.coeff_zero] at this
-  omega
-
 /-- **An automorphism moving every rational place by the same divisor class is the identity**
-in genus at least two (Rosenlicht, §2): if `σ ∈ Aut(F / k)`, `P₀` is a rational place and
+in genus at least two (Rosenlicht, §2): if `σ ∈ Aut(F / k)`, `P₀` is any place and
 `[σP - P] = [σP₀ - P₀]` at each place of a set `S` of at least `2g + 3` rational places, then
-`σ = 1`. With `φ(P) = [P - P₀]`, the hypothesis reads `φ(σP) = φ(σP₀) + φ(P)` on `S`.
+`σ = 1`. With `φ(P) = [P - P₀]`, the hypothesis reads `φ(σP) = φ(σP₀) + φ(P)` on `S`. The
+proof rebases the class at a rational place of `S`.
 
 In genus one the translations of an elliptic function field satisfy the hypothesis without
 being the identity, so the bound on the genus is needed. -/
 theorem eq_one_of_forall_divisorClass_pointDifference_smul_eq (hF : IsFunctionField k F)
-    (hg : 2 ≤ genus k F) {σ : F ≃ₐ[k] F} {P₀ : Place k F} (hP₀ : P₀.degree = 1)
-    {S : Finset (Place k F)}
+    (hg : 2 ≤ genus k F) {σ : F ≃ₐ[k] F} {P₀ : Place k F} {S : Finset (Place k F)}
     (hS : ∀ P ∈ S, P.degree = 1 ∧
       (Place.orderSystem hF).divisorClass (WeilDivisor.pointDifference (σ • P) P) =
         (Place.orderSystem hF).divisorClass (WeilDivisor.pointDifference (σ • P₀) P₀))
     (hcard : 2 * genus k F + 3 ≤ S.card) :
     σ = 1 := by
   classical
-  have hex := P₀.isIntegrallyClosedIn_of_degree_eq_one hP₀
   set c := Place.orderSystem hF
-  set Q := σ • P₀ with hQdef
-  have hQ : Q.degree = 1 := by rw [hQdef, Place.degree_smul, hP₀]
-  -- if `σ` fixes `P₀`, every class `[σP - P]` vanishes
-  by_cases hQP₀ : Q = P₀
+  -- rebase the common class at a rational place `P₁ ∈ S`
+  obtain ⟨P₁, hP₁S⟩ : S.Nonempty := Finset.card_pos.mp (by omega)
+  replace hS : ∀ P ∈ S, P.degree = 1 ∧
+      c.divisorClass (WeilDivisor.pointDifference (σ • P) P) =
+        c.divisorClass (WeilDivisor.pointDifference (σ • P₁) P₁) :=
+    fun P hP ↦ ⟨(hS P hP).1, (hS P hP).2.trans (hS P₁ hP₁S).2.symm⟩
+  clear P₀
+  have hex := P₁.isIntegrallyClosedIn_of_degree_eq_one (hS P₁ hP₁S).1
+  set Q := σ • P₁ with hQdef
+  have hQ : Q.degree = 1 := by rw [hQdef, Place.degree_smul, (hS P₁ hP₁S).1]
+  -- if `σ` fixes `P₁`, every class `[σP - P]` vanishes
+  by_cases hQP₁ : Q = P₁
   · refine eq_one_of_forall_divisorClass_pointDifference_smul_eq_zero hF (by omega)
       (fun P hP ↦ ⟨(hS P hP).1, ?_⟩) hcard
-    rw [(hS P hP).2, hQP₀, WeilDivisor.pointDifference_self, map_zero]
+    rw [(hS P hP).2, hQP₁, WeilDivisor.pointDifference_self, map_zero]
   exfalso
-  -- otherwise `Q + P ∼ σP + P₀` gives `ℓ(Q + P) > ℓ(Q)` for every `P ∈ S` other than `P₀`
-  set T := S.erase P₀
+  -- otherwise `Q + P ∼ σP + P₁` gives `ℓ(Q + P) > ℓ(Q)` for every `P ∈ S` other than `P₁`
+  set T := S.erase P₁
   have hT : ∀ P ∈ T, Divisor.dim (WeilDivisor.ofPoint Q : Divisor k F) <
       Divisor.dim (WeilDivisor.ofPoint Q + WeilDivisor.ofPoint P) := by
     intro P hP
-    obtain ⟨hPP₀, hPS⟩ := Finset.mem_erase.mp hP
-    refine dim_ofPoint_lt_dim_ofPoint_add_ofPoint hF (by omega) hQ hQP₀ hPP₀ (R := σ • P) ?_
+    obtain ⟨hPP₁, hPS⟩ := Finset.mem_erase.mp hP
+    refine Divisor.dim_ofPoint_lt_dim_ofPoint_add_ofPoint hF (by omega) hQ hQP₁ hPP₁ (R := σ • P) ?_
     have h := (hS P hPS).2
     rw [WeilDivisor.pointDifference, WeilDivisor.pointDifference, map_sub, map_sub] at h
     rw [← c.divisorClass_eq_iff, map_add, map_add]
@@ -210,7 +151,6 @@ theorem eq_one_of_forall_divisorClass_pointDifference_smul_eq_of_isAlgClosed [Is
   obtain ⟨S, -, hS⟩ :=
     (Place.infinite_setOf_degree_eq_one hF).exists_subset_card_eq (2 * genus k F + 3)
   exact eq_one_of_forall_divisorClass_pointDifference_smul_eq hF hg
-    (P₀.degree_eq_one_of_isAlgClosed_of_isFunctionField hF)
     (fun P _ ↦ ⟨P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF, h P⟩) hS.ge
 
 end TauCeti
