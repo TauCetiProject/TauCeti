@@ -114,8 +114,10 @@ the end of `B` (`TauCeti.ConformalBandChart.endGluingDetLineEquiv`) after `det D
 `det D ⊗ det D_v ≃ det D'`.
 
 It applies to pieces that are not regular. Its case of the zero stabilizers on `Unit`, for onto
-`D_u` and `D_v`, is `TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv`; at an end of the pair
-of pants, where `c` is the unit tangent of the end model, the same construction is
+`D_u` and `D_v`, is `TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv`, and at the end of
+the PSS plane, where `c` is `(cos (2π t), sin (2π t))`, it is
+`TauCeti.Floer.PSSPlane.floerCylinderEndGluingDetLineEquiv`. At an end of the pair of pants, where
+`c` is the unit tangent of the end model, the same construction is
 `TauCeti.SymplecticForm.floerCylinderEndGluingDetLineEquiv`. -/
 noncomputable def rotationFloerCylinderEndGluingDetLineEquiv (ω : SymplecticForm V)
     {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))

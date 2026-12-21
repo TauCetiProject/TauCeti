@@ -43,8 +43,10 @@ Read in the chart `ψ_i`, the operator of the cylinder piece is `D_v` followed b
 (`TauCeti.Floer.movingEndsInputUnitTangent`), not by the rotation of the end model of a puncture of
 the pair of pants (`TauCeti.Floer.endModelRotation`) through which
 `TauCeti.SymplecticForm.preglueEndDetLineEquiv` reads it. This file constructs the isomorphism for
-this reading, for regular pieces, and proves that for long necks the orientation it transports is
-well defined, in the namespace `TauCeti.SymplecticForm`.
+this reading for regular pieces, and proves that for long necks the orientation it transports, and
+for pieces that need not be regular the orientation transported along the stabilized isomorphism
+`TauCeti.SymplecticForm.rotationFloerCylinderEndGluingDetLineEquiv`, does not depend on the
+choices, in the namespace `TauCeti.SymplecticForm`.
 
 * **The cylinder piece read in the chart.** The operator of `D_v` followed by the rotation of
   `J_i(t, v)` by the unit tangent has the kernel of `D_v`, and is onto, stabilized by the zero map
