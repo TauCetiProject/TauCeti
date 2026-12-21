@@ -174,6 +174,15 @@ lemma pullHom_frameTensor (φ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback
         (Pseudofunctor.pullHom_map (F := modulesPseudofunctor) (λ_ (𝟙_ S.Modules)).inv h g gh hgh)
         (pullHom_δ_comp_tensorHom_comp_μ φ ψ g gh gh hgh hgh))
 
+/-- Tensoring frames commutes with postcomposition by the pullbacks of module morphisms. -/
+lemma frameTensor_comp_pullback_map (h : T ⟶ S)
+    {M' N' : S.Modules} (φ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj M)
+    (ψ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj N)
+    (f : M ⟶ M') (g : N ⟶ N') :
+    frameTensor h (φ ≫ (pullback h).map f) (ψ ≫ (pullback h).map g) =
+      frameTensor h φ ψ ≫ (pullback h).map (f ⊗ₘ g) := by
+  simp only [frameTensor, ← tensorHom_comp_tensorHom, Category.assoc, Functor.LaxMonoidal.μ_natural]
+
 end Tensor
 
 section Torsor

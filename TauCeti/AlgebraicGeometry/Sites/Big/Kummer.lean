@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Kummer
-public import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
+public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.Sites.Over.Pullback
 public import TauCeti.CategoryTheory.Sites.ShortExact
@@ -258,6 +258,12 @@ lemma kummerSequence_g : (kummerSequence S J n).g =
     ((𝟭 (Over S)).sheafPushforwardContinuous AddCommGrpCat.{u} (J.over S)
       (fpqcTopology.over S)).map (powHom S n) :=
   (rfl)
+
+/-- The power homomorphism in the Kummer sequence, viewed as a morphism of sheaves of groups. -/
+lemma gmGrpPowHom_eq_kummerSequence_g (hJ : J ≤ fpqcTopology) :
+    gmGrpPowHom hJ n = (abelianSheafToGrpSheaf (J.over S)).map (kummerSequence S J n).g := by
+  rw [gmGrpPowHom_eq_map_powHom, kummerSequence_g]
+  rfl
 
 /-- **The Kummer sequence is exact.** For `n` invertible on `S` and a topology `J` on schemes
 between the étale and the fpqc topology, such as the étale topology itself, the Kummer sequence

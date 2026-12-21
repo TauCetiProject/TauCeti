@@ -74,6 +74,34 @@ lemma GmGrp_map_GmGrpObjEquiv {T T' : Over S} (f : T ⟶ T') (a : Γ(T'.left, �
       GmGrpObjEquiv T (Units.map f.left.appTop.hom a) :=
   abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv _ _ _
 
+variable (hJ) in
+/-- The nth-power endomorphism of the multiplicative group sheaf on the big site. -/
+noncomputable def gmGrpPowHom (n : ℕ) : GmGrp S J hJ ⟶ GmGrp S J hJ :=
+  (abelianSheafToGrpSheaf (J.over S)).map
+    (ObjectProperty.homMk (powHom S n).hom)
+
+variable (hJ) in
+@[simp]
+lemma gmGrpPowHom_hom_app (n : ℕ) (T : (Over S)ᵒᵖ) (g : (GmGrp S J hJ).obj.obj T) :
+    (gmGrpPowHom hJ n).hom.app T g = g ^ n := by
+  obtain ⟨a, rfl⟩ := (GmGrpObjEquiv (hJ := hJ) T.unop).surjective g
+  cases T with | op T =>
+  rw [← map_pow, GmGrpObjEquiv_apply, GmGrpObjEquiv_apply, gmGrpPowHom,
+    abelianSheafToGrpSheaf_map_hom_app_abelianSheafToGrpSheafObjEquiv]
+  exact congrArg (fun x ↦ abelianSheafToGrpSheafObjEquiv
+    ⟨(Gm S).obj, isSheaf_Gm_of_le S hJ⟩ (op T) (.ofAdd x))
+    (powHom_app_apply S n T (Additive.ofMul a))
+
+variable (hJ) in
+/-- The power homomorphism is obtained by restricting the abelian power map to the big
+site with topology `J` and passing to sheaves of groups. -/
+lemma gmGrpPowHom_eq_map_powHom [(𝟭 (Over S)).IsContinuous (J.over S) (fpqcTopology.over S)]
+    (n : ℕ) : gmGrpPowHom hJ n = (abelianSheafToGrpSheaf (J.over S)).map
+      (((𝟭 (Over S)).sheafPushforwardContinuous AddCommGrpCat.{u} (J.over S)
+        (fpqcTopology.over S)).map (powHom S n)) := by
+  rw [gmGrpPowHom]
+  rfl
+
 /-- The multiplicative group on the big `J`-site, with coefficients in the object universe. -/
 noncomputable def GmULift (S : Scheme.{u}) (J : GrothendieckTopology Scheme.{u})
     (hJ : J ≤ fpqcTopology) : Sheaf (J.over S) AddCommGrpCat.{u + 1} :=
