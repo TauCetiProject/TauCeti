@@ -52,7 +52,8 @@ The main results are:
   (`TauCeti.AdelicPoints.isAdelicallyNeat_of_pow_eq_one`): the torsion of `Λ_{g,v}` has `q`-power
   order and that of `Λ_{g,v'}` has `q'`-power order. So a level whose components at `v` and `v'`
   act through a `q`-group and a `q'`-group modulo congruences, such as pro-`q` and pro-`q'`
-  groups, is adelically neat on `T` (`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_of_isPGroup`).
+  groups with `q` and `q'` the residue characteristics of `v` and `v'`, is adelically neat on `T`
+  (`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_of_isPGroup`).
 * Neatness is invariant under inversion and conjugation by finite adelic points
   (`TauCeti.AdelicPoints.isAdelicallyNeat_inv_iff`,
   `TauCeti.AdelicPoints.isAdelicallyNeat_conj_iff`).
@@ -394,7 +395,8 @@ at `v` by the image of a matrix of a subgroup `Γ ≤ GLₙ(𝒪_v)` whose reduc
 ring of characteristic `q`, is a `q`-group, and likewise at `v'` with `b'`, `Γ'`, `f'` and `q'`.
 Then `U` is adelically neat on `T`. With `f` the reduction modulo the maximal ideal, this applies
 when the images of the components of `U` at `v` and at `v'` lie in pro-`q` and pro-`q'` subgroups
-of `GLₙ(𝒪_v)` and `GL_{n'}(𝒪_{v'})`, such as pro-`v` Iwahori subgroups, after a change of basis. -/
+of `GLₙ(𝒪_v)` and `GL_{n'}(𝒪_{v'})`, where `q` and `q'` are the residue characteristics of `v`
+and `v'`, such as pro-`v` Iwahori subgroups, after a change of basis. -/
 theorem isAdelicallyNeatSubgroup_of_isPGroup {v v' : HeightOneSpectrum R} (hv : v ∈ T)
     (hv' : v' ∈ T) {q q' : ℕ} [Fact q.Prime] [Fact q'.Prime] (hqq' : q ≠ q') {B B' : Type*}
     [CommRing B] [CommRing B'] [CharP B q] [CharP B' q'] {f : v.adicCompletionIntegers K →+* B}

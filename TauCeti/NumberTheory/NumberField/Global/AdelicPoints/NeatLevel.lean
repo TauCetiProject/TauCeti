@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmet
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Neat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Naturality
-import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 
 /-!
 # Neat levels
@@ -39,12 +38,12 @@ Neatness of a level follows from the stronger adelic neatness of all its element
 representation. Through it, congruences at two places of distinct residue characteristics force
 neatness: if the components of `U` at finite places `v` and `v'` act, in suitable bases, through
 subgroups of `GLₙ(𝒪_v)` and `GL_{n'}(𝒪_{v'})` whose reductions are a `q`-group and a `q'`-group
-for primes `q ≠ q'`, as pro-`q` and pro-`q'` groups do, then `U` is neat
-(`TauCeti.AdelicPoints.isNeatLevel_of_isPGroup`). For `GLₙ` in its standard representation this
-applies to levels whose components at `v` and `v'` lie in the pro-`v` and pro-`v'` Iwahori
-subgroups (`TauCeti.AdelicPoints.isNeatLevel_of_mem_upperUnitriangularCongruenceSubgroup`). One
-such place does not suffice: `(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo `3` and has
-order `3`.
+for the residue characteristics `q ≠ q'` of `v` and `v'`, as for pro-`q` and pro-`q'` groups,
+then `U` is neat (`TauCeti.AdelicPoints.isNeatLevel_of_isPGroup`). For `GLₙ` in its standard
+representation this applies to levels whose components at `v` and `v'` lie in the pro-`v` and
+pro-`v'` Iwahori subgroups
+(`TauCeti.AdelicPoints.isNeatLevel_of_mem_upperUnitriangularCongruenceSubgroup`). One such place
+does not suffice: `(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo `3` and has order `3`.
 
 ## Main declarations
 
@@ -189,7 +188,9 @@ likewise at `v'` with `b'`, `Γ'`, `f'` and `q'`. Then `U` is a neat level over 
 embeddings `ι_v : L → Ω_v` over `K` into the algebraic closures of the completions, for instance
 an algebraic closure of `K`. With `f` the reduction modulo the maximal ideal, this applies to a
 level `U = ∏_v U_v` whose factors at `v` and `v'` act through pro-`q` and pro-`q'` subgroups of
-`GLₙ(𝒪_v)` and `GL_{n'}(𝒪_{v'})`, such as pro-`v` Iwahori subgroups. -/
+`GLₙ(𝒪_v)` and `GL_{n'}(𝒪_{v'})`, where `q` and `q'` are the residue characteristics of `v` and
+`v'` (the hypotheses force this, since `q` maps to `0` under `f`), such as pro-`v` Iwahori
+subgroups. -/
 theorem isNeatLevel_of_isPGroup (hM : Comodule.IsFaithful (k := K) (H := H) (V := M))
     (ι : ∀ v : HeightOneSpectrum R, L →ₐ[K] AlgebraicClosure (v.adicCompletion K))
     {v v' : HeightOneSpectrum R} {q q' : ℕ} [Fact q.Prime] [Fact q'.Prime] (hqq' : q ≠ q')

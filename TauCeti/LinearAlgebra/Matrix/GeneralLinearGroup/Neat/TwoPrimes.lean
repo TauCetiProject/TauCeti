@@ -12,7 +12,6 @@ import Mathlib.RingTheory.Ideal.GoingUp
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Congruence
-import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -37,9 +36,9 @@ group has both `q`-power and `q'`-power order, and is `1`.
 The argument at one prime stands alone: the torsion of the eigenvalue group of `g` consists of
 elements of `q`-power order. Applied at two places of a global field, to the local components of a
 point of a compact open level `K = ∏_v K_v` two of whose factors are pro-`q` and pro-`q'` groups,
-it gives the neatness of such levels (`TauCeti.AdelicPoints.isNeatLevel_of_isPGroup`). A single
-such factor does not suffice: `(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo `3` and has
-order `3`.
+with `q` and `q'` the residue characteristics of the two places, it gives the neatness of such
+levels (`TauCeti.AdelicPoints.isNeatLevel_of_isPGroup`). A single such factor does not suffice:
+`(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo `3` and has order `3`.
 
 ## Main results
 
