@@ -34,7 +34,8 @@ Multiplying by a smooth function `ψ` supported in the base set turns it into gl
 * for a complex bundle over a real manifold, the **cut-off frame coefficient**
   `x ↦ χ(x) ℓ(tₓ (h x))` of a smooth section `h`, for a complex-linear functional `ℓ` on the model
   fibre (`Bundle.Trivialization.cutoffFrameCoeff`), is a smooth complex-valued function on `M`,
-  complex-linear in `h`;
+  complex-linear in `h`, and jointly smooth in a parameter when `h` is
+  (`Bundle.Trivialization.contMDiff_cutoffFrameCoeff_of_contMDiff`);
 * for a real bundle, the **cut-off dual frame** `x ↦ ψ(x) ℓ ∘ tₓ`, for a linear functional `ℓ` on
   the model fibre (`Bundle.Trivialization.cutoffDualFrame`), is a smooth section of the dual
   bundle `V* = Hom(V, ℝ)` (`Bundle.Trivialization.contMDiff_cutoffDualFrame`). With the cut-off
@@ -283,6 +284,29 @@ theorem cutoffFrameCoeff_apply (χ : C^n⟮I, M; ℝ⟯) (hχ : tsupport χ ⊆ 
     (h : Cₛ^n⟮I; W, F⟯) (x : M) :
     t.cutoffFrameCoeff χ hχ ℓ h x = χ x • ℓ (t.continuousLinearMapAt ℂ x (h x)) :=
   (rfl)
+
+/-- **Cut-off frame coefficients of families of sections.** Let `h y` be `C^n` sections of `F`
+depending on a parameter `y` of a manifold `Y`, such that `(y, x) ↦ h y x` is `C^n` as a map into
+the total space. Then the cut-off frame coefficients `(y, x) ↦ χ(x) ℓ(tₓ (h y x))` are `C^n`
+jointly in `y` and `x`. -/
+theorem contMDiff_cutoffFrameCoeff_of_contMDiff {EY HY : Type*} [NormedAddCommGroup EY]
+    [NormedSpace ℝ EY] [TopologicalSpace HY] {IY : ModelWithCorners ℝ EY HY} {Y : Type*}
+    [TopologicalSpace Y] [ChartedSpace HY Y] (χ : C^n⟮I, M; ℝ⟯) (hχ : tsupport χ ⊆ t.baseSet)
+    (ℓ : W →L[ℂ] ℂ) {h : Y → Cₛ^n⟮I; W, F⟯}
+    (hh : ContMDiff (IY.prod I) (I.prod 𝓘(ℝ, W)) n
+      fun q : Y × M ↦ TotalSpace.mk' W q.2 (h q.1 q.2)) :
+    ContMDiff (IY.prod I) 𝓘(ℝ, ℂ) n fun q : Y × M ↦ t.cutoffFrameCoeff χ hχ ℓ (h q.1) q.2 := by
+  have hs : IsOpen ((univ : Set Y) ×ˢ t.baseSet) := isOpen_univ.prod t.open_baseSet
+  -- Over the base set of `t`, the coordinates `tₓ (h y x)` are `C^n` in `(y, x)`.
+  have hcoord := ((t.contMDiffOn_iff (s := (univ : Set Y) ×ˢ t.baseSet)
+    fun q hq ↦ t.mem_source.2 hq.2).1 hh.contMDiffOn).2
+  have hg : ContMDiffOn (IY.prod I) 𝓘(ℝ, ℂ) n
+      (fun q : Y × M ↦ ℓ (t.continuousLinearMapAt ℂ q.2 (h q.1 q.2))) (univ ×ˢ t.baseSet) :=
+    ((ℓ.restrictScalars ℝ).contMDiff.comp_contMDiffOn hcoord).congr fun q hq ↦ by
+      simp [continuousLinearMapAt_apply_of_mem ℂ t hq.2]
+  -- Multiplying by `χ`, supported in the base set, extends them by `0` to all of `Y × M`.
+  exact hg.contMDiff_smul_of_tsupport_subset hs (χ.contMDiff.comp contMDiff_snd).contMDiffOn
+    ((tsupport_comp_subset_preimage χ continuous_snd).trans fun q hq ↦ ⟨mem_univ q.1, hχ hq⟩)
 
 /-- Cut-off frame coefficients are linear over the complex-valued `C^n` functions: the coefficient
 of `g h` is `g` times the coefficient of `h`. -/
