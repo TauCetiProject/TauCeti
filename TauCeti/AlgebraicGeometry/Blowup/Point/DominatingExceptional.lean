@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
-public import TauCeti.AlgebraicGeometry.Blowup.Ramification
+public import TauCeti.AlgebraicGeometry.Blowup.Point.Ramification
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal.Regular
 public import TauCeti.RingTheory.RegularLocalRing.Basic
@@ -56,8 +56,6 @@ divisor has stalk order `1`. Over any base ring `R` the ramification ideal of `�
 * `stalkIdeal_exceptional_dominatingExceptionalPoint` and
   `stalkOrder_exceptional_dominatingExceptionalPoint`: at `η` the exceptional ideal is the
   maximal ideal and has stalk order `1`.
-* `stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq`: the ramification ideal of `π` agrees with
-  `E ^ (c - 1)` in every stalk over `ξ`.
 * `stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint` and
   `stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint`: the ramification ideal of `π`
   agrees with `E ^ (c - 1)` at `η` and has stalk order `c - 1` there.
@@ -388,29 +386,6 @@ theorem stalkOrder_exceptional_dominatingExceptionalPoint :
   intro I
   rw [stalkOrder_def, stalkIdeal_exceptional_dominatingExceptionalPoint hξ]
   exact Ideal.localOrder_maximalIdeal_eq_one
-
-/-- The ramification ideal has the same stalk as the `(c - 1)`-st power of the exceptional
-ideal at every point over the regular center point `ξ` of codimension `c ≥ 1`. -/
-theorem stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq
-    (hξ : maximalIdeal (X.presheaf.stalk ξ) ≠ ⊥) (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
-    [(vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowup.Over (Spec (.of R))]
-    [(vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowupToBase.IsOver (Spec (.of R))]
-    {c : ℕ} (hdim : ringKrullDim (X.presheaf.stalk ξ) = (c : WithBot ℕ∞))
-    {z : (vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowup}
-    (hz : (vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowupToBase z = ξ) :
-    let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
-    (ramificationIdealSheaf R I.blowupToBase).stalkIdeal z =
-      ((I.comap I.blowupToBase) ^ (c - 1)).stalkIdeal z := by
-  intro I
-  obtain ⟨c₀⟩ := exists_chartSetup hξ
-  obtain ⟨i, p, rfl⟩ := c₀.exists_chartPoint_of_blowupToBase_eq hz
-  have hcm : c = c₀.m + 1 := by exact_mod_cast (hdim.symm.trans c₀.hdim)
-  have hchart := I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart
-    R c₀.U.property (c₀.hI i) (c₀.hreg i)
-  rw [hcm, Nat.add_sub_cancel]
-  have hst := congrArg (fun K : (Spec (.of (c₀.B i))).IdealSheafData ↦ K.stalkIdeal p) hchart
-  apply (c₀.j i).stalkIdeal_eq_of_stalkIdeal_comap_eq p
-  exact hst.trans (stalkIdeal_comap _ (c₀.j i) p)
 
 /-- **The ramification ideal equals `E ^ (c - 1)` at `η_Z`.** For a blowup over `Spec R` along the
 reduced closure of a regular point `ξ` of codimension `c ≥ 1`, the stalk of the ramification ideal

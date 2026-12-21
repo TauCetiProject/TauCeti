@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.Blowup.Ramification
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal.Regular
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
+import TauCeti.RingTheory.KrullDimension.Basic
+import TauCeti.RingTheory.RegularLocalRing.Basic
 
 /-!
 # The Jacobian ideal of a point blowup
@@ -20,7 +24,9 @@ a point is regular of codimension `d`
 (`Scheme.IdealSheafData.isLocallyRegular_vanishingIdeal_closure_singleton`), so this is a case of
 `Scheme.IdealSheafData.ramificationIdealSheaf_blowupToBase_of_isLocallyRegular`. This
 computes the ideal that contributes the exceptional term `(d - 1) E` to the canonical bundle
-formula on smooth varieties.
+formula on smooth varieties. More generally, over a regular point of positive codimension,
+`Scheme.IdealSheafData.stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq` gives the same
+ramification formula at every point of the blowup lying over it.
 
 Adapted from [QPainleve (Apache-2.0)][QPainleve]. See also
 [P. Hacking, *583C Lecture notes*, Proposition 7.2][Hacking].
@@ -72,3 +78,37 @@ theorem ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension
   exact ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton k hp (h.2 p hp)
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+open TauCeti.AlgebraicGeometry
+
+universe u
+
+variable {X : Scheme.{u}} [IsLocallyNoetherian X]
+  {ξ : X} [IsRegularLocalRing (X.presheaf.stalk ξ)]
+
+/-- The ramification ideal has the same stalk as the `(c - 1)`-st power of the exceptional
+ideal at every point over the regular center point `ξ` of codimension `c ≥ 1`. -/
+theorem stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq
+    (hξ : IsLocalRing.maximalIdeal (X.presheaf.stalk ξ) ≠ ⊥)
+    (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
+    [(vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowup.Over (Spec (.of R))]
+    [(vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowupToBase.IsOver (Spec (.of R))]
+    {c : ℕ} (hdim : ringKrullDim (X.presheaf.stalk ξ) = (c : WithBot ℕ∞))
+    {z : (vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowup}
+    (hz : (vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowupToBase z = ξ) :
+    let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
+    (ramificationIdealSheaf R I.blowupToBase).stalkIdeal z =
+      ((I.comap I.blowupToBase) ^ (c - 1)).stalkIdeal z := by
+  intro I
+  obtain ⟨m, hm⟩ := IsLocalRing.exists_ringKrullDim_eq_succ_of_maximalIdeal_ne_bot hξ
+  obtain ⟨U, hξU, s, hof, hreg⟩ := exists_affineOpen_isWeaklyRegular_vanishingIdeal hm
+  obtain ⟨_, j, _, ⟨p, rfl⟩, hchart⟩ :=
+    I.exists_comap_ramificationIdealSheaf_eq_of_isWeaklyRegular R U (hz.symm ▸ hξU) s hof hreg
+  have hcm : c = m + 1 := by exact_mod_cast (hdim.symm.trans hm)
+  rw [hcm, Nat.add_sub_cancel]
+  apply j.stalkIdeal_eq_of_stalkIdeal_comap_eq p
+  rw [hchart, stalkIdeal_comap]
+
+end AlgebraicGeometry.Scheme.IdealSheafData
