@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.CategoryTheory.Limits.Sifted
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
+public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
 
 /-!
@@ -24,18 +25,28 @@ The free product `F_n * F_m = F_(n+m)` with the concatenated marking is the bina
 the tuple with `n = 0` is initial. So the category is nonempty and has binary coproducts, and it is
 sifted.
 
+A tuple is terminal exactly when its mark is bijective. So the category has a terminal object
+exactly when `Γ` is free of finite rank, and for `Γ = F_n` the tuple of the `n` generators is
+terminal. A colimit over the marked tuples in `F_n` is then the value at this tuple
+(`CategoryTheory.Limits.colimitOfDiagramTerminal`).
+
 ## Main definitions
 
 * `TauCeti.MarkedTuple Γ`: the objects, with the category structure by homomorphisms over `Γ`.
 * `TauCeti.MarkedTuple.sum`: the concatenation of two tuples, with `TauCeti.MarkedTuple.inl`,
   `TauCeti.MarkedTuple.inr` and `TauCeti.MarkedTuple.desc`.
 * `TauCeti.MarkedTuple.empty`: the tuple without letters.
+* `TauCeti.MarkedTuple.ofMulEquiv`: the tuple of a free basis of `Γ`.
 
 ## Main results
 
 * `TauCeti.MarkedTuple.sumIsColimit`: the concatenation is a binary coproduct.
 * `TauCeti.MarkedTuple.isInitialEmpty`: the empty tuple is initial.
 * `TauCeti.MarkedTuple.isSifted`: the category of marked tuples is sifted.
+* `TauCeti.MarkedTuple.nonempty_isTerminal_iff`: a tuple is terminal exactly when its mark is
+  bijective.
+* `TauCeti.MarkedTuple.hasTerminal_iff`: the category has a terminal object exactly when `Γ` is free
+  of finite rank.
 
 ## References
 
@@ -251,6 +262,70 @@ variable (Γ) in
 /-- The category of marked tuples is sifted, since it is nonempty and has binary coproducts. -/
 theorem isSifted : IsSifted (MarkedTuple Γ) :=
   inferInstance
+
+/-- A marked tuple whose mark is bijective is terminal. The unique morphism from `Y` sends each word
+in the letters of `Y` to the word in the letters of `X` that has the same image in `Γ`. -/
+noncomputable def isTerminalOfBijective (X : MarkedTuple Γ) (h : Function.Bijective X.mark) :
+    IsTerminal X :=
+  IsTerminal.ofUniqueHom
+    (fun Y ↦ ⟨(MulEquiv.ofBijective X.mark h).symm.toMonoidHom.comp Y.mark,
+      MonoidHom.ext fun _ ↦ MulEquiv.ofBijective_apply_symm_apply X.mark h⟩)
+    fun _ f ↦ Hom.ext <| MonoidHom.ext fun w ↦ h.1 <|
+      (mark_toMonoidHom_apply f w).trans (MulEquiv.ofBijective_apply_symm_apply X.mark h).symm
+
+/-- A marked tuple is terminal exactly when its mark is bijective, that is, when its letters form a
+free basis of `Γ`. -/
+theorem nonempty_isTerminal_iff (X : MarkedTuple Γ) :
+    Nonempty (IsTerminal X) ↔ Function.Bijective X.mark := by
+  refine ⟨fun ⟨t⟩ ↦ ⟨fun w w' hw ↦ ?_, fun γ ↦ ?_⟩, fun h ↦ ⟨isTerminalOfBijective X h⟩⟩
+  · -- The one-letter tuple marked by `X.mark w` has a morphism to `X` that substitutes `w` and one
+    -- that substitutes `w'`. They are equal, since `X` is terminal.
+    let Y : MarkedTuple Γ := ⟨1, FreeGroup.lift fun _ ↦ X.mark w⟩
+    let sub (v : FreeGroup (Fin X.rank)) (hv : X.mark v = X.mark w) : Y ⟶ X :=
+      ⟨FreeGroup.lift fun _ ↦ v, FreeGroup.ext_hom _ _ fun _ ↦ by simp [Y, hv]⟩
+    simpa [sub] using congr(Hom.toMonoidHom $(t.hom_ext (sub w rfl) (sub w' hw.symm))
+      (FreeGroup.of 0))
+  · -- The unique morphism to `X` from the one-letter tuple marked by `γ` gives a word with
+    -- mark `γ`.
+    let Y : MarkedTuple Γ := ⟨1, FreeGroup.lift fun _ ↦ γ⟩
+    exact ⟨Hom.toMonoidHom (t.from Y) (FreeGroup.of 0),
+      (mark_toMonoidHom_apply (t.from Y) (FreeGroup.of 0)).trans (by simp [Y])⟩
+
+/-- The marked tuple of a free basis of `Γ`: its letters are marked by the images of the generators
+of `FreeGroup (Fin n)` under an isomorphism to `Γ`. -/
+-- Exposed: the type of `ofMulEquiv_mark` identifies the letters with `Fin n`.
+@[expose] def ofMulEquiv {n : ℕ} (e : FreeGroup (Fin n) ≃* Γ) : MarkedTuple Γ where
+  rank := n
+  mark := e.toMonoidHom
+
+/-- The marked tuple of a free basis has one letter for each generator. -/
+@[simp]
+theorem ofMulEquiv_rank {n : ℕ} (e : FreeGroup (Fin n) ≃* Γ) : (ofMulEquiv e).rank = n :=
+  (rfl)
+
+/-- The mark of the marked tuple of a free basis is the isomorphism. -/
+@[simp]
+theorem ofMulEquiv_mark {n : ℕ} (e : FreeGroup (Fin n) ≃* Γ) :
+    (ofMulEquiv e).mark = e.toMonoidHom :=
+  (rfl)
+
+/-- The marked tuple of a free basis of `Γ` is terminal. For `Γ = FreeGroup (Fin n)` and the
+identity, this is the tuple of the `n` generators. -/
+noncomputable def isTerminalOfMulEquiv {n : ℕ} (e : FreeGroup (Fin n) ≃* Γ) :
+    IsTerminal (ofMulEquiv e) :=
+  isTerminalOfBijective _ e.bijective
+
+variable (Γ) in
+/-- The category of marked tuples in `Γ` has a terminal object exactly when `Γ` is a free group of
+finite rank. -/
+theorem hasTerminal_iff :
+    HasTerminal (MarkedTuple Γ) ↔ ∃ n : ℕ, Nonempty (FreeGroup (Fin n) ≃* Γ) :=
+  ⟨fun _ ↦ ⟨_, ⟨MulEquiv.ofBijective _ ((nonempty_isTerminal_iff (⊤_ _)).1 ⟨terminalIsTerminal⟩)⟩⟩,
+    fun ⟨_, ⟨e⟩⟩ ↦ (isTerminalOfMulEquiv e).hasTerminal⟩
+
+/-- The tuple of the `n` generators is terminal among the marked tuples in `FreeGroup (Fin n)`. -/
+instance (n : ℕ) : HasTerminal (MarkedTuple (FreeGroup (Fin n))) :=
+  (isTerminalOfMulEquiv (MulEquiv.refl _)).hasTerminal
 
 end MarkedTuple
 
