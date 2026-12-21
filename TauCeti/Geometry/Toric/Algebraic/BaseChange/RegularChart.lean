@@ -136,7 +136,7 @@ noncomputable def regularChartUnit (j : ι) :
   have hn : -(m : N →+ ℤ) ∈ dualSemigroup hi σ :=
     (mem_dualSemigroup_iff_of_isPrimitiveGenerator hi hσ hb _).2 fun _ ↦ by simp [m]
   AddMonoidAlgebra.unitsSingle (1, Multiplicative.ofAdd
-    ⟨m, ⟨-(m : N →+ ℤ), hn⟩, Subtype.ext (add_neg_cancel _), Subtype.ext (neg_add_cancel _)⟩)
+    ((AddSubmonoid.isAddUnit_iff_neg_mem m).2 hn).addUnit)
 
 /-- The underlying monomial of a unit torus coordinate. -/
 @[simp] theorem val_regularChartUnit (j : ι) :
@@ -390,7 +390,7 @@ theorem regularChartCoord_X_mem_nonZeroDivisors {k : Fin (r + l)} (hk : k ∈ bo
   obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hk
   simp only [Fin.coe_castLEEmb]
   rw [regularChartCoord_X_castLE, ← MulEquivClass.map_nonZeroDivisors
-    (regularChartRingEquiv R hi hσ hb).symm.toRingEquiv]
+    (regularChartRingEquiv R hi hσ hb).symm]
   exact ⟨_, boundaryCoordinate_def (R := R) (Q := Fin l →₀ ℤ) (e j) ▸
     TauCeti.AddMonoidAlgebra.single_mem_nonZeroDivisors_iff.mpr (one_mem _), rfl⟩
 
