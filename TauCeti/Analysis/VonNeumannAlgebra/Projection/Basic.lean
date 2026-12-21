@@ -123,6 +123,13 @@ protected theorem mul (hz : M.IsCentralProjection z) (hw : M.IsCentralProjection
   ⟨hz.isStarProjection.mul hw.isStarProjection (hz.commute hw.mem), mul_mem hz.mem hw.mem,
     mul_mem hz.mem_commutant hw.mem_commutant⟩
 
+/-- Multiplying by a central projection `z` of `M` is monotone on `M`: if `x ≤ y` in `M`, then
+`z * x ≤ z * y`, as `z * (y - x)` is a product of commuting positive operators. -/
+theorem mul_le_mul_left (hz : M.IsCentralProjection z) {x y : H →L[ℂ] H} (hx : x ∈ M)
+    (hy : y ∈ M) (h : x ≤ y) : z * x ≤ z * y := by
+  rw [← sub_nonneg, ← mul_sub]
+  exact Commute.mul_nonneg hz.isStarProjection.nonneg (sub_nonneg.2 h) (hz.commute (sub_mem hy hx))
+
 end IsCentralProjection
 
 /-- The zero operator is a central projection. -/
@@ -590,11 +597,18 @@ theorem mul_eq_zero_of_le_of_le {p q e f : M.Projection} (hpe : p ≤ e) (hqf : 
   le_compl_iff_mul_eq_zero.1 <|
     hpe.trans <| (le_compl_iff_mul_eq_zero.2 hef).trans (compl_le_compl_iff.2 hqf)
 
+/-- Two projections have orthogonal ranges in either order: `p * q = 0` iff `q * p = 0`. -/
+theorem mul_eq_zero_comm {p q : M.Projection} :
+    (p : H →L[ℂ] H) * q = 0 ↔ (q : H →L[ℂ] H) * p = 0 := by
+  have key {p q : M.Projection} (h : (p : H →L[ℂ] H) * q = 0) : (q : H →L[ℂ] H) * p = 0 :=
+    ((p.isStarProjection.isSelfAdjoint.commute_of_mul_eq_zero
+      q.isStarProjection.isSelfAdjoint h).eq).symm.trans h
+  exact ⟨key, key⟩
+
 /-- The join of two projections with orthogonal ranges (`p * q = 0`) is their sum. -/
 theorem coe_sup_of_mul_eq_zero {p q : M.Projection} (h : (p : H →L[ℂ] H) * q = 0) :
     ((p ⊔ q : M.Projection) : H →L[ℂ] H) = p + q := by
-  have hqp : (q : H →L[ℂ] H) * p = 0 := by
-    simpa only [star_mul, star_coe, star_zero] using congrArg star h
+  have hqp : (q : H →L[ℂ] H) * p = 0 := mul_eq_zero_comm.1 h
   let s : M.Projection :=
     ⟨p + q, p.isStarProjection.add q.isStarProjection h, add_mem p.coe_mem q.coe_mem⟩
   suffices p ⊔ q = s from congrArg Projection.val this

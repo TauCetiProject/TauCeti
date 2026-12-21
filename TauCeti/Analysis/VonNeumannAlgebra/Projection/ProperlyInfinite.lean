@@ -138,10 +138,8 @@ private theorem IsHalvable.mul_left_eq_zero {E : M.Projection} (hE : IsHalvable 
     w * (E : H →L[ℂ] H) = 0 := by
   obtain ⟨a, b, hab, habE, haE, hbE⟩ := hE
   have hab' : (a : H →L[ℂ] H) + b = E := by rw [← Projection.coe_sup_of_mul_eq_zero hab, habE]
-  have hle : w * (a : H →L[ℂ] H) ≤ w * E := by
-    rw [← sub_nonneg, ← mul_sub, ← hab', add_sub_cancel_left]
-    exact Commute.mul_nonneg hw.isStarProjection.nonneg b.isStarProjection.nonneg
-      (hw.commute b.coe_mem)
+  have hle : w * (a : H →L[ℂ] H) ≤ w * E :=
+    hw.mul_le_mul_left a.coe_mem E.coe_mem (Projection.coe_le_coe.2 (habE ▸ le_sup_left))
   have hwa := hfin.eq_of_projectionEquivalent (haE.mul_left hw).symm hle
   have hwb : w * (b : H →L[ℂ] H) = 0 := by
     rw [← add_sub_cancel_left (a : H →L[ℂ] H) b, hab', mul_sub, hwa, sub_self]
@@ -170,8 +168,7 @@ private theorem exists_isHalvable_isFiniteProjection_add (P : M.Projection) :
   have hR : (R : H →L[ℂ] H) = P - E := rfl
   have hRE : (R : H →L[ℂ] H) * E = 0 := by
     rw [hR, sub_mul, Projection.le_iff_mul_eq_right.1 hEP, E.mul_self, sub_self]
-  have hER : (E : H →L[ℂ] H) * R = 0 := by
-    simpa only [star_mul, Projection.star_coe, star_zero] using congrArg star hRE
+  have hER : (E : H →L[ℂ] H) * R = 0 := Projection.mul_eq_zero_comm.1 hRE
   have hRP : R ≤ P := Projection.coe_le_coe.1 <| by
     rw [hR]
     exact sub_le_self _ E.isStarProjection.nonneg
@@ -202,8 +199,7 @@ private theorem IsHalvable.exists_add_eq_add {E R : M.Projection} (hE : IsHalvab
       ProjectionEquivalent M ((R : H →L[ℂ] H) + E) e ∧
       ProjectionEquivalent M ((R : H →L[ℂ] H) + E) f := by
   obtain ⟨a, b, hab, habE, haE, hbE⟩ := hE
-  have hER : (E : H →L[ℂ] H) * R = 0 := by
-    simpa only [star_mul, Projection.star_coe, star_zero] using congrArg star hRE
+  have hER : (E : H →L[ℂ] H) * R = 0 := Projection.mul_eq_zero_comm.1 hRE
   have hab' : (a : H →L[ℂ] H) + b = E := by rw [← Projection.coe_sup_of_mul_eq_zero hab, habE]
   obtain ⟨-, -, g, hga, hRg⟩ := projectionSubequivalent_iff_exists_projectionEquivalent.1
     (hRE'.trans haE.symm.projectionSubequivalent)
@@ -240,8 +236,7 @@ theorem IsCentrallyProperlyInfiniteProjection.exists_add_eq
   obtain ⟨P, rfl⟩ : ∃ P : M.Projection, (P : H →L[ℂ] H) = p :=
     ⟨⟨p, hp.isStarProjection, hp.mem⟩, rfl⟩
   obtain ⟨E, R, hRE, hPRE, hE, hRfin⟩ := exists_isHalvable_isFiniteProjection_add P
-  have hER : (E : H →L[ℂ] H) * R = 0 := by
-    simpa only [star_mul, Projection.star_coe, star_zero] using congrArg star hRE
+  have hER : (E : H →L[ℂ] H) * R = 0 := Projection.mul_eq_zero_comm.1 hRE
   have hEP : E ≤ P :=
     Projection.le_iff_mul_eq_right.2 (by rw [← hPRE, add_mul, hRE, E.mul_self, zero_add])
   have hRP : R ≤ P :=
@@ -291,10 +286,8 @@ theorem isCentrallyProperlyInfiniteProjection_coe_iff (p : M.toStarSubalgebra) :
     have key (u : M.toStarSubalgebra) (hu : star u * u = p) (hup : u * star u ≤ p) :
         z * ((u : H →L[ℂ] H) * star (u : H →L[ℂ] H)) = z * p := by
       have h := ProjectionEquivalent.of_star_mul_self_eq u.property hp (congrArg Subtype.val hu)
-      refine hzp.eq_of_projectionEquivalent (h.mul_left hz) ?_
-      rw [← sub_nonneg, ← mul_sub]
-      exact Commute.mul_nonneg hz.isStarProjection.nonneg
-        (sub_nonneg.2 (Subtype.coe_le_coe.2 hup)) (hz.commute (sub_mem p.property h.mem_right))
+      exact hzp.eq_of_projectionEquivalent (h.mul_left hz)
+        (hz.mul_le_mul_left h.mem_right p.property (Subtype.coe_le_coe.2 hup))
     have hvw' : (v : H →L[ℂ] H) * star (v : H →L[ℂ] H) * ((w : H →L[ℂ] H) * star (w : H →L[ℂ] H))
         = 0 := congrArg Subtype.val hvw
     have heM : (v : H →L[ℂ] H) * star (v : H →L[ℂ] H) ∈ M :=
