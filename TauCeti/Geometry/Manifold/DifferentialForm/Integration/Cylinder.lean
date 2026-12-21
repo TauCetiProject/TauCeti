@@ -718,7 +718,7 @@ theorem loopwiseTrans_eq_right {u₁ u₂ : ℝ × ℝ → M} (h₁ : ∀ s, u�
     congr 3
     ring
   · -- At `t = 1` it is back at the start of the first map, where the second map ends.
-    rw [loopwiseTrans, hz₂, Int.fract_one, curveConcat_of_le (by norm_num),
+    rw [loopwiseTrans, hz₂, Int.fract_one, curveConcat_zero,
       Real.smoothTransition.zero_of_nonpos (by norm_num),
       Real.smoothTransition.one_of_one_le (by norm_num), h₂]
 
