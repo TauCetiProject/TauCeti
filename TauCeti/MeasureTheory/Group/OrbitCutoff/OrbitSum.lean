@@ -212,15 +212,15 @@ variable {G Y : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [BorelSpace E] [SecondCountableTopology E]
 
 /-- **Unfolding over an orbit of an embedded group.** Let `φ : Γ → G` be an injective homomorphism
-with discrete image, let `Γ` act on `Y`, and let the `k_y` be measurable with
+with discrete image, let `Γ` act on `Y`, and let `y ∈ Y`. Let `k_y` be measurable, and let
 `k_{γ • y} (φ(γ) x) = k_y (x)`. If the sum of `‖k_z‖` over the orbit of `y` has finite integral over
 `φ(Γ) \ G`, or `k_y` is integrable over `φ(Γ_y) \ G` for the stabiliser `Γ_y` of `y`, then both
 hold, the sum of the `k_z` over the orbit is integrable over `φ(Γ) \ G`, and
 `∫_{φ(Γ)\G} ∑_{z ∈ Γ y} k_z = ∫_{φ(Γ_y)\G} k_y`. -/
 theorem MonoidHom.integral_tsum_orbit_eq_integral_map_stabilizer {Γ : Type*} [Group Γ]
     [MulAction Γ Y] (φ : Γ →* G) (hφ : Function.Injective φ) [DiscreteTopology φ.range]
-    {k : Y → G → E} (hk : ∀ y, Measurable (k y))
-    (hk_inv : ∀ (γ : Γ) y x, k (γ • y) (φ γ * x) = k y x) {y : Y}
+    {k : Y → G → E} {y : Y} (hk : Measurable (k y))
+    (hk_inv : ∀ (γ : Γ) x, k (γ • y) (φ γ * x) = k y x)
     (h_fin : ∫⁻ x, ∑' z : orbit Γ y, ‖k z x‖ₑ ∂φ.range.cutoffMeasure μ < ∞ ∨
       Integrable (k y) (((stabilizer Γ y).map φ).cutoffMeasure μ)) :
     ∫⁻ x, ∑' z : orbit Γ y, ‖k z x‖ₑ ∂φ.range.cutoffMeasure μ < ∞ ∧
@@ -231,18 +231,37 @@ theorem MonoidHom.integral_tsum_orbit_eq_integral_map_stabilizer {Γ : Type*} [G
   -- The image of `φ` acts on `Y` through the inverse of `φ`.
   let e : Γ ≃* φ.range := MonoidHom.ofInjective hφ
   let : MulAction φ.range Y := MulAction.compHom Y e.symm.toMonoidHom
-  have h_smul (γ : Γ) (z : Y) : e γ • z = γ • z :=
-    (MulAction.compHom_smul_def _ (e γ) z).trans (congrArg (· • z) (e.symm_apply_apply γ))
+  have he (γ : Γ) : (e γ : G) = φ γ := MonoidHom.ofInjective_apply hφ
+  have h_smul (γ : Γ) (z : Y) : e γ • z = γ • z := by
+    rw [MulAction.compHom_smul_def, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      e.symm_apply_apply]
   have h_orbit : orbit φ.range y = orbit Γ y := by
     ext z
     simp only [mem_orbit_iff, e.surjective.exists, h_smul]
   have h_stab : (stabilizer φ.range y).map φ.range.subtype = (stabilizer Γ y).map φ := by
     ext x
     simp only [Subgroup.mem_map, e.surjective.exists, mem_stabilizer_iff, h_smul,
-      Subgroup.subtype_apply, e, MonoidHom.ofInjective_apply]
-  have h := Subgroup.integral_tsum_orbit_eq_integral_stabilizer (Γ := φ.range) (μ := μ) (y := y) hk
-    (e.surjective.forall.2 fun γ z x ↦ by
-      rw [h_smul]
-      exact hk_inv γ z x)
+      Subgroup.subtype_apply, he]
+  -- Off the orbit of `y` the functions play no role, so replace them there by `0`.
+  let K : Y → G → E := (orbit Γ y).indicator k
+  have hK (z : orbit Γ y) : K z = k z := indicator_of_mem z.property k
+  have hK_smul (γ : Γ) (x : G) : K (γ • y) x = k y ((φ γ)⁻¹ * x) := by
+    rw [hK ⟨γ • y, mem_orbit y γ⟩, ← hk_inv γ, mul_inv_cancel_left]
+  have hK_meas (z : Y) : Measurable (K z) := by
+    by_cases hz : z ∈ orbit Γ y
+    · obtain ⟨γ, rfl⟩ := mem_orbit_iff.1 hz
+      rw [funext (hK_smul γ)]
+      exact hk.comp (measurable_const_mul _)
+    · rw [show K z = 0 from indicator_of_notMem hz k]
+      exact measurable_const
+  have hK_inv (γ : Γ) (z : Y) (x : G) : K (γ • z) (φ γ * x) = K z x := by
+    by_cases hz : z ∈ orbit Γ y
+    · obtain ⟨γ₀, rfl⟩ := mem_orbit_iff.1 hz
+      rw [smul_smul, hK_smul, hK_smul, map_mul, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+    · have hz' : γ • z ∉ orbit Γ y := by rwa [← orbit_eq_iff, orbit_smul, orbit_eq_iff]
+      simp only [K, indicator_of_notMem hz, indicator_of_notMem hz', Pi.zero_apply]
+  have h := Subgroup.integral_tsum_orbit_eq_integral_stabilizer (Γ := φ.range) (μ := μ) (y := y)
+    hK_meas (e.surjective.forall.2 fun γ z x ↦ by rw [h_smul, he, hK_inv])
   rw [h_orbit, h_stab] at h
+  simp only [hK, hK ⟨y, mem_orbit_self y⟩] at h
   exact h h_fin

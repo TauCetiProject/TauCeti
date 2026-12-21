@@ -140,41 +140,21 @@ theorem tsum_integral_gramFiber_eq_integral_rationalFrameStabilizer
       (Nondegenerate.of_det_ne_zero
         ((isUnit_iff_isUnit_det _).mp V.isUnit_gram).ne_zero).separatingLeft X hX
   rw [← horb] at hfin ⊢
-  let O := orbit (unitaryGroupOf V.gram) X
-  let K := O.indicator k
-  have hkO (Z : O) : K Z = k Z := Set.indicator_of_mem Z.property k
-  have hgram {Z} (hZ : Z ∈ O) : Zᴴ * V.gram * Z = Xᴴ * V.gram * X :=
-    (Set.ext_iff.mp horb Z).mp hZ
   -- The summands on the orbit are left translates of `k X`.
-  have hm (Z) (hZ : Z ∈ O) : Measurable (k Z) := by
-    obtain ⟨γ, rfl⟩ := hZ
+  have hm (Z : orbit (unitaryGroupOf V.gram) X) : Measurable (k Z) := by
+    obtain ⟨_, γ, rfl⟩ := Z
     have hkZ : k (γ • X) = fun h ↦ k X ((V.rationalEmbedding γ)⁻¹ * h) :=
       funext fun h ↦ by rw [← heq γ X rfl, mul_inv_cancel_left]
     exact hkZ ▸ hk.comp (measurable_const_mul _)
-  have hmeas (Z) : Measurable (K Z) := by
-    by_cases hZ : Z ∈ O
-    · exact (hkO ⟨Z, hZ⟩) ▸ hm Z hZ
-    · simp only [K, Set.indicator_of_notMem hZ]
-      exact measurable_const
-  have htrans (γ : unitaryGroupOf V.gram) (Z : Matrix ι b E) (h : adelicUnitaryGroup E s) :
-      K (γ • Z) (V.rationalEmbedding γ * h) = K Z h := by
-    have hiff : γ • Z ∈ O ↔ Z ∈ O := by simp only [O, ← orbit_eq_iff, orbit_smul]
-    by_cases hZ : Z ∈ O
-    · rw [hkO ⟨_, hiff.2 hZ⟩, hkO ⟨_, hZ⟩, heq γ Z (hgram hZ)]
-    · simp only [K, Set.indicator_of_notMem hZ, Set.indicator_of_notMem (hZ ∘ hiff.mp),
-        Pi.zero_apply]
-  have hX' : K X = k X := hkO ⟨X, mem_orbit_self X⟩
   rw [V.rationalPoints_def, V.rationalFrameStabilizer_def] at hfin ⊢
   obtain ⟨hnorm, _, hi, heq'⟩ :=
     V.rationalEmbedding.integral_tsum_orbit_eq_integral_map_stabilizer
-      V.rationalEmbedding_injective (μ := μ) hmeas htrans (y := X)
-      (hfin.imp (fun h ↦ by simpa only [hkO] using h) (fun h ↦ by simpa only [hX'] using h))
-  simp only [hX', hkO] at hnorm hi heq'
+      V.rationalEmbedding_injective (μ := μ) hk (fun γ ↦ heq γ X rfl) hfin
   refine ⟨hi, Eq.trans ?_ heq'⟩
   symm
-  refine integral_tsum (fun Z : O ↦ (hm Z Z.property).aestronglyMeasurable) ?_
-  rw [lintegral_tsum (f := fun (Z : O) h ↦ ‖k Z h‖ₑ)
-    (fun Z ↦ (hm Z Z.property).eNorm.aemeasurable)] at hnorm
+  refine integral_tsum (fun Z ↦ (hm Z).aestronglyMeasurable) ?_
+  rw [lintegral_tsum (f := fun (Z : orbit (unitaryGroupOf V.gram) X) h ↦ ‖k Z h‖ₑ)
+    fun Z ↦ (hm Z).eNorm.aemeasurable] at hnorm
   exact hnorm.ne
 
 end TauCeti.FramedHermitianSpace
