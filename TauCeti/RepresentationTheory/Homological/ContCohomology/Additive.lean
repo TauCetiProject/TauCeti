@@ -16,8 +16,9 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDisc
 
 This file proves that the compatible-pair map on continuous cohomology is additive in its
 coefficient morphism. Over a commutative coefficient ring it also commutes with scalar
-multiplication. Consequently `Hⁿ(G, -)`, packaged as
-`TauCeti.ContinuousCohomology.continuousCohomologyFunctor`, is an additive and linear functor.
+multiplication. Consequently Mathlib's functors of homogeneous cochains
+`ContinuousCohomology.homogeneousCochainsFunctor R G` and of continuous cohomology
+`continuousCohomologyFunctor R G n` are additive and linear.
 
 The proof follows the construction through Mathlib's coinduced resolution: `resolutionMap`,
 `cochainsResMap`, `cocyclesResMap`, and finally the induced map on homology. The cochain- and
@@ -31,14 +32,12 @@ and cup products, need linearity before passing to cohomology.
 * `TauCeti.ContinuousCohomology.mapAddHom` and
   `TauCeti.ContinuousCohomology.mapLinearMap` bundle that dependence as an additive homomorphism
   and a linear map.
-* `TauCeti.ContinuousCohomology.continuousCochainsFunctor` is the functor of homogeneous cochain
-  complexes, with `continuousCochainsFunctorCompHomologyIso`; its action on maps of discrete
-  modules is `cochainsMap_ofDiscreteModulePair_id`. It is additive
-  (`continuousCochainsFunctor_additive`) and, over a commutative coefficient ring, linear
-  (`continuousCochainsFunctor_linear`).
-* `TauCeti.ContinuousCohomology.continuousCohomologyFunctor_additive` and
-  `TauCeti.ContinuousCohomology.continuousCohomologyFunctor_linear` install the corresponding
-  functor instances.
+* `TauCeti.ContinuousCohomology.homogeneousCochainsFunctor_additive` and
+  `TauCeti.ContinuousCohomology.homogeneousCochainsFunctor_linear`: the cochain functor is additive
+  and, over a commutative coefficient ring, linear. Its action on maps of discrete modules is
+  `cochainsMap_ofDiscreteModulePair_id`. The cohomology functor, which is the cochain functor
+  followed by homology, inherits additivity;
+  `TauCeti.ContinuousCohomology.continuousCohomologyFunctor_linear` installs its linearity.
 * `TauCeti.ContinuousCohomology.subsingleton_continuousCohomology_of_subsingleton`: continuous
   cohomology vanishes on subsingleton coefficients, a consequence of additivity.
 * `TauCeti.ContinuousCohomology.subsingleton_continuousCohomology_ofDiscreteModule_of_subsingleton`:
@@ -207,32 +206,21 @@ section Additive
 variable (R : Type u) [Ring R] [TopologicalSpace R]
   (G : Type v) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
-private def resIdHom (X : TopRep R G) :
-    TopRep.res (ContinuousMonoidHom.id G : G →* G) X ⟶ X :=
-  eqToHom (TopRep.res_id X)
-
-private theorem coeffMap_eq_map_id {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
-    coeffMap f n = resMap (ContinuousMonoidHom.id G) (resIdHom R G X ≫ f) n := by
-  rw [coeffMap_def]
-  exact map_congr rfl (eqToHom_comp_heq f (TopRep.res_id X)).symm n
-
-private theorem coeffMap_add {X Y : TopRep R G} (f g : X ⟶ Y) (n : ℕ) :
-    coeffMap (f + g) n = coeffMap f n + coeffMap g n := by
-  rw [coeffMap_eq_map_id, coeffMap_eq_map_id, coeffMap_eq_map_id,
-    Preadditive.comp_add, map_add]
-
-/-- Continuous cohomology in a fixed degree is additive in the coefficient representation. -/
-noncomputable instance continuousCohomologyFunctor_additive (n : ℕ) :
-    (continuousCohomologyFunctor R G n).Additive where
-  map_add {_X _Y} {f g} := coeffMap_add R G f g n
+/-- Mathlib's homogeneous cochain functor is additive in the coefficient representation: its
+action on morphisms is the compatible-pair cochain map at `φ = id` (`cochainsResMap_id_eq`). As
+`continuousCohomologyFunctor R G n` is this functor followed by homology, it is additive too. -/
+noncomputable instance homogeneousCochainsFunctor_additive :
+    (homogeneousCochainsFunctor R G).Additive where
+  map_add {X _Y} {f g} := by
+    rw [← cochainsResMap_id_eq, ← cochainsResMap_id_eq, ← cochainsResMap_id_eq]
+    exact cochainsMap_add (X := X) (ContinuousMonoidHom.id G) f g
 
 /-- Multiplication by `k` on a discrete coefficient module induces multiplication by `k`
 on continuous cohomology in every degree. -/
-@[simp]
-theorem coeffMap_nsmulAddMonoidHom {M : Type v} [AddCommGroup M] [TopologicalSpace M]
-    [DiscreteTopology M] [DistribMulAction G M] (k n : ℕ) :
-    coeffMap (ofDiscreteModuleMap (nsmulAddMonoidHom k : M →+ M).toIntLinearMap
-      (fun g m ↦ smul_comm k g m)) n =
+theorem coeffMap_nsmulAddMonoidHom {M : Type v} [AddCommGroup M]
+    [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M] (k n : ℕ) :
+    (continuousCohomologyFunctor ℤ G n).map (ofDiscreteModuleMap
+      (nsmulAddMonoidHom k : M →+ M).toIntLinearMap (fun g m ↦ smul_comm k g m)) =
       k • 𝟙 (continuousCohomology n (ofDiscreteModule ℤ G M)) := by
   have hmul : ofDiscreteModuleMap (nsmulAddMonoidHom k : M →+ M).toIntLinearMap
       (fun g m ↦ smul_comm k g m) = k • 𝟙 (ofDiscreteModule ℤ G M) := by
@@ -256,15 +244,16 @@ theorem coeffMap_nsmulAddMonoidHom {M : Type v} [AddCommGroup M] [TopologicalSpa
 variable {R G} in
 /-- Continuous cohomology vanishes on a coefficient representation whose carrier is a
 subsingleton: the identity of such a representation is the zero morphism, and the additive functor
-`continuousCohomologyFunctor` sends it to the zero endomorphism of the cohomology. -/
+`continuousCohomologyFunctor R G n` sends it to the zero endomorphism of the cohomology. -/
 theorem subsingleton_continuousCohomology_of_subsingleton (X : TopRep R G) [Subsingleton X]
     (n : ℕ) : Subsingleton (continuousCohomology n X) := by
   have hX : (𝟙 X : X ⟶ X) = 0 :=
     TopRep.hom_ext
       (ContIntertwiningMap.ext (ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _))
-  have h : (𝟙 (continuousCohomology n X) : _ ⟶ _) = 0 := by
-    rw [← coeffMap_id X n, hX]
-    exact (continuousCohomologyFunctor R G n).map_zero X X
+  have h : (𝟙 (continuousCohomology n X) : _ ⟶ _) = 0 :=
+    ((continuousCohomologyFunctor R G n).map_id X).symm.trans
+      ((congrArg (continuousCohomologyFunctor R G n).map hX).trans
+        ((continuousCohomologyFunctor R G n).map_zero X X))
   exact ⟨fun x y ↦ (congrArg (fun f : continuousCohomology n X ⟶ _ ↦ f.hom x) h).trans
     (congrArg (fun f : continuousCohomology n X ⟶ _ ↦ f.hom y) h).symm⟩
 
@@ -284,8 +273,9 @@ variable {R G} in
 vanishes: the coefficient map of the isomorphism is a bijection of the cohomology modules. -/
 theorem subsingleton_continuousCohomology_of_iso {X Y : TopRep R G} (e : X ≅ Y) (n : ℕ)
     [Subsingleton (continuousCohomology n Y)] : Subsingleton (continuousCohomology n X) :=
-  haveI : IsIso (coeffMap e.hom n) := (continuousCohomologyFunctor R G n).map_isIso e.hom
-  (Equiv.ofBijective _ (ConcreteCategory.bijective_of_isIso (coeffMap e.hom n))).subsingleton
+  (Equiv.ofBijective (α := continuousCohomology n X) (β := continuousCohomology n Y) _
+    (ConcreteCategory.bijective_of_isIso
+      ((continuousCohomologyFunctor R G n).map e.hom))).subsingleton
 
 variable {R G} in
 /-- Along `e : H ≃ₜ* G` and an equivariant `f : M ≃ₗ[R] N`, the map along `e⁻¹` and `f⁻¹`
@@ -379,82 +369,36 @@ section Linear
 variable (R : Type u) [CommRing R] [TopologicalSpace R]
   (G : Type v) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
-private theorem coeffMap_smul {X Y : TopRep R G} (r : R) (f : X ⟶ Y) (n : ℕ) :
-    coeffMap (r • f) n = r • coeffMap f n := by
-  rw [coeffMap_eq_map_id, coeffMap_eq_map_id, Linear.comp_smul, map_smul]
+/-- Over a commutative coefficient ring, Mathlib's homogeneous cochain functor is linear in the
+coefficient representation. -/
+noncomputable instance homogeneousCochainsFunctor_linear :
+    (homogeneousCochainsFunctor R G).Linear R where
+  map_smul {X _Y} f r := by
+    rw [← cochainsResMap_id_eq, ← cochainsResMap_id_eq]
+    exact cochainsMap_smul (X := X) (ContinuousMonoidHom.id G) r f
 
 /-- Continuous cohomology in a fixed degree is linear in the coefficient representation. -/
 noncomputable instance continuousCohomologyFunctor_linear (n : ℕ) :
     (continuousCohomologyFunctor R G n).Linear R where
-  map_smul f r := coeffMap_smul R G r f n
+  map_smul {X _Y} f r := by
+    rw [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map]
+    exact map_smul (X := X) (ContinuousMonoidHom.id G) r f n
 
 variable {R G} in
 /-- A scalar multiple of the coefficient identity induces the same scalar on cohomology. -/
-@[simp]
 theorem coeffMap_smul_id (X : TopRep R G) (r : R) (n : ℕ) :
-    coeffMap (r • 𝟙 X) n = r • 𝟙 (continuousCohomology n X) := by
-  rw [coeffMap_smul, coeffMap_id]
+    (continuousCohomologyFunctor R G n).map (r • 𝟙 X) = r • 𝟙 (continuousCohomology n X) :=
+  (Functor.map_smul _ _ _).trans (congrArg (r • ·) ((continuousCohomologyFunctor R G n).map_id X))
 
 end Linear
 
 /-! ### The cochain functor -/
 
-section Functor
-
-variable (R : Type u) [Ring R] [TopologicalSpace R]
-  (G : Type v) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-
--- Exposed because the generated `@[simps]` field lemmas are `rfl` proofs about this body.
-/-- Mathlib's homogeneous cochain complex `TopRep.homogeneousCochains` as a functor in the
-coefficients. Its action on morphisms is the compatible-pair cochain map at `φ = id`, the
-cochain-level counterpart of `TauCeti.ContinuousCohomology.coeffMap`. -/
-@[expose, simps]
-noncomputable def continuousCochainsFunctor :
-    TopRep.{v} R G ⥤ CochainComplex (TopModuleCat.{v} R) ℕ where
-  obj X := TopRep.homogeneousCochains X
-  map f := cochainsResMap (ContinuousMonoidHom.id G) f
-  map_id X := cochainsResMap_id X
-  map_comp f g := cochainsResMap_comp (ContinuousMonoidHom.id G) (ContinuousMonoidHom.id G) f g
-
-/-- The cochain functor is additive in the coefficient representation. -/
-noncomputable instance continuousCochainsFunctor_additive :
-    (continuousCochainsFunctor R G).Additive where
-  map_add {_X _Y} {f g} := cochainsMap_add (ContinuousMonoidHom.id G) f g
-
-variable {R G} in
 /-- The coefficient map is the homology map of the induced map of cochain short complexes. -/
-theorem homologyMap_shortComplexFunctor_map
-    {X Y : TopRep.{v} R G} (f : X ⟶ Y) (n : ℕ) :
+theorem homologyMap_shortComplexFunctor_map {X Y : TopRep.{v} R G} (f : X ⟶ Y) (n : ℕ) :
     ShortComplex.homologyMap ((HomologicalComplex.shortComplexFunctor _ _ n).map
-      ((continuousCochainsFunctor R G).map f)) = coeffMap f n := by
-  rw [continuousCochainsFunctor_map, coeffMap_def]
+      ((homogeneousCochainsFunctor R G).map f)) = (continuousCohomologyFunctor R G n).map f :=
   rfl
-
-/-- The homology of the cochain functor in degree `n` is continuous cohomology
-`continuousCohomologyFunctor R G n`; the two functors agree on objects and morphisms by
-definition. -/
-noncomputable def continuousCochainsFunctorCompHomologyIso (n : ℕ) :
-    continuousCochainsFunctor R G ⋙ HomologicalComplex.homologyFunctor _ _ n ≅
-      continuousCohomologyFunctor R G n :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ by
-    simp only [Functor.comp_map, continuousCochainsFunctor_map, continuousCohomologyFunctor_map,
-      coeffMap_def]
-    exact (Category.comp_id _).trans (Category.id_comp _).symm
-
-end Functor
-
-section FunctorLinear
-
-variable (R : Type u) [CommRing R] [TopologicalSpace R]
-  (G : Type v) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-
-/-- Over a commutative coefficient ring, the cochain functor is linear in the coefficient
-representation. -/
-noncomputable instance continuousCochainsFunctor_linear :
-    (continuousCochainsFunctor R G).Linear R where
-  map_smul f r := cochainsMap_smul (ContinuousMonoidHom.id G) r f
-
-end FunctorLinear
 
 /-- The cochain map of an equivariant map of discrete modules agrees with the cochain functor
 applied to the corresponding map of topological representations. -/
@@ -464,8 +408,8 @@ theorem cochainsMap_ofDiscreteModulePair_id {M N : Type v} [AddCommGroup M]
     (hf : ∀ (g : G) (m : M), f (g • m) = g • f m) :
     cochainsResMap (ContinuousMonoidHom.id G)
         (ofDiscreteModulePair (ContinuousMonoidHom.id G : G →* G) f.toIntLinearMap hf) =
-      (continuousCochainsFunctor ℤ G).map (ofDiscreteModuleMap f.toIntLinearMap hf) := by
-  rw [continuousCochainsFunctor_map]
+      (homogeneousCochainsFunctor ℤ G).map (ofDiscreteModuleMap f.toIntLinearMap hf) := by
+  rw [← cochainsResMap_id_eq]
   exact congrArg _ (ofDiscreteModulePair_eq_of_hom_apply _ _ _ _ fun _ ↦ rfl)
 
 variable {R : Type u} [Ring R] [TopologicalSpace R]
@@ -494,15 +438,15 @@ the homology of the forgotten homogeneous-cochain complexes, conjugated by the i
 `CategoryTheory.ShortComplex.mapHomologyIso` of that homology with the underlying modules of
 continuous cohomology. This is `forget₂_map_map` at `φ = id`. -/
 theorem forget₂_map_coeffMap {X Y : TopRep.{v} R G} (f : X ⟶ Y) (n : ℕ) :
-    (forget₂ (TopModuleCat R) (ModuleCat R)).map (coeffMap f n) =
+    (forget₂ (TopModuleCat R) (ModuleCat R)).map ((continuousCohomologyFunctor R G n).map f) =
       ((X.homogeneousCochains.sc n).mapHomologyIso
           (forget₂ (TopModuleCat R) (ModuleCat R))).inv ≫
         HomologicalComplex.homologyMap
           (((forget₂ (TopModuleCat R) (ModuleCat R)).mapHomologicalComplex _).map
-            ((continuousCochainsFunctor R G).map f)) n ≫
+            ((homogeneousCochainsFunctor R G).map f)) n ≫
           ((Y.homogeneousCochains.sc n).mapHomologyIso
             (forget₂ (TopModuleCat R) (ModuleCat R))).hom := by
-  rw [coeffMap_def]
+  rw [continuousCohomologyFunctor_map, ← cochainsResMap_id_eq]
   exact forget₂_map_map (ContinuousMonoidHom.id G) f n
 
 end TauCeti.ContinuousCohomology

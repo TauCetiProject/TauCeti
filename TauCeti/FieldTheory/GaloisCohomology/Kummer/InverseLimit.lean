@@ -127,7 +127,7 @@ omit [NeZero p] in
 without assuming that the power-class groups are finite. -/
 theorem coeffMap_kummerCoeffTransition_surjective (hp : IsUnit (p : K)) (m : ℕ) :
     Function.Surjective
-      (ContinuousCohomology.coeffMap (kummerCoeffTransition p K m) 1) := by
+      ((continuousCohomologyFunctor _ _ 1).map (kummerCoeffTransition p K m)) := by
   intro x
   obtain ⟨c, rfl⟩ := (explicitH1AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
     (KummerCoeff K (p ^ m))).surjective x
@@ -172,7 +172,7 @@ omit [NeZero p] in
 theorem kummerH1CohomologyLimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
     (x : continuousCohomology 1 (limit (kummerCoeffTower p K))) :
     (kummerH1CohomologyLimitEquiv p K hp x).val m =
-      ContinuousCohomology.coeffMap (limit.π (kummerCoeffTower p K) (op m)) 1 x := by
+      (continuousCohomologyFunctor _ _ 1).map (limit.π (kummerCoeffTower p K) (op m)) x := by
   have : NeZero p := hp.neZero_natCast
   exact ContinuousCohomology.cohomologyLimitEquivOfFinite_apply _
     (continuous_kummerCoeffTower_action p K)
@@ -180,10 +180,9 @@ theorem kummerH1CohomologyLimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
 
 omit [NeZero p] in
 /-- The inverse comparison recovers the class with the specified finite-level projections. -/
-@[simp]
 theorem coeffMap_kummerH1CohomologyLimitEquiv_symm (hp : IsUnit (p : K)) (m : ℕ)
     (x : (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 1).lim) :
-    ContinuousCohomology.coeffMap (limit.π (kummerCoeffTower p K) (op m)) 1
+    (continuousCohomologyFunctor _ _ 1).map (limit.π (kummerCoeffTower p K) (op m))
         ((kummerH1CohomologyLimitEquiv p K hp).symm x) = x.val m := by
   have : NeZero p := hp.neZero_natCast
   exact ContinuousCohomology.coeffMap_cohomologyLimitEquivOfFinite_symm _
@@ -210,17 +209,16 @@ omit [NeZero p] in
 theorem kummerH2CohomologyLimitEquiv_apply (hp : IsUnit (p : K)) (m : ℕ)
     (x : continuousCohomology 2 (limit (kummerCoeffTower p K))) :
     (kummerH2CohomologyLimitEquiv p K hp x).val m =
-      ContinuousCohomology.coeffMap (limit.π (kummerCoeffTower p K) (op m)) 2 x :=
+      (continuousCohomologyFunctor _ _ 2).map (limit.π (kummerCoeffTower p K) (op m)) x :=
   ContinuousCohomology.cohomologyLimitEquivOfIsMittagLeffler_apply _
     (continuous_kummerCoeffTower_action p K) (kummerCoeffTower_map_surjective hp) 1
     (isMittagLeffler_cohomologyTower_kummerCoeffTower_one p K hp) m x
 
 omit [NeZero p] in
 /-- The inverse degree-two comparison recovers the prescribed coefficient projections. -/
-@[simp]
 theorem coeffMap_kummerH2CohomologyLimitEquiv_symm (hp : IsUnit (p : K)) (m : ℕ)
     (x : (ContinuousCohomology.cohomologyTower (kummerCoeffTower p K) 2).lim) :
-    ContinuousCohomology.coeffMap (limit.π (kummerCoeffTower p K) (op m)) 2
+    (continuousCohomologyFunctor _ _ 2).map (limit.π (kummerCoeffTower p K) (op m))
         ((kummerH2CohomologyLimitEquiv p K hp).symm x) = x.val m := by
   exact ContinuousCohomology.coeffMap_cohomologyLimitEquivOfIsMittagLeffler_symm _
     (continuous_kummerCoeffTower_action p K) (kummerCoeffTower_map_surjective hp) 1

@@ -276,7 +276,7 @@ theorem trivialF2ResMap_evensNorm_of_index_eq_one {n : ℕ}
       (eqToHom (res_trivialF2_hom _))
       (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' (oneTransversal hU)).hom.hom
       (𝟙 _) (Category.comp_id _).symm (Fintype.card (G ⧸ U.toSubgroup) * n))
-  rw [ContinuousCohomology.coeffMap_id, Category.comp_id] at hcomp
+  erw [CategoryTheory.Functor.map_id, Category.comp_id] at hcomp
   refine (hcomp _).symm.trans ?_
   -- Reading off the single factor carries the diagonal tensor to the cocycle itself.
   refine (TopRep.ResolutionContraction.map_gradedCohomologyClass _ _
@@ -366,7 +366,7 @@ theorem res_evensNormCharTwo_of_index_eq_one {n : ℕ}
     (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A (oneTransversal hU)).hom
     (𝟙 (TopRep.res (U.toSubgroup.subtype) (ofDiscreteModule ℤ G A)))
     ((Category.comp_id _).trans (Category.comp_id _).symm) (Fintype.card (G ⧸ U.toSubgroup) * n)
-  rw [ContinuousCohomology.coeffMap_id, Category.comp_id] at hcomp
+  erw [CategoryTheory.Functor.map_id, Category.comp_id] at hcomp
   rw [← ConcreteCategory.comp_apply, ← hcomp]
   -- Reading off the single factor carries the diagonal tensor to the cocycle itself.
   refine (TopRep.ResolutionContraction.map_gradedCohomologyClass _ _

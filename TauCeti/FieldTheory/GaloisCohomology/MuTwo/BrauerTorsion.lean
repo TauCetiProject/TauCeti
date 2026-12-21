@@ -58,23 +58,23 @@ variable (K : Type u) [Field K] [Invertible (2 : K)]
 /-- **The map from `H²(G_K, 𝔽₂)` to cohomology with multiplicative coefficients.** It is
 the Kummer-sequence map `TauCeti.h2KummerToUnits` at `n = 2`, precomposed with the inverse of the
 image of the coefficient identification `TauCeti.kummerCoeffIsoTrivialF2` under the
-continuous-cohomology functor `TauCeti.ContinuousCohomology.continuousCohomologyFunctor`. -/
+continuous-cohomology functor `continuousCohomologyFunctor`. -/
 noncomputable def h2MuToUnits :
     continuousCohomology 2 (trivialF2 (AbsoluteGaloisGroup K)) ⟶
       continuousCohomology 2
         (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (UnitsCoeff K)) :=
-  ((ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 2).mapIso
+  ((continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 2).mapIso
     (kummerCoeffIsoTrivialF2 K)).inv ≫ h2KummerToUnits K 2
 
 /-- Transporting a `μ₂`-class to trivial `𝔽₂` coefficients before applying
 `TauCeti.h2MuToUnits` recovers the Kummer-sequence map at `n = 2`. This equation characterizes
 the coefficient transport used in `TauCeti.h2MuToUnits`. -/
-@[simp, reassoc (attr := simp)]
+@[reassoc]
 theorem kummerCoeffIsoTrivialF2_hom_comp_h2MuToUnits :
-    ContinuousCohomology.coeffMap (kummerCoeffIsoTrivialF2 K).hom 2 ≫ h2MuToUnits K =
+    (continuousCohomologyFunctor _ _ 2).map (kummerCoeffIsoTrivialF2 K).hom ≫ h2MuToUnits K =
       h2KummerToUnits K 2 :=
   Iso.hom_inv_id_assoc
-    ((ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 2).mapIso
+    ((continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 2).mapIso
       (kummerCoeffIsoTrivialF2 K)) _
 
 /-- The defining equation of `TauCeti.h2MuToUnits`: the coefficient map of the inverse of the
@@ -82,15 +82,16 @@ coefficient identification `TauCeti.kummerCoeffIsoTrivialF2`, followed by the Ku
 `TauCeti.h2KummerToUnits` at `n = 2`. -/
 theorem h2MuToUnits_def :
     h2MuToUnits K =
-      ContinuousCohomology.coeffMap (kummerCoeffIsoTrivialF2 K).inv 2 ≫ h2KummerToUnits K 2 := by
+      (continuousCohomologyFunctor _ _ 2).map (kummerCoeffIsoTrivialF2 K).inv ≫
+        h2KummerToUnits K 2 := by
   rw [← kummerCoeffIsoTrivialF2_hom_comp_h2MuToUnits, ← Category.assoc,
-    ← ContinuousCohomology.coeffMap_comp, Iso.inv_hom_id, ContinuousCohomology.coeffMap_id,
+    ← CategoryTheory.Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id,
     Category.id_comp]
 
 /-- **The map `H²(G_K, 𝔽₂) → H²(G_K, (Kˢ)ˣ)` is injective.** -/
 theorem h2MuToUnits_injective : Function.Injective (h2MuToUnits K).hom :=
   (h2KummerToUnits_injective (K := K) (n := 2) (isUnit_of_invertible (2 : K))).comp
-    ((ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 2).mapIso
+    ((continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 2).mapIso
       (kummerCoeffIsoTrivialF2 K)).symm.toContinuousLinearEquiv.injective
 
 /-- **The image of `H²(G_K, 𝔽₂)` in `H²(G_K, (Kˢ)ˣ)` is the `2`-torsion.** -/
@@ -102,7 +103,7 @@ theorem h2MuToUnits_range
   rw [← two_nsmul, ← h2KummerToUnits_range (K := K) (n := 2) (isUnit_of_invertible (2 : K))]
   -- `TauCeti.h2MuToUnits` is by definition the inverse coefficient transport followed by
   -- `h2KummerToUnits K 2`, and precomposing with a surjection does not change the range.
-  exact (((ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 2).mapIso
+  exact (((continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 2).mapIso
     (kummerCoeffIsoTrivialF2 K)).symm.toContinuousLinearEquiv.surjective.exists
       (p := fun z ↦ (h2KummerToUnits K 2).hom z = x)).symm
 

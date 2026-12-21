@@ -17,7 +17,7 @@ For a topological group `G` and a discrete `G`-module `M`, the cohomology `Hⁿ(
 `M` alone. When `M` is moreover a module over a semiring `R` and the action of `G` commutes with
 the scalars, each `r : R` gives a `G`-equivariant endomorphism `r • ·` of `M`, and `r` acts on
 `Hⁿ(G, M)` through the coefficient map of that endomorphism. Additivity and functoriality of
-coefficient maps (`TauCeti.ContinuousCohomology.continuousCohomologyFunctor_additive`) make this a
+coefficient maps (`TauCeti.ContinuousCohomology.homogeneousCochainsFunctor_additive`) make this a
 module structure, installed here as an instance on the `ℤ`-object itself. The map induced by a
 compatible pair whose coefficient map commutes with the scalars is `R`-linear for it, and so are
 coefficient maps and restriction to a subgroup. At `R = ℤ` the action is the `ℤ`-module structure
@@ -97,7 +97,9 @@ variable (R G M) in
 `r • ·`, as a ring homomorphism into the additive endomorphisms. -/
 noncomputable def smulRingHom (n : ℕ) :
     R →+* AddMonoid.End (continuousCohomology n (ofDiscreteModule ℤ G M)) where
-  toFun r := AddMonoidHom.ofClass (coeffMap (ofDiscreteModuleSMulMap G M r) n).hom
+  toFun r :=
+    AddMonoidHom.ofClass
+      ((continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleSMulMap G M r)).hom
   -- Each field reduces to a statement about a morphism of `TopModuleCat`, then closes pointwise
   -- with `AddMonoidHom.ext` and the matching evaluation lemma (`id_apply`, `comp_apply`,
   -- `hom_zero_apply`, `hom_add`). These are applied with `exact` rather than `rw`/`simp`: the
@@ -107,7 +109,7 @@ noncomputable def smulRingHom (n : ℕ) :
     have h : ofDiscreteModuleSMulMap G M (1 : R) = 𝟙 _ :=
       TopRep.hom_ext (DFunLike.ext _ _ fun m ↦
         (ofDiscreteModuleSMulMap_hom_apply (G := G) (M := M) 1 m).trans (one_smul R (m : M)))
-    rw [h, coeffMap_id]
+    rw [h, CategoryTheory.Functor.map_id]
     exact AddMonoidHom.ext fun x ↦ ConcreteCategory.id_apply x
   map_mul' r s := by
     have h : ofDiscreteModuleSMulMap G M (r * s) =
@@ -116,14 +118,15 @@ noncomputable def smulRingHom (n : ℕ) :
         have hA (t : R) (x : M) := ofDiscreteModuleSMulMap_hom_apply (G := G) (M := M) t x
         exact (hA (r * s) m).trans ((mul_smul r s (show M from m)).trans
           ((congrArg (fun x : M ↦ r • x) (hA s m).symm).trans (hA r _).symm)))
-    rw [h, coeffMap_comp]
+    rw [h, CategoryTheory.Functor.map_comp]
     exact AddMonoidHom.ext fun x ↦ ConcreteCategory.comp_apply
-      (coeffMap (ofDiscreteModuleSMulMap G M s) n) (coeffMap (ofDiscreteModuleSMulMap G M r) n) x
+      ((continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleSMulMap G M s))
+        ((continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleSMulMap G M r)) x
   map_zero' := by
     have h : ofDiscreteModuleSMulMap G M (0 : R) = 0 :=
       TopRep.hom_ext (DFunLike.ext _ _ fun m ↦
         (ofDiscreteModuleSMulMap_hom_apply (G := G) (M := M) 0 m).trans (zero_smul R (m : M)))
-    rw [h, ← continuousCohomologyFunctor_map, Functor.map_zero]
+    rw [h, Functor.map_zero]
     exact AddMonoidHom.ext fun x ↦ TopModuleCat.hom_zero_apply (m := x)
   map_add' r s := by
     have h : ofDiscreteModuleSMulMap G M (r + s) =
@@ -132,7 +135,7 @@ noncomputable def smulRingHom (n : ℕ) :
         have hA (t : R) (x : M) := ofDiscreteModuleSMulMap_hom_apply (G := G) (M := M) t x
         exact (hA (r + s) m).trans ((add_smul r s (show M from m)).trans
           (congrArg₂ (· + ·) (hA r m).symm (hA s m).symm)))
-    rw [h, ← continuousCohomologyFunctor_map, Functor.map_add]
+    rw [h, Functor.map_add]
     exact AddMonoidHom.ext fun x ↦ (DFunLike.congr_fun (TopModuleCat.hom_add
       (φ₁ := (continuousCohomologyFunctor ℤ G n).map (ofDiscreteModuleSMulMap G M r))
       (φ₂ := (continuousCohomologyFunctor ℤ G n).map (ofDiscreteModuleSMulMap G M s))) x).trans
@@ -146,7 +149,7 @@ noncomputable instance (priority := 100) instModuleOfDiscreteModule (n : ℕ) :
 
 /-- A scalar acts on `Hⁿ(G, M)` as the coefficient map of `r • ·`. -/
 theorem smul_def (n : ℕ) (r : R) (x : continuousCohomology n (ofDiscreteModule ℤ G M)) :
-    r • x = coeffMap (ofDiscreteModuleSMulMap G M r) n x :=
+    r • x = (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleSMulMap G M r) x :=
   (rfl)
 
 end Module
@@ -159,10 +162,9 @@ variable {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {M :
 /-- At `R = ℤ` the action of `instModuleOfDiscreteModule` is the `ℤ`-module structure of the
 cohomology object: the coefficient map of multiplication by an integer `k` on `M` is
 multiplication by `k` on `Hⁿ(G, M)`. -/
-@[simp]
 theorem coeffMap_ofDiscreteModuleSMulMap_int_apply (k : ℤ) (n : ℕ)
     (x : continuousCohomology n (ofDiscreteModule ℤ G M)) :
-    coeffMap (ofDiscreteModuleSMulMap G M k) n x = k • x :=
+    (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleSMulMap G M k) x = k • x :=
   -- `smulRingHom ℤ G M n` is a ring homomorphism out of `ℤ`, hence the cast.
   (DFunLike.congr_fun (eq_intCast (smulRingHom ℤ G M n) k) x).trans
     (AddMonoid.End.intCast_apply k x)
@@ -210,17 +212,20 @@ theorem map_ofDiscreteModulePair_smul (φ : H →ₜ* G) (f : M →ₗ[R] N)
 
 /-- **Coefficient maps are `R`-linear.** The coefficient map of a `G`-equivariant `R`-linear map
 of discrete modules commutes with the scalars. -/
-theorem coeffMap_smul {N : Type v} [AddCommGroup N] [Module R N] [TopologicalSpace N]
-    [DiscreteTopology N] [DistribMulAction G N] [SMulCommClass G R N] (f : M →ₗ[R] N)
-    (hf : ∀ (g : G) (m : M), f (g • m) = g • f m) (n : ℕ) (r : R)
+theorem coeffMap_smul {N : Type v} [AddCommGroup N] [Module R N]
+    [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N] [SMulCommClass G R N]
+    (f : M →ₗ[R] N) (hf : ∀ (g : G) (m : M), f (g • m) = g • f m) (n : ℕ) (r : R)
     (x : continuousCohomology n (ofDiscreteModule ℤ G M)) :
-    coeffMap (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap hf) n (r • x) =
-      r • coeffMap (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap hf) n x := by
+    (continuousCohomologyFunctor ℤ G n).map
+        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap hf) (r • x) =
+      r • show continuousCohomology n (ofDiscreteModule ℤ G N) from
+        (continuousCohomologyFunctor ℤ G n).map
+          (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap hf) x := by
   -- The coefficient map is the map of the compatible pair of `𝟙 G` and `f`.
   have hpair : ofDiscreteModulePair (ContinuousMonoidHom.id G : G →* G)
       f.toAddMonoidHom.toIntLinearMap hf = ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap hf :=
     ofDiscreteModulePair_id _ hf
-  rw [coeffMap_def, ← hpair]
+  rw [continuousCohomologyFunctor_map, ← hpair]
   exact map_ofDiscreteModulePair_smul (ContinuousMonoidHom.id G) f hf n r x
 
 /-- **Restriction is `R`-linear.** Restriction `Hⁿ(G, M) ⟶ Hⁿ(S, M)` to a subgroup `S` commutes
@@ -270,8 +275,9 @@ theorem ofDiscreteModuleRestrictScalarsIntEquiv_smul (r : R)
   have hsq : ∀ {B : TopRep ℤ G} (h : ofDiscreteModule ℤ G X.V = B) (f : B ⟶ B),
       ofDiscreteModuleSMulMap G X.V r ≫ eqToHom h = eqToHom h ≫ f →
       eqToHom (congrArg (continuousCohomology n) h)
-          (coeffMap (ofDiscreteModuleSMulMap G X.V r) n a) =
-        coeffMap f n (eqToHom (congrArg (continuousCohomology n) h) a) := by
+          ((continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleSMulMap G X.V r) a) =
+        (continuousCohomologyFunctor _ _ n).map f
+          (eqToHom (congrArg (continuousCohomology n) h) a) := by
     rintro B rfl f hf
     simp only [eqToHom_refl, Category.comp_id, Category.id_comp] at hf
     rw [hf]

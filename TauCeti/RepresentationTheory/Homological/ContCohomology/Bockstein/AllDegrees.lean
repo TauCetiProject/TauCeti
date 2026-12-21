@@ -125,15 +125,17 @@ theorem cyclicBockstein_eq_zero_iff (i : ℕ)
     (x : continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} (ZMod n)))) :
     cyclicBockstein G n i x = 0 ↔
       ∃ y : continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} (ZMod (n * n)))),
-        coeffMap (ofDiscreteModuleMap (cyclicBocksteinShortExact G n).proj.toIntLinearMap
-          (cyclicBocksteinShortExact G n).proj_equivariant) i y = x :=
+        (continuousCohomologyFunctor _ _ i).map
+          (ofDiscreteModuleMap (cyclicBocksteinShortExact G n).proj.toIntLinearMap
+          (cyclicBocksteinShortExact G n).proj_equivariant) y = x :=
   (cyclicBocksteinShortExact G n).longExact_exact₃ i x
 
 /-- The cyclic Bockstein is the integral Bockstein followed by reduction modulo `n`. -/
 theorem cyclicBockstein_eq_integralBockstein_comp_coeffMap (i : ℕ) :
     cyclicBockstein G n i = integralBockstein G n i ≫
-      coeffMap (ofDiscreteModuleMap (integralBocksteinShortExact G n).proj.toIntLinearMap
-        (integralBocksteinShortExact G n).proj_equivariant) (i + 1) := by
+      (continuousCohomologyFunctor _ _ (i + 1)).map
+        (ofDiscreteModuleMap (integralBocksteinShortExact G n).proj.toIntLinearMap
+        (integralBocksteinShortExact G n).proj_equivariant) := by
   -- Map the integral sequence to the cyclic sequence by reduction on its first two
   -- terms and the identity on its final term.
   let fA : ULift.{u} ℤ →+[G] ULift.{u} (ZMod n) :=
@@ -154,7 +156,7 @@ theorem cyclicBockstein_eq_integralBockstein_comp_coeffMap (i : ℕ) :
         (fun g c ↦ map_smul fC g c) = 𝟙 (ofDiscreteModule ℤ G (ULift.{u} (ZMod n))) := by
       ext x
       rfl
-    rw [hA, hC, coeffMap_id, Category.id_comp] at h
+    rw [hA, hC, CategoryTheory.Functor.map_id, Category.id_comp] at h
     simpa only [cyclicBockstein_def, integralBockstein_def] using h.symm
   · -- The equivariant maps are the projections of the integral sequences; unfold only
     -- their structure coercions before using the public projection formulas.
@@ -174,8 +176,11 @@ theorem cyclicBockstein_eq_integralBockstein_comp_coeffMap (i : ℕ) :
 theorem cyclicBockstein_comp_cyclicBockstein (i : ℕ) :
     cyclicBockstein G n i ≫ cyclicBockstein G n (i + 1) = 0 := by
   rw [cyclicBockstein_eq_integralBockstein_comp_coeffMap,
-    cyclicBockstein_eq_integralBockstein_comp_coeffMap, Category.assoc]
-  simp [integralBockstein_def, ← Category.assoc]
+    cyclicBockstein_eq_integralBockstein_comp_coeffMap, Category.assoc,
+    integralBockstein_def G n (i + 1),
+      ← Category.assoc ((continuousCohomologyFunctor ℤ G (i + 1)).map _),
+    DiscreteShortExact.coeffMap_proj_comp_delta, Limits.zero_comp,
+    Limits.comp_zero]
 
 /-- The cyclic Bockstein squares to zero on classes. -/
 @[simp]

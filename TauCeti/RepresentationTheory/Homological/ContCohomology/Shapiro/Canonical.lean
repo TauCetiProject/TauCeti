@@ -155,9 +155,11 @@ over `U` (`TauCeti.res_ofDiscreteModule`). -/
 theorem shapiroMap_eq_res_comp_coeffMap (n : ℕ) :
     shapiroMap U A n =
       res U (ofDiscreteModule ℤ G (DiscreteCoind G U A)) n ≫
-        coeffMap (ofDiscreteModuleMap (DiscreteCoind.eval G U A).toIntLinearMap
-          fun u f => DiscreteCoind.eval_smul u f) n := by
-  rw [res_def, coeffMap_def]
+        (continuousCohomologyFunctor _ _ n).map
+          (ofDiscreteModuleMap (DiscreteCoind.eval G U A).toIntLinearMap
+          fun u f => DiscreteCoind.eval_smul u f) := by
+  refine Eq.trans ?_ (congrArg (res U _ n ≫ ·) (continuousCohomologyFunctor_map _ n).symm)
+  rw [res_def]
   -- The composite of the two compatible pairs is the pair of the inclusion and the counit: both
   -- act on a coinduced function by evaluation at `1`.
   refine (map_congr rfl (heq_of_eq (ofDiscreteModulePair_eq_of_hom_apply _ _ _ _
@@ -187,10 +189,11 @@ the coefficient map of `f`. The coinduced homomorphism is the one
 theorem shapiroMap_naturality {B : Type u} [AddCommGroup B] [TopologicalSpace B]
     [DiscreteTopology B] [DistribMulAction U B] (f : A →+ B)
     (hf : ∀ (u : U) (a : A), f (u • a) = u • f a) (n : ℕ) :
-    coeffMap (ofDiscreteModuleMap
+    (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleMap
         (DiscreteCoind.map f.toIntLinearMap hf).toAddMonoidHom.toIntLinearMap
-        fun g φ => DiscreteCoind.map_smul f.toIntLinearMap hf g φ) n ≫ shapiroMap U B n =
-      shapiroMap U A n ≫ coeffMap (ofDiscreteModuleMap f.toIntLinearMap hf) n := by
+        fun g φ => DiscreteCoind.map_smul f.toIntLinearMap hf g φ) ≫ shapiroMap U B n =
+      shapiroMap U A n ≫
+        (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleMap f.toIntLinearMap hf) := by
   rw [shapiroMap_eq_res_comp_coeffMap, shapiroMap_eq_res_comp_coeffMap]
   -- Restriction is natural in the coefficients (`coeffMap_comp_res`), so both sides are restriction
   -- followed by the coefficient map of a composite, and the two composites agree: each acts on a
@@ -198,9 +201,10 @@ theorem shapiroMap_naturality {B : Type u} [AddCommGroup B] [TopologicalSpace B]
   -- middle objects `TopRep.res U.subtype (ofDiscreteModule ℤ G _)` and `ofDiscreteModule ℤ U _`
   -- agree only up to `res_ofDiscreteModule`, which stops `rw [Category.assoc]` from matching.
   refine (coeffMap_comp_res_assoc U _ n _).trans
-    (((congrArg (res U _ n ≫ ·) (coeffMap_comp _ _ n).symm).trans
-      (congrArg (res U _ n ≫ coeffMap · n) ?_)).trans
-      ((congrArg (res U _ n ≫ ·) (coeffMap_comp _ _ n)).trans (Category.assoc _ _ _).symm))
+    (((congrArg (res U _ n ≫ ·) ((continuousCohomologyFunctor _ _ n).map_comp _ _).symm).trans
+      (congrArg (res U _ n ≫ (continuousCohomologyFunctor _ _ n).map ·) ?_)).trans
+      ((congrArg (res U _ n ≫ ·) ((continuousCohomologyFunctor _ _ n).map_comp _ _)).trans
+        (Category.assoc _ _ _).symm))
   refine TopRep.hom_ext (DFunLike.ext _ _ fun φ => ?_)
   -- Not `rfl`: `DiscreteCoind.eval` and `DiscreteCoind.map` are not exposed, so the two sides are
   -- not definitionally equal outside their module, and the evaluation lemmas need their morphisms

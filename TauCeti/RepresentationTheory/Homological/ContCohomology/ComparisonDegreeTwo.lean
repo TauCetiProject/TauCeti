@@ -82,12 +82,11 @@ theorem explicitIso_res2 (S : Subgroup G) [CompactSpace S] (x : DiscreteH2 G M) 
 
 /-- The degree-two comparison transports a continuous equivariant coefficient map to the
 canonical map induced by the same homomorphism. -/
-@[simp]
 theorem explicitIso_coeffMap2
     (N : Type u) [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction G N] [ContinuousSMul G N] (f : M →+[G] N) (x : DiscreteH2 G M) :
-    (dsimp% only (TauCeti.ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m) 2
+    (dsimp% only ((continuousCohomologyFunctor _ _ 2).map
+        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m)
         ((explicitH2IsoContinuousCohomology G M).hom x))) =
       (explicitH2IsoContinuousCohomology G N).hom
         ((discreteH2Equiv G N).symm
@@ -97,7 +96,7 @@ theorem explicitIso_coeffMap2
       f.toAddMonoidHom.toIntLinearMap (fun g m ↦ map_smul f g m) =
       ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m :=
     ofDiscreteModulePair_id _ _
-  rw [TauCeti.ContinuousCohomology.coeffMap_def, explicitCoeff2_eq_explicitMap2, ← hpair]
+  rw [continuousCohomologyFunctor_map, explicitCoeff2_eq_explicitMap2, ← hpair]
   exact explicitIso_map2 G M G N (ContinuousMonoidHom.id G) f.toAddMonoidHom
     (fun g m ↦ map_smul f g m) x
 

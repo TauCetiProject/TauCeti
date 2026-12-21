@@ -80,14 +80,16 @@ private theorem CohomologicalDimensionLE.nsmul_eq_zero {n : ℕ}
     ext m
     rfl
   -- `Hⁱ(G, -)` is additive, so it sends `c • 𝟙` to `c • 𝟙`
-  have hmap : ContinuousCohomology.coeffMap (c • 𝟙 (ofDiscreteModule ℤ G M)) i = c • 𝟙 _ :=
-    (ContinuousCohomology.continuousCohomologyFunctor ℤ G i).map_nsmul.trans
-      (congrArg (c • ·) ((ContinuousCohomology.continuousCohomologyFunctor ℤ G i).map_id _))
-  rw [hfac, ContinuousCohomology.coeffMap_comp] at hmap
+  have hmap : (continuousCohomologyFunctor ℤ G i).map (c • 𝟙 (ofDiscreteModule ℤ G M)) = c • 𝟙 _ :=
+    (continuousCohomologyFunctor ℤ G i).map_nsmul.trans
+      (congrArg (c • ·) ((continuousCohomologyFunctor ℤ G i).map_id _))
+  rw [hfac, CategoryTheory.Functor.map_comp] at hmap
   have hx := congrArg (fun f ↦ (f : continuousCohomology i _ ⟶ _) x) hmap
-  simp only [ConcreteCategory.comp_apply, Subsingleton.elim (ContinuousCohomology.coeffMap _ i x) 0,
-    map_zero] at hx
-  simpa using hx.symm
+  simp only [ConcreteCategory.comp_apply,
+    Subsingleton.elim (α := continuousCohomology i (ofDiscreteModule ℤ G K))
+      ((continuousCohomologyFunctor _ _ i).map _ x) 0, map_zero] at hx
+  -- `(c • 𝟙) x` is `c • x` by definition of the additive structure on morphisms.
+  exact hx.symm
 
 variable [CompactSpace G]
 
@@ -112,8 +114,9 @@ theorem cohomologicalDimensionLE_iff_torsion (hp : p.Prime) {n : ℕ} :
       Nat.exists_eq_pow_mul_and_not_dvd (Nat.card_pos (α := N)).ne' p hp.ne_one
     have hcy : c • y = 0 := h.nsmul_eq_zero
       (fun m ↦ ⟨b, by rw [smul_smul, ← hcard, card_nsmul_eq_zero']⟩) hi y
-    have hcx : c • ContinuousCohomology.coeffMap (ofDiscreteModuleMap N.subtype.toIntLinearMap
-        (N.restrictDistribMulAction_coe_smul hN)) i y = 0 := by
+    have hcx : c • (continuousCohomologyFunctor _ _ i).map
+      (ofDiscreteModuleMap N.subtype.toIntLinearMap
+        (N.restrictDistribMulAction_coe_smul hN)) y = 0 := by
       rw [← map_nsmul, hcy, map_zero]
     -- the class is killed by the coprime integers `p ^ k` and `c`
     exact (nsmul_eq_zero_iff_of_coprime ((hp.coprime_iff_not_dvd.2 hc).pow_left k)).1 ⟨hk, hcx⟩

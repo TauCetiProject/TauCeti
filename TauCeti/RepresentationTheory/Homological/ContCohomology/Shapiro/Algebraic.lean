@@ -67,15 +67,15 @@ theorem algebraicShapiroMap_def (n : ℕ) :
 continuous Shapiro maps in every degree. -/
 @[reassoc]
 theorem coeffMap_topologicalCoindIsoAlgebraic_comp_algebraicShapiroMap (n : ℕ) :
-    coeffMap (topologicalCoindIsoAlgebraic R G U A).hom.hom n ≫
+    (continuousCohomologyFunctor _ _ n).map (topologicalCoindIsoAlgebraic R G U A).hom.hom ≫
         algebraicShapiroMap U A n = shapiroMapTopRep U.toSubgroup A n := by
   have h := map_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
     (TopRep.ofHom (coindCounit R G U.toSubgroup A))
     (TopRep.ofHom (algebraicCoindCounit R G U A))
     (topologicalCoindIsoAlgebraic R G U A).hom.hom (𝟙 A.obj)
     ((topologicalCoindIsoAlgebraic_hom_comp_counit U A).trans (Category.comp_id _).symm) n
-  simpa only [coeffMap_id, Category.comp_id, algebraicShapiroMap_def,
-    shapiroMapTopRep_def] using h.symm
+  erw [CategoryTheory.Functor.map_id, Category.comp_id] at h
+  simpa only [algebraicShapiroMap_def, shapiroMapTopRep_def] using h.symm
 
 /-- The algebraic evaluation Shapiro map is an isomorphism for an open subgroup of a
 profinite group. -/
@@ -86,14 +86,17 @@ theorem isIso_algebraicShapiroMap [TotallyDisconnectedSpace G] (n : ℕ) :
   let e := (smoothDiscreteι R G).mapIso (topologicalCoindIsoAlgebraic R G U A)
   let eH : continuousCohomology n (coindTopRep R G U.toSubgroup A).obj ≅
       continuousCohomology n (algebraicCoindAsSmooth R G U A).obj :=
-    (continuousCohomologyFunctor (R := R) G n).mapIso e
-  have : IsIso (coeffMap (topologicalCoindIsoAlgebraic R G U A).hom.hom n) :=
+    (continuousCohomologyFunctor R G n).mapIso e
+  have : IsIso
+    ((continuousCohomologyFunctor _ _ n).map (topologicalCoindIsoAlgebraic R G U A).hom.hom) :=
     inferInstanceAs (IsIso eH.hom)
-  have : IsIso (coeffMap (topologicalCoindIsoAlgebraic R G U A).hom.hom n ≫
+  have : IsIso
+    ((continuousCohomologyFunctor _ _ n).map (topologicalCoindIsoAlgebraic R G U A).hom.hom ≫
       algebraicShapiroMap U A n) :=
     (coeffMap_topologicalCoindIsoAlgebraic_comp_algebraicShapiroMap U A n).symm ▸
       isIso_shapiroMapTopRep U.toSubgroup U.isClosed A n
-  exact IsIso.of_isIso_comp_left (coeffMap (topologicalCoindIsoAlgebraic R G U A).hom.hom n) _
+  exact IsIso.of_isIso_comp_left
+    ((continuousCohomologyFunctor _ _ n).map (topologicalCoindIsoAlgebraic R G U A).hom.hom) _
 
 /-- Continuous Shapiro's isomorphism on algebraic coinduction, with its smooth discrete
 topology; its forward map is independently defined by restriction and algebraic evaluation. -/
@@ -115,13 +118,13 @@ end ContinuousCohomology
 isomorphism to the isomorphism defined by algebraic evaluation, in every degree. -/
 @[reassoc]
 theorem topologicalCoindIsoAlgebraic_shapiro [TotallyDisconnectedSpace G] (n : ℕ) :
-    (ContinuousCohomology.continuousCohomologyFunctor (R := R) G n).map
+    (continuousCohomologyFunctor R G n).map
         ((smoothDiscreteι R G).map (topologicalCoindIsoAlgebraic R G U A).hom) ≫
       (ContinuousCohomology.algebraicShapiroIso U A n).hom =
         (ContinuousCohomology.shapiroIsoTopRep U.toSubgroup U.isClosed A n).hom := by
-  -- The inclusion forgets only the smoothness property, and the cohomology functor acts by
-  -- `coeffMap`; expose those functor fields without unfolding either Shapiro construction.
-  change ContinuousCohomology.coeffMap (topologicalCoindIsoAlgebraic R G U A).hom.hom n ≫
+  -- The inclusion forgets only the smoothness property; expose that functor field without
+  -- unfolding either Shapiro construction.
+  change (continuousCohomologyFunctor _ _ n).map (topologicalCoindIsoAlgebraic R G U A).hom.hom ≫
     (ContinuousCohomology.algebraicShapiroIso U A n).hom =
       (ContinuousCohomology.shapiroIsoTopRep U.toSubgroup U.isClosed A n).hom
   rw [ContinuousCohomology.algebraicShapiroIso_hom, ContinuousCohomology.shapiroIsoTopRep_hom]
