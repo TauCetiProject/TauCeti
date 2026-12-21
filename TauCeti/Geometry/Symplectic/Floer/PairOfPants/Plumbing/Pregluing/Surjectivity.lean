@@ -343,26 +343,14 @@ exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueComposition_a
                   (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R)
                     (Complex.equivRealProdCLM.symm z) x Complex.I)
                   (preglueComposition q x u u' R) ξ) = k := by
-  -- The Sobolev embeddings of the plumbed spheres are bounded independently of `R`.
-  obtain ⟨E, hE⟩ := exists_forall_norm_continuousValue_movingEndsWeight_le (ι := Fin 3) (V := V)
-    hp hpt
-  -- The `t`-derivative of the pre-glued composition is bounded, and its defect is small.
-  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le
-    hq hrq hr hx hxp (hu.differentiableOn one_ne_zero) (hu'.differentiableOn one_ne_zero) hκ.le
-    huB hu'B hux hdux hu'x hdu'x
-  obtain ⟨CF, hF⟩ :=
-    ω.exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueComposition_le hq hrq
-      hr hab hHa hHas hHs hJe hJb hJa hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x p
+  -- The Sobolev embeddings, the `t`-derivative and the defect are bounded uniformly in `R`.
+  obtain ⟨E, B', CF, hE, hB', hF⟩ := ω.exists_uniform_bounds_preglueComposition hq hrq hr hab hHa
+    hHas hHs hJe hJb hJa hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x huB hu'B hp hpt
   -- The pre-glued composition is continuous on the plumbed sphere.
   have hxc : ContDiff ℝ 0 x :=
     contDiff_zero.2 (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)
-  have hw : ∀ᶠ R in atTop, ContinuousOn (preglueComposition q x u u' R)
-      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} := by
-    filter_upwards [eventually_ge_atTop 1] with R hR
-    rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
-    exact (contDiffOn_preglueComposition hq hxc hxp (hu.of_le zero_le_one)
-      (hu'.of_le zero_le_one) hR).continuousOn
+  have hw := (eventually_contDiffOn_preglueComposition hq hrq hr hxc hxp (hu.of_le zero_le_one)
+    (hu'.of_le zero_le_one)).mono fun _ h ↦ h.continuousOn
   exact ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq_of_forall
     (w := fun R ↦ preglueComposition q x u u' R)
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
@@ -526,24 +514,12 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
             η = ξ := by
   have hu₁ := hu.of_le one_le_two
   have hu'₁ := hu'.of_le one_le_two
-  -- The Sobolev embeddings of the plumbed spheres are bounded independently of `R`.
-  obtain ⟨E, hE⟩ := exists_forall_norm_continuousValue_movingEndsWeight_le (ι := Fin 3) (V := V)
-    hp hpt
-  -- The `t`-derivative of the pre-glued composition is bounded, and its defect is small.
-  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le
-    hq hrq hr hx hxp (hu₁.differentiableOn one_ne_zero) (hu'₁.differentiableOn one_ne_zero) hκ.le
-    huB hu'B hux hdux hu'x hdu'x
-  obtain ⟨CF, hF⟩ :=
-    ω.exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueComposition_le hq hrq
-      hr hab hHa hHas hHs hJe hJb hJa hJbe hJae hx hxp hu₁ hu'₁ huF hu'F hκ hux hdux hu'x hdu'x p
+  -- The Sobolev embeddings, the `t`-derivative and the defect are bounded uniformly in `R`.
+  obtain ⟨E, B', CF, hE, hB', hF⟩ := ω.exists_uniform_bounds_preglueComposition hq hrq hr hab hHa
+    hHas hHs hJe hJb hJa hJbe hJae hx hxp hu₁ hu'₁ huF hu'F hκ hux hdux hu'x hdu'x huB hu'B hp hpt
   -- The orbit is `C²`, so the pre-glued composition is `C²` on the plumbed sphere.
   have hx₂ : ContDiff ℝ 2 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hHs hx
-  have hw₂ : ∀ᶠ R in atTop, ContDiffOn ℝ 2 (preglueComposition q x u u' R)
-      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} := by
-    filter_upwards [eventually_ge_atTop 1] with R hR
-    rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
-    exact contDiffOn_preglueComposition hq hx₂ hxp hu hu' hR
+  have hw₂ := eventually_contDiffOn_preglueComposition hq hrq hr hx₂ hxp hu hu'
   exact ω.exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_of_forall
     (w := fun R ↦ preglueComposition q x u u' R)
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
