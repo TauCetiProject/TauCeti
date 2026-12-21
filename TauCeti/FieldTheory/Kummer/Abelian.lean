@@ -30,8 +30,8 @@ is abelian of exponent dividing `n` over `F` is a Kummer field `F(B^{1/n})` for 
 
 * `TauCeti.span_pow_eq_algebraMap_eq_top`: `M` is the `F`-linear span of the `x` with `xⁿ ∈ F`.
 * `TauCeti.adjoin_pow_eq_algebraMap_eq_top`: `M` is generated over `F` by the `x` with `xⁿ ∈ F`.
-* `TauCeti.exists_eq_kummerField_iff`: an intermediate field `L` of `E/F` is a Kummer field
-  `F(B^{1/n})`, with `F^{×n} ⊆ B`, exactly when `L/F` is abelian of exponent dividing `n`.
+* `IntermediateField.exists_eq_kummerField_iff`: an intermediate field `L` of `E/F` is a Kummer
+  field `F(B^{1/n})`, with `F^{×n} ⊆ B`, exactly when `L/F` is abelian of exponent dividing `n`.
 
 ## Implementation notes
 
@@ -155,8 +155,8 @@ contains a primitive `n`-th root of unity, an intermediate field `L` of any exte
 finite or not, is a Kummer field `F(B^{1/n})` for a subgroup `F^{×n} ⊆ B ⊆ F^×` exactly when
 `L/F` is abelian Galois and its Galois group has exponent dividing `n` (Lang, *Algebra*,
 Chapter VI, Theorem 8.2). -/
-theorem exists_eq_kummerField_iff [NeZero n] {E : Type*} [Field E] [Algebra F E]
-    (L : IntermediateField F E) :
+theorem _root_.IntermediateField.exists_eq_kummerField_iff [NeZero n] {E : Type*} [Field E]
+    [Algebra F E] (L : IntermediateField F E) :
     (∃ B : Subgroup Fˣ, (powMonoidHom n : Fˣ →* Fˣ).range ≤ B ∧ L = kummerField E n B) ↔
       IsAbelianGalois F L ∧ Monoid.exponent Gal(L/F) ∣ n := by
   refine ⟨fun ⟨B, _, hL⟩ ↦ hL ▸ ⟨inferInstance, exponent_algEquiv_kummerField_dvd⟩,
