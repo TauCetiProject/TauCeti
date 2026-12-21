@@ -497,7 +497,7 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L] (A : ValuationSubring L
 algebraic field extension and the valuation subring `A` of `L` is a discrete valuation ring, then
 so is its restriction `A ∩ K`. Algebraicity is needed: the restriction of the `t`-adic valuation
 ring of `K(t)` to `K` is all of `K`. -/
-theorem isDiscreteValuationRing_comap_algebraMap [Algebra.IsAlgebraic K L]
+instance isDiscreteValuationRing_comap_algebraMap [Algebra.IsAlgebraic K L]
     [IsDiscreteValuationRing A] : IsDiscreteValuationRing (A.comap (algebraMap K L)) := by
   have : (A.valuation.comap (algebraMap K L)).IsNontrivial :=
     Valuation.isNontrivial_comap_algebraMap A.valuation

@@ -87,7 +87,7 @@ variable (K) in
 theorem IsPrimeDivisor.comap_algebraMap [Algebra.IsAlgebraic K L] (h : A.IsPrimeDivisor) :
     (A.comap (algebraMap K L)).IsPrimeDivisor :=
   have := h.isDiscreteValuationRing
-  ⟨isDiscreteValuationRing_comap_algebraMap A,
+  ⟨inferInstance,
     kroneckerDimension_residueField_comap_add_one_eq_iff.2
       h.kroneckerDimension_residueField_add_one⟩
 
