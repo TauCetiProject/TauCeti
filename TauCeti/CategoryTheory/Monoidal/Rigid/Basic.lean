@@ -31,6 +31,9 @@ tensor product pairings: in string diagrams, the loop of `f` sits inside the loo
 * `TauCeti.ExactPairing.coevaluation_whiskerLeft_tensorHom_evaluation` and
   `TauCeti.ExactPairing.coevaluation_tensorHom_whiskerRight_evaluation`: closing up `f ⊗ₘ g`
   with the tensor product pairings nests the loop of one factor inside the loop of the other;
+* `Quiver.Hom.coevaluation_evaluation_tensorHom` and
+  `Quiver.Hom.evaluation_coevaluation_tensorHom`: the zigzag identities with morphisms inserted on
+  the outer factors;
 * `TauCeti.tensorLeftAdjunction_unit_app` and `TauCeti.tensorLeftAdjunction_counit_app`: the unit
   and counit of the adjunction associated to an exact pairing;
 * `TauCeti.isRightAdjoint_tensorLeft`, `TauCeti.isLeftAdjoint_tensorLeft`,
@@ -41,8 +44,8 @@ tensor product pairings: in string diagrams, the loop of `f` sits inside the loo
 * `TauCeti.whiskerLeft_zero_of_hasLeftDual`, `TauCeti.whiskerLeft_zero_of_hasRightDual`,
   `TauCeti.zero_whiskerRight_of_hasRightDual`, and `TauCeti.zero_whiskerRight_of_hasLeftDual`:
   whiskering on either side by an object with a left or right dual preserves zero morphisms;
-* `TauCeti.coevaluation_ne_zero`: the coevaluation `η_ X Y` of an exact pairing is nonzero when `X`
-  is not a zero object;
+* `TauCeti.coevaluation_ne_zero` and `TauCeti.evaluation_ne_zero`: the coevaluation `η_ X Y` and
+  the evaluation `ε_ X Y` of an exact pairing are nonzero when `X` is not a zero object;
 * `TauCeti.coevaluation_eq_zero_of_isZero_left` and `TauCeti.evaluation_eq_zero_of_isZero_right`:
   the coevaluation (resp. evaluation) of an exact pairing vanishes when its left (resp. right)
   object is a zero object;
@@ -179,6 +182,32 @@ theorem coevaluation_tensorHom_whiskerRight_evaluation {A B X X' Y Y' : C}
 
 end ExactPairing
 
+section Naturality
+
+/-- The first zigzag identity of an exact pairing, with morphisms `c` and `b` inserted on the outer
+factors. -/
+theorem _root_.Quiver.Hom.coevaluation_evaluation_tensorHom {Z X Y W : C} [ExactPairing X Y]
+    (c : Z ⟶ Y) (b : Y ⟶ W) :
+    Z ◁ η_ X Y ≫ (α_ Z X Y).inv ≫ ((c ⊗ₘ 𝟙 X) ⊗ₘ b) ≫ ε_ X Y ▷ W =
+      (ρ_ Z).hom ≫ c ≫ b ≫ (λ_ W).inv := by
+  rw [tensorHom_id, tensorHom_def, Category.assoc, whisker_exchange,
+    ← associator_inv_naturality_left_assoc, whisker_exchange_assoc,
+    ExactPairing.coevaluation_evaluation_assoc, rightUnitor_naturality_assoc,
+    leftUnitor_inv_naturality]
+
+/-- The second zigzag identity of an exact pairing, with morphisms `d` and `a` inserted on the
+outer factors. -/
+theorem _root_.Quiver.Hom.evaluation_coevaluation_tensorHom {Z X Y W : C} [ExactPairing X Y]
+    (a : X ⟶ W) (d : Z ⟶ X) :
+    η_ X Y ▷ Z ≫ (α_ X Y Z).hom ≫ (a ⊗ₘ (𝟙 Y ⊗ₘ d)) ≫ W ◁ ε_ X Y =
+      (λ_ Z).hom ≫ d ≫ a ≫ (ρ_ W).inv := by
+  rw [id_tensorHom, tensorHom_def', Category.assoc, ← whisker_exchange,
+    ← associator_naturality_right_assoc, ← whisker_exchange_assoc,
+    ExactPairing.evaluation_coevaluation_assoc, leftUnitor_naturality_assoc,
+    rightUnitor_inv_naturality]
+
+end Naturality
+
 section Adjunction
 
 variable (D Y : C) [ExactPairing D Y]
@@ -263,7 +292,15 @@ theorem coevaluation_ne_zero {X Y : C} [ExactPairing X Y] (hX : ¬IsZero X) : η
   have hz := ExactPairing.evaluation_coevaluation X Y
   let : HasRightDual X := ⟨Y⟩
   rw [h, zero_whiskerRight_of_hasRightDual, zero_comp] at hz
-  exact hX ((IsZero.iff_id_eq_zero X).2 (by simpa using (λ_ X).inv ≫= hz.symm =≫ (ρ_ X).hom))
+  exact hX ((IsZero.of_mono_eq_zero _ hz.symm).of_iso (λ_ X).symm)
+
+/-- The evaluation of an exact pairing of `X` with `Y` is nonzero when `X` is nonzero. -/
+theorem evaluation_ne_zero {X Y : C} [ExactPairing X Y] (hX : ¬IsZero X) : ε_ X Y ≠ 0 := by
+  intro h
+  have hz := ExactPairing.evaluation_coevaluation X Y
+  let : HasRightDual X := ⟨Y⟩
+  rw [h, whiskerLeft_zero_of_hasRightDual, comp_zero, comp_zero] at hz
+  exact hX ((IsZero.of_mono_eq_zero _ hz.symm).of_iso (λ_ X).symm)
 
 /-- The coevaluation of an exact pairing of a zero object `X` with `Y` is zero. -/
 theorem coevaluation_eq_zero_of_isZero_left {X Y : C} [ExactPairing X Y] (hX : IsZero X) :
@@ -286,7 +323,7 @@ theorem isZero_right_of_isZero_left {X Y : C} [ExactPairing X Y] (hX : IsZero X)
   let : HasLeftDual Y := ⟨X⟩
   have hz := ExactPairing.coevaluation_evaluation X Y
   rw [coevaluation_eq_zero_of_isZero_left hX, whiskerLeft_zero_of_hasLeftDual, zero_comp] at hz
-  exact (IsZero.iff_id_eq_zero Y).2 (by simpa using (ρ_ Y).inv ≫= hz.symm =≫ (λ_ Y).hom)
+  exact (IsZero.of_mono_eq_zero _ hz.symm).of_iso (ρ_ Y).symm
 
 /-- The left dual of a zero object is a zero object. -/
 theorem isZero_left_of_isZero_right {X Y : C} [ExactPairing X Y] (hY : IsZero Y) : IsZero X := by
@@ -296,7 +333,7 @@ theorem isZero_left_of_isZero_right {X Y : C} [ExactPairing X Y] (hY : IsZero Y)
   have hz := ExactPairing.evaluation_coevaluation X Y
   rw [evaluation_eq_zero_of_isZero_right hY, whiskerLeft_zero_of_hasRightDual, comp_zero,
     comp_zero] at hz
-  exact (IsZero.iff_id_eq_zero X).2 (by simpa using (λ_ X).inv ≫= hz.symm =≫ (ρ_ X).hom)
+  exact (IsZero.of_mono_eq_zero _ hz.symm).of_iso (λ_ X).symm
 
 end Zero
 

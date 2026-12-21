@@ -446,7 +446,7 @@ theorem integral_inner_fderiv_add_I_mul_fderiv_conj_eq_zero (Ω : Opens ℂ) (φ
     ⟨hasWeakFDerivOn_iff.2 fun v => hasWeakLineDerivOn_const M, memLpLoc_const M, memLpLoc_zero,
       memLpLoc_zero⟩
   have hD : crReflectedAdjointDeriv (0 : ℂ → ℂ →L[ℝ] ℂ →L[ℝ] ℂ) = fderiv ℝ fun _ : ℂ => M := by
-    simp
+    rw [crReflectedAdjointDeriv_zero]; exact (fderiv_const M).symm
   have key := (hc.forall_integral_inner_eq_zero_iff (q := 2)
     (by simp [ENNReal.inv_two_add_inv_two]) (Ω' := Ω') (fun z => by simp [Ω'])
     (η := fun z => conj z) continuous_conj.continuousOn.memLpLoc).2 (by

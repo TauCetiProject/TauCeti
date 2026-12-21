@@ -128,15 +128,6 @@ theorem exists_seminorm_le_of_forall_abs_node_le (σ : ℝ) (k m : ℕ) :
         rw [← ENNReal.ofReal_mul (by positivity)]
         ring_nf
 
-/-- On a cell with `h_K ≤ σ ρ_K`, the open cell has chunkiness at most `2σ` with respect to the
-inscribed ball, of radius `ρ_K / 2`. -/
-private theorem diam_cellOpen_le {K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d} {σ : ℝ}
-    (hK : K.cellDiam ≤ σ * K.cellInball) :
-    diam (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))) ≤ 2 * σ * K.inradius := by
-  rw [K.diam_cellOpen (K.affineSpan_eq_top finrank_euclideanSpace_fin), mul_comm 2 σ, mul_assoc,
-    ← Simplex.cellInball_def]
-  exact hK
-
 /-- **Uniform pointwise bound on the closed cell** for continuous representatives. Let
 `1 ≤ p ≤ ∞` and `d < r p`, or `p = 1` and `d ≤ r`. For every real `σ` there is `C ≥ 0` such that
 for every `d`-simplex `K` of `ℝᵈ` with `h_K ≤ σ ρ_K` and every `w ∈ W^{r,p}(int K)` represented
@@ -155,11 +146,12 @@ theorem exists_abs_le_sum_seminorm_of_mem_closedInterior (σ : ℝ) (r : ℕ)
     (by simpa only [Fintype.card_fin] using hsob)
   refine ⟨C, hC₀, fun K hK w g hg hw x hx ↦ ?_⟩
   have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
-  rw [← K.closure_cellOpen hspan] at hx hg
-  have h := hC K.cellOpen K.incenter K.inradius K.isBounded_cellOpen K.inradius_pos
+  rw [← K.closure_cellOpen (K.cellOpen_nonempty hspan)] at hx hg
+  have h := hC K.cellOpen K.incenter K.inradius
+    (by simpa only [K.coe_cellOpen] using K.isBounded_interior_closedInterior) K.inradius_pos
     (fun z hz ↦ K.convex_cellOpen.starConvex (K.ball_subset_cellOpen hspan hz))
-    (diam_cellOpen_le hK) w hg hw x hx
-  rwa [K.diam_cellOpen hspan, Fintype.card_fin] at h
+    (K.diam_cellOpen_le_two_mul_inradius hK) w hg hw x hx
+  rwa [K.diam_cellOpen (K.cellOpen_nonempty hspan), Fintype.card_fin] at h
 
 /-- **The Bramble–Hilbert lemma on shape-regular cells**, for every order up to the top one. Let
 `1 ≤ p ≤ ∞`. For every real `σ` and every `s` there is `C ≥ 0` such that for every `d`-simplex
@@ -177,10 +169,11 @@ theorem exists_bramble_hilbert_of_cellDiam_le (σ : ℝ) (s : ℕ) :
   obtain ⟨C, hC₀, hC⟩ := Wkp.exists_bramble_hilbert (μ := volume) (p := p) (ι := Fin d) s (2 * σ)
   refine ⟨C, hC₀, fun K hK u ↦ ?_⟩
   have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
-  rw [← K.diam_cellOpen hspan]
-  exact hC K.cellOpen K.incenter K.inradius K.isBounded_cellOpen K.inradius_pos
+  rw [← K.diam_cellOpen (K.cellOpen_nonempty hspan)]
+  exact hC K.cellOpen K.incenter K.inradius
+    (by simpa only [K.coe_cellOpen] using K.isBounded_interior_closedInterior) K.inradius_pos
     (fun z hz ↦ K.convex_cellOpen.starConvex (K.ball_subset_cellOpen hspan hz))
-    (diam_cellOpen_le hK) u
+    (K.diam_cellOpen_le_two_mul_inradius hK) u
 
 /-- Summing the diameter-weighted bounds `h ^ (j - a) c_j` with `c_j ≤ C h ^ (s + 1 - j) t` over
 `j ≤ s + 1` gives `(s + 2) C h ^ (s + 1 - a) t`. -/
@@ -227,7 +220,8 @@ theorem exists_lagrangeInterpolation_error_le (σ : ℝ) {k r m : ℕ} (hk : 1 �
   obtain ⟨C₃, hC₃, hC₃K⟩ := exists_seminorm_le_of_forall_abs_node_le (d := d) (p := p) σ k m
   refine ⟨C₁ + C₃ * (C₂ * ((s + 2) * C₁)), by positivity, fun K hK u f q hf hu hq ↦ ?_⟩
   obtain ⟨hqk, hqn⟩ := K.isLagrangeInterpolant_iff.1 hq
-  have hb := K.isBounded_cellOpen
+  have hb : Bornology.IsBounded (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))) := by
+    simpa only [K.coe_cellOpen] using K.isBounded_interior_closedInterior
   have hh : 0 < K.cellDiam := K.cellDiam_pos
   set h := K.cellDiam
   set t := Wkp.seminorm (s + 1) (s + 1) le_rfl u

@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.TensorProduct.Hom
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 public import TauCeti.RepresentationTheory.PermutationModule
@@ -138,7 +139,7 @@ section RepresentationBaseChange
 
 open TensorProduct
 
-universe u v w x
+universe u v w x y
 
 namespace Representation
 
@@ -210,6 +211,38 @@ theorem baseChangeSelfEquiv_symm_apply (ρ : Representation R G V) (v : V) :
   _root_.TensorProduct.lid_symm_apply v
 
 end BaseChange
+
+section BaseChangeProd
+
+variable {R : Type u} {A : Type v} [CommSemiring R] [Semiring A] [Algebra R A]
+variable {W : Type x} [AddCommMonoid W] [Module R W] {X : Type y} [AddCommMonoid X] [Module R X]
+
+/-- The base change of a product representation is the product of the base changes, as
+representations: the underlying linear equivalence is `TensorProduct.prodRight`. -/
+noncomputable def baseChangeProdEquiv
+    (ρ : Representation R G W) (σ : Representation R G X) :
+    Representation.Equiv ((ρ.prod σ).baseChange A)
+      ((ρ.baseChange A).prod (σ.baseChange A)) where
+  toLinearEquiv := TensorProduct.prodRight R A A W X
+  isIntertwining' g := by
+    refine LinearMap.ext fun z ↦ ?_
+    induction z using TensorProduct.inductionOn with
+    | tmul a w =>
+      simp [TensorProduct.prodRight_tmul, Representation.baseChange_apply,
+        LinearMap.baseChange_tmul]
+    | add x y hx hy =>
+      simp only [map_add]
+      rw [hx, hy]
+
+/-- The base change of a product representation sends a pure tensor `a ⊗ (w, x)` to the pair
+of pure tensors `(a ⊗ w, a ⊗ x)`. -/
+@[simp]
+theorem baseChangeProdEquiv_tmul (ρ : Representation R G W) (σ : Representation R G X)
+    (a : A) (w : W) (x : X) :
+    baseChangeProdEquiv ρ σ (a ⊗ₜ[R] (w, x)) = (a ⊗ₜ[R] w, a ⊗ₜ[R] x) :=
+  TensorProduct.prodRight_tmul R A A W X a (w, x)
+
+end BaseChangeProd
 
 section AsAlgebraHom
 
@@ -426,7 +459,7 @@ theorem exists_common_fixed_vector_of_baseChange
   let e := TensorProduct.equivFinsuppOfBasisLeft b (N := V)
   have he : e w ≠ 0 := fun h ↦ hw (e.map_eq_zero_iff.mp h)
   obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp he
-  simp only [Finsupp.coe_zero, Pi.zero_apply] at hi
+  simp only [FunLike.coe_zero, Pi.zero_apply] at hi
   exact ⟨e w i, hi, equivFinsuppOfBasisLeft_apply_fixed_of_baseChange b ρ hfixed i⟩
 
 end
@@ -534,6 +567,13 @@ theorem toLinearMap_baseChange
     (f.baseChange A).toLinearMap = f.toLinearMap.baseChange A :=
   (rfl)
 
+/-- A base-changed intertwining map has the same underlying function as the base change of the
+underlying linear map. Not `@[simp]`: it would rewrite the left-hand side of
+`Representation.IntertwiningMap.baseChange_tmul`. -/
+theorem coe_baseChange (f : IntertwiningMap ρ σ) (A : Type*) [Semiring A] [Algebra R A] :
+    ⇑(f.baseChange A) = f.toLinearMap.baseChange A :=
+  (rfl)
+
 /-- The `A[G]`-linear map attached to a base-changed intertwining map `f` is `A ⊗ f` on the
 underlying types: `Representation.IntertwiningMap.equivLinearMapAsModule` keeps the
 underlying function (`Representation.IntertwiningMap.equivLinearMapAsModule_apply`). -/
@@ -575,20 +615,8 @@ theorem baseChange_bijective_of_comp_eq_smul
     {r s : R} (hgf : ∀ v, g (f v) = r • v) (hfg : ∀ w, f (g w) = s • w)
     (A : Type*) [Semiring A] [Algebra R A] (hr : IsUnit (algebraMap R A r))
     (hs : IsUnit (algebraMap R A s)) :
-    Function.Bijective (f.baseChange A) := by
-  have hgfA (x : A ⊗[R] V) :
-      g.baseChange A (f.baseChange A x) = algebraMap R A r • x := by
-    simpa only [IsScalarTower.algebraMap_smul] using
-      baseChange_apply_baseChange_apply_of_comp_eq_smul hgf A x
-  have hfgA (y : A ⊗[R] W) :
-      f.baseChange A (g.baseChange A y) = algebraMap R A s • y := by
-    simpa only [IsScalarTower.algebraMap_smul] using
-      baseChange_apply_baseChange_apply_of_comp_eq_smul hfg A y
-  refine ⟨fun x y hxy ↦ hr.smul_left_cancel.mp ?_,
-    fun y ↦ ⟨g.baseChange A (hs.unit⁻¹ • y), ?_⟩⟩
-  · rw [← hgfA, ← hgfA, hxy]
-  · rw [hfgA]
-    exact smul_inv_smul hs.unit y
+    Function.Bijective (f.baseChange A) :=
+  LinearMap.baseChange_bijective_of_comp_eq_smul (LinearMap.ext hgf) (LinearMap.ext hfg) A hr hs
 
 end Representation.IntertwiningMap
 
@@ -935,7 +963,7 @@ theorem coeff_baseChangeOfMulActionEquiv_one_tmul (v : MonoidAlgebra R X) (x : X
   induction v using MonoidAlgebra.induction_linear with
   | zero => simp
   | add v w hv hw =>
-    simp only [TensorProduct.tmul_add, map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply, hv,
+    simp only [TensorProduct.tmul_add, map_add, MonoidAlgebra.coeff_add, add_apply, hv,
       hw]
   | single y r =>
     rw [baseChangeOfMulActionEquiv_tmul_single, MonoidAlgebra.coeff_single,

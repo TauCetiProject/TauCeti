@@ -102,6 +102,11 @@ theorem inner_compression_apply (x y : F) :
     ⟪x, A.compression X y⟫_𝕜 = ⟪X x, A (X y)⟫_𝕜 :=
   adjoint_inner_right X x (A (X y))
 
+/-- The left-oriented matrix coefficients of a compression. -/
+theorem compression_apply_inner (x y : F) :
+    ⟪A.compression X x, y⟫_𝕜 = ⟪A (X x), X y⟫_𝕜 := by
+  rw [← inner_conj_symm, A.inner_compression_apply X, inner_conj_symm]
+
 @[simp]
 theorem compression_id : A.compression (ContinuousLinearMap.id 𝕜 E) = A := by
   ext x
@@ -130,6 +135,11 @@ theorem compression_comp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace �
 @[simp]
 theorem adjoint_compression : adjoint (A.compression X) = (adjoint A).compression X := by
   simp only [compression_def, adjoint_comp, adjoint_adjoint, comp_assoc]
+
+/-- The star of the compression is the compression of the star. -/
+@[simp]
+theorem star_compression : star (A.compression X) = (star A).compression X := by
+  simp only [star_eq_adjoint, adjoint_compression]
 
 /-- The compression of a symmetric operator is symmetric. -/
 theorem isSymmetric_compression {A : E →L[𝕜] E} (hA : (A : E →ₗ[𝕜] E).IsSymmetric) :

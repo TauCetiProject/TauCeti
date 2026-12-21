@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Character
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.LinearAlgebra.Unimodular
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -22,6 +23,9 @@ rings; checking only field-valued points would lose the infinitesimal fiber rela
 The construction uses `HopfIdeal.exists_finite_subcomodule_exteriorPower_line_stabilizer`,
 `Comodule.pointsAction`, and scalar-extended dual evaluation. It supplies the algebraic
 fiber relation used to compare a projective orbit with a homogeneous quotient.
+
+Over a field the same criterion applies to the stabilizer of any unimodular line `k ∙ m`
+(`Comodule.coset_stabilizerHopfIdeal_span_singleton_eq_iff_exists_units_matrixCoefficient`).
 
 ## References
 
@@ -54,9 +58,8 @@ theorem span_pointsAction_eq_iff_exists_units_matrixCoefficient
   have heval (a : WithConv (H →ₐ[R] A)) (φ : Module.Dual R M) :
       Module.Dual.baseChange A φ (pointsAction M a (1 ⊗ₜ[R] m)) =
         a.ofConv (matrixCoefficient (C := H) φ m) := by
-    rw [← TauCeti.Module.Dual.baseChangeEvaluation_one_tmul,
-      ← LinearEquiv.coe_toLinearMap, pointsAction_toLinearMap]
-    simpa only [one_mul] using baseChangeEvaluation_endOfPoint_tmul a.ofConv 1 1 φ m
+    rw [← LinearEquiv.coe_toLinearMap, pointsAction_toLinearMap]
+    exact baseChange_endOfPoint_one_tmul a.ofConv φ m
   rw [hgm.span_singleton_eq_iff]
   constructor
   · rintro ⟨c, hc⟩
@@ -141,3 +144,29 @@ theorem exists_finite_subcomodule_exteriorPower_coset_matrixCoefficient
     (fun a ↦ by simpa only [hspan] using hstab A a) g h
 
 end TauCeti.HopfIdeal
+
+namespace TauCeti.Comodule
+
+universe u v w x
+
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k}
+  {M : Type w} [AddCommGroup M] [Module k M] [Comodule k H M]
+
+/-- **Matrix coefficients of `m` detect the cosets of the stabilizer of `k ∙ m`.** Two
+algebra-valued points lie in the same left coset of the stabilizer of the line `k ∙ m` exactly
+when the matrix coefficients of the unimodular vector `m` at them differ by one common unit. The
+value algebra may be nonreduced. -/
+theorem coset_stabilizerHopfIdeal_span_singleton_eq_iff_exists_units_matrixCoefficient (m : M)
+    (hm : Module.IsUnimodular k m) (A : CommAlgCat.{x} k)
+    (g h : HopfAlgebra.points (R := k) (H := H) A) :
+    (QuotientGroup.mk g : HopfAlgebra.points (R := k) (H := H) A ⧸
+        CommHopfAlgCat.quotientPointsSubgroup H ((k ∙ m).stabilizerHopfIdeal H) A) =
+          QuotientGroup.mk h ↔
+      ∃ c : Aˣ, ∀ φ : Module.Dual k M,
+        h.ofConv (matrixCoefficient (C := H) φ m) =
+          c * g.ofConv (matrixCoefficient (C := H) φ m) := by
+  refine HopfIdeal.coset_eq_iff_exists_units_matrixCoefficient _ m hm A (fun a ↦ ?_) g h
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, ← Submodule.stabilizerHopfIdeal_le_ker_iff]
+  exact ⟨fun ha x hx ↦ ha x hx, fun ha x hx ↦ ha hx⟩
+
+end TauCeti.Comodule

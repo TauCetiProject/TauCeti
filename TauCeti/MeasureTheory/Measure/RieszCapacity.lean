@@ -9,8 +9,12 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.RegularityCompacts
 public import Mathlib.Probability.ConditionalProbability
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.MeasureTheory.OuterMeasure.Basic
 
 /-!
 # Riesz capacity
@@ -34,6 +38,7 @@ sets.
 
 * `TauCeti.capacity_ne_zero_iff`: `capacity s A ≠ 0` exactly when some probability measure
   carried by `A` has finite `s`-energy.
+* `TauCeti.energy_map`: the energy of a pushforward measure, as an integral against the measure.
 * `TauCeti.capacity_mono`: capacity is monotone in the set.
 * `TauCeti.capacity_zero_left`: a nonempty set has `0`-capacity `1`, when singletons are
   measurable.
@@ -94,6 +99,16 @@ theorem energy_mono {μ ν : Measure X} (h : μ ≤ ν) (s : ℝ) : energy s μ 
 @[simp]
 theorem energy_zero_left (μ : Measure X) : energy 0 μ = μ univ ^ 2 := by
   simp [energy, pow_two]
+
+/-- The `s`-energy of the pushforward of an s-finite measure `μ` along a measurable map `f`, as
+an integral against `μ`. -/
+theorem energy_map [OpensMeasurableSpace X] [SecondCountableTopology X] {Z : Type*}
+    [MeasurableSpace Z] {f : Z → X} (hf : Measurable f) (μ : Measure Z) [SFinite μ] (s : ℝ) :
+    energy s (μ.map f) = ∫⁻ x, ∫⁻ y, edist (f x) (f y) ^ (-s) ∂μ ∂μ := by
+  have hk : Measurable fun p : X × X ↦ edist p.1 p.2 ^ (-s) := measurable_edist.pow_const _
+  rw [energy_def, lintegral_map hk.lintegral_prod_right' hf]
+  congr 1 with x
+  exact lintegral_map (hk.comp measurable_prodMk_left) hf
 
 /-- The **Riesz `s`-capacity** of a set `A`: the supremum, over the probability measures `μ` with
 `μ Aᶜ = 0`, of the inverse `s`-energy `(energy s μ)⁻¹`. Measures of infinite energy contribute
@@ -163,11 +178,7 @@ atom, hence infinite `s`-energy. -/
 theorem capacity_eq_zero_of_countable [MeasurableSingletonClass X] (hs : 0 < s)
     (hA : A.Countable) : capacity s A = 0 := by
   refine capacity_eq_zero_iff.2 fun μ _ hμ ↦ ?_
-  obtain ⟨a, -, ha⟩ : ∃ a ∈ A, μ {a} ≠ 0 := by
-    by_contra! h
-    have hA0 : μ A = 0 := by
-      rw [← biUnion_of_singleton A]
-      exact (measure_biUnion_null_iff hA).2 h
+  obtain ⟨a, -, ha⟩ := exists_mem_measure_singleton_ne_zero (μ := μ) hA fun hA0 ↦ by
     simpa [hA0, hμ] using measure_univ_le_add_compl (μ := μ) A
   exact energy_eq_top_of_measure_singleton_ne_zero hs ha
 

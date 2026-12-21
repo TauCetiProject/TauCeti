@@ -124,8 +124,8 @@ theorem basisTw_repr_sum_subtype (S : Set W) [Fintype S] (a : R) (w : W)
   classical
   have hrepr (z : W) : (basisTw q cs).repr (Tw q cs z) w = if z = w then 1 else 0 := by
     rw [← coe_basisTw, Module.Basis.repr_self_apply]
-  simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
-    Finsupp.smul_apply, hrepr, smul_eq_mul]
+  simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply,
+    smul_apply, hrepr, smul_eq_mul]
   by_cases hw : w ∈ S
   · rw [ite_eq_left hw, Finset.sum_eq_single (⟨w, hw⟩ : S)]
     · simp

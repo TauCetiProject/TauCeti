@@ -44,6 +44,9 @@ elements of `M`, on which such structure is defined. The image is represented in
 * `LinearMap.homology`: for square-zero `d`, the kernel of `d` modulo its image.
 * `LinearMap.homologyπ`: the class of an element of the kernel.
 * `LinearMap.homologyEquivOfEqZero`: the homology of the zero endomorphism is the whole module.
+* `LinearMap.homologyEquivOfExact`: the isomorphism from the homology to `N` induced by a linear
+  map `φ : M → N` whose zeros among the cycles are exactly the boundaries and which is onto from
+  the cycles.
 * `LinearMap.finrank_homology_add_two_mul_finrank_range`: over a division ring, the homology of a
   square-zero endomorphism of a finite-dimensional space has dimension `dim V - 2 dim (im d)`.
 * `LinearMap.finrank_homology_add_two_mul_finrank_range_of_conj`: the same count when `d` is
@@ -53,6 +56,8 @@ elements of `M`, on which such structure is defined. The image is represented in
   `d` is `d.homology hd`.
 * `LinearMap.homologyMap`: the map on homology induced by a semilinear chain map
   `f` across coefficient rings with `f ∘ d = e ∘ f`.
+* `LinearMap.homologyMap_bijective_of_bijective`: a bijective chain map induces a bijection on
+  homology.
 * `LinearMap.homologyEquivOfHomotopy`: the isomorphism of homologies induced by a chain homotopy
   equivalence.
 * `LinearEquiv.homologyEquiv`: the equivalence of homologies induced by a semilinear equivalence `f`
@@ -185,6 +190,38 @@ noncomputable def homologyEquivOfEqZero (hd : d ∘ₗ d = 0) (h : d = 0) : d.ho
 theorem homologyEquivOfEqZero_mk (hd : d ∘ₗ d = 0) (h : d = 0) (z : ker d) :
     d.homologyEquivOfEqZero hd h (Submodule.Quotient.mk z) = z := by
   simp [homologyEquivOfEqZero, Submodule.quotEquivOfEqBot_apply_mk, LinearEquiv.ofTop_apply]
+
+/-- The boundaries of `d` are the cycles killed by `φ`, when `φ` kills the boundaries and every
+cycle killed by `φ` is a boundary. -/
+private theorem boundariesInKer_eq_ker_comp_subtype {N : Type*} [AddCommGroup N] [Module S N]
+    (φ : M →ₗ[S] N) (hφd : ∀ m, φ (d m) = 0) (hexact : ∀ z, d z = 0 → φ z = 0 → ∃ m, d m = z) :
+    d.boundariesInKer = ker (φ ∘ₗ (ker d).subtype) := by
+  ext z
+  rw [mem_boundariesInKer, mem_ker, comp_apply, Submodule.subtype_apply]
+  exact ⟨fun ⟨m, hm⟩ => hm ▸ hφd m, fun h => hexact z (mem_ker.mp z.property) h⟩
+
+/-- **The homology computed by a class map.** A linear map `φ : M → N` that kills the boundaries
+of a square-zero endomorphism `d`, whose zeros among the cycles are exactly the boundaries, and
+which is onto from the cycles, induces an isomorphism from the homology of `d` to `N`. The
+hypotheses are stated elementwise, so that they can be checked on a concrete complex without
+naming its submodules of cycles and boundaries. -/
+noncomputable def homologyEquivOfExact (hd : d ∘ₗ d = 0) {N : Type*} [AddCommGroup N]
+    [Module S N] (φ : M →ₗ[S] N) (hφd : ∀ m, φ (d m) = 0)
+    (hexact : ∀ z, d z = 0 → φ z = 0 → ∃ m, d m = z) (hsurj : ∀ n, ∃ z, d z = 0 ∧ φ z = n) :
+    d.homology hd ≃ₗ[S] N :=
+  (Submodule.quotEquivOfEq _ _ (boundariesInKer_eq_ker_comp_subtype d φ hφd hexact)).trans
+    ((φ ∘ₗ (ker d).subtype).quotKerEquivOfSurjective fun n => by
+      obtain ⟨z, hz, rfl⟩ := hsurj n
+      exact ⟨⟨z, hz⟩, rfl⟩)
+
+/-- `homologyEquivOfExact` sends the class of a cycle `z` to `φ z`. -/
+@[simp]
+theorem homologyEquivOfExact_mk (hd : d ∘ₗ d = 0) {N : Type*} [AddCommGroup N] [Module S N]
+    (φ : M →ₗ[S] N) (hφd : ∀ m, φ (d m) = 0) (hexact : ∀ z, d z = 0 → φ z = 0 → ∃ m, d m = z)
+    (hsurj : ∀ n, ∃ z, d z = 0 ∧ φ z = n) (z : ker d) :
+    d.homologyEquivOfExact hd φ hφd hexact hsurj (Submodule.Quotient.mk z) = φ z := by
+  rw [homologyEquivOfExact, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
+  exact LinearMap.quotKerEquivOfSurjective_apply_mk _ _ z
 
 /-- **The rank of the homology of a square-zero endomorphism.** Over a division ring, a square-zero
 endomorphism `d` of a finite-dimensional space `V` has homology of dimension
@@ -328,6 +365,18 @@ theorem homologyMap_injective_iff (f : M →ₛₗ[σ] N) (hd : d ∘ₗ d = 0) 
   · obtain ⟨m, rfl⟩ := d.homologyπ_surjective hd c
     simp only [mem_ker, homologyπ_apply, homologyMap_mk, Submodule.Quotient.mk_eq_zero] at hc ⊢
     exact h m m.property hc
+
+/-- **A bijective chain map induces a bijection on homology.** -/
+theorem homologyMap_bijective_of_bijective (f : M →ₛₗ[σ] N) (hd : d ∘ₗ d = 0)
+    (he : e ∘ₗ e = 0) (hf : f ∘ₛₗ d = e ∘ₛₗ f) (hb : Function.Bijective f) :
+    Function.Bijective (homologyMap f hd he hf) := by
+  have hfd (m : M) : f (d m) = e (f m) := congr($hf m)
+  refine ⟨(homologyMap_injective_iff f hd he hf).mpr fun m _ ⟨n, hn⟩ ↦ ?_,
+    (homologyMap_surjective_iff f hd he hf).mpr fun n hn ↦ ?_⟩
+  · obtain ⟨n, rfl⟩ := hb.2 n
+    exact ⟨n, hb.1 (by rw [hfd, hn])⟩
+  · obtain ⟨m, rfl⟩ := hb.2 n
+    exact ⟨m, hb.1 (by rw [hfd, mem_ker.mp hn, map_zero]), by simp⟩
 
 variable (d) in
 /-- The identity chain map induces the identity map on homology. -/
@@ -866,16 +915,21 @@ variable {S T M M' : Type*} [Ring S] [Ring T]
   {σ : S →+* T} {σ' : T →+* S} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
   {d : M →ₗ[S] M} {e : M' →ₗ[T] M'}
 
+/-- A semilinear equivalence `f` intertwines `d` with `e` exactly when its inverse intertwines `e`
+with `d`. -/
+@[simp]
+theorem symm_comp_eq_comp_symm_iff (f : M ≃ₛₗ[σ] M') :
+    f.symm.toLinearMap ∘ₛₗ e = d ∘ₛₗ f.symm.toLinearMap ↔
+      f.toLinearMap ∘ₛₗ d = e ∘ₛₗ f.toLinearMap := by
+  rw [LinearEquiv.toLinearMap_symm_comp_eq, ← LinearMap.comp_assoc,
+    LinearEquiv.eq_comp_toLinearMap_symm, eq_comm]
+
 /-- A semilinear equivalence `f` with `f ∘ d = e ∘ f` induces an equivalence of the homologies
 of the square-zero endomorphisms `d` and `e`. -/
 noncomputable def homologyEquiv (f : M ≃ₛₗ[σ] M') (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
     (hf : f.toLinearMap ∘ₛₗ d = e ∘ₛₗ f.toLinearMap) : d.homology hd ≃ₛₗ[σ] e.homology he :=
-  have hf' : f.symm.toLinearMap ∘ₛₗ e = d ∘ₛₗ f.symm.toLinearMap := by
-    ext m'
-    apply f.injective
-    simpa using (congr($hf (f.symm m'))).symm
   LinearEquiv.ofLinearMap (LinearMap.homologyMap f.toLinearMap hd he hf)
-    (LinearMap.homologyMap f.symm.toLinearMap he hd hf')
+    (LinearMap.homologyMap f.symm.toLinearMap he hd (f.symm_comp_eq_comp_symm_iff.2 hf))
     (by ext z; simp) (by ext z; simp)
 
 /-- The equivalence of homologies sends the class of a cycle `z` to the class of `f z`. -/
@@ -886,6 +940,16 @@ theorem homologyEquiv_mk (f : M ≃ₛₗ[σ] M') (hd : d ∘ₗ d = 0) (he : e 
       Submodule.Quotient.mk
         ⟨f z, LinearMap.map_mem_ker_of_comp_eq (d := d) (e := e) f.toLinearMap hf z.property⟩ :=
   LinearMap.homologyMap_mk f.toLinearMap hd he hf z
+
+/-- The inverse of the equivalence of homologies sends the class of a cycle `z` to the class of
+`f⁻¹ z`. -/
+@[simp]
+theorem homologyEquiv_symm_mk (f : M ≃ₛₗ[σ] M') (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
+    (hf : f.toLinearMap ∘ₛₗ d = e ∘ₛₗ f.toLinearMap) (z : LinearMap.ker e) :
+    (f.homologyEquiv hd he hf).symm (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk ⟨f.symm z, LinearMap.map_mem_ker_of_comp_eq (d := e) (e := d)
+        f.symm.toLinearMap (f.symm_comp_eq_comp_symm_iff.2 hf) z.property⟩ :=
+  LinearMap.homologyMap_mk f.symm.toLinearMap he hd (f.symm_comp_eq_comp_symm_iff.2 hf) z
 
 /-- As a function, the equivalence of homologies induced by `f` is the map induced by `f` on
 homology. -/

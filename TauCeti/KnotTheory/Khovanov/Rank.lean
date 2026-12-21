@@ -71,9 +71,10 @@ theorem coeff_pow_eq_finrank_circleQuantumGrading_piece (p : ℤ) :
       Module.finrank R ((circleQuantumGrading R ι).piece p) := by
   classical
   rw [← sum_T_labelingQuantumDegree, finrank_circleQuantumGrading_piece,
-    AddMonoidAlgebra.coeff_sum, Finset.sum_apply', Finset.natCast_card_filter]
+    AddMonoidAlgebra.coeff_sum, sum_apply, Finset.natCast_card_filter]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 end Khovanov
 
@@ -91,7 +92,7 @@ theorem coeff_enhancedStateSum (D : OrientedPDCode n) (R : Type*) [CommRing R] [
     D.enhancedStateSum.coeff j = ∑ s : Fin n → Bool, (D.stateCochainDegree s).negOnePow •
       (Module.finrank R ((Khovanov.circleQuantumGrading R (D.toPDCode.ResolvedCircle s)).piece
         (j - D.stateQuantumShift s)) : ℤ) := by
-  rw [enhancedStateSum_eq_sum, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [enhancedStateSum_eq_sum, AddMonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [smul_mul_assoc, AddMonoidAlgebra.coeff_smul_apply, T_mul, coeff_mul_T,
     ← PDCode.card_resolvedCircle, Khovanov.coeff_pow_eq_finrank_circleQuantumGrading_piece R]

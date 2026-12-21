@@ -463,6 +463,7 @@ multiple of `2π`. -/
 theorem torusExp_eq_one_iff {θ : ℝ} : torusExp θ = 1 ↔ ∃ n : ℤ, θ = n * (2 * Real.pi) := by
   rw [torusExp, ← map_one torusHom, torusHom_injective.eq_iff, Circle.exp_eq_one]
 
+@[fun_prop]
 theorem continuous_torusExp : Continuous torusExp :=
   (continuous_torusHom.comp Circle.exp.continuous).congr fun θ => by
     rw [Function.comp_apply, torusExp]

@@ -31,6 +31,7 @@ Schur step `schurStep`: for `‖γ‖ < 1` and a Schur function `g`, it is a Sch
 * `TauCeti.eventuallyEq_schurStep_schurUnstep`: for `g` continuous at `0`, its Schur step equals
   `g` near `0`.
 * `TauCeti.eqOn_schurStep_schurUnstep`: its Schur step is `g` on the open unit disc.
+* `TauCeti.eqOn_schurUnstep_iff`: the inverse step is injective on functions on the open unit disc.
 * `TauCeti.eqOn_schurUnstep_schurStep`: conversely, `schurUnstep (f 0) (schurStep f)` equals `f`
   on the open unit disc when `‖f 0‖ < 1` and `f` maps the disc into the closed disc.
 
@@ -55,6 +56,11 @@ noncomputable def schurUnstep (γ : ℂ) (g : ℂ → ℂ) (z : ℂ) : ℂ :=
 theorem schurUnstep_apply (γ : ℂ) (g : ℂ → ℂ) (z : ℂ) :
     schurUnstep γ g z = (γ + z * g z) / (1 + (starRingEnd ℂ) γ * z * g z) := by
   rw [schurUnstep]
+
+/-- The inverse Schur step of a function continuous at `0` is continuous at `0`. -/
+theorem continuousAt_schurUnstep_zero (γ : ℂ) {g : ℂ → ℂ} (hg : ContinuousAt g 0) :
+    ContinuousAt (schurUnstep γ g) 0 :=
+  ContinuousAt.div (by fun_prop) (by fun_prop) (by simp)
 
 /-- The inverse Schur step at `γ` takes the value `γ` at `0`. -/
 @[simp]
@@ -126,6 +132,24 @@ theorem eqOn_schurStep_schurUnstep {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → 
     (hg : MapsTo g (ball 0 1) (closedBall 0 1)) (hg₀ : ContinuousAt g 0) :
     EqOn (schurStep (schurUnstep γ g)) g (ball 0 1) := fun _ hz ↦
   schurStep_schurUnstep_apply hγ hg₀ (mapsTo_ball_id_mul_of_mapsTo_closedBall hg hz)
+
+/-- **The inverse Schur step is injective on the disc.** For `‖γ‖ < 1` and functions `f`, `g`
+that map the open unit disc into the closed unit disc and are continuous at `0`, the inverse Schur
+steps `schurUnstep γ f` and `schurUnstep γ g` agree on the open unit disc exactly when `f` and `g`
+do. -/
+theorem eqOn_schurUnstep_iff {γ : ℂ} (hγ : ‖γ‖ < 1) {f g : ℂ → ℂ}
+    (hf : MapsTo f (ball 0 1) (closedBall 0 1)) (hf₀ : ContinuousAt f 0)
+    (hg : MapsTo g (ball 0 1) (closedBall 0 1)) (hg₀ : ContinuousAt g 0) :
+    EqOn (schurUnstep γ f) (schurUnstep γ g) (ball 0 1) ↔ EqOn f g (ball 0 1) := by
+  refine ⟨fun h z hz ↦ ?_, fun h z hz ↦ by rw [schurUnstep_apply, schurUnstep_apply, h hz]⟩
+  -- The Schur step recovers `f` and `g`, and it reads only values on the disc and the
+  -- derivative at `0`.
+  rw [← eqOn_schurStep_schurUnstep hγ hf hf₀ hz, ← eqOn_schurStep_schurUnstep hγ hg hg₀ hz]
+  have h₀ := h (mem_ball_self one_pos)
+  rcases eq_or_ne z 0 with rfl | hz₀
+  · rw [schurStep_apply_zero, schurStep_apply_zero, h₀,
+      h.deriv isOpen_ball (mem_ball_self one_pos)]
+  · rw [schurStep_apply_of_ne hz₀, schurStep_apply_of_ne hz₀, h₀, h hz]
 
 /-- At a point `z` where `1 - conj (f 0) * f 0` and `1 - conj (f 0) * f z` do not vanish, the
 inverse Schur step at `f 0` of the Schur step of `f` takes the value `f z`. -/

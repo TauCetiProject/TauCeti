@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+public import TauCeti.Analysis.Calculus.Splice
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.Instances.Int
@@ -88,6 +88,9 @@ boundary of the square, to which Smale's theorem applies.
 * `TauCeti.exists_pos_forall_injOn_stripSegmentStraightening`: for every small width the maps
   `H_t`, `t ∈ [0, 1]`, are injective on the strip, with invertible differential wherever `h` has
   one.
+* `TauCeti.exists_pos_forall_injOn_stripSegmentStraightening_spliceCutoff`: the same with the
+  profile `TauCeti.spliceCutoff`, for a width small enough to stay within a prescribed distance of
+  the segments.
 * `TauCeti.exists_isotopy_eq_self_near_strip_segments`: the isotopy from `h` to a map equal to the
   identity near the segments.
 
@@ -591,6 +594,27 @@ theorem exists_pos_forall_injOn_stripSegmentStraightening (hh : ContDiff ℝ 1 h
   · have := (le_div_iff₀' (by positivity : (0 : ℝ) < 2 * R)).1 (hε.2.trans (min_le_right _ _))
     linarith
 
+/-- A width for the straightening with the profile `spliceCutoff`: for every `η > 0` there is a
+width `ε > 0` with `2 ε ≤ η` and `2 ε < 1 / 2` such that the maps `H_t`, `t ∈ [0, 1]`, are
+injective on the strip, with invertible differential wherever `h` has one. -/
+theorem exists_pos_forall_injOn_stripSegmentStraightening_spliceCutoff (hh : ContDiff ℝ 1 h)
+    (hper : ∀ (p : ℝ × ℝ) (k : ℤ), h (p + ((k : ℝ), 0)) = h p + ((k : ℝ), 0))
+    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, h (0, y) = (0, y))
+    (hedge : ∀ y ∈ Icc (0 : ℝ) 1, fderiv ℝ h (0, y) = ContinuousLinearMap.id ℝ (ℝ × ℝ))
+    (hmaps : MapsTo h (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)) (hinj : InjOn h (univ ×ˢ Icc 0 1))
+    {η : ℝ} (hη : 0 < η) :
+    ∃ ε > 0, 2 * ε ≤ η ∧ 2 * ε < 1 / 2 ∧ ∀ t ∈ Icc (0 : ℝ) 1,
+      InjOn (stripSegmentStraightening h spliceCutoff ε t) (univ ×ˢ Icc 0 1) ∧
+      ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ h p).IsInvertible →
+        (fderiv ℝ (stripSegmentStraightening h spliceCutoff ε t) p).IsInvertible := by
+  obtain ⟨ε₀, hε₀, H⟩ := exists_pos_forall_injOn_stripSegmentStraightening hh hper hseg hedge
+    hmaps hinj contDiff_spliceCutoff hasCompactSupport_spliceCutoff spliceCutoff_mem_Icc
+  have hε₁ : min (min ε₀ (η / 2)) (1 / 8) ≤ min ε₀ (η / 2) := min_le_left _ _
+  have hε₂ : min (min ε₀ (η / 2)) (1 / 8) ≤ 1 / 8 := min_le_right _ _
+  have hε : 0 < min (min ε₀ (η / 2)) (1 / 8) := by positivity
+  exact ⟨_, hε, by linarith [hε₁.trans (min_le_right ε₀ (η / 2))], by linarith,
+    H _ ⟨hε, hε₁.trans (min_le_left _ _)⟩⟩
+
 /-- **The isotopy straightening a map of the strip near the segments `ℤ × [0, 1]`.** Let `h` be a
 `C^n` map of the plane, `n ≥ 1`, commuting with the deck translations `(x, y) ↦ (x + k, y)`,
 mapping the strip `ℝ × [0, 1]` injectively into itself with invertible differential there, fixing
@@ -617,43 +641,24 @@ theorem exists_isotopy_eq_self_near_strip_segments {n : ℕ∞} (hn : 1 ≤ n) (
         (∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (H t) p).IsInvertible) ∧
         ∀ p : ℝ × ℝ, η ≤ |p.1 - round p.1| → H t p = h p) ∧
       ∀ p ∈ (univ ×ˢ Icc 0 1 : Set (ℝ × ℝ)), |p.1 - round p.1| ≤ δ → H 1 p = p := by
-  -- The profile is a bump equal to `1` on `[-1, 1]` and vanishing outside `(-2, 2)`, and the
-  -- width is small enough for injectivity, for smoothness, and to stay within `η` of the segments.
-  let b : ContDiffBump (0 : ℝ) := ⟨1, 2, one_pos, one_lt_two⟩
-  have hb01 : ∀ u, b u ∈ Icc (0 : ℝ) 1 := fun u ↦ ⟨b.nonneg, b.le_one⟩
-  have hb2 : ∀ u, 2 ≤ |u| → b u = 0 := fun u hu ↦ by
-    rw [← Function.notMem_support, b.support_eq, Metric.mem_ball, dist_zero_right,
-      Real.norm_eq_abs]
-    exact hu.not_gt
-  have hb1 : ∀ u, |u| ≤ 1 → b u = 1 := fun u hu ↦
-    b.one_of_mem_closedBall (by rwa [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs])
-  obtain ⟨ε₀, hε₀, hinjH⟩ := exists_pos_forall_injOn_stripSegmentStraightening
-    (hh.of_le (by exact_mod_cast hn)) hper hseg hedge hmaps hinj b.contDiff b.hasCompactSupport hb01
-  have hε1 : min (min ε₀ (η / 2)) (1 / 8) ≤ min ε₀ (η / 2) := min_le_left _ _
-  have hε2 : min (min ε₀ (η / 2)) (1 / 8) ≤ 1 / 8 := min_le_right _ _
-  have hεε₀ : min (min ε₀ (η / 2)) (1 / 8) ∈ Ioc 0 ε₀ :=
-    ⟨lt_min (lt_min hε₀ (by positivity)) (by norm_num), hε1.trans (min_le_left _ _)⟩
-  have hεη : 2 * min (min ε₀ (η / 2)) (1 / 8) ≤ η := by
-    linarith [hε1.trans (min_le_right ε₀ (η / 2))]
-  have hε8 : 2 * min (min ε₀ (η / 2)) (1 / 8) < 1 / 2 := by linarith
-  generalize min (min ε₀ (η / 2)) (1 / 8) = ε at hεε₀ hεη hε8
-  have hε := hεε₀.1
-  refine ⟨fun t ↦ stripSegmentStraightening h b ε t, ε, hε,
+  obtain ⟨ε, hε, hεη, hε8, hinjH⟩ := exists_pos_forall_injOn_stripSegmentStraightening_spliceCutoff
+    (hh.of_le (by exact_mod_cast hn)) hper hseg hedge hmaps hinj hη
+  refine ⟨fun t ↦ stripSegmentStraightening h spliceCutoff ε t, ε, hε,
     contDiff_stripSegmentStraightening (F := fun _ ↦ h) (σ := id) (hh.comp contDiff_snd)
-      b.contDiff contDiff_id hb2 hε hε8,
+      contDiff_spliceCutoff contDiff_id (fun _ ↦ spliceCutoff_eq_zero) hε hε8,
     stripSegmentStraightening_zero _ _ _, fun t ht ↦ ?_, fun p _ hpδ ↦ ?_⟩
-  · obtain ⟨hinjt, hinvt⟩ := hinjH ε hεε₀ t ht
+  · obtain ⟨hinjt, hinvt⟩ := hinjH t ht
     refine ⟨fun p k ↦ stripSegmentStraightening_add_int hper p k,
       fun p hp ↦ stripSegmentStraightening_of_apply_eq hp,
       bijOn_univ_prod_Icc_of_add_int_of_injOn
-        (contDiff_stripSegmentStraightening_apply hh b.contDiff hb2 hε hε8 t).continuous
+        (contDiff_stripSegmentStraightening_apply hh contDiff_spliceCutoff
+          (fun _ ↦ spliceCutoff_eq_zero) hε hε8 t).continuous
         (fun p k ↦ stripSegmentStraightening_add_int hper p k)
         (fun x ↦ stripSegmentStraightening_of_apply_eq (h₀ x))
         (fun x ↦ stripSegmentStraightening_of_apply_eq (h₁ x))
-        (mapsTo_stripSegmentStraightening hmaps hb01 ht) hinjt,
+        (mapsTo_stripSegmentStraightening hmaps spliceCutoff_mem_Icc ht) hinjt,
       fun p hp ↦ hinvt p hp (hinv p hp), fun p hp ↦ stripSegmentStraightening_of_eq_zero
-        (comp_div_eq_zero_of_mul_le_abs hb2 hε (by linarith))⟩
-  · exact stripSegmentStraightening_one_of_eq_one
-      (hb1 _ (by rwa [abs_div, abs_of_pos hε, div_le_one hε]))
+        (spliceCutoff_div_eq_zero hε (by linarith))⟩
+  · exact stripSegmentStraightening_one_of_eq_one (spliceCutoff_div_eq_one hε hpδ)
 
 end TauCeti

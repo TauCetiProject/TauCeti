@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import TauCeti.CategoryTheory.Sites.ExactImageSieve
+import Mathlib.AlgebraicGeometry.Limits
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
 
 /-!
@@ -43,7 +45,8 @@ using sections over the members of a basis.
   `𝒪_X`-modules is an epimorphism if every point has a neighbourhood on which the image of a single
   section generates the target;
 * `AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_isBasis`: a morphism of `𝒪_X`-modules that is an
-  isomorphism on the sections over the members of a basis is an isomorphism.
+  isomorphism on the sections over the members of a basis is an isomorphism;
+* `AlgebraicGeometry.Scheme.Modules.isZero_of_isEmpty`: on an empty scheme every module is zero.
 
 `TauCeti/AlgebraicGeometry/Cohomology/Basic.lean` defines the cohomology of an `𝒪_X`-module as
 the sheaf cohomology of its underlying abelian sheaf, so this exactness is what puts that
@@ -218,6 +221,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.naturality_apply {M N : X.Mo
     f.app V (M.presheaf.map i.op s) = N.presheaf.map i.op (f.app U s) :=
   PresheafOfModules.naturality_apply f.val i.op s
 
+/-- A morphism of modules over an open commutes with restriction to smaller opens. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.over_hom_app_map
+    {X : Scheme.{u}} {L N : X.Modules} {U W V : X.Opens}
+    (φ : L.over U ⟶ N.over U) (j : W ⟶ U) (i : V ⟶ W) (z : Γ(L, W)) :
+    φ.val.app (.op (Over.mk (i ≫ j))) (L.presheaf.map i.op z) =
+      N.presheaf.map i.op (φ.val.app (.op (Over.mk j)) z) :=
+  PresheafOfModules.naturality_apply φ.val
+    (Over.homMk i : Over.mk (i ≫ j) ⟶ Over.mk j).op z
+
 /-- **A morphism onto local generators is an epimorphism.** If every point of `X` has an open
 neighbourhood `V` and a section `s` of `M` over `V` such that, on every open `W ⊆ V`, every section
 of `N` is a regular multiple of the restriction of `f s`, then `f : M ⟶ N` is an epimorphism. -/
@@ -248,6 +260,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_isBasis {M N : X.Mo
   have : IsIso ((TopCat.Sheaf.forget _ _).map ψ) := Functor.map_isIso _ _
   exact Scheme.Modules.Hom.isIso_iff_isIso_app.2 fun U ↦
     NatIso.isIso_app_of_isIso ((TopCat.Sheaf.forget _ _).map ψ) (Opposite.op U)
+
+/-- On an empty scheme, every `𝒪_X`-module is a zero object. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isZero_of_isEmpty {X : Scheme.{u}} [IsEmpty X]
+    (M : X.Modules) : IsZero M :=
+  -- The sections of `X.ringCatSheaf` over `U` are, by definition, the ring `Γ(X, U)` viewed in
+  -- `RingCat` through the forgetful functor, whose underlying type is that of `Γ(X, U)`; it is a
+  -- subsingleton because `U` is empty.
+  TauCeti.SheafOfModules.isZero_of_forall_subsingleton (S := X.ringCatSheaf)
+    (fun U ↦ inferInstanceAs (Subsingleton Γ(X, U.unop))) M
 
 end Scheme.Modules
 

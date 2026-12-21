@@ -249,7 +249,8 @@ the surface measure of the graph with respect to it, does not change its wave fr
 still the conormal bundle of the graph. -/
 theorem waveFrontSet_smulLeftCLM_ofFun_one_map_graph (hf : ContDiff ℝ ∞ f) (Ω : Opens E)
     {ρ : E → ℝ} (hρ : ContDiff ℝ ∞ ρ) (hρ0 : ∀ v : V, (v : E) + f v ∈ Ω → ρ ((v : E) + f v) ≠ 0) :
-    (smulLeftCLM hρ (ofFun Ω (1 : E → ℂ) (volume.map fun v : V ↦ (v : E) + f v) ⊤)).waveFrontSet =
+    (smulLeftCLM Ω ℂ ⊤ ρ
+      (ofFun Ω (1 : E → ℂ) (volume.map fun v : V ↦ (v : E) + f v) ⊤)).waveFrontSet =
       {p : E × E | p.1 ∈ Ω ∧ ∃ v : V, (v : E) + f v = p.1 ∧ p.2 ≠ 0 ∧
         ∀ u : V, ⟪p.2, (u : E) + fderiv ℝ f v u⟫ = 0} := by
   rw [waveFrontSet_smulLeftCLM_of_forall_mem_ne_zero _ hρ fun p hp ↦ ?_,

@@ -220,21 +220,6 @@ section Shift
 variable {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))}
   {c : ∀ i, Basis (Fin (n i)) A (C.X i)}
 
-/-- The coordinate base change of the shift `C⟦k⟧` along `φ : A →+* K` and the shift of the
-coordinate base change of `C` have the same matrices: those of `C`, multiplied by `(-1) ^ k`, with
-`φ` applied to every entry. -/
-private theorem toMatrix_matrixBaseChange_shift_d {K : Type*} [Field K] (φ : A →+* K) (k : ℤ)
-    (i j : ZMod 2) :
-    LinearMap.toMatrix ((C⟦k⟧).matrixBaseChangeBasis (fun i ↦ c (i + k)) φ i)
-        ((C⟦k⟧).matrixBaseChangeBasis (fun i ↦ c (i + k)) φ j)
-        (((C⟦k⟧).matrixBaseChange (fun i ↦ c (i + k)) φ).d i j).hom =
-      (LinearMap.toMatrix (C.matrixBaseChangeBasis c φ (i + k))
-        (C.matrixBaseChangeBasis c φ (j + k)) (((C.matrixBaseChange c φ)⟦k⟧).d i j).hom).map
-        (RingHom.id K) := by
-  rw [toMatrix_matrixBaseChange_d, toMatrix_shift_d, toMatrix_shift_d,
-    toMatrix_matrixBaseChange_d, RingHom.coe_id, Matrix.map_id,
-    Matrix.map_smul _ _ fun a ↦ map_zsmul φ _ a]
-
 /-- The coordinate base change of the shift `C⟦k⟧` along `φ : A →+* K` has the torsion of the shift
 of the coordinate base change of `C`. -/
 private theorem parityTorsion_matrixBaseChange_shift {K : Type*} [Field K] (φ : A →+* K) (k : ℤ) :
@@ -243,7 +228,7 @@ private theorem parityTorsion_matrixBaseChange_shift {K : Type*} [Field K] (φ :
       ((C.matrixBaseChange c φ)⟦k⟧).parityTorsion
         (fun i ↦ C.matrixBaseChangeBasis c φ (i + k)) :=
   (map_parityTorsion (RingHom.id K) fun i j ↦ by
-    exact toMatrix_matrixBaseChange_shift_d φ k i j).symm
+    rw [toMatrix_matrixBaseChange_shift_d, RingHom.coe_id, Matrix.map_id]).symm
 
 /-- The coordinate base change of the shift `C⟦k⟧` along `φ : A →+* K` has the sign-refined torsion
 of the shift of the coordinate base change of `C`. -/
@@ -254,7 +239,7 @@ private theorem signRefinedParityTorsion_matrixBaseChange_shift {K : Type*} [Fie
       ((C.matrixBaseChange c φ)⟦k⟧).signRefinedParityTorsion
         (fun i ↦ C.matrixBaseChangeBasis c φ (i + k)) :=
   (map_signRefinedParityTorsion (RingHom.id K) fun i j ↦ by
-    exact toMatrix_matrixBaseChange_shift_d φ k i j).symm
+    rw [toMatrix_matrixBaseChange_shift_d, RingHom.coe_id, Matrix.map_id]).symm
 
 /-- **The componentwise torsion of an even shift.** Shifting a based two-periodic complex by an even
 integer `k`, with the bases `c (i + k)` of `C⟦k⟧ᵢ = Cᵢ₊ₖ`, does not change its componentwise

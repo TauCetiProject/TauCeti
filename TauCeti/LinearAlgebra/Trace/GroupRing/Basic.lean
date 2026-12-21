@@ -194,7 +194,7 @@ theorem hattoriStallingsGroupTrace_eq_mkQ_sum_of_retract (H : Subgroup G)
     hattoriStallingsTrace_eq_of_retract bPi i_H π_H
       (LinearMap.ext fun p ↦ LinearMap.congr_fun hπi p),
     Module.Basis.hattoriStallingsTrace_apply, Submodule.mkQ_apply, cyclicCoeffOne_mk]
-  congr 1; simp only [coeff_sum, Finsupp.finsetSum_apply, Fintype.sum_sigma]
+  congr 1; simp only [coeff_sum, sum_apply, Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
   have hπ : π_H (bPi ⟨k, q⟩) =
       (MonoidAlgebra.single q.out⁻¹ (1 : Λ) : Λ[G]) • π (Pi.single k 1) := by
@@ -222,7 +222,7 @@ theorem hattoriStallingsGroupTrace_eq_index_nsmul (H : Subgroup G)
       Module.Basis.hattoriStallingsTrace_apply, Submodule.mkQ_apply, Submodule.mkQ_apply,
       cyclicCoeffOne_mk, ← hcard]
     simp only [← (TauCeti.commutatorSubmodule ℤ Λ).mkQ_apply, ← map_nsmul]
-    congr 1; simp only [coeff_sum, Finsupp.finsetSum_apply, Finset.smul_sum]
+    congr 1; simp only [coeff_sum, sum_apply, Finset.smul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hq (q : G ⧸ H.subtype.range) :
         (i (u_H ((MonoidAlgebra.single q.out⁻¹ (1 : Λ) : Λ[G]) •
@@ -319,7 +319,7 @@ def projectiveGroupTrace : Module.End A[G] P →ₗ[A] A where
     simp only [RingHom.id_apply, hattoriStallingsGroupTrace_apply,
       hattoriStallingsTrace_eq_of_retract (Pi.basisFun A[G] (Fin n)) i π hπi,
       Module.Basis.hattoriStallingsTrace_apply, Submodule.mkQ_apply, cyclicCoeffOne_mk,
-      TauCeti.cyclicQuotientEquivOfComm_mk, coeff_sum, Finsupp.finsetSum_apply, Finset.mul_sum,
+      TauCeti.cyclicQuotientEquivOfComm_mk, coeff_sum, sum_apply, Finset.mul_sum,
       smul_eq_mul]
     exact Finset.sum_congr rfl fun _ _ ↦ by simp
 

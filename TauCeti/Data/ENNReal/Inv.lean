@@ -55,6 +55,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.natCast_lt_natCast_mul_iff`: `(n : ℝ≥0∞) < k * p ↔ (n : ℝ) * p.toReal⁻¹ < k` for
   `p ≠ 0`.
 * `ENNReal.toNNReal_one_sub_div_pos`: `0 < (1 - a / b).toNNReal` for `a < b`.
+* `ENNReal.coe_toNNReal_one_sub_div`, `ENNReal.one_sub_toReal_div_toReal_pos`: for `a ≤ b`,
+  `((1 - a / b).toNNReal : ℝ) = 1 - a.toReal / b.toReal`, which is positive when `a < b`.
 * `ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv`: for `n ≤ (j + 1) p`, the exponent
   `q = (j + 1) p` satisfies `1/p ≤ 1/q + j/n` and `1/q ≤ 1/p`.
 * `ENNReal.exists_nnreal_two_le_inv_sub_lt_and_inv_add_le_one`: for `r > 1` and `n > 0` with
@@ -93,6 +95,19 @@ public section
 open scoped ENNReal NNReal
 
 namespace ENNReal
+
+/-- Compare two quotients by cross multiplication when both denominators are finite
+and nonzero. -/
+theorem div_le_div_iff {a b c d : ℝ≥0∞} (hb : b ≠ 0) (hb' : b ≠ ∞)
+    (hd : d ≠ 0) (hd' : d ≠ ∞) : a / b ≤ c / d ↔ a * d ≤ c * b := by
+  rw [ENNReal.div_le_iff_le_mul (.inl hb) (.inl hb'), mul_comm (_ / _),
+    ← mul_div_assoc, ENNReal.le_div_iff_mul_le (.inl hd) (.inl hd'), mul_comm b c]
+
+/-- A positive finite denominator cancels from the ratio of two quotients. -/
+theorem div_div_div_cancel_right {u v t : ℝ≥0∞} (ht : t ≠ 0) (ht' : t ≠ ∞) :
+    u / t / (v / t) = u / v := by
+  simpa only [div_eq_mul_inv] using
+    ENNReal.mul_div_mul_right u v (ENNReal.inv_ne_zero.mpr ht') (ENNReal.inv_ne_top.mpr ht)
 
 /-- Restricting a nonnegative function to the levels above `1 / (n + 1)` is monotone in `n`. -/
 theorem monotone_indicator_inv_natCast_add_one_le {X : Type*} (f : X → ℝ≥0∞) :
@@ -136,6 +151,17 @@ theorem toReal_one_sub_descFactorial_div_pow (n m : ℕ) :
 theorem toNNReal_one_sub_div_pos {a b : ℝ≥0∞} (hab : a < b) : 0 < (1 - a / b).toNNReal :=
   toNNReal_pos (tsub_pos_of_lt (div_lt_of_lt_mul (by simpa using hab))).ne'
     (sub_ne_top one_ne_top)
+
+/-- For `a ≤ b`, the truncation of `1 - a / b` to `ℝ≥0` is read in `ℝ` as
+`1 - a.toReal / b.toReal`. -/
+theorem coe_toNNReal_one_sub_div {a b : ℝ≥0∞} (hab : a ≤ b) :
+    ((1 - a / b).toNNReal : ℝ) = 1 - a.toReal / b.toReal := by
+  rw [coe_toNNReal_eq_toReal, toReal_one_sub_div hab]
+
+/-- For `a < b`, the real number `1 - a.toReal / b.toReal` is positive. -/
+theorem one_sub_toReal_div_toReal_pos {a b : ℝ≥0∞} (hab : a < b) :
+    0 < 1 - a.toReal / b.toReal :=
+  coe_toNNReal_one_sub_div hab.le ▸ NNReal.coe_pos.2 (toNNReal_one_sub_div_pos hab)
 
 /-- For `1 ≤ p`, the Hölder exponent `1 - 1 / p` is nonnegative (with `p = ∞` giving `1`). -/
 theorem one_sub_one_div_toReal_nonneg {p : ℝ≥0∞} (hp : 1 ≤ p) : 0 ≤ 1 - 1 / p.toReal := by

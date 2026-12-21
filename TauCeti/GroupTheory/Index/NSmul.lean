@@ -72,9 +72,9 @@ rather than a finite ambient group, so the counting lemma that derived it is unn
 `AddMonoidHom.ker_eq_bot_iff`), its `nsmulAddMonoidHom_range_prod` and `nsmulAddMonoidHom_ker_prod`
 (`AddMonoidHom.range_prodMap` and `AddMonoidHom.ker_prodMap`, which apply via
 `nsmulAddMonoidHom_prod` from `TauCeti.Algebra.Group.Prod`), and its `Subgroup.fg_of_commGroup_fg`
-and `Group.fg_of_fg_ker_of_fg_range` (both in `TauCeti/GroupTheory/Finiteness.lean`). Its
-`Module.rank_eq_zero_of_finite` is replaced by Mathlib's `Module.IsTorsion.rank_eq_zero` applied
-to `isAddTorsion_of_finite`.
+and `Group.fg_of_fg_ker_of_fg_range` (Mathlib's `CommGroup.isMulFG_subgroup` and
+`IsMulFG.of_ker_le`). Its `Module.rank_eq_zero_of_finite` is replaced by Mathlib's
+`Module.IsTorsion.rank_eq_zero` applied to `isAddTorsion_of_finite`.
 -/
 
 public section
@@ -219,7 +219,8 @@ theorem index_range_nsmul_of_fg (G : Type*) [AddCommGroup G] [AddGroup.FG G] (n 
     have h1 : Module.rank ℤ ((Fin r →₀ ℤ) × ⨁ i, ZMod (p i ^ e i)) = r := by
       set π := LinearMap.fst ℤ (Fin r →₀ ℤ) (⨁ i, ZMod (p i ^ e i))
       have h0 : Module.rank ℤ (LinearMap.ker π) = 0 := by
-        rw [LinearMap.ker_fst, rank_range_of_injective _ LinearMap.inr_injective]
+        rw [LinearMap.ker_fst, ← LinearMap.range_inr,
+          rank_range_of_injective _ LinearMap.inr_injective]
         exact Module.IsTorsion.rank_eq_zero
           (isAddTorsion_iff_isTorsion_int.mp isAddTorsion_of_finite)
       rw [← π.rank_range_add_rank_ker, LinearMap.range_eq_top.mpr Prod.fst_surjective, rank_top,
@@ -237,6 +238,19 @@ theorem index_range_nsmul_of_fg (G : Type*) [AddCommGroup G] [AddGroup.FG G] (n 
   simp
 
 end AddSubgroup
+
+/-- The index of the `n`-th powers in `Multiplicative G` is the index of the multiples of
+`n` in the additive group `G`. -/
+@[simp]
+theorem TauCeti.Subgroup.index_range_powMonoidHom_multiplicative
+    (G : Type*) [AddCommGroup G] (n : ℕ) :
+    (powMonoidHom (α := Multiplicative G) n).range.index =
+      (nsmulAddMonoidHom (α := G) n).range.index := by
+  have h : powMonoidHom (α := Multiplicative G) n =
+      AddMonoidHom.toMultiplicative (nsmulAddMonoidHom n) := by
+    ext x
+    simp
+  rw [h, MonoidHom.coe_toMultiplicative_range, AddSubgroup.index_toSubgroup]
 
 namespace Subgroup
 

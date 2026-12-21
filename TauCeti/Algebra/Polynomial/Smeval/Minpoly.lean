@@ -247,9 +247,10 @@ private theorem aeval_mk_X_eq_zero_iff {p : K[X]} :
 
 /-- The minimal polynomial generates the ideal of polynomials vanishing at `x`. -/
 theorem annIdeal_eq_span_minpoly : annIdeal K x = Ideal.span {minpoly K x} := by
-  have h : RingHom.ker (aeval (Ideal.Quotient.mk (annIdeal K x) X)) = annIdeal K x := by
+  have h : RingHom.ker (aeval (R := K) (Ideal.Quotient.mk (annIdeal K x) X) :
+      K[X] →+* K[X] ⧸ annIdeal K x) = annIdeal K x := by
     ext p
-    rw [RingHom.mem_ker, aeval_mk_X_eq_zero_iff]
+    rw [RingHom.mem_ker, RingHom.coe_coe, aeval_mk_X_eq_zero_iff]
   rw [← h, _root_.minpoly.ker_aeval_eq_span_minpoly, minpoly_def]
 
 variable {K}
@@ -278,6 +279,14 @@ theorem natDegree_minpoly :
     (minpoly K x).natDegree = Module.finrank K (Submodule.span K (Set.range fun n => x ^ n)) := by
   rw [← (quotientAnnIdealEquivSpan K x).finrank_eq, annIdeal_eq_span_minpoly,
     finrank_quotient_span_eq_natDegree]
+
+/-- The minimal polynomial of the image of `x` under a unital multiplicative `K`-linear map divides
+the minimal polynomial of `x`. -/
+theorem minpoly_map_dvd {S' F : Type*} [NonAssocSemiring S'] [Pow S' ℕ] [NatPowAssoc S']
+    [Module K S'] [SMulCommClass K S' S'] [IsScalarTower K S' S'] [FunLike F S S']
+    [RingHomClass F S S'] [MulActionHomClass F K S S'] (f : F) :
+    minpoly K (f x) ∣ minpoly K x :=
+  (minpoly_dvd_iff (f x)).mpr (by rw [← map_smevalRingHom, smevalRingHom_minpoly, map_zero])
 
 end Field
 

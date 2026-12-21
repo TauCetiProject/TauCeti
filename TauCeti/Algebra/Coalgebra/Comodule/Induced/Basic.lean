@@ -119,6 +119,16 @@ theorem mem_induced_iff {t : M ⊗[R] C} :
           (((f : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul).lTensor M t) := by
   rw [mem_induced_iff_cofreeLift, Hom.cofreeLift_lTensor_apply]
 
+/-- The underlying submodule of cotensor induction is the linear equalizer of the
+coaction on the coefficient module and the cofree lift of `id ⊗ f`. -/
+theorem induced_toSubmodule_eq_eqLocus :
+    (induced f M).toSubmodule = LinearMap.eqLocus
+      ((coact (R := R) (C := D) (M := M)).rTensor C)
+      (Hom.cofreeLift (C := C) ((f : C →ₗ[R] D).lTensor M)).toLinearMap := by
+  ext s
+  rw [Subcomodule.mem_toSubmodule, mem_induced_iff_cofreeLift, LinearMap.mem_eqLocus,
+    Hom.coe_toLinearMap]
+
 /-- **The key identity on `Ind_f M`.** Coacting on the counit projection of `t ∈ Ind_f M` gives
 `(id ⊗ f) t`. -/
 private theorem coact_cofreeCounit_of_mem {t : M ⊗[R] C} (ht : t ∈ induced f M) :

@@ -120,7 +120,7 @@ theorem addHaar_eq_dirac {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ 
     [MeasurableSpace V] [BorelSpace V] [Fintype ι] [IsEmpty ι]
     (b : Basis ι ℝ V) : b.addHaar = Measure.dirac 0 := by
   have : Subsingleton V := b.equivFun.injective.subsingleton
-  have hp : _root_.parallelepiped b = Set.univ := Set.Nonempty.eq_univ
+  have hp : _root_.parallelepiped ℝ b = Set.univ := Set.Nonempty.eq_univ
     ⟨0, (mem_parallelepiped_iff _ _).2 ⟨0, by simp, Subsingleton.elim _ _⟩⟩
   ext s -
   rcases s.eq_empty_or_nonempty with rfl | hs
@@ -198,7 +198,7 @@ theorem setLIntegral_prod_of_addHaar_withDensity_eq [mEF : MeasurableSpace (E ×
       (∫⁻ x in A₁, f x ∂b₁.addHaar) * ∫⁻ y in A₂, g y ∂b₂.addHaar := by
   have : FiniteDimensional ℝ F := b₂.finiteDimensional_of_finite
   obtain rfl : mEF = Prod.instMeasurableSpace :=
-    BorelSpace.measurable_eq.trans (Prod.borelSpace (α := E) (β := F)).measurable_eq.symm
+    BorelSpace.measurable_eq.trans (Prod.borelSpace (α := E) (X := F)).measurable_eq.symm
   rw [← withDensity_apply _ (hA₁.prod hA₂), hD, withDensity_apply _ (hA₁.prod hA₂),
     setLIntegral_congr_fun (hA₁.prod hA₂) hfg, addHaar_reindex, prod_addHaar,
     ← Measure.prod_restrict, lintegral_prod_mul hf hg]

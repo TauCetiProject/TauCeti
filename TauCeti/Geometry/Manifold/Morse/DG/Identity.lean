@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.ContinuationQuasiIso
+public import TauCeti.Geometry.Manifold.Morse.DG.Cochain
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Identity
+import TauCeti.Algebra.HopfAlgebra.Antipode
 
 /-!
-# DG Morse continuation and direct maps along the identity
+# DG Morse continuation maps, direct maps and cochain pullbacks along the identity
 
 Let `f` be a Morse function on a compact boundaryless manifold `M` with a Morse–Smale adapted
 pseudo-gradient `X`, recorded on families of levels `c₀` and `c₁`, and let `θ : M → Y` send every
@@ -41,8 +43,35 @@ local system, by the criterion for continuation cocycles with unit diagonal
 (`TauCeti.ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra`), and so
 is the direct map of the identity. This is the identity law of the direct maps `φ_*` of Barraud,
 Damian, Humilière and Oancea at the level of isomorphism classes: in DG Morse homology, `id_*` is an
-isomorphism. That `id_*` is the identity map of DG Morse homology is a stronger statement, which
-compares `T` with the identity cocycle through a parametrized chain system; it is not proved here.
+isomorphism. That `id_*` is the identity map of DG Morse homology is a stronger statement, proved
+in `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id` over a
+coefficient ring whose only unit is `1`, such as `ZMod 2`, for continuation and cell chain systems
+representing fundamental classes, when the DG Morse complex with coefficients in the loop chains
+is a Brown model (the hypothesis `hε` of `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). Over
+any ring it holds under a condition on the augmentations of the chains at the minima
+(`IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id_of_augment_eq`).
+Since the only nonempty continuation space from a minimum `p` is the point `N(p, p)`, the
+condition at `p` relates the augmentations of `T(p, p)` and of the chains of the Latour cells of
+`p`; for chains of integral fundamental classes it says that the signs of the points they
+represent are compatible.
+
+The same holds for the cochain pullback `id^* : C^*(M; 𝓕) → C^*(M; g^* 𝓕)` of DG Morse cochain
+complexes (`TauCeti.IsAdaptedPseudoGradient.dgMorseCochainPullbackHom`), the map from which the
+Umkehr map `φ_! = D_M ∘ φ^* ∘ D_{M'}⁻¹` is built: it is a quasi-isomorphism for every DG local
+system (`IsMorseSmale.quasiIso_dgMorseCochainPullbackHom_id`). Its cochain continuation cocycle is
+the transpose of the continuation cocycle of the direct map, read through the reversal of loops.
+The continuation cocycle of the direct map of the identity, the composite of the continuation
+cocycle of the homotopy of collapse maps with the continuation cocycle along the identity, vanishes
+between distinct critical points of equal index and has diagonal entries that are units of the
+group ring, since both factors have these properties
+(`TauCeti.ContinuationCocycle.comp_ν_eq_zero_of_nonpos` and
+`TauCeti.ContinuationCocycle.comp_ν_self_of_nonpos`). Transposition keeps the vanishing, and
+reversal acts on the group ring as the antipode, which keeps units
+(`TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`,
+`TauCeti.HopfAlgebra.isUnit_antipode_iff_of_isCocomm`). So in DG Morse cohomology `id^*` is an
+isomorphism. That it is the identity map is proved, under the hypotheses of the identity law of
+`id_*` above, in
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseCochainPullbackHom_id`.
 
 ## Main results
 
@@ -56,7 +85,13 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   units of the group ring when the diagonal chains have unit augmentation;
 * `quasiIso_dgMorseComplexContinuationHom_id`: the continuation map along the identity is a
   quasi-isomorphism;
-* `quasiIso_dgMorseComplexDirectHom_id`: so is the direct map of the identity.
+* `quasiIso_dgMorseComplexDirectHom_id`: so is the direct map of the identity;
+* `morseDirectCocycle_id_ν_eq_zero`: the continuation cocycle of the direct map of the identity
+  vanishes between distinct critical points of equal index;
+* `isUnit_loopChainToGroupAlgebra_morseDirectCocycle_id_ν_self`: its diagonal entries are units of
+  the group ring when the diagonal chains of `T` have unit augmentation;
+* `quasiIso_dgMorseCochainPullbackHom_id`: the cochain pullback along the identity is a
+  quasi-isomorphism.
 
 ## Implementation notes
 
@@ -69,7 +104,7 @@ arguments, so the proofs rewrite with the general lemmas instantiated at `hθ₀
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
-  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 5, 6 and 10.
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 5, 6, 9 and 10.
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
   pseudoholomorphic curves)*, 2002, §4, Exercise 1.
 -/
@@ -117,7 +152,7 @@ along the identity from `p` to `r` is empty. -/
 theorem morseContinuationCocycle_id_ν_eq_zero {p r : criticalPoints 𝓘(ℝ, E) f} (hpr : p ≠ r)
     (hle : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ manifoldMorseIndex 𝓘(ℝ, E) f r) :
     (hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ
-      hθ T).ν p r = 0 := by
+      hθ (θ.comp (ContinuousMap.id M)) (fun _ ↦ rfl) T).ν p r = 0 := by
   have : IsEmpty (hX.morseContinuationSpace (ContinuousMap.id M) hX hf c₀ c₁ p r) :=
     isEmpty_coe_sort.2 (h.morseContinuationSpace_id_eq_empty hf (Subtype.coe_ne_coe.2 hpr) hle)
   rw [morseContinuationCocycle_ν (hθ₀ := hθ), Subsingleton.elim (T.chain p r) 0, map_zero]
@@ -131,7 +166,7 @@ theorem loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self
     (u : hX.morseContinuationSpace (ContinuousMap.id M) hX hf c₀ c₁ p p) :
     loopChainToGroupAlgebra Y y₀ R
         ((hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ
-          hθ T).ν p p) =
+          hθ (θ.comp (ContinuousMap.id M)) (fun _ ↦ rfl) T).ν p p) =
       algebraMap R _ (NormalizedCubicalChain.augment _ R (T.chain p p 0)) *
         MonoidAlgebra.of R _ (MooreLoopSpace.fundamentalGroupHom y₀
           (hX.morseContinuationEvaluation (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁
@@ -166,7 +201,7 @@ theorem isUnit_loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self
     (hT : IsUnit (NormalizedCubicalChain.augment _ R (T.chain p p 0))) :
     IsUnit (loopChainToGroupAlgebra Y y₀ R
       ((hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ
-        hθ T).ν p p)) := by
+        hθ (θ.comp (ContinuousMap.id M)) (fun _ ↦ rfl) T).ν p p)) := by
   rw [h.loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self hf hc₀ hc₁ hdense₀ hdense₁ hθ
     T p ⟨_, (eq_singleton_iff_unique_mem.1 (h.morseContinuationSpace_id_self_eq_singleton hf
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property))).1⟩]
@@ -206,6 +241,93 @@ theorem quasiIso_dgMorseComplexDirectHom_id [DecidableEq (criticalPoints 𝓘(�
   (hX.quasiIso_dgMorseComplexDirectHom_iff (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀
     hdense₁ hθ₀ hθ hθ g hg H Tm T 𝓕).2
     (h.quasiIso_dgMorseComplexContinuationHom_id hf hc₀ hc₁ hdense₀ hdense₁ hθ T hT 𝓕)
+
+/-! ### The cochain pullback along the identity -/
+
+section CochainPullback
+
+variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] {Y₀ : Type*} [TopologicalSpace Y₀]
+  {θ₀ : C(M, Y₀)} {x₀ : Y₀} (hθ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ₀ x = x₀) (g : C(Y₀, Y))
+  (hg : g x₀ = y₀) (H : (g.comp θ₀).Homotopy (θ.comp (ContinuousMap.id M)))
+  (Tm : S₀.MarkedHomotopy
+    (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense₀ hc₀))
+
+omit [Countable ι] in
+/-- The continuation cocycle of the homotopy of collapse maps in the direct map of the identity
+vanishes between distinct critical points of equal index. -/
+private theorem barraudCorneaCollapseCocycle_id_ν_eq_zero (x y : criticalPoints 𝓘(ℝ, E) f)
+    (hxy : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = manifoldMorseIndex 𝓘(ℝ, E) f y) (hne : x ≠ y) :
+    (hX.barraudCorneaCollapseCocycle (θ₁ := θ.comp (ContinuousMap.id M)) hf hdense₀
+      (comp_apply_criticalPoints_eq hθ₀ g hg) hθ hc₀ H Tm).ν x y = 0 :=
+  hX.barraudCorneaCollapseCocycle_ν_eq_zero_of_le hf hdense₀ _ hθ hc₀ H h Tm
+    (by exact_mod_cast hxy.le) hne
+
+/-- **The continuation cocycle of the direct map of the identity vanishes between distinct critical
+points of equal index.** It is the composite of the continuation cocycle of the homotopy of
+collapse maps with the continuation cocycle along the identity, and both vanish there. -/
+theorem morseDirectCocycle_id_ν_eq_zero {p r : criticalPoints 𝓘(ℝ, E) f}
+    (hpr : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f r) (hne : p ≠ r) :
+    (hX.morseDirectCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ hθ g
+      hg H Tm T).ν p r = 0 := by
+  rw [morseDirectCocycle_def (hθφ := hθ)]
+  exact ContinuationCocycle.comp_ν_eq_zero_of_nonpos
+    (fun _ hn ↦ cubicalChainGrading_eq_bot _ R hn) _ _
+    (h.barraudCorneaCollapseCocycle_id_ν_eq_zero hf hc₀ hdense₀ hθ hθ₀ g hg H Tm)
+    (fun x y hxy hxy' ↦ h.morseContinuationCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T
+      hxy' (by exact_mod_cast hxy.le))
+    (by exact_mod_cast hpr) hne
+
+/-- **The diagonal of the continuation cocycle of the direct map of the identity is a unit in the
+group ring.** Its entry at `p` is the product of the diagonal entries at `p` of the continuation
+cocycle of the homotopy of collapse maps, the class of a loop, and of the continuation cocycle
+along the identity, a unit when the diagonal chain `T(p, p)` has unit augmentation. -/
+theorem isUnit_loopChainToGroupAlgebra_morseDirectCocycle_id_ν_self (p : criticalPoints 𝓘(ℝ, E) f)
+    (hT : IsUnit (NormalizedCubicalChain.augment _ R (T.chain p p 0))) :
+    IsUnit (loopChainToGroupAlgebra Y y₀ R
+      ((hX.morseDirectCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ hθ g
+        hg H Tm T).ν p p)) := by
+  rw [morseDirectCocycle_def (hθφ := hθ), ContinuationCocycle.comp_ν_self_of_nonpos
+    (fun _ hn ↦ cubicalChainGrading_eq_bot _ R hn) _ _
+    (h.barraudCorneaCollapseCocycle_id_ν_eq_zero hf hc₀ hdense₀ hθ hθ₀ g hg H Tm) p, map_mul]
+  refine IsUnit.mul ?_ (h.isUnit_loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self hf hc₀
+    hc₁ hdense₀ hdense₁ hθ T p hT)
+  -- The collapse map of the identity is `θ ∘ id`, which `hθ` covers only after unfolding, so the
+  -- diagonal of the collapse cocycle is computed by elaborating the lemma at `hθ₁ := hθ`.
+  have e := hX.loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_self hf hdense₀
+    (comp_apply_criticalPoints_eq hθ₀ g hg) hθ hc₀ H Tm p
+  exact (congrArg IsUnit e).mpr ((Group.isUnit _).map (MonoidAlgebra.of R _))
+
+/-- **The cochain pullback along the identity is a quasi-isomorphism.** For a continuation chain
+system `T` on the continuation spaces along the identity whose diagonal chains have unit
+augmentation, the cochain pullback `id^* : C^*(M; 𝓕) → C^*(M; g^* 𝓕)` of DG Morse cochain
+complexes along the identity of `M`, for any based map `g` and homotopy `H` from `g ∘ θ₀` to `θ`
+comparing the collapse maps, is a quasi-isomorphism for every DG local system `𝓕` on `(Y, y₀)`: in
+DG Morse cohomology, `id^*` is an isomorphism. Its cochain continuation cocycle is the transpose of
+that of the direct map, read through the reversal of loops, which keeps the vanishing between
+distinct critical points of equal index, and keeps the diagonal entries units of the group ring
+because reversal acts there as the antipode. -/
+theorem quasiIso_dgMorseCochainPullbackHom_id
+    (hT : ∀ p, IsUnit (NormalizedCubicalChain.augment _ R (T.chain p p 0)))
+    (𝓕 : DGLocalSystem Y y₀ R) :
+    QuasiIso (hX.dgMorseCochainPullbackHom (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀
+      hdense₁ hθ₀ hθ hθ g hg H Tm T 𝓕) := by
+  have hν : QuasiIso ((hX.morseDirectCochainCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁
+      hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T).continuationHom 𝓕.isDGRightModule) := by
+    refine ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
+      (fun z x hzx hne ↦ ?_) (fun x ↦ ?_) 𝓕.isDGRightModule
+    · rw [morseDirectCochainCocycle_ν (hθφ := hθ)]
+      simp [h.morseDirectCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T hθ₀ g hg H Tm
+        (by omega) (Ne.symm hne)]
+    · rw [morseDirectCochainCocycle_ν (hθφ := hθ)]
+      simpa using h.isUnit_loopChainToGroupAlgebra_morseDirectCocycle_id_ν_self hf hc₀ hc₁ hdense₀
+        hdense₁ hθ T hθ₀ g hg H Tm x (hT x)
+  rw [dgMorseCochainPullbackHom_def (hθφ := hθ)]
+  -- The identification of the pulled-back coefficients is an isomorphism. Naming it lets instance
+  -- search find `IsIso` of its inverse in its own category.
+  exact quasiIso_comp (hφ := hν) (hφ' := quasiIso_of_isIso ((hX.barraudCorneaCochainCocycle hf
+    hdense₀ hθ₀ hc₀ S₀).twistedCochainComplexRestrictScalarsObjIso (loopChainMap R g hg) 𝓕).inv) _ _
+
+end CochainPullback
 
 end IsMorseSmale
 

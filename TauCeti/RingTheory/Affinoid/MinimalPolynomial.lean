@@ -81,12 +81,12 @@ private theorem exists_pointNorm_eq_spectralNorm (hB : IsAffinoidAlgebra K B)
   let g : A[X] →ₐ[A] S := (aeval f).rangeRestrict
   have hg : Function.Surjective g := AlgHom.rangeRestrict_surjective _
   have hgval (q : A[X]) : (g q : B) = aeval f q := AlgHom.coe_codRestrict _ _ _ q
-  have hker (q : A[X]) (hq : q ∈ RingHom.ker g) : aeval α q = 0 := by
+  have hker (q : A[X]) (hq : q ∈ RingHom.ker (g : A[X] →+* S)) : aeval α q = 0 := by
     have hfq : aeval f q = 0 := by
-      rw [← hgval, RingHom.mem_ker.mp hq, ZeroMemClass.coe_zero]
+      rw [← hgval, show g q = 0 from RingHom.mem_ker.mp hq, ZeroMemClass.coe_zero]
     obtain ⟨r, rfl⟩ := hdvd q hfq
     rw [map_mul, hα, zero_mul]
-  let χ : S →ₐ[A] Ω := (Ideal.Quotient.liftₐ (RingHom.ker g) (aeval α) hker).comp
+  let χ : S →ₐ[A] Ω := (Ideal.Quotient.liftₐ (RingHom.ker (g : A[X] →+* S)) (aeval α) hker).comp
     (Ideal.quotientKerAlgEquivOfSurjective hg).symm.toAlgHom
   have hχ (q : A[X]) : χ (g q) = aeval α q := by
     have : (Ideal.quotientKerAlgEquivOfSurjective hg).symm (g q) = Ideal.Quotient.mk _ q := by
@@ -96,11 +96,12 @@ private theorem exists_pointNorm_eq_spectralNorm (hB : IsAffinoidAlgebra K B)
   -- The kernel of `χ` is a maximal ideal of `S`, since `S` is integral over `A`.
   have : Algebra.IsIntegral A S := ⟨fun s ↦ (isIntegral_algHom_iff S.val Subtype.val_injective).mp
     (Algebra.IsIntegral.isIntegral (R := A) (s : B))⟩
-  have hcomap : (RingHom.ker χ).comap (algebraMap A S) = RingHom.ker (algebraMap A Ω) := by
+  have hcomap : (RingHom.ker (χ : S →+* Ω)).comap (algebraMap A S) =
+      RingHom.ker (algebraMap A Ω) := by
     ext a
     simp [RingHom.mem_ker]
-  have := RingHom.ker_isPrime χ
-  have hmax : (RingHom.ker χ).IsMaximal :=
+  have := RingHom.ker_isPrime (χ : S →+* Ω)
+  have hmax : (RingHom.ker (χ : S →+* Ω)).IsMaximal :=
     Ideal.isMaximal_of_isIntegral_of_isMaximal_comap (algebraMap A S)
       (fun s ↦ Algebra.IsIntegral.isIntegral (R := A) s) _ (hcomap ▸ hΩ)
   -- It lies under a classical point of `B`, which is integral over `S`.

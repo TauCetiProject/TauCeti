@@ -29,6 +29,17 @@ principal bundle instance) applies to them directly. The point `[(p, q), 1]` of 
 `p` and `q` is `TauCeti.PrincipalBundle.Tensor.mk`, with `[(p • g, q • h), 1] = [(p, q), 1] • (g h)`
 (`TauCeti.PrincipalBundle.Tensor.mk_smul`).
 
+**`P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q`.** The equivalence `TauCeti.PrincipalBundle.tensorInverseTensorInverseEquiv`
+sends `p ⊗ [p ⊗ [q, 1], 1]` to `q` for all points `p` of `P` and `q` of `Q` over the same base point
+(`TauCeti.PrincipalBundle.tensorInverseTensorInverseEquiv_toEquiv_tensorMk`): the point `p`
+cancels. For `G = U(1)` it is the isomorphism of Hermitian lines `K ⊗ (K ⊗ E⁻¹)⁻¹ ≃ E`, which
+says that applying the map of labels `E ↦ K ⊗ E⁻¹` of Seiberg–Witten charge conjugation twice
+returns the original label. It is constructed through the fibre product `P ×_B Q`: the map
+`(p, q) ↦ p ⊗ [p ⊗ [q, 1], 1]` is equivariant along the second projection `G × G → G`, since
+`(p g) ⊗ [(p g) ⊗ [q h, 1], 1] = (p ⊗ [p ⊗ [q, 1], 1]) g (g h⁻¹)⁻¹` in a commutative group, and so
+is `(p, q) ↦ q`; both induce equivalences of principal bundles out of the extension of `P ×_B Q`
+along the second projection, the second being `TauCeti.PrincipalBundle.FiberProd.extendSndEquiv`.
+
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.Inverse`: the inverse of a principal `G`-bundle.
@@ -37,6 +48,8 @@ principal bundle instance) applies to them directly. The point `[(p, q), 1]` of 
 * `TauCeti.PrincipalBundle.Extend.mulPrincipalEquivTensor`: for continuous homomorphisms
   `χ, ψ : G' → G` from a topological group `G'` and a principal `G'`-bundle `P`, the equivalence
   `P ×_{χ ψ} G ≃ (P ×_χ G) ⊗ (P ×_ψ G)`.
+* `TauCeti.PrincipalBundle.tensorInverseTensorInverseEquiv`: for principal `G`-bundles `P` and
+  `Q`, the equivalence `P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q`.
 
 ## Main results
 
@@ -44,6 +57,10 @@ principal bundle instance) applies to them directly. The point `[(p, q), 1]` of 
 * `Continuous.totalSpaceMk_tensorMk`: `Tensor.mk` is continuous on total spaces.
 * `TauCeti.PrincipalBundle.Extend.mulPrincipalEquivTensor_toEquiv_inl`: the equivalence
   `P ×_{χ ψ} G ≃ (P ×_χ G) ⊗ (P ×_ψ G)` sends `[p, 1]` to `[p, 1] ⊗ [p, 1]`.
+* `TauCeti.PrincipalBundle.tensorInverseTensorInverseEquiv_toEquiv_tensorMk`,
+  `TauCeti.PrincipalBundle.tensorInverseTensorInverseEquiv_toEquiv_symm_apply`: the equivalence
+  `P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q` sends `p ⊗ [p ⊗ [q, 1], 1]` to `q`, and its inverse sends `q` to
+  `p ⊗ [p ⊗ [q, 1], 1]` for any `p`.
 
 ## References
 
@@ -140,7 +157,7 @@ noncomputable def Extend.mulPrincipalEquivTensor :
       (Extend.inl (ψ : G' →* G) (map_continuous ψ) p))
     (fun _ p g ↦ by
       rw [Extend.inl_smul, Extend.inl_smul, Tensor.mk_smul]
-      simp only [MonoidHom.coe_ofClass, ContinuousMonoidHom.mul_apply])
+      simp only [MonoidHom.coe_ofClass, mul_apply])
     ((Extend.continuous_inl P _ _).totalSpaceMk_tensorMk (Extend.continuous_inl P _ _))
 
 /-- The equivalence `P ×_{χ ψ} G ≃ (P ×_χ G) ⊗ (P ×_ψ G)` sends `[p, 1]` to `[p, 1] ⊗ [p, 1]`. -/
@@ -154,5 +171,93 @@ theorem Extend.mulPrincipalEquivTensor_toEquiv_inl {b : B} (p : P b) :
     Extend.equivOfEquivariant_inl]
 
 end MulEquivTensor
+
+/-! ### `P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q` -/
+
+section TensorInverse
+
+variable {G}
+  {P Q : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q]
+  [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q]
+
+/-- Inversion of `G`, along which a principal `G`-bundle extends to its inverse. -/
+local notation "ν" => (ContinuousMonoidHom.inv G : G →* G)
+
+/-- Inversion of `G` is continuous. -/
+local notation "hν" => map_continuous (ContinuousMonoidHom.inv G)
+
+/-- The second projection `G × G → G`. -/
+local notation "π₂" => (ContinuousMonoidHom.snd G G : G × G →* G)
+
+/-- The second projection is continuous. -/
+local notation "hπ₂" => map_continuous (ContinuousMonoidHom.snd G G)
+
+/-- The point `p ⊗ [p ⊗ [q, 1], 1]` of `P ⊗ (P ⊗ Q⁻¹)⁻¹` given by points `p` of `P` and `q` of `Q`
+over the same base point. -/
+local notation "τ₂" p:max q:max =>
+  Tensor.mk G p (Extend.inl ν hν (Tensor.mk G p (Extend.inl ν hν q)))
+
+/-- The map `(p, q) ↦ p ⊗ [p ⊗ [q, 1], 1]` is equivariant along the second projection
+`G × G → G`: `(p g) ⊗ [(p g) ⊗ [q h, 1], 1] = (p ⊗ [p ⊗ [q, 1], 1]) h`, since `G` is commutative. -/
+private theorem tensorMk_inl_tensorMk_inl_smul {b : B} (z : FiberProd P Q b) (g : G × G) :
+    τ₂ (op g • z).fst (op g • z).snd = op (π₂ g) • τ₂ z.fst z.snd := by
+  rw [FiberProd.fst_smul, FiberProd.snd_smul, unop_op, Extend.inl_smul, Tensor.mk_smul,
+    Extend.inl_smul, Tensor.mk_smul]
+  congr 2
+  simp only [MonoidHom.coe_ofClass, ContinuousMonoidHom.inv_toFun, ContinuousMonoidHom.snd_toFun,
+    mul_inv_rev, inv_inv]
+  rw [mul_comm g.1, inv_mul_cancel_right]
+
+variable (P Q) in
+/-- The equivalence `[(p, q), g] ↦ (p ⊗ [p ⊗ [q, 1], 1]) g` from the extension of `P ×_B Q` along
+the second projection to `P ⊗ (P ⊗ Q⁻¹)⁻¹`. The map `(p, q) ↦ p ⊗ [p ⊗ [q, 1], 1]` is equivariant
+along the second projection because `G` is commutative. -/
+private noncomputable def fiberProdExtendSndEquivTensorInverseTensorInverse :
+    Equiv G (Extend (FiberProd P Q) π₂ hπ₂)
+      (Tensor G P (Inverse G (Tensor G P (Inverse G Q)))) :=
+  Extend.principalEquivOfEquivariant (P := FiberProd P Q) π₂ hπ₂
+    (fun _ z ↦ τ₂ z.fst z.snd)
+    (fun _ z g ↦ tensorMk_inl_tensorMk_inl_smul z g)
+    (FiberProd.continuous_totalSpaceMk_fst.totalSpaceMk_tensorMk
+      ((Extend.continuous_inl _ ν hν).comp
+        (FiberProd.continuous_totalSpaceMk_fst.totalSpaceMk_tensorMk
+          ((Extend.continuous_inl Q ν hν).comp FiberProd.continuous_totalSpaceMk_snd))))
+
+/-- The equivalence `[(p, q), g] ↦ (p ⊗ [p ⊗ [q, 1], 1]) g` sends `[(p, q), 1]` to
+`p ⊗ [p ⊗ [q, 1], 1]`. -/
+private theorem fiberProdExtendSndEquivTensorInverseTensorInverse_toEquiv_inl {b : B} (p : P b)
+    (q : Q b) :
+    (fiberProdExtendSndEquivTensorInverseTensorInverse P Q).toEquiv b
+        (Extend.inl π₂ hπ₂ (FiberProd.mk p q)) = τ₂ p q := by
+  rw [fiberProdExtendSndEquivTensorInverseTensorInverse, Extend.principalEquivOfEquivariant_toEquiv,
+    Extend.equivOfEquivariant_inl, FiberProd.fst_mk, FiberProd.snd_mk]
+
+variable (P Q) in
+/-- **`P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q`.** For principal bundles `P` and `Q` with commutative structure group
+`G`, the equivalence of principal `G`-bundles sending `p ⊗ [p ⊗ [q, 1], 1]` to `q`
+(`TauCeti.PrincipalBundle.tensorInverseTensorInverseEquiv_toEquiv_tensorMk`). For `G = U(1)` it is
+the isomorphism of Hermitian lines `K ⊗ (K ⊗ E⁻¹)⁻¹ ≃ E`. -/
+noncomputable def tensorInverseTensorInverseEquiv :
+    Equiv G (Tensor G P (Inverse G (Tensor G P (Inverse G Q)))) Q :=
+  (fiberProdExtendSndEquivTensorInverseTensorInverse P Q).symm.trans (FiberProd.extendSndEquiv P Q)
+
+/-- **The equivalence `P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q` in points**: it sends `p ⊗ [p ⊗ [q, 1], 1]` to `q`. -/
+@[simp]
+theorem tensorInverseTensorInverseEquiv_toEquiv_tensorMk {b : B} (p : P b) (q : Q b) :
+    (tensorInverseTensorInverseEquiv P Q).toEquiv b (τ₂ p q) = q := by
+  rw [tensorInverseTensorInverseEquiv, Equiv.trans_toEquiv, _root_.Equiv.trans_apply,
+    Equiv.symm_toEquiv, (_root_.Equiv.symm_apply_eq _).2
+      (fiberProdExtendSndEquivTensorInverseTensorInverse_toEquiv_inl p q).symm,
+    FiberProd.extendSndEquiv_toEquiv_inl]
+
+/-- **The inverse of `P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q` in points**: it sends `q` to `p ⊗ [p ⊗ [q, 1], 1]` for
+every point `p` of `P` over the same base point. -/
+theorem tensorInverseTensorInverseEquiv_toEquiv_symm_apply {b : B} (p : P b) (q : Q b) :
+    ((tensorInverseTensorInverseEquiv P Q).toEquiv b).symm q = τ₂ p q :=
+  (_root_.Equiv.symm_apply_eq _).2 (tensorInverseTensorInverseEquiv_toEquiv_tensorMk p q).symm
+
+end TensorInverse
 
 end TauCeti.PrincipalBundle

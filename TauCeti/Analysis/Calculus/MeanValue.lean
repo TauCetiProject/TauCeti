@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.AffineMap
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Calculus.Darboux
@@ -25,6 +26,7 @@ import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.LocallyConstant.Preconnected
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Mean value estimates
@@ -103,7 +105,11 @@ If `G` is differentiable on `s` with a derivative `G'` uniformly continuous ther
 `η` serves at every centre: on each ball of radius at most `η` inside `s`, the first-order
 remainder of `G` against its derivative at the centre is at most `c` times the increment
 (`UniformContinuousOn.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt`). This is the pointwise
-estimate behind the differentiability of superposition operators.
+estimate behind the differentiability of superposition operators. It is the one-member case of the
+same estimate for a family of maps `G i` whose derivatives are uniformly equicontinuous, with one
+radius serving every member
+(`UniformEquicontinuousOn.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt`); such families arise as
+the maps `x ↦ V t x` of a time-dependent vector field `V`.
 
 ## Comparing maps with nearby derivatives
 
@@ -174,7 +180,9 @@ satisfies a uniform first-order Taylor remainder bound for nearby points in `C`
 A real function continuous on `[x, ∞)`, with nonpositive (negative) derivative on `(x, ∞)` and
 limit `L` at `+∞`, satisfies `L ≤ f x` (`L < f x`)
 (`TauCeti.le_of_tendsto_atTop_of_hasDerivAt_nonpos`,
-`TauCeti.lt_of_tendsto_atTop_of_hasDerivAt_neg`). A real function continuous on `[a, x]` with
+`TauCeti.lt_of_tendsto_atTop_of_hasDerivAt_neg`). Applied to `f + G` and `G - f`, the first gives
+a tail bound: if `f` and `G` tend to `0` at `+∞` and `|f'| ≤ -G'` on `[a, ∞)`, then `|f| ≤ G` there
+(`TauCeti.abs_le_of_abs_deriv_le_neg_deriv`). A real function continuous on `[a, x]` with
 positive (negative) derivative on `(a, x)` satisfies `f a < f x` (`f x < f a`)
 (`TauCeti.lt_of_hasDerivAt_pos`, `TauCeti.lt_of_hasDerivAt_neg`). If a real function continuous on
 `[a, ∞)` with limit `L` at `+∞` satisfies `L ≤ f a`, and its derivative, once nonpositive at a
@@ -344,6 +352,38 @@ theorem norm_image_sub_le_of_norm_hasFDerivWithin_apply_le
 
 end Convex
 
+namespace UniformEquicontinuousOn
+
+open Metric
+
+/-- **A first-order remainder estimate uniform over a family.** Let each `G i` have derivative
+`G' i x` at every point `x` of `s`, with the family `G'` uniformly equicontinuous on `s`. Then for
+every `c > 0` there is `η > 0` such that on every ball of radius `r ≤ η` contained in `s`, with
+centre `x₀`, the first-order remainder of every `G i` against `G' i x₀` is at most `c` times the
+increment: `‖G i x₁ - G i x₂ - G' i x₀ (x₁ - x₂)‖ ≤ c ‖x₁ - x₂‖`. The radius `η` depends neither on
+`x₀` nor on `i`. Derivatives may be taken over a real or complex scalar field. -/
+theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 ι X Y : Type*}
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {G : ι → X → Y} {G' : ι → X → X →L[𝕜] Y}
+    {s : Set X} (hG' : UniformEquicontinuousOn G' s)
+    (hGs : ∀ i, ∀ x ∈ s, HasFDerivAt (G i) (G' i x) x) {c : ℝ} (hc : 0 < c) :
+    ∃ η > 0, ∀ i x₀ r, r ≤ η → ball x₀ r ⊆ s → ∀ x₁ ∈ ball x₀ r, ∀ x₂ ∈ ball x₀ r,
+      ‖G i x₁ - G i x₂ - G' i x₀ (x₁ - x₂)‖ ≤ c * ‖x₁ - x₂‖ := by
+  let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let _ : NormedSpace ℝ X := .restrictScalars ℝ 𝕜 X
+  -- One radius `η` within which every `G' i` varies by less than `c` on `s`.
+  obtain ⟨η, hη, hG'η⟩ := Metric.uniformEquicontinuousOn_iff.1 hG' c hc
+  refine ⟨η, hη, fun i x₀ r hr hs x₁ h₁ x₂ h₂ ↦ ?_⟩
+  have hx₀ : x₀ ∈ s := hs (mem_ball_self (dist_nonneg.trans_lt h₁))
+  exact (convex_ball x₀ r).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+    (fun x hx ↦ (hGs i x (hs hx)).hasFDerivWithinAt)
+    (fun x hx ↦ by
+      rw [← dist_eq_norm]
+      exact (hG'η x (hs hx) x₀ hx₀ ((mem_ball.1 hx).trans_le hr) i).le)
+    h₂ h₁
+
+end UniformEquicontinuousOn
+
 namespace UniformContinuousOn
 
 open Metric
@@ -361,17 +401,9 @@ theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 X Y : Type*}
     (hc : 0 < c) :
     ∃ η > 0, ∀ x₀ r, r ≤ η → ball x₀ r ⊆ s → ∀ x₁ ∈ ball x₀ r, ∀ x₂ ∈ ball x₀ r,
       ‖G x₁ - G x₂ - G' x₀ (x₁ - x₂)‖ ≤ c * ‖x₁ - x₂‖ := by
-  let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
-  let _ : NormedSpace ℝ X := .restrictScalars ℝ 𝕜 X
-  obtain ⟨η, hη, hG'η⟩ := Metric.uniformContinuousOn_iff_le.1 hG' c hc
-  refine ⟨η, hη, fun x₀ r hr hs x₁ h₁ x₂ h₂ ↦ ?_⟩
-  have hx₀ : x₀ ∈ s := hs (mem_ball_self (dist_nonneg.trans_lt h₁))
-  exact (convex_ball x₀ r).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-    (fun x hx ↦ (hGs x (hs hx)).hasFDerivWithinAt)
-    (fun x hx ↦ by
-      rw [← dist_eq_norm]
-      exact hG'η x (hs hx) x₀ hx₀ ((mem_ball.1 hx).le.trans hr))
-    h₂ h₁
+  obtain ⟨η, hη, h⟩ := UniformEquicontinuousOn.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt
+    (G := fun _ : Unit ↦ G) (uniformEquicontinuousOn_unique.2 hG') (fun _ ↦ hGs) hc
+  exact ⟨η, hη, h ()⟩
 
 end UniformContinuousOn
 
@@ -993,6 +1025,25 @@ theorem le_of_tendsto_atTop_of_hasDerivAt_nonpos (hfc : ContinuousOn f (Ici x))
   refine le_of_tendsto hlim ?_
   filter_upwards [eventually_ge_atTop x] with t ht
   exact hanti (mem_Ici.mpr le_rfl) (mem_Ici.mpr ht) ht
+
+/-- **A tail bound from a derivative bound.** If `f` and `G` tend to `0` at `+∞` and, on
+`[a, ∞)`, have derivatives `f'` and `G'` with `|f'| ≤ -G'`, then `|f| ≤ G` on `[a, ∞)`. For
+instance `|f'| ≤ K e^{-c x}` with `c > 0` gives `|f| ≤ (K / c) e^{-c x}`. -/
+theorem abs_le_of_abs_deriv_le_neg_deriv {G G' : ℝ → ℝ}
+    (hf : ∀ x ≥ a, HasDerivAt f (f' x) x) (hG : ∀ x ≥ a, HasDerivAt G (G' x) x)
+    (hfG : ∀ x ≥ a, |f' x| ≤ -G' x) (hf₀ : Tendsto f atTop (𝓝 0))
+    (hG₀ : Tendsto G atTop (𝓝 0)) : ∀ x ≥ a, |f x| ≤ G x := by
+  -- `f + G` and `G - f` have nonpositive derivatives on `[a, ∞)` and tend to `0`.
+  intro x hx
+  have h₁ : 0 ≤ f x + G x := le_of_tendsto_atTop_of_hasDerivAt_nonpos (f := fun y ↦ f y + G y)
+    (fun y hy ↦ ((hf y (hx.trans hy)).add (hG y (hx.trans hy))).continuousAt.continuousWithinAt)
+    (fun y hy ↦ (hf y (hx.trans hy.le)).add (hG y (hx.trans hy.le)))
+    (by simpa using hf₀.add hG₀) fun y hy ↦ by linarith [(abs_le.1 (hfG y (hx.trans hy.le))).2]
+  have h₂ : 0 ≤ G x - f x := le_of_tendsto_atTop_of_hasDerivAt_nonpos (f := fun y ↦ G y - f y)
+    (fun y hy ↦ ((hG y (hx.trans hy)).sub (hf y (hx.trans hy))).continuousAt.continuousWithinAt)
+    (fun y hy ↦ (hG y (hx.trans hy.le)).sub (hf y (hx.trans hy.le)))
+    (by simpa using hG₀.sub hf₀) fun y hy ↦ by linarith [(abs_le.1 (hfG y (hx.trans hy.le))).1]
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- A real function continuous on `[x, ∞)`, with a negative derivative on `(x, ∞)` and limit `L`
 at `+∞`, satisfies `L < f x`. -/

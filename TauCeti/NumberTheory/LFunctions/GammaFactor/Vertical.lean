@@ -169,6 +169,31 @@ theorem gammaLogExponent_one_sub_sub (d : AnalyticLFunctionData) (σ : ℝ) :
   rw [d.gammaLogExponent_sub_gammaLogExponent]
   ring
 
+/-- A bound for `A(σ)` uniform over the records of a given degree: if every shift has norm at
+most `M` and `|σ| ≤ B`, then `|A(σ)| ≤ d.degree * (B + M + 1)`. -/
+theorem abs_gammaLogExponent_le (d : AnalyticLFunctionData) {B M : ℝ} (hM : 0 ≤ M)
+    (hR : ∀ μ ∈ d.gammaR, ‖μ‖ ≤ M) (hC : ∀ ν ∈ d.gammaC, ‖ν‖ ≤ M) {σ : ℝ} (hσ : |σ| ≤ B) :
+    |d.gammaLogExponent σ| ≤ d.degree * (B + M + 1) := by
+  have hB : 0 ≤ B := (abs_nonneg σ).trans hσ
+  have hσ' := abs_le.1 hσ
+  have hre {μ : ℂ} (hμ : ‖μ‖ ≤ M) : -M ≤ μ.re ∧ μ.re ≤ M :=
+    abs_le.1 ((abs_re_le_norm μ).trans hμ)
+  have hsumR : |(d.gammaR.map fun μ ↦ (σ + μ.re - 1) / 2).sum| ≤
+      (d.gammaR.card : ℝ) * (B + M + 1) := by
+    rw [← nsmul_eq_mul]
+    refine d.gammaR.abs_sum_map_le_card_nsmul _ fun μ hμ ↦ abs_le.2 ⟨?_, ?_⟩ <;>
+      linarith [hre (hR μ hμ)]
+  have hsumC : |(d.gammaC.map fun ν ↦ σ + ν.re - 1 / 2).sum| ≤
+      (d.gammaC.card : ℝ) * (B + M + 1) := by
+    rw [← nsmul_eq_mul]
+    refine d.gammaC.abs_sum_map_le_card_nsmul _ fun ν hν ↦ abs_le.2 ⟨?_, ?_⟩ <;>
+      linarith [hre (hC ν hν)]
+  rw [gammaLogExponent_def, degree_def]
+  push_cast
+  refine (abs_add_le _ _).trans ((add_le_add hsumR hsumC).trans ?_)
+  have : 0 ≤ (d.gammaC.card : ℝ) * (B + M + 1) := by positivity
+  linarith
+
 /-! ### Vertical-strip Stirling asymptotics for `d.gammaFactor` -/
 
 private theorem gammaFactor_stirling_main_sum (d : AnalyticLFunctionData) (s : ℂ) :

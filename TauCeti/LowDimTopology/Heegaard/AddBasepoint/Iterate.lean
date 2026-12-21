@@ -9,6 +9,7 @@ public import TauCeti.Data.Sum.Iterated
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.Logic.Equiv.Fin.Basic
 public import TauCeti.LowDimTopology.Heegaard.StableInvariant
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Adding several basepoints: `\widetilde{HF}(D_k) ≅ \widetilde{HF}(D) ⊗ W^{⊗ k}`
@@ -62,6 +63,9 @@ factor `W` for each basepoint beyond the first, although `HF̂(S³)` has dimensi
   `CF̂(D_k) ≅ CF̂(D) ⊗ W^{⊗ k}`.
 * `TauCeti.HeegaardRegionSystem.hatHomologyIterateAddBasepointEquiv`: the identification
   `\widetilde{HF}(D_k) ≅ \widetilde{HF}(D) ⊗ W^{⊗ k}`.
+* `TauCeti.HeegaardRegionSystem.iterateAddBasepointPeriodicDomainsEquiv`: the periodic domains of
+  `D_k` are those of `D` times `ℤᵏ`, the multiples of the sphere classes `C_α - C_β` of the added
+  basepoints.
 
 ## Main results
 
@@ -77,6 +81,9 @@ factor `W` for each basepoint beyond the first, although `HF̂(S³)` has dimensi
 * `TauCeti.HeegaardRegionSystem.IsDomainBetween.coe_relativeGrading_iterateAddBasepoint` and
   `TauCeti.HeegaardRegionSystem.IsDomainBetween.relativeGrading_iterateAddBasepoint`: the relative
   grading of the generators `(x, ε)`.
+* `HeegaardRegionSystem.eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_iterateAddBasepoint`:
+  if the zero domain is the only nonnegative domain of nonpositive Maslov index between two
+  generators of `D` avoiding the basepoints, the same holds in `D_k`.
 
 ## References
 
@@ -421,7 +428,7 @@ theorem hatHomologyIterateAddBasepointEquiv_symm_mk_tmul (hr₀ : r₀ ∈ Set.r
         LinearMap.map_mem_ker_of_comp_eq (H.iterateAddBasepointProdEquiv r₀ k).symm.toLinearMap
           (H.hatDifferential_comp_iterateAddBasepointProdEquiv_symm hr₀ k).symm
           (LinearMap.tmul_mem_ker_rTensor z.property t)⟩ := by
-  simp [hatHomologyIterateAddBasepointEquiv, LinearEquiv.symm_apply_eq]
+  simp [hatHomologyIterateAddBasepointEquiv]
 
 /-- **The hat homology of the diagram with `k` added basepoints**, each in a region containing a
 basepoint, has `2 ^ k` times the dimension of that of the original diagram. -/
@@ -554,6 +561,96 @@ theorem relativeGrading_iterateAddBasepoint_self {x : H.Generator}
     relativeGrading_self hself hP, zero_add]
 
 end RelativeGrading
+
+section Domain
+
+variable [Fintype Point] [DecidableEq Region] [Fintype Region] {χ : Region → ℤ} {r₀ : Region}
+
+/-- **Adding several basepoints keeps nonnegative domains of nonpositive index trivial.** If `r₀`
+contains a basepoint and the zero domain is the only nonnegative domain of nonpositive Maslov index
+between two generators avoiding the basepoints, then the same holds in the diagram with `k` added
+basepoints. -/
+theorem eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_iterateAddBasepoint
+    (hr₀ : r₀ ∈ Set.range H.basepoint)
+    (h : ∀ x y E, H.IsDomainBetween x y E → (∀ z, E (H.basepoint z) = 0) → 0 ≤ E →
+      H.maslovIndex χ x y E ≤ 0 → E = 0) :
+    ∀ k x y D, (H.iterateAddBasepoint r₀ k).IsDomainBetween x y D →
+      (∀ z, D ((H.iterateAddBasepoint r₀ k).basepoint z) = 0) → 0 ≤ D →
+        (H.iterateAddBasepoint r₀ k).maslovIndex (iterateAddBasepointEuler χ r₀ k) x y D ≤ 0 →
+          D = 0
+  | 0 => by
+    rw [iterateAddBasepointEuler_zero]
+    exact h
+  | k + 1 => by
+    rw [iterateAddBasepointEuler_succ]
+    exact (H.iterateAddBasepoint r₀ k).eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_addBasepoint
+      (H.inl_mem_range_basepoint_iterateAddBasepoint hr₀ k)
+      (eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_iterateAddBasepoint hr₀ h k)
+
+end Domain
+
+section PeriodicDomain
+
+variable (r₀ : Region)
+
+/-- The periodic domains of the diagram with `k` added basepoints in `r₀` are those of the original
+diagram times `ℤᵏ`: the pair `(Q, a)` goes to the extension of `Q` over the new regions of all the
+added basepoints, plus `aᵢ` times the sphere class `C_α - C_β` of the `i`-th added basepoint. It
+iterates `TauCeti.HeegaardRegionSystem.addBasepointPeriodicDomainsEquiv`, the last coordinate of
+`ℤᵏ⁺¹` belonging to the last added basepoint. -/
+noncomputable def iterateAddBasepointPeriodicDomainsEquiv :
+    ∀ k, H.periodicDomains × (Fin k → ℤ) ≃+ (H.iterateAddBasepoint r₀ k).periodicDomains
+  | 0 => AddEquiv.prodUnique
+  | k + 1 => ((AddEquiv.prodCongr (AddEquiv.refl _)
+      (LinearEquiv.piFinSnoc ℤ fun _ => ℤ).toAddEquiv).trans AddEquiv.prodAssoc.symm).trans
+      ((AddEquiv.prodCongr (iterateAddBasepointPeriodicDomainsEquiv k)
+        (AddEquiv.refl ℤ)).trans
+        ((H.iterateAddBasepoint r₀ k).addBasepointPeriodicDomainsEquiv (IteratedSum.inl r₀ k)))
+
+/-- The periodic domains of the diagram with no added basepoint are those of the original
+diagram. -/
+@[simp]
+theorem iterateAddBasepointPeriodicDomainsEquiv_zero_apply
+    (c : H.periodicDomains × (Fin 0 → ℤ)) :
+    H.iterateAddBasepointPeriodicDomainsEquiv r₀ 0 c = c.1 :=
+  AddEquiv.prodUnique_apply c
+
+/-- The periodic domain of the diagram with `k + 1` added basepoints attached to `(Q, a)` is that
+of the diagram with one basepoint added to the one with `k`, attached to the periodic domain given
+by `(Q, Fin.init a)` and to the last coordinate of `a`. -/
+theorem iterateAddBasepointPeriodicDomainsEquiv_succ_apply (k : ℕ)
+    (c : H.periodicDomains × (Fin (k + 1) → ℤ)) :
+    H.iterateAddBasepointPeriodicDomainsEquiv r₀ (k + 1) c =
+      (H.iterateAddBasepoint r₀ k).addBasepointPeriodicDomainsEquiv (IteratedSum.inl r₀ k)
+        (H.iterateAddBasepointPeriodicDomainsEquiv r₀ k (c.1, Fin.init c.2),
+          c.2 (Fin.last k)) := by
+  -- Unfold one step of the recursion; the result lands in the periodic domains of the diagram with
+  -- one basepoint added to the one with `k`, which are those of the diagram with `k + 1` added
+  -- basepoints only up to unfolding.
+  have h : H.iterateAddBasepointPeriodicDomainsEquiv r₀ (k + 1) c =
+      (H.iterateAddBasepoint r₀ k).addBasepointPeriodicDomainsEquiv (IteratedSum.inl r₀ k)
+        (AddEquiv.prodCongr (H.iterateAddBasepointPeriodicDomainsEquiv r₀ k)
+          (AddEquiv.refl ℤ) (AddEquiv.prodAssoc.symm (AddEquiv.prodCongr (AddEquiv.refl _)
+            (LinearEquiv.piFinSnoc ℤ fun _ => ℤ).toAddEquiv c))) :=
+    (rfl)
+  rw [h]
+  congr 1
+  simp [AddEquiv.prodCongr]
+
+/-- The periodic domain of the original diagram underlying a periodic domain `P` of the diagram
+with `k + 1` added basepoints is that underlying the periodic domain of the diagram with `k` added
+basepoints obtained by splitting off the multiple of the sphere class of the last one. -/
+theorem iterateAddBasepointPeriodicDomainsEquiv_succ_symm_apply_fst (k : ℕ)
+    (P : (H.iterateAddBasepoint r₀ (k + 1)).periodicDomains) :
+    ((H.iterateAddBasepointPeriodicDomainsEquiv r₀ (k + 1)).symm P).1 =
+      ((H.iterateAddBasepointPeriodicDomainsEquiv r₀ k).symm
+        (((H.iterateAddBasepoint r₀ k).addBasepointPeriodicDomainsEquiv
+          (IteratedSum.inl r₀ k)).symm P).1).1 := by
+  obtain ⟨c, rfl⟩ := (H.iterateAddBasepointPeriodicDomainsEquiv r₀ (k + 1)).surjective P
+  rw [AddEquiv.symm_apply_apply, iterateAddBasepointPeriodicDomainsEquiv_succ_apply,
+    AddEquiv.symm_apply_apply, AddEquiv.symm_apply_apply]
+
+end PeriodicDomain
 
 /-! ### The diagrams of `S³` with several basepoints -/
 

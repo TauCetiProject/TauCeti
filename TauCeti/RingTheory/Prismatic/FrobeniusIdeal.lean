@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Ring.QInteger
 public import TauCeti.RingTheory.DeltaRing.Basic
@@ -28,7 +29,14 @@ The ideals `I_r` are compatible with maps intertwining the endomorphisms, and fo
 ideal `(d)` they are the principal ideals `(d · φ(d) ⋯ φ^(r - 1)(d))`. When `φ` lifts Frobenius
 modulo `p`, so that `φ^s(x) ≡ x ^ (p ^ s)`, the image of `I_r` modulo `p` lies in the
 `(1 + p + ⋯ + p ^ (r - 1))`-th power of the image of `I`, with equality for principal ideals, and
-`φ^r(I) A ⊆ I_r + (p)`.
+`φ^r(I) A ⊆ I_r + (p)`. Consequently `I_(r + 1) ⊆ p I_r + I_r ^ 2`, so the map
+`I_(r + 1) / I_(r + 1) ^ 2 → I_r / I_r ^ 2` induced by the inclusion `I_(r + 1) ⊆ I_r` takes values
+in `p (I_r / I_r ^ 2)`: it is not itself the transition map of the Breuil–Kisin twist, but `p` times
+it.
+
+In the other direction, for a Frobenius lift, `I_r ⊆ ((p) + I) ^ r` and `I` lies in the radical of
+`I_r + (p)`, so that, for finitely generated `I`, the ideals `I_r + (p ^ n)` and the powers of
+`(p) + I` are cofinal.
 
 On the `q`-de Rham prism, where `φ(q) = q ^ p` and `I = ([p]_q)` with
 `[n]_q = 1 + q + ⋯ + q ^ (n - 1)` (`TauCeti.QCrys.qInteger`), one has
@@ -48,10 +56,20 @@ a generator of the Breuil–Kisin twist of the `q`-de Rham prism.
 * `TauCeti.Prismatic.BKTwist.Ir_succ'`: `I_(r + 1) = I · φ(I_r) A`.
 * `TauCeti.Prismatic.BKTwist.Ir_map`: for `f ∘ φ = ψ ∘ f`, `(f(I) B)_r = f(I_r) B`.
 * `TauCeti.Prismatic.BKTwist.Ir_span_singleton`: `(d)_r = (∏_{s < r} φ^s(d))`.
+* `TauCeti.Prismatic.BKTwist.fg_Ir`: `I_r` is finitely generated if `I` is.
+* `TauCeti.Prismatic.BKTwist.Ir_le_span_sup_pow`: `I_r ⊆ ((p) + I) ^ r` for a Frobenius lift.
+* `TauCeti.Prismatic.BKTwist.le_radical_Ir_sup_span`: `I` lies in the radical of `I_r + (p)` for
+  a Frobenius lift.
 * `TauCeti.Prismatic.BKTwist.map_Ir_le_pow` and
   `TauCeti.Prismatic.BKTwist.map_Ir_span_singleton`: `I_r` modulo `p` for a Frobenius lift.
-* `TauCeti.Prismatic.BKTwist.map_frobeniusIdeal_le_map_Ir`: `φ^r(I) A ⊆ I_r + (p)` for a
+* `TauCeti.Prismatic.BKTwist.map_frobeniusIdeal_le_map_Ir` and
+  `TauCeti.Prismatic.BKTwist.frobeniusIdeal_le_span_sup_Ir`: `φ^r(I) A ⊆ I_r + (p)` for a
   Frobenius lift.
+* `TauCeti.Prismatic.BKTwist.Ir_succ_le_span_mul_sup_sq`: `I_(r + 1) ⊆ p I_r + I_r ^ 2` for a
+  Frobenius lift.
+* `TauCeti.Prismatic.BKTwist.range_mapCotangent_Ir_succ_le`: for a Frobenius lift, the map
+  `I_(r + 1) / I_(r + 1) ^ 2 → I_r / I_r ^ 2` induced by the inclusion has image in
+  `p (I_r / I_r ^ 2)`.
 * `TauCeti.Prismatic.BKTwist.Ir_span_qInteger`: `([p]_q)_r = ([p ^ r]_q)` when `φ(q) = q ^ p`.
 * `TauCeti.Prismatic.BKTwist.qInteger_pow_succ_sub_mem_Ir_sq`:
   `[p ^ (r + 1)]_q - p [p ^ r]_q ∈ I_r ^ 2` for `I = ([p]_q)`.
@@ -169,6 +187,13 @@ theorem Ir_le {r : ℕ} (hr : 0 < r) : Ir φ I r ≤ I :=
   (Ir_le_frobeniusIdeal φ I hr).trans_eq (frobeniusIdeal_zero φ I)
 
 variable {I} in
+/-- If `I` is finitely generated, so is each `I_r`. -/
+theorem fg_Ir (hI : I.FG) (r : ℕ) : (Ir φ I r).FG := by
+  induction r with
+  | zero => simpa using fg_top A
+  | succ r ih => simpa [Ir_succ, frobeniusIdeal_def] using ih.mul (hI.map _)
+
+variable {I} in
 /-- `I_r` is monotone in `I`. -/
 theorem Ir_mono {J : Ideal A} (h : I ≤ J) (r : ℕ) : Ir φ I r ≤ Ir φ J r :=
   prod_le_prod fun s _ => frobeniusIdeal_mono φ h s
@@ -212,6 +237,16 @@ end CommSemiring
 section FrobeniusLift
 
 variable {A : Type*} [CommRing A] {p : ℕ} {φ : A →+* A} (I : Ideal A)
+
+/-- For a Frobenius lift, `I` lies in the radical of `I_r + (p)`: modulo `p`, the element
+`x φ(x) ⋯ φ^(r - 1)(x)` of `I_r` is `x ^ (1 + p + ⋯ + p ^ (r - 1))`. -/
+theorem le_radical_Ir_sup_span (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
+    I ≤ (Ir φ I r ⊔ span {(p : A)}).radical := by
+  intro x hx
+  refine ⟨∑ s ∈ range r, p ^ s, ?_⟩
+  have hmod : x ^ ∑ s ∈ range r, p ^ s - ∏ s ∈ range r, (φ ^ s) x ∈ span {(p : A)} := by
+    rw [← Ideal.Quotient.eq, hφ.mk_prod_pow_apply, map_pow]
+  simpa using add_mem (mem_sup_right hmod) (mem_sup_left (prod_pow_apply_mem_Ir φ I hx r))
 
 /-- For a Frobenius lift, `φ^r(I) A` modulo `p` lies in the `p ^ r`-th power of `I` modulo `p`. -/
 theorem map_frobeniusIdeal_le_pow (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
@@ -266,6 +301,50 @@ theorem map_frobeniusIdeal_le_map_Ir (hφ : DeltaRing.IsFrobeniusLift p φ) (r :
       ← map_pow, ← map_mul]
     exact mem_map_of_mem _ (mul_mem_right _ _ (prod_pow_apply_mem_Ir φ I hx r))
 
+/-- For a Frobenius lift, `φ^r(I) A ⊆ (p) + I_r`. -/
+theorem frobeniusIdeal_le_span_sup_Ir (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
+    frobeniusIdeal φ I r ≤ span {(p : A)} ⊔ Ir φ I r := by
+  have := map_frobeniusIdeal_le_map_Ir I hφ r
+  rwa [map_le_iff_le_comap, comap_map_of_surjective _ Ideal.Quotient.mk_surjective,
+    ← RingHom.ker_eq_comap_bot, Ideal.mk_ker, sup_comm] at this
+
+/-- For a Frobenius lift, `φ^r(I) A ⊆ (p) + I`. -/
+theorem frobeniusIdeal_le_span_sup (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
+    frobeniusIdeal φ I r ≤ span {(p : A)} ⊔ I := by
+  rcases r.eq_zero_or_pos with rfl | hr
+  · simp
+  · exact (frobeniusIdeal_le_span_sup_Ir I hφ r).trans (sup_le_sup_left (Ir_le φ I hr) _)
+
+/-- For a Frobenius lift, `I_r ⊆ ((p) + I) ^ r`. -/
+theorem Ir_le_span_sup_pow (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
+    Ir φ I r ≤ (span {(p : A)} ⊔ I) ^ r := by
+  simpa [Ir_def] using
+    Finset.prod_le_pow_card (range r) _ _ fun s _ => frobeniusIdeal_le_span_sup I hφ s
+
+/-- For a Frobenius lift, `I_(r + 1) ⊆ p I_r + I_r ^ 2`. -/
+theorem Ir_succ_le_span_mul_sup_sq (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
+    Ir φ I (r + 1) ≤ span {(p : A)} * Ir φ I r ⊔ Ir φ I r ^ 2 := by
+  rw [Ir_succ, sq, mul_comm (span _), ← Ideal.mul_sup]
+  exact mul_mono_right (frobeniusIdeal_le_span_sup_Ir I hφ r)
+
+open Pointwise in
+/-- For a Frobenius lift, the map `I_(r + 1) / I_(r + 1) ^ 2 → I_r / I_r ^ 2` induced by the
+inclusion `I_(r + 1) ⊆ I_r` takes values in `p (I_r / I_r ^ 2)`. -/
+theorem range_mapCotangent_Ir_succ_le (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
+    LinearMap.range (mapCotangent (Ir φ I (r + 1)) (Ir φ I r) (AlgHom.id A A)
+      (Ir_succ_le φ I r)) ≤ (p : A) • ⊤ := by
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨x, rfl⟩ := toCotangent_surjective _ x
+  obtain ⟨y, hy, z, hz, hyz⟩ :=
+    Submodule.mem_sup.mp (Ir_succ_le_span_mul_sup_sq I hφ r x.property)
+  obtain ⟨w, hw, rfl⟩ := mem_span_singleton_mul.mp hy
+  refine (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr
+    ⟨toCotangent _ ⟨w, hw⟩, Submodule.mem_top, ?_⟩
+  rw [← map_smul]
+  refine ((toCotangent_eq _).mpr ?_).trans (mapCotangent_toCotangent _ _ _ _ x).symm
+  have hsub : (p : A) * w - x = -z := by rw [← hyz]; ring
+  simpa [hsub] using neg_mem hz
+
 end FrobeniusLift
 
 section QDeRham
@@ -278,6 +357,12 @@ variable {A : Type*} [CommSemiring A] {p : ℕ} {φ : A →+* A} {q : A}
 theorem Ir_span_qInteger (hq : φ q = q ^ p) (r : ℕ) :
     Ir φ (span {qInteger q p}) r = span {qInteger q (p ^ r)} := by
   rw [Ir_span_singleton, prod_pow_apply_qInteger hq]
+
+/-- If `φ(q) = q ^ p` then for `I = ([p]_q)` one has `[p ^ r]_q ∈ I_r`. -/
+theorem qInteger_pow_mem_Ir (hq : φ q = q ^ p) (r : ℕ) :
+    qInteger q (p ^ r) ∈ Ir φ (span {qInteger q p}) r := by
+  rw [Ir_span_qInteger hq]
+  exact mem_span_singleton_self _
 
 end QDeRham
 

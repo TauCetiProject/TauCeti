@@ -20,6 +20,8 @@ contracting `U ⊗ X ⊗ V` against the unit does not depend on which way `X` is
 
 * `CategoryTheory.HalfBraiding.β_tensorUnit_hom`: a half-braiding at the unit is the composite of
   the unitors;
+* `CategoryTheory.HalfBraiding.β_hom_comp_tensorHom_comp_leftUnitor_hom`: contracting both
+  inputs of a half-braiding to the tensor unit removes the half-braiding;
 * `CategoryTheory.HalfBraiding.monoidal_inv`: the inverse of a half-braiding at a tensor product,
   computed from the factors;
 * `CategoryTheory.HalfBraiding.naturality_inv`: naturality of the inverse of a half-braiding;
@@ -69,6 +71,19 @@ theorem β_tensorUnit_hom : (b.β (𝟙_ C)).hom = (ρ_ X).hom ≫ (λ_ X).inv :
       _ = _ := by rw [← h₂]; monoidal
   rw [← cancel_mono (λ_ X).hom]
   simpa [whiskerRight_id] using congrArg (fun f ↦ (ρ_ _).inv ≫ f ≫ (ρ_ _).hom) h₃
+
+/-- Contracting both inputs to the tensor unit removes the half-braiding. -/
+theorem β_hom_comp_tensorHom_comp_leftUnitor_hom {U : C}
+    (e : X ⟶ 𝟙_ C) (f : U ⟶ 𝟙_ C) :
+    (b.β U).hom ≫ (f ⊗ₘ e) ≫ (λ_ (𝟙_ C)).hom =
+      (e ⊗ₘ f) ≫ (λ_ (𝟙_ C)).hom := by
+  calc
+    _ = X ◁ f ≫ (ρ_ X).hom ≫ e := by
+      rw [tensorHom_def, Category.assoc, ← b.naturality_assoc, b.β_tensorUnit_hom]
+      simp
+    _ = _ := by
+      simp only [tensorHom_def', whiskerRight_id, Category.assoc]
+      monoidal
 
 /-- The inverse of a half-braiding at a tensor product, computed from the factors. -/
 @[simp]

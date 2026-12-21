@@ -9,7 +9,7 @@ public import Mathlib.Data.ZMod.QuotientGroup
 public import Mathlib.GroupTheory.GroupAction.Period
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Subgroup.Centralizer
-public import TauCeti.GroupTheory.Commutator
+public import TauCeti.GroupTheory.Commutator.Basic
 public import TauCeti.GroupTheory.Subgroup.Centralizer
 import Mathlib.Tactic.Group
 
@@ -48,7 +48,8 @@ order this gives `|A(G, u, h)| = |Z(G)| * (orderOf u / k_(u, h))`. For a generat
   to `(u, u ^ k * h)` if and only if `k_(u, h)` divides `k`.
 * `TauCeti.cuspTwistPeriod_pos`, `TauCeti.cuspTwistPeriod_dvd_orderOf`.
 * `TauCeti.ker_cuspCommutatorHom` and `TauCeti.range_cuspCommutatorHom`: the exact sequence.
-* `TauCeti.card_cuspAutomorphismGroup`: `|A(G, u, h)| = |Z(G)| * (orderOf u / k_(u, h))`.
+* `TauCeti.card_cuspAutomorphismGroup`: `|A(G, u, h)| = |Z(G)| * (orderOf u / k_(u, h))`, so
+  that `|A(G, u, h)|` divides `|Z(G)| * orderOf u` (`TauCeti.card_cuspAutomorphismGroup_dvd`).
 * `TauCeti.cuspAutomorphismGroup_eq_center_iff`: `A(G, u, h) = Z(G)` if and only if
   `k_(u, h) = orderOf u`.
 * `TauCeti.map_cuspAutomorphismGroup`, `TauCeti.cuspTwistPeriod_map`: transport along group
@@ -360,6 +361,13 @@ theorem card_cuspAutomorphismGroup (hu : IsOfFinOrder u) (hgen : closure {u, h} 
     range_cuspCommutatorHom, Nat.card_zpowers,
     orderOf_pow_of_dvd (cuspTwistPeriod_pos hu).ne' cuspTwistPeriod_dvd_orderOf,
     Nat.card_congr (subgroupOfEquivOfLe center_le_cuspAutomorphismGroup).toEquiv]
+
+/-- For a generating pair `(u, h)` with `u` of finite order, `|A(G, u, h)|` divides
+`|Z(G)| * orderOf u`. -/
+theorem card_cuspAutomorphismGroup_dvd (hu : IsOfFinOrder u) (hgen : closure {u, h} = ⊤) :
+    Nat.card (cuspAutomorphismGroup u h) ∣ Nat.card (center G) * orderOf u := by
+  rw [card_cuspAutomorphismGroup hu hgen]
+  exact mul_dvd_mul_left _ (Nat.div_dvd_of_dvd cuspTwistPeriod_dvd_orderOf)
 
 end TauCeti
 

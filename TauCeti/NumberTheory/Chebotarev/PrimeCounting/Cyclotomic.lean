@@ -107,7 +107,7 @@ theorem frobeniusPsi_asymptotic_of_isCyclotomicExtension (m : ℕ)
       -- Only the trivial character contributes to the pole, with coefficient `1 / #G`.
       simp only [LSeries_frobeniusVonMangoldtCoeff_eq_sum_logDeriv σ hs, hΦL _ hs, mul_sub,
         Finset.sum_sub_distrib, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
-        MonoidHom.one_apply, inv_one, Units.val_one, one_mul]
+        one_apply, inv_one, Units.val_one, one_mul]
       push_cast
       ring
   refine (isLittleO_iff_tendsto' ((eventually_ne_atTop (0 : ℝ)).mono fun _ hx hzero ↦

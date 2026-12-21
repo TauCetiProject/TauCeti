@@ -86,12 +86,8 @@ is corepresented by `Spec R` over `Spec k`: a point of `X` is a morphism `Spec R
 `Spec k`, that is, a morphism of schemes over `Spec k`. -/
 noncomputable def pointsFunctorForgetCorepresentableBy :
     (pointsFunctor k R ⋙ forget TopCat).CorepresentableBy (Over.mk (Spec.algebraMap k R)) where
-  homEquiv {X} :=
-    { toFun g := (⟨g.left, Over.w g⟩ : Points (R := R) X.hom)
-      invFun x := Over.homMk (U := Over.mk (Spec.algebraMap k R)) (V := X) x.val x.property
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  homEquiv_comp f g := Subtype.ext (map_val (R := R) f.left (Over.w f) ⟨g.left, Over.w g⟩).symm
+  homEquiv {X} := overHomEquiv R X
+  homEquiv_comp f g := overHomEquiv_comp g f
 
 /-- The corepresenting bijection sends a morphism from `Spec R` over `Spec k` to its underlying
 morphism of schemes. -/
@@ -101,7 +97,7 @@ theorem pointsFunctorForgetCorepresentableBy_homEquiv_apply_val {X : Over (Spec 
     (g : Over.mk (Spec.algebraMap k R) ⟶ X) :
     ((pointsFunctorForgetCorepresentableBy k R).homEquiv g :
       Points (R := R) X.hom).val = g.left :=
-  (rfl)
+  overHomEquiv_apply_val g
 
 /-- The inverse corepresenting bijection sends a point to the morphism over `Spec k` with the same
 underlying morphism of schemes. -/
@@ -109,7 +105,7 @@ underlying morphism of schemes. -/
 theorem pointsFunctorForgetCorepresentableBy_homEquiv_symm_apply_left {X : Over (Spec (.of k))}
     (x : Points (R := R) X.hom) :
     ((pointsFunctorForgetCorepresentableBy k R).homEquiv.symm x).left = x.val :=
-  (rfl)
+  overHomEquiv_symm_apply_left x
 
 /-- The points of a scheme whose structure morphism is an isomorphism, such as the terminal scheme
 `Spec k` over itself, form a one-point space, which is terminal among topological spaces. -/

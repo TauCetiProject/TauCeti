@@ -288,7 +288,10 @@ theorem eqOn_waveDuhamelSolution_iff_inner_toLp_eq {G : ℝ → Lp F 2 (volume :
     (fun τ hτ ↦ ?_) hk
   · simpa using hTaylor
   · simpa using ((hasDerivWithinAt_const τ s (φ.toLp 2)).inner ℂ (hu τ (hI hτ))).mono hI
-  · exact ((intervalIntegral.hasDerivWithinAt_integral hk left_mem_uIcc hτ).const_add
-      ⟪φ.toLp 2, v 0⟫).congr (fun σ hσ ↦ h φ σ (hI hσ)) (h φ τ (hI hτ))
+  · have hEq : ∀ σ ∈ uIcc 0 t, ⟪φ.toLp 2, v σ⟫ = ⟪φ.toLp 2, v 0⟫ +
+        ∫ r in (0 : ℝ)..σ, (⟪(Δ φ).toLp 2, u r⟫ + ⟪φ.toLp 2, G r⟫) := fun σ hσ ↦ h φ σ (hI hσ)
+    have hInt := (intervalIntegral.hasDerivWithinAt_integral hk left_mem_uIcc hτ).const_add
+      ⟪φ.toLp 2, v 0⟫
+    exact hInt.congr hEq (h φ τ (hI hτ))
 
 end TauCeti

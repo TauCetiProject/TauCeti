@@ -359,7 +359,7 @@ def starRay (y : geometricLink K v) (t : Ico (0 : ℝ) 1) : puncturedClosedStar 
 @[simp]
 theorem starRay_apply (y : geometricLink K v) (t : Ico (0 : ℝ) 1) (w : ι) :
     (starRay K v y t).val.val w = (1 - t.val) * y.val.val w + if v = w then t.val else 0 := by
-  simp [starRay, Finsupp.single_apply]
+  simp [starRay, Finsupp.single_apply, eq_comm]
 
 /-- Radial projection recovers the link point of a ray. -/
 @[simp]
@@ -500,13 +500,11 @@ theorem continuous_starRay
       (continuous_subtypeVal.comp continuous_fst))
   have ht : Continuous (fun p : geometricLink K v × Ico (0 : ℝ) 1 => (p.2 : ℝ)) :=
     continuous_subtypeVal.comp continuous_snd
-  simp only [Function.comp_apply, Finsupp.add_apply, Finsupp.smul_apply,
+  simp only [Function.comp_apply, add_apply, smul_apply,
     Finsupp.single_apply, smul_eq_mul]
-  by_cases h : v = w
-  · simp only [h, ↓reduceIte]
-    exact ((continuous_const.sub ht).mul hc).add ht
-  · simp only [h, ↓reduceIte]
-    exact ((continuous_const.sub ht).mul hc).add continuous_const
+  split_ifs
+  · exact ((continuous_const.sub ht).mul hc).add ht
+  · exact ((continuous_const.sub ht).mul hc).add continuous_const
 
 /-- A vertex star with its apex removed is homeomorphic to its geometric link cross `[0, 1)`,
 provided the realization has its coordinate topology. The homeomorphism uses radial barycentric

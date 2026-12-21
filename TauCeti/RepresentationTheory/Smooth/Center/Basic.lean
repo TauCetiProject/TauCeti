@@ -80,8 +80,9 @@ variable {A G}
 
 /-- The image of `a : A` in the smooth centre acts on every smooth representation by `a`. -/
 @[simp] lemma algebraMap_app_hom_hom_apply (a : A) (V : SmoothRep.{w} A G) (v : V.obj) :
-    ((algebraMap A (SmoothCenter.{w} A G) a).app V).hom.hom v = a • v :=
-  (rfl)
+    ((algebraMap A (SmoothCenter.{w} A G) a).app V).hom.hom v = a • v := by
+  rw [CatCenter.algebraMap_app]
+  simp [SmoothRep.hom_smul, Rep.smul_hom]
 
 /-- Two elements of the smooth centre are equal if they act alike on every vector of every smooth
 representation. -/
@@ -248,7 +249,7 @@ noncomputable def scalar : SmoothCenter.{max u v} A G →ₐ[A] A where
     simp
   map_zero' := by simp
   map_add' _ _ := by
-    simp [SmoothRep.add_hom, Rep.add_hom]
+    simp [Rep.add_hom]
   commutes' a := by
     dsimp only
     rw [algebraMap_app_hom_hom_apply]

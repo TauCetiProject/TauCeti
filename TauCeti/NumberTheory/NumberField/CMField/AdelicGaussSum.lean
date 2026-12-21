@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Submodule.Zeta
-public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele
+public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Conductor
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 import Mathlib.MeasureTheory.Integral.Pi

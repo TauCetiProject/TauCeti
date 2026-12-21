@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SquareZero.Bockstein
+public import TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic
 public import TauCeti.LinearAlgebra.Finsupp.BaseChange
 public import TauCeti.LowDimTopology.Heegaard.Twisted.Basic
 public import Mathlib.Algebra.Field.ZMod
@@ -51,7 +51,7 @@ element of the last unit vector of `ℤʲ⁺¹`
 `1 + t_j` is not a zero divisor of `𝔽₂[ℤʲ⁺¹]`. So the reduction of chains is their reduction
 modulo the regular element `1 + t_j`
 (`TauCeti.HeegaardRegionSystem.exact_smul_partialTwistedChainMap`), and the Bockstein triangle of
-`TauCeti.Algebra.Homology.SquareZero.Bockstein` applies at each step. Writing `HF_j` for the
+`TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic` applies at each step. Writing `HF_j` for the
 homology of the partially twisted complex at `j`, its connecting map
 (`TauCeti.HeegaardRegionSystem.partialTwistedHatBockstein`) completes the exact triangle
 

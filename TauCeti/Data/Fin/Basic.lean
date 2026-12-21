@@ -9,22 +9,12 @@ public import Mathlib.Data.Fintype.Perm
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Field.Defs
-public import Mathlib.Algebra.Group.End
-public import Mathlib.Algebra.NeZero
-public import Mathlib.Algebra.Ring.Parity
-public import Mathlib.Data.Fin.Tuple.Basic
-public import Mathlib.Data.Fin.VecNotation
-public import Mathlib.Logic.Equiv.Fin.Rotate
-public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Order.SuccPred.Fin
-public import Mathlib.Order.SuccPred.IntervalSucc
 
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 /-!
 # Basic results about finite ordinal types
@@ -32,14 +22,17 @@ import Mathlib.Tactic.Ring
 This file collects elementary facts about finite ordinal types, including the classification of
 permutations of `Fin 2`, the consecutive pair `(castSucc i, succ i)` that is the extreme pair
 `(0, n)` of `Fin (n + 1)`, sums of indices and of reversed indices, indicator sums indexed by
-`Fin n`, the final value of a partial product, sums of families vanishing beyond an index, the
-signed count `Fin.card_filter_lt_sub_card_filter_gt` of indices above versus below `i : Fin N`,
-and the cyclic index arithmetic of `Fin 3`.
+`Fin n`, the signed count `Fin.card_filter_lt_sub_card_filter_gt` of indices above versus below
+`i : Fin N`, and the cyclic index arithmetic of `Fin 3`.
 
 `Fintype.sum_ite_eq` evaluates a sum whose indicator compares two elements of the index type.
 When the comparison is instead between a natural number and the `Fin.val` of the index — as it is
 whenever a family is indexed by `ℕ` and summed over `Fin n` — the index may fall outside the
 range, so the value is a `dite` rather than a plain application.
+
+Partial products of tuples, the cyclic rotation `finRotate`, and the embeddings `Fin.succAbove`
+with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
+`TauCeti.Logic.Equiv.Fin.Rotate` and `TauCeti.Data.Fin.SuccAbove`.
 
 ## Main results
 
@@ -49,39 +42,18 @@ range, so the value is a `dite` rather than a plain application.
   (`Equiv.Perm.apply_comp_fin_two`).
 * `TauCeti.forall_cons_swap_eq_zero_iff`: vanishing of the final coordinates after swapping
   coordinate zero with coordinate `d` in a vector built with `Fin.cons`.
-* `Fin.sum_univ_eq_sum_castLE_add`: a sum over `Fin n` of a family vanishing beyond `i`
-  splits as its sum over the first `i` indices plus its value at `i`.
-* `Fin.rev_finRotate_rev` and `Fin.rev_finRotate_symm`: reversal carries forward rotation to
-  backward rotation and conversely.
-* `Fin.finRotate_rev_finRotate_rev`: negation modulo `n`, written as `i ↦ finRotate n i.rev`, is
-  an involution.
-* `Fin.finRotate_neg_finRotate`: negation modulo `n` reverses the rotation, `-(i + 1) + 1 = -i`.
-* `Fin.coe_finRotate_pow`: a power of the rotation `finRotate n` adds its exponent modulo `n`;
-  `Fin.coe_finRotate_of_add_one_lt` is the step away from the last index, where no wrapping occurs.
-* `Fin.finRotate_pow_apply_zero`: the `k`-th power of `finRotate (n + 1)` sends `0` to `k`.
-* `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
-  determined by whether the index plus one equals `n`.
-* `Fin.finCongr_finRotate`: transport along an equality of lengths commutes with rotation.
-* `Fin.finRotate_ofNat`: reading natural times modulo `k`, `finRotate k` moves to the next time;
-  `Fin.image_range_ofNat_eq_image_univ`: at least `k` consecutive times visit every entry of a
-  tuple of length `k`.
 * `Finset.sum_range_const_sub_succ`: the sum of a reversed initial segment of natural numbers.
 * `Fin.sum_val_eq_choose_two`: the sum of the values of `Fin n` is `n.choose 2`.
 * `Fin.sum_rev_castLE`: the sum of the values of a reversed embedded finite ordinal.
+* `Fin.succ_eq_one_iff`, `Fin.succ_eq_last_iff_add_one_eq_zero`,
+  `Fin.succ_add_one_of_add_one_ne_zero`: cyclic successor endpoint identities on `Fin n`.
 * `Fin.castLE_last`: the last index of an initial segment embeds as the specified endpoint.
 * `Fin.castAdd_ne_natAdd`, `Fin.natAdd_ne_castAdd`: the first `m` and the last `n` indices of
   `Fin (m + n)` are distinct.
+* `Fin.addNat_induction`: induction principle splitting `Fin (n + k)` into the indices below `k`
+  and the shifts `i.addNat k`.
 * `Fin.natAdd_comp_finProdFinEquiv_injective`: listing `Fin n × Fin k` as `Fin (n * k)` after
   the first `m` indices is injective.
-* `Fin.map_partialProd`, `Fin.comp_partialProd`: applying a monoid homomorphism entrywise commutes
-  with `Fin.partialProd` (`Fin.map_partialSum` and `Fin.comp_partialSum` for `Fin.partialSum`).
-* `Fin.forall_eq_prod_Iio_iff`, `Fin.forall_eq_sum_Iio_iff`: a family on `Fin k` is the family of
-  partial products (sums) over `Finset.Iio` of `f` exactly when it starts at `1` (`0`) and each
-  step multiplies by (adds) the corresponding value of `f`.
-* `Fin.partialProd_one`, `Fin.partialSum_one`: the first partial product (sum) of a tuple in a
-  monoid is its first entry.
-* `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
-  product of a tuple in a monoid, split at its first or its last entry.
 * `Fin.castSucc_add_one_of_ne_last`, `Fin.castSucc_sub_one_of_ne_zero`: how `Fin.castSucc`
   interacts with the cyclic successor and predecessor.
 * `Fin.castSucc_last_add_one`: adding one to the penultimate index gives the last index.
@@ -91,65 +63,25 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.eq_castSucc_last_or_eq_last`: an index `≥ n` of `Fin (n + 2)` is the penultimate or the
   last one.
 * `Fin.exists_succ_succ_eq`: the indices `> 1` of `Fin (n + 2)` are the double successors.
-* `Fin.exists_orderHom_succAbove_eq`: each `l.succAbove` has a monotone retraction on the
-  indices different from `l`.
 * `Fin.last_ne_zero`, `Fin.castSucc_last_ne_zero`, `Fin.castSucc_last_ne_one`, `Fin.last_ne_one`:
   the last and penultimate indices differ from `0` and `1` in the nondegenerate cases.
 * `Fin.sum_univ_eq_zero_add_last_add_sum_erase`: a sum over `Fin (n + 1)` with its first and last
   summands split off.
 * `Fin.natCast_ne_zero`: the cast of a natural number `0 < a < n` to `Fin n` (under
   `open Fin.NatCast`) is nonzero.
+* `Fin.forall_iff_forall_mod`: a statement about every `i : Fin n` is one about every `i % n`,
+  `i : ℕ`.
+* `Fin.image_range_ofNat_eq_image_univ`: reading a tuple of length `k` at the first `m ≥ k`
+  times modulo `k` visits every entry.
 * `Fin.val_one_of_two_le`: the element `1` of `Fin m` has value `1` once `2 ≤ m`.
 * `Fin.two_mul_val_lt_two_mul_add_one` and `Fin.two_mul_val_add_one_lt_two_mul_add_one`: the
   indices `2 * k` and `2 * k + 1`, for `k : Fin ℓ`, lie in `Fin (2 * ℓ + 1)`.
-* `Fin.insertNth_insertNth`: two insertions into a tuple commute, up to reindexing by `succAbove`
-  and `predAbove`; the dual of Mathlib's `Fin.removeNth_removeNth_eq_swap`.
-* `Fin.insertNth_append_castAdd` and `Fin.insertNth_append_natAdd`: insertion into either block
-  of an appended tuple, used to compute faces of cross products of cubes.
-* `Fin.predAbove_succ_succAbove`: `Fin.predAbove p` inverts `p.succ.succAbove`, the
-  counterpart of Mathlib's `Fin.predAbove_succAbove` for `p.castSucc.succAbove`.
-* `Fin.val_succAbove`: the value of `p.succAbove i`, read off the comparison of `i` with `p`.
-* `Fin.castSucc_le_succAbove`: `p.succAbove i` lies weakly above `i.castSucc`.
-* `Fin.val_predAbove`: the value of `p.predAbove i`, read off the comparison of `i` with `p`.
-* `Fin.natAdd_succAbove_castAdd` and `Fin.natAdd_succAbove_natAdd`: skipping a point of the
-  second block of `Fin (n + (m + 1))`, on either block.
-* `Fin.finRotate_succ_eq_succ_succAbove` and `Fin.finRotate_succ_succAbove_of_ne`: the cyclic
-  successor of `Fin (n + 1)` against the embeddings `Fin.succ` and `i.succ.succAbove` of `Fin n`,
-  as used when a new entry is inserted into a cyclic sequence.
-* `Fin.finRotate_castSucc`: the cyclic successor of a non-last index `i.castSucc` is `i.succ`.
-* `Fin.eq_succ_or_eq_castSucc_or_eq_succAbove`: every index of `Fin (n + 1)` is `i.succ`,
-  `i.castSucc`, or a value `i.succ.succAbove k` with `k ≠ i`.
-* `Fin.ite_even_comp_finRotate_symm`: rotating a tuple of even length alternating between two
-  entries swaps the two entries.
-* `Fin.succAbove_adjacent_cases`: the positions `p` of `Fin (n + 1)` cyclically adjacent to
-  `p.succAbove i`.
-* `Fin.swap_castSucc_succ_succAbove`: the transposition of `k.castSucc` and `k.succ` exchanges the
-  embeddings of `Fin n` skipping either of them.
-* `Fin.card_filter_prod_succAbove`: a count of pairs in `Fin (n + 1)` split at a point in each
-  coordinate.
 * `Fin.val_orderSucc_of_lt` and `Fin.orderSucc_eq_self_of_not_lt`: the order successor of `Fin n`
   read off the value, below and at the top element.  Mathlib's `Fin.orderSucc_castSucc` and
   `Fin.orderSucc_last` state the same thing in the `castSucc`/`last` normal form; these are the
   versions keyed on the inequality `i + 1 < n`.
-* `Fin.insertNth_castAdd_comp_castAdd`, `Fin.insertNth_castAdd_apply_natAdd`,
-  `Fin.insertNth_natAdd_apply_castAdd` and `Fin.insertNth_natAdd_comp_natAdd`: the entries of a
-  tuple indexed by `Fin ((k + 1) + (l + 1))` after inserting an entry into one of the two blocks.
 * `Fin.Ioo_eq_empty_of_le_two` and `Fin.eq_empty_of_subset_Ioo_of_le_two`: open intervals in
   `Fin n`, and hence finsets inside them, are empty when `n ≤ 2`.
-* `Fin.partialProd_last_eq_prod_ofFn` and `Fin.partialSum_last_eq_sum_ofFn`: the final partial
-  product (sum) is the ordered product (sum) of all the entries, in any monoid.
-* `Fin.partialProd_last`: the final partial product is the product of all the entries.
-* `Fin.partialSum_last`: the final partial sum is the sum of all the entries.
-* `Fin.last_mul_partialProd`: the last entry times the final partial product of the initial
-  segment is the product of all the entries of a tuple in a commutative monoid.
-* `Fin.apply_last_mul_inv_mul_partialProd_last`: in a group, for a tuple `y` and an element `g`,
-  `y (last n) * (g * partialProd y (last (n + 1)))⁻¹ = (g * partialProd (init y) (last n))⁻¹`,
-  that is, the last entry of `y` cancels on the left of the inverse of `g` times the final partial
-  product.
-* `Fin.partialProd_contractNth_castSucc`: multiplying two adjacent entries of a tuple does not
-  change its final partial product.
-* `Fin.prod_contractNth_castSucc` and `Fin.sum_contractNth_castSucc`: multiplying (adding) two
-  adjacent entries of a tuple does not change the product (sum) of all its entries.
 * `TauCeti.add_one_ne_self`: adding one in `Fin n` is nontrivial when `2 ≤ n`.
 * `TauCeti.add_one_add_one_ne_self`: adding one twice in `Fin n` is nontrivial when `3 ≤ n`;
   `TauCeti.sub_one_ne_self` and `TauCeti.add_one_ne_sub_one` are the companions for subtraction.
@@ -247,6 +179,23 @@ theorem add_one_eq_zero_iff {n : ℕ} [NeZero n] (i : Fin n) :
   · rw [Nat.add_mod_mod, show (i : ℕ) + 1 = n from h, Nat.mod_self]
     simp
 
+/-- In `Fin (n + 1)` with `NeZero n`, `a.succ = 1` if and only if `a = 0`. -/
+theorem succ_eq_one_iff {n : ℕ} [NeZero n] {a : Fin n} : a.succ = 1 ↔ a = 0 := by
+  rw [← Fin.succ_zero_eq_one', Fin.succ_inj]
+
+/-- In `Fin (n + 1)` with `NeZero n`, `a.succ = Fin.last n` if and only if `a + 1 = 0`. -/
+theorem succ_eq_last_iff_add_one_eq_zero {n : ℕ} [NeZero n] {a : Fin n} :
+    a.succ = Fin.last n ↔ a + 1 = 0 := by
+  rw [Fin.ext_iff, Fin.val_succ, Fin.val_last, Fin.add_one_eq_zero_iff]
+
+/-- Away from the last index (`a + 1 ≠ 0`), `Fin.succ` commutes with adding `1`. -/
+theorem succ_add_one_of_add_one_ne_zero {n : ℕ} [NeZero n] {a : Fin n} (ha : a + 1 ≠ 0) :
+    (a + 1).succ = a.succ + 1 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  have hne : a ≠ Fin.last m := fun h ↦ ha (h ▸ Fin.last_add_one m)
+  have hne' : a.succ ≠ Fin.last (m + 1) := by rwa [← Fin.succ_last, ne_eq, Fin.succ_inj]
+  simp [Fin.ext_iff, Fin.val_add_one, hne, hne']
+
 /-- The last index of the initial segment ending at `i` embeds as `i`. -/
 theorem castLE_last {n : ℕ} (i : Fin (n + 1)) :
     castLE (Nat.succ_le_iff.mpr i.isLt) (last i.val) = i := by
@@ -262,6 +211,15 @@ theorem castAdd_ne_natAdd {m n : ℕ} (i : Fin m) (j : Fin n) : castAdd n i ≠ 
 @[simp]
 theorem natAdd_ne_castAdd {m n : ℕ} (i : Fin m) (j : Fin n) : natAdd m j ≠ castAdd n i :=
   (castAdd_ne_natAdd i j).symm
+
+/-- Induction principle for `Fin (n + k)`: a property of its elements holds for all of them once
+it holds for those below `k` and for the shifts `i.addNat k` of the elements `i` of `Fin n`. -/
+theorem addNat_induction {n k : ℕ} {motive : Fin (n + k) → Prop}
+    (hlt : ∀ j : Fin (n + k), (j : ℕ) < k → motive j)
+    (haddNat : ∀ i : Fin n, motive (i.addNat k)) (j : Fin (n + k)) : motive j := by
+  by_cases hj : (j : ℕ) < k
+  · exact hlt j hj
+  · simpa only [addNat_subNat] using haddNat (j.subNat k (not_lt.mp hj))
 
 /-- Listing the pairs of `Fin n × Fin k` as `Fin (n * k)` after the first `m` indices of
 `Fin (m + n * k)` is injective. -/
@@ -304,397 +262,6 @@ theorem sum_shift_mul_eq {K : Type*} [Field K] [NeZero (2 : K)] {N : ℕ} (b : F
     norm_num
   rw [one_div, h4]
   linear_combination (b i - (i : K) + 2⁻¹) * h2
-
-/-- The final partial product is the ordered product of all the entries. -/
-@[to_additive /-- The final partial sum is the ordered sum of all the entries. -/]
-theorem partialProd_last_eq_prod_ofFn {M : Type*} [Monoid M] {n : ℕ} (f : Fin n → M) :
-    partialProd f (last n) = (List.ofFn f).prod := by
-  rw [partialProd, val_last, (List.take_eq_self_iff _).mpr (by simp)]
-
-/-- The final partial product is the product of all the entries. -/
-@[to_additive /-- The final partial sum is the sum of all the entries. -/]
-theorem partialProd_last {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) :
-    partialProd f (last n) = ∏ i, f i := by
-  rw [partialProd_last_eq_prod_ofFn, prod_ofFn]
-
-/-- The partial product up to the `i`-th entry is the product of the entries of index less than
-`i`. -/
-@[to_additive /-- The partial sum up to the `i`-th entry is the sum of the entries of index less
-than `i`. -/]
-theorem partialProd_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M)
-    (i : Fin (n + 1)) : partialProd f i.castSucc = ∏ k < i, f k := by
-  rw [partialProd, val_castSucc, List.prod_take_ofFn]
-  congr 1
-  ext k
-  simp
-
-/-- The last entry times the preceding partial product is the product of all entries. -/
-theorem last_mul_partialProd {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) :
-    f (last n) * partialProd (init f) (last n) = ∏ i, f i := by
-  rw [mul_comm, partialProd_last, init_def, ← prod_univ_castSucc f]
-
-/-- Multiplying two adjacent entries of a tuple does not change the product of all its
-entries. -/
-@[to_additive (attr := simp)
-  /-- Adding two adjacent entries of a tuple does not change the sum of all its entries. -/]
-theorem prod_contractNth_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (j : Fin (n + 1))
-    (g : Fin (n + 2) → M) : ∏ k, contractNth j.castSucc (· * ·) g k = ∏ k, g k := by
-  have hlast : j.castSucc.succ.succAbove (last (n + 1)) = last (n + 2) :=
-    succAbove_of_le_castSucc _ _ (by simp [le_def]; omega)
-  rw [← partialProd_last, ← partialProd_last, partialProd_contractNth, Function.comp_apply,
-    hlast]
-
-/-- The first partial product of a tuple is its first entry. -/
-@[to_additive (attr := simp) partialSum_one
-  /-- The first partial sum of a tuple is its first entry. -/]
-theorem partialProd_one {M : Type*} [Monoid M] {n : ℕ} (g : Fin (n + 1) → M) :
-    partialProd g 1 = g 0 := by
-  simpa using partialProd_succ g 0
-
-/-- The final partial product of a tuple is its first entry times the final partial product of
-its tail. -/
-theorem partialProd_last_eq_mul_tail {M : Type*} [Monoid M] {n : ℕ} (y : Fin (n + 1) → M) :
-    partialProd y (last (n + 1)) = y 0 * partialProd (fun i ↦ y i.succ) (last n) := by
-  rw [← succ_last, partialProd_succ']
-  rfl
-
-/-- The final partial product of a tuple is the final partial product of its initial segment
-times its last entry. -/
-theorem partialProd_last_eq_init_mul {M : Type*} [Monoid M] {n : ℕ} (y : Fin (n + 1) → M) :
-    partialProd y (last (n + 1)) = partialProd (init y) (last n) * y (last n) := by
-  rw [← succ_last, partialProd_succ, partialProd_init]
-
-/-- The last entry of a tuple cancels against the inverse of `g` times the final partial
-product. -/
-theorem apply_last_mul_inv_mul_partialProd_last {G : Type*} [Group G] {n : ℕ}
-    (y : Fin (n + 1) → G) (g : G) :
-    y (last n) * (g * partialProd y (last (n + 1)))⁻¹ =
-      (g * partialProd (init y) (last n))⁻¹ := by
-  rw [partialProd_last_eq_init_mul, ← mul_assoc, mul_inv_rev, mul_inv_cancel_left]
-
-/-- Multiplying two adjacent entries of a tuple does not change its final partial product. -/
-theorem partialProd_contractNth_castSucc {M : Type*} [Monoid M] {n : ℕ} (j : Fin n)
-    (y : Fin (n + 1) → M) :
-    partialProd (contractNth j.castSucc (· * ·) y) (last n) = partialProd y (last (n + 1)) := by
-  rw [partialProd_contractNth, Function.comp_apply, succAbove_of_le_castSucc, succ_last]
-  simp [le_def]
-
-/-- Applying a monoid homomorphism to a partial product applies it to each entry. -/
-@[to_additive /-- Applying an additive monoid homomorphism to a partial sum applies it to each
-entry. -/]
-theorem map_partialProd {G H F : Type*} [Monoid G] [Monoid H] [FunLike F G H]
-    [MonoidHomClass F G H] (φ : F) {n : ℕ} (x : Fin n → G) (i : Fin (n + 1)) :
-    φ (partialProd x i) = partialProd (φ ∘ x) i := by
-  simp [partialProd, map_list_prod, List.map_take, List.map_ofFn]
-
-/-- Composing a monoid homomorphism with `Fin.partialProd` applies it entrywise. -/
-@[to_additive /-- Composing an additive monoid homomorphism with `Fin.partialSum` applies it
-entrywise. -/]
-theorem comp_partialProd {G H F : Type*} [Monoid G] [Monoid H] [FunLike F G H]
-    [MonoidHomClass F G H] (φ : F) {n : ℕ} (x : Fin n → G) :
-    φ ∘ partialProd x = partialProd (φ ∘ x) :=
-  funext (map_partialProd φ x)
-
-/-- A product over `Fin n` of a family equal to `1` beyond `i` is its product over the first
-`i` indices times its value at `i`. -/
-@[to_additive /-- A sum over `Fin n` of a family vanishing beyond `i` is its sum over the
-first `i` indices plus its value at `i`. -/]
-theorem prod_univ_eq_prod_castLE_mul {M : Type*} [CommMonoid M] {n : ℕ} (i : Fin n)
-    (f : Fin n → M) (hf : ∀ j, i < j → f j = 1) :
-    ∏ j, f j = (∏ j : Fin i, f (castLE i.is_lt.le j)) * f i := by
-  have hIio : Finset.univ.map (castLEEmb i.is_lt.le) = Finset.Iio i := by
-    simp [← Finset.coe_inj, Set.Iio_def]
-  rw [← Finset.prod_subset (Finset.subset_univ (Finset.Iic i))
-      fun j _ hj => hf j (by simpa using hj),
-    ← Finset.insert_Iio, Finset.prod_insert Finset.notMem_Iio_self, mul_comm, ← hIio,
-    Finset.prod_map]
-  simp only [castLEEmb_apply]
-
-/-- A family on `Fin k` is the family of partial products over `Finset.Iio` of `f` exactly when
-it starts at `1` and each successive term is the previous one times the corresponding value
-of `f`. -/
-@[to_additive /-- A family on `Fin k` is the family of partial sums over `Finset.Iio` of `f`
-exactly when it starts at `0` and each successive term is the previous one plus the
-corresponding value of `f`. -/]
-theorem forall_eq_prod_Iio_iff {M : Type*} [CommMonoid M] {k : ℕ} (s f : Fin k → M) :
-    (∀ i, s i = ∏ l ∈ Finset.Iio i, f l) ↔
-      (∀ i : Fin k, i.val = 0 → s i = 1) ∧
-        ∀ i j : Fin k, j.val = i.val + 1 → s j = s i * f i := by
-  have hzero (i : Fin k) (hi : i.val = 0) : Finset.Iio i = ∅ := by
-    ext l
-    simp [Fin.lt_def, hi]
-  have hprod (i j : Fin k) (hij : j.val = i.val + 1) :
-      ∏ l ∈ Finset.Iio j, f l = (∏ l ∈ Finset.Iio i, f l) * f i := by
-    have hstep : Finset.Iio j = insert i (Finset.Iio i) := by
-      ext l
-      simp only [Finset.mem_Iio, Finset.mem_insert, Fin.lt_def, Fin.ext_iff]
-      omega
-    rw [hstep, Finset.prod_insert Finset.notMem_Iio_self, mul_comm]
-  refine ⟨fun h ↦ ⟨fun i hi ↦ by simp [h i, hzero i hi],
-    fun i j hij ↦ by rw [h i, h j, hprod i j hij]⟩, fun ⟨h0, hs⟩ ↦ ?_⟩
-  rintro ⟨i, hi⟩
-  induction i with
-  | zero => simp [h0 ⟨0, hi⟩ rfl, hzero ⟨0, hi⟩ rfl]
-  | succ i ih =>
-    rw [hs ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl, ih (by omega), hprod ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl]
-
-/-- Conjugating forward rotation of a finite ordinal by reversal gives backward rotation. -/
-@[simp]
-theorem rev_finRotate_rev {n : ℕ} (i : Fin n) :
-    haveI := i.neZero
-    rev (rev i + 1) = (finRotate n).symm i := by
-  cases n with
-  | zero => exact elim0 i
-  | succ n =>
-    rw [finRotate_symm_apply, ← last_sub, ← last_sub]
-    have hlast : last n = (-1 : Fin (n + 1)) := by
-      apply Fin.ext
-      simp
-    simp [sub_eq_add_neg, hlast, add_comm, add_left_comm]
-
-/-- Reversal carries backward rotation of a finite ordinal to forward rotation. -/
-@[simp]
-theorem rev_finRotate_symm {n : ℕ} (i : Fin n) :
-    haveI := i.neZero
-    rev (i - 1) = finRotate n (rev i) := by
-  apply rev_injective
-  simp only [rev_rev]
-  simpa only [finRotate_apply, finRotate_symm_apply] using (rev_finRotate_rev i).symm
-
-/-- The map `i ↦ finRotate n i.rev`, which is negation modulo `n`, is an involution. -/
-theorem finRotate_rev_finRotate_rev {n : ℕ} (i : Fin n) :
-    finRotate n (finRotate n i.rev).rev = i := by
-  cases n with
-  | zero => exact elim0 i
-  | succ n =>
-    have := i.isLt
-    ext
-    simp only [coe_finRotate, Fin.ext_iff, val_last, val_rev]
-    split_ifs <;> omega
-
-/-- Negation modulo `n` reverses the cyclic rotation: `-(i + 1) + 1 = -i`. -/
-theorem finRotate_neg_finRotate {n : ℕ} (i : Fin n) : finRotate n (-finRotate n i) = -i := by
-  have := i.neZero
-  rw [finRotate_apply, finRotate_apply, neg_add, neg_add_cancel_right]
-
-/-- The value of a power of the cyclic permutation `finRotate n`: it adds `k` modulo `n`. -/
-theorem coe_finRotate_pow {n : ℕ} (k : ℕ) (c : Fin n) :
-    ((finRotate n ^ k) c : ℕ) = (c + k) % n := by
-  induction k with
-  | zero => simp [Nat.mod_eq_of_lt c.isLt]
-  | succ k ih =>
-    have : NeZero n := ⟨Nat.pos_iff_ne_zero.mp c.pos⟩
-    rw [pow_succ', Equiv.Perm.mul_apply, finRotate_apply, val_add, ih, val_one',
-      ← Nat.add_mod, ← add_assoc]
-
-/-- The `k`-th power of the cyclic permutation `finRotate (n + 1)` sends `0` to `k`. -/
-@[simp]
-theorem finRotate_pow_apply_zero {n : ℕ} (k : Fin (n + 1)) :
-    (finRotate (n + 1) ^ (k : ℕ)) 0 = k := by
-  ext
-  rw [coe_finRotate_pow, val_zero, zero_add, Nat.mod_eq_of_lt k.isLt]
-
-/-- Away from the last index, the cyclic permutation `finRotate n` adds one without wrapping
-around. -/
-theorem coe_finRotate_of_add_one_lt {n : ℕ} {i : Fin n} (h : (i : ℕ) + 1 < n) :
-    (finRotate n i : ℕ) = i + 1 := by
-  have := coe_finRotate_pow 1 i
-  rwa [pow_one, Nat.mod_eq_of_lt h] at this
-
-/-- The cyclic rotation `finRotate n` adds one to the value of an index, except that it sends the
-last index `n - 1` to `0`. -/
-theorem coe_finRotate_eq_ite {n : ℕ} (i : Fin n) :
-    (finRotate n i : ℕ) = if (i : ℕ) + 1 = n then 0 else (i : ℕ) + 1 := by
-  cases n with
-  | zero => exact i.elim0
-  | succ m =>
-    rw [coe_finRotate]
-    simp [Fin.ext_iff]
-
-/-- Transport along an equality of lengths commutes with cyclic rotation. -/
-theorem finCongr_finRotate {m n : ℕ} (i : Fin m) (h : m = n) :
-    finCongr h (finRotate m i) = finRotate n (finCongr h i) := by
-  subst h
-  rfl
-
-/-- Reading the times `i : ℕ` modulo `k`, the cyclic successor `finRotate k` of the index at time
-`i` is the index at time `i + 1`. -/
-theorem finRotate_ofNat {k : ℕ} [NeZero k] (i : ℕ) :
-    finRotate k (Fin.ofNat k i) = Fin.ofNat k (i + 1) := by
-  obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by have := NeZero.ne k; omega⟩
-  simp [finRotate_apply, Fin.ext_iff, Fin.val_add, Fin.ofNat_eq_cast, Nat.add_mod]
-
-/-- Reading a tuple of length `k` along at least `k` consecutive times modulo `k` visits exactly
-the entries of the tuple. -/
-theorem image_range_ofNat_eq_image_univ {α : Type*} [DecidableEq α] {k m : ℕ} [NeZero k]
-    (w : Fin k → α) (hkm : k ≤ m) :
-    (Finset.range m).image (fun i => w (Fin.ofNat k i)) = Finset.univ.image w := by
-  ext x
-  constructor
-  · rintro hx
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
-    exact Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩
-  · rintro hx
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
-    exact Finset.mem_image.mpr ⟨i.val, Finset.mem_range.mpr (by omega), by simp⟩
-
-/-- Collapsing the hole opened immediately after `p` back onto `p` inverts the embedding
-`p.succ.succAbove`. -/
-@[simp]
-theorem predAbove_succ_succAbove {n : ℕ} (p i : Fin n) : p.predAbove (p.succ.succAbove i) = i := by
-  rcases le_or_gt i p with h | h
-  · rw [succAbove_succ_of_le _ _ h, predAbove_castSucc_of_le _ _ h]
-  · rw [succAbove_succ_of_lt _ _ h, predAbove_succ_of_le _ _ h.le]
-
-/-- The value of `p.succAbove i`: the value of `i` below `p`, and one more from `p` on. -/
-theorem val_succAbove {n : ℕ} (p : Fin (n + 1)) (i : Fin n) :
-    (p.succAbove i : ℕ) = if (i : ℕ) < p then (i : ℕ) else (i : ℕ) + 1 := by
-  unfold succAbove
-  split_ifs <;> simp_all [lt_def]
-
-/-- `p.succAbove i` lies weakly above `i.castSucc`. -/
-theorem castSucc_le_succAbove {n : ℕ} (p : Fin (n + 1)) (i : Fin n) :
-    i.castSucc ≤ p.succAbove i := by
-  rw [succAbove]
-  split_ifs
-  · exact le_rfl
-  · exact castSucc_le_succ i
-
-/-- The value of `p.predAbove i`: the value of `i` up to `p`, and one less above `p`. -/
-theorem val_predAbove {n : ℕ} (p : Fin n) (i : Fin (n + 1)) :
-    (p.predAbove i : ℕ) = if (p : ℕ) < i then (i : ℕ) - 1 else (i : ℕ) := by
-  rcases lt_or_ge p.castSucc i with h | h
-  · rw [predAbove_of_castSucc_lt _ _ h]
-    rw [lt_def, val_castSucc] at h
-    simp [h]
-  · rw [predAbove_of_le_castSucc _ _ h]
-    rw [le_def, val_castSucc] at h
-    simp [h]
-
-/-- Skipping a point of the second block of `Fin (n + (m + 1))` fixes the first block. -/
-@[simp]
-theorem natAdd_succAbove_castAdd {n m : ℕ} (j : Fin (m + 1)) (k : Fin n) :
-    (natAdd n j).succAbove (castAdd m k) = castAdd (m + 1) k := by
-  ext
-  simp only [val_succAbove, val_castAdd, val_natAdd]
-  have := k.isLt
-  split_ifs <;> omega
-
-/-- Skipping a point of the second block of `Fin (n + (m + 1))` is skipping it in that block. -/
-@[simp]
-theorem natAdd_succAbove_natAdd {n m : ℕ} (j : Fin (m + 1)) (i : Fin m) :
-    (natAdd n j).succAbove (natAdd n i) = natAdd n (j.succAbove i) := by
-  ext
-  simp only [val_succAbove, val_natAdd]
-  split_ifs <;> omega
-
-/-- The cyclic successor of `i.succ` in `Fin (n + 1)` is the cyclic successor of `i` in `Fin n`,
-read through the embedding `i.succ.succAbove` that skips `i.succ`. -/
-theorem finRotate_succ_eq_succ_succAbove {n : ℕ} (i : Fin n) :
-    finRotate (n + 1) i.succ = i.succ.succAbove (finRotate n i) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by have := i.pos; omega⟩
-  have := i.isLt
-  ext
-  simp only [succAbove]
-  split_ifs <;> simp only [lt_def, val_castSucc, val_succ, coe_finRotate, Fin.ext_iff,
-    val_last] at * <;> split_ifs at * <;> omega
-
-/-- Away from `i`, the embedding `i.succ.succAbove : Fin n → Fin (n + 1)`, which skips `i.succ`,
-commutes with the cyclic successors. -/
-theorem finRotate_succ_succAbove_of_ne {n : ℕ} {i k : Fin n} (hk : k ≠ i) :
-    finRotate (n + 1) (i.succ.succAbove k) = i.succ.succAbove (finRotate n k) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by have := i.pos; omega⟩
-  rw [Ne, Fin.ext_iff] at hk
-  have := k.isLt
-  have := i.isLt
-  ext
-  simp only [succAbove]
-  split_ifs <;> simp only [lt_def, val_castSucc, val_succ, coe_finRotate, Fin.ext_iff,
-    val_last] at * <;> split_ifs at * <;> omega
-
-/-- The cyclic successor of a non-last index `i.castSucc` of `Fin (n + 1)` is `i.succ`. -/
-theorem finRotate_castSucc {n : ℕ} (i : Fin n) : finRotate (n + 1) i.castSucc = i.succ :=
-  finRotate_of_lt i.isLt
-
-/-- The inverse cyclic rotation sends `k.succ` to `k.castSucc`. -/
-theorem finRotate_symm_succ {m : ℕ} (k : Fin m) :
-    (finRotate (m + 1)).symm k.succ = k.castSucc :=
-  (finRotate _).symm_apply_eq.mpr (finRotate_castSucc k).symm
-
-/-- The inverse cyclic rotation sends `0` to `Fin.last m`. -/
-theorem finRotate_symm_zero {m : ℕ} : (finRotate (m + 1)).symm 0 = last m :=
-  (finRotate _).symm_apply_eq.mpr finRotate_last.symm
-
-/-- An index of `Fin (n + 1)` is `i.succ`, `i.castSucc`, or `i.succ.succAbove k` for some
-`k ≠ i`: the skipped index `i.succ`, its predecessor `i.castSucc = i.succ.succAbove i`, and the
-values of `i.succ.succAbove` away from `i`. -/
-theorem eq_succ_or_eq_castSucc_or_eq_succAbove {n : ℕ} (i : Fin n) (j : Fin (n + 1)) :
-    j = i.succ ∨ j = i.castSucc ∨ ∃ k, k ≠ i ∧ j = i.succ.succAbove k := by
-  obtain rfl | ⟨k, rfl⟩ := eq_self_or_eq_succAbove i.succ j
-  · exact .inl rfl
-  by_cases hk : k = i
-  · exact .inr (.inl (hk ▸ succAbove_succ_self k))
-  · exact .inr (.inr ⟨k, hk, rfl⟩)
-
-/-- Rotating a tuple of even length alternating between two entries swaps the two entries. -/
-theorem ite_even_comp_finRotate_symm {α : Type*} {n : ℕ} (hn : Even n) (x y : α) :
-    (fun k : Fin n ↦ if Even (k : ℕ) then x else y) ∘ (finRotate n).symm =
-      fun k : Fin n ↦ if Even (k : ℕ) then y else x := by
-  funext k
-  cases n with
-  | zero => exact k.elim0
-  | succ n =>
-    cases k using cases with
-    | zero =>
-      rw [Function.comp_apply, finRotate_symm_zero]
-      simp [Nat.even_add_one.1 hn]
-    | succ k =>
-      rw [Function.comp_apply, finRotate_symm_succ]
-      by_cases hk : Even (k : ℕ) <;> simp [hk, Nat.even_add_one]
-
-/-- A position `p` of `Fin (n + 1)` cyclically adjacent to `p.succAbove i` is `i.castSucc` or
-`i.succ`, or wraps around: `p` is last and `p.succAbove i` is `0`, or `p` is `0` and
-`p.succAbove i` is last. -/
-theorem succAbove_adjacent_cases {n : ℕ} {p : Fin (n + 1)} {i : Fin n}
-    (h : finRotate (n + 1) p = p.succAbove i ∨ finRotate (n + 1) (p.succAbove i) = p) :
-    p = i.castSucc ∨ p = i.succ ∨ (p = last n ∧ i.castSucc = 0) ∨ (p = 0 ∧ i.succ = last n) := by
-  have hv := val_succAbove p i
-  have := i.isLt
-  simp only [Fin.ext_iff, coe_finRotate, val_last, val_zero, val_castSucc, val_succ] at h hv ⊢
-  split_ifs at h hv <;> omega
-
-/-- The transposition of `k.castSucc` and `k.succ` carries the embedding `k.castSucc.succAbove`,
-which skips `k.castSucc`, to the embedding `k.succ.succAbove`, which skips `k.succ`. -/
-theorem swap_castSucc_succ_succAbove {n : ℕ} (k i : Fin n) :
-    Equiv.swap k.castSucc k.succ (k.castSucc.succAbove i) = k.succ.succAbove i := by
-  rcases eq_or_ne i k with rfl | hik
-  · simp
-  have h : k.castSucc.succAbove i = k.succ.succAbove i := by
-    ext
-    simp only [val_succAbove, val_castSucc, val_succ]
-    rw [Ne, Fin.ext_iff] at hik
-    split_ifs <;> omega
-  rw [h, Equiv.swap_apply_of_ne_of_ne]
-  · rw [← succAbove_succ_self]
-    exact fun h' ↦ hik (succAbove_right_injective h')
-  · rw [← h, ← succAbove_castSucc_self]
-    exact fun h' ↦ hik (succAbove_right_injective h')
-
-/-- A count of pairs in `Fin (n + 1)`, split at `a` in the first coordinate and at `b` in the
-second: the pair `(a, b)`, the pairs with exactly one coordinate at its split point, and the pairs
-embedded by `a.succAbove` and `b.succAbove`. -/
-theorem card_filter_prod_succAbove {n : ℕ} (P : Fin (n + 1) × Fin (n + 1) → Prop)
-    [DecidablePred P] (a b : Fin (n + 1)) :
-    (Finset.univ.filter P).card =
-      (if P (a, b) then 1 else 0) +
-        (Finset.univ.filter fun j : Fin n => P (a, b.succAbove j)).card +
-        (Finset.univ.filter fun i : Fin n => P (a.succAbove i, b)).card +
-        (Finset.univ.filter fun p : Fin n × Fin n =>
-          P (a.succAbove p.1, b.succAbove p.2)).card := by
-  simp only [Finset.card_filter, Fintype.sum_prod_type]
-  rw [sum_univ_succAbove _ a]
-  simp_rw [sum_univ_succAbove _ b]
-  rw [Finset.sum_add_distrib, ← add_assoc]
 
 /-- Adding one commutes with `Fin.castSucc` away from the last index. -/
 theorem castSucc_add_one_of_ne_last {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ last n) :
@@ -801,127 +368,6 @@ theorem orderSucc_eq_self_of_not_lt {n : ℕ} {i : Fin n} (h : ¬(i : ℕ) + 1 <
     (Order.succ i : Fin n) = i :=
   IsMax.succ_eq fun b _ => le_def.2 (by have := b.isLt; have := i.isLt; omega)
 
-/-- Two insertions into a tuple commute, up to reindexing: inserting `a` at `i` after inserting
-`b` at `j` is inserting `b` at `i.succAbove j` after inserting `a` at `j.predAbove i`.  This is the
-dual of `Fin.removeNth_removeNth_eq_swap`. -/
-theorem insertNth_insertNth {n : ℕ} {β : Sort*} (i : Fin (n + 2)) (j : Fin (n + 1)) (a b : β)
-    (x : Fin n → β) :
-    @insertNth _ (fun _ ↦ β) i a (@insertNth _ (fun _ ↦ β) j b x) =
-      @insertNth _ (fun _ ↦ β) (i.succAbove j) b
-        (@insertNth _ (fun _ ↦ β) (j.predAbove i) a x) := by
-  rw [eq_insertNth_iff]
-  refine ⟨by simp, ?_⟩
-  funext k
-  rcases eq_self_or_eq_succAbove (j.predAbove i) k with rfl | ⟨k, rfl⟩
-  · simp only [removeNth, succAbove_succAbove_predAbove, insertNth_apply_same]
-  · simp only [removeNth, succAbove_succAbove_succAbove_predAbove, insertNth_apply_succAbove]
-
-/-- Inserting in the first block of an appended tuple is insertion in its first factor. -/
-theorem insertNth_append_castAdd {n m : ℕ} {β : Sort*} (i : Fin (n + 1)) (a : β)
-    (x : Fin n → β) (y : Fin m → β) :
-    (Fin.cast (by omega : (n + 1) + m = (n + m) + 1) (i.castAdd m)).insertNth a
-        (append x y) =
-      append (i.insertNth a x) y ∘ Fin.cast (by omega) := by
-  symm
-  rw [eq_insertNth_iff]
-  refine ⟨by simp, ?_⟩
-  funext k
-  induction k using addCases with
-  | left k =>
-      have hk : Fin.cast (by omega : (n + m) + 1 = (n + 1) + m)
-          ((Fin.cast (by omega) (i.castAdd m)).succAbove (k.castAdd m)) =
-          (i.succAbove k).castAdd m := by
-        apply Fin.ext
-        simp only [val_cast, val_succAbove, val_castAdd]
-      simp [removeNth, Function.comp_apply, hk]
-  | right k =>
-      have hk : Fin.cast (by omega : (n + m) + 1 = (n + 1) + m)
-          ((Fin.cast (by omega) (i.castAdd m)).succAbove (k.natAdd n)) =
-          k.natAdd (n + 1) := by
-        apply Fin.ext
-        simp only [val_cast, val_succAbove, val_castAdd, val_natAdd]
-        have := i.isLt
-        split_ifs <;> omega
-      simp [removeNth, Function.comp_apply, hk]
-
-/-- Inserting in the second block of an appended tuple is insertion in its second factor. -/
-theorem insertNth_append_natAdd {n m : ℕ} {β : Sort*} (i : Fin (m + 1)) (a : β)
-    (x : Fin n → β) (y : Fin m → β) :
-    (i.natAdd n).insertNth a (append x y) = append x (i.insertNth a y) := by
-  symm
-  rw [eq_insertNth_iff]
-  refine ⟨by simp, ?_⟩
-  funext k
-  induction k using addCases with
-  | left k => simp [removeNth, natAdd_succAbove_castAdd]
-  | right k => simp [removeNth, natAdd_succAbove_natAdd]
-
-/-! ### Inserting an entry into a tuple indexed by a sum of two blocks -/
-
-/-- Inserting `x` at a slot `i` of the first block of `Fin ((k + 1) + (l + 1))` and restricting to
-that block is inserting `x` at `i` into the restriction of `y` to its first `k` entries. -/
-theorem insertNth_castAdd_comp_castAdd {α : Type*} {k l : ℕ} (i : Fin (k + 1)) (x : α)
-    (y : Fin (k + 1 + l) → α) :
-    (fun a : Fin (k + 1) => insertNth (α := fun _ => α)
-      (castAdd (l + 1) i : Fin (k + 1 + l + 1)) x y (castAdd (l + 1) a)) =
-      insertNth (α := fun _ => α) i x
-        (fun b : Fin k => y (Fin.cast (show k + (l + 1) = k + 1 + l by omega)
-          (castAdd (l + 1) b))) := by
-  rw [eq_insertNth_iff]
-  refine ⟨insertNth_apply_same _ _ _, funext fun b => ?_⟩
-  have : (castAdd (l + 1) (i.succAbove b) : Fin (k + 1 + l + 1)) =
-      (castAdd (l + 1) i : Fin (k + 1 + l + 1)).succAbove
-        (Fin.cast (show k + (l + 1) = k + 1 + l by omega) (castAdd (l + 1) b)) := by
-    ext
-    simp only [val_castAdd, val_succAbove, val_cast]
-  simp only [removeNth, this, insertNth_apply_succAbove]
-
-/-- Inserting `x` at a slot of the first block of `Fin ((k + 1) + (l + 1))` leaves the entries of
-the second block as the corresponding entries of `y`, shifted down by one. -/
-@[simp]
-theorem insertNth_castAdd_apply_natAdd {α : Type*} {k l : ℕ} (i : Fin (k + 1)) (x : α)
-    (y : Fin (k + 1 + l) → α) (b : Fin (l + 1)) :
-    insertNth (α := fun _ => α) (castAdd (l + 1) i : Fin (k + 1 + l + 1)) x y
-      (natAdd (k + 1) b) =
-      y (Fin.cast (show k + (l + 1) = k + 1 + l by omega) (natAdd k b)) := by
-  have : (natAdd (k + 1) b : Fin (k + 1 + l + 1)) =
-      (castAdd (l + 1) i : Fin (k + 1 + l + 1)).succAbove
-        (Fin.cast (show k + (l + 1) = k + 1 + l by omega) (natAdd k b)) := by
-    ext
-    simp only [val_natAdd, val_castAdd, val_succAbove, val_cast]
-    split_ifs <;> omega
-  rw [this, insertNth_apply_succAbove]
-
-/-- Inserting `x` at a slot of the second block of `Fin (k + (l + 1))` leaves the entries of the
-first block as the corresponding entries of `y`. -/
-@[simp]
-theorem insertNth_natAdd_apply_castAdd {α : Type*} {k l : ℕ} (i : Fin (l + 1)) (x : α)
-    (y : Fin (k + l) → α) (a : Fin k) :
-    insertNth (α := fun _ => α) (natAdd k i : Fin (k + l + 1)) x y
-      (castAdd (l + 1) a) = y (castAdd l a) := by
-  have : (castAdd (l + 1) a : Fin (k + l + 1)) =
-      (natAdd k i : Fin (k + l + 1)).succAbove (castAdd l a) := by
-    ext
-    simp only [val_natAdd, val_castAdd, val_succAbove]
-    split_ifs <;> omega
-  rw [this, insertNth_apply_succAbove]
-
-/-- Inserting `x` at a slot `i` of the second block of `Fin (k + (l + 1))` and restricting to that
-block is inserting `x` at `i` into the restriction of `y` to its last `l` entries. -/
-theorem insertNth_natAdd_comp_natAdd {α : Type*} {k l : ℕ} (i : Fin (l + 1)) (x : α)
-    (y : Fin (k + l) → α) :
-    (fun b : Fin (l + 1) => insertNth (α := fun _ => α)
-      (natAdd k i : Fin (k + l + 1)) x y (natAdd k b)) =
-      insertNth (α := fun _ => α) i x (fun c : Fin l => y (natAdd k c)) := by
-  rw [eq_insertNth_iff]
-  refine ⟨insertNth_apply_same _ _ _, funext fun c => ?_⟩
-  have : (natAdd k (i.succAbove c) : Fin (k + l + 1)) =
-      (natAdd k i : Fin (k + l + 1)).succAbove (natAdd k c) := by
-    ext
-    simp only [val_natAdd, val_succAbove]
-    split_ifs <;> omega
-  simp only [removeNth, this, insertNth_apply_succAbove]
-
 /-- An open interval in `Fin n` with `n ≤ 2` is empty. -/
 theorem Ioo_eq_empty_of_le_two {n : ℕ} (hn : n ≤ 2) (a b : Fin n) : Finset.Ioo a b = ∅ :=
   Finset.card_eq_zero.1 (by rw [card_Ioo]; omega)
@@ -931,19 +377,25 @@ theorem eq_empty_of_subset_Ioo_of_le_two {n : ℕ} (hn : n ≤ 2) {a b : Fin n}
     {s : Finset (Fin n)} (hs : s ⊆ Finset.Ioo a b) : s = ∅ :=
   Finset.subset_empty.1 (hs.trans (Ioo_eq_empty_of_le_two hn a b).subset)
 
-/-- Each face map `l.succAbove : Fin (m + 1) → Fin (m + 2)` has a monotone retraction: there is an
-order homomorphism `ρ` with `l.succAbove (ρ v) = v` for every `v ≠ l`. -/
-theorem exists_orderHom_succAbove_eq {m : ℕ} (l : Fin (m + 2)) :
-    ∃ ρ : Fin (m + 2) →o Fin (m + 1), ∀ v, v ≠ l → l.succAbove (ρ v) = v := by
-  by_cases hl : l = last (m + 1)
-  · subst hl
-    refine ⟨(last m).predAboveOrderHom, fun v hv ↦ ?_⟩
-    rw [← succ_last] at hv ⊢
-    exact succ_succAbove_predAbove hv
-  · refine ⟨(l.castPred hl).predAboveOrderHom, fun v hv ↦ ?_⟩
-    have := succAbove_predAbove (p := l.castPred hl) (i := v)
-      (by rwa [castSucc_castPred])
-    rwa [castSucc_castPred] at this
+/-- A statement holds at every `i : Fin n` exactly when it holds at `i % n` for every natural
+number `i`. -/
+theorem forall_iff_forall_mod {n : ℕ} [NeZero n] {P : Fin n → Prop} :
+    (∀ i, P i) ↔ ∀ i : ℕ, P ⟨i % n, Nat.mod_lt _ (Nat.pos_of_neZero n)⟩ :=
+  ⟨fun h _ ↦ h _, fun h i ↦ by simpa only [Nat.mod_eq_of_lt i.isLt] using h i⟩
+
+/-- Reading a tuple of length `k` at the first `m` times modulo `k`, with `k ≤ m`, visits exactly
+the entries of the tuple. -/
+theorem image_range_ofNat_eq_image_univ {α : Type*} [DecidableEq α] {k m : ℕ} [NeZero k]
+    (w : Fin k → α) (hkm : k ≤ m) :
+    (Finset.range m).image (fun i => w (Fin.ofNat k i)) = Finset.univ.image w := by
+  ext x
+  constructor
+  · rintro hx
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
+    exact Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩
+  · rintro hx
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
+    exact Finset.mem_image.mpr ⟨i.val, Finset.mem_range.mpr (by omega), by simp⟩
 
 end Fin
 

@@ -178,6 +178,16 @@ theorem orientation_reindex_eq_orientationAt {x : M} {n : ℕ}
   exact (J.almostComplexStructureAt x).orientation_reindex
     (fun i ↦ (hb i).trans (J.almostComplexStructureAt_apply x _).symm) hk h
 
+/-- The complex orientation does not depend on the proof of the dimension that indexes it: for
+`e : k₁ = k₂`, reindexing the complex orientation along `Fin k₁ ≃ Fin k₂` gives the complex
+orientation indexed by `k₂`. -/
+theorem orientation_reindex_finCongr {k₁ k₂ : ℕ} (h₁ : finrank ℝ E = k₁)
+    (h₂ : finrank ℝ E = k₂) (e : k₁ = k₂) :
+    (J.orientation h₁).reindex (finCongr e) = J.orientation h₂ := by
+  subst e
+  ext x
+  simp
+
 /-- **`J`-adapted frames of a surface are positive for the complex orientation.** On a surface,
 every basis `(v, J v)` of the tangent space at `x` is positive. -/
 theorem orientation_eq_orientationAt_of_apply_one_eq (h2 : finrank ℝ E = 2) {x : M}

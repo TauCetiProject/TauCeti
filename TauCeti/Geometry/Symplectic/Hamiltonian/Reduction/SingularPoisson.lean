@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LieAlgebra.Invariant
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Dynamics
 
+import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
@@ -54,15 +55,22 @@ algebra homomorphism from the invariant Poisson Lie subalgebra to the Poisson Li
 reduced form, whose kernel is exactly the vanishing ideal of the level
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_lieHom_ker_eq_levelVanishingLieIdeal`). So
 `C^∞(M)^G / I_Z` is identified with the Lie algebra of reduced functions of invariant functions.
-When moreover `G` is compact, `M` is σ-compact and `c` is fixed by the coadjoint action, as is every
-value of a torus moment map, every smooth function on the reduced space `Z / G` is such a reduced
-function: a smooth extension of its pullback to `Z`, averaged over `G`, is an invariant smooth
+The homomorphism comes from the general criterion for reduction homomorphisms between Poisson Lie
+algebras (`TauCeti.SmoothTwoForm.exists_lieHom_of_forall_exists_comp_eq`).
+When moreover `G` is compact and `M` is σ-compact, every smooth function `f'` on the reduced
+space `Z / G_c` is such a reduced function, whether or not `c` is fixed by the coadjoint action:
+the function `(x, g G_c) ↦ f' [g⁻¹ • x]` on the preimage `μ⁻¹(O)` of the coadjoint orbit `O` of
+`c` has a smooth extension to `M`, and averaging that extension over `G` gives an invariant smooth
 function on `M` with the same restriction to `Z`
 (`exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk`, in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). So reduction is onto
 (`exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective`, in the same namespace), and
 `C^∞(M)^G / I_Z` is isomorphic as a Lie algebra to the Poisson Lie algebra of the reduced space
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.nonempty_lieEquiv_quotient_levelVanishingLieIdeal`).
+For a proper action of a group that need not be compact, both statements hold at values `c` fixed
+by the coadjoint action, where the level is itself a closed invariant submanifold
+(`exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective_of_forall` and
+`nonempty_lieEquiv_quotient_levelVanishingLieIdeal_of_forall`, in the same namespace).
 
 ## Main definitions
 
@@ -78,11 +86,16 @@ function on `M` with the same restriction to `Z`
   regular value with a free proper stabilizer action, the vanishing ideal of the level is the
   kernel of the reduction homomorphism to the Poisson Lie algebra of the reduced space.
 * `exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective`, in the namespace
-  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`: for a compact group and a coadjoint-fixed value,
-  this homomorphism is moreover surjective.
+  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`: for a compact group `G` and a σ-compact `M`, at
+  any regular value with a free `G_c`-action on the level, this homomorphism is moreover
+  surjective.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.nonempty_lieEquiv_quotient_levelVanishingLieIdeal`:
-  for a compact group and a coadjoint-fixed regular value, `C^∞(M)^G / I_Z` is isomorphic to the
-  Poisson Lie algebra of the reduced space.
+  for a compact group `G` and a σ-compact `M`, at any regular value with a free `G_c`-action on the
+  level, `C^∞(M)^G / I_Z` is isomorphic to the Poisson Lie algebra of the reduced space `Z / G_c`.
+* `exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective_of_forall` and
+  `nonempty_lieEquiv_quotient_levelVanishingLieIdeal_of_forall`, in the namespace
+  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`: the same for a proper action of a possibly
+  noncompact group `G`, at regular values fixed by the coadjoint action.
 
 ## References
 
@@ -243,63 +256,41 @@ theorem exists_lieHom_ker_eq_levelVanishingLieIdeal (hσ : σ.IsSymplectic)
   have := h.isManifold_levelSubMulAction hreg hn
   have := h.isManifold_orbitRelQuotient hreg hn d
   intro η hη hpi
-  let π := Quotient.mk (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-    (h.levelSubMulAction c))
-  -- Every invariant smooth function has a smooth reduced function.
-  have hred : ∀ f : invariantPoissonLieSubalgebra I G hσ hσG, ∃ f' : η.PoissonLieAlgebra hη,
-      ∀ z, η.poissonLieAlgebraEquiv hη f' (π z) = σ.poissonLieAlgebraEquiv hσ f z := fun f ↦ by
-    obtain ⟨f', ⟨hf', hcomp⟩, -⟩ := h.existsUnique_contMDiff_comp_coe_eq_comp_quotientMk hreg hn d
-      le_rfl (σ.poissonLieAlgebraEquiv hσ f).contMDiff
-      fun k z ↦ mem_invariantPoissonLieSubalgebra_iff.1 f.property k z
-    let F : C^∞⟮𝓘(ℝ, ProperSMul.QuotientModelSpace E₀ (Fin n → ℝ)),
-      MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-        (h.levelSubMulAction c); ℝ⟯ := ⟨f', hf'⟩
-    refine ⟨(η.poissonLieAlgebraEquiv hη).symm F, fun z ↦ ?_⟩
-    rw [LinearEquiv.apply_symm_apply]
-    exact (congrFun hcomp z).symm
-  choose red hred using hred
-  -- Functions on the reduced space are determined by their pullbacks to the level.
-  have huniq : ∀ {F F' : η.PoissonLieAlgebra hη}, (∀ z, η.poissonLieAlgebraEquiv hη F (π z) =
-      η.poissonLieAlgebraEquiv hη F' (π z)) → F = F' := fun hFF' ↦
-    PoissonLieAlgebra.ext fun q ↦ by
-      obtain ⟨z, rfl⟩ := Quotient.mk_surjective q
-      exact hFF' z
-  let ψ : invariantPoissonLieSubalgebra I G hσ hσG →ₗ⁅ℝ⁆ η.PoissonLieAlgebra hη :=
-    { toFun := red
-      map_add' f g := huniq fun z ↦ by simp [hred]
-      map_smul' a f := huniq fun z ↦ by simp [hred]
-      map_lie' {f g} := huniq fun z ↦ by
-        -- The bracket of reduced functions is the reduced function of the bracket.
-        have hb := h.poissonBracket_comp_coe_eq_comp_quotientMk hreg hn d hσ.isNondegenerate
-          ((σ.poissonLieAlgebraEquiv hσ f).contMDiff.of_le (by simp))
-          ((σ.poissonLieAlgebraEquiv hσ g).contMDiff.of_le (by simp))
-          (mem_invariantPoissonLieSubalgebra_iff.1 g.property)
-          (funext fun z ↦ (hred f z).symm) (funext fun z ↦ (hred g z).symm) η hη.isNondegenerate
-          hpi
-        rw [hred, LieSubalgebra.coe_bracket, poissonLieAlgebraEquiv_lie_apply,
-          poissonLieAlgebraEquiv_lie_apply]
-        exact congrFun hb z }
-  have hψ : ⇑ψ = red := rfl
-  refine ⟨ψ, ?_, hred⟩
+  -- Invariant smooth functions have smooth reduced functions, and the reduced function of a
+  -- bracket is the bracket of the reduced functions.
+  obtain ⟨ψ, hker, hψ⟩ := exists_lieHom_of_forall_exists_comp_eq hσ hη
+    (invariantPoissonLieSubalgebra I G hσ hσG) Quotient.mk_surjective
+    (fun f ↦ (h.existsUnique_contMDiff_comp_coe_eq_comp_quotientMk hreg hn d le_rfl
+      (σ.poissonLieAlgebraEquiv hσ f).contMDiff
+      fun k z ↦ mem_invariantPoissonLieSubalgebra_iff.1 f.property k z).exists)
+    fun f g _ _ _ _ hff' hgg' ↦ h.poissonBracket_comp_coe_eq_comp_quotientMk hreg hn d
+      hσ.isNondegenerate ((σ.poissonLieAlgebraEquiv hσ f).contMDiff.of_le (by simp))
+      ((σ.poissonLieAlgebraEquiv hσ g).contMDiff.of_le (by simp))
+      (mem_invariantPoissonLieSubalgebra_iff.1 g.property) hff' hgg' η hη.isNondegenerate hpi
+  refine ⟨ψ, ?_, hψ⟩
+  -- The level is the image of its inclusion.
   ext f
-  rw [LieHom.mem_ker, IsMomentMap.mem_levelVanishingLieIdeal_iff, hψ]
-  refine ⟨fun h0 x hx ↦ ?_, fun h0 ↦ huniq fun z ↦ ?_⟩
-  · have := hred f ⟨x, (h.mem_levelSubMulAction (c := c)).2 hx⟩
-    rw [h0, map_zero] at this
-    exact this.symm
-  · simp [hred, h0 ((h.mem_levelSubMulAction (c := c)).1 z.property)]
+  rw [hker, IsMomentMap.mem_levelVanishingLieIdeal_iff]
+  exact ⟨fun h0 x hx ↦ h0 ⟨x, (h.mem_levelSubMulAction (c := c)).2 hx⟩,
+    fun h0 z ↦ h0 ((h.mem_levelSubMulAction (c := c)).1 z.property)⟩
 
-/-- **For a compact group the reduction of invariant functions is onto.** Let moreover `G` be
-compact, `M` σ-compact and `c` fixed by the coadjoint action of `G`, as is every value for a torus.
-Then the reduction homomorphism of
-`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_lieHom_ker_eq_levelVanishingLieIdeal` is also
-surjective: every smooth function on the reduced space `Z / G` is the reduced function of a
-`G`-invariant smooth function on `M`. -/
-theorem exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective [CompactSpace G] [T2Space G]
-    [SigmaCompactSpace M] (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g c = c)
+/-- **Reduction is onto once reduced functions lift.** If every smooth function on the reduced space
+`Z / G_c` is the reduced function of a `G`-invariant smooth function on `M`, then the reduction
+homomorphism of
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_lieHom_ker_eq_levelVanishingLieIdeal` is
+onto, with the same kernel. -/
+private theorem exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective_of_lift
     (hσ : σ.IsSymplectic)
     (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ) :
+      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ)
+    (hlift : letI := h.orbitRelQuotientChartedSpace c hreg hn d
+      ∀ F : MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+          (h.levelSubMulAction c) → ℝ,
+        ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace E₀ (Fin n → ℝ)) 𝓘(ℝ) ∞ F →
+        ∃ f : M → ℝ, ContMDiff I' 𝓘(ℝ) ∞ f ∧ (∀ (g : G) (x : M), f (g • x) = f x) ∧
+          f ∘ Subtype.val = F ∘ Quotient.mk
+            (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+              (h.levelSubMulAction c))) :
     letI := h.levelSubMulActionChartedSpace c hreg hn
     letI := h.orbitRelQuotientChartedSpace c hreg hn d
     haveI := h.isManifold_levelSubMulAction hreg hn
@@ -325,8 +316,7 @@ theorem exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective [CompactSpace
   obtain ⟨ψ, hker, hψ⟩ := h.exists_lieHom_ker_eq_levelVanishingLieIdeal hreg hn d hσ hσG η hη hpi
   refine ⟨ψ, hker, fun F ↦ ?_, hψ⟩
   -- Lift the reduced function `F` to a `G`-invariant smooth function on `M`.
-  obtain ⟨f, hf, hfG, hfF⟩ := h.exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk hreg
-    hn d hc (k := ⊤) (η.poissonLieAlgebraEquiv hη F).contMDiff
+  obtain ⟨f, hf, hfG, hfF⟩ := hlift _ (η.poissonLieAlgebraEquiv hη F).contMDiff
   let f₁ : C^∞⟮I', M; ℝ⟯ := ⟨f, hf⟩
   let f₀ : invariantPoissonLieSubalgebra I G hσ hσG :=
     ⟨(σ.poissonLieAlgebraEquiv hσ).symm f₁,
@@ -338,12 +328,108 @@ theorem exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective [CompactSpace
   rw [hψ f₀ z, LinearEquiv.apply_symm_apply]
   exact congrFun hfF z
 
+/-- **For a compact group the reduction of invariant functions is onto.** Let moreover `G` be
+compact and `M` σ-compact. Then the reduction homomorphism of
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_lieHom_ker_eq_levelVanishingLieIdeal` is also
+surjective: every smooth function on the reduced space `Z / G_c` is the reduced function of a
+`G`-invariant smooth function on `M`. The value `c` need not be fixed by the coadjoint action. -/
+theorem exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective [I.Boundaryless]
+    [CompactSpace G] [T2Space G] [SigmaCompactSpace M] (hσ : σ.IsSymplectic)
+    (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ) :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.isManifold_orbitRelQuotient hreg hn d
+    ∀ (η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace E₀ (Fin n → ℝ))
+        (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+          (h.levelSubMulAction c))) (hη : η.IsSymplectic),
+      SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff η =
+        SmoothForm.mpullback Subtype.val
+          (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ →
+      ∃ ψ : invariantPoissonLieSubalgebra I G hσ hσG →ₗ⁅ℝ⁆ η.PoissonLieAlgebra hη,
+        ψ.ker = h.toIsMomentMap.levelVanishingLieIdeal hσ hσG {c} ∧ Function.Surjective ψ ∧
+        ∀ (f : invariantPoissonLieSubalgebra I G hσ hσG) (z : h.levelSubMulAction c),
+          η.poissonLieAlgebraEquiv hη (ψ f)
+              (Quotient.mk (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+                (h.levelSubMulAction c)) z) =
+            σ.poissonLieAlgebraEquiv hσ f z := by
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  exact h.exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective_of_lift hreg hn d hσ hσG
+    fun _ hF ↦ h.exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk hreg hn d (k := ⊤) hF
+
 /-- **The algebraic and the geometric reduced Lie algebras agree.** For a compact group `G`, a
-σ-compact manifold `M` and a value `c` fixed by the coadjoint action of `G`, regular with a free
-action of `G` on the level `Z = μ⁻¹(c)`, the Lie algebra `C^∞(M)^G / I_Z` of Arms, Cushman and
-Gotay is isomorphic to the Poisson Lie algebra of the reduced space `Z / G`, for any symplectic
-form `η` on it with `π^* η = i^* σ`, such as the reduced symplectic form. -/
-theorem nonempty_lieEquiv_quotient_levelVanishingLieIdeal [CompactSpace G] [T2Space G]
+σ-compact manifold `M` and a regular value `c` with a free action of the coadjoint stabilizer
+`G_c` on the level `Z = μ⁻¹(c)`, the Lie algebra `C^∞(M)^G / I_Z` of Arms, Cushman and Gotay is
+isomorphic to the Poisson Lie algebra of the reduced space `Z / G_c`, for any symplectic form `η`
+on it with `π^* η = i^* σ`, such as the reduced symplectic form. -/
+theorem nonempty_lieEquiv_quotient_levelVanishingLieIdeal [I.Boundaryless] [CompactSpace G]
+    [T2Space G] [SigmaCompactSpace M] (hσ : σ.IsSymplectic)
+    (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ) :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.isManifold_orbitRelQuotient hreg hn d
+    ∀ (η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace E₀ (Fin n → ℝ))
+        (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+          (h.levelSubMulAction c))) (hη : η.IsSymplectic),
+      SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff η =
+        SmoothForm.mpullback Subtype.val
+          (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ →
+      Nonempty ((invariantPoissonLieSubalgebra I G hσ hσG ⧸
+          h.toIsMomentMap.levelVanishingLieIdeal hσ hσG {c}) ≃ₗ⁅ℝ⁆ η.PoissonLieAlgebra hη) := by
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  have := h.isManifold_levelSubMulAction hreg hn
+  have := h.isManifold_orbitRelQuotient hreg hn d
+  intro η hη hpi
+  obtain ⟨ψ, hker, hsurj, -⟩ :=
+    h.exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective hreg hn d hσ hσG η hη hpi
+  rw [← hker]
+  exact ⟨ψ.quotKerEquivOfSurjective hsurj⟩
+
+/-- **For a proper action the reduction of invariant functions is onto at coadjoint-fixed
+values.** Let `M` be σ-compact and let `c` be fixed by the coadjoint action of `G`, as is every
+value for a commutative group. The group `G` need not be compact. Then the reduction homomorphism
+of `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_lieHom_ker_eq_levelVanishingLieIdeal` is
+also surjective: every smooth function on the reduced space `Z / G` is the reduced function of a
+`G`-invariant smooth function on `M`. -/
+theorem exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective_of_forall [T2Space G]
+    [SigmaCompactSpace M] (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g c = c)
+    (hσ : σ.IsSymplectic)
+    (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ) :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.isManifold_orbitRelQuotient hreg hn d
+    ∀ (η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace E₀ (Fin n → ℝ))
+        (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+          (h.levelSubMulAction c))) (hη : η.IsSymplectic),
+      SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff η =
+        SmoothForm.mpullback Subtype.val
+          (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ →
+      ∃ ψ : invariantPoissonLieSubalgebra I G hσ hσG →ₗ⁅ℝ⁆ η.PoissonLieAlgebra hη,
+        ψ.ker = h.toIsMomentMap.levelVanishingLieIdeal hσ hσG {c} ∧ Function.Surjective ψ ∧
+        ∀ (f : invariantPoissonLieSubalgebra I G hσ hσG) (z : h.levelSubMulAction c),
+          η.poissonLieAlgebraEquiv hη (ψ f)
+              (Quotient.mk (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+                (h.levelSubMulAction c)) z) =
+            σ.poissonLieAlgebraEquiv hσ f z := by
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  exact h.exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective_of_lift hreg hn d hσ hσG
+    fun _ hF ↦
+      h.exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk_of_forall hreg hn d hc
+        (k := ⊤) hF
+
+/-- **The algebraic and the geometric reduced Lie algebras agree for proper actions at
+coadjoint-fixed values.** For a proper action of a possibly noncompact group `G` on a σ-compact
+manifold `M`, and a regular value `c` fixed by the coadjoint action with a free action of `G` on
+the level `Z = μ⁻¹(c)`, the Lie algebra `C^∞(M)^G / I_Z` of Arms, Cushman and Gotay is isomorphic
+to the Poisson Lie algebra of the reduced space `Z / G`, for any symplectic form `η` on it with
+`π^* η = i^* σ`, such as the reduced symplectic form. -/
+theorem nonempty_lieEquiv_quotient_levelVanishingLieIdeal_of_forall [T2Space G]
     [SigmaCompactSpace M] (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g c = c)
     (hσ : σ.IsSymplectic)
     (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
@@ -366,11 +452,10 @@ theorem nonempty_lieEquiv_quotient_levelVanishingLieIdeal [CompactSpace G] [T2Sp
   have := h.isManifold_orbitRelQuotient hreg hn d
   intro η hη hpi
   obtain ⟨ψ, hker, hsurj, -⟩ :=
-    h.exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective hreg hn d hc hσ hσG η hη hpi
+    h.exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective_of_forall hreg hn d hc hσ hσG η
+      hη hpi
   rw [← hker]
-  exact ⟨ψ.quotKerEquivRange.trans
-    ((LieEquiv.ofEq _ _ (congrArg SetLike.coe (ψ.range_eq_top.2 hsurj))).trans
-      LieSubalgebra.topEquiv)⟩
+  exact ⟨ψ.quotKerEquivOfSurjective hsurj⟩
 
 end IsEquivariantMomentMap
 

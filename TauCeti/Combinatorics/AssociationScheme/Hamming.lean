@@ -7,6 +7,7 @@ module
 
 public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Combinatorics.AssociationScheme.Basic
+public import TauCeti.Combinatorics.AssociationScheme.PerfectSet
 import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Hamming
 import TauCeti.InformationTheory.Hamming.Ball
 
@@ -143,5 +144,18 @@ theorem valency_hammingRel [Nonempty α] (i : Fin (Fintype.card ι + 1)) :
     simp [hammingRel_eq_iff, card_filter_hammingDist_eq]
 
 end Finite
+
+/-- A set of words is a `{0, …, t}`-perfect set of the Hamming scheme exactly when it is a perfect
+code of radius `t`: every word is within Hamming distance `t` of exactly one of its words. -/
+theorem isPerfectSet_hammingRel_iff {C : Finset (ι → α)} {t : ℕ} :
+    IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C ↔ ∀ y, ∃! c, c ∈ C ∧ hammingDist y c ≤ t := by
+  simp only [isPerfectSet_iff, mem_filter_univ, hammingRel_val, hammingDist_comm]
+
+/-- In a perfect code of radius `t`, every word is within distance `t` of exactly one codeword. -/
+theorem card_filter_hammingDist_le_eq_one_of_isPerfectSet {C : Finset (ι → α)} {t : ℕ}
+    (hC : IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C) (y : ι → α) :
+    #{c ∈ C | hammingDist y c ≤ t} = 1 := by
+  rw [card_eq_one_iff_existsUnique]
+  simpa only [mem_filter] using isPerfectSet_hammingRel_iff.1 hC y
 
 end TauCeti

@@ -415,9 +415,8 @@ theorem nsmulSeries_smul_eq_zero_iff (φ : FormalCoordinate R) (F : FormalGroup 
 `[n](X) = 0` for the formal group law `φ • 𝔾ₐ = φ(φ⁻¹(X) + φ⁻¹(Y))`. This is a converse of
 `FormalGroup.natCast_eq_zero_of_nsmulSeries_eq_zero`. -/
 theorem nsmulSeries_smul_𝔾ₐ_eq_zero (φ : FormalCoordinate R) {n : ℕ} (hn : (n : R) = 0) :
-    (φ • (𝔾ₐ : FormalGroup R)).nsmulSeries n = 0 := by
-  rw [nsmulSeries_smul_eq_zero_iff, nsmulSeries_𝔾ₐ, ← map_natCast PowerSeries.C, hn, map_zero,
-    zero_mul]
+    (φ • (𝔾ₐ : FormalGroup R)).nsmulSeries n = 0 :=
+  (nsmulSeries_smul_eq_zero_iff φ _).mpr (nsmulSeries_𝔾ₐ_eq_zero hn)
 
 /-- If `e² = 0`, transporting the additive formal group law along `X + e X^(n + 1)` gives
 `X + Y + e ((X + Y)^(n + 1) - X^(n + 1) - Y^(n + 1))`. For instance, over the dual numbers this is

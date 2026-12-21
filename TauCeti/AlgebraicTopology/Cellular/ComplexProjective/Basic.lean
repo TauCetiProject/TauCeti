@@ -37,6 +37,8 @@ modulo twice the minimal Chern number `n + 1`.
 * `TauCeti.ComplexProjectiveSpace.isZero_singularHomology_of_lt`: `Hₖ(CPⁿ; R) = 0` for `k > 2n`,
   as is the cellular chain group
   (`TauCeti.ComplexProjectiveSpace.isZero_cellularChainComplex_X_of_lt`).
+* `TauCeti.ComplexProjectiveSpace.finite_singularHomology`: with coefficients in a finitely
+  generated module, `Hₖ(CPⁿ; M)` is finitely generated in every degree.
 * `TauCeti.ComplexProjectiveSpace.sigmaSingularHomologyModEqIso`: for even `k`, the coproduct of
   the groups `Hⱼ(CPⁿ; R)` over the degrees `j ≡ k` modulo `2 (n + 1)` is `R`, and for odd `k` it
   vanishes (`TauCeti.ComplexProjectiveSpace.isZero_sigma_singularHomology_of_odd`).
@@ -82,7 +84,7 @@ private lemma isEmpty_cell_of_lt {k : ℕ} (hk : 2 * n < k) :
 
 /-- For `i ≤ n`, `CPⁿ` has exactly one cell of dimension `2i`. -/
 @[instance_reducible]
-private def uniqueCell {i : ℕ} (hi : i ≤ n) :
+def uniqueCellCWComplex {i : ℕ} (hi : i ≤ n) :
     Unique (cell (univ : Set (ComplexProjectiveSpace n)) (2 * i)) :=
   have h := Nat.card_eq_one_iff_unique.1 <| by
     rw [nat_card_cell_cwComplex, ite_eq_left_iff]
@@ -128,7 +130,7 @@ the coproduct over the unique `2i`-cell. -/
 def singularHomologyIso {i : ℕ} (hi : i ≤ n) :
     ((AlgebraicTopology.singularHomologyFunctor A (2 * i)).obj R).obj
         (TopCat.of (ComplexProjectiveSpace n)) ≅ R :=
-  letI := uniqueCell hi
+  letI := uniqueCellCWComplex hi
   singularHomologyIsoSigma R (2 * i) ≪≫ coproductUniqueIso _
 
 /-- **The odd-degree homology of complex projective space vanishes.** `Hₖ(CPⁿ; R) = 0` for odd
@@ -152,6 +154,25 @@ theorem isZero_singularHomology_of_lt {k : ℕ} (hk : 2 * n < k) :
       (TopCat.of (ComplexProjectiveSpace n))) :=
   have := finite_cwComplex (n := n)
   isZero_singularHomology_univ_of_isEmpty_cell_gt _ R (fun _ hm ↦ isEmpty_cell_of_lt hm) hk
+
+/-- The singular homology of `CPⁿ` with coefficients in a finitely generated module is finitely
+generated in every degree: it is `M` in the degrees `0, 2, …, 2n` and zero otherwise. -/
+instance finite_singularHomology {k : Type u} [Ring k] (M : ModuleCat.{u} k) [Module.Finite k M]
+    (p : ℕ) :
+    Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) p).obj M).obj
+      (TopCat.of (ComplexProjectiveSpace n))) := by
+  by_cases hp : ∃ i ≤ n, 2 * i = p
+  · obtain ⟨i, hi, rfl⟩ := hp
+    exact Module.Finite.equiv (singularHomologyIso M hi).toLinearEquiv.symm
+  · have hZ : IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) p).obj M).obj
+        (TopCat.of (ComplexProjectiveSpace n))) := by
+      rcases Nat.even_or_odd p with ⟨i, rfl⟩ | hodd
+      · exact isZero_singularHomology_of_lt M (by
+          by_contra! h
+          exact hp ⟨i, by omega, by omega⟩)
+      · exact isZero_singularHomology_of_odd M hodd
+    have := ModuleCat.isZero_iff_subsingleton.1 hZ
+    infer_instance
 
 /-- **The homology of `CPⁿ` in an odd residue class modulo `2 (n + 1)` vanishes.** For odd `k`,
 the coproduct of the homology groups `Hⱼ(CPⁿ; R)` over the degrees `j ≡ k` modulo `2 (n + 1)` is

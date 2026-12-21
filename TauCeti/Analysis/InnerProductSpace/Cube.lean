@@ -24,15 +24,26 @@ in every other dimension; a cube of positive half-side is then the whole space
 A cube of half-side `r` contains the open ball of radius `r` about its centre
 (`OrthonormalBasis.ball_subset_cube`) and lies in the concentric closed ball of radius `√d r`,
 where `d` is the dimension (`OrthonormalBasis.cube_subset_closedBall`). In positive dimension it
-even lies in the open ball of radius `√d r` (`OrthonormalBasis.cube_subset_ball`). A cube
-containing `x` lies in the cube with the same orientation and twice the half-side centred at `x`
-(`OrthonormalBasis.cube_subset_cube_two_mul`).
+even lies in the open ball of radius `√d r` (`OrthonormalBasis.cube_subset_ball`). So a cube is
+bounded, of diameter at most `2 √d r` (`OrthonormalBasis.diam_cube_le`), and, being convex
+(`OrthonormalBasis.convex_cube`), it is star-shaped with respect to every point of its inscribed
+ball. A cube containing `x` lies in the cube with the same orientation and twice the half-side
+centred at `x` (`OrthonormalBasis.cube_subset_cube_two_mul`).
+
+The closed cube `{z | ∀ i, |⟪b i, z - c⟫| ≤ r}` also lies in the closed ball of radius `√d r`
+about `c` (`OrthonormalBasis.setOf_forall_abs_inner_sub_le_subset_closedBall`), for every real
+`r`. For `c = 0` and `r = 1 / √d` this is a closed cube inscribed in the closed unit ball.
 
 ## Main declarations
 
-* `OrthonormalBasis.cube`: the open cube with edges parallel to `b`, with `mem_cube`.
+* `OrthonormalBasis.cube`: the open cube with edges parallel to `b`, with `mem_cube` and
+  `cube_eq_iInter`.
 * `OrthonormalBasis.ball_subset_cube`, `OrthonormalBasis.cube_subset_closedBall`,
   `OrthonormalBasis.cube_subset_ball`: the inscribed and circumscribed balls.
+* `OrthonormalBasis.setOf_forall_abs_inner_sub_le_subset_closedBall`: the circumscribed closed
+  ball of a closed cube.
+* `OrthonormalBasis.convex_cube`, `OrthonormalBasis.isBounded_cube`,
+  `OrthonormalBasis.diam_cube_le`: convexity, boundedness and the diameter bound.
 * `OrthonormalBasis.cube_subset_cube_two_mul`: recentring a cube at one of its points.
 * `OrthonormalBasis.cube_zero_eq_smul`: a cube centred at the origin is a dilation of the cube of
   half-side one.
@@ -76,14 +87,18 @@ theorem cube_eq_empty : b.cube c r = ∅ ↔ r ≤ 0 := by
 theorem cube_eq_univ [Subsingleton E] (c : E) (hr : 0 < r) : b.cube c r = univ :=
   Subsingleton.eq_univ_of_nonempty ⟨c, b.center_mem_cube hr⟩
 
+/-- A cube of positive half-side is the intersection of the slabs
+`{z | ⟪b i, z - c⟫ ∈ Ioo (-r) r}`. -/
+theorem cube_eq_iInter (c : E) (hr : 0 < r) :
+    b.cube c r = ⋂ i, (fun z => ⟪b i, z - c⟫) ⁻¹' Ioo (-r) r := by
+  ext z
+  simp [hr, abs_lt]
+
 theorem isOpen_cube (c : E) (r : ℝ) : IsOpen (b.cube c r) := by
   rcases le_or_gt r 0 with hr | hr
   · simp [b.cube_eq_empty.2 hr]
-  have : b.cube c r = ⋂ i, {z | |⟪b i, z - c⟫| < r} := by
-    ext z
-    simp [mem_cube, hr]
-  rw [this]
-  exact isOpen_iInter_of_finite fun i => isOpen_lt (by fun_prop) continuous_const
+  rw [b.cube_eq_iInter c hr]
+  exact isOpen_iInter_of_finite fun i => isOpen_Ioo.preimage (by fun_prop)
 
 /-- The ball of radius `r` about `c` lies in every cube of half-side `r` centred at `c`. -/
 theorem ball_subset_cube (c : E) (r : ℝ) : ball c r ⊆ b.cube c r := fun z hz => by
@@ -92,15 +107,23 @@ theorem ball_subset_cube (c : E) (r : ℝ) : ball c r ⊆ b.cube c r := fun z hz
     _ = dist z c := by rw [b.norm_eq_one, one_mul, dist_eq_norm]
     _ < r := hz
 
+/-- The closed cube of half-side `r` centred at `c` with edges parallel to `b`, the points `z` with
+`|⟪b i, z - c⟫| ≤ r` for every `i`, lies in the closed ball of radius `√d r` about `c`, where `d`
+is the dimension. For `r = 1 / √d` this is the closed cube inscribed in the closed unit ball. -/
+theorem setOf_forall_abs_inner_sub_le_subset_closedBall (c : E) (r : ℝ) :
+    {z | ∀ i, |⟪b i, z - c⟫| ≤ r} ⊆ closedBall c (√(finrank ℝ E) * r) := fun z hz => by
+  rw [mem_closedBall, dist_eq_norm, finrank_eq_card_basis b.toBasis]
+  refine (b.norm_le_card_mul_iSup_norm_inner _).trans ?_
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp
+  · gcongr
+    exact ciSup_le fun i => (Real.norm_eq_abs _).trans_le (hz i)
+
 /-- A cube of half-side `r` centred at `c` lies in the closed ball of radius `√d r` about `c`,
 where `d` is the dimension. -/
 theorem cube_subset_closedBall (c : E) (r : ℝ) :
-    b.cube c r ⊆ closedBall c (√(finrank ℝ E) * r) := fun z hz => by
-  rw [mem_closedBall, dist_eq_norm, finrank_eq_card_basis b.toBasis]
-  calc ‖z - c‖ ≤ √(Fintype.card ι) * ⨆ i, ‖⟪b i, z - c⟫‖ := b.norm_le_card_mul_iSup_norm_inner _
-    _ ≤ √(Fintype.card ι) * r := by
-      gcongr
-      exact Real.iSup_le (fun i => ((Real.norm_eq_abs _).trans_lt (hz.2 i)).le) hz.1.le
+    b.cube c r ⊆ closedBall c (√(finrank ℝ E) * r) :=
+  fun _ hz => b.setOf_forall_abs_inner_sub_le_subset_closedBall c r fun i => (hz.2 i).le
 
 /-- In positive dimension a cube of half-side `r` centred at `c` lies in the open ball of radius
 `√d r` about `c`, where `d` is the dimension. -/
@@ -114,6 +137,23 @@ theorem cube_subset_ball [Nontrivial E] (c : E) (r : ℝ) :
     _ < √(Fintype.card ι) * r := by
       rw [← hi]
       exact mul_lt_mul_of_pos_left ((Real.norm_eq_abs _).trans_lt (hz.2 i)) hd
+
+/-- A cube is bounded. -/
+theorem isBounded_cube (c : E) (r : ℝ) : Bornology.IsBounded (b.cube c r) :=
+  isBounded_closedBall.subset (b.cube_subset_closedBall c r)
+
+/-- A cube of half-side `r ≥ 0` has diameter at most `2 √d r`, where `d` is the dimension. -/
+theorem diam_cube_le (c : E) (hr : 0 ≤ r) : diam (b.cube c r) ≤ 2 * √(finrank ℝ E) * r :=
+  (diam_mono (b.cube_subset_closedBall c r) isBounded_closedBall).trans <|
+    (diam_closedBall (by positivity)).trans_eq (by ring)
+
+/-- A cube is convex. -/
+theorem convex_cube (c : E) (r : ℝ) : Convex ℝ (b.cube c r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · exact b.cube_eq_empty.2 hr ▸ convex_empty
+  rw [b.cube_eq_iInter c hr]
+  exact convex_iInter fun i => (convex_Ioo (-r) r).affine_preimage
+    ((innerₛₗ ℝ (b i)).toAffineMap.comp (AffineEquiv.vaddConst ℝ c).symm.toAffineMap)
 
 /-- A cube containing `x` lies in the cube with the same orientation and twice the half-side
 centred at `x`. -/

@@ -75,10 +75,11 @@ variable {d r : ℤ} {p : ℕ} [Fact (¬ IsSquare d)]
 theorem map_ringOfIntegersQuadraticConj_span_natCast_halfGen_sub (hd4 : d % 4 = 1) :
     (Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
         halfGen minpoly_integralSqrt_omega hd4 - r}).map
-      (ringOfIntegersQuadraticConj minpoly_integralSqrt_omega adjoin_integralSqrt_omega) =
+      (ringOfIntegersQuadraticConj (minpoly_integralSqrt_omega (d := d)) adjoin_integralSqrt_omega :
+        𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0) →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) =
       Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
         halfGen minpoly_integralSqrt_omega hd4 - (1 - r : ℤ)} := by
-  rw [Ideal.map_span, Set.image_pair, map_natCast, map_sub, map_intCast,
+  rw [Ideal.map_span, Set.image_pair, map_natCast, map_sub, map_intCast, RingHom.coe_coe,
     ringOfIntegersQuadraticConj_halfGen, ← Ideal.span_pair_neg]
   congr 3
   push_cast

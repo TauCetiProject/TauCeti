@@ -243,7 +243,7 @@ theorem eq_zero_of_isIdempotentElem_of_mem_pathSpan_one {f : pathAlgebra k Q}
       have hmul := mul_mem_pathSpan ih hf
       rwa [hidem.eq] at hmul
   refine (pathAlgebraBasis k Q).repr.map_eq_zero_iff.1 (Finsupp.ext fun x => ?_)
-  rw [Finsupp.zero_apply]
+  rw [zero_apply]
   by_contra hx
   exact absurd (mem_pathSpan_iff.1 (key (x.2.2.length + 1)) x hx) (by omega)
 

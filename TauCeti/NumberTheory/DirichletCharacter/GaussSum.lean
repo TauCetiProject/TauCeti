@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.GaussSum.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.Conductor
 public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 public import TauCeti.NumberTheory.MulChar.Basic
+public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.Fourier.ZMod
@@ -42,6 +43,9 @@ residues modulo a multiple `N` of `v` has Fourier coefficients supported on the 
 (`DirichletCharacter.IsPrimitive.sum_inv_mul_stdAddChar`). Dually, a primitive `ψ` modulo `u`
 carried to the multiples of `v` modulo `u v` has Fourier coefficients `ψ⁻¹` times the Gauss sum
 `g(ψ)` (`DirichletCharacter.IsPrimitive.sum_ite_dvd_val_mul_stdAddChar`).
+
+For a primitive `ψ` modulo `N`, the sum `∑_{a ∈ (ℤ/N)ˣ} 𝓕ψ(a) e(-a⁻¹ / N)` is the square
+`τ(ψ)²` of its Gauss sum (`DirichletCharacter.IsPrimitive.sum_units_dft_mul_stdAddChar_neg_inv`).
 
 The Gauss-sum identities are classical; see K. Ireland and M. Rosen, *A Classical Introduction to
 Modern Number Theory*, Chapter 6.
@@ -86,6 +90,15 @@ theorem IsPrimitive.norm_gaussSum {n : ℕ} [NeZero n]
     {e : AddChar (ZMod n) ℂ} (he : e.IsPrimitive) : ‖gaussSum χ e‖ = Real.sqrt n := by
   rw [TauCeti.norm_gaussSum_of_forall_mulShift (gaussSum_mulShift_of_isPrimitive e hχ) he,
     ZMod.card]
+
+/-- A primitive character has Gauss sums of norm at most the square root of its level
+against every additive character, including imprimitive ones. -/
+theorem IsPrimitive.norm_gaussSum_le {n : ℕ} [NeZero n] {χ : DirichletCharacter ℂ n}
+    (hχ : χ.IsPrimitive) (e : AddChar (ZMod n) ℂ) : ‖gaussSum χ e‖ ≤ Real.sqrt n := by
+  by_cases he : e.IsPrimitive
+  · exact (hχ.norm_gaussSum he).le
+  · rw [gaussSum_eq_zero_of_isPrimitive_of_not_isPrimitive e hχ he, norm_zero]
+    exact Real.sqrt_nonneg _
 
 /-- For a primitive Dirichlet character and a primitive additive character, the Gauss sums of
 the character and its inverse against the same additive character multiply to the character's
@@ -287,5 +300,21 @@ theorem IsPrimitive.sum_ite_dvd_val_mul_stdAddChar {u v : ℕ} [NeZero u] [NeZer
       rwa [ZMod.natCast_zmod_val, ← mul_assoc] at h
     simp_rw [hchar, ZMod.natCast_zmod_val, ← gaussSum_mulShift_of_isPrimitive _ hψ, gaussSum,
       AddChar.mulShift_apply, mul_comm]
+
+/-- For a primitive Dirichlet character `ψ` modulo `N`, the sum over the units of its Fourier
+coefficients twisted by `e(-u⁻¹ / N)` is the square of its Gauss sum:
+`∑_{u ∈ (ℤ/N)ˣ} 𝓕ψ(u) e(-u⁻¹ / N) = τ(ψ)²`. -/
+theorem IsPrimitive.sum_units_dft_mul_stdAddChar_neg_inv {N : ℕ} [NeZero N]
+    {ψ : DirichletCharacter ℂ N} (hψ : ψ.IsPrimitive) :
+    ∑ u : (ZMod N)ˣ, ZMod.dft ψ u * ZMod.stdAddChar (-(u : ZMod N)⁻¹) =
+      gaussSum ψ ZMod.stdAddChar ^ 2 := by
+  -- `𝓕ψ = τ(ψ) ψ⁻¹(-·)`, and reindexing by `u ↦ -u⁻¹` leaves `τ(ψ) ∑_u ψ(u) e(u / N)`
+  simp_rw [hψ.fourierTransform_eq_inv_mul_gaussSum, ZMod.inv_coe_unit]
+  rw [sq, MulChar.gaussSum_eq_sum_units ψ ZMod.stdAddChar, Finset.mul_sum,
+    ← MulChar.gaussSum_eq_sum_units]
+  refine Fintype.sum_equiv ((Equiv.inv (ZMod N)ˣ).trans (Equiv.neg (ZMod N)ˣ)) _ _ fun u ↦ ?_
+  simp only [Equiv.trans_apply, Equiv.inv_apply, Equiv.neg_apply, Units.val_neg]
+  rw [MulChar.inv_apply, ← Units.val_neg, Ring.inverse_unit, inv_neg, Units.val_neg]
+  ring
 
 end DirichletCharacter

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -46,6 +47,14 @@ this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to
 * `TensorProduct.free_range_mk_one`: the unit-tensor image of a free module is free.
 * `TensorProduct.cancelBaseChangeRight` and `TensorProduct.cancelBaseChangeLeft`: cancelling
   a scalar-extended algebra identifies two iterated scalar extensions.
+* `TensorProduct.cancelBaseChangeBoth`: the common cancellation of the two scalar extensions,
+  with naturality and scalar action laws.
+* `TensorProduct.cancelBaseChangeBoth_apply`: evaluation as the successive right and left
+  cancellations.
+* `Algebra.TensorProduct.baseChangeTensorEquiv`: comparison of the two tensor products over
+  intermediate coefficient rings, respecting the scalar actions and tensor maps.
+* `Algebra.TensorProduct.baseChangeTensorEquiv_symm_smul`: scalar transport by the inverse
+  coefficient comparison.
 * `LinearMap.baseChange_ker_subtype_injective_of_surjective_of_flat`: scalar extension to
   `B ⊗[R] S` preserves the kernel inclusion of a surjection onto an `R`-flat module.
 * `TensorProduct.exists_rTensor_section`, `TensorProduct.exists_smul_linearMap_eq_self`: after
@@ -60,6 +69,10 @@ this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to
   a tensor product commutes with swapping the factors.
 * `TensorProduct.congrIntModule`: `A`-linear equivalence between tensor products `A ⊗[ℤ] M`
   built from any two `ℤ`-module structures on a commutative ring `A`.
+* `LinearMap.baseChangeₛₗ`: a `σ`-semilinear map `M → M'` and a ring homomorphism `τ : A → B`
+  restricting to `σ` give the `τ`-semilinear map `A ⊗[R] M → B ⊗[S] M'`. This respects composition
+  (`LinearMap.baseChangeₛₗ_comp_baseChangeₛₗ`) and commuting squares of linear and semilinear maps
+  (`LinearMap.baseChange_comp_baseChangeₛₗ_of_comm`).
 * `LinearEquiv.baseChangeₛₗ`: a `σ`-semilinear equivalence `M ≃ M'` and a ring isomorphism
   `τ : A → B` restricting to `σ` give the `τ`-semilinear equivalence `A ⊗[R] M ≃ B ⊗[S] M'`.
 * `TensorProduct.mkSemilinear`, `TensorProduct.bijective_lcompₛₗ_mkSemilinear`: the canonical
@@ -155,6 +168,179 @@ theorem cancelBaseChangeLeft_lTensor (f : N →ₗ[B] N') (z : (B ⊗[R] P) ⊗[
     | tmul b p => simp
     | add x y hx hy => simp_all [add_tmul]
   | add x y hx hy => simp_all
+
+section BothCancellations
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra
+
+open LinearMap
+
+variable {S M : Type*} [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+
+/-- Cancel the extensions over `S` and `B` in an iterated tensor product, respecting the
+`S`-module structure on the first factor. -/
+def cancelBaseChangeBoth (R S B M N : Type*) [CommSemiring R] [CommSemiring S] [CommSemiring B]
+    [Algebra R S] [Algebra R B] [AddCommMonoid M] [Module R M] [Module S M]
+    [IsScalarTower R S M] [AddCommMonoid N] [Module R N] [Module B N]
+    [IsScalarTower R B N] : ((B ⊗[R] S) ⊗[S] M) ⊗[B] N ≃ₗ[S] M ⊗[R] N := by
+  let e := ((cancelBaseChangeRight R S B M).rTensor N).restrictScalars R ≪≫ₗ
+    cancelBaseChangeLeft R B M N
+  refine { e.toAddEquiv with map_smul' := ?_ }
+  intro s x
+  -- The additive equivalence uses the underlying function of `e`.
+  change e (s • x) = s • e x
+  have hs : s • x = ((1 : B) ⊗ₜ[R] s) • x := by
+    rw [← Algebra.TensorProduct.right_algebraMap_apply, algebraMap_smul]
+  rw [hs]
+  clear hs
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+  | tmul x n =>
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [add_tmul, smul_add, map_add, hx, hy]
+    | tmul x m =>
+      induction x using TensorProduct.inductionOn with
+      | add x y hx hy => simp only [add_tmul, smul_add, map_add, hx, hy]
+      | tmul b t =>
+        simp [e, TensorProduct.smul_tmul', Algebra.TensorProduct.tmul_mul_tmul, mul_smul]
+
+/-- The underlying function of the `S`-linear cancellation is the composite of the
+right and left cancellation maps. -/
+theorem cancelBaseChangeBoth_apply (x : ((B ⊗[R] S) ⊗[S] M) ⊗[B] N) :
+    cancelBaseChangeBoth R S B M N x =
+      cancelBaseChangeLeft R B M N (((cancelBaseChangeRight R S B M).rTensor N) x) :=
+  (rfl)
+
+/-- The two cancellations move the coefficients of each algebra onto its module. -/
+@[simp]
+theorem cancelBaseChangeBoth_tmul (b : B) (s : S) (m : M) (n : N) :
+    cancelBaseChangeBoth R S B M N (((b ⊗ₜ[R] s) ⊗ₜ[S] m) ⊗ₜ[B] n) =
+      (s • m) ⊗ₜ[R] (b • n) := by
+  simp [cancelBaseChangeBoth_apply]
+
+/-- Inverse cancellation inserts the units of the two coefficient algebras. -/
+@[simp]
+theorem cancelBaseChangeBoth_symm_tmul (m : M) (n : N) :
+    (cancelBaseChangeBoth R S B M N).symm (m ⊗ₜ[R] n) =
+      (((1 : B) ⊗ₜ[R] (1 : S)) ⊗ₜ[S] m) ⊗ₜ[B] n := by
+  simp [LinearEquiv.symm_apply_eq]
+
+/-- Cancelling both scalar extensions commutes with tensoring a linear map on the last
+factor. -/
+theorem cancelBaseChangeBoth_lTensor
+    (f : N →ₗ[B] N') (x : ((B ⊗[R] S) ⊗[S] M) ⊗[B] N) :
+    cancelBaseChangeBoth R S B M N' (f.lTensor ((B ⊗[R] S) ⊗[S] M) x) =
+      (f.restrictScalars R).lTensor M (cancelBaseChangeBoth R S B M N x) := by
+  rw [cancelBaseChangeBoth_apply, cancelBaseChangeBoth_apply]
+  rw [← cancelBaseChangeLeft_lTensor]
+  congr 1
+  exact (LinearMap.lTensor_rTensor_comm (cancelBaseChangeRight R S B M).toLinearMap f x).symm
+
+/-- Cancelling the scalar extensions over `S` and `B` sends the action of `b ⊗ s`
+to the action of `s` on the first factor and `b` on the second factor. -/
+theorem cancelBaseChangeBoth_tmul_smul
+    (b : B) (s : S) (x : ((B ⊗[R] S) ⊗[S] M) ⊗[B] N) :
+    cancelBaseChangeBoth R S B M N ((b ⊗ₜ[R] s) • x) =
+      s • ((DistribSMul.toLinearMap B N b).restrictScalars R).lTensor M
+        (cancelBaseChangeBoth R S B M N x) := by
+  have hb : (b ⊗ₜ[R] (1 : S)) = algebraMap B (B ⊗[R] S) b := by
+    rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+  have hmul : (b ⊗ₜ[R] s : B ⊗[R] S) = ((1 : B) ⊗ₜ[R] s) * (b ⊗ₜ[R] (1 : S)) := by
+    rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
+  have hact : (DistribSMul.toLinearMap B N b).lTensor ((B ⊗[R] S) ⊗[S] M) x = b • x := by
+    simp only [LinearMap.lTensor_smul_action, DistribSMul.toLinearMap_apply]
+  rw [hmul, mul_smul, ← Algebra.TensorProduct.right_algebraMap_apply, hb,
+    algebraMap_smul, algebraMap_smul, map_smul, ← hact, cancelBaseChangeBoth_lTensor]
+
+/-- A scalar from `S` acts on the first factor after cancelling both scalar extensions. -/
+theorem cancelBaseChangeBoth_one_tmul_smul
+    (s : S) (x : ((B ⊗[R] S) ⊗[S] M) ⊗[B] N) :
+    cancelBaseChangeBoth R S B M N (((1 : B) ⊗ₜ[R] s) • x) =
+      s • cancelBaseChangeBoth R S B M N x := by
+  rw [← Algebra.TensorProduct.right_algebraMap_apply, algebraMap_smul, map_smul]
+
+end BothCancellations
+
+section CompareBaseChange
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra
+
+variable {A S M : Type*} [CommSemiring A] [CommSemiring S] [Algebra R A] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [Module A N] [Module A N'] [IsScalarTower R A N] [IsScalarTower R A N']
+
+/-- Compare scalar extension over two intermediate algebras via the common tensor product
+over the ground ring. -/
+def _root_.Algebra.TensorProduct.baseChangeTensorEquiv :
+    ((B ⊗[R] S) ⊗[S] M) ⊗[B] N ≃ₗ[S] ((A ⊗[R] S) ⊗[S] M) ⊗[A] N :=
+  cancelBaseChangeBoth R S B M N ≪≫ₗ (cancelBaseChangeBoth R S A M N).symm
+
+/-- Applying the comparison is cancellation followed by inverse cancellation. -/
+theorem _root_.Algebra.TensorProduct.baseChangeTensorEquiv_apply
+    (x : ((B ⊗[R] S) ⊗[S] M) ⊗[B] N) :
+    Algebra.TensorProduct.baseChangeTensorEquiv (A := A) x =
+      (cancelBaseChangeBoth R S A M N).symm (cancelBaseChangeBoth R S B M N x) := (rfl)
+
+/-- The comparison cancels the source coefficients and inserts units of the target algebras. -/
+@[simp]
+theorem _root_.Algebra.TensorProduct.baseChangeTensorEquiv_tmul (b : B) (s : S) (m : M)
+    (n : N) : Algebra.TensorProduct.baseChangeTensorEquiv (A := A)
+      (((b ⊗ₜ[R] s) ⊗ₜ[S] m) ⊗ₜ[B] n) =
+      (((1 : A) ⊗ₜ[R] (1 : S)) ⊗ₜ[S] (s • m)) ⊗ₜ[A] (b • n) := by
+  simp [Algebra.TensorProduct.baseChangeTensorEquiv_apply]
+
+/-- The inverse comparison cancels the target coefficients and inserts source units. -/
+@[simp]
+theorem _root_.Algebra.TensorProduct.baseChangeTensorEquiv_symm_tmul (a : A) (s : S)
+    (m : M) (n : N) : (Algebra.TensorProduct.baseChangeTensorEquiv (B := B)).symm
+      (((a ⊗ₜ[R] s) ⊗ₜ[S] m) ⊗ₜ[A] n) =
+      (((1 : B) ⊗ₜ[R] (1 : S)) ⊗ₜ[S] (s • m)) ⊗ₜ[B] (a • n) := by
+  simp [Algebra.TensorProduct.baseChangeTensorEquiv]
+
+/-- The comparison is natural in the final tensor factor. -/
+theorem _root_.LinearMap.baseChangeTensorEquiv_lTensor [Algebra A B]
+    [IsScalarTower A B N] [IsScalarTower A B N'] (f : N →ₗ[B] N')
+    (x : ((B ⊗[R] S) ⊗[S] M) ⊗[B] N) :
+    Algebra.TensorProduct.baseChangeTensorEquiv (A := A) (M := M) (f.lTensor _ x) =
+      (f.restrictScalars A).lTensor _ (Algebra.TensorProduct.baseChangeTensorEquiv x) := by
+  apply (cancelBaseChangeBoth R S A M N').injective
+  simp only [Algebra.TensorProduct.baseChangeTensorEquiv_apply,
+    LinearEquiv.apply_symm_apply, cancelBaseChangeBoth_lTensor, LinearMap.restrictScalars_trans]
+
+/-- The comparison transports the scalar action along the coefficient algebra map. -/
+theorem _root_.Algebra.TensorProduct.baseChangeTensorEquiv_smul [Algebra A B]
+    [IsScalarTower R A B] [IsScalarTower A B N] (a : A ⊗[R] S)
+    (x : ((B ⊗[R] S) ⊗[S] M) ⊗[B] N) :
+    Algebra.TensorProduct.baseChangeTensorEquiv
+      (Algebra.TensorProduct.map (IsScalarTower.toAlgHom R A B) (AlgHom.id R S) a • x) =
+      a • Algebra.TensorProduct.baseChangeTensorEquiv (A := A) x := by
+  apply (cancelBaseChangeBoth R S A M N).injective
+  simp only [Algebra.TensorProduct.baseChangeTensorEquiv_apply,
+    LinearEquiv.apply_symm_apply]
+  induction a with
+  | add a b ha hb => simp only [map_add, add_smul, ha, hb]
+  | tmul a s =>
+    have hscalar : (DistribSMul.toLinearMap B N (algebraMap A B a)).restrictScalars R =
+        (DistribSMul.toLinearMap A N a).restrictScalars R :=
+      LinearMap.ext fun n ↦ algebraMap_smul B a n
+    rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, IsScalarTower.toAlgHom_apply,
+      cancelBaseChangeBoth_tmul_smul, cancelBaseChangeBoth_tmul_smul, hscalar,
+      LinearEquiv.apply_symm_apply]
+
+/-- The inverse comparison transports the scalar action into the larger coefficient algebra. -/
+theorem _root_.Algebra.TensorProduct.baseChangeTensorEquiv_symm_smul [Algebra A B]
+    [IsScalarTower R A B] [IsScalarTower A B N] (a : A ⊗[R] S)
+    (x : ((A ⊗[R] S) ⊗[S] M) ⊗[A] N) :
+    (Algebra.TensorProduct.baseChangeTensorEquiv (B := B)).symm (a • x) =
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom R A B) (AlgHom.id R S) a •
+        (Algebra.TensorProduct.baseChangeTensorEquiv (B := B)).symm x := by
+  apply (Algebra.TensorProduct.baseChangeTensorEquiv (A := A) (B := B) (S := S)
+    (M := M) (N := N)).injective
+  rw [LinearEquiv.apply_symm_apply, Algebra.TensorProduct.baseChangeTensorEquiv_smul,
+    LinearEquiv.apply_symm_apply]
+
+end CompareBaseChange
 
 namespace AlgebraTensorModule
 
@@ -329,6 +515,15 @@ instance free_range_mk_one [Module.Free R M] :
 
 end CommSemiring
 
+/-- Scalar multiples of the base change of a nonzero vector in a flat module distinguish
+the scalars over a division ring with faithful action of the base semiring. -/
+theorem smul_one_tmul_injective {R K M : Type*} [CommSemiring R] [DivisionRing K] [Algebra R K]
+    [FaithfulSMul R K] [AddCommMonoid M] [Module R M] [Module.Flat R M] {m : M} (hm : m ≠ 0) :
+    Function.Injective (fun c : K ↦ c • ((1 : K) ⊗ₜ[R] m)) :=
+  smul_left_injective K (by
+    simpa only [TensorProduct.mk_apply, TensorProduct.tmul_zero] using
+      (Module.Flat.tensorProduct_mk_injective R M K).ne hm)
+
 end TensorProduct
 
 namespace TensorProduct
@@ -446,6 +641,105 @@ theorem bijective_lcompₛₗ_mkSemilinear (R A : Type*) [CommSemiring R] [CommS
 
 end TensorProduct
 
+namespace LinearMap
+
+open TensorProduct
+
+variable {R S A B M M' : Type*} [CommSemiring R] [CommSemiring S] [Semiring A] [Semiring B]
+  [Algebra R A] [Algebra S B] {σ : R →+* S} {τ : A →+* B}
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
+
+/-- The scalar extension of a semilinear map along a compatible ring homomorphism: for a
+`σ`-semilinear map `f : M →ₛₗ[σ] M'` and a ring homomorphism `τ : A → B` of algebras that
+restricts to `σ` on scalars, the `τ`-semilinear map `A ⊗[R] M → B ⊗[S] M'` sending `a ⊗ m` to
+`τ a ⊗ f m`. -/
+def baseChangeₛₗ (f : M →ₛₗ[σ] M') (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) :
+    A ⊗[R] M →ₛₗ[τ] B ⊗[S] M' where
+  __ := TensorProduct.map
+    { __ := τ.toAddMonoidHom
+      map_smul' r a := by simp [Algebra.smul_def, h] : A →ₛₗ[σ] B } f
+  map_smul' a t := by
+    induction t with
+    | tmul b m => simp [smul_tmul']
+    | add x y hx hy => simp_all
+
+/-- `LinearMap.baseChangeₛₗ` sends `a ⊗ m` to `τ a ⊗ f m`. -/
+@[simp]
+theorem baseChangeₛₗ_tmul (f : M →ₛₗ[σ] M') (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r))
+    (a : A) (m : M) : baseChangeₛₗ f h (a ⊗ₜ m) = τ a ⊗ₜ f m :=
+  (rfl)
+
+/-- If `τ` restricts to `σ` and `τ₂` restricts to `σ₂` on scalars, then the composite of `τ` and
+`τ₂` restricts to the composite of `σ` and `σ₂`. -/
+theorem _root_.RingHomCompTriple.map_algebraMap {S' C : Type*} [CommSemiring S'] [Semiring C]
+    [Algebra S' C] {σ₂ : S →+* S'} {σ₁₂ : R →+* S'} [RingHomCompTriple σ σ₂ σ₁₂] {τ₂ : B →+* C}
+    {τ₁₂ : A →+* C} [RingHomCompTriple τ τ₂ τ₁₂]
+    (hg : ∀ s, τ₂ (algebraMap S B s) = algebraMap S' C (σ₂ s))
+    (hf : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) (r : R) :
+    τ₁₂ (algebraMap R A r) = algebraMap S' C (σ₁₂ r) := by
+  have h := hg (σ r)
+  rw [← hf] at h
+  simpa only [RingHomCompTriple.comp_apply] using h
+
+/-- The scalar extensions of two composable semilinear maps compose to the scalar extension of the
+composite. -/
+@[simp]
+theorem baseChangeₛₗ_comp_baseChangeₛₗ {S' C M'' : Type*} [CommSemiring S'] [Semiring C]
+    [Algebra S' C] [AddCommMonoid M''] [Module S' M''] {σ₂ : S →+* S'} {σ₁₂ : R →+* S'}
+    [RingHomCompTriple σ σ₂ σ₁₂] {τ₂ : B →+* C} {τ₁₂ : A →+* C} [RingHomCompTriple τ τ₂ τ₁₂]
+    (g : M' →ₛₗ[σ₂] M'') (f : M →ₛₗ[σ] M')
+    (hg : ∀ s, τ₂ (algebraMap S B s) = algebraMap S' C (σ₂ s))
+    (hf : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) :
+    ((g.baseChangeₛₗ hg).comp (f.baseChangeₛₗ hf) : A ⊗[R] M →ₛₗ[τ₁₂] C ⊗[S'] M'') =
+      (g.comp f : M →ₛₗ[σ₁₂] M'').baseChangeₛₗ
+        (RingHomCompTriple.map_algebraMap hg hf) := by
+  refine LinearMap.ext fun t ↦ ?_
+  induction t with
+  | tmul a m => simp [RingHomCompTriple.comp_apply]
+  | add x y hx hy => simp_all
+
+/-- For a `σ`-semilinear map `f` and a ring homomorphism `τ` whose underlying function is that of a
+`σ`-semilinear map `φ`, the function of `LinearMap.baseChangeₛₗ` is `φ ⊗ f`. -/
+theorem coe_baseChangeₛₗ (φ : A →ₛₗ[σ] B) (hφ : ∀ a, τ a = φ a) (f : M →ₛₗ[σ] M')
+    (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) :
+    ⇑(f.baseChangeₛₗ h) = TensorProduct.map φ f := by
+  funext t
+  induction t with
+  | tmul a m => simp [hφ]
+  | add x y hx hy => simp_all
+
+/-- For the identity of `M` and an algebra homomorphism `f`, `LinearMap.baseChangeₛₗ` is the map
+`f ⊗ id`. -/
+theorem coe_baseChangeₛₗ_id {C : Type*} [Semiring C] [Algebra R C] (f : A →ₐ[R] C) :
+    ⇑((id : M →ₗ[R] M).baseChangeₛₗ (τ := f.toRingHom) f.commutes) = f.toLinearMap.rTensor M := by
+  rw [coe_baseChangeₛₗ f.toLinearMap fun _ ↦ rfl, rTensor_def]
+
+/-- For a linear map and the identity of the algebra, `LinearMap.baseChangeₛₗ` is
+`LinearMap.baseChange`. -/
+@[simp]
+theorem baseChangeₛₗ_eq_baseChange {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N)
+    (h : ∀ r, RingHom.id A (algebraMap R A r) = algebraMap R A (RingHom.id R r)) :
+    f.baseChangeₛₗ h = f.baseChange A := by
+  refine LinearMap.ext fun t ↦ ?_
+  induction t with
+  | tmul a m => simp
+  | add x y hx hy => simp_all
+
+/-- Scalar extension preserves a commuting square of two linear maps `p`, `q` and two semilinear
+maps `f`, `g`. In particular, a linear map that intertwines two semilinear endomorphisms
+intertwines their scalar extensions. -/
+theorem baseChange_comp_baseChangeₛₗ_of_comm {N N' : Type*} [AddCommMonoid N] [Module R N]
+    [AddCommMonoid N'] [Module S N'] {f : M →ₛₗ[σ] M'} {g : N →ₛₗ[σ] N'} {p : M →ₗ[R] N}
+    {q : M' →ₗ[S] N'} (hpq : q.comp f = g.comp p)
+    (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) :
+    (q.baseChange B).comp (f.baseChangeₛₗ h) = (g.baseChangeₛₗ h).comp (p.baseChange A) := by
+  refine LinearMap.ext fun t ↦ ?_
+  induction t with
+  | tmul a m => simpa using congrArg (τ a ⊗ₜ[S] ·) (LinearMap.congr_fun hpq m)
+  | add x y hx hy => simp_all
+
+end LinearMap
+
 namespace LinearEquiv
 
 open TensorProduct
@@ -462,12 +756,16 @@ restricts to `σ` on scalars, the `τ`-semilinear equivalence `A ⊗[R] M ≃ B 
 `a ⊗ m` to `τ a ⊗ f m`. -/
 def baseChangeₛₗ (f : M ≃ₛₗ[σ] M') (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) :
     A ⊗[R] M ≃ₛₗ[τ] B ⊗[S] M' where
-  __ := TensorProduct.congr
-    { __ := (RingHomInvPair.toRingEquiv τ τ').toAddEquiv
-      map_smul' r a := by simp [Algebra.smul_def, h] : A ≃ₛₗ[σ] B } f
-  map_smul' a t := by
+  __ := (f : M →ₛₗ[σ] M').baseChangeₛₗ h
+  invFun := (f.symm : M' →ₛₗ[σ'] M).baseChangeₛₗ (τ := τ') fun s ↦ by
+    simpa using congrArg τ' (h (σ' s)).symm
+  left_inv t := by
     induction t with
-    | tmul b m => simp [smul_tmul']
+    | tmul a m => simp
+    | add x y hx hy => simp_all
+  right_inv t := by
+    induction t with
+    | tmul b m => simp
     | add x y hx hy => simp_all
 
 variable (f : M ≃ₛₗ[σ] M') (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r))
@@ -481,6 +779,13 @@ theorem baseChangeₛₗ_tmul (a : A) (m : M) : baseChangeₛₗ f h (a ⊗ₜ m
 @[simp]
 theorem baseChangeₛₗ_symm_tmul (b : B) (m : M') :
     (baseChangeₛₗ f h).symm (b ⊗ₜ m) = τ' b ⊗ₜ f.symm m :=
+  (rfl)
+
+/-- The semilinear map underlying `LinearEquiv.baseChangeₛₗ` is the scalar extension of the
+underlying semilinear map. -/
+@[simp]
+theorem coe_baseChangeₛₗ :
+    (baseChangeₛₗ f h : A ⊗[R] M →ₛₗ[τ] B ⊗[S] M') = (f : M →ₛₗ[σ] M').baseChangeₛₗ h :=
   (rfl)
 
 end LinearEquiv

@@ -244,11 +244,6 @@ private theorem rotheInterp_eq [CompleteSpace V] (hh : 0 < h) {k : ℕ} {s : ℝ
     rw [rotheInterp] at hnode
     rw [hnode]
 
-/-- The interpolant takes the values of the scheme at the nodes. -/
-private theorem rotheInterp_node [CompleteSpace V] (hh : 0 < h) (k : ℕ) :
-    rotheInterp x a h (a + k * h) = x k := by
-  rw [rotheInterp_eq hh ⟨le_rfl, by nlinarith⟩, sub_self, zero_div, zero_smul, add_zero]
-
 /-- On `(a, b)`, the interpolant is within one step of the piecewise constant interpolant. -/
 private theorem norm_rotheInterp_sub_le [CompleteSpace V] {b t : ℝ} (ht : t ∈ Ioo a b) {N : ℕ}
     (hN : 0 < N)
@@ -573,7 +568,7 @@ private theorem exists_rotheApprox [CompleteSpace H] (hab : a < b) {N : ℕ} (hN
   -- Instance synthesis does not find the pseudo-metrizable structure of `V →L[ℝ] V*`, needed for
   -- the strong measurability of `A` below, although its topology is the one of its norm.
   have : TopologicalSpace.PseudoMetrizableSpace (V →L[ℝ] StrongDual ℝ V) :=
-    PseudoEMetricSpace.pseudoMetrizableSpace (α := V →L[ℝ] StrongDual ℝ V)
+    PseudoEMetricSpace.pseudoMetrizableSpace (X := V →L[ℝ] StrongDual ℝ V)
   have hAc : ContinuousOn A (Icc a b) :=
     (LipschitzOnWith.of_dist_le' (f := A) (K := L) fun t ht s hs ↦ by
       rw [Real.dist_eq]

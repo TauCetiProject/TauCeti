@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 public import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 public import Mathlib.RingTheory.Localization.Basic
+public import TauCeti.RingTheory.MvPolynomial.Localization.Rename
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -113,42 +114,11 @@ theorem map_renameEquiv_variableDifferences (w : Equiv.Perm σ) :
     refine ⟨rename w.symm p, rename_mem_variableDifferences w.symm hp, ?_⟩
     simp
 
-/-- Extend a permutation of polynomial variables to the difference localization. -/
-def renameEquiv (w : Equiv.Perm σ) : DifferenceLocalization R σ ≃ₐ[R]
+/-- Extend a permutation of polynomial variables to the difference localization. This is
+`TauCeti.localizationRenameEquiv` for the denominator system `TauCeti.variableDifferences`. -/
+abbrev renameEquiv (w : Equiv.Perm σ) : DifferenceLocalization R σ ≃ₐ[R]
     DifferenceLocalization R σ :=
-  IsLocalization.algEquivOfAlgEquiv _ _ (MvPolynomial.renameEquiv R w)
-    (map_renameEquiv_variableDifferences w)
-
-@[simp]
-theorem renameEquiv_algebraMap (w : Equiv.Perm σ) (p : MvPolynomial σ R) :
-    renameEquiv w (algebraMap (MvPolynomial σ R) _ p) =
-      algebraMap (MvPolynomial σ R) (DifferenceLocalization R σ) (rename w p) :=
-  IsLocalization.algEquivOfAlgEquiv_eq (map_renameEquiv_variableDifferences w) p
-
-@[simp]
-theorem renameEquiv_one : renameEquiv (R := R) (1 : Equiv.Perm σ) = AlgEquiv.refl := by
-  apply AlgEquiv.coe_toAlgHom_injective
-  apply IsLocalization.algHom_ext (variableDifferences R σ)
-  ext p
-  simp [Algebra.algHom]
-
-@[simp]
-theorem renameEquiv_mul (w v : Equiv.Perm σ) :
-    renameEquiv (R := R) (w * v) = (renameEquiv v).trans (renameEquiv w) := by
-  apply AlgEquiv.coe_toAlgHom_injective
-  apply IsLocalization.algHom_ext (variableDifferences R σ)
-  ext p
-  simp [Algebra.algHom, Equiv.Perm.coe_mul]
-
-/-- The inverse of an extended permutation extends the inverse permutation. -/
-@[simp]
-theorem renameEquiv_symm (w : Equiv.Perm σ) :
-    (renameEquiv (R := R) w).symm = renameEquiv w⁻¹ := by
-  apply AlgEquiv.coe_toAlgHom_injective
-  apply IsLocalization.algHom_ext (variableDifferences R σ)
-  ext p
-  apply (renameEquiv w).injective
-  simp [Algebra.algHom]
+  localizationRenameEquiv (variableDifferences R σ) _ map_renameEquiv_variableDifferences w
 
 /-- Distinct permutations remain independent over the localization, already on polynomial
 inputs. Scalars multiply the output of each permutation operator. -/
@@ -180,7 +150,7 @@ theorem linearIndependent_renameEquiv :
       fun w : Equiv.Perm σ => (algebraMap (MvPolynomial σ R) (DifferenceLocalization R σ)) ∘
         MvPolynomial.rename w := by
     funext w p
-    exact renameEquiv_algebraMap w p
+    exact localizationRenameEquiv_algebraMap _ w p
   rw [he]
   exact linearIndependent_rename
 
@@ -237,7 +207,7 @@ theorem renameEquiv_swap_demazure (h : i ≠ j) (f : DifferenceLocalization R σ
     renameEquiv (Equiv.swap i j) (demazure h f) = demazure h f := by
   apply (differenceUnit (R := R) h).isUnit.mul_left_cancel
   have key := congrArg (renameEquiv (Equiv.swap i j)) (algebraMap_X_sub_X_mul_demazure h f)
-  simp only [map_mul, map_sub, renameEquiv_algebraMap, rename_X,
+  simp only [map_mul, map_sub, localizationRenameEquiv_algebraMap, rename_X,
     Equiv.swap_apply_left, Equiv.swap_apply_right, renameEquiv_swap_renameEquiv_swap] at key
   rw [coe_differenceUnit, algebraMap_X_sub_X_mul_demazure, map_sub]
   linear_combination -key

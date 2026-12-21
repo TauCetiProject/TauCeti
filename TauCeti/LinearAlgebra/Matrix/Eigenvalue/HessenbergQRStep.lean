@@ -33,7 +33,12 @@ columns `0, …, n - 1` of `M` linearly dependent. The subdiagonal of the step i
   its leading block of order `n` is unreduced Hessenberg.
 
 None of this needs `Q` to be unitary: the statements hold for every factorization with an upper
-triangular `R` over a field (and a nonsingular `Q` for the deflation). A Hermitian matrix stays
+triangular `R` over a field (and a nonsingular `Q` for the deflation). When `R` is nonsingular,
+`Q = (H - k • 1) * R⁻¹` and the step is the similarity `R * (H - k • 1) * R⁻¹ + k • 1`
+(`TauCeti.shiftedQRStep_eq_mul_mul_inv`) by an upper triangular matrix, which multiplies the
+subdiagonal entry `H (j + 1) j` by the unit `R (j + 1) (j + 1) * R⁻¹ j j`. This shows that the
+step keeps upper Hessenberg and unreduced Hessenberg form over any commutative ring, as soon as
+`det R` is a unit. A Hermitian matrix stays
 Hermitian under a step with unitary `Q` (`Matrix.IsHermitian.shiftedQRStep`). So when the step of
 a Hermitian upper Hessenberg matrix is upper Hessenberg, which holds when `H - k • 1` is
 nonsingular or `H` is unreduced, the step is Hermitian tridiagonal
@@ -46,6 +51,10 @@ nonsingular or `H` is unreduced, the step is Hermitian tridiagonal
   diagonal entries `R j j`, `j < n`, are nonzero.
 * `Matrix.IsUpperHessenberg.of_mul_isUpperTriangular`: if `Q * R` is upper Hessenberg, `R` upper
   triangular and its leading diagonal entries nonzero, then `Q` is upper Hessenberg.
+* `Matrix.IsUpperHessenberg.shiftedQRStep_of_isUnit_det`,
+  `Matrix.IsUnreducedHessenberg.shiftedQRStep_of_isUnit_det`: over a commutative ring, a shifted
+  QR step with an upper triangular `R` whose determinant is a unit keeps upper Hessenberg and
+  unreduced Hessenberg form.
 * `Matrix.IsUpperHessenberg.shiftedQRStep`: a shifted QR step of an upper Hessenberg matrix with a
   nonsingular `H - k • 1` is upper Hessenberg.
 * `Matrix.IsUnreducedHessenberg.isUpperHessenberg_shiftedQRStep`: for unreduced `H` this holds for
@@ -62,11 +71,55 @@ nonsingular or `H` is unreduced, the step is Hermitian tridiagonal
 * J. Stoer, R. Bulirsch, *Introduction to Numerical Analysis*, 3rd ed., Springer, 2002, p. 425
   and Theorem (6.6.5.5) with its proof, pp. 428–429.
 * J. W. Demmel, *Applied Numerical Linear Algebra*, SIAM, 1997, Proposition 4.5 (p. 165).
+
+The argument through the entries of `R * (H - k • 1) * R⁻¹` is adapted from B. Braams,
+`lean-NASC` (<https://github.com/bjbraams/lean-NASC>), file
+`NASC/EigenvalueMethods/QRIteration.lean`, theorem `IsUnreducedHessenberg.shifted_qr_step`.
 -/
 
 public section
 
 namespace Matrix
+
+section CommRing
+
+variable {m K : Type*} [Fintype m] [LinearOrder m] [SuccOrder m] [CommRing K]
+  {H Q R : Matrix m m K}
+
+/-- **A shifted QR step keeps upper Hessenberg form.** If `H` is upper Hessenberg and
+`H - k • 1 = Q * R` with `R` upper triangular and nonsingular, then `R * Q + k • 1` is upper
+Hessenberg. The entries lie in any commutative ring and the factor `Q` need not be unitary. -/
+theorem IsUpperHessenberg.shiftedQRStep_of_isUnit_det (hH : H.IsUpperHessenberg) (k : K)
+    (hR : R.IsUpperTriangular) (hQR : H - k • 1 = Q * R) (hdet : IsUnit R.det) :
+    (R * Q + k • 1).IsUpperHessenberg := by
+  have hk : (k • (1 : Matrix m m K)).IsUpperTriangular := blockTriangular_one.smul k
+  have hRi : R⁻¹.IsUpperTriangular := by
+    let _ : Invertible R := invertibleOfIsUnitDet R hdet
+    exact blockTriangular_inv_of_blockTriangular hR
+  rw [TauCeti.shiftedQRStep_eq_mul_mul_inv k hQR hdet, Matrix.mul_assoc, sub_eq_add_neg]
+  exact (hR.mul_isUpperHessenberg
+    ((hH.add_isUpperTriangular hk.neg).mul_isUpperTriangular hRi)).add_isUpperTriangular hk
+
+/-- **A shifted QR step keeps unreduced Hessenberg form.** If `H` is unreduced upper Hessenberg
+and `H - k • 1 = Q * R` with `R` upper triangular and nonsingular, then `R * Q + k • 1` is
+unreduced upper Hessenberg: its subdiagonal entries are those of `H` multiplied by the units
+`R i i * R⁻¹ j j`. The entries lie in any commutative ring and the factor `Q` need not be
+unitary. -/
+theorem IsUnreducedHessenberg.shiftedQRStep_of_isUnit_det (hH : H.IsUnreducedHessenberg) (k : K)
+    (hR : R.IsUpperTriangular) (hQR : H - k • 1 = Q * R) (hdet : IsUnit R.det) :
+    (R * Q + k • 1).IsUnreducedHessenberg := by
+  have hk : (k • (1 : Matrix m m K)).IsUpperTriangular := blockTriangular_one.smul k
+  obtain ⟨hRi, hd⟩ : R⁻¹.IsUpperTriangular ∧ ∀ i, R⁻¹ i i * R i i = 1 := by
+    let _ : Invertible R := invertibleOfIsUnitDet R hdet
+    exact ⟨blockTriangular_inv_of_blockTriangular hR, inv_apply_diag_mul_of_isUpperTriangular hR⟩
+  have hRd (i : m) : IsUnit (R i i) := .of_mul_eq_one _ ((mul_comm _ _).trans (hd i))
+  have hRid (i : m) : IsUnit (R⁻¹ i i) := .of_mul_eq_one _ (hd i)
+  rw [TauCeti.shiftedQRStep_eq_mul_mul_inv k hQR hdet, Matrix.mul_assoc, sub_eq_add_neg]
+  exact (((hH.add_isUpperTriangular hk.neg).mul_isUpperTriangular hRi
+    fun i _ ↦ (hRid i).isRegular.right).isUpperTriangular_mul hR
+    fun i _ ↦ (hRd i).isRegular.left).add_isUpperTriangular hk
+
+end CommRing
 
 variable {K : Type*} [Field K] {n : ℕ}
 
@@ -187,12 +240,8 @@ upper Hessenberg. For an unreduced `H` the nonsingularity is not needed
 theorem IsUpperHessenberg.shiftedQRStep {H Q R : Matrix (Fin n) (Fin n) K}
     (hH : H.IsUpperHessenberg) (k : K) (hR : R.IsUpperTriangular) (hQR : H - k • 1 = Q * R)
     (hk : (H - k • 1).det ≠ 0) : (R * Q + k • 1).IsUpperHessenberg := by
-  cases n with
-  | zero => exact isUpperHessenberg_fin_iff.2 fun i ↦ i.elim0
-  | succ n =>
-    rw [hQR, det_mul] at hk
-    exact hH.shiftedQRStep_of_apply_castSucc_castSucc_ne_zero k hR hQR fun j ↦
-      hR.det_ne_zero_iff.1 (right_ne_zero_of_mul hk) _
+  rw [hQR, det_mul] at hk
+  exact hH.shiftedQRStep_of_isUnit_det k hR hQR (isUnit_iff_ne_zero.2 (right_ne_zero_of_mul hk))
 
 /-- For an unreduced Hessenberg `H`, every shifted QR step `R * Q + k • 1` from
 `H - k • 1 = Q * R` with `R` upper triangular is upper Hessenberg, whether or not `k` is an
@@ -212,13 +261,8 @@ unreduced Hessenberg. -/
 theorem IsUnreducedHessenberg.shiftedQRStep {H Q R : Matrix (Fin n) (Fin n) K}
     (hH : H.IsUnreducedHessenberg) (k : K) (hR : R.IsUpperTriangular) (hQR : H - k • 1 = Q * R)
     (hk : (H - k • 1).det ≠ 0) : (R * Q + k • 1).IsUnreducedHessenberg := by
-  cases n with
-  | zero => exact isUnreducedHessenberg_fin_iff.2 ⟨fun i ↦ i.elim0, fun i ↦ i.elim0⟩
-  | succ n =>
-    rw [hQR, det_mul] at hk
-    have hd : ∀ i, R i i ≠ 0 := hR.det_ne_zero_iff.1 (right_ne_zero_of_mul hk)
-    exact isUnreducedHessenberg_fin_succ_iff.2 ⟨hH.isUpperHessenberg_shiftedQRStep k hR hQR,
-      fun j ↦ hH.shiftedQRStep_apply_succ_castSucc_ne_zero k hR hQR j (hd _)⟩
+  rw [hQR, det_mul] at hk
+  exact hH.shiftedQRStep_of_isUnit_det k hR hQR (isUnit_iff_ne_zero.2 (right_ne_zero_of_mul hk))
 
 /-- **Deflation.** If `H` is unreduced Hessenberg of order `n + 1`, `H - k • 1 = Q * R` with `Q`
 nonsingular and `R` upper triangular, and `k` is an eigenvalue of `H`, then the last row of the

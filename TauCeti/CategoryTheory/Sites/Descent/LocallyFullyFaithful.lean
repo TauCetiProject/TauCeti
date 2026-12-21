@@ -165,7 +165,7 @@ instance isLocallyInjective_presheafHomMap [η.IsLocallyFaithful J] :
   equalizerSieve_mem {T} y y' h := by
     rw [presheafHomMap_app_apply, presheafHomMap_app_apply] at h
     obtain ⟨R, hR, h⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) y y'
-      (((η.mapPullHom_eq_map_iff y _).1 h).trans ((η.mapPullHom_eq_map_iff y' _).1 rfl).symm)
+      (η.mapPullHom_eq_mapPullHom_iff.1 h)
     refine (J.over U).superset_covering (fun T' g hg ↦ ?_) (J.overEquiv_symm_mem_over _ R hR)
     rw [Presheaf.equalizerSieve_apply]
     simp only [presheafHom_map, TypeCat.ofHom_apply]
@@ -192,9 +192,9 @@ lemma exists_covering_isIso_map [η.IsLocallyFull J] [η.IsLocallyFaithful J] (y
       rw [mapPullHom_comp, hx, mapPullHom_map, ← Functor.map_comp, IsIso.inv_hom_id,
         Functor.map_id, mapPullHom_id]
     obtain ⟨S₁, hS₁, e₁⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) _ _
-      (((η.mapPullHom_eq_map_iff _ _).1 h₁).trans ((η.mapPullHom_eq_map_iff _ _).1 rfl).symm)
+      (η.mapPullHom_eq_mapPullHom_iff.1 h₁)
     obtain ⟨S₂, hS₂, e₂⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) _ _
-      (((η.mapPullHom_eq_map_iff _ _).1 h₂).trans ((η.mapPullHom_eq_map_iff _ _).1 rfl).symm)
+      (η.mapPullHom_eq_mapPullHom_iff.1 h₂)
     refine ⟨S₁ ⊓ S₂, J.intersection_covering hS₁ hS₂, fun W g ⟨hg₁, hg₂⟩ ↦
       ⟨(F.map g.op.toLoc).toFunctor.map (x f hf), ?_, ?_⟩⟩
     · rw [← Functor.map_comp, e₁ g hg₁, Functor.map_id]
@@ -218,12 +218,10 @@ lemma mapPullHom_eq_of_mapPullHom_eq [η.IsLocallyFaithful J] [G.IsPrestack J]
     ⦃f₂ : Y ⟶ X₂⦄
     {y y' : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂}
     (h : η.mapPullHom y = η.mapPullHom y') : ψ.mapPullHom y = ψ.mapPullHom y' := by
-  have h₀ : (η.app _).toFunctor.map y = (η.app _).toFunctor.map y' :=
-    ((η.mapPullHom_eq_map_iff y _).1 h).trans ((η.mapPullHom_eq_map_iff y' _).1 rfl).symm
-  obtain ⟨R, hR, h₁⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) y y' h₀
-  have h₂ : (ψ.app _).toFunctor.map y = (ψ.app _).toFunctor.map y' :=
+  obtain ⟨R, hR, h₁⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) y y'
+    (η.mapPullHom_eq_mapPullHom_iff.1 h)
+  exact ψ.mapPullHom_eq_mapPullHom_iff.2 <|
     IsPrestack.hom_ext hR fun T g hg ↦ by rw [← mapPullHom_map, ← mapPullHom_map, h₁ g hg]
-  rw [mapPullHom_def, mapPullHom_def, h₂]
 
 variable [η.IsLocallyFull J] [η.IsLocallyFaithful J] [G.IsPrestack J] {U : C}
   {M N Q : F.obj (.mk (op U))}

@@ -54,8 +54,15 @@ finite measures are additive.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac`: the atomic decomposition of a point measure.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac_lt_count_univ`: the same decomposition for a σ-finite
   point measure on a standard Borel space, indexed by the naturals below its total count.
+* `TauCeti.PointMeasure.mem_localConfig`: for measurable singletons, the local configuration of
+  a point measure in a window with compact closure consists of the points of positive mass there.
+* `TauCeti.PointMeasure.measurableSpace_eq_comap`: the σ-algebra of point measures is induced by
+  the coercion to measures.
 * `TauCeti.PointMeasure.measurable_iff_count`: a family of point measures, with the measurable
   structure inherited from measure evaluation, is measurable exactly when its counts are.
+* `TauCeti.MarkedPointMeasure.measurable_iff`: a family of marked point measures, with the
+  measurable structure inherited from measure evaluation, is measurable exactly when its
+  underlying measures are.
 
 ## References
 
@@ -207,6 +214,11 @@ theorem toMeasure_finsetSum {ι : Type*} (s : Finset ι) (ξ : ι → PointMeasu
 instance : MeasurableSpace (PointMeasure S) :=
   MeasurableSpace.comap toMeasure inferInstance
 
+/-- The σ-algebra of point measures is induced by the coercion to measures. -/
+theorem measurableSpace_eq_comap :
+    (inferInstance : MeasurableSpace (PointMeasure S)) =
+      MeasurableSpace.comap (toMeasure (S := S)) inferInstance := (rfl)
+
 /-- Measurability of a family of point measures is tested on its underlying measures. -/
 theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasure S} :
     Measurable N ↔ Measurable fun ω ↦ (N ω : Measure S) :=
@@ -332,6 +344,19 @@ theorem count_lt_top (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (closure 
     ξ.count A < ⊤ :=
   (ξ.count_mono subset_closure).trans_lt (ξ.count_lt_top_of_isCompact hA)
 
+/-- The count of a relatively compact set is finite, so reading it as a natural number loses
+nothing: cast to `ℝ≥0∞`, it is the count. -/
+@[simp]
+theorem natCast_toNat_count (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (closure A)) :
+    ((ξ.count A).toNat : ℝ≥0∞) = ξ.count A := by
+  rw [← ENat.natCast_toNat (ξ.count_lt_top hA).ne, ENat.toNat_natCast, ENat.toENNReal_coe]
+
+/-- The powers of the count of a relatively compact set, read as a real number through its
+natural-number value, are the powers of the count in `ℝ≥0∞`. -/
+theorem ofReal_toNat_count_pow (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (closure A))
+    (n : ℕ) : ENNReal.ofReal (((ξ.count A).toNat : ℝ) ^ n) = (ξ.count A : ℝ≥0∞) ^ n := by
+  rw [← ξ.natCast_toNat_count hA, ← Nat.cast_pow, ENNReal.ofReal_natCast, Nat.cast_pow]
+
 /-- Counting occurrences in a measurable set is a measurable operation. -/
 @[fun_prop]
 theorem measurable_count {A : Set S} (hA : MeasurableSet A) :
@@ -342,6 +367,13 @@ theorem measurable_count {A : Set S} (hA : MeasurableSet A) :
   ext ξ
   simp only [mem_preimage, mem_singleton_iff, Function.comp_apply, count_eq_iff,
     ENat.toENNReal_coe]
+
+/-- Any function of the natural-number value of the count of a measurable set is a measurable
+function of the point measure. -/
+theorem measurable_comp_toNat_count {β : Type*} [MeasurableSpace β] {A : Set S}
+    (hA : MeasurableSet A) (f : ℕ → β) :
+    Measurable fun ξ : PointMeasure S ↦ f (ξ.count A).toNat :=
+  (Measurable.of_discrete (f := fun a : ℕ∞ ↦ f a.toNat)).comp (measurable_count hA)
 
 /-- A family of point measures is measurable exactly when its counts on measurable sets are. -/
 theorem measurable_iff_count {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasure S} :
@@ -415,6 +447,42 @@ theorem factorialCountMoment_const (ξ : PointMeasure S) (B : κ → Set S) (j :
   rw [factorialCountMoment_def, Fintype.prod_eq_single j fun j' hj' ↦ ?_]
   · simp
   · simp [Ne.symm hj']
+
+/-- With an injective assignment, one index per window, the factorial count moment is the product
+of the counts of the windows that receive an index. -/
+theorem factorialCountMoment_of_injective (ξ : PointMeasure S) (B : κ → Set S) {c : ι → κ}
+    (hc : Function.Injective c) :
+    ξ.factorialCountMoment B c = ∏ i, ((ξ.count (B (c i))).toNat : ℝ≥0∞) := by
+  rw [factorialCountMoment_def, ← Finset.prod_subset (Finset.subset_univ (Finset.univ.image c)),
+    Finset.prod_image hc.injOn]
+  · refine Finset.prod_congr rfl fun i _ ↦ ?_
+    have : #{i' | c i' = c i} = 1 := Finset.card_eq_one.2 ⟨i, by ext; simp [hc.eq_iff]⟩
+    rw [this, Nat.descFactorial_one]
+  · intro j _ hj
+    have : #{i | c i = j} = 0 := Finset.card_eq_zero.2 <| Finset.filter_eq_empty_iff.2
+      fun i _ hi ↦ hj (hi ▸ Finset.mem_image_of_mem c (Finset.mem_univ i))
+    rw [this, Nat.descFactorial_zero, Nat.cast_one]
+
+/-- With a single window, the factorial count moment is the falling factorial of the count of
+the window, of order the number of indices. -/
+theorem factorialCountMoment_eq_descFactorial [Unique κ] (ξ : PointMeasure S) (B : κ → Set S)
+    (c : ι → κ) :
+    ξ.factorialCountMoment B c =
+      ((ξ.count (B default)).toNat.descFactorial (Fintype.card ι) : ℝ≥0∞) := by
+  rw [factorialCountMoment_def, Fintype.prod_unique,
+    Finset.filter_true_of_mem fun i _ ↦ Unique.eq_default (c i), Finset.card_univ]
+
+/-- A point of mass larger than one in a relatively compact window makes the second factorial
+count moment of the window, with both indices assigned to it, at least one. -/
+theorem one_le_factorialCountMoment_of_one_lt_apply_singleton [Unique κ] {ξ : PointMeasure S}
+    (B : κ → Set S) (c : Fin 2 → κ) (hBc : IsCompact (closure (B default))) {x : S}
+    (hx : x ∈ B default) (h1 : 1 < (ξ : Measure S) {x}) : 1 ≤ ξ.factorialCountMoment B c := by
+  rw [factorialCountMoment_eq_descFactorial, Fintype.card_fin]
+  have hlt : (1 : ℝ≥0∞) < ((ξ.count (B default)).toNat : ℝ≥0∞) := by
+    rw [ξ.natCast_toNat_count hBc, coe_count]
+    exact h1.trans_le (measure_mono (singleton_subset_iff.2 hx))
+  have h2 : 2 ≤ (ξ.count (B default)).toNat := by exact_mod_cast hlt
+  exact_mod_cast Nat.pos_of_ne_zero (by rw [Ne, Nat.descFactorial_eq_zero_iff_lt]; omega)
 
 /-- The factorial count moment vanishes when the disjoint windows together hold fewer points,
 counted with multiplicity, than there are indices: some window `B j` then holds fewer points than
@@ -490,6 +558,15 @@ theorem exists_eq_sum_dirac_lt_count_univ [StandardBorelSpace S] (ξ : PointMeas
       (ξ : Measure S) = Measure.sum fun i ↦ Measure.dirac (x i) :=
   ξ.isIntegerValued.exists_eq_sum_dirac_lt_floor
 
+/-- For measurable singletons, in a window with compact closure, such as a bounded window of a
+proper space, the local configuration of a point measure consists of the points of the window of
+positive mass. -/
+theorem mem_localConfig [MeasurableSingletonClass S] (ξ : PointMeasure S) {Δ : Set S}
+    (hΔ : IsCompact (closure Δ)) {a : S} :
+    a ∈ (ξ : Measure S).localConfig Δ ↔ a ∈ Δ ∧ (ξ : Measure S) {a} ≠ 0 :=
+  ξ.isIntegerValued.mem_localConfig
+    (by rw [← coe_count]; exact ENat.toENNReal_ne_top.2 (ξ.count_lt_top hΔ).ne)
+
 end PointMeasure
 
 namespace MarkedPointMeasure
@@ -501,6 +578,15 @@ instance : CoeOut (MarkedPointMeasure S E) (Measure (S × E)) := ⟨toMeasure⟩
 
 instance (ξ : MarkedPointMeasure S E) : IsFiniteMeasureOnCompacts (ξ : Measure (S × E)).fst :=
   ξ.property.1
+
+/-- A marked point measure is σ-finite when its ground space is σ-compact. -/
+instance [SigmaCompactSpace S] (ξ : MarkedPointMeasure S E) :
+    SigmaFinite (ξ : Measure (S × E)) := by
+  -- The ground measure `Measure.fst` is by definition the image under `Prod.fst`, and it is
+  -- locally finite on the σ-compact space `S`.
+  have h : SigmaFinite (ξ : Measure (S × E)).fst := inferInstance
+  rw [Measure.fst] at h
+  exact SigmaFinite.of_map _ measurable_fst.aemeasurable h
 
 /-- The underlying measure of a marked point measure is integer-valued. -/
 theorem isIntegerValued (ξ : MarkedPointMeasure S E) :
@@ -625,6 +711,23 @@ theorem ground_add (ξ η : MarkedPointMeasure S E) : (ξ + η).ground = ξ.grou
 @[simp]
 theorem ground_nsmul (n : ℕ) (ξ : MarkedPointMeasure S E) : (n • ξ).ground = n • ξ.ground :=
   PointMeasure.ext (by simp)
+
+/-! ### Measurable structure -/
+
+/-- Marked point measures inherit their measurable structure from measure evaluation. -/
+instance : MeasurableSpace (MarkedPointMeasure S E) :=
+  MeasurableSpace.comap toMeasure inferInstance
+
+/-- Measurability of a family of marked point measures is tested on its underlying measures. -/
+theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → MarkedPointMeasure S E} :
+    Measurable N ↔ Measurable fun ω ↦ (N ω : Measure (S × E)) :=
+  measurable_comap_iff
+
+/-- Forgetting the marked point measure structure is measurable. -/
+@[fun_prop]
+theorem measurable_toMeasure :
+    Measurable (fun ξ : MarkedPointMeasure S E ↦ (ξ : Measure (S × E))) :=
+  comap_measurable _
 
 end MarkedPointMeasure
 

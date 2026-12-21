@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
-import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
+import TauCeti.Analysis.HeisenbergModel.Fock.NegBlock
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
@@ -21,7 +22,8 @@ The determinant computation uses Jacobi's complementary-minor identity and the s
 inverse formula. Nonvanishing follows from the already established triviality of the Fock
 cocycle. In particular the positive block of `u` has nonzero determinant
 (`TauCeti.Fock.det_posBlock_ne_zero`). We also describe the blocks, addition, real scaling,
-conjugate transposition, and inversion of `C(u)`.
+conjugate transposition, and inversion of `C(u)`. Finally, `C(u)` is positive definite when `u`
+is (`TauCeti.Fock.posDef_complexLinearPart`).
 
 ## References
 
@@ -127,6 +129,22 @@ theorem complexLinearPart_submatrix (u : Matrix ι ι ℂ) :
   · simp [Equiv.sumCompl, (Int.units_eq_one_or _).resolve_right i.property,
       (Int.units_eq_one_or _).resolve_right j.property]
 
+omit [DecidableEq ι] in
+open scoped ComplexOrder in
+/-- The complex-linear part of a positive definite matrix is positive definite: its diagonal
+blocks are `conj(u₋₋) = u₋₋ᵀ` and `u₊₊`, principal submatrices of `u` up to transposition. -/
+theorem posDef_complexLinearPart {u : Matrix ι ι ℂ} (hu : u.PosDef) :
+    (complexLinearPart ε u).PosDef := by
+  have h_neg : (negBlock ε u).PosDef := posDef_negBlock ε hu
+  have h_conj : (negBlock ε u).map conj = (negBlock ε u)ᵀ := by
+    ext i j
+    rw [map_apply, transpose_apply, ← h_neg.isHermitian.apply i j, RCLike.star_def,
+      Complex.conj_conj]
+  have h_blocks :=
+    posDef_fromBlocks_zero₁₂_zero₂₁_iff.2 ⟨h_conj ▸ h_neg.transpose, posDef_posBlock ε hu⟩
+  rw [← complexLinearPart_submatrix] at h_blocks
+  simpa using h_blocks.submatrix (Equiv.sumCompl fun i ↦ ε i = -1).symm.injective
+
 variable [Fintype ι]
 
 /-- The entrywise definition agrees with `P₊ u P₊ + P₋ conj(u) P₋`. -/
@@ -153,29 +171,8 @@ theorem det_complexLinearPart_eq (u : Matrix ι ι ℂ) :
 theorem det_complexLinearPart (g : unitaryGroup ε) :
     (complexLinearPart ε ((g : GL ι ℂ) : Matrix ι ι ℂ)).det =
       ((g : GL ι ℂ) : Matrix ι ι ℂ).det * multiplier ε g ^ 2 := by
-  have h := det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl
-    ((g : GL ι ℂ) : Matrix ι ι ℂ) (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ)
-    (by simp) (Equiv.sumCompl fun i ↦ ε i = -1) (Equiv.refl ι) (Equiv.refl ι)
-  -- The complementary minor is the negative block of the group inverse. Its explicit formula
-  -- removes the coordinate-equivalence wrappers in Jacobi's identity.
-  have hminor :
-      (posBlock ε ((g : GL ι ℂ) : Matrix ι ι ℂ)).det =
-      ((g : GL ι ℂ) : Matrix ι ι ℂ).det *
-        (negBlock ε (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ)).det := by
-    have hnb : negBlock ε (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
-        (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ).submatrix
-          (fun i : {i // ε i = -1} ↦ i.val) Subtype.val := by
-      ext i j
-      exact negBlock_apply _ _ _
-    have hpb : posBlock ε ((g : GL ι ℂ) : Matrix ι ι ℂ) =
-        ((g : GL ι ℂ) : Matrix ι ι ℂ).submatrix
-          (fun i : {i // ε i ≠ -1} ↦ i.val) Subtype.val := by
-      ext i j
-      exact posBlock_apply _ _ _
-    rw [hnb, hpb]
-    simpa [Function.comp_def] using h
-  rw [det_complexLinearPart_eq, hminor, negBlock_inv, det_conjTranspose, Complex.star_def,
-    ← multiplier_apply]
+  -- `det C(u) = conj (det u₋₋) · det u₊₊`, and Jacobi gives `det u₊₊ = det u · conj (det u₋₋)`.
+  rw [det_complexLinearPart_eq, det_posBlock, ← multiplier_apply]
   ring
 
 /-- The complex-linear part of every signed unitary matrix has nonzero determinant. -/

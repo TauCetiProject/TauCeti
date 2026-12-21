@@ -237,15 +237,13 @@ theorem complexBasis_repr_coe (y : hτ.realForm) (i : ι) :
 /-- `τ` is the conjugation of the coordinates in the complex basis built from a basis of the real
 form. -/
 theorem eq_coordConj_complexBasis : τ = (hτ.complexBasis b).coordConj.toLinearMap :=
-  (hτ.complexBasis b).ext fun i ↦ by
-    rw [apply_complexBasis, LinearEquiv.coe_toLinearMap, Module.Basis.coordConj_self]
+  (hτ.complexBasis b).eq_coordConj_of_forall_map_eq τ (hτ.apply_complexBasis b)
 
 /-- `τ` conjugates the coordinates in the complex basis built from a basis of the real form. -/
 @[simp]
 theorem complexBasis_repr_map (x : L) (i : ι) :
-    (hτ.complexBasis b).repr (τ x) i = star ((hτ.complexBasis b).repr x i) := by
-  rw [LinearMap.congr_fun (hτ.eq_coordConj_complexBasis b) x, LinearEquiv.coe_toLinearMap,
-    Module.Basis.repr_coordConj]
+    (hτ.complexBasis b).repr (τ x) i = star ((hτ.complexBasis b).repr x i) :=
+  (hτ.complexBasis b).repr_map_of_forall_map_eq τ (hτ.apply_complexBasis b) x i
 
 /-- **The Killing form of the real form is the restriction of the Killing form of `L`.** In a
 real basis of `𝔲` the matrix of `ad X ∘ ad Y` for `X, Y ∈ 𝔲` is the same over `ℝ` and over `ℂ`. -/

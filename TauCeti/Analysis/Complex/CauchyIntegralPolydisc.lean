@@ -253,7 +253,7 @@ private theorem analyticAt_of_continuousOn_closedBall_pi [CompleteSpace E] {f : 
   let K : (Fin n → ℂ) → C((i : Fin n) → sphere (z i) |R|, ℂ) := fun w =>
     ∏ i, (⟨fun x => (x i : ℂ), by fun_prop⟩ - algebraMap ℂ _ (w i))
   have hKapply : ∀ w x, K w x = ∏ i, ((x i : ℂ) - w i) := fun w x => by
-    simp [K, ContinuousMap.prod_apply]
+    simp [K, prod_apply]
   have hK : AnalyticAt ℂ K z := by
     refine Finset.analyticAt_fun_prod _ fun i _ => analyticAt_const.sub ?_
     exact ((algebraMapCLM ℂ C((i : Fin n) → sphere (z i) |R|, ℂ)).comp
@@ -283,8 +283,8 @@ private theorem analyticAt_of_continuousOn_closedBall_pi [CompleteSpace E] {f : 
   rw [ball_pi z hR] at hwb
   have hinvw : ∀ x, Ring.inverse (K w) x = (∏ i, ((x i : ℂ) - w i))⁻¹ := fun x => by
     refine eq_inv_of_mul_eq_one_left ?_
-    rw [← hKapply, ← ContinuousMap.mul_apply, Ring.inverse_mul_cancel _ hw,
-      ContinuousMap.one_apply]
+    rw [← hKapply, ← mul_apply, Ring.inverse_mul_cancel _ hw,
+      one_apply]
   have hJ : J (Ring.inverse (K w)) =
       ∯ ζ in T(z, fun _ => R), (∏ i, (ζ i - w i))⁻¹ • f ζ := by
     apply torusIntegralCLM_eq_torusIntegral
@@ -443,6 +443,21 @@ theorem analyticAt_iff_eventually_differentiableAt_of_finiteDimensional :
   ⟨fun h => h.eventually_analyticAt.mono fun _ hw => hw.differentiableAt,
     fun h => DifferentiableOn.analyticAt_of_finiteDimensional
       (s := {w | DifferentiableAt ℂ f w}) (fun _ hw => hw.differentiableWithinAt) h⟩
+
+/-- A series of complex differentiable functions on an open subset of a finite-dimensional complex
+normed space, dominated there by a summable series of constants, is analytic there. This is the
+coordinate-free form of `TauCeti.analyticOnNhd_tsum_of_summable_norm`. -/
+theorem analyticOnNhd_tsum_of_summable_norm_of_finiteDimensional {κ : Type*} {F : κ → V → E}
+    {u : κ → ℝ} (hu : Summable u) (hF : ∀ k, DifferentiableOn ℂ (F k) s) (hs : IsOpen s)
+    (hFu : ∀ k, ∀ y ∈ s, ‖F k y‖ ≤ u k) :
+    AnalyticOnNhd ℂ (fun y => ∑' k, F k y) s := by
+  -- Transport to `Fin n → ℂ` along a basis, where the coordinate form applies.
+  let e := (Module.finBasis ℂ V).equivFunL
+  have h := analyticOnNhd_tsum_of_summable_norm hu
+    (fun k => (hF k).comp e.symm.differentiableOn (mapsTo_preimage _ _))
+    (hs.preimage e.symm.continuous) fun k y hy => hFu k _ hy
+  intro z hz
+  simpa [Function.comp_def] using (h (e z) (by simpa using hz)).comp (e.analyticAt z)
 
 /-- If `f` is analytic at `z`, then `star ∘ f ∘ star` is analytic at `star z`, for a function on
 a finite-dimensional complex normed space with conjugations. This is the analytic form of

@@ -8,14 +8,12 @@ module
 public import TauCeti.Analysis.Distribution.LocalRegularity
 public import TauCeti.Analysis.Distribution.MicrolocalRegularity
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
-import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Distribution.ChangeOfVariables.Tempered
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.Sobolev.BesselPotential.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.BesselPotential.Conjugation
@@ -290,12 +288,8 @@ open scoped ContDiff
 
 /-- A smooth multiple `g T` of a distribution `H^{s,p}` near `x` is `H^{s,p}` near `x`. -/
 theorem IsLocallyMemSobolevAt.smulLeftCLM (h : T.IsLocallyMemSobolevAt s p x) {g : E → ℝ}
-    (hg : ContDiff ℝ ∞ g) : (Distribution.smulLeftCLM hg T).IsLocallyMemSobolevAt s p x :=
-  let ⟨U, hU, hUΩ, hT⟩ := h
-  ⟨U, hU, hUΩ, fun φ hφ ↦ by
-    rw [cutoffTempered_smulLeftCLM]
-    exact hT _ ((TestFunction.tsupport_smulLeftCLM_subset hg φ).trans
-      (inter_subset_right.trans hφ))⟩
+    (hg : ContDiff ℝ ∞ g) : (Distribution.smulLeftCLM Ω ℂ ⊤ g T).IsLocallyMemSobolevAt s p x :=
+  exists_mem_nhds_forall_cutoffTempered_smulLeftCLM (P := TemperedDistribution.MemSobolev s p) h hg
 
 /-- For `1 < p < ∞`, a derivative `∂_v T` of a distribution `H^{s,p}` near `x` is `H^{s - 1,p}`
 near `x`, by the Leibniz rule `φ ∂_v T = ∂_v (φ T) - (∂_v φ) T`. -/
@@ -326,27 +320,14 @@ theorem IsLocallyMemSobolevAt.sum_smul_smulLeftCLM_iteratedLineDerivOp (hp : 1 <
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (h : T.IsLocallyMemSobolevAt s p x) {ι : Type*} (t : Finset ι)
     (c : ι → ℂ) {g : ι → E → ℝ} (hg : ∀ i, ContDiff ℝ ∞ (g i)) {n : ι → ℕ}
     (m : ∀ i, Fin (n i) → E) {k : ℕ} (hk : ∀ i ∈ t, n i ≤ k) :
-    (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallyMemSobolevAt (s - k) p
-      x :=
+    (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallyMemSobolevAt
+      (s - k) p x :=
   Finset.sum_induction _ (fun S : 𝓓'(Ω, ℂ) ↦ S.IsLocallyMemSobolevAt (s - k) p x)
     (fun _ _ ↦ IsLocallyMemSobolevAt.add) (isLocallyMemSobolevAt_zero_iff.2 h.mem)
     fun i hi ↦ (((h.iteratedLineDerivOp hp hp_top (m i)).of_le
       (by gcongr; exact hk i hi)).smulLeftCLM (hg i)).smul (c i)
 
 end Operations
-
-/-- For `p = 2`, being `H^{s,2}` near `x` is the Fourier description
-`Distribution.IsLocallySobolevAt` of being `H^s` near `x`. -/
-theorem isLocallyMemSobolevAt_two_iff :
-    T.IsLocallyMemSobolevAt s 2 x ↔ T.IsLocallySobolevAt s x := by
-  refine ⟨fun ⟨U, hU, hUΩ, hT⟩ ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨φ, hφU, hφx⟩ :=
-      TestFunction.exists_tsupport_subset_apply_eq (n := ⊤) hU hUΩ (1 : ℂ)
-    exact isLocallySobolevAt_iff_exists_memSobolev_cutoffTempered.2
-      ⟨φ, by simp [hφx], hT φ hφU⟩
-  · obtain ⟨U, hU, hT⟩ := h.exists_nhds_forall_memSobolev_cutoffTempered
-    exact ⟨U ∩ Ω, inter_mem hU (Ω.isOpen.mem_nhds h.mem), inter_subset_right,
-      fun φ hφ ↦ hT φ (hφ.trans inter_subset_left)⟩
 
 /-! ### Testing with cutoffs -/
 
@@ -363,43 +344,23 @@ when `φ T ∈ H^{s,p}` for some test function `φ` with `φ x ≠ 0`. Indeed `�
 `x`, so for a cutoff `χ` equal to one near `x` and supported there, `χ T = (χ / φ) (φ T)`. -/
 theorem isLocallyMemSobolevAt_iff_exists_memSobolev_cutoffTempered (hp : 1 < p) (hp_top : p ≠ ∞) :
     T.IsLocallyMemSobolevAt s p x ↔
-      ∃ φ : 𝓓(Ω, ℂ), φ x ≠ 0 ∧ TemperedDistribution.MemSobolev s p (T.cutoffTempered φ) := by
-  refine ⟨fun ⟨U, hU, hUΩ, hT⟩ ↦ ?_, fun ⟨φ, hφx, hT⟩ ↦ ?_⟩
-  · obtain ⟨φ, hφU, hφx⟩ := TestFunction.exists_tsupport_subset_apply_eq (n := ⊤) hU hUΩ (1 : ℂ)
-    exact ⟨φ, by simp [hφx], hT φ hφU⟩
-  -- A cutoff `χ` equal to one near `x`, supported where `φ ≠ 0`.
-  have hWΩ : Function.support φ ⊆ Ω := (subset_tsupport φ).trans φ.tsupport_subset
-  obtain ⟨χ, hχ1, hχW⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    isCompact_singleton (isOpen_ne_fun φ.continuous continuous_const)
-    (singleton_subset_iff.2 hφx) hWΩ
-  rw [nhdsSet_singleton] at hχ1
-  have hχ0 {y : E} (hy : φ y = 0) : y ∉ tsupport χ := fun h ↦ hχW h hy
-  -- The quotient `χ / φ` is a test function.
-  let g : 𝓓(Ω, ℂ) := ⟨fun y ↦ χ y * (φ y)⁻¹,
-    χ.contDiff.mul_inv_of_forall_notMem_tsupport φ.contDiff fun _ ↦ hχ0,
-    χ.hasCompactSupport.mul_right,
-    tsupport_mul_subset_left.trans χ.tsupport_subset⟩
-  have hgφ (y : E) : g y * φ y = χ y := by
-    by_cases hy : φ y = 0
-    · simp [hy, image_eq_zero_of_notMem_tsupport (hχ0 hy)]
-    · simp [g, hy]
-  have hχT : TemperedDistribution.MemSobolev s p (T.cutoffTempered χ) := by
-    rw [← smulLeftCLM_cutoffTempered_of_mul_eq T (g := g) (g.hasCompactSupport.hasTemperateGrowth
-      g.contDiff) hgφ]
-    exact hT.smulLeftCLM_testFunction hp hp_top g
-  -- On the set where `χ = 1`, every cut-off distribution `ψ T` is the smooth multiple `ψ (χ T)`.
-  have hxΩ : x ∈ Ω := hWΩ hφx
-  refine ⟨{y | χ y = 1} ∩ Ω, inter_mem hχ1 (Ω.isOpen.mem_nhds hxΩ), inter_subset_right,
-    fun ψ hψ ↦ ?_⟩
-  rw [← smulLeftCLM_cutoffTempered T fun y hy ↦ (hψ hy).1]
-  exact hχT.smulLeftCLM_testFunction hp hp_top ψ
+      ∃ φ : 𝓓(Ω, ℂ), φ x ≠ 0 ∧ TemperedDistribution.MemSobolev s p (T.cutoffTempered φ) :=
+  exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero
+    (P := TemperedDistribution.MemSobolev s p) fun _ ψ hu ↦ hu.smulLeftCLM_testFunction hp hp_top ψ
+
+/-- For `p = 2`, being `H^{s,2}` near `x` is the Fourier description
+`Distribution.IsLocallySobolevAt` of being `H^s` near `x`. -/
+theorem isLocallyMemSobolevAt_two_iff :
+    T.IsLocallyMemSobolevAt s 2 x ↔ T.IsLocallySobolevAt s x :=
+  (isLocallyMemSobolevAt_iff_exists_memSobolev_cutoffTempered ENNReal.one_lt_two
+    ENNReal.ofNat_ne_top).trans isLocallySobolevAt_iff_exists_memSobolev_cutoffTempered.symm
 
 open scoped ContDiff in
 /-- Let `1 < p < ∞`. Where a smooth function `g` does not vanish, the smooth multiple `g T` is
 `H^{s,p}` near `x` exactly when `T` is. -/
 theorem isLocallyMemSobolevAt_smulLeftCLM_iff (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
     {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
-    (Distribution.smulLeftCLM hg T).IsLocallyMemSobolevAt s p x ↔
+    (Distribution.smulLeftCLM Ω ℂ ⊤ g T).IsLocallyMemSobolevAt s p x ↔
       T.IsLocallyMemSobolevAt s p x :=
   exists_mem_nhds_forall_cutoffTempered_smulLeftCLM_iff
     (P := TemperedDistribution.MemSobolev s p)
@@ -431,14 +392,13 @@ private theorem exists_cutoff_memSobolev_two (T : 𝓓'(Ω, ℂ)) {K : Set E} (h
     (hKΩ : K ⊆ Ω) : ∃ (V : Set E) (χ : 𝓓(Ω, ℂ)) (r : ℝ) (k : ℕ), IsOpen V ∧ K ⊆ V ∧
       (∀ y ∈ V, χ y = 1) ∧ (finrank ℝ E : ℝ) < 2 * (r + 2 * k) ∧
       TemperedDistribution.MemSobolev r 2 (T.cutoffTempered χ) := by
-  obtain ⟨χ, -, hχ1, -⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤) hK Ω.isOpen hKΩ
-    subset_rfl
+  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤)
+    (𝕜 := ℂ) hK Filter.univ_mem hKΩ
   obtain ⟨V, hVo, hKV, hV1⟩ := mem_nhdsSet_iff_exists.1 hχ1
-  set χ' : 𝓓(Ω, ℂ) := postcompCLM (𝕜 := ℝ) Complex.ofRealCLM χ
-  obtain ⟨r, hr⟩ := T.exists_memSobolev_cutoffTempered χ'
+  obtain ⟨r, hr⟩ := T.exists_memSobolev_cutoffTempered χ
   obtain ⟨k, hk⟩ : ∃ k : ℕ, (finrank ℝ E : ℝ) < 2 * (r + 2 * k) :=
     (exists_nat_gt ((finrank ℝ E - 2 * r) / 4)).imp fun k hk ↦ by linarith
-  exact ⟨V, χ', r, k, hVo, hKV, fun y hy ↦ by simp [χ', show χ y = 1 from hV1 hy], hk, hr⟩
+  exact ⟨V, χ, r, k, hVo, hKV, fun _ hy ↦ hV1 hy, hk, hr⟩
 
 /-- **Finite order on the `Lᵖ` scale.** Let `1 < p < ∞`. Every cut-off distribution `φ T` lies in
 the Bessel-potential space `H^{s,p}` for some real order `s`. -/

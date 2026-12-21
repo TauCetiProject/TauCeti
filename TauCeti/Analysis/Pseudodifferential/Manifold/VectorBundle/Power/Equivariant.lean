@@ -24,24 +24,26 @@ representation
 When `A` is self-adjoint, its spectral projections commute with the representation, so its
 spectral subspaces are invariant
 (`TauCeti.IsSectionClassicalElliptic.commute_spectralPVM_proj_sectionChartSobolevRealization`).
-When `A` moreover has compact resolvent and is strictly positive, as for `1 + ∇*∇` with a
+When `A` moreover has compact resolvent, as for `1 + ∇*∇` with a
 `G`-invariant metric connection `∇`, its spectral powers are invariant: every negative power
 `A^{-s}` commutes with the representation
 (`TauCeti.IsSectionClassicalElliptic.commute_negPow_sectionChartSobolevRealization`), and the
 action preserves the domain of every positive power `A^s` and commutes with `A^s` there
-(`TauCeti.IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization`). These
-are the invariant powers needed to change the order of an equivariant elliptic operator while
-keeping it equivariant.
+(`TauCeti.IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization`).
+In the strictly positive case these powers change the order of an equivariant elliptic operator
+while preserving equivariance. In general the negative powers are powers of the Green operator,
+zero outside the nonnegative cone. Their graph inverses act as zero on the range whenever the
+corresponding Green power is noninjective.
 
 ## Main results
 
 * `TauCeti.IsSectionClassicalElliptic.commute_spectralPVM_proj_sectionChartSobolevRealization`:
   the spectral projections of an invariant self-adjoint elliptic operator commute with the
   representation.
-* `TauCeti.IsSectionClassicalElliptic.commute_negPow_sectionChartSobolevRealization`: its negative
-  powers commute with the representation.
-* `TauCeti.IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization`: its
-  positive powers are equivariant.
+* `TauCeti.IsSectionClassicalElliptic.commute_negPow_sectionChartSobolevRealization`: for compact
+  resolvent, its negative powers commute with the representation.
+* `TauCeti.IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization`: for
+  compact resolvent, its positive powers are equivariant.
 
 ## References
 
@@ -107,33 +109,28 @@ variable (h : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he 
 on a compact manifold, preserving `μ`, and on a Hermitian bundle `E` by fibrewise linear isometries
 `Φ`, mapping smooth sections to smooth sections. If an elliptic classical pseudodifferential
 operator `P : Γ(E) → Γ(E)` of order `m ≥ 0` commutes with the action and its realization `A` in
-`L²(E, μ)` is self-adjoint with compact resolvent and trivial kernel, then every negative power
+`L²(E, μ)` is self-adjoint with compact resolvent, then every negative power
 `A^{-s}` commutes with the representation of `G` on `L²(E, μ)`. -/
 theorem IsSectionClassicalElliptic.commute_negPow_sectionChartSobolevRealization
-    (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-      hm).ker = ⊥) (s : ℝ≥0) (g : G) :
+    (s : ℝ≥0) (g : G) :
     Commute ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
       hm).negPow hA h s) (Φ.lpSectionRepresentation hμG 2 g) :=
   (hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-    hm Φ Φ hμG hP hΦ hPG).commute_negPow hker s g
+    hm Φ Φ hμG hP hΦ hPG).commute_negPow s g
 
 /-- **The positive powers of an invariant elliptic operator are invariant.** Let a group `G` act
 on a compact manifold, preserving `μ`, and on a Hermitian bundle `E` by fibrewise linear isometries
 `Φ`, mapping smooth sections to smooth sections. If an elliptic classical pseudodifferential
 operator `P : Γ(E) → Γ(E)` of order `m ≥ 0` commutes with the action and its realization `A` in
-`L²(E, μ)` is self-adjoint with compact resolvent, nonnegative and with trivial kernel, then the
+`L²(E, μ)` is self-adjoint with compact resolvent, then the
 representation of `G` on `L²(E, μ)` preserves the domain of every positive power `A^s` and
 commutes with `A^s` there. -/
 theorem IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization
-    (hpos : ∀ u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-      hm).domain, 0 ≤ RCLike.re ⟪(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
-        hρ b hψ hρψ P hm) u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
-    (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-      hm).ker = ⊥) (s : ℝ≥0) :
+    (s : ℝ≥0) :
     ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
       hm).posPow hA h s).IsEquivariant (Φ.lpSectionRepresentation hμG 2)
       (Φ.lpSectionRepresentation hμG 2) :=
   (hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-    hm Φ Φ hμG hP hΦ hPG).posPow hpos hker s
+    hm Φ Φ hμG hP hΦ hPG).posPow s
 
 end TauCeti

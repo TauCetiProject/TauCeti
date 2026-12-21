@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
 import Mathlib.Tactic.Module
@@ -165,6 +165,13 @@ noncomputable def hochschildDifferential (n : ℕ) :
     hochschildCochains R H M n →ₗ[R] hochschildCochains R H M (n + 1) :=
   ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • hochschildCoface R H M n i
 
+/-- The Hochschild differential is the alternating sum of the cofaces, as an equality of linear
+maps. -/
+theorem hochschildDifferential_def (n : ℕ) :
+    hochschildDifferential R H M n =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • hochschildCoface R H M n i :=
+  (rfl)
+
 /-- The Hochschild differential of a cochain is the alternating sum of its cofaces. -/
 theorem hochschildDifferential_apply (n : ℕ) (x : hochschildCochains R H M n) :
     hochschildDifferential R H M n x =
@@ -301,5 +308,20 @@ theorem exactAt_hochschildComplex_succ_iff (n : ℕ) :
       ∃ w : hochschildCochains R H M n,
         (ModuleCat.ofHom (hochschildDifferential R H M n)).hom w = z) ↔ _
   simp only [ModuleCat.hom_ofHom]
+
+/-- Exactness of the Hochschild complex in positive degree is exactness of the two
+successive differentials as functions. -/
+theorem exactAt_hochschildComplex_succ_iff_exact (n : ℕ) :
+    (hochschildComplex R H M).ExactAt (n + 1) ↔
+      Function.Exact (hochschildDifferential R H M n)
+        (hochschildDifferential R H M (n + 1)) := by
+  constructor
+  · intro h c
+    refine ⟨(exactAt_hochschildComplex_succ_iff R H M n).mp h c, ?_⟩
+    rintro ⟨b, rfl⟩
+    exact LinearMap.congr_fun
+      (hochschildDifferential_comp_hochschildDifferential R H M n) b
+  · intro h
+    exact (exactAt_hochschildComplex_succ_iff R H M n).mpr fun z hz ↦ (h z).mp hz
 
 end TauCeti.Comodule

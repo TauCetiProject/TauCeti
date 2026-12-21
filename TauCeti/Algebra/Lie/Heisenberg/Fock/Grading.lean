@@ -123,12 +123,7 @@ instance (b : Module.Basis ι R H) : SetLike.GradedMonoid (weightPiece b) := by
 private theorem ι_single_basis_mem_weightPiece (b : Module.Basis ι R H) (n : ℕ) (i : ι) :
     SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single n (b i)) ∈ weightPiece b (n + 1) := by
   rw [mem_weightPiece]
-  have he :
-      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b))
-        (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single n (b i))) = MvPolynomial.X ⟨n, i⟩ := by
-    simpa only [Finsupp.coe_basis] using
-      SymmetricAlgebra.equivMvPolynomial_ι_apply (Finsupp.basis fun _ : ℕ => b) ⟨n, i⟩
-  rw [he]
+  rw [equivMvPolynomial_ι_single_basis]
   exact MvPolynomial.isWeightedHomogeneous_X (R := R) (fun p : Σ _ : ℕ, ι => p.1 + 1) ⟨n, i⟩
 
 /-- With finitely many basis vectors, each creation-weight piece is finitely generated. -/
@@ -386,7 +381,7 @@ theorem annihilation_mem_signedWeightPiece
       convert MvPolynomial.isWeightedHomogeneous_C
         (w := fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) _ using 1
       ring
-    · simp only [Finsupp.single_apply, ite_eq_right hij, map_zero, mul_zero]
+    · simp only [Finsupp.single_apply, ite_eq_right (Ne.symm hij), map_zero, mul_zero]
       exact MvPolynomial.isWeightedHomogeneous_zero _ _ _
   have hc := (mem_signedWeightPiece b).mp hp
   have hd := hc.derivation (-(j : ℤ) - 1) D hD

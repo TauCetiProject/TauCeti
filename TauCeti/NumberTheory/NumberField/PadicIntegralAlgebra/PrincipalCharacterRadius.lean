@@ -117,7 +117,7 @@ theorem principalCharacterRadius_mul_of_forall_eq_one {R : Type*} [SeminormedCom
     (κ χ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ)
     (hχ : ∀ u ∈ principalUnits K p (principalCharacterDepth p), χ u = 1) :
     principalCharacterRadius (κ * χ) = principalCharacterRadius κ :=
-  principalCharacterRadius_congr fun u hu ↦ by rw [ContinuousMonoidHom.mul_apply, hχ u hu, mul_one]
+  principalCharacterRadius_congr fun u hu ↦ by rw [mul_apply, hχ u hu, mul_one]
 
 private theorem continuous_norm_sub_one (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
     Continuous fun u ↦ ‖((κ u : Rˣ) : R) - 1‖ :=

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.CommGrp_
 public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 
 /-!
 # Commutative group objects form a preadditive category
@@ -35,6 +36,9 @@ so `f + g` corresponds to the product of the underlying morphisms (`CommGrp.add_
 * `CategoryTheory.CommGrp.homMk`: the morphism of commutative group objects given by a homomorphism
   of the underlying group objects.
 * `CategoryTheory.CommGrp.instPreadditive`: `CommGrp C` is preadditive.
+* `CategoryTheory.CommGrp.yonedaModule`: the points `T ⟶ G.X` of a commutative group object `G`,
+  written additively, as a presheaf of left modules over `End G`, on which an endomorphism acts by
+  postcomposition.
 
 ## Main results
 
@@ -48,6 +52,10 @@ so `f + g` corresponds to the product of the underlying morphisms (`CommGrp.add_
 * `CategoryTheory.CommGrp.intCast_hom_hom_hom`: the integer `n` in the endomorphism ring of a
   commutative group object `A` is the `n`-th power of the identity of `A.X` for the group law on
   points, that is, multiplication by `n`.
+* `CategoryTheory.GrpObj.isMonHom_id_zpow`: multiplication by an integer on a commutative group
+  object is a monoid homomorphism.
+* `CategoryTheory.Functor.map_id_zpow`: a monoidal functor takes the `n`-th power of the identity
+  of a group object to the `n`-th power of the identity of its image.
 * `CategoryTheory.Functor.mapCommGrp_map_intCast` and
   `CategoryTheory.Functor.mapCommGrp_map_natCast`: a braided functor takes multiplication by `n` to
   multiplication by `n`. For group schemes, this is the compatibility of multiplication by `n` with
@@ -101,6 +109,11 @@ commutative group of morphisms of group objects into the commutative group objec
 `Hom.commGroup` in `Grp C`). -/
 noncomputable instance instAddCommGroupHom (A B : CommGrp C) : AddCommGroup (A ⟶ B) :=
   (InducedCategory.homEquiv.trans Additive.ofMul).addCommGroup
+
+/-- The group object underlying a commutative group object is commutative: it has the same carrier
+and the same group law. -/
+instance isCommMonObj_forget₂Grp_obj_X (A : CommGrp C) : IsCommMonObj ((forget₂Grp C).obj A).X :=
+  inferInstanceAs (IsCommMonObj A.X)
 
 variable {A B : CommGrp C}
 
@@ -170,18 +183,101 @@ theorem intCast_hom_hom_hom (A : CommGrp C) (n : ℤ) :
 
 /-- The natural number `n` in the endomorphism ring of a commutative group object `A` is
 multiplication by `n`: the `n`-th power of the identity of `A.X` for the group law on points. -/
-@[simp]
 theorem natCast_hom_hom_hom (A : CommGrp C) (n : ℕ) :
     (n : End A).asHom.hom.hom.hom = 𝟙 A.X ^ n := by
   rw [← Int.cast_natCast, intCast_hom_hom_hom, zpow_natCast]
 
+/-! ### The endomorphism ring acts on points -/
+
+section Points
+
+variable (G : CommGrp C) (T : C)
+
+/-- An endomorphism `e` of a commutative group object `G` acts on a point `x : T ⟶ G.X`, written
+additively, by postcomposition: `e • x = x ≫ e`. -/
+noncomputable instance instSMulEndAdditiveHom : SMul (End G) (Additive (T ⟶ G.X)) where
+  smul e x := .ofMul (x.toMul ≫ e.asHom.hom.hom.hom)
+
+variable {G T} in
+/-- An endomorphism acts on a point by postcomposition. -/
+@[simp]
+theorem toMul_end_smul (e : End G) (x : Additive (T ⟶ G.X)) :
+    (e • x).toMul = x.toMul ≫ e.asHom.hom.hom.hom :=
+  (rfl)
+
+/-- **The endomorphism ring of a commutative group object acts on its points.** Postcomposition
+makes the commutative group of points `T ⟶ G.X`, written additively, a module over `End G`. -/
+noncomputable instance instModuleEndAdditiveHom : Module (End G) (Additive (T ⟶ G.X)) where
+  one_smul x := Additive.toMul.injective <| by simp
+  mul_smul e f x := Additive.toMul.injective <| by simp
+  smul_zero e := Additive.toMul.injective <| by simp [MonObj.one_comp]
+  smul_add e x y := Additive.toMul.injective <| by simp [MonObj.mul_comp]
+  add_smul e f x := Additive.toMul.injective <| by simp [MonObj.comp_mul]
+  zero_smul x := Additive.toMul.injective <| by simp [MonObj.comp_one]
+
+/-- **The points of a commutative group object as a presheaf of modules over its endomorphism
+ring.** It sends `T` to the points `T ⟶ G.X`, written additively, on which `End G` acts by
+postcomposition; a morphism `T' ⟶ T` acts by precomposition, which is `End G`-linear. -/
+-- Exposed so that consumers see that the carrier of each value is the group of points.
+@[expose] noncomputable def yonedaModule : Cᵒᵖ ⥤ ModuleCat.{v} (End G) where
+  obj T := ModuleCat.of (End G) (Additive (T.unop ⟶ G.X))
+  map f := ModuleCat.ofHom
+    { toFun x := .ofMul (f.unop ≫ x.toMul)
+      map_add' x y := Additive.toMul.injective <| by simp [MonObj.comp_mul]
+      map_smul' e x := Additive.toMul.injective <| by simp }
+
+variable {G}
+
+/-- The value of `yonedaModule G` at `T` is the group of points `T ⟶ G.X`, written additively. -/
+@[simp]
+theorem yonedaModule_obj (T : Cᵒᵖ) :
+    (yonedaModule G).obj T = ModuleCat.of (End G) (Additive (T.unop ⟶ G.X)) :=
+  (rfl)
+
+/-- A morphism acts on the points of `yonedaModule G` by precomposition. -/
+@[simp]
+theorem toMul_yonedaModule_map_hom_apply {T T' : Cᵒᵖ} (f : T ⟶ T')
+    (x : Additive (T.unop ⟶ G.X)) :
+    (((yonedaModule G).map f).hom x).toMul = f.unop ≫ x.toMul :=
+  (rfl)
+
+end Points
+
 end CategoryTheory.CommGrp
+
+namespace CategoryTheory.GrpObj
+
+universe v u
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCategory C]
+
+/-- Multiplication by an integer `n` on a commutative group object, the `n`-th power of the
+identity for the group law on points, is a monoid homomorphism. -/
+instance isMonHom_id_zpow (X : C) [GrpObj X] [IsCommMonObj X] (n : ℤ) : IsMonHom (𝟙 X ^ n) := by
+  rw [← CommGrp.intCast_hom_hom_hom (CommGrp.mk X)]
+  infer_instance
+
+end CategoryTheory.GrpObj
 
 namespace CategoryTheory.Functor
 
 open scoped Obj
 
 universe v u v₁ u₁
+
+section Monoidal
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
+  {D : Type u₁} [Category.{v₁} D] [CartesianMonoidalCategory D] (F : C ⥤ D) [F.Monoidal]
+
+/-- A monoidal functor takes the `n`-th power of the identity of a group object `X`, for the group
+law on points, to the `n`-th power of the identity of the image of `X`. For a commutative group
+object this is multiplication by `n`. -/
+@[simp]
+theorem map_id_zpow (X : C) [GrpObj X] (n : ℤ) : F.map (𝟙 X ^ n) = 𝟙 (F.obj X) ^ n :=
+  (map_zpow F.homMonoidHom (𝟙 X) n).trans (congrArg (· ^ n) (F.map_id X))
+
+end Monoidal
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCategory C]
   {D : Type u₁} [Category.{v₁} D] [CartesianMonoidalCategory D] [BraidedCategory D]
@@ -195,12 +291,10 @@ theorem mapCommGrp_map_intCast (A : CommGrp C) (n : ℤ) :
   refine CommGrp.hom_ext _ _ ?_
   rw [CommGrp.intCast_hom_hom_hom]
   -- The underlying morphism of `F.mapCommGrp.map g` is `F.map` of the underlying morphism of `g`.
-  exact (congrArg F.map (CommGrp.intCast_hom_hom_hom A n)).trans <|
-    (map_zpow F.homMonoidHom (𝟙 A.X) n).trans (congrArg (· ^ n) (F.map_id A.X))
+  exact (congrArg F.map (CommGrp.intCast_hom_hom_hom A n)).trans (F.map_id_zpow A.X n)
 
 /-- A braided functor takes multiplication by a natural number `n` on a commutative group object `A`
 to multiplication by `n` on the image of `A`. -/
-@[simp]
 theorem mapCommGrp_map_natCast (A : CommGrp C) (n : ℕ) :
     F.mapCommGrp.map (n : End A).asHom = (n : End (F.mapCommGrp.obj A)).asHom := by
   simpa only [Int.cast_natCast] using F.mapCommGrp_map_intCast A n

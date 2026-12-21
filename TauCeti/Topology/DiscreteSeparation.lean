@@ -40,6 +40,21 @@ theorem exists_isOpen_inter_eq_iff_notMem_closure {X : Type*} [TopologicalSpace 
     exact hzK (hUZ.subset ⟨hzU, hzZ⟩).1
   · grind [subset_closure]
 
+/-- For an arbitrary ambient set the exact additional condition is that `K` lie
+in its interior. No separation axiom is needed. -/
+theorem exists_isOpen_inter_eq_iff {X : Type*} [TopologicalSpace X] {V Z K : Set X} :
+    (∃ U : Set X, IsOpen U ∧ K ⊆ U ∧ U ⊆ V ∧ U ∩ Z = K ∩ Z) ↔
+      K ⊆ interior V ∧ ∀ x ∈ K, x ∉ closure (Z \ K) := by
+  constructor
+  · rintro ⟨U, hU, hKU, hUV, he⟩
+    exact ⟨hKU.trans (interior_maximal hUV hU),
+      (exists_isOpen_inter_eq_iff_notMem_closure hU hKU).mp
+        ⟨U, hU, hKU, Set.Subset.rfl, he⟩⟩
+  · rintro ⟨hi, hK⟩
+    obtain ⟨U, hU, hKU, hUi, he⟩ :=
+      (exists_isOpen_inter_eq_iff_notMem_closure isOpen_interior hi).mpr hK
+    exact ⟨U, hU, hKU, hUi.trans interior_subset, he⟩
+
 /-- The separation under the stronger hypothesis that no point of `K` is an accumulation
 point of `Z` at all. -/
 theorem exists_isOpen_inter_eq_of_not_accPt {X : Type*} [TopologicalSpace X] {V Z K : Set X}

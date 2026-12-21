@@ -41,7 +41,7 @@ of the sigma type, is `a k` when `k ∈ s`. -/
 theorem split_sum_embSigma {s : Finset κ} (a : ∀ k, ι k →₀ M) {k : κ} (hk : k ∈ s) :
     (∑ j ∈ s, embSigma (a j)).split k = a k := by
   ext x
-  rw [split_apply, finsetSum_apply, Finset.sum_eq_single_of_mem k hk
+  rw [split_apply, _root_.sum_apply, Finset.sum_eq_single_of_mem k hk
     fun j _ hj ↦ embSigma_apply_of_ne (a j) hj.symm x, embSigma_apply_self]
 
 /-- With finitely many summands, a finitely supported function on the sigma type is the sum of its

@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Set.Image
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Levels at a set of places and representatives of their cosets
@@ -47,6 +48,8 @@ cosets of `K_A` multiplicative over disjoint sets of places.
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_univ`: the level at all finite places is `K₀`.
+* `TauCeti.finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn`: if
+  `g ∈ K_A`, every entry of `g` is integral at every place `w ∈ A`.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace`: `K_{A ∪ conj A} = K_A`.
 * `TauCeti.finiteAdelicUnitaryGroup.isOpen_integralOn`: `K_A` is open.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj`: the level at `{w, conj w}` is
@@ -105,6 +108,17 @@ theorem mem_integralOn_iff {A : Set (HeightOneSpectrum (𝓞 E))}
     g ∈ integralOn E ι A ↔ ∀ w ∈ A, proj E ι w g ∈
       (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
   simp only [integralOn, Subgroup.mem_iInf, Subgroup.mem_comap]
+
+/-- If `g ∈ K_A`, then every entry of `g` is integral at every place `w ∈ A`. -/
+theorem entry_mem_adicCompletionIntegers_of_mem_integralOn {A : Set (HeightOneSpectrum (𝓞 E))}
+    {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ integralOn E ι A)
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ A) (i j : ι) :
+    ((g : GL ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) :
+      Matrix ι ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) i j w ∈
+        w.adicCompletionIntegers E := by
+  rw [← proj_apply w g i j]
+  exact ((GeneralLinearGroup.mem_range_map_subtype_iff
+    (w.adicCompletionIntegers E).toSubring).1 (mem_integralOn_iff.1 hg w hw)).1 i j
 
 /-- The level at a larger set of places is smaller. -/
 theorem integralOn_antitone : Antitone (integralOn E ι) := fun _ _ hAB _ hg ↦
@@ -165,6 +179,16 @@ theorem isOpen_integralOn (A : Set (HeightOneSpectrum (𝓞 E))) :
     IsOpen (integralOn E ι A : Set (finiteAdelicUnitaryGroup E ι)) :=
   Subgroup.isOpen_mono (integralAdelicUnitaryGroup_le_integralOn A)
     (isOpen_integralAdelicUnitaryGroup E ι)
+
+/-- Membership in the level at `A` only sees the components at the places of `A`: if `k` is
+trivial at every place of `A`, then `a k b ∈ K_A` exactly when `a b ∈ K_A`. -/
+theorem mul_mul_mem_integralOn_iff {A : Set (HeightOneSpectrum (𝓞 E))}
+    {k : finiteAdelicUnitaryGroup E ι} (hk : ∀ w ∈ A, proj E ι w k = 1)
+    {a b : finiteAdelicUnitaryGroup E ι} :
+    a * k * b ∈ integralOn E ι A ↔ a * b ∈ integralOn E ι A := by
+  simp only [mem_integralOn_iff]
+  refine forall₂_congr fun w hw ↦ ?_
+  rw [map_mul, map_mul, hk w hw, mul_one, map_mul]
 
 /-! ### Cuts and the cosets of a level -/
 

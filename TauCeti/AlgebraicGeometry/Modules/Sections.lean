@@ -71,6 +71,21 @@ noncomputable section
 
 variable {X : Scheme.{u}}
 
+/-- Applying a module isomorphism and its inverse on sections recovers the original section. -/
+@[simp]
+theorem _root_.CategoryTheory.Iso.modules_hom_inv_id_app_apply {M N : X.Modules}
+    (e : M ≅ N) (U : X.Opens) (s : Γ(M, U)) :
+    e.inv.app U (e.hom.app U s) = s := by
+  rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, CategoryTheory.Iso.hom_inv_id,
+    Hom.id_app, ConcreteCategory.id_apply]
+
+/-- Applying the inverse of a module isomorphism and then the isomorphism recovers the section. -/
+@[simp]
+theorem _root_.CategoryTheory.Iso.modules_inv_hom_id_app_apply {M N : X.Modules}
+    (e : M ≅ N) (U : X.Opens) (s : Γ(N, U)) :
+    e.hom.app U (e.inv.app U s) = s :=
+  e.symm.modules_hom_inv_id_app_apply U s
+
 /-- A module sheaf is zero if and only if each of its section groups is trivial. -/
 theorem isZero_iff_subsingleton_sections (M : X.Modules) :
     IsZero M ↔ ∀ U : X.Opens, Subsingleton Γ(M, U) := by
@@ -240,6 +255,13 @@ def sectionsBasePresheafFunctor : X.Modules ⥤ (X.Opensᵒᵖ ⥤ ModuleCat.{u}
           congrArg (fun g ↦ g.hom x) (f.mapPresheaf.naturality i)) }
   map_id _ := rfl
   map_comp _ _ := rfl
+
+/-- The base ring `R` acts on the sections over `W` of the presheaf of `R`-modules of sections
+through `Scheme.baseRingToStructurePresheaf`. -/
+lemma sectionsBasePresheafFunctor_obj_obj_smul (M : X.Modules) (W : X.Opens) (r : R)
+    (x : ((sectionsBasePresheafFunctor R).obj M).obj (op W)) :
+    r • x = HSMul.hSMul (β := Γ(M, W)) ((X.baseRingToStructurePresheaf R).app (op W) r) x :=
+  rfl
 
 /-- The restriction maps of the presheaf of `R`-modules of sections are those of `M`. -/
 @[simp]

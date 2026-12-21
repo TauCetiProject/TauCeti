@@ -73,20 +73,30 @@ identity from which the second derivative of an isometry between two metrics is 
 
 * `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
   `innerSL 𝕜 v`.
+* `TauCeti.norm_fderiv_norm_sq`: the derivative of the squared norm at `x` has norm `2 ‖x‖`.
+* `TauCeti.not_bddAbove_range_norm_fderiv_norm_sq`: on a nontrivial space, the derivative of the
+  squared norm is unbounded.
 * `TauCeti.fderiv_fderiv_norm_sq`, `TauCeti.fderiv_fderiv_norm_sq_apply`: the second derivative
   of the squared norm is `2 • innerSL ℝ`, so it sends `(u, v)` to `2 ⟪u, v⟫`.
+* `TauCeti.abs_fderiv_fderiv_norm_sq_apply_le`: hence `|D²(‖·‖²)(y)(u, v)| ≤ 2 ‖u‖ ‖v‖`.
 * `Submodule.hasFDerivAt_norm_sq_starProjection`, `Submodule.hasGradientAt_norm_sq_starProjection`:
   the derivative `v ↦ 2 ⟪P x, v⟫` and the gradient `2 P x` of `x ↦ ‖P x‖²`.
+* `ContinuousLinearMap.hasFDerivAt_norm_sq_div_two`: for a continuous linear map `ι` into a real
+  inner product space, `‖ι ·‖ ^ 2 / 2` has derivative `⟪ι u, ι ·⟫` at `u`.
 * `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self`: the gradient `2 A x` of `x ↦ ⟪A x, x⟫`
   for a symmetric `A`.
 * `TauCeti.hasFDerivAt_one_sub_norm_sq`: the derivative of `1 - ‖·‖²` at `x` is
   `v ↦ -2 ⟪x, v⟫`.
+* `TauCeti.hasFDerivAt_div_two_mul_norm_sq`: the derivative of `c / 2 * ‖·‖²` at `x` is
+  `c • ⟪x, ·⟫`.
 * `TauCeti.fderiv_fderiv_one_sub_norm_sq_apply`: the second derivative of `1 - ‖·‖²` sends
   `(u, v)` to `-2 ⟪u, v⟫`.
 * `TauCeti.hasFDerivAt_inner_snd_div_fst`: the derivative of the similarity variable
   `(t, x) ↦ ⟪ν, x⟫ / t` is `(τ, y) ↦ (⟪ν, y⟫ - (⟪ν, x⟫ / t) τ) / t`.
 * `TauCeti.contDiff_div_two_mul_norm_sq`, `TauCeti.contDiff_uncurry_div_two_mul_norm_sq`: the
   scaled squared norms `(c / 2) ‖y‖²` are smooth, jointly in `y` and a smooth coefficient `c`.
+* `TauCeti.contDiff_uncurry_mul_norm_sq`: the time-constant Hamiltonian `(t, y) ↦ a ‖y‖²` is
+  jointly smooth.
 * `TauCeti.fderiv_inner_sub_inner_apply`: the derivative of `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫` in the
   direction `v` is `⟪v, (Df(x))† ζ - ξ⟫`.
 * `TauCeti.norm_iteratedFDeriv_succ_inner_sub_inner_le`: the bound on the derivatives of order at
@@ -135,6 +145,21 @@ theorem TauCeti.fderiv_inner_const_left {𝕜 F : Type*} [RCLike 𝕜] [NormedAd
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- The derivative of the squared norm at `x` has norm `2 ‖x‖`. -/
+theorem TauCeti.norm_fderiv_norm_sq (x : E) : ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ 2) x‖ = 2 * ‖x‖ := by
+  rw [fderiv_norm_sq_apply, ← Nat.cast_smul_eq_nsmul ℝ, norm_smul, innerSL_apply_norm]
+  norm_num
+
+/-- On a nontrivial real inner product space, the derivative `2 ⟪x, ·⟫` of the squared norm is
+unbounded: its norm `2 ‖x‖` takes every nonnegative value. -/
+theorem TauCeti.not_bddAbove_range_norm_fderiv_norm_sq [Nontrivial E] :
+    ¬BddAbove (Set.range fun x : E ↦ ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ 2) x‖) := by
+  rintro ⟨G, hG⟩
+  obtain ⟨x, hx⟩ := exists_norm_eq E (by positivity : (0 : ℝ) ≤ |G| + 1)
+  have h := hG (Set.mem_range_self x)
+  rw [TauCeti.norm_fderiv_norm_sq, hx] at h
+  linarith [le_abs_self G, abs_nonneg G]
+
 /-- The second derivative of the squared norm is twice the inner product:
 `D²(‖·‖²)(y) = 2 • innerSL ℝ` at every point `y`. -/
 theorem TauCeti.fderiv_fderiv_norm_sq (y : E) :
@@ -151,10 +176,25 @@ theorem TauCeti.fderiv_fderiv_norm_sq_apply (y u v : E) :
   rw [innerSL_apply_apply]
   ring
 
+/-- The second derivative of the squared norm is bounded by twice the product of the norms:
+`|D²(‖·‖²)(y)(u, v)| ≤ 2 ‖u‖ ‖v‖`. -/
+theorem TauCeti.abs_fderiv_fderiv_norm_sq_apply_le (y u v : E) :
+    |fderiv ℝ (fderiv ℝ (fun z : E ↦ ‖z‖ ^ 2)) y u v| ≤ 2 * (‖u‖ * ‖v‖) := by
+  rw [TauCeti.fderiv_fderiv_norm_sq_apply, abs_mul, abs_two]
+  exact mul_le_mul_of_nonneg_left (abs_real_inner_le_norm u v) zero_le_two
+
 /-- The derivative of `x ↦ 1 - ‖x‖²` is `v ↦ -2 ⟪x, v⟫`. -/
 theorem TauCeti.hasFDerivAt_one_sub_norm_sq (x : E) :
     HasFDerivAt (fun y : E ↦ 1 - ‖y‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
   (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub 1
+
+/-- The derivative of the scaled squared norm `y ↦ c / 2 * ‖y‖ ^ 2` at `x` is `c • ⟪x, ·⟫`. -/
+theorem TauCeti.hasFDerivAt_div_two_mul_norm_sq (c : ℝ) (x : E) :
+    HasFDerivAt (fun y : E ↦ c / 2 * ‖y‖ ^ 2) (c • innerSL ℝ x) x := by
+  convert (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (c / 2) using 1
+  ext
+  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
+  ring
 
 /-- The second derivative of `1 - ‖·‖²` is minus twice the inner product, evaluated:
 `D²(1 - ‖·‖²)(y)(u, v) = -2 ⟪u, v⟫`. -/
@@ -198,6 +238,17 @@ theorem Submodule.hasGradientAt_norm_sq_starProjection [CompleteSpace E] (K : Su
   convert K.hasFDerivAt_norm_sq_starProjection x using 1
   ext v
   simp
+
+/-- For a continuous linear map `ι` into a real inner product space, `‖ι ·‖ ^ 2 / 2` has derivative
+`⟪ι u, ι ·⟫` at `u`. -/
+theorem ContinuousLinearMap.hasFDerivAt_norm_sq_div_two {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] (ι : X →L[ℝ] E) (u : X) :
+    HasFDerivAt (fun v ↦ ‖ι v‖ ^ 2 / 2) ((innerSL ℝ).bilinearComp ι ι u) u := by
+  convert (ι.hasFDerivAt (x := u)).norm_sq.mul_const (2⁻¹ : ℝ) using 1
+  · ext v
+    simp [div_eq_mul_inv]
+  · ext v
+    simp
 
 /-- For a symmetric `A`, the quadratic form `x ↦ ⟪A x, x⟫` has gradient `2 A x`. -/
 theorem LinearMap.IsSymmetric.hasGradientAt_inner_apply_self [CompleteSpace E] {A : E →L[ℝ] E}
@@ -275,6 +326,12 @@ theorem contDiff_div_two_mul_norm_sq (c : ℝ) : ContDiff ℝ n fun y : G ↦ c 
 theorem contDiff_uncurry_div_two_mul_norm_sq {c : X → ℝ} (hc : ContDiff ℝ n c) :
     ContDiff ℝ n (Function.uncurry fun x (y : G) ↦ c x / 2 * ‖y‖ ^ 2) :=
   ((hc.comp contDiff_fst).div_const 2).mul ((contDiff_norm_sq 𝕜).comp contDiff_snd)
+
+/-- The time-constant quadratic Hamiltonian `(t, y) ↦ a ‖y‖²` on an inner product space over
+`𝕜 = ℝ` or `ℂ` is jointly smooth of every order. -/
+theorem contDiff_uncurry_mul_norm_sq (a : ℝ) :
+    ContDiff ℝ n (Function.uncurry fun (_ : ℝ) (y : G) ↦ a * ‖y‖ ^ 2) :=
+  contDiff_const.mul ((contDiff_norm_sq 𝕜).comp contDiff_snd)
 
 end TauCeti
 

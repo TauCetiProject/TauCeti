@@ -178,7 +178,7 @@ theorem IsPrimitiveRoot.totient_dvd_finrank_mul_finrank_adjoin {K E : Type*} [Fi
     [CharZero K] [FiniteDimensional ℚ K] [Field E] [Algebra K E] {ζ : E} {N : ℕ}
     (hζ : IsPrimitiveRoot ζ N) (hN : 0 < N) :
     N.totient ∣ Module.finrank ℚ K * Module.finrank K (IntermediateField.adjoin K {ζ}) := by
-  have hint : IsIntegral K ζ := hζ.isIntegral hN |>.tower_top
+  have hint : IsIntegral K ζ := hζ.isIntegral hN
   have := IntermediateField.adjoin.finiteDimensional hint
   have : CharZero E := charZero_of_injective_algebraMap (algebraMap K E).injective
   let ζ' : IntermediateField.adjoin K {ζ} := IntermediateField.AdjoinSimple.gen K ζ
@@ -186,7 +186,7 @@ theorem IsPrimitiveRoot.totient_dvd_finrank_mul_finrank_adjoin {K E : Type*} [Fi
     hζ.of_map_of_injective (f := (IntermediateField.adjoin K {ζ}).val) Subtype.val_injective
   rw [Module.finrank_mul_finrank ℚ K (IntermediateField.adjoin K {ζ}),
     ← Polynomial.natDegree_cyclotomic N ℚ, Polynomial.cyclotomic_eq_minpoly_rat hζ' hN]
-  exact minpoly.degree_dvd (hζ'.isIntegral hN).tower_top
+  exact minpoly.degree_dvd (hζ'.isIntegral (A := ℚ) hN)
 
 /-- **Cyclotomic degrees have unbounded `ℓ`-adic valuation.** If `ζ` is a primitive
 `ℓ^(n + [K : ℚ] + 1)`-th root of unity over a field `K` of characteristic zero with `[K : ℚ]`

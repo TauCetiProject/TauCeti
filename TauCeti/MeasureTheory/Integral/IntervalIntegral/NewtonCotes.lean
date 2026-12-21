@@ -29,6 +29,12 @@ the integral and the rule vanishing by antisymmetry about `1/2`; hence it is exa
 `n + 1`. For `n = 0` the single node is `0` with weight `1`, and the rule is exact on constants
 only.
 
+The weights are the unique solution of the moment equations `∑ᵢ wᵢ (i/n)ᵏ = 1/(k + 1)`,
+`0 ≤ k ≤ n`, since the Vandermonde matrix of the distinct nodes is invertible. This determines
+them explicitly for small `n`: the tables for `n ≤ 10` are recorded below. All weights are
+positive for `n ≤ 7` and for `n = 9`, while the rules with nine and with eleven nodes (`n = 8` and
+`n = 10`) have negative weights.
+
 ## Main definitions
 
 * `TauCeti.newtonCotesWeight n i`: the weight of the node `i/n` in the closed Newton–Cotes rule
@@ -40,15 +46,23 @@ only.
   of degree at most `n`.
 * `TauCeti.newtonCotesWeight_rev`: the weights are symmetric, `w_{n-i} = wᵢ`.
 * `TauCeti.sum_newtonCotesWeight`: the weights sum to `1`.
+* `TauCeti.sum_newtonCotesWeight_mul_pow`: the moment equations `∑ᵢ wᵢ (i/n)ᵏ = 1/(k + 1)`,
+  `k ≤ n`.
+* `TauCeti.eq_newtonCotesWeight_iff`: the weights are the only solution of the moment equations.
 * `TauCeti.integral_eq_sum_newtonCotesWeight_of_even`: for even `n ≥ 2` the rule is exact on
   polynomials of degree at most `n + 1`.
+* `TauCeti.newtonCotesWeight_zero`, …, `TauCeti.newtonCotesWeight_ten`: the weights of the rules
+  with `1, …, 11` nodes; those with nine nodes are
+  `(989, 5888, -928, 10496, -4540, 10496, -928, 5888, 989)/28350`.
+* `TauCeti.newtonCotesWeight_pos`: the weights are positive for `n ≤ 7` and for `n = 9`.
 
 ## References
 
 * M. Embree, *Numerical Analysis I*, lecture notes, Virginia Tech, lecture 21, Theorem 3.1,
   p. 121 (exactness in degree `n`).
 * M. Abramowitz and I. A. Stegun (eds.), *Handbook of Mathematical Functions*, National Bureau of
-  Standards Applied Mathematics Series 55, formulas 25.4.13 to 25.4.20, pp. 886–887.
+  Standards Applied Mathematics Series 55, formulas 25.4.13 to 25.4.20, pp. 886–887 (the weights
+  for `3 ≤ n ≤ 10`, there with step `h = 1/n`).
 -/
 
 public section
@@ -126,6 +140,23 @@ theorem newtonCotesWeight_rev (n : ℕ) (i : Fin (n + 1)) :
 theorem sum_newtonCotesWeight (n : ℕ) : ∑ i, newtonCotesWeight n i = 1 := by
   simpa using (integral_eq_sum_newtonCotesWeight_of_natDegree_le (n := n) (p := 1) (by simp)).symm
 
+/-- The moment equations of the closed Newton–Cotes rule: for `k ≤ n` the rule gives the monomial
+`y ^ k` its integral `1 / (k + 1)` over `[0, 1]`. -/
+theorem sum_newtonCotesWeight_mul_pow {n k : ℕ} (hk : k ≤ n) :
+    ∑ i, newtonCotesWeight n i * ((i : ℝ) / n) ^ k = 1 / (k + 1) := by
+  simpa using (integral_eq_sum_newtonCotesWeight_of_natDegree_le (n := n) (p := X ^ k)
+    (by simpa using hk)).symm
+
+/-- The weights of the closed Newton–Cotes rule are the only weights on the nodes `i/n`,
+`0 ≤ i ≤ n`, that give each monomial `y ^ k`, `k ≤ n`, its integral `1 / (k + 1)` over
+`[0, 1]`. -/
+theorem eq_newtonCotesWeight_iff {n : ℕ} {c : Fin (n + 1) → ℝ} :
+    c = newtonCotesWeight n ↔ ∀ k ≤ n, ∑ i, c i * ((i : ℝ) / n) ^ k = 1 / (k + 1) := by
+  refine ⟨fun h k hk => h ▸ sum_newtonCotesWeight_mul_pow hk, fun h => sub_eq_zero.mp ?_⟩
+  refine Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero (injective_div_natCast n) fun k => ?_
+  simp only [Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
+  rw [h k k.is_le, sum_newtonCotesWeight_mul_pow k.is_le, sub_self]
+
 /-- For even `n ≥ 2` the closed Newton–Cotes rule integrates every polynomial of degree at most
 `n + 1` exactly over `[0, 1]`. For `n = 0` this fails: the rule with the single node `0` gives
 `0` on `X`. -/
@@ -169,5 +200,98 @@ theorem integral_eq_sum_newtonCotesWeight_of_even {n : ℕ} (hn : 0 < n) (he : E
     intervalIntegral.integral_mul_const, hr_int, zero_mul, add_zero,
     integral_eq_sum_newtonCotesWeight_of_natDegree_le hq]
   simp_rw [← mul_assoc, ← Finset.sum_mul, hr_sum, zero_mul, add_zero]
+
+/-! ### The weights of the rules with at most eleven nodes -/
+
+/-- The closed Newton–Cotes rule with the single node `0` has the weight `1`. -/
+@[simp]
+theorem newtonCotesWeight_zero : ∀ i : Fin 1, newtonCotesWeight 0 i = 1 := by
+  simpa [Fin.forall_fin_one] using sum_newtonCotesWeight 0
+
+/-- The closed Newton–Cotes rule with two nodes, the trapezoidal rule on `[0, 1]`, has the weights
+`(1, 1)/2`. -/
+@[simp]
+theorem newtonCotesWeight_one : ∀ i : Fin 2, newtonCotesWeight 1 i = 1 / 2 := by
+  refine congrFun (eq_newtonCotesWeight_iff.2 fun k hk => ?_).symm
+  interval_cases k <;> norm_num [Fin.sum_univ_succ]
+
+/-- The closed Newton–Cotes rule with three nodes, Simpson's rule on `[0, 1]`, has the weights
+`(1, 4, 1)/6`. -/
+theorem newtonCotesWeight_two : ∀ i : Fin 3, newtonCotesWeight 2 i = ![1, 4, 1] i / 6 := by
+  refine congrFun (eq_newtonCotesWeight_iff.2 fun k hk => ?_).symm
+  interval_cases k <;> norm_num [Fin.sum_univ_succ]
+
+/-- The closed Newton–Cotes rule with four nodes on `[0, 1]`, the three-eighths rule, has the
+weights `(1, 3, 3, 1)/8`. -/
+theorem newtonCotesWeight_three : ∀ i : Fin 4, newtonCotesWeight 3 i = ![1, 3, 3, 1] i / 8 := by
+  refine congrFun (eq_newtonCotesWeight_iff.2 fun k hk => ?_).symm
+  interval_cases k <;> norm_num [Fin.sum_univ_succ]
+
+/-- The closed Newton–Cotes rule with five nodes on `[0, 1]`, Boole's rule, has the weights
+`(7, 32, 12, 32, 7)/90`. -/
+theorem newtonCotesWeight_four :
+    ∀ i : Fin 5, newtonCotesWeight 4 i = ![7, 32, 12, 32, 7] i / 90 := by
+  refine congrFun (eq_newtonCotesWeight_iff.2 fun k hk => ?_).symm
+  interval_cases k <;> norm_num [Fin.sum_univ_succ]
+
+/-- The closed Newton–Cotes rule with six nodes on `[0, 1]` has the weights
+`(19, 75, 50, 50, 75, 19)/288`. -/
+theorem newtonCotesWeight_five :
+    ∀ i : Fin 6, newtonCotesWeight 5 i = ![19, 75, 50, 50, 75, 19] i / 288 := by
+  refine congrFun (eq_newtonCotesWeight_iff.2 fun k hk => ?_).symm
+  interval_cases k <;> norm_num [Fin.sum_univ_succ]
+
+/-- The closed Newton–Cotes rule with seven nodes on `[0, 1]` has the weights
+`(41, 216, 27, 272, 27, 216, 41)/840`. -/
+theorem newtonCotesWeight_six :
+    ∀ i : Fin 7, newtonCotesWeight 6 i = ![41, 216, 27, 272, 27, 216, 41] i / 840 := by
+  refine congrFun (eq_newtonCotesWeight_iff.2 fun k hk => ?_).symm
+  interval_cases k <;> norm_num [Fin.sum_univ_succ]
+
+/-- The closed Newton–Cotes rule with eight nodes on `[0, 1]` has the weights
+`(751, 3577, 1323, 2989, 2989, 1323, 3577, 751)/17280`. -/
+theorem newtonCotesWeight_seven :
+    ∀ i : Fin 8, newtonCotesWeight 7 i =
+      ![751, 3577, 1323, 2989, 2989, 1323, 3577, 751] i / 17280 := by
+  refine congrFun (eq_newtonCotesWeight_iff.2 fun k hk => ?_).symm
+  interval_cases k <;> norm_num [Fin.sum_univ_succ]
+
+/-- The closed Newton–Cotes rule with nine nodes on `[0, 1]` has the weights
+`(989, 5888, -928, 10496, -4540, 10496, -928, 5888, 989)/28350`. Three of them are negative,
+whereas the rules with fewer nodes have positive weights (`newtonCotesWeight_pos`). -/
+theorem newtonCotesWeight_eight :
+    ∀ i : Fin 9, newtonCotesWeight 8 i =
+      ![989, 5888, -928, 10496, -4540, 10496, -928, 5888, 989] i / 28350 := by
+  refine congrFun (eq_newtonCotesWeight_iff.2 fun k hk => ?_).symm
+  interval_cases k <;> norm_num [Fin.sum_univ_succ]
+
+/-- The closed Newton–Cotes rule with ten nodes on `[0, 1]` has the weights
+`(2857, 15741, 1080, 19344, 5778, 5778, 19344, 1080, 15741, 2857)/89600`. -/
+theorem newtonCotesWeight_nine :
+    ∀ i : Fin 10, newtonCotesWeight 9 i =
+      ![2857, 15741, 1080, 19344, 5778, 5778, 19344, 1080, 15741, 2857] i / 89600 := by
+  refine congrFun (eq_newtonCotesWeight_iff.2 fun k hk => ?_).symm
+  interval_cases k <;> norm_num [Fin.sum_univ_succ]
+
+/-- The closed Newton–Cotes rule with eleven nodes on `[0, 1]` has the weights
+`(16067, 106300, -48525, 272400, -260550, 427368, -260550, 272400, -48525, 106300, 16067)/598752`.
+Four of them are negative. -/
+theorem newtonCotesWeight_ten :
+    ∀ i : Fin 11, newtonCotesWeight 10 i =
+      ![16067, 106300, -48525, 272400, -260550, 427368, -260550, 272400, -48525, 106300,
+        16067] i / 598752 := by
+  refine congrFun (eq_newtonCotesWeight_iff.2 fun k hk => ?_).symm
+  interval_cases k <;> norm_num [Fin.sum_univ_succ]
+
+/-- The weights of the closed Newton–Cotes rules with at most eight nodes, and with ten nodes, are
+positive. The rules with nine and with eleven nodes have negative weights
+(`newtonCotesWeight_eight`, `newtonCotesWeight_ten`). -/
+theorem newtonCotesWeight_pos {n : ℕ} (hn : n ≤ 7 ∨ n = 9) (i : Fin (n + 1)) :
+    0 < newtonCotesWeight n i := by
+  obtain hn | rfl := hn
+  · interval_cases n <;> fin_cases i <;>
+      norm_num [newtonCotesWeight_two, newtonCotesWeight_three, newtonCotesWeight_four,
+        newtonCotesWeight_five, newtonCotesWeight_six, newtonCotesWeight_seven]
+  · fin_cases i <;> norm_num [newtonCotesWeight_nine]
 
 end TauCeti

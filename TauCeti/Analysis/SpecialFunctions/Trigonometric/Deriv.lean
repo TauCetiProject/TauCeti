@@ -20,7 +20,8 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 /-!
 # Derivatives of trigonometric expressions
 
-The derivative of `t ↦ sin (c t)` is `c cos (c t)` (`TauCeti.deriv_sin_mul`). The first and
+The derivative of `t ↦ sin (c t)` is `c cos (c t)` (`TauCeti.deriv_sin_mul`), so for `c ≠ 0`
+that of `t ↦ sin (c t) / c` is `cos (c t)` (`TauCeti.deriv_sin_mul_div`). The first and
 second derivatives of `t ↦ cos (c t)` are `-c sin (c t)` and `-c² cos (c t)`
 (`TauCeti.deriv_cos_mul`, `TauCeti.deriv_deriv_cos_mul`). For a `C²` function `ζ`, the second
 derivative of `t ↦ ζ(t) cos(k t + θ)` is
@@ -32,10 +33,14 @@ Where `cos t ≠ 0`, the first and second derivatives of `log (cos t)` are `-tan
 `-(1 / cos t ^ 2)` (`TauCeti.deriv_log_cos`, `TauCeti.iteratedDeriv_two_log_cos`).
 
 The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`
-(`Complex.deriv_sin_pi_mul_intCast`).
+(`Complex.hasDerivAt_sin_pi_mul_intCast`, `Complex.deriv_sin_pi_mul_intCast`).
 
-The derivative of the complex cotangent is `-1 / sin z ^ 2` away from its poles
-(`Complex.hasDerivAt_cot`).
+At `0`, the derivative of `cos (t / 2) ^ a * sin (t / 2) ^ b` is `1 / 2` when `b = 1`,
+and zero otherwise (`TauCeti.hasDerivAt_cos_half_pow_mul_sin_half_pow_zero`).
+
+The derivative of cotangent is `-1 / sin z ^ 2` away from its poles
+(`Complex.hasDerivAt_cot`, `Real.hasDerivAt_cot`), so that of `z ↦ cot (π z)` is
+`-π / sin (π z) ^ 2` (`Complex.hasDerivAt_cot_pi_mul`).
 
 For every real exponent `p`, the map `(k, θ) ↦ (1 - k² sin² θ) ^ p` is smooth on the open set
 `{(k, θ) | k ^ 2 < 1}`, where its base is positive, and its partial derivative in `k` there is
@@ -63,11 +68,17 @@ namespace Complex
 
 open scoped Real
 
+/-- `z ↦ sin (π z)` has derivative `π (−1)ⁿ` at an integer `n`. -/
+theorem hasDerivAt_sin_pi_mul_intCast (n : ℤ) :
+    HasDerivAt (fun z : ℂ ↦ sin (π * z)) (π * (-1) ^ n) n :=
+  ((hasDerivAt_id' (n : ℂ)).const_mul (π : ℂ)).csin.congr_deriv <| by
+    rw [mul_comm (π : ℂ) n, cos_int_mul_pi]
+    ring
+
 /-- The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`. -/
 theorem deriv_sin_pi_mul_intCast (n : ℤ) :
-    deriv (fun z : ℂ => sin (π * z)) n = π * (-1) ^ n := by
-  rw [deriv_csin (by fun_prop), deriv_const_mul_id,
-    mul_comm (π : ℂ) (n : ℂ), cos_int_mul_pi, mul_comm]
+    deriv (fun z : ℂ => sin (π * z)) n = π * (-1) ^ n :=
+  (hasDerivAt_sin_pi_mul_intCast n).deriv
 
 /-- The derivative of the complex cotangent at a point where the sine is nonzero. -/
 theorem hasDerivAt_cot {z : ℂ} (hz : sin z ≠ 0) : HasDerivAt cot (-1 / sin z ^ 2) z := by
@@ -77,12 +88,47 @@ theorem hasDerivAt_cot {z : ℂ} (hz : sin z ≠ 0) : HasDerivAt cot (-1 / sin z
   congr 1
   linear_combination -(sin_sq_add_cos_sq z)
 
+/-- Where `sin (π z) ≠ 0`, the function `w ↦ cot (π w)` has derivative `-π / sin (π z) ^ 2` at
+`z`. -/
+theorem hasDerivAt_cot_pi_mul {z : ℂ} (hz : sin (π * z) ≠ 0) :
+    HasDerivAt (fun w ↦ cot (π * w)) (-π / sin (π * z) ^ 2) z :=
+  ((hasDerivAt_cot hz).comp z ((hasDerivAt_id' z).const_mul (π : ℂ))).congr_deriv (by ring)
+
 end Complex
+
+namespace Real
+
+private theorem cot_eq_reflected_tan : cot = fun t ↦ tan (π / 2 - t) :=
+  funext fun t ↦ by rw [tan_pi_div_two_sub, tan_inv_eq_cot]
+
+/-- The derivative of real cotangent where the sine is nonzero. -/
+theorem hasDerivAt_cot {x : ℝ} (hx : sin x ≠ 0) : HasDerivAt cot (-(sin x ^ 2)⁻¹) x := by
+  have hcos : cos (π / 2 - x) ≠ 0 := by rwa [cos_pi_div_two_sub]
+  rw [cot_eq_reflected_tan]
+  simpa only [cos_pi_div_two_sub, one_div] using
+    (hasDerivAt_tan hcos).comp_const_sub (π / 2) x
+
+/-- The derivative function of real cotangent, with value `0` at its poles. -/
+@[simp]
+theorem deriv_cot (x : ℝ) : deriv cot x = -(sin x ^ 2)⁻¹ := by
+  rw [cot_eq_reflected_tan, deriv_comp_const_sub, deriv_tan, cos_pi_div_two_sub, one_div]
+
+end Real
 
 open Real
 open scoped Topology
 
 namespace TauCeti
+
+/-- The derivative at `0` of `cos (t / 2) ^ a * sin (t / 2) ^ b` is `1 / 2` if `b = 1` and `0`
+otherwise. -/
+theorem hasDerivAt_cos_half_pow_mul_sin_half_pow_zero (a b : ℕ) :
+    HasDerivAt (fun t : ℝ ↦ Real.cos (t / 2) ^ a * Real.sin (t / 2) ^ b)
+      (if b = 1 then 1 / 2 else 0) 0 := by
+  have hc := ((hasDerivAt_id' (0 : ℝ)).div_const 2).cos
+  have hs := ((hasDerivAt_id' (0 : ℝ)).div_const 2).sin
+  refine ((hc.pow a).mul (hs.pow b)).congr_deriv ?_
+  rcases b with _ | _ | b <;> simp
 
 /-- For every real exponent `p`, the map `(k, θ) ↦ (1 - k² sin² θ) ^ p` is smooth on
 `{(k, θ) | k ^ 2 < 1}`. -/
@@ -95,6 +141,11 @@ theorem contDiffOn_one_sub_sq_mul_sin_sq_rpow {n : WithTop ℕ∞} (p : ℝ) :
 /-- The derivative of `t ↦ sin (c t)` is `c cos (c t)`. -/
 theorem deriv_sin_mul (c t : ℝ) : deriv (fun s ↦ sin (c * s)) t = c * cos (c * t) := by
   rw [deriv_comp_mul_left (f := sin), Real.deriv_sin, smul_eq_mul]
+
+/-- For `c ≠ 0`, the derivative of `t ↦ sin (c t) / c` is `cos (c t)`. -/
+theorem deriv_sin_mul_div {c : ℝ} (hc : c ≠ 0) (t : ℝ) :
+    deriv (fun s ↦ sin (c * s) / c) t = cos (c * t) := by
+  rw [deriv_div_const, deriv_sin_mul, mul_div_cancel_left₀ _ hc]
 
 /-- The derivative of `t ↦ cos (c t)` is `-c sin (c t)`. -/
 theorem deriv_cos_mul (c t : ℝ) : deriv (fun s ↦ cos (c * s)) t = -(c * sin (c * t)) := by

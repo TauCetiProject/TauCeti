@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.Orthogonal
+public import Mathlib.Algebra.Star.StarRingHom
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
@@ -53,18 +55,39 @@ weights `d` by `d ∘ e`.
 * `Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id`: selecting columns along `e : q → p`
   commutes with quadratic form conjugation:
   `(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`.
+* `Matrix.conjTranspose_submatrix_id_mul_mul`: selecting columns of the left factor along
+  `e : l → n` selects the corresponding rows of `Aᴴ * G * W`:
+  `(A.submatrix id e)ᴴ * G * W = (Aᴴ * G * W).submatrix e id`.
+* `Matrix.submatrix_conjTranspose_mul_self_sub_one`: selecting columns along an embedding
+  commutes with the Gram defect `Fᴴ * F - 1`.
+* `Matrix.conjTranspose_submatrix_mul_submatrix_eq_of_iff`: the Gram matrix of a set of rows
+  depends only on the set, not on its defining predicate.
+* `Matrix.conjTranspose_mul_mul_mul_eq_of_commute`: if `Y` commutes with `J`, then
+  `Yᴴ B Y J = Yᴴ (B J) Y`.
+* `Matrix.conjugate_mul_mul_eq_conjTranspose_mul`: conjugating
+  `T₂ * Q * (A * T₁)` by a square root `L` of `A` commuting with `T₁` and `T₂` gives the Gram
+  product `(R * L * T₂)ᴴ * (R * L * T₁)`, where `Rᴴ * R = Q`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
+* `Matrix.conjTranspose_inv_mul_mul`: for invertible `x` with `star x * A * x = B`,
+  `(x⁻¹ F)ᴴ B = Fᴴ A x`.
+* `Matrix.transposeStarRingEquiv`: transpose as a star ring equivalence to the opposite.
+* `Matrix.isStarOrtho_transpose_transpose_iff`: transposing two matrices preserves and reflects
+  star orthogonality over commutative coefficients.
 * `Matrix.conjTranspose_mul_inv_mul_mul_mul_inv`: for invertible `b` with
   `bᴴ * B * b = Mᴴ * A * M`, `(M * b⁻¹)ᴴ * A * (M * b⁻¹) = B`.
 * `Matrix.IsHermitian.conjTranspose_mul_mul`,
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_one_of_eq_one`, and
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero`: conjugate transpose swaps the outer
   factors of a hermitian pairing `Xᴴ * A * Y`.
+* `Matrix.conjTranspose_mul_mul_mul_conjTranspose_eq_one`: if `J J' = 1` and `L k = 1`, then `kᴴ J`
+  is a left inverse of `J' Lᴴ`.
 * `Matrix.IsHermitian.diagonal_diag`: over a star additive monoid, the diagonal part
   `diagonal A.diag` of a hermitian matrix `A` is hermitian.
+* `Matrix.IsHermitian.conjTranspose_mul_mul_eq_smul_conjTranspose`: if `G₂` is Hermitian,
+  `G₂ * C = Tᴴ * G₁`, and `T * C = c • 1`, then `Cᴴ * G₂ * C = c • G₁ᴴ`.
 -/
 
 public section
@@ -106,6 +129,39 @@ theorem star_fromBlocks {n m α : Type*} [Star α] (A : Matrix n n α) (B : Matr
 theorem star_submatrix {l m α : Type*} [Star α] (M : Matrix m m α) (e : l → m) :
     star (M.submatrix e e) = (star M).submatrix e e :=
   conjTranspose_submatrix M e e
+
+/-- Matrix transpose is a star ring equivalence to the opposite over commutative coefficients. -/
+def transposeStarRingEquiv (n R : Type*) [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R] :
+    Matrix n n R ≃⋆+* (Matrix n n R)ᵐᵒᵖ where
+  __ := transposeRingEquiv n R
+  map_star' x := by
+    -- The inherited function takes the multiplicative opposite of the transpose.
+    change MulOpposite.op (star x)ᵀ = star (MulOpposite.op xᵀ)
+    simp only [← MulOpposite.op_star, star_eq_conjTranspose,
+      conjTranspose_transpose_eq_transpose_conjTranspose]
+
+/-- The star ring equivalence acts by taking the opposite of the transpose. -/
+@[simp]
+theorem transposeStarRingEquiv_apply {n R : Type*} [Fintype n] [AddCommMonoid R] [CommMagma R]
+    [Star R] (p : Matrix n n R) : transposeStarRingEquiv n R p = MulOpposite.op pᵀ :=
+  -- The underlying function is inherited from `Matrix.transposeRingEquiv`.
+  (rfl)
+
+/-- The inverse star ring equivalence transposes the underlying matrix. -/
+@[simp]
+theorem transposeStarRingEquiv_symm_apply {n R : Type*} [Fintype n] [AddCommMonoid R] [CommMagma R]
+    [Star R] (p : (Matrix n n R)ᵐᵒᵖ) : (transposeStarRingEquiv n R).symm p = p.unopᵀ :=
+  -- The inverse function is inherited from `Matrix.transposeRingEquiv`.
+  (rfl)
+
+/-- Transposing both matrices over commutative coefficients preserves and reflects
+star orthogonality. -/
+@[simp]
+theorem isStarOrtho_transpose_transpose_iff {n R : Type*} [Fintype n]
+    [NonUnitalCommSemiring R] [StarRing R] (p q : Matrix n n R) :
+    IsStarOrtho pᵀ qᵀ ↔ IsStarOrtho p q := by
+  simpa only [transposeStarRingEquiv_apply, IsStarOrtho.op_iff] using
+    IsStarOrtho.map_iff (f := transposeStarRingEquiv n R) (EquivLike.injective _) (p := p) (q := q)
 
 variable {l m α : Type*} [CommSemiring α] [StarRing α]
 
@@ -202,6 +258,63 @@ theorem conjTranspose_submatrix_id_mul_mul_submatrix_id {n p q R : Type*} [Finty
   rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
   simp [conjTranspose_submatrix]
 
+/-- Selecting columns of `A` along `e : l → n` before forming `Aᴴ * G * W` selects the
+corresponding rows of `Aᴴ * G * W`:
+`(A.submatrix id e)ᴴ * G * W = (Aᴴ * G * W).submatrix e id`. -/
+theorem conjTranspose_submatrix_id_mul_mul {l m n p q R : Type*} [Fintype m] [Fintype p]
+    [AddCommMonoid R] [Mul R] [Star R] (A : Matrix m n R) (G : Matrix m p R) (W : Matrix p q R)
+    (e : l → n) :
+    (A.submatrix id e)ᴴ * G * W = (Aᴴ * G * W).submatrix e id := by
+  rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
+  simp [conjTranspose_submatrix]
+
+/-- Selecting columns along an embedding `e : q ↪ p` commutes with the Gram defect from the
+identity: `(Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1`. -/
+theorem submatrix_conjTranspose_mul_self_sub_one {n p q R : Type*} [Fintype n] [DecidableEq p]
+    [DecidableEq q] [NonAssocSemiring R] [Sub R] [Star R] (F : Matrix n p R) (e : q ↪ p) :
+    (Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1 := by
+  classical
+  have h := conjTranspose_submatrix_id_mul_mul_submatrix_id F 1 e
+  rw [Matrix.mul_one, Matrix.mul_one] at h
+  simp only [submatrix_sub, Pi.sub_apply]
+  rw [submatrix_one_embedding, h]
+
+/-- The Gram matrix of a set of rows depends only on the set, not on its defining predicate. -/
+theorem conjTranspose_submatrix_mul_submatrix_eq_of_iff {α n p : Type*}
+    [NonUnitalNonAssocSemiring α] [Star α] {q r : n → Prop} [Fintype {i // q i}]
+    [Fintype {i // r i}] (Z : Matrix n p α) (h : ∀ i, q i ↔ r i) :
+    (Z.submatrix (Subtype.val : {i // q i} → n) id)ᴴ * Z.submatrix Subtype.val id =
+      (Z.submatrix (Subtype.val : {i // r i} → n) id)ᴴ * Z.submatrix Subtype.val id := by
+  let e : {i // q i} ≃ {i // r i} := Equiv.subtypeEquivRight h
+  -- Since `Subtype.val ∘ e = Subtype.val`, the rows indexed by `q` are those indexed by `r`
+  -- reindexed along `e`, by definition of `submatrix`.
+  calc _ = (Z.submatrix (Subtype.val : {i // r i} → n) id)ᴴ.submatrix id e *
+        (Z.submatrix (Subtype.val : {i // r i} → n) id).submatrix e id := rfl
+    _ = _ := by rw [submatrix_mul_equiv, submatrix_id_id]
+
+/-- If `Y` commutes with `J`, then `Yᴴ B Y J = Yᴴ (B J) Y`. In particular a similitude `Y` of `B`
+that commutes with `J` is a similitude of `B J` with the same multiplier. -/
+theorem conjTranspose_mul_mul_mul_eq_of_commute {n α : Type*} [Fintype n] [Semiring α]
+    [StarRing α] {Y J : Matrix n n α} (h : Commute Y J) (B : Matrix n n α) :
+    Yᴴ * B * Y * J = Yᴴ * (B * J) * Y := by
+  simp only [Matrix.mul_assoc, h.eq]
+
+/-- For a square root `L * L = A` and a factorisation `Rᴴ * R = Q`, where `R` may be rectangular,
+with `L` invertible, `L` and `T₂` Hermitian and `L` commuting with `T₁` and `T₂`, conjugating
+`T₂ * Q * (A * T₁)` by `L` gives the Gram product `Xᴴ₂ * X₁` with `Xᵢ = R * L * Tᵢ`. -/
+theorem conjugate_mul_mul_eq_conjTranspose_mul {m n α : Type*} [Fintype m] [Fintype n]
+    [DecidableEq n] [CommRing α] [StarRing α] {A Q T₁ T₂ L : Matrix n n α} {R : Matrix m n α}
+    (hLL : L * L = A) (hL : IsUnit L.det) (hRR : Rᴴ * R = Q) (hLh : Lᴴ = L) (hT₂ : T₂ᴴ = T₂)
+    (hLT₁ : Commute L T₁) (hLT₂ : Commute L T₂) :
+    L * (T₂ * Q * (A * T₁)) * L⁻¹ = (R * L * T₂)ᴴ * (R * L * T₁) := by
+  have h₁ : L * T₁ * L⁻¹ = T₁ := by
+    rw [hLT₁.eq, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hL, Matrix.mul_one]
+  -- Expand the Gram product and cancel the final square root against its inverse.
+  rw [conjTranspose_mul, conjTranspose_mul, hT₂, hLh, ← hLL, ← hRR]
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc L T₁, h₁, ← Matrix.mul_assoc L T₂, hLT₂.eq]
+  simp only [Matrix.mul_assoc]
+
 section NonUnitalSemiring
 
 variable {n R : Type*} [Fintype n] [NonUnitalSemiring R] [StarRing R] {A : Matrix n n R}
@@ -230,6 +343,15 @@ theorem conjTranspose_inv_mul_mul_mul_inv_mul {q r : Type*} {B : Matrix n n R} {
     ((x : Matrix n n R)⁻¹ * F)ᴴ * B * ((x : Matrix n n R)⁻¹ * G) = Fᴴ * A * G := by
   rw [← conjTranspose_mul_mul_mul_of_star_mul_mul_eq hx]
   simp only [mul_nonsing_inv_cancel_left _ _ (isUnits_det_units x)]
+
+/-- Pulling a family of vectors back by an invertible frame `x` with `star x * A * x = B` turns its
+pairing with the pulled-back form `B` into its pairing with the original form `A`, followed by `x`:
+`(x⁻¹ F)ᴴ B = Fᴴ A x`. -/
+theorem conjTranspose_inv_mul_mul {q : Type*} {B : Matrix n n R} {x : GL n R}
+    (hx : star (x : Matrix n n R) * A * x = B) (F : Matrix n q R) :
+    ((x : Matrix n n R)⁻¹ * F)ᴴ * B = Fᴴ * A * (x : Matrix n n R) := by
+  rw [← conjTranspose_inv_mul_mul_mul_inv_mul hx F (x : Matrix n n R),
+    nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one]
 
 end CommRing
 
@@ -265,6 +387,14 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero {n m₁ m₂ R : Ty
     {Y : Matrix n m₂ R} (h : Xᴴ * A * Y = 0) : Yᴴ * A * X = 0 := by
   rw [← conjTranspose_zero, ← h, hA.conjTranspose_mul_mul]
 
+/-- If `J J' = 1` and `L k = 1`, then `kᴴ J` is a left inverse of `J' Lᴴ`. -/
+theorem conjTranspose_mul_mul_mul_conjTranspose_eq_one {n m R : Type*} [Fintype n]
+    [DecidableEq n] [DecidableEq m] [Semiring R] [StarRing R] {J J' : Matrix n n R}
+    {k : Matrix n m R} {L : Matrix m n R} (hJJ' : J * J' = 1) (hLk : L * k = 1) :
+    kᴴ * J * (J' * Lᴴ) = 1 := by
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ', Matrix.one_mul, ← conjTranspose_mul, hLk,
+    conjTranspose_one]
+
 /-- The diagonal part `diagonal A.diag` of a hermitian matrix `A` is hermitian. -/
 @[simp]
 theorem IsHermitian.diagonal_diag {n α : Type*} [DecidableEq n] [AddMonoid α] [StarAddMonoid α]
@@ -272,5 +402,18 @@ theorem IsHermitian.diagonal_diag {n α : Type*} [DecidableEq n] [AddMonoid α] 
   isHermitian_diagonal_iff.2 fun i ↦ by
     rw [isSelfAdjoint_iff, diag_apply]
     exact hA.apply i i
+
+/-- **Matrix pullback identity for an adjoint with `T * C = c • 1`.**
+If `G₂` is Hermitian over a commutative star semiring, `G₂ * C = Tᴴ * G₁`, and
+`T * C = c • 1`, then `Cᴴ * G₂ * C = c • G₁ᴴ`. -/
+theorem IsHermitian.conjTranspose_mul_mul_eq_smul_conjTranspose
+    {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R] [StarRing R] [DecidableEq m]
+    {G₁ : Matrix m m R} {G₂ : Matrix n n R} (hG₂ : G₂.IsHermitian)
+    {T : Matrix m n R} {C : Matrix n m R} {c : R}
+    (hGC : G₂ * C = Tᴴ * G₁) (hTC : T * C = c • 1) :
+    Cᴴ * G₂ * C = c • G₁ᴴ := by
+  have hCG : Cᴴ * G₂ = G₁ᴴ * T := by
+    simpa only [conjTranspose_mul, hG₂.eq, conjTranspose_conjTranspose] using congrArg (·ᴴ) hGC
+  rw [hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
 
 end Matrix

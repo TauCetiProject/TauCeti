@@ -224,6 +224,21 @@ theorem floerConformalJetCoeff_comp_transferCoeff {ζ : ℝ × ℝ}
   · linear_combination hdet
   · ring
 
+/-- **Read along a conformal band chart, the coefficient field does not depend on the weight.**
+The weight `ρ` enters the coefficient field on conformal jets only through the factor
+`ρ^(-1/2)` of its zeroth-order part, and the jet coefficient of the transfer only through the
+factor `√ρ` of the value of a jet. So at a point `φ(ζ)` of the chart where two weights are
+positive, the coefficient fields of any Floer data for the two weights, composed with the jet
+coefficients of the transfer for the same weights and the same cutoff, agree. -/
+theorem floerConformalJetCoeff_comp_transferCoeff_eq_of_pos {ρ₁ ρ₂ : ℝ × ℝ → ℝ}
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (β : ℝ × ℝ → ℝ)
+    {ζ : ℝ × ℝ} (h₁ : 0 < ρ₁ (Φ.chart ζ)) (h₂ : 0 < ρ₂ (Φ.chart ζ)) :
+    (ω.floerConformalJetCoeff ρ₁ J Ks Kt u (Φ.chart ζ)).comp (Φ.transferCoeff ρ₁ β ζ) =
+      (ω.floerConformalJetCoeff ρ₂ J Ks Kt u (Φ.chart ζ)).comp (Φ.transferCoeff ρ₂ β ζ) := by
+  rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def]
+  refine Φ.firstOrderJetCoeff_smul_comp_transferCoeff_of_mul_sqrt_eq _ _ ?_
+  rw [inv_mul_cancel₀ (Real.sqrt_pos.2 h₁).ne', inv_mul_cancel₀ (Real.sqrt_pos.2 h₂).ne']
+
 variable {c : ℝ}
 
 variable
@@ -240,7 +255,7 @@ variable
       (fun ζ ↦ (J (Φ.chart ζ) (u (Φ.chart ζ))).toLinearMap.toContinuousLinearMap)
       StripSobolev.stripMeasure)
     {B : ℝ} (hJB : ∀ ζ, ‖(J (Φ.chart ζ) (u (Φ.chart ζ))).toLinearMap.toContinuousLinearMap‖ ≤ B)
-    (hKs : ∀ z, ContDiff ℝ 2 (Ks z)) (hKt : ∀ z, ContDiff ℝ 2 (Kt z))
+    (hKs : ∀ ζ, ContDiff ℝ 2 (Ks (Φ.chart ζ))) (hKt : ∀ ζ, ContDiff ℝ 2 (Kt (Φ.chart ζ)))
     (hu : ∀ ζ, DifferentiableAt ℝ u (Φ.chart ζ))
     (hF : ∀ ζ, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
       (Φ.chart ζ) = 0)
@@ -331,8 +346,9 @@ include hψ hU hN hρ hφ hend hc hrc hM hJm hJB hKs hKt hu hF in
 the data read on the cylinder is.** Let `Φ` be a conformal band chart of `U` satisfying the
 hypotheses of `TauCeti.ConformalBandChart.h1Equiv` for the weight `ρ`, so that `U` is a plane with
 one puncture read through the cylinder coordinates of the puncture. Let `u` solve the Floer
-equation at every point of the chart, for structures `J` bounded along `u` and `C²` Hamiltonians,
-with an essentially bounded coefficient field on conformal jets. Then the realization
+equation at every point of the chart, for structures `J` bounded along `u` and Hamiltonians `C²` in
+the target point at every point of the chart, with an essentially bounded coefficient field on
+conformal jets. Then the realization
 `D_u : W^{1,2}_0(U, V) → L²(U, V)` is Fredholm exactly when the realization
 `W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` of the linearized operator along `u ∘ φ` of the data read
 through the chart, the structures `J(φ(·), ·)` and the pulled-back perturbation `φ^*K`, is. -/

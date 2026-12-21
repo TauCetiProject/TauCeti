@@ -109,9 +109,9 @@ private theorem resolutionPullback_d (n : ℕ)
 identified through `TopRep.res` on the subgroup inclusion. -/
 private theorem resolutionMap_subgroupSubtype_succ_apply (n : ℕ) (F : (resolutionX X (n + 1)).V)
     (u : U) :
-    (resolutionMap (ContinuousMonoidHom.subgroupSubtype U)
+    (resolutionResMap (ContinuousMonoidHom.subgroupSubtype U)
       (𝟙 (TopRep.res (U.subtype : U →* G) X)) (n + 1)).hom F u =
-      (resolutionMap (ContinuousMonoidHom.subgroupSubtype U)
+      (resolutionResMap (ContinuousMonoidHom.subgroupSubtype U)
         (𝟙 (TopRep.res (U.subtype : U →* G) X)) n).hom (F u) :=
   resolutionMap_succ_apply _ _ n F u
 
@@ -159,7 +159,7 @@ private theorem resolutionHomotopy_succ_step (n : ℕ) (F : (resolutionX X (n + 
         (F x - F (w x)) := by
   rw [hom_d_succ_apply_apply, resolutionHomotopy_succ_apply,
     resolutionHomotopy_succ_apply, hom_d_succ_apply_apply,
-    ContinuousMap.sub_apply, hom_d_succ_apply_apply, map_sub, map_sub]
+    sub_apply, hom_d_succ_apply_apply, map_sub, map_sub]
   abel
 
 /-- Pointwise expansion of the degree-zero homotopy step. -/
@@ -167,13 +167,13 @@ private theorem resolutionHomotopy_zero_step (F : (resolutionX X (0 + 1)).V) :
     (d X 0).hom (resolutionHomotopy X w 0 F) +
         resolutionHomotopy X w (0 + 1) ((d X (0 + 1)).hom F) =
       F - resolutionPullback X w (0 + 1)
-        ((resolutionMap (ContinuousMonoidHom.subgroupSubtype U)
+        ((resolutionResMap (ContinuousMonoidHom.subgroupSubtype U)
           (𝟙 (TopRep.res (U.subtype : U →* G) X)) (0 + 1)).hom F) := by
   refine ContinuousMap.ext fun x ↦ ?_
   rw [resolutionHomotopy_zero, zero_apply, map_zero, zero_add,
     resolutionHomotopy_succ_apply, hom_d_succ_apply_apply,
     resolutionHomotopy_zero, zero_apply, sub_zero,
-    ContinuousMap.sub_apply, ContinuousMap.sub_apply, resolutionPullback_succ_apply,
+    sub_apply, sub_apply, resolutionPullback_succ_apply,
     resolutionMap_subgroupSubtype_succ_apply, resolutionPullback_zero_apply]
   simp [d_zero]
   rfl
@@ -182,14 +182,14 @@ private theorem resolutionHomotopy_zero_step (F : (resolutionX X (0 + 1)).V) :
 private theorem d_resolutionHomotopy_add (n : ℕ) (F : (resolutionX X (n + 1)).V) :
     (d X n).hom (resolutionHomotopy X w n F) +
         resolutionHomotopy X w (n + 1) ((d X (n + 1)).hom F) =
-      F - resolutionPullback X w (n + 1) ((resolutionMap (ContinuousMonoidHom.subgroupSubtype U)
+      F - resolutionPullback X w (n + 1) ((resolutionResMap (ContinuousMonoidHom.subgroupSubtype U)
         (𝟙 (TopRep.res (U.subtype : U →* G) X)) (n + 1)).hom F) := by
   induction n with
   | zero =>
     exact resolutionHomotopy_zero_step X w F
   | succ n ih =>
     refine ContinuousMap.ext fun x ↦ ?_
-    rw [ContinuousMap.add_apply, ContinuousMap.sub_apply,
+    rw [add_apply, sub_apply,
       resolutionPullback_succ_apply, resolutionMap_subgroupSubtype_succ_apply]
     rw [resolutionHomotopy_succ_step]
     rw [ih]
@@ -242,7 +242,7 @@ private theorem exists_d_eq_of_resolutionMap_subgroupSubtype_eq_d (n : ℕ)
     (hdF : (d X (n + 2)).hom F = 0)
     {v : (resolutionX (TopRep.res (U.subtype : U →* G) X) (n + 1)).V}
     (hvinv : v ∈ (resolutionX (TopRep.res (U.subtype : U →* G) X) (n + 1)).ρ.invariants)
-    (hrF : (resolutionMap (ContinuousMonoidHom.subgroupSubtype U)
+    (hrF : (resolutionResMap (ContinuousMonoidHom.subgroupSubtype U)
       (𝟙 (TopRep.res (U.subtype : U →* G) X)) (n + 2)).hom F =
       (d (TopRep.res (U.subtype : U →* G) X) (n + 1)).hom v) :
     ∃ W : (resolutionX X (n + 1)).V,
@@ -290,12 +290,12 @@ theorem index_nsmul_eq_zero_of_res_eq_zero (hU : IsOpen (U : Set G)) [U.FiniteIn
   obtain ⟨w, -, hwc, -, -, hw, -⟩ := U.exists_continuous_rightCosetFactorization_of_isOpen hU
   set K := homogeneousCochains X
   set KU := homogeneousCochains (TopRep.res (U.subtype : U →* G) X)
-  set φ := cochainsMap (ContinuousMonoidHom.subgroupSubtype U)
+  set φ := cochainsResMap (ContinuousMonoidHom.subgroupSubtype U)
     (𝟙 (TopRep.res (U.subtype : U →* G) X))
   obtain ⟨z, rfl⟩ := K.homologyπ_surjective (n + 1) x
   -- the restricted cocycle is the coboundary `d v` of a homogeneous cochain `v` of `U`
   have hz : KU.homologyπ (n + 1) (HomologicalComplex.cyclesMap φ (n + 1) z) = 0 := by
-    have h := ConcreteCategory.congr_hom (π_map (ContinuousMonoidHom.subgroupSubtype U)
+    have h := ConcreteCategory.congr_hom (π_resMap (ContinuousMonoidHom.subgroupSubtype U)
       (𝟙 (TopRep.res (U.subtype : U →* G) X)) (n + 1)) z
     simp only [ConcreteCategory.comp_apply] at h
     rw [res_def] at hx
@@ -306,7 +306,7 @@ theorem index_nsmul_eq_zero_of_res_eq_zero (hU : IsOpen (U : Set G)) [U.FiniteIn
     have h := ConcreteCategory.congr_hom (K.iCycles_d (n + 1) (n + 2)) z
     simp only [ConcreteCategory.comp_apply] at h
     exact (homogeneousCochains.d_apply X (n + 1) F).symm.trans (congrArg Subtype.val h)
-  have hrF : (resolutionMap (ContinuousMonoidHom.subgroupSubtype U)
+  have hrF : (resolutionResMap (ContinuousMonoidHom.subgroupSubtype U)
       (𝟙 (TopRep.res (U.subtype : U →* G) X)) (n + 2)).hom F.val =
       (d (TopRep.res (U.subtype : U →* G) X) (n + 1)).hom v.val := by
     have h₁ := ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i φ (n + 1)) z

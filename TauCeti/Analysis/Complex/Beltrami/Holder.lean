@@ -95,7 +95,7 @@ theorem exists_conjWirtingerDeriv_eq_mul_wirtingerDeriv (hα : 0 < α) (hα1 : �
     funext w
     simp only [he, cauchyTransform_apply]
   have hμz (z : ℂ) : e.symm μ z = μ z := by rw [CkHolderSpace.coe_equivHolderSpace_symm]
-  have hμnn : ‖e.symm μ‖₊ = ‖μ‖₊ := Subtype.ext hμn
+  have hμnn : ‖e.symm μ‖₊ = ‖μ‖₊ := NNReal.eq hμn
   refine ⟨e h, mem_supportedHolderSubmodule_iff.mpr fun z hz ↦ by
       rw [he]
       exact mem_supportedCkHolderSubmodule_iff.mp hh z hz,

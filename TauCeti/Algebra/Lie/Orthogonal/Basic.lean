@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 
 /-!
 # Basic facts about the orthogonal Lie algebras
@@ -39,6 +40,8 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
   `so m R` for any matrix `M : Matrix m n R`, in particular conjugation by orthogonal matrices.
 * `LieAlgebra.Orthogonal.conjTranspose_mem_so`: the orthogonal Lie algebra is closed under
   conjugate transpose over a star additive monoid.
+* `LieAlgebra.Orthogonal.apply_swap_of_mem_so`: the entries of an element of `so n R` satisfy
+  `X j i = -X i j`.
 * `LieAlgebra.Orthogonal.indefiniteDiagonal_of_isEmpty`: with no negative coordinates the Gram
   matrix of the indefinite form is the identity matrix.
 * `LieAlgebra.Orthogonal.indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one`,
@@ -69,6 +72,7 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
 * `LieAlgebra.Orthogonal.isSymm_JD`, `LieAlgebra.Orthogonal.isHermitian_JD`,
   `LieAlgebra.Orthogonal.JD_mul_JD` and `LieAlgebra.Orthogonal.isUnit_JD`: the split even
   orthogonal Gram matrix is symmetric, Hermitian, squares to one, and is invertible.
+* `LieAlgebra.Orthogonal.JD_map`: a ring homomorphism applied entrywise keeps it.
 * `LieAlgebra.Orthogonal.toBilin'_JD_comp_sumMap`: the split even orthogonal form is unchanged by
   renaming its hyperbolic pairs along an equivalence.
 * `LieAlgebra.Orthogonal.isSymm_JB` and `LieAlgebra.Orthogonal.isUnit_JB_iff`: the split odd
@@ -100,9 +104,8 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 /-- Congruence `A ↦ M A Mᵀ` maps the orthogonal Lie algebra `so n R` into `so m R` for every
 matrix `M : Matrix m n R`; for an orthogonal square matrix `M` this is conjugation by `M`. -/
 theorem mul_mul_transpose_mem_so {m : Type*} [Fintype m] [DecidableEq m] (M : Matrix m n R)
-    {A : Matrix n n R} (hA : A ∈ so n R) : M * A * Mᵀ ∈ so m R := by
-  rw [mem_so] at hA ⊢
-  simp [Matrix.transpose_mul, hA, Matrix.mul_assoc]
+    {A : Matrix n n R} (hA : A ∈ so n R) : M * A * Mᵀ ∈ so m R :=
+  (mem_so _ _ _).mpr (transpose_mul_mul_transpose_eq_neg M ((mem_so _ _ A).mp hA))
 
 /-- **Conjugate transpose preserves the orthogonal Lie algebra** of skew-symmetric matrices, over
 any commutative ring with a compatible additive star operation. -/
@@ -110,6 +113,11 @@ theorem conjTranspose_mem_so [StarAddMonoid R] {X : Matrix n n R} (hX : X ∈ so
     Xᴴ ∈ so n R := by
   rw [mem_so] at hX ⊢
   rw [← conjTranspose_transpose_eq_transpose_conjTranspose, hX, conjTranspose_neg]
+
+/-- The entries of an element of the orthogonal Lie algebra `so n R` are skew under swapping the
+indices. -/
+theorem apply_swap_of_mem_so {X : Matrix n n R} (hX : X ∈ so n R) (i j : n) : X j i = -X i j := by
+  rw [← transpose_apply X i j, (mem_so n R X).1 hX, Matrix.neg_apply]
 
 end so
 
@@ -126,6 +134,15 @@ theorem indefiniteDiagonal_of_isEmpty [IsEmpty q] : indefiniteDiagonal p q R = 1
   ext (i | i)
   · rfl
   · exact isEmptyElim i
+
+/-- With no positive coordinates, the Gram matrix of the indefinite form is minus the identity. -/
+theorem indefiniteDiagonal_eq_neg_one_of_isEmpty [IsEmpty p] :
+    indefiniteDiagonal p q R = -1 := by
+  rw [indefiniteDiagonal, ← diagonal_one, diagonal_neg]
+  congr 1
+  ext (i | i)
+  · exact isEmptyElim i
+  · rfl
 
 /-- Each diagonal entry of the Gram matrix of the indefinite form is `1` or `-1`. -/
 theorem indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one (i : p ⊕ q) :
@@ -292,6 +309,11 @@ theorem JD_mul_JD [Fintype ι] : JD ι R * JD ι R = 1 := by
 @[simp]
 theorem isUnit_JD [Fintype ι] : IsUnit (JD ι R) :=
   IsUnit.of_mul_eq_one_right _ JD_mul_JD
+
+/-- A ring homomorphism maps the hyperbolic Gram matrix `(0 1; 1 0)` to the same matrix. -/
+@[simp]
+theorem JD_map {S : Type*} [CommRing S] (f : R →+* S) : (JD ι R).map f = JD ι S := by
+  simp [JD, fromBlocks_map]
 
 /-- The split even orthogonal form does not depend on the names of the hyperbolic pairs:
 renaming both isotropic blocks along an equivalence preserves its values. -/

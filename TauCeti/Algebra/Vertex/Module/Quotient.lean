@@ -16,12 +16,16 @@ import TauCeti.Algebra.BigOperators.Finprod
 A subspace stable under every state mode gives a weak module on its canonical linear
 quotient. Finite support, proved from field truncation, transports the full Jacobi identity
 along the quotient projection. The projection is a module morphism, and every morphism
-vanishing on the subspace factors uniquely through it.
+vanishing on the subspace factors uniquely through it. Morphism kernels are stable.
+A morphism vanishes on any initial subspace exactly when it factors uniquely through the
+quotient by that subspace's generated all-mode stable closure. Stable quotients commute
+with pullback along vertex-algebra morphisms.
 
 The quotient and projection follow Popov and Rastelli's Lean_VOA
 `VOA/Modules/ZhuVermaAnArchVModQuot.lean`, together with the stable weak-submodule
 theory in `VOA/Modules/WeakModule.lean`, at revision
-faedf8eb9e3fe275d3ac09e645aac694e496e965.
+faedf8eb9e3fe275d3ac09e645aac694e496e965. The kernel-stability argument follows the
+mode-stable kernel construction used in `AdmissibleGradedComplement` in the same source.
 
 -/
 
@@ -115,6 +119,13 @@ variable {B : A.WeakModule M} {C : A.WeakModule N}
 
 namespace Hom
 
+/-- The kernel of a weak-module morphism is stable under every state mode. -/
+theorem isStable_ker (f : Hom B C) : B.IsStable (LinearMap.ker f.toLinearMap) := by
+  rw [B.isStable_iff]
+  intro a n x hx
+  rw [LinearMap.mem_ker, Hom.coe_toLinearMap] at hx ⊢
+  rw [f.map_ncoeff_field_apply, hx, map_zero]
+
 /-- A module morphism vanishing on the stable subspace descends to the quotient. -/
 def quotientLift (f : Hom B C) (p : Submodule R M) (hB : B.IsStable p)
     (hf : p ≤ LinearMap.ker f.toLinearMap) : Hom (B.quotient p hB) C where
@@ -186,6 +197,31 @@ theorem le_ker_iff_existsUnique_comp_quotientProjection_eq (f : Hom B C)
       simpa only [Hom.comp_apply, quotientProjection_apply, hzero, map_zero] using hx'.symm
     simpa only [LinearMap.mem_ker, Hom.coe_toLinearMap] using hf
 
+/-- Vanishing on the initial subspace is equivalent to unique factorization through the
+quotient by its generated all-mode stable subspace. -/
+theorem le_ker_iff_existsUnique_comp_stableClosure_quotientProjection_eq (f : Hom B C)
+    (p : Submodule R M) :
+    p ≤ LinearMap.ker f.toLinearMap ↔
+      ∃! g : Hom (B.quotient (B.stableClosure p) (B.isStable_stableClosure p)) C,
+        g.comp (B.quotientProjection (B.stableClosure p) (B.isStable_stableClosure p)) = f := by
+  rw [← B.stableClosure_le p _ f.isStable_ker]
+  exact f.le_ker_iff_existsUnique_comp_quotientProjection_eq _ (B.isStable_stableClosure p)
+
 end Hom
+
+section Pullback
+
+variable {W : Type*} [AddCommGroup W] [Module R W] {C : FormalVertexAxioms R W}
+
+/-- Stable quotients commute with pulling back all state fields. -/
+theorem pullback_quotient (B : C.WeakModule M) (f : A.Hom C)
+    (p : Submodule R M) (hB : B.IsStable p) :
+    (B.quotient p hB).pullback f = (B.pullback f).quotient p (B.isStable_pullback f p hB) := by
+  refine WeakModule.ext_ncoeff fun a n x ↦ ?_
+  obtain ⟨y, rfl⟩ := p.mkQ_surjective x
+  simp only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap,
+    quotient_field_apply]
+
+end Pullback
 
 end TauCeti.FormalVertexAxioms.WeakModule
