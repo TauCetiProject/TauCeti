@@ -116,7 +116,8 @@ labels of its orbit torus in a transcritical resonance, which
   homotopy of maps, the fixed point keeps the signs of `det (1 - P)` and `det (1 + P)`.
 * `TauCeti.eventually_det_one_add_fderiv_iterate_pos`,
   `TauCeti.eventually_det_one_add_fderiv_pos`: near a resonant fixed point of a smooth family of
-  plane maps, the `m`-th iterates and the maps have `det (1 + D) > 0`.
+  plane maps, the `m`-th iterates have `det (1 + D) > 0`, and so do the maps when the return map
+  does not have the eigenvalue `-1`.
 
 ## References
 
