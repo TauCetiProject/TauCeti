@@ -114,43 +114,6 @@ private theorem bijective_dgMorseMaxComponent_hopfSphere2_of_eq (hgv : g = spher
   exact bijective_dgMorseMaxComponent_hopfSphere2 hp
     (q := ⟨-v, mem_criticalPoints_sphereHeight_iff.2 (Or.inr rfl)⟩) rfl
 
-include hxmax in
-/-- **The generator of degree `-3`** for any function `g` equal to a height function on `S²`, with
-coefficients in the DG local system of the Hopf fibration: some class of degree `-3` has as
-component at the maximum the class of `x₀ · x`, the attaching cycle `x` of the top cell of `S²`
-acting on a point `x₀` of the fibre, which generates `H₁(F')`. -/
-private theorem exists_coe_dgMorseMaxComponent_eq_hopfSphere2_of_eq (hgv : g = sphereHeight v)
-    (x₀ : MooreReplacement.Fiber hopfSphere2 (spherePolePoint h)) :
-    ∃ α : (hX.dgMorseComplex hg hdense hθ hc S 𝓕).homology (-3),
-      (hX.dgMorseMaxComponent hg hdense hθ hc S 𝓕 hxmax (-3) α :
-          (DGRightModuleCat.isDGRightModule 𝓕).Cohomology) =
-        Submodule.Quotient.mk ⟨op (sphereAttachingChain h k) •
-            cubicalChainModuleLof (MooreReplacement.Fiber hopfSphere2 (spherePolePoint h))
-              (MooreLoopSpace Sphere2 (spherePolePoint h)) k 0
-              (NormalizedCubicalChain.ofCube _ k (SingularCube.point x₀)),
-          (DGRightModuleCat.isDGRightModule 𝓕).mem_cycles.2
-            ((DGRightModuleCat.isDGRightModule 𝓕).map_op_smul_eq_zero_of_map_eq_zero
-              (cubicalChainDifferential_sphereAttachingChain h k)
-              (cubicalChainModuleDifferential_lof_zero _))⟩ := by
-  subst hgv
-  have hp : (xmax : Sphere2) = v := congrArg Subtype.val
-    (eq_of_manifoldMorseIndex_sphereHeight_eq (p := ⟨v, mem_criticalPoints_sphereHeight_iff.2
-      (Or.inl rfl)⟩) rfl two_ne_zero (hxmax.trans finrank_euclideanSpace_fin))
-  set q : criticalPoints (𝓡 2) (sphereHeight v) :=
-    ⟨-v, mem_criticalPoints_sphereHeight_iff.2 (Or.inr rfl)⟩
-  obtain ⟨u, huT, hDu, hup⟩ := exists_twistedDifferential_eq_zero_and_apply_eq_hopfSphere2
-    (hX := hX) (hdense := hdense) (hθ := hθ) (S := S) hp (q := q) rfl x₀
-  -- The vector `u`, as a cycle of degree `-3` of the DG Morse complex.
-  set U := (twistedCochainComplexXEquiv (TwistingCocycle.mem_graded _)
-    (TwistingCocycle.twisting _) (DGRightModuleCat.isDGRightModule 𝓕) (-3)).symm ⟨u, huT⟩
-  have hUe : (twistedCochainComplexXEquiv (TwistingCocycle.mem_graded _)
-      (TwistingCocycle.twisting _) (DGRightModuleCat.isDGRightModule 𝓕) (-3) U :
-      criticalPoints (𝓡 2) (sphereHeight v) → 𝓕) = u := by
-    rw [LinearEquiv.apply_symm_apply]
-  have hdU : ((hX.dgMorseComplex hg hdense hθ hc S 𝓕).d (-3) (-3 + 1)).hom U = 0 :=
-    (twistedCochainComplex_d_eq_zero_iff _ _ _ rfl U).2 (by rw [hUe, hDu])
-  exact ⟨_, coe_dgMorseMaxComponent_homologyπ_hopfSphere2 hp x₀ U hdU (by rw [hUe, hup])⟩
-
 end HeightFunction
 
 /-! ### The shriek map of a point -/
@@ -289,11 +252,21 @@ theorem exists_coe_dgMorseMaxComponent_eq_and_shiftMap_dgMorseComplexUmkehrHom_n
               (cubicalChainDifferential_sphereAttachingChain h k)
               (cubicalChainModuleDifferential_lof_zero _))⟩ ∧
       𝔦 α ≠ 0 := by
-  obtain ⟨α, hα⟩ := exists_coe_dgMorseMaxComponent_eq_hopfSphere2_of_eq
+  -- The class of `e₀ · x` has degree `-1`, so it is hit by the component at the maximum.
+  have hmem := op_smul_mem_of_mem_graded (sphereAttachingChain_mem h k)
+    (cubicalChainModuleLof_mem (G := MooreLoopSpace Sphere2 (spherePolePoint h))
+      (NormalizedCubicalChain.ofCube _ k (SingularCube.point e₀)))
+  obtain ⟨α, hα⟩ := (bijective_dgMorseMaxComponent_hopfSphere2_of_eq
     (hX := hX₁.neg (isMorse_sphereHeight w)) (hg := (isMorse_sphereHeight w).neg) (hdense := 𝔡)
     (hθ := 𝔱) (hc := neg_apply_ne_of_forall_criticalPoints_ne hc₁)
     (S := hX₁.negMorseTwistingChainSystem (isMorse_sphereHeight w) hc₁ S₁) (k := k) hzmax
-    (sphereHeight_neg w).symm e₀
+    (sphereHeight_neg w).symm).2
+    ⟨_, (DGRightModuleCat.isDGRightModule 𝓕).quotientMk_mem_cohomologyGrading
+      (z := ⟨_, (DGRightModuleCat.isDGRightModule 𝓕).mem_cycles.2
+        ((DGRightModuleCat.isDGRightModule 𝓕).map_op_smul_eq_zero_of_map_eq_zero
+          (cubicalChainDifferential_sphereAttachingChain h k)
+          (cubicalChainModuleDifferential_lof_zero _))⟩) (by simpa using hmem)⟩
+  replace hα := congrArg Subtype.val hα
   refine ⟨α, hα, fun h0 ↦ ?_⟩
   rw [hφs.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_hopfSphere2 h₀ h₁ hf₀ hc₀ hc₁ hdense₀
     hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax hzmax hall hT hμ hφ α] at h0

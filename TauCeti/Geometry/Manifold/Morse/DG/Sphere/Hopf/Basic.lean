@@ -62,12 +62,14 @@ the class of the coefficient of `p`. In degree `-3` it is an isomorphism onto `H
 only critical point of index `2`, every nonzero class of degree `-3` is therefore detected on the
 top column `E^∞_{2,*}` of the index spectral sequence
 (`TauCeti.IsAdaptedPseudoGradient.indexToTopColumnEInfty_ne_zero_hopfSphere2`). This is the DG Morse
-form of the statement that `[S³]` lives over `[S²]` with `j_![S³] = [S¹]`, whose topological form
-is `TauCeti.IsFundamentalClass.livesOverFundamentalClass_hopfHom`. For a Morse–Smale map whose
+form of the statement that `[S³]` lives over `[S²]`, whose topological form is
+`TauCeti.IsFundamentalClass.livesOverFundamentalClass_hopfHom`. For a Morse–Smale map whose
 source function `-f₀` has a single critical point and a continuation chain system representing
-fundamental classes, the component at the maximum detects the shriek map of the inclusion of a
-point, which therefore kills no nonzero class of degree `-3`; this is drawn in
-`TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Umkehr`.
+fundamental classes, the component at the maximum detects the shriek map `i_!` of the inclusion of
+a point, which therefore kills no nonzero class of degree `-3`; this is drawn in
+`TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Umkehr`. The component at the maximum of the
+generator is the class `[S¹]` of the fibre, but the value `i_![S³] = [S¹]` is not computed: `i_!`
+is that component multiplied by an entry of the continuation cocycle between the minima.
 
 A twisted complex in which the loops act trivially would instead have the homology
 `H_*(S²) ⊗ H_*(S¹)` of the trivial fibration, with `k` in degrees `-1` and `-2` as well; here these
