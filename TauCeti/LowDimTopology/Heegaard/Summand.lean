@@ -351,7 +351,7 @@ variable (R : Type*) [Semiring R]
 
 /-- The summand of the chain group on generators spanned by the generators of the `ε`-class `c`:
 the chains supported on `c`. -/
-@[expose] def epsilonSummand (c : H.EpsilonClass) : Submodule R (H.Generator →₀ R) :=
+def epsilonSummand (c : H.EpsilonClass) : Submodule R (H.Generator →₀ R) :=
   Finsupp.supported R R {x | H.epsilonClass x = c}
 
 variable {H R}

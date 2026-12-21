@@ -197,15 +197,26 @@ section Homology
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [DecidableEq H.EpsilonClass]
   (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
 
-/-- The projection `Finsupp.restrictDom` onto the chains supported on `c`, which retracts their
-inclusion (`Finsupp.restrictDom_comp_subtype`), is a chain map. -/
-private theorem restrictDom_comp_hatDifferential (c : H.EpsilonClass) :
-    Finsupp.restrictDom (ZMod 2) (ZMod 2) {x | H.epsilonClass x = c} ∘ₗ H.hatDifferential χ =
-      H.hatSummandDifferential χ c ∘ₗ
-        Finsupp.restrictDom (ZMod 2) (ZMod 2) {x | H.epsilonClass x = c} :=
-  LinearMap.ext fun v => Subtype.ext <| (epsilonProjection_apply c _).symm.trans <|
-    (LinearMap.congr_fun (epsilonProjection_comp_hatDifferential (χ := χ) c) v).trans
-      (congrArg (H.hatDifferential χ) (epsilonProjection_apply c v))
+variable (H) in
+/-- The projection onto the chains supported on `c`, as a map to them: the projection
+`TauCeti.HeegaardRegionSystem.epsilonProjection` with its codomain restricted. -/
+private noncomputable def summandRetraction (c : H.EpsilonClass) :
+    (H.Generator →₀ ZMod 2) →ₗ[ZMod 2] H.epsilonSummand (ZMod 2) c :=
+  (H.epsilonProjection (ZMod 2) (ZMod 2) c).codRestrict _
+    (H.epsilonProjection_mem_epsilonSummand (ZMod 2) c)
+
+omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
+/-- The projection onto the chains supported on `c` retracts their inclusion. -/
+private theorem summandRetraction_comp_subtype (c : H.EpsilonClass) :
+    H.summandRetraction c ∘ₗ (H.epsilonSummand (ZMod 2) c).subtype = LinearMap.id :=
+  LinearMap.ext fun v => Subtype.ext (epsilonProjection_eq_self_iff_mem.mpr v.property)
+
+/-- The projection onto the chains supported on `c` is a chain map. -/
+private theorem summandRetraction_comp_hatDifferential (c : H.EpsilonClass) :
+    H.summandRetraction c ∘ₗ H.hatDifferential χ =
+      H.hatSummandDifferential χ c ∘ₗ H.summandRetraction c :=
+  LinearMap.ext fun v => Subtype.ext
+    (LinearMap.congr_fun (epsilonProjection_comp_hatDifferential (χ := χ) c) v)
 
 omit [DecidableEq H.EpsilonClass] in
 variable (H χ) in
@@ -237,40 +248,41 @@ theorem hatSummandHomologyMap_injective (c : H.EpsilonClass) :
     Function.Injective (H.hatSummandHomologyMap χ hd c) := by
   classical
   exact LinearMap.homologyMap_injective_of_comp_eq_id
-    (restrictDom_comp_hatDifferential (χ := χ) c) (Finsupp.restrictDom_comp_subtype _)
+    (summandRetraction_comp_hatDifferential (χ := χ) c) (summandRetraction_comp_subtype c)
 
 /-- **The image of the map induced by the inclusion of the chains supported on `c` is the summand
 `\widetilde{HF}(H, c)`** of the hat homology. -/
 theorem range_hatSummandHomologyMap (c : H.EpsilonClass) :
     LinearMap.range (H.hatSummandHomologyMap χ hd c) = H.hatHomologySummand hd c := by
-  rw [hatSummandHomologyMap, LinearMap.range_homologyMap_eq_range_homologyMap_comp
-    (restrictDom_comp_hatDifferential (χ := χ) c) (Finsupp.restrictDom_comp_subtype _),
-    hatHomologySummand_def]
+  rw [hatSummandHomologyMap, LinearMap.range_homologyMap_eq_range_homologyMap_comp _ hd
+    (subtype_comp_hatSummandDifferential c) (summandRetraction_comp_hatDifferential (χ := χ) c)
+    (summandRetraction_comp_subtype c), hatHomologySummand_def]
   -- The inclusion after the retraction is the projection onto the chains supported on `c`.
   congr 1
   refine LinearMap.ext fun a => ?_
   obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ a
   rw [hatHomologyProjection_mk, LinearMap.homologyMap_mk]
-  exact congrArg _ (Subtype.ext (epsilonProjection_apply c (z : H.Generator →₀ ZMod 2)).symm)
+  rfl
 
 /-- **The homology of the summand complex of `c` is the summand `\widetilde{HF}(H, c)`** of the
 hat homology, by the map induced by the inclusion of the chains supported on `c`
 (`TauCeti.HeegaardRegionSystem.coe_hatSummandHomologyEquiv_apply`): this is
-`LinearMap.homologyEquivRange` for the retraction `Finsupp.restrictDom` onto these chains. -/
+`LinearMap.homologyEquivRange` for the projection onto these chains, which retracts the
+inclusion. -/
 noncomputable def hatSummandHomologyEquiv (c : H.EpsilonClass) :
     H.hatSummandHomology χ hd c ≃ₗ[ZMod 2] H.hatHomologySummand hd c :=
-  (LinearMap.homologyEquivRange (hi := subtype_comp_hatSummandDifferential c)
-    (restrictDom_comp_hatDifferential (χ := χ) c) (Finsupp.restrictDom_comp_subtype _)).trans
-    (LinearEquiv.ofEq _ _ ((LinearMap.range_homologyMap_eq_range_homologyMap_comp
-      (restrictDom_comp_hatDifferential (χ := χ) c) (Finsupp.restrictDom_comp_subtype _)).symm.trans
-        (H.range_hatSummandHomologyMap hd c)))
+  (LinearMap.homologyEquivRange _ hd (subtype_comp_hatSummandDifferential c)
+    (summandRetraction_comp_hatDifferential (χ := χ) c) (summandRetraction_comp_subtype c)).trans
+    (LinearEquiv.ofEq _ _ ((LinearMap.range_homologyMap_eq_range_homologyMap_comp _ hd
+      (subtype_comp_hatSummandDifferential c) (summandRetraction_comp_hatDifferential (χ := χ) c)
+      (summandRetraction_comp_subtype c)).symm.trans (H.range_hatSummandHomologyMap hd c)))
 
 /-- The identification of the homology of the summand complex of `c` with `\widetilde{HF}(H, c)`
 is the map induced by the inclusion of the chains supported on `c`. -/
 @[simp]
 theorem coe_hatSummandHomologyEquiv_apply (c : H.EpsilonClass) (a : H.hatSummandHomology χ hd c) :
     (H.hatSummandHomologyEquiv hd c a : H.hatHomology χ hd) = H.hatSummandHomologyMap χ hd c a :=
-  LinearMap.coe_homologyEquivRange_apply _ _ a
+  LinearMap.coe_homologyEquivRange_apply _ _ _ _ _ a
 
 /-- **The stable class of the stable object of an `ε`-class** is the stable class of the summand
 `\widetilde{HF}(H, c)` of the hat homology with the number of basepoints. -/
