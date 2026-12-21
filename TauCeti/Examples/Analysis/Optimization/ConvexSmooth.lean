@@ -17,9 +17,10 @@ import TauCeti.Analysis.SpecialFunctions.Sigmoid
 
 The sine and the logistic loss have the smoothness constants `1` and `1 / 4`. For
 `K / 2 * ‖x‖ ^ 2 + c` with `0 ≤ K`, which is convex and `K`-smooth, the gradient inequalities for
-convex smooth functions are equalities. For `-‖x‖ ^ 2 / 2 + c`, which is `1`-smooth and not convex,
-cocoercivity fails at every pair of distinct points. The strongly convex inequality for a quadratic
-form with moduli `μ` and `K` is an equality along eigenvectors with eigenvalue `μ` or `K`.
+convex smooth functions are equalities. For `-‖x‖ ^ 2 / 2 + c`, which is `1`-smooth and, on a
+nontrivial space, not convex, cocoercivity fails at every pair of distinct points. The strongly
+convex inequality for a quadratic form with moduli `μ` and `K` is an equality along eigenvectors
+with eigenvalue `μ` or `K`.
 -/
 
 open TauCeti Real
@@ -59,8 +60,8 @@ example {K c : ℝ} (x y : E) :
 
 /-- For `K / 2 * ‖x‖ ^ 2 + c` the two sides of the cocoercivity inequality agree. For `0 ≤ K`
 this is equality in `ConvexOn.norm_gradient_sub_sq_le_mul_inner`. For negative `K` it is only a
-signed identity, since the gradient is not cocoercive: for `K = -1` it reads
-`‖∇ f x - ∇ f y‖ ^ 2 = -⟪∇ f x - ∇ f y, x - y⟫`. -/
+signed identity, since on a nontrivial space the gradient is not cocoercive: for `K = -1` it
+reads `‖∇ f x - ∇ f y‖ ^ 2 = -⟪∇ f x - ∇ f y, x - y⟫`. -/
 example {K c : ℝ} (x y : E) :
     let f : E → ℝ := fun z ↦ K / 2 * ‖z‖ ^ 2 + c
     ‖∇ f x - ∇ f y‖ ^ 2 = K * ⟪∇ f x - ∇ f y, x - y⟫_ℝ := by
@@ -76,9 +77,8 @@ example {c : ℝ} :
       ∀ x y, x ≠ y → ¬ ‖∇ f x - ∇ f y‖ ^ 2 ≤ 1 * ⟪∇ f x - ∇ f y, x - y⟫_ℝ := by
   refine ⟨.of_lipschitzWith_gradient
     (fun x ↦ (hasGradientAt_mul_norm_sq_add (-1) c x).differentiableAt) ?_, fun x y hxy ↦ ?_⟩
-  · refine lipschitzWith_iff_norm_sub_le.2 fun x y ↦ ?_
-    rw [gradient_mul_norm_sq_add, gradient_mul_norm_sq_add, ← smul_sub]
-    simp only [norm_smul, norm_neg, norm_one, NNReal.coe_one, le_refl]
+  · rw [funext (gradient_mul_norm_sq_add (-1) c), funext (neg_one_smul ℝ (M := E))]
+    exact isometry_neg.lipschitzWith
   · have hd : 0 < ‖x - y‖ ^ 2 := pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hxy)) 2
     simp only [gradient_mul_norm_sq_add, ← smul_sub, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
       real_inner_smul_left, real_inner_self_eq_norm_sq]
