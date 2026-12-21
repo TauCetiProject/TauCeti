@@ -344,10 +344,10 @@ theorem span_singleton_eq_maximalIdeal_and_exists_transcendental_residue_ratio
       (map_nonunit bη a ((mem_maximalIdeal a).mp (hgen ▸ ha_mem))) fun h2 ↦ ?_
     obtain ⟨r, hr⟩ := α.exists_eq_sq_mul_of_mem_maximalIdeal_sq hmaxL.symm h2
     rw [hα_comp] at hr
-    let π := algebraMap B L (algebraMap R B a)
-    have h1 : π * r = 1 := ha_regL.left <| calc
-      π * (π * r) = π ^ 2 * r := by rw [← mul_assoc, ← sq]
-      _ = π * 1 := by rw [mul_one]; exact hr.symm
+    let πL := algebraMap B L (algebraMap R B a)
+    have h1 : πL * r = 1 := ha_regL.left <| calc
+      πL * (πL * r) = πL ^ 2 * r := by rw [← mul_assoc, ← sq]
+      _ = πL * 1 := by rw [mul_one]; exact hr.symm
     exact Ideal.IsPrime.ne_top' (Ideal.eq_top_of_isUnit_mem (maximalIdeal L)
       (hmaxL ▸ Ideal.subset_span rfl) (IsUnit.of_mul_eq_one r h1))
   obtain ⟨t, ht⟩ := Ideal.mem_span_singleton'.mp
