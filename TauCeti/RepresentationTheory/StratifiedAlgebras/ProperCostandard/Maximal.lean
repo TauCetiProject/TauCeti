@@ -55,7 +55,7 @@ variable (hp : p ≠ ⊥) [Simple (L i)]
 
 section
 
-variable (hi : IsEssentialMono (ι i))
+variable (hi : IsEssential (LinearMap.range (ι i).hom))
 
 include hi hp in
 /-- For a nonzero submodule containing the essential simple socle, membership is tested
@@ -66,8 +66,7 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq [LT I]
     p ≤ properCostandardSubmodule ι i ↔ ∀ j, ¬j < i →
       jordanHolderMultiplicity R p (L j) = jordanHolderMultiplicity R (L i) (L j) := by
   rw [le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_submoduleOf i p hL hι]
-  obtain ⟨hinj, hess⟩ := (ModuleCat.isEssentialMono_iff _).mp hi
-  simp only [hess.jordanHolderMultiplicity_submoduleOf_range_eq hinj hp]
+  simp only [hi.jordanHolderMultiplicity_submoduleOf_range_eq hp]
 
 include hi hp in
 /-- For distinct representatives at the tested labels, only the diagonal contributes. -/
@@ -101,7 +100,7 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one_of_sing
   have := hi.injective_obj
   let q := (LinearMap.range (ι i).hom).submoduleOf p
   have hdiag := hi.forall_eq_zero_of_submodule_iff_jordanHolderMultiplicity_eq q
-  rw [hi.isEssential_range.jordanHolderMultiplicity_submoduleOf_range_eq hi.injective hp (L i),
+  rw [hi.isEssential_range.jordanHolderMultiplicity_submoduleOf_range_eq hp (L i),
     jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (LinearEquiv.refl R _)]
     at hdiag
   rw [← hdiag]
