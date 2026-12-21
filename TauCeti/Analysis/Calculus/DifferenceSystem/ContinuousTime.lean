@@ -14,7 +14,6 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
 import TauCeti.Data.Matrix.Basic
-import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Algebra.Ring.SquareZero
 
 /-!
