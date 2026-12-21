@@ -47,8 +47,8 @@ envelopes.
 * `AlgHom.augmentationProjection_mul`: product formula for `ε.augmentationProjection (a * b)`.
 * `LinearMap.map_mul_eq_smul_add_smul`: a linear map killing the scalars and the products of two
   elements of `ker ε` satisfies the `ε`-Leibniz rule `f (a * b) = ε a • f b + ε b • f a`;
-  `LinearMap.map_mul_eq_zero_of_augmentationLeibniz`: conversely, such a map vanishes on those
-  products.
+  `LinearMap.map_mul_eq_zero_of_augmentationLeibniz`: a linear map satisfying the `ε`-Leibniz
+  rule vanishes on products of two elements of `ker ε`.
 * `AlgHom.apply_algebraMap_eq_of_comp_augmentation` and
   `AlgHom.apply_eq_zero_of_mem_ker_of_comp_augmentation`: an algebra map `o : S →ₐ[V] k`
   factoring through an augmentation `x : S →ₐ[V] V` satisfies `o (algebraMap V S (x s)) = o s`
