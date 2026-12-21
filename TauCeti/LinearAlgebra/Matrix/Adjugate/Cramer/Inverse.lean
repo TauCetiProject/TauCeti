@@ -29,7 +29,7 @@ inverse of `A`: `A * G * A = A` (`Matrix.mul_minorInv_mul`). Over every commutat
 `δ` is a unit and `G` is an inner inverse of `A`, `1 - G * A` is the projection onto `ker A` along
 the subspace of vectors vanishing off the columns `Q`, which is a complement of `ker A`
 (`Matrix.isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul`,
-`Matrix.mulVecLin_one_sub_minorInv_mul`). The results on inner inverses in
+`Matrix.mulVecLin_one_sub_minorInv_mul_eq_projection`). The results on inner inverses in
 `TauCeti.LinearAlgebra.Matrix.InnerInverse` then apply to `G`: `1 - A * G` is an idempotent with
 kernel `range A`, and `G` is a right inverse of `A` when `A` is surjective and a left inverse
 when `A` is injective.
@@ -54,8 +54,8 @@ heights that effective linear algebra over `ℚ` builds on.
   inverse.
 * `Matrix.ker_mulVecLin_one_sub_minorInv_mul`,
   `Matrix.isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul` and
-  `Matrix.mulVecLin_one_sub_minorInv_mul`: `1 - G * A` is the projection onto `ker A` along the
-  coordinate subspace of the columns `Q`.
+  `Matrix.mulVecLin_one_sub_minorInv_mul_eq_projection`: `1 - G * A` is the projection onto
+  `ker A` along the coordinate subspace of the columns `Q`.
 * `Matrix.abv_minorAdjugate_apply_le` and `Matrix.abs_minorAdjugate_apply_le_of_det_ne_zero`:
   entrywise bounds for the minor adjugate.
 * `Matrix.exists_int_generalizedInverse`: generalized inverses and projections onto kernels of
@@ -272,7 +272,7 @@ variable {A P Q} in
 /-- **The projection onto the kernel.** If `det A_{P,Q}` is a unit and the minor inverse `G` is an
 inner inverse of `A` (`A * G * A = A`), then `1 - G * A` is the projection onto the kernel of `A`
 along the subspace of vectors vanishing at the columns outside `Q`. -/
-theorem mulVecLin_one_sub_minorInv_mul [Fintype m] [Fintype n] [DecidableEq n]
+theorem mulVecLin_one_sub_minorInv_mul_eq_projection [Fintype m] [Fintype n] [DecidableEq n]
     (hdet : IsUnit (A.submatrix P Q).det) (h : A * A.minorInv P Q * A = A) :
     (1 - A.minorInv P Q * A).mulVecLin = (LinearMap.ker A.mulVecLin).projection _
       (isCompl_ker_mulVecLin_ker_funLeft_of_mul_minorInv_mul hdet h) := by
