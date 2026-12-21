@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Power
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.SpecialMap
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.SpecialMap
@@ -86,6 +87,8 @@ in each case, and the relations that are statements about it.
   `TauCeti.DynkinType.g2SpecialIsogeny_weightMap_root_castLE` and
   `TauCeti.DynkinType.f4SpecialIsogeny_weightMap_root_castAdd`: the defining relation on the simple
   roots, in the form the group-scheme isogeny is pinned by.
+* `TauCeti.DynkinType.torusPointMap_b2SpecialIsogeny_weightMap`: the induced map on torus
+  parameters of the `B₂` special isogeny, `s ↦ (s₁², s₀)`.
 * `TauCeti.DynkinType.b2SpecialIsogeny_exponent_typeBSimpleIndex_eq_one_iff`,
   `TauCeti.DynkinType.g2SpecialIsogeny_exponent_castLE_eq_one_iff` and its `F₄` counterpart:
   on the simple roots the exponent is `1` exactly at a short node, read off as
@@ -143,6 +146,16 @@ theorem b2SpecialIsogeny_weightMap_apply (χ : Fin 2 → ℤ) (i : Fin 2) :
       (B 2).rootLength (lengthPermRankTwo i) * χ (lengthPermRankTwo i) := by
   fin_cases i <;>
     simp [b2SpecialIsogenyMatrix_def, rootLength_B, Matrix.vecHead, Matrix.vecTail]
+
+/-- **The torus point map of the `B₂` special isogeny** in fundamental-weight coordinates:
+`s ↦ (s₁², s₀)`. -/
+@[simp] theorem torusPointMap_b2SpecialIsogeny_weightMap {R : Type*} [CommRing R]
+    (s : Fin 2 → Rˣ) :
+    TauCeti.torusPointMap b2SpecialIsogenyMatrix.mulVecLin s = ![s 1 ^ 2, s 0] := by
+  ext i
+  fin_cases i <;>
+    simp [TauCeti.torusPointMap_apply, TauCeti.torusCharacter_def, b2SpecialIsogenyMatrix_def,
+      Fin.prod_univ_two]
 
 @[simp] lemma b2SpecialIsogeny_coweightMap :
     b2SpecialIsogeny.coweightMap = b2SpecialIsogenyMatrixᵀ.mulVecLin := by

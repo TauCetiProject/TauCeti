@@ -96,9 +96,7 @@ theorem isCharacterMap_specialIsogeny [CharP A 2] :
   intro s
   rw [specialIsogeny_b2WeightTorusPoints]
   congr 1
-  ext i
-  fin_cases i <;>
-    simp [torusPointMap_apply, DynkinType.b2SpecialIsogeny_weightMap,
-      DynkinType.b2SpecialIsogenyMatrix_def, torusCharacter_def, Fin.prod_univ_two]
+  simpa only [DynkinType.b2SpecialIsogeny_weightMap] using
+    (DynkinType.torusPointMap_b2SpecialIsogeny_weightMap s).symm
 
 end TauCeti.SpStd
