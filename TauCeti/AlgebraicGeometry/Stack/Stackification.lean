@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.AlgebraicGeometry.Stack.StackInGroupoids
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.OfPseudofunctor.Isom
-public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Prestackification.Groupoid
 
 /-!
 # The associated fppf stack in groupoids
@@ -93,14 +92,32 @@ lemma universal_functor (X : StackInGroupoids.{u}) :
 variable {F} {X : StackInGroupoids.{u}}
 
 /-- Extend a morphism into an fppf stack in groupoids along the unit. -/
-abbrev lift (ψ : F ⟶ X.toSchPseudofunctor) : Hom (stackification F) X :=
-  (universal F X).inverse.obj ψ
+abbrev lift (ψ : F ⟶ X.toSchPseudofunctor) :
+    (stackification F).toSchPseudofunctor ⟶ X.toSchPseudofunctor :=
+  Stack.stackificationOfPseudofunctorLift.{u, u, u + 1} Scheme.fppfTopology ψ
 
 /-- The extension restricts to the original morphism up to an invertible modification. -/
-def ηCompLiftIso (ψ : F ⟶ X.toSchPseudofunctor) : η F ≫ lift ψ ≅ ψ := by
-  have e := (universal F X).counitIso.app ψ
-  rw [Functor.comp_obj, universal_functor] at e
-  exact e
+abbrev ηCompLiftIso (ψ : F ⟶ X.toSchPseudofunctor) : η F ≫ lift ψ ≅ ψ :=
+  Stack.toStackificationOfPseudofunctorCompLiftIso.{u, u, u + 1} Scheme.fppfTopology ψ
+
+variable {ψ φ : F ⟶ X.toSchPseudofunctor}
+
+/-- Extend a modification between morphisms to their canonical lifts. -/
+def liftMap (α : ψ ⟶ φ) : lift ψ ⟶ lift φ :=
+  letI : (precomp X.toSchPseudofunctor (η F)).Full := by
+    rw [← universal_functor]
+    infer_instance
+  (precomp X.toSchPseudofunctor (η F)).preimage
+    ((ηCompLiftIso ψ).hom ≫ α ≫ (ηCompLiftIso φ).inv)
+
+/-- Restricting a lifted modification recovers the original under the comparison isomorphisms. -/
+@[reassoc (attr := simp)]
+lemma ηCompLiftIso_hom_naturality (α : ψ ⟶ φ) :
+    (η F ◁ liftMap α) ≫ (ηCompLiftIso φ).hom =
+      (ηCompLiftIso ψ).hom ≫ α := by
+  rw [← Iso.eq_comp_inv, Category.assoc, ← precomp_map, liftMap, Functor.map_preimage]
+  -- On objects, precomposition by the unit is definitionally composition with it.
+  rfl
 
 end stackification
 
