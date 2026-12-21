@@ -75,6 +75,18 @@ theorem piCurry_apply {ι : Type*} [Fintype ι] {κ : ι → Type*} [∀ i, Fint
     (i : ι) (j : κ i) : piCurry Y f i j = f ⟨i, j⟩ :=
   (rfl)
 
+@[simp]
+theorem piCurry_symm_apply {ι : Type*} [Fintype ι] {κ : ι → Type*} [∀ i, Fintype (κ i)]
+    (Y : ∀ i, κ i → Type*) [∀ i j, PseudoEMetricSpace (Y i j)] (f : ∀ i j, Y i j)
+    (p : Σ i, κ i) : (piCurry Y).symm f p = f p.1 p.2 :=
+  (rfl)
+
+@[simp]
+theorem toEquiv_piCurry {ι : Type*} [Fintype ι] {κ : ι → Type*} [∀ i, Fintype (κ i)]
+    (Y : ∀ i, κ i → Type*) [∀ i j, PseudoEMetricSpace (Y i j)] :
+    (piCurry Y).toEquiv = Equiv.piCurry Y :=
+  (rfl)
+
 end IsometryEquiv
 
 namespace Fin
@@ -227,7 +239,17 @@ theorem blockIsometryOfEq_apply (x : Fin n → α) (j : Fin k) (l : Fin (m j)) :
     blockIsometryOfEq h x j l = x (finCongr h (finSigmaFinEquiv ⟨j, l⟩)) :=
   (rfl)
 
+/-- Reassembling blocks: the `i`-th coordinate is read off the block and position of `i`. -/
+@[simp]
+theorem blockIsometryOfEq_symm_apply (y : ∀ j, Fin (m j) → α) (i : Fin n) :
+    (blockIsometryOfEq h).symm y i =
+      y (finSigmaFinEquiv.symm (finCongr h.symm i)).1
+        (finSigmaFinEquiv.symm (finCongr h.symm i)).2 := by
+  obtain ⟨x, rfl⟩ := (blockIsometryOfEq h).surjective y
+  simp
+
 /-- Splitting into blocks sends the origin to the origin. -/
+@[simp]
 theorem blockIsometryOfEq_zero [Zero α] : blockIsometryOfEq h (0 : Fin n → α) = 0 :=
   (rfl)
 

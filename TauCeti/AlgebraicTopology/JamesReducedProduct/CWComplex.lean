@@ -11,6 +11,7 @@ public import TauCeti.Topology.MetricSpace.Isometry.Basic
 import TauCeti.Topology.CWComplex.Classical.CompactSupport
 import TauCeti.Topology.CWComplex.Classical.Normal
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
+import TauCeti.Topology.CWComplex.Classical.Zero
 import TauCeti.Topology.Separation.InvFunOn
 
 /-!
@@ -121,6 +122,7 @@ private theorem image_cellFun {n : ℕ} (c : Cell W w₀ n) (s : Set (Fin n → 
       mk '' (Pi.map (fun j ↦ ⇑(RelCWComplex.map (c.letters j).1 (c.letters j).2)) ''
         (Fin.blockIsometryOfEq c.sum_dim '' s)) := by
   rw [image_image, image_image]
+  -- `cellFun c` is by definition `mk ∘ Pi.map _ ∘ Fin.blockIsometryOfEq c.sum_dim`.
   rfl
 
 /-- The image of the open ball under the characteristic map of the cell `(e₁, …, e_k)` is the set
@@ -128,7 +130,7 @@ of reduced words `x₁ ⋯ x_k` with `xᵢ` in the open cell of `eᵢ`. -/
 theorem image_ball_cellFun {n : ℕ} (c : Cell W w₀ n) :
     cellFun c '' ball 0 1 = mk '' univ.pi fun j ↦ openCell (c.letters j).1 (c.letters j).2 := by
   rw [image_cellFun, Fin.image_ball_blockIsometryOfEq _ one_pos, piMap_image_univ_pi]
-  rfl
+  simp only [openCell]
 
 /-- The image of the closed ball under the characteristic map of the cell `(e₁, …, e_k)` is the set
 of reduced words of the words `x₁ ⋯ x_k` with `xᵢ` in the closed cell of `eᵢ`. -/
@@ -136,7 +138,7 @@ theorem image_closedBall_cellFun {n : ℕ} (c : Cell W w₀ n) :
     cellFun c '' closedBall 0 1 =
       mk '' univ.pi fun j ↦ closedCell (c.letters j).1 (c.letters j).2 := by
   rw [image_cellFun, Fin.image_closedBall_blockIsometryOfEq _ zero_le_one, piMap_image_univ_pi]
-  rfl
+  simp only [closedCell]
 
 /-- A letter in the open cell of a letter of a cell of `J W` is not the basepoint. -/
 private theorem ne_of_mem_openCell {n : ℕ} (c : Cell W w₀ n) {j : Fin c.length} {x : W}
@@ -161,7 +163,7 @@ theorem injOn_cellFun {n : ℕ} (c : Cell W w₀ n) : InjOn (cellFun c) (ball 0 
   have hne {y : Fin n → ℝ} (hy : y ∈ ball 0 1) (j : Fin c.length) :
       RelCWComplex.map (c.letters j).1 (c.letters j).2 (Fin.blockIsometryOfEq c.sum_dim y j) ≠
         w₀ :=
-    ne_of_mem_openCell c (mem_image_of_mem _ (by simpa [source_eq] using hball hy j))
+    ne_of_mem_openCell c (mem_image_of_mem _ ((Fin.mem_ball_iff_blockIsometryOfEq one_pos).1 hy j))
   have hletters := mk_injOn (hne hy) (hne hy') h
   exact (Fin.blockIsometryOfEq c.sum_dim).injective <| funext fun j ↦
     (RelCWComplex.map _ _).injOn (hball hy j) (hball hy' j) (congrFun hletters j)
@@ -172,6 +174,16 @@ def cellMap {n : ℕ} (c : Cell W w₀ n) : PartialEquiv (Fin n → ℝ) (JamesR
 
 @[simp]
 theorem coe_cellMap {n : ℕ} (c : Cell W w₀ n) : ⇑(cellMap c) = cellFun c :=
+  (rfl)
+
+/-- The characteristic map of a cell of `J W` is defined on the open ball. -/
+@[simp]
+theorem source_cellMap {n : ℕ} (c : Cell W w₀ n) : (cellMap c).source = ball 0 1 :=
+  (rfl)
+
+/-- The characteristic map of a cell of `J W` has as target the image of the open ball. -/
+@[simp]
+theorem target_cellMap {n : ℕ} (c : Cell W w₀ n) : (cellMap c).target = cellFun c '' ball 0 1 :=
   (rfl)
 
 /-- The characteristic map of a cell of `J W` is continuous on the closed ball. -/
@@ -225,32 +237,20 @@ theorem pairwiseDisjoint_cellFun :
 
 /-! ### Deleting the cell of the basepoint -/
 
-/-- If the basepoint is a `0`-cell, a cell whose open cell contains the basepoint is that `0`-cell,
-and its closed cell is the basepoint. -/
-private theorem closedCell_eq_singleton
-    (hw₀ : ∃ i : cell (univ : Set W) 0, RelCWComplex.map 0 i 0 = w₀) {m : ℕ}
-    {i : cell (univ : Set W) m} (h : w₀ ∈ openCell m i) : m = 0 ∧ closedCell m i = {w₀} := by
-  obtain ⟨i₀, rfl⟩ := hw₀
-  have h₀ : RelCWComplex.map 0 i₀ 0 ∈ openCell 0 i₀ := by
-    rw [openCell_zero_eq_singleton, mem_singleton_iff, Subsingleton.elim (0 : Fin 0 → ℝ) ![]]
-  obtain ⟨rfl, hi⟩ := Sigma.mk.inj_iff.1 <| eq_of_not_disjoint_openCell
-    (not_disjoint_iff.2 ⟨_, h, h₀⟩)
-  obtain rfl := eq_of_heq hi
-  rw [closedCell_zero_eq_singleton, Subsingleton.elim (0 : Fin 0 → ℝ) ![]]
-  exact ⟨rfl, rfl⟩
-
 /-- **Deleting the cell of the basepoint.** If the basepoint is a `0`-cell, then for any sequence
 `(e₁, …, e_k)` of cells of `W`, deleting the cell of the basepoint gives a sequence of the same
 total dimension, none of whose open cells contains the basepoint, such that every word with letters
 in the closed cells of `e₁, …, e_k` reduces to a word with letters in the closed cells of the new
 sequence. -/
-private theorem exists_image_pi_closedCell_subset
+private theorem exists_image_pi_closedCell_subset [T2Space W]
     (hw₀ : ∃ i : cell (univ : Set W) 0, RelCWComplex.map 0 i 0 = w₀) {k : ℕ}
     (a : Fin k → Σ m, cell (univ : Set W) m) :
     ∃ b : Σ k, Fin k → Σ m, cell (univ : Set W) m,
       (∀ j, w₀ ∉ openCell (b.2 j).1 (b.2 j).2) ∧ ∑ j, (b.2 j).1 = ∑ j, (a j).1 ∧
         (mk '' univ.pi fun j ↦ closedCell (a j).1 (a j).2 : Set (JamesReducedProduct W w₀)) ⊆
           mk '' univ.pi fun j ↦ closedCell (b.2 j).1 (b.2 j).2 := by
+  have hx : w₀ ∈ skeletonLT (univ : Set W) 1 :=
+    hw₀.elim fun i₀ h ↦ h ▸ (zeroCellCenter _ i₀).property
   induction k with
   | zero => exact ⟨⟨0, a⟩, finZeroElim, rfl, subset_rfl⟩
   | succ k ih =>
@@ -261,7 +261,8 @@ private theorem exists_image_pi_closedCell_subset
       hsub ⟨Fin.tail v, fun j _ ↦ hv j.succ (mem_univ _), rfl⟩
     by_cases h₀ : w₀ ∈ openCell (a 0).1 (a 0).2
     · -- The first cell is the cell of the basepoint: delete it.
-      obtain ⟨hdim, hcell⟩ := closedCell_eq_singleton hw₀ h₀
+      have hdim := eq_zero_of_mem_skeletonLT_one_of_mem_openCell hx h₀
+      have hcell := closedCell_eq_singleton_of_mem_openCell hx h₀
       refine ⟨b, hb, by rw [hsum, Fin.sum_univ_succ, hdim, zero_add]; rfl, ?_⟩
       rintro _ ⟨v, hv, rfl⟩
       have hv₀ : v 0 = w₀ := by simpa [hcell] using hv 0 (mem_univ 0)
@@ -287,7 +288,7 @@ private abbrev toCell (b : Σ k, Fin k → Σ m, cell (univ : Set W) m)
 /-! ### The axioms of a CW complex -/
 
 /-- The boundary of a cell of `J W` lies in finitely many closed cells of smaller dimension. -/
-private theorem exists_finset_mapsTo_cellFun
+private theorem exists_finset_mapsTo_cellFun [T2Space W]
     (hw₀ : ∃ i : cell (univ : Set W) 0, RelCWComplex.map 0 i 0 = w₀)
     {n : ℕ} (c : Cell W w₀ n) :
     ∃ I : Π m, Finset (Cell W w₀ m), MapsTo (cellFun c) (sphere 0 1)
@@ -326,7 +327,8 @@ private theorem exists_finset_mapsTo_cellFun
       exact mem_image_of_mem _ (hyc i)
 
 /-- The closed cells of `J W` cover it. -/
-private theorem iUnion_cellFun (hw₀ : ∃ i : cell (univ : Set W) 0, RelCWComplex.map 0 i 0 = w₀) :
+private theorem iUnion_cellFun [T2Space W]
+    (hw₀ : ∃ i : cell (univ : Set W) 0, RelCWComplex.map 0 i 0 = w₀) :
     ⋃ (n : ℕ) (c : Cell W w₀ n), cellFun c '' closedBall 0 1 = univ := by
   refine eq_univ_of_forall fun w ↦ ?_
   obtain ⟨k, v, rfl⟩ := exists_mk_eq w
@@ -443,6 +445,7 @@ def filtrationSubcomplex (r : ℕ) :
       rw [empty_union]
       refine Subset.antisymm (iUnion₂_subset fun n c ↦ ?_) fun w hw ↦ ?_
       · rintro _ ⟨y, -, rfl⟩
+        rw [← (cellEquiv hw₀ n).symm_apply_apply c, map_cellEquiv_symm, cellFun_apply]
         exact mem_filtration_iff.2 ((length_mk_le _).trans c.property)
       · -- `w` lies in an open cell, whose number of letters is the length of `w`.
         obtain ⟨n, c, hwc⟩ := mem_iUnion₂.1
@@ -460,6 +463,14 @@ theorem coe_filtrationSubcomplex (r : ℕ) :
     letI := cwComplex hw₀
     (filtrationSubcomplex hw₀ r : Set (JamesReducedProduct W w₀)) = filtration W w₀ r :=
   (rfl)
+
+/-- The cells of the subcomplex `J_r W` of `J W` are the cells with at most `r` letters. -/
+@[simp]
+theorem mem_filtrationSubcomplex_I (r : ℕ) {n : ℕ}
+    (c : letI := cwComplex hw₀; cell (univ : Set (JamesReducedProduct W w₀)) n) :
+    letI := cwComplex hw₀
+    c ∈ (filtrationSubcomplex hw₀ r).I n ↔ (cellEquiv hw₀ n c).length ≤ r :=
+  Iff.rfl
 
 include hw₀ in
 /-- **The James reduced product of a CW complex is a CW complex.** For a Hausdorff CW complex `W`
