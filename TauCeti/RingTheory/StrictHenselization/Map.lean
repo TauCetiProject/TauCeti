@@ -109,9 +109,8 @@ private theorem stageMap_comp (φ : Ω →ₐ[R] Ψ)
 private theorem toTarget_stageMap (φ : Ω →ₐ[R] Ψ) (B : Neighbourhood R Ω)
     (b : B.obj.left) :
     toTarget S Ψ (stageMap φ B b) = φ (toTarget R Ω (stage R Ω B b)) := by
-  rw [stageMap_apply, toTarget_stage_apply, baseChange_point, AlgHom.comp_apply,
-    AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply, AlgHom.liftEquiv_tmul,
-    one_smul, AlgHom.comp_apply, toTarget_stage_apply]
+  simp only [stageMap_apply, toTarget_stage_apply, baseChange_point, AlgHom.comp_apply,
+    AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply, AlgHom.liftEquiv_tmul, one_smul]
 
 private noncomputable def mapAlgHom (φ : Ω →ₐ[R] Ψ) :
     algebra R Ω →ₐ[R] algebra S Ψ :=
