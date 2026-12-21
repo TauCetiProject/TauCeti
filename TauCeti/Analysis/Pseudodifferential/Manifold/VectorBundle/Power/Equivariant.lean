@@ -30,6 +30,12 @@ When `A` moreover has compact resolvent, as for `1 + ∇*∇` with a
 (`TauCeti.IsSectionClassicalElliptic.commute_negPow_sectionChartSobolevRealization`), and the
 action preserves the domain of every positive power `A^s` and commutes with `A^s` there
 (`TauCeti.IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization`).
+The same holds for the complex powers of Seeley's construction: when `A` has nonnegative
+quadratic form, every complex negative power `A^{-s}`, `0 < re s`, commutes with the representation
+(`TauCeti.IsSectionClassicalElliptic.commute_negCpow_sectionChartSobolevRealization`), and when
+`A` is moreover injective, the action preserves the domain of every positive complex power `A^s`
+and commutes with `A^s` there
+(`TauCeti.IsSectionClassicalElliptic.isEquivariant_posCpow_sectionChartSobolevRealization`).
 In the strictly positive case these powers change the order of an equivariant elliptic operator
 while preserving equivariance. In general the negative powers are powers of the Green operator,
 zero outside the nonnegative cone. Their graph inverses act as zero on the range whenever the
@@ -44,6 +50,9 @@ corresponding Green power is noninjective.
   resolvent, its negative powers commute with the representation.
 * `TauCeti.IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization`: for
   compact resolvent, its positive powers are equivariant.
+* `TauCeti.IsSectionClassicalElliptic.commute_negCpow_sectionChartSobolevRealization`,
+  `TauCeti.IsSectionClassicalElliptic.isEquivariant_posCpow_sectionChartSobolevRealization`: so are
+  its complex powers, for nonnegative, respectively strictly positive, `A`.
 
 ## References
 
@@ -132,5 +141,41 @@ theorem IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevReali
       (Φ.lpSectionRepresentation hμG 2) :=
   (hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
     hm Φ Φ hμG hP hΦ hPG).posPow s
+
+variable (hpos : ∀ u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+    P hm).domain,
+  0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm u,
+    (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+include hpos
+
+/-- **The complex negative powers of an invariant elliptic operator are invariant.** Let a group
+`G` act on a compact manifold, preserving `μ`, and on a Hermitian bundle `E` by fibrewise linear
+isometries `Φ`, mapping smooth sections to smooth sections. If an elliptic classical
+pseudodifferential operator `P : Γ(E) → Γ(E)` of order `m ≥ 0` commutes with the action and its
+realization `A` in `L²(E, μ)` is self-adjoint with compact resolvent and nonnegative quadratic
+form, then every complex negative power `A^{-s}`, `0 < re s`, commutes with the representation of
+`G` on `L²(E, μ)`. -/
+theorem IsSectionClassicalElliptic.commute_negCpow_sectionChartSobolevRealization
+    {s : ℂ} (hs : 0 < s.re) (g : G) :
+    Commute ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).negCpow hA h s) (Φ.lpSectionRepresentation hμG 2 g) :=
+  (hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+    hm Φ Φ hμG hP hΦ hPG).commute_negCpow hpos hs g
+
+/-- **The positive complex powers of an invariant elliptic operator are invariant.** Let a group
+`G` act on a compact manifold, preserving `μ`, and on a Hermitian bundle `E` by fibrewise linear
+isometries `Φ`, mapping smooth sections to smooth sections. If an elliptic classical
+pseudodifferential operator `P : Γ(E) → Γ(E)` of order `m ≥ 0` commutes with the action and its
+realization `A` in `L²(E, μ)` is self-adjoint with compact resolvent, nonnegative quadratic form
+and trivial kernel, then the representation of `G` on `L²(E, μ)` preserves the domain of every
+positive complex power `A^s`, `0 < re s`, and commutes with `A^s` there. -/
+theorem IsSectionClassicalElliptic.isEquivariant_posCpow_sectionChartSobolevRealization
+    (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).ker = ⊥) {s : ℂ} (hs : 0 < s.re) :
+    ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).posCpow hA h s).IsEquivariant (Φ.lpSectionRepresentation hμG 2)
+      (Φ.lpSectionRepresentation hμG 2) :=
+  (hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+    hm Φ Φ hμG hP hΦ hPG).posCpow hpos hker hs
 
 end TauCeti

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power.Complex
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 public import TauCeti.RepresentationTheory.Continuous.GraphSpace
 import TauCeti.Algebra.Group.Semiconj
@@ -33,6 +33,11 @@ built from `A` by its functional calculus commutes with `π` as well.
   Their graph inverses `A^s` (`LinearPMap.posPow`) are equivariant on their domains
   (`LinearPMap.IsEquivariant.posPow`). This includes the zero action on the range of a
   noninjective Green power. If the Green operator is not nonnegative, all its powers vanish.
+  For nonnegative `A` the same holds for the complex powers: the negative powers `A^{-s}`,
+  `0 < re s` (`LinearPMap.negCpow`), commute with every `π g`
+  (`LinearPMap.IsEquivariant.commute_negCpow`), and for strictly positive `A` the positive powers
+  `A^s` (`LinearPMap.posCpow`) are equivariant on their domains
+  (`LinearPMap.IsEquivariant.posCpow`).
 * **Graph spaces of the powers.** If `A` is also nonnegative with trivial kernel,
   `A^s` identifies the representation on its graph space with
   `π` (`LinearPMap.posPowGraphSndEquiv`), and for a closed operator `R` commuting with `π` and `ρ`
@@ -55,6 +60,8 @@ operator, are again invariant.
   equivariant self-adjoint operator are invariant.
 * `LinearPMap.IsEquivariant.commute_negPow`, `LinearPMap.IsEquivariant.posPow`: the spectral
   powers of an equivariant self-adjoint operator with compact resolvent are equivariant.
+* `LinearPMap.IsEquivariant.commute_negCpow`, `LinearPMap.IsEquivariant.posCpow`: so are its
+  complex powers, when it is nonnegative, respectively strictly positive.
 * `LinearPMap.posPowGraphSndEquiv`, `LinearPMap.negPowGraphSpaceEquiv`: the powers as
   equivalences of representations between graph spaces.
 
@@ -137,6 +144,25 @@ theorem IsEquivariant.posPow (hπ : A.IsEquivariant π π) (s : ℝ≥0) :
     (A.posPow hA h s).IsEquivariant π π :=
   isEquivariant_iff_forall_intertwines.mpr fun g ↦
     (isEquivariant_iff_forall_intertwines.mp hπ g).posPow Iff.rfl s Iff.rfl
+
+variable (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
+include hpos
+
+/-- **The complex negative powers of an equivariant operator are equivariant.** For a self-adjoint
+operator `A` with compact resolvent and nonnegative quadratic form which commutes with `π`, every
+complex negative power `A^{-s}`, `0 < re s`, commutes with every `π g`. -/
+theorem IsEquivariant.commute_negCpow (hπ : A.IsEquivariant π π) {s : ℂ} (hs : 0 < s.re) (g : G) :
+    Commute (A.negCpow hA h s) (π g) :=
+  ((isEquivariant_iff_forall_intertwines.mp hπ g).comp_negCpow hpos hpos hs).symm
+
+/-- **The positive complex powers of an equivariant operator are equivariant.** For a strictly
+positive self-adjoint operator `A` with compact resolvent which commutes with `π`, every `π g`
+preserves the domain of every positive complex power `A^s`, `0 < re s`, and commutes with `A^s`
+there. -/
+theorem IsEquivariant.posCpow (hπ : A.IsEquivariant π π) (hker : A.ker = ⊥) {s : ℂ}
+    (hs : 0 < s.re) : (A.posCpow hA h s).IsEquivariant π π :=
+  isEquivariant_iff_forall_intertwines.mpr fun g ↦
+    (isEquivariant_iff_forall_intertwines.mp hπ g).posCpow hpos hpos hker hker hs
 
 end Power
 
