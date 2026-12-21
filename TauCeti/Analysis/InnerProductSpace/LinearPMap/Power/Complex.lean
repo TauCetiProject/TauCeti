@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Eigenvector
+import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow
+import TauCeti.Topology.Algebra.GroupWithZero.DifferenceQuotient
 
 /-!
 # Complex negative powers of a strictly positive operator
@@ -29,7 +32,9 @@ spectral powers `LinearPMap.negPow`:
 * they satisfy the semigroup law `A^{-(s + t)} = A^{-s} A^{-t}` for `0 < re s` and `0 < re t`
   (`LinearPMap.negCpow_add`), so every complex negative power is a power in the strip
   `0 < re s ≤ 1` composed with an integer power of the Green operator,
-  `A^{-(s + n)} = A^{-s} G ^ n` (`LinearPMap.negCpow_add_natCast`).
+  `A^{-(s + n)} = A^{-s} G ^ n` (`LinearPMap.negCpow_add_natCast`);
+* for `0 < re s` they act on an eigenvector of `A` for the eigenvalue `λ > 0` as multiplication
+  by `λ ^ (-s)` (`LinearPMap.negCpow_apply_of_apply_eq_smul`).
 
 In the strip `0 < re s < 1` they are Seeley's contour integrals of the resolvent,
 `LinearPMap.negCpow_eq_integral_Ioi_add_circleIntegral_resolvent` in
@@ -76,11 +81,13 @@ theorem negCpow_zero : A.negCpow hA h 0 = 1 := by
   exact cfc_const_one ℂ _ (isSelfAdjoint_greenOperator hA h).isStarNormal
 
 /-- Natural powers: `A^{-n} = G ^ n`. -/
+@[simp]
 theorem negCpow_natCast (n : ℕ) : A.negCpow hA h n = A.greenOperator hA h ^ n := by
   simp only [negCpow_def, Complex.cpow_natCast]
   exact cfc_pow_id _ n (isSelfAdjoint_greenOperator hA h).isStarNormal
 
 /-- **The first power.** `A^{-1} = G`. -/
+@[simp]
 theorem negCpow_one : A.negCpow hA h 1 = A.greenOperator hA h := by
   simpa using negCpow_natCast (hA := hA) (h := h) 1
 
@@ -109,5 +116,32 @@ theorem negCpow_add_natCast {s : ℂ} (hs : 0 < s.re) (n : ℕ) :
   rcases n.eq_zero_or_pos with rfl | hn
   · rw [Nat.cast_zero, add_zero, pow_zero, mul_one]
   rw [negCpow_add hpos hs (by simpa using hn), negCpow_natCast]
+
+open Filter Topology in
+/-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the complex negative power `A^{-s}`, for
+`0 < re s`, acts as multiplication by `λ ^ (-s)`. -/
+theorem negCpow_apply_of_apply_eq_smul {s : ℂ} (hs : 0 < s.re) (u : A.domain) {lam : ℝ}
+    (hlam : 0 < lam) (hu : A u = (lam : ℂ) • (u : H)) :
+    A.negCpow hA h s u = (lam : ℂ) ^ (-s) • (u : H) := by
+  have hG := greenOperator_nonneg hA h hpos
+  have hμ : (lam : ℂ)⁻¹ ≠ 0 := inv_ne_zero (Complex.ofReal_ne_zero.2 hlam.ne')
+  have hGu : A.greenOperator hA h u = (lam : ℂ)⁻¹ • (u : H) :=
+    A.greenOperator_apply_of_apply_eq_smul hA h u (Complex.ofReal_ne_zero.2 hlam.ne') hu
+  -- The nonzero eigenvalue `λ⁻¹` is an isolated point of the spectrum of the compact operator `G`.
+  have hiso : ∀ᶠ z in 𝓝 (lam : ℂ)⁻¹,
+      z ∈ _root_.spectrum ℂ (A.greenOperator hA h) → z = (lam : ℂ)⁻¹ :=
+    (not_frequently.1 fun hacc ↦ hμ (IsCompactOperator.eq_zero_of_accPt_spectrum
+      (A.isCompactOperator_greenOperator hA h) (accPt_iff_frequently.2 hacc))).mono
+      fun _ hz hmem ↦ not_not.1 fun hne ↦ hz ⟨hne, hmem⟩
+  have halg (c : ℂ) : algebraMap ℂ (H →L[ℂ] H) c • (u : H) = c • (u : H) := by
+    rw [Algebra.algebraMap_eq_smul_one, ContinuousLinearMap.smul_def, _root_.smul_apply,
+      one_apply_eq_self]
+  have hm : A.greenOperator hA h • (u : H) = algebraMap ℂ (H →L[ℂ] H) (lam : ℂ)⁻¹ • (u : H) := by
+    rw [ContinuousLinearMap.smul_def, hGu, halg]
+  rw [negCpow_def, ← ContinuousLinearMap.smul_def, TauCeti.cfc_smul_of_smul_eq_algebraMap_smul _ hm
+    ((TauCeti.continuousOn_cpow_const_spectrum hG hs).sub_div_sub_of_eventually_imp_eq hiso)
+    hG.isSelfAdjoint.isStarNormal, halg, Complex.inv_cpow _ _ ?_, Complex.cpow_neg]
+  rw [Complex.arg_ofReal_of_nonneg hlam.le]
+  exact Real.pi_ne_zero.symm
 
 end LinearPMap
