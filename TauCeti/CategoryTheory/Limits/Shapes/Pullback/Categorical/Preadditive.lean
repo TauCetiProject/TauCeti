@@ -152,8 +152,6 @@ instance instHomSub {x y : F ⊡ G} : Sub (x ⟶ y) where
 @[simp] lemma sub_fst {x y : F ⊡ G} (f g : x ⟶ y) : (f - g).fst = f.fst - g.fst := (rfl)
 @[simp] lemma sub_snd {x y : F ⊡ G} (f g : x ⟶ y) : (f - g).snd = f.snd - g.snd := (rfl)
 
-variable (F G)
-
 instance instHomAddCommGroup {x y : F ⊡ G} : AddCommGroup (x ⟶ y) where
   add_assoc _ _ _ := hom_ext (add_assoc _ _ _) (add_assoc _ _ _)
   zero_add _ := hom_ext (zero_add _) (zero_add _)
@@ -170,6 +168,13 @@ instance instHomAddCommGroup {x y : F ⊡ G} : AddCommGroup (x ⟶ y) where
   zsmul_zero' _ := hom_ext (zero_zsmul _) (zero_zsmul _)
   zsmul_succ' _ _ := hom_ext (SubNegMonoid.zsmul_succ' _ _) (SubNegMonoid.zsmul_succ' _ _)
   zsmul_neg' _ _ := hom_ext (SubNegMonoid.zsmul_neg' _ _) (SubNegMonoid.zsmul_neg' _ _)
+
+@[simp] lemma nsmul_fst {x y : F ⊡ G} (n : ℕ) (f : x ⟶ y) : (n • f).fst = n • f.fst := (rfl)
+@[simp] lemma nsmul_snd {x y : F ⊡ G} (n : ℕ) (f : x ⟶ y) : (n • f).snd = n • f.snd := (rfl)
+@[simp] lemma zsmul_fst {x y : F ⊡ G} (n : ℤ) (f : x ⟶ y) : (n • f).fst = n • f.fst := (rfl)
+@[simp] lemma zsmul_snd {x y : F ⊡ G} (n : ℤ) (f : x ⟶ y) : (n • f).snd = n • f.snd := (rfl)
+
+variable (F G)
 
 /-- The categorical pullback of additive functors has componentwise preadditive structure. -/
 instance instPreadditive : Preadditive (F ⊡ G) where
@@ -225,7 +230,7 @@ instance instHasBinaryBiproducts [HasBinaryBiproducts A] [HasBinaryBiproducts C]
 
 /-- The comparison of the canonical binary biproduct is the biproduct of the two comparisons,
 transported along the projection and functor biproduct isomorphisms. -/
-theorem biprod_iso [HasBinaryBiproducts A] [HasBinaryBiproducts C] (x y : F ⊡ G) :
+@[simp] theorem biprod_iso [HasBinaryBiproducts A] [HasBinaryBiproducts C] (x y : F ⊡ G) :
     (x ⊞ y).iso =
       (F.mapIso ((π₁ F G).mapBiprod x y) ≪≫ F.mapBiprod x.fst y.fst) ≪≫
         biprod.mapIso x.iso y.iso ≪≫

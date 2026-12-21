@@ -51,8 +51,7 @@ namespace ScalarExtensionModel
       ((extendScalarsFiniteProjective f hf).mapIso ((π₁ _ _).mapBiprod x y) ≪≫
         (extendScalarsFiniteProjective f hf).mapBiprod x.fst y.fst) ≪≫
       biprod.mapIso x.comparison y.comparison ≪≫ ((π₂ _ _).mapBiprod x y).symm := by
-  rw [comparison_eq_iso, biprod_iso, comparison_eq_iso, comparison_eq_iso,
-    Functor.mapBiprod_id]
+  simp only [comparison_eq_iso, biprod_iso, Functor.mapBiprod_id]
   exact congrArg (_ ≪≫ ·) (congrArg (_ ≪≫ ·)
     (congrArg Iso.symm (Iso.trans_refl _)))
 
