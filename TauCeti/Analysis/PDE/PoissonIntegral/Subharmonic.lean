@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.Complex.Poisson.Integral
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
 public import TauCeti.Analysis.PDE.PoissonIntegral.Rescaled
-import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Integrability
+import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Circle
 import TauCeti.Analysis.PDE.PoissonIntegral.Superharmonic
+import TauCeti.Data.EReal.Basic
 
 /-!
 # The Poisson integral of a subharmonic function minus the function
@@ -94,15 +95,6 @@ theorem ESubharmonicOn.isSuperharmonicOn_rescaledBallPoissonIntegral_sub
       rw [(convex_ball c R).isPreconnected.connectedComponentIn hx]
       exact hfin
 
-/-- The domination behind the Poisson integrals of approximations from above: a real `b` between
-an extended real `a ≠ ⊥` and `M` satisfies `‖b‖ ≤ |a.toReal| + |M|`. -/
-private theorem norm_le_abs_toReal_add_abs {a : EReal} {b M : ℝ} (ha : a ≠ ⊥) (hab : a ≤ b)
-    (hbM : b ≤ M) : ‖b‖ ≤ |a.toReal| + |M| := by
-  rw [← EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top b) hab) ha,
-    EReal.coe_le_coe_iff] at hab
-  rw [Real.norm_eq_abs, abs_le]
-  constructor <;> linarith [neg_abs_le a.toReal, abs_nonneg a.toReal, le_abs_self M, abs_nonneg M]
-
 /-- **Poisson integrals of approximations from above.** Let `u` be subharmonic on an open `U`
 containing the closed unit ball, in the sense of functions with values in `[-∞, ∞)`, and finite
 somewhere on each connected component of `U`. If functions `w i`, measurable on the unit sphere,
@@ -142,8 +134,8 @@ theorem ESubharmonicOn.tendsto_ballPoissonIntegral_of_le {U : Set (EuclideanSpac
     (hint.abs.add (integrable_const _)) ?_ x
   · filter_upwards [hle, hM] with i hi hiM
     filter_upwards [hs.ae_ne_top_sphere hn0 hUb hx₀ hx₀u] with y hy
-    exact norm_le_abs_toReal_add_abs (by simpa [EReal.neg_eq_top_iff] using hy) (hi y y.property)
-      (hiM y y.property)
+    exact (Real.norm_eq_abs _).trans_le <| EReal.abs_le_abs_toReal_add_abs
+      (by simpa [EReal.neg_eq_top_iff] using hy) (hi y y.property) (hiM y y.property)
   · filter_upwards [hs.ae_ne_top_sphere hn0 hUb hx₀ hx₀u] with y hy
     exact hlim y y.property (by simpa [EReal.neg_eq_top_iff] using hy)
 
@@ -180,7 +172,8 @@ theorem ESubharmonicOn.tendsto_planarPoissonIntegral_of_le (hu : ESubharmonicOn 
     (by rwa [abs_of_pos hR])
   · filter_upwards [hle, hM] with i hi hiM
     filter_upwards [hu.ae_ne_bot_circleMap hU hfin hR hcR] with θ hθ
-    exact norm_le_abs_toReal_add_abs hθ (hi _ (hmem θ)) (hiM _ (hmem θ))
+    exact (Real.norm_eq_abs _).trans_le <|
+      EReal.abs_le_abs_toReal_add_abs hθ (hi _ (hmem θ)) (hiM _ (hmem θ))
   · filter_upwards [hu.ae_ne_bot_circleMap hU hfin hR hcR] with θ hθ
     exact hlim _ (hmem θ) hθ
 
