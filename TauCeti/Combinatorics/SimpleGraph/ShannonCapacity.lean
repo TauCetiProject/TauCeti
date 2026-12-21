@@ -131,9 +131,10 @@ private theorem tendsto_shannonCapacity_of_nonempty [Finite V] [Nonempty V] :
     (fun m n => by exact_mod_cast G.indepNum_mul_le_indepNum_strongPow_add m n)
     (C := Nat.card V) fun k => by exact_mod_cast G.indepNum_strongPow_le_natCard_pow k
   have hΘ : G.shannonCapacity = L := by
-    refine le_antisymm (G.shannonCapacity_le fun k hk => by simpa only [one_div] using hle k hk)
-      (le_of_tendsto hlim (eventually_atTop.2 ⟨1, fun k hk => ?_⟩))
-    simpa only [one_div] using G.indepNum_strongPow_rpow_le_shannonCapacity (k := k) (by omega)
+    rw [shannonCapacity_def]
+    refine iSup_eq_of_forall_le_of_tendsto (F := atTop) (fun k => ?_) ?_
+    · simpa only [Nat.cast_add_one, one_div] using hle (k + 1) k.succ_ne_zero
+    · simpa only [Nat.cast_add_one, one_div] using (tendsto_add_atTop_iff_nat 1).2 hlim
   rw [hΘ]
   simpa only [one_div] using hlim
 
@@ -166,13 +167,6 @@ theorem shannonCapacity_bot : (⊥ : SimpleGraph V).shannonCapacity = Nat.card V
 theorem shannonCapacity_top [Nonempty V] : (⊤ : SimpleGraph V).shannonCapacity = 1 := by
   rw [shannonCapacity_def]
   refine (iSup_congr fun k => ?_).trans ciSup_const
-  -- The independent sets of a complete graph have at most one vertex.
-  have hbdd : ∀ n ∈ {n | ∃ s, (⊥ : SimpleGraph (Fin (k + 1) → V)).IsNClique n s}, n ≤ 1 :=
-    fun n ⟨s, h⟩ => (isNClique_bot_iff.1 h).1
-  have hα : ((⊤ : SimpleGraph V).strongPow (k + 1)).indepNum = 1 := by
-    rw [strongPow_top, ← cliqueNum_compl, compl_top]
-    refine le_antisymm (csSup_le' hbdd) (le_csSup ⟨1, hbdd⟩ (Set.mem_ofPred.2 ?_))
-    exact ⟨{Classical.arbitrary _}, isNClique_bot_iff.2 ⟨le_rfl, Finset.card_singleton _⟩⟩
-  rw [hα, Nat.cast_one, Real.one_rpow]
+  rw [strongPow_top, indepNum_top, Nat.cast_one, Real.one_rpow]
 
 end SimpleGraph
