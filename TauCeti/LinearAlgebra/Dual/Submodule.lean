@@ -197,6 +197,19 @@ theorem fg_iff_forall_exists_dual_submodule_ne_zero [IsNoetherianRing R] [Finite
 
 end FractionRing
 
+/-- Restriction detects a functional if the submodule contains a regular multiple of every
+vector. -/
+theorem dualRestrict_injective_of_forall_exists_smul_mem
+    {R A : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A] (P : Submodule R A)
+    (hP : ∀ x : A, ∃ k : R, IsLeftRegular k ∧ k • x ∈ P) :
+    Function.Injective P.dualRestrict := by
+  intro f g h
+  ext x
+  obtain ⟨k, hk, hkx⟩ := hP x
+  have he : f (k • x) = g (k • x) := LinearMap.congr_fun h ⟨k • x, hkx⟩
+  rw [map_smul, map_smul, smul_eq_mul, smul_eq_mul] at he
+  exact hk he
+
 /-- A functional on a submodule is determined by restriction to a submodule containing
 a regular multiple of each of its elements. -/
 theorem dualMap_inclusion_injective_of_forall_exists_smul_mem
@@ -204,11 +217,11 @@ theorem dualMap_inclusion_injective_of_forall_exists_smul_mem
     {M S : Submodule R A} (hMS : M ≤ S)
     (hsat : ∀ s ∈ S, ∃ k : R, IsLeftRegular k ∧ k • s ∈ M) :
     Function.Injective (Submodule.inclusion hMS).dualMap := by
+  have hi := (M.submoduleOf S).dualRestrict_injective_of_forall_exists_smul_mem
+    (fun s ↦ hsat s.val s.property)
   intro f g h
+  apply hi
   ext s
-  obtain ⟨k, hk, hks⟩ := hsat s.val s.property
-  have he : f (k • s) = g (k • s) := LinearMap.congr_fun h ⟨k • s.val, hks⟩
-  rw [map_smul, map_smul, smul_eq_mul, smul_eq_mul] at he
-  exact hk he
+  exact LinearMap.congr_fun h (Submodule.submoduleOfEquivOfLe hMS s)
 
 end Submodule

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Finiteness.Defs
@@ -75,11 +74,6 @@ namespace Submodule
 
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
   [AddCommMonoid N] [Module R N]
-
-/-- The cardinality of a submodule quotient is the index of its underlying additive subgroup. -/
-theorem natCard_quotient_eq_index (S : Submodule R M) :
-    Nat.card (M ⧸ S) = S.toAddSubgroup.index :=
-  rfl
 
 /-- If `F = p ⊔ p'` and `p` and `p'` are disjoint, the quotient of `F` by `p'` is `p`. -/
 noncomputable def quotientEquivOfEqSup (F p p' : Submodule R M) (hF : F = p ⊔ p')

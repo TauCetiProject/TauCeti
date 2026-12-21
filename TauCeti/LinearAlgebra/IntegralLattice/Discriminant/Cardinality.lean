@@ -246,8 +246,8 @@ theorem natCard_dual_quotient_range_integralForm (L : IntegralLattice V) :
     Nat.card (Module.Dual ℤ L ⧸ LinearMap.range L.integralForm) = L.discriminant := by
   classical
   let b := Module.Free.chooseBasis ℤ L
-  rw [Submodule.natCard_quotient_eq_index,
-    LinearMap.index_range_eq_natAbs_det_toMatrix b b.dualBasis,
+  refine (AddSubgroup.index_eq_card (LinearMap.range L.integralForm).toAddSubgroup).symm.trans ?_
+  rw [LinearMap.index_range_eq_natAbs_det_toMatrix b b.dualBasis,
     Module.Basis.toMatrix_dualBasis_eq_transpose_toMatrix₂, Matrix.det_transpose,
     ← LinearMap.BilinForm.toMatrix, ← L.gramMatrix_eq_toMatrix b,
     L.discriminant_eq_natAbs_gramDet b, gramDet_def]
@@ -297,15 +297,17 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
   -- The image is the quotient by the preimage of the pairing image of M.
   have himage : Nat.card (LinearMap.range (dw.comp (Submodule.inclusion hMS).dualMap)) =
       ((M.submoduleOf S).map (E'.integralForm.restrict S)).toAddSubgroup.index := by
-    let e := (dw.comp (Submodule.inclusion hMS).dualMap).quotKerEquivRange
-    rw [← Nat.card_congr e.toEquiv, LinearMap.ker_comp, hker,
-      E'.integralForm.comap_range_restrict_dualMap_inclusion hMS hinj,
-      Submodule.natCard_quotient_eq_index]
+    let f := dw.comp (Submodule.inclusion hMS).dualMap
+    change Nat.card f.range.toAddSubgroup = _
+    rw [LinearMap.range_toAddSubgroup, ← AddSubgroup.index_ker, ← LinearMap.ker_toAddSubgroup]
+    unfold f
+    rw [LinearMap.ker_comp, hker,
+      E'.integralForm.comap_range_restrict_dualMap_inclusion hMS hinj]
   have hdisc : ((E'.integralForm.restrict S : S →+ Module.Dual ℤ S).range).index =
       (E'.restrict S).discriminant := by
-    simpa only [Submodule.natCard_quotient_eq_index, LinearMap.range_eq_map,
-      Submodule.map_toAddSubgroup, Submodule.top_toAddSubgroup, AddSubgroup.map_top] using
-      natCard_dual_quotient_range_integralForm_restrict E' S
+    change (E'.integralForm.restrict S).toAddMonoidHom.range.index = _
+    rw [← LinearMap.range_toAddSubgroup, AddSubgroup.index_eq_card]
+    exact natCard_dual_quotient_range_integralForm_restrict E' S
   -- The index formula separates the discriminant from the contribution of M in S.
   have hindex : ((M.submoduleOf S).map (E'.integralForm.restrict S)).toAddSubgroup.index =
       (E'.restrict S).discriminant * Nat.card (S ⧸ M.submoduleOf S) := by
@@ -313,7 +315,8 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
     by_cases hnd : (E'.restrict S).form.Nondegenerate
     · have : (E'.restrict S).IsNondegenerate := ⟨hnd⟩
       rw [AddMonoidHom.ker_eq_bot _ (E'.integralForm_restrict_injective S), sup_bot_eq,
-        Submodule.natCard_quotient_eq_index]
+        AddSubgroup.index_eq_card]
+      rfl
     · rw [((E'.restrict S).discriminant_eq_zero_iff).mpr hnd, zero_mul, zero_mul]
   rw [← hreq, himage, hindex]
 
