@@ -403,34 +403,36 @@ private theorem frozenDir_ne_zero {ε : ℝ} (hε₀ : 0 ≤ ε) (hε : ε < 1 /
     nlinarith [unitInterval.nonneg (freezeWeight ε z), unitInterval.le_one (freezeWeight ε z)]
   · simpa [frozenDir, freezeWeight_eq_zero hε (not_lt.1 h)] using hz
 
-/-- The retraction `z ↦ min ‖z‖ ε · d / ‖d‖` of `ℂ ∖ {0}` onto the punctured disc `‖z‖ ≤ ε`, with
-`d = frozenDir ε z`. It fixes that disc and sends the disc `‖z - 1‖ ≤ ε` to the point `ε`. -/
+/-- The point `R u` of the circle `‖z‖ = R` in `ℂ`, for `0 ≤ R`, has norm `R`. -/
+private theorem norm_ofReal_mul_coe_circle {R : ℝ} (hR : 0 ≤ R) (u : Circle) :
+    ‖(R : ℂ) * u‖ = R := by
+  rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_of_nonneg hR]
+
+/-- The retraction `z ↦ min ‖z‖ ε · Complex.circleDirection d` of `ℂ ∖ {0}` onto the punctured
+disc `‖z‖ ≤ ε`, with `d = frozenDir ε z`. It fixes that disc and sends the disc `‖z - 1‖ ≤ ε` to
+the point `ε`. -/
 private def frozenRetraction (ε : ℝ) (z : ℂ) : ℂ :=
-  ((min ‖z‖ ε / ‖frozenDir ε z‖ : ℝ) : ℂ) * frozenDir ε z
+  (min ‖z‖ ε : ℝ) * Complex.circleDirection (frozenDir ε z)
 
-private theorem norm_frozenRetraction {ε : ℝ} (hε₀ : 0 < ε) (hε : ε < 1 / 2) {z : ℂ}
-    (hz : z ≠ 0) : ‖frozenRetraction ε z‖ = min ‖z‖ ε := by
-  have hd := norm_ne_zero_iff.2 (frozenDir_ne_zero hε₀.le hε hz)
-  rw [frozenRetraction, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg (div_nonneg (le_min (norm_nonneg z) hε₀.le) (norm_nonneg _)),
-    div_mul_cancel₀ _ hd]
+private theorem norm_frozenRetraction {ε : ℝ} (hε₀ : 0 ≤ ε) (z : ℂ) :
+    ‖frozenRetraction ε z‖ = min ‖z‖ ε :=
+  norm_ofReal_mul_coe_circle (le_min (norm_nonneg z) hε₀) _
 
-private theorem frozenRetraction_of_norm_le {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ} (hz : z ≠ 0)
+private theorem frozenRetraction_of_norm_le {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ}
     (hzε : ‖z‖ ≤ ε) : frozenRetraction ε z = z := by
   have h₁ : 1 - ε ≤ ‖z - 1‖ := by
     linarith [norm_sub_norm_le (1 : ℂ) z, norm_sub_rev (1 : ℂ) z, norm_one (α := ℂ)]
   have hd : frozenDir ε z = z := by simp [frozenDir, freezeWeight_eq_zero hε h₁]
-  rw [frozenRetraction, hd, min_eq_left hzε, div_self (norm_ne_zero_iff.2 hz), Complex.ofReal_one,
-    one_mul]
+  rw [frozenRetraction, hd, min_eq_left hzε, Complex.ofReal_norm_mul_circleDirection]
 
 private theorem frozenRetraction_of_norm_sub_one_le {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ}
     (hz : ‖z - 1‖ ≤ ε) : frozenRetraction ε z = ε := by
   have h₁ : 1 - ε ≤ ‖z‖ := by
     linarith [norm_le_norm_sub_add (1 : ℂ) z, norm_sub_rev (1 : ℂ) z, norm_one (α := ℂ)]
-  have hz₀ : 0 < ‖z‖ := by linarith
-  have hd : frozenDir ε z = (‖z‖ : ℂ) := by simp [frozenDir, freezeWeight_eq_one hε.le hz]
-  rw [frozenRetraction, hd, min_eq_right (by linarith), Complex.norm_real, Real.norm_eq_abs,
-    abs_of_pos hz₀, ← Complex.ofReal_mul, div_mul_cancel₀ _ hz₀.ne']
+  have hd : frozenDir ε z = (‖z‖ : ℂ) * (1 : Circle) := by
+    simp [frozenDir, freezeWeight_eq_one hε.le hz]
+  rw [frozenRetraction, hd, Complex.circleDirection_ofReal_mul_of_pos (by linarith),
+    Complex.circleDirection_coe, min_eq_right (by linarith), Circle.coe_one, mul_one]
 
 /-- **A retraction onto the disc about `0`.** For `0 < ε < 1 / 2` there is a continuous map of
 `ℂ ∖ {0, 1}` into the points `‖z‖ ≤ ε` which fixes them and sends the disc `‖z - 1‖ ≤ ε` to the
@@ -441,21 +443,20 @@ private theorem exists_continuous_retraction {ε : ℝ} (hε₀ : 0 < ε) (hε :
         ∀ z : ThricePuncturedSphere, ‖(z : ℂ) - 1‖ ≤ ε → (p z : ℂ) = ε := by
   have hp (z : ThricePuncturedSphere) :
       frozenRetraction ε z ≠ 0 ∧ frozenRetraction ε z ≠ 1 := by
-    have hn := norm_frozenRetraction hε₀ hε z.property.1
+    have hn := norm_frozenRetraction hε₀.le (z : ℂ)
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
     · rw [h, norm_zero] at hn
       exact (lt_min (norm_pos_iff.2 z.property.1) hε₀).ne hn
     · rw [h, norm_one] at hn
       linarith [min_le_right ‖(z : ℂ)‖ ε]
   refine ⟨fun z ↦ ⟨frozenRetraction ε z, hp z⟩, ?_, fun z ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · refine Continuous.subtype_mk ?_ _
-    refine Continuous.mul (Complex.continuous_ofReal.comp ?_)
-      ((continuous_frozenDir ε).comp continuous_subtypeVal)
-    exact ((continuous_norm.comp continuous_subtypeVal).min continuous_const).div
-      (continuous_norm.comp ((continuous_frozenDir ε).comp continuous_subtypeVal))
-      fun z ↦ norm_ne_zero_iff.2 (frozenDir_ne_zero hε₀.le hε z.property.1)
-  · exact (norm_frozenRetraction hε₀ hε z.property.1).trans_le (min_le_right _ _)
-  · exact Subtype.ext (frozenRetraction_of_norm_le hε z.property.1 hz)
+  · have hd : Continuous fun z : ThricePuncturedSphere ↦
+        Complex.circleDirection (frozenDir ε z) :=
+      continuousOn_univ.1 (((continuous_frozenDir ε).comp continuous_subtypeVal).continuousOn
+        |>.circleDirection fun z _ ↦ frozenDir_ne_zero hε₀.le hε z.property.1)
+    exact Continuous.subtype_mk (by unfold frozenRetraction; fun_prop) _
+  · exact (norm_frozenRetraction hε₀.le _).trans_le (min_le_right _ _)
+  · exact Subtype.ext (frozenRetraction_of_norm_le hε hz)
   · exact frozenRetraction_of_norm_sub_one_le hε hz
 
 /-- **Extension from the disc about `0`.** A continuous family of automorphisms of `F` on the
@@ -506,11 +507,6 @@ private theorem exists_continuous_eq_of_norm_le_of_norm_sub_one_le
     rw [hB₁ _ (by simpa [norm_sub_rev] using hz), hA₁ z hz, mob01_mob01]
     ext v
     simp
-
-/-- The point `R u` of the circle `‖z‖ = R` in `ℂ`, for `0 ≤ R`, has norm `R`. -/
-private theorem norm_ofReal_mul_coe_circle {R : ℝ} (hR : 0 ≤ R) (u : Circle) :
-    ‖(R : ℂ) * u‖ = R := by
-  rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_of_nonneg hR]
 
 /-- The point `R u` of `ℂ ∖ {0, 1}` on the circle `‖z‖ = R`, for `1 < R`. -/
 private def circlePoint {R : ℝ} (hR : 1 < R) (u : Circle) : ThricePuncturedSphere :=
@@ -564,8 +560,8 @@ private theorem exists_continuous_eq_of_ends_up_to_loop
     refine Subtype.ext ?_
     rw [coe_circlePoint, ← hz, Complex.ofReal_norm_mul_circleDirection]
   have hdc : Continuous fun z : ThricePuncturedSphere ↦ Complex.circleDirection z :=
-    continuous_iff_continuousAt.2 fun z ↦
-      (Complex.continuousAt_circleDirection z.property.1).comp continuous_subtypeVal.continuousAt
+    continuousOn_univ.1 (continuous_subtypeVal.continuousOn.circleDirection
+      fun z _ ↦ z.property.1)
   -- Inside the circle `‖z‖ = R` the family is `G`, beyond it `g ∘ h`; they agree on the circle.
   let ĝ : ThricePuncturedSphere → F ≃L[ℂ] F := fun z ↦
     if ‖(z : ℂ)‖ ≤ R then G z else (h (Complex.circleDirection z)).trans (g z)
