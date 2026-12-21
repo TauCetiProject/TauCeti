@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.Subdifferential.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.InnerProductSpace.Sphere.Cap
 
 /-!
 # Convexity, continuity and growth of the real Legendre transform
@@ -95,49 +96,35 @@ theorem mul_norm_sub_le_legendreTransformToReal {K M : ℝ} (hK : 0 ≤ K)
     field_simp
   linarith [inner_le_add_legendreTransformToReal hq ((K / ‖q‖) • q), hH _ hp.le]
 
+private theorem exists_finset_forall_exists_mul_norm_le_inner [FiniteDimensional ℝ E] (K : ℝ) :
+    ∃ s : Finset E, ∀ q : E, ∃ p ∈ s, K * ‖q‖ ≤ ⟪p, q⟫_ℝ := by
+  classical
+  obtain ⟨u, -, hu⟩ := exists_finset_forall_exists_le_inner (F := E) (κ := 1 / 2) (by norm_num)
+  let R : ℝ := max K 0
+  refine ⟨insert 0 (u.image fun v ↦ (2 * R) • v), fun q ↦ ?_⟩
+  rcases eq_or_ne q 0 with rfl | hq0
+  · exact ⟨0, Finset.mem_insert_self 0 _, by simp⟩
+  have hqn : 0 < ‖q‖ := norm_pos_iff.2 hq0
+  obtain ⟨v, hvu, hvq⟩ := hu (‖q‖⁻¹ • q) (norm_smul_inv_norm hq0)
+  refine ⟨(2 * R) • v, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hvu), ?_⟩
+  calc K * ‖q‖ ≤ R * ‖q‖ := mul_le_mul_of_nonneg_right (le_max_left K 0) hqn.le
+    _ = 2 * R * ‖q‖ * (1 / 2) := by ring
+    _ ≤ 2 * R * ‖q‖ * ⟪v, ‖q‖⁻¹ • q⟫_ℝ := by gcongr
+    _ = ⟪(2 * R) • v, q⟫_ℝ := by
+        simp only [real_inner_smul_left, real_inner_smul_right]
+        field_simp
+
 /-- On a proper real inner product space, a finite real Legendre transform grows at least with
 every slope `K`: there is `M` such that `K ‖q‖ - M ≤ H* q` for every `q`. -/
 theorem exists_forall_mul_norm_sub_le_legendreTransformToReal [ProperSpace E]
     (hfin : ∀ q, fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) (K : ℝ) :
     ∃ M, ∀ q, K * ‖q‖ - M ≤ legendreTransformToReal H q := by
-  classical
-  -- Cover the unit sphere by finitely many balls of radius `1 / 2`; every direction has inner
-  -- product at least `1 / 2` with one of the centers, so scaling them by `2 max K 0` gives a
-  -- finite test set witnessing slope `K`.
-  let R : ℝ := max K 0
-  obtain ⟨s, -, hs⟩ := (isCompact_sphere (0 : E) 1).elim_nhds_subcover
-    (fun u ↦ ball u (1 / 2)) (fun u _ ↦ ball_mem_nhds u (by norm_num))
-  let t : Finset E := insert 0 (s.image fun u ↦ (2 * R) • u)
-  refine ⟨t.sup' (Finset.insert_nonempty _ _) H, fun q ↦ ?_⟩
-  rcases eq_or_ne q 0 with rfl | hq0
-  · have h0 := inner_le_add_legendreTransformToReal (hfin 0) 0
-    have hM : H 0 ≤ t.sup' (Finset.insert_nonempty _ _) H :=
-      Finset.le_sup' H (Finset.mem_insert_self 0 _)
-    rw [inner_zero_left] at h0
-    rw [norm_zero, mul_zero]
-    linarith
-  have hqn : 0 < ‖q‖ := norm_pos_iff.2 hq0
-  set v : E := ‖q‖⁻¹ • q
-  have hv : ‖v‖ = 1 := by
-    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hqn.ne']
-  have hvmem : v ∈ sphere (0 : E) 1 := by simpa [mem_sphere_zero_iff_norm] using hv
-  obtain ⟨u, hus, huv⟩ := mem_iUnion₂.1 (hs hvmem)
-  rw [mem_ball, dist_eq_norm] at huv
-  have hinner_uv : (1 : ℝ) / 2 ≤ ⟪u, v⟫_ℝ := by
-    have hcs : ⟪v - u, v⟫_ℝ ≤ ‖v - u‖ * ‖v‖ := real_inner_le_norm (v - u) v
-    rw [inner_sub_left, real_inner_self_eq_norm_sq, hv] at hcs
-    linarith
-  set p : E := (2 * R) • u
-  have hpM : H p ≤ t.sup' (Finset.insert_nonempty _ _) H :=
-    Finset.le_sup' H (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hus))
-  have hinner_pq : K * ‖q‖ ≤ ⟪p, q⟫_ℝ := by
-    calc K * ‖q‖ ≤ R * ‖q‖ := mul_le_mul_of_nonneg_right (le_max_left K 0) hqn.le
-      _ = 2 * R * ‖q‖ * (1 / 2) := by ring
-      _ ≤ 2 * R * ‖q‖ * ⟪u, v⟫_ℝ := by gcongr
-      _ = ⟪p, q⟫_ℝ := by
-          simp only [p, v, real_inner_smul_left, real_inner_smul_right]
-          field_simp
-  linarith [inner_le_add_legendreTransformToReal (hfin q) p]
+  have := FiniteDimensional.of_locallyCompactSpace ℝ (E := E)
+  obtain ⟨s, hs⟩ := exists_finset_forall_exists_mul_norm_le_inner (E := E) K
+  obtain ⟨p₀, hp₀, _⟩ := hs 0
+  refine ⟨s.sup' ⟨p₀, hp₀⟩ H, fun q ↦ ?_⟩
+  obtain ⟨p, hps, hpq⟩ := hs q
+  linarith [Finset.le_sup' H hps, inner_le_add_legendreTransformToReal (hfin q) p]
 
 /-- On a proper space the finite conjugate of an upper semicontinuous function is superlinear. -/
 theorem _root_.UpperSemicontinuous.tendsto_legendreTransformToReal_div_norm_cocompact_atTop
