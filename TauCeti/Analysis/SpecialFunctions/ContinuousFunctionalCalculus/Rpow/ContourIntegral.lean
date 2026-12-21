@@ -13,7 +13,7 @@ import TauCeti.Analysis.Complex.Annulus.Cut
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
 
 /-!
-# Seeley's contour integral for the powers between `0` and `1`
+# Seeley's contour integral for the real powers between `0` and `1`
 
 Let `b` be a nonnegative element of a complex Banach algebra with a real continuous functional
 calculus, such as a positive operator on a Hilbert space, and think of `b` as the inverse of a
@@ -39,14 +39,11 @@ part of Balakrishnan's integral over `(0, r]` is the circle integral, because th
 of `λ ^ (-σ) b (1 - λ b)⁻¹` over `|λ| = r` collapses onto the cut
 (`TauCeti.Complex.circleIntegral_cpow_smul_eq_smul_intervalIntegral`).
 
-In a C⋆-algebra the same holds for the complex powers `b ^ z = cfc (· ^ z) b` with `0 < Re z < 1`,
-which are Seeley's complex powers `A ^ (-z)`: `b ^ z` is
-
-`(sin (π z) / π) ∫_r^∞ t ^ (-z) b (1 + t b)⁻¹ dt - (i / 2π) ∮_{|λ| = r} λ ^ (-z) b (1 - λ b)⁻¹ dλ`
-
-(`CFC.cfc_cpow_eq_integral_Ioi_sub_circleIntegral`), the deformation of the complex form of
-Balakrishnan's formula `CFC.cfc_cpow_eq_integral_cpow_neg_smul_mul_ringInverse`. The semigroup law
-`CFC.cfc_cpow_add` composes these powers with the integer powers of `b`.
+The same holds for the complex powers `b ^ z = cfc (· ^ z) b` of a nonnegative element of a
+C⋆-algebra (`CFC.cfc_cpow_eq_integral_Ioi_sub_circleIntegral` in
+`TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow.ContourIntegral`), and both
+are deformations of a resolvent integral along the cut by the same argument
+(`TauCeti.smul_integral_Ioi_eq_smul_integral_Ioi_sub_circleIntegral`).
 
 The contour form is the one in which a parametrix of `A - λ` along `Γ`, a symbol depending on the
 spectral parameter, describes the powers of an elliptic operator as pseudodifferential operators.
@@ -60,14 +57,13 @@ of a strictly positive unbounded operator.
   288–307.
 * M. A. Shubin, *Pseudodifferential Operators and Spectral Theory*, Chapter II, §10.
 -/
+
 public section
 
 open MeasureTheory Set Metric Complex
 open scoped Real
 
-namespace CFC
-
-section General
+namespace TauCeti
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] {b : A}
 
@@ -75,7 +71,7 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] {b :
 `t ↦ t ^ (-z) b (1 + t b)⁻¹` is integrable on `(0, ∞)`, with `Re z < 1`, then Balakrishnan's
 integral over `(0, ∞)` is the contour integral: its part over `(0, r]` is the integral over the
 circle `|w| = r`, by `TauCeti.Complex.circleIntegral_cpow_smul_eq_smul_intervalIntegral`. -/
-private theorem smul_integral_Ioi_eq_smul_integral_Ioi_sub_circleIntegral {z : ℂ}
+theorem smul_integral_Ioi_eq_smul_integral_Ioi_sub_circleIntegral {z : ℂ}
     (hz1 : z.re < 1) {r : ℝ} (hr : 0 ≤ r) (hrb : ∀ w ∈ closedBall (0 : ℂ) r, IsUnit (1 - w • b))
     (hint : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (-z) • (b * Ring.inverse (1 + t • b))) (Ioi 0)) :
     (sin (π * z) / π) • ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (-z) • (b * Ring.inverse (1 + t • b)) =
@@ -98,7 +94,9 @@ private theorem smul_integral_Ioi_eq_smul_integral_Ioi_sub_circleIntegral {z : �
     hcirc, ← hcoef]
   module
 
-end General
+end TauCeti
+
+namespace CFC
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] [PartialOrder A]
   [StarRing A] [StarOrderedRing A] [NonnegSpectrumClass ℝ A]
@@ -138,32 +136,7 @@ theorem rpow_eq_integral_Ioi_sub_circleIntegral (hb : 0 ≤ b) (hσ : 0 < σ) (h
   rw [rpow_eq_integral_cfc_div_one_add_mul hb hσ hσ1, setIntegral_congr_fun measurableSet_Ioi hcfc,
     setIntegral_congr_fun measurableSet_Ioi (hreal subset_rfl),
     setIntegral_congr_fun measurableSet_Ioi (hreal (Ioi_subset_Ioi hr)), ← Complex.coe_smul,
-    ← Complex.coe_smul, hsin, smul_integral_Ioi_eq_smul_integral_Ioi_sub_circleIntegral
+    ← Complex.coe_smul, hsin, TauCeti.smul_integral_Ioi_eq_smul_integral_Ioi_sub_circleIntegral
     (by simpa using hσ1) hr hrb hint]
-
-section Complex
-
-variable {B : Type*} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B] {b : B} {z : ℂ}
-
-/-- **Seeley's contour integral for the complex powers.** For a nonnegative element `b`,
-`0 < Re z < 1` and `r ≥ 0` such that `1 - w b` is invertible for `|w| ≤ r`, the complex power
-`b ^ z = cfc (· ^ z) b`, with the principal branch, is
-
-`(sin (π z) / π) ∫_r^∞ t ^ (-z) b (1 + t b)⁻¹ dt - (i / 2π) ∮_{|w| = r} w ^ (-z) b (1 - w b)⁻¹ dw`.
-
-As for `CFC.rpow_eq_integral_Ioi_sub_circleIntegral`, with `A = b⁻¹` the right side is
-`(i / 2π) ∫_Γ λ ^ (-z) (A - λ)⁻¹ dλ` over the contour `Γ` around the spectrum of `A`. For `r = 0`
-it is `CFC.cfc_cpow_eq_integral_cpow_neg_smul_mul_ringInverse`; higher powers follow from the
-semigroup law `CFC.cfc_cpow_add`. -/
-theorem cfc_cpow_eq_integral_Ioi_sub_circleIntegral (hb : 0 ≤ b) (hz : 0 < z.re)
-    (hz1 : z.re < 1) {r : ℝ} (hr : 0 ≤ r) (hrb : ∀ w ∈ closedBall (0 : ℂ) r, IsUnit (1 - w • b)) :
-    cfc (fun x : ℂ ↦ x ^ z) b =
-      (sin (π * z) / π) • (∫ t in Ioi r, (t : ℂ) ^ (-z) • (b * Ring.inverse (1 + t • b))) -
-        (I / (2 * π)) • ∮ w in C(0, r), w ^ (-z) • (b * Ring.inverse (1 - w • b)) := by
-  rw [cfc_cpow_eq_integral_cpow_neg_smul_mul_ringInverse hb hz hz1,
-    smul_integral_Ioi_eq_smul_integral_Ioi_sub_circleIntegral hz1 hr hrb
-      (integrableOn_cpow_neg_smul_mul_ringInverse hb hz hz1)]
-
-end Complex
 
 end CFC

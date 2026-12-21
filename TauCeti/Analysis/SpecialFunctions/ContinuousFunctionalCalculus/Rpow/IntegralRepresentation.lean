@@ -5,19 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Integral
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
-import TauCeti.Algebra.Algebra.Spectrum
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
-import TauCeti.Analysis.SpecialFunctions.Beta.Complex
-import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow
 import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
-# The resolvent integral of powers between `0` and `1`
+# The resolvent integral of real powers between `0` and `1`
 
 For `0 < σ < 1` and a nonnegative element `a` of a complete normed algebra with a continuous
 functional calculus, such as a positive operator on a Hilbert space,
@@ -46,16 +40,9 @@ with `(a + t)⁻¹ = Ring.inverse (a + t • 1)` (`CFC.rpow_neg_eq_integral_ring
 negative powers `a ^ p`, `-1 < p < 0`, of a strictly positive `a`, with the integrand
 `t ^ p (t + a)⁻¹` and an unspecified multiple of Lebesgue measure.
 
-In a C⋆-algebra the complex functional calculus also gives the complex powers
-`b ^ z = cfc (· ^ z) b` of a nonnegative `b`, with the principal branch, whose basic API (the
-agreement `CFC.cfc_cpow_ofReal_eq_rpow` with the real powers and the semigroup law
-`CFC.cfc_cpow_add`) is in `TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow`.
-For `0 < Re z < 1` they have the same resolvent integral
-
-`b ^ z = (sin (π z) / π) ∫₀^∞ t ^ (-z) b (1 + t b)⁻¹ dt`
-
-(`CFC.cfc_cpow_eq_integral_cpow_neg_smul_mul_ringInverse`), whose scalar case is
-`Complex.integral_cpow_neg_mul_div_one_add_mul`.
+The complex powers of a nonnegative element of a C⋆-algebra have the same resolvent integral
+(`CFC.cfc_cpow_eq_integral_cpow_neg_smul_mul_ringInverse` in
+`TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow.IntegralRepresentation`).
 
 ## References
 
@@ -90,7 +77,7 @@ private theorem continuousOn_rpow_neg_mul_div_one_add_mul (ha : 0 ≤ a) :
 
 /-- On the spectrum of a nonnegative element, the integrand `t ^ (-σ) x / (1 + t x)` is
 dominated by its value at the largest spectral value. -/
-private theorem norm_rpow_neg_mul_div_one_add_mul_le [CompleteSpace A] (ha : 0 ≤ a) {t : ℝ}
+theorem norm_rpow_neg_mul_div_one_add_mul_le [CompleteSpace A] (ha : 0 ≤ a) {t : ℝ}
     (ht : 0 < t) {x : ℝ} (hx : x ∈ spectrum ℝ a) :
     ‖t ^ (-σ) * (x / (1 + t * x))‖ ≤
       t ^ (-σ) * (sSup (spectrum ℝ a) / (1 + t * sSup (spectrum ℝ a))) := by
@@ -210,111 +197,5 @@ theorem rpow_neg_eq_integral_ringInverse_add [CompleteSpace A] (ha : IsStrictlyP
     neg_one_mul]
   congr 1
   exact setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ by rw [hres t ht]
-
-/-! ### Complex powers -/
-
-section Complex
-
-open Complex
-
-variable {B : Type*} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B] {b : B} {z : ℂ}
-
-/-- The integrand `(t, x) ↦ t ^ (-z) x / (1 + t x)` is continuous for `t > 0` and `x` in the
-complex spectrum of a nonnegative element. -/
-private theorem continuousOn_cpow_neg_mul_div_one_add_mul (hb : 0 ≤ b) :
-    ContinuousOn (Function.uncurry fun (t : ℝ) (x : ℂ) ↦ (t : ℂ) ^ (-z) * (x / (1 + t * x)))
-      (Ioi 0 ×ˢ spectrum ℂ b) := by
-  rintro ⟨t, x⟩ ⟨ht, hx⟩
-  have ht : 0 < t := ht
-  obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).exists_ofReal_eq_of_mem_spectrum hx
-  have hy : 0 ≤ y := spectrum_nonneg_of_nonneg hb hy
-  refine ContinuousAt.continuousWithinAt ?_
-  refine ((continuousAt_ofReal_cpow_const t (-z) (Or.inr ht.ne')).comp
-    (x := ((t, (y : ℂ)) : ℝ × ℂ)) continuousAt_fst).mul
-    (continuousAt_snd.div (continuousAt_const.add
-      ((continuous_ofReal.continuousAt.comp continuousAt_fst).mul continuousAt_snd)) ?_)
-  have hne : (1 : ℂ) + t * y ≠ 0 := by exact_mod_cast (by positivity : (0 : ℝ) < 1 + t * y).ne'
-  simpa using hne
-
-/-- On the complex spectrum of a nonnegative element, the norm of `t ^ (-z) x / (1 + t x)` is at
-most `t ^ (-Re z) X / (1 + t X)` for the largest spectral value `X`. -/
-private theorem norm_cpow_neg_mul_div_one_add_mul_le (hb : 0 ≤ b) {t : ℝ} (ht : 0 < t) {x : ℂ}
-    (hx : x ∈ spectrum ℂ b) :
-    ‖(t : ℂ) ^ (-z) * (x / (1 + t * x))‖ ≤
-      t ^ (-z.re) * (sSup (spectrum ℝ b) / (1 + t * sSup (spectrum ℝ b))) := by
-  obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).exists_ofReal_eq_of_mem_spectrum hx
-  have hy0 : 0 ≤ y := spectrum_nonneg_of_nonneg hb hy
-  have hyX : y ≤ sSup (spectrum ℝ b) := le_csSup (spectrum.isCompact ℝ b).bddAbove hy
-  have hdiv : (y : ℂ) / (1 + t * y) = ((y / (1 + t * y) : ℝ) : ℂ) := by norm_cast
-  rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht, neg_re, hdiv, norm_real,
-    Real.norm_of_nonneg (by positivity)]
-  gcongr t ^ (-z.re) * ?_
-  rw [div_le_div_iff₀ (by positivity) (by nlinarith)]
-  nlinarith
-
-/-- For `t > 0`, the functional calculus sends the integrand `x ↦ t ^ (-z) x / (1 + t x)` to
-`t ^ (-z) b (1 + t b)⁻¹`. -/
-private theorem cfc_cpow_neg_mul_div_one_add_mul (hb : 0 ≤ b) {t : ℝ} (ht : 0 < t) :
-    cfc (fun x : ℂ ↦ (t : ℂ) ^ (-z) * (x / (1 + t * x))) b =
-      (t : ℂ) ^ (-z) • (b * Ring.inverse (1 + t • b)) := by
-  have hu : IsUnit (1 + (t : ℂ) • b) := by
-    rw [coe_smul]
-    exact spectrum.isUnit_one_add_smul_of_nonneg hb ht.le
-  rw [cfc_const_mul _ (fun x : ℂ ↦ x / (1 + t * x)) b
-      (continuousOn_id.div (by fun_prop) (spectrum.isUnit_one_add_smul_iff.1 hu)),
-    TauCeti.cfc_div_one_add_mul hu, coe_smul]
-
-/-- For a nonnegative element `b` and `0 < Re z < 1`, the integrand `t ^ (-z) b (1 + t b)⁻¹` of
-the resolvent integral of `cfc (· ^ z) b` is integrable on `(0, ∞)`. -/
-theorem integrableOn_cpow_neg_smul_mul_ringInverse (hb : 0 ≤ b) (hz : 0 < z.re)
-    (hz1 : z.re < 1) :
-    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (-z) • (b * Ring.inverse (1 + t • b))) (Ioi 0) := by
-  have hint := integrableOn_cfc measurableSet_Ioi _ _ b
-    (continuousOn_cpow_neg_mul_div_one_add_mul hb (z := z))
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht _ hx ↦
-      norm_cpow_neg_mul_div_one_add_mul_le hb ht hx)
-    (TauCeti.integrableOn_rpow_neg_mul_div_one_add_mul z.re _ hz hz1
-      (Real.sSup_nonneg fun _ hx ↦ spectrum_nonneg_of_nonneg hb hx)).2
-    (IsSelfAdjoint.of_nonneg hb).isStarNormal
-  exact hint.congr_fun (fun t (ht : 0 < t) ↦ cfc_cpow_neg_mul_div_one_add_mul hb ht)
-    measurableSet_Ioi
-
-/-- **The resolvent integral of a complex power.** For a nonnegative element `b` and
-`0 < Re z < 1`, the power `b ^ z = cfc (· ^ z) b` of the complex functional calculus, with the
-principal branch, is
-
-`b ^ z = (sin (π z) / π) ∫₀^∞ t ^ (-z) b (1 + t b)⁻¹ dt`.
-
-This is `CFC.rpow_eq_integral_cfc_div_one_add_mul` for complex exponents. The scalar case is the
-Mellin transform `Complex.integral_cpow_neg_mul_div_one_add_mul`. -/
-theorem cfc_cpow_eq_integral_cpow_neg_smul_mul_ringInverse (hb : 0 ≤ b) (hz : 0 < z.re)
-    (hz1 : z.re < 1) :
-    cfc (fun x : ℂ ↦ x ^ z) b = (sin (Real.pi * z) / Real.pi) •
-      ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (-z) • (b * Ring.inverse (1 + t • b)) := by
-  have hpi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  -- `sin (π z)` vanishes only at integers, and `0 < Re z < 1`.
-  have hsin : sin (Real.pi * z) ≠ 0 := sin_pi_mul_ne_zero fun ⟨k, hk⟩ ↦ by
-    have hk : (k : ℝ) = z.re := by simpa using congrArg re hk
-    rw [← hk] at hz hz1
-    exact (Int.cast_pos.1 hz).not_ge (Int.lt_add_one_iff.1 (by exact_mod_cast hz1))
-  -- The functional calculus commutes with the integral over `t`.
-  have key := cfc_setIntegral measurableSet_Ioi
-    (fun (t : ℝ) (x : ℂ) ↦ (t : ℂ) ^ (-z) * (x / (1 + t * x))) _ b
-    (continuousOn_cpow_neg_mul_div_one_add_mul hb)
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht _ hx ↦
-      norm_cpow_neg_mul_div_one_add_mul_le hb ht hx)
-    (TauCeti.integrableOn_rpow_neg_mul_div_one_add_mul z.re _ hz hz1
-      (Real.sSup_nonneg fun _ hx ↦ spectrum_nonneg_of_nonneg hb hx)).2
-    (IsSelfAdjoint.of_nonneg hb).isStarNormal
-  -- On the spectrum, the scalar integral is `π / sin (π z) * x ^ z`.
-  rw [cfc_congr (g := fun x : ℂ ↦ Real.pi / sin (Real.pi * z) * x ^ z) (fun x hx ↦ by
-      obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).exists_ofReal_eq_of_mem_spectrum hx
-      exact integral_cpow_neg_mul_div_one_add_mul hz hz1 (spectrum_nonneg_of_nonneg hb hy)),
-    cfc_const_mul _ _ b (continuousOn_cpow_spectrum hb hz),
-    setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦
-      cfc_cpow_neg_mul_div_one_add_mul hb ht] at key
-  rw [← key, smul_smul, div_mul_div_cancel₀ hpi, div_self hsin, one_smul]
-
-end Complex
 
 end CFC
