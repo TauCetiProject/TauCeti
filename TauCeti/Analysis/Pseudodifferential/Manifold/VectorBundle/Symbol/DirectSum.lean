@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.DirectSum
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
+import TauCeti.Topology.VectorBundle.Prod
 
 /-!
 # Smooth homogeneous symbols between direct sums of vector bundles
@@ -353,24 +354,17 @@ theorem continuousOn_chartCotangentSymbol_prod_coprod
   rcases eq_or_ne (χ x * ψ x) 0 with h | h
   · simp [h]
   -- Where the cutoffs do not vanish, the point lies in the base sets of all four trivializations,
-  -- on which they are linear equivalences of the fibres, and those of the products are the
-  -- products of those of the factors.
+  -- over which the coordinate maps of the products act componentwise.
   have hx : x ∈ (t₁.prod t₂).baseSet := hψ (subset_tsupport _ (right_ne_zero_of_mul h))
   have hx' : x ∈ (t₁'.prod t₂').baseSet := hχ (subset_tsupport _ (left_ne_zero_of_mul h))
-  rw [← Trivialization.symmL_apply (R := ℂ) _ hx,
-    ← Trivialization.symm_continuousLinearEquivAt_eq' _ hx,
-    ← Trivialization.coe_continuousLinearEquivAt_eq _ hx',
-    Trivialization.continuousLinearEquivAt_prod, Trivialization.continuousLinearEquivAt_prod]
-  simp only [← Trivialization.symmL_apply (R := ℂ) t₁ hx.1,
-    ← Trivialization.symmL_apply (R := ℂ) t₂ hx.2,
-    ← Trivialization.symm_continuousLinearEquivAt_eq' t₁ hx.1,
-    ← Trivialization.symm_continuousLinearEquivAt_eq' t₂ hx.2,
-    ← Trivialization.coe_continuousLinearEquivAt_eq t₁' hx'.1,
-    ← Trivialization.coe_continuousLinearEquivAt_eq t₂' hx'.2, ContinuousLinearMap.comp_apply,
+  rw [← Trivialization.symmL_apply (R := ℂ) _ hx, Trivialization.symmL_prod hx,
+    Trivialization.continuousLinearMapAt_prod hx']
+  simp only [ContinuousLinearMap.coe_prodMap', LinearMap.prod_apply, Function.prod_apply,
+    LinearMap.coprod_apply, Prod.map_fst, Prod.map_snd, Prod.map_apply,
+    Trivialization.symmL_apply (R := ℂ) t₁ hx.1, Trivialization.symmL_apply (R := ℂ) t₂ hx.2,
+    ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.inl_apply, ContinuousLinearMap.inr_apply, ← mul_add, ← map_add,
     Prod.mk_add_mk, add_zero, zero_add]
-  -- Both sides are `ℓ` of the same pair: the product equivalences act componentwise.
-  rfl
 
 end Continuous
 

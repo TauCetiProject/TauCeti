@@ -38,7 +38,8 @@ of `A_χ`.
 * **Homogeneity.** If `a`, `a'`, `b`, `b'` are smooth homogeneous symbols of degree `m`, then `A`
   and every point of the homotopy are positively homogeneous of degree `m`
   (`TauCeti.sectionUncutExternalProductCotangentSymbol_smul`,
-  `TauCeti.sectionExternalProductCotangentHomotopy_smul`).
+  `TauCeti.sectionExternalProductCotangentHomotopy_smul`), as `A_χ` is
+  (`TauCeti.sectionExternalProductCotangentSymbol_smul`).
 * **Continuity.** If moreover `m > 0`, the readings of `A` in all trivializations, in every chart of
   the maximal atlas of `M₁ × M₂`, are continuous on the chart target times all frequencies
   (`TauCeti.continuousOn_chartCotangentSymbol_sectionUncutExternalProductCotangentSymbol`): its
@@ -49,10 +50,13 @@ of `A_χ`.
   frequency (`TauCeti.continuousOn_chartCotangentSymbol_sectionExternalProductCotangentHomotopy`).
 * **Invertibility.** For Hermitian bundles and `a' = a†`, `b' = b†` with `a` and `b` bijective at
   nonzero covectors, every point of the homotopy is bijective at nonzero covectors
-  (`TauCeti.bijective_sectionExternalProductCotangentHomotopy_adjoint`). At such a covector one of
-  the two ratios in the cutoffs of `A_χ` is at least `1/2`, say the first; then the first cutoff is
-  `1` and `ξ ≠ 0`, and the point of the homotopy is the external product block of the invertible
-  `a(x, ξ)` and of `C b(y, η)` with `C = (1 - τ) + τ χ(q₂ / (q₁ + q₂))`.
+  (`TauCeti.bijective_sectionExternalProductCotangentHomotopy_adjoint`). Here `A` is the block of
+  tensor products `[[a ⊗ 1, -(1 ⊗ b†)], [1 ⊗ b, a† ⊗ 1]]`
+  (`TauCeti.sectionUncutExternalProductCotangentSymbol_adjoint`). At such a covector one of the two
+  ratios in the cutoffs of `A_χ` is at least `1/2`, say the first; then the first cutoff is `1`
+  and `ξ ≠ 0`, and the point of the homotopy is the external product block of the invertible
+  `a(x, ξ)` and of `C b(y, η)` with `C = (1 - τ) + τ χ(q₂ / (q₁ + q₂))`, which is bijective
+  (`TauCeti.bijective_of_eq_prod_coprod_rTensor_lTensor_adjoint`).
 
 ## Main definitions
 
@@ -228,6 +232,7 @@ theorem sectionUncutExternalProductCotangentSymbol_smul
     sectionLiftFstCotangentSymbol_smul ha' p ζ hc, sectionLiftSndCotangentSymbol_smul hb p ζ hc,
     sectionLiftSndCotangentSymbol_smul hb' p ζ hc]
   simp only [LinearMap.smul_apply, ← smul_sub, ← smul_add]
+  -- Scalars act on the fibres of a direct sum componentwise.
   rfl
 
 /-- **The homotopy from the uncut to the cut-off external product is homogeneous.** Let `q₁`, `q₂`
@@ -247,21 +252,9 @@ theorem sectionExternalProductCotangentHomotopy_smul (χ : ConicCutoff)
     (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c) :
     sectionExternalProductCotangentHomotopy χ q₁ q₂ a a' b b' τ p (c • ζ) =
       ((c ^ m : ℝ) : ℂ) • sectionExternalProductCotangentHomotopy χ q₁ q₂ a a' b b' τ p ζ := by
-  -- The cut-off external product is homogeneous entry by entry, like the uncut one.
-  have hχ : sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p (c • ζ) =
-      ((c ^ m : ℝ) : ℂ) • sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p ζ := by
-    refine LinearMap.ext fun w ↦ ?_
-    rw [LinearMap.smul_apply, sectionExternalProductCotangentSymbol_apply,
-      sectionExternalProductCotangentSymbol_apply,
-      sectionConicCutoffFstCotangentSymbol_smul χ q₁ q₂ hq₁ hq₂ ha p ζ hc,
-      sectionConicCutoffFstCotangentSymbol_smul χ q₁ q₂ hq₁ hq₂ ha' p ζ hc,
-      sectionConicCutoffSndCotangentSymbol_smul χ q₁ q₂ hq₁ hq₂ hb p ζ hc,
-      sectionConicCutoffSndCotangentSymbol_smul χ q₁ q₂ hq₁ hq₂ hb' p ζ hc]
-    simp only [LinearMap.smul_apply, ← smul_sub, ← smul_add]
-    -- Scalars act on the fibres of a direct sum componentwise.
-    rfl
   rw [sectionExternalProductCotangentHomotopy_def, sectionExternalProductCotangentHomotopy_def,
-    sectionUncutExternalProductCotangentSymbol_smul ha ha' hb hb' p ζ hc, hχ, smul_add,
+    sectionUncutExternalProductCotangentSymbol_smul ha ha' hb hb' p ζ hc,
+    sectionExternalProductCotangentSymbol_smul χ q₁ q₂ hq₁ hq₂ ha ha' hb hb' p ζ hc, smul_add,
     smul_comm _ ((c ^ m : ℝ) : ℂ), smul_comm (τ : ℂ) ((c ^ m : ℝ) : ℂ)]
 
 end Homogeneous
@@ -420,6 +413,24 @@ variable (χ : ConicCutoff) (q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, Coord
   (a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x)
   (b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y)
 
+/-- The uncut external product `A(a, a†, b, b†)` is the block
+`[[a(x, ξ) ⊗ 1, -(1 ⊗ b(y, η)†)], [1 ⊗ b(y, η), a(x, ξ)† ⊗ 1]]` of tensor products of linear maps
+between the fibres `E p.1 ⊗[ℂ] F p.2`. -/
+theorem sectionUncutExternalProductCotangentSymbol_adjoint {p : M₁ × M₂}
+    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ} [FiniteDimensional ℂ (E₀ p.1)]
+    [FiniteDimensional ℂ (E₁ p.1)] [FiniteDimensional ℂ (F₀ p.2)] [FiniteDimensional ℂ (F₁ p.2)] :
+    sectionUncutExternalProductCotangentSymbol a (sectionSymbolAdjoint V₀ V₁ a) b
+        (sectionSymbolAdjoint W₀ W₁ b) p ζ =
+      (((a p.1 (prodCotangentFst p ζ)).rTensor (F₀ p.2)).coprod
+          (-(LinearMap.adjoint (b p.2 (prodCotangentSnd p ζ))).lTensor (E₁ p.1))).prod
+        (((b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
+          ((LinearMap.adjoint (a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
+  simp only [sectionUncutExternalProductCotangentSymbol, sectionLiftFstCotangentSymbol_def,
+    sectionLiftSndCotangentSymbol_def, sectionSymbolAdjoint_eq]
+  -- The sides differ only in whether the fibres are written `ExternalTensor ℂ E F p` or
+  -- `E p.1 ⊗[ℂ] F p.2`, which `rfl` unfolds.
+  rfl
+
 /-- On the cone `0 ≤ q₂(y, η) ≤ q₁(x, ξ)` with `q₁(x, ξ) > 0`, the point `(1 - τ) A + τ A_χ` of
 the homotopy from the uncut to the cut-off external product of `a`, `a†`, `b`, `b†` is the block of
 `a(x, ξ)` and `C b(y, η)`, with `C = (1 - τ) + τ χ(q₂ / (q₁ + q₂))`. -/
@@ -439,17 +450,6 @@ private theorem sectionExternalProductCotangentHomotopy_adjoint_of_le
             (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℝ) : ℂ) •
               b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
           ((LinearMap.adjoint (a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
-  have hA : sectionUncutExternalProductCotangentSymbol a (sectionSymbolAdjoint V₀ V₁ a) b
-      (sectionSymbolAdjoint W₀ W₁ b) p ζ =
-        (((a p.1 (prodCotangentFst p ζ)).rTensor (F₀ p.2)).coprod
-          (-(LinearMap.adjoint (b p.2 (prodCotangentSnd p ζ))).lTensor (E₁ p.1))).prod
-        (((b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
-          ((LinearMap.adjoint (a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
-    simp only [sectionUncutExternalProductCotangentSymbol, sectionLiftFstCotangentSymbol_def,
-      sectionLiftSndCotangentSymbol_def, sectionSymbolAdjoint_eq]
-    -- The sides differ only in whether the fibres are written `ExternalTensor ℂ E F p` or
-    -- `E p.1 ⊗[ℂ] F p.2`, which `rfl` unfolds.
-    rfl
   -- The three blocks share the diagonal entries, and their off-diagonal entries are multiples of
   -- `1 ⊗ b` and `1 ⊗ b†`.
   set c : ℝ := χ (q₂ p.2 (prodCotangentSnd p ζ) /
@@ -472,7 +472,8 @@ private theorem sectionExternalProductCotangentHomotopy_adjoint_of_le
       map_smulₛₗ, Complex.conj_ofReal, LinearMap.lTensor_smul, LinearMap.neg_apply, Prod.fst_add,
       Prod.snd_add, Prod.smul_fst, Prod.smul_snd, Function.prod_apply] <;>
     push_cast <;> module
-  rw [sectionExternalProductCotangentHomotopy_def, hA,
+  rw [sectionExternalProductCotangentHomotopy_def,
+    sectionUncutExternalProductCotangentSymbol_adjoint,
     sectionExternalProductCotangentSymbol_adjoint_of_le χ q₁ q₂ a b hpos hnonneg hle]
   exact key
 
@@ -495,17 +496,6 @@ private theorem sectionExternalProductCotangentHomotopy_adjoint_of_ge
           ((LinearMap.adjoint ((((1 - τ) + τ * χ (q₁ p.1 (prodCotangentFst p ζ) /
             (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℝ) : ℂ) •
               a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
-  have hA : sectionUncutExternalProductCotangentSymbol a (sectionSymbolAdjoint V₀ V₁ a) b
-      (sectionSymbolAdjoint W₀ W₁ b) p ζ =
-        (((a p.1 (prodCotangentFst p ζ)).rTensor (F₀ p.2)).coprod
-          (-(LinearMap.adjoint (b p.2 (prodCotangentSnd p ζ))).lTensor (E₁ p.1))).prod
-        (((b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
-          ((LinearMap.adjoint (a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
-    simp only [sectionUncutExternalProductCotangentSymbol, sectionLiftFstCotangentSymbol_def,
-      sectionLiftSndCotangentSymbol_def, sectionSymbolAdjoint_eq]
-    -- The sides differ only in whether the fibres are written `ExternalTensor ℂ E F p` or
-    -- `E p.1 ⊗[ℂ] F p.2`, which `rfl` unfolds.
-    rfl
   -- The three blocks share the off-diagonal entries, and their diagonal entries are multiples of
   -- `a ⊗ 1` and `a† ⊗ 1`.
   set c : ℝ := χ (q₁ p.1 (prodCotangentFst p ζ) /
@@ -528,7 +518,8 @@ private theorem sectionExternalProductCotangentHomotopy_adjoint_of_ge
       map_smulₛₗ, Complex.conj_ofReal, LinearMap.rTensor_smul, LinearMap.neg_apply, Prod.fst_add,
       Prod.snd_add, Prod.smul_fst, Prod.smul_snd, Function.prod_apply] <;>
     push_cast <;> module
-  rw [sectionExternalProductCotangentHomotopy_def, hA,
+  rw [sectionExternalProductCotangentHomotopy_def,
+    sectionUncutExternalProductCotangentSymbol_adjoint,
     sectionExternalProductCotangentSymbol_adjoint_of_ge χ q₁ q₂ a b hpos hnonneg hle]
   exact key
 
@@ -552,33 +543,11 @@ theorem bijective_sectionExternalProductCotangentHomotopy_adjoint
   have := VectorBundle.finiteDimensional ℂ V₁ E₁ p.1
   have := VectorBundle.finiteDimensional ℂ W₀ F₀ p.2
   have := VectorBundle.finiteDimensional ℂ W₁ F₁ p.2
-  have hq₁nonneg : 0 ≤ q₁ p.1 (prodCotangentFst p ζ) := by
-    rcases eq_or_ne (prodCotangentFst p ζ) 0 with h | h
-    · exact (h ▸ hq₁0 p.1).ge
-    · exact (hq₁pos _ _ h).le
-  have hq₂nonneg : 0 ≤ q₂ p.2 (prodCotangentSnd p ζ) := by
-    rcases eq_or_ne (prodCotangentSnd p ζ) 0 with h | h
-    · exact (h ▸ hq₂0 p.2).ge
-    · exact (hq₂pos _ _ h).le
-  -- One of the components of `ζ` is nonzero, and the larger of `q₁` and `q₂` is positive.
-  have hne : prodCotangentFst p ζ ≠ 0 ∨ prodCotangentSnd p ζ ≠ 0 := by
-    by_contra! h
-    exact hζ (prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff.1 h)
-  rcases le_total (q₂ p.2 (prodCotangentSnd p ζ)) (q₁ p.1 (prodCotangentFst p ζ)) with hle | hle
-  · have hξ : prodCotangentFst p ζ ≠ 0 := fun h ↦ by
-      have hη := hq₂pos _ _ (hne.resolve_left (not_not.2 h))
-      rw [h, hq₁0] at hle
-      linarith
-    rw [sectionExternalProductCotangentHomotopy_adjoint_of_le χ q₁ q₂ a b τ
-      (hq₁pos _ _ hξ) hq₂nonneg hle]
-    exact LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left (ha _ _ hξ) _
-  · have hη : prodCotangentSnd p ζ ≠ 0 := fun h ↦ by
-      have hξ := hq₁pos _ _ (hne.resolve_right (not_not.2 h))
-      rw [h, hq₂0] at hle
-      linarith
-    rw [sectionExternalProductCotangentHomotopy_adjoint_of_ge χ q₁ q₂ a b τ
-      (hq₂pos _ _ hη) hq₁nonneg hle]
-    exact LinearMap.bijective_prod_coprod_rTensor_lTensor_of_right _ (hb _ _ hη)
+  exact bijective_of_eq_prod_coprod_rTensor_lTensor_adjoint q₁ q₂ a b hq₁0 hq₂0 hq₁pos hq₂pos ha
+    hb hζ (fun hpos hnonneg hle ↦
+      ⟨_, sectionExternalProductCotangentHomotopy_adjoint_of_le χ q₁ q₂ a b τ hpos hnonneg hle⟩)
+    fun hpos hnonneg hle ↦
+      ⟨_, sectionExternalProductCotangentHomotopy_adjoint_of_ge χ q₁ q₂ a b τ hpos hnonneg hle⟩
 
 end Hermitian
 

@@ -481,6 +481,9 @@ theorem exists_sectionChartSobolevEquivariantIndex_eq_of_re_inner_uncut_pos
           (ExternalTensor ℂ E₁ F₀ ×ᵇ ExternalTensor ℂ E₀ F₁)) := T'
     have : MemTrivializationAtlas T₁ := ‹MemTrivializationAtlas T›
     have : MemTrivializationAtlas T₁' := ‹MemTrivializationAtlas T'›
+    -- `HermitianSum.toProd` is the identity on fibres, so `H` reads as the homotopy itself.
+    simp only [hH, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, HermitianSum.toProd_apply,
+      HermitianSum.toProd_symm_apply]
     exact (continuousOn_chartCotangentSymbol_sectionExternalProductCotangentHomotopy χ hk hq₁ hq₂
       hq₁pos hq₂pos hm ha haA hb hbA T₁ ψ₀ hψ₀ v T₁' θ₀ hθ₀ ℓ he₀).mono
       (Set.prod_mono (Set.subset_univ _) subset_rfl)

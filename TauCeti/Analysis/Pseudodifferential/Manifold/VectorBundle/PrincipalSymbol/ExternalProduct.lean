@@ -42,8 +42,11 @@ metrics. For those, and for `a' = a†` and `b' = b†` (fibrewise adjoints for 
 `TauCeti.HomogeneousSymbol.externalProduct`, and the uncut block is Atiyah and Singer's
 representative of the external product of the symbols of `P` and `Q`.
 
-* **Symbols.** If `a`, `a'`, `b` and `b'` are smooth homogeneous symbols of degree `m`, then so is
-  `A_χ`, between the direct sums of external tensor products over `M₁ × M₂`
+* **Symbols.** If `a`, `a'`, `b` and `b'` are smooth homogeneous symbols of degree `m`, then `A_χ`
+  is positively homogeneous of degree `m` (`TauCeti.sectionExternalProductCotangentSymbol_smul`),
+  and if moreover `k > 0` and `q₁`, `q₂` are positive at nonzero covectors, it is a smooth
+  homogeneous symbol of degree `m` between the direct sums of external tensor products over
+  `M₁ × M₂`
   (`TauCeti.sectionExternalProductCotangentSymbol_mem_sectionHomogeneousCotangentSymbols`).
 * **Normalized factors.** Suppose `a' a = a a' = q₁` and `b' b = b b' = q₂` at nonzero covectors,
   as for the normalizations `σ† σ = σ σ† = |ξ| ^ 2` of elliptic symbols of order `1`
@@ -88,7 +91,9 @@ representative of the external product of the symbols of `P` and `Q`.
   (`TauCeti.sectionExternalProductCotangentSymbol_adjoint_of_le`, and
   `TauCeti.sectionExternalProductCotangentSymbol_adjoint_of_ge` on the other cone), which in
   finite dimensions is invertible
-  (`LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left`).
+  (`LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left`). The argument applies to any block
+  that is, on each of the two cones, the external product block of one of `a`, `b` and of any
+  multiple of the other (`TauCeti.bijective_of_eq_prod_coprod_rTensor_lTensor_adjoint`).
 * **Affine in the cutoff.** For the convex combination `χ_s = (1 - s) χ₀ + s χ₁` of two conic
   cutoffs (`TauCeti.ConicCutoff.lineMap`), `A_{χ_s} = (1 - s) A_{χ₀} + s A_{χ₁}`
   (`TauCeti.sectionExternalProductCotangentSymbol_conicCutoffLineMap`).
@@ -253,6 +258,37 @@ theorem sectionExternalProductCotangentSymbol_apply
         sectionConicCutoffSndCotangentSymbol E₀ χ q₁ q₂ b p ζ w.1 +
           sectionConicCutoffFstCotangentSymbol F₁ χ q₁ q₂ a' p ζ w.2) := by
   simp [sectionExternalProductCotangentSymbol, sub_eq_add_neg]
+
+/-- **The cut-off external product is homogeneous.** Let `q₁`, `q₂` be smooth positively
+homogeneous functions of a common degree `k` on the cotangent bundles of `M₁` and `M₂`. If `a`,
+`a'`, `b` and `b'` are smooth homogeneous symbols of degree `m`, then
+`A_χ(c ζ) = c ^ m A_χ(ζ)` for `c > 0`: the cutoff ratios are homogeneous of degree `0`. -/
+theorem sectionExternalProductCotangentSymbol_smul [T2Space M₁]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁] [T2Space M₂]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂] {k m : ℝ}
+    (hq₁ : (fun x ξ ↦ (q₁ x ξ : ℂ)) ∈ homogeneousCotangentSymbols n₁ M₁ k)
+    (hq₂ : (fun y η ↦ (q₂ y η : ℂ)) ∈ homogeneousCotangentSymbols n₂ M₂ k)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
+    (ha : a ∈ sectionHomogeneousCotangentSymbols n₁ V₀ E₀ V₁ E₁ m)
+    (ha' : a' ∈ sectionHomogeneousCotangentSymbols n₁ V₁ E₁ V₀ E₀ m)
+    (hb : b ∈ sectionHomogeneousCotangentSymbols n₂ W₀ F₀ W₁ F₁ m)
+    (hb' : b' ∈ sectionHomogeneousCotangentSymbols n₂ W₁ F₁ W₀ F₀ m) (p : M₁ × M₂)
+    (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c) :
+    sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p (c • ζ) =
+      ((c ^ m : ℝ) : ℂ) • sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p ζ := by
+  refine LinearMap.ext fun w ↦ ?_
+  rw [LinearMap.smul_apply, sectionExternalProductCotangentSymbol_apply,
+    sectionExternalProductCotangentSymbol_apply,
+    sectionConicCutoffFstCotangentSymbol_smul χ q₁ q₂ hq₁ hq₂ ha p ζ hc,
+    sectionConicCutoffFstCotangentSymbol_smul χ q₁ q₂ hq₁ hq₂ ha' p ζ hc,
+    sectionConicCutoffSndCotangentSymbol_smul χ q₁ q₂ hq₁ hq₂ hb p ζ hc,
+    sectionConicCutoffSndCotangentSymbol_smul χ q₁ q₂ hq₁ hq₂ hb' p ζ hc]
+  simp only [LinearMap.smul_apply, ← smul_sub, ← smul_add]
+  -- Scalars act on the fibres of a direct sum componentwise.
+  rfl
 
 omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
   [∀ y, TopologicalSpace (F₁ y)] in
@@ -1070,6 +1106,57 @@ theorem sectionExternalProductCotangentSymbol_adjoint_of_ge {p : M₁ × M₂}
   -- `E p.1 ⊗[ℂ] F p.2`, which `rfl` unfolds.
   rfl
 
+/-- **A block that is an external product block on each cone is elliptic.** Let `q₁` and `q₂`
+vanish at the zero covector and be positive at nonzero covectors, and let `a(x, ξ)` and `b(y, η)`
+be bijective at nonzero covectors. Let `S` be a linear map from `(E₀ ⊠ F₀ ×ᵇ E₁ ⊠ F₁)_p` to
+`(E₁ ⊠ F₀ ×ᵇ E₀ ⊠ F₁)_p` which, on the cone `0 ≤ q₂(y, η) ≤ q₁(x, ξ)` with `q₁(x, ξ) > 0`, is the
+external product block of `a(x, ξ)` and of a multiple of `b(y, η)`, and on the cone
+`0 ≤ q₁(x, ξ) ≤ q₂(y, η)` with `q₂(y, η) > 0` the block of a multiple of `a(x, ξ)` and of
+`b(y, η)`, whatever the multiples. Then `S` is bijective at every nonzero covector `ζ`: one of the
+two cones contains `ζ`, and there the factor that is not multiplied is invertible. -/
+theorem bijective_of_eq_prod_coprod_rTensor_lTensor_adjoint
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂]
+    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0) (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ)
+    (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η) (ha : ∀ x ξ, ξ ≠ 0 → Bijective (a x ξ))
+    (hb : ∀ y η, η ≠ 0 → Bijective (b y η)) {p : M₁ × M₂}
+    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ} (hζ : ζ ≠ 0)
+    [FiniteDimensional ℂ (E₀ p.1)] [FiniteDimensional ℂ (E₁ p.1)] [FiniteDimensional ℂ (F₀ p.2)]
+    [FiniteDimensional ℂ (F₁ p.2)]
+    {S : (ExternalTensor ℂ E₀ F₀ ×ᵇ ExternalTensor ℂ E₁ F₁) p →ₗ[ℂ]
+      (ExternalTensor ℂ E₁ F₀ ×ᵇ ExternalTensor ℂ E₀ F₁) p}
+    (hle : 0 < q₁ p.1 (prodCotangentFst p ζ) → 0 ≤ q₂ p.2 (prodCotangentSnd p ζ) →
+      q₂ p.2 (prodCotangentSnd p ζ) ≤ q₁ p.1 (prodCotangentFst p ζ) → ∃ C : ℂ,
+        S = (((a p.1 (prodCotangentFst p ζ)).rTensor (F₀ p.2)).coprod
+            (-(LinearMap.adjoint (C • b p.2 (prodCotangentSnd p ζ))).lTensor (E₁ p.1))).prod
+          (((C • b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
+            ((LinearMap.adjoint (a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))))
+    (hge : 0 < q₂ p.2 (prodCotangentSnd p ζ) → 0 ≤ q₁ p.1 (prodCotangentFst p ζ) →
+      q₁ p.1 (prodCotangentFst p ζ) ≤ q₂ p.2 (prodCotangentSnd p ζ) → ∃ C : ℂ,
+        S = (((C • a p.1 (prodCotangentFst p ζ)).rTensor (F₀ p.2)).coprod
+            (-(LinearMap.adjoint (b p.2 (prodCotangentSnd p ζ))).lTensor (E₁ p.1))).prod
+          (((b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
+            ((LinearMap.adjoint (C • a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2)))) :
+    Bijective S := by
+  have hq₁nonneg := nonneg_of_apply_zero_of_pos hq₁0 hq₁pos p.1 (prodCotangentFst p ζ)
+  have hq₂nonneg := nonneg_of_apply_zero_of_pos hq₂0 hq₂pos p.2 (prodCotangentSnd p ζ)
+  -- One of the components of `ζ` is nonzero, and the larger of `q₁` and `q₂` is positive.
+  have hne : prodCotangentFst p ζ ≠ 0 ∨ prodCotangentSnd p ζ ≠ 0 := by
+    by_contra! h
+    exact hζ (prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff.1 h)
+  rcases le_total (q₂ p.2 (prodCotangentSnd p ζ)) (q₁ p.1 (prodCotangentFst p ζ)) with hle' | hle'
+  · have hξ : prodCotangentFst p ζ ≠ 0 := fun h ↦ by
+      have hη := hq₂pos _ _ (hne.resolve_left (not_not.2 h))
+      rw [h, hq₁0] at hle'
+      linarith
+    obtain ⟨C, rfl⟩ := hle (hq₁pos _ _ hξ) hq₂nonneg hle'
+    exact LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left (ha _ _ hξ) _
+  · have hη : prodCotangentSnd p ζ ≠ 0 := fun h ↦ by
+      have hξ := hq₁pos _ _ (hne.resolve_right (not_not.2 h))
+      rw [h, hq₂0] at hle'
+      linarith
+    obtain ⟨C, rfl⟩ := hge (hq₂pos _ _ hη) hq₁nonneg hle'
+    exact LinearMap.bijective_prod_coprod_rTensor_lTensor_of_right _ (hb _ _ hη)
+
 /-- **The cut-off external product of elliptic symbols between Hermitian bundles is elliptic.**
 Let `q₁` and `q₂` vanish at the zero covector and be positive at nonzero covectors. If `a(x, ξ)`
 and `b(y, η)` are bijective at nonzero covectors, then so is `A_χ(a, a†, b, b†)` at every nonzero
@@ -1087,27 +1174,11 @@ theorem bijective_sectionExternalProductCotangentSymbol_adjoint
   have := VectorBundle.finiteDimensional ℂ V₁ E₁ p.1
   have := VectorBundle.finiteDimensional ℂ W₀ F₀ p.2
   have := VectorBundle.finiteDimensional ℂ W₁ F₁ p.2
-  have hq₁nonneg := nonneg_of_apply_zero_of_pos hq₁0 hq₁pos p.1 (prodCotangentFst p ζ)
-  have hq₂nonneg := nonneg_of_apply_zero_of_pos hq₂0 hq₂pos p.2 (prodCotangentSnd p ζ)
-  -- One of the components of `ζ` is nonzero, and the larger of `q₁` and `q₂` is positive.
-  have hne : prodCotangentFst p ζ ≠ 0 ∨ prodCotangentSnd p ζ ≠ 0 := by
-    by_contra! h
-    exact hζ (prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff.1 h)
-  rcases le_total (q₂ p.2 (prodCotangentSnd p ζ)) (q₁ p.1 (prodCotangentFst p ζ)) with hle | hle
-  · have hξ : prodCotangentFst p ζ ≠ 0 := fun h ↦ by
-      have hη := hq₂pos _ _ (hne.resolve_left (not_not.2 h))
-      rw [h, hq₁0] at hle
-      linarith
-    rw [sectionExternalProductCotangentSymbol_adjoint_of_le χ q₁ q₂ a b
-      (hq₁pos _ _ hξ) hq₂nonneg hle]
-    exact LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left (ha _ _ hξ) _
-  · have hη : prodCotangentSnd p ζ ≠ 0 := fun h ↦ by
-      have hξ := hq₁pos _ _ (hne.resolve_right (not_not.2 h))
-      rw [h, hq₂0] at hle
-      linarith
-    rw [sectionExternalProductCotangentSymbol_adjoint_of_ge χ q₁ q₂ a b
-      (hq₂pos _ _ hη) hq₁nonneg hle]
-    exact LinearMap.bijective_prod_coprod_rTensor_lTensor_of_right _ (hb _ _ hη)
+  exact bijective_of_eq_prod_coprod_rTensor_lTensor_adjoint q₁ q₂ a b hq₁0 hq₂0 hq₁pos hq₂pos ha
+    hb hζ (fun hpos hnonneg hle ↦
+      ⟨_, sectionExternalProductCotangentSymbol_adjoint_of_le χ q₁ q₂ a b hpos hnonneg hle⟩)
+    fun hpos hnonneg hle ↦
+      ⟨_, sectionExternalProductCotangentSymbol_adjoint_of_ge χ q₁ q₂ a b hpos hnonneg hle⟩
 
 /-- **Invariance of the cut-off external product between Hermitian bundles.** Let `h₁`, `h₂` and
 the fibre maps `A_X`, `B_X`, `C_Y`, `D_Y` be as in
