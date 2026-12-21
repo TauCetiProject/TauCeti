@@ -119,8 +119,10 @@ end Twist
 
 variable {K : Type*} [Field K] {d : ℕ} [NeZero d]
 
-/-- The forward step is admissible under a common block triangular form with an injective
-ranking and diagonal separation at the cut `i`. -/
+/-- If the conjugating matrix and all factors are block triangular for a common injective
+ranking, the forward step is admissible when distinct factors on the same side of the cut
+`i` have disjoint diagonals and the diagonals at or after the cut, scaled by `q⁻¹`,
+are disjoint from those before it. -/
 theorem canSchlesingerStep_of_blockTriangular {α : Type*} [LinearOrder α] {r : n → α}
     (hr : Function.Injective r) {q : Kˣ} {L : (Matrix n n K)ˣ} {i : Fin d}
     {C : Fin d → Matrix n n K} (hL : (L : Matrix n n K).BlockTriangular r)
@@ -142,8 +144,10 @@ theorem blockTriangular_schlesingerStep {α : Type*} [LinearOrder α] {r : n →
   rw [twistedWindow_schlesingerStep]
   exact List.blockTriangular_wordFactorSwap _ (blockTriangular_twistedWindow hL hX)
 
-/-- The backward step is admissible under a common block triangular form with an injective
-ranking and diagonal separation at the cut `i + 1`. -/
+/-- If the conjugating matrix and all factors are block triangular for a common injective
+ranking, the backward step is admissible when distinct factors on the same side of the cut
+`i + 1` have disjoint diagonals and the diagonals at or after the cut, scaled by `q⁻¹`,
+are disjoint from those before it. -/
 theorem canSchlesingerStepInv_of_blockTriangular {α : Type*} [LinearOrder α] {r : n → α}
     (hr : Function.Injective r) {q : Kˣ} {L : (Matrix n n K)ˣ} {i : Fin d}
     {C : Fin d → Matrix n n K} (hL : (L : Matrix n n K).BlockTriangular r)

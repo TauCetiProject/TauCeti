@@ -28,9 +28,10 @@ defines the elementary discrete Schlesinger steps `Units.schlesingerStep` and
 `Units.schlesingerStepInv` with polynomial rational-map presentations
 `Units.schlesingerStepPresentation` and `Units.schlesingerStepInvPresentation`. We prove the
 step equations, characteristic polynomial shifts, and inverse laws on the admissible domains.
-In either direction, the equation and shifted spectra determine the output under pairwise
-coprimality in the output window or separated input orbits. Diagonal tuples satisfying the
-separation hypothesis belong to the forward domain when `L` commutes with each factor.
+In either direction, for an admissible input, the step equation and shifted spectra determine
+the output when the candidate output window has pairwise coprime characteristic polynomials
+or the input has separated orbits. Diagonal tuples satisfying the separation hypothesis belong
+to the forward domain when `L` commutes with each factor.
 The simultaneous shift identity `T_{d - 1} ∘ ⋯ ∘ T_0 = twistMatrix q⁻¹ L⁻¹` holds when every
 intermediate step is admissible and the input characteristic polynomials are pairwise coprime.
 Separated input orbits imply pairwise coprimality. Each intermediate step still requires
@@ -996,7 +997,8 @@ theorem schlesingerStepInv_unique_of_pairwise {q : Kˣ} {L : (Matrix n n K)ˣ} {
     charmatrixProd_mul_map_C_mul_charmatrixProd_schlesingerStepInv q L i hcan,
     map_C_mul_twistedProd_sub_nat q L _ i.val i.isLt.le]
 
-/-- With separated input orbits the equation and spectra determine the backward step. -/
+/-- For an input in the backward domain with separated orbits, the step equation and shifted
+spectra determine the output. -/
 theorem schlesingerStepInv_unique {q : Kˣ} {L : (Matrix n n K)ˣ} {i : Fin d}
     {X Y : Fin d → Matrix n n K} (hsep : HasSeparatedOrbits q X)
     (hcan : CanSchlesingerStepInv q L i X)
