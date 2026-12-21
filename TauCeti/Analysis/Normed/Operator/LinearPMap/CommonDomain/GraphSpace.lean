@@ -147,7 +147,7 @@ theorem graphFst_comp_domainOperatorGraphSpaceEquiv
 /-- **Closedness survives perturbations that are small on the graph space.** If
 `LinearMap.domainOperator ι A hι` is closed and `B - A`, read on its graph space through the
 isomorphism `x ↦ (ι x, A x)`, has norm less than one, then `LinearMap.domainOperator ι B hι` is
-closed: then `‖B x - A x‖ ≤ c (‖ι x‖ + ‖A x‖)` with `c < 1`
+closed: then `‖B x - A x‖ ≤ c ‖ι x‖ + c ‖A x‖` with `c < 1`
 (`ContinuousLinearMap.isClosed_domainOperator_of_norm_sub_le`). -/
 theorem isClosed_domainOperator_of_norm_sub_comp_lt_one {B : D →L[𝕜] K}
     (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed)
@@ -155,16 +155,17 @@ theorem isClosed_domainOperator_of_norm_sub_comp_lt_one {B : D →L[𝕜] K}
       (ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpace →L[𝕜] D)‖ < 1) :
     (ι.toLinearMap.domainOperator B.toLinearMap hι).IsClosed := by
   set ε := domainOperatorGraphSpaceEquiv hcl
-  refine isClosed_domainOperator_of_norm_sub_le hcl hB fun x ↦ ?_
+  set S : (ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpace →L[𝕜] D := ↑ε.symm
+  refine isClosed_domainOperator_of_norm_sub_le (a := ‖(B - A) ∘L S‖) hcl hB fun x ↦ ?_
   -- The graph norm of `x` is at most `‖ι x‖ + ‖A x‖`.
   have hε : ‖ε x‖ ≤ ‖ι x‖ + ‖A x‖ := by
     rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), LinearPMap.norm_graphSpace_sq,
       coe_domainOperatorGraphSpaceEquiv_apply, WithLp.toLp_fst, WithLp.toLp_snd]
     nlinarith [norm_nonneg (ι x), norm_nonneg (A x)]
-  set S : (ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpace →L[𝕜] D := ↑ε.symm
   calc ‖B x - A x‖ = ‖((B - A) ∘L S) (ε x)‖ := by simp [S]
     _ ≤ ‖(B - A) ∘L S‖ * ‖ε x‖ := le_opNorm _ _
     _ ≤ ‖(B - A) ∘L S‖ * (‖ι x‖ + ‖A x‖) := by gcongr
+    _ = ‖(B - A) ∘L S‖ * ‖ι x‖ + ‖(B - A) ∘L S‖ * ‖A x‖ := mul_add _ _ _
 
 variable [CompleteSpace 𝕜] in
 /-- The operator `LinearMap.domainOperator ι A hι`, as a bounded operator on its graph space, is
