@@ -31,6 +31,10 @@ It is `β(y, z) = u^b(y, z)` for a symmetric rational form `b` on `Y` with
 `⟨αᵢ, dⱼhⱼ⟩` is symmetric in `i` and `j`: with `P` a projection of `Y ⊗ ℚ` onto the span of the
 `dᵢhᵢ` and `R(dᵢhᵢ, y) = ⟨αᵢ, y⟩`, it is `b(y, z) = R(Py, z) + R(Pz, y) - R(Py, Pz)`.
 
+Independence of the coroots, a field of `TauCeti.CartanDatum`, cannot be dropped: `b` sends a
+relation `Σ cᵢdᵢhᵢ = 0` to `Σ cᵢαᵢ = 0`. For affine `sl₂` with `Y = ℤh₁ ⊕ ℤd`, `h₀ = -h₁`,
+`α₁ = (2, 0)` and `α₀ = (-2, 1)`, the relation `h₀ + h₁ = 0` holds but `⟨α₀ + α₁, d⟩ = 1`.
+
 No finiteness is assumed. A `TauCeti.CartanDatum.ToralForm` is such a form with bounded
 denominators; it exists when `ι` is finite and may fail to exist when `ι` is infinite, but it needs
 only one root of `u`, of order its scale. Some root is needed in general: for `Y = ℤ` and `h = 2`,
