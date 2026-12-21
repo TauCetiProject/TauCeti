@@ -129,11 +129,8 @@ theorem range_positiveBorelMap :
     induction v using TensorProduct.inductionOn with
     | tmul z a =>
       rw [positiveBorelMap_tmul]
-      refine (Subalgebra.mem_toSubmodule _).2 <|
-        mul_mem (positiveHalf_mem_positiveBorel D q z) ?_
-      rw [positiveBorel_def]
-      exact Algebra.adjoin_mono Set.subset_union_right
-        (range_torusAlgHom D q ▸ AlgHom.mem_range_self _ a)
+      exact (Subalgebra.mem_toSubmodule _).2 <|
+        mul_mem (positiveHalf_mem_positiveBorel D q z) (torusAlgHom_mem_positiveBorel D q a)
     | add v w hv hw => rw [map_add]; exact add_mem hv hw
   · rw [positiveBorel_def, Algebra.adjoin_toSubmodule_le]
     intro u hu
@@ -172,6 +169,18 @@ theorem range_negativeBorelMap :
     LinearMap.range_eq_top.mpr (map_neg_surjective D q), Submodule.map_top, range_positiveBorelMap,
     ← map_chevalleyInvolution_positiveBorel, Subalgebra.map_toSubmodule]
   rw [AlgEquiv.toAlgHom_toLinearMap]
+
+/-- Every image of `positiveBorelMap` lies in the positive Borel subalgebra. -/
+@[simp]
+theorem positiveBorelMap_mem_positiveBorel (v : H ⊗[K] AddMonoidAlgebra K Y) :
+    positiveBorelMap D q v ∈ positiveBorel D q :=
+  (Subalgebra.mem_toSubmodule _).1 <| range_positiveBorelMap D q ▸ LinearMap.mem_range_self _ v
+
+/-- Every image of `negativeBorelMap` lies in the negative Borel subalgebra. -/
+@[simp]
+theorem negativeBorelMap_mem_negativeBorel (v : H ⊗[K] AddMonoidAlgebra K Y) :
+    negativeBorelMap D q v ∈ negativeBorel D q :=
+  (Subalgebra.mem_toSubmodule _).1 <| range_negativeBorelMap D q ▸ LinearMap.mem_range_self _ v
 
 /-! ### Injectivity -/
 
