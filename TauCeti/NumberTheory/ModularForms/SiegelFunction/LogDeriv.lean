@@ -286,29 +286,32 @@ private lemma katoEisensteinF2_apply_eq {a : Fin 2 → ZMod N} (ha : a ≠ 0) (�
   · simp [qExpansion_katoEisensteinF2_coeff_zero ha]
   · simp [qExpansion_katoEisensteinF2_coeff ha, hn, hw, Finset.mul_sum, q]
 
-/-- `dlog g = -F^(2)` for the least nonnegative lift `(a₀, a₁)` of `a ≠ 0`, for which
+/-- For `a ≠ 0`, the least nonnegative lift `(a₀ / N, a₁ / N) ∈ [0, 1)²` of `a / N` is not
+integral. -/
+private lemma val_div_ne_intCast {a : Fin 2 → ZMod N} (ha : a ≠ 0) (s : Fin 2 → ℤ) :
+    (fun i ↦ ((a i).val : ℝ) / N) ≠ fun i ↦ (s i : ℝ) := by
+  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
+  intro hs
+  refine ha (funext fun i ↦ ?_)
+  have h := congr_fun hs i
+  have hs0 : s i = 0 := by
+    have h0 : (0 : ℝ) ≤ s i := h ▸ by positivity
+    have h1 : (s i : ℝ) < 1 := h ▸ (div_lt_one hN).mpr (by exact_mod_cast (a i).val_lt)
+    have : 0 ≤ s i ∧ s i < 1 := ⟨by exact_mod_cast h0, by exact_mod_cast h1⟩
+    omega
+  rw [hs0, Int.cast_zero, div_eq_zero_iff, Nat.cast_eq_zero, ZMod.val_eq_zero] at h
+  exact h.resolve_right hN.ne'
+
+/-- `dlog g = -F^(2)` for the least nonnegative lift `(a₀, a₁)` of `a`, for which
 `0 ≤ a₀ / N < 1`, so that the product formula of the Siegel function applies. -/
-private lemma logDeriv_siegelFunction_val {a : Fin 2 → ZMod N} (ha : a ≠ 0) (τ : ℍ) :
+private lemma logDeriv_siegelFunction_val (a : Fin 2 → ZMod N) (τ : ℍ) :
     logDeriv (siegelFunction fun i ↦ ((a i).val : ℝ) / N) τ =
       -(2 * π * I) * katoEisensteinF2 a τ := by
+  obtain rfl | ha := eq_or_ne a 0
+  · -- the Siegel function of the integral index `0` vanishes identically
+    rw [katoEisensteinF2_zero, logDeriv_apply]
+    simp [siegelFunction_def]
   set r : Fin 2 → ℝ := fun i ↦ ((a i).val : ℝ) / N with hr
-  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
-  have hr0 (i : Fin 2) : 0 ≤ r i := by positivity
-  have hr1 (i : Fin 2) : r i < 1 := by
-    rw [hr, div_lt_one hN]
-    exact_mod_cast (a i).val_lt
-  -- the index `r` is not integral, since `a ≠ 0`
-  have hnot : ∀ s : Fin 2 → ℤ, r ≠ fun i ↦ (s i : ℝ) := by
-    intro s hs
-    refine ha (funext fun i ↦ ?_)
-    have h := congr_fun hs i
-    have hs0 : s i = 0 := by
-      have h0 : (0 : ℝ) ≤ s i := h ▸ hr0 i
-      have h1 : (s i : ℝ) < 1 := h ▸ hr1 i
-      have : 0 ≤ s i ∧ s i < 1 := ⟨by exact_mod_cast h0, by exact_mod_cast h1⟩
-      omega
-    rw [hs0, Int.cast_zero, hr, div_eq_zero_iff, Nat.cast_eq_zero, ZMod.val_eq_zero] at h
-    exact h.resolve_right hN.ne'
   have hζ : ZMod.stdAddChar (a 1) = cexp (2 * π * I * r 1) := by
     have h := ZMod.stdAddChar_coe (N := N) ((a 1).val : ℤ)
     rw [Int.cast_natCast, ZMod.natCast_zmod_val] at h
@@ -327,6 +330,7 @@ private lemma logDeriv_siegelFunction_val {a : Fin 2 → ZMod N} (ha : a ≠ 0) 
       (∑' p, halfTerm (N - (a 0).val) (-a 1) τ p) := by
     refine (hasSum_lambertTerm_tsum_halfTerm (Nat.sub_le N (a 0).val) hζ' τ).congr_fun
       fun j ↦ ?_
+    have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
     rw [Nat.cast_sub (a 0).val_lt.le, hr]
     congr 1
     field_simp
@@ -335,7 +339,8 @@ private lemma logDeriv_siegelFunction_val {a : Fin 2 → ZMod N} (ha : a ≠ 0) 
       (∑' p, halfTerm (a 0).val (a 1) τ p - lambertTerm (r 0) (r 1) τ) := by
     have := (hasSum_nat_add_iff' 1).mpr Hpos
     simpa [Finset.sum_range_one] using this
-  rw [logDeriv_siegelFunction_eq_tsum hnot τ.im_pos, katoEisensteinF2_apply_eq ha,
+  rw [logDeriv_siegelFunction_eq_tsum (val_div_ne_intCast ha) τ.im_pos,
+    katoEisensteinF2_apply_eq ha,
     (Hpos'.add Hneg).tsum_eq]
   simp only [hr]
   ring
@@ -369,11 +374,7 @@ theorem logDeriv_siegelFunction_eq_katoEisensteinF2 (b : Fin 2 → ℤ) (τ : �
     rw [hb, siegelFunction_add_intCast _ _ hτ']
   rw [(logDeriv_congr_nhds hev).eq_of_nhds, logDeriv_const_mul _ _ (mul_ne_zero
     (zpow_ne_zero _ (by norm_num)) (Complex.exp_ne_zero _))]
-  obtain ha | ha := eq_or_ne a 0
-  · -- the Siegel function of the integral index `0` vanishes identically
-    rw [ha, katoEisensteinF2_zero, logDeriv_apply]
-    simp [siegelFunction_def]
-  · exact logDeriv_siegelFunction_val ha τ
+  exact logDeriv_siegelFunction_val a τ
 
 end KatoEisensteinF2
 
