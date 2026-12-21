@@ -329,22 +329,6 @@ private theorem pos_apply_mul_mul_ringInverse {Jc P : V →L[ℝ] V} (hP : IsUni
   rw [hKv, hvw]
   exact hpos w hw
 
-/-- Transport by a unit of the endomorphism algebra acts by conjugation. -/
-private theorem transport_toContinuousLinearMap_of_isUnit (J : AlmostComplexStructure V)
-    {P : V →L[ℝ] V} (hP : IsUnit P) :
-    let e := ContinuousLinearEquiv.unitsEquiv ℝ V hP.unit
-    LinearMap.toContinuousLinearMap (J.transport e.toLinearEquiv).toLinearMap =
-      P * LinearMap.toContinuousLinearMap J.toLinearMap * Ring.inverse P := by
-  intro e
-  have he (v : V) : e v = P v := by simp [e]
-  have hi (v : V) : e.symm v = Ring.inverse P v := by
-    rw [ContinuousLinearEquiv.symm_apply_eq, he, ← mul_apply_eq_comp,
-      Ring.mul_inverse_cancel _ hP, one_apply_eq_self]
-  ext v
-  simp only [LinearMap.coe_toContinuousLinearMap', mul_apply_eq_comp,
-    AlmostComplexStructure.transport_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
-    ContinuousLinearEquiv.coe_symm_toLinearEquiv, he, hi]
-
 /-- **Every tame variation is a velocity.** For an `ω`-tame `J` and a continuous endomorphism
 `Y` anticommuting with `J`, there is a curve of `ω`-tame structures through `J`, defined and
 analytic on the whole real line, with velocity `Y` at `0`. The curve conjugates `J` by
@@ -378,7 +362,7 @@ theorem Tames.exists_contDiff_hasDerivAt {J : AlmostComplexStructure V} (h : ω.
   set e : ℝ → V ≃L[ℝ] V := fun t => ContinuousLinearEquiv.unitsEquiv ℝ V (hPu t).unit
   set c : ℝ → AlmostComplexStructure V := fun t => J.transport (e t).toLinearEquiv
   have hcK : (fun t => LinearMap.toContinuousLinearMap (c t).toLinearMap) = K :=
-    funext fun t ↦ transport_toContinuousLinearMap_of_isUnit J (hPu t)
+    funext fun t ↦ J.toContinuousLinearMap_transport_unitsEquiv (hPu t)
   have hP0 : P 0 = 1 := by simp [P, hφ0]
   have hK0 : K 0 = Jc := by simp [K, hP0]
   have hPs : ContDiff ℝ ⊤ P := contDiff_const.add (hφs.smul contDiff_const)

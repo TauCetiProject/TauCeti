@@ -253,20 +253,6 @@ theorem rightMaurerCartan_ringInverse
   rw [rightMaurerCartan_apply, h, Ring.inverse_inverse hOx]
   simp [mul_assoc, Ring.inverse_mul_cancel _ hOx]
 
-/-- If two differentiable maps with invertible values at `x` share the same right Maurer–Cartan
-form at `x`, then the derivative of `y ↦ (O' y)⁻¹ * O y` vanishes at `x`,
-provided `O'` is unit-valued near `x`. -/
-theorem _root_.DifferentiableAt.hasFDerivAt_ringInverse_mul_eq_zero_of_rightMaurerCartan_eq
-    (hO : DifferentiableAt 𝕜 O x) (hO' : DifferentiableAt 𝕜 O' x)
-    (hOx : IsUnit (O x)) (hO'x : ∀ᶠ y in 𝓝 x, IsUnit (O' y))
-    (h : rightMaurerCartan 𝕜 O x = rightMaurerCartan 𝕜 O' x) :
-    HasFDerivAt (fun y ↦ (O' y)⁻¹ʳ * O y) (0 : E →L[𝕜] 𝔸) x := by
-  have h₂ (v : E) : fderiv 𝕜 O' x v = rightMaurerCartan 𝕜 O x v * O' x :=
-    h.symm ▸ IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul hO'x.self_of_nhds v
-  have hA : DifferentiableAt 𝕜 (fun _ : E ↦ (1 : 𝔸)) x := differentiableAt_const _
-  simpa only [mul_one, one_mul] using hA.hasFDerivAt_ringInverse_mul_mul_eq_zero hO hO' hO'x
-    (IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul hOx) h₂ (fun v ↦ by simp)
-
 /-- The right Maurer–Cartan form is differentiable at a point where the frame and its
 derivative are differentiable and the frame takes unit values nearby. -/
 theorem _root_.DifferentiableAt.rightMaurerCartan (hO : DifferentiableAt 𝕜 O x)
