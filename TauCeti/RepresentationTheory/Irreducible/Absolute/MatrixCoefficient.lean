@@ -126,14 +126,11 @@ theorem sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible [Fintype ι]
   have hnd (i : ι) (f : Module.End k (V i)) (_ : f ∈ Submodule.span k (Set.range (ρ i)))
       (hf : ∀ g, LinearMap.trace k (V i) (f * ρ i g) = 0) : f = 0 := by
     have := hfd i
-    refine LinearMap.forall_trace_mul_eq_zero_iff.mp fun x ↦ ?_
-    have hx : x ∈ Submodule.span k (Set.range (ρ i)) := by
-      rw [(hρ i).span_range_eq_top]; trivial
-    induction hx using Submodule.span_induction with
-    | mem _ hy => obtain ⟨g, rfl⟩ := hy; exact hf g
-    | zero => simp
-    | add a b _ _ ha hb => simp [mul_add, ha, hb]
-    | smul c a _ ha => simp [ha]
+    -- `x ↦ trace (f * x)` vanishes on the operators, which span everything.
+    have hL : LinearMap.trace k (V i) ∘ₗ LinearMap.mulLeft k f = 0 :=
+      LinearMap.ext_on_range (hρ i).span_range_eq_top fun g ↦ by simpa using hf g
+    exact LinearMap.forall_trace_mul_eq_zero_iff.mp fun x ↦ by
+      simpa using LinearMap.congr_fun hL x
   have hcoeff (i : ι) (φ : Module.Dual k (Module.End k (V i))) :
       (fun g ↦ φ (ρ i g)) ∈ W :=
     (ρ i).mem_of_character_mul_mem_of_nondegenerate (hnd i) (hW i) φ
