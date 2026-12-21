@@ -37,6 +37,8 @@ winning when no later trial succeeds, or goes on to trial `i + 1`.
   condition says that the odds sum to at least `1`.
 * `TauCeti.prod_le_oneSuccessProb_of_le`: the defining condition passes from `k` down to every
   `m ≤ k`.
+* `TauCeti.lt_of_prod_le_oneSuccessProb`: the defining condition can only hold at an index
+  `k < n`.
 * `TauCeti.oddsThreshold_lt`, `TauCeti.le_oddsThreshold_iff`,
   `TauCeti.prod_le_oneSuccessProb_oddsThreshold`,
   `TauCeti.oneSuccessProb_lt_prod_of_oddsThreshold_lt`: the threshold is below `n`, it is the
@@ -114,7 +116,7 @@ theorem prod_le_oneSuccessProb_of_le (hp : ∀ j < n, 0 ≤ p j ∧ p j ≤ 1) (
 
 /-- The defining condition can only hold at a trial: from `n` on there is no success, which is
 more likely than exactly one. -/
-private theorem lt_of_prod_le_oneSuccessProb
+theorem lt_of_prod_le_oneSuccessProb
     (h : ∏ j ∈ Ico k n, (1 - p j) ≤ oneSuccessProb p k n) : k < n := by
   by_contra hk
   rw [Ico_eq_empty_of_le (not_lt.1 hk), prod_empty, oneSuccessProb_of_le (not_lt.1 hk)] at h

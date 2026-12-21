@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.OptimalStopping.Odds.LastSuccess
 public import TauCeti.Probability.OptimalStopping.Odds.Threshold
-import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Process.StoppedValue
 
@@ -68,6 +67,19 @@ omit [MeasurableSpace β] in
 private theorem prob_mem_Icc (hp : ∀ j < n, p j = μ.real {ω | X j ω ∈ S}) :
     ∀ j < n, 0 ≤ p j ∧ p j ≤ 1 :=
   fun j hj ↦ hp j hj ▸ ⟨measureReal_nonneg, measureReal_le_one⟩
+
+omit [IsProbabilityMeasure μ] in
+/-- A success at trial `j`, `i < j < n`, is independent of an event of `𝓕 i`. -/
+private theorem measureReal_inter_success (hX : Adapted 𝓕 X) (hS : MeasurableSet S)
+    (hfut : ∀ i, i + 1 < n → Indep (MeasurableSpace.comap (X (i + 1)) inferInstance) (𝓕 i) μ)
+    (hp : ∀ j < n, p j = μ.real {ω | X j ω ∈ S}) {i j : ℕ} (hij : i < j) (hj : j < n)
+    {E : Set Ω} (hE : MeasurableSet[𝓕 i] E) :
+    μ.real (E ∩ {ω | X j ω ∈ S}) = μ.real E * p j := by
+  -- `X j ⁻¹' S` is `{ω | X j ω ∈ S}` by definition of the preimage.
+  have h : μ (E ∩ {ω | X j ω ∈ S}) = μ E * μ {ω | X j ω ∈ S} := by
+    simpa [Set.preimage] using hX.measure_inter_biInter_preimage_eq_mul_prod hfut hE (t := {j})
+      (by simpa using And.intro hij hj) (B := fun _ ↦ S) fun _ _ ↦ hS
+  simp only [measureReal_def, h, ENNReal.toReal_mul, hp j hj]
 
 /-- An event of `𝓕 i` and the event that no trial after `i` succeeds are independent. -/
 private theorem measureReal_inter_forall_notMem (hX : Adapted 𝓕 X) (hS : MeasurableSet S)
@@ -222,11 +234,7 @@ private theorem measureReal_inter_win_le (hX : Adapted 𝓕 X) (hS : MeasurableS
         rw [← Nat.cast_withTop]
         exact Nat.cast_le.2 (Nat.cast_lt.1 h)
     · -- Trial `i + 1` is independent of `𝓕 i`.
-      have h := (Indep_iff _ _ μ).1 (hfut i hi) _ _ (comap_measurable (X (i + 1)) hS) hE
-      have hset : {ω | X (i + 1) ω ∈ S} = X (i + 1) ⁻¹' S := rfl
-      rw [measureReal_def, Set.inter_comm, hset, h, ENNReal.toReal_mul,
-        mul_comm, ← measureReal_def, ← measureReal_def, hp _ hi]
-      rfl
+      exact measureReal_inter_success hX hS hfut hp i.lt_succ_self hi hE
 
 /-- **The odds theorem: the upper bound.** Let the trials `X` be adapted to a filtration `𝓕`, with
 each trial `X (i + 1)`, `i + 1 < n`, independent of `𝓕 i`, and let trial `j` succeed (`X j ∈ S`)

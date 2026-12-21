@@ -356,7 +356,7 @@ variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filt
   [MeasurableSpace E] {X : ℕ → Ω → E} {n : ℕ}
 
 /-- Let `X` be adapted to a filtration `ℱ` indexed by `ℕ`, with each value `X (i + 1)`,
-`i + 1 < n`, independent of the preceding level `ℱ i`. Then an event `E` of `ℱ m` and events
+`i + 1 < n`, independent of the preceding level `ℱ i`. Then an event `A` of `ℱ m` and events
 `X j ∈ B j` at distinct times `m < j < n` are independent: the measure of their intersection is the
 product of their measures. -/
 theorem measure_inter_biInter_preimage_eq_mul_prod (hX : Adapted ℱ X)
