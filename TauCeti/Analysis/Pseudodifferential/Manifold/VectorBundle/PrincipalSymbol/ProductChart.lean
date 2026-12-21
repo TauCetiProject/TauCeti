@@ -88,6 +88,19 @@ of the two cutoffs is `1`. Hence if the weights have positive sum, `c₁ > 0` wi
 `c₂ > 0` with `η ≠ 0`
 (`TauCeti.pos_and_prodCotangentFst_ne_zero_or_pos_and_prodCotangentSnd_ne_zero`).
 
+**Positivity relative to the uncut block.** At a nonzero covector `ζ`, the two scalars `c₁` of
+the approximations of `P ⊗ 1` and `c₂` of those of `1 ⊗ Q`, summed over the same pairs of charts
+`(eᵢ, e'ⱼ)` with nonnegative weights, cannot both vanish on the relevant component: if `0 < |ε| ≤ 1`
+and the weights of some pair of charts around `p` are positive, then either `ξ ≠ 0` and `c₁ > 0`,
+or `η ≠ 0` and `c₂ > 0`
+(`TauCeti.prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and_sum_sum_pos`),
+because in that pair of charts one of the two ratios in the cutoffs is at least `1 / 2`. So for
+`σ_P` and `σ_Q` bijective at nonzero covectors, a block of these sums whose entries have the
+principal symbols `c₁ σ_P ⊗ 1`, `-c₂ 1 ⊗ σ_Q†`, `c₂ 1 ⊗ σ_Q` and `c₁ σ_P† ⊗ 1` at `ζ` is positive
+relative to the uncut block there
+(`TauCeti.re_inner_sectionClassicalPrincipalSymbol_blockLinearMap_pos`; both results are in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Block`).
+
 The frequencies of a covector in a product chart are the blocks of its frequency in `c`
 (`TauCeti.finAddEquivProd_toDual_symm_comp_inverse_mvfderiv_prodEuclidean`), so the conic cutoff
 of `TauCeti.HomogeneousSymbol.conicLift` reads `χ(‖ξₑ‖² / (ε² (‖ξₑ‖² + ‖ηₑ'‖²)))`, and the frames
