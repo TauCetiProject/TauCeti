@@ -70,7 +70,8 @@ instance : PartialOrder (MonoidalIdeal C) :=
   PartialOrder.lift toMorphismIdeal toMorphismIdeal_injective
 
 /-- The underlying morphism ideals are ordered as the tensor ideals are. -/
-theorem toMorphismIdeal_le_toMorphismIdeal {I J : MonoidalIdeal C} :
+@[simp]
+theorem toMorphismIdeal_le {I J : MonoidalIdeal C} :
     I.toMorphismIdeal ≤ J.toMorphismIdeal ↔ I ≤ J :=
   Iff.rfl
 
@@ -102,36 +103,36 @@ instance : InfSet (MonoidalIdeal C) where
         exact fun I hI ↦ I.whiskerRight_mem W (hf I hI) }
 
 @[simp]
-theorem mem_sInf_hom {s : Set (MonoidalIdeal C)} {X Y : C} {f : X ⟶ Y} :
+theorem mem_sInf {s : Set (MonoidalIdeal C)} {X Y : C} {f : X ⟶ Y} :
     f ∈ (sInf s).hom X Y ↔ ∀ I ∈ s, f ∈ I.hom X Y :=
   AddSubgroup.mem_iInf.trans <| forall_congr' fun _ ↦ AddSubgroup.mem_iInf
 
 theorem isGLB_sInf (s : Set (MonoidalIdeal C)) : IsGLB s (sInf s) :=
-  ⟨fun I hI ↦ le_def.2 fun _ _ _ hf ↦ mem_sInf_hom.1 hf I hI,
-    fun _ hJ ↦ le_def.2 fun _ _ _ hf ↦ mem_sInf_hom.2 fun _ hI ↦ le_def.1 (hJ hI) _ hf⟩
+  ⟨fun I hI ↦ le_def.2 fun _ _ _ hf ↦ mem_sInf.1 hf I hI,
+    fun _ hJ ↦ le_def.2 fun _ _ _ hf ↦ mem_sInf.2 fun _ hI ↦ le_def.1 (hJ hI) _ hf⟩
 
 /-- Tensor ideals form a complete lattice, with intersections as infima. -/
 instance : CompleteLattice (MonoidalIdeal C) :=
   completeLatticeOfInf (MonoidalIdeal C) isGLB_sInf
 
 @[simp]
-theorem mem_top_hom {X Y : C} (f : X ⟶ Y) : f ∈ (⊤ : MonoidalIdeal C).hom X Y := by
-  rw [← sInf_empty, mem_sInf_hom]
+theorem mem_top {X Y : C} (f : X ⟶ Y) : f ∈ (⊤ : MonoidalIdeal C).hom X Y := by
+  rw [← sInf_empty, mem_sInf]
   simp
 
 @[simp]
-theorem mem_inf_hom {I J : MonoidalIdeal C} {X Y : C} {f : X ⟶ Y} :
+theorem mem_inf {I J : MonoidalIdeal C} {X Y : C} {f : X ⟶ Y} :
     f ∈ (I ⊓ J).hom X Y ↔ f ∈ I.hom X Y ∧ f ∈ J.hom X Y := by
-  rw [← sInf_pair, mem_sInf_hom]
+  rw [← sInf_pair, mem_sInf]
   simp
 
 @[simp]
-theorem mem_iInf_hom {ι : Sort*} {I : ι → MonoidalIdeal C} {X Y : C} {f : X ⟶ Y} :
+theorem mem_iInf {ι : Sort*} {I : ι → MonoidalIdeal C} {X Y : C} {f : X ⟶ Y} :
     f ∈ (⨅ i, I i).hom X Y ↔ ∀ i, f ∈ (I i).hom X Y := by
-  rw [← sInf_range, mem_sInf_hom, Set.forall_mem_range]
+  rw [← sInf_range, mem_sInf, Set.forall_mem_range]
 
 @[simp]
-theorem mem_bot_hom [MonoidalPreadditive C] {X Y : C} {f : X ⟶ Y} :
+theorem mem_bot [MonoidalPreadditive C] {X Y : C} {f : X ⟶ Y} :
     f ∈ (⊥ : MonoidalIdeal C).hom X Y ↔ f = 0 := by
   let Z : MonoidalIdeal C :=
     { toMorphismIdeal := ⊥
