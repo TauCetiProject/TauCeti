@@ -191,13 +191,13 @@ theorem explicitH1AddEquivContinuousCohomology_map
       (cocycleEquiv1 G M c))
 
 /-- The degree-one comparison carries the explicit coefficient map to the canonical coefficient
-map `TauCeti.ContinuousCohomology.coeffMap` attached to the same equivariant homomorphism, the
+map, the image under `continuousCohomologyFunctor` of the same equivariant homomorphism, the
 degree-one counterpart of `TauCeti.ContCohomology.explicitH0Iso_coeffMap`. -/
 theorem explicitH1AddEquivContinuousCohomology_coeffMap
     (N : Type u) [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction G N] [ContinuousSMul G N] (f : M →+[G] N) (x : H1 G M) :
-    TauCeti.ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m) 1
+    (continuousCohomologyFunctor _ _ 1).map
+        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m)
         (explicitH1AddEquivContinuousCohomology G M x) =
       explicitH1AddEquivContinuousCohomology G N
         (explicitCoeff1 G M f continuous_of_discreteTopology x) := by
@@ -205,7 +205,7 @@ theorem explicitH1AddEquivContinuousCohomology_coeffMap
       f.toAddMonoidHom.toIntLinearMap (fun g m ↦ map_smul f g m) =
       ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m :=
     ofDiscreteModulePair_eq_of_hom_apply _ _ _ _ fun _ ↦ rfl
-  rw [TauCeti.ContinuousCohomology.coeffMap_def, explicitCoeff1_eq_explicitMap1, ← hpair]
+  rw [continuousCohomologyFunctor_map, explicitCoeff1_eq_explicitMap1, ← hpair]
   exact explicitH1AddEquivContinuousCohomology_map G M G N (ContinuousMonoidHom.id G)
     f.toAddMonoidHom (fun g m ↦ map_smul f g m) x
 
@@ -304,13 +304,13 @@ theorem explicitH2AddEquivContinuousCohomology_map
       (cocycleEquiv2 G M c))
 
 /-- The degree-two comparison carries the explicit coefficient map to the canonical coefficient
-map `TauCeti.ContinuousCohomology.coeffMap` attached to the same equivariant homomorphism. This
+map, the image under `continuousCohomologyFunctor` of the same equivariant homomorphism. This
 naturality equation transports coefficient maps between the two models. -/
 theorem explicitH2AddEquivContinuousCohomology_coeffMap
     (N : Type u) [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction G N] [ContinuousSMul G N] (f : M →+[G] N) (x : H2 G M) :
-    TauCeti.ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m) 2
+    (continuousCohomologyFunctor _ _ 2).map
+        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m)
         (explicitH2AddEquivContinuousCohomology G M x) =
       explicitH2AddEquivContinuousCohomology G N
         (explicitCoeff2 G M f continuous_of_discreteTopology x) := by
@@ -328,7 +328,7 @@ theorem explicitH2AddEquivContinuousCohomology_coeffMap
       -- `explicitCoeff2_mk` coerces `f` to `M →+ N`, which is `f.toAddMonoidHom` by definition;
       -- `exact` rather than `rw` lets the two spellings of the same map unify.
       exact (explicitMap2_mk G M G N _ _ _ _ c).symm
-  rw [TauCeti.ContinuousCohomology.coeffMap_def, ← hpair, hcoeff]
+  rw [continuousCohomologyFunctor_map, ← hpair, hcoeff]
   exact explicitH2AddEquivContinuousCohomology_map G M G N (ContinuousMonoidHom.id G)
     f.toAddMonoidHom (fun g m ↦ map_smul f g m) x
 
@@ -437,8 +437,8 @@ explicit coefficient map to the canonical map induced by the same equivariant ho
 theorem explicitIso_coeffMap
     (N : Type u) [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction G N] [ContinuousSMul G N] (f : M →+[G] N) (x : DiscreteH1 G M) :
-    TauCeti.ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m) 1
+    (continuousCohomologyFunctor _ _ 1).map
+        (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap fun g m ↦ map_smul f g m)
         ((explicitH1IsoContinuousCohomology G M).hom x) =
       (explicitH1IsoContinuousCohomology G N).hom
         ((discreteH1Equiv G N).symm

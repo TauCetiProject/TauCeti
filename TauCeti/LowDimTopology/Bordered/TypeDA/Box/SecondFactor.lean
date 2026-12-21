@@ -490,11 +490,6 @@ private theorem boxTensorTypeDAHom_coeff_eq [DecidableEq T] {idemA : Y → T}
         (boxTensorConeEquiv idemA f (.inr q)) :=
   TypeDAHom.ofCorner_coeff_apply _ _ _ _ _ _ n c p q
 
-/-- The level of the generators of the mapping cone of `(id, h) : Q → cone (f + g)`: `0` on those
-of `Q`, `1` on those of the copy of `Q` in `cone (f + g)`, and `2` on those of `Q'`. -/
-private def toConeLevel (Z Z' : Type*) : Z ⊕ (Z ⊕ Z') → ℕ :=
-  Sum.elim (fun _ => 0) (Sum.elim (fun _ => 1) fun _ => 2)
-
 variable [DecidableEq T] {idemA : Y → T} (hPc : P.IsRightIdemCompatible ιA idemA)
   (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hι : ∀ t, IsIdempotentElem (ιA t))
   (hdι : ∀ t, dA (ιA t) = 0) {f} {g : TypeDAHom Q Q'} (H : f.Homotopy g)
@@ -507,15 +502,15 @@ private theorem boxTypeDACoeff_toConeHom_cone_inl (n : ℕ) (c : Fin n → C) (y
     (z z' : Z) :
     P.boxTypeDACoeff (H.toConeHom hι hdι).cone hdB n c (y, .inl z) (y', .inr (.inl z')) =
       P.boxTypeDACoeff (TypeDAHom.id Q hι hdι).cone hdB n c (y, .inl z) (y', .inr z') :=
-  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (toConeLevel Z Z')
-    (by rintro n c (v | v | v) (v' | v' | v') h <;> simp_all [toConeLevel]) hP
+  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (TypeDAHom.Homotopy.toConeLevel Z Z')
+    (H.toConeHom_cone_coeff_eq_zero_of_lt hι hdι) hP
     (e := Sum.map _root_.id Sum.inl) (Function.injective_id.sumMap Sum.inl_injective)
     (by rintro n c (u | u) (u' | u') <;> simp) n c y y' (.inl z) (.inr z')
     (by
       rintro (v | v | v) _ h
       · exact ⟨.inl v, rfl⟩
       · exact ⟨.inr v, rfl⟩
-      · simp [toConeLevel] at h)
+      · simp at h)
 
 /-- The columns of `P ⊠_I (id, h)` on the generators of `P ⊠_I Q` are those of the identity. -/
 private theorem boxTensorTypeDAHom_toConeHom_coeff_inl (hPu : P.IsStrictlyUnital ιA idemA)
@@ -586,24 +581,9 @@ end Homotopy
 
 section Comp
 
-/-- The level of the generators of the mapping cone of `fromBlocks (g ∘ f) 0 0 g`, from the
-mapping cone of `f : Q → Q'` to that of the identity of `Q''`: `0` on those of `Q`, `1` on the first
-copy of `Q''`, `2` on those of `Q'` and `3` on the second copy of `Q''`. -/
-private def compConeLevel (Z Z' Z'' : Type*) : (Z ⊕ Z') ⊕ (Z'' ⊕ Z'') → ℕ :=
-  Sum.elim (Sum.elim (fun _ => 0) fun _ => 2) (Sum.elim (fun _ => 1) fun _ => 3)
-
 variable {Z'' : Type*} [Fintype Z''] [DecidableEq Z''] {Q'' : TypeDAStructure dC dA ιA Z''}
   (hdA : IsUngradedDGAlgebra dA) (hι : ∀ t, IsIdempotentElem (ιA t)) (hdι : ∀ t, dA (ιA t) = 0)
   (g : TypeDAHom Q' Q'')
-
-omit [DecidableEq Y] [DecidableEq Z] [DecidableEq Z'] hP in
-/-- The mapping cone of `fromBlocks (g ∘ f) 0 0 g` does not lower its level. -/
-private theorem compConeHom_cone_coeff_eq_zero_of_lt (n : ℕ) (c : Fin n → C)
-    (v v' : (Z ⊕ Z') ⊕ (Z'' ⊕ Z''))
-    (h : compConeLevel Z Z' Z'' v' < compConeLevel Z Z' Z'' v) :
-    (TypeDAHom.compConeHom hdA hι hdι g f).cone.coeff n c v v' = 0 := by
-  rcases v with (v | v) | (v | v) <;> rcases v' with (v' | v') | (v' | v') <;>
-    simp_all [compConeLevel]
 
 /-- **The block of `P ⊠ fromBlocks (g ∘ f) 0 0 g` from `Q` to the first copy of `Q''` is
 `P ⊠ (g ∘ f)`.** The generators of `Q` and of the first copy of `Q''` span the interval of levels
@@ -613,16 +593,16 @@ private theorem boxTypeDACoeff_compConeHom_cone_inl_inl (n : ℕ) (c : Fin n →
     P.boxTypeDACoeff (TypeDAHom.compConeHom hdA hι hdι g f).cone hdB n c (y, .inl (.inl z))
         (y', .inr (.inl z'')) =
       P.boxTypeDACoeff (g.comp f hdA).cone hdB n c (y, .inl z) (y', .inr z'') :=
-  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (compConeLevel Z Z' Z'')
-    (compConeHom_cone_coeff_eq_zero_of_lt f hdA hι hdι g) hP (e := Sum.map Sum.inl Sum.inl)
-    (Sum.inl_injective.sumMap Sum.inl_injective)
+  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (TypeDAHom.compConeLevel Z Z' Z'')
+    (TypeDAHom.compConeHom_cone_coeff_eq_zero_of_lt hdA hι hdι g f) hP
+    (e := Sum.map Sum.inl Sum.inl) (Sum.inl_injective.sumMap Sum.inl_injective)
     (by rintro n c (u | u) (u' | u') <;> simp) n c y y' (.inl z) (.inr z'')
     (by
       rintro ((v | v) | (v | v)) _ h
       · exact ⟨.inl v, rfl⟩
-      · simp [compConeLevel] at h
+      · simp at h
       · exact ⟨.inr v, rfl⟩
-      · simp [compConeLevel] at h)
+      · simp at h)
 
 /-- **The block of `P ⊠ fromBlocks (g ∘ f) 0 0 g` from `Q'` to the second copy of `Q''` is
 `P ⊠ g`.** The generators of `Q'` and of the second copy of `Q''` span the interval of levels
@@ -632,15 +612,15 @@ private theorem boxTypeDACoeff_compConeHom_cone_inr_inr (n : ℕ) (c : Fin n →
     P.boxTypeDACoeff (TypeDAHom.compConeHom hdA hι hdι g f).cone hdB n c (y, .inl (.inr z'))
         (y', .inr (.inr z'')) =
       P.boxTypeDACoeff g.cone hdB n c (y, .inl z') (y', .inr z'') :=
-  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (compConeLevel Z Z' Z'')
-    (compConeHom_cone_coeff_eq_zero_of_lt f hdA hι hdι g) hP (e := Sum.map Sum.inr Sum.inr)
-    (Sum.inr_injective.sumMap Sum.inr_injective)
+  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (TypeDAHom.compConeLevel Z Z' Z'')
+    (TypeDAHom.compConeHom_cone_coeff_eq_zero_of_lt hdA hι hdι g f) hP
+    (e := Sum.map Sum.inr Sum.inr) (Sum.inr_injective.sumMap Sum.inr_injective)
     (by rintro n c (u | u) (u' | u') <;> simp) n c y y' (.inl z') (.inr z'')
     (by
       rintro ((v | v) | (v | v)) h _
-      · simp [compConeLevel] at h
+      · simp at h
       · exact ⟨.inl v, rfl⟩
-      · simp [compConeLevel] at h
+      · simp at h
       · exact ⟨.inr v, rfl⟩)
 
 variable [DecidableEq T] {idemA : Y → T} (hPc : P.IsRightIdemCompatible ιA idemA)

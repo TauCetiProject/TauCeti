@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Lemmas
-import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib.Algebra.Group.Int.Even
 
 /-!
 # Squares, powers and finite products
@@ -17,16 +17,49 @@ For integer powers of a common element `r` of a group, one of `r ^ m`, `r ^ n` a
 is a square (`TauCeti.isSquare_zpow_or_isSquare_zpow_or_isSquare_zpow_mul_zpow`), since one of
 `m`, `n` and `m + n` is even.
 
-A unit square factor does not change whether an element is a square
-(`IsUnit.isSquare_sq_mul_iff`, `IsUnit.isSquare_mul_sq_iff`), and neither does a multiplicative
-equivalence (`MulEquiv.isSquare_apply_iff`, with additive version `AddEquiv.even_apply_iff`).
+Multiplying by a unit square does not change whether an element of a commutative monoid is a square
+(`IsUnit.isSquare_mul_iff_left`, `IsUnit.isSquare_mul_iff_right`, with `@[simp]` specializations
+`IsUnit.isSquare_sq_mul_iff`, `IsUnit.isSquare_mul_sq_iff`).
 
-If all but the last entries of two finite families agree modulo squares, agreement of their
-products modulo squares determines the last entry. This is useful when prescribing the last
-coefficient of a diagonal quadratic form from its determinant.
+Consequently, if every factor of a finite product except one is a unit square, the product is a
+square if and only if the remaining factor is (`TauCeti.isSquare_prod_iff_of_isUnit_of_isSquare`).
 -/
 
 public section
+
+section CommMonoid
+
+variable {M : Type*} [CommMonoid M] {u x : M}
+
+/-- Multiplying on the left by a unit square does not change whether an element is a square. -/
+theorem IsUnit.isSquare_mul_iff_left (hu : IsUnit u) (hsq : IsSquare u) :
+    IsSquare (u * x) ↔ IsSquare x := by
+  obtain ⟨r, rfl⟩ := hsq
+  have hr := isUnit_of_mul_isUnit_left hu
+  refine ⟨fun h ↦ ?_, (IsSquare.mul_self r).mul⟩
+  simpa [← sq, ← mul_assoc, ← mul_pow, hr.val_inv_mul] using
+    (IsSquare.sq (↑hr.unit⁻¹ : M)).mul h
+
+/-- Multiplying on the right by a unit square does not change whether an element is a square. -/
+theorem IsUnit.isSquare_mul_iff_right (hu : IsUnit u) (hsq : IsSquare u) :
+    IsSquare (x * u) ↔ IsSquare x :=
+  mul_comm x u ▸ hu.isSquare_mul_iff_left hsq
+
+/-- Multiplying on the left by the square of a unit does not change whether an element is a
+square. -/
+@[simp]
+theorem IsUnit.isSquare_sq_mul_iff (hu : IsUnit u) :
+    IsSquare (u ^ 2 * x) ↔ IsSquare x :=
+  (hu.pow 2).isSquare_mul_iff_left (.sq u)
+
+/-- Multiplying on the right by the square of a unit does not change whether an element is a
+square. -/
+@[simp]
+theorem IsUnit.isSquare_mul_sq_iff (hu : IsUnit u) :
+    IsSquare (x * u ^ 2) ↔ IsSquare x :=
+  (hu.pow 2).isSquare_mul_iff_right (.sq u)
+
+end CommMonoid
 
 namespace TauCeti
 
@@ -34,47 +67,23 @@ namespace TauCeti
 `r ^ m * r ^ n` is a square: one of `m`, `n` and `m + n` is even. -/
 theorem isSquare_zpow_or_isSquare_zpow_or_isSquare_zpow_mul_zpow {G : Type*} [Group G] (r : G)
     (m n : ℤ) : IsSquare (r ^ m) ∨ IsSquare (r ^ n) ∨ IsSquare (r ^ m * r ^ n) := by
-  obtain hm | hm := Int.even_or_odd m
-  · exact .inl (hm.isSquare_zpow r)
-  obtain hn | hn := Int.even_or_odd n
-  · exact .inr (.inl (hn.isSquare_zpow r))
-  · exact .inr (.inr (by rw [← zpow_add]; exact (hm.add_odd hn).isSquare_zpow r))
+  have h : Even m ∨ Even n ∨ Even (m + n) := by grind
+  rcases h with h | h | h
+  · exact .inl (h.isSquare_zpow r)
+  · exact .inr (.inl (h.isSquare_zpow r))
+  · exact .inr (.inr (zpow_add r m n ▸ h.isSquare_zpow r))
 
-/-- Agreement modulo squares of two products over `s`, and of all their factors except the one
-at `j ∈ s`, forces agreement of the factors at `j`. -/
-theorem isSquare_div_of_isSquare_prod_div_prod
-    {G ι : Type*} [CommGroup G] {s : Finset ι} {a b : ι → G} {j : ι} (hj : j ∈ s)
-    (h : ∀ i ∈ s, i ≠ j → IsSquare (a i / b i))
-    (hp : IsSquare ((∏ i ∈ s, a i) / ∏ i ∈ s, b i)) :
-    IsSquare (a j / b j) := by
+/-- If every factor of a finite product except the one at `j ∈ s` is a unit square, then the
+product is a square if and only if the factor at `j` is a square. -/
+theorem isSquare_prod_iff_of_isUnit_of_isSquare {M ι : Type*} [CommMonoid M] {s : Finset ι}
+    {f : ι → M} {j : ι} (hj : j ∈ s) (hu : ∀ i ∈ s, i ≠ j → IsUnit (f i))
+    (h : ∀ i ∈ s, i ≠ j → IsSquare (f i)) :
+    IsSquare (∏ i ∈ s, f i) ↔ IsSquare (f j) := by
   classical
-  rw [← s.mul_prod_erase a hj, ← s.mul_prod_erase b hj, mul_div_mul_comm,
-    ← Finset.prod_div_distrib] at hp
-  simpa using hp.div (Finset.isSquare_prod _ fun i hi ↦
-    h i (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi))
+  rw [← s.mul_prod_erase f hj]
+  exact (IsUnit.prod_iff.mpr fun i hi ↦
+    hu i (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi)).isSquare_mul_iff_right
+    (Finset.isSquare_prod _ fun i hi ↦
+      h i (Finset.mem_of_mem_erase hi) (Finset.ne_of_mem_erase hi))
 
 end TauCeti
-
-/-- Multiplying on the left by the square of a unit does not change whether an element is a
-square. -/
-@[simp]
-theorem IsUnit.isSquare_sq_mul_iff {M : Type*} [CommMonoid M] {u x : M} (hu : IsUnit u) :
-    IsSquare (u ^ 2 * x) ↔ IsSquare x := by
-  refine ⟨fun h ↦ ?_, fun ⟨r, hr⟩ ↦ ⟨u * r, by rw [hr, mul_mul_mul_comm, sq]⟩⟩
-  have := (IsSquare.sq (↑hu.unit⁻¹ : M)).mul h
-  rwa [← mul_assoc, ← mul_pow, hu.val_inv_mul, one_pow, one_mul] at this
-
-/-- Multiplying on the right by the square of a unit does not change whether an element is a
-square. -/
-@[simp]
-theorem IsUnit.isSquare_mul_sq_iff {M : Type*} [CommMonoid M] {u x : M} (hu : IsUnit u) :
-    IsSquare (x * u ^ 2) ↔ IsSquare x :=
-  mul_comm x _ ▸ hu.isSquare_sq_mul_iff
-
-/-- A multiplicative equivalence preserves and reflects squares. -/
-@[to_additive (attr := simp) /-- An additive equivalence preserves and reflects even elements. -/]
-theorem MulEquiv.isSquare_apply_iff {F α β : Type*} [Mul α] [Mul β] [EquivLike F α β]
-    [MulEquivClass F α β] (e : F) {a : α} : IsSquare (e a) ↔ IsSquare a :=
-  ⟨fun ⟨r, hr⟩ ↦ ⟨EquivLike.inv e r, EquivLike.injective e <| by
-      rw [map_mul, EquivLike.apply_inv_apply, hr]⟩,
-    fun ⟨r, hr⟩ ↦ ⟨e r, by rw [hr, map_mul]⟩⟩
