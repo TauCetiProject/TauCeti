@@ -12,11 +12,9 @@ public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
 public import Mathlib.CategoryTheory.Sites.Abelian
+public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 public import TauCeti.CategoryTheory.Sites.CofinalSmallCovers
 public import TauCeti.CategoryTheory.Sites.Precoverage
-
-import Mathlib.Algebra.Category.Grp.AB
-import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 
 /-!
 # Sheafification on the big Zariski, étale and fppf sites
@@ -38,7 +36,7 @@ Presheaves of abelian groups in the next universe `AddCommGrpCat.{u + 1}` have a
 every topology on `Over S`, by Mathlib's plus construction, whose colimits over covering sieves are
 then small. Since `Over S` is essentially small relative to `Type (u + 1)`, the abelian sheaves
 with these values form a Grothendieck abelian category
-(`AlgebraicGeometry.Scheme.isGrothendieckAbelian_sheaf_over`), so they have injective resolutions
+(`CategoryTheory.Sheaf.instIsGrothendieckAbelianAddCommGrpCat`), so they have injective resolutions
 and `Ext` groups in `Type (u + 1)`; this is the coefficient category of cohomology on big sites.
 
 ## Main declarations
@@ -51,8 +49,6 @@ and `Ext` groups in `Type (u + 1)`; this is the coefficient category of cohomolo
   `AlgebraicGeometry.Scheme.hasCofinalSmallCovers_etaleTopology`,
   `AlgebraicGeometry.Scheme.hasCofinalSmallCovers_fppfTopology`: the Zariski, étale and fppf
   topologies.
-* `AlgebraicGeometry.Scheme.isGrothendieckAbelian_sheaf_over`: abelian sheaves in the next universe
-  on a big site form a Grothendieck abelian category.
 -/
 
 public section
@@ -128,15 +124,5 @@ instance hasCofinalSmallCovers_fppfTopology : fppfTopology.{u}.HasCofinalSmallCo
   hasCofinalSmallCovers_grothendieckTopology (@Flat ⊓ @LocallyOfFinitePresentation)
     (Precoverage.toGrothendieck_mono zariskiPrecoverage_le_fppfPrecoverage)
     fun _ _ f ⟨_, (_ : LocallyOfFinitePresentation f)⟩ ↦ inferInstanceAs (LocallyOfFiniteType f)
-
-/-- For every topology `J` on schemes and every scheme `S`, the sheaves on the big site `Over S`
-with values in abelian groups of the next universe form a Grothendieck abelian category, as
-`Over S` is essentially small relative to `Type (u + 1)`. -/
-instance isGrothendieckAbelian_sheaf_over (J : GrothendieckTopology Scheme.{u}) (S : Scheme.{u}) :
-    IsGrothendieckAbelian.{u + 1} (Sheaf (J.over S) AddCommGrpCat.{u + 1}) :=
-  -- Fixing the universe of essential smallness stops inference from searching for
-  -- `EssentiallySmall.{max (u + 1) ?v}`.
-  have : EssentiallySmall.{u + 1} (Over S) := inferInstance
-  Sheaf.isGrothendieckAbelian_of_essentiallySmall (J.over S) AddCommGrpCat.{u + 1}
 
 end AlgebraicGeometry.Scheme

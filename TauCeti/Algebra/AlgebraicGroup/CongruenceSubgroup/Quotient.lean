@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Henselian
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Successive quotients of congruence subgroups
@@ -44,6 +45,8 @@ Over the valuation ring of a nonarchimedean local field with residue field of or
 * `TauCeti.HopfAlgebra.congruenceCotangentHom_surjective`: it is onto when `J ≤ I` and points lift
   along `R → R ⧸ J`; `congruenceCotangentHom_surjective_of_formallySmooth` supplies the lifting
   for formally smooth `H` and `J`-adically complete `R`.
+* `TauCeti.HopfAlgebra.congruenceSubgroupEquivCotangentHom`: for `I * I = ⊥`, the isomorphism
+  `G(R)_I ≃* Hom_k(ker ε / (ker ε)², I)`.
 * `TauCeti.HopfAlgebra.congruenceQuotientEquiv`: the resulting isomorphism
   `G(R)_I / G(R)_J ≃* Hom_k(ker ε / (ker ε)², I / J)`.
 * `TauCeti.HopfAlgebra.natCard_quotient_congruenceSubgroup_pow_succ`: over a complete discrete
@@ -68,34 +71,6 @@ namespace HopfAlgebra
 
 variable {k H R : Type*} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
   [CommRing R] [Algebra k R] {I J : Ideal R}
-
-/-- Convolving two points of `G(R)_I` adds their displacements from the identity, up to an error
-in `I * I`. -/
-private theorem mul_apply_sub_mem {x y : WithConv (H →ₐ[k] R)}
-    (hx : x ∈ congruenceSubgroup k H I) (hy : y ∈ congruenceSubgroup k H I) (h : H) :
-    (x * y).ofConv h - (x.ofConv h + y.ofConv h - algebraMap k R (counit h)) ∈ I * I := by
-  -- Write `x = 1 + D` and `y = 1 + D'` in the convolution algebra of linear maps.
-  set D : WithConv (H →ₗ[k] R) := toConv x.ofConv.toLinearMap - 1 with hD_def
-  set D' : WithConv (H →ₗ[k] R) := toConv y.ofConv.toLinearMap - 1 with hD'_def
-  have hD : ∀ h, D h ∈ I := fun h ↦ by simpa [hD_def] using mem_congruenceSubgroup_iff.1 hx h
-  have hD' : ∀ h, D' h ∈ I := fun h ↦ by simpa [hD'_def] using mem_congruenceSubgroup_iff.1 hy h
-  have hxD : toConv x.ofConv.toLinearMap = D + 1 := by simp [hD_def]
-  have hyD : toConv y.ofConv.toLinearMap = D' + 1 := by simp [hD'_def]
-  have hprod : toConv (x * y).ofConv.toLinearMap = D * D' + D + D' + 1 := by
-    rw [AlgHom.toLinearMap_convMul, hxD, hyD]
-    noncomm_ring
-  have hval := congrArg (fun f : WithConv (H →ₗ[k] R) ↦ f h) hprod
-  simp only [AlgHom.toLinearMap_apply, ofConv_add, LinearMap.add_apply,
-    LinearMap.convOne_apply] at hval
-  have hDh : D h = x.ofConv h - algebraMap k R (counit h) := by simp [hD_def]
-  have hD'h : D' h = y.ofConv h - algebraMap k R (counit h) := by simp [hD'_def]
-  -- The convolution bound lands in the product of `I` with itself as `k`-submodules.
-  have hmem := LinearMap.convMul_apply_mem_mul (M := I.restrictScalars k)
-    (N := I.restrictScalars k) hD hD' h
-  rw [← Ideal.restrictScalars_mul, Submodule.restrictScalars_mem] at hmem
-  convert hmem using 1
-  rw [hval, hDh, hD'h]
-  ring
 
 /-- A point of `G(R)_I` takes values in `I` on the augmentation ideal. -/
 private theorem apply_mem_of_mem_augmentationIdeal {x : WithConv (H →ₐ[k] R)}
@@ -257,6 +232,47 @@ theorem congruenceCotangentHom_surjective_of_formallySmooth [Algebra.FormallySmo
     Function.Surjective (congruenceCotangentHom k H hIJ) :=
   congruenceCotangentHom_surjective hIJ hJI
     Algebra.FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete
+
+/-- For `I * I = ⊥`, the points of `G(R)` over the identity of `G(R ⧸ I)` are the `k`-linear maps
+from the cotangent space at the identity to `I`, which is written here as an ideal of `R ⧸ ⊥`. See
+`TauCeti.HopfAlgebra.congruenceSubgroupEquivCotangentHom` for maps to `I`. -/
+theorem congruenceCotangentHom_bijective (hI : I * I ≤ ⊥) :
+    Function.Bijective (congruenceCotangentHom k H hI) := by
+  refine ⟨(MonoidHom.ker_eq_bot_iff _).1 ?_, congruenceCotangentHom_surjective hI bot_le ?_⟩
+  · rw [ker_congruenceCotangentHom, congruenceSubgroup_bot, Subgroup.bot_subgroupOf]
+  · intro f
+    refine ⟨(AlgEquiv.quotientBot k R).toAlgHom.comp f, ?_⟩
+    ext h
+    exact (AlgEquiv.quotientBot k R).symm_apply_apply (f h)
+
+variable (k H) in
+/-- **The kernel of reduction modulo an ideal of square zero.** For `I * I = ⊥`, the points of
+`G(R)` over the identity of `G(R ⧸ I)` are the `k`-linear maps from the cotangent space at the
+identity to `I`. -/
+noncomputable def congruenceSubgroupEquivCotangentHom (hI : I * I ≤ ⊥) :
+    congruenceSubgroup k H I ≃* Multiplicative (CotangentSpace k H →ₗ[k] I) :=
+  (MulEquiv.ofBijective _ (congruenceCotangentHom_bijective hI)).trans
+    (((AlgEquiv.quotientBot k R).symm.idealMapEquiv I).symm.congrRight.toAddEquiv.toMultiplicative)
+
+/-- The linear map of a point `x` sends the cotangent class of `h` to `x(h) - ε(h)`. -/
+@[simp]
+theorem coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap (hI : I * I ≤ ⊥)
+    (x : congruenceSubgroup k H I) (h : H) :
+    ((congruenceSubgroupEquivCotangentHom k H hI x).toAdd (cotangentMap k H h) : R) =
+      x.val.ofConv h - algebraMap k R (counit h) := by
+  let e := (AlgEquiv.quotientBot k R).symm.idealMapEquiv I
+  let z := cotangentMap k H h
+  have he : (congruenceSubgroupEquivCotangentHom k H hI x).toAdd z =
+      e.symm ((congruenceCotangentHom k H hI x).toAdd z) := by
+    -- ofBijective retains the original forward map. The additive and multiplicative
+    -- wrappers retain its values, and congrRight acts by postcomposition with e.symm.
+    exact congrArg (fun y : Multiplicative (CotangentSpace k H →ₗ[k] I) ↦ y.toAdd z)
+      (MulEquiv.trans_apply (MulEquiv.ofBijective _ (congruenceCotangentHom_bijective hI))
+        e.symm.congrRight.toAddEquiv.toMultiplicative x)
+  refine (congrArg (fun y : I ↦ (y : R)) he).trans ?_
+  refine (AlgEquiv.coe_idealMapEquiv_symm_apply (AlgEquiv.quotientBot k R).symm I _).trans ?_
+  exact (congrArg _ (coe_congruenceCotangentHom_apply_cotangentMap hI x h)).trans
+    (AlgEquiv.quotientBot_mk _)
 
 variable (k H) in
 /-- **The successive quotients of the congruence filtration.** If `J ≤ I`, `I * I ≤ J` and points

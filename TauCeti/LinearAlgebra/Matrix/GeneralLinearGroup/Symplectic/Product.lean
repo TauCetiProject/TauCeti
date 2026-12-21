@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.GroupTheory.NormalSubgroup.Perfect
+public import TauCeti.GroupTheory.NormalSubgroup.Perfect.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Simple
 
 /-!

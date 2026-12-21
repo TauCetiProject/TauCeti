@@ -24,6 +24,9 @@ every `f`. Taking `t = 1`, the norms of `T_0` on the translates of `ω(g) vac` a
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.IsMixedLaw.eq_smul_of_apply_dataWeilRep_dataVacuum`:
+  two mixed families satisfy `T = c • S` for a prescribed scalar `c` if
+  `T_x(ω(g) vac) = c • S_x(ω(g) vac)` at every index `x` for one `g`.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw`: for
   `g` adapted to `t` there is `c` with `T_x(ω(g) vac) = c |vac(t* x)|² vac₀` for all `x ∈ 𝔸^p`.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_dataVacuum_finVec`: if
@@ -50,8 +53,9 @@ Ported from `New.Space.Splitting.IsAdapted.exists_omega_vacElem_of_isMixedLaw`,
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). The source states the bounds for the slices;
 here they hold for every family with the mixed law.
-`IsMixedLaw.ne_zero_of_apply_dataWeilRep_dataVacuum` and `IsMixedLaw.exists_eq_smul` follow the
-first step of `New.Space.Splitting.exists_zeroTerm_omega_eq_smul` in
+The criterion `IsMixedLaw.eq_smul_of_apply_dataWeilRep_dataVacuum` and its consequences
+`IsMixedLaw.ne_zero_of_apply_dataWeilRep_dataVacuum` and `IsMixedLaw.exists_eq_smul`
+follow the first step of `New.Space.Splitting.exists_zeroTerm_omega_eq_smul` in
 `src/Lib/Weil/MixedModel/ThetaInvariance.lean` of the same repository.
 -/
 
@@ -75,6 +79,29 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   {g : adelicUnitaryGroup E s} {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+
+/-- Two mixed families are proportional with a prescribed scalar if they are so on a
+single moved vacuum, at every slice index. The moving element need not be adapted.
+This criterion applies both to nonvanishing of the vacuum coefficient and to uniqueness
+up to scale. -/
+theorem IsMixedLaw.eq_smul_of_apply_dataWeilRep_dataVacuum (hT : D.IsMixedLaw W T)
+    {S : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+    (hS : D.IsMixedLaw W S) {c : ℂ}
+    (h : ∀ x, T x (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)) =
+      c • S x (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s))) :
+    T = c • S := by
+  have h0 : T 0 = c • S 0 := by
+    refine W.hom_ext_dataWeilRep h₄ h₇ g fun y ↦ ?_
+    rw [_root_.smul_apply, dataWeilRep_dataHeisenbergRep,
+      ← D.lVec_lCoordVec_add_coreVec_ιCoordVec_add_kVec_kCoordVec (g • y),
+      (isMixedLaw_iff D W).1 hT, (isMixedLaw_iff D W).1 hS, h]
+    simp only [map_smul]
+    rw [smul_comm]
+  funext ξ
+  refine ContinuousLinearMap.ext fun f ↦ ?_
+  rw [Pi.smul_apply, _root_.smul_apply,
+    ← hT.apply_zero_dataHeisenbergRep_lVec, ← hS.apply_zero_dataHeisenbergRep_lVec, h0,
+    _root_.smul_apply]
 
 /-- **The mixed model of a moved vacuum.** Let `E` contain primitive fourth and seventh roots of
 unity, let `T` obey the law of a mixed model for `D` and let `g` be adapted to `t`. Then there is
@@ -161,12 +188,10 @@ theorem IsMixedLaw.ne_zero_of_apply_dataWeilRep_dataVacuum (hT : D.IsMixedLaw W 
           ^ 2) • W.dataVacuum s₀) :
     c ≠ 0 := by
   rintro rfl
-  -- `T_0` vanishes on the translates of `ω(g) vac`, which span a dense subspace
-  refine hT0 (W.hom_ext_dataWeilRep h₄ h₇ (L' := 0) g fun y ↦ ?_)
-  rw [dataWeilRep_dataHeisenbergRep,
-    ← D.lVec_lCoordVec_add_coreVec_ιCoordVec_add_kVec_kCoordVec (g • y),
-    (isMixedLaw_iff D W).1 hT, hc]
-  simp
+  have heq := hT.eq_smul_of_apply_dataWeilRep_dataVacuum W h₄ h₇ hT
+    (g := g) (c := 0) (fun x ↦ by rw [hc]; simp)
+  rw [zero_smul] at heq
+  exact hT0 (congrFun heq 0)
 
 include h₄ h₇ in
 /-- **A family with the mixed law is determined up to a scalar**: if `T` and `S` have the mixed
@@ -179,20 +204,8 @@ theorem IsMixedLaw.exists_eq_smul (hT : D.IsMixedLaw W T)
   obtain ⟨c', hc'⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hS
   have hc'0 := hS.ne_zero_of_apply_dataWeilRep_dataVacuum W h₄ h₇ hS0 hc'
   obtain ⟨c, hc⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
-  refine ⟨c / c', funext fun ξ ↦ ContinuousLinearMap.ext fun f ↦ ?_⟩
-  -- Both families are determined by their values at `0` on the translates of `ω(g) vac`.
-  have h0 : T 0 = (c / c') • S 0 := by
-    refine W.hom_ext_dataWeilRep h₄ h₇ g fun y ↦ ?_
-    obtain ⟨a, w, b, hy⟩ : ∃ a w b, D.lVec a + D.coreVec w + D.kVec b = g • y :=
-      ⟨_, _, _, D.lVec_lCoordVec_add_coreVec_ιCoordVec_add_kVec_kCoordVec _⟩
-    rw [_root_.smul_apply, dataWeilRep_dataHeisenbergRep, ← hy,
-      (isMixedLaw_iff D W).1 hT, (isMixedLaw_iff D W).1 hS, hc, hc']
-    simp only [map_smul, smul_smul]
-    congr 1
-    field_simp
-  rw [Pi.smul_apply, _root_.smul_apply,
-    ← hT.apply_zero_dataHeisenbergRep_lVec, ← hS.apply_zero_dataHeisenbergRep_lVec, h0,
-    _root_.smul_apply]
+  refine ⟨c / c', hT.eq_smul_of_apply_dataWeilRep_dataVacuum W h₄ h₇ hS (g := g) fun x ↦ ?_⟩
+  rw [hc, hc', smul_smul, ← mul_assoc, div_mul_cancel₀ _ hc'0]
 
 /-- **The mixed model of a moved vector.** Let `E` contain primitive fourth and seventh roots of
 unity, let `T` obey the law of a mixed model for `D`, let `T_x(ω(g) vac) = c |vac(t* x)|² vac₀`

@@ -502,12 +502,8 @@ theorem InfinitePlace.under_rat [CharZero K] (v : InfinitePlace K) :
 
 /-- An infinite place is never equivalent to a nonarchimedean absolute value. -/
 theorem InfinitePlace.not_isEquiv_of_isNonarchimedean (v : InfinitePlace K)
-    {w : AbsoluteValue K ℝ} (hw : IsNonarchimedean w) : ¬ v.val.IsEquiv w := by
-  intro h
-  obtain ⟨c, hc, hcw⟩ := AbsoluteValue.isEquiv_iff_exists_rpow_eq.mp h.symm
-  have hv : v.val = w.nonarchRpow hw hc :=
-    AbsoluteValue.ext fun x ↦ by rw [w.nonarchRpow_apply, ← congrFun hcw x]
-  exact v.not_isNonarchimedean (hv ▸ w.isNonarchimedean_nonarchRpow hw hc)
+    {w : AbsoluteValue K ℝ} (hw : IsNonarchimedean w) : ¬ v.val.IsEquiv w :=
+  fun h ↦ v.not_isNonarchimedean (h.isNonarchimedean_iff.mpr hw)
 
 /-- At an infinite place, a square root of an integer `D` has size `√|D|`. -/
 theorem InfinitePlace.apply_eq_sqrt_abs_of_sq_eq_intCast {E : Type*} [Field E]

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Probability.Process.EmpiricalMeasure
 import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
-import TauCeti.Dynamics.Ergodic.EmpiricalMeasure
+import TauCeti.Dynamics.Ergodic.EmpiricalMeasure.Basic
 import TauCeti.Dynamics.Ergodic.RotationUniquelyErgodic
 import TauCeti.Dynamics.Ergodic.UniquelyErgodic
 import TauCeti.Dynamics.Rotation.Orbit

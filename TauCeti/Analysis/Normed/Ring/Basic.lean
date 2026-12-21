@@ -30,7 +30,8 @@ interval `(a, b)` with `0 ≤ a` and `a * ‖u⁻¹‖ < b`.
 
 Likewise, under a multiplicative norm an equality `‖x‖ = ‖y‖` may assume `NormOneClass`
 (`TauCeti.norm_eq_norm_of_normOneClass`), and when moreover `‖1‖ = 1`, a root of unity has norm one
-(`TauCeti.norm_eq_one_of_pow_eq_one`).
+(`TauCeti.norm_eq_one_of_pow_eq_one`). An element `c` with `0 < ‖c‖` and `‖c‖ ≠ 1`
+satisfies `c ^ n = c` only for `n = 1` (`TauCeti.pow_eq_self_iff_of_norm_ne_one`).
 
 The affine estimate `TauCeti.sub_mul_mem_closedBall_of_norm_le` bounds the distance of
 `w₀ - w₁ * u` from `w₀` using a bound on the norm of `u`. For `‖w‖ ≤ 1` and `‖c‖ ≤ 1`,
@@ -364,6 +365,23 @@ theorem norm_pow_succ {M : Type*} [Norm M] [Monoid M] [NormMulClass M] (x : M) (
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ x (n + 1), norm_mul, ih, pow_succ ‖x‖ (n + 1)]
+
+/-- Under a multiplicative norm, the powers of an element `c` with `0 < ‖c‖` and `‖c‖ ≠ 1` are
+distinct: `c ^ m = c ^ n` if and only if `m = n`. -/
+theorem pow_right_inj_of_norm_ne_one {M : Type*} [Norm M] [Monoid M] [NormMulClass M] {c : M}
+    (h0 : 0 < ‖c‖) (h1 : ‖c‖ ≠ 1) {m n : ℕ} : c ^ m = c ^ n ↔ m = n := by
+  have hone : ‖(1 : M)‖ = 1 := (mul_eq_left₀ h0.ne').1 (by rw [← norm_mul, mul_one])
+  have hpow : ∀ k : ℕ, ‖c ^ k‖ = ‖c‖ ^ k
+    | 0 => by rw [pow_zero, pow_zero, hone]
+    | k + 1 => norm_pow_succ c k
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
+  exact (pow_right_inj₀ h0 h1).1 (by rw [← hpow, ← hpow, h])
+
+/-- Under a multiplicative norm, an element `c` with `0 < ‖c‖` and `‖c‖ ≠ 1` satisfies `c ^ n = c`
+if and only if `n = 1`. -/
+theorem pow_eq_self_iff_of_norm_ne_one {M : Type*} [Norm M] [Monoid M] [NormMulClass M] {c : M}
+    (h0 : 0 < ‖c‖) (h1 : ‖c‖ ≠ 1) {n : ℕ} : c ^ n = c ↔ n = 1 := by
+  simpa using pow_right_inj_of_norm_ne_one h0 h1 (m := n) (n := 1)
 
 /-- For a multiplicative norm and `n ≠ 0`, `‖qⁿ‖ < 1` exactly when `‖q‖ < 1`. -/
 theorem norm_pow_lt_one_iff {R : Type*} [SeminormedRing R] [NormMulClass R] {q : R} {n : ℕ}

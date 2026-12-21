@@ -21,7 +21,9 @@ import TauCeti.Topology.Algebra.Module.Determinant
 This file records the pointwise interface for a map to preserve or reverse manifold orientations.
 The differential is required to be represented by a continuous linear equivalence, and its induced
 orientation must agree with the target orientation (or its opposite). These predicates are the local
-input for pullback orientations and orientation-sensitive integration. A local diffeomorphism at a
+input for pullback orientations and orientation-sensitive integration. When the derivative is
+injective between tangent spaces of the same dimension, the equivalence is the one it induces
+(`isOrientationPreservingAt_iff_of_injective`). A local diffeomorphism at a
 point either preserves or reverses orientations there
 (`IsLocalDiffeomorphAt.isOrientationPreservingAt_or_isOrientationReversingAt`), so it fails to
 preserve them exactly when it reverses them
@@ -169,6 +171,23 @@ theorem isOrientationReversingAt_iff_of_coe_eq [IsManifold I 1 M] [IsManifold I'
     simpa [heq] using h
   · intro h
     exact ⟨e, he, h⟩
+
+/-- A map whose differential at `x` is injective, between tangent spaces of the same dimension,
+preserves orientations at `x` exactly when the linear equivalence given by its differential
+carries the one tangent orientation to the other. -/
+theorem isOrientationPreservingAt_iff_of_injective [IsManifold I 1 M] [IsManifold I' 1 M']
+    (o : Manifold.Orientation I M ι) (o' : Manifold.Orientation I' M' ι) {f : M → M'} {x : M}
+    (hinj : Function.Injective (mfderiv I I' f x))
+    (hdim : Module.finrank ℝ E = Module.finrank ℝ E') :
+    IsOrientationPreservingAt o o' f x ↔
+      _root_.Orientation.map ι
+        (LinearEquiv.ofInjectiveOfFinrankEq (mfderiv I I' f x).toLinearMap hinj hdim)
+        (o.orientationAt x) = o'.orientationAt (f x) :=
+  isOrientationPreservingAt_iff_of_coe_eq o o' f x
+    (LinearEquiv.ofInjectiveOfFinrankEq _ hinj hdim).toContinuousLinearEquiv <|
+      ContinuousLinearMap.ext fun v ↦ by
+        rw [ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv']
+        exact LinearMap.congr_fun (LinearEquiv.coe_ofInjectiveOfFinrankEq _ hinj hdim) v
 
 /-- Orientation preservation of a map with invertible derivative at `x`, read in the tangent
 trivializations at `x` and `b`: the continuous equivalence `T` induced by the derivative `D`
@@ -482,6 +501,32 @@ theorem IsOrientationPreservingAt.of_comp [IsManifold I 1 M] [IsManifold I' 1 M'
       Function.comp_apply, ← h',
       ContinuousLinearEquiv.toLinearEquiv_symm, ← _root_.Orientation.map_symm,
       Equiv.symm_apply_apply]
+
+/-- A map `g` differentiable at `f x` preserves orientations there when `g ∘ f` preserves them at
+`x` and `f` does. -/
+theorem IsOrientationPreservingAt.of_comp_right [IsManifold I 1 M] [IsManifold I' 1 M']
+    [IsManifold I'' 1 M''] {o : Manifold.Orientation I M ι}
+    {o' : Manifold.Orientation I' M' ι} {o'' : Manifold.Orientation I'' M'' ι}
+    {f : M → M'} {g : M' → M''} {x : M}
+    (hgf : IsOrientationPreservingAt o o'' (g ∘ f) x) (hf : IsOrientationPreservingAt o o' f x)
+    (hg : MDifferentiableAt I' I'' g (f x)) :
+    IsOrientationPreservingAt o' o'' g (f x) := by
+  obtain ⟨e, he, h⟩ := hgf
+  obtain ⟨e', he', h'⟩ := hf
+  refine ⟨e'.symm.trans e, ?_, ?_⟩
+  · -- `mfderiv g (f x) ∘ e' = mfderiv (g ∘ f) x = e`, so `mfderiv g (f x) = e ∘ e'⁻¹`.
+    have hcomp : (mfderiv I' I'' g (f x)).comp
+        (e' : TangentSpace I x →L[ℝ] TangentSpace I' (f x)) =
+          (e : TangentSpace I x →L[ℝ] TangentSpace I'' ((g ∘ f) x)) := by
+      rw [he', he, mfderiv_comp x hg (mdifferentiableAt_of_isInvertible_mfderiv ⟨e', he'⟩)]
+    ext v
+    have hv := congrArg (fun L ↦ L (e'.symm v)) hcomp
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.apply_symm_apply] at hv
+    simp [hv]
+  · rw [ContinuousLinearEquiv.trans_toLinearEquiv, _root_.Orientation.map_trans, ← h',
+      ContinuousLinearEquiv.toLinearEquiv_symm, ← _root_.Orientation.map_symm,
+      Equiv.symm_apply_apply, h, Function.comp_apply]
 
 /-- The inverse of a `C^n` diffeomorphism `e`, `n ≠ 0`, preserves orientations at `y` when `e`
 preserves them at `e.symm y`. -/

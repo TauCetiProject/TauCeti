@@ -51,10 +51,6 @@ local notation "Dhat" => Completion p I
 local notation "ι" => algebraMap D Dhat
 local notation "γ" => periodPDEnvelopeOfIdeal.dividedPowers p I
 
-instance : IsAdicComplete (span {(p : Dhat)}) Dhat :=
-  (IsAdicComplete.span_natCast_iff (R := D) (S := Dhat) (M := Dhat) p).mp
-    (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _))
-
 /-- The completed ideal envelope has no `p`-torsion. -/
 theorem isSMulRegular_natCast : IsSMulRegular Dhat (p : Dhat) :=
   Subalgebra.isSMulRegular_natCast_adicCompletion_localizationAway p D

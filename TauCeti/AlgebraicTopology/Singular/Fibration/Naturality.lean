@@ -64,6 +64,8 @@ is the change of coefficients along the morphism of local systems of fibre homol
 * `TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom_naturality`: on
   the first page read as cellular chains with coefficients in the fibre homology, it is the change
   of coefficients along the morphism of local systems induced by the map.
+* `TauCeti.TopCat.serreSpectralSequenceSubcomplexMap_comp_serreSpectralSequenceMapOver`: restriction
+  to a subcomplex of the base commutes with the morphisms induced by maps over `B`.
 * `TauCeti.TopCat.isIso_serreSpectralSequenceMapOver`: a map of Serre fibrations over `B` that is
   a homology isomorphism on the fibres over relative cell centres induces an isomorphism of
   Serre spectral sequences.
@@ -202,6 +204,27 @@ lemma serreSpectralSequenceMapOver_f_comp_firstPageXIso_hom_comp_eqToHom
     ← singularHomologyMap_preimagePairMap_comp_eqToHom_assoc hf R k pq.2 hb,
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, eqToHom_trans, eqToHom_refl,
     Category.comp_id]
+
+/-- **Restriction to a subcomplex commutes with maps over the base.** For a subcomplex `S` of `C`
+and a map `f` over `B`, the morphism from the Serre spectral sequence of `p` over `S` to that over
+`C`, followed by the morphism induced by `f` over `C`, is the morphism induced by `f` over `S`
+followed by the morphism from the Serre spectral sequence of `p'` over `S` to that over `C`. -/
+@[reassoc]
+lemma serreSpectralSequenceSubcomplexMap_comp_serreSpectralSequenceMapOver (R : Type u) [Ring R]
+    (hf : f ≫ p' = p) (S : Subcomplex C) :
+    serreSpectralSequenceSubcomplexMap R p S ≫ serreSpectralSequenceMapOver C R hf =
+      serreSpectralSequenceMapOver (S : Set B) R hf ≫
+        serreSpectralSequenceSubcomplexMap R p' S := by
+  -- Both sides are the morphism of spectral sequences of filtered spaces induced by `f`.
+  simp only [serreSpectralSequenceSubcomplexMap, serreSpectralSequenceMapOver,
+    serreSpectralSequenceMap]
+  rw [← filteredSpaceSpectralSequenceMap_comp, ← filteredSpaceSpectralSequenceMap_comp]
+  · simp only [Category.id_comp, Category.comp_id]
+  -- The composites carry the preimages of the skeleta of `S` into those of `C`.
+  all_goals
+    exact mapsTo_preimageSkeleton_of_mapsTo_skeletonLT (g := id)
+      (funext fun x ↦ by simpa using ConcreteCategory.congr_hom hf x)
+      fun n _ hx ↦ skeletonLT_subcomplex_subset S n hx
 
 end MapOver
 

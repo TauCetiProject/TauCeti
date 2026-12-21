@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Module.LinearMap.CompHom
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
@@ -251,6 +252,30 @@ noncomputable def homMkOfFrobenius {M N : FrobeniusModuleCat σ} (f : M.carrier 
 
 @[simp] theorem homMkOfFrobenius_hom_f {M N : FrobeniusModuleCat σ} (f : M.carrier ⟶ N.carrier)
     (h) : (homMkOfFrobenius f h).hom.f = f := (rfl)
+
+section HomSubmodule
+
+variable (k : Type*) [CommSemiring k] [Algebra k S]
+  (hσ : ∀ a : k, σ (algebraMap k S a) = algebraMap k S a)
+
+/-- The `k`-submodule of `S`-linear maps `M →ₗ[S] N` intertwining the Frobenius operators. -/
+def homSubmodule (M N : FrobeniusModuleCat σ)
+    [Module k N.carrier] [IsScalarTower k S N.carrier] :
+    Submodule k (M.carrier →ₗ[S] N.carrier) where
+  carrier := {f | ∀ m, f (M.frobenius m) = N.frobenius (f m)}
+  zero_mem' m := by simp
+  add_mem' {f g} hf hg m := by simp [hf m, hg m]
+  smul_mem' a f hf m := by
+    simp only [LinearMap.smul_apply]
+    rw [hf m, N.frobenius.map_smul_of_tower_of_map_algebraMap hσ]
+
+@[simp]
+theorem mem_homSubmodule_iff (M N : FrobeniusModuleCat σ)
+    [Module k N.carrier] [IsScalarTower k S N.carrier] {f : M.carrier →ₗ[S] N.carrier} :
+    f ∈ homSubmodule k hσ M N ↔ ∀ m, f (M.frobenius m) = N.frobenius (f m) :=
+  Iff.rfl
+
+end HomSubmodule
 
 /-- An isomorphism of linearized Frobenius modules from a module isomorphism intertwining the
 Frobenii. -/
@@ -561,6 +586,12 @@ tensor products of horizontal maps on `M.carrier ⊗[S] N.carrier`, so that late
 rewrite with ordinary tensor product lemmas. -/
 
 variable {S : Type u} [CommRing S] {ρ : S →+* S}
+
+instance instModuleFiniteTensorUnit : Module.Finite S (𝟙_ (FrobeniusModuleCat ρ)).carrier :=
+  inferInstanceAs (Module.Finite S S)
+
+instance instModuleProjectiveTensorUnit : Module.Projective S (𝟙_ (FrobeniusModuleCat ρ)).carrier :=
+  inferInstanceAs (Module.Projective S S)
 
 /-- The operator of a tensor product, applied on the tensor product of the carriers. -/
 theorem tensor_frobenius_apply_map (M N : FrobeniusModuleCat ρ)

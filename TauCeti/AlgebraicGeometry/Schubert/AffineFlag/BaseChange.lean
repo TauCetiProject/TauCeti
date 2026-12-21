@@ -22,9 +22,17 @@ pullback of the flag scheme of `M` along `Spec S ⟶ Spec R`
 For sections of a quasi-coherent sheaf on nested affine opens, restriction is such a
 map `f`. The comparison maps compose (`IsBaseChange.flagSchemeHom_comp`), so one can
 compare flags on overlaps without choosing coordinates on the modules of sections.
+The point equivalence `IsBaseChange.flagEquiv` commutes with restriction to a monotone
+list of steps in both directions.
 
 For extension of scalars along `R → S`, take `N = S ⊗[R] M` and `f m = 1 ⊗ₜ m`.
 The comparison is `(TensorProduct.isBaseChange R M S).flagSchemeHom q`.
+On flags of submodules, `GrassmannianFlag.baseChange` extends each kernel to `S` and
+commutes with restriction to any monotone list of indices. When `S = R` this gives an
+equivalence `GrassmannianFlag.baseChangeSelfEquiv`. Its inverse removes the tensor
+factor `R` in the affine point description of a section over `Spec R`.
+
+These operations on flags are adapted from Richard Eager's `Grassmannians.Refinement.TensorSelf`.
 -/
 
 public section
@@ -35,6 +43,79 @@ open CategoryTheory Limits _root_.AlgebraicGeometry TauCeti.AlgebraicGeometry Mo
 open scoped TensorProduct Module.Grassmannian
 
 noncomputable section
+
+namespace TauCeti.AlgebraicGeometry.GrassmannianFlag
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  {n : ℕ} {q : Fin n → ℕ}
+
+/-- Extend each quotient of a flag to the coefficient algebra `S`. -/
+def baseChange (S : Type*) [CommRing S] [Algebra R S] (F : GrassmannianFlag R M q) :
+    GrassmannianFlag S (S ⊗[R] M) q :=
+  ⟨fun i ↦ (F.val i).baseChange S, by
+    intro i j hij
+    rw [toSubmodule_baseChange, toSubmodule_baseChange]
+    exact Submodule.baseChange_mono S (F.property hij)⟩
+
+@[simp]
+theorem baseChange_val (S : Type*) [CommRing S] [Algebra R S] (F : GrassmannianFlag R M q)
+    (i : Fin n) : (F.baseChange S).val i = (F.val i).baseChange S :=
+  (rfl)
+
+/-- Extending scalars and then retaining steps gives the extension of the restricted flag. -/
+@[simp]
+theorem restrict_baseChange (S : Type*) [CommRing S] [Algebra R S]
+    (F : GrassmannianFlag R M q) {m : ℕ} {e : Fin m → Fin n} (he : Monotone e) :
+    (F.baseChange S).restrict he = (F.restrict he).baseChange S :=
+  ext fun i ↦ by simp only [restrict_val, baseChange_val]
+
+/-- Extension from `R` to itself identifies flags in `M` with flags in `R ⊗[R] M`.
+The inverse transports every quotient along the tensor unit isomorphism. -/
+def baseChangeSelfEquiv (q : Fin n → ℕ) :
+    GrassmannianFlag R M q ≃ GrassmannianFlag R (R ⊗[R] M) q where
+  toFun := baseChange R
+  invFun W := ⟨fun i ↦ (TensorProduct.lid R M).grassmannianCongr (W.val i),
+    fun _ _ hij ↦ (LinearEquiv.toSubmodule_grassmannianCongr_le_iff _ _ _).2 (W.property hij)⟩
+  left_inv F := by
+    refine Subtype.ext (funext fun i ↦ ?_)
+    simp only [baseChange_val, grassmannianCongr_lid_baseChange]
+  right_inv W := by
+    refine Subtype.ext (funext fun i ↦ ?_)
+    apply (TensorProduct.lid R M).grassmannianCongr.injective
+    simp only [baseChange_val, grassmannianCongr_lid_baseChange]
+
+@[simp]
+theorem baseChangeSelfEquiv_apply (F : GrassmannianFlag R M q) :
+    baseChangeSelfEquiv q F = F.baseChange R :=
+  (rfl)
+
+@[simp]
+theorem baseChangeSelfEquiv_symm_apply_coe (W : GrassmannianFlag R (R ⊗[R] M) q) (i : Fin n) :
+    ((baseChangeSelfEquiv q).symm W).val i =
+      (TensorProduct.lid R M).grassmannianCongr (W.val i) :=
+  (rfl)
+
+-- The forward map simplifies to `baseChange R`, so the usual `Equiv` cancellation rules
+-- do not match a round trip written with scalar extension.
+@[simp]
+theorem baseChangeSelfEquiv_symm_baseChange (F : GrassmannianFlag R M q) :
+    (baseChangeSelfEquiv q).symm (F.baseChange R) = F := by
+  rw [← baseChangeSelfEquiv_apply, Equiv.symm_apply_apply]
+
+@[simp]
+theorem baseChange_baseChangeSelfEquiv_symm (W : GrassmannianFlag R (R ⊗[R] M) q) :
+    ((baseChangeSelfEquiv q).symm W).baseChange R = W := by
+  rw [← baseChangeSelfEquiv_apply, Equiv.apply_symm_apply]
+
+/-- Identifying the kernels of a section in `M` commutes with retaining steps. -/
+@[simp]
+theorem restrict_baseChangeSelfEquiv_symm (W : GrassmannianFlag R (R ⊗[R] M) q)
+    {m : ℕ} {e : Fin m → Fin n} (he : Monotone e) :
+    ((baseChangeSelfEquiv q).symm W).restrict he =
+      (baseChangeSelfEquiv (q ∘ e)).symm (W.restrict he) :=
+  ext fun i ↦ by simp only [restrict_val, baseChangeSelfEquiv_symm_apply_coe]
+
+end TauCeti.AlgebraicGeometry.GrassmannianFlag
 
 namespace IsBaseChange
 
@@ -48,10 +129,7 @@ variable {R : Type*} {S : Type*} [CommRing R] [CommRing S] [Algebra R S] {M : Ty
 /-- The kernel flags on either side of a module base change describe the same
 families over any further algebra. -/
 def flagEquiv :
-    {U : ∀ i, G(q i, A ⊗[S] N; A) // ∀ ⦃i j⦄, i < j →
-      (U i).toSubmodule ≤ (U j).toSubmodule} ≃
-    {U : ∀ i, G(q i, A ⊗[R] M; A) // ∀ ⦃i j⦄, i < j →
-      (U i).toSubmodule ≤ (U j).toSubmodule} :=
+    GrassmannianFlag A (A ⊗[S] N) q ≃ GrassmannianFlag A (A ⊗[R] M) q :=
   (Equiv.piCongrRight fun i ↦ hf.grassmannianEquiv A (k := q i)).subtypeEquiv fun U ↦ by
     simp only [Equiv.piCongrRight_apply, Pi.map_apply, toSubmodule_grassmannianEquiv,
       Submodule.map_le_map_iff_of_injective (hf.cancelBaseChange A A).injective]
@@ -59,18 +137,31 @@ def flagEquiv :
 /-- Each step of the transported flag is the corresponding Grassmannian point. -/
 @[simp]
 theorem flagEquiv_apply_coe
-    (U : {U : ∀ i, G(q i, A ⊗[S] N; A) // ∀ ⦃i j⦄, i < j →
-      (U i).toSubmodule ≤ (U j).toSubmodule}) (i : Fin n) :
+    (U : GrassmannianFlag A (A ⊗[S] N) q) (i : Fin n) :
     (hf.flagEquiv q A U).val i = hf.grassmannianEquiv A (U.val i) :=
   (rfl)
 
 /-- The inverse correspondence transports each step by the inverse Grassmannian equivalence. -/
 @[simp]
 theorem flagEquiv_symm_apply_coe
-    (U : {U : ∀ i, G(q i, A ⊗[R] M; A) // ∀ ⦃i j⦄, i < j →
-      (U i).toSubmodule ≤ (U j).toSubmodule}) (i : Fin n) :
+    (U : GrassmannianFlag A (A ⊗[R] M) q) (i : Fin n) :
     ((hf.flagEquiv q A).symm U).val i = (hf.grassmannianEquiv A).symm (U.val i) :=
   (rfl)
+
+variable {q A} {m : ℕ} {e : Fin m → Fin n}
+
+/-- Transport along a module base change commutes with retaining steps. -/
+@[simp]
+theorem restrict_flagEquiv (U : GrassmannianFlag A (A ⊗[S] N) q) (he : Monotone e) :
+    (hf.flagEquiv q A U).restrict he = hf.flagEquiv (q ∘ e) A (U.restrict he) :=
+  GrassmannianFlag.ext fun i ↦ by simp only [GrassmannianFlag.restrict_val, flagEquiv_apply_coe]
+
+/-- The inverse point transport also commutes with retaining steps. -/
+@[simp]
+theorem restrict_flagEquiv_symm (U : GrassmannianFlag A (A ⊗[R] M) q) (he : Monotone e) :
+    ((hf.flagEquiv q A).symm U).restrict he = (hf.flagEquiv (q ∘ e) A).symm (U.restrict he) :=
+  GrassmannianFlag.ext fun i ↦ by
+    simp only [GrassmannianFlag.restrict_val, flagEquiv_symm_apply_coe]
 
 end Points
 
@@ -142,8 +233,7 @@ image under the flag equivalence. -/
 @[reassoc (attr := simp)]
 theorem flagSchemeHomEquiv_symm_comp_flagSchemeHom {A : Type u}
     [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
-    (U : {U : ∀ i, G(q i, A ⊗[S] N; A) // ∀ ⦃i j⦄, i < j →
-      (U i).toSubmodule ≤ (U j).toSubmodule}) :
+    (U : GrassmannianFlag A (A ⊗[S] N) q) :
     (flagSchemeHomEquiv.symm U).left ≫ hf.flagSchemeHom q =
       (flagSchemeHomEquiv.symm (hf.flagEquiv q A U)).left := by
   apply flagScheme_hom_ext

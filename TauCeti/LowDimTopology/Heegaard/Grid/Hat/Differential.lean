@@ -118,7 +118,7 @@ private theorem maslovIndex_eq_sum_cornerSum (x y : GridState n) (D : Fin n × F
         (G.gridStateEquivGenerator y) D =
       ((∑ c, (cornerSum D c (x c) + cornerSum D c (y c)) : ℤ) : ℚ) / 4 := by
   rw [HeegaardRegionSystem.maslovIndex_apply, heegaardRegionSystem_eulerMeasure_const_one_eq_zero,
-    AddMonoidHom.zero_apply, generatorPointMeasure_gridStateEquivGenerator,
+    zero_apply, generatorPointMeasure_gridStateEquivGenerator,
     generatorPointMeasure_gridStateEquivGenerator]
   simp only [G.pointMeasure_eq_cornerSum]
   push_cast

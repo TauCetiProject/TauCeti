@@ -46,12 +46,19 @@ symmetric in `v` and `v'`, and all its transition probabilities are positive.
   alternating update leaves the joint law invariant.
 * `TauCeti.RestrictedBoltzmannMachine.not_isReversible_visibleUpdate_comp_hiddenUpdate`: the
   alternating update is not reversible for the joint law as soon as some weight is nonzero.
+* `TauCeti.RestrictedBoltzmannMachine.isReversible_visibleUpdate_comp_hiddenUpdate_iff`: it is
+  reversible exactly when all weights vanish.
+* `visibleUpdate_comp_hiddenUpdate_eq_const_of_forall_weight_eq_zero`, in the namespace
+  `TauCeti.RestrictedBoltzmannMachine`: with all weights zero it draws every new pair from the
+  joint law.
 * `TauCeti.RestrictedBoltzmannMachine.fst_visibleUpdate_comp_hiddenUpdate`: read on the visible
   layer, the alternating update is the visible chain.
 * `TauCeti.RestrictedBoltzmannMachine.isReversible_visibleChain`: the visible chain is reversible
   for the visible law.
 * `TauCeti.RestrictedBoltzmannMachine.visibleChain_singleton_pos`: every transition probability
   of the visible chain is positive.
+* `TauCeti.RestrictedBoltzmannMachine.visibleChain_eq_const_of_forall_weight_eq_zero`: with all
+  weights zero the visible chain draws every new visible configuration from the visible law.
 
 ## References
 
@@ -279,5 +286,39 @@ theorem isReversible_visibleChain (θ : Params ι κ) :
   refine Kernel.isReversible_iff_singleton.2 fun v v' ↦ ?_
   rw [hflux, hflux]
   exact Finset.sum_congr rfl fun h _ ↦ by ring
+
+/-! ### Zero weights -/
+
+/-- With all weights zero the alternating update forgets its starting point: from every pair of
+configurations it draws a new pair from the joint law. -/
+theorem visibleUpdate_comp_hiddenUpdate_eq_const_of_forall_weight_eq_zero {θ : Params ι κ}
+    (hθ : ∀ i j, θ (Sum.inl (i, j)) = 0) :
+    visibleUpdate θ ∘ₖ hiddenUpdate θ = Kernel.const _ (jointLaw θ) := by
+  ext1 ⟨v, h⟩
+  refine Measure.ext_of_singleton fun ⟨v', h'⟩ ↦ ?_
+  rw [visibleUpdate_comp_hiddenUpdate_singleton, Kernel.const_apply,
+    jointLaw_singleton_eq_mul_visibleKernel, hiddenKernel_eq_const_of_forall_weight_eq_zero hθ,
+    visibleKernel_eq_const_of_forall_weight_eq_zero hθ, Kernel.const_apply, Kernel.const_apply]
+
+/-- **The alternating update is reversible exactly when all weights vanish**: it satisfies
+detailed balance for the joint law if and only if every weight is zero. -/
+theorem isReversible_visibleUpdate_comp_hiddenUpdate_iff {θ : Params ι κ} :
+    (visibleUpdate θ ∘ₖ hiddenUpdate θ).IsReversible (jointLaw θ) ↔
+      ∀ i j, θ (Sum.inl (i, j)) = 0 := by
+  -- A nonzero weight rules out reversibility by
+  -- `not_isReversible_visibleUpdate_comp_hiddenUpdate`; with all weights zero the update draws
+  -- every new pair from the joint law, whatever the current pair, and such a kernel is reversible.
+  refine ⟨fun hrev i j ↦ by_contra fun hW ↦
+    not_isReversible_visibleUpdate_comp_hiddenUpdate hW hrev, fun hθ ↦ ?_⟩
+  refine Kernel.isReversible_iff_singleton.2 fun s t ↦ ?_
+  rw [visibleUpdate_comp_hiddenUpdate_eq_const_of_forall_weight_eq_zero hθ, Kernel.const_apply,
+    Kernel.const_apply, mul_comm]
+
+/-- With all weights zero the visible chain forgets its starting point: from every visible
+configuration it draws a new one from the visible law. -/
+theorem visibleChain_eq_const_of_forall_weight_eq_zero {θ : Params ι κ}
+    (hθ : ∀ i j, θ (Sum.inl (i, j)) = 0) :
+    visibleChain θ = Kernel.const _ (visibleLaw θ) := by
+  rw [visibleChain_def, visibleKernel_eq_const_of_forall_weight_eq_zero hθ, Kernel.const_comp']
 
 end TauCeti.RestrictedBoltzmannMachine

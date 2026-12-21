@@ -26,6 +26,8 @@ bounded-convergence continuity nor continuous inversion of linear equivalences r
   `TauCeti.continuousAt_pi_clm_iff_apply_single_one`,
   `TauCeti.continuousOn_pi_clm_iff_apply_single_one`, and
   `TauCeti.continuous_pi_clm_iff_apply_single_one`;
+* `ContinuousLinearMap.coe_eq_sum_mul_apply_single` writes a continuous linear functional `L` on
+  `ι → R`, over any topological semiring `R`, in coordinates: `L v = ∑ i, v i * L (Pi.single i 1)`;
 * `LinearIndependent.continuousLinearMap_pi_surjective` shows that finitely many linearly
   independent continuous linear functionals `ℓ i` assemble into a surjective map
   `ContinuousLinearMap.pi ℓ` onto the coordinate space, and conversely
@@ -133,6 +135,22 @@ end
 end TauCeti
 
 end EvalBasis
+
+section CoordinateFunctional
+
+variable {R ι : Type*} [Semiring R] [TopologicalSpace R] [Fintype ι] [DecidableEq ι]
+
+/-- **Covectors in coordinates, pointwise.** A continuous linear functional `L` on `ι → R` maps
+`v` to `∑ⱼ vⱼ L(eⱼ)`. -/
+theorem ContinuousLinearMap.coe_eq_sum_mul_apply_single (L : (ι → R) →L[R] R) :
+    ⇑L = fun v ↦ ∑ j, v j * L (Pi.single j 1) := by
+  ext v
+  rw [← L.coe_coe, L.toLinearMap.pi_apply_eq_sum_univ v]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [smul_eq_mul]
+  exact congrArg (fun w ↦ v j * L w) (funext fun i ↦ by simp [Pi.single_apply, eq_comm])
+
+end CoordinateFunctional
 
 section Surjective
 
