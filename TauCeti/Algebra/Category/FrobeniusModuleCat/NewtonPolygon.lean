@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.CyclicVector
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.CyclicVector
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Companion
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Presentation
@@ -38,7 +38,8 @@ the cyclic vector theorem supplies a presentation and yields:
 * `slopeMultiplicity_eq_add_of_shortExact` and `slopeMultiplicity_biprod` (and for degrees);
 * `slopeMultiplicity_extendScalars` and `newtonDegree_extendScalars`: valuation scaling by `r > 0`
   multiplies slopes and degree by `r`;
-* `slopeMultiplicity_ofCompanion`: the companion system of `p` has the slopes of `p`.
+* `slopeMultiplicity_ofCompanion`: the multiplicity at module slope `μ` of the companion
+  system of `p` equals the multiplicity at geometric slope `-μ` of `p`.
 
 ## References
 
@@ -159,13 +160,8 @@ theorem slopeMultiplicity_of_subsingleton
     Submodule.subsingleton_quotient_span_singleton_of_isUnit isUnit_one
   have : Subsingleton ((skewLaurentEquivalence K).functor.obj M) :=
     M.skewLaurentObjAddEquiv.symm.injective.subsingleton
-  let e : (D ⧸ Ideal.span {(1 : D)}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M :=
-    { toFun := fun _ ↦ 0
-      invFun := fun _ ↦ 0
-      left_inv := fun _ ↦ Subsingleton.elim _ _
-      right_inv := fun _ ↦ Subsingleton.elim _ _
-      map_add' := fun _ _ ↦ by simp
-      map_smul' := fun _ _ ↦ by simp }
+  let e := LinearEquiv.ofSubsingleton (R := D) (D ⧸ Ideal.span {(1 : D)})
+    ((skewLaurentEquivalence K).functor.obj M)
   rw [slopeMultiplicity_eq_of_cyclicPresentation hv e μ, newtonSlopeMultiplicity_one]
 
 /-- The zero difference module has zero multiplicity at every slope. -/
@@ -217,29 +213,6 @@ theorem exists_rat_eq_and_den_dvd_slopeMultiplicity
     exact ⟨-q, by push_cast; linarith, by simpa [Rat.neg_den] using hdvd⟩
   · exact (hμ rfl).elim
 
-private theorem laurent_cyclicOperator_props
-    {M : Diff} {n : ℕ} {e : M.carrier}
-    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) :
-    let P := SkewPolynomial.toLaurent K (cyclicOperator h)
-    P ≠ 0 ∧ P.laurentInfDegree = 0 ∧ P.laurentSupDegree = n ∧ P.degWidth = n := by
-  let P := SkewPolynomial.toLaurent K (cyclicOperator h)
-  have hlead : P.coeff (ofAdd (n : ℤ)) = 1 := by simp [P]
-  have hP0 : P ≠ 0 := by rintro hz; rw [hz] at hlead; simp at hlead
-  have hconst : P.coeff (ofAdd 0) ≠ 0 := by
-    rw [show (ofAdd (0 : ℤ) : Multiplicative ℤ) = ofAdd ((0 : ℕ) : ℤ) by rfl,
-      SkewPolynomial.coeff_toLaurent_natCast]
-    exact coeff_cyclicOperator_zero_ne_zero h
-  have hinf : P.laurentInfDegree = 0 :=
-    (laurentInfDegree_eq_iff hP0).mpr ⟨hconst, fun i hi ↦
-      SkewPolynomial.coeff_toLaurent_eq_zero_of_neg _ hi⟩
-  have hsup : P.laurentSupDegree = n :=
-    (laurentSupDegree_eq_iff hP0).mpr ⟨by simp [hlead], fun i hi ↦ by
-      rw [SkewPolynomial.coeff_toLaurent_of_nonneg _ (by omega)]
-      exact coeff_cyclicOperator_eq_zero_of_lt h (by omega)⟩
-  have hw : P.degWidth = n := by
-    rw [degWidth_eq_toNat_sub, hsup, hinf, sub_zero, Int.toNat_natCast]
-  exact ⟨hP0, hinf, hsup, hw⟩
-
 /-- For a cyclic vector of length `n`, the slope multiplicities sum to `n`. -/
 theorem finsum_slopeMultiplicity_eq_of_isCyclicVector
     {v : AddValuation K (WithTop ℝ)}
@@ -252,7 +225,7 @@ theorem finsum_slopeMultiplicity_eq_of_isCyclicVector
     (f := (SkewPolynomial.toLaurent K (cyclicOperator h)).newtonSlopeMultiplicity v)
   simp only [Equiv.neg_apply] at hcomp
   rw [hcomp, finsum_newtonSlopeMultiplicity_eq_degWidth]
-  exact (laurent_cyclicOperator_props h).2.2.2
+  exact degWidth_toLaurent_cyclicOperator h
 
 /-- The slope multiplicities of a finite-dimensional difference module sum to its rank. -/
 theorem finsum_slopeMultiplicity_eq_finrank
@@ -262,30 +235,6 @@ theorem finsum_slopeMultiplicity_eq_finrank
     ∑ᶠ μ : ℝ, M.slopeMultiplicity v μ = finrank K M.carrier := by
   obtain ⟨e, he⟩ := exists_cyclicVector M hσ
   exact finsum_slopeMultiplicity_eq_of_isCyclicVector hv he
-
-private theorem det_systemMatrix_reindex (M : Diff)
-    {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-    (b : Basis ι K M.carrier) (e : ι ≃ κ) :
-    (M.systemMatrix (b.reindex e)).val.det = (M.systemMatrix b).val.det := by
-  let A := M.systemMatrix b
-  let U : GL κ K :=
-    { val := Matrix.reindex e e A.val
-      inv := Matrix.reindex e e A.inv
-      val_inv := by
-        simp only [Matrix.reindex_apply]
-        rw [Matrix.submatrix_mul_equiv A.val A.inv e.symm e.symm e.symm, A.val_inv,
-          Matrix.submatrix_one_equiv]
-      inv_val := by
-        simp only [Matrix.reindex_apply]
-        rw [Matrix.submatrix_mul_equiv A.inv A.val e.symm e.symm e.symm, A.inv_val,
-          Matrix.submatrix_one_equiv] }
-  have hU : M.systemMatrix (b.reindex e) = U :=
-    (M.systemMatrix_eq_iff (b.reindex e) U).mpr fun k ↦ by
-      rw [Basis.reindex_apply, M.frobenius_basis b (e.symm k)]
-      exact Fintype.sum_equiv e (fun j ↦ (A⁻¹).val j (e.symm k) • b j)
-        (fun j' ↦ (U⁻¹).val j' k • (b.reindex e) j') fun j ↦ by
-          simp [U, Units.inv_mk, Matrix.reindex_apply, Basis.reindex_apply]
-  rw [hU, Matrix.det_reindex_self]
 
 /-- The valuation of the determinant of the system matrix is independent of the choice of basis
 when the shift preserves the valuation. -/
@@ -298,16 +247,14 @@ theorem val_det_systemMatrix_eq
   have hcard : Fintype.card κ = Fintype.card ι := by
     rw [← finrank_eq_card_basis b', ← finrank_eq_card_basis b]
   let e : κ ≃ ι := Fintype.equivOfCardEq hcard
-  rw [← det_systemMatrix_reindex M b' e]
+  rw [← det_systemMatrix_reindex (M := M) b' e]
   have hdet := congrArg v (det_systemMatrix_mul_det_basis_toMatrix (b'.reindex e) b)
   have hσv : v ((σ : K →+* K) (b.toMatrix (b'.reindex e)).det) =
       v (b.toMatrix (b'.reindex e)).det := hv (ofAdd (1 : ℤ)) _
   rw [v.map_mul, v.map_mul, hσv] at hdet
   have hne : v (b.toMatrix (b'.reindex e)).det ≠ ⊤ :=
-    v.ne_top_iff.mpr ((Matrix.isUnit_iff_isUnit_det _).mp
-      ⟨⟨b.toMatrix (b'.reindex e), (b'.reindex e).toMatrix b,
-        b.toMatrix_mul_toMatrix_flip (b'.reindex e),
-        (b'.reindex e).toMatrix_mul_toMatrix_flip b⟩, rfl⟩).ne_zero
+    v.ne_top_iff.mpr (Matrix.det_ne_zero_of_left_inverse
+      ((b'.reindex e).toMatrix_mul_toMatrix_flip b))
   exact WithTop.add_right_cancel hne (by simpa only [add_comm] using hdet)
 
 /-- For a cyclic vector of positive length, the Newton degree equals the valuation of the constant
@@ -318,7 +265,8 @@ private theorem newtonDegree_eq_untop_val_coeff_zero
     {M : Diff} {m : ℕ} {e : M.carrier}
     (h : IsCyclicVector K M.frobenius.toAddMonoidHom (m + 1) e) :
     M.newtonDegree v = (v ((cyclicOperator h).coeff 0)).untop₀ := by
-  obtain ⟨_, hinf, hsup, _⟩ := laurent_cyclicOperator_props h
+  have hinf := laurentInfDegree_toLaurent_cyclicOperator h
+  have hsup := laurentSupDegree_toLaurent_cyclicOperator h
   rw [newtonDegree_def]
   simp_rw [slopeMultiplicity_eq_of_isCyclicVector hv h]
   let f : ℝ → ℝ := fun τ ↦
@@ -332,7 +280,7 @@ private theorem newtonDegree_eq_untop_val_coeff_zero
   rw [hcomp]
   dsimp [f]
   rw [finsum_mul_newtonSlopeMultiplicity, hsup, hinf,
-    show (ofAdd (0 : ℤ) : Multiplicative ℤ) = ofAdd ((0 : ℕ) : ℤ) from rfl,
+    show (ofAdd (0 : ℤ) : Multiplicative ℤ) = ofAdd ((0 : ℕ) : ℤ) by rw [Nat.cast_zero],
     SkewPolynomial.coeff_toLaurent_natCast, SkewPolynomial.coeff_toLaurent_natCast,
     coeff_cyclicOperator_self, v.map_one, WithTop.untop₀_zero, zero_sub, neg_neg]
 
@@ -375,7 +323,7 @@ theorem newtonDegree_eq_neg_val_det_systemMatrix_of_isCyclicVector
       fun ht ↦ by rw [ht, WithTop.add_top] at hmul; exact WithTop.top_ne_zero hmul
     have huntop : (v (((M.systemMatrix h.basis)⁻¹).val.det)).untop₀ +
         (v (M.systemMatrix h.basis).val.det).untop₀ = 0 := by
-      rw [← WithTop.untop₀_add hne1 hne2, hmul]; rfl
+      rw [← WithTop.untop₀_add hne1 hne2, hmul, WithTop.untop₀_zero]
     rw [hdeg, ← hdet_inv]
     linarith
 
@@ -426,7 +374,7 @@ theorem slopeMultiplicity_eq_add_of_shortExact
     slopeMultiplicity_eq_of_isCyclicVector hv he₂,
     slopeMultiplicity_eq_of_isCyclicVector hv he₃]
   exact newtonSlopeMultiplicity_eq_add_of_exact hv hi hp hex
-    (laurent_cyclicOperator_props he₂).1
+    (toLaurent_cyclicOperator_ne_zero he₂)
     (cyclicPresentation he₁) (cyclicPresentation he₂) (cyclicPresentation he₃) (-μ)
 
 /-- The Newton degree is additive in short exact sequences of finite-dimensional difference
@@ -479,7 +427,8 @@ theorem newtonDegree_biprod
 section Companion
 
 /-- The companion difference module of a monic skew polynomial `p` of degree `n + 1` with unit
-constant coefficient has the slopes of `p`. -/
+constant coefficient has, at module slope `μ`, the multiplicity of the geometric slope
+`-μ` of `p`. -/
 theorem slopeMultiplicity_ofCompanion
     {v : AddValuation K (WithTop ℝ)}
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
@@ -495,9 +444,11 @@ theorem slopeMultiplicity_ofCompanion
   have hsum : M.frobenius^[n + 1] (Pi.basisFun K (Fin (n + 1)) 0) =
       ∑ i : Fin (n + 1), -p.coeff i • hcyc.basis i := by
     refine (MatrixDifferenceSystem.ofCompanion_iterate_succ p h₀).trans ?_
-    exact Finset.sum_congr rfl fun i _ ↦ congrArg (-p.coeff i • ·)
-      ((MatrixDifferenceSystem.ofCompanion_iterate_basis p h₀ i).symm.trans
-        (by rw [hcyc.basis_apply i]; rfl))
+    exact Finset.sum_congr rfl fun i _ ↦ congrArg (-p.coeff i • ·) <| by
+      have hb : M.frobenius^[i.val] (Pi.basisFun K (Fin (n + 1)) 0) = hcyc.basis i := by
+        rw [← LinearMap.toAddMonoidHom_coe M.frobenius]
+        exact (hcyc.basis_apply i).symm
+      exact (MatrixDifferenceSystem.ofCompanion_iterate_basis p h₀ i).symm.trans hb
   have hp : p = cyclicOperator hcyc := SkewPolynomial.ext fun j ↦ by
     rw [coeff_cyclicOperator hcyc j]
     by_cases hj : j < n + 1
@@ -522,81 +473,23 @@ variable {K L : Type u} [Field K] [Field L]
 local notation "σK" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
 local notation "σL" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) L (ofAdd (1 : ℤ))
 
-/-- Package a ring homomorphism intertwining the shift generators as a `Multiplicative ℤ`-
-equivariant ring homomorphism. -/
-private def mulSemiringActionHomOfComp (f : K →+* L)
-    (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f) :
-    K →+*[Multiplicative ℤ] L where
-  toRingHom := f
-  map_smul' j x := by
-    have h1 (y : K) : f (ofAdd (1 : ℤ) • y) = ofAdd (1 : ℤ) • f y :=
-      congrArg (fun g : K →+* L ↦ g y) hf
-    exact apply_smul_of_apply_ofAdd_one_smul h1 j x
-
-/-- Extending scalars along a shift-equivariant field embedding sends a cyclic vector `e` to the
-cyclic vector `1 ⊗ e`, and applies the coefficient map to its cyclic operator. -/
-private theorem isCyclicVector_extendScalars (f : K →+* L)
+private theorem valuation_smul_eq_of_extendScalars (f : K →+* L)
     (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
-    {M : FrobeniusModuleCat (σK : K →+* K)} {n : ℕ} {e : M.carrier}
-    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) :
-    letI := f.toAlgebra
-    ∃ h' : IsCyclicVector L ((extendScalars f hf).obj M).frobenius.toAddMonoidHom n
-        ((1 : L) ⊗ₜ[K] e),
-      SkewPolynomial.toLaurent L (cyclicOperator h') =
-        SkewMonoidAlgebra.mapRingHom (mulSemiringActionHomOfComp f hf)
-          (SkewPolynomial.toLaurent K (cyclicOperator h)) := by
-  let := f.toAlgebra
-  let eL : ((extendScalars f hf).obj M).carrier := (1 : L) ⊗ₜ[K] e
-  have hiter (j : ℕ) :
-      ((extendScalars f hf).obj M).frobenius^[j] eL = (1 : L) ⊗ₜ[K] (M.frobenius^[j] e) := by
-    induction j with
-    | zero => rfl
-    | succ j ih =>
-      have hstep : ((extendScalars f hf).obj M).frobenius
-          (((extendScalars f hf).obj M).frobenius^[j] eL) =
-          (1 : L) ⊗ₜ[K] (M.frobenius (M.frobenius^[j] e)) := by
-        rw [ih]
-        have hf' := extendScalars_frobenius_tmul f hf M 1 (M.frobenius^[j] e)
-        have h1 : (σL : L →+* L) 1 = 1 := map_one _
-        rw [h1] at hf'
-        exact hf'
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply', hstep]
-  let bL : Basis (Fin n) L (((extendScalars f hf).obj M).carrier) := h.basis.baseChange L
-  have hbL (j : Fin n) : bL j = ((extendScalars f hf).obj M).frobenius^[j.val] eL := by
-    have h1 : bL j = (1 : L) ⊗ₜ[K] h.basis j := h.basis.baseChange_apply L j
-    have h2 : h.basis j = M.frobenius^[j.val] e := h.basis_apply j
-    rw [h1, h2, ← hiter j.val]
-  have h' : IsCyclicVector L ((extendScalars f hf).obj M).frobenius.toAddMonoidHom n eL :=
-    IsCyclicVector.of_basis bL fun j ↦
-      (hbL j).trans
-        (congrFun (AddMonoid.End.coe_pow _
-          (((extendScalars f hf).obj M).frobenius.toAddMonoidHom) j.val) eL).symm
-  refine ⟨h', ?_⟩
-  ext a
-  rw [coeff_mapRingHom, ← ofAdd_toAdd a]
-  by_cases ha : 0 ≤ a.toAdd
-  · rw [SkewPolynomial.coeff_toLaurent_of_nonneg _ ha,
-      SkewPolynomial.coeff_toLaurent_of_nonneg _ ha,
-      coeff_cyclicOperator h' a.toAdd.toNat, coeff_cyclicOperator h a.toAdd.toNat]
-    by_cases hlt : a.toAdd.toNat < n
-    · rw [dite_eq_left hlt, dite_eq_left hlt, map_neg]
-      congr 1
-      have hbasis_eq : h'.basis = bL :=
-        Basis.eq_of_apply_eq fun j ↦ (h'.basis_apply j).trans (hbL j).symm
-      rw [hbasis_eq, hiter n]
-      exact (h.basis.baseChange_repr_tmul L 1 (M.frobenius^[n] e) ⟨a.toAdd.toNat, hlt⟩).trans
-        (mul_one _)
-    · rw [dite_eq_right hlt, dite_eq_right hlt]
-      split_ifs <;> simp
-  · rw [SkewPolynomial.coeff_toLaurent_eq_zero_of_neg _ (not_le.mp ha),
-      SkewPolynomial.coeff_toLaurent_eq_zero_of_neg _ (not_le.mp ha), map_zero]
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    (hvL : ∀ (a : Multiplicative ℤ) (x : L), vL (a • x) = vL x)
+    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
+    (a : Multiplicative ℤ) (x : K) : vK (a • x) = vK x := by
+  apply WithTop.map_injective (mul_right_injective₀ hr.ne')
+  have heq : f (a • x) = a • f x := by
+    simpa only [mulSemiringActionHomOfComp_apply] using
+      map_smul (mulSemiringActionHomOfComp f hf) a x
+  rw [← hval, ← hval, heq, hvL]
 
 /-- Extending scalars along an equivariant field embedding that scales valuations by `r > 0`
-scales all slope multiplicities by `r`. -/
+preserves the multiplicity at each slope after scaling the slope by `r`. -/
 theorem slopeMultiplicity_extendScalars (f : K →+* L)
     (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
     {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
-    (hvK : ∀ (a : Multiplicative ℤ) (x : K), vK (a • x) = vK x)
     (hvL : ∀ (a : Multiplicative ℤ) (x : L), vL (a • x) = vL x)
     {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
     (hσK : ¬ IsOfFinOrder σK)
@@ -605,16 +498,17 @@ theorem slopeMultiplicity_extendScalars (f : K →+* L)
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   obtain ⟨h', hmap⟩ := isCyclicVector_extendScalars f hf he
   rw [slopeMultiplicity_eq_of_isCyclicVector hvL h' (r * μ),
-    slopeMultiplicity_eq_of_isCyclicVector hvK he μ, hmap,
+    slopeMultiplicity_eq_of_isCyclicVector
+      (valuation_smul_eq_of_extendScalars f hf hvL hr hval) he μ, hmap,
     show -(r * μ) = r * (-μ) by ring]
-  exact newtonSlopeMultiplicity_mapRingHom (mulSemiringActionHomOfComp f hf) hr hval _ (-μ)
+  exact newtonSlopeMultiplicity_mapRingHom (mulSemiringActionHomOfComp f hf) hr
+    (fun x ↦ by rw [mulSemiringActionHomOfComp_apply]; exact hval x) _ (-μ)
 
 /-- Extending scalars along an equivariant field embedding that scales valuations by `r > 0`
 multiplies the Newton degree by `r`. -/
 theorem newtonDegree_extendScalars (f : K →+* L)
     (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
     {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
-    (hvK : ∀ (a : Multiplicative ℤ) (x : K), vK (a • x) = vK x)
     (hvL : ∀ (a : Multiplicative ℤ) (x : L), vL (a • x) = vL x)
     {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
     (hσK : ¬ IsOfFinOrder σK)
@@ -625,7 +519,7 @@ theorem newtonDegree_extendScalars (f : K →+* L)
       (Equiv.mulLeft₀ r hr.ne' μ) *
           (((extendScalars f hf).obj M).slopeMultiplicity vL (Equiv.mulLeft₀ r hr.ne' μ) : ℝ) =
         r * (μ * (M.slopeMultiplicity vK μ : ℝ)) := by
-    simp only [Equiv.mulLeft₀_apply, slopeMultiplicity_extendScalars f hf hvK hvL hr hval hσK M μ]
+    simp only [Equiv.mulLeft₀_apply, slopeMultiplicity_extendScalars f hf hvL hr hval hσK M μ]
     ring
   simp_rw [hterm]
   exact (mul_finsum _ _).symm

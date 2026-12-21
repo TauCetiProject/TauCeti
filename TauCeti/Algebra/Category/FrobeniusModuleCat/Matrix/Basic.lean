@@ -209,6 +209,23 @@ theorem det_systemMatrix_mul_det_basis_toMatrix (b' : Basis ι R M.carrier) :
   simp only [det_mul, det_one, ← RingHom.mapMatrix_apply, ← RingHom.map_det] at h hG
   rw [← h, mul_assoc, hG, mul_one]
 
+/-- Reindexing a basis reindexes the rows and columns of its system matrix. -/
+theorem systemMatrix_reindex (e : ι ≃ κ) :
+    M.systemMatrix (b.reindex e) = Matrix.GeneralLinearGroup.reindex R e (M.systemMatrix b) := by
+  rw [M.systemMatrix_eq_iff]
+  intro k
+  rw [Basis.reindex_apply, M.frobenius_basis b (e.symm k), ← map_inv]
+  exact Fintype.sum_equiv e (fun j ↦ ((M.systemMatrix b)⁻¹).val j (e.symm k) • b j)
+    (fun j' ↦ (Matrix.GeneralLinearGroup.reindex R e (M.systemMatrix b)⁻¹).val j' k •
+      (b.reindex e) j') fun j ↦ by
+      simp [Matrix.GeneralLinearGroup.reindex, Matrix.reindex_apply, Basis.reindex_apply]
+
+/-- Reindexing a basis does not change the determinant of its system matrix. -/
+theorem det_systemMatrix_reindex (e : ι ≃ κ) :
+    (M.systemMatrix (b.reindex e)).val.det = (M.systemMatrix b).val.det := by
+  rw [M.systemMatrix_reindex b e]
+  exact Matrix.det_reindex_self e (M.systemMatrix b).val
+
 /-- Coordinates identify all horizontal morphisms with rectangular matrices satisfying
 the horizontal equation. The source and target bases can have different cardinalities. -/
 def homEquivMatrix : (M ⟶ N) ≃

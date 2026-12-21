@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.CyclicVector
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SkewLaurent
+public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
 import Mathlib.LinearAlgebra.Isomorphisms
 
@@ -135,6 +136,41 @@ private theorem coeff_toLaurent_cyclicOperator_eq_zero
   · have hi' : n < i.toNat := by omega
     rw [SkewPolynomial.coeff_toLaurent_of_nonneg _ (by omega)]
     exact coeff_cyclicOperator_eq_zero_of_lt h hi'
+
+/-- The Laurent image of a cyclic operator is nonzero over a nontrivial coefficient ring. -/
+public theorem toLaurent_cyclicOperator_ne_zero [Nontrivial K]
+    {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) :
+    SkewPolynomial.toLaurent K (cyclicOperator h) ≠ 0 := by
+  intro hz
+  have hlead : (SkewPolynomial.toLaurent K (cyclicOperator h)).coeff (ofAdd (n : ℤ)) = 1 := by
+    rw [SkewPolynomial.coeff_toLaurent_natCast, coeff_cyclicOperator_self]
+  rw [hz] at hlead
+  simp at hlead
+
+/-- The least exponent in the support of a cyclic operator is zero. -/
+public theorem laurentInfDegree_toLaurent_cyclicOperator [Nontrivial K]
+    {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) :
+    (SkewPolynomial.toLaurent K (cyclicOperator h)).laurentInfDegree = 0 := by
+  refine (laurentInfDegree_eq_iff (toLaurent_cyclicOperator_ne_zero h)).mpr ⟨?_, ?_⟩
+  · rw [← Nat.cast_zero (R := ℤ), SkewPolynomial.coeff_toLaurent_natCast]
+    exact coeff_cyclicOperator_zero_ne_zero h
+  · exact fun _ hi ↦ coeff_toLaurent_cyclicOperator_eq_zero h (.inl hi)
+
+/-- The greatest exponent in the support of a cyclic operator is its length. -/
+public theorem laurentSupDegree_toLaurent_cyclicOperator [Nontrivial K]
+    {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) :
+    (SkewPolynomial.toLaurent K (cyclicOperator h)).laurentSupDegree = n := by
+  refine (laurentSupDegree_eq_iff (toLaurent_cyclicOperator_ne_zero h)).mpr ⟨?_, ?_⟩
+  · rw [SkewPolynomial.coeff_toLaurent_natCast, coeff_cyclicOperator_self]
+    exact one_ne_zero
+  · exact fun _ hi ↦ coeff_toLaurent_cyclicOperator_eq_zero h (.inr hi)
+
+/-- The support width of a cyclic operator is its length. -/
+public theorem degWidth_toLaurent_cyclicOperator [Nontrivial K]
+    {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) :
+    (SkewPolynomial.toLaurent K (cyclicOperator h)).degWidth = n := by
+  rw [degWidth_eq_toNat_sub, laurentSupDegree_toLaurent_cyclicOperator h,
+    laurentInfDegree_toLaurent_cyclicOperator h, sub_zero, Int.toNat_natCast]
 
 /-- The monic skew polynomial of degree `n` killing a given cyclic vector is unique. -/
 public theorem eq_cyclicOperator_of_monic

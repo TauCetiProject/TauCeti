@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Basic
+import Mathlib.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Convex.Sequence.Envelope
 import TauCeti.Analysis.Convex.Sequence.FiniteSlopeMultiset
 import TauCeti.Analysis.Convex.Sequence.Rationality
@@ -54,12 +55,6 @@ variable {P : SkewMonoidAlgebra L (Multiplicative ℤ)} (v : AddValuation L (Wit
 private def shiftedHeights (P : SkewMonoidAlgebra L (Multiplicative ℤ))
     (v : AddValuation L (WithTop ℝ)) (k : ℕ) : WithTop ℝ :=
   v (P.coeff (ofAdd (P.laurentInfDegree + k)))
-
-private theorem laurentInfDegree_add_degWidth (P : SkewMonoidAlgebra L (Multiplicative ℤ)) :
-    P.laurentInfDegree + P.degWidth = P.laurentSupDegree := by
-  have hle := P.laurentInfDegree_le_laurentSupDegree
-  rw [degWidth_eq_toNat_sub]
-  omega
 
 private theorem shiftedHeights_zero_ne_top (hP : P ≠ 0) :
     shiftedHeights P v 0 ≠ ⊤ := by
@@ -120,6 +115,19 @@ private theorem isFiniteFace_supportingFace (hP : P ≠ 0) (σ : ℝ) :
     ∃ l u : ℕ, IsFiniteFace (slopeData v hP).heights σ l u :=
   (slopeData v hP).exists_isFiniteFace_heights σ
 
+private theorem shiftedSupportingLine_apply (σ c : ℝ) (k : ℕ) :
+    c - σ * P.laurentInfDegree + σ * ((P.laurentInfDegree + (k : ℤ) : ℤ) : ℝ) =
+      c + σ * (k : ℝ) := by
+  push_cast
+  ring
+
+private theorem mem_supportingFace_shiftedHeights_iff {σ c : ℝ} {k : ℕ} :
+    k ∈ supportingFace (shiftedHeights P v) σ c ↔
+      v (P.coeff (ofAdd (P.laurentInfDegree + k))) =
+        ((c - σ * P.laurentInfDegree + σ * ((P.laurentInfDegree + (k : ℤ) : ℤ) : ℝ) :
+          ℝ) : WithTop ℝ) := by
+  rw [mem_supportingFace, shiftedHeights, shiftedSupportingLine_apply]
+
 private theorem intSupportingValue_eq_of_isSupportingLine_shiftedHeights
     {σ c : ℝ} {l : ℕ}
     (hcA : IsSupportingLine (shiftedHeights P v) σ c)
@@ -127,8 +135,6 @@ private theorem intSupportingValue_eq_of_isSupportingLine_shiftedHeights
     intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ =
       ((c - σ * P.laurentInfDegree : ℝ) : EReal) := by
   let d : ℝ := c - σ * P.laurentInfDegree
-  have hline (n : ℤ) : d + σ * n = c + σ * ((n - P.laurentInfDegree : ℤ) : ℝ) := by
-    dsimp [d]; push_cast; ring
   have hle (n : ℤ) : ((d + σ * n : ℝ) : WithTop ℝ) ≤ v (P.coeff (ofAdd n)) := by
     by_cases hlo : n < P.laurentInfDegree
     · rw [coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl hlo), v.map_zero]
@@ -136,17 +142,13 @@ private theorem intSupportingValue_eq_of_isSupportingLine_shiftedHeights
     have hk : P.laurentInfDegree + ((n - P.laurentInfDegree).toNat : ℤ) = n := by omega
     have h := (isSupportingLine_iff_forall.mp hcA) (n - P.laurentInfDegree).toNat
     rw [shiftedHeights, hk] at h
-    have hcast : ((n - P.laurentInfDegree).toNat : ℝ) = ((n - P.laurentInfDegree : ℤ) : ℝ) := by
-      exact_mod_cast Int.toNat_of_nonneg (by omega)
-    rw [hline, ← hcast]
+    have hline := shiftedSupportingLine_apply (P := P) σ c (n - P.laurentInfDegree).toNat
+    rw [hk] at hline
+    change ((d + σ * (n : ℝ) : ℝ) : WithTop ℝ) ≤ v (P.coeff (ofAdd n))
+    rw [hline]
     exact h
-  have hcontact : v (P.coeff (ofAdd (P.laurentInfDegree + l))) =
-      ((d + σ * ((P.laurentInfDegree + l : ℤ) : ℝ) : ℝ) : WithTop ℝ) := by
-    have h := mem_supportingFace.mp hlA
-    rw [shiftedHeights] at h
-    rw [h, hline]
-    congr 2; push_cast; ring
-  exact intSupportingValue_eq_of_forall_le_of_eq hle hcontact
+  exact intSupportingValue_eq_of_forall_le_of_eq hle
+    ((mem_supportingFace_shiftedHeights_iff v).mp hlA)
 
 private theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
     (hP : P ≠ 0) {σ : ℝ} {l u : ℕ}
@@ -167,17 +169,12 @@ private theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
     rw [mem_supportingFace] at hmem ⊢
     rwa [← hh.eq_right_of_isFiniteFace hf]
   let d : ℝ := c - σ * P.laurentInfDegree
-  have hline (n : ℤ) : d + σ * n = c + σ * ((n - P.laurentInfDegree : ℤ) : ℝ) := by
-    dsimp [d]; push_cast; ring
   have hd : intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ = d :=
     intSupportingValue_eq_of_isSupportingLine_shiftedHeights v hcA hlA
   have hcontact (k : ℕ) (hk : k ∈ supportingFace (shiftedHeights P v) σ c) :
       k ∈ (fun m : ℕ ↦ P.laurentInfDegree + m) ⁻¹' P.newtonFace v σ := by
     rw [Set.mem_preimage, mem_newtonFace_iff_of_intSupportingValue_eq hd]
-    have h := mem_supportingFace.mp hk
-    rw [shiftedHeights] at h
-    rw [h, hline]
-    congr 2; push_cast; ring
+    exact (mem_supportingFace_shiftedHeights_iff v).mp hk
   have hbound (n : ℤ) (hn : n ∈ P.newtonFace v σ) :
       P.laurentInfDegree + l ≤ n ∧ n ≤ P.laurentInfDegree + u := by
     have hne : P.coeff (ofAdd n) ≠ 0 := coeff_ne_zero_of_mem_newtonFace hn
@@ -188,9 +185,8 @@ private theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
     set k : ℕ := (n - P.laurentInfDegree).toNat
     have hk_eq : P.laurentInfDegree + k = n := by omega
     have hk_mem : k ∈ supportingFace (shiftedHeights P v) σ c := by
-      rw [mem_supportingFace, shiftedHeights, hk_eq,
-        (mem_newtonFace_iff_of_intSupportingValue_eq hd).mp hn, hline]
-      congr 3; exact_mod_cast (by omega : (k : ℤ) = n - P.laurentInfDegree).symm
+      rw [mem_supportingFace_shiftedHeights_iff, hk_eq]
+      exact (mem_newtonFace_iff_of_intSupportingValue_eq hd).mp hn
     have hsub : k ∈ Set.Icc l u := hface.subset (hh.supportingFace_subset hcA hk_mem)
     rw [Set.mem_Icc] at hsub
     exact ⟨by omega, by omega⟩
@@ -205,6 +201,13 @@ private theorem newtonSlopeMultiplicity_eq_count_slopeMultiset (hP : P ≠ 0) (�
     FiniteSlopeData.count_slopeMultiset_of_isFiniteFace _ hf]
   omega
 
+private theorem support_newtonSlopeMultiplicity_subset (hP : P ≠ 0) :
+    Function.support (P.newtonSlopeMultiplicity v) ⊆ (slopeData v hP).slopeMultiset.toFinset := by
+  classical
+  intro σ hσ
+  rw [Function.mem_support, newtonSlopeMultiplicity_eq_count_slopeMultiset v hP σ] at hσ
+  exact Multiset.mem_toFinset.mpr (Multiset.count_pos.mp (Nat.pos_of_ne_zero hσ))
+
 end Bridge
 
 /-! ### Global Newton polygon invariants -/
@@ -216,9 +219,8 @@ theorem finite_support_newtonSlopeMultiplicity
   classical
   rcases eq_or_ne P 0 with rfl | hP
   · simp [Function.support]
-  refine (slopeData v hP).slopeMultiset.toFinset.finite_toSet.subset fun σ hσ ↦ ?_
-  rw [Function.mem_support, newtonSlopeMultiplicity_eq_count_slopeMultiset v hP σ] at hσ
-  simpa using Multiset.count_pos.mp (Nat.pos_of_ne_zero hσ)
+  exact (slopeData v hP).slopeMultiset.toFinset.finite_toSet.subset
+    (support_newtonSlopeMultiplicity_subset v hP)
 
 /-- The geometric slope multiplicities of a skew Laurent operator sum to its support width
 `P.degWidth`. -/
@@ -229,10 +231,7 @@ theorem finsum_newtonSlopeMultiplicity_eq_degWidth
   rcases eq_or_ne P 0 with rfl | hP
   · simp
   let s := (slopeData v hP).slopeMultiset
-  have hsupp : Function.support (P.newtonSlopeMultiplicity v) ⊆ s.toFinset := fun σ hσ ↦ by
-    rw [Function.mem_support, newtonSlopeMultiplicity_eq_count_slopeMultiset v hP σ] at hσ
-    simpa [s] using Multiset.count_pos.mp (Nat.pos_of_ne_zero hσ)
-  rw [finsum_eq_sum_of_support_subset _ hsupp]
+  rw [finsum_eq_sum_of_support_subset _ (support_newtonSlopeMultiplicity_subset v hP)]
   have hsum : ∑ σ ∈ s.toFinset, P.newtonSlopeMultiplicity v σ =
       ∑ σ ∈ s.toFinset, s.count σ :=
     Finset.sum_congr rfl fun σ _ ↦ newtonSlopeMultiplicity_eq_count_slopeMultiset v hP σ
@@ -250,13 +249,13 @@ theorem finsum_mul_newtonSlopeMultiplicity
   rcases eq_or_ne P 0 with rfl | hP
   · simp
   let s := (slopeData v hP).slopeMultiset
-  have hsupp : Function.support (fun σ : ℝ ↦ σ * (P.newtonSlopeMultiplicity v σ : ℝ)) ⊆
-      s.toFinset := fun σ hσ ↦ by
-    have hmul : P.newtonSlopeMultiplicity v σ ≠ 0 := by
-      intro hz
-      exact hσ (by simp [hz])
-    rw [newtonSlopeMultiplicity_eq_count_slopeMultiset v hP σ] at hmul
-    simpa [s] using Multiset.count_pos.mp (Nat.pos_of_ne_zero hmul)
+  have hcast : Function.support (fun σ : ℝ ↦ (P.newtonSlopeMultiplicity v σ : ℝ)) ⊆
+      Function.support (P.newtonSlopeMultiplicity v) := by
+    intro σ hσ
+    simpa only [Function.mem_support, Nat.cast_ne_zero] using hσ
+  have hsupp := (Function.support_mul_subset_right (fun σ : ℝ ↦ σ)
+    (fun σ ↦ (P.newtonSlopeMultiplicity v σ : ℝ))).trans
+      (hcast.trans (support_newtonSlopeMultiplicity_subset v hP))
   rw [finsum_eq_sum_of_support_subset _ hsupp]
   have hsum : ∑ σ ∈ s.toFinset, σ * (P.newtonSlopeMultiplicity v σ : ℝ) =
       ∑ σ ∈ s.toFinset, s.count σ • σ :=
