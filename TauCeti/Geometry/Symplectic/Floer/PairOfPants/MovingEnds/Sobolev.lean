@@ -70,7 +70,8 @@ property: finite-dimensional kernel and closed range.
   (`TauCeti.SymplecticForm.finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds`) and
   closed range
   (`TauCeti.SymplecticForm.isClosed_range_floerConformalSobolevOperator_of_movingEnds`). Its end
-  structures `J_e` are compatible with `ω` as soon as the structures `J` are off the centers
+  structures `J_e` are compatible with `ω` whenever `J` is compatible with `ω` off the centers
+  and equals the end structures far out on the ends
   (`TauCeti.SymplecticForm.compatible_of_movingEnds_eq`).
 
 These results hold for all Floer data `(J, K_s, K_t)` that are `C²` along `u` off the centers and

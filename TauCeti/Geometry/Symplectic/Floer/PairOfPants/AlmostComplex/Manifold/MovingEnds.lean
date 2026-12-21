@@ -374,8 +374,8 @@ theorem plumbedAlmostComplex_update_base_eq_puncturedSphereAlmostComplex
             by simpa [update_of_ne hrq] using hJb r t])
         (Jb inf) (fun t => by simpa [update_of_ne hq.symm] using hJb inf t)
         (Floer.plumbedCenters q r L) (Floer.plumbedScales q r L)
-        (Floer.pairwise_mul_exp_add_le_norm_plumbingMap_sub hq hrq hr hL)
-        (Floer.norm_plumbingMap_add_mul_exp_le hq hrq hr hL) w :=
+        (Floer.pairwise_mul_exp_add_le_norm_plumbedCenters_sub hq hrq hr hL)
+        (Floer.norm_plumbedCenters_add_mul_exp_le hq hrq hr hL) w :=
   SmoothAlmostComplexStructure.ext_almostComplexStructureAt fun x => by
     rw [almostComplexStructureAt_plumbedAlmostComplex_update_base h₀ hq hrq hr hL hJa hJb hw,
       almostComplexStructureAt_puncturedSphereAlmostComplex]

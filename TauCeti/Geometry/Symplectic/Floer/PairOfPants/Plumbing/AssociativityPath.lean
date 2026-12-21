@@ -64,8 +64,8 @@ that of the plumbed sphere of `(a ⋆ b) ⋆ c`
 relabelled by `finRotate 3`, that of `a ⋆ (b ⋆ c)`
 (`TauCeti.Floer.associativityCenter_comp_finRotate_of_one_le`,
 `TauCeti.Floer.associativityScale_comp_finRotate_of_one_le`). In particular the input discs of
-both plumbed spheres are separated (`TauCeti.Floer.pairwise_mul_exp_add_le_norm_plumbingMap_sub`,
-`TauCeti.Floer.norm_plumbingMap_add_mul_exp_le`). So at `τ ≤ 0` the datum is the plumbed
+both plumbed spheres are separated (`TauCeti.Floer.pairwise_mul_exp_add_le_norm_plumbedCenters_sub`,
+`TauCeti.Floer.norm_plumbedCenters_add_mul_exp_le`). So at `τ ≤ 0` the datum is the plumbed
 datum of `(a ⋆ b) ⋆ c` with the neck switched off
 (`TauCeti.Floer.puncturedSpherePerturbation_associativity_of_nonpos`), and at `τ ≥ 1` that of
 `a ⋆ (b ⋆ c)` (`TauCeti.Floer.puncturedSpherePerturbation_associativity_of_one_le`).
@@ -609,7 +609,7 @@ input. The discs `‖w - c_i‖ < ‖a_i‖ exp (-2π) / 2` of the three input e
 `ψ(1)`, `c_r` (`TauCeti.Floer.plumbedCenters`) and scales `f`, `-f`, `2 b_r`
 (`TauCeti.Floer.plumbedScales`), are pairwise disjoint: this configuration is an endpoint of the
 associativity path. -/
-theorem pairwise_mul_exp_add_le_norm_plumbingMap_sub {q r : Puncture} (hq : q ≠ inf)
+theorem pairwise_mul_exp_add_le_norm_plumbedCenters_sub {q r : Puncture} (hq : q ≠ inf)
     (hrq : r ≠ q) (hr : r ≠ inf) (hL : 0 ≤ L) :
     Pairwise fun i j =>
       ‖plumbedScales q r L i‖ * Real.exp (-(2 * π)) / 2 +
@@ -626,9 +626,9 @@ theorem pairwise_mul_exp_add_le_norm_plumbingMap_sub {q r : Puncture} (hq : q �
       (finRotate 3).injective
 
 /-- **The input discs of a plumbed sphere lie in the disc `‖w‖ ≤ 2 exp (2π)`.** For the plumbed
-sphere of `pairwise_mul_exp_add_le_norm_plumbingMap_sub`, every disc
+sphere of `pairwise_mul_exp_add_le_norm_plumbedCenters_sub`, every disc
 `‖w - c_i‖ < ‖a_i‖ exp (-2π) / 2` of its three input ends lies in the disc `‖w‖ ≤ 2 exp (2π)`. -/
-theorem norm_plumbingMap_add_mul_exp_le {q r : Puncture} (hq : q ≠ inf) (hrq : r ≠ q)
+theorem norm_plumbedCenters_add_mul_exp_le {q r : Puncture} (hq : q ≠ inf) (hrq : r ≠ q)
     (hr : r ≠ inf) (hL : 0 ≤ L) (i : Fin 3) :
     ‖plumbedCenters q r L i‖ + ‖plumbedScales q r L i‖ * Real.exp (-(2 * π)) / 2 ≤
       2 * Real.exp (2 * π) := by
