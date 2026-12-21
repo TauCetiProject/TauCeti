@@ -22,9 +22,12 @@ first term of the exact sequence
 `H⁻¹(G, T → H) → Tᴳ → Hᴳ → H⁰(G, T → H) → H¹(G, T) → H¹(G, H) → H¹(G, T → H)`
 
 of a crossed module: the first map is the inclusion of `(ker ∂)ᴳ` into `Tᴳ`, which is injective,
-and its image is the kernel of the boundary `Tᴳ → Hᴳ` (`TauCeti.CrossedModule.mem_hNegOne_iff`).
-The next terms are in
-`TauCeti/RepresentationTheory/Homological/ContCohomology/Nonabelian/CrossedModule/H0.lean`.
+and its image is the kernel of the boundary `Tᴳ → Hᴳ`
+(`TauCeti.CrossedModule.mem_range_hNegOneToFixedPoints_iff`). The next maps are
+`TauCeti.CrossedModule.H0.ofFixedPoints` and `TauCeti.CrossedModule.H0.toH1`, in
+`TauCeti/RepresentationTheory/Homological/ContCohomology/Nonabelian/CrossedModule/H0.lean`, and
+`TauCeti.CrossedModule.H1.ofH1`, in
+`TauCeti/RepresentationTheory/Homological/ContCohomology/Nonabelian/CrossedModule/H1.lean`.
 
 A monoid homomorphism `ψ : G' →* G` and a morphism of crossed modules `f : M.Hom M'` whose
 source component is equivariant along `ψ` restrict to a homomorphism
@@ -63,8 +66,7 @@ def hNegOne (M : CrossedModule T H) : Subgroup T :=
 variable {M : CrossedModule T H}
 
 /-- An element of `T` lies in `H⁻¹(G, T → H)` exactly when it is killed by the boundary and fixed
-by `G`. For a fixed point `t` of `T` this is **exactness at `Tᴳ`**: `t` comes from
-`H⁻¹(G, T → H)` exactly when its boundary is trivial. -/
+by `G`. -/
 @[simp]
 theorem mem_hNegOne_iff {t : T} : t ∈ hNegOne G M ↔ M.boundary t = 1 ∧ ∀ g : G, g • t = t := by
   rw [hNegOne, Subgroup.mem_inf, MonoidHom.mem_ker, FixedPoints.mem_subgroup]
@@ -94,6 +96,14 @@ theorem coe_hNegOneToFixedPoints_apply (t : hNegOne G M) :
 /-- **Exactness at `H⁻¹(G, T → H)`**: the map `H⁻¹(G, T → H) →* Tᴳ` is injective. -/
 theorem hNegOneToFixedPoints_injective : Function.Injective (hNegOneToFixedPoints G M) :=
   Subgroup.inclusion_injective _
+
+/-- **Exactness at `Tᴳ`**: a fixed point of `T` lies in the image of `H⁻¹(G, T → H) →* Tᴳ` exactly
+when its boundary is trivial. -/
+theorem mem_range_hNegOneToFixedPoints_iff {t : FixedPoints.subgroup G T} :
+    t ∈ (hNegOneToFixedPoints G M).range ↔ M.boundary t = 1 := by
+  refine ⟨?_, fun ht ↦ ⟨⟨t, mem_hNegOne_iff.mpr ⟨ht, t.property⟩⟩, rfl⟩⟩
+  rintro ⟨s, rfl⟩
+  exact (mem_hNegOne_iff.mp s.property).1
 
 section Map
 

@@ -19,11 +19,14 @@ isomorphisms `ker ∂ ≅ ker ∂'` and `coker ∂ ≅ coker ∂'` (`TauCeti.Cro
 `TauCeti.CrossedModule.Hom.cokerMap`). A quasi-isomorphism induces bijections
 
 `H⁻¹(G, T → H) ≃ H⁻¹(G, T' → H')`, `H⁰(G, T → H) ≃ H⁰(G, T' → H')` and
-`H¹(G, T → H) ≃ H¹(G, T' → H')`.
+`H¹(G, T → H) ≃ H¹(G, T' → H')`,
+
+the first always, the second when `H` is discrete and `G` acts continuously on it, and the third
+when `H` and `H'` are discrete and `G` acts continuously on both.
 
 The bijection on `H⁻¹` is `TauCeti.CrossedModule.hNegOneMap_bijective`. In degrees `0` and `1` the
 argument works on cocycles. Since `f` is injective on `ker ∂`, an element `t` of `T` is determined
-by the pair `(∂ t, f.left t)` (`TauCeti.CrossedModule.Hom.injective_kerMap_iff`), and since `f`
+by the pair `(∂ t, f.left t)` (`TauCeti.CrossedModule.Hom.kerMap_injective_iff`), and since `f`
 is surjective on `ker ∂` and injective on `coker ∂`, every compatible pair `(h, t')` with
 `∂' t' = f.right h` arises from some `t`
 (`TauCeti.CrossedModule.Hom.exists_boundary_eq_and_left_eq`). So a cocycle of `M'` whose
@@ -33,8 +36,9 @@ within its class, into this form.
 
 The lift of a `0`-cocycle `(f.right h, u')` is a `0`-cocycle `(h, v)` with
 `∂ (v g) = h⁻¹ * g • h`, and `v` is continuous only if the orbit map `g ↦ g • h` is locally
-constant. So the degree-zero surjectivity and the degree-one statement take `H` discrete with
-a continuous action of `G`, as in Galois cohomology. This hypothesis cannot be dropped: let `G` be
+constant. So the degree-zero surjectivity takes `H` discrete with a continuous action of `G`, and
+the degree-one statement takes both `H` and `H'` discrete with continuous actions of `G`, as in
+Galois cohomology. This hypothesis cannot be dropped: let `G` be
 a profinite group with a discontinuous homomorphism `χ : G → ℤ/2` (such as `G = (ℤ/2)^ℕ`), acting
 on `H = (ℤ/2)²` by swapping the coordinates through `χ`, let `T = ℤ/2` map to the diagonal of `H`,
 and let `f` be the morphism to `1 → ℤ/2` given by the sum of the coordinates. Then `f` is a
@@ -45,10 +49,11 @@ and `(0, 1)` of `H` are not the element of any `0`-cocycle, since the only candi
 ## Main results
 
 * `TauCeti.CrossedModule.H0.map_injective`, `TauCeti.CrossedModule.H0.map_surjective`,
-  `TauCeti.CrossedModule.H0.map_bijective`: a quasi-isomorphism induces a bijection on `H⁰`, with
-  injectivity needing only that `f` is bijective on `ker ∂` and injective on `coker ∂`.
+  `TauCeti.CrossedModule.H0.map_bijective`: a quasi-isomorphism induces a bijection on `H⁰` when
+  `H` is discrete and `G` acts continuously on it, with injectivity needing no condition on `H`
+  and only that `f` is bijective on `ker ∂` and injective on `coker ∂`.
 * `TauCeti.CrossedModule.H1.map_bijective`: a quasi-isomorphism of crossed modules of discrete
-  groups induces a bijection on `H¹`.
+  groups with a continuous action of `G` induces a bijection on `H¹`.
 
 ## References
 
@@ -74,6 +79,20 @@ variable {G T H T' H' : Type*} [Group G] [TopologicalSpace G] [Group T] [Topolog
   (f : M.Hom M') (hl : ∀ (g : G) (t : T), f.left (ContinuousMonoidHom.id G g • t) = g • f.left t)
   (hr : ∀ (g : G) (h : H), f.right (ContinuousMonoidHom.id G g • h) = g • f.right h)
 
+omit [DiscreteTopology T] in
+/-- **Continuous lifts along a quasi-isomorphism**: if `f` is bijective on the kernels and injective
+on the cokernels of the boundaries and `H` is discrete, a continuous pair `b : X → H`,
+`c : X → T'` with `∂' ∘ c = f.right ∘ b` is `(∂ ∘ v, f.left ∘ v)` for a continuous `v : X → T`. -/
+private theorem exists_continuous_lift {X : Type*} [TopologicalSpace X] [TopologicalSpace H]
+    [DiscreteTopology H] (hk : Function.Bijective f.kerMap) (hc : Function.Injective f.cokerMap)
+    {b : X → H} {c : X → T'} (hb : Continuous b) (hcc : Continuous c)
+    (hbc : ∀ x, M'.boundary (c x) = f.right (b x)) :
+    ∃ v : X → T, Continuous v ∧ ∀ x, M.boundary (v x) = b x ∧ f.left (v x) = c x := by
+  choose v hv using fun x ↦ f.exists_boundary_eq_and_left_eq hk.2 hc (hbc x)
+  refine ⟨v, continuous_of_injective_comp (f.kerMap_injective_iff.mp hk.1) ?_, hv⟩
+  simp only [MonoidHom.prod_apply, hv]
+  exact hb.prodMk hcc
+
 namespace H0
 
 /-- A `G`-equivariant morphism of crossed modules that is bijective on the kernels of the
@@ -86,7 +105,7 @@ theorem map_injective (hk : Function.Bijective f.kerMap) (hc : Function.Injectiv
   rw [ZeroCocycle.map_elem] at he
   obtain ⟨t, ht, hft⟩ := f.exists_boundary_eq_and_left_eq hk.2 hc he.symm
   refine mk_eq_one_iff.mpr ⟨t, ht.symm, Cocycle.ext fun g ↦ ?_⟩
-  refine (f.injective_kerMap_iff.mp hk.1) (Prod.ext ?_ ?_)
+  refine (f.kerMap_injective_iff.mp hk.1) (Prod.ext ?_ ?_)
   · simp [z.boundary_cocycle, ← ht]
   · have hl' (g : G) (t : T) : f.left (g • t) = g • f.left t := by simpa using hl g t
     simpa [hl', hft] using DFunLike.congr_fun hu g
@@ -104,14 +123,10 @@ private theorem exists_zeroCocycle_map_eq (hk : Function.Bijective f.kerMap)
     ∃ z : ZeroCocycle G M, ZeroCocycle.map (ContinuousMonoidHom.id G) f hl hr z = z' := by
   have hl' (g : G) (t : T) : f.left (g • t) = g • f.left t := by simpa using hl g t
   have hr' (g : G) (h : H) : f.right (g • h) = g • f.right h := by simpa using hr g h
-  have hex (g : G) : ∃ t : T, M.boundary t = h⁻¹ * g • h ∧ f.left t = z'.cocycle g :=
-    f.exists_boundary_eq_and_left_eq hk.2 hc (by rw [z'.boundary_cocycle, hh]; simp [hr'])
-  choose v hv using hex
-  have hvc : Continuous v := continuous_of_injective_comp (f.injective_kerMap_iff.mp hk.1) <| by
-    simp only [MonoidHom.prod_apply, hv]
-    exact (continuous_const.mul (continuous_id.smul continuous_const)).prodMk
-      z'.cocycle.continuous
-  refine ⟨⟨h, ⟨v, hvc, fun g k ↦ (f.injective_kerMap_iff.mp hk.1) (Prod.ext ?_ ?_)⟩,
+  obtain ⟨v, hvc, hv⟩ := exists_continuous_lift f hk hc (b := fun g : G ↦ h⁻¹ * g • h)
+    (continuous_const.mul (continuous_id.smul continuous_const)) z'.cocycle.continuous
+    fun g ↦ by rw [z'.boundary_cocycle, hh]; simp [hr']
+  refine ⟨⟨h, ⟨v, hvc, fun g k ↦ (f.kerMap_injective_iff.mp hk.1) (Prod.ext ?_ ?_)⟩,
     fun g ↦ (hv g).1⟩, ?_⟩
   · simp only [MonoidHom.prod_apply, map_mul, Prod.mk_mul_mk, IsEquivariant.boundary_smul,
       (hv _).1, smul_mul', smul_inv', mul_smul]
@@ -120,12 +135,13 @@ private theorem exists_zeroCocycle_map_eq (hk : Function.Bijective f.kerMap)
   · exact ZeroCocycle.ext (by simp [hh]) (Cocycle.ext fun g ↦ by simp [(hv g).2])
 
 /-- A `G`-equivariant quasi-isomorphism of crossed modules, bijective on the kernels and on the
-cokernels of the boundaries, induces a surjective map on `H⁰` when `H` is discrete. -/
+cokernels of the boundaries, induces a surjective map on `H⁰` when `H` is discrete and `G` acts
+continuously on it. -/
 theorem map_surjective (hk : Function.Bijective f.kerMap) (hc : Function.Bijective f.cokerMap) :
     Function.Surjective (map (ContinuousMonoidHom.id G) f hl hr) := by
   intro x'
   induction x' using induction_on with | mk z' =>
-  obtain ⟨s, h, hsh⟩ := f.surjective_cokerMap_iff.mp hc.2 z'.elem
+  obtain ⟨s, h, hsh⟩ := f.cokerMap_surjective_iff.mp hc.2 z'.elem
   -- Move `z'` within its class so that its element of `H'` is `f.right h`.
   obtain ⟨z, hz⟩ := exists_zeroCocycle_map_eq f hl hr hk hc.1
     (ZeroCocycle.coboundary G M' s⁻¹ * z') (h := h) (by simp [← hsh])
@@ -135,7 +151,8 @@ theorem map_surjective (hk : Function.Bijective f.kerMap) (hc : Function.Bijecti
   rw [map_mk, hz, map_mul, hs, one_mul]
 
 /-- A `G`-equivariant quasi-isomorphism of crossed modules, bijective on the kernels and on the
-cokernels of the boundaries, induces a bijection on `H⁰` when `H` is discrete. -/
+cokernels of the boundaries, induces a bijection on `H⁰` when `H` is discrete and `G` acts
+continuously on it. -/
 theorem map_bijective (hk : Function.Bijective f.kerMap) (hc : Function.Bijective f.cokerMap) :
     Function.Bijective (map (ContinuousMonoidHom.id G) f hl hr) :=
   ⟨map_injective f hl hr hk hc.1, map_surjective f hl hr hk hc⟩
@@ -160,24 +177,24 @@ private theorem exists_oneCocycle_map_eq (hk : Function.Bijective f.kerMap)
       z.map (ContinuousMonoidHom.id G) f hl hr continuous_of_discreteTopology = y := by
   have hl' (g : G) (t : T) : f.left (g • t) = g • f.left t := by simpa using hl g t
   have hr' (g : G) (h : H) : f.right (g • h) = g • f.right h := by simpa using hr g h
-  have hinj := f.injective_kerMap_iff.mp hk.1
-  have hex (g k : G) : ∃ t : T, M.boundary t = p g * g • p k * (p (g * k))⁻¹ ∧
-      f.left t = y.defect g k :=
-    f.exists_boundary_eq_and_left_eq hk.2 hc (by rw [y.boundary_defect]; simp [hpy, hr'])
-  choose d hd using hex
-  have hdc : Continuous fun x : G × G ↦ d x.1 x.2 := continuous_of_injective_comp hinj <| by
-    simp only [MonoidHom.prod_apply, hd]
-    exact ((continuous_of_discreteTopology (f := fun q : H × H × H ↦ q.1 * q.2.1 * q.2.2⁻¹)).comp
+  have hinj := f.kerMap_injective_iff.mp hk.1
+  obtain ⟨d, hdc, hd⟩ := exists_continuous_lift f hk hc
+    (b := fun x : G × G ↦ p x.1 * x.1 • p x.2 * (p (x.1 * x.2))⁻¹)
+    (c := fun x : G × G ↦ y.defect x.1 x.2)
+    ((continuous_of_discreteTopology (f := fun q : H × H × H ↦ q.1 * q.2.1 * q.2.2⁻¹)).comp
       ((hp.comp continuous_fst).prodMk ((continuous_fst.smul (hp.comp continuous_snd)).prodMk
-        (hp.comp continuous_mul)))).prodMk y.continuous_defect
-  refine ⟨⟨p, d, hp, hdc, fun g k ↦ (hd g k).1, fun g k l ↦ hinj (Prod.ext ?_ ?_)⟩, ?_⟩
+        (hp.comp continuous_mul)))) y.continuous_defect
+    fun x ↦ by rw [y.boundary_defect]; simp [hpy, hr']
+  have hd' (g k : G) := hd (g, k)
+  refine ⟨⟨p, fun g k ↦ d (g, k), hp, hdc, fun g k ↦ (hd' g k).1,
+    fun g k l ↦ hinj (Prod.ext ?_ ?_)⟩, ?_⟩
   · simp only [MonoidHom.prod_apply, map_mul, Prod.mk_mul_mk, boundary_act,
-      IsEquivariant.boundary_smul, (hd _ _).1, smul_mul', smul_inv', mul_smul, mul_assoc]
+      IsEquivariant.boundary_smul, (hd' _ _).1, smul_mul', smul_inv', mul_smul, mul_assoc]
     group
-  · simp only [MonoidHom.prod_apply, map_mul, Prod.mk_mul_mk, Hom.left_act, hl', (hd _ _).2,
+  · simp only [MonoidHom.prod_apply, map_mul, Prod.mk_mul_mk, Hom.left_act, hl', (hd' _ _).2,
       ← hpy]
     exact y.defect_mul g k l
-  · ext <;> simp [hpy, (hd _ _).2]
+  · ext <;> simp [hpy, (hd' _ _).2]
 
 omit [ContinuousSMul G H] [ContinuousSMul G H'] in
 /-- Two `1`-cocycles of `M` whose images in `M'` differ by a gauge differ by a gauge. -/
@@ -187,33 +204,35 @@ private theorem exists_gauge_eq (hk : Function.Bijective f.kerMap)
     (hxz : z.map (ContinuousMonoidHom.id G) f hl hr continuous_of_discreteTopology =
       (x.map (ContinuousMonoidHom.id G) f hl hr continuous_of_discreteTopology).gauge hM' w') :
     ∃ w : C(G, T), z = x.gauge hM w := by
-  have hl' (g : G) (t : T) : f.left (g • t) = g • f.left t := by simpa using hl g t
-  have hinj := f.injective_kerMap_iff.mp hk.1
+  have hinj := f.kerMap_injective_iff.mp hk.1
   have hp (g : G) : f.right (z.cochain g) = M'.boundary (w' g) * f.right (x.cochain g) := by
     simpa using congrFun (congrArg OneCocycle.cochain hxz) g
-  have hex (g : G) : ∃ t : T, M.boundary t = z.cochain g * (x.cochain g)⁻¹ ∧ f.left t = w' g :=
-    f.exists_boundary_eq_and_left_eq hk.2 hc (by simp [hp])
-  choose w hw using hex
-  have hwc : Continuous w := continuous_of_injective_comp hinj <| by
-    simp only [MonoidHom.prod_apply, hw]
-    exact ((continuous_of_discreteTopology (f := fun q : H × H ↦ q.1 * q.2⁻¹)).comp
-      (z.continuous_cochain.prodMk x.continuous_cochain)).prodMk w'.continuous
+  obtain ⟨w, hwc, hw⟩ := exists_continuous_lift f hk hc
+    (b := fun g ↦ z.cochain g * (x.cochain g)⁻¹)
+    ((continuous_of_discreteTopology (f := fun q : H × H ↦ q.1 * q.2⁻¹)).comp
+      (z.continuous_cochain.prodMk x.continuous_cochain)) w'.continuous fun g ↦ by simp [hp]
   have hzw (g : G) : z.cochain g = M.boundary (w g) * x.cochain g := by
     rw [(hw g).1, inv_mul_cancel_right]
+  -- The image of the gauge of `x` by `w` is the image of `z`.
+  have hmap : (x.gauge hM ⟨w, hwc⟩).map (ContinuousMonoidHom.id G) f hl hr
+      continuous_of_discreteTopology =
+        z.map (ContinuousMonoidHom.id G) f hl hr continuous_of_discreteTopology := by
+    rw [hxz, OneCocycle.map_gauge _ _ _ _ _ hM hM']
+    congr 1
+    ext g
+    simp [(hw g).2]
   refine ⟨⟨w, hwc⟩, OneCocycle.ext (funext fun g ↦ by
     rw [OneCocycle.gauge_cochain, ContinuousMap.coe_mk, hzw])
     (funext₂ fun g k ↦ hinj (Prod.ext ?_ ?_))⟩
   · simp only [MonoidHom.prod_apply]
     rw [z.boundary_defect, (x.gauge hM ⟨w, hwc⟩).boundary_defect]
     simp only [OneCocycle.gauge_cochain, ContinuousMap.coe_mk, hzw]
-  · have hu := congrFun₂ (congrArg OneCocycle.defect hxz) g k
-    simp only [OneCocycle.map_defect, OneCocycle.gauge_defect, OneCocycle.map_cochain,
-      ContinuousMonoidHom.coe_id, id_eq] at hu
-    simp [hu, (hw _).2, hl']
+  · simpa only [MonoidHom.prod_apply, OneCocycle.map_defect, ContinuousMonoidHom.coe_id, id_eq]
+      using (congrFun₂ (congrArg OneCocycle.defect hmap) g k).symm
 
 /-- **Quasi-isomorphism invariance of `H¹`**: a `G`-equivariant morphism of crossed modules of
-discrete groups that is bijective on the kernels and on the cokernels of the boundaries induces a
-bijection on `H¹`. -/
+discrete groups with a continuous action of `G` that is bijective on the kernels and on the
+cokernels of the boundaries induces a bijection on `H¹`. -/
 theorem map_bijective (hk : Function.Bijective f.kerMap) (hc : Function.Bijective f.cokerMap) :
     Function.Bijective
       (map (ContinuousMonoidHom.id G) f hl hr continuous_of_discreteTopology) := by
@@ -226,7 +245,7 @@ theorem map_bijective (hk : Function.Bijective f.kerMap) (hc : Function.Bijectiv
     obtain ⟨a', v', hp, hu⟩ := mk_eq_mk_iff.mp hx
     -- Write the twisting element `a'` of `H'` as `∂' s * f.right a`, which is
     -- `f.right a * ∂' s₀` for `s₀ = (f.right a)⁻¹ • s`.
-    obtain ⟨s, a, rfl⟩ := f.surjective_cokerMap_iff.mp hc.2 a'
+    obtain ⟨s, a, rfl⟩ := f.cokerMap_surjective_iff.mp hc.2 a'
     have ha : f.right a * M'.boundary (M'.act (f.right a)⁻¹ s) = M'.boundary s * f.right a := by
       rw [boundary_act, inv_inv]
       group
@@ -242,7 +261,7 @@ theorem map_bijective (hk : Function.Bijective f.kerMap) (hc : Function.Bijectiv
     rw [hw, mk_gauge, mk_twist]
   · induction x' using induction_on with | mk z' =>
     -- Write each element `h'` of `H'` as `∂' (t h') * f.right (h h')`.
-    choose t h hth using f.surjective_cokerMap_iff.mp hc.2
+    choose t h hth using f.cokerMap_surjective_iff.mp hc.2
     let w' : C(G, T') := ⟨fun g ↦ (t (z'.cochain g))⁻¹,
       (continuous_of_discreteTopology (f := fun h' ↦ (t h')⁻¹)).comp z'.continuous_cochain⟩
     obtain ⟨z, hz⟩ := exists_oneCocycle_map_eq f hl hr hk hc.1 (z'.gauge hM' w')

@@ -54,8 +54,8 @@ category of crossed modules, with the kernel and cokernel functors, is in
 * `TauCeti.CrossedModule.ker_le_center`: the kernel of `∂` is central.
 * `TauCeti.CrossedModule.act_mem_ker`: the kernel of `∂` is stable under `H`.
 * `TauCeti.CrossedModule.normal_range_boundary`: the range of `∂` is normal.
-* `TauCeti.CrossedModule.Hom.injective_kerMap_iff`,
-  `TauCeti.CrossedModule.Hom.surjective_cokerMap_iff`: a morphism is injective on kernels exactly
+* `TauCeti.CrossedModule.Hom.kerMap_injective_iff`,
+  `TauCeti.CrossedModule.Hom.cokerMap_surjective_iff`: a morphism is injective on kernels exactly
   when an element `t` of the source is determined by `(∂ t, left t)`, and surjective on cokernels
   exactly when every element of the target is a boundary times an image under `right`.
 * `TauCeti.CrossedModule.Hom.exists_boundary_eq_and_left_eq`: for a morphism surjective on kernels
@@ -299,7 +299,7 @@ theorem cokerMap_comp (g : Hom M' M'') (f : Hom M M') :
 
 /-- The kernel map of a morphism of crossed modules is injective exactly when an element of the
 source is determined by its boundary together with its image under `left`. -/
-theorem injective_kerMap_iff (f : Hom M M') :
+theorem kerMap_injective_iff (f : Hom M M') :
     Function.Injective f.kerMap ↔ Function.Injective (M.boundary.prod f.left) := by
   rw [injective_iff_map_eq_one, injective_iff_map_eq_one]
   refine ⟨fun h t ht ↦ ?_, fun h x hx ↦ ?_⟩
@@ -309,7 +309,7 @@ theorem injective_kerMap_iff (f : Hom M M') :
 
 /-- The cokernel map of a morphism of crossed modules is surjective exactly when every element of
 `H'` is a boundary times the image of an element of `H`. -/
-theorem surjective_cokerMap_iff (f : Hom M M') :
+theorem cokerMap_surjective_iff (f : Hom M M') :
     Function.Surjective f.cokerMap ↔
       ∀ h' : H', ∃ (t' : T') (h : H), M'.boundary t' * f.right h = h' := by
   refine ⟨fun hf h' ↦ ?_, fun hf y ↦ ?_⟩
