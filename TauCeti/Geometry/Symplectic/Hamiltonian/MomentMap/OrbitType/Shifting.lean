@@ -265,6 +265,21 @@ end Stratum
 
 section ReducedSpace
 
+/-- The Weyl group acts on the orbit-type piece through `G`: the class of `n ∈ N_G(K) ⊓ G_0`
+moves a point `z` of the piece to `n • z` in `M × O`. -/
+private theorem coe_quotientMk_smul_orbitTypeLevelSubMulAction
+    (n : ↥(Subgroup.normalizer (K : Set G) ⊓ (Lie.coadjointRepresentation ℝ I G).stabilizer 0))
+    (z : (h.prod_neg_coadjointOrbitForm c).orbitTypeLevelSubMulAction K d 0) :
+    (((QuotientGroup.mk n : ↥(Subgroup.normalizer (K : Set G) ⊓
+          (Lie.coadjointRepresentation ℝ I G).stabilizer 0) ⧸
+        (toPermHom ↥(Subgroup.normalizer (K : Set G) ⊓
+          (Lie.coadjointRepresentation ℝ I G).stabilizer 0)
+          ((h.prod_neg_coadjointOrbitForm c).orbitTypeLevelSubMulAction K d 0)).ker) • z :
+        (h.prod_neg_coadjointOrbitForm c).orbitTypeLevelSubMulAction K d 0) :
+        M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) =
+      (n : G) • (z : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) := by
+  rw [quotientKerToPermHom_mk_smul, SubMulAction.val_smul, Subgroup.smul_def]
+
 variable (K d c) in
 /-- **The stratum of orbit type `(K)` in the singular reduced space `μ⁻¹(O) / G`.** The map from
 the stratum, the orbit space of the orbit-type piece of type `K` of the zero level of the shifting
@@ -285,9 +300,12 @@ def orbitTypeStratumToOrbitPreimageQuotient :
     fun z z' hzz' ↦ by
       obtain ⟨w, hw⟩ := hzz'
       induction w using QuotientGroup.induction_on with | H n =>
-      exact ⟨(n : G), Subtype.ext (congrArg
-        (fun q : (h.prod_neg_coadjointOrbitForm c).orbitTypeLevelSubMulAction K d 0 ↦
-          (q : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c).1) hw)⟩
+      -- The class of `n` moves `z'` to `z` as `n` does in `M × O`, so `n` moves `x'` to `x`.
+      have hn : (n : G) • (z' : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) = z :=
+        (h.coe_quotientMk_smul_orbitTypeLevelSubMulAction n z').symm.trans
+          (congrArg Subtype.val hw)
+      exact ⟨(n : G), Subtype.ext ((SubMulAction.val_smul _ _).trans
+        ((Prod.smul_fst _ _).symm.trans (congrArg Prod.fst hn)))⟩
 
 /-- The map from the stratum of type `(K)` to `μ⁻¹(O) / G` sends the class of `(x, o)` to the
 `G`-orbit of `x`. -/
@@ -315,7 +333,7 @@ theorem injective_orbitTypeStratumToOrbitPreimageQuotient :
   obtain ⟨g, hg⟩ := Quotient.exact hqq'
   have hg' : g • (z' : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c).1 =
       (z : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c).1 :=
-    congrArg Subtype.val hg
+    (SubMulAction.val_smul g _).symm.trans (congrArg Subtype.val hg)
   obtain ⟨hzK, -, hz⟩ := h.mem_orbitTypeLevelSubMulAction_prod_neg_coadjointOrbitForm.1 z.property
   obtain ⟨hz'K, -, hz'⟩ :=
     h.mem_orbitTypeLevelSubMulAction_prod_neg_coadjointOrbitForm.1 z'.property
@@ -325,7 +343,8 @@ theorem injective_orbitTypeStratumToOrbitPreimageQuotient :
   have h0 : g ∈ (Lie.coadjointRepresentation ℝ I G).stabilizer 0 := by
     rw [Representation.mem_stabilizer, map_zero]
   exact Quotient.sound ⟨QuotientGroup.mk ⟨g, Subgroup.mem_inf.2 ⟨hN, h0⟩⟩,
-    Subtype.ext (h.smul_eq_of_smul_fst_eq_of_apply_eq_orbitMap hz' hz hg')⟩
+    Subtype.ext ((h.coe_quotientMk_smul_orbitTypeLevelSubMulAction _ z').trans
+      (h.smul_eq_of_smul_fst_eq_of_apply_eq_orbitMap hz' hz hg'))⟩
 
 /-- The map from the stratum of type `(K)` to the singular reduced space `μ⁻¹(O) / G` is continuous
 for the quotient topologies. -/
