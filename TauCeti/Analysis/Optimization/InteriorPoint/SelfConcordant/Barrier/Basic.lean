@@ -35,6 +35,8 @@ satisfies `φ ^ 2 ≤ ν * φ'`, and a function with this property on `[0, 1]` h
 
 * `TauCeti.IsSelfConcordantBarrier.fderiv_sub_lt`: the barrier inequality
   `DF(x)[y - x] < ν` for `ν > 0` and `x, y ∈ U`.
+* `TauCeti.IsSelfConcordantBarrier.fderiv_sub_le_of_mem_closure`: the barrier inequality
+  `DF(x)[w - x] ≤ ν` for `ν ≥ 0`, `x ∈ U` and `w` in the closure of `U`.
 * `TauCeti.isSelfConcordantBarrier_iff_sq_deriv_le`: on the real line the barrier condition is
   `F' x ^ 2 ≤ ν * F'' x`.
 * `TauCeti.isSelfConcordantBarrier_neg_log`: `-log` is a `1`-self-concordant barrier for
@@ -114,6 +116,34 @@ theorem fderiv_sub_lt (h : IsSelfConcordantBarrier F U ν) (hν : 0 < ν) {x y :
     (fun s hs ↦ hderiv s (Ioo_subset_Icc_self hs))
     fun s hs ↦ h.sq_fderiv_le _ (hmem s (Ioo_subset_Icc_self hs)) (y - x)
   rwa [zero_smul, add_zero, sub_zero, mul_one] at hlt
+
+/-- **The barrier inequality up to the closure.** For a `ν`-self-concordant barrier `F` for `U`
+with `ν ≥ 0`, a point `x ∈ U` and a point `w` in the closure of `U`, the derivative of `F` at `x`
+in the direction `w - x` is at most `ν`.
+
+Here `ν` may be `0`, and then `DF(x) = 0`. The hypothesis `0 ≤ ν` cannot be dropped: the constant
+function `0` is a `ν`-barrier for every real `ν`, and at `w = x` the conclusion reads `0 ≤ ν`. -/
+theorem fderiv_sub_le_of_mem_closure (h : IsSelfConcordantBarrier F U ν) (hν : 0 ≤ ν) {x w : E}
+    (hx : x ∈ U) (hw : w ∈ closure U) : fderiv ℝ F x (w - x) ≤ ν := by
+  rcases hν.eq_or_lt with rfl | hν
+  · have h2 := h.sq_fderiv_le x hx (w - x)
+    rw [zero_mul] at h2
+    exact (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h2 (sq_nonneg _))).le
+  by_contra hlt
+  push Not at hlt
+  have ha : 0 < fderiv ℝ F x (w - x) := hν.trans hlt
+  -- The point at which the inequality `fderiv_sub_lt` is applied: `x + (ν / a) (w - x)`.
+  have hs : ν / fderiv ℝ F x (w - x) < 1 := (div_lt_one ha).2 hlt
+  have hmem : x + (ν / fderiv ℝ F x (w - x)) • (w - x) ∈ U := by
+    have := h.convex.add_smul_sub_mem_interior' hw (h.isOpen.interior_eq.symm ▸ hx)
+      (t := 1 - ν / fderiv ℝ F x (w - x)) ⟨by linarith, by have := div_pos hν ha; linarith⟩
+    rw [h.isOpen.interior_eq] at this
+    convert this using 1
+    simp only [sub_smul, smul_sub, one_smul]
+    abel
+  have hlt' := h.fderiv_sub_lt hν hx hmem
+  rw [add_sub_cancel_left, map_smul, smul_eq_mul, div_mul_cancel₀ ν ha.ne'] at hlt'
+  exact lt_irrefl _ hlt'
 
 end IsSelfConcordantBarrier
 
