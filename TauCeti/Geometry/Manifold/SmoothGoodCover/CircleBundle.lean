@@ -133,9 +133,7 @@ pullback `f *ᵖ (g *ᵖ P)` of its own restriction along `g`
 (`TauCeti.circleBundleTransitionClass_mem_range_iff_exists_equivariant_pullback`). On a product
 `S × N`, a circle bundle whose class is pulled back from `N` is therefore the pullback along the
 second projection of its restriction to a slice `{s₀} × N`, torsion classes included
-(`TauCeti.circleBundleTransitionClass_mem_range_snd_iff_exists_equivariant_pullback`); this is
-how a line bundle on `S¹ × Y` with a class pulled back from `Y` is shown to be pulled back from
-`Y` as a bundle.
+(`TauCeti.circleBundleTransitionClass_mem_range_snd_iff_exists_equivariant_pullback`).
 
 The first Chern class of a circle bundle is this class up to a sign, which depends on the
 character through which the associated line bundle is formed and is fixed by the normalization
@@ -969,7 +967,7 @@ theorem circleBundleTransitionClass_mem_range_snd_iff_exists_equivariant_pullbac
     circleBundleTransitionClass P (IS.prod IN) ∈ Set.range
         ((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map
           (TopCat.singularCohomologyMap (R := ModuleCat.of ℤ ℤ) (k := ℤ) (M := ModuleCat.of ℤ ℤ)
-            (TopCat.ofHom ⟨Prod.snd, continuous_snd⟩) 2)) ↔
+            (TopCat.ofHom ⟨pr₂, pr₂.contMDiff.continuous⟩) 2)) ↔
       ∃ φ : ∀ x, P x ≃ ((pr₂ : S × N → N) *ᵖ ((ι : N → S × N) *ᵖ P)) x,
         (∀ x (a : Circle) p, φ x (MulOpposite.op a • p) = MulOpposite.op a • φ x p) ∧
           ContMDiff ((IS.prod IN).prod (𝓡 1)) ((IS.prod IN).prod (𝓡 1)) ∞
