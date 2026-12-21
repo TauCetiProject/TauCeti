@@ -8,7 +8,6 @@ module
 public import TauCeti.Statistics.Completeness.Dominated
 public import TauCeti.Statistics.Estimation.Symmetric
 public import TauCeti.Statistics.Samples.EmpiricalMean
-import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Optimal unbiased estimation of a mean under domination
@@ -40,23 +39,14 @@ theorem isMinimumVarianceUnbiasedEstimator_empiricalMean_dominatedLpLaws
     (μ : Measure X) (hf : Measurable f) (n : ℕ) [NeZero n] :
     IsMinimumVarianceUnbiasedEstimator
       (fun P : μ.dominatedLpLaws f 2 ↦ Measure.pi fun _ : Fin n ↦ (P.val : Measure X))
-      (empiricalMean f) (fun P ↦ ∫ x, f x ∂(P.val : Measure X)) := by
-  have h2 (P : μ.dominatedLpLaws f 2) := (mem_dominatedLpLaws_iff.mp P.property).2
-  refine isMinimumVarianceUnbiasedEstimator_pi_of_isCompleteStatistic_of_convex
-    (μ.isCompleteStatistic_dominatedLpLaws f 2) ?_ ?_ ?_ ?_
-  · intro P hP Q hQ a ha
-    have hab : (a : ℝ≥0∞) + ((1 - a : ℝ≥0) : ℝ≥0∞) = 1 := by
-      rw [← ENNReal.coe_add, add_tsub_cancel_of_le ha, ENNReal.coe_one]
-    exact ⟨_, convexComb_mem_dominatedLpLaws hP hQ hab,
-      ProbabilityMeasure.toMeasure_convexComb hab P Q⟩
-  · exact IsUnbiasedEstimator.mk (measurable_empiricalMean hf)
-      (fun P ↦ integrable_empiricalMean _ ((h2 P).integrable one_le_two))
-      (fun P ↦ integral_empiricalMean _ ((h2 P).integrable one_le_two))
-  · intro P
-    rw [funext (empiricalMean_eq_finiteMean (n := n) f)]
-    exact (h2 P).finiteMean_pi
-  · intro σ x
-    rw [empiricalMean_eq_finiteMean, empiricalMean_eq_finiteMean]
-    exact finiteMean_comp_equiv (R := ℝ) (f ∘ x) σ
+      (empiricalMean f) (fun P ↦ ∫ x, f x ∂(P.val : Measure X)) :=
+  isMinimumVarianceUnbiasedEstimator_empiricalMean
+    (μ.isCompleteStatistic_dominatedLpLaws f 2)
+    (fun P hP Q hQ a ha ↦ by
+      have hab : (a : ℝ≥0∞) + ((1 - a : ℝ≥0) : ℝ≥0∞) = 1 := by
+        rw [← ENNReal.coe_add, add_tsub_cancel_of_le ha, ENNReal.coe_one]
+      exact ⟨_, convexComb_mem_dominatedLpLaws hP hQ hab,
+        ProbabilityMeasure.toMeasure_convexComb hab P Q⟩)
+    hf fun _ hP ↦ (mem_dominatedLpLaws_iff.mp hP).2
 
 end MeasureTheory.Measure
