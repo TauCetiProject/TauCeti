@@ -456,24 +456,25 @@ theorem exists_linearIsometry_reflection_apply_eq_and_inner_eq_zero (hv : v ≠ 
     simp [w, v', inner_smul_left, inner_smul_right, real_inner_comm, hw₀v]
   have hwu : ⟪w, (u : E)⟫ = 0 := by rw [real_inner_comm]; simp [w, inner_smul_right, hw₀u]
   have hv'u : ⟪v', (u : E)⟫ = 0 := by simp [v', inner_smul_left, huv]
-  -- `ρ` fixes `w ∈ v^⊥` and negates `v'`.
-  have hρw : (ℝ ∙ v)ᗮ.reflection w = w := Submodule.reflection_mem_subspace_eq_self
-    (Submodule.mem_orthogonal_singleton_iff_inner_right.2 (by simp [w, inner_smul_right, hw₀v]))
-  have hρv' : (ℝ ∙ v)ᗮ.reflection v' = -v' := by
-    simp [v', Submodule.reflection_orthogonalComplement_singleton_eq_neg]
+  -- `ρ` is the reflection across `(j i)^⊥`, as `j i = v'` spans the line `ℝ ∙ v`.
+  have hspan : ℝ ∙ v' = ℝ ∙ v := Submodule.span_singleton_smul_eq
+    (isUnit_iff_ne_zero.2 (inv_ne_zero (norm_ne_zero_iff.2 hv))) v
   clear_value w v'
-  refine ⟨{ toLinearMap := Complex.reLm.smulRight w + Complex.imLm.smulRight v'
-            norm_map' := fun z ↦ ?_ }, fun z ↦ ?_, fun z ↦ ?_⟩
-  · -- `‖Re z • w + Im z • v'‖² = (Re z)² + (Im z)²`, since `w` and `v'` are orthonormal.
-    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-    have h := norm_add_sq_eq_norm_sq_add_norm_sq_real
-      (x := z.re • w) (y := z.im • v') (by simp [inner_smul_left, inner_smul_right, hwv'])
-    simp only [LinearMap.add_apply, LinearMap.smulRight_apply, Complex.reLm_coe,
-      Complex.imLm_coe]
-    rw [sq, h, norm_smul, norm_smul, hw, hv', Complex.sq_norm, Complex.normSq_apply]
-    simp only [Real.norm_eq_abs, mul_one, abs_mul_abs_self]
-  · simp [hρw, hρv']
-  · simp [inner_add_left, inner_smul_left, hwu, hv'u]
+  let j : ℂ →ₗᵢ[ℝ] E :=
+    { toLinearMap := Complex.reLm.smulRight w + Complex.imLm.smulRight v'
+      norm_map' := fun z ↦ by
+        -- `‖Re z • w + Im z • v'‖² = (Re z)² + (Im z)²`, since `w` and `v'` are orthonormal.
+        refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+        have h := norm_add_sq_eq_norm_sq_add_norm_sq_real
+          (x := z.re • w) (y := z.im • v') (by simp [inner_smul_left, inner_smul_right, hwv'])
+        simp only [LinearMap.add_apply, LinearMap.smulRight_apply, Complex.reLm_coe,
+          Complex.imLm_coe]
+        rw [sq, h, norm_smul, norm_smul, hw, hv', Complex.sq_norm, Complex.normSq_apply]
+        simp only [Real.norm_eq_abs, mul_one, abs_mul_abs_self] }
+  have hjI : j Complex.I = v' := by simp [j]
+  refine ⟨j, fun z ↦ ?_, fun z ↦ ?_⟩
+  · simpa only [hjI, hspan] using j.reflection_orthogonal_singleton_map_I z
+  · simp [j, inner_add_left, inner_smul_left, hwu, hv'u]
 
 end Slice
 

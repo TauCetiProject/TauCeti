@@ -128,8 +128,6 @@ gradient trajectories of `f [t, p, w] = ⟪p, u⟫ + ε Re w` from `C = {[t, u, 
 real normed space, it has no smooth orientation. -/
 theorem not_orientable_sphereCircleTrajectory (hv : v ≠ 0) (hε : 0 < ε)
     (huv : ⟪v, (u : E)⟫ = 0) {I : ModelWithCorners ℝ F F} [I.Boundaryless]
-    [T2Space (Quotient ((sphereCircleTorusFlow huv ε).orbitRelOn
-      (sphereCircleConnectingSet huv ε)))]
     [ChartedSpace F (Quotient ((sphereCircleTorusFlow huv ε).orbitRelOn
       (sphereCircleConnectingSet huv ε)))]
     [IsManifold I 1 (Quotient ((sphereCircleTorusFlow huv ε).orbitRelOn
