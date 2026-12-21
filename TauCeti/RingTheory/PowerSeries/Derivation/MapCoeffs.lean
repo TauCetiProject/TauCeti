@@ -10,6 +10,9 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 /-!
 # Coefficientwise derivations of formal power series
 
+This is the formal power series analogue of `Derivation.mapCoeffs` in
+`Mathlib.RingTheory.Derivation.MapCoeffs`.
+
 A derivation of the coefficient algebra extends coefficientwise to the entire formal power
 series algebra. The extension satisfies the Leibniz rule and commutes with formal differentiation.
 No convergence, rank, or characteristic assumption is required.
