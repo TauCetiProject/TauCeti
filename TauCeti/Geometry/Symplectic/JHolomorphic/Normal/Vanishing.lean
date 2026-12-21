@@ -33,7 +33,8 @@ whether `D_N` is onto or injective:
   (`TauCeti.SmoothEmbedding.`
   `sobolevL_normalCauchyRiemannOperator_surjective_of_evalFundamentalClass_pos`), met for instance
   by a line of the complex projective plane, where it is `3`;
-* a `C¹` section `ν` of `N` with `D_N ν = 0` vanishing at more than `c₁(N)[S]` points is zero
+* a `C¹` section `ν` of `N` with `D_N ν = 0` vanishing on a finite set of more than `c₁(N)[S]`
+  points is zero
   (`TauCeti.SmoothEmbedding.`
   `eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_evalFundamentalClass_lt_ncard`); so if
   `c₁(N)[S] < 0`, every such section vanishes

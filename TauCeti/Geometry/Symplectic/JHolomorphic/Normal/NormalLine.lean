@@ -38,8 +38,8 @@ gives a solution of `D_N s = 0`, and the marked points that the limit passes thr
   operator augmented by the evaluation at the points is injective
   (`TauCeti.SmoothEmbedding.`
   `eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_normalIncidenceSign_ne_zero`);
-* on a connected surface, a `J_N`-holomorphic graph meeting the zero section at more than
-  `c₁(N)[S]` points is the zero section
+* on a connected surface, a `J_N`-holomorphic graph meeting the zero section on a finite set of
+  more than `c₁(N)[S]` points is the zero section
   (`TauCeti.SmoothEmbedding.`
   `eq_zero_of_isPseudoholomorphic_section_of_evalFundamentalClass_lt_ncard`), by the zero count
   for real Cauchy–Riemann operators on line bundles. When `c₁(N)[S] < 0`, as for an exceptional
@@ -229,8 +229,9 @@ variable [ConnectedSpace S]
 /-- **The zero count for holomorphic graphs in the normal line.** Under the hypotheses of
 `TauCeti.SmoothEmbedding.isPseudoholomorphic_section_iff_normalCauchyRiemannOperator_eq_zero`, on
 a connected surface, a `C¹` section `s` of the normal line `N` whose graph is pseudoholomorphic
-for the normal model structure and which vanishes on a set with more than `c₁(N)[S]` points is
-zero. -/
+for the normal model structure and which vanishes on a finite set with more than `c₁(N)[S]`
+points is zero. The condition is `c₁(N)[S] < T.ncard`, and `Set.ncard` is `0` for an infinite set,
+so an infinite zero set is covered only when `c₁(N)[S] < 0`. -/
 theorem eq_zero_of_isPseudoholomorphic_section_of_evalFundamentalClass_lt_ncard
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
     (A : letI := f.normalSpaceFiberBundle hn hdim
