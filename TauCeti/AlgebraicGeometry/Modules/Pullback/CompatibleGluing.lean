@@ -60,7 +60,7 @@ theorem _root_.CategoryTheory.CommSq.IsCompatibleGluing.of_iso {h : CommSq i j f
   rw [hn, reassoc_of% hc]
 
 /-- The comparisons between two compatible gluings commute over the common pullback. -/
-theorem _root_.CategoryTheory.CommSq.IsCompatibleGluing.comparison (h : CommSq i j f g)
+theorem _root_.CategoryTheory.CommSq.IsCompatibleGluing.comparison_comm (h : CommSq i j f g)
     {L_X : X.Modules} {L_Y : Y.Modules}
     (φ : (pullback i).obj L_X ≅ (pullback j).obj L_Y)
     {L₁ L₂ : Z.Modules}
