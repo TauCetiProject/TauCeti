@@ -21,8 +21,8 @@ deviation `σ`. In the plane its pair correlation function is
 `[0, r]`, is `K(r) = π r² + (1 - exp(-r²/(4σ²)))/κ`.
 
 This file defines the function `K` by this formula, proves that it is the integral above, and shows
-that its values on any interval with more than one point determine `κ` and `σ²`. The connection of
-the formula with a point process is not treated here.
+that for `κ, σ ≠ 0` its values on any interval with more than one point determine `κ` and `σ²`.
+The connection of the formula with a point process is not treated here.
 
 ## Main definitions
 
@@ -32,10 +32,10 @@ the formula with a point process is not treated here.
 
 * `TauCeti.hasDerivAt_thomasK`, `TauCeti.integral_eq_thomasK`: `thomasK κ σ r` is the integral of
   `2πt (1 + exp(-t²/(4σ²)) / (κ 4πσ²))` over `[0, r]`.
-* `TauCeti.tendsto_thomasK_sub_atTop`: `K(r) - π r²` tends to `1/κ` as `r → ∞`.
+* `TauCeti.tendsto_thomasK_sub_atTop`: for `σ ≠ 0`, `K(r) - π r²` tends to `1/κ` as `r → ∞`.
 * `TauCeti.eq_and_sq_eq_of_frequently_thomasK_eq`: for `κ, σ ≠ 0`, the values of `thomasK κ σ` on a
   set with an accumulation point determine `κ` and `σ²`.
-* `TauCeti.thomasK_injOn`: the values on an interval `[t₀, t₁]` with `t₀ < t₁` determine `κ` and
+* `TauCeti.thomasK_injOn`: for `κ, σ ≠ 0` and `t₀ < t₁`, the values on `[t₀, t₁]` determine `κ` and
   `σ²`.
 
 ## References
@@ -140,19 +140,19 @@ theorem eq_and_sq_eq_of_frequently_thomasK_eq {κ κ' σ σ' r₀ : ℝ} (hκ : 
   obtain rfl : κ = κ' := by
     simpa using tendsto_nhds_unique hlim (tendsto_thomasK_sub_atTop κ' hσ')
   have h1 := heq 1
-  rw [thomasK_def, thomasK_def, add_right_inj, div_left_inj₀ hκ, sub_right_inj, exp_eq_exp,
-    div_eq_mul_inv, div_eq_mul_inv, mul_right_inj' (by norm_num), inv_inj,
-    mul_right_inj' four_ne_zero] at h1
-  exact ⟨rfl, h1⟩
+  simp only [thomasK_def, add_right_inj, div_left_inj₀ hκ, sub_right_inj] at h1
+  refine ⟨rfl, ?_⟩
+  simpa only [one_pow, neg_div, one_div, neg_inj, inv_inj,
+    mul_right_inj' (four_ne_zero : (4 : ℝ) ≠ 0)]
+    using exp_eq_exp.mp h1
 
 /-- **Identifiability of the Thomas K-function on an interval**: for `κ, σ ≠ 0` and `t₀ < t₁`, the
 values of `thomasK κ σ` on `[t₀, t₁]` determine `κ` and `σ²`. -/
 theorem thomasK_injOn {κ κ' σ σ' t₀ t₁ : ℝ} (hκ : κ ≠ 0) (hσ : σ ≠ 0) (ht : t₀ < t₁)
     (heq : ∀ r ∈ Icc t₀ t₁, thomasK κ σ r = thomasK κ' σ' r) : κ = κ' ∧ σ ^ 2 = σ' ^ 2 := by
   refine eq_and_sq_eq_of_frequently_thomasK_eq (r₀ := t₀) hκ hσ ?_
-  have h : ∀ᶠ r in 𝓝[>] t₀, thomasK κ σ r = thomasK κ' σ' r :=
-    by
-    filter_upwards [Ioc_mem_nhdsGT ht] with r hr using heq r (Ioc_subset_Icc_self hr)
-  exact h.frequently.filter_mono (nhdsWithin_mono _ fun r hr ↦ ne_of_gt hr)
+  have h : ∀ᶠ r in 𝓝[>] t₀, thomasK κ σ r = thomasK κ' σ' r := by
+    filter_upwards [Icc_mem_nhdsGT ht] with r hr using heq r hr
+  exact h.frequently.filter_mono (nhdsGT_le_nhdsNE t₀)
 
 end TauCeti
