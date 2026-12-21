@@ -69,7 +69,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
   `[α × b]` exists and lives over the fundamental class.
 * `cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_eq_homologyπ_crossChain`:
   over a ring whose only unit is `1`, the component at `x_max` of the Umkehr map of a class sent to
-  `[α × b]` is sent to the class of `α`; for the shriek map of a point, `i_!([B] × α) = α`.
+  `[α × b]` is sent to the class of `α`; when the morphism is transport (a quasi-isomorphism,
+  `TauCeti.isQuasiIso_transportLocalSystemHom`) and `x_max` is the only critical point of `-f₀`,
+  this reads `i_!([B] × α) = α`.
 * `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transportLocalSystemHom_fst_eq_crossChain`: the
   iff for the trivial fibration, through transport `C_*(F') → C_*(F)`.
 * `exists_transportLocalSystemHom_fst_eq_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero`:
@@ -275,8 +277,9 @@ injective on cohomology, let `1` be the only unit of `R`, as for `ZMod 2`. If a 
 `ψ : 𝓖 → 𝓕` sends a class `v` to the class of the cross product `α × b`, then the component at
 `x_max` of the Umkehr map `φ_! v`, read in the cohomology of `𝓖` and sent by `ψ` to that of `𝓕`,
 is the class of `α`. When `x_max` is the only critical point of `-f₀`, as for the inclusion `i`
-of a point, `φ_!` is the shriek map `i_!` and this component determines `i_! v`, so this reads
-`i_!([B] × α) = α`.
+of a point, `φ_!` is the shriek map `i_!` and this component determines `i_! v`. When moreover
+`ψ` is a quasi-isomorphism, as transport is (`TauCeti.isQuasiIso_transportLocalSystemHom`), so
+that it identifies the cohomology of `𝓖` with that of `𝓕`, this reads `i_!([B] × α) = α`.
 
 For the trivial fibration `Y × F → Y`, `𝓖` is the DG local system `C_*(F')` of the fibration
 theorem, `𝓕` the chains `C_*(F)` on the fibre, and `ψ` transport, a quasi-isomorphism

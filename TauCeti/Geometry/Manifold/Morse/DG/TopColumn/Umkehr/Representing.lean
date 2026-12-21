@@ -82,9 +82,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_eq_single`: the Umkehr map
   then preserves exactly the classes with nonzero component at the maximum.
 * `cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom`: for coefficients mapped
-  to a system on which the loops act through their augmentation, the Umkehr map multiplies the
-  component at the maximum by the sign of the two Poincaré dualities times the augmentation of the
-  entry.
+  to a system on which the loops act through their augmentation, and when the other minima of `f₁`
+  have no entry into `x_max`, the Umkehr map multiplies the component at the maximum, read through
+  the morphism, by the sign of the two Poincaré dualities times the augmentation of the entry.
 * `IsMorseSmaleMap.dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`: the same for a
   Morse–Smale map and a continuation chain system representing fundamental classes.
 * `IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`: for the inclusion of a point, the
@@ -92,7 +92,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_of_subsingleton_units`
   (in the namespace `IsMorseSmaleMap`): over a ring whose only unit is `1` and for coefficients
   mapped to a system on which the loops act through their augmentation, the Umkehr map keeps the
-  component at the maximum.
+  component at the maximum, read through the morphism.
 
 ## References
 
@@ -522,7 +522,8 @@ theorem dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff
     (fun z _ hne ↦ hz z hne) hu hc α
 
 include h hxmax hzmax in
-/-- **Over a ring whose only unit is `1`, the Umkehr map keeps the component at the maximum.** Let
+/-- **Over a ring whose only unit is `1`, the Umkehr map keeps the component at the maximum, read
+through `ψ`.** Let
 `φ` be a Morse–Smale map for `(X₀, X₁)`, `T` a continuation chain system representing classes `μ`
 of the continuation spaces, `x_max` a critical point of `-f₀` of top index, a minimum of `f₀`, and
 `z_max` the critical point of `-f₁` of top index whose stable manifold for `X₁` contains `φ x_max`,
