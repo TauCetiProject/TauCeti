@@ -52,7 +52,7 @@ variable {A : CommRingCat.{u}} [HasDerivedCategory.{w} (Spec A).Modules]
 
 /-- For the empty family, the Koszul object on the spectrum is the structure sheaf in degree
 zero. -/
-def tildeKoszulDerivedIsoSingle (f : Fin 0 → A) :
+private def tildeKoszulDerivedIsoSingle (f : Fin 0 → A) :
     (tilde.functor A).mapDerivedCategory.obj (koszulDerived f) ≅
       (singleFunctor (Spec A).Modules 0).obj (SheafOfModules.unit _) :=
   (tilde.functor A).mapDerivedCategory.mapIso (koszulDerived.isoSingle f) ≪≫
