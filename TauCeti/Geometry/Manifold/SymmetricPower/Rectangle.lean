@@ -584,10 +584,10 @@ theorem exists_eqOn_add_sym_two_of_basepointIntersectionNumber_eq_indicator {Ω 
     ∃ c : ℝ, EqOn v₁ (fun z => v₂ (z + c)) {z | z.im ∈ Icc 0 1} := by
   set S := {z : ℂ | z.im ∈ Ioo 0 1}
   obtain ⟨T₁, hT₁d, hT₁S, hT₁v, hT₁0, hT₁1⟩ :=
-    exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator hΩo hΩ hT hab
+    exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator hΩo hΩ hT
       hv₁c hv₁d hv₁α hv₁β hv₁a hv₁b hv₁
   obtain ⟨T₂, hT₂d, hT₂S, hT₂v, hT₂0, hT₂1⟩ :=
-    exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator hΩo hΩ hT hab
+    exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator hΩo hΩ hT
       hv₂c hv₂d hv₂α hv₂β hv₂a hv₂b hv₂
   -- The tuples of both strips on the open strip consist of points of `Ω`.
   have hv₁Ω (t : ℂ) (ht : t ∈ S) (w : ℂ) (hw : w ∈ v₁ t) : w ∈ Ω :=

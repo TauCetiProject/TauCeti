@@ -58,8 +58,8 @@ a point outside both end tuples that no tuple `v t`, `t ∈ S`, contains, such a
 escape to the ends, where the tuples are close to `a` and `b`, nor accumulate at a parameter of
 `S` or of the wrong boundary line, where the tuples stay away from `p₀`.
 When `v` has domain `Ω`, meeting `V_p` with multiplicity `1` if `p ∈ Ω` and `0` otherwise, with
-`interior (closure Ω) = Ω`, the frontier points of `Ω` lie in no tuple `v t`, `t ∈ S`, so the
-parameter map of `v` has these boundary values
+`interior (closure Ω) = Ω`, the frontier points of `Ω` off the end tuples lie in no tuple `v t`,
+`t ∈ S`, so the parameter map of `v` has these boundary values
 (`TauCeti.exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator`).
 
 ## Main results
@@ -412,16 +412,15 @@ theorem tendsto_im_nhdsWithin_one_of_forall_notMem {Ω : Set ℂ} {T : ℂ → �
 
 /-- **The parameter map of a holomorphic strip with domain `Ω`.** Let `Ω` be an open set with
 `interior (closure Ω) = Ω`, such as a Jordan domain, and let `v` be a holomorphic strip in
-`Sym^m ℂ` as in `TauCeti.mem_of_forall_basepointIntersectionNumber_eq_zero`, whose end tuples `a`
-and `b` have no common point and whose boundary curves `Tα i`, `Tβ i` have empty interior together.
-If `v` meets the basepoint divisor `V_p` with multiplicity `1` if `p ∈ Ω` and `0` otherwise, then
-there is a holomorphic map `T` from `Ω` to the open strip such that `q ∈ v t` exactly when
-`t = T q`, whose imaginary part tends to `0` at the frontier points of `Ω` off the ends and the
-curves `Tβ i`, and to `1` at those off the ends and the curves `Tα i`. -/
+`Sym^m ℂ` as in `TauCeti.notMem_of_basepointIntersectionNumber_eq_zero`, whose boundary curves
+`Tα i`, `Tβ i` have empty interior together. If `v` meets the basepoint divisor `V_p` with
+multiplicity `1` if `p ∈ Ω` and `0` otherwise, then there is a holomorphic map `T` from `Ω` to the
+open strip such that `q ∈ v t` exactly when `t = T q`, whose imaginary part tends to `0` at the
+frontier points of `Ω` off the ends and the curves `Tβ i`, and to `1` at those off the ends and the
+curves `Tα i`. -/
 theorem exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_indicator
     {Ω : Set ℂ} (hΩo : IsOpen Ω) (hΩ : interior (closure Ω) = Ω)
-    (hT : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅) (hab : ∀ p ∈ a, p ∉ b)
-    (hvc : ContinuousOn v {z | z.im ∈ Icc 0 1})
+    (hT : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅) (hvc : ContinuousOn v {z | z.im ∈ Icc 0 1})
     (hvd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
       MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin m → ℂ) v {z | z.im ∈ Ioo 0 1})
     (hvα : MapsTo v {z | z.im = 0} (Sym.pi Tα)) (hvβ : MapsTo v {z | z.im = 1} (Sym.pi Tβ))
@@ -438,14 +437,17 @@ theorem exists_differentiableOn_tendsto_im_of_basepointIntersectionNumber_eq_ind
     fun q hq => by rw [hdom q, indicator_of_mem hq, Pi.one_apply]
   have hT' (q : ℂ) (hq : q ∈ Ω) : T q ∈ {z : ℂ | z.im ∈ Ioo 0 1} ∧ q ∈ v (T q) :=
     ⟨hTS hq, (hTv q hq (T q) (hTS hq)).2 rfl⟩
-  -- The tuples `v t` on the open strip consist of points of `Ω`, so none contains a frontier point.
-  have hfr (p : ℂ) (hp : p ∈ frontier Ω) (t : ℂ) (ht : t ∈ {z : ℂ | z.im ∈ Ioo 0 1}) :
-      p ∉ v t := fun hpt => (hΩo.frontier_eq ▸ hp).2
-    (mem_of_forall_basepointIntersectionNumber_eq_zero hΩ hab hT hvc hvd hvα hvβ hva hvb
-      (fun p hp => by rw [hdom p, indicator_of_notMem fun h => hp (subset_closure h)]) ht hpt)
+  -- A frontier point of `Ω` off `a` is in the closure of the complement of `closure Ω`, where the
+  -- multiplicity vanishes, so no tuple `v t` on the open strip contains it.
+  have hfr (p : ℂ) (hp : p ∈ frontier Ω) (hpa : p ∉ a) (t : ℂ)
+      (ht : t ∈ {z : ℂ | z.im ∈ Ioo 0 1}) : p ∉ v t :=
+    notMem_of_mem_closure_of_forall_basepointIntersectionNumber_eq_zero hT hvc hvd hvα hvβ hva hvb
+      isClosed_closure.isOpen_compl
+      (fun p hp => by rw [hdom p, indicator_of_notMem fun h => hp (subset_closure h)])
+      (by rw [closure_compl, hΩ]; exact (hΩo.frontier_eq ▸ hp).2) (.inl hpa) ht
   exact ⟨T, hTd, hTS, hTv, fun p hp hpa hpb hpβ =>
-    tendsto_im_nhdsWithin_zero_of_forall_notMem hvc hvβ hva hvb hT' (hfr p hp) hpa hpb hpβ,
+    tendsto_im_nhdsWithin_zero_of_forall_notMem hvc hvβ hva hvb hT' (hfr p hp hpa) hpa hpb hpβ,
     fun p hp hpa hpb hpα =>
-    tendsto_im_nhdsWithin_one_of_forall_notMem hvc hvα hva hvb hT' (hfr p hp) hpa hpb hpα⟩
+    tendsto_im_nhdsWithin_one_of_forall_notMem hvc hvα hva hvb hT' (hfr p hp hpa) hpa hpb hpα⟩
 
 end TauCeti
