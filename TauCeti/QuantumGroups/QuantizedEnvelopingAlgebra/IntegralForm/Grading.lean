@@ -19,6 +19,8 @@ vanish outside `Q⁺`, and the piece of degree `0` is `A`.
 ## Main definitions and results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositivePiece`: the piece of degree `β`.
+* `TauCeti.QuantizedEnvelopingAlgebra.decompose_mem_integralFormPositivePiece`: the homogeneous
+  components of an element of `U_A^+` are in `U_A^+`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveEquiv`: `U_A^+` is the direct sum of its
   pieces.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositivePiece_eq_bot`,
@@ -98,6 +100,12 @@ private theorem integralFormPositivePiece_eq (β : ι →₀ ℤ) :
   refine le_antisymm (fun x hx => ?_) (dividedWordSpan_le D K β)
   have h := decompose_mem_dividedWordSpan D K (mem_integralFormPositivePiece.1 hx).1 β
   rwa [decompose_of_mem_same _ (mem_integralFormPositivePiece.1 hx).2] at h
+
+/-- The component of degree `β` of an element of `U_A^+` is in `U_A^+`. -/
+theorem decompose_mem_integralFormPositivePiece {x : U} (hx : x ∈ integralFormPositive D K)
+    (β : ι →₀ ℤ) :
+    (decompose (gradedPiece D v) x β : U) ∈ integralFormPositivePiece D K β :=
+  dividedWordSpan_le D K β (decompose_mem_dividedWordSpan D K hx β)
 
 /-- The pieces of `U_A^+` span it. -/
 theorem iSup_integralFormPositivePiece :
