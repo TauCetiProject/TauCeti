@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.EulerCharacteristic.Semicharacteristic
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+import Mathlib.Algebra.BigOperators.ModEq
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
@@ -80,17 +82,16 @@ theorem homologyEulerCharLE_modEq_sum_finrank_iff (a m : ℤ) [C.IsStrictlyGE a]
     (hfin : ∀ q ∈ Finset.Icc a m, Module.Finite R (C.X q)) :
     C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank R (C.X q) : ℤ) [ZMOD 2] ↔
       Even (finrank R (LinearMap.range (C.d m (m + 1)).hom)) := by
-  have hs : (∑ q ∈ Finset.Icc a m, (q.negOnePow : ℤ) * finrank R (C.X q)) ≡
-      ∑ q ∈ Finset.Icc a m, (finrank R (C.X q) : ℤ) [ZMOD 2] := by
-    rw [Int.modEq_iff_dvd, ← Finset.sum_sub_distrib]
-    apply Finset.dvd_sum
-    intro q _
-    rcases Int.units_eq_one_or q.negOnePow with h | h <;> simp [h]
-    omega
+  have hsign (q : ℤ) (n : ℕ) : (q.negOnePow : ℤ) * n ≡ n [ZMOD 2] := by
+    simpa only [abs_mul, Int.abs_negOnePow, one_mul, Int.abs_natCast] using
+      (Int.abs_modEq_two (a := (q.negOnePow : ℤ) * n)).symm
+  have hs := Int.ModEq.sum (s := Finset.Icc a m) fun q _ ↦ hsign q (finrank R (C.X q))
   rw [C.sum_Icc_finrank_X_eq_homologyEulerCharLE_add a m hfin] at hs
+  have ht := ((hsign m (finrank R (LinearMap.range (C.d m (m + 1)).hom))).symm.add_left
+    (C.homologyEulerCharLE m)).trans hs
   rw [Nat.even_iff]
-  unfold Int.ModEq at *
-  rcases Int.units_eq_one_or m.negOnePow with h | h <;> simp [h] at hs <;> omega
+  unfold Int.ModEq at ht ⊢
+  omega
 
 end RankNullity
 
@@ -126,10 +127,8 @@ theorem homologyEulerCharLE_modEq_sum_finrank_of_skew [NeZero (2 : K)]
     C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] := by
   refine C.homologyEulerCharLE_modEq_sum_finrank_of_isAlt a m hfin
     (P.comp (C.d m (m + 1)).hom) ?_ ?_
-  · intro x
-    apply (mul_eq_zero_iff_left (NeZero.ne (2 : K))).mp
-    rw [two_mul, LinearMap.comp_apply, ← eq_neg_iff_add_eq_zero]
-    exact hskew x x
+  · exact fun x ↦ ((isUnit_iff_ne_zero.mpr (NeZero.ne (2 : K))).isSMulRegular K).eq_zero_of_eq_neg
+      (hskew x x)
   · refine le_antisymm ?_ (LinearMap.ker_le_ker_comp _ _)
     intro x hx
     exact hP (LinearMap.mem_range_self _ x) (Submodule.zero_mem _)
