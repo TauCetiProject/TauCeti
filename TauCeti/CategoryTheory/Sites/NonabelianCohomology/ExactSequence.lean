@@ -50,6 +50,16 @@ namespace CategoryTheory.Sheaf
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   {A B Q : Sheaf J GrpCat.{w}} {i : A ⟶ B} {π : B ⟶ Q}
 
+/-- If the kernel and quotient of a group extension have trivial sections on an object, the
+middle sheaf has trivial sections there as well. -/
+theorem IsGroupExtension.subsingleton_obj (hE : IsGroupExtension i π) {U : Cᵒᵖ}
+    (hA : Subsingleton (A.obj.obj U)) (hQ : Subsingleton (Q.obj.obj U)) :
+    Subsingleton (B.obj.obj U) := by
+  have eq_one (b : B.obj.obj U) : b = 1 := by
+    obtain ⟨a, rfl⟩ := hE.exists_app_eq (hQ.elim (π.hom.app U b) 1)
+    rw [hA.elim a 1, map_one]
+  exact ⟨fun b b' ↦ (eq_one b).trans (eq_one b').symm⟩
+
 namespace Torsor
 
 variable {P : Torsor B}

@@ -33,8 +33,8 @@ For `q : ℂˣ` and square matrices `A` and `B`, this file solves the single-blo
   invertible, and `d > 0`, any holomorphic solution on `ℂˣ` to `X(q * z) * B = z ^ d • (A * X z)`
   vanishes identically on `ℂˣ`.
 
-The recurrence `a k = q ^ (k + d) • T (a (k + d))` forces every coefficient of a summable
-bilateral sequence with all positive-radius weights to vanish when `d > 0` and `‖q‖ ≤ 1`.
+The recurrence `a k = q ^ (k + d) • T (a (k + d))` forces every coefficient of a bilateral sequence
+with summable weights at all sufficiently large radii to vanish when `d > 0` and `‖q‖ ≤ 1`.
 Applying `eq_zero_of_summable_norm_mul_zpow_of_backward_recurrence` to Laurent coefficients gives
 `eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul`.
 
@@ -298,7 +298,7 @@ theorem eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul {m n : Type*} [Fin
     exact hmul.symm
   have hzero : ∀ k, circleLaurentCoeff Xf 0 1 k = 0 :=
     eq_zero_of_summable_norm_mul_zpow_of_backward_recurrence hq hd
-      (fun r hr ↦ hL.summable_norm_mul_zpow hr (by simp)) hrec
+      ((eventually_gt_atTop (0 : ℝ)).mono fun r hr ↦ hL.summable_norm_mul_zpow hr (by simp)) hrec
   intro z hz
   have hsum := hL.hasSum (by simpa using hz)
   simp only [hzero, smul_zero] at hsum
