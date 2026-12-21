@@ -8,18 +8,19 @@ module
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Scaling
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # Smooth dyadic cutoffs for the `T(1)` theorem
 
-This file constructs the smooth compactly supported radial dyadic cutoffs and proves their
-support, pointwise norm, and uniform scale-covariant iterated-derivative bounds used in the
-David–Journé `T(1)` theorem:
+This file constructs smooth compactly supported dyadic cutoffs and proves their support,
+pointwise norm, and uniform scale-covariant iterated-derivative bounds used in the David–Journé
+`T(1)` theorem:
 
-* `TauCeti.dyadicCutoffAt`: smooth compactly supported radial cutoff in `𝓢(V, ℂ)` centered at
-  `y` of scale `s > 0`, equal to `1` on `closedBall y (4 * s)` and with topological support in
-  `closedBall y (6 * s)`.
+* `TauCeti.dyadicCutoffAt`: smooth compactly supported cutoff in `𝓢(V, ℂ)` centered at `y` of
+  scale `s > 0`, taking real values in `[0, 1]`, equal to `1` on `closedBall y (4 * s)`, and
+  with topological support in `closedBall y (6 * s)`.
 * `TauCeti.dyadicCutoffAt_eq_one_of_mem_closedBall`, `TauCeti.dyadicCutoffAt_eq_one_of_mem_ball`,
   `TauCeti.dyadicCutoffAt_self`, `TauCeti.tsupport_dyadicCutoffAt_subset_closedBall`,
   `TauCeti.tsupport_dyadicCutoffAt_subset_ball`, `TauCeti.hasCompactSupport_dyadicCutoffAt`,
@@ -28,7 +29,8 @@ David–Journé `T(1)` theorem:
   `TauCeti.norm_one_sub_dyadicCutoffAt_le_one`: support and pointwise bounds for
   `dyadicCutoffAt`.
 * `TauCeti.exists_norm_iteratedFDeriv_dyadicCutoffAt_le`: uniform scale-covariant `m`-th
-  Fréchet derivative bound `‖D^m η(u)‖ ≤ M * s ^ (-m)`.
+  Fréchet derivative bound `‖D^m η(u)‖ ≤ M * s ^ (-m)` with `M ≥ 0` independent of `y`, `s`,
+  and `u`.
 
 ## References
 
@@ -50,20 +52,20 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 /-- The fixed bump equal to `1` on `closedBall 0 4` with support `closedBall 0 6`. -/
 private def dyadicBump : ContDiffBump (0 : V) := ⟨4, 6, by norm_num, by norm_num⟩
 
-/-- Smooth radial cutoff `η ∈ 𝓢(V, ℂ)` centered at `y` of scale `s > 0`, with values in `[0, 1]`,
-equal to `1` on `closedBall y (4 * s)` and with topological support in `closedBall y (6 * s)`. -/
+/-- Smooth compactly supported cutoff `η ∈ 𝓢(V, ℂ)` centered at `y` of scale `s > 0`, taking
+real values in `[0, 1]`, equal to `1` on `closedBall y (4 * s)`, and with topological support
+in `closedBall y (6 * s)`. -/
 def dyadicCutoffAt (y : V) (s : ℝ) (hs : 0 < s) : 𝓢(V, ℂ) :=
-  HasCompactSupport.toSchwartzMap (f := fun u : V ↦ ((dyadicBump (V := V)) (s⁻¹ • (u - y)) : ℂ))
-    ((((dyadicBump (V := V)).hasCompactSupport.comp_homeomorph
-      (Homeomorph.smulOfNeZero s⁻¹ (inv_ne_zero hs.ne'))).comp_homeomorph
-      (Homeomorph.subRight y)).comp_left Complex.ofReal_zero)
-    (Complex.ofRealCLM.contDiff.comp
-    ((dyadicBump (V := V)).contDiff.comp (contDiff_const.smul (contDiff_id.sub contDiff_const))))
+  ((HasCompactSupport.toSchwartzMap (f := fun z : V ↦ ((dyadicBump (V := V)) z : ℂ))
+      ((dyadicBump (V := V)).hasCompactSupport.comp_left Complex.ofReal_zero)
+      (Complex.ofRealCLM.contDiff.comp (dyadicBump (V := V)).contDiff)).dilate
+    (inv_ne_zero hs.ne')).compSubConstCLM ℝ y
 
 /-- Pointwise formula for `dyadicCutoffAt`. -/
 private theorem dyadicCutoffAt_apply (y : V) (s : ℝ) (hs : 0 < s) (u : V) :
-    dyadicCutoffAt y s hs u = ((dyadicBump (V := V)) (s⁻¹ • (u - y)) : ℂ) :=
-  HasCompactSupport.toSchwartzMap_toFun _ _ u
+    dyadicCutoffAt y s hs u = ((dyadicBump (V := V)) (s⁻¹ • (u - y)) : ℂ) := by
+  simp only [dyadicCutoffAt, compSubConstCLM_apply, dilate_apply]
+  exact HasCompactSupport.toSchwartzMap_toFun _ _ _
 
 /-- `dyadicCutoffAt y s hs` equals `1` on `closedBall y (4 * s)`. -/
 theorem dyadicCutoffAt_eq_one_of_mem_closedBall {y u : V} {s : ℝ} (hs : 0 < s)
@@ -108,8 +110,7 @@ theorem dyadicCutoffAt_eq_zero_of_notMem_closedBall {y u : V} {s : ℝ} (hs : 0 
 /-- `dyadicCutoffAt y s hs` vanishes outside `ball y (8 * s)`. -/
 theorem dyadicCutoffAt_eq_zero_of_notMem_ball {y u : V} {s : ℝ} (hs : 0 < s)
     (hu : u ∉ ball y (8 * s)) : dyadicCutoffAt y s hs u = 0 :=
-  dyadicCutoffAt_eq_zero_of_notMem_closedBall hs fun h ↦
-    hu (closedBall_subset_ball (by linarith) h)
+  image_eq_zero_of_notMem_tsupport fun h ↦ hu (tsupport_dyadicCutoffAt_subset_ball y s hs h)
 
 /-- `‖dyadicCutoffAt y s hs u‖ ≤ 1` everywhere. -/
 theorem norm_dyadicCutoffAt_le_one (y : V) (s : ℝ) (hs : 0 < s) (u : V) :
@@ -124,20 +125,17 @@ theorem norm_one_sub_dyadicCutoffAt_le_one (y : V) (s : ℝ) (hs : 0 < s) (u : V
     Real.norm_of_nonneg (sub_nonneg.2 (dyadicBump (V := V)).le_one)]
   exact sub_le_self _ (dyadicBump (V := V)).nonneg
 
-/-- Uniform `m`-th derivative bound for `dyadicCutoffAt y s hs`: `‖D^m η(u)‖ ≤ M * s ^ (-m)`. -/
+/-- Uniform `m`-th Fréchet derivative bound for `dyadicCutoffAt`: there is `M ≥ 0`,
+independent of `y`, `s`, and `u`, such that
+`‖iteratedFDeriv ℝ m (dyadicCutoffAt y s hs) u‖ ≤ M * s ^ (-(m : ℤ))`. -/
 theorem exists_norm_iteratedFDeriv_dyadicCutoffAt_le (m : ℕ) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ (y : V) (s : ℝ) (hs : 0 < s) (u : V),
       ‖iteratedFDeriv ℝ m (dyadicCutoffAt y s hs) u‖ ≤ M * s ^ (-(m : ℤ)) := by
-  let φ₀ : 𝓢(V, ℂ) :=
-    HasCompactSupport.toSchwartzMap (f := fun z : V ↦ ((dyadicBump (V := V)) z : ℂ))
-      ((dyadicBump (V := V)).hasCompactSupport.comp_left Complex.ofReal_zero)
-      (Complex.ofRealCLM.contDiff.comp (dyadicBump (V := V)).contDiff)
+  let φ₀ : 𝓢(V, ℂ) := dyadicCutoffAt 0 1 one_pos
   refine ⟨SchwartzMap.seminorm ℝ 0 m φ₀, apply_nonneg _ _, fun y s hs u ↦ ?_⟩
   have hfn : ⇑(dyadicCutoffAt y s hs) = fun z ↦ φ₀ (s⁻¹ • (z - y)) := by
     funext z
-    simp only [dyadicCutoffAt_apply, φ₀]
-    exact (HasCompactSupport.toSchwartzMap_toFun (f := fun z : V ↦ ((dyadicBump (V := V)) z : ℂ))
-      _ _ _).symm
+    simp only [dyadicCutoffAt_apply, φ₀, sub_zero, inv_one, one_smul]
   rw [hfn, zpow_neg, zpow_natCast, ← div_eq_mul_inv, le_div_iff₀ (pow_pos hs m)]
   exact (mul_comm _ _).trans_le (pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub_le φ₀ hs le_rfl y
     (fun z ↦ norm_iteratedFDeriv_le_seminorm ℝ φ₀ m z) u)
