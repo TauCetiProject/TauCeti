@@ -27,7 +27,9 @@ with integer coefficients `c_μ`, where `c_λ = 1` if `d` lists the parts of `λ
 and `c_λ = 0` otherwise (`TauCeti.exists_alternant_eq_sum_zsmul_msymm_mul`). The same holds for
 the increasing staircase `(0, 1, …, N - 1)` and the exponent vectors of the monomials of `m_λ`
 (`TauCeti.exists_alternant_val_add_eq_sum_zsmul_msymm_mul`), the form in which the alternants
-appear in Macdonald's difference operators.
+appear in Macdonald's difference operators. Summing over all monomials of `m_λ`, with any weights
+`E(d)`, gives a dominance-triangular combination of the `m_μ` whose diagonal coefficient is the
+weight of the decreasing arrangement (`TauCeti.exists_sum_smul_alternant_eq_sum_smul_msymm_mul`).
 
 Indeed `a_{d + δ}` vanishes when two shifted exponents agree. Otherwise sorting them into
 decreasing order gives the beta-numbers of a partition `ν`, which `λ` dominates
@@ -140,5 +142,63 @@ theorem exists_alternant_val_add_eq_sum_zsmul_msymm_mul {lam : n.Partition}
       omega
   rw [← smul_left_cancel_iff (Equiv.Perm.sign (Fin.revPerm (n := N))), ← alternant_comp_perm,
     ← mul_smul_comm, ← alternant_comp_perm, hβ, hδ, halt]
+
+/-- **Weighted sums of the quotients `a_{d + δ} / a_δ` over the monomials of `m_λ`.** Let
+`δ = (N - 1, …, 0)` and let `E` be any function on exponent vectors. Then
+`∑_d [x^d] m_λ · E(d) a_{d + δ} = (∑_μ c_μ m_μ) · a_δ`, summing over the exponent vectors `d` of
+the monomials of `m_λ`, for coefficients `c_μ` that vanish unless `λ` dominates `μ`. The diagonal
+coefficient `c_λ` is the value of `E` at the decreasing arrangement of the parts of `λ`. If `λ` has
+more than `N` parts, then `m_λ = 0` and both sides vanish. -/
+theorem exists_sum_smul_alternant_eq_sum_smul_msymm_mul (lam : n.Partition)
+    (E : (Fin N →₀ ℕ) → R) :
+    ∃ c : n.Partition → R, (∀ μ, c μ ≠ 0 → lam.Dominates μ) ∧
+      c lam = E (rowLenWeight N (ofPartition lam)) ∧
+      ∑ d ∈ (msymm (Fin N) R lam).support, ((msymm (Fin N) R lam).coeff d * E d) •
+          alternant (Fin N) R (fun j ↦ d j + (N - 1 - j)) =
+        (∑ μ, c μ • msymm (Fin N) R μ) * alternant (Fin N) R (fun j ↦ N - 1 - j) := by
+  classical
+  -- Over the zero ring there is nothing to prove.
+  cases subsingleton_or_nontrivial R
+  · exact ⟨0, by simp, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+  by_cases hlam : lam.parts.card ≤ N
+  swap
+  · have h0 : msymm (Fin N) R lam = 0 := msymm_eq_zero_of_card_lt R lam (by simpa using hlam)
+    refine ⟨Pi.single lam _, fun μ hμ ↦ ?_, Pi.single_eq_same _ _, ?_⟩
+    · exact (by_contra fun h ↦ hμ (Pi.single_eq_of_ne h _) : μ = lam) ▸ lam.dominates_refl
+    · simp [Pi.single_apply, h0]
+  set f := msymm (Fin N) R lam
+  set d₀ := rowLenWeight N (ofPartition lam)
+  -- Each `d` in the support of `m_λ` rearranges the parts of `λ`.
+  have hquot (d : Fin N →₀ ℕ) (hd : d ∈ f.support) :
+      ∃ c : n.Partition → ℤ, (∀ μ, c μ ≠ 0 → lam.Dominates μ) ∧
+        c lam = (if (d : Fin N → ℕ) = (fun i : Fin N ↦ (ofPartition lam).rowLen i) then 1 else 0) ∧
+        alternant (Fin N) R (fun j ↦ d j + (N - 1 - j)) =
+          (∑ μ, c μ • msymm (Fin N) R μ) * alternant (Fin N) R (fun j ↦ N - 1 - j) := by
+    obtain ⟨e, he⟩ := exists_perm_mapDomain_eq_of_weightPartition_eq
+      (degree_eq_of_mem_support_msymm R lam hd) (degree_rowLenWeight_ofPartition lam hlam)
+      ((weightPartition_eq_of_mem_support_msymm R lam hd).trans
+        (weightPartition_rowLenWeight lam hlam _).symm)
+    exact exists_alternant_eq_sum_zsmul_msymm_mul (R := R) hlam (d := d) (e := e.symm)
+      (funext fun i ↦ by simp [← rowLenWeight_apply, ← he, Finsupp.mapDomain_equiv_apply])
+  choose! c hc hclam halt using hquot
+  refine ⟨fun μ ↦ ∑ d ∈ f.support, f.coeff d * E d * c d μ, fun μ hμ ↦ ?_, ?_, ?_⟩
+  · obtain ⟨d, hd, hne⟩ := exists_ne_zero_of_sum_ne_zero hμ
+    exact hc d hd μ (by rintro h; simp [h] at hne)
+  · -- Only `d₀`, with coefficient `1` in `m_λ`, contributes to `c_λ`.
+    have hcoeff : f.coeff d₀ = 1 := by
+      simpa using coeff_msymm_mapDomain_rowLenWeight R lam hlam (Equiv.refl _)
+    have hd₀' : (d₀ : Fin N → ℕ) = fun i : Fin N ↦ (ofPartition lam).rowLen i :=
+      funext fun i ↦ rowLenWeight_apply ..
+    have hmem : d₀ ∈ f.support := mem_support_iff.2 (hcoeff ▸ one_ne_zero)
+    beta_reduce
+    rw [sum_eq_single_of_mem d₀ hmem fun d hd hne ↦ ?_, hcoeff, hclam d₀ hmem, ite_eq_left hd₀',
+      one_mul, Int.cast_one, mul_one]
+    rw [hclam d hd, ite_eq_right fun h ↦ hne (DFunLike.coe_injective (h.trans hd₀'.symm)),
+      Int.cast_zero, mul_zero]
+  · have hsum : ∑ μ, (∑ d ∈ f.support, f.coeff d * E d * (c d μ : R)) • msymm (Fin N) R μ =
+        ∑ d ∈ f.support, (f.coeff d * E d) • ∑ μ, c d μ • msymm (Fin N) R μ := by
+      simpa only [sum_smul, smul_sum, mul_smul, Int.cast_smul_eq_zsmul] using sum_comm
+    rw [hsum, sum_mul]
+    exact sum_congr rfl fun d hd ↦ by rw [halt d hd, smul_mul_assoc]
 
 end TauCeti
