@@ -457,24 +457,25 @@ theorem pointedLineEvalNormalEquiv_apply [FiniteDimensional ℂ E] (hE : finrank
 open scoped TauCeti.ComplexManifold in
 /-- **In the incidence manifold, the line through two points meets `H × {p} × {q}` with sign
 `+1`.** For a complex manifold structure on the pointed line incidence correspondence, modelled on
-`E` of complex dimension `2 n + 3`, whose inclusion is a `C^r` embedding, `r ≠ 0` (for instance the
-fixed atlas `TauCeti.ComplexProjectiveSpace.instChartedSpacePointedLineIncidence`, by
+a boundaryless complex model `I` on `E` of complex dimension `2 n + 3`, whose inclusion is a `C^r`
+embedding, `r ≠ 0` (for instance the fixed atlas
+`TauCeti.ComplexProjectiveSpace.instChartedSpacePointedLineIncidence`, by
 `TauCeti.ComplexProjectiveSpace.isSmoothEmbedding_subtypeVal_pointedLineIncidence`), at the point
 of the line through `[v]` and `[w]` marked at its point on `H = ℙ(ker φ)`, the normal derivative of
 the evaluation carries the canonical orientation of the complex manifold to the ordered product of
 the canonical orientations of the three normal factors `T_h ℙⁿ⁺¹ ⧸ T_h H`, `T_p ℙⁿ⁺¹` and
 `T_q ℙⁿ⁺¹`, with no sign. -/
 theorem map_orientationAt_complexManifoldOrientation_pointedLineEvalNormalEquiv
-    [FiniteDimensional ℂ E] [ChartedSpace E (pointedLineIncidence n (Fin 3))]
-    [IsManifold 𝓘(ℂ, E) 1 (pointedLineIncidence n (Fin 3))] (hE : finrank ℂ E = 2 * n + 3)
-    (hs : IsSmoothEmbedding 𝓘(ℂ, E) ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+    [FiniteDimensional ℂ E] [I.Boundaryless] [IsManifold I 1 (pointedLineIncidence n (Fin 3))]
+    (hE : finrank ℂ E = 2 * n + 3)
+    (hs : IsSmoothEmbedding I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
       (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
       (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hr : r ≠ 0)
     (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0)
     {v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ} (hv₀ : v₀ ≠ 0)
     (h₀ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ v w) :
     Orientation.map _ ((pointedLineEvalNormalEquiv hE hs hr hvw hv hw hv₀ h₀).restrictScalars ℝ)
-        ((complexManifoldOrientation E (pointedLineIncidence n (Fin 3))).orientationAt
+        ((I.complexManifoldOrientation (pointedLineIncidence n (Fin 3))).orientationAt
           ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
             markedLinePoint_mem_pointedLineIncidence _⟩) =
       Orientation.reindex ℝ _
@@ -485,7 +486,7 @@ theorem map_orientationAt_complexManifoldOrientation_pointedLineEvalNormalEquiv
             finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
           finrank_real_eq_two_mul_finrank_complex
           (by rw [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
-  rw [orientationAt_complexManifoldOrientation_eq_complexOrientation]
+  rw [I.orientationAt_complexManifoldOrientation_eq_complexOrientation]
   exact (pointedLineEvalNormalEquiv hE hs hr hvw hv hw hv₀ h₀).map_complexOrientation_eq_prod_prod
 
 end TauCeti.ComplexProjectiveSpace
