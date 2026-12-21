@@ -57,8 +57,10 @@ orientations.
   evaluated Latour cells at the minima
   (`IsMorseSmaleMap.augmentation_morseBrownModel_comparison_eq_of_augmentationSign`), so it lifts
   the based map `g` between the Morse Brown models, and Brown's theorem identifies the direct map
-  of a commutative square of fibrations `p' ∘ k = g ∘ p` with the map `k_*` of total spaces, over
-  any commutative ring (in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`,
+  of a commutative square `p' ∘ k = g ∘ p` whose fibration comparisons are quasi-isomorphisms (for
+  instance over CW bases, `TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`) with
+  the map `k_*` of total spaces, over any commutative ring (in the namespace
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`,
   `homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_sign`).
   This is the integral form of the identification that the version for chains of fundamental
   classes (in the same namespace,
@@ -74,7 +76,8 @@ orientations.
   along the identity, which is the continuation map from `X₀` to `X₁`, does not depend in homology
   on the signed continuation chain system
   (`IsMorseSmalePair.homologyMap_dgMorseComplexDirectHom_eq_of_pairSign`), and it is the map of
-  total spaces for every commutative square of fibrations over `g`, by the theorem
+  total spaces for every commutative square over `g` whose fibration comparisons are
+  quasi-isomorphisms, by the theorem
   `homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_pairSign`
   in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`. Over `ℤ`, when every
   continuation space has dimension at most one, the levels of `X₀` are dense below and those of
@@ -109,13 +112,15 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   minima, over any ring.
 * In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`,
   `homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_sign`:
-  the direct map of a commutative square of fibrations is the map of total spaces, over any ring.
+  the direct map of a commutative square whose fibration comparisons are quasi-isomorphisms is the
+  map of total spaces, over any ring.
 * `IsMorseSmalePair.zeroEquiv_chain_eq_augmentationSign_mul_of_pairSign`: continuation chain
   systems along the identity signed by the signs of their ends are signed at the minima.
 * `IsMorseSmalePair.homologyMap_dgMorseComplexDirectHom_eq_of_pairSign`: two signed continuation
   chain systems along the identity give the same direct map in homology, over any ring.
 * In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`, the continuation map of a
-  signed continuation chain system is the map of total spaces, over any ring:
+  signed continuation chain system is the map of total spaces, for every commutative square whose
+  fibration comparisons are quasi-isomorphisms, over any ring:
   `homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_pairSign`
 * `IsMorseSmale.augment_chain_eq_sum_augment_mul_of_pairSign_self`: the degree-zero condition for
   a single pseudo-gradient, for every cell chain system.
@@ -696,12 +701,11 @@ theorem
         ((hX₁.morseBrownModel h₁ hf₁ hc₁ hdense₁ hθ K Γ₁ hε₁).fibrationHomologyIso p' n).hom =
       ((hX₀.morseBrownModel h₀ hf₀ hc₀ hdense₀ hθ₀ K Γ₀ hε₀).fibrationHomologyIso p n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom k)) n :=
-  homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_augment_eq
-    h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm₀ T K Γ₀ Γ₁ hε₀ hε₁
-    (fun _ hx ↦ (isMorseSmaleMap_id_iff.2 h).augment_chain_eq_sum_augment_mul_of_augmentationSign h₀
-      h₁ hf₀ T 𝔬₀ 𝔬₁ (fun _ hx y v ↦
-        zeroEquiv_chain_eq_augmentationSign_mul_of_pairSign h h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hT hx y v)
-      Γ₀ Γ₁ hΓ₀ hΓ₁ hx) k hsq n
+  have hφ := isMorseSmaleMap_id_iff.2 h
+  hφ.homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_sign
+    h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hdense₀ hdense₁ hθ₀ hθ hθφ g hg H Tm₀ K Γ₀ Γ₁ hε₀ hε₁
+    (fun _ hx y v ↦ zeroEquiv_chain_eq_augmentationSign_mul_of_pairSign h h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hT hx
+      y v) hΓ₀ hΓ₁ k hsq n
 
 end IsMorseSmalePair
 
