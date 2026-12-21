@@ -46,7 +46,9 @@ semicontinuous function of its centre `x`
 The balls about a point `z` have measures tending to `μ {z}` as the radius decreases to `0`,
 once one of them has finite measure (`TauCeti.tendsto_measure_ball_nhdsGT_zero`). Dually, the
 integrals of a function integrable on a ball over the concentric balls of smaller radius tend to
-its integral over the ball (`MeasureTheory.IntegrableOn.tendsto_integral_ball_nhdsLT`). For every
+its integral over the ball (`MeasureTheory.IntegrableOn.tendsto_integral_ball_nhdsLT`), and the
+integrals of an integrable function over the balls about a point tend to its integral as the
+radius tends to infinity (`MeasureTheory.Integrable.tendsto_setIntegral_ball_atTop`). For every
 measure and every `ℝ≥0∞`-valued function, the lower integrals over the concentric closed balls of
 smaller radius tend to the lower integral over the open ball
 (`MeasureTheory.tendsto_setLIntegral_closedBall_nhdsLT`), and so do the averages when the ball has
@@ -84,6 +86,8 @@ about a point tend to `0` with the radius
   `μ {z}`.
 * `MeasureTheory.IntegrableOn.tendsto_integral_ball_nhdsLT`: as `r → R⁻`, the integral over
   `ball x r` tends to the integral over `ball x R`.
+* `MeasureTheory.Integrable.tendsto_setIntegral_ball_atTop`: as `R → ∞`, the integral over
+  `ball x R` tends to the integral.
 * `MeasureTheory.tendsto_setLIntegral_closedBall_nhdsLT`: as `s → r⁻`, the lower integral over
   `closedBall x s` tends to the lower integral over `ball x r`.
 * `MeasureTheory.tendsto_setLAverage_closedBall_nhdsLT`: as `s → r⁻`, the average over
@@ -333,6 +337,26 @@ theorem tendsto_integral_ball_nhdsLT {f : X → F} {x : X} {R : ℝ}
       rw [indicator_of_notMem fun h ↦ hz (ball_subset_ball (le_of_lt hr) h)]
 
 end MeasureTheory.IntegrableOn
+
+namespace MeasureTheory.Integrable
+
+open Metric Filter Set
+open scoped Topology
+
+variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure X}
+
+/-- The integrals of an integrable function over the balls about `x` tend to its integral as the
+radius tends to infinity, since the balls exhaust the space. -/
+theorem tendsto_setIntegral_ball_atTop {f : X → F} (hf : Integrable f μ) (x : X) :
+    Tendsto (fun R ↦ ∫ z in ball x R, f z ∂μ) atTop (𝓝 (∫ z, f z ∂μ)) := by
+  have hU : ⋃ R : ℝ, ball x R = univ :=
+    eq_univ_of_forall fun y ↦ mem_iUnion.2 ⟨dist y x + 1, mem_ball.2 (lt_add_one _)⟩
+  have := tendsto_setIntegral_of_monotone (μ := μ) (fun R : ℝ ↦ measurableSet_ball (x := x))
+    (fun _ _ h ↦ ball_subset_ball h) hf.integrableOn
+  rwa [hU, setIntegral_univ] at this
+
+end MeasureTheory.Integrable
 
 namespace MeasureTheory
 

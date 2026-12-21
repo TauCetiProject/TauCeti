@@ -13,8 +13,10 @@ import TauCeti.Geometry.Symplectic.Floer.Compactness.MovingDomain
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.InterBall
 
 /-!
 # The energy identity of a level of a bubble tree
@@ -25,19 +27,21 @@ rescaled plane. A level of the bubble tree at `w₀` (`TauCeti.SmoothTwoForm.IsB
 composed centres `cₙ = sₙ + εₙ s'ₙ`, composed scales `κₙ = εₙ ε'ₙ`, a sphere `v`, bubbling points
 `Z` with masses `m'`, and keeps an energy `a` in its composed unit discs `B_{κₙ}(cₙ)`. The level
 records the masses of its bubbling points, but not that the mass `m` is all accounted for: energy
-could stay in the necks between the level and its parent, or in the necks inside the level between
-the sphere and its bubbles. This file proves that it does not, when the necks between the level and
-its parent carry little energy: the mass is the area of the sphere plus the masses of the bubbling
+could stay in the neck between the level and its parent. This file proves that it does not, when
+that neck carries little energy: the mass is the area of the sphere plus the masses of the bubbling
 points,
 
 `m = ∫ ω(∂ₛv, ∂ₜv) + ∑_{z ∈ Z} m' z`
 
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_integral_add_sum_of_isBubbleLevel`).
-The bubbling points of the level carry their masses in the form the theorem asks of a parent
-(`TauCeti.SmoothTwoForm.IsBubbleLevel.tendsto_setIntegral_ball` and
-`TauCeti.SmoothTwoForm.IsBubbleLevel.tendsto_setIntegral_ball_nhdsGT_zero`), so the identity
-applies again to a level at one of those points, when the neck between the two levels carries
-little energy.
+The energy in the necks inside the level, between the sphere and its bubbles, is not shown to
+vanish here: the masses `m' z` are concentrations on shrinking discs, so that energy is counted in
+them. The bubbling points of the level carry their masses in the form the theorem asks of a parent
+(the field `TauCeti.SmoothTwoForm.IsBubbleLevel.tendsto_setIntegral_ball`, with the area of `v` over
+small discs tending to `0` by `MeasureTheory.IntegrableOn.tendsto_setIntegral_ball_nhds_zero`
+applied to `TauCeti.SmoothTwoForm.IsBubbleLevel.integrable`). So the identity applies again to a
+level at one of those points, and shows that the neck between the two levels loses no energy when
+it carries little energy, `m' z < a' + δ` for the normalisation `a'` of that level.
 
 * **Convergence off the bubbling points** (in the namespace `TauCeti.SmoothTwoForm`,
   `IsBubbleLevel.tendstoUniformlyOn_sq_mul_floerEnergyDensity`). On compact sets off `Z`, the energy
@@ -48,7 +52,7 @@ little energy.
   in the namespace `TauCeti.SmoothTwoForm`.
 * **The energy of the composed discs** (`IsBubbleLevel.tendsto_setIntegral_ball_add_sum`). For
   `Z ⊆ B_R(0)`, the energies of `uₙ` over the composed discs `B_{κₙ R}(cₙ)` converge to the area of
-  `v` over `B_R(0)` plus the masses of the bubbling points: no energy is lost inside the level.
+  `v` over `B_R(0)` plus the masses of the bubbling points.
 * **No energy is created** (`IsBubbleLevel.integral_add_sum_le`). The composed discs eventually lie
   in the discs of radius `εₙ r` about `sₙ + εₙ w₀` which carry the mass `m`, so the area of `v` plus
   the masses is at most `m`. This needs no hypothesis on the necks.
@@ -78,8 +82,6 @@ In the namespace `TauCeti.SmoothTwoForm`:
   the parent.
 * `IsNondegenerate.exists_pos_forall_eq_integral_add_sum_of_isBubbleLevel`: the energy identity of a
   level, when the neck to its parent carries little energy.
-* `IsBubbleLevel.tendsto_setIntegral_ball_nhdsGT_zero`: the area of the sphere over small discs is
-  small, so the bubbling points of a level carry their masses in the form of a parent.
 
 ## References
 
@@ -191,8 +193,8 @@ theorem IsBubbleLevel.tendstoUniformlyOn_sq_mul_floerEnergyDensity
   set κ : ℕ → ℝ := fun n ↦ ε n * ε' n
   set B : ℕ → Set (ℝ × ℝ) := fun n ↦ ball (s n + ε n • w₀) (ε n * ρ)
   replace hu : ∀ᶠ n in atTop, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u n) (B n) := hu
-  have hκt : Tendsto κ atTop (𝓝 0) := by
-    simpa using hε₀.mul (tendsto_nhds_of_tendsto_nhdsWithin h.tendsto_scale)
+  have hκt : Tendsto κ atTop (𝓝 0) :=
+    tendsto_nhds_of_tendsto_nhdsWithin (h.tendsto_mul_scale hε hε₀)
   have hct : Tendsto c atTop (𝓝 z₀) := by
     simpa using h.tendsto_add_smul hε₀ hsw 0
   -- The rescaled maps `u'ₙ(w) = uₙ(cₙ + κₙ w)` on the domains `Ω' n`, the preimages of `B n` once
@@ -264,10 +266,11 @@ private theorem IsBubbleLevel.exists_pos_forall_tendsto_setIntegral_ball
   exact ⟨r, hr0, hrlim, hrR, fun z hz z' hz' hzz' ↦ ball_disjoint_ball (hrdisj z hz z' hz' hzz')⟩
 
 /-- **The energies of the composed discs of a level converge.** Under the hypotheses of
-`TauCeti.SmoothTwoForm.IsBubbleLevel.tendstoUniformlyOn_sq_mul_floerEnergyDensity`, for every `R`
-with `Z ⊆ B_R(0)` the energies of `uₙ` over the composed discs `B_{κₙ R}(cₙ)` converge to the area
-of `v` over `B_R(0)` plus the masses `m'` of the bubbling points: off the bubbling points the
-energy densities converge uniformly, and each bubbling point carries its mass. -/
+`TauCeti.SmoothTwoForm.IsBubbleLevel.tendstoUniformlyOn_sq_mul_floerEnergyDensity`, and if the
+discs `B_{εₙ ρ}(sₙ + εₙ w₀)` eventually lie in `V`, then for every `R` with `Z ⊆ B_R(0)` the
+energies of `uₙ` over the composed discs `B_{κₙ R}(cₙ)` converge to the area of `v` over `B_R(0)`
+plus the masses `m'` of the bubbling points: off the bubbling points the energy densities converge
+uniformly, and each bubbling point carries its mass. -/
 theorem IsBubbleLevel.tendsto_setIntegral_ball_add_sum
     (h : IsBubbleLevel ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e u s ε w₀ ε' s' Z v q m' a)
     (he : Continuous e) (he_inj : Injective e) {V : Set (ℝ × ℝ)} (hV : IsOpen V)
@@ -306,26 +309,22 @@ theorem IsBubbleLevel.tendsto_setIntegral_ball_add_sum
   -- A radius `r` at which every bubbling point carries its mass, with disjoint discs in `B_R(0)`.
   obtain ⟨r, hr0, hrlim, hrR, hrdisj⟩ := h.exists_pos_forall_tendsto_setIntegral_ball hZR
   -- Split `closedBall 0 R` into the discs `B_r(z)`, `z ∈ Z`, and the rest `K`, compact off `Z`.
-  set U : Set (ℝ × ℝ) := ⋃ z ∈ Z, ball z r with hU
-  set K : Set (ℝ × ℝ) := closedBall 0 R \ U with hK
-  have hUR : U ⊆ closedBall 0 R := iUnion₂_subset fun z hz ↦ (hrR z hz).trans ball_subset_closedBall
-  have hUm : MeasurableSet U := Z.measurableSet_biUnion fun z _ ↦ measurableSet_ball
-  have hKc : IsCompact K := (isCompact_closedBall _ _).diff (isOpen_biUnion fun z _ ↦ isOpen_ball)
-  have hKZ : K ⊆ (↑Z : Set (ℝ × ℝ))ᶜ := fun w hw hwZ ↦ hw.2 (mem_biUnion hwZ (mem_ball_self hr0))
+  set K : Set (ℝ × ℝ) := closedBall 0 R \ ⋃ z : Z, ball (z : ℝ × ℝ) r
+  have hKc : IsCompact K := (isCompact_closedBall _ _).diff (isOpen_iUnion fun _ ↦ isOpen_ball)
+  have hKZ : K ⊆ (↑Z : Set (ℝ × ℝ))ᶜ := fun w hw hwZ ↦
+    hw.2 (mem_iUnion.2 ⟨⟨w, hwZ⟩, mem_ball_self hr0⟩)
   have hsplit {g : ℝ × ℝ → ℝ} (hg : IntegrableOn g (closedBall 0 R)) :
       ∫ y in ball 0 R, g y = (∫ y in K, g y) + ∑ z ∈ Z, ∫ y in ball z r, g y := by
-    calc ∫ y in ball 0 R, g y = ∫ y in K ∪ U, g y := by
-          rw [hK, sdiff_union_of_subset hUR]
-          exact setIntegral_congr_set (volume.addHaar_closedBall_ae_eq_ball 0 R).symm
-      _ = (∫ y in K, g y) + ∫ y in U, g y :=
-        setIntegral_union disjoint_sdiff_left hUm (hg.mono_set sdiff_subset) (hg.mono_set hUR)
-      _ = (∫ y in K, g y) + ∑ z ∈ Z, ∫ y in ball z r, g y := by
-        rw [hU, integral_biUnion_finset Z (fun z _ ↦ measurableSet_ball) hrdisj
-          fun z hz ↦ hg.mono_set ((hrR z hz).trans ball_subset_closedBall)]
+    rw [setIntegral_congr_set (volume.addHaar_closedBall_ae_eq_ball 0 R).symm,
+      setIntegral_eq_setIntegral_sdiff_iUnion_add_sum (A := fun z : Z ↦ ball (z : ℝ × ℝ) r)
+        (fun _ ↦ measurableSet_ball)
+        (fun z z' hzz' ↦ hrdisj z.property z'.property (Subtype.coe_injective.ne hzz'))
+        (fun z ↦ (hrR z z.property).trans ball_subset_closedBall) hg]
+    exact congrArg _ (Finset.sum_coe_sort Z fun z ↦ ∫ y in ball z r, g y)
   -- Off the discs the densities converge uniformly; each disc carries its mass.
   have hKlim := (h.tendstoUniformlyOn_sq_mul_floerEnergyDensity he he_inj hV hXs hXt hz₀ hε hε₀
     hsw hρ hu hKc hKZ).tendsto_setIntegral_of_continuousOn (μ := volume) hKc
-      (isClosed_closedBall.sdiff (isOpen_biUnion fun z _ ↦ isOpen_ball)).measurableSet
+      (isClosed_closedBall.sdiff (isOpen_iUnion fun _ ↦ isOpen_ball)).measurableSet
       (hFc.mono fun n hn ↦ hn.mono sdiff_subset)
   have hZlim : Tendsto (fun n ↦ ∑ z ∈ Z, ∫ y in ball z r, F n y) atTop
       (𝓝 (∑ z ∈ Z, (m' z + ∫ y in ball z r, f y))) :=
@@ -402,17 +401,12 @@ private theorem setIntegral_annulus_le_sub_ball :
     (fun z hz ↦ hfl z (ball_subset_closedBall hz)) (hint.mono_set ball_subset_closedBall)
     (fun y hy ↦ ?_) measurableSet_ball fun y hy ↦ ⟨?_, ?_⟩
   · rw [mem_ball_iff_norm] at hy ⊢
-    calc ‖y - σ‖ ≤ ‖y - c‖ + ‖c - σ‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-      _ < 7 * (ε * r) := by linarith
-  · obtain ⟨-, h₂⟩ := hy
-    have := (map_sub equivRealProdCLM.symm y c ▸ norm_le_norm_equivRealProdCLM_symm (y - c))
-    rw [mem_ball_iff_norm]
-    calc ‖y - σ‖ ≤ ‖y - c‖ + ‖c - σ‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-      _ < 7 * (ε * r) := by linarith
-  · obtain ⟨h₁, -⟩ := hy
-    have := (map_sub equivRealProdCLM.symm y c ▸ norm_equivRealProdCLM_symm_le_two_mul (y - c))
-    rw [mem_ball_iff_norm, not_lt]
-    linarith
+    linarith [norm_sub_le_norm_sub_add_norm_sub y c σ]
+  · rw [mem_ball_iff_norm]
+    linarith [hy.2, norm_sub_le_norm_equivRealProdCLM_symm_sub y c,
+      norm_sub_le_norm_sub_add_norm_sub y c σ]
+  · rw [mem_ball_iff_norm, not_lt]
+    linarith [hy.1, norm_equivRealProdCLM_symm_sub_le_two_mul y c]
 
 omit [I.Boundaryless] [CompactSpace M] hκ hR in
 /-- The square of radius `ε r` about `σ` carries at most the energy of the square of radius `κ R`
@@ -433,18 +427,16 @@ private theorem setIntegral_ball_le_add_annulus :
   have hDG : D₁ ∪ D₂ ⊆ closedBall σ (7 * (ε * r)) := by
     intro y hy
     have h₁ : d y ≤ 3 * (ε * r) := hy.elim (fun h ↦ (h.trans_le hab).le) fun h ↦ h.2
-    have := (map_sub equivRealProdCLM.symm y c ▸ norm_le_norm_equivRealProdCLM_symm (y - c))
     rw [mem_closedBall_iff_norm]
-    calc ‖y - σ‖ ≤ ‖y - c‖ + ‖c - σ‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-      _ ≤ 7 * (ε * r) := by linarith
+    linarith [norm_sub_le_norm_equivRealProdCLM_symm_sub y c,
+      norm_sub_le_norm_sub_add_norm_sub y c σ]
   have hD₂ : MeasurableSet D₂ :=
     ((isClosed_le continuous_const hd).inter (isClosed_le hd continuous_const)).measurableSet
   have hdisj : Disjoint D₁ D₂ := disjoint_left.2 fun y h₁ h₂ ↦ (h₁.trans_le h₂.1).false
   have hint' := hint.mono_set hDG
   have hBG : ball c (κ * R) ⊆ closedBall σ (7 * (ε * r)) := fun y hy ↦ by
     rw [mem_closedBall_iff_norm]
-    calc ‖y - σ‖ ≤ ‖y - c‖ + ‖c - σ‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-      _ ≤ 7 * (ε * r) := by linarith [mem_ball_iff_norm.1 hy]
+    linarith [mem_ball_iff_norm.1 hy, norm_sub_le_norm_sub_add_norm_sub y c σ]
   have hmono {S T : Set (ℝ × ℝ)} (hST : S ⊆ T) (hT : T ⊆ closedBall σ (7 * (ε * r))) :
       ∫ y in S, ω.floerEnergyDensity Ks Kt u y ≤ ∫ y in T, ω.floerEnergyDensity Ks Kt u y :=
     hω.setIntegral_floerEnergyDensity_mono_set hST (hint.mono_set hT) (J := fun z ↦ J z (u z))
@@ -452,14 +444,11 @@ private theorem setIntegral_ball_le_add_annulus :
   calc ∫ y in ball σ (ε * r), ω.floerEnergyDensity Ks Kt u y
       ≤ ∫ y in D₁ ∪ D₂, ω.floerEnergyDensity Ks Kt u y := by
         refine hmono (fun y hy ↦ ?_) hDG
-        have := (map_sub equivRealProdCLM.symm y c ▸ norm_equivRealProdCLM_symm_le_two_mul (y - c))
-        have h₁ : ‖y - c‖ < ε * r + ε * r / 8 := by
-          calc ‖y - c‖ ≤ ‖y - σ‖ + ‖σ - c‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-            _ < ε * r + ε * r / 8 := by
-              rw [norm_sub_rev σ c]; linarith [mem_ball_iff_norm.1 hy]
         by_cases hy₁ : d y < κ * R
         · exact Or.inl hy₁
-        · exact Or.inr ⟨not_lt.1 hy₁, by linarith⟩
+        · refine Or.inr ⟨not_lt.1 hy₁, ?_⟩
+          linarith [mem_ball_iff_norm.1 hy, norm_equivRealProdCLM_symm_sub_le_two_mul y c,
+            norm_sub_le_norm_sub_add_norm_sub y σ c, norm_sub_rev σ c]
     _ = (∫ y in D₁, ω.floerEnergyDensity Ks Kt u y) + ∫ y in D₂, ω.floerEnergyDensity Ks Kt u y :=
         setIntegral_union hdisj hD₂ (hint'.mono_set subset_union_left)
           (hint'.mono_set subset_union_right)
@@ -467,8 +456,7 @@ private theorem setIntegral_ball_le_add_annulus :
           ∫ y in D₂, ω.floerEnergyDensity Ks Kt u y := by
         refine add_le_add_left (hmono (fun y hy ↦ ?_) hBG) _
         rw [mem_ball_iff_norm]
-        exact (map_sub equivRealProdCLM.symm y c ▸
-          norm_le_norm_equivRealProdCLM_symm (y - c)).trans_lt (show d y < κ * R from hy)
+        exact (norm_sub_le_norm_equivRealProdCLM_symm_sub y c).trans_lt hy
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- The inner collar `κ R / 2 ≤ |w - c| ≤ 3 κ R / 2` carries at most the energy of the square of
@@ -483,17 +471,14 @@ private theorem setIntegral_inner_collar_le_sub :
   have hκR : 0 < κ * R := mul_pos hκ (by linarith)
   have hT : ball c (2 * (κ * R)) ⊆ closedBall σ (7 * (ε * r)) := fun y hy ↦ by
     rw [mem_closedBall_iff_norm]
-    calc ‖y - σ‖ ≤ ‖y - c‖ + ‖c - σ‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-      _ ≤ 7 * (ε * r) := by linarith [mem_ball_iff_norm.1 hy]
+    linarith [mem_ball_iff_norm.1 hy, norm_sub_le_norm_sub_add_norm_sub y c σ]
   refine hω.setIntegral_floerEnergyDensity_le_sub (fun z hz ↦ hJ z (hT hz))
     (fun z hz ↦ hfl z (hT hz)) (hint.mono_set hT) (ball_subset_ball (by linarith))
     measurableSet_ball fun y hy ↦ ⟨?_, ?_⟩
-  · have := (map_sub equivRealProdCLM.symm y c ▸ norm_le_norm_equivRealProdCLM_symm (y - c))
-    rw [mem_ball_iff_norm]
-    linarith [hy.2]
-  · have := (map_sub equivRealProdCLM.symm y c ▸ norm_equivRealProdCLM_symm_le_two_mul (y - c))
-    rw [mem_ball_iff_norm, not_lt]
-    linarith [hy.1]
+  · rw [mem_ball_iff_norm]
+    linarith [hy.2, norm_sub_le_norm_equivRealProdCLM_symm_sub y c]
+  · rw [mem_ball_iff_norm, not_lt]
+    linarith [hy.1, norm_equivRealProdCLM_symm_sub_le_two_mul y c]
 
 omit [I.Boundaryless] [CompactSpace M] hκ hR hab in
 /-- The outer collar `3 ε r / 2 ≤ |w - c| ≤ 9 ε r / 2` carries at most the energy of the square of
@@ -511,15 +496,12 @@ private theorem setIntegral_outer_collar_le_sub :
   refine hω.setIntegral_floerEnergyDensity_le_sub (fun z hz ↦ hJ z (hT hz))
     (fun z hz ↦ hfl z (hT hz)) (hint.mono_set hT) (ball_subset_ball (by linarith))
     measurableSet_ball fun y hy ↦ ⟨?_, ?_⟩
-  · have := (map_sub equivRealProdCLM.symm y c ▸ norm_le_norm_equivRealProdCLM_symm (y - c))
-    rw [mem_ball_iff_norm]
-    calc ‖y - σ‖ ≤ ‖y - c‖ + ‖c - σ‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-      _ < 5 * (ε * r) := by linarith [hy.2]
-  · have := (map_sub equivRealProdCLM.symm y c ▸ norm_equivRealProdCLM_symm_le_two_mul (y - c))
-    have h₁ : ‖y - c‖ ≤ ‖y - σ‖ + ‖σ - c‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-    rw [norm_sub_rev σ c] at h₁
-    rw [mem_ball_iff_norm, not_lt]
-    linarith [hy.1]
+  · rw [mem_ball_iff_norm]
+    linarith [hy.2, norm_sub_le_norm_equivRealProdCLM_symm_sub y c,
+      norm_sub_le_norm_sub_add_norm_sub y c σ]
+  · rw [mem_ball_iff_norm, not_lt]
+    linarith [hy.1, norm_equivRealProdCLM_symm_sub_le_two_mul y c,
+      norm_sub_le_norm_sub_add_norm_sub y σ c, norm_sub_rev σ c]
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The square about `σ` through the neck.** If the neck `κ R ≤ |w - c| ≤ 3 ε r` carries at most
@@ -580,45 +562,6 @@ section Identity
 
 variable {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- The area of the sphere of a level over the square `B_R(0)` tends to its area as `R → ∞`. -/
-private theorem IsBubbleLevel.tendsto_setIntegral_ball_atTop
-    (h : IsBubbleLevel ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e u s ε w₀ ε' s' Z v q m' a) :
-    Tendsto (fun R ↦ ∫ y in ball (0 : ℝ × ℝ) R,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y) atTop
-      (𝓝 (∫ y, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y)) := by
-  have hU : ⋃ R : ℝ, ball (0 : ℝ × ℝ) R = univ :=
-    eq_univ_of_forall fun y ↦ mem_iUnion.2 ⟨‖y‖ + 1, mem_ball_zero_iff.2 (by linarith)⟩
-  have := tendsto_setIntegral_of_monotone (μ := volume)
-    (fun R : ℝ ↦ measurableSet_ball (x := (0 : ℝ × ℝ)) (ε := R))
-    (fun R R' hRR' ↦ ball_subset_ball hRR') h.integrable.integrableOn
-  rwa [hU, setIntegral_univ] at this
-
-omit [I.Boundaryless] [CompactSpace M] in
-/-- **The masses of a level, in the form of a concentration.** The area of the sphere of a level
-over the discs `B_r(z)` tends to `0` as `r → 0⁺`. With the field
-`TauCeti.SmoothTwoForm.IsBubbleLevel.tendsto_setIntegral_ball` this says that the rescalings at the
-composed centres and scales of a level concentrate the mass `m' z` at each of its bubbling points
-`z`, in the form in which
-`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_integral_add_sum_of_isBubbleLevel`
-takes the mass of the parent of a level, with `g r = ∫_{B_r(z)} ω(∂ₛv, ∂ₜv)`. -/
-theorem IsBubbleLevel.tendsto_setIntegral_ball_nhdsGT_zero
-    (h : IsBubbleLevel ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e u s ε w₀ ε' s' Z v q m' a)
-    (z : ℝ × ℝ) :
-    Tendsto (fun r ↦ ∫ y in ball z r, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y)
-      (𝓝[>] 0) (𝓝 0) := by
-  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  refine h.integrable.tendsto_setIntegral_nhds_zero ?_
-  have hlim : Tendsto (fun r : ℝ ↦ ENNReal.ofReal (r ^ 2) * volume (ball (0 : ℝ × ℝ) 1))
-      (𝓝[>] 0) (𝓝 0) := by
-    have h₀ : Tendsto (fun r : ℝ ↦ ENNReal.ofReal (r ^ 2)) (𝓝[>] 0) (𝓝 0) := by
-      simpa using (ENNReal.tendsto_ofReal ((continuous_pow 2).tendsto (0 : ℝ))).mono_left
-        nhdsWithin_le_nhds
-    simpa using ENNReal.Tendsto.mul_const h₀ (Or.inr measure_ball_lt_top.ne)
-  refine hlim.congr' (eventually_nhdsWithin_of_forall fun r (hr : 0 < r) ↦ ?_)
-  simp [Measure.addHaar_ball_of_pos volume z hr]
-
-
 /-- **No energy is created in a level of a bubble tree.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.IsBubbleLevel.tendsto_setIntegral_ball_add_sum`, let the maps `uₙ` solve the
 Floer equation on the discs `B_{εₙ ρ}(sₙ + εₙ w₀)` for structures `J(z, x)` tamed by `ω` on `V`,
@@ -646,7 +589,7 @@ theorem IsBubbleLevel.integral_add_sum_le (hω : ω.IsNondegenerate)
     (hg : Tendsto g (𝓝[>] 0) (𝓝 0)) :
     (∫ y, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y) + ∑ z ∈ Z, m' z ≤ m := by
   obtain ⟨R₀, hR₀⟩ := Z.finite_toSet.isBounded.subset_ball 0
-  refine le_of_tendsto (h.tendsto_setIntegral_ball_atTop.add_const _)
+  refine le_of_tendsto ((h.integrable.tendsto_setIntegral_ball_atTop 0).add_const _)
     ((eventually_ge_atTop R₀).mono fun R hR ↦ ge_of_tendsto (by simpa using hg.const_add m) ?_)
   -- For small `r`, the composed discs `B_{κₙ R}(cₙ)` eventually lie in the discs of the parent.
   filter_upwards [hm, Ioo_mem_nhdsGT hρ] with r hr hr'
@@ -788,7 +731,8 @@ private theorem le_add_add_mul_of_forall_eventually_le {E : ℕ → Set (ℝ × 
     ((hscale 2⁻¹ (by norm_num)).eventually hG)).and ((hscale 5 (by norm_num)).eventually hG)).and
     ((hscale 7 (by norm_num)).eventually hG)).and
     (Ioo_mem_nhdsGT (by positivity : 0 < ρ / 7))).and hsq).and self_mem_nhdsWithin).exists
-  simp only [id, dist_zero_right, Real.norm_eq_abs] at hR1 hR2 hR4 hr1 hr2 hr5 hr7
+  -- Normalise the bounds `dist _ A < η` and `g _ ∈ ball 0 η` to `|_| < η`.
+  simp only [id, Real.dist_eq, sub_zero] at hR1 hR2 hR4 hr1 hr2 hr5 hr7
   have hr0' : (0 : ℝ) < r := hr0
   -- The limits of the terms of the chain, with the radii in the form used there.
   have h2 : Tendsto (fun n ↦ E n (ball (s n + ε n • w₀) (ε n * r / 2))) atTop
@@ -894,7 +838,7 @@ theorem IsNondegenerate.exists_pos_forall_eq_integral_add_sum_of_isBubbleLevel
       (fun R hR ↦ h.tendsto_setIntegral_ball_add_sum he_cont he_inj hV
         (fun α ↦ (hXs α).continuousOn) (fun α ↦ (hXt α).continuousOn) hz₀ hε hε₀ hsw hρ hBV hu₁
         (hR₀.trans (ball_subset_ball hR)))
-      h.tendsto_setIntegral_ball_atTop hm hg hε₀
+      (h.integrable.tendsto_setIntegral_ball_atTop 0) hm hg hε₀
       (tendsto_nhds_of_tendsto_nhdsWithin h.tendsto_scale) hρ hδ
       (fun r R hr hrρ hR h7 hb habR ↦ h.eventually_setIntegral_ball_le_add_mul hω hDV hJt hC hε hr
         hrρ hR hBD hu hfl hcont h7 hb habR) hη hηδ
