@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm.Sy
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Torus
 public import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
 
 /-!
@@ -59,41 +58,28 @@ types near `p` are read off (Guillemin–Sternberg, Marle).
   (`TauCeti.BalancedProduct.congrRight`) gives a `G`-equivariant chart from a neighbourhood of the
   orbit of `p` onto an open subset of `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on `ℂⁿ` through the
   characters `χⱼ`, in which `μ(x) = ν + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)` and the stabilizer of `x` is
-  read off the nonzero coordinates `zⱼ`
-  (`exists_openPartialHomeomorph_weightRotation_of_isMulCommutative`). This is the model of
+  read off the nonzero coordinates `zⱼ`. This is the model of
   `TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Torus`, so its convexity charts and local
   cones transport to `M`.
-* **Local convexity.** The point `p` lies in a convexity chart of `μ`
-  (`exists_isConvexChart_of_isMulCommutative`), and `μ` maps the neighbourhoods of `p` onto the
-  neighbourhoods of `μ(p)` within the local cone `{η | (η - μ(p))|_𝔨 ∈ cone{-βⱼ}}` of Hilgert,
-  Neeb and Plank (`map_nhds_eq_nhdsWithin_of_isMulCommutative`).
-* **Global convexity.** Taking for `K` the closed-subgroup structure of the stabilizer and for `𝔪`
-  any complement of its Lie algebra, every point of `M` lies in a convexity chart of `μ`
-  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_isConvexChart_of_properSMul`). By the
-  local-to-global principle (`IsProperMap.convex_range_of_codRestrict_of_isConvexChart`), a moment
-  map of a proper action of a commutative Lie group that is proper into a convex open set has
-  convex image and connected fibres on a connected `M`. Neither `G` nor `M` need be compact.
+* **Local convexity.** For the same characters and weights, the point `p` lies in a convexity
+  chart of `μ`, and `μ` maps the neighbourhoods of `p` onto the neighbourhoods of `μ(p)` within the
+  local cone `{η | (η - μ(p))|_𝔨 ∈ cone{-βⱼ}}` of Hilgert, Neeb and Plank
+  (`exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative`).
+
+The global convexity of moment maps of proper torus actions, read off these convexity charts, is in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity.Proper`.
 
 ## Main results
 
-The declarations of the first two groups are in the namespace `TauCeti.CotangentBundle`.
+The following declarations are in the namespace `TauCeti.CotangentBundle`.
 
 * `exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative`: the local
   normal form of a proper Hamiltonian action of a commutative Lie group with the symplectic slice.
 * `exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentMap`: its fibre map and
   slice stabilizers in weight coordinates.
-* `exists_openPartialHomeomorph_weightRotation_of_isMulCommutative`: the chart onto the model
-  `G ×_K (𝔪* × ℂⁿ)` in weight coordinates, with the moment map and the stabilizers in it.
-* `exists_isConvexChart_of_isMulCommutative`, `map_nhds_eq_nhdsWithin_of_isMulCommutative`: a
-  convexity chart and the local cone of `μ` at `p`.
-
-In the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`:
-
-* `exists_isConvexChart_of_properSMul`: every point lies in a convexity chart of a moment map of a
-  proper action of a commutative Lie group.
-* `convex_range_toContinuousLinearMap_of_codRestrict_of_properSMul`,
-  `isPreconnected_preimage_singleton_toContinuousLinearMap_of_codRestrict_of_properSMul`: such a
-  moment map, proper into a convex open set, has convex image and connected fibres.
+* `exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative`: the chart onto the
+  model `G ×_K (𝔪* × ℂⁿ)` in weight coordinates, with the moment map and the stabilizers in it, a
+  convexity chart of `μ` at `p` and the local cone of `μ` at `p`.
 
 ## References
 
@@ -286,23 +272,9 @@ open Filter Set
 open scoped Topology
 
 include hσ hσG hμ in
-/-- **The local model of a proper Hamiltonian torus action in weight coordinates.** Let a
-commutative Lie group `G`, such as a torus, act smoothly and properly on a finite-dimensional
-Hausdorff manifold `M`, preserving a closed nondegenerate two-form `σ` with equivariant moment map
-`μ`, and let `p ∈ M` have stabilizer `K = G_p`, as in
-`exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative`. Then there are
-continuous characters `χⱼ : K → S¹` with real weights `βⱼ`, `χⱼ (exp ξ) = e^{i βⱼ(ξ)}`, and a
-`G`-equivariant homeomorphism `Φ` from a `G`-invariant open neighbourhood of `p` onto an open subset
-of the local model `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on `ℂⁿ` by `zⱼ ↦ χⱼ(k) zⱼ`
-(`TauCeti.characterRotationAction`) and `Φ p = [1, 0, 0]`, such that a point `x` with
-`Φ x = [g, a, z]` has moment value and stabilizer
-
-`μ(x) = μ(p) + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`,  `G_x = {k ∈ K | χⱼ(k) = 1 whenever zⱼ ≠ 0}`,
-
-for the slice projections `P : 𝔤 → 𝔪` and `R : 𝔤 → 𝔨`. The chart `Φ` is the symplectomorphism of
-`exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative` followed by the
-linear symplectic weight coordinates on the slice. -/
-theorem exists_openPartialHomeomorph_weightRotation_of_isMulCommutative (hσc : σ.IsClosed) :
+/-- The chart of `exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative` onto
+the local model in weight coordinates, before its convexity chart and local cone are read off. -/
+private theorem exists_openPartialHomeomorph_characterRotationAction_aux (hσc : σ.IsClosed) :
     haveI : T2Space G := I.t2Space_of_lieGroup ∞
     have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule = ⊤ :=
       (LieSubalgebra.toSubmodule_eq_top _).2 (lieAnnihilator_eq_top ℝ _ (μ p))
@@ -351,65 +323,108 @@ theorem exists_openPartialHomeomorph_weightRotation_of_isMulCommutative (hσc : 
     exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentMap (𝔪 := 𝔪) (F := F)
       hσ hσG
   let := characterRotationAction χ
-  -- The weight coordinates `(a, v) ↦ (a, L v)` intertwine the actions of `K` on the fibres.
+  -- The weight coordinates `e (a, v) = (a, L v)` intertwine the actions of `K` on the fibres.
   set e := (Homeomorph.refl (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))).prodCongr
-    L.toHomeomorph
-  have he (k : stabilizer G p) (y : SymplecticSliceFiber 𝔪 hσ) : e (k • y) = k • e y :=
-    Prod.ext rfl ((hLχ k y.2).trans (characterRotationAction_smul_def χ k (L y.2)).symm)
-  set Ψ := BalancedProduct.congrRight (E := (stabilizer G p).RightTranslation) e he
+    L.toHomeomorph with he_def
+  have he_apply (y : SymplecticSliceFiber 𝔪 hσ) : e y = (y.1, L y.2) := by
+    rw [he_def, Homeomorph.coe_prodCongr, Prod.map_apply, Homeomorph.refl_apply,
+      ContinuousLinearEquiv.coe_toHomeomorph, id_eq]
+  have he (k : stabilizer G p) (y : SymplecticSliceFiber 𝔪 hσ) : e (k • y) = k • e y := by
+    rw [he_apply, he_apply, Prod.smul_fst, Prod.smul_snd, Prod.smul_mk, hLχ,
+      characterRotationAction_smul_def]
+  set Ψ := BalancedProduct.congrRight (E := (stabilizer G p).RightTranslation) e he with hΨ
+  have hΨΦ (x : M) : Φ.toOpenPartialHomeomorph.transHomeomorph Ψ x = Ψ (Φ x) := by
+    rw [OpenPartialHomeomorph.transHomeomorph_apply, comp_apply,
+      PartialDiffeomorph.toFun'_toOpenPartialHomeomorph]
   refine ⟨n, χ, β, hβ, Φ.toOpenPartialHomeomorph.transHomeomorph Ψ, hp, ?_,
     fun g x hx ↦ ⟨(hΦG g x hx).1, ?_⟩, fun x hx g a z hxz ↦ ?_⟩
-  · simp only [Ψ, e, OpenPartialHomeomorph.transHomeomorph_apply, comp_apply,
-      PartialDiffeomorph.toFun'_toOpenPartialHomeomorph, hΦp, BalancedProduct.congrRight_mk]
-    exact congrArg _ (Prod.ext rfl (map_zero L))
-  · simp only [OpenPartialHomeomorph.transHomeomorph_apply,
-      PartialDiffeomorph.toFun'_toOpenPartialHomeomorph,
-      comp_apply, (hΦG g x hx).2, Ψ, BalancedProduct.coe_congrRight,
+  · rw [hΨΦ, hΦp, hΨ, BalancedProduct.congrRight_mk, he_apply, Prod.fst_zero, Prod.snd_zero,
+      map_zero, Prod.mk_zero_zero]
+  · rw [hΨΦ, hΨΦ, (hΦG g x hx).2, hΨ, BalancedProduct.coe_congrRight,
       BalancedProduct.mapRight_smul_rightTranslation]
   -- Back on the slice, `Φ x = [g, a, L⁻¹ z]`.
   have hΦx : Φ x = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation g)
       (a, L.symm z) := by
-    have h := congrArg Ψ.symm hxz
-    simpa [Ψ, e] using h
+    rw [← Ψ.symm_apply_apply (Φ x), ← hΨΦ, hxz, hΨ, BalancedProduct.congrRight_symm_mk,
+      (e.symm_apply_eq (x := (a, L.symm z))).2 (by simp only [he_apply, L.apply_symm_apply])]
   obtain ⟨hμx, hstabx⟩ := hΦμ x hx g _ hΦx
   refine ⟨by rw [hμx, hf, L.apply_symm_apply], fun h ↦ ?_⟩
   rw [hstabx, Subgroup.mem_map]
   refine exists_congr fun k ↦ ?_
   rw [and_comm, hstab, L.apply_symm_apply, Subgroup.coe_subtype]
 
-omit [ProperSMul G M] [IM.Boundaryless] [T2Space M] in
-/-- For a commutative group the coadjoint stabilizer of `μ(p)` is all of `𝔤`, so a complement `𝔪`
-of `𝔤_p` gives the splitting `𝔤 = (𝔤_p ⊕ 𝔪) ⊕ 0` taken by the general normal form. -/
-private theorem sup_eq_lieAnnihilator_and_isCompl_bot :
-    ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔ 𝔪.toSubmodule =
-        (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule ∧
-      IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule
-        (⊥ : Subrepresentation ((Lie.adjointRepresentation ℝ I G).comp
-          (stabilizer G p).subtype)).toSubmodule := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule = ⊤ :=
-    (LieSubalgebra.toSubmodule_eq_top _).2 (lieAnnihilator_eq_top ℝ _ (μ p))
-  exact ⟨h𝔪.sup_eq_top.trans h𝔤.symm, h𝔤 ▸ isCompl_top_bot⟩
-
 include hι hrange hσ hσG hμ in
-/-- Convexity charts and local cones of a proper torus moment map at `p`, read off the local model
-in weight coordinates. -/
-private theorem exists_isConvexChart_and_map_nhds_eq_of_isMulCommutative (hσc : σ.IsClosed) :
-    (∃ U, p ∈ U ∧
-      IsConvexChart (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) U) ∧
+/-- **The local model of a proper Hamiltonian torus action in weight coordinates.** Let a
+commutative Lie group `G`, such as a torus, act smoothly and properly on a finite-dimensional
+Hausdorff manifold `M` without boundary, preserving a closed nondegenerate two-form `σ` with
+equivariant moment map `μ`, and let `p ∈ M` have stabilizer `K = G_p`, with a smooth structure and
+inclusion `ι : 𝔨 → 𝔤` of Lie algebras as in
+`exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative`. Then there are
+continuous characters `χⱼ : K → S¹` with real weights `βⱼ ∈ 𝔨*`, `χⱼ (exp ξ) = e^{i βⱼ(ξ)}`, and a
+`G`-equivariant homeomorphism `Φ` from a `G`-invariant open neighbourhood of `p` onto an open subset
+of the local model `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on `ℂⁿ` by `zⱼ ↦ χⱼ(k) zⱼ`
+(`TauCeti.characterRotationAction`) and `Φ p = [1, 0, 0]`, such that:
+
+* a point `x` with `Φ x = [g, a, z]` has moment value and stabilizer
+
+  `μ(x) = μ(p) + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`,  `G_x = {k ∈ K | χⱼ(k) = 1 whenever zⱼ ≠ 0}`,
+
+  for the slice projections `P : 𝔤 → 𝔪` and `R : 𝔤 → 𝔨`;
+* `p` lies in a convexity chart of `μ`, read in the continuous dual `𝔤*`;
+* `μ`, read in `𝔤*`, maps the neighbourhood filter of `p` onto the neighbourhood filter of `μ(p)`
+  within the local cone `{η ∈ 𝔤* | (η - μ(p)) ∘ ι ∈ cone{-βⱼ}}` of Hilgert, Neeb and Plank, for
+  the same weights `βⱼ`: the image of the weight model `μ_β` is the cone spanned by the `-βⱼ`
+  (`TauCeti.range_weightMomentMap`).
+
+The chart `Φ` is the symplectomorphism of
+`exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative` followed by the
+linear symplectic weight coordinates on the slice. Neither `G` nor `M` need be compact. -/
+theorem exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative
+    (hσc : σ.IsClosed) :
     haveI : T2Space G := I.t2Space_of_lieGroup ∞
+    have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule = ⊤ :=
+      (LieSubalgebra.toSubmodule_eq_top _).2 (lieAnnihilator_eq_top ℝ _ (μ p))
+    have h𝔪' : ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔
+        𝔪.toSubmodule = (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule :=
+      h𝔪.sup_eq_top.trans h𝔤.symm
+    have h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule
+        (⊥ : Subrepresentation ((Lie.adjointRepresentation ℝ I G).comp
+          (stabilizer G p).subtype)).toSubmodule :=
+      h𝔤 ▸ isCompl_top_bot
+    letI := Lie.strongDualCoadjointAction 𝔪
     ∃ (n : ℕ) (χ : Fin n → stabilizer G p →ₜ* Circle) (β : Fin n → StrongDual ℝ F),
       (∀ j (ξ : GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G p)),
         χ j (mulInvariantExp (I := 𝓘(ℝ, F)) ξ) = Circle.exp (β j ξ)) ∧
-      map (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) (𝓝 p) =
-        𝓝[{η | (η - (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E)).comp
-            ((stabilizer G p).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I) ∈ range (weightMomentMap β)}]
-          (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E) := by
+      letI := characterRotationAction χ
+      ∃ Φ : OpenPartialHomeomorph M (BalancedProduct (stabilizer G p)
+          (stabilizer G p).RightTranslation (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+            (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))),
+        p ∈ Φ.source ∧
+        Φ p = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation 1) 0 ∧
+        (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
+        (∀ x ∈ Φ.source, ∀ (g : G) (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))
+          (z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)),
+          Φ x = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation g)
+            (a, z) →
+            μ x = (((LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ) +
+                a.comp (sliceComplementProjection h𝔪.disjoint h𝔪' h𝔮) +
+                weightMomentMap (fun j ↦ (β j).comp
+                  (sliceIsotropyProjection h𝔪.disjoint h𝔪' h𝔮 hι hrange)) z :
+                E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) ∧
+            ∀ h : G, h ∈ stabilizer G x ↔
+              ∃ k : stabilizer G p, (k : G) = h ∧ ∀ j, (z.1 j ≠ 0 ∨ z.2 j ≠ 0) → χ j k = 1) ∧
+        (∃ U, p ∈ U ∧
+          IsConvexChart (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) U) ∧
+        map (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) (𝓝 p) =
+          𝓝[{η | (η - (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E)).comp
+              ((stabilizer G p).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I) ∈ range (weightMomentMap β)}]
+            (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E) := by
+  intro h𝔤 h𝔪' h𝔮
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  obtain ⟨n, χ, β, hβ, Φ, hp, hΦp, -, hΦ⟩ :=
-    exists_openPartialHomeomorph_weightRotation_of_isMulCommutative h𝔪 hι hrange hσ hσG hμ hσc
-  -- The splitting `𝔤 = 𝔤_p ⊕ 𝔪`, with `𝔮 = 0`, and its projections `P : 𝔤 → 𝔪` and `R : 𝔤 → 𝔨`.
-  obtain ⟨h𝔪', h𝔮⟩ := sup_eq_lieAnnihilator_and_isCompl_bot (I := I) h𝔪
+  obtain ⟨n, χ, β, hβ, Φ, hp, hΦp, hΦG, hΦ⟩ :=
+    exists_openPartialHomeomorph_characterRotationAction_aux h𝔪 hι hrange hσ hσG hμ hσc
+  refine ⟨n, χ, β, hβ, Φ, hp, hΦp, hΦG, hΦ, ?_⟩
+  -- The projections `P : 𝔤 → 𝔪` and `R : 𝔤 → 𝔨` of the splitting `𝔤 = 𝔤_p ⊕ 𝔪`, with `𝔮 = 0`.
   set P := sliceComplementProjection h𝔪.disjoint h𝔪' h𝔮
   set R := sliceIsotropyProjection h𝔪.disjoint h𝔪' h𝔮 hι hrange
   -- The model `G ×_K (𝔪* × ℂⁿ)`, with `K` acting trivially on `𝔪*` and through `χ` on `ℂⁿ`.
@@ -437,8 +452,7 @@ private theorem exists_isConvexChart_and_map_nhds_eq_of_isMulCommutative (hσc :
       R (modelSubmoduleEquiv 𝔪.toSubmodule m : GroupLieAlgebra I G) = 0 :=
     sliceIsotropyProjection_apply_eq_zero _ _ _ _ _
       (Submodule.mem_sup_left (modelSubmoduleEquiv 𝔪.toSubmodule m).property)
-  refine ⟨exists_isConvexChart_of_balancedProductInducedMomentMap_eq hχ hβ hj hRj hΦμ hp hΦp,
-    n, χ, β, hβ, ?_⟩
+  refine ⟨exists_isConvexChart_of_balancedProductInducedMomentMap_eq hχ hβ hj hRj hΦμ hp hΦp, ?_⟩
   -- `P` vanishes exactly on `𝔤_p`, since `𝔮 = 0`.
   have hker (ξ : E) (hξ : P ξ = 0) :
       ∃ κ, (stabilizer G p).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ = ξ := by
@@ -452,136 +466,6 @@ private theorem exists_isConvexChart_and_map_nhds_eq_of_isMulCommutative (hσc :
     (sliceComplementProjection_groupLieAlgebraMap _ _ _ hrange)
     (sliceIsotropyProjection_groupLieAlgebraMap _ _ _ hι hrange) β
 
-include hι hrange hσ hσG hμ in
-/-- **Convexity charts of a proper torus moment map.** Let a commutative Lie group `G`, such as a
-torus, act smoothly and properly on a finite-dimensional Hausdorff manifold `M` without boundary,
-preserving a closed nondegenerate two-form `σ` with equivariant moment map `μ`, and let `p ∈ M`
-have stabilizer `K = G_p`, with a smooth structure as in
-`exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative`. Then `p` lies in
-a convexity chart of `μ`, read in the continuous dual `𝔤*`. Neither `G` nor `M` need be compact. -/
-theorem exists_isConvexChart_of_isMulCommutative (hσc : σ.IsClosed) :
-    ∃ U, p ∈ U ∧
-      IsConvexChart (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) U :=
-  (exists_isConvexChart_and_map_nhds_eq_of_isMulCommutative h𝔪 hι hrange hσ hσG hμ hσc).1
-
-include hι hrange hσ hσG hμ in
-/-- **The local cone of a proper torus moment map.** Let a commutative Lie group `G`, such as a
-torus, act smoothly and properly on a finite-dimensional Hausdorff manifold `M` without boundary,
-preserving a closed nondegenerate two-form `σ` with equivariant moment map `μ`, and let `p ∈ M`
-have stabilizer `K = G_p`, with a smooth structure as in
-`exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative` and inclusion
-`ι : 𝔨 → 𝔤` of Lie algebras. Then there are continuous characters `χⱼ : K → S¹` with real weights
-`βⱼ ∈ 𝔨*`, `χⱼ (exp ξ) = e^{i βⱼ(ξ)}`, such that `μ`, read in `𝔤*`, maps the neighbourhood filter
-of `p` onto the neighbourhood filter of `μ(p)` within the local cone
-
-`{η ∈ 𝔤* | (η - μ(p)) ∘ ι ∈ cone{-βⱼ}}`
-
-of Hilgert, Neeb and Plank: the image of the weight model `μ_β` is the cone spanned by the `-βⱼ`
-(`TauCeti.range_weightMomentMap`). Neither `G` nor `M` need be compact. -/
-theorem map_nhds_eq_nhdsWithin_of_isMulCommutative (hσc : σ.IsClosed) :
-    haveI : T2Space G := I.t2Space_of_lieGroup ∞
-    ∃ (n : ℕ) (χ : Fin n → stabilizer G p →ₜ* Circle) (β : Fin n → StrongDual ℝ F),
-      (∀ j (ξ : GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G p)),
-        χ j (mulInvariantExp (I := 𝓘(ℝ, F)) ξ) = Circle.exp (β j ξ)) ∧
-      map (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) (𝓝 p) =
-        𝓝[{η | (η - (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E)).comp
-            ((stabilizer G p).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I) ∈ range (weightMomentMap β)}]
-          (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E) :=
-  (exists_isConvexChart_and_map_nhds_eq_of_isMulCommutative h𝔪 hι hrange hσ hσG hμ hσc).2
-
 end WeightChart
 
 end TauCeti.CotangentBundle
-
-/-! ### Convexity of proper torus moment maps -/
-
-open Filter Set Function MulAction Module
-open scoped ContDiff Manifold Topology
-
-namespace TauCeti.SmoothTwoForm.IsEquivariantMomentMap
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G]
-  {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
-  [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} [IM.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM ∞ M] [T2Space M]
-  [MulAction G M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M]
-  {μ : M → Dual ℝ (GroupLieAlgebra I G)} {σ : SmoothTwoForm IM M}
-
-/-- **Convexity charts of a proper torus moment map.** Let a commutative Lie group `G`, such as a
-torus, act smoothly and properly on a finite-dimensional Hausdorff symplectic manifold `(M, σ)`
-without boundary, preserving `σ`, with equivariant moment map `μ`. Then every point of `M` lies in
-a convexity chart of `μ`, read in the continuous dual `𝔤*`. Neither `G` nor `M` need be compact.
-This is `TauCeti.CotangentBundle.exists_isConvexChart_of_isMulCommutative` with no hypothesis left
-on the stabilizer or on the splitting of `𝔤`. -/
-theorem exists_isConvexChart_of_properSMul (hμ : σ.IsEquivariantMomentMap μ)
-    (hσ : σ.IsSymplectic)
-    (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) (x : M) :
-    ∃ U, x ∈ U ∧
-      IsConvexChart (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) U := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := IM) ∞
-  -- The stabilizer `K = G_x` is a closed, hence embedded, Lie subgroup of `G`.
-  have hK : IsClosed ((stabilizer G x : Subgroup G) : Set G) :=
-    isClosed_stabilizer (continuous_id.smul continuous_const)
-  set d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hK
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have := d.finiteDimensional
-  have : ContMDiffSMul I I ∞ G G := ⟨contMDiff_mul I ∞⟩
-  have := d.contMDiffSMul (I'' := I) (M := G)
-  -- A complement of the isotropy algebra, invariant since the adjoint action of `G` is trivial.
-  obtain ⟨S, hS⟩ :=
-    Submodule.exists_isCompl ((InfinitesimalAction.fundamental I G IM M).isotropy x).toSubmodule
-  let 𝔪 : Subrepresentation ((Lie.adjointRepresentation ℝ I G).comp (stabilizer G x).subtype) :=
-    ⟨S, fun k v hv ↦ by
-      rwa [MonoidHom.comp_apply, Lie.adjointRepresentation_apply,
-        Lie.adjointContinuousLinearMap_eq_id,
-        ContinuousLinearMap.id_apply]⟩
-  exact CotangentBundle.exists_isConvexChart_of_isMulCommutative (𝔪 := 𝔪) hS
-    d.injective_groupLieAlgebraMap_subtype (Lie.range_groupLieAlgebraMap_subtype_stabilizer d)
-    hσ.isNondegenerate hσG hμ hσ.isClosed
-
-variable [PreconnectedSpace M] {W : Set (StrongDual ℝ E)}
-
-/-- **Convexity of proper torus moment maps proper into a convex open set.** Let a commutative Lie
-group `G`, such as a torus, act smoothly and properly on a preconnected Hausdorff symplectic
-manifold `(M, σ)` without boundary, preserving `σ`, with equivariant moment map `μ`. If `μ`, read in
-the continuous dual `𝔤*`, takes values in a convex open set `W` and is proper as a map to `W`, then
-its image is convex. Neither `G` nor `M` need be compact. -/
-theorem convex_range_toContinuousLinearMap_of_codRestrict_of_properSMul
-    (hμ : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
-    (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    (hW : IsOpen W) (hWc : Convex ℝ W)
-    {hμW : ∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈ W}
-    (hμp : IsProperMap (W.codRestrict
-      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) hμW)) :
-    Convex ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) :=
-  hμp.convex_range_of_codRestrict_of_isConvexChart hW hWc
-    (hμ.exists_isConvexChart_of_properSMul hσ hσG)
-
-/-- **Connectedness of the fibres of proper torus moment maps proper into a convex open set.** Let
-a commutative Lie group `G`, such as a torus, act smoothly and properly on a preconnected Hausdorff
-symplectic manifold `(M, σ)` without boundary, preserving `σ`, with equivariant moment map `μ`. If
-`μ`, read in the continuous dual `𝔤*`, takes values in a convex open set `W` and is proper as a map
-to `W`, then every fibre of `μ` is preconnected, so connected when nonempty. -/
-theorem isPreconnected_preimage_singleton_toContinuousLinearMap_of_codRestrict_of_properSMul
-    (hμ : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
-    (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    (hW : IsOpen W) (hWc : Convex ℝ W)
-    {hμW : ∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈ W}
-    (hμp : IsProperMap (W.codRestrict
-      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) hμW))
-    (ν : StrongDual ℝ E) :
-    IsPreconnected ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' {ν}) :=
-  hμp.isPreconnected_preimage_singleton_of_codRestrict_of_isConvexChart hW hWc
-    (hμ.exists_isConvexChart_of_properSMul hσ hσG) ν
-
-end TauCeti.SmoothTwoForm.IsEquivariantMomentMap

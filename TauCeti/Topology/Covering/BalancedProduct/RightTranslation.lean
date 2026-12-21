@@ -317,6 +317,7 @@ theorem stabilizer_mk_toRightTranslation_of_isMulCommutative [IsMulCommutative G
 
 /-- A `K`-equivariant map of fibres induces a `G`-equivariant map `[g, z] ↦ [g, f z]` of
 `G ×_K Z`. -/
+@[simp]
 theorem mapRight_smul_rightTranslation {Z' : Type*} [MulAction K Z'] (f : Z → Z')
     (hf : ∀ (h : K) z, f (h • z) = h • f z) (k : G) (y : BalancedProduct K K.RightTranslation Z) :
     mapRight f hf (k • y) = k • mapRight f hf y :=
