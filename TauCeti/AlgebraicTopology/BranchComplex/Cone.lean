@@ -186,11 +186,11 @@ theorem mk_zero_weights {n : ℕ} (c : B.cell n) :
 
 /-- Eliminate a cone point by checking every representative `(c, w)`. -/
 @[elab_as_elim, induction_eliminator, cases_eliminator]
-protected theorem induction {P : B.Cone M → Prop}
-    (h : ∀ {n : ℕ} (c : B.cell n) (w : Fin n → M), P (mk c w)) (x : B.Cone M) : P x :=
-  by
-    obtain ⟨n, c, w, rfl⟩ := Coend.ι_jointly_surjective B (FinInj.weightFunctor M) x
-    exact h c w
+protected theorem induction {motive : B.Cone M → Prop}
+    (mk : ∀ {n : ℕ} (c : B.cell n) (w : Fin n → M), motive (Cone.mk c w))
+    (x : B.Cone M) : motive x := by
+  obtain ⟨n, c, w, rfl⟩ := Coend.ι_jointly_surjective B (FinInj.weightFunctor M) x
+  exact mk c w
 
 /-- Universal property of `B.Cone M`. -/
 def lift {Z : Sort*} (g : ∀ {n : ℕ}, B.cell n → (Fin n → M) → Z)
@@ -281,9 +281,10 @@ private theorem permEquiv_reduce_of_face {B : BranchComplex.{u}} {M : Type v} [Z
   let e : Fin s₁.card ≃ Fin s₂.card :=
     (s₁.orderIsoOfFin rfl).toEquiv.trans (fEquiv.trans (s₂.orderIsoOfFin rfl).symm.toEquiv)
   have he_val (i : Fin s₁.card) :
-      (s₂.orderEmbOfFin rfl).toEmbedding (e i) = f ((s₁.orderEmbOfFin rfl).toEmbedding i) :=
-    congrArg Subtype.val ((s₂.orderIsoOfFin rfl).apply_symm_apply
-      (fEquiv (s₁.orderIsoOfFin rfl i)))
+      (s₂.orderEmbOfFin rfl).toEmbedding (e i) = f ((s₁.orderEmbOfFin rfl).toEmbedding i) := by
+    change s₂.orderEmbOfFin rfl (e i) = f (s₁.orderEmbOfFin rfl i)
+    rw [← Finset.coe_orderIsoOfFin_apply, ← Finset.coe_orderIsoOfFin_apply]
+    simp [e, fEquiv]
   have he_emb : e.toEmbedding.trans (s₂.orderEmbOfFin rfl).toEmbedding =
       (s₁.orderEmbOfFin rfl).toEmbedding.trans f :=
     Function.Embedding.ext he_val
@@ -310,14 +311,18 @@ private theorem permEquiv_self_reduce {B : BranchComplex.{u}} {M : Type v} [Zero
   let e : Fin p.1 ≃ Fin s.card :=
     ((s.orderIsoOfFin rfl).toEquiv.trans
       (Equiv.subtypeUnivEquiv fun i ↦ Set.mem_toFinset.mpr (hp i))).symm
+  have he_val (i : Fin p.1) : (s.orderEmbOfFin rfl).toEmbedding (e i) = i := by
+    change s.orderEmbOfFin rfl (e i) = i
+    rw [← Finset.coe_orderIsoOfFin_apply]
+    simp [e]
   have he_emb : e.toEmbedding.trans (s.orderEmbOfFin rfl).toEmbedding =
       Function.Embedding.refl (Fin p.1) :=
-    Function.Embedding.ext e.left_inv
+    Function.Embedding.ext he_val
   dsimp only [PermEquiv, reduce]
   refine ⟨e, ?_, fun i ↦ ?_⟩
   · rw [← B.restrict_comp, he_emb, B.restrict_id]
   · dsimp only [Function.comp_apply]
-    exact congrArg p.2.2 (e.left_inv i).symm
+    exact congrArg p.2.2 (he_val i).symm
 
 variable {B : BranchComplex.{u}} {M : Type v} [Zero M]
 
@@ -325,7 +330,7 @@ variable {B : BranchComplex.{u}} {M : Type v} [Zero M]
 theorem exists_ne_zero (x : B.Cone M) :
     ∃ (n : ℕ) (c : B.cell n) (w : Fin n → M), (∀ i, w i ≠ 0) ∧ x = mk c w := by
   induction x using Cone.induction with
-  | h c w =>
+  | mk c w =>
     let p : Σ (n : ℕ) (_ : B.cell n), (Fin n → M) := ⟨_, c, w⟩
     exact ⟨(reduce p).1, (reduce p).2.1, (reduce p).2.2,
       reduce_weight_ne_zero p, (mk_reduce p).symm⟩
@@ -499,7 +504,7 @@ theorem mapWeight_smul {M₂ : Type w} [Zero M₂] [SMulZeroClass R M₂]
     (r : R) (x : B.Cone M) :
     mapWeight g hg0 (r • x) = r • mapWeight g hg0 x := by
   induction x using Cone.induction with
-  | h c w =>
+  | mk c w =>
     simp only [smul_mk, mapWeight_mk]
     congr 1
     exact funext fun i ↦ hgs r (w i)
@@ -508,8 +513,8 @@ end Scaling
 
 instance instMulAction {B : BranchComplex.{u}} {R : Type*} {M : Type v}
     [Monoid R] [AddMonoid M] [DistribMulAction R M] : MulAction R (B.Cone M) where
-  one_smul x := by induction x using Cone.induction with | h c w => simp
-  mul_smul r s x := by induction x using Cone.induction with | h c w => simp [mul_smul]
+  one_smul x := by induction x using Cone.induction with | mk c w => simp
+  mul_smul r s x := by induction x using Cone.induction with | mk c w => simp [mul_smul]
 
 section TotalWeight
 
@@ -535,13 +540,13 @@ theorem totalWeight_map {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) (x 
 theorem totalWeight_smul {R : Type*} [DistribSMul R M] (r : R) (x : B.Cone M) :
     totalWeight (r • x) = r • totalWeight x := by
   induction x using Cone.induction with
-  | h c w => simp [Finset.smul_sum]
+  | mk c w => simp [Finset.smul_sum]
 
 @[simp]
 theorem totalWeight_mapWeight {M₂ : Type w} [AddCommMonoid M₂] (g : M →+ M₂) (x : B.Cone M) :
     totalWeight (mapWeight g g.map_zero x) = g (totalWeight x) := by
   induction x using Cone.induction with
-  | h c w => simp [map_sum]
+  | mk c w => simp [map_sum]
 
 /-- When `M` is canonically ordered, a point of `B.Cone M` has total weight zero precisely when
 it is a rank-zero vertex. -/
@@ -550,7 +555,7 @@ theorem totalWeight_eq_zero_iff [PartialOrder M] [CanonicallyOrderedAdd M]
   constructor
   · intro hx
     induction x using Cone.induction with
-    | h c w =>
+    | mk c w =>
       rw [totalWeight_mk] at hx
       have hw : w = 0 := funext fun i ↦ (Finset.sum_eq_zero_iff.mp hx) i (Finset.mem_univ i)
       exact ⟨B.restrict (Fin.castLEEmb (Nat.zero_le _)) c, by rw [hw, mk_zero_weights]⟩
@@ -684,7 +689,7 @@ theorem integralPointsToConeComplex_map {B₁ B₂ : BranchComplex.{u}} (φ : B�
 theorem integralPointsToConeComplex_smul (B : BranchComplex.{u}) (k : ℕ) (x : B.IntegralPoints) :
     B.integralPointsToConeComplex (k • x) = (k : ℝ≥0) • B.integralPointsToConeComplex x := by
   induction x using Cone.induction with
-  | h c w =>
+  | mk c w =>
     simp only [Cone.smul_mk, integralPointsToConeComplex_mk]
     congr 1
     exact funext fun i ↦ Nat.cast_mul k (w i)
