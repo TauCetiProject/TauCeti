@@ -49,6 +49,7 @@ theorem isClosed_setOf_isOfType (J : E →L[ℝ] E) (p q k : ℕ) :
 theorem convex_setOf_isOfType (J : E →L[ℝ] E) (p q k : ℕ) :
     Convex ℝ {η : E [⋀^Fin k]→L[ℝ] F | η.IsOfType J p q} := by
   intro η hη θ hθ a b _ _ _
+  -- Membership in the displayed set is the type predicate for the convex combination.
   change (a • η + b • θ).IsOfType J p q
   simpa only [Complex.coe_smul] using (hη.smul (a : ℂ)).add (hθ.smul (b : ℂ))
 
