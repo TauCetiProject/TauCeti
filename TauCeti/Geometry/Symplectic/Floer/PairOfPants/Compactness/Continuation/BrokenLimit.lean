@@ -300,7 +300,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_pantsContinuation
     refine (he.continuous.tendsto _).comp ?_
     simpa only [mul_zero, positiveEndChart_mk, endChart_mk, ofReal_zero, zero_mul, add_zero]
       using hux k q 0
-  exact hlim (p := p) (u := u) (E := A + ∑ q, (B q + Δ q))
-    (x := fun q t ↦ x q (q.endSign * t)) hpC hu hfl hint hE hx' hux'
+  -- The masses at the bubbling points are not needed here.
+  obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, -, hZ, hcard, hconc, hv, hconv, hpt, hvfl, hint_v, -, -, -,
+    hch⟩ := hlim (p := p) (u := u) (E := A + ∑ q, (B q + Δ q))
+      (x := fun q t ↦ x q (q.endSign * t)) hpC hu hfl hint hE hx' hux'
+  exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, hZ, hcard, hconc, hv, hconv, hpt, hvfl, hint_v, hch⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
