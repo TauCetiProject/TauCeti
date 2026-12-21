@@ -65,6 +65,9 @@ This file constructs that weight and proves its basic estimates. The **tail weig
   velocity that does not vanish on `[a, ∞)`, these two fold estimates give
   `|(σ^{1/2})'| ≤ K σ^{1/2}` on the whole line
   (`TauCeti.exists_forall_abs_deriv_sqrt_tailWeight_le`), since `σ` is constant on `(-∞, a]`.
+  In fact the logarithmic derivative `(σ^{1/2})' / σ^{1/2}` tends to `0` at both ends
+  (`TauCeti.tendsto_deriv_sqrt_tailWeight_div_sqrt_cocompact`), so `σ^{1/2}` grows
+  subexponentially.
   On a far tail `(s₀, ∞)`, where `γ` is differentiable
   and nonzero and the bounds hold with `s₀ ≥ 1`, the product rule
   `(σ^{1/2} ξ)' = σ^{1/2} ξ' + (σ^{1/2})' ξ` for a locally absolutely continuous `ξ`, together
@@ -455,6 +458,33 @@ theorem isBigO_deriv_sqrt_tailWeight (hγd : ∀ᶠ s in atTop, HasDerivAt γ (�
   filter_upwards [eventually_gt_atTop 0] with s hs
   exact inv_mul_cancel₀ hs.ne'
 
+/-- **The logarithmic derivative of `σ^{1/2}` vanishes at both ends.** If `γ` is eventually
+differentiable at `+∞`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then
+`(σ^{1/2})' / σ^{1/2} → 0` at infinity: it vanishes on `(-∞, a)`, where `σ` is constant, and is at
+most `‖γ'‖ / ‖γ‖ = O(s⁻¹)` in absolute value on the tail. -/
+theorem tendsto_deriv_sqrt_tailWeight_div_sqrt_cocompact
+    (hγd : ∀ᶠ s in atTop, DifferentiableAt ℝ γ s)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
+    (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    Tendsto (fun s ↦ deriv (fun s ↦ √(tailWeight γ c a s)) s / √(tailWeight γ c a s))
+      (cocompact ℝ) (𝓝 0) := by
+  rw [cocompact_eq_atBot_atTop, tendsto_sup]
+  constructor
+  · refine tendsto_const_nhds.congr' ((eventually_lt_atBot a).mono fun s hs ↦ ?_)
+    have hloc : (fun s ↦ √(tailWeight γ c a s)) =ᶠ[𝓝 s] fun _ ↦ √c :=
+      (eventually_lt_nhds hs).mono fun r hr ↦ by simp [tailWeight_of_le hr.le]
+    simp [hloc.deriv_eq]
+  · refine squeeze_zero_norm' ?_ (((isBigO_norm_div_norm_inv hfold hfold').trans_tendsto
+      tendsto_inv_atTop_zero))
+    filter_upwards [hγd, eventually_ne_zero_of_inv_sq_isBigO hfold,
+      eventually_gt_atTop (a + 1)] with s hd h0 hs
+    have hr : 0 < √‖γ s‖⁻¹ := Real.sqrt_pos.2 (inv_pos.2 (norm_pos_iff.2 h0))
+    have hloc : (fun s ↦ √(tailWeight γ c a s)) =ᶠ[𝓝 s] fun s ↦ √‖γ s‖⁻¹ :=
+      (eventually_gt_nhds hs).mono fun r hr ↦ by simp only [tailWeight_of_add_one_le hr.le]
+    rw [hloc.deriv_eq, tailWeight_of_add_one_le hs.le, Real.norm_eq_abs, abs_div, abs_of_pos hr,
+      div_le_iff₀ hr, div_eq_mul_inv]
+    exact abs_deriv_sqrt_inv_norm_le hd h0
+
 /-- **The square root of the tail weight varies slowly.** If `γ` is `C¹` and does not vanish on
 `[a, ∞)`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then `|(σ^{1/2})'| ≤ K σ^{1/2}` on the
 whole line for some constant `K`. -/
@@ -466,31 +496,14 @@ theorem exists_forall_abs_deriv_sqrt_tailWeight_le (hγ : ContDiff ℝ 1 γ) (hn
     Real.sqrt_pos.2 (tailWeight_pos hc (fun s hs ↦ hne s hs.le) s)
   have hρ : ContDiff ℝ 1 fun s ↦ √(tailWeight γ c a s) :=
     (contDiff_tailWeight hγ hne).sqrt fun s ↦ (Real.sqrt_pos.1 (hpos s)).ne'
-  -- the derivative vanishes on `(-∞, a)`, where `σ` is constant, and is at most `‖γ'‖ / ‖γ‖`
-  -- times `σ^{1/2}` on `(a + 1, ∞)`, so the ratio `(σ^{1/2})' / σ^{1/2}` is continuous and bounded
-  -- at both ends
+  -- the ratio `(σ^{1/2})' / σ^{1/2}` is continuous and tends to `0` at both ends
   have hcont : Continuous fun s ↦ deriv (fun s ↦ √(tailWeight γ c a s)) s / √(tailWeight γ c a s) :=
     (hρ.continuous_deriv (by norm_num)).div hρ.continuous fun s ↦ (hpos s).ne'
-  have hbot : (fun s ↦ deriv (fun s ↦ √(tailWeight γ c a s)) s / √(tailWeight γ c a s)) =O[atBot]
-      fun _ ↦ (1 : ℝ) := by
-    refine IsBigO.of_bound 0 ((eventually_lt_atBot a).mono fun s hs ↦ ?_)
-    have hloc : (fun s ↦ √(tailWeight γ c a s)) =ᶠ[𝓝 s] fun _ ↦ √c :=
-      (eventually_lt_nhds hs).mono fun r hr ↦ by simp [tailWeight_of_le hr.le]
-    simp [hloc.deriv_eq]
-  have htop : (fun s ↦ deriv (fun s ↦ √(tailWeight γ c a s)) s / √(tailWeight γ c a s)) =O[atTop]
-      fun _ ↦ (1 : ℝ) := by
-    refine (IsBigO.of_bound 1 ?_).trans (isBigO_norm_mul_inv_norm_one hfold hfold')
-    filter_upwards [eventually_gt_atTop (a + 1)] with s hs
-    have h0 : γ s ≠ 0 := hne s (by linarith)
-    have hr : 0 < √‖γ s‖⁻¹ := Real.sqrt_pos.2 (inv_pos.2 (norm_pos_iff.2 h0))
-    have hloc : (fun s ↦ √(tailWeight γ c a s)) =ᶠ[𝓝 s] fun s ↦ √‖γ s‖⁻¹ :=
-      (eventually_gt_nhds hs).mono fun r hr ↦ by simp only [tailWeight_of_add_one_le hr.le]
-    rw [hloc.deriv_eq, tailWeight_of_add_one_le hs.le]
-    simp only [one_mul, norm_mul, norm_inv, Real.norm_eq_abs, abs_norm, abs_div, abs_of_pos hr]
-    rw [div_le_iff₀ hr]
-    exact abs_deriv_sqrt_inv_norm_le (hγ.differentiable (by norm_num) s) h0
-  obtain ⟨K, hK⟩ :=
-    isBounded_iff_forall_norm_le.1 (hcont.isBounded_range_iff_isBigO_atTop_atBot.2 ⟨htop, hbot⟩)
+  have hlim := tendsto_deriv_sqrt_tailWeight_div_sqrt_cocompact (c := c) (a := a)
+    (Eventually.of_forall fun s ↦ hγ.differentiable (by norm_num) s) hfold hfold'
+  rw [cocompact_eq_atBot_atTop, tendsto_sup] at hlim
+  obtain ⟨K, hK⟩ := isBounded_iff_forall_norm_le.1 (hcont.isBounded_range_iff_isBigO_atTop_atBot.2
+    ⟨hlim.2.isBigO_one ℝ, hlim.1.isBigO_one ℝ⟩)
   refine ⟨K, fun s ↦ ?_⟩
   have h := hK _ (Set.mem_range_self s)
   rw [Real.norm_eq_abs, abs_div, abs_of_pos (hpos s), div_le_iff₀ (hpos s)] at h
