@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.MeasureTheory.Function.Lorentz
-public import TauCeti.Probability.Process.Filtration.TruncTop
+import Mathlib.Data.Nat.Cast.SetInterval
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Module.UMD.Predictable.TwoSided
@@ -23,6 +23,7 @@ import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Probability.Process.Filtration.Comap
 import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Probability.Process.Filtration.Interleave
+import TauCeti.Probability.Process.Filtration.TruncTop
 
 /-!
 # Stein's inequality for randomized conditional expectations
@@ -54,13 +55,13 @@ L¹ for integrable inputs, by extrapolation of martingale transforms:
 On the product of the uniform sign cube with the original space, the pullback of `F` along the
 second projection is interleaved (`MeasureTheory.Filtration.interleave`) with the σ-algebras of
 the individual signs: at time `2i` it knows level `i` of `F` and the signs of index below `i`,
-and at time `2i + 1` also the sign of index `i`. Conditioning `∑ rᵢ fᵢ` along it, after ending
-`F` at the full σ-algebra at time `n` (`MeasureTheory.Filtration.truncTop`), gives a zero-start
-Lᵖ path whose increments have zero integral over every finite-measure event of the preceding
-level, and whose increments at the sign steps are `rᵢ gᵢ`. The upper randomized bound on
-general filtrations, `TauCeti.UMD.RandomBound.le_of_lpDifferences`, controls the randomized sum
-of all increments by the terminal value; dropping the increments at the information steps
-decreases it.
+and at time `2i + 1` also the sign of index `i`. Conditioning `∑ rᵢ fᵢ` along it gives a
+zero-start Lᵖ path whose increments have zero integral over every finite-measure event of the
+preceding level, and whose increments at the sign steps are `rᵢ gᵢ`. The upper randomized bound
+on general filtrations, `TauCeti.UMD.RandomBound.le_of_lpDifferences`, controls the randomized
+sum of all increments by the terminal value, which is `∑ rᵢ fᵢ` once `F` is ended at the full
+σ-algebra at time `n` (`MeasureTheory.Filtration.truncTop`); dropping the increments at the
+information steps decreases it.
 
 For the extrapolated forms, the same path is read along `Int.toNat` as a martingale on a cover
 indexed by `ℤ`. Keeping its differences at odd times, the sign steps, is a martingale transform
@@ -457,16 +458,16 @@ private theorem CubeBound.eLpNorm_sum_oddSelection_le {𝕜 : Type*} [RCLike �
   refine le_of_eq_of_le (congrArg (eLpNorm · q ν) (funext fun x ↦ ?_)) h
   simp only [zero_smul, zero_add, ContinuousLinearMap.lsmulReal_apply, ite_smul, one_smul]
 
-/-- Given relative conditional expectations of an `Lᵖ` family at every level of the filtration
-ended at the full σ-algebra at time `n`, the sign-revealing path read along `Int.toNat` is a
+/-- Given relative conditional expectations of an `Lᵖ` family at every level of the filtration,
+the sign-revealing path read along `Int.toNat` is a
 martingale on a cover. It vanishes up to time `0`, is constant from time `2 n` on and agrees with
 the sign-revealing path up to time `2 n`, and the partial transforms keeping its odd differences
 are the partial randomized sums of the conditional expectations on the diagonal. -/
-private theorem exists_steinMartingale_of_truncTop [SigmaFiniteFiltration μ F] (hp : 1 ≤ p)
+private theorem exists_steinMartingale_ae_eq_steinPath [SigmaFiniteFiltration μ F] (hp : 1 ≤ p)
     {f : Fin n → Ω → E} {G : ℕ → Fin n → Ω → E} (hf : ∀ i, MemLp (f i) p μ)
-    (hG : ∀ i j, IsRelativeCondExp ((F.truncTop n).le i) μ (f j) (G i j)) :
+    (hG : ∀ i j, IsRelativeCondExp (F.le i) μ (f j) (G i j)) :
     ∃ Z : ℤ → (Fin n → ℤˣ) × Ω → E,
-      MartingaleOnCover Z (steinFiltration (F.truncTop n)).compToNat ((uniformOn univ).prod μ) ∧
+      MartingaleOnCover Z (steinFiltration F).compToNat ((uniformOn univ).prod μ) ∧
       (∀ j ≤ 0, Z j = 0) ∧ (∀ j, 2 * (n : ℤ) ≤ j → Z j = Z (2 * n)) ∧
       MemLp (Z (2 * n)) p ((uniformOn univ).prod μ) ∧
       (∀ k : ℕ, k ≤ 2 * n → Z k =ᵐ[(uniformOn univ).prod μ] steinPath G k) ∧
@@ -478,12 +479,11 @@ private theorem exists_steinMartingale_of_truncTop [SigmaFiniteFiltration μ F] 
   have hn2 : (2 * (n : ℤ)).toNat = 2 * n := by omega
   -- Up to time `2 n` the martingale is the sign-revealing path, by summing increments.
   have hYpath (k : ℕ) (hk : k ≤ 2 * n) : Y k =ᵐ[(uniformOn univ).prod μ] steinPath G k := by
-    induction k with
-    | zero => rw [hY0, steinPath_zero]
-    | succ k ih =>
-      filter_upwards [ih (by omega), hdY ⟨k, by omega⟩] with z hk hd
-      simp only [Pi.sub_apply] at hd
-      rw [← sub_add_cancel (Y (k + 1) z) (Y k z), hd, hk, sub_add_cancel]
+    filter_upwards [ae_all_iff.2 hdY] with z hz
+    rw [Finset.eq_sum_range_sub (Y · z), Finset.eq_sum_range_sub (steinPath G · z)]
+    simp only [hY0, steinPath_zero, Pi.zero_apply, zero_add]
+    exact Finset.sum_congr rfl fun i hi ↦ by
+      simpa only [Pi.sub_apply] using hz ⟨i, (Finset.mem_range.1 hi).trans_le hk⟩
   refine ⟨fun j ↦ Y j.toNat, hY.comp fun _ _ h ↦ Int.toNat_le_toNat h, fun j hj ↦ ?_,
     fun j hj ↦ ?_, by simpa only [hn2] using hYL (2 * n), fun k hk ↦ ?_, fun m ↦ ?_⟩
   · simp [Int.toNat_eq_zero.2 hj, hY0]
@@ -532,7 +532,7 @@ private theorem exists_steinMartingale [SigmaFiniteFiltration μ F] (hp : 1 ≤ 
         (if Odd j then 1 else 0)) 0 Z m =ᵐ[(uniformOn univ).prod μ]
         fun z ↦ prefixSum ((m.toNat + 1) / 2) fun i ↦ z.1 i • g i z.2 := by
   obtain ⟨G, hG, hGg, hGf⟩ := exists_isRelativeCondExp_truncTop hp hf hg
-  obtain ⟨Z, hZ, hZ0, hZn, hZL, hZpath, hZT⟩ := exists_steinMartingale_of_truncTop hp hf hG
+  obtain ⟨Z, hZ, hZ0, hZn, hZL, hZpath, hZT⟩ := exists_steinMartingale_ae_eq_steinPath hp hf hG
   refine ⟨Z, hZ, hZ0, hZn, hZL, ?_, by simpa only [hGg] using hZT⟩
   filter_upwards [hZpath (2 * n) le_rfl] with z hz
   rw [Nat.cast_mul, Nat.cast_ofNat] at hz
@@ -660,7 +660,7 @@ theorem CubeBound.eLorentzNorm_iSup_eNorm_prefixSum_smul_le_of_isRelativeCondExp
 
 /-- **Stein's inequality by extrapolation, strong Hardy form.** Let `F` be a σ-finite filtration,
 let `f i ∈ Lᵖ` for `i < n`, where `1 ≤ p < ∞`, and let `G k j` be a relative conditional
-expectation of `f j` given `F k` for `k < n`, and given the full σ-algebra for `k ≥ n`. If `C` is a
+expectation of `f j` given `F k`. If `C` is a
 cube bound of the target space at some exponent `1 ≤ q < ∞`, then the maximal partial sum of the
 diagonal conditional expectations randomized by independent fair real signs,
 `max_{k ≤ n} ‖∑_{i < k} rᵢ G i i‖`, has `Lᵖ` norm at most `113 p (1 + p / q) C` times the `Lᵖ`
@@ -671,7 +671,7 @@ measure may be infinite. -/
 theorem CubeBound.eLpNorm_iSup_eNorm_prefixSum_smul_le_eLpNorm_iSup_of_isRelativeCondExp
     (hC : CubeBound 𝕜 E q C) (hq : 1 ≤ q) (hq_top : q ≠ ∞) (hp : 1 ≤ p) (hp_top : p ≠ ∞)
     {f : Fin n → Ω → E} {G : ℕ → Fin n → Ω → E} (hf : ∀ i, MemLp (f i) p μ)
-    (hG : ∀ k j, IsRelativeCondExp ((F.truncTop n).le k) μ (f j) (G k j)) :
+    (hG : ∀ k j, IsRelativeCondExp (F.le k) μ (f j) (G k j)) :
     eLpNorm (fun z : (Fin n → ℤˣ) × Ω ↦
         ⨆ k ≤ n, ‖prefixSum k fun i ↦ z.1 i • G i i z.2‖ₑ) p ((uniformOn univ).prod μ) ≤
       ENNReal.ofReal (113 * p.toReal * (1 + p.toReal / q.toReal)) * C *
@@ -679,8 +679,8 @@ theorem CubeBound.eLpNorm_iSup_eNorm_prefixSum_smul_le_eLpNorm_iSup_of_isRelativ
           ⨆ k ≤ 2 * n, ‖prefixSum ((k + 1) / 2) fun j ↦ z.1 j • G (k / 2) j z.2‖ₑ) p
           ((uniformOn univ).prod μ) := by
   have : SigmaFinite μ := SigmaFinite.of_trim (F.le 0)
-  have := sigmaFiniteFiltration_steinFiltration (n := n) (μ := μ) (F := F.truncTop n)
-  obtain ⟨Z, hZ, hZ0, hZn, hZL, hZpath, hZT⟩ := exists_steinMartingale_of_truncTop hp hf hG
+  have := sigmaFiniteFiltration_steinFiltration (n := n) (μ := μ) (F := F)
+  obtain ⟨Z, hZ, hZ0, hZn, hZL, hZpath, hZT⟩ := exists_steinMartingale_ae_eq_steinPath hp hf hG
   have hmax := hZ.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy
     (z := fun _ ↦ 0) (v := fun j _ ↦ ContinuousLinearMap.lsmulReal ℝ E (if Odd j then 1 else 0))
     (K := C) hq hq_top hp hp_top
@@ -696,13 +696,9 @@ theorem CubeBound.eLpNorm_iSup_eNorm_prefixSum_smul_le_eLpNorm_iSup_of_isRelativ
   have hrhs : (fun z ↦ ⨆ j ∈ Finset.Icc 0 (2 * (n : ℤ)), ‖Z j z‖ₑ) =ᵐ[(uniformOn univ).prod μ]
       fun z ↦ ⨆ k ≤ 2 * n, ‖prefixSum ((k + 1) / 2) fun j ↦ z.1 j • G (k / 2) j z.2‖ₑ := by
     filter_upwards [ae_all_iff.2 fun k : Fin (2 * n + 1) ↦ hZpath k (by omega)] with z hz
-    refine le_antisymm (iSup₂_le fun j hj ↦ ?_) (iSup₂_le fun k hk ↦ ?_)
-    · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le (Finset.mem_Icc.1 hj).1
-      have hk : k < 2 * n + 1 := by have := (Finset.mem_Icc.1 hj).2; omega
-      rw [hz ⟨k, hk⟩, steinPath_eq_prefixSum]
-      exact le_iSup₂_of_le k (by omega) le_rfl
-    · rw [← steinPath_eq_prefixSum, ← hz ⟨k, by omega⟩]
-      exact le_iSup₂_of_le (k : ℤ) (Finset.mem_Icc.2 ⟨by positivity, by omega⟩) le_rfl
+    rw [← Finset.iSup_coe, Finset.coe_Icc, show (2 * (n : ℤ)) = ((2 * n : ℕ) : ℤ) by push_cast; rfl,
+      ← Nat.image_cast_int_Iic, iSup_image]
+    exact biSup_congr fun k hk ↦ by rw [hz ⟨k, Nat.lt_succ_of_le hk⟩, steinPath_eq_prefixSum]
   rw [eLpNorm_congr_ae hlhs, ← eLpNorm_congr_ae hrhs]
   exact hmax
 
