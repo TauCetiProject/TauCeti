@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Field.WithAbs
 public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
+import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.ValuationSubring
@@ -62,6 +63,16 @@ If `v` is at most `1` on the coefficients of the minimal polynomial of `y` over 
 integral over the valuation subring of `v`, so every extension of `v` is at most `1` at `y`
 (`AbsoluteValue.extension_apply_le_one_of_coeff_minpoly`).
 
+Weak approximation also prescribes the values of a single element at all the extensions at once:
+for `c ≠ 0` in `K`, some `y ∈ L` has value `v c` at one extension and `1` at all the others
+(`AbsoluteValue.exists_extension_apply_eq_ite`). For a tower `L' / L / K` with `K_v ⊗[K] L'`
+reduced, this separates the extensions to `L` in the identity obtained from the local norm formulas
+over `L'` and over `L` and the transitivity of norms, `v (N_{L'/K} y) = v (N_{L/K} y) ^ [L' : L]`
+for `y ∈ L`. So the local degrees `[L'_Q : K_v]` of the extensions to `L'` restricting to the
+extension at `P` add up to `[L_P : K_v] [L' : L]`
+(`AbsoluteValue.sum_finrank_quotient_of_liesOver`), and products over the extensions to `L'` can
+be grouped by their restrictions to `L` (`AbsoluteValue.prod_under_extension_pow_finrank`).
+
 ## Main definitions
 
 * `AbsoluteValue.extension hv P`: the absolute value on `L` above `v` attached to the maximal ideal
@@ -86,6 +97,12 @@ integral over the valuation subring of `v`, so every extension of `v` is at most
 * `AbsoluteValue.prod_normalizedExtension`: `∏_P normalizedExtension hv P y = v (N_{L/K} y)`.
 * `AbsoluteValue.extension_apply_le_one_of_coeff_minpoly`: an extension is at most `1` at an
   element whose minimal polynomial has coefficients of absolute value at most `1`.
+* `AbsoluteValue.exists_extension_apply_eq_ite`: an element of `L` with prescribed values `v c` at
+  one extension and `1` at the others.
+* `AbsoluteValue.sum_finrank_quotient_of_liesOver`: in a tower `L' / L / K`, the local degrees above
+  an extension to `L` add up to its local degree times `[L' : L]`.
+* `AbsoluteValue.prod_under_extension_pow_finrank`: grouping the extensions to `L'` by their
+  restrictions to `L`.
 
 ## References
 
@@ -386,5 +403,167 @@ field, the reducedness hypothesis above holds for every finite extension `L`. -/
 
 example [Algebra.IsGeometricallyReduced K v.Completion] : IsReduced (v.Completion ⊗[K] L) :=
   TauCeti.isReduced_tensorProduct_of_isGeometricallyReduced L
+
+open Classical in
+include hv in
+/-- **Prescribed values at the extensions.** For a maximal ideal `P` of `v.Completion ⊗[K] L` and
+a nonzero `c ∈ K`, some `y ∈ L` has `extension hv P y = v c` and `extension hv P' y = 1` at every
+other maximal ideal `P'`. -/
+theorem exists_extension_apply_eq_ite {c : K} (hc : c ≠ 0) :
+    ∃ y : L, ∀ P', extension hv P' y = if P' = P then v c else 1 := by
+  -- It suffices to treat `v c < 1`: for `v c = 1` take `y = 1`, and for `v c > 1` invert the
+  -- element obtained for `c⁻¹`.
+  suffices h : ∀ c : K, 0 < v c → v c < 1 →
+      ∃ y : L, ∀ P', extension hv P' y = if P' = P then v c else 1 by
+    rcases lt_trichotomy (v c) 1 with h1 | h1 | h1
+    · exact h c (v.pos hc) h1
+    · exact ⟨1, fun P' ↦ by simp [h1]⟩
+    · obtain ⟨y, hy⟩ := h c⁻¹ (v.pos (inv_ne_zero hc))
+        (by rw [map_inv₀]; exact inv_lt_one_of_one_lt₀ h1)
+      refine ⟨y⁻¹, fun P' ↦ ?_⟩
+      rw [map_inv₀, hy, map_inv₀]
+      split_ifs <;> simp
+  intro c hc0 hc1
+  have : IsArtinianRing (v.Completion ⊗[K] L) := .of_finite v.Completion _
+  -- Approximate an element of `v.Completion ⊗[K] L` that is `0` at `P` and `1` elsewhere by
+  -- `y₁ ∈ L` to within `v c`, and add `c`.
+  obtain ⟨a, ha⟩ := Ideal.pi_quotient_surjective (I := fun P' : MaximalSpectrum _ ↦ P'.asIdeal)
+    (fun _ _ h ↦ MaximalSpectrum.isCoprime_of_ne h) fun P' ↦ if P' = P then 0 else 1
+  obtain ⟨y₁, hy₁⟩ := exists_forall_spectralNorm_sub_lt hv a hc0
+  have := hv.isUltrametricDist_completion
+  refine ⟨y₁ + algebraMap K L c, fun P' ↦ ?_⟩
+  have h := hy₁ P'
+  rw [map_sub, ha] at h
+  have hna := isNonarchimedean_extension hv P'
+  have hneg (z : L) : extension hv P' (-z) = extension hv P' z := (extension hv P').map_neg z
+  split_ifs at h ⊢ with hP'
+  · -- At `P`, `y₁` is smaller than `c`.
+    rw [zero_sub, spectralNorm_neg (Algebra.IsAlgebraic.isAlgebraic _), ← extension_apply] at h
+    rw [hna.add_eq_right_of_lt hneg (by rwa [extension_algebraMap]), extension_algebraMap]
+  · -- At `P' ≠ P`, both `1 - y₁` and `c` are smaller than `1`.
+    have h' : extension hv P' (1 - y₁) < 1 := by
+      rw [extension_apply, TensorProduct.tmul_sub, ← Algebra.TensorProduct.one_def, map_sub,
+        map_one]
+      exact h.trans hc1
+    have hlt : extension hv P' (algebraMap K L c - (1 - y₁)) < extension hv P' 1 := by
+      rw [map_one, sub_eq_add_neg]
+      exact (hna _ _).trans_lt (max_lt (by rwa [extension_algebraMap]) (by rwa [hneg]))
+    rw [show y₁ + algebraMap K L c = 1 + (algebraMap K L c - (1 - y₁)) by ring,
+      hna.add_eq_left_of_lt hneg hlt, map_one]
+
+/-- Over a trivial absolute value `v`, the ring `v.Completion ⊗[K] L` has at most one maximal
+ideal: every extension of `v` to `L` is trivial, and distinct maximal ideals give distinct
+extensions. -/
+theorem subsingleton_maximalSpectrum_of_not_isNontrivial (hv' : ¬ v.IsNontrivial) :
+    Subsingleton (MaximalSpectrum (v.Completion ⊗[K] L)) := by
+  have hv := isNonarchimedean_of_not_isNontrivial hv'
+  refine ⟨fun P₁ P₂ ↦ extension_injective hv (AbsoluteValue.ext fun y ↦ ?_)⟩
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp
+  have htriv (R : MaximalSpectrum (v.Completion ⊗[K] L)) : extension hv R y = 1 :=
+    (not_isNontrivial_iff _).mp ((isNontrivial_iff_of_liesOver _ v).not.mpr hv') y hy
+  rw [htriv, htriv]
+
+/-! ### Extensions in a tower -/
+
+section Tower
+
+variable (L' : Type*) [Field L'] [Algebra K L'] [Algebra L L'] [IsScalarTower K L L']
+  [FiniteDimensional K L']
+
+/-- The restriction to `L` of an extension of `v` to `L'` lies over `v`. -/
+instance liesOver_under_extension (Q : MaximalSpectrum (v.Completion ⊗[K] L')) :
+    ((extension hv Q).under L).LiesOver v :=
+  (under_liesOver_iff L).mpr inferInstance
+
+/-- **Local degrees in a tower.** Let `L' / L / K` be finite extensions with
+`v.Completion ⊗[K] L'` reduced, and let `P` be a maximal ideal of `v.Completion ⊗[K] L`. The local
+degrees `[L'_Q : K_v]` of the maximal ideals `Q` of `v.Completion ⊗[K] L'` whose extension of `v`
+lies over the extension attached to `P` add up to `[L_P : K_v] [L' : L]`. -/
+theorem sum_finrank_quotient_of_liesOver [IsReduced (v.Completion ⊗[K] L')]
+    [Fintype (MaximalSpectrum (v.Completion ⊗[K] L'))]
+    [DecidablePred fun Q : MaximalSpectrum (v.Completion ⊗[K] L') ↦
+      (extension hv Q).LiesOver (extension hv P)] :
+    ∑ Q with (extension hv Q).LiesOver (extension hv P),
+        finrank v.Completion (v.Completion ⊗[K] L' ⧸ Q.asIdeal) =
+      finrank v.Completion (v.Completion ⊗[K] L ⧸ P.asIdeal) * finrank L L' := by
+  -- `v.Completion ⊗[K] L` embeds in `v.Completion ⊗[K] L'`, so it is reduced too.
+  have : IsReduced (v.Completion ⊗[K] L) := isReduced_of_injective
+    (Algebra.TensorProduct.map (AlgHom.id K v.Completion) (IsScalarTower.toAlgHom K L L')).toRingHom
+    (Module.Flat.lTensor_preserves_injective_linearMap (M := v.Completion)
+      (IsScalarTower.toAlgHom K L L').toLinearMap (algebraMap L L').injective)
+  have : IsArtinianRing (v.Completion ⊗[K] L) := .of_finite v.Completion _
+  have := Fintype.ofFinite (MaximalSpectrum (v.Completion ⊗[K] L))
+  have : FiniteDimensional L L' := .right K L L'
+  classical
+  -- The maximal ideal of `v.Completion ⊗[K] L` below each `Q`.
+  choose below hbelow using fun Q : MaximalSpectrum (v.Completion ⊗[K] L') ↦
+    exists_extension_eq hv ((extension hv Q).under L)
+  have hfib (Q : MaximalSpectrum (v.Completion ⊗[K] L')) (P) :
+      (extension hv Q).LiesOver (extension hv P) ↔ below Q = P := by
+    rw [liesOver_iff, ← hbelow, extension_inj]
+  simp_rw [hfib]
+  -- The local degrees above `P`, and the identity they satisfy at every `y ∈ L`: by the local norm
+  -- formulas over `L'` and over `L`, both products are `v (N_{L'/K} y) = v (N_{L/K} y) ^ [L' : L]`.
+  set a : MaximalSpectrum (v.Completion ⊗[K] L) → ℕ := fun P ↦
+    ∑ Q with below Q = P, finrank v.Completion (v.Completion ⊗[K] L' ⧸ Q.asIdeal)
+  set n : MaximalSpectrum (v.Completion ⊗[K] L) → ℕ := fun P ↦
+    finrank v.Completion (v.Completion ⊗[K] L ⧸ P.asIdeal)
+  have key (y : L) :
+      ∏ P, extension hv P y ^ a P = ∏ P, extension hv P y ^ (n P * finrank L L') := by
+    have h := prod_extension_pow_finrank hv (algebraMap L L' y)
+    rw [← Algebra.norm_norm (S := L), Algebra.norm_algebraMap, map_pow, map_pow,
+      ← prod_extension_pow_finrank hv y, ← Finset.prod_pow] at h
+    simp_rw [← pow_mul] at h
+    rw [← h, ← Finset.prod_fiberwise Finset.univ below]
+    refine Finset.prod_congr rfl fun P _ ↦ ?_
+    rw [Finset.prod_congr rfl fun Q hQ ↦ by
+      rw [← under_apply L (extension hv Q) y, ← hbelow, (Finset.mem_filter.mp hQ).2],
+      Finset.prod_pow_eq_pow_sum]
+  by_cases hnt : v.IsNontrivial
+  · -- Evaluate `key` at an element `y` with `extension hv P y = v c < 1` and with
+    -- `extension hv P' y = 1` at every other `P'`; then `v c ^ a P = v c ^ (n P * [L' : L])`.
+    obtain ⟨c, hc0, hc1⟩ := hnt.exists_abv_lt_one
+    have hvc : 0 < v c := v.pos hc0
+    obtain ⟨y, hy⟩ := exists_extension_apply_eq_ite hv P hc0
+    have h := key y
+    simp only [hy, ite_pow, one_pow, Finset.prod_ite_eq', Finset.mem_univ, ite_true] at h
+    exact pow_right_injective₀ hvc hc1.ne h
+  · -- Over a trivial `v` every extension is trivial, so `v.Completion ⊗[K] L` and
+    -- `v.Completion ⊗[K] L'` each have a single maximal ideal: the claim is the tower law.
+    have := subsingleton_maximalSpectrum_of_not_isNontrivial (L := L) hnt
+    have := subsingleton_maximalSpectrum_of_not_isNontrivial (L := L') hnt
+    have hall (Q : MaximalSpectrum (v.Completion ⊗[K] L')) : below Q = P := Subsingleton.elim _ _
+    simp only [hall, Finset.sum_filter, ↓reduceIte]
+    rw [IsArtinianRing.sum_finrank_quotient_maximalSpectrum, Module.finrank_baseChange,
+      ← Module.finrank_mul_finrank K L L', ← Module.finrank_baseChange (R := v.Completion),
+      ← IsArtinianRing.sum_finrank_quotient_maximalSpectrum, Fintype.sum_subsingleton _ P]
+
+/-- **Grouping the extensions to `L'` by their restriction to `L`.** If `v.Completion ⊗[K] L'` is
+reduced, a product over the maximal ideals `Q` of `v.Completion ⊗[K] L'` of
+`f ((extension hv Q).under L) ^ [L'_Q : K_v]` is the product over the maximal ideals `P` of
+`v.Completion ⊗[K] L` of `f (extension hv P) ^ ([L_P : K_v] [L' : L])`. -/
+theorem prod_under_extension_pow_finrank [IsReduced (v.Completion ⊗[K] L')]
+    [Fintype (MaximalSpectrum (v.Completion ⊗[K] L'))]
+    [Fintype (MaximalSpectrum (v.Completion ⊗[K] L))] {M : Type*} [CommMonoid M]
+    (f : AbsoluteValue L ℝ → M) :
+    ∏ Q : MaximalSpectrum (v.Completion ⊗[K] L'),
+        f ((extension hv Q).under L) ^ finrank v.Completion (v.Completion ⊗[K] L' ⧸ Q.asIdeal) =
+      ∏ P : MaximalSpectrum (v.Completion ⊗[K] L),
+        f (extension hv P) ^ (finrank v.Completion (v.Completion ⊗[K] L ⧸ P.asIdeal) *
+          finrank L L') := by
+  classical
+  choose below hbelow using fun Q : MaximalSpectrum (v.Completion ⊗[K] L') ↦
+    exists_extension_eq hv ((extension hv Q).under L)
+  simp_rw [← hbelow]
+  rw [← Finset.prod_fiberwise Finset.univ below]
+  refine Finset.prod_congr rfl fun P _ ↦ ?_
+  rw [Finset.prod_congr rfl fun Q hQ ↦ by rw [(Finset.mem_filter.mp hQ).2],
+    Finset.prod_pow_eq_pow_sum, ← sum_finrank_quotient_of_liesOver hv P L']
+  congr 1
+  refine Finset.sum_congr (Finset.filter_congr fun Q _ ↦ ?_) fun _ _ ↦ rfl
+  rw [liesOver_iff, ← hbelow, extension_inj]
+
+end Tower
 
 end AbsoluteValue
