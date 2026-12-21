@@ -9,16 +9,17 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Normed.Module.RCLike.Real
-import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Asymptotics.SecondOrder
+import TauCeti.Analysis.Complex.OneAddOfRealMulRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.RingTheory.Binomial
 
 /-!
 # Affine functions of one uniform phase
 
-For a uniform phase `z` (`TauCeti.Probability.phaseLaw`) and vectors `x`, `y` of a complex
-normed space, the dilation `x + z • y ↦ x + ρ z • y` is contractive from `Lᵖ` to `L^q`,
+For a uniform phase `z` (`TauCeti.Probability.phaseLaw`) and vectors `x`, `y` of a nonzero
+complex normed space, the dilation `x + z • y ↦ x + ρ z • y` is contractive from `Lᵖ` to `L^q`,
 `0 < p < q`, exactly when `ρ ^ 2 * q ≤ p`. This file proves that the condition is necessary.
 
 On the complex line through a unit vector the affine function `1 + t z` has moments
@@ -29,8 +30,13 @@ Comparing these expansions at `ρ t` and `t` for small `t` gives the threshold
 `TauCeti.Probability.sq_mul_le_of_eLpNorm_add_mul_smul_phaseLaw_le`.
 
 The moment expansion comes from `|1 + t z| ^ 2 = 1 + u` with `u = 2 t Re z + t ^ 2`, the
-binomial expansion of `(1 + u) ^ (p / 2)` to second order, and the moments
-`𝔼 Re z = 0` and `𝔼 (Re z) ^ 2 = 1 / 2`.
+binomial expansion of `(1 + u) ^ (p / 2)` to second order
+(`Complex.exists_abs_norm_one_add_ofReal_mul_rpow_sub_sum_le`), and the moments
+`𝔼 Re z = 0` and `𝔼 (Re z) ^ 2 = 1 / 2`. The passage to the `Lᵖ` norm and the comparison of the
+two expansions use `TauCeti.isLittleO_rpow_sub_one_add_mul` and
+`TauCeti.sq_mul_le_of_isLittleO_of_le`. The argument adapts the sharpness proof of Bonami's
+two-point inequality for a random sign (`TauCeti.isLittleO_twoPointNorm_one_sub` and
+`TauCeti.twoPointNorm_mul_le_iff`) to a uniform phase.
 
 ## References
 
@@ -44,27 +50,16 @@ open Asymptotics Filter MeasureTheory Topology
 
 namespace TauCeti.Probability
 
-/-- On the unit circle, `|1 + t z| ^ 2 = 1 + (2 t Re z + t ^ 2)`. -/
-private lemma norm_one_add_mul_sq {z : ℂ} (hz : ‖z‖ = 1) (t : ℝ) :
-    ‖1 + (t : ℂ) * z‖ ^ 2 = 1 + (2 * t * z.re + t ^ 2) := by
-  have h1 : z.re * z.re + z.im * z.im = 1 := by
-    rw [← Complex.normSq_apply, ← Complex.sq_norm, hz, one_pow]
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  simp only [Complex.add_re, Complex.one_re, Complex.mul_re, Complex.ofReal_re,
-    Complex.ofReal_im, zero_mul, sub_zero, Complex.add_im, Complex.one_im, Complex.mul_im,
-    zero_add]
-  linear_combination t ^ 2 * h1
+/-- A uniform phase is essentially bounded, having norm one almost surely. -/
+private lemma memLp_top_id_phaseLaw : MemLp (id : ℂ → ℂ) ⊤ phaseLaw :=
+  memLp_top_of_ae_norm_eq_one aestronglyMeasurable_id ae_norm_eq_one_phaseLaw
 
 /-- A quadratic polynomial in the real part of a uniform phase is integrable. -/
 private lemma integrable_add_mul_re_add_mul_re_sq_phaseLaw (α β γ : ℝ) :
     Integrable (fun z : ℂ ↦ α + β * z.re + γ * z.re ^ 2) phaseLaw := by
-  have hre := Integrable.of_bound (f := fun z ↦ z.re) (by fun_prop) 1
-    (ae_norm_eq_one_phaseLaw.mono fun z hz ↦ hz ▸ Complex.abs_re_le_norm z)
-  have hre2 := Integrable.of_bound (f := fun z ↦ z.re ^ 2) (by fun_prop) 1
-    (ae_norm_eq_one_phaseLaw.mono fun z hz ↦ by
-      rw [Real.norm_eq_abs, abs_pow, ← one_pow 2]
-      exact pow_le_pow_left₀ (abs_nonneg _) (hz ▸ Complex.abs_re_le_norm z) 2)
-  exact ((integrable_const α).add (hre.const_mul β)).add (hre2.const_mul γ)
+  have hre : MemLp (fun z : ℂ ↦ z.re) ⊤ phaseLaw := memLp_top_id_phaseLaw.re
+  exact ((integrable_const α).add ((hre.integrable le_top).const_mul β)).add
+    ((hre.mono_exponent (le_top : (2 : ENNReal) ≤ ⊤)).integrable_sq.const_mul γ)
 
 /-- The mean of a quadratic polynomial in the real part of a uniform phase. -/
 private lemma integral_add_mul_re_add_mul_re_sq_phaseLaw (α β γ : ℝ) :
@@ -82,38 +77,20 @@ private lemma integral_add_mul_re_add_mul_re_sq_phaseLaw (α β γ : ℝ) :
 
 /-- Pointwise second-order Taylor bound on the unit circle. With `u = 2 t Re z + t ^ 2`, the
 quadratic Taylor polynomial `1 + (p / 2) u + p (p - 2) / 8 u ^ 2` of
-`|1 + t z| ^ p = (1 + u) ^ (p / 2)` is written as a polynomial in `Re z`. -/
+`|1 + t z| ^ p = (1 + u) ^ (p / 2)` from
+`Complex.exists_abs_norm_one_add_ofReal_mul_rpow_sub_sum_le` is written as a polynomial in
+`Re z`. -/
 private lemma exists_abs_norm_one_add_mul_rpow_sub_le (p : ℝ) :
     ∃ C δ, 0 < δ ∧ ∀ t : ℝ, |t| < δ → ∀ z : ℂ, ‖z‖ = 1 →
       |‖1 + (t : ℂ) * z‖ ^ p - ((1 + p / 2 * t ^ 2 + p * (p - 2) / 8 * t ^ 4) +
         (p * t + p * (p - 2) / 2 * t ^ 3) * z.re + (p * (p - 2) / 2 * t ^ 2) * z.re ^ 2)| ≤
         C * |t| ^ 3 := by
-  obtain ⟨A, ε, hε, hA⟩ := exists_abs_one_add_rpow_sub_sum_le (p / 2) 3
-  refine ⟨27 * |A|, min 1 (ε / 3), lt_min one_pos (div_pos hε three_pos), fun t ht z hz ↦ ?_⟩
-  rw [lt_min_iff] at ht
-  have hre : |z.re| ≤ 1 := hz ▸ Complex.abs_re_le_norm z
-  set u := 2 * t * z.re + t ^ 2 with hu
-  have hu3 : |u| ≤ 3 * |t| := by
-    have h₁ : |2 * t * z.re| ≤ 2 * |t| := by
-      rw [abs_mul, abs_mul, abs_two]
-      nlinarith [abs_nonneg t, abs_nonneg z.re]
-    have h₂ : |t ^ 2| ≤ |t| := by
-      rw [abs_pow]
-      nlinarith [abs_nonneg t, ht.1]
-    linarith [abs_add_le (2 * t * z.re) (t ^ 2)]
-  have hpow : ‖1 + (t : ℂ) * z‖ ^ p = (1 + u) ^ (p / 2) := by
-    rw [← norm_one_add_mul_sq hz, ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _)]
-    norm_num [mul_div_cancel₀]
-  have hsum : (1 + p / 2 * t ^ 2 + p * (p - 2) / 8 * t ^ 4) +
-      (p * t + p * (p - 2) / 2 * t ^ 3) * z.re + (p * (p - 2) / 2 * t ^ 2) * z.re ^ 2 =
-      ∑ k ∈ Finset.range 3, Ring.choose (p / 2) k * u ^ k := by
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
-      Ring.choose_zero_right, Ring.choose_one_right, TauCeti.Ring.choose_two_right, hu]
-    ring
-  rw [hpow, hsum]
-  calc _ ≤ A * |u| ^ 3 := hA u (by linarith)
-    _ ≤ |A| * (3 * |t|) ^ 3 := by gcongr; exact le_abs_self A
-    _ = 27 * |A| * |t| ^ 3 := by ring
+  obtain ⟨C, δ, hδ, hC⟩ := Complex.exists_abs_norm_one_add_ofReal_mul_rpow_sub_sum_le p 3
+  refine ⟨C, δ, hδ, fun t ht z hz ↦ ?_⟩
+  convert hC t ht z hz.le using 3
+  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
+    Ring.choose_zero_right, Ring.choose_one_right, TauCeti.Ring.choose_two_right, hz]
+  ring
 
 /-- **Second-order expansion of the moments of an affine function of a uniform phase.** For
 every real exponent `p`, `𝔼 |1 + t z| ^ p = 1 + p ^ 2 / 4 * t ^ 2 + O(t ^ 3)` as `t → 0`. -/
@@ -150,9 +127,7 @@ theorem isBigO_integral_norm_one_add_mul_rpow_phaseLaw_sub (p : ℝ) :
 /-- The affine function `1 + t z` of a uniform phase is in every `Lᵖ`. -/
 private lemma memLp_one_add_mul_phaseLaw (t : ℝ) (p : ENNReal) :
     MemLp (fun z : ℂ ↦ 1 + (t : ℂ) * z) p phaseLaw :=
-  .of_bound (by fun_prop) (1 + |t|) (ae_norm_eq_one_phaseLaw.mono fun z hz ↦ by
-    calc ‖1 + (t : ℂ) * z‖ ≤ ‖(1 : ℂ)‖ + ‖(t : ℂ) * z‖ := norm_add_le _ _
-      _ = 1 + |t| := by rw [norm_mul, hz, Complex.norm_real, Real.norm_eq_abs]; simp)
+  ((memLp_const 1).add (memLp_top_id_phaseLaw.const_mul (t : ℂ))).mono_exponent le_top
 
 /-- **Second-order expansion of the `Lᵖ` norm of an affine function of a uniform phase.** For
 `0 < p`, the `Lᵖ` norm of `1 + t z` is `1 + p / 4 * t ^ 2 + o(t ^ 2)` as `t → 0`. For `p < 1`
@@ -160,28 +135,15 @@ this is the `Lᵖ` quasinorm. -/
 theorem isLittleO_eLpNorm_one_add_mul_phaseLaw_sub {p : ℝ} (hp : 0 < p) :
     (fun t : ℝ ↦ (eLpNorm (fun z : ℂ ↦ 1 + (t : ℂ) * z) (ENNReal.ofReal p) phaseLaw).toReal -
       (1 + p / 4 * t ^ 2)) =o[𝓝 0] fun t ↦ t ^ 2 := by
-  set F : ℝ → ℝ := fun t ↦ ∫ z, ‖1 + (t : ℂ) * z‖ ^ p ∂phaseLaw with hF_def
-  have hF := isBigO_integral_norm_one_add_mul_rpow_phaseLaw_sub p
-  have h32 : (fun t : ℝ ↦ t ^ 3) =o[𝓝 0] fun t ↦ t ^ 2 := isLittleO_pow_pow (by norm_num)
-  -- `w = F - 1` is `O(t ^ 2)` and tends to zero.
-  have hw : (fun t ↦ F t - 1) =O[𝓝 0] fun t ↦ t ^ 2 :=
-    ((hF.trans h32.isBigO).add ((isBigO_refl (fun t : ℝ ↦ t ^ 2) _).const_mul_left
-      (p ^ 2 / 4))).congr_left fun t ↦ by ring
-  have hw₀ : Tendsto (fun t ↦ F t - 1) (𝓝 0) (𝓝 0) :=
-    hw.trans_tendsto (by simpa using (continuous_pow 2).tendsto (0 : ℝ))
-  -- The `p`-th root `(1 + w) ^ p⁻¹` has derivative `p⁻¹` at `w = 0`.
-  have hderiv : HasDerivAt (fun w : ℝ ↦ (1 + w) ^ p⁻¹) p⁻¹ 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).const_add 1).rpow_const (p := p⁻¹) (by simp)
-  have hroot : (fun t ↦ (1 + (F t - 1)) ^ p⁻¹ - 1 - (F t - 1) * p⁻¹) =o[𝓝 0]
-      fun t ↦ t ^ 2 :=
-    ((hderiv.isLittleO.comp_tendsto hw₀).trans_isBigO
-      (hw.congr_left fun t ↦ by simp)).congr_left fun t ↦ by simp [smul_eq_mul]
-  refine (hroot.add ((hF.trans_isLittleO h32).const_mul_left p⁻¹)).congr_left fun t ↦ ?_
+  -- The `p`-th moment is `1 + p ^ 2 / 4 * t ^ 2 + o(t ^ 2)`; take its `p`-th root.
+  have hF := (isBigO_integral_norm_one_add_mul_rpow_phaseLaw_sub p).trans_isLittleO
+    (isLittleO_pow_pow (by norm_num) : (fun t : ℝ ↦ t ^ 3) =o[𝓝 0] fun t ↦ t ^ 2)
+  refine (isLittleO_rpow_sub_one_add_mul hF
+    ((isBigO_refl (fun t : ℝ ↦ t ^ 2) _).const_mul_left (p ^ 2 / 4))
+    (by simpa using (continuous_pow 2).tendsto (0 : ℝ)) p⁻¹).congr_left fun t ↦ ?_
   rw [(memLp_one_add_mul_phaseLaw t _).eLpNorm_eq_integral_rpow_norm (by simpa using hp)
     ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal hp.le]
-  simp only [add_sub_cancel, hF_def]
   field_simp
-  ring
 
 /-- **Necessity of the affine phase threshold.** If, on a complex seminormed space with a vector
 of nonzero seminorm (for instance a nonzero normed space), the
@@ -218,20 +180,9 @@ theorem sq_mul_le_of_eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAdd
     have hvt := h v ((t : ℂ) • v)
     rw [hL, hR] at hvt
     exact ENNReal.toReal_mono (memLp_one_add_mul_phaseLaw _ _).eLpNorm_ne_top hvt
-  -- Otherwise the second-order expansions at `ρ t` and `t` contradict `hle` for small `t ≠ 0`.
-  by_contra! hlt
-  set c := (ρ ^ 2 * q - p) / 8 with hc
-  have hc₀ : 0 < c := by linarith
-  have hρt : Tendsto (fun t : ℝ ↦ ρ * t) (𝓝 0) (𝓝 0) := by
-    simpa using (continuous_const_mul ρ).tendsto (0 : ℝ)
-  have he := (((isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hq).comp_tendsto hρt).trans_isBigO
-    (((isBigO_refl (fun t : ℝ ↦ t ^ 2) _).const_mul_left (ρ ^ 2)).congr_left
-      fun t ↦ by simp [mul_pow])).sub (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hp)
-  obtain ⟨t, ht, ht₀⟩ := ((he.def hc₀).filter_mono nhdsWithin_le_nhds |>.and
-    (self_mem_nhdsWithin : {t : ℝ | t ≠ 0} ∈ 𝓝[≠] 0)).exists
-  have hct : 0 < c * t ^ 2 := mul_pos hc₀ (pow_pos (abs_pos.2 ht₀) 2 |>.trans_eq (sq_abs t))
-  simp only [Function.comp_apply, Real.norm_eq_abs, abs_pow, sq_abs] at ht
-  have := (abs_le.1 ht).1
-  nlinarith [hle t]
+  -- Compare the second-order expansions at `ρ t` and `t`.
+  have := sq_mul_le_of_isLittleO_of_le (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hp)
+    (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hq) (.of_forall hle)
+  linarith
 
 end TauCeti.Probability
