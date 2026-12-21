@@ -133,8 +133,9 @@ private theorem norm_coe_sub_one_of_im_eq_zero {z : ThricePuncturedSphere}
 continuous on a set `K` of `ℂ ∖ {0, 1}`, let `p` be a continuous map of `ℂ ∖ {0, 1}` into `K`,
 `c` a point of `ℂ ∖ {0, 1}` and `θ` a continuous time. Then there is a continuous family of
 automorphisms on the whole of `ℂ ∖ {0, 1}` which is `g z` at the points `z` with `θ z = 0` and
-`p z = z`, and the identity at the points with `θ z = 1` and `p z = c`: it is `g (p z)` followed
-by the point at time `θ z` of a path of automorphisms from the identity to the inverse of `g c`. -/
+`p z = z`, and the identity at the points with `θ z = 1` and `p z = c`: it is the point at time
+`θ z` of a path of automorphisms from the identity to the inverse of `g c`, followed by
+`g (p z)`. -/
 private theorem exists_continuous_eq_and_eq_refl {g : ThricePuncturedSphere → F ≃L[ℂ] F}
     {K : Set ThricePuncturedSphere} (hg : ContinuousOn (fun z ↦ (g z : F →L[ℂ] F)) K)
     {p : ThricePuncturedSphere → ThricePuncturedSphere} (hp : Continuous p) (hpK : ∀ z, p z ∈ K)
@@ -360,32 +361,22 @@ section DiscExtension
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- The weight which is `1` on the disc `‖z - 1‖ ≤ ε` and `0` off the disc `‖z - 1‖ < 1 - ε`. -/
-private def freezeWeight (ε : ℝ) (z : ℂ) : ℝ :=
-  max 0 (min 1 ((1 - ε - ‖z - 1‖) / (1 - 2 * ε)))
+/-- The time which is `1` on the disc `‖z - 1‖ ≤ ε` and `0` off the disc `‖z - 1‖ < 1 - ε`. -/
+private def freezeWeight (ε : ℝ) (z : ℂ) : unitInterval :=
+  projIcc 0 1 zero_le_one ((1 - ε - ‖z - 1‖) / (1 - 2 * ε))
 
-private theorem continuous_freezeWeight (ε : ℝ) : Continuous (freezeWeight ε) := by
-  unfold freezeWeight
-  fun_prop
-
-private theorem freezeWeight_nonneg (ε : ℝ) (z : ℂ) : 0 ≤ freezeWeight ε z :=
-  le_max_left _ _
-
-private theorem freezeWeight_le_one (ε : ℝ) (z : ℂ) : freezeWeight ε z ≤ 1 :=
-  max_le zero_le_one (min_le_left _ _)
-
-private theorem freezeWeight_eq_zero {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ} (hz : 1 - ε ≤ ‖z - 1‖) :
-    freezeWeight ε z = 0 := by
+private theorem freezeWeight_eq_zero {ε : ℝ} (hε : ε ≤ 1 / 2) {z : ℂ} (hz : 1 - ε ≤ ‖z - 1‖) :
+    (freezeWeight ε z : ℝ) = 0 := by
   have h : (1 - ε - ‖z - 1‖) / (1 - 2 * ε) ≤ 0 :=
     div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
-  exact max_eq_left ((min_le_right _ _).trans h)
+  simp [freezeWeight, projIcc_of_le_left _ h]
 
 private theorem freezeWeight_eq_one {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ} (hz : ‖z - 1‖ ≤ ε) :
-    freezeWeight ε z = 1 := by
+    (freezeWeight ε z : ℝ) = 1 := by
   have h : 1 ≤ (1 - ε - ‖z - 1‖) / (1 - 2 * ε) := by
     rw [le_div_iff₀ (by linarith)]
     linarith
-  rw [freezeWeight, min_eq_left h, max_eq_right zero_le_one]
+  simp [freezeWeight, projIcc_of_right_le _ h]
 
 /-- The direction `(1 - λ) z + λ ‖z‖` for the weight `λ = freezeWeight ε z`, which turns the
 direction of `z` to the positive real axis near `1`. -/
@@ -393,7 +384,8 @@ private def frozenDir (ε : ℝ) (z : ℂ) : ℂ :=
   ((1 - freezeWeight ε z : ℝ) : ℂ) * z + ((freezeWeight ε z * ‖z‖ : ℝ) : ℂ)
 
 private theorem continuous_frozenDir (ε : ℝ) : Continuous (frozenDir ε) := by
-  have := continuous_freezeWeight ε
+  have : Continuous fun z ↦ (freezeWeight ε z : ℝ) :=
+    continuous_subtypeVal.comp (continuous_projIcc.comp (by fun_prop))
   unfold frozenDir
   fun_prop
 
@@ -410,8 +402,8 @@ private theorem frozenDir_ne_zero {ε : ℝ} (hε₀ : 0 ≤ ε) (hε : ε < 1 /
     have := congrArg Complex.re h0
     simp only [frozenDir, Complex.add_re, Complex.re_ofReal_mul, Complex.ofReal_re,
       Complex.zero_re] at this
-    nlinarith [freezeWeight_nonneg ε z, freezeWeight_le_one ε z]
-  · simpa [frozenDir, freezeWeight_eq_zero hε (not_lt.1 h)] using hz
+    nlinarith [unitInterval.nonneg (freezeWeight ε z), unitInterval.le_one (freezeWeight ε z)]
+  · simpa [frozenDir, freezeWeight_eq_zero hε.le (not_lt.1 h)] using hz
 
 /-- The retraction `z ↦ min ‖z‖ ε · d / ‖d‖` of `ℂ ∖ {0}` onto the punctured disc `‖z‖ ≤ ε`, with
 `d = frozenDir ε z`. It fixes that disc and sends the disc `‖z - 1‖ ≤ ε` to the point `ε`. -/
@@ -431,7 +423,7 @@ private theorem frozenRetraction_of_norm_le {ε : ℝ} (hε : ε < 1 / 2) {z : �
     have := norm_sub_norm_le (1 : ℂ) z
     rw [norm_one, norm_sub_rev] at this
     linarith
-  have hd : frozenDir ε z = z := by simp [frozenDir, freezeWeight_eq_zero hε h₁]
+  have hd : frozenDir ε z = z := by simp [frozenDir, freezeWeight_eq_zero hε.le h₁]
   rw [frozenRetraction, hd, min_eq_left hzε, div_self (norm_ne_zero_iff.2 hz), Complex.ofReal_one,
     one_mul]
 
@@ -530,17 +522,25 @@ private theorem exists_continuous_eq_of_norm_le_of_norm_sub_one_le
     ext v
     simp
 
+/-- The point `R u` of the circle `‖z‖ = R` in `ℂ`, for `0 ≤ R`, has norm `R`. -/
+private theorem norm_ofReal_mul_coe_circle {R : ℝ} (hR : 0 ≤ R) (u : Circle) :
+    ‖(R : ℂ) * u‖ = R := by
+  rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_of_nonneg hR]
+
 /-- The point `R u` of `ℂ ∖ {0, 1}` on the circle `‖z‖ = R`, for `1 < R`. -/
 private def circlePoint {R : ℝ} (hR : 1 < R) (u : Circle) : ThricePuncturedSphere :=
   ⟨(R : ℂ) * u, by
-    have hn : ‖(R : ℂ) * u‖ = R := by
-      rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> rw [h] at hn <;> simp at hn <;> linarith⟩
+    have hn := norm_ofReal_mul_coe_circle (by linarith : (0 : ℝ) ≤ R) u
+    exact ⟨fun h ↦ by rw [h, norm_zero] at hn; linarith,
+      fun h ↦ by rw [h, norm_one] at hn; linarith⟩⟩
+
+private theorem coe_circlePoint {R : ℝ} (hR : 1 < R) (u : Circle) :
+    ((circlePoint hR u : ThricePuncturedSphere) : ℂ) = R * u :=
+  rfl
 
 private theorem norm_circlePoint {R : ℝ} (hR : 1 < R) (u : Circle) :
     ‖((circlePoint hR u : ThricePuncturedSphere) : ℂ)‖ = R := by
-  rw [circlePoint, norm_mul, Circle.norm_coe, mul_one, Complex.norm_real,
-    Real.norm_of_nonneg (by linarith)]
+  rw [coe_circlePoint, norm_ofReal_mul_coe_circle (by linarith)]
 
 private theorem continuous_circlePoint {R : ℝ} (hR : 1 < R) : Continuous (circlePoint hR) :=
   Continuous.subtype_mk (continuous_const.mul continuous_subtypeVal) _
@@ -577,8 +577,7 @@ private theorem exists_continuous_eq_of_ends_up_to_loop
   have hpd {z : ThricePuncturedSphere} (hz : ‖(z : ℂ)‖ = R) :
       p (Complex.circleDirection z) = z := by
     refine Subtype.ext ?_
-    change (R : ℂ) * Complex.circleDirection z = z
-    rw [← hz, Complex.ofReal_norm_mul_circleDirection]
+    rw [coe_circlePoint, ← hz, Complex.ofReal_norm_mul_circleDirection]
   have hdc : Continuous fun z : ThricePuncturedSphere ↦ Complex.circleDirection z :=
     continuous_iff_continuousAt.2 fun z ↦
       (Complex.continuousAt_circleDirection z.property.1).comp continuous_subtypeVal.continuousAt
