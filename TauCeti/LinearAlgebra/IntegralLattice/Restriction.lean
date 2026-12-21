@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Even
 public import TauCeti.LinearAlgebra.IntegralLattice.PrimitiveEmbedding
 public import TauCeti.LinearAlgebra.IntegralLattice.Ideals
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
+public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -444,6 +445,27 @@ theorem restrictFullIsometry_apply (L : IntegralLattice V) (S : Submodule ℤ L)
   -- Unfold only the comparison constructor to use its carrier-extension characterization.
   simp only [restrictFullIsometry, Isometry.ofCarrierEquiv_apply]
   exact (LinearEquiv.congr_fun he x).symm
+
+/-- The rationalized image of `S` has rational rank equal to the integral rank of `S`. -/
+theorem finrank_range_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) :
+    Module.finrank ℚ (LinearMap.range (L.restrictMap S)) = Module.finrank ℤ S := by
+  rw [LinearMap.finrank_range_of_inj (L.restrictMap_injective S),
+    ← (L.restrict S).finrank_carrier, (L.restrictCarrierEquiv S).symm.finrank_eq]
+
+/-- Restricting an even lattice to any submodule preserves evenness. -/
+theorem IsEven.restrict {L : IntegralLattice V} (hL : L.IsEven) (S : Submodule ℤ L) :
+    (L.restrict S).IsEven :=
+  (L.isEven_restrict_iff S).mpr fun x ↦
+    (L.even_integralNorm_iff x.val).mpr (hL.exists_norm_eq_two_mul x.val)
+
+/-- Restricting a negative definite integral lattice to any submodule yields a negative definite
+lattice. -/
+theorem IsNegDef.restrict {L : IntegralLattice V} (hL : L.IsNegDef) (S : Submodule ℤ L) :
+    (L.restrict S).IsNegDef := by
+  rw [isNegDef_iff] at hL ⊢
+  intro x hx
+  rw [← L.form_restrictMap S]
+  exact hL (L.restrictMap S x) (fun h ↦ hx (L.restrictMap_injective S (by simpa using h)))
 
 end IntegralLattice
 end TauCeti
