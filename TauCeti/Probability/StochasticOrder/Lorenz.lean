@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import TauCeti.Probability.StochasticOrder.Dispersive
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Convex.Primitive
 import TauCeti.Probability.Distributions.Dirac
 import TauCeti.Probability.Quantile.Integral
@@ -167,6 +168,15 @@ theorem lorenzCurve_dirac {a u : ℝ} (ha : a ≠ 0) (hu : u ∈ Icc (0 : ℝ) 1
   rw [lorenzCurve_def, setIntegral_congr_fun (g := fun _ ↦ a) measurableSet_Ioc fun v hv ↦
     Measure.quantile_dirac a hv.1 (hv.2.trans hu.2)]
   simp [hu.1, mul_comm u a, inv_mul_cancel_left₀ ha]
+
+/-- The Gini index of a point mass at a nonzero value is zero. -/
+theorem giniIndex_dirac {a : ℝ} (ha : a ≠ 0) : giniIndex (Measure.dirac a) = 0 := by
+  have h : ∫ u in (0 : ℝ)..1, lorenzCurve (Measure.dirac a) u = ∫ u in (0 : ℝ)..1, u := by
+    apply intervalIntegral.integral_congr
+    rw [uIcc_of_le zero_le_one]
+    exact fun _ hu ↦ lorenzCurve_dirac ha hu
+  rw [giniIndex_def, h, integral_id]
+  norm_num
 
 /-! ### Scale invariance -/
 
