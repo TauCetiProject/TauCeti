@@ -103,9 +103,7 @@ lemma normEigenspace_le_iff {A : End K V} {r : ℝ} {p : Submodule K V} :
 theorem iSupIndep_normEigenspace (A : End K V) : iSupIndep A.normEigenspace := by
   intro r
   refine (A.disjoint_eigenPart ⊤ (p := (‖·‖ = r)) (q := (‖·‖ ≠ r)) fun _ h h' ↦ h' h).mono_right
-    (iSup₂_le fun s hs ↦ normEigenspace_le_iff.2 fun μ hμ ↦ ?_)
-  rw [eigenPart_def, top_inf_eq]
-  exact le_iSup₂_of_le (f := fun μ (_ : ‖μ‖ ≠ r) ↦ A.eigenspace μ) μ (hμ ▸ hs) le_rfl
+    (iSup₂_le fun s hs ↦ A.eigenPart_mono ⊤ fun μ hμ ↦ hμ ▸ hs)
 
 /-- The subspaces `A.normEigenspace r` together span the sum of all eigenspaces of `A`. -/
 theorem iSup_normEigenspace (A : End K V) : ⨆ r, A.normEigenspace r = ⨆ μ, A.eigenspace μ :=
@@ -118,16 +116,11 @@ theorem finrank_normEigenspace [FiniteDimensional K V] (A : End K V) (r : ℝ) :
     finrank K (A.normEigenspace r) = ∑ᶠ (μ : K) (_ : ‖μ‖ = r), finrank K (A.eigenspace μ) := by
   classical
   set s : Finset K := (A.finite_hasEigenvalue.inter_of_left {μ | ‖μ‖ = r}).toFinset
-  have hs (μ : K) : μ ∈ s ↔ A.HasEigenvalue μ ∧ ‖μ‖ = r := by simp [s]
+  have hs (μ : K) : μ ∈ s ↔ ‖μ‖ = r ∧ A.HasEigenvalue μ := by simp [s, and_comm]
   -- Only the finitely many eigenvalues contribute to the supremum.
   have heq : A.normEigenspace r = ⨆ μ ∈ s, A.eigenspace μ := by
     rw [normEigenspace_def, iSup_subtype', ← iSup_ne_bot_subtype]
-    refine le_antisymm (iSup_le fun μ ↦ ?_)
-      (iSup₂_le fun μ hμ ↦ ?_)
-    · exact le_biSup (fun μ ↦ A.eigenspace μ)
-        ((hs μ.val).2 ⟨hasEigenvalue_iff.2 μ.property, μ.val.property⟩)
-    · exact le_iSup_of_le ⟨⟨μ, ((hs μ).1 hμ).2⟩,
-        hasEigenvalue_iff.1 ((hs μ).1 hμ).1⟩ le_rfl
+    simp only [iSup_subtype, hs, hasEigenvalue_iff, iSup_and]
   rw [heq, TauCeti.finrank_biSup_eq_sum_finrank_of_iSupIndep A.eigenspaces_iSupIndep]
   refine (finsum_cond_eq_sum_of_cond_iff _ fun {μ} hμ ↦ ?_).symm
   have h : A.HasEigenvalue μ := hasEigenvalue_iff.2 fun h ↦ hμ (by simp [h])
