@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.Jet.Equivalence
 public import TauCeti.Analysis.Calculus.Jet.HigherOrder
 public import TauCeti.Analysis.Calculus.Jet.Realization
 public import TauCeti.Analysis.Calculus.Jet.Section
+import TauCeti.Analysis.Calculus.Jet.Symmetric
 
 /-!
 # Finite jets of local sections in a bundle chart
@@ -33,8 +34,10 @@ symmetric tuple is the derivative tuple of exactly one jet, realized by its Tayl
 (`TauCeti.finiteJetPolynomial`). Thus `JetAt.coordinatesEquiv` identifies the jets in a chart with
 symmetric tuples, the fibre coordinates of the jet bundle, and every jet is realized by a
 globally smooth section whose graph stays in any prescribed neighborhood
-(`JetAt.exists_section_eventually_mem`). The coordinate identification depends
-on the chart; no vector-space structure is selected on the quotient itself. For order one the
+(`JetAt.exists_section_eventually_mem`). For a map that is only `C^r` at `x`,
+`JetAt.mkOfContDiffAt` applies the inverse of `JetAt.coordinatesEquiv` to its derivative tuple.
+On smooth germs this agrees with `JetAt.mk`. The coordinate identification depends on the chart,
+so the quotient itself carries no chosen vector-space structure. For order one the
 quotient is `TauCeti.FirstJetAt`, with its explicit first-order transformation law.
 
 ## Main definitions and results
@@ -48,6 +51,8 @@ quotient is `TauCeti.FirstJetAt`, with its explicit first-order transformation l
   `JetAt.map_comp`, `JetAt.coordinates_map_inverse` and `JetAt.truncate_map`.
 * `TauCeti.JetAt.coordinatesEquiv`: over `ℝ` or `ℂ`, jets correspond to symmetric derivative
   tuples.
+* `TauCeti.JetAt.mkOfContDiffAt`: the jet of a map that is `C^r` at the base point, with
+  `TauCeti.JetAt.mkOfContDiffAt_eq_mk` for smooth germs.
 * `TauCeti.JetAt.zeroEquiv` and `TauCeti.JetAt.firstJetAtEquiv`: jets of order zero are values,
   and jets of order one are first jets, with the same transformation law
   (`JetAt.firstJetAtEquiv_map`).
@@ -509,8 +514,7 @@ theorem value_coordinatesEquiv_symm [IsRCLikeNormedField 𝕜] {x : E}
 def mkOfContDiffAt [IsRCLikeNormedField 𝕜] {x : E} (s : E → F) (hs : ContDiffAt 𝕜 r s x) :
     JetAt 𝕜 F r x :=
   (coordinatesEquiv r x).symm
-    ⟨fun i ↦ iteratedFDeriv 𝕜 i.val s x, mem_symmetricJets.2 fun i v σ ↦
-      hs.iteratedFDeriv_comp_perm_of_minSmoothness_le (by simpa using i.is_le) v σ⟩
+    ⟨fun i ↦ iteratedFDeriv 𝕜 i.val s x, iteratedFDeriv_mem_symmetricJets hs (by simp)⟩
 
 @[simp]
 theorem coordinates_mkOfContDiffAt [IsRCLikeNormedField 𝕜] {x : E} (s : E → F)

@@ -95,10 +95,11 @@ theorem eulerCovector_localLagrangian_comp_mfderiv
   have hmf : mfderiv I 𝓘(ℝ, F) φ (γ t) = fderiv ℝ f (x t) := by
     rw [TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt (mem_extChartAt_source (γ t))
       (hf.differentiableAt two_ne_zero), TauCeti.mfderiv_extChartAt_eq_id]
+    -- `TangentSpace I (γ t)` is definitionally `E`, so `id ℝ E` acts on tangent vectors.
     exact ContinuousLinearMap.comp_id (fderiv ℝ f (x t))
   have h := JetAt.eulerCovector_comp_fderiv A B x y f
     (hx.eventually_differentiableAt le_rfl) (hv.differentiableAt one_ne_zero) hf he hAB
-    (differentiableAt_momentum hB) hslice hj
+    ((contDiffAt_jointMomentum hB le_rfl).differentiableAt one_ne_zero) hslice hj
   rw [hmf, eulerLagrangeCovector_def]
   exact h
 

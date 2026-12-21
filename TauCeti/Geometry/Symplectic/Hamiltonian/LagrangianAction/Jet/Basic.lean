@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Jet.Higher
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 
 /-!
 # The Euler covector of a second jet
@@ -22,10 +23,11 @@ Time is the standard coordinate on `ℝ`, so the coefficient of the Euler term h
 `∂_q L - d/dt ∂_v L`, as in the first variation of the action.
 `TauCeti.JetAt.hasDerivAt_momentum_of_coordinates` gives the time derivative of momentum
 when the curve and its velocity are differentiable at the time in question and the
-momentum is jointly differentiable at the lifted point. For a `C²` curve the matching
-jet is given by `TauCeti.JetAt.mkOfContDiffAt`.
-For a smooth germ, `TauCeti.JetAt.eulerCovector_mk` evaluates the quotient constructor
-directly, assuming only joint differentiability of momentum at the lifted point.
+momentum is jointly differentiable at the lifted point. Under this momentum hypothesis,
+`TauCeti.JetAt.eulerCovector_mkOfContDiffAt` evaluates the jet of a `C²` curve, and
+`TauCeti.JetAt.eulerCovector_mk` gives the same formula for the smooth constructor.
+`TauCeti.contDiffAt_jointMomentum` gives joint regularity of momentum from one
+additional derivative of the Lagrangian.
 -/
 
 public section
@@ -84,18 +86,32 @@ theorem JetAt.hasDerivAt_momentum_of_coordinates (j : JetAt ℝ E 2 t)
     fderiv_apply_one_eq_deriv, h₂, sub_sub_cancel]
   exact hp.hasFDerivAt.comp_hasDerivAt t hz
 
-/-- Joint `C²` regularity of the Lagrangian at a point makes its momentum differentiable
-there in time, position and velocity together. -/
-theorem differentiableAt_momentum {x v : E}
-    (hL : ContDiffAt ℝ 2 (Function.uncurry L) (t, x, v)) :
-    DifferentiableAt ℝ (fun z : ℝ × E × E ↦ fderiv ℝ (fun u ↦ L z.1 (z.2.1, u)) z.2.2)
+/-- If `L` is jointly `Cⁿ` at a point and `m + 1 ≤ n`, its momentum is `Cᵐ` there
+in time, position and velocity together. -/
+theorem contDiffAt_jointMomentum {x v : E} {m n : WithTop ℕ∞}
+    (hL : ContDiffAt ℝ n (Function.uncurry L) (t, x, v)) (hmn : m + 1 ≤ n) :
+    ContDiffAt ℝ m (fun z : ℝ × E × E ↦ fderiv ℝ (fun u ↦ L z.1 (z.2.1, u)) z.2.2)
       (t, x, v) := by
-  have h : ContDiffAt ℝ 2 (fun z : (ℝ × E) × E ↦ L z.1.1 (z.1.2, z.2)) ((t, x), v) := by
-    simpa only [Function.comp_def, Function.uncurry, Equiv.prodAssoc_apply] using
-      hL.comp (f := Equiv.prodAssoc ℝ E E) ((t, x), v) contDiff_prodAssoc.contDiffAt
-  simpa only [Function.comp_def, Equiv.prodAssoc_symm_apply] using
-    ((h.fderiv_slice (m := 1) le_rfl).comp (t, x, v)
-      contDiff_prodAssoc_symm.contDiffAt).differentiableAt one_ne_zero
+  let F := fun (z : ℝ × E × E) (u : E) ↦ L z.1 (z.2.1, u)
+  have hF : ContDiffAt ℝ n (Function.uncurry F) ((t, x, v), v) := by
+    let g := fun z : (ℝ × E × E) × E ↦ (z.1.1, z.1.2.1, z.2)
+    have hg : ContDiffAt ℝ n g ((t, x, v), v) := by unfold g; fun_prop
+    exact hL.comp (f := g) _ hg
+  exact hF.fderiv (f := F) (g := fun z ↦ z.2.2) (by fun_prop) hmn
+
+/-- The Euler covector of the second jet of a `C²` curve when momentum is jointly
+differentiable at the lifted point. -/
+theorem JetAt.eulerCovector_mkOfContDiffAt
+    (hp : DifferentiableAt ℝ (fun z : ℝ × E × E ↦ fderiv ℝ (fun u ↦ L z.1 (z.2.1, u)) z.2.2)
+      (t, q t, deriv q t))
+    (hq : ContDiffAt ℝ 2 q t) :
+    (JetAt.mkOfContDiffAt (r := 2) q hq).eulerCovector L =
+      fderiv ℝ (fun y ↦ L t (y, deriv q t)) (q t) -
+        deriv (fun s ↦ fderiv ℝ (fun u ↦ L s (q s, u)) (deriv q s)) t := by
+  have hd := (JetAt.mkOfContDiffAt (r := 2) q hq).hasDerivAt_momentum_of_coordinates
+    (hq.differentiableAt two_ne_zero) hq.differentiableAt_deriv_two hp
+    (JetAt.coordinates_mkOfContDiffAt q hq)
+  rw [hd.deriv, sub_sub_cancel]
 
 /-- The Euler covector of the second jet of a smooth curve when momentum is jointly
 differentiable at the lifted point. -/
@@ -106,10 +122,7 @@ theorem JetAt.eulerCovector_mk
     (JetAt.mk (r := 2) q hq).eulerCovector L =
       fderiv ℝ (fun y ↦ L t (y, deriv q t)) (q t) -
         deriv (fun s ↦ fderiv ℝ (fun u ↦ L s (q s, u)) (deriv q s)) t := by
-  have hv : ContDiffAt ℝ 1 (deriv q) t := hq.derivWithin (by simp)
-  have hd := (JetAt.mk (r := 2) q hq).hasDerivAt_momentum_of_coordinates
-    (hq.differentiableAt (by simp)) (hv.differentiableAt one_ne_zero) hp
-    (JetAt.coordinates_mk q hq)
-  rw [hd.deriv, sub_sub_cancel]
+  rw [← JetAt.mkOfContDiffAt_eq_mk q hq]
+  exact JetAt.eulerCovector_mkOfContDiffAt hp _
 
 end TauCeti

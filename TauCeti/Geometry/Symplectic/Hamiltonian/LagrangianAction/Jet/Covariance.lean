@@ -6,6 +6,7 @@ Authors: Bora Basa
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LagrangianAction.Jet.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Geometry.Symplectic.Hamiltonian.EulerLagrange.Covariance
 
 /-!
@@ -30,11 +31,13 @@ namespace TauCeti.JetAt
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {t : ℝ}
 
-/-- Pull back the second-jet Euler covector of `B` along `f`. In each nearby time slice,
-`A` agrees with the tangent pullback of `B` on a neighborhood of the full position–velocity
-pair `(x s, deriv x s)`, and `B s` is differentiable at `(y s, deriv y s)`. The jet matches
-the derivatives of the image curve `y` through order two. Its velocity is differentiable
-at `t` and the momentum of `B` is jointly differentiable at `(t, y t, deriv y t)`. -/
+/-- Pulling the Euler covector of `B` back by `Df(x t)` gives the Euler expression
+`∂_q A - d/dt ∂_v A` along `x` at `t`. In each nearby time slice, `A` agrees with the
+tangent pullback of `B` on a neighborhood of the full position–velocity pair
+`(x s, deriv x s)`, and `B s` is differentiable at `(y s, deriv y s)`. The jet matches
+the derivatives of the image curve `y` through order two. The velocity of `y` is
+differentiable at `t` and the momentum of `B` is jointly differentiable at
+`(t, y t, deriv y t)`. -/
 theorem eulerCovector_comp_fderiv {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {j : JetAt ℝ F 2 t} (A : ℝ → E × E → ℝ) (B : ℝ → F × F → ℝ)
     (x : ℝ → E) (y : ℝ → F) (f : E → F)
@@ -51,7 +54,7 @@ theorem eulerCovector_comp_fderiv {F : Type*} [NormedAddCommGroup F] [NormedSpac
         deriv (fun r ↦ fderiv ℝ (fun u ↦ A r (x r, u)) (deriv x r)) t := by
   have hdy : DifferentiableAt ℝ y t :=
     ((hf.differentiableAt two_ne_zero).comp t hx.self_of_nhds).congr_of_eventuallyEq he
-  have hd := he.deriv.trans (eventually_deriv_comp_eq_fderiv hx (hf.of_le one_le_two))
+  have hd := he.deriv.trans ((hf.of_le one_le_two).eventually_deriv_comp_eq_fderiv hx)
   have hdiff : ∀ᶠ s in 𝓝 t, DifferentiableAt ℝ (B s)
       (f (x s), fderiv ℝ f (x s) (deriv x s)) := by
     filter_upwards [he, hd, hB] with s hs hds hBs
