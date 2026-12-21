@@ -21,7 +21,10 @@ Let `a i`, `i ∈ ι`, be finitely many scalar functions in `Lᵖ(μ)`, `1 ≤ p
 measure space. A tuple `x : ι → X` of vectors in a normed space has the coefficient norm
 `TauCeti.jointSumNorm a p μ x = ‖∑ i, a i • x i‖_{Lᵖ(μ; X)}`. A tuple `f : ι → X⋆` of functionals
 acts on such tuples by `x ↦ ∑ i, f i (x i)`, and `TauCeti.jointDualNorm a p μ f` is the norm of
-this action. We identify it with a quotient norm of `L^{p'}(μ; X⋆)`.
+this action. We identify it with a quotient norm of `L^{p'}(μ; X⋆)`. The joint sum norm is
+absolutely homogeneous (`TauCeti.jointSumNorm_smul`), and a coefficient functional of finite dual
+norm is bounded by the product of the two norms
+(`TauCeti.enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm`).
 
 The range of `TauCeti.synthesisLp`, with its inherited Bochner norm, is the finite coefficient
 space. On arbitrary measure spaces, `TauCeti.finiteDualCoordinates` extracts the coordinates of
@@ -104,6 +107,45 @@ closed unit ball. -/
 theorem jointDualNorm_le_iff {C : ℝ≥0∞} :
     jointDualNorm a p μ f ≤ C ↔ ∀ x, jointSumNorm a p μ x ≤ 1 → ‖∑ i, f i (x i)‖ₑ ≤ C :=
   iSup₂_le_iff
+
+/-- The joint sum norm is absolutely homogeneous. -/
+theorem jointSumNorm_smul (c : 𝕜) (x : ι → X) :
+    jointSumNorm a p μ (c • x) = ‖c‖ₑ * jointSumNorm a p μ x := by
+  rw [jointSumNorm_def, jointSumNorm_def, ← eLpNorm_const_smul]
+  congr 1
+  ext ω
+  simp [Finset.smul_sum, smul_comm c]
+
+/-- **Hölder's inequality for the joint dual norm.** A coefficient functional of finite dual
+norm is bounded on every tuple of finite joint sum norm by the product of the two norms. -/
+theorem enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (hf : jointDualNorm a p μ f ≠ ∞)
+    {x : ι → X} (hx : jointSumNorm a p μ x ≠ ∞) :
+    ‖∑ i, f i (x i)‖ₑ ≤ jointDualNorm a p μ f * jointSumNorm a p μ x := by
+  -- The functional is bounded by the dual norm on every multiple of `x` in the unit ball.
+  have key (c : 𝕜) (hc : ‖c‖ₑ * jointSumNorm a p μ x ≤ 1) :
+      ‖c‖ₑ * ‖∑ i, f i (x i)‖ₑ ≤ jointDualNorm a p μ f := by
+    have h := enorm_sum_apply_le_jointDualNorm (a := a) (p := p) (μ := μ) (f := f) (x := c • x)
+      (by rwa [jointSumNorm_smul])
+    simpa [← Finset.mul_sum] using h
+  generalize ‖∑ i, f i (x i)‖ₑ = e at key ⊢
+  generalize jointSumNorm a p μ x = s at hx key ⊢
+  rcases eq_or_ne s 0 with rfl | h0
+  · -- Every multiple of `x` lies in the unit ball, so a finite dual norm forces the value zero.
+    rw [mul_zero, nonpos_iff_eq_zero]
+    by_contra he
+    obtain ⟨n, hn⟩ := ENNReal.exists_nat_mul_gt he hf
+    have h := key n (by simp)
+    rw [← ofReal_norm, RCLike.norm_natCast, ENNReal.ofReal_natCast] at h
+    exact (hn.trans_le h).false
+  · -- Normalize `x` to have joint sum norm one.
+    have hr : ‖((s.toReal⁻¹ : ℝ) : 𝕜)‖ₑ = s⁻¹ := by
+      rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
+        ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos h0 hx), ENNReal.ofReal_toReal hx]
+    have h := key _ (by rw [hr, ENNReal.inv_mul_cancel h0 hx])
+    rw [hr] at h
+    calc e = s * (s⁻¹ * e) := by rw [← mul_assoc, ENNReal.mul_inv_cancel h0 hx, one_mul]
+      _ ≤ s * jointDualNorm a p μ f := by gcongr
+      _ = jointDualNorm a p μ f * s := mul_comm _ _
 
 end Definitions
 
