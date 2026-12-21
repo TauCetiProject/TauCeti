@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
+public import TauCeti.LinearAlgebra.Matrix.UpperEntries
 public import TauCeti.Statistics.Nonparametric.SignedRank
-import Mathlib.Data.Sym.Card
-import Mathlib.Order.Sym2
 
 /-!
 # The Hodges–Lehmann estimator
@@ -35,8 +34,7 @@ average `θ`. Consequently the Hodges–Lehmann estimator is the point where the
   as `t` is at least every observation; `TauCeti.monotone_walshCount`.
 * `TauCeti.hodgesLehmann_eq_orderStatistic`: the estimator as the midpoint of the two middle order
   statistics of the Walsh averages; `TauCeti.hodgesLehmann_fin_zero`: the convention for `n = 0`.
-* `TauCeti.hodgesLehmann_add_const`, `TauCeti.hodgesLehmann_smul`,
-  `TauCeti.hodgesLehmann_add_const_smul`: equivariance.
+* `TauCeti.hodgesLehmann_add_const`, `TauCeti.hodgesLehmann_smul`: equivariance.
 * `TauCeti.measurable_hodgesLehmann`: the estimator is measurable.
 * `TauCeti.card_lt_walsh_le_signedRankStatistic_sub`: `W⁺ (x - θ)` is at least the number of Walsh
   averages above `θ`, for every sample; `TauCeti.signedRankStatistic_sub_eq`: Tukey's identity.
@@ -44,7 +42,7 @@ average `θ`. Consequently the Hodges–Lehmann estimator is the point where the
   estimator is above `θ` when fewer than half of the Walsh averages are at most `θ`, and below `θ`
   when more than half are and `θ` is not a Walsh average.
 * `TauCeti.lt_hodgesLehmann_of_lt_signedRankStatistic`,
-  `TauCeti.hodgesLehmann_lt_of_signedRankStatistic_lt`, `TauCeti.hodgesLehmann_crossing`: the
+  `TauCeti.hodgesLehmann_lt_of_signedRankStatistic_lt`: the
   estimator is where `θ ↦ W⁺ (x - θ)` crosses `M/2`.
 
 ## References
@@ -78,19 +76,13 @@ theorem monotone_walshCount (x : Fin n → ℝ) : Monotone (walshCount x) := fun
   simp only [walshCount_def]
   exact card_le_card (monotone_filter_right _ fun p _ hp ↦ ⟨hp.1, hp.2.trans hst⟩)
 
-/-- There are `n(n + 1)/2` pairs of indices `i ≤ j`. -/
-private theorem card_subtype_le (n : ℕ) :
-    Fintype.card {p : Fin n × Fin n // p.1 ≤ p.2} = n * (n + 1) / 2 := by
-  rw [← Fintype.card_congr Sym2.sortEquiv, Sym2.card, Fintype.card_fin, Nat.choose_two_right,
-    Nat.add_sub_cancel, mul_comm]
-
 /-- A sample of size `n` has `n(n + 1)/2` Walsh averages: those at most `t` and those above
 `t`. -/
 theorem walshCount_add_card_lt (x : Fin n → ℝ) (t : ℝ) :
     walshCount x t + #{p : Fin n × Fin n | p.1 ≤ p.2 ∧ t < (x p.1 + x p.2) / 2} =
       n * (n + 1) / 2 := by
   simp only [walshCount_def, ← not_le, ← filter_filter]
-  rw [card_filter_add_card_filter_not, ← card_subtype_le, Fintype.card_subtype]
+  rw [card_filter_add_card_filter_not, ← card_upperTriangle, Fintype.card_subtype]
 
 /-- All `n(n + 1)/2` Walsh averages are at most `t` when all observations are. -/
 theorem walshCount_of_forall_le {x : Fin n → ℝ} {t : ℝ} (h : ∀ i, x i ≤ t) :
@@ -99,21 +91,18 @@ theorem walshCount_of_forall_le {x : Fin n → ℝ} {t : ℝ} (h : ∀ i, x i �
   exact fun p _ hp ↦ hp.2.not_ge (by linarith [h p.1, h p.2])
 
 /-- If `m` indices enumerate the pairs `i ≤ j`, then `m = n(n + 1)/2`. -/
-private theorem card_walsh_eq_of_equiv {m : ℕ} (e : Fin m ≃ {p : Fin n × Fin n // p.1 ≤ p.2}) :
+private theorem card_walsh_eq_of_equiv {m : ℕ} (e : Fin m ≃ upperTriangle n) :
     n * (n + 1) / 2 = m := by
-  rw [← card_subtype_le, ← Fintype.card_congr e, Fintype.card_fin]
+  rw [← card_upperTriangle, ← Fintype.card_congr e, Fintype.card_fin]
 
 /-- Along an enumeration of the pairs `i ≤ j`, `walshCount` counts the entries at most `t` of the
 tuple of Walsh averages. -/
-private theorem card_filter_walsh_le {m : ℕ} (e : Fin m ≃ {p : Fin n × Fin n // p.1 ≤ p.2})
+private theorem card_filter_walsh_le {m : ℕ} (e : Fin m ≃ upperTriangle n)
     (x : Fin n → ℝ) (t : ℝ) :
     #{k | (x (e k).val.1 + x (e k).val.2) / 2 ≤ t} = walshCount x t := by
-  rw [walshCount_def]
-  refine card_bij (fun k _ ↦ (e k).val) (fun k hk ↦ ?_)
-    (fun k _ l _ h ↦ e.injective (Subtype.ext h)) fun p hp ↦ ?_
-  · simpa [(e k).property] using hk
-  · rw [mem_filter_univ] at hp
-    exact ⟨e.symm ⟨p, hp.1⟩, by simpa using hp.2, by simp⟩
+  rw [walshCount_def, ← Fintype.card_subtype, ← Fintype.card_subtype]
+  refine Fintype.card_congr (Equiv.trans ?_ (Equiv.subtypeSubtypeEquivSubtypeInter _ _))
+  exact e.subtypeEquiv fun _ ↦ Iff.rfl
 
 /-! ### The estimator -/
 
@@ -143,7 +132,7 @@ averages: if `e` lists the `m + 1` pairs `i ≤ j`, these are the order statisti
 zero-based positions `⌊m/2⌋` and `⌊(m + 1)/2⌋`, which coincide when the number `m + 1` of Walsh
 averages is odd. -/
 theorem hodgesLehmann_eq_orderStatistic {m : ℕ}
-    (e : Fin (m + 1) ≃ {p : Fin n × Fin n // p.1 ≤ p.2}) (x : Fin n → ℝ) :
+    (e : Fin (m + 1) ≃ upperTriangle n) (x : Fin n → ℝ) :
     hodgesLehmann x =
       (orderStatistic ⟨m / 2, by omega⟩ (fun k ↦ (x (e k).val.1 + x (e k).val.2) / 2) +
         orderStatistic ⟨(m + 1) / 2, by omega⟩
@@ -166,11 +155,11 @@ theorem hodgesLehmann_eq_orderStatistic {m : ℕ}
 
 /-- The pairs `i ≤ j` of indices of a nonempty sample can be listed. -/
 private theorem exists_equiv_pairs (hn : n ≠ 0) :
-    ∃ m, Nonempty (Fin (m + 1) ≃ {p : Fin n × Fin n // p.1 ≤ p.2}) := by
+    ∃ m, Nonempty (Fin (m + 1) ≃ upperTriangle n) := by
   have i : Fin n := ⟨0, Nat.pos_of_ne_zero hn⟩
-  have : Nonempty {p : Fin n × Fin n // p.1 ≤ p.2} := ⟨⟨(i, i), le_rfl⟩⟩
+  have : Nonempty (upperTriangle n) := ⟨⟨(i, i), le_rfl⟩⟩
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero
-    (Fintype.card_ne_zero (α := {p : Fin n × Fin n // p.1 ≤ p.2}))
+    (Fintype.card_ne_zero (α := upperTriangle n))
   exact ⟨m, ⟨(Fintype.equivFinOfCardEq hm).symm⟩⟩
 
 /-- The Hodges–Lehmann estimator is measurable. -/
@@ -220,12 +209,6 @@ theorem hodgesLehmann_smul (a : ℝ) (x : Fin n → ℝ) :
       omega
     simp only [orderStatistic_comp_of_antitone _ (antitone_mul_left ha), ← hrev, Fin.rev_rev]
     ring
-
-/-- The Hodges–Lehmann estimator of a nonempty sample is translation and scale equivariant. -/
-theorem hodgesLehmann_add_const_smul (hn : n ≠ 0) (x : Fin n → ℝ) (c a : ℝ) :
-    hodgesLehmann (fun i ↦ x i + c) = hodgesLehmann x + c ∧
-      hodgesLehmann (a • x) = a * hodgesLehmann x :=
-  ⟨hodgesLehmann_add_const hn x c, hodgesLehmann_smul a x⟩
 
 /-! ### Tukey's identity -/
 
@@ -281,10 +264,8 @@ theorem signedRankStatistic_sub_eq {x : Fin n → ℝ} (hx : Function.Injective 
     · simpa [hij, add_comm] using hadd
   · rintro ⟨i, j⟩ hp ⟨k, l⟩ hq h
     simp only [mem_coe, mem_filter_univ, Prod.mk.injEq] at hp hq h ⊢
-    have hcases : i = k ∧ j = l ∨ i = l ∧ j = k := by
-      rcases le_total i j with hij | hij <;> rcases le_total k l with hkl | hkl <;>
-        simp only [hij, hkl, min_eq_left, min_eq_right, max_eq_left, max_eq_right] at h <;>
-        tauto
+    have hcases : i = k ∧ j = l ∨ i = l ∧ j = k :=
+      Sym2.eq_iff.mp (Sym2.inf_eq_inf_and_sup_eq_sup.mp h)
     rcases hcases with h | ⟨rfl, rfl⟩
     · exact h
     · have hij : i = j :=
@@ -356,16 +337,5 @@ theorem hodgesLehmann_lt_of_signedRankStatistic_lt {x : Fin n → ℝ} {θ : ℝ
   have hadd := congrArg (Nat.cast (R := ℝ)) (walshCount_add_card_lt x θ)
   rw [Nat.cast_add] at hadd
   linarith
-
-/-- The Hodges–Lehmann estimator is the point where `θ ↦ W⁺ (x - θ)` crosses half the number
-`n(n + 1)/2` of Walsh averages, for a sample with distinct entries and `θ` not a Walsh average. -/
-theorem hodgesLehmann_crossing {x : Fin n → ℝ} (hx : Function.Injective x) {θ : ℝ}
-    (hθ : ∀ i j, (x i + x j) / 2 ≠ θ) :
-    (((n * (n + 1) / 2 : ℕ) : ℝ) / 2 < signedRankStatistic (fun i ↦ x i - θ) →
-        θ < hodgesLehmann x) ∧
-      (signedRankStatistic (fun i ↦ x i - θ) < ((n * (n + 1) / 2 : ℕ) : ℝ) / 2 →
-        hodgesLehmann x < θ) :=
-  ⟨lt_hodgesLehmann_of_lt_signedRankStatistic hx fun i j _ ↦ hθ i j,
-    hodgesLehmann_lt_of_signedRankStatistic_lt hθ⟩
 
 end TauCeti
