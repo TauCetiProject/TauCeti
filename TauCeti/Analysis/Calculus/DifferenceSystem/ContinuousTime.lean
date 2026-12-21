@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
 public import TauCeti.FieldTheory.RatFunc.NumDenom
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
+import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Data.Matrix.Basic
 import TauCeti.Algebra.Ring.SquareZero
 
@@ -21,9 +21,9 @@ import TauCeti.Algebra.Ring.SquareZero
 
 Let `𝔸` be a normed `𝕜`-algebra, `σ : Z → Z` a spatial shift, and `A B : Z → E → 𝔸` families
 depending on a parameter in a normed `𝕜`-space `E`. Suppose
-`A z t * B z t = B (σ z) t * C` near `s` for a constant `C`, and `A z`, `B z`, and `B (σ z)`
-are differentiable at `s`. If `B z s` and `B (σ z) s` are invertible, differentiating the
-horizontal equation gives the continuous-time `q`-Lax equation
+`A z t * B z t = B (σ z) t * C` near `s` for a constant `C`, and `B z` and `B (σ z)` are
+differentiable at `s`. If both frame values are invertible, cancellation in this horizontal
+equation gives differentiability of `A z` at `s` and the continuous-time `q`-Lax equation
 
 `∂ᵥ A(z, s) = Ω(σ z, s) v * A(z, s) - A(z, s) * Ω(z, s) v`,
 
@@ -54,8 +54,8 @@ variable {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGrou
 
 /-- **Continuous-time `q`-Lax equation**: suppose `B₁` and `B₂` are differentiable
 at `s`, and `B₁ s` and `B₂ s` are invertible. If `A t * B₁ t = B₂ t * C` near `s`
-for a constant `C`, the derivative of `A` is determined by the right Maurer–Cartan forms of
-`B₁` and `B₂`. -/
+for a constant `C`, the equation implies differentiability of `A` at `s`. Its derivative is
+determined by `A s` and the right Maurer–Cartan forms of `B₁` and `B₂`. -/
 theorem _root_.DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul {A B₁ B₂ : E → 𝔸} {C : 𝔸}
     {s : E}
     (hB : DifferentiableAt 𝕜 B₁ s)
@@ -65,7 +65,7 @@ theorem _root_.DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul {A B₁ 
       rightMaurerCartan 𝕜 B₂ s v * A s - A s * rightMaurerCartan 𝕜 B₁ s v := by
   have hprod : DifferentiableAt 𝕜 (fun t ↦ A t * B₁ t) s :=
     (hB₂.mul_const C).congr_of_eventuallyEq hhor
-  have hA := hprod.of_mul_right_isUnit hB hBu
+  have hA := hprod.of_mul_right_of_mul_eq_one hB (Ring.mul_inverse_cancel _ hBu)
   have hlhs := (hA.hasFDerivAt.fun_mul' hB.hasFDerivAt).congr_of_eventuallyEq
     (hhor.mono fun _ ht ↦ ht.symm)
   have hrhs := hB₂.hasFDerivAt.fun_mul' (hasFDerivAt_const C s)
@@ -224,10 +224,9 @@ theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E 
         (ιR (Polynomial.ofFn d (fun k ↦ fderiv 𝕜 (p_c k) s v)) /
           ιR (Polynomial.ofFn d (fun k ↦ p_c k s))) • 1 := by
   intro ιR dP
-  have hinj := IsFractionRing.injective (Polynomial 𝕜) (RatFunc 𝕜)
-  have hpR : ιR (Polynomial.ofFn d (fun k ↦ p_c k s)) ≠ 0 := (map_ne_zero_iff ιR hinj).mpr hp
+  have hpR : ιR (Polynomial.ofFn d (fun k ↦ p_c k s)) ≠ 0 := RatFunc.algebraMap_ne_zero hp
   have hPR : ιR (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det ≠ 0 :=
-    (map_ne_zero_iff ιR hinj).mpr hP
+    RatFunc.algebraMap_ne_zero hP
   have hdet : ((matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).map ιR).det =
       ιR (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s))).det := by
     rw [← RingHom.mapMatrix_apply, RingHom.map_det]
@@ -240,17 +239,6 @@ theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E 
     mul_inv, Ring.inverse_eq_inv', hdet]
   dsimp only [ιR, dP] at hpR hPR ⊢
   field_simp [hpR, hPR]
-
-private theorem eval_matPolyEquiv_symm_ofFn_fderiv {m : ℕ} (P_c : Fin m → E → Matrix ι ι 𝕜)
-    {s : E} (hP : ∀ k, DifferentiableAt 𝕜 (P_c k) s) (z : 𝕜) (v : E) :
-    (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ Matrix.of fun i j ↦
-      fderiv 𝕜 (fun t ↦ P_c k t i j) s v))).map (Polynomial.eval z) =
-        ∑ k : Fin m, z ^ (k : ℕ) • fderiv 𝕜 (P_c k) s v := by
-  rw [matPolyEquiv_symm_ofFn_map_eval]
-  refine Finset.sum_congr rfl fun k _ ↦ congrArg _ <| Matrix.ext fun i j ↦ ?_
-  let L := Matrix.entryContinuousLinearMap 𝕜 𝕜 i j
-  simpa [L, Function.comp_def] using
-    congrArg (fun T : E →L[𝕜] 𝕜 ↦ T v) (L.hasFDerivAt.comp s (hP k).hasFDerivAt).fderiv
 
 private theorem rationalRightMaurerCartan_eval_entry (p dp : 𝕜) (P dP : Matrix ι ι 𝕜)
     (hp : p ≠ 0) (hP : P.det ≠ 0) (i j : ι) :
@@ -309,7 +297,7 @@ theorem map_eval_rationalRightMaurerCartan {d m : ℕ} (p_c : Fin d → E → �
   have hnum : (rationalRightMaurerCartanNum p_c P_c s v).map (Polynomial.eval z) =
       p s • (dP * (P s).adjugate) - (dp * (P s).det) • 1 := by
     simpa only [Polynomial.coe_evalRingHom, hp_eval, hdp_eval,
-      eval_matPolyEquiv_symm_ofFn_fderiv P_c hP_diff, matPolyEquiv_symm_ofFn_map_eval]
+      matPolyEquiv_symm_ofFn_map_eval, fun k ↦ (hP_diff k).matrix_of_fderiv_apply v]
       using (Polynomial.evalRingHom z).map_rationalRightMaurerCartanNum p_c P_c s v
   ext i j
   have hrat := RingHom.eval_algebraMap_div_algebraMap (RingHom.id 𝕜) (a := z)

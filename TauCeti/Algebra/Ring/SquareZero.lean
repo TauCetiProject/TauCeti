@@ -9,6 +9,8 @@ public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Cast.Basic
 import Mathlib.Algebra.Module.NatInt
+import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.Algebra.Ring.Commutator
 
 /-!
 # Square-zero elements: powers of `x + y` and the inverse of `1 + x`
@@ -95,17 +97,14 @@ theorem one_add_mul_one_sub_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0
 /-- Adding a square-zero element to one gives a unit. -/
 theorem isUnit_one_add_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0) :
     IsUnit (1 + x) :=
-  ⟨⟨1 + x, 1 - x, one_add_mul_one_sub_of_mul_self_eq_zero hx,
-    one_sub_mul_one_add_of_mul_self_eq_zero hx⟩, rfl⟩
+  IsNilpotent.isUnit_one_add ⟨2, by rwa [sq]⟩
 
 open scoped Ring in
 /-- The inverse of one plus a square-zero element is one minus that element. -/
 theorem _root_.Ring.inverse_one_add_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0) :
     (1 + x)⁻¹ʳ = 1 - x := by
-  calc
-    (1 + x)⁻¹ʳ = (1 + x)⁻¹ʳ * ((1 + x) * (1 - x)) := by
-      rw [one_add_mul_one_sub_of_mul_self_eq_zero hx, mul_one]
-    _ = 1 - x := Ring.inverse_mul_cancel_left _ _ (isUnit_one_add_of_mul_self_eq_zero hx)
+  have hu := isUnit_one_add_of_mul_self_eq_zero hx
+  exact (Ring.inverse_of_isUnit hu).trans (Units.val_inv_eq_one_sub hu.unit x hu.unit_spec hx)
 
 /-- If a unit `u` is `1 + x` with `x ^ 2 = 0`, then `u ^ n = 1 + n • x` for every integer `n`. -/
 theorem val_zpow_of_val_eq_one_add_of_sq_eq_zero [Ring A] {u : Aˣ} {x : A}

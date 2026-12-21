@@ -26,8 +26,8 @@ The file also records the chain rule for `Ring.inverse` along a family: where `f
 differentiability of the composite, but not the composite's derivative.
 
 A differentiable product with a differentiable right factor determines differentiability of
-the left factor at a point where the right factor is a unit
-(`DifferentiableAt.of_mul_right_isUnit`).
+the left factor at a point where the right factor has a right inverse
+(`DifferentiableAt.of_mul_right_of_mul_eq_one`).
 
 Finally, `TauCeti.norm_fderiv_mul_le` states the product rule as a bound on the norm of the
 derivative: `‖d(f g)(x)‖ ≤ ‖f x‖ ‖dg(x)‖ + ‖df(x)‖ ‖g x‖`.
@@ -95,23 +95,23 @@ open scoped Ring
 
 open Filter Asymptotics in
 /-- Recover differentiability of a factor by cancelling the other factor at the base point.
-Only its value at the base point must be invertible. -/
-theorem DifferentiableAt.of_mul_right_isUnit {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
+Only its value at the base point needs a right inverse. -/
+theorem DifferentiableAt.of_mul_right_of_mul_eq_one {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
     {A B : E → 𝔸} {s : E}
     (h : DifferentiableAt 𝕜 (fun t ↦ A t * B t) s) (hB : DifferentiableAt 𝕜 B s)
-    (hu : IsUnit (B s)) : DifferentiableAt 𝕜 A s := by
-  let G := fun t ↦ (A t * B t - A s * B t) * (B s)⁻¹ʳ
+    {C : 𝔸} (hC : B s * C = 1) : DifferentiableAt 𝕜 A s := by
+  let G := fun t ↦ (A t * B t - A s * B t) * C
   have hg : DifferentiableAt 𝕜 G s :=
     (h.sub (hB.const_mul (A s))).mul_const _
   have hzero : G s = 0 := by simp [G]
-  have hG (t : E) : G t = (A t - A s) * (B t * (B s)⁻¹ʳ) := by
+  have hG (t : E) : G t = (A t - A s) * (B t * C) := by
     simp only [G, sub_mul, mul_assoc]
   -- The second factor in `G t` tends to one, so `G` is asymptotically equivalent to `A - A s`.
   have he : G ~[𝓝 s] (fun t ↦ A t - A s) := by
-    have ht : Tendsto (fun t ↦ B t * (B s)⁻¹ʳ - 1) (𝓝 s) (𝓝 0) := by
-      simpa only [Ring.mul_inverse_cancel _ hu, sub_self] using
-        (hB.continuousAt.tendsto.mul_const (B s)⁻¹ʳ).sub_const 1
+    have ht : Tendsto (fun t ↦ B t * C - 1) (𝓝 s) (𝓝 0) := by
+      simpa only [hC, sub_self] using
+        (hB.continuousAt.tendsto.mul_const C).sub_const 1
     have ho := (isBigO_refl (fun t ↦ A t - A s) (𝓝 s)).norm_right.mul_isLittleO
       ((isLittleO_one_iff ℝ).mpr ht)
     apply IsLittleO.of_norm_right
@@ -136,3 +136,27 @@ theorem HasFDerivAt.ringInverse {𝕜 E 𝔸 : Type*} [NontriviallyNormedField �
   have hinv := hasFDerivAt_ringInverse (𝕜 := 𝕜) u
   rw [hu] at hinv
   simpa [← hu, Ring.inverse_unit, Function.comp_def] using hinv.comp x hf
+
+open Filter ContinuousLinearMap in
+/-- The derivative of inversion along a locally unit-valued family uses only cancellation,
+so the ambient normed algebra need not be complete. -/
+theorem HasFDerivAt.ringInverse_of_eventually_isUnit {𝕜 E 𝔸 : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸] {f : E → 𝔸} {f' : E →L[𝕜] 𝔸} {x : E}
+    (hf : HasFDerivAt f f' x) (hu : ∀ᶠ y in 𝓝 x, IsUnit (f y)) :
+    HasFDerivAt (fun y ↦ (f y)⁻¹ʳ)
+      (-(mulLeftRight 𝕜 𝔸 (f x)⁻¹ʳ (f x)⁻¹ʳ ∘L f')) x := by
+  have hx := hu.self_of_nhds
+  have hc : HasFDerivAt (fun y ↦ (f y)⁻¹ʳ * f y) (0 : E →L[𝕜] 𝔸) x :=
+    (hasFDerivAt_const (𝕜 := 𝕜) (1 : 𝔸) x).congr_of_eventuallyEq
+      (hu.mono fun y hy ↦ Ring.inverse_mul_cancel _ hy)
+  have hi := hc.differentiableAt.of_mul_right_of_mul_eq_one hf.differentiableAt
+    (Ring.mul_inverse_cancel _ hx)
+  refine hi.hasFDerivAt.congr_fderiv ?_
+  ext v
+  have h := congrArg (fun L : E →L[𝕜] 𝔸 ↦ L v) ((hi.hasFDerivAt.fun_mul' hf).unique hc)
+  simp only [add_apply, smul_apply, smul_eq_mul, MulOpposite.smul_eq_mul_unop,
+    MulOpposite.unop_op, zero_apply] at h
+  have he := congrArg (· * (f x)⁻¹ʳ) (eq_neg_of_add_eq_zero_right h)
+  simpa only [mul_assoc, Ring.mul_inverse_cancel _ hx, mul_one, neg_mul,
+    neg_apply, ContinuousLinearMap.comp_apply, mulLeftRight_apply] using he

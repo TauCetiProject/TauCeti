@@ -31,7 +31,9 @@ covariant derivative of an `𝔸`-valued function `B` is `D_v B = ∂ᵥB + [A_v
 `Ring.inverse`, so no unit-valued type of maps is needed; the identities involving `O⁻¹` assume
 that the relevant values of `O` are units.
 
-The local identities require differentiability at the point of evaluation. Constancy and
+The product and chain rules require differentiability at the point of evaluation. Algebraic
+identities for the totalized derivative, including right multiplication of the form by a
+unit-valued frame, also hold at points of nondifferentiability. Constancy and
 uniqueness from the right Maurer–Cartan form concern differentiable unit-valued maps on a
 preconnected open set over an RCLike field. With this sign convention the gauge action is a
 left action and curvature transforms by `Ad(O)`.
@@ -129,7 +131,7 @@ theorem rightMaurerCartan_apply (O : E → 𝔸) (x v : E) :
 
 /-- The derivative is the right Maurer–Cartan form multiplied by the value of the map at an
 invertible point. -/
-theorem fderiv_apply_eq_rightMaurerCartan_apply_mul {O : E → 𝔸} {x : E}
+theorem _root_.IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul {O : E → 𝔸} {x : E}
     (hOx : IsUnit (O x)) (v : E) :
     fderiv 𝕜 O x v = rightMaurerCartan 𝕜 O x v * O x := by
   rw [rightMaurerCartan_apply, mul_assoc, Ring.inverse_mul_cancel _ hOx, mul_one]
@@ -227,8 +229,7 @@ theorem _root_.IsUnit.rightMaurerCartan_mul_const {c : 𝔸} (hc : IsUnit c) :
     ext v
     simp
   · have hn : ¬ DifferentiableAt 𝕜 (fun y ↦ O y * c) x := fun h ↦
-      hO (by simpa only [mul_assoc, Ring.mul_inverse_cancel _ hc, mul_one]
-        using h.mul_const c⁻¹ʳ)
+      hO (h.of_mul_right_of_mul_eq_one (differentiableAt_const c) (Ring.mul_inverse_cancel _ hc))
     ext v
     simp [rightMaurerCartan_apply, fderiv_zero_of_not_differentiableAt hO,
       fderiv_zero_of_not_differentiableAt hn]
@@ -377,10 +378,12 @@ theorem _root_.DifferentiableAt.fderiv_ringInverse_mul_eq_zero_of_rightMaurerCar
     (h : rightMaurerCartan 𝕜 O x = rightMaurerCartan 𝕜 O' x) :
     fderiv 𝕜 (fun y ↦ (O' y)⁻¹ʳ * O y) x = 0 := by
   have h₂ (v : E) : fderiv 𝕜 O' x v = rightMaurerCartan 𝕜 O x v * O' x :=
-    h.symm ▸ fderiv_apply_eq_rightMaurerCartan_apply_mul hO'x v
+    h.symm ▸ IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul hO'x v
   have hA : DifferentiableAt 𝕜 (fun _ : E ↦ (1 : 𝔸)) x := differentiableAt_const _
   simpa only [mul_one, one_mul] using hA.fderiv_ringInverse_mul_mul_eq_zero hO hO' hO'x
-    (fderiv_apply_eq_rightMaurerCartan_apply_mul hOx) h₂ (fun v ↦ by simp)
+    (IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul hOx) h₂ (fun v ↦ by simp)
+
+omit [HasSummableGeomSeries 𝔸]
 
 /-- The relative product of differentiable unit-valued maps with equal right Maurer–Cartan
 forms is constant on a preconnected open set. -/
@@ -392,10 +395,10 @@ theorem _root_.IsOpen.ringInverse_mul_eq_of_rightMaurerCartan_eq [IsRCLikeNormed
     {x y : E} (hx : x ∈ U) (hy : y ∈ U) : (O' x)⁻¹ʳ * O x = (O' y)⁻¹ʳ * O y := by
   have h₂ (z : E) (hz : z ∈ U) (v : E) :
       fderiv 𝕜 O' z v = rightMaurerCartan 𝕜 O z v * O' z :=
-    (h z hz).symm ▸ fderiv_apply_eq_rightMaurerCartan_apply_mul (hO'_unit z hz) v
+    (h z hz).symm ▸ IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul (hO'_unit z hz) v
   simpa only [mul_one] using hU.ringInverse_mul_mul_eq_of_fderiv_eq
     (A := fun _ ↦ (1 : 𝔸)) hUc (differentiableOn_const _) hO hO' hO'_unit
-    (fun z hz ↦ fderiv_apply_eq_rightMaurerCartan_apply_mul (hO_unit z hz))
+    (fun z hz ↦ IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul (hO_unit z hz))
     h₂ (fun z _ v ↦ by simp) hx hy
 
 /-- **Uniqueness from the right Maurer–Cartan form**: two differentiable unit-valued maps on a
@@ -416,8 +419,6 @@ theorem _root_.IsOpen.eqOn_of_rightMaurerCartan_eq [IsRCLikeNormedField 𝕜]
     _ = O' y := by rw [hy', mul_one]
 
 /-! ### The Ricci and Bianchi identities -/
-
-omit [HasSummableGeomSeries 𝔸]
 
 /-- **The Ricci identity**: covariant derivatives commute up to curvature,
 `D_v(D_w B) - D_w(D_v B) = [F_{vw}, B]`, for `B` twice continuously differentiable at `x`. -/
