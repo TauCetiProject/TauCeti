@@ -47,8 +47,8 @@ maximal monotone.
 * `TauCeti.existsUnique_prox`: existence and uniqueness of the minimizer.
 * `TauCeti.eq_prox_iff`: the subdifferential characterization.
 * `TauCeti.apply_prox_add_le`: quadratic growth of the penalized function at its minimizer.
-* `TauCeti.moreauYosidaResolvent_eq_prox`: the resolvent `J_η x` of the Moreau–Yosida
-  approximation of `g` is `{prox g η x}`.
+* `TauCeti.moreauYosidaResolvent_eq_prox`: the Moreau–Yosida resolvent `J_η x` of `g` is
+  `{prox g η x}`.
 * `TauCeti.firmlyNonexpansiveOn_prox`, `TauCeti.lipschitzWith_prox`: firm nonexpansiveness.
 * `TauCeti.prox_constraintIndicator`: the proximal map of the indicator of a nonempty closed
   convex set is the metric projection onto it.

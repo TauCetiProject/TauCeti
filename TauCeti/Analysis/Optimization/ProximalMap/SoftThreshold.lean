@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Optimization.ProximalMap.Basic
-public import TauCeti.Statistics.Nonparametric.GaussianSequence.SoftThreshold
+public import TauCeti.Analysis.SpecialFunctions.SoftThreshold
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Sparsity
 
 /-!
