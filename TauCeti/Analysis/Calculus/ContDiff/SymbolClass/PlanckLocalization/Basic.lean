@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Semiclassical
 public import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -38,6 +39,11 @@ families in `h`, the cutoffs lie in `S^0_δ` with seminorms bounded independentl
 (`TauCeti.exists_semiclassicalSymbolSeminorm_planckCutoff_le`): a derivative of `ψ_k` costs
 `2 ^ (-k) ≲ ⟨ξ⟩⁻¹` and a derivative of the lattice factor costs `r_k⁻¹ ≲ h ^ (-δ) ⟨ξ⟩⁻¹` on the
 support of `ψ_k`.
+
+For `0 < h ^ δ ≤ 1`, the balls with active cutoffs cover `E` (`TauCeti.exists_mem_planckBall`).
+On these indices the centre weight is comparable to the dyadic size
+(`TauCeti.two_pow_le_four_mul_sqrt_one_add_norm_sq_planckCenter`,
+`TauCeti.sqrt_one_add_norm_sq_planckCenter_le_four_mul_two_pow`).
 
 Every family `a ∈ S^m_δ` then decomposes as `a = ∑_p ⟨ω_p⟩ ^ m a_p` (`TauCeti.hasSum_planckPiece`)
 with pieces `a_p = ⟨ω_p⟩ ^ (-m) χ_p a` (`TauCeti.planckPiece`) supported in `U_p` and bounded in
@@ -290,6 +296,26 @@ theorem two_pow_le_four_mul_sqrt_one_add_norm_sq_planckCenter {δ h : ℝ} (hpos
       nlinarith
     linarith
 
+/-- On an occupied shell, the weight of the centre is bounded by four times the dyadic
+size. Together with `two_pow_le_four_mul_sqrt_one_add_norm_sq_planckCenter` this compares
+the lattice spacing with the ball radius. -/
+theorem sqrt_one_add_norm_sq_planckCenter_le_four_mul_two_pow {δ h : ℝ}
+    {p : ℕ × (Fin (finrank ℝ E) → ℤ)} (hpos : 0 < h ^ δ)
+    (hδ : h ^ δ ≤ 1) {ξ : E} (hp : planckCutoff δ p h ξ ≠ 0) :
+    √(1 + ‖planckCenter δ p h‖ ^ 2) ≤ 4 * 2 ^ p.1 := by
+  have hd := norm_sub_planckCenter_le hpos hp
+  rw [planckCutoff_def, mul_ne_zero_iff] at hp
+  have hx := mem_closedBall_zero_iff.1
+    (planckBump.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall p.1
+      (subset_tsupport _ hp.1))
+  rw [planckBump_rOut] at hx
+  have hpow : (1 : ℝ) ≤ 2 ^ p.1 := one_le_pow₀ (by norm_num)
+  calc
+    _ ≤ 1 + ‖planckCenter δ p h‖ := sqrt_one_add_norm_sq_le _
+    _ ≤ _ := by
+      linarith [norm_le_norm_add_norm_sub ξ (planckCenter δ p h),
+        mul_le_of_le_one_left (by positivity : (0 : ℝ) ≤ 2 ^ p.1) hδ]
+
 /-- **The Planck cutoffs are supported in the Planck balls**: when `0 < h ^ δ ≤ 1`, the cutoff of
 index `p` is supported in the ball of radius `h ^ δ ⟨ω_p⟩ / 2` about `ω_p`. -/
 theorem tsupport_planckCutoff_subset_planckBall {δ h : ℝ} (hpos : 0 < h ^ δ) (hδ1 : h ^ δ ≤ 1)
@@ -299,6 +325,17 @@ theorem tsupport_planckCutoff_subset_planckBall {δ h : ℝ} (hpos : 0 < h ^ δ)
   calc ‖ξ - planckCenter δ p h‖ ≤ h ^ δ * 2 ^ p.1 / 8 := norm_sub_planckCenter_le hpos hξ
     _ ≤ h ^ δ * (4 * √(1 + ‖planckCenter δ p h‖ ^ 2)) / 8 := by gcongr
     _ = h ^ δ * √(1 + ‖planckCenter δ p h‖ ^ 2) / 2 := by ring
+
+/-- Every frequency belongs to a Planck ball whose cutoff is nonzero there. -/
+theorem exists_mem_planckBall {δ h : ℝ} (hpos : 0 < h ^ δ) (hδ : h ^ δ ≤ 1)
+    (x : E) :
+    ∃ p, planckCutoff δ p h x ≠ 0 ∧ x ∈ planckBall δ p h := by
+  by_contra! hnone
+  have hz : ∀ p, planckCutoff δ p h x = 0 := by
+    intro p
+    by_contra hp
+    exact hnone p hp (tsupport_planckCutoff_subset_planckBall hpos hδ p (subset_tsupport _ hp))
+  simpa [hz] using (hasSum_planckCutoff δ h x).tsum_eq
 
 /-- When `h ^ δ ≤ 1`, a point of a Planck ball lies within `⟨ω_p⟩ / 2` of its centre, where the
 weights `⟨ξ⟩` and `⟨ω_p⟩` are comparable (`TauCeti.one_add_norm_sq_le_four_mul_of_norm_sub_le`). -/

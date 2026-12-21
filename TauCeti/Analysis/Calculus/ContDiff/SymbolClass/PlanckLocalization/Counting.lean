@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.PlanckLocalization.Basic
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import TauCeti.Analysis.Normed.Group.Lipschitz
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 
 /-!
@@ -36,36 +39,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {δ h : ℝ} {p q : ℕ × (Fin (finrank ℝ E) → ℤ)}
-
-/-- Every frequency belongs to a Planck ball whose cutoff is nonzero there. -/
-theorem exists_mem_planckBall (hpos : 0 < h ^ δ) (hδ : h ^ δ ≤ 1) (x : E) :
-    ∃ p, planckCutoff δ p h x ≠ 0 ∧ x ∈ planckBall δ p h := by
-  by_contra! hnone
-  have hz : ∀ p, planckCutoff δ p h x = 0 := by
-    intro p
-    by_contra hp
-    exact hnone p hp (tsupport_planckCutoff_subset_planckBall hpos hδ p (subset_tsupport _ hp))
-  simpa [hz] using (hasSum_planckCutoff δ h x).tsum_eq
-
-/-- On an occupied shell, the weight of the centre is bounded by four times the dyadic
-size. Together with `two_pow_le_four_mul_sqrt_one_add_norm_sq_planckCenter` this compares
-the lattice spacing with the ball radius. -/
-theorem sqrt_one_add_norm_sq_planckCenter_le_four_mul_two_pow (hpos : 0 < h ^ δ)
-    (hδ : h ^ δ ≤ 1) {ξ : E} (hp : planckCutoff δ p h ξ ≠ 0) :
-    √(1 + ‖planckCenter δ p h‖ ^ 2) ≤ 4 * 2 ^ p.1 := by
-  have hd := norm_sub_planckCenter_le hpos hp
-  rw [planckCutoff_def, mul_ne_zero_iff] at hp
-  have hx := mem_closedBall_zero_iff.1
-    (planckBump.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall p.1
-      (subset_tsupport _ hp.1))
-  rw [planckBump_rOut] at hx
-  have hpow : (1 : ℝ) ≤ 2 ^ p.1 := one_le_pow₀ (by norm_num)
-  calc
-    _ ≤ 1 + ‖planckCenter δ p h‖ :=
-      Real.sqrt_le_iff.mpr ⟨by positivity, by nlinarith [norm_nonneg (planckCenter δ p h)]⟩
-    _ ≤ _ := by
-      linarith [norm_le_norm_add_norm_sub ξ (planckCenter δ p h),
-        mul_le_of_le_one_left (by positivity : (0 : ℝ) ≤ 2 ^ p.1) hδ]
 
 omit [FiniteDimensional ℝ E] in
 private theorem planckScale_double_le (hpos : 0 ≤ h ^ δ) {k l : ℕ} (hkl : k < l) :
@@ -172,15 +145,13 @@ theorem encard_planckCenter_mem_closedBall_le (hpos : 0 < h ^ δ) (hδ : h ^ δ 
   refine ⟨hp, by rw [dist_eq_norm]; linarith [norm_nonneg x], ?_, ?_⟩
   · refine (mul_le_of_le_one_left (by positivity) hδ).trans ?_
     have hw := norm_sub_norm_le (planckCenter δ p h) x
-    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-    nlinarith [norm_nonneg x, norm_nonneg (planckCenter δ p h)]
+    exact (sqrt_one_add_norm_sq_le _).trans (by linarith only [hw, hd])
   · rw [← mul_assoc, div_mul_cancel₀ _ hpos.ne']
-    have hw : ‖planckCenter δ p h‖ ≤ √(1 + ‖planckCenter δ p h‖ ^ 2) :=
-      Real.le_sqrt_of_sq_le (by linarith)
-    have h1 : 1 ≤ √(1 + ‖planckCenter δ p h‖ ^ 2) := Real.one_le_sqrt.2 (by nlinarith)
+    have hw := norm_le_sqrt_one_add_norm_sq (planckCenter δ p h)
+    have h1 := Real.one_le_sqrt_one_add_sq ‖planckCenter δ p h‖
     have ht := norm_sub_norm_le x (planckCenter δ p h)
     rw [norm_sub_rev] at ht
-    nlinarith
+    linarith only [hd, ht, hw, h1, mul_le_mul_of_nonneg_left h1 hR]
 
 /-- **Uniform neighbour bound.** Only a dimension-dependent number of Planck balls with
 nonzero cutoff intersect any given Planck ball. This controls the number of nearby terms
