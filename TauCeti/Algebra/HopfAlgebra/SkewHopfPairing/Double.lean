@@ -171,6 +171,9 @@ variable {φ}
 
 private theorem val_linearEquivTensor_symm (x : A ⊗[R] B) :
     (((linearEquivTensor φ).symm x : Double φ) : φ.doubleSubalgebra).val = φ.toSmash x :=
+  -- `linearEquivTensor` is a composite of `Subalgebra.toSubmoduleEquiv`, `LinearEquiv.ofEq` and
+  -- `LinearEquiv.ofInjective`; each acts as the identity on underlying elements, so the
+  -- coercions agree by unfolding these three definitions.
   rfl
 
 /-- The element `a ⊗ b` of the double. -/
@@ -220,7 +223,8 @@ noncomputable def includeA : A →ₐ[R] Double φ :=
 /-- The algebra map `b ↦ 1 ⊗ b`. -/
 noncomputable def includeB : B →ₐ[R] Double φ :=
   ((SmashProduct.includeH (μ := φ.contractBoth)).comp (Coop.comulAlgHom R B)).codRestrict
-    φ.doubleSubalgebra fun b ↦ ⟨1 ⊗ₜ[R] b, by rw [toSmash_tmul, map_one, one_mul]; rfl⟩
+    φ.doubleSubalgebra fun b ↦
+      ⟨1 ⊗ₜ[R] b, by rw [toSmash_tmul, map_one, one_mul, AlgHom.comp_apply]⟩
 
 /-- The inclusion of the double in the smash product `A # (B ⊗ Bᶜᵒᵖ)` for
 `SkewHopfPairing.contractBoth`, `a ⊗ b ↦ a # Δ b`. -/
@@ -444,9 +448,14 @@ private theorem conv_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) 
     φ.contractBoth_action_tmul_mk (ℛ R a) (fun _ ↦ ℛ R _), map_sum, map_smul, Finset.sum_mul,
     Finset.mul_sum]
   simp only [Algebra.smul_def, ← mul_assoc, Algebra.commutes _ (f _)]
+  -- Both sides are four-fold sums over `i` (`Δ a`), `j` (`Δ b`), `k` (`Δ aᵢ''`) and
+  -- `l` (`Δ bⱼ''`). The left side sums in the order `i, j, k, l` and the right side in the order
+  -- `j, l, i, k`: swap `k, l` under `i, j`, then `i, j`, then `i, l` under `j`.
   refine ((Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm).trans
     Finset.sum_comm).trans ?_
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm.trans ?_
+  -- Termwise, the left side is `f(aᵢₖ') φ(aᵢ', S bⱼ') g(bⱼₗ') φ(aᵢₖ'', bⱼₗ'')`; merge the two
+  -- scalars into one `algebraMap` and move `g(bⱼₗ')` to the end past the second scalar.
   exact Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun i _ ↦
     Finset.sum_congr rfl fun k _ ↦ by
       rw [map_mul]; simp only [mul_assoc]; rw [← Algebra.commutes _ (g _)]

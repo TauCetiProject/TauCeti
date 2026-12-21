@@ -17,8 +17,9 @@ For an `R`-bialgebra `A`, the co-opposite `TauCeti.Coop A` (equipped with the co
 structure from `TauCeti.Algebra.Coalgebra.Coop`) is again an `R`-bialgebra
 (`TauCeti.Coop.instBialgebra`). The comultiplication of `A`, with its right leg read in
 `Coop A`, is an algebra map `A → A ⊗ Coop A` (`TauCeti.Coop.comulAlgHom`). Its coproduct in the
-bialgebra `A ⊗ Coop A` is `Σ (a₁ ⊗ a₃) ⊗ (a₂ ⊗ a₂')`, regrouped as `Σ (a₁ ⊗ a₃) ⊗ comulAlgHom a₂`
-(`TauCeti.Coop.comul_comulAlgHom`, `TauCeti.Coop.comulAlgHomRepr`).
+bialgebra `A ⊗ Coop A` is `Σ (a₁ ⊗ a₄) ⊗ (a₂ ⊗ a₃)` in four-fold Sweedler notation, regrouped
+as `Σ (a₁ ⊗ a₃) ⊗ comulAlgHom a₂` in three-fold notation (`TauCeti.Coop.comul_comulAlgHom`,
+`TauCeti.Coop.comulAlgHomRepr`).
 -/
 
 @[expose] public section
