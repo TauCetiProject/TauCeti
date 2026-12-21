@@ -238,15 +238,8 @@ theorem filterCLM_comp_eq_zero (t : α → Prop) [DecidablePred t] (hst : ∀ i,
 /-- A filter and its complement sum to the identity. -/
 theorem filterCLM_add_filterCLM_not :
     filterCLM (𝕜 := 𝕜) (F := F) (q := q) s + filterCLM (fun i ↦ ¬ s i) = 1 := by
-  unfold filterCLM
-  rw [← mapCLM_add _ _ _ _ _ _ zero_le_one]
-  · change _ = ContinuousLinearMap.id 𝕜 (lp F q)
-    rw [← mapCLM_id (K := 1) zero_le_one (fun _ ↦ ContinuousLinearMap.norm_id_le)]
-    apply mapCLM_congr
-    funext i
-    by_cases hi : s i <;> simp [hi]
-  · intro i
-    by_cases hi : s i <;> simp [hi, ContinuousLinearMap.norm_id_le]
+  ext x i
+  by_cases hi : s i <;> simp [hi]
 
 end FilterCoordinates
 
