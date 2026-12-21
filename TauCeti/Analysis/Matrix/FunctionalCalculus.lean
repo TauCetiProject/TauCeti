@@ -103,6 +103,9 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.IsHermitian.trace_cfc`, `Matrix.IsHermitian.trace_cfc_eq_sum_eigenvalues₀`,
   `Matrix.IsHermitian.trace_cfc_mul_cfc` and `Matrix.IsHermitian.re_trace_cfc_mul_cfc` — the
   traces of `cfc f A` and of `cfc f A * cfc g B` in terms of eigenvalues and eigenvector overlaps;
+* `Matrix.IsHermitian.trace_cfc_mul_mul_cfc_mul_conjTranspose` and
+  `Matrix.IsHermitian.re_trace_cfc_mul_mul_cfc_mul_conjTranspose` — the trace of
+  `cfc f A * K * cfc g B * Kᴴ` and its real part for rectangular `K`;
 * `TauCeti.re_trace_sum_cfc_mul_cfc_nonneg` — scalar inequalities on pairs of spectral points
   lift to nonnegative traces of sums of products of functional calculi;
 * `Matrix.IsHermitian.frobenius_norm_cfc_sq`,
@@ -462,6 +465,49 @@ theorem IsHermitian.star_eigenvectorUnitary_mul_eigenvectorUnitary_apply {B : Ma
       ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 := by
   simp [Matrix.mul_apply, EuclideanSpace.inner_eq_star_dotProduct, dotProduct, mul_comm]
 
+/-- The trace of `f(A) K g(B) Kᴴ` is a sum of products of eigenvalue functions weighted by
+the squared norms of the entries of the rectangular matrix `K` in the two eigenbases. -/
+theorem IsHermitian.trace_cfc_mul_mul_cfc_mul_conjTranspose {m : Type*}
+    [Fintype m] [DecidableEq m] {B : Matrix m m 𝕜} (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (K : Matrix n m 𝕜) (f g : ℝ → ℝ) :
+    (cfc f A * K * cfc g B * Kᴴ).trace =
+      ∑ i, ∑ j, ((f (hA.eigenvalues i) * g (hB.eigenvalues j) *
+        ‖(star (hA.eigenvectorUnitary : Matrix n n 𝕜) * K *
+          (hB.eigenvectorUnitary : Matrix m m 𝕜)) i j‖ ^ 2 : ℝ) : 𝕜) := by
+  -- Adapt the proof of Matrix.IsHermitian.trace_cfc_mul_cfc at TauCeti commit
+  -- 59c6e4584d9d4582b7963d3556b436844110024f to the change of basis Uᴴ K V.
+  let U : Matrix n n 𝕜 := ↑hA.eigenvectorUnitary
+  let V : Matrix m m 𝕜 := ↑hB.eigenvectorUnitary
+  let W := star U * K * V
+  have key : (cfc f A * K * cfc g B * Kᴴ).trace =
+      (diagonal (RCLike.ofReal ∘ f ∘ hA.eigenvalues) * W *
+        diagonal (RCLike.ofReal ∘ g ∘ hB.eigenvalues) * Wᴴ).trace := by
+    rw [hA.cfc_eq, hB.cfc_eq, IsHermitian.cfc, IsHermitian.cfc,
+      Unitary.conjStarAlgAut_apply, Unitary.conjStarAlgAut_apply]
+    simp only [W, U, V, star_eq_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose,
+      Matrix.mul_assoc]
+    rw [trace_mul_comm (hA.eigenvectorUnitary : Matrix n n 𝕜)]
+    simp only [Matrix.mul_assoc]
+  rw [key, trace]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [diag_apply, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [mul_diagonal, diagonal_mul, conjTranspose_apply, Function.comp_apply, RCLike.star_def]
+  push_cast
+  rw [← RCLike.mul_conj]
+  dsimp only [W, U, V]
+  ring
+
+/-- The real part of the spectral expansion of `Tr (f(A) K g(B) Kᴴ)`. -/
+theorem IsHermitian.re_trace_cfc_mul_mul_cfc_mul_conjTranspose {m : Type*}
+    [Fintype m] [DecidableEq m] {B : Matrix m m 𝕜} (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (K : Matrix n m 𝕜) (f g : ℝ → ℝ) :
+    RCLike.re (cfc f A * K * cfc g B * Kᴴ).trace =
+      ∑ i, ∑ j, f (hA.eigenvalues i) * g (hB.eigenvalues j) *
+        ‖(star (hA.eigenvectorUnitary : Matrix n n 𝕜) * K *
+          (hB.eigenvectorUnitary : Matrix m m 𝕜)) i j‖ ^ 2 := by
+  simp only [hA.trace_cfc_mul_mul_cfc_mul_conjTranspose hB, map_sum, RCLike.ofReal_re]
+
 /-- **The trace of a product of two functional calculi.** For Hermitian `A` and `B` with
 eigenvalues `aᵢ`, `bⱼ` and orthonormal eigenvectors `uᵢ`, `vⱼ`,
 `Tr (f(A) g(B)) = ∑ᵢ ∑ⱼ f(aᵢ) g(bⱼ) ‖⟪uᵢ, vⱼ⟫‖²`. The weights `‖⟪uᵢ, vⱼ⟫‖²` form a doubly
@@ -472,27 +518,9 @@ theorem IsHermitian.trace_cfc_mul_cfc {B : Matrix n n 𝕜} (hA : A.IsHermitian)
     (hB : B.IsHermitian) (f g : ℝ → ℝ) :
     (cfc f A * cfc g B).trace = ∑ i, ∑ j, ((f (hA.eigenvalues i) * g (hB.eigenvalues j) *
       ‖⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) := by
-  set U : Matrix n n 𝕜 := ↑hA.eigenvectorUnitary with hU
-  set V : Matrix n n 𝕜 := ↑hB.eigenvectorUnitary with hV
-  set W := star U * V with hW
-  have hUU : star U * U = 1 := Unitary.coe_star_mul_self _
-  have hUU' : U * star U = 1 := Unitary.coe_mul_star_self _
-  -- Conjugating by `U` reduces the trace to `Tr (D_f W D_g W⋆)` with `W = U⋆ V`.
-  have key : U * diagonal (RCLike.ofReal ∘ f ∘ hA.eigenvalues) * star U *
-      (V * diagonal (RCLike.ofReal ∘ g ∘ hB.eigenvalues) * star V) =
-      U * (diagonal (RCLike.ofReal ∘ f ∘ hA.eigenvalues) * W *
-        diagonal (RCLike.ofReal ∘ g ∘ hB.eigenvalues) * star W) * star U := by
-    simp only [hW, star_mul, star_star, mul_assoc, hUU', mul_one]
-  rw [hA.cfc_eq, hB.cfc_eq, IsHermitian.cfc, IsHermitian.cfc, Unitary.conjStarAlgAut_apply,
-    Unitary.conjStarAlgAut_apply, key, trace_mul_cycle, hUU, one_mul, trace]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [diag_apply, Matrix.mul_apply]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [mul_diagonal, diagonal_mul, star_apply, Function.comp_apply, hW]
-  rw [hU, hV, star_eigenvectorUnitary_mul_eigenvectorUnitary_apply, RCLike.star_def]
-  push_cast
-  rw [← RCLike.mul_conj]
-  ring
+  simpa only [conjTranspose_one, Matrix.mul_one,
+    hA.star_eigenvectorUnitary_mul_eigenvectorUnitary_apply hB] using
+    hA.trace_cfc_mul_mul_cfc_mul_conjTranspose hB 1 f g
 
 /-- The real part of the trace formula `Matrix.IsHermitian.trace_cfc_mul_cfc`:
 `re Tr (f(A) g(B)) = ∑ᵢ ∑ⱼ f(aᵢ) g(bⱼ) ‖⟪uᵢ, vⱼ⟫‖²`, as an identity of real numbers. -/
