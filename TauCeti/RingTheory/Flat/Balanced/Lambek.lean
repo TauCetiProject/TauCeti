@@ -50,7 +50,7 @@ public section
 
 open CategoryTheory Opposite CharacterModule TauCeti
 
-universe v u
+universe v v₁ v₂ v₃ u
 
 namespace TauCeti
 
@@ -167,13 +167,12 @@ end TauCeti.Module
 namespace TauCeti.BalancedTensorProduct
 
 variable {A : Type u} [Ring A]
-  {M M' : Type v} [AddCommGroup M] [Module Aᵐᵒᵖ M] [AddCommGroup M'] [Module Aᵐᵒᵖ M']
-  (N : Type v) [AddCommGroup N] [Module A N]
 
 /-- Lambek's test when `A` is small in the universe of the modules, where the modules over `A`
 correspond to modules over `SingleObj Aᵐᵒᵖ`. -/
 private theorem rTensor_injective_iff_comp_surjective_of_small [Small.{v} A]
-    (i : M →ₗ[Aᵐᵒᵖ] M') :
+    {M M' : Type v} [AddCommGroup M] [Module Aᵐᵒᵖ M] [AddCommGroup M'] [Module Aᵐᵒᵖ M']
+    (N : Type v) [AddCommGroup N] [Module A N] (i : M →ₗ[Aᵐᵒᵖ] M') :
     Function.Injective (rTensor ℤ N i) ↔
       Function.Surjective fun g : M' →ₗ[Aᵐᵒᵖ] CharacterModule N ↦ g ∘ₗ i := by
   let Φ := (moduleCatMulOppositeEquivModCatOp A).functor
@@ -204,6 +203,9 @@ private theorem rTensor_injective_iff_comp_surjective_of_small [Small.{v} A]
     rw [← Category.assoc, ← Φ.map_comp, ← ModuleCat.ofHom_comp, hg, ModuleCat.ofHom_hom,
       Φ.map_preimage, Category.assoc, e.hom_inv_id, Category.comp_id]
 
+variable {M : Type v₁} {M' : Type v₂} [AddCommGroup M] [Module Aᵐᵒᵖ M] [AddCommGroup M']
+  [Module Aᵐᵒᵖ M'] (N : Type v₃) [AddCommGroup N] [Module A N]
+
 /-- **Lambek's test for injectivity after tensoring.** For a map `i : M → M'` of right modules over
 a ring `A` and a left `A`-module `N`, the map `i ⊗ N : M ⊗_A N → M' ⊗_A N` is injective if and only
 if every right `A`-linear map `M → N⁺` into the character module `N⁺ = Hom_ℤ(N, ℚ ⧸ ℤ)` extends
@@ -211,27 +213,23 @@ along `i`. The map `i` need not be injective. -/
 theorem rTensor_injective_iff_comp_surjective (i : M →ₗ[Aᵐᵒᵖ] M') :
     Function.Injective (rTensor ℤ N i) ↔
       Function.Surjective fun g : M' →ₗ[Aᵐᵒᵖ] CharacterModule N ↦ g ∘ₗ i := by
-  -- Lift the modules to the universe `max v u`, in which `A` is small, and transport both sides
-  -- of the small case back along `ULift.moduleEquiv`.
-  have := small_max.{v} A
-  let eM : ULift.{u} M ≃ₗ[Aᵐᵒᵖ] M := ULift.moduleEquiv
-  let eM' : ULift.{u} M' ≃ₗ[Aᵐᵒᵖ] M' := ULift.moduleEquiv
-  let eN : ULift.{u} N ≃ₗ[A] N := ULift.moduleEquiv
-  let iL : ULift.{u} M →ₗ[Aᵐᵒᵖ] ULift.{u} M' := eM'.symm.toLinearMap ∘ₗ i ∘ₗ eM.toLinearMap
-  let c (P : Type v) [AddCommGroup P] [Module Aᵐᵒᵖ P] :=
-    congr (k := ℤ) (A := A) (ULift.moduleEquiv (M := P)) (ULift.moduleEquiv (M := N))
-      (fun _ _ ↦ rfl) fun _ _ ↦ rfl
-  have hc : (c M').toLinearMap ∘ₗ rTensor ℤ (ULift.{u} N) iL =
-      rTensor ℤ N i ∘ₗ (c M).toLinearMap := hom_ext fun m n ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.coe_toLinearMap, rTensor_tmul,
-      show c M (tmul ℤ A m n) = tmul ℤ A m.down n.down from congr_tmul _ _ _ _ m n, rTensor_tmul]
-    exact congr_tmul _ _ _ _ (iL m) n
+  -- Lift the modules to the universe `max u v₁ v₂ v₃`, in which `A` is small, and transport both
+  -- sides of the small case back along `ULift.moduleEquiv` and `BalancedTensorProduct.ulift`.
+  have := small_max.{max v₁ v₂ v₃} A
+  let eM : ULift.{max u v₁ v₂ v₃} M ≃ₗ[Aᵐᵒᵖ] M := ULift.moduleEquiv
+  let eM' : ULift.{max u v₁ v₂ v₃} M' ≃ₗ[Aᵐᵒᵖ] M' := ULift.moduleEquiv
+  let eN : ULift.{max u v₁ v₂ v₃} N ≃ₗ[A] N := ULift.moduleEquiv
+  let iL := eM'.symm.toLinearMap ∘ₗ i ∘ₗ eM.toLinearMap
+  let cM := (ulift.{max u v₁ v₂ v₃} (k := ℤ) (A := A) (M := M) (N := N)).trans ULift.moduleEquiv
+  let cM' := (ulift.{max u v₁ v₂ v₃} (k := ℤ) (A := A) (M := M') (N := N)).trans ULift.moduleEquiv
+  have hc : cM'.toLinearMap ∘ₗ rTensor ℤ (ULift.{max u v₁ v₂ v₃} N) iL =
+      rTensor ℤ N i ∘ₗ cM.toLinearMap :=
+    hom_ext fun m n ↦ by simp [cM, cM', iL, eM, eM']
   let d := opDual eN.toLinearMap
   let d' := opDual eN.symm.toLinearMap
-  refine ((EquivLike.injective_comp (c M) _).symm.trans ?_).trans
-    ((rTensor_injective_iff_comp_surjective_of_small (ULift.{u} N) iL).trans ?_)
-  · rw [← EquivLike.comp_injective _ (c M')]
+  refine ((EquivLike.injective_comp cM _).symm.trans ?_).trans
+    ((rTensor_injective_iff_comp_surjective_of_small (ULift.{max u v₁ v₂ v₃} N) iL).trans ?_)
+  · rw [← EquivLike.comp_injective _ cM']
     exact (congrArg (fun f : _ →ₗ[ℤ] _ ↦ Function.Injective f) hc).symm.to_iff
   -- Characters of `ULift N` are characters of `N`, via `d` and its inverse `d'`.
   constructor
