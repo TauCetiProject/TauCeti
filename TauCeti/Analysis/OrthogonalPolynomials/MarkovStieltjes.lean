@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.GaussQuadrature
-import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.Topology.ContinuousMap.Weierstrass
 import TauCeti.Analysis.Polynomial.StepInterpolation
-import TauCeti.NumericalAnalysis.Quadrature.GaussNearBest
+import TauCeti.NumericalAnalysis.Quadrature.Steklov
 
 /-!
 # The Markov–Stieltjes inequalities and the convergence of Gauss quadrature
@@ -36,11 +34,9 @@ polynomial `p_n` and Christoffel numbers `w_i`. The Gauss rule `Σ_i w_i δ_{x_i
 For the inequalities, the polynomials of degree at most `2n - 2` that interpolate the indicators
 of `(-∞, x_j)` and `(-∞, x_j]` at the nodes and lie below, respectively above, them on all of `ℝ`
 (`Polynomial.exists_step_minorant`, `Polynomial.exists_step_majorant`) are integrated exactly by
-the Gauss rule. For the convergence, the error of the `n`-point Gauss rule is at most
-`2 μ(ℝ) E_{2n-1}(f)`, where `E_m(f)` is the error of best uniform approximation of `f` on
-`[a, b]` by polynomials of degree at most `m`
-(`TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.abs_integral_sub_gauss_le`). A Weierstrass
-approximation `q` of `f` within `δ` on `[a, b]` gives `E_{2n-1}(f) ≤ δ` for `2n > deg q`.
+the Gauss rule. Convergence follows from `TauCeti.tendsto_sum_of_nonneg_of_exact` since the
+nodes lie in the interval, the weights are positive and the rule is eventually exact for each
+polynomial.
 
 The argument follows B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
 `DLMF/OrthogonalPolynomials/QuadratureAndKernels.lean` (`markov_stieltjes_inequalities`,
@@ -100,24 +96,11 @@ theorem tendsto_gauss_quadrature (hμ : IsOrthogonalityMeasure μ) {a b : ℝ}
     (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc a b)) :
     Tendsto (fun n => ∑ i, christoffelNumber μ n i * f (zeros μ n i)) atTop
       (𝓝 (∫ x, f x ∂μ)) := by
-  -- The Gauss error is at most `2 μ(ℝ) E_{2n-1}(f)` (`abs_integral_sub_gauss_le`), and a
-  -- Weierstrass approximation of `f` within `δ` bounds `E_{2n-1}(f)` by `δ` for large `n`.
-  set F : C(Set.Icc a b, ℝ) := ⟨(Set.Icc a b).domRestrict f, hf.domRestrict⟩
-  set M := μ.real Set.univ
-  refine Metric.tendsto_atTop.mpr fun ε hε => ?_
-  have hδ : 0 < ε / (2 * M + 1) := div_pos hε (by positivity)
-  obtain ⟨q, hq⟩ := exists_polynomial_near_of_continuousOn a b f hf _ hδ
-  refine ⟨q.natDegree + 1, fun n hn => ?_⟩
-  have hE : bestApproxError a b (2 * n - 1) F ≤ ε / (2 * M + 1) :=
-    (bestApproxError_le_norm_sub F (p := q) (by omega)).trans <|
-      (ContinuousMap.norm_le _ hδ.le).2 fun t => by
-        simpa [F, abs_sub_comm] using (hq t t.property).le
-  rw [Real.dist_eq, abs_sub_comm]
-  calc _ ≤ 2 * M * bestApproxError a b (2 * n - 1) F :=
-        hμ.abs_integral_sub_gauss_le hab (by omega) hf
-    _ ≤ 2 * M * (ε / (2 * M + 1)) := by gcongr
-    _ < ε := by
-        rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-        nlinarith
+  have := hμ.isFiniteMeasure
+  exact tendsto_sum_of_nonneg_of_exact hab
+    (.of_forall fun n i => Set.Ioo_subset_Icc_self (hμ.zeros_mem_Ioo hab n i))
+    (.of_forall fun n i => (hμ.christoffelNumber_pos n i).le)
+    (fun p => eventually_atTop.2 ⟨p.natDegree + 1, fun n hn =>
+      hμ.integral_eq_sum_christoffelNumber (by omega)⟩) hf
 
 end TauCeti.OrthogonalPolynomials
