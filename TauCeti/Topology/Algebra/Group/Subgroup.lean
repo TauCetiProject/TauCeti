@@ -254,13 +254,6 @@ theorem coe_topContinuousMulEquiv_symm_apply (g : G) :
     (topContinuousMulEquiv.symm g : G) = g :=
   (rfl)
 
-omit [TopologicalSpace G] in
-@[to_additive]
-private theorem apply_coe_equivMapOfInjective_symm {N : Type*} [Group N] (H : Subgroup G)
-    (f : G →* N) (hf : Function.Injective f) (w : H.map f) :
-    f ((H.equivMapOfInjective f hf).symm w : G) = (w : N) :=
-  congrArg (fun x : H.map f ↦ (x : N)) ((H.equivMapOfInjective f hf).apply_symm_apply w)
-
 /-- A topological embedding of groups restricts to a topological group isomorphism from any
 subgroup onto its image. This is the topological version of `Subgroup.equivMapOfInjective`. -/
 @[to_additive /-- A topological embedding of additive groups restricts to a topological additive

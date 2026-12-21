@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
@@ -55,11 +56,11 @@ A compact set meets only finitely many left cosets of an open subgroup
   `QuotientAddGroup.countable_of_isOpen_of_lindelofSpace` the same for a Lindelöf (for instance
   σ-compact) group.
 * `Subgroup.isOpen_conjAct_smul_subgroupOf`: for `K` open, `H ∩ aKa⁻¹` is open in `H`.
-* `OpenSubgroup.conjInter`, `OpenSubgroup.conjInter_mul_mem`, `OpenSubgroup.conjInterHom`,
-  `OpenSubgroup.conjInterMulLeftEquiv`: the open subgroup `U ∩ gUg⁻¹` of an open subgroup `U`,
-  its invariance under right multiplication by `U`, its continuous conjugation homomorphism
-  `u ↦ g⁻¹ * u * g` into `U`, and the coset equivalence
-  `U ⧸ U.conjInter (b * g) ≃ U ⧸ U.conjInter g`.
+* `OpenSubgroup.conjInter`, `OpenSubgroup.conjInter_mul_mem`, `OpenSubgroup.conjAct_smul_conjInter`,
+  `OpenSubgroup.conjInterHom`, `OpenSubgroup.conjInterHom_mem_conjInter_iff`: the open subgroup
+  `U ∩ gUg⁻¹` of an open subgroup `U`, its invariance under right multiplication by `U`, its
+  conjugation under left multiplication by `U`, its continuous conjugation homomorphism
+  `u ↦ g⁻¹ * u * g` into `U`, and the membership criterion for landing in `U.conjInter h`.
 * `Subgroup.isClosed_of_isOpen_subgroupOf`, `AddSubgroup.isClosed_of_isOpen_addSubgroupOf`: a
   subgroup open in a closed subgroup is closed.
 -/
@@ -288,16 +289,21 @@ def conjInter (U : OpenSubgroup G) (g : G) : OpenSubgroup U.toSubgroup :=
 @[simp]
 theorem mem_conjInter {U : OpenSubgroup G} {g : G} {u : U.toSubgroup} :
     u ∈ U.conjInter g ↔ g⁻¹ * (u : G) * g ∈ U := by
-  rw [← mem_toSubgroup, conjInter, Subgroup.mem_subgroupOf]
-  simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
+  rw [← mem_toSubgroup, conjInter, Subgroup.mem_subgroupOf, Subgroup.mem_conjAct_smul_iff,
+    mem_toSubgroup]
 
 /-- Right-multiplying the conjugating element by `u ∈ U` leaves `U.conjInter g` unchanged. -/
 theorem conjInter_mul_mem (U : OpenSubgroup G) (g : G) {u : G} (hu : u ∈ U) :
-    U.conjInter (g * u) = U.conjInter g := by
+    U.conjInter (g * u) = U.conjInter g :=
+  OpenSubgroup.toSubgroup_injective <| congrArg (·.subgroupOf U.toSubgroup) <|
+    U.toSubgroup.conjAct_smul_mul_right_of_mem_normalizer g (Subgroup.le_normalizer hu)
+
+/-- Left-multiplying `g` by `b ∈ U` conjugates `U.conjInter g` by `b` inside `U`. -/
+theorem conjAct_smul_conjInter (U : OpenSubgroup G) (b : U.toSubgroup) (g : G) :
+    ConjAct.toConjAct b • (U.conjInter g).toSubgroup = (U.conjInter (b * g)).toSubgroup := by
   ext v
-  simp only [mem_conjInter, mul_inv_rev]
-  have h : u⁻¹ * g⁻¹ * (v : G) * (g * u) = u⁻¹ * (g⁻¹ * (v : G) * g) * u := by simp only [mul_assoc]
-  rw [h, mul_mem_cancel_right hu, mul_mem_cancel_left (inv_mem hu)]
+  rw [Subgroup.mem_conjAct_smul_iff, mem_toSubgroup, mem_toSubgroup, mem_conjInter, mem_conjInter]
+  simp [mul_assoc]
 
 /-- Conjugation by `g⁻¹` as a group homomorphism from `U ∩ g U g⁻¹` into `U`. -/
 def conjInterHom (U : OpenSubgroup G) (g : G) : (U.conjInter g).toSubgroup →* U.toSubgroup where
@@ -318,49 +324,11 @@ theorem continuous_conjInterHom (U : OpenSubgroup G) (g : G) :
   (((continuous_mul_const g).comp (continuous_const_mul g⁻¹)).comp
     (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _
 
-/-- Right multiplication by `b ∈ U` identifies the coset spaces `U ⧸ U.conjInter (b * g)` and
-`U ⧸ U.conjInter g`. -/
-def conjInterMulLeftEquiv (U : OpenSubgroup G) (b : U.toSubgroup) (g : G) :
-    U.toSubgroup ⧸ (U.conjInter (b * g)).toSubgroup ≃
-      U.toSubgroup ⧸ (U.conjInter g).toSubgroup where
-  toFun := Quotient.map' (fun a ↦ a * b) fun a₁ a₂ hab ↦ by
-    rw [QuotientGroup.leftRel_apply] at hab ⊢
-    simpa [mem_conjInter, mul_assoc] using hab
-  invFun := Quotient.map' (fun a ↦ a * b⁻¹) fun a₁ a₂ hab ↦ by
-    rw [QuotientGroup.leftRel_apply] at hab ⊢
-    have h : (b * g)⁻¹ * (((a₁ * b⁻¹)⁻¹ * (a₂ * b⁻¹) : U.toSubgroup) : G) * (b * g) =
-        g⁻¹ * ((a₁⁻¹ * a₂ : U.toSubgroup) : G) * g := by
-      simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, inv_inv, mul_assoc,
-        inv_mul_cancel_left]
-    rw [mem_toSubgroup, mem_conjInter, h]
-    exact mem_conjInter.mp hab
-  left_inv q := by
-    induction q using QuotientGroup.induction_on with | H _ =>
-    rw [Quotient.map'_mk'', Quotient.map'_mk'']
-    simp
-  right_inv q := by
-    induction q using QuotientGroup.induction_on with | H _ =>
-    rw [Quotient.map'_mk'', Quotient.map'_mk'']
-    simp
-
-/-- `OpenSubgroup.conjInterMulLeftEquiv` acts on coset representatives by right multiplication by
-`b`. -/
-@[simp]
-theorem conjInterMulLeftEquiv_mk (U : OpenSubgroup G) (b : U.toSubgroup) (g : G)
-    (a : U.toSubgroup) :
-    U.conjInterMulLeftEquiv b g (a : U.toSubgroup ⧸ (U.conjInter (b * g)).toSubgroup) =
-      ((a * b : U.toSubgroup) : U.toSubgroup ⧸ (U.conjInter g).toSubgroup) := by
-  dsimp only [conjInterMulLeftEquiv, Equiv.coe_fn_mk]
-  exact Quotient.map'_mk'' _ _ a
-
-/-- The inverse of `OpenSubgroup.conjInterMulLeftEquiv` acts on coset representatives by right
-multiplication by `b⁻¹`. -/
-@[simp]
-theorem conjInterMulLeftEquiv_symm_mk (U : OpenSubgroup G) (b : U.toSubgroup) (g : G)
-    (a : U.toSubgroup) :
-    (U.conjInterMulLeftEquiv b g).symm (a : U.toSubgroup ⧸ (U.conjInter g).toSubgroup) =
-      ((a * b⁻¹ : U.toSubgroup) : U.toSubgroup ⧸ (U.conjInter (b * g)).toSubgroup) := by
-  dsimp only [conjInterMulLeftEquiv, Equiv.coe_fn_symm_mk]
-  exact Quotient.map'_mk'' _ _ a
+/-- Conjugating `v ∈ U.conjInter g` by `g⁻¹` lands in `U.conjInter h` if and only if
+`v ∈ U.conjInter (g * h)`. -/
+theorem conjInterHom_mem_conjInter_iff (U : OpenSubgroup G) (g h : G)
+    (v : (U.conjInter g).toSubgroup) :
+    U.conjInterHom g v ∈ U.conjInter h ↔ (v : U.toSubgroup) ∈ U.conjInter (g * h) := by
+  simp [mem_conjInter, mul_assoc]
 
 end OpenSubgroup

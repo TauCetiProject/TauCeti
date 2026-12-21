@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Module.Submodule.LinearMap
 
 /-!
@@ -17,6 +18,7 @@ Composition of linear maps is additive in each argument, so it distributes over 
 
 * `LinearMap.finsetSum_comp`: composition on the right distributes over a finite sum.
 * `LinearMap.comp_finsetSum`: composition on the left distributes over a finite sum.
+* `LinearMap.finsum_apply`: evaluating a finitely supported sum of semilinear maps at a point.
 -/
 
 public section
@@ -37,3 +39,11 @@ theorem comp_finsetSum (s : Finset ι) (f : ι → M →ₗ[R] N) (g : N →ₗ[
   LinearMap.ext fun x ↦ by simp only [comp_apply, LinearMap.sum_apply, map_sum]
 
 end LinearMap
+
+/-- Evaluating a finitely supported sum of semilinear maps at `x` is the sum of their values at
+`x`. -/
+theorem LinearMap.finsum_apply {R S M N ι : Type*} [Semiring R] [Semiring S] {σ : R →+* S}
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module S N]
+    {f : ι → M →ₛₗ[σ] N} (hf : Function.HasFiniteSupport f) (x : M) :
+    (∑ᶠ i, f i) x = ∑ᶠ i, f i x := by
+  simpa only [LinearMap.evalAddMonoidHom_apply] using map_finsum (LinearMap.evalAddMonoidHom x) hf

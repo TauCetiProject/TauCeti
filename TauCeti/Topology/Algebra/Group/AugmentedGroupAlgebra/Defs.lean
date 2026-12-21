@@ -155,15 +155,23 @@ theorem coeff_mk (f : G → completedGroupAlgebra R U.toSubgroup)
 private noncomputable def zeroAux : augmentedGroupAlgebra R U :=
   mk (fun _ ↦ 0) (fun _ _ ↦ by simp) (by simp)
 
+private theorem finite_cosetSupport_binop
+    (op : completedGroupAlgebra R U.toSubgroup → completedGroupAlgebra R U.toSubgroup →
+      completedGroupAlgebra R U.toSubgroup) (hop : op 0 0 = 0)
+    (f₁ f₂ : augmentedGroupAlgebra R U) :
+    ({q : G ⧸ U.toSubgroup |
+      ∃ g : G, (g : G ⧸ U.toSubgroup) = q ∧ op (coeff f₁ g) (coeff f₂ g) ≠ 0}).Finite :=
+  (f₁.finite_cosetSupport.union f₂.finite_cosetSupport).subset fun q ⟨g, hq, hg⟩ ↦ by
+    by_cases h1 : coeff f₁ g = 0
+    · right
+      exact ⟨g, hq, fun h2 ↦ hg (by rw [h1, h2, hop])⟩
+    · left
+      exact ⟨g, hq, h1⟩
+
 private noncomputable def addAux (f₁ f₂ : augmentedGroupAlgebra R U) : augmentedGroupAlgebra R U :=
   mk (fun g ↦ coeff f₁ g + coeff f₂ g)
     (fun g u ↦ by simp [coeff_mul_mem, mul_add])
-    ((f₁.finite_cosetSupport.union f₂.finite_cosetSupport).subset fun q ⟨g, hq, hg⟩ ↦ by
-      by_cases h1 : coeff f₁ g = 0
-      · right
-        exact ⟨g, hq, by simpa [h1] using hg⟩
-      · left
-        exact ⟨g, hq, h1⟩)
+    (finite_cosetSupport_binop (· + ·) (add_zero 0) f₁ f₂)
 
 private noncomputable def negAux (f : augmentedGroupAlgebra R U) : augmentedGroupAlgebra R U :=
   mk (fun g ↦ -coeff f g)
@@ -173,12 +181,7 @@ private noncomputable def negAux (f : augmentedGroupAlgebra R U) : augmentedGrou
 private noncomputable def subAux (f₁ f₂ : augmentedGroupAlgebra R U) : augmentedGroupAlgebra R U :=
   mk (fun g ↦ coeff f₁ g - coeff f₂ g)
     (fun g u ↦ by simp [coeff_mul_mem, mul_sub])
-    ((f₁.finite_cosetSupport.union f₂.finite_cosetSupport).subset fun q ⟨g, hq, hg⟩ ↦ by
-      by_cases h1 : coeff f₁ g = 0
-      · right
-        exact ⟨g, hq, by simpa [h1] using hg⟩
-      · left
-        exact ⟨g, hq, h1⟩)
+    (finite_cosetSupport_binop (· - ·) (sub_zero 0) f₁ f₂)
 
 private noncomputable def nsmulAux (n : ℕ) (f : augmentedGroupAlgebra R U) :
     augmentedGroupAlgebra R U :=
@@ -320,6 +323,20 @@ theorem tmul_add (g : G) (x y : completedGroupAlgebra R U.toSubgroup) :
   ext h
   simp only [coeff_tmul, coeff_add]
   split_ifs <;> simp [mul_add]
+
+/-- Negating the `R[[U]]` factor negates the elementary tensor. -/
+@[simp]
+theorem tmul_neg (g : G) (x : completedGroupAlgebra R U.toSubgroup) :
+    tmul R U g (-x) = -tmul R U g x := by
+  classical
+  ext h
+  simp only [coeff_tmul, coeff_neg]
+  split_ifs <;> simp
+
+/-- Elementary tensors preserve subtraction in the `R[[U]]` factor. -/
+theorem tmul_sub (g : G) (x y : completedGroupAlgebra R U.toSubgroup) :
+    tmul R U g (x - y) = tmul R U g x - tmul R U g y := by
+  rw [sub_eq_add_neg, tmul_add, tmul_neg, ← sub_eq_add_neg]
 
 /-- Balancing relation for `tmul`: `(g * u) ⊗ x = g ⊗ (u * x)` for `u ∈ U`. -/
 theorem tmul_mul_mem (g : G) (u : U.toSubgroup) (x : completedGroupAlgebra R U.toSubgroup) :

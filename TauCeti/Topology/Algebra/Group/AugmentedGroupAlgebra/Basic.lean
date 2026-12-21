@@ -10,6 +10,10 @@ public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Restrict
 public import TauCeti.Topology.Algebra.Group.Subgroup
 import Mathlib.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.GroupAction.CosetRepresentation
+import TauCeti.Algebra.Module.LinearMap.BigOperators
+import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Associative algebra structure on the augmented group algebra
@@ -273,12 +277,10 @@ private theorem actLeftTmul_apply (x : completedGroupAlgebra R U.toSubgroup) (g 
             (completedGroupAlgebra.of R U.toSubgroup a⁻¹ * x)) * y))
         (actLeftTmul_wd x g y) := by
   rw [actLeftTmul, actLeftTmulBilin,
-    show (∑ᶠ q, actLeftTmulCoset (R := R) (U := U) g q) x = ∑ᶠ q, actLeftTmulCoset g q x from
-      map_finsum (LinearMap.evalAddMonoidHom x) (Set.toFinite _),
-    show (∑ᶠ q, actLeftTmulCoset (R := R) (U := U) g q x) y = ∑ᶠ q, actLeftTmulCoset g q x y from
-      map_finsum (LinearMap.evalAddMonoidHom y) (Set.toFinite _)]
+    LinearMap.finsum_apply (Set.toFinite _) x, LinearMap.finsum_apply (Set.toFinite _) y]
   refine finsum_congr fun q ↦ ?_
-  induction q using QuotientGroup.induction_on with | H a => rfl
+  induction q using QuotientGroup.induction_on with | H a =>
+  rw [actLeftTmulCoset, Quotient.liftOn'_mk'', Quotient.liftOn'_mk'', LinearMap.mk₂_apply]
 
 private theorem actLeftTmul_mul_mem (x : completedGroupAlgebra R U.toSubgroup)
     (g : G) (u : U.toSubgroup) (y : completedGroupAlgebra R U.toSubgroup) :
@@ -416,7 +418,6 @@ private theorem actLeft_of_mul (u : U.toSubgroup) (x : completedGroupAlgebra R U
   | add a b ha hb => simp [map_add, ha, hb]
   | tmul g y =>
     rw [actLeft_tmul, actLeft_tmul, actLeftTmul_apply, actLeftTmul_apply]
-    have : Finite (U.toSubgroup ⧸ (U.toOpenSubgroup.conjInter g).toSubgroup) := inferInstance
     rw [map_finsum (leftTranslate (u : G)) (Set.toFinite _)]
     let e : Equiv.Perm (U.toSubgroup ⧸ (U.toOpenSubgroup.conjInter g).toSubgroup) :=
       MulAction.toPerm u
@@ -434,19 +435,23 @@ private def conjInterMulLeftHom (U : CompactOpenSubgroup G) (b : U.toSubgroup) (
   ((MulAut.conj b⁻¹ : U.toSubgroup →* U.toSubgroup).comp
     (U.toOpenSubgroup.conjInter (b * g)).toSubgroup.subtype).codRestrict
     (U.toOpenSubgroup.conjInter g).toSubgroup fun v ↦ by
-      rw [OpenSubgroup.mem_toSubgroup, OpenSubgroup.mem_conjInter]
-      have hv : (b * g)⁻¹ * (v : G) * (b * g) ∈ U := OpenSubgroup.mem_conjInter.mp v.property
-      simpa [mul_assoc] using hv
+      have hv :
+          (v : U.toSubgroup) ∈ ConjAct.toConjAct b • (U.toOpenSubgroup.conjInter g).toSubgroup :=
+        (U.toOpenSubgroup.conjAct_smul_conjInter b g).symm ▸ v.property
+      simpa [MulAut.conj_apply] using Subgroup.mem_conjAct_smul_iff.mp hv
 
 private theorem actLeft_tmul_mul_left_U (x : completedGroupAlgebra R U.toSubgroup)
     (b : U.toSubgroup) (g : G) (y : completedGroupAlgebra R U.toSubgroup) :
     actLeft x (tmul R U (b * g) y) =
       actLeft (x * completedGroupAlgebra.of R U.toSubgroup b) (tmul R U g y) := by
   rw [actLeft_tmul, actLeft_tmul, actLeftTmul_apply, actLeftTmul_apply]
-  refine finsum_eq_of_bijective (U.toOpenSubgroup.conjInterMulLeftEquiv b g)
-    (U.toOpenSubgroup.conjInterMulLeftEquiv b g).bijective fun q ↦ ?_
+  let e := (Subgroup.quotientEquivOfConjAct (U.toOpenSubgroup.conjAct_smul_conjInter b g)).symm
+  refine finsum_eq_of_bijective e e.bijective fun q ↦ ?_
   induction q using QuotientGroup.induction_on with | H a =>
-  rw [OpenSubgroup.conjInterMulLeftEquiv_mk, Quotient.liftOn'_mk'', Quotient.liftOn'_mk'',
+  rw [show e (a : U.toSubgroup ⧸ (U.toOpenSubgroup.conjInter (b * g)).toSubgroup) =
+        ((a * b : U.toSubgroup) : U.toSubgroup ⧸ (U.toOpenSubgroup.conjInter g).toSubgroup) from
+      Subgroup.quotientEquivOfConjAct_symm_mk _ a,
+    Quotient.liftOn'_mk'', Quotient.liftOn'_mk'',
     Subgroup.coe_mul, mul_assoc (a : G) (b : G) g]
   congr 2
   have hconj_cont : Continuous (MulAut.conj b⁻¹ : U.toSubgroup →* U.toSubgroup) :=
@@ -465,10 +470,8 @@ private theorem actLeft_tmul_mul_left_U (x : completedGroupAlgebra R U.toSubgrou
     (MulAut.conj b⁻¹ : U.toSubgroup →* U.toSubgroup) hconj_cont
     (conjInterMulLeftHom U b g) heH (fun k ↦ by simp [conjInterMulLeftHom])
     (fun γ hγ ↦ by
-      rw [OpenSubgroup.mem_toSubgroup, OpenSubgroup.mem_conjInter] at hγ ⊢
-      have hEq : (b * g : G)⁻¹ * (γ : G) * (b * g) = g⁻¹ * ((b⁻¹ : G) * γ * b) * g := by group
-      rw [hEq]
-      simpa using hγ)]
+      rw [← U.toOpenSubgroup.conjAct_smul_conjInter, Subgroup.mem_conjAct_smul_iff]
+      simpa [MulAut.conj_apply] using hγ)]
   rw [conjMap, conjMap]
   exact (completedGroupAlgebra.map_map_of_comp_eq R (conjInterMulLeftHom U b g) heH
     (U.toOpenSubgroup.conjInterHom g) (U.toOpenSubgroup.continuous_conjInterHom g)
@@ -502,84 +505,121 @@ private theorem actLeft_mul (x₁ x₂ : completedGroupAlgebra R U.toSubgroup)
         actLeft_of_mul_map_conjInter_tmul]
     | add a b ha hb => simp only [mul_add, actLeft_add, map_add, ha, hb]
 
-private def conjInterDouble (U : CompactOpenSubgroup G) (g h : G) :
-    OpenSubgroup (U.toOpenSubgroup.conjInter g).toSubgroup :=
-  (U.toOpenSubgroup.conjInter (g * h)).comap (U.toOpenSubgroup.conjInter g).toSubgroup.subtype
+private abbrev conjInterDouble (U : CompactOpenSubgroup G) (g h : G) :
+    Subgroup (U.toOpenSubgroup.conjInter g).toSubgroup :=
+  (U.toOpenSubgroup.conjInter (g * h)).toSubgroup.comap
+    (U.toOpenSubgroup.conjInter g).toSubgroup.subtype
+
+private theorem isOpen_conjInterDouble (U : CompactOpenSubgroup G) (g h : G) :
+    IsOpen (conjInterDouble U g h : Set (U.toOpenSubgroup.conjInter g).toSubgroup) :=
+  (U.toOpenSubgroup.conjInter (g * h)).isOpen.preimage
     (U.toOpenSubgroup.conjInter g).toSubgroup.continuous_subtype
 
-private def conjInterDoubleLeftHom (U : CompactOpenSubgroup G) (g h : G) :
-    (conjInterDouble U g h).toSubgroup →* (U.toOpenSubgroup.conjInter (g * h)).toSubgroup where
-  toFun v := ⟨v.val, v.property⟩; map_one' := rfl; map_mul' _ _ := rfl
+private theorem continuous_conjInterDoubleLeft (U : CompactOpenSubgroup G) (g h : G) :
+    Continuous ((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
+      (U.toOpenSubgroup.conjInter (g * h)).toSubgroup) := by
+  let f : (U.toOpenSubgroup.conjInter g).toSubgroup →ₜ* U.toSubgroup :=
+    ⟨(U.toOpenSubgroup.conjInter g).toSubgroup.subtype,
+      (U.toOpenSubgroup.conjInter g).toSubgroup.continuous_subtype⟩
+  have hfL := ContinuousMonoidHom.coe_subgroupComap f
+    (U.toOpenSubgroup.conjInter (g * h)).toSubgroup
+  exact congrArg (fun φ : _ →* _ ↦ Continuous φ) hfL ▸
+    (f.subgroupComap (U.toOpenSubgroup.conjInter (g * h)).toSubgroup).continuous
 
 private def conjInterDoubleRightHom (U : CompactOpenSubgroup G) (g h : G) :
-    (conjInterDouble U g h).toSubgroup →* (U.toOpenSubgroup.conjInter h).toSubgroup :=
+    conjInterDouble U g h →* (U.toOpenSubgroup.conjInter h).toSubgroup :=
   ((U.toOpenSubgroup.conjInterHom g).comp
-    (conjInterDouble U g h).toSubgroup.subtype).codRestrict
-    (U.toOpenSubgroup.conjInter h).toSubgroup fun v ↦ by
-      rw [OpenSubgroup.mem_toSubgroup, OpenSubgroup.mem_conjInter,
-        MonoidHom.comp_apply, Subgroup.coe_subtype, OpenSubgroup.coe_conjInterHom]
-      have hv : (g * h)⁻¹ * (v : G) * (g * h) ∈ U := OpenSubgroup.mem_conjInter.mp v.property
-      simpa [mul_assoc] using hv
+    (conjInterDouble U g h).subtype).codRestrict
+    (U.toOpenSubgroup.conjInter h).toSubgroup fun v ↦
+      (U.toOpenSubgroup.conjInterHom_mem_conjInter_iff g h (conjInterDouble U g h |>.subtype v)).mpr
+        v.property
+
+private theorem coe_conjInterDoubleRightHom (U : CompactOpenSubgroup G) (g h : G)
+    (v : conjInterDouble U g h) :
+    (conjInterDoubleRightHom U g h v : U.toSubgroup) =
+      U.toOpenSubgroup.conjInterHom g v.val :=
+  rfl
 
 private theorem map_conjInter_leftTranslate_h1 (g h : G)
     (s : (U.toOpenSubgroup.conjInter g).toSubgroup)
-    (r : completedGroupAlgebra R (conjInterDouble U g h).toSubgroup)
-    (hL_cont : Continuous (conjInterDoubleLeftHom U g h)) :
+    (r : completedGroupAlgebra R (conjInterDouble U g h))
+    (hL_cont : Continuous ((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
+      (U.toOpenSubgroup.conjInter (g * h)).toSubgroup)) :
     completedGroupAlgebra.map R (U.toOpenSubgroup.conjInter g).toSubgroup.subtype
         (U.toOpenSubgroup.conjInter g).toSubgroup.continuous_subtype
         (completedGroupAlgebra.of R (U.toOpenSubgroup.conjInter g).toSubgroup s *
-          completedGroupAlgebra.map R (conjInterDouble U g h).toSubgroup.subtype
-            (conjInterDouble U g h).toSubgroup.continuous_subtype r) =
+          completedGroupAlgebra.map R (conjInterDouble U g h).subtype
+            (conjInterDouble U g h).continuous_subtype r) =
       completedGroupAlgebra.of R U.toSubgroup (s : U.toSubgroup) *
         completedGroupAlgebra.map R (U.toOpenSubgroup.conjInter (g * h)).toSubgroup.subtype
           (U.toOpenSubgroup.conjInter (g * h)).toSubgroup.continuous_subtype
-          (completedGroupAlgebra.map R (conjInterDoubleLeftHom U g h) hL_cont r) := by
+          (completedGroupAlgebra.map R
+            ((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
+              (U.toOpenSubgroup.conjInter (g * h)).toSubgroup) hL_cont r) := by
   have hcomp_cont : Continuous ((U.toOpenSubgroup.conjInter (g * h)).toSubgroup.subtype.comp
-      (conjInterDoubleLeftHom U g h)) :=
+      ((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
+        (U.toOpenSubgroup.conjInter (g * h)).toSubgroup)) :=
     (U.toOpenSubgroup.conjInter (g * h)).toSubgroup.continuous_subtype.comp hL_cont
   rw [map_mul, completedGroupAlgebra.map_of, Subgroup.coe_subtype]
   congr 1
-  rw [completedGroupAlgebra.map_map_of_comp_eq R (conjInterDouble U g h).toSubgroup.subtype
-      (conjInterDouble U g h).toSubgroup.continuous_subtype _ _ _ hcomp_cont (fun _ ↦ rfl),
+  rw [completedGroupAlgebra.map_map_of_comp_eq R (conjInterDouble U g h).subtype
+      (conjInterDouble U g h).continuous_subtype _ _ _ hcomp_cont (fun _ ↦ rfl),
     ← completedGroupAlgebra.map_map]
 
 private theorem map_conjInter_leftTranslate_h2 (g h : G)
     (s : (U.toOpenSubgroup.conjInter g).toSubgroup)
-    (r : completedGroupAlgebra R (conjInterDouble U g h).toSubgroup)
+    (r : completedGroupAlgebra R (conjInterDouble U g h))
     (hR_cont : Continuous (conjInterDoubleRightHom U g h)) :
     conjMap R U g (completedGroupAlgebra.of R (U.toOpenSubgroup.conjInter g).toSubgroup s *
-        completedGroupAlgebra.map R (conjInterDouble U g h).toSubgroup.subtype
-          (conjInterDouble U g h).toSubgroup.continuous_subtype r) =
+        completedGroupAlgebra.map R (conjInterDouble U g h).subtype
+          (conjInterDouble U g h).continuous_subtype r) =
       completedGroupAlgebra.of R U.toSubgroup (U.toOpenSubgroup.conjInterHom g s) *
         completedGroupAlgebra.map R (U.toOpenSubgroup.conjInter h).toSubgroup.subtype
           (U.toOpenSubgroup.conjInter h).toSubgroup.continuous_subtype
           (completedGroupAlgebra.map R (conjInterDoubleRightHom U g h) hR_cont r) := by
-  have hcomp : ∀ v : (conjInterDouble U g h).toSubgroup,
-      (U.toOpenSubgroup.conjInterHom g) ((conjInterDouble U g h).toSubgroup.subtype v) =
+  have hcomp : ∀ v : conjInterDouble U g h,
+      (U.toOpenSubgroup.conjInterHom g) ((conjInterDouble U g h).subtype v) =
       ((U.toOpenSubgroup.conjInter h).toSubgroup.subtype.comp
         (conjInterDoubleRightHom U g h)) v := fun v ↦
-    Subtype.ext (by simp [conjInterDoubleRightHom])
+    Subtype.ext (by
+      rw [MonoidHom.comp_apply, Subgroup.coe_subtype, Subgroup.coe_subtype,
+        coe_conjInterDoubleRightHom])
   rw [map_mul, conjMap, completedGroupAlgebra.map_of]
   congr 1
-  rw [completedGroupAlgebra.map_map_of_comp_eq R (conjInterDouble U g h).toSubgroup.subtype
-      (conjInterDouble U g h).toSubgroup.continuous_subtype
+  rw [completedGroupAlgebra.map_map_of_comp_eq R (conjInterDouble U g h).subtype
+      (conjInterDouble U g h).continuous_subtype
       (U.toOpenSubgroup.conjInterHom g) (U.toOpenSubgroup.continuous_conjInterHom g)
       ((U.toOpenSubgroup.conjInter h).toSubgroup.subtype.comp (conjInterDoubleRightHom U g h))
       ((U.toOpenSubgroup.conjInter h).toSubgroup.continuous_subtype.comp hR_cont) hcomp,
     ← completedGroupAlgebra.map_map]
 
 private theorem map_conjInter_leftTranslate_h3 (g h : G)
-    (r : completedGroupAlgebra R (conjInterDouble U g h).toSubgroup)
-    (hL_cont : Continuous (conjInterDoubleLeftHom U g h))
+    (r : completedGroupAlgebra R (conjInterDouble U g h))
+    (hL_cont : Continuous ((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
+      (U.toOpenSubgroup.conjInter (g * h)).toSubgroup))
     (hR_cont : Continuous (conjInterDoubleRightHom U g h)) :
-    conjMap R U (g * h) (completedGroupAlgebra.map R (conjInterDoubleLeftHom U g h) hL_cont r) =
+    conjMap R U (g * h) (completedGroupAlgebra.map R
+        ((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
+          (U.toOpenSubgroup.conjInter (g * h)).toSubgroup) hL_cont r) =
       conjMap R U h (completedGroupAlgebra.map R (conjInterDoubleRightHom U g h) hR_cont r) := by
-  have hcomp : ∀ v : (conjInterDouble U g h).toSubgroup,
-      (U.toOpenSubgroup.conjInterHom (g * h)) (conjInterDoubleLeftHom U g h v) =
+  have hcomp : ∀ v : conjInterDouble U g h,
+      (U.toOpenSubgroup.conjInterHom (g * h))
+        (((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
+          (U.toOpenSubgroup.conjInter (g * h)).toSubgroup) v) =
       ((U.toOpenSubgroup.conjInterHom h).comp (conjInterDoubleRightHom U g h)) v := fun v ↦
-    Subtype.ext (by simp [conjInterDoubleLeftHom, conjInterDoubleRightHom, mul_assoc])
+    Subtype.ext (by
+      rw [MonoidHom.comp_apply, OpenSubgroup.coe_conjInterHom, OpenSubgroup.coe_conjInterHom,
+        coe_conjInterDoubleRightHom, OpenSubgroup.coe_conjInterHom]
+      have hval : (((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
+          (U.toOpenSubgroup.conjInter (g * h)).toSubgroup) v : U.toSubgroup) =
+          (v.val : U.toSubgroup) :=
+        rfl
+      rw [hval]
+      group)
   rw [conjMap, conjMap, completedGroupAlgebra.map_map_of_comp_eq R
-      (conjInterDoubleLeftHom U g h) hL_cont (U.toOpenSubgroup.conjInterHom (g * h))
+      ((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
+        (U.toOpenSubgroup.conjInter (g * h)).toSubgroup) hL_cont
+      (U.toOpenSubgroup.conjInterHom (g * h))
       (U.toOpenSubgroup.continuous_conjInterHom (g * h))
       ((U.toOpenSubgroup.conjInterHom h).comp (conjInterDoubleRightHom U g h))
       ((U.toOpenSubgroup.continuous_conjInterHom h).comp hR_cont) hcomp,
@@ -597,33 +637,34 @@ private theorem actLeft_map_conjInter_leftTranslate (g : G)
   | tmul h y =>
     rw [leftTranslate_tmul]
     induction z using completedGroupAlgebra.induction_on_of_mul_map_subtype R
-        (conjInterDouble U g h).isOpen with
+        (isOpen_conjInterDouble U g h) with
     | zero => simp only [map_zero, actLeft_zero]
     | add a b ha hb => simp only [map_add, actLeft_add, ha, hb]
     | of_mul_map s r =>
-      have hL_cont : Continuous (conjInterDoubleLeftHom U g h) :=
-        (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+      have hL_cont := continuous_conjInterDoubleLeft U g h
       have hR_cont : Continuous (conjInterDoubleRightHom U g h) :=
         ((U.toOpenSubgroup.continuous_conjInterHom g).comp continuous_subtypeVal).subtype_mk _
-      -- Rewrite both sides in terms of `conjInterDoubleLeftHom` / `conjInterDoubleRightHom`
+      -- Rewrite both sides in terms of `subgroupComap` / `conjInterDoubleRightHom`
       -- and match the resulting conjugation maps via `_h3`.
       have hLHS :
           actLeft (completedGroupAlgebra.map R (U.toOpenSubgroup.conjInter g).toSubgroup.subtype
               (U.toOpenSubgroup.conjInter g).toSubgroup.continuous_subtype
               (completedGroupAlgebra.of R (U.toOpenSubgroup.conjInter g).toSubgroup s *
-                completedGroupAlgebra.map R (conjInterDouble U g h).toSubgroup.subtype
-                  (conjInterDouble U g h).toSubgroup.continuous_subtype r))
+                completedGroupAlgebra.map R (conjInterDouble U g h).subtype
+                  (conjInterDouble U g h).continuous_subtype r))
             (tmul R U (g * h) y) =
           tmul R U ((s : G) * (g * h))
             (conjMap R U (g * h)
-              (completedGroupAlgebra.map R (conjInterDoubleLeftHom U g h) hL_cont r) * y) := by
+              (completedGroupAlgebra.map R
+                ((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
+                  (U.toOpenSubgroup.conjInter (g * h)).toSubgroup) hL_cont r) * y) := by
         rw [map_conjInter_leftTranslate_h1 (U := U) g h s r hL_cont,
           actLeft_of_mul_map_conjInter_tmul]
       have hRHS :
           leftTranslate g (actLeft (conjMap R U g
               (completedGroupAlgebra.of R (U.toOpenSubgroup.conjInter g).toSubgroup s *
-                completedGroupAlgebra.map R (conjInterDouble U g h).toSubgroup.subtype
-                  (conjInterDouble U g h).toSubgroup.continuous_subtype r))
+                completedGroupAlgebra.map R (conjInterDouble U g h).subtype
+                  (conjInterDouble U g h).continuous_subtype r))
               (tmul R U h y)) =
           tmul R U (g * ((U.toOpenSubgroup.conjInterHom g s : G) * h))
             (conjMap R U h
@@ -709,31 +750,6 @@ private theorem add_mulAux (a b c : augmentedGroupAlgebra R U) :
 private theorem zero_mulAux (a : augmentedGroupAlgebra R U) : mulAux 0 a = 0 := by simp [mulAux]
 private theorem mulAux_zero (a : augmentedGroupAlgebra R U) : mulAux a 0 = 0 := map_zero (mulLeft a)
 
-private theorem algebraMapAux_mul (r s : R) :
-    mulAux (tmul R U 1 (algebraMap R (completedGroupAlgebra R U.toSubgroup) r))
-      (tmul R U 1 (algebraMap R (completedGroupAlgebra R U.toSubgroup) s)) =
-      tmul R U 1 (algebraMap R (completedGroupAlgebra R U.toSubgroup) (r * s)) := by
-  rw [mulAux, mulLeft_tmul, LinearMap.comp_apply, actLeft_tmul_one, leftTranslate_tmul, mul_one,
-    map_mul]
-
-private theorem algebraMapAux_comm (r : R) (a : augmentedGroupAlgebra R U) :
-    mulAux (tmul R U 1 (algebraMap R (completedGroupAlgebra R U.toSubgroup) r)) a =
-      mulAux a (tmul R U 1 (algebraMap R (completedGroupAlgebra R U.toSubgroup) r)) := by
-  induction a using induction_on with
-  | zero => simp [mulAux]
-  | tmul g x =>
-    rw [mulAux, mulAux, mulLeft_tmul, mulLeft_tmul, LinearMap.comp_apply, LinearMap.comp_apply,
-      Algebra.algebraMap_eq_smul_one, actLeft_smul, actLeft_one, leftTranslate_one,
-      actLeft_tmul_one, leftTranslate_tmul, mul_smul_comm, mul_one, mul_one, tmul_smulAux,
-      smul_priv_eq_smulAux]
-  | add a b ha hb => simp [mulAux_add, add_mulAux, ha, hb]
-
-private theorem smulAux_eq_mulAux (r : R) (a : augmentedGroupAlgebra R U) :
-    smulAux r a =
-      mulAux (tmul R U 1 (algebraMap R (completedGroupAlgebra R U.toSubgroup) r)) a := by
-  rw [← smul_priv_eq_smulAux, mulAux, mulLeft_tmul, LinearMap.comp_apply,
-    Algebra.algebraMap_eq_smul_one, actLeft_smul, actLeft_one, leftTranslate_one]
-
 private theorem mulAux_tmul_one_left (g : G) (x : completedGroupAlgebra R U.toSubgroup) :
     mulAux (tmul R U g 1) (tmul R U 1 x) = tmul R U g x := by
   rw [mulAux, mulLeft_tmul, LinearMap.comp_apply, actLeft_one, leftTranslate_tmul, mul_one]
@@ -784,28 +800,24 @@ noncomputable instance : Ring (augmentedGroupAlgebra R U) where
   npow_zero _ := rfl
   npow_succ _ _ := rfl
 
-@[no_expose] noncomputable instance : Algebra R (augmentedGroupAlgebra R U) where
-  algebraMap :=
-    { toFun r := tmul R U 1 (algebraMap R (completedGroupAlgebra R U.toSubgroup) r)
-      map_one' := by rw [map_one]; rfl
-      map_mul' r s := by rw [mul_def]; exact (algebraMapAux_mul r s).symm
-      map_zero' := by rw [map_zero, tmul_zero]
-      map_add' r s := by rw [map_add, tmul_add] }
-  smul := smulAux
-  commutes' r a := by exact algebraMapAux_comm r a
-  smul_def' r a := by rw [mul_def]; exact smulAux_eq_mulAux r a
+@[no_expose] noncomputable instance : Algebra R (augmentedGroupAlgebra R U) :=
+  letI : Module R (augmentedGroupAlgebra R U) := instModulePrivate
+  Algebra.ofModule
+    (fun r a b ↦ by rw [mul_def, mulAux, mul_def, mulAux, map_smul, LinearMap.smul_apply])
+    (fun r a b ↦ by rw [mul_def, mulAux, mul_def, mulAux, map_smul])
 
 theorem one_def : (1 : augmentedGroupAlgebra R U) = tmul R U 1 1 := (rfl)
 @[simp] theorem tmul_one_one : tmul R U 1 1 = (1 : augmentedGroupAlgebra R U) := (one_def R U).symm
-theorem algebraMap_apply (r : R) :
-    algebraMap R (augmentedGroupAlgebra R U) r =
-      tmul R U 1 (algebraMap R (completedGroupAlgebra R U.toSubgroup) r) := (rfl)
 @[simp] theorem coeff_smul (r : R) (f : augmentedGroupAlgebra R U) (g : G) :
     coeff (r • f) g = r • coeff f g :=
   coeff_smulAux r f g
 theorem tmul_smul (r : R) (g : G) (x : completedGroupAlgebra R U.toSubgroup) :
     tmul R U g (r • x) = r • tmul R U g x :=
   tmul_smulAux r g x
+theorem algebraMap_apply (r : R) :
+    algebraMap R (augmentedGroupAlgebra R U) r =
+      tmul R U 1 (algebraMap R (completedGroupAlgebra R U.toSubgroup) r) := by
+  rw [Algebra.algebraMap_eq_smul_one, one_def, ← tmul_smul, Algebra.algebraMap_eq_smul_one]
 
 /-! ### Universal `R`-linear lift and linear extensionality -/
 
@@ -867,11 +879,15 @@ theorem ofCompleted_eq_tmul (x : completedGroupAlgebra R U.toSubgroup) :
 @[simp] theorem ofGroup_mul_ofCompleted (g : G) (x : completedGroupAlgebra R U.toSubgroup) :
     ofGroup R U g * ofCompleted R U x = tmul R U g x := by
   rw [mul_def, ofGroup_eq_tmul, ofCompleted_eq_tmul]; exact mulAux_tmul_one_left g x
+/-- An elementary tensor at `u ∈ U` reduces to `ofCompleted`. -/
+@[simp] theorem tmul_coe (u : U.toSubgroup) (x : completedGroupAlgebra R U.toSubgroup) :
+    tmul R U (u : G) x = ofCompleted R U (completedGroupAlgebra.of R U.toSubgroup u * x) := by
+  have h := tmul_mul_mem (R := R) (U := U) 1 u x
+  rw [one_mul] at h
+  exact h.trans (ofCompleted_eq_tmul _).symm
 @[simp] theorem ofGroup_coe (u : U.toSubgroup) :
     ofGroup R U (u : G) = ofCompleted R U (completedGroupAlgebra.of R U.toSubgroup u) := by
-  rw [ofGroup_eq_tmul, ofCompleted_eq_tmul]
-  have h := tmul_mul_mem (R := R) (U := U) 1 u 1
-  rw [one_mul, mul_one] at h; exact h
+  rw [ofGroup_eq_tmul, tmul_coe, mul_one]
 @[simp] theorem ofMonoidAlgebra_single (g : G) (r : R) :
     ofMonoidAlgebra R U (MonoidAlgebra.single g r) = r • ofGroup R U g := by simp [ofMonoidAlgebra]
 @[simp] theorem tmul_mul_ofCompleted (g : G) (x y : completedGroupAlgebra R U.toSubgroup) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.AugmentedGroupAlgebra.Basic
 public import TauCeti.Topology.Algebra.Group.AugmentedGroupAlgebra.CosetBasis
+import TauCeti.Algebra.Module.LinearMap.BigOperators
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Restrict
@@ -156,41 +157,40 @@ private theorem ofLELinear_ofCompleted_mul_ofGroup {V U : CompactOpenSubgroup G}
       (V.toOpenSubgroup.conjInter g).isOpen with
   | zero => simp
   | of_mul_map s r =>
-    rw [map_mul (ofCompleted R V), ← ofGroup_coe (s : V.toSubgroup), mul_assoc,
-      ofLELinear_ofGroup_mul, map_mul (inclMap R h), map_mul (ofCompleted R U),
-      inclMap, completedGroupAlgebra.map_of, ← ofGroup_coe (Subgroup.inclusion h s), mul_assoc]
+    have h1 : ofCompleted R V (completedGroupAlgebra.of R V.toSubgroup s) =
+        ofGroup R V (s : G) := (ofGroup_coe (s : V.toSubgroup)).symm
+    have h2 : ofCompleted R U (inclMap R h (completedGroupAlgebra.of R V.toSubgroup s)) =
+        ofGroup R U (s : G) := by
+      rw [inclMap, completedGroupAlgebra.map_of, ← ofGroup_coe (Subgroup.inclusion h s)]
+      rfl
+    simp only [map_mul, h1, h2, mul_assoc, ofLELinear_ofGroup_mul]
     exact congrArg (ofGroup R U (s : G) * ·) (ofLELinear_ofCompleted_mul_ofGroup_conj R h g r)
   | add a b ha hb => simp [add_mul, map_add, ha, hb]
 
 /-- For compact open subgroups `V ≤ U`, the canonical `R`-algebra homomorphism
 `R⟨G, V⟩ →ₐ[R] R⟨G, U⟩` induced by the inclusion `V ↪ U`. -/
 noncomputable def ofLE {V U : CompactOpenSubgroup G} (h : V ≤ U) :
-    augmentedGroupAlgebra R V →ₐ[R] augmentedGroupAlgebra R U where
-  toFun := ofLELinear R h
-  map_zero' := map_zero (ofLELinear R h)
-  map_add' := map_add (ofLELinear R h)
-  map_one' := by
-    rw [one_def, ofLELinear_tmul, map_one, map_one, one_mul, map_one]
-  map_mul' f₁ f₂ := by
-    induction f₁ using induction_on with
-    | zero => simp
-    | tmul g₁ x₁ =>
-      induction f₂ using induction_on with
+    augmentedGroupAlgebra R V →ₐ[R] augmentedGroupAlgebra R U :=
+  AlgHom.ofLinearMap (ofLELinear R h)
+    (by rw [one_def, ofLELinear_tmul, map_one, map_one, one_mul, map_one])
+    (fun f₁ f₂ ↦ by
+      induction f₁ using induction_on with
       | zero => simp
-      | tmul g₂ x₂ =>
-        conv_lhs =>
-          rw [← ofGroup_mul_ofCompleted, ← ofGroup_mul_ofCompleted, mul_assoc (ofGroup R V g₁),
-            ← mul_assoc (ofCompleted R V x₁), ofLELinear_ofGroup_mul, ofLELinear_mul_ofCompleted,
-            ofLELinear_ofCompleted_mul_ofGroup]
-        simp only [ofLELinear_tmul, mul_assoc]
-      | add a b ha hb => simp [mul_add, map_add, ha, hb]
-    | add a b ha hb => simp [add_mul, map_add, ha, hb]
-  commutes' r := by
-    rw [algebraMap_apply, ofLELinear_tmul, map_one, one_mul, inclMap, AlgHom.commutes,
-      ofCompleted_eq_tmul, ← algebraMap_apply]
+      | tmul g₁ x₁ =>
+        induction f₂ using induction_on with
+        | zero => simp
+        | tmul g₂ x₂ =>
+          conv_lhs =>
+            rw [← ofGroup_mul_ofCompleted, ← ofGroup_mul_ofCompleted, mul_assoc (ofGroup R V g₁),
+              ← mul_assoc (ofCompleted R V x₁), ofLELinear_ofGroup_mul, ofLELinear_mul_ofCompleted,
+              ofLELinear_ofCompleted_mul_ofGroup]
+          simp only [ofLELinear_tmul, mul_assoc]
+        | add a b ha hb => simp [mul_add, map_add, ha, hb]
+      | add a b ha hb => simp [add_mul, map_add, ha, hb])
 
 private theorem ofLE_apply {V U : CompactOpenSubgroup G} (h : V ≤ U)
-    (f : augmentedGroupAlgebra R V) : ofLE R h f = ofLELinear R h f := rfl
+    (f : augmentedGroupAlgebra R V) : ofLE R h f = ofLELinear R h f :=
+  AlgHom.ofLinearMap_apply _ _ _ f
 
 @[simp]
 theorem ofLE_ofGroup {V U : CompactOpenSubgroup G} (h : V ≤ U) (g : G) :
@@ -251,14 +251,8 @@ private noncomputable def invOfLE {V U : CompactOpenSubgroup G} (h : V ≤ U) :
   liftLinear R U
     (fun g ↦ ∑ᶠ q : U.toSubgroup ⧸ W, invOfLECoset R h g q)
     fun g u x ↦ by
-      rw [show (∑ᶠ q : U.toSubgroup ⧸ W, invOfLECoset R h (g * u) q) x =
-            ∑ᶠ q : U.toSubgroup ⧸ W, invOfLECoset R h (g * u) q x from
-            map_finsum (LinearMap.evalAddMonoidHom x) (Set.toFinite _),
-          show (∑ᶠ q : U.toSubgroup ⧸ W, invOfLECoset R h g q)
-              (completedGroupAlgebra.of R U.toSubgroup u * x) =
-            ∑ᶠ q : U.toSubgroup ⧸ W,
-              invOfLECoset R h g q (completedGroupAlgebra.of R U.toSubgroup u * x) from
-            map_finsum (LinearMap.evalAddMonoidHom _) (Set.toFinite _)]
+      rw [LinearMap.finsum_apply (Set.toFinite _) x,
+        LinearMap.finsum_apply (Set.toFinite _) _]
       let e : Equiv.Perm (U.toSubgroup ⧸ W) := MulAction.toPerm u⁻¹
       refine (finsum_eq_of_bijective e e.bijective fun q ↦ ?_).symm
       induction q using QuotientGroup.induction_on with | H a =>
@@ -272,7 +266,7 @@ private theorem invOfLE_tmul {V U : CompactOpenSubgroup G} (h : V ≤ U) (g : G)
     invOfLE R h (tmul R U g x) =
       ∑ᶠ q : U.toSubgroup ⧸ V.toSubgroup.subgroupOf U.toSubgroup, invOfLECoset R h g q x := by
   rw [invOfLE, liftLinear_tmul]
-  exact map_finsum (LinearMap.evalAddMonoidHom x) (Set.toFinite _)
+  exact LinearMap.finsum_apply (Set.toFinite _) x
 
 private theorem invOfLE_ofLE {V U : CompactOpenSubgroup G} (h : V ≤ U)
     (f : augmentedGroupAlgebra R V) : invOfLE R h (ofLE R h f) = f := by
@@ -312,19 +306,33 @@ private theorem ofLE_invOfLE {V U : CompactOpenSubgroup G} (h : V ≤ U)
       rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.id_apply, invOfLE_tmul]
       obtain ⟨S, hS, -⟩ := W.exists_isComplement_left 1
       have := hS.finite_left.fintype
-      have heS := Subgroup.isComplement_subgroup_right_iff_bijective.mp hS
-      let eS : S ≃ (U.toSubgroup ⧸ W) := Equiv.ofBijective _ heS
-      rw [(finsum_eq_of_bijective eS eS.bijective (fun _ ↦ rfl)).symm,
+      have heS (s : S) :
+          hS.leftQuotientEquiv.symm s = ((s : U.toSubgroup) : U.toSubgroup ⧸ W) := by
+        simpa [Equiv.apply_symm_apply] using
+          (hS.quotientGroupMk_leftQuotientEquiv (hS.leftQuotientEquiv.symm s)).symm
+      rw [(finsum_eq_of_bijective hS.leftQuotientEquiv.symm
+          hS.leftQuotientEquiv.symm.bijective (fun _ ↦ rfl)).symm,
         finsum_eq_sum_of_fintype, map_sum]
-      simp only [eS, Equiv.ofBijective_apply, Set.domRestrict_apply]
       conv_rhs => rw [← completedGroupAlgebra.sum_of_mul_map_restrict R hW hS x,
         ← ofGroup_mul_ofCompleted, map_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun s _ ↦ ?_
-      rw [invOfLECoset_mk, ofLE_tmul, map_mul (ofGroup R U), mul_assoc, map_mul (ofCompleted R U),
-        ← ofGroup_coe (s : U.toSubgroup), completedGroupAlgebra.coe_domCongr,
-        completedGroupAlgebra.map_map_of_comp_eq R (eWV : W →* V.toSubgroup) (map_continuous eWV)
-          (Subgroup.inclusion h) (Subgroup.continuous_inclusion h) W.subtype W.continuous_subtype
-          (fun _ ↦ rfl)]
+      have hmap : completedGroupAlgebra.map R (Subgroup.inclusion h)
+          (Subgroup.continuous_inclusion h)
+          (completedGroupAlgebra.domCongr R eWV
+            (completedGroupAlgebra.restrict R hW
+              (completedGroupAlgebra.of R U.toSubgroup (s : U.toSubgroup)⁻¹ * x))) =
+          completedGroupAlgebra.map R W.subtype W.continuous_subtype
+            (completedGroupAlgebra.restrict R hW
+              (completedGroupAlgebra.of R U.toSubgroup (s : U.toSubgroup)⁻¹ * x)) := by
+        rw [completedGroupAlgebra.coe_domCongr]
+        exact completedGroupAlgebra.map_map_of_comp_eq R (eWV : W →* V.toSubgroup)
+          (map_continuous eWV) (Subgroup.inclusion h) (Subgroup.continuous_inclusion h)
+          W.subtype W.continuous_subtype (fun _ ↦ rfl) _
+      rw [heS s, show (↑(s : U.toSubgroup) : U.toSubgroup ⧸ W) =
+          QuotientGroup.mk (s : U.toSubgroup) from rfl]
+      rw [invOfLECoset_mk, ofLE_tmul]
+      simp only [map_mul, mul_assoc, ofGroup_coe]
+      exact congrArg _ (congrArg _ (congrArg _ hmap))
   exact LinearMap.congr_fun hid f
 
 /-- For compact open subgroups `V ≤ U`, the canonical homomorphism `ofLE R h` is bijective. -/
@@ -349,6 +357,7 @@ theorem equivOfLE_toAlgHom {V U : CompactOpenSubgroup G} (h : V ≤ U) :
     (equivOfLE R h : augmentedGroupAlgebra R V →ₐ[R] augmentedGroupAlgebra R U) = ofLE R h :=
   AlgHom.ext fun _ ↦ rfl
 
+@[simp]
 theorem ofLE_refl (U : CompactOpenSubgroup G) : ofLE R (le_refl U) = AlgHom.id R _ := by
   refine algHom_ext (MonoidHom.ext fun _ ↦ by simp) (AlgHom.ext fun x ↦ ?_)
   have hid_eq : ∀ u : U.toSubgroup, Subgroup.inclusion (le_refl U) u = MonoidHom.id _ u :=
@@ -359,6 +368,7 @@ theorem ofLE_refl (U : CompactOpenSubgroup G) : ofLE R (le_refl U) = AlgHom.id R
       completedGroupAlgebra.map_id]
   simp [hid]
 
+@[simp]
 theorem ofLE_comp {W V U : CompactOpenSubgroup G} (hWV : W ≤ V) (hVU : V ≤ U) :
     (ofLE R hVU).comp (ofLE R hWV) = ofLE R (hWV.trans hVU) := by
   refine algHom_ext (MonoidHom.ext fun _ ↦ by simp) (AlgHom.ext fun x ↦ ?_)
@@ -391,26 +401,16 @@ theorem equiv_ofGroup (U V : CompactOpenSubgroup G) (g : G) :
   rw [equiv, AlgEquiv.trans_apply, h1, equivOfLE_apply]
   exact ofLE_ofGroup R _ g
 
-theorem equiv_ofCompleted_of_le {U V : CompactOpenSubgroup G} (h : U ≤ V)
-    (x : completedGroupAlgebra R U.toSubgroup) :
-    equiv R U V (ofCompleted R U x) =
-      ofCompleted R V (completedGroupAlgebra.map R (Subgroup.inclusion h)
-        (Subgroup.continuous_inclusion h) x) := by
-  let xW : completedGroupAlgebra R (U ⊓ V).toSubgroup :=
-    completedGroupAlgebra.map R (Subgroup.inclusion (le_inf le_rfl h))
-      (Subgroup.continuous_inclusion _) x
-  have hxL : equivOfLE R (inf_le_left : U ⊓ V ≤ U) (ofCompleted R (U ⊓ V) xW) =
-      ofCompleted R U x := by
-    rw [equivOfLE_apply, ofLE_ofCompleted]
-    congr 1
-    rw [completedGroupAlgebra.map_map_of_comp_eq R _ _ _ _ (MonoidHom.id _) continuous_id
-        (fun _ ↦ rfl),
-      completedGroupAlgebra.map_id, AlgHom.id_apply]
-  rw [equiv, AlgEquiv.trans_apply, (AlgEquiv.symm_apply_eq _).mpr hxL.symm, equivOfLE_apply,
-    ofLE_ofCompleted]
+/-- For any compact open subgroup `K` contained in both `U` and `V`, the comparison isomorphism
+`equiv R U V` intertwines the canonical inclusions from `R⟨G, K⟩`. -/
+theorem equiv_comp_ofLE {K U V : CompactOpenSubgroup G} (hKU : K ≤ U) (hKV : K ≤ V) :
+    (equiv R U V).toAlgHom.comp (ofLE R hKU) = ofLE R hKV := by
+  have hK : K ≤ U ⊓ V := le_inf hKU hKV
+  rw [← ofLE_comp R hK inf_le_left, ← ofLE_comp R hK inf_le_right, ← AlgHom.comp_assoc]
   congr 1
-  exact completedGroupAlgebra.map_map_of_comp_eq R _ _ _ _ (Subgroup.inclusion h)
-    (Subgroup.continuous_inclusion h) (fun _ ↦ rfl) x
+  exact AlgHom.ext fun x ↦ by
+    rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, equiv, AlgEquiv.trans_apply,
+      ← equivOfLE_apply, AlgEquiv.symm_apply_apply, equivOfLE_apply]
 
 theorem equiv_ofCompleted_of_inf (U V : CompactOpenSubgroup G)
     (x : completedGroupAlgebra R (U ⊓ V).toSubgroup) :
@@ -446,15 +446,16 @@ theorem equiv_unique {U V : CompactOpenSubgroup G}
 
 theorem equiv_eq_equivOfLE {V U : CompactOpenSubgroup G} (h : V ≤ U) :
     equiv R V U = equivOfLE R h := by
-  refine AlgEquiv.ext fun f ↦ ?_
-  have h1 := AlgHom.congr_fun (equiv_unique R (equivOfLE R h).toAlgHom (fun _ ↦ by simp)
-    (fun x ↦ by
-      simp only [equivOfLE_toAlgHom, ofLE_ofCompleted]
-      congr 1
-      exact completedGroupAlgebra.map_map_of_comp_eq R _ _ _ _
-        (Subgroup.inclusion (inf_le_right : V ⊓ U ≤ U))
-        (Subgroup.continuous_inclusion _) (fun _ ↦ rfl) x)) f
-  exact h1.symm
+  have hcomp := equiv_comp_ofLE R (le_refl V) h
+  rw [ofLE_refl, AlgHom.comp_id] at hcomp
+  exact AlgEquiv.ext fun f ↦ AlgHom.congr_fun hcomp f
+
+theorem equiv_ofCompleted_of_le {U V : CompactOpenSubgroup G} (h : U ≤ V)
+    (x : completedGroupAlgebra R U.toSubgroup) :
+    equiv R U V (ofCompleted R U x) =
+      ofCompleted R V (completedGroupAlgebra.map R (Subgroup.inclusion h)
+        (Subgroup.continuous_inclusion h) x) := by
+  rw [equiv_eq_equivOfLE R h, equivOfLE_apply, ofLE_ofCompleted]
 
 @[simp]
 theorem equiv_refl (U : CompactOpenSubgroup G) : equiv R U U = AlgEquiv.refl := by
@@ -464,106 +465,32 @@ theorem equiv_refl (U : CompactOpenSubgroup G) : equiv R U U = AlgEquiv.refl := 
     rw [equivOfLE_apply, ofLE_refl, AlgHom.id_apply]
   exact h1.trans h2
 
-omit [SeparatelyContinuousMul G] in
-private theorem map_inclusion_eq_map_inclusion_domCongr_ofSubgroups
-    {H K X : Subgroup G} (hEq : H = K) (hH : H ≤ X) (hK : K ≤ X)
-    (x : completedGroupAlgebra R H) :
-    completedGroupAlgebra.map R (Subgroup.inclusion hH) (Subgroup.continuous_inclusion hH) x =
-      completedGroupAlgebra.map R (Subgroup.inclusion hK) (Subgroup.continuous_inclusion hK)
-        (completedGroupAlgebra.domCongr R
-          ((ContinuousMulEquiv.refl G).ofSubgroups H K
-            (Subgroup.ext fun x ↦ by simp [hEq]))
-          x) := by
-  rw [completedGroupAlgebra.coe_domCongr]
-  exact (completedGroupAlgebra.map_map_of_comp_eq R _ _ (Subgroup.inclusion hK)
-    (Subgroup.continuous_inclusion hK) (Subgroup.inclusion hH) (Subgroup.continuous_inclusion hH)
-    (fun u ↦ Subtype.ext (by simp [ContinuousMulEquiv.coe_ofSubgroups_apply])) x).symm
-
 @[simp]
 theorem equiv_symm (U V : CompactOpenSubgroup G) : (equiv R U V).symm = equiv R V U := by
-  have hEq : (U ⊓ V).toSubgroup = (V ⊓ U).toSubgroup := inf_comm U.toSubgroup V.toSubgroup
-  have hagree : (equiv R V U).toAlgHom.comp (ofLE R (inf_le_right : U ⊓ V ≤ V)) =
-      ofLE R (inf_le_left : U ⊓ V ≤ U) := by
-    refine algHom_ext (MonoidHom.ext fun g ↦ by simp) (AlgHom.ext fun x ↦ ?_)
-    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ofLE_ofCompleted]
-    rw [map_inclusion_eq_map_inclusion_domCongr_ofSubgroups R hEq inf_le_right inf_le_left x,
-      equiv_ofCompleted_of_inf,
-      ← map_inclusion_eq_map_inclusion_domCongr_ofSubgroups R hEq inf_le_left inf_le_right x]
   refine AlgEquiv.ext fun f ↦ (AlgEquiv.symm_apply_eq _).mpr ?_
-  obtain ⟨w, rfl⟩ := (equivOfLE R (inf_le_right : U ⊓ V ≤ V)).surjective f
-  have hw := AlgHom.congr_fun hagree w
-  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← equivOfLE_apply] at hw
-  rw [hw, equiv, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply]
-
-private theorem equiv_trans_triple (U V W : CompactOpenSubgroup G)
-    (z : completedGroupAlgebra R (U ⊓ V ⊓ W).toSubgroup) :
-    ((equiv R U V).trans (equiv R V W)) (ofCompleted R U
-        (completedGroupAlgebra.map R (Subgroup.inclusion (inf_le_left.trans inf_le_left))
-          (Subgroup.continuous_inclusion _) z)) =
-      ofCompleted R W (completedGroupAlgebra.map R
-        (Subgroup.inclusion (le_inf (inf_le_left.trans inf_le_right) inf_le_right |>.trans
-          inf_le_right))
-        (Subgroup.continuous_inclusion _) z) := by
-  let K := U ⊓ V ⊓ W
-  let zUV : completedGroupAlgebra R (U ⊓ V).toSubgroup :=
-    completedGroupAlgebra.map R (Subgroup.inclusion (inf_le_left : K ≤ U ⊓ V))
-      (Subgroup.continuous_inclusion _) z
-  let zVW : completedGroupAlgebra R (V ⊓ W).toSubgroup :=
-    completedGroupAlgebra.map R (Subgroup.inclusion (le_inf (inf_le_left.trans inf_le_right)
-      inf_le_right : K ≤ V ⊓ W)) (Subgroup.continuous_inclusion _) z
-  have hzL : completedGroupAlgebra.map R (Subgroup.inclusion (inf_le_left.trans inf_le_left))
-      (Subgroup.continuous_inclusion _) z =
-      completedGroupAlgebra.map R (Subgroup.inclusion inf_le_left)
-        (Subgroup.continuous_inclusion _) zUV :=
-    (completedGroupAlgebra.map_map_of_comp_eq R _ _ _ _
-      (Subgroup.inclusion (inf_le_left.trans inf_le_left))
-      (Subgroup.continuous_inclusion _) (fun _ ↦ rfl) z).symm
-  have hzM : completedGroupAlgebra.map R (Subgroup.inclusion inf_le_right)
-      (Subgroup.continuous_inclusion _) zUV =
-      completedGroupAlgebra.map R (Subgroup.inclusion inf_le_left)
-        (Subgroup.continuous_inclusion _) zVW := by
-    let hKVW : K.toSubgroup ≤ (V ⊓ W).toSubgroup :=
-      le_inf (inf_le_left.trans inf_le_right) inf_le_right
-    have hk_cont : Continuous
-        ((Subgroup.inclusion (inf_le_left : (V ⊓ W).toSubgroup ≤ V.toSubgroup)).comp
-          (Subgroup.inclusion hKVW)) :=
-      (Subgroup.continuous_inclusion (inf_le_left : (V ⊓ W).toSubgroup ≤ V.toSubgroup)).comp
-        (Subgroup.continuous_inclusion hKVW)
-    rw [completedGroupAlgebra.map_map_of_comp_eq R
-        (Subgroup.inclusion (inf_le_left : K ≤ U ⊓ V)) (Subgroup.continuous_inclusion _)
-        (Subgroup.inclusion (inf_le_right : U ⊓ V ≤ V)) (Subgroup.continuous_inclusion _)
-        ((Subgroup.inclusion (inf_le_left : (V ⊓ W).toSubgroup ≤ V.toSubgroup)).comp
-          (Subgroup.inclusion hKVW))
-        hk_cont (fun _ ↦ rfl) z,
-      completedGroupAlgebra.map_map]
-  rw [hzL, AlgEquiv.trans_apply, equiv_ofCompleted_of_inf, hzM, equiv_ofCompleted_of_inf]
-  congr 1
-  exact completedGroupAlgebra.map_map_of_comp_eq R _ _ _ _
-    (Subgroup.inclusion (le_inf (inf_le_left.trans inf_le_right) inf_le_right |>.trans
-      inf_le_right))
-    (Subgroup.continuous_inclusion _) (fun _ ↦ rfl) z
+  obtain ⟨w, rfl⟩ := (ofLE_bijective R (inf_le_right : U ⊓ V ≤ V)).surjective f
+  have h1 := AlgHom.congr_fun
+    (equiv_comp_ofLE R (inf_le_right : U ⊓ V ≤ V) (inf_le_left : U ⊓ V ≤ U)) w
+  have h2 := AlgHom.congr_fun
+    (equiv_comp_ofLE R (inf_le_left : U ⊓ V ≤ U) (inf_le_right : U ⊓ V ≤ V)) w
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at h1 h2
+  exact (congrArg (equiv R U V) h1).trans h2 |>.symm
 
 /-- **Cocycle identity**: `(equiv R U V).trans (equiv R V W) = equiv R U W`. -/
 @[simp]
 theorem equiv_trans (U V W : CompactOpenSubgroup G) :
     (equiv R U V).trans (equiv R V W) = equiv R U W := by
-  refine AlgEquiv.ext fun f ↦ AlgHom.congr_fun
-    (equiv_unique R (((equiv R U V).trans (equiv R V W)).toAlgHom) (fun g ↦ by simp) fun x ↦ by
-      let K := U ⊓ V ⊓ W
-      have hKUV : K ≤ U ⊓ V := inf_le_left
-      have hKVW : K ≤ V ⊓ W := le_inf (inf_le_left.trans inf_le_right) inf_le_right
-      have hKUW : K ≤ U ⊓ W := le_inf (inf_le_left.trans inf_le_left) inf_le_right
-      obtain ⟨y, hy⟩ := (ofLE_bijective R (hKUW : K ≤ U ⊓ W)).surjective (ofCompleted R (U ⊓ W) x)
-      have hagree : ((equiv R U V).trans (equiv R V W)).toAlgHom.comp
-          (ofLE R (hKUV.trans inf_le_left)) = ofLE R (hKVW.trans inf_le_right) := by
-        refine algHom_ext (MonoidHom.ext fun g ↦ by simp) (AlgHom.ext fun z ↦ ?_)
-        simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ofLE_ofCompleted]
-        exact equiv_trans_triple R U V W z
-      have hcon := AlgHom.congr_fun hagree y
-      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at hcon
-      rw [← ofLE_comp R hKUW inf_le_left, ← ofLE_comp R hKUW inf_le_right,
-        AlgHom.comp_apply, AlgHom.comp_apply, hy] at hcon
-      simpa [ofLE_ofCompleted] using hcon) f
+  let K := U ⊓ V ⊓ W
+  have hKU : K ≤ U := inf_le_left.trans inf_le_left
+  have hKV : K ≤ V := inf_le_left.trans inf_le_right
+  have hKW : K ≤ W := inf_le_right
+  refine AlgEquiv.ext fun f ↦ ?_
+  obtain ⟨w, rfl⟩ := (ofLE_bijective R hKU).surjective f
+  have h1 := AlgHom.congr_fun (equiv_comp_ofLE R hKU hKV) w
+  have h2 := AlgHom.congr_fun (equiv_comp_ofLE R hKV hKW) w
+  have h3 := AlgHom.congr_fun (equiv_comp_ofLE R hKU hKW) w
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at h1 h2 h3
+  rw [AlgEquiv.trans_apply, h1, h2, h3]
 
 /-- When `G` is compact, any `R⟨G, U⟩` is canonically `R`-algebra isomorphic to `R[[G]]`. -/
 noncomputable def equivCompletedOfCompact [CompactSpace G] (U : CompactOpenSubgroup G) :

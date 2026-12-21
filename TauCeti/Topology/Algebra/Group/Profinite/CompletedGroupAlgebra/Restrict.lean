@@ -392,9 +392,13 @@ theorem restrict_map_eq_map_restrict
   rw [Finset.sum_eq_single (⟨1, h1S⟩ : S)
       (fun s _ hs ↦ ?_) (fun h ↦ (h (Finset.mem_univ _)).elim)]
   · simp only [map_one, inv_one, one_mul, hmap, restrict_map]
-  · have hsH : (s : Γ) ∉ H := fun hs_mem ↦ hs <| by
-      obtain ⟨_, -, hu⟩ := Subgroup.isComplement_iff_existsUnique_inv_mul_mem.mp hS 1
-      exact (hu s (by simpa using H.inv_mem hs_mem)).trans (hu ⟨1, h1S⟩ (by simp)).symm
+  · have hsH : (s : Γ) ∉ H := fun hs_mem ↦ hs <|
+      hS.leftQuotientEquiv.symm.injective <| by
+        have hmk (t : S) : hS.leftQuotientEquiv.symm t = ((t : Γ) : Γ ⧸ H) := by
+          simpa [Equiv.apply_symm_apply] using
+            (hS.quotientGroupMk_leftQuotientEquiv (hS.leftQuotientEquiv.symm t)).symm
+        rw [hmk, hmk]
+        exact QuotientGroup.eq.mpr (by simpa using H.inv_mem hs_mem)
     rw [map_mul, map_of, hmap, restrict_mul_map,
       restrict_of_notMem R hH' (mt (hmem _) hsH), zero_mul]
 

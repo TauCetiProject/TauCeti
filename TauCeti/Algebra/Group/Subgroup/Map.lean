@@ -186,6 +186,15 @@ theorem _root_.Subgroup.subtype_comp_subgroupOfEquivOfLe {A B : Subgroup G} (h :
       B.subtype.comp (A.subgroupOf B).subtype :=
   MonoidHom.ext <| Subgroup.subgroupOfEquivOfLe_apply_coe h
 
+/-- Applying an injective homomorphism `f` to the inverse of `Subgroup.equivMapOfInjective`
+recovers the underlying element of `K.map f`. -/
+@[to_additive (attr := simp) /-- Applying an injective additive homomorphism `f` to the inverse of
+`AddSubgroup.equivMapOfInjective` recovers the underlying element of `K.map f`. -/]
+theorem _root_.Subgroup.apply_coe_equivMapOfInjective_symm (K : Subgroup G) (f : G →* H)
+    (hf : Function.Injective f) (w : K.map f) :
+    f ((K.equivMapOfInjective f hf).symm w : G) = (w : H) :=
+  congrArg (fun x : K.map f ↦ (x : H)) ((K.equivMapOfInjective f hf).apply_symm_apply w)
+
 /-- The actions of a subgroup `V` of `G` and of the subgroup `V.subgroupOf U` of `U` (the preimage
 of `V` in `U`) on a type with a scalar action of `G` agree on elements with the same image in `G`:
 both are restrictions of the action of `G`. When `V ≤ U`, so that `V.subgroupOf U` is a copy of

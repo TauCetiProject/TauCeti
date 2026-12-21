@@ -163,13 +163,11 @@ private theorem leftCoordinates_right_inv {S : Set G}
   · intro s' _ hs'
     rw [coeff_tmul_of_notMem]
     intro hm
-    obtain ⟨_, _, huniq⟩ := hS.existsUnique (s : G)
-    have heq1 : ((⟨s, (1 : U.toSubgroup)⟩ : S × U.toSubgroup).1 : G) *
-        ((⟨s, (1 : U.toSubgroup)⟩ : S × U.toSubgroup).2 : U.toSubgroup) = (s : G) := mul_one _
-    have heq2 : ((⟨s', ⟨(s : G)⁻¹ * (s' : G), hm⟩⁻¹⟩ : S × U.toSubgroup).1 : G) *
-        ((⟨s', ⟨(s : G)⁻¹ * (s' : G), hm⟩⁻¹⟩ : S × U.toSubgroup).2 : U.toSubgroup) =
-        (s : G) := by simp
-    exact hs' (congrArg Prod.fst ((huniq _ heq2).trans (huniq _ heq1).symm))
+    have hmk (t : S) : hS.leftQuotientEquiv.symm t = ((t : G) : G ⧸ U.toSubgroup) := by
+      simpa [Equiv.apply_symm_apply] using
+        (hS.quotientGroupMk_leftQuotientEquiv (hS.leftQuotientEquiv.symm t)).symm
+    exact hs' (hS.leftQuotientEquiv.symm.injective
+      (by rw [hmk, hmk]; exact (QuotientGroup.eq.mpr hm).symm))
   · intro _; simp
 
 /-- Coordinate linear equivalence from `R⟨G, U⟩` (as a right `R[[U]]`-module) onto
@@ -357,7 +355,8 @@ noncomputable def equivMonoidAlgebra [DiscreteTopology U.toSubgroup] :
 theorem equivMonoidAlgebra_symm_apply [DiscreteTopology U.toSubgroup] (a : MonoidAlgebra R G) :
     (equivMonoidAlgebra R U).symm a = ofMonoidAlgebra R U a := by
   rw [equivMonoidAlgebra, AlgEquiv.symm_symm]
-  rfl
+  exact (AlgEquiv.ofLinearEquiv_apply _ _ a).trans <|
+    (congrFun (LinearEquiv.coe_ofLinearMap _ _ _ _) a).trans (AlgHom.toLinearMap_apply _ a)
 
 @[simp]
 theorem equivMonoidAlgebra_ofGroup [DiscreteTopology U.toSubgroup] (g : G) :
