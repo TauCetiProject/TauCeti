@@ -7,7 +7,8 @@ module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
 public import Mathlib.CategoryTheory.Monoidal.Bimod
 public import Mathlib.CategoryTheory.Monoidal.Linear
-public import Mathlib.Algebra.Module.Submodule.Defs
+public import Mathlib.Algebra.Group.Subgroup.Ker
+public import Mathlib.Algebra.Module.Submodule.EqLocus
 
 /-! # Native additive and scalar structures on internal bimodules
 
@@ -26,33 +27,13 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
   [(tensorLeft A.X).Additive] [(tensorRight B.X).Additive]
 
 /-- Actual carrier morphisms equivariant for both outer actions form an additive subgroup. -/
-@[expose] def homAddSubgroup (M N : Bimod A B) : AddSubgroup (M.X ⟶ N.X) where
-  carrier := {f | M.actLeft ≫ f = A.X ◁ f ≫ N.actLeft ∧
-    M.actRight ≫ f = f ▷ B.X ≫ N.actRight}
-  zero_mem' := by
-    constructor
-    · change M.actLeft ≫ 0 = (tensorLeft A.X).map 0 ≫ N.actLeft
-      simp only [comp_zero, Functor.map_zero, zero_comp]
-    · change M.actRight ≫ 0 = (tensorRight B.X).map 0 ≫ N.actRight
-      simp only [comp_zero, Functor.map_zero, zero_comp]
-  add_mem' {f g} hf hg := by
-    change (_ ∧ _) at hf hg ⊢
-    constructor
-    · simp only [Preadditive.comp_add, show A.X ◁ (f + g) = A.X ◁ f + A.X ◁ g from
-          (tensorLeft A.X).map_add,
-        Preadditive.add_comp, hf.1, hg.1]
-    · simp only [Preadditive.comp_add, show (f + g) ▷ B.X = f ▷ B.X + g ▷ B.X from
-          (tensorRight B.X).map_add,
-        Preadditive.add_comp, hf.2, hg.2]
-  neg_mem' {f} hf := by
-    change (_ ∧ _) at hf ⊢
-    constructor
-    · rw [Preadditive.comp_neg,
-        show A.X ◁ (-f) = -(A.X ◁ f) from (MonoidalCategory.tensorLeft A.X).map_neg,
-        Preadditive.neg_comp, hf.1]
-    · rw [Preadditive.comp_neg,
-        show (-f) ▷ B.X = -(f ▷ B.X) from (MonoidalCategory.tensorRight B.X).map_neg,
-        Preadditive.neg_comp, hf.2]
+@[expose] def homAddSubgroup (M N : Bimod A B) : AddSubgroup (M.X ⟶ N.X) :=
+  (AddMonoidHom.eqLocus (Preadditive.leftComp N.X M.actLeft)
+    ((Preadditive.rightComp (A.X ⊗ M.X) N.actLeft).comp
+      (tensorLeft A.X).mapAddHom)) ⊓
+  (AddMonoidHom.eqLocus (Preadditive.leftComp N.X M.actRight)
+    ((Preadditive.rightComp (M.X ⊗ B.X) N.actRight).comp
+      (tensorRight B.X).mapAddHom))
 
 /-- Native bimodule morphisms are exactly the doubly equivariant carrier subgroup. -/
 @[expose] def homAddSubgroupEquiv (M N : Bimod A B) : (M ⟶ N) ≃ homAddSubgroup M N where
@@ -86,15 +67,13 @@ variable {R : Type*} [Semiring R] [Linear R C]
   [(tensorLeft A.X).Linear R] [(tensorRight B.X).Linear R]
 
 /-- Actual doubly equivariant carrier morphisms form a scalar submodule. -/
-@[expose] def homSubmodule (M N : Bimod A B) : Submodule R (M.X ⟶ N.X) where
-  toAddSubmonoid := (homAddSubgroup M N).toAddSubmonoid
-  smul_mem' r f hf := by
-    change (_ ∧ _) at hf ⊢
-    constructor
-    · rw [Linear.comp_smul, show A.X ◁ (r • f) = r • (A.X ◁ f) from
-        (tensorLeft A.X).map_smul r f, Linear.smul_comp, hf.1]
-    · rw [Linear.comp_smul, show (r • f) ▷ B.X = r • (f ▷ B.X) from
-        (tensorRight B.X).map_smul r f, Linear.smul_comp, hf.2]
+@[expose] def homSubmodule (M N : Bimod A B) : Submodule R (M.X ⟶ N.X) :=
+  (LinearMap.eqLocus (Linear.leftComp R N.X M.actLeft)
+    ((Linear.rightComp R (A.X ⊗ M.X) N.actLeft).comp
+      ((tensorLeft A.X).mapLinearMap R))) ⊓
+  (LinearMap.eqLocus (Linear.leftComp R N.X M.actRight)
+    ((Linear.rightComp R (M.X ⊗ B.X) N.actRight).comp
+      ((tensorRight B.X).mapLinearMap R)))
 
 /-- The additive native hom bijection into its actual scalar submodule. -/
 @[expose] def homSubmoduleAddEquiv (M N : Bimod A B) :
