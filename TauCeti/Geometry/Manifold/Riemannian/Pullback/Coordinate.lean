@@ -103,11 +103,8 @@ field at `x + c`. -/
 theorem coordinatePullback_add_right [Fintype ι] (g : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
     (c x : EuclideanSpace ℝ ι) :
     coordinatePullback (fun y ↦ y + c) g x = g (x + c) := by
-  have hJ : Matrix.of (fun k i : ι ↦ fderiv ℝ (fun y ↦ y + c) x (EuclideanSpace.single i 1) k) =
-      1 := by
-    ext k i
-    simp [fderiv_add_const, PiLp.single_apply, Matrix.one_apply]
-  simp only [coordinatePullback, hJ, Matrix.transpose_one, Matrix.one_mul, Matrix.mul_one]
+  rw [coordinatePullback_eq_transpose_mul_mul]
+  simp [fderiv_add_const, Matrix.toEuclideanLin]
 
 omit [Fintype κ] in
 /-- Pulling back metric coefficients along the identity map leaves them unchanged. -/
