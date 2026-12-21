@@ -165,8 +165,10 @@ theorem logTeichmuller_eq_cyclotomicLogarithm {ε : S}
 
 /-- A map of the coefficient ring induces a map of the completed envelope that carries the
 Teichmüller logarithm to the logarithm of the image system. -/
-theorem map_logTeichmuller {η : W} (hη : RingHom.ker (fontaineTheta O p) = span {η})
-    (f : O →+* O) (hf : η ∣ _root_.WittVector.map (PreTilt.map p f) ξ) (x : S) (hx : x.untilt = 1) :
+theorem map_logTeichmuller {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
+    [IsAdicComplete (span {(p : R)}) R] [Algebra ℤ_[p] (_root_.WittVector p (PreTilt R p))]
+    {η : _root_.WittVector p (PreTilt R p)} (hη : RingHom.ker (fontaineTheta R p) = span {η})
+    (f : O →+* R) (hf : η ∣ _root_.WittVector.map (PreTilt.map p f) ξ) (x : S) (hx : x.untilt = 1) :
     RingHom.mapPeriodPDEnvelopeCompletion
         (RingHom.mapPeriodPDEnvelope (p := p) (_root_.WittVector.map (PreTilt.map p f)) hf)
         (logTeichmuller p hξ x hx) =

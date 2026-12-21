@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.Module.Torsion.TateModule
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 
 /-!
@@ -155,6 +156,20 @@ theorem coe_tateModuleProj_tateModuleEquiv (x : Additive (tateSubgroup A p)) (n 
     ((TateModule.proj n (tateModuleEquiv A p x) : Additive Aˣ).toMul : A) =
       (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x.toMul.val.val).untilt :=
   coe_tateModuleProj_toTateModule x n
+
+/-- Applying a ring homomorphism level by level to a Tate system corresponds to applying
+the induced map of tilts to its tilt unit. -/
+theorem map_tateModuleEquiv {B : Type*} [CommRing B] [Fact ¬IsUnit (p : B)]
+    [IsAdicComplete (span {(p : B)}) B] (f : A →+* B) (x : Additive (tateSubgroup A p)) :
+    TateModule.map (Units.map f.toMonoidHom).toAdditive (tateModuleEquiv A p x) =
+      tateModuleEquiv B p (.ofMul ((PreTilt.map p f x.toMul.val.val).toTateSubgroup
+        (by rw [untilt_natural, mem_tateSubgroup.mp x.toMul.property, map_one]))) := by
+  apply PadicTateTwist.ext_coe_tateModuleProj
+  intro n
+  simp only [TateModule.proj_map, TateModule.levelMap_apply, MonoidHom.coe_toAdditive,
+    Function.comp_apply, toMul_ofMul, Units.coe_map, RingHom.coe_toMonoidHom,
+    coe_tateModuleProj_tateModuleEquiv, _root_.PreTilt.coe_toTateSubgroup]
+  rw [← (PreTilt.map p f).map_iterate_frobeniusEquiv_symm p, untilt_natural]
 
 /-- The untilt of the `p ^ n`-th root of the tilt element corresponding to `y` is the `n`-th
 level of `y`. -/
