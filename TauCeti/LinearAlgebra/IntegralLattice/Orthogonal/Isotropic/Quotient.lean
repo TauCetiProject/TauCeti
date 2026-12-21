@@ -115,10 +115,7 @@ noncomputable def restrictIsotropicQuotientMap {S : Submodule ℤ L} (hSP : S �
     {T : Submodule ℤ E} (hT : T = (S.comap (P).subtype).map (L.isotropicQuotientMap δ))
     (x : S) : (L.restrictIsotropicQuotientMap hSP hT x : E) =
       L.isotropicQuotientMap δ (Submodule.inclusion hSP x) := by
-  rw [restrictIsotropicQuotientMap, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofEq_apply, LinearMap.submoduleMap_coe_apply,
-    LinearEquiv.coe_toLinearMap, Submodule.comapSubtypeEquivOfLe_symm_apply,
-    Submodule.inclusion_apply]
+  simp [restrictIsotropicQuotientMap, Submodule.inclusion_apply]
 
 /-- The restricted projection is onto the projected sublattice. -/
 theorem restrictIsotropicQuotientMap_surjective {S : Submodule ℤ L} (hSP : S ≤ P)

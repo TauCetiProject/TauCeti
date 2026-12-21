@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.Dual.Submodule
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
-import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
@@ -246,7 +246,7 @@ theorem natCard_dual_quotient_range_integralForm (L : IntegralLattice V) :
     Nat.card (Module.Dual ℤ L ⧸ LinearMap.range L.integralForm) = L.discriminant := by
   classical
   let b := Module.Free.chooseBasis ℤ L
-  rw [← Submodule.cardQuot_apply, Submodule.cardQuot,
+  rw [Submodule.natCard_quotient_eq_index,
     LinearMap.index_range_eq_natAbs_det_toMatrix b b.dualBasis,
     Module.Basis.toMatrix_dualBasis_eq_transpose_toMatrix₂, Matrix.det_transpose,
     ← LinearMap.BilinForm.toMatrix, ← L.gramMatrix_eq_toMatrix b,
@@ -294,21 +294,27 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
         (E'.integralForm.compl₂ S.subtype))) := by
     rw [← LinearMap.comp_assoc, LinearMap.range_comp_of_range_eq_top _
       (LinearMap.range_eq_top.mpr hres)]
-  have h := (dw.comp (Submodule.inclusion hMS).dualMap).quotKerEquivRange
-  rw [LinearMap.ker_comp, hker] at h
-  have hdisc := natCard_dual_quotient_range_integralForm_restrict E' S
-  rw [← Submodule.cardQuot_apply, Submodule.cardQuot] at hdisc
-  rw [← hreq, ← Nat.card_congr h.toEquiv,
-    E'.integralForm.comap_range_restrict_dualMap_inclusion hMS hinj,
-    ← Submodule.cardQuot_apply, Submodule.cardQuot, Submodule.map_toAddSubgroup,
-    AddSubgroup.index_map, mul_comm]
-  rw [LinearMap.range_eq_map, Submodule.map_toAddSubgroup, Submodule.top_toAddSubgroup,
-    AddSubgroup.map_top] at hdisc
-  rw [hdisc]
-  by_cases hnd : (E'.restrict S).form.Nondegenerate
-  · have : (E'.restrict S).IsNondegenerate := ⟨hnd⟩
-    rw [AddMonoidHom.ker_eq_bot _ (E'.integralForm_restrict_injective S), sup_bot_eq,
-      ← Submodule.cardQuot_apply, Submodule.cardQuot]
-  · rw [((E'.restrict S).discriminant_eq_zero_iff).mpr hnd, zero_mul, zero_mul]
+  -- The image is the quotient by the preimage of the pairing image of M.
+  have himage : Nat.card (LinearMap.range (dw.comp (Submodule.inclusion hMS).dualMap)) =
+      ((M.submoduleOf S).map (E'.integralForm.restrict S)).toAddSubgroup.index := by
+    let e := (dw.comp (Submodule.inclusion hMS).dualMap).quotKerEquivRange
+    rw [← Nat.card_congr e.toEquiv, LinearMap.ker_comp, hker,
+      E'.integralForm.comap_range_restrict_dualMap_inclusion hMS hinj,
+      Submodule.natCard_quotient_eq_index]
+  have hdisc : ((E'.integralForm.restrict S : S →+ Module.Dual ℤ S).range).index =
+      (E'.restrict S).discriminant := by
+    simpa only [Submodule.natCard_quotient_eq_index, LinearMap.range_eq_map,
+      Submodule.map_toAddSubgroup, Submodule.top_toAddSubgroup, AddSubgroup.map_top] using
+      natCard_dual_quotient_range_integralForm_restrict E' S
+  -- The index formula separates the discriminant from the contribution of M in S.
+  have hindex : ((M.submoduleOf S).map (E'.integralForm.restrict S)).toAddSubgroup.index =
+      (E'.restrict S).discriminant * Nat.card (S ⧸ M.submoduleOf S) := by
+    rw [Submodule.map_toAddSubgroup, AddSubgroup.index_map, hdisc, mul_comm]
+    by_cases hnd : (E'.restrict S).form.Nondegenerate
+    · have : (E'.restrict S).IsNondegenerate := ⟨hnd⟩
+      rw [AddMonoidHom.ker_eq_bot _ (E'.integralForm_restrict_injective S), sup_bot_eq,
+        Submodule.natCard_quotient_eq_index]
+    · rw [((E'.restrict S).discriminant_eq_zero_iff).mpr hnd, zero_mul, zero_mul]
+  rw [← hreq, himage, hindex]
 
 end TauCeti.IntegralLattice

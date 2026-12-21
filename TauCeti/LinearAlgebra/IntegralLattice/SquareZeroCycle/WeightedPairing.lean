@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 import TauCeti.Data.ZMod.Cyclic
 import TauCeti.Data.ZMod.Torsor
-import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.GroupTheory.Index
 
 /-!
@@ -330,7 +329,7 @@ theorem map_isotropicQuotientSaturation_weightedPairing_eq_span
   apply Submodule.toAddSubgroup_injective
   rw [Submodule.span_singleton_toAddSubgroup_eq_zmultiples]
   exact
-    AddSubgroup.eq_zmultiples_of_natCard_zmod
+    AddSubgroup.eq_zmultiples_of_natCard_eq
       (C.isotropicQuotientSaturation.map C.weightedPairing).toAddSubgroup
       C.natCard_map_isotropicQuotientSaturation_weightedPairing
 
@@ -375,7 +374,7 @@ theorem range_weightedPairing_eq_span [L.IsNondegenerate]
     LinearMap.range C.weightedPairing = ℤ ∙ (C.saturationIndex : ZMod n) := by
   apply Submodule.toAddSubgroup_injective
   rw [Submodule.span_singleton_toAddSubgroup_eq_zmultiples]
-  have h := AddSubgroup.eq_zmultiples_of_natCard_zmod
+  have h := AddSubgroup.eq_zmultiples_of_natCard_eq
     (LinearMap.range C.weightedPairing).toAddSubgroup
     (C.natCard_range_weightedPairing hE)
   rw [Nat.div_div_self C.saturationIndex_dvd (NeZero.ne n)] at h
@@ -465,7 +464,7 @@ theorem natCard_dual_quotient_range_negToDual [L.IsNondegenerate]
       C.natCard_map_isotropicQuotientSaturation_weightedPairing]
   have hindex : Nat.card (LinearMap.range C.weightedPairing ⧸ S) =
       Nat.card (LinearMap.range C.weightedPairing) / Nat.card S := by
-    rw [← Submodule.cardQuot_apply, Submodule.cardQuot, AddSubgroup.index_eq_card_sub]
+    rw [Submodule.natCard_quotient_eq_index, AddSubgroup.index_eq_card_sub]
     exact congrArg (fun T : Set (LinearMap.range C.weightedPairing) ↦
       Nat.card (LinearMap.range C.weightedPairing) / Nat.card T) (Submodule.coe_toAddSubgroup S)
   have hs := C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE

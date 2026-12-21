@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Finiteness.Defs
@@ -65,7 +66,7 @@ the `R ⧸ J`-span of its classes, viewed as an `R`-submodule
 (`Submodule.map_mkQ_span_eq_restrictScalars_span`).
 
 `LinearMap.ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict` compares the kernels of
-`b` modulo `b(R)` and `c` modulo `c(ker b)` when `R ≤ ker c ≤ ker b ⊔ R`.
+`f` modulo `f(P)` and `g` modulo `g(ker f)` when `P ≤ ker g ≤ ker f ⊔ P`.
 -/
 
 public section
@@ -74,6 +75,11 @@ namespace Submodule
 
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
   [AddCommMonoid N] [Module R N]
+
+/-- The cardinality of a submodule quotient is the index of its underlying additive subgroup. -/
+theorem natCard_quotient_eq_index (S : Submodule R M) :
+    Nat.card (M ⧸ S) = S.toAddSubgroup.index :=
+  rfl
 
 /-- If `F = p ⊔ p'` and `p` and `p'` are disjoint, the quotient of `F` by `p'` is `p`. -/
 noncomputable def quotientEquivOfEqSup (F p p' : Submodule R M) (hF : F = p ⊔ p')
@@ -302,23 +308,18 @@ theorem exists_surjective_coprod_fintypeLinearCombination {P : Type*} [AddCommMo
   refine ⟨n, v, hvS, ?_⟩
   rw [← range_eq_top, range_coprod, Fintype.range_linearCombination, htop]
 
-/-- If `ker b = Msat`, `c` kills `R` and `ker c ≤ Msat ⊔ R`, then the kernel of
-`b` modulo `b(R)` equals the kernel of the range restriction of `c` modulo `c(Msat)`. -/
+/-- If `ker f = Q` and `P ≤ ker g ≤ Q ⊔ P`, then the kernel of `f` modulo `f(P)`
+equals the kernel of the range restriction of `g` modulo `g(Q)`. -/
 theorem ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
-    {K : Type*} [Ring K] {E' G H : Type*} [AddCommGroup E'] [AddCommGroup G]
-    [AddCommGroup H]
-    [Module K E'] [Module K G] [Module K H] (b : E' →ₗ[K] H)
-    (R Msat : Submodule K E') (c : E' →ₗ[K] G)
-    (hker_b : LinearMap.ker b = Msat)
-    (hR_le : R ≤ LinearMap.ker c)
-    (hdecomp : LinearMap.ker c ≤ Msat ⊔ R) :
-    LinearMap.ker ((LinearMap.range (b.comp R.subtype)).mkQ.comp b) =
-      LinearMap.ker (((Msat.map c).submoduleOf (LinearMap.range c)).mkQ.comp c.rangeRestrict) := by
-  rw [LinearMap.ker_comp, LinearMap.ker_comp, Submodule.ker_mkQ, Submodule.ker_mkQ,
-    LinearMap.range_comp, Submodule.range_subtype, Submodule.submoduleOf,
-    ← Submodule.comap_comp, LinearMap.subtype_comp_rangeRestrict, Submodule.comap_map_eq,
-    Submodule.comap_map_eq, hker_b, sup_comm R Msat]
-  exact le_antisymm (sup_le le_sup_left (hR_le.trans le_sup_right)) (sup_le le_sup_left hdecomp)
+    (f : M →ₗ[R] N) (P Q : Submodule R M) (g : M →ₗ[R] N')
+    (hf : ker f = Q) (hP : P ≤ ker g) (hg : ker g ≤ Q ⊔ P) :
+    ker ((range (f.comp P.subtype)).mkQ.comp f) =
+      ker (((Q.map g).submoduleOf (range g)).mkQ.comp g.rangeRestrict) := by
+  rw [ker_comp, ker_comp, Submodule.ker_mkQ, Submodule.ker_mkQ,
+    range_comp, Submodule.range_subtype, Submodule.submoduleOf,
+    ← Submodule.comap_comp, subtype_comp_rangeRestrict, Submodule.comap_map_eq,
+    Submodule.comap_map_eq, hf, sup_comm P Q]
+  exact le_antisymm (sup_le le_sup_left (hP.trans le_sup_right)) (sup_le le_sup_left hg)
 
 end LinearMap
 
