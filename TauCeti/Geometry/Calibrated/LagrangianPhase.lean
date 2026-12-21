@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Geometry.Calibrated.SpecialLagrangian
 public import TauCeti.Geometry.Manifold.Instances.Stiefel.EqualityLocus
 public import TauCeti.Geometry.Manifold.Instances.Stiefel.UnitaryGroup
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SpecialOrthogonal
+public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Unitary
+public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complex
 import TauCeti.Topology.Grassmannian.FrameQuotient
 
@@ -32,10 +32,11 @@ that is, adds `π` to its angle.
 In terms of unitary matrices: the columns of a unitary matrix `A` form a unitary frame, whose
 oriented span `A ℝⁿ` is an oriented Lagrangian plane of phase `det A`. Every oriented Lagrangian
 plane arises in this way, and two unitary matrices give the same oriented plane exactly when they
-differ by right multiplication by a real special orthogonal matrix. Since `U(n)` is compact and
-the oriented Grassmannian is Hausdorff, the oriented Lagrangian Grassmannian is homeomorphic to the
-orbit space `U(n)/SO(n)`, and the phase is the map induced by the determinant `U(n) → U(1)`. Its
-fibre over `1` is likewise homeomorphic to `SU(n)/SO(n)`.
+differ by right multiplication by a real special orthogonal matrix. For `n ≥ 1`, since `U(n)` is
+compact and the oriented Grassmannian is Hausdorff, the oriented Lagrangian Grassmannian is
+homeomorphic to the orbit space `U(n)/SO(n)`, and the phase is the map induced by the determinant
+`U(n) → U(1)`. Its fibre over `1` is likewise homeomorphic to `SU(n)/SO(n)`. The case `n = 0` is
+excluded: the zero plane carries two orientations, both Lagrangian, while `U(0)/SO(0)` is a point.
 
 The fibres of the phase are the equality loci of the special Lagrangian forms: an oriented plane is
 calibrated by `Re (e^(-iθ) Ω)` exactly when it is Lagrangian of phase `e^(iθ)`. These are the
@@ -347,10 +348,12 @@ orthogonal matrix. -/
 theorem unitaryToOrientedLagrangian_eq_iff_inv_mul_mem {A B : Matrix.unitaryGroup (Fin n) ℂ} :
     unitaryToOrientedLagrangian n B = unitaryToOrientedLagrangian n A ↔
       A⁻¹ * B ∈ (Matrix.specialOrthogonalGroup.toUnitaryGroup (n := Fin n)).range := by
-  rw [unitaryToOrientedLagrangian_eq_iff]
-  simp only [MonoidHom.mem_range, eq_inv_mul_iff_mul_eq, Subtype.ext_iff, Submonoid.coe_mul,
-    Matrix.specialOrthogonalGroup.coe_toUnitaryGroup]
-  exact ⟨fun ⟨R, hR, h⟩ ↦ ⟨⟨R, hR⟩, h.symm⟩, fun ⟨R, h⟩ ↦ ⟨R, R.property, h.symm⟩⟩
+  rw [unitaryToOrientedLagrangian_eq_iff,
+    Matrix.specialOrthogonalGroup.mem_range_toUnitaryGroup_iff]
+  simp only [Complex.coe_algebraMap, Submonoid.coe_mul, Matrix.UnitaryGroup.inv_val]
+  refine exists_congr fun R ↦ and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [h, ← mul_assoc, Matrix.UnitaryGroup.star_mul_self, one_mul]
+  · rw [← h, ← mul_assoc, Unitary.mul_star_self_of_mem A.property, one_mul]
 
 /-- The oriented Lagrangian Grassmannian carries the quotient topology of `A ↦ A ℝⁿ` on the
 unitary group `U(n)`. -/
@@ -369,11 +372,9 @@ def unitaryQuotientHomeomorph [NeZero n] :
     Matrix.unitaryGroup (Fin n) ℂ ⧸
         (Matrix.specialOrthogonalGroup.toUnitaryGroup (n := Fin n)).range ≃ₜ
       orientedLagrangianGrassmannian n :=
-  (Homeomorph.Quotient.congrRight (r' := Setoid.ker (unitaryToOrientedLagrangian n))
-    fun _ _ ↦ QuotientGroup.leftRel_apply.trans
-      (unitaryToOrientedLagrangian_eq_iff_inv_mul_mem.symm.trans eq_comm)).trans
-    (Topology.IsQuotientMap.homeomorph (f := ⟨_, continuous_unitaryToOrientedLagrangian⟩)
-      isQuotientMap_unitaryToOrientedLagrangian)
+  isQuotientMap_unitaryToOrientedLagrangian.orbitRelQuotientHomeomorph fun _ _ ↦
+    eq_comm.trans (unitaryToOrientedLagrangian_eq_iff_inv_mul_mem.trans
+      (QuotientGroup.leftRel_apply.symm.trans MulAction.orbitRel_apply))
 
 /-- The coset `A SO(n)` corresponds to the oriented Lagrangian plane `A ℝⁿ`. -/
 @[simp]
@@ -381,7 +382,7 @@ theorem unitaryQuotientHomeomorph_mk [NeZero n] (A : Matrix.unitaryGroup (Fin n)
     unitaryQuotientHomeomorph n (A : Matrix.unitaryGroup (Fin n) ℂ ⧸
         (Matrix.specialOrthogonalGroup.toUnitaryGroup (n := Fin n)).range) =
       unitaryToOrientedLagrangian n A :=
-  (rfl)
+  isQuotientMap_unitaryToOrientedLagrangian.orbitRelQuotientHomeomorph_mk _ A
 
 /-- The oriented Lagrangian plane `A ℝⁿ` corresponds to the coset `A SO(n)`. -/
 @[simp]
@@ -390,7 +391,7 @@ theorem unitaryQuotientHomeomorph_symm_unitaryToOrientedLagrangian [NeZero n]
     (unitaryQuotientHomeomorph n).symm (unitaryToOrientedLagrangian n A) =
       (A : Matrix.unitaryGroup (Fin n) ℂ ⧸
         (Matrix.specialOrthogonalGroup.toUnitaryGroup (n := Fin n)).range) :=
-  (unitaryQuotientHomeomorph n).symm_apply_eq.2 (unitaryQuotientHomeomorph_mk A).symm
+  isQuotientMap_unitaryToOrientedLagrangian.orbitRelQuotientHomeomorph_symm_apply _ A
 
 variable (n) in
 /-- The map `A ↦ A ℝⁿ` from the special unitary group `SU(n)` to the oriented Lagrangian planes
@@ -431,10 +432,10 @@ theorem specialUnitaryToOrientedLagrangian_eq_iff_inv_mul_mem [NeZero n]
     specialUnitaryToOrientedLagrangian n B = specialUnitaryToOrientedLagrangian n A ↔
       A⁻¹ * B ∈ (Matrix.specialOrthogonalGroup.toSpecialUnitaryGroup (n := Fin n)).range := by
   rw [← Subtype.coe_inj, coe_specialUnitaryToOrientedLagrangian,
-    coe_specialUnitaryToOrientedLagrangian, unitaryToOrientedLagrangian_eq_iff]
-  simp only [MonoidHom.mem_range, eq_inv_mul_iff_mul_eq, Subtype.ext_iff,
-    Submonoid.coe_mul, Matrix.specialOrthogonalGroup.coe_toSpecialUnitaryGroup]
-  exact ⟨fun ⟨R, hR, h⟩ ↦ ⟨⟨R, hR⟩, h.symm⟩, fun ⟨R, h⟩ ↦ ⟨R, R.property, h.symm⟩⟩
+    coe_specialUnitaryToOrientedLagrangian, unitaryToOrientedLagrangian_eq_iff_inv_mul_mem,
+    Matrix.specialOrthogonalGroup.mem_range_toUnitaryGroup_iff,
+    Matrix.specialOrthogonalGroup.mem_range_toSpecialUnitaryGroup_iff]
+  rfl
 
 /-- The oriented Lagrangian planes of phase one carry the quotient topology of `A ↦ A ℝⁿ` on
 `SU(n)`. -/
@@ -451,11 +452,9 @@ def specialUnitaryQuotientHomeomorph [NeZero n] :
     Matrix.specialUnitaryGroup (Fin n) ℂ ⧸
         (Matrix.specialOrthogonalGroup.toSpecialUnitaryGroup (n := Fin n)).range ≃ₜ
       {p : orientedLagrangianGrassmannian n // lagrangianPhase p = 1} :=
-  (Homeomorph.Quotient.congrRight (r' := Setoid.ker (specialUnitaryToOrientedLagrangian n))
-    fun _ _ ↦ QuotientGroup.leftRel_apply.trans
-      (specialUnitaryToOrientedLagrangian_eq_iff_inv_mul_mem.symm.trans eq_comm)).trans
-    (Topology.IsQuotientMap.homeomorph (f := ⟨_, continuous_specialUnitaryToOrientedLagrangian⟩)
-      isQuotientMap_specialUnitaryToOrientedLagrangian)
+  isQuotientMap_specialUnitaryToOrientedLagrangian.orbitRelQuotientHomeomorph fun _ _ ↦
+    eq_comm.trans (specialUnitaryToOrientedLagrangian_eq_iff_inv_mul_mem.trans
+      (QuotientGroup.leftRel_apply.symm.trans MulAction.orbitRel_apply))
 
 /-- The coset `A SO(n)` of a special unitary matrix corresponds to the plane `A ℝⁿ`. -/
 @[simp]
@@ -464,7 +463,7 @@ theorem specialUnitaryQuotientHomeomorph_mk [NeZero n]
     specialUnitaryQuotientHomeomorph n (A : Matrix.specialUnitaryGroup (Fin n) ℂ ⧸
         (Matrix.specialOrthogonalGroup.toSpecialUnitaryGroup (n := Fin n)).range) =
       specialUnitaryToOrientedLagrangian n A :=
-  (rfl)
+  isQuotientMap_specialUnitaryToOrientedLagrangian.orbitRelQuotientHomeomorph_mk _ A
 
 /-- The plane `A ℝⁿ` of phase one corresponds to the coset `A SO(n)`. -/
 @[simp]
@@ -473,6 +472,6 @@ theorem specialUnitaryQuotientHomeomorph_symm_specialUnitaryToOrientedLagrangian
     (specialUnitaryQuotientHomeomorph n).symm (specialUnitaryToOrientedLagrangian n A) =
       (A : Matrix.specialUnitaryGroup (Fin n) ℂ ⧸
         (Matrix.specialOrthogonalGroup.toSpecialUnitaryGroup (n := Fin n)).range) :=
-  (specialUnitaryQuotientHomeomorph n).symm_apply_eq.2 (specialUnitaryQuotientHomeomorph_mk A).symm
+  isQuotientMap_specialUnitaryToOrientedLagrangian.orbitRelQuotientHomeomorph_symm_apply _ A
 
 end TauCeti
