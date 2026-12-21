@@ -153,35 +153,42 @@ theorem mem_naturalParameterSpace_exponentialFamilyMeasure_iff {p₀ : WithLp 2 
   simp only [smul_eq_mul, ← exp_add, inner_add_left, WithLp.prod_inner_apply,
     inner_zero_left, zero_add, add_assoc]
 
+/-- Transfer interior natural-parameter membership along a continuous slice through `p` to obtain
+integrability of a finite-dimensional coordinate statistic under the family law. -/
+private lemma integrable_exponentialFamilyMeasure_of_slice {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] [FiniteDimensional ℝ G] {p : WithLp 2 (E × F)}
+    (hp : p ∈ interior (naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x))))
+    {U : X → G} {φ : G → WithLp 2 (E × F)} (hφc : Continuous φ) (hφ0 : φ 0 = p)
+    (hmem : ∀ g, φ g ∈ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)) →
+      g ∈ naturalParameterSpace
+        (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p) U) :
+    Integrable U (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p) := by
+  have h0 : (0 : G) ∈ interior (naturalParameterSpace
+      (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p) U) := by
+    rw [mem_interior_iff_mem_nhds]
+    filter_upwards [(hφc.tendsto' 0 p hφ0).eventually (mem_interior_iff_mem_nhds.mp hp)]
+      with g hg
+    exact hmem g hg
+  simpa only [exponentialFamilyMeasure_zero] using
+    (memLp_exponentialFamilyMeasure h0 1).integrable le_rfl
+
 /-- At an interior natural parameter of the joint exponential family of `(T, S)` with
 finite-dimensional first statistic `T`, `T` is integrable under the family law. -/
 theorem integrable_fst_exponentialFamilyMeasure [FiniteDimensional ℝ E] {p : WithLp 2 (E × F)}
     (hp : p ∈ interior (naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))) :
-    Integrable T (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p) := by
-  set P := exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p
-  have h0 : (0 : E) ∈ interior (naturalParameterSpace P T) := by
-    rw [mem_interior_iff_mem_nhds]
-    have hc : Continuous fun δ : E ↦ p + WithLp.toLp 2 (δ, (0 : F)) := by fun_prop
-    filter_upwards [(hc.tendsto' 0 p (by simp)).eventually (mem_interior_iff_mem_nhds.mp hp)]
-      with δ hδ
-    exact (mem_naturalParameterSpace_exponentialFamilyMeasure_fst_iff (interior_subset hp)).2 hδ
-  simpa only [exponentialFamilyMeasure_zero] using
-    (memLp_exponentialFamilyMeasure h0 1).integrable le_rfl
+    Integrable T (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p) :=
+  integrable_exponentialFamilyMeasure_of_slice hp
+    (φ := fun δ : E ↦ p + WithLp.toLp 2 (δ, (0 : F))) (by fun_prop) (by simp) fun _ hδ ↦
+      (mem_naturalParameterSpace_exponentialFamilyMeasure_fst_iff (interior_subset hp)).2 hδ
 
 /-- At an interior natural parameter of the joint exponential family of `(T, S)` with
 finite-dimensional second statistic `S`, `S` is integrable under the family law. -/
 theorem integrable_snd_exponentialFamilyMeasure [FiniteDimensional ℝ F] {p : WithLp 2 (E × F)}
     (hp : p ∈ interior (naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))) :
-    Integrable S (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p) := by
-  set P := exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p
-  have h0 : (0 : F) ∈ interior (naturalParameterSpace P S) := by
-    rw [mem_interior_iff_mem_nhds]
-    have hc : Continuous fun ξ : F ↦ p + WithLp.toLp 2 ((0 : E), ξ) := by fun_prop
-    filter_upwards [(hc.tendsto' 0 p (by simp)).eventually (mem_interior_iff_mem_nhds.mp hp)]
-      with ξ hξ
-    exact (mem_naturalParameterSpace_exponentialFamilyMeasure_iff (interior_subset hp)).2 hξ
-  simpa only [exponentialFamilyMeasure_zero] using
-    (memLp_exponentialFamilyMeasure h0 1).integrable le_rfl
+    Integrable S (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p) :=
+  integrable_exponentialFamilyMeasure_of_slice hp
+    (φ := fun ξ : F ↦ p + WithLp.toLp 2 ((0 : E), ξ)) (by fun_prop) (by simp)
+    fun _ hξ ↦ (mem_naturalParameterSpace_exponentialFamilyMeasure_iff (interior_subset hp)).2 hξ
 
 end Slice
 

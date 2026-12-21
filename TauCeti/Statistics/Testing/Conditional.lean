@@ -148,10 +148,8 @@ theorem integral_le_integral_exponentialFamilyMeasure_of_condExp_ae_eq {ν : Mea
       (fun x ↦ exp (δ * c (S x) + ⟪ξ, S x⟫)) μ :=
     ((by fun_prop : Measurable fun s : F ↦ exp (δ * c s + ⟪ξ, s⟫)).comp
       (comap_measurable S)).aestronglyMeasurable
-  have hcond' : μ[φ - ψ | MeasurableSpace.comap S inferInstance] =ᵐ[μ] 0 := by
-    filter_upwards [condExp_sub (hφ.integrable μ) (hψ.integrable μ)
-      (MeasurableSpace.comap S inferInstance), hcond] with x h₁ h₂
-    rw [h₁, Pi.sub_apply, h₂, sub_self, Pi.zero_apply]
+  have hcond' : μ[φ - ψ | MeasurableSpace.comap S inferInstance] =ᵐ[μ] 0 :=
+    (condExp_sub (hφ.integrable μ) (hψ.integrable μ) _).trans hcond.sub_eq
   have hle : ∀ᵐ x ∂μ, exp (δ * c (S x) + ⟪ξ, S x⟫) * (φ - ψ) x ≤
       exp (δ * T x + ⟪ξ, S x⟫) * (φ - ψ) x := ae_of_all _ fun x ↦ by
     simp only [Pi.sub_apply, exp_add, mul_right_comm _ (exp ⟪ξ, S x⟫)]
@@ -211,13 +209,9 @@ theorem integral_le_integral_exponentialFamilyMeasure_of_two_tail_condExp_ae_eq 
   have hh (i : Fin 2) : Integrable (h i) μ := by
     fin_cases i; exacts [(hφ.integrable μ).sub (hψ.integrable μ), hTφ.sub hTψ]
   have hcond' (i : Fin 2) : μ[h i | MeasurableSpace.comap S inferInstance] =ᵐ[μ] 0 := by
-    have mk {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrable g μ)
-        (heq : μ[f | MeasurableSpace.comap S inferInstance] =ᵐ[μ]
-          μ[g | MeasurableSpace.comap S inferInstance]) :
-        μ[f - g | MeasurableSpace.comap S inferInstance] =ᵐ[μ] 0 :=
-      ((condExp_sub hf hg (MeasurableSpace.comap S inferInstance)).and heq).mono
-        fun _ ⟨h₁, h₂⟩ ↦ by simp [h₁, h₂]
-    fin_cases i; exacts [mk (hφ.integrable μ) (hψ.integrable μ) hcond, mk hTφ hTψ hmom]
+    fin_cases i
+    · exact (condExp_sub (hφ.integrable μ) (hψ.integrable μ) _).trans hcond.sub_eq
+    · exact (condExp_sub hTφ hTψ _).trans hmom.sub_eq
   have hle : ∀ᵐ x ∂μ, ∑ i : Fin 2, G i x * h i x ≤ exp (δ * T x + ⟪ξ, S x⟫) * (φ - ψ) x :=
     ae_of_all _ fun x ↦ by
       simp only [Fin.sum_univ_two, G, h, Matrix.cons_val_zero, Matrix.cons_val_one, exp_add,
@@ -379,11 +373,8 @@ theorem condExp_comap_ae_eq_const_and_mul_of_hasTestLevel_of_le_testPower
       integrable_fst_exponentialFamilyMeasure (interior_maximal hUN hU p₀.property)
     have hTψ0 : Integrable (fun x ↦ T x * ψ x) μ := by
       simpa only [mul_comm] using hψ.isStatisticalTest.integrable_mul hTi0
-    filter_upwards [hzero, condExp_sub hTψ0 (hTi0.smul α)
-      (MeasurableSpace.comap S inferInstance),
-      condExp_smul α T (MeasurableSpace.comap S inferInstance)] with x h0 hsub hsmul
-    rw [hsub, Pi.sub_apply, hsmul, Pi.smul_apply, smul_eq_mul] at h0
-    exact sub_eq_zero.1 h0
+    exact (Filter.eventuallyEq_iff_sub.mpr
+      ((condExp_sub hTψ0 (hTi0.smul α) _).symm.trans hzero)).trans (condExp_smul α T _)
 
 /-! ### The conditional one-sided test -/
 

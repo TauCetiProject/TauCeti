@@ -149,14 +149,28 @@ theorem integrable_condExp_exponentialFamilyMeasure {μ : Measure X}
 
 omit [SecondCountableTopology E] in
 /-- If `f` is integrable under both `μ` and the tilted law `exponentialFamilyMeasure μ S ξ`,
-and `μ` trimmed to `σ(S)` is σ-finite (for instance when `μ` is finite), then `μ[f | σ(S)]` has
-the same mean as `f` under the tilted law, since the tilting density is a function of `S`. -/
+then `μ[f | σ(S)]` has the same mean as `f` under the tilted law, since the tilting density is a
+function of `S`. -/
 theorem integral_condExp_exponentialFamilyMeasure {μ : Measure X}
-    {S : X → E} (hS : Measurable S) [SigmaFinite (μ.trim hS.comap_le)] {f : X → ℝ}
+    {S : X → E} (hS : Measurable S) {f : X → ℝ}
     (hf : Integrable f μ) {ξ : E} (hξ : ξ ∈ naturalParameterSpace μ S)
     (hfξ : Integrable f (exponentialFamilyMeasure μ S ξ)) :
     ∫ x, μ[f | MeasurableSpace.comap S inferInstance] x ∂exponentialFamilyMeasure μ S ξ =
       ∫ x, f x ∂exponentialFamilyMeasure μ S ξ := by
+  have : SigmaFinite (μ.trim hS.comap_le) := ⟨⟨{
+    set := fun n ↦ {x | (1 : ℝ) / (n + 1) ≤ exp ⟪ξ, S x⟫}
+    set_mem := fun _ ↦ trivial
+    finite := fun n ↦ by
+      have hmeas : MeasurableSet[MeasurableSpace.comap S inferInstance]
+          {x | (1 : ℝ) / (n + 1) ≤ exp ⟪ξ, S x⟫} :=
+        measurableSet_le measurable_const
+          ((by fun_prop : Measurable fun s : E ↦ exp ⟪ξ, s⟫).comp (comap_measurable S))
+      rw [trim_measurableSet_eq hS.comap_le hmeas]
+      exact (mem_naturalParameterSpace.mp hξ).measure_ge_lt_top (by positivity)
+    spanning := Set.iUnion_eq_univ_iff.mpr fun x ↦ by
+      obtain ⟨n, hn⟩ := exists_nat_one_div_lt (exp_pos ⟪ξ, S x⟫)
+      exact ⟨n, hn.le⟩
+  }⟩⟩
   rw [integral_exponentialFamilyMeasure_eq_div, integral_exponentialFamilyMeasure_eq_div,
     ← integral_congr_ae (condExp_exp_inner_mul_comap hf hξ hfξ), integral_condExp hS.comap_le]
 
