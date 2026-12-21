@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Notation.Pi.Defs
+public import Mathlib.Algebra.Notation.Support
+public import Mathlib.Data.Fintype.Sets
+import Mathlib.Data.Finset.Image
 public import Mathlib.Data.Int.Init
 public import Mathlib.Data.Set.Inclusion
 public import Mathlib.Logic.Equiv.Set
@@ -68,6 +71,15 @@ theorem comp_extend_zero {α : Sort*} {β γ δ : Type*} [Zero γ] [Zero δ] (ψ
   have h : ψ ∘ (0 : β → γ) = 0 := funext fun _ ↦ hψ
   funext b
   rw [comp_apply, apply_extend ψ, h]
+
+/-- The finite support of a weight function extended by zero is the image of its support. -/
+theorem toFinset_support_extend_zero {α β M : Type*} [Fintype α] [Fintype β] [Zero M]
+    (f : α ↪ β) (w : α → M) [DecidablePred (· ∈ support w)]
+    [DecidablePred (· ∈ support (extend f w 0))] :
+    (support (extend f w 0)).toFinset = (support w).toFinset.map f := by
+  ext j
+  simpa only [Set.mem_toFinset, Finset.mem_map, Set.mem_image, mem_support] using
+    Set.ext_iff.mp (support_extend_zero (g := w) f.injective) j
 
 /-- On the range of `e`, the extension `Function.extend e f g` is `f` composed with the chosen
 preimage `Function.invFun e`: both are defined through `Classical.choose` of the same existence

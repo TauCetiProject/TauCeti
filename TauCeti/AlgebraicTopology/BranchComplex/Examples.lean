@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import TauCeti.AlgebraicTopology.BranchComplex.Basic
+import Mathlib.Data.Fin.Pigeonhole
 import TauCeti.CategoryTheory.FiniteInjection
 
 /-!
@@ -28,9 +29,8 @@ universe u
 All restriction maps between surviving ranks are the unique map to a singleton. -/
 def truncatedUnit (k : ℕ) : BranchComplex.{u} where
   obj n := ULift.{u} (PLift (n.unop.len ≤ k))
-  map f := TypeCat.ofHom fun x ↦ ⟨⟨(by
-    simpa using Fintype.card_le_of_injective _ (FinInj.toEmbedding f.unop).injective :
-      _ ≤ _).trans x.down.down⟩⟩
+  map f := TypeCat.ofHom fun x ↦ ⟨⟨(Fin.le_of_embedding
+    (FinInj.toEmbedding f.unop)).trans x.down.down⟩⟩
   map_id _ := rfl
   map_comp _ _ := rfl
 
@@ -53,10 +53,18 @@ instance subsingleton_truncatedUnit_cell (k n : ℕ) :
     Subsingleton ((truncatedUnit.{u} k).cell n) :=
   ⟨fun a b ↦ by cases a; cases b; congr; exact Subsingleton.elim _ _⟩
 
+/-- Every permutation stabilizes each cell of a truncated unit branch complex. -/
+theorem stabilizer_truncatedUnit_eq_top (k : ℕ) {n : ℕ} (c : (truncatedUnit.{u} k).cell n) :
+    (truncatedUnit k).stabilizer c = ⊤ := by
+  ext σ
+  simp only [mem_stabilizer_iff, Subgroup.mem_top, iff_true]
+  exact Subsingleton.elim _ _
+
 /-- A model of an empty divisor: one rank-zero cell and no
 cells of positive rank. -/
 abbrev emptyDivisor : BranchComplex.{u} := truncatedUnit 0
 
+/-- The empty-divisor model has cone dimension zero. -/
 theorem coneDim_emptyDivisor : emptyDivisor.{u}.coneDim = 0 :=
   coneDim_eq_zero_iff.mpr
     ⟨⟨truncatedUnitCell 0 0 le_rfl⟩, fun n ↦ isEmpty_truncatedUnit_cell 0 (n + 1) (Nat.succ_pos n)⟩
@@ -69,10 +77,9 @@ abbrev smoothConnectedDivisor : BranchComplex.{u} := truncatedUnit 1
 curve along which `S_2` exchanges the two branches so the quadrant is folded along the diagonal. -/
 abbrev foldedEdge : BranchComplex.{u} := truncatedUnit 2
 
+/-- The whole symmetric group stabilizes the unique rank-two cell of `foldedEdge`. -/
 theorem foldedEdge_stabilizer_eq_top :
-    foldedEdge.{u}.stabilizer (truncatedUnitCell 2 2 le_rfl) = ⊤ := by
-  ext σ
-  simp only [mem_stabilizer_iff, Subgroup.mem_top, iff_true]
-  exact Subsingleton.elim _ _
+    foldedEdge.{u}.stabilizer (truncatedUnitCell 2 2 le_rfl) = ⊤ :=
+  stabilizer_truncatedUnit_eq_top 2 _
 
 end TauCeti.BranchComplex

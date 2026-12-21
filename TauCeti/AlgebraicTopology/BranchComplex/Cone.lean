@@ -15,10 +15,9 @@ import Mathlib.CategoryTheory.Profunctor.Comp
 import TauCeti.Logic.Function.Extend
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Sort
-import Mathlib.Tactic.FinCases
 import Mathlib.Topology.Algebra.Monoid
-import Mathlib.Topology.Homeomorph.Lemmas
-import TauCeti.CategoryTheory.FiniteInjection
+import TauCeti.Topology.Homeomorph.Sigma
+import TauCeti.CategoryTheory.FiniteInjection.WeightFunctor
 
 /-!
 # Cone complexes and integral points of a branch complex
@@ -74,23 +73,12 @@ variable (B : BranchComplex.{u}) (W : FinInj ⥤ Type v)
 def ι (n : ℕ) (c : B.cell n) (w : W.obj ⟨n⟩) : Coend B W :=
   CategoryTheory.Limits.Types.coend.ι (B.coendBifunctor W) ⟨n⟩ (c, w)
 
-@[simp] private theorem map_cell {a b d : FinInj} (f : a ⟶ b)
-    (c : B.cell b.len) (w : W.obj d) :
-    ((B.coendBifunctor W).map f.op).app d (c, w) = (B.map f.op c, w) := (rfl)
-
-@[simp] private theorem map_weight {a b d : FinInj} (f : a ⟶ b)
-    (c : B.cell d.len) (w : W.obj a) :
-    ((B.coendBifunctor W).obj (op d)).map f (c, w) = (c, W.map f w) := (rfl)
-
 /-- Identifying a restricted cell and its coefficient along an injection `Fin m ↪ Fin n`. -/
 @[simp]
 theorem ι_map {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : W.obj ⟨m⟩) :
     ι B W m (B.restrict f c) w = ι B W n c (W.map (FinInj.homMk f) w) := by
-  have h := CategoryTheory.Limits.Types.coend.condition (F := B.coendBifunctor W)
-    (j := ⟨m⟩) (j' := ⟨n⟩) (FinInj.homMk f)
-  have hw := types_congr_hom h (c, w)
-  erw [types_comp_apply, types_comp_apply, map_cell, map_weight] at hw
-  exact hw
+  exact Quot.sound (CategoryTheory.Limits.Types.coendRel.mk (F := B.coendBifunctor W)
+    (FinInj.homMk f) (c, w))
 
 /-- Every element of `Coend B W` is in the image of some `ι B W n c w`. -/
 theorem ι_jointly_surjective (p : Coend B W) : ∃ n c w, ι B W n c w = p := by
@@ -108,7 +96,7 @@ def lift {Z : Sort*} (g : ∀ n, B.cell n → W.obj ⟨n⟩ → Z)
       obtain ⟨c, w⟩ := x
       have h := hg (FinInj.toEmbedding f) c w
       rw [restrict, FinInj.homMk_toEmbedding] at h
-      erw [map_cell, map_weight]
+      -- The relation's endpoints evaluate the TypeCat morphisms as product maps.
       exact h
 
 /-- Evaluating `Coend.lift` on a generator `ι B W n c w`. -/
@@ -144,45 +132,12 @@ theorem map_ι {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₁}} (φ :
 
 end Coend
 
-/-- The covariant functor `Fin n ↦ (Fin n → M)` extending weight vectors by `0` along
-injections. -/
-noncomputable abbrev weightFunctor (M : Type v) [Zero M] : FinInj ⥤ Type v where
-  obj m := Fin m.len → M
-  map f := TypeCat.ofHom fun w ↦ Function.extend (FinInj.toEmbedding f) w 0
-  map_id X := by
-    have h : ⇑(FinInj.toEmbedding (𝟙 X)) = id := funext (FinInj.id_apply X)
-    apply TypeCat.homEquiv.injective
-    -- TypeCat.homEquiv forgets the ofHom wrapper, leaving the extension function.
-    change (fun w : Fin X.len → M ↦ Function.extend (FinInj.toEmbedding (𝟙 X)) w 0) = id
-    rw [h]
-    exact funext fun w ↦ Function.extend_id w 0
-  map_comp {X Y Z} f g := by
-    have h : ⇑(FinInj.toEmbedding (f ≫ g)) =
-        FinInj.toEmbedding g ∘ FinInj.toEmbedding f := funext (FinInj.comp_apply f g)
-    refine TypeCat.homEquiv.injective (funext fun w ↦ ?_)
-    -- Evaluation of TypeCat.ofHom exposes extension along the composite embedding.
-    change Function.extend (FinInj.toEmbedding (f ≫ g)) w 0 = _
-    rw [h]
-    exact Function.Injective.extend_comp (FinInj.toEmbedding f).injective
-      (FinInj.toEmbedding g).injective w (0 : Fin Z.len → M)
-
-theorem weightFunctor_map {M : Type v} [Zero M] {X Y : FinInj} (f : X ⟶ Y)
-    (w : Fin X.len → M) :
-    (weightFunctor M).map f w = Function.extend (FinInj.toEmbedding f) w 0 := (rfl)
-
-/-- The weight functor extends a weight vector by zero along an injection. -/
-@[simp↓]
-theorem weightFunctor_map_apply {M : Type v} [Zero M] {m n : ℕ} (f : Fin m ↪ Fin n)
-    (w : Fin m → M) :
-    (weightFunctor M).map (FinInj.homMk f) w = Function.extend f w 0 := by
-  rw [weightFunctor_map, FinInj.toEmbedding_homMk]
-
 universe u v w
 
 /-- The weighted cone over a branch complex `B` with weights in a pointed type `M`, defined as
 the quotient (coend) over finite sets and injections of `Σ n, B.cell n × (Fin n → M)`. -/
 def Cone (B : BranchComplex.{u}) (M : Type v) [Zero M] : Type (max u v) :=
-  Coend B (weightFunctor M)
+  Coend B (FinInj.weightFunctor M)
 
 namespace Cone
 
@@ -192,14 +147,14 @@ variable {B : BranchComplex.{u}} {M : Type v} [Zero M]
 
 /-- The class in `B.Cone M` represented by a cell `c` and weight vector `w`. -/
 def mk {n : ℕ} (c : B.cell n) (w : Fin n → M) : B.Cone M :=
-  Coend.ι B (weightFunctor M) n c w
+  Coend.ι B (FinInj.weightFunctor M) n c w
 
 /-- Identifying a face weight vector with its extension by zero on the ambient cell. -/
 theorem mk_restrict {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : Fin m → M) :
     mk (B.restrict f c) w = mk c (Function.extend f w 0) :=
   by
-    have h := Coend.ι_map B (weightFunctor M) f c w
-    rw [weightFunctor_map_apply] at h
+    have h := Coend.ι_map B (FinInj.weightFunctor M) f c w
+    rw [FinInj.weightFunctor_map_apply] at h
     exact h
 
 /-- Reindexing a cell and its weight vector by an equivalence leaves the cone point unchanged. -/
@@ -207,9 +162,14 @@ theorem mk_equiv {m n : ℕ} (e : Fin m ≃ Fin n) (c : B.cell n) (w : Fin n →
     mk (B.restrict e.toEmbedding c) (w ∘ e) = mk c w := by
   rw [mk_restrict]
   congr 1
-  funext j
-  have h := e.toEmbedding.injective.extend_apply (w ∘ e) (0 : Fin n → M) (e.symm j)
-  simpa only [Equiv.toEmbedding_apply, Equiv.apply_symm_apply, Function.comp_apply] using h
+  exact Function.extend_comp_eq_of_forall_notMem_range fun j hj ↦ (hj (e.surjective j)).elim
+
+/-- Reindexing the weights by a permutation that stabilizes the cell preserves the cone point. -/
+theorem mk_comp_of_mem_stabilizer {n : ℕ} {c : B.cell n} {σ : Equiv.Perm (Fin n)}
+    (hσ : σ ∈ B.stabilizer c) (w : Fin n → M) : mk c (w ∘ σ) = mk c w := by
+  have h := mk_equiv σ c w
+  rw [(B.mem_stabilizer_iff c σ).mp hσ] at h
+  exact h
 
 /-- A cell with all weights zero represents the same point as its restriction to rank zero. -/
 theorem mk_zero_weights {n : ℕ} (c : B.cell n) :
@@ -224,15 +184,15 @@ theorem mk_zero_weights {n : ℕ} (c : B.cell n) :
 protected theorem induction {P : B.Cone M → Prop}
     (h : ∀ {n : ℕ} (c : B.cell n) (w : Fin n → M), P (mk c w)) (x : B.Cone M) : P x :=
   by
-    obtain ⟨n, c, w, rfl⟩ := Coend.ι_jointly_surjective B (weightFunctor M) x
+    obtain ⟨n, c, w, rfl⟩ := Coend.ι_jointly_surjective B (FinInj.weightFunctor M) x
     exact h c w
 
 /-- Universal property of `B.Cone M`. -/
 def lift {Z : Sort*} (g : ∀ {n : ℕ}, B.cell n → (Fin n → M) → Z)
     (hg : ∀ {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : Fin m → M),
       g (B.restrict f c) w = g c (Function.extend f w 0)) : B.Cone M → Z :=
-  Coend.lift B (weightFunctor M) (fun _ c w ↦ g c w) fun _ _ f c w ↦ by
-    rw [weightFunctor_map_apply]
+  Coend.lift B (FinInj.weightFunctor M) (fun _ c w ↦ g c w) fun _ _ f c w ↦ by
+    rw [FinInj.weightFunctor_map_apply]
     exact hg f c w
 
 /-- Evaluating `Cone.lift` on a representative `mk c w`. -/
@@ -247,7 +207,7 @@ theorem lift_mk {Z : Sort*} (g : ∀ {n : ℕ}, B.cell n → (Fin n → M) → Z
 /-- Extensionality for functions out of `B.Cone M`. -/
 protected theorem funext {Z : Sort*} {f g : B.Cone M → Z}
     (h : ∀ {n : ℕ} (c : B.cell n) (w : Fin n → M), f (mk c w) = g (mk c w)) : f = g :=
-  Coend.hom_ext B (weightFunctor M) fun _ c w ↦ h c w
+  Coend.hom_ext B (FinInj.weightFunctor M) fun _ c w ↦ h c w
 
 /-- Uniqueness of the map induced by `Cone.lift`. -/
 theorem lift_unique {Z : Sort*} (g : ∀ {n : ℕ}, B.cell n → (Fin n → M) → Z)
@@ -260,13 +220,6 @@ theorem lift_unique {Z : Sort*} (g : ∀ {n : ℕ}, B.cell n → (Fin n → M) �
 end Basic
 
 section NormalForm
-
-open Classical in
-private theorem supp_extend {M : Type v} [Zero M] {m n : ℕ} (f : Fin m ↪ Fin n) (w : Fin m → M) :
-    (Function.support (Function.extend f w 0)).toFinset = (Function.support w).toFinset.map f := by
-  ext j
-  simpa only [Set.mem_toFinset, Finset.mem_map, Set.mem_image, Function.mem_support] using
-    Set.ext_iff.mp (Function.support_extend_zero (g := w) f.injective) j
 
 open Classical in
 private noncomputable def reduce {B : BranchComplex.{u}} {M : Type v} [Zero M]
@@ -287,25 +240,17 @@ private theorem mk_reduce {B : BranchComplex.{u}} {M : Type v} [Zero M]
     (p : Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) :
     mk (reduce p).2.1 (reduce p).2.2 = mk p.2.1 p.2.2 := by
   classical
-  let s := (Function.support p.2.2).toFinset
-  let e : Fin s.card ↪ Fin p.1 := (s.orderEmbOfFin rfl).toEmbedding
   dsimp only [reduce]
   rw [mk_restrict]
   congr 1
-  funext j
-  by_cases hj : j ∈ s
-  · have hrange : j ∈ Set.range (s.orderEmbOfFin rfl) := by
-      rw [Finset.range_orderEmbOfFin]
-      exact hj
-    obtain ⟨i, rfl⟩ := hrange
-    exact e.injective.extend_apply (p.2.2 ∘ e) 0 i
-  · have hnot : ¬ ∃ i, e i = j := by
-      rintro ⟨i, rfl⟩
-      exact hj (s.orderEmbOfFin_mem rfl i)
-    rw [Function.extend_apply' _ _ _ hnot]
-    symm
-    by_contra h
-    exact hj (Set.mem_toFinset.mpr h)
+  refine Function.extend_comp_eq_of_forall_notMem_range fun j hj ↦ ?_
+  apply Function.notMem_support.mp
+  intro h
+  apply hj
+  -- Forget the order structure of the embedding used to enumerate the support.
+  change j ∈ Set.range ((Function.support p.2.2).toFinset.orderEmbOfFin rfl)
+  rw [Finset.range_orderEmbOfFin]
+  exact Set.mem_toFinset.mpr h
 
 private def PermEquiv {B : BranchComplex.{u}} {M : Type v}
     (p q : Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) : Prop :=
@@ -315,8 +260,7 @@ private theorem permEquiv_equivalence (B : BranchComplex.{u}) (M : Type v) :
     Equivalence (PermEquiv (B := B) (M := M)) where
   refl p := ⟨Equiv.refl _, (B.restrict_id p.2.1).symm, fun _ ↦ rfl⟩
   symm := fun ⟨e, hc, hw⟩ ↦ ⟨e.symm, by
-    rw [hc, ← B.restrict_comp, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding,
-      B.restrict_id], fun j ↦ by simpa using (hw (e.symm j)).symm⟩
+    rw [hc, B.restrict_equiv_symm_restrict_equiv], fun j ↦ by simpa using (hw (e.symm j)).symm⟩
   trans := fun ⟨e₁, hc₁, hw₁⟩ ⟨e₂, hc₂, hw₂⟩ ↦ ⟨e₁.trans e₂, by
     rw [hc₁, hc₂, ← B.restrict_comp, Equiv.trans_toEmbedding], fun i ↦ (hw₁ i).trans (hw₂ (e₁ i))⟩
 
@@ -326,7 +270,7 @@ private theorem permEquiv_reduce_of_face {B : BranchComplex.{u}} {M : Type v} [Z
   classical
   let s₁ := (Function.support w).toFinset
   let s₂ := (Function.support (Function.extend f w 0)).toFinset
-  have hs : s₂ = s₁.map f := supp_extend f w
+  have hs : s₂ = s₁.map f := Function.toFinset_support_extend_zero f w
   let fEquiv : s₁ ≃ s₂ :=
     (s₁.equivMap f).trans (Equiv.subtypeEquivRight fun _ ↦ by rw [hs])
   let e : Fin s₁.card ≃ Fin s₂.card :=
@@ -668,29 +612,30 @@ theorem continuous_mapWeight {M₂ : Type w} [Zero M₂] [TopologicalSpace M₂]
   continuous_iff.mpr fun c ↦
     (continuous_mk c).comp (continuous_pi fun i ↦ hg.comp (continuous_apply i))
 
-private def cellSigmaHomeomorph : (Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) ≃ₜ
-        Σ (p : Σ n : ℕ, B.cell n), (Fin p.1 → M) :=
-      { toEquiv := (Equiv.sigmaAssoc (fun (n : ℕ) (_ : B.cell n) ↦ Fin n → M)).symm
-        continuous_toFun := continuous_sigma_iff.mpr fun n ↦
-          continuous_sigma_iff.mpr fun c ↦
-            continuous_sigmaMk (σ := fun p : Σ n : ℕ, B.cell n ↦ Fin p.1 → M) (i := ⟨n, c⟩)
-        continuous_invFun := continuous_sigma_iff.mpr fun ⟨n, c⟩ ↦
-          (continuous_sigmaMk (σ := fun n : ℕ ↦ Σ _ : B.cell n, Fin n → M) (i := n)).comp
-            (continuous_sigmaMk (σ := fun _ : B.cell n ↦ Fin n → M) (i := c)) }
-
 instance instContinuousSMul {R : Type*} [TopologicalSpace R] [LocallyCompactSpace R]
     [SMulZeroClass R M] [ContinuousSMul R M] : ContinuousSMul R (B.Cone M) where
   continuous_smul := by
     apply (isQuotientMap_proj (B := B) (M := M)).continuous_lift_prod_right
     let hq : ((Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) × R) ≃ₜ
         Σ (p : Σ n : ℕ, B.cell n), (Fin p.1 → M) × R :=
-      ((cellSigmaHomeomorph (B := B) (M := M)).prodCongr (Homeomorph.refl R)).trans
-        Homeomorph.sigmaProdDistrib
+      (((Homeomorph.sigmaAssoc (fun n (_ : B.cell n) ↦ Fin n → M)).symm).prodCongr
+        (Homeomorph.refl R)).trans Homeomorph.sigmaProdDistrib
     have hswap : Continuous ((fun p : (Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) × R ↦
         p.2 • proj p.1) ∘ hq.symm) := by
       rw [continuous_sigma_iff]
       intro ⟨n, c⟩
-      exact (continuous_mk c).comp (continuous_snd.smul continuous_fst)
+      have hchart : Continuous (fun q : (Fin n → M) × R ↦ mk c (q.2 • q.1)) :=
+        (continuous_mk c).comp (continuous_snd.smul continuous_fst)
+      refine hchart.congr fun q ↦ ?_
+      have hs : (Homeomorph.sigmaProdDistrib (X := fun p : Σ n : ℕ, B.cell n ↦ Fin p.1 → M)
+          (Y := R)).symm ⟨⟨n, c⟩, q⟩ = (⟨⟨n, c⟩, q.1⟩, q.2) :=
+        Homeomorph.sigmaProdDistrib_symm_apply _
+      have hq_apply : hq.symm ⟨⟨n, c⟩, q⟩ = (⟨n, c, q.1⟩, q.2) := by
+        dsimp only [hq, Homeomorph.symm_trans_apply, Homeomorph.prodCongr_symm,
+          Homeomorph.symm_symm]
+        rw [hs, Homeomorph.coe_prodCongr, Prod.map_apply, Homeomorph.sigmaAssoc_apply]
+        rfl
+      rw [Function.comp_apply, hq_apply, proj_apply, smul_mk]
     exact (hq.symm.isQuotientMap.continuous_iff.mpr hswap).comp continuous_swap
 
 end Topology

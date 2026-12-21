@@ -29,7 +29,10 @@ theorem nonempty_unique_cone_emptyDivisor (M : Type v) [Zero M] :
   haveI : Subsingleton (emptyDivisor.{u}.Cone M) :=
     Cone.subsingleton_of_isEmpty_succ fun n ↦ isEmpty_truncatedUnit_cell 0 (n + 1) (Nat.succ_pos n)
   ⟨⟨⟨Cone.mk (truncatedUnitCell 0 0 le_rfl) Fin.elim0⟩, fun _ ↦ Subsingleton.elim _ _⟩⟩
-theorem smoothConnectedDivisor_eq_mk_one {M : Type v} [AddCommMonoid M]
+
+/-- Every point of the smooth connected divisor cone is the rank-one cell weighted by
+the point's total weight. -/
+theorem Cone.eq_mk_totalWeight_of_smoothConnectedDivisor {M : Type v} [AddCommMonoid M]
     (x : smoothConnectedDivisor.{u}.Cone M) :
     x = Cone.mk (truncatedUnitCell 1 1 le_rfl) (fun _ ↦ x.totalWeight) := by
   induction x using Cone.induction with
@@ -54,16 +57,26 @@ theorem smoothConnectedDivisor_eq_mk_one {M : Type v} [AddCommMonoid M]
     | k + 2 => exact ((isEmpty_truncatedUnit_cell 1 (k + 2) (by omega)).false c).elim
 
 /-- Total weight identifies the cone of the smooth connected divisor model with its weights. -/
-@[expose, simps]
 noncomputable def smoothConnectedDivisorConeEquiv (M : Type v) [AddCommMonoid M] :
     smoothConnectedDivisor.{u}.Cone M ≃ M where
   toFun := Cone.totalWeight
   invFun r := Cone.mk (truncatedUnitCell 1 1 le_rfl) (fun _ ↦ r)
-  left_inv x := (smoothConnectedDivisor_eq_mk_one x).symm
+  left_inv x := (x.eq_mk_totalWeight_of_smoothConnectedDivisor).symm
   right_inv r := by simp
 
+@[simp]
+theorem smoothConnectedDivisorConeEquiv_apply (M : Type v) [AddCommMonoid M]
+    (x : smoothConnectedDivisor.{u}.Cone M) :
+    smoothConnectedDivisorConeEquiv M x = x.totalWeight :=
+  (rfl)
+
+@[simp]
+theorem smoothConnectedDivisorConeEquiv_symm_apply (M : Type v) [AddCommMonoid M] (w : M) :
+    (smoothConnectedDivisorConeEquiv M).symm w =
+      Cone.mk (truncatedUnitCell.{u} 1 1 le_rfl) (fun _ ↦ w) :=
+  (rfl)
+
 /-- The total weight equivalence is a homeomorphism for continuous addition. -/
-@[expose, simps!]
 noncomputable def smoothConnectedDivisorConeHomeomorph (M : Type v) [AddCommMonoid M]
     [TopologicalSpace M] [ContinuousAdd M] : smoothConnectedDivisor.{u}.Cone M ≃ₜ M where
   toEquiv := smoothConnectedDivisorConeEquiv M
@@ -71,15 +84,30 @@ noncomputable def smoothConnectedDivisorConeHomeomorph (M : Type v) [AddCommMono
   continuous_invFun :=
     (Cone.continuous_mk (truncatedUnitCell 1 1 le_rfl)).comp (continuous_pi fun _ ↦ continuous_id)
 
+@[simp]
+theorem smoothConnectedDivisorConeHomeomorph_apply (M : Type v) [AddCommMonoid M]
+    [TopologicalSpace M] [ContinuousAdd M] (x : smoothConnectedDivisor.{u}.Cone M) :
+    smoothConnectedDivisorConeHomeomorph M x = x.totalWeight :=
+  (rfl)
+
+@[simp]
+theorem smoothConnectedDivisorConeHomeomorph_symm_apply (M : Type v) [AddCommMonoid M]
+    [TopologicalSpace M] [ContinuousAdd M] (w : M) :
+    (smoothConnectedDivisorConeHomeomorph M).symm w =
+      Cone.mk (truncatedUnitCell.{u} 1 1 le_rfl) (fun _ ↦ w) :=
+  (rfl)
+
+/-- Permuting the weights of any truncated unit cell preserves its cone point. -/
+theorem Cone.mk_truncatedUnit_comp_perm {M : Type v} [Zero M] {k n : ℕ}
+    (σ : Equiv.Perm (Fin n)) (c : (truncatedUnit.{u} k).cell n) (w : Fin n → M) :
+    mk c (w ∘ σ) = mk c w :=
+  mk_comp_of_mem_stabilizer (by rw [stabilizer_truncatedUnit_eq_top]; exact Subgroup.mem_top σ) w
+
 /-- The transposition fixes the unique two-cell, so swapping its weights preserves its point. -/
 theorem mk_foldedEdge_swap {M : Type v} [Zero M] (w : Fin 2 → M) :
     Cone.mk (truncatedUnitCell.{u} 2 2 le_rfl) (w ∘ Equiv.swap 0 1) =
-      Cone.mk (truncatedUnitCell.{u} 2 2 le_rfl) w := by
-  have h := Cone.mk_equiv (Equiv.swap 0 1) (truncatedUnitCell.{u} 2 2 le_rfl) w
-  have hc : (foldedEdge.{u}.restrict (Equiv.swap (0 : Fin 2) 1).toEmbedding
-      (truncatedUnitCell.{u} 2 2 le_rfl)) = truncatedUnitCell.{u} 2 2 le_rfl :=
-    Subsingleton.elim _ _
-  rwa [hc] at h
+      Cone.mk (truncatedUnitCell.{u} 2 2 le_rfl) w :=
+  Cone.mk_truncatedUnit_comp_perm (Equiv.swap 0 1) (truncatedUnitCell 2 2 le_rfl) w
 
 /-- The folded quadrant is not collapsed to a ray: `(1, 3)` and `(2, 2)` are distinct integral
 points of `foldedEdge`. -/
