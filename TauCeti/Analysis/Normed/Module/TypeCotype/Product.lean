@@ -95,7 +95,8 @@ private theorem ofReal_norm_toLp_prod_le_cotypeAt_mul (hν : IsUnitLaw ν) (m n 
           ((hν.memLp_id p).ofReal_norm_toLp_le_cotypeAt_mul hn (fun j ↦ x (i, j))))
     _ = cotypeAt E ν p p n * eLpNorm (fun z : Fin m × Fin n → 𝕜 ↦
         WithLp.toLp p (fun i ↦ ∑ j, z (i, j) • x (i, j))) p
-          (Measure.pi fun _ : Fin m × Fin n ↦ ν) := by rw [eLpNorm_toLp_sum_smul_eq_eLpNorm_count_lawNorm]
+          (Measure.pi fun _ : Fin m × Fin n ↦ ν) := by
+      rw [eLpNorm_toLp_sum_smul_eq_eLpNorm_count_lawNorm]
     _ ≤ cotypeAt E ν p p n * (cotypeAt E ν p p m * eLpNorm
         (fun z : Fin m × Fin n → 𝕜 ↦ lawNorm ν p (fun i ↦ ∑ j, z (i, j) • x (i, j))) p
           (Measure.pi fun _ : Fin m × Fin n ↦ ν)) := by
