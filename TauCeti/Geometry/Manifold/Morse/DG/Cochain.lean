@@ -109,6 +109,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   cochain cocycles and of the parametrized cochain cocycle.
 * `morseDirectCochainCocycle_ν_eq_map_transpose`: the cochain continuation cocycle of the direct map
   has the matrix of the transposed direct cocycle, carried back by the reversal of loops.
+* `morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero`: the entry into a critical point of index
+  `0` of `f₀` vanishes with the chain of `T`.
 * `barraudCorneaCochainCocycle_m_eq_zero_of_le`: the cochain cocycle runs up `f`.
 * `map_loopChainMap_barraudCorneaCochainCocycle`: the cochain cocycle is natural in the target.
 * `twistedCochainComplexXEquiv_dgMorseCochainPullbackHom_f`: the cochain pullback on the underlying
@@ -487,6 +489,19 @@ theorem morseDirectCochainCocycle_ν (z : criticalPoints 𝓘(ℝ, E') f₁)
             hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν x z)) := by
   simp only [morseDirectCochainCocycle, ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν,
     map_zsmul_unit, loopChainOpReversal_op]
+
+/-- **The entry of the cochain continuation cocycle into a minimum vanishes along a vanishing
+chain.** If the chain of `T` from a critical point `p` of index `0` of `f₀` to `r` vanishes, as when
+the continuation space from `p` to `r` is empty, so does the entry `νᵀ r p` of the cochain
+continuation cocycle (`morseDirectCochainCocycle`). -/
+theorem morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero {p : criticalPoints 𝓘(ℝ, E) f₀}
+    (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0) {r : criticalPoints 𝓘(ℝ, E') f₁}
+    (hT : T.chain p r = 0) :
+    (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+      Tm T).ν r p = 0 := by
+  rw [morseDirectCochainCocycle_ν, morseDirectCocycle_ν_eq_zero_of_chain_eq_zero hX₀ φ hX₁ h₀ h₁
+    hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hp hT]
+  simp
 
 /-- **The cochain continuation cocycle is the transposed direct cocycle**: its matrix is that of
 the transpose of the continuation cocycle of the direct map, carried back by the reversal of loops.
