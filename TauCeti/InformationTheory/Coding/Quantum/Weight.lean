@@ -26,6 +26,8 @@ the Hamming weights of `a` and `b`: on one qubit, `X(1) Z(1)` has weight `1`.
 * `TauCeti.pauliWeight_eq_hammingNorm`: the weight is the Hamming weight of `i ↦ (a i, b i)`.
 * `TauCeti.pauliWeight_eq_zero_iff`, `TauCeti.pauliWeight_le_card`: the weight is zero exactly for
   the identity, and is at most the number of qubits.
+* `TauCeti.pauliWeight_le_card_of_forall_notMem`: a Pauli operator supported in a set `A` of
+  qubits has weight at most `|A|`.
 * `TauCeti.pauliWeight_add_le`: the weight of `X(a + a') Z(b + b')`, which is the product of
   `X(a) Z(b)` and `X(a') Z(b')` up to a sign, is at most the sum of their weights.
 * `TauCeti.exists_pauliOp_eq_smul_mul_of_pauliWeight_le_add`: a Pauli operator of weight at most
@@ -85,6 +87,15 @@ theorem pauliWeight_zero_right (a : ι → ZMod 2) : pauliWeight a 0 = hammingNo
 @[simp]
 theorem pauliWeight_zero_left (b : ι → ZMod 2) : pauliWeight 0 b = hammingNorm b := by
   simp [pauliWeight_def, hammingNorm]
+
+/-- A Pauli operator `X(a) Z(b)` whose labels vanish outside a set `A` of qubits has weight at
+most `|A|`. -/
+theorem pauliWeight_le_card_of_forall_notMem {A : Finset ι} {a b : ι → ZMod 2}
+    (h : ∀ i ∉ A, a i = 0 ∧ b i = 0) : pauliWeight a b ≤ A.card := by
+  rw [pauliWeight_def]
+  refine Finset.card_le_card fun i hi ↦ ?_
+  by_contra hiA
+  simp_all
 
 /-- The Hamming weight of `a` is at most the weight of `X(a) Z(b)`. -/
 theorem hammingNorm_le_pauliWeight_left (a b : ι → ZMod 2) :
