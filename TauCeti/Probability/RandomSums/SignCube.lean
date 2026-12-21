@@ -40,6 +40,8 @@ normed space.
 ## Main results
 
 * `TauCeti.tendsto_inv_mul_lawNorm_intCast_apply`: normalized circular moments on sign cubes.
+* `TauCeti.le_integral_abs_re_of_forall_rademacherMoment_le_lawNorm`: the obstruction to
+  lower multipliers from circular coefficients to signs.
 * `TauCeti.mul_lintegral_enorm_le_integral_abs_re_of_forall_mul_lawNorm_le`: the obstruction
   to lower multipliers from real to circular coefficients.
 * `TauCeti.forall_mul_lawNorm_gaussianReal_le_lawNorm_properComplexGaussianScalar_iff`: the
@@ -196,11 +198,7 @@ universe u
 /-- **Optimal lower real-to-circular Gaussian comparison.** Fix a finite exponent `p ≥ 1`.
 A multiplier `c ≥ 0` satisfies `c * Gₚ(x) ≤ Γₚ(x)` for every finite family `x` in every complex
 normed space, where `Gₚ` and `Γₚ` are the moment norms of the sums with independent real
-standard and standard circular Gaussian coefficients, exactly when `c ≤ 1 / √2`.
-
-Sufficiency is the comparison `Gₚ ≤ √2 Γₚ`. For necessity, on the complex coordinate-sign
-families the real Gaussian norm is at least the number of coordinates times `√(2 / π)`,
-while the circular Gaussian norm divided by that number tends to `1 / √π`. -/
+standard and standard circular Gaussian coefficients, exactly when `c ≤ 1 / √2`. -/
 theorem forall_mul_lawNorm_gaussianReal_le_lawNorm_properComplexGaussianScalar_iff
     (hp : 1 ≤ p) (hp' : p ≠ ∞) (c : ℝ≥0) :
     (∀ (E : Type u) [NormedAddCommGroup E] [NormedSpace ℂ E] (n : ℕ) (x : Fin n → E),
