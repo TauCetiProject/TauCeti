@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.HardySpace.SingularIntegral
+public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 public import TauCeti.MeasureTheory.Measure.Doubling
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.WeakType
 
 /-!
-# Calderón–Zygmund operators on the atomic Hardy space `H¹_q(X)`
+# Calderón–Zygmund operators on `(1, q)`-atoms
 
-This file proves the `H¹_q(X) → L¹(μ; F)` boundedness of Calderón–Zygmund operators on a
-pseudometric measure space `(X, d, μ)` with an `s`-finite doubling measure `μ`, following
-Coifman and Weiss (1977). The target `F` is an arbitrary real Banach space, covering both scalar
-operators and Hilbert-space-valued kernels.
+This file proves the uniform `L¹(μ; F)` bound on `(1, q)`-atoms for `L²`-bounded operators with a
+Hörmander kernel on a pseudometric measure space `(X, d, μ)` with a doubling measure `μ`,
+following Coifman and Weiss (1977). The target `F` is an arbitrary real Banach space, covering
+both scalar operators and Hilbert-space-valued kernels.
 
 * `TauCeti.eLpNorm_one_le_of_isHardyAtom_of_hormander`: for `2 ≤ q ≤ ∞`, an `L²`-bounded
   linear operator `T : Lp E 2 μ →L[ℝ] Lp F 2 μ` with an off-support kernel `K` satisfying
@@ -25,11 +25,6 @@ operators and Hilbert-space-valued kernels.
   (`closedBall x₀ (2r) ⊆ ball x₀ (4r)`), and the `L²` bound; off `closedBall x₀ (2r)` it calls
   `TauCeti.setLIntegral_compl_closedBall_enorm_le_of_hormander`; for constant atoms when
   `μ(univ) < ∞` it uses Cauchy–Schwarz and derives `1 ≤ D` from doubling on `⋃ n, ball x n`.
-* `TauCeti.eLpNorm_one_le_of_calderonZygmund`: combining the uniform bound on atoms with
-  `TauCeti.eLpNorm_one_le_mul_eAtomicNorm_of_weakType`, any operator `T_ext` assumed to satisfy a
-  weak-type `(1, 1)` bound and to agree with `T` on `L¹ ∩ L²` satisfies
-  `‖T_ext f‖₁ ≤ (D * ‖T‖ + B) * ‖f‖_{H¹_q}` for all `f` with finite atomic `(1, q)`-norm
-  (`2 ≤ q ≤ ∞`, including `q = ∞`).
 
 ## References
 
@@ -48,12 +43,12 @@ namespace TauCeti
 
 section CalderonZygmund
 
-variable {X E F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+variable {X E F : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {μ : Measure X} {D : ℝ≥0} {q : ℝ≥0∞}
 
-omit [OpensMeasurableSpace X] [CompleteSpace E] [CompleteSpace F] in
+omit [CompleteSpace E] [CompleteSpace F] in
 /-- Near-field `L¹` bound on `closedBall x₀ (2r)` for an `L²`-bounded operator acting on a
 ball `(1, 2)`-atom. -/
 private theorem setLIntegral_closedBall_two_mul_le_of_isDoubling
@@ -100,7 +95,7 @@ private theorem setLIntegral_closedBall_two_mul_le_of_isDoubling
     _ = (D : ℝ≥0∞) * ‖T‖ₑ := by
         rw [← ENNReal.rpow_add _ _ hμB0 hμB.ne, neg_add_cancel, ENNReal.rpow_zero, mul_one]
 
-omit [OpensMeasurableSpace X] [CompleteSpace E] [CompleteSpace F] in
+omit [CompleteSpace E] [CompleteSpace F] in
 /-- `L¹` bound for an `L²`-bounded operator acting on a constant atom when `μ univ < ∞`. -/
 private theorem eLpNorm_one_le_of_const_atom
     (hD : IsDoubling μ D) (T : Lp E 2 μ →L[ℝ] Lp F 2 μ)
@@ -143,7 +138,7 @@ Hörmander's integral condition with constant `B`. Then for every `2 ≤ q` and 
 
 Notice `F` is an arbitrary real Banach space, so this covers both scalar operators (`F = ℝ, ℂ`)
 and Hilbert-space-valued kernels (`F = 𝓗`). -/
-theorem eLpNorm_one_le_of_isHardyAtom_of_hormander [SFinite μ]
+theorem eLpNorm_one_le_of_isHardyAtom_of_hormander [SFinite μ] [OpensMeasurableSpace X]
     (hD : IsDoubling μ D) (hq : 2 ≤ q)
     (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) {K : X → X → E →L[ℝ] F}
     (hK : StronglyMeasurable (Function.uncurry K)) {B : ℝ≥0∞}
@@ -177,37 +172,6 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander [SFinite μ]
         _ = B := mul_one B
     exact add_le_add (setLIntegral_closedBall_two_mul_le_of_isDoubling hD T hr hμB ha2 hnorm2) hfar
   · exact (eLpNorm_one_le_of_const_atom hD T ha2 hμ_fin hae hnorm_c).trans le_self_add
-
-/-- **Coifman–Weiss `H¹_q(X) → L¹(μ; F)` bound** (for `2 ≤ q ≤ ∞`, including `q = ∞`, and
-for any real Banach space `F`).
-
-Given an `L²`-bounded operator `T` with a Hörmander kernel `K` on an `s`-finite doubling
-space, and an extension `T_ext` assumed to satisfy a weak-type `(1, 1)` bound (`hweak`) and
-to agree with `T` on `L¹ ∩ L²` (`hagree`), every `f` with finite atomic `(1, q)`-norm
-satisfies `eLpNorm (T_ext f) 1 μ ≤ (D * ‖T‖ₑ + B) * eAtomicNorm f q μ`. -/
-theorem eLpNorm_one_le_of_calderonZygmund [SFinite μ]
-    (hD : IsDoubling μ D) (hq : 2 ≤ q)
-    (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (T_ext : (X → E) → (X → F))
-    {K : X → X → E →L[ℝ] F} (hK : StronglyMeasurable (Function.uncurry K)) {C₁ B : ℝ≥0∞}
-    (hC₁ : C₁ ≠ ∞)
-    (hadd : ∀ f g, Integrable f μ → Integrable g μ → T_ext (f + g) =ᵐ[μ] T_ext f + T_ext g)
-    (hsmul : ∀ (c : ℝ) f, Integrable f μ → T_ext (c • f) =ᵐ[μ] c • T_ext f)
-    (hweak : ∀ f, Integrable f μ → ∀ t : ℝ≥0∞,
-      t * μ {x | t < ‖T_ext f x‖ₑ} ≤ C₁ * ∫⁻ x, ‖f x‖ₑ ∂μ)
-    (hagree : ∀ (f : X → E) (hf2 : MemLp f 2 μ), Integrable f μ →
-      T_ext f =ᵐ[μ] T (hf2.toLp f))
-    (hB : ∀ y y', ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ∂μ ≤ B)
-    (hrep : ∀ (b : Lp E 2 μ) (y : X) (r : ℝ),
-      (∀ᵐ x ∂μ, x ∉ closedBall y r → b x = 0) →
-        ∀ᵐ x ∂μ, x ∉ closedBall y r → T b x = ∫ z, K x z (b z) ∂μ)
-    {f : X → E} (hf : eAtomicNorm f q μ ≠ ∞) :
-    eLpNorm (T_ext f) 1 μ ≤ ((D : ℝ≥0∞) * ‖T‖ₑ + B) * eAtomicNorm f q μ := by
-  have h1q : 1 ≤ q := (by norm_num : (1 : ℝ≥0∞) ≤ 2).trans hq
-  refine eLpNorm_one_le_mul_eAtomicNorm_of_weakType h1q hC₁ hadd hsmul hweak ?_ hf
-  intro a ha
-  have ha2 : MemLp a 2 μ := (ha.mono_exponent hq).memLp
-  rw [eLpNorm_congr_ae (hagree a ha2 (ha.integrable h1q))]
-  exact eLpNorm_one_le_of_isHardyAtom_of_hormander hD hq T hK hB hrep ha
 
 end CalderonZygmund
 

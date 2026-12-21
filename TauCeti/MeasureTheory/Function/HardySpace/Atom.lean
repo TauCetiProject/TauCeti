@@ -7,20 +7,19 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Bochner.L1
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
 # Atomic Hardy spaces: `(1, q)`-atoms and the atomic norm
 
 This file defines `(1, q)`-atoms and the atomic Hardy norm `‖f‖_{H¹_q}` of Coifman and Weiss (1977)
-on a pseudometric measure space `(X, d, μ)` (with `[OpensMeasurableSpace X]` for the `L¹` and
-exponent-monotonicity bounds) for functions valued in a real Banach space `E`.
+on a pseudometric measure space `(X, d, μ)` for functions valued in a real Banach space `E`.
 
 For an exponent `1 ≤ q ≤ ∞`, a **`(1, q)`-atom** (`TauCeti.IsHardyAtom a q μ`) is either:
 
@@ -93,14 +92,6 @@ private theorem ae_eq_zero_of_measure_ball_eq_zero {x : X} {r : ℝ}
     (hμ0 : μ (ball x r) = 0) (hsupp : ∀ᵐ y ∂μ, y ∉ ball x r → a y = 0) : a =ᵐ[μ] 0 := by
   filter_upwards [hsupp, measure_eq_zero_iff_ae_notMem.1 hμ0] with y hy hmem using hy hmem
 
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-private theorem indicator_ball_ae_eq {x : X} {r : ℝ}
-    (hsupp : ∀ᵐ y ∂μ, y ∉ ball x r → a y = 0) : (ball x r).indicator a =ᵐ[μ] a := by
-  filter_upwards [hsupp] with y hy
-  by_cases hys : y ∈ ball x r
-  · simp [hys]
-  · simp [hys, hy hys]
-
 /-- Every `(1, q)`-atom is a.e. strongly measurable. -/
 theorem IsHardyAtom.aestronglyMeasurable (ha : IsHardyAtom a q μ) :
     AEStronglyMeasurable a μ := by
@@ -151,27 +142,16 @@ theorem IsHardyAtom.neg (ha : IsHardyAtom a q μ) : IsHardyAtom (-a) q μ := by
 
 /-- Exponent monotonicity for atoms: for `q₂ ≤ q₁`, every `(1, q₁)`-atom is a
 `(1, q₂)`-atom. -/
-theorem IsHardyAtom.mono_exponent [OpensMeasurableSpace X] {q₁ q₂ : ℝ≥0∞}
+theorem IsHardyAtom.mono_exponent {q₁ q₂ : ℝ≥0∞}
     (hq : q₂ ≤ q₁) (ha : IsHardyAtom a q₁ μ) : IsHardyAtom a q₂ μ := by
   rcases ha with @⟨x, r, hr, hμ, hmeas, hsupp, hnorm, hmean⟩ | @⟨c₀, hμ, hae, hnorm⟩
   · refine IsHardyAtom.of_ball hr hμ hmeas hsupp ?_ hmean
     by_cases hμ0 : μ (ball x r) = 0
     · rw [eLpNorm_congr_ae (ae_eq_zero_of_measure_ball_eq_zero hμ0 hsupp), eLpNorm_zero]
       exact bot_le
-    · have hind := indicator_ball_ae_eq hsupp
-      have h1 : eLpNorm a q₂ μ = eLpNorm a q₂ (μ.restrict (ball x r)) := by
-        rw [← eLpNorm_congr_ae hind,
-          eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_ball.nullMeasurableSet]
-      have h2 : eLpNorm a q₁ (μ.restrict (ball x r)) = eLpNorm a q₁ μ := by
-        rw [← eLpNorm_congr_ae hind,
-          eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_ball.nullMeasurableSet]
-      calc eLpNorm a q₂ μ
-          = eLpNorm a q₂ (μ.restrict (ball x r)) := h1
-        _ ≤ eLpNorm a q₁ (μ.restrict (ball x r)) *
-              (μ.restrict (ball x r) univ) ^ (1 / q₂.toReal - 1 / q₁.toReal) :=
-            eLpNorm_le_eLpNorm_mul_rpow_measure_univ hq hmeas.restrict
-        _ = eLpNorm a q₁ μ * μ (ball x r) ^ (1 / q₂.toReal - 1 / q₁.toReal) := by
-            rw [h2, Measure.restrict_apply_univ]
+    · calc eLpNorm a q₂ μ
+          ≤ eLpNorm a q₁ μ * μ (ball x r) ^ (1 / q₂.toReal - 1 / q₁.toReal) :=
+            eLpNorm_le_eLpNorm_mul_rpow_measure_of_ae_compl_eq_zero hq hmeas hsupp
         _ ≤ μ (ball x r) ^ (1 / q₁.toReal - 1) *
               μ (ball x r) ^ (1 / q₂.toReal - 1 / q₁.toReal) := by gcongr
         _ = μ (ball x r) ^ ((1 / q₁.toReal - 1) + (1 / q₂.toReal - 1 / q₁.toReal)) :=
@@ -180,7 +160,7 @@ theorem IsHardyAtom.mono_exponent [OpensMeasurableSpace X] {q₁ q₂ : ℝ≥0�
   · exact IsHardyAtom.of_const hμ hae hnorm
 
 /-- Every `(1, q)`-atom (`1 ≤ q`) has `L¹` seminorm at most `1`. -/
-theorem IsHardyAtom.eLpNorm_one_le_one [OpensMeasurableSpace X] (hq : 1 ≤ q)
+theorem IsHardyAtom.eLpNorm_one_le_one (hq : 1 ≤ q)
     (ha : IsHardyAtom a q μ) : eLpNorm a 1 μ ≤ 1 := by
   have ha1 : IsHardyAtom a 1 μ := ha.mono_exponent hq
   rcases ha1 with ⟨_, _, _, _, hnorm, _⟩ | @⟨c₀, _, hae, hnorm⟩
@@ -189,19 +169,19 @@ theorem IsHardyAtom.eLpNorm_one_le_one [OpensMeasurableSpace X] (hq : 1 ≤ q)
     simpa using hnorm
 
 /-- Every `(1, q)`-atom (`1 ≤ q`) belongs to `L¹(μ)`. -/
-theorem IsHardyAtom.memLp_one [OpensMeasurableSpace X] (hq : 1 ≤ q)
+theorem IsHardyAtom.memLp_one (hq : 1 ≤ q)
     (ha : IsHardyAtom a q μ) : MemLp a 1 μ :=
   (memLp_iff_eLpNorm_of_pos zero_lt_one).2
     ((ha.eLpNorm_one_le_one hq).trans_lt ENNReal.one_lt_top)
 
 /-- Every `(1, q)`-atom (`1 ≤ q`) is integrable. -/
-theorem IsHardyAtom.integrable [OpensMeasurableSpace X] (hq : 1 ≤ q)
+theorem IsHardyAtom.integrable (hq : 1 ≤ q)
     (ha : IsHardyAtom a q μ) : Integrable a μ :=
   memLp_one_iff_integrable.1 (ha.memLp_one hq)
 
 /-- Composing a `(1, q)`-atom (`1 ≤ q`) with a contractive continuous `ℝ`-linear map yields a
 `(1, q)`-atom. -/
-theorem IsHardyAtom.comp_clm [OpensMeasurableSpace X] (hq : 1 ≤ q) (φ : E →L[ℝ] F)
+theorem IsHardyAtom.comp_clm (hq : 1 ≤ q) (φ : E →L[ℝ] F)
     (hφ : ∀ v, ‖φ v‖ₑ ≤ ‖v‖ₑ) (ha : IsHardyAtom a q μ) :
     IsHardyAtom (fun x ↦ φ (a x)) q μ :=
   ha.comp_of_eNorm_le φ φ.continuous hφ fun hmean ↦ by
@@ -286,6 +266,11 @@ structure AtomicDecomp (f : X → E) (q : ℝ≥0∞) (μ : Measure X) where
   ae_hasSum : ∀ᵐ x ∂μ, HasSum (fun n ↦ (coeff n : ℝ) • atom n x) (f x)
 
 namespace AtomicDecomp
+
+/-- The total weight of an atomic decomposition is finite. -/
+theorem tsum_coeff_lt_top (d : AtomicDecomp f q μ) : ∑' n, (d.coeff n : ℝ≥0∞) < ∞ := by
+  rw [← ENNReal.coe_tsum d.summable_coeff]
+  exact ENNReal.coe_lt_top
 
 @[ext]
 theorem ext {d₁ d₂ : AtomicDecomp f q μ} (hc : d₁.coeff = d₂.coeff) (ha : d₁.atom = d₂.atom) :
@@ -386,11 +371,7 @@ def smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass
       atom n := (‖c‖⁻¹ : ℝ) • (c • d.atom n)
       isHardyAtom n hn := by
         have h1 : ‖(‖c‖⁻¹ : ℝ)‖ₑ * ‖c‖ₑ = 1 := by
-          rw [Real.eNorm_eq_ofReal_abs, abs_of_pos (inv_pos.2 (norm_pos_iff.2 hc)),
-            ENNReal.ofReal_inv_of_pos (norm_pos_iff.2 hc), eNorm_eq_nnNorm,
-            ← ENNReal.ofReal_coe_nnreal, coe_nnNorm,
-            ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 (norm_pos_iff.2 hc)).ne'
-              ENNReal.ofReal_ne_top]
+          rw [← eNorm_norm c, ← eNorm_mul, inv_mul_cancel₀ (norm_ne_zero_iff.2 hc), eNorm_one]
         exact (d.isHardyAtom n (right_ne_zero_of_mul hn)).comp_of_eNorm_le
           (fun v ↦ (‖c‖⁻¹ : ℝ) • (c • v))
           ((continuous_const_smul (‖c‖⁻¹ : ℝ)).comp (continuous_const_smul c))
@@ -493,7 +474,7 @@ theorem tsum_coeff_add (d₁ : AtomicDecomp f q μ) (d₂ : AtomicDecomp g q μ)
   simp
 
 /-- Exponent monotonicity for atomic decompositions. -/
-def monoExponent [OpensMeasurableSpace X] {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
+def monoExponent {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
     (d : AtomicDecomp f q₁ μ) : AtomicDecomp f q₂ μ where
   coeff := d.coeff
   atom := d.atom
@@ -503,15 +484,15 @@ def monoExponent [OpensMeasurableSpace X] {q₁ q₂ : ℝ≥0∞} (hq : q₂ �
   ae_hasSum := d.ae_hasSum
 
 @[simp]
-theorem monoExponent_coeff [OpensMeasurableSpace X] {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
+theorem monoExponent_coeff {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
     (d : AtomicDecomp f q₁ μ) (n : ℕ) : (d.monoExponent hq).coeff n = d.coeff n := by rfl
 
 @[simp]
-theorem monoExponent_atom [OpensMeasurableSpace X] {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
+theorem monoExponent_atom {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
     (d : AtomicDecomp f q₁ μ) (n : ℕ) : (d.monoExponent hq).atom n = d.atom n := by rfl
 
 /-- Each term `(d.coeff n : ℝ) • d.atom n` has `L¹` seminorm at most `d.coeff n`. -/
-theorem eLpNorm_term_le [OpensMeasurableSpace X] (hq : 1 ≤ q)
+theorem eLpNorm_term_le (hq : 1 ≤ q)
     (d : AtomicDecomp f q μ) (n : ℕ) :
     eLpNorm (fun x ↦ (d.coeff n : ℝ) • d.atom n x) 1 μ ≤ (d.coeff n : ℝ≥0∞) := by
   by_cases hn : d.coeff n = 0
@@ -525,7 +506,7 @@ theorem eLpNorm_term_le [OpensMeasurableSpace X] (hq : 1 ≤ q)
         ≤ (d.coeff n : ℝ≥0∞) * 1 := by gcongr; exact (d.isHardyAtom n hn).eLpNorm_one_le_one hq
       _ = (d.coeff n : ℝ≥0∞) := mul_one _
 
-theorem integrable_term [OpensMeasurableSpace X] (hq : 1 ≤ q)
+theorem integrable_term (hq : 1 ≤ q)
     (d : AtomicDecomp f q μ) (n : ℕ) :
     Integrable (fun x ↦ (d.coeff n : ℝ) • d.atom n x) μ := by
   by_cases hn : d.coeff n = 0
@@ -533,16 +514,18 @@ theorem integrable_term [OpensMeasurableSpace X] (hq : 1 ≤ q)
   · exact ((d.isHardyAtom n hn).integrable hq).smul (d.coeff n : ℝ)
 
 /-- A function with an atomic decomposition is a.e. strongly measurable. -/
-theorem aestronglyMeasurable [OpensMeasurableSpace X] (hq : 1 ≤ q)
-    (d : AtomicDecomp f q μ) : AEStronglyMeasurable f μ := by
+theorem aestronglyMeasurable (d : AtomicDecomp f q μ) : AEStronglyMeasurable f μ := by
   refine aestronglyMeasurable_of_tendsto_ae atTop
     (f := fun N x ↦ ∑ n ∈ Finset.range N, (d.coeff n : ℝ) • d.atom n x)
-    (fun N ↦ Finset.aestronglyMeasurable_fun_sum _ fun n _ ↦
-      (d.integrable_term hq n).aestronglyMeasurable) ?_
-  filter_upwards [d.ae_hasSum] with x hx using hx.tendsto_sum_nat
+    (fun N ↦ Finset.aestronglyMeasurable_fun_sum _ fun n _ ↦ ?_)
+    (d.ae_hasSum.mono fun x hx ↦ hx.tendsto_sum_nat)
+  by_cases hn : d.coeff n = 0
+  · simp only [d.atom_eq_zero n hn, Pi.zero_apply, smul_zero]
+    exact aestronglyMeasurable_const
+  · exact (d.isHardyAtom n hn).aestronglyMeasurable.const_smul _
 
 /-- Every function with an atomic decomposition satisfies `‖f‖₁ ≤ ∑' n, d.coeff n`. -/
-theorem eLpNorm_one_le [OpensMeasurableSpace X] (hq : 1 ≤ q)
+theorem eLpNorm_one_le (hq : 1 ≤ q)
     (d : AtomicDecomp f q μ) :
     eLpNorm f 1 μ ≤ ∑' n, (d.coeff n : ℝ≥0∞) := by
   have hterm : ∀ n, eLpNorm (fun x ↦ (d.coeff n : ℝ) • d.atom n x) 1 μ ≤ (d.coeff n : ℝ≥0∞) :=
@@ -551,7 +534,7 @@ theorem eLpNorm_one_le [OpensMeasurableSpace X] (hq : 1 ≤ q)
     filter_upwards [d.ae_hasSum] with x hx
     exact hx.eNorm_le_of_bounded CompleteLattice.summable.hasSum fun _ ↦ le_rfl
   calc eLpNorm f 1 μ
-      = ∫⁻ x, ‖f x‖ₑ ∂μ := eLpNorm_one_eq_lintegral_eNorm (d.aestronglyMeasurable hq)
+      = ∫⁻ x, ‖f x‖ₑ ∂μ := eLpNorm_one_eq_lintegral_eNorm (d.aestronglyMeasurable)
     _ ≤ ∫⁻ x, ∑' n, ‖(d.coeff n : ℝ) • d.atom n x‖ₑ ∂μ := lintegral_mono_ae hnorm_le
     _ = ∑' n, ∫⁻ x, ‖(d.coeff n : ℝ) • d.atom n x‖ₑ ∂μ :=
         lintegral_tsum fun n ↦ (d.integrable_term hq n).aestronglyMeasurable.eNorm
@@ -560,28 +543,24 @@ theorem eLpNorm_one_le [OpensMeasurableSpace X] (hq : 1 ≤ q)
         exact (eLpNorm_one_eq_lintegral_eNorm (d.integrable_term hq n).aestronglyMeasurable).symm
     _ ≤ ∑' n, (d.coeff n : ℝ≥0∞) := tsum_le_tsum hterm
 
-theorem memLp_one [OpensMeasurableSpace X] (hq : 1 ≤ q)
+theorem memLp_one (hq : 1 ≤ q)
     (d : AtomicDecomp f q μ) : MemLp f 1 μ := by
   rw [memLp_iff_eLpNorm_of_pos zero_lt_one]
-  refine (d.eLpNorm_one_le hq).trans_lt ?_
-  rw [← ENNReal.coe_tsum d.summable_coeff]
-  exact ENNReal.coe_lt_top
+  exact (d.eLpNorm_one_le hq).trans_lt d.tsum_coeff_lt_top
 
-theorem integrable [OpensMeasurableSpace X] (hq : 1 ≤ q)
+theorem integrable (hq : 1 ≤ q)
     (d : AtomicDecomp f q μ) : Integrable f μ :=
   memLp_one_iff_integrable.1 (d.memLp_one hq)
 
 /-- The atomic series converges absolutely in `L¹(μ; E)` to `f.toL1`. -/
-theorem hasSum_toL1 [OpensMeasurableSpace X] (hq : 1 ≤ q)
+theorem hasSum_toL1 (hq : 1 ≤ q)
     (d : AtomicDecomp f q μ) :
     HasSum (fun n ↦ (d.integrable_term hq n).toL1 _) ((d.integrable hq).toL1 f) := by
   have hle : ∀ n, ‖(d.integrable_term hq n).toL1 _‖ₑ ≤ (d.coeff n : ℝ≥0∞) := fun n ↦ by
     rw [Lp.eNorm_def, eLpNorm_congr_ae (d.integrable_term hq n).coeFn_toL1]
     exact d.eLpNorm_term_le hq n
   have htsum_ne_top : ∑' n, ‖(d.integrable_term hq n).toL1 _‖ₑ ≠ ∞ := by
-    refine ((tsum_le_tsum hle).trans_lt ?_).ne
-    rw [← ENNReal.coe_tsum d.summable_coeff]
-    exact ENNReal.coe_lt_top
+    exact ((tsum_le_tsum hle).trans_lt d.tsum_coeff_lt_top).ne
   have hsumm : Summable (fun n ↦ (d.integrable_term hq n).toL1 _) :=
     Summable.of_eNorm htsum_ne_top
   have hae : ∀ᵐ x ∂μ, HasSum (fun n ↦ ((d.integrable_term hq n).toL1 _) x)
@@ -602,16 +581,14 @@ theorem hasSum_toL1 [OpensMeasurableSpace X] (hq : 1 ≤ q)
   exact hsumm.hasSum
 
 /-- If `μ(univ) = ∞`, the integral of a function with an atomic decomposition is `0`. -/
-theorem integral_eq_zero_of_measure_univ_eq_top [OpensMeasurableSpace X]
+theorem integral_eq_zero_of_measure_univ_eq_top
     (hq : 1 ≤ q) (hμ : μ univ = ∞) (d : AtomicDecomp f q μ) : ∫ x, f x ∂μ = 0 := by
   have htsum_ne_top : ∑' n, ∫⁻ x, ‖(d.coeff n : ℝ) • d.atom n x‖ₑ ∂μ ≠ ∞ := by
     have hle : ∑' n, ∫⁻ x, ‖(d.coeff n : ℝ) • d.atom n x‖ₑ ∂μ ≤ ∑' n, (d.coeff n : ℝ≥0∞) :=
       tsum_le_tsum fun n ↦ by
         rw [← eLpNorm_one_eq_lintegral_eNorm (d.integrable_term hq n).aestronglyMeasurable]
         exact d.eLpNorm_term_le hq n
-    refine (hle.trans_lt ?_).ne
-    rw [← ENNReal.coe_tsum d.summable_coeff]
-    exact ENNReal.coe_lt_top
+    exact (hle.trans_lt d.tsum_coeff_lt_top).ne
   rw [integral_congr_ae (d.ae_hasSum.mono fun _ hx ↦ hx.tsum_eq.symm),
     integral_tsum (fun n ↦ (d.integrable_term hq n).aestronglyMeasurable) htsum_ne_top]
   have hterm0 : ∀ n, ∫ x, (d.coeff n : ℝ) • d.atom n x ∂μ = 0 := fun n ↦ by
@@ -713,11 +690,11 @@ theorem eAtomicNorm_le_one_of_isHardyAtom {a : X → E} (ha : IsHardyAtom a q μ
   rw [h1, AtomicDecomp.tsum_coeff_single, ENNReal.coe_one]
 
 /-- Every function satisfies `‖f‖₁ ≤ ‖f‖_{H¹_q}` for `1 ≤ q`. -/
-theorem eLpNorm_one_le_eAtomicNorm [OpensMeasurableSpace X] (hq : 1 ≤ q) (f : X → E) :
+theorem eLpNorm_one_le_eAtomicNorm (hq : 1 ≤ q) (f : X → E) :
     eLpNorm f 1 μ ≤ eAtomicNorm f q μ :=
   le_eAtomicNorm fun d ↦ d.eLpNorm_one_le hq
 
-theorem eAtomicNorm_eq_zero_iff [OpensMeasurableSpace X] (hq : 1 ≤ q) :
+theorem eAtomicNorm_eq_zero_iff (hq : 1 ≤ q) :
     eAtomicNorm f q μ = 0 ↔ f =ᵐ[μ] 0 := by
   constructor
   · intro hf
@@ -729,7 +706,7 @@ theorem eAtomicNorm_eq_zero_iff [OpensMeasurableSpace X] (hq : 1 ≤ q) :
 
 /-- Exponent monotonicity for the atomic norm: `‖f‖_{H¹_{q₂}} ≤ ‖f‖_{H¹_{q₁}}` for
 `q₂ ≤ q₁`. -/
-theorem eAtomicNorm_mono_exponent [OpensMeasurableSpace X] {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
+theorem eAtomicNorm_mono_exponent {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
     (f : X → E) : eAtomicNorm f q₂ μ ≤ eAtomicNorm f q₁ μ :=
   le_eAtomicNorm fun d ↦ eAtomicNorm_le (d.monoExponent hq)
 
@@ -813,7 +790,7 @@ theorem eAtomicNorm_const_le (hμ : μ univ < ∞) (c : E) :
     (ENNReal.ofReal_toReal hC_lt.ne)
 
 /-- When `μ(univ) = ∞`, every function with finite atomic norm has integral `0`. -/
-theorem integral_eq_zero_of_eAtomicNorm_ne_top [OpensMeasurableSpace X]
+theorem integral_eq_zero_of_eAtomicNorm_ne_top
     (hq : 1 ≤ q) (hμ : μ univ = ∞) (hf : eAtomicNorm f q μ ≠ ∞) : ∫ x, f x ∂μ = 0 := by
   obtain ⟨d, _⟩ := exists_atomicDecomp_lt hf.lt_top
   exact d.integral_eq_zero_of_measure_univ_eq_top hq hμ
@@ -867,16 +844,16 @@ theorem MemAtomicHardy.smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module �
     MemAtomicHardy (c • f) q μ :=
   ⟨hf.1.const_smul c, by rw [eAtomicNorm_smul]; exact ENNReal.mul_lt_top eNorm_lt_top hf.2⟩
 
-theorem MemAtomicHardy.memLp_one [OpensMeasurableSpace X] (hq : 1 ≤ q)
+theorem MemAtomicHardy.memLp_one (hq : 1 ≤ q)
     (hf : MemAtomicHardy f q μ) : MemLp f 1 μ :=
   (memLp_iff_eLpNorm_of_pos zero_lt_one).2
     ((eLpNorm_one_le_eAtomicNorm hq f).trans_lt hf.2)
 
-theorem MemAtomicHardy.integrable [OpensMeasurableSpace X] (hq : 1 ≤ q)
+theorem MemAtomicHardy.integrable (hq : 1 ≤ q)
     (hf : MemAtomicHardy f q μ) : Integrable f μ :=
   memLp_one_iff_integrable.1 (hf.memLp_one hq)
 
-theorem MemAtomicHardy.mono_exponent [OpensMeasurableSpace X] {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
+theorem MemAtomicHardy.mono_exponent {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
     (hf : MemAtomicHardy f q₁ μ) : MemAtomicHardy f q₂ μ :=
   ⟨hf.1, (eAtomicNorm_mono_exponent hq f).trans_lt hf.2⟩
 
@@ -885,17 +862,17 @@ theorem MemAtomicHardy.of_isHardyAtom {a : X → E} (ha : IsHardyAtom a q μ) :
   ⟨ha.aestronglyMeasurable, (eAtomicNorm_le_one_of_isHardyAtom ha).trans_lt ENNReal.one_lt_top⟩
 
 /-- A function with an atomic decomposition `d` belongs to `H¹_q(X)`. -/
-theorem MemAtomicHardy.of_atomicDecomp (d : AtomicDecomp f q μ) : MemAtomicHardy f q μ := by
-  refine ⟨aestronglyMeasurable_of_tendsto_ae atTop
-    (f := fun N x ↦ ∑ n ∈ Finset.range N, (d.coeff n : ℝ) • d.atom n x)
-    (fun N ↦ Finset.aestronglyMeasurable_fun_sum _ fun n _ ↦ ?_)
-    (d.ae_hasSum.mono fun x hx ↦ hx.tendsto_sum_nat), (eAtomicNorm_le d).trans_lt ?_⟩
-  · by_cases hn : d.coeff n = 0
-    · simp only [d.atom_eq_zero n hn, Pi.zero_apply, smul_zero]
-      exact aestronglyMeasurable_const
-    · exact (d.isHardyAtom n hn).aestronglyMeasurable.const_smul _
-  · rw [← ENNReal.coe_tsum d.summable_coeff]
-    exact ENNReal.coe_lt_top
+theorem MemAtomicHardy.of_atomicDecomp (d : AtomicDecomp f q μ) : MemAtomicHardy f q μ :=
+  ⟨d.aestronglyMeasurable, (eAtomicNorm_le d).trans_lt d.tsum_coeff_lt_top⟩
+
+/-- Every function with finite atomic `(1, q)`-norm belongs to `H¹_q(X)`. -/
+theorem MemAtomicHardy.of_eAtomicNorm_lt_top (hf : eAtomicNorm f q μ < ∞) :
+    MemAtomicHardy f q μ :=
+  (exists_atomicDecomp_lt hf).elim fun d _ ↦ .of_atomicDecomp d
+
+/-- Membership in `H¹_q(X)` is equivalent to finiteness of the atomic `(1, q)`-norm. -/
+theorem memAtomicHardy_iff_eAtomicNorm_lt_top : MemAtomicHardy f q μ ↔ eAtomicNorm f q μ < ∞ :=
+  ⟨MemAtomicHardy.eAtomicNorm_lt_top, .of_eAtomicNorm_lt_top⟩
 
 /-- Every `f ∈ L^q(μ)` supported a.e. on a finite-measure ball with `∫ f ∂μ = 0` belongs to
 `H¹_q(X)`. -/
@@ -904,15 +881,15 @@ theorem MemAtomicHardy.of_support_ball {x : X} {r : ℝ} (hμ : μ (ball x r) < 
     (hmean : ∫ y, f y ∂μ = 0) : MemAtomicHardy f q μ := by
   by_cases hμ0 : μ (ball x r) = 0
   · exact MemAtomicHardy.zero.congr_ae (ae_eq_zero_of_measure_ball_eq_zero hμ0 hsupp).symm
-  exact ⟨hf.aestronglyMeasurable, (eAtomicNorm_le_of_support_ball hμ hf hsupp hmean).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.rpow_ne_top_of_ne_zero hμ0 hμ.ne).lt_top hf.eLpNorm_lt_top)⟩
+  exact .of_eAtomicNorm_lt_top <| (eAtomicNorm_le_of_support_ball hμ hf hsupp hmean).trans_lt
+    (ENNReal.mul_lt_top (ENNReal.rpow_ne_top_of_ne_zero hμ0 hμ.ne).lt_top hf.eLpNorm_lt_top)
 
 theorem MemAtomicHardy.const (hμ : μ univ < ∞) (c : E) :
     MemAtomicHardy (fun _ ↦ c) q μ :=
-  ⟨aestronglyMeasurable_const,
-    (eAtomicNorm_const_le hμ c).trans_lt (ENNReal.mul_lt_top eNorm_lt_top hμ)⟩
+  .of_eAtomicNorm_lt_top <|
+    (eAtomicNorm_const_le hμ c).trans_lt (ENNReal.mul_lt_top eNorm_lt_top hμ)
 
-theorem MemAtomicHardy.integral_eq_zero_of_measure_univ_eq_top [OpensMeasurableSpace X]
+theorem MemAtomicHardy.integral_eq_zero_of_measure_univ_eq_top
     (hq : 1 ≤ q) (hμ : μ univ = ∞) (hf : MemAtomicHardy f q μ) :
     ∫ x, f x ∂μ = 0 :=
   integral_eq_zero_of_eAtomicNorm_ne_top hq hμ hf.eAtomicNorm_ne_top

@@ -181,7 +181,7 @@ theorem norm_sub_eq (f g : AtomicHardySpace E q μ) :
   rw [norm_def, eAtomicNorm_congr_ae (coeFn_sub f g)]
 
 /-- For `1 ≤ q`, the atomic norm makes `AtomicHardySpace E q μ` a normed additive group. -/
-instance instNormedAddCommGroup [OpensMeasurableSpace X] [hq : Fact (1 ≤ q)] :
+instance instNormedAddCommGroup [hq : Fact (1 ≤ q)] :
     NormedAddCommGroup (AtomicHardySpace E q μ) :=
   AddGroupNorm.toNormedAddCommGroup
     { toFun := (‖·‖ : AtomicHardySpace E q μ → ℝ)
@@ -234,7 +234,7 @@ instance instModule : Module 𝕜 (AtomicHardySpace E q μ) :=
   Function.Injective.module 𝕜 (AtomicHardySpace E q μ).subtype Subtype.val_injective coe_smul
 
 instance instNormedSpace {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
-    [OpensMeasurableSpace X] [hq : Fact (1 ≤ q)] :
+    [hq : Fact (1 ≤ q)] :
     NormedSpace 𝕜 (AtomicHardySpace E q μ) where
   norm_smul_le c f := by
     rw [norm_def, norm_def, eAtomicNorm_congr_ae (coeFn_smul c f), eAtomicNorm_smul,
@@ -245,8 +245,6 @@ end SMul
 /-! ### Embedding into `L¹` and exponent inclusion -/
 
 section Embeddings
-
-variable [OpensMeasurableSpace X]
 
 /-- The underlying `L¹` class of an element of `AtomicHardySpace E q μ`. -/
 def toLp [hq : Fact (1 ≤ q)] (f : AtomicHardySpace E q μ) : Lp E 1 μ :=
@@ -328,7 +326,7 @@ end Embeddings
 
 /-! ### Completeness (Banach space structure) -/
 
-private theorem coeFn_finset_sum_toLp [OpensMeasurableSpace X] [Fact (1 ≤ q)]
+private theorem coeFn_finset_sum_toLp [Fact (1 ≤ q)]
     (u : ℕ → AtomicHardySpace E q μ) (N : ℕ) :
     ⇑(∑ n ∈ Finset.range N, u n) =ᵐ[μ] ⇑(∑ n ∈ Finset.range N, toLp (u n)) := by
   have h1 : ⇑(∑ n ∈ Finset.range N, u n) =ᵐ[μ] fun x ↦ ∑ n ∈ Finset.range N, u n x := by
@@ -343,7 +341,7 @@ private theorem coeFn_finset_sum_toLp [OpensMeasurableSpace X] [Fact (1 ≤ q)]
 
 /-- Reindexing a doubly-indexed sequence of atomic decompositions with finite total weight into a
 single atomic decomposition of the `L¹` sum `∑' n, toLp (u n)`. -/
-private theorem exists_atomicDecomp_tsum [OpensMeasurableSpace X] [hq : Fact (1 ≤ q)]
+private theorem exists_atomicDecomp_tsum [hq : Fact (1 ≤ q)]
     (u : ℕ → AtomicHardySpace E q μ) (d : ∀ n, AtomicDecomp (u n) q μ)
     (htotal : ∑' n, ∑' j, ((d n).coeff j : ℝ≥0∞) < ∞) :
     Summable (fun n ↦ toLp (u n)) ∧
@@ -388,7 +386,7 @@ private theorem exists_atomicDecomp_tsum [OpensMeasurableSpace X] [hq : Fact (1 
   exact hx.congr_fun fun k ↦ (hkx k).symm
 
 /-- The atomic Hardy space `H¹_q(X)` is a Banach space for `1 ≤ q ≤ ∞`. -/
-instance instCompleteSpace [OpensMeasurableSpace X] [hq : Fact (1 ≤ q)] :
+instance instCompleteSpace [hq : Fact (1 ≤ q)] :
     CompleteSpace (AtomicHardySpace E q μ) := by
   refine NormedAddCommGroup.completeSpace_of_summable_imp_tendsto fun u hu ↦ ?_
   have hex : ∀ n, ∃ d : AtomicDecomp (u n) q μ,
@@ -411,7 +409,7 @@ instance instCompleteSpace [OpensMeasurableSpace X] [hq : Fact (1 ≤ q)] :
   obtain ⟨hu_toLp, dv, hdv⟩ := exists_atomicDecomp_tsum u d htotal_lt
   let v : Lp E 1 μ := ∑' n, toLp (u n)
   have hv_mem : MemAtomicHardy (v : X → E) q μ :=
-    memAtomicHardy_iff.2 ⟨Lp.aestronglyMeasurable v, (eAtomicNorm_le dv).trans_lt (hdv ▸ htotal_lt)⟩
+    .of_eAtomicNorm_lt_top <| (eAtomicNorm_le dv).trans_lt (hdv ▸ htotal_lt)
   let w : AtomicHardySpace E q μ := hv_mem.toAtomicHardy v
   refine ⟨w, ?_⟩
   refine tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero (fun _ ↦ dist_nonneg) (fun N ↦ ?_)

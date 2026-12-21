@@ -9,13 +9,14 @@ public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.WeakType
 
 /-!
 # Extension of weak-type `(1, 1)` operators from atoms to `H¹_q(X)`
 
 This file proves the abstract extension step of Coifman and Weiss (1977)
 (`TauCeti.eLpNorm_one_le_mul_eAtomicNorm_of_weakType`): on a pseudometric measure space
-`(X, d, μ)` with `[OpensMeasurableSpace X]` and real Banach spaces `E` and `F`, if a linear
+`(X, d, μ)` and real Banach spaces `E` and `F`, if a linear
 operator `T` on `L¹(μ; E)` is assumed to satisfy a weak-type `(1, 1)` bound and is uniformly
 bounded from `(1, q)`-atoms into `L¹(μ; F)` with constant `C_at`, then
 `‖T f‖₁ ≤ C_at * ‖f‖_{H¹_q}` for every `f` with finite atomic `(1, q)`-norm.
@@ -51,7 +52,7 @@ namespace TauCeti
 
 section WeakTypeExtension
 
-variable {X E F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+variable {X E F : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {μ : Measure X} {q : ℝ≥0∞}
@@ -154,9 +155,8 @@ private theorem eLpNorm_one_le_of_atomicDecomp_of_weakType
   have hv_norm : ∀ n, ‖v n‖ₑ ≤ C_at * (d.coeff n : ℝ≥0∞) := fun n ↦ by
     rw [Lp.eNorm_def, eLpNorm_congr_ae (hTu_int n).coeFn_toL1]; exact hTu_bound n
   have hv_summ : Summable v := Summable.of_eNorm <| by
-    refine (((tsum_le_tsum hv_norm).trans_eq ENNReal.tsum_mul_left).trans_lt
-      (ENNReal.mul_lt_top (lt_top_iff_ne_top.2 hCat) ?_)).ne
-    rw [← ENNReal.coe_tsum d.summable_coeff]; exact ENNReal.coe_lt_top
+    exact (((tsum_le_tsum hv_norm).trans_eq ENNReal.tsum_mul_left).trans_lt
+      (ENNReal.mul_lt_top (lt_top_iff_ne_top.2 hCat) d.tsum_coeff_lt_top)).ne
   have hTs_eq : ∀ N, T (fun x ↦ ∑ n ∈ Finset.range N, u n x) =ᵐ[μ]
       ⇑(∑ n ∈ Finset.range N, v n) := fun N ↦ by
     induction N with
@@ -185,28 +185,6 @@ private theorem eLpNorm_one_le_of_atomicDecomp_of_weakType
   rw [eLpNorm_congr_ae hTf_eq_g, ← Lp.eNorm_def]
   exact ((hv_summ.hasSum.eNorm_le_of_bounded CompleteLattice.summable.hasSum fun _ ↦ le_rfl).trans
     (tsum_le_tsum hv_norm)).trans_eq ENNReal.tsum_mul_left
-
-omit [PseudoMetricSpace X] [OpensMeasurableSpace X] [NormedSpace ℝ E] [CompleteSpace E]
-  [NormedSpace ℝ F] [CompleteSpace F] in
-/-- A weak-type `(1, 1)` bound forces `T f =ᵐ[μ] 0` whenever `f =ᵐ[μ] 0`. -/
-theorem ae_eq_zero_of_weakType
-    {T : (X → E) → (X → F)} {C₁ : ℝ≥0∞}
-    (hweak : ∀ f, Integrable f μ → ∀ t : ℝ≥0∞,
-      t * μ {x | t < ‖T f x‖ₑ} ≤ C₁ * ∫⁻ x, ‖f x‖ₑ ∂μ)
-    {f : X → E} (hfae : f =ᵐ[μ] 0) : T f =ᵐ[μ] 0 := by
-  have hsub : ∀ n : ℕ, μ {x | (n : ℝ≥0∞)⁻¹ < ‖T f x‖ₑ} = 0 := fun n ↦ by
-    have ht_pos : (0 : ℝ≥0∞) < (n : ℝ≥0∞)⁻¹ := ENNReal.inv_pos.2 (ENNReal.natCast_ne_top _)
-    have hw := hweak f ((integrable_zero _ _ _).congr hfae.symm) (n : ℝ≥0∞)⁻¹
-    have hzero : ∫⁻ x, ‖f x‖ₑ ∂μ = 0 := by
-      have h0e : (fun x ↦ ‖f x‖ₑ) =ᵐ[μ] fun _ ↦ 0 :=
-        hfae.mono fun x hx ↦ by dsimp only; rw [hx, Pi.zero_apply, eNorm_zero]
-      rw [lintegral_congr_ae h0e, lintegral_zero]
-    rw [hzero, mul_zero] at hw
-    exact (mul_eq_zero.1 (le_antisymm hw bot_le)).resolve_left ht_pos.ne'
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_iUnion_null hsub)] with x hx
-  by_contra hne
-  obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt (eNorm_ne_zero.2 hne)
-  exact hx (mem_iUnion.2 ⟨n, hn⟩)
 
 /-- **Extension from atoms via weak type `(1, 1)`**.
 
