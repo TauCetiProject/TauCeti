@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.InnerProductSpace.Complexification
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Complexification
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.W1p.Zero
@@ -92,91 +94,44 @@ omit [FiniteDimensional ℝ E] in
 theorem ext {u v : ComplexW12 μ Ω} (hre : u.re = v.re) (him : u.im = v.im) : u = v :=
   WithLp.ofLp_injective 2 (Complexification.ext hre him)
 
-/-- Underlying real-linear assembly `(f, g) ↦ ofReal f + i • ofReal g` in `L²(Ω; ℂ)`. -/
-private def assembleLpComplex (f g : Lp ℝ 2 (μ.restrict Ω)) : Lp ℂ 2 (μ.restrict Ω) :=
-  Complex.ofRealCLM.compLpL 2 (μ.restrict Ω) f +
-    Complex.I • Complex.ofRealCLM.compLpL 2 (μ.restrict Ω) g
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
-private theorem assembleLpComplex_apply_ae (f g : Lp ℝ 2 (μ.restrict Ω)) :
-    ∀ᵐ x ∂μ.restrict Ω,
-      assembleLpComplex f g x = (f x : ℂ) + Complex.I * (g x : ℂ) := by
-  filter_upwards [Lp.coeFn_add (Complex.ofRealCLM.compLpL 2 (μ.restrict Ω) f)
-      (Complex.I • Complex.ofRealCLM.compLpL 2 (μ.restrict Ω) g),
-    Lp.coeFn_smul Complex.I (Complex.ofRealCLM.compLpL 2 (μ.restrict Ω) g),
-    Complex.ofRealCLM.coeFn_compLpL (μ := μ.restrict Ω) (p := 2) f,
-    Complex.ofRealCLM.coeFn_compLpL (μ := μ.restrict Ω) (p := 2) g] with x hadd hsmul hf hg
-  simp only [assembleLpComplex, hadd, Pi.add_apply, hsmul, Pi.smul_apply, smul_eq_mul, hf, hg,
-    Complex.ofRealCLM_apply]
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
-private theorem norm_sq_assembleLpComplex (f g : Lp ℝ 2 (μ.restrict Ω)) :
-    ‖assembleLpComplex f g‖ ^ 2 = ‖f‖ ^ 2 + ‖g‖ ^ 2 := by
-  rw [← Lp.integral_norm_sq_eq_norm_sq (assembleLpComplex f g),
-    ← Lp.integral_norm_sq_eq_norm_sq f, ← Lp.integral_norm_sq_eq_norm_sq g,
-    ← integral_add (Lp.memLp f).norm.integrable_sq (Lp.memLp g).norm.integrable_sq]
-  refine integral_congr_ae ?_
-  filter_upwards [assembleLpComplex_apply_ae f g] with x hx
-  rw [hx, ← Complex.normSq_eq_norm_sq]
-  simp [Complex.normSq_apply, Real.norm_eq_abs, sq_abs]
-  ring
-
 /-- The `L²(Ω; ℂ)` value component of a complex Sobolev function, as a continuous `ℂ`-linear map. -/
 def value : ComplexW12 μ Ω →L[ℂ] Lp ℂ 2 (μ.restrict Ω) :=
-  LinearMap.mkContinuous
-    { toFun u := assembleLpComplex (W1p.value u.re) (W1p.value u.im)
-      map_add' u v := by
-        have hre : (u + v).re = u.re + v.re := rfl
-        have him : (u + v).im = u.im + v.im := rfl
-        rw [hre, him, map_add, map_add]
-        simp only [assembleLpComplex, map_add, smul_add]
-        abel
-      map_smul' c u := by
-        apply Lp.ext
-        have hre : (c • u).re = c.re • u.re - c.im • u.im := rfl
-        have him : (c • u).im = c.im • u.re + c.re • u.im := rfl
-        rw [RingHom.id_apply, hre, him, map_sub, map_add, map_smul, map_smul, map_smul, map_smul]
-        filter_upwards [assembleLpComplex_apply_ae
-            (c.re • W1p.value u.re - c.im • W1p.value u.im)
-            (c.im • W1p.value u.re + c.re • W1p.value u.im),
-          Lp.coeFn_smul c (assembleLpComplex (W1p.value u.re) (W1p.value u.im)),
-          assembleLpComplex_apply_ae (W1p.value u.re) (W1p.value u.im),
-          Lp.coeFn_sub (c.re • W1p.value u.re) (c.im • W1p.value u.im),
-          Lp.coeFn_add (c.im • W1p.value u.re) (c.re • W1p.value u.im),
-          Lp.coeFn_smul c.re (W1p.value u.re), Lp.coeFn_smul c.im (W1p.value u.im),
-          Lp.coeFn_smul c.im (W1p.value u.re), Lp.coeFn_smul c.re (W1p.value u.im)]
-          with x h1 h2 h3 hsub hadd hs1 hs2 hs3 hs4
-        rw [h1, h2, Pi.smul_apply, h3, smul_eq_mul,
-          hsub, hadd, Pi.sub_apply, Pi.add_apply, hs1, hs2, hs3, hs4]
-        simp only [Pi.smul_apply, smul_eq_mul]
-        apply Complex.ext
-        · simp
-        · simp; ring }
-    1 (fun u => by
-      -- Unfold the LinearMap.mkContinuous norm bound for the underlying function
-      change ‖assembleLpComplex (W1p.value u.re) (W1p.value u.im)‖ ≤ 1 * ‖u‖
-      rw [one_mul]
-      have hsq : ‖assembleLpComplex (W1p.value u.re) (W1p.value u.im)‖ ^ 2 ≤ ‖u‖ ^ 2 := by
-        rw [norm_sq_assembleLpComplex, WithLp.complexification_norm_sq_eq,
-          W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.ofLp.re,
-          W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.ofLp.im]
-        have h1 : 0 ≤ ‖W1p.gradient u.ofLp.re‖ ^ 2 := sq_nonneg _
-        have h2 : 0 ≤ ‖W1p.gradient u.ofLp.im‖ ^ 2 := sq_nonneg _
-        linarith
-      nlinarith [norm_nonneg (assembleLpComplex (W1p.value u.re) (W1p.value u.im)),
-        norm_nonneg u])
+  (Lp.complexificationEquiv 2 (μ.restrict Ω)).toContinuousLinearMap.comp
+    (W1p.value (mu := μ) (Omega := Ω) (p := 2)).complexifyL2
+
+omit [FiniteDimensional ℝ E] in
+/-- Definitional formula for `ComplexW12.value`. -/
+theorem value_def :
+    value (μ := μ) (Ω := Ω) =
+      (Lp.complexificationEquiv 2 (μ.restrict Ω)).toContinuousLinearMap.comp
+        (W1p.value (mu := μ) (Omega := Ω) (p := 2)).complexifyL2 :=
+  (rfl)
 
 omit [FiniteDimensional ℝ E] in
 /-- Pointwise a.e. formula for `ComplexW12.value`. -/
 theorem value_apply_ae (u : ComplexW12 μ Ω) :
-    ∀ᵐ x ∂μ.restrict Ω, value u x = (W1p.value u.re x : ℂ) + Complex.I * (W1p.value u.im x : ℂ) :=
-  assembleLpComplex_apply_ae (W1p.value u.re) (W1p.value u.im)
+    ∀ᵐ x ∂μ.restrict Ω,
+      value u x = (W1p.value u.re x : ℂ) + Complex.I * (W1p.value u.im x : ℂ) := by
+  filter_upwards [Lp.coeFn_complexificationEquiv
+    ((W1p.value (mu := μ) (Omega := Ω) (p := 2)).complexifyL2 u)] with x hx
+  simpa only [value, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply,
+    re, im] using hx
 
 omit [FiniteDimensional ℝ E] in
 /-- Squared `L²` norm of `ComplexW12.value u`. -/
 theorem norm_value_sq (u : ComplexW12 μ Ω) :
-    ‖value u‖ ^ 2 = ‖W1p.value u.re‖ ^ 2 + ‖W1p.value u.im‖ ^ 2 :=
-  norm_sq_assembleLpComplex (W1p.value u.re) (W1p.value u.im)
+    ‖value u‖ ^ 2 = ‖W1p.value u.re‖ ^ 2 + ‖W1p.value u.im‖ ^ 2 := by
+  rw [← Lp.integral_norm_sq_eq_norm_sq (value u),
+    ← Lp.integral_norm_sq_eq_norm_sq (W1p.value u.re),
+    ← Lp.integral_norm_sq_eq_norm_sq (W1p.value u.im),
+    ← integral_add (Lp.memLp (W1p.value u.re)).norm.integrable_sq
+      (Lp.memLp (W1p.value u.im)).norm.integrable_sq]
+  refine integral_congr_ae ?_
+  filter_upwards [value_apply_ae u] with x hx
+  rw [hx, ← Complex.normSq_eq_norm_sq]
+  simp [Complex.normSq_apply, Real.norm_eq_abs, sq_abs]
+  ring
 
 /-- `ComplexW12.value` is injective: a complex Sobolev function is determined by its `L²` value. -/
 theorem value_injective : Function.Injective (value (μ := μ) (Ω := Ω)) := by
@@ -197,41 +152,23 @@ theorem value_injective : Function.Injective (value (μ := μ) (Ω := Ω)) := by
 
 /-- `ComplexW12.value` has dense range in `L²(Ω; ℂ)`. -/
 theorem denseRange_value : DenseRange (value (μ := μ) (Ω := Ω)) := by
-  rw [Metric.denseRange_iff]
-  intro f ε hε
-  set fre : Lp ℝ 2 (μ.restrict Ω) := Complex.reCLM.compLpL 2 (μ.restrict Ω) f
-  set fim : Lp ℝ 2 (μ.restrict Ω) := Complex.imCLM.compLpL 2 (μ.restrict Ω) f
-  have hdense := Metric.denseRange_iff.mp (W1p0.denseRange_valueL_two (mu := μ) (Omega := Ω))
-  obtain ⟨u₁, hu₁⟩ := hdense fre (ε / 2) (half_pos hε)
-  obtain ⟨u₂, hu₂⟩ := hdense fim (ε / 2) (half_pos hε)
-  refine ⟨mk u₁.val u₂.val, ?_⟩
-  have hf_eq : f = assembleLpComplex fre fim := by
-    apply Lp.ext
-    filter_upwards [assembleLpComplex_apply_ae fre fim,
-      Complex.reCLM.coeFn_compLpL (μ := μ.restrict Ω) (p := 2) f,
-      Complex.imCLM.coeFn_compLpL (μ := μ.restrict Ω) (p := 2) f] with x hx hrx hix
-    rw [hx, hrx, hix, Complex.reCLM_apply, Complex.imCLM_apply]
-    simpa [mul_comm] using (Complex.re_add_im (f x)).symm
-  have hval_mk : value (mk u₁.val u₂.val) =
-      assembleLpComplex (W1p.value u₁.val) (W1p.value u₂.val) := rfl
-  have hsub : assembleLpComplex fre fim - value (mk u₁.val u₂.val) =
-      assembleLpComplex (fre - W1p.value u₁.val) (fim - W1p.value u₂.val) := by
-    rw [hval_mk]
-    simp only [assembleLpComplex, map_sub, smul_sub]
-    abel
-  rw [dist_eq_norm, hf_eq, hsub]
-  have h1 : ‖fre - W1p.value u₁.val‖ < ε / 2 := by
-    simpa [dist_eq_norm] using hu₁
-  have h2 : ‖fim - W1p.value u₂.val‖ < ε / 2 := by
-    simpa [dist_eq_norm] using hu₂
-  have hsq : ‖assembleLpComplex (fre - W1p.value u₁.val) (fim - W1p.value u₂.val)‖ ^ 2 < ε ^ 2 := by
-    rw [norm_sq_assembleLpComplex]
-    have h1sq : ‖fre - W1p.value u₁.val‖ ^ 2 < (ε / 2) ^ 2 :=
-      sq_lt_sq' (by linarith [norm_nonneg (fre - W1p.value u₁.val)]) h1
-    have h2sq : ‖fim - W1p.value u₂.val‖ ^ 2 < (ε / 2) ^ 2 :=
-      sq_lt_sq' (by linarith [norm_nonneg (fim - W1p.value u₂.val)]) h2
-    nlinarith
-  nlinarith [norm_nonneg (assembleLpComplex (fre - W1p.value u₁.val) (fim - W1p.value u₂.val))]
+  refine (Lp.complexificationEquiv 2 (μ.restrict Ω)).surjective.denseRange.comp ?_
+    (Lp.complexificationEquiv 2 (μ.restrict Ω)).continuous
+  have hreal : DenseRange (W1p.value (mu := μ) (Omega := Ω) (p := 2)) :=
+    (W1p0.denseRange_valueL_two (mu := μ) (Omega := Ω)).mono <| by
+      rintro _ ⟨u, rfl⟩
+      exact ⟨u.val, (W1p0.valueL_apply u).symm⟩
+  have hsub : Dense ((LinearMap.range (W1p.value (mu := μ) (Omega := Ω) (p := 2) :
+      W1p μ Ω 2 →ₗ[ℝ] Lp ℝ 2 (μ.restrict Ω))).complexifyL2 :
+      Set (WithLp 2 (Complexification (Lp ℝ 2 (μ.restrict Ω))))) := by
+    rw [Submodule.dense_complexifyL2_iff]
+    exact hreal
+  refine hsub.mono ?_
+  intro z hz
+  rcases (Submodule.mem_complexifyL2 _ z).mp hz with ⟨⟨u₁, hu₁⟩, ⟨u₂, hu₂⟩⟩
+  refine ⟨mk u₁ u₂, WithLp.ofLp_injective 2 (Complexification.ext ?_ ?_)⟩
+  · simpa [ContinuousLinearMap.ofLp_complexifyL2_apply] using hu₁
+  · simpa [ContinuousLinearMap.ofLp_complexifyL2_apply] using hu₂
 
 /-- Multiplication of a complex Sobolev function by a bounded smooth real function with bounded
 gradient, obtained by Hilbert complexification of `W1p.contDiffSMulL`. -/
@@ -277,44 +214,24 @@ section Euclidean
 variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
   {Ω : Opens (EuclideanSpace ℝ ι)}
 
-/-- Real-linear isometric embedding `ℝ^ι → ℂ^ι` acting coordinatewise by `Complex.ofReal`. -/
-def ofRealEuclideanCLM (ι : Type*) [Fintype ι] :
-    EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℂ ι :=
-  LinearMap.mkContinuous
-    { toFun v := WithLp.toLp 2 (fun i => (v i : ℂ))
-      map_add' _ _ := by ext i; simp
-      map_smul' _ _ := by ext i; simp }
-    1 (fun v => by
-      -- Unfold the LinearMap application to apply the Euclidean norm-squared identity.
-      change ‖WithLp.toLp 2 (fun i : ι => (v i : ℂ))‖ ≤ 1 * ‖v‖
-      rw [one_mul]
-      have hsq : ‖WithLp.toLp 2 (fun i : ι => (v i : ℂ))‖ ^ 2 = ‖v‖ ^ 2 := by
-        simp [EuclideanSpace.norm_sq_eq]
-      nlinarith [norm_nonneg (WithLp.toLp 2 (fun i : ι => (v i : ℂ))), norm_nonneg v])
-
-/-- Coordinatewise evaluation of `ofRealEuclideanCLM`. -/
-@[simp]
-theorem ofRealEuclideanCLM_apply (v : EuclideanSpace ℝ ι) (i : ι) :
-    ofRealEuclideanCLM ι v i = (v i : ℂ) := (rfl)
-
 namespace ComplexW12
 
 /-- Underlying assembly of a complex vector field in `L²(Ω; ℂ^ι)` from real and imaginary parts. -/
 private def assembleLpGrad (f g : Lp (EuclideanSpace ℝ ι) 2 (μ.restrict Ω)) :
     Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω) :=
-  (ofRealEuclideanCLM ι).compLpL 2 (μ.restrict Ω) f +
-    Complex.I • (ofRealEuclideanCLM ι).compLpL 2 (μ.restrict Ω) g
+  EuclideanSpace.ofRealCLM.compLpL 2 (μ.restrict Ω) f +
+    Complex.I • EuclideanSpace.ofRealCLM.compLpL 2 (μ.restrict Ω) g
 
 omit [μ.IsAddHaarMeasure] in
 private theorem assembleLpGrad_apply_ae (f g : Lp (EuclideanSpace ℝ ι) 2 (μ.restrict Ω)) :
     ∀ᵐ x ∂μ.restrict Ω,
       assembleLpGrad f g x =
-        ofRealEuclideanCLM ι (f x) + Complex.I • ofRealEuclideanCLM ι (g x) := by
-  filter_upwards [Lp.coeFn_add ((ofRealEuclideanCLM ι).compLpL 2 (μ.restrict Ω) f)
-      (Complex.I • (ofRealEuclideanCLM ι).compLpL 2 (μ.restrict Ω) g),
-    Lp.coeFn_smul Complex.I ((ofRealEuclideanCLM ι).compLpL 2 (μ.restrict Ω) g),
-    (ofRealEuclideanCLM ι).coeFn_compLpL (μ := μ.restrict Ω) (p := 2) f,
-    (ofRealEuclideanCLM ι).coeFn_compLpL (μ := μ.restrict Ω) (p := 2) g] with x hadd hsmul hf hg
+        EuclideanSpace.ofRealCLM (f x) + Complex.I • EuclideanSpace.ofRealCLM (g x) := by
+  filter_upwards [Lp.coeFn_add (EuclideanSpace.ofRealCLM.compLpL 2 (μ.restrict Ω) f)
+      (Complex.I • EuclideanSpace.ofRealCLM.compLpL 2 (μ.restrict Ω) g),
+    Lp.coeFn_smul Complex.I (EuclideanSpace.ofRealCLM.compLpL 2 (μ.restrict Ω) g),
+    EuclideanSpace.ofRealCLM.coeFn_compLpL (μ := μ.restrict Ω) (p := 2) f,
+    EuclideanSpace.ofRealCLM.coeFn_compLpL (μ := μ.restrict Ω) (p := 2) g] with x hadd hsmul hf hg
   simp only [assembleLpGrad, hadd, Pi.add_apply, hsmul, Pi.smul_apply, hf, hg]
 
 omit [μ.IsAddHaarMeasure] in
@@ -325,13 +242,7 @@ private theorem norm_sq_assembleLpGrad (f g : Lp (EuclideanSpace ℝ ι) 2 (μ.r
     ← integral_add (Lp.memLp f).norm.integrable_sq (Lp.memLp g).norm.integrable_sq]
   refine integral_congr_ae ?_
   filter_upwards [assembleLpGrad_apply_ae f g] with x hx
-  rw [hx, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  simp only [PiLp.add_apply, PiLp.smul_apply, ofRealEuclideanCLM_apply, smul_eq_mul,
-    ← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Real.norm_eq_abs, sq_abs]
-  simp
-  ring
+  rw [hx, EuclideanSpace.norm_ofRealCLM_add_I_smul_sq]
 
 /-- The `L²(Ω; ℂ^ι)` weak gradient of a complex Sobolev function on `EuclideanSpace ℝ ι`. -/
 def gradient : ComplexW12 μ Ω →L[ℂ] Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω) :=
@@ -361,7 +272,7 @@ def gradient : ComplexW12 μ Ω →L[ℂ] Lp (EuclideanSpace ℂ ι) 2 (μ.restr
         rw [h1, h2, Pi.smul_apply, h3,
           hsub, hadd, Pi.sub_apply, Pi.add_apply, hs1, hs2, hs3, hs4]
         ext i
-        simp only [PiLp.add_apply, PiLp.smul_apply, PiLp.sub_apply, ofRealEuclideanCLM_apply,
+        simp only [PiLp.add_apply, PiLp.smul_apply, PiLp.sub_apply, EuclideanSpace.ofRealCLM_apply,
           Pi.smul_apply, smul_eq_mul]
         apply Complex.ext
         · simp
@@ -384,8 +295,8 @@ def gradient : ComplexW12 μ Ω →L[ℂ] Lp (EuclideanSpace ℂ ι) 2 (μ.restr
 theorem gradient_apply_ae (u : ComplexW12 μ Ω) :
     ∀ᵐ x ∂μ.restrict Ω,
       gradient u x =
-        ofRealEuclideanCLM ι (W1p.gradient u.re x) +
-          Complex.I • ofRealEuclideanCLM ι (W1p.gradient u.im x) :=
+        EuclideanSpace.ofRealCLM (W1p.gradient u.re x) +
+          Complex.I • EuclideanSpace.ofRealCLM (W1p.gradient u.im x) :=
   assembleLpGrad_apply_ae (W1p.gradient u.re) (W1p.gradient u.im)
 
 /-- Squared `L²` norm of `ComplexW12.gradient u`. -/
@@ -423,7 +334,7 @@ theorem gradient_contDiffSMulL_ae (ψ : EuclideanSpace ℝ ι → ℝ) (hψ : Co
     (u : ComplexW12 μ Ω) :
     ∀ᵐ x ∂μ.restrict Ω,
       gradient (contDiffSMulL ψ hψ hM hψb hgradψb u) x =
-        (ψ x : ℂ) • gradient u x + value u x • ofRealEuclideanCLM ι (_root_.gradient ψ x) := by
+        (ψ x : ℂ) • gradient u x + value u x • EuclideanSpace.ofRealCLM (_root_.gradient ψ x) := by
   filter_upwards [gradient_apply_ae (contDiffSMulL ψ hψ hM hψb hgradψb u),
     gradient_apply_ae u, value_apply_ae u,
     W1p.gradient_contDiffSMul_ae (mu := μ) (Omega := Ω) (p := 2) hψ hM hψb hgradψb u.re,
@@ -438,7 +349,7 @@ theorem gradient_contDiffSMulL_ae (ψ : EuclideanSpace ℝ ι → ℝ) (hψ : Co
     simp [im, contDiffSMulL, ContinuousLinearMap.ofLp_complexifyL2_apply, W1p.contDiffSMulL_apply]
   rw [hre', him', hre, him]
   ext i
-  simp only [PiLp.add_apply, PiLp.smul_apply, ofRealEuclideanCLM_apply, smul_eq_mul]
+  simp only [PiLp.add_apply, PiLp.smul_apply, EuclideanSpace.ofRealCLM_apply, smul_eq_mul]
   push_cast
   ring
 

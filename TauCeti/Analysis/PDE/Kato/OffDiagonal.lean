@@ -79,65 +79,18 @@ theorem daviesGaffneyRate_pos {lam Lam : ℝ} (hlam : 0 < lam) (hLam : 0 < Lam) 
 
 section SmoothCutoff
 
-/-- The truncated distance function `x ↦ min(infDist x F, d)` is `1`-Lipschitz. -/
-private theorem lipschitzWith_min_infDist (F : Set (EuclideanSpace ℝ ι)) (d : ℝ) :
-    LipschitzWith 1 (fun x : EuclideanSpace ℝ ι => min (Metric.infDist x F) d) := by
-  refine LipschitzWith.of_dist_le_mul fun x y => ?_
-  simp only [NNReal.coe_one, one_mul, Real.dist_eq]
-  have h1 : |Metric.infDist x F - Metric.infDist y F| ≤ dist x y := by
-    simpa [Real.dist_eq] using (Metric.lipschitz_infDist_pt F).dist_le_mul x y
-  have h2 : |min (Metric.infDist x F) d - min (Metric.infDist y F) d| ≤
-      |Metric.infDist x F - Metric.infDist y F| := by
-    rcases le_total (Metric.infDist x F) d with hx | hx <;>
-      rcases le_total (Metric.infDist y F) d with hy | hy <;>
-      simp only [min_eq_left, min_eq_right, hx, hy, sub_self, abs_zero, abs_nonneg, le_rfl]
-    all_goals rw [abs_le]; constructor <;>
-      linarith [le_abs_self (Metric.infDist x F - Metric.infDist y F),
-        neg_le_abs (Metric.infDist x F - Metric.infDist y F)]
-  exact h2.trans h1
-
 /-- Pointwise deviation of a bump mollification of a `1`-Lipschitz function is at most `rOut`. -/
 private theorem abs_normed_convolution_sub_le {φ₀ : EuclideanSpace ℝ ι → ℝ}
     (hlip : LipschitzWith 1 φ₀) (ρ : ContDiffBump (0 : EuclideanSpace ℝ ι))
     (x : EuclideanSpace ℝ ι) :
     |(ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] φ₀) x - φ₀ x| ≤ ρ.rOut := by
-  have hcont : Continuous (fun t => ρ.normed volume t * (φ₀ (x - t) - φ₀ x)) :=
-    ρ.continuous_normed.mul ((hlip.continuous.comp (continuous_const.sub continuous_id)).sub
-      continuous_const)
-  have hint : Integrable (fun t => ρ.normed volume t * (φ₀ (x - t) - φ₀ x)) volume :=
-    hcont.integrable_of_hasCompactSupport ρ.hasCompactSupport_normed.mul_right
-  have heq : (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] φ₀) x - φ₀ x =
-      ∫ t, ρ.normed volume t * (φ₀ (x - t) - φ₀ x) := by
-    have hmul : Integrable (fun t => ρ.normed volume t * φ₀ (x - t)) volume :=
-      (ρ.continuous_normed.mul (hlip.continuous.comp
-        (continuous_const.sub continuous_id))).integrable_of_hasCompactSupport
-        ρ.hasCompactSupport_normed.mul_right
-    simp only [convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
-    have hφx : φ₀ x = ∫ t, ρ.normed volume t * φ₀ x := by
-      rw [integral_mul_const, ρ.integral_normed, one_mul]
-    nth_rw 1 [hφx]
-    rw [← integral_sub hmul (ρ.integrable_normed.mul_const (φ₀ x))]
-    refine integral_congr_ae (Eventually.of_forall fun t => ?_)
-    ring
-  rw [heq]
-  calc |∫ t, ρ.normed volume t * (φ₀ (x - t) - φ₀ x)|
-      ≤ ∫ t, |ρ.normed volume t * (φ₀ (x - t) - φ₀ x)| := abs_integral_le_integral_abs
-    _ ≤ ∫ t, ρ.normed volume t * ρ.rOut := by
-        refine integral_mono hint.abs (ρ.integrable_normed.mul_const ρ.rOut) fun t => ?_
-        rw [abs_mul, abs_of_nonneg (ρ.nonneg_normed t)]
-        by_cases ht : ρ.normed volume t = 0
-        · simp [ht]
-        · have hmem : t ∈ ball (0 : EuclideanSpace ℝ ι) ρ.rOut :=
-            ρ.support_normed_eq.subset (Function.mem_support.mpr ht)
-          have hnorm_t : ‖t‖ < ρ.rOut := by simpa [mem_ball_zero_iff] using hmem
-          have hdiff : |φ₀ (x - t) - φ₀ x| ≤ ‖t‖ := by
-            have h := hlip.dist_le_mul (x - t) x
-            have hd : dist (x - t) x = ‖t‖ := by
-              rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
-            simpa [Real.dist_eq, hd] using h
-          exact mul_le_mul_of_nonneg_left (hdiff.trans hnorm_t.le) (ρ.nonneg_normed t)
-    _ = (∫ t, ρ.normed volume t) * ρ.rOut := integral_mul_const _ _
-    _ = ρ.rOut := by rw [ρ.integral_normed, one_mul]
+  rw [← Real.dist_eq]
+  refine MeasureTheory.dist_convolution_le ρ.rOut_pos.le ρ.support_normed_eq.subset
+    ρ.nonneg_normed ρ.integral_normed hlip.continuous.aestronglyMeasurable fun y hy => ?_
+  calc dist (φ₀ y) (φ₀ x)
+      ≤ 1 * dist y x := by simpa using hlip.dist_le_mul y x
+    _ = dist y x := one_mul _
+    _ ≤ ρ.rOut := (mem_ball.mp hy).le
 
 /-- Smooth `1`-Lipschitz approximation of `min(dist(·, F), d)`: for any `E, F ⊆ ℝ^ι` with
 `F` nonempty, `∀ x ∈ E, ∀ y ∈ F, d ≤ dist x y`, and `ε > 0`, there is a smooth function `φ`
@@ -152,7 +105,7 @@ private theorem exists_smooth_dist_cutoff {E F : Set (EuclideanSpace ℝ ι)} (h
       (∀ x ∈ F, φ x ≤ ε) ∧
       (∀ x ∈ E, d - ε ≤ φ x) := by
   let φ₀ : EuclideanSpace ℝ ι → ℝ := fun x => min (Metric.infDist x F) d
-  have hlip : LipschitzWith 1 φ₀ := lipschitzWith_min_infDist F d
+  have hlip : LipschitzWith 1 φ₀ := (Metric.lipschitz_infDist_pt F).min_const d
   let ρ : ContDiffBump (0 : EuclideanSpace ℝ ι) :=
     ⟨ε / 2, ε, half_pos hε, half_lt_self hε⟩
   let φ : EuclideanSpace ℝ ι → ℝ := ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] φ₀
@@ -268,19 +221,14 @@ private theorem re_scaledForm_eq_integral (hA : IsUniformlyEllipticComplex A lam
   rfl
 
 omit [DecidableEq ι] in
-/-- Norm bound on the weight-gradient perturbation `ux • ofRealEuclideanCLM ((2 α ψ) • g)`
+/-- Norm bound on the weight-gradient perturbation `ux • EuclideanSpace.ofRealCLM ((2 α ψ) • g)`
 when `‖g‖ ≤ 1`. -/
-private theorem norm_smul_ofRealEuclideanCLM_le {α ψ : ℝ} (hα : 0 ≤ α) (hψ : 0 < ψ)
+private theorem norm_smul_ofRealCLM_le {α ψ : ℝ} (hα : 0 ≤ α) (hψ : 0 < ψ)
     {g : EuclideanSpace ℝ ι} (hg : ‖g‖ ≤ 1) (ux : ℂ) :
-    ‖ux • ofRealEuclideanCLM ι ((2 * α * ψ) • g)‖ ≤ 2 * α * ψ * ‖ux‖ := by
-  have hofR : ‖ofRealEuclideanCLM ι g‖ ≤ 1 := by
-    have hsq : ‖ofRealEuclideanCLM ι g‖ ^ 2 = ‖g‖ ^ 2 := by
-      simp [EuclideanSpace.norm_sq_eq, ofRealEuclideanCLM_apply]
-    have heq : ‖ofRealEuclideanCLM ι g‖ = ‖g‖ := by
-      nlinarith [norm_nonneg (ofRealEuclideanCLM ι g), norm_nonneg g]
-    rw [heq]; exact hg
-  rw [norm_smul, map_smul, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-  calc ‖ux‖ * (2 * α * ψ * ‖ofRealEuclideanCLM ι g‖)
+    ‖ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)‖ ≤ 2 * α * ψ * ‖ux‖ := by
+  rw [norm_smul, map_smul, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity),
+    EuclideanSpace.norm_ofRealCLM]
+  calc ‖ux‖ * (2 * α * ψ * ‖g‖)
       ≤ ‖ux‖ * (2 * α * ψ * 1) := by gcongr
     _ = 2 * α * ψ * ‖ux‖ := by ring
 
@@ -292,18 +240,18 @@ private theorem pointwise_weighted_kato_bound {M : Matrix ι ι ℂ} {lam Lam α
     {g : EuclideanSpace ℝ ι} (hg : ‖g‖ ≤ 1) (gu : EuclideanSpace ℂ ι) (ux : ℂ) :
     lam * ψ * ‖gu‖ ^ 2 - 2 * α * Lam * ψ * ‖gu‖ * ‖ux‖ ≤
       (⟪Matrix.toEuclideanLin M gu,
-        (ψ : ℂ) • gu + ux • ofRealEuclideanCLM ι ((2 * α * ψ) • g)⟫_ℂ).re := by
+        (ψ : ℂ) • gu + ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)⟫_ℂ).re := by
   rw [inner_add_right, inner_smul_right, Complex.add_re, Complex.re_ofReal_mul]
   have hterm1 : lam * ψ * ‖gu‖ ^ 2 ≤ ψ * (⟪Matrix.toEuclideanLin M gu, gu⟫_ℂ).re := by
     have := mul_le_mul_of_nonneg_left (hacc gu) hψ.le
     linarith
-  have hnorm_vec := norm_smul_ofRealEuclideanCLM_le hα hψ hg ux
+  have hnorm_vec := norm_smul_ofRealCLM_le hα hψ hg ux
   have hterm2 : -(2 * α * Lam * ψ * ‖gu‖ * ‖ux‖) ≤
-      (⟪Matrix.toEuclideanLin M gu, ux • ofRealEuclideanCLM ι ((2 * α * ψ) • g)⟫_ℂ).re := by
-    have hb := hbdd gu (ux • ofRealEuclideanCLM ι ((2 * α * ψ) • g))
+      (⟪Matrix.toEuclideanLin M gu, ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)⟫_ℂ).re := by
+    have hb := hbdd gu (ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g))
     have hle : ‖⟪Matrix.toEuclideanLin M gu,
-        ux • ofRealEuclideanCLM ι ((2 * α * ψ) • g)⟫_ℂ‖ ≤ 2 * α * Lam * ψ * ‖gu‖ * ‖ux‖ := by
-      calc _ ≤ Lam * ‖gu‖ * ‖ux • ofRealEuclideanCLM ι ((2 * α * ψ) • g)‖ := hb
+        ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)⟫_ℂ‖ ≤ 2 * α * Lam * ψ * ‖gu‖ * ‖ux‖ := by
+      calc _ ≤ Lam * ‖gu‖ * ‖ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)‖ := hb
         _ ≤ Lam * ‖gu‖ * (2 * α * ψ * ‖ux‖) := by gcongr
         _ = 2 * α * Lam * ψ * ‖gu‖ * ‖ux‖ := by ring
     linarith [(abs_le.mp (le_trans (Complex.abs_re_le_norm _) hle)).1]
@@ -454,23 +402,23 @@ private theorem pointwise_div_forcing_bound {lam Lam t ψ : ℝ} (hlam : 0 < lam
     (hlamLam : lam ≤ Lam) (ht : 0 < t) (hψ : 0 < ψ) {g : EuclideanSpace ℝ ι} (hg : ‖g‖ ≤ 1)
     (Gx gu : EuclideanSpace ℂ ι) (ux : ℂ) :
     let α := daviesGaffneyRate lam Lam / t;
-    -t * (⟪Gx, (ψ : ℂ) • gu + ux • ofRealEuclideanCLM ι ((2 * α * ψ) • g)⟫_ℂ).re ≤
+    -t * (⟪Gx, (ψ : ℂ) • gu + ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)⟫_ℂ).re ≤
       (lam / 4) * t ^ 2 * (ψ * ‖gu‖ ^ 2) + (1 / 4) * (ψ * ‖ux‖ ^ 2) +
         (2 / lam) * (ψ * ‖Gx‖ ^ 2) := by
   intro α
   have hLam : 0 < Lam := lt_of_lt_of_le hlam hlamLam
   have hα : 0 ≤ α := (div_pos (daviesGaffneyRate_pos hlam hLam) ht).le
-  have hnorm_vec := norm_smul_ofRealEuclideanCLM_le hα hψ hg ux
+  have hnorm_vec := norm_smul_ofRealCLM_le hα hψ hg ux
   -- Split the forcing inner product into the `ψ gu` and `2 α ψ ux ∇φ` parts.
   rw [inner_add_right, inner_smul_right, Complex.add_re, Complex.re_ofReal_mul]
   have hG1 : -t * (ψ * (⟪Gx, gu⟫_ℂ).re) ≤ t * ψ * ‖Gx‖ * ‖gu‖ := by
     have hle := (Complex.abs_re_le_norm ⟪Gx, gu⟫_ℂ).trans (norm_inner_le_norm Gx gu)
     nlinarith [(abs_le.mp hle).1, mul_nonneg ht.le hψ.le]
-  have hG2 : -t * (⟪Gx, ux • ofRealEuclideanCLM ι ((2 * α * ψ) • g)⟫_ℂ).re ≤
+  have hG2 : -t * (⟪Gx, ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)⟫_ℂ).re ≤
       2 * α * t * ψ * ‖Gx‖ * ‖ux‖ := by
-    have hle : |(⟪Gx, ux • ofRealEuclideanCLM ι ((2 * α * ψ) • g)⟫_ℂ).re| ≤
+    have hle : |(⟪Gx, ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)⟫_ℂ).re| ≤
         2 * α * ψ * ‖Gx‖ * ‖ux‖ := by
-      calc _ ≤ ‖Gx‖ * ‖ux • ofRealEuclideanCLM ι ((2 * α * ψ) • g)‖ :=
+      calc _ ≤ ‖Gx‖ * ‖ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)‖ :=
             (Complex.abs_re_le_norm _).trans (norm_inner_le_norm _ _)
         _ ≤ ‖Gx‖ * (2 * α * ψ * ‖ux‖) := by gcongr
         _ = 2 * α * ψ * ‖Gx‖ * ‖ux‖ := by ring
@@ -859,20 +807,14 @@ theorem setIntegral_norm_sq_thetaOp_le
     filter_upwards [Lp.coeFn_neg (divResolvent hA ht (hA.mulLpL G))] with x hx _
     rw [thetaOp_apply, hx, Pi.neg_apply, norm_neg]
   have hrhs_le : ∫ x in F, ‖hA.mulLpL G x‖ ^ 2 ∂wholeSpaceMeasure ι ≤
-      Lam ^ 2 * ∫ x in F, ‖G x‖ ^ 2 ∂wholeSpaceMeasure ι := by
-    rw [← integral_const_mul]
-    refine setIntegral_mono_ae_restrict ((Lp.memLp _).norm.integrable_sq).integrableOn
-      (((Lp.memLp G).norm.integrable_sq).integrableOn.const_mul _) ?_
-    filter_upwards [ae_restrict_of_ae (hA.mulLpL_apply_ae G),
-      ae_restrict_of_ae (by rw [wholeSpaceMeasure_eq_volume]; exact hA.norm_toEuclideanLin_ae)]
-      with x hmul hbx
-    rw [hmul]
-    have hneg : -(Lam * ‖G x‖) ≤ ‖Matrix.toEuclideanLin (A x) (G x)‖ := by
-      linarith [norm_nonneg (Matrix.toEuclideanLin (A x) (G x)),
-        mul_nonneg hA.Lam_pos.le (norm_nonneg (G x))]
-    have h2 : ‖Matrix.toEuclideanLin (A x) (G x)‖ ^ 2 ≤ (Lam * ‖G x‖) ^ 2 :=
-      sq_le_sq' hneg (hbx (G x))
-    linarith [mul_pow Lam ‖G x‖ 2]
+      Lam ^ 2 * ∫ x in F, ‖G x‖ ^ 2 ∂wholeSpaceMeasure ι :=
+    integral_norm_sq_le_sq_mul_of_norm_le
+      ((Lp.memLp (hA.mulLpL G)).restrict F) ((Lp.memLp G).restrict F) (by
+        filter_upwards [ae_restrict_of_ae (hA.mulLpL_apply_ae G),
+          ae_restrict_of_ae (by rw [wholeSpaceMeasure_eq_volume]; exact hA.norm_toEuclideanLin_ae)]
+          with x hmul hbx
+        rw [hmul]
+        exact hbx (G x))
   rw [hlhs_eq]
   calc ∫ x in E, ‖divResolvent hA ht (hA.mulLpL G) x‖ ^ 2 ∂wholeSpaceMeasure ι
       ≤ (4 / lam) * Real.exp (-(2 * daviesGaffneyRate lam Lam * d / t)) *
@@ -881,8 +823,6 @@ theorem setIntegral_norm_sq_thetaOp_le
           (Lam ^ 2 * ∫ x in F, ‖G x‖ ^ 2 ∂wholeSpaceMeasure ι) :=
         mul_le_mul_of_nonneg_left hrhs_le
           (mul_nonneg (div_nonneg (by norm_num) hA.lam_pos.le) (Real.exp_nonneg _))
-    _ = (4 * Lam ^ 2 / lam) * Real.exp (-(2 * daviesGaffneyRate lam Lam * d / t)) *
-          ∫ x in F, ‖G x‖ ^ 2 ∂wholeSpaceMeasure ι := by ring
     _ = (4 * Lam ^ 2 / lam) * Real.exp (-(2 * daviesGaffneyRate lam Lam * d / t)) *
           ∫ x in F, ‖G x‖ ^ 2 ∂wholeSpaceMeasure ι := by ring
 

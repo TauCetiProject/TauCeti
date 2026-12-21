@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Complex
+import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.Data.Matrix.Mul
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -119,18 +120,6 @@ theorem norm_toEuclideanLin_ae (hA : IsUniformlyEllipticComplex A lam Lam) :
         abs_of_nonneg (norm_nonneg _)] at h
     nlinarith
 
-/-- Inner product adjoint identity for `Matrix.toEuclideanLin`. -/
-theorem inner_toEuclideanLin_conjTranspose (M : Matrix ι ι ℂ)
-    (ξ ζ : EuclideanSpace ℂ ι) :
-    ⟪Matrix.toEuclideanLin Mᴴ ξ, ζ⟫_ℂ = ⟪ξ, Matrix.toEuclideanLin M ζ⟫_ℂ := by
-  simp only [EuclideanSpace.inner_eq_star_dotProduct, Matrix.toEuclideanLin, Matrix.toLpLin_apply,
-    Pi.star_apply, Matrix.mulVec, dotProduct, Matrix.conjTranspose_apply, star_sum, star_mul',
-    star_star,
-    Finset.mul_sum, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  ring
-
 /-- The pointwise conjugate transpose `Aᴴ` is uniformly elliptic with the same constants
 `lam` and `Lam`. -/
 theorem conjTranspose (hA : IsUniformlyEllipticComplex A lam Lam) :
@@ -141,11 +130,13 @@ theorem conjTranspose (hA : IsUniformlyEllipticComplex A lam Lam) :
   lam_le_Lam := hA.lam_le_Lam
   accretive := by
     filter_upwards [hA.accretive] with x hx ξ
-    rw [inner_toEuclideanLin_conjTranspose, ← inner_conj_symm, Complex.conj_re]
+    rw [Matrix.toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_left,
+      ← inner_conj_symm, Complex.conj_re]
     exact hx ξ
   bounded := by
     filter_upwards [hA.bounded] with x hx ξ ζ
-    rw [inner_toEuclideanLin_conjTranspose, ← inner_conj_symm, Complex.norm_conj]
+    rw [Matrix.toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_left,
+      ← inner_conj_symm, Complex.norm_conj]
     have h := hx ζ ξ
     linarith
 
@@ -208,21 +199,10 @@ def mulLpL (hA : IsUniformlyEllipticComplex A lam Lam) :
       have hacc : ∀ᵐ x ∂wholeSpaceMeasure ι,
           ∀ ξ : EuclideanSpace ℂ ι, ‖Matrix.toEuclideanLin (A x) ξ‖ ≤ Lam * ‖ξ‖ := by
         simpa only [wholeSpaceMeasure_eq_volume] using hA.norm_toEuclideanLin_ae
-      have hsq : ‖(hA.memLp_toEuclideanLin F).toLp _‖ ^ 2 ≤ (Lam * ‖F‖) ^ 2 := by
-        rw [← Lp.integral_norm_sq_eq_norm_sq, mul_pow, ← Lp.integral_norm_sq_eq_norm_sq F,
-          ← integral_const_mul]
-        refine integral_mono_ae ((Lp.memLp _).norm.integrable_sq)
-          (((Lp.memLp F).norm.integrable_sq).const_mul _) ?_
-        filter_upwards [MemLp.coeFn_toLp (hA.memLp_toEuclideanLin F), hacc] with x h1 hx
-        rw [h1]
-        have h2 := hx (F x)
-        have hneg : -(Lam * ‖F x‖) ≤ ‖Matrix.toEuclideanLin (A x) (F x)‖ := by
-          linarith [norm_nonneg (Matrix.toEuclideanLin (A x) (F x)),
-            mul_nonneg hA.Lam_pos.le (norm_nonneg (F x))]
-        have h := sq_le_sq' hneg h2
-        linarith [mul_pow Lam ‖F x‖ 2]
-      nlinarith [norm_nonneg ((hA.memLp_toEuclideanLin F).toLp _),
-        mul_nonneg hA.Lam_pos.le (norm_nonneg F)])
+      refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+      filter_upwards [MemLp.coeFn_toLp (hA.memLp_toEuclideanLin F), hacc] with x h1 hx
+      rw [h1]
+      exact hx (F x))
 
 /-- Pointwise a.e. formula for `hA.mulLpL F`. -/
 theorem mulLpL_apply_ae (hA : IsUniformlyEllipticComplex A lam Lam)
@@ -246,7 +226,7 @@ theorem inner_mulLpL (hA : IsUniformlyEllipticComplex A lam Lam)
   rw [L2.inner_def, L2.inner_def]
   refine integral_congr_ae ?_
   filter_upwards [hA.mulLpL_apply_ae F, hA.conjTranspose.mulLpL_apply_ae G] with x h1 h2
-  rw [h1, h2, ← inner_toEuclideanLin_conjTranspose, Matrix.conjTranspose_conjTranspose]
+  rw [h1, h2, Matrix.toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_right]
 
 end IsUniformlyEllipticComplex
 
@@ -368,10 +348,10 @@ theorem katoForm_conjTranspose (hA : IsUniformlyEllipticComplex A lam Lam)
   rw [katoForm_apply, katoForm_apply, ← inner_conj_symm, hA.inner_mulLpL]
   rfl
 
-/-- Shifted coercivity of `J_A` for any shift `s > 0`:
+/-- Shifted coercivity of `J_A` for any shift `s : ℝ`:
 `min λ s * ‖u‖² ≤ Re (J_A(u, u) + s ‖u‖₂²)`. -/
 theorem shifted_coercive_katoForm (hA : IsUniformlyEllipticComplex A lam Lam)
-    {s : ℝ} (_hs : 0 < s) (u : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
+    (s : ℝ) (u : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
     min lam s * ‖u‖ ^ 2 ≤ (katoForm hA u u).re + s * ‖ComplexW12.value u‖ ^ 2 := by
   rw [ComplexW12.norm_sq_eq_norm_value_sq_add_norm_gradient_sq, mul_add]
   have h1 : min lam s * ‖ComplexW12.value u‖ ^ 2 ≤ s * ‖ComplexW12.value u‖ ^ 2 :=
@@ -457,7 +437,7 @@ theorem isUnit_shiftedForm_katoForm (hA : IsUniformlyEllipticComplex A lam Lam)
       (ContinuousLinearMap.shiftedForm ComplexW12.value (katoForm hA) s)) :=
   ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_shiftedForm
     (ComplexW12.value (μ := (volume : Measure (EuclideanSpace ℝ ι))) (Ω := ⊤))
-    (lt_min hA.lam_pos hs) le_rfl (shifted_coercive_katoForm hA hs)
+    (lt_min hA.lam_pos hs) le_rfl (shifted_coercive_katoForm hA s)
 
 /-- `L` is a closed operator on `L²(ℝ^ι; ℂ)`. -/
 theorem isClosed_katoOperator (hA : IsUniformlyEllipticComplex A lam Lam) :
@@ -560,9 +540,9 @@ private theorem re_ofReal_sq_mul (t : ℝ) (z : ℂ) :
   have h : (t ^ 2 : ℂ) = ((t ^ 2 : ℝ) : ℂ) := by push_cast; rfl
   rw [h, Complex.re_ofReal_mul]
 
-/-- Coercivity of `scaledForm hA t` for `t > 0`:
+/-- Coercivity of `scaledForm hA t` for any `t : ℝ`:
 `min 1 (t² λ) * ‖u‖² ≤ Re (scaledForm hA t u u)`. -/
-theorem coercive_scaledForm (hA : IsUniformlyEllipticComplex A lam Lam) {t : ℝ} (_ht : 0 < t)
+theorem coercive_scaledForm (hA : IsUniformlyEllipticComplex A lam Lam) (t : ℝ)
     (u : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
     min 1 (t ^ 2 * lam) * ‖u‖ ^ 2 ≤ (scaledForm hA t u u).re := by
   have hval_re : (⟪ComplexW12.value u, ComplexW12.value u⟫_ℂ).re = ‖ComplexW12.value u‖ ^ 2 := by
@@ -588,7 +568,7 @@ theorem coercive_scaledForm (hA : IsUniformlyEllipticComplex A lam Lam) {t : ℝ
 theorem isUnit_scaledForm (hA : IsUniformlyEllipticComplex A lam Lam) {t : ℝ} (ht : 0 < t) :
     IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scaledForm hA t)) :=
   InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_coercive (scaledForm hA t)
-    (lt_min zero_lt_one (mul_pos (sq_pos_of_pos ht) hA.lam_pos)) (coercive_scaledForm hA ht)
+    (lt_min zero_lt_one (mul_pos (sq_pos_of_pos ht) hA.lam_pos)) (coercive_scaledForm hA t)
 
 /-- The scaled resolvent `(1 + t² L)⁻¹ : L²(ℝ^ι; ℂ) →L[ℂ] W^{1,2}(ℝ^ι)` for `t > 0`. -/
 def scaledResolventW12 (hA : IsUniformlyEllipticComplex A lam Lam) {t : ℝ} (ht : 0 < t) :
