@@ -102,6 +102,7 @@ omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
 /-- The projection of an almost everywhere strongly measurable section `w` onto the lines
 `𝕜 ∙ v x` spanned by an almost everywhere strongly measurable curve `v` is almost everywhere
 strongly measurable. -/
+@[fun_prop]
 theorem starProjection_span_singleton_apply (hv : AEStronglyMeasurable v μ)
     (hw : AEStronglyMeasurable w μ) :
     AEStronglyMeasurable (fun x ↦ (𝕜 ∙ v x).starProjection (w x)) μ := by
