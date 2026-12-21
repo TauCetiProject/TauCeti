@@ -228,10 +228,10 @@ theorem exists_norm_fourier_smul_heisenbergRep_vacuum_apply_le {d : EuclideanSpa
     _ ≤ _ := by grw [hC y w b, le_abs_self C]
 
 /-- The superpositions integrated by `MixedModel.exists_hasFiniteMoments_slice_eq_integral` have
-finite integrated moments. Let `d` be smooth with compact support on `ℂ^p`, `A x` a family of `ι' × ι`
-matrices with smooth entries, `ξ ∈ 𝓕(ε)` with finite moments and `k : ℂ^p → ℂ^{ι'}` linear. Put
-`G y x = d x ξ(y) ϱ(A x y) e` and let `𝓕(G y)` be its Fourier transform in `x`. Then for every
-`N` the integral over `(y, b)` of `M_N(ϱ(k b) (𝓕(G y) b))` is finite. -/
+finite integrated moments. Let `d` be smooth with compact support on `ℂ^p`, `A x` a family of `ι' ×
+ι` matrices with smooth entries, `ξ ∈ 𝓕(ε)` with finite moments and `k : ℂ^p → ℂ^{ι'}` linear. Put
+`G y x = d x ξ(y) ϱ(A x y) e` and let `𝓕(G y)` be its Fourier transform in `x`. Then for every `N`
+the integral over `(y, b)` of `M_N(ϱ(k b) (𝓕(G y) b))` is finite. -/
 theorem lintegral_moment_heisenbergRep_fourier_ne_top {d : EuclideanSpace ℂ p → ℂ}
     (hd : ContDiff ℝ ∞ d) (hd_supp : HasCompactSupport d) {A : EuclideanSpace ℂ p → Matrix ι' ι ℂ}
     (hA : ∀ i j, ContDiff ℝ ∞ fun x ↦ A x i j) {ξ : FockSpace ε} (hξ : HasFiniteMoments ξ)
