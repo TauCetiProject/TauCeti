@@ -120,16 +120,20 @@ theorem toMatrix_linearMap {ι κ S : Type*} [CommSemiring S]
 
 open Matrix in
 /-- The columns of the identity selected by an embedding act on vectors by extension by zero. -/
-theorem submatrix_one_mulVec {ι κ S : Type*} [Semiring S] [Fintype ι] [Finite κ]
+theorem submatrix_one_mulVec {ι κ S : Type*} [Semiring S] [Fintype ι]
     [DecidableEq κ] (e : ι ↪ κ) (w : ι → S) :
     (1 : Matrix κ κ S).submatrix id e *ᵥ w = linearMap S S e w := by
-  let := Fintype.ofFinite κ
-  rw [← Matrix.mulVec_extend_zero e.injective, Matrix.one_mulVec]
+  classical
   funext p
+  rw [Matrix.mulVec_apply_eq_sum]
   by_cases hp : p ∈ Set.range e
   · obtain ⟨q, rfl⟩ := hp
-    rw [e.injective.extend_apply, linearMap_apply_of_injective S e.injective]
-  · rw [linearMap_apply_of_notMem_range S w hp, Function.extend_apply' _ _ _ hp, Pi.zero_apply]
+    rw [linearMap_apply_of_injective S e.injective]
+    simp [Matrix.submatrix_apply, Matrix.one_apply, e.injective.eq_iff]
+  · rw [linearMap_apply_of_notMem_range S w hp]
+    exact Finset.sum_eq_zero fun q _ ↦ by
+      have hne : p ≠ e q := fun h ↦ hp ⟨q, h.symm⟩
+      simp only [Matrix.submatrix_apply, id_eq, Matrix.one_apply, hne, ite_false, zero_mul]
 
 end Function.ExtendByZero
 

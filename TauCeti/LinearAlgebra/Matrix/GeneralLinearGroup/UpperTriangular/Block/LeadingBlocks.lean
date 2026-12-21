@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!

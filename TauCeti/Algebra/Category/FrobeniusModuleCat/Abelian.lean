@@ -82,7 +82,8 @@ noncomputable instance [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u}
   Abelian.ofCoimageImageComparisonIsIso
 
 /-- A short complex of Frobenius modules is short exact if its underlying module complex is. -/
-theorem shortExact_of_map_forget (L : ShortComplex (FrobeniusModuleCat σ))
+theorem _root_.CategoryTheory.ShortComplex.shortExact_of_map_frobeniusModuleCat_forget
+    (L : ShortComplex (FrobeniusModuleCat σ))
     (h : (L.map (forget σ)).ShortExact) : L.ShortExact := by
   -- The forgetful functor reflects the two universal properties even without
   -- an abelian structure on Frobenius modules.

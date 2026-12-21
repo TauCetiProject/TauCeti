@@ -799,7 +799,7 @@ open scoped TensorProduct
 
 section LTensorRingEquiv
 
-variable {k K : Type*} [CommRing k] [Semiring K] [Algebra k K]
+variable {k K : Type*} [CommSemiring k] [Semiring K] [Algebra k K]
 
 local notation "includeRight(" R ")" =>
   Algebra.TensorProduct.includeRightRingHom (R := k) (A := R) (B := K)

@@ -437,7 +437,8 @@ public theorem BlockTriangular.isUnit_det_iff [Fintype m] [DecidableEq m] [CommR
   exact IsUnit.prod_iff.mpr (fun a _ ↦ h a)
 
 /-- A block triangular matrix with invertible diagonal blocks is invertible. -/
-public theorem isUnit_of_blockTriangular_of_diag_eq {ι : Type*} [Fintype ι] [LinearOrder ι]
+public theorem isUnit_of_blockTriangular_of_blockDiag'_eq {ι : Type*} [Fintype ι]
+    [LinearOrder ι]
     {β : ι → Type*}
     [∀ i, Fintype (β i)] [∀ i, DecidableEq (β i)] [CommRing R] (D : ∀ i, GL (β i) R)
     {A : Matrix (Σ i, β i) (Σ i, β i) R} (hA : A.BlockTriangular Sigma.fst)

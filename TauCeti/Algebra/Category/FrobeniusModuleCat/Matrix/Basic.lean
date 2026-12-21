@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Basis
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
