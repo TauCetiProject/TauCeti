@@ -57,6 +57,9 @@ finite field, the relation holds in `B₂(F) ⊗ U(F)` over every field.
 * `TauCeti.preBloch.rationalDifferential_one_tmul_of_isUnit`: `δ[x]₂ = (1 − x) ∧ x` for an
   exceptional unit `x`, and `TauCeti.preBloch.rationalDifferential_one_tmul`:
   `δ[x]₂ = u(1 − x) ∧ u(x)` for every element `x` of a field.
+* `TauCeti.preBloch.rationalDifferential_tmul`: `δ(q ⊗ p)` is minus the rationalized boundary
+  of `p`, and `TauCeti.preBloch.rationalDifferential_one_tmul_of_boundary_eq`:
+  `δ(1 ⊗ p) = b ∧ a` when the boundary of `p` is `a ∧ b`.
 * `TauCeti.preBloch.rationalDifferential_comp_baseChange_map` and
   `TauCeti.preBloch.rationalDifferentialWedge_comp_map`: both maps commute with the maps induced
   by a ring homomorphism.
@@ -120,16 +123,22 @@ def rationalDifferential : ℚ ⊗[ℤ] preBloch A →ₗ[ℚ] ⋀[ℚ]^2 (ℚ �
   -((exteriorPower.baseChangeEquiv ℤ (Additive Aˣ) ℚ 2).toLinearMap ∘ₗ
     (antisymSquare.toExterior ℤ _ ∘ₗ (boundary A).toIntLinearMap).baseChange ℚ)
 
+/-- The defining equation of the differential: `δ(q ⊗ p)` is minus the rationalization of the
+Bloch boundary of `p`, projected to the exterior square. -/
+theorem rationalDifferential_tmul (q : ℚ) (p : preBloch A) :
+    rationalDifferential A (q ⊗ₜ p) =
+      -exteriorPower.baseChangeEquiv ℤ (Additive Aˣ) ℚ 2
+        (q ⊗ₜ antisymSquare.toExterior ℤ _ (boundary A p)) := by
+  simp [rationalDifferential]
+
 /-- `δ(1 ⊗ p) = b ∧ a` when the boundary of `p` is the wedge `a ∧ b`: the sign of the
 differential swaps the two factors. -/
-private theorem rationalDifferential_one_tmul_of_boundary_eq {p : preBloch A}
+theorem rationalDifferential_one_tmul_of_boundary_eq {p : preBloch A}
     {a b : Additive Aˣ} (h : boundary A p = antisymSquare.mk ℤ _ a b) :
     rationalDifferential A ((1 : ℚ) ⊗ₜ p) =
       exteriorPower.ιMulti ℚ 2 ![(1 : ℚ) ⊗ₜ b, (1 : ℚ) ⊗ₜ a] := by
-  rw [exteriorPower.ιMulti_two_swap]
-  simp only [rationalDifferential, LinearMap.neg_apply, LinearMap.comp_apply,
-    LinearMap.baseChange_tmul, AddMonoidHom.coe_toIntLinearMap, h, antisymSquare.toExterior_mk,
-    LinearEquiv.coe_toLinearMap, exteriorPower.baseChangeEquiv_tmul_ιMulti, one_smul, neg_inj]
+  rw [exteriorPower.ιMulti_two_swap, rationalDifferential_tmul, h, antisymSquare.toExterior_mk,
+    exteriorPower.baseChangeEquiv_tmul_ιMulti, one_smul, neg_inj]
   congr 1
   ext i
   fin_cases i <;> rfl
