@@ -353,55 +353,7 @@ theorem val_eq_val_of_restrict_eq_of_mem_stokesDomain {U V : Opens (ℂˣ ⧸ Su
   have hz := mem_stokesDomain_inf.mpr ⟨hu, hv⟩
   rw [← hres inf_le_left x hz, h, hres inf_le_right y hz]
 
-include hres in
-/-- The value of a gluing is determined by the prescribed values on the lifted opens. -/
-theorem val_eq_of_restrict_eq_of_mem_stokesDomain_iSup {κ : Type*}
-    {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)}
-    {x : F (iSup W)} {y : ∀ i, F (W i)} {G : ℂ → M}
-    (h : ∀ i, res (le_iSup W i) x = y i)
-    (hg : ∀ i z, z ∈ stokesDomain (W i) → G z = val (y i) z)
-    {z} (hz : z ∈ stokesDomain (iSup W)) : val x z = G z := by
-  obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
-  rw [← hres (le_iSup W i) x hi, h i, hg i z hi]
-
 end LocalValues
-
-/-- Functions agreeing on overlaps of lifted opens glue, with prescribed values outside
-those opens. -/
-theorem exists_gluing_stokesDomain {κ M : Type*} {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)}
-    (F : κ → ℂ → M) (outside : ℂ → M)
-    (hagree : ∀ i j z, z ∈ stokesDomain (W i) → z ∈ stokesDomain (W j) → F i z = F j z) :
-    ∃ G : ℂ → M, (∀ i z, z ∈ stokesDomain (W i) → G z = F i z) ∧
-      ∀ z ∉ stokesDomain (iSup W), G z = outside z := by
-  let G₀ := Set.iUnionLift (fun i ↦ stokesDomain (W i)) (fun i z ↦ F i z) hagree _ Set.Subset.rfl
-  refine ⟨Function.extend Subtype.val G₀ outside, fun i z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · let x : ⋃ i, stokesDomain (W i) := ⟨z, Set.mem_iUnion.mpr ⟨i, hz⟩⟩
-    exact (Subtype.val_injective.extend_apply G₀ outside x).trans
-      (Set.iUnionLift_of_mem x (i := i) hz)
-  · apply Function.extend_apply'
-    rintro ⟨x, rfl⟩
-    exact hz (mem_stokesDomain_iSup.mpr (Set.mem_iUnion.mp x.property))
-
-/-- Analyticity on lifted opens passes from the local matrix functions to their gluing. -/
-theorem analyticOnNhd_stokesDomain_iSup_of_eqOn {κ r s : Type*}
-    {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)} {F : κ → ℂ → Matrix r s ℂ} {G : ℂ → Matrix r s ℂ}
-    (hG : ∀ i z, z ∈ stokesDomain (W i) → G z = F i z)
-    (hF : ∀ i a b, AnalyticOnNhd ℂ (fun z ↦ F i z a b) (stokesDomain (W i))) (a : r) (b : s) :
-    AnalyticOnNhd ℂ (fun z ↦ G z a b) (stokesDomain (iSup W)) := by
-  intro z hz
-  obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
-  exact ((hF i a b).congr (isOpen_stokesDomain _) (g := fun w ↦ G w a b)
-    fun w hw ↦ congrArg (fun M ↦ M a b) (hG i w hw).symm) z hi
-
-/-- Horizontality between two matrix models passes to a gluing over lifted opens. -/
-theorem horizontal_stokesDomain_iSup_of_eqOn {κ r s : Type*} [Fintype r] [Fintype s]
-    {W : κ → Opens (ℂˣ ⧸ Subgroup.zpowers q)} {F : κ → ℂ → Matrix r s ℂ} {G : ℂ → Matrix r s ℂ}
-    {A : ℂ → Matrix r r ℂ} {B : ℂ → Matrix s s ℂ}
-    (hG : ∀ i z, z ∈ stokesDomain (W i) → G z = F i z)
-    (hF : ∀ i z, z ∈ stokesDomain (W i) → F i ((q : ℂ) * z) * B z = A z * F i z)
-    (z : ℂ) (hz : z ∈ stokesDomain (iSup W)) : G ((q : ℂ) * z) * B z = A z * G z := by
-  obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
-  rw [hG i z hi, hG i _ (mul_mem_stokesDomain hi), hF i z hi]
 
 section GaugePresheaf
 
@@ -438,25 +390,36 @@ theorem stokesGaugePresheaf_isSheaf (q : ℂˣ) (μ : m → α) (A B : ℂ → M
   let S : ∀ i, StokesGaugeSection μ A B (W i) := sf
   have agree (i j : κ) (z : ℂ) (hi : z ∈ stokesDomain (W i)) (hj : z ∈ stokesDomain (W j)) :
       (S i).val z = (S j).val z := by
-    have hr := (stokesGaugePresheaf_map_apply q μ A B ((W i).infLELeft (W j)).op
-      (S i)).symm.trans <|
+    have hz := mem_stokesDomain_inf.mpr ⟨hi, hj⟩
+    have h : (S i).restrict inf_le_left = (S j).restrict inf_le_right :=
+      (stokesGaugePresheaf_map_apply q μ A B ((W i).infLELeft (W j)).op (S i)).symm.trans <|
         (hc i j).trans (stokesGaugePresheaf_map_apply q μ A B ((W i).infLERight (W j)).op (S j))
-    exact val_eq_val_of_restrict_eq_of_mem_stokesDomain (F := StokesGaugeSection μ A B)
-      val (fun h x ↦ restrict h x) val_restrict (x := S i) (y := S j) hr hi hj
-  obtain ⟨F, he, _⟩ := exists_gluing_stokesDomain (fun i ↦ (S i).val) (fun _ ↦ 1) agree
+    exact (val_restrict inf_le_left (S i) hz).symm.trans <|
+      (congrArg (fun T ↦ T.val z) h).trans (val_restrict inf_le_right (S j) hz)
+  let D := fun i ↦ stokesDomain (W i)
+  let G := Set.iUnionLift D (fun i z ↦ (S i).val z) agree (⋃ i, D i) Set.Subset.rfl
+  let F := Function.extend Subtype.val G (fun _ ↦ 1)
+  have he i z (hz : z ∈ D i) : F z = (S i).val z :=
+    (Subtype.val_injective.extend_apply G (fun _ ↦ 1) ⟨z, Set.mem_iUnion.mpr ⟨i, hz⟩⟩).trans
+      (Set.iUnionLift_of_mem _ hz)
   have ht z (hz : z ∈ stokesDomain (iSup W)) : (F z).BlockUnitriangular μ := by
     obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz; rw [he i z hi]; exact (S i).triangular z hi
-  have ha := analyticOnNhd_stokesDomain_iSup_of_eqOn he fun i ↦ (S i).analytic
-  have hh := horizontal_stokesDomain_iSup_of_eqOn he fun i ↦ (S i).horizontal
+  have ha a b z (hz : z ∈ stokesDomain (iSup W)) : AnalyticAt ℂ (fun w ↦ F w a b) z := by
+    obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
+    exact ((S i).analytic a b |>.congr (isOpen_stokesDomain _) (g := fun w ↦ F w a b)
+      fun w hw ↦ congrArg (fun M ↦ M a b) (he i w hw).symm) z hi
+  have hh z (hz : z ∈ stokesDomain (iSup W)) : F ((q : ℂ) * z) * A z = B z * F z := by
+    obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
+    rw [he i z hi, he i _ (mul_mem_stokesDomain hi), (S i).horizontal z hi]
   refine ⟨ofLocal F ht ha hh, fun i ↦ ext fun z hz ↦
       (val_restrict (le_iSup W i) _ hz).trans <|
         (val_ofLocal F ht ha hh (stokesDomain_mono (le_iSup W i) hz)).trans (he i z hz),
     fun T hT ↦ ext fun z hz ↦ ?_⟩
-  have hrestrict (i : κ) : T.restrict (le_iSup W i) = S i :=
+  obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz
+  have h : StokesGaugeSection.restrict (le_iSup W i) T = S i :=
     (stokesGaugePresheaf_map_apply q μ A B (Opens.leISup W i).op T).symm.trans (hT i)
-  exact (val_eq_of_restrict_eq_of_mem_stokesDomain_iSup (F := StokesGaugeSection μ A B)
-    val (fun h x ↦ restrict h x) val_restrict (x := T) (y := S) hrestrict he hz).trans
-      (val_ofLocal F ht ha hh hz).symm
+  exact (val_restrict (le_iSup W i) T hi).symm.trans <|
+    (congrArg (fun P ↦ P.val z) h).trans ((val_ofLocal F ht ha hh hz).trans (he i z hi)).symm
 
 /-- The sheaf of local holomorphic block upper-unitriangular gauges from `A` to `B`.
 Its definition exposes the section types and restriction maps used in
