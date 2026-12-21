@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.Data.Fintype.BigOperators
 import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.FieldTheory.Finite.PowerSums
+import TauCeti.FieldTheory.RatFunc.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -45,7 +46,7 @@ public section
 
 noncomputable section
 
-namespace TauCeti
+namespace TauCeti.DrinfeldModules
 
 open _root_.Polynomial Finset
 open TauCeti.Polynomial
@@ -165,20 +166,19 @@ private theorem normalizedCarlitz_succ (i : ℕ) (z : RatFunc F) :
     E (i + 1) z = (E i z ^ q - E i z) / (θ ^ q ^ (i + 1) - θ) := by
   simp [normalizedCarlitz, div_eq_inv_mul]
 
-private theorem bracket_ne_zero (i : ℕ) : θ ^ q ^ (i + 1) - θ ≠ 0 := by
-  simpa only [map_sub, map_pow, RatFunc.algebraMap_X] using RatFunc.algebraMap_ne_zero
-    (X_pow_sub_X_ne_zero (R := F) (Nat.one_lt_pow (Nat.succ_ne_zero i) Fintype.one_lt_card))
-
 private theorem normalizedCarlitz_mul_bracket (i : ℕ) (z : RatFunc F) :
     E (i + 1) z * (θ ^ q ^ (i + 1) - θ) = E i z ^ q - E i z := by
-  rw [normalizedCarlitz_succ, div_mul_cancel₀ _ (bracket_ne_zero F i)]
+  rw [normalizedCarlitz_succ, div_mul_cancel₀ _ (RatFunc.X_pow_sub_X_ne_zero
+    (Nat.one_lt_pow (Nat.succ_ne_zero i) Fintype.one_lt_card))]
 
 /-- Moving the variable through the normalized polynomial lowers the index by one. -/
 private theorem normalizedCarlitz_X_mul (i : ℕ) (z : RatFunc F) :
     E (i + 1) (θ * z) = θ ^ q ^ (i + 1) * E (i + 1) z + E i z := by
+  have hne (j : ℕ) : θ ^ q ^ (j + 1) - θ ≠ 0 :=
+    RatFunc.X_pow_sub_X_ne_zero (Nat.one_lt_pow (Nat.succ_ne_zero j) Fintype.one_lt_card)
   induction i with
   | zero =>
-    apply mul_right_cancel₀ (bracket_ne_zero F _)
+    apply mul_right_cancel₀ (hne _)
     rw [normalizedCarlitz_mul_bracket, add_mul, mul_assoc, normalizedCarlitz_mul_bracket,
       normalizedCarlitz_zero, normalizedCarlitz_zero, mul_pow, pow_one]
     ring
@@ -186,7 +186,7 @@ private theorem normalizedCarlitz_X_mul (i : ℕ) (z : RatFunc F) :
     have hadd (a b : RatFunc F) : (a + b) ^ q = a ^ q + b ^ q := by
       simpa only [_root_.FiniteField.coe_frobeniusAlgHom] using
         map_add (_root_.FiniteField.frobeniusAlgHom F (RatFunc F)) a b
-    apply mul_right_cancel₀ (bracket_ne_zero F _)
+    apply mul_right_cancel₀ (hne _)
     rw [normalizedCarlitz_mul_bracket, add_mul, mul_assoc, normalizedCarlitz_mul_bracket,
       ih, hadd, mul_pow, ← pow_mul, ← pow_succ]
     linear_combination -(normalizedCarlitz_mul_bracket F i z)
@@ -208,7 +208,8 @@ private theorem sum_normalizedCarlitz_inv_pow {k : ℕ} (hk : 0 < k) (hle : k �
     linear_combination -(ℓ i) * normalizedCarlitz_mul_bracket F i z
   have hne : E i z - E i z ^ q ≠ 0 := by
     rw [← neg_sub, ← normalizedCarlitz_mul_bracket]
-    exact neg_ne_zero.mpr (mul_ne_zero hz (bracket_ne_zero F i))
+    exact neg_ne_zero.mpr (mul_ne_zero hz (RatFunc.X_pow_sub_X_ne_zero
+      (Nat.one_lt_pow (Nat.succ_ne_zero i) Fintype.one_lt_card)))
   simp only [map_add, map_smul, normalizedCarlitz_X_pow, ← Algebra.algebraMap_eq_smul_one,
     hfactor, mul_inv, mul_pow, ← mul_sum,
     FiniteField.sum_algebraMap_add_inv_pow_of_le_card hne hk hle]
@@ -262,4 +263,4 @@ theorem intDegree_powerSum_of_le_card (d : ℕ) {k : ℕ} (hle : k ≤ Nat.card 
     RatFunc.intDegree_inv, RatFunc.intDegree_polynomial, natDegree_pow,
     natDegree_carlitzDenominator, Nat.cast_mul]
 
-end TauCeti
+end TauCeti.DrinfeldModules
