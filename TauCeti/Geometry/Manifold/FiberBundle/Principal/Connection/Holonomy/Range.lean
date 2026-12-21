@@ -15,9 +15,11 @@ Let `P` be a principal `G`-bundle over a connected manifold `X` without boundary
 `ρ : π₁(X, x₀) →* G` be a homomorphism. The moduli spaces of flat connections on `P`, framed at a
 point `y₀` over `x₀` or unbased, have holonomy maps to the homomorphisms `π₁(X, x₀) →* G` and to
 their conjugacy classes (`TauCeti.PrincipalBundle.framedFlatModuliHolonomy`,
-`TauCeti.PrincipalBundle.flatModuliHolonomy`). This file shows that `ρ` lies in their images
-whenever `P` maps to the flat bundle of `ρ`
-(`MonoidHom.flatBundleCore`, for the universal cover of `X`).
+`TauCeti.PrincipalBundle.flatModuliHolonomy`). Suppose that `P` maps to the flat bundle of `ρ`
+(`MonoidHom.flatBundleCore`, for the universal cover of `X`). This file shows that `ρ` then lies in
+the image of the framed holonomy map at any `y₀` that the map sends to the class `[e₀, 1]` of the
+identity over the constant path `e₀` of the universal cover, and that the
+conjugacy class of `ρ` lies in the image of the unbased holonomy map.
 
 Let `Ψ` be a smooth map from the total space of `P` to the flat bundle of `ρ`, equivariant for the
 right actions and preserving the fibres. The pullback by `Ψ` of the flat connection of `ρ` is a flat
