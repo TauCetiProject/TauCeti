@@ -24,7 +24,7 @@ The reversed path has left limit `x t - x (t - s)` at each `0 < s ≤ t`
 (`TauCeti.Cadlag.leftLim_reverseAt_of_le`), so reversing twice at `t` gives back `x` stopped at `t`
 (`TauCeti.Cadlag.reverseAt_reverseAt_apply`), and it depends only on the values of `x` on `[0, t]`
 (`TauCeti.Cadlag.reverseAt_congr`). The reversal is Borel measurable jointly in the time and the
-path (`TauCeti.Cadlag.measurable_reverseAt₂`), for a second-countable normed state space.
+path (`TauCeti.Cadlag.measurable_reverseAt₂`), for a second-countable extended-metric state space.
 
 Time reversal is the source of the duality between the supremum and the infimum of a Lévy process:
 reversed at `t`, a Lévy path has the law of the path stopped at `t`.
@@ -182,7 +182,8 @@ end Comm
 
 section Measurable
 
-variable [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+variable [AddGroup E] [EMetricSpace E] [IsTopologicalAddGroup E] [SecondCountableTopology E]
+  [MeasurableSpace E] [BorelSpace E]
 
 /-- **Time reversal is Borel**, jointly in the reversal time and the path. -/
 theorem measurable_reverseAt₂ : Measurable fun p : ℝ≥0 × Cadlag E ↦ reverseAt p.1 p.2 := by
