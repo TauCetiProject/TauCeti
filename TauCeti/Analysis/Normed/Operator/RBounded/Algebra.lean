@@ -123,7 +123,7 @@ theorem lawNorm_le_familyBound_mul_of_symmetricLaw (hs : SymmetricLaw 𝕜 id ν
     exact bot_le
   rcases eq_or_ne (familyBound ν p q S) ∞ with hS | hS
   · by_cases hx : lawNorm ν q x = 0
-    · have hx0 := (lawNorm_eq_zero_iff hs hq h0 x).1 hx
+    · have hx0 := (lawNorm_eq_zero_iff hs h0 x).1 hx
       have hout : (fun i ↦ T i (x i)) = 0 := by ext i; simp [hx0]
       rw [hout, lawNorm_zero]
       exact bot_le

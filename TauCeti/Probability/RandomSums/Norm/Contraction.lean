@@ -14,7 +14,8 @@ import TauCeti.Probability.Independence.PhaseContraction
 
 For a field-symmetric coefficient law, multiplying each vector
 by a scalar of modulus at most one contracts the random norm for `1 ≤ p ≤ ∞`.
-At every nonzero exponent, a nonzero scalar moment makes the kernel on finite tuples zero.
+A nonzero scalar moment, possible only at a nonzero exponent, makes the kernel on finite
+tuples zero.
 These facts permit finite operator-family tests with extended optimal constants.
 
 ## References
@@ -64,13 +65,16 @@ theorem lawNorm_fun_smul_le (hs : TauCeti.SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p
       (fun i _ ↦ hsym i) ha hp
     simpa only [lawNorm_def, Function.comp_def, id_eq, smul_comm (a _) (_ : 𝕜)] using hbound
 
-/-- With field-symmetric coefficients, a nonzero exponent and a nonzero scalar moment,
-the random norm of a finite tuple vanishes exactly when the tuple is zero. -/
+/-- With field-symmetric coefficients and a nonzero scalar moment (which forces a nonzero
+exponent), the random norm of a finite tuple vanishes exactly when the tuple is zero. -/
 @[simp]
-theorem lawNorm_eq_zero_iff (hs : TauCeti.SymmetricLaw 𝕜 id ν) (hp : p ≠ 0)
+theorem lawNorm_eq_zero_iff (hs : TauCeti.SymmetricLaw 𝕜 id ν)
     (h0 : eLpNorm id p ν ≠ 0) (x : ι → E) :
     lawNorm ν p x = 0 ↔ x = 0 := by
   classical
+  have hp : p ≠ 0 := by
+    rintro rfl
+    exact h0 (eLpNorm_exponent_zero aestronglyMeasurable_id)
   refine ⟨fun hx ↦ funext fun i ↦ ?_, fun hx ↦ hx ▸ lawNorm_zero⟩
   have hx1 : lawNorm ν 1 x = 0 := by
     rw [lawNorm_def] at hx ⊢
