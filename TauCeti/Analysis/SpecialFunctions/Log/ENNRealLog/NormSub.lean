@@ -16,10 +16,10 @@ import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 
 For `c ≥ 0` and a point `a` of a normed group, this file bounds the extended-real functions
 `x ↦ c * log ‖x - a‖ₑ`, read with the value `-∞` at `a` (`ENNReal.log`), whose real parts are
-`c * log ‖x - a‖`. On the closed ball of
-radius `ρ` about `a` they are at most `c * log ρ`, and for `ρ > 0` this bound is their supremum,
-attained on the sphere. Hence `k * log ‖x - a‖ₑ` tends to `-∞` uniformly on each compact subset
-of the open unit ball about `a`.
+`c * log ‖x - a‖`. On the closed ball of radius `ρ` about `a` they are at most `c * log ρ`, and,
+in a nontrivial real normed space, for `ρ > 0` this bound is their supremum, attained on the
+sphere. Hence `k * log ‖x - a‖ₑ` tends to `-∞` uniformly on each compact subset of the open unit
+ball about `a`.
 
 ## Main results
 
@@ -27,8 +27,8 @@ of the open unit ball about `a`.
   `c * log ‖x - a‖`.
 * `TauCeti.coe_mul_log_eNorm_sub_le`: the bound `c * log ρ` on the closed ball of radius `ρ`,
   and `TauCeti.coe_mul_log_eNorm_sub_nonpos`: the bound `0` on the closed unit ball.
-* `TauCeti.iSup_closedBall_coe_mul_log_eNorm_sub`: for `ρ > 0` the supremum over the closed ball
-  is `c * log ρ`.
+* `TauCeti.iSup_closedBall_coe_mul_log_eNorm_sub`: in a nontrivial real normed space, for
+  `ρ > 0` the supremum over the closed ball is `c * log ρ`.
 * `TauCeti.forall_eventually_natCast_mul_log_eNorm_sub_lt`: the functions `k * log ‖x - a‖ₑ` tend
   to `-∞` uniformly on each compact subset of the open unit ball about `a`.
 -/
