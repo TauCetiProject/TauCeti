@@ -10,6 +10,7 @@ public import Mathlib.Analysis.MellinInversion
 import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
 /-!
@@ -70,7 +71,5 @@ theorem MellinConvergent.mellinInv_mellin_ae_eq [CompleteSpace E] {f : ℝ → E
   rw [mellinInv_eq_fourierInv c _ (Real.exp_pos _), Real.log_exp, neg_neg, hline, hu, hg_def]
   beta_reduce
   -- The prefactor `(e^{-u})^{-c} = e^{cu}` cancels the weight `e^{-cu}`.
-  have hw : (Real.exp (-u) : ℂ) ^ (-c : ℂ) * (Real.exp (-c * u) : ℂ) = 1 := by
-    rw [← ofReal_neg, ← ofReal_cpow (Real.exp_pos _).le, ← Real.exp_mul]
-    simp [mul_comm u c, ← Complex.exp_add]
-  rw [← Complex.coe_smul, smul_smul, hw, one_smul]
+  rw [← ofReal_neg, TauCeti.ofReal_exp_cpow_smul, smul_smul, ← Real.exp_add]
+  simp
