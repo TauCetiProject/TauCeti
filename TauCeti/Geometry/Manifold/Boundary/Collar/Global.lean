@@ -39,7 +39,10 @@ The file also defines M. Brown's local notion, `TauCeti.IsLocallyCollared`: ever
 open neighbourhood on which the map is collared, by a collar meeting the image of the map only in
 its zero slice (`TauCeti.IsLocallyCollaredAt`, the condition at one point). A local collar of a
 subset can be read through an open embedding of the ambient space
-(`TauCeti.IsLocallyCollaredAt.subtypeVal_of_preimage`).  Brown's theorem that
+(`TauCeti.IsLocallyCollaredAt.subtypeVal_of_preimage`), and the inclusion of a subset `T` is
+locally collared at a point exactly when an open part of `T` around it is collared as a subset, by
+a collar meeting `T` only in its zero slice (`TauCeti.isLocallyCollaredAt_subtypeVal_iff`).  Brown's
+theorem that
 local collars assemble into a global one is in `TauCeti.Geometry.Manifold.Boundary.Collar.Brown`.
 -/
 
@@ -415,6 +418,36 @@ theorem IsLocallyCollaredAt.subtypeVal_of_preimage {g : P → M} {A : Set M} {D 
   simp only [Function.comp_apply] at ha
   rw [mem_preimage, ← ha]
   exact a.property
+
+/-- **Local collars of a subset as collars of its open parts.** The inclusion of a subset `T` of
+`M` is locally collared at `z` exactly when some open part `D` of `T` containing `z` is collared in
+`M`, as a subset, by a collar whose points of positive depth lie outside `T`. -/
+theorem isLocallyCollaredAt_subtypeVal_iff {T : Set M} {z : T} :
+    IsLocallyCollaredAt (Subtype.val : T → M) z ↔
+      ∃ D ⊆ T, IsOpen ((↑) ⁻¹' D : Set T) ∧ (z : M) ∈ D ∧ ∃ c : D × Ico (0 : ℝ) 1 → M,
+        IsCollar (Subtype.val : D → M) c ∧ ∀ q, c q ∈ T → (q.2 : ℝ) = 0 := by
+  constructor
+  · rintro ⟨U, hU, hzU, c, hc, hc0⟩
+    -- The open set `U` of `T`, carried into `M`.
+    let φ := IsEmbedding.subtypeVal.homeomorphImage U
+    -- `homeomorphImage` is `IsEmbedding.toHomeomorph` followed by `Homeomorph.setCongr`, and both
+    -- leave the underlying points unchanged, so this holds by definition.
+    have hφ (u : U) : (φ u : M) = ((u : T) : M) := (rfl)
+    refine ⟨Subtype.val '' U, image_subset_iff.2 fun w _ ↦ w.property, ?_, ⟨z, hzU, rfl⟩,
+      c ∘ Prod.map φ.symm id, ?_, fun q hq ↦ hc0 _ ⟨⟨_, hq⟩, rfl⟩⟩
+    · rwa [Subtype.val_injective.preimage_image]
+    · convert hc.comp_homeomorph φ.symm using 1
+      funext d
+      rw [Function.comp_apply, Function.comp_apply, ← hφ, Homeomorph.apply_symm_apply]
+  · rintro ⟨D, hDT, hDo, hzD, c, hc, hc0⟩
+    -- The open set `D` of `M`, read as an open subset of `T`.
+    let ψ := IsEmbedding.subtypeVal.homeomorphOfSubsetRange
+      (by rwa [Subtype.range_coe] : D ⊆ range (Subtype.val : T → M))
+    refine ⟨((↑) : T → M) ⁻¹' D, hDo, hzD, c ∘ Prod.map ψ id, ?_,
+      fun p ⟨y, hy⟩ ↦ hc0 _ (hy ▸ y.property)⟩
+    convert hc.comp_homeomorph ψ using 1
+    funext u
+    exact (IsEmbedding.subtypeVal.homeomorphOfSubsetRange_apply_coe _ u).symm
 
 namespace IsLocallyCollared
 
