@@ -69,9 +69,11 @@ two pieces persist along further subsequences, so they are extracted first and t
 neck last.
 
 **Masses and bubble trees on the pair of pants.** When every frozen structure `J(z, ·)` is a smooth
-almost complex structure, the subsequence can be chosen so that, besides all of the above, every
-bubbling point of the pair of pants carries a mass, the energy of the pair-of-pants datum lost
-there, and a bubble tree of that mass
+almost complex structure, the subsequence can be chosen so that, besides the conclusions of
+`exists_pos_forall_exists_strictMono_levels_and_tendsto_capping_longNeck` (the pair of pants, the
+inserted plane, the neck and the matching, but not the chains along the free ends), every bubbling
+point of the pair of pants carries a mass, the energy of the pair-of-pants datum lost there, and a
+bubble tree of that mass
 (`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_capping_longNeck`). The masses and
 trees come from those of the pair-of-pants piece at the long-neck end
 (`exists_strictMono_mass_and_isBubbleTree_capping_pants`, in
