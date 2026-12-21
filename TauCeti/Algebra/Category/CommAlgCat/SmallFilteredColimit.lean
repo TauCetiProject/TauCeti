@@ -13,23 +13,22 @@ public import Mathlib.CategoryTheory.Limits.Final
 public import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 public import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.Algebra.Algebra.Shrink
-import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.RingTheory.Finiteness.Small
-import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
+import TauCeti.Algebra.Category.CommAlgCat.Colimits
 
 /-!
 # Small filtered colimits of commutative algebras
 
 An essentially small algebra-valued diagram whose base ring is small in the algebra universe has a
-colimit algebra with canonical stage maps and a descent map for each cocone. More generally, the
-legs of any colimit cocone generate its apex (`adjoin_range_ι_eq_top_of_isColimit`), so algebra
-maps out of any colimit into a target in any universe are determined stagewise
-(`hom_ext_of_isColimit`, `hom_ext`). When the indexing category is also filtered, every element of
-the colimit comes from some stage and every finite family comes from a common stage. A compatible
-family of stage maps into a target in any universe descends to the colimit algebra, and any
-colimit cocone on the diagram inherits this descent via its canonical isomorphism with the colimit
-algebra. These interfaces are shared by the henselization, strict-henselization, and ind-étale
-lifting constructions.
+colimit algebra with canonical stage maps and a descent map for each cocone. The stage maps
+generate the colimit algebra (`adjoin_range_stage_eq_top`), so algebra maps out of it into a target
+in any universe are determined stagewise (`hom_ext`), both deduced from the general colimit-cocone
+lemmas in `TauCeti.Algebra.Category.CommAlgCat.Colimits`. When the indexing category is also
+filtered, every element of the colimit comes from some stage and every finite family comes from a
+common stage. A compatible family of stage maps into a target in any universe descends to the
+colimit algebra, and any colimit cocone on the diagram inherits this descent via its canonical
+isomorphism with the colimit algebra. These interfaces are shared by the henselization,
+strict-henselization, and ind-étale lifting constructions.
 -/
 
 public section
@@ -43,57 +42,6 @@ namespace TauCeti.SmallFilteredAlgebraColimit
 variable {Base : Type u} [CommRing Base]
 variable {Index : Type v} [Category.{v'} Index]
 variable (functor : Index ⥤ CommAlgCat.{u'} Base)
-
-/-- The legs of any colimit cocone generate the colimit algebra. -/
-theorem adjoin_range_ι_eq_top_of_isColimit {functor : Index ⥤ CommAlgCat.{u'} Base}
-    {cocone : Cocone functor} (hc : IsColimit cocone) :
-    Algebra.adjoin Base (A := cocone.pt)
-      (Set.range fun p : Σ object, functor.obj object => (cocone.ι.app p.1).hom p.2) = ⊤ := by
-  set S := Algebra.adjoin Base (A := cocone.pt)
-    (Set.range fun p : Σ object, functor.obj object => (cocone.ι.app p.1).hom p.2)
-  -- The legs factor through `S`, giving a cocone with apex `S` whose descent is a section of the
-  -- inclusion `S ⟶ cocone.pt`.
-  let subCocone : Cocone functor :=
-    { pt := CommAlgCat.of Base S
-      ι :=
-        { app object := CommAlgCat.ofHom
-            (((cocone.ι.app object).hom : functor.obj object →ₐ[Base] cocone.pt).codRestrict S
-              fun element ↦ Algebra.subset_adjoin ⟨⟨object, element⟩, rfl⟩)
-          naturality {first second} morphism := by
-            ext element
-            apply Subtype.ext
-            have hleg := congrArg (fun k ↦ k.hom element) (cocone.w morphism)
-            simpa only [Functor.const_obj_obj, Functor.const_obj_map, Category.comp_id,
-              CommAlgCat.hom_comp, CommAlgCat.hom_ofHom, AlgHom.comp_apply,
-              AlgHom.coe_codRestrict] using hleg } }
-  have hsection : CommAlgCat.ofHom (S.val.comp (hc.desc subCocone).hom) = 𝟙 cocone.pt := by
-    refine hc.hom_ext fun object ↦ ?_
-    ext element
-    have hfac := congrArg (fun k ↦ k.hom element) (hc.fac subCocone object)
-    simpa only [CommAlgCat.hom_comp, CommAlgCat.hom_ofHom, CommAlgCat.hom_id, AlgHom.comp_apply,
-      AlgHom.id_apply, AlgHom.coe_codRestrict, Subalgebra.coe_val, subCocone] using
-      congrArg Subtype.val hfac
-  refine top_unique fun element _ ↦ ?_
-  have h : (((hc.desc subCocone).hom element : S) : cocone.pt) = element := by
-    have := congrArg CommAlgCat.Hom.hom hsection
-    simp only [CommAlgCat.hom_ofHom, CommAlgCat.hom_id] at this
-    exact DFunLike.congr_fun this element
-  rw [← h]
-  exact ((hc.desc subCocone).hom element).property
-
-/-- Algebra maps out of any colimit cocone apex into a target in any universe agree when they agree
-on each stage. -/
-theorem hom_ext_of_isColimit {functor : Index ⥤ CommAlgCat.{u'} Base}
-    {cocone : Cocone functor} (hc : IsColimit cocone)
-    {Target : Type w} [Semiring Target] [Algebra Base Target]
-    {first second : cocone.pt →ₐ[Base] Target}
-    (hequal : ∀ object, first.comp (cocone.ι.app object).hom =
-      second.comp (cocone.ι.app object).hom) :
-    first = second :=
-  AlgHom.ext_of_adjoin_eq_top (adjoin_range_ι_eq_top_of_isColimit hc) <| by
-    rintro _ ⟨⟨object, value⟩, rfl⟩
-    exact DFunLike.congr_fun (hequal object) value
-
 variable [EssentiallySmall.{u'} Index]
 
 /-- The restriction of the diagram to a small model of the indexing category. -/
@@ -112,10 +60,6 @@ variable [Small.{u'} Base]
 /-- Essentially small diagrams of commutative algebras have colimits whenever the base ring is
 small in the algebra universe. -/
 noncomputable instance : HasColimit functor :=
-  have : HasColimits (CommAlgCat.{u'} Base) :=
-    Adjunction.has_colimits_of_equivalence
-      (CommAlgCat.restrictScalarsEquivalenceOfRingEquiv.{u'}
-        (Shrink.ringEquiv.{u'} Base)).functor
   have := hasColimitsOfShape_of_essentiallySmall.{u'} Index (CommAlgCat.{u'} Base)
   inferInstance
 
@@ -206,7 +150,7 @@ theorem exists_stage_family [IsFiltered Index] {ι : Type*} [Finite ι]
 theorem adjoin_range_stage_eq_top :
     Algebra.adjoin Base (Set.range fun p : Σ object, functor.obj object =>
       stage functor p.1 p.2) = ⊤ :=
-  adjoin_range_ι_eq_top_of_isColimit (colimit.isColimit functor)
+  CommAlgCat.adjoin_range_ι_eq_top_of_isColimit (colimit.isColimit functor)
 
 /-- Algebra maps out of the colimit into a target in any universe agree when they agree on each
 stage. -/
@@ -217,7 +161,7 @@ theorem hom_ext {Target : Type w}
     (hequal : ∀ object, first.comp (stage functor object) =
       second.comp (stage functor object)) :
     first = second :=
-  hom_ext_of_isColimit (colimit.isColimit functor) hequal
+  CommAlgCat.algHom_ext_of_isColimit (colimit.isColimit functor) hequal
 
 section DescOfCompatible
 

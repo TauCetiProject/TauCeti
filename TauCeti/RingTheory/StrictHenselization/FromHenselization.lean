@@ -55,17 +55,7 @@ private noncomputable abbrev pointedNeighbourhood
   let point : ULift.{v} B.obj →ₐ[R] Ω :=
     ((Henselization.lift (map_maximalIdeal_le (algebraMap R Ω))).comp
       (Henselization.stage (maximalIdeal R) B)).comp ULift.algEquiv.toAlgHom
-  ⟨Over.mk (CommAlgCat.ofHom (ULift.algEquiv.symm.toAlgHom.comp point)),
-    (isPointedNeighbourhood_iff R Ω _).mpr
-      (inferInstanceAs (Algebra.Etale R (ULift.{v} B.obj)))⟩
-
-private theorem point_pointedNeighbourhood
-    (B : Henselization.Neighbourhood.{u, u} (maximalIdeal R)) (x : ULift.{v} B.obj) :
-    (pointedNeighbourhood R Ω B).point x =
-      Henselization.lift (map_maximalIdeal_le (algebraMap R Ω))
-        (Henselization.stage (maximalIdeal R) B (ULift.algEquiv (R := R) x)) := by
-  rw [Neighbourhood.point_apply]
-  rfl
+  Neighbourhood.mk' (ULift.{v} B.obj) point
 
 /-- Morphisms of ordinary neighbourhoods respect the points induced by the universal map. -/
 private noncomputable def pointedNeighbourhoodHom
@@ -73,29 +63,35 @@ private noncomputable def pointedNeighbourhoodHom
     pointedNeighbourhood R Ω B ⟶ pointedNeighbourhood R Ω C :=
   Neighbourhood.homMk'
     (ULift.algEquiv.symm.toAlgHom.comp (f.hom.hom.comp ULift.algEquiv.toAlgHom)) (by
-      ext x
-      rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply,
-        AlgEquiv.coe_toAlgHom, AlgEquiv.coe_toAlgHom,
-        point_pointedNeighbourhood, point_pointedNeighbourhood, AlgEquiv.apply_symm_apply,
-        Henselization.stage_hom_apply])
-
-private theorem pointedNeighbourhoodHom_apply
-    {B C : Henselization.Neighbourhood.{u, u} (maximalIdeal R)} (f : B ⟶ C)
-    (x : ULift.{v} B.obj) :
-    (pointedNeighbourhoodHom R Ω f).hom.left.hom x =
-      (ULift.algEquiv (R := R)).symm (f.hom.hom (ULift.algEquiv (R := R) x)) :=
-  DFunLike.congr_fun (Neighbourhood.homMk'_hom_left_hom _ _) x
+      have hpoint :
+          (((Henselization.lift (map_maximalIdeal_le (algebraMap R Ω))).comp
+              (Henselization.stage (maximalIdeal R) C)).comp ULift.algEquiv.toAlgHom).comp
+            (ULift.algEquiv.symm.toAlgHom.comp (f.hom.hom.comp ULift.algEquiv.toAlgHom)) =
+          ((Henselization.lift (map_maximalIdeal_le (algebraMap R Ω))).comp
+            (Henselization.stage (maximalIdeal R) B)).comp ULift.algEquiv.toAlgHom := by
+        ext x
+        simp [Henselization.stage_hom_apply]
+      rw [Neighbourhood.point_mk', Neighbourhood.point_mk']
+      exact hpoint)
 
 /-- The maps from ordinary neighbourhoods into the pointed colimit form a compatible family. -/
 private theorem pointedStage_comp
     {B C : Henselization.Neighbourhood.{u, u} (maximalIdeal R)} (f : B ⟶ C) :
     ((stage R Ω (pointedNeighbourhood R Ω C)).comp ULift.algEquiv.symm.toAlgHom).comp f.hom.hom =
       (stage R Ω (pointedNeighbourhood R Ω B)).comp ULift.algEquiv.symm.toAlgHom := by
+  have hnat := stage_naturality R Ω (pointedNeighbourhoodHom R Ω f)
+  have hleft : (pointedNeighbourhoodHom R Ω f).hom.left.hom =
+      ULift.algEquiv.symm.toAlgHom.comp (f.hom.hom.comp ULift.algEquiv.toAlgHom) :=
+    Neighbourhood.homMk'_hom_left_hom _ _
+  rw [hleft] at hnat
   ext b
-  have h := stage_hom_apply R Ω (pointedNeighbourhoodHom R Ω f)
-    ((ULift.algEquiv (R := R) (A := B.obj)).symm b)
-  rw [pointedNeighbourhoodHom_apply, AlgEquiv.apply_symm_apply] at h
-  exact h
+  have harg : (ULift.algEquiv.{u, u, v} (R := R) (A := C.obj)).symm (f.hom.hom b) =
+      ((ULift.algEquiv.{u, u, v} (R := R) (A := C.obj)).symm.toAlgHom.comp
+        (f.hom.hom.comp (ULift.algEquiv.{u, u, v} (R := R) (A := B.obj)).toAlgHom))
+        ((ULift.algEquiv.{u, u, v} (R := R) (A := B.obj)).symm b) := by
+    simp
+  have hb := DFunLike.congr_fun hnat ((ULift.algEquiv (R := R) (A := B.obj)).symm b)
+  exact (congrArg (stage R Ω (pointedNeighbourhood R Ω C)) harg).trans hb
 
 /-- The canonical comparison from the ordinary henselization to the colimit of pointed étale
 neighbourhoods. For `Ω` a separable closure of the residue field, this is the map from ordinary

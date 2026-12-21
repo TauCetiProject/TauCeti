@@ -213,7 +213,8 @@ variable {k : Type u} {K : Type w} [CommRing k] [CommRing K]
 /-- A ring isomorphism induces an equivalence of categories of commutative algebras by restricting
 scalars along the isomorphism and its inverse. This is the commutative counterpart of Mathlib's
 `AlgCat.restrictScalarsEquivalenceOfRingEquiv`. -/
-noncomputable def restrictScalarsEquivalenceOfRingEquiv (e : k ≃+* K) :
+-- Exposed so `unitIso`/`counitIso` elementwise evaluation lemmas identify the underlying carrier.
+@[expose] noncomputable def restrictScalarsEquivalenceOfRingEquiv (e : k ≃+* K) :
     CommAlgCat.{x} K ≌ CommAlgCat.{x} k where
   functor := restrictScalars.{x} e.toRingHom
   inverse := restrictScalars.{x} e.symm.toRingHom
@@ -236,6 +237,38 @@ along `e.symm`. -/
 lemma restrictScalarsEquivalenceOfRingEquiv_inverse (e : k ≃+* K) :
     (restrictScalarsEquivalenceOfRingEquiv.{x} e).inverse =
       restrictScalars.{x} e.symm.toRingHom :=
+  (rfl)
+
+/-- The forward component of the unit of `restrictScalarsEquivalenceOfRingEquiv e` acts as the
+identity on elements. -/
+@[simp]
+lemma restrictScalarsEquivalenceOfRingEquiv_unitIso_hom_app_hom_apply (e : k ≃+* K)
+    (A : CommAlgCat.{x} K) (a : A) :
+    dsimp% ((restrictScalarsEquivalenceOfRingEquiv.{x} e).unitIso.hom.app A).hom a = a :=
+  (rfl)
+
+/-- The inverse component of the unit of `restrictScalarsEquivalenceOfRingEquiv e` acts as the
+identity on elements. -/
+@[simp]
+lemma restrictScalarsEquivalenceOfRingEquiv_unitIso_inv_app_hom_apply (e : k ≃+* K)
+    (A : CommAlgCat.{x} K) (a : A) :
+    dsimp% ((restrictScalarsEquivalenceOfRingEquiv.{x} e).unitIso.inv.app A).hom a = a :=
+  (rfl)
+
+/-- The forward component of the counit of `restrictScalarsEquivalenceOfRingEquiv e` acts as the
+identity on elements. -/
+@[simp]
+lemma restrictScalarsEquivalenceOfRingEquiv_counitIso_hom_app_hom_apply (e : k ≃+* K)
+    (A : CommAlgCat.{x} k) (a : A) :
+    dsimp% ((restrictScalarsEquivalenceOfRingEquiv.{x} e).counitIso.hom.app A).hom a = a :=
+  (rfl)
+
+/-- The inverse component of the counit of `restrictScalarsEquivalenceOfRingEquiv e` acts as the
+identity on elements. -/
+@[simp]
+lemma restrictScalarsEquivalenceOfRingEquiv_counitIso_inv_app_hom_apply (e : k ≃+* K)
+    (A : CommAlgCat.{x} k) (a : A) :
+    dsimp% ((restrictScalarsEquivalenceOfRingEquiv.{x} e).counitIso.inv.app A).hom a = a :=
   (rfl)
 
 /-- Restricting scalars along a ring isomorphism is an equivalence of categories. -/
