@@ -16,6 +16,7 @@ import TauCeti.Analysis.Complex.ZeroMultiplicity
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.SpecialFunctions.Log.NormSq
 
 /-!
@@ -44,6 +45,7 @@ sections of Hermitian lines: if `α` is holomorphic for the connection `i b`, th
 
 * `TauCeti.integral_laplacian_mul_log_norm_sq`: `Δ log |f|² = L + 4π ∑_z n(z) δ_z` as
   distributions.
+* `TauCeti.locallyIntegrable_log_norm_sq`: `log |f|²` is locally integrable.
 
 ## References
 
@@ -118,6 +120,24 @@ private theorem exists_contDiffAt_eventuallyEq_log_norm_sq_add
   ring
 
 /-- The regular part of `log |f|²`: adding `4π ∑ n_z G(· - z)`, for the planar Newtonian kernel
+`G`, to `log |f|²` off the zeros gives a `C²` function. -/
+private theorem exists_contDiff_eq_log_norm_sq_add
+    (hn : ∀ z, ∃ v : ℂ → ℂ, ContDiffAt ℝ 2 v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, f w = (w - z) ^ n z * v w)
+    (hfin : {z | f z = 0}.Finite) :
+    ∃ g : ℂ → ℝ, ContDiff ℝ 2 g ∧
+      ∀ w, f w ≠ 0 → g w = Real.log (‖f w‖ ^ 2) +
+        4 * π * ∑ z ∈ hfin.toFinset, (n z : ℝ) * planarNewtonianKernel (w - z) := by
+  -- Off the zeros, `log |f|²` and every kernel term are `C²`.
+  have huc : ∀ w, f w ≠ 0 → ContDiffAt ℝ 2 (fun y ↦ Real.log (‖f y‖ ^ 2) +
+      4 * π * ∑ z ∈ hfin.toFinset, (n z : ℝ) * planarNewtonianKernel (y - z)) w := fun w hw ↦
+    ((contDiffAt_of_ne_zero hn hw).log_norm_sq ℂ hw).add (contDiffAt_const.mul
+      (ContDiffAt.sum fun z hz ↦ contDiffAt_const.mul (contDiffAt_planarNewtonianKernel_sub
+        fun h ↦ hw (h ▸ (Set.Finite.mem_toFinset hfin).mp hz))))
+  obtain ⟨g, hg, hgu⟩ := exists_contDiff_eq_of_eventuallyEq_nhdsNE
+    (exists_contDiffAt_eventuallyEq_log_norm_sq_add hn hfin)
+  exact ⟨g, hg, fun w hw ↦ hgu w (huc w hw).continuousAt⟩
+
+/-- The regular part of `log |f|²`: adding `4π ∑ n_z G(· - z)`, for the planar Newtonian kernel
 `G`, to `log |f|²` off the zeros gives a `C²` function whose Laplacian is `L`. -/
 private theorem exists_contDiff_laplacian_eq_log_norm_sq_add
     (hn : ∀ z, ∃ v : ℂ → ℂ, ContDiffAt ℝ 2 v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, f w = (w - z) ^ n z * v w)
@@ -136,13 +156,9 @@ private theorem exists_contDiff_laplacian_eq_log_norm_sq_add
           (c := (n z : ℝ))).const_smul (c := 4 * π)
   have hLg : ∀ w, f w ≠ 0 → ContDiffAt ℝ 2 Lg w := fun w hw ↦
     (contDiffAt_of_ne_zero hn hw).log_norm_sq ℂ hw
-  have huc : ∀ w, f w ≠ 0 → ContDiffAt ℝ 2 (fun y ↦ Lg y + 4 * π * K y) w :=
-    fun w hw ↦ (hLg w hw).add (hKh w hw).1
-  obtain ⟨g, hg, hgu⟩ := exists_contDiff_eq_of_eventuallyEq_nhdsNE
-    (exists_contDiffAt_eventuallyEq_log_norm_sq_add hn hfin)
+  obtain ⟨g, hg, hgu⟩ := exists_contDiff_eq_log_norm_sq_add hn hfin
   have hgu' : ∀ w, f w ≠ 0 → g =ᶠ[𝓝 w] fun y ↦ Lg y + 4 * π * K y :=
-    fun w hw ↦ Filter.eventually_of_mem (hfin.isClosed.isOpen_compl.mem_nhds hw)
-      fun w' hw' ↦ hgu w' (huc w' hw').continuousAt
+    fun w hw ↦ Filter.eventually_of_mem (hfin.isClosed.isOpen_compl.mem_nhds hw) hgu
   -- The Laplacian of `g` is `L` everywhere: off the zeros since the kernel terms are harmonic
   -- there, and at the zeros by continuity.
   have hgΔ : Δ g = L := by
@@ -154,7 +170,7 @@ private theorem exists_contDiff_laplacian_eq_log_norm_sq_add
     change Δ (Lg + fun y ↦ 4 * π * K y) w = _
     rw [ContDiffAt.laplacian_add (hLg w hw') (hKh w hw').1, hΔ w hw',
       (hKh w hw').2.self_of_nhds, Pi.zero_apply, add_zero]
-  exact ⟨g, hg, hgΔ, fun w hw ↦ hgu w (huc w hw).continuousAt⟩
+  exact ⟨g, hg, hgΔ, hgu⟩
 
 /-- **The distributional Laplacian of `log |f|²`.** Let `f : ℂ → ℂ` have finitely many zeros and,
 near every point `z`, factor as `f(w) = (w - z) ^ n z * v(w)` with `v` of class `C²` at `z` and
@@ -212,6 +228,28 @@ theorem integral_laplacian_mul_log_norm_sq
       (by_contra fun h ↦ hnz ((isZeroMultiplicity_of_contDiffAt hn).eq_zero_iff.2 h))
   rw [integral_congr_ae hLae, integral_sub hint₁ (hintK.const_mul _), integral_const_mul, hGreen,
     hKint, hsum]
+  ring
+
+/-- **`log |f|²` is locally integrable.** Let `f : ℂ → ℂ` have finitely many zeros and, near every
+point `z`, factor as `f(w) = (w - z) ^ n z * v(w)` with `v` of class `C²` at `z` and `v(z) ≠ 0`.
+Then `log |f|²` is locally integrable: off the zeros it is a `C²` function minus
+`4π ∑ n_z G(· - z)`, for the locally integrable planar Newtonian kernel `G`. -/
+theorem locallyIntegrable_log_norm_sq
+    (hn : ∀ z, ∃ v : ℂ → ℂ, ContDiffAt ℝ 2 v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, f w = (w - z) ^ n z * v w)
+    (hfin : {z | f z = 0}.Finite) :
+    LocallyIntegrable fun w ↦ Real.log (‖f w‖ ^ 2) := by
+  obtain ⟨g, hg, hgu⟩ := exists_contDiff_eq_log_norm_sq_add hn hfin
+  have hK : LocallyIntegrable fun w ↦
+      ∑ z ∈ hfin.toFinset, (n z : ℝ) * planarNewtonianKernel (w - z) := by
+    refine locallyIntegrable_finsetSum _ fun z _ ↦ ?_
+    have h := (locallyIntegrable_planarNewtonianKernel.locallyIntegrableOn univ
+      ).comp_add_right_of_mapsTo (h := -z) (mapsTo_univ _ univ)
+    rw [locallyIntegrableOn_univ] at h
+    simp only [← sub_eq_add_neg] at h
+    exact (h.smul (n z : ℝ)).congr (.of_forall fun w ↦ by simp)
+  refine (hg.continuous.locallyIntegrable.sub (hK.smul (4 * π))).congr ?_
+  filter_upwards [measure_eq_zero_iff_ae_notMem.mp (hfin.measure_zero volume)] with w hw
+  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hgu w hw]
   ring
 
 end TauCeti
