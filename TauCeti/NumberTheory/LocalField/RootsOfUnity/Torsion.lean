@@ -125,8 +125,7 @@ cardinality of the residue field: they are the Teichmüller lifts of `𝓀[K]ˣ`
 theorem hasEnoughRootsOfUnity_natCard_residueField_sub_one :
     HasEnoughRootsOfUnity K (Nat.card 𝓀[K] - 1) := by
   have : NeZero (Nat.card 𝓀[K] - 1) := ⟨card_residueField_sub_one_ne_zero 𝒪[K]⟩
-  refine HasEnoughRootsOfUnity.of_card_le ?_
-  rw [Nat.card_congr (rootsOfUnityAlgebraMulEquivUnitsResidueField 𝒪[K] K).toEquiv, Nat.card_units]
+  exact ⟨exists_isPrimitiveRoot_natCard_residueField_sub_one K, rootsOfUnity.isCyclic K _⟩
 
 /-- The prime-to-`p` part and the `p`-part of `μ(K)` intersect trivially: `q - 1` is prime to
 the residue characteristic `p`. -/
