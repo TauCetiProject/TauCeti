@@ -125,7 +125,7 @@ theorem stopIndicator_bot (τ : Ω → WithTop ι) (X : ι → Ω → E) :
 
 /-- Stopping at the infinite time changes nothing. -/
 @[simp]
-theorem stopIndicator_top (X : ι → Ω → E) : stopIndicator (fun _ ↦ ⊤) X = X := by
+theorem stopIndicator_const_top (X : ι → Ω → E) : stopIndicator (fun _ ↦ ⊤) X = X := by
   ext t ω
   exact stopIndicator_apply_of_lt (WithTop.coe_lt_top t)
 
