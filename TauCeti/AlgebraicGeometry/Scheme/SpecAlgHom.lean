@@ -27,8 +27,8 @@ A map to an affine scheme is determined by the induced map to global sections.
 
 ## Main declarations
 
-* `AlgebraicGeometry.specHomRingHom`: pullback from the affine coordinate ring.
-* `AlgebraicGeometry.ext_of_specHomRingHom_eq`: equality detected on global sections.
+* `AlgebraicGeometry.Scheme.Hom.specHomRingHom`: pullback from the affine coordinate ring.
+* `AlgebraicGeometry.Scheme.Hom.ext_of_specHomRingHom_eq`: equality detected on global sections.
 
 * `AlgebraicGeometry.Spec.map_appTop`: `(Spec.map f).appTop` is `f` conjugated by `ΓSpecIso`.
 * `AlgebraicGeometry.Spec.map_appTop_ΓSpecIso_inv`: this map evaluates on the section
@@ -138,7 +138,7 @@ theorem Hom.appTop_ΓSpecIso_inv_algebraMap {X : Scheme.{u}} {A B : Type u}
 
 end AlgebraicGeometry.Scheme
 
-namespace AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
@@ -174,8 +174,8 @@ theorem specHomRingHom_injective {A : Type u} [CommRing A] {P : Scheme.{u}} :
 @[simp] theorem specHomRingHom_comp {A : Type u} [CommRing A] {P Q : Scheme.{u}}
     (g : Q ⟶ P) (f : P ⟶ Spec (.of A)) :
     specHomRingHom (g ≫ f) = g.appTop.hom.comp (specHomRingHom f) := by
-  rw [specHomRingHom_def, Scheme.Hom.comp_appTop, ← Category.assoc, specHomRingHom_def]
-  rfl
+  rw [specHomRingHom_def, Scheme.Hom.comp_appTop, ← Category.assoc, specHomRingHom_def,
+    CommRingCat.hom_comp]
 
 /-- Pulling back along a composite with `Spec.map` precomposes with the given ring map. -/
 -- Use the coordinate ring map before expanding arbitrary compositions.
@@ -199,4 +199,4 @@ theorem specHomRingHom_comp_SpecMap_algHom {A B : Type u} [CommRing A] [CommRing
   rw [specHomRingHom_comp_SpecMap, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
     AlgHom.coe_toRingHom]
 
-end AlgebraicGeometry
+end AlgebraicGeometry.Scheme.Hom

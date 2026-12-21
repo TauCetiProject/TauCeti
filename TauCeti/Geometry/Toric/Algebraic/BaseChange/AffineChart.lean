@@ -434,18 +434,18 @@ theorem faceAffineChartRingMap_rayMonomial {v : N} (e : N →+ ℤ) (he : e v = 
 /-- Pullback along a face chart inclusion precomposes with its map of coordinate rings. -/
 theorem specHomRingHom_comp_faceAffineChartMap {σ τ : PointedCone ℝ V}
     (h : τ.IsFaceOf σ) {P : Scheme.{u}} (f : P ⟶ affineChart R hi τ) :
-    specHomRingHom (f ≫ faceAffineChartMap R hi h) =
-      (specHomRingHom f).comp (faceAffineChartRingMap R hi h).toRingHom := by
-  rw [faceAffineChartMap_def, specHomRingHom_comp_SpecMap]
+    (f ≫ faceAffineChartMap R hi h).specHomRingHom =
+      f.specHomRingHom.comp (faceAffineChartRingMap R hi h).toRingHom := by
+  rw [faceAffineChartMap_def, Scheme.Hom.specHomRingHom_comp_SpecMap]
 
 /-- A map into a face chart restricts functions along the face map before evaluating them. -/
-theorem specHomRingHom_faceChartLift {P : Scheme.{u}} (h : τ.IsFaceOf σ)
-    (β : affineChartRing R hi τ →+* Γ(P, ⊤)) :
-      specHomRingHom (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β) ≫
-        faceAffineChartMap R hi h) =
+theorem specHomRingHom_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap
+    {P : Scheme.{u}} (h : τ.IsFaceOf σ) (β : affineChartRing R hi τ →+* Γ(P, ⊤)) :
+      (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β) ≫
+        faceAffineChartMap R hi h).specHomRingHom =
         β.comp (faceAffineChartRingMap R hi h).toRingHom := by
     rw [← Category.assoc, specHomRingHom_comp_faceAffineChartMap]
-    rw [specHomRingHom_toSpecΓ_comp_SpecMap]
+    rw [Scheme.Hom.specHomRingHom_toSpecΓ_comp_SpecMap]
 
 end Scheme
 

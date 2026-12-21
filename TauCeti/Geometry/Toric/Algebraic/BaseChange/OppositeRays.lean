@@ -47,12 +47,12 @@ theorem comp_affineChartι_pos_eq_comp_affineChartι_neg
     {e : N →+ ℤ} (he : e v = 1) {P : Scheme.{u}}
     (f₀ : P ⟶ affineChart R hi (rayCone i v))
     (f₁ : P ⟶ affineChart R hi (rayCone i (-v)))
-    (hR : ∀ r : R, specHomRingHom f₀ (algebraMap R _ r) = specHomRingHom f₁ (algebraMap R _ r))
+    (hR : ∀ r : R, f₀.specHomRingHom (algebraMap R _ r) = f₁.specHomRingHom (algebraMap R _ r))
     (hcommon : ∀ (a₀ : N →+ ℤ) (ha₀ : a₀ v = 0),
-      specHomRingHom f₀ (single ⟨a₀, (mem_dualSemigroup_rayCone_iff hi v _).mpr (by omega)⟩ 1) =
-      specHomRingHom f₁ (single ⟨a₀, (mem_dualSemigroup_rayCone_neg_iff hi v _).mpr (by omega)⟩ 1))
-    (hinv : specHomRingHom f₀ (rayMonomial R hi e he) *
-      specHomRingHom f₁ (rayMonomial R hi (v := -v) (-e) (by simp [he])) = 1) :
+      f₀.specHomRingHom (single ⟨a₀, (mem_dualSemigroup_rayCone_iff hi v _).mpr (by omega)⟩ 1) =
+      f₁.specHomRingHom (single ⟨a₀, (mem_dualSemigroup_rayCone_neg_iff hi v _).mpr (by omega)⟩ 1))
+    (hinv : f₀.specHomRingHom (rayMonomial R hi e he) *
+      f₁.specHomRingHom (rayMonomial R hi (v := -v) (-e) (by simp [he])) = 1) :
     f₀ ≫ (oppositeRays hi hv).affineChartι R ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩ =
     f₁ ≫ (oppositeRays hi hv).affineChartι R
       ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩ := by
@@ -84,14 +84,16 @@ theorem comp_affineChartι_pos_eq_comp_affineChartι_neg
       rw [faceAffineChartRingMap_rayMonomial] at h0 h1; exact (congrArg₂ (· * ·) h0 h1).trans hinv)
   have hf₀ : f₀ = P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β₀) ≫
       faceAffineChartMap R hi (bot_isFaceOf_rayCone i v) := by
-    apply ext_of_specHomRingHom_eq
+    apply Scheme.Hom.ext_of_specHomRingHom_eq
     exact (RingHom.ext hβ₀).symm.trans
-      (specHomRingHom_faceChartLift R hi (bot_isFaceOf_rayCone i v) β₀).symm
+      (specHomRingHom_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap R hi
+        (bot_isFaceOf_rayCone i v) β₀).symm
   have hf₁ : f₁ = P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β₁) ≫
       faceAffineChartMap R hi (bot_isFaceOf_rayCone i (-v)) := by
-    apply ext_of_specHomRingHom_eq
+    apply Scheme.Hom.ext_of_specHomRingHom_eq
     exact (RingHom.ext hβ₁).symm.trans
-      (specHomRingHom_faceChartLift R hi (bot_isFaceOf_rayCone i (-v)) β₁).symm
+      (specHomRingHom_toSpecΓ_comp_SpecMap_comp_faceAffineChartMap R hi
+        (bot_isFaceOf_rayCone i (-v)) β₁).symm
   rw [hf₀, hf₁, hβ, Category.assoc, Category.assoc, Category.assoc, Category.assoc,
     (isPullback_affineChartι_pos_neg R hi hv).w]
 

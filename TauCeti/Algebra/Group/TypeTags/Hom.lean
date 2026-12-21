@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Nat.Hom
 public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Algebra.Group.Units.Equiv
 
@@ -20,6 +21,7 @@ which Mathlib's duality theory for finite abelian groups states its results, wit
 
 ## Main definitions
 
+* `MonoidHom.shiftedMonomial`: twist a multiplicative character by powers of a fixed element.
 * `AddMonoidHom.toMultiplicativeUnits`: the equivalence
   `(M →+ N) ≃ (Multiplicative M →* (Multiplicative N)ˣ)`, with the evaluation lemmas
   `AddMonoidHom.toMultiplicativeUnits_apply_apply` and
@@ -110,5 +112,20 @@ theorem toAdditive_comp {α β γ : Type*} [MulOneClass α] [MulOneClass β] [Mu
     (g : β →* γ) (f : α →* β) :
     (g.comp f).toAdditive = g.toAdditive.comp f.toAdditive :=
   AddMonoidHom.ext fun _ ↦ rfl
+
+end MonoidHom
+
+namespace MonoidHom
+
+/-- Twist a multiplicative character along `k` by powers of `u` with additive degree `d`. -/
+def shiftedMonomial {A B C : Type*} [AddMonoid A] [AddMonoid B] [CommMonoid C]
+    (χ : Multiplicative B →* C) (k : A →+ B) (d : A →+ ℕ) (u : C) :
+    Multiplicative A →* C :=
+  χ.comp k.toMultiplicative * (powersHom C u).comp d.toMultiplicative
+
+@[simp] theorem shiftedMonomial_apply {A B C : Type*} [AddMonoid A] [AddMonoid B] [CommMonoid C]
+    (χ : Multiplicative B →* C) (k : A →+ B) (d : A →+ ℕ) (u : C) (a : Multiplicative A) :
+    shiftedMonomial χ k d u a =
+      χ (Multiplicative.ofAdd (k a.toAdd)) * u ^ d a.toAdd := (rfl)
 
 end MonoidHom

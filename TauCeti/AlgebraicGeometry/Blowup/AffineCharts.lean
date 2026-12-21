@@ -196,7 +196,7 @@ private theorem appLE_awayToSection_divBy
       HomogeneousLocalization.Away.mk (reesAlgebra.grade I) ha' 1
         (reesAlgebra.monomialDegreeOne hb)
           (by simpa using reesAlgebra.monomialDegreeOne_mem_grade hb)
-    specHomRingHom p ⟨TauCeti.Localization.divBy b a, Ideal.divBy_mem_affineBlowup hb⟩ =
+    p.specHomRingHom ⟨TauCeti.Localization.divBy b a, Ideal.divBy_mem_affineBlowup hb⟩ =
       (p ≫ affineBlowupι Sa ha).appLE W ⊤ hW
         (((Proj (reesAlgebra.grade I)).presheaf.map (homOfLE hWa).op)
           (Proj.awayToSection (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) s_ab)) := by
@@ -218,9 +218,9 @@ private theorem appLE_awayToSection_divBy
   rw [Proj.comp_awayι_appLE_awayToSection ha' one_pos q hWq s_ab]
   -- Pullback to global sections unfolds to ΓSpecIso.inv followed by q.appTop.
   change _ = ((Scheme.ΓSpecIso _).inv ≫ q.appTop).hom s_ab
-  rw [← specHomRingHom_def]
-  rw [specHomRingHom_comp_SpecMap]
-  exact congrArg (specHomRingHom p)
+  rw [← Scheme.Hom.specHomRingHom_def]
+  rw [Scheme.Hom.specHomRingHom_comp_SpecMap]
+  exact congrArg (p.specHomRingHom)
     (reesAlgebra.awayEquivAffineBlowup_apply_mk_monomialDegreeOne Sa ha hb).symm
 
 /-- On the overlap of two affine blowup charts, the pulled-back ratios b/a and a/b
@@ -233,8 +233,8 @@ theorem mul_divBy_eq_one_of_comp_affineBlowupι_eq
     (p₀ : P ⟶ Spec (.of (I.affineBlowup a Sa)))
     (p₁ : P ⟶ Spec (.of (I.affineBlowup b Sb)))
     (heq : p₀ ≫ affineBlowupι Sa ha = p₁ ≫ affineBlowupι Sb hb) :
-    specHomRingHom p₀ ⟨TauCeti.Localization.divBy b a, Ideal.divBy_mem_affineBlowup hb⟩ *
-      specHomRingHom p₁ ⟨TauCeti.Localization.divBy a b, Ideal.divBy_mem_affineBlowup ha⟩ = 1 := by
+    p₀.specHomRingHom ⟨TauCeti.Localization.divBy b a, Ideal.divBy_mem_affineBlowup hb⟩ *
+      p₁.specHomRingHom ⟨TauCeti.Localization.divBy a b, Ideal.divBy_mem_affineBlowup ha⟩ = 1 := by
   let W := Proj.basicOpen (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne ha) ⊓
     Proj.basicOpen (reesAlgebra.grade I) (reesAlgebra.monomialDegreeOne hb)
   have hW : ⊤ ≤ (p₀ ≫ affineBlowupι Sa ha) ⁻¹ᵁ W := fun x _ ↦

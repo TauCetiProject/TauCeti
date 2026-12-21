@@ -802,19 +802,3 @@ theorem AddMonoidAlgebra.mrange_of_le_nonZeroDivisors {R M : Type*} [Semiring R]
   simpa only [AddMonoidAlgebra.of_apply] using
     (TauCeti.AddMonoidAlgebra.single_mem_nonZeroDivisors_iff (m := m.toAdd)).mpr
       (one_mem (nonZeroDivisors R))
-
-
-namespace TauCeti.MonoidHom
-
-/-- Twist a multiplicative character along `k` by powers of `u` with additive degree `d`. -/
-def shiftedMonomial {A B C : Type*} [AddMonoid A] [AddMonoid B] [CommMonoid C]
-    (χ : Multiplicative B →* C) (k : A →+ B) (d : A →+ ℕ) (u : C) :
-    Multiplicative A →* C :=
-  χ.comp k.toMultiplicative * (powersHom C u).comp d.toMultiplicative
-
-@[simp] theorem shiftedMonomial_apply {A B C : Type*} [AddMonoid A] [AddMonoid B] [CommMonoid C]
-    (χ : Multiplicative B →* C) (k : A →+ B) (d : A →+ ℕ) (u : C) (a : Multiplicative A) :
-    shiftedMonomial χ k d u a =
-      χ (Multiplicative.ofAdd (k a.toAdd)) * u ^ d a.toAdd := (rfl)
-
-end TauCeti.MonoidHom
