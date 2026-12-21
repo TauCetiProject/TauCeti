@@ -144,8 +144,11 @@ lemma exists_singularSimplex_inf_of_eq {X : TopCat.{u}} {U A B : Opens X}
   have hst : (toSSet.map (Opens.inclusion' B)).app m t = σ := by
     apply (X.toSSetObjEquiv m).injective
     ext z
-    exact (congrArg Subtype.val
-      (congrArg (fun q ↦ ((Opens.toTopCat X).obj U).toSSetObjEquiv m q z) h)).symm
+    have hz := congrArg Subtype.val
+      (congrArg (fun q ↦ ((Opens.toTopCat X).obj U).toSSetObjEquiv m q z) h)
+    simp only [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app, ContinuousMap.comp_apply] at hz ⊢
+    -- Including either open in U and then X preserves the underlying point.
+    exact hz.symm
   have hAB : Set.range (X.toSSetObjEquiv m σ) ⊆ A ⊓ B := by
     intro z hz
     exact ⟨range_toSSetObjEquiv_toSSet_map_inclusion'_subset s hz,

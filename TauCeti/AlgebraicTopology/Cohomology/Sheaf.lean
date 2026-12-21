@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Sheaves.Flasque
 public import Mathlib.CategoryTheory.Sites.ConcreteSheafification
-import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 import TauCeti.AlgebraicTopology.Singular.Subspace
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
@@ -308,36 +308,35 @@ section Descent
 variable {C : Type v} [Category.{w} C] [Limits.HasCoproducts.{u} C] [Preadditive C]
   (X : TopCat.{u}) (R : C) (k : Type r) [Ring k] [Linear k C] (M : C)
 
-/-- A matching family of singular cochains on a covering sieve extends to a cochain on the
-covered open. The extension need not be unique: simplices crossing several cover members
-can receive arbitrary components. -/
-theorem singularCochainPresheaf_exists_extension {U : Opens X}
-    (S : (Opens.grothendieckTopology X).Cover U) (n : ℕ)
-    (x : Meq ((X.singularCochainPresheafComplex R k M).X n) S) :
-    ∃ φ : ((X.singularCochainPresheafComplex R k M).X n).obj (op U),
-      ∀ I : S.Arrow, ((X.singularCochainPresheafComplex R k M).X n).map I.f.op φ = x I := by
+/-- A compatible family of singular cochains on any presieve extends to a cochain on the
+ambient open. The extension need not be unique: simplices whose image is not contained in
+any member of the presieve can receive arbitrary components. -/
+theorem singularCochainPresheafComplex_X_exists_extension {U : Opens X}
+    (S : Presieve U) (n : ℕ)
+    (x : S.FamilyOfElements (((X.singularCochainPresheafComplex R k M).X n) ⋙ forget _))
+    (hx : x.Compatible) : ∃ φ, x.IsAmalgamation φ := by
   classical
-  let f : (Σ I : S.Arrow, (toSSet.obj ((Opens.toTopCat X).obj I.Y)) _⦋n⦌) →
+  let f : (Σ I : (Σ Y : Opens X, {f : Y ⟶ U // S f}),
+      (toSSet.obj ((Opens.toTopCat X).obj I.1)) _⦋n⦌) →
       (toSSet.obj ((Opens.toTopCat X).obj U)) _⦋n⦌ := fun a ↦
-    (toSSet.map ((Opens.toTopCat X).map a.1.f)).app _ a.2
-  let g : (Σ I : S.Arrow, (toSSet.obj ((Opens.toTopCat X).obj I.Y)) _⦋n⦌) → (R ⟶ M) := fun a ↦
-    TauCeti.cochainComponentsLinearEquiv k (toSSet.obj ((Opens.toTopCat X).obj a.1.Y)) R M n
-      (X.singularCochainPresheafSectionEquiv R k M a.1.Y n (x a.1)) a.2
+    (toSSet.map ((Opens.toTopCat X).map a.1.2.val)).app _ a.2
+  let g : (Σ I : (Σ Y : Opens X, {f : Y ⟶ U // S f}),
+      (toSSet.obj ((Opens.toTopCat X).obj I.1)) _⦋n⦌) → (R ⟶ M) := fun a ↦
+    TauCeti.cochainComponentsLinearEquiv k (toSSet.obj ((Opens.toTopCat X).obj a.1.1)) R M n
+      (X.singularCochainPresheafSectionEquiv R k M a.1.1 n (x a.1.2.val a.1.2.property)) a.2
   have hg : g.FactorsThrough f := by
     intro a b hab
-    obtain ⟨t, hta, htb⟩ := exists_singularSimplex_inf_of_eq a.1.f b.1.f n a.2 b.2 hab
-    let rel : S.Relation := GrothendieckTopology.Cover.Relation.mk'
-      { Z := a.1.Y ⊓ b.1.Y
-        g₁ := homOfLE inf_le_left
-        g₂ := homOfLE inf_le_right }
+    obtain ⟨t, hta, htb⟩ := exists_singularSimplex_inf_of_eq a.1.2.val b.1.2.val n a.2 b.2 hab
     have hrel :
         ((X.singularCochainPresheafComplex R k M).X n).map
-            (homOfLE inf_le_left).op (x a.1) =
+            (homOfLE inf_le_left).op (x a.1.2.val a.1.2.property) =
           ((X.singularCochainPresheafComplex R k M).X n).map
-            (homOfLE inf_le_right).op (x b.1) := x.condition rel
+            (homOfLE inf_le_right).op (x b.1.2.val b.1.2.property) :=
+      hx (homOfLE inf_le_left) (homOfLE inf_le_right) a.1.2.property b.1.2.property
+        (Subsingleton.elim _ _)
     have hx := congrArg
       (fun φ ↦ TauCeti.cochainComponentsLinearEquiv k
-        (toSSet.obj ((Opens.toTopCat X).obj (a.1.Y ⊓ b.1.Y))) R M n
+        (toSSet.obj ((Opens.toTopCat X).obj (a.1.1 ⊓ b.1.1))) R M n
           (X.singularCochainPresheafSectionEquiv R k M _ n φ) t) hrel
     dsimp only [g]
     simpa only [singularCochainPresheafComplex_X_map_apply,
@@ -346,10 +345,12 @@ theorem singularCochainPresheaf_exists_extension {U : Opens X}
   obtain ⟨v, hv⟩ := (Function.factorsThrough_iff g).mp hg
   let φ := (X.singularCochainPresheafSectionEquiv R k M U n).symm
     ((TauCeti.cochainComponentsLinearEquiv k (toSSet.obj ((Opens.toTopCat X).obj U)) R M n).symm v)
-  refine ⟨φ, fun I ↦ ?_⟩
-  apply (X.singularCochainPresheafSectionEquiv R k M I.Y n).injective
+  refine ⟨φ, fun Y i hi ↦ ?_⟩
+  let I : (Σ Y : Opens X, {f : Y ⟶ U // S f}) := ⟨Y, i, hi⟩
+  change ((X.singularCochainPresheafComplex R k M).X n).map i.op φ = x i hi
+  apply (X.singularCochainPresheafSectionEquiv R k M Y n).injective
   apply (TauCeti.cochainComponentsLinearEquiv k
-    (toSSet.obj ((Opens.toTopCat X).obj I.Y)) R M n).injective
+    (toSSet.obj ((Opens.toTopCat X).obj Y)) R M n).injective
   funext σ
   dsimp only [φ]
   rw [singularCochainPresheafComplex_X_map_apply,
@@ -360,38 +361,54 @@ theorem singularCochainPresheaf_exists_extension {U : Opens X}
   dsimp only [g, f, Function.comp_apply] at h
   simpa only [TauCeti.cochainComponentsLinearEquiv_apply] using h
 
+private theorem singularCochainPresheafComplex_X_meq_exists_extension {U : Opens X}
+    (S : (Opens.grothendieckTopology X).Cover U) (n : ℕ)
+    (x : Meq ((X.singularCochainPresheafComplex R k M).X n) S) :
+    ∃ φ : ((X.singularCochainPresheafComplex R k M).X n).obj (op U),
+      ∀ I : S.Arrow, ((X.singularCochainPresheafComplex R k M).X n).map I.f.op φ = x I := by
+  let family : ((S : Sieve U) : Presieve U).FamilyOfElements
+      (((X.singularCochainPresheafComplex R k M).X n) ⋙ forget _) :=
+    fun Y f hf ↦ x ⟨Y, f, hf⟩
+  have hfamily : family.Compatible := by
+    intro Y₁ Y₂ Z g₁ g₂ f₁ f₂ h₁ h₂ h
+    change ((X.singularCochainPresheafComplex R k M).X n).map g₁.op (x ⟨Y₁, f₁, h₁⟩) =
+      ((X.singularCochainPresheafComplex R k M).X n).map g₂.op (x ⟨Y₂, f₂, h₂⟩)
+    let rel : S.Relation := GrothendieckTopology.Cover.Relation.mk'
+      (fst := ⟨Y₁, f₁, h₁⟩) (snd := ⟨Y₂, f₂, h₂⟩) ⟨Z, g₁, g₂, h⟩
+    exact x.condition rel
+  obtain ⟨φ, hφ⟩ := X.singularCochainPresheafComplex_X_exists_extension R k M
+    ((S : Sieve U) : Presieve U) n family hfamily
+  exact ⟨φ, fun I ↦ hφ I.f I.hf⟩
+
+
 section Plus
 
 variable [UnivLE.{u, w}]
 
-local instance : CategoryTheory.Limits.HasLimitsOfSize.{u, u} (ModuleCat.{w} k) :=
-  ModuleCat.hasLimitsOfSize
-
--- Factor the forgetful functor through additive groups to preserve arbitrary scalar universes.
-local instance (U : Opens X) :
-    CategoryTheory.Limits.PreservesColimitsOfShape
-      ((Opens.grothendieckTopology X).Cover U)ᵒᵖ (forget (ModuleCat.{w} k)) := by
-  have : CategoryTheory.Limits.PreservesFilteredColimitsOfSize.{u, u}
-      (forget AddCommGrpCat.{w}) :=
-    CategoryTheory.Limits.preservesFilteredColimitsOfSize_of_univLE.{w, w} _
-  exact inferInstanceAs (CategoryTheory.Limits.PreservesColimitsOfShape
-    ((Opens.grothendieckTopology X).Cover U)ᵒᵖ
-    (forget₂ (ModuleCat.{w} k) AddCommGrpCat.{w} ⋙ forget AddCommGrpCat.{w}))
+attribute [local instance] ModuleCat.hasLimitsOfSize
 
 /-- Every section of the first plus construction has one raw singular cochain representative
 on the whole open set. -/
-theorem singularCochainPresheaf_toPlus_surjective (U : Opens X) (n : ℕ) :
+theorem singularCochainPresheafComplex_X_toPlus_surjective (U : Opens X) (n : ℕ) :
     Function.Surjective
       (((Opens.grothendieckTopology X).toPlus
         ((X.singularCochainPresheafComplex R k M).X n)).app (op U)) := by
+  have : CategoryTheory.Limits.PreservesFilteredColimitsOfSize.{u, u}
+      (forget (ModuleCat.{w} k)) :=
+    CategoryTheory.Limits.preservesFilteredColimitsOfSize_of_univLE.{w, w} _
+  have (V : Opens X) : CategoryTheory.Limits.PreservesColimitsOfShape
+      ((Opens.grothendieckTopology X).Cover V)ᵒᵖ (forget (ModuleCat.{w} k)) :=
+    CategoryTheory.Limits.PreservesFilteredColimitsOfSize.preserves_filtered_colimits _
   intro y
   obtain ⟨S, x, rfl⟩ := GrothendieckTopology.Plus.exists_rep y
-  obtain ⟨φ, hφ⟩ := X.singularCochainPresheaf_exists_extension R k M S n x
+  obtain ⟨φ, hφ⟩ := X.singularCochainPresheafComplex_X_meq_exists_extension R k M S n x
   refine ⟨φ, ?_⟩
   rw [GrothendieckTopology.Plus.toPlus_mk S φ]
   congr 1
   apply Meq.ext
-  exact hφ
+  intro I
+  rw [Meq.mk_apply]
+  exact hφ I
 
 /-- Every first-plus singular-cochain presheaf is flasque. This is a statement about the
 separated presheaf and does not assert flasqueness after sheafification. -/
@@ -402,7 +419,7 @@ instance singularCochainPresheafComplex_X_plus_isFlasque (n : ℕ) :
     have : Epi (((Opens.grothendieckTopology X).toPlus
         ((X.singularCochainPresheafComplex R k M).X n)).app V) :=
       (ModuleCat.epi_iff_surjective _).2
-        (X.singularCochainPresheaf_toPlus_surjective R k M V.unop n)
+        (X.singularCochainPresheafComplex_X_toPlus_surjective R k M V.unop n)
     exact CategoryTheory.epi_of_epi_fac
       (((Opens.grothendieckTopology X).toPlus
         ((X.singularCochainPresheafComplex R k M).X n)).naturality i).symm
