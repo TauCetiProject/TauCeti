@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
-import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.MetricSpace.Pseudo.Prod
@@ -69,7 +68,8 @@ about `Z` of height two in `t`, for any maps which are solutions there from some
 (`exists_strictMono_forall_isBubbleTree_comp_of_eventually_contMDiffOn`, also used for the levels
 along half-cylinders and long necks). The solutions on the bands are solutions there from some index
 on, and their energy densities, of period one in `t`, are integrable there because they are over one
-period (`TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic`).
+period (`TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic`, in
+`TauCeti.Geometry.Symplectic.Floer.Manifold.Translation`).
 Chains of levels are extracted here with their trees along one subsequence; they are
 attached, with the trees of the limit, to a continuation cylinder in
 `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Tree`, and their assembly into one
@@ -93,29 +93,12 @@ public section
 open Filter Function MeasureTheory Metric Set Topology
 open scoped Manifold
 
-namespace TauCeti.SmoothTwoForm
+namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {e : M → F}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- The Floer energy density of a map of period one in `t`, for data `K_s ds + K_t dt` of period
-one in `t`, is integrable over `T × [-1, 1)` as soon as it is integrable over one period
-`T × [0, 1)`. -/
-theorem integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic
-    (ω : SmoothTwoForm I M) {Ks Kt : ℝ × ℝ → M → ℝ}
-    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    {u : ℝ × ℝ → M} (hper : ∀ s t, u (s, t + 1) = u (s, t)) {T : Set ℝ}
-    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (T ×ˢ Ico 0 1)) :
-    IntegrableOn (ω.floerEnergyDensity Ks Kt u) (T ×ˢ Ico (-1) 1) := by
-  have h := integrableOn_prod_Ico_sub_add_of_periodic (μ := volume) (a := 0)
-    (ω.floerEnergyDensity_add_one_of_periodic hKsper hKtper hper) (by rwa [zero_add])
-  rw [zero_sub, zero_add] at h
-  exact h
-
-namespace IsNondegenerate
 
 section OfEnds
 
@@ -662,6 +645,4 @@ theorem exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_cylindr
 
 end Cylindrical
 
-end IsNondegenerate
-
-end TauCeti.SmoothTwoForm
+end TauCeti.SmoothTwoForm.IsNondegenerate

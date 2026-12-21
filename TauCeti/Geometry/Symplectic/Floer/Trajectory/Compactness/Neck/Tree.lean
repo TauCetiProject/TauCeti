@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLim
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree
-import TauCeti.MeasureTheory.Measure.BubblingSet
-import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.MetricSpace.Pseudo.Prod
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
@@ -40,12 +38,11 @@ All names below are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
   converge along a subsequence to a Floer cylinder off the translates of a finite set `Z`, and
   every `z ∈ Z` carries a mass `m z`
   (`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_translates_add_Ioo`) and a
-  bubble tree of that mass (`exists_pos_forall_exists_isBubbleTree_off_translates_add_Ioo`). The
-  `uₖ` agree on the bands `[a + 1, bₖ - 1]` with maps `u'ₖ` smooth on the whole cylinder whose
-  translates solve the equation on bands exhausting it, and on every closed ball the translates of
-  `uₖ` and of `u'ₖ` eventually have the same germs
-  (`exists_contMDiff_floer_comp_add_and_eventually_eventuallyEq_of_band`). So the masses are those
-  of
+  bubble tree of that mass (`exists_pos_forall_exists_isBubbleTree_off_translates_add_Ioo`). There
+  are maps `u'ₖ` smooth on the whole cylinder whose translates solve the equation on bands
+  exhausting it, and on every closed ball the translates of `uₖ` and of `u'ₖ` eventually have the
+  same germs (`exists_contMDiff_floer_comp_add_and_eventually_eventuallyEq_of_band`). So the masses
+  are those of
   `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_of_ends_Icc`
   for the translates of the `u'ₖ`, and the convergence and the masses pass to the translates of the
   `uₖ`, which from some index on solve the equation on every bounded set about `Z`; the bubble

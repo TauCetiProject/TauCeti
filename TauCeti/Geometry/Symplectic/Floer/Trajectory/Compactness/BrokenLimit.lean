@@ -855,12 +855,11 @@ theorem exists_contMDiff_floer_comp_add_of_band (hω : ω.IsNondegenerate)
   constructor <;> linarith [hz.1, hz.2]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- Floer solutions `uₖ` on the bands `a < s < bₖ`, of period one in `t` there and of energy at
-most `E₀`, agree on `[a + 1, bₖ - 1]` with maps `u'ₖ` smooth on the whole cylinder and of period
-one in `t`, whose translates by heights `Rₖ` moving away from both ends of the bands solve the
-equation on the bands `[a + 2 - Rₖ, bₖ - 2 - Rₖ]`, which exhaust the cylinder, with energy at most
-`E₀` there. On every closed ball the translates of the `u'ₖ` and of the `uₖ` eventually have the
-same germs. -/
+/-- For Floer solutions `uₖ` on the bands `a < s < bₖ`, of period one in `t` there and of energy
+at most `E₀`, there are maps `u'ₖ` smooth on the whole cylinder and of period one in `t`, whose
+translates by heights `Rₖ` moving away from both ends of the bands solve the equation on the bands
+`[a + 2 - Rₖ, bₖ - 2 - Rₖ]`, which exhaust the cylinder, with energy at most `E₀` there. On every
+closed ball the translates of the `u'ₖ` and of the `uₖ` eventually have the same germs. -/
 theorem exists_contMDiff_floer_comp_add_and_eventually_eventuallyEq_of_band
     (hω : ω.IsNondegenerate) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {a E₀ : ℝ}
     {b R : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} (hR : Tendsto R atTop atTop)

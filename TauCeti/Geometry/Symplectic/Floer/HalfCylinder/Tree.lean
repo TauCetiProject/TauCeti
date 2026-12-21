@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLim
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree
 import TauCeti.Geometry.Symplectic.Floer.Rotation
-import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
