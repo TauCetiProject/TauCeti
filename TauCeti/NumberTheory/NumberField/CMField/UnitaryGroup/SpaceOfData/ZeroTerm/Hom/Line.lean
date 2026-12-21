@@ -60,8 +60,8 @@ gives Poisson's formula `∑_ξ θ₀(λ₊(ξ) f) = ∑_ξ θ₀(λ₋(ξ) f)`,
   and then `λ₊(α)`, respectively `λ₋(α)`, is a scalar times `ω_{a,b}(g, h) λ₊(v⁻¹ α u)`,
   respectively `ω_{a,b}(g, h) λ₋(v* α (u⁻¹)*)`; the scalar is a product of rank twists of `a`
   and `b` and of powers of the norms at `det u` and `det v`.
-* `TauCeti.IsotropicSplitting.lineTerm_pairWeilRep_adelicUnipotent`: `λ₊(α)` is invariant under the
-  adelic unipotent elements of the splitting `X` of `T′`.
+* `TauCeti.IsotropicSplitting.lineTerm_pairWeilRep_one_adelicUnipotent`: `λ₊(α)` is invariant under
+  the adelic unipotent elements of the splitting `X` of `T′`.
 
 ## References
 
@@ -494,7 +494,7 @@ of `E` with `star j = -j` and the adelic unipotent element `n_X(c, z)` of `X` fo
 `Hom(S′, T′)`, `θ₁` and `θ₀` are theta functionals of `Hom(S, T′)` and `Hom(S, T)` for finite
 right-invariant measures, the zero terms are taken against right-invariant measures, and `E`
 contains primitive fourth and seventh roots of unity. -/
-theorem lineTerm_pairWeilRep_adelicUnipotent {j : Eˣ} (hj : star (j : E) = -j)
+theorem lineTerm_pairWeilRep_one_adelicUnipotent {j : Eˣ} (hj : star (j : E) = -j)
     (c : Matrix m q (InfiniteAdeleRing E) × Matrix m q 𝔸ᶠ[E])
     (z : Matrix q q (InfiniteAdeleRing E) × Matrix q q 𝔸ᶠ[E])
     (α : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E])
