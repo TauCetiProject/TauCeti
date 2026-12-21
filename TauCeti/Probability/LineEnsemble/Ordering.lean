@@ -83,7 +83,7 @@ theorem isOpen_setOfPred_curve_lt {K : Set T} (hK : IsCompact K) (i j : ι) :
     (L.comp (coev T ι j)).prodMk (L.comp (coev T ι i))
   have hpair : Continuous pair := ContinuousMap.continuous_prodMk.comp
     ((continuous_precomp (coev T ι j)).prodMk (continuous_precomp (coev T ι i)))
-  convert (isOpen_setOfPred_mapsTo hK (isOpen_lt continuous_fst continuous_snd)).preimage hpair
+  convert (isOpen_setOfPred_mapsTo hK isOpen_lt_prod).preimage hpair
     using 1
   ext L
   simp [pair, MapsTo]
