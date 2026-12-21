@@ -11,6 +11,7 @@ import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -222,18 +223,6 @@ private theorem coeff_gegenbauer_eq_zero_of_forall (lam : R) {n m : ℕ}
   · exact coeff_gegenbauer_of_lt lam hnm
   · exact coeff_gegenbauer_eq_zero_of_mod_two_ne lam fun hp ↦ h ((n - m) / 2) (by omega)
 
-/-- The recurrence in `m` of the rational factor `2ᵐ / (k! m!)` in the coefficients. -/
-private theorem algebraMap_two_pow_div_factorial_mul_succ (m k : ℕ) :
-    algebraMap ℚ R ((2 : ℚ) ^ (m + 1) / (k ! * (m + 1)!)) * ((m : R) + 1) =
-      2 * algebraMap ℚ R ((2 : ℚ) ^ m / (k ! * m !)) := by
-  have h : (2 : ℚ) ^ (m + 1) / (k ! * (m + 1)!) * ((m : ℚ) + 1) =
-      2 * ((2 : ℚ) ^ m / (k ! * m !)) := by
-    rw [Nat.factorial_succ]
-    push_cast
-    field_simp
-    ring
-  simpa [map_ofNat] using congrArg (algebraMap ℚ R) h
-
 /-- **Derivative** of a Gegenbauer polynomial: `d/dX C_{n+1}^{(λ)} = 2λ C_n^{(λ+1)}`
 (DLMF 18.9.19). -/
 @[simp]
@@ -247,7 +236,8 @@ theorem derivative_gegenbauer (lam : R) (n : ℕ) :
       coeff_gegenbauer_add_two_mul, show m + 1 + k = m + k + 1 by omega,
       ascPochhammer_succ_eval_left]
     simp only [Algebra.smul_def]
-    have hq := algebraMap_two_pow_div_factorial_mul_succ (R := R) m k
+    have hq := Nat.algebraMap_pow_div_factorial_mul_factorial_succ (A := R) (2 : ℚ) m k
+    rw [map_ofNat] at hq
     linear_combination ((-1 : R) ^ k * (lam * (ascPochhammer R (m + k)).eval (lam + 1))) * hq
   · push Not at h
     rw [coeff_gegenbauer_eq_zero_of_forall lam (fun k hk ↦ h k (by omega)),
@@ -290,20 +280,20 @@ private theorem X_mul_derivative_gegenbauer (lam : R) (n : ℕ) :
 private theorem derivative_gegenbauer_succ_eq (lam : R) (n : ℕ) :
     derivative (gegenbauer lam (n + 1)) =
       X * derivative (gegenbauer lam n) + C ((n : R) + 2 * lam) * gegenbauer lam n := by
+  rw [derivative_gegenbauer]
   ext m
-  rw [coeff_add, coeff_C_mul, coeff_derivative, coeff_X_mul_derivative]
+  rw [coeff_add, coeff_C_mul, coeff_C_mul, coeff_X_mul_derivative]
   by_cases h : ∃ k, n = m + 2 * k
   · obtain ⟨k, rfl⟩ := h
-    rw [show m + 2 * k + 1 = m + 1 + 2 * k by omega, coeff_gegenbauer_add_two_mul,
-      coeff_gegenbauer_add_two_mul, show m + 1 + k = m + k + 1 by omega, ascPochhammer_succ_eval]
+    rw [coeff_gegenbauer_add_two_mul, coeff_gegenbauer_add_two_mul]
     simp only [Algebra.smul_def]
-    have hq := algebraMap_two_pow_div_factorial_mul_succ (R := R) m k
-    push_cast
+    have hp := ascPochhammer_eval_succ (m + k) lam
+    push_cast at hp ⊢
     linear_combination
-      ((-1 : R) ^ k * ((ascPochhammer R (m + k)).eval lam * (lam + (m + k)))) * hq
+      2 * (-1 : R) ^ k * algebraMap ℚ R ((2 : ℚ) ^ m / (k ! * m !)) *
+        hp
   · push Not at h
-    rw [coeff_gegenbauer_eq_zero_of_forall lam (fun k hk ↦ h k (by omega)),
-      coeff_gegenbauer_eq_zero_of_forall lam h]
+    rw [coeff_gegenbauer_eq_zero_of_forall (lam + 1) h, coeff_gegenbauer_eq_zero_of_forall lam h]
     ring
 
 /-- **Three-term recurrence** of the Gegenbauer polynomials (DLMF 18.9.1):

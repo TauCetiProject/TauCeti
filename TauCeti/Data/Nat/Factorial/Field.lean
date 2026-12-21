@@ -43,6 +43,8 @@ ordered semiring. In a division semiring of characteristic zero, for `r ≠ 0` a
 
 * `Nat.one_div_factorial_mul_factorial_succ_left`: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`.
 * `Nat.one_div_factorial_mul_factorial_succ_right`: `1 / (a! b!) = 1 / (a! (b + 1)!) * (b + 1)`.
+* `Nat.algebraMap_pow_div_factorial_mul_factorial_succ`: the recurrence for the images of
+  `x^m / (k! m!)` in a `K`-algebra.
 * `Nat.algebraMap_one_div_factorial_eq_mul`: in a `K`-algebra,
   `algebraMap K A (1 / n!) = algebraMap K A (1 / (n + 1)!) * (n + 1)`.
 * `Nat.eq_mul_algebraMap_one_div_factorial_of_natCast_mul`: in a `K`-algebra, dividing
@@ -83,6 +85,16 @@ theorem one_div_factorial_mul_factorial_succ_right (a b : ℕ) :
     one_div_factorial_mul_factorial_succ_left]
 
 end DivisionSemiring
+
+/-- The images of `x^m / (k! m!)` in a `K`-algebra satisfy the exponential series recurrence
+in `m`, even when the algebra has no division. -/
+theorem algebraMap_pow_div_factorial_mul_factorial_succ {K A : Type*} [Semifield K] [CharZero K]
+    [Semiring A] [Algebra K A] (x : K) (m k : ℕ) :
+    algebraMap K A (x ^ (m + 1) / (k.factorial * (m + 1).factorial)) * (m + 1) =
+      algebraMap K A x * algebraMap K A (x ^ m / (k.factorial * m.factorial)) := by
+  rw [← map_natCast (algebraMap K A) m, ← map_one (algebraMap K A), ← map_add, ← map_mul,
+    ← map_mul, _root_.pow_succ', mul_div_assoc, mul_assoc, div_eq_mul_one_div (x ^ m),
+    div_eq_mul_one_div (x ^ m), mul_assoc, ← one_div_factorial_mul_factorial_succ_right]
 
 /-- Raising the factorial in the reciprocal `1 / n!`, transported to a `K`-algebra `A`:
 `algebraMap K A (1 / n!) = algebraMap K A (1 / (n + 1)!) * (n + 1)`. The algebra `A` need not be a
