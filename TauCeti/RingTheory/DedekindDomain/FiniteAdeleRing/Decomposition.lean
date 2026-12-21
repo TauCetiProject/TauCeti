@@ -459,18 +459,16 @@ theorem unitsProj_extendByOneUnits_of_notMem (t : (∀ v : S, v.val.adicCompleti
     {v : HeightOneSpectrum R} (hv : v ∉ S) : unitsProj K v (extendByOneUnits hS t) = 1 :=
   Units.ext (by rw [coe_unitsProj_apply, extendByOneUnits_apply_of_notMem hS t hv, Units.val_one])
 
-/-- At a place `v ∈ S`, the finite idele with the components of `y` at `S` and `1` elsewhere has
-the coordinate of `y`. -/
+/-- The coordinate of `extendByOneUnits hS t` at a place `v ∈ S` is the component of `t` at
+`v`. -/
 @[simp]
-theorem unitsProj_extendByOneUnits_map_restrictAt_of_mem (y : (FiniteAdeleRing R K)ˣ)
+theorem unitsProj_extendByOneUnits_of_mem (t : (∀ v : S, v.val.adicCompletion K)ˣ)
     {v : HeightOneSpectrum R} (hv : v ∈ S) :
-    unitsProj K v (extendByOneUnits hS (Units.map
-        (restrictAt K S : FiniteAdeleRing R K →* ∀ v : S, v.val.adicCompletion K) y)) =
-      unitsProj K v y :=
+    unitsProj K v (extendByOneUnits hS t) =
+      Units.map (Pi.evalMonoidHom (fun w : S ↦ w.val.adicCompletion K) ⟨v, hv⟩) t :=
   Units.ext (by
-    simpa only [coe_unitsProj_apply, restrictAt_apply, Units.coe_map, MonoidHom.coe_ofClass] using
-      congrFun (restrictAt_extendByOneUnits hS (Units.map
-        (restrictAt K S : FiniteAdeleRing R K →* ∀ v : S, v.val.adicCompletion K) y)) ⟨v, hv⟩)
+    rw [coe_unitsProj_apply, extendByOneUnits_apply_of_mem hS t hv, Units.coe_map,
+      Pi.evalMonoidHom_apply])
 
 /-- If every component of `t` is a unit of the local integers, the finite idele
 `extendByOneUnits hS t` is everywhere integral. -/
@@ -482,18 +480,6 @@ theorem extendByOneUnits_mem_integralUnits {t : (∀ v : S, v.val.adicCompletion
   · rw [extendByOneUnits_apply_of_mem hS t hv]
     exact ht ⟨v, hv⟩
   · rw [extendByOneUnits_apply_of_notMem hS t hv, map_one]
-
-/-- If the components of the finite idele `y` at the places of `S` are units of the local
-integers, the finite idele with these components at `S` and `1` elsewhere is everywhere
-integral. -/
-theorem extendByOneUnits_map_restrictAt_mem_integralUnits {y : (FiniteAdeleRing R K)ˣ}
-    (hy : ∀ v ∈ S, Valued.v ((y : FiniteAdeleRing R K) v) = 1) :
-    extendByOneUnits hS (Units.map
-        (restrictAt K S : FiniteAdeleRing R K →* ∀ v : S, v.val.adicCompletion K) y) ∈
-      integralUnits R K :=
-  extendByOneUnits_mem_integralUnits hS fun v ↦ by
-    rw [Units.coe_map, MonoidHom.coe_ofClass, restrictAt_apply]
-    exact hy v.val v.property
 
 end restrictAt
 
