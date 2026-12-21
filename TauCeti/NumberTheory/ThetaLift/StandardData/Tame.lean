@@ -21,7 +21,9 @@ product of non-archimedean local fields. The standard row and column data of an 
 `s` are extended by zero from integral matrices. They are locally constant when `O` is open and
 the character `χ` of `O` is locally constant, and compactly supported when `O` is compact. Over an
 open compact subring, for a locally constant `χ`, they are packaged as compactly supported locally
-constant functions (`LocallyConstant.compactlySupported`) of the matrix entries.
+constant functions (`LocallyConstant.compactlySupported`) of the matrix entries, for any splitting
+`σ : b ⊕ a ≃ n` of the index set `n` of the columns of `s`. The column datum of the identity matrix
+is the determinant datum `x ↦ χ(det x)⁻¹`.
 
 A tame character is locally constant: its inverse on units is inflated from a character of the
 residue ring along the reduction modulo a uniformizer, which is locally constant
@@ -32,6 +34,7 @@ residue ring along the reduction modulo a uniformizer, which is locally constant
 * `Subring.standardRowSchwartzBruhat`, `Subring.standardColSchwartzBruhat`: over an open compact
   subring, the standard data of a locally constant character, as compactly supported
   locally constant functions of the entries `(i, j) ↦ x i j` of a matrix `x`.
+* `Subring.detSchwartzBruhat`: the determinant datum `x ↦ χ(det x)⁻¹` of square matrices.
 
 ## Main results
 
@@ -39,6 +42,9 @@ residue ring along the reduction modulo a uniformizer, which is locally constant
   the standard data of a locally constant character over an open subring are locally constant.
 * `Subring.hasCompactSupport_standardRowDatum`, `Subring.hasCompactSupport_standardColDatum`:
   over a compact subring the standard data have compact support.
+* `Subring.standardRowSchwartzBruhat_apply_coe`, `Subring.standardColSchwartzBruhat_apply_coe`,
+  `Subring.detSchwartzBruhat_apply_coe`: the values `χ(det (s; x))⁻¹`, `χ(det (s y))⁻¹` and
+  `χ(det x)⁻¹` at integral matrices.
 
 The support of the column datum consists of matrices with an integral left inverse by
 `Subring.exists_leftInverse_of_standardColDatum_ne_zero`.
@@ -47,7 +53,11 @@ The support of the column datum consists of matrices with an integral left inver
 
 These results follow [ShortProof] and `New.stdColDatum_mem_schwartzBruhat`,
 `New.stdRowDatum_mem` in grh-lean @72fead1, `grh/src/Lib/SiegelWeil/Tower/LineGaussSums.lean`
-(Apache 2.0). Here the primitivity of the residue character is not needed.
+(Apache 2.0). Here the primitivity of the residue character is not needed. The splitting `σ` and the
+determinant datum follow `New.stdRowDatum` and `New.stdColDatum`, the latter at the identity matrix
+in `New.Exchange.equalRankThetaRatio`, in `src/Lib/SiegelWeil/Tower/LineGaussSums.lean` and
+`src/New/Determinant/Exchange/LargeTriple.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -104,51 +114,123 @@ end Subring
 
 namespace Subring
 
-variable {A C b a : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [Semifield C]
+variable {A C b a n : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [Semifield C]
   [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a] (O : Subring A)
   (hO : IsOpen (O : Set A)) (hOc : IsCompact (O : Set A)) (χ : MulChar O C)
-  (hχ : IsLocallyConstant χ) (s : Matrix b (b ⊕ a) O)
+  (hχ : IsLocallyConstant χ) (σ : b ⊕ a ≃ n) (s : Matrix b n O)
 
 /-- Over an open compact subring `O`, the standard row datum of a locally constant character `χ`
-as a compactly supported locally constant function of the entries `(i, j) ↦ x i j` of an
-`a × (b ⊕ a)` matrix `x`: it sends `x` to `χ(det (s; x))⁻¹` if `x` is integral, and to `0`
-otherwise. -/
+as a compactly supported locally constant function of the entries `(i, j) ↦ x i j` of an `a × n`
+matrix `x`, for a splitting `σ : b ⊕ a ≃ n`: it sends `x` to `χ(det (s; x))⁻¹` if `x` is
+integral, and to `0` otherwise. The columns of the square matrix `(s; x)` are ordered by `σ`. -/
 noncomputable def standardRowSchwartzBruhat :
-    LocallyConstant.compactlySupported C (a × (b ⊕ a) → A) C :=
+    LocallyConstant.compactlySupported C (a × n → A) C :=
   LocallyConstant.compactlySupported.congrLeftₗ C C
-    (Homeomorph.piCurry.symm : Matrix a (b ⊕ a) A ≃ₜ (a × (b ⊕ a) → A))
-    ⟨⟨O.standardRowDatum χ s, O.isLocallyConstant_standardRowDatum χ s hO hχ⟩,
-      LocallyConstant.mem_compactlySupported.2 (O.hasCompactSupport_standardRowDatum χ s hOc)⟩
+    ((Homeomorph.piCurry.symm : Matrix a (b ⊕ a) A ≃ₜ (a × (b ⊕ a) → A)).trans
+      (Homeomorph.piCongrLeft (Y := fun _ ↦ A) ((Equiv.refl a).prodCongr σ)))
+    ⟨⟨O.standardRowDatum χ (s.submatrix id σ),
+        O.isLocallyConstant_standardRowDatum χ _ hO hχ⟩,
+      LocallyConstant.mem_compactlySupported.2 (O.hasCompactSupport_standardRowDatum χ _ hOc)⟩
 
 /-- The standard row datum, read on the entries of a matrix. -/
-@[simp]
-theorem standardRowSchwartzBruhat_apply (x : a × (b ⊕ a) → A) :
-    (O.standardRowSchwartzBruhat hO hOc χ hχ s : LocallyConstant (a × (b ⊕ a) → A) C) x =
-      O.standardRowDatum χ s (Matrix.of fun i j ↦ x (i, j)) := by
+theorem standardRowSchwartzBruhat_apply (x : a × n → A) :
+    (O.standardRowSchwartzBruhat hO hOc χ hχ σ s : LocallyConstant (a × n → A) C) x =
+      O.standardRowDatum χ (s.submatrix id σ) (Matrix.of fun i j ↦ x (i, σ j)) := by
   rw [standardRowSchwartzBruhat, LocallyConstant.compactlySupported.congrLeftₗ_apply]
-  -- `Homeomorph.piCurry` curries `x`
+  -- `Homeomorph.piCurry` curries `x`, and `Homeomorph.piCongrLeft` reindexes its columns by `σ`
   rfl
+
+/-- At an integral matrix `x` the standard row datum is `χ(det (s; x))⁻¹`, with the columns
+ordered by `σ`. -/
+@[simp]
+theorem standardRowSchwartzBruhat_apply_coe (x : Matrix a n O) :
+    (O.standardRowSchwartzBruhat hO hOc χ hχ σ s : LocallyConstant (a × n → A) C)
+        (fun p ↦ (x p.1 p.2 : A)) =
+      (χ ((fromRows s x).submatrix id σ).det)⁻¹ := by
+  rw [standardRowSchwartzBruhat_apply]
+  exact (O.standardRowDatum_map χ (s.submatrix id σ) (x.submatrix id σ)).trans
+    (by rw [show fromRows (s.submatrix id σ) (x.submatrix id σ) = (fromRows s x).submatrix id σ by
+      ext (_ | _) _ <;> simp])
+
+/-- The standard row datum vanishes at a matrix with an entry outside `O`. -/
+theorem standardRowSchwartzBruhat_eq_zero_of_notMem {x : a × n → A} {p : a × n} (hp : x p ∉ O) :
+    (O.standardRowSchwartzBruhat hO hOc χ hχ σ s : LocallyConstant (a × n → A) C) x = 0 := by
+  rw [standardRowSchwartzBruhat_apply]
+  refine O.standardRowDatum_eq_zero_of_not_integral χ _ fun ⟨x₀, hx₀⟩ ↦ hp ?_
+  have h := congrFun₂ hx₀ p.1 (σ.symm p.2)
+  simp only [map_apply, of_apply, Equiv.apply_symm_apply, Prod.mk.eta] at h
+  exact h ▸ (x₀ _ _).property
 
 omit [DecidableEq a] in
 /-- Over an open compact subring `O`, the standard column datum of a locally constant character
-`χ` as a compactly supported locally constant function of the entries `(i, j) ↦ y i j` of a
-`(b ⊕ a) × b` matrix `y`: it sends `y` to `χ(det (s y))⁻¹` if `y` is integral, and to `0`
-otherwise. -/
+`χ` as a compactly supported locally constant function of the entries `(i, j) ↦ y i j` of an
+`n × b` matrix `y`, for a splitting `σ : b ⊕ a ≃ n`: it sends `y` to `χ(det (s y))⁻¹` if `y` is
+integral, and to `0` otherwise. Its values do not depend on `σ`. -/
 noncomputable def standardColSchwartzBruhat :
-    LocallyConstant.compactlySupported C ((b ⊕ a) × b → A) C :=
+    LocallyConstant.compactlySupported C (n × b → A) C :=
   LocallyConstant.compactlySupported.congrLeftₗ C C
-    (Homeomorph.piCurry.symm : Matrix (b ⊕ a) b A ≃ₜ ((b ⊕ a) × b → A))
-    ⟨⟨O.standardColDatum χ s, O.isLocallyConstant_standardColDatum χ s hO hχ⟩,
-      LocallyConstant.mem_compactlySupported.2 (O.hasCompactSupport_standardColDatum χ s hOc)⟩
+    ((Homeomorph.piCurry.symm : Matrix (b ⊕ a) b A ≃ₜ ((b ⊕ a) × b → A)).trans
+      (Homeomorph.piCongrLeft (Y := fun _ ↦ A) (σ.prodCongr (Equiv.refl b))))
+    ⟨⟨O.standardColDatum χ (s.submatrix id σ),
+        O.isLocallyConstant_standardColDatum χ _ hO hχ⟩,
+      LocallyConstant.mem_compactlySupported.2 (O.hasCompactSupport_standardColDatum χ _ hOc)⟩
 
 omit [DecidableEq a] in
 /-- The standard column datum, read on the entries of a matrix. -/
-@[simp]
-theorem standardColSchwartzBruhat_apply (y : (b ⊕ a) × b → A) :
-    (O.standardColSchwartzBruhat hO hOc χ hχ s : LocallyConstant ((b ⊕ a) × b → A) C) y =
-      O.standardColDatum χ s (Matrix.of fun i j ↦ y (i, j)) := by
+theorem standardColSchwartzBruhat_apply (y : n × b → A) :
+    (O.standardColSchwartzBruhat hO hOc χ hχ σ s : LocallyConstant (n × b → A) C) y =
+      O.standardColDatum χ (s.submatrix id σ) (Matrix.of fun i j ↦ y (σ i, j)) := by
   rw [standardColSchwartzBruhat, LocallyConstant.compactlySupported.congrLeftₗ_apply]
-  -- `Homeomorph.piCurry` curries `y`
+  -- `Homeomorph.piCurry` curries `y`, and `Homeomorph.piCongrLeft` reindexes its rows by `σ`
   rfl
+
+omit [DecidableEq a] in
+/-- At an integral matrix `y` the standard column datum is `χ(det (s y))⁻¹`. -/
+@[simp]
+theorem standardColSchwartzBruhat_apply_coe [Fintype n] (y : Matrix n b O) :
+    (O.standardColSchwartzBruhat hO hOc χ hχ σ s : LocallyConstant (n × b → A) C)
+        (fun p ↦ (y p.1 p.2 : A)) = (χ (s * y).det)⁻¹ := by
+  rw [standardColSchwartzBruhat_apply]
+  exact (O.standardColDatum_map χ (s.submatrix id σ) (y.submatrix σ id)).trans
+    (by rw [submatrix_mul_equiv, submatrix_id_id])
+
+omit [DecidableEq a] in
+/-- The standard column datum vanishes at a matrix with an entry outside `O`. -/
+theorem standardColSchwartzBruhat_eq_zero_of_notMem {y : n × b → A} {p : n × b} (hp : y p ∉ O) :
+    (O.standardColSchwartzBruhat hO hOc χ hχ σ s : LocallyConstant (n × b → A) C) y = 0 := by
+  rw [standardColSchwartzBruhat_apply]
+  refine O.standardColDatum_eq_zero_of_not_integral χ _ fun ⟨y₀, hy₀⟩ ↦ hp ?_
+  have h := congrFun₂ hy₀ (σ.symm p.1) p.2
+  simp only [map_apply, of_apply, Equiv.apply_symm_apply, Prod.mk.eta] at h
+  exact h ▸ (y₀ _ _).property
+
+variable (n) [Fintype n] [DecidableEq n]
+
+/-- Over an open compact subring `O`, the **determinant datum** of a locally constant character
+`χ`: the compactly supported locally constant function of the entries of an `n × n` matrix `x`
+that is `χ(det x)⁻¹` if `x` is integral, and `0` otherwise. It is the standard column datum of the
+identity matrix. -/
+noncomputable def detSchwartzBruhat : LocallyConstant.compactlySupported C (n × n → A) C :=
+  O.standardColSchwartzBruhat hO hOc χ hχ (Equiv.sumEmpty n Empty) 1
+
+/-- The determinant datum is the standard column datum of the identity matrix. -/
+theorem detSchwartzBruhat_def :
+    O.detSchwartzBruhat n hO hOc χ hχ =
+      O.standardColSchwartzBruhat hO hOc χ hχ (Equiv.sumEmpty n Empty) 1 :=
+  (rfl)
+
+variable {n}
+
+/-- At an integral matrix `x` the determinant datum is `χ(det x)⁻¹`. -/
+@[simp]
+theorem detSchwartzBruhat_apply_coe (x : Matrix n n O) :
+    (O.detSchwartzBruhat n hO hOc χ hχ : LocallyConstant (n × n → A) C)
+        (fun p ↦ (x p.1 p.2 : A)) = (χ x.det)⁻¹ := by
+  rw [detSchwartzBruhat_def, standardColSchwartzBruhat_apply_coe, Matrix.one_mul]
+
+/-- The determinant datum vanishes at a matrix with an entry outside `O`. -/
+theorem detSchwartzBruhat_eq_zero_of_notMem {x : n × n → A} {p : n × n} (hp : x p ∉ O) :
+    (O.detSchwartzBruhat n hO hOc χ hχ : LocallyConstant (n × n → A) C) x = 0 := by
+  rw [detSchwartzBruhat_def, O.standardColSchwartzBruhat_eq_zero_of_notMem hO hOc χ hχ _ _ hp]
 
 end Subring
