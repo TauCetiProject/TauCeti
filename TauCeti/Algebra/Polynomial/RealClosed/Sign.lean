@@ -17,8 +17,8 @@ Signs are constant on root-free intervals, so a polynomial without roots has the
 leading coefficient everywhere. More generally, away from the roots, the sign is determined by
 that coefficient and the parity of the number of roots strictly to the right, with multiplicity
 (`Polynomial.sign_eval_of_notMem_roots_toFinset`). A polynomial without roots in `Set.Ici b`
-has at `b` the sign of its leading coefficient, and one without roots in `Set.Iic b` has the sign of
-`leadingCoeff * (-1) ^ natDegree`. Up to the next root on either side of a point,
+has at `b` the sign of its leading coefficient, and one without roots in `Set.Iic b` has at `b`
+the sign of `leadingCoeff * (-1) ^ natDegree`. Up to the next root on either side of a point,
 a polynomial has the algebraic one-sided signs `derivSignLeft` and `derivSignRight` of that point.
 Consequently a polynomial changes sign across an isolated root exactly when the root has odd
 multiplicity, and at a simple root the signs on either side are determined by the sign of the
