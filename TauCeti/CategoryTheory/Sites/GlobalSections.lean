@@ -153,12 +153,6 @@ variable [HasWeakSheafify J AddCommGrpCat.{w}]
 
 variable [HasGlobalSectionsFunctor J AddCommGrpCat.{w}]
 
-local instance : (constantSheaf J AddCommGrpCat.{w}).Additive := by
-  let : (Functor.const Cᵒᵖ : AddCommGrpCat.{w} ⥤ Cᵒᵖ ⥤ AddCommGrpCat.{w}).Additive := {}
-  let : (presheafToSheaf J AddCommGrpCat.{w}).Additive :=
-    (sheafificationAdjunction J AddCommGrpCat.{w}).left_adjoint_additive
-  exact inferInstanceAs (Functor.const _ ⋙ presheafToSheaf J AddCommGrpCat.{w}).Additive
-
 /-- Morphisms from the constant integer sheaf are global sections. The universe lift
 puts the sections in the universe of sheaf morphisms without restricting the site. -/
 def constantIntegersPreadditiveCoyonedaIsoΓ :

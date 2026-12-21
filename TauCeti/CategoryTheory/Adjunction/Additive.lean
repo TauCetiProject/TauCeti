@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Biproducts
 public import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
@@ -106,15 +107,19 @@ universe w v d
 
 variable {D : Type d} [Category.{max v w} D] [Preadditive D]
   {L : AddCommGrpCat.{w} ⥤ D} {R : D ⥤ AddCommGrpCat.{w}}
-  (adj : L ⊣ R) [L.Additive]
+  (adj : L ⊣ R)
 
-/-- For an additive adjunction from abelian groups, the image of the integers corepresents
+/-- For an adjunction from abelian groups, the image of the integers corepresents
 the right adjoint, with a universe lift matching the target morphisms. -/
 def preadditiveCoyonedaObjULiftIntIso :
     preadditiveCoyoneda.obj
         (op (L.obj (AddCommGrpCat.of (ULift.{w} ℤ)))) ≅
-      R ⋙ AddCommGrpCat.uliftFunctor.{v} :=
-  NatIso.ofComponents
+      R ⋙ AddCommGrpCat.uliftFunctor.{v} := by
+  let : L.IsLeftAdjoint := adj.isLeftAdjoint
+  let : Limits.PreservesBinaryBiproducts L :=
+    Limits.preservesBinaryBiproducts_of_preservesBinaryCoproducts L
+  let : L.Additive := L.additive_of_preservesBinaryBiproducts
+  exact NatIso.ofComponents
     (fun F ↦ ((adj.homAddEquiv
       (AddCommGrpCat.of (ULift.{w} ℤ)) F).trans
         ((AddCommGrpCat.uliftZMultiplesAddEquiv _).trans AddEquiv.ulift.symm)).toAddCommGrpIso)
