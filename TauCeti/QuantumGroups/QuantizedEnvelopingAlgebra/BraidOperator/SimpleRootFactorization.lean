@@ -150,8 +150,8 @@ theorem halfRemoveRightKer_eq_adjoin_strings (hq : q ≠ 0)
         rw [map_mul]; simp only [sub_mul, mul_sub, mul_assoc]; abel
       rw [h, map_mul]
       exact ⟨S.mul_mem hx.1 hy.1, S.add_mem (S.mul_mem hx.2 hy') (S.mul_mem hx.1 hy.2)⟩
-  refine (eq_halfRemoveRightKer (freePairing_ι_pow_ι_pow_ne_zero D hi) ?_ (fun j hj => ?_)
-    fun x hx => ⟨_, (hskew x hx).1, (hskew x hx).2⟩).symm
+  refine (eq_halfRemoveRightKer (fun n => (freePairing_ι_pow_ι_pow_ne_zero D hi n).isUnit) ?_
+    (fun j hj => ?_) fun x hx => ⟨_, (hskew x hx).1, (hskew x hx).2⟩).symm
   · rw [hS, Algebra.adjoin_le_iff]
     rintro _ ⟨j, hj, r, -, rfl⟩
     exact halfString_mem_halfRemoveRightKer hi hj r
@@ -460,7 +460,8 @@ def positiveSimpleRootEquiv (i : ι) :
   mulEquivRange (positiveHalf_injective (ne_zero_of_generic hgen i))
     (range_positiveHalf_inf_map_braidOperator hgen i)
     (adjoin_singleton_eq_map (positiveHalf_generator D q i))
-    (linearDisjoint_halfRemoveRightKer (freePairing_ι_pow_ι_pow_ne_zero D (hgen i)))
+    (linearDisjoint_halfRemoveRightKer fun n =>
+      (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n).isUnit)
     (halfRemoveRightKer_mul_adjoin_halfGenerator χ hχ i)
 
 @[simp]
@@ -481,7 +482,8 @@ def positiveSimpleRootEquivLeft (i : ι) :
   mulEquivRange (positiveHalf_injective (ne_zero_of_generic hgen i))
     (adjoin_singleton_eq_map (positiveHalf_generator D q i))
     (range_positiveHalf_inf_map_braidOperator_symm hgen i)
-    (linearDisjoint_halfRemoveKer (freePairing_ι_pow_ι_pow_ne_zero D (hgen i)))
+    (linearDisjoint_halfRemoveKer fun n =>
+      (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n).isUnit)
     (adjoin_halfGenerator_mul_halfRemoveKer χ hχ i)
 
 @[simp]
@@ -500,7 +502,8 @@ def negativeSimpleRootEquiv (i : ι) :
   mulEquivRange (negativeHalf_injective (ne_zero_of_generic hgen i))
     (range_negativeHalf_inf_map_braidOperator hgen i)
     (adjoin_singleton_eq_map (negativeHalf_generator D q i))
-    (linearDisjoint_halfRemoveRightKer (freePairing_ι_pow_ι_pow_ne_zero D (hgen i)))
+    (linearDisjoint_halfRemoveRightKer fun n =>
+      (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n).isUnit)
     (halfRemoveRightKer_mul_adjoin_halfGenerator χ hχ i)
 
 @[simp]
@@ -521,7 +524,8 @@ def negativeSimpleRootEquivLeft (i : ι) :
   mulEquivRange (negativeHalf_injective (ne_zero_of_generic hgen i))
     (adjoin_singleton_eq_map (negativeHalf_generator D q i))
     (range_negativeHalf_inf_map_braidOperator_symm hgen i)
-    (linearDisjoint_halfRemoveKer (freePairing_ι_pow_ι_pow_ne_zero D (hgen i)))
+    (linearDisjoint_halfRemoveKer fun n =>
+      (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n).isUnit)
     (adjoin_halfGenerator_mul_halfRemoveKer χ hχ i)
 
 @[simp]

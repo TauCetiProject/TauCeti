@@ -18,8 +18,8 @@ import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 
 Let `Rᵢ` and `Lᵢ` be the right and left skew derivatives of Lusztig's half algebra `f` at a
 generator `θᵢ`. Their kernels are subalgebras. This file shows that the powers of `θᵢ` form a basis
-of `f` as a left module over `ker Rᵢ`, and as a right module over `ker Lᵢ`, when they have nonzero
-norm in Lusztig's form.
+of `f` as a left module over `ker Rᵢ`, and as a right module over `ker Lᵢ`, when their norms in
+Lusztig's form are units.
 
 ## Main definitions and results
 
@@ -27,7 +27,7 @@ norm in Lusztig's form.
 * `toSubmodule_mul_adjoin_halfGenerator_eq_top`: `A · R[θᵢ] = f` for a subalgebra `A` containing the
   other generators and stable under the skew commutator with `θᵢ`.
 * `linearDisjoint_halfRemoveRightKer`, `halfRemoveRightKer_mul_adjoin_halfGenerator`: the
-  factorization `ker Rᵢ ⊗ K[θᵢ] ≃ f`, and its mirror images `linearDisjoint_halfRemoveKer`,
+  factorization `ker Rᵢ ⊗ R[θᵢ] ≃ f`, and its mirror images `linearDisjoint_halfRemoveKer`,
   `adjoin_halfGenerator_mul_halfRemoveKer`.
 * `eq_halfRemoveRightKer`: a subalgebra `A ≤ ker Rᵢ` as above is all of `ker Rᵢ`.
 
@@ -228,23 +228,16 @@ theorem adjoin_halfGenerator_mul_halfRemoveKer :
     exact Submodule.mul_mem_mul (halfReverse_mem_adjoin_halfGenerator hp)
       (halfReverse_mem_halfRemoveKer.2 ha)
 
-end CommRing
-
-section Field
-
-variable {K I : Type*} [Field K] [DecidableEq I] {χ : I → I → K}
-  {hχ : ∀ i j, χ i j = χ j i} {i : I}
-
-local notation "θ" => halfGenerator χ hχ
-
-/-- The powers of `θᵢ` are left linearly independent over `ker Rᵢ`. -/
+/-- The powers of `θᵢ` are left linearly independent over `ker Rᵢ`, when their norms in Lusztig's
+form are units. -/
 theorem eq_zero_of_sum_mul_halfGenerator_pow_eq_zero
-    (h : ∀ n : ℕ, freePairing χ (ι K i ^ n) (ι K i ^ n) ≠ 0) {N : ℕ} {a : ℕ → Half χ hχ}
+    (h : ∀ n : ℕ, IsUnit (freePairing χ (ι R i ^ n) (ι R i ^ n))) {N : ℕ} {a : ℕ → Half χ hχ}
     (ha : ∀ n, a n ∈ halfRemoveRightKer χ hχ i)
     (hsum : ∑ n ∈ Finset.range N, a n * θ i ^ n = 0) {n : ℕ} (hn : n < N) : a n = 0 := by
-  have hc : ∀ n : ℕ, ∑ m ∈ Finset.range (n + 1), χ i i ^ m ≠ 0 := fun n h0 => h (n + 1) <| by
-    rw [freePairing_ι_pow_ι_pow]
-    exact Finset.prod_eq_zero (Finset.self_mem_range_succ n) h0
+  have hc : ∀ n : ℕ, IsUnit (∑ m ∈ Finset.range (n + 1), χ i i ^ m) := fun n => by
+    have hn := h (n + 1)
+    rw [freePairing_ι_pow_ι_pow, Finset.prod_range_succ] at hn
+    exact isUnit_of_mul_isUnit_right hn
   induction N generalizing a n with
   | zero => omega
   | succ N ih =>
@@ -253,7 +246,7 @@ theorem eq_zero_of_sum_mul_halfGenerator_pow_eq_zero
       mem_halfRemoveRightKer.1 (ha 0), add_zero, map_zero] at hR
     simp only [halfRemoveRight_mul_halfGenerator_pow_succ (ha _), ← smul_mul_assoc] at hR
     have hpos : ∀ m < N, a (m + 1) = 0 := fun m hm =>
-      (smul_eq_zero_iff_right (hc m)).1
+      (hc m).smul_eq_zero.1
         (ih (fun k => Subalgebra.smul_mem _ (ha (k + 1)) _) hR hm)
     rcases n with _ | n
     · rw [Finset.sum_range_succ', Finset.sum_eq_zero fun m hm => by
@@ -262,17 +255,20 @@ theorem eq_zero_of_sum_mul_halfGenerator_pow_eq_zero
     · exact hpos n (by omega)
 
 /-- **Factorization of the half algebra at a simple generator, right form.** When the powers of
-`θᵢ` have nonzero norm, `ker Rᵢ` and `K[θᵢ]` are linearly disjoint. Their product is everything by
+`θᵢ` have unit norm, `ker Rᵢ` and `R[θᵢ]` are linearly disjoint. Their product is everything by
 `halfRemoveRightKer_mul_adjoin_halfGenerator`, so multiplication is an isomorphism
-`ker Rᵢ ⊗ K[θᵢ] ≃ f`. -/
+`ker Rᵢ ⊗ R[θᵢ] ≃ f`. -/
 theorem linearDisjoint_halfRemoveRightKer
-    (h : ∀ n : ℕ, freePairing χ (ι K i ^ n) (ι K i ^ n) ≠ 0) :
+    (h : ∀ n : ℕ, IsUnit (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
     (Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i)).LinearDisjoint
-      (Subalgebra.toSubmodule (Algebra.adjoin K {θ i})) := by
-  have ht : Transcendental K (θ i) :=
-    transcendental_iff_injective.2 (aeval_halfGenerator_injective χ hχ i h)
-  let b := (basisMonomials K).map (algEquivOfTranscendental K (θ i) ht).toLinearEquiv
-  have hb : ∀ n, ((b n : Algebra.adjoin K {θ i}) : Half χ hχ) = θ i ^ n := by
+      (Subalgebra.toSubmodule (Algebra.adjoin R {θ i})) := by
+  have ht : Transcendental R (θ i) := transcendental_iff_injective.2 fun p r hpr => by
+    ext n
+    apply (h n).mul_left_cancel
+    simpa only [halfPairing_generator_pow_aeval] using
+      congrArg (halfPairing χ hχ (θ i ^ n)) hpr
+  let b := (basisMonomials R).map (algEquivOfTranscendental R (θ i) ht).toLinearEquiv
+  have hb : ∀ n, ((b n : Algebra.adjoin R {θ i}) : Half χ hχ) = θ i ^ n := by
     intro n; simp [b]
   refine Submodule.LinearDisjoint.of_basis_right' _ _ b ?_
   rw [injective_iff_map_eq_zero]
@@ -288,12 +284,12 @@ theorem linearDisjoint_halfRemoveRightKer
   · simp [Finsupp.notMem_support_iff.1 hn]
 
 /-- **Factorization of the half algebra at a simple generator, left form.** When the powers of
-`θᵢ` have nonzero norm, `K[θᵢ]` and `ker Lᵢ` are linearly disjoint. Their product is everything by
+`θᵢ` have unit norm, `R[θᵢ]` and `ker Lᵢ` are linearly disjoint. Their product is everything by
 `adjoin_halfGenerator_mul_halfRemoveKer`, so multiplication is an isomorphism
-`K[θᵢ] ⊗ ker Lᵢ ≃ f`. -/
+`R[θᵢ] ⊗ ker Lᵢ ≃ f`. -/
 theorem linearDisjoint_halfRemoveKer
-    (h : ∀ n : ℕ, freePairing χ (ι K i ^ n) (ι K i ^ n) ≠ 0) :
-    (Subalgebra.toSubmodule (Algebra.adjoin K {θ i})).LinearDisjoint
+    (h : ∀ n : ℕ, IsUnit (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
+    (Subalgebra.toSubmodule (Algebra.adjoin R {θ i})).LinearDisjoint
       (Subalgebra.toSubmodule (halfRemoveKer χ hχ i)) := by
   have hinj : Function.Injective (halfReverseOpHom χ hχ) := fun x y hxy => by simpa using hxy
   have hd := (linearDisjoint_halfRemoveRightKer (hχ := hχ) h).map _ hinj
@@ -316,8 +312,8 @@ theorem linearDisjoint_halfRemoveKer
 
 /-- A subalgebra of `ker Rᵢ` which contains the generators other than `θᵢ` and is stable under the
 skew commutator with `θᵢ` is all of `ker Rᵢ`. -/
-theorem eq_halfRemoveRightKer (h : ∀ n : ℕ, freePairing χ (ι K i ^ n) (ι K i ^ n) ≠ 0)
-    {A : Subalgebra K (Half χ hχ)} (hle : A ≤ halfRemoveRightKer χ hχ i)
+theorem eq_halfRemoveRightKer (h : ∀ n : ℕ, IsUnit (freePairing χ (ι R i ^ n) (ι R i ^ n)))
+    {A : Subalgebra R (Half χ hχ)} (hle : A ≤ halfRemoveRightKer χ hχ i)
     (hA : ∀ j, j ≠ i → θ j ∈ A) (hθ : ∀ x ∈ A, ∃ y ∈ A, θ i * x - y * θ i ∈ A) :
     A = halfRemoveRightKer χ hχ i := by
   refine le_antisymm hle fun x hx => ?_
@@ -334,6 +330,6 @@ theorem eq_halfRemoveRightKer (h : ∀ n : ℕ, freePairing χ (ι K i ^ n) (ι 
   rw [ite_eq_left rfl, sub_eq_zero] at h0
   exact h0 ▸ (a 0).property
 
-end Field
+end CommRing
 
 end TauCeti
