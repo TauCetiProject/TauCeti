@@ -150,8 +150,7 @@ theorem normalizedTorus_add (x y : p → ℕ) :
   have hg : ((P.dyadicLevi fun i ↦ ((x + y) i : ℤ)), (1 : adelicUnitaryGroup E s')) =
       (P.dyadicLevi fun i ↦ (x i : ℤ), 1) * (P.dyadicLevi fun i ↦ (y i : ℤ), 1) := by
     rw [hcast, dyadicLevi_add, Prod.mk_mul_mk, one_mul]
-  rw [normalizedTorus_def, normalizedTorus_def, normalizedTorus_def, hg, map_mul,
-    smul_mul_smul_comm, ← mul_inv, ← pow_add, ← mul_add, ← Finset.sum_add_distrib]
-  simp only [Pi.add_apply]
+  simp only [normalizedTorus_def, hg, map_mul, smul_mul_smul_comm]
+  simp only [Pi.add_apply, Finset.sum_add_distrib, mul_add, pow_add, mul_inv]
 
 end Matrix.CompleteSplitting
