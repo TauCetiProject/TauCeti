@@ -408,8 +408,8 @@ include hd in
 private theorem ofHomotopy_sub_comp_comp_apply (z : M) :
     (dM - dM ∘ₗ h ∘ₗ dM) z = (LinearMap.id - (dM ∘ₗ h + h ∘ₗ dM) : Module.End R M) (dM z) := by
   have hdd : dM (dM z) = 0 := congr($hd z)
-  rw [ofHomotopy_complement_apply, hdd, map_zero, sub_zero]
-  rfl
+  rw [ofHomotopy_complement_apply, hdd, map_zero, sub_zero, LinearMap.sub_apply,
+    LinearMap.comp_apply, LinearMap.comp_apply]
 
 include hd hh hhdh in
 /-- If `1 - (dM h + h dM)` kills the part of its image off the retract, then it is unchanged by

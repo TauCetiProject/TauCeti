@@ -54,9 +54,10 @@ This is the algebraic step in Ozsváth, Stipsicz and Szabó's proof that the hat
 Heegaard diagram is unchanged by nice isotopies and nice handle slides. There `K` and `L` are the
 generators using the new intersection points created by the move, matched in pairs by the bigons
 of the move, and the coefficients of the differential from `K` to `L` are unitriangular for an order
-along the moved curve. They describe the quotient of the complex by the acyclic subcomplex spanned
-by `K` and `d K`, whose matrix is the Schur complement above, and show that it is chain homotopy
-equivalent to the whole complex. The contraction here gives both statements at once, over any ring.
+along the moved curve. They pass to the quotient of the complex by the acyclic subcomplex spanned
+by `K` and `d K`. The contraction here instead gives the Schur-complement differential and the
+homotopy equivalence directly on the free module on `(K ∪ L)ᶜ`, over any ring, without forming
+the quotient.
 
 ## Main definitions
 
