@@ -110,7 +110,7 @@ theorem le_comap_quadraticOrthogonal_quadraticOrthogonal :
 
 /-- Under surjectivity of the comparison, double orthogonality reduces to
 separation by the scalar dual of the quotient. -/
-theorem comap_quadraticOrthogonal_quadraticOrthogonal_of_surjective
+theorem comap_quadraticOrthogonal_quadraticOrthogonal_eq_dualCoannihilator
     (h : Function.Surjective (pairing R V i j)) :
     (quadraticOrthogonal (quadraticOrthogonal L)).comap (evalMap R V i j) =
       L.dualAnnihilator.dualCoannihilator := by
@@ -173,7 +173,7 @@ The projective quotient has separating dual. With finite middle support, only
 the last arrows need to be finite projective. -/
 theorem comap_quadraticOrthogonal_quadraticOrthogonal :
     (quadraticOrthogonal (quadraticOrthogonal L)).comap (evalMap R V i j) = L := by
-  rw [comap_quadraticOrthogonal_quadraticOrthogonal_of_surjective L (pairing_surjective h),
+  rw [comap_quadraticOrthogonal_quadraticOrthogonal_eq_dualCoannihilator L (pairing_surjective h),
     dualAnnihilator_dualCoannihilator_eq_of_projective_quotient]
 
 include h in
