@@ -264,16 +264,15 @@ theorem isUniformlyMostPowerfulUnbiasedTest_of_two_tail_moment_constraints (ν :
     (hUN : U ⊆ naturalParameterSpace ν T) (η₀ : U) (α : ℝ) (c₁ c₂ γ₁ γ₂ : ℝ)
     (hγ₁ : γ₁ ∈ Icc 0 1) (hγ₂ : γ₂ ∈ Icc 0 1) :
     let P := fun η : U ↦ exponentialFamilyMeasure ν T η.val
-    let φ := fun x ↦ if T x < c₁ ∨ c₂ < T x then (1 : ℝ) else if T x = c₁ then γ₁
-      else if T x = c₂ then γ₂ else 0
+    let φ := fun x ↦ twoTailTest (T x) c₁ c₂ γ₁ γ₂
     testPower P φ η₀ = α → ∫ x, T x * φ x ∂P η₀ = α * ∫ x, T x ∂P η₀ →
       IsUniformlyMostPowerfulUnbiasedTest P {η₀} {η | η ≠ η₀} α φ := by
   intro P φ hsize hmom
   have hφ : IsStatisticalTest φ :=
-    isStatisticalTest_two_tail hT measurable_const measurable_const measurable_const
+    isStatisticalTest_twoTailTest hT measurable_const measurable_const measurable_const
       measurable_const (fun _ ↦ hγ₁) (fun _ ↦ hγ₂)
   have htail (x : X) : (T x < c₁ ∨ c₂ < T x → φ x = 1) ∧ (c₁ < T x ∧ T x < c₂ → φ x = 0) :=
-    two_tail_eq_one_and_eq_zero (T x) c₁ c₂ γ₁ γ₂
+    ⟨fun h ↦ twoTailTest_of_lt_or_gt h γ₁ γ₂, fun h ↦ twoTailTest_of_mem_Ioo h γ₁ γ₂⟩
   have hint : η₀.val ∈ interior (naturalParameterSpace ν T) :=
     interior_mono hUN (hU.interior_eq.symm ▸ η₀.property)
   rcases eq_zero_or_neZero ν with rfl | hν

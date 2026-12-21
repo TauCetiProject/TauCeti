@@ -99,21 +99,20 @@ private lemma integral_le_integral_exponentialFamilyMeasure_of_tilt_nonneg {ν :
     (hp : p ∈ naturalParameterSpace ν (fun x ↦ WithLp.toLp 2 (T x, S x)))
     {φ ψ : X → ℝ} (hφ : IsStatisticalTest φ) (hψ : IsStatisticalTest ψ)
     (hnonneg :
-      let μ := exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀
-      let w : X → ℝ := fun x ↦
-        ((WithLp.ofLp p).1 - (WithLp.ofLp p₀).1) * T x +
-          ⟪(WithLp.ofLp p).2 - (WithLp.ofLp p₀).2, S x⟫
-      Integrable (fun x ↦ exp (w x)) μ → 0 ≤ ∫ x, exp (w x) * (φ - ψ) x ∂μ) :
+      Integrable (fun x ↦ exp (((WithLp.ofLp p).1 - (WithLp.ofLp p₀).1) * T x +
+        ⟪(WithLp.ofLp p).2 - (WithLp.ofLp p₀).2, S x⟫))
+        (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀) →
+      0 ≤ ∫ x, exp (((WithLp.ofLp p).1 - (WithLp.ofLp p₀).1) * T x +
+        ⟪(WithLp.ofLp p).2 - (WithLp.ofLp p₀).2, S x⟫) * (φ - ψ) x
+        ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀) :
     ∫ x, ψ x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p ≤
       ∫ x, φ x ∂exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p := by
-  set μ := exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₀
-  let w : X → ℝ := fun x ↦
-    ((WithLp.ofLp p).1 - (WithLp.ofLp p₀).1) * T x +
-      ⟪(WithLp.ofLp p).2 - (WithLp.ofLp p₀).2, S x⟫
-  have hwx (x : X) : ⟪p - p₀, WithLp.toLp 2 (T x, S x)⟫ = w x := by
-    simp [w, WithLp.prod_inner_apply, mul_comm]
-  have hw : Integrable (fun x ↦ exp (w x)) μ := by
-    simpa only [hwx] using integrable_exp_inner_sub_exponentialFamilyMeasure hp₀ hp
+  have hwx (x : X) : ⟪p - p₀, WithLp.toLp 2 (T x, S x)⟫ =
+      ((WithLp.ofLp p).1 - (WithLp.ofLp p₀).1) * T x +
+        ⟪(WithLp.ofLp p).2 - (WithLp.ofLp p₀).2, S x⟫ := by
+    simp [WithLp.prod_inner_apply, mul_comm]
+  have hw := integrable_exp_inner_sub_exponentialFamilyMeasure hp₀ hp
+  simp_rw [hwx] at hw
   rw [← sub_nonneg, ← integral_sub (hφ.integrable _) (hψ.integrable _),
     exponentialFamilyMeasure_eq_tilted hp₀ p, ← exponentialFamilyMeasure_def,
     integral_exponentialFamilyMeasure_eq_div]
@@ -470,8 +469,7 @@ theorem isUniformlyMostPowerfulUnbiasedTest_conditional_two_sided [SecondCountab
     (hγ₁m : Measurable γ₁) (hγ₂m : Measurable γ₂)
     (hγ₁ : ∀ s, γ₁ s ∈ Icc 0 1) (hγ₂ : ∀ s, γ₂ s ∈ Icc 0 1) :
     let P := fun p : U ↦ exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p.val
-    let φ := fun x ↦ if T x < c₁ (S x) ∨ c₂ (S x) < T x then (1 : ℝ)
-      else if T x = c₁ (S x) then γ₁ (S x) else if T x = c₂ (S x) then γ₂ (S x) else 0
+    let φ := fun x ↦ twoTailTest (T x) (c₁ (S x)) (c₂ (S x)) (γ₁ (S x)) (γ₂ (S x))
     (P p₀)[φ | MeasurableSpace.comap S inferInstance] =ᵐ[P p₀] (fun _ ↦ α) →
     (P p₀)[fun x ↦ T x * φ x | MeasurableSpace.comap S inferInstance] =ᵐ[P p₀]
       (fun x ↦ α * (P p₀)[T | MeasurableSpace.comap S inferInstance] x) →
@@ -481,7 +479,7 @@ theorem isUniformlyMostPowerfulUnbiasedTest_conditional_two_sided [SecondCountab
   have hm : MeasurableSpace.comap S inferInstance ≤ ‹MeasurableSpace X› := hS.comap_le
   have := isProbabilityMeasure_exponentialFamilyMeasure (hUN p₀.property)
   have hφ : IsStatisticalTest φ :=
-    isStatisticalTest_two_tail hT (hc₁.comp hS) (hc₂.comp hS) (hγ₁m.comp hS) (hγ₂m.comp hS)
+    isStatisticalTest_twoTailTest hT (hc₁.comp hS) (hc₂.comp hS) (hγ₁m.comp hS) (hγ₂m.comp hS)
       (fun x ↦ hγ₁ (S x)) (fun x ↦ hγ₂ (S x))
   have hTi : Integrable T (P p₀) :=
     integrable_fst_exponentialFamilyMeasure (interior_maximal hUN hU p₀.property)
@@ -491,7 +489,7 @@ theorem isUniformlyMostPowerfulUnbiasedTest_conditional_two_sided [SecondCountab
       one_smul] at h
   have htail (x : X) : (T x < c₁ (S x) ∨ c₂ (S x) < T x → φ x = 1) ∧
       (c₁ (S x) < T x ∧ T x < c₂ (S x) → φ x = 0) :=
-    two_tail_eq_one_and_eq_zero (T x) (c₁ (S x)) (c₂ (S x)) (γ₁ (S x)) (γ₂ (S x))
+    ⟨fun h ↦ twoTailTest_of_lt_or_gt h _ _, fun h ↦ twoTailTest_of_mem_Ioo h _ _⟩
   have hcomp (ψ : X → ℝ) (hψ : IsStatisticalTest ψ)
       (hψs : (P p₀)[ψ | MeasurableSpace.comap S inferInstance] =ᵐ[P p₀] fun _ ↦ α)
       (hψm : (P p₀)[fun x ↦ T x * ψ x | MeasurableSpace.comap S inferInstance] =ᵐ[P p₀]

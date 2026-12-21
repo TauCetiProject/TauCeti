@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.Analysis.Convex.SupportingChord
 
 /-!
 # The chord of the real exponential
@@ -215,26 +216,15 @@ theorem exp_mul_le_add_mul_and_add_mul_le_exp_mul (d c₁ c₂ t : ℝ) :
     exact ⟨fun h₁ h₂ ↦ absurd (h₁.trans h₂) hc.not_ge, fun _ ↦ (exp_pos _).le⟩
   rcases hc.lt_or_eq with hc | rfl
   · simp only [expChordIntercept_of_lt hc, expChordSlope_of_lt hc]
-    set G : ℝ → ℝ := fun s ↦ exp (d * s)
-    have hconv : ConvexOn ℝ Set.univ G := convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ d)
-    -- The three-point form of convexity, with non-strict inequalities.
-    have h3 {x y z : ℝ} (hxy : x ≤ y) (hyz : y ≤ z) (hxz : x < z) :
-        (z - x) * G y ≤ (z - y) * G x + (y - x) * G z := by
-      rcases hxy.lt_or_eq with hxy | rfl
-      · rcases hyz.lt_or_eq with hyz | rfl
-        · exact hconv.secant_mono_aux1 (Set.mem_univ x) (Set.mem_univ z) hxy hyz
-        · nlinarith
-      · nlinarith
-    have hpos : 0 < c₂ - c₁ := by linarith
     refine ⟨fun h₁ h₂ ↦ exp_mul_le_add_mul hc ⟨h₁, h₂⟩ d, fun h ↦ ?_⟩
-    have key : ((c₂ * G c₁ - c₁ * G c₂) / (c₂ - c₁) + (G c₂ - G c₁) / (c₂ - c₁) * t) *
-        (c₂ - c₁) = (c₂ - t) * G c₁ + (t - c₁) * G c₂ := by
-      field_simp
-      ring
-    rw [← mul_le_mul_iff_of_pos_right hpos, key]
-    rcases h with h | h
-    · nlinarith [h3 h hc.le (h.trans_lt hc)]
-    · nlinarith [h3 hc.le h (hc.trans_le h)]
+    have hconv : ConvexOn ℝ Set.univ fun s ↦ exp (d * s) :=
+      convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ d)
+    have hsec := hconv.add_secant_mul_sub_le (Set.mem_univ c₁) (Set.mem_univ c₂) (Set.mem_univ t)
+      hc.ne' (fun ht ↦ (ht.trans hc).le) (fun ht ↦ h.resolve_left ht.not_ge)
+    have hne : c₂ - c₁ ≠ 0 := sub_ne_zero.2 hc.ne'
+    refine le_trans (le_of_eq ?_) hsec
+    field_simp [hne]
+    ring
   · simp only [expChordIntercept_self, expChordSlope_self]
     refine ⟨fun h₁ h₂ ↦ ?_, fun _ ↦ ?_⟩
     · obtain rfl := le_antisymm h₂ h₁
@@ -284,29 +274,12 @@ private lemma exists_chord_mul_exp_add_mul_exp_of_lt {x y : ℝ} (hx : x < 0) (h
   have hconvy : ConvexOn ℝ Set.univ fun t ↦ exp (y * t) :=
     convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ y)
   have hconv : ConvexOn ℝ Set.univ G := (hconvx.smul hA.le).add (hconvy.smul hB.le)
-  -- The three-point form of convexity, with non-strict inequalities.
-  have h3 {u v w : ℝ} (huv : u ≤ v) (hvw : v ≤ w) (huw : u < w) :
-      (w - u) * G v ≤ (w - v) * G u + (v - u) * G w := by
-    rcases huv.lt_or_eq with huv | rfl
-    · rcases hvw.lt_or_eq with hvw | rfl
-      · exact hconv.secant_mono_aux1 (Set.mem_univ u) (Set.mem_univ w) huv hvw
-      · nlinarith
-    · nlinarith
-  -- Three-point convexity with `G = 1` at `c₁` and `c₂`, divided by `c₂ - c₁ > 0`.
-  have hc' : 0 < c₂ - c₁ := sub_pos.2 hc
   have hin (t : ℝ) (h₁ : c₁ ≤ t) (h₂ : t ≤ c₂) : G t ≤ 1 := by
-    have := h3 h₁ h₂ hc
-    rw [hG.1, hG.2] at this
-    exact le_of_mul_le_mul_left (by linarith) hc'
+    simpa [hG.1, hG.2] using hconv.le_on_segment (Set.mem_univ c₁) (Set.mem_univ c₂)
+      ((segment_eq_Icc hc.le).symm ▸ ⟨h₁, h₂⟩)
   have hout (t : ℝ) (h : t ≤ c₁ ∨ c₂ ≤ t) : 1 ≤ G t := by
-    refine le_of_mul_le_mul_left ?_ hc'
-    rcases h with h | h
-    · have := h3 h hc.le (h.trans_lt hc)
-      rw [hG.1, hG.2] at this
-      linarith
-    · have := h3 hc.le h (hc.trans_le h)
-      rw [hG.1, hG.2] at this
-      linarith
+    simpa [hG.1, hG.2] using hconv.add_secant_mul_sub_le (Set.mem_univ c₁) (Set.mem_univ c₂)
+      (Set.mem_univ t) hc.ne' (fun ht ↦ (ht.trans hc).le) (fun ht ↦ h.resolve_left ht.not_ge)
   exact ⟨_, _, hA, hB, fun t ↦ ⟨hin t, hout t⟩⟩
 
 /-- The two-exponential chord for `x < 0 < y` at a double point `c`: the combination

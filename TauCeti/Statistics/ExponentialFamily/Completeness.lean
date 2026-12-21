@@ -12,6 +12,7 @@ public import TauCeti.Statistics.ExponentialFamily.Basic
 
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.FactorsThrough
+import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 import TauCeti.Statistics.ExponentialFamily.Joint
 import TauCeti.Statistics.ExponentialFamily.Moments
@@ -157,20 +158,13 @@ theorem integral_condExp_exponentialFamilyMeasure {μ : Measure X}
     (hfξ : Integrable f (exponentialFamilyMeasure μ S ξ)) :
     ∫ x, μ[f | MeasurableSpace.comap S inferInstance] x ∂exponentialFamilyMeasure μ S ξ =
       ∫ x, f x ∂exponentialFamilyMeasure μ S ξ := by
-  have : SigmaFinite (μ.trim hS.comap_le) := ⟨⟨{
-    set := fun n ↦ {x | (1 : ℝ) / (n + 1) ≤ exp ⟪ξ, S x⟫}
-    set_mem := fun _ ↦ trivial
-    finite := fun n ↦ by
-      have hmeas : MeasurableSet[MeasurableSpace.comap S inferInstance]
-          {x | (1 : ℝ) / (n + 1) ≤ exp ⟪ξ, S x⟫} :=
-        measurableSet_le measurable_const
-          ((by fun_prop : Measurable fun s : E ↦ exp ⟪ξ, s⟫).comp (comap_measurable S))
-      rw [trim_measurableSet_eq hS.comap_le hmeas]
-      exact (mem_naturalParameterSpace.mp hξ).measure_ge_lt_top (by positivity)
-    spanning := Set.iUnion_eq_univ_iff.mpr fun x ↦ by
-      obtain ⟨n, hn⟩ := exists_nat_one_div_lt (exp_pos ⟪ξ, S x⟫)
-      exact ⟨n, hn.le⟩
-  }⟩⟩
+  have hsm : StronglyMeasurable[MeasurableSpace.comap S inferInstance]
+      (fun x ↦ exp ⟪ξ, S x⟫) :=
+    ((by fun_prop : Measurable fun s : E ↦ exp ⟪ξ, s⟫).comp
+      (comap_measurable S)).stronglyMeasurable
+  have : SigmaFinite (μ.trim hS.comap_le) :=
+    @Measure.sigmaFinite_of_integrable_exp _ (MeasurableSpace.comap S inferInstance)
+      (μ.trim hS.comap_le) _ ((mem_naturalParameterSpace.mp hξ).trim hS.comap_le hsm)
   rw [integral_exponentialFamilyMeasure_eq_div, integral_exponentialFamilyMeasure_eq_div,
     ← integral_congr_ae (condExp_exp_inner_mul_comap hf hξ hfξ), integral_condExp hS.comap_le]
 
