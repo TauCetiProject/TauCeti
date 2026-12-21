@@ -56,6 +56,7 @@ vanish somewhere and is continuous wherever they do not.
   circle is its own direction, and positive real multiples keep the direction.
 * `Complex.continuousAt_circleDirection`, `ContinuousOn.circleDirection`: the direction is
   continuous away from `0`.
+* `ContinuousMap.normalizeToCircle_apply`: radial normalization is the pointwise direction.
 -/
 
 public section
@@ -208,5 +209,16 @@ theorem _root_.ContinuousOn.circleDirection {Z : Type*} [TopologicalSpace Z] {g 
   (continuousAt_circleDirection (h₀ z hz)).comp_continuousWithinAt (hg z hz)
 
 end Complex
+
+namespace ContinuousMap
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- Radial normalization into `Circle` is the pointwise direction `Complex.circleDirection`. -/
+theorem normalizeToCircle_apply (f : C(X, ℂ)) (hf : ∀ x, f x ≠ 0) (x : X) :
+    f.normalizeToCircle hf x = (f x).circleDirection :=
+  Circle.ext <| by rw [coe_normalizeToCircle_apply, Complex.coe_circleDirection (hf x)]
+
+end ContinuousMap
 
 end

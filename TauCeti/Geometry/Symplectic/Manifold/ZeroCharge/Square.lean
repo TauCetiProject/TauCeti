@@ -99,9 +99,7 @@ theorem zeroCharge_squareDisc_eq_squareBoundaryDegree {c : C(Fin 2 → I, ℂ)}
   have h₂ : u.circleDegree =
       squareBoundaryDegree fun y ↦ (c (cubeScale ρ y)).circleDirection :=
     circleDegree_eq_squareBoundaryDegree fun ζ ↦ by
-      ext1
-      rw [coe_normalizeToCircle_apply,
-        Complex.coe_circleDirection (z := c (cubeScale ρ (squareBoundaryPoint ζ))) (hv ζ)]
+      rw [normalizeToCircle_apply]
       simp only [v, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
   -- Growing the shrunk square back to `I²` meets no zero of `c`.
   have h₃ := squareBoundaryDegree_eq_of_homotopy
