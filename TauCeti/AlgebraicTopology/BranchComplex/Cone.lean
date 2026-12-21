@@ -78,12 +78,25 @@ variable (B : BranchComplex.{u}) (W : FinInj ⥤ Type v)
 def ι (n : ℕ) (c : B.cell n) (w : W.obj ⟨n⟩) : Coend B W :=
   CategoryTheory.Limits.Types.coend.ι (B.coendBifunctor W) ⟨n⟩ (c, w)
 
+-- In compDiagram the two Prod.map actions on a pair act on separate factors.
+-- Evaluation of the constant functors leaves the other factor unchanged.
+private lemma map_pair {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : W.obj ⟨m⟩) :
+    ((B.coendBifunctor W).map (FinInj.homMk f).op).app ⟨m⟩ (c, w) = (B.restrict f c, w) :=
+  rfl
+
+private lemma obj_map_pair {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : W.obj ⟨m⟩) :
+    ((B.coendBifunctor W).obj (op ⟨n⟩)).map (FinInj.homMk f) (c, w) =
+      (c, W.map (FinInj.homMk f) w) :=
+  rfl
+
 /-- Identifying a restricted cell and its coefficient along an injection `Fin m ↪ Fin n`. -/
 @[simp]
 theorem ι_map {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : W.obj ⟨m⟩) :
     ι B W m (B.restrict f c) w = ι B W n c (W.map (FinInj.homMk f) w) := by
-  exact Quot.sound (CategoryTheory.Limits.Types.coendRel.mk (F := B.coendBifunctor W)
-    (FinInj.homMk f) (c, w))
+  have h := CategoryTheory.Limits.Types.coendRel.mk (F := B.coendBifunctor W)
+    (FinInj.homMk f) (c, w)
+  rw [map_pair, obj_map_pair] at h
+  exact Quot.sound h
 
 /-- Every element of `Coend B W` is in the image of some `ι B W n c w`. -/
 theorem ι_jointly_surjective (p : Coend B W) : ∃ n c w, ι B W n c w = p := by

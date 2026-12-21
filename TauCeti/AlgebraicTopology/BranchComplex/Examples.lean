@@ -78,7 +78,7 @@ curve along which `S_2` exchanges the two branches so the quadrant is folded alo
 abbrev foldedEdge : BranchComplex.{u} := truncatedUnit 2
 
 /-- The whole symmetric group stabilizes the unique rank-two cell of `foldedEdge`. -/
-theorem foldedEdge_stabilizer_eq_top :
+theorem stabilizer_foldedEdge_eq_top :
     foldedEdge.{u}.stabilizer (truncatedUnitCell 2 2 le_rfl) = ⊤ :=
   stabilizer_truncatedUnit_eq_top 2 _
 

@@ -32,7 +32,7 @@ theorem nonempty_unique_cone_emptyDivisor (M : Type v) [Zero M] :
 
 /-- Every point of the smooth connected divisor cone is the rank-one cell weighted by
 the point's total weight. -/
-theorem Cone.eq_mk_totalWeight_of_smoothConnectedDivisor {M : Type v} [AddCommMonoid M]
+theorem Cone.eq_mk_totalWeight_smoothConnectedDivisor {M : Type v} [AddCommMonoid M]
     (x : smoothConnectedDivisor.{u}.Cone M) :
     x = Cone.mk (truncatedUnitCell 1 1 le_rfl) (fun _ ↦ x.totalWeight) := by
   induction x using Cone.induction with
@@ -61,7 +61,7 @@ noncomputable def smoothConnectedDivisorConeEquiv (M : Type v) [AddCommMonoid M]
     smoothConnectedDivisor.{u}.Cone M ≃ M where
   toFun := Cone.totalWeight
   invFun r := Cone.mk (truncatedUnitCell 1 1 le_rfl) (fun _ ↦ r)
-  left_inv x := (x.eq_mk_totalWeight_of_smoothConnectedDivisor).symm
+  left_inv x := (x.eq_mk_totalWeight_smoothConnectedDivisor).symm
   right_inv r := by simp
 
 @[simp]
