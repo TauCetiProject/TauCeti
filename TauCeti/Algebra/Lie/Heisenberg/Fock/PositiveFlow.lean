@@ -71,7 +71,7 @@ theorem positiveCurrentFlow_ι (B : LinearMap.BilinForm R H) (c : ℕ →₀ H)
   simp [positiveCurrentFlow]
 
 /-- Adding finite positive currents composes their actions on all Fock states. -/
-theorem positiveCurrentFlow_add (B : LinearMap.BilinForm R H) (c d : ℕ →₀ H) (r : R) :
+theorem positiveCurrentFlow_add_left (B : LinearMap.BilinForm R H) (c d : ℕ →₀ H) (r : R) :
     positiveCurrentFlow B (c + d) r =
       (positiveCurrentFlow B c r).trans (positiveCurrentFlow B d r) := by
   simp [positiveCurrentFlow, smul_add]
@@ -96,7 +96,7 @@ theorem positiveCurrentFlow_zero_right (B : LinearMap.BilinForm R H) (c : ℕ �
   simp [positiveCurrentFlow]
 
 /-- Adding parameters composes the actions of a fixed current. -/
-theorem positiveCurrentFlow_add_param (B : LinearMap.BilinForm R H) (c : ℕ →₀ H) (r s : R) :
+theorem positiveCurrentFlow_add_right (B : LinearMap.BilinForm R H) (c : ℕ →₀ H) (r s : R) :
     positiveCurrentFlow B c (r + s) =
       (positiveCurrentFlow B c r).trans (positiveCurrentFlow B c s) := by
   simp [positiveCurrentFlow, add_smul]

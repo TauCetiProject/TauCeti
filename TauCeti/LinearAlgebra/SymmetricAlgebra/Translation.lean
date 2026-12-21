@@ -46,8 +46,8 @@ linear one.
 * `SymmetricAlgebra.translation_zero`, `SymmetricAlgebra.translation_trans` and
   `SymmetricAlgebra.translation_symm`: translation is a homomorphism from the additive
   group of linear forms to the automorphisms.
-* `SymmetricAlgebra.pderiv_exists_iterate_eq_zero`: directional derivatives are locally nilpotent.
-* `SymmetricAlgebra.pderiv_taylorExpAt`: their Taylor flows are translations.
+* `SymmetricAlgebra.exists_iterate_pderiv_eq_zero`: directional derivatives are locally nilpotent.
+* `SymmetricAlgebra.taylorExpAt_pderiv`: their Taylor flows are translations.
 * `SymmetricAlgebra.translation_apply_eq_sum`: a finite Taylor formula with scalars in `R`.
 * `SymmetricAlgebra.translation_mem_wordFiltration_iff`: translation preserves every step
   of the degree filtration.
@@ -76,16 +76,16 @@ variable {R : Type u} {M : Type v} [CommSemiring R] [AddCommMonoid M] [Module R 
 /-- The second directional derivative of a generator vanishes, since its first derivative
 is a scalar. -/
 @[simp]
-theorem pderiv_iterate_two_ι (φ : M →ₗ[R] R) (m : M) :
+theorem iterate_two_pderiv_ι (φ : M →ₗ[R] R) (m : M) :
     (pderiv φ)^[2] (ι R M m) = 0 := by
   simp [Function.iterate_succ_apply]
 
 /-- A directional derivative on a symmetric algebra is locally nilpotent, without a
 finite generation or characteristic assumption. -/
-theorem pderiv_exists_iterate_eq_zero (φ : M →ₗ[R] R) (p : SymmetricAlgebra R M) :
+theorem exists_iterate_pderiv_eq_zero (φ : M →ₗ[R] R) (p : SymmetricAlgebra R M) :
     ∃ n, (pderiv φ)^[n] p = 0 :=
   (pderiv φ).exists_iterate_eq_zero_of_adjoin_eq_top (adjoin_range_ι R M)
-    (by rintro _ ⟨m, rfl⟩; exact ⟨2, pderiv_iterate_two_ι φ m⟩) p
+    (by rintro _ ⟨m, rfl⟩; exact ⟨2, iterate_two_pderiv_ι φ m⟩) p
 
 end DirectionalDerivative
 
@@ -156,14 +156,14 @@ theorem translation_symm (f : M →ₗ[R] R) : (translation f).symm = translatio
 
 /-- The Taylor flow of a directional derivative translates by the parameter times its
 linear form. The rational algebra structure is required only by the Taylor flow API. -/
-theorem pderiv_taylorExpAt [Algebra ℚ (SymmetricAlgebra R M)] (φ : M →ₗ[R] R) (r : R) :
-    (pderiv φ).taylorExpAt (pderiv_exists_iterate_eq_zero φ) r =
+theorem taylorExpAt_pderiv [Algebra ℚ (SymmetricAlgebra R M)] (φ : M →ₗ[R] R) (r : R) :
+    (pderiv φ).taylorExpAt (exists_iterate_pderiv_eq_zero φ) r =
       (translation (r • φ) : SymmetricAlgebra R M →ₐ[R] SymmetricAlgebra R M) := by
   apply algHom_ext
   apply LinearMap.ext
   intro m
-  exact ((pderiv φ).taylorExpAt_apply_eq_sum (pderiv_exists_iterate_eq_zero φ) r
-    (pderiv_iterate_two_ι φ m)).trans (by
+  exact ((pderiv φ).taylorExpAt_apply_eq_sum (exists_iterate_pderiv_eq_zero φ) r
+    (iterate_two_pderiv_ι φ m)).trans (by
       simp [Finset.sum_range_succ, Algebra.smul_def])
 
 /-- Over a rational algebra, a translation is the finite Taylor sum of its directional
@@ -179,10 +179,10 @@ theorem translation_apply_eq_sum [Algebra ℚ R] (φ : M →ₗ[R] R) (r : R)
       algebraMap R (SymmetricAlgebra R M) (algebraMap ℚ R q) := rfl
   calc
     translation (r • φ) p =
-        (pderiv φ).taylorExpAt (pderiv_exists_iterate_eq_zero φ) r p :=
-      (DFunLike.congr_fun (pderiv_taylorExpAt φ r) p).symm
+        (pderiv φ).taylorExpAt (exists_iterate_pderiv_eq_zero φ) r p :=
+      (DFunLike.congr_fun (taylorExpAt_pderiv φ r) p).symm
     _ = _ := ((pderiv φ).taylorExpAt_apply_eq_sum
-      (pderiv_exists_iterate_eq_zero φ) r hn).trans (by
+      (exists_iterate_pderiv_eq_zero φ) r hn).trans (by
         simp [Algebra.smul_def, hrat, map_mul, mul_assoc])
 
 /-! ### The degree filtration -/
