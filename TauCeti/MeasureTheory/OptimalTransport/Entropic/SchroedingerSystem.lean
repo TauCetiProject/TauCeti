@@ -742,7 +742,7 @@ theorem exists_isCoupling_withDensity_exp_add_of_eq_withDensity [IsFiniteMeasure
       IsCoupling (R.withDensity fun z ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2))) μ ν := by
   obtain ⟨φ, ψ, C, hφ, hψ, hφC, hψC, hσ⟩ := exists_isCoupling_withDensity_exp_add hμν hg hgM
   refine ⟨φ, ψ, C, hφ, hψ, hφC, hψC, ?_⟩
-  rw [hR, ← withDensity_ofReal_exp_add (by fun_prop) (by fun_prop)]
+  rw [hR, ← withDensity_ofReal_exp_add (by fun_prop)]
   simpa only [add_comm (g _)] using hσ
 
 /-- **The Schrödinger minimizer has a product density.** Let the reference measure `R` have density

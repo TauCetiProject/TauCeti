@@ -105,7 +105,7 @@ private theorem fitLaw_withDensity_exp {Ω Z : Type*} [MeasurableSpace Ω] [Meas
     rw [hmap]
     exact SigmaFinite.withDensity_ofReal _
   rw [fitLaw_of_map_eq_withDensity_exp hf hu.aemeasurable hmap,
-    ← withDensity_ofReal_exp_add (by fun_prop) (by fun_prop)]
+    ← withDensity_ofReal_exp_add (by fun_prop)]
 
 /-- **One sweep of proportional fitting is a Sinkhorn sweep of the potentials.** For a kernel `g`
 with values in `[a, b]`, bounded measurable `ψ` and measurable `φ`, a sweep maps the measure with
@@ -220,16 +220,16 @@ theorem IsCoupling.exists_potentials_proportionalFitting [IsFiniteMeasure μ]
   have hbd := bounded_sinkhornSweep_iterate (μ := μ) (ν := ν) hg hgab
     (ψ := 0) ⟨measurable_const, 0, fun y ↦ by simp⟩
   -- Densities against `R` and against `μ.prod ν`.
-  have hdens {φ : X → ℝ} {ψ : Y → ℝ} (hφ : Measurable φ) (hψ : Measurable ψ) :
+  have hdens (φ : X → ℝ) (ψ : Y → ℝ) :
       R.withDensity (fun z ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2))) =
         (μ.prod ν).withDensity fun z ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2 + g z)) := by
-    rw [hR, ← withDensity_ofReal_exp_add (by fun_prop) (by fun_prop)]
+    rw [hR, ← withDensity_ofReal_exp_add (by fun_prop)]
     simp only [add_comm (g _)]
   have hR' : IsFiniteMeasure R :=
     isFiniteMeasure_of_le ((Real.exp b).toNNReal • μ.prod ν) hb
   have hσ := isCoupling_withDensity_exp_of_sinkhornSweep_eq_self hμν hg
     (fun z ↦ abs_le_max_abs_abs (hgab z).1 (hgab z).2) hfix
-  rw [← hdens hφ hψ] at hσ
+  rw [← hdens] at hσ
   refine ⟨-logIntegralExp g ν ψ, ψ, fun n ↦ -logIntegralExp g ν ((sinkhornSweep g μ ν)^[n] 0),
     fun n ↦ (sinkhornSweep g μ ν)^[n + 1] 0, hφ, hψ, ?_, fun n ↦ ?_⟩
   · exact hπ.eq_of_klDiv_eq_schroedingerValue_of_eq_withDensity hπR hσ rfl hφ hψ
@@ -237,7 +237,7 @@ theorem IsCoupling.exists_potentials_proportionalFitting [IsFiniteMeasure μ]
       (.of_bound hψ.aestronglyMeasurable (b - a) (ae_of_all _ hψC))
   · have hφ' := (bounded_neg_logIntegralExp hg hgab ν ((sinkhornSweep g μ ν)^[n] 0)).1
     refine ⟨hφ', (hbd (n + 1)).1, ?_, hφn n, hψn (n + 1), hn n⟩
-    rw [hdens hφ' (hbd (n + 1)).1, hR, proportionalFitting_succ_withDensity_exp hg hgab]
+    rw [hdens, hR, proportionalFitting_succ_withDensity_exp hg hgab]
 
 /-- Under the comparison hypothesis every iterate has the mass of the marginals. -/
 private theorem IsCoupling.proportionalFitting_succ_univ [IsFiniteMeasure μ]
