@@ -90,10 +90,8 @@ variable {A K v} {m : ℕ} {ζ : Ω} {γ : G}
 theorem ne_zero (h : A.IsTameGeneratorOfOrder K v m ζ γ) : m ≠ 0 := by
   obtain ⟨π, hπ, y, hy, -⟩ := h.exists_root
   -- a uniformiser has valuation `exp (-1) ≠ 1`, so it is not `1`
-  have hπ1 : π ≠ 1 := by
-    rintro rfl
-    rw [map_one, ← WithZero.exp_zero, WithZero.exp_inj] at hπ
-    norm_num at hπ
+  have hπ1 : π ≠ 1 :=
+    ne_one_of_map (f := v.valuation K) (by rw [hπ, Ne, WithZero.exp_eq_one]; norm_num)
   exact Algebra.ne_zero_of_pow_eq_algebraMap_of_injective (algebraMap K Ω).injective hπ1 hy
 
 /-- **The root of the uniformiser is nonzero.** The root `y` in `exists_root` can be taken
@@ -102,11 +100,10 @@ theorem exists_root_ne_zero (h : A.IsTameGeneratorOfOrder K v m ζ γ) :
     ∃ π : K, v.valuation K π = WithZero.exp (-1) ∧
       ∃ y : Ω, y ≠ 0 ∧ y ^ m = algebraMap K Ω π ∧ γ • y = ζ * y := by
   obtain ⟨π, hπ, y, hy, hγ⟩ := h.exists_root
-  refine ⟨π, hπ, y, ?_, hy, hγ⟩
-  rintro rfl
-  rw [zero_pow h.ne_zero, eq_comm, map_eq_zero] at hy
-  rw [hy, map_zero] at hπ
-  exact WithZero.exp_ne_zero hπ.symm
+  -- a uniformiser has valuation `exp (-1) ≠ 0`, so it and its image in `Ω` are nonzero
+  have hπ0 : algebraMap K Ω π ≠ 0 :=
+    (map_ne_zero _).mpr ((v.valuation K).ne_zero_iff.mp (hπ.trans_ne WithZero.exp_ne_zero))
+  exact ⟨π, hπ, y, (pow_ne_zero_iff h.ne_zero).mp (hy.trans_ne hπ0), hy, hγ⟩
 
 /-- **A tame generator for `ζ ≠ 1` is not the identity.** -/
 theorem ne_one (h : A.IsTameGeneratorOfOrder K v m ζ γ) (hζ : ζ ≠ 1) : γ ≠ 1 := by
@@ -134,7 +131,7 @@ theorem inv (h : A.IsTameGeneratorOfOrder K v m ζ γ) :
   obtain ⟨π, hπ, y, hy0, hy, hγ⟩ := h.exists_root_ne_zero
   -- apply `γ⁻¹` to `γ • y = ζ * y`
   have h_back : y = γ⁻¹ • ζ * γ⁻¹ • y := by rw [← smul_mul', ← hγ, inv_smul_smul]
-  have hζ0 : γ⁻¹ • ζ ≠ 0 := fun h0 ↦ hy0 (by rw [h_back, h0, zero_mul])
+  have hζ0 : γ⁻¹ • ζ ≠ 0 := left_ne_zero_of_mul (h_back.symm.trans_ne hy0)
   have hprim : IsPrimitiveRoot (γ⁻¹ • ζ)⁻¹ m :=
     (h.isPrimitiveRoot.map_of_injective (MulSemiringAction.toRingHom G Ω γ⁻¹).injective).inv
   refine ⟨hprim, inv_mem h.mem_inertiaGroup, π, hπ, y, hy, ?_⟩
