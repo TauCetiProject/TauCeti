@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.DifferentialForm.Poincare
-public import TauCeti.Analysis.Normed.Module.Alternating.AlmostComplexType
+public import TauCeti.Topology.Algebra.Module.Alternating.AlmostComplexType
+import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 
@@ -53,17 +54,12 @@ theorem isOfType_poincareHomotopy (J : E →L[ℝ] E) (hJ : ∀ v, J (J v) = -v)
           (Filter.Eventually.of_forall ?_) hi
       intro t
       have ht := hform _ (lineMap_mem_segment ℝ x₀ x t.property)
-      have htype : ((form (AffineMap.lineMap x₀ x (t : ℝ))).curryLeft (x - x₀)).IsOfType J n 0 := by
-        apply ContinuousAlternatingMap.isOfType_of_apply_update_eq_I_smul
-        intro v i
-        rw [ContinuousAlternatingMap.curryLeft_apply_apply,
-          ContinuousAlternatingMap.curryLeft_apply_apply]
-        simp only [Matrix.vecCons, Fin.cons_update]
-        exact ht.apply_update_eq_I_smul hJ (Fin.cons (x - x₀) v) i.succ
       -- Normalize set membership and evaluate the displayed integrand.
       change ((t : ℝ) ^ n •
         (form (AffineMap.lineMap x₀ x (t : ℝ))).curryLeft (x - x₀)).IsOfType J n 0
-      simpa only [Complex.coe_smul] using htype.smul (((t : ℝ) ^ n : ℝ) : ℂ)
+      rw [ContinuousAlternatingMap.curryLeft_eq_curryLeftTopological]
+      simpa only [Complex.coe_smul] using
+        (ht.curryLeftTopological hJ (x - x₀)).smul (((t : ℝ) ^ n : ℝ) : ℂ)
     · rw [integral_undef hi]
       simp
   · rw [integral_of_not_completeSpace hc]
