@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.KLR.Polynomial.Factors
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Relations
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import Mathlib.Algebra.Algebra.Tower
+import TauCeti.Algebra.Algebra.Tower
 
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Pi.Swap
@@ -368,5 +369,30 @@ theorem e_ne_zero [Nontrivial k] (i : Fin n → I) : e (P := P) i ≠ 0 := by
 instance [Nontrivial k] [Nonempty (Fin n → I)] : Nontrivial (QuiverHeckeAlgebra P n) := by
   obtain ⟨i⟩ := ‹Nonempty (Fin n → I)›
   exact nontrivial_of_ne (e (P := P) i) 0 (e_ne_zero P n i)
+
+section OrderedFactors
+
+variable [LinearOrder I]
+
+/-- The polynomial action with ordered crossing factors on finite-colour polynomial families. -/
+instance instPolynomialModule :
+    Module (QuiverHeckeAlgebra P n) ((Fin n → I) → MvPolynomial (Fin n) k) :=
+  Module.compHom _ (polynomialRepresentation P n P.crossingFactor
+    (fun i j _ ↦ P.crossingFactor_mul_rename_swap i j)).toRingHom
+
+/-- Scalar multiplication is the polynomial representation with ordered crossing factors. -/
+@[simp]
+theorem smul_eq_polynomialRepresentation (a : QuiverHeckeAlgebra P n)
+    (f : (Fin n → I) → MvPolynomial (Fin n) k) :
+    a • f = polynomialRepresentation P n P.crossingFactor
+      (fun i j _ ↦ P.crossingFactor_mul_rename_swap i j) a f := (rfl)
+
+/-- The polynomial action agrees with multiplication by coefficient-ring scalars. -/
+instance instPolynomialIsScalarTower :
+    IsScalarTower k (QuiverHeckeAlgebra P n) ((Fin n → I) → MvPolynomial (Fin n) k) :=
+  (polynomialRepresentation P n P.crossingFactor
+    (fun i j _ ↦ P.crossingFactor_mul_rename_swap i j)).isScalarTower_compHom
+
+end OrderedFactors
 
 end TauCeti.KLR.QuiverHeckeAlgebra
