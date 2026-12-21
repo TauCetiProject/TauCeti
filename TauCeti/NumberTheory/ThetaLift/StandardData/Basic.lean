@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 For an integral matrix `s` with `b` rows and `b + a` columns, the standard row datum
 at `x` is the inverse determinant character of the square matrix with rows `s, x`.
-The standard column datum at `y` is the inverse determinant character of `s * y`.
+The standard column datum at `y` is the inverse determinant character of `s * y`; it needs no
+splitting of the columns of `s`, and is defined for a matrix `s` of any shape.
 Both are extended by zero from integral matrices to matrices over the ambient ring.
 A multiplicative character of the integral subring already vanishes on nonunits.
 
@@ -54,13 +55,14 @@ def standardRowDatum (O : Subring A) (χ : MulChar O C) (s : Matrix b (b ⊕ a) 
   Function.extend (fun M : Matrix a (b ⊕ a) O ↦ M.map Subtype.val)
     (fun x ↦ (χ (fromRows s x).det)⁻¹) 0
 
-/-- The standard column datum, extended by zero off integral matrices.
-The determinant character vanishes unless `s * y` is invertible over `O`. -/
-def standardColDatum (O : Subring A) (χ : MulChar O C) (s : Matrix b (b ⊕ a) O) :
-    Matrix (b ⊕ a) b A → C :=
-  Function.extend (fun M : Matrix (b ⊕ a) b O ↦ M.map Subtype.val) (fun y ↦ (χ (s * y).det)⁻¹) 0
+/-- The standard column datum of a `b × m` matrix `r`, extended by zero off integral matrices.
+The determinant character vanishes unless `r * y` is invertible over `O`. -/
+def standardColDatum {m : Type*} [Fintype m] (O : Subring A) (χ : MulChar O C) (r : Matrix b m O) :
+    Matrix m b A → C :=
+  Function.extend (fun M : Matrix m b O ↦ M.map Subtype.val) (fun y ↦ (χ (r * y).det)⁻¹) 0
 
-variable (O : Subring A) (χ : MulChar O C) (s : Matrix b (b ⊕ a) O)
+variable {m : Type*} [Fintype m] (O : Subring A) (χ : MulChar O C) (s : Matrix b (b ⊕ a) O)
+  (r : Matrix b m O)
 
 /-- Unfold the standard row datum as extension by zero. -/
 theorem standardRowDatum_def : O.standardRowDatum χ s =
@@ -68,11 +70,10 @@ theorem standardRowDatum_def : O.standardRowDatum χ s =
     (fun x ↦ (χ (fromRows s x).det)⁻¹) 0 :=
   (rfl)
 
-omit [DecidableEq a] in
 /-- Unfold the standard column datum as extension by zero. -/
-theorem standardColDatum_def : O.standardColDatum χ s =
-    Function.extend (fun M : Matrix (b ⊕ a) b O ↦ M.map Subtype.val)
-      (fun y ↦ (χ (s * y).det)⁻¹) 0 :=
+theorem standardColDatum_def : O.standardColDatum χ r =
+    Function.extend (fun M : Matrix m b O ↦ M.map Subtype.val)
+      (fun y ↦ (χ (r * y).det)⁻¹) 0 :=
   (rfl)
 
 @[simp]
@@ -80,10 +81,9 @@ theorem standardRowDatum_map (x : Matrix a (b ⊕ a) O) :
     O.standardRowDatum χ s (x.map Subtype.val) = (χ (fromRows s x).det)⁻¹ :=
   (Matrix.map_injective O.subtype_injective).extend_apply _ _ x
 
-omit [DecidableEq a] in
 @[simp]
-theorem standardColDatum_map (y : Matrix (b ⊕ a) b O) :
-    O.standardColDatum χ s (y.map Subtype.val) = (χ (s * y).det)⁻¹ :=
+theorem standardColDatum_map (y : Matrix m b O) :
+    O.standardColDatum χ r (y.map Subtype.val) = (χ (r * y).det)⁻¹ :=
   (Matrix.map_injective O.subtype_injective).extend_apply _ _ y
 
 /-- The row datum vanishes at a matrix with a nonintegral entry. -/
@@ -106,25 +106,23 @@ theorem standardRowDatum_eq_dite (x : Matrix a (b ⊕ a) A) :
     rw [← hx₀]
     exact (x₀ i j).property
 
-omit [DecidableEq a] in
 /-- The column datum vanishes at a matrix with a nonintegral entry. -/
-theorem standardColDatum_eq_zero_of_not_integral {y : Matrix (b ⊕ a) b A}
-    (hy : ¬ ∃ y₀ : Matrix (b ⊕ a) b O, y₀.map Subtype.val = y) :
-    O.standardColDatum χ s y = 0 :=
+theorem standardColDatum_eq_zero_of_not_integral {y : Matrix m b A}
+    (hy : ¬ ∃ y₀ : Matrix m b O, y₀.map Subtype.val = y) :
+    O.standardColDatum χ r y = 0 :=
   Function.extend_apply' _ _ _ hy
 
-omit [DecidableEq a] in
 open scoped Classical in
-/-- The standard column datum at `y` is `χ⁻¹ det (s y)` if `y` is integral, and `0` otherwise. -/
-theorem standardColDatum_eq_dite (y : Matrix (b ⊕ a) b A) :
-    O.standardColDatum χ s y = if h : ∀ i j, y i j ∈ O then
-      (χ (s * of fun i j ↦ (⟨y i j, h i j⟩ : O)).det)⁻¹ else 0 := by
+/-- The standard column datum at `y` is `χ⁻¹ det (r y)` if `y` is integral, and `0` otherwise. -/
+theorem standardColDatum_eq_dite (y : Matrix m b A) :
+    O.standardColDatum χ r y = if h : ∀ i j, y i j ∈ O then
+      (χ (r * of fun i j ↦ (⟨y i j, h i j⟩ : O)).det)⁻¹ else 0 := by
   split_ifs with h
   · have hy : (of fun i j ↦ (⟨y i j, h i j⟩ : O)).map Subtype.val = y := by
       ext
       simp
-    rw [← O.standardColDatum_map χ s, hy]
-  · refine O.standardColDatum_eq_zero_of_not_integral χ s fun ⟨y₀, hy₀⟩ ↦ h fun i j ↦ ?_
+    rw [← O.standardColDatum_map χ r, hy]
+  · refine O.standardColDatum_eq_zero_of_not_integral χ r fun ⟨y₀, hy₀⟩ ↦ h fun i j ↦ ?_
     rw [← hy₀]
     exact (y₀ i j).property
 
@@ -142,29 +140,27 @@ theorem standardRowDatum_ne_zero_iff {x : Matrix a (b ⊕ a) A} :
     rw [standardRowDatum_map, ne_eq, inv_eq_zero]
     exact MulChar.apply_ne_zero_iff.mpr hx
 
-omit [DecidableEq a] in
 /-- Nonvanishing is precisely integrality and invertibility of the pairing matrix. -/
-theorem standardColDatum_ne_zero_iff {y : Matrix (b ⊕ a) b A} :
-    O.standardColDatum χ s y ≠ 0 ↔ ∃ y₀ : Matrix (b ⊕ a) b O,
-      y₀.map Subtype.val = y ∧ IsUnit (s * y₀).det := by
+theorem standardColDatum_ne_zero_iff {y : Matrix m b A} :
+    O.standardColDatum χ r y ≠ 0 ↔ ∃ y₀ : Matrix m b O,
+      y₀.map Subtype.val = y ∧ IsUnit (r * y₀).det := by
   constructor
   · intro hy
     obtain ⟨y₀, rfl⟩ := not_not.mp (mt
-      (O.standardColDatum_eq_zero_of_not_integral χ s) hy)
+      (O.standardColDatum_eq_zero_of_not_integral χ r) hy)
     rw [standardColDatum_map, ne_eq, inv_eq_zero] at hy
     exact ⟨y₀, rfl, MulChar.apply_ne_zero_iff.mp hy⟩
   · rintro ⟨y₀, rfl, hy⟩
     rw [standardColDatum_map, ne_eq, inv_eq_zero]
     exact MulChar.apply_ne_zero_iff.mpr hy
 
-omit [DecidableEq a] in
 /-- A nonzero column datum has an integral left inverse. -/
-theorem exists_leftInverse_of_standardColDatum_ne_zero {y : Matrix (b ⊕ a) b A}
-    (hy : O.standardColDatum χ s y ≠ 0) :
-    ∃ (y₀ : Matrix (b ⊕ a) b O) (t : Matrix b (b ⊕ a) O),
+theorem exists_leftInverse_of_standardColDatum_ne_zero {y : Matrix m b A}
+    (hy : O.standardColDatum χ r y ≠ 0) :
+    ∃ (y₀ : Matrix m b O) (t : Matrix b m O),
       y₀.map Subtype.val = y ∧ t * y₀ = 1 := by
-  obtain ⟨y₀, hmap, hdet⟩ := (O.standardColDatum_ne_zero_iff χ s).mp hy
-  exact ⟨y₀, (s * y₀)⁻¹ * s, hmap, by
+  obtain ⟨y₀, hmap, hdet⟩ := (O.standardColDatum_ne_zero_iff χ r).mp hy
+  exact ⟨y₀, (r * y₀)⁻¹ * r, hmap, by
     rw [Matrix.mul_assoc, nonsing_inv_mul _ hdet]⟩
 
 /-- The standard row and column data satisfy the determinant matching identity. -/
@@ -207,12 +203,11 @@ theorem standardRowDatum_mul_right (x : Matrix a (b ⊕ a) O)
       (χ k.det)⁻¹ * O.standardRowDatum χ s (x.map Subtype.val) := by
   simp only [standardRowDatum_map, ← fromRows_mul, det_mul, map_mul, _root_.mul_inv_rev]
 
-omit [DecidableEq a] in
 /-- Right multiplication of the column frame scales the datum by the inverse
 determinant character. No invertibility hypothesis is needed. -/
-theorem standardColDatum_mul_right (y : Matrix (b ⊕ a) b O) (t : Matrix b b O) :
-    O.standardColDatum χ s ((y * t).map Subtype.val) =
-      (χ t.det)⁻¹ * O.standardColDatum χ s (y.map Subtype.val) := by
+theorem standardColDatum_mul_right (y : Matrix m b O) (t : Matrix b b O) :
+    O.standardColDatum χ r ((y * t).map Subtype.val) =
+      (χ t.det)⁻¹ * O.standardColDatum χ r (y.map Subtype.val) := by
   simp only [standardColDatum_map, ← Matrix.mul_assoc, det_mul, map_mul, _root_.mul_inv_rev]
 
 omit s in
