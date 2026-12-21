@@ -386,28 +386,6 @@ theorem reluNetComputes_tent : ReLUNetComputes ![1, 3, 1] fun x : Fin 1 → ℝ 
     ⟨fun _ _ => 1, ![0, -(1 / 2), -1], ![2, -4, 2], 0, fun x => ?_⟩
   simp [Fin.sum_univ_three, dotProduct, tent_def, sub_eq_add_neg]
 
-/-- A block of depth `2` with widths `![c, w, b]` on top of a network of depth `m + 1` with input
-width `a`, hidden widths `w` and output width `c` gives a network of depth `m + 2` with input
-width `a`, hidden widths `w` and output width `b`. -/
-theorem ReLUNetRealizes.comp_block {m n a b c w k : ℕ} {g : (Fin n → ℝ) → Fin c → ℝ}
-    {h : (Fin c → ℝ) → Fin k → ℝ} (hh : ReLUNetRealizes ![c, w, b] h)
-    (hg : ReLUNetRealizes
-      (fun i : Fin (m + 2) => if i = 0 then a else if i = Fin.last (m + 1) then c else w) g) :
-    ReLUNetRealizes
-      (fun i : Fin (m + 3) => if i = 0 then a else if i = Fin.last (m + 2) then b else w)
-      (h ∘ g) := by
-  refine (hh.comp hg (by omega)).congr_widths rfl fun i => ?_
-  obtain ⟨j, rfl⟩ | ⟨j, rfl⟩ : (∃ j : Fin (m + 1), i = Fin.castAdd 2 j) ∨
-      ∃ j : Fin 2, i = Fin.natAdd (m + 1) j :=
-    Fin.addCases (m := m + 1) (n := 2) (fun j => .inl ⟨j, rfl⟩) (fun j => .inr ⟨j, rfl⟩) i
-  · rw [Fin.append_left]
-    simp only [Fin.init, Fin.ext_iff, Fin.val_cast, Fin.val_castAdd, Fin.val_castSucc,
-      Fin.val_zero, Fin.val_last]
-    have := j.isLt
-    split_ifs <;> omega
-  · rw [Fin.append_right]
-    fin_cases j <;> simp [Fin.ext_iff, Fin.tail]
-
 /-- The iterate `Δ^[m]` of the tent map is computed by a ReLU network of depth `m + 1` whose hidden
 layers all have width `3` (Telgarsky, Lemma 3.11; Yarotsky, proof of Proposition 2): hidden layer
 `i` holds `σ(y)`, `σ(y - 1/2)` and `σ(y - 1)` for `y = Δ^[i - 1] x`, and the next value
