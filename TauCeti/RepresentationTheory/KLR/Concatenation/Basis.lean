@@ -60,40 +60,6 @@ namespace QuiverHeckeAlgebra
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n m : ℕ}
 
-/-- **Concatenation of normal forms.** Concatenation sends `ψ_ω y^a e(i) ⊗ ψ_ω′ y^b e(j)` to the
-normal form `ψ_(ω ω′) y^(a b) e(i j)`, where `ω` acts on the first `n` strands, `ω′` on the last
-`m` strands, and exponents and colour sequences are concatenated. -/
-theorem concat_tmul_psi_mul_monomial_mul_e (ω₁ : List (Fin (n - 1))) (a : Fin n →₀ ℕ)
-    (i : Fin n → I) (ω₂ : List (Fin (m - 1))) (b : Fin m →₀ ℕ) (j : Fin m → I) :
-    concat P n m ((((ω₁.map psi).prod * orderedProdEval y (monomial a (1 : k)) * e i) ⊗ₜ
-        ((ω₂.map psi).prod * orderedProdEval y (monomial b (1 : k)) * e j))) =
-      ((ω₁.map (fun r : Fin (n - 1) ↦ (⟨r, by omega⟩ : Fin (n + m - 1))) ++
-          ω₂.map (fun r : Fin (m - 1) ↦ (⟨n + r, by omega⟩ : Fin (n + m - 1)))).map psi).prod *
-        orderedProdEval y
-          (monomial ((a.sumElim b).mapDomain finSumFinEquiv) (1 : k)) *
-        e (Fin.append i j) := by
-  have hy₁ : blockMap P 0 n (n + m) (by omega) ∘ y = y ∘ Fin.castAdd m :=
-    funext fun r ↦ by
-      rw [Function.comp_apply, blockMap_y]
-      exact congrArg y (Fin.ext (by simp))
-  have hy₂ : blockMap P n m (n + m) (by omega) ∘ y = y ∘ Fin.natAdd n :=
-    funext fun r ↦ by
-      rw [Function.comp_apply, blockMap_y]
-      exact congrArg y (Fin.ext (by simp))
-  have hexp : (a.sumElim b).mapDomain finSumFinEquiv =
-      a.mapDomain (Fin.castAdd m) + b.mapDomain (Fin.natAdd n) := by
-    rw [Finsupp.sumElim_eq_add, Finsupp.mapDomain_add, ← Finsupp.mapDomain_comp,
-      ← Finsupp.mapDomain_comp]
-    simp only [Function.comp_def, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right]
-  rw [hexp, ← Algebra.TensorProduct.tmul_mul_tmul, ← Algebra.TensorProduct.tmul_mul_tmul, map_mul,
-    map_mul, concat_e_tmul_e, concat_tmul, concat_tmul, AlgHom.map_orderedProdEval,
-    AlgHom.map_orderedProdEval, hy₁, hy₂, ← orderedProdEval_y_rename, ← orderedProdEval_y_rename,
-    ← orderedProdEval_y_mul, rename_monomial, rename_monomial, monomial_mul_monomial, mul_one,
-    map_list_prod, map_list_prod, List.map_append, List.prod_append]
-  simp only [List.map_map]
-  congr 4 <;> refine List.map_congr_left fun r _ ↦ ?_ <;>
-    exact (blockMap_psi r).trans (congrArg psi (Fin.ext (by simp)))
-
 /-- The reduced expression of `u (σ ⊕ τ)`: the chosen word of the shuffle `u`, followed by the
 standard reduced words of `σ` and `τ` placed on the two blocks. -/
 private def shuffleBlockWord (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
