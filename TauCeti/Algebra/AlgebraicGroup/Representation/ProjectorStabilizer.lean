@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.DefiningSubcomodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
-public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness

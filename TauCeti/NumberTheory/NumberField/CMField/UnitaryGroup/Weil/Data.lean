@@ -68,6 +68,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 ## Main results
 
 * `TauCeti.WeilData.im_embedding_j`: `Im Φ_w(j) = |j|_w`, so it is positive.
+* `TauCeti.WeilData.upsilon_ofInfiniteIdele_mul_ofFiniteIdele`: `υ` at an idele with infinite
+  part `a` and finite part `b` is the product of the phases of `a` and `υ_f(b)`.
 * `TauCeti.WeilData.traceOne_add_star`: `c₀ + conj c₀ = 1`.
 * `TauCeti.WeilData.toFractionalIdeal_scaleIdele`: `j α (conj α)` generates `𝔇⁻¹`.
 * `TauCeti.WeilData.toFractionalIdeal_mul_star_eq_dual` and
@@ -339,6 +341,26 @@ theorem isUnit_of_forall_map_selfDualAddChar_eq {σ : ℂ →+* ℂ} {b : Finite
     fun z ↦ by
       rw [← Circle.coe_inj, ← h, Circle.coe_one, map_eq_one_iff σ σ.injective,
         Circle.coe_eq_one]
+
+/-- Scaling the self-dual character forces every component of `b * star b` to be a local unit. -/
+theorem valued_mul_star_eq_one_of_forall_map_selfDualAddChar_eq {σ : ℂ →+* ℂ} {b : 𝔸ᶠ[E]}
+    (h : ∀ z, σ (W.selfDualAddChar z) = W.selfDualAddChar (b * star b * z)) :
+    ∀ w, Valued.v ((b * star b) w) = 1 := by
+  obtain ⟨hc, a, ha⟩ := exists_isUnit_of_forall_mul_mem_integralAdeles_iff
+    (c := b * star b) fun z ↦ by
+      rw [← W.forall_selfDualAddChar_mul_eq_one_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
+      simp_rw [mul_assoc (b * star b), ← Circle.coe_eq_one, ← h,
+        map_eq_one_iff σ σ.injective]
+  let v : 𝔸ᶠ[E]ˣ := Units.map (integralAdeles (𝓞 E) E).val.toRingHom a
+  have hv : v ∈ integralUnits (𝓞 E) E := by
+    rw [← range_units_map_val_eq_integralUnits]
+    exact ⟨a, rfl⟩
+  have hvb : (v : 𝔸ᶠ[E]) = b * star b := by
+    unfold v
+    rw [Units.coe_map]
+    exact congrArg Subtype.val ha
+  rw [← hvb]
+  exact mem_integralUnits_iff.mp hv
 
 /-- **`ψ₀` separates the finite adeles.** A nonzero finite adele `x` has a multiple `c x` with
 `ψ₀(c x) ≠ 1`, since `Ô` is self-dual for `ψ₀`. -/
@@ -632,6 +654,20 @@ theorem forall_selfDualAddChar_star_dotProduct_eq_one_iff (y : n → FiniteAdele
     mem_piIntegralAdeles.2 fun k ↦ by
       by_cases hk : k = i <;> simp [hk, hu]
   simpa only [dotProduct_single, Pi.star_apply] using h _ hz
+
+/-- **`υ` on the infinite and the finite part.** At the idele with infinite part `a` and finite
+part `b`, `υ` is the product over the infinite places `w` of the phases `Φ_w(a_w) / |a_w|` times
+the finite restriction `υ_f(b)`. -/
+theorem upsilon_ofInfiniteIdele_mul_ofFiniteIdele (a : (InfiniteAdeleRing E)ˣ)
+    (b : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    (W.υ (IdeleGroup.ofInfiniteIdele (𝓞 E) E a * IdeleGroup.ofFiniteIdele (𝓞 E) E b) : ℂ) =
+      (∏ w : InfinitePlace E, Φ.completionEmbedding w
+          (w.ideleInfiniteCoord (IdeleGroup.ofInfiniteIdele (𝓞 E) E a)) /
+        ‖(w.ideleInfiniteCoord (IdeleGroup.ofInfiniteIdele (𝓞 E) E a) : w.Completion)‖) *
+        W.υ.finitePart b := by
+  rw [map_mul, Units.val_mul, W.isSplitting.apply_of_mem_integralUnits _
+    (by rw [IdeleGroup.toFiniteIdele_ofInfiniteIdele]; exact one_mem _),
+    CMType.coe_idelePhase_apply, GlobalNumberFields.HeckeCharacter.finitePart_apply]
 
 end WeilData
 

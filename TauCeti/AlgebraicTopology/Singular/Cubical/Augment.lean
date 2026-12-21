@@ -143,6 +143,13 @@ theorem augment_eq_sum_zeroEquiv (c : NormalizedCubicalChain X R 0) :
     augment X R c = (zeroEquiv X R c).sum fun _ r ↦ r := by
   rw [← augment_zeroEquiv_symm, LinearEquiv.symm_apply_apply]
 
+/-- On a space with at most one point, the augmentation of a `0`-chain is its coefficient at any
+point. -/
+theorem augment_eq_zeroEquiv_apply [Subsingleton X] (c : NormalizedCubicalChain X R 0) (x : X) :
+    augment X R c = zeroEquiv X R c x := by
+  rw [augment_eq_sum_zeroEquiv,
+    Finsupp.sum_eq_single x (fun y _ hyx ↦ absurd (Subsingleton.elim y x) hyx) fun _ ↦ rfl]
+
 /-- The augmentation is surjective when a point of the space is given. -/
 theorem augment_surjective (x : X) : Function.Surjective (augment X R) := by
   intro r

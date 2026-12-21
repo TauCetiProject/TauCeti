@@ -110,7 +110,7 @@ theorem exists_contDiffOn_continuousOn_closure_laplacian_eq {α : ℝ≥0} (hα 
   obtain ⟨β₀, hβ₀, -, hDG⟩ := exists_holderOnWith_preciseRepresentative_of_memLp
     (ι := Fin (n + 1)) (mu := volume) (lam := 1) (Lam := 1)
   obtain ⟨β, hβ, hββ₀, hβr⟩ := exists_pos_lt_and_lt_two_sub_div hβ₀ (Nat.cast_nonneg _) hrn
-  obtain ⟨C, -, hDG⟩ := hDG hr hrn hβ hββ₀ hβr.le
+  obtain ⟨C, -, hDG⟩ := hDG hr.le hrn hβ hββ₀ hβr.le
   have hwc : ContinuousOn (preciseRepresentative volume (W1p.value (u : W1p volume B 2)))
       (closure Ω) :=
     (hDG (uniformlyEllipticOn_const_one_one _) aestronglyMeasurable_const (hLp _) hu' one_pos

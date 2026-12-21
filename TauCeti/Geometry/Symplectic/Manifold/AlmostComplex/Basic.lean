@@ -443,6 +443,13 @@ lemma constSmooth_apply (J : AlmostComplexStructure V) (x v : V) :
   congrArg (fun A : V →L[ℝ] V ↦ A v)
     (SmoothAlmostComplexStructure.const_toEndomorphism_apply _ _ x)
 
+/-- The constant smooth almost complex structure of `J` is the constant structure of the
+continuous linear map underlying `J`. -/
+lemma constSmooth_eq_const (J : AlmostComplexStructure V) :
+    J.constSmooth = SmoothAlmostComplexStructure.const
+      (LinearMap.toContinuousLinearMap J.toLinearMap) J.apply_apply :=
+  (rfl)
+
 /-- Under the canonical identification of a self-model tangent fiber with the model space,
 evaluating a constant smooth almost complex structure is evaluating its defining linear map. -/
 @[simp]

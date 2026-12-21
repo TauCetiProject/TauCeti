@@ -215,6 +215,13 @@ variable (S : Type*) in
 theorem blockSign_one : blockSign S (1 : ι → ℤˣ) = 1 :=
   (rfl)
 
+omit [Fintype ι] [DecidableEq ι] in
+variable (S : Type*) in
+/-- The block signs of the negated signs are the negated block signs. -/
+@[simp]
+theorem blockSign_neg (ε : ι → ℤˣ) : blockSign S (-ε) = -blockSign S ε :=
+  (rfl)
+
 section BlockSplit
 
 variable (S : Type*) {ι₁ ι₂ : Type*} (e : ι₁ ⊕ ι₂ ≃ ι)

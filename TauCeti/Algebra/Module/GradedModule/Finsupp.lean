@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import Mathlib.LinearAlgebra.Finsupp.Supported
+public import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
 # Grading finitely supported functions by assigned degrees
@@ -48,20 +48,8 @@ noncomputable def finsupp : InternalGrading A (I →₀ A) ι where
   piece p := Finsupp.supported A A {i | g i = p}
   isInternal := by
     classical
-    apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    · intro p
-      dsimp only
-      refine (Finsupp.disjoint_supported_supported (M := A) (R := A)
-        (s := {i | g i = p}) (t := {i | g i ≠ p})
-        (Set.disjoint_left.mpr fun _ hi hni => hni hi)).mono_right ?_
-      refine iSup_le fun q => iSup_le fun hqp => Finsupp.supported_mono ?_
-      intro i hi
-      exact fun hip => hqp (hi.symm.trans hip)
-    · rw [← Finsupp.supported_iUnion]
-      have hcover : (⋃ p : ι, {i | g i = p}) = Set.univ := by
-        ext i
-        simp
-      rw [hcover, Finsupp.supported_univ]
+    exact DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+      (Finsupp.iSupIndep_supported_setOf_eq A g) (Finsupp.iSup_supported_setOf_eq A g)
 
 /-- The homogeneous piece is the supported submodule on the corresponding degree fibre. -/
 theorem finsupp_piece (p : ι) :

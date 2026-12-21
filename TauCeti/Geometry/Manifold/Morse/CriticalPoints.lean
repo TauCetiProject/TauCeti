@@ -76,8 +76,10 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   the two summands together.
 * `TauCeti.mfderiv_eq_zero_of_nonneg_of_eq_zero`: the differential of a nonnegative function
   vanishes at its interior zeros.
-* `IsLocalExtr.mem_criticalPoints`, `TauCeti.criticalPoints_nonempty` and
-  `TauCeti.exists_mem_criticalPoints_of_isCompact_sublevel`: Fermat's theorem on a manifold and the
+* `IsLocalExtr.mem_criticalPoints`, `TauCeti.IsRegularPoint.not_isLocalExtr`,
+  `TauCeti.IsRegularPoint.not_isLocalMax`, `TauCeti.IsRegularPoint.not_isLocalMin`,
+  `TauCeti.criticalPoints_nonempty` and `TauCeti.exists_mem_criticalPoints_of_isCompact_sublevel`:
+  Fermat's theorem on a manifold, exclusion of interior local extrema at regular points, and the
   existence of critical points on compact manifolds and in compact sublevels.
 * `TauCeti.exists_forall_isLocalMin_mvfderiv_pos`: at every point there is a tangent vector on
   which the differential at every regular local minimum is positive.
@@ -395,6 +397,21 @@ theorem _root_.IsLocalMin.mem_criticalPoints (h : IsLocalMin f x) (hx : I.IsInte
 /-- An interior local maximum is a critical point. -/
 theorem _root_.IsLocalMax.mem_criticalPoints (h : IsLocalMax f x) (hx : I.IsInteriorPoint x) :
     x ∈ criticalPoints I f := IsLocalExtr.mem_criticalPoints (IsMaxFilter.isExtrFilter h) hx
+
+/-- An interior regular point of `f : M → ℝ` is not a local extremum of `f`. -/
+theorem IsRegularPoint.not_isLocalExtr (hx : IsRegularPoint I 𝓘(ℝ) f x)
+    (hxI : I.IsInteriorPoint x) : ¬ IsLocalExtr f x :=
+  fun hex ↦ isRegularPoint_iff_notMem_criticalPoints.1 hx (hex.mem_criticalPoints hxI)
+
+/-- An interior regular point of `f : M → ℝ` is not a local maximum of `f`. -/
+theorem IsRegularPoint.not_isLocalMax (hx : IsRegularPoint I 𝓘(ℝ) f x)
+    (hxI : I.IsInteriorPoint x) : ¬ IsLocalMax f x :=
+  fun hmax ↦ hx.not_isLocalExtr hxI (.inr hmax)
+
+/-- An interior regular point of `f : M → ℝ` is not a local minimum of `f`. -/
+theorem IsRegularPoint.not_isLocalMin (hx : IsRegularPoint I 𝓘(ℝ) f x)
+    (hxI : I.IsInteriorPoint x) : ¬ IsLocalMin f x :=
+  fun hmin ↦ hx.not_isLocalExtr hxI (.inl hmin)
 
 /-- At an interior zero of a nonnegative function, the differential vanishes: the zero is a
 minimum. -/
@@ -910,6 +927,14 @@ theorem IsMorse.manifoldMorseIndex_neg_eq_iff (hf : IsMorse I f) (hx : x ∈ cri
   have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
     hx).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   omega
+
+/-- A critical point of top index of `-f`, for a Morse function `f`, is a critical point of index
+`0` of `f`, read through the identification `Set.equivOfEq criticalPoints_neg`. -/
+theorem IsMorse.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank (hf : IsMorse I f)
+    {x : criticalPoints I (-f)} (hx : manifoldMorseIndex I (-f) x = Module.finrank ℝ E) :
+    manifoldMorseIndex I f (Set.equivOfEq criticalPoints_neg x) = 0 :=
+  (hf.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg x).property
+    (add_zero _)).mp hx
 
 /-- **The Morse index of `-f` is the dimension minus the Morse index of `f`**, at every critical
 point of the Morse function `f`, read on the critical points of `f` through the identification

@@ -57,6 +57,8 @@ direction `θ` in the sense of `MvPolynomial.IsHyperbolic`
 
 * `MvPolynomial.IsHyperbolicWrt.exists_eval_add_mul_ne_zero`: a hyperbolic polynomial does not
   vanish at `ξ + zθ` for real `ξ` and `Im z < -τ₀`.
+* `MvPolynomial.norm_eval_homogeneousComponent_mul_im_sub_pow_le`: the lower bound
+  `|P_m(u)| (Im τ - a)^m ≤ |P(w + τ • u)|` when `P` has no zero `w + τ • u` with `Im τ > a`.
 * `MvPolynomial.norm_eval_homogeneousComponent_mul_pow_le`: Gårding's lower bound.
 * `MvPolynomial.norm_eval_homogeneousComponent_mul_pow_le_norm_eval_homogeneousComponent`: the
   lower bound for the principal part, with `τ₀ = 0`.
@@ -66,6 +68,9 @@ direction `θ` in the sense of `MvPolynomial.IsHyperbolic`
   in the direction `θ`, the principal part has only real roots.
 * `MvPolynomial.IsHyperbolicWrt.exists_isHyperbolic`: the principal part of a hyperbolic
   polynomial is `P_m(θ)` times the complexification of a real hyperbolic polynomial.
+* `MvPolynomial.isHomogeneous_of_homogeneousComponent_eq`: if the principal part does not vanish
+  at `θ` and is `c • p` for a real `p`, then `p` is homogeneous of degree `m`, `p(θ) ≠ 0` and
+  `c ≠ 0`.
 * `MvPolynomial.isHyperbolicWrt_X`: the symbol `ξᵢ` of `Dᵢ` is hyperbolic with respect to every
   direction with nonzero `i`-th coordinate.
 
@@ -111,6 +116,28 @@ theorem eval_add_mul_ne_zero_of_im_lt
   push_cast
   ring
 
+/-- If the complex polynomial `P`, of total degree `m` and principal part `P_m`, has no zero
+`w + τ • u` with `Im τ > a`, then `|P_m(u)| (Im τ - a)^m ≤ |P(w + τ • u)|` for `Im τ ≥ a`: the
+roots of `τ ↦ P(w + τ • u)` have imaginary part at most `a`. -/
+theorem norm_eval_homogeneousComponent_mul_im_sub_pow_le {P : MvPolynomial ι ℂ} (w u : ι → ℂ)
+    {a : ℝ} (h : ∀ τ : ℂ, a < τ.im → eval (w + τ • u) P ≠ 0) {τ : ℂ} (hτ : a ≤ τ.im) :
+    ‖eval u (homogeneousComponent P.totalDegree P)‖ * (τ.im - a) ^ P.totalDegree ≤
+      ‖eval (w + τ • u) P‖ := by
+  set Q := aeval (fun i ↦ Polynomial.C (w i) + Polynomial.C (u i) * Polynomial.X) P
+  by_cases hu : eval u (homogeneousComponent P.totalDegree P) = 0
+  · simp [hu]
+  -- `Q(τ) = P(w + τ • u)` has degree `m` and leading coefficient `P_m(u)`.
+  rw [← eval_aeval_C_add_C_mul_X,
+    ← leadingCoeff_aeval_C_add_C_mul_X_of_eval_homogeneousComponent_ne_zero P w hu,
+    ← natDegree_aeval_C_add_C_mul_X_of_eval_homogeneousComponent_ne_zero P w hu]
+  refine (IsAlgClosed.splits Q).norm_leadingCoeff_mul_pow_le_norm_eval (sub_nonneg.2 hτ)
+    fun r hr ↦ ?_
+  have hr : r.im ≤ a := not_lt.1 fun hr' ↦ h r hr' <| by
+    rw [← eval_aeval_C_add_C_mul_X]
+    exact (Polynomial.mem_roots'.1 hr).2
+  calc τ.im - a ≤ (τ - r).im := by rw [Complex.sub_im]; linarith
+    _ ≤ ‖τ - r‖ := (le_abs_self _).trans (Complex.abs_im_le_norm _)
+
 /-- **Gårding's lower bound.** If `P(ξ + iτθ) ≠ 0` for every real `ξ` and every `τ < -τ₀`, then
 `|P_m(θ)| (-Im z - τ₀)^m ≤ |P(ξ + zθ)|` for every real `ξ` and every complex `z` with
 `Im z < -τ₀`, where `m` is the total degree of `P` and `P_m` its principal part. At `z = iτ` this
@@ -121,33 +148,17 @@ theorem norm_eval_homogeneousComponent_mul_pow_le
     ‖eval (fun i ↦ (θ i : ℂ)) (homogeneousComponent P.totalDegree P)‖ *
         (-z.im - τ₀) ^ P.totalDegree ≤
       ‖eval (fun i ↦ (ξ i : ℂ) + z * θ i) P‖ := by
-  set Q := aeval (fun i ↦ Polynomial.C (ξ i : ℂ) + Polynomial.C (θ i : ℂ) * Polynomial.X) P
-  by_cases hθ : eval (fun i ↦ (θ i : ℂ)) (homogeneousComponent P.totalDegree P) = 0
-  · simp [hθ]
-  -- `Q(z) = P(ξ + zθ)` has degree `m` and leading coefficient `P_m(θ)`.
-  have hcoeff : Q.coeff P.totalDegree =
-      eval (fun i ↦ (θ i : ℂ)) (homogeneousComponent P.totalDegree P) := by
-    simpa [Q, aeval_def, Polynomial.algebraMap_eq] using
-      P.coeff_eval₂_C_add_C_mul_X_of_totalDegree_le (RingHom.id ℂ) (fun i ↦ (ξ i : ℂ))
-        (fun i ↦ (θ i : ℂ)) le_rfl
-  have hle : Q.natDegree ≤ P.totalDegree := by
-    simpa [Q, aeval_def, Polynomial.algebraMap_eq] using
-      P.natDegree_eval₂_C_add_C_mul_X_le (RingHom.id ℂ) (fun i ↦ (ξ i : ℂ)) (fun i ↦ (θ i : ℂ))
-  have hdeg : Q.natDegree = P.totalDegree :=
-    Polynomial.natDegree_eq_of_le_of_coeff_ne_zero hle (hcoeff ▸ hθ)
-  -- Every root `r` of `Q` has `Im r ≥ -τ₀`, so `|z - r| ≥ Im r - Im z ≥ -Im z - τ₀`.
-  have hroots (r : ℂ) (hr : r ∈ Q.roots) : -z.im - τ₀ ≤ ‖z - r‖ := by
-    have hr' : -τ₀ ≤ r.im := by
-      by_contra! hlt
-      refine eval_add_mul_ne_zero_of_im_lt h ξ hlt ?_
-      rw [← eval_aeval_ofReal_add_mul_X]
-      exact (Polynomial.mem_roots'.1 hr).2
-    calc -z.im - τ₀ ≤ |(z - r).im| := by
-          rw [Complex.sub_im, abs_sub_comm]
-          exact (by linarith : -z.im - τ₀ ≤ r.im - z.im).trans (le_abs_self _)
-      _ ≤ ‖z - r‖ := Complex.abs_im_le_norm _
-  rw [← eval_aeval_ofReal_add_mul_X, ← hcoeff, ← hdeg]
-  exact (IsAlgClosed.splits Q).norm_leadingCoeff_mul_pow_le_norm_eval (by linarith) hroots
+  -- Apply the half-plane bound on the line through `ξ` in the direction `-θ`, at `-z`.
+  have hpt (τ : ℂ) : (fun i ↦ (ξ i : ℂ)) + τ • -(fun i ↦ (θ i : ℂ)) =
+      fun i ↦ (ξ i : ℂ) + -τ * θ i := by
+    funext i
+    simp
+  have hb := norm_eval_homogeneousComponent_mul_im_sub_pow_le (fun i ↦ (ξ i : ℂ))
+    (-fun i ↦ (θ i : ℂ)) (a := τ₀) (τ := -z) (fun τ hτ ↦ by
+      rw [hpt]
+      exact eval_add_mul_ne_zero_of_im_lt h ξ (by simpa using hτ)) (by simp; linarith)
+  rw [hpt, neg_neg, (homogeneousComponent_isHomogeneous _ _).eval_neg] at hb
+  simpa using hb
 
 /-- **Gårding's lower bound for the principal part.** If `P(ξ + iτθ) ≠ 0` for every real `ξ` and
 every `τ < -τ₀`, then `|P_m(θ)| (-Im z)^m ≤ |P_m(ξ + zθ)|` for every real `ξ` and every complex
@@ -189,6 +200,21 @@ theorem norm_eval_homogeneousComponent_mul_pow_le_norm_eval_homogeneousComponent
     _ ≤ ‖eval ((r : ℂ) • w) P‖ / r ^ m := by gcongr
     _ = ‖eval ((r : ℂ) • w) P / (r : ℂ) ^ m‖ := by
         rw [norm_div, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr.le]
+
+/-- If the principal part `P_m` of `P` does not vanish at the real point `θ` and is `c • p` for a
+real polynomial `p`, then `p` is homogeneous of the total degree of `P`, `p(θ) ≠ 0` and
+`c ≠ 0`. -/
+theorem isHomogeneous_of_homogeneousComponent_eq
+    (hθ : eval (fun i ↦ (θ i : ℂ)) (homogeneousComponent P.totalDegree P) ≠ 0) {c : ℂ}
+    {p : MvPolynomial ι ℝ}
+    (hPp : homogeneousComponent P.totalDegree P = c • p.map Complex.ofRealHom) :
+    p.IsHomogeneous P.totalDegree ∧ eval θ p ≠ 0 ∧ c ≠ 0 := by
+  rw [hPp, smul_eval, eval_map_ofReal] at hθ
+  obtain ⟨hc, hpθ⟩ := mul_ne_zero_iff.1 hθ
+  refine ⟨IsHomogeneous.of_map Complex.ofRealHom.injective ?_, Complex.ofReal_ne_zero.1 hpθ, hc⟩
+  rw [show p.map Complex.ofRealHom = c⁻¹ • homogeneousComponent P.totalDegree P by
+    rw [hPp, smul_smul, inv_mul_cancel₀ hc, one_smul], smul_eq_C_mul]
+  exact (homogeneousComponent_isHomogeneous _ _).C_mul c⁻¹
 
 namespace IsHyperbolicWrt
 
@@ -282,10 +308,9 @@ theorem exists_isHyperbolic (hP : IsHyperbolicWrt P θ) :
   obtain ⟨p, hp⟩ := (exists_map_ofReal_eq_iff (q := c⁻¹ • Pm)).2 fun x ↦ by
     obtain ⟨r, hr⟩ := hP.exists_eval_homogeneousComponent_eq_ofReal_mul x
     rw [smul_eval, hr, mul_left_comm, inv_mul_cancel₀ hc, mul_one, Complex.conj_ofReal]
-  refine ⟨p, ⟨?_, ?_, fun x ↦ ?_⟩, by rw [hp, smul_smul, mul_inv_cancel₀ hc, one_smul]⟩
-  · refine IsHomogeneous.of_map Complex.ofRealHom.injective ?_
-    rw [hp, smul_eq_C_mul]
-    exact (homogeneousComponent_isHomogeneous _ _).C_mul c⁻¹
+  have hPp : Pm = c • p.map Complex.ofRealHom := by
+    rw [hp, smul_smul, mul_inv_cancel₀ hc, one_smul]
+  refine ⟨p, ⟨(isHomogeneous_of_homogeneousComponent_eq hc hPp).1, ?_, fun x ↦ ?_⟩, hPp⟩
   · have h1 : (eval θ p : ℂ) = 1 := by
       rw [← eval_map_ofReal, hp, smul_eval]
       exact inv_mul_cancel₀ hc

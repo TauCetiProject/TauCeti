@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
@@ -69,6 +70,8 @@ sign appears: that is the dual Pieri rule.
   `(∏ i, X i) ^ c`.
 * `TauCeti.alternant_fin_val_eq_vandermonde`: for the exponents `0, 1, …, n - 1` the alternant
   is the Vandermonde product `∏_{i < j} (X_j - X_i)`.
+* `TauCeti.aeval_snoc_zero_alternant_fin_val`: setting the last of `n + 1` variables to `0` turns
+  the alternant of `0, 1, …, n` into `(-1) ^ n ∏ i, X i` times the alternant of `0, 1, …, n - 1`.
 * `TauCeti.rename_equiv_alternant` and `TauCeti.alternant_card_lt_eq_prod`: renaming along a
   bijection of alphabets, and the Vandermonde product for an arbitrary injective order `l`: the
   alternant of the exponents `#{b | l b < l a}` is `∏ (X a - X b)` over the pairs `l b < l a`.
@@ -262,6 +265,18 @@ Vandermonde product `∏_{i < j} (X_j - X_i)`. -/
 theorem alternant_fin_val_eq_vandermonde (n : ℕ) :
     alternant (Fin n) R (fun j => (j : ℕ)) = ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i) :=
   Matrix.det_vandermonde (X : Fin n → MvPolynomial (Fin n) R)
+
+/-- **Restriction of the Vandermonde alternant**: setting the last of `n + 1` variables to `0`
+turns the alternant of the exponents `0, 1, …, n` into `(-1) ^ n ∏ i, X i` times the alternant of
+the exponents `0, 1, …, n - 1`. -/
+@[simp]
+theorem aeval_snoc_zero_alternant_fin_val (n : ℕ) :
+    aeval (Fin.snoc (X : Fin n → MvPolynomial (Fin n) R) 0)
+        (alternant (Fin (n + 1)) R fun j => (j : ℕ)) =
+      (-1) ^ n * (∏ i, X i) * alternant (Fin n) R fun j => (j : ℕ) := by
+  simp only [alternant_fin_val_eq_vandermonde, map_prod, map_sub, aeval_X]
+  rw [prod_prod_Ioi_snoc fun a b => b - a]
+  simp [prod_neg, mul_comm]
 
 /-- Renaming the variables along a bijection `e` of alphabets turns the alternant of `α` into
 the alternant of `α ∘ e.symm`. -/

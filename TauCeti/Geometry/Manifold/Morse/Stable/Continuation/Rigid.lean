@@ -116,6 +116,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `isEmpty_morseContinuationSpace`: the continuation spaces of negative dimension are empty.
 * `morseContinuationSpaceBoundary_eq_empty`: the continuation spaces of dimension at most zero have
   empty boundary.
+* `manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary`: a broken configuration from `p`
+  to `r` has `ind r < ind p`.
 * `discreteTopology_morseContinuationSpace`, `finite_morseContinuationSpace`: the continuation
   spaces of dimension at most zero are discrete and finite.
 * `finite_unstableSet_inter_preimage_stableSet`: there are finitely many rigid continuation
@@ -256,6 +258,16 @@ theorem morseContinuationSpaceBoundary_eq_empty
     omega
   · have := hv (mem_morseLatourCellBoundary.1 hv')
     omega
+
+/-- **A broken configuration lowers the index.** For a Morse–Smale map `φ` and Morse–Smale
+pseudo-gradients adapted to Morse functions, the boundary of the continuation space from `p` to `r`
+along `φ` is empty unless `ind r < ind p`. -/
+theorem manifoldMorseIndex_lt_of_mem_morseContinuationSpaceBoundary
+    {uv : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r}
+    (huv : uv ∈ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r) :
+    manifoldMorseIndex 𝓘(ℝ, E') f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₀ p :=
+  not_le.1 fun hind ↦
+    eq_empty_iff_forall_notMem.1 (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hind) uv huv
 
 /-- **The rigid continuation spaces are discrete.** For a Morse–Smale map `φ` of class `C¹` and
 Morse–Smale pseudo-gradients adapted to Morse functions, if `ind p ≤ ind r` the continuation space

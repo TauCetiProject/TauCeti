@@ -9,9 +9,11 @@ public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
 # Local rings on the spectrum of a stalk
@@ -30,6 +32,10 @@ Pulling sections back along `Spec 𝒪_{Y,y} ⟶ Y` takes germs at `y`
 (`Scheme.Hom.fromSpecStalk_comp_appLE`). Hence if a morphism `f` is constant on the generizations
 of `y`, the germ at `y` of the pullback of a section vanishing at `f y` is nilpotent
 (`Scheme.Hom.isNilpotent_germ_app`).
+
+For an affine chart `Spec B ⟶ Z` over `Spec 𝒪_{Y,y}`, the stalk algebra map through `Z`
+agrees with the base map into `B` followed by localization at the chart point
+(`Scheme.Hom.algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap`).
 
 Base change to the spectrum of a stalk leaves any scheme mapping into the generizations of
 that point isomorphic to the original scheme. This uses the localization comparison in
@@ -179,6 +185,53 @@ theorem isNilpotent_germ_app {y : Y} (hgen : ∀ y', y' ⤳ y → f y' = f y) {U
   rw [fromSpecStalk_comp_appLE f hy, CommRingCat.comp_apply, CommRingCat.comp_apply,
     basicOpen_eq_of_affine] at h0
   exact (PrimeSpectrum.basicOpen_eq_bot_iff _).mp h0
+
+open IsLocalRing IsLocalRing.PrimeSpectrum in
+/-- On an affine chart `Spec B ⟶ Z` over `Spec 𝒪_{Y,y}`, the algebra map from `𝒪_{Y,y}`
+through the stalk of `Z` to the stalk at `𝔭` agrees with `𝒪_{Y,y} → B → B_𝔭`. -/
+theorem algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap {B : Type u} [CommRing B]
+    {Z : Scheme.{u}} {y : Y} [Algebra (Y.presheaf.stalk y) B]
+    (b : Z ⟶ Y) (c : Spec (.of B) ⟶ Z)
+    (hc : c ≫ b = Spec.map (CommRingCat.ofHom (algebraMap (Y.presheaf.stalk y) B)) ≫
+      Y.fromSpecStalk y)
+    {𝔭 : Ideal B} [𝔭.IsPrime] {η : Z} (hcη : c ⟨𝔭, inferInstance⟩ = η) (hby : b η = y)
+    (x : Y.presheaf.stalk y) :
+    letI := c.stalkAlgebraOfApplyEq hcη
+    letI := b.stalkAlgebraOfApplyEq hby
+    algebraMap (Z.presheaf.stalk η) ((Spec (.of B)).presheaf.stalk ⟨𝔭, inferInstance⟩)
+      (algebraMap (Y.presheaf.stalk y) (Z.presheaf.stalk η) x) =
+      (StructureSheaf.toStalk (CommRingCat.of B) ⟨𝔭, inferInstance⟩).hom
+        (algebraMap (Y.presheaf.stalk y) B x) := by
+  let R := Y.presheaf.stalk y; let fB : R ⟶ CommRingCat.of B := CommRingCat.ofHom (algebraMap R B)
+  have hpt : Spec.map fB ⟨𝔭, inferInstance⟩ = closedPoint R := by
+    apply (Y.fromSpecStalk y).isEmbedding.injective
+    calc
+      _ = (Spec.map fB ≫ Y.fromSpecStalk y) ⟨𝔭, inferInstance⟩ :=
+        (Scheme.Hom.comp_apply _ _ _).symm
+      _ = (c ≫ b) ⟨𝔭, inferInstance⟩ :=
+        congrArg (fun f : Spec (.of B) ⟶ Y ↦ f ⟨𝔭, inferInstance⟩) hc.symm
+      _ = b (c ⟨𝔭, inferInstance⟩) := Scheme.Hom.comp_apply _ _ _
+      _ = _ := by rw [hcη, hby, Y.fromSpecStalk_closedPoint]
+  have hres : (Y.presheaf.stalkCongr (.of_eq Y.fromSpecStalk_closedPoint.symm)).hom ≫
+      (Y.fromSpecStalk y).stalkMap (closedPoint R) = (stalkClosedPointIso R).inv :=
+    (cancel_mono (stalkClosedPointIso R).hom).mp <| by
+      rw [Category.assoc, Iso.inv_hom_id, ← Scheme.stalkClosedPointTo,
+        Scheme.stalkClosedPointTo_fromSpecStalk y]
+      rw [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkCongr_hom]
+      exact (TopCat.Presheaf.stalkSpecializes_comp Y.presheaf _ _).trans
+        (TopCat.Presheaf.stalkSpecializes_refl Y.presheaf y)
+  have hst := Scheme.Hom.stalkMap_comp_congr c b (Spec.map fB) (Y.fromSpecStalk y) hc hcη hpt hby
+    Y.fromSpecStalk_closedPoint
+  have hlin : ((Y.presheaf.stalkCongr (.of_eq hby.symm)).hom ≫ b.stalkMap η) ≫
+      ((Z.presheaf.stalkCongr (.of_eq hcη.symm)).hom ≫ c.stalkMap ⟨𝔭, inferInstance⟩) =
+      fB ≫ StructureSheaf.toStalk (CommRingCat.of B) ⟨𝔭, inferInstance⟩ := by
+    rw [Category.assoc, hst, ← Category.assoc, hres, stalkClosedPointIso_inv]
+    exact TauCeti.AlgebraicGeometry.StructureSheaf.stalkMap_toStalk_of_eq fB
+      ⟨𝔭, inferInstance⟩ hpt.symm
+  simp only [TopCat.Presheaf.stalkCongr_hom] at hlin
+  rw [c.algebraMap_stalkAlgebraOfApplyEq hcη, b.algebraMap_stalkAlgebraOfApplyEq hby]
+  exact (CommRingCat.comp_apply _ _ x).symm.trans <|
+    (congrArg (fun k : R ⟶ _ ↦ k x) hlin).trans (CommRingCat.comp_apply fB _ x)
 
 end Hom
 

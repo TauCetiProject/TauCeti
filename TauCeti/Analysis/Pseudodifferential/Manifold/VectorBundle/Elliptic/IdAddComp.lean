@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Adjoint
 
 /-!
 # The operator `1 + P' P`
@@ -24,6 +25,9 @@ metrics are smooth, the formal adjoint `P'` is itself classical, and elliptic ex
 so these conditions on `P'` reduce to conditions on `P`
 (`id_add_comp_mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq`,
 `IsSectionClassicalElliptic.id_add_comp_of_forall_integral_inner_eq`, in the namespace `TauCeti`).
+For `2 m` a positive natural number, the principal symbol of `1 + P' P` is then the Gram symbol
+`σ_m(P)† σ_m(P)`
+(`TauCeti.sectionClassicalPrincipalSymbol_id_add_comp_of_forall_integral_inner_eq`).
 
 The realization `A` of `1 + P' P` in `L²(E, μ)`, with domain `H^{2 m}(M; E)`, satisfies
 `Re ⟪A f, f⟫ = ‖f‖² + ‖P f‖²` (`TauCeti.re_inner_sectionChartSobolevRealization_id_add_comp`).
@@ -34,6 +38,8 @@ elliptic and the Hermitian metrics are smooth, it is self-adjoint with compact r
 
 In the namespace `TauCeti`:
 
+* `sectionClassicalPrincipalSymbol_id_add_comp_of_forall_integral_inner_eq`: the principal symbol
+  of `1 + P' P` is `σ_m(P)† σ_m(P)`.
 * `re_inner_sectionChartSobolevRealization_id_add_comp`: the quadratic form of `1 + P' P`.
 * `norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp`,
   `re_inner_nonneg_sectionChartSobolevRealization_id_add_comp`,
@@ -153,6 +159,42 @@ theorem IsSectionClassicalElliptic.id_add_comp_of_forall_integral_inner_eq
   hPe.id_add_comp hP
     (mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF hP hPP')
     ((isSectionClassicalElliptic_iff_of_forall_integral_inner_eq hμ hE hF hP hPP').2 hPe) hk
+
+omit [ContinuousFiberNorm V E] [ContinuousFiberNorm W F] in
+/-- **The principal symbol of `1 + P' P`.** Let `E`, `F` be bundles with smooth Hermitian metrics,
+`P : Γ(E) → Γ(F)` a classical pseudodifferential operator of order `m` with `2 m` a positive
+natural number, and `P' : Γ(F) → Γ(E)` a formal adjoint of `P`. At every covector `ξ ∈ T*ₓM` the
+principal symbol of order `2 m` of `1 + P' P` is the Gram symbol `σ_m(P)(x, ξ)† σ_m(P)(x, ξ)`
+(`TauCeti.sectionSymbolAdjoint`): the identity has lower order, and the principal symbol of the
+formal adjoint is the Hermitian adjoint of that of `P`. -/
+theorem sectionClassicalPrincipalSymbol_id_add_comp_of_forall_integral_inner_eq
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) {k : ℕ}
+    (hk : m + m = k + 1) (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol (m + m) (LinearMap.id + P' ∘ₗ P) x ξ =
+      sectionSymbolAdjoint V W (sectionClassicalPrincipalSymbol m P) x ξ ∘ₗ
+        sectionClassicalPrincipalSymbol m P x ξ := by
+  have hP' := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF
+    hP hPP'
+  -- The identity has order `0 = 2 m - 1 - k`, below the order `2 m` of `P' P`.
+  have hid : (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators
+        (m + m - 1) :=
+    sectionClassicalPseudodifferentialOperators_le k (by rw [hk]; ring)
+      id_mem_sectionClassicalPseudodifferentialOperators
+  rw [add_comm LinearMap.id, sectionClassicalPrincipalSymbol_add_of_mem_sub_one hid,
+    sectionClassicalPrincipalSymbol_comp hP' hP]
+  -- The principal symbol of `P'` is the Hermitian adjoint of that of `P`.
+  congr 1
+  refine LinearMap.ext fun w ↦ ext_inner_right ℂ fun u ↦ ?_
+  rw [sectionSymbolAdjoint_inner_left, ← inner_conj_symm,
+    ← inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq hμ hE hF hP hPP',
+    inner_conj_symm]
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ W]

@@ -263,6 +263,17 @@ theorem pathIntegral_sub {φ ψ : RoughForm I M F 1} {γ : ℝ → M} {a b : ℝ
   simp only [pathIntegral_def, Pi.sub_apply, _root_.sub_apply]
   exact intervalIntegral.integral_sub hφ hψ
 
+/-- The line integral of a finite sum of forms is the sum of the line integrals, as soon as each
+form evaluated on the velocity is interval integrable. For continuous forms along a `C¹` curve this
+is `TauCeti.IsSmoothForm.intervalIntegrable_apply_curveVelocity`. -/
+theorem pathIntegral_finsetSum {ι : Type*} {s : Finset ι} {φ : ι → RoughForm I M F 1}
+    {γ : ℝ → M} {a b : ℝ}
+    (hφ : ∀ i ∈ s,
+      IntervalIntegrable (fun t ↦ φ i (γ t) fun _ ↦ Manifold.curveVelocity I γ t) volume a b) :
+    pathIntegral (∑ i ∈ s, φ i) γ a b = ∑ i ∈ s, pathIntegral (φ i) γ a b := by
+  simp only [pathIntegral_def, Finset.sum_apply, _root_.sum_apply]
+  exact intervalIntegral.integral_finsetSum hφ
+
 /-! ### Periodic curves -/
 
 /-- A `1`-form evaluated on the velocity of a `T`-periodic curve is `T`-periodic. -/

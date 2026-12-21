@@ -26,7 +26,9 @@ continuous counterpart of Mathlib's `MonotoneOn.memLp_top`, and the restricted-m
 of `Continuous.memLp_top_of_hasCompactSupport`.
 
 Without compactness, a function continuous on a measurable set `s` and bounded there lies in
-`L^∞(μ.restrict s)` (`ContinuousOn.memLp_top_restrict_of_bound`). Multiplication by such a function
+`L^∞(μ.restrict s)` (`ContinuousOn.memLp_top_restrict_of_bound`); so does one continuous on `s`
+that agrees off a compact `K ⊆ s` with a function in `L^∞(μ.restrict s)`
+(`ContinuousOn.memLp_top_restrict_of_eqOn_diff`). Multiplication by such a function
 `φ`, with `‖φ‖ ≤ C` on `s`, scales the `Lᵖ(s)` seminorm by at most `C`
 (`ContinuousOn.eLpNorm_smul_restrict_le_of_norm_le`, the restricted form of
 `MeasureTheory.eLpNorm_smul_le_of_ae_norm_le`).
@@ -81,6 +83,27 @@ theorem ContinuousOn.memLp_top_restrict_of_bound [SecondCountableTopologyEither 
     (hC : ∀ x ∈ s, ‖f x‖ ≤ C) : MemLp f ∞ (μ.restrict s) :=
   memLp_top_of_bound_eNorm (hf.aestronglyMeasurable hs) C.toNNReal <| (ae_restrict_iff' hs).2 <|
     .of_forall fun x hx ↦ (ofReal_norm (f x)).symm.trans_le (ENNReal.ofReal_le_ofReal (hC x hx))
+
+/-- **Changing an essentially bounded function over a compact set.** A function `f` continuous on a
+measurable set `s` that agrees off a compact set `K ⊆ s` with a function `g` essentially bounded
+on `s` is essentially bounded on `s`: it is bounded on `K` by continuity. -/
+theorem ContinuousOn.memLp_top_restrict_of_eqOn_diff [SecondCountableTopologyEither X E]
+    {f g : X → E} {s K : Set X} {μ : Measure X} (hf : ContinuousOn f s) (hs : MeasurableSet s)
+    (hK : IsCompact K) (hKs : K ⊆ s) (hg : MemLp g ∞ (μ.restrict s)) (h : EqOn g f (s \ K)) :
+    MemLp f ∞ (μ.restrict s) := by
+  obtain ⟨C, hC⟩ :=
+    (hK.image_of_continuousOn (continuous_nnNorm.comp_continuousOn (hf.mono hKs))).bddAbove
+  have hg' : eLpNormEssSup g (μ.restrict s) ≠ ∞ := by
+    rw [← eLpNorm_exponent_top hg.aestronglyMeasurable]
+    exact hg.eLpNorm_ne_top
+  refine memLp_top_of_bound_eNorm (hf.aestronglyMeasurable hs)
+    (max C (eLpNormEssSup g (μ.restrict s)).toNNReal) ?_
+  filter_upwards [eNorm_ae_le_eLpNormEssSup g (μ.restrict s), ae_restrict_mem hs] with x hgx hx
+  by_cases hxK : x ∈ K
+  · exact (eNorm_le_coe.2 (hC ⟨x, hxK, rfl⟩)).trans (ENNReal.coe_le_coe.2 (le_max_left _ _))
+  · rw [← h ⟨hx, hxK⟩]
+    exact hgx.trans ((ENNReal.coe_toNNReal hg').symm.trans_le
+      (ENNReal.coe_le_coe.2 (le_max_right _ _)))
 
 /-- **Multiplication by a bounded continuous factor on `Lᵖ(s)`.** Multiplying by a factor `φ`
 continuous on a measurable set `s` with `‖φ‖ ≤ C` on `s` scales the `Lᵖ(s)` seminorm by at

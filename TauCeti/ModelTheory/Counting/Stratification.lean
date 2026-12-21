@@ -126,8 +126,7 @@ theorem exists_unbounded_of_not_countable (h : IsIsolatingRank ρ)
     (hK : ¬ Countable (Quotient ((isoSetoid L ℕ).comap (Subtype.val : K → _)))) :
     ∃ σ, IsIsolatingRank σ ∧ ρ ≤ σ ∧ ∀ β < ω₁, ∃ c ∈ K, β ≤ σ c := by
   have := not_countable_iff.1 hK
-  obtain ⟨f, hf⟩ := exists_surjective_Iio_omega_one.{v, 0}
-    (X := Quotient ((isoSetoid L ℕ).comap (Subtype.val : K → _)))
+  obtain ⟨f, hf⟩ := exists_surjective_Iio_omega_one_iff.{v, 0}.2 ‹_›
   -- The classes met by `K` embed among all isomorphism classes; read `f` through this embedding
   -- to get an isomorphism-invariant rank on all configurations.
   let g : Quotient ((isoSetoid L ℕ).comap (Subtype.val : K → _)) → Quotient (isoSetoid L ℕ) :=
@@ -226,9 +225,8 @@ theorem mk_isoClasses_le_aleph_one (K : Set (RelationalConfiguration L ℕ))
       #(rankOnIsoClasses h.iso_invariant K ⁻¹' {α}) ≤ ℵ₁ := by
     obtain ⟨f, hf⟩ := h.exists_injective_rank_fiber K α
     exact (mk_le_of_injective hf).trans (hlevels α hα)
-  have hb := mk_le_aleph_one_mul_of_mk_preimage_le
+  exact mk_le_aleph_one_of_mk_preimage_le
     (rankOnIsoClasses_lt_omega_one h.iso_invariant h.lt_omega_one K) hfib
-  rwa [mul_eq_self (aleph0_le_aleph 1)] at hb
 
 /-- **The stratification bound.** If every countable back-and-forth level of a set `K` of
 configurations on `ℕ` has countably many classes, then `K` meets at most `ℵ₁` isomorphism

@@ -471,13 +471,13 @@ theorem isFredholm_jetOperator_comp_subtypeL_of_tendsto_of_two_le (hSc : Continu
     (hprin Sm) (hprin Sp) (fun ε hε ↦ ?_) (fun ε hε ↦ ?_)
   -- Far out on each end the coefficient field is within the distance of `S(s)` to the limit.
   · obtain ⟨a, ha⟩ := eventually_atBot.1
-      (Metric.tendsto_nhds (α := C(AddCircle (1 : ℝ), F →L[ℝ] F)) |>.1 hbot ε hε)
+      (Metric.tendsto_nhds (X := C(AddCircle (1 : ℝ), F →L[ℝ] F)) |>.1 hbot ε hε)
     refine ⟨-a, ?_⟩
     filter_upwards [hM] with z hz hz1
     refine (norm_sub_stationaryJetCoeff_le hz).trans ?_
     exact (dist_eq_norm (S z.1) Sm ▸ ha z.1 (by linarith)).le
   · obtain ⟨a, ha⟩ := eventually_atTop.1
-      (Metric.tendsto_nhds (α := C(AddCircle (1 : ℝ), F →L[ℝ] F)) |>.1 htop ε hε)
+      (Metric.tendsto_nhds (X := C(AddCircle (1 : ℝ), F →L[ℝ] F)) |>.1 htop ε hε)
     refine ⟨a, ?_⟩
     filter_upwards [hM] with z hz hz1
     refine (norm_sub_stationaryJetCoeff_le hz).trans ?_

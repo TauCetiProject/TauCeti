@@ -69,6 +69,46 @@ def dualFacet (i : ι) : Set (M →ₗ[R] R) :=
 
 end Facet
 
+/-- If `v` has nonnegative coordinates, every point of the smallest face through `x`
+is nonnegative on `v` and vanishes on it whenever `x` does. -/
+theorem apply_of_mem_dualFace_of_repr_nonneg [PartialOrder R] [IsOrderedAddMonoid R]
+    [PosMulStrictMono R] (a : Basis ι R M)
+    {x y : Dual R M} {v : M} (hx : ∀ i, 0 ≤ x (a i))
+    (hy : y ∈ a.dualFace {i | x (a i) = 0}) (hv : ∀ i, 0 ≤ a.repr v i) :
+    0 ≤ x v ∧ 0 ≤ y v ∧ (x v = 0 → y v = 0) := by
+  rw [mem_dualFace_iff] at hy
+  have he (z : Dual R M) : z v = ∑ i ∈ (a.repr v).support, a.repr v i * z (a i) := by
+    simpa only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul, smul_eq_mul]
+      using congrArg z (a.linearCombination_repr v).symm
+  have hn (i) (_ : i ∈ (a.repr v).support) := mul_nonneg (hv i) (hx i)
+  rw [he x, he y]
+  refine ⟨Finset.sum_nonneg hn, Finset.sum_nonneg fun i _ ↦ mul_nonneg (hv i) (hy.2 i), ?_⟩
+  intro h
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  have hz := (Finset.sum_eq_zero_iff_of_nonneg hn).mp h i hi
+  have hxi : x (a i) = 0 := by
+    by_contra hne
+    exact (mul_pos ((hv i).lt_of_ne (Finsupp.mem_support_iff.mp hi).symm)
+      ((hx i).lt_of_ne (Ne.symm hne))).ne' hz
+  rw [hy.1 i hxi, mul_zero]
+
+/-- On a vector whose coordinates have one sign, nonnegativity and vanishing at `x`
+pass to every point of the smallest face through `x` in this chamber. -/
+theorem apply_of_mem_dualFace_of_repr_sign {R M : Type*} [Ring R] [PartialOrder R]
+    [IsOrderedAddMonoid R] [PosMulStrictMono R] [AddCommGroup M] [Module R M]
+    (a : Basis ι R M)
+    {x y : Dual R M} {v : M} (hx : ∀ i, 0 ≤ x (a i))
+    (hy : y ∈ a.dualFace {i | x (a i) = 0})
+    (hv : (∀ i, 0 ≤ a.repr v i) ∨ ∀ i, a.repr v i ≤ 0) :
+    (0 ≤ x v → 0 ≤ y v) ∧ (x v = 0 → y v = 0) := by
+  rcases hv with hv | hv
+  · obtain ⟨-, hn, hz⟩ := a.apply_of_mem_dualFace_of_repr_nonneg hx hy hv
+    exact ⟨fun _ ↦ hn, hz⟩
+  obtain ⟨hn, -, hz⟩ := a.apply_of_mem_dualFace_of_repr_nonneg hx hy
+    (v := -v) (by simpa using hv)
+  simp only [map_neg, neg_eq_zero, neg_nonneg] at hn hz
+  exact ⟨fun h ↦ (hz (hn.antisymm h)).ge, hz⟩
+
 /-- If `f` identifies the basis `d` with a subfamily of `b`, restriction takes the
 corresponding closed facet onto the facet of `d`. The extension in the reverse direction
 sets all omitted coordinates to zero. -/

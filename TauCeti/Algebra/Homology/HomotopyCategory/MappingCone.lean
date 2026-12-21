@@ -105,8 +105,19 @@ does for a single additive functor.
   mapping cone triangles.
 * `CochainComplex.mappingCone.mapHomologicalComplexIso_hom_naturality`: naturality of
   `mapHomologicalComplexIso` in the additive functor.
+* `CochainComplex.mappingCone.mapHomologicalComplexIso_hom_map`: naturality of the same
+  isomorphism in commutative squares of complexes.
+* `NatTrans.mappingConeFunctorCompMapHomologicalComplexIso`: the resulting natural
+  isomorphism for the mapping cone of a natural transformation.
+* `CochainComplex.mappingCone.mapArrowHom_eq_map`: the cofiber arrow map and the standard
+  cochain mapping cone map agree.
 * `NatTrans.mappingConeFunctorMapTriangleIso`: the image of a mapping cone triangle by the mapping
   cone functor of a natural transformation of additive functors.
+
+The lemmas `CochainComplex.mappingCone.mapArrowHom_eq_map` and
+`CochainComplex.mappingCone.mapHomologicalComplexIso_hom_map` are adapted from
+[HodgeConjecture's mapping-cone naturality file](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/Algebra/Homology/DerivedCategory/MappingConeMapNaturality.lean).
+
 -/
 
 public section
@@ -372,6 +383,22 @@ lemma inl_v_map_f (p q : ℤ) (hpq : p + -1 = q) :
 lemma inr_f_map_f (p : ℤ) : (inr φ₁).f p ≫ (map φ₁ φ₂ a b comm).f p = b.f p ≫ (inr φ₂).f p := by
   simp [map]
 
+/-- The standard mapping-cone map agrees with the map of homotopy cofibers induced by
+the same commutative square. -/
+lemma mapArrowHom_eq_map :
+    homotopyCofiber.mapArrowHom φ₁ φ₂
+      (fun j ↦ ⟨j - 1, ComplexShape.up_mk _ _ (by omega)⟩)
+      (Arrow.homMk a b comm.symm) = map φ₁ φ₂ a b comm := by
+  ext n
+  apply ext_from φ₁ (n + 1) n rfl
+  · exact (homotopyCofiber.inlX_mapArrowHom_f φ₁ φ₂
+      (fun j ↦ ⟨j - 1, ComplexShape.up_mk _ _ (by omega)⟩)
+      (Arrow.homMk a b comm.symm) (n + 1) n rfl).trans
+      (inl_v_map_f φ₁ φ₂ a b comm (n + 1) n (by omega)).symm
+  · exact (homotopyCofiber.inrX_mapArrowHom_f φ₁ φ₂
+      (fun j ↦ ⟨j - 1, ComplexShape.up_mk _ _ (by omega)⟩)
+      (Arrow.homMk a b comm.symm) n).trans (inr_f_map_f φ₁ φ₂ a b comm n).symm
+
 @[reassoc (attr := simp)]
 lemma map_f_fst_v (p q : ℤ) (hpq : p + 1 = q) :
     (map φ₁ φ₂ a b comm).f p ≫ (fst φ₂).val.v p q hpq = (fst φ₁).val.v p q hpq ≫ a.f q := by
@@ -632,6 +659,27 @@ lemma mapHomologicalComplexIso_hom_naturality :
   ext n
   simp [mapHomologicalComplexIso, mapHomologicalComplexXIso_eq f _ n (n + 1) rfl]
 
+
+/-- For a fixed additive functor, the canonical comparison of its image of a mapping cone
+with the mapping cone of the image is natural in commutative squares. -/
+@[reassoc]
+lemma mapHomologicalComplexIso_hom_map {K' L' : CochainComplex C ℤ} (g : K' ⟶ L')
+    (a : K ⟶ K') (b : L ⟶ L') (comm : f ≫ b = a ≫ g) :
+    (F.mapHomologicalComplex (.up ℤ)).map (map f g a b comm) ≫
+      (mapHomologicalComplexIso g F).hom =
+    (mapHomologicalComplexIso f F).hom ≫
+      map ((F.mapHomologicalComplex (.up ℤ)).map f)
+        ((F.mapHomologicalComplex (.up ℤ)).map g)
+        ((F.mapHomologicalComplex (.up ℤ)).map a)
+        ((F.mapHomologicalComplex (.up ℤ)).map b)
+        (by rw [← Functor.map_comp, comm, Functor.map_comp]) := by
+  ext n
+  simp only [HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f]
+  rw [ext_to_iff _ n (n + 1) rfl]
+  constructor <;>
+    simp [mapHomologicalComplexIso, mapHomologicalComplexXIso_eq _ F n (n + 1) rfl,
+      ← Functor.map_comp]
+
 end MapHomologicalComplex
 
 end CochainComplex.mappingCone
@@ -671,6 +719,40 @@ noncomputable def mappingConeFunctor : D ⥤ CochainComplex C ℤ where
   map_comp f g := by
     rw [← map_comp]
     congr 1 <;> simp
+
+
+/-- Taking the mapping cone of a natural transformation commutes with applying an
+additive functor termwise to the complexes. -/
+noncomputable def mappingConeFunctorCompMapHomologicalComplexIso
+    {E : Type*} [Category* E] [Preadditive E] [HasBinaryBiproducts E]
+    (H : C ⥤ E) [H.Additive] :
+    τ.mappingConeFunctor ⋙ H.mapHomologicalComplex (.up ℤ) ≅
+      (Functor.whiskerRight τ (H.mapHomologicalComplex (.up ℤ))).mappingConeFunctor :=
+  NatIso.ofComponents (fun X ↦ mapHomologicalComplexIso (τ.app X) H)
+    (fun f ↦ mapHomologicalComplexIso_hom_map (τ.app _) (τ.app _) (F.map f) (G.map f)
+      (τ.naturality f).symm)
+
+
+/-- The comparison for a natural transformation is the canonical mapping cone comparison
+at each object. -/
+@[simp]
+lemma mappingConeFunctorCompMapHomologicalComplexIso_hom_app
+    {E : Type*} [Category* E] [Preadditive E] [HasBinaryBiproducts E]
+    (H : C ⥤ E) [H.Additive] (X : D) :
+    (τ.mappingConeFunctorCompMapHomologicalComplexIso H).hom.app X =
+      (mapHomologicalComplexIso (τ.app X) H).hom := by
+  rw [mappingConeFunctorCompMapHomologicalComplexIso]
+  exact NatIso.ofComponents_hom_app _ _ _
+
+/-- The inverse comparison at an object is the inverse canonical mapping cone comparison. -/
+@[simp]
+lemma mappingConeFunctorCompMapHomologicalComplexIso_inv_app
+    {E : Type*} [Category* E] [Preadditive E] [HasBinaryBiproducts E]
+    (H : C ⥤ E) [H.Additive] (X : D) :
+    (τ.mappingConeFunctorCompMapHomologicalComplexIso H).inv.app X =
+      (mapHomologicalComplexIso (τ.app X) H).inv := by
+  rw [mappingConeFunctorCompMapHomologicalComplexIso]
+  exact NatIso.ofComponents_inv_app _ _ _
 
 variable [HasShift D ℤ] [F.CommShift ℤ] [G.CommShift ℤ] [NatTrans.CommShift τ ℤ]
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Nondegenerate
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
+import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.LinearAlgebra.Prod
 
 /-!
@@ -58,6 +59,10 @@ the zero orbit (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_localMo
 `f(a, v) = ν` exactly when `a = 0` and `μ_V(v) = 0`
 (`TauCeti.CotangentBundle.localModelMap_eq_iff`): the level of `f` through the base point is the
 zero level `{0} × μ_V⁻¹(0)` of the slice representation.
+When moreover `𝔤 = 𝔨 ⊕ j(𝔪)` for a section `j` of `P`, as for a commutative group, the values of
+`f` are exactly the covectors whose restriction to `𝔨` lies in `ν|_𝔨 + μ_V(V)`
+(`TauCeti.CotangentBundle.range_localModelMap`): the coordinate `a` reaches every covector
+vanishing on `𝔨`.
 
 **The form at the base point.** The quadratic moment map `μ_V` has zero derivative at the origin,
 so `df` at `(0, 0)` is `(a, v) ↦ a ∘ P`
@@ -116,9 +121,15 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
   hypotheses of symplectic induction.
 * `mpullback_smul_localModelForm_eq_iff`: an element of `K` preserves the fibre form exactly when
   it acts on `V` by a linear symplectomorphism.
+* `mpullback_prodMap_localModelForm`: a linear symplectic map `L : V → V'` pulls the fibre form of
+  `𝔪* × V'` back along `id × L` to that of `𝔪* × V`.
 * `isMomentMap_localModelForm_linearActionMomentMap`: `μ_V ∘ pr_V` is a moment map of the fibre.
+* `mvfderiv_linearActionMomentMap_snd_apply`, `mvfderiv_localModelMap_apply`: the derivatives of
+  `μ_V ∘ pr_V` and of the fibre map at any point.
 * `localModelMap_comp_eq_add_linearActionMomentMap`, `localModelMap_eq_iff`: on `𝔨` the fibre map
   is `ν|_𝔨 + μ_V`, and its level through the base point is `{0} × μ_V⁻¹(0)`.
+* `range_localModelMap`: when `𝔤 = 𝔨 ⊕ j(𝔪)`, the values of the fibre map are the covectors whose
+  restriction to `𝔨` is `ν|_𝔨 + μ_V(v)` for some `v ∈ V`.
 * `eval₂_balancedProductInducedForm_localModelForm_mfderiv_one_zero`: the model tensor at the base
   point.
 * `eval₂_balancedProductInducedForm_localModelTangentEquiv`: read through
@@ -247,6 +258,18 @@ theorem isClosed_localModelForm : (localModelForm 𝔪 ωV).IsClosed :=
   ωV.isClosed_constSmooth.mpullback Prod.snd
     (contDiff_snd (𝕜 := ℝ) (E := StrongDual ℝ 𝔪) (F := V)).contMDiff
 
+/-- **The fibre form of the local model is natural in the slice.** A continuous linear map
+`L : V → V'` with `ω'(L u, L w) = ω(u, w)` pulls the fibre form `pr_{V'}^* ω'` of `𝔪* × V'` back
+along `id × L` to the fibre form `pr_V^* ω` of `𝔪* × V`. -/
+theorem mpullback_prodMap_localModelForm {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V']
+    [FiniteDimensional ℝ V'] {ωV' : SymplecticForm V'} (L : V →L[ℝ] V')
+    (hL : ∀ u w, ωV' (L u) (L w) = ωV u w) :
+    SmoothForm.mpullback (Prod.map id L) (contDiff_id.prodMap L.contDiff).contMDiff
+      (localModelForm 𝔪 ωV') = localModelForm 𝔪 ωV := by
+  rw [localModelForm, localModelForm, SmoothForm.mpullback_mpullback_of_comp_eq _
+      contDiff_snd.contMDiff contDiff_snd.contMDiff L.contMDiff rfl,
+    ωV'.mpullback_constSmooth_eq_smul L (c := 1) fun u w ↦ by rw [one_mul, hL], one_smul]
+
 variable [DistribMulAction K (StrongDual ℝ 𝔪)]
   [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)]
 
@@ -341,6 +364,65 @@ theorem isMomentMap_localModelForm (hω : ∀ (k : K) (u w : V), ωV (k • u) (
   rw [hPι, hRι, map_zero, add_zero, add_comm] at hκ
   exact hκ
 
+omit [DistribMulAction K (StrongDual ℝ 𝔪)]
+  [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)] in
+/-- **The derivative of the quadratic momentum map on the fibre.** When `K` acts on `V` by linear
+symplectomorphisms, the derivative at `(a, v)` of `(a, v) ↦ μ_V(v)(κ)` in the direction `(b, w)` is
+`ω(κ_V v, w)`. -/
+theorem mvfderiv_linearActionMomentMap_snd_apply
+    (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (κ : GroupLieAlgebra 𝓘(ℝ, F) K)
+    (p c : StrongDual ℝ 𝔪 × V) :
+    mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V)
+        (fun p : StrongDual ℝ 𝔪 × V ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV p.2 κ) p
+        c =
+      ωV (fundamentalLinearMap 𝓘(ℝ, F) K V κ p.2) c.2 := by
+  have h : HasFDerivAt
+      (fun p : StrongDual ℝ 𝔪 × V ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV p.2 κ)
+      ((fderiv ℝ (fun v ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v κ) p.2).comp
+        (ContinuousLinearMap.snd ℝ (StrongDual ℝ 𝔪) V)) p :=
+    ((ωV.isMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F)) hω).mdifferentiableAt κ
+      p.2).differentiableAt.hasFDerivAt.comp p hasFDerivAt_snd
+  rw [mvfderiv_eq_fderiv_apply _ p c, h.fderiv, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_snd', SymplecticForm.fderiv_linearActionMomentMap_apply ωV hω]
+
+omit [DistribMulAction K (StrongDual ℝ 𝔪)]
+  [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)] in
+/-- **The derivative of the fibre map of the local model.** When `K` acts on `V` by linear
+symplectomorphisms, the derivative of `f(a, v) = ν + a ∘ P + μ_V(v) ∘ R` at `(a, v)` in the
+direction `(b, w)` is `ζ ↦ b(P ζ) + ω((R ζ)_V v, w)`. -/
+theorem mvfderiv_localModelMap_apply (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w)
+    (p c : StrongDual ℝ 𝔪 × V) (ζ : E) :
+    mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (localModelMap ωV ν P R) p c ζ =
+      c.1 (P ζ) + ωV (fundamentalLinearMap 𝓘(ℝ, F) K V (R ζ) p.2) c.2 := by
+  have hμV := ωV.isMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F)) hω
+  have hf : MDifferentiableAt 𝓘(ℝ, StrongDual ℝ 𝔪 × V) 𝓘(ℝ, E →L[ℝ] ℝ)
+      (localModelMap ωV ν P R) p :=
+    (contDiff_localModelMap ωV ν P R).contMDiff.mdifferentiableAt (by simp)
+  -- Evaluating at `ζ` commutes with differentiation, and `f(·)(ζ)` is the constant `ν ζ` plus the
+  -- linear map `(a, v) ↦ a(P ζ)` plus a component of `μ_V ∘ pr_V`.
+  have hμd : HasFDerivAt
+      (fun p : StrongDual ℝ 𝔪 × V ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV p.2 (R ζ))
+      ((fderiv ℝ (fun v ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v (R ζ)) p.2).comp
+        (ContinuousLinearMap.snd ℝ (StrongDual ℝ 𝔪) V)) p :=
+    (hμV.mdifferentiableAt (R ζ) p.2).differentiableAt.hasFDerivAt.comp p hasFDerivAt_snd
+  have hfst : HasFDerivAt (fun z : StrongDual ℝ 𝔪 × V ↦ z.1 (P ζ))
+      ((ContinuousLinearMap.apply ℝ ℝ (P ζ)).comp
+        (ContinuousLinearMap.fst ℝ (StrongDual ℝ 𝔪) V)) p :=
+    (ContinuousLinearMap.apply ℝ ℝ (P ζ)).hasFDerivAt.comp p hasFDerivAt_fst
+  have h : HasFDerivAt (fun z : StrongDual ℝ 𝔪 × V ↦
+        ν ζ + z.1 (P ζ) + SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV z.2 (R ζ))
+      ((ContinuousLinearMap.apply ℝ ℝ (P ζ)).comp (ContinuousLinearMap.fst ℝ (StrongDual ℝ 𝔪) V) +
+        (fderiv ℝ (fun v ↦ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v (R ζ)) p.2).comp
+          (ContinuousLinearMap.snd ℝ (StrongDual ℝ 𝔪) V)) p :=
+    (hfst.const_add (ν ζ)).add hμd
+  have hfun : (fun z : StrongDual ℝ 𝔪 × V ↦ localModelMap ωV ν P R z ζ) =
+      fun z ↦ ν ζ + z.1 (P ζ) + SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV z.2 (R ζ) :=
+    funext fun z ↦ localModelMap_apply ωV ν P R z ζ
+  rw [← mvfderiv_clm_apply_const hf ζ c, hfun, mvfderiv_eq_fderiv_apply _ p c, h.fderiv, add_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
+    ContinuousLinearMap.coe_snd', ContinuousLinearMap.apply_apply,
+    SymplecticForm.fderiv_linearActionMomentMap_apply ωV hω]
+
 variable {ωV ν P R}
 
 /-- **On `𝔨` the fibre map of the local model is `ν|_𝔨 + μ_V`.** If the restriction
@@ -387,6 +469,56 @@ theorem localModelMap_eq_iff (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • 
   refine ⟨ContinuousLinearMap.ext fun m ↦ ?_, hμ0⟩
   obtain ⟨ξ, rfl⟩ := hP m
   simpa [hμ0] using DFunLike.congr_fun h ξ
+
+omit [FiniteDimensional ℝ V] [DistribMulAction K (StrongDual ℝ 𝔪)]
+  [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)]
+  [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K] in
+/-- **The image of the fibre map of the local model.** Let `ι : 𝔨 → 𝔤` be the inclusion, let `R`
+restrict to the identity of `𝔨`, and let `P` vanish on `𝔨`, have a section `j` and kernel contained
+in `𝔨`, as for the projections of a splitting `𝔤 = 𝔨 ⊕ j(𝔪)`. This is the case `𝔮 = 0`, when the
+coadjoint stabilizer of `ν` is all of `𝔤`, for instance for a commutative group. Then a covector
+`c ∈ 𝔤*` is a value `ν + a ∘ P + μ_V(v) ∘ R` of the fibre map exactly when its restriction to `𝔨`
+is `ν|_𝔨 + μ_V(v)` for some `v ∈ V`. -/
+theorem range_localModelMap [FiniteDimensional ℝ 𝔪]
+    (hPι : ∀ κ : GroupLieAlgebra 𝓘(ℝ, F) K, P (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ) = 0)
+    (hRι : ∀ κ : GroupLieAlgebra 𝓘(ℝ, F) K, R (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ) = κ)
+    {j : 𝔪 →ₗ[ℝ] E} (hj : ∀ m, P (j m) = m)
+    (hker : ∀ ξ, P ξ = 0 →
+      ξ ∈ LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap) :
+    Set.range (localModelMap ωV ν P R) = {c : E →L[ℝ] ℝ | ∃ v : V,
+      (c : E →ₗ[ℝ] ℝ) ∘ₗ (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap =
+        (ν : E →ₗ[ℝ] ℝ) ∘ₗ (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap +
+          SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v} := by
+  set ι := K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I
+  set μV := SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV
+  ext c
+  constructor
+  · rintro ⟨z, rfl⟩
+    refine ⟨z.2, LinearMap.ext fun κ ↦ ?_⟩
+    -- `(f z ∘ ι) κ` is `f z (ι κ)` by definition of the composition.
+    have hκ := localModelMap_apply ωV ν P R z (ι κ)
+    rw [hPι, hRι, map_zero, add_zero] at hκ
+    exact hκ
+  · rintro ⟨v, hv⟩
+    -- The covector `δ = c - ν - μ_V(v) ∘ R` vanishes on `𝔨`, so it factors through `P`.
+    set δ : E →L[ℝ] ℝ := c - ν - LinearMap.toContinuousLinearMap ((μV v).comp R.toLinearMap)
+    refine ⟨(LinearMap.toContinuousLinearMap (δ.toLinearMap ∘ₗ j), v), ?_⟩
+    ext ξ
+    -- `ξ - j (P ξ)` lies in the kernel of `P`, hence is `ι κ` for some `κ ∈ 𝔨`, where `c` is
+    -- `ν + μ_V(v)` and `R` is the identity.
+    obtain ⟨κ, hκ⟩ := hker (ξ - j (P ξ)) (by simp [hj])
+    -- `(c ∘ ι) κ` is `c (ι κ)` by definition of the composition.
+    have hc : c (ι κ) = ν (ι κ) + μV v κ := LinearMap.congr_fun hv κ
+    have hR := hRι κ
+    rw [ContinuousLinearMap.coe_coe] at hκ
+    rw [hκ, map_sub, map_sub] at hc
+    rw [hκ, map_sub] at hR
+    have hμ : μV v (R ξ) - μV v (R (j (P ξ))) = μV v κ := by rw [← map_sub, hR]
+    simp only [localModelMap_apply, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp,
+      ContinuousLinearMap.coe_coe, Function.comp_apply]
+    simp only [δ, sub_apply, LinearMap.coe_toContinuousLinearMap',
+      LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
+    linarith
 
 variable (ωV ν P R)
 
