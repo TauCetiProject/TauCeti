@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.RCLike.Lemmas
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.VectorBundle.Riemannian
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.RCLike.SesquilinearForm
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
 
 /-!
@@ -48,8 +49,10 @@ noncomputable def ofHermitian : RiemannianMetric E :=
   haveI dual (b : B) : SeparatingDual 𝕜 (E b) :=
     ⟨fun v hv ↦ ⟨h b v, fun he ↦ (hp b v hv).ne' (by rw [he, map_zero])⟩⟩
   haveI hausdorff (b : B) : T2Space (E b) := SeparatingDual.t2Space (R := 𝕜)
-  haveI topology (b : B) : IsModuleTopology ℝ (E b) := isModuleTopologyOfFiniteDimensional
-  haveI smul (b : B) : ContinuousSMul 𝕜 (E b) := SeparatingDual.continuousSMul_of_isModuleTopology
+  haveI tower (b : B) : IsScalarTower ℝ 𝕜 (E b) := SeparatingDual.isScalarTower_real
+  haveI (b : B) : ContinuousConstSMul 𝕜 (E b) :=
+    FiniteDimensional.continuousConstSMul ℝ 𝕜 (E b)
+  haveI smul (b : B) : ContinuousSMul 𝕜 (E b) := RCLike.continuousSMul_of_continuousConstSMul
   ofFiniteDimensional (fun b ↦ (h b).reBilin.toBilinForm)
     (fun b ↦ LinearMap.BilinForm.isSymm_def.mpr fun v w ↦ by
       simpa only [ContinuousLinearMap.toBilinForm_apply] using

@@ -20,9 +20,7 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 Let `A` be a Hausdorff ring with a continuous real module action satisfying
 `(r • a) * b = r • (a * b)`. If the continuous `A`-linear functionals on a module separate
 points, any continuous real module action on it satisfies `(r • a) • v = r • (a • v)`
-(`SeparatingDual.isScalarTower_real`). If `A` is a finite-dimensional real algebra with
-continuous addition and the module carries its real module topology, the `A`-action is
-jointly continuous (`SeparatingDual.continuousSMul_of_isModuleTopology`).
+(`SeparatingDual.isScalarTower_real`).
 
 On any topological vector space `E` over a topological field `𝕜` with separating dual
 (`SeparatingDual 𝕜 E`), Mathlib's `Algebra.IsCentral.instContinuousLinearMap` establishes that
@@ -92,20 +90,6 @@ theorem isScalarTower_real [Module ℝ A] [IsScalarTower ℝ A A] [ContinuousSMu
     [ContinuousSMul ℝ V] : IsScalarTower ℝ A V :=
   ⟨fun r a v ↦ (eq_iff_forall_dual_eq (R := A)).2 fun f ↦ by
     simp only [map_real_smul f f.continuous, map_smul, smul_assoc]⟩
-
-variable [Algebra ℝ A] [ContinuousSMul ℝ A]
-
-/-- A finite-dimensional Hausdorff real algebra with continuous addition and real scaling acts
-continuously on any module with the real module topology and separating dual over the algebra. -/
-theorem continuousSMul_of_isModuleTopology [FiniteDimensional ℝ A] [ContinuousAdd A]
-    [IsModuleTopology ℝ V] : ContinuousSMul A V := by
-  have : IsScalarTower ℝ A V := isScalarTower_real
-  have : IsTopologicalAddGroup A := { toContinuousNeg := .of_continuousConstSMul ℝ A }
-  have : IsModuleTopology ℝ A := isModuleTopologyOfFiniteDimensional
-  constructor
-  simpa only [AlgHom.toLinearMap_apply, Algebra.lsmul_apply] using
-    IsModuleTopology.continuous_bilinear_of_finite_left
-      (Algebra.lsmul ℝ (A := A) ℝ V).toLinearMap
 
 end Real
 
