@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.Hierarchy.NormalForm.Prefix
+public import TauCeti.Computability.Hierarchy.NormalForm.Prefix.Basic
 public import TauCeti.Computability.Hierarchy.Totality
 public import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.Primrec.List
