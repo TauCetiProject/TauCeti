@@ -36,9 +36,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   respectively `μ (-∞, r]`, with `r > a` is finite;
   `MeasureTheory.tendsto_measureReal_Iio_nhdsGT` is the real-valued form of the first for a finite
   measure, and `MeasureTheory.tendsto_measureReal_Ioi_nhdsLT` is its order dual.
-* `MeasureTheory.exists_seq_tendsto_measure_singleton`: at a point `a` without predecessor which
-  is not minimal, the mass of `{a}` is the limit of the masses of `(u n, a]` along a strictly
-  increasing sequence `u` converging to `a` from below, for every measure finite on `(u 0, a]`.
+* `MeasureTheory.tendsto_measure_Ioc_nhdsLT`: `μ (x, a] → μ {a}` as `x → a⁻`, provided some
+  `μ (r, a]` with `r < a` is finite.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_measure_Iic`: the cumulative function of an
   atomless measure is left-continuous, without a finiteness assumption.
 * `MeasureTheory.Measure.continuous_cumulative_restrict_lt_top`: restricting an atomless
@@ -263,24 +262,21 @@ theorem tendsto_measureReal_Ioi_nhdsLT [IsFiniteMeasure μ] (a : α) :
   have : @IsFiniteMeasure αᵒᵈ mα μ := ‹IsFiniteMeasure μ›
   exact tendsto_measureReal_Iio_nhdsGT (α := αᵒᵈ) (μ := μ) a
 
-/-- At a point `a` which is not minimal and has no predecessor, there is a strictly increasing
-sequence `u` below `a` converging to `a` such that, for every measure `ν` giving finite mass to
-`(u 0, a]`, the mass of `{a}` is the limit of the masses of the intervals `(u n, a]`. -/
-theorem exists_seq_tendsto_measure_singleton (ha : Order.IsSuccLimit a) :
-    ∃ u : ℕ → α, StrictMono u ∧ (∀ n, u n < a) ∧ Tendsto u atTop (𝓝 a) ∧ ∀ ν : Measure α,
-      ν (Ioc (u 0) a) ≠ ∞ → Tendsto (fun n ↦ ν (Ioc (u n) a)) atTop (𝓝 (ν {a})) := by
-  obtain ⟨b, hb⟩ := not_isMin_iff.1 ha.not_isMin
-  obtain ⟨u, u_mono, u_lt_a, u_lim, -⟩ :=
-    ha.isLUB_Iio.exists_seq_strictMono_tendsto_of_notMem (lt_irrefl a) ⟨b, hb⟩
-  have A : {a} = ⋂ n, Ioc (u n) a := by
-    refine Subset.antisymm (fun x hx ↦ by simp [mem_singleton_iff.1 hx, u_lt_a]) fun x hx ↦ ?_
-    replace hx : ∀ i, u i < x ∧ x ≤ a := by simpa using hx
-    have : a ≤ x := le_of_tendsto' u_lim fun n ↦ (hx n).1.le
-    simp [le_antisymm this (hx 0).2]
-  refine ⟨u, u_mono, u_lt_a, u_lim, fun ν hν ↦ ?_⟩
-  rw [A]
-  exact tendsto_measure_iInter_atTop (fun n ↦ nullMeasurableSet_Ioc)
-    (fun m n hmn ↦ Ioc_subset_Ioc_left (u_mono.monotone hmn)) ⟨0, hν⟩
+/-- If some `μ (r, a]` with `r < a` is finite, then the measure of `(x, a]` tends to the mass of
+the point `a` as `x → a⁻`. -/
+theorem tendsto_measure_Ioc_nhdsLT (hf : ∃ r < a, μ (Ioc r a) ≠ ∞) :
+    Tendsto (fun x ↦ μ (Ioc x a)) (𝓝[<] a) (𝓝 (μ {a})) := by
+  have h : ⋂ r < a, Ioc r a = {a} := by
+    ext x
+    simp only [mem_iInter, mem_Ioc, mem_singleton_iff]
+    refine ⟨fun h ↦ ?_, fun h r hr ↦ ⟨h.symm ▸ hr, h.le⟩⟩
+    obtain ⟨r, hr, -⟩ := hf
+    exact (h r hr).2.eq_of_not_lt fun hx ↦ lt_irrefl x (h x hx).1
+  rw [← h]
+  -- The intervals `(x, a]` decrease as `x` increases, so they are monotone in `x : αᵒᵈ`, where
+  -- `𝓝[>]` and `r > a` are by definition `𝓝[<]` and `r < a` in `α`.
+  exact tendsto_measure_biInter_gt (ι := αᵒᵈ) (s := fun x ↦ Ioc (OrderDual.ofDual x) a)
+    (fun _ _ ↦ nullMeasurableSet_Ioc) (fun _ _ _ hij ↦ Ioc_subset_Ioc_left hij) hf
 
 namespace Measure
 

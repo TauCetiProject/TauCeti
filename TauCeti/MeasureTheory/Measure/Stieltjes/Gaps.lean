@@ -39,7 +39,9 @@ not hold here, and the measure is described instead by its values on the interva
   `StieltjesFunction.measure`.
 * `TauCeti.stieltjesMeasureOfMono f`: the Stieltjes measure of a function `f : R → ℝ`, defined
   without a proof that `f` is monotone and right-continuous (it is `0` otherwise), so that it
-  applies directly to the paths of a process. Its API: masses of points, `(a, b]`, `Iic b`,
+  applies directly to the paths of a process. For `f` monotone and right-continuous it is the
+  measure `toMeasure` of `StieltjesFunction.ofMonotone`
+  (`Monotone.stieltjesMeasureOfMono_eq_toMeasure`). Its API: masses of points, `(a, b]`, `Iic b`,
   `Ioi a` and of the whole index (`Monotone.stieltjesMeasureOfMono_Ioc`, ...), uniqueness
   (`Monotone.eq_stieltjesMeasureOfMono_of_measure_Ioc`), finiteness, and the behaviour under sums,
   positive multiples and constant shifts.
@@ -320,30 +322,36 @@ theorem toMeasure_singleton_of_forall_not_covBy {a : R} (ha' : ∀ b, ¬ b ⋖ a
   · rw [← botSet_eq_singleton_of_isBot ha, toMeasure_botSet, leftLim_eq_of_isBot ha, sub_self,
       ENNReal.ofReal_zero]
   refine le_antisymm ?_ ?_
-  · obtain ⟨u, -, u_lt_a, u_lim, -⟩ :=
-      exists_seq_tendsto_measure_singleton (a := a) ⟨fun h ↦ ha h.isBot, ha'⟩
-    have h_lim : Tendsto (fun n ↦ f (u n)) atTop (𝓝 (leftLim f a)) :=
-      (f.mono.tendsto_leftLim a).comp <| tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-        u_lim (Eventually.of_forall u_lt_a)
-    exact ge_of_tendsto' (ENNReal.tendsto_ofReal (h_lim.const_sub (f a))) fun n ↦
-      (measure_mono (singleton_subset_iff.2 (right_mem_Ioc.2 (u_lt_a n)))).trans
-        (f.toMeasure_Ioc_le _ _)
+  · have : (𝓝[<] a).NeBot := neBot_iff.2 fun h ↦
+      (nhdsLT_eq_bot_iff.1 h).elim ha fun ⟨b, hb⟩ ↦ ha' b hb
+    refine ge_of_tendsto (ENNReal.tendsto_ofReal ((f.mono.tendsto_leftLim a).const_sub (f a))) ?_
+    filter_upwards [self_mem_nhdsWithin] with x hx
+    exact (measure_mono (singleton_subset_iff.2 (right_mem_Ioc.2 hx))).trans
+      (f.toMeasure_Ioc_le x a)
   · have : Nonempty R := ⟨a⟩
     rw [toMeasure_apply f (measurableSet_singleton a), outer_singleton, length_eq]
     refine le_iInf₂ fun p q ↦ le_iInf fun h ↦ ?_
     have hpq : a ∈ Ioc p q := h ⟨rfl, ha⟩
     exact ENNReal.ofReal_le_ofReal (sub_le_sub (f.mono hpq.2) (f.mono.le_leftLim hpq.1))
 
+/-- If the length of `g` is `c` times the length of `f`, then the Stieltjes measure of `g` is `c`
+times the Stieltjes measure of `f`. -/
+private lemma toMeasure_eq_smul_of_length_eq {f g : StieltjesFunction R} {c : ℝ≥0}
+    (h : g.length = (c : ℝ≥0∞) • f.length) : g.toMeasure = c • f.toMeasure := by
+  have h_outer : g.outer = (c : ℝ≥0∞) • f.outer := by
+    simp only [StieltjesFunction.outer, OuterMeasure.smul_ofFunction ENNReal.coe_ne_top, h]
+  apply Measure.toOuterMeasure_injective
+  rw [← Measure.coe_nnreal_smul, Measure.smul_toOuterMeasure, toMeasure_toOuterMeasure,
+    toMeasure_toOuterMeasure, h_outer]
+
 /-- Two Stieltjes functions with the same increments have the same Stieltjes measure. -/
 theorem toMeasure_eq_of_sub_eq {f g : StieltjesFunction R}
     (h : ∀ a b, f b - f a = g b - g a) : f.toMeasure = g.toMeasure := by
-  have h_length : f.length = g.length := by
-    ext s
-    simp only [length, h]
-  ext s hs
-  rw [toMeasure_apply f hs, toMeasure_apply g hs, StieltjesFunction.outer,
-    StieltjesFunction.outer]
-  simp only [h_length]
+  rw [← one_smul ℝ≥0 g.toMeasure]
+  refine toMeasure_eq_smul_of_length_eq (funext fun s ↦ ?_)
+  rcases isEmpty_or_nonempty R with hR | hR
+  · simp [length_eq_of_isEmpty]
+  · simp [length_eq, h]
 
 variable (R) in
 /-- The Stieltjes measure of a constant function is `0`. -/
@@ -376,16 +384,10 @@ theorem toMeasure_smul (c : ℝ≥0) (f : StieltjesFunction R) :
   rcases eq_or_ne c 0 with rfl | hc
   · rw [zero_smul, ← toMeasure_const R 0]
     exact toMeasure_eq_of_sub_eq fun a b ↦ by simp
-  have h_length : (c • f).length = (c : ℝ≥0∞) • f.length := by
-    ext s
-    rcases isEmpty_or_nonempty R with hR | hR
-    · simp [length_eq_of_isEmpty]
-    simp [length_eq, ENNReal.mul_iInf_of_ne, hc, NNReal.smul_def, ← mul_sub, ENNReal.ofReal_mul]
-  ext s hs
-  rw [← Measure.coe_nnreal_smul, smul_apply, toMeasure_apply _ hs, toMeasure_apply _ hs,
-    ← smul_apply, StieltjesFunction.outer, StieltjesFunction.outer,
-    OuterMeasure.smul_ofFunction ENNReal.coe_ne_top]
-  simp only [h_length]
+  refine toMeasure_eq_smul_of_length_eq (funext fun s ↦ ?_)
+  rcases isEmpty_or_nonempty R with hR | hR
+  · simp [length_eq_of_isEmpty]
+  · simp [length_eq, ENNReal.mul_iInf_of_ne, hc, NNReal.smul_def, ← mul_sub, ENNReal.ofReal_mul]
 
 /-- The Stieltjes measure of `f` is finite on compact sets. -/
 instance : IsLocallyFiniteMeasure f.toMeasure := by
@@ -435,16 +437,15 @@ theorem eq_toMeasure_of_measure_Ioc {μ : Measure R}
     measure_union hd measurableSet_Ioc, toMeasure_Ioc, hμ a b hab]
   congr 1
   -- the masses of `{a}` coincide: `a` is a bottom element, has a predecessor, or neither
-  by_cases ha : IsBot a
-  · rw [← botSet_eq_singleton_of_isBot ha, toMeasure_botSet, hbot]
-  by_cases ha' : ∃ p, p ⋖ a
-  · obtain ⟨p, hp⟩ := ha'
-    rw [toMeasure_singleton_of_covBy f hp, ← hμ p a hp.le, hp.Ioc_eq]
-  obtain ⟨u, -, u_lt_a, -, h_lim⟩ :=
-    exists_seq_tendsto_measure_singleton (a := a) ⟨fun h ↦ ha h.isBot, fun b hb ↦ ha' ⟨b, hb⟩⟩
-  refine tendsto_nhds_unique (h_lim _ (by simp))
-    ((h_lim μ (by simp [hμ _ _ (u_lt_a 0).le])).congr fun n ↦ ?_)
-  rw [hμ _ _ (u_lt_a n).le, toMeasure_Ioc]
+  rcases eq_or_neBot (𝓝[<] a) with ha | ha
+  · rcases nhdsLT_eq_bot_iff.1 ha with ha | ⟨p, hp⟩
+    · rw [← botSet_eq_singleton_of_isBot ha, toMeasure_botSet, hbot]
+    · rw [toMeasure_singleton_of_covBy f hp, ← hμ p a hp.le, hp.Ioc_eq]
+  obtain ⟨r, hr⟩ : ∃ r, r < a := nonempty_of_mem (self_mem_nhdsWithin (a := a) (s := Iio a))
+  refine tendsto_nhds_unique (tendsto_measure_Ioc_nhdsLT ⟨r, hr, by simp⟩)
+    ((tendsto_measure_Ioc_nhdsLT ⟨r, hr, by simp [hμ r a hr.le]⟩).congr' ?_)
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  rw [hμ x a (le_of_lt hx), toMeasure_Ioc]
 
 /-- On a densely ordered index, the Stieltjes measure of `f` is Mathlib's
 `StieltjesFunction.measure`. -/
@@ -573,7 +574,7 @@ theorem stieltjesMeasureOfMono_botSet (f : R → ℝ) : stieltjesMeasureOfMono f
   rw [stieltjesMeasureOfMono]
   split_ifs
   · exact StieltjesFunction.toMeasure_botSet _
-  · rfl
+  · simp
 
 /-- The Stieltjes measure of `f` gives no mass to the bottom element. -/
 @[simp]
@@ -601,13 +602,20 @@ end TauCeti
 
 open TauCeti
 
+/-- The Stieltjes measure of a monotone right-continuous function `f` is the Stieltjes measure
+`StieltjesFunction.toMeasure` of `f` as a Stieltjes function. -/
+theorem Monotone.stieltjesMeasureOfMono_eq_toMeasure (hf : Monotone f)
+    (hf_rc : IsRightContinuous f) :
+    stieltjesMeasureOfMono f = (StieltjesFunction.ofMonotone hf hf_rc).toMeasure := by
+  rw [stieltjesMeasureOfMono, dite_eq_left ⟨hf, hf_rc⟩]
+
 /-- The Stieltjes measure of a Stieltjes function `f`, seen as a function, is the Stieltjes
 measure of `f`. -/
 @[simp]
 theorem StieltjesFunction.stieltjesMeasureOfMono_eq (f : StieltjesFunction R) :
     stieltjesMeasureOfMono f = f.toMeasure := by
-  rw [stieltjesMeasureOfMono,
-    dite_eq_left ⟨f.mono, isRightContinuous_iff_continuousWithinAt_Ici.2 f.right_continuous⟩,
+  rw [f.mono.stieltjesMeasureOfMono_eq_toMeasure
+      (isRightContinuous_iff_continuousWithinAt_Ici.2 f.right_continuous),
     DFunLike.coe_injective (coe_ofMonotone _ _)]
 
 namespace Monotone
@@ -617,16 +625,17 @@ right-continuous function `f` is `f b - f a`. -/
 theorem stieltjesMeasureOfMono_singleton_of_covBy (hf : Monotone f) (hf_rc : IsRightContinuous f)
     {a b : R} (hab : a ⋖ b) :
     stieltjesMeasureOfMono f {b} = ofReal (f b - f a) := by
-  simpa [← StieltjesFunction.stieltjesMeasureOfMono_eq] using
-    (StieltjesFunction.ofMonotone hf hf_rc).toMeasure_singleton_of_covBy hab
+  rw [hf.stieltjesMeasureOfMono_eq_toMeasure hf_rc,
+    StieltjesFunction.toMeasure_singleton_of_covBy _ hab, StieltjesFunction.coe_ofMonotone]
 
 /-- The mass of a point `a` without predecessor for the Stieltjes measure of a monotone
 right-continuous function `f` is the jump `f a - leftLim f a` of `f` at `a`. -/
 theorem stieltjesMeasureOfMono_singleton_of_forall_not_covBy (hf : Monotone f)
     (hf_rc : IsRightContinuous f) {a : R} (ha : ∀ b, ¬ b ⋖ a) :
     stieltjesMeasureOfMono f {a} = ofReal (f a - leftLim f a) := by
-  simpa [← StieltjesFunction.stieltjesMeasureOfMono_eq] using
-    (StieltjesFunction.ofMonotone hf hf_rc).toMeasure_singleton_of_forall_not_covBy ha
+  rw [hf.stieltjesMeasureOfMono_eq_toMeasure hf_rc,
+    StieltjesFunction.toMeasure_singleton_of_forall_not_covBy _ ha,
+    StieltjesFunction.coe_ofMonotone]
 
 variable [CompactIccSpace R]
 
@@ -634,7 +643,7 @@ variable [CompactIccSpace R]
 `ofReal (f b - f a)` to the interval `(a, b]`, that is `f b - f a` when `a ≤ b`. -/
 theorem stieltjesMeasureOfMono_Ioc (hf : Monotone f) (hf_rc : IsRightContinuous f) (a b : R) :
     stieltjesMeasureOfMono f (Ioc a b) = ofReal (f b - f a) := by
-  rw [stieltjesMeasureOfMono, dite_eq_left ⟨hf, hf_rc⟩, StieltjesFunction.toMeasure_Ioc,
+  rw [hf.stieltjesMeasureOfMono_eq_toMeasure hf_rc, StieltjesFunction.toMeasure_Ioc,
     StieltjesFunction.coe_ofMonotone]
 
 /-- A measure which gives mass `f b - f a` to each interval `(a, b]` with `a < b` and no mass to
@@ -643,7 +652,7 @@ theorem eq_stieltjesMeasureOfMono_of_measure_Ioc (hf : Monotone f) (hf_rc : IsRi
     {μ : Measure R} (hμ : ∀ a b, a < b → μ (Ioc a b) = ofReal (f b - f a))
     (hbot : μ botSet = 0) :
     μ = stieltjesMeasureOfMono f := by
-  rw [stieltjesMeasureOfMono, dite_eq_left ⟨hf, hf_rc⟩]
+  rw [hf.stieltjesMeasureOfMono_eq_toMeasure hf_rc]
   exact StieltjesFunction.eq_toMeasure_of_measure_Ioc _ (by simpa using hμ) hbot
 
 /-- On an index with a bottom element, the Stieltjes measure of a monotone right-continuous
@@ -709,9 +718,8 @@ theorem stieltjesMeasureOfMono_const_mul {c : ℝ} (hc : 0 ≤ c) (f : R → ℝ
   · rw [stieltjesMeasureOfMono_of_not hf, smul_zero, stieltjesMeasureOfMono_of_not]
     refine fun h ↦ hf ⟨fun a b hab ↦ ?_, ?_⟩
     · exact (mul_le_mul_iff_of_pos_left hc).1 (h.1 hab)
-    · exact fun x ↦ by
-        simpa [Pi.mul_def, ← mul_assoc, inv_mul_cancel₀ hc.ne'] using
-          (continuousWithinAt_const (b := (c : ℝ)⁻¹)).mul (h.2 x)
+    · simpa [Pi.mul_def, ← mul_assoc, inv_mul_cancel₀ hc.ne'] using
+        (IsRightContinuous.const (c := (c : ℝ)⁻¹)).mul h.2
 
 /-- The Stieltjes measure of `f` is invariant under subtracting a constant from `f`. -/
 @[simp]
@@ -720,11 +728,11 @@ theorem stieltjesMeasureOfMono_sub_const (f : R → ℝ) (c : ℝ) :
   by_cases hf : Monotone f ∧ IsRightContinuous f
   · have hfc : Monotone fun x ↦ f x - c := fun a b hab ↦ sub_le_sub_right (hf.1 hab) c
     have hfc_rc : IsRightContinuous fun x ↦ f x - c := hf.2.sub IsRightContinuous.const
-    rw [stieltjesMeasureOfMono, dite_eq_left ⟨hfc, hfc_rc⟩, stieltjesMeasureOfMono,
-      dite_eq_left hf]
+    rw [hfc.stieltjesMeasureOfMono_eq_toMeasure hfc_rc,
+      hf.1.stieltjesMeasureOfMono_eq_toMeasure hf.2]
     exact StieltjesFunction.toMeasure_eq_of_sub_eq fun a b ↦ by simp
   · rw [stieltjesMeasureOfMono_of_not hf, stieltjesMeasureOfMono_of_not]
     refine fun h ↦ hf ⟨fun a b hab ↦ by simpa using h.1 hab, ?_⟩
-    exact fun x ↦ by simpa [Pi.add_def] using (h.2 x).add (continuousWithinAt_const (b := c))
+    simpa [Pi.add_def] using h.2.add (IsRightContinuous.const (c := c))
 
 end TauCeti
