@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Circl
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OppositeWeights
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.CharacterAction
+public import TauCeti.GroupTheory.GroupAction.Stabilizer.DistribMulAction
 
 /-!
 # Checks: singular reduction of `ℂ²` by a circle
@@ -29,7 +30,7 @@ group action of `Circle`. This file transfers it to the group action of `Circle`
 reduced space `orbitRel.Quotient Circle (μ⁻¹(0))` of its coadjoint-equivariant moment map, the
 carrier the conical charts use. The bridge is that
 `Circle.exp ξ` acts by the weight model rotation by `ξ`
-(`TauCeti.Examples.SingularReduction.exp_smul`).
+(`TauCeti.Examples.SingularReduction.circleExp_smul_eq_weightRotation`).
 
 * **The moment map.** The action is a Hamiltonian circle action
   (`TauCeti.Examples.SingularReduction.hamiltonianTorusData`) whose quadratic moment map is the
@@ -63,9 +64,11 @@ carrier the conical charts use. The bridge is that
 **Weights `(1, 1)`.** For the diagonal action, `μ(z) = -½ |z|² ψ₀`
 (`TauCeti.hamiltonianTorusData_circle`), the zero level is the origin
 (`TauCeti.Examples.SingularReduction.diagonal_mem_orbitPreimageSubMulAction_zero_iff`), a single
-orbit-type piece, and the reduced space at `0` is a point: it is nonempty and has at most one
-element (`TauCeti.Examples.SingularReduction.diagonal_nonempty_reducedSpace`,
-`TauCeti.Examples.SingularReduction.diagonal_subsingleton_reducedSpace`). At the regular values
+orbit-type piece since the origin is fixed by the whole circle (`MulAction.stabilizer_zero`), and
+the reduced space at `0` (`TauCeti.Examples.SingularReduction.DiagonalReducedSpace`) is a point:
+it is nonempty and has at most one element
+(`TauCeti.Examples.SingularReduction.nonempty_diagonalReducedSpace`,
+`TauCeti.Examples.SingularReduction.subsingleton_diagonalReducedSpace`). At the regular values
 `-(r² / 2) ψ₀`, `r > 0`, the reduced space is instead `CP¹`
 (`TauCeti.circleReducedSpaceDiffeomorph`).
 
@@ -116,7 +119,7 @@ attribute [local instance] smulCommClass_action contMDiffSMul_action
 
 /-- **The action is the weight model rotation**: `Circle.exp ξ` acts as the rotation
 `(z₀, z₁) ↦ (e^{iξ} z₀, e^{-iξ} z₁)` with weights `![id, -id]`. -/
-theorem exp_smul (ξ : ℝ) (x : V) :
+theorem circleExp_smul_eq_weightRotation (ξ : ℝ) (x : V) :
     Circle.exp ξ • x =
       weightRotation (fun j ↦ ![ContinuousLinearMap.id ℝ ℝ, -ContinuousLinearMap.id ℝ ℝ] j ξ)
         x := by
@@ -124,15 +127,13 @@ theorem exp_smul (ξ : ℝ) (x : V) :
     (fun j ↦ ![ContinuousLinearMap.id ℝ ℝ, -ContinuousLinearMap.id ℝ ℝ] j ξ)]
   refine congrArg (fun u : Fin 2 → Circle ↦ weightRotation (fun j ↦ arg (u j : ℂ)) x)
     (funext fun j ↦ ?_)
-  fin_cases j
-  · rfl
-  · exact (Circle.exp_neg ξ).symm
+  fin_cases j <;> simp [characters, Circle.exp_neg]
 
 /-- The invariant `z₀ z₁` (`TauCeti.oppositeWeightInvariant`) is unchanged by the circle. -/
 @[simp]
 theorem oppositeWeightInvariant_smul (g : Circle) (x : V) :
     oppositeWeightInvariant (g • x) = oppositeWeightInvariant x := by
-  rw [← Circle.exp_arg g, exp_smul, oppositeWeightInvariant_weightRotation]
+  rw [← Circle.exp_arg g, circleExp_smul_eq_weightRotation, oppositeWeightInvariant_weightRotation]
 
 /-! ### The moment map -/
 
@@ -143,6 +144,15 @@ def weight : StrongDual ℝ (EuclideanSpace ℝ (Fin 1)) :=
     (leftInvariantDerivationEquivGroupLieAlgebra (I := 𝓡 1) (G := Circle)
       BoundarylessManifold.isInteriorPoint).symm.toLinearMap)
 
+/-- The weight `ψ` is the weight of the identity character, read on `T_1 S¹` through the
+identification of left-invariant derivations with `T_1 S¹`. -/
+theorem weight_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    weight ξ = (ContinuousMonoidHom.id Circle).lieWeight
+      ((leftInvariantDerivationEquivGroupLieAlgebra (I := 𝓡 1) (G := Circle)
+        BoundarylessManifold.isInteriorPoint).symm ξ) := by
+  rw [weight, LinearMap.coe_toContinuousLinearMap']
+  exact LinearMap.comp_apply _ _ ξ
+
 /-- The weights `(ψ, -ψ)` of the two characters. -/
 def weights : Fin 2 → StrongDual ℝ (EuclideanSpace ℝ (Fin 1)) :=
   ![weight, -weight]
@@ -151,12 +161,12 @@ def weights : Fin 2 → StrongDual ℝ (EuclideanSpace ℝ (Fin 1)) :=
 theorem characters_mulInvariantExp (k : Fin 2) (ξ : GroupLieAlgebra (𝓡 1) Circle) :
     characters k (mulInvariantExp (I := 𝓡 1) ξ) = Circle.exp (weights k ξ) := by
   fin_cases k
-  · exact ContinuousMonoidHom.apply_mulInvariantExp_eq_circleExp_lieWeight _ ξ
-  · simp only [characters, weights, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero]
-    rw [ContinuousMonoidHom.apply_mulInvariantExp_eq_circleExp_lieWeight,
-      ContinuousMonoidHom.lieWeight_inv]
-    -- `(-weight) ξ` is `-(weight ξ)`, and `weight` is the weight of the identity read on `T_1 S¹`.
-    rfl
+  · simp only [characters, weights, Fin.zero_eta, Matrix.cons_val_zero, weight_apply,
+      ContinuousMonoidHom.apply_mulInvariantExp_eq_circleExp_lieWeight]
+  · simp only [characters, weights, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero,
+      ContinuousMonoidHom.apply_mulInvariantExp_eq_circleExp_lieWeight,
+      ContinuousMonoidHom.lieWeight_inv, LinearMap.neg_apply]
+    rw [show (-weight) ξ = -weight ξ from neg_apply weight ξ, weight_apply]
 
 /-- The generator `circleExpGenerator` of `t ↦ Circle.exp t`, read in `T_1 S¹`. -/
 def generator : GroupLieAlgebra (𝓡 1) Circle :=
@@ -165,10 +175,9 @@ def generator : GroupLieAlgebra (𝓡 1) Circle :=
 
 /-- The weight of the identity character takes the value `1` on the generator. -/
 theorem weight_generator : weight generator = 1 := by
-  simp only [weight, generator, LinearMap.coe_toContinuousLinearMap',
-    ContinuousMonoidHom.lieWeight_id_circle, ← circleLieAlgebraEquiv_symm_one]
-  exact (congrArg circleLieAlgebraEquiv (LinearEquiv.symm_apply_apply _ _)).trans
-    (circleLieAlgebraEquiv.apply_symm_apply 1)
+  simp only [weight_apply, generator, ← circleLieAlgebraEquiv_symm_one,
+    LinearEquiv.symm_apply_apply, ContinuousMonoidHom.lieWeight_id_circle,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
 
 /-- The quadratic moment map `μ(x)(ξ) = ½ ω(ξ_V x, x)` of the circle acting on `(ℂ², ω)` with
 weights `(1, -1)`. -/
@@ -232,15 +241,15 @@ theorem momentMap_smul_eq_zero {x : V} (hx : momentMap x = 0) (t : ℝ) :
 theorem stabilizer_eq_top_iff {x : V} : stabilizer Circle x = ⊤ ↔ x = 0 := by
   rw [← forall_weightRotation_id_neg_id_apply_eq_self_iff, Subgroup.eq_top_iff']
   refine ⟨fun h ξ ↦ ?_, fun h g ↦ ?_⟩
-  · rw [← exp_smul]
+  · rw [← circleExp_smul_eq_weightRotation]
     exact h _
-  · rw [mem_stabilizer_iff, ← Circle.exp_arg g, exp_smul]
+  · rw [mem_stabilizer_iff, ← Circle.exp_arg g, circleExp_smul_eq_weightRotation]
     exact h _
 
 /-- **The circle acts freely away from the origin.** -/
 theorem stabilizer_eq_bot {x : V} (h0 : x ≠ 0) : stabilizer Circle x = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦ ?_
-  rw [mem_stabilizer_iff, ← Circle.exp_arg g, exp_smul,
+  rw [mem_stabilizer_iff, ← Circle.exp_arg g, circleExp_smul_eq_weightRotation,
     weightRotation_id_neg_id_apply_eq_self_iff h0] at hg
   obtain ⟨k, hk⟩ := hg
   rw [← Circle.exp_arg g, ← hk, Circle.exp_int_mul_two_pi]
@@ -260,8 +269,8 @@ theorem exists_smul_eq_iff {x y : V} (hx : momentMap x = 0) (hy : momentMap y = 
   rw [← exists_weightRotation_id_neg_id_apply_eq_iff (momentMap_eq_zero_iff.1 hx)
     (momentMap_eq_zero_iff.1 hy)]
   refine ⟨fun ⟨g, hg⟩ ↦ ⟨arg g, ?_⟩, fun ⟨ξ, hξ⟩ ↦ ⟨Circle.exp ξ, ?_⟩⟩
-  · rw [← exp_smul, Circle.exp_arg, hg]
-  · rw [exp_smul, hξ]
+  · rw [← circleExp_smul_eq_weightRotation, Circle.exp_arg, hg]
+  · rw [circleExp_smul_eq_weightRotation, hξ]
 
 /-- The singular reduced space `μ⁻¹(0) / S¹` of the circle acting with weights `(1, -1)`, the
 orbit space of the preimage of the coadjoint orbit `{0}`. -/
@@ -273,10 +282,11 @@ private def reducedSpaceMap : ReducedSpace → ℂ :=
   Quotient.lift (fun x ↦ oppositeWeightInvariant x) fun _ _ ⟨g, hg⟩ ↦ by
     rw [← hg, SubMulAction.val_smul, oppositeWeightInvariant_smul]
 
-/-- `z₀ z₁` is a quotient map from the zero level onto `ℂ`, transferred from
-`TauCeti.isQuotientMap_oppositeWeightInvariant_comp_val` along the identification of the two zero
-levels. -/
+/-- The map `[z₀, z₁] ↦ z₀ z₁` from the reduced space to `ℂ` is a homeomorphism. -/
 private theorem isHomeomorph_reducedSpaceMap : IsHomeomorph reducedSpaceMap := by
+  -- `z₀ z₁` is a quotient map from the zero level onto `ℂ`, transferred from
+  -- `TauCeti.isQuotientMap_oppositeWeightInvariant_comp_val` along the identification of the two
+  -- zero levels.
   have hq : IsQuotientMap fun x : isEquivariantMomentMap.orbitPreimageSubMulAction 0 ↦
       oppositeWeightInvariant x :=
     isQuotientMap_oppositeWeightInvariant_comp_val.comp
@@ -351,27 +361,27 @@ variable
 theorem diagonal_mem_orbitPreimageSubMulAction_zero_iff {z : EuclideanSpace ℂ (Fin 2)} :
     z ∈ h.orbitPreimageSubMulAction 0 ↔ z = 0 := by
   have h₀ := mem_levelSubMulAction_circle_iff (h := h) (r := 0) (z := z)
-  rw [zero_pow two_ne_zero, zero_div, neg_zero, zero_smul, sq_eq_zero_iff, norm_eq_zero,
-    h.mem_levelSubMulAction] at h₀
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, neg_zero,
+    zero_smul, sq_eq_zero_iff, norm_eq_zero, h.mem_levelSubMulAction] at h₀
   rw [h.mem_orbitPreimageSubMulAction_zero, h₀]
 
-/-- The origin is fixed by the whole circle, so the zero level is a single orbit-type piece. -/
-theorem diagonal_stabilizer_zero : stabilizer Circle (0 : EuclideanSpace ℂ (Fin 2)) = ⊤ :=
-  Subgroup.eq_top_iff' _ |>.2 fun g ↦ smul_zero g
+variable (h) in
+/-- The singular reduced space `μ⁻¹(0) / S¹` of the diagonal circle action on `ℂ²`, the orbit
+space of the preimage of the coadjoint orbit `{0}`. -/
+abbrev DiagonalReducedSpace : Type :=
+  orbitRel.Quotient Circle (h.orbitPreimageSubMulAction 0)
 
 /-- **For the diagonal circle action on `ℂ²` the reduced space at `0` is a point**: it has the
-orbit of the origin (`TauCeti.Examples.SingularReduction.diagonal_nonempty_reducedSpace`) and no
+orbit of the origin (`TauCeti.Examples.SingularReduction.nonempty_diagonalReducedSpace`) and no
 other. -/
-theorem diagonal_subsingleton_reducedSpace :
-    Subsingleton (orbitRel.Quotient Circle (h.orbitPreimageSubMulAction 0)) :=
+theorem subsingleton_diagonalReducedSpace : Subsingleton (DiagonalReducedSpace h) :=
   ⟨Quotient.ind₂ fun x y ↦ congrArg (Quotient.mk _) <| Subtype.ext <| by
     rw [diagonal_mem_orbitPreimageSubMulAction_zero_iff.1 x.property,
       diagonal_mem_orbitPreimageSubMulAction_zero_iff.1 y.property]⟩
 
 /-- The reduced space at `0` of the diagonal circle action on `ℂ²` contains the orbit of the
 origin. -/
-theorem diagonal_nonempty_reducedSpace :
-    Nonempty (orbitRel.Quotient Circle (h.orbitPreimageSubMulAction 0)) :=
+theorem nonempty_diagonalReducedSpace : Nonempty (DiagonalReducedSpace h) :=
   ⟨Quotient.mk _ ⟨0, diagonal_mem_orbitPreimageSubMulAction_zero_iff.2 rfl⟩⟩
 
 end Diagonal
