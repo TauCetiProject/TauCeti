@@ -373,7 +373,8 @@ theorem integralForm_restrict_injective
   ext z
   obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective z
   rw [integralForm_restrictCarrierEquiv, integralForm_restrictCarrierEquiv]
-  exact LinearMap.congr_fun hxy t
+  simpa only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply] using
+    LinearMap.congr_fun hxy t
 
 /-- Full restriction of a nondegenerate lattice is nondegenerate, since the form is unchanged. -/
 instance instIsNondegenerateRestrictFull (L : IntegralLattice V) [L.IsNondegenerate]

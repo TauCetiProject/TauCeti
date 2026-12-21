@@ -261,7 +261,8 @@ theorem natCard_dual_quotient_range_integralForm_restrict {W : Type*} [AddCommGr
   have he (s : S) : e.dualMap ((E'.restrict S).integralForm (e s)) =
       E'.integralForm.restrict S s := by
     ext t
-    exact E'.integralForm_restrictCarrierEquiv S s t
+    simpa only [LinearEquiv.dualMap_apply, LinearMap.BilinForm.restrict_apply,
+      LinearMap.domRestrict_apply, e] using E'.integralForm_restrictCarrierEquiv S s t
   have hm : (LinearMap.range (E'.restrict S).integralForm).map e.dualMap.toLinearMap =
       LinearMap.range (E'.integralForm.restrict S) :=
     LinearMap.map_range_eq_range_of_comp_eq _ e.symm.surjective (LinearMap.ext fun x ↦ by

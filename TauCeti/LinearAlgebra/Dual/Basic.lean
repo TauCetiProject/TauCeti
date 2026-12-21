@@ -100,7 +100,8 @@ theorem dualRestrict_injective_of_forall_exists_smul_mem
   intro f g h
   ext x
   obtain ⟨k, hk, hkx⟩ := hP x
-  have he : f (k • x) = g (k • x) := LinearMap.congr_fun h ⟨k • x, hkx⟩
+  have he : f (k • x) = g (k • x) := by
+    simpa only [Submodule.dualRestrict_apply] using LinearMap.congr_fun h ⟨k • x, hkx⟩
   rw [map_smul, map_smul, smul_eq_mul, smul_eq_mul] at he
   exact hk he
 
@@ -116,7 +117,13 @@ theorem dualMap_inclusion_injective_of_forall_exists_smul_mem
   intro f g h
   apply hi
   ext s
-  exact LinearMap.congr_fun h (Submodule.submoduleOfEquivOfLe hMS s)
+  have hs : Submodule.inclusion hMS (Submodule.submoduleOfEquivOfLe hMS s) = (s : S) := by
+    apply Subtype.ext
+    rw [Submodule.coe_inclusion]
+    -- The equivalence retains the underlying element of S.
+    rfl
+  simpa only [Submodule.dualRestrict_apply, LinearMap.dualMap_apply, hs] using
+    LinearMap.congr_fun h (Submodule.submoduleOfEquivOfLe hMS s)
 
 end Submodule
 

@@ -98,6 +98,7 @@ theorem disjoint_orthogonal_of_restrict_isNondegenerate (L : IntegralLattice V)
   apply L.integralForm_restrict_injective S
   rw [map_zero]
   ext y
+  rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply, LinearMap.zero_apply]
   exact (L.isSymm_integralForm.eq x y).trans (hx y)
 
 /-- In a nondegenerate lattice, the double orthogonal `S^⊥⊥` is the saturation of `S`: a vector
