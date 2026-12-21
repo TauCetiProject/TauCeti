@@ -90,7 +90,8 @@ and the translates at each height converge to a level
 (`exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates_Ioo`): the `u_k`
 agree on the bands `[a + 1, b_k - 1]` with maps smooth on the whole cylinder
 (`TauCeti.exists_contMDiff_periodic_eq_of_contMDiffOn_Ioo_prod`), whose translates solve the
-Floer equation on bands exhausting the cylinder, so that
+Floer equation on bands exhausting the cylinder (`exists_contMDiff_floer_comp_add_of_band`), so
+that
 `exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_Icc_cylindrical` applies.
 Neither end orbit of the chain is prescribed: with levels, the chain starts at the end orbit of the
 limit of the `u_k` read from the bottom of the bands and ends at that of their limit read from the
@@ -796,7 +797,7 @@ energy at most `E₀` over `(a, b) × [0, 1)`, agrees on `[a + 1, b - 1]` with a
 the whole cylinder of period one in `t`, every translate `w ↦ u'(w + (c, 0))` of which solves the
 Floer equation on the band `[a + 2 - c, b - 2 - c]`, with energy at most `E₀` over
 `[a + 2 - c, b - 2 - c] × [0, 1)`. -/
-private theorem exists_contMDiff_floer_comp_add_of_band (hω : ω.IsNondegenerate)
+theorem exists_contMDiff_floer_comp_add_of_band (hω : ω.IsNondegenerate)
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {a b E₀ : ℝ} {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u (Ioo a b ×ˢ univ))
     (hper : ∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1)
