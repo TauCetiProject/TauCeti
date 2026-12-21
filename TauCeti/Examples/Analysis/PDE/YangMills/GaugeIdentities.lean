@@ -90,8 +90,7 @@ theorem connectionCurvature_gaugeAction_expPhase {φ : ℝ × ℝ → ℝ} {x : 
       connectionCurvature ℝ A x v w := by
   have hO : ContDiffAt ℝ 2 (expPhase φ) x :=
     ((ofRealCLM.contDiff.contDiffAt.comp x hφ).mul contDiffAt_const).cexp
-  rw [connectionCurvature_gaugeAction hO (by simp)
-      (Filter.Eventually.of_forall (isUnit_expPhase φ)) hA,
+  rw [connectionCurvature_gaugeAction hO (by simp) (isUnit_expPhase φ x) hA,
     mul_comm _ (expPhase φ x)⁻¹ʳ, ← mul_assoc, Ring.inverse_mul_cancel _ (isUnit_expPhase φ x),
     one_mul]
 
@@ -133,9 +132,7 @@ theorem rightMaurerCartan_su2Gauge : rightMaurerCartan ℝ su2Gauge 0 1 = ⟨0, 
 theorem fderiv_su2Gauge_mul_mul_ringInverse :
     fderiv ℝ (fun t ↦ su2Gauge t * ⟨0, 0, 1, 0⟩ * (su2Gauge t)⁻¹ʳ) 0 1 = ⟨0, 0, 0, 2⟩ := by
   rw [fderiv_mul_mul_ringInverse_apply hasDerivAt_su2Gauge.differentiableAt
-      (hasDerivAt_su2Gauge.continuousAt.eventually
-        (Units.isOpen.eventually_mem (su2Gauge_zero ▸ isUnit_su2Element)))
-      (differentiableAt_const _), fderiv_const_apply,
+      (su2Gauge_zero ▸ isUnit_su2Element) (differentiableAt_const _), fderiv_const_apply,
     rightMaurerCartan_su2Gauge, su2Gauge_zero, Ring.inverse_eq_inv, su2Element_inv]
   ext <;> norm_num [su2Element, Ring.lie_def]
 

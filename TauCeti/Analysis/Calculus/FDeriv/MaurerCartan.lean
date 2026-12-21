@@ -107,15 +107,6 @@ theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : Differenti
   rw [rightMaurerCartan_apply, rightMaurerCartan_apply, hd, FunLike.coe_smul, Pi.smul_apply,
     op_smul_eq_mul, Ring.inverse_mul (.inr hc), ← mul_assoc, Ring.mul_inverse_cancel_right _ _ hc]
 
-/-- For differentiable `G` and `B` at `x` with `B x` and the constant `G₀` invertible,
-the right Maurer–Cartan form of `G B G₀⁻¹` is independent of the reference gauge `G₀`. -/
-theorem rightMaurerCartan_gauge {G B : E → 𝔸} {G₀ : 𝔸}
-    (hG : DifferentiableAt 𝕜 G x) (hB : DifferentiableAt 𝕜 B x)
-    (hu : IsUnit (B x)) (h₀ : IsUnit G₀) :
-    rightMaurerCartan 𝕜 (fun y ↦ G y * B y * G₀⁻¹ʳ) x =
-      rightMaurerCartan 𝕜 G x + mulLeftRight 𝕜 𝔸 (G x) (G x)⁻¹ʳ ∘L rightMaurerCartan 𝕜 B x := by
-  rw [h₀.ringInverse.rightMaurerCartan_mul_const, rightMaurerCartan_mul hG hB hu]
-
 /-- The right Maurer–Cartan form of a one-parameter square-zero perturbation. -/
 theorem _root_.DifferentiableAt.rightMaurerCartan_one_add_smul_const {φ : E → 𝕜} {p : E} {N : 𝔸}
     (hφ : DifferentiableAt 𝕜 φ p) (hN : N * N = 0) :
