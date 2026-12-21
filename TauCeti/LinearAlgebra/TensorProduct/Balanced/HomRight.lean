@@ -15,7 +15,8 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Functor
 
 Let `A` be an algebra over a commutative ring `R` and `N` a left `A`-module, an `R`-module through
 `algebraMap R A` (`TauCeti.BalancedTensorProduct.moduleLeft`). For an `R`-module `E`, the `R`-linear
-maps `N →ₗ[R] E` form a right `A`-module, on which `a` acts by precomposition with `a • -`:
+maps `N →ₗ[R] E` (`TauCeti.BalancedTensorProduct.homRightObjAddEquiv`) form a right `A`-module,
+on which `a` acts by precomposition with `a • -`:
 `(f · a)(n) = f(a n)` (`TauCeti.BalancedTensorProduct.homRight_obj_smul_apply`). With
 postcomposition on morphisms this is the functor
 `TauCeti.BalancedTensorProduct.homRight R A N : ModuleCat R ⥤ ModuleCat Aᵐᵒᵖ`, `E ↦ Hom_R(N, E)`.
@@ -69,8 +70,6 @@ variable (A) in
 /-- **`Hom_R(N, -)`.** For a left `A`-module `N`, the functor from `R`-modules to right
 `A`-modules sending `E` to `Hom_R(N, E)`, on which `A` acts by precomposition
 (`homRightModule`), and a linear map to postcomposition with it. -/
--- Exposed so that its values are the modules of linear maps `N →ₗ[R] E`.
-@[expose]
 def homRight (N : ModuleCat.{v} A) : ModuleCat.{v} R ⥤ ModuleCat.{v} Aᵐᵒᵖ where
   obj E := ModuleCat.of Aᵐᵒᵖ (N →ₗ[R] E)
   map g := ModuleCat.ofHom
@@ -82,16 +81,22 @@ def homRight (N : ModuleCat.{v} A) : ModuleCat.{v} R ⥤ ModuleCat.{v} Aᵐᵒ�
   map_id _ := (rfl)
   map_comp _ _ := (rfl)
 
-/-- An element of `Hom_R(N, E)` is a function from `N` to `E`. -/
+/-- The elements of `Hom_R(N, E)` are the `R`-linear maps `N →ₗ[R] E`, compatibly with
+addition. -/
+def homRightObjAddEquiv (N : ModuleCat.{v} A) (E : ModuleCat.{v} R) :
+    (homRight R A N).obj E ≃+ (N →ₗ[R] E) :=
+  AddEquiv.refl _
+
+/-- An element of `Hom_R(N, E)` is a function from `N` to `E`, through `homRightObjAddEquiv`. -/
 instance (N : ModuleCat.{v} A) (E : ModuleCat.{v} R) :
     CoeFun ((homRight R A N).obj E) fun _ ↦ N → E where
-  coe f := DFunLike.coe (F := N →ₗ[R] E) f
+  coe f := homRightObjAddEquiv R N E f
 
 /-- Two elements of `Hom_R(N, E)` agree if they agree at every element of `N`. -/
 @[ext]
 theorem homRight_obj_ext {N : ModuleCat.{v} A} {E : ModuleCat.{v} R}
     {f g : (homRight R A N).obj E} (h : ∀ n, f n = g n) : f = g :=
-  DFunLike.ext (F := N →ₗ[R] E) f g h
+  (homRightObjAddEquiv R N E).injective (LinearMap.ext h)
 
 /-- In `Hom_R(N, E)`, the scalar `a : Aᵐᵒᵖ` acts by precomposition with `a.unop • -`. -/
 @[simp]
@@ -99,8 +104,8 @@ theorem homRight_obj_smul_apply (N : ModuleCat.{v} A) (E : ModuleCat.{v} R) (a :
     (f : (homRight R A N).obj E) (n : N) : (a • f) n = f (a.unop • n) :=
   (rfl)
 
-/-- Addition in `Hom_R(N, E)` is pointwise. -/
-@[simp]
+/-- Addition in `Hom_R(N, E)` is pointwise. Not `@[simp]`: `map_add` and `LinearMap.add_apply`
+already reduce `(f + g) n`, the coercion being through `homRightObjAddEquiv`. -/
 theorem homRight_obj_add_apply (N : ModuleCat.{v} A) (E : ModuleCat.{v} R)
     (f g : (homRight R A N).obj E) (n : N) : (f + g) n = f n + g n :=
   (rfl)
@@ -190,7 +195,7 @@ def homRightSingleObjIso :
 theorem homRightSingleObjIso_hom_hom_app_apply (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
     (g : ((ModCat.dual R E).obj (op ((moduleCatEquivModCat A).functor.obj N))).obj.obj X)
     (n : N) :
-    DFunLike.coe (F := N →ₗ[R] E) ((homRightSingleObjIso N E).hom.hom.app X g) n =
+    homRightObjAddEquiv R N E ((homRightSingleObjIso N E).hom.hom.app X g) n =
       (ModCat.dualValueIso R E _ X).hom g n :=
   (rfl)
 
