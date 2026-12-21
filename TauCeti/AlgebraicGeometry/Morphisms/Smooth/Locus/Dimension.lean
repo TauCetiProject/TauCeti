@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.Topology.KrullDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.KrullDimension.Irreducible
 
 /-!
 # Dimension of the singular locus over a field
@@ -67,16 +67,8 @@ reduced and locally of finite presentation over a field, if the complement of th
 has finite dimension, then it has strictly smaller dimension than `X`. -/
 theorem topologicalKrullDim_compl_smoothLocus_lt [Nonempty X]
     (h : topologicalKrullDim ↥(f.smoothLocus : Set X)ᶜ ≠ ⊤) :
-    topologicalKrullDim ↥(f.smoothLocus : Set X)ᶜ < topologicalKrullDim X := by
-  have hle := f.topologicalKrullDim_compl_smoothLocus_add_one_le
-  cases hd : topologicalKrullDim ↥(f.smoothLocus : Set X)ᶜ with
-  | bot =>
-    exact bot_lt_iff_ne_bot.mpr
-      (TauCeti.topologicalKrullDim_eq_bot_iff.not.mpr (not_isEmpty_of_nonempty X))
-  | coe n =>
-    cases n with
-    | top => exact absurd hd h
-    | coe n => exact ENat.WithBot.add_one_le_iff.mp (by simpa [hd] using hle)
+    topologicalKrullDim ↥(f.smoothLocus : Set X)ᶜ < topologicalKrullDim X :=
+  TauCeti.topologicalKrullDim_lt_of_add_one_le h f.topologicalKrullDim_compl_smoothLocus_add_one_le
 
 end Scheme.Hom
 

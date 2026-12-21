@@ -102,10 +102,9 @@ theorem topologicalKrullDim_reducedNonsmoothRemainder_add_one_le (S : Closeds X)
       (Scheme.IdealSheafData.coe_support_vanishingIdeal S)
   have hι := (Scheme.IdealSheafData.vanishingIdeal S).subschemeι.isEmbedding
   -- The remainder is the image of the nonsmooth locus under the closed embedding of the support.
-  have hR := hι.topologicalKrullDim_preimage (g.reducedNonsmoothRemainder S)
-  rw [coe_reducedNonsmoothRemainder, hι.injective.preimage_image,
-    Set.inter_eq_left.mpr (Set.image_subset_range _ _)] at hR
-  rw [coe_reducedNonsmoothRemainder, ← hR, ← hS, topologicalKrullDim_range_of_isPreimmersion]
+  rw [coe_reducedNonsmoothRemainder,
+    (hι.homeomorphImage _).symm.isHomeomorph.topologicalKrullDim_eq, ← hS,
+    topologicalKrullDim_range_of_isPreimmersion]
   exact topologicalKrullDim_compl_smoothLocus_add_one_le _
 
 /-- **Dimension drop along the smooth closed filtration.** Over a perfect field, the `n`-th term

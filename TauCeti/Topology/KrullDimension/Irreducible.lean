@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.KrullDimension
 public import TauCeti.Order.KrullDimension
+import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Krull dimension of closed subsets containing no irreducible component
@@ -43,6 +44,9 @@ subset, hence the whole space, and in a `T₀` space two points with the same cl
   `topologicalKrullDim X + 1 ≤ topologicalKrullDim Y`.
 * `Topology.IsInducing.topologicalKrullDim_add_one_le`: if `f : X → Y` is inducing with
   non-dense range and `Y` is irreducible, then `topologicalKrullDim X + 1 ≤ topologicalKrullDim Y`.
+* `TauCeti.topologicalKrullDim_lt_of_add_one_le`: if
+  `topologicalKrullDim X + 1 ≤ topologicalKrullDim Y`, `Y` is nonempty and
+  `topologicalKrullDim X` is finite, then `topologicalKrullDim X < topologicalKrullDim Y`.
 * `Topology.IsInducing.topologicalKrullDim_lt`: the strict inequality for such a map, when the
   Krull dimension of the source is finite.
 * `IsClosed.topologicalKrullDim_add_one_le`: a proper closed subset `Z` of an
@@ -66,6 +70,23 @@ subset, hence the whole space, and in a `T₀` space two points with the same cl
 public section
 
 open Order Set Topology TopologicalSpace
+
+/-- If `topologicalKrullDim X + 1 ≤ topologicalKrullDim Y`, the space `Y` is nonempty and
+`topologicalKrullDim X` is finite, then `topologicalKrullDim X < topologicalKrullDim Y`. The
+hypotheses `Nonempty Y` and `topologicalKrullDim X ≠ ⊤` are needed: for empty `X` and `Y`, and
+for `X = Y` of infinite Krull dimension, the additive bound holds and the strict one fails. -/
+theorem TauCeti.topologicalKrullDim_lt_of_add_one_le {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [Nonempty Y] (hX : topologicalKrullDim X ≠ ⊤)
+    (h : topologicalKrullDim X + 1 ≤ topologicalKrullDim Y) :
+    topologicalKrullDim X < topologicalKrullDim Y := by
+  have hY : (⊥ : WithBot ℕ∞) < topologicalKrullDim Y :=
+    (WithBot.bot_lt_coe 0).trans_le (TauCeti.topologicalKrullDim_nonneg_iff.mpr ‹_›)
+  cases hX' : topologicalKrullDim X with
+  | bot => exact hY
+  | coe n =>
+    cases n with
+    | top => exact absurd hX' hX
+    | coe n => exact ENat.WithBot.add_one_le_iff.mp (by simpa [hX'] using h)
 
 namespace Topology.IsInducing
 
@@ -102,15 +123,8 @@ Krull dimension, then `topologicalKrullDim X < topologicalKrullDim Y`. -/
 theorem topologicalKrullDim_lt [IrreducibleSpace Y] {f : X → Y} (hf : IsInducing f)
     (hf' : ¬DenseRange f) (hX : topologicalKrullDim X ≠ ⊤) :
     topologicalKrullDim X < topologicalKrullDim Y := by
-  have h := hf.topologicalKrullDim_add_one_le hf'
-  cases hX' : topologicalKrullDim X with
-  | bot =>
-    exact bot_lt_krullDim_iff.mpr
-      ⟨⟨univ, IrreducibleSpace.isIrreducible_univ Y, isClosed_univ⟩⟩
-  | coe n =>
-    cases n with
-    | top => simp_all
-    | coe n => exact ENat.WithBot.add_one_le_iff.mp (by simpa [hX'] using h)
+  have := (IrreducibleSpace.isIrreducible_univ Y).nonempty.to_subtype
+  exact TauCeti.topologicalKrullDim_lt_of_add_one_le hX (hf.topologicalKrullDim_add_one_le hf')
 
 end Topology.IsInducing
 
