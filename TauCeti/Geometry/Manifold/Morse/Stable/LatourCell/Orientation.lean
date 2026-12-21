@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Coordina
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedAugmentation
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Slice
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
+import TauCeti.Data.SignType.Basic
 import TauCeti.Geometry.Manifold.Morse.Stable.OneDimensional
 import TauCeti.Topology.Order.OrderClosed
 
@@ -112,25 +113,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
   {x : criticalPoints 𝓘(ℝ, E) f} (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 1)
 
-/-- The sign of a nonzero real number is `-1` or `1`. -/
-private theorem sign_eq_neg_one_or_eq_one {a : ℝ} (ha : a ≠ 0) :
-    SignType.sign a = -1 ∨ SignType.sign a = 1 :=
-  ha.lt_or_gt.imp sign_eq_neg_one_iff.2 sign_eq_one_iff.2
-
-/-- A nonzero sign times a negative number determines both. -/
-private theorem sign_eq_and_eq_of_sign_mul_eq {a a' d d' : ℝ} (ha : a ≠ 0) (ha' : a' ≠ 0)
-    (hd : d < 0) (hd' : d' < 0) (h : (SignType.sign a : ℝ) * d = SignType.sign a' * d') :
-    SignType.sign a = SignType.sign a' ∧ d = d' := by
-  rcases sign_eq_neg_one_or_eq_one ha with h₁ | h₁ <;>
-    rcases sign_eq_neg_one_or_eq_one ha' with h₂ | h₂ <;>
-    rw [h₁, h₂] at h ⊢ <;> norm_num at h ⊢ <;> linarith
-
-/-- A trajectory converges to at most one point. -/
-private theorem eq_of_mem_stableSet_of_mem_stableSet {p z z' : M}
-    (hz : p ∈ hX.flow.stableSet z) (hz' : p ∈ hX.flow.stableSet z') : z = z' := by
-  by_contra hne
-  exact disjoint_left.1 (Flow.disjoint_stableSet hne) hz hz'
-
 /-- A point `q ≠ x` of `W^u(x)` on a trajectory into `z` lies strictly above `z`. -/
 private theorem apply_lt_of_mem_unstableSet_of_mem_stableSet {z q : M}
     (hq : q ∈ hX.flow.unstableSet x) (hqx : q ≠ x) (hqz : q ∈ hX.flow.stableSet z) : f z < f q :=
@@ -173,10 +155,10 @@ private theorem exists_level_lt_of_manifoldMorseIndex_eq_one
   rw [hW] at hpW
   rcases (mem_insert_iff.1 hpW).resolve_left hpx with ⟨t, rfl⟩ | ⟨t, rfl⟩
   · obtain rfl : z = z₁ :=
-      eq_of_mem_stableSet_of_mem_stableSet ((Flow.apply_mem_stableSet_iff _ t).1 hp.2) hz₁
+      Flow.eq_of_mem_stableSet_of_mem_stableSet ((Flow.apply_mem_stableSet_iff _ t).1 hp.2) hz₁
     exact hzm₁.trans_lt hlo
   · obtain rfl : z = z₂ :=
-      eq_of_mem_stableSet_of_mem_stableSet ((Flow.apply_mem_stableSet_iff _ t).1 hp.2) hz₂
+      Flow.eq_of_mem_stableSet_of_mem_stableSet ((Flow.apply_mem_stableSet_iff _ t).1 hp.2) hz₂
     exact hzm₂.trans_lt hlo
 
 variable {j₀ : c ⁻¹' Iio (f x)}
@@ -343,7 +325,7 @@ private theorem eq_of_mem_orbit_of_apply_eq {r r' : hX.morseLatourCell c x} {p p
       (ht ▸ (Flow.apply_mem_stableSet_iff _ t).2 hpz)).ne'
   · -- Two stopped half-trajectories along one trajectory stop at its end, with its level points.
     obtain rfl : z = z' := Subtype.ext <|
-      eq_of_mem_stableSet_of_mem_stableSet (ht ▸ (Flow.apply_mem_stableSet_iff _ t).2 hpz) hpz'
+      Flow.eq_of_mem_stableSet_of_mem_stableSet (ht ▸ (Flow.apply_mem_stableSet_iff _ t).2 hpz) hpz'
     have hxz : (x : M) ≠ z := fun he ↦ hpx (hX.eq_of_mem_unstableSet_inter_stableSet
       ⟨hp, he ▸ hpz⟩)
     refine Subtype.ext (Prod.ext (hr1.trans hr1'.symm) (funext fun i ↦ ?_))
@@ -383,7 +365,7 @@ private theorem injective_latourCellCoord :
     exact absurd he (mul_ne_zero (hcast (hne r hr).1) (hne r hr).2.ne)
   -- A nonzero sign times a negative number determines both.
   obtain ⟨hσ, hd⟩ :=
-    sign_eq_and_eq_of_sign_mul_eq (hne r hr).1 (hne r' hr').1 (hne r hr).2 (hne r' hr').2 he
+    sign_eq_and_eq_of_sign_mul_eq (hne r hr).1 (hne r hr).2 (hne r' hr').2 he
   obtain ⟨hmem, -⟩ := hfacts r
   obtain ⟨hmem', -⟩ := hfacts r'
   have hr₀ := ((hfacts r).2.resolve_left hr).1
@@ -506,7 +488,7 @@ private theorem apply_le_of_mem_orbit {r : hX.morseLatourCell c x}
   rcases hrp with ⟨-, hr1⟩ | ⟨z', hpz', hr1, -⟩
   · rw [hr1]
     exact (apply_lt_of_mem_unstableSet_of_mem_stableSet hp hpx hpz).le
-  · obtain rfl : (z' : M) = z := eq_of_mem_stableSet_of_mem_stableSet hpz' hpz
+  · obtain rfl : (z' : M) = z := Flow.eq_of_mem_stableSet_of_mem_stableSet hpz' hpz
     rw [hr1]
 
 include h hf hc hx hj₀ hφ hv in
