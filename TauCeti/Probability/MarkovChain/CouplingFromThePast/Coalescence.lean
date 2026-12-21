@@ -390,7 +390,7 @@ theorem hasLaw_backwardMap_backwardCoalescenceTime (hf : Measurable (uncurry f))
     Measure.ext fun A hA => ?_⟩
   -- For each `t`, the average of `(κ ^ t) y A` over `y` under `π` is `π A`, by stationarity.
   have hstat : ∀ t, ∫⁻ y, (κ ^ t) y A ∂π = π A := fun t => by
-    rw [← Measure.bind_apply hA (κ ^ t).measurable.aemeasurable, (hπ.pow t).def]
+    rw [← Measure.bind_apply hA (κ ^ t).measurable.aemeasurable, hπ.pow_comp t]
   -- The probabilities `(κ ^ t) y A` are at most `1` and tend to `P (F_T x ∈ A)` for each `y`.
   have hle : ∀ t y, (κ ^ t) y A ≤ 1 := fun t y => by
     rw [← map_backwardMap_apply hf hindep hlaw hrep t y]
