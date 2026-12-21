@@ -290,7 +290,8 @@ theorem mul_standardMonomial
       (((f.toMultiset.filter (· < i)).map fun j => (deg j : ℤ)).sum * deg i).negOnePow •
         standardMonomial y (f + single i 1) := by
   rw [standardMonomial, mul_list_prod_map hy i (Multiset.pairwise_sort _ _), standardMonomial,
-    toMultiset_add_single_one, Multiset.sort_cons_eq_orderedInsert, Multiset.sum_map_filter_sort]
+    toMultiset_add_single_one, Multiset.sort_cons_eq_orderedInsert, Multiset.filter_sort,
+    Multiset.sum_map_sort]
 
 /-- The product of two standard monomials is the standard monomial of the sum of their
 exponents, with the Koszul sign from moving each left factor past the smaller right factors.
