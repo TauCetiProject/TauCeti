@@ -19,6 +19,7 @@ public import TauCeti.RingTheory.Unramified.LocalRing
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Flat.Noetherian
+import TauCeti.RingTheory.Localization.AtPrime.Basic
 import TauCeti.RingTheory.Unramified.Normal
 import TauCeti.RingTheory.QuasiFinite.ZariskisMainTheorem
 

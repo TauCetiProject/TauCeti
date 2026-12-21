@@ -181,19 +181,9 @@ theorem isNilpotent_germ_app {y : Y} (hgen : ∀ y', y' ⤳ y → f y' = f y) {U
     basicOpen_eq_of_affine] at h0
   exact (PrimeSpectrum.basicOpen_eq_bot_iff _).mp h0
 
-private lemma toStalk_stalkCongr_specMap {R B : CommRingCat.{u}} (f : R ⟶ B)
-    (p : Spec B) {q : Spec R} (hq : q = Spec.map f p) :
-    StructureSheaf.toStalk R q ≫
-        ((Spec R).presheaf.stalkCongr (.of_eq hq)).hom ≫ (Spec.map f).stalkMap p =
-      f ≫ StructureSheaf.toStalk B p := by
-  subst q
-  rw [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl]
-  exact (congrArg (fun m ↦ StructureSheaf.toStalk R (Spec.map f p) ≫ m)
-    (Category.id_comp ((Spec.map f).stalkMap p))).trans (stalkMap_toStalk f p)
-
 open IsLocalRing IsLocalRing.PrimeSpectrum in
 /-- Compatibility of stalk maps with `Y.fromSpecStalk y` on an affine chart `Spec B ⟶ Z`. -/
-theorem stalkMap_comp_fromSpecStalk_apply {B : Type u} [CommRing B]
+theorem stalkMap_stalkMap_apply_eq_toStalk_algebraMap {B : Type u} [CommRing B]
     {Z : Scheme.{u}} {y : Y} [Algebra (Y.presheaf.stalk y) B]
     (b : Z ⟶ Y) (c : Spec (.of B) ⟶ Z)
     (hc : c ≫ b = Spec.map (CommRingCat.ofHom (algebraMap (Y.presheaf.stalk y) B)) ≫
@@ -215,13 +205,13 @@ theorem stalkMap_comp_fromSpecStalk_apply {B : Type u} [CommRing B]
       exact (Y.presheaf.stalkCongr (.of_eq Y.fromSpecStalk_closedPoint)).inv_hom_id
   have hst := Scheme.Hom.stalkMap_comp_congr c b (Spec.map fB) (Y.fromSpecStalk y) hc hcη hpt hby
     Y.fromSpecStalk_closedPoint
-  have hlin : (Y.presheaf.stalkCongr (.of_eq hby.symm)).hom ≫ b.stalkMap η ≫
-      (Z.presheaf.stalkCongr (.of_eq hcη.symm)).hom ≫ c.stalkMap ⟨𝔭, inferInstance⟩ =
-      fB ≫ StructureSheaf.toStalk (CommRingCat.of B) ⟨𝔭, inferInstance⟩ :=
-    by
-      rw [hst, ← Category.assoc, hres, stalkClosedPointIso_inv]
-      exact toStalk_stalkCongr_specMap fB ⟨𝔭, inferInstance⟩ hpt.symm
-  exact congrArg (fun k : R ⟶ _ ↦ k.hom x) hlin
+  have hlin : ((Y.presheaf.stalkCongr (.of_eq hby.symm)).hom ≫ b.stalkMap η) ≫
+      ((Z.presheaf.stalkCongr (.of_eq hcη.symm)).hom ≫ c.stalkMap ⟨𝔭, inferInstance⟩) =
+      fB ≫ StructureSheaf.toStalk (CommRingCat.of B) ⟨𝔭, inferInstance⟩ := by
+    rw [Category.assoc, hst, ← Category.assoc, hres, stalkClosedPointIso_inv]
+    exact toStalk_stalkCongr_stalkMap_spec fB ⟨𝔭, inferInstance⟩ hpt.symm
+  exact (CommRingCat.comp_apply _ _ x).symm.trans <|
+    (congrArg (fun k : R ⟶ _ ↦ k x) hlin).trans (CommRingCat.comp_apply fB _ x)
 
 end Hom
 

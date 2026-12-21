@@ -66,7 +66,7 @@ open Scheme.IdealSheafData in
 /-- If the generic point of the exceptional curve of a point blowup of `W'` maps onto
 the generic point of the exceptional curve over `y ∈ h.centre`, Nakayama's lemma makes `h`
 quasi-finite at `p`, contradicting `y ∈ h.centre`. -/
-private theorem notMem_centre_of_apply_eq_of_coheight_eq_one
+private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
     {W' Y : Scheme.{u}} [IsIntegral W'] [IsIntegral Y]
     [IsRegular W'] [IsRegular Y] (hY : topologicalKrullDim Y ≤ 2)
     (h : W' ⟶ Y) [IsModification h] {y : Y}
@@ -83,9 +83,14 @@ private theorem notMem_centre_of_apply_eq_of_coheight_eq_one
       (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase ≫ h)
     (hgη : g ηp = ηy) : y ∉ h.centre := by
   intro hy
-  let Py := vanishingIdeal ⟨closure {y}, isClosed_closure⟩
   let Pp := vanishingIdeal ⟨closure {p}, isClosed_closure⟩
-  have hycl : IsClosed ({y} : Set Y) := h.centre_subset_closedPoints hY hy
+  have hhp : h p = y := by
+    have h1 := congrArg (fun k : Pp.blowup ⟶ Y ↦ k ηp) hcomm
+    rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hgη, hηy_p, hηp_p] at h1
+    exact h1.symm
+  subst hhp
+  let Py := vanishingIdeal ⟨closure {h p}, isClosed_closure⟩
+  have hycl : IsClosed ({h p} : Set Y) := h.centre_subset_closedPoints hY hy
   have hdimy := ringKrullDim_stalk_eq_two_of_mem_centre hY h hy
   have : IsIntegral Py.blowup :=
     isIntegral_blowup (support_vanishingIdeal_closure_singleton_ne_top (by rw [hdimy]; norm_num))
@@ -102,35 +107,30 @@ private theorem notMem_centre_of_apply_eq_of_coheight_eq_one
   have : IsIso (g.stalkMap ηp) :=
     g.isIso_stalkMap_of_mem_isoLocus (hgη ▸ g.mem_isoLocus_of_coheight_eq_one hηy_co)
   obtain ⟨a, g_el, t, hgen, hspan_a, hrel, htrans⟩ :=
-    exists_regularPair_transcendental_residue_ratio_stalk_exceptional hycl hdimy hηy_p
+    exists_regular_pair_transcendental_residue_ratio_stalk_exceptional hycl hdimy hηy_p
       hηy_co hηy_uniq
   let eg := (asIso ((Py.blowup.presheaf.stalkCongr (.of_eq hgη.symm)).hom ≫
     g.stalkMap ηp)).commRingCatIsoToRingEquiv
-  have hhp : h p = y := by
-    have h1 := congrArg (fun k : Pp.blowup ⟶ Y ↦ k ηp) hcomm
-    rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hgη, hηy_p, hηp_p] at h1; exact h1.symm
-  let φ := ((Y.presheaf.stalkCongr (.of_eq hhp.symm)).hom ≫ h.stalkMap p).hom
-  let ψ := ((W'.presheaf.stalkCongr (.of_eq hηp_p.symm)).hom ≫ Pp.blowupToBase.stalkMap ηp).hom
-  let b₀ := ((Y.presheaf.stalkCongr (.of_eq hηy_p.symm)).hom ≫ Py.blowupToBase.stalkMap ηy).hom
-  have hψφ : ψ.comp φ = eg.toRingHom.comp b₀ := congrArg CommRingCat.Hom.hom
-    (stalkMap_comp_congr Pp.blowupToBase h g Py.blowupToBase hcomm.symm hηp_p hgη hhp hηy_p)
+  let := Pp.blowupToBase.stalkAlgebraOfApplyEq hηp_p
+  let ψ := algebraMap (W'.presheaf.stalk p) (Pp.blowup.presheaf.stalk ηp)
+  have : IsLocalHom ψ := Pp.blowupToBase.isLocalHom_algebraMap_stalkAlgebraOfApplyEq hηp_p
+  let := Py.blowupToBase.stalkAlgebraOfApplyEq hηy_p
+  let b₀ := algebraMap (Y.presheaf.stalk (h p)) (Py.blowup.presheaf.stalk ηy)
+  have : IsLocalHom b₀ := Py.blowupToBase.isLocalHom_algebraMap_stalkAlgebraOfApplyEq hηy_p
+  have hψφ : ψ.comp (h.stalkMap p).hom = eg.toRingHom.comp b₀ := by
+    simpa only [ψ, b₀, eg, Scheme.Hom.algebraMap_stalkAlgebraOfApplyEq,
+      RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom, asIso_hom,
+      CommRingCat.hom_comp, RingHom.comp_assoc, TopCat.Presheaf.stalkCongr_hom,
+      TopCat.Presheaf.stalkSpecializes_refl, Category.id_comp] using congrArg CommRingCat.Hom.hom
+        (stalkMap_comp_congr Pp.blowupToBase h g Py.blowupToBase hcomm.symm hηp_p hgη rfl hηy_p)
   have hdimV : ringKrullDim (Pp.blowup.presheaf.stalk ηp) ≠ 0 := by
     rw [← ringKrullDim_eq_of_ringEquiv eg, ringKrullDim_stalk_eq_coheight, hηy_co]
     norm_num
-  let ey := (Y.presheaf.stalkCongr (.of_eq hhp.symm)).commRingCatIsoToRingEquiv
-  have : IsLocalHom ey.toRingHom := isLocalHom_toRingHom ey
-  have hfin_φ := h.finite_residueFieldMap_stalkCongr_of_isClosed hp hhp
-  have hmax_φ := TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
-    hdimp hdimV φ ψ b₀ eg hψφ
-    hfin_φ hgen hspan_a hrel htrans
-  have hmax : (maximalIdeal (Y.presheaf.stalk (h p))).map (h.stalkMap p).hom =
-      maximalIdeal (W'.presheaf.stalk p) := by
-    -- The underlying ring hom of a composite of stalk maps is their ring hom composite.
-    have hφ : φ = (h.stalkMap p).hom.comp ey.toRingHom := rfl
-    rw [← hmax_φ, hφ, ← Ideal.map_map,
-      RingEquiv.toRingHom_eq_coe, IsLocalRing.map_ringEquiv_maximalIdeal]
-  have hqf := h.quasiFiniteAt_of_map_maximalIdeal_eq hmax (h.finite_residueFieldMap_of_isClosed hp)
-  exact (h.mem_isoLocus_iff_notMem_centre.mp (hhp ▸ h.mem_isoLocus_of_quasiFiniteAt hqf)) hy
+  have hfin := h.finite_residueFieldMap_of_isClosed hp
+  have hmax := TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
+    hdimp hdimV (h.stalkMap p).hom ψ b₀ eg hψφ hfin hgen hspan_a hrel htrans
+  have hqf := h.quasiFiniteAt_of_map_maximalIdeal_eq hmax hfin
+  exact (h.mem_isoLocus_iff_notMem_centre.mp (h.mem_isoLocus_of_quasiFiniteAt hqf)) hy
 
 open Scheme.IdealSheafData in
 /-- Principalization yields a regular point tower over `X` mapping to `Bl_y Y`. -/
@@ -194,7 +194,7 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
       Scheme.IdealSheafData.exists_coheight_one_closure_eq_preimage_blowupToBase hp hdimp
     by_cases hcl : IsClosed ({g ηp} : Set P.blowup)
     · obtain ⟨g', -, hg'⟩ :=
-        Scheme.IdealSheafData.exists_factor_blowup_of_isClosed_apply_of_closure_eq_preimage
+        Scheme.IdealSheafData.exists_factor_blowup_of_closure_eq_preimage_of_isClosed_apply
           hp hdimp hηp_cl g hcl P.blowupToBase (T'.toBase ≫ f) hg
       exact (Nat.find_min hne (hm ▸ Nat.lt_succ_self n) ⟨W', T', g', hT', hg'⟩).elim
     · have hg_ηp : P.blowupToBase (g ηp) = (T'.toBase ≫ f) p := by
@@ -212,7 +212,7 @@ theorem exists_comp_blowupToBase_eq_of_mem_centre
         exact hcl (hEq ▸ hcl_hp.preimage P.blowupToBase.continuous)
       have hy' : y ∈ (T'.toBase ≫ f).centre :=
         centre_comp T'.toBase f ▸ Or.inl hy
-      exact (notMem_centre_of_apply_eq_of_coheight_eq_one hY (T'.toBase ≫ f)
+      exact (notMem_centre_of_coheight_eq_one_of_apply_eq hY (T'.toBase ≫ f)
         hp hdimp hηp_p hηy_co hηy_p hηy_uniq g hg (hηy_uniq _ (hg_ηp.trans hpy) hcl) hy').elim
 
 end AlgebraicGeometry.Scheme.Hom

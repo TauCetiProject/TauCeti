@@ -127,3 +127,20 @@ lemma stalkMap_comp_congr {A B C D : Scheme.{u}}
   rfl
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry
+
+universe u
+
+/-- The canonical map to the stalk at a specified image point is natural under `Spec.map`. -/
+theorem toStalk_stalkCongr_stalkMap_spec {R B : CommRingCat.{u}} (f : R ⟶ B)
+    (p : Spec B) {q : Spec R} (hq : q = Spec.map f p) :
+    StructureSheaf.toStalk R q ≫
+        ((Spec R).presheaf.stalkCongr (.of_eq hq)).hom ≫ (Spec.map f).stalkMap p =
+      f ≫ StructureSheaf.toStalk B p := by
+  subst q
+  rw [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_refl]
+  exact (congrArg (fun m ↦ StructureSheaf.toStalk R (Spec.map f p) ≫ m)
+    (Category.id_comp ((Spec.map f).stalkMap p))).trans (stalkMap_toStalk f p)
+
+end AlgebraicGeometry

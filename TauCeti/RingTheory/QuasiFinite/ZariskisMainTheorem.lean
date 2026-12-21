@@ -155,8 +155,7 @@ theorem Algebra.WeaklyQuasiFiniteAt.of_map_eq_maximalIdeal
     refine RingHom.ext fun r ↦ ?_
     simp only [RingHom.comp_apply, IsLocalRing.ResidueField.map_residue,
       Localization.localRingHom_to_map]
-    -- The algebra map into the quotient sends each element to its localized class.
-    change eqQ (Ideal.Quotient.mk _ (algebraMap R (Localization.AtPrime q) r)) = _
+    rw [← Ideal.Quotient.mk_algebraMap]
     exact (Ideal.quotEquivOfEq_mk hmap (algebraMap R (Localization.AtPrime q) r)).trans
       (congrArg (IsLocalRing.residue (Localization.AtPrime q))
         (IsScalarTower.algebraMap_apply R S (Localization.AtPrime q) r))

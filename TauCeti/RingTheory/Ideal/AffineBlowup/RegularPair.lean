@@ -147,7 +147,7 @@ theorem coe_adjoinRootEquivAffineBlowup_root (hag : IsWeaklyRegular R [a, g]) :
 
 /-- The inverse of `R[X] ⧸ (aX - g) ≃ₐ[R] R[g/a]` sends `g/a` to the class of `X`. -/
 @[simp]
-theorem adjoinRootEquivAffineBlowup_symm_divBy (hag : IsWeaklyRegular R [a, g]) :
+theorem adjoinRootEquivAffineBlowup_symm_affineBlowupChartRatio (hag : IsWeaklyRegular R [a, g]) :
     (adjoinRootEquivAffineBlowup S hag).symm
         (affineBlowupChartRatio S a g) =
       AdjoinRoot.root _ :=
@@ -171,11 +171,11 @@ noncomputable def affineBlowupQuotEquivPolynomial (hag : IsWeaklyRegular R [a, g
 
 /-- The isomorphism `R[g/a] ⧸ (a) ≃ₐ[R] (R ⧸ (a, g))[X]` sends the class of `g/a` to `X`. -/
 @[simp]
-theorem affineBlowupQuotEquivPolynomial_mk_divBy (hag : IsWeaklyRegular R [a, g]) :
+theorem affineBlowupQuotEquivPolynomial_mk_affineBlowupChartRatio (hag : IsWeaklyRegular R [a, g]) :
     affineBlowupQuotEquivPolynomial S hag
         (Ideal.Quotient.mk _ (affineBlowupChartRatio S a g)) = X := by
   rw [affineBlowupQuotEquivPolynomial, AlgEquiv.trans_apply, quotientEquivAlg_mk,
-    adjoinRootEquivAffineBlowup_symm_divBy, ← AdjoinRoot.mk_X,
+    adjoinRootEquivAffineBlowup_symm_affineBlowupChartRatio, ← AdjoinRoot.mk_X,
     AdjoinRoot.quotSpanEquivPolynomial_mk, map_X]
 
 /-- The exceptional ideal of a weakly regular pair generating a maximal ideal is prime. -/
@@ -274,7 +274,8 @@ lemma eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero
     · have heq : e.symm.toRingHom Polynomial.X =
           Ideal.Quotient.mk 𝔭 (affineBlowupChartRatio (Localization.Away a') a' g') :=
         (AlgEquiv.symm_apply_eq e).mpr
-          (Ideal.affineBlowupQuotEquivPolynomial_mk_divBy (Localization.Away a') hag).symm
+          (Ideal.affineBlowupQuotEquivPolynomial_mk_affineBlowupChartRatio
+            (Localization.Away a') hag).symm
       rw [RingHom.comp_apply, RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_X, heq]
       simp only [φ, ψ, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X,
         Ideal.Quotient.lift_mk, RingHom.comp_apply]
@@ -286,7 +287,7 @@ lemma eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero
 
 /-- From a chart map `α : 𝒪_η →+* B_𝔭` compatible with `bη : R →+* 𝒪_η`, `bη a` generates `𝔪_η`
 and the ratio `t` with `bη g = t * bη a` has residue transcendental over `κ(R)`. -/
-theorem IsLocalRing.exists_parameter_and_transcendental_residue_ratio
+theorem IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_residue_ratio
     {R S L : Type u} [CommRing R] [IsLocalRing R]
     [CommRing S] [IsDomain S] [IsDiscreteValuationRing S]
     [CommRing L] [IsLocalRing L] {a g : R} (hreg : RingTheory.Sequence.IsWeaklyRegular R [a, g])

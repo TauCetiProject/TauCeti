@@ -80,16 +80,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.finite_residueFieldMap_of_isClosed {
   have := locallyOfFiniteType_of_comp (Spec.map (f.residueFieldMap x)) (Y.fromSpecResidueField _)
   exact (IsFinite.SpecMap_iff _).mp (isFinite_iff_locallyOfFiniteType_of_jacobsonSpace.mpr this)
 
-/-- Identifying the image of a closed point with another representative preserves
-finiteness of its residue field extension. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.finite_residueFieldMap_stalkCongr_of_isClosed
-    {X Y : Scheme.{u}} (h : X ⟶ Y) [LocallyOfFiniteType h] {p : X} (hp : IsClosed ({p} : Set X))
-    {y : Y} (hhp : h p = y) :
-    (IsLocalRing.ResidueField.map ((Y.presheaf.stalkCongr (.of_eq hhp.symm)).hom ≫
-      h.stalkMap p).hom).Finite := by
-  subst y
-  simpa using! h.finite_residueFieldMap_of_isClosed hp
-
 /-- At a closed point `x` of a scheme locally of finite type over a scheme `Y`, the residue field
 extension `κ(f x) ⟶ κ(x)` is finite, so its residue degree is nonzero. For a scheme of finite type
 over a field `k` this says that closed points have finite degree over `k`. -/

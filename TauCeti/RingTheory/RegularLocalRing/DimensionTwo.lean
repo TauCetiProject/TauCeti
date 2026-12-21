@@ -268,7 +268,7 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio
       (ResidueField.map ψ).comp (ResidueField.map φ) =
         (ResidueField.map eg.toRingHom).comp (ResidueField.map b₀) := by
     rw [← ResidueField.map_comp, ← ResidueField.map_comp]
-    congr 1
+    simp only [hcomp]
   have hvalue : (eg : V₀ →+* V) t = eg t := congrFun eg.coe_toRingHom t
   have htr' : IsLocalRing.residue V (eg t) ∉ Set.range (ResidueField.map ψ) :=
     RingHom.Finite.notMem_range_of_transcendental_comp (ResidueField.map φ) (ResidueField.map ψ)

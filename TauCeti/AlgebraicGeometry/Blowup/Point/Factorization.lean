@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.AlgebraicGeometry.Blowup.Regular
 import TauCeti.AlgebraicGeometry.Descent.Contraction
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
+import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
@@ -108,7 +109,7 @@ theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowupChart
 /-- At the generic point `η` of the exceptional projective line over a closed regular surface point
 `y`, there is a regular system of parameters `(a, g)` of `𝒪_{Y,y}` such that `a` generates `𝔪_η`
 and the ratio `t = g / a` in `𝒪_η` has residue transcendental over `κ(y)`. -/
-theorem exists_regularPair_transcendental_residue_ratio_stalk_exceptional
+theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
     [IsLocallyNoetherian Y] {y : Y} (hy : IsClosed ({y} : Set Y))
     [IsRegularLocalRing (Y.presheaf.stalk y)] (hdim : ringKrullDim (Y.presheaf.stalk y) = 2)
     {η : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup}
@@ -117,13 +118,15 @@ theorem exists_regularPair_transcendental_residue_ratio_stalk_exceptional
     (hη_uniq : ∀ q : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup,
       (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase q = y →
       ¬ IsClosed ({q} : Set _) → q = η) :
-    let bη := ((Y.presheaf.stalkCongr (.of_eq hη_p.symm)).hom ≫
-      (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowupToBase.stalkMap η).hom
+    let P := vanishingIdeal ⟨closure {y}, isClosed_closure⟩
+    letI := P.blowupToBase.stalkAlgebraOfApplyEq hη_p
+    let bη := algebraMap (Y.presheaf.stalk y) (P.blowup.presheaf.stalk η)
+    letI : IsLocalHom bη := P.blowupToBase.isLocalHom_algebraMap_stalkAlgebraOfApplyEq hη_p
     ∃ (a g : Y.presheaf.stalk y)
-      (t : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup.presheaf.stalk η),
+      (t : P.blowup.presheaf.stalk η),
       Ideal.span {a, g} = maximalIdeal (Y.presheaf.stalk y) ∧
       Ideal.span {bη a} =
-        maximalIdeal ((vanishingIdeal ⟨closure {y}, isClosed_closure⟩).blowup.presheaf.stalk η) ∧
+        maximalIdeal (P.blowup.presheaf.stalk η) ∧
       bη g = t * bη a ∧ ∀ q : Polynomial (ResidueField (Y.presheaf.stalk y)),
         q.eval₂ (ResidueField.map bη) (IsLocalRing.residue _ t) = 0 → q = 0 := by
   let P := vanishingIdeal ⟨closure {y}, isClosed_closure⟩; let R := Y.presheaf.stalk y
@@ -141,24 +144,27 @@ theorem exists_regularPair_transcendental_residue_ratio_stalk_exceptional
   have : IsDiscreteValuationRing (P.blowup.presheaf.stalk η) :=
     TauCeti.IsRegularLocalRing.isDiscreteValuationRing_iff_ringKrullDim_eq_one.mpr
       (by rw [ringKrullDim_stalk_eq_coheight, hη_co, WithBot.coe_one])
-  let bη : R →+* P.blowup.presheaf.stalk η :=
-    ((Y.presheaf.stalkCongr (.of_eq hη_p.symm)).hom ≫ P.blowupToBase.stalkMap η).hom
+  let := P.blowupToBase.stalkAlgebraOfApplyEq hη_p
+  let bη := algebraMap R (P.blowup.presheaf.stalk η)
+  have : IsLocalHom bη := P.blowupToBase.isLocalHom_algebraMap_stalkAlgebraOfApplyEq hη_p
   let pB : PrimeSpectrum.Top (TauCeti.affineBlowupChart a g) :=
     ⟨TauCeti.affineBlowupChartExceptionalIdeal a g, h𝔭⟩
   have : IsLocalization.AtPrime ((structurePresheafInCommRingCat _).stalk pB) pB.asIdeal :=
     StructureSheaf.IsLocalization.to_stalk (R := TauCeti.affineBlowupChart a g) pB
   have : IsLocalRing ((structurePresheafInCommRingCat (TauCeti.affineBlowupChart a g)).stalk pB) :=
     IsLocalization.AtPrime.isLocalRing _ pB.asIdeal
-  let eη := (P.blowup.presheaf.stalkCongr (.of_eq hc_η.symm)).commRingCatIsoToRingEquiv
-  have : IsLocalHom eη.toRingHom := isLocalHom_toRingHom eη
-  have : IsLocalHom (c.stalkMap pB).hom := c.toLRSHom.prop pB
   let α : P.blowup.presheaf.stalk η →+* (structurePresheafInCommRingCat _).stalk pB :=
-    ((P.blowup.presheaf.stalkCongr (.of_eq hc_η.symm)).hom ≫ c.stalkMap pB).hom
-  have : IsLocalHom α := RingHom.isLocalHom_comp (c.stalkMap pB).hom eη.toRingHom
+    @algebraMap _ _ _ _ (c.stalkAlgebraOfApplyEq hc_η)
+  have : IsLocalHom α := c.isLocalHom_algebraMap_stalkAlgebraOfApplyEq hc_η
+  have hα : α = _ := c.algebraMap_stalkAlgebraOfApplyEq hc_η
+  have hbη : bη = _ := P.blowupToBase.algebraMap_stalkAlgebraOfApplyEq hη_p
   obtain ⟨t, hspan_a, ht, htr⟩ :=
-    TauCeti.IsLocalRing.exists_parameter_and_transcendental_residue_ratio hreg hgen bη α
-      (fun x ↦
-        Scheme.Hom.stalkMap_comp_fromSpecStalk_apply P.blowupToBase c hc_base hc_η hη_p hunder x)
+    TauCeti.IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_residue_ratio
+      hreg hgen bη α (fun x ↦ by
+        rw [hα, hbη]
+        simpa only [TopCat.Presheaf.stalkCongr_hom] using!
+          Scheme.Hom.stalkMap_stalkMap_apply_eq_toStalk_algebraMap
+            P.blowupToBase c hc_base hc_η hη_p hunder x)
   exact ⟨a, g, t, hgen, hspan_a, ht, htr⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData
@@ -167,7 +173,7 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 /-- A morphism that sends the exceptional generic point to a closed point descends along the
 projection of the regular point blowup. -/
-theorem exists_factor_blowup_of_isClosed_apply_of_closure_eq_preimage
+theorem exists_factor_blowup_of_closure_eq_preimage_of_isClosed_apply
     {W' Z Y : Scheme.{u}} [IsLocallyNoetherian W'] {p : W'} (hp : IsClosed ({p} : Set W'))
     [IsRegularLocalRing (W'.presheaf.stalk p)] (hdim : ringKrullDim (W'.presheaf.stalk p) = 2)
     {η : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowup}
@@ -187,12 +193,15 @@ theorem exists_factor_blowup_of_isClosed_apply_of_closure_eq_preimage
       exact (hpt x hx).trans (hpt y (hxy.symm.trans hx)).symm
     · exact congrArg g (subsingleton_preimage_blowupToBase_vanishingIdeal_closure_singleton
         hp hdim hx rfl hxy.symm)
-  have hisoApp := isIso_app_blowupToBase_vanishingIdeal_closure_singleton hp hdim
-  have : IsContraction P.blowupToBase := ⟨hisoApp⟩
-  obtain ⟨g', hg', -⟩ := P.blowupToBase.existsUnique_comp_eq_of_universallyClosed hisoApp g hfac
-  obtain ⟨_, -, hk⟩ := P.blowupToBase.existsUnique_comp_eq_of_universallyClosed hisoApp (g ≫ b)
-    (fun _ _ hxy ↦ congrArg b (hfac hxy))
-  exact ⟨g', hg', (hk (g' ≫ b) (by dsimp only; rw [← Category.assoc, hg'])).trans
-    (hk h hcomm.symm).symm⟩
+  have : IsContraction P.blowupToBase := by
+    have hc := isContraction_blowupToBase_ker_fromSpecResidueField hp hdim
+    rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p] at hc
+    exact hc
+  have hisoApp := IsContraction.isIso_app (f := P.blowupToBase)
+  have hq := P.blowupToBase.isClosedMap.isQuotientMap
+    P.blowupToBase.continuous P.blowupToBase.surjective
+  let g' := P.blowupToBase.descOfIsQuotientMap hq hisoApp g hfac
+  exact ⟨g', P.blowupToBase.comp_descOfIsQuotientMap hq hisoApp g hfac,
+    P.blowupToBase.descOfIsQuotientMap_comp_eq hq hisoApp g hfac hcomm⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData

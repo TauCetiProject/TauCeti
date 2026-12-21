@@ -484,15 +484,4 @@ theorem comap_affineBlowupChartExceptionalIdeal_eq_maximalIdeal
   exact hgen ▸ Ideal.map_le_iff_le_comap.mp
     (Ideal.map_algebraMap_affineBlowup (Ideal.subset_span (Set.mem_insert a {g}))).le
 
-/-- The first generator remains nonzero in its affine chart when the exceptional ideal is prime. -/
-theorem algebraMap_affineBlowupChart_ne_zero {R : Type u} [CommRing R] {a g : R}
-    [(affineBlowupChartExceptionalIdeal a g).IsPrime] :
-    algebraMap R (affineBlowupChart a g) a ≠ 0 := by
-  let 𝔭 := affineBlowupChartExceptionalIdeal a g
-  have : Nontrivial (affineBlowupChart a g) :=
-    nontrivial_of_ne 0 1 fun h ↦ IsPrime.ne_top' (I := 𝔭)
-      (𝔭.eq_top_of_isUnit_mem 𝔭.zero_mem (h ▸ isUnit_one))
-  exact (isRegular_algebraMap_affineBlowup (I := span {a, g}) (a := a)
-    (S := Localization.Away a)).ne_zero
-
 end TauCeti
