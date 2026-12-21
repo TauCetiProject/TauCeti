@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
@@ -97,9 +98,7 @@ positive. The samples need not be independent. -/
 theorem ae_forall_isWeight_pos [SigmaFinite p] [SigmaFinite q] (hqp : q ≪ p) {ι : Type*}
     [Countable ι] {P : Measure Ω} {X : ι → Ω → α} (hX : ∀ i, HasLaw (X i) q P) :
     ∀ᵐ ω ∂P, ∀ i, 0 < isWeight p q (X i ω) :=
-  ae_all_iff.2 fun i ↦ ae_of_ae_map (hX i).aemeasurable (by
-    rw [(hX i).map_eq]
-    exact ae_isWeight_pos hqp)
+  ae_all_iff.2 fun i ↦ (hX i).ae (ae_isWeight_pos hqp)
 
 /-- If the σ-finite proposal `q` dominates `a • p` for a positive real coefficient `a`,
 the importance weight is at most `a⁻¹` almost everywhere for `q`. -/

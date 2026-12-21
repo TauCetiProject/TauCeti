@@ -10,6 +10,7 @@ public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.ImportanceSampling.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
+import TauCeti.Probability.HasLaw
 
 /-!
 # The evidence lower bound
@@ -136,8 +137,7 @@ theorem iwElbo_zero_left (q : Measure Z) (k : ℕ) : iwElbo 0 q k = 0 := by
   by_cases hq : IsProbabilityMeasure q
   · have h (i : ℕ) := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw
     rw [iwElbo_def, integral_eq_zero_of_ae]
-    filter_upwards [ae_all_iff.2 fun i ↦ ae_of_ae_map (h i).aemeasurable
-      (by rw [(h i).map_eq]; exact rnDeriv_zero q)] with ω hω
+    filter_upwards [ae_all_iff.2 fun i ↦ (h i).ae (rnDeriv_zero q)] with ω hω
     simp [isEstimator_one, isWeight_def, hω]
   · exact iwElbo_of_not_isProbabilityMeasure hq 0 k
 
