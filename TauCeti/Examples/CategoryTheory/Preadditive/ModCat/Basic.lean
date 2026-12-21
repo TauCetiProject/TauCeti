@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Linear.ArrowQuiver
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Linear
-public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.CategoryTheory.Linear.LinearFunctor
