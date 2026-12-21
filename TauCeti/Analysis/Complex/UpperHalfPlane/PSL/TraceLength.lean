@@ -7,23 +7,29 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Length
-public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
+public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.TraceSq
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
 
 /-!
 # Trace formula for hyperbolic translation length
 
-The squared trace `traceSquared` of a lift to `SL(2, ℝ)` descends to a continuous conjugacy
-invariant on `PSL(2, ℝ)`. On the hyperbolic locus `4 < traceSquared g`, the translation length
-of `g` acting on `ℍ` is computed by `translationLength_eq_arcosh_traceSquared`. The proof uses
-the conjugacy to a dilation and the double-angle identity for the hyperbolic cosine.
+The continuous invariant `Matrix.ProjectiveSpecialLinearGroup.traceSq` on `PSL(2, ℝ)` computes
+translation length on the hyperbolic locus `4 < traceSq g`. The proof uses conjugacy to a dilation
+and the double-angle identity for the hyperbolic cosine.
 
-The translation length of a fixed word is continuous on the locus of representations where
-the word has hyperbolic image, in the topology of pointwise convergence
-(`continuousOn_translationLength_eval`).
+## Main declarations
+
+* `Matrix.ProjectiveSpecialLinearGroup.translationLength_eq_arcosh_traceSq` computes the translation
+  length of a hyperbolic projective element from its squared trace.
+* `Matrix.ProjectiveSpecialLinearGroup.translationLength_mk_eq_arcosh_trace_sq` gives the formula
+  in terms of the trace of a matrix representative.
+* `Matrix.ProjectiveSpecialLinearGroup.continuousOn_translationLength` gives continuity on the
+  hyperbolic locus.
+* `Matrix.ProjectiveSpecialLinearGroup.continuousOn_translationLength_eval` gives continuity of
+  the length of a fixed word on the locus of representations where the word has hyperbolic image,
+  in the topology of pointwise convergence.
 
 ## References
 
@@ -44,58 +50,24 @@ open scoped MatrixGroups TauCeti.PointwiseTopology
 
 namespace Matrix.ProjectiveSpecialLinearGroup
 
-/-- The squared trace of a lift to `SL(2, ℝ)`, independent of the sign of the lift. -/
-noncomputable def traceSquared : PSL(2, ℝ) → ℝ :=
-  Quotient.lift (fun A : SL(2, ℝ) ↦ (A : Matrix (Fin 2) (Fin 2) ℝ).trace ^ 2)
-    fun _ _ h ↦ by
-      obtain rfl | rfl := mk_eq_mk_iff.mp (Quotient.sound h)
-      · rfl
-      · rw [SpecialLinearGroup.coe_neg, Matrix.trace_neg, neg_sq]
-
-/-- The squared projective trace is the squared trace of any lift. -/
-@[simp]
-theorem traceSquared_mk (A : SL(2, ℝ)) :
-    traceSquared (A : PSL(2, ℝ)) = (A : Matrix (Fin 2) (Fin 2) ℝ).trace ^ 2 :=
-  (rfl)
-
-/-- The squared projective trace is invariant under conjugation. -/
-@[simp]
-theorem traceSquared_conj (g h : PSL(2, ℝ)) :
-    traceSquared (g * h * g⁻¹) = traceSquared h := by
-  induction g using QuotientGroup.induction_on with | H A => ?_
-  induction h using QuotientGroup.induction_on with | H B => ?_
-  rw [← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul,
-    traceSquared_mk, traceSquared_mk, trace_mul_mul_inv]
-
-/-- The squared projective trace is continuous for the quotient topology. -/
-@[fun_prop]
-theorem continuous_traceSquared : Continuous traceSquared := by
-  refine (QuotientGroup.isQuotientMap_mk (Subgroup.center SL(2, ℝ))).continuous_iff.2 ?_
-  exact (continuous_subtypeVal.matrix_trace.pow 2 :
-    Continuous fun A : SL(2, ℝ) ↦ (A : Matrix (Fin 2) (Fin 2) ℝ).trace ^ 2).congr
-    fun A ↦ (traceSquared_mk A).symm
-
-/-- The projective hyperbolicity condition is equivalent to the absolute trace of a lift
-exceeding `2`. -/
-theorem four_lt_traceSquared_mk_iff (A : SL(2, ℝ)) :
-    4 < traceSquared (A : PSL(2, ℝ)) ↔ 2 < |(A : Matrix (Fin 2) (Fin 2) ℝ).trace| := by
-  rw [traceSquared_mk, show (4 : ℝ) = 2 ^ 2 by norm_num, sq_lt_sq, abs_of_pos zero_lt_two]
-
 /-- The translation length of a hyperbolic projective element in the upper half-plane is the
 inverse hyperbolic cosine of half its squared trace minus one. -/
-theorem translationLength_eq_arcosh_traceSquared {g : PSL(2, ℝ)} (hg : 4 < traceSquared g) :
-    translationLength ℍ g = Real.arcosh (traceSquared g / 2 - 1) := by
+theorem translationLength_eq_arcosh_traceSq {g : PSL(2, ℝ)} (hg : 4 < traceSq g) :
+    translationLength ℍ g = Real.arcosh (traceSq g / 2 - 1) := by
   induction g using QuotientGroup.induction_on with | H A => ?_
   obtain ⟨k, s, -, hs⟩ := TauCeti.UpperHalfPlane.exists_eq_conj_dilation_of_two_lt_abs_trace
-    ((four_lt_traceSquared_mk_iff A).mp hg)
-  rw [hs, translationLength_conj, traceSquared_conj, translationLength_dilation]
-  have hcosh : traceSquared (dilation s : PSL(2, ℝ)) / 2 - 1 = Real.cosh |s| := by
-    rw [traceSquared_mk, trace_dilation, Real.cosh_abs]
-    have hdouble := Real.cosh_two_mul (s / 2)
-    rw [← mul_div_assoc, mul_div_cancel_left₀ _ two_ne_zero, Real.sinh_sq,
-      Real.cosh_eq (s / 2)] at hdouble
-    rw [hdouble]
-    ring
+    ((four_lt_traceSq_mk_iff A).mp hg)
+  rw [hs, translationLength_conj, traceSq_conj, translationLength_dilation]
+  have hcosh : traceSq (dilation s : PSL(2, ℝ)) / 2 - 1 = Real.cosh |s| := by
+    rw [traceSq_mk, trace_dilation, Real.cosh_abs]
+    calc
+      _ = 2 * Real.cosh (s / 2) ^ 2 - 1 := by
+        rw [Real.cosh_eq]
+        ring
+      _ = Real.cosh (2 * (s / 2)) := by
+        rw [Real.cosh_two_mul, Real.sinh_sq]
+        ring
+      _ = _ := by rw [mul_div_cancel₀ s two_ne_zero]
   rw [hcosh, Real.arcosh_cosh (abs_nonneg s)]
 
 /-- The translation length of the class of a hyperbolic matrix is computed from its trace. -/
@@ -103,25 +75,24 @@ theorem translationLength_mk_eq_arcosh_trace_sq {A : SL(2, ℝ)}
     (hA : 2 < |(A : Matrix (Fin 2) (Fin 2) ℝ).trace|) :
     translationLength ℍ (A : PSL(2, ℝ)) =
       Real.arcosh ((A : Matrix (Fin 2) (Fin 2) ℝ).trace ^ 2 / 2 - 1) := by
-  simpa only [traceSquared_mk] using
-    translationLength_eq_arcosh_traceSquared ((four_lt_traceSquared_mk_iff A).mpr hA)
+  simpa only [traceSq_mk] using
+    translationLength_eq_arcosh_traceSq ((four_lt_traceSq_mk_iff A).mpr hA)
 
 /-- Translation length on the upper half-plane is continuous on the hyperbolic locus. -/
 theorem continuousOn_translationLength :
-    ContinuousOn (translationLength ℍ : PSL(2, ℝ) → ℝ) {g | 4 < traceSquared g} := by
-  have hcontinuous : Continuous (fun g ↦ traceSquared g / 2 - 1) :=
-    (continuous_traceSquared.div_const 2).sub continuous_const
+    ContinuousOn (translationLength ℍ : PSL(2, ℝ) → ℝ) {g | 4 < traceSq g} := by
+  have hcontinuous : Continuous (fun g : PSL(2, ℝ) ↦ traceSq g / 2 - 1) :=
+    ((continuous_traceSq (R := ℝ)).div_const 2).sub continuous_const
   refine (Real.continuousOn_arcosh.comp hcontinuous.continuousOn ?_).congr ?_
-  · intro g (hg : 4 < traceSquared g)
-    change 1 ≤ traceSquared g / 2 - 1
-    linarith only [hg]
-  · exact fun _ hg ↦ translationLength_eq_arcosh_traceSquared hg
+  · intro g (hg : 4 < traceSq g)
+    exact Set.mem_Ici.2 (by linarith only [hg])
+  · exact fun _ hg ↦ translationLength_eq_arcosh_traceSq hg
 
 /-- For the pointwise topology on representations, the length of a fixed word is continuous
 where its image is hyperbolic. -/
 theorem continuousOn_translationLength_eval {Γ : Type*} [MulOneClass Γ] (w : Γ) :
     ContinuousOn (fun ρ : Γ →* PSL(2, ℝ) ↦ translationLength ℍ (ρ w))
-      {ρ | 4 < traceSquared (ρ w)} :=
+      {ρ | 4 < traceSq (ρ w)} :=
   continuousOn_translationLength.comp (TauCeti.PointwiseTopology.continuous_eval w).continuousOn
     fun _ h ↦ h
 
