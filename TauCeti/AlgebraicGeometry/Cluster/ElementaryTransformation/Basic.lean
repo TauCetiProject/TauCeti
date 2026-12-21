@@ -710,6 +710,18 @@ noncomputable abbrev chartHRing :
     (Localization.Away (binomial R hi hv m hmv c
       ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩))
 
+/-- The object of the cover at index zero is the spectrum of the `h`-chart ring. -/
+theorem elemTransCover_X_zero : (elemTransCover R hi hv m hmv c e he).X (0 : Fin 3) =
+    Spec (.of (chartHRing R hi hv m hmv c e he)) := (rfl)
+
+/-- The object of the cover at index one is the spectrum of the `x`-chart ring. -/
+theorem elemTransCover_X_one : (elemTransCover R hi hv m hmv c e he).X (1 : Fin 3) =
+    Spec (.of (chartXRing R hi hv m hmv c e he)) := (rfl)
+
+/-- The object of the cover at index two is the negative ray chart. -/
+theorem elemTransCover_X_two : (elemTransCover R hi hv m hmv c e he).X (2 : Fin 3) =
+    affineChart R hi (rayCone i (-v)) := (rfl)
+
 /-- The blowup coordinate `u = x / h_+` on the `h`-chart of `Bl_Z P`. -/
 noncomputable def chartU : chartHRing R hi hv m hmv c e he :=
   ⟨TauCeti.Localization.divBy (rayMonomial R hi e he)
@@ -817,9 +829,37 @@ theorem chartHX_agree_on_base {P : Scheme.{u}}
 
 end Atlas
 
+/-- Torus factorization and coordinate identities on a positive chart's overlap with the
+negative ray chart of the blowup. -/
+structure ChartNegOverlap
+    (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
+    {B : Type u} [CommRing B] [Algebra (affineChartRing R hi (rayCone i v)) B]
+    [Algebra R B]
+    (f : Spec (.of B) ⟶ (centerIdealPos R hi hv m hmv c).blowup) where
+  /-- The map from the overlap to the torus. -/
+  torusMap : pullback f (chartNeg R hi hv m hmv c) ⟶ affineChart R hi ⊥
+  /-- Functions from the positive ray chart can be evaluated through the torus map. -/
+  positive_apply (x : affineChartRing R hi (rayCone i v)) :
+    (pullback.fst f (chartNeg R hi hv m hmv c)).specHomRingHom (algebraMap _ B x) =
+      torusMap.specHomRingHom (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) x)
+  /-- Functions from the negative ray chart can be evaluated through the torus map. -/
+  negative_apply (x : affineChartRing R hi (rayCone i (-v))) :
+    (pullback.snd f (chartNeg R hi hv m hmv c)).specHomRingHom x =
+      torusMap.specHomRingHom (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i (-v)) x)
+  /-- The two projections agree on scalars from the base ring. -/
+  algebraMap_apply (r : R) :
+    (pullback.fst f (chartNeg R hi hv m hmv c)).specHomRingHom (algebraMap R B r) =
+      (pullback.snd f (chartNeg R hi hv m hmv c)).specHomRingHom (algebraMap R _ r)
+  /-- Evaluations of the centre binomial from the two ray charts agree. -/
+  binomial_apply :
+    (pullback.fst f (chartNeg R hi hv m hmv c)).specHomRingHom (algebraMap _ B
+        (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)) =
+      (pullback.snd f (chartNeg R hi hv m hmv c)).specHomRingHom
+        (binomial R hi hv m hmv c ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩)
+
 /-- On the overlap of a positive chart with the negative chart, both evaluations factor
 through the torus and agree on scalars and the binomial defining the centre. -/
-theorem pullback_chart_neg_data
+noncomputable def chartNegOverlap
     (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
     {B : Type u} [CommRing B] [Algebra (affineChartRing R hi (rayCone i v)) B]
     [Algebra R B] [IsScalarTower R (affineChartRing R hi (rayCone i v)) B]
@@ -827,19 +867,7 @@ theorem pullback_chart_neg_data
     (hf : f ≫ (centerIdealPos R hi hv m hmv c).blowupToBase =
       Spec.map (CommRingCat.ofHom (algebraMap (affineChartRing R hi (rayCone i v)) B)) ≫
         (oppositeRays hi hv).affineChartι R ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) :
-    let p₁ := pullback.fst f (chartNeg R hi hv m hmv c)
-    let p₂ := pullback.snd f (chartNeg R hi hv m hmv c)
-    ∃ q : pullback f (chartNeg R hi hv m hmv c) ⟶ affineChart R hi ⊥,
-      (∀ x, p₁.specHomRingHom (algebraMap (affineChartRing R hi (rayCone i v)) B x) =
-        q.specHomRingHom (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) x)) ∧
-      (∀ x, p₂.specHomRingHom x =
-        q.specHomRingHom (faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i (-v)) x)) ∧
-      (∀ r : R, p₁.specHomRingHom (algebraMap R B r) =
-        p₂.specHomRingHom (algebraMap R (affineChartRing R hi (rayCone i (-v))) r)) ∧
-      p₁.specHomRingHom (algebraMap _ B
-          (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)) =
-        p₂.specHomRingHom (binomial R hi hv m hmv c
-          ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩) := by
+    ChartNegOverlap R hi hv m hmv c f := by
   let p₁ := pullback.fst f (chartNeg R hi hv m hmv c)
   let p₂ := pullback.snd f (chartNeg R hi hv m hmv c)
   have hbase : (p₁ ≫ Spec.map (CommRingCat.ofHom (algebraMap _ B))) ≫

@@ -134,6 +134,7 @@ noncomputable def contractionChartHRingHom :
       algebraMap (affineChartRing R hi (rayCone i v)) _
         (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) := by
   have hb := binomial_def R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩
+  -- Only rewrite the arguments: the target `chartHRing` is defined by localizing at the binomial.
   conv_lhs => arg 2; rw [hb]
   conv_rhs => arg 2; rw [hb]
   rw [map_add, map_one, contractionChartHRingHom_single, rayShift_rayCone_of_eq_zero hi he hmv]
@@ -202,6 +203,47 @@ private noncomputable def contractionPiece :
   | 2 => Spec.map (CommRingCat.ofHom (contractionChartNegRingHom R hi hv m hmv c).toRingHom) ≫
       (oppositeRays hi hv).affineChartι R ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩
 
+private theorem contractionPiece_zero : contractionPiece R hi hv m hmv c e he 0 =
+    Spec.map (CommRingCat.ofHom (contractionChartHRingHom R hi hv m hmv c e he).toRingHom) ≫
+      (oppositeRays hi hv).affineChartι R ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩ :=
+  (rfl)
+
+private theorem contractionPiece_one : contractionPiece R hi hv m hmv c e he 1 =
+    Spec.map (CommRingCat.ofHom (contractionChartXRingHom R hi hv m hmv c e he).toRingHom) ≫
+      (oppositeRays hi hv).affineChartι R ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩ :=
+  (rfl)
+
+private theorem contractionPiece_two : contractionPiece R hi hv m hmv c e he 2 =
+    Spec.map (CommRingCat.ofHom (contractionChartNegRingHom R hi hv m hmv c).toRingHom) ≫
+      (oppositeRays hi hv).affineChartι R ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩ :=
+  (rfl)
+
+private theorem comp_chartAlgHom_pos_eq_comp_chartAlgHom_neg
+    {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] {P : Scheme.{u}}
+    (p₀ : P ⟶ Spec (.of A)) (p₁ : P ⟶ Spec (.of B))
+    (φ₀ : affineChartRing R hi (rayCone i v) →ₐ[R] A)
+    (φ₁ : affineChartRing R hi (rayCone i (-v)) →ₐ[R] B)
+    (hR : ∀ r : R, p₀.specHomRingHom (φ₀ (algebraMap R _ r)) =
+      p₁.specHomRingHom (φ₁ (algebraMap R _ r)))
+    (hcommon : ∀ (a₀ : N →+ ℤ) (ha₀ : a₀ v = 0),
+      p₀.specHomRingHom (φ₀ (single ⟨a₀, (mem_dualSemigroup_rayCone_iff hi v _).mpr ha₀.ge⟩ 1)) =
+      p₁.specHomRingHom
+        (φ₁ (single ⟨a₀, (mem_dualSemigroup_rayCone_neg_iff hi v _).mpr ha₀.le⟩ 1)))
+    (hinv : p₀.specHomRingHom (φ₀ (rayMonomial R hi e he)) *
+      p₁.specHomRingHom (φ₁ (rayMonomial R hi (v := -v) (-e) (by simp [he]))) = 1) :
+    p₀ ≫ Spec.map (CommRingCat.ofHom φ₀.toRingHom) ≫
+        (oppositeRays hi hv).affineChartι R ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩ =
+      p₁ ≫ Spec.map (CommRingCat.ofHom φ₁.toRingHom) ≫
+        (oppositeRays hi hv).affineChartι R
+          ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩ := by
+  rw [← Category.assoc, ← Category.assoc]
+  refine comp_affineChartι_pos_eq_comp_affineChartι_neg R hi hv he _ _ ?_ ?_ ?_
+  · intro r
+    simpa only [Scheme.Hom.specHomRingHom_comp_SpecMap_algHom] using hR r
+  · intro a₀ ha₀
+    simpa only [Scheme.Hom.specHomRingHom_comp_SpecMap_algHom] using hcommon a₀ ha₀
+  · simpa only [Scheme.Hom.specHomRingHom_comp_SpecMap_algHom] using hinv
+
 private theorem shifts_eq_of_common (a : N →+ ℤ) (ha : a v = 0) :
     let x : dualSemigroup hi (rayCone i v) :=
       ⟨a, (mem_dualSemigroup_rayCone_iff hi v _).mpr ha.ge⟩
@@ -231,25 +273,18 @@ private theorem contraction_compat_01 :
       (comap_centerIdealPos_pos R hi hv m hmv c e he))).mp <| by
       simpa only [chartH_def, chartX_def, Category.assoc] using hcond
   have hbase := chartHX_agree_on_base R hi hv m hmv c e he p₀ p₁ hcond
-  simp only [contractionPiece]
-  -- The source of each piece is a cover object, definitionally the corresponding Spec.
-  erw [← Category.assoc, ← Category.assoc]
-  refine comp_affineChartι_pos_eq_comp_affineChartι_neg R hi hv he _ _ (fun r ↦ by
-      rw [Scheme.Hom.specHomRingHom_comp_SpecMap_algHom,
-        Scheme.Hom.specHomRingHom_comp_SpecMap_algHom, AlgHom.commutes,
-        AlgHom.commutes, IsScalarTower.algebraMap_apply R (affineChartRing R hi (rayCone i v))
+  rw [contractionPiece_zero, contractionPiece_one]
+  refine comp_chartAlgHom_pos_eq_comp_chartAlgHom_neg R hi hv e he p₀ p₁ _ _ (fun r ↦ by
+      rw [AlgHom.commutes, AlgHom.commutes,
+        IsScalarTower.algebraMap_apply R (affineChartRing R hi (rayCone i v))
           (chartHRing ..), IsScalarTower.algebraMap_apply R (affineChartRing R hi (rayCone i v))
           (chartXRing ..)]
       exact hbase (algebraMap R _ r)) (fun a₀ ha₀ ↦ by
       obtain ⟨hpos, hneg⟩ := shifts_eq_of_common hi e he a₀ ha₀
-      rw [Scheme.Hom.specHomRingHom_comp_SpecMap_algHom,
-        Scheme.Hom.specHomRingHom_comp_SpecMap_algHom,
-        contractionChartHRingHom_single, contractionChartXRingHom_single,
-          one_smul, one_smul, hpos, hneg]
+      rw [contractionChartHRingHom_single, contractionChartXRingHom_single,
+        one_smul, one_smul, hpos, hneg]
       simp only [ha₀, neg_zero, Int.toNat_zero, pow_zero, mul_one]; exact hbase _) (by
-      rw [Scheme.Hom.specHomRingHom_comp_SpecMap_algHom,
-        Scheme.Hom.specHomRingHom_comp_SpecMap_algHom,
-        contractionChartHRingHom_rayMonomial, contractionChartXRingHom_rayMonomial_neg]
+      rw [contractionChartHRingHom_rayMonomial, contractionChartXRingHom_rayMonomial_neg]
       rw [chartU_def, chartS_def]
       exact mul_divBy_eq_one_of_comp_affineBlowupι_eq _ _ _ _ p₀ p₁ hproj)
 
@@ -260,32 +295,26 @@ private theorem contraction_compat_02 :
         contractionPiece R hi hv m hmv c e he 2 := by
   let p₀ := pullback.fst (chartH R hi hv m hmv c e he) (chartNeg R hi hv m hmv c)
   let p₂ := pullback.snd (chartH R hi hv m hmv c e he) (chartNeg R hi hv m hmv c)
-  obtain ⟨q, hq_pos, hq_neg, hscalar, hq_bin⟩ := pullback_chart_neg_data R hi hv m hmv c
-    (chartH_blowupToBase R hi hv m hmv c e he)
+  let overlap := chartNegOverlap R hi hv m hmv c (chartH_blowupToBase R hi hv m hmv c e he)
+  let q := overlap.torusMap
+  have hq_pos := overlap.positive_apply
+  have hq_neg := overlap.negative_apply
+  have hscalar := overlap.algebraMap_apply
+  have hq_bin := overlap.binomial_apply
   have hhu := congrArg (p₀.specHomRingHom) (binomial_mul_chartU R hi hv m hmv c e he)
   rw [map_mul, hq_bin, hq_pos, faceAffineChartRingMap_rayMonomial] at hhu
-  simp only [contractionPiece]
-  -- The source of each piece is a cover object, definitionally the corresponding Spec.
-  erw [← Category.assoc, ← Category.assoc]
-  refine comp_affineChartι_pos_eq_comp_affineChartι_neg R hi hv he _ _
-    (fun r ↦ by
-      rw [Scheme.Hom.specHomRingHom_comp_SpecMap_algHom,
-        Scheme.Hom.specHomRingHom_comp_SpecMap_algHom,
-        AlgHom.commutes, AlgHom.commutes,
-        hscalar r])
+  rw [contractionPiece_zero, contractionPiece_two]
+  refine comp_chartAlgHom_pos_eq_comp_chartAlgHom_neg R hi hv e he p₀ p₂ _ _
+    (fun r ↦ by rw [AlgHom.commutes, AlgHom.commutes, hscalar r])
     (fun a₀ ha₀ ↦ by
       have hpos := rayShift_rayCone_of_eq_zero hi he
         (a := ⟨a₀, (mem_dualSemigroup_rayCone_iff hi v _).mpr (by omega)⟩) ha₀
-      rw [Scheme.Hom.specHomRingHom_comp_SpecMap_algHom,
-        Scheme.Hom.specHomRingHom_comp_SpecMap_algHom,
-        contractionChartHRingHom_single, contractionChartNegRingHom_single, one_smul, one_smul,
+      rw [contractionChartHRingHom_single, contractionChartNegRingHom_single, one_smul, one_smul,
         hpos]
       simp only [ha₀, neg_zero, Int.toNat_zero, pow_zero, mul_one]
       rw [hq_pos, hq_neg, faceAffineChartRingMap_bot_single, faceAffineChartRingMap_bot_single])
     (by
-      rw [Scheme.Hom.specHomRingHom_comp_SpecMap_algHom,
-        Scheme.Hom.specHomRingHom_comp_SpecMap_algHom,
-        contractionChartHRingHom_rayMonomial, contractionChartNegRingHom_rayMonomial_neg
+      rw [contractionChartHRingHom_rayMonomial, contractionChartNegRingHom_rayMonomial_neg
           R hi hv m hmv c e he,
         map_mul, hq_neg, faceAffineChartRingMap_rayMonomial R hi (-e) (by simp [he])]
       calc p₀.specHomRingHom (chartU R hi hv m hmv c e he) *
@@ -303,14 +332,17 @@ private theorem contraction_compat_12 :
       pullback.snd (chartX R hi hv m hmv c e he) (chartNeg R hi hv m hmv c) ≫
         contractionPiece R hi hv m hmv c e he 2 := by
   let p₁ := pullback.fst (chartX R hi hv m hmv c e he) (chartNeg R hi hv m hmv c)
-  obtain ⟨q, hq_pos, hq_neg, hscalar, hq_bin⟩ := pullback_chart_neg_data R hi hv m hmv c
-    (chartX_blowupToBase R hi hv m hmv c e he)
+  let overlap := chartNegOverlap R hi hv m hmv c (chartX_blowupToBase R hi hv m hmv c e he)
+  let q := overlap.torusMap
+  have hq_pos := overlap.positive_apply
+  have hq_neg := overlap.negative_apply
+  have hscalar := overlap.algebraMap_apply
+  have hq_bin := overlap.binomial_apply
   have hxs := congrArg (p₁.specHomRingHom) (rayMonomial_mul_chartS R hi hv m hmv c e he)
   rw [map_mul, hq_bin, hq_pos, faceAffineChartRingMap_rayMonomial] at hxs
   have hS := eq_bot_monomial_neg_mul_of_mul_eq R hi (q.specHomRingHom) e hxs
-  simp only [contractionPiece]
-  -- The source of each piece is a cover object, definitionally the corresponding Spec.
-  erw [← Category.assoc, ← Category.assoc]
+  rw [contractionPiece_one, contractionPiece_two]
+  rw [← Category.assoc, ← Category.assoc]
   refine congrArg (· ≫ (oppositeRays hi hv).affineChartι R
     ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩) (Scheme.Hom.ext_of_specHomRingHom_eq ?_)
   refine AddMonoidAlgebra.ringHom_ext (fun r ↦ by
@@ -416,24 +448,36 @@ theorem isEffectiveCartier_comap_contraction (hm : m ≠ 0) :
       (contraction R hi hv m hmv c e he)).IsEffectiveCartier := by
   refine Scheme.IdealSheafData.isEffectiveCartier_of_forall_exists_isOpenImmersion _ fun x ↦ ?_
   obtain ⟨k, y, hy⟩ := (elemTransCover R hi hv m hmv c e he).exists_eq x
-  refine ⟨_, (elemTransCover R hi hv m hmv c e he).f k, inferInstance, ⟨y, hy⟩, ?_⟩
-  rw [← Scheme.IdealSheafData.comap_comp]
-  -- The cover objects reduce to spectra only after the index has been fixed.
+  -- Each chart-object equation is reflexive, so transporting the point preserves its chart image.
   match k with
   | (0 : Fin 3) =>
-    rw [elemTransCover_f_zero]
-    erw [comap_centerIdealNeg_chartH_contraction]
+    let y' : Spec (.of (chartHRing R hi hv m hmv c e he)) :=
+      elemTransCover_X_zero R hi hv m hmv c e he ▸ y
+    have hy' : chartH R hi hv m hmv c e he y' = x := by
+      rw [elemTransCover_f_zero] at hy
+      exact hy
+    refine ⟨_, chartH R hi hv m hmv c e he, inferInstance, ⟨y', hy'⟩, ?_⟩
+    rw [← Scheme.IdealSheafData.comap_comp, comap_centerIdealNeg_chartH_contraction]
     exact Scheme.IdealSheafData.isEffectiveCartier_top _
   | (1 : Fin 3) =>
-    rw [elemTransCover_f_one]
-    erw [comap_centerIdealNeg_chartX_contraction, Scheme.IdealSheafData.ofIdealSpec, Ideal.map_span,
-      Set.image_singleton]
+    let y' : Spec (.of (chartXRing R hi hv m hmv c e he)) :=
+      elemTransCover_X_one R hi hv m hmv c e he ▸ y
+    have hy' : chartX R hi hv m hmv c e he y' = x := by
+      rw [elemTransCover_f_one] at hy
+      exact hy
+    refine ⟨_, chartX R hi hv m hmv c e he, inferInstance, ⟨y', hy'⟩, ?_⟩
+    rw [← Scheme.IdealSheafData.comap_comp, comap_centerIdealNeg_chartX_contraction,
+      Scheme.IdealSheafData.ofIdealSpec, Ideal.map_span, Set.image_singleton]
     exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealTop_span_ΓSpecIso_inv
       (isSMulRegular_chartS R hi hv m hmv c e he hm)
   | (2 : Fin 3) =>
-    rw [elemTransCover_f_two]
-    erw [comap_centerIdealNeg_chartNeg_contraction, Scheme.IdealSheafData.ofIdealSpec,
-      Ideal.map_span, Set.image_singleton]
+    let y' : affineChart R hi (rayCone i (-v)) := elemTransCover_X_two R hi hv m hmv c e he ▸ y
+    have hy' : chartNeg R hi hv m hmv c y' = x := by
+      rw [elemTransCover_f_two] at hy
+      exact hy
+    refine ⟨_, chartNeg R hi hv m hmv c, inferInstance, ⟨y', hy'⟩, ?_⟩
+    rw [← Scheme.IdealSheafData.comap_comp, comap_centerIdealNeg_chartNeg_contraction,
+      Scheme.IdealSheafData.ofIdealSpec, Ideal.map_span, Set.image_singleton]
     exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealTop_span_ΓSpecIso_inv
       (isSMulRegular_binomial R hi hv m hmv hm c
         ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩)
