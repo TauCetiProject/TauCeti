@@ -182,6 +182,36 @@ theorem coverTwistSign_addSubgroupOf {H K : AddSubgroup Λ} (h : H ≤ K)
     (AddSubgroup.addSubgroupOfEquivOfLe h).surjective.forall]
   exact forall_congr' fun x ↦ by simp [AddSubgroup.inclusion]
 
+/-- **Covers read through an isomorphism.** Let `e : L ≃+ Λ` identify a group `L`, such as
+`ℤ × ℤ` with its standard basis, with `Λ`, and let `s` be signs on the sign characters of `L`,
+read on `Λ` by composing with `e`. The sign that they prescribe to a sign character `φ` of a
+subgroup `H` of `Λ` is the sign that `s` prescribes to `φ ∘ e` on the preimage of `H` in `L`. -/
+theorem coverTwistSign_comp_addMonoidHomCongrLeft {L : Type*} [AddCommGroup L] (e : L ≃+ Λ)
+    (H : AddSubgroup Λ) (s : (L →+ ZMod 2) → SignType) (φ : H →+ ZMod 2) :
+    coverTwistSign H (s ∘ e.symm.addMonoidHomCongrLeft) φ =
+      coverTwistSign (H.comap e.toAddMonoidHom) s
+        (φ.comp (e.toAddMonoidHom.addSubgroupComap H)) := by
+  -- The sign characters of `L` restricting to `φ ∘ e` are the composites with `e` of those of
+  -- `Λ` restricting to `φ`.
+  have hset : e.symm.addMonoidHomCongrLeft '' {χ : Λ →+ ZMod 2 | χ.domRestrict H = φ} =
+      {ψ : L →+ ZMod 2 | ψ.domRestrict (H.comap e.toAddMonoidHom) =
+        φ.comp (e.toAddMonoidHom.addSubgroupComap H)} := by
+    ext ψ
+    obtain ⟨χ, rfl⟩ := e.symm.addMonoidHomCongrLeft.surjective ψ
+    rw [e.symm.addMonoidHomCongrLeft.injective.mem_set_image]
+    simp only [Set.mem_ofPred_eq, AddMonoidHom.ext_iff, AddMonoidHom.domRestrict_apply,
+      AddMonoidHom.comp_apply, AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm]
+    refine ⟨fun h x ↦ (h ⟨e x, x.property⟩).trans (congrArg φ (Subtype.ext
+      (AddMonoidHom.addSubgroupComap_apply_coe _ _ x).symm)), fun h y ↦ ?_⟩
+    have hy := h ⟨e.symm y, by simp⟩
+    rw [show e.toAddMonoidHom.addSubgroupComap H ⟨e.symm y, by simp⟩ = y from
+      Subtype.ext ((AddMonoidHom.addSubgroupComap_apply_coe _ _ _).trans
+        (e.apply_symm_apply (y : Λ)))] at hy
+    simpa using hy
+  rw [coverTwistSign_def, coverTwistSign_def, ← hset,
+    finprod_mem_image e.symm.addMonoidHomCongrLeft.injective.injOn]
+  rfl
+
 /-- A sign character of the cover that is not the restriction of a sign character of `C` has sign
 `+`. -/
 theorem coverTwistSign_eq_one_of_forall_domRestrict_ne {H : AddSubgroup Λ} {φ : H →+ ZMod 2}
