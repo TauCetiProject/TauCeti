@@ -265,8 +265,8 @@ theorem mpullback_prodMap_id_inducedForm (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ
       inducedForm I G σ hf := by
   rw [inducedForm, map_add, map_neg, ← SmoothForm.mextDerivₗ_mpullback,
     mpullback_prodMap_id_inducedLiouvilleForm hf hf' hφ hfφ, SmoothForm.mpullback_mpullback,
-    inducedForm, ← hσφ, SmoothForm.mpullback_mpullback]
-  rfl
+    inducedForm, ← hσφ, SmoothForm.mpullback_mpullback,
+    SmoothForm.mpullback_congr _ (hφ.comp contMDiff_snd) (Prod.map_snd' _ _)]
 
 end Naturality
 

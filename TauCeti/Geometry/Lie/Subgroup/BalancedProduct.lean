@@ -589,17 +589,12 @@ def congrRightDiffeomorphRightTranslation (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
       𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ'))⟯ BalancedProduct K K.RightTranslation Z' :=
   letI := rightTranslationChartedSpace K Z I IZ F
   letI := rightTranslationChartedSpace K Z' I IZ' F
-  { toFun := mapRight φ hφK
-    invFun := mapRight φ.symm fun k z' ↦
-      EquivLike.injective φ (by rw [hφK, φ.apply_symm_apply, φ.apply_symm_apply])
-    left_inv y := by
-      induction y using Quotient.inductionOn with
-      | h x => rw [← Prod.mk.eta (p := x), mapRight_mk, mapRight_mk, φ.symm_apply_apply]
-    right_inv y := by
-      induction y using Quotient.inductionOn with
-      | h x => rw [← Prod.mk.eta (p := x), mapRight_mk, mapRight_mk, φ.apply_symm_apply]
-    contMDiff_toFun := contMDiff_mapRight_rightTranslation hφK φ.contMDiff
-    contMDiff_invFun := contMDiff_mapRight_rightTranslation _ φ.symm.contMDiff }
+  { toEquiv := (congrRight (E := K.RightTranslation) φ.toHomeomorph hφK).toEquiv
+    contMDiff_toFun := (contMDiff_mapRight_rightTranslation hφK φ.contMDiff).congr fun y ↦
+      congrFun (coe_congrRight φ.toHomeomorph hφK) y
+    contMDiff_invFun := (contMDiff_mapRight_rightTranslation _ φ.symm.contMDiff).congr fun y ↦
+      (congrFun (congrArg DFunLike.coe (congrRight_symm φ.toHomeomorph hφK)) y).trans
+        (congrFun (coe_congrRight _ _) y) }
 
 /-- The diffeomorphism induced by an equivariant diffeomorphism of fibres is the induced map
 `TauCeti.BalancedProduct.mapRight`. -/
@@ -609,7 +604,7 @@ theorem coe_congrRightDiffeomorphRightTranslation (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z'
     letI := rightTranslationChartedSpace K Z' I IZ' F
     ⇑(congrRightDiffeomorphRightTranslation I F φ hφK) =
       mapRight (E := K.RightTranslation) φ hφK :=
-  (rfl)
+  coe_congrRight _ _
 
 /-- The induced diffeomorphism sends `[g, z]` to `[g, φ z]`. -/
 @[simp]
@@ -618,16 +613,41 @@ theorem congrRightDiffeomorphRightTranslation_mk (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
     letI := rightTranslationChartedSpace K Z I IZ F
     letI := rightTranslationChartedSpace K Z' I IZ' F
     congrRightDiffeomorphRightTranslation I F φ hφK (mk K e z) = mk K e (φ z) :=
-  mapRight_mk φ hφK e z
+  congrRight_mk _ _ e z
 
-/-- The inverse of the induced diffeomorphism sends `[g, z']` to `[g, φ⁻¹ z']`. -/
+/-- The induced diffeomorphism, as a homeomorphism, is
+`TauCeti.BalancedProduct.congrRight`. -/
 @[simp]
+theorem toHomeomorph_congrRightDiffeomorphRightTranslation (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    (congrRightDiffeomorphRightTranslation I F φ hφK).toHomeomorph =
+      congrRight (E := K.RightTranslation) φ.toHomeomorph hφK :=
+  (rfl)
+
+/-- The inverse of the diffeomorphism induced by `φ` is the diffeomorphism induced by `φ⁻¹`. -/
+@[simp]
+theorem congrRightDiffeomorphRightTranslation_symm (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    (congrRightDiffeomorphRightTranslation I F φ hφK).symm =
+      congrRightDiffeomorphRightTranslation I F φ.symm fun k z' ↦
+        EquivLike.injective φ (by rw [hφK, φ.apply_symm_apply, φ.apply_symm_apply]) :=
+  letI := rightTranslationChartedSpace K Z I IZ F
+  letI := rightTranslationChartedSpace K Z' I IZ' F
+  Diffeomorph.ext fun y ↦ congrFun (congrArg DFunLike.coe (congrRight_symm φ.toHomeomorph hφK)) y
+
+/-- The inverse of the induced diffeomorphism sends `[g, z']` to `[g, φ⁻¹ z']`. (Not a simp
+lemma: `congrRightDiffeomorphRightTranslation_symm` and `congrRightDiffeomorphRightTranslation_mk`
+already simplify its left side.) -/
 theorem congrRightDiffeomorphRightTranslation_symm_mk (φ : Z ≃ₘ⟮IZ, IZ'⟯ Z')
     (hφK : ∀ (k : K) (z : Z), φ (k • z) = k • φ z) (e : K.RightTranslation) (z' : Z') :
     letI := rightTranslationChartedSpace K Z I IZ F
     letI := rightTranslationChartedSpace K Z' I IZ' F
     (congrRightDiffeomorphRightTranslation I F φ hφK).symm (mk K e z') = mk K e (φ.symm z') :=
-  mapRight_mk φ.symm _ e z'
+  congrRight_symm_mk _ _ e z'
 
 end MapRight
 
