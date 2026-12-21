@@ -39,6 +39,8 @@ the Klingen invariants have dimension `2g`. For `GSp₄(ℚ_p)` the dimension is
   representation coinduced from `σ` have dimension `2g · dim W`.
 * `TauCeti.GSp.finrank_invariants_smoothVectors_coind_borel_klingenLevel`: the same for the smooth
   induction of `σ`.
+* `TauCeti.GSp.isOpen_map_klingenLevel_toZMod`: the Klingen parahoric subgroup is open in
+  `GSp(l ⊕ l, ℚ_p)`.
 * `TauCeti.GSp.finrank_invariants_smoothVectors_coind_borelDiag_klingenLevel_toZMod`: for an
   unramified character of the diagonal torus over `ℚ_p`, the dimension is `2g`.
 
@@ -66,7 +68,7 @@ variable {𝒪 K W : Type*} [CommRing 𝒪] [Field K] [Algebra 𝒪 K] [AddCommG
 /-- If `σ` is trivial on the elements of `B(K)` that come from `GSp(l ⊕ l, 𝒪)`, then it is trivial
 on the elements of `B(K)` whose conjugate by the image of a similitude over `𝒪` comes from a
 subgroup `Γ` of `GSp(l ⊕ l, 𝒪)`. -/
-private theorem apply_eq_one_of_conj_mem_map
+theorem apply_eq_one_of_conj_mem_map
     (hσ : ∀ b : borel l K, (b : GSp l K) ∈ (map l (algebraMap 𝒪 K)).range → σ b = 1)
     {Γ : Subgroup (GSp l 𝒪)} (γ : GSp l 𝒪) {b : borel l K}
     (hb : (map l (algebraMap 𝒪 K) γ)⁻¹ * b * map l (algebraMap 𝒪 K) γ ∈
@@ -122,14 +124,25 @@ end ValuationRing
 
 section Padic
 
-variable [Nontrivial A] {p : ℕ} [Fact p.Prime]
+variable {p : ℕ} [Fact p.Prime]
+
+/-- The Klingen parahoric subgroup is open in `GSp(l ⊕ l, ℚ_p)`. -/
+theorem isOpen_map_klingenLevel_toZMod (i : l) :
+    IsOpen ((klingenLevel l (PadicInt.toZMod (p := p)) i).map
+      (map l (algebraMap ℤ_[p] ℚ_[p])) : Set (GSp l ℚ_[p])) := by
+  have hcoe : IsOpenEmbedding (algebraMap ℤ_[p] ℚ_[p]) := PadicInt.isOpenEmbedding_coe
+  have hker : IsOpen (RingHom.ker (PadicInt.toZMod (p := p)) : Set ℤ_[p]) := by
+    rw [PadicInt.ker_toZMod]
+    exact IsLocalRing.isOpen_maximalIdeal ℤ_[p]
+  rw [Subgroup.coe_map]
+  exact (isOpenEmbedding_map hcoe).isOpenMap _ (isOpen_klingenLevel hker i)
 
 /-- **Klingen invariants of an unramified principal series.** Let `χ` be a character of
 `l ⊕ l → ℚ_pˣ` with values in the units of a nontrivial commutative ring, trivial on
 `l ⊕ l → ℤ_pˣ`, seen as a character of the Borel subgroup of `GSp(l ⊕ l, ℚ_p)` through the
 diagonal. The vectors of its smooth induction that are invariant under the Klingen parahoric
 subgroup have dimension `2g`, where `g` is the number of elements of `l`. -/
-theorem finrank_invariants_smoothVectors_coind_borelDiag_klingenLevel_toZMod
+theorem finrank_invariants_smoothVectors_coind_borelDiag_klingenLevel_toZMod [Nontrivial A]
     {χ : (l ⊕ l → ℚ_[p]ˣ) →* Aˣ}
     (hχ : ∀ u : l ⊕ l → ℤ_[p]ˣ, χ (fun j ↦ Units.map (algebraMap ℤ_[p] ℚ_[p]) (u j)) = 1)
     (i : l) :
@@ -138,17 +151,10 @@ theorem finrank_invariants_smoothVectors_coind_borelDiag_klingenLevel_toZMod
       ((σ.coind (borel l ℚ_[p]).subtype).smoothVectors.toRepresentation.comp
         ((klingenLevel l (PadicInt.toZMod (p := p)) i).map
           (map l (algebraMap ℤ_[p] ℚ_[p]))).subtype)) = 2 * Fintype.card l := by
-  have hcoe : IsOpenEmbedding (algebraMap ℤ_[p] ℚ_[p]) := PadicInt.isOpenEmbedding_coe
-  have hker : IsOpen (RingHom.ker (PadicInt.toZMod (p := p)) : Set ℤ_[p]) := by
-    rw [PadicInt.ker_toZMod]
-    exact IsLocalRing.isOpen_maximalIdeal ℤ_[p]
-  have hopen : IsOpen ((klingenLevel l (PadicInt.toZMod (p := p)) i).map
-      (map l (algebraMap ℤ_[p] ℚ_[p])) : Set (GSp l ℚ_[p])) := by
-    rw [Subgroup.coe_map]
-    exact (isOpenEmbedding_map hcoe).isOpenMap _ (isOpen_klingenLevel hker i)
-  rw [finrank_invariants_smoothVectors_coind_borel_klingenLevel hopen _ fun b hb ↦
-    (ofLinearCharacter_apply_eq_one_iff (χ.comp (borelDiag l ℚ_[p]))).2
-      (map_borelDiag_eq_one_of_mem_range hcoe.injective hχ hb), finrank_self, mul_one]
+  rw [finrank_invariants_smoothVectors_coind_borel_klingenLevel (isOpen_map_klingenLevel_toZMod i) _
+    fun b hb ↦ (ofLinearCharacter_apply_eq_one_iff (χ.comp (borelDiag l ℚ_[p]))).2
+      (map_borelDiag_eq_one_of_mem_range (IsFractionRing.injective ℤ_[p] ℚ_[p]) hχ hb),
+    finrank_self, mul_one]
 
 end Padic
 
