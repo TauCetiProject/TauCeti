@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
-public import TauCeti.Algebra.Category.ModuleCat.Perfect
+public import TauCeti.Algebra.Category.ModuleCat.LeftPerfect
 import TauCeti.Algebra.Homology.Ext.Presentation
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Preadditive.ModCat.LeftPerfect.ProjectiveCover
@@ -33,7 +33,7 @@ variable {R : Type u} [Ring R] [IsLeftPerfectRing R]
 
 /-- A module over a left perfect ring has projective dimension strictly less than
 `n` if and only if all its degree-`n` extensions into labelled simples vanish. -/
-theorem LabelledCovers.hasProjectiveDimensionLT_iff_ext_simple {I : Type w}
+theorem LabelledCovers.hasProjectiveDimensionLT_iff_forall_ext_simple_eq_zero {I : Type w}
     (D : LabelledCovers.{u, v} R I) [Small.{v} R] [HasExt.{t} (ModuleCat.{v} R)]
     (M : ModuleCat.{v} R) (n : ℕ) :
     HasProjectiveDimensionLT M n ↔ ∀ i, ∀ x : Ext.{t} M (D.L i) n, x = 0 := by

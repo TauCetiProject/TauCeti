@@ -85,8 +85,9 @@ theorem IsQuasihereditary.globalDimension_lt_top (h : IsQuasihereditary D) :
 
 end Semiprimary
 
-/-- For a left Artinian ring the finite-length hypotheses on the standards
-are automatic. This includes Artin algebras with nonsplit simple modules. -/
+/-- A quasihereditary left Artinian ring with simples labelled by a finite poset `I`
+has global dimension at most `2 * Fintype.card I - 2`, with subtraction in `ℕ`.
+The standard modules automatically have finite length. -/
 theorem globalDimension_le_of_isQuasihereditary [Small.{v} R] [IsArtinianRing R]
     [Fintype I] (D : LabelledCovers.{u, v} R I) (h : IsQuasihereditary D) :
     globalDimension.{v} R ≤ ((2 * Fintype.card I - 2 : ℕ) : WithBot ℕ∞) := by

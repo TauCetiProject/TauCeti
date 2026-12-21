@@ -65,7 +65,7 @@ theorem le_globalDimension_iff_exists_ext_ne_zero [HasExt.{t} (ModuleCat.{v} R)]
       ∃ i j, ∃ x : Ext.{t} (D.L i) (D.L j) n, x ≠ 0 := by
   rw [← not_iff_not, not_le]
   push Not
-  simp_rw [← D.hasProjectiveDimensionLT_iff_ext_simple, ← projectiveDimension_lt_iff]
+  simp_rw [← D.hasProjectiveDimensionLT_iff_forall_ext_simple_eq_zero, ← projectiveDimension_lt_iff]
   rw [D.globalDimension_eq_iSup_simple]
   cases n with
   | zero => simp only [Nat.cast_zero, WithBot.lt_zero_iff_eq_bot, iSup_eq_bot]
