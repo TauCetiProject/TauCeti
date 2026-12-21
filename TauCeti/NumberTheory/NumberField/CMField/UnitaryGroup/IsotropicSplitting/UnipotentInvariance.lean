@@ -31,6 +31,10 @@ Applied to `D` and `D.swap` along one hyperbolic plane, this gives the hypothese
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.apply_adelicUnipotent_mul_eq_of_forall_indicatorOne_smul`: if `f` is
+  left invariant under the rational unipotent elements of `D`, and left translation by the adelic
+  unipotent elements supported on `S` does not change `f` at one point `g`, then no adelic unipotent
+  element of `D` changes `f` at `g`.
 * `TauCeti.IsotropicSplitting.apply_adelicUnipotent_mul_eq`: left translation by every adelic
   unipotent element of `D` fixes `f`.
 * `TauCeti.IsotropicSplitting.exists_forall_apply_cut_rationalEmbedding_levi_mul_eq_of_supportedOn`:
@@ -44,6 +48,11 @@ Adapted from the steps `h_agree` and `h_rad` of the proof of
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). There the invariance is assumed under the radicals of
 all splittings; here it is proved for one splitting `D` at a time.
+The statement at one point is the density argument of
+`New.Space.Splitting.borderedCentreCoeff_radicalElement_mul` in
+`src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean` of
+leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends from
+grh-lean (https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -62,18 +71,26 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
   {V₀ : FramedHermitianSpace E s₀} {j : Eˣ} (hj : star (j : E) = -j)
 
-/-- **Left invariance under an adelic unipotent radical.** Let `S` be a nonempty set of finite
-places stable under conjugation, and `f` a continuous function on `G(V)`, left invariant under
-`Γ_V` and right invariant under the finite points supported on `S`. Then left translation by every
-adelic unipotent element `n(c, b)` of a rational splitting `D` fixes `f`. -/
-theorem apply_adelicUnipotent_mul_eq (D : IsotropicSplitting V.gram V₀.gram p)
-    {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S) (hSne : S.Nonempty)
+/-- **Invariance at a point under an adelic unipotent radical.** Let `S` be a nonempty set of
+finite places with indicator `e_S`, and `f` a continuous function on `G(V)`, left invariant under
+the rational unipotent elements of a rational splitting `D`. If left translation by the adelic
+unipotent elements `n((0, e_S c), (0, e_S b))` does not change the value of `f` at `g`, then neither
+does left translation by any adelic unipotent element of `D`. -/
+theorem apply_adelicUnipotent_mul_eq_of_forall_indicatorOne_smul
+    (D : IsotropicSplitting V.gram V₀.gram p) {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hSne : S.Nonempty)
     {X : Type*} [TopologicalSpace X] [T2Space X] {f : adelicUnitaryGroup E s → X}
-    (hf : Continuous f) (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g)
-    (hfS : ∀ h ∈ finiteAdelicUnitaryGroup.supportedOn E n S, ∀ g,
-      f (g * adelicUnitaryGroup.ofFinite E s h) = f g)
+    (hf : Continuous f)
+    (hrat : ∀ (ξ : Matrix n₀ p E) (β : Matrix p p E) (g),
+      f (D.adelicUnipotent hj ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ *
+          ξ.map (algebraMap E _), (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * ξ.map (algebraMap E _))
+        (β.map (algebraMap E _), β.map (algebraMap E _)) * g) = f g)
+    {g : adelicUnitaryGroup E s}
+    (hS : ∀ (c : Matrix n₀ p 𝔸ᶠ[E]) (b : Matrix p p 𝔸ᶠ[E]),
+      f (D.adelicUnipotent hj (0, FiniteAdeleRing.indicatorOne (K := E) S • c)
+        (0, FiniteAdeleRing.indicatorOne (K := E) S • b) * g) = f g)
     (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
-    (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (g : adelicUnitaryGroup E s) :
+    (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
     f (D.adelicUnipotent hj c b * g) = f g := by
   refine congrFun (Continuous.ext_on
     ((AdeleRing.dense_prod_inv_mul_map_algebraMap_add_supported hSne V₀.frame).prod
@@ -98,14 +115,27 @@ theorem apply_adelicUnipotent_mul_eq (D : IsotropicSplitting V.gram V₀.gram p)
     · simp only [Matrix.mul_zero, smul_zero, add_zero, a']
       congr 1
       abel
-  -- The correction is its own cut along `S`, so it is a finite point supported on `S`.
-  have hcut : adelicUnitaryGroup.cut E s S hS (D.adelicUnipotent hj (0, u) (0, a')) =
-      D.adelicUnipotent hj (0, u) (0, a') := by
-    have ha' : FiniteAdeleRing.indicatorOne (K := E) S • a' = a' := by
-      rw [smul_sub, ha, smul_comm (FiniteAdeleRing.indicatorOne (K := E) S), ← Matrix.mul_smul, hu]
-    simp only [cut_adelicUnipotent, hu, ha']
-  rw [hsplit, mul_assoc, hΓ _ (D.adelicUnipotent_mem_rationalPoints hj ξ β), ← hcut,
-    adelicUnitaryGroup.cut_apply]
+  have ha' : FiniteAdeleRing.indicatorOne (K := E) S • a' = a' := by
+    rw [smul_sub, ha, smul_comm (FiniteAdeleRing.indicatorOne (K := E) S), ← Matrix.mul_smul, hu]
+  rw [hsplit, mul_assoc, hrat, ← hu, ← ha', hS]
+
+/-- **Left invariance under an adelic unipotent radical.** Let `S` be a nonempty set of finite
+places stable under conjugation, and `f` a continuous function on `G(V)`, left invariant under
+`Γ_V` and right invariant under the finite points supported on `S`. Then left translation by every
+adelic unipotent element `n(c, b)` of a rational splitting `D` fixes `f`. -/
+theorem apply_adelicUnipotent_mul_eq (D : IsotropicSplitting V.gram V₀.gram p)
+    {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S) (hSne : S.Nonempty)
+    {X : Type*} [TopologicalSpace X] [T2Space X] {f : adelicUnitaryGroup E s → X}
+    (hf : Continuous f) (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g)
+    (hfS : ∀ h ∈ finiteAdelicUnitaryGroup.supportedOn E n S, ∀ g,
+      f (g * adelicUnitaryGroup.ofFinite E s h) = f g)
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (g : adelicUnitaryGroup E s) :
+    f (D.adelicUnipotent hj c b * g) = f g := by
+  refine D.apply_adelicUnipotent_mul_eq_of_forall_indicatorOne_smul hj hSne hf
+    (fun ξ β ↦ hΓ _ (D.adelicUnipotent_mem_rationalPoints hj ξ β)) (fun c b ↦ ?_) c b
+  -- The element is the cut of `n((0, c), (0, b))` along `S`, a finite point supported on `S`.
+  rw [← D.cut_adelicUnipotent hj hS (0, c) (0, b), adelicUnitaryGroup.cut_apply]
   exact adelicUnitaryGroup.apply_ofFinite_mul_eq hfS
     (finiteAdelicUnitaryGroup.cut_mem_supportedOn hS _) g
 
