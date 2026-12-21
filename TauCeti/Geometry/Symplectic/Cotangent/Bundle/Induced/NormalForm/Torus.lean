@@ -58,7 +58,8 @@ types near `p` are read off (Guillemin–Sternberg, Marle).
   (`exists_diffeomorph_localModelMap_eq_mpullback_localModelForm_eq`), so the diffeomorphism
   `[g, a, v] ↦ [g, a, L v]` of models
   (`TauCeti.BalancedProduct.congrRightDiffeomorphRightTranslation`) is symplectic for the induced
-  forms (`mpullback_congrRightDiffeomorph_balancedProductInducedForm`). Following the
+  forms
+  (`mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm`). Following the
   symplectomorphism `Φ` by it gives a `G`-equivariant symplectomorphism from a neighbourhood of the
   orbit of `p` onto an open subset of `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on `ℂⁿ` through the
   characters `χⱼ`, in which `μ(x) = ν + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)` and the stabilizer of `x` is

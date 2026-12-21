@@ -70,8 +70,9 @@ the action near the orbit of `p`, with moment map `[g, η, v] ↦ Ad*_g (ν + η
 **Naturality in the fibre.** A `K`-equivariant diffeomorphism `e : N ≃ N'` with `e^* σ' = σ` and
 `f' ∘ e = f` induces the diffeomorphism `[g, n] ↦ [g, e n]` of `G ×_K N` onto `G ×_K N'`, which
 pulls the induced form of `N'` back to that of `N`
-(`TauCeti.CotangentBundle.mpullback_congrRightDiffeomorph_balancedProductInducedForm`) and carries
-one moment map to the other (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mapRight`).
+(`CotangentBundle.mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm`) and
+carries one moment map to the other
+(`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mapRight`).
 So a symplectic chart onto `G ×_K N` can be read in any such coordinates on the fibre
 (`TauCeti.CotangentBundle.exists_partialDiffeomorph_mapRight_eq_eval₂_balancedProductInducedForm`),
 for instance in linear symplectic coordinates on the symplectic slice of the local model.
@@ -105,7 +106,7 @@ for instance in linear symplectic coordinates on the symplectic slice of the loc
   `TauCeti.CotangentBundle.range_balancedProductInducedMomentMap_of_isMulCommutative`: for a
   commutative group `G` the momentum map is `[g, n] ↦ f n`, it is `G`-invariant, and its image is
   that of `f`.
-* `TauCeti.CotangentBundle.mpullback_congrRightDiffeomorph_balancedProductInducedForm`,
+* `CotangentBundle.mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm`,
   `TauCeti.CotangentBundle.balancedProductInducedMomentMap_mapRight`: naturality of the induced
   form and of the momentum map in the fibre.
 
@@ -482,7 +483,8 @@ diffeomorphism carrying the data `(σ, f)` of `N` to the data `(σ', f')` of `N'
 `f' ∘ e = f`. Then the diffeomorphism `[g, n] ↦ [g, e n]` of `G ×_K N` onto `G ×_K N'`
 (`TauCeti.BalancedProduct.congrRightDiffeomorphRightTranslation`) pulls the induced form of `N'`
 back to that of `N`. -/
-theorem mpullback_congrRightDiffeomorph_balancedProductInducedForm (e : N ≃ₘ⟮IN, IN'⟯ N')
+theorem mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm
+    (e : N ≃ₘ⟮IN, IN'⟯ N')
     (he : ∀ (k : K) (n : N), e (k • n) = k • e n) (hfe : ∀ n, f' (e n) = f n)
     (hσe : SmoothForm.mpullback e e.contMDiff σ' = σ) :
     letI := BalancedProduct.rightTranslationChartedSpace K N I IN F
@@ -572,8 +574,9 @@ theorem exists_partialDiffeomorph_mapRight_eq_eval₂_balancedProductInducedForm
     exact Set.inter_eq_left.2 fun _ _ ↦ by simp
   -- `Ψ` pulls the induced form of `N'` back to that of `N`, so `Ψ ∘ Φ` is symplectic on its source.
   have hΨ := (SmoothTwoForm.isSymplecticMap_iff_mpullback_eq Ψ.contMDiff).2
-    (mpullback_congrRightDiffeomorph_balancedProductInducedForm (hf := hf) (hfK := hfK)
-      (hσK := hσK) (hμ := hμ) (hf' := hf') (hfK' := hfK') (hσK' := hσK') (hμ' := hμ') e he hfe hσe)
+    (mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm (hf := hf)
+      (hfK := hfK) (hσK := hσK) (hμ := hμ) (hf' := hf') (hfK' := hfK') (hσK' := hσK') (hμ' := hμ')
+      e he hfe hσe)
   have hΦΨ := Φ.isSymplecticMapOn_trans Ψ.toPartialDiffeomorph
     (SmoothTwoForm.isSymplecticMapOn_iff.2 hΦ)
     (by rw [Diffeomorph.coe_toPartialDiffeomorph]; exact hΨ.isSymplecticMapOn _) (by simp)
