@@ -207,6 +207,14 @@ lemma fractionalIdealDivisor_asIdeal (v : HeightOneSpectrum R) :
     rw [FractionalIdeal.count_self, coeff_ofPoint_self]
   · rw [FractionalIdeal.count_maximal_coprime K w h, coeff_ofPoint_of_ne (Ne.symm h)]
 
+/-- The divisor of the invertible fractional ideal `v.unitOfPrime K` of a prime `v` is the point
+divisor `[v]`. -/
+@[simp]
+lemma fractionalIdealDivisor_unitOfPrime (v : HeightOneSpectrum R) :
+    fractionalIdealDivisor R K (Additive.ofMul (v.unitOfPrime K)) = ofPoint v := by
+  rw [← fractionalIdealDivisor_asIdeal (K := K) v]
+  exact congrArg _ (congrArg _ (Units.ext (coe_unitOfPrime v K)))
+
 end WeilDivisor
 
 end AlgebraicGeometry
