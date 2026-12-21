@@ -455,11 +455,11 @@ theorem map_inverseTranspose_lineParahoric (hϖ : Irreducible ϖ) (hπ : algebra
   have hmap (γ : GL ι R) :
       GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.inverseTranspose γ) =
         GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map (algebraMap R K) γ) :=
-    RingHom.map_inverseTranspose (algebraMap R K) γ
+    Matrix.GeneralLinearGroup.map_inverseTranspose (algebraMap R K) γ
   have hred (γ : GL ι R) :
       GeneralLinearGroup.map (residue R) (GeneralLinearGroup.inverseTranspose γ) =
         GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map (residue R) γ) :=
-    RingHom.map_inverseTranspose (residue R) γ
+    Matrix.GeneralLinearGroup.map_inverseTranspose (residue R) γ
   -- over the residue field, inverse transpose exchanges the line and the hyperplane stabilisers
   have hPQ := map_inverseTranspose_lineStabilizer (K := ResidueField R) i
   constructor

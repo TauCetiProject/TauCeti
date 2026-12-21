@@ -140,13 +140,6 @@ theorem localizeAtInftyReversed_def (q : ℂˣ) {n : ℕ} (A : GL (Fin n) (RatFu
     (localizeAtInftyReversed q A).size = n :=
   congrArg MatrixDifferenceSystem.size (localizeAtInftyReversed_def q A)
 
-private theorem val_map_inv_mul_eq_mul_val_inv_of_gauge_eq {R : Type*} [CommRing R]
-    {n : Type*} [Fintype n] [DecidableEq n] {σ : R →+* R} {B C G : GL n R}
-    (h : GeneralLinearGroup.map σ G * B * G⁻¹ = C) :
-    G⁻¹.val.map σ * C.val = B.val * G⁻¹.val := by
-  simpa only [Units.val_mul, GeneralLinearGroup.val_map_apply] using
-    congrArg Units.val (GeneralLinearGroup.map_inv_mul_eq_mul_inv (mul_inv_eq_iff_eq_mul.mp h))
-
 private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) (RatFunc ℂ)}
     {GInfty : GL (Fin n) (meromorphicGerms ℂ 0)} {DInfty : GL (Fin n) ℂ}
     (hGInfty : GeneralLinearGroup.map (meromorphicGerms.rescale q).toRingEquiv.toRingHom GInfty *
@@ -163,9 +156,8 @@ private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) 
       M.val * GInfty⁻¹.val := by
     have h := (MatrixDifferenceSystem.map_symm_mul_reverseMatrix_eq_mul_iff σ
       (GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) DInfty)
-      (MatrixDifferenceSystem.reverseMatrix σ.symm M) GInfty⁻¹.val).mpr (by
-        simp only [GeneralLinearGroup.val_map_apply]
-        exact val_map_inv_mul_eq_mul_val_inv_of_gauge_eq hGInfty)
+      (MatrixDifferenceSystem.reverseMatrix σ.symm M) GInfty⁻¹.val).mpr
+      (GeneralLinearGroup.val_map_inv_mul_eq_mul_val_inv_of_gauge_eq hGInfty)
     have hσ : (↑(σ.symm : _ →+* _) : _ → _) = ⇑(meromorphicGerms.rescale q).symm := rfl
     rw [hσ, MatrixDifferenceSystem.reverseMatrix_symm_reverseMatrix] at h
     simpa only [σ, MatrixDifferenceSystem.reverseMatrix_map_algebraMap, ← map_inv,
@@ -210,7 +202,7 @@ private theorem extendEndpointZero {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : �
     simp only [Matrix.map_map, ← AlgHom.coe_toRingHom, ← RingHom.coe_comp, AlgHom.comp_algebraMap]
     simpa only [GeneralLinearGroup.val_map_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
       AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
-      val_map_inv_mul_eq_mul_val_inv_of_gauge_eq hG₀
+      GeneralLinearGroup.val_map_inv_mul_eq_mul_val_inv_of_gauge_eq hG₀
   obtain ⟨H, ⟨hg, hH⟩, _⟩ := existsUnique_horizontalOnPlane_of_ratFunc hq
     _ _ (Matrix.isUnits_det_units A) _ hH₀
   exact exists_generalLinearGroup_of_horizontal germAtZero restrictRatFuncPlane

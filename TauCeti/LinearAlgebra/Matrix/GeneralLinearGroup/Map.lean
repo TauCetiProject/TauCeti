@@ -46,6 +46,8 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.map_mul_mul_eq_mul_mul` and
   `Matrix.GeneralLinearGroup.map_inv_mul_eq_mul_inv`:
   invertible horizontal matrices satisfying `σ(G) A = B G` compose and invert.
+* `Matrix.GeneralLinearGroup.val_map_inv_mul_eq_mul_val_inv_of_gauge_eq` gives the
+  inverse horizontal equation in matrices from a gauge identity in the group.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
 * `Matrix.inv_mulVec_mulVec_comp`: for any invertible matrix `U : (Matrix ι ι K)ˣ` satisfying
@@ -351,6 +353,14 @@ theorem map_inv_mul_eq_mul_inv {σ : R →+* R} {A B G : GL n R}
     (hG : map σ G * A = B * G) :
     map σ G⁻¹ * B = A * G⁻¹ := by
   rw [map_inv, inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, hG]
+
+/-- A gauge equality in the general linear group gives the inverse horizontal equation
+for the underlying matrices. -/
+theorem val_map_inv_mul_eq_mul_val_inv_of_gauge_eq {σ : R →+* R} {B C G : GL n R}
+    (h : map σ G * B * G⁻¹ = C) :
+    G⁻¹.val.map σ * C.val = B.val * G⁻¹.val := by
+  simpa only [Units.val_mul, val_map_apply] using
+    congrArg Units.val (map_inv_mul_eq_mul_inv (mul_inv_eq_iff_eq_mul.mp h))
 
 /-- Coercion to `S` of the determinant of `Matrix.GeneralLinearGroup.map f x` is `f (x.det : R)`. -/
 theorem val_det_map {S : Type*} [CommRing S] (f : R →+* S) (x : GL n R) :

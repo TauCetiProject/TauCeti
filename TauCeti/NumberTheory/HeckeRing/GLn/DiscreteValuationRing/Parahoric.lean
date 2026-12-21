@@ -70,7 +70,7 @@ theorem minusculeDiag_mul_map_mul_minusculeDiag_inv_mem_integralGL_iff (hϖ : Ir
         parahoricSubgroup (twoBlockLabel j) (maximalIdeal R) := by
   have hmap : GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.inverseTranspose g) =
       GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map (algebraMap R K) g) :=
-    RingHom.map_inverseTranspose (algebraMap R K) g
+    Matrix.GeneralLinearGroup.map_inverseTranspose (algebraMap R K) g
   have h : minusculeDiag π n j * GeneralLinearGroup.map (algebraMap R K) g *
       (minusculeDiag π n j)⁻¹ = GeneralLinearGroup.inverseTranspose
         ((minusculeDiag π n j)⁻¹ *
