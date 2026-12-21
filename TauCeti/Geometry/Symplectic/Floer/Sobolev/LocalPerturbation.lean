@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.DecayingPerturbation
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # Changing the Hamiltonian perturbation over a compact set
@@ -86,26 +87,6 @@ private theorem forall_exists_norm_floerConformalJetCoeff_sub_le_of_eqOn (ω : S
     rw [h ⟨hzU, hzK⟩, sub_self, norm_zero]
     exact hε.le⟩
 
-/-- A coefficient field that is continuous on `U` and agrees off a compact set `K ⊆ U` with an
-essentially bounded one, for any data along any maps, is essentially bounded on `U`: it is bounded
-on `K` by continuity. -/
-private theorem memLp_floerConformalJetCoeff_of_eqOn_coeff (ω : SymplecticForm V)
-    (hU : MeasurableSet U) {J J' : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ}
-    {u u' : ℝ × ℝ → V} (hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U))
-    (hc : ContinuousOn (ω.floerConformalJetCoeff ρ J' Ks' Kt' u') U) {K : Set (ℝ × ℝ)}
-    (hK : IsCompact K) (hKU : K ⊆ U)
-    (h : EqOn (ω.floerConformalJetCoeff ρ J Ks Kt u) (ω.floerConformalJetCoeff ρ J' Ks' Kt' u')
-      (U \ K)) :
-    MemLp (ω.floerConformalJetCoeff ρ J' Ks' Kt' u') ∞ (volume.restrict U) := by
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (hc.mono hKU)
-  refine memLp_top_of_bound (hc.aestronglyMeasurable hU)
-    (max B (lpNorm (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U))) ?_
-  filter_upwards [ae_le_lpNorm_exponent_top hM, ae_restrict_mem hU] with z hz hzU
-  by_cases hzK : z ∈ K
-  · exact (hB z hzK).trans (le_max_left _ _)
-  · rw [← h ⟨hzU, hzK⟩]
-    exact hz.trans (le_max_right _ _)
-
 /-- **Changing the Hamiltonian perturbation over a compact set is a compact perturbation.** Let
 `ρ` be a conformal weight on `U`, and let `(K_s, K_t)` and `(K_s', K_t')` be Hamiltonian
 perturbations that agree off a compact set `K ⊆ U`, with essentially bounded coefficient fields on
@@ -134,7 +115,7 @@ theorem memLp_floerConformalJetCoeff_of_eqOn (ω : SymplecticForm V) (hU : Measu
     (hc : ContinuousOn (ω.floerConformalJetCoeff ρ J Ks' Kt' u) U) {K : Set (ℝ × ℝ)}
     (hK : IsCompact K) (hKU : K ⊆ U) (hKs : EqOn Ks Ks' (U \ K)) (hKt : EqOn Kt Kt' (U \ K)) :
     MemLp (ω.floerConformalJetCoeff ρ J Ks' Kt' u) ∞ (volume.restrict U) :=
-  ω.memLp_floerConformalJetCoeff_of_eqOn_coeff hU hM hc hK hKU
+  hc.memLp_top_restrict_of_eqOn_diff hU hK hKU hM
     (fun _ hz ↦ floerConformalJetCoeff_congr_data ω ρ u rfl (hKs hz) (hKt hz))
 
 /-- **The Fredholm property does not see the Hamiltonian perturbation over a compact set.** For
@@ -215,8 +196,7 @@ theorem memLp_floerConformalJetCoeff_and_isFredholm_and_index_eq_of_eqOn_map
   have hcoeff : EqOn (ω.floerConformalJetCoeff ρ J Ks Kt u) (ω.floerConformalJetCoeff ρ J Ks Kt u')
       (U \ K) := fun _ hz ↦ ω.floerConformalJetCoeff_congr_of_eventuallyEq ρ J Ks Kt
     (Filter.eventuallyEq_of_mem ((hρ.isOpen.sdiff hK.isClosed).mem_nhds hz) hu)
-  have hM' := ω.memLp_floerConformalJetCoeff_of_eqOn_coeff hρ.isOpen.measurableSet hM hc hK hKU
-    hcoeff
+  have hM' := hc.memLp_top_restrict_of_eqOn_diff hρ.isOpen.measurableSet hK hKU hM hcoeff
   have hlim := ω.forall_exists_norm_floerConformalJetCoeff_sub_le_of_eqOn hK hKU hcoeff
   have hJ' (z : ℝ × ℝ) (hz : z ∈ U) : J z (u' z) = J z (u z) := (hJ z hz).symm
   exact ⟨hM', (ω.isFredholm_floerConformalSobolevOperator_iff_of_tendsto_zero hρ hM' hM hJ'

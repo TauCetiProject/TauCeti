@@ -20,8 +20,9 @@ moving input ends, with centers `c_τ = TauCeti.Floer.associativityCenter` and s
 `TauCeti.Floer.associativityScale` of plumbing factor `e^{-2πL} / 4`. The index of the linearized
 Floer operator along a member of the family depends only on the end data
 (`index_floerConformalSobolevOperator_associativityPerturbation_eq_of_movingEnds_data`, in the
-namespace `TauCeti.SymplecticForm`, like the results below). This file computes it for the
-quadratic model ends.
+namespace `TauCeti.SymplecticForm`, like the results below). This file computes it, first for the
+quadratic model ends and then for general nondegenerate end orbits in terms of their
+Conley–Zehnder indices.
 
 Let `F` be a finite-dimensional complex inner product space with the symplectic form
 `ω = Im ⟪·, ·⟫` (`TauCeti.imInnerSymplecticForm`), and put on the input end `i` the Hamiltonian
