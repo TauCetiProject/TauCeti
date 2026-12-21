@@ -22,7 +22,8 @@ ambient deformation space by a closed immersion.
 
 ## Source
 
-Adapted from GromovWitten, `AlgebraicGeometry/Cones/DeformationSpecialization.lean`.
+Adapted from `GromovWitten/AlgebraicGeometry/Cones/DeformationSpecialization.lean` in
+Paul-Lez/GromovWitten at commit `f27f369076556f42df6f09bb02cdd802fc0bfa2f` (Apache-2.0).
 -/
 
 public section
@@ -60,9 +61,10 @@ theorem map_id (h : I ≤ I.comap (RingHom.id R)) :
 
 /-- Comparison maps compose according to the underlying coefficient homomorphisms. -/
 theorem map_comp {U : Type*} [CommRing U] {K : Ideal U}
-    (g : S →+* U) (f : R →+* S) (hJK : J ≤ K.comap g) (hIJ : I ≤ J.comap f)
-    (hIK : I ≤ K.comap (g.comp f)) :
-    (map g hJK).comp (map f hIJ) = map (g.comp f) hIK := by
+    (g : S →+* U) (f : R →+* S) (hJK : J ≤ K.comap g) (hIJ : I ≤ J.comap f) :
+    (map g hJK).comp (map f hIJ) = map (g.comp f) (by
+      intro x hx
+      exact hJK (hIJ hx)) := by
   ext x : 1
   apply Subtype.ext
   simp only [RingHom.comp_apply, coe_map, AddMonoidAlgebra.mapRingHom_comp]
@@ -84,7 +86,7 @@ theorem toAssociatedGraded_map (f : R →+* S) (h : I ≤ J.comap f)
   ext n
   rw [toAssociatedGraded_apply, AssociatedGraded.map_apply, toAssociatedGraded_apply,
     gradedPieceMap_mk]
-  congr 2
+  simp only [coe_map, AddMonoidAlgebra.coeff_mapRingHom]
 
 /-- The comparison preserves the deformation parameter. -/
 @[simp]
