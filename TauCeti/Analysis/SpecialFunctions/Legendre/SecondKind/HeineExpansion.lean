@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Complex.Approximation.BernsteinEllipse
 import TauCeti.Analysis.SpecialFunctions.Legendre.SchlafliLaplace
 import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Nat
 
@@ -29,8 +30,9 @@ holds, with absolute convergence. Here `Qₙ(t)` is `Complex.legendreQ n t` (Hei
 
 Christoffel's second formula (`Complex.sub_mul_sum_legP_mul_legendreQ`) writes the partial sum
 up to `N` as `1 / (t − z)` plus `(N + 1) (Pₙ₊₁(z) Qₙ(t) − Pₙ(z) Qₙ₊₁(t)) / (z − t)` at `n = N`.
-Choose `w` with `w² = z² − 1` and `m = |z + w| ≥ 1`; then `|z − 1| + |z + 1| = m + m⁻¹`, and
-`|Pₙ(z)| ≤ mⁿ` (`Complex.norm_legP_le_norm_add_pow`). With `ρ = t + √(t² − 1)`, so that
+Choose a Joukowski preimage `w` of `z` with `m = |w| ≥ 1`. Bernstein's polynomial bound
+(`Polynomial.norm_eval_joukowski_le_of_one_le_norm`) gives `|Pₙ(z)| ≤ mⁿ`.
+With `ρ = t + √(t² − 1)`, so that
 `ρ + ρ⁻¹ = 2t`, Heine's integral gives `|Qₙ(t)| ≤ ρ⁻ⁿ Q₀(t)`
 (`Complex.norm_legendreQ_le_rpow_mul_norm_legendreQ_zero`). The hypothesis gives `m < ρ`, so the
 terms are `O(n (m/ρ)ⁿ)` and the remainder tends to `0`.
@@ -61,43 +63,6 @@ open scoped Topology
 
 namespace Complex
 
-/-- Every `z` has a square root `w` of `z² − 1` with `1 ≤ ‖z + w‖`: of the two roots `±w`, the
-products `(z + w)(z − w) = 1` force one of `‖z ± w‖` to be at least `1`. -/
-private lemma exists_sq_eq_sq_sub_one_one_le_norm_add (z : ℂ) :
-    ∃ w : ℂ, w ^ 2 = z ^ 2 - 1 ∧ 1 ≤ ‖z + w‖ := by
-  set s := (z ^ 2 - 1) ^ ((2 : ℕ)⁻¹ : ℂ)
-  have hs : s ^ 2 = z ^ 2 - 1 := cpow_nat_inv_pow _ two_ne_zero
-  have h : ‖z + s‖ * ‖z + -s‖ = 1 := by
-    rw [← norm_mul, show (z + s) * (z + -s) = 1 by linear_combination -hs, norm_one]
-  rcases le_total 1 ‖z + s‖ with h₁ | h₁
-  · exact ⟨s, hs, h₁⟩
-  · refine ⟨-s, by rw [neg_sq, hs], ?_⟩
-    nlinarith [norm_nonneg (z + s), norm_nonneg (z + -s)]
-
-/-- The ellipse coordinate: if `w² = z² − 1`, then `‖z − 1‖ + ‖z + 1‖ = ‖z + w‖ + ‖z + w‖⁻¹`. -/
-private lemma norm_sub_one_add_norm_add_one_eq {z w : ℂ} (hw : w ^ 2 = z ^ 2 - 1) :
-    ‖z - 1‖ + ‖z + 1‖ = ‖z + w‖ + ‖z + w‖⁻¹ := by
-  set p := z + w
-  have hp : p * (z - w) = 1 := by linear_combination -hw
-  have hp₀ : p ≠ 0 := left_ne_zero_of_mul_eq_one hp
-  have hz : z = (p + p⁻¹) / 2 := by
-    rw [← eq_inv_of_mul_eq_one_right hp]
-    ring
-  have h₁ : z - 1 = (p - 1) ^ 2 / (2 * p) := by
-    rw [hz]
-    field_simp
-    ring
-  have h₂ : z + 1 = (p + 1) ^ 2 / (2 * p) := by
-    rw [hz]
-    field_simp
-    ring
-  have hpar : ‖p - 1‖ ^ 2 + ‖p + 1‖ ^ 2 = 2 * ‖p‖ ^ 2 + 2 := by
-    simp only [Complex.sq_norm, normSq_apply, sub_re, sub_im, add_re, add_im, one_re, one_im]
-    ring
-  rw [h₁, h₂, norm_div, norm_div, norm_pow, norm_pow, norm_mul, norm_ofNat]
-  field_simp
-  linear_combination hpar
-
 /-- The geometric bound behind Heine's expansion: for `1 < t` and `‖z − 1‖ + ‖z + 1‖ < 2t`
 there are `0 ≤ r < 1` and `A` with `‖Pₙ₊ᵢ(z)‖ ‖Qₙ₊ⱼ(t)‖ ≤ A rⁿ` whenever `i + j ≤ 1`. -/
 private lemma exists_norm_legP_mul_norm_legendreQ_le {t : ℝ} (ht : 1 < t) {z : ℂ}
@@ -105,26 +70,36 @@ private lemma exists_norm_legP_mul_norm_legendreQ_le {t : ℝ} (ht : 1 < t) {z :
     ∃ r A : ℝ, 0 ≤ r ∧ r < 1 ∧ ∀ n : ℕ, ∀ i j : ℕ, i + j ≤ 1 →
       ‖((shiftedLegendre (n + i)).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)‖ *
         ‖legendreQ ((n + j : ℕ) : ℂ) t‖ ≤ A * r ^ n := by
-  obtain ⟨w, hw, hm⟩ := exists_sq_eq_sq_sub_one_one_le_norm_add z
-  set m := ‖z + w‖
+  obtain ⟨w, hm, hw⟩ := exists_one_le_norm_and_joukowski_eq z
+  set m := ‖w‖
   set ρ := t + √(t ^ 2 - 1)
   have hs : √(t ^ 2 - 1) ^ 2 = t ^ 2 - 1 := Real.sq_sqrt (by nlinarith)
   have hρ : 1 < ρ := by have := Real.sqrt_pos.2 (show 0 < t ^ 2 - 1 by nlinarith); linarith
   have hρ' : ρ * (t - √(t ^ 2 - 1)) = 1 := by linear_combination -hs
-  -- `m + m⁻¹ < ρ + ρ⁻¹` with `1 ≤ m` and `1 < ρ` force `m < ρ`
   have hmρ : m < ρ := by
-    rw [norm_sub_one_add_norm_add_one_eq hw] at h
-    have hm' : m * m⁻¹ = 1 := mul_inv_cancel₀ (by positivity)
-    by_contra! hc
-    nlinarith [mul_le_mul_of_nonneg_left hc (inv_nonneg.2 (zero_le_one.trans hm))]
+    apply (TauCeti.joukowski_mem_bernsteinEllipse_iff hρ.le hm).mp
+    rw [hw, TauCeti.mem_bernsteinEllipse_iff, ← eq_inv_of_mul_eq_one_right hρ']
+    linarith
   refine ⟨m / ρ, m * ‖legendreQ 0 t‖, by positivity, (div_lt_one (by linarith)).2 hmρ,
     fun n i j hij => ?_⟩
+  -- Apply Bernstein's bound to the shifted polynomial in the original variable.
+  let p := ((shiftedLegendre (n + i)).map (Int.castRingHom ℂ)).comp ((1 - X) * C (2⁻¹ : ℂ))
+  have hdeg : p.natDegree ≤ n + i := by
+    refine natDegree_comp_le.trans ?_
+    simpa using Nat.mul_le_mul (natDegree_map_le (p := shiftedLegendre (n + i))
+      (f := Int.castRingHom ℂ)) (show ((1 - X) * C (2⁻¹ : ℂ)).natDegree ≤ 1 by compute_degree)
+  have hM : ∀ x ∈ Set.Icc (-1 : ℝ) 1, ‖p.eval (x : ℂ)‖ ≤ 1 := by
+    intro x hx
+    simpa [p, eval_comp, div_eq_mul_inv] using norm_legP_le_one (n + i) hx.1 hx.2
+  have hP := p.norm_eval_joukowski_le_of_one_le_norm hdeg hM hm
+  rw [hw, mul_one] at hP
+  simp only [p, eval_comp, eval_mul, eval_sub, eval_one, eval_X, eval_C, ← div_eq_mul_inv] at hP
   have hQ := norm_legendreQ_le_rpow_mul_norm_legendreQ_zero (ν := (n + j : ℕ))
     (by rw [natCast_re]; positivity) ht
   rw [natCast_re, Real.rpow_neg (by linarith), Real.rpow_natCast, ← inv_pow] at hQ
   have hρi : ρ⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hρ.le
   calc _ ≤ m ^ (n + i) * (ρ⁻¹ ^ (n + j) * ‖legendreQ 0 t‖) :=
-        mul_le_mul (norm_legP_le_norm_add_pow _ hw hm) hQ (norm_nonneg _) (by positivity)
+        mul_le_mul hP hQ (norm_nonneg _) (by positivity)
     _ = m ^ i * ρ⁻¹ ^ j * ‖legendreQ 0 t‖ * (m / ρ) ^ n := by
         rw [div_eq_mul_inv, mul_pow]
         ring

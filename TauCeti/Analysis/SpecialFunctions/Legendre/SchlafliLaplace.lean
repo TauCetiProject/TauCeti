@@ -31,8 +31,6 @@ circle of radius `|z² - 1|^{1/2}` it becomes Laplace's integral, which bounds `
 * `Complex.legP_eq_inv_pi_mul_integral`: **Laplace's integral** (DLMF 14.12.7 at `m = 0`),
   `Pₙ(z) = π⁻¹ ∫₀^π (z + w cos φ)ⁿ dφ` for every `z : ℂ` and either square root `w` of `z² - 1`.
 * `Complex.norm_legP_le_one`: `|Pₙ(x)| ≤ 1` for `-1 ≤ x ≤ 1` (Temme (6.52)).
-* `Complex.norm_legP_le_norm_add_pow`: `|Pₙ(z)| ≤ |z + w|ⁿ` for `w² = z² - 1` with
-  `1 ≤ |z + w|`.
 * `Real.abs_legP_le_one`: the same bound in real arithmetic.
 
 In the theorem names, `legP` stands for `Pₙ(z)`, that is, for the evaluation
@@ -45,8 +43,7 @@ in `TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre` relates to the complex on
 
 Adapted from lean-DLMF, `DLMF/OrthogonalPolynomials/LegendreComplexLaplace.lean`
 (`iteratedDeriv_legendreRodrigues_numerator`, `legendrePolynomialP_eq_circleIntegral`) and
-`DLMF/OrthogonalPolynomials/Legendre.lean` (`norm_legendrePolynomialP_le_one`), and the bound
-off `[-1, 1]` from `DLMF/Legendre/Sums.lean` (`heine_norm_legendrePolynomialP_le`), rewritten for
+`DLMF/OrthogonalPolynomials/Legendre.lean` (`norm_legendrePolynomialP_le_one`), rewritten for
 Mathlib's `Polynomial.shiftedLegendre`. lean-DLMF proves Laplace's integral by the three-term
 recurrence; here it follows from Schläfli's integral, as in Whittaker–Watson §15·23.
 
@@ -177,40 +174,6 @@ theorem norm_legP_le_one (n : ℕ) {x : ℝ} (hx₀ : -1 ≤ x) (hx₁ : x ≤ 1
   calc π⁻¹ * ‖∫ φ in (0 : ℝ)..π, ((x : ℂ) + I * s * Real.cos φ) ^ n‖
       ≤ π⁻¹ * (1 * |π - 0|) := by gcongr
     _ = 1 := by rw [sub_zero, abs_of_pos Real.pi_pos, one_mul, inv_mul_cancel₀ Real.pi_ne_zero]
-
-/-- **A bound off `[-1, 1]`**: if `w² = z² - 1` and `1 ≤ ‖z + w‖`, then
-`‖Pₙ(z)‖ ≤ ‖z + w‖ ^ n`. Since `(z + w)(z - w) = 1`, the integrand of Laplace's integral is a
-convex combination of `z + w` and `z - w = (z + w)⁻¹`. -/
-theorem norm_legP_le_norm_add_pow (n : ℕ) {z w : ℂ} (hw : w ^ 2 = z ^ 2 - 1)
-    (hm : 1 ≤ ‖z + w‖) :
-    ‖((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)‖ ≤ ‖z + w‖ ^ n := by
-  have hq : ‖z - w‖ ≤ ‖z + w‖ := by
-    have h : ‖z + w‖ * ‖z - w‖ = 1 := by
-      rw [← norm_mul, show (z + w) * (z - w) = 1 by linear_combination -hw, norm_one]
-    nlinarith [norm_nonneg (z - w)]
-  have hb : ∀ φ ∈ Set.uIoc 0 π, ‖(z + w * Real.cos φ) ^ n‖ ≤ ‖z + w‖ ^ n := fun φ _ => by
-    have h₁ : 0 ≤ (1 + Real.cos φ) / 2 := by linarith [Real.neg_one_le_cos φ]
-    have h₂ : 0 ≤ (1 - Real.cos φ) / 2 := by linarith [Real.cos_le_one φ]
-    have he : z + w * Real.cos φ = (z + w) * ((1 + Real.cos φ) / 2 : ℝ) +
-        (z - w) * ((1 - Real.cos φ) / 2 : ℝ) := by
-      push_cast
-      ring
-    rw [norm_pow, he]
-    gcongr
-    calc _ ≤ ‖z + w‖ * ((1 + Real.cos φ) / 2) + ‖z - w‖ * ((1 - Real.cos φ) / 2) := by
-          refine (norm_add_le _ _).trans_eq ?_
-          rw [norm_mul, norm_mul, norm_real, norm_real, Real.norm_of_nonneg h₁,
-            Real.norm_of_nonneg h₂]
-      _ ≤ ‖z + w‖ * ((1 + Real.cos φ) / 2) + ‖z + w‖ * ((1 - Real.cos φ) / 2) := by gcongr
-      _ = ‖z + w‖ := by ring
-  have hi := intervalIntegral.norm_integral_le_of_norm_le_const hb
-  rw [legP_eq_inv_pi_mul_integral n hw, norm_mul, norm_inv, norm_real,
-    Real.norm_of_nonneg Real.pi_pos.le]
-  calc π⁻¹ * ‖∫ φ in (0 : ℝ)..π, (z + w * Real.cos φ) ^ n‖
-      ≤ π⁻¹ * (‖z + w‖ ^ n * |π - 0|) := by gcongr
-    _ = ‖z + w‖ ^ n := by
-      rw [sub_zero, abs_of_pos Real.pi_pos, mul_comm, mul_assoc, mul_inv_cancel₀ Real.pi_ne_zero,
-        mul_one]
 
 end Complex
 
