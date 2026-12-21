@@ -48,7 +48,6 @@ abbrev scalarGrading (𝓜 : ℤ → Submodule S M) : ℤ → Submodule (ULift.{
   fun n ↦ (𝓜 n).restrictScalars (ULift.{uLift} S)
 
 /-- Scalar restriction does not change membership in a homogeneous component. -/
-@[simp]
 theorem mem_scalarGrading_iff (𝓜 : ℤ → Submodule S M) (n : ℤ) (x : M) :
     x ∈ scalarGrading.{uR, uA, uLift} 𝓜 n ↔ x ∈ 𝓜 n :=
   Iff.rfl
@@ -87,7 +86,6 @@ noncomputable abbrev liftGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra �
     (ULift.moduleEquiv : ULift.{uLift} M ≃ₗ[ULift.{uLift} S] M).symm).piece
 
 /-- Membership in the lifted grading is membership of the underlying element. -/
-@[simp]
 theorem mem_liftGrading_iff (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜]
     (p : ℤ) (x : ULift.{uLift} M) :
     x ∈ liftGrading.{uR, uA, uLift} 𝓜 p ↔ x.down ∈ 𝓜 p := by
