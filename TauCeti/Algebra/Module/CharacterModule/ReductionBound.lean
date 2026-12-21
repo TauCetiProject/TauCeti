@@ -154,9 +154,8 @@ theorem pow_natCard_torsionBy_le_mul {R M C ι G : Type*} [CommRing R]
         (Equiv.subtypeEquivRight fun x ↦ by simp [X, mem_torsionBy_iff, funext_iff]))
     _ = Nat.card (CharacterModule (X ⧸ f.ker)) * Nat.card f.ker := by
       rw [TauCeti.natCard_characterModule, ← f.ker.card_eq_card_quotient_mul_card_addSubgroup]
-    _ ≤ Nat.card (Rel.map ((r • (⊤ : Submodule R (CharacterModule M))).mkQ.compLeft G)) *
-          Nat.card (torsionBy R C r) :=
-      Nat.mul_le_mul h_chars (h_ker.trans (values.rangeRestrict.natCard_torsionBy_le_of_surjective
+    _ ≤ _ := Nat.mul_le_mul h_chars (h_ker.trans
+      (values.rangeRestrict.natCard_torsionBy_le_of_surjective
         (LinearMap.surjective_rangeRestrict values) r))
 
 end Submodule
