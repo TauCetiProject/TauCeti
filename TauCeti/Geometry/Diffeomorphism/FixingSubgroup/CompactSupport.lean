@@ -40,9 +40,7 @@ shows that it makes `Diffeomorph.fixingSubgroup Kᶜ` a topological group, witho
   (`Diffeomorph.fixingSubgroupWeakWhitneyTopology_eq_induced`).
 * **Fixed subgroup perturbations.** For `1 ≤ n`, a `C^n` self-map close to a diffeomorphism fixing
   `Kᶜ` pointwise which itself fixes `Kᶜ` pointwise comes from a diffeomorphism fixing `Kᶜ`
-  pointwise (`IsCompact.eventually_exists_mem_fixingSubgroup`). A family of `C^n` self-maps
-  converging to the identity which eventually fixes `Kᶜ` pointwise is eventually a family of
-  diffeomorphisms (`Diffeomorph.eventually_mem_range_toContMDiffMap_of_tendsto`).
+  pointwise (`IsCompact.eventually_exists_fixingSubgroup_toContMDiffMap_eq`).
 
 The topology is a definition, and a scoped instance in `TauCeti.FixingSubgroupWeakWhitney`, rather
 than a global instance, because for compact `M` the subgroup also carries the subspace topology of
@@ -66,12 +64,11 @@ supported symplectic isotopies.
 * `ContMDiffMap.continuousOn_toDiffeomorph_symm_of_isCompact`: inversion of the self-maps which
   are diffeomorphisms equal to the identity outside a compact set is continuous.
 * `Diffeomorph.isEmbedding_inclusion_fixingSubgroup`: enlarging the support is an embedding.
-* `IsCompact.eventually_exists_mem_fixingSubgroup`: for `1 ≤ n`, a `C^n` self-map near a
-  diffeomorphism fixing `Kᶜ` pointwise which itself fixes `Kᶜ` pointwise is eventually a
+* `Diffeomorph.tendsto_fixingSubgroup_toContMDiffMap`: the forgetful map from the diffeomorphisms
+  fixing `s` to `C^n` maps is continuous and lands in the maps fixing `s` pointwise.
+* `IsCompact.eventually_exists_fixingSubgroup_toContMDiffMap_eq`: for `1 ≤ n`, a `C^n` self-map
+  near a diffeomorphism fixing `Kᶜ` pointwise which itself fixes `Kᶜ` pointwise is eventually a
   diffeomorphism fixing `Kᶜ` pointwise.
-* `Diffeomorph.eventually_mem_range_toContMDiffMap_of_tendsto`: a family of `C^n` self-maps
-  converging to the identity which eventually fixes `Kᶜ` pointwise is eventually a family of
-  diffeomorphisms.
 
 ## References
 
@@ -97,7 +94,8 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 /-- **Fixed-support diffeomorphism perturbation.** Let `K ⊆ M` be compact and `1 ≤ n`. A `C^n`
 self-map close enough to a diffeomorphism fixing `Kᶜ` pointwise which itself fixes `Kᶜ` pointwise
 is the underlying map of a diffeomorphism fixing `Kᶜ` pointwise. -/
-theorem _root_.IsCompact.eventually_exists_mem_fixingSubgroup {K : Set M} (hK : IsCompact K)
+theorem _root_.IsCompact.eventually_exists_fixingSubgroup_toContMDiffMap_eq {K : Set M}
+    (hK : IsCompact K)
     (hn : 1 ≤ n) (f₀ : fixingSubgroup (I := I) (n := n) Kᶜ) :
     ∀ᶠ g : C^n⟮I, M; I, M⟯ in 𝓝 (f₀ : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap,
       (∀ x ∉ K, g x = x) →
@@ -116,22 +114,6 @@ theorem _root_.IsCompact.eventually_exists_mem_fixingSubgroup {K : Set M} (hK : 
   refine ⟨⟨f, mem_fixingSubgroup_of_forall fun x hx ↦ hfix' x hx⟩, ?_⟩
   exact ContMDiffMap.ext fun x ↦ by
     simpa only [Subtype.coe_mk, Diffeomorph.coe_toContMDiffMap] using congrFun hf x
-
-/-- **Fixed-support perturbations converge to diffeomorphisms.** Let `K ⊆ M` be compact and
-`1 ≤ n`. A family of `C^n` self-maps converging to the identity which eventually fixes `Kᶜ`
-pointwise is eventually a family of diffeomorphisms fixing `Kᶜ` pointwise. -/
-theorem eventually_mem_range_toContMDiffMap_of_tendsto {α : Type*} {l : Filter α}
-    {F : α → C^n⟮I, M; I, M⟯}
-    (hF : Tendsto F l (𝓝 (Diffeomorph.refl I M n).toContMDiffMap))
-    {K : Set M} (hK : IsCompact K) (hn : 1 ≤ n)
-    (hFK : ∀ᶠ a in l, ∀ x ∉ K, F a x = x) :
-    ∀ᶠ a in l, F a ∈ range (toContMDiffMap : (M ≃ₘ^n⟮I, I⟯ M) → C^n⟮I, M; I, M⟯) := by
-  have h := hK.eventually_exists_mem_fixingSubgroup hn
-    (1 : fixingSubgroup (I := I) (n := n) Kᶜ)
-  rw [Subgroup.coe_one, Diffeomorph.one_def] at h
-  filter_upwards [hF.eventually h, hFK] with a ha hfix
-  obtain ⟨f, hf⟩ := ha hfix
-  exact ⟨(f : M ≃ₘ^n⟮I, I⟯ M), hf⟩
 
 end FixingSubgroupPerturbation
 
@@ -161,6 +143,22 @@ theorem isEmbedding_fixingSubgroup_toContMDiffMap (s : Set M) :
     IsEmbedding fun f : fixingSubgroup (I := I) (n := n) s ↦
       (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
   (toContMDiffMap_injective.comp Subtype.val_injective).isEmbedding_induced
+
+/-- The forgetful map from the diffeomorphisms fixing `s` to `C^n` maps is continuous and tends
+to the maps fixing `s` pointwise. -/
+theorem tendsto_fixingSubgroup_toContMDiffMap {s : Set M}
+    (k : fixingSubgroup (I := I) (n := n) s) :
+    Tendsto (fun k' : fixingSubgroup (I := I) (n := n) s ↦
+        (k' : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap)
+      (𝓝 k)
+      (𝓝[{k' : C^n⟮I, M; I, M⟯ | ∀ x ∈ s, k' x = x}]
+        (k : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · exact ((isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := n) s).continuous
+      |>.continuousAt (x := k)).tendsto
+  · refine Eventually.of_forall fun k' x hx ↦ ?_
+    simpa only [Diffeomorph.coe_toContMDiffMap] using
+      (mem_fixingSubgroup_iff.mp k'.property) x hx
 
 /-- A family of diffeomorphisms fixing `s` is continuous exactly when the underlying family of
 `C^n` maps is. -/

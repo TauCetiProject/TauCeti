@@ -62,6 +62,9 @@ diffeomorphism (`IsLocalDiffeomorph.diffeomorphOfBijective`). For compact `M` ta
 
 * `Diffeomorph.eventually_exists_diffeomorph_coe_eq_of_isCompact`: maps near a diffeomorphism in
   the weak Whitney topology which agree with it off a fixed compact set are diffeomorphisms.
+* `Diffeomorph.eventually_mem_range_toContMDiffMap_of_tendsto`: a family of `C^n` self-maps
+  converging to the identity which eventually fixes `Kᶜ` pointwise is eventually a family of
+  diffeomorphisms.
 * `Diffeomorph.eventually_exists_diffeomorph_coe_eq`: for compact `M`, maps near a diffeomorphism
   in the weak Whitney topology are diffeomorphisms.
 * `Diffeomorph.isOpen_range_toContMDiffMap`: the diffeomorphisms form an open subset of the
@@ -408,6 +411,27 @@ theorem eventually_exists_diffeomorph_coe_eq_of_isCompact (f₀ : M ≃ₘ^n⟮I
     f₀.bijective.bijective_of_eqOn_compl (fun x hx ↦ hgS x hx) (hSL.trans interior_subset) hgL
       hgm hgs
   exact ⟨hloc.diffeomorphOfBijective hbij, hloc.coe_diffeomorphOfBijective _⟩
+
+section
+
+variable [T2Space M]
+
+/-- **Fixed-support perturbations converge to diffeomorphisms.** Let `K ⊆ M` be compact and
+`1 ≤ n`. A family of `C^n` self-maps converging to the identity which eventually fixes `Kᶜ`
+pointwise is eventually a family of diffeomorphisms. -/
+theorem eventually_mem_range_toContMDiffMap_of_tendsto {α : Type*} {l : Filter α}
+    {F : α → C^n⟮I, M; I, M⟯}
+    (hF : Tendsto F l (𝓝 (Diffeomorph.refl I M n).toContMDiffMap))
+    {K : Set M} (hK : IsCompact K) (hn : 1 ≤ n)
+    (hFK : ∀ᶠ a in l, ∀ x ∉ K, F a x = x) :
+    ∀ᶠ a in l, F a ∈ range (toContMDiffMap : (M ≃ₘ^n⟮I, I⟯ M) → C^n⟮I, M; I, M⟯) := by
+  have h := hF.eventually (eventually_exists_diffeomorph_coe_eq_of_isCompact
+    (Diffeomorph.refl I M n) hn hK)
+  filter_upwards [h, hFK] with a ha hfix
+  obtain ⟨f, hf⟩ := ha hfix
+  exact ⟨f, ContMDiffMap.ext fun x ↦ by simpa using congrFun hf x⟩
+
+end
 
 variable [CompactSpace M]
 
