@@ -641,7 +641,7 @@ variable {ι : Type*} [Fintype ι] {c a : ι → ℂ} {H : ι → ℝ → V → 
 omit [FiniteDimensional ℝ V] in
 /-- Off the centers, the components of the datum of a sphere with moving input ends are `C²` in the
 target point. -/
-private theorem contDiff_puncturedSpherePerturbation_apply
+theorem _root_.TauCeti.Floer.contDiff_puncturedSpherePerturbation_apply
     (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i)))
     (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
     {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i) (v : ℂ) :
