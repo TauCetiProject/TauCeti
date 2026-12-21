@@ -35,8 +35,9 @@ presheaves of `R`-modules `differentialFormsD R X p : Ωᵖ_{X/R} ⟶ Ωᵖ⁺¹
 For any morphism `j : U ⟶ X` over `Spec R`, the adjoint of the pullback of forms
 `differentialFormsPullbackHom` gives the pullback-of-forms morphism
 `differentialFormsToPushforward : Ωᵖ_{X/R} ⟶ j_* Ωᵖ_{U/R}`, which matches algebraic pullback on
-affine charts (`differentialFormsToPushforward_app_sectionsEquiv`) and commutes with the de Rham
-differential (`differentialFormsDApp_toPushforward`). For an open immersion it gives restriction.
+affine charts (`differentialFormsToPushforward_app_differentialFormsSectionsEquiv`) and commutes
+with the de Rham differential (`differentialFormsDApp_differentialFormsToPushforward_app`). For an
+open immersion it gives restriction.
 These component maps
 `differentialFormsToPushforwardPresheaf R j` assemble into a morphism of cochain complexes
 `deRhamComplexToPushforward R j` from the de Rham complex of `X` to the pushforward of the de Rham
@@ -116,7 +117,7 @@ variable {U X : Scheme.{u}} [X.Over (Spec (.of R))] [U.Over (Spec (.of R))]
 
 /-- On affine opens `V ≤ j⁻¹ W`, `differentialFormsToPushforward` agrees under
 `differentialFormsSectionsEquiv` with algebraic pullback along `j.appLE`. -/
-theorem differentialFormsToPushforward_app_sectionsEquiv
+theorem differentialFormsToPushforward_app_differentialFormsSectionsEquiv
     (W : X.affineOpens) (V : U.affineOpens) (hVW : V.val ≤ j ⁻¹ᵁ W.val) (p : ℕ)
     (ω : letI : Algebra R Γ(X, W) := X.algebraOfOver R W.val
       TauCeti.DeRham.Forms R Γ(X, W) p) :
@@ -174,7 +175,7 @@ theorem map_differentialFormsSectionsEquiv (X : Scheme.{u}) [X.Over (Spec (.of R
         (differentialFormsSectionsEquiv R X U p ω) =
       differentialFormsSectionsEquiv R X V p
         (TauCeti.DeRham.pullback (IsScalarTower.toAlgHom R Γ(X, U) Γ(X, V)) p ω) := by
-  have h := differentialFormsToPushforward_app_sectionsEquiv R (𝟙 X) U V hVU p ω
+  have h := differentialFormsToPushforward_app_differentialFormsSectionsEquiv R (𝟙 X) U V hVU p ω
   rw [differentialFormsToPushforward_id, Scheme.Modules.pushforwardId_inv_app_app] at h
   -- The identity pushforward evaluates at the original open by definitional equality.
   erw [ConcreteCategory.id_apply] at h
@@ -270,7 +271,7 @@ lemma map_differentialFormsDApp (p : ℕ) {V W : X.Opens} (hVW : V ≤ W)
 /-- On an affine open `U`, `differentialFormsD` agrees with `TauCeti.DeRham.d` under
 `differentialFormsSectionsEquiv`. -/
 @[simp]
-theorem differentialFormsDApp_sectionsEquiv (U : X.affineOpens) (p : ℕ)
+theorem differentialFormsDApp_differentialFormsSectionsEquiv (U : X.affineOpens) (p : ℕ)
     (ω : letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
       TauCeti.DeRham.Forms R Γ(X, U) p) :
     letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
@@ -302,10 +303,11 @@ theorem differentialFormsD_unique (p : ℕ)
   intro U
   ext ω
   obtain ⟨α, rfl⟩ := (differentialFormsSectionsEquiv R X U p).surjective ω
-  exact (hφ U α).trans (differentialFormsDApp_sectionsEquiv R X U p α).symm
+  exact (hφ U α).trans (differentialFormsDApp_differentialFormsSectionsEquiv R X U p α).symm
 
 /-- The inverse degree-zero identification sends a function to its elementary zero-form. -/
-lemma differentialFormsZeroIso_inv_app_eq_sectionsEquiv (U : X.affineOpens) (g : Γ(X, U)) :
+lemma differentialFormsZeroIso_inv_app_eq_differentialFormsSectionsEquiv
+    (U : X.affineOpens) (g : Γ(X, U)) :
     letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
     (differentialFormsZeroIso R (X ↘ Spec (.of R))).inv.app U.val g =
       differentialFormsSectionsEquiv R X U 0 (TauCeti.DeRham.elementary R g ![]) := by
@@ -324,7 +326,7 @@ lemma differentialFormsZeroIso_inv_app_eq_sectionsEquiv (U : X.affineOpens) (g :
     (Scheme.Modules.Hom.app_smul e.hom g t).symm)
 
 /-- The degree-one identification agrees with the affine equivalence for differentials. -/
-lemma differentialFormsOneIso_hom_app_sectionsEquiv (U : X.affineOpens)
+lemma differentialFormsOneIso_hom_app_differentialFormsSectionsEquiv (U : X.affineOpens)
     (ω : letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
       KaehlerDifferential R Γ(X, U)) :
     letI : Algebra R Γ(X, U) := X.algebraOfOver R U.val
@@ -352,9 +354,9 @@ lemma differentialFormsOneIso_hom_app_sectionsEquiv (U : X.affineOpens)
   -- Name the restricted function `g` and regard `U` as the underlying open of the affine open `V`.
   change (differentialFormsOneIso R X).hom.app U
     (differentialFormsDApp R X 0 V.val (e.inv.app U g)) = _
-  have hg := differentialFormsZeroIso_inv_app_eq_sectionsEquiv R X V g
-  rw [hg, differentialFormsDApp_sectionsEquiv, TauCeti.DeRham.d_elementary_cons]
-  exact (differentialFormsOneIso_hom_app_sectionsEquiv R X V
+  have hg := differentialFormsZeroIso_inv_app_eq_differentialFormsSectionsEquiv R X V g
+  rw [hg, differentialFormsDApp_differentialFormsSectionsEquiv, TauCeti.DeRham.d_elementary_cons]
+  exact (differentialFormsOneIso_hom_app_differentialFormsSectionsEquiv R X V
     (KaehlerDifferential.D R Γ(X, V) g)).trans (relativeDifferentialsSectionsEquiv_D R X V g)
 
 /-- The algebraic de Rham differential squares to zero as a morphism of presheaves. -/
@@ -370,8 +372,8 @@ theorem differentialFormsD_comp_differentialFormsD (p : ℕ) :
   -- Evaluate the composite and the zero morphism on the affine section.
   change differentialFormsDApp R X (p + 1) W.val
     (differentialFormsDApp R X p W.val (differentialFormsSectionsEquiv R X W p α)) = 0
-  rw [differentialFormsDApp_sectionsEquiv, differentialFormsDApp_sectionsEquiv,
-    TauCeti.DeRham.d_d, map_zero]
+  rw [differentialFormsDApp_differentialFormsSectionsEquiv,
+    differentialFormsDApp_differentialFormsSectionsEquiv, TauCeti.DeRham.d_d, map_zero]
 
 /-- The algebraic de Rham differential squares to zero on sections over every open. -/
 @[simp]
@@ -412,8 +414,8 @@ section PushforwardComplex
 variable {U X : Scheme.{u}} [X.Over (Spec (.of R))] [U.Over (Spec (.of R))]
   (j : U ⟶ X) [j.IsOver (Spec (.of R))]
 
-private lemma differentialFormsDApp_toPushforward_affine (p : ℕ) (W : X.affineOpens)
-    (ω : Γ(differentialForms R (X ↘ Spec (.of R)) p, W)) :
+private lemma differentialFormsDApp_differentialFormsToPushforward_app_affine
+    (p : ℕ) (W : X.affineOpens) (ω : Γ(differentialForms R (X ↘ Spec (.of R)) p, W)) :
     differentialFormsDApp R U p (j ⁻¹ᵁ W) ((differentialFormsToPushforward R j p).app W ω) =
       (differentialFormsToPushforward R j (p + 1)).app W (differentialFormsDApp R X p W ω) := by
   apply Scheme.Modules.sections_ext_of_isAffineOpen
@@ -426,11 +428,11 @@ private lemma differentialFormsDApp_toPushforward_affine (p : ℕ) (W : X.affine
   refine (map_differentialFormsDApp R U p hVW
     ((differentialFormsToPushforward R j p).app W.val ω)).trans ?_
   rw [← hα,
-    differentialFormsToPushforward_app_sectionsEquiv R j W V hVW p,
-    differentialFormsDApp_sectionsEquiv R X W,
-    differentialFormsToPushforward_app_sectionsEquiv R j W V hVW (p + 1),
+    differentialFormsToPushforward_app_differentialFormsSectionsEquiv R j W V hVW p,
+    differentialFormsDApp_differentialFormsSectionsEquiv R X W,
+    differentialFormsToPushforward_app_differentialFormsSectionsEquiv R j W V hVW (p + 1),
     TauCeti.DeRham.pullback_d]
-  exact differentialFormsDApp_sectionsEquiv R U V p _
+  exact differentialFormsDApp_differentialFormsSectionsEquiv R U V p _
 
 /-- The pullback of forms over the base ring, viewed on inverse images of opens. -/
 def differentialFormsToPushforwardPresheaf (p : ℕ) :
@@ -485,11 +487,11 @@ theorem differentialFormsToPushforwardPresheaf_comp_differentialFormsD (p : ℕ)
   rw [differentialFormsToPushforwardPresheaf_app_apply R j p (op W.val) x,
     differentialFormsToPushforwardPresheaf_app_apply R j (p + 1) (op W.val)
       (differentialFormsDApp R X p W.val x)]
-  exact differentialFormsDApp_toPushforward_affine R j p W x
+  exact differentialFormsDApp_differentialFormsToPushforward_app_affine R j p W x
 
 /-- The pullback-of-forms morphism `Ωᵖ_{X/R} ⟶ j_* Ωᵖ_{U/R}` commutes with the algebraic de Rham
 differential. -/
-theorem differentialFormsDApp_toPushforward (p : ℕ) (W : X.Opens)
+theorem differentialFormsDApp_differentialFormsToPushforward_app (p : ℕ) (W : X.Opens)
     (ω : Γ(differentialForms R (X ↘ Spec (.of R)) p, W)) :
     differentialFormsDApp R U p (j ⁻¹ᵁ W) ((differentialFormsToPushforward R j p).app W ω) =
       (differentialFormsToPushforward R j (p + 1)).app W (differentialFormsDApp R X p W ω) := by
