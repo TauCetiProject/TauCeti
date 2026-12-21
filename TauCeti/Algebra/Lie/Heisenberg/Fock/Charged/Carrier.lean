@@ -25,8 +25,8 @@ For complex rank-one Fock modules with the lattice data of the cited constructio
 carrier models the direct sum of the charge sectors underlying the lattice vertex algebra;
 charge shifts and charged modes are inputs to its vertex operators.
 
-Coefficient shifts are defined over a semiring with an additive commutative charge group.
-Their tensor lifts are defined over a commutative ring.
+Generic coefficient shifts are module-valued over a semiring and any additive group.
+The charged tensor lift specializes to a commutative ring and commutative charge group.
 -/
 
 public section
@@ -52,10 +52,10 @@ def carrierShift (lam : L) : ChargeCarrier R H L ≃ₗ[R] ChargeCarrier R H L :
 /-- A carrier shift acts only on the charge factor of a pure tensor. -/
 @[simp]
 theorem carrierShift_tmul (lam : L) (p : HeisenbergFockSpace R H) (c : L →₀ R) :
-    carrierShift lam (p ⊗ₜ[R] c) = p ⊗ₜ[R] Finsupp.translateDomain lam c := by
+    carrierShift lam (p ⊗ₜ[R] c) = p ⊗ₜ[R] Finsupp.translateDomain (R := R) lam c := by
   unfold carrierShift
   exact LinearEquiv.lTensor_tmul (HeisenbergFockSpace R H)
-    (Finsupp.translateDomain lam) p c
+    (Finsupp.translateDomain (R := R) lam) p c
 
 /-- The shift by `lam` sends the vacuum at charge `mu` to the vacuum at `mu + lam`. -/
 theorem carrierShift_vacuum (lam mu : L) :
@@ -94,7 +94,7 @@ theorem carrierShift_symm (lam : L) :
   rw [LinearEquiv.symm_lTensor, Finsupp.translateDomain_symm]
 
 /-- Every integer oscillator mode commutes with charge shifts, including the zero operator. -/
-theorem carrierShift_modeOperator (B : LinearMap.BilinForm R H) (lam : L)
+theorem carrierShift_rTensor_modeOperator (B : LinearMap.BilinForm R H) (lam : L)
     (n : ℤ) (h : H) (x : ChargeCarrier R H L) :
     carrierShift lam ((modeOperator B n h).rTensor (L →₀ R) x) =
       (modeOperator B n h).rTensor (L →₀ R) (carrierShift lam x) :=

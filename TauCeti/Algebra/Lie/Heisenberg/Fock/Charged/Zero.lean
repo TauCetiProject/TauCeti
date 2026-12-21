@@ -45,11 +45,29 @@ variable [AddCommMonoid L]
 
 /-- The zero mode is the weight derivation in charge-coefficient coordinates,
 lifted to the Fock tensor carrier. -/
-@[expose]
 def chargeZeroMode (q : L →+ R) : Module.End R (ChargeCarrier R H L) :=
   Module.End.lTensorAlgHom R (L →₀ R) (HeisenbergFockSpace R H)
     ((AddMonoidAlgebra.coeffLinearEquiv R).conjAlgEquiv R
       (AddMonoidAlgebra.weightDerivation q : Module.End R (AddMonoidAlgebra R L)))
+
+/-- Addition of charge functionals gives addition of zero-mode operators. -/
+theorem chargeZeroMode_add (q q' : L →+ R) :
+    chargeZeroMode (H := H) (q + q') = chargeZeroMode q + chargeZeroMode q' := by
+  simp only [chargeZeroMode, AddMonoidAlgebra.weightDerivation_add,
+    Derivation.coe_add_linearMap, map_add]
+
+/-- Scalar multiplication of charge functionals scales the zero-mode operator. -/
+theorem chargeZeroMode_smul (r : R) (q : L →+ R) :
+    chargeZeroMode (H := H) (r • q) = r • chargeZeroMode q := by
+  simp only [chargeZeroMode, AddMonoidAlgebra.weightDerivation_smul,
+    Derivation.coe_smul_linearMap, map_smul]
+
+/-- Zero modes for any two additive charge functionals commute on all states. -/
+theorem commute_chargeZeroMode (q q' : L →+ R) :
+    Commute (chargeZeroMode (H := H) q) (chargeZeroMode q') := by
+  exact ((AddMonoidAlgebra.commute_weightDerivation q q').map
+    ((AddMonoidAlgebra.coeffLinearEquiv R).conjAlgEquiv R)).map
+      (Module.End.lTensorAlgHom R (L →₀ R) (HeisenbergFockSpace R H))
 
 /-- On a simple tensor the zero mode applies the canonical weight derivation
 to the charge coefficients. -/
@@ -70,6 +88,20 @@ theorem chargeZeroMode_tmul_single (q : L →+ R) (mu : L) (p : HeisenbergFockSp
   rw [AddMonoidAlgebra.ofCoeff_single, AddMonoidAlgebra.weightDerivation_single,
     AddMonoidAlgebra.coeff_single]
   rw [← smul_eq_mul, ← Finsupp.smul_single, TensorProduct.tmul_smul]
+
+/-- The zero charge functional gives the zero operator. -/
+@[simp]
+theorem chargeZeroMode_zero : chargeZeroMode (R := R) (H := H) (0 : L →+ R) = 0 := by
+  simpa only [zero_smul] using chargeZeroMode_smul (H := H) (0 : R) (0 : L →+ R)
+
+/-- Charge zero modes commute with every operator acting on the oscillator factor. -/
+theorem commute_chargeZeroMode_rTensor (q : L →+ R)
+    (A : Module.End R (HeisenbergFockSpace R H)) :
+    Commute (chargeZeroMode q) (A.rTensor (L →₀ R)) := by
+  apply TensorProduct.ext'
+  intro p c
+  simp only [Module.End.mul_eq_comp, LinearMap.comp_apply, chargeZeroMode_tmul,
+    LinearMap.rTensor_tmul]
 
 /-- The vacuum at charge `mu` has zero-mode eigenvalue `q mu`. -/
 theorem chargeZeroMode_vacuum (q : L →+ R) (mu : L) :

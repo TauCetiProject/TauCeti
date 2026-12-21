@@ -45,6 +45,6 @@ theorem chargedMode_carrierShift_commutator (B : LinearMap.BilinForm R H)
     simpa only [chargedMode_zero, chargeWeightAt_apply, ite_true] using
       chargeZeroMode_carrierShift_commutator (chargeWeightAt q h) lam x
   · rw [chargedMode_of_ne_zero B q hn, ite_eq_right hn]
-    exact sub_eq_zero.mpr (carrierShift_modeOperator B lam n h x).symm
+    exact sub_eq_zero.mpr (carrierShift_rTensor_modeOperator B lam n h x).symm
 
 end TauCeti.HeisenbergFockSpace

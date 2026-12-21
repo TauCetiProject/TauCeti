@@ -112,16 +112,16 @@ theorem chargeCarrier_ext {x y : ChargeCarrier R H L}
     (h : ∀ mu, chargeComponent mu x = chargeComponent mu y) : x = y :=
   injective_pi_chargeComponent (funext h)
 
-open Classical in
 /-- Every state is the finite sum of its included charge components. -/
-theorem sum_chargeSector_finsuppScalarRight (x : ChargeCarrier R H L) :
+theorem sum_chargeSector_finsuppScalarRight [DecidableEq L] (x : ChargeCarrier R H L) :
     (TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L x).sum
       (fun mu p => chargeSector mu p) = x := by
   classical
   let e := TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L
   have hs := congrArg e.symm ((e x).sum_single)
-  simpa only [map_finsuppSum, LinearEquiv.symm_apply_apply, chargeSector,
-    LinearMap.comp_apply, Finsupp.lsingle_apply, LinearEquiv.coe_toLinearMap] using hs
+  simpa only [map_finsuppSum, e, LinearEquiv.symm_apply_apply,
+    TensorProduct.finsuppScalarRight_symm_apply_single,
+    ← chargeSector_apply] using hs
 
 /-- Linear maps out of the charged carrier agree if they agree on every sector inclusion. -/
 @[ext]
@@ -181,7 +181,7 @@ theorem carrierShift_chargeSector (lam mu : L) (p : HeisenbergFockSpace R H) :
   simp only [chargeSector_apply, carrierShift_tmul, Finsupp.translateDomain_single]
 
 /-- Extracting the translated component after a shift recovers the original component. -/
-theorem chargeComponent_carrierShift (lam mu : L) (x : ChargeCarrier R H L) :
+theorem chargeComponent_add_carrierShift (lam mu : L) (x : ChargeCarrier R H L) :
     chargeComponent (mu + lam) (carrierShift lam x) = chargeComponent mu x := by
   classical
   have hm : (chargeComponent (R := R) (H := H) (mu + lam)).comp
@@ -197,9 +197,9 @@ theorem chargeComponent_carrierShift (lam mu : L) (x : ChargeCarrier R H L) :
 
 /-- Extracting an arbitrary component after a shift subtracts the shift from its charge. -/
 @[simp]
-theorem chargeComponent_carrierShift_apply (lam mu : L) (x : ChargeCarrier R H L) :
+theorem chargeComponent_carrierShift (lam mu : L) (x : ChargeCarrier R H L) :
     chargeComponent mu (carrierShift lam x) = chargeComponent (mu - lam) x := by
-  simpa only [sub_add_cancel] using chargeComponent_carrierShift lam (mu - lam) x
+  simpa only [sub_add_cancel] using chargeComponent_add_carrierShift lam (mu - lam) x
 
 end Shift
 

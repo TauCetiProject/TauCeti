@@ -38,10 +38,8 @@ namespace TauCeti.HeisenbergFockSpace
 variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H] [AddCommMonoid L]
 
 /-- Evaluation of a charge weight at an oscillator vector. -/
-def chargeWeightAt (q : L →+ (H →ₗ[R] R)) (h : H) : L →+ R where
-  toFun mu := q mu h
-  map_zero' := by simp
-  map_add' mu nu := by simp
+def chargeWeightAt (q : L →+ (H →ₗ[R] R)) (h : H) : L →+ R :=
+  (LinearMap.evalAddMonoidHom h).comp q
 
 /-- Evaluation of the charge weight at `h` gives `q mu h`. -/
 @[simp]
@@ -56,14 +54,12 @@ def chargedZero (q : L →+ (H →ₗ[R] R)) :
     have hw : chargeWeightAt q (h + k) = chargeWeightAt q h + chargeWeightAt q k := by
       ext mu
       simp
-    simp only [hw, chargeZeroMode, AddMonoidAlgebra.weightDerivation_add,
-      Derivation.coe_add_linearMap, map_add]
+    simp only [hw, chargeZeroMode_add]
   map_smul' r h := by
     have hw : chargeWeightAt q (r • h) = r • chargeWeightAt q h := by
       ext mu
       simp
-    simp only [hw, chargeZeroMode, AddMonoidAlgebra.weightDerivation_smul,
-      Derivation.coe_smul_linearMap, map_smul, RingHom.id_apply]
+    simp only [hw, chargeZeroMode_smul, RingHom.id_apply]
 
 /-- The charged zero operator is the zero mode for the evaluated charge weight. -/
 @[simp]
@@ -94,11 +90,9 @@ theorem chargedMode_of_ne_zero (B : LinearMap.BilinForm R H)
 /-- Diagonal zero modes commute on every charge state. -/
 theorem chargedZero_commutator (q : L →+ (H →ₗ[R] R)) (h k : H) :
     chargedZero q h * chargedZero q k - chargedZero q k * chargedZero q h = 0 := by
-  have hc := (AddMonoidAlgebra.commute_weightDerivation
-    (chargeWeightAt q h) (chargeWeightAt q k)).map
-      ((AddMonoidAlgebra.coeffLinearEquiv R).conjAlgEquiv R)
-  have ht := hc.map (Module.End.lTensorAlgHom R (L →₀ R) (HeisenbergFockSpace R H))
-  simpa only [chargedZero_apply, chargeZeroMode] using sub_eq_zero.mpr ht.eq
+  simpa only [chargedZero_apply] using
+    sub_eq_zero.mpr (commute_chargeZeroMode (H := H)
+      (chargeWeightAt q h) (chargeWeightAt q k)).eq
 
 /-- The Heisenberg relations hold for all integer modes on the whole charged carrier. -/
 theorem chargedMode_commutator (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
@@ -112,17 +106,15 @@ theorem chargedMode_commutator (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
     · subst n
       simpa [chargedMode_zero] using chargedZero_commutator q h k
     · rw [chargedMode_zero, chargedMode_of_ne_zero B q hn]
-      apply TensorProduct.ext'
-      intro p c
-      simp [Module.End.mul_eq_comp, LinearMap.comp_apply, chargeZeroMode_tmul,
-        LinearMap.rTensor_tmul, hn]
+      simpa only [zero_add, hn, ite_false, zero_smul] using
+        sub_eq_zero.mpr (commute_chargeZeroMode_rTensor
+          (chargeWeightAt q h) (modeOperator B n k)).eq
   · by_cases hn : n = 0
     · subst n
       rw [chargedMode_zero, chargedMode_of_ne_zero B q hm]
-      apply TensorProduct.ext'
-      intro p c
-      simp [Module.End.mul_eq_comp, LinearMap.comp_apply, chargeZeroMode_tmul,
-        LinearMap.rTensor_tmul, hm]
+      simpa only [add_zero, hm, ite_false, zero_smul] using
+        sub_eq_zero.mpr (commute_chargeZeroMode_rTensor
+          (chargeWeightAt q k) (modeOperator B m h)).symm.eq
     · rw [chargedMode_of_ne_zero B q hm, chargedMode_of_ne_zero B q hn]
       have hc := modeOperator_commutator B hB m n h k
       apply TensorProduct.ext'
