@@ -113,6 +113,7 @@ theorem IsComplexAntilinear.hilbertSchmidtInner_complexAntilinearPart_right
     simp only [LinearMap.coe_toContinuousLinearMap', coe_coe]
   rw [← J.hilbertSchmidtInner_complexAntilinearPart_left_eq_right K hJ hK η A, hfix]
 
+variable (J K) in
 /-- **`|A|² - 2 |∂bar A|²` along complex lines.** For orthogonal almost complex structures `J`
 and `K`, the Hilbert–Schmidt norms of a real-linear map `A` and of its complex-antilinear part
 `∂bar A = ½ (A + K ∘ A ∘ J)` satisfy `|A|² - 2 |∂bar A|² = ∑ᵢ ⟪K (A eᵢ), A (J eᵢ)⟫` in every

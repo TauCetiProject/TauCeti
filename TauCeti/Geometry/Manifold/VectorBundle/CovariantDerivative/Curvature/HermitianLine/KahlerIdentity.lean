@@ -172,8 +172,8 @@ theorem innerCovariantDerivative_sub_two_mul_add_eq_alternatingFormInner
       (cov α x).toLinearMap).toContinuousLinearMap := by
     ext v
     simp [K, complexAntilinearPart_apply]
-  have hHS := AlmostComplexStructure.hilbertSchmidtInner_self_sub_two_mul_complexAntilinearPart
-    (J := j.almostComplexStructureAt x) (K := K)
+  have hHS :=
+    (j.almostComplexStructureAt x).hilbertSchmidtInner_self_sub_two_mul_complexAntilinearPart K
     (by simpa only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hj x) hK
     (cov α x) b
   rw [SmoothAlmostComplexStructure.kahlerTwoForm_apply,
