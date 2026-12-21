@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Normalization
-public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
@@ -37,16 +35,6 @@ the hyperbolic matrices (`TauCeti.GLSymplectic.reindex_coe_hyperbolic`) and the 
 `2 - 2 cosh x` and `2 - 2 cos (b t)` respectively
 (`TauCeti.GLSymplectic.det_one_sub_coe_hyperbolic`,
 `TauCeti.GLSymplectic.det_one_sub_coe_map_ofUnitary_diagonalExpPath_apply`).
-
-**Real-linear maps of `ℂ`.** Read in the basis `(1, i)` of `ℂ` (`Complex.basisOneI`), reindexed
-by `finSumFinEquiv` to `Fin 1 ⊕ Fin 1`, a real-linear map `f` of `ℂ` is the matrix
-`ContinuousLinearMap.toMatrixCLM (basisOneI.reindex finSumFinEquiv.symm) f`, whose reindexing to
-`Fin 2` is its matrix in the basis `(1, i)` (`ContinuousLinearMap.reindex_toMatrixCLM_basisOneI`).
-Conversely a matrix `M` so indexed is a real-linear map `M.toCLMBasisOneI` of `ℂ`
-(`Matrix.toCLMBasisOneI`); the two readings are inverse to each other, and `Matrix.toCLMBasisOneI`
-is continuous, preserves determinants (`Matrix.det_toCLMBasisOneI`) and sends products to
-compositions (`Matrix.toCLMBasisOneI_mul`), so a determinant-one map of `ℂ` is a symplectic
-`2 × 2` matrix.
 
 ## References
 
@@ -249,78 +237,3 @@ theorem conleyZehnderIndex_rotationLoop {k : ℤ} (hk : Even k) :
 end GLSymplectic
 
 end TauCeti
-
-/-! ### Real-linear maps of `ℂ` as matrices indexed by `Fin 1 ⊕ Fin 1` -/
-
-/-- The basis `(1, i)` of `ℂ` over `ℝ`, indexed by `Fin 1 ⊕ Fin 1` through `finSumFinEquiv`. -/
-def TauCeti.basisOneISum : Module.Basis (Fin 1 ⊕ Fin 1) ℝ ℂ :=
-  basisOneI.reindex (finSumFinEquiv (m := 1) (n := 1)).symm
-
-/-- Reindexed to `Fin 2`, the matrix of `f` in the basis `(1, i)` indexed by `Fin 1 ⊕ Fin 1` is
-the matrix of `f` in the basis `(1, i)`. -/
-theorem ContinuousLinearMap.reindex_toMatrixCLM_basisOneI (f : ℂ →L[ℝ] ℂ) :
-    reindex finSumFinEquiv finSumFinEquiv
-        (toMatrixCLM TauCeti.basisOneISum f) =
-      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) := by
-  ext i j
-  simp [TauCeti.basisOneISum, LinearMap.toMatrix_apply, Module.Basis.reindex_apply]
-
-/-- A matrix indexed by `Fin 1 ⊕ Fin 1` as a real-linear map of `ℂ`, read in the basis `(1, i)`
-indexed by `Fin 1 ⊕ Fin 1`. -/
-def Matrix.toCLMBasisOneI (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) : ℂ →L[ℝ] ℂ :=
-  LinearMap.toContinuousLinearMap (Matrix.toLin TauCeti.basisOneISum TauCeti.basisOneISum M)
-
-/-- `ContinuousLinearMap.toMatrixCLM` in the basis `(1, i)` undoes `Matrix.toCLMBasisOneI`. -/
-theorem ContinuousLinearMap.toMatrixCLM_toCLMBasisOneI
-    (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) :
-    toMatrixCLM TauCeti.basisOneISum M.toCLMBasisOneI = M := by
-  simp [Matrix.toCLMBasisOneI]
-
-/-- `Matrix.toCLMBasisOneI` undoes `ContinuousLinearMap.toMatrixCLM` in the basis `(1, i)`. -/
-theorem Matrix.toCLMBasisOneI_toMatrixCLM (f : ℂ →L[ℝ] ℂ) :
-    (ContinuousLinearMap.toMatrixCLM TauCeti.basisOneISum f).toCLMBasisOneI = f :=
-  ContinuousLinearMap.coe_injective (by simp [toCLMBasisOneI])
-
-/-- The matrix in the basis `(1, i)` of `M.toCLMBasisOneI` is `M`, reindexed to `Fin 2`. -/
-@[simp]
-theorem Matrix.toMatrix_toCLMBasisOneI (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) :
-    LinearMap.toMatrix basisOneI basisOneI ((M.toCLMBasisOneI : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) =
-      reindex finSumFinEquiv finSumFinEquiv M := by
-  rw [← ContinuousLinearMap.reindex_toMatrixCLM_basisOneI,
-    ContinuousLinearMap.toMatrixCLM_toCLMBasisOneI]
-
-/-- A real-linear map of `ℂ` whose matrix in the basis `(1, i)` is `M`, reindexed to `Fin 2`, is
-`M.toCLMBasisOneI`. -/
-theorem Matrix.toCLMBasisOneI_eq_of_reindex_eq {M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ}
-    {f : ℂ →L[ℝ] ℂ}
-    (h : reindex finSumFinEquiv finSumFinEquiv M =
-      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ)) : M.toCLMBasisOneI = f := by
-  rw [← f.reindex_toMatrixCLM_basisOneI, (reindex _ _).injective.eq_iff] at h
-  rw [h, toCLMBasisOneI_toMatrixCLM]
-
-/-- `Matrix.toCLMBasisOneI` preserves determinants. -/
-@[simp]
-theorem Matrix.det_toCLMBasisOneI (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) :
-    M.toCLMBasisOneI.det = M.det := by
-  rw [ContinuousLinearMap.det, toCLMBasisOneI, LinearMap.coe_toContinuousLinearMap,
-    LinearMap.det_toLin]
-
-/-- `Matrix.toCLMBasisOneI 1` is the identity. -/
-@[simp]
-theorem Matrix.toCLMBasisOneI_one :
-    (1 : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ).toCLMBasisOneI = 1 :=
-  ContinuousLinearMap.coe_injective (by simp [toCLMBasisOneI, Module.End.one_eq_id])
-
-/-- `Matrix.toCLMBasisOneI` sends products of matrices to compositions of maps. -/
-@[simp]
-theorem Matrix.toCLMBasisOneI_mul (M N : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) :
-    (M * N).toCLMBasisOneI = M.toCLMBasisOneI ∘L N.toCLMBasisOneI :=
-  ContinuousLinearMap.coe_injective (by
-    simp [toCLMBasisOneI, Matrix.toLin_mul _ TauCeti.basisOneISum])
-
-/-- `Matrix.toCLMBasisOneI` is continuous. -/
-theorem Matrix.continuous_toCLMBasisOneI :
-    Continuous (toCLMBasisOneI : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ → ℂ →L[ℝ] ℂ) :=
-  ((LinearMap.toContinuousLinearMap : (ℂ →ₗ[ℝ] ℂ) ≃ₗ[ℝ] ℂ →L[ℝ] ℂ).toLinearMap ∘ₗ
-    (Matrix.toLin TauCeti.basisOneISum TauCeti.basisOneISum).toLinearMap
-      ).continuous_of_finiteDimensional

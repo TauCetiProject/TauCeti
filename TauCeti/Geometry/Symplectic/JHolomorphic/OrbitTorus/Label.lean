@@ -492,19 +492,21 @@ private theorem exists_homotopy_prop_orbitTorusRotatingLoop {S : ℝ → ℂ →
   obtain ⟨F, hF0, hF1, hFs0, hFs1⟩ :=
     GLSymplectic.exists_homotopy_of_conleyZehnderIndex_eq γm γ hBm hB (hidx.trans hm.symm)
   refine ⟨a, b, k, fun q ↦
-    toCLMBasisOneI ((F q : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ),
-    continuous_toCLMBasisOneI.comp
+    (ContinuousLinearMap.toMatrixCLE basisOneISum).symm
+      ((F q : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ),
+    (ContinuousLinearMap.toMatrixCLE basisOneISum).symm.continuous.comp
       (Units.continuous_val.comp (continuous_subtypeVal.comp F.continuous)), fun q ↦ ?_,
     fun s ↦ ?_, fun t ↦ ?_, fun t ↦ ?_, fun s ↦ ?_⟩
-  · rw [det_toCLMBasisOneI]
+  · rw [ContinuousLinearMap.det_toMatrixCLE_symm]
     exact mem_symplecticGroup_iff_det_eq_one.1
       (GLSymplectic.mem_iff_mem_symplecticGroup.1 (F q).property)
-  · simp only [hFs0, OneMemClass.coe_one, Units.val_one, toCLMBasisOneI_one]
+  · simp only [hFs0, OneMemClass.coe_one, Units.val_one,
+      ContinuousLinearMap.toMatrixCLE_symm_one]
   · simp only [hF0]
-    exact hγm.toCLMBasisOneI_eq t
+    exact hγm.toMatrixCLE_symm_eq t
   · simp only [hF1]
-    exact hγ.toCLMBasisOneI_eq t
-  · rw [toMatrix_toCLMBasisOneI, det_one_sub_reindex]
+    exact hγ.toMatrixCLE_symm_eq t
+  · rw [ContinuousLinearMap.toMatrix_toMatrixCLE_basisOneISum_symm, det_one_sub_reindex]
     exact hFs1 s
 
 /-- **The untwisted sign of an orbit torus is the sign of `det (1 - P)`.** For a smooth

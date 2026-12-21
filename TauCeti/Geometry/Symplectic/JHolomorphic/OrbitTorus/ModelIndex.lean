@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Complex.Module
+public import TauCeti.Analysis.Complex.BasisOneISum
 public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.FinOne
 public import TauCeti.Analysis.ODE.DysonSeries
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Hyperbolic
@@ -87,8 +88,9 @@ frame of winding `k = -m`.
   frame of even winding `k` lowers the index by `k`.
 * `TauCeti.exists_path_followsPropagator`: every continuous loop of symmetric maps has a path from
   the identity following its propagator.
-* `TauCeti.FollowsPropagator.toCLMBasisOneI_eq`: a path following a propagator is the propagator,
-  read as real-linear maps of `ℂ` by `Matrix.toCLMBasisOneI`.
+* `TauCeti.FollowsPropagator.toMatrixCLE_symm_eq`: a path following a propagator is the
+  propagator, read as real-linear maps of `ℂ` by the inverse of
+  `ContinuousLinearMap.toMatrixCLE TauCeti.basisOneISum`.
 * `TauCeti.conleyZehnderIndex_eq_neg_floor_add_ceil_of_forall_apply_eq_mul`: the index of the
   complex-linear constant loop `2 a`.
 * `TauCeti.conleyZehnderIndex_eq_zero_of_forall_apply_eq_mul_conj`: the index of the hyperbolic
@@ -233,17 +235,18 @@ theorem exists_path_followsPropagator (hS : Continuous S)
       source' := Subtype.ext (Units.ext (by
         rw [hG, Set.Icc.coe_zero, zero_mul]
         simp only [Ψ, dysonSeriesLeft_zero, OneMemClass.coe_one, Units.val_one]
-        rw [← Matrix.toCLMBasisOneI_one, ContinuousLinearMap.toMatrixCLM_toCLMBasisOneI]))
+        exact ContinuousLinearMap.toMatrixCLM_one _))
       target' := by rw [Set.Icc.coe_one, one_mul] },
     followsPropagator_iff.2 fun t ↦ ?_⟩
   rw [Path.coe_mk_mk, hG, ContinuousLinearMap.reindex_toMatrixCLM_basisOneI]
 
 /-- A path following the propagator of `S` is the propagator, read as real-linear maps of `ℂ`. -/
-theorem FollowsPropagator.toCLMBasisOneI_eq {d : ℝ} {A B : GLSymplectic (Fin 1) ℝ}
+theorem FollowsPropagator.toMatrixCLE_symm_eq {d : ℝ} {A B : GLSymplectic (Fin 1) ℝ}
     {γ : Path A B} (hγ : FollowsPropagator S d γ) (t : unitInterval) :
-    toCLMBasisOneI ((γ t : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
+    (ContinuousLinearMap.toMatrixCLE basisOneISum).symm
+        ((γ t : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
       dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) (t * d) :=
-  toCLMBasisOneI_eq_of_reindex_eq (followsPropagator_iff.1 hγ t)
+  ContinuousLinearMap.toMatrixCLE_basisOneISum_symm_eq_of_reindex_eq (followsPropagator_iff.1 hγ t)
 
 /-! ### Propagators of the model loops -/
 
