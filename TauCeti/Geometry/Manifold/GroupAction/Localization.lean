@@ -125,8 +125,7 @@ private theorem exists_retraction_fixedPointsSubMul (IK : ModelWithCorners ℝ E
       map_smul' t v := by
         rw [smul_fixedPointsSubMul]
         refine Subtype.ext ?_
-        -- Unfold `r'` at `t • v` and `v`.
-        change (r ⟨((t • v : V) : M), (t • v).property⟩ : M) = r ⟨v, v.property⟩
+        dsimp only
         rw [hW]
         exact hrK (φ t) ⟨v, v.property⟩ _ }
   have hr'_apply (v : V) : (r' v : M) = r ⟨v, v.property⟩ := rfl
@@ -143,13 +142,14 @@ private theorem exists_retraction_fixedPointsSubMul (IK : ModelWithCorners ℝ E
   · have hix : (⟨(i x : M), (i x).property⟩ : W) = ContinuousMap.inclusion hFW
         ⟨x, hfixK ▸ mem_fixedPointsSubMul.1 x.property⟩ := Subtype.ext (by simp [hi_apply])
     exact Subtype.ext (by rw [hr'_apply, hix, hr])
-  refine ⟨{ toContinuousMap := g
-            map_zero_left v := Subtype.ext <| by simp [hg, hi_apply, hr'_apply]
-            map_one_left v := Subtype.ext <| by simp [hg] }, fun s t v ↦ ?_⟩
-  refine Subtype.ext ?_
-  -- The homotopy is `g`.
-  change (g (s, t • v) : M) = ((t • g (s, v) : V) : M)
-  rw [SubMulAction.val_smul, hg, hg, hW, hsmul]
+  let H : Homotopy (ContinuousMap.mk (i ∘ r') (continuous_subtypeVal.subtype_mk _ |>.comp hr'))
+      (ContinuousMap.id V) :=
+    { toContinuousMap := g
+      map_zero_left v := Subtype.ext <| by simp [hg, hi_apply, hr'_apply]
+      map_one_left v := Subtype.ext <| by simp [hg] }
+  have hH (p : unitInterval × V) : H p = g p := rfl
+  refine ⟨H, fun s t v ↦ Subtype.ext ?_⟩
+  rw [hH, hH, SubMulAction.val_smul, hg, hg, hW, hsmul]
   exact hΓ s (φ t) ⟨v, v.property⟩ _
 
 variable (I) in
