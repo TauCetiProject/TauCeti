@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Period
+public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.ImagePoints
 import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Algebra.Group.PowMonoidHom
@@ -28,10 +28,12 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 Let `u : RayCycle ω n ι` be a ray cycle in a rank-two lattice `N` with orientation `ω`, and let
 `j : κ → ι` assign to each of finitely many interior blow-up centres its boundary component.
 Writing `V = Fintype.linearCombination ℤ (u ∘ j) : (κ → ℤ) →ₗ[ℤ] N`, this file defines the
-point-level torus action on `(κ → Aˣ)` and proves that `TauCeti.SplitTorus.periodMap` is invariant
-under it (`periodMap_torusActionPoints_mul`). It classifies the orbits in each period fibre by
-`coker(T(A) → T_V(A))` and gives its `Ext¹` and Smith normal form descriptions, its vanishing over
-algebraically closed fields and for torsion-free quotients, and its finite-extension trivialization.
+period map `TauCeti.SplitTorus.periodMap` using the signed inverse convention
+`t ↦ (x ↦ ∏ i, (-(t i)⁻¹) ^ (x i))`. Every nonempty fibre is a torsor for `T_V(A)`.
+The point-level torus action on `(κ → Aˣ)` preserves the period (`periodMap_torusActionPoints_mul`),
+and the orbits in each nonempty period fibre are classified by `coker(T(A) → T_V(A))`.
+We describe this cokernel using `Ext¹` and Smith normal form, show it vanishes over algebraically
+closed fields and for torsion-free quotients, and trivialize it over finite field extensions.
 
 Here `T(A) = Hom(Dual ℤ N, Aˣ)` (written `Multiplicative (Dual ℤ N) →* Aˣ`)
 and `T_V(A) = Hom(range V, Aˣ)`.
@@ -46,6 +48,71 @@ and `T_V(A) = Hom(range V, Aˣ)`.
 public section
 open CategoryTheory CategoryTheory.Abelian Module
 open scoped BigOperators
+namespace TauCeti.SplitTorus
+
+variable {N : Type*} [AddCommGroup N] {κ : Type*} [Fintype κ] (v : κ → N)
+  {A : Type*} [CommRing A]
+
+/-- The sign character `x ↦ ∏ i, (-1 : Aˣ) ^ (x i)` on `ker V`. -/
+noncomputable def signChar :
+    Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)) →* Aˣ :=
+  periodHom v (fun _ ↦ (-1 : Aˣ))
+/-- Evaluation of the sign character on a relation of the vectors. -/
+@[simp] theorem signChar_apply
+    (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
+    signChar v (A := A) x = ∏ i : κ, (-1 : Aˣ) ^ (x.toAdd.val i) :=
+  periodHom_apply v _ x
+
+/-- The **period map** `t ↦ (x ↦ ∏ i, (-(t i)⁻¹) ^ (x i))`. -/
+noncomputable def periodMap (t : κ → Aˣ) :
+    Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)) →* Aˣ :=
+  periodHom v (fun i ↦ -(t i)⁻¹)
+/-- Evaluation of `periodMap`. -/
+@[simp] theorem periodMap_apply (t : κ → Aˣ)
+    (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
+    periodMap v t x = ∏ i : κ, (-(t i)⁻¹) ^ (x.toAdd.val i) :=
+  periodHom_apply v _ x
+
+/-- The period map is a translation of `t ↦ (periodHom t)⁻¹` by `signChar`. -/
+theorem periodMap_eq_signChar_mul_inv (t : κ → Aˣ) :
+    periodMap v t = signChar v * (periodHom v t)⁻¹ := by
+  have ht : (fun i ↦ -(t i)⁻¹) = (fun _ ↦ (-1 : Aˣ)) * t⁻¹ := by
+    funext i
+    apply Units.ext
+    simp
+  rw [periodMap, ht, map_mul, map_inv, signChar]
+
+/-- Translating a tuple by an image-group point preserves its period. -/
+@[simp] theorem periodMap_imagePointsMap_mul
+    (s : Multiplicative (LinearMap.range (Fintype.linearCombination ℤ v)) →* Aˣ)
+    (t : κ → Aˣ) : periodMap v (imagePointsMap v s * t) = periodMap v t := by
+  simp only [periodMap_eq_signChar_mul_inv, map_mul, periodHom_imagePointsMap]
+  rw [one_mul (periodHom v t)]
+
+/-- Two centre tuples have the same period iff they differ by a unique element of `T_V(A)`. -/
+theorem periodMap_eq_iff_existsUnique_imagePointsMap {t₁ t₂ : κ → Aˣ} :
+    periodMap v t₁ = periodMap v t₂ ↔ ∃! s, imagePointsMap v s * t₁ = t₂ := by
+  have h1 : periodMap v t₁ = periodMap v t₂ ↔
+      t₂ / t₁ ∈ (periodHom v (A := A)).ker := by
+    rw [periodMap_eq_signChar_mul_inv, periodMap_eq_signChar_mul_inv, mul_right_inj,
+      MonoidHom.div_mem_ker_iff]
+    exact ⟨fun h ↦ (inv_injective h).symm, fun h ↦ congrArg Inv.inv h.symm⟩
+  rw [h1, ker_periodHom_eq_range_imagePointsMap, MonoidHom.mem_range, div_eq_mul_inv]
+  exact ⟨fun ⟨s, hs⟩ ↦ ⟨s, by dsimp only; rw [hs, inv_mul_cancel_right], fun _ hs' ↦
+      imagePointsMap_injective v (by dsimp only at hs'; rw [hs, ← hs', mul_inv_cancel_right])⟩,
+    fun ⟨s, hs, _⟩ ↦ ⟨s, by dsimp only at hs; rw [← hs, mul_inv_cancel_right]⟩⟩
+/-- When the image of the combination map is torsion-free, every character of its kernel is
+a period. -/
+theorem periodMap_surjective
+    [Module.IsTorsionFree ℤ (LinearMap.range (Fintype.linearCombination ℤ v))] :
+    Function.Surjective (periodMap v (A := A)) := fun χ ↦ by
+  obtain ⟨t, ht⟩ := periodHom_surjective v (A := A) (signChar v * χ⁻¹)
+  refine ⟨t, ?_⟩
+  rw [periodMap_eq_signChar_mul_inv, ht, mul_inv_rev (signChar v) χ⁻¹, inv_inv χ]
+  exact mul_inv_cancel_comm_assoc (signChar v) χ
+
+end TauCeti.SplitTorus
+
 namespace TauCeti.Toric.RayCycle
 open TauCeti.SplitTorus
 
@@ -90,6 +157,20 @@ theorem imagePointsMap_comp_torusToImagePoints :
 @[simp] theorem imagePointsMap_torusToImagePoints (τ : Multiplicative (Module.Dual ℤ N) →* Aˣ) :
     imagePointsMap (u ∘ j) (u.torusToImagePoints j τ) = u.torusActionPoints j τ :=
   DFunLike.congr_fun (u.imagePointsMap_comp_torusToImagePoints j) τ
+
+-- Both quotients use the coset relation of the same subgroup, written with different type tags.
+private def multiplicativeQuotientEquiv (P : Submodule ℤ N) :
+    Multiplicative (N ⧸ P) ≃* (Multiplicative N ⧸ P.toAddSubgroup.toSubgroup) :=
+  MulEquiv.refl _
+
+private theorem multiplicativeQuotientEquiv_mk (P : Submodule ℤ N) (x : N) :
+    multiplicativeQuotientEquiv P (Multiplicative.ofAdd (Submodule.Quotient.mk x)) =
+      QuotientGroup.mk (Multiplicative.ofAdd x) := (rfl)
+
+private theorem multiplicativeQuotientEquiv_symm_mk (P : Submodule ℤ N) (x : N) :
+    (multiplicativeQuotientEquiv P).symm (QuotientGroup.mk (Multiplicative.ofAdd x)) =
+      Multiplicative.ofAdd (Submodule.Quotient.mk x) :=
+  (multiplicativeQuotientEquiv P).symm_apply_eq.mpr (multiplicativeQuotientEquiv_mk P x).symm
 
 variable [Module.Free ℤ N]
 /-- Restrict torus characters by first precomposing with determinant duality and
@@ -141,27 +222,58 @@ private theorem mem_ker_torusActionPoints_iff (τ : Multiplicative (Module.Dual 
 noncomputable def kerTorusActionPointsEquiv :
     (u.torusActionPoints j (A := A)).ker ≃*
       (Multiplicative (N ⧸ LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ) :=
-  let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
+  let P := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
+  let S := P.toAddSubgroup.toSubgroup
   let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
   let e : (Multiplicative (Module.Dual ℤ N) →* Aˣ) ≃* (Multiplicative N →* Aˣ) :=
     d.symm.monoidHomCongrLeft
   let e' : (u.torusActionPoints j (A := A)).ker ≃* (MonoidHom.domRestrictHom S Aˣ).ker :=
     { e.toEquiv.subtypeEquiv (u.mem_ker_torusActionPoints_iff hN j) with
       map_mul' := fun x y ↦ Subtype.ext (e.map_mul x.val y.val) }
-  e'.trans (MonoidHom.domRestrictHomKerEquiv Aˣ S)
+  (e'.trans (MonoidHom.domRestrictHomKerEquiv Aˣ S)).trans
+    (multiplicativeQuotientEquiv P).symm.monoidHomCongrLeft
 
 -- The forward quotient lift evaluates on representatives by applying determinant duality.
 @[simp] theorem kerTorusActionPointsEquiv_apply_mk
     (τ : (u.torusActionPoints j (A := A)).ker) (x : N) :
     u.kerTorusActionPointsEquiv hN j τ (Multiplicative.ofAdd (Submodule.Quotient.mk x)) =
-      τ.val (Multiplicative.ofAdd (u.detDualEquiv hN x)) := (rfl)
+      τ.val (Multiplicative.ofAdd (u.detDualEquiv hN x)) := by
+  let P := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
+  let S := P.toAddSubgroup.toSubgroup
+  let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
+  let τ' : (MonoidHom.domRestrictHom S Aˣ).ker :=
+    ⟨d.symm.monoidHomCongrLeft τ.val, (u.mem_ker_torusActionPoints_iff hN j τ.val).mp τ.property⟩
+  simp only [kerTorusActionPointsEquiv, MulEquiv.trans_apply, MulEquiv.monoidHomCongrLeft_apply,
+    MulEquiv.symm_symm, MonoidHom.comp_apply]
+  -- Identify the subtype component and expose the representative passed to the quotient lift.
+  change MonoidHom.domRestrictHomKerEquiv Aˣ S τ'
+    (multiplicativeQuotientEquiv P (Multiplicative.ofAdd (Submodule.Quotient.mk x))) = _
+  rw [multiplicativeQuotientEquiv_mk, MonoidHom.domRestrictHomKerEquiv_apply_coe]
+  change d.symm.monoidHomCongrLeft τ.val (Multiplicative.ofAdd x) = _
+  rw [MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm, MonoidHom.comp_apply]
+  rfl
 
 -- The inverse lift precomposes with inverse determinant duality and the quotient map.
 @[simp] theorem kerTorusActionPointsEquiv_symm_apply
     (ψ : Multiplicative (N ⧸ LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ)
     (x : Module.Dual ℤ N) :
     ((u.kerTorusActionPointsEquiv hN j).symm ψ).val (Multiplicative.ofAdd x) =
-      ψ (Multiplicative.ofAdd (Submodule.Quotient.mk ((u.detDualEquiv hN).symm x))) := (rfl)
+      ψ (Multiplicative.ofAdd (Submodule.Quotient.mk ((u.detDualEquiv hN).symm x))) := by
+  simp only [kerTorusActionPointsEquiv, MulEquiv.symm_trans_apply,
+    MulEquiv.symm_monoidHomCongrLeft, MulEquiv.symm_symm]
+  let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
+  let P := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
+  let S := P.toAddSubgroup.toSubgroup
+  -- Forget the subgroup proof, then evaluate the precomposition at the transported vector.
+  change ((MonoidHom.domRestrictHomKerEquiv Aˣ S).symm
+    ((multiplicativeQuotientEquiv P).monoidHomCongrLeft ψ)).val
+      (d.symm (Multiplicative.ofAdd x)) = _
+  rw [MonoidHom.domRestrictHomKerEquiv_symm_coe_apply, MulEquiv.monoidHomCongrLeft_apply,
+    MonoidHom.comp_apply]
+  -- The quotient map takes the multiplicative tag of the inverse dual vector.
+  change ψ ((multiplicativeQuotientEquiv P).symm
+      (QuotientGroup.mk (Multiplicative.ofAdd ((u.detDualEquiv hN).symm x)))) = _
+  rw [multiplicativeQuotientEquiv_symm_mk]
 
 omit [Module.Free ℤ N] in
 /-- The period map is invariant under the torus action `T(A)`. -/
@@ -183,7 +295,7 @@ variable {N : Type*} [AddCommGroup N] {ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ} {n : �
   {κ : Type*} [Fintype κ] (j : κ → ι)
 
 /-- The rational-orbit cokernel `coker(T(A) → T_V(A))`, classifying the `T(A)`-orbits inside each
-fibre of `periodMap`. -/
+nonempty fibre of `periodMap`. -/
 abbrev rationalOrbitCokernel (A : Type*) [CommRing A] :=
   (Multiplicative (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ) ⧸
     (u.torusToImagePoints j (A := A)).range

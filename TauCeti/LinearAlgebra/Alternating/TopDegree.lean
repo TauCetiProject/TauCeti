@@ -126,27 +126,27 @@ identifies the module with its dual via `v ↦ (w ↦ f ![v, w])`. -/
 noncomputable def dualEquivOfIsUnit {S M : Type*} [CommRing S]
     [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
     (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) :
-    M ≃ₗ[S] Dual S M := by
-  have hinv : ((hxy.unit⁻¹ : Sˣ) : S) * f ![x, y] = 1 := hxy.val_inv_mul
-  exact {
-    toLinearMap := f.toMultilinearMap.toBilinMap
-    invFun := fun φ ↦ hxy.unit⁻¹ • (φ y • x - φ x • y)
-    left_inv := fun v ↦ by
-      have hmain : f ![v, y] • x - f ![v, x] • y = f ![x, y] • v := by
-        rw [← f.smul_add_smul_eq_smul_of_finrank_eq_two hM x y v, f.map_vecCons_swap v x, neg_smul,
-          sub_neg_eq_add]
-      simp only [LinearMap.toFun_eq_coe, MultilinearMap.toBilinMap_apply, coe_multilinearMap, hmain,
-        Units.smul_def, smul_smul, hinv, one_smul]
-    right_inv := fun φ ↦ LinearMap.ext fun z ↦ by
-      have hφ := congrArg φ (f.smul_add_smul_eq_smul_of_finrank_eq_two hM x y z)
-      simp only [map_add, map_smul, smul_eq_mul] at hφ
-      have h2 : φ y * f ![x, z] - φ x * -f ![z, y] = f ![x, y] * φ z := by
-        rw [mul_neg, sub_neg_eq_add, mul_comm (φ y), mul_comm (φ x), add_comm, hφ]
-      simp only [LinearMap.toFun_eq_coe, Units.smul_def, map_smul, map_sub,
-        LinearMap.smul_apply, LinearMap.sub_apply,
-        smul_eq_mul, MultilinearMap.toBilinMap_apply, coe_multilinearMap,
-        f.map_vecCons_swap y z, h2,
-        ← mul_assoc, hinv, one_mul] }
+    M ≃ₗ[S] Dual S M where
+  toLinearMap := f.toMultilinearMap.toBilinMap
+  invFun := fun φ ↦ hxy.unit⁻¹ • (φ y • x - φ x • y)
+  left_inv := fun v ↦ by
+    have hinv := hxy.val_inv_mul
+    have hmain : f ![v, y] • x - f ![v, x] • y = f ![x, y] • v := by
+      rw [← f.smul_add_smul_eq_smul_of_finrank_eq_two hM x y v, f.map_vecCons_swap v x, neg_smul,
+        sub_neg_eq_add]
+    simp only [LinearMap.toFun_eq_coe, MultilinearMap.toBilinMap_apply, coe_multilinearMap, hmain,
+      Units.smul_def, smul_smul, hinv, one_smul]
+  right_inv := fun φ ↦ LinearMap.ext fun z ↦ by
+    have hinv := hxy.val_inv_mul
+    have hφ := congrArg φ (f.smul_add_smul_eq_smul_of_finrank_eq_two hM x y z)
+    simp only [map_add, map_smul, smul_eq_mul] at hφ
+    have h2 : φ y * f ![x, z] - φ x * -f ![z, y] = f ![x, y] * φ z := by
+      rw [mul_neg, sub_neg_eq_add, mul_comm (φ y), mul_comm (φ x), add_comm, hφ]
+    simp only [LinearMap.toFun_eq_coe, Units.smul_def, map_smul, map_sub,
+      LinearMap.smul_apply, LinearMap.sub_apply,
+      smul_eq_mul, MultilinearMap.toBilinMap_apply, coe_multilinearMap,
+      f.map_vecCons_swap y z, h2,
+      ← mul_assoc, hinv, one_mul]
 
 /-- Evaluation of `AlternatingMap.dualEquivOfIsUnit`:
 `(dualEquivOfIsUnit f hM hxy v) w = f ![v, w]`. -/
@@ -161,8 +161,7 @@ theorem dualEquivOfIsUnit_apply_apply {S M : Type*} [CommRing S]
 theorem dualEquivOfIsUnit_toLinearMap {S M : Type*} [CommRing S]
     [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
     (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) :
-    (dualEquivOfIsUnit f hM hxy).toLinearMap = f.toMultilinearMap.toBilinMap := by
-  rfl
+    (dualEquivOfIsUnit f hM hxy).toLinearMap = f.toMultilinearMap.toBilinMap := (rfl)
 
 end Module
 
