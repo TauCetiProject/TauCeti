@@ -26,8 +26,10 @@ The bijection `NumberFieldOrder.hjCycleEquiv` sends each class to the periodic o
 of its reduced elements under the Hirzebruch–Jung step. These complete quotients
 exhaust the reduced elements of the class (`NarrowPic.mem_reducedElements_iff_mem_periodicOrbit`).
 Taking ceilings at `v₁` gives the cyclic digit word `NarrowPic.hjPeriod` of the class.
-Its length is the minimal period of any reduced representative, so it is positive and counts
-the reduced elements. The reduction and uniqueness results for oriented bases come from
+Its length is the minimal period of any reduced representative
+(`NarrowPic.length_hjPeriod_eq_minimalPeriod`). It is positive and counts the reduced elements
+(`NarrowPic.length_hjPeriod_eq_ncard_reducedElements`).
+The reduction and uniqueness results for oriented bases come from
 `TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Lattice`.
 
 ## References
@@ -263,7 +265,7 @@ theorem length_hjPeriod_pos (A : NarrowPic O) (hv : v₁ ≠ v₂) :
   exact minimalPeriod_pos_of_mem_periodicPts (mem_periodicPts_of_mem_reducedElements hw)
 
 /-- The length of the cyclic word counts reduced elements, even when digits repeat. -/
-theorem length_hjPeriod (A : NarrowPic O) (hv : v₁ ≠ v₂) :
+theorem length_hjPeriod_eq_ncard_reducedElements (A : NarrowPic O) (hv : v₁ ≠ v₂) :
     (A.hjPeriod hv).length = (A.reducedElements v₁ v₂).ncard := by
   obtain ⟨w, hw⟩ := A.reducedElements_nonempty hv
   have hs : A.reducedElements v₁ v₂ = {z | z ∈ periodicOrbit (hjStep v₁) w} :=

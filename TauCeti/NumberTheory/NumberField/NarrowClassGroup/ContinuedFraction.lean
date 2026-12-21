@@ -19,7 +19,7 @@ recovers the entire cycle in order (`NumberField.NarrowClassGroup.hjCycleEquiv_v
 Taking ceilings at the first embedding gives the cyclic word of digits
 (`NumberField.NarrowClassGroup.hjPeriod_eq_map_hjCycleEquiv`).
 The word is nonempty (`NumberField.NarrowClassGroup.length_hjPeriod_pos`), and its
-length counts the distinct reduced elements (`NumberField.NarrowClassGroup.length_hjPeriod`).
+length counts distinct reduced quotients (`NumberField.NarrowClassGroup.length_hjPeriod_eq_ncard`).
 The membership criterion uses fractional ideals of `𝓞 K` directly, so an ideal
 can be recognized from its underlying lattice without converting orders.
 
@@ -110,8 +110,8 @@ theorem length_hjPeriod_pos (A : NarrowClassGroup K) (hv : v₁ ≠ v₂) :
   exact NarrowPic.length_hjPeriod_pos _ hv
 
 /-- The period length is the number of distinct reduced elements of the class. -/
-theorem length_hjPeriod (A : NarrowClassGroup K) (hv : v₁ ≠ v₂) :
+theorem length_hjPeriod_eq_ncard (A : NarrowClassGroup K) (hv : v₁ ≠ v₂) :
     (A.hjPeriod hv).length = {w | w ∈ (hjCycleEquiv hv A).val}.ncard := by
-  simp [hjPeriod_def, NarrowPic.length_hjPeriod]
+  simp [hjPeriod_def, NarrowPic.length_hjPeriod_eq_ncard_reducedElements]
 
 end NumberField.NarrowClassGroup
