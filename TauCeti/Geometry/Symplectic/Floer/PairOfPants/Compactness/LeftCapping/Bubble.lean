@@ -236,11 +236,15 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedE
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE⟩ := hacc hcC hu hfl hx₁ hxinf harea htop
   -- The energy densities are integrable over the capped domain `S₁`, since the end loops converge.
+  have hSS₁ : thricePuncturedSphereReal ⊆ S₁ := fun z hz ↦
+    (mem_thricePuncturedSphereReal_iff.1 hz).2
   have hint₁ (k : ℕ) :=
     hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_ne_one hH
       (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
-      ((hu k).of_le (by norm_cast)) (hx₁ k) (hxinf k) (harea k) (J := fun z ↦ J (c k) z (u k z))
-      (fun z hz ↦ hJt (c k, z) (hCW ⟨hcC k, hz⟩) hz _) (hfl k)
+      (((hu k).mono hSS₁).of_le (by norm_cast)) (hx₁ k) (hxinf k) (harea k)
+      (J := fun z ↦ J (c k) z (u k z))
+      (fun z hz ↦ hJt (c k, z) (hCW ⟨hcC k, hSS₁ hz⟩) (hSS₁ hz) _)
+      (fun z hz ↦ hfl k z (hSS₁ hz))
   exact ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE, fun z hz ↦ hbub (fun n ↦ hcC (φ n)) hc₀ hcφ (hZ hz) Z.finite_toSet hδ (fun n ↦ hu (φ n))
       (fun n ↦ hfl (φ n)) (fun n ↦ hint₁ (φ n)) (hconc z hz) hint_v (hm z hz)⟩

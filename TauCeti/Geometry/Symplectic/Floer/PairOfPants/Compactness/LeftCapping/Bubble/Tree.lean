@@ -274,11 +274,15 @@ theorem exists_pos_forall_exists_isBubbleTree_off_finset_cappedExchange_ne_one
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, -, hv, hconv, hpt, -, hvfl, hint_v, hδm, hm, hmE⟩ :=
     hacc hcC hu hfl hx₁ hxinf harea htop
   -- The energy densities are integrable over the capped domain `S₁`, since the end loops converge.
+  have hSS₁ : thricePuncturedSphereReal ⊆ S₁ := fun z hz ↦
+    (mem_thricePuncturedSphereReal_iff.1 hz).2
   have hint₁ (k : ℕ) :=
     hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_ne_one hH
       (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
-      ((hu k).of_le (by norm_cast)) (hx₁ k) (hxinf k) (harea k) (J := fun z ↦ J (c k) z (u k z))
-      (fun z hz ↦ hJt (c k, z) (hCW ⟨hcC k, hz⟩) hz _) (hfl k)
+      (((hu k).mono hSS₁).of_le (by norm_cast)) (hx₁ k) (hxinf k) (harea k)
+      (J := fun z ↦ J (c k) z (u k z))
+      (fun z hz ↦ hJt (c k, z) (hCW ⟨hcC k, hSS₁ hz⟩) (hSS₁ hz) _)
+      (fun z hz ↦ hfl k z (hSS₁ hz))
   -- One further subsequence `χ` carries a bubble tree at every bubbling point.
   obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree_cappedExchange hω hH
     hHs hL hW hJ hJt hJc he he_inj

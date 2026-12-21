@@ -588,14 +588,13 @@ theorem
 /-- **Finite energy along the input-exchange family capped at `0` over the capped domain, for a
 manifold target.** Under the hypotheses of
 `IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop`,
-with `u` now `C¹` and a Floer solution for tamed structures on the capped domain `S₁ = ℂ ∖ {1}`,
-its Floer energy density is integrable over `S₁`, which is `S` up to the null set `{0}`. -/
+the Floer energy density of `u` is also integrable over the capped domain `S₁ = ℂ ∖ {1}`, which is
+`S` up to the null set `{0}`. -/
 theorem IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbation_ne_one
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
     (hB : ∀ q t x, |H q t x| ≤ B q) (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z | Complex.equivRealProdCLM.symm z ≠ 1})
-    {x₁ xinf : ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x₁ xinf : ℝ → M}
     (hx₁ : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
       (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ t)))
     (hxinf : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
@@ -604,9 +603,8 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbati
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
     {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
-    (hJ : ∀ z ∈ {z | Complex.equivRealProdCLM.symm z ≠ 1},
-      (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfloer : ∀ z ∈ {z | Complex.equivRealProdCLM.symm z ≠ 1},
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
         (ω.perturbedMFDeriv
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
@@ -616,11 +614,8 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbati
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
       u) {z | Complex.equivRealProdCLM.symm z ≠ 1} := by
-  have hSS₁ : thricePuncturedSphereReal ⊆ {z | Complex.equivRealProdCLM.symm z ≠ 1} :=
-    fun z hz ↦ (mem_thricePuncturedSphereReal_iff.1 hz).2
   refine (hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop hH hHs
-    hB hL hc₀ hc₁ (hu.mono hSS₁) hx₁ hxinf hA (fun z hz ↦ hJ z (hSS₁ hz))
-    fun z hz ↦ hfloer z (hSS₁ hz)).mono_set_ae ?_
+    hB hL hc₀ hc₁ hu hx₁ hxinf hA hJ hfloer).mono_set_ae ?_
   filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz _ using hz
 
 /-- **The energy bound along the input-exchange family capped at `0`, for a manifold target.**
