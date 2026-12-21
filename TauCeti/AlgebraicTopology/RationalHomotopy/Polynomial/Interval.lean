@@ -49,8 +49,9 @@ Here `Λ(t, dt)` is realised as the differential graded algebra of the derivatio
   evaluation, in particular each end of the interval, is a quasi-isomorphism.
 * `TauCeti.PolynomialInterval.unitHom_cohomologyMap_not_bijective_of_charP`: in characteristic
   `p > 0` the unit is not a quasi-isomorphism, since the form `t ^ (p - 1) dt` is not exact.
-* `TauCeti.PolynomialInterval.isCohomologicallyConnected_iff`: already in degree zero,
-  `t ^ p` gives a nonconstant cohomology class in characteristic `p > 0`.
+* `TauCeti.PolynomialInterval.isCohomologicallyConnected_iff`: `Λ(t, dt)` is cohomologically
+  connected exactly in characteristic zero. In characteristic `p > 0`, the degree-zero cycle
+  `t ^ p` is not a scalar.
 * `TauCeti.PolynomialInterval.eval_comp_pullback` and
   `TauCeti.PolynomialInterval.pullback_comp_pullback`: pullback is compatible with evaluation and
   with composition; for `s = 1 - t` it is the reflection of the interval, an involution

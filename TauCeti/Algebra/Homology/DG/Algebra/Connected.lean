@@ -18,8 +18,10 @@ forms on the interval have nonconstant functions in degree zero.
 
 * `TauCeti.IsDGAlgebra.IsCohomologicallyConnected` uses the degree-zero part of the native
   cohomology algebra, without imposing any support or commutativity condition on `A`.
-* `TauCeti.IsDGAlgebra.isCohomologicallyConnected_iff_forall_cycles` tests the condition on
-  representatives. When `A⁻¹ = 0`, each closed degree-zero element must itself be a unique scalar.
+* `TauCeti.IsDGAlgebra.isCohomologicallyConnected_iff_forall_cycles`: connectedness means that
+  every degree-zero cycle is cohomologous to a unique scalar.
+* `TauCeti.IsDGAlgebra.isCohomologicallyConnected_iff_of_le_ker`: if the differential vanishes
+  on `A⁻¹`, connectedness means that every degree-zero cycle is itself a unique scalar.
 * `TauCeti.DGAlgHom.isCohomologicallyConnected_iff_of_bijective_cohomologyMap` gives invariance
   under quasi-isomorphisms. In fact only the map on degree-zero cohomology matters.
 
