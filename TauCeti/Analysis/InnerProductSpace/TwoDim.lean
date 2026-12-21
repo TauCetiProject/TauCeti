@@ -86,7 +86,7 @@ the Kähler form of the orientation whose quarter turn is `j`
 multiplication by `i`, the coordinate of `c a` is `c ‖a‖²` (`TauCeti.frameCoord_smul_self`), and
 every vector is its coordinate in the frame of a unit vector `a` times `a`
 (`TauCeti.frameCoord_smul_eq_of_norm_eq_one`): the frame coordinates are the complex coordinates in
-the complex-linear frame `t ↦ t a`.
+the complex-linear frame `t ↦ t a` (`TauCeti.frameCoordEquiv`).
 -/
 
 public section
@@ -434,6 +434,15 @@ theorem frameCoord_ne_zero (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)
   rw [ho]
   exact o.kahler_ne_zero ha hv
 
+/-- In a Euclidean plane with a skew-adjoint `j` squaring to `-1`, the coordinate of `‖v‖⁻¹ v` in
+the frame `(a, j a)` of a unit vector `a` is the direction `c / ‖c‖` of the coordinate `c` of
+`v`. -/
+theorem frameCoord_inv_norm_smul_of_norm_eq_one (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b))
+    (hjj : ∀ a, j (j a) = -a) (hW : Module.finrank ℝ W = 2) {a : W} (ha : ‖a‖ = 1) (v : W) :
+    frameCoord j a (‖v‖⁻¹ • v) = frameCoord j a v / ‖frameCoord j a v‖ := by
+  rw [frameCoord_smul_right, norm_frameCoord hj hjj hW, ha, one_mul, div_eq_inv_mul,
+    Complex.ofReal_inv]
+
 section ComplexModule
 
 variable [Module ℂ W] [IsScalarTower ℝ ℂ W]
@@ -470,6 +479,39 @@ theorem frameCoord_smul_eq_of_norm_eq_one (hjI : ∀ v, j v = Complex.I • v)
   rw [frameCoord_def, add_smul, mul_smul, ← hjI, ← smul_one_smul ℂ (inner ℝ a v) a,
     ← smul_one_smul ℂ (inner ℝ (j a) v) (j a), Complex.real_smul, Complex.real_smul, mul_one,
     mul_one]
+
+/-- **The unitary frame of a complex line.** On a real inner product plane whose complex structure
+`j` is multiplication by `i`, the complex-linear frame `t ↦ t a` of a unit vector `a`, as a
+continuous `ℂ`-linear equivalence `ℂ ≃L[ℂ] W`. Its inverse takes the coordinates `frameCoord j a`
+in the frame `(a, j a)` (`TauCeti.frameCoordEquiv_symm_apply`). -/
+def frameCoordEquiv (hjI : ∀ v, j v = Complex.I • v)
+    (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (hW : Module.finrank ℝ W = 2) {a : W}
+    (ha : ‖a‖ = 1) : ℂ ≃L[ℂ] W where
+  toFun t := t • a
+  map_add' s t := add_smul s t a
+  map_smul' s t := smul_assoc s t a
+  invFun v := frameCoord j a v
+  left_inv t := by simp [frameCoord_smul_self hjI hj, ha]
+  right_inv := frameCoord_smul_eq_of_norm_eq_one hjI hj hW ha
+  continuous_toFun :=
+    ((LinearMap.toSpanSingleton ℂ W a).restrictScalars ℝ).continuous_of_finiteDimensional
+  continuous_invFun := by
+    simp only [frameCoord_def]
+    exact (Complex.continuous_ofReal.comp (continuous_const.inner continuous_id)).add
+      ((Complex.continuous_ofReal.comp (continuous_const.inner continuous_id)).mul
+        continuous_const)
+
+@[simp]
+theorem frameCoordEquiv_apply (hjI : ∀ v, j v = Complex.I • v)
+    (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (hW : Module.finrank ℝ W = 2) {a : W}
+    (ha : ‖a‖ = 1) (t : ℂ) : frameCoordEquiv hjI hj hW ha t = t • a :=
+  (rfl)
+
+@[simp]
+theorem frameCoordEquiv_symm_apply (hjI : ∀ v, j v = Complex.I • v)
+    (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (hW : Module.finrank ℝ W = 2) {a : W}
+    (ha : ‖a‖ = 1) (v : W) : (frameCoordEquiv hjI hj hW ha).symm v = frameCoord j a v :=
+  (rfl)
 
 end ComplexModule
 
