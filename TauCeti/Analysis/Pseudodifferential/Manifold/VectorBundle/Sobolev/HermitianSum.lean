@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Hermitia
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 public import TauCeti.MeasureTheory.Function.LpSection.HermitianSum.ContMDiff
+import TauCeti.Analysis.Normed.Lp.ProdLp
+import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
 # Sobolev spaces of an orthogonal direct sum of Hermitian bundles
@@ -584,22 +586,17 @@ theorem norm_sectionChartSobolevHermitianSumBlock_le :
   set V := (sectionChartSobolevSpaceHermitianSumEquiv he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂
     ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ s).toContinuousLinearMap
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
-  have h₁ : ‖(V w).1‖ ≤ ‖V‖ * ‖w‖ := (norm_fst_le _).trans (V.le_opNorm w)
-  have h₂ : ‖(V w).2‖ ≤ ‖V‖ * ‖w‖ := (norm_snd_le _).trans (V.le_opNorm w)
-  -- The `L²` norm of a pair is at most the sum of the norms of its components.
-  have hpair (x : LpSection ℂ W₁ F₁ 2 μ) (y : LpSection ℂ W₂ F₂ 2 μ) :
-      ‖WithLp.toLp 2 (x, y)‖ ≤ ‖x‖ + ‖y‖ := by
-    rw [← add_zero x, ← zero_add y, ← Prod.mk_add_mk, WithLp.toLp_add, add_zero, zero_add]
-    exact (norm_add_le _ _).trans_eq (by rw [WithLp.norm_toLp_fst, WithLp.norm_toLp_snd])
+  -- Each component is a coproduct of two entries applied to `V w`.
+  have h₁ := ((T₁₁.coprod T₁₂).le_opNorm (V w)).trans (mul_le_mul
+    (ContinuousLinearMap.opNorm_coprod_le T₁₁ T₁₂) (V.le_opNorm w) (norm_nonneg _) (by positivity))
+  have h₂ := ((T₂₁.coprod T₂₂).le_opNorm (V w)).trans (mul_le_mul
+    (ContinuousLinearMap.opNorm_coprod_le T₂₁ T₂₂) (V.le_opNorm w) (norm_nonneg _) (by positivity))
+  rw [ContinuousLinearMap.coprod_apply] at h₁ h₂
   rw [← LpSection.hermitianSumEquiv.norm_map,
     hermitianSumEquiv_sectionChartSobolevHermitianSumBlock]
-  refine (hpair _ _).trans ?_
-  calc _ ≤ ‖T₁₁‖ * ‖(V w).1‖ + ‖T₁₂‖ * ‖(V w).2‖ + (‖T₂₁‖ * ‖(V w).1‖ + ‖T₂₂‖ * ‖(V w).2‖) :=
-        add_le_add ((norm_add_le _ _).trans (add_le_add (T₁₁.le_opNorm _) (T₁₂.le_opNorm _)))
-          ((norm_add_le _ _).trans (add_le_add (T₂₁.le_opNorm _) (T₂₂.le_opNorm _)))
-    _ ≤ ‖T₁₁‖ * (‖V‖ * ‖w‖) + ‖T₁₂‖ * (‖V‖ * ‖w‖) +
-        (‖T₂₁‖ * (‖V‖ * ‖w‖) + ‖T₂₂‖ * (‖V‖ * ‖w‖)) := by gcongr
-    _ = ‖V‖ * (‖T₁₁‖ + ‖T₁₂‖ + ‖T₂₁‖ + ‖T₂₂‖) * ‖w‖ := by ring
+  calc _ ≤ _ := WithLp.prod_norm_le_norm_fst_add_norm_snd _
+    _ ≤ _ := add_le_add h₁ h₂
+    _ = _ := by ring
 
 /-! ### Classical operators between orthogonal sums as block operators -/
 
