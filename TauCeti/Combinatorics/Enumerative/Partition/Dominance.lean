@@ -169,6 +169,12 @@ instance {n : ℕ} : IsStrictOrder n.Partition StrictlyDominates :=
 instance {n : ℕ} (μ ν : n.Partition) : Decidable (μ.StrictlyDominates ν) :=
   decidable_of_iff _ strictlyDominates_iff.symm
 
+/-- A partition strictly dominating `ν` strictly dominates every partition `ν` dominates. -/
+theorem StrictlyDominates.trans_dominates {n : ℕ} {μ ν ξ : n.Partition}
+    (hμν : μ.StrictlyDominates ν) (hνξ : ν.Dominates ξ) : μ.StrictlyDominates ξ :=
+  letI := TauCeti.DominanceOrder.partitionPartialOrder (n := n)
+  lt_of_le_of_lt (TauCeti.DominanceOrder.partition_le_iff.2 hνξ) hμν
+
 open scoped TauCeti.PartitionLex
 
 /-- Strict dominance refines the lexicographic linear order on partitions. -/

@@ -258,6 +258,48 @@ theorem msymmBasis_repr_schurPoly (μ : n.Partition)
   exact coeff_schurPoly_partWeight μ ν.val (by rw [YoungDiagram.colLen_zero_ofPartition]; exact
       ν.property)
 
+/-- **The expansion of a symmetric homogeneous polynomial in the monomial symmetric
+polynomials**: the coefficient of `m_ν` is the coefficient at the sorted monomial of `ν`. -/
+theorem eq_sum_coeff_partWeight_smul_msymm [DecidableEq σ] {p : MvPolynomial σ R}
+    (hp : p ∈ symmetricHomogeneousSubmodule σ R n) :
+    p = ∑ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ},
+      p.coeff (partWeight σ ν.val) • msymm σ R ν.val := by
+  have h := congrArg Subtype.val ((msymmBasis σ R n).sum_repr ⟨p, hp⟩)
+  simp only [Submodule.coe_sum, Submodule.coe_smul, coe_msymmBasis, msymmBasis_repr_apply] at h
+  exact h.symm
+
+/-- **A symmetric homogeneous polynomial vanishes once its coefficients at the sorted monomials
+do.** -/
+theorem eq_zero_of_forall_coeff_partWeight_eq_zero {p : MvPolynomial σ R}
+    (hp : p ∈ symmetricHomogeneousSubmodule σ R n)
+    (h : ∀ ν : n.Partition, ν.parts.card ≤ Fintype.card σ → p.coeff (partWeight σ ν) = 0) :
+    p = 0 := by
+  classical
+  rw [eq_sum_coeff_partWeight_smul_msymm hp]
+  exact Finset.sum_eq_zero fun ν _ => by rw [h ν.val ν.property, zero_smul]
+
+/-- The coefficients of a combination `∑_μ a_μ m_μ` of monomial symmetric polynomials at the
+sorted monomials are the `a_ν`. -/
+theorem coeff_partWeight_sum_smul_msymm [DecidableEq σ] (a : n.Partition → R) {ν : n.Partition}
+    (hν : ν.parts.card ≤ Fintype.card σ) :
+    (∑ μ, a μ • msymm σ R μ).coeff (partWeight σ ν) = a ν := by
+  simp [coeff_msymm_partWeight R _ ν hν]
+
+/-- A combination of the monomial symmetric polynomials of the partitions of `n` is symmetric
+and homogeneous of degree `n`. -/
+theorem sum_smul_msymm_mem_symmetricHomogeneousSubmodule [DecidableEq σ] (a : n.Partition → R) :
+    ∑ ν, a ν • msymm σ R ν ∈ symmetricHomogeneousSubmodule σ R n :=
+  Submodule.sum_mem _ fun ν _ => Submodule.smul_mem _ _ (msymm_mem_symmetricHomogeneousSubmodule ν)
+
+/-- A combination of the monomial symmetric polynomials only involves the partitions with at most
+`Fintype.card σ` parts, the others having `m_ν = 0`. -/
+theorem sum_smul_msymm_eq_sum_subtype [DecidableEq σ] (a : n.Partition → R) :
+    ∑ ν, a ν • msymm σ R ν =
+      ∑ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}, a ν.val • msymm σ R ν.val := by
+  rw [← Fintype.sum_subtype_add_sum_subtype (fun ν : n.Partition => ν.parts.card ≤
+    Fintype.card σ), Fintype.sum_eq_zero (fun ν : {ν : n.Partition // ¬_} => _)
+    fun ν => by rw [msymm_eq_zero_of_card_lt R ν.val (not_le.1 ν.property), smul_zero], add_zero]
+
 /-! ### The dimension -/
 
 omit [Fintype σ] in

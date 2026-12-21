@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
 import Mathlib.Algebra.Polynomial.Bivariate
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
@@ -262,7 +263,7 @@ omit [IsDomain R] in
 /-- The diagonal coefficients `∑ᵢ q^{λᵢ} t^{N-1-i}` of `D_N^1` for indeterminates `q` and `t`
 separate the partitions `λ` with at most `N` parts. Here `q` is the variable of `R[X]` and `t` is
 the variable of `R[X][X]`. -/
-private theorem injOn_sum_C_X_pow_mul_X_pow [Nontrivial R] {n : ℕ} :
+theorem injOn_sum_C_X_pow_mul_X_pow [Nontrivial R] {n : ℕ} :
     Set.InjOn (fun lam : n.Partition ↦ ∑ i : Fin N,
       (.C .X : R[X][X]) ^ (ofPartition lam).rowLen i * .X ^ (N - 1 - (i : ℕ)))
       {lam | lam.parts.card ≤ N} := by
