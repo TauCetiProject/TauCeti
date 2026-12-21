@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Network.Decomposition
 public import TauCeti.Combinatorics.Network.Menger.Reduction.Vertex.Capacity
 public import TauCeti.Combinatorics.Network.MixedCapacity
 public import TauCeti.Combinatorics.Network.Path.Family
+public import TauCeti.Combinatorics.Network.Simplification
 
 /-!
 # Menger's theorem for vertex-disjoint directed paths
@@ -108,21 +109,12 @@ theorem exists_paths_vertexSeparator_sum_eq [Finite V] [DecidableEq V] (c : V �
     ∃ (k : ℕ) (P : Fin k → ArrowWalk Q s t) (X : Finset V), (∀ i, (P i).IsPath) ∧
       (∀ v, v ≠ s → v ≠ t → #{i | v ∈ (P i).vertices} ≤ c v) ∧
       s ∉ X ∧ t ∉ X ∧ ¬ReachableAvoiding Q (X : Set V) s t ∧ ∑ v ∈ X, c v = k := by
-  -- Replace `Q` by the arrow family with one arrow from `v` to `w` whenever `Q v w` is inhabited,
-  -- which has the same walks up to their vertex sequences.
-  let R : V → V → Type := fun v w ↦ PLift (Nonempty (Q v w))
-  let φ : @Prefunctor V ⟨Q⟩ V ⟨R⟩ := @Prefunctor.mk V ⟨Q⟩ V ⟨R⟩ id fun e ↦ ⟨⟨e⟩⟩
-  let ψ : @Prefunctor V ⟨R⟩ V ⟨Q⟩ := @Prefunctor.mk V ⟨R⟩ V ⟨Q⟩ id fun e ↦ Classical.choice e.down
   obtain ⟨k, P, X, hP, hPv, hs, ht, hX, hk⟩ := exists_paths_vertexSeparator_sum_eq_of_finite
-    (Q := R) c hst ⟨fun e ↦ hadj.false (Classical.choice e.down)⟩
-  refine ⟨k, fun i ↦ @Prefunctor.mapPath V ⟨R⟩ V ⟨Q⟩ ψ s t (P i), X, fun i ↦ ?_,
-    fun v hvs hvt ↦ ?_, hs, ht, fun h ↦ hX ?_, hk⟩
-  · rw [ArrowWalk.isPath_def, ArrowWalk.vertices_mapPath_of_obj_eq_id ψ rfl]
-    exact (ArrowWalk.isPath_def _).1 (hP i)
-  · simpa only [ArrowWalk.vertices_mapPath_of_obj_eq_id ψ rfl] using hPv v hvs hvt
-  · obtain ⟨p, hp⟩ := reachableAvoiding_def.1 h
-    exact reachableAvoiding_def.2 ⟨@Prefunctor.mapPath V ⟨Q⟩ V ⟨R⟩ φ s t p,
-      by rwa [ArrowWalk.vertices_mapPath_of_obj_eq_id φ rfl]⟩
+    (Q := SimplificationHom Q) c hst (by simpa [SimplificationHom] using hadj)
+  refine ⟨k, fun i ↦ (P i).liftSimplification, X, ?_, ?_, hs, ht, ?_, hk⟩
+  · simpa only [ArrowWalk.isPath_liftSimplification_iff] using hP
+  · simpa only [ArrowWalk.vertices_liftSimplification] using hPv
+  · rwa [reachableAvoiding_simplificationHom_iff] at hX
 
 /-! ### Internally vertex-disjoint paths -/
 
