@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Orthogonal
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
+import TauCeti.Algebra.Ring.Idempotent.Basic
 
 /-!
 # Sums of operators with orthogonal ranges
@@ -30,6 +31,11 @@ series `∑ᵢ Pᵢ x` converges unconditionally for an arbitrary index type
 (`ContinuousLinearMap.summable_apply_of_isStarProjection`). The combination acts as
 multiplication by `cᵢ` on the range of each `Pᵢ` and vanishes on the orthogonal complement of
 their sum; with unimodular coefficients it is a partial isometry.
+
+For pairwise orthogonal projections `Pᵢ` on `H` and `Qⱼ` on `K`, compressing an operator
+`X : K → H` to `(∑_{k ∈ s} Pₖ) X (∑_{l ∈ t} Qₗ)` before taking its blocks `Pᵢ · Qⱼ` over larger
+index sets `u ⊇ s` and `v ⊇ t` keeps exactly the blocks of `X` over `s` and `t`
+(`ContinuousLinearMap.sum_sum_smul_comp_sum_comp_comp_sum_comp`).
 -/
 
 public section
@@ -142,6 +148,54 @@ theorem summable_apply_of_isStarProjection {P : ι → H →L[𝕜] H}
     fun _ _ hij ↦ (hPo hij).inner_apply_apply_eq_zero x x).2 <|
       summable_of_sum_le (fun _ ↦ sq_nonneg _) fun s ↦
         sum_norm_apply_sq_le_of_isStarProjection (fun i _ ↦ hP i) (hPo.set_pairwise s) x
+
+/-- **Blocks of a compression.** Let the `P i`, `i ∈ u`, and the `Q j`, `j ∈ v`, be pairwise
+star-orthogonal star projections, and let `s ⊆ u` and `t ⊆ v`. Compressing `X` by `∑_{k ∈ s} Pₖ`
+and `∑_{l ∈ t} Qₗ` before taking its weighted blocks over `u` and `v` gives the weighted blocks of
+`X` over `s` and `t`. -/
+theorem sum_sum_smul_comp_sum_comp_comp_sum_comp {K : Type*} [NormedAddCommGroup K]
+    [InnerProductSpace 𝕜 K] [CompleteSpace K] {ι' : Type*} {P : ι → H →L[𝕜] H}
+    {Q : ι' → K →L[𝕜] K} {s u : Finset ι} {t v : Finset ι'} (hsu : s ⊆ u) (htv : t ⊆ v)
+    (hP : ∀ i ∈ u, IsStarProjection (P i)) (hPo : (u : Set ι).Pairwise ((· ⋆⟂ ·) on P))
+    (hQ : ∀ j ∈ v, IsStarProjection (Q j)) (hQo : (v : Set ι').Pairwise ((· ⋆⟂ ·) on Q))
+    (g : ι → ι' → 𝕜) (X : K →L[𝕜] H) :
+    ∑ i ∈ u, ∑ j ∈ v, g i j • P i ∘L ((∑ k ∈ s, P k) ∘L X ∘L ∑ l ∈ t, Q l) ∘L Q j =
+      ∑ i ∈ s, ∑ j ∈ t, g i j • P i ∘L X ∘L Q j := by
+  classical
+  have hPs : ∑ k ∈ s, P k = ∑ k ∈ u, (if k ∈ s then (1 : 𝕜) else 0) • P k := by
+    simp only [ite_smul, one_smul, zero_smul]
+    rw [Finset.sum_ite_mem, Finset.inter_eq_right.2 hsu]
+  have hQt : ∑ l ∈ t, Q l = ∑ l ∈ v, (if l ∈ t then (1 : 𝕜) else 0) • Q l := by
+    simp only [ite_smul, one_smul, zero_smul]
+    rw [Finset.sum_ite_mem, Finset.inter_eq_right.2 htv]
+  have hl (i : ι) (hi : i ∈ u) : P i ∘L ∑ k ∈ s, P k = (if i ∈ s then (1 : 𝕜) else 0) • P i := by
+    rw [hPs, ← mul_def]
+    exact TauCeti.mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero
+      (fun k hk l hl hkl ↦ (hPo hk hl hkl).mul_eq_zero' (hP l hl).isSelfAdjoint)
+      (hP i hi).isIdempotentElem _ hi
+  have hr (j : ι') (hj : j ∈ v) :
+      (∑ l ∈ t, Q l) ∘L Q j = (if j ∈ t then (1 : 𝕜) else 0) • Q j := by
+    rw [hQt, ← mul_def]
+    exact TauCeti.sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero
+      (fun k hk l hl hkl ↦ (hQo hk hl hkl).mul_eq_zero' (hQ l hl).isSelfAdjoint)
+      (hQ j hj).isIdempotentElem _ hj
+  have hassoc (i : ι) (j : ι') : P i ∘L ((∑ k ∈ s, P k) ∘L X ∘L ∑ l ∈ t, Q l) ∘L Q j =
+      (P i ∘L ∑ k ∈ s, P k) ∘L X ∘L ((∑ l ∈ t, Q l) ∘L Q j) := by
+    simp only [comp_assoc]
+  calc _ = ∑ i ∈ u, if i ∈ s then
+        ∑ j ∈ v, (if j ∈ t then g i j • P i ∘L X ∘L Q j else 0) else 0 := by
+        refine Finset.sum_congr rfl fun i hi ↦ ?_
+        split_ifs with his
+        · refine Finset.sum_congr rfl fun j hj ↦ ?_
+          rw [hassoc, hl i hi, hr j hj]
+          split_ifs <;> simp_all
+        · refine Finset.sum_eq_zero fun j _ ↦ ?_
+          rw [hassoc, hl i hi]
+          simp [his]
+    _ = _ := by
+        rw [Finset.sum_ite_mem, Finset.inter_eq_right.2 hsu]
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [Finset.sum_ite_mem, Finset.inter_eq_right.2 htv]
 
 end StarProjection
 

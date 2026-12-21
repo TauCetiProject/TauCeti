@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Superharmonic
 import TauCeti.Analysis.PDE.GreenFunction.Representation.PlanarL1
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -62,10 +63,10 @@ mollification, to an identity at every point.
 
 public section
 
-namespace TauCeti
-
 open InnerProductSpace Metric Set Filter Topology MeasureTheory
 open scoped ENNReal
+
+namespace TauCeti
 
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
@@ -402,11 +403,8 @@ theorem ae_setLIntegral_greenFunction_ball_two_eq_ofReal_setIntegral {ν : Measu
   -- The potential is finite almost everywhere on the disc, and `ν` has countably many atoms.
   have hfin :=
     ae_lt_top hmeas.lintegral_prod_right' (setLIntegral_setLIntegral_diskGreen_ne_top e hν)
-  have hatoms : ∀ᵐ x, ν.restrict (ball c R) {x} = 0 := by
-    have hc := Measure.countable_meas_pos_of_disjoint_iUnion (μ := ν.restrict (ball c R))
-      (fun x : ℝ² ↦ measurableSet_singleton x) fun x y hxy ↦ Set.disjoint_singleton.2 hxy
-    filter_upwards [hc.ae_notMem volume] with x hx
-    simpa using hx
+  have hatoms : ∀ᵐ x, ν.restrict (ball c R) {x} = 0 :=
+    Measure.ae_measure_singleton_eq_zero _
   filter_upwards [hfin, ae_restrict_of_ae hatoms, ae_restrict_mem measurableSet_ball]
     with x hx hxa hxB
   have hpot : ∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν =

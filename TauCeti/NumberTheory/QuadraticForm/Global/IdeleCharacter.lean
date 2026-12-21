@@ -213,7 +213,7 @@ theorem ideleHilbertCharacter_eq_one_iff (b : Kˣ) :
       let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
       obtain ⟨u, hu⟩ := exists_hilbertSymbol_eq_neg_one two_ne_zero hb
       have h1 := DFunLike.congr_fun h (IdeleGroup.ofAdicCompletion (𝓞 K) K v u)
-      rw [ideleHilbertCharacter_ofAdicCompletion, MonoidHom.one_apply,
+      rw [ideleHilbertCharacter_ofAdicCompletion, one_apply,
         hilbertSymbol_comm, hu] at h1
       exact absurd h1 (by decide)
     · -- An element negative at `w` has symbol `-1` with `-1` there.
@@ -222,12 +222,12 @@ theorem ideleHilbertCharacter_eq_one_iff (b : Kˣ) :
           (-1) =
           -1 :=
         Units.ext (by simp)
-      rw [ideleHilbertCharacter_ofCompletion_of_isReal, MonoidHom.one_apply, hneg,
+      rw [ideleHilbertCharacter_ofCompletion_of_isReal, one_apply, hneg,
         hilbertSymbol_real_eq_one_iff, unitAtRealPlace_apply] at h1
       exact h1.resolve_left (by norm_num)
   · rintro ⟨hfin, hreal⟩
     refine MonoidHom.ext fun x ↦ ?_
-    rw [ideleHilbertCharacter_apply, MonoidHom.one_apply,
+    rw [ideleHilbertCharacter_apply, one_apply,
       finprod_eq_one_of_forall_eq_one fun v ↦ hilbertSymbol_eq_one_of_isSquare_right _ (hfin v),
       mul_one]
     refine Finset.prod_eq_one fun w _ ↦ ?_

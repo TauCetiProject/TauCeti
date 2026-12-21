@@ -63,7 +63,9 @@ records two bounds that need no regularity of the mollified function `u`. One-si
 forward differences of `u` in a direction pass to the directional derivative of `ρ ⋆ u`: this is
 how a nonsmooth subsolution of a Hamilton–Jacobi inequality, such as a Hopf–Lax function, becomes
 a smooth one. And a bounded `u` has a mollification with bounded derivatives of every order the
-kernel allows, hence Lipschitz.
+kernel allows, hence Lipschitz. A `C^n` compactly supported kernel also smooths a function that is
+only locally integrable on an open set, at the points whose reflected translates of the support of
+the kernel lie in that set.
 
 ## Main declarations
 
@@ -105,9 +107,11 @@ kernel allows, hence Lipschitz.
   `M * ∫ ‖Dⁿρ‖`.
 * `HasCompactSupport.lipschitzWith_convolution_left`: so it is Lipschitz with constant
   `M * ∫ ‖Dρ‖`.
-* `ContDiff.contDiffAt_convolution_left_of_locallyIntegrableOn`: mollifying a function that is
-  only locally integrable on an open set `U` by a `C^n` kernel supported in `closedBall 0 r` gives
-  a function that is `C^n` at every `x` with `closedBall x r ⊆ U`.
+* `HasCompactSupport.contDiffAt_convolution_left_of_locallyIntegrableOn`: a `C^n` compactly
+  supported `f` smooths a function `g` locally integrable on an open `U` containing
+  `x - tsupport f`: `f ⋆ g` is `C^n` at `x`.
+* `ContDiff.contDiffAt_convolution_left_of_locallyIntegrableOn`: its case of a real `C^n` kernel
+  supported in `closedBall 0 r`, at every `x` with `closedBall x r ⊆ U`.
 -/
 
 public section
@@ -348,6 +352,19 @@ theorem _root_.HasCompactSupport.lipschitzWith_convolution_left_of_integrable [�
   rw [← convolution_flip]
   simpa only [opNorm_flip, mul_right_comm] using
     hcf.lipschitzWith_convolution_right_of_integrable L.flip hg hf
+
+omit [SFinite μ] in
+/-- **Smoothing a function locally integrable on an open set.** Let `f` be `C^n` with compact
+support and `g` locally integrable on the open set `U`. Then `f ⋆ g` is `C^n` at every point `x`
+such that `x - t ∈ U` for every `t` in the support of `f`: near `x` it only reads `g` on a compact
+subset of `U`. -/
+theorem _root_.HasCompactSupport.contDiffAt_convolution_left_of_locallyIntegrableOn
+    [μ.IsNegInvariant] [ProperSpace G] (hfc : HasCompactSupport f) {n : ℕ∞} (hf : ContDiff 𝕜 n f)
+    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
+    (hx : ∀ t ∈ tsupport f, x - t ∈ U) :
+    ContDiffAt 𝕜 n (f ⋆[L, μ] g) x := by
+  obtain ⟨δ, hw, heq⟩ := hfc.exists_convolution_eventuallyEq_indicator_cthickening L hU hg hx
+  exact (hfc.contDiff_convolution_left L hf hw).contDiffAt.congr_of_eventuallyEq heq
 
 end RCLike
 
@@ -623,22 +640,10 @@ subset of `U`. -/
 theorem _root_.ContDiff.contDiffAt_convolution_left_of_locallyIntegrableOn [ProperSpace G]
     {n : ℕ∞} (hρ : ContDiff ℝ n ρ) {r : ℝ} (hρr : Function.support ρ ⊆ closedBall 0 r)
     {U : Set G} (hU : IsOpen U) {u : G → E'} (hu : LocallyIntegrableOn u U μ) {x : G}
-    (hx : closedBall x r ⊆ U) : ContDiffAt ℝ n (ρ ⋆[lsmul ℝ ℝ, μ] u) x := by
-  obtain ⟨δ, hδ, hδU⟩ := (isCompact_closedBall x r).exists_cthickening_subset_open hU hx
-  have hK : IsCompact (cthickening δ (closedBall x r)) := (isCompact_closedBall x r).cthickening
-  -- Cutting `u` off outside a compact neighbourhood of `closedBall x r` changes `ρ ⋆ u` nowhere
-  -- near `x`.
-  have huK : LocallyIntegrable ((cthickening δ (closedBall x r)).indicator u) μ :=
-    ((integrable_indicator_iff hK.measurableSet).2
-      (hu.integrableOn_compact_subset hδU hK)).locallyIntegrable
-  have hρc : HasCompactSupport ρ :=
-    .intro (isCompact_closedBall 0 r) fun y hy ↦ by_contra fun h ↦ hy (hρr h)
-  refine (hρc.contDiff_convolution_left (lsmul ℝ ℝ) hρ huK).contDiffAt.congr_of_eventuallyEq ?_
-  filter_upwards [ball_mem_nhds x hδ] with y hy
-  refine (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦ ?_).symm
-  exact mem_cthickening_of_dist_le (y - t) (x - t) δ _
-    (by simpa [mem_closedBall_iff_norm] using hρr ht)
-    (by rw [dist_sub_right]; exact (mem_ball.1 hy).le)
+    (hx : closedBall x r ⊆ U) : ContDiffAt ℝ n (ρ ⋆[lsmul ℝ ℝ, μ] u) x :=
+  (HasCompactSupport.intro (isCompact_closedBall 0 r) fun y hy ↦ by_contra fun h ↦ hy (hρr h)
+    ).contDiffAt_convolution_left_of_locallyIntegrableOn (lsmul ℝ ℝ) hρ hU hu fun t ht ↦
+    hx (by simpa [mem_closedBall_iff_norm] using closure_minimal hρr isClosed_closedBall ht)
 
 end Mollifier
 

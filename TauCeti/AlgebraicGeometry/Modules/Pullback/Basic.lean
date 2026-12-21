@@ -25,34 +25,19 @@ import TauCeti.AlgebraicGeometry.Restrict
 /-!
 # Pullback and restriction of modules on schemes
 
-Mathlib packages pullback of modules along scheme morphisms as a pseudofunctor
-(`AlgebraicGeometry.Scheme.Modules.pseudofunctor`), whose coherence conditions are equations of
-natural transformations. This file records them on components, in the forms used to compare
-iterated pullbacks of a single module, and shows that pullback preserves the structure sheaf
-`𝒪` compatibly with identities and composition.
+This file gives the component equations for the pullback pseudofunctor
+`AlgebraicGeometry.Scheme.Modules.pseudofunctor`. Pullback preserves the structure sheaf
+compatibly with identities and composition. The tensor comparison respects composition and
+symmetry. See `Pullback/Identity.lean` for the identity case. The comparisons for equal maps
+and commutative squares are monoidal.
 
-For a scheme morphism `f : X ⟶ Y` and an open `V ⊆ Y`, restricting the pullback `f^* M` to an
-open `W ⊆ f⁻¹ V` agrees with pulling back the restriction `M|_V` along `f.resLE V W e`. This
-compatibility lets local properties of modules, expressed on open covers, be transported along
-scheme morphisms. Being an isomorphism is such a local property: a morphism of modules is an
-isomorphism exactly when its pullbacks to the members of an open cover are.
+For `f : X ⟶ Y` and opens `V ⊆ Y`, `W ⊆ f⁻¹ V`, the restriction of `f^* M` to `W` is the pullback
+of `M|_V` along `f.resLE V W e`. Thus one can check isomorphisms on an open cover and pull
+local generators and presentations back to the preimage cover. Pullback preserves
+quasi-coherence, finite type, finite presentation and local freeness.
 
-Along an isomorphism of schemes, pullback is direct image along the inverse, both being left
-adjoint to direct image, and it is an equivalence of categories of modules.
-
-Identifying modules on the slice site at an open `U` with modules on the open subscheme `U`, and
-pulling back along an isomorphism of schemes, preserve free modules, so trivializations of a
-module by free modules can be moved between slices, open subschemes and open immersions.
-
-Pushforward of modules along a scheme morphism is lax symmetric monoidal, so pullback, its left
-adjoint, is oplax monoidal, with unit map the identification `f^* 𝒪_Y ≅ 𝒪_X` and tensor comparison
-compatible with symmetry (`pullback_map_braiding_hom_comp_δ`). These structures are compatible
-with composition: the composition isomorphism of pullbacks carries the comparison maps of
-`(f ≫ g)^*` to the composites of those of `g^*` and `f^*`.
-
-Pullback along any scheme morphism preserves quasi-coherence, finite type, finite presentation
-and local freeness of modules. Local generators and presentations on an open cover pull back to
-local data on the preimage cover.
+Pullback along an isomorphism agrees with direct image along the inverse. Both pullback in
+this case and the equivalence from the slice site to the open subscheme preserve free modules.
 
 ## Main declarations
 
@@ -81,8 +66,7 @@ local data on the preimage cover.
   `p_* ⟶ s^*`, with `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardToPullback_app`
   computing it on the unit of `p^* ⊣ p_*`;
 * `pullbackObjUnitIso` identifies the pulled-back structure sheaf with the structure sheaf.
-  The laws `pullbackObjUnitIso_id`, `pullbackObjUnitIso_comp`, `pullbackObjUnitIso_inv_comp` and
-  `pullbackObjUnitIso_congr` govern functoriality. The lemma `pullbackObjUnitIso_inv_conj_comp`
+  It respects identity, composition and equality. Its lemma `pullbackObjUnitIso_inv_conj_comp`
   computes pullback of a function factored through a pulled-back module.
 * `pushforwardLaxMonoidal` and `pullbackOplaxMonoidal` have structure maps
   `pushforward_ε`, `pullback_η` and `pullback_δ`. The latter is invertible by `isIso_pullback_δ`.
@@ -1180,6 +1164,24 @@ lemma pullback_comp_δ (M N : Z.Modules) :
 /-- The canonical composition isomorphism of module pullback is monoidal. -/
 instance isMonoidal_pullbackComp_hom : NatTrans.IsMonoidal (pullbackComp f g).hom :=
   TauCeti.SheafOfModules.isMonoidal_pullbackComp_hom g.toRingCatSheafHom f.toRingCatSheafHom
+
+instance isMonoidal_pullbackCongr_hom {X Y : Scheme.{u}} {f g : X ⟶ Y} (p : f = g) :
+    NatTrans.IsMonoidal (pullbackCongr p).hom := by
+  subst g
+  rw [pullbackCongr_refl]
+  exact inferInstanceAs (NatTrans.IsMonoidal (𝟙 _))
+
+instance isMonoidal_pullbackCompIsoOfCommSq_hom
+    {W X' Y' Z' : Scheme.{u}} {t : X' ⟶ Y'} {l : X' ⟶ W} {r : Y' ⟶ Z'} {b : W ⟶ Z'}
+    (sq : CommSq t l r b) :
+    NatTrans.IsMonoidal (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom := by
+  have h : (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom =
+      (Scheme.Modules.pullbackComp t r).hom ≫
+        (Scheme.Modules.pullbackCongr sq.w).hom ≫
+        (Scheme.Modules.pullbackComp l b).inv :=
+    NatTrans.ext (funext fun M ↦ Scheme.Modules.pullbackCompIsoOfCommSq_hom_app sq M)
+  rw [h]
+  infer_instance
 
 /-- The composition isomorphism followed by the tensor comparison for a composite pullback
 agrees with the successive tensor comparisons followed by the composition isomorphisms on
