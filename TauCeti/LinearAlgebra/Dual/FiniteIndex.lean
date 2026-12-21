@@ -32,6 +32,13 @@ public section
 
 namespace Submodule
 
+/-- A finite-index submodule inclusion has finite-index additive range. -/
+instance {R A : Type*} [Ring R] [AddCommGroup A]
+    [Module R A] (p : Submodule R A) [p.toAddSubgroup.FiniteIndex] :
+    p.subtype.toAddMonoidHom.range.FiniteIndex := by
+  rw [← LinearMap.range_toAddSubgroup, Submodule.range_subtype]
+  infer_instance
+
 /-- Restricting integer-valued linear functionals to a finite-index submodule is injective. -/
 theorem dualRestrict_injective_of_finiteIndex {N : Type*} [AddCommGroup N]
     (P : Submodule ℤ N) [P.toAddSubgroup.FiniteIndex] : Function.Injective P.dualRestrict := by

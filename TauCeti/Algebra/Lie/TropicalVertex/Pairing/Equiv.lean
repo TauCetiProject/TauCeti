@@ -86,14 +86,6 @@ theorem ofCoordinateEquiv_characterMap_mem (m : U) :
 
 end Data
 
-/-- Compatible coordinate changes commute with the inverse degree and tangent maps on any
-target positive degree monoid contained in the image of the source monoid. -/
-theorem coordinateEquiv_symm_compat (he : e.monoid ≤ d.monoid.map T)
-    (hρ : ∀ n ∈ d.monoid, ρ' (T n) = S (ρ n)) :
-    ∀ n ∈ e.monoid, ρ (T.symm n) = S.symm (ρ' n) :=
-  fun n hn ↦ (T.apply_symm_eq_symm_apply_of_le_map S.toEquiv he hρ n hn).trans
-    (congrFun (AddEquiv.coe_toEquiv_symm S) (ρ' n))
-
 section LieHom
 
 variable [CommRing R] {U : Submodule R (Λ →+ R)} {V : Submodule R (Λ' →+ R)}
@@ -129,10 +121,10 @@ variable (hVU : ∀ m ∈ V, m.comp S.toAddMonoidHom ∈ U)
 
 /-- The reverse coordinate pairing is a left inverse on the character-restricted Lie algebra.
 Only the underlying Lie maps agree with the identity; cutoff moduli remain independent. -/
-theorem toLieHom_coordinateGradedLieHom_comp_of_symm
+theorem toLieHom_coordinateGradedLieHom_symm_comp_self
     [DecidableEq Γ] [DecidableEq Γ'] :
     (coordinateGradedLieHom T.symm S.symm (AddSubmonoid.map_symm_le_iff_le_map.2 hP.ge)
-      (coordinateEquiv_symm_compat T S hP.ge hρ)
+      (T.apply_symm_eq_symm_apply_of_le_map S hP.ge hρ)
       (by simpa only [AddEquiv.symm_symm] using hVU)).toLieHom.comp
       (coordinateGradedLieHom T S hP.le hρ hUV).toLieHom = LieHom.id := by
   unfold coordinateGradedLieHom
@@ -152,18 +144,18 @@ def lieEquivOfEquiv [DecidableEq Γ] [DecidableEq Γ'] :
   LieEquiv.ofLieHoms
     (coordinateGradedLieHom T S hP.le hρ hUV).toLieHom
     (coordinateGradedLieHom T.symm S.symm (AddSubmonoid.map_symm_le_iff_le_map.2 hP.ge)
-      (coordinateEquiv_symm_compat T S hP.ge hρ)
+      (T.apply_symm_eq_symm_apply_of_le_map S hP.ge hρ)
       (by simpa only [AddEquiv.symm_symm] using hVU)).toLieHom
-    (toLieHom_coordinateGradedLieHom_comp_of_symm T S hP hρ hUV hVU)
+    (toLieHom_coordinateGradedLieHom_symm_comp_self T S hP hρ hUV hVU)
     (by
       -- The reversed left-inverse law uses T.symm.symm and S.symm.symm, which reduce to T and S.
       -- Extensionality fixes the coordinate maps before Lean checks the pointwise proof.
       apply LieHom.ext
       intro y
       exact LieHom.congr_fun
-        (toLieHom_coordinateGradedLieHom_comp_of_symm T.symm S.symm
+        (toLieHom_coordinateGradedLieHom_symm_comp_self T.symm S.symm
           (AddSubmonoid.map_symm_eq_iff_map_eq.mpr hP)
-          (coordinateEquiv_symm_compat T S hP.ge hρ) hVU hUV) y)
+          (T.apply_symm_eq_symm_apply_of_le_map S hP.ge hρ) hVU hUV) y)
 
 /-- The forward Lie isomorphism is the restricted graded Lie map of the coordinate pairing. -/
 @[simp]
@@ -181,7 +173,7 @@ theorem lieEquivOfEquiv_symm_apply [DecidableEq Γ] [DecidableEq Γ']
     (y : characterSubalgebra (R := R) e ρ' V) :
     (lieEquivOfEquiv T S hP hρ hUV hVU).symm y =
       (coordinateGradedLieHom T.symm S.symm (AddSubmonoid.map_symm_le_iff_le_map.2 hP.ge)
-        (coordinateEquiv_symm_compat T S hP.ge hρ)
+        (T.apply_symm_eq_symm_apply_of_le_map S hP.ge hρ)
         (by simpa only [AddEquiv.symm_symm] using hVU)) y := by
   unfold lieEquivOfEquiv
   simp only [LieEquiv.symm_ofLieHoms, LieEquiv.ofLieHoms_apply, GradedLieHom.coe_toLieHom]
@@ -222,16 +214,16 @@ variable [Algebra ℚ R] [DecidableEq Γ] [DecidableEq Γ']
 
 /-- The reverse coordinate map is a left inverse of the forward map after completion, even
 for different degree functions and noninverse cutoff moduli. -/
-theorem completedMap_coordinateGradedLieHom_comp_of_symm :
+theorem completedMap_coordinateGradedLieHom_symm_comp_self :
     (coordinateGradedLieHom T.symm S.symm (AddSubmonoid.map_symm_le_iff_le_map.2 hP.ge)
-      (coordinateEquiv_symm_compat T S hP.ge hρ)
+      (T.apply_symm_eq_symm_apply_of_le_map S hP.ge hρ)
       (by simpa only [AddEquiv.symm_symm] using hVU)).completedMap.comp
       (coordinateGradedLieHom T S hP.le hρ hUV).completedMap =
       MonoidHom.id (d.completedBCHGroup (restrictedGrading (R := R) d ρ U)) := by
   rw [← GradedLieHom.completedMap_comp]
   apply GradedLieHom.completedMap_eq_id_of_toLieHom_eq_id
   rw [GradedLieHom.toLieHom_comp,
-    toLieHom_coordinateGradedLieHom_comp_of_symm T S hP hρ hUV hVU]
+    toLieHom_coordinateGradedLieHom_symm_comp_self T S hP hρ hUV hVU]
 
 /-- Coordinate isomorphisms carrying `d.monoid` onto `e.monoid` identify the completed tropical
 vertex groups on mutually transported character submodules. -/
@@ -240,14 +232,14 @@ def completedEquivOfEquiv :
       e.completedBCHGroup (restrictedGrading (R := R) e ρ' V) :=
   (coordinateGradedLieHom T S hP.le hρ hUV).completedMap.toMulEquiv
     (coordinateGradedLieHom T.symm S.symm (AddSubmonoid.map_symm_le_iff_le_map.2 hP.ge)
-      (coordinateEquiv_symm_compat T S hP.ge hρ)
+      (T.apply_symm_eq_symm_apply_of_le_map S hP.ge hρ)
       (by simpa only [AddEquiv.symm_symm] using hVU)).completedMap
-    (completedMap_coordinateGradedLieHom_comp_of_symm T S hP hρ hUV hVU)
+    (completedMap_coordinateGradedLieHom_symm_comp_self T S hP hρ hUV hVU)
     (by
       -- The twice-inverted degree and tangent equivalences reduce to T and S.
-      exact completedMap_coordinateGradedLieHom_comp_of_symm
+      exact completedMap_coordinateGradedLieHom_symm_comp_self
         T.symm S.symm (AddSubmonoid.map_symm_eq_iff_map_eq.mpr hP)
-        (coordinateEquiv_symm_compat T S hP.ge hρ) hVU hUV)
+        (T.apply_symm_eq_symm_apply_of_le_map S hP.ge hρ) hVU hUV)
 
 /-- The forward coordinate group isomorphism is the pairing's completed map. -/
 @[simp]
@@ -263,7 +255,7 @@ theorem completedEquivOfEquiv_symm_apply
     (g : e.completedBCHGroup (restrictedGrading (R := R) e ρ' V)) :
     (completedEquivOfEquiv T S hP hρ hUV hVU).symm g =
       (coordinateGradedLieHom T.symm S.symm (AddSubmonoid.map_symm_le_iff_le_map.2 hP.ge)
-        (coordinateEquiv_symm_compat T S hP.ge hρ)
+        (T.apply_symm_eq_symm_apply_of_le_map S hP.ge hρ)
         (by simpa only [AddEquiv.symm_symm] using hVU)).completedMap g := (rfl)
 
 /-- On completions, inverse coordinate transport cancels forward transport. -/

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.PID
-public import TauCeti.Algebra.Module.Submodule.Finite
 public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.Dual.FiniteIndex
 public import TauCeti.LinearAlgebra.Submodule.Primitive
@@ -195,8 +194,9 @@ theorem pair_apply (n : N) (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ =
       d.dualSublattice.subtype.toAddMonoidHom.rationalDualExtendEquiv ℚ Subtype.val_injective
         ((Int.castAddHom ℚ).comp φ.toAddMonoidHom) n := by
-  rw [pair, AddMonoidHom.toIntLinearMap₂_apply]
-  rfl
+  simp only [pair, AddMonoidHom.toIntLinearMap₂_apply, AddMonoidHom.flip_apply,
+    AddMonoidHom.comp_apply, AddMonoidHom.compHom_apply_apply, LinearMap.toAddMonoidHom'_apply,
+    LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap]
 
 /-- The pairing can be computed using any nonzero natural multiple of `n` that lies in `N°`. -/
 theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n ∈ d.dualSublattice)
@@ -226,11 +226,14 @@ theorem pair_eq_div_of_zsmul_mem {n : N} {k : ℤ} (hk : k ≠ 0) (hkn : k • n
 @[simp]
 theorem pair_dualRestrict (n : N) (ψ : Module.Dual ℤ N) :
     d.pair n (d.dualSublattice.dualRestrict ψ) = (ψ n : ℚ) := by
-  rw [pair_apply]
-  exact DFunLike.congr_fun
-    (AddMonoidHom.rationalDualExtendEquiv_comp (S := ℚ)
-      d.dualSublattice.subtype.toAddMonoidHom Subtype.val_injective
-      ((Int.castAddHom ℚ).comp ψ.toAddMonoidHom)) n
+  have he : (Int.castAddHom ℚ).comp (d.dualSublattice.dualRestrict ψ).toAddMonoidHom =
+      ((Int.castAddHom ℚ).comp ψ.toAddMonoidHom).comp d.dualSublattice.subtype.toAddMonoidHom := by
+    ext
+    simp
+  rw [pair_apply, he, AddMonoidHom.rationalDualExtendEquiv_comp (S := ℚ)
+    d.dualSublattice.subtype.toAddMonoidHom Subtype.val_injective
+    ((Int.castAddHom ℚ).comp ψ.toAddMonoidHom)]
+  simp
 
 /-- Any `ℚ`-valued bilinear pairing on `N × M°` that restricts to evaluation on `N° × M°`
 equals `pair`. -/

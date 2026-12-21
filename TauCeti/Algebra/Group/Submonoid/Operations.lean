@@ -85,7 +85,7 @@ theorem _root_.Submonoid.map_symm_le_iff_le_map {T : Γ ≃* Γ'} :
 /-- An intertwining identity on a submonoid reverses on its image. -/
 @[to_additive
   /-- An intertwining identity on an additive submonoid reverses on its image. -/]
-theorem apply_symm_eq_symm_apply_of_le_map (T : Γ ≃* Γ') (S : Λ ≃ Λ')
+theorem apply_symm_eq_symm_apply_of_le_map (T : Γ ≃* Γ') [Mul Λ] [Mul Λ'] (S : Λ ≃* Λ')
     {ρ : Γ → Λ} {ρ' : Γ' → Λ'} (hP : Q ≤ P.map T)
     (hρ : ∀ n ∈ P, ρ' (T n) = S (ρ n)) :
     ∀ n' ∈ Q, ρ (T.symm n') = S.symm (ρ' n') := by
