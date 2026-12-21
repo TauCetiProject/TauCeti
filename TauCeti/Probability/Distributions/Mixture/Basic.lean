@@ -141,13 +141,23 @@ theorem finiteMixtureMeasure_def (p : StdSimplex NNReal I) (K : I → Measure B)
     finiteMixtureMeasure p K = ∑ i, (p.weights i : ℝ≥0∞) • K i :=
   (rfl)
 
+/-- A finite mixture is a probability measure as soon as its positive-weight components are.
+Nothing is assumed of a component of weight zero. -/
+theorem isProbabilityMeasure_finiteMixtureMeasure_of_pos
+    (hK : ∀ i, 0 < p.weights i → IsProbabilityMeasure (K i)) :
+    IsProbabilityMeasure (finiteMixtureMeasure p K) := by
+  constructor
+  have hterm (i : I) : (p.weights i : ℝ≥0∞) * K i univ = p.weights i := by
+    rcases eq_zero_or_pos (p.weights i) with hi | hi
+    · simp [hi]
+    · simp [(hK i hi).measure_univ]
+  simp only [finiteMixtureMeasure_def, _root_.sum_apply, _root_.smul_apply, smul_eq_mul, hterm]
+  exact_mod_cast p.total_of_fintype
+
 /-- A finite mixture of probability measures is a probability measure. -/
 instance isProbabilityMeasure_finiteMixtureMeasure
-    [hK : ∀ i, IsProbabilityMeasure (K i)] : IsProbabilityMeasure (finiteMixtureMeasure p K) := by
-  constructor
-  simp only [finiteMixtureMeasure_def, _root_.sum_apply, _root_.smul_apply, smul_eq_mul]
-  simp_rw [@measure_univ _ _ _ (hK _), mul_one]
-  exact_mod_cast p.total_of_fintype
+    [hK : ∀ i, IsProbabilityMeasure (K i)] : IsProbabilityMeasure (finiteMixtureMeasure p K) :=
+  isProbabilityMeasure_finiteMixtureMeasure_of_pos fun i _ ↦ hK i
 
 /-- Viewed as a finite measure, a probability mixture is the weighted sum of the finite
 measures associated to its components. -/
