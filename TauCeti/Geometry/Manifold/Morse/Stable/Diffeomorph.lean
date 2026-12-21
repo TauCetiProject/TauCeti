@@ -47,6 +47,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `isMorseSmalePair_mpullback_iff`: for a diffeomorphism `Φ : M → M'`, the pair `(X₀, Φ^* X₁')`
   is Morse–Smale exactly when the unstable manifolds of `X₀` meet the preimages under `Φ` of the
   stable manifolds of `X₁'` transversally.
+* `isMorseSmalePair_mpullback_iff_of_finrank_eq_one`: in dimension one, `(X₀, Φ^* X₁')` is
+  Morse–Smale exactly when `Φ` carries no critical point of index `0` of `f₀` to a critical point
+  of index `1` of `f₁'`.
 * `image_flow_unstableSet_inter_preimage_stableSet`,
   `isMorseSmalePair_mpullback_iff_of_apply_eq_flow`: for `Ψ = Φ_t^{X₁} ∘ Φ ∘ Φ_s^{X₀}`, the
   time-`s` map of `X₀` carries `W^u_{X₀}(p) ∩ Ψ⁻¹ (W^s_{X₁}(q))` onto
@@ -138,6 +141,35 @@ theorem isMorseSmalePair_mpullback_iff {hX₀ : IsAdaptedPseudoGradient f₀ X�
   have h' := @h a (Φ.symm b) y
   rw [Φ.apply_symm_apply] at h'
   exact h' hy
+
+omit [CompactSpace M'] [T2Space M'] in
+/-- **Morse–Smale pairs pulled back at one end, in dimension one.** On manifolds of dimension `1`,
+for a diffeomorphism `Φ : M → M'`, the pair `(X₀, Φ^* X₁')` is Morse–Smale exactly when `Φ` carries
+no critical point of index `0` of `f₀` to a critical point of index `1` of `f₁'`. Such a point `x`
+would be the whole unstable manifold `W^u_{X₀}(x)` and the whole stable manifold
+`W^s_{Φ^* X₁'}(x) = Φ⁻¹ (W^s_{X₁'}(Φ x))`, which do not span the tangent line, while in every
+other intersection one of the two manifolds is open: the unstable manifolds of the critical points
+of index `1` and the stable manifolds of the critical points of index `0`. -/
+theorem isMorseSmalePair_mpullback_iff_of_finrank_eq_one (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁' : IsAdaptedPseudoGradient f₁' X₁') (Φ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M')
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hE : Module.finrank ℝ E = 1) :
+    IsMorseSmalePair hX₀ (hX₁'.mpullback Φ) ↔ ∀ x, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₀ x = 0 →
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₁' (Φ x) = 0 →
+        manifoldMorseIndex 𝓘(ℝ, E) f₁' (Φ x) ≠ 1 := by
+  -- At a critical point `x` of `f₁' ∘ Φ`, its Morse index is that of `f₁'` at `Φ x`.
+  have hind {x : M} (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₁' (Φ x) = 0) :
+      manifoldMorseIndex 𝓘(ℝ, E) (f₁' ∘ Φ) x = manifoldMorseIndex 𝓘(ℝ, E) f₁' (Φ x) :=
+    (hX₁'.exists_morseChart (Φ x) hx).choose.manifoldMorseIndex_eq_of_comp rfl
+  refine ⟨fun h x hx₀ hi₀ hx₁ hi₁ ↦ ?_, fun h ↦ .of_finrank_eq_one hf₀ hE
+    fun x hx₀ hi₀ hx₁ hi₁ ↦ ?_⟩
+  · -- The critical point `x` lies on `W^u_{X₀}(x) ∩ W^s_{Φ^* X₁'}(x)`, against the index bound.
+    have hle := h.manifoldMorseIndex_le hf₀ ⟨x, (hX₀.mem_unstableSet_inter_stableSet_self hx₀).1,
+      ((hX₁'.mpullback Φ).mem_unstableSet_inter_stableSet_self
+        ((mfderiv_comp_diffeomorph_eq_zero_iff x).2 hx₁)).2⟩
+    rw [hind hx₁, hi₁, hi₀] at hle
+    exact absurd hle (by norm_num)
+  · have hx₁' := (mfderiv_comp_diffeomorph_eq_zero_iff x).1 hx₁
+    exact h x hx₀ hi₀ hx₁' (by rw [← hind hx₁', hi₁, hE])
 
 /-- The time-`s` map of the flow of `X₀` carries `W^u_{X₀}(p) ∩ Ψ⁻¹ (W^s_{X₁}(q))` onto
 `W^u_{X₀}(p) ∩ Φ⁻¹ (W^s_{X₁}(q))`, for `Ψ = Φ_t^{X₁} ∘ Φ ∘ Φ_s^{X₀}`: the flow of `X₀` preserves
