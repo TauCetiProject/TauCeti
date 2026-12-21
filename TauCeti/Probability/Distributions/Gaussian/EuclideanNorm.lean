@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.HasLawExists
 import Mathlib.Probability.StrongLaw
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -39,14 +40,6 @@ open scoped ENNReal Topology
 namespace TauCeti.Probability
 
 variable {p : ℝ≥0∞}
-
-/-- For `a ≥ 0`, the square root of `a` is at least as close to one as `a` itself. -/
-private theorem abs_sqrt_sub_one_le {a : ℝ} (ha : 0 ≤ a) : |√a - 1| ≤ |a - 1| := by
-  have h : a - 1 = (√a - 1) * (√a + 1) := by
-    nlinarith [Real.sq_sqrt ha]
-  rw [h, abs_mul]
-  exact le_mul_of_one_le_right (abs_nonneg _)
-    (by rw [abs_of_pos (by positivity)]; linarith [Real.sqrt_nonneg a])
 
 /-- **Law of large numbers for the Euclidean norm of a Gaussian vector.** For a vector of `n`
 independent standard real Gaussian coordinates, `‖g‖₂ / √n` tends to one in `Lᵖ` for every
@@ -86,7 +79,7 @@ theorem tendsto_eLpNorm_inv_sqrt_mul_norm_sub_one_pi_gaussianReal (hp : 1 ≤ p)
     rw [EuclideanSpace.norm_eq, Real.sqrt_mul (by positivity), Real.sqrt_inv]
     simp only [Real.norm_eq_abs, sq_abs, hsum]
   simp only [Function.comp_apply, smul_eq_mul, Real.norm_eq_abs, hnorm]
-  exact abs_sqrt_sub_one_le (by positivity)
+  exact Real.abs_sqrt_sub_one_le_abs_sub_one _
 
 /-- **Moments of the normalized Euclidean norm of a Gaussian vector.** For a vector of `n`
 independent standard real Gaussian coordinates and finite `p ≥ 1`, the `p`-th moment norm of

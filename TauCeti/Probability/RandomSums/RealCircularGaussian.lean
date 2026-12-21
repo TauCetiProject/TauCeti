@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.Normed.Module.GaussianSum.Complex
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Probability.Distributions.Gaussian.EuclideanNorm
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.RandomSums.Norm.Orthogonal
@@ -381,10 +382,10 @@ theorem forall_lawNorm_properComplexGaussianScalar_le_mul_lawNorm_gaussianReal_i
     -- Normalized by `√n`, the moments of `‖g‖₂` tend to one.
     have hN {q : ℝ≥0∞} (hq : 1 ≤ q) (hq' : q ≠ ∞) : Tendsto (fun n ↦ a n * N q n) atTop (𝓝 1) := by
       refine (tendsto_eLpNorm_inv_sqrt_mul_norm_pi_gaussianReal hq hq').congr fun n ↦ ?_
-      have hsmul : (fun g : Fin n → ℝ ↦ (√n)⁻¹ * ‖WithLp.toLp 2 g‖) =
-          (√n)⁻¹ • fun g : Fin n → ℝ ↦ ‖WithLp.toLp 2 g‖ :=
-        funext fun g ↦ (smul_eq_mul _ _).symm
-      rw [hsmul, eLpNorm_const_smul, Real.eNorm_of_nonneg (by positivity)]
+      have hm : AEStronglyMeasurable (WithLp.toLp 2)
+          (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) := by
+        fun_prop
+      rw [eLpNorm_const_mul_norm (by positivity) hm, ← eLpNorm_norm _ hm]
     have ha : Tendsto a atTop (𝓝 0) := by
       simpa [a, Function.comp_def] using (ENNReal.continuous_ofReal.tendsto 0).comp
         (tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop))
