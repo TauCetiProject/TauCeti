@@ -415,7 +415,7 @@ end LocalizationFactors
 
 /-- A coordinate differential scaled by its logarithmic basis factor is closed. -/
 theorem extDeriv_ι_logBasisFactor_smul_D {A R T : Type*}
-    [CommRing A] [CommRing R] [CommRing T] [Algebra A T] [Algebra R T]
+    [CommRing A] [CommSemiring R] [CommRing T] [Algebra A T] [Algebra R T]
     {ι : Type*} (x : ι → R) (s : Finset ι) [IsLocalization.Away (∏ i ∈ s, x i) T] (i : ι) :
     TauCeti.KaehlerDeRham.extDeriv A T
       (ExteriorAlgebra.ι T (logBasisFactor T x s i • D A T (algebraMap R T (x i)))) = 0 := by
@@ -429,7 +429,7 @@ theorem extDeriv_ι_logBasisFactor_smul_D {A R T : Type*}
 
 section CoordinateWedges
 
-variable {A R T : Type*} [CommRing A] [CommRing R] [CommRing T] [Algebra A T] [Algebra R T]
+variable {A R T : Type*} [CommRing A] [CommSemiring R] [CommRing T] [Algebra A T] [Algebra R T]
   {ι : Type*} [LinearOrder ι] (x : ι → R) (s : Finset ι)
   [IsLocalization.Away (∏ i ∈ s, x i) T] {n : ℕ}
 
@@ -444,6 +444,14 @@ theorem d_prod_logBasisFactor_smul_ιMulti_family_D (J : Set.powersetCard ι n) 
   refine (KaehlerDeRham.isDGAlgebra A T).mem_cycles.mp (Subalgebra.list_prod_mem _ fun v hv ↦ ?_)
   obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hv
   exact (IsDGAlgebra.mem_cycles _).mpr (extDeriv_ι_logBasisFactor_smul_D (A := A) (T := T) x s _)
+
+end CoordinateWedges
+
+section CoordinatePullback
+
+variable {A R T : Type*} [CommRing A] [CommRing R] [CommRing T] [Algebra A T] [Algebra R T]
+  {ι : Type*} [LinearOrder ι] (x : ι → R) (s : Finset ι)
+  [IsLocalization.Away (∏ i ∈ s, x i) T] {n : ℕ}
 
 variable [Algebra A R] [IsScalarTower A R T]
 
@@ -461,13 +469,14 @@ theorem prod_logBasisFactor_smul_ιMulti_family_D_mem_logForms (J : Set.powerset
     (∏ i ∈ J.val, logBasisFactor T x s i) •
       exteriorPower.ιMulti_family T n (fun i ↦ D A T (algebraMap R T (x i))) J ∈
       logForms A R T (∏ i ∈ s, x i) n := by
-  have h := prod_smul_logBasisFactor_smul_pullback (T := T) x s J.val
-    (exteriorPower.ιMulti R n (D A R ∘ x ∘ Set.powersetCard.ofFinEmbEquiv.symm J))
-  simp only [pullback_ιMulti, Function.comp_def, mapSemilinear_D, IsScalarTower.coe_toAlgHom'] at h
-  refine ⟨⟨_, h.symm⟩, ⟨0, ?_⟩⟩
-  rw [d_prod_logBasisFactor_smul_ιMulti_family_D x s J, smul_zero, map_zero]
+  let ω := exteriorPower.ιMulti R n (D A R ∘ x ∘ Set.powersetCard.ofFinEmbEquiv.symm J)
+  have h := prod_smul_logBasisFactor_smul_pullback (T := T) x s J.val ω
+  refine ⟨⟨(∏ i ∈ s \ J.val, x i) • ω, ?_⟩, ⟨0, ?_⟩⟩
+  · simpa only [ω, exteriorPower.ιMulti_family, pullback_ιMulti, Function.comp_def,
+      mapSemilinear_D, IsScalarTower.coe_toAlgHom'] using h.symm
+  · rw [d_prod_logBasisFactor_smul_ιMulti_family_D x s J, smul_zero, map_zero]
 
-end CoordinateWedges
+end CoordinatePullback
 
 section NormalCrossings
 
