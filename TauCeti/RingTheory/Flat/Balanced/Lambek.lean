@@ -183,25 +183,15 @@ private theorem rTensor_injective_iff_comp_surjective_of_small [Small.{v} A]
   refine (ModuleCat.mono_tensor_map_app_iff_injective_rTensor (ModuleCat.ofHom i)
     (.of A N)).symm.trans ?_
   rw [ModCat.mono_tensor_map_iff_surjective_comp_dual ℤ _ ModuleCat.isCoseparator_uliftAddCircle]
-  -- Transport surjectivity along the fully faithful `Φ` and the identification `e` of the dual
-  -- of `N` with the right module `N⁺`.
-  constructor
-  · intro h g
-    obtain ⟨k, hk⟩ := h (Φ.map (ModuleCat.ofHom g) ≫ e.inv)
-    dsimp only at hk
-    refine ⟨(Φ.preimage (k ≫ e.hom)).hom, ?_⟩
-    dsimp only
-    rw [← ModuleCat.hom_ofHom i, ← ModuleCat.hom_comp, ← ModuleCat.hom_ofHom g]
-    refine congrArg ModuleCat.Hom.hom (Φ.map_injective ?_)
-    rw [Φ.map_comp, Φ.map_preimage, ← Category.assoc, hk, Category.assoc, e.inv_hom_id,
-      Category.comp_id]
-  · intro h k
-    obtain ⟨g, hg⟩ := h (Φ.preimage (k ≫ e.hom)).hom
-    dsimp only at hg
-    refine ⟨Φ.map (ModuleCat.ofHom g) ≫ e.inv, ?_⟩
-    dsimp only
-    rw [← Category.assoc, ← Φ.map_comp, ← ModuleCat.ofHom_comp, hg, ModuleCat.ofHom_hom,
-      Φ.map_preimage, Category.assoc, e.hom_inv_id, Category.comp_id]
+  -- Transport surjectivity along the identification `E` of right `A`-linear maps into `N⁺` with
+  -- morphisms into the dual of `N`, given by the fully faithful `Φ` followed by `e.inv`.
+  let E (X : ModuleCat.{v} Aᵐᵒᵖ) : (X →ₗ[Aᵐᵒᵖ] CharacterModule N) ≃ (Φ.obj X ⟶ _) :=
+    ModuleCat.homEquiv.symm.trans <|
+      (moduleCatMulOppositeEquivModCatOp A).fullyFaithfulFunctor.homEquiv.trans <|
+        (Iso.refl _).homCongr e.symm
+  have hE : (Φ.map (ModuleCat.ofHom i) ≫ ·) ∘ E (.of _ M') = E (.of _ M) ∘ (· ∘ₗ i) :=
+    funext fun g ↦ by simp [E, Φ, ModuleCat.homEquiv]
+  rw [← EquivLike.surjective_comp (E _), hE, EquivLike.comp_surjective]
 
 variable {M : Type v₁} {M' : Type v₂} [AddCommGroup M] [Module Aᵐᵒᵖ M] [AddCommGroup M']
   [Module Aᵐᵒᵖ M'] (N : Type v₃) [AddCommGroup N] [Module A N]
@@ -225,23 +215,20 @@ theorem rTensor_injective_iff_comp_surjective (i : M →ₗ[Aᵐᵒᵖ] M') :
   have hc : cM'.toLinearMap ∘ₗ rTensor ℤ (ULift.{max u v₁ v₂ v₃} N) iL =
       rTensor ℤ N i ∘ₗ cM.toLinearMap :=
     hom_ext fun m n ↦ by simp [cM, cM', iL, eM, eM']
-  let d := opDual eN.toLinearMap
-  let d' := opDual eN.symm.toLinearMap
+  -- Characters of `ULift N` are characters of `N`, via `opDual eN` and its inverse.
+  let d : CharacterModule N ≃ₗ[Aᵐᵒᵖ] CharacterModule (ULift.{max u v₁ v₂ v₃} N) :=
+    .ofLinearMap (opDual eN.toLinearMap) (opDual eN.symm.toLinearMap)
+      (by rw [← opDual_comp, eN.symm_comp, opDual_id])
+      (by rw [← opDual_comp, eN.comp_symm, opDual_id])
   refine ((EquivLike.injective_comp cM _).symm.trans ?_).trans
     ((rTensor_injective_iff_comp_surjective_of_small (ULift.{max u v₁ v₂ v₃} N) iL).trans ?_)
   · rw [← EquivLike.comp_injective _ cM']
     exact (congrArg (fun f : _ →ₗ[ℤ] _ ↦ Function.Injective f) hc).symm.to_iff
-  -- Characters of `ULift N` are characters of `N`, via `d` and its inverse `d'`.
-  constructor
-  · intro h g
-    obtain ⟨k, hk⟩ := h (d ∘ₗ g ∘ₗ eM.toLinearMap)
-    refine ⟨d' ∘ₗ k ∘ₗ eM'.symm.toLinearMap, LinearMap.ext fun m ↦ DFunLike.ext _ _ fun n ↦ ?_⟩
-    simpa [d, d', iL, eM, eM', eN] using
-      DFunLike.congr_fun (LinearMap.congr_fun hk (ULift.up m)) (ULift.up n)
-  · intro h g
-    obtain ⟨k, hk⟩ := h (d' ∘ₗ g ∘ₗ eM.symm.toLinearMap)
-    refine ⟨d ∘ₗ k ∘ₗ eM'.toLinearMap, LinearMap.ext fun m ↦ DFunLike.ext _ _ fun n ↦ ?_⟩
-    simpa [d, d', iL, eM, eM', eN] using
-      DFunLike.congr_fun (LinearMap.congr_fun hk m.down) (ULift.down n)
+  -- Transport surjectivity along `g ↦ d ∘ g ∘ eM` on maps out of `M` and of `M'`.
+  have hE : (· ∘ₗ iL) ∘ LinearEquiv.arrowCongrAddEquiv eM'.symm d =
+      LinearEquiv.arrowCongrAddEquiv eM.symm d ∘ (· ∘ₗ i) :=
+    funext fun g ↦ LinearMap.ext fun m ↦ by simp [iL]
+  rw [← EquivLike.surjective_comp (LinearEquiv.arrowCongrAddEquiv eM'.symm d), hE,
+    EquivLike.comp_surjective]
 
 end TauCeti.BalancedTensorProduct
