@@ -364,13 +364,14 @@ theorem map_map_of_comp_eq {R S T n : Type*} [CommRing R] [CommRing S] [CommRing
     GeneralLinearGroup.map g (GeneralLinearGroup.map f M) = GeneralLinearGroup.map h M := by
   rw [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp, hfg]
 
-/-- Algebra automorphisms fix invertible matrices defined over the base ring. -/
-theorem map_algEquiv_algebraMap {R S n : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [Fintype n] [DecidableEq n] (σ : S ≃ₐ[R] S) (C : GL n R) :
-    GeneralLinearGroup.map σ.toRingEquiv.toRingHom
-        (GeneralLinearGroup.map (algebraMap R S) C) =
-      GeneralLinearGroup.map (algebraMap R S) C :=
-  map_map_of_comp_eq _ _ _ (AlgHom.comp_algebraMap σ.toAlgHom) C
+/-- An algebra homomorphism sends an invertible matrix from the base ring to its scalar
+extension in the target algebra. -/
+@[simp]
+theorem map_algHom_map_algebraMap {R S T n : Type*} [CommRing R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra R T] [Fintype n] [DecidableEq n] (f : S →ₐ[R] T) (C : GL n R) :
+    GeneralLinearGroup.map (f : S →+* T) (GeneralLinearGroup.map (algebraMap R S) C) =
+      GeneralLinearGroup.map (algebraMap R T) C :=
+  map_map_of_comp_eq _ _ _ (AlgHom.comp_algebraMap f) C
 
 /-- An inverse eigenvector scalar cancels the eigenvalue in a gauge equation. -/
 theorem map_scalar_inv_mul_of_map_eq_mul {K R n : Type*} [CommRing K] [CommRing R]
@@ -403,9 +404,10 @@ theorem map_map_mul_map_algebraMap_eq_of_semiconj {K R S T n : Type*}
       GeneralLinearGroup.map ιT.toRingHom A * GeneralLinearGroup.map ρ.toRingHom F := by
   have hσ' : ρ.toRingHom.comp σS.toRingEquiv.toRingHom =
       σT.toRingEquiv.toRingHom.comp ρ.toRingHom := RingHom.ext fun x => hσ x
+  have hC := map_algHom_map_algebraMap ρ C
+  rw [← AlgHom.toRingHom_eq_coe] at hC
   have h := congrArg (GeneralLinearGroup.map ρ.toRingHom) hF
-  rw [map_mul, map_mul, map_map_of_comp_eq _ _ _ hσ',
-    map_map_of_comp_eq _ ρ.toRingHom _ (AlgHom.comp_algebraMap ρ),
+  rw [map_mul, map_mul, map_map_of_comp_eq _ _ _ hσ', hC,
     map_map_of_comp_eq _ _ _ (RingHom.ext hι),
     ← map_map_of_comp_eq ρ.toRingHom σT.toRingEquiv.toRingHom
       (σT.toRingEquiv.toRingHom.comp ρ.toRingHom) rfl] at h

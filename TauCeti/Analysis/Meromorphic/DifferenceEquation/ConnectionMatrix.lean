@@ -97,15 +97,13 @@ def ofConstant (q : ℂˣ) (C : GL n ℂ) :
   C₀ := C
   F₀ := 1
   hF₀ := by
-    rw [map_one, one_mul, mul_one,
-      map_map_of_comp_eq _ restrictRatFuncPlane.toRingHom _
-        (AlgHom.comp_algebraMap restrictRatFuncPlane)]
+    rw [map_one, one_mul, mul_one, AlgHom.toRingHom_eq_coe,
+      map_algHom_map_algebraMap restrictRatFuncPlane]
   CInf := C
   FInf := 1
   hFInf := by
-    rw [map_one, one_mul, mul_one,
-      map_map_of_comp_eq _ restrictRatFuncComplZero.toRingHom _
-        (AlgHom.comp_algebraMap restrictRatFuncComplZero)]
+    rw [map_one, one_mul, mul_one, AlgHom.toRingHom_eq_coe,
+      map_algHom_map_algebraMap restrictRatFuncComplZero]
 
 @[simp] theorem ofConstant_C₀ (q : ℂˣ) (C : GL n ℂ) : (ofConstant q C).C₀ = C := (rfl)
 @[simp] theorem ofConstant_F₀ (q : ℂˣ) (C : GL n ℂ) : (ofConstant q C).F₀ = 1 := (rfl)
@@ -174,7 +172,8 @@ private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) 
   have hd : MatrixDifferenceSystem.reverseMatrix σ D = D⁻¹ := by
     rw [MatrixDifferenceSystem.reverseMatrix_eq]
     -- The inverse ring equivalence of `σ` is the ring equivalence of the inverse rescaling.
-    exact congrArg Inv.inv (map_algEquiv_algebraMap (meromorphicGerms.rescale q).symm DInf)
+    exact congrArg Inv.inv
+      (map_algHom_map_algebraMap (meromorphicGerms.rescale q).symm.toAlgHom DInf)
   have he := (MatrixDifferenceSystem.map_symm_mul_reverseMatrix_eq_mul_iff σ D
     (MatrixDifferenceSystem.reverseMatrix σ.symm M) GInf⁻¹.val).mpr (congrArg Units.val h1)
   rw [hd, MatrixDifferenceSystem.reverseMatrix_symm_reverseMatrix] at he
@@ -459,13 +458,19 @@ def conjEndpoint (G₀ GInf : GL n ℂ) : BirkhoffEndpointData q A where
   C₀ := G₀ * d.C₀ * G₀⁻¹
   F₀ := d.F₀ * GeneralLinearGroup.map (algebraMap ℂ 𝓜₀) G₀⁻¹
   hF₀ := by
-    rw [map_mul, map_algEquiv_algebraMap (rescalePlane q), mul_assoc,
+    rw [map_mul]
+    -- The algebra and ring equivalences induce the same ring homomorphism.
+    erw [map_algHom_map_algebraMap (rescalePlane q).toAlgHom]
+    rw [mul_assoc,
       ← map_mul, show G₀⁻¹ * (G₀ * d.C₀ * G₀⁻¹) = d.C₀ * G₀⁻¹ by simp [mul_assoc],
       map_mul, ← mul_assoc, d.hF₀, mul_assoc]
   CInf := GInf * d.CInf * GInf⁻¹
   FInf := d.FInf * GeneralLinearGroup.map (algebraMap ℂ 𝓜i) GInf⁻¹
   hFInf := by
-    rw [map_mul, map_algEquiv_algebraMap (rescaleComplZero q), mul_assoc,
+    rw [map_mul]
+    -- The algebra and ring equivalences induce the same ring homomorphism.
+    erw [map_algHom_map_algebraMap (rescaleComplZero q).toAlgHom]
+    rw [mul_assoc,
       ← map_mul, show GInf⁻¹ * (GInf * d.CInf * GInf⁻¹) = d.CInf * GInf⁻¹ by simp [mul_assoc],
       map_mul, ← mul_assoc, d.hFInf, mul_assoc]
 
@@ -491,11 +496,7 @@ def conjEndpoint (G₀ GInf : GL n ℂ) : BirkhoffEndpointData q A where
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) GInf * d.gluingMatrix *
         GeneralLinearGroup.map (algebraMap ℂ 𝓜) G₀⁻¹ := by
   rw [gluingMatrix_def, gluingMatrix_def, F₀Units, FInfUnits, F₀Units, FInfUnits, conjEndpoint]
-  simp only [map_mul, mul_inv_rev,
-    map_map_of_comp_eq _ restrictComplZeroToUnits.toRingHom _
-        (AlgHom.comp_algebraMap restrictComplZeroToUnits),
-    map_map_of_comp_eq _ restrictPlaneToUnits.toRingHom _
-        (AlgHom.comp_algebraMap restrictPlaneToUnits),
+  simp only [map_mul, mul_inv_rev, AlgHom.toRingHom_eq_coe, map_algHom_map_algebraMap,
     map_inv, inv_inv, mul_assoc]
 
 /-- Changing endpoint frames multiplies the matrix by `GInf` on the left and `G₀⁻¹` on the right. -/
@@ -506,10 +507,10 @@ def conjEndpoint (G₀ GInf : GL n ℂ) : BirkhoffEndpointData q A where
   symm
   rw [eq_connectionMatrix_iff, map_mul, map_mul, map_inv,
     map_comapQuotientZPowers_connectionMatrix, connectionMatrixUnits_eq_inv_mul_gluingMatrix_mul,
-    connectionMatrixUnits_eq_inv_mul_gluingMatrix_mul, gluingMatrix_conjEndpoint,
-    map_comapQuotientZPowers_map_algebraMap q,
-    map_comapQuotientZPowers_map_algebraMap q,
-    conjEndpoint, constantFundamentalSolution_conj, constantFundamentalSolution_conj]
+    connectionMatrixUnits_eq_inv_mul_gluingMatrix_mul, gluingMatrix_conjEndpoint]
+  rw [map_algHom_map_algebraMap (comapQuotientZPowers q),
+    map_algHom_map_algebraMap (comapQuotientZPowers q)]
+  rw [conjEndpoint, constantFundamentalSolution_conj, constantFundamentalSolution_conj]
   simp only [map_inv, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
 
 private theorem shear_gauge {R : Type*} [Field R] [Algebra ℂ R]
@@ -605,8 +606,9 @@ private theorem map_restrict_scalar_inv {R : Type*} [Field R] [Algebra ℂ R]
       d.connectionMatrix * GeneralLinearGroup.map (algebraMap ℂ _) d.C₀.semisimplePart := by
   have hz := map_restrict_scalar_inv (n := n) restrictRatFuncPlane restrictPlaneToUnits
     (restrictPlaneToUnits_restrictRatFuncPlane _) restrictRatFuncPlane_X_ne_zero
-  symm; rw [eq_connectionMatrix_iff, map_mul, map_comapQuotientZPowers_connectionMatrix,
-    map_comapQuotientZPowers_map_algebraMap q]
+  symm
+  rw [eq_connectionMatrix_iff, map_mul, map_comapQuotientZPowers_connectionMatrix]
+  rw [map_algHom_map_algebraMap (comapQuotientZPowers q)]
   simp only [connectionMatrixUnits, fundamentalSolutionZero, fundamentalSolutionInfty,
     shearZero, F₀Units, FInfUnits, map_mul, hz, constantFundamentalSolution_scalar_q_mul,
     mul_assoc, inv_mul_cancel_left]
@@ -617,8 +619,9 @@ private theorem map_restrict_scalar_inv {R : Type*} [Field R] [Algebra ℂ R]
       (GeneralLinearGroup.map (algebraMap ℂ _) d.CInf.semisimplePart)⁻¹ * d.connectionMatrix := by
   have hz := map_restrict_scalar_inv (n := n) restrictRatFuncComplZero restrictComplZeroToUnits
     (restrictComplZeroToUnits_restrictRatFuncComplZero _) restrictRatFuncComplZero_X_ne_zero
-  symm; rw [eq_connectionMatrix_iff, map_mul, map_inv, map_comapQuotientZPowers_connectionMatrix,
-    map_comapQuotientZPowers_map_algebraMap q]
+  symm
+  rw [eq_connectionMatrix_iff, map_mul, map_inv, map_comapQuotientZPowers_connectionMatrix]
+  rw [map_algHom_map_algebraMap (comapQuotientZPowers q)]
   simp only [connectionMatrixUnits, fundamentalSolutionZero, fundamentalSolutionInfty,
     shearInfty, F₀Units, FInfUnits, map_mul, hz, constantFundamentalSolution_scalar_q_mul,
     mul_inv_rev, mul_assoc, inv_mul_cancel_left]

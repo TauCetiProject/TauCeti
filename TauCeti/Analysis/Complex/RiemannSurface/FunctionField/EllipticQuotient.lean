@@ -66,16 +66,6 @@ theorem comapQuotientZPowers_apply (f : MeromorphicFunction E) (x : ℂˣ) :
     comapQuotientZPowers q f x = f (πq x) := by
   rw [comapQuotientZPowers, comap_apply]
 
-/-- Pulling a constant invertible matrix back along the quotient preserves its entries. -/
-@[simp] theorem map_comapQuotientZPowers_map_algebraMap {n : Type*} [Fintype n] [DecidableEq n]
-    (G : GL n ℂ) :
-    Matrix.GeneralLinearGroup.map (comapQuotientZPowers q : MeromorphicFunction E →+*
-      MeromorphicFunction ℂˣ)
-      (Matrix.GeneralLinearGroup.map (algebraMap ℂ (MeromorphicFunction E)) G) =
-        Matrix.GeneralLinearGroup.map (algebraMap ℂ (MeromorphicFunction ℂˣ)) G :=
-  Matrix.GeneralLinearGroup.map_map_of_comp_eq _ _ _
-    (AlgHom.comp_algebraMap (comapQuotientZPowers q)) G
-
 private def descendQuotientZPowers (f : MeromorphicFunction ℂˣ) (hf : rescale q f = f) :
     MeromorphicFunction E := by
   let g : E → OnePoint ℂ := Quotient.lift f fun a b hab ↦ by
