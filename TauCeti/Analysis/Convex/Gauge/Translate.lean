@@ -60,6 +60,16 @@ theorem gauge_preimage_add_sub_eq_one_iff_mem_frontier (hs : Convex ℝ s) (hp :
     (preimage_add_mem_nhds_zero hp), frontier_preimage_add]
   simp
 
+/-- A point lies in the closure of a convex neighbourhood `s` of `p` exactly when the gauge of `s`
+centred at `p` is at most one there. -/
+theorem gauge_preimage_add_sub_le_one_iff_mem_closure (hs : Convex ℝ s) (hp : s ∈ 𝓝 p) :
+    gauge ((p + ·) ⁻¹' s) (x - p) ≤ 1 ↔ x ∈ closure s := by
+  have h : (p + ·) ⁻¹' closure s = closure ((p + ·) ⁻¹' s) :=
+    (Homeomorph.addLeft p).preimage_closure s
+  rw [gauge_le_one_iff_mem_closure (hs.translate_preimage_right p)
+    (preimage_add_mem_nhds_zero hp), ← h]
+  simp
+
 end TopologicalVectorSpace
 
 /-- If a neighbourhood `s` of `p` lies in `closedBall p R`, the gauge of `s` centred at `p` is at

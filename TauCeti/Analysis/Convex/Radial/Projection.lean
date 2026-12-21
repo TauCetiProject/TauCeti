@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Analysis.Convex.Gauge.Translate
 
@@ -69,7 +70,7 @@ integrable in the centre `p`, and the average over the centre is controlled by
 
 public section
 
-open Metric Set Topology
+open Filter Metric Set Topology
 
 namespace TauCeti
 
@@ -261,4 +262,54 @@ theorem locallyLipschitzOn_frontierRadialProjection (hK : Convex ℝ K) (hp : K 
   exact ⟨_, ball x (‖x - p‖ / 2), mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x (half_pos hd)),
     lipschitzOnWith_frontierRadialProjection_ball hK hρ hball hR hx⟩
 
+/-- A function convex on the closure of `K` is at most the interpolation, along the ray from an
+interior point `p` through `x`, between its values at `p` and at the exit point. -/
+theorem _root_.ConvexOn.le_gauge_mul_add_of_mem_closure {w : E → ℝ}
+    (hw : ConvexOn ℝ (closure K) w) (hK : Convex ℝ K) (hp : K ∈ 𝓝 p)
+    (hb : Bornology.IsBounded K) (hx : x ∈ closure K) (hxp : x ≠ p) :
+    w x ≤ gauge ((p + ·) ⁻¹' K) (x - p) * w (frontierRadialProjection K p x) +
+      (1 - gauge ((p + ·) ⁻¹' K) (x - p)) * w p := by
+  set t := gauge ((p + ·) ⁻¹' K) (x - p) with ht
+  have ht0 : 0 < t := (gauge_preimage_add_sub_pos_iff hp ((NormedSpace.isVonNBounded_iff ℝ).2 hb)).2 hxp
+  have ht1 : t ≤ 1 := (gauge_preimage_add_sub_le_one_iff_mem_closure hK hp).2 hx
+  have h := hw.2 (frontier_subset_closure (frontierRadialProjection_mem_frontier hp hb hxp))
+    (subset_closure (mem_of_mem_nhds hp)) ht0.le (sub_nonneg.2 ht1) (add_sub_cancel t 1)
+  have hcomb : t • frontierRadialProjection K p x + (1 - t) • p = x := by
+    rw [frontierRadialProjection_def, ← ht, smul_add, smul_inv_smul₀ ht0.ne', sub_smul, one_smul]
+    abel
+  rwa [hcomb, smul_eq_mul, smul_eq_mul] at h
+
+/-- Functions convex on the closure of a bounded convex open set, bounded above by a common
+constant at one interior point, are equi-upper-semicontinuous at the frontier. -/
+theorem eventually_forall_convexOn_lt {g : E → ℝ} {z : E} {M c : ℝ} (hK : Convex ℝ K)
+    (hp : K ∈ 𝓝 p) (hb : Bornology.IsBounded K) (hz : z ∈ frontier K)
+    (hg : ContinuousWithinAt g (frontier K) z) (hc : g z < c) :
+    ∀ᶠ x in 𝓝[closure K] z, ∀ w : E → ℝ, ConvexOn ℝ (closure K) w → w p ≤ M →
+      (∀ y ∈ frontier K, w y ≤ g y) → w x < c := by
+  have hzp : z ≠ p := by
+    rintro rfl
+    exact hz.2 (mem_interior_iff_mem_nhds.2 hp)
+  have hgauge : Tendsto (fun x ↦ gauge ((p + ·) ⁻¹' K) (x - p)) (𝓝 z) (𝓝 1) := by
+    rw [← (gauge_preimage_add_sub_eq_one_iff_mem_frontier hK hp).2 hz]
+    exact ((continuous_gauge (hK.translate_preimage_right p)
+      (preimage_add_mem_nhds_zero hp)).comp
+      (continuous_sub_right p)).tendsto z
+  have hproj : Tendsto (frontierRadialProjection K p) (𝓝 z) (𝓝[frontier K] z) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, (eventually_ne_nhds hzp).mono fun x hx ↦
+      frontierRadialProjection_mem_frontier hp hb hx⟩
+    have h := (continuousOn_frontierRadialProjection hK hp hb).continuousAt
+      (isOpen_compl_singleton.mem_nhds hzp)
+    rwa [ContinuousAt, frontierRadialProjection_eq_self_of_mem_frontier hK hp hz] at h
+  have hlim : Tendsto (fun x ↦ gauge ((p + ·) ⁻¹' K) (x - p) *
+      g (frontierRadialProjection K p x) + (1 - gauge ((p + ·) ⁻¹' K) (x - p)) * M)
+      (𝓝 z) (𝓝 (g z)) := by
+    simpa using (hgauge.mul (hg.tendsto.comp hproj)).add
+      (((tendsto_const_nhds (x := (1 : ℝ))).sub hgauge).mul_const M)
+  filter_upwards [nhdsWithin_le_nhds (hlim.eventually_lt_const hc),
+    nhdsWithin_le_nhds (eventually_ne_nhds hzp), self_mem_nhdsWithin] with x hx hxp hxK w hw hwp hwg
+  have ht1 := (gauge_preimage_add_sub_le_one_iff_mem_closure hK hp).2 hxK
+  refine (hw.le_gauge_mul_add_of_mem_closure hK hp hb hxK hxp).trans_lt (lt_of_le_of_lt ?_ hx)
+  gcongr
+  · exact gauge_nonneg _
+  · exact hwg _ (frontierRadialProjection_mem_frontier hp hb hxp)
 end TauCeti

@@ -6,22 +6,37 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Basic
+import TauCeti.Analysis.Convex.MongeAmpere.Convergence
 import TauCeti.Analysis.Convex.MongeAmpere.Section
+import TauCeti.Analysis.Convex.Radial.Projection
 import TauCeti.Analysis.Convex.StrictConvexSpace
+import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
-# The zero-boundary Monge–Ampère subsolution envelope
+# The Monge–Ampère subsolution envelope
 
-For a reference Haar measure `μ` and arbitrary data measure `ν`, the supremum of convex
-subsolutions with nonpositive boundary values is the Perron candidate for the Monge–Ampère
-Dirichlet problem with datum `ν` and zero boundary values. On a bounded open convex domain,
-a shifted unit quadratic makes the class nonempty whenever `ν ≤ μ.restrict Ω`, in any dimension.
-In positive dimension, comparison bounds every subsolution by zero; when the class is
-nonempty, its pointwise supremum on the closure is finite and convex, and is continuous
-in the open domain.
-If the class is empty, the real supremum convention gives the zero function, so the same
-nonpositivity, convexity and continuity conclusions still hold. The unit-density case is
-`ν = μ.restrict Ω`. Boundary attainment and the measure identity are not asserted here.
+For a reference Haar measure `μ`, a data measure `ν` and boundary data `g`, the supremum of the
+convex subsolutions with boundary values at most `g` is the Perron candidate for the Monge–Ampère
+Dirichlet problem `MA_u = ν` in `Ω`, `u = g` on `frontier Ω`. Let `Ω` be a bounded open convex set
+in positive dimension and let `g` be bounded above on the frontier.
+
+* Comparison with constants bounds every subsolution by an upper bound of `g`. The envelope is
+  therefore finite and convex on the closure, and continuous in the open domain. If the class is
+  empty, the real supremum convention gives the zero function, for which the same conclusions hold.
+* The maximum of two subsolutions is a subsolution
+  (`TauCeti.sup_mem_dirichletSubsolutions`), so the class is directed.
+* Suppose that `g` is continuous on the frontier and that at each frontier point the values of the
+  subsolutions come arbitrarily close to `g`. Then the envelope is continuous on the closure and
+  equals `g` on the frontier (`TauCeti.continuousOn_closure_dirichletSubsolutionEnvelope`,
+  `TauCeti.eqOn_frontier_dirichletSubsolutionEnvelope`). The upper bound near the frontier comes
+  from convexity along the rays from an interior point
+  (`TauCeti.eventually_forall_convexOn_lt`).
+* If `ν` is finite, the class is nonempty and the envelope is continuous on the closure, then the
+  envelope is itself a subsolution (`TauCeti.dirichletSubsolutionEnvelope_mem`): by compactness it
+  is a uniform limit of subsolutions, and the bound `ν ≤ MA` passes to the limit on compact sets.
+
+The equality `MA = ν` for the envelope is not asserted here. Quadratic subsolutions exist when
+`ν ≤ μ.restrict Ω` and `g` is bounded below on the frontier, in any dimension.
 
 The construction is adapted from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/Dirichlet/Envelope.lean).
 -/
@@ -30,54 +45,56 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
-open scoped ENNReal
+open Filter MeasureTheory Metric Set
+open scoped ENNReal Topology
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] (μ ν : Measure E)
+  [MeasurableSpace E] [BorelSpace E] (μ ν : Measure E) (g : E → ℝ)
 
-/-- Convex potentials continuous on the closed domain, with nonpositive boundary values and
+/-- Convex potentials continuous on the closed domain, with boundary values at most `g` and
 Aleksandrov measure at least the data measure `ν`. -/
 def dirichletSubsolutions (Ω : Set E) [DecidablePred (· ∈ Ω)] : Set (E → ℝ) :=
   {w | ConvexOn ℝ (closure Ω) w ∧ ContinuousOn w (closure Ω) ∧
-    (∀ z ∈ frontier Ω, w z ≤ 0) ∧
+    (∀ z ∈ frontier Ω, w z ≤ g z) ∧
     ν ≤ mongeAmpereMeasure μ (fun x => if x ∈ Ω then (w x : EReal) else ⊤)}
 
-/-- The pointwise supremum of the subsolution class for datum `ν` and zero boundary values.
+/-- The pointwise supremum of the subsolution class for datum `ν` and boundary values `g`.
 It is the zero function if the class is empty, by the real supremum convention. -/
 def dirichletSubsolutionEnvelope (Ω : Set E) [DecidablePred (· ∈ Ω)] : E → ℝ :=
-  fun x => sSup ((fun w => w x) '' dirichletSubsolutions μ ν Ω)
+  fun x => sSup ((fun w => w x) '' dirichletSubsolutions μ ν g Ω)
 
 variable {Ω : Set E} [DecidablePred (· ∈ Ω)]
 
 /-- Characterize subsolutions by convexity, continuity, boundary values and measure. -/
 @[simp] theorem mem_dirichletSubsolutions {w : E → ℝ} :
-    w ∈ dirichletSubsolutions μ ν Ω ↔
+    w ∈ dirichletSubsolutions μ ν g Ω ↔
       ConvexOn ℝ (closure Ω) w ∧ ContinuousOn w (closure Ω) ∧
-        (∀ z ∈ frontier Ω, w z ≤ 0) ∧
+        (∀ z ∈ frontier Ω, w z ≤ g z) ∧
         ν ≤ mongeAmpereMeasure μ (fun x => if x ∈ Ω then (w x : EReal) else ⊤) :=
   Iff.rfl
 
-/-- Evaluate the zero-boundary subsolution envelope as a pointwise supremum. -/
+/-- Evaluate the subsolution envelope as a pointwise supremum. -/
 theorem dirichletSubsolutionEnvelope_apply (x : E) :
-    dirichletSubsolutionEnvelope μ ν Ω x =
-      sSup ((fun w => w x) '' dirichletSubsolutions μ ν Ω) := by
+    dirichletSubsolutionEnvelope μ ν g Ω x =
+      sSup ((fun w => w x) '' dirichletSubsolutions μ ν g Ω) := by
   rw [dirichletSubsolutionEnvelope]
 
 /-- The envelope of an empty subsolution class is the zero function, by the real supremum
 convention. -/
-theorem dirichletSubsolutionEnvelope_of_eq_empty (h : dirichletSubsolutions μ ν Ω = ∅) :
-    dirichletSubsolutionEnvelope μ ν Ω = 0 := by
+theorem dirichletSubsolutionEnvelope_of_eq_empty (h : dirichletSubsolutions μ ν g Ω = ∅) :
+    dirichletSubsolutionEnvelope μ ν g Ω = 0 := by
   funext x
   simp only [dirichletSubsolutionEnvelope_apply, h, image_empty, Real.sSup_empty, Pi.zero_apply]
 
+variable {g}
+
 /-- For a nonempty subsolution class, any common upper bound also bounds its envelope. -/
 theorem dirichletSubsolutionEnvelope_le {x : E} {c : ℝ}
-    (hne : (dirichletSubsolutions μ ν Ω).Nonempty)
-    (h : ∀ w ∈ dirichletSubsolutions μ ν Ω, w x ≤ c) :
-    dirichletSubsolutionEnvelope μ ν Ω x ≤ c := by
+    (hne : (dirichletSubsolutions μ ν g Ω).Nonempty)
+    (h : ∀ w ∈ dirichletSubsolutions μ ν g Ω, w x ≤ c) :
+    dirichletSubsolutionEnvelope μ ν g Ω x ≤ c := by
   rw [dirichletSubsolutionEnvelope_apply]
   apply csSup_le (hne.image _)
   rintro _ ⟨w, hw, rfl⟩
@@ -85,85 +102,133 @@ theorem dirichletSubsolutionEnvelope_le {x : E} {c : ℝ}
 
 variable [μ.IsAddHaarMeasure]
 
-/-- If the datum is bounded by the reference measure on the domain, a sufficiently far downward
-translate of the unit quadratic belongs to the subsolution class, in every dimension. -/
+/-- If the datum is bounded by the reference measure on the domain and `g` is bounded below on the
+frontier, a sufficiently far downward translate of the unit quadratic belongs to the subsolution
+class, in every dimension. -/
 theorem exists_quadratic_mem_dirichletSubsolutions (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
-    (hb : Bornology.IsBounded Ω) (hν : ν ≤ μ.restrict Ω) :
-    ∃ R > (0 : ℝ), (fun x : E => (1 / 2 : ℝ) * ‖x‖ ^ 2 + (-R ^ 2 / 2)) ∈
-      dirichletSubsolutions μ ν Ω := by
-  obtain ⟨R, hR, hbound⟩ := hb.closure.exists_pos_norm_le
-  refine ⟨R, hR, convexOn_mul_norm_sq_add hΩc.closure (a := 1) zero_le_one _, ?_, ?_, ?_⟩
-  · have hc : Continuous (fun x : E => (1 / 2 : ℝ) * ‖x‖ ^ 2 + (-R ^ 2 / 2)) := by fun_prop
+    (hb : Bornology.IsBounded Ω) (hg : BddBelow (g '' frontier Ω)) (hν : ν ≤ μ.restrict Ω) :
+    ∃ c : ℝ, (fun x : E => (1 / 2 : ℝ) * ‖x‖ ^ 2 + c) ∈ dirichletSubsolutions μ ν g Ω := by
+  obtain ⟨R, -, hbound⟩ := hb.closure.exists_pos_norm_le
+  obtain ⟨m, hm⟩ := hg
+  refine ⟨m - R ^ 2 / 2, (mem_dirichletSubsolutions _ _ _).2
+    ⟨convexOn_mul_norm_sq_add hΩc.closure (a := 1) zero_le_one _, ?_, fun z hz => ?_, ?_⟩⟩
+  · have hc : Continuous (fun x : E => (1 / 2 : ℝ) * ‖x‖ ^ 2 + (m - R ^ 2 / 2)) := by fun_prop
     exact hc.continuousOn
-  · intro z hz
-    have hzbound := hbound z (frontier_subset_closure hz)
+  · have hzbound := hbound z (frontier_subset_closure hz)
+    have hzm := hm (mem_image_of_mem g hz)
     nlinarith [norm_nonneg z]
   · rw [mongeAmpereMeasure_ite_mul_norm_sq_add μ hΩ hΩc (a := 1) zero_le_one,
       one_pow, ENNReal.ofReal_one, one_smul]
     exact hν
 
-/-- The shifted unit quadratic supplies a subsolution for any datum at most `μ.restrict Ω`,
-on a bounded open convex set, in every dimension. -/
+/-- The shifted unit quadratic supplies a subsolution for any datum at most `μ.restrict Ω` and
+boundary data bounded below, on a bounded open convex set, in every dimension. -/
 theorem dirichletSubsolutions_nonempty_of_le_restrict (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
-    (hb : Bornology.IsBounded Ω) (hν : ν ≤ μ.restrict Ω) :
-    (dirichletSubsolutions μ ν Ω).Nonempty := by
-  obtain ⟨R, _, hq⟩ := exists_quadratic_mem_dirichletSubsolutions μ ν hΩ hΩc hb hν
-  exact ⟨_, hq⟩
+    (hb : Bornology.IsBounded Ω) (hg : BddBelow (g '' frontier Ω)) (hν : ν ≤ μ.restrict Ω) :
+    (dirichletSubsolutions μ ν g Ω).Nonempty :=
+  (exists_quadratic_mem_dirichletSubsolutions μ ν hΩ hΩc hb hg hν).imp' _ fun _ h => h
+
+/-- The pointwise maximum of two subsolutions is a subsolution. -/
+theorem sup_mem_dirichletSubsolutions (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω) {v w : E → ℝ}
+    (hv : v ∈ dirichletSubsolutions μ ν g Ω) (hw : w ∈ dirichletSubsolutions μ ν g Ω) :
+    v ⊔ w ∈ dirichletSubsolutions μ ν g Ω := by
+  rw [mem_dirichletSubsolutions] at hv hw ⊢
+  have hv' := hv.1.subset subset_closure hΩc
+  have hw' := hw.1.subset subset_closure hΩc
+  refine ⟨hv.1.sup hw.1, hv.2.1.sup hw.2.1, fun z hz => sup_le (hv.2.2.1 z hz) (hw.2.2.1 z hz),
+    Measure.le_iff.2 fun s hs => ?_⟩
+  -- The maximum is `w` on the open subset of `Ω` where `v < w`, and `v` on the rest of `Ω`.
+  have hB : MeasurableSet (Ω ∩ {x | 0 < w x - v x}) :=
+    (((hw.2.1.sub hv.2.1).mono subset_closure).isOpen_inter_preimage hΩ isOpen_Ioi).measurableSet
+  rw [← measure_inter_add_sdiff s hB, ← measure_inter_add_sdiff s hB]
+  refine add_le_add ((hw.2.2.2 _).trans ?_) ((hv.2.2.2 _).trans ?_)
+  · exact mongeAmpereMeasure_ite_le_of_le_of_eqOn μ hΩ hw' (hv'.sup hw') .rfl
+      (fun x _ => le_sup_right) (hs.inter hB)
+      fun x hx => (sup_eq_right.2 (sub_pos.1 hx.1.2.2).le).symm
+  · exact mongeAmpereMeasure_ite_le_of_le_of_eqOn μ hΩ hv' (hv'.sup hw') .rfl
+      (fun x _ => le_sup_left) (hs.diff hB)
+      fun x hx => (sup_eq_left.2 (not_lt.1 fun h => hx.1.2 ⟨hx.2, sub_pos.2 h⟩)).symm
+
+/-- An envelope that is continuous on the closure is a uniform limit of subsolutions there. -/
+private theorem exists_mem_dirichletSubsolutions_forall_sub_lt (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    (hb : Bornology.IsBounded Ω) (hne : (dirichletSubsolutions μ ν g Ω).Nonempty)
+    (hc : ContinuousOn (dirichletSubsolutionEnvelope μ ν g Ω) (closure Ω)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ w ∈ dirichletSubsolutions μ ν g Ω, ∀ x ∈ closure Ω,
+      dirichletSubsolutionEnvelope μ ν g Ω x - ε < w x := by
+  refine hb.isCompact_closure.induction_on (p := fun s => ∃ w ∈ dirichletSubsolutions μ ν g Ω,
+    ∀ x ∈ s, dirichletSubsolutionEnvelope μ ν g Ω x - ε < w x) ?_ ?_ ?_ fun x hx => ?_
+  · exact hne.imp fun w hw => ⟨hw, by simp⟩
+  · rintro s t hst ⟨w, hw, h⟩
+    exact ⟨w, hw, fun x hx => h x (hst hx)⟩
+  · rintro s t ⟨v, hv, hs⟩ ⟨w, hw, ht⟩
+    refine ⟨v ⊔ w, sup_mem_dirichletSubsolutions μ ν hΩ hΩc hv hw, fun x hx => ?_⟩
+    exact hx.elim (fun h => (hs x h).trans_le le_sup_left) fun h => (ht x h).trans_le le_sup_right
+  · have hlt : dirichletSubsolutionEnvelope μ ν g Ω x - ε <
+        sSup ((fun w => w x) '' dirichletSubsolutions μ ν g Ω) := by
+      rw [← dirichletSubsolutionEnvelope_apply]
+      exact sub_lt_self _ hε
+    obtain ⟨_, ⟨w, hw, rfl⟩, hwx⟩ := exists_lt_of_lt_csSup (hne.image _) hlt
+    exact ⟨_, ((hc x hx).sub continuousWithinAt_const).eventually_lt (hw.2.1 x hx) hwx, w, hw,
+      fun _ h => h⟩
 
 variable [Nontrivial E]
 
-/-- Every zero-boundary subsolution is nonpositive on the closure of a bounded open convex set. -/
-theorem nonpos_of_mem_dirichletSubsolutions (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
-    (hb : Bornology.IsBounded Ω) {w : E → ℝ} (hw : w ∈ dirichletSubsolutions μ ν Ω)
-    {x : E} (hx : x ∈ closure Ω) : w x ≤ 0 := by
+/-- An upper bound of the boundary data bounds every subsolution on the closure of a bounded open
+convex set. -/
+theorem le_of_mem_dirichletSubsolutions (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    (hb : Bornology.IsBounded Ω) {c : ℝ} (hg : ∀ z ∈ frontier Ω, g z ≤ c) {w : E → ℝ}
+    (hw : w ∈ dirichletSubsolutions μ ν g Ω) {x : E} (hx : x ∈ closure Ω) : w x ≤ c := by
+  rw [mem_dirichletSubsolutions] at hw
+  have hfr (z : E) (hz : z ∈ frontier Ω) : w z ≤ c := (hw.2.2.1 z hz).trans (hg z hz)
   by_cases hxΩ : x ∈ Ω
-  · exact le_of_mongeAmpereMeasure_le_of_le_frontier μ hΩ hb (convexOn_const 0 hΩc)
+  · exact le_of_mongeAmpereMeasure_le_of_le_frontier μ hΩ hb (convexOn_const c hΩc)
       (hw.1.subset subset_closure hΩc) continuousOn_const hw.2.1
-      (by rw [mongeAmpereMeasure_ite_const μ]; exact Measure.zero_le _)
-      hw.2.2.1 hxΩ
-  · exact hw.2.2.1 x (hΩ.frontier_eq.symm ▸ ⟨hx, hxΩ⟩)
+      (by rw [mongeAmpereMeasure_ite_const μ]; exact Measure.zero_le _) hfr hxΩ
+  · exact hfr x (hΩ.frontier_eq.symm ▸ ⟨hx, hxΩ⟩)
 
-/-- The values of all zero-boundary subsolutions at a point in the closure are bounded above. -/
+/-- The values of all subsolutions at a point in the closure are bounded above. -/
 theorem bddAbove_image_dirichletSubsolutions (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
-    (hb : Bornology.IsBounded Ω) {x : E} (hx : x ∈ closure Ω) :
-    BddAbove ((fun w => w x) '' dirichletSubsolutions μ ν Ω) := by
-  refine ⟨0, ?_⟩
+    (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω)) {x : E} (hx : x ∈ closure Ω) :
+    BddAbove ((fun w => w x) '' dirichletSubsolutions μ ν g Ω) := by
+  obtain ⟨c, hc⟩ := hg
+  refine ⟨c, ?_⟩
   rintro _ ⟨w, hw, rfl⟩
-  exact nonpos_of_mem_dirichletSubsolutions μ ν hΩ hΩc hb hw hx
+  exact le_of_mem_dirichletSubsolutions μ ν hΩ hΩc hb (fun z hz => hc (mem_image_of_mem g hz)) hw hx
 
-/-- Every zero-boundary subsolution lies below the envelope on the closure. -/
+/-- Every subsolution lies below the envelope on the closure. -/
 theorem le_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
-    (hb : Bornology.IsBounded Ω) {w : E → ℝ} (hw : w ∈ dirichletSubsolutions μ ν Ω)
-    {x : E} (hx : x ∈ closure Ω) : w x ≤ dirichletSubsolutionEnvelope μ ν Ω x := by
+    (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω)) {w : E → ℝ}
+    (hw : w ∈ dirichletSubsolutions μ ν g Ω) {x : E} (hx : x ∈ closure Ω) :
+    w x ≤ dirichletSubsolutionEnvelope μ ν g Ω x := by
   rw [dirichletSubsolutionEnvelope_apply]
-  exact le_csSup (bddAbove_image_dirichletSubsolutions μ ν hΩ hΩc hb hx) ⟨w, hw, rfl⟩
+  exact le_csSup (bddAbove_image_dirichletSubsolutions μ ν hΩ hΩc hb hg hx) ⟨w, hw, rfl⟩
 
 /-- At a point of the closure, the envelope of a nonempty class is at most `c` exactly when
 every subsolution's value is at most `c`. -/
 theorem dirichletSubsolutionEnvelope_le_iff (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
-    (hb : Bornology.IsBounded Ω) (hne : (dirichletSubsolutions μ ν Ω).Nonempty)
-    {x : E} (hx : x ∈ closure Ω) {c : ℝ} :
-    dirichletSubsolutionEnvelope μ ν Ω x ≤ c ↔
-      ∀ w ∈ dirichletSubsolutions μ ν Ω, w x ≤ c :=
-  ⟨fun h _ hw => (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hw hx).trans h,
+    (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω))
+    (hne : (dirichletSubsolutions μ ν g Ω).Nonempty) {x : E} (hx : x ∈ closure Ω) {c : ℝ} :
+    dirichletSubsolutionEnvelope μ ν g Ω x ≤ c ↔
+      ∀ w ∈ dirichletSubsolutions μ ν g Ω, w x ≤ c :=
+  ⟨fun h _ hw => (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hg hw hx).trans h,
     dirichletSubsolutionEnvelope_le μ ν hne⟩
 
-/-- The zero-boundary subsolution envelope is nonpositive on the closure. -/
+/-- The subsolution envelope of nonpositive boundary data is nonpositive on the closure. -/
 theorem dirichletSubsolutionEnvelope_nonpos (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
-    (hb : Bornology.IsBounded Ω) {x : E} (hx : x ∈ closure Ω) :
-    dirichletSubsolutionEnvelope μ ν Ω x ≤ 0 := by
+    (hb : Bornology.IsBounded Ω) (hg : ∀ z ∈ frontier Ω, g z ≤ 0) {x : E} (hx : x ∈ closure Ω) :
+    dirichletSubsolutionEnvelope μ ν g Ω x ≤ 0 := by
   rw [dirichletSubsolutionEnvelope_apply]
   apply Real.sSup_nonpos
   rintro _ ⟨w, hw, rfl⟩
-  exact nonpos_of_mem_dirichletSubsolutions μ ν hΩ hΩc hb hw hx
+  exact le_of_mem_dirichletSubsolutions μ ν hΩ hΩc hb hg hw hx
 
 /-- The pointwise subsolution envelope is convex on the closure of the domain. -/
 theorem convexOn_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
-    (hb : Bornology.IsBounded Ω) :
-    ConvexOn ℝ (closure Ω) (dirichletSubsolutionEnvelope μ ν Ω) := by
+    (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω)) :
+    ConvexOn ℝ (closure Ω) (dirichletSubsolutionEnvelope μ ν g Ω) := by
   classical
-  obtain hempty | hne := (dirichletSubsolutions μ ν Ω).eq_empty_or_nonempty
-  · rw [dirichletSubsolutionEnvelope_of_eq_empty μ ν hempty]
+  obtain hempty | hne := (dirichletSubsolutions μ ν g Ω).eq_empty_or_nonempty
+  · rw [dirichletSubsolutionEnvelope_of_eq_empty μ ν g hempty]
     exact convexOn_const 0 hΩc.closure
   · refine ⟨hΩc.closure, ?_⟩
     intro x hx y hy a b ha hbb hab
@@ -171,13 +236,87 @@ theorem convexOn_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩc : Convex �
     intro w hw
     exact (hw.1.2 hx hy ha hbb hab).trans <|
       add_le_add (smul_le_smul_of_nonneg_left
-        (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hw hx) ha)
+        (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hg hw hx) ha)
         (smul_le_smul_of_nonneg_left
-          (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hw hy) hbb)
+          (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hg hw hy) hbb)
 
 /-- The convex subsolution envelope is continuous in the open domain. -/
 theorem continuousOn_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
-    (hb : Bornology.IsBounded Ω) : ContinuousOn (dirichletSubsolutionEnvelope μ ν Ω) Ω :=
-  ((convexOn_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb).subset subset_closure hΩc).continuousOn hΩ
+    (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω)) :
+    ContinuousOn (dirichletSubsolutionEnvelope μ ν g Ω) Ω :=
+  ((convexOn_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hg).subset subset_closure
+    hΩc).continuousOn hΩ
+
+/-- If the values of the subsolutions come arbitrarily close to the boundary data at each frontier
+point, the envelope takes the boundary data on the frontier. -/
+theorem eqOn_frontier_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω))
+    (h : ∀ z ∈ frontier Ω, ∀ c < g z, ∃ w ∈ dirichletSubsolutions μ ν g Ω, c < w z) :
+    EqOn (dirichletSubsolutionEnvelope μ ν g Ω) g (frontier Ω) := fun z hz => by
+  obtain ⟨w₀, hw₀, -⟩ := h z hz _ (sub_one_lt (g z))
+  refine le_antisymm (dirichletSubsolutionEnvelope_le μ ν ⟨w₀, hw₀⟩ fun w hw => hw.2.2.1 z hz)
+    (le_of_forall_lt fun c hc => ?_)
+  obtain ⟨w, hw, hcw⟩ := h z hz c hc
+  exact hcw.trans_le
+    (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hg hw (frontier_subset_closure hz))
+
+/-- If the boundary data are continuous on the frontier and the values of the subsolutions come
+arbitrarily close to them at each frontier point, the envelope is continuous on the closure. -/
+theorem continuousOn_closure_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    (hb : Bornology.IsBounded Ω) (hg : ContinuousOn g (frontier Ω))
+    (h : ∀ z ∈ frontier Ω, ∀ c < g z, ∃ w ∈ dirichletSubsolutions μ ν g Ω, c < w z) :
+    ContinuousOn (dirichletSubsolutionEnvelope μ ν g Ω) (closure Ω) := by
+  have hgb : BddAbove (g '' frontier Ω) :=
+    (hb.isCompact_closure.of_isClosed_subset isClosed_frontier
+      frontier_subset_closure).bddAbove_image hg
+  intro z hz
+  by_cases hzΩ : z ∈ Ω
+  · exact ((continuousOn_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hgb).continuousAt
+      (hΩ.mem_nhds hzΩ)).continuousWithinAt
+  have hzf : z ∈ frontier Ω := hΩ.frontier_eq.symm ▸ ⟨hz, hzΩ⟩
+  obtain ⟨p, hp⟩ := closure_nonempty_iff.1 ⟨z, hz⟩
+  obtain ⟨M, hM⟩ := hgb
+  obtain ⟨w₀, hw₀, -⟩ := h z hzf _ (sub_one_lt (g z))
+  rw [ContinuousWithinAt, eqOn_frontier_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb ⟨M, hM⟩ h hzf]
+  refine tendsto_order.2 ⟨fun c hc => ?_, fun c hc => ?_⟩
+  · obtain ⟨w, hw, hcw⟩ := h z hzf c hc
+    filter_upwards [(hw.2.1 z hz).eventually_const_lt hcw, self_mem_nhdsWithin] with x hx hxΩ
+    exact hx.trans_le (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb ⟨M, hM⟩ hw hxΩ)
+  · obtain ⟨c', hc', hcc'⟩ := exists_between hc
+    filter_upwards [eventually_forall_convexOn_lt (M := M) hΩc (hΩ.mem_nhds hp) hb hzf (hg z hzf)
+      hc'] with x hx
+    exact (dirichletSubsolutionEnvelope_le μ ν ⟨w₀, hw₀⟩ fun w hw => (hx w hw.1
+      (le_of_mem_dirichletSubsolutions μ ν hΩ hΩc hb (fun y hy => hM (mem_image_of_mem g hy)) hw
+        (subset_closure hp)) hw.2.2.1).le).trans_lt hcc'
+
+/-- **The envelope is a subsolution.** If the datum `ν` is finite, the class is nonempty and the
+envelope is continuous on the closure, then the envelope belongs to the subsolution class. -/
+theorem dirichletSubsolutionEnvelope_mem [IsFiniteMeasure ν] (hΩ : IsOpen Ω) (hΩc : Convex ℝ Ω)
+    (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω))
+    (hne : (dirichletSubsolutions μ ν g Ω).Nonempty)
+    (hc : ContinuousOn (dirichletSubsolutionEnvelope μ ν g Ω) (closure Ω)) :
+    dirichletSubsolutionEnvelope μ ν g Ω ∈ dirichletSubsolutions μ ν g Ω := by
+  refine (mem_dirichletSubsolutions _ _ _).2
+    ⟨convexOn_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hg, hc,
+      fun z hz => dirichletSubsolutionEnvelope_le μ ν hne fun w hw => hw.2.2.1 z hz, ?_⟩
+  choose w hw hlt using fun n : ℕ =>
+    exists_mem_dirichletSubsolutions_forall_sub_lt μ ν hΩ hΩc hb hne hc
+      (Nat.one_div_pos_of_nat (α := ℝ) (n := n))
+  have hlim : TendstoUniformlyOn w (dirichletSubsolutionEnvelope μ ν g Ω) atTop Ω := by
+    refine Metric.tendstoUniformlyOn_iff.2 fun ε hε => ?_
+    filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually_lt_const hε] with n hn x hx
+    rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2
+      (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hg (hw n) (subset_closure hx)))]
+    linarith [hlt n x (subset_closure hx)]
+  have hνΩ : ν Ωᶜ = 0 := by
+    refine le_antisymm (((hw 0).2.2.2 _).trans (le_of_eq ?_)) zero_le
+    simpa only [setOf_ite_ne_top, hΩ.interior_eq] using mongeAmpereMeasure_compl_interior μ
+      (f := fun x => if x ∈ Ω then (w 0 x : EReal) else ⊤)
+  refine Measure.le_of_forall_isCompact_subset hΩ.measurableSet hνΩ fun K hKΩ hK => ?_
+  calc ν K = limsup (fun _ : ℕ => ν K) atTop := limsup_const _ |>.symm
+    _ ≤ _ := limsup_le_limsup (Eventually.of_forall fun n => (hw n).2.2.2 K)
+    _ ≤ _ := limsup_mongeAmpereMeasure_le μ .rfl hΩ
+      (Eventually.of_forall fun n => (hw n).1.subset subset_closure hΩc)
+      hlim.tendstoLocallyUniformlyOn hK hKΩ
 
 end TauCeti

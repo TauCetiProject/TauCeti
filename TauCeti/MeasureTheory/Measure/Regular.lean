@@ -332,6 +332,17 @@ theorem NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq [OpensMeasurableSpa
   refine ⟨t, htu.trans hus, isSigmaCompact_iUnion_of_isCompact _ fun p ↦ hK p.1 p.2, ?_⟩
   exact (ae_eq_set.2 ⟨by simp [sdiff_eq_empty.2 htu], hnull⟩).trans hsu
 
+/-- A finite measure `ν` carried by a measurable set `U` and inner regular for compact sets is at
+most `ρ` as soon as `ν K ≤ ρ K` for every compact `K ⊆ U`. -/
+theorem Measure.le_of_forall_isCompact_subset {X : Type*} [MeasurableSpace X] [TopologicalSpace X]
+    {ν ρ : Measure X} [IsFiniteMeasure ν] [ν.InnerRegularCompactLTTop] {U : Set X}
+    (hU : MeasurableSet U) (hν : ν Uᶜ = 0) (h : ∀ K ⊆ U, IsCompact K → ν K ≤ ρ K) : ν ≤ ρ := by
+  refine Measure.le_iff.2 fun s hs ↦ ?_
+  rw [← measure_inter_conull hν, (hs.inter hU).measure_eq_iSup_isCompact_of_ne_top
+    (measure_ne_top ν _)]
+  exact iSup₂_le fun K hK ↦ iSup_le fun hKc ↦
+    (h K (hK.trans inter_subset_right) hKc).trans (measure_mono (hK.trans inter_subset_left))
+
 end MeasureTheory
 
 namespace Measurable

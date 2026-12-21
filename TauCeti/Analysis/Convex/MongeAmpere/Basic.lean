@@ -431,6 +431,39 @@ theorem mongeAmpereMeasure_ite_apply (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u) 
   simp only [mem_subgradientImage_iff, mem_iUnion, exists_prop]
   exact exists_congr fun x => and_congr_right fun hx => mem_subdifferential_ite_iff _ hx.2
 
+/-- Let `u ≤ v` be convex on an open set `Ω`. On sets where the two functions agree, the
+Monge–Ampère measure of `u` is at most that of `v`: a plane supporting `u` at a point of contact
+supports `v` there. -/
+theorem mongeAmpereMeasure_ite_le_of_le_of_eqOn {v : E → ℝ} (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u)
+    (hv : ConvexOn ℝ Ω v) (hμ : μ ≪ ν) (hle : ∀ x ∈ Ω, u x ≤ v x) {s : Set E}
+    (hs : MeasurableSet s) (heq : EqOn u v (s ∩ Ω)) :
+    mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) s ≤
+      mongeAmpereMeasure μ (fun x => if x ∈ Ω then (v x : EReal) else ⊤) s := by
+  rw [mongeAmpereMeasure_ite_apply μ hΩ hu hμ hs, mongeAmpereMeasure_ite_apply μ hΩ hv hμ hs]
+  exact measure_mono (iUnion₂_mono fun x hx y hy x' hx' =>
+    heq hx ▸ (hy x' hx').trans (hle x' hx'))
+
+/-- Adding a convex function does not decrease the Monge–Ampère measure of a point: a slope of the
+added function translates the slopes of `u` into slopes of the sum. -/
+theorem mongeAmpereMeasure_ite_singleton_le_add [μ.IsAddRightInvariant] {v : E → ℝ}
+    (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u) (hv : ConvexOn ℝ Ω v) (hμ : μ ≪ ν) (x : E) :
+    mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) {x} ≤
+      mongeAmpereMeasure μ (fun x => if x ∈ Ω then ((u + v) x : EReal) else ⊤) {x} := by
+  rw [mongeAmpereMeasure_ite_apply μ hΩ hu hμ (measurableSet_singleton x),
+    mongeAmpereMeasure_ite_apply μ hΩ (hu.add hv) hμ (measurableSet_singleton x)]
+  by_cases hx : x ∈ Ω
+  swap
+  · simp [hx]
+  obtain ⟨p, hp⟩ := hv.exists_forall_add_inner_le hΩ hx
+  simp only [singleton_inter_of_mem hx, mem_singleton_iff, iUnion_iUnion_eq_left]
+  rw [← measure_preimage_add_right μ (-p)]
+  refine measure_mono fun q hq x' hx' => ?_
+  have h₁ : u x + inner ℝ (x' - x) (q + -p) ≤ u x' := hq x' hx'
+  have h₂ := hp x' hx'
+  rw [inner_add_right, inner_neg_right] at h₁
+  rw [Pi.add_apply, Pi.add_apply]
+  linarith
+
 /-- On a positive-dimensional space, a constant extended by `⊤` off any set `Ω` has zero
 Monge–Ampère measure with respect to any measure `μ`: at an interior point of `Ω` the real
 representative is locally constant, so its only subgradient is the gradient `0`, and a point is
