@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
+public import TauCeti.Topology.Category.TopCat.Opens
 public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.KSheaf.Homotopy
 public import TauCeti.Topology.Sheaves.KSheaf.ToPresheaf
@@ -49,7 +50,10 @@ the images of the compact subsets of `V` (`TopCat.KPresheaf.toPresheafPullbackMa
 embedding `f`, with `W` inside the range of `f` and `V = f⁻¹(W)`, this is an isomorphism
 (`TopCat.KPresheaf.isIso_toPresheafPullbackMap`): the compact subsets of `V` and of `W` correspond
 under `f`. In particular the presheaf of a K-presheaf, restricted along an open embedding, is the
-presheaf of its pullback (`TopCat.KPresheaf.toPresheafPullbackIso`).
+presheaf of its pullback (`TopCat.KPresheaf.toPresheafPullbackIso`); equivalently, the
+restriction of the presheaf of a K-presheaf to the open range of an open embedding, carried to the
+source along the homeomorphism onto that range, is the presheaf of its pullback
+(`TopCat.KPresheaf.toPresheafRangeRestrictIso`).
 
 ## References
 
@@ -175,6 +179,35 @@ theorem toPresheafPullbackIso_hom_app_kRestrict (hf : Topology.IsOpenEmbedding f
       P.kRestrict (hf.isOpenMap.functor.obj V) (Compacts.map f f.hom.continuous K)
         (Set.image_mono hK) :=
   toPresheafPullbackMap_kRestrict f P (V := V) Set.Subset.rfl K hK
+
+/-- **The presheaf of a K-presheaf, restricted to the open range of an open embedding, is the
+presheaf of its pullback.** For an open embedding `f : X ⟶ Y`, the restriction of `P.toPresheaf`
+to the open range of `f`, carried to `X` along the homeomorphism of `X` with that range, is the
+presheaf of the pullback `f^* P`. -/
+noncomputable def toPresheafRangeRestrictIso (hf : Topology.IsOpenEmbedding f) :
+    (⟨Set.range f, hf.isOpen_range⟩ : Opens Y).isOpenEmbedding.isOpenMap.functor.op ⋙
+        P.toPresheaf ≅
+      (Presheaf.pushforward A (ofHom hf.isEmbedding.toHomeomorph.toContinuousMap :
+        X ⟶ (Opens.toTopCat Y).obj ⟨Set.range f, hf.isOpen_range⟩)).obj
+          ((pullback f).obj P).toPresheaf :=
+  Functor.isoWhiskerRight (NatIso.op hf.opensMapCompFunctorIso) P.toPresheaf ≪≫
+    Functor.isoWhiskerLeft (Opens.map _).op (toPresheafPullbackIso f P hf)
+
+/-- The component on a compact `K ⊆ X` of the image of a section under
+`TopCat.KPresheaf.toPresheafRangeRestrictIso` is the component of the section on `f(K)`. -/
+@[reassoc (attr := simp)]
+theorem toPresheafRangeRestrictIso_hom_app_kRestrict (hf : Topology.IsOpenEmbedding f)
+    (V : Opens ((Opens.toTopCat Y).obj ⟨Set.range f, hf.isOpen_range⟩)) (K : Compacts X)
+    (hK : (K : Set X) ⊆ (Opens.map (ofHom hf.isEmbedding.toHomeomorph.toContinuousMap :
+        X ⟶ (Opens.toTopCat Y).obj ⟨Set.range f, hf.isOpen_range⟩)).obj V) :
+    (toPresheafRangeRestrictIso f P hf).hom.app (op V) ≫
+        ((pullback f).obj P).kRestrict _ K hK =
+      P.kRestrict _ (Compacts.map f f.hom.continuous K)
+        (by rintro _ ⟨x, hx, rfl⟩; exact ⟨_, hK hx, rfl⟩) :=
+  -- the iso is restriction from the open range to `f(V)`, followed by pulling back sections
+  ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+    (toPresheafPullbackIso_hom_app_kRestrict f P hf _ K hK))).trans
+      (P.toPresheaf_map_kRestrict _ _ _)
 
 end ToPresheaf
 

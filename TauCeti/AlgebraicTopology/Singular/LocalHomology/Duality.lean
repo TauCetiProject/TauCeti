@@ -249,32 +249,6 @@ private noncomputable def onePointRangeHom :
 private theorem isHomeomorph_onePointRangeHom : IsHomeomorph (onePointRangeHom Z) :=
   (OnePoint.isOpenEmbedding_coe (X := Z)).isEmbedding.toHomeomorph.isHomeomorph
 
-/-- The image in `Z⁺` of the preimage in `Z` of an open subset of the open copy of `Z` is that
-subset, read in `Z⁺`. -/
-private def onePointRangeFunctorIso :
-    Opens.map (onePointRangeHom Z) ⋙
-        IsOpenMap.functor (f := onePointCoe Z) OnePoint.isOpenEmbedding_coe.isOpenMap ≅
-      (onePointRange Z).isOpenEmbedding.isOpenMap.functor :=
-  NatIso.ofComponents fun V ↦ eqToIso <| Opens.ext <| by
-    ext x
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      exact ⟨_, hz, rfl⟩
-    · rintro ⟨⟨_, z, rfl⟩, hz, rfl⟩
-      exact ⟨z, hz, rfl⟩
-
-/-- The restriction to the open copy of `Z` of the presheaf of a K-presheaf `G` on `Z⁺`, read on
-`Z`, is the presheaf of the pullback of `G` along `Z → Z⁺`: this is
-`TopCat.KPresheaf.toPresheafPullbackIso` for the open embedding `Z → Z⁺`. -/
-private noncomputable def onePointRangeRestrictIso {C : Type*} [Category* C]
-    [HasLimitsOfSize.{w, w} C] (G : TopCat.KPresheaf C (TopCat.of (OnePoint Z))) :
-    (onePointRange Z).isOpenEmbedding.isOpenMap.functor.op ⋙ G.toPresheaf ≅
-      (TopCat.Presheaf.pushforward C (onePointRangeHom Z)).obj
-        ((TopCat.KPresheaf.pullback (onePointCoe Z)).obj G).toPresheaf :=
-  Functor.isoWhiskerRight (NatIso.op (onePointRangeFunctorIso Z)) G.toPresheaf ≪≫
-    Functor.isoWhiskerLeft (Opens.map (onePointRangeHom Z)).op
-      (TopCat.KPresheaf.toPresheafPullbackIso (onePointCoe Z) G OnePoint.isOpenEmbedding_coe)
-
 variable {Λ : Type w} [Ring Λ] (N : ModuleCat.{w} Λ)
 
 /-- Local chains along the traces in `M` of the images of the compact subsets of `Z` in `Z⁺` are
@@ -360,7 +334,8 @@ noncomputable def localHomologyIsoCompactSupportCechCohomology [T2Space M]
     G.toPresheaf.compactCoverCechCohomologyIso q ≪≫
     (asIso ((Topology.compactSupportCechCohomologyToCech _ _ q).app G.toPresheaf)).symm ≪≫
     (asIso ((onePointRange Z).compactSupportCechCohomologyExtend q G.toPresheaf)).symm ≪≫
-    (Topology.compactSupportCechCohomology _ _ q).mapIso (onePointRangeRestrictIso Z G) ≪≫
+    (Topology.compactSupportCechCohomology _ _ q).mapIso
+      (G.toPresheafRangeRestrictIso (onePointCoe Z) OnePoint.isOpenEmbedding_coe) ≪≫
     Topology.compactSupportCechCohomologyPushforwardIsoOfIsProperMapOfFiniteFibers hprop hfin q
       ⟨_, (hG.pullback (f := onePointCoe Z) OnePoint.coe_injective).isSheaf_toPresheaf⟩ ≪≫
     (Topology.compactSupportCechCohomology _ _ q).mapIso
