@@ -119,8 +119,7 @@ theorem IsBorelOverAlgClosed.mem_quotientPointsSubgroup_of_conjugate_le (hQB : Q
     g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj Q (CommAlgCat.of k k) := by
   -- Both `B` and `g⁻¹ B g` are Borel subgroups of `Q`, so a point `q` of `Q` conjugates one
   -- onto the other, and `g q` normalizes `B`.
-  have hQBg : Q ≤ B.conjugate g⁻¹ := by
-    simpa only [conjugate_inv_conjugate] using conjugate_mono g⁻¹ hg
+  have hQBg : Q ≤ B.conjugate g⁻¹ := (conjugate_le_iff_le_conjugate_inv Q B g).mp hg
   obtain ⟨q, hq, hBq⟩ :=
     hB.exists_mem_quotientPointsSubgroup_conjugate_eq (hB.conjugate g⁻¹) hQB hQBg
   have hgq : g * q ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj Q (CommAlgCat.of k k) :=

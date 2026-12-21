@@ -213,6 +213,13 @@ theorem conjugate_le_conjugate_iff (I J : HopfIdeal R H)
     simpa using h'
   · exact conjugate_mono g
 
+/-- Containment of a conjugated Hopf ideal in another ideal is equivalent to containment
+in the inverse conjugate of the latter. -/
+theorem conjugate_le_iff_le_conjugate_inv (I J : HopfIdeal R H)
+    (g : WithConv (H →ₐ[R] R)) : I.conjugate g ≤ J ↔ I ≤ J.conjugate g⁻¹ := by
+  simpa only [conjugate_conjugate_inv] using
+    conjugate_le_conjugate_iff I (J.conjugate g⁻¹) g
+
 /-- If `I` lies below a rational conjugate of `N`, so does each rational conjugate of `I`. -/
 theorem exists_le_conjugate_conjugate {I N : HopfIdeal R H}
     (h : ∃ a : WithConv (H →ₐ[R] R), I ≤ N.conjugate a) (g : WithConv (H →ₐ[R] R)) :
