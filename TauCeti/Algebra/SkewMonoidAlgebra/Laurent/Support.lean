@@ -227,6 +227,13 @@ theorem degWidth_eq_toNat_sub (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
     P.degWidth = (P.laurentSupDegree -
       P.laurentInfDegree).toNat := (rfl)
 
+/-- The least support exponent plus the support width is the greatest support exponent. -/
+theorem laurentInfDegree_add_degWidth (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    P.laurentInfDegree + P.degWidth = P.laurentSupDegree := by
+  have hle := P.laurentInfDegree_le_laurentSupDegree
+  rw [degWidth_eq_toNat_sub]
+  omega
+
 /-- The zero operator has support width zero. -/
 @[simp]
 theorem degWidth_zero : (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).degWidth = 0 := by
