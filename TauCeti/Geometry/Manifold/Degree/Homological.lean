@@ -91,6 +91,8 @@ disc.
   `Manifold.Orientation.singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul`.
 * `Diffeomorph.mapFundamentalClass_toHomologicalOrientation`: an orientation-preserving
   diffeomorphism of compact manifolds carries `[M]` to `[N]`.
+* `Diffeomorph.mapFundamentalClass_symm_toHomologicalOrientation`: its inverse carries `[N]` to
+  `[M]`.
 * `TauCeti.Manifold.Orientation.exists_singularHomologyMap_eq_degreeAtRegularValue_smul`: for a
   `C¹` map between compact connected boundaryless manifolds with any models, `f_* μ` is `±` the
   signed count of preimages of a regular value times `ν`, for any integral fundamental classes `μ`
@@ -378,6 +380,19 @@ theorem _root_.Diffeomorph.mapFundamentalClass_toHomologicalOrientation [Compact
   refine (mapFundamentalClass_eq_degreeAtRegularValue_smul hE hF o o'
     (Φ.isLocalDiffeomorph.isRegularValue hk y)).trans ?_
   rw [Homeomorph.coe_toContinuousMap, Diffeomorph.coe_toHomeomorph, hdeg, one_smul]
+
+/-- **Inverses of orientation-preserving diffeomorphisms preserve fundamental classes.** If a
+`C^k` diffeomorphism `Φ : M ≃ N`, `k ≠ 0`, between compact manifolds with `M` preconnected
+preserves the orientations `o` and `o'` at every point, then its inverse carries the fundamental
+class of `N` to that of `M`. -/
+theorem _root_.Diffeomorph.mapFundamentalClass_symm_toHomologicalOrientation [CompactSpace M]
+    [CompactSpace N] [PreconnectedSpace M] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N) (hk : k ≠ 0)
+    (hΦ : ∀ x, IsOrientationPreservingAt o o' Φ x) :
+    (o'.toHomologicalOrientation hF).mapFundamentalClass hF Φ.toHomeomorph.symm.toContinuousMap =
+      (o.toHomologicalOrientation hE).fundamentalClass hE := by
+  rw [← Diffeomorph.symm_toHomeomorph]
+  exact Φ.symm.mapFundamentalClass_toHomologicalOrientation hF hE o' o hk
+    fun y ↦ (hΦ (Φ.symm y)).diffeomorph_symm hk
 
 end General
 

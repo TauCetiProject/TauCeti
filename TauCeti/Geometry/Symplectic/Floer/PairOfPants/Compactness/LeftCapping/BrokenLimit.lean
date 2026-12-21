@@ -147,11 +147,10 @@ private theorem eventually_tendsto_endChart_one {u : ℕ → ℝ × ℝ → M} {
       Tendsto (fun n ↦ u n z) atTop (𝓝 (v z))) :
     ∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (endChart one (s, 0)))) atTop
       (𝓝 (e (v (endChart one (s, 0))))) := by
-  obtain ⟨a, -, U, -, hUZ, -, hUa⟩ := exists_isOpen_subset_sdiff_forall_lt one Z 0
-  filter_upwards [eventually_gt_atTop a] with s hs
-  have hz := hUZ (hUa (s, 0) hs)
-  rw [positiveEndChart_of_endSign_eq_one endSign_one] at hz
-  exact (he.tendsto _).comp (hpt _ ⟨(mem_thricePuncturedSphereReal_iff.1 hz.1).2, hz.2⟩)
+  refine (eventually_tendsto_positiveEndChart (fun z hz ↦
+    hpt z ⟨(mem_thricePuncturedSphereReal_iff.1 hz.1).2, hz.2⟩) one).mono fun s hs ↦ ?_
+  rw [← positiveEndChart_of_endSign_eq_one endSign_one]
+  exact (he.tendsto _).comp (hs 0)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] in

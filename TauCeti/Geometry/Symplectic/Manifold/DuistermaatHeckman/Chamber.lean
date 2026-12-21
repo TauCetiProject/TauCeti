@@ -6,17 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
+public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Density
+public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
 public import TauCeti.Topology.Algebra.ProperAction.Basic
-import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section.Family
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The Duistermaat–Heckman density over free regular values
@@ -38,6 +40,13 @@ The reduced spaces enter only through their defining properties: for each `c ∈
 embedding `i_c : P_c → M` onto the level `μ⁻¹(c)` and a differentiable surjection
 `π_c : P_c → X_c` whose fibres are the orbits, with `π_c^* τ_c = i_c^* σ`.
 
+For a compact connected `G` and the basis `B` dual to a basis of the period lattice, the
+lattice-normalised measure is the Lebesgue measure for which the weight lattice has covolume one
+(`TauCeti.Toric.IsIntegralLattice.dualMeasure`), and the theorem reads
+`DH_μ = (2π)ⁿ vol(X_c, τ_c) dualMeasure` over `C`
+(`duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure`, in the namespace
+`TauCeti.SmoothTwoForm.HamiltonianTorusData`).
+
 The proof glues the local formula of
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_inter_eq_withDensity`
 over a cover of `μ⁻¹(C)` by saturations of sections.
@@ -57,17 +66,21 @@ height function on the sphere over the open interval of heights
 `ℂ` over the positive values, for which `μ⁻¹[0, R]` has area `2πR`
 (`Module.Basis.duistermaatHeckmanMeasure_weightMomentMap_neg`).
 
-When `μ` is proper, the oriented reduced volumes are given by one polynomial over a star-shaped
-set of regular values (`exists_totalDegree_le_integralTopForm_mpullback_volumeForm_eq_eval`, in the
-namespace `TauCeti.SmoothTwoForm.IsMomentMap`). Identifying them with the reduced Liouville volumes
-here, so that the density is a polynomial on such sets, and showing that the critical values form a
-null set are not part of this file.
+When `μ` is proper and the levels are connected, the Liouville volumes of the reduced spaces
+`P ⧸ G` of presentations `P` of the levels are given by one polynomial over a star-shaped set of
+regular values (`exists_totalDegree_le_liouvilleMeasure_real_univ_eq_eval`, in the namespace
+`TauCeti.SmoothTwoForm.IsMomentMap`). Reading the density here through these reduced spaces, so
+that it is a polynomial on such sets, and showing that the critical values form a null set are not
+part of this file.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.duistermaatHeckmanMeasure_restrict_eq_withDensity`:
   over an open set of values with free action, the Duistermaat–Heckman measure is
   lattice-normalised Lebesgue measure with density `(2π)ⁿ` times the reduced volume.
+* `duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure`, in the namespace
+  `TauCeti.SmoothTwoForm.HamiltonianTorusData`: the same for a torus, with the Lebesgue measure for
+  which the weight lattice has covolume one.
 
 ## References
 
@@ -107,18 +120,6 @@ namespace SmoothTwoForm.HamiltonianTorusData
 variable {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 /-! ### Gluing the local formula over the levels -/
-
-omit [FiniteDimensional ℝ E] in
-/-- Vectors `Rᵢ` dual to a basis `B` of `𝔤*`, scaled by `2π`, span `𝔤`. -/
-private theorem span_range_two_pi_smul_eq_top (B : Basis (Fin n) ℝ (StrongDual ℝ E))
-    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0) :
-    Submodule.span ℝ (range fun i ↦ (2 * Real.pi) • R i) = ⊤ := by
-  refine Submodule.eq_top_iff'.2 fun ξ ↦ ?_
-  rw [← B.sum_apply_smul_eq_of_dual hRB ξ]
-  refine Submodule.sum_mem _ fun i _ ↦ ?_
-  have := Submodule.smul_mem _ (B i ξ * (2 * Real.pi)⁻¹)
-    (Submodule.subset_span (R := ℝ) (mem_range_self (f := fun i ↦ (2 * Real.pi) • R i) i))
-  rwa [smul_smul, inv_mul_cancel_right₀ Real.two_pi_pos.ne'] at this
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace G] [T2Space G]
   [FiniteDimensional ℝ E'] [FiniteDimensional ℝ E''] in
@@ -216,8 +217,9 @@ private theorem tsum_setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_univ
       i (invFun i (s k (c, b))) = s k (c, b) := invFun_eq (hmem k b hb)
   -- Each slice integral is the reduced volume of the image of the slice in `X`.
   rw [tsum_congr fun k ↦ SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image
-    (hV k) (fun b hb ↦ ((hs k).contMDiffAt ((hU k).mem_nhds hb)).mdifferentiableAt (by simp))
-    (hq k).1 (hq k).2.1 (hq k).2.2 (hW k) fun _ hb ↦ hb.1, ← measure_iUnion]
+    (hV k) (hq k).1 (hq k).2.1 (hW k) (fun _ hb ↦ hb.1)
+    (fun b hb ↦ ((hs k).contMDiffAt ((hU k).mem_nhds hb.1)).mdifferentiableAt (by simp))
+    (fun b hb ↦ (hq k).2.2 b hb.1), ← measure_iUnion]
   · congr 1
     refine eq_univ_of_forall fun y ↦ ?_
     obtain ⟨p, rfl⟩ := hπsurj y
@@ -319,8 +321,8 @@ private theorem map_liouvilleMeasure_restrict_iUnion_eq_withDensity
   ext1 A hA
   rw [Measure.sum_apply _ hA, smul_apply, Measure.map_apply hL hA,
     withDensity_apply _ (hL hA), smul_eq_mul, lintegral_tsum fun k ↦
-      (SmoothTwoForm.aemeasurable_setLIntegral_fiberVolumeDensity σ B (hU k) (hs k)
-        (hT k)).restrict, ← ENNReal.tsum_mul_left]
+      (SmoothTwoForm.aemeasurable_setLIntegral_fiberVolumeDensity σ B (hU k)
+        ((hs k).of_le (by simp)) (hT k)).restrict, ← ENNReal.tsum_mul_left]
   refine tsum_congr fun k ↦ ?_
   have hk' := hk k
   rw [inter_eq_right.2 (hTsat k)] at hk'
@@ -398,8 +400,8 @@ theorem duistermaatHeckmanMeasure_restrict_eq_withDensity
       funext fun a ↦ indicator_liouvilleMeasure_univ_eq_zero (J := J) hrange hπsurj hne _
     rw [hne, Measure.restrict_empty, Measure.map_zero, h0, withDensity_zero, Measure.map_zero,
       smul_zero]
-  have : CompactSpace G := compactSpace_of_span_eq_top_of_mulInvariantExp_eq_one hexp
-    (span_range_two_pi_smul_eq_top B hRB) hper
+  have : CompactSpace G :=
+    compactSpace_of_dual_of_mulInvariantExp_two_pi_smul_eq_one B hexp hRB hper
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, E')) ∞
   have : ProperSMul G M := properSMul_of_compactSpace G M
   have hdim : finrank ℝ E' = 2 * (r + finrank ℝ E) := by
@@ -436,6 +438,64 @@ theorem duistermaatHeckmanMeasure_restrict_eq_withDensity
   · rw [indicator_of_notMem ha]
     exact tsum_eq_zero_iff.2 fun k ↦ setLIntegral_measure_zero _ _
       (measure_mono_null (fun b hb ↦ (ha (hUC k _ hb.1)).elim) measure_empty)
+
+/-- **The Duistermaat–Heckman measure over free values, lattice-normalized.** For a Hamiltonian
+action of a torus `G` of dimension `n` on a Lindelöf manifold of dimension `2N = 2 (r + n)` with a
+nondegenerate two-form, and an open set `C` of values over which the action is free, the
+Duistermaat–Heckman measure restricted to `C` is `(2π)ⁿ` times the Lebesgue measure for which the
+weight lattice has covolume one, with density the reduced volume `vol(X_c, τ_c)`. This is
+`TauCeti.SmoothTwoForm.HamiltonianTorusData.duistermaatHeckmanMeasure_restrict_eq_withDensity` for
+the basis of `𝔤*` dual to a basis of the period lattice. -/
+theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure
+    [IsTopologicalGroup G] [CompactSpace G] [ConnectedSpace G]
+    [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+    {N : ℕ} [Fact (finrank ℝ E' = 2 * N)] [Fact (finrank ℝ E'' = 2 * r)]
+    [MeasurableSpace (StrongDual ℝ E)] [BorelSpace (StrongDual ℝ E)]
+    (h : σ.HamiltonianTorusData μ) (hσ : σ.IsNondegenerate) (hn : finrank ℝ E = n)
+    (hN : r + n = N) {C : Set (StrongDual ℝ E)} (hC : IsOpen C)
+    (hfree : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C →
+      MulAction.stabilizer G x = ⊥)
+    {P : StrongDual ℝ E → Type*} [∀ c, TopologicalSpace (P c)] [∀ c, ChartedSpace HP (P c)]
+    {X : StrongDual ℝ E → Type*} [∀ c, TopologicalSpace (X c)] [∀ c, ChartedSpace H'' (X c)]
+    [∀ c, IsManifold J ∞ (X c)] [∀ c, T2Space (X c)] [∀ c, MeasurableSpace (X c)]
+    [∀ c, BorelSpace (X c)] [∀ c, LindelofSpace (X c)] {i : ∀ c, P c → M}
+    {π : ∀ c, P c → X c} {τ : ∀ c, SmoothTwoForm J (X c)}
+    (hi : ∀ c ∈ C, Manifold.IsSmoothEmbedding IP 𝓘(ℝ, E') ∞ (i c))
+    (hrange : ∀ c ∈ C, range (i c) =
+      (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' {c})
+    (hπ : ∀ c ∈ C, MDifferentiable IP J (π c)) (hπsurj : ∀ c ∈ C, Surjective (π c))
+    (hfib : ∀ c ∈ C, ∀ p p', π c p = π c p' ↔ ∃ g : G, g • i c p = i c p')
+    (hτ : ∀ c ∈ C, TauCeti.mpullback IP J (π c) (τ c).val =
+      TauCeti.mpullback IP 𝓘(ℝ, E') (i c) σ.val) :
+    (σ.duistermaatHeckmanMeasure N
+        fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).restrict C =
+      ENNReal.ofReal (2 * Real.pi) ^ n •
+        (isIntegralLattice_periodLatticeMap I G).dualMeasure.withDensity
+          (C.indicator fun c ↦ (τ c).liouvilleMeasure r univ) := by
+  set hL := isIntegralLattice_periodLatticeMap I G
+  have := hL.free
+  have := hL.finite
+  let b : Basis (Fin n) ℤ (periodLattice I G) :=
+    Module.finBasisOfFinrankEq ℤ _ (hL.finrank_eq.trans hn)
+  set B := hL.dualBasis b
+  rw [h.duistermaatHeckmanMeasure_restrict_eq_withDensity (R := fun i ↦ periodLatticeMap I G (b i))
+    hσ B mulInvariantExp_surjective (fun i j ↦ hL.dualBasis_apply_apply b j i)
+    (fun i ↦ (mulInvariantExp_two_pi_smul_eq_one_iff I G _).2 ⟨b i, rfl⟩)
+    (fun _ hv ↦ exists_dualBasis_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one b hv) hN
+    hC hfree hi hrange hπ hπsurj hfib hτ]
+  -- `a ↦ ∑ⱼ aⱼ Bⱼ` is the inverse of the dual coordinates, which carry `dualMeasure` to volume.
+  let e : (Fin n → ℝ) ≃ᵐ StrongDual ℝ E :=
+    B.equivFun.symm.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
+  have he : ⇑e = fun a : Fin n → ℝ ↦ ∑ j, a j • B j :=
+    funext fun a ↦ B.equivFun_symm_apply a
+  have hvol : volume.map e = hL.dualMeasure :=
+    ((hL.measurePreserving_dualBasis_equivFun b).symm e.symm).map_eq
+  have he' (a : Fin n → ℝ) : ∑ j, a j • B j = e a := (congrFun he a).symm
+  rw [← he, ← hvol]
+  congr 1
+  simp only [he']
+  exact e.measurableEmbedding.map_withDensity_comp
+    (C.indicator fun c ↦ (τ c).liouvilleMeasure r univ)
 
 end SmoothTwoForm.HamiltonianTorusData
 

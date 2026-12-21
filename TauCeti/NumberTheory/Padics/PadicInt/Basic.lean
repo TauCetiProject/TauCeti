@@ -14,6 +14,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import TauCeti.Analysis.Normed.Ring.Units
 public import TauCeti.RingTheory.ProfiniteRing
 public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
+import Mathlib.Algebra.AlgebraicCard
 import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
@@ -76,6 +77,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.norm_smul_le_norm`: scalars in `ℤ_p` do not increase norms.
 * `PadicInt.norm_algebraMap_le_one`: a `p`-adic integer has norm at most `1` in every normed
   field extension of `ℚ_p`.
+* `PadicInt.valuation_eq_zero_of_isUnit`: a unit of `ℤ_[p]` has valuation `0`.
 * `PadicInt.not_isUnit_iff_dvd`: the nonunits of `ℤ_[p]` are the multiples of `p`; in
   particular an integer is a unit of `ℤ_[p]` exactly when `p` does not divide it
   (`PadicInt.isUnit_intCast_iff`, and `PadicInt.isUnit_natCast_iff` for natural numbers), `2` is
@@ -90,6 +92,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   (`Ideal.mem_span_natCast_pow_smul_top_iff`, and
   `PadicInt.intCast_mem_span_natCast_pow_smul_top_iff` for integers).
 * `PadicInt.intCast_not_surjective`: not every `p`-adic integer is an integer.
+* `PadicInt.exists_units_transcendental`: some unit of `ℤ_[p]` is transcendental over `ℚ`.
 * `PadicInt.bijective_zsmul_quotient_intCast_range`: multiplication by `p` is bijective on
   `ℤ_[p] ⧸ ℤ`.
 * `PadicInt.inv_eq_inverse`, `PadicInt.continuous_inverse`: Mathlib's `PadicInt.inv` is
@@ -108,6 +111,8 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   valuation.
 * `Padic.valuation_p_pow_mul_intCast`: the valuation of `p ^ n m`, for an integer `m` prime to
   `p`, is `n`.
+* `Padic.valuation_eq_of_eq_zpow_mul`: the valuation of `p ^ k u`, for a unit `u` of `ℤ_[p]`,
+  is `k`.
 * `Padic.inv_natCast_le_norm_natCast`: the `p`-adic norm of a natural number `m` is at least
   `1 / m`.
 * `Padic.norm_natCast_eq_zpow`: the `p`-adic norm of a positive integer `m` is `p ^ (-v_p(m))`.
@@ -330,13 +335,21 @@ theorem bijective_zsmul_quotient_intCast_range :
     rw [mul_comm, hy]
     ring
 
+/-- Some unit of `ℤ_[p]` is transcendental over `ℚ`. The elements of `ℚ_[p]` algebraic over `ℚ`
+form a countable set, so the open ball of radius `1` about `1`, whose elements are units of
+`ℤ_[p]`, contains one outside it. -/
+theorem exists_units_transcendental (p : ℕ) [Fact p.Prime] :
+    ∃ u : ℤ_[p]ˣ, Transcendental ℚ ((u : ℤ_[p]) : ℚ_[p]) := by
+  obtain ⟨x, hx, hx1⟩ := ((Algebraic.countable ℚ ℚ_[p]).dense_compl ℚ_[p]).exists_mem_open
+    (U := Metric.ball 1 1) Metric.isOpen_ball (Metric.nonempty_ball.mpr one_pos)
+  have hlt : ‖x - 1‖ < ‖(1 : ℚ_[p])‖ := by simpa [dist_eq_norm] using hx1
+  exact ⟨mkUnits (by simpa using Padic.norm_eq_of_norm_sub_lt_right hlt), hx⟩
+
 /-- The unit ball contains a p-adic number outside the rational subfield. -/
 theorem exists_coe_notMem_range_algebraMap (p : ℕ) [Fact p.Prime] :
     ∃ a : ℤ_[p], (a : ℚ_[p]) ∉ Set.range (algebraMap ℚ ℚ_[p]) := by
-  have hd := (Set.countable_range (algebraMap ℚ ℚ_[p])).dense_compl ℚ_[p]
-  obtain ⟨a, hirr, ha⟩ := hd.exists_mem_open (U := Metric.ball (0 : ℚ_[p]) 1)
-    Metric.isOpen_ball (Metric.nonempty_ball.mpr (by norm_num))
-  exact ⟨⟨a, le_of_lt (by simpa using ha : ‖a‖ < 1)⟩, hirr⟩
+  obtain ⟨u, hu⟩ := exists_units_transcendental p
+  exact ⟨u, fun ⟨r, hr⟩ ↦ hu (hr ▸ isAlgebraic_algebraMap r)⟩
 
 /-- `2` is not a unit in `ℤ_2`. -/
 theorem not_isUnit_two : ¬IsUnit (2 : ℤ_[2]) := by
@@ -464,6 +477,12 @@ theorem exists_apply_eq_one_and_eq_smul {ι : Type*} [Nonempty ι] (v : ι → �
     IsDiscreteValuationRing.addVal_le_iff_dvd.mp (hi₀.trans_le (iInf_le _ i))
   exact ⟨i₀, v i₀, w, hw, hv⟩
 
+/-- A unit of `ℤ_[p]` has valuation `0`. -/
+theorem valuation_eq_zero_of_isUnit {x : ℤ_[p]} (hx : IsUnit x) : x.valuation = 0 := by
+  have h := isUnit_iff.1 hx
+  rwa [norm_eq_zpow_neg_valuation hx.ne_zero, zpow_eq_one_iff_right₀ (Nat.cast_nonneg p)
+    (by exact_mod_cast (Fact.out : p.Prime).ne_one), neg_eq_zero, Nat.cast_eq_zero] at h
+
 /-- The unit of `ℤ_p` built from a `p`-adic number of norm one maps back to that number under
 `ℤ_p → ℚ_p`. -/
 @[simp]
@@ -563,6 +582,12 @@ theorem valuation_p_pow_mul_intCast (n : ℕ) {m : ℤ} (hm : ¬(p : ℤ) ∣ m)
     (Int.cast_ne_zero.mpr (by rintro rfl; exact hm (dvd_zero _)) : (m : ℚ_[p]) ≠ 0)
   rwa [Padic.valuation_intCast, padicValInt.eq_zero_of_not_dvd hm, Nat.cast_zero, add_zero,
     zpow_natCast] at h
+
+/-- **The valuation of `p ^ k u` is `k`**, for a unit `u` of `ℤ_p`. -/
+theorem valuation_eq_of_eq_zpow_mul {x : ℚ_[p]} {k : ℤ} {u : ℤ_[p]ˣ}
+    (hx : x = (p : ℚ_[p]) ^ k * (u : ℤ_[p])) : x.valuation = k := by
+  rw [hx, valuation_p_zpow_mul k (by simp), PadicInt.valuation_coe,
+    PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero, add_zero]
 
 /-- The `p`-adic norm of a natural number `m` is at least `1 / m`. For `m = 0` both sides are `0`
 by the convention `0⁻¹ = 0`. -/

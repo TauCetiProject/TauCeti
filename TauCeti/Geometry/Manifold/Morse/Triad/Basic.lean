@@ -231,8 +231,8 @@ theorem IsTriadFunction.smul_add_smul (hf : IsTriadFunction I V₀ V₁ f)
   -- exactly under `P`: `a` and `b` are nonnegative and do not both vanish.
   have key {u v : ℝ} {P : Prop} (hu : 0 ≤ u) (hv : 0 ≤ v) (hu' : u = 0 ↔ P) (hv' : v = 0 ↔ P) :
       a * u + b * v = 0 ↔ P := by
-    rw [add_eq_zero_iff_of_nonneg (mul_nonneg ha hu) (mul_nonneg hb hv), mul_eq_zero, mul_eq_zero,
-      hu', hv']
+    rw [add_eq_zero_iff_of_nonneg_left (mul_nonneg ha hu) (mul_nonneg hb hv), mul_eq_zero,
+      mul_eq_zero, hu', hv']
     grind
   refine ⟨((contMDiff_const (I' := 𝓘(ℝ)) (c := a)).smul hf.contMDiff).add
     ((contMDiff_const (I' := 𝓘(ℝ)) (c := b)).smul hg.contMDiff),

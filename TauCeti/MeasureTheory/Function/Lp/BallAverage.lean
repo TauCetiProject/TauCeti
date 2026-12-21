@@ -27,6 +27,8 @@ import Mathlib.MeasureTheory.Integral.Prod
 -- proof of `TauCeti.tendsto_ballAverage_cocompact`.
 import Mathlib.MeasureTheory.Measure.Tight
 import TauCeti.Topology.MetricSpace.Bounded
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 
 /-!
 # The ball average of an `Lᵖ` function
@@ -86,6 +88,9 @@ which tends to zero with `h`; and against a bounded `L`-Lipschitz weight `ψ`,
 sub-mean-value property, the second estimate bounds `∫ ψ |A_r g - g|`, which is how families of
 such functions are shown to be compact in `L¹_loc`.
 
+The ball average is also symmetric as an integral operator with the kernel
+`1_{dist x y < r} / V`: for integrable real `f` and `g`, `∫ g · A_r f = ∫ f · A_r g`.
+
 The averages appearing here are the ones the Hardy--Littlewood maximal function
 `TauCeti.maximalFunction` takes a supremum of, so `‖A_r f x‖ ≤ M f x` for every `r > 0`. The two
 are put to opposite uses: the maximal function discards `r` to get a pointwise majorant of `f`,
@@ -103,6 +108,8 @@ the maximal inequality, so the two developments are kept apart.
 * `TauCeti.eLpNorm_ballAverage_le`: `A_r` is an `Lᵖ` contraction.
 * `TauCeti.ballAverage_comp_add`, `TauCeti.ballAverage_sub_ballAverage`: the ball average
   commutes with translation, and its increment is the ball average of the increment.
+* `TauCeti.ballAverage_comp_add_smul`: on a finite-dimensional real normed space, the ball average
+  commutes with the homotheties `y ↦ c + t • y`, which multiply the radius by `‖t‖`.
 * `TauCeti.enorm_ballAverage_add_sub_ballAverage_le`: the equicontinuity estimate, with modulus
   the `Lᵖ` modulus of continuity of `f` itself.
 * `TauCeti.uniformEquicontinuous_ballAverage`: equicontinuity of the ball averages of a family.
@@ -121,6 +128,9 @@ the maximal inequality, so the two developments are kept apart.
   `MeasureTheory.Measure.tendsto_addHaar_ball_symmDiff_ball`.
 * `TauCeti.abs_integral_mul_ballAverage_sub_integral_mul_le`: against an `L`-Lipschitz weight,
   pairing with the ball average at scale `r` moves the pairing by at most `L r ∫ |g|`.
+* `TauCeti.continuous_ballAverage_of_integrable`: the ball average of an integrable function is
+  continuous.
+* `TauCeti.integral_mul_ballAverage_comm`: the ball average is symmetric.
 
 ## References
 
@@ -199,6 +209,13 @@ variable {E F : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {mu : Measure E} [mu.IsAddHaarMeasure] {f : E → F}
   {r : ℝ}
 
+/-- All balls of radius `r` have the measure of the ball about the origin, so the ball average is
+a fixed multiple of the integral of `f` over the ball. -/
+theorem ballAverage_eq_smul_integral_indicator (x : E) :
+    ballAverage mu r f x = (mu.real (ball (0 : E) r))⁻¹ • ∫ y, (ball x r).indicator f y ∂mu := by
+  rw [ballAverage_apply, setAverage_eq, Measure.addHaar_real_ball_center,
+    integral_indicator measurableSet_ball]
+
 /-- Recentring the ball at the origin: the ball average is the average of `f` over the
 translates of the point by the vectors of the ball of radius `r`. -/
 theorem ballAverage_eq_setAverage_ball_zero (x : E) :
@@ -209,8 +226,8 @@ theorem ballAverage_eq_setAverage_ball_zero (x : E) :
     by_cases he : e ∈ ball (0 : E) r
     · rw [indicator_of_mem he, indicator_of_mem (by simpa [dist_eq_norm] using he)]
     · rw [indicator_of_notMem he, indicator_of_notMem (by simpa [dist_eq_norm] using he)]
-  rw [ballAverage_apply, setAverage_eq, setAverage_eq, Measure.addHaar_real_ball_center,
-    ← integral_indicator measurableSet_ball, ← integral_indicator measurableSet_ball]
+  rw [ballAverage_eq_smul_integral_indicator, setAverage_eq,
+    ← integral_indicator measurableSet_ball]
   congr 1
   rw [integral_congr_ae (Filter.Eventually.of_forall hset), integral_add_left_eq_self]
 
@@ -222,6 +239,30 @@ theorem ballAverage_comp_add (e x : E) :
     (Filter.Eventually.of_forall fun y _ => by rw [add_right_comm])
 
 end Translation
+
+section Homothety
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {mu : Measure E} [mu.IsAddHaarMeasure]
+
+/-- The ball average commutes with the homothety `y ↦ c + t • y`, `t ≠ 0`, which maps the ball of
+radius `r` about `x` onto the ball of radius `‖t‖ * r` about `c + t • x`. -/
+theorem ballAverage_comp_add_smul (f : E → F) (c : E) {t : ℝ} (ht : t ≠ 0) (r : ℝ) (x : E) :
+    ballAverage mu r (fun y ↦ f (c + t • y)) x = ballAverage mu (‖t‖ * r) f (c + t • x) := by
+  -- Dilate by `t`, which rescales `mu` by a constant, then translate by `c`, which preserves it.
+  have htr := setAverage_comp_preimage_of_map_eq_smul
+    (e := MeasurableEquiv.addLeft c) (a := 1) (by simpa using map_add_left_eq_self mu c)
+    one_ne_zero ENNReal.one_ne_top f (ball (c + t • x) (‖t‖ * r))
+  have hdil := setAverage_comp_preimage_of_map_eq_smul
+    (e := MeasurableEquiv.smul₀ t ht) (Measure.map_addHaar_smul mu ht) (by simp [ht])
+    ENNReal.ofReal_ne_top (fun y ↦ f (c + y)) (ball (t • x) (‖t‖ * r))
+  simp only [MeasurableEquiv.coe_addLeft, preimage_add_left_ball, neg_add_cancel_left] at htr
+  simp only [MeasurableEquiv.coe_smul₀, preimage_smul_ball_smul_norm x (norm_pos_iff.2 ht) r]
+    at hdil
+  rw [ballAverage_apply, ballAverage_apply, hdil, htr]
+
+end Homothety
 
 section Estimates
 
@@ -684,5 +725,45 @@ theorem eLpNorm_ballAverage_sub_le (hp : 1 ≤ p) (hp' : p ≠ ∞) (hf : MemLp 
     hf.aestronglyMeasurable.stronglyMeasurable_mk (hf.ae_eq hff') hr hC'
 
 end Estimates
+
+section Kernel
+
+variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [ProperSpace E]
+  {mu : Measure E} [mu.IsAddHaarMeasure]
+
+/-- The ball average of an integrable function is continuous. -/
+theorem continuous_ballAverage_of_integrable {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : E → F} (hf : Integrable f mu) (r : ℝ) :
+    Continuous (ballAverage mu r f) :=
+  continuous_ballAverage le_rfl ENNReal.one_ne_top (memLp_one_iff_integrable.2 hf)
+
+/-- **The ball average is symmetric.** For integrable real functions `f` and `g`,
+`∫ g · A_r f = ∫ f · A_r g`: both sides integrate `g x f y` over the pairs at distance less than
+`r`, and all balls of radius `r` have the same measure. -/
+theorem integral_mul_ballAverage_comm {f g : E → ℝ} (hf : Integrable f mu) (hg : Integrable g mu)
+    (r : ℝ) :
+    ∫ x, g x * ballAverage mu r f x ∂mu = ∫ x, f x * ballAverage mu r g x ∂mu := by
+  have hm : MeasurableSet {p : E × E | dist p.2 p.1 < r} :=
+    (isOpen_lt (continuous_snd.dist continuous_fst) continuous_const).measurableSet
+  have hF : Integrable (Function.uncurry fun x y ↦ g x * (ball x r).indicator f y)
+      (mu.prod mu) := by
+    refine ((hg.mul_prod hf).indicator hm).congr (Filter.Eventually.of_forall fun ⟨x, y⟩ ↦ ?_)
+    by_cases hp : dist y x < r <;> simp [Set.indicator, mem_ball, hp]
+  have hswap : ∫ x, ∫ y, g x * (ball x r).indicator f y ∂mu ∂mu =
+      ∫ y, ∫ x, f y * (ball y r).indicator g x ∂mu ∂mu := by
+    rw [integral_integral_swap hF]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ integral_congr_ae
+      (Filter.Eventually.of_forall fun x ↦ ?_))
+    by_cases hxy : dist x y < r <;> simp [Set.indicator, mem_ball, dist_comm y x, hxy, mul_comm]
+  have hpull (u v : E → ℝ) : ∫ x, v x * ballAverage mu r u x ∂mu =
+      (mu.real (ball (0 : E) r))⁻¹ * ∫ x, ∫ y, v x * (ball x r).indicator u y ∂mu ∂mu := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
+    dsimp only
+    rw [ballAverage_eq_smul_integral_indicator, smul_eq_mul, integral_const_mul]
+    ring
+  rw [hpull, hpull, hswap]
+
+end Kernel
 
 end TauCeti

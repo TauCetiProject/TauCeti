@@ -15,7 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Data.Int.ChineseRemainder
-import TauCeti.Data.ZMod.Divisibility
+import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
@@ -1037,7 +1037,7 @@ theorem Gamma_lcm_eq_inf (a b : ℕ) : Gamma (Nat.lcm a b) = Gamma a ⊓ Gamma b
   ext γ
   simp only [Subgroup.mem_inf, Gamma_mem]
   simp only [← Int.cast_one (R := ZMod _), ← Int.cast_zero (R := ZMod _),
-    ZMod.intCast_eq_intCast_lcm_iff]
+    ZMod.intCast_lcm_eq_intCast_iff]
   tauto
 
 /-- **`Γ(a b) = Γ(a) ⊓ Γ(b)` for coprime `a` and `b`**: `Gamma_lcm_eq_inf` at coprime levels. -/
@@ -1063,7 +1063,7 @@ theorem Gamma1_lcm_eq_inf (a b : ℕ) : Gamma1 (Nat.lcm a b) = Gamma1 a ⊓ Gamm
   ext γ
   simp only [Subgroup.mem_inf, Gamma1_mem]
   simp only [← Int.cast_one (R := ZMod _), ← Int.cast_zero (R := ZMod _),
-    ZMod.intCast_eq_intCast_lcm_iff]
+    ZMod.intCast_lcm_eq_intCast_iff]
   tauto
 
 /-- **Every matrix of `Γ₁(gcd a b)` is a product of one of `Γ₁(a)` and one of `Γ₁(b)`.** The

@@ -279,6 +279,7 @@ theorem gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
     ((γ t).val * B * ((γ s)⁻¹).val).map σ * (gaugeFamily σ γ A s).val =
       (gaugeFamily σ γ A t).val * ((γ t).val * B * ((γ s)⁻¹).val) := by
   let f : (⟨n, A s⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, A t⟩ := homMk B h
+  -- Both gauged systems have size n by definition, and f has underlying matrix B.
   exact gauge_horizontal f (γ s) (γ t)
 
 end GaugeFamily
