@@ -162,6 +162,71 @@ private theorem hirzebruchNegTwo_smith :
   refine ⟨⟨Pi.basisFun ℤ _, b, Function.Embedding.refl _, ![1, 2], hdiag⟩, rfl, ?_⟩
   exact (hb 1).trans (by simp [V, e, Fintype.linearCombination_apply, Fin.sum_univ_two])
 
+private theorem hirzebruchNegTwo_noRealOrbit :
+    let u := hirzebruch (-2); let j : Fin 2 → ZMod 4 := ![0, 2]
+    ∀ snf : Module.Basis.SmithNormalForm
+        (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) (Fin 2) 2,
+      snf.a = ![1, 2] → (snf.bN 1).val = u (j 0) + u (j 1) →
+      ¬ ∃ τ : Multiplicative (Module.Dual ℤ (Fin 2 → ℤ)) →* ℝˣ,
+        u.torusActionPoints j τ * (![1, 1] : Fin 2 → ℝˣ) = ![1, -1] := by
+  intro u j snf ha hb
+  have hper := hirzebruchNegTwo_samePeriod
+  let E := u.rationalOrbitCokernelEquivPi (Module.finrank_fin_fun ℤ) j snf ℝ
+  let I := {i : Fin 2 // 1 < (snf.a i).natAbs}
+  let idx : I := ⟨1, by rw [ha]; decide⟩
+  rintro ⟨τ, hτ⟩
+  let s := u.torusToImagePoints j τ
+  have hs : imagePointsMap (u ∘ j) s * ![1, 1] = ![1, -1] := by
+    rwa [show s = u.torusToImagePoints j τ from rfl, imagePointsMap_torusToImagePoints]
+  have hprod : s (Multiplicative.ofAdd (snf.bN 1)) = -1 := by
+    have hsum : snf.bN 1 =
+        ⟨(u ∘ j) 0, Fintype.mem_range_linearCombination ℤ (u ∘ j) 0⟩ +
+        ⟨(u ∘ j) 1, Fintype.mem_range_linearCombination ℤ (u ∘ j) 1⟩ := Subtype.ext hb
+    rw [hsum, ofAdd_add, map_mul, ← imagePointsMap_apply (u ∘ j) s 0,
+      ← imagePointsMap_apply (u ∘ j) s 1]
+    rw [show imagePointsMap (u ∘ j) s 0 = 1 by simpa using congrFun hs 0,
+      show imagePointsMap (u ∘ j) s 1 = -1 by simpa using congrFun hs 1, one_mul]
+  have hz : (QuotientGroup.mk s : u.rationalOrbitCokernel j ℝ) = 1 := by
+    rw [← u.orbitObstruction_eq_mk_of_mul_eq j hper hs]
+    exact (u.orbitObstruction_eq_one_iff j hper).mpr ⟨τ, hτ⟩
+  have ht := congrFun ((congrArg E hz).trans (map_one E)) idx
+  rw [rationalOrbitCokernelEquivPi_mk_apply, Pi.one_apply] at ht
+  have ha1 : (snf.a 1).natAbs = 2 := by rw [ha]; rfl
+  -- The sole surviving coordinate idx has underlying index 1 by construction.
+  change (QuotientGroup.mk (s (Multiplicative.ofAdd (snf.bN 1))) :
+    ℝˣ ⧸ (powMonoidHom (snf.a 1).natAbs : ℝˣ →* ℝˣ).range) = 1 at ht
+  rw [hprod, ha1] at ht
+  have hpos := (powMonoidHom_two_range_mk_eq_one_iff_pos_real _).mp ht
+  norm_num at hpos
+
+private theorem hirzebruchNegTwo_card :
+    let u := hirzebruch (-2); let j : Fin 2 → ZMod 4 := ![0, 2]
+    ∀ snf : Module.Basis.SmithNormalForm
+        (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) (Fin 2) 2,
+      snf.a = ![1, 2] → Nat.card (u.rationalOrbitCokernel j ℝ) = 2 := by
+  intro u j snf ha
+  let E := u.rationalOrbitCokernelEquivPi (Module.finrank_fin_fun ℤ) j snf ℝ
+  let I := {i : Fin 2 // 1 < (snf.a i).natAbs}
+  let idx : I := ⟨1, by rw [ha]; decide⟩
+  let : Unique I := ⟨⟨idx⟩, fun ⟨i, hi⟩ ↦ by
+    apply Subtype.ext
+    rw [ha] at hi
+    fin_cases i
+    · exact absurd hi (by decide)
+    · rfl⟩
+  rw [Nat.card_congr E.toEquiv, Nat.card_congr (Equiv.piUnique (α := I) _)]
+  have hd : (snf.a (default : I).val).natAbs = 2 := by
+    -- The Unique instance above takes idx, the coordinate 1, as its default.
+    change (snf.a 1).natAbs = 2
+    rw [ha]; rfl
+  rw [hd]
+  have heq : (powMonoidHom 2 : ℝˣ →* ℝˣ).range = Subgroup.square ℝˣ := by
+    ext x
+    rw [Subgroup.mem_square]
+    simp [IsSquare, sq, eq_comm]
+  rw [heq]
+  exact natCard_units_quotient_square_real
+
 /-- On `F_{-2}` (`hirzebruch (-2)`) with opposite centres `0` and `2`, `ker V` is trivial, `(1, 1)`
 and `(1, -1)` share the same period and lie in one `T(ℂ)`-orbit but distinct `T(ℝ)`-orbits, and
 the `ℝ`-orbit cokernel has order `2`. -/
@@ -184,52 +249,7 @@ theorem hirzebruch_negTwo_rational_vs_complex_orbits_check :
       (u.subsingleton_rationalOrbitCokernel_of_isRootableBy (Module.finrank_fin_fun ℤ) j ℂ)
     exact Subsingleton.elim _ _
   obtain ⟨snf, ha, hb⟩ := hirzebruchNegTwo_smith
-  let E := u.rationalOrbitCokernelEquivPi (Module.finrank_fin_fun ℤ) j snf ℝ
-  let I := {i : Fin 2 // 1 < (snf.a i).natAbs}
-  let idx : I := ⟨1, by rw [ha]; decide⟩
-  let : Unique I := ⟨⟨idx⟩, fun ⟨i, hi⟩ ↦ by
-    apply Subtype.ext
-    rw [ha] at hi
-    fin_cases i
-    · exact absurd hi (by decide)
-    · rfl⟩
-  have hreal : ¬ ∃ τ : Multiplicative (Module.Dual ℤ (Fin 2 → ℤ)) →* ℝˣ,
-      u.torusActionPoints j τ * (![1, 1] : Fin 2 → ℝˣ) = ![1, -1] := by
-    rintro ⟨τ, hτ⟩
-    let s := u.torusToImagePoints j τ
-    have hs : imagePointsMap (u ∘ j) s * ![1, 1] = ![1, -1] := by
-      rwa [show s = u.torusToImagePoints j τ from rfl, imagePointsMap_torusToImagePoints]
-    have hprod : s (Multiplicative.ofAdd (snf.bN 1)) = -1 := by
-      have hsum : snf.bN 1 =
-          ⟨(u ∘ j) 0, Fintype.mem_range_linearCombination ℤ (u ∘ j) 0⟩ +
-          ⟨(u ∘ j) 1, Fintype.mem_range_linearCombination ℤ (u ∘ j) 1⟩ := Subtype.ext hb
-      rw [hsum, ofAdd_add, map_mul, ← imagePointsMap_apply (u ∘ j) s 0,
-        ← imagePointsMap_apply (u ∘ j) s 1]
-      rw [show imagePointsMap (u ∘ j) s 0 = 1 by simpa using congrFun hs 0,
-        show imagePointsMap (u ∘ j) s 1 = -1 by simpa using congrFun hs 1, one_mul]
-    have hz : (QuotientGroup.mk s : u.rationalOrbitCokernel j ℝ) = 1 := by
-      rw [← u.orbitObstruction_eq_mk_of_mul_eq j hper hs]
-      exact (u.orbitObstruction_eq_one_iff j hper).mpr ⟨τ, hτ⟩
-    have ht := congrFun ((congrArg E hz).trans (map_one E)) idx
-    rw [rationalOrbitCokernelEquivPi_mk_apply, Pi.one_apply] at ht
-    have ha1 : (snf.a 1).natAbs = 2 := by rw [ha]; rfl
-    change (QuotientGroup.mk (s (Multiplicative.ofAdd (snf.bN 1))) :
-      ℝˣ ⧸ (powMonoidHom (snf.a 1).natAbs : ℝˣ →* ℝˣ).range) = 1 at ht
-    rw [hprod, ha1] at ht
-    have hpos := (powMonoidHom_two_range_mk_eq_one_iff_pos_real _).mp ht
-    norm_num at hpos
-  have hcard : Nat.card (u.rationalOrbitCokernel j ℝ) = 2 := by
-    rw [Nat.card_congr E.toEquiv, Nat.card_congr (Equiv.piUnique (α := I) _)]
-    have hd : (snf.a (default : I).val).natAbs = 2 := by
-      change (snf.a 1).natAbs = 2
-      rw [ha]; rfl
-    rw [hd]
-    have heq : (powMonoidHom 2 : ℝˣ →* ℝˣ).range = Subgroup.square ℝˣ := by
-      ext x
-      rw [Subgroup.mem_square]
-      simp [IsSquare, sq, eq_comm]
-    rw [heq]
-    exact natCard_units_quotient_square_real
-  exact ⟨hker, hper, hcomplex, hreal, hcard⟩
+  exact ⟨hker, hper, hcomplex, hirzebruchNegTwo_noRealOrbit snf ha hb,
+    hirzebruchNegTwo_card snf ha⟩
 
 end TauCeti.Toric.RayCycle

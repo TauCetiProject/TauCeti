@@ -121,14 +121,6 @@ theorem prod_prod_zpow_pow [DivisionCommMonoid α] (s : Finset ι) (t : Finset �
 
 end Finset
 
-/-- A character sends a finite integral combination to the product of the corresponding powers. -/
-theorem MonoidHom.map_ofAdd_sum_zsmul {M G κ : Type*} [AddCommGroup M] [CommGroup G]
-    [Fintype κ] (χ : Multiplicative M →* G) (x : κ → ℤ) (v : κ → M) :
-    χ (Multiplicative.ofAdd (∑ i, x i • v i)) =
-      ∏ i, χ (Multiplicative.ofAdd (v i)) ^ x i := by
-  rw [ofAdd_sum, map_prod]
-  exact Finset.prod_congr rfl fun _ _ ↦ by rw [ofAdd_zsmul, map_zpow]
-
 namespace Fintype
 
 /-- The square of the product of the `2 ^ (card α - 1)`-th powers is the product of the

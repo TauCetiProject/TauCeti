@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Group.Equiv.TypeTags
+import Mathlib.LinearAlgebra.Finsupp.Defs
+
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Data.Int.Cast.Lemmas
@@ -25,6 +28,8 @@ one generator).
 
 ## Main definitions
 
+* `TauCeti.freeAbelianPiCharEquiv`: the character equivalence for integer tuples on a
+  finite index type.
 * `TauCeti.freeAbelianCharEquiv`: the multiplicative equivalence
   `(Multiplicative (σ →₀ ℤ) →* M) ≃* (σ → M)`.
 
@@ -112,6 +117,37 @@ theorem freeAbelianCharEquiv_symm_apply_ofAdd (c : σ → M) (m : σ →₀ ℤ)
     (freeAbelianCharEquiv (M := M)).symm c (Multiplicative.ofAdd m) =
       m.prod fun i n => c i ^ n := by
   simp [freeAbelianCharEquiv, Finsupp.prod, Finsupp.sum]
+
+/-- The characters of a finite integer coordinate lattice are determined by their values on
+the standard generators. -/
+noncomputable def freeAbelianPiCharEquiv [Fintype σ] :
+    (Multiplicative (σ → ℤ) →* M) ≃* (σ → M) :=
+  let e := (Finsupp.linearEquivFunOnFinite ℤ ℤ σ).symm.toAddEquiv.toMultiplicative
+  e.monoidHomCongrLeft.trans freeAbelianCharEquiv
+
+/-- Evaluation on a standard generator of the finite integer lattice. -/
+@[simp] theorem freeAbelianPiCharEquiv_apply [Fintype σ] [DecidableEq σ]
+    (χ : Multiplicative (σ → ℤ) →* M) (i : σ) :
+    freeAbelianPiCharEquiv χ i = χ (Multiplicative.ofAdd (Pi.single i 1)) := by
+  simp only [freeAbelianPiCharEquiv, MulEquiv.trans_apply, freeAbelianCharEquiv_apply,
+    MulEquiv.monoidHomCongrLeft_apply]
+  -- The multiplicative equivalence applies the additive coordinate equivalence to the exponent.
+  change χ (Multiplicative.ofAdd (Finsupp.linearEquivFunOnFinite ℤ ℤ σ (Finsupp.single i 1))) = _
+  rw [Finsupp.linearEquivFunOnFinite_single]
+
+/-- A character specified by generator values evaluates a tuple as a product of integer powers. -/
+@[simp] theorem freeAbelianPiCharEquiv_symm_apply_ofAdd [Fintype σ]
+    (t : σ → M) (x : σ → ℤ) :
+    freeAbelianPiCharEquiv.symm t (Multiplicative.ofAdd x) = ∏ i, t i ^ x i := by
+  simp only [freeAbelianPiCharEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_monoidHomCongrLeft,
+    MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm]
+  -- Convert the tuple to finitely supported exponents before evaluating the character.
+  change freeAbelianCharEquiv.symm t
+    (Multiplicative.ofAdd ((Finsupp.linearEquivFunOnFinite ℤ ℤ σ).symm x)) = _
+  rw [freeAbelianCharEquiv_symm_apply_ofAdd, Finsupp.prod_fintype]
+  · simp only [Finsupp.linearEquivFunOnFinite_symm_apply]
+  · intro i
+    exact zpow_zero _
 
 /-- Reading off generator values is natural in the target group: post-composing with a
 homomorphism `ψ : M →* N` commutes with `freeAbelianCharEquiv`. -/

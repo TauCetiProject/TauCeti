@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.ImagePoints
 import TauCeti.GroupTheory.Divisible.Extension
-import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Algebra.Group.PowMonoidHom
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 public import TauCeti.Algebra.Category.ModuleCat.HomCocycle
@@ -178,17 +177,10 @@ private theorem torusToImagePoints_eq_domRestrictHom_comp :
     u.torusToImagePoints j (A := A) =
       (MonoidHom.domRestrictHom S Aˣ).comp d.symm.monoidHomCongrLeft.toMonoidHom := by
   intro S d
-  refine MonoidHom.ext fun τ ↦ MonoidHom.ext fun x ↦ ?_
-  -- The carrier of the subgroup is the multiplicative tag of the submodule.
-  let xS : S := x
-  have heval :
-      ((MonoidHom.domRestrictHom S Aˣ).comp d.symm.monoidHomCongrLeft.toMonoidHom) τ xS =
-        τ (d (xS : Multiplicative N)) := by
-    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MonoidHom.domRestrictHom_apply,
-      MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm]
-    rfl
-  rw [torusToImagePoints_apply, ← u.detDualEquiv_toLinearMap hN]
-  exact heval.symm
+  refine (u.torusToImagePoints_eq_comp hN j).trans ?_
+  ext τ x
+  -- Subgroup inclusion uses the submodule subtype. The character equivalence precomposes with `d`.
+  rfl
 
 private theorem map_ker_torusActionPoints :
     let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup

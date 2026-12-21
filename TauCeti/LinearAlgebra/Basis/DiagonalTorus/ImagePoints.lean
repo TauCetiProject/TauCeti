@@ -63,33 +63,20 @@ theorem imagePointsMap_injective : Function.Injective (imagePointsMap v (A := A)
   classical
   exact (quotientCharTorusPoint_injective _).comp (imageCharEquiv v).injective
 
-/-- The characters of the integer coordinate lattice, read on its standard generators. -/
-private noncomputable def tupleCharEquiv :
-    (Multiplicative (κ → ℤ) →* Aˣ) ≃* (κ → Aˣ) :=
-  let e := (Finsupp.linearEquivFunOnFinite ℤ ℤ κ).symm.toAddEquiv.toMultiplicative
-  e.monoidHomCongrLeft.trans freeAbelianCharEquiv
-
 /-- The homomorphism `t ↦ (x ↦ ∏ i, t i ^ x i)` evaluates a tuple on the relations
 `ker V`. -/
 noncomputable def periodHom :
     (κ → Aˣ) →* (Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)) →* Aˣ) :=
   let e := (LinearMap.ker (Fintype.linearCombination ℤ v)).subtype.toAddMonoidHom
-  (MonoidHom.compHom' e.toMultiplicative).comp tupleCharEquiv.symm.toMonoidHom
+  (MonoidHom.compHom' e.toMultiplicative).comp freeAbelianPiCharEquiv.symm.toMonoidHom
 
 /-- Evaluation of the period homomorphism on a relation of the vectors. -/
 @[simp] theorem periodHom_apply (t : κ → Aˣ)
     (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v))) :
     periodHom v t x = ∏ i : κ, t i ^ (x.toAdd.val i) := by
-  simp only [periodHom, tupleCharEquiv, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MonoidHom.compHom'_apply_apply, MulEquiv.symm_trans_apply,
-    MulEquiv.symm_monoidHomCongrLeft, MulEquiv.monoidHomCongrLeft_apply,
-    MulEquiv.symm_symm]
-  change freeAbelianCharEquiv.symm t
-    (Multiplicative.ofAdd ((Finsupp.linearEquivFunOnFinite ℤ ℤ κ).symm x.toAdd.val)) = _
-  rw [freeAbelianCharEquiv_symm_apply_ofAdd, Finsupp.prod_fintype]
-  · simp only [Finsupp.linearEquivFunOnFinite_symm_apply]
-  · intro i
-    exact zpow_zero _
+  simp only [periodHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MonoidHom.compHom'_apply_apply, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
+    LinearMap.toAddMonoidHom_coe, Submodule.subtype_apply, freeAbelianPiCharEquiv_symm_apply_ofAdd]
 
 /-- The kernel of `periodHom` is the image of `T_V(A) ↪ (κ → Aˣ)`. -/
 theorem ker_periodHom_eq_range_imagePointsMap :
@@ -129,7 +116,7 @@ theorem periodHom_surjective
   let r := V.ker.projectionOnto Q hQ
   intro χ
   let χ' := χ.comp r.toAddMonoidHom.toMultiplicative
-  refine ⟨tupleCharEquiv χ', ?_⟩
+  refine ⟨freeAbelianPiCharEquiv χ', ?_⟩
   rw [periodHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
   apply MonoidHom.ext
   intro x
