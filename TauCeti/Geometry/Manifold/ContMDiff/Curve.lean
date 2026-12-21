@@ -52,6 +52,10 @@ smooth loop vanishes is exact, with primitive the integral along smooth curves f
   meet is `C^n`.
 * `ContinuousOn.curveConcatIcc`: concatenating two continuous families of curves gives a
   continuous family.
+* `ContMDiff.curveConcat_reverse`: the loop out along one `C^n` curve and back along another is
+  `C^n`.
+* `ContMDiff.comp_smoothTransition`: reparametrizing a `C^n` curve by a smooth transition between
+  two times gives a `C^n` curve at rest outside `[0, 1]`.
 * `TauCeti.chartSegment`: the segment in the chart at `x` from `x` to `y`, read back in `M`.
 * `TauCeti.eventually_contMDiff_chartSegment`: for `y` near `x`, the chart segment is a short
   `C^n` curve from `x` to `y`, constant near its ends.
@@ -272,6 +276,40 @@ theorem _root_.ContMDiffOn.curveConcatIcc {n : ℕ∞} {γ₁ γ₂ : ℝ → M}
     (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.one_of_one_le ht])
     (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.zero_of_nonpos ht, h])
 
+/-- **The loop out along one curve and back along another.** If `γ₁` and `γ₂` are `C^n` curves
+resting at `y` from time `1` on, then the curve running out along `γ₁` and back along the reversal
+`t ↦ γ₂ (1 - t)` of `γ₂` is `C^n`. Its value at `0` is `γ₁ 0` and its value at `1` is `γ₂ 0`
+(`TauCeti.curveConcat_zero`, `TauCeti.curveConcat_one`), so it is a loop when `γ₁` and `γ₂` start
+at the same point. -/
+theorem _root_.ContMDiff.curveConcat_reverse {n : WithTop ℕ∞} {γ₁ γ₂ : ℝ → M} {y : M}
+    (hγ₁ : ContMDiff 𝓘(ℝ, ℝ) I n γ₁) (hγ₂ : ContMDiff 𝓘(ℝ, ℝ) I n γ₂)
+    (h₁ : ∀ t, 1 ≤ t → γ₁ t = y) (h₂ : ∀ t, 1 ≤ t → γ₂ t = y) :
+    ContMDiff 𝓘(ℝ, ℝ) I n (TauCeti.curveConcat γ₁ fun t ↦ γ₂ (1 - t)) :=
+  hγ₁.curveConcat (hγ₂.comp (contMDiff_iff_contDiff.2 (by fun_prop))) h₁
+    fun t ht ↦ h₂ _ (by linarith)
+
+/-- **Reparametrization by a smooth transition.** Composing a `C^n` curve `γ` with the smooth
+transition `τ ↦ s + smoothTransition τ * (t - s)` from `s` to `t` gives a `C^n` curve, which rests
+at `γ s` up to time `0` and at `γ t` from time `1` on
+(`TauCeti.comp_smoothTransition_of_nonpos`, `TauCeti.comp_smoothTransition_of_one_le`). -/
+theorem _root_.ContMDiff.comp_smoothTransition {n : ℕ∞} {γ : ℝ → M}
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) I n γ) (s t : ℝ) :
+    ContMDiff 𝓘(ℝ, ℝ) I n (γ ∘ fun τ ↦ s + Real.smoothTransition τ * (t - s)) :=
+  hγ.comp (contMDiff_iff_contDiff.2
+    (contDiff_const.add (Real.smoothTransition.contDiff.mul contDiff_const)))
+
+/-- A curve reparametrized by the smooth transition from `s` to `t` rests at `γ s` up to
+time `0`. -/
+theorem comp_smoothTransition_of_nonpos {X : Type*} (γ : ℝ → X) (s t : ℝ) {τ : ℝ} (hτ : τ ≤ 0) :
+    (γ ∘ fun τ ↦ s + Real.smoothTransition τ * (t - s)) τ = γ s := by
+  simp [Real.smoothTransition.zero_of_nonpos hτ]
+
+/-- A curve reparametrized by the smooth transition from `s` to `t` rests at `γ t` from time `1`
+on. -/
+theorem comp_smoothTransition_of_one_le {X : Type*} (γ : ℝ → X) (s t : ℝ) {τ : ℝ} (hτ : 1 ≤ τ) :
+    (γ ∘ fun τ ↦ s + Real.smoothTransition τ * (t - s)) τ = γ t := by
+  simp [Real.smoothTransition.one_of_one_le hτ]
+
 /-! ### Smooth path connectivity -/
 
 variable (I) in
@@ -289,6 +327,26 @@ theorem chartSegment_apply (x y : M) (t : ℝ) :
     chartSegment I x y t = (extChartAt I x).symm
       (extChartAt I x x + Real.smoothTransition t • (extChartAt I x y - extChartAt I x x)) :=
   (rfl)
+
+/-- The chart segment rests at its start `x` up to time `0`. -/
+theorem chartSegment_of_nonpos (x y : M) {t : ℝ} (ht : t ≤ 0) : chartSegment I x y t = x := by
+  simp [chartSegment, Real.smoothTransition.zero_of_nonpos ht]
+
+/-- The chart segment starts at `x`. -/
+@[simp]
+theorem chartSegment_zero (x y : M) : chartSegment I x y 0 = x :=
+  chartSegment_of_nonpos x y le_rfl
+
+/-- The chart segment to a point `y` of the chart at `x` rests at `y` from time `1` on. -/
+theorem chartSegment_of_one_le {x y : M} (hy : y ∈ (extChartAt I x).source) {t : ℝ} (ht : 1 ≤ t) :
+    chartSegment I x y t = y := by
+  have hy' : y ∈ (chartAt H x).source := by rwa [← extChartAt_source (I := I)]
+  simp [chartSegment, Real.smoothTransition.one_of_one_le ht, (chartAt H x).left_inv hy']
+
+/-- The chart segment from `x` to itself is constant. -/
+@[simp]
+theorem chartSegment_self (x : M) (t : ℝ) : chartSegment I x x t = x := by
+  simp [chartSegment]
 
 variable {n : ℕ∞}
 
@@ -313,11 +371,9 @@ theorem eventually_contMDiff_chartSegment [IsManifold I n M] {x : M} {U : Set M}
       ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
   have hc : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, E) n c :=
     (contDiff_const.add (Real.smoothTransition.contDiff.smul contDiff_const)).contMDiff
-  refine ⟨(contMDiffOn_extChartAt_symm x).comp_contMDiff hc fun t ↦ (hsub (hmem t)).1,
-    fun t ht ↦ ?_, fun t ht ↦ ?_, fun t ↦ (hsub (hmem t)).2⟩
-  · simp [chartSegment, Real.smoothTransition.zero_of_nonpos ht]
-  · have hys' : y ∈ (chartAt H x).source := by rwa [← extChartAt_source (I := I)]
-    simp [chartSegment, Real.smoothTransition.one_of_one_le ht, (chartAt H x).left_inv hys']
+  exact ⟨(contMDiffOn_extChartAt_symm x).comp_contMDiff hc fun t ↦ (hsub (hmem t)).1,
+    fun t ht ↦ chartSegment_of_nonpos x y ht, fun t ht ↦ chartSegment_of_one_le hys ht,
+    fun t ↦ (hsub (hmem t)).2⟩
 
 /-- Points close to `x` are joined to `x` by `C^n` curves staying in a prescribed neighbourhood
 `U` of `x`, which are constant on `(-∞, 0]` and on `[1, ∞)`. -/

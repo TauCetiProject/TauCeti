@@ -37,9 +37,8 @@ connections with conjugate holonomies on two bundles
 (`TauCeti.PrincipalBundle.IsConnectionForm.exists_diffeomorph_mpullback_eq_of_holonomy_eq`, in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Comparison`). It gives an
 equivariant diffeomorphism `Φ` of `P` over the identity of the base, with `Φ(x₀) = x₀ · g` and
-`Φ^* A = A'`. Such a `Φ` is `Φ_u` for the gauge function `u` with `Φ(y) = y · u(y)`, read off the
-fibre coordinates; it is smooth because `Φ` is, and it transforms under the right action as a gauge
-function because `Φ` is equivariant.
+`Φ^* A = A'`. Such a `Φ` is a smooth equivariant fibrewise map of `P`, so it is `Φ_u` for the
+gauge function `u = TauCeti.PrincipalBundle.gaugeOfEquivariant Φ` with `Φ(y) = y · u(y)`.
 
 ## Main results
 
@@ -121,35 +120,33 @@ theorem IsConnectionForm.exists_apply_eq_and_inv_smul_eq_of_holonomy_eq :
     ∃ u : gaugeGroup G P IB IG, (u : ManifoldTotalSpace G P → G) x₀ = g ∧ u⁻¹ • A = A' := by
   obtain ⟨Φ, hproj, hΦg, hΦx, hpull⟩ :=
     hA.exists_diffeomorph_mpullback_eq_of_holonomy_eq hA' rfl hhol
-  -- The automorphism `Φ` of `P` is `y ↦ y · u(y)` for the element `u(y)` read off the fibre
-  -- coordinates.
-  set u : ManifoldTotalSpace G P → G := fun y ↦
-    (ManifoldTotalSpace.fiberCoord G P (proj G P y) y)⁻¹ *
-      ManifoldTotalSpace.fiberCoord G P (proj G P y) (Φ y)
-  have hu (y : ManifoldTotalSpace G P) : op (u y) • y = Φ y :=
-    op_inv_fiberCoord_mul_fiberCoord_smul (hproj y).symm (mem_baseSet_trivializationAt G P _)
-  have hmem : u ∈ gaugeGroup G P IB IG := by
-    refine mem_gaugeGroup_iff.2 ⟨fun y₀ ↦ ?_, fun h y ↦ ?_⟩
-    · -- Near `y₀`, the gauge function is read in the fibre coordinates of the trivialization at
-      -- the base point of `y₀`, in which `Φ` is smooth.
-      set b₁ := proj G P y₀
-      have hb₁ : b₁ ∈ (trivializationAt G P b₁).baseSet := mem_baseSet_trivializationAt G P b₁
-      have hΦb₁ : proj G P (Φ y₀) ∈ (trivializationAt G P b₁).baseSet := by
-        rw [hproj y₀]
-        exact hb₁
-      refine ((ManifoldTotalSpace.contMDiffAt_fiberCoord hb₁).inv.mul
-        ((ManifoldTotalSpace.contMDiffAt_fiberCoord hΦb₁).comp y₀
-          (Φ.contMDiff y₀))).congr_of_eventuallyEq ?_
-      filter_upwards [(ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG y₀).continuousAt.tendsto
-        ((trivializationAt G P b₁).open_baseSet.mem_nhds hb₁)] with y hy
-      rw [Pi.mul_apply, comp_apply, ← hu y, fiberCoord_op_smul hy, inv_mul_cancel_left]
-    · -- `y · h · u(y · h) = Φ(y · h) = Φ(y) · h = y · u(y) · h`.
-      have hyh := (hu (op h • y)).trans ((hΦg h y).trans (congrArg (op h • ·) (hu y).symm))
-      rw [smul_smul, smul_smul, ← op_mul, ← op_mul, op_smul_eq_op_smul_iff] at hyh
-      rw [mul_assoc, ← hyh, inv_mul_cancel_left]
-  refine ⟨⟨u, hmem⟩, op_smul_eq_op_smul_iff.1 ((hu x₀).trans hΦx), ?_⟩
-  rw [inv_smul_eq_mpullback, SmoothForm.mpullback_congr _ Φ.contMDiff
-    (funext fun y ↦ (gaugeMap_apply _ y).trans (hu y)), hpull]
+  -- Read `Φ` as an equivariant fibrewise map `f`; it is the map of the gauge function
+  -- `gaugeOfEquivariant f`.
+  have (p : TotalSpace G P) : Nonempty (P p.proj) := ⟨p.snd⟩
+  obtain ⟨f, hf⟩ := ManifoldTotalSpace.exists_eqOn_homeomorph_mk (F := G) (f := TotalSpace.proj)
+    (q := fun p ↦ Φ (ManifoldTotalSpace.homeomorph G P p)) (s := univ)
+    fun p _ ↦ (hproj _).trans (congrArg TotalSpace.proj (Homeomorph.symm_apply_apply _ p))
+  have hfΦ : ManifoldTotalSpace.fiberwiseMap (F := G) (F' := G) (fun b p ↦ f ⟨b, p⟩) = Φ := by
+    funext y
+    obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective y
+    rw [ManifoldTotalSpace.fiberwiseMap_homeomorph]
+    exact hf (mem_univ p)
+  have hfg (b : B) (h : G) (p : P b) : f ⟨b, op h • p⟩ = op h • f ⟨b, p⟩ := by
+    refine TotalSpace.mk_inj.1 ((ManifoldTotalSpace.homeomorph G P).injective ?_)
+    calc ManifoldTotalSpace.homeomorph G P ⟨b, f ⟨b, op h • p⟩⟩
+        = Φ (ManifoldTotalSpace.homeomorph G P ⟨b, op h • p⟩) := hf (mem_univ ⟨b, op h • p⟩)
+      _ = op h • Φ (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) := by
+        rw [← hΦg, ManifoldTotalSpace.smul_homeomorph]
+      _ = op h • ManifoldTotalSpace.homeomorph G P ⟨b, f ⟨b, p⟩⟩ :=
+        congrArg (op h • ·) (hf (mem_univ ⟨b, p⟩)).symm
+      _ = ManifoldTotalSpace.homeomorph G P ⟨b, op h • f ⟨b, p⟩⟩ :=
+        ManifoldTotalSpace.smul_homeomorph _ _
+  set u := gaugeOfEquivariant (fun b p ↦ f ⟨b, p⟩) hfg (hfΦ ▸ Φ.contMDiff)
+  have hu : gaugeMap (u : ManifoldTotalSpace G P → G) = Φ :=
+    (gaugeMap_gaugeOfEquivariant _ _ _).trans hfΦ
+  refine ⟨u, op_smul_eq_op_smul_iff.1
+    ((gaugeMap_apply _ x₀).symm.trans ((congrFun hu x₀).trans hΦx)), ?_⟩
+  rw [inv_smul_eq_mpullback, SmoothForm.mpullback_congr _ Φ.contMDiff hu, hpull]
 
 include hA' in
 /-- **Gauge equivalence and holonomy.** Over a connected finite-dimensional base without boundary,

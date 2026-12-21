@@ -96,6 +96,9 @@ boundary two horizontal local sections which agree at a point agree near it
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_const`: composition, equivariance,
   reparametrization and constant paths.
+* `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp_smoothTransition`: transport
+  between two times is transport from time `0` to time `1` along the reparametrization by a smooth
+  transition.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_ge`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_le`: transport is trivial
   where the path rests.
@@ -552,6 +555,19 @@ theorem horizontalLift_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ,
     (fun t ↦ hA.proj_horizontalLift hγ hp₀ (φ t)) s
   rw [Function.comp_apply, hA.horizontalLift_self hγ hp₀] at h
   exact h.symm
+
+/-- **Transport between two times is transport from time `0` to time `1` along a
+reparametrization.** For a `C²` path `γ`, times `s` and `t` and a point `p₀` over `γ s`, transport
+of `p₀` along `γ ∘ φ` from time `0` to time `1`, where `φ τ = s + smoothTransition τ * (t - s)` is a
+smooth transition from `s` to `t`, is transport of `p₀` along `γ` from time `s` to time `t`. -/
+theorem horizontalLift_comp_smoothTransition (hA : IsConnectionForm A)
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
+    horizontalLift A (γ ∘ fun τ ↦ s + Real.smoothTransition τ * (t - s)) 0 p₀ 1 =
+      horizontalLift A γ s p₀ t := by
+  rw [hA.horizontalLift_comp hγ
+    (contDiff_const.add (Real.smoothTransition.contDiff.mul contDiff_const)) (s := 0)
+    (by simpa using hp₀)]
+  simp
 
 /-- The horizontal lift of a constant path is constant. -/
 theorem horizontalLift_const (hA : IsConnectionForm A) {b : B} (hp₀ : proj G P p₀ = b) :
