@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
+public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.GroupAction.Defs
 
@@ -19,7 +20,9 @@ public section
 
 namespace MonoidHom
 
-variable {Γ G E : Type*} [Monoid Γ] [Group G] [Group E]
+section Basic
+
+variable {Γ G E : Type*} [MulOne Γ] [MulOne G] [MulOne E]
 
 /-- A homomorphism lifting `φ` through `π`. -/
 structure LiftThrough (π : E →* G) (φ : Γ →* G) where
@@ -43,23 +46,30 @@ theorem ext {σ τ : LiftThrough π φ} (h : ∀ γ, σ.toHom γ = τ.toHom γ) 
   congr
   exact MonoidHom.ext h
 
+end LiftThrough
+
+end Basic
+
+namespace LiftThrough
+
+variable {Γ G E : Type*} [Monoid Γ] [MulOneClass G] [Group E]
+  {π : E →* G} {φ : Γ →* G}
+
 /-- Conjugation by a subgroup of the kernel preserves lifts. -/
 @[instance_reducible]
-def conjugation {K : Subgroup E} (hK : K ≤ π.ker) : MulAction K (LiftThrough π φ) where
-  smul t σ := ⟨(MulAut.conj t.val).toMonoidHom.comp σ.toHom, by
+def conjugation {K : Subgroup E} (hK : K ≤ π.ker) : MulAction K (LiftThrough π φ) :=
+  let _ : MulAction K (Γ →* E) :=
+    MulAction.compHom _ (ConjAct.toConjAct.toMonoidHom.comp K.subtype)
+  let _ : SMul K (LiftThrough π φ) := ⟨fun t σ ↦ ⟨t • σ.toHom, by
     ext1 γ
     have ht : π t.val = 1 := MonoidHom.mem_ker.mp (hK t.property)
+    have hi : π t.val⁻¹ = 1 := MonoidHom.mem_ker.mp (π.ker.inv_mem (hK t.property))
+    change π ((ConjAct.toConjAct t.val • σ.toHom) γ) = φ γ
+    rw [MonoidHom.conjAct_smul_def, ConjAct.ofConjAct_toConjAct]
     simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, map_mul,
-      map_inv, ht, inv_one, mul_one, one_mul, apply_toHom]⟩
-  one_smul σ := ext fun γ ↦ by
-    -- This is the defining value of the conjugation action in the preceding field.
-    change ((1 : K) : E) * σ.toHom γ * ((1 : K) : E)⁻¹ = σ.toHom γ
-    simp
-  mul_smul s t σ := ext fun γ ↦ by
-    -- Expand the defining value of the conjugation action before applying group laws.
-    change ((s * t : K) : E) * σ.toHom γ * ((s * t : K) : E)⁻¹ =
-      (s : E) * ((t : E) * σ.toHom γ * (t : E)⁻¹) * (s : E)⁻¹
-    simp [mul_assoc, mul_inv_rev]
+      ht, hi, mul_one, one_mul, apply_toHom]⟩⟩
+  Function.Injective.mulAction toHom
+    (fun _ _ h ↦ ext fun γ ↦ DFunLike.congr_fun h γ) (fun _ _ ↦ rfl)
 
 /-- The value of a lift conjugated by an element of any subgroup of the reduction kernel. -/
 theorem conjugation_toHom_smul {K : Subgroup E} (hK : K ≤ π.ker)

@@ -88,7 +88,7 @@ theorem mul_dualNumberConstantPoint_inv_mem (σ : PointDualNumberLift φ) (γ : 
     σ.toHom γ * (dualNumberConstantPoint R A B (φ γ))⁻¹ ∈ tangentKer R A B := by
   rw [tangentKer_def, ← div_eq_mul_inv (G := Gε), MonoidHom.div_mem_ker_iff,
     dualNumberReduction_dualNumberConstantPoint]
-  simpa only [MonoidHom.comp_apply] using DFunLike.congr_fun σ.comp_toHom γ
+  exact MonoidHom.LiftThrough.apply_toHom σ γ
 
 /-- The tangent vector `c(γ)` with `σ(γ) = (1 + ε c(γ)) φ(γ)`. -/
 noncomputable def cocycleFun (σ : PointDualNumberLift φ) (γ : Γ) :
@@ -112,7 +112,7 @@ theorem cocycleFun_eq_iff (σ : PointDualNumberLift φ) (γ : Γ)
   · intro hx
     rw [hx]
   · intro hx
-    exact Derivation.tangentPoint_mul_dualNumberConstantPoint_injective (φ γ) hx
+    exact WithConv.tangentPoint_mul_dualNumberConstantPoint_injective (φ γ) hx
 
 theorem cocycleFun_mul (σ : PointDualNumberLift φ) (γ δ : Γ) :
     σ.cocycleFun (γ * δ) = (σ.cocycleFun δ).adDerivation B (φ γ) + σ.cocycleFun γ := by
@@ -133,14 +133,20 @@ end Lift
 
 /-! ### The comparison with group cohomology -/
 
-section Cohomology
+section Adjoint
 
-variable {R : Type*} {A B Γ : Type u} [CommRing R] [CommRing A] [HopfAlgebra R A] [CommRing B]
-  [Algebra R B] [Group Γ]
+universe v w
+
+variable {R Γ : Type*} {A : Type v} {B : Type w} [CommRing R] [CommRing A] [HopfAlgebra R A]
+  [CommRing B] [Algebra R B]
+
+section
+
+variable [Monoid Γ]
 
 /-- The adjoint representation of `Γ` on `Lie(G)(B)` through `φ : Γ →* G(B)`. -/
 noncomputable abbrev _root_.MonoidHom.adRep
-    (φ : Γ →* WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) : Rep.{u} B Γ :=
+    (φ : Γ →* WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) : Rep.{max v w} B Γ :=
   Rep.of ((Derivation.adRepresentation B).comp φ)
 
 /-- The adjoint action of a homomorphism acts by the adjoint derivation at its value. -/
@@ -149,6 +155,60 @@ theorem _root_.MonoidHom.adRep_ρ_apply
     (x : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
     φ.adRep.ρ γ x = x.adDerivation B (φ γ) := by
   simp only [MonoidHom.adRep, MonoidHom.comp_apply, Derivation.adRepresentation_apply]
+
+end
+
+namespace PointDualNumberLift
+
+variable [Group Γ]
+
+variable {φ : Γ →* WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)}
+
+/-- **Infinitesimal automorphisms.** The point `1 + ε x` centralizes a lift exactly when `x` is an
+invariant of the adjoint representation. -/
+theorem smul_eq_self_iff_mem_invariants (σ : PointDualNumberLift φ)
+    (x : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    derivationMulEquivTangentKer R A B (.ofAdd x) • σ = σ ↔ x ∈ φ.adRep.ρ.invariants := by
+  let t := derivationMulEquivTangentKer R A B (.ofAdd x)
+  have hc (γ : Γ) : Commute t.val (σ.toHom γ) ↔
+      Commute (dualNumberConstantPoint R A B (φ γ)) t.val := by
+    let s := derivationMulEquivTangentKer R A B (.ofAdd (σ.cocycleFun γ))
+    have hts : t.val * s.val = s.val * t.val := congrArg Subtype.val (mul_comm t s)
+    rw [← tangentPoint_cocycleFun_mul_dualNumberConstantPoint]
+    let g := dualNumberConstantPoint R A B (φ γ)
+    have cancel {G : Type (max v w)} [Group G] (a b c : G) (hab : a * b = b * a) :
+        Commute a (b * c) ↔ Commute c a := by
+      unfold Commute SemiconjBy
+      rw [← mul_assoc, hab, mul_assoc, mul_assoc, mul_right_inj, eq_comm]
+    exact cancel t.val s.val g hts
+  have fixed (γ : Γ) : (t • σ).toHom γ = σ.toHom γ ↔ Commute t.val (σ.toHom γ) := by
+    rw [toHom_smul]
+    -- Apply the group identity directly because convolution has a separate inverse instance.
+    have conjugate {G : Type (max v w)} [Group G] (a b : G) :
+        a * b * a⁻¹ = b ↔ Commute a b := mul_inv_eq_iff_eq_mul
+    exact conjugate t.val (σ.toHom γ)
+  constructor
+  · intro h γ
+    rw [MonoidHom.adRep_ρ_apply, Derivation.adDerivation_eq_self_iff_commute_tangentPoint]
+    apply (hc γ).mp
+    have hg := congrArg (fun τ : PointDualNumberLift φ ↦ τ.toHom γ) h
+    exact (fixed γ).mp hg
+  · intro h
+    apply MonoidHom.LiftThrough.ext
+    intro γ
+    apply (fixed γ).mpr
+    apply (hc γ).mpr
+    rw [← Derivation.adDerivation_eq_self_iff_commute_tangentPoint, ← MonoidHom.adRep_ρ_apply]
+    exact h γ
+
+end PointDualNumberLift
+
+end Adjoint
+
+section Cohomology
+
+variable {R : Type*} {A B Γ : Type u} [CommRing R] [CommRing A] [HopfAlgebra R A] [CommRing B]
+  [Algebra R B] [Group Γ]
 
 namespace PointDualNumberLift
 
@@ -163,7 +223,7 @@ noncomputable def cocycleEquiv : cocycles₁ φ.adRep ≃ PointDualNumberLift φ
           dualNumberConstantPoint R A B (φ γ)) fun γ δ ↦ by
         have hc : c (γ * δ) = (c δ).adDerivation B (φ γ) + c γ := by
           simpa [MonoidHom.adRep_ρ_apply] using
-            (mem_cocycles₁_iff (A := φ.adRep) _).1 c.property γ δ
+            cocycles₁_map_mul c γ δ
         rw [hc, φ.map_mul]
         exact (Derivation.tangentPoint_mul_dualNumberConstantPoint_mul _ _ _ _).symm
       comp_toHom := by
@@ -209,20 +269,12 @@ theorem coe_cocycleEquiv_symm_smul (σ : PointDualNumberLift φ)
     MonoidHom.adRep_ρ_apply]
   refine ((cocycleFun_eq_iff _ γ _).2 ?_).trans h.symm
   have hx := (-x).dualNumberConstantPoint_mul_tangentPoint (φ γ)
-  rw [ofAdd_neg, map_inv, Subgroup.coe_inv] at hx
+  rw [← Derivation.derivationMulEquivTangentKer_val_inv] at hx
   rw [toHom_smul, ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint,
     ofAdd_add, ofAdd_add, map_mul, map_mul, Subgroup.coe_mul, Subgroup.coe_mul]
   exact SemiconjBy.mul_mul_right_comm
     (S := WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)))
     (by simpa only [SemiconjBy] using hx) _ _
-
-/-- **Infinitesimal automorphisms.** The point `1 + ε x` centralizes a lift exactly when `x` is an
-invariant of the adjoint representation. -/
-theorem smul_eq_self_iff_mem_invariants (σ : PointDualNumberLift φ)
-    (x : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
-    derivationMulEquivTangentKer R A B (.ofAdd x) • σ = σ ↔ x ∈ φ.adRep.ρ.invariants := by
-  rw [← (cocycleEquiv φ).symm.apply_eq_iff_eq, DFunLike.ext'_iff, coe_cocycleEquiv_symm_smul,
-    sub_eq_self, ← d₀₁_ker_eq_invariants, LinearMap.mem_ker]
 
 /-- Two lifts are conjugate by a point `1 + ε x` exactly when their cocycles differ by a
 coboundary. -/

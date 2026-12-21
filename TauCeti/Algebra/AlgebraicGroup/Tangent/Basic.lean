@@ -554,6 +554,7 @@ lemma _root_.WithConv.sndHom_comp_mapValue_inlAlgHom (g : WithConv (A →ₐ[R] 
   simp [AlgHom.mapValue_apply]
 
 /-- The first component of a constant point is the original point. -/
+@[simp]
 lemma _root_.WithConv.fstHom_comp_dualNumberConstantPoint {B : Type*} [CommSemiring B]
     [Algebra R B] (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
     (TrivSqZeroExt.fstHom R _ _).toLinearMap ∘ₗ
@@ -562,6 +563,7 @@ lemma _root_.WithConv.fstHom_comp_dualNumberConstantPoint {B : Type*} [CommSemir
   exact WithConv.fstHom_comp_mapValue_inlAlgHom g
 
 /-- The second component of a constant point is zero. -/
+@[simp]
 lemma _root_.WithConv.sndHom_comp_dualNumberConstantPoint {B : Type*} [CommSemiring B]
     [Algebra R B] (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
     (TrivSqZeroExt.sndHom _ _).restrictScalars R ∘ₗ

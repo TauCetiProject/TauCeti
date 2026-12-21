@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 public import Mathlib.GroupTheory.GroupAction.Defs
 
 /-!
@@ -48,14 +48,8 @@ with first cohomology. -/
 noncomputable def orbitEquivH1 (hk : Function.Surjective k)
     (h : ∀ x m, ⇑(e.symm (k m • x)) = e.symm x - (d₀₁.{u, u} M).hom m) :
     MulAction.orbitRel.Quotient K X ≃ H1 M :=
-  Equiv.ofBijective
-    (Quotient.lift (fun x ↦ H1π M (e.symm x)) fun x y hxy ↦
-      (orbitRel_iff_H1π_eq e k hk h x y).mp hxy)
-    ⟨by
-      rintro ⟨x⟩ ⟨y⟩ hxy
-      exact Quotient.sound ((orbitRel_iff_H1π_eq e k hk h x y).mpr hxy), fun y ↦ by
-      induction y using H1_induction_on with | h c =>
-      exact ⟨Quotient.mk _ (e c), congrArg (H1π M) (e.symm_apply_apply c)⟩⟩
+  (Quotient.congr e.symm (orbitRel_iff_H1π_eq e k hk h)).trans
+    (Setoid.quotientKerEquivOfSurjective (H1π M).hom (H1π_surjective M))
 
 @[simp]
 theorem orbitEquivH1_mk (x : X) :
