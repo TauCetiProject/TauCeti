@@ -94,9 +94,11 @@ private theorem snd_tangentPoint_conjugate {B : Type*} [CommRing B] [Algebra R B
   let D := toConv (↑d : H →ₗ[R] Bialgebra.CounitAlgebra R H B)
   let G := toConv g.ofConv.toLinearMap
   have hqF : F ∘ₗ q.ofConv.toLinearMap = g.ofConv.toLinearMap := by
-    exact fstHom_comp_dualNumberConstantPoint R H B g
+    rw [show q = _ from dualNumberConstantPoint_def R H B g]
+    exact WithConv.fstHom_comp_mapValue_inlAlgHom g
   have hqS : S ∘ₗ q.ofConv.toLinearMap = 0 := by
-    exact sndHom_comp_dualNumberConstantPoint R H B g
+    rw [show q = _ from dualNumberConstantPoint_def R H B g]
+    exact WithConv.sndHom_comp_mapValue_inlAlgHom g
   have hpF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := H) (B := B) d
   have hpS := Derivation.sndHom_comp_derivationMulEquivTangentKer (R := R) (A := H) (B := B) d
   have hpinv : p⁻¹ = (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd (-d))).val := by

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
-public import Mathlib.GroupTheory.GroupAction.Defs
 
 /-!
 # Orbits of cocycles modulo coboundaries

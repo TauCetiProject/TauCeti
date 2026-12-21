@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.End
 public import TauCeti.GroupTheory.GroupAction.ConjAct
-public import Mathlib.Algebra.Group.Subgroup.Ker
-public import Mathlib.GroupTheory.GroupAction.Defs
 
 /-!
 # Lifts of a monoid homomorphism

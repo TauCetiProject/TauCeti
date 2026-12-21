@@ -555,32 +555,6 @@ lemma _root_.WithConv.sndHom_comp_mapValue_inlAlgHom (g : WithConv (A →ₐ[R] 
 
 end InclusionComponents
 
-section ConstantPointComponents
-
-variable (R A B : Type*) [CommSemiring R] [Semiring A] [Bialgebra R A]
-  [CommSemiring B] [Algebra R B]
-
-/-- The first component of the constant dual-number point of `g` is `g`. -/
-lemma fstHom_comp_dualNumberConstantPoint
-    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
-    (TrivSqZeroExt.fstHom R (Bialgebra.CounitAlgebra R A B)
-        (Bialgebra.CounitAlgebra R A B)).toLinearMap ∘ₗ
-        (dualNumberConstantPoint R A B g).ofConv.toLinearMap =
-      g.ofConv.toLinearMap := by
-  rw [dualNumberConstantPoint_def]
-  exact WithConv.fstHom_comp_mapValue_inlAlgHom g
-
-/-- The second component of the constant dual-number point of `g` is `0`. -/
-lemma sndHom_comp_dualNumberConstantPoint
-    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
-    (TrivSqZeroExt.sndHom (Bialgebra.CounitAlgebra R A B)
-        (Bialgebra.CounitAlgebra R A B)).restrictScalars R ∘ₗ
-        (dualNumberConstantPoint R A B g).ofConv.toLinearMap = 0 := by
-  rw [dualNumberConstantPoint_def]
-  exact WithConv.sndHom_comp_mapValue_inlAlgHom g
-
-end ConstantPointComponents
-
 section Hopf
 
 open TrivSqZeroExt WithConv _root_.Bialgebra Bialgebra.CounitAlgebra

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Rep
 public import TauCeti.Algebra.Group.Hom.Lift.Through
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Orbit
 import TauCeti.Algebra.Group.Semiconj
@@ -35,7 +35,6 @@ As in `TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint`, the points have values i
 
 * `TauCeti.HopfAlgebra.PointDualNumberLift`: lifts of `φ`, with the conjugation action
   of the group `TauCeti.tangentKer R A B` of the points `1 + ε x`.
-* `MonoidHom.adRep`: the adjoint representation of `Γ` through `φ`.
 * `TauCeti.HopfAlgebra.PointDualNumberLift.cocycleEquiv`: lifts are the `1`-cocycles of the adjoint
   representation.
 * `TauCeti.HopfAlgebra.PointDualNumberLift.cocycleFun_smul`: conjugation on cocycle values.
@@ -123,6 +122,11 @@ theorem cocycleFun_mul (σ : PointDualNumberLift φ) (γ δ : Γ) :
     ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint]
   exact Derivation.tangentPoint_mul_dualNumberConstantPoint_mul _ _ _ _
 
+@[simp]
+theorem cocycleFun_one (σ : PointDualNumberLift φ) : σ.cocycleFun 1 = 0 := by
+  rw [cocycleFun_eq_iff]
+  simp
+
 end PointDualNumberLift
 
 /-- The first-order deformations of `φ`: the dual number lifts up to conjugation by the points
@@ -146,19 +150,6 @@ section
 
 variable [Monoid Γ]
 
-/-- The adjoint representation of `Γ` on `Lie(G)(B)` through `φ : Γ →* G(B)`. -/
-noncomputable abbrev _root_.MonoidHom.adRep
-    (φ : Γ →* WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) : Rep.{max v w} B Γ :=
-  Rep.of ((Derivation.adRepresentation B).comp φ)
-
-/-- The adjoint action of a homomorphism acts by the adjoint derivation at its value. -/
--- For directed rewrites. The simp set already reduces this via Derivation.adRepresentation_apply.
-theorem _root_.MonoidHom.adRep_ρ_apply
-    (φ : Γ →* WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) (γ : Γ)
-    (x : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
-    φ.adRep.ρ γ x = x.adDerivation B (φ γ) := by
-  simp only [MonoidHom.adRep, MonoidHom.comp_apply, Derivation.adRepresentation_apply]
-
 namespace PointDualNumberLift
 
 variable {φ : Γ →* WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)}
@@ -178,9 +169,10 @@ theorem cocycleFun_smul (σ : PointDualNumberLift φ)
   rw [← Derivation.derivationMulEquivTangentKer_val_inv] at hx
   rw [toHom_smul, ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint,
     ofAdd_add, ofAdd_add, map_mul, map_mul, Subgroup.coe_mul, Subgroup.coe_mul]
-  exact SemiconjBy.mul_mul_right_comm
+  rw [mul_assoc _ (_ * _), mul_assoc _ (_ * _)]
+  exact congrArg (HMul.hMul _) (SemiconjBy.right_comm
     (S := WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)))
-    (by simpa only [SemiconjBy] using hx) _ _
+    (by simpa only [SemiconjBy] using hx) _)
 
 end PointDualNumberLift
 
@@ -197,37 +189,14 @@ invariant of the adjoint representation. -/
 theorem smul_eq_self_iff_mem_invariants (σ : PointDualNumberLift φ)
     (x : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
     derivationMulEquivTangentKer R A B (.ofAdd x) • σ = σ ↔ x ∈ φ.adRep.ρ.invariants := by
-  let t := derivationMulEquivTangentKer R A B (.ofAdd x)
-  have hc (γ : Γ) : Commute t.val (σ.toHom γ) ↔
-      Commute (dualNumberConstantPoint R A B (φ γ)) t.val := by
-    let s := derivationMulEquivTangentKer R A B (.ofAdd (σ.cocycleFun γ))
-    have hts : t.val * s.val = s.val * t.val := congrArg Subtype.val (mul_comm t s)
-    rw [← tangentPoint_cocycleFun_mul_dualNumberConstantPoint]
-    let g := dualNumberConstantPoint R A B (φ γ)
-    have cancel {G : Type (max v w)} [Group G] (a b c : G) (hab : a * b = b * a) :
-        Commute a (b * c) ↔ Commute c a := by
-      unfold Commute SemiconjBy
-      rw [← mul_assoc, hab, mul_assoc, mul_assoc, mul_right_inj, eq_comm]
-    exact cancel t.val s.val g hts
-  have fixed (γ : Γ) : (t • σ).toHom γ = σ.toHom γ ↔ Commute t.val (σ.toHom γ) := by
-    rw [toHom_smul]
-    -- Apply the group identity directly because convolution has a separate inverse instance.
-    have conjugate {G : Type (max v w)} [Group G] (a b : G) :
-        a * b * a⁻¹ = b ↔ Commute a b := mul_inv_eq_iff_eq_mul
-    exact conjugate t.val (σ.toHom γ)
-  constructor
-  · intro h γ
-    rw [MonoidHom.adRep_ρ_apply, Derivation.adDerivation_eq_self_iff_commute_tangentPoint]
-    apply (hc γ).mp
-    have hg := congrArg (fun τ : PointDualNumberLift φ ↦ τ.toHom γ) h
-    exact (fixed γ).mp hg
-  · intro h
-    apply MonoidHom.LiftThrough.ext
-    intro γ
-    apply (fixed γ).mpr
-    apply (hc γ).mpr
-    rw [← Derivation.adDerivation_eq_self_iff_commute_tangentPoint, ← MonoidHom.adRep_ρ_apply]
-    exact h γ
+  have key : derivationMulEquivTangentKer R A B (.ofAdd x) • σ = σ ↔
+      ∀ γ, (derivationMulEquivTangentKer R A B (.ofAdd x) • σ).cocycleFun γ = σ.cocycleFun γ := by
+    refine ⟨fun h γ ↦ by rw [h], fun h ↦ MonoidHom.LiftThrough.ext fun γ ↦ ?_⟩
+    rw [← tangentPoint_cocycleFun_mul_dualNumberConstantPoint (_ • σ) γ,
+      ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint σ γ, h γ]
+  rw [key, Representation.mem_invariants]
+  refine forall_congr' fun γ ↦ ?_
+  rw [cocycleFun_smul, sub_eq_self, sub_eq_zero, MonoidHom.adRep_ρ_apply]
 
 end PointDualNumberLift
 

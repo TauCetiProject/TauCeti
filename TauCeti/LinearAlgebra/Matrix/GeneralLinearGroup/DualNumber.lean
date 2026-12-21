@@ -181,6 +181,15 @@ theorem mem_glDualNumberKernel_iff (β : GL n (DualNumber A)) :
   · rintro ⟨Y, rfl⟩
     exact firstOrderMatrix_one_mem_glDualNumberKernel Y
 
+/-- Every element of the kernel of the reduction modulo `ε` is `1 + εY` for a matrix `Y`. -/
+theorem firstOrderMatrix_one_surjective :
+    Function.Surjective (fun Y : Matrix n n A ↦
+      (⟨firstOrderMatrix 1 Y, firstOrderMatrix_one_mem_glDualNumberKernel _⟩ :
+        glDualNumberKernel n A)) := by
+  rintro ⟨β, hβ⟩
+  obtain ⟨Y, rfl⟩ := (mem_glDualNumberKernel_iff β).1 hβ
+  exact ⟨Y, rfl⟩
+
 /-- The determinant of `(1 + εQ) P` is `det P + ε tr(Q) det P`. -/
 theorem det_firstOrderMatrix (P : GL n A) (Q : Matrix n n A) :
     det (firstOrderMatrix P Q : Matrix n n (DualNumber A)) =

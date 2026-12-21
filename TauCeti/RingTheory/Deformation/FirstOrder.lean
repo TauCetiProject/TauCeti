@@ -252,19 +252,11 @@ theorem cocycleFun_firstOrderMatrix_smul (σ : DualNumberLift ρ) (Y : Matrix n 
   simp only [mul_neg, neg_mul]
   abel
 
-private theorem firstOrderMatrix_surjective :
-    Function.Surjective (fun Y : Matrix n n A ↦
-      (⟨firstOrderMatrix 1 Y, firstOrderMatrix_one_mem_glDualNumberKernel _⟩ :
-        glDualNumberKernel n A)) := by
-  rintro ⟨β, hβ⟩
-  obtain ⟨Y, rfl⟩ := (mem_glDualNumberKernel_iff β).1 hβ
-  exact ⟨Y, rfl⟩
-
 /-- Two lifts are equivalent exactly when their cocycles differ by a coboundary. -/
 theorem orbitRel_iff (σ τ : DualNumberLift ρ) :
     MulAction.orbitRel (glDualNumberKernel n A) (DualNumberLift ρ) σ τ ↔
       σ.cocycleFun - τ.cocycleFun ∈ coboundaries₁ (Rep.of (adRepresentation ρ)) := by
-  exact (orbitRel_iff_H1π_eq (cocycleEquiv ρ) _ firstOrderMatrix_surjective
+  exact (orbitRel_iff_H1π_eq (cocycleEquiv ρ) _ firstOrderMatrix_one_surjective
     cocycleFun_firstOrderMatrix_smul σ τ).trans (H1π_eq_iff _ _)
 
 /-- The restriction `σ ∘ f` of a lift along a group homomorphism `f : G' →* G`. -/
@@ -399,17 +391,18 @@ variable (ρ : G →* GL n A)
 are in bijection with `H¹(G, ad ρ)`, the class of `g ↦ (1 + ε X(g)) ρ(g)` going to the class
 of `X`. -/
 noncomputable def equivH1 : DualNumberDeformation ρ ≃ H1 (Rep.of (adRepresentation ρ)) :=
-  orbitEquivH1 (cocycleEquiv ρ) _ firstOrderMatrix_surjective cocycleFun_firstOrderMatrix_smul
+  orbitEquivH1 (cocycleEquiv ρ) _ firstOrderMatrix_one_surjective cocycleFun_firstOrderMatrix_smul
 
 @[simp]
 theorem equivH1_mk (σ : DualNumberLift ρ) :
     equivH1 ρ (Quotient.mk'' σ) = H1π _ ((cocycleEquiv ρ).symm σ) :=
-  orbitEquivH1_mk (cocycleEquiv ρ) _ firstOrderMatrix_surjective cocycleFun_firstOrderMatrix_smul σ
+  orbitEquivH1_mk (cocycleEquiv ρ) _ firstOrderMatrix_one_surjective
+    cocycleFun_firstOrderMatrix_smul σ
 
 @[simp]
 theorem equivH1_symm_H1π (X : cocycles₁ (Rep.of (adRepresentation ρ))) :
     (equivH1 ρ).symm (H1π _ X) = Quotient.mk'' (ofCocycle ρ X) :=
-  orbitEquivH1_symm_H1π (cocycleEquiv ρ) _ firstOrderMatrix_surjective
+  orbitEquivH1_symm_H1π (cocycleEquiv ρ) _ firstOrderMatrix_one_surjective
     cocycleFun_firstOrderMatrix_smul X
 
 variable {ρ} in
