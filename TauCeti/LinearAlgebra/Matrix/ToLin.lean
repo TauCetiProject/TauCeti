@@ -9,6 +9,7 @@ module
 -- also the Mathlib file that `algEquivMatrix` itself lives in.
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 -- `Module.Free`, `Module.Finite` and `Module.finrank` occur in the statement, and
 -- `Module.finBasisOfFinrankEq`, which this import defines, in the body.
 public import Mathlib.LinearAlgebra.Dimension.Free
@@ -458,6 +459,31 @@ theorem isUnit_det_toMatrix_iff_bijective {R V M ι : Type*} [CommRing R] [AddCo
 end LinearMap
 
 namespace LinearEquiv
+
+/-- A linear equivalence to a finite coordinate space is inverted by its inverse matrix
+in any basis of its domain. -/
+theorem symm_apply_eq_sum_inv_toMatrix_mulVec_smul {R V ι : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι R V) (e : V ≃ₗ[R] ι → R) (v : ι → R) :
+    e.symm v =
+      ∑ k, ((LinearMap.toMatrix b (Pi.basisFun R ι) e.toLinearMap)⁻¹).mulVec v k • b k := by
+  let A := LinearMap.toMatrix b (Pi.basisFun R ι) e.toLinearMap
+  have hunit : IsUnit A.det :=
+    (LinearMap.isUnit_det_toMatrix_iff_bijective b (Pi.basisFun R ι) e.toLinearMap).2 e.bijective
+  have hmatrix : A.mulVec (b.repr (e.symm v)) = v := by
+    ext i
+    have h := congrFun
+      (e.toLinearMap.toMatrix_mulVec_repr b (Pi.basisFun R ι) (e.symm v)) i
+    rw [Pi.basisFun_repr] at h
+    exact h.trans (congrFun (e.apply_symm_apply v) i)
+  have hcoords : b.repr (e.symm v) = (A⁻¹).mulVec v := by
+    have h := congrArg (fun y ↦ (A⁻¹).mulVec y) hmatrix
+    rw [Matrix.mulVec_mulVec, A.nonsing_inv_mul hunit, Matrix.one_mulVec] at h
+    exact h
+  change e.symm v = ∑ k, (A⁻¹).mulVec v k • b k
+  rw [← hcoords]
+  exact (b.sum_repr (e.symm v)).symm
+
 
 /-- **Matrices of a linear equivalence and its inverse.** For bases `v` and `b`, the image under a
 ring homomorphism `f` of the matrix `LinearMap.toMatrix v b T` of a linear equivalence `T` is a
