@@ -130,20 +130,25 @@ theorem expRep_ofExpMonodromy {ρ : Representation E W V} {N : Module.End E V}
   rw [expRep_apply, ofExpMonodromy_N, ofExpMonodromy_r_apply, ← mul_assoc, neg_smul,
     exp_mul_exp_neg_self (h.isNilpotent.smul _), one_mul]
 
+/-- The parameter of the representation of `D` is `D`, for each witness `h` of the exponential
+monodromy. -/
+@[simp]
+theorem ofExpMonodromy_expRep (D : WeilDeligneParameter E W V deg q) {N : Module.End E V}
+    (h : (D.expRep hτ).HasExpMonodromy τ N) : ofExpMonodromy hτ hτ0 h = D := by
+  have hN : N = D.N := h.unique (D.hasExpMonodromy_expRep hτ)
+    fun U hU ↦ (hτ0 U hU).imp fun _ hw ↦ ⟨hw.1, hw.2.2.isUnit⟩
+  subst hN
+  refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) (ofExpMonodromy_N hτ hτ0 _)
+  rw [ofExpMonodromy_r_apply, expRep_apply, ← mul_assoc, neg_smul,
+    exp_neg_mul_exp_self (D.isNilpotent_N.smul _), one_mul]
+
 /-- **Weil–Deligne parameters are the representations with exponential monodromy**, by
 `(V, r, N) ↦ (w ↦ exp (τ w • N) * r w)`. -/
 noncomputable def expRepEquiv : WeilDeligneParameter E W V deg q ≃
     {ρ : Representation E W V // ∃ N, ρ.HasExpMonodromy τ N} where
   toFun D := ⟨D.expRep hτ, D.N, D.hasExpMonodromy_expRep hτ⟩
   invFun ρ := ofExpMonodromy hτ hτ0 ρ.property.choose_spec
-  left_inv D := by
-    have hD : ∃ N, (D.expRep hτ).HasExpMonodromy τ N := ⟨D.N, D.hasExpMonodromy_expRep hτ⟩
-    have hN : hD.choose = D.N := hD.choose_spec.unique (D.hasExpMonodromy_expRep hτ)
-      fun U hU ↦ (hτ0 U hU).imp fun _ hw ↦ ⟨hw.1, hw.2.2.isUnit⟩
-    refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_)
-      ((ofExpMonodromy_N hτ hτ0 _).trans hN)
-    rw [ofExpMonodromy_r_apply, hN, expRep_apply, ← mul_assoc, neg_smul,
-      exp_neg_mul_exp_self (D.isNilpotent_N.smul _), one_mul]
+  left_inv D := ofExpMonodromy_expRep hτ hτ0 D _
   right_inv ρ := Subtype.ext (expRep_ofExpMonodromy hτ hτ0 ρ.property.choose_spec)
 
 @[simp]
@@ -248,5 +253,24 @@ theorem homEquivIntertwiningMap_comp
       (homEquivIntertwiningMap hτ hτ1 f).comp (homEquivIntertwiningMap hτ hτ1 g) := by
   ext
   simp
+
+/-- The identity intertwining map corresponds to the identity morphism of the parameter. -/
+@[simp]
+theorem homEquivIntertwiningMap_symm_id
+    (hτ1 : ∀ U : Subgroup W, IsOpen (U : Set W) → ∃ w ∈ U, τ w ≠ 0) :
+    (homEquivIntertwiningMap hτ hτ1).symm (.id (D.expRep hτ)) = Hom.id D :=
+  (homEquivIntertwiningMap hτ hτ1).symm_apply_eq.mpr (homEquivIntertwiningMap_id hτ hτ1).symm
+
+/-- The composition of intertwining maps corresponds to the composition of morphisms of
+parameters. -/
+@[simp]
+theorem homEquivIntertwiningMap_symm_comp
+    (hτ1 : ∀ U : Subgroup W, IsOpen (U : Set W) → ∃ w ∈ U, τ w ≠ 0)
+    (f : (D'.expRep hτ).IntertwiningMap (D''.expRep hτ))
+    (g : (D.expRep hτ).IntertwiningMap (D'.expRep hτ)) :
+    (homEquivIntertwiningMap hτ hτ1).symm (f.comp g) =
+      ((homEquivIntertwiningMap hτ hτ1).symm f).comp ((homEquivIntertwiningMap hτ hτ1).symm g) :=
+  (homEquivIntertwiningMap hτ hτ1).symm_apply_eq.mpr <| by
+    rw [homEquivIntertwiningMap_comp, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
 
 end TauCeti.WeilDeligneParameter
