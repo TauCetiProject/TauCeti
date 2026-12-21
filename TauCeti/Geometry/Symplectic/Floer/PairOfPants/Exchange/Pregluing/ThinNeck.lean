@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.APriori
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.ThinNeck
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!

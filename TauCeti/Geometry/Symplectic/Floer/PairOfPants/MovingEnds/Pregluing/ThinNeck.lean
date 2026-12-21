@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.APriori
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.ThinNeck
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
 
 /-!
@@ -28,11 +28,6 @@ This file proves that one choice of constants `C`, `κ > 0` and `ρ ≥ 0` then 
 `k`, the bounds `C e^{-κ (R_k - |s - R_k|)}` on the neck of `e₀`, `C e^{-κ (s - 2 R_k)}` beyond it,
 and `C e^{-κ s}` on the other ends (in the namespace `TauCeti.SymplecticForm`,
 `exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`).
-These are the conclusions of
-`exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`, with
-its hypotheses on the necks and ends derived from the convergence rather than assumed, as for the
-pair of pants in
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`.
 With `X_{H_t}(y(t)) = y'(t)` they are the neck and end hypotheses of the convergence of the
 orthonormal jets near a broken sphere with moving input ends
 (`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_movingEnds`
@@ -41,11 +36,12 @@ associativity family.
 
 When the discs `|w - c i| < |a i| / 2` of the input ends are pairwise disjoint and lie in the disc
 `|w| ≤ 2 exp (2π)`, every chart `ψ_e` maps the half-plane `s > 1` into `U`
-(`TauCeti.Floer.movingEndChart_mem_of_one_lt`) and is of period one in `t`. The neck and the end
-beyond it of `e₀` are then thin by
-`eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end`, and the other ends by
-`eventually_eventually_forall_norm_comp_sub_le_and_integral_le`, both read in the charts `ψ_e` on
-the domain `U`.
+(`TauCeti.Floer.movingEndChart_mem_of_one_lt`) and is of period one in `t`
+(`TauCeti.Floer.movingEndChart_add_one`). The bounds are then the instance for the charts `ψ_e`
+on the domain `U` of the bounds for maps read along finitely many ends in such charts (in the same
+namespace, `exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`), as
+for the pair of pants in
+`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`.
 
 ## References
 
@@ -73,10 +69,10 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 configuration.** Let the discs `|w - c i| < |a i| / 2` of the input ends, of nonzero scales, be
 pairwise disjoint and lie in the disc `|w| ≤ 2 exp (2π)`. Let the end data `(J_e, H_e)` and the
 compact set `K` be as in
-`exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`, with
-the suspension of every `X_{H_e}` globally Lipschitz and every one-periodic orbit of every `H_e` in
-`K` nondegenerate. Let `x`, `x₊` be one-periodic orbits of `H_{e₀}` in `K` and `y_e` one of `H_e`
-in `K` for every end `e ≠ e₀`. Let `u` be a `C¹` map on the plane minus the centers whose readings
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin`, with the suspension
+of every `X_{H_e}` globally Lipschitz and every one-periodic orbit of every `H_e` in `K`
+nondegenerate. Let `x`, `x₊` be one-periodic orbits of `H_{e₀}` in `K` and `y_e` one of `H_e` in
+`K` for every end `e ≠ e₀`. Let `u` be a `C¹` map on the plane minus the centers whose readings
 along the ends converge to `x` and to the `y_e` at `t = 0` and in action, and `v` a `C¹` map whose
 loops have actions tending to `A_H(x)` as `s → -∞` and to `A_H(x₊)` as `s → ∞`, with
 `v(s, 0) → x₊(0)`. Let `w_k` be maps `C³` on the plane minus the centers whose readings beyond the
@@ -162,34 +158,11 @@ theorem
         ‖(w k ∘ movingEndChart c a e) (s, t) - y e t‖ +
           ‖fderiv ℝ (w k ∘ movingEndChart c a e) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-              (ω.hamiltonianVectorField (H e t) (y e t))‖ ≤ C * Real.exp (-(κ * s))) := by
-  have hU := isOpen_movingEndsDomain c
-  -- Beyond the height `1` every end chart lands in the plane minus the centers.
-  have hψU (e : Option ι) (z : ℝ × ℝ) (hz : 1 < z.1) :
-      movingEndChart c a e z ∈ movingEndsDomain c :=
-    movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz
-  -- The neck of `e₀` and that end beyond it are thin.
-  obtain ⟨hneck, hend⟩ := eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end hU
-    (contDiff_movingEndChart c a e₀) (hψU e₀) (movingEndChart_add_one c a e₀) (hH e₀) (hHper e₀)
-    hW (hJ e₀) (hJper e₀) hK hKW (hJt e₀) (hL e₀) (hnd e₀) hxper hx hxK hxpper hxp hxpK hu hv hux
-    hAux hAvx hvxp hAvxp hR hw (hwK e₀) (hwF e₀) hAwxp hwu hdwu hwv hdwv
-  -- The ends `e ≠ e₀`, which do not break, are thin; the return maps at the asymptotic orbits fix
-  -- no nonzero vector.
-  exact
-    exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin
-    ha hsep hout hH hHper hW hJ hJper hK hKW hJt e₀ hx (by simpa using hxper 0)
-    (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL e₀) ((hH e₀).of_le (by norm_num)) hx
-      (hnd e₀ x hxper hx hxK))
-    hxp (by simpa using hxpper 0)
-    (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL e₀) ((hH e₀).of_le (by norm_num)) hxp
-      (hnd e₀ xp hxpper hxp hxpK))
-    hy (fun e he ↦ by simpa using hyper e he 0)
-    (fun e he _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL e) ((hH e).of_le (by norm_num))
-      (hy e he) (hnd e (y e) (hyper e he) (hy e he) (hyK e he)))
-    (hR.eventually_ge_atTop 0) hw hwK hwF hneck hend fun e he ↦
-      eventually_eventually_forall_norm_comp_sub_le_and_integral_le hU
-        (contDiff_movingEndChart c a e) (hψU e) (movingEndChart_add_one c a e) (hH e) (hHper e) hW
-        (hJ e) (hJper e) hK hKW (hJt e) (hL e) (hnd e) (hyper e he) (hy e he) (hyK e he) hu
-        (huy e he) (hAuy e he) hw (hwK e) (hwF e) (hAwy e he) hwu hdwu
+              (ω.hamiltonianVectorField (H e t) (y e t))‖ ≤ C * Real.exp (-(κ * s))) :=
+  exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
+    (isOpen_movingEndsDomain c) (fun e ↦ contDiff_movingEndChart c a e)
+    (fun _ _ ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout) (movingEndChart_add_one c a)
+    hH hHper hW hJ hJper hK hKW hJt hL hnd e₀ hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv hux
+    hAux huy hAuy hAvx hvxp hAvxp hR hw hwK hwF hAwxp hAwy hwu hdwu hwv hdwv
 
 end TauCeti.SymplecticForm
