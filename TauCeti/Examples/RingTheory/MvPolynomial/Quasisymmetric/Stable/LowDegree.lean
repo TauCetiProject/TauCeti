@@ -13,8 +13,8 @@ public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Monomial
 
 Checks of the ring `QSym_R` of quasisymmetric functions over a commutative semiring `R`, of its
 monomial and fundamental bases `M_α` and `F_α`, of the inclusion `ι : Λ_R → QSym_R` and of its
-Hopf structure, on the compositions of `n ≤ 3`. The image of `ι` and the antipode are taken over
-a commutative ring.
+Hopf structure, on the compositions of `n ≤ 3`. Only the antipode checks are taken over a
+commutative ring.
 
 * `F_(2) = M_(2) + M_(1,1) = ι(h₂)` and `F_(1,1) = M_(1,1) = ι(e₂)`;
 * in two variables, `M_(2,1)` has the monomial `x₀² x₁` with coefficient `1` and not the monomial
@@ -69,13 +69,6 @@ private theorem univ_composition_three :
   rw [card_univ, composition_card, card_insert_of_notMem, card_insert_of_notMem, card_pair] <;>
     simp [Composition.ext_iff]
 
-/-- Every composition of `n` is coarser than `(1, …, 1)`, and only `(1, …, 1)` refines it. -/
-private theorem filter_univ_subset_boundaries {n : ℕ} :
-    ({β | univ ⊆ β.boundaries} : Finset (Composition n)) = {Composition.ones n} := by
-  ext β
-  simp only [mem_filter, mem_univ, true_and, mem_singleton, univ_subset_iff]
-  rw [← Composition.boundaries_ones, Composition.boundaries_injective.eq_iff]
-
 /-- The quasi-shuffles as a filter with a computable predicate, for `decide`. -/
 private theorem quasiShuffles_eq_filter {n m : ℕ} (α : Composition n) (β : Composition m)
     (γ : Composition (n + m)) :
@@ -91,14 +84,6 @@ section CommSemiring
 
 variable (R : Type*) [CommSemiring R]
 
-/-- `M_α` depends on `α` only through its parts. -/
-private theorem of_stableMonomialQuasisymmetric_congr {a b : ℕ} {α : Composition a}
-    {β : Composition b} (h : α.blocks = β.blocks) :
-    (of _ a (stableMonomialQuasisymmetric R α) : QuasisymmetricFunction R) =
-      of _ b (stableMonomialQuasisymmetric R β) := by
-  obtain rfl : a = b := α.blocks_sum.symm.trans (h ▸ β.blocks_sum)
-  rw [Composition.ext h]
-
 /-- `F_(2) = M_(2) + M_(1,1)`. -/
 private theorem stableFundamentalQuasisymmetric_single_two :
     stableFundamentalQuasisymmetric R (Composition.single 2 two_pos) =
@@ -109,13 +94,6 @@ private theorem stableFundamentalQuasisymmetric_single_two :
   intro β _
   rw [Composition.boundaries_single]
   exact insert_subset β.zero_mem_boundaries (singleton_subset_iff.mpr β.last_mem_boundaries)
-
-/-- `F_(1, …, 1) = M_(1, …, 1)`: only `(1, …, 1)` refines `(1, …, 1)`. -/
-private theorem stableFundamentalQuasisymmetric_ones (n : ℕ) :
-    stableFundamentalQuasisymmetric R (Composition.ones n) =
-      stableMonomialQuasisymmetric R (Composition.ones n) := by
-  rw [stableFundamentalQuasisymmetric_eq_sum_stableMonomialQuasisymmetric,
-    Composition.boundaries_ones, filter_univ_subset_boundaries, sum_singleton]
 
 /-- `ι(h₂) = F_(2)`. -/
 example : stableSymmetricToQuasisymmetric R 2 (stableHsymm R 2) =
@@ -141,16 +119,22 @@ private theorem sum_single_twoOne :
     ∑ i : Fin compositionTwoOne.length,
         Finsupp.single ((id : Fin compositionTwoOne.length → Fin 2) i)
           (compositionTwoOne.blocksFun i) =
-      Finsupp.single 0 2 + Finsupp.single 1 1 :=
-  Fin.sum_univ_two fun i : Fin 2 => Finsupp.single i (compositionTwoOne.blocksFun i)
+      Finsupp.single 0 2 + Finsupp.single 1 1 := by
+  -- By definition, `compositionTwoOne` has length `2` and the blocks `2` and `1`.
+  change ∑ i : Fin 2, Finsupp.single i (compositionTwoOne.blocksFun i) = _
+  rw [Fin.sum_univ_two]
+  rfl
 
 /-- The exponent vector of `x₀ x₁²` is that of `M_(1,2)` along the identity of `Fin 2`. -/
 private theorem sum_single_oneTwo :
     ∑ i : Fin compositionOneTwo.length,
         Finsupp.single ((id : Fin compositionOneTwo.length → Fin 2) i)
           (compositionOneTwo.blocksFun i) =
-      Finsupp.single 0 1 + Finsupp.single 1 2 :=
-  Fin.sum_univ_two fun i : Fin 2 => Finsupp.single i (compositionOneTwo.blocksFun i)
+      Finsupp.single 0 1 + Finsupp.single 1 2 := by
+  -- By definition, `compositionOneTwo` has length `2` and the blocks `1` and `2`.
+  change ∑ i : Fin 2, Finsupp.single i (compositionOneTwo.blocksFun i) = _
+  rw [Fin.sum_univ_two]
+  rfl
 
 /-- In two variables, `M_(2,1)` has the monomial `x₀² x₁` with coefficient `1`. -/
 private theorem coeff_specialization_twoOne_twoOne :
@@ -213,18 +197,16 @@ private theorem comul_of_stableMonomialQuasisymmetric_twoOne :
   rw [comul_of_stableMonomialQuasisymmetric]
   simp only [show compositionTwoOne.length = 2 from rfl, sum_range_succ, range_zero, sum_empty,
     zero_add]
-  rw [of_stableMonomialQuasisymmetric_congr R (β := Composition.ones 0) (by simp),
-    of_stableMonomialQuasisymmetric_zero,
-    of_stableMonomialQuasisymmetric_congr R (β := compositionTwoOne) (by simp),
-    of_stableMonomialQuasisymmetric_congr R (α := compositionTwoOne.take 1)
-      (β := Composition.single 2 two_pos) (by simp),
-    of_stableMonomialQuasisymmetric_congr R (α := compositionTwoOne.drop 1)
-      (β := Composition.ones 1) (by simp),
-    of_stableMonomialQuasisymmetric_congr R (α := compositionTwoOne.take 2)
+  rw [of_stableMonomialQuasisymmetric_of_blocks_eq_nil (α := compositionTwoOne.take 0) (by simp),
+    of_stableMonomialQuasisymmetric_congr (α := compositionTwoOne.drop 0)
       (β := compositionTwoOne) (by simp),
-    of_stableMonomialQuasisymmetric_congr R (α := compositionTwoOne.drop 2)
-      (β := Composition.ones 0) (by simp),
-    of_stableMonomialQuasisymmetric_zero]
+    of_stableMonomialQuasisymmetric_congr (α := compositionTwoOne.take 1)
+      (β := Composition.single 2 two_pos) (by simp),
+    of_stableMonomialQuasisymmetric_congr (α := compositionTwoOne.drop 1)
+      (β := Composition.ones 1) (by simp),
+    of_stableMonomialQuasisymmetric_congr (α := compositionTwoOne.take 2)
+      (β := compositionTwoOne) (by simp),
+    of_stableMonomialQuasisymmetric_of_blocks_eq_nil (α := compositionTwoOne.drop 2) (by simp)]
   abel
 
 /-- **`QSym_R` is not cocommutative** over a nontrivial `R`: the coordinate of `Δ M_(2,1)` at
@@ -242,12 +224,6 @@ example [Nontrivial R] : ¬ Coalgebra.IsCocomm R (QuasisymmetricFunction R) := b
     Finsupp.single_apply] at h
   simp at h
 
-end CommSemiring
-
-section CommRing
-
-variable (R : Type*) [CommRing R]
-
 /-- **`M_(2,1)` is not symmetric**: over a nontrivial `R` it is not in the image of
 `ι : Λ_R → QSym_R`, since the specialization of `ι(f)` to two variables is symmetric while that of
 `M_(2,1)` has the monomial `x₀² x₁` and not `x₀ x₁²`. -/
@@ -264,6 +240,12 @@ example [Nontrivial R] :
     Equiv.swap_apply_left, Equiv.swap_apply_right, add_comm, coeff_specialization_twoOne_twoOne,
     coeff_specialization_twoOne_oneTwo] at h
   exact one_ne_zero h
+
+end CommSemiring
+
+section CommRing
+
+variable (R : Type*) [CommRing R]
 
 /-- **The antipode of `M_(1,1)`**: `S(M_(1,1)) = M_(1,1) + M_(2)`, the sum over all compositions of
 `2`, since every composition of `2` is coarser than `(1,1)`. Under `ι` this is `S(e₂) = h₂`. -/
