@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Comp
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Basic
 public import Mathlib.CategoryTheory.Adjunction.Basic
 
@@ -18,7 +19,8 @@ The adjunction is characterized by pasting with the extension and restriction ce
 unit and counit can be used without unfolding the chosen companions or conjoints.
 `extensionRestrictionHomEquiv` composes `slideExtensionEquiv` and `slideRestrictionEquiv`,
 and `extensionRestrictionAdjunction` assembles it using `Adjunction.mkOfHomEquiv`.
-Restriction and extension along identity frames are naturally isomorphic to the identity functor.
+Restriction and extension along identity frames are naturally isomorphic to the identity functor,
+and along composites of tight arrows are naturally isomorphic to iterated restriction and extension.
 
 ## References
 
@@ -258,5 +260,140 @@ theorem extendFunctorIdIso_inv_app (m : LooseHom a b) :
   erw [extendFunctorIdIso, NatIso.ofComponents_inv_app _ _ m, GlobularIso.toIso_inv,
     Extension.toGlobularIso_inv, Extension.ofIsOpcartesianCell_desc]
   rfl
+
+section TightComp
+
+/-- Restriction along a composite pair of tight arrows is naturally isomorphic to iterated
+restriction. -/
+noncomputable def restrictFunctorCompIso {a' a c b' b d : D}
+    (h : a' ⟶ a) (f : a ⟶ c) (k : b' ⟶ b) (g : b ⟶ d) :
+    restrictFunctor (h ≫ f) (k ≫ g) ≅ restrictFunctor f g ⋙ restrictFunctor h k :=
+  NatIso.ofComponents
+    (fun n ↦ (restrictCompIso h f n k g).toIso)
+    (fun α ↦ by
+      simp only [Functor.comp_map, restrictFunctor_map, GlobularIso.toIso_hom]
+      exact (LooseHom.comp_def _ _).trans <|
+        ((Globular.comp_def _ _).symm.trans (restrictCompIso_naturality h f k g α)).trans <|
+          (Globular.comp_def _ _).trans (LooseHom.comp_def _ _).symm)
+
+@[simp]
+theorem restrictFunctorCompIso_hom_app {a' a c b' b d : D}
+    (h : a' ⟶ a) (f : a ⟶ c) (k : b' ⟶ b) (g : b ⟶ d) (n : LooseHom c d) :
+    (restrictFunctorCompIso h f k g).hom.app n = (restrictCompIso h f n k g).hom := by
+  -- Match the component through the dependent functor-object types.
+  erw [restrictFunctorCompIso, NatIso.ofComponents_hom_app _ _ n, GlobularIso.toIso_hom]
+
+@[simp]
+theorem restrictFunctorCompIso_inv_app {a' a c b' b d : D}
+    (h : a' ⟶ a) (f : a ⟶ c) (k : b' ⟶ b) (g : b ⟶ d) (n : LooseHom c d) :
+    (restrictFunctorCompIso h f k g).inv.app n = (restrictCompIso h f n k g).inv := by
+  -- Match the component through the dependent functor-object types.
+  erw [restrictFunctorCompIso, NatIso.ofComponents_inv_app _ _ n, GlobularIso.toIso_inv]
+
+/-- Restriction along arbitrary supplied composite frames `h ≫ f = hf` and `k ≫ g = kg` is
+naturally isomorphic to iterated restriction. -/
+noncomputable def restrictFunctorCompIso' {a' a c b' b d : D}
+    (h : a' ⟶ a) (f : a ⟶ c) (hf : a' ⟶ c) (hhf : h ≫ f = hf)
+    (k : b' ⟶ b) (g : b ⟶ d) (kg : b' ⟶ d) (hkg : k ≫ g = kg) :
+    restrictFunctor hf kg ≅ restrictFunctor f g ⋙ restrictFunctor h k := by
+  subst hhf hkg
+  exact restrictFunctorCompIso h f k g
+
+@[simp]
+theorem restrictFunctorCompIso'_rfl {a' a c b' b d : D}
+    (h : a' ⟶ a) (f : a ⟶ c) (k : b' ⟶ b) (g : b ⟶ d) :
+    restrictFunctorCompIso' h f (h ≫ f) rfl k g (k ≫ g) rfl =
+      restrictFunctorCompIso h f k g := (rfl)
+
+@[simp]
+theorem restrictFunctorCompIso'_hom_app_vcomp {a' a c b' b d : D}
+    (h : a' ⟶ a) (f : a ⟶ c) (hf : a' ⟶ c) (hhf : h ≫ f = hf)
+    (k : b' ⟶ b) (g : b ⟶ d) (kg : b' ⟶ d) (hkg : k ≫ g = kg) (n : LooseHom c d) :
+    vcomp ((restrictFunctorCompIso' h f hf hhf k g kg hkg).hom.app n)
+        (vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) hhf hkg)
+        (Category.id_comp hf) (Category.id_comp kg) =
+      restrictCell hf n kg := by
+  subst hhf hkg
+  rw [restrictFunctorCompIso'_rfl, restrictFunctorCompIso_hom_app]
+  exact restrictCompIso_hom_vcomp h f n k g
+
+@[simp]
+theorem restrictFunctorCompIso'_inv_app_vcomp {a' a c b' b d : D}
+    (h : a' ⟶ a) (f : a ⟶ c) (hf : a' ⟶ c) (hhf : h ≫ f = hf)
+    (k : b' ⟶ b) (g : b ⟶ d) (kg : b' ⟶ d) (hkg : k ≫ g = kg) (n : LooseHom c d) :
+    vcomp ((restrictFunctorCompIso' h f hf hhf k g kg hkg).inv.app n)
+        (restrictCell hf n kg) (Category.id_comp hf) (Category.id_comp kg) =
+      vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) hhf hkg := by
+  subst hhf hkg
+  rw [restrictFunctorCompIso'_rfl, restrictFunctorCompIso_inv_app]
+  exact restrictCompIso_inv_vcomp h f n k g
+
+/-- Extension along a composite pair of tight arrows is naturally isomorphic to iterated
+extension. -/
+noncomputable def extendFunctorCompIso {a c e b d e' : D}
+    (f : a ⟶ c) (h : c ⟶ e) (g : b ⟶ d) (k : d ⟶ e') :
+    extendFunctor (f ≫ h) (g ≫ k) ≅ extendFunctor f g ⋙ extendFunctor h k :=
+  NatIso.ofComponents
+    (fun m ↦ (extendCompIso f h m g k).toIso)
+    (fun α ↦ by
+      simp only [Functor.comp_map, extendFunctor_map, GlobularIso.toIso_hom]
+      exact (LooseHom.comp_def _ _).trans <|
+        ((Globular.comp_def _ _).symm.trans (extendCompIso_naturality f h g k α)).trans <|
+          (Globular.comp_def _ _).trans (LooseHom.comp_def _ _).symm)
+
+@[simp]
+theorem extendFunctorCompIso_hom_app {a c e b d e' : D}
+    (f : a ⟶ c) (h : c ⟶ e) (g : b ⟶ d) (k : d ⟶ e') (m : LooseHom a b) :
+    (extendFunctorCompIso f h g k).hom.app m = (extendCompIso f h m g k).hom := by
+  -- Match the component through the dependent functor-object types.
+  erw [extendFunctorCompIso, NatIso.ofComponents_hom_app _ _ m, GlobularIso.toIso_hom]
+
+@[simp]
+theorem extendFunctorCompIso_inv_app {a c e b d e' : D}
+    (f : a ⟶ c) (h : c ⟶ e) (g : b ⟶ d) (k : d ⟶ e') (m : LooseHom a b) :
+    (extendFunctorCompIso f h g k).inv.app m = (extendCompIso f h m g k).inv := by
+  -- Match the component through the dependent functor-object types.
+  erw [extendFunctorCompIso, NatIso.ofComponents_inv_app _ _ m, GlobularIso.toIso_inv]
+
+/-- Extension along arbitrary supplied composite frames `f ≫ h = fh` and `g ≫ k = gk` is
+naturally isomorphic to iterated extension. -/
+noncomputable def extendFunctorCompIso' {a c e b d e' : D}
+    (f : a ⟶ c) (h : c ⟶ e) (fh : a ⟶ e) (hfh : f ≫ h = fh)
+    (g : b ⟶ d) (k : d ⟶ e') (gk : b ⟶ e') (hgk : g ≫ k = gk) :
+    extendFunctor fh gk ≅ extendFunctor f g ⋙ extendFunctor h k := by
+  subst hfh hgk
+  exact extendFunctorCompIso f h g k
+
+@[simp]
+theorem extendFunctorCompIso'_rfl {a c e b d e' : D}
+    (f : a ⟶ c) (h : c ⟶ e) (g : b ⟶ d) (k : d ⟶ e') :
+    extendFunctorCompIso' f h (f ≫ h) rfl g k (g ≫ k) rfl =
+      extendFunctorCompIso f h g k := (rfl)
+
+@[simp]
+theorem extendCell_vcomp_extendFunctorCompIso'_hom_app {a c e b d e' : D}
+    (f : a ⟶ c) (h : c ⟶ e) (fh : a ⟶ e) (hfh : f ≫ h = fh)
+    (g : b ⟶ d) (k : d ⟶ e') (gk : b ⟶ e') (hgk : g ≫ k = gk) (m : LooseHom a b) :
+    vcomp (extendCell fh m gk)
+        ((extendFunctorCompIso' f h fh hfh g k gk hgk).hom.app m)
+        (Category.comp_id fh) (Category.comp_id gk) =
+      vcomp (extendCell f m g) (extendCell h (extend f m g) k) hfh hgk := by
+  subst hfh hgk
+  rw [extendFunctorCompIso'_rfl, extendFunctorCompIso_hom_app]
+  exact extendCell_vcomp_extendCompIso_hom f h m g k
+
+@[simp]
+theorem extendCell_vcomp_extendFunctorCompIso'_inv_app {a c e b d e' : D}
+    (f : a ⟶ c) (h : c ⟶ e) (fh : a ⟶ e) (hfh : f ≫ h = fh)
+    (g : b ⟶ d) (k : d ⟶ e') (gk : b ⟶ e') (hgk : g ≫ k = gk) (m : LooseHom a b) :
+    vcomp (vcomp (extendCell f m g) (extendCell h (extend f m g) k) hfh hgk)
+        ((extendFunctorCompIso' f h fh hfh g k gk hgk).inv.app m)
+        (Category.comp_id fh) (Category.comp_id gk) =
+      extendCell fh m gk := by
+  subst hfh hgk
+  rw [extendFunctorCompIso'_rfl, extendFunctorCompIso_inv_app]
+  exact extendCell_vcomp_extendCompIso_inv f h m g k
+
+end TightComp
 
 end TauCeti.IsEquipment
