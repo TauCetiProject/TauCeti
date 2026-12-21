@@ -327,23 +327,27 @@ theorem memLp_top_of_exists_ae_norm_apply_le {α ι : Type*} [MeasurableSpace α
 
 /-- Weighting a fixed finite family by independent identically distributed scalar coefficients
 multiplies the `Lᵖ` seminorm of its `ℓᵖ` norm by the scalar `p`-th moment. This includes infinite
-moments and `p = ∞`. -/
-theorem eLpNorm_toLp_smul_pi {𝕜 ι E : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
-    [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜] [Fintype ι] [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] (x : ι → E) :
+moments and `p = ∞`. The coordinates may lie in different spaces, and the only measurability
+assumption on the scalar law is that the identity is almost everywhere strongly measurable. -/
+theorem eLpNorm_toLp_smul_pi {𝕜 ι : Type*} {E : ι → Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
+    [Fintype ι] [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)] {ν : Measure 𝕜}
+    [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (x : ∀ i, E i) :
     eLpNorm (fun z : ι → 𝕜 ↦ WithLp.toLp p fun i ↦ z i • x i) p (Measure.pi fun _ ↦ ν) =
       eLpNorm id p ν * ‖WithLp.toLp p x‖ₑ := by
   let : MeasurableSpace ι := ⊤
   have : MeasurableSingletonClass ι := ⟨fun _ ↦ trivial⟩
   have hcoord (i : ι) : eLpNorm (fun z : ι → 𝕜 ↦ z i • x i) p (Measure.pi fun _ ↦ ν) =
       eLpNorm id p ν * ‖x i‖ₑ := by
-    rw [(measurable_pi_apply i).stronglyMeasurable.aestronglyMeasurable.eLpNorm_smul_const,
-      ← eLpNorm_comp_measurePreserving aestronglyMeasurable_id
-        (measurePreserving_eval (fun _ : ι ↦ ν) i)]
+    have he := measurePreserving_eval (fun _ : ι ↦ ν) i
+    have hi : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ z i) (Measure.pi fun _ ↦ ν) :=
+      hν.comp_measurePreserving he
+    rw [hi.eLpNorm_smul_const, ← eLpNorm_comp_measurePreserving hν he]
     rfl
-  rw [← eLpNorm_count_eLpNorm_eval_piLp, ← eLpNorm_count_eq_enorm_toLp,
-    ← eLpNorm_eNorm x .of_discrete]
+  have hx : eLpNorm (fun i ↦ ‖x i‖ₑ) p Measure.count = ‖WithLp.toLp p x‖ₑ := by
+    rw [← ofReal_norm, ← PiLp.norm_norm, ofReal_norm, ← eLpNorm_count_eq_enorm_toLp]
+    simpa only [eNorm_norm] using eLpNorm_eNorm (fun i ↦ ‖x i‖) .of_discrete
+  rw [← eLpNorm_count_eLpNorm_eval_piLp, ← hx]
   simp only [hcoord]
   exact eLpNorm_const_mul_ennreal_of_pos (zero_lt_one.trans_le Fact.out)
 

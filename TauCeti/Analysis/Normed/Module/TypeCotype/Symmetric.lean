@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.Symmetry
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.Probability.RandomSums.UnitRandomization
 
@@ -16,8 +15,9 @@ import TauCeti.Probability.RandomSums.UnitRandomization
 
 Let `ν` be a coefficient law on `𝕜` invariant under multiplication by every scalar of norm one,
 and let `u` be a law of scalars of norm one, such as uniform signs over `ℝ` or uniform phases
-over `ℂ`. Conditioning on the `ν`-coefficients writes each `ν`-random sum as an iterated norm
-of `u`-random sums with rescaled vectors (`MeasureTheory.Measure.lawNorm_eq_eLpNorm_lawNorm_smul`).
+over `ℂ`. Conditioning on the `ν`-coefficients expresses the `Lᵖ` norm of each `ν`-random sum
+as an iterated `Lᵖ` norm of `u`-random sums with rescaled vectors
+(`MeasureTheory.Measure.lawNorm_eq_eLpNorm_lawNorm_smul`).
 Applying the `u`-type or `u`-cotype test to every rescaled tuple and integrating compares the
 optimal constants at matching sequence exponent and moment `p`:
 
@@ -48,16 +48,6 @@ namespace TauCeti.TypeCotype
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
   {ν u : Measure 𝕜} [IsProbabilityMeasure ν] [IsProbabilityMeasure u] {p : ℝ≥0∞} {n : ℕ}
 
-/-- The `u`-random norms of a tuple rescaled by scalar coefficients depend measurably on
-those coefficients. -/
-private theorem measurable_lawNorm_smul (x : ι → E) :
-    Measurable fun z : ι → 𝕜 ↦ lawNorm u p (fun i ↦ z i • x i) := by
-  have hg : Measurable fun zw : (ι → 𝕜) × (ι → 𝕜) ↦ ‖∑ i, zw.2 i • zw.1 i • x i‖ₑ :=
-    (by fun_prop : Continuous fun zw : (ι → 𝕜) × (ι → 𝕜) ↦ ‖∑ i, zw.2 i • zw.1 i • x i‖ₑ).measurable
-  convert hg.eLpNorm_prod_right (p := p) (ν := Measure.pi fun _ : ι ↦ u) using 1
-  funext z
-  rw [lawNorm_def, eLpNorm_eNorm _ (by fun_prop)]
-
 /-- For a field-symmetric coefficient law `ν` and almost surely unimodular coefficients `u`,
 the `ν`-type constant at sequence exponent and moment `p` is at most the `p`-th moment of `ν`
 times the `u`-type constant, at each length. No moment of `ν` needs to be finite. -/
@@ -74,7 +64,8 @@ theorem typeAt_le_eLpNorm_mul_typeAt (hν : SymmetricLaw 𝕜 id ν) (hu : ∀�
         (measurable_lawNorm_smul x).aestronglyMeasurable (.of_forall fun z ↦ ?_)
       simpa only [eNorm_eq_self, ofReal_norm] using
         lawNorm_le_typeAt_mul (ν := u) (p := p) (s := p) (fun i ↦ z i • x i)
-    _ = _ := by rw [eLpNorm_toLp_smul_pi, ofReal_norm, mul_left_comm, mul_assoc]
+    _ = _ := by
+      rw [eLpNorm_toLp_smul_pi aestronglyMeasurable_id, ofReal_norm, mul_left_comm, mul_assoc]
 
 /-- For a field-symmetric coefficient law `ν` and almost surely unimodular coefficients `u`,
 the uniform `ν`-type constant at sequence exponent and moment `p` is at most the `p`-th moment
@@ -94,13 +85,13 @@ theorem eLpNorm_mul_cotypeAt_le_cotypeAt (hν : SymmetricLaw 𝕜 id ν) (hu : �
   rcases eq_or_ne C ∞ with hC | hC
   · rw [hC]
     exact le_top
-  have hu' : MemLp id p u :=
-    (memLp_top_of_bound aestronglyMeasurable_id 1 (hu.mono fun _ hc ↦ hc.le)).mono_exponent le_top
+  have hu' : MemLp id p u := .of_bound aestronglyMeasurable_id 1 (hu.mono fun _ hc ↦ hc.le)
   rw [cotypeAt_def, ENNReal.mul_iSup]
   refine iSup_le fun x ↦ ?_
   rw [← mul_div_assoc]
   refine ENNReal.div_le_of_le_mul ?_
-  rw [ν.lawNorm_eq_eLpNorm_lawNorm_smul hν hu x, ofReal_norm, ← eLpNorm_toLp_smul_pi]
+  rw [ν.lawNorm_eq_eLpNorm_lawNorm_smul hν hu x, ofReal_norm,
+    ← eLpNorm_toLp_smul_pi aestronglyMeasurable_id]
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p
     ((PiLp.continuous_toLp p _).comp (by fun_prop)).aestronglyMeasurable
     (.of_forall fun z ↦ ?_)
