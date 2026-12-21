@@ -31,14 +31,10 @@ smooth sections as `K`.
   extension `Y` of `K` to `L²` intertwines the realizations, so `Y A^{-s} = B^{-s} Y`
   (`LinearPMap.Intertwines.comp_negPow`).
 
-**Changes of Hermitian metric.** Let `G` be a smooth bundle automorphism of `E`. The Hermitian
-metric `h_G(u, v) = h(G u, G v)` makes `G` a unitary from `L²(E, h_G)` onto `L²(E, h)`, which
-conjugates the realization of `P` for `h_G` to the realization of `G P G⁻¹` for `h`. Suppose that
-`P` is self-adjoint and nonnegative for both metrics, that is, the realizations `A` of `P` and `B`
-of `Q = G P G⁻¹` for `h` are. Then `K = G` satisfies `Q K = K P`, so the last statement says
-`G⁻¹ B^{-s} G = A^{-s}` on smooth sections: the spectral powers of `P` do not depend on the metric
-for which it is realized as a nonnegative self-adjoint operator. With `K` multiplication by a
-nowhere vanishing smooth function, the same applies to changes of density.
+With `K` multiplication by a nowhere vanishing smooth function, this handles changes of density.
+With `μ₁ = μ₂`, `K = G` invertible with `G⁻¹` of order `0`, and
+`Q = G P G⁻¹`, it says that `G⁻¹ B^{-s} G = A^{-s}` on smooth sections whenever both `A` and `B`
+are self-adjoint with compact resolvent and nonnegative.
 
 ## References
 
@@ -164,11 +160,7 @@ include hψ hρψ in
 `m` and `0`, with `Q (K u) = K (P u)`, and suppose that the realizations `A` of `P` in `L²(E, μ₁)`
 and `B` of `Q` in `L²(E, μ₂)` are self-adjoint with compact resolvent, with Green operators both
 nonnegative or both not. If smooth sections `u` and `v` satisfy `A^{-s} u = v`, then
-`B^{-s} (K u) = K v`.
-
-For a smooth bundle automorphism `K = G` of `E` and `Q = G P G⁻¹`, with `μ₁ = μ₂`, this says that
-the spectral powers of `P` agree with those for the Hermitian metric `h(G ·, G ·)`, read through
-the unitary `G`, whenever `P` is nonnegative and self-adjoint for both metrics. -/
+`B^{-s} (K u) = K v`. -/
 theorem toLp_apply_eq_negPow_sectionChartSobolevRealization_of_toLp_eq_negPow
     (hK : K ∈ sectionClassicalPseudodifferentialOperators 0)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)

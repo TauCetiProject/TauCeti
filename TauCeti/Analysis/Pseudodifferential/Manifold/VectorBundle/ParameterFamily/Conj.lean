@@ -9,37 +9,30 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composit
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily
 
 /-!
-# Powers of continuous families of elliptic operators for varying Hermitian metrics
+# Powers of continuous families of conjugated elliptic operators
 
 Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
 density, and `E` a smooth complex vector bundle over `M` with finite-dimensional model fibre whose
-fibres carry Hermitian inner products `h` with continuous norms. Read the Sobolev spaces
-`H^s(M; E)` through fixed chart and frame data whose chart cutoffs add up to `1`; they do not
-depend on the Hermitian metric.
-
-Other Hermitian metrics on `E` are written `h_G(u, v) = h(G u, G v)` for smooth bundle
-automorphisms `G` of `E`; every Hermitian metric has this form, with `G` the positive square root
-of the endomorphism representing it relative to `h`. Then `G` is a unitary from `L²(E, h_G)` onto
-`L²(E, h)`, which conjugates the realization in `L²(E, h_G)` with domain `H^m(M; E)` of an operator
-`P : Γ(E) → Γ(E)` of order `m` to the realization `B` in `L²(E, h)` of `G P G⁻¹`
-(`TauCeti.sectionChartSobolevRealization`). So `P` is self-adjoint with compact resolvent,
-strictly positive and with kernel `0` for `h_G` exactly when `B` is, and its spectral powers for
-`h_G` are `G⁻¹ B^{-s} G`. These do not depend on the metric in which `P` is positive
-(`TauCeti.toLp_apply_eq_negPow_sectionChartSobolevRealization_of_toLp_eq_negPow`). The fibre
-metric of `E` is fixed as an instance, so the statements below are phrased through `B`, the
-realization for `h` of the conjugate operator, rather than through the space `L²(E, h_G)`.
+fibres carry Hermitian inner products with continuous norms. Read the Sobolev spaces
+`H^s(M; E)` through fixed chart and frame data whose chart cutoffs add up to `1`.
 
 Let `y ↦ P y` be a family of elliptic classical pseudodifferential operators of order `m > 0` and
-`y ↦ G y` a family of invertible operators with `G y` and `(G y)⁻¹` classical of order `0`, for
-instance smooth bundle automorphisms, such that each `P y` is strictly positive and self-adjoint
-for the metric `h_{G y}`. This file shows that the spectral powers of `P y` for `h_{G y}` depend
-continuously on `y` on the Sobolev scale, as soon as `P y`, `G y` and `(G y)⁻¹` do
+`y ↦ G y` a family of invertible operators on `Γ(E)` with `G y` and `(G y)⁻¹` classical of order
+`0`, for instance smooth bundle automorphisms. Suppose that the realizations `B y` in `L²(E, μ)`,
+with domain `H^m(M; E)` (`TauCeti.sectionChartSobolevRealization`), of the conjugates
+`G y P y (G y)⁻¹` are self-adjoint with compact resolvent and strictly positive. This file shows
+that the conjugated spectral powers `(G y)⁻¹ B_y^{-s} G y` depend continuously on `y` on the Sobolev
+scale, as soon as `P y`, `G y` and `(G y)⁻¹` do
 (`continuous_of_toSectionChartSobolevSpace_eq_of_toLp_apply_eq_negPow_conj` in the namespace
 `TauCeti.IsSectionClassicalElliptic`). The conjugates `G y P y (G y)⁻¹` are elliptic
 (`TauCeti.IsSectionClassicalElliptic.conj`) and continuous in `y` on the Sobolev scale, so their
-powers for the fixed metric `h` are continuous by the fixed-metric theorem
+powers are continuous by the fixed-metric theorem
 `TauCeti.IsSectionClassicalElliptic.continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow`.
-Families of densities are
+
+Everything here is stated for the fixed Hermitian metric of `E`. Conjugation by bundle
+automorphisms `G` is how families of Hermitian metrics `h(G ·, G ·)` are to be reduced to a fixed
+metric, but `L²` sections and realizations for a metric other than the instance one are not
+formalized, so no statement here is about a varying metric. Families of densities are
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Density`.
 
 ## References
@@ -98,18 +91,17 @@ variable (hm : 0 < m) {X : Type*} [TopologicalSpace X]
 namespace IsSectionClassicalElliptic
 
 include hG hG' hB h' hpos' hker' hP hPe in
-/-- **Continuity of the powers on the Sobolev scale for a family of Hermitian metrics.** On a
-compact manifold, let `y ↦ P y` be a family of elliptic classical pseudodifferential operators
-`Γ(E) → Γ(E)` of order `m > 0`, and `y ↦ G y` a family of invertible operators on `Γ(E)` with
-`G y` and `(G y)⁻¹` classical of order `0`, for instance smooth bundle automorphisms defining the
-Hermitian metrics `h(G y ·, G y ·)`. Suppose that the realizations `B y` of the conjugates
-`G y P y (G y)⁻¹` in `L²(E, μ)` are self-adjoint with compact resolvent and strictly positive; for
-bundle automorphisms this says that `P y` is so for the metric `h(G y ·, G y ·)`. Suppose that for
-every real `r` the extensions `H^r(M; E) → H^{r - m}(M; E)` of the `P y`, and the extensions
-`H^r(M; E) → H^r(M; E)` of the `G y` and of the `(G y)⁻¹`, depend continuously on `y` in the
-operator norm. Let `s ≥ 0` and `r` be real, and let `L y : H^r(M; E) → H^{r + s m}(M; E)` extend
-the spectral power `(G y)⁻¹ B_y^{-s} G y` of `P y` from smooth sections: if `u` and `v` are smooth
-and `B_y^{-s} (G y u) = G y v`, then `L y u = v`. Then `L y` depends continuously on `y` in the
+/-- **Continuity of conjugated powers on the Sobolev scale.** On a compact manifold, let
+`y ↦ P y` be a family of elliptic classical pseudodifferential operators `Γ(E) → Γ(E)` of order
+`m > 0`, and `y ↦ G y` a family of invertible operators on `Γ(E)` with `G y` and `(G y)⁻¹`
+classical of order `0`, for instance smooth bundle automorphisms. Suppose that the realizations
+`B y` of the conjugates `G y P y (G y)⁻¹` in `L²(E, μ)` are self-adjoint with compact resolvent
+and strictly positive. Suppose that for every real `r` the extensions
+`H^r(M; E) → H^{r - m}(M; E)` of the `P y`, and the extensions `H^r(M; E) → H^r(M; E)` of the
+`G y` and of the `(G y)⁻¹`, depend continuously on `y` in the operator norm. Let `s ≥ 0` and `r` be
+real, and let `L y : H^r(M; E) → H^{r + s m}(M; E)` extend the conjugated power
+`(G y)⁻¹ B_y^{-s} G y` from smooth sections: if `u` and `v` are smooth and
+`B_y^{-s} (G y u) = G y v`, then `L y u = v`. Then `L y` depends continuously on `y` in the
 operator norm. -/
 theorem continuous_of_toSectionChartSobolevSpace_eq_of_toLp_apply_eq_negPow_conj
     (hc : ∀ r, Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y) r
