@@ -40,46 +40,7 @@ namespace CochainComplex
 
 noncomputable section
 
-variable {C : Type*} [Category* C] [Abelian C] (K : CochainComplex C ℤ)
-
-/-- The canonical filtration, indexed so that the stage at `q` is `τ<q K`. -/
-def canonicalFiltration (q : ℤ) : Subobject K :=
-  Subobject.mk (K.ιTruncLE (q - 1))
-
-/-- The stage at `q` is represented by the inclusion of the truncation through `q - 1`. -/
-lemma canonicalFiltration_eq (q : ℤ) :
-    K.canonicalFiltration q = Subobject.mk (K.ιTruncLE (q - 1)) := (rfl)
-
-/-- The canonical truncations are nested subcomplexes. -/
-lemma monotone_canonicalFiltration : Monotone K.canonicalFiltration := by
-  intro a b hab
-  rw [canonicalFiltration_eq, canonicalFiltration_eq]
-  exact Subobject.mk_le_mk_of_comm _ (K.truncLETransition_ιTruncLE _ _ (by omega))
-
-/-- The canonical filtration has reached the whole complex exactly when there are
-no terms in degrees `≥ q`. -/
-lemma canonicalFiltration_eq_top_iff (q : ℤ) :
-    K.canonicalFiltration q = ⊤ ↔ K.IsStrictlyLE (q - 1) := by
-  rw [canonicalFiltration_eq, ← Subobject.isIso_iff_mk_eq_top, isIso_ιTruncLE_iff]
-
-/-- A strict lower bound on the complex gives a zero stage of the canonical filtration. -/
-lemma canonicalFiltration_eq_bot (q : ℤ) [K.IsStrictlyGE q] :
-    K.canonicalFiltration q = ⊥ := by
-  rw [canonicalFiltration_eq, Subobject.mk_eq_bot_iff_zero]
-  ext i
-  by_cases hi : i < q
-  · exact (K.isZero_of_isStrictlyGE q i hi).eq_of_tgt _ _
-  · exact ((K.truncLE (q - 1)).isZero_of_isStrictlyLE (q - 1) i).eq_of_src _ _
-
-variable {K} {L : CochainComplex C ℤ}
-
-/-- Any morphism of complexes gives a morphism of the canonical filtrations. -/
-lemma canonicalFiltration_factors (f : K ⟶ L) (q : ℤ) :
-    (L.canonicalFiltration q).Factors ((K.canonicalFiltration q).arrow ≫ f) := by
-  rw [canonicalFiltration_eq, canonicalFiltration_eq, Subobject.mk_factors_iff]
-  exact ⟨(Subobject.underlyingIso _).hom ≫ truncLEMap f _, by simp⟩
-
-variable (K)
+variable {C : Type*} [Category* C] [Abelian C] (K : CochainComplex C ℤ) {L : CochainComplex C ℤ}
 
 /-- The stage at `q` of the filtration functor is the good truncation through degree `n = q - 1`.
 The separate indices allow both stages of a successive quotient to be used without casts. -/
