@@ -405,8 +405,7 @@ theorem _root_.Finset.card_filter_subset_eq_iff_sum_eq_mul_sum
         simp only [containsVec_apply, sum_boole, card_filter_subset_val htk, fintypeCard]
         rw [div_mul_eq_mul_div, eq_div_iff hne]
         exact_mod_cast hc
-      · change (∑ B ∈ Y, T.val.containsVec k B) =
-          (#Y : ℝ) / Fintype.card (powersetCard α k) * ∑ B, T.val.containsVec k B
+      · dsimp only
         simp only [hrowZero htk T, Pi.zero_apply, sum_const_zero, mul_zero]
     | zero => simp
     | add f g _ _ hf hg =>
