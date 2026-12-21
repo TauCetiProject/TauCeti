@@ -81,7 +81,7 @@ theorem isRationalFunctional_coordinateAxesRow (j : Bool) :
 
 /-- The finite polyhedral complex obtained by cutting `ℝ × ℝ` along the two coordinate axes. -/
 def coordinateAxesComplex : FinitePolyhedralComplex h :=
-  hyperplanePairComplex (ContinuousLinearMap.fst ℝ ℝ ℝ) (ContinuousLinearMap.snd ℝ ℝ ℝ)
+  hyperplanePairComplex (coordinateAxesRow false) (coordinateAxesRow true)
     (isRationalFunctional_coordinateAxesRow h false) (isRationalFunctional_coordinateAxesRow h true)
 
 /-- The direction of an axis wall is the kernel of its vanishing coordinate. -/
