@@ -888,4 +888,23 @@ theorem eulerCharBelow_pullback_eq_of_isPullback [CompactSpace X]
 
 end Field
 
+/-- Pulling a quasi-compact quasi-separated scheme back along a morphism of field spectra
+preserves `Module.finrank` of its structure-sheaf cohomology in every degree. -/
+theorem finrank_cohomology_trivial_pullback
+    (k K : Type u) [Field k] [Field K] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+    [CompactSpace X] [QuasiSeparatedSpace X] (g : Spec (.of K) ⟶ Spec (.of k)) (n : ℕ) :
+    letI : (pullback g (X ↘ Spec (.of k))).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
+    Module.finrank K (Cohomology (InvertibleSheaf.trivial (pullback g (X ↘ Spec (.of k)))).obj n) =
+      Module.finrank k (Cohomology (InvertibleSheaf.trivial X).obj n) := by
+  let _ : Algebra k K := (Spec.preimage g).hom.toAlgebra
+  have hg : Spec.map (CommRingCat.ofHom (algebraMap k K)) = g := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
+  let _ : (pullback g (X ↘ Spec (.of k))).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
+  have H : IsPullback (pullback.snd g (X ↘ Spec (.of k)))
+      (pullback.fst g (X ↘ Spec (.of k))) (X ↘ Spec (.of k))
+      (Spec.map (CommRingCat.ofHom (algebraMap k K))) := by
+    rw [hg]
+    exact (IsPullback.of_hasPullback g (X ↘ Spec (.of k))).flip
+  exact finrank_cohomology_trivial_eq_of_isPullback H n
+
 end TauCeti.AlgebraicGeometry
