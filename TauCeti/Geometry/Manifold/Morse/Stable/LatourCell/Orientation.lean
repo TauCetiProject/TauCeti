@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedAugmentation
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Slice
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
 import TauCeti.Geometry.Manifold.Morse.Stable.OneDimensional
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Integral orientations of the Latour cells of index one
@@ -111,6 +112,32 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
   {x : criticalPoints 𝓘(ℝ, E) f} (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 1)
 
+/-- The sign of a nonzero real number is `-1` or `1`. -/
+private theorem sign_eq_neg_one_or_eq_one {a : ℝ} (ha : a ≠ 0) :
+    SignType.sign a = -1 ∨ SignType.sign a = 1 :=
+  ha.lt_or_gt.imp sign_eq_neg_one_iff.2 sign_eq_one_iff.2
+
+/-- A nonzero sign times a negative number determines both. -/
+private theorem sign_eq_and_eq_of_sign_mul_eq {a a' d d' : ℝ} (ha : a ≠ 0) (ha' : a' ≠ 0)
+    (hd : d < 0) (hd' : d' < 0) (h : (SignType.sign a : ℝ) * d = SignType.sign a' * d') :
+    SignType.sign a = SignType.sign a' ∧ d = d' := by
+  rcases sign_eq_neg_one_or_eq_one ha with h₁ | h₁ <;>
+    rcases sign_eq_neg_one_or_eq_one ha' with h₂ | h₂ <;>
+    rw [h₁, h₂] at h ⊢ <;> norm_num at h ⊢ <;> linarith
+
+/-- A trajectory converges to at most one point. -/
+private theorem eq_of_mem_stableSet_of_mem_stableSet {p z z' : M}
+    (hz : p ∈ hX.flow.stableSet z) (hz' : p ∈ hX.flow.stableSet z') : z = z' := by
+  by_contra hne
+  exact disjoint_left.1 (Flow.disjoint_stableSet hne) hz hz'
+
+/-- A point `q ≠ x` of `W^u(x)` on a trajectory into `z` lies strictly above `z`. -/
+private theorem apply_lt_of_mem_unstableSet_of_mem_stableSet {z q : M}
+    (hq : q ∈ hX.flow.unstableSet x) (hqx : q ≠ x) (hqz : q ∈ hX.flow.stableSet z) : f z < f q :=
+  (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet
+    (fun he : (x : M) = z ↦ hqx (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hq, he ▸ hqz⟩))
+    ⟨hq, hqz⟩).1
+
 include hf hx in
 /-- **A level above the ends of the two trajectories.** If `x` has index `1` and the levels of `c`
 are dense below `f x`, some level `c j₀ < f x` lies above the critical point at which every
@@ -125,11 +152,10 @@ private theorem exists_level_lt_of_manifoldMorseIndex_eq_one
   have hend (y : M) (hy : y ∈ hX.flow.unstableSet x) (hyx : y ≠ x) :
       ∃ z : criticalPoints 𝓘(ℝ, E) f, y ∈ hX.flow.stableSet z ∧ f z < f x := by
     obtain ⟨z, hz, hyz⟩ := hX.exists_mem_stableSet y
-    have hyz' : y ≠ z := fun he ↦ hyx (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero (he ▸ hz) hy)
     refine ⟨⟨z, mem_criticalPoints_iff_mfderiv_eq_zero.2 hz⟩, hyz, ?_⟩
-    have hb := hX.isBottAdaptedPseudoGradient_flow
-    exact (hX.isBottAdaptedPseudoGradient.lt_apply_of_mem_stableSet_of_ne (hb ▸ hyz) hyz').trans
-      (hX.isBottAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_of_ne (hb ▸ hy) hyx)
+    exact (apply_lt_of_mem_unstableSet_of_mem_stableSet hy hyx hyz).trans
+      (hX.isBottAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_of_ne
+        (hX.isBottAdaptedPseudoGradient_flow ▸ hy) hyx)
   have hmem (y : M) (hy : y ∈ hX.flow.orbit y₁ ∪ hX.flow.orbit y₂) :
       y ∈ hX.flow.unstableSet x := by rw [hW]; exact Or.inr hy
   obtain ⟨z₁, hz₁, hlt₁⟩ := hend y₁ (hmem _ (Or.inl (Flow.mem_orbit_self _ _))) h₁
@@ -140,23 +166,17 @@ private theorem exists_level_lt_of_manifoldMorseIndex_eq_one
     rcases le_total (f z₁) (f z₂) with h' | h'
     · exact ⟨z₂, h', le_rfl, hlt₂⟩
     · exact ⟨z₁, le_rfl, h', hlt₁⟩
-  obtain ⟨_, ⟨hlo, hhi⟩, i, rfl⟩ := mem_closure_iff.1
-    (hdense zm ⟨left_lt_add_div_two.2 hzm, add_div_two_lt_right.2 hzm⟩) _ isOpen_Ioo
-      ⟨left_lt_add_div_two.2 hzm, add_div_two_lt_right.2 hzm⟩
+  obtain ⟨i, hlo, hhi⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range hzm (hdense zm)
   refine ⟨⟨i, hhi⟩, fun z p hp hpx ↦ ?_⟩
   -- The trajectory through `p` is one of the two, so it ends at `z₁` or `z₂`.
   have hpW := hp.1
   rw [hW] at hpW
   rcases (mem_insert_iff.1 hpW).resolve_left hpx with ⟨t, rfl⟩ | ⟨t, rfl⟩
-  · obtain rfl : z = z₁ := by
-      by_contra hne
-      exact disjoint_left.1 (Flow.disjoint_stableSet hne) ((Flow.apply_mem_stableSet_iff _ t).1
-        hp.2) hz₁
+  · obtain rfl : z = z₁ :=
+      eq_of_mem_stableSet_of_mem_stableSet ((Flow.apply_mem_stableSet_iff _ t).1 hp.2) hz₁
     exact hzm₁.trans_lt hlo
-  · obtain rfl : z = z₂ := by
-      by_contra hne
-      exact disjoint_left.1 (Flow.disjoint_stableSet hne) ((Flow.apply_mem_stableSet_iff _ t).1
-        hp.2) hz₂
+  · obtain rfl : z = z₂ :=
+      eq_of_mem_stableSet_of_mem_stableSet ((Flow.apply_mem_stableSet_iff _ t).1 hp.2) hz₂
     exact hzm₂.trans_lt hlo
 
 variable {j₀ : c ⁻¹' Iio (f x)}
@@ -227,10 +247,7 @@ private theorem apply_mem_unstableSet_and_of_manifoldMorseIndex_eq_one
   rcases hr with ⟨-, hr⟩ | ⟨z, hpz, hr, -⟩
   · rwa [hr]
   · rw [hr]
-    refine lt_trans ?_ hpf
-    refine hX.isBottAdaptedPseudoGradient.lt_apply_of_mem_stableSet_of_ne (hb ▸ hpz) fun he ↦ ?_
-    exact hpx (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 (he ▸ z.property)) hp)
+    exact (apply_lt_of_mem_unstableSet_of_mem_stableSet hp hpx hpz).trans hpf
 
 variable (hX c) in
 /-- **A coordinate on an index-one Latour cell.** The signed drop of `f` from `x` to the end of a
@@ -304,14 +321,7 @@ private theorem eq_of_mem_orbit_of_apply_eq {r r' : hX.morseLatourCell c x} {p p
     {t : ℝ} (ht : hX.flow t p = p')
     (hf' : f (r : M × (c ⁻¹' Iio (f x) → M)).1 = f (r' : M × (c ⁻¹' Iio (f x) → M)).1) :
     r = r' := by
-  have hb := hX.isBottAdaptedPseudoGradient_flow
-  have hx₀ := mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property
   have hp' : p' ∈ hX.flow.unstableSet x := ht ▸ (Flow.apply_mem_unstableSet_iff _ t).2 hp
-  -- A point of the orbit of `p` other than the end lies strictly above the end.
-  have hlt {z : M} (hz : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0) {q : M} (hq : q ∈ hX.flow.unstableSet x)
-      (hqx : q ≠ x) (hqz : q ∈ hX.flow.stableSet z) : f z < f q :=
-    hX.isBottAdaptedPseudoGradient.lt_apply_of_mem_stableSet_of_ne (hb ▸ hqz) fun he ↦
-      hqx (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero (he ▸ hz) hq)
   rcases hr with ⟨hrb, hr1⟩ | ⟨z, hpz, hr1, hr2⟩ <;>
     rcases hr' with ⟨hrb', hr1'⟩ | ⟨z', hpz', hr1', hr2'⟩
   · -- Two unbroken half-trajectories: one end flows to the other within one level, so they agree.
@@ -326,16 +336,14 @@ private theorem eq_of_mem_orbit_of_apply_eq {r r' : hX.morseLatourCell c x} {p p
     rw [hX.apply_eq_upperLevelPoint_of_notMem_morseLatourCellBoundary hrb,
       hX.apply_eq_upperLevelPoint_of_notMem_morseLatourCellBoundary hrb', hr1, hr1']
   · rw [hr1, hr1'] at hf'
-    exact absurd hf' (hlt (mem_criticalPoints_iff_mfderiv_eq_zero.1 z'.property) hp hpx
+    exact absurd hf' (apply_lt_of_mem_unstableSet_of_mem_stableSet hp hpx
       (by rw [← ht] at hpz'; exact (Flow.apply_mem_stableSet_iff _ t).1 hpz')).ne'
   · rw [hr1, hr1'] at hf'
-    exact absurd hf'.symm (hlt (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hp' hp'x
+    exact absurd hf'.symm (apply_lt_of_mem_unstableSet_of_mem_stableSet hp' hp'x
       (ht ▸ (Flow.apply_mem_stableSet_iff _ t).2 hpz)).ne'
   · -- Two stopped half-trajectories along one trajectory stop at its end, with its level points.
-    obtain rfl : z = z' := Subtype.ext <| by
-      by_contra hne
-      exact disjoint_left.1 (Flow.disjoint_stableSet hne)
-        (ht ▸ (Flow.apply_mem_stableSet_iff _ t).2 hpz) hpz'
+    obtain rfl : z = z' := Subtype.ext <|
+      eq_of_mem_stableSet_of_mem_stableSet (ht ▸ (Flow.apply_mem_stableSet_iff _ t).2 hpz) hpz'
     have hxz : (x : M) ≠ z := fun he ↦ hpx (hX.eq_of_mem_unstableSet_inter_stableSet
       ⟨hp, he ▸ hpz⟩)
     refine Subtype.ext (Prod.ext (hr1.trans hr1'.symm) (funext fun i ↦ ?_))
@@ -355,15 +363,15 @@ private theorem injective_latourCellCoord :
   have hfacts := apply_mem_unstableSet_and_of_manifoldMorseIndex_eq_one h hf hc hx hj₀
   -- Away from the trivial half-trajectory the side is nonzero and the drop negative.
   have hne (r : hX.morseLatourCell c x) (hr : r ≠ hX.morseLatourCellBase c x) :
-      SignType.sign (mvfderiv 𝓘(ℝ, E) f ((r : M × (c ⁻¹' Iio (f x) → M)).2 j₀)
-        (hX.unstableFrame φ ((r : M × (c ⁻¹' Iio (f x) → M)).2 j₀) v)) ≠ 0 ∧
+      mvfderiv 𝓘(ℝ, E) f ((r : M × (c ⁻¹' Iio (f x) → M)).2 j₀)
+        (hX.unstableFrame φ ((r : M × (c ⁻¹' Iio (f x) → M)).2 j₀) v) ≠ 0 ∧
       f (r : M × (c ⁻¹' Iio (f x) → M)).1 - f x < 0 := by
     obtain ⟨hmem, hr' | ⟨hr₀, hlt⟩⟩ := hfacts r
     · exact absurd hr' hr
-    exact ⟨sign_ne_zero.2 (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx
-      hmem hr₀ hv), sub_neg.2 hlt⟩
-  have hcast {a : ℝ} (ha : SignType.sign a ≠ 0) : (SignType.sign a : ℝ) ≠ 0 := by
-    rcases (sign_ne_zero.1 ha).lt_or_gt with h' | h' <;> simp [h']
+    exact ⟨mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx hmem hr₀ hv,
+      sub_neg.2 hlt⟩
+  have hcast {a : ℝ} (ha : a ≠ 0) : (SignType.sign a : ℝ) ≠ 0 := by
+    rcases sign_eq_neg_one_or_eq_one ha with h' | h' <;> simp [h']
   have hbase : latourCellCoord hX c φ j₀ v (hX.morseLatourCellBase c x) = 0 := by
     rw [latourCellCoord, coe_morseLatourCellBase, sub_self, mul_zero]
   intro r r' he
@@ -374,15 +382,8 @@ private theorem injective_latourCellCoord :
   · rw [hr', hbase, latourCellCoord] at he
     exact absurd he (mul_ne_zero (hcast (hne r hr).1) (hne r hr).2.ne)
   -- A nonzero sign times a negative number determines both.
-  have hsign {σ σ' : SignType} {d d' : ℝ} (hσ : σ ≠ 0) (hσ' : σ' ≠ 0) (hd : d < 0) (hd' : d' < 0)
-      (h : (σ : ℝ) * d = σ' * d') : σ = σ' ∧ d = d' := by
-    clear hne hfacts hbase hcast he
-    rcases σ with _ | _ | _ <;> rcases σ' with _ | _ | _ <;>
-      simp only [SignType.zero_eq_zero, SignType.neg_eq_neg_one, SignType.pos_eq_one,
-        SignType.coe_neg_one, SignType.coe_one, neg_one_mul, one_mul, neg_inj, ne_eq,
-        not_true_eq_false] at hσ hσ' h ⊢ <;>
-      first | exact ⟨trivial, h⟩ | linarith
-  obtain ⟨hσ, hd⟩ := hsign (hne r hr).1 (hne r' hr').1 (hne r hr).2 (hne r' hr').2 he
+  obtain ⟨hσ, hd⟩ :=
+    sign_eq_and_eq_of_sign_mul_eq (hne r hr).1 (hne r' hr').1 (hne r hr).2 (hne r' hr').2 he
   obtain ⟨hmem, -⟩ := hfacts r
   obtain ⟨hmem', -⟩ := hfacts r'
   have hr₀ := ((hfacts r).2.resolve_left hr).1
@@ -479,7 +480,7 @@ private theorem sign_mvfderiv_unstableFrame_morseLatourCellComp (𝔬 : MorseOri
     rw [← hC₀, Orientation.signBasis_orientation, Units.val_one]
   -- The side at the record is the sign of the trajectory there, measured against the empty basis
   -- at `z`.
-  have hside := trajectorySign_eq_signBasis_mul_sign (𝔬.coord_mfderiv_chart x) hf hx hz0 hxz
+  have hside := trajectorySign_eq_signBasis_mul_sign (𝔬.coord_mfderiv_chart x) hf hz0 hxz
     (φq := 𝔬.chart z) (𝔬.orientation x) C₀ j hyt.1 hytx
   rw [hsC₀, one_mul] at hside
   -- That sign is constant along the trajectory, and the augmentation sign converts it to `𝔬`.
@@ -490,8 +491,8 @@ include h hf hc hx hj₀ in
 /-- Half-trajectories whose record on the level `c j₀` lies on a trajectory into a critical point
 `z` end at or above `z`. -/
 private theorem apply_le_of_mem_orbit {r : hX.morseLatourCell c x}
-    (hr : r ≠ hX.morseLatourCellBase c x) {y z : M} (hz : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0)
-    (hy : y ∈ hX.flow.stableSet z) (hry : (r : M × (c ⁻¹' Iio (f x) → M)).2 j₀ ∈ hX.flow.orbit y) :
+    (hr : r ≠ hX.morseLatourCellBase c x) {y z : M} (hy : y ∈ hX.flow.stableSet z)
+    (hry : (r : M × (c ⁻¹' Iio (f x) → M)).2 j₀ ∈ hX.flow.orbit y) :
     f z ≤ f (r : M × (c ⁻¹' Iio (f x) → M)).1 := by
   rcases eq_base_or_exists_of_manifoldMorseIndex_eq_one h hf hc hx hj₀ r with
     hb | ⟨p, hp, hpx, hpo, hrp⟩
@@ -504,12 +505,8 @@ private theorem apply_le_of_mem_orbit {r : hX.morseLatourCell c x}
   have hpz : p ∈ hX.flow.stableSet z := hs ▸ (Flow.apply_mem_stableSet_iff _ s).2 hy
   rcases hrp with ⟨-, hr1⟩ | ⟨z', hpz', hr1, -⟩
   · rw [hr1]
-    refine (hX.isBottAdaptedPseudoGradient.lt_apply_of_mem_stableSet_of_ne
-      (hX.isBottAdaptedPseudoGradient_flow ▸ hpz) fun he ↦ hpx ?_).le
-    exact hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero (he ▸ hz) hp
-  · obtain rfl : (z' : M) = z := by
-      by_contra hne
-      exact disjoint_left.1 (Flow.disjoint_stableSet hne) hpz' hpz
+    exact (apply_lt_of_mem_unstableSet_of_mem_stableSet hp hpx hpz).le
+  · obtain rfl : (z' : M) = z := eq_of_mem_stableSet_of_mem_stableSet hpz' hpz
     rw [hr1]
 
 include h hf hc hx hj₀ hφ hv in
@@ -519,7 +516,7 @@ coordinate of an index-one Latour cell is smallest at `b` if `b` lies on the sid
 largest at `b` if it lies on the side of sign `-1`: its side times the difference of the
 coordinates is nonnegative. -/
 private theorem mul_latourCellCoord_sub_nonneg {b : hX.morseLatourCell c x} {z : M}
-    (hz : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0) (hzx : f z < f x)
+    (hzx : f z < f x)
     (hb1 : (b : M × (c ⁻¹' Iio (f x) → M)).1 = z)
     (hbu : (b : M × (c ⁻¹' Iio (f x) → M)).2 j₀ ∈ hX.flow.unstableSet x)
     (hbs : (b : M × (c ⁻¹' Iio (f x) → M)).2 j₀ ∈ hX.flow.stableSet z)
@@ -528,8 +525,8 @@ private theorem mul_latourCellCoord_sub_nonneg {b : hX.morseLatourCell c x} {z :
         (hX.unstableFrame φ ((b : M × (c ⁻¹' Iio (f x) → M)).2 j₀) v)) : ℝ) *
       (latourCellCoord hX c φ j₀ v r - latourCellCoord hX c φ j₀ v b) := by
   have hfacts := apply_mem_unstableSet_and_of_manifoldMorseIndex_eq_one h hf hc hx hj₀ r
-  have hσb := (SignType.trichotomy _).imp_right (Or.resolve_left · (sign_ne_zero.2
-    (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx hbu hbx hv)))
+  have hσb := sign_eq_neg_one_or_eq_one
+    (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx hbu hbx hv)
   rw [latourCellCoord, latourCellCoord, hb1]
   rcases hfacts with ⟨hru, hrb | ⟨hrx, hrlt⟩⟩
   · -- The trivial half-trajectory has coordinate `0`.
@@ -539,15 +536,15 @@ private theorem mul_latourCellCoord_sub_nonneg {b : hX.morseLatourCell c x} {z :
   have hr : r ≠ hX.morseLatourCellBase c x := by
     rintro rfl
     exact hrx (by rw [coe_morseLatourCellBase])
-  have hσr := (SignType.trichotomy _).imp_right (Or.resolve_left · (sign_ne_zero.2
-    (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx hru hrx hv)))
+  have hσr := sign_eq_neg_one_or_eq_one
+    (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx hru hrx hv)
   -- On the side of `b`, the half-trajectory follows the trajectory of `b` and ends above `z`.
   have hle (hσ : SignType.sign (mvfderiv 𝓘(ℝ, E) f ((b : M × (c ⁻¹' Iio (f x) → M)).2 j₀)
       (hX.unstableFrame φ ((b : M × (c ⁻¹' Iio (f x) → M)).2 j₀) v)) =
         SignType.sign (mvfderiv 𝓘(ℝ, E) f ((r : M × (c ⁻¹' Iio (f x) → M)).2 j₀)
           (hX.unstableFrame φ ((r : M × (c ⁻¹' Iio (f x) → M)).2 j₀) v))) :
       f z ≤ f (r : M × (c ⁻¹' Iio (f x) → M)).1 :=
-    apply_le_of_mem_orbit h hf hc hx hj₀ hr hz hbs
+    apply_le_of_mem_orbit h hf hc hx hj₀ hr hbs
       (mem_orbit_of_sign_mvfderiv_unstableFrame_eq hφ hf hx hbu hru hbx hrx hv hσ)
   rcases hσb with h₁ | h₁ <;> rcases hσr with h₂ | h₂
   · have := hle (h₁.trans h₂.symm)
@@ -634,14 +631,13 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_trajectorySign_mul_a
   -- The boundary point is extreme for the coordinate, on the side of the sign of its trajectory.
   obtain ⟨hb1, t, ht, ⟨hpu, hps⟩, hbx⟩ :=
     morseLatourCellComp_morseLatourCellBase_spec h hf hc hj₀ (hdense x) hxz u
-  have hz := mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property
   have hzx : f z < f x := (hj₀ z _ ⟨hpu, hps⟩ hbx).trans j₀.property
-  have hext := mul_latourCellCoord_sub_nonneg h hf hc hx hj₀ hφ hv hz hzx hb1 (ht ▸ hpu)
+  have hext := mul_latourCellCoord_sub_nonneg h hf hc hx hj₀ hφ hv hzx hb1 (ht ▸ hpu)
     (ht ▸ hps) (ht ▸ hbx)
   rw [← sign_mvfderiv_unstableFrame_morseLatourCellComp h hf hc hx hj₀ (hdense x) 𝔬 hC₀ j hxz u]
-  rcases (SignType.trichotomy _).imp_right (Or.resolve_left · (sign_ne_zero.2
+  rcases sign_eq_neg_one_or_eq_one
     (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx (ht ▸ hpu) (ht ▸ hbx)
-      hv))) with h₁ | h₁
+      hv) with h₁ | h₁
   · rw [h₁, SignType.coe_neg_one, neg_one_zsmul]
     refine
       hG.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMax
