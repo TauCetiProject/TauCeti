@@ -228,16 +228,6 @@ private lemma toSheafify_app_proj_eq_of_comp {P Q : Cᵒᵖ ⥤ A} {F : Sheaf J 
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hx hy
   exact hx.symm.trans ((congrArg (l.hom.app U) hxy).trans hy)
 
-omit [HasWeakSheafify J A] [J.WEqualsLocallyBijective A] in
-private lemma app_map_eq_of_map_app_eq {P Q : Cᵒᵖ ⥤ A} (π : Q ⟶ P) {U : Cᵒᵖ} {V : C}
-    (h : V ⟶ U.unop) {x y : ToType (Q.obj U)}
-    (hV : P.map h.op (π.app U x) = P.map h.op (π.app U y)) :
-    π.app (op V) (Q.map h.op x) = π.app (op V) (Q.map h.op y) := by
-  have hx := ConcreteCategory.congr_hom (π.naturality h.op) x
-  have hy := ConcreteCategory.congr_hom (π.naturality h.op) y
-  simp only [ConcreteCategory.comp_apply] at hx hy
-  exact hx.trans (hV.trans hy.symm)
-
 omit [J.WEqualsLocallyBijective A] in
 private lemma sheafPullback_leg_app_eq {P Q : Cᵒᵖ ⥤ A} {F : Sheaf J A}
     {ψ : Q ⟶ F.obj} {π : Q ⟶ P} {l : F ⟶ (presheafToSheaf J A).obj P}
@@ -247,10 +237,10 @@ private lemma sheafPullback_leg_app_eq {P Q : Cᵒᵖ ⥤ A} {F : Sheaf J A}
     (hp : π.app (op W) p = P.map k.op p₀) :
     l.hom.app (op W) (ψ.app (op W) p) = l.hom.app (op W) (F.obj.map (k ≫ h).op s) := by
   have h1 := ConcreteCategory.congr_hom (NatTrans.congr_app hcomp (op W)) p
-  have h2 := ConcreteCategory.congr_hom ((toSheafify J P).naturality k.op) p₀
-  have h3 := ConcreteCategory.congr_hom (l.hom.naturality (k ≫ h).op) s
+  have h2 := NatTrans.naturality_apply (toSheafify J P) k.op p₀
+  have h3 := NatTrans.naturality_apply l.hom (k ≫ h).op s
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, op_comp, Functor.map_comp]
-    at h1 h2 h3 ⊢
+    at h1 h3 ⊢
   exact h1.trans ((congrArg ((toSheafify J P).app (op W)) hp).trans
     (h2.trans ((congrArg ((sheafify J P).map k.op) hp₀).trans h3.symm)))
 
@@ -333,12 +323,10 @@ private lemma toSheafify_app_eq_of_pullback_lift {P₁ P₂ Q : Cᵒᵖ ⥤ A}
     (NatTrans.congr_app ((sheafToPresheaf J A).congr_map
       (pullback.condition (f := a.map f) (g := a.map g))) (op V))
     ((pullback (a.map f) (a.map g)).obj.map h.op s)
-  have hnat₁ := ConcreteCategory.congr_hom
-    ((pullback.fst (a.map f) (a.map g)).hom.naturality h.op) s
-  have hnat₂ := ConcreteCategory.congr_hom
-    ((pullback.snd (a.map f) (a.map g)).hom.naturality h.op) s
+  have hnat₁ := NatTrans.naturality_apply (pullback.fst (a.map f) (a.map g)).hom h.op s
+  have hnat₂ := NatTrans.naturality_apply (pullback.snd (a.map f) (a.map g)).hom h.op s
   simp only [ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom,
-    NatTrans.comp_app, ConcreteCategory.comp_apply] at h1 h2 hcond hnat₁ hnat₂
+    NatTrans.comp_app, ConcreteCategory.comp_apply] at h1 h2 hcond
   rw [h1, h2, hp₁, hp₂, ← hnat₁, ← hnat₂]
   exact hcond
 
@@ -363,8 +351,10 @@ private lemma isLocallyInjective_pullbackToSheafPullback {P₁ P₂ Q : Cᵒᵖ 
     (Presheaf.equalizerSieve_mem J (toSheafify J P₂) _ _ h₂))
   rintro V h ⟨hV₁, hV₂⟩
   exact PullbackCone.IsLimit.type_ext (isLimit_forget_eval_pullback f g V)
-    (app_map_eq_of_map_app_eq (pullback.fst f g) h hV₁)
-    (app_map_eq_of_map_app_eq (pullback.snd f g) h hV₂)⟩
+    ((NatTrans.naturality_apply (pullback.fst f g) h.op x).trans
+      (hV₁.trans (NatTrans.naturality_apply (pullback.fst f g) h.op y).symm))
+    ((NatTrans.naturality_apply (pullback.snd f g) h.op x).trans
+      (hV₂.trans (NatTrans.naturality_apply (pullback.snd f g) h.op y).symm))⟩
 
 private noncomputable def isLimit_forget_eval_sheafPullback {P₁ P₂ Q : Cᵒᵖ ⥤ A}
     (f : P₁ ⟶ Q) (g : P₂ ⟶ Q) (W : C) :
@@ -391,11 +381,9 @@ private lemma isLocallySurjective_pullbackToSheafPullback {P₁ P₂ Q : Cᵒᵖ
   refine J.superset_covering ?_ (Presheaf.equalizerSieve_mem J (toSheafify J Q) _ _
     (toSheafify_app_eq_of_pullback_lift J f g h s hp₁ hp₂))
   intro W k hk
-  have hfg : f.app (op W) (P₁.map k.op p₁) = g.app (op W) (P₂.map k.op p₂) := by
-    have hf := ConcreteCategory.congr_hom (f.naturality k.op) p₁
-    have hg := ConcreteCategory.congr_hom (g.naturality k.op) p₂
-    simp only [ConcreteCategory.comp_apply] at hf hg
-    exact hf.trans (hk.trans hg.symm)
+  have hfg : f.app (op W) (P₁.map k.op p₁) = g.app (op W) (P₂.map k.op p₂) :=
+    (NatTrans.naturality_apply f k.op p₁).trans
+      (hk.trans (NatTrans.naturality_apply g k.op p₂).symm)
   have hc := isLimit_forget_eval_pullback f g W
   let p := (PullbackCone.IsLimit.equivPullbackObj hc).symm ⟨⟨P₁.map k.op p₁, P₂.map k.op p₂⟩, hfg⟩
   have hp₁' := PullbackCone.IsLimit.equivPullbackObj_symm_apply_fst hc
