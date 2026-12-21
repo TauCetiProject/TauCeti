@@ -83,8 +83,8 @@ is the double point `{b, b}`. The multiplicity of `u` at `p` does not enter.
   constant coordinates `s`, in `Sym ℂ (n + 2)`.
 * `TauCeti.exists_eqOn_add_append_of_basepointIntersectionNumber_eq_indicator`: two holomorphic
   strips in `Sym ℂ (n + 2)` with ends `s.append a` and `s.append b`, boundary lines on the
-  products of all the `α`- and all the `β`-curves, each family pairwise disjoint, and domain `Ω`
-  differ by a real translation.
+  products of all the `α`- and all the `β`-curves, the curves through `s` disjoint from those
+  through the sides, and domain `Ω` differ by a real translation.
 
 Which two sides of the rectangle carry the two boundary lines of the strip is settled for the
 double cover `u` in `TauCeti.exists_mapsTo_frontier_diff_setOf_im_eq_of_isJordanCurve_frontier`.
@@ -120,13 +120,13 @@ domain keeps `n` of its points at `s`. Its moving part is a holomorphic disc in 
 ends and domain of `v`, whose boundary points lie on the union of the `α`-curves, respectively of
 the `β`-curves, those through `s` included
 (`TauCeti.exists_eqOn_append_of_basepointIntersectionNumber_eq_indicator` with two moving
-points). When the `α`-curves are pairwise disjoint, as are the `β`-curves, and `s` has one point
-on each curve not through a side of the rectangle, the two moving points lie one on each curve
-through a side (`Sym.append_mem_pi_iff`). So the moving part has the boundary conditions
-`Sym.pi Tα` and `Sym.pi Tβ` of `v`, and by the uniqueness above two holomorphic discs in the class
-of the rectangle with constant coordinates differ by a real translation
-(`TauCeti.exists_eqOn_add_append_of_basepointIntersectionNumber_eq_indicator`). The surjectivity
-of the linearized operator at `v` is not addressed here.
+points). When the `α`-curves through `s` are disjoint from those through the sides of the
+rectangle, as are the `β`-curves, and `s` has one point on each curve not through a side, the two
+moving points lie one on each curve through a side (`Sym.append_mem_pi_iff`). So the moving part
+has the boundary conditions `Sym.pi Tα` and `Sym.pi Tβ` of `v`, and by the uniqueness above two
+holomorphic discs in the class of the rectangle with constant coordinates differ by a real
+translation (`TauCeti.exists_eqOn_add_append_of_basepointIntersectionNumber_eq_indicator`). The
+surjectivity of the linearized operator at `v` is not addressed here.
 
 ## References
 
@@ -725,10 +725,10 @@ theorem exists_eqOn_add_sym_two_of_basepointIntersectionNumber_eq_indicator {Ω 
 /-! ### Uniqueness up to translation with constant coordinates -/
 
 /-- If `v = s.append w` on the closed strip and `v` maps the line `Im z = c` into
-`Sym.pi (Fin.append S T)`, for a pairwise disjoint concatenated family and `s ∈ Sym.pi S`, then
+`Sym.pi (Fin.append S T)`, where every `S i` is disjoint from every `T j` and `s ∈ Sym.pi S`, then
 `w` maps that line into `Sym.pi T`. -/
 private theorem mapsTo_symPi_of_eqOn_append {n k : ℕ} {s : Sym ℂ n} {S : Fin n → Set ℂ}
-    {T : Fin k → Set ℂ} (hST : Pairwise (Function.onFun Disjoint (Fin.append S T)))
+    {T : Fin k → Set ℂ} (hST : ∀ i j, Disjoint (S i) (T j))
     (hs : s ∈ Sym.pi S) {v : ℂ → Sym ℂ (n + k)} {w : ℂ → Sym ℂ k}
     (hvw : EqOn v (fun t => s.append (w t)) {z | z.im ∈ Icc 0 1}) {c : ℝ} (hc : c ∈ Icc 0 1)
     (hv : MapsTo v {z | z.im = c} (Sym.pi (Fin.append S T))) :
@@ -746,10 +746,11 @@ translation.** Let `Ω` be a bounded, preconnected open set with `interior (clos
 as a Jordan rectangle, and `s` an unordered `n`-tuple of points outside the closure of `Ω`, with
 one point on each of the sets `Sα i` and one on each of the sets `Sβ i`. Let `Tα` and `Tβ` be
 pairs of sets, such as the `α`- and `β`-curves along the sides of the rectangle, meeting on the
-frontier of `Ω` at finitely many points, the corners. Suppose that the families
-`Fin.append Sα Tα` and `Fin.append Sβ Tβ` of all the `α`- and all the `β`-curves are each
-pairwise disjoint, and that their union has empty interior. Let `a` and `b` be unordered pairs of
-points of the closure of `Ω` with no common point. Let `v₁` and `v₂` be strips in
+frontier of `Ω` at finitely many points, the corners. Suppose that every `Sα i` is disjoint from
+every `Tα j` and every `Sβ i` from every `Tβ j`, and that the union of the families
+`Fin.append Sα Tα` and `Fin.append Sβ Tβ` of all the `α`- and all the `β`-curves has empty
+interior. Let `a` be an unordered pair of points of the closure of `Ω` and `b` an unordered pair
+with no point in common with `a`. Let `v₁` and `v₂` be strips in
 `Sym ℂ (n + 2)`, continuous on the closed strip `0 ≤ Im z ≤ 1` and holomorphic on the open strip,
 with lower line on `Sym.pi (Fin.append Sα Tα)`, upper line on `Sym.pi (Fin.append Sβ Tβ)`, and
 limits `s.append a` and `s.append b` at the negative and the positive end. If both meet the
@@ -759,15 +760,16 @@ otherwise, then they differ by a real translation on the closed strip.
 This applies to the disc of
 `TauCeti.exists_contMDiffOn_append_mapsTo_symPi_of_isJordanCurve_frontier` when its lower line
 lies on the `α`-curves and, in addition, `interior (closure Ω) = Ω`, the curves `Tα i` and `Tβ i`
-meet on the frontier of `Ω` at finitely many points, and the curves are as above: every
+meet on the frontier of `Ω` at finitely many points, the points of `s` lie outside the closure of
+`Ω`, and the curves are as above: every
 holomorphic disc in its class, with its ends, boundary conditions and domain, is a translate of
 it. The discs are not assumed to keep `n` of their points at `s`. -/
 theorem exists_eqOn_add_append_of_basepointIntersectionNumber_eq_indicator {Ω : Set ℂ}
     (hΩo : IsOpen Ω) (hΩc : IsPreconnected Ω) (hΩb : Bornology.IsBounded Ω)
     (hΩ : interior (closure Ω) = Ω) {n : ℕ} {s : Sym ℂ n} (hsΩ : ∀ p ∈ s, p ∉ closure Ω)
     {Sα Sβ : Fin n → Set ℂ} (hsα : s ∈ Sym.pi Sα) (hsβ : s ∈ Sym.pi Sβ)
-    {Tα Tβ : Fin 2 → Set ℂ} (hα : Pairwise (Function.onFun Disjoint (Fin.append Sα Tα)))
-    (hβ : Pairwise (Function.onFun Disjoint (Fin.append Sβ Tβ)))
+    {Tα Tβ : Fin 2 → Set ℂ} (hα : ∀ i j, Disjoint (Sα i) (Tα j))
+    (hβ : ∀ i j, Disjoint (Sβ i) (Tβ j))
     (hT : interior ((⋃ i, Fin.append Sα Tα i) ∪ ⋃ i, Fin.append Sβ Tβ i) = ∅)
     (hαβ : (frontier Ω ∩ (⋃ i, Tα i) ∩ ⋃ i, Tβ i).Finite) {a b : Sym ℂ 2}
     (ha : ∀ p ∈ a, p ∈ closure Ω) (hab : ∀ p ∈ a, p ∉ b) {v₁ v₂ : ℂ → Sym ℂ (n + 2)}
