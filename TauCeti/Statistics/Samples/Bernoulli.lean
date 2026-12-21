@@ -55,12 +55,15 @@ theorem hasDensity_pi_bernoulliMeasure {ι : Type*} [Fintype ι] (p : I) :
 
 variable {Θ ι α : Type*} [Fintype ι] [MeasurableSpace α]
 
+private theorem map_pi_bernoulliMeasure (a b : α) (q : I) :
+    (Measure.pi fun _ : ι ↦ Ber(true, false, q)).map (fun x i ↦ if x i then a else b) =
+      Measure.pi fun _ ↦ Ber(a, b, q) :=
+  (measurePreserving_pi _ _ (f := fun _ (c : Bool) ↦ if c then a else b)
+    fun _ ↦ ⟨measurable_of_countable _, by rw [map_bernoulliMeasure]; rfl⟩).map_eq
+
 private theorem pi_bernoulliMeasure_self (a : α) (q : I) :
     (Measure.pi fun _ : ι ↦ Ber(a, a, q)) = Measure.dirac (fun _ ↦ a) := by
-  have h := measurePreserving_pi (fun _ : ι ↦ Ber(true, false, q))
-    (fun _ ↦ Ber(a, a, q)) (f := fun _ _ ↦ a)
-    (fun _ ↦ ⟨measurable_const, by simp [bernoulliMeasure_self_eq_dirac]⟩)
-  simpa [Measure.map_const] using h.map_eq.symm
+  simpa [Measure.map_const] using (map_pi_bernoulliMeasure (ι := ι) a a q).symm
 
 private theorem measurable_success_count [DecidableEq α] {a : α} (ha : MeasurableSet {a}) :
     Measurable (fun x : ι → α ↦ #{i | x i = a}) := by
@@ -97,15 +100,11 @@ theorem isSufficientStatistic_card_filter_pi_bernoulliMeasure [DecidableEq α]
   obtain ⟨ht, K, hK, hdis⟩ := isSufficientStatistic_def.mp h
   let f (x : ι → Bool) := fun i ↦ if x i then a else b
   have hf : Measurable f := measurable_of_countable _
-  have hmap (q : I) : (Measure.pi fun _ : ι ↦ Ber(true, false, q)).map f =
-      Measure.pi fun _ ↦ Ber(a, b, q) :=
-    (measurePreserving_pi _ _ (f := fun _ (c : Bool) ↦ if c then a else b)
-      fun _ ↦ ⟨measurable_of_countable _, by rw [map_bernoulliMeasure]; rfl⟩).map_eq
   have he : (fun x : ι → α ↦ #{i | x i = a}) ∘ f = fun x ↦ #{i | x i = true} := by
     funext x
     simp [f, Ne.symm hab]
   refine isSufficientStatistic_def.mpr ⟨hm, K.map f, Kernel.IsMarkovKernel.map K hf, fun θ ↦ ?_⟩
-  rw [← hmap, Measure.map_map hm hf, he, Measure.compProd_map hf, ← hdis,
+  rw [← map_pi_bernoulliMeasure a b, Measure.map_map hm hf, he, Measure.compProd_map hf, ← hdis,
     Measure.map_map (measurable_id.prodMap hf) (ht.prodMk measurable_id'),
     Measure.map_map (hm.prodMk measurable_id') hf]
   congr 1
@@ -113,28 +112,6 @@ theorem isSufficientStatistic_card_filter_pi_bernoulliMeasure [DecidableEq α]
   exact Prod.ext (congrFun he x) rfl
 
 variable {p : Θ → I}
-
-/-- For one Bernoulli observation, two distinct success probabilities already give
-completeness of the identity statistic. -/
-theorem isCompleteStatistic_id_bernoulliMeasure (a b : α) (hne : (Set.range p).Nontrivial) :
-    IsCompleteStatistic (fun θ ↦ Ber(a, b, p θ)) id := by
-  rw [isCompleteStatistic_iff]
-  intro g hgm hg θ
-  obtain ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, hij⟩ := hne
-  have h (k : Θ) : (p k : ℝ) * g a + (1 - p k : ℝ) * g b = 0 := by
-    have hmean : ∫ t, id t ∂(Ber(a, b, p k).map g) = 0 := by
-      rw [integral_map hgm.aemeasurable measurable_id.aestronglyMeasurable]
-      exact (hg k).2
-    simpa only [map_bernoulliMeasure' a b hgm, integral_bernoulliMeasure, id_eq,
-      smul_eq_mul] using hmean
-  have heq : g a = g b := by
-    apply sub_eq_zero.mp
-    apply (mul_eq_zero.mp _).resolve_left (sub_ne_zero.mpr (Subtype.val_injective.ne hij))
-    linear_combination h i - h j
-  have hz : g b = 0 := by simpa [heq, sub_mul] using h i
-  rw [bernoulliMeasure_def, ae_add_measure_iff]
-  constructor <;> apply Measure.ae_smul_measure <;>
-    apply (ae_dirac_iff (hgm (measurableSet_singleton 0))).mpr <;> simp [heq, hz]
 
 open _root_.Polynomial TauCeti.Polynomial in
 private theorem eq_zero_of_integral_binomial_eq_zero {n : ℕ} {g : ℕ → ℝ}
@@ -157,6 +134,26 @@ private theorem eq_zero_of_integral_binomial_eq_zero {n : ℕ} {g : ℕ → ℝ}
   have he := (existsUnique_eq_sum_bernsteinBasis (zero_ne_one : (0 : ℝ) ≠ 1) n
     (f := 0) (by simp)).unique (y₁ := fun i ↦ g i) (y₂ := fun _ ↦ 0) hzero.symm (by simp)
   exact congrFun he ⟨k, Nat.lt_succ_of_le hk⟩
+
+/-- For one Bernoulli observation, two distinct success probabilities already give
+completeness of the identity statistic. -/
+theorem isCompleteStatistic_id_bernoulliMeasure (a b : α) (hne : (Set.range p).Nontrivial) :
+    IsCompleteStatistic (fun θ ↦ Ber(a, b, p θ)) id := by
+  rw [isCompleteStatistic_iff]
+  intro g hgm hg θ
+  have hcard : ((1 : ℕ) : ℕ∞) < (Set.range p).encard := by
+    simpa using Set.one_lt_encard_iff_nontrivial.mpr hne
+  have hc (k : Θ) : ∫ n, (if n = 0 then g b else g a) ∂binomial 1 (p k) = 0 := by
+    have hmean : ∫ t, id t ∂(Ber(a, b, p k).map g) = 0 := by
+      rw [integral_map hgm.aemeasurable measurable_id.aestronglyMeasurable]
+      exact (hg k).2
+    simpa only [binomial_one_eq_bernoulliMeasure, map_bernoulliMeasure' a b hgm,
+      integral_bernoulliMeasure, id_eq, Nat.one_ne_zero, ↓reduceIte] using hmean
+  have ha : g a = 0 := eq_zero_of_integral_binomial_eq_zero hcard hc (k := 1) le_rfl
+  have hb : g b = 0 := eq_zero_of_integral_binomial_eq_zero hcard hc (k := 0) (Nat.zero_le 1)
+  rw [bernoulliMeasure_def, ae_add_measure_iff]
+  constructor <;> apply Measure.ae_smul_measure <;>
+    apply (ae_dirac_iff (hgm (measurableSet_singleton 0))).mpr <;> simp [ha, hb]
 
 /-- The success count is complete if the family contains more distinct success probabilities
 than there are trials. The parameterization need not be injective. -/
