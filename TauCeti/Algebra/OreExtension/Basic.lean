@@ -124,9 +124,10 @@ preserves that subalgebra. -/
 theorem apply_mem_adjoin (δ : SigmaDerivation σ) {s : Set R}
     (hσ : ∀ x ∈ s, σ x ∈ Algebra.adjoin k s) (hδ : ∀ x ∈ s, δ x ∈ Algebra.adjoin k s) {x : R}
     (hx : x ∈ Algebra.adjoin k s) : δ x ∈ Algebra.adjoin k s :=
-  Subalgebra.apply_mem_of_adjoin_eq (Algebra.adjoin k s) δ.toLinearMap σ
-    (fun a b => by rw [coe_toLinearMap, δ.leibniz, add_comm]) (by simp)
-    (fun y hy => Algebra.adjoin_le (S := (Algebra.adjoin k s).comap σ) hσ hy) rfl hδ hx
+  Subalgebra.apply_mem_of_mem_adjoin (Algebra.adjoin k s) δ.toLinearMap σ
+    (fun a _ b _ => by rw [coe_toLinearMap, δ.leibniz, add_comm]) (by simp)
+    (fun y hy => Algebra.adjoin_le (S := (Algebra.adjoin k s).comap σ) hσ hy)
+    Algebra.subset_adjoin hδ hx
 
 section Neg
 
