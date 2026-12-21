@@ -20,6 +20,7 @@ import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
 
 /-!
@@ -712,10 +713,10 @@ private theorem sigPos_sigNeg_eq_restrict_add_of_orthogonal_le (Q : _root_.Quadr
     sigPos Q = sigPos (Q.restrict U) + (Module.finrank K M - Module.finrank K U) ∧
       sigNeg Q = sigNeg (Q.restrict U) + (Module.finrank K M - Module.finrank K U) := by
   let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  have hrad : Q.radical ≤ LinearMap.BilinForm.orthogonal (polarBilin Q) U := fun x hx ↦
-    (LinearMap.BilinForm.mem_orthogonal_iff).2 fun y _ ↦ by
-      rw [radical_eq_ker_polarBilin, LinearMap.mem_ker] at hx
-      rw [polarBilin_apply_apply, polar_comm, ← polarBilin_apply_apply, hx, LinearMap.zero_apply]
+  have hrad : Q.radical ≤ LinearMap.BilinForm.orthogonal (polarBilin Q) U := by
+    rw [radical_eq_ker_polarBilin,
+      ← LinearMap.BilinForm.orthogonal_top_eq_ker Q.isRefl_polarBilin]
+    exact LinearMap.BilinForm.orthogonal_le le_top
   have hdim := LinearMap.BilinForm.finrank_add_finrank_orthogonal' (B := polarBilin Q) U
   rw [← radical_eq_ker_polarBilin, inf_eq_right.2 (hrad.trans hU)] at hdim
   have hQ := sigPos_add_sigNeg_add_radical (Q := Q)
@@ -724,7 +725,7 @@ private theorem sigPos_sigNeg_eq_restrict_add_of_orthogonal_le (Q : _root_.Quadr
   have hUrad : Module.finrank K (LinearMap.BilinForm.orthogonal (polarBilin Q) U) ≤
       Module.finrank K (Q.restrict U).radical := by
     have h := LinearMap.BilinForm.inf_orthogonal_self_le_ker_restrict (B := polarBilin Q) (W := U)
-      fun x y h ↦ (polar_comm Q y x).trans h
+      Q.isRefl_polarBilin
     rw [inf_eq_right.2 hU] at h
     rw [radical_eq_ker_polarBilin, polarBilin_restrict, ← Submodule.finrank_map_subtype_eq]
     exact Submodule.finrank_mono h
