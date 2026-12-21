@@ -226,21 +226,6 @@ section Window
 
 variable {v : AddValuation K (WithTop ℝ)}
 
-private theorem shiftPoly_endpoints
-    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b : ℤ}
-    (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
-    (ha : P.coeff (ofAdd a) ≠ 0) (hb : P.coeff (ofAdd b) ≠ 0) :
-    (shiftPoly P).natDegree = (b - a).toNat ∧
-    (shiftPoly P).natTrailingDegree = 0 ∧
-    (shiftPoly P).trailingCoeff = P.coeff (ofAdd a) ∧
-    (shiftPoly P).leadingCoeff = P.coeff (ofAdd b) := by
-  have hP : P ≠ 0 := ne_of_apply_ne (fun Q ↦ Q.coeff (ofAdd a))
-    (by simpa only [coeff_zero, zero_apply] using ha)
-  have hlo := (laurentInfDegree_eq_iff hP).mpr ⟨ha, fun i hi ↦ hsupp i (.inl hi)⟩
-  have hhi := (laurentSupDegree_eq_iff hP).mpr ⟨hb, fun i hi ↦ hsupp i (.inr hi)⟩
-  simp only [natDegree_shiftPoly, degWidth_eq_toNat_sub, natTrailingDegree_shiftPoly,
-    trailingCoeff_shiftPoly, leadingCoeff_shiftPoly, hlo, hhi, and_self]
-
 /-- Finite endpoint valuations give the support width as the total slope multiplicity. -/
 theorem card_newtonSlopes_of_window
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b : ℤ}

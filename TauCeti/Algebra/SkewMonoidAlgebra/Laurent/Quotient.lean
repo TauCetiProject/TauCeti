@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Algebra.Group.TypeTags.Finite
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Data.Finsupp.Single
@@ -87,10 +88,10 @@ theorem exists_window_representative {P : D} {n : ℕ}
       ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0 := by
   let u := hhi.unit
   let S : D := single 1 (↑u⁻¹ : K)
-  have hcoeff (i : ℤ) : (S * P).coeff (ofAdd i) = (↑u⁻¹ : K) * P.coeff (ofAdd i) := by
-    simp only [S, coeff_single_mul, inv_one, one_mul, one_smul]
-  have hmonic : (S * P).coeff (ofAdd (n : ℤ)) = 1 := by
-    rw [hcoeff, ← hhi.unit_spec, Units.inv_mul]
+  have hcoeff (i : ℤ) : (S * P).coeff (ofAdd i) = (↑u⁻¹ : K) * P.coeff (ofAdd i) :=
+    P.coeff_single_one_mul (↑u⁻¹ : K) (ofAdd i)
+  have hmonic : (S * P).coeff (ofAdd (n : ℤ)) = 1 :=
+    (hcoeff n).trans hhi.val_inv_mul
   have hzero : IsUnit ((S * P).coeff (ofAdd 0)) := by
     rw [hcoeff]
     exact u⁻¹.isUnit.mul hP0
@@ -232,6 +233,41 @@ theorem finrank_quotient_span_eq_degWidth (P : D) :
   obtain ⟨u, hhi, hwin, h₀⟩ := exists_unit_mul_monic hP
   rw [← Ideal.span_singleton_mul_left_unit u.isUnit P,
     finrank_quotient_span (hhi.symm ▸ isUnit_one) h₀.isUnit hwin]
+
+/-- The dimensions of the two cyclic quotients add to the dimension of the product quotient
+when the first left factor has the width of the second right factor. -/
+theorem finrank_quotient_span_prod {P Q R Q' : D}
+    (hQR : Q * R = P) (hP : P ≠ 0) (hQ' : Q' ≠ 0) (hwidth : Q.degWidth = Q'.degWidth) :
+    Module.finrank L (D ⧸ Ideal.span {P}) =
+      Module.finrank L ((D ⧸ Ideal.span {R}) × (D ⧸ Ideal.span {Q'})) := by
+  have hQ : Q ≠ 0 := left_ne_zero_of_mul (hQR.symm ▸ hP)
+  have hR : R ≠ 0 := right_ne_zero_of_mul (hQR.symm ▸ hP)
+  have := finite_quotient_span_of_ne_zero hR
+  have := finite_quotient_span_of_ne_zero hQ'
+  rw [Module.finrank_prod, finrank_quotient_span_eq_degWidth,
+    finrank_quotient_span_eq_degWidth, finrank_quotient_span_eq_degWidth,
+    ← hQR, degWidth_mul hQ hR, hwidth, add_comm]
+
+/-- The map to two right-factor quotients is bijective when the kernel is the product
+relation ideal and the widths give matching dimensions. -/
+theorem quotientSpanProdMap_bijective {P Q R R' Q' : D}
+    (hQR : Q * R = P) (hR'Q' : R' * Q' = P)
+    (hP : P ≠ 0) (hwidth : Q.degWidth = Q'.degWidth)
+    (hker : ((Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ).ker = Ideal.span {P}) :
+    Function.Bijective (Submodule.liftQ (Ideal.span {P})
+      ((Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ) hker.ge) := by
+  let ψ := (Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ
+  let φ := Submodule.liftQ (Ideal.span {P}) ψ hker.ge
+  have hinj : Function.Injective φ :=
+    LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ hker.le)
+  have hR : R ≠ 0 := right_ne_zero_of_mul (hQR.symm ▸ hP)
+  have hQ' : Q' ≠ 0 := right_ne_zero_of_mul (hR'Q'.symm ▸ hP)
+  have := finite_quotient_span_of_ne_zero hP
+  have := finite_quotient_span_of_ne_zero hR
+  have := finite_quotient_span_of_ne_zero hQ'
+  exact ⟨hinj,
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := φ.restrictScalars L)
+      (finrank_quotient_span_prod hQR hP hQ' hwidth)).mp hinj⟩
 
 /-- Isomorphic cyclic modules over the skew Laurent operator ring have generators of equal
 support width. -/

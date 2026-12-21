@@ -111,17 +111,6 @@ namespace Polynomial
 
 variable {R S : Type*} [Ring R] [Ring S] (f : R[X]) (v : AddValuation R (WithTop ℝ))
 
-/-- The left index of each finite Newton edge is below the polynomial degree. -/
-theorem finiteEdges_newtonPolygon_subset_Iio_natDegree :
-    finiteEdges (f.newtonPolygon v) ⊆ Set.Iio f.natDegree := fun n hn ↦ Set.mem_Iio.mpr <|
-  lt_of_not_ge fun h : f.natDegree ≤ n ↦
-    (mem_finiteEdges.mp hn).2 (f.newtonPolygon_eq_top_of_natDegree_lt v (Nat.lt_succ_of_le h))
-
-/-- The Newton polygon of a polynomial has only finitely many finite unit edges, all before
-the degree. -/
-theorem finite_finiteEdges_newtonPolygon : (finiteEdges (f.newtonPolygon v)).Finite :=
-  (Set.finite_Iio f.natDegree).subset (finiteEdges_newtonPolygon_subset_Iio_natDegree f v)
-
 /-- The finite slope multiset of the Newton polygon of a polynomial: the slopes of all of its
 finite unit edges, counted with multiplicity. The zero polynomial has no finite slopes. -/
 noncomputable def newtonSlopes : Multiset ℝ :=
