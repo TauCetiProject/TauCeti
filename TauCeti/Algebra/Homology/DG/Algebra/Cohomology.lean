@@ -121,7 +121,7 @@ noncomputable instance instGradedAlgebraCyclesDeg (h : IsDGAlgebra 𝒜 d) :
 another, making them a sub-DG algebra. -/
 noncomputable instance instGradedAlgebraCyclesGrading (h : IsDGAlgebra 𝒜 d) :
     GradedAlgebra (h.cycles.grading 𝒜) :=
-  h.instGradedAlgebraCyclesDeg
+  Subalgebra.gradedAlgebra h.isHomogeneous_cycles
 
 /-- Every cycle is a sum of homogeneous cycles: the homogeneous components of a cycle are cycles,
 and they add up to it. -/

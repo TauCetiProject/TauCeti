@@ -109,10 +109,10 @@ theorem isStrictCommFormal_of_bijective_cohomologyMap {hA : IsDGAlgebra 𝒜 dA}
     rwa [DGAlgHom.coe_cohomologyDGAlgHom]
   -- The graded isomorphism `C ≅ H(C, 0) ≅ H(M) ≅ H(A)`, as a DG morphism with zero differentials.
   let φ := f.cohomologyDGAlgHom.comp
-    ((g.cohomologyDGAlgHom.invOfBijective hgH).comp (dgAlgHomCohomologyOfZero 𝒞))
+    ((g.cohomologyDGAlgHom.inverse hgH).comp (dgAlgHomCohomologyOfZero 𝒞))
   have hφ : Function.Bijective φ := by
     rw [DGAlgHom.coe_comp, DGAlgHom.coe_comp, coe_dgAlgHomCohomologyOfZero]
-    exact hfH.comp ((g.cohomologyDGAlgHom.bijective_invOfBijective hgH).comp
+    exact hfH.comp ((g.cohomologyDGAlgHom.bijective_inverse hgH).comp
       (algEquivCohomologyOfZero 𝒞).bijective)
   rw [isStrictCommFormal_def]
   refine ⟨DGAlgCat.of R hM, hcomm, f, φ.comp g, hf, ?_⟩

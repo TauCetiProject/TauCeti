@@ -105,15 +105,11 @@ noncomputable def cohomologyMkOfHasDDcLemma (hA : IsDGAlgebra 𝒜 d) (hdc : IsD
     ⟨t, (Subalgebra.mem_grading_iff _ _).1 ht, by
       rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Ideal.Quotient.mkₐ_eq_mk]⟩
   map_d' t := by
-    -- `d t` is closed for both differentials and `d`-exact, so it is `ddᶜ`-exact, hence
-    -- `dᶜ`-exact by anticommutation.
-    obtain ⟨e, he⟩ := LinearMap.HasDDcLemma.iff_forall_exists.1 h (d t) (hA.sq_zero t)
-      (hdc.mem_cycles.1 (hdc.map_mem_cycles_of_add_eq_zero hanti t t.property)) (Or.inl ⟨t, rfl⟩)
+    -- `d t` is closed for both differentials and `d`-exact, hence `dᶜ`-exact.
     rw [GradedAlgHom.coe_mk, Ideal.Quotient.mkₐ_eq_mk, LinearMap.zero_apply, eq_comm,
-      hdc.quotientMk_eq_zero_iff, hdc.mem_boundaries]
-    refine ⟨-d e, ?_⟩
-    rw [Subalgebra.coe_linearMapRestrict_apply, ← he, map_neg, neg_eq_iff_add_eq_zero, add_comm]
-    exact hanti e
+      hdc.quotientMk_eq_zero_iff, hdc.mem_boundaries, Subalgebra.coe_linearMapRestrict_apply]
+    exact (h.mem_range_iff hanti (hA.sq_zero t)
+      (hdc.mem_cycles.1 (hdc.map_mem_cycles_of_add_eq_zero hanti t t.property))).1 ⟨t, rfl⟩
 
 /-- The projection sends a `dᶜ`-cycle to its `dᶜ`-cohomology class. -/
 @[simp]
