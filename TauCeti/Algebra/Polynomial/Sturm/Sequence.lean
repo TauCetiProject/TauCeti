@@ -79,12 +79,14 @@ theorem getD_getElem?_add_two_sturmSeq {p q a b : K[X]} {i : ℕ}
   | case1 q => simp at ha
   | case2 p q hp ih =>
     rw [sturmSeq_cons hp] at ha hb ⊢
+    rw [List.getElem?_cons_succ] at hb ⊢
     rcases i with _ | i
     · obtain rfl : p = a := by simpa using ha
       have hq : q ≠ 0 := by rintro rfl; simp at hb
       obtain rfl : q = b := by simpa [sturmSeq_cons hq] using hb
       exact getD_getElem?_one_sturmSeq hq (-p % q)
-    · exact ih ha hb
+    · rw [List.getElem?_cons_succ] at ha
+      exact ih ha hb
 
 /-- Every entry of a Sturm sequence after the second is the negated remainder of its two
 predecessors. -/
@@ -165,10 +167,13 @@ private theorem IsXgcdLength.sturmSeq_eq_map_range' {f g : K[X]} {ℓ : ℕ}
   | succ n ih =>
     rw [sturmSeq_cons (hne i (by omega)), List.range'_succ, List.map_cons, ← ih (i + 1) (by omega)]
     congr 2
+    -- The signs are constants; the sign at index `i + 2` is minus the sign at index `i`.
     have hC (k : ℕ) : (-1 : K[X]) ^ (k / 2) = C ((-1) ^ (k / 2)) := by simp
-    have hdiv : (i + 1 + 1) / 2 = i / 2 + 1 := by omega
-    rw [hC, hC, hC, neg_mod, mod_C_mul (by simp), C_mul_mod, ← xgcdRemainder_add_two,
-      hdiv, pow_succ, mul_neg_one, map_neg, neg_mul]
+    have hsign : (i + 1 + 1) / 2 = i / 2 + 1 := by omega
+    have hsign_ne : (-1 : K) ^ ((i + 1) / 2) ≠ 0 := by simp
+    -- Remove the sign of the divisor, pull out the sign of the dividend, and recognise `rᵢ₊₂`.
+    simp only [hC, neg_mod, mod_C_mul hsign_ne, C_mul_mod, xgcdRemainder_add_two,
+      hsign, pow_succ, mul_neg_one, neg_mul]
 
 /-- **Signed remainders.** If `ℓ` is the length of the Euclidean remainder sequence of `f` and
 `g`, the Sturm sequence `sturmSeq f g` is the list of the signed remainders `(-1) ^ ⌊i / 2⌋ rᵢ` for
