@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Symmetric interior penalty on a simplicial mesh
@@ -48,6 +49,10 @@ def brokenPoly (k : ℕ) : Submodule ℝ (Fin M.numCells → MvPolynomial (Fin d
 
 theorem brokenPoly_def (k : ℕ) :
     M.brokenPoly k = Submodule.pi Set.univ fun _ ↦ restrictTotalDegree (Fin d) ℝ k := (rfl)
+
+instance (k : ℕ) : FiniteDimensional ℝ (M.brokenPoly k) := by
+  rw [brokenPoly_def]
+  exact Module.Finite.equiv (Submodule.piEquiv _).symm
 
 @[simp]
 theorem mem_brokenPoly {k : ℕ} {v : Fin M.numCells → MvPolynomial (Fin d) ℝ} :
@@ -106,6 +111,12 @@ theorem brokenDirichletForm_comm : M.brokenDirichletForm u v = M.brokenDirichlet
 @[simp] theorem brokenDirichletForm_smul_right :
     M.brokenDirichletForm u (r • v) = r * M.brokenDirichletForm u v := by
   rw [brokenDirichletForm_comm, brokenDirichletForm_smul_left, brokenDirichletForm_comm]
+
+@[simp] theorem brokenDirichletForm_zero_left : M.brokenDirichletForm 0 v = 0 := by
+  simpa only [zero_smul, zero_mul] using M.brokenDirichletForm_smul_left 0 v 0
+
+@[simp] theorem brokenDirichletForm_zero_right : M.brokenDirichletForm u 0 = 0 := by
+  rw [brokenDirichletForm_comm, brokenDirichletForm_zero_left]
 
 end Dirichlet
 
@@ -280,6 +291,23 @@ theorem jumpPoly_add :
 theorem jumpPoly_smul : M.jumpPoly (r • v) i a = r • M.jumpPoly v i a := by
   cases h : M.neighbor i a <;> simp [h, smul_sub]
 
+@[simp] theorem jumpPoly_zero : M.jumpPoly 0 i a = 0 := by
+  cases h : M.neighbor i a <;> simp [h]
+
+@[simp] theorem avgNormalDeriv_add (x : EuclideanSpace ℝ (Fin d)) :
+    M.avgNormalDeriv (u + v) i a x = M.avgNormalDeriv u i a x + M.avgNormalDeriv v i a x := by
+  cases h : M.neighbor i a <;>
+    simp (disch := fun_prop) [avgNormalDeriv_apply, h, gradient_add, inner_add_left] <;> ring
+
+@[simp] theorem avgNormalDeriv_smul (x : EuclideanSpace ℝ (Fin d)) :
+    M.avgNormalDeriv (r • v) i a x = r * M.avgNormalDeriv v i a x := by
+  cases h : M.neighbor i a <;> simp [h, gradient_const_smul, real_inner_smul_left]
+  ring
+
+@[simp] theorem avgNormalDeriv_zero (x : EuclideanSpace ℝ (Fin d)) :
+    M.avgNormalDeriv 0 i a x = 0 := by
+  simpa only [zero_smul, zero_mul] using M.avgNormalDeriv_smul 0 i a 0 x
+
 theorem sipgPenalty_self_nonneg : 0 ≤ M.sipgPenalty v v := by
   rw [sipgPenalty_def]
   refine Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun a _ ↦ mul_nonneg
@@ -312,6 +340,15 @@ theorem sipgPenalty_comm : M.sipgPenalty u v = M.sipgPenalty v u := by
 @[simp] theorem sipgPenalty_smul_right : M.sipgPenalty u (r • v) = r * M.sipgPenalty u v := by
   rw [sipgPenalty_comm, sipgPenalty_smul_left, sipgPenalty_comm]
 
+@[simp] theorem sipgPenalty_zero_left : M.sipgPenalty 0 v = 0 := by
+  simp [sipgPenalty_def]
+
+@[simp] theorem sipgPenalty_zero_right : M.sipgPenalty u 0 = 0 := by
+  rw [sipgPenalty_comm, sipgPenalty_zero_left]
+
+@[simp] theorem sipgNormSq_zero : M.sipgNormSq 0 = 0 := by
+  simp [sipgNormSq_def]
+
 @[simp] theorem sipgFlux_add_left :
     M.sipgFlux (u + v) w = M.sipgFlux u w + M.sipgFlux v w := by
   simp (disch := fun_prop) only [sipgFlux_def, Pi.add_apply, map_add, gradient_add,
@@ -332,6 +369,12 @@ theorem sipgPenalty_comm : M.sipgPenalty u v = M.sipgPenalty v u := by
 @[simp] theorem sipgFlux_smul_right : M.sipgFlux u (r • v) = r * M.sipgFlux u v := by
   simp only [sipgFlux_def, jumpPoly_smul, map_smul, Pi.smul_apply, smul_eq_mul,
     mul_left_comm _ r, integral_const_mul, ← Finset.mul_sum]
+
+@[simp] theorem sipgFlux_zero_left : M.sipgFlux 0 v = 0 := by
+  simpa only [zero_smul, zero_mul] using M.sipgFlux_smul_left 0 v 0
+
+@[simp] theorem sipgFlux_zero_right : M.sipgFlux u 0 = 0 := by
+  simp [sipgFlux_def]
 
 /-- The two flux terms make the method symmetric. -/
 theorem sipgForm_comm : M.sipgForm η u v = M.sipgForm η v u := by
@@ -358,6 +401,12 @@ theorem sipgForm_comm : M.sipgForm η u v = M.sipgForm η v u := by
 /-- Homogeneity of the SIPG form in its test function. -/
 @[simp] theorem sipgForm_smul_right : M.sipgForm η u (r • v) = r * M.sipgForm η u v := by
   rw [sipgForm_comm, sipgForm_smul_left, sipgForm_comm]
+
+@[simp] theorem sipgForm_zero_left : M.sipgForm η 0 v = 0 := by
+  simp [sipgForm_def]
+
+@[simp] theorem sipgForm_zero_right : M.sipgForm η u 0 = 0 := by
+  rw [sipgForm_comm, sipgForm_zero_left]
 
 /-- The symmetric interior penalty form bundled as a bilinear form on cellwise polynomials. -/
 def sipgBilinForm : LinearMap.BilinForm ℝ (Fin M.numCells → MvPolynomial (Fin d) ℝ) :=
