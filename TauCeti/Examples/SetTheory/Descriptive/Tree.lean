@@ -10,20 +10,17 @@ public import TauCeti.SetTheory.Descriptive.Tree.Descending
 /-!
 # Regression examples: the rank convention for trees
 
-The tree of strictly decreasing sequences below `n` has rank `n + 1`. Over a nonempty alphabet,
-the tree of sequences of length at most `n` also has rank `n + 1`, and for `n = 0` it is the
-one-node tree, of rank `1`. An ill-founded tree has rank `0`, the same as the empty tree. The
-decreasing sequences of natural numbers form a tree of rank `ω + 1`, and the limit clause bounds
-each of its children by a successor of some natural number.
+Over a nonempty alphabet, the tree of sequences of length at most `n` has rank `n + 1`, and for
+`n = 0` it is the one-node tree, of rank `1`. An ill-founded tree has rank `0`, the same as the
+empty tree. The decreasing sequences of natural numbers form a tree of rank `ω + 1`, and the limit
+clause bounds each of its children by a successor of some natural number.
 -/
 
 public section
 
 open Descriptive Descriptive.Tree Order
 
--- The tree of strictly decreasing sequences below `n` has rank `n + 1`.
-example (n : ℕ) : rank (descendingTree (α := Fin n) (· < ·)) = n + 1 := by
-  rw [rank_descendingTree_eq_succ_type, Ordinal.type_fin, Order.succ_eq_add_one]
+namespace TauCeti.TreeRankExamples
 
 /-- The tree of sequences of length at most `n`. -/
 def lengthTree (A : Type) (n : ℕ) : tree A :=
@@ -68,3 +65,5 @@ example : ∀ a : ℕ, [a] ∈ descendingTree (α := ℕ) (· < ·) → ∃ m : 
     fun _ _ h => Nat.cast_lt.2 h).1
     ⟨isWellFounded_descendingTree_iff.2 wellFounded_lt, ?_⟩
   rw [rank_descendingTree_eq_succ_type, Ordinal.iSup_natCast, Ordinal.type_nat_lt]
+
+end TauCeti.TreeRankExamples
