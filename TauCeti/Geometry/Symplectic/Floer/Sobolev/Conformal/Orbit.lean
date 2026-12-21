@@ -104,9 +104,10 @@ private theorem sq_smul_floerLinearizationCoeff_apply_of_perturbationPullback_of
 `ζ`, with complex-linear derivative of determinant `r²`, `r > 0`, let the perturbation pull back at
 `ζ` to the cylindrical datum `H_e(t) dt`, with `K_s` and `K_t` of class `C²` at `ψ ζ`, let `u ∘ ψ`
 be the stationary cylinder `(s, t) ↦ x(t)` near `ζ` over a solution `x` of `x' = X_{H_e(t)}(x)` at
-`ζ.2`, and let `u` solve at `ψ ζ` the Floer equations of two families of structures `J` and `J'`.
-If the weight satisfies `ρ(ψ ζ)^(-1/2) ≤ κ r` with `κ ≥ 0`, then the coefficient fields on
-conformal jets of the two linearized operators along `u` satisfy, at `ψ ζ`,
+`ζ.2`, and let `u` be differentiable at `ψ ζ`, so that `u` solves there the Floer equation of every
+structure (`isComplexLinearMap_perturbedFDeriv_of_perturbationPullback_of_orbit`). If the weight
+satisfies `ρ(ψ ζ)^(-1/2) ≤ κ r` with `κ ≥ 0`, then the coefficient fields on conformal jets of the
+linearized operators along `u` of two families of structures `J` and `J'` satisfy, at `ψ ζ`,
 
 `‖M_J - M_{J'}‖ ≤ (1 + κ ‖D_t‖) ‖J(ψ ζ, x t) - J'(ψ ζ, x t)‖`,
 
@@ -123,10 +124,6 @@ theorem norm_floerConformalJetCoeff_sub_le_of_perturbationPullback_of_orbit
     (hKtH : Floer.perturbationPullback ψ Ks Kt stdComplexLineImag ζ = He ζ.2)
     (hx : HasDerivAt x (ω.hamiltonianVectorField (He ζ.2) (x ζ.2)) ζ.2)
     (hux : u ∘ ψ =ᶠ[𝓝 ζ] fun ζ' ↦ x ζ'.2) (hu : DifferentiableAt ℝ u (ψ ζ))
-    (hF : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (ψ ζ) (u (ψ ζ)))
-      (ω.perturbedFDeriv Ks Kt u (ψ ζ) : ℝ × ℝ →ₗ[ℝ] V))
-    (hF' : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J' (ψ ζ) (u (ψ ζ)))
-      (ω.perturbedFDeriv Ks Kt u (ψ ζ) : ℝ × ℝ →ₗ[ℝ] V))
     (hρ : (√(ρ (ψ ζ)))⁻¹ ≤ κ * r) (hκ : 0 ≤ κ) :
     ‖ω.floerConformalJetCoeff ρ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
           (ψ ζ) -
@@ -143,9 +140,13 @@ theorem norm_floerConformalJetCoeff_sub_le_of_perturbationPullback_of_orbit
     Ks Kt u (ψ ζ)
   set C' := ω.floerLinearizationCoeff (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap)
     Ks Kt u (ψ ζ)
+  -- Along the orbit `u` solves the Floer equations of both structures.
+  have hF := ω.isComplexLinearMap_perturbedFDeriv_of_perturbationPullback_of_orbit hψ hψJ
+    (by rw [hdet]; positivity) (hKs.differentiable two_ne_zero _)
+    (hKt.differentiable two_ne_zero _) hKs₀ hKtH hx hux hu
   -- The two zeroth-order parts differ by `r⁻² a (J - J') D`, and `|a| ≤ r`.
   have hab := (ω.floerLinearizationCoeff_apply_and_sq_add_sq_of_perturbationPullback hψ hψJ hdet
-    hKs hKt hKs₀ hKtH hu hF).2
+    hKs hKt hKs₀ hKtH hu (hF (J (ψ ζ) (u (ψ ζ))))).2
   have ha : |a| ≤ r := abs_le_of_sq_le_sq (by
     nlinarith [sq_nonneg (fderiv ℝ ψ ζ stdComplexLineReal).2]) hr.le
   have hC : r * ‖C - C'‖ ≤ ‖ΔJ‖ * ‖D‖ := by
@@ -154,9 +155,9 @@ theorem norm_floerConformalJetCoeff_sub_le_of_perturbationPullback_of_orbit
     have hsq : r ^ 2 • (C - C') v = -(a • ΔJ (D v)) := by
       rw [sub_apply, smul_sub,
         sq_smul_floerLinearizationCoeff_apply_of_perturbationPullback_of_orbit ω hψ hψJ hdet hKs
-          hKt hKs₀ hKtH hx hux hu hF,
+          hKt hKs₀ hKtH hx hux hu (hF _),
         sq_smul_floerLinearizationCoeff_apply_of_perturbationPullback_of_orbit ω hψ hψJ hdet hKs
-          hKt hKs₀ hKtH hx hux hu hF']
+          hKt hKs₀ hKtH hx hux hu (hF _)]
       simp only [ΔJ, sub_apply, LinearMap.coe_toContinuousLinearMap']
       module
     have hnorm : r ^ 2 * ‖(C - C') v‖ = |a| * ‖ΔJ (D v)‖ := by

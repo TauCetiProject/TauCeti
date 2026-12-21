@@ -148,17 +148,12 @@ private theorem mul_norm_floerConformalJetCoeff_sub_le_of_endStructure
       (Ks' := fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1)
       (Kt' := fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y Complex.I)
       hKs' hKt', ← hJeq p hp q ζ hζR.le, ← hJeq p' hp' q ζ hζR.le]
-  have hfl (p₁ : P) (hp₁ : p₁ ∈ s) :=
-    (isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_endStructure ω hH hHs hx hJeq
-      (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) hu hux hp₁).1 q _ hzS
-      (by rw [fst_positiveEndCoord_positiveEndChart]; exact hζ.le)
   have hux' : u ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun ζ' ↦ x q ζ'.2 := by
     filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζR] with ζ' hζ'
     exact hux q ζ' hζ'.le
   exact ω.mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_positiveEndChart_le_of_orbit
     hH (fun t ↦ (hHs q).comp (contDiff_const.prodMk contDiff_id)) (J := fun z ↦ J (p, z))
     (J' := fun z ↦ J (p', z)) (by linarith [le_max_right R 2]) (hx q ζ.2) hux' (hu _ hzS)
-    (hfl p hp) (hfl p' hp')
 
 /-- **Uniform closeness on the ends.** Under the hypotheses of
 `continuousOn_floerConformalSobolevOperator_of_endStructure_family`, for every `ε > 0` and every

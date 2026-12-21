@@ -381,10 +381,10 @@ theorem mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_positiveEndCh
     (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
 
 /-- **Two end structures along an orbit.** Let `u` be, near `ζ = (s, t)` with `s ≥ 2`, the orbit
-`x` of the end Hamiltonian `H'_q` read in the positive end chart `φ'_q`, and let `u` solve at
-`w = φ'_q(ζ)` the Floer equations of the pair-of-pants perturbation of period-one `C²` Hamiltonians
-`H` for two structures `J` and `J'`. Then the coefficient fields on conformal jets of the
-cylindrical weight of the two linearized operators satisfy, at `w`,
+`x` of the end Hamiltonian `H'_q` read in the positive end chart `φ'_q`, for the pair-of-pants
+perturbation of period-one `C²` Hamiltonians `H`, and let `u` be differentiable at `w = φ'_q(ζ)`.
+Then the coefficient fields on conformal jets of the cylindrical weight of the linearized operators
+of two structures `J` and `J'` satisfy, at `w`,
 
 `2π ‖M_J(w) - M_{J'}(w)‖ ≤ (2π + ‖D_t‖) ‖J(w, x t) - J'(w, x t)‖`,
 
@@ -396,19 +396,7 @@ theorem mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_positiveEndCh
     (hζ : 2 ≤ ζ.1)
     (hx : HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H q ζ.2) (x ζ.2)) ζ.2)
     (hux : u ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun ζ' ↦ x ζ'.2)
-    (hu : DifferentiableAt ℝ u (positiveEndChart q ζ))
-    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
-      (ω.perturbedFDeriv
-        (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1)
-        (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u
-        (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V))
-    (hfl' : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J' (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
-      (ω.perturbedFDeriv
-        (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1)
-        (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u
-        (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
+    (hu : DifferentiableAt ℝ u (positiveEndChart q ζ)) :
     2 * π * ‖ω.floerConformalJetCoeff cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
         (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1)
@@ -437,13 +425,13 @@ theorem mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_positiveEndCh
     exact inv_sqrt_cylindricalWeight_le_norm_sub_endCenter q
       (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
   have h := ω.norm_floerConformalJetCoeff_sub_le_of_perturbationPullback_of_orbit
-    (He := positiveEndHamiltonian H q)
+    (He := positiveEndHamiltonian H q) (J := J) (J' := J')
     ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
     (isComplexLinearMap_fderiv_positiveEndChart q ζ) (sq_positiveEndChartScale q ζ).symm
     (positiveEndChartScale_pos q ζ) (hK 1) (hK Complex.I)
     (funext (perturbationPullback_positiveEndChart_stdComplexLineReal_of_le hKH hζ))
     (funext (perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH (hH q) hζ)) hx hux
-    hu hfl hfl' hρ (by positivity)
+    hu hρ (by positivity)
   calc _ ≤ 2 * π * ((1 + (2 * π)⁻¹ *
         ‖fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H q ζ.2)) (x ζ.2)‖) *
         ‖(J (positiveEndChart q ζ) (x ζ.2)).toLinearMap.toContinuousLinearMap -

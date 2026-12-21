@@ -244,40 +244,6 @@ theorem isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_movingEnds_
 
 /-! ### Two structures on the ends -/
 
-/-- **Two structures on an end that is an orbit.** Let `ψ` be a holomorphic chart with Jacobian
-`r² > 0` at `ζ`, at whose image the datum `(K_s, K_t)` is `C²` in the target point, pulling back
-at `ζ` to the cylindrical datum `H_e(t) dt`, let `u ∘ ψ` be the
-stationary cylinder near `ζ` over a solution `x` of `x' = X_{H_e(t)}(x)`, and let the weight
-satisfy `ρ(ψ ζ)^(-1/2) ≤ κ r` with `κ ≥ 0`. Then the coefficient fields on conformal jets of the
-linearized operators of two structures `J`, `J'` along `u` differ at `ψ ζ` by at most
-`(1 + κ ‖D_t‖) ‖J(ψ ζ, x t) - J'(ψ ζ, x t)‖`, for `D_t = dX_{H_e(t)}(x(t))`. This applies on the
-input ends with `κ = 1 / 2π` and on the output end with `κ = 1 / π`. -/
-private theorem norm_floerConformalJetCoeff_sub_le_of_end (ω : SymplecticForm V)
-    {ψ : ℝ × ℝ → ℝ × ℝ} {ζ : ℝ × ℝ} {He : ℝ → V → ℝ} {x : ℝ → V} {r κ : ℝ}
-    {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} (J J' : ℝ × ℝ → V → AlmostComplexStructure V)
-    (hKs : ContDiff ℝ 2 (Ks (ψ ζ))) (hKt : ContDiff ℝ 2 (Kt (ψ ζ)))
-    (hψ : DifferentiableAt ℝ ψ ζ)
-    (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
-    (hdet : (fderiv ℝ ψ ζ).det = r ^ 2) (hr : 0 < r)
-    (hρ : (√(movingEndsWeight c (ψ ζ)))⁻¹ ≤ κ * r) (hκ : 0 ≤ κ)
-    (hKs₀ : Floer.perturbationPullback ψ Ks Kt stdComplexLineReal ζ = 0)
-    (hKtH : Floer.perturbationPullback ψ Ks Kt stdComplexLineImag ζ = He ζ.2)
-    (hx : HasDerivAt x (ω.hamiltonianVectorField (He ζ.2) (x ζ.2)) ζ.2)
-    (hux : u ∘ ψ =ᶠ[𝓝 ζ] fun ζ' ↦ x ζ'.2) (hu : DifferentiableAt ℝ u (ψ ζ)) :
-    ‖ω.floerConformalJetCoeff (movingEndsWeight c)
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (ψ ζ) -
-        ω.floerConformalJetCoeff (movingEndsWeight c)
-          (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks Kt u (ψ ζ)‖ ≤
-      (1 + κ * ‖fderiv ℝ (ω.hamiltonianVectorField (He ζ.2)) (x ζ.2)‖) *
-        ‖(J (ψ ζ) (x ζ.2)).toLinearMap.toContinuousLinearMap -
-          (J' (ψ ζ) (x ζ.2)).toLinearMap.toContinuousLinearMap‖ := by
-  have hF := ω.isComplexLinearMap_perturbedFDeriv_of_perturbationPullback_of_orbit hψ hψJ
-    (by rw [hdet]; positivity) (hKs.differentiable two_ne_zero _)
-    (hKt.differentiable two_ne_zero _) hKs₀ hKtH hx hux hu
-  exact ω.norm_floerConformalJetCoeff_sub_le_of_perturbationPullback_of_orbit hψ hψJ hdet hr hKs
-    hKt hKs₀ hKtH hx hux hu (hF _) (hF _) hρ hκ
-
 /-- **Two structures on an input end that is an orbit.** Let `(K_s, K_t)` be the datum of a sphere
 with moving input ends on the part `s > R` of the input end `i`, read in the chart `ψ_i`, and let
 `u` be differentiable off the centers, with `u ∘ ψ_i` the orbit `x` of `H i` beyond `R`. Then at
@@ -317,8 +283,8 @@ theorem norm_floerConformalJetCoeff_sub_le_of_movingEnds_realChart_of_orbit (ω 
               (x ζ.2)).toLinearMap.toContinuousLinearMap‖ := by
   obtain ⟨hne, r, hr, hψ, hψJ, hdet, hKs, hKt, hρ, hKs₀, hKtH, hux'⟩ :=
     realChart_end_of_orbit hH hHs hHout hHouts ha hsep hout hK hux hζ
-  exact norm_floerConformalJetCoeff_sub_le_of_end ω J J' hKs hKt hψ hψJ hdet hr hρ (by positivity)
-    hKs₀ hKtH (hx ζ.2) hux' (hu _ hne)
+  exact ω.norm_floerConformalJetCoeff_sub_le_of_perturbationPullback_of_orbit hψ hψJ hdet hr hKs
+    hKt hKs₀ hKtH (hx ζ.2) hux' (hu _ hne) hρ (by positivity)
 
 /-- **Two structures on the output end that is an orbit.** Let `(K_s, K_t)` be the datum of a
 sphere with moving input ends on the part `s > R` of the output end, read in the positive end
@@ -353,7 +319,8 @@ theorem norm_floerConformalJetCoeff_sub_le_of_movingEnds_positiveEndChart_inf_of
           (J' (positiveEndChart inf ζ) (x ζ.2)).toLinearMap.toContinuousLinearMap‖ := by
   obtain ⟨hne, r, hr, hψ, hψJ, hdet, hKs, hKt, hρ, hKs₀, hKtH, hux'⟩ :=
     positiveEndChart_inf_end_of_orbit hH hHs hHout hHouts ha hout hK hux hζ
-  exact norm_floerConformalJetCoeff_sub_le_of_end ω (He := fun t y ↦ -Hout (-t) y) J J' hKs hKt
-    hψ hψJ hdet hr hρ (by positivity) hKs₀ hKtH (hx ζ.2) hux' (hu _ hne)
+  exact ω.norm_floerConformalJetCoeff_sub_le_of_perturbationPullback_of_orbit
+    (He := fun t y ↦ -Hout (-t) y) hψ hψJ hdet hr hKs hKt hKs₀ hKtH (hx ζ.2) hux' (hu _ hne) hρ
+    (by positivity)
 
 end TauCeti.SymplecticForm
