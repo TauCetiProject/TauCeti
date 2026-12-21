@@ -122,10 +122,8 @@ theorem continuous_of_toSectionChartSobolevSpace_eq_of_toLp_apply_eq_negPow_conj
           toSectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) v) :
     Continuous L := by
   -- The conjugates `Q y = G y P y (G y)⁻¹` are elliptic classical operators of order `m`.
-  have hQ (y : X) : (G y).conj (P y) ∈ sectionClassicalPseudodifferentialOperators m := by
-    have h := comp_mem_sectionClassicalPseudodifferentialOperators
-      (comp_mem_sectionClassicalPseudodifferentialOperators (hG y) (hP y)) (hG' y)
-    rwa [zero_add, add_zero] at h
+  have hQ (y : X) : (G y).conj (P y) ∈ sectionClassicalPseudodifferentialOperators m :=
+    conj_mem_sectionClassicalPseudodifferentialOperators (hP y) (G y) (hG y) (hG' y)
   have hQe (y : X) : IsSectionClassicalElliptic m ((G y).conj (P y)) :=
     (hPe y).conj (hP y) (G y) (hG y) (hG' y)
   -- The extensions of the `Q y` are continuous in `y`, and so are those of the powers `B_y^{-s}`.
@@ -136,8 +134,7 @@ theorem continuous_of_toSectionChartSobolevSpace_eq_of_toLp_apply_eq_negPow_conj
         le_rfl,
       sectionChartSobolevExtension_comp_of_mem
         (comp_mem_sectionClassicalPseudodifferentialOperators (hP y) (hG' y)) (hG y) hψ hρψ hψ hρψ
-        (by rw [add_zero]) (by rw [sub_zero])]
-    rfl
+        (by rw [add_zero]) (by rw [sub_zero]), LinearEquiv.conj_apply, LinearMap.comp_assoc]
   choose L' hL' using fun y ↦
     (hQe y).exists_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow hm (hB y)
       (h' y) (hpos' y) (hker' y) (hQ y) s r
