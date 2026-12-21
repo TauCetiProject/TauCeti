@@ -11,6 +11,7 @@ import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Affine
 import Mathlib.Analysis.Calculus.FDeriv.Const
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Calculus.MeanValue
 
@@ -24,8 +25,11 @@ The definition, with its name and field names, is adapted from Christoph Spiegel
 [Mathlib PR #39574](https://github.com/leanprover-community/mathlib4/pull/39574),
 copyright (c) 2026 Christoph Spiegel, licensed under Apache 2.0.
 
-For a real function on a real Hilbert space, this gives the quadratic upper and lower bounds in
-terms of the gradient, the sufficient decrease of a gradient step, and the bound
+On a real inner product space, a differentiable function is `K`-smooth exactly when its derivative
+is `K`-Lipschitz. No convexity is needed, and the constant is the same in both directions.
+
+For a real function on a real Hilbert space, smoothness gives the quadratic upper and lower bounds
+in terms of the gradient, the sufficient decrease of a gradient step, and the bound
 `‖∇ f x‖ ^ 2 ≤ 2 * K * (f x - m)` for a function bounded below by `m`.
 
 ## Main definitions
@@ -38,9 +42,17 @@ terms of the gradient, the sufficient decrease of a gradient step, and the bound
   `TauCeti.LipschitzSmoothWith.const_smul`: monotonicity in `K`, sums and scalar multiples.
 * `TauCeti.lipschitzSmoothWith_const`, `ContinuousAffineMap.lipschitzSmoothWith`: constant
   functions and continuous affine maps are `0`-smooth.
+* `ContinuousLinearMap.lipschitzSmoothWith_inner_self_div_two`: the quadratic form
+  `x ↦ ⟪A x, x⟫ / 2` is `‖A‖₊`-smooth.
 * `TauCeti.LipschitzSmoothWith.of_lipschitzWith_fderiv`,
   `TauCeti.LipschitzSmoothWith.of_lipschitzWith_gradient`: a differentiable function with a
   `K`-Lipschitz derivative (or gradient) is `K`-smooth.
+* `TauCeti.LipschitzSmoothWith.lipschitzWith_fderiv`,
+  `TauCeti.LipschitzSmoothWith.lipschitzWith_gradient`: conversely, on a real inner product
+  space the derivative (or gradient) of a `K`-smooth function is `K`-Lipschitz.
+* `TauCeti.lipschitzSmoothWith_iff_lipschitzWith_fderiv`,
+  `TauCeti.lipschitzSmoothWith_iff_lipschitzWith_gradient`: the resulting characterizations of
+  `K`-smooth functions.
 * `TauCeti.LipschitzSmoothWith.le_add_inner_gradient_add`,
   `TauCeti.LipschitzSmoothWith.add_inner_gradient_sub_le`: the two quadratic bounds
   `f x + ⟪∇ f x, y - x⟫ - K / 2 * ‖y - x‖ ^ 2 ≤ f y ≤ f x + ⟪∇ f x, y - x⟫ + K / 2 * ‖y - x‖ ^ 2`.
@@ -146,6 +158,70 @@ theorem LipschitzSmoothWith.of_lipschitzWith_fderiv {K : ℝ≥0} {f : E → G}
 
 end RealNormedSpace
 
+section RealInnerProductSpace
+
+variable {E G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup G]
+  [NormedSpace ℝ G] {K : ℝ≥0} {f : E → G}
+
+/-- For a `K`-smooth function on a real inner product space, the derivatives at `x` and `y`
+satisfy `‖(fderiv ℝ f x - fderiv ℝ f y) w‖ ≤ K / 2 * (‖w‖ ^ 2 + ‖x - y‖ ^ 2)`. -/
+private theorem LipschitzSmoothWith.norm_fderiv_sub_apply_le (hf : LipschitzSmoothWith ℝ K f)
+    (x y w : E) :
+    ‖(fderiv ℝ f x - fderiv ℝ f y) w‖ ≤ K / 2 * (‖w‖ ^ 2 + ‖x - y‖ ^ 2) := by
+  -- Compare the Taylor expansions at `x` and `y` at the two points `z, z' = m ± w / 2`, with `m`
+  -- the midpoint of `x` and `y`. The parallelogram law evaluates the sum of the four bounds.
+  set z := (2⁻¹ : ℝ) • (x + y + w)
+  set z' := (2⁻¹ : ℝ) • (x + y - w)
+  have hz : dist x z ^ 2 + dist y z ^ 2 + dist x z' ^ 2 + dist y z' ^ 2 =
+      ‖w‖ ^ 2 + ‖x - y‖ ^ 2 := by
+    have h₁ : x - z = (2⁻¹ : ℝ) • (x - y - w) := by simp only [z]; module
+    have h₂ : y - z = -((2⁻¹ : ℝ) • (x - y + w)) := by simp only [z]; module
+    have h₃ : x - z' = (2⁻¹ : ℝ) • (x - y + w) := by simp only [z']; module
+    have h₄ : y - z' = -((2⁻¹ : ℝ) • (x - y - w)) := by simp only [z']; module
+    simp only [dist_eq_norm, h₁, h₂, h₃, h₄, norm_neg, norm_smul, mul_pow, norm_inv,
+      Real.norm_ofNat]
+    linear_combination 2⁻¹ * parallelogram_law_with_norm ℝ (x - y) w
+  have hw : (fderiv ℝ f x - fderiv ℝ f y) w =
+      ((f z' - f x - fderiv ℝ f x (z' - x)) - (f z' - f y - fderiv ℝ f y (z' - y))) -
+        ((f z - f x - fderiv ℝ f x (z - x)) - (f z - f y - fderiv ℝ f y (z - y))) := by
+    have hzz : w = z - z' := by simp only [z, z']; module
+    rw [hzz, sub_apply]
+    simp only [map_sub]
+    abel
+  rw [hw]
+  refine (norm_sub_le_of_le
+    (norm_sub_le_of_le (hf.fderiv_norm_le x z') (hf.fderiv_norm_le y z'))
+    (norm_sub_le_of_le (hf.fderiv_norm_le x z) (hf.fderiv_norm_le y z))).trans_eq ?_
+  linear_combination K / 2 * hz
+
+/-- **The derivative of a `K`-smooth function is `K`-Lipschitz.** This holds on every real inner
+product space, for functions valued in any real normed space, with no convexity hypothesis. -/
+theorem LipschitzSmoothWith.lipschitzWith_fderiv (hf : LipschitzSmoothWith ℝ K f) :
+    LipschitzWith K (fderiv ℝ f) := by
+  refine lipschitzWith_iff_norm_sub_le.mpr fun x y ↦ ?_
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  have hd : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hv : 0 < ‖v‖ := norm_pos_iff.2 hv
+  -- Rescale the direction `v` to the length of `x - y`.
+  have h := hf.norm_fderiv_sub_apply_le x y ((‖x - y‖ / ‖v‖) • v)
+  rw [map_smul, norm_smul, norm_smul, norm_div, norm_norm, norm_norm, div_mul_cancel₀ _ hv.ne',
+    div_mul_eq_mul_div, div_le_iff₀ hv] at h
+  refine le_of_mul_le_mul_left ?_ hd
+  linear_combination h
+
+/-- A function on a real inner product space is `K`-smooth if and only if it is differentiable
+with `K`-Lipschitz derivative. -/
+theorem lipschitzSmoothWith_iff_lipschitzWith_fderiv :
+    LipschitzSmoothWith ℝ K f ↔ Differentiable ℝ f ∧ LipschitzWith K (fderiv ℝ f) :=
+  ⟨fun hf ↦ ⟨hf.differentiable, hf.lipschitzWith_fderiv⟩,
+    fun hf ↦ .of_lipschitzWith_fderiv hf.1 hf.2⟩
+
+end RealInnerProductSpace
+
 section InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
@@ -156,6 +232,20 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 theorem LipschitzSmoothWith.of_lipschitzWith_gradient (hd : Differentiable ℝ f)
     (hL : LipschitzWith K (∇ f)) : LipschitzSmoothWith ℝ K f :=
   of_lipschitzWith_fderiv hd <| by simpa using (toDual ℝ E).lipschitzWith.comp hL
+
+/-- The gradient of a `K`-smooth function on a real Hilbert space is `K`-Lipschitz. No convexity
+is assumed. -/
+theorem LipschitzSmoothWith.lipschitzWith_gradient (hf : LipschitzSmoothWith ℝ K f) :
+    LipschitzWith K (∇ f) := by
+  rw [← (toDual ℝ E).isometry.lipschitzWith_iff, toDual_comp_gradient]
+  exact hf.lipschitzWith_fderiv
+
+/-- A real function on a real Hilbert space is `K`-smooth if and only if it is differentiable
+with `K`-Lipschitz gradient. -/
+theorem lipschitzSmoothWith_iff_lipschitzWith_gradient :
+    LipschitzSmoothWith ℝ K f ↔ Differentiable ℝ f ∧ LipschitzWith K (∇ f) :=
+  ⟨fun hf ↦ ⟨hf.differentiable, hf.lipschitzWith_gradient⟩,
+    fun hf ↦ .of_lipschitzWith_gradient hf.1 hf.2⟩
 
 /-- The Taylor remainder bound of a `K`-smooth function in gradient form:
 `|f y - f x - ⟪∇ f x, y - x⟫| ≤ K / 2 * ‖y - x‖ ^ 2`. -/
@@ -210,3 +300,23 @@ theorem ContinuousAffineMap.lipschitzSmoothWith {𝕜 : Type*} [NontriviallyNorm
   differentiable := f.differentiable
   fderiv_norm_le x y := by
     simp [f.fderiv, ← vsub_eq_sub, f.contLinear_apply_vsub]
+
+/-- The quadratic form `x ↦ ⟪A x, x⟫ / 2` of a continuous linear map `A`, symmetric or not, is
+`‖A‖₊`-smooth. For symmetric `A` its gradient at `x` is `A x`
+(`LinearMap.IsSymmetric.hasGradientAt_inner_apply_self_div_two`). -/
+theorem ContinuousLinearMap.lipschitzSmoothWith_inner_self_div_two {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] (A : E →L[ℝ] E) :
+    TauCeti.LipschitzSmoothWith ℝ ‖A‖₊ fun x ↦ ⟪A x, x⟫_ℝ / 2 := by
+  have hd (x : E) := (A.hasFDerivAt.inner ℝ (hasFDerivAt_id x)).mul_const (2⁻¹ : ℝ)
+  simp only [id_eq, ← div_eq_mul_inv] at hd
+  refine ⟨fun x ↦ (hd x).differentiableAt, fun x y ↦ ?_⟩
+  -- The remainder is the form itself at `y - x`.
+  have hr : ⟪A y, y⟫_ℝ / 2 - ⟪A x, x⟫_ℝ / 2 - fderiv ℝ (fun x ↦ ⟪A x, x⟫_ℝ / 2) x (y - x) =
+      ⟪A (y - x), y - x⟫_ℝ / 2 := by
+    rw [(hd x).fderiv]
+    simp [inner_sub_left, inner_sub_right]
+    ring
+  have h := (norm_inner_le_norm (𝕜 := ℝ) (A (y - x)) (y - x)).trans
+    (mul_le_mul_of_nonneg_right (A.le_opNorm (y - x)) (norm_nonneg _))
+  rw [hr, norm_div, Real.norm_ofNat, dist_eq_norm_sub', coe_nnNorm]
+  linear_combination h / 2
