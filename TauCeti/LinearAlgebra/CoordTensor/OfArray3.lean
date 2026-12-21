@@ -16,7 +16,8 @@ A three-party coordinate tensor is an array `T : Fin a → Fin b → Fin c → F
 is how bilinear maps are written as tensors (the coefficient of `x_i y_j` in the `k`-th output),
 and it lets the three factor matrices of a decomposition be named separately: a decomposition with
 `r` terms is a triple of matrices `A`, `B`, `C` with `r` columns and
-`T i j k = ∑ l, A i l * B j l * C k l`.
+`T i j k = ∑ l, A i l * B j l * C k l`. For a `2 × 2 × 2` array with two terms, eliminating
+either term gives a determinant identity relating the two output slices.
 
 In this form the parties are easy to permute. Rotating the parties, `(i, j, k) ↦ (j, k, i)`, and
 exchanging the first two, `(i, j, k) ↦ (j, i, k)`, permute the factor matrices, so they keep the
@@ -36,6 +37,8 @@ test for an identity submatrix directly in the array.
 
 * `TauCeti.CoordTensor.hasDecomposition_ofArray3_iff`: a decomposition of `ofArray3 F a b c T`
   with `r` terms is a triple of factor matrices with `r` columns.
+* `TauCeti.CoordTensor.slice_det_identity_of_two_term_decomposition`: the determinant identity
+  for two terms, written without subtraction over a commutative semiring.
 * `TauCeti.CoordTensor.hasDecomposition_ofArray3_equiv_iff`: the factors may use arbitrary
   index types equivalent to the three coordinate ranges and any finite type of terms.
 * `TauCeti.CoordTensor.tensorRank_ofArray3_rotate`, `TauCeti.CoordTensor.tensorRank_ofArray3_swap`:
@@ -135,6 +138,19 @@ theorem hasDecomposition_ofArray3_iff {T : Fin a → Fin b → Fin c → F} {r :
       funext fun x => (h (x 0) (x 1) (x 2)).trans ?_⟩
     simp only [Fin.prod_univ_three]
     rfl
+
+/-- Write `Sₖ i j = T i j k` for the output slices of a `2 × 2 × 2` array. In a two-term
+decomposition over a commutative ring, `C 0 l • S₁ - C 1 l • S₀` has determinant zero,
+since term `l` cancels and the other term is a scaled outer product. The expanded identity
+holds over any commutative semiring. -/
+theorem slice_det_identity_of_two_term_decomposition {T : Fin 2 → Fin 2 → Fin 2 → F}
+    {A B C : Matrix (Fin 2) (Fin 2) F}
+    (h : ∀ i j k, T i j k = ∑ t, A i t * B j t * C k t) (l : Fin 2) :
+    C 0 l ^ 2 * (T 0 1 1 * T 1 0 1) + C 1 l ^ 2 * (T 0 1 0 * T 1 0 0) +
+        C 0 l * C 1 l * (T 0 0 1 * T 1 1 0 + T 0 0 0 * T 1 1 1) =
+      C 0 l ^ 2 * (T 0 0 1 * T 1 1 1) + C 1 l ^ 2 * (T 0 0 0 * T 1 1 0) +
+        C 0 l * C 1 l * (T 0 1 1 * T 1 0 0 + T 0 1 0 * T 1 0 1) := by
+  fin_cases l <;> simp only [h, Fin.sum_univ_two, Fin.zero_eta, Fin.mk_one] <;> ring
 
 /-- A decomposition of a relabelled array with `Fintype.card κ` terms is equivalent to
 three factors on the original index types, with terms indexed by `κ`. -/
