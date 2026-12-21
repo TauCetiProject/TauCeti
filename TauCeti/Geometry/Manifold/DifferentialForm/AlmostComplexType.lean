@@ -50,8 +50,9 @@ and it holds at boundary and corner points as well.
 
 ## Main declarations
 
-* `IsSmoothForm.alternatingDerivation`: the derivation along a `C^n` endomorphism field preserves
-  `C^n` forms.
+* `IsSmoothForm.alternatingDerivation`, `ContMDiffWithinAt.alternatingDerivation_sectionAlong`: the
+  derivation along a `C^n` endomorphism field preserves `C^n` forms, and `C^n` families of forms
+  along a map.
 * `ContMDiffSection.alternatingDerivation`, `ContMDiffSection.realAlternatingDerivation`: the
   derivation of complex- and real-valued smooth forms along a smooth endomorphism field of the
   tangent bundle.
@@ -104,13 +105,14 @@ namespace TauCeti
 variable [IsManifold I 1 M]
 
 /-- In the trivialization of the tangent bundle at `x₀`, the coordinates of the derivation of a
-form along an endomorphism field are the derivative of pullback at the identity, applied to the
-coordinates of the form in the direction of the coordinates of the endomorphism. -/
+form `φ` on `T_y M` along an endomorphism field are the derivative of pullback at the identity,
+applied to the coordinates of the form in the direction of the coordinates of the endomorphism. -/
 theorem inCoordinates_alternatingDerivation
-    (A : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x) (φ : RoughForm I M F k) (x₀ y : M)
+    (A : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x) (x₀ y : M)
+    (φ : TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y)
     (hy : y ∈ (trivializationAt E (TangentSpace I) x₀).baseSet) :
-    ContinuousAlternatingMap.inCoordinates E F x₀ y x₀ y ((A y).alternatingDerivation (φ y)) =
-      (ContinuousAlternatingMap.inCoordinates E F x₀ y x₀ y (φ y)).fderivCompContinuousLinearMap
+    ContinuousAlternatingMap.inCoordinates E F x₀ y x₀ y ((A y).alternatingDerivation φ) =
+      (ContinuousAlternatingMap.inCoordinates E F x₀ y x₀ y φ).fderivCompContinuousLinearMap
         (.id ℝ E) (ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I)
           x₀ y x₀ y (A y)) := by
   rw [← ContinuousLinearMap.alternatingDerivation_eq_fderivCompContinuousLinearMap]
@@ -120,31 +122,36 @@ theorem inCoordinates_alternatingDerivation
   simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.coe_comp, Function.comp_apply]
   exact (Trivialization.symmL_continuousLinearMapAt _ hy _).symm
 
-/-- The derivation of a `C^n` form along a `C^n` endomorphism field of the tangent bundle is
-`C^n`, within an arbitrary set. -/
-theorem _root_.ContMDiffWithinAt.alternatingDerivation_form {n : WithTop ℕ∞} {s : Set M} {x : M}
-    {A : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x} {φ : RoughForm I M F k}
-    (hA : ContMDiffWithinAt I (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
-      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E) y (A y)) s x)
-    (hφ : ContMDiffWithinAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) s x) :
-    ContMDiffWithinAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y ((A y).alternatingDerivation (φ y))) s x := by
+/-- The derivation of a `C^n` family of forms along a map `b : N → M`, by a `C^n` endomorphism
+field of the tangent bundle read along the same map, is `C^n`, within an arbitrary set. For `b` the
+identity this is the derivation of a `C^n` form; for `b` the projection of the bundle of forms it is
+the fibrewise derivation as a map of total spaces. -/
+theorem _root_.ContMDiffWithinAt.alternatingDerivation_sectionAlong {EN HN N : Type*}
+    [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+    {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N] {n : WithTop ℕ∞}
+    {b : N → M} {s : Set N} {z₀ : N} {A : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x}
+    {φ : (z : N) → TangentSpace I (b z) [⋀^Fin k]→L[ℝ] Bundle.Trivial M F (b z)}
+    (hA : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (b z) (A (b z))) s z₀)
+    (hφ : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Bundle.Trivial M F x) (b z) (φ z)) s z₀) :
+    ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Bundle.Trivial M F x) (b z)
+        ((A (b z)).alternatingDerivation (φ z))) s z₀ := by
   rw [contMDiffWithinAt_hom_bundle] at hA
   rw [contMDiffWithinAt_continuousAlternatingMap_bundle] at hφ ⊢
   refine ⟨hφ.1, ?_⟩
   have h := ((ContinuousAlternatingMap.fderivCompContinuousLinearMapCLM F
     (ContinuousLinearMap.id ℝ E) (ι := Fin k)).contDiff.comp_contMDiffWithinAt hφ.2).clm_apply hA.2
-  have heq : (fun y ↦ ContinuousAlternatingMap.inCoordinates E F x y x y
-      ((A y).alternatingDerivation (φ y))) =ᶠ[𝓝 x]
-      (fun y ↦ (ContinuousAlternatingMap.inCoordinates E F x y x y
-        (φ y)).fderivCompContinuousLinearMap (.id ℝ E)
-          (ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I)
-            x y x y (A y))) := by
-    filter_upwards [(trivializationAt E (TangentSpace I) x).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) x)] with y hy
-    exact inCoordinates_alternatingDerivation A φ x y hy
-  exact h.congr_of_eventuallyEq (heq.filter_mono nhdsWithin_le_nhds) heq.eq_of_nhds
+  refine h.congr_of_eventuallyEq ?_ (inCoordinates_alternatingDerivation A _ _ (φ z₀)
+    (FiberBundle.mem_baseSet_trivializationAt E _ _))
+  filter_upwards [hφ.1.continuousWithinAt.preimage_mem_nhdsWithin
+    ((trivializationAt E (TangentSpace I) (b z₀)).open_baseSet.mem_nhds
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (b z₀)))] with z hz
+  exact inCoordinates_alternatingDerivation A _ _ (φ z) hz
 
 /-- The derivation of a `C^n` form along a `C^n` endomorphism field of the tangent bundle is a
 `C^n` form. -/
@@ -155,7 +162,7 @@ theorem IsSmoothForm.alternatingDerivation {n : WithTop ℕ∞}
     IsSmoothForm I n (fun y ↦ (A y).alternatingDerivation (φ y)) := by
   rw [isSmoothForm_def] at hφ ⊢
   exact fun y ↦ contMDiffWithinAt_univ.mp
-    ((hA y).contMDiffWithinAt.alternatingDerivation_form (hφ y).contMDiffWithinAt)
+    ((hA y).contMDiffWithinAt.alternatingDerivation_sectionAlong (hφ y).contMDiffWithinAt)
 
 end TauCeti
 
@@ -320,6 +327,12 @@ def typeForms (p q : ℕ) : Submodule ℂ (SmoothForm I M F (p + q)) :=
 theorem mem_typeForms (p q : ℕ) (φ : SmoothForm I M F (p + q)) :
     φ ∈ J.typeForms p q ↔ φ.IsOfType J p q := by
   simp [typeForms, SmoothForm.isOfType_iff]
+
+/-- A smooth form has type `(p,q)` exactly when its value at every point lies in the forms of
+type `(p,q)` for the almost complex structure of that tangent space. -/
+theorem mem_typeForms_iff_forall_mem (p q : ℕ) (φ : SmoothForm I M F (p + q)) :
+    φ ∈ J.typeForms p q ↔ ∀ x, φ.val x ∈ (J.toEndomorphism x).typeForms p q := by
+  simp [SmoothForm.isOfType_iff_forall]
 
 /-- The projection of complex-valued smooth `k`-forms onto the forms of type `(p,q)` for `J`. It
 is the fibrewise type polynomial evaluated at the derivation induced by `J`, and it vanishes
@@ -639,7 +652,7 @@ private theorem IsOfType.fderivCompContinuousLinearMap_inChartAt (hφ : φ.IsOfT
       (((p : ℂ) - q) * Complex.I) • RoughForm.inChartAt φ.val x z := by
   have hy := (extChartAt I x).map_target hz
   have hy' := TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
-  have h₁ := inCoordinates_alternatingDerivation (fun y ↦ J.toEndomorphism y) φ.val x _ hy'
+  have h₁ := inCoordinates_alternatingDerivation (fun y ↦ J.toEndomorphism y) x _ (φ.val _) hy'
   have h₂ := RoughForm.inCoordinates_eq_inChartAt ((((p : ℂ) - q) * Complex.I) • φ.val) hy
   have h₃ := RoughForm.inCoordinates_eq_inChartAt φ.val hy
   rw [(hφ.apply _).alternatingDerivation_eq] at h₁
