@@ -41,9 +41,8 @@ variable {V : Type*} (G : SimpleGraph V)
 
 /-- The Shannon capacity is at most the Lovász theta function: `Θ(G) ≤ ϑ(G)`. -/
 theorem shannonCapacity_le_lovaszTheta [Fintype V] : G.shannonCapacity ≤ G.lovaszTheta := by
-  rw [shannonCapacity_def]
-  refine ciSup_le fun k => ?_
-  rw [one_div, ← Nat.cast_add_one, Real.rpow_inv_le_iff_of_pos (Nat.cast_nonneg _)
+  refine G.shannonCapacity_le fun k hk => ?_
+  rw [one_div, Real.rpow_inv_le_iff_of_pos (Nat.cast_nonneg _)
     G.lovaszTheta_nonneg (by positivity), Real.rpow_natCast, ← lovaszTheta_strongPow]
   exact indepNum_le_lovaszTheta _
 
