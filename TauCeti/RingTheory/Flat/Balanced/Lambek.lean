@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Lambek
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
 import TauCeti.RingTheory.Flat.Balanced.SingleObj
 
 /-!
@@ -29,10 +30,17 @@ the module corresponding to `M` with respect to the rational circle `ℚ ⧸ ℤ
 cogenerator of abelian groups, is the right module corresponding to `M⁺`
 (`ModuleCat.dualSingleObjIso`).
 
+The same comparison, applied to a single map, gives Lambek's test behind the criterion: for a map
+`i` of right `A`-modules, `i ⊗_A N` is injective exactly when every right `A`-linear map into `N⁺`
+extends along `i`
+(`TauCeti.BalancedTensorProduct.injective_rTensor_iff_surjective_comp_characterModule`). It is
+deduced from `TauCeti.ModCat.mono_tensor_map_iff_surjective_comp_dual` over `SingleObj Aᵐᵒᵖ`.
+
 ## References
 
 * J. Lambek, *A module is flat if and only if its character module is injective*, Canad. Math. Bull.
-  7 (1964), 237–243, Theorem, p. 239.
+  7 (1964), 237–243, Theorem, p. 239, and Proposition 1, p. 241 (stated there for inclusions of
+  submodules).
 * T. Y. Lam, *Lectures on modules and rings*, Graduate Texts in Mathematics 189, Springer, 1999,
   (4.9), p. 125.
 -/
@@ -154,3 +162,46 @@ theorem balancedFlat_iff_injective_characterModule :
     fun _ ↦ Injective.of_iso (ModuleCat.dualSingleObjIso (.of A M)).symm inferInstance⟩
 
 end TauCeti.Module
+
+namespace TauCeti.BalancedTensorProduct
+
+variable {A : Type u} [Ring A] [Small.{v} A]
+  {M M' : Type v} [AddCommGroup M] [Module Aᵐᵒᵖ M] [AddCommGroup M'] [Module Aᵐᵒᵖ M']
+  (N : Type v) [AddCommGroup N] [Module A N]
+
+/-- **Lambek's test for injectivity after tensoring.** For a map `i : M → M'` of right modules over
+a ring `A` and a left `A`-module `N`, the map `i ⊗ N : M ⊗_A N → M' ⊗_A N` is injective if and only
+if every right `A`-linear map `M → N⁺` into the character module `N⁺ = Hom_ℤ(N, ℚ ⧸ ℤ)` extends
+along `i`. The map `i` need not be injective. -/
+theorem injective_rTensor_iff_surjective_comp_characterModule (i : M →ₗ[Aᵐᵒᵖ] M') :
+    Function.Injective (rTensor ℤ N i) ↔
+      Function.Surjective fun g : M' →ₗ[Aᵐᵒᵖ] CharacterModule N ↦ g ∘ₗ i := by
+  let Φ := (moduleCatMulOppositeEquivModCatOp A).functor
+  let e := ModuleCat.dualSingleObjIso (.of A N)
+  -- `i ⊗ N` corresponds to tensoring a morphism of modules over `(SingleObj Aᵐᵒᵖ)ᵒᵖ` with the
+  -- module given by `N`, and there Lambek's test is
+  -- `TauCeti.ModCat.mono_tensor_map_iff_surjective_comp_dual`.
+  refine (ModuleCat.mono_tensor_map_app_iff_injective_rTensor (ModuleCat.ofHom i)
+    (.of A N)).symm.trans ?_
+  rw [ModCat.mono_tensor_map_iff_surjective_comp_dual ℤ _ ModuleCat.isCoseparator_uliftAddCircle]
+  -- Transport surjectivity along the fully faithful `Φ` and the identification `e` of the dual
+  -- of `N` with the right module `N⁺`.
+  constructor
+  · intro h g
+    obtain ⟨k, hk⟩ := h (Φ.map (ModuleCat.ofHom g) ≫ e.inv)
+    dsimp only at hk
+    refine ⟨(Φ.preimage (k ≫ e.hom)).hom, ?_⟩
+    dsimp only
+    rw [← ModuleCat.hom_ofHom i, ← ModuleCat.hom_comp, ← ModuleCat.hom_ofHom g]
+    refine congrArg ModuleCat.Hom.hom (Φ.map_injective ?_)
+    rw [Φ.map_comp, Φ.map_preimage, ← Category.assoc, hk, Category.assoc, e.inv_hom_id,
+      Category.comp_id]
+  · intro h k
+    obtain ⟨g, hg⟩ := h (Φ.preimage (k ≫ e.hom)).hom
+    dsimp only at hg
+    refine ⟨Φ.map (ModuleCat.ofHom g) ≫ e.inv, ?_⟩
+    dsimp only
+    rw [← Category.assoc, ← Φ.map_comp, ← ModuleCat.ofHom_comp, hg, ModuleCat.ofHom_hom,
+      Φ.map_preimage, Category.assoc, e.hom_inv_id, Category.comp_id]
+
+end TauCeti.BalancedTensorProduct
