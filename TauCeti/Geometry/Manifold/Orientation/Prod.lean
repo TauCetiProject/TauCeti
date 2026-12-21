@@ -35,9 +35,10 @@ the index types `Fin (m + n + p)` and `Fin (m + (n + p))` being identified by `r
 (`TauCeti.Manifold.Orientation.isOrientationPreservingAt_prodAssoc`).
 
 Exchanging the middle factors, `Equiv.prodProdProdComm : (A × B) × (S × T) → (A × S) × (B × T)`,
-preserves the product orientations up to the sign `(-1) ^ (b * s)` of the linear rule
-`Orientation.map_prodProdProdComm_prod`
-(`TauCeti.Manifold.Orientation.isOrientationPreservingAt_prodProdProdComm`).
+preserves the product orientations at every point when `b * s` is even and reverses them when it is
+odd, by the linear rule `Orientation.map_prodProdProdComm_prod`
+(`TauCeti.Manifold.Orientation.isOrientationPreservingAt_prodProdProdComm`,
+`TauCeti.Manifold.Orientation.isOrientationReversingAt_prodProdProdComm`).
 
 When the factors are modelled on normed spaces `E` and `E'`, the same product charts with values in
 the normed space `E × E'` (`TauCeti.chartedSpaceProd`) make `M × M'` a manifold for the model
@@ -430,54 +431,79 @@ variable {A B S T : Type*} [TopologicalSpace A] [TopologicalSpace B] [Topologica
   [IsManifold IA 1 A] [IsManifold IB 1 B] [IsManifold IS 1 S] [IsManifold IT 1 T]
   {a b s t : ℕ}
 
-/-- **Exchanging the middle factors.** The map
-`Equiv.prodProdProdComm : (A × B) × (S × T) → (A × S) × (B × T)` preserves the product orientations
-at every point up to the sign `(-1) ^ (b * s)`, once the index types `Fin (a + b + (s + t))` and
-`Fin (a + s + (b + t))` are identified. -/
-theorem isOrientationPreservingAt_prodProdProdComm
+/-- The derivative of `Equiv.prodProdProdComm A B S T` at `x`, as a continuous linear equivalence
+of tangent spaces. -/
+private def mfderivProdProdProdCommEquiv (x : (A × B) × (S × T)) :
+    TangentSpace ((IA.prod IB).prod (IS.prod IT)) x ≃L[ℝ]
+      TangentSpace ((IA.prod IS).prod (IB.prod IT)) (Equiv.prodProdProdComm A B S T x) :=
+  -- The tangent spaces of the products are the products of the model spaces.
+  ContinuousLinearEquiv.prodProdProdComm ℝ EA EB ES ET
+
+omit [FiniteDimensional ℝ EA] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ ES]
+  [FiniteDimensional ℝ ET] [IsManifold IA 1 A] [IsManifold IB 1 B] [IsManifold IS 1 S]
+  [IsManifold IT 1 T] in
+private theorem coe_mfderivProdProdProdCommEquiv (x : (A × B) × (S × T)) :
+    (mfderivProdProdProdCommEquiv (IA := IA) (IB := IB) (IS := IS) (IT := IT) x :
+      TangentSpace ((IA.prod IB).prod (IS.prod IT)) x →L[ℝ]
+        TangentSpace ((IA.prod IS).prod (IB.prod IT)) (Equiv.prodProdProdComm A B S T x)) =
+      mfderiv ((IA.prod IB).prod (IS.prod IT)) ((IA.prod IS).prod (IB.prod IT))
+        (Equiv.prodProdProdComm A B S T) x := by
+  have h₁ := hasMFDerivAt_fst (I := IA.prod IB) (I' := IS.prod IT) x
+  have h₂ := hasMFDerivAt_snd (I := IA.prod IB) (I' := IS.prod IT) x
+  have h := (((hasMFDerivAt_fst (I := IA) (I' := IB) x.1).comp x h₁).prodMk
+      ((hasMFDerivAt_fst (I := IS) (I' := IT) x.2).comp x h₂)).prodMk
+    (((hasMFDerivAt_snd (I := IA) (I' := IB) x.1).comp x h₁).prodMk
+      ((hasMFDerivAt_snd (I := IS) (I' := IT) x.2).comp x h₂))
+  -- `Equiv.prodProdProdComm` is the map `y ↦ ((y.1.1, y.2.1), (y.1.2, y.2.2))`.
+  have e : ⇑(Equiv.prodProdProdComm A B S T) = fun y ↦ (((Prod.fst ∘ Prod.fst) y,
+      (Prod.fst ∘ Prod.snd) y), (Prod.snd ∘ Prod.fst) y, (Prod.snd ∘ Prod.snd) y) := rfl
+  rw [e, h.mfderiv]
+  -- `ContinuousLinearEquiv.prodProdProdComm` is the same permutation of the components; the
+  -- tangent spaces of the products are the products of the tangent spaces.
+  rfl
+
+/-- Exchanging the middle factors carries the product of the tangent orientations at `x` to
+`(-1) ^ (b * s)` times the product in the new order, up to the identification of the index
+types. -/
+private theorem map_mfderivProdProdProdCommEquiv_orientationAt_prod
     (oA : Manifold.Orientation IA A (Fin a)) (oB : Manifold.Orientation IB B (Fin b))
     (oS : Manifold.Orientation IS S (Fin s)) (oT : Manifold.Orientation IT T (Fin t))
     (x : (A × B) × (S × T)) :
+    _root_.Orientation.map (Fin (a + b + (s + t)))
+        (mfderivProdProdProdCommEquiv (IA := IA) (IB := IB) (IS := IS) (IT := IT) x).toLinearEquiv
+        (((oA.prod oB).prod (oS.prod oT)).orientationAt x) =
+      (-1 : ℝˣ) ^ (b * s) • (((oA.prod oS).prod (oB.prod oT)).reindex
+        (finCongr (by omega))).orientationAt (Equiv.prodProdProdComm A B S T x) := by
+  rw [orientationAt_reindex, orientationAt_prod, orientationAt_prod, orientationAt_prod,
+    orientationAt_prod, orientationAt_prod, orientationAt_prod]
+  exact _root_.Orientation.map_prodProdProdComm_prod _ _ _ _ _ _ _ _
+
+/-- **Exchanging the middle factors.** If `b * s` is even, the map
+`Equiv.prodProdProdComm : (A × B) × (S × T) → (A × S) × (B × T)` preserves the product orientations
+at every point, once the index types `Fin (a + b + (s + t))` and `Fin (a + s + (b + t))` are
+identified. -/
+theorem isOrientationPreservingAt_prodProdProdComm
+    (oA : Manifold.Orientation IA A (Fin a)) (oB : Manifold.Orientation IB B (Fin b))
+    (oS : Manifold.Orientation IS S (Fin s)) (oT : Manifold.Orientation IT T (Fin t))
+    (h : Even (b * s)) (x : (A × B) × (S × T)) :
     IsOrientationPreservingAt ((oA.prod oB).prod (oS.prod oT))
-      (if Even (b * s) then ((oA.prod oS).prod (oB.prod oT)).reindex (finCongr (by omega))
-        else -((oA.prod oS).prod (oB.prod oT)).reindex (finCongr (by omega)))
+      (((oA.prod oS).prod (oB.prod oT)).reindex (finCongr (by omega)))
       (Equiv.prodProdProdComm A B S T) x := by
-  let D : TangentSpace ((IA.prod IB).prod (IS.prod IT)) x ≃L[ℝ]
-      TangentSpace ((IA.prod IS).prod (IB.prod IT)) (Equiv.prodProdProdComm A B S T x) :=
-    ContinuousLinearEquiv.prodProdProdComm ℝ EA EB ES ET
-  have hD : (D : TangentSpace ((IA.prod IB).prod (IS.prod IT)) x →L[ℝ] _) =
-      mfderiv ((IA.prod IB).prod (IS.prod IT)) ((IA.prod IS).prod (IB.prod IT))
-        (Equiv.prodProdProdComm A B S T) x := by
-    have h₁ := hasMFDerivAt_fst (I := IA.prod IB) (I' := IS.prod IT) x
-    have h₂ := hasMFDerivAt_snd (I := IA.prod IB) (I' := IS.prod IT) x
-    have h := (((hasMFDerivAt_fst (I := IA) (I' := IB) x.1).comp x h₁).prodMk
-        ((hasMFDerivAt_fst (I := IS) (I' := IT) x.2).comp x h₂)).prodMk
-      (((hasMFDerivAt_snd (I := IA) (I' := IB) x.1).comp x h₁).prodMk
-        ((hasMFDerivAt_snd (I := IS) (I' := IT) x.2).comp x h₂))
-    have e : ⇑(Equiv.prodProdProdComm A B S T) = fun y ↦ (((Prod.fst ∘ Prod.fst) y,
-        (Prod.fst ∘ Prod.snd) y), (Prod.snd ∘ Prod.fst) y, (Prod.snd ∘ Prod.snd) y) := rfl
-    rw [e, h.mfderiv]
-    -- Both sides are the coordinate permutation of `EA × EB × ES × ET`.
-    rfl
-  refine (isOrientationPreservingAt_iff_of_coe_eq _ _ _ x D hD).2 ?_
-  rw [orientationAt_prod, orientationAt_prod, orientationAt_prod]
-  have := _root_.Orientation.map_prodProdProdComm_prod (oA.orientationAt x.1.1)
-    (oB.orientationAt x.1.2) (oS.orientationAt x.2.1) (oT.orientationAt x.2.2)
-    (by simpa using oA.finrank_tangentSpace_eq x.1.1)
-    (by simpa using oB.finrank_tangentSpace_eq x.1.2)
-    (by simpa using oS.finrank_tangentSpace_eq x.2.1)
-    (by simpa using oT.finrank_tangentSpace_eq x.2.2)
-  convert this using 1
-  split_ifs with h
-  · rw [h.neg_one_pow, one_smul, orientationAt_reindex, orientationAt_prod, orientationAt_prod,
-      orientationAt_prod]
-    -- The two index identifications are the same `Fin.cast`, up to the proofs of equality.
-    rfl
-  · rw [(Nat.not_even_iff_odd.1 h).neg_one_pow, orientationAt_neg, orientationAt_reindex,
-      orientationAt_prod, orientationAt_prod, orientationAt_prod, Module.Ray.neg_units_smul,
-      one_smul]
-    -- The two index identifications are the same `Fin.cast`, up to the proofs of equality.
-    rfl
+  rw [isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ _ (coe_mfderivProdProdProdCommEquiv x),
+    map_mfderivProdProdProdCommEquiv_orientationAt_prod, h.neg_one_pow, one_smul]
+
+/-- If `b * s` is odd, the map `Equiv.prodProdProdComm : (A × B) × (S × T) → (A × S) × (B × T)`
+reverses the product orientations at every point, once the index types are identified. -/
+theorem isOrientationReversingAt_prodProdProdComm
+    (oA : Manifold.Orientation IA A (Fin a)) (oB : Manifold.Orientation IB B (Fin b))
+    (oS : Manifold.Orientation IS S (Fin s)) (oT : Manifold.Orientation IT T (Fin t))
+    (h : Odd (b * s)) (x : (A × B) × (S × T)) :
+    IsOrientationReversingAt ((oA.prod oB).prod (oS.prod oT))
+      (((oA.prod oS).prod (oB.prod oT)).reindex (finCongr (by omega)))
+      (Equiv.prodProdProdComm A B S T) x := by
+  rw [isOrientationReversingAt_iff_of_coe_eq _ _ _ _ _ (coe_mfderivProdProdProdCommEquiv x),
+    map_mfderivProdProdProdCommEquiv_orientationAt_prod, h.neg_one_pow, Module.Ray.neg_units_smul,
+    one_smul]
 
 end ProdProdProdComm
 

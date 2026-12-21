@@ -70,7 +70,8 @@ private theorem isPreconnected_setOf_ne_zero :
       exact ⟨⟨r, hr.1.le, hr.2⟩, hr.1.ne', rfl⟩
   convert (homeomorphNormalIioOpens 1).isPreconnected_preimage.2 hB using 1
   ext s
-  -- Membership in the preimage unfolds to a condition on the coordinate of `s`.
+  -- The membership is in a preimage under `homeomorphNormalIioOpens 1`, an equation `rw` cannot
+  -- see through; `change` exposes the coordinate of `s`.
   change _ ↔ ((homeomorphNormalIioOpens 1 s : ℝ) ≠ 0)
   rw [coe_homeomorphNormalIioOpens]
   exact Iff.rfl
@@ -211,10 +212,6 @@ private theorem isOrientationPreservingAt_roundedCorner
       (Prod.map id roundedSquareHomeomorph.symm) y :=
     (isOrientationPreservingAt_id _ y.1).prodMap
       (isOrientationPreservingAt_roundedSquareHomeomorph_symm hy)
-  -- Regrouping the factors.
-  have h₂ := isOrientationPreservingAt_prodProdProdComm (boundaryOrientation o₁')
-    (boundaryOrientation o₂') normalIioOrientation normalIioOrientation
-    (Prod.map id roundedSquareHomeomorph.symm y)
   -- The two collars.
   set y' := Equiv.prodProdProdComm _ _ _ _ (Prod.map id roundedSquareHomeomorph.symm y)
   have h₃ := ((c.isOrientationPreservingAt_boundaryOrientation_prod_ite hk o₁' y'.1).prodMap
@@ -229,12 +226,13 @@ private theorem isOrientationPreservingAt_roundedCorner
       ((o₁.prod o₂).reindex (finCongr (by omega : p + 1 + (q + 1) = p + q + (1 + 1))))
       (roundedCorner c d) y := by
     rw [roundedCorner_eq_comp]
-    split_ifs at h₂ ⊢ with hq
+    -- Regrouping the factors preserves or reverses orientations according to the parity of `q`.
+    split_ifs with hq
     · exact IsOrientationPreservingAt.comp
         (f := ⇑(Equiv.prodProdProdComm _ _ _ _) ∘ Prod.map id roundedSquareHomeomorph.symm)
-        h₃ (h₂.comp h₁)
-    · rw [isOrientationPreservingAt_neg_right] at h₂
-      have := h₂.comp_preserving h₁
+        h₃ ((isOrientationPreservingAt_prodProdProdComm _ _ _ _ hq _).comp h₁)
+    · have := (isOrientationReversingAt_prodProdProdComm _ _ _ _ (Nat.not_even_iff_odd.1 hq)
+        _).comp_preserving h₁
       rw [← isOrientationPreservingAt_neg_left] at this
       exact IsOrientationPreservingAt.comp
         (f := ⇑(Equiv.prodProdProdComm _ _ _ _) ∘ Prod.map id roundedSquareHomeomorph.symm)
@@ -398,7 +396,8 @@ private theorem map_orientationAt_offCornerOpens_eq (x : offCornerOpens p q M N)
       (offCornerOpens p q M N).isOpen.preimage
         ((isOpenEmbedding_roundedCorner c d).continuous.comp (cornerDiffeo M N).continuous)⟩
   have hyP : y ∈ P := by
-    -- `P` is a preimage under `cornerMap c d`.
+    -- Membership in the `Opens` structure `P` is not an equation that `rw` can use; `change` reads
+    -- it as membership in the preimage that defines `P`.
     change cornerMap c d y ∈ offCornerOpens p q M N
     rw [← hxy]
     exact x.property
@@ -415,7 +414,8 @@ private theorem map_orientationAt_offCornerOpens_eq (x : offCornerOpens p q M N)
     (ρ₁ := ρ) (ρ₂ := Subtype.val) (w := ⟨y, hyP⟩) (hρ₁ := ?_)
     (hρ₂ := isOrientationPreservingAt_restrict _ _ _) (hρ := Eventually.of_forall fun _ ↦ rfl)
   refine IsOrientationPreservingAt.of_comp (isOrientationPreservingAt_pullback _ _ _ _ _) ?_ hρ'
-  -- The pullback orientation lives on `offCornerOpens`, so the map is read through `Subtype.val`.
+  -- The goal's map is `fun w ↦ (ρ w).val`, which is `Subtype.val ∘ ρ` only up to unfolding
+  -- `Function.comp`, so it is not a rewrite target.
   change IsOrientationPreservingAt _ _ (Subtype.val ∘ ρ) _
   rw [hρ, isOrientationPreservingAt_restrict_comp_subtype_val_iff]
   exact isOrientationPreservingAt_cornerMap c d hk o₁ o₂ hyP
@@ -441,8 +441,7 @@ private theorem range_val_union_range_cornerMap :
 
 /-- **The orientation of the rounded product** `M × N`: the orientation of the rounded charts that
 agrees with the product orientation of `o₁` and `o₂` off the corner
-(`TauCeti.isOrientationPreservingAt_id_roundedOrientation`). It is glued from the product
-orientation off the corner and an orientation of the corner chart's domain. -/
+(`TauCeti.isOrientationPreservingAt_id_roundedOrientation`). -/
 def roundedOrientation :
     letI := roundedChartedSpace c d
     Manifold.Orientation (𝓡∂ (p + q + 1 + 1)) (M × N) (Fin (p + q + 1 + 1)) :=
