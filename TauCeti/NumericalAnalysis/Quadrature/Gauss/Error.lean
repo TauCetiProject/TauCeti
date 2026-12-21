@@ -63,7 +63,7 @@ theorem exists_gauss_remainder (hμ : IsOrthogonalityMeasure μ) {a b : ℝ}
     (hf : ContDiffOn ℝ (2 * n : ℕ) f (Icc a b)) :
     ∃ ξ ∈ Ioo a b, (∫ x, f x ∂μ) - ∑ i, christoffelNumber μ n i * f (zeros μ n i) =
       iteratedDerivWithin (2 * n) f (Icc a b) ξ / (2 * n)! * normSq μ (monic μ) n := by
-  have hab' := hμ.lt_of_ae_mem_Icc hab
+  have hab' := lt_of_ae_mem_Icc hμ.not_ae_mem_finset hab
   have := hμ.isFiniteMeasure
   have hxIn (i : Fin n) : zeros μ n i ∈ Ioo a b := hμ.zeros_mem_Ioo hab n i
   obtain ⟨H, hH, hHvd⟩ := Polynomial.exists_degree_lt_eval_eq_and_derivative_eval_eq f
@@ -92,10 +92,10 @@ theorem exists_gauss_remainder (hμ : IsOrthogonalityMeasure μ) {a b : ℝ}
     sq_pos_of_ne_zero fun h ↦ ht
       (Multiset.mem_toFinset.2 ((mem_roots (monic_ne_zero μ n)).2 h))
   obtain ⟨ξ, hξ, hDξ⟩ := exists_mem_Ioo_eq_integral_div_integral hμ.not_ae_mem_finset
-    hab' hab hF hW (fun t ↦ sq_nonneg _) hWp hD
+    hab hF hW (fun t ↦ sq_nonneg _) hWp hD
     (fun t ht ↦ by
       simpa only [hW_eq] using exists_sub_eval_eq_mul_prod_sq_of_mem_Ioo (hμ.zeros_injective n)
-        hab' hxIn hf hH hHv hHd ht) hWpos
+        hab' hxIn hf hH hHv hHd ht)
   refine ⟨ξ, hξ, ?_⟩
   -- the Gauss rule is exact on the interpolant
   have hsum : ∑ i, christoffelNumber μ n i * f (zeros μ n i) = ∫ t, H.eval t ∂μ := by

@@ -24,6 +24,13 @@ namespace TauCeti
 
 variable {μ : Measure ℝ}
 
+/-- An interval carrying a measure that is carried by no finite set is nondegenerate. -/
+theorem lt_of_ae_mem_Icc (hμ : ∀ S : Finset ℝ, ¬ ∀ᵐ x ∂μ, x ∈ S) {a b : ℝ}
+    (hab : ∀ᵐ x ∂μ, x ∈ Icc a b) : a < b := by
+  by_contra h
+  refine hμ {a} (hab.mono fun x hx ↦ ?_)
+  simpa using le_antisymm (hx.2.trans (not_lt.1 h)) hx.1
+
 /-- If `F = D(ξ_t) W` with `ξ_t ∈ [a, b]`, interior when `t` is, `W ≥ 0` vanishing only on a finite
 set, and `D < c` on `(a, b)` with `D` continuous on `[a, b]`, then `∫ F dμ < c ∫ W dμ`. -/
 private theorem integral_lt_mul_integral
@@ -60,12 +67,17 @@ but by no finite set, and `W` is nonnegative and positive outside a finite set. 
 `F t = D ξ * W t` for some `ξ ∈ [a, b]` that is interior whenever `t` is, and `D` is continuous
 on the closed interval, then `D` attains `∫ F dμ / ∫ W dμ` in the open interval. -/
 theorem exists_mem_Ioo_eq_integral_div_integral
-    (hμ : ∀ S : Finset ℝ, ¬ ∀ᵐ x ∂μ, x ∈ S) {a b : ℝ} (hab' : a < b)
+    (hμ : ∀ S : Finset ℝ, ¬ ∀ᵐ x ∂μ, x ∈ S) {a b : ℝ}
     (hab : ∀ᵐ x ∂μ, x ∈ Icc a b) {F W D : ℝ → ℝ} (hF : Integrable F μ) (hW : Integrable W μ)
     {S : Finset ℝ} (hW0 : ∀ t, 0 ≤ W t) (hWp : ∀ t ∉ S, 0 < W t)
     (hD : ContinuousOn D (Icc a b))
-    (hrep : ∀ t ∈ Icc a b, ∃ ξ ∈ Icc a b, (t ∈ Ioo a b → ξ ∈ Ioo a b) ∧ F t = D ξ * W t)
-    (hWpos : 0 < ∫ t, W t ∂μ) : ∃ ξ ∈ Ioo a b, D ξ = (∫ t, F t ∂μ) / ∫ t, W t ∂μ := by
+    (hrep : ∀ t ∈ Icc a b, ∃ ξ ∈ Icc a b, (t ∈ Ioo a b → ξ ∈ Ioo a b) ∧ F t = D ξ * W t) :
+    ∃ ξ ∈ Ioo a b, D ξ = (∫ t, F t ∂μ) / ∫ t, W t ∂μ := by
+  have hab' := lt_of_ae_mem_Icc hμ hab
+  have hWpos : 0 < ∫ t, W t ∂μ := by
+    refine (integral_nonneg hW0).lt_of_ne fun h ↦ hμ S ?_
+    filter_upwards [(integral_eq_zero_iff_of_nonneg hW0 hW).1 h.symm] with t ht
+    exact Classical.byContradiction fun htS ↦ (hWp t htS).ne' ht
   set c₀ := (∫ t, F t ∂μ) / ∫ t, W t ∂μ
   have hc₀ : c₀ * ∫ t, W t ∂μ = ∫ t, F t ∂μ := div_mul_cancel₀ _ hWpos.ne'
   by_contra! hnone
