@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Sem
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue.Basic
-import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 
 /-!
 # The integral character of a split tame character
