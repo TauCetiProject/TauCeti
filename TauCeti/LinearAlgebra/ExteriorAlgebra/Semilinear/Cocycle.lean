@@ -87,8 +87,7 @@ theorem semilinearContraction_eq_semilinearMap_contractLeft (φ : M →ₛₗ[a]
       CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R M)) d x := by
     rw [semilinearContraction_apply, semilinearMap_linearMap, AlgHom.toRingHom_eq_coe,
       AlgHom.coe_toRingHom, contractLeft_map, ← AlgHom.comp_apply, map_comp_map]
-    change ExteriorAlgebra.map (LinearMap.id (R := R) (M := M)) _ = _
-    rw [map_id]
+    simp only [g, LinearMap.fst_comp_prod, LinearMap.snd_comp_prod, map_id]
     rfl
   rw [← he, semilinearContraction_pairComp, hg, semilinearContraction_inr_comp,
     add_zero, he]

@@ -344,7 +344,7 @@ noncomputable def logBasisFactor (i : ι) : T := by
   exact if i ∈ s then Ring.inverse (algebraMap R T (x i)) else 1
 
 /-- On a divisor coordinate, the logarithmic basis factor is the ring inverse of its image. -/
-theorem logBasisFactor_of_mem {i : ι} (hi : i ∈ s) :
+@[simp] theorem logBasisFactor_of_mem {i : ι} (hi : i ∈ s) :
     logBasisFactor T x s i = Ring.inverse (algebraMap R T (x i)) := by
   classical
   exact ite_eq_left hi
@@ -355,25 +355,21 @@ theorem logBasisFactor_of_mem {i : ι} (hi : i ∈ s) :
   classical
   exact ite_eq_right hi
 
-private theorem isUnit_algebraMap_coordinate_of_mem
-    (hu : IsUnit (algebraMap R T (∏ j ∈ s, x j))) {i : ι} (hi : i ∈ s) :
-    IsUnit (algebraMap R T (x i)) :=
-  isUnit_of_dvd_unit (map_dvd (algebraMap R T) (Finset.dvd_prod_of_mem x hi)) hu
-
 /-- When the divisor equation maps to a unit, each divisor coordinate cancels its basis factor. -/
 theorem mul_logBasisFactor
     (hu : IsUnit (algebraMap R T (∏ j ∈ s, x j))) {i : ι} (hi : i ∈ s) :
     algebraMap R T (x i) * logBasisFactor T x s i = 1 := by
+  rw [map_prod] at hu
   rw [logBasisFactor_of_mem x s hi]
-  exact Ring.mul_inverse_cancel _ (isUnit_algebraMap_coordinate_of_mem x s hu hi)
+  exact Ring.mul_inverse_cancel _ (IsUnit.prod_iff.mp hu i hi)
 
 /-- Every logarithmic basis factor is a unit if the divisor equation maps to a unit. -/
 theorem isUnit_logBasisFactor (hu : IsUnit (algebraMap R T (∏ j ∈ s, x j))) (i : ι) :
     IsUnit (logBasisFactor T x s i) := by
   classical
   by_cases hi : i ∈ s
-  · rw [logBasisFactor_of_mem x s hi,
-      Ring.inverse_of_isUnit (isUnit_algebraMap_coordinate_of_mem x s hu hi)]
+  · rw [map_prod] at hu
+    rw [logBasisFactor_of_mem x s hi, Ring.inverse_of_isUnit (IsUnit.prod_iff.mp hu i hi)]
     exact Units.isUnit _
   · rw [logBasisFactor_of_notMem x s hi]
     exact isUnit_one
@@ -409,13 +405,15 @@ end BasisFactors
 theorem extDeriv_ι_logBasisFactor_smul_D {A R T : Type*}
     [CommRing A] [CommSemiring R] [CommRing T] [Algebra A T] [Algebra R T]
     {ι : Type*} (x : ι → R) (s : Finset ι)
-    (hu : IsUnit (algebraMap R T (∏ j ∈ s, x j))) (i : ι) :
+    (i : ι) :
     TauCeti.KaehlerDeRham.extDeriv A T
       (ExteriorAlgebra.ι T (logBasisFactor T x s i • D A T (algebraMap R T (x i)))) = 0 := by
   by_cases hi : i ∈ s
-  · let h := isUnit_algebraMap_coordinate_of_mem x s hu hi
-    simpa only [logBasisFactor_of_mem x s hi, Ring.inverse_of_isUnit h, h.unit_spec, map_smul] using
-      TauCeti.KaehlerDeRham.extDeriv_units_inv_smul_ι_D (R := A) h.unit
+  · rw [logBasisFactor_of_mem x s hi]
+    by_cases h : IsUnit (algebraMap R T (x i))
+    · simpa only [Ring.inverse_of_isUnit h, h.unit_spec, map_smul] using
+        TauCeti.KaehlerDeRham.extDeriv_units_inv_smul_ι_D (R := A) h.unit
+    · rw [Ring.inverse_non_unit _ h, zero_smul, map_zero, map_zero]
   · rw [logBasisFactor_of_notMem x s hi, one_smul]
     exact TauCeti.KaehlerDeRham.extDeriv_ι_D _
 
@@ -427,7 +425,7 @@ variable {A R T : Type*} [CommRing A] [CommSemiring R] [CommRing T] [Algebra A T
 
 /-- A wedge of coordinate differentials scaled by their logarithmic basis factors is closed. -/
 theorem d_prod_logBasisFactor_smul_ιMulti_family_D
-    (hu : IsUnit (algebraMap R T (∏ j ∈ s, x j))) (J : Set.powersetCard ι n) :
+    (J : Set.powersetCard ι n) :
     d A T n ((∏ i ∈ J.val, logBasisFactor T x s i) •
       exteriorPower.ιMulti_family T n (fun i ↦ D A T (algebraMap R T (x i))) J) = 0 := by
   rw [← exteriorPower.ιMulti_family_smul]
@@ -436,7 +434,7 @@ theorem d_prod_logBasisFactor_smul_ιMulti_family_D
     ExteriorAlgebra.ιMulti_family]
   apply KaehlerDeRham.extDeriv_ιMulti_eq_zero
   intro i
-  exact extDeriv_ι_logBasisFactor_smul_D (A := A) (T := T) x s hu _
+  exact extDeriv_ι_logBasisFactor_smul_D (A := A) (T := T) x s _
 
 end CoordinateWedges
 
@@ -464,12 +462,12 @@ theorem prod_logBasisFactor_smul_ιMulti_family_D_mem_logForms
     (∏ i ∈ J.val, logBasisFactor T x s i) •
       exteriorPower.ιMulti_family T n (fun i ↦ D A T (algebraMap R T (x i))) J ∈
       logForms A R T (∏ i ∈ s, x i) n := by
-  let ω := exteriorPower.ιMulti R n (D A R ∘ x ∘ Set.powersetCard.ofFinEmbEquiv.symm J)
+  let ω := exteriorPower.ιMulti_family R n (D A R ∘ x) J
   have h := prod_smul_logBasisFactor_smul_pullback (T := T) x s hu J.val ω
   refine ⟨⟨(∏ i ∈ s \ J.val, x i) • ω, ?_⟩, ⟨0, ?_⟩⟩
-  · simpa only [ω, exteriorPower.ιMulti_family, pullback_ιMulti, Function.comp_def,
+  · simpa only [ω, pullback_ιMulti_family, Function.comp_def,
       mapSemilinear_D, IsScalarTower.coe_toAlgHom'] using h.symm
-  · rw [d_prod_logBasisFactor_smul_ιMulti_family_D x s hu J, smul_zero, map_zero]
+  · rw [d_prod_logBasisFactor_smul_ιMulti_family_D x s J, smul_zero, map_zero]
 
 end CoordinatePullback
 
@@ -525,7 +523,7 @@ private theorem d_logBasisVec (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
       (localizedKaehlerBasis T b x s).exteriorPower n I) = 0 := by
   simpa only [exteriorPower.basis_apply,
     funext (localizedKaehlerBasis_apply b x s hs)] using
-    d_prod_logBasisFactor_smul_ιMulti_family_D (A := A) (T := T) x s (divisor_isUnit x s) I
+    d_prod_logBasisFactor_smul_ιMulti_family_D (A := A) (T := T) x s I
 
 private theorem logBasisVec_mem_logForms (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
     (I : Set.powersetCard ι n) :
@@ -905,15 +903,16 @@ theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsBasis [LinearOrder ι] {m : 
     Module.Basis.exteriorAlgebra_eq_prod_map_sort]
 
 variable (T) in
-/-- The inverse exterior-power equivalence sends a logarithmic one-form basis vector
+/-- The inverse exterior-power equivalence sends a logarithmic one-form
 to its exterior algebra generator. -/
-theorem coe_exteriorPowerLogFormsEquiv_symm_logFormsBasisOne (i : ι) :
+theorem coe_exteriorPowerLogFormsEquiv_symm_one
+    (α : logForms A R T (∏ i ∈ s, x i) 1) :
     ((exteriorPowerLogFormsEquiv T b x s hs hreg hx 1).symm
-        (logFormsBasisOne T b x s hs hreg hx i)).val =
-      ExteriorAlgebra.ι R (logFormsBasisOne T b x s hs hreg hx i) := by
+        α).val =
+      ExteriorAlgebra.ι R α := by
   have hval : (exteriorPowerLogFormsEquiv T b x s hs hreg hx 1).symm
-      (logFormsBasisOne T b x s hs hreg hx i) =
-      exteriorPower.ιMulti R 1 (fun _ ↦ logFormsBasisOne T b x s hs hreg hx i) :=
+      α =
+      exteriorPower.ιMulti R 1 (fun _ ↦ α) :=
     (exteriorPowerLogFormsEquiv T b x s hs hreg hx 1).injective <| Subtype.ext <| Subtype.ext <| by
       rw [LinearEquiv.apply_symm_apply, coe_exteriorPowerLogFormsEquiv_ιMulti]
       simp
