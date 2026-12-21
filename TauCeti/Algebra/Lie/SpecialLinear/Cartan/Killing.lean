@@ -77,13 +77,12 @@ theorem isCartanInvolution_cartanInvolution [IsStrictOrderedRing K] :
   positivity
 
 /-- The identity automorphism is a Cartan involution of `sl n K` if and only if
-`Fintype.card n ≤ 1` (when `sl n K` is trivial). Whenever `1 < Fintype.card n`, a nonzero
-nilpotent matrix unit `E_{ij}` (`i ≠ j`) satisfies `E_{ij}^2 = 0`, so the twisted Killing form
-vanishes at `E_{ij}`. -/
+`Fintype.card n ≤ 1`, that is, exactly when `sl n K` is trivial. -/
 theorem isCartanInvolution_refl_iff :
     (LieEquiv.refl : sl n K ≃ₗ⁅K⁆ sl n K).IsCartanInvolution ↔ Fintype.card n ≤ 1 := by
   refine ⟨fun hθ ↦ ?_, fun hn ↦ ?_⟩
-  · by_contra hn
+  · -- For `1 < card n`, `E_{ij}^2 = 0`, so the twisted Killing form vanishes at `E_{ij}`.
+    by_contra hn
     obtain ⟨i, j, hij⟩ := Fintype.exists_pair_of_one_lt_card (not_le.mp hn)
     let E : sl n K := single i j hij (1 : K)
     have hE0 : E ≠ 0 := by
@@ -100,9 +99,7 @@ theorem isCartanInvolution_refl_iff :
     ext i j
     obtain rfl := Subsingleton.elim i j
     have htr := mem_sl_iff.mp X.property
-    rw [Matrix.trace, Finset.sum_eq_single i
-      (fun b _ hbi ↦ absurd (Subsingleton.elim b i) hbi)
-      (fun hi ↦ absurd (Finset.mem_univ i) hi)] at htr
+    rw [Matrix.trace, Fintype.sum_subsingleton _ i] at htr
     simpa using htr
 
 end Field
