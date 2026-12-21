@@ -164,10 +164,9 @@ theorem exists_mulVec_eq_k_col (hσ : ∃ z : K, star z ≠ z) {v : n → K} (hv
     (hvv : star v ⬝ᵥ A *ᵥ v = 0) :
     ∃ g : unitaryGroupOf A, ((g : GL n K) : Matrix n n K) *ᵥ v = D.k.col () := by
   obtain ⟨g, hg⟩ := D.exists_mul_eq_k hσ (X := replicateCol Unit v)
-    (mulVec_injective_iff.2 <| linearIndependent_unique_iff.2 hv)
-    (by rw [conjTranspose_replicateCol_mul_mul_replicateCol, hvv, zero_smul])
-  rw [← replicateCol_mulVec] at hg
-  exact ⟨g, congrArg (·.col ()) hg⟩
+    (mulVec_replicateCol_injective_iff.2 hv)
+    (conjTranspose_replicateCol_mul_mul_replicateCol_eq_zero_iff.2 hvv)
+  exact ⟨g, by rw [← hg, ← replicateCol_mulVec, col_replicateCol]⟩
 
 /-- The **line of the splitting** `D` along one line: the line of `K^n` spanned by the isotropic
 vector `k`. -/
@@ -176,6 +175,11 @@ def kLine : Submodule K (n → K) := K ∙ D.k.col ()
 omit [DecidableEq n] in
 /-- The definition of `kLine`. -/
 theorem kLine_def : D.kLine = K ∙ D.k.col () := (rfl)
+
+omit [DecidableEq n] in
+/-- The line of `k` is the span of the columns of the `n × Unit` matrix `k`. -/
+theorem kLine_eq_range_mulVecLin : D.kLine = LinearMap.range D.k.mulVecLin := by
+  rw [range_mulVecLin, Set.range_unique, kLine_def]
 
 omit [DecidableEq n] in
 /-- The vectors of the line of `k` are the multiples of `k`. -/
@@ -194,25 +198,23 @@ vector `v` with `v* A v = 0`. -/
 theorem orbit_kLine (hσ : ∃ z : K, star z ≠ z) :
     orbit (unitaryGroupOf A) D.kLine =
       {L | ∃ v : n → K, v ≠ 0 ∧ star v ⬝ᵥ A *ᵥ v = 0 ∧ L = K ∙ v} := by
-  rw [show D.kLine = LinearMap.range D.k.mulVecLin by
-    rw [range_mulVecLin, Set.range_unique, kLine_def], D.orbit_range_mulVecLin_k hσ]
+  rw [kLine_eq_range_mulVecLin, D.orbit_range_mulVecLin_k hσ]
   ext L
   constructor
   · rintro ⟨X, hX, hXX, rfl⟩
-    -- An `n × Unit` matrix is the column of its only column.
-    obtain ⟨v, rfl⟩ : ∃ v, replicateCol Unit v = X := ⟨X.col (), rfl⟩
-    rw [mulVec_injective_iff, linearIndependent_unique_iff] at hX
-    rw [conjTranspose_replicateCol_mul_mul_replicateCol, smul_eq_zero] at hXX
-    exact ⟨v, hX, hXX.resolve_right one_ne_zero, by rw [range_mulVecLin, Set.range_unique]; rfl⟩
+    obtain ⟨v, rfl⟩ : ∃ v, replicateCol Unit v = X := ⟨_, replicateCol_col_default X⟩
+    exact ⟨v, mulVec_replicateCol_injective_iff.1 hX,
+      conjTranspose_replicateCol_mul_mul_replicateCol_eq_zero_iff.1 hXX,
+      range_mulVecLin_replicateCol v⟩
   · rintro ⟨v, hv, hvv, rfl⟩
-    exact ⟨replicateCol Unit v, mulVec_injective_iff.2 <| linearIndependent_unique_iff.2 hv,
-      by rw [conjTranspose_replicateCol_mul_mul_replicateCol, hvv, zero_smul],
-      by rw [range_mulVecLin, Set.range_unique]; rfl⟩
+    exact ⟨replicateCol Unit v, mulVec_replicateCol_injective_iff.2 hv,
+      conjTranspose_replicateCol_mul_mul_replicateCol_eq_zero_iff.2 hvv,
+      (range_mulVecLin_replicateCol v).symm⟩
 
 /-- **The stabiliser of the line of `k` is the parabolic subgroup.** An element `g` of the unitary
 group maps the line of `k` to itself exactly when `g k = k a` for a unit `a`. -/
 theorem stabilizer_kLine : stabilizer (unitaryGroupOf A) D.kLine = D.parabolic := by
-  rw [← D.stabilizer_range_mulVecLin_k, range_mulVecLin, Set.range_unique, kLine_def]
+  rw [kLine_eq_range_mulVecLin, stabilizer_range_mulVecLin_k]
 
 end Line
 
