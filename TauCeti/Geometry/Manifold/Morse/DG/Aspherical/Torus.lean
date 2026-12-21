@@ -50,9 +50,9 @@ unstable manifolds and their product orientations.
   (in the namespace `TauCeti.IsAdaptedPseudoGradient`). For the separated sum
   `circleCos ∘ Prod.fst + circleCos ∘ Prod.snd` on `T² = S¹ × S¹` and maps `θ₁`, `θ₂` homotopic to
   the identity relative to `0`, the Morse fibration comparison of every map `p : Z → T²` as above
-  is a quasi-isomorphism, over every commutative ring, with no hypothesis on the factors and a
-  chain system of the torus chosen here, which represents fundamental classes of the trajectory
-  spaces and gives each trajectory its sign.
+  is a quasi-isomorphism, over every commutative ring, with no hypothesis on the factors, for
+  every chain system of the torus that gives each trajectory its sign. Such a chain system, which
+  moreover represents fundamental classes of the trajectory spaces, is constructed here.
   This is Barraud–Damian–Humilière–Oancea's `H_*(B; C_*(F')) ≅ H_*(E)` for `B = T²`, for every cell
   chain system over it whose cell chain at the minimum is a fundamental chain.
 
@@ -419,9 +419,11 @@ the product `𝔬₁.prod 𝔬₂` of orientations of the unstable manifolds of 
 (`IsMorseSmale.exists_isRepresenting_of_morseOrientation`, as the Morse indices on the surface `T²`
 differ by at most two). This is the input that the construction of cell chain systems over `S`
 asks for, over a ring whose only unit is `1`
-(`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`). For every cell chain
-system `Γ` over `S` whose chain on the Latour cell of the minimum `(π, π)` represents a fundamental
-class `μ` of the cell relative to its boundary, and every map `p : Z → T²` whose Moore-path
+(`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`). Moreover, for every
+chain system `S` graded by the Morse index that gives each trajectory of index difference one its
+sign for `𝔬₁.prod 𝔬₂`, the one above or any other, every cell chain system `Γ` over `S` whose chain
+on the Latour cell of the minimum `(π, π)` represents a fundamental class `μ` of the cell relative
+to its boundary, and every map `p : Z → T²` whose Moore-path
 replacement has its end points in a CW complex `W ⊆ T²` containing the path component of `(0, 0)`,
 the Morse fibration comparison of `p` is a quasi-isomorphism: every relative cycle `(u, w)`, with
 `D u = 0` and `Ψ u = ∂ w`, is a relative boundary `(D u', Ψ u' + ∂ w')`. This holds over every
@@ -430,7 +432,7 @@ theorem
   exists_twistingChainSystem_and_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos
     (hθ₁' : θ₁.HomotopicRel (ContinuousMap.id _) {0})
     (hθ₂' : θ₂.HomotopicRel (ContinuousMap.id _) {0}) :
-    ∃ S : TwistingChainSystem
+    (∃ S : TwistingChainSystem
         (fun x : criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd) ↦
           (manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
             (x : AddCircle (2 * π) × AddCircle (2 * π)) : ℤ))
@@ -462,7 +464,28 @@ theorem
                 (hX₂.isMorseSmale_of_finrank_eq_one isMorse_circleCos
                   (Module.finrank_self ℝ))).morseBrokenTrajectorySpaceEquivSlice
               (isMorse_circleCos.comp_fst_add_comp_snd_chartedSpaceProd isMorse_circleCos)
-              (hdense x y) hxy w)) ∧
+              (hdense x y) hxy w))) ∧
+    ∀ S : TwistingChainSystem
+        (fun x : criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd) ↦
+          (manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
+            (x : AddCircle (2 * π) × AddCircle (2 * π)) : ℤ))
+        ((hX₁.prod hX₂).morseBrokenTrajectorySpaceComp hc) R,
+      (∀ (x y : criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd))
+        (hxy : manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
+            (x : AddCircle (2 * π) × AddCircle (2 * π)) =
+          manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
+            (y : AddCircle (2 * π) × AddCircle (2 * π)) + 1) (w),
+        NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w =
+          (hX₁.prod hX₂).trajectorySign
+            ((𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable).chart x)
+            ((𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable).chart y)
+            ((𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable).orientation x)
+            ((𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable).orientation y) hxy
+            (((hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)).prod
+                (hX₂.isMorseSmale_of_finrank_eq_one isMorse_circleCos
+                  (Module.finrank_self ℝ))).morseBrokenTrajectorySpaceEquivSlice
+              (isMorse_circleCos.comp_fst_add_comp_snd_chartedSpaceProd isMorse_circleCos)
+              (hdense x y) hxy w)) →
       ∀ (K : Type*) (Γ : CellChainSystem ((hX₁.prod hX₂).morseLatourCellComp hc) S)
         {μ : ((TopPair.ofSubset (X := TopCat.of ((hX₁.prod hX₂).morseLatourCell c
             ((criticalPointsCompFstAddCompSndEquiv circleCos circleCos hX₁.mdifferentiable
@@ -515,7 +538,7 @@ theorem
     (isMorse_circleCos.comp_fst_add_comp_snd_chartedSpaceProd isMorse_circleCos) hc hdense
     (𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable)
     (fun _ _ ↦ (manifoldMorseIndex_le_finrank.trans (by simp)).trans (Nat.le_add_left 2 _)) R
-  refine ⟨S, ⟨ν, hSν, hν⟩, hS, fun K Γ μ hμ hΓ W _ τ hW Z _ p hpW u w hu hw ↦ ?_⟩
+  refine ⟨⟨S, ⟨ν, hSν, hν⟩, hS⟩, fun S hS K Γ μ hμ hΓ W _ τ hW Z _ p hpW u w hu hw ↦ ?_⟩
   obtain ⟨L, hdense₁, hc₁, S₁, hS₁, -, hres₁⟩ :=
     exists_twistingChainSystem_circleCos_and_exists_twistedDifferential_eq hX₁ 𝔬₁ hθ₁ hθ₁' R
   exact (hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ))
