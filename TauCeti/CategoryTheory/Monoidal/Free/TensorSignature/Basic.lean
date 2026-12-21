@@ -62,7 +62,7 @@ arbitrary monoidal categories.
 
 public section
 
-universe u v u' v'
+universe u v u' v' u'' v''
 
 open CategoryTheory MonoidalCategory FreeMonoidalCategory
 
@@ -588,6 +588,23 @@ theorem mapWordIso_lift (fo : S.Obj → D)
     -- only definitionally equal to `projectObj fo X ⊗ projectObj fo Y`, so `rw` cannot use it.
     exact (Category.id_comp _).trans (id_tensorHom_id _ _)
 
+/-- For the composite of the strong monoidal functor `lift fo fc` with a strong monoidal functor
+`F`, the comparison `mapWordIso` is the comparison `projectObjMapIso F fo` of `F`. -/
+theorem mapWordIso_lift_comp {E : Type u''} [Category.{v''} E] [MonoidalCategory E] (fo : S.Obj → D)
+    (fc : ∀ g : S.Coupon, projectObj fo (S.src g) ⟶ projectObj fo (S.tgt g))
+    (F : D ⥤ E) [F.Monoidal] (X : FreeMonoidalCategory S.Obj) :
+    mapWordIso (lift fo fc ⋙ F) X = projectObjMapIso F fo X := by
+  ext
+  induction X with
+  | of a => rfl
+  | unit => exact (congrArg (· ≫ η F) (F.map_id _)).trans (Category.id_comp _)
+  | tensor X Y hX hY =>
+    refine (mapWordIso_tensor_hom (lift fo fc ⋙ F) X Y).trans ?_
+    rw [hX, hY, Functor.OplaxMonoidal.comp_δ]
+    -- The tensorator of `lift fo fc` is the identity (`lift_δ`), but its source and target are
+    -- only definitionally equal to `projectObj fo X ⊗ projectObj fo Y`, so `rw` cannot use it.
+    exact congrArg (· ≫ _) ((congrArg (· ≫ _) (F.map_id _)).trans (Category.id_comp _))
+
 end MapWordIso
 
 section Uniqueness
@@ -821,6 +838,25 @@ theorem wordIso_lift_refl (F : S.FreeMonoidal ⥤ D) [F.Monoidal]
   refine (wordIso_lift_left fc F _ X).trans ?_
   rw [projectObjIso_refl]
   exact Iso.refl_trans _
+
+/-- From the composite of a lift with a strong monoidal functor `F` to a lift of the images under
+`F` of the generating objects, `wordIso` of the identities is the comparison
+`projectObjMapIso F`. -/
+theorem wordIso_lift_comp_lift {E : Type u''} [Category.{v''} E] [MonoidalCategory E]
+    {fo : S.Obj → D} (fc : ∀ g : S.Coupon, projectObj fo (S.src g) ⟶ projectObj fo (S.tgt g))
+    (F : D ⥤ E) [F.Monoidal]
+    (fc' : ∀ g : S.Coupon, projectObj (fun a ↦ F.obj (fo a)) (S.src g) ⟶
+      projectObj (fun a ↦ F.obj (fo a)) (S.tgt g)) (X : FreeMonoidalCategory S.Obj) :
+    wordIso (lift fo fc ⋙ F) (lift (fun a ↦ F.obj (fo a)) fc') (fun a ↦ Iso.refl (F.obj (fo a))) X =
+      projectObjMapIso F fo X := by
+  refine (wordIso_eq_mapWordIso _ _ _ X).trans ?_
+  rw [mapWordIso_lift_comp, mapWordIso_lift]
+  ext
+  -- The identities are typed at the images of the generating objects under `lift fo fc ⋙ F`,
+  -- which are `F.obj (fo a)` only after unfolding `lift`, so `rw` cannot use `projectObjIso_refl`.
+  exact (congrArg (_ ≫ ·) ((Category.comp_id _).trans
+    (congrArg Iso.hom (projectObjIso_refl (f := fun a ↦ F.obj (fo a)) X)))).trans
+      (Category.comp_id _)
 
 /-- The extension to tensor words of the components of a monoidal natural isomorphism at the
 generating objects is its component at the word, conjugated by the comparisons `mapWordIso`. -/

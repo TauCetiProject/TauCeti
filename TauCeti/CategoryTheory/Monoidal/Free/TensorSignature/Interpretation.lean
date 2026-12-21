@@ -33,6 +33,12 @@ assumed strict.
   extension of interpretations and restriction of strong monoidal functors.
 * `TensorSignature.Interpretation.equivCoreMonoidalFunctor`: the equivalence of groupoids
   between interpretations of `S` in `D` and strong monoidal functors `S.FreeMonoidal ⥤ D`.
+* `TensorSignature.Interpretation.map` and `TensorSignature.Interpretation.mapFunctor`: the image
+  of an interpretation, and of a morphism of interpretations, under a strong monoidal functor
+  `F : D ⥤ E`, with `TensorSignature.Interpretation.mapId` and
+  `TensorSignature.Interpretation.mapComp` comparing images under identities and composites.
+* `TensorSignature.Interpretation.liftCompIso`: the monoidal natural isomorphism between the
+  extension of an interpretation followed by `F` and the extension of its image under `F`.
 
 This is the universal property of the free monoidal category on a tensor scheme in its
 groupoid form (Joyal–Street, *The geometry of tensor calculus I*, §1).
@@ -44,7 +50,7 @@ groupoid form (Joyal–Street, *The geometry of tensor calculus I*, §1).
 
 public section
 
-universe u v u' v'
+universe u v u' v' u'' v'' u''' v'''
 
 open CategoryTheory MonoidalCategory FreeMonoidalCategory
 
@@ -350,6 +356,133 @@ def equivCoreMonoidalFunctor : Interpretation S D ≌ Core (MonoidalFunctor S.Fr
     -- The first identity is typed at the object of the interpretation, which is that of its
     -- extension only after unfolding `lift`, so `simp` cannot cancel it.
     exact Category.id_comp _
+
+section Map
+
+open FreeMonoidal
+
+variable {S D} {E : Type u''} [Category.{v''} E] [MonoidalCategory E] (F : D ⥤ E) [F.Monoidal]
+
+/-- The image of an interpretation under a strong monoidal functor `F`: the images of the
+generating objects, and the images of the coupons conjugated by the comparisons
+`FreeMonoidalCategory.projectObjMapIso F` between the image of a tensor word and the word on the
+images of the generators. -/
+@[expose, simps]
+def map (I : Interpretation S D) : Interpretation S E where
+  obj a := F.obj (I.obj a)
+  coupon g := (projectObjMapIso F I.obj (S.src g)).inv ≫ F.map (I.coupon g) ≫
+    (projectObjMapIso F I.obj (S.tgt g)).hom
+
+/-- Taking images under a strong monoidal functor `F`, as a functor between the groupoids of
+interpretations: a morphism of interpretations goes to the images of its isomorphisms of
+generating objects. -/
+@[expose, simps! obj map_iso]
+def mapFunctor : Interpretation S D ⥤ Interpretation S E where
+  obj I := I.map F
+  map {I J} φ :=
+    { iso a := F.mapIso (φ.iso a)
+      comm g := by
+        -- The coupons of the images are typed at `projectObj (map F I).obj`, which is
+        -- `projectObj (fun a ↦ F.obj (I.obj a))` only after unfolding `map`.
+        change ((projectObjMapIso F I.obj (S.src g)).inv ≫ F.map (I.coupon g) ≫
+            (projectObjMapIso F I.obj (S.tgt g)).hom) ≫
+              (projectObjIso (fun a ↦ F.mapIso (φ.iso a)) (S.tgt g)).hom =
+          (projectObjIso (fun a ↦ F.mapIso (φ.iso a)) (S.src g)).hom ≫
+            (projectObjMapIso F J.obj (S.src g)).inv ≫ F.map (J.coupon g) ≫
+              (projectObjMapIso F J.obj (S.tgt g)).hom
+        rw [Category.assoc, Category.assoc, ← map_projectObjIso_hom_comp_projectObjMapIso_hom,
+          ← F.map_comp_assoc, φ.comm, F.map_comp_assoc,
+          ← cancel_epi (projectObjMapIso F I.obj (S.src g)).hom, Iso.hom_inv_id_assoc,
+          ← map_projectObjIso_hom_comp_projectObjMapIso_hom_assoc, Iso.hom_inv_id_assoc] }
+  map_id I := hom_ext fun a ↦ F.map_id _
+  map_comp φ ψ := hom_ext fun a ↦ F.map_comp _ _
+
+/-- The image of an interpretation under the identity functor is the interpretation itself. -/
+def mapId (I : Interpretation S D) : I.map (𝟭 D) ≅ I :=
+  (Groupoid.isoEquivHom _ _).symm ⟨fun a ↦ Iso.refl (I.obj a), fun g ↦ by
+    -- As in `mapFunctor`, the coupons of the image are typed at `projectObj (map (𝟭 D) I).obj`.
+    change ((projectObjMapIso (𝟭 D) I.obj (S.src g)).inv ≫ I.coupon g ≫
+        (projectObjMapIso (𝟭 D) I.obj (S.tgt g)).hom) ≫
+          (projectObjIso (fun a ↦ Iso.refl (I.obj a)) (S.tgt g)).hom =
+      (projectObjIso (fun a ↦ Iso.refl (I.obj a)) (S.src g)).hom ≫ I.coupon g
+    rw [projectObjIso_refl, projectObjIso_refl, projectObjMapIso_id, projectObjMapIso_id]
+    simp⟩
+
+/-- The image of an interpretation under a composite of strong monoidal functors is the image
+under the second functor of its image under the first. -/
+def mapComp {E' : Type u'''} [Category.{v'''} E'] [MonoidalCategory E'] (G : E ⥤ E') [G.Monoidal]
+    (I : Interpretation S D) : I.map (F ⋙ G) ≅ (I.map F).map G :=
+  (Groupoid.isoEquivHom _ _).symm ⟨fun a ↦ Iso.refl (G.obj (F.obj (I.obj a))), fun g ↦ by
+    -- As in `mapFunctor`, the coupons of the images are typed at `projectObj` of the objects of
+    -- the images, which are those below only after unfolding `map`.
+    change ((projectObjMapIso (F ⋙ G) I.obj (S.src g)).inv ≫ G.map (F.map (I.coupon g)) ≫
+        (projectObjMapIso (F ⋙ G) I.obj (S.tgt g)).hom) ≫
+          (projectObjIso (fun a ↦ Iso.refl (G.obj (F.obj (I.obj a)))) (S.tgt g)).hom =
+      (projectObjIso (fun a ↦ Iso.refl (G.obj (F.obj (I.obj a)))) (S.src g)).hom ≫
+        (projectObjMapIso G (fun a ↦ F.obj (I.obj a)) (S.src g)).inv ≫
+          G.map ((projectObjMapIso F I.obj (S.src g)).inv ≫ F.map (I.coupon g) ≫
+            (projectObjMapIso F I.obj (S.tgt g)).hom) ≫
+              (projectObjMapIso G (fun a ↦ F.obj (I.obj a)) (S.tgt g)).hom
+    rw [projectObjIso_refl, projectObjIso_refl, projectObjMapIso_comp, projectObjMapIso_comp]
+    simp⟩
+
+@[simp]
+theorem mapId_hom_iso (I : Interpretation S D) (a : S.Obj) :
+    (mapId I).hom.iso a = Iso.refl (I.obj a) :=
+  (rfl)
+
+@[simp]
+theorem mapComp_hom_iso {E' : Type u'''} [Category.{v'''} E'] [MonoidalCategory E'] (G : E ⥤ E')
+    [G.Monoidal] (I : Interpretation S D) (a : S.Obj) :
+    (mapComp F G I).hom.iso a = Iso.refl (G.obj (F.obj (I.obj a))) :=
+  (rfl)
+
+/-- The extension of an interpretation followed by `F` and the extension of its image under `F`
+agree at the generating objects, compatibly with every coupon. This is the hypothesis of
+`FreeMonoidal.monoidalNatIso` for `liftCompIso`. -/
+theorem lift_comp_map_coupon_comp_wordIso_hom (I : Interpretation S D) (g : S.Coupon) :
+    (lift I.obj I.coupon ⋙ F).map (FreeMonoidal.coupon g) ≫
+      (wordIso (lift I.obj I.coupon ⋙ F) (lift (I.map F).obj (I.map F).coupon)
+        (fun a ↦ Iso.refl (F.obj (I.obj a))) (S.tgt g)).hom =
+      (wordIso (lift I.obj I.coupon ⋙ F) (lift (I.map F).obj (I.map F).coupon)
+        (fun a ↦ Iso.refl (F.obj (I.obj a))) (S.src g)).hom ≫
+        (lift (I.map F).obj (I.map F).coupon).map (FreeMonoidal.coupon g) := by
+  have h (X : FreeMonoidalCategory S.Obj) :
+      wordIso (lift I.obj I.coupon ⋙ F) (lift (I.map F).obj (I.map F).coupon)
+        (fun a ↦ Iso.refl (F.obj (I.obj a))) X = projectObjMapIso F I.obj X :=
+    wordIso_lift_comp_lift I.coupon F (I.map F).coupon X
+  rw [h, h]
+  -- The coupons of the lifts are those of `I` and of its image by `FreeMonoidal.lift_map_coupon`,
+  -- which `rw` cannot use as they are typed at the objects of the lifts.
+  refine (congrArg (fun x ↦ F.map x ≫ _) (lift_map_coupon I.obj I.coupon g)).trans ?_
+  refine Eq.trans ?_ (congrArg (_ ≫ ·) (lift_map_coupon (I.map F).obj (I.map F).coupon g)).symm
+  exact (Iso.hom_inv_id_assoc (projectObjMapIso F I.obj (S.src g))
+    (F.map (I.coupon g) ≫ (projectObjMapIso F I.obj (S.tgt g)).hom)).symm
+
+/-- The extension of an interpretation `I` followed by a strong monoidal functor `F` is
+isomorphic, by a monoidal natural isomorphism which is the identity at the generating objects, to
+the extension of the image of `I` under `F`. -/
+def liftCompIso (I : Interpretation S D) :
+    lift I.obj I.coupon ⋙ F ≅ lift (I.map F).obj (I.map F).coupon :=
+  monoidalNatIso (lift_comp_map_coupon_comp_wordIso_hom F I)
+
+instance (I : Interpretation S D) : NatTrans.IsMonoidal (liftCompIso F I).hom :=
+  isMonoidal_monoidalNatIso_hom _
+
+/-- The components of `liftCompIso` are the comparisons `FreeMonoidalCategory.projectObjMapIso`
+of `F`. -/
+theorem liftCompIso_hom_app (I : Interpretation S D) (X : S.FreeMonoidal) :
+    (liftCompIso F I).hom.app X = (projectObjMapIso F I.obj X.as).hom :=
+  (monoidalNatIso_hom_app _ X).trans
+    (congrArg Iso.hom (wordIso_lift_comp_lift I.coupon F (I.map F).coupon X.as))
+
+/-- The components of `liftCompIso` at the generating objects are identities. -/
+@[simp]
+theorem liftCompIso_hom_app_of (I : Interpretation S D) (a : S.Obj) :
+    (liftCompIso F I).hom.app (of a) = 𝟙 (F.obj (I.obj a)) :=
+  monoidalNatIso_hom_app_of _ a
+
+end Map
 
 end Interpretation
 
