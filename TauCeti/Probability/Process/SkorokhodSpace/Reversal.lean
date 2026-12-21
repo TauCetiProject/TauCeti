@@ -21,10 +21,11 @@ whereas `s ↦ x 2 - x (2 - s)` equals `1_{(1, ∞)}` on `[0, 2)`, which is not 
 at `1`.
 
 The reversed path has left limit `x t - x (t - s)` at each `0 < s ≤ t`
-(`TauCeti.Cadlag.leftLim_reverseAt_of_le`), so reversing twice at `t` gives back `x` stopped at `t`
-(`TauCeti.Cadlag.reverseAt_reverseAt_apply`), and it depends only on the values of `x` on `[0, t]`
-(`TauCeti.Cadlag.reverseAt_congr`). The reversal is Borel measurable jointly in the time and the
-path (`TauCeti.Cadlag.measurable_reverseAt₂`), for a second-countable extended-metric state space.
+(`TauCeti.Cadlag.leftLim_reverseAt_of_le`), so, for commutative `E`, reversing twice at `t` gives
+back `x` stopped at `t` (`TauCeti.Cadlag.reverseAt_reverseAt_apply`). The reversed path depends
+only on the values of `x` on `[0, t]` (`TauCeti.Cadlag.reverseAt_congr`). The reversal is Borel
+measurable jointly in the time and the path (`TauCeti.Cadlag.measurable_reverseAt₂`), for a
+second-countable extended-metric state space.
 
 Time reversal is the source of the duality between the supremum and the infimum of a Lévy process:
 reversed at `t`, a Lévy path has the law of the path stopped at `t`.
@@ -35,7 +36,7 @@ reversed at `t`, a Lévy path has the law of the path stopped at `t`.
 * `TauCeti.Cadlag.reverseAt_apply_of_lt`, `TauCeti.Cadlag.reverseAt_apply_of_ge`: its values.
 * `TauCeti.Cadlag.leftLim_reverseAt_of_le`, `TauCeti.Cadlag.leftLim_reverseAt_of_gt`: its left
   limits.
-* `TauCeti.Cadlag.reverseAt_reverseAt_apply`: reversing twice stops the path.
+* `TauCeti.Cadlag.reverseAt_reverseAt_apply`: for commutative `E`, reversing twice stops the path.
 * `TauCeti.Cadlag.measurable_reverseAt₂`, `TauCeti.Cadlag.measurable_reverseAt`: measurability.
 
 ## References
@@ -130,8 +131,8 @@ theorem reverseAt_zero (x : Cadlag E) : reverseAt 0 x = const (x 0) := by
   simp
 
 /-- At `0 < s ≤ t`, the left limit of the path reversed at `t` is the increment `x t - x (t - s)`.
-In particular, when `E` is commutative, its jump `reverseAt t x t - leftLim (reverseAt t x) t`
-at `t` is `x 0`. -/
+In particular, when `E` is commutative and `0 < t`, its jump
+`reverseAt t x t - leftLim (reverseAt t x) t` at `t` is `x 0`. -/
 theorem leftLim_reverseAt_of_le (x : Cadlag E) (hs : 0 < s) (hst : s ≤ t) :
     leftLim (reverseAt t x) s = x t - x (t - s) := by
   have : (𝓝[<] s).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hs⟩

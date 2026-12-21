@@ -13,9 +13,10 @@ public import Mathlib.Algebra.Order.Sub.Basic
 In a canonically ordered additive commutative monoid, subtracting an element disjoint
 from the minuend leaves the minuend unchanged.
 
-In a linearly ordered one, the interval `[t - s₂, t - s₁]` has the same length as
-`[min s₁ t, min s₂ t]` for `s₁ ≤ s₂` (`TauCeti.tsub_tsub_tsub_eq_min_tsub_min`): reflecting times
-in `t` preserves the lengths of intervals, once both are truncated to `[0, t]`.
+In a linearly ordered one where addition is order-cancellable (such as `ℕ` or `ℝ≥0`), the
+interval `[t - s₂, t - s₁]` has the same length as `[min s₁ t, min s₂ t]`
+(`TauCeti.tsub_tsub_tsub_eq_min_tsub_min`): reflecting times in `t` preserves the lengths of
+intervals, once both are truncated to `[0, t]`.
 -/
 
 public section
@@ -29,8 +30,9 @@ theorem tsub_eq_left_of_inf_eq_zero {M : Type*} [AddCommMonoid M] [SemilatticeIn
   have hle : a - (a - b) ≤ a ⊓ b := le_inf tsub_le_self tsub_tsub_le
   simpa only [h, nonpos_iff_eq_zero, tsub_eq_zero_iff_le] using hle
 
-/-- In truncated subtraction, the lengths of `[t - s₂, t - s₁]` and of `[min s₁ t, min s₂ t]` agree.
-Both are `0` when `s₂ ≤ s₁`. -/
+/-- In a linearly ordered canonically ordered monoid where addition is order-cancellable (such as
+`ℕ` or `ℝ≥0`, but not `ℕ∞`), the lengths of `[t - s₂, t - s₁]` and of `[min s₁ t, min s₂ t]`
+agree under truncated subtraction. Both are `0` when `s₂ ≤ s₁`. -/
 theorem tsub_tsub_tsub_eq_min_tsub_min {M : Type*} [AddCommMonoid M] [LinearOrder M]
     [CanonicallyOrderedAdd M] [Sub M] [OrderedSub M] [AddLeftReflectLE M] {t s₁ s₂ : M} :
     (t - s₁) - (t - s₂) = min s₂ t - min s₁ t := by

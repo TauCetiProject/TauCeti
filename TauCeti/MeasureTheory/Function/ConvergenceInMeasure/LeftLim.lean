@@ -11,12 +11,12 @@ public import Mathlib.Topology.Order.LeftRightLim
 /-!
 # Convergence in measure and left limits
 
-A process `X` indexed by a linear order which is left continuous in measure at a time `u`, meaning
-that `X t → X u` in measure as `t → u` from the left, has no fixed jump at `u`: almost every path
-has left limit `X u` at `u` (`MeasureTheory.TendstoInMeasure.ae_leftLim_eq`). Along some sequence
-of times converging to `u` from the left the values converge almost surely to `X u`, and this
-identifies the left limit whenever it exists. When it does not, Mathlib's `Function.leftLim` falls
-back to the value `X u`.
+A process `X` indexed by a linear order with a first-countable order topology (such as `ℝ≥0`)
+which is left continuous in measure at a time `u`, meaning that `X t → X u` in measure as
+`t → u` from the left, has no fixed jump at `u`: almost every path has left limit `X u` at `u`
+(`MeasureTheory.TendstoInMeasure.ae_leftLim_eq`). Along some sequence of times converging to `u`
+from the left the values converge almost surely to `X u`, and this identifies the left limit
+whenever it exists. When it does not, Mathlib's `Function.leftLim` falls back to the value `X u`.
 
 This is the reason why Lévy processes, and more generally processes continuous in probability,
 have no jumps at deterministic times.
