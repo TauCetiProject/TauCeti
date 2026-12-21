@@ -304,6 +304,22 @@ noncomputable def rayProjection (σ : PointedCone ℝ V) (he : e v = 1) :
     (rayProjection hi σ he a).val =
       (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a.val := (rfl)
 
+/-- Projection kills every character proportional to the chosen splitting character. -/
+theorem rayProjection_eq_zero_of_zsmul (σ : PointedCone ℝ V) (he : e v = 1)
+    {a : dualSemigroup hi σ} {k : ℤ} (ha : a.val = k • e) :
+    rayProjection hi σ he a = 0 := by
+  apply Subtype.ext
+  rw [rayProjection_val, ha, map_zsmul]
+  simp [Module.preReflection_apply, he]
+
+@[simp] theorem rayProjection_rayCharacter (he : e v = 1) :
+    rayProjection hi (rayCone i v) he (rayCharacter hi e he) = 0 :=
+  rayProjection_eq_zero_of_zsmul hi _ he (k := 1) (by simp)
+
+@[simp] theorem rayProjection_rayCharacter_neg (he : e v = 1) (he' : (-e) (-v) = 1) :
+    rayProjection hi (rayCone i (-v)) he (rayCharacter hi (-e) he') = 0 :=
+  rayProjection_eq_zero_of_zsmul hi _ he (k := -1) (by simp)
+
 theorem rayProjection_rayCone_neg_val (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
     (rayProjection hi (rayCone i (-v)) he a).val = a.val + (-a.val v).toNat • e :=
   AddMonoidHom.preReflection_eval_of_nonpos e a.val

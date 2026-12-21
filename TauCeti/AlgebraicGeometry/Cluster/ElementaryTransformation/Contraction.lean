@@ -125,9 +125,7 @@ noncomputable def contractionChartHAlgHom :
 @[simp] theorem contractionChartHAlgHom_rayMonomial :
     contractionChartHAlgHom R hi hv m hmv c e he (rayMonomial R hi e he) =
       chartU R hi hv m hmv c e he := by
-  have heq : rayProjection hi (rayCone i v) he (rayCharacter hi e he) = 0 := by
-    ext x; simp [Module.preReflection_apply, he]
-  rw [rayMonomial, contractionChartHAlgHom_single, one_smul, heq]
+  rw [rayMonomial, contractionChartHAlgHom_single, one_smul, rayProjection_rayCharacter]
   simp [he, ← AddMonoidAlgebra.one_def]
 
 @[simp] theorem contractionChartHAlgHom_binomial :
@@ -163,10 +161,7 @@ noncomputable def contractionChartXAlgHom :
     contractionChartXAlgHom R hi hv m hmv c e he
       (rayMonomial R hi (v := -v) (-e) (by simp [he])) =
       chartS R hi hv m hmv c e he := by
-  have heq : rayProjection hi (rayCone i (-v)) he
-      (rayCharacter hi (v := -v) (-e) (by simp [he])) = 0 := by
-    ext x; simp [Module.preReflection_apply, he]
-  rw [rayMonomial, contractionChartXAlgHom_single, one_smul, heq]
+  rw [rayMonomial, contractionChartXAlgHom_single, one_smul, rayProjection_rayCharacter_neg]
   simp [he, ← AddMonoidAlgebra.one_def]
 
 @[simp] theorem contractionChartXAlgHom_binomial :

@@ -341,8 +341,7 @@ theorem ringHom_ext_bot_of_map_single_mul_map_single_neg
       single ⟨a.val - k • e, by simp⟩ 1 * (single ⟨e, by simp⟩ 1) ^ k := by
     rw [single_pow, one_pow, single_mul_single, one_mul]; congr 1; ext x; simp
   rw [hsp, map_mul, map_mul, map_pow, map_pow,
-    hcommon _ (by rw [← AddMonoidHom.preReflection_eval_of_nonneg e a.val h,
-      AddMonoidHom.preReflection_eval_apply_self he]),
+    hcommon _ (by simp [k, he, Int.toNat_of_nonneg h]),
     heq_e]
 
 end Ring
