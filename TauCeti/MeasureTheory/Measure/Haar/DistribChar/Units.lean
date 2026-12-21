@@ -56,18 +56,20 @@ instance sFinite_unitsModulusMeasure (μ : Measure A) [SFinite μ] (d : ℕ) :
   infer_instance
 
 /-- The modulus of the units of a locally compact Polish ring is measurable. -/
+@[fun_prop]
 theorem measurable_distribHaarChar_units [PolishSpace A] [BorelSpace A] :
-    Measurable fun c : Aˣ ↦ (distribHaarChar A c : ℝ≥0∞) := by
+    Measurable fun c : Aˣ ↦ distribHaarChar A c := by
   let μ : Measure A := Measure.addHaar
   obtain ⟨K, hK, hK0⟩ := exists_compact_mem_nhds (0 : A)
   have h0 : μ K ≠ 0 := (μ.measure_pos_of_mem_nhds hK0).ne'
-  have h_eq (c : Aˣ) : (distribHaarChar A c : ℝ≥0∞) = μ {y | (↑c⁻¹ : A) * y ∈ K} / μ K := by
-    rw [ENNReal.eq_div_iff h0 hK.measure_ne_top, mul_comm, distribHaarChar_mul]
-    congr 1
-    ext y
-    exact Set.mem_smul_set_iff_inv_smul_mem
+  have h_eq (c : Aˣ) :
+      (distribHaarChar A c : ℝ≥0∞) = μ ((fun y : A ↦ c⁻¹ • y) ⁻¹' K) / μ K := by
+    rw [distribHaarChar_eq_div (μ := μ) h0 hK.measure_ne_top c, Set.preimage_smul_inv]
+  refine measurable_coe_nnreal_ennreal_iff.mp ?_
   simp only [h_eq]
-  have hm : Measurable fun p : Aˣ × A ↦ (↑p.1⁻¹ : A) * p.2 := by fun_prop
+  have hm : Measurable fun p : Aˣ × A ↦ p.1⁻¹ • p.2 := by
+    simp only [Units.smul_def]
+    fun_prop
   exact (measurable_measure_prodMk_left (hm hK.measurableSet)).div_const _
 
 end MeasureTheory.Measure

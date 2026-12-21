@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Hyperbolic bases of the floors
@@ -50,8 +51,11 @@ here.
 * `TauCeti.HyperbolicBasis.isHermitian`: a matrix with a hyperbolic basis is hermitian.
 * `Fin.floorPairIncl_injective`, `Fin.mem_range_floorPairIncl`: `a.floorPairIncl` enumerates the
   indices of `V_a` without repetition.
+* `Fin.extend_floorPairIncl`: extension by zero along `a.floorPairIncl`, coordinate by coordinate.
 * `Matrix.splitGram_submatrix_floorPairIncl`: in the order `a.floorPairIncl`, the split form on
   `V_a` is a hyperbolic plane plus the form on `V_{a+1}`.
+* `Matrix.star_dotProduct_upperGram_mulVec`: the form of `T.upperGram ϱ l` is the split form of
+  the extensions by zero.
 
 ## Attribution
 
@@ -429,6 +433,20 @@ theorem mem_range_floorPairIncl (a : Fin ϱ) (i : SplitIndex ϱ μ) :
     i ∈ Set.range a.floorPairIncl ↔ (a : ℕ) ≤ splitFloor i := by
   rcases i with c | j | c <;> simp [floorPairIncl, Fin.ext_iff] <;> omega
 
+/-- Extension by zero along `a.floorPairIncl`: the coordinate at `e*_a`, the extension of the
+coordinates of `V_{a+1}`, and the coordinate at `e_a`. -/
+theorem extend_floorPairIncl {A : Type*} [Semiring A] [Finite μ] [DecidableEq μ] (a : Fin ϱ)
+    (x : SplitIndex 1 {i : SplitIndex ϱ μ // (a : ℕ) + 1 ≤ splitFloor i} → A) :
+    Function.extend a.floorPairIncl x 0 = x (.inr (.inr 0)) • Pi.single (.inr (.inr a)) 1 +
+      Function.extend Subtype.val (fun i ↦ x (.inr (.inl i))) 0 +
+        x (.inl 0) • Pi.single (.inl a) 1 := by
+  cases nonempty_fintype μ
+  rw [← one_mulVec (Function.extend a.floorPairIncl x 0),
+    mulVec_extend_zero a.floorPairIncl_injective,
+    ← one_mulVec (Function.extend Subtype.val _ 0), mulVec_extend_zero Subtype.val_injective]
+  ext i
+  simp [mulVec_apply_eq_sum, Pi.single_apply, Matrix.one_apply, add_comm]
+
 end Fin
 
 namespace Matrix
@@ -448,5 +466,24 @@ theorem splitGram_submatrix_floorPairIncl {ϱ : ℕ} (a : Fin ϱ) :
     (splitGram ϱ T).submatrix a.floorPairIncl a.floorPairIncl =
       splitGram 1 (T.upperGram ϱ (a + 1)) := by
   simp [Fin.floorPairIncl, ← ext_iff, Matrix.one_apply]
+
+end Matrix
+
+namespace Matrix
+
+open TauCeti
+
+/-- The form of `T.upperGram ϱ l` is the split form of the extensions by zero to all indices. -/
+theorem star_dotProduct_upperGram_mulVec {A : Type*} [CommRing A] [StarRing A] {μ : Type*}
+    [Fintype μ] {ϱ : ℕ} (T : Matrix μ μ A) {l : ℕ}
+    (v : {i : SplitIndex ϱ μ // l ≤ splitFloor i} → A) :
+    star v ⬝ᵥ T.upperGram ϱ l *ᵥ v = star (Function.extend Subtype.val v 0) ⬝ᵥ
+      splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 := by
+  classical
+  have h := conjTranspose_submatrix_id_mul_mul_submatrix_id (1 : Matrix _ _ A) (splitGram ϱ T)
+    (Subtype.val : {i : SplitIndex ϱ μ // l ≤ splitFloor i} → _)
+  rw [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at h
+  rw [← one_mulVec (Function.extend _ v 0), mulVec_extend_zero Subtype.val_injective,
+    ← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, h]
 
 end Matrix

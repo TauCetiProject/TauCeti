@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Pair
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
-import TauCeti.MeasureTheory.Constructions.Polish.Units
-import TauCeti.MeasureTheory.Group.Units
+import TauCeti.MeasureTheory.Measure.HermitianPlace.Units
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -32,8 +31,6 @@ the Heisenberg group `N_a`, the vector `(w_a(c)⁻¹ n)⁻¹ e_a` is `n⁻¹ (c 
 
 ## Main results
 
-* `TauCeti.HermitianPlace.lintegral_unitsModulusMeasure_smul`: scaling `n` coordinates by `c`
-  cancels the density `|c|^n`.
 * `TauCeti.HermitianPlace.map_frameOrbitPoint_lowerFloorMeasure`: the image of `θ_a`, `a < ϱ`.
 * `TauCeti.PlaceData.map_frameOrbitPoint_floorMeasure`: the image of `θ_b`, `b ≤ ϱ`.
 
@@ -52,33 +49,6 @@ open MeasureTheory Matrix
 open scoped ENNReal MeasureTheory Pointwise
 
 namespace TauCeti
-
-/-- Extension by zero along `a.floorPairIncl`, as a sum over the pair and `V_{a+1}`. -/
-private theorem extend_floorPairIncl {A : Type*} [CommRing A] {μ : Type*} [Finite μ]
-    [DecidableEq μ] {ϱ : ℕ} (a : Fin ϱ)
-    (x : SplitIndex 1 {i : SplitIndex ϱ μ // (a : ℕ) + 1 ≤ splitFloor i} → A) :
-    Function.extend a.floorPairIncl x 0 = x (.inr (.inr 0)) • Pi.single (.inr (.inr a)) 1 +
-      Function.extend Subtype.val (fun i ↦ x (.inr (.inl i))) 0 +
-        x (.inl 0) • Pi.single (.inl a) 1 := by
-  cases nonempty_fintype μ
-  rw [← one_mulVec (Function.extend a.floorPairIncl x 0),
-    mulVec_extend_zero (a.floorPairIncl_injective),
-    ← one_mulVec (Function.extend Subtype.val _ 0), mulVec_extend_zero Subtype.val_injective]
-  ext i
-  simp [mulVec_apply_eq_sum, Pi.single_apply, Matrix.one_apply, add_comm]
-
-/-- The form on `V_{a+1}` is the split form of the extensions by zero. -/
-private theorem star_dotProduct_upperGram_mulVec {A : Type*} [CommRing A] [StarRing A] {μ : Type*}
-    [Fintype μ] {ϱ : ℕ} (T : Matrix μ μ A) {l : ℕ}
-    (v : {i : SplitIndex ϱ μ // l ≤ splitFloor i} → A) :
-    star v ⬝ᵥ T.upperGram ϱ l *ᵥ v = star (Function.extend Subtype.val v 0) ⬝ᵥ
-      splitGram ϱ T *ᵥ Function.extend Subtype.val v 0 := by
-  classical
-  have h := conjTranspose_submatrix_id_mul_mul_submatrix_id (1 : Matrix _ _ A) (splitGram ϱ T)
-    (Subtype.val : {i : SplitIndex ϱ μ // l ≤ splitFloor i} → _)
-  rw [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at h
-  rw [← one_mulVec (Function.extend _ v 0), mulVec_extend_zero Subtype.val_injective,
-    ← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, h]
 
 /-! ### The images of the floor measures -/
 
@@ -109,11 +79,12 @@ private theorem exists_frameOrbitPoint_eq (c : Aˣ)
   refine ⟨⟨P.τ * h - star (P.τ * h), by rw [skewAdjoint.mem_iff]; simp⟩, fun β ↦ ?_⟩
   have h_form : star ((c : A) • w) ⬝ᵥ splitGram ϱ T *ᵥ ((c : A) • w) = star (c : A) * c * h := by
     simp [h, mulVec_smul, mul_assoc, mul_left_comm]
-  rw [extend_floorPairIncl, quadricChart_inl, quadricChart_inr_inr,
+  rw [Fin.extend_floorPairIncl, quadricChart_inl, quadricChart_inr_inr,
     star_dotProduct_upperGram_mulVec]
   simp only [quadricChart_inr_inl]
-  rw [frameOrbitPoint_def, _root_.mul_inv_rev, inv_inv, Subgroup.coe_mul, Units.val_mul,
-    ← mulVec_mulVec, besselFrame_castSucc, floorWeylElement_mulVec_single_inl, mulVec_smul,
+  rw [frameOrbitPoint_def]
+  simp only [_root_.mul_inv_rev, inv_inv, Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec]
+  rw [besselFrame_castSucc, floorWeylElement_mulVec_single_inl, mulVec_smul,
     floorHeisenbergParam_def, floorHeisenbergElement_inv,
     floorHeisenbergElement_mulVec_single_eStar, h_ext, h_form]
   simp only [h_neg, neg_neg, star_neg, neg_dotProduct, mulVec_neg, dotProduct_neg, hw,
@@ -121,42 +92,9 @@ private theorem exists_frameOrbitPoint_eq (c : Aˣ)
     mul_zero, zero_sub]
   rw [smul_add, smul_add, smul_smul]
   congr 2
-  change (c : A) * (-β + (P.τ * h - star (P.τ * h)) - P.τ * h) = _
   linear_combination ((c : A) * P.τ * h) * hcc
 
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
-
-include P in
-/-- Scaling the `n` coordinates of `v` by a unit `c` cancels the density `|c|^n` of the measure
-`|c|^n dc`. -/
-theorem lintegral_unitsModulusMeasure_smul {n : Type*} [Fintype n]
-    {Φ : A → (n → A) → ℝ≥0∞} (hΦ : Measurable fun p : A × (n → A) ↦ Φ p.1 p.2) :
-    ∫⁻ c : Aˣ, (∫⁻ v, Φ c ((c : A) • v))
-        ∂(volume : Measure A).unitsModulusMeasure (Fintype.card n) =
-      ∫⁻ c, ∫⁻ v, Φ c v := by
-  classical
-  have := P.isAddHaarMeasure_volume
-  have h_scale (c : Aˣ) : (distribHaarChar A c : ℝ≥0∞) ^ Fintype.card n *
-      ∫⁻ v, Φ c ((c : A) • v) = ∫⁻ v, Φ c v := by
-    have h := P.map_mulVec_volume ((c : A) • (1 : Matrix n n A)) (c ^ Fintype.card n) (by simp)
-    have h0 : distribHaarChar A c ^ Fintype.card n ≠ 0 := pow_ne_zero _ distribHaarChar_pos.ne'
-    have hm : Measurable fun v : n → A ↦ Φ c v := hΦ.comp measurable_prodMk_left
-    have h1 : ∫⁻ v, Φ c ((c : A) • v) = ∫⁻ v, Φ c v ∂(volume : Measure (n → A)).map
-        ((c : A) • (1 : Matrix n n A)).mulVec := by
-      refine .trans ?_ (lintegral_map hm
-        (continuous_const.matrix_mulVec continuous_id).measurable).symm
-      simp [smul_mulVec]
-    rw [h1, h, lintegral_smul_measure, map_pow, ENNReal.smul_def, smul_eq_mul, ← mul_assoc,
-      ENNReal.coe_inv h0, ENNReal.coe_pow, ENNReal.mul_inv_cancel (by simpa using h0) (by simp),
-      one_mul]
-  have hm : Measurable fun c : Aˣ ↦ ∫⁻ v, Φ c ((c : A) • v) :=
-    (hΦ.comp (by fun_prop : Measurable fun p : Aˣ × (n → A) ↦
-      ((p.1 : A), (p.1 : A) • p.2))).lintegral_prod_right'
-  rw [Measure.unitsModulusMeasure_def, lintegral_withDensity_eq_lintegral_mul _
-    (Measure.measurable_distribHaarChar_units.pow_const _) hm]
-  simp only [Pi.mul_apply, h_scale]
-  rw [← Units.measurableEmbedding_val.lintegral_map (fun c : A ↦ ∫⁻ v, Φ c v),
-    Units.map_val_comap_val_of_ae_isUnit P.ae_isUnit]
 
 /-- For `a < ϱ` the image of `θ_a` under `σ ↦ σ⁻¹ e_a` is the quadric measure of floor `a` on the
 isotropic vectors, when `det T` is a unit of modulus `1`. -/
