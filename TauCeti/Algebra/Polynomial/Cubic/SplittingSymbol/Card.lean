@@ -55,7 +55,6 @@ have one of the five symbols (`Cubic.splittingSymbol_eq_or`), so every lower bou
   with `q` elements with the splitting symbol `(111)`, `(12)`, `(3)`, `(1²1)` and `(1³)`. They
   hold for infinite fields too, trivially: there `Nat.card K = 0`, and each symbol occurs for no
   form or for infinitely many.
-* `Nat.card_cubic`: there are `q⁴` binary cubic forms over a type with `q` elements.
 
 ## References
 
@@ -68,11 +67,6 @@ have one of the five symbols (`Cubic.splittingSymbol_eq_or`), so every lower bou
 public section
 
 open MvPolynomial UniqueFactorizationMonoid
-
-/-- There are `q⁴` cubics over a type with `q` elements: a cubic is its four coefficients. -/
-theorem Nat.card_cubic (R : Type*) : Nat.card (Cubic R) = Nat.card R ^ 4 := by
-  rw [Nat.card_congr (Cubic.equivProd R), Nat.card_prod, Nat.card_prod, Nat.card_prod]
-  ring
 
 namespace Cubic
 
@@ -151,11 +145,6 @@ private theorem map_mk_eq_of_C_mul_prod_eq {c c' : K} (hc : c ≠ 0) (hc' : c' �
     (associated_unit_mul_left _ _ (hu hc)).symm.trans (h ▸ associated_unit_mul_left _ _ (hu hc'))
   exact Multiset.rel_eq.mp <| Multiset.rel_map.mpr <|
     (factors_unique hQ hQ' hassoc).mono fun _ _ _ _ ↦ Associates.mk_eq_mk_iff_associated.mpr
-
-/-- A nonzero scalar does not change the factorization type. -/
-private theorem factorizationType_C_mul {c : K} (hc : c ≠ 0) (F : MvPolynomial (Fin 2) K) :
-    (C c * F).factorizationType = F.factorizationType :=
-  (associated_unit_mul_left _ _ ((Ne.isUnit hc).map C)).factorizationType_eq
 
 /-- Cancelling a nonzero form from `c F = c' F` gives `c = c'`. -/
 private theorem eq_of_C_mul_eq_C_mul {c c' : K} {F : MvPolynomial (Fin 2) K} (hF : F ≠ 0)
@@ -285,7 +274,7 @@ private theorem le_ncard_one_sq_one [Finite K] :
         factorizationType_pow_of_irreducible (irreducible_linearForm _) two_ne_zero,
         factorizationType_of_irreducible (irreducible_linearForm _), totalDegree_linearForm,
         totalDegree_linearForm]
-      rfl)
+      simp only [Multiset.singleton_add, Multiset.insert_eq_cons])
   have hoff : (Set.univ : Set (Option K)).offDiag.ncard = (Nat.card K + 1) * Nat.card K := by
     have := Fintype.ofFinite K
     rw [← Finset.coe_univ, ← Finset.coe_offDiag, Set.ncard_coe_finset, Finset.offDiag_card,
@@ -322,7 +311,7 @@ private theorem le_ncard_one_one_one [Finite K] :
         factorizationType_of_irreducible (irreducible_linearForm _),
         factorizationType_of_irreducible (irreducible_linearForm _), totalDegree_linearForm,
         totalDegree_linearForm, totalDegree_linearForm]
-      rfl)
+      simp only [Multiset.singleton_add, Multiset.insert_eq_cons])
   have hset : {s : Finset (Option K) | s.card = 3} =
       ↑(Finset.univ.powersetCard 3 : Finset (Finset (Option K))) := by
     ext s
@@ -375,7 +364,7 @@ private theorem le_ncard_one_two [Finite K] :
         factorizationType_of_irreducible (irreducible_linearForm _),
         factorizationType_of_irreducible (irreducible_homogenize ha.2.2),
         totalDegree_linearForm, totalDegree_homogenize ha.2.2]
-      rfl)
+      simp only [Multiset.singleton_add])
   rwa [Set.ncard_prod, Set.ncard_prod, Set.ncard_univ, Set.ncard_univ, Nat.card_units,
     Finite.card_option] at h
 
@@ -412,29 +401,29 @@ private theorem sum_ncard_setOf_splittingSymbol_eq [Finite K] :
       {P : Cubic K | P.splittingSymbol = {(3, 1)}}.ncard +
       {P : Cubic K | P.splittingSymbol = {(1, 2), (1, 1)}}.ncard +
       {P : Cubic K | P.splittingSymbol = {(1, 3)}}.ncard + 1 = Nat.card K ^ 4 := by
-  have hdisj {σ τ : Multiset (ℕ × ℕ)} (h : σ ≠ τ) :
-      Disjoint {P : Cubic K | P.splittingSymbol = σ} {P : Cubic K | P.splittingSymbol = τ} :=
-    Set.disjoint_left.mpr fun P hσ hτ ↦ h (hσ.symm.trans hτ)
-  have hunion : (Set.univ \ {0} : Set (Cubic K)) =
-      {P : Cubic K | P.splittingSymbol = {(1, 1), (1, 1), (1, 1)}} ∪
-      {P : Cubic K | P.splittingSymbol = {(1, 1), (2, 1)}} ∪
-      {P : Cubic K | P.splittingSymbol = {(3, 1)}} ∪
-      {P : Cubic K | P.splittingSymbol = {(1, 2), (1, 1)}} ∪
-      {P : Cubic K | P.splittingSymbol = {(1, 3)}} := by
+  classical
+  have := Fintype.ofFinite (Cubic K)
+  -- Counting the nonzero forms by their symbol, which is one of the five.
+  have h := Finset.sum_card_fiberwise_eq_card_filter Finset.univ
+    {{(1, 1), (1, 1), (1, 1)}, {(1, 1), (2, 1)}, {(3, 1)}, {(1, 2), (1, 1)}, {(1, 3)}}
+    (splittingSymbol (K := K))
+  have hnonzero : (Finset.univ : Finset (Cubic K)).filter (fun P ↦ P.splittingSymbol ∈
+      ({{(1, 1), (1, 1), (1, 1)}, {(1, 1), (2, 1)}, {(3, 1)}, {(1, 2), (1, 1)}, {(1, 3)}} :
+        Finset (Multiset (ℕ × ℕ)))) = Finset.univ.erase 0 := by
     ext P
-    simp only [Set.mem_sdiff, Set.mem_univ, Set.mem_singleton_iff, true_and, Set.mem_union,
-      Set.mem_ofPred_eq]
-    refine ⟨fun hP ↦ ?_, fun hP h0 ↦ ?_⟩
-    · rcases splittingSymbol_eq_or hP with h | h | h | h | h <;> simp [h]
-    · rw [h0, splittingSymbol_zero] at hP
-      rcases hP with (((h | h) | h) | h) | h <;> exact absurd h (by decide)
-  rw [← Set.ncard_union_eq (hdisj (by decide)), ← Set.ncard_union_eq
-    (Set.disjoint_union_left.mpr ⟨hdisj (by decide), hdisj (by decide)⟩), ← Set.ncard_union_eq
-    (Set.disjoint_union_left.mpr ⟨Set.disjoint_union_left.mpr ⟨hdisj (by decide),
-      hdisj (by decide)⟩, hdisj (by decide)⟩), ← Set.ncard_union_eq
-    (Set.disjoint_union_left.mpr ⟨Set.disjoint_union_left.mpr ⟨Set.disjoint_union_left.mpr
-      ⟨hdisj (by decide), hdisj (by decide)⟩, hdisj (by decide)⟩, hdisj (by decide)⟩),
-    ← hunion, Set.ncard_sdiff_singleton_add_one (Set.mem_univ 0), Set.ncard_univ, Nat.card_cubic]
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, and_true,
+      Finset.mem_insert, Finset.mem_singleton]
+    refine ⟨fun hP h0 ↦ ?_, splittingSymbol_eq_or⟩
+    rw [h0, splittingSymbol_zero] at hP
+    rcases hP with h | h | h | h | h <;> exact absurd h (by decide)
+  rw [hnonzero, Finset.card_erase_of_mem (Finset.mem_univ 0), Finset.card_univ,
+    ← Nat.card_eq_fintype_card, Nat.card_cubic, Finset.sum_insert (by decide),
+    Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_insert (by decide),
+    Finset.sum_singleton] at h
+  simp only [← Finset.coe_filter_univ, Set.ncard_coe_finset]
+  have := Nat.card_pos (α := Cubic K)
+  rw [Nat.card_cubic] at this
+  omega
 
 /-- The five counts: the lower bounds given by the explicit products are equalities. -/
 private theorem ncard_setOf_splittingSymbol_eq_and [Finite K] :
