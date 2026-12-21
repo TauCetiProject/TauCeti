@@ -93,10 +93,15 @@ theorem mem_parabolicAddHom_iff [Fintype ι] [DecidableEq ι] [Finite κ] [Decid
         ((continuousAddHomPiEquiv (fun _ : ι ↦ Additive G) R M).symm ψ).val t -
           χ.val (fun k ↦ Additive.ofMul (∏ i with b i = k, (t i).toMul)) := by
   let _ := Fintype.ofFinite κ
-  rw [parabolicAddHom_def,
-    (continuousAddHomPiEquiv (fun _ : κ ↦ Additive G) R M).symm.surjective.exists]
-  simp only [ofMul_prod, ofMul_toMul, ← continuousAddHomPiEquiv_symm_funLeft_apply,
-    ← Pi.sub_def, ← FunLike.coe_sub]
+  let e := continuousAddHomPiEquiv (fun _ : ι ↦ Additive G) R M
+  suffices ψ ∈ parabolicAddHom G R M b ↔
+      ∃ u : κ → continuousAddHom (Additive G) R M,
+        IsLocallyConstant ⇑((e.symm ψ).val - (e.symm (LinearMap.funLeft R _ b u)).val) by
+    rw [(continuousAddHomPiEquiv (fun _ : κ ↦ Additive G) R M).symm.surjective.exists]
+    refine this.trans (exists_congr fun u ↦ iff_of_eq (congrArg IsLocallyConstant ?_))
+    funext t
+    simp only [e, sub_apply, continuousAddHomPiEquiv_symm_funLeft_apply, ofMul_prod, ofMul_toMul]
+  rw [parabolicAddHom_def]
   constructor
   · intro hψ
     obtain ⟨s, hs, _, ⟨u, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hψ
@@ -106,7 +111,6 @@ theorem mem_parabolicAddHom_iff [Fintype ι] [DecidableEq ι] [Finite κ] [Decid
     exact fun i ↦ mem_locallyConstantAddHom.mp (hs i trivial)
   · rintro ⟨u, hu⟩
     -- The difference is continuous by local constancy, even without continuous negation.
-    let e := continuousAddHomPiEquiv (fun _ : ι ↦ Additive G) R M
     let s : continuousAddHom (ι → Additive G) R M :=
       ⟨(e.symm ψ).val - (e.symm (LinearMap.funLeft R _ b u)).val,
         mem_continuousAddHom.mpr hu.continuous⟩
@@ -116,7 +120,7 @@ theorem mem_parabolicAddHom_iff [Fintype ι] [DecidableEq ι] [Finite κ] [Decid
       exact fun i _ ↦ mem_locallyConstantAddHom.mpr (hs i)
     · apply e.symm.injective
       rw [map_add, e.symm_apply_apply]
-      exact Subtype.ext (sub_add_cancel _ _)
+      exact Subtype.ext (by simp [s])
 
 end Characters
 

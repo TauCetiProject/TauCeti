@@ -138,7 +138,7 @@ theorem mem_range_blockTuple_iff {v : Fin n → M} :
   rw [range_blockTuple_eq_range_funLeft, LinearMap.mem_range_funLeft_iff_forall_perm]
   refine forall_congr' fun σ ↦ imp_congr ?_ Iff.rfl
   rw [funext_iff, MulAction.mem_stabilizer_set]
-  exact forall_congr' fun i ↦ decide_eq_decide
+  simp only [Function.comp_apply, decide_eq_decide, Equiv.Perm.smul_def, Set.mem_ofPred_eq]
 
 /-- Every constant tuple is a block tuple at every `j`. -/
 theorem range_const_le_range_blockTuple :
