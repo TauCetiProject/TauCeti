@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
 public import Mathlib.GroupTheory.Rank
+public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.LowDimTopology.Handlebody.Basic
 
 import Mathlib.Analysis.Normed.Module.Connected
@@ -46,6 +47,13 @@ surface. Near the boundary circles, the deformation moves points radially toward
 and vertically away from height `0`, along rays from the edge of the core sheet; elsewhere it moves
 points vertically. These are the inputs for the Seifert–van Kampen argument showing that the
 fundamental group of either handlebody of a Heegaard splitting surjects onto that of the manifold.
+
+## Main definitions
+
+* `TauCeti.planarSurfaceHomotopyEquiv`: the inclusion of the closed disc with `g` holes into the
+  plane punctured at the centres of the holes, as a homotopy equivalence.
+* `TauCeti.handlebodyHomotopyEquiv`: the projection of the handlebody onto the closed disc with
+  `g` holes, as a homotopy equivalence.
 
 ## Main results
 
@@ -248,9 +256,10 @@ private theorem continuous_retract :
   fun_prop (disch :=
     exact fun p ↦ norm_ne_zero_iff.2 (sub_ne_zero.2 (mem_compl_range_iff.1 p.2.property _)))
 
+variable (g) in
 /-- The closed disc with `g` holes is homotopy equivalent to the plane punctured at the centres of
-its holes, by inclusion. -/
-private def planarSurfaceHomotopyEquiv :
+its holes, by inclusion (`TauCeti.coe_planarSurfaceHomotopyEquiv_apply`). -/
+def planarSurfaceHomotopyEquiv :
     planarSurface g ≃ₕ ↥(range fun k ↦ (holeCenter g k : ℂ))ᶜ :=
   .ofWeakDeformationRetraction planarSurface_subset_compl_range (fun p ↦ retract g (p.1, p.2))
     continuous_retract (fun p ↦ retract_mem_compl_range p.2.property p.1)
@@ -258,41 +267,68 @@ private def planarSurfaceHomotopyEquiv :
     (fun z ↦ retract_one_mem z.property)
     (fun t _ hz ↦ by rwa [retract_of_mem hz t])
 
+/-- The homotopy equivalence `TauCeti.planarSurfaceHomotopyEquiv` is the inclusion. -/
+@[simp]
+theorem coe_planarSurfaceHomotopyEquiv_apply (z : planarSurface g) :
+    (planarSurfaceHomotopyEquiv g z : ℂ) = z := by
+  simp [planarSurfaceHomotopyEquiv]
+
 /-! ### The fundamental groups -/
 
 instance : PathConnectedSpace (planarSurface g) :=
   have : PathConnectedSpace ↥(range fun k ↦ (holeCenter g k : ℂ))ᶜ :=
     isPathConnected_iff_pathConnectedSpace.1 <|
       (countable_range _).isPathConnected_compl_of_one_lt_rank (by simp)
-  planarSurfaceHomotopyEquiv.symm.pathConnectedSpace
+  (planarSurfaceHomotopyEquiv g).symm.pathConnectedSpace
 
 /-- **The fundamental group of the closed disc with `g` holes is free of rank `g`**, at every base
 point. -/
 theorem nonempty_fundamentalGroup_planarSurface_mulEquiv_freeGroup (z : planarSurface g) :
     Nonempty (FundamentalGroup (planarSurface g) z ≃* FreeGroup (Fin g)) := by
   obtain ⟨f⟩ := nonempty_fundamentalGroup_compl_mulEquiv_freeGroup (finite_range _)
-    (planarSurfaceHomotopyEquiv z)
-  exact ⟨(planarSurfaceHomotopyEquiv.fundamentalGroupMulEquiv z).trans <| f.trans <|
+    (planarSurfaceHomotopyEquiv g z)
+  exact ⟨((planarSurfaceHomotopyEquiv g).fundamentalGroupMulEquiv z).trans <| f.trans <|
     FreeGroup.freeGroupCongr (Equiv.ofInjective _ injective_holeCenter).symm⟩
 
+variable (g) in
 /-- The standard handlebody of genus `g` is homotopy equivalent to the closed disc with `g` holes,
-by projection. -/
-private theorem nonempty_handlebody_homotopyEquiv :
-    Nonempty (handlebody g ≃ₕ planarSurface g) := by
-  exact ⟨((Homeomorph.setCongr (Set.ext fun _ ↦ mem_handlebody.trans mem_prod.symm)).trans
+by projection (`TauCeti.coe_handlebodyHomotopyEquiv_apply`). -/
+def handlebodyHomotopyEquiv : handlebody g ≃ₕ planarSurface g :=
+  ((Homeomorph.setCongr (Set.ext fun _ ↦ mem_handlebody.trans mem_prod.symm)).trans
     (Homeomorph.Set.prod _ _)).toHomotopyEquiv.trans
-      (ContinuousMap.HomotopyEquiv.prodIcc (⟨1, by norm_num, le_rfl⟩ : Icc (-1 : ℝ) 1)).symm⟩
+      (ContinuousMap.HomotopyEquiv.prodIcc (⟨1, by norm_num, le_rfl⟩ : Icc (-1 : ℝ) 1)).symm
+
+/-- The homotopy equivalence `TauCeti.handlebodyHomotopyEquiv` is the projection `(z, s) ↦ z`. -/
+@[simp]
+theorem coe_handlebodyHomotopyEquiv_apply (x : handlebody g) :
+    (handlebodyHomotopyEquiv g x : ℂ) = (x : ℂ × ℝ).1 := by
+  simp only [handlebodyHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
+    Homeomorph.coe_toHomotopyEquiv, ContinuousMap.HomotopyEquiv.prodIcc_symm_apply]
+  -- `Homeomorph.setCongr` and `Homeomorph.Set.prod` keep the underlying point of `ℂ × ℝ`, and
+  -- Mathlib has no `simp` lemma computing them on a point.
+  rfl
+
+/-- The homotopy inverse of `TauCeti.handlebodyHomotopyEquiv` is the slice `z ↦ (z, 1)`. -/
+@[simp]
+theorem coe_handlebodyHomotopyEquiv_symm_apply (z : planarSurface g) :
+    ((handlebodyHomotopyEquiv g).symm z : ℂ × ℝ) = ((z : ℂ), 1) := by
+  simp only [handlebodyHomotopyEquiv, ContinuousMap.HomotopyEquiv.symm_trans,
+    ContinuousMap.HomotopyEquiv.trans_apply, ContinuousMap.HomotopyEquiv.symm_symm,
+    ContinuousMap.HomotopyEquiv.prodIcc_apply]
+  -- As above, the inverses of `Homeomorph.Set.prod` and `Homeomorph.setCongr` keep the
+  -- underlying point.
+  rfl
 
 instance : PathConnectedSpace (handlebody g) :=
-  nonempty_handlebody_homotopyEquiv.some.symm.pathConnectedSpace
+  (handlebodyHomotopyEquiv g).symm.pathConnectedSpace
 
 /-- **The fundamental group of the standard handlebody of genus `g` is free of rank `g`**, at
 every base point. -/
 theorem nonempty_fundamentalGroup_handlebody_mulEquiv_freeGroup (x : handlebody g) :
     Nonempty (FundamentalGroup (handlebody g) x ≃* FreeGroup (Fin g)) := by
-  obtain ⟨e⟩ := nonempty_handlebody_homotopyEquiv (g := g)
-  obtain ⟨ψ⟩ := nonempty_fundamentalGroup_planarSurface_mulEquiv_freeGroup (e x)
-  exact ⟨(e.fundamentalGroupMulEquiv x).trans ψ⟩
+  obtain ⟨ψ⟩ :=
+    nonempty_fundamentalGroup_planarSurface_mulEquiv_freeGroup (handlebodyHomotopyEquiv g x)
+  exact ⟨((handlebodyHomotopyEquiv g).fundamentalGroupMulEquiv x).trans ψ⟩
 
 instance (x : handlebody g) : Group.FG (FundamentalGroup (handlebody g) x) :=
   have e := (nonempty_fundamentalGroup_handlebody_mulEquiv_freeGroup x).some
