@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.RingHom.Finite
 import Mathlib.Algebra.Polynomial.Degree.Operations
 
 /-!
@@ -35,6 +36,35 @@ directly over `IsLocalRing.ResidueField.map` and `IsLocalRing.ResidueField.mapEq
 public section
 
 namespace IsLocalRing
+
+/-- A commutative square with vertical ring isomorphisms transports finiteness of the
+induced maps on residue fields. -/
+theorem ResidueField.finite_map_of_comm
+    {A B A' B' : Type*} [CommRing A] [CommRing B] [CommRing A'] [CommRing B']
+    [IsLocalRing A] [IsLocalRing B] [IsLocalRing A'] [IsLocalRing B']
+    (f : A' →+* B') [IsLocalHom f] (φ : A →+* B) [IsLocalHom φ]
+    (eL : A' ≃+* A) (eR : B' ≃+* B)
+    (hcomm : eR.toRingHom.comp f = φ.comp eL.toRingHom)
+    (hfin : (ResidueField.map φ).Finite) :
+    (ResidueField.map f).Finite := by
+  let : IsLocalHom eL.toRingHom := isLocalHom_toRingHom eL
+  let : IsLocalHom eR.toRingHom := isLocalHom_toRingHom eR
+  have hres : (ResidueField.map eR.toRingHom).comp (ResidueField.map f) =
+      (ResidueField.map φ).comp (ResidueField.map eL.toRingHom) := by
+    rw [← ResidueField.map_comp, ← ResidueField.map_comp]
+    simp only [hcomm]
+  have heq : ResidueField.map f =
+      (ResidueField.mapEquiv eR).symm.toRingHom.comp
+        ((ResidueField.map φ).comp (ResidueField.mapEquiv eL).toRingHom) :=
+    RingHom.ext fun z ↦ by
+      apply (ResidueField.mapEquiv eR).injective
+      simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+        RingEquiv.apply_symm_apply, ResidueField.mapEquiv_apply] using
+        congrFun (congrArg DFunLike.coe hres) z
+  rw [heq]
+  have hR := RingHom.Finite.of_surjective _ (ResidueField.mapEquiv eR).symm.surjective
+  have hL := RingHom.Finite.of_surjective _ (ResidueField.mapEquiv eL).surjective
+  exact hR.comp (hfin.comp hL)
 
 section ResidueField
 
