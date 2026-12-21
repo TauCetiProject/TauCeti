@@ -82,11 +82,7 @@ theorem exists_isPLOn_of_linearExtension_comp_eq (hq : Injective (L.linearExtens
   -- A left inverse of `Ψ` on the coordinate polyhedron of `L`.
   let g : E → κ → ℝ := extend (L.linearExtension q) (fun y => (y.val : κ → ℝ)) 0
   have hg (y : Realization L) : g (L.linearExtension q y) = y.val := hq.extend_apply _ _ y
-  let J := L.imageComplex _ (injective_linearExtension_single L)
-  have hJ : J.space = range fun y : Realization L => (y.val : κ → ℝ) := by
-    rw [space_imageComplex]
-    exact congrArg range (funext linearExtension_single_apply)
-  have hJfin : J.faces.Finite := finite_faces_imageComplex_iff.mpr (Set.toFinite _)
+  obtain ⟨J, hJfin, hJ⟩ := L.exists_space_eq_range_coe
   have hleft : LeftInvOn g Ψ J.space := by
     rw [hJ]
     rintro _ ⟨y, rfl⟩
