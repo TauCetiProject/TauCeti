@@ -170,21 +170,18 @@ theorem blowupChart_blowupToBase {U : X.Opens} (hU : IsAffineOpen U) :
       ((Category.assoc _ _ _).symm.trans
         (congrArg (· ≫ hU.fromSpec) (I.map_reesAlgebraSectionsGradedHom_toSpecCoeff hU))))
 
-/-- A point on a standard affine chart of the blowup of the reduced closure of `ξ` lies over `ξ`
-exactly when its prime ideal contracts to the centre ideal on the base chart. -/
+/-- A point of a standard affine blowup chart lies over `ξ` exactly when its prime ideal
+contracts to the prime corresponding to `ξ` in the base chart. -/
 theorem chart_blowupToBase_eq_iff {ξ : X} (U : X.affineOpens) (hξU : ξ ∈ U.val)
-    {a : Γ(X, U)} (ha : a ∈ (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).ideal U)
-    (p : Spec (.of (((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).ideal U).affineBlowup a
-      (Localization.Away a)))) :
-    let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
-    I.blowupToBase ((affineBlowupι (Localization.Away a) ha ≫ I.blowupChart U.property) p) = ξ ↔
-      p.asIdeal.comap (algebraMap Γ(X, U) ((I.ideal U).affineBlowup a (Localization.Away a))) =
-        I.ideal U := by
-  intro I
+    {a : Γ(X, U)} (S : Type u) [CommRing S] [Algebra Γ(X, U) S] [IsLocalization.Away a S]
+    (ha : a ∈ I.ideal U) (p : Spec (.of ((I.ideal U).affineBlowup a S))) :
+    I.blowupToBase ((affineBlowupι S ha ≫ I.blowupChart U.property) p) = ξ ↔
+      p.asIdeal.comap (algebraMap Γ(X, U) ((I.ideal U).affineBlowup a S)) =
+        (U.property.primeIdealOf ⟨ξ, hξU⟩).asIdeal := by
   have hU : IsAffineOpen U.val := U.property
-  have hcomp : (affineBlowupι (Localization.Away a) ha ≫ I.blowupChart hU) ≫
+  have hcomp : (affineBlowupι S ha ≫ I.blowupChart hU) ≫
       I.blowupToBase = Spec.map (CommRingCat.ofHom
-        (algebraMap Γ(X, U) ((I.ideal U).affineBlowup a (Localization.Away a)))) ≫
+        (algebraMap Γ(X, U) ((I.ideal U).affineBlowup a S))) ≫
         hU.fromSpec := by
     rw [Category.assoc, I.blowupChart_blowupToBase hU, affineBlowupι_toSpecCoeff_assoc]
   rw [← Scheme.Hom.comp_apply, hcomp, Scheme.Hom.comp_apply]
@@ -193,8 +190,7 @@ theorem chart_blowupToBase_eq_iff {ξ : X} (U : X.affineOpens) (hξU : ξ ∈ U.
     rhs
     rw [← hξ]
   erw [hU.fromSpec.isOpenEmbedding.injective.eq_iff, PrimeSpectrum.ext_iff,
-    Spec.map_apply, CommRingCat.hom_ofHom, PrimeSpectrum.comap_asIdeal,
-    ← vanishingIdeal_closure_singleton_ideal ξ U hξU]
+    Spec.map_apply, CommRingCat.hom_ofHom, PrimeSpectrum.comap_asIdeal]
 
 /-- **Pullback of an ideal sheaf to an affine blowup chart.** Over an affine open `U` of `X` and
 `a ∈ I(U)`, pulling back an arbitrary ideal sheaf `L` on `X` to the chart `Spec Γ(X, U)[I(U)/a]`

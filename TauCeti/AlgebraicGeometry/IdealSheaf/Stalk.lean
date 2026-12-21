@@ -419,10 +419,10 @@ theorem stalkIdeal_comap {Y : Scheme.{u}} (I : Y.IdealSheafData) (g : X ⟶ Y) (
   simpa only [Ideal.map_map, ← CommRingCat.hom_comp] using
     congrArg (fun f ↦ (I.ideal ⟨U, hU⟩).map f.hom) (g.appLE_germ U V hVU hxV)
 
-/-- Equality of stalk ideals can be checked after mapping through the stalk map of an open
-immersion. -/
+/-- Equality of stalk ideals can be checked after pullback along a morphism that induces
+a stalk isomorphism at the given point. -/
 theorem stalkIdeal_eq_of_comap_stalkIdeal_eq {U Y : Scheme.{u}}
-    (j : U ⟶ Y) [IsOpenImmersion j] (q : U) {K : Y.IdealSheafData}
+    (j : U ⟶ Y) (q : U) [IsIso (j.stalkMap q)] {K : Y.IdealSheafData}
     {L : Ideal (Y.presheaf.stalk (j q))}
     (h : (K.comap j).stalkIdeal q = L.map (j.stalkMap q).hom) :
     K.stalkIdeal (j q) = L := by

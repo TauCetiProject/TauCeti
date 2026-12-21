@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.MvPolynomial.Quotient.LinearRelations
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
 /-!
@@ -154,10 +155,9 @@ noncomputable def affineBlowupQuotEquivMvPolynomial
   let e := mvPolynomialQuotEquivAffineBlowup S hag
   have hmap : (span {algebraMap R (I.affineBlowup a S) a}).map e.symm.toRingHom =
       (I.map C).map (Ideal.Quotient.mk J) := by
-    rw [← Ideal.map_algebraMap_affineBlowup (show a ∈ I from subset_span (by simp)),
-      Ideal.map_map, Ideal.map_map]
-    conv_rhs => rw [← MvPolynomial.algebraMap_eq, Ideal.Quotient.mk_comp_algebraMap]
-    exact congrArg (fun f ↦ I.map f) e.symm.toAlgHom.comp_algebraMap
+    rw [← Ideal.map_algebraMap_affineBlowup (show a ∈ I from subset_span (by simp))]
+    exact (Ideal.map_map_algebraMap e.symm I).trans
+      (Ideal.map_map_algebraMap (Ideal.Quotient.mkₐ R J) I).symm
   (Ideal.quotientEquivAlg _ _ e.symm hmap.symm).trans <|
     (DoubleQuot.quotQuotEquivQuotOfLEₐ R (MvPolynomial.linearRelations_le_map_C a g)).trans
       (MvPolynomial.quotientEquivQuotientMvPolynomial I).symm

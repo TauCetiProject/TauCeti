@@ -84,14 +84,14 @@ theorem IsLocalRing.exists_ringKrullDim_eq_succ_of_maximalIdeal_ne_bot
     {R : Type*} [CommRing R] [IsLocalRing R] [IsReduced R] [FiniteRingKrullDim R]
     (h : IsLocalRing.maximalIdeal R ≠ ⊥) :
     ∃ m : ℕ, ringKrullDim R = ((m + 1 : ℕ) : WithBot ℕ∞) := by
-  obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.mp (ringKrullDim_ne_bot (R := R))
-  have hdtop : d ≠ ⊤ := by simpa [← hd] using ringKrullDim_ne_top (R := R)
-  obtain ⟨n, rfl⟩ := ENat.ne_top_iff_exists.mp hdtop
+  have hd : ringKrullDim R = (LTSeries.longestOf (PrimeSpectrum R)).length :=
+    Order.krullDim_eq_length_of_finiteDimensionalOrder
+  generalize (LTSeries.longestOf (PrimeSpectrum R)).length = n at hd
   cases n with
   | zero =>
-    have : Ring.KrullDimLE 0 R := Ring.krullDimLE_iff.mpr (by simp [← hd])
+    have : Ring.KrullDimLE 0 R := Ring.krullDimLE_iff.mpr (by simp [hd])
     exact (h (IsLocalRing.isField_iff_maximalIdeal_eq.mp Ring.KrullDimLE.isField_of_isReduced)).elim
-  | succ m => exact ⟨m, hd.symm⟩
+  | succ m => exact ⟨m, hd⟩
 
 /-- A surjective ring homomorphism from a domain of finite Krull dimension is injective if and
 only if its target has at least the same dimension. -/

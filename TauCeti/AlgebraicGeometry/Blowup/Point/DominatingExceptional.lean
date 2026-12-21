@@ -151,30 +151,33 @@ omit [IsLocallyNoetherian X] in
 private theorem base_eq (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
     (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowupToBase (c.j i (c.Q i)) = ξ := by
   have := c.isPrime
-  exact (chart_blowupToBase_eq_iff c.U c.hξU (c.hs i) (c.Q i)).mpr
-    (comap_span_algebraMap_affineBlowup (Localization.Away (c.s i)) (c.hI i) (c.hreg i))
+  let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
+  refine (chart_blowupToBase_eq_iff I c.U c.hξU (Localization.Away (c.s i)) (c.hs i) (c.Q i)).mpr ?_
+  rw [← vanishingIdeal_closure_singleton_ideal ξ c.U c.hξU]
+  exact comap_span_algebraMap_affineBlowup (Localization.Away (c.s i)) (c.hI i) (c.hreg i)
 
 omit [IsLocallyNoetherian X] in
 private theorem chart_exceptionalPoint_mem_range
     (c : ChartSetup ξ) (k i : Fin (c.m + 1)) :
     c.j k (c.Q k) ∈ Set.range (c.j i) := by
+  by_cases hik : i = k
+  · subst k
+    exact Set.mem_range_self (c.Q i)
   let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
   have hpre : c.Q k ∈ affineBlowupι (Localization.Away (c.s k)) (c.hs k) ⁻¹ᵁ
       Proj.basicOpen (reesAlgebra.grade (I.ideal c.U))
         (reesAlgebra.monomialDegreeOne (c.hs i)) := by
     rw [affineBlowupι_preimage_basicOpen]
-    by_cases hki : i = k
-    · subst hki
-      have h1 : (⟨TauCeti.Localization.divBy (c.s i) (c.s i),
-          Ideal.divBy_mem_affineBlowup (c.hs i)⟩ : c.B i) = 1 :=
-        Subtype.ext (TauCeti.Localization.divBy_self _)
-      rw [h1, PrimeSpectrum.basicOpen_one]
-      trivial
-    · obtain ⟨t, rfl⟩ := Fin.exists_succAbove_eq hki
-      exact divBy_notMem_span_algebraMap_affineBlowup (Localization.Away (c.s k))
-        (c.hI k) (c.hreg k) c.isPrime.ne_top t
-  obtain ⟨q, hq⟩ := (opensRange_affineBlowupι (Localization.Away (c.s i)) (c.hs i)).symm.le hpre
-  exact ⟨q, congrArg (I.blowupChart c.U.property) hq⟩
+    refine (PrimeSpectrum.mem_basicOpen _ (c.Q k)).mpr ?_
+    obtain ⟨t, rfl⟩ := Fin.exists_succAbove_eq hik
+    exact divBy_notMem_span_algebraMap_affineBlowup (Localization.Away (c.s k))
+      (c.hI k) (c.hreg k) c.isPrime.ne_top t
+  have hopen :=
+    (Scheme.Hom.mem_preimage (affineBlowupι (Localization.Away (c.s k)) (c.hs k))).mp hpre
+  rw [← opensRange_affineBlowupι (Localization.Away (c.s i)) (c.hs i)] at hopen
+  obtain ⟨p, hp⟩ := Scheme.Hom.mem_opensRange.mp hopen
+  exact ⟨p, (Scheme.Hom.comp_apply _ _ _).trans
+    ((congrArg (I.blowupChart c.U.property) hp).trans (Scheme.Hom.comp_apply _ _ _).symm)⟩
 
 private theorem coheight_and_regular (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
     Order.coheight (c.j i (c.Q i)) = 1 ∧
@@ -191,12 +194,11 @@ private theorem coheight_and_regular (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
   have hmin : (c.Q i).asIdeal ∈ (c.Q i).asIdeal.minimalPrimes := by
     rw [Ideal.minimalPrimes_eq_subsingleton_self]
     exact Set.mem_singleton _
-  have hco : Order.coheight (c.j i (c.Q i)) = 1 :=
-    (coheight_eq_of_isOpenImmersion (c.j i)).trans (by
-      have he : (CodimensionOnePoint.ofMemMinimalPrimes ha hmin).val = c.Q i :=
-        PrimeSpectrum.ext (CodimensionOnePoint.asIdeal_ofMemMinimalPrimes ha hmin)
-      rw [← he]
-      exact (CodimensionOnePoint.ofMemMinimalPrimes ha hmin).property)
+  have hco : Order.coheight (c.j i (c.Q i)) = 1 := by
+    simpa only [CodimensionOnePoint.coe_mapOfIsOpenImmersion,
+      CodimensionOnePoint.coe_ofMemMinimalPrimes] using
+      (CodimensionOnePoint.mapOfIsOpenImmersion (c.j i)
+        (CodimensionOnePoint.ofMemMinimalPrimes ha hmin)).property
   have : IsDomain (c.B i ⧸ (c.Q i).asIdeal) :=
     (Ideal.Quotient.isDomain_iff_prime _).mpr (c.Q i).isPrime
   have : IsRegularLocalRing (Localization.AtPrime (c.Q i).asIdeal) :=
@@ -212,8 +214,11 @@ private theorem chart_exceptionalPoint_specializes
   (PrimeSpectrum.le_iff_specializes (c.Q i) p).mp <|
     (PrimeSpectrum.asIdeal_le_asIdeal (c.Q i) p).mp <| by
       apply (Ideal.span_singleton_le_iff_mem p.asIdeal).mpr
-      have hmem := (chart_blowupToBase_eq_iff c.U c.hξU (c.hs i) p).mp hp
-      exact (SetLike.ext_iff.mp hmem (c.s i)).mpr (c.hs i)
+      let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
+      have hmem := (chart_blowupToBase_eq_iff I c.U c.hξU (Localization.Away (c.s i))
+        (c.hs i) p).mp hp
+      rw [← vanishingIdeal_closure_singleton_ideal ξ c.U c.hξU] at hmem
+      exact Ideal.mem_comap.mp ((SetLike.ext_iff.mp hmem (c.s i)).mpr (c.hs i))
 
 end ChartSetup
 
@@ -335,7 +340,7 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
   (hξ : maximalIdeal (X.presheaf.stalk ξ) ≠ ⊥)
 
 /-- The exceptional ideal at the dominating point is the maximal ideal. -/
-theorem stalkIdeal_exceptional_dominatingExceptionalPoint :
+@[simp high] theorem stalkIdeal_exceptional_dominatingExceptionalPoint :
     let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
     (I.comap I.blowupToBase).stalkIdeal (dominatingExceptionalPoint ξ hξ) =
       maximalIdeal (I.blowup.presheaf.stalk (dominatingExceptionalPoint ξ hξ)) := by
