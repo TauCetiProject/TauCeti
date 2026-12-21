@@ -232,10 +232,16 @@ theorem card_newtonSlopes_of_window
     (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
     (ha : v (P.coeff (ofAdd a)) ≠ ⊤) (hb : v (P.coeff (ofAdd b)) ≠ ⊤) :
     (P.newtonSlopes v).card = (b - a).toNat := by
-  obtain ⟨hd, ht, hl, hu⟩ := shiftPoly_endpoints hsupp
-    (fun h ↦ ha (h ▸ v.map_zero)) (fun h ↦ hb (h ▸ v.map_zero))
-  rw [newtonSlopes, Polynomial.card_newtonSlopes_of_ne_top _ v (hl.symm ▸ ha) (hu.symm ▸ hb),
-    hd, ht, Nat.sub_zero]
+  have ha₀ : P.coeff (ofAdd a) ≠ 0 := fun h ↦ ha (h ▸ v.map_zero)
+  have hb₀ : P.coeff (ofAdd b) ≠ 0 := fun h ↦ hb (h ▸ v.map_zero)
+  have hP : P ≠ 0 := ne_of_apply_ne (fun Q ↦ Q.coeff (ofAdd a))
+    (by simpa only [coeff_zero, zero_apply] using ha₀)
+  have hlo := (laurentInfDegree_eq_iff hP).mpr ⟨ha₀, fun i hi ↦ hsupp i (.inl hi)⟩
+  have hhi := (laurentSupDegree_eq_iff hP).mpr ⟨hb₀, fun i hi ↦ hsupp i (.inr hi)⟩
+  have hl : v (shiftPoly P).trailingCoeff ≠ ⊤ := by rwa [trailingCoeff_shiftPoly, hlo]
+  have hu : v (shiftPoly P).leadingCoeff ≠ ⊤ := by rwa [leadingCoeff_shiftPoly, hhi]
+  rw [newtonSlopes, Polynomial.card_newtonSlopes_of_ne_top _ v hl hu, natDegree_shiftPoly,
+    degWidth_eq_toNat_sub, natTrailingDegree_shiftPoly, hlo, hhi, Nat.sub_zero]
 
 /-- If only zero has infinite valuation, the total Newton slope multiplicity is the support
 width. -/
@@ -261,10 +267,16 @@ theorem sum_newtonSlopes_of_window
     (ha : v (P.coeff (ofAdd a)) ≠ ⊤) (hb : v (P.coeff (ofAdd b)) ≠ ⊤) :
     (P.newtonSlopes v).sum =
       (v (P.coeff (ofAdd b))).untop₀ - (v (P.coeff (ofAdd a))).untop₀ := by
-  obtain ⟨_, _, hl, hu⟩ := shiftPoly_endpoints hsupp
-    (fun h ↦ ha (h ▸ v.map_zero)) (fun h ↦ hb (h ▸ v.map_zero))
-  rw [newtonSlopes, Polynomial.sum_newtonSlopes_of_ne_top _ v (hl.symm ▸ ha) (hu.symm ▸ hb),
-    hl, hu]
+  have ha₀ : P.coeff (ofAdd a) ≠ 0 := fun h ↦ ha (h ▸ v.map_zero)
+  have hb₀ : P.coeff (ofAdd b) ≠ 0 := fun h ↦ hb (h ▸ v.map_zero)
+  have hP : P ≠ 0 := ne_of_apply_ne (fun Q ↦ Q.coeff (ofAdd a))
+    (by simpa only [coeff_zero, zero_apply] using ha₀)
+  have hlo := (laurentInfDegree_eq_iff hP).mpr ⟨ha₀, fun i hi ↦ hsupp i (.inl hi)⟩
+  have hhi := (laurentSupDegree_eq_iff hP).mpr ⟨hb₀, fun i hi ↦ hsupp i (.inr hi)⟩
+  have hl : v (shiftPoly P).trailingCoeff ≠ ⊤ := by rwa [trailingCoeff_shiftPoly, hlo]
+  have hu : v (shiftPoly P).leadingCoeff ≠ ⊤ := by rwa [leadingCoeff_shiftPoly, hhi]
+  rw [newtonSlopes, Polynomial.sum_newtonSlopes_of_ne_top _ v hl hu, trailingCoeff_shiftPoly,
+    leadingCoeff_shiftPoly, hlo, hhi]
 
 /-- At any real number `γ` not in `P.newtonSlopes v`, the Newton face of an operator supported
 above `a` with finite coefficient valuation at `a` is the singleton

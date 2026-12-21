@@ -92,7 +92,7 @@ private theorem subsingleton_quotient_span_of_monic
       have hP₂ne : P₂ ≠ 0 := ne_of_apply_ne (fun Q ↦ Q.coeff (ofAdd 0))
         (by simpa only [coeff_zero, zero_apply] using hP₂0)
       rw [add_comm, ← newtonSlopes_mul hv hP₁ hane, ← hb, newtonSlopes_mul hv hbne hP₂ne]
-    exact φ.quotSpanSingleton_linearMap_eq_zero_iff.mpr (by simp [hmk, ha0])
+    exact Submodule.linearMap_qext _ (LinearMap.ext_ring (by simp [hmk, ha0]))
 
 /-- With a nonzero source relation, disjoint slopes force every cyclic quotient map to vanish. -/
 theorem subsingleton_linearMap_quotient_span_of_disjoint_newtonSlopes
@@ -106,7 +106,7 @@ theorem subsingleton_linearMap_quotient_span_of_disjoint_newtonSlopes
     have hmul := φ.mul_mem_span_of_quotSpanSingleton_apply_mk_one ha.symm
     rw [hP₂, Submodule.span_zero_singleton, Submodule.mem_bot] at hmul
     have ha0 := (mul_eq_zero.mp hmul).resolve_left hP₁
-    exact φ.quotSpanSingleton_linearMap_eq_zero_iff.mpr (by simp [← ha, ha0])
+    exact Submodule.linearMap_qext _ (LinearMap.ext_ring (by simp [← ha, ha0]))
   obtain ⟨u, hm, hs, h0⟩ := exists_unit_mul_monic hP₂
   rw [← Ideal.span_singleton_mul_left_unit u.isUnit P₂]
   exact subsingleton_quotient_span_of_monic hv hP₁ hm h0 hs

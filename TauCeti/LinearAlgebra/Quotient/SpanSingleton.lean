@@ -273,13 +273,6 @@ theorem quotSpanSingletonLinearMapEquivKer_symm_apply_mk (δ : A)
 
 end Evaluation
 
-/-- A linear map out of a cyclic quotient vanishes exactly when it kills the class of one. -/
-theorem _root_.LinearMap.quotSpanSingleton_linearMap_eq_zero_iff
-    {V : Type*} [AddCommGroup V] [Module A V]
-    {p : A} (f : (A ⧸ span A {p}) →ₗ[A] V) : f = 0 ↔ f (Quotient.mk 1) = 0 := by
-  refine ⟨fun h ↦ by simp [h], fun h ↦ ?_⟩
-  exact (quotSpanSingletonLinearMapEquivKer ℕ _ p).injective (Subtype.ext (by simp [h]))
-
 end Submodule
 
 /-- In a Dedekind-finite ring, the free cyclic module `A ⧸ A 0` is isomorphic to `A ⧸ A q`
