@@ -45,7 +45,7 @@ Riemann–Roch in high degree above it.
   divisor of positive degree.
 * `TauCeti.Divisor.isBasePointFree_of_isRiemannRochDivisor`: in positive genus, a canonical
   divisor is base-point-free.
-* `TauCeti.Divisor.IsBasePointFree.exists_forall_ord_eq`: over an infinite field, a
+* `TauCeti.Divisor.IsBasePointFree.exists_forall_ord_eq`: over a sufficiently large field, a
   base-point-free linear system has a section attaining its pole order at finitely many given
   places.
 * `TauCeti.Divisor.IsBasePointFree.exists_principal_inf_principal_eq_neg`: a base-point-free
@@ -198,19 +198,17 @@ theorem isBasePointFree_of_isRiemannRochDivisor (hF : IsFunctionField k F)
   rw [← Nat.cast_lt (α := ℤ), hW.dim_eq hF hex]
   omega
 
-/-- **A base-point-free linear system has a section nonvanishing at finitely many given places**,
-over an infinite field: for a finite set `S` of places there is a nonzero `f ∈ L(D)` with the exact
-pole order `D(P)` at every `P ∈ S`. Over a finite field this can fail, for instance when `S`
-contains every rational place. -/
-theorem IsBasePointFree.exists_forall_ord_eq [Infinite k] (hF : IsFunctionField k F)
-    (hD : IsBasePointFree D) (S : Finset (Place k F)) :
+/-- **A base-point-free linear system has a section nonvanishing at finitely many given places**:
+for a finite set `S` of places, if `#S + 1 < #k`, there is a nonzero `f ∈ L(D)` with the exact
+pole order `D(P)` at every `P ∈ S`. The cardinality bound holds over every infinite field. -/
+theorem IsBasePointFree.exists_forall_ord_eq (hF : IsFunctionField k F)
+    (hD : IsBasePointFree D) (S : Finset (Place k F))
+    (hcard : (S.card + 1 : ℕ∞) < ENat.card k) :
     ∃ f ∈ riemannRochSpace D, f ≠ 0 ∧ ∀ P ∈ S, P.ord f = -D.coeff P := by
   refine exists_mem_riemannRochSpace_forall_ord_eq S
-    ((one_le_dim_iff_riemannRochSpace_ne_bot hF D).mp (hD.dim_pos hF)) (fun P _ ↦ ?_) ?_
-  · exact (dim_lt_dim_iff_riemannRochSpace_lt hF
-      (riemannRochSpace_mono (sub_le_self _ (WeilDivisor.ofPoint_nonneg _)))).mp (hD P)
-  · rw [ENat.card_eq_top_of_infinite]
-    exact ENat.natCast_lt_top _
+    ((one_le_dim_iff_riemannRochSpace_ne_bot hF D).mp (hD.dim_pos hF)) (fun P _ ↦ ?_) hcard
+  exact (dim_lt_dim_iff_riemannRochSpace_lt hF
+    (riemannRochSpace_mono (sub_le_self _ (WeilDivisor.ofPoint_nonneg _)))).mp (hD P)
 
 /-- **A base-point-free divisor has two sections with no common zero** over an infinite field:
 there are `s₀, s₁` in `L(D)` with `div s₀ ⊓ div s₁ = -D`. They need not be linearly independent:
@@ -220,10 +218,14 @@ base-point-free pencil. -/
 theorem IsBasePointFree.exists_principal_inf_principal_eq_neg [Infinite k]
     (hF : IsFunctionField k F) (hD : IsBasePointFree D) :
     ∃ s₀ s₁ : Fˣ, principal hF s₀ ⊓ principal hF s₁ = -D := by
-  obtain ⟨f, hfD, hf0, -⟩ := hD.exists_forall_ord_eq hF ∅
+  obtain ⟨f, hfD, hf0, -⟩ := hD.exists_forall_ord_eq hF ∅ (by
+    rw [ENat.card_eq_top_of_infinite]
+    exact ENat.natCast_lt_top _)
   -- `g` attains its pole order at every zero of `f`, relative to `D`.
   obtain ⟨g, hgD, hg0, hg⟩ :=
-    hD.exists_forall_ord_eq hF (principal hF (Units.mk0 f hf0) + D).support
+    hD.exists_forall_ord_eq hF (principal hF (Units.mk0 f hf0) + D).support (by
+      rw [ENat.card_eq_top_of_infinite]
+      exact ENat.natCast_lt_top _)
   refine ⟨Units.mk0 f hf0, Units.mk0 g hg0, ?_⟩
   ext P
   have hfP := (mem_riemannRochSpace_iff_neg_le_ord hf0).mp hfD P

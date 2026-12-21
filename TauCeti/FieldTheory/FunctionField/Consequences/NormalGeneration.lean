@@ -48,7 +48,8 @@ and the base-point-free pencil calculation alone:
   and a product of sections attaining their pole orders at the added place accounts for it
   (`TauCeti.riemannRochSpace_add_le_mul`).
 
-In degrees `n ≥ 2` the pencil trick applies directly, since `(n - 1) D` is nonspecial.
+In degrees `n ≥ 3` the pencil trick applies directly with `A = D`, `E = (n - 1) D`, since
+`(n - 2) D` is nonspecial.
 
 Two sections `s₀, s₁` with no common zero also rewrite `D` as the pole divisor of the function
 `s₁ / s₀`, up to a principal divisor
@@ -67,6 +68,8 @@ divisor.
 * `TauCeti.riemannRochSpace_nsmul_le_pow`: **divisors of degree at least `3g` are normally
   generated**, and `TauCeti.riemannRochSpace_nsmul_le_pow_of_isAlgClosed` over an algebraically
   closed field.
+* `TauCeti.exists_poles_eq_add_principal_and_le_pow`: every divisor of degree at least `3g`
+  is linearly equivalent to a normally generated pole divisor.
 * `TauCeti.Divisor.IsRiemannRochDivisor.riemannRochSpace_nsmul_three_nsmul_le_pow`,
   `TauCeti.Divisor.IsRiemannRochDivisor.exists_poles_eq_three_nsmul_add_principal_and_le_pow`: in
   genus at least two the tricanonical divisor, and a pole divisor in its class, are normally
@@ -202,7 +205,7 @@ theorem riemannRochSpace_nsmul_le_pow [Infinite k] (hF : IsFunctionField k F)
     · rw [degree_sub, hGdeg]
       omega
     · rwa [sub_self, zero_add]
-  · -- In degree `m ≥ 2` the pencil trick applies directly: `(m - 1) D` is nonspecial.
+  · -- In degree `m + 1 ≥ 3` the pencil trick applies directly: `(m - 1) D` is nonspecial.
     have hm2 : 2 ≤ m := by omega
     have hdeg : degree (m • D) = m * degree D := by rw [map_nsmul, nsmul_eq_mul]
     refine riemannRochSpace_add_le_mul hF hex le_rfl (by simp) (by rw [sub_zero]; omega)
@@ -220,6 +223,21 @@ theorem riemannRochSpace_nsmul_le_pow_of_isAlgClosed [IsAlgClosed k] (hF : IsFun
   refine riemannRochSpace_nsmul_le_pow hF isIntegrallyClosedIn_of_isAlgClosed ?_ hD n
   rw [(Place.infinite_setOf_degree_eq_one hF).encard_eq]
   exact le_top
+
+/-- **Every divisor of degree at least `3g` is linearly equivalent to a normally generated pole
+divisor**, over an infinite exact constant field with at least `g` rational places: some function
+`z` has pole divisor `D + div s`, and every section of `n (z)_∞` is a sum of products of `n`
+sections of `(z)_∞`. -/
+theorem exists_poles_eq_add_principal_and_le_pow [Infinite k] (hF : IsFunctionField k F)
+    (hex : IsIntegrallyClosedIn k F)
+    (hrat : (genus k F : ℕ∞) ≤ {P : Place k F | P.degree = 1}.encard) {D : Divisor k F}
+    (hD : 3 * (genus k F : ℤ) ≤ degree D) :
+    ∃ z s : Fˣ, poles hF z = D + principal hF s ∧
+      ∀ n : ℕ, riemannRochSpace (n • poles hF z) ≤ riemannRochSpace (poles hF z) ^ n := by
+  obtain ⟨z, s, hz⟩ := (isBasePointFree_of_two_mul_genus_le hF hex
+    (D := D) (by omega)).exists_poles_eq_add_principal hF
+  refine ⟨z, s, hz, riemannRochSpace_nsmul_le_pow hF hex hrat ?_⟩
+  rwa [hz, degree_add, degree_principal, add_zero]
 
 namespace Divisor
 
@@ -259,10 +277,8 @@ theorem IsRiemannRochDivisor.exists_poles_eq_three_nsmul_add_principal_and_le_po
     rw [map_nsmul, nsmul_eq_mul, hW.degree_eq hF hex]
     push_cast
     ring
-  obtain ⟨z, s, hz⟩ := (isBasePointFree_of_two_mul_genus_le hF hex
-    (D := 3 • W) (by rw [hdeg]; omega)).exists_poles_eq_add_principal hF
-  refine ⟨z, s, hz, riemannRochSpace_nsmul_le_pow hF hex hrat ?_⟩
-  rw [hz, degree_add, degree_principal, add_zero, hdeg]
+  apply exists_poles_eq_add_principal_and_le_pow hF hex hrat
+  rw [hdeg]
   omega
 
 end Divisor
