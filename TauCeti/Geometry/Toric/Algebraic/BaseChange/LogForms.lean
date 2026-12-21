@@ -530,6 +530,15 @@ theorem torusLogMap_bijective (N : Type*) [AddCommGroup N] [Module.Free ℤ N]
   apply (Function.Bijective.of_comp_iff _ φ.bijective).mp
   let ψ := (toricChartLogEquiv R hi (isRegularCone_bot hi) p).restrictScalars R
   let E := LinearEquiv.ofTop _ (toricLogForms_bot_eq_top R hi p)
+  let _ := chartToTorusAlgebra R hi ⊥
+  have _ := IsScalarTower.of_algHom (chartToTorus R hi ⊥)
+  -- The base-ring submodule is the restriction of scalars of the chart-ring submodule.
+  let χ : chartLogForms R hi (isRegularCone_bot hi).toIsToricCone p ≃ₗ[R]
+      toricLogForms R hi (isRegularCone_bot hi).toIsToricCone p :=
+    (Submodule.restrictScalarsEquiv R _ _
+      (chartLogForms R hi (isRegularCone_bot hi).toIsToricCone p)).symm.restrictScalars R
+  have hχ (x : chartLogForms R hi (isRegularCone_bot hi).toIsToricCone p) :
+      (χ x).val = x.val := rfl
   have hφ : φ.toLinearMap = AlgebraTensorModule.rTensor ℤ (⋀[ℤ]^p (N →+ ℤ))
       (chartToTorus R hi ⊥).toLinearMap := by
     apply AlgebraTensorModule.ext
@@ -538,15 +547,13 @@ theorem torusLogMap_bijective (N : Type*) [AddCommGroup N] [Module.Free ℤ N]
       LinearEquiv.refl_apply,
       AlgebraTensorModule.rTensor_tmul, chartToTorus_bot_eq, AlgEquiv.toLinearEquiv_apply,
       AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom]
-  have heq : torusLogMap R N p ∘ φ = E ∘ ψ := by
+  have heq : torusLogMap R N p ∘ φ = E ∘ χ ∘ ψ := by
     funext z
-    change torusLogMap R N p (φ z) = E (ψ z)
-    unfold E ψ
-    erw [LinearEquiv.ofTop_apply, LinearEquiv.restrictScalars_apply]
-    refine Eq.trans ?_ (coe_toricChartLogEquiv_apply R hi (isRegularCone_bot hi) p z).symm
+    simp only [Function.comp_apply, E, LinearEquiv.ofTop_apply, hχ, ψ,
+      LinearEquiv.restrictScalars_apply, coe_toricChartLogEquiv_apply]
     exact congrArg (torusLogMap R N p) (DFunLike.congr_fun hφ z)
   rw [heq]
-  exact E.bijective.comp ψ.bijective
+  exact E.bijective.comp (χ.bijective.comp ψ.bijective)
 
 /-- **Differential forms on an algebraic torus**: for any finite free lattice `N` and any
 commutative ring `R`, `R[M] ⊗[ℤ] ⋀[ℤ]^p M ≃ₗ[R[M]] Ω^p(R[M]/R)`. -/
