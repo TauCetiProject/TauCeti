@@ -25,7 +25,8 @@ row has column equal to its length.
 
 * R. A. Proctor, *Solution of two difficult combinatorial problems with linear algebra*,
   Amer. Math. Monthly 89 (1982), 721–734.
-* B. Ek, *q-Binomials and related symmetric unimodal polynomials*, §3.
+* B. Ek, *q-Binomials and related symmetric unimodal polynomials*,
+  arXiv:1711.11252v5 (manuscript dated 20 November 2018), §3.
 -/
 
 open Finset Matrix
