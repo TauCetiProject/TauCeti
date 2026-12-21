@@ -120,13 +120,13 @@ theorem freeAbelianCharEquiv_symm_apply_ofAdd (c : σ → M) (m : σ →₀ ℤ)
 
 /-- The characters of a finite integer coordinate lattice are determined by their values on
 the standard generators. -/
-noncomputable def freeAbelianPiCharEquiv [Fintype σ] :
+noncomputable def freeAbelianPiCharEquiv [Finite σ] :
     (Multiplicative (σ → ℤ) →* M) ≃* (σ → M) :=
   let e := (Finsupp.linearEquivFunOnFinite ℤ ℤ σ).symm.toAddEquiv.toMultiplicative
   e.monoidHomCongrLeft.trans freeAbelianCharEquiv
 
 /-- Evaluation on a standard generator of the finite integer lattice. -/
-@[simp] theorem freeAbelianPiCharEquiv_apply [Fintype σ] [DecidableEq σ]
+@[simp] theorem freeAbelianPiCharEquiv_apply [Finite σ] [DecidableEq σ]
     (χ : Multiplicative (σ → ℤ) →* M) (i : σ) :
     freeAbelianPiCharEquiv χ i = χ (Multiplicative.ofAdd (Pi.single i 1)) := by
   simp [freeAbelianPiCharEquiv, Finsupp.linearEquivFunOnFinite_single]

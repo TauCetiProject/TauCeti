@@ -89,14 +89,14 @@ def quotientAddSubgroupEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module R M
   AddEquiv.refl_apply _
 
 /-- The additive and multiplicative quotients use the same coset relation. -/
-def multiplicativeQuotientEquiv {M : Type*} [AddCommGroup M]
-    [Module ℤ M] (S : Submodule ℤ M) :
+def multiplicativeQuotientEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (S : Submodule R M) :
     Multiplicative (M ⧸ S) ≃* Multiplicative M ⧸ S.toAddSubgroup.toSubgroup :=
   MulEquiv.refl _
 
 /-- The multiplicative quotient equivalence preserves the coset representative. -/
-@[simp] theorem multiplicativeQuotientEquiv_mk {M : Type*} [AddCommGroup M]
-    [Module ℤ M] (S : Submodule ℤ M) (x : M) :
+@[simp] theorem multiplicativeQuotientEquiv_mk {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] (S : Submodule R M) (x : M) :
     S.multiplicativeQuotientEquiv (Multiplicative.ofAdd (Submodule.Quotient.mk x)) =
       QuotientGroup.mk (Multiplicative.ofAdd x) :=
   MulEquiv.refl_apply _
