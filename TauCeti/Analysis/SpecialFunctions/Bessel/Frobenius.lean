@@ -12,10 +12,9 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
-# The logarithmic series of `Y_n` and the product formula
+# The logarithmic series of `Y_n`
 
 At an integer order `n`, the Bessel function of the second kind is
 `Y_n(z) = π⁻¹ (∂_ν J_ν(z)|_{ν=n} + (−1)ⁿ ∂_ν J_ν(z)|_{ν=−n})` (`Complex.besselY_intCast`).
@@ -25,8 +24,7 @@ At `ν = n` the derivatives `(1/Γ)′(k + n + 1) = −ψ(k + n + 1)/(k + n)!` b
 function; at `ν = −n` the first `n` terms meet the zeros of `1/Γ` at the nonpositive integers,
 where `(1/Γ)′(−m) = (−1)ᵐ m!`, and give the finite sum with negative powers of `z`. This is the
 logarithmic series DLMF 10.8.1 of `Y_n`, and at `n = 0`, with `ψ(k + 1) = Hₖ − γ`, the series
-10.8.2 of `Y₀`. The product formula 10.8.3 for `J_μ J_ν` is the Cauchy product of the two series
-(`Complex.hasSum_regularizedHGFun_zero_singleton_mul`).
+10.8.2 of `Y₀`.
 
 The termwise differentiation of `₀𝐅₁(; c; w) = ∑ₖ wᵏ / (k! Γ(c + k))` in its parameter is
 `Complex.hasSum_deriv_regularizedHGFun_zero_singleton_left`.
@@ -39,11 +37,10 @@ All statements hold for every `z ≠ 0`, with the principal logarithm and powers
 * `Complex.hasSum_deriv_besselJ_left`: the series of the derivative `∂_ν J_ν(z)` in the order.
 * `Complex.hasSum_besselY_natCast`: the logarithmic series of `Y_n` (DLMF 10.8.1).
 * `Complex.hasSum_besselY_zero_left`: the logarithmic series of `Y₀` (DLMF 10.8.2).
-* `Complex.hasSum_besselJ_mul_besselJ`: the product formula for `J_μ J_ν` (DLMF 10.8.3).
 
 ## References
 
-* *NIST Digital Library of Mathematical Functions*, 10.8.1–10.8.3, <https://dlmf.nist.gov/10.8>.
+* *NIST Digital Library of Mathematical Functions*, 10.8.1–10.8.2, <https://dlmf.nist.gov/10.8>.
 * N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
   Physics*, Wiley, 1996, (9.15), p. 228.
 * G. E. Andrews, R. Askey and R. Roy, *Special Functions*, Cambridge University Press, 1999,
@@ -51,10 +48,10 @@ All statements hold for every `z ≠ 0`, with the principal logarithm and powers
 * N. N. Lebedev, *Special Functions and Their Applications*, Dover, 1972, (5.5.1)–(5.5.3),
   p. 107.
 
-The termwise differentiation in the order, the logarithmic series and the product formula are
+The termwise differentiation in the order and the logarithmic series are
 adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/Bessel/WeberSeries.lean` (`hasSum_deriv_regularized0F1_param`, `deriv_besselJ_order`,
-`besselY_nat_eq_series`, `besselY_zero_eq_series`, `besselJ_mul_besselJ`).
+`besselY_nat_eq_series`, `besselY_zero_eq_series`).
 -/
 
 public section
@@ -157,26 +154,5 @@ theorem hasSum_besselY_zero_left {z : ℂ} (hz : z ≠ 0) :
     rw [digamma_nat_add_one]
     ring
   · ring
-
-/-! ### The product formula -/
-
-/-- **The product formula** (DLMF 10.8.3): for `z ≠ 0` and all complex orders `μ`, `ν`,
-`J_μ(z) J_ν(z) = ∑ₖ (-1)ᵏ (μ + ν + k + 1)ₖ (z/2)^(2k+μ+ν) / (k! Γ(k + μ + 1) Γ(k + ν + 1))`,
-the Cauchy product of the two series. -/
-theorem hasSum_besselJ_mul_besselJ (μ ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    HasSum (fun k : ℕ => (-1) ^ k * (ascPochhammer ℂ k).eval (μ + ν + k + 1) *
-        (z / 2) ^ (2 * k + (μ + ν)) / (k ! * Gamma (k + μ + 1) * Gamma (k + ν + 1)))
-      (besselJ μ z * besselJ ν z) := by
-  have hz2 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
-  convert (hasSum_regularizedHGFun_zero_singleton_mul (μ + 1) (ν + 1) (-(z / 2) ^ 2)).mul_left
-    ((z / 2) ^ (μ + ν)) using 1
-  · funext k
-    rw [cpow_two_mul_natCast_add hz2, neg_pow ((z / 2) ^ 2),
-      show μ + 1 + (ν + 1) + k - 1 = μ + ν + k + 1 by ring,
-      show μ + 1 + k = k + μ + 1 by ring, show ν + 1 + k = k + ν + 1 by ring]
-    ring
-  · rw [cpow_add _ _ hz2]
-    simp only [besselJ_def]
-    ring
 
 end Complex

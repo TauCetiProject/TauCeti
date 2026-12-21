@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.MeasureTheory.Integral.PolarCoord
 
@@ -52,6 +53,7 @@ This file develops the power series, full-period circle integrals and polar plan
 ## Main results
 
 * `Complex.hasSum_besselJ`, `Complex.hasSum_besselJ_natCast`, `Complex.hasSum_besselJ_zero_left`
+* `Complex.hasSum_besselJ_mul_besselJ`: the product formula for `J_μ J_ν` (DLMF 10.8.3).
 * `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.differentiable_besselJEntire`,
   `Complex.hasDerivAt_besselJEntire`, `Complex.besselJEntire_eq_mul_sub_mul`,
   `Complex.besselJ_eq_cpow_mul_besselJEntire`
@@ -62,10 +64,13 @@ This file develops the power series, full-period circle integrals and polar plan
 
 ## References
 
-* NIST *Digital Library of Mathematical Functions*, §§10.2, 10.9,
-  <https://dlmf.nist.gov/10.2>, <https://dlmf.nist.gov/10.9>.
+* NIST *Digital Library of Mathematical Functions*, §§10.2, 10.8, 10.9,
+  <https://dlmf.nist.gov/10.2>, <https://dlmf.nist.gov/10.8>, <https://dlmf.nist.gov/10.9>.
 * G. N. Watson, *A Treatise on the Theory of Bessel Functions*, 2nd ed., Cambridge University
   Press, 1944, §2.2.
+
+The product formula is adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
+file `DLMF/Bessel/WeberSeries.lean` (`besselJ_mul_besselJ`).
 -/
 
 public section
@@ -86,6 +91,25 @@ theorem hasSum_besselJ (ν z : ℂ) :
       (besselJ ν z) := by
   simpa [besselJ_def, neg_one_mul] using
     hasSum_cpow_mul_regularizedHGFun_zero_singleton (-1) ν (z / 2)
+
+/-- **The product formula** (DLMF 10.8.3): for `z ≠ 0` and all complex orders `μ`, `ν`,
+`J_μ(z) J_ν(z) = ∑ₖ (-1)ᵏ (μ + ν + k + 1)ₖ (z/2)^(2k+μ+ν) / (k! Γ(k + μ + 1) Γ(k + ν + 1))`,
+the Cauchy product of the two series. -/
+theorem hasSum_besselJ_mul_besselJ (μ ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    HasSum (fun k : ℕ => (-1) ^ k * (ascPochhammer ℂ k).eval (μ + ν + k + 1) *
+        (z / 2) ^ (2 * k + (μ + ν)) / (k ! * Gamma (k + μ + 1) * Gamma (k + ν + 1)))
+      (besselJ μ z * besselJ ν z) := by
+  have hz2 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
+  convert (hasSum_regularizedHGFun_zero_singleton_mul (μ + 1) (ν + 1) (-(z / 2) ^ 2)).mul_left
+    ((z / 2) ^ (μ + ν)) using 1
+  · funext k
+    rw [cpow_two_mul_natCast_add hz2, neg_pow ((z / 2) ^ 2),
+      show μ + 1 + (ν + 1) + k - 1 = μ + ν + k + 1 by ring,
+      show μ + 1 + k = k + μ + 1 by ring, show ν + 1 + k = k + ν + 1 by ring]
+    ring
+  · rw [cpow_add _ _ hz2]
+    simp only [besselJ_def]
+    ring
 
 /-- For a natural order `n`, `J_n(z)` is the sum of its power series
 `∑ⱼ (-1)^j (z / 2)^(2 j + n) / (j! (j + n)!)` at every `z ∈ ℂ`. -/
