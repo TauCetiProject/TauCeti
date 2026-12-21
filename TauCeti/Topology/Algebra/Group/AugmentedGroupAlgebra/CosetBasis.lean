@@ -135,17 +135,12 @@ private theorem coeff_finsupp_sum {S : Set G}
 private theorem leftCoordinates_left_inv {S : Set G}
     (hS : Subgroup.IsComplement S (U.toSubgroup : Set G)) (f : augmentedGroupAlgebra R U) :
     (coeffFinsupp R U hS f).sum (fun s c ↦ tmul R U (s : G) c.unop) = f := by
-  classical
   refine ext fun k ↦ ?_
   obtain ⟨⟨s₀, u₀⟩, hku, huniq⟩ := hS.existsUnique k
   rw [coeff_finsupp_sum, Finsupp.sum_eq_single s₀]
   · have hk : k = (s₀ : G) * (u₀ : U.toSubgroup) := hku.symm
-    have hmem : k⁻¹ * (s₀ : G) ∈ U := by
-      have : k⁻¹ * (s₀ : G) = ((u₀⁻¹ : U.toSubgroup) : G) := by simp [hk]
-      rw [this]; exact (u₀⁻¹ : U.toSubgroup).property
-    rw [coeff_tmul, dite_eq_left hmem, coeffFinsupp_apply, MulOpposite.unop_op]
-    have hEq : (⟨k⁻¹ * (s₀ : G), hmem⟩ : U.toSubgroup) = u₀⁻¹ := Subtype.ext (by simp [hk])
-    rw [hEq, hk, coeff_mul_mem]
+    rw [hk, coeff_mul_mem, coeff_mul_mem, coeff_tmul_self, coeffFinsupp_apply,
+      MulOpposite.unop_op]
   · intro s _ hs
     apply coeff_tmul_of_notMem
     intro hm
@@ -156,18 +151,14 @@ private theorem leftCoordinates_right_inv {S : Set G}
     (hS : Subgroup.IsComplement S (U.toSubgroup : Set G))
     (a : S →₀ (completedGroupAlgebra R U.toSubgroup)ᵐᵒᵖ) :
     coeffFinsupp R U hS (a.sum fun s c ↦ tmul R U (s : G) c.unop) = a := by
-  classical
   refine Finsupp.ext fun s ↦ ?_
   rw [coeffFinsupp_apply, coeff_finsupp_sum, Finsupp.sum_eq_single s]
   · simp
   · intro s' _ hs'
     rw [coeff_tmul_of_notMem]
     intro hm
-    have hmk (t : S) : hS.leftQuotientEquiv.symm t = ((t : G) : G ⧸ U.toSubgroup) := by
-      simpa [Equiv.apply_symm_apply] using
-        (hS.quotientGroupMk_leftQuotientEquiv (hS.leftQuotientEquiv.symm t)).symm
-    exact hs' (hS.leftQuotientEquiv.symm.injective
-      (by rw [hmk, hmk]; exact (QuotientGroup.eq.mpr hm).symm))
+    exact hs' ((Subgroup.isComplement_subgroup_right_iff_bijective.mp hS).injective <| by
+      simpa only [Set.domRestrict_apply] using (QuotientGroup.eq.mpr hm).symm)
   · intro _; simp
 
 /-- Coordinate linear equivalence from `R⟨G, U⟩` (as a right `R[[U]]`-module) onto
@@ -242,18 +233,9 @@ private theorem bijective_ofCompleted_of_eq_top (hU : U.toSubgroup = ⊤) :
     Function.Bijective (ofCompleted R U) := by
   refine ⟨ofCompleted_injective R U, fun f ↦ ⟨coeff f 1, ?_⟩⟩
   refine ext fun k ↦ ?_
-  have hk : k ∈ U.toSubgroup := hU ▸ Subgroup.mem_top k
-  let u : U.toSubgroup := ⟨k, hk⟩
-  have hcoeff : coeff (ofCompleted R U (coeff f 1)) k =
-      completedGroupAlgebra.of R U.toSubgroup u⁻¹ * coeff f 1 := by
-    classical
-    rw [ofCompleted_eq_tmul, coeff_tmul]
-    have hm : k⁻¹ * 1 ∈ U := by rw [mul_one]; exact U.toSubgroup.inv_mem hk
-    rw [dite_eq_left hm]
-    have hEq : (⟨k⁻¹ * 1, hm⟩ : U.toSubgroup) = u⁻¹ := Subtype.ext (by simp [u])
-    rw [hEq]
-  rw [hcoeff, ← coeff_mul_mem f 1 u]
-  simp [u]
+  let u : U.toSubgroup := ⟨k, hU ▸ Subgroup.mem_top k⟩
+  have hk : k = 1 * (u : G) := (one_mul k).symm
+  rw [hk, ofCompleted_eq_tmul, coeff_mul_mem, coeff_mul_mem, coeff_tmul_self]
 
 /-- When `U = ⊤`, `ofCompleted` is bijective, and inverting it and transporting along
 `U ≃ₜ* G` gives an `R`-algebra isomorphism `R⟨G, U⟩ ≃ₐ[R] R[[G]]`. -/
@@ -283,6 +265,16 @@ theorem equivCompletedOfEqTop_ofGroup (hU : U.toSubgroup = ⊤) (g : G) :
   have hg : g = (u : G) := rfl
   rw [hg, ofGroup_coe, equivCompletedOfEqTop_ofCompleted, completedGroupAlgebra.map_of,
     Subgroup.coe_subtype]
+
+/-- Under `equivCompletedOfEqTop`, an elementary tensor `g ⊗ x` maps to `g * x` in `R[[G]]`. -/
+@[simp]
+theorem equivCompletedOfEqTop_tmul (hU : U.toSubgroup = ⊤) (g : G)
+    (x : completedGroupAlgebra R U.toSubgroup) :
+    equivCompletedOfEqTop R U hU (tmul R U g x) =
+      completedGroupAlgebra.of R G g *
+        completedGroupAlgebra.map R U.toSubgroup.subtype U.toSubgroup.continuous_subtype x := by
+  rw [← ofGroup_mul_ofCompleted, map_mul, equivCompletedOfEqTop_ofGroup,
+    equivCompletedOfEqTop_ofCompleted]
 
 private noncomputable def toMAAlg [DiscreteTopology U.toSubgroup] :
     completedGroupAlgebra R U.toSubgroup →ₐ[R] MonoidAlgebra R G :=
@@ -382,6 +374,18 @@ theorem equivMonoidAlgebra_ofCompleted [DiscreteTopology U.toSubgroup]
   rw [ofCompleted_eq_tmul]
   simp [equivMonoidAlgebra, discreteToMA, toMAAlg, ← MonoidAlgebra.one_def]
 
+/-- Under `equivMonoidAlgebra`, an elementary tensor `g ⊗ x` maps to `single g 1` times the
+image of `x` in `R[G]`. -/
+@[simp]
+theorem equivMonoidAlgebra_tmul [DiscreteTopology U.toSubgroup] (g : G)
+    (x : completedGroupAlgebra R U.toSubgroup) :
+    equivMonoidAlgebra R U (tmul R U g x) =
+      MonoidAlgebra.single g 1 *
+        MonoidAlgebra.mapDomain U.toSubgroup.subtype
+          (completedGroupAlgebra.equivMonoidAlgebra R U.toSubgroup x) := by
+  rw [← ofGroup_mul_ofCompleted, map_mul, equivMonoidAlgebra_ofGroup,
+    equivMonoidAlgebra_ofCompleted]
+
 /-- When `G` is a subsingleton, `algebraMap R R⟨G, U⟩` is bijective. -/
 theorem algebraMap_bijective_of_subsingleton [Subsingleton G] :
     Function.Bijective (algebraMap R (augmentedGroupAlgebra R U)) := by
@@ -422,6 +426,16 @@ theorem equivBaseRingOfSubsingleton_ofCompleted [Subsingleton G]
     (completedGroupAlgebra.algebraMap_bijective_of_subsingleton R U.toSubgroup).surjective x
   rw [← hr, AlgHom.commutes, ← equivBaseRingOfSubsingleton_symm_apply, AlgEquiv.apply_symm_apply,
     ← completedGroupAlgebra.equivBaseRingOfSubsingleton_symm_apply, AlgEquiv.apply_symm_apply]
+
+/-- Under `equivBaseRingOfSubsingleton`, an elementary tensor `g ⊗ x` maps to the scalar
+corresponding to `x` in `R`. -/
+@[simp]
+theorem equivBaseRingOfSubsingleton_tmul [Subsingleton G] (g : G)
+    (x : completedGroupAlgebra R U.toSubgroup) :
+    equivBaseRingOfSubsingleton R U (tmul R U g x) =
+      completedGroupAlgebra.equivBaseRingOfSubsingleton R U.toSubgroup x := by
+  rw [← ofGroup_mul_ofCompleted, map_mul, equivBaseRingOfSubsingleton_ofGroup,
+    equivBaseRingOfSubsingleton_ofCompleted, one_mul]
 
 end SpecialCases
 

@@ -265,7 +265,7 @@ noncomputable def continuousMulEquivMapOfIsEmbedding {N : Type*} [Group N] [Topo
   continuous_toFun := continuous_induced_rng.mpr (hf.continuous.comp continuous_subtypeVal)
   continuous_invFun := continuous_induced_rng.mpr <| hf.isInducing.continuous_iff.mpr <|
     continuous_subtypeVal.congr fun w ↦
-      (apply_coe_equivMapOfInjective_symm H f hf.injective w).symm
+      (map_equivMapOfInjective_symm_apply H f hf.injective w).symm
 
 /-- `Subgroup.continuousMulEquivMapOfIsEmbedding` applies the embedding to the underlying
 element. -/
@@ -280,11 +280,11 @@ theorem coe_continuousMulEquivMapOfIsEmbedding_apply {N : Type*} [Group N] [Topo
 the underlying element. -/
 @[to_additive (attr := simp) /-- Applying the embedding to the inverse of
 `AddSubgroup.continuousAddEquivMapOfIsEmbedding` recovers the underlying element. -/]
-theorem apply_coe_continuousMulEquivMapOfIsEmbedding_symm {N : Type*} [Group N]
+theorem map_continuousMulEquivMapOfIsEmbedding_symm_apply {N : Type*} [Group N]
     [TopologicalSpace N] (H : Subgroup G) (f : G →* N) (hf : Topology.IsEmbedding f)
     (w : H.map f) :
     f ((H.continuousMulEquivMapOfIsEmbedding f hf).symm w : G) = (w : N) :=
-  apply_coe_equivMapOfInjective_symm H f hf.injective w
+  map_equivMapOfInjective_symm_apply H f hf.injective w
 
 /-- A homomorphism of subgroups is continuous if its values are those of a continuous
 homomorphism of the ambient groups. -/

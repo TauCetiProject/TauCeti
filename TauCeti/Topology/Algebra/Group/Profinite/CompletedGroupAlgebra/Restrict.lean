@@ -393,12 +393,9 @@ theorem restrict_map_eq_map_restrict
       (fun s _ hs ↦ ?_) (fun h ↦ (h (Finset.mem_univ _)).elim)]
   · simp only [map_one, inv_one, one_mul, hmap, restrict_map]
   · have hsH : (s : Γ) ∉ H := fun hs_mem ↦ hs <|
-      hS.leftQuotientEquiv.symm.injective <| by
-        have hmk (t : S) : hS.leftQuotientEquiv.symm t = ((t : Γ) : Γ ⧸ H) := by
-          simpa [Equiv.apply_symm_apply] using
-            (hS.quotientGroupMk_leftQuotientEquiv (hS.leftQuotientEquiv.symm t)).symm
-        rw [hmk, hmk]
-        exact QuotientGroup.eq.mpr (by simpa using H.inv_mem hs_mem)
+      (Subgroup.isComplement_subgroup_right_iff_bijective.mp hS).injective <| by
+        simpa only [Set.domRestrict_apply] using
+          QuotientGroup.eq.mpr (by simpa using H.inv_mem hs_mem)
     rw [map_mul, map_of, hmap, restrict_mul_map,
       restrict_of_notMem R hH' (mt (hmem _) hsH), zero_mul]
 

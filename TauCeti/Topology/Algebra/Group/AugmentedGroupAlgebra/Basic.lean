@@ -13,7 +13,6 @@ import Mathlib.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.GroupAction.CosetRepresentation
 import TauCeti.Algebra.Module.LinearMap.BigOperators
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Associative algebra structure on the augmented group algebra
@@ -390,16 +389,19 @@ private theorem actLeft_map_conjInter_tmul (g : G)
 
 private theorem actLeft_tmul_one (x y : completedGroupAlgebra R U.toSubgroup) :
     actLeft x (tmul R U 1 y) = tmul R U 1 (x * y) := by
+  have htop : (⊤ : Subgroup U.toSubgroup) ≤ (U.toOpenSubgroup.conjInter 1).toSubgroup :=
+    (congrArg OpenSubgroup.toSubgroup U.toOpenSubgroup.conjInter_one).ge
   let e : U.toSubgroup →* (U.toOpenSubgroup.conjInter 1).toSubgroup :=
-    { toFun := fun u ↦ ⟨u, by simp⟩, map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
-  have he : Continuous e := continuous_id.subtype_mk _
+    (Subgroup.inclusion htop).comp Subgroup.topContinuousMulEquiv.symm.toMonoidHom
+  have he : Continuous e :=
+    (Subgroup.continuous_inclusion htop).comp (map_continuous Subgroup.topContinuousMulEquiv.symm)
   have h1 : x = completedGroupAlgebra.map R (U.toOpenSubgroup.conjInter 1).toSubgroup.subtype
       (U.toOpenSubgroup.conjInter 1).toSubgroup.continuous_subtype
       (completedGroupAlgebra.map R e he x) := by
     rw [completedGroupAlgebra.map_map_of_comp_eq R e he
         (U.toOpenSubgroup.conjInter 1).toSubgroup.subtype
         (U.toOpenSubgroup.conjInter 1).toSubgroup.continuous_subtype
-        (MonoidHom.id _) continuous_id (fun _ ↦ rfl) x,
+        (MonoidHom.id _) continuous_id (fun _ ↦ by simp [e]) x,
       completedGroupAlgebra.map_id, AlgHom.id_apply]
   have h2 : conjMap R U 1 (completedGroupAlgebra.map R e he x) = x := by
     rw [conjMap, completedGroupAlgebra.map_map_of_comp_eq R e he
@@ -464,7 +466,7 @@ private theorem actLeft_tmul_mul_left_U (x : completedGroupAlgebra R U.toSubgrou
     simp only [mul_assoc]
   rw [hconj_ab]
   have heH : Continuous (conjInterMulLeftHom U b g) :=
-    (hconj_cont.comp continuous_subtypeVal).subtype_mk _
+    hconj_cont.subgroupHom fun _ ↦ by simp [conjInterMulLeftHom]
   rw [completedGroupAlgebra.restrict_map_eq_map_restrict R
     (U.toOpenSubgroup.conjInter (b * g)).isOpen (U.toOpenSubgroup.conjInter g).isOpen
     (MulAut.conj b⁻¹ : U.toSubgroup →* U.toSubgroup) hconj_cont
@@ -514,17 +516,6 @@ private theorem isOpen_conjInterDouble (U : CompactOpenSubgroup G) (g h : G) :
     IsOpen (conjInterDouble U g h : Set (U.toOpenSubgroup.conjInter g).toSubgroup) :=
   (U.toOpenSubgroup.conjInter (g * h)).isOpen.preimage
     (U.toOpenSubgroup.conjInter g).toSubgroup.continuous_subtype
-
-private theorem continuous_conjInterDoubleLeft (U : CompactOpenSubgroup G) (g h : G) :
-    Continuous ((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
-      (U.toOpenSubgroup.conjInter (g * h)).toSubgroup) := by
-  let f : (U.toOpenSubgroup.conjInter g).toSubgroup →ₜ* U.toSubgroup :=
-    ⟨(U.toOpenSubgroup.conjInter g).toSubgroup.subtype,
-      (U.toOpenSubgroup.conjInter g).toSubgroup.continuous_subtype⟩
-  have hfL := ContinuousMonoidHom.coe_subgroupComap f
-    (U.toOpenSubgroup.conjInter (g * h)).toSubgroup
-  exact congrArg (fun φ : _ →* _ ↦ Continuous φ) hfL ▸
-    (f.subgroupComap (U.toOpenSubgroup.conjInter (g * h)).toSubgroup).continuous
 
 private def conjInterDoubleRightHom (U : CompactOpenSubgroup G) (g h : G) :
     conjInterDouble U g h →* (U.toOpenSubgroup.conjInter h).toSubgroup :=
@@ -613,7 +604,7 @@ private theorem map_conjInter_leftTranslate_h3 (g h : G)
       have hval : (((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
           (U.toOpenSubgroup.conjInter (g * h)).toSubgroup) v : U.toSubgroup) =
           (v.val : U.toSubgroup) :=
-        rfl
+        MonoidHom.subgroupComap_apply_coe _ _ v
       rw [hval]
       group)
   rw [conjMap, conjMap, completedGroupAlgebra.map_map_of_comp_eq R
@@ -641,9 +632,13 @@ private theorem actLeft_map_conjInter_leftTranslate (g : G)
     | zero => simp only [map_zero, actLeft_zero]
     | add a b ha hb => simp only [map_add, actLeft_add, ha, hb]
     | of_mul_map s r =>
-      have hL_cont := continuous_conjInterDoubleLeft U g h
+      have hL_cont : Continuous ((U.toOpenSubgroup.conjInter g).toSubgroup.subtype.subgroupComap
+          (U.toOpenSubgroup.conjInter (g * h)).toSubgroup) :=
+        (U.toOpenSubgroup.conjInter g).toSubgroup.continuous_subtype.subgroupHom
+          (MonoidHom.subgroupComap_apply_coe _ _)
       have hR_cont : Continuous (conjInterDoubleRightHom U g h) :=
-        ((U.toOpenSubgroup.continuous_conjInterHom g).comp continuous_subtypeVal).subtype_mk _
+        (U.toOpenSubgroup.continuous_conjInterHom g).subgroupHom
+          (coe_conjInterDoubleRightHom U g h)
       -- Rewrite both sides in terms of `subgroupComap` / `conjInterDoubleRightHom`
       -- and match the resulting conjugation maps via `_h3`.
       have hLHS :

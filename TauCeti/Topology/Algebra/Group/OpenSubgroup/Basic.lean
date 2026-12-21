@@ -292,6 +292,12 @@ theorem mem_conjInter {U : OpenSubgroup G} {g : G} {u : U.toSubgroup} :
   rw [← mem_toSubgroup, conjInter, Subgroup.mem_subgroupOf, Subgroup.mem_conjAct_smul_iff,
     mem_toSubgroup]
 
+/-- For the identity element, `U.conjInter 1 = ⊤`. -/
+@[simp]
+theorem conjInter_one (U : OpenSubgroup G) : U.conjInter 1 = ⊤ := by
+  ext u
+  simp
+
 /-- Right-multiplying the conjugating element by `u ∈ U` leaves `U.conjInter g` unchanged. -/
 theorem conjInter_mul_mem (U : OpenSubgroup G) (g : G) {u : G} (hu : u ∈ U) :
     U.conjInter (g * u) = U.conjInter g :=
