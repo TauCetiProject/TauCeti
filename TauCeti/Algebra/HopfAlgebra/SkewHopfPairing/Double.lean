@@ -454,8 +454,9 @@ private theorem conv_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) 
   refine ((Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm).trans
     Finset.sum_comm).trans ?_
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm.trans ?_
-  -- Termwise, the left side is `f(aᵢₖ') φ(aᵢ', S bⱼ') g(bⱼₗ') φ(aᵢₖ'', bⱼₗ'')`; merge the two
-  -- scalars into one `algebraMap` and move `g(bⱼₗ')` to the end past the second scalar.
+  -- Termwise, the left side is `f(aᵢₖ') φ(aᵢ', S bⱼ') g(bⱼₗ') φ(aᵢₖ'', bⱼₗ'')`, and the right side
+  -- has both scalars in one `algebraMap` before `g(bⱼₗ')`: split that scalar into its two factors
+  -- and move `g(bⱼₗ')` past the second one.
   exact Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun i _ ↦
     Finset.sum_congr rfl fun k _ ↦ by
       rw [map_mul]; simp only [mul_assoc]; rw [← Algebra.commutes _ (g _)]
