@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Topology.Sheaves.SupportedCohomology.Module
 public import TauCeti.Topology.Sheaves.Flasque.Locality
-import TauCeti.CategoryTheory.Sites.FreeYoneda
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Flasque
+import TauCeti.Topology.Sheaves.LocallyConstant.Basic
 
 /-!
 # Flasque sheaves of modules are acyclic, also with supports
@@ -169,27 +170,12 @@ variable [Ring R]
 -- Prefer structural flasqueness instances before the general injective fallback.
 instance (priority := 100) isFlasque_of_injective_moduleCat
     (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) [Injective F] :
-    TopCat.Presheaf.IsFlasque F.obj where
-  epi {U V} i := by
-    rw [ModuleCat.epi_iff_surjective]
-    intro s
-    let J := Opens.grothendieckTopology X
-    -- Use the generic sections equivalence with the canonical functor's defining presentation.
-    let L := yoneda ⋙ (Functor.whiskeringRight _ _ _).obj (ModuleCat.free R) ⋙
-      presheafToSheaf J (ModuleCat.{u} R)
-    have : Mono (L.map i.unop) := by
-      dsimp only [L]
-      rw [← freeModuleYonedaSheafFunctor_def]
-      infer_instance
-    let e := (ModuleCat.adj R).freeYonedaSectionsEquiv J
-    refine ⟨e U.unop F
-      (Injective.factorThru ((e V.unop F).symm s) (L.map i.unop)), ?_⟩
-    have h := (ModuleCat.adj R).freeYonedaSectionsEquiv_naturality_left J i.unop F
-      (Injective.factorThru ((e V.unop F).symm s) (L.map i.unop))
-    -- Fold the generic composite into L and evaluate the forgetful image of restriction.
-    change e V.unop F (L.map i.unop ≫ _) = _ at h
-    rw [Injective.comp_factorThru, Equiv.apply_symm_apply] at h
-    exact h.symm
+    TopCat.Presheaf.IsFlasque F.obj := by
+  let E := TopCat.sheafModuleCatEquivLocallyConstant X R
+  have : Injective (E.functor.obj F) := (E.map_injective_iff F).mpr inferInstance
+  exact (TopCat.Presheaf.isFlasque_comp_iff F.obj
+    (forget₂ (ModuleCat R) AddCommGrpCat)).mp
+      (SheafOfModules.isFlasque_of_injective (E.functor.obj F))
 
 /-- Injective sheaves of `R`-modules belong to the class `isFlasque X (ModuleCat R)`.
 This is `isFlasque_of_injective_moduleCat` in the form used by adapted resolutions. -/
