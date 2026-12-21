@@ -17,11 +17,11 @@ import TauCeti.Analysis.Calculus.Gradient
 
 Let `u` and `v` solve `∂ₜu + H(∇ₓu) = 0` at a point `(t, x)` where both are differentiable,
 with `H` of class `C¹`. Subtracting the two equations and writing
-`H p - H q = ⟨b, p - q⟩` with the averaged derivative `b = ∫₀¹ DH(q + r (p - q)) dr`, the
+`H p - H q = b (p - q)` with the averaged derivative `b = ∫₀¹ DH(q + r (p - q)) dr`, the
 `TauCeti.hadamardFactor` of `H` from `q = ∇ₓv` to `p = ∇ₓu`, shows that `w = u - v` solves the
 linear transport equation `∂ₜw + b(∇ₓw) = 0` there. So does `φ ∘ w` for every function `φ`
-differentiable at `w(t, x)`, by the chain rule. On an open set `Ω`, for finite-dimensional `E` and
-an additive Haar (Lebesgue) measure `μ`, Rademacher's theorem
+differentiable at `w(t, x)`, by the chain rule. On an open set `Ω ⊆ ℝ × E`, for
+finite-dimensional `E` and an additive Haar (Lebesgue) measure `μ` on `ℝ × E`, Rademacher's theorem
 (`LipschitzOnWith.ae_differentiableWithinAt_of_mem` together with `Ω ∈ 𝓝 p`) supplies the almost
 everywhere differentiability hypotheses of `ContDiff.ae_deriv_comp_sub_add_hadamardFactor_eq_zero`
 for Lipschitz solutions.
@@ -29,7 +29,7 @@ for Lipschitz solutions.
 These are steps 1 and 2 of Evans's proof of the uniqueness of semiconcave weak solutions
 (Evans, §3.3.3(b), Theorem 7, equations (39) and (40)). The comparison argument applies them with
 `φ` a smooth function vanishing near `0`, provided by
-`TauCeti.exists_contDiff_eq_zero_of_abs_le_and_abs_lt_of_eq_zero` in
+`TauCeti.exists_contDiff_one_sub_cutoff` in
 `TauCeti.Analysis.Calculus.BumpFunction.Cutoff`.
 
 ## Main statements
@@ -104,11 +104,11 @@ theorem _root_.ContDiff.deriv_sub_add_hadamardFactor_eq_zero {H : E → ℝ} (hH
 
 /-- **The transport equation for cutoffs of the difference, almost everywhere.** Let `H` be `C¹`
 and let `u`, `v` be differentiable and solve `∂ₜu + H(∇ₓu) = 0` almost everywhere on a set
-`Ω ⊆ ℝ × E`, as Lipschitz solutions are on an open `Ω` with `μ` an additive Haar measure on
-finite-dimensional `E`, by Rademacher's theorem (`LipschitzOnWith.ae_differentiableWithinAt_of_mem`
-together with `Ω ∈ 𝓝 p`). For every differentiable `φ`, the function `w = φ ∘ (u - v)` solves
-`∂ₜw + b(∇ₓw) = 0` almost everywhere on `Ω`, where `b` is the derivative of `H` averaged along the
-segment from `∇ₓv` to `∇ₓu`. -/
+`Ω ⊆ ℝ × E`, as Lipschitz solutions are on an open `Ω` with `E` finite-dimensional and `μ` an
+additive Haar measure on `ℝ × E`, by Rademacher's theorem
+(`LipschitzOnWith.ae_differentiableWithinAt_of_mem` together with `Ω ∈ 𝓝 p`). For every
+differentiable `φ`, the function `w = φ ∘ (u - v)` solves `∂ₜw + b(∇ₓw) = 0` almost everywhere on
+`Ω`, where `b` is the derivative of `H` averaged along the segment from `∇ₓv` to `∇ₓu`. -/
 theorem _root_.ContDiff.ae_deriv_comp_sub_add_hadamardFactor_eq_zero [MeasurableSpace E]
     {μ : Measure (ℝ × E)} {H : E → ℝ} (hH : ContDiff ℝ 1 H) {u v : ℝ → E → ℝ} {Ω : Set (ℝ × E)}
     (hu : ∀ᵐ p ∂μ, p ∈ Ω → DifferentiableAt ℝ (uncurry u) p)

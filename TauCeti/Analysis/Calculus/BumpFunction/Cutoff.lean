@@ -92,9 +92,8 @@ angle `θ` rising from `0` to `π / 2` across an annulus gives the IMS-type part
 `cos² θ + sin² θ = 1` with gradients at most a prescribed `ε`
 (`TauCeti.exists_contDiff_angle_cutoff`). On the line, a smooth cutoff of the identity equals `s` on
 `[-r, r]` and vanishes outside `(-R, R)` (`TauCeti.exists_contDiff_cutoff_id`), and complementing a
-bump gives a smooth Lipschitz function `ℝ → [0, 1]` vanishing on `[-a, a]` and only inside
-`(-2 a, 2 a)` (`TauCeti.exists_contDiff_eq_zero_of_abs_le_and_abs_lt_of_eq_zero`); in any normed
-space
+bump gives a smooth Lipschitz function `ℝ → [0, 1]` vanishing on `[-r, r]` and only inside
+`(-R, R)` (`TauCeti.exists_contDiff_one_sub_cutoff`); in any normed space
 with smooth bumps, a smooth map into `ball x ε` is the identity on `closedBall x r` and constant
 outside `ball x ε` (`TauCeti.exists_contDiff_cutoff_self`). On an inner product
 space, a smooth, even, compactly supported cutoff equals one on the annulus `r ≤ ‖ξ‖ ≤ R` and
@@ -127,10 +126,11 @@ which is defined without any differentiability, has norm at most `(C + B * D) * 
 
 ## Provenance
 
-`TauCeti.exists_contDiff_eq_zero_of_abs_le_and_abs_lt_of_eq_zero` is adapted from
+`TauCeti.exists_contDiff_one_sub_cutoff` is adapted from
 `HamiltonJacobi.Weak.exists_smooth_difference_cutoff` of PDEAtlas
 (https://github.com/lean-dojo/PDEAtlas), commit `3109340`,
-`PDE/Hyperbolic/HamiltonJacobi/Weak/Cutoff.lean`, Apache-2.0.
+`PDE/Hyperbolic/HamiltonJacobi/Weak/Cutoff.lean`, Apache-2.0, generalized from `(a, 2a)` to
+arbitrary radii `r < R`.
 
 ## References
 
@@ -1073,13 +1073,20 @@ theorem exists_contDiff_cutoff_id {r R : ℝ} (hrR : r < R) :
     filter_upwards [(isOpen_lt continuous_abs continuous_const).mem_nhds hs] with x hx
     exact hsmall x hx.le
 
-/-- **A smooth function vanishing near zero.** For `a > 0` there is a smooth Lipschitz function
-`χ : ℝ → [0, 1]` that vanishes on `[-a, a]` and only inside `(-2 a, 2 a)`: namely `1 - ψ` for a
-smooth bump `ψ` equal to `1` on `[-a, a]` and supported in `[-2 a, 2 a]`. -/
-theorem exists_contDiff_eq_zero_of_abs_le_and_abs_lt_of_eq_zero {a : ℝ} (ha : 0 < a) :
+/-- **A smooth complement of a bump on the line.** For `r < R` there is a smooth Lipschitz
+function `χ : ℝ → [0, 1]` that vanishes on `[-r, r]` and only inside `(-R, R)`: for `0 < R` it
+is `1 - ψ` for a smooth bump `ψ` equal to `1` on `[-max r (R / 2), max r (R / 2)]` and supported
+in `[-R, R]`, and for `R ≤ 0` the constant function `1` serves. -/
+theorem exists_contDiff_one_sub_cutoff {r R : ℝ} (hrR : r < R) :
     ∃ χ : ℝ → ℝ, ContDiff ℝ ∞ χ ∧ (∃ K, LipschitzWith K χ) ∧ (∀ s, 0 ≤ χ s ∧ χ s ≤ 1) ∧
-      (∀ s, |s| ≤ a → χ s = 0) ∧ ∀ s, χ s = 0 → |s| < 2 * a := by
-  let ψ : ContDiffBump (0 : ℝ) := ⟨a, 2 * a, ha, by linarith⟩
+      (∀ s, |s| ≤ r → χ s = 0) ∧ ∀ s, χ s = 0 → |s| < R := by
+  by_cases hR : 0 < R
+  swap
+  · refine ⟨fun _ ↦ 1, contDiff_const, ⟨0, LipschitzWith.const 1⟩, fun _ ↦ ⟨zero_le_one, le_rfl⟩,
+      fun s hs ↦ absurd (hs.trans_lt (hrR.trans_le (not_lt.1 hR))) (not_lt.2 (abs_nonneg s)),
+      fun _ hs ↦ absurd hs one_ne_zero⟩
+  let ψ : ContDiffBump (0 : ℝ) := ⟨max r (R / 2), R, lt_max_of_lt_right (half_pos hR),
+    max_lt hrR (half_lt_self hR)⟩
   obtain ⟨K, hK⟩ := ψ.contDiff.lipschitzWith_of_hasCompactSupport ψ.hasCompactSupport
     (n := 1) one_ne_zero
   refine ⟨fun s ↦ 1 - ψ s, contDiff_const.sub ψ.contDiff,
@@ -1088,7 +1095,8 @@ theorem exists_contDiff_eq_zero_of_abs_le_and_abs_lt_of_eq_zero {a : ℝ} (ha : 
       exact hK.dist_le_mul x y⟩,
     fun s ↦ ⟨sub_nonneg.2 ψ.le_one, sub_le_self _ ψ.nonneg⟩, fun s hs ↦ ?_, fun s hs ↦ ?_⟩
   · change 1 - ψ s = 0
-    rw [ψ.one_of_mem_closedBall (by simpa [ψ, Real.dist_eq] using hs), sub_self]
+    rw [ψ.one_of_mem_closedBall (by simpa [ψ, Real.dist_eq] using hs.trans (le_max_left _ _)),
+      sub_self]
   · change 1 - ψ s = 0 at hs
     by_contra h
     rw [ψ.zero_of_le_dist (by simpa [ψ, Real.dist_eq] using le_of_not_gt h), sub_zero] at hs
