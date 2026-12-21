@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Basic
 import Mathlib.Algebra.Order.Ring.Abs
+import TauCeti.RingTheory.Norm.Complex
 
 /-!
 # The positive norms of the archimedean Weil groups
@@ -28,10 +29,8 @@ namespace WeilGroupComplex
 def absNorm : WeilGroupComplex →ₜ* Units.posSubgroup ℝ where
   toMonoidHom := (Units.map (Complex.normSq : ℂ →* ℝ)).codRestrict _ fun z ↦
     (Units.mem_posSubgroup _).2 (Complex.normSq_pos.2 z.ne_zero)
-  continuous_toFun := by
-    refine Continuous.subtype_mk ?_ _
-    rw [Units.isEmbedding_val₀.continuous_iff]
-    exact Complex.continuous_normSq.comp Units.continuous_val
+  continuous_toFun :=
+    (Continuous.units_map (Complex.normSq : ℂ →* ℝ) Complex.continuous_normSq).subtype_mk _
 
 /-- The complex Weil norm is the square of the Euclidean norm. -/
 @[simp]
@@ -51,13 +50,11 @@ theorem mem_ker_absNorm (z : WeilGroupComplex) :
 /-- Every positive real number occurs as a complex Weil norm. -/
 theorem absNorm_surjective : Function.Surjective absNorm := by
   intro r
-  have hr := (Units.mem_posSubgroup (r : ℝˣ)).1 r.property
-  have hmem : ((r : ℝˣ) : ℝ) ∈ Set.range Complex.normSq := by
-    rw [Complex.range_normSq]
-    exact hr.le
-  obtain ⟨z, hz⟩ := hmem
-  have hz₀ : z ≠ 0 := Complex.normSq_pos.1 (hz.symm ▸ hr)
-  refine ⟨Units.mk0 z hz₀, Subtype.ext (Units.ext hz)⟩
+  have hr : (r : ℝˣ) ∈ normGroup ℝ ℂ := by
+    rw [normGroup_real_complex]
+    exact r.property
+  obtain ⟨z, hz⟩ := mem_normGroup_iff.mp hr
+  exact ⟨z, Subtype.ext (Units.ext ((Algebra.norm_complex_apply _).symm.trans hz))⟩
 
 end WeilGroupComplex
 
@@ -67,10 +64,9 @@ namespace WeilGroupReal
 def absNorm : WeilGroupReal →ₜ* Units.posSubgroup ℝ where
   toMonoidHom := ((Units.map (absHom : ℝ →*₀ ℝ).toMonoidHom).comp norm).codRestrict _ fun w ↦
     (Units.mem_posSubgroup _).2 (abs_pos.2 (norm w).ne_zero)
-  continuous_toFun := by
-    refine Continuous.subtype_mk ?_ _
-    rw [Units.isEmbedding_val₀.continuous_iff]
-    exact (Units.continuous_val.comp continuous_norm).abs
+  continuous_toFun :=
+    ((Continuous.units_map (absHom : ℝ →*₀ ℝ).toMonoidHom continuous_abs).comp
+      continuous_norm).subtype_mk _
 
 /-- The real Weil norm is the absolute value of the reciprocity norm. -/
 @[simp]
