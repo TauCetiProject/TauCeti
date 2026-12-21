@@ -48,6 +48,10 @@ balanced product `G ×_H N` is
   `φ^* σ = σ` (`TauCeti.CotangentBundle.mpullback_prodMap_mul_right_inducedForm`). For the action
   of `H` this is the case `k = h⁻¹`, `φ = (h • ·)`, where the condition on `f` is its
   equivariance `f (h • n) = Ad*_h (f n)`.
+* **Naturality in the fibre.** A smooth map `φ : N → N'` with `f' ∘ φ = f` and `φ^* σ' = σ`
+  pulls the forms of `(N', σ', f')` back to those of `(N, σ, f)` along `id × φ`
+  (`TauCeti.CotangentBundle.mpullback_prodMap_id_inducedLiouvilleForm`,
+  `TauCeti.CotangentBundle.mpullback_prodMap_id_inducedForm`).
 * **Vertical vectors.** Let `v` be a tangent vector at `(g, n)` with first component `ξ^L(g)`,
   the value of the left-invariant vector field of `ξ ∈ 𝔤`. If its second component `u` satisfies
   `df_n u = f n ∘ ad_ξ` and `σ(u, ·) = -d(f · ξ)`, then `Ω(v, ·) = 0`
@@ -234,6 +238,37 @@ theorem mpullback_prodMap_mul_right_inducedForm (hf : ContMDiff IN 𝓘(ℝ, E �
     mpullback_prodMap_mul_right_inducedLiouvilleForm hf k hφ hfφ, SmoothForm.mpullback_mpullback]
   conv_rhs => rw [← hσφ, SmoothForm.mpullback_mpullback]
   rw [SmoothForm.mpullback_congr _ (hφ.comp contMDiff_snd) (Prod.map_snd' _ _)]
+
+section Naturality
+
+variable {EN' HN' : Type*} [NormedAddCommGroup EN'] [NormedSpace ℝ EN'] [TopologicalSpace HN']
+  {IN' : ModelWithCorners ℝ EN' HN'} {N' : Type*} [TopologicalSpace N'] [ChartedSpace HN' N']
+  [IsManifold IN' ∞ N'] {f' : N' → E →L[ℝ] ℝ} {σ' : SmoothTwoForm IN' N'}
+
+/-- **Naturality of the induced Liouville form in the fibre.** A smooth map `φ : N → N'` with
+`f' ∘ φ = f` pulls `⟨f', θ⟩` back to `⟨f, θ⟩` along `id × φ`. -/
+theorem mpullback_prodMap_id_inducedLiouvilleForm (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f)
+    (hf' : ContMDiff IN' 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f') {φ : N → N'} (hφ : ContMDiff IN IN' ∞ φ)
+    (hfφ : ∀ n, f' (φ n) = f n) :
+    SmoothForm.mpullback (Prod.map id φ) (contMDiff_id.prodMap hφ)
+      (inducedLiouvilleForm I G hf') = inducedLiouvilleForm I G hf := by
+  rw [inducedLiouvilleForm_def, inducedLiouvilleForm_def, SmoothForm.mpullback_mpullback]
+  refine SmoothForm.mpullback_congr _ _ (funext fun p ↦ ?_) _
+  exact Prod.ext rfl (hfφ p.2)
+
+/-- **Naturality of the induced form in the fibre.** A smooth map `φ : N → N'` with `f' ∘ φ = f`
+and `φ^* σ' = σ` pulls `-d⟨f', θ⟩ + pr₂^* σ'` back to `-d⟨f, θ⟩ + pr₂^* σ` along `id × φ`. -/
+theorem mpullback_prodMap_id_inducedForm (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f)
+    (hf' : ContMDiff IN' 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f') {φ : N → N'} (hφ : ContMDiff IN IN' ∞ φ)
+    (hfφ : ∀ n, f' (φ n) = f n) (hσφ : SmoothForm.mpullback φ hφ σ' = σ) :
+    SmoothForm.mpullback (Prod.map id φ) (contMDiff_id.prodMap hφ) (inducedForm I G σ' hf') =
+      inducedForm I G σ hf := by
+  rw [inducedForm, map_add, map_neg, ← SmoothForm.mextDerivₗ_mpullback,
+    mpullback_prodMap_id_inducedLiouvilleForm hf hf' hφ hfφ, SmoothForm.mpullback_mpullback,
+    inducedForm, ← hσφ, SmoothForm.mpullback_mpullback,
+    SmoothForm.mpullback_congr _ (hφ.comp contMDiff_snd) (Prod.map_snd' _ _)]
+
+end Naturality
 
 /-! ### The cotangent bundle of `G` -/
 
