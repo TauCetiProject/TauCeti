@@ -37,6 +37,9 @@ moves, so outside the support of `θ`
 (`Diffeomorph.exists_fluxForm_add_eq_mextDerivₗ_of_symm_section_smul_eq_graph`). Hence `g` is
 compactly supported and `Flux_c(h) + [θ]_c = 0`
 (`Diffeomorph.fluxForm_add_mem_exactCompactlySupportedForms_of_symm_section_smul_eq_graph`).
+For a chart not known to send the diagonal to the zero section, the same holds, for any closed
+one-form `θ`, as soon as every `f_t` is the identity outside a compact set
+(`Diffeomorph.compactFlux_eq_neg_of_symm_section_smul_eq_graph_of_isCompact`).
 
 **Small compactly supported forms.** If `θ` vanishes outside a compact set `K`, then for `c` near
 `0` the path of graphs of `t c θ` exists, every map of it is the identity outside `K`, and its
@@ -79,6 +82,10 @@ symplectically isotopic to the identity (`TauCeti.SmoothTwoForm.IsSymplectic.`
 * `Diffeomorph.fluxForm_add_mem_exactCompactlySupportedForms_of_symm_section_smul_eq_graph`,
   `Diffeomorph.compactFlux_eq_neg_of_symm_section_smul_eq_graph`: the path of graphs of `t θ`, for
   a compactly supported closed one-form `θ`, has compactly supported flux `-[θ]_c`.
+* `fluxForm_add_mem_exactCompactlySupportedForms_of_symm_section_smul_eq_graph_of_isCompact`,
+  `compactFlux_eq_neg_of_symm_section_smul_eq_graph_of_isCompact`, in the namespace
+  `Diffeomorph`: the same, for any chart pulling `ω` back to `pr₂^* σ - pr₁^* σ`, when the
+  parametrizing maps `f_t` are the identity outside a compact set.
 * `Diffeomorph.eventually_exists_diffeotopy_compactFlux_eq_neg`: for small multiples `c θ` of a
   compactly supported closed one-form, the path of graphs exists, with common compact support and
   compactly supported flux `-c [θ]_c`.
@@ -185,6 +192,61 @@ theorem compactFlux_eq_neg_of_symm_section_smul_eq_graph
   exact φ.fluxForm_add_mem_exactCompactlySupportedForms_of_symm_section_smul_eq_graph hφ₀ hφσ
     ((SmoothForm.isClosed_def _).mpr ((mem_closedForms I σ).mp hσ))
     ((SmoothForm.isClosed_def _).mpr ((mem_closedForms I θ.val).mp hθ)) hθc hV hgraph
+
+/-- **The compactly supported flux form of a path of graphs with compactly supported
+parametrization.** Let `φ : U ≃ V` pull the canonical form `ω` of `T*M` back to
+`pr₂^* σ - pr₁^* σ` for a closed two-form `σ`, let `θ` be a closed one-form whose multiples `t θ`,
+`t ∈ [0, 1]`, have graphs in `V`, and let `f_t`, `h_t` be diffeotopies with
+`φ⁻¹(t θ_x) = (f_t x, h_t (f_t x))`, where every `f_t` is the identity outside a compact set `K`.
+Then the flux form of `h` is `-θ` up to the differential of a compactly supported function. -/
+theorem fluxForm_add_mem_exactCompactlySupportedForms_of_symm_section_smul_eq_graph_of_isCompact
+    [R1Space M]
+    (hφσ : SmoothForm.mpullback φ φ.contMDiff
+        (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
+          (CotangentBundle.symplecticForm I M)) =
+      SmoothForm.mpullback (Subtype.val : U → M × M) contMDiff_subtypeVal (-σ.twistedProd σ))
+    (hσ : σ.IsClosed) {θ : SmoothForm I M ℝ 1} (hθ : θ.IsClosed)
+    (hV : ∀ (t : unitInterval) x, TotalSpace.mk' (E →L[ℝ] ℝ) x
+      (SmoothForm.degreeOneEquiv ((t : ℝ) • θ) x) ∈ V)
+    {F G : TauCeti.Diffeotopy I ∞ M}
+    (hgraph : ∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x))))
+    {K : Set M} (hK : IsCompact K) (hFK : ∀ t, EqOn (fun x ↦ F (t, x)) id Kᶜ) :
+    G.fluxForm σ + θ ∈ exactCompactlySupportedForms I M 1 := by
+  obtain ⟨g, hg0, hg⟩ :=
+    φ.exists_fluxForm_add_eq_mextDerivₗ_of_symm_section_smul_eq_graph hφσ hσ hθ hV hgraph
+  -- No `f_t` moves a point outside `K`, so `g` vanishes there.
+  have hgc : g ∈ compactlySupportedForms I M 0 :=
+    (mem_compactlySupportedForms I).mpr
+      (HasCompactSupport.intro hK fun x hx ↦ hg0 x fun t ↦ hFK t hx)
+  rw [hg, exactCompactlySupportedForms_succ]
+  exact Submodule.mem_map_of_mem hgc
+
+/-- **The compactly supported flux of a path of graphs with compactly supported
+parametrization.** Let `φ : U ≃ V` pull the canonical form `ω` of `T*M` back to
+`pr₂^* σ - pr₁^* σ` for a closed two-form `σ`, let `θ` be a compactly supported closed one-form
+whose multiples `t θ`, `t ∈ [0, 1]`, have graphs in `V`, and let `f_t`, `h_t` be diffeotopies with
+`φ⁻¹(t θ_x) = (f_t x, h_t (f_t x))`, where every `f_t` is the identity outside a compact set. Then
+the compactly supported flux of the path `h` is `-[θ]_c`. -/
+theorem compactFlux_eq_neg_of_symm_section_smul_eq_graph_of_isCompact [R1Space M]
+    (hφσ : SmoothForm.mpullback φ φ.contMDiff
+        (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
+          (CotangentBundle.symplecticForm I M)) =
+      SmoothForm.mpullback (Subtype.val : U → M × M) contMDiff_subtypeVal (-σ.twistedProd σ))
+    (hσ : σ ∈ closedForms I M 2) {θ : compactlySupportedClosedForms I M 1}
+    (hV : ∀ (t : unitInterval) x, TotalSpace.mk' (E →L[ℝ] ℝ) x
+      (SmoothForm.degreeOneEquiv ((t : ℝ) • θ.val) x) ∈ V)
+    {F G : TauCeti.Diffeotopy I ∞ M}
+    (hgraph : ∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x))))
+    {K : Set M} (hK : IsCompact K) (hFK : ∀ t, EqOn (fun x ↦ F (t, x)) id Kᶜ)
+    (hG : G.final ∈ SmoothForm.diffeomorphStabilizer σ)
+    (hc : G.fluxForm σ ∈ compactlySupportedForms I M 1) :
+    G.compactFlux ⟨σ, hσ⟩ hG hc = -compactlySupportedDeRhamCohomology.mk I 1 θ := by
+  rw [TauCeti.Diffeotopy.compactFlux_def, ← map_neg,
+    compactlySupportedDeRhamCohomology.mk_eq_mk_iff, NegMemClass.coe_neg, sub_neg_eq_add]
+  exact φ.fluxForm_add_mem_exactCompactlySupportedForms_of_symm_section_smul_eq_graph_of_isCompact
+    hφσ ((SmoothForm.isClosed_def _).mpr ((mem_closedForms I σ).mp hσ))
+    ((SmoothForm.isClosed_def _).mpr ((mem_closedForms I θ.val).mp
+      (compactlySupportedClosedForms_le_closedForms I 1 θ.property))) hV hgraph hK hFK
 
 /-- **The path of graphs of a small multiple of a compactly supported form.** Let `φ : U ≃ V` be a
 Weinstein chart of the diagonal for a closed two-form `σ`, sending `(x, x)` to the zero covector
