@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.NumberTheory.Padics.AddChar
+public import Mathlib.RingTheory.PowerSeries.Restricted
 public import Mathlib.Topology.MetricSpace.Isometry
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 import Mathlib.Analysis.Normed.Algebra.Ultra
@@ -80,7 +81,9 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
 * `TauCeti.norm_exp_sub_one_of_norm_lt`: `‖exp x - 1‖ = ‖x‖`.
 * `TauCeti.norm_exp_of_norm_lt`: `‖exp x‖ = 1`.
 * `TauCeti.norm_neg_one_pow_div_natCast_smul_pow_le`: the corresponding bound for the logarithm
-  series.
+  series, with the coefficient form `TauCeti.norm_coeff_log_mul_pow_le` over a field, and
+  `TauCeti.isRestricted_log`: the logarithm series `log (1 + X)` is restricted at every radius
+  `ρ < r₀`.
 * `TauCeti.norm_log_of_norm_sub_one_lt`: `‖log y‖ = ‖y - 1‖`.
 * `TauCeti.log_exp_of_norm_lt`, `TauCeti.exp_log_of_norm_sub_one_lt`: the exponential and the
   logarithm are inverse.
@@ -90,6 +93,8 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
 * `TauCeti.injOn_exp_ball`: the exponential is injective on the disc.
 * `TauCeti.log_mul_of_commute_of_norm_sub_one_lt`, `TauCeti.log_mul_of_norm_sub_one_lt`:
   `log (y * w) = log y + log w` for commuting `y` and `w`.
+* `TauCeti.exp_mul_log_mul_of_norm_sub_one_lt`: in a commutative algebra, for exponents `s` with
+  `‖s‖ ‖a - 1‖, ‖s‖ ‖b - 1‖ < r₀`, `exp (s log (a b)) = exp (s log a) exp (s log b)`.
 * `TauCeti.addChar_of_value_at_one_eq_exp_smul_log`: `(1 + t) ^ x = exp (x log (1 + t))`.
 * `TauCeti.norm_addChar_of_value_at_one_sub_one`: `‖(1 + t) ^ x - 1‖ = ‖x‖ ‖t‖`.
 * `TauCeti.norm_sum_intCast_mul_log_lt`, `Finset.exp_sum_intCast_mul_log`: for units `αⱼ` in
@@ -154,6 +159,37 @@ private theorem norm_coeff_log_mul_le (n : ℕ) :
   have hf := amiceRadius_zero_pow_sub_one_le_norm_natCast (p := p) (L := ℚ_[p]) hn
   rw [PowerSeries.coeff_log_eq_neg_one_pow_div]
   simpa [div_eq_inv_mul] using div_le_one_of_le₀ hf (norm_nonneg _)
+
+section NormedField
+
+variable {K : Type*} [NormedField K] [Algebra ℚ K] [NormedAlgebra ℚ_[p] K]
+
+/-- The weighted coefficients of the logarithm series `log (1 + X)` over a normed field over
+`ℚ_[p]` at a radius `ρ ≥ 0` satisfy `‖[Xⁿ] log‖ ρⁿ ≤ ρ (ρ / r₀) ^ (n - 1)`. -/
+theorem norm_coeff_log_mul_pow_le {ρ : ℝ} (hρ : 0 ≤ ρ) (n : ℕ) :
+    ‖PowerSeries.coeff n (PowerSeries.log K)‖ * ρ ^ n ≤
+      ρ * (ρ / amiceRadius p 0) ^ (n - 1) := by
+  obtain _ | n := n
+  · simpa using hρ
+  have hf := amiceRadius_zero_pow_sub_one_le_norm_natCast (p := p) (L := K) n.succ_ne_zero
+  simp only [Nat.succ_sub_one] at hf ⊢
+  rw [PowerSeries.coeff_log_eq_neg_one_pow_div, norm_div, norm_pow, norm_neg, norm_one, one_pow,
+    div_pow, pow_succ', one_div_mul_eq_div, mul_div_assoc]
+  gcongr
+  exact pow_pos (amiceRadius_pos 0) n
+
+/-- The logarithm series `log (1 + X)` over a normed field over `ℚ_[p]` is restricted at every
+radius `0 ≤ ρ < r₀`. -/
+theorem isRestricted_log {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ < amiceRadius p 0) :
+    (PowerSeries.log K).IsRestricted ρ := by
+  have hr := amiceRadius_pos (p := p) 0
+  rw [PowerSeries.isRestricted_iff']
+  refine squeeze_zero (fun n ↦ by positivity) (norm_coeff_log_mul_pow_le (p := p) hρ0) ?_
+  have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hρ0 hr.le)
+    ((div_lt_one hr).mpr hρ)).comp (tendsto_sub_atTop_nat 1)
+  simpa using h.const_mul ρ
+
+end NormedField
 
 section NormedRing
 
@@ -496,6 +532,17 @@ theorem exp_sum_of_norm_lt {ι : Type*} (s : Finset ι) {f : ι → A}
 theorem log_mul_of_norm_sub_one_lt {y w : A} (hy : ‖y - 1‖ < amiceRadius p 0)
     (hw : ‖w - 1‖ < amiceRadius p 0) : log (y * w) = log y + log w :=
   log_mul_of_commute_of_norm_sub_one_lt (Commute.all y w) hy hw
+
+/-- **The power `exp (s log ·)` is multiplicative** on the disc of radius `r₀` about `1`, for
+exponents `s` with `‖s‖ ‖a - 1‖ < r₀` and `‖s‖ ‖b - 1‖ < r₀`:
+`exp (s log (a b)) = exp (s log a) exp (s log b)`. -/
+theorem exp_mul_log_mul_of_norm_sub_one_lt {s a b : A} (ha : ‖a - 1‖ < amiceRadius p 0)
+    (hb : ‖b - 1‖ < amiceRadius p 0) (hsa : ‖s‖ * ‖a - 1‖ < amiceRadius p 0)
+    (hsb : ‖s‖ * ‖b - 1‖ < amiceRadius p 0) :
+    exp (s * log (a * b)) = exp (s * log a) * exp (s * log b) := by
+  rw [log_mul_of_norm_sub_one_lt ha hb, mul_add, exp_add_of_norm_lt
+    ((norm_mul_le _ _).trans_lt (by rwa [norm_log_of_norm_sub_one_lt ha]))
+    ((norm_mul_le _ _).trans_lt (by rwa [norm_log_of_norm_sub_one_lt hb]))]
 
 end NormedCommRing
 

@@ -49,8 +49,8 @@ by the Gauss norm.
 
 * `TauCeti.PowerSeries.hasGaussNorm_add`, `TauCeti.PowerSeries.hasGaussNorm_mul` and
   `TauCeti.PowerSeries.gaussNorm_mul_le`: boundedness and submultiplicativity at nonnegative radii
-  over ultrametric seminormed rings, with the forms `TauCeti.PowerSeries.hasGaussNorm_pow_succ`
-  and `TauCeti.PowerSeries.gaussNorm_pow_succ_le` for positive powers.
+  over ultrametric seminormed rings, with `TauCeti.PowerSeries.hasGaussNorm_pow` for powers and
+  `TauCeti.PowerSeries.gaussNorm_pow_succ_le` for positive powers.
 * `PowerSeries.HasGaussNorm.isRestricted_of_abs_lt`: boundedness gives restrictedness inside.
 * `TauCeti.PowerSeries.gaussNorm_eq_of_forall_le`: a dominating coefficient attains the norm;
   `PowerSeries.gaussNorm_zero_right`: at radius `0`, the Gauss norm is the norm of the
@@ -174,12 +174,14 @@ theorem gaussNorm_mul_le (hc : 0 ≤ c) (hf : f.HasGaussNorm norm c)
     norm_mul_le IsUltrametricDist.isNonarchimedean_norm norm_zero hf.hasMvGaussNorm
     hg.hasMvGaussNorm
 
-/-- The positive powers of a power series with bounded weighted coefficient norms again have
-bounded weighted coefficient norms, at a nonnegative radius over an ultrametric seminormed ring. -/
-theorem hasGaussNorm_pow_succ (hc : 0 ≤ c) (hf : f.HasGaussNorm norm c) (k : ℕ) :
-    (f ^ (k + 1)).HasGaussNorm norm c := by
+/-- The powers of a power series with bounded weighted coefficient norms again have bounded
+weighted coefficient norms, at a nonnegative radius over an ultrametric seminormed ring. -/
+theorem hasGaussNorm_pow (hc : 0 ≤ c) (hf : f.HasGaussNorm norm c) (k : ℕ) :
+    (f ^ k).HasGaussNorm norm c := by
   induction k with
-  | zero => simpa using hf
+  | zero =>
+    refine ⟨‖(1 : R)‖, ?_⟩
+    rintro _ ⟨_ | t, rfl⟩ <;> simp [PowerSeries.coeff_one]
   | succ k ih => rw [pow_succ]; exact hasGaussNorm_mul hc ih hf
 
 /-- The Gauss norm of a positive power is at most the power of the Gauss norm, at a nonnegative
@@ -191,8 +193,8 @@ theorem gaussNorm_pow_succ_le (hc : 0 ≤ c) (hf : f.HasGaussNorm norm c) (k : �
   | zero => simp
   | succ k ih =>
     rw [pow_succ f, pow_succ (f.gaussNorm norm c)]
-    exact (gaussNorm_mul_le hc (hasGaussNorm_pow_succ hc hf k) hf).trans (mul_le_mul_of_nonneg_right
-      ih (PowerSeries.gaussNorm_nonneg norm c f norm_nonneg))
+    exact (gaussNorm_mul_le hc (hasGaussNorm_pow hc hf (k + 1)) hf).trans
+      (mul_le_mul_of_nonneg_right ih (PowerSeries.gaussNorm_nonneg norm c f norm_nonneg))
 
 end Ultrametric
 

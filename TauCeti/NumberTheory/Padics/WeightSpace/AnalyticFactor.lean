@@ -69,32 +69,6 @@ namespace TauCeti.WeightSpace
 variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
   [CompleteSpace K]
 
-omit [CompleteSpace K] in
-/-- The terms `(s choose n) c'ⁿ` have weighted norm at most one at a radius `r ≥ 0` with
-`r ‖c'‖ ≤ r₀` and `‖s‖ r ‖c'‖ ≤ r₀`. -/
-private theorem norm_choose_mul_pow_mul_pow_le_one [CharZero K] {s c' : K} {r : ℝ} (hr : 0 ≤ r)
-    (hrc : r * ‖c'‖ ≤ amiceRadius p 0) (hsrc : ‖s‖ * (r * ‖c'‖) ≤ amiceRadius p 0) (n : ℕ) :
-    ‖Ring.choose s n * c' ^ n‖ * r ^ n ≤ 1 := by
-  have hrc0 : 0 ≤ r * ‖c'‖ := mul_nonneg hr (norm_nonneg c')
-  have hmax : max ‖s‖ 1 * (r * ‖c'‖) ≤ amiceRadius p 0 :=
-    (max_mul_of_nonneg _ _ hrc0).trans_le (max_le hsrc (by rwa [one_mul]))
-  rw [norm_mul, norm_pow, mul_assoc, ← mul_pow, mul_comm ‖c'‖]
-  exact (norm_choose_mul_pow_le s n hrc0).trans
-    (pow_le_one₀ (div_nonneg (mul_nonneg (le_max_of_le_right zero_le_one) hrc0)
-      (amiceRadius_pos 0).le) ((div_le_one (amiceRadius_pos 0)).mpr hmax))
-
-/-- For `a` and `1 + w` within `r₀` of `1`, and small exponents,
-`exp (s log (a (1 + w))) = exp (s log a) exp (s log (1 + w))`. -/
-private theorem exp_mul_log_mul_one_add {s a w : K} (ha : ‖a - 1‖ < amiceRadius p 0)
-    (hw : ‖w‖ < amiceRadius p 0) (hsa : ‖s‖ * ‖a - 1‖ < amiceRadius p 0)
-    (hsw : ‖s‖ * ‖w‖ < amiceRadius p 0) :
-    exp (s * log (a * (1 + w))) = exp (s * log a) * exp (s * log (1 + w)) := by
-  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
-  have hw' : ‖1 + w - 1‖ < amiceRadius p 0 := by rwa [add_sub_cancel_left]
-  rw [log_mul_of_norm_sub_one_lt ha hw', mul_add, exp_add_of_norm_lt
-    (by rwa [norm_mul, norm_log_of_norm_sub_one_lt ha])
-    (by rwa [norm_mul, norm_log_of_norm_sub_one_lt hw', add_sub_cancel_left])]
-
 /-- The constant factor `κ(d₁) κ'(1 + u₀)` has norm one. -/
 private theorem norm_apply_mul_analyticExtension_one_add (κ : WeightSpace p K) {h : ℕ}
     (ht : ‖(κ (padicUnitsGenerator p ^ p ^ h) : K) - 1‖ < amiceRadius p 0) (d₁ : ℤ_[p]ˣ) {u₀ : K}
@@ -165,9 +139,7 @@ theorem exists_powerSeries_hasSum_analyticExtension (κ : WeightSpace p K) {h : 
     nlinarith [hrct]
   · simp [hA]
   · -- On the disc, the factor is `A · exp (s log (1 + c'z)) = A ∑ₙ (s choose n) (c'z)ⁿ`.
-    have hw : ‖c' * z‖ ≤ r * ‖c‖ := by
-      rw [norm_mul, hc', mul_comm]
-      exact mul_le_mul_of_nonneg_right hz (norm_nonneg c)
+    have hw : ‖c' * z‖ ≤ r * ‖c‖ := by rw [norm_mul, hc', mul_comm]; gcongr
     have hw0 : ‖c' * z‖ < amiceRadius p 0 := hw.trans_lt hrc
     have hsw : ‖s‖ * ‖c' * z‖ < amiceRadius p 0 := by
       rw [hs, div_mul_eq_mul_div, div_lt_iff₀ hP]
@@ -175,8 +147,9 @@ theorem exists_powerSeries_hasSum_analyticExtension (κ : WeightSpace p K) {h : 
     have hsu : ‖s‖ * ‖1 + u₀ - 1‖ < amiceRadius p 0 := by
       rw [add_sub_cancel_left, hs, div_mul_eq_mul_div, div_lt_iff₀ hP]
       linarith
-    rw [hfac, hext, exp_mul_log_mul_one_add (by rwa [add_sub_cancel_left]) hw0 hsu hsw, ← hext,
-      ← mul_assoc, ← hA_def]
+    rw [hfac, hext, exp_mul_log_mul_of_norm_sub_one_lt (by rwa [add_sub_cancel_left])
+      (by rwa [add_sub_cancel_left]) hsu (by rwa [add_sub_cancel_left]), ← hext, ← mul_assoc,
+      ← hA_def]
     refine ((hasSum_choose_mul_pow_exp_mul_log hw0 hsw).mul_left A).congr_fun fun n ↦ ?_
     rw [PowerSeries.coeff_mk, mul_pow]
     ring
