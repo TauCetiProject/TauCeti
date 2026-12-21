@@ -300,17 +300,6 @@ theorem intervalIntegral_cauchyCurveKernel_mul_deriv_annulus {z z' : ℝ → ℂ
     intervalIntegral_cauchyCurveKernel_mul_deriv_right hreR hderivR hintR]
   ring
 
-/-- For a positive real `r` and any `w : ℂ` with `0 < w.re`, `log (r * w) = log r + log w`. -/
-private theorem complex_log_ofReal_mul {r : ℝ} (hr : 0 < r) {w : ℂ} (hw : 0 < w.re) :
-    Complex.log ((r : ℂ) * w) = Complex.log (r : ℂ) + Complex.log w := by
-  have hrne : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
-  have hwne : w ≠ 0 := fun h ↦ by simp [h] at hw
-  have harg_r : Complex.arg (r : ℂ) = 0 := Complex.arg_ofReal_of_nonneg hr.le
-  have hmem : Complex.arg (r : ℂ) + Complex.arg w ∈ Set.Ioc (-Real.pi) Real.pi := by
-    rw [harg_r, zero_add]
-    exact ⟨Complex.neg_pi_lt_arg w, Complex.arg_le_pi w⟩
-  exact Complex.log_mul hrne hwne hmem
-
 /-- **Inner-boundary logarithmic cancellation as `ε → 0⁺`.** At any point `x` where `z` has
 derivative `d` with `0 < d.re`, the inner logarithmic boundary term
 `log (z (x + ε) - z x) - log (z x - z (x - ε))` of
@@ -319,6 +308,7 @@ theorem tendsto_log_sub_log_of_hasDerivAt {z : ℝ → ℂ} {d : ℂ} {x : ℝ}
     (hd : HasDerivAt z d x) (hd_re : 0 < d.re) :
     Tendsto (fun ε : ℝ ↦ Complex.log (z (x + ε) - z x) - Complex.log (z x - z (x - ε)))
       (𝓝[>] 0) (𝓝 0) := by
+  -- Both one-sided difference quotients tend to `d`, which lies in the right half-plane.
   have hslope0 := hasDerivAt_iff_tendsto_slope_zero.1 hd
   have hslope_pos : Tendsto (fun ε : ℝ ↦ (ε : ℂ)⁻¹ * (z (x + ε) - z x)) (𝓝[>] 0) (𝓝 d) := by
     have h := hslope0.mono_left (nhdsWithin_mono (0 : ℝ) (s := Ioi 0) fun ε hε ↦ ne_of_gt hε)
@@ -345,15 +335,20 @@ theorem tendsto_log_sub_log_of_hasDerivAt {z : ℝ → ℂ} {d : ℂ} {x : ℝ}
     (Complex.continuous_re.continuousAt.tendsto.comp hslope_pos).eventually (Ioi_mem_nhds hd_re)
   have hev_neg : ∀ᶠ ε : ℝ in 𝓝[>] 0, 0 < ((ε : ℂ)⁻¹ * (z x - z (x - ε))).re :=
     (Complex.continuous_re.continuousAt.tendsto.comp hslope_neg).eventually (Ioi_mem_nhds hd_re)
+  -- Factor out `ε > 0` via `Complex.log_ofReal_mul` so the `Real.log ε` terms cancel.
   refine hdiff.congr' ?_
   filter_upwards [self_mem_nhdsWithin, hev_pos, hev_neg] with ε (hε : 0 < ε) hp hn
   have hεc : (ε : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hε.ne'
   have h1 : Complex.log (z (x + ε) - z x) =
-      Complex.log (ε : ℂ) + Complex.log ((ε : ℂ)⁻¹ * (z (x + ε) - z x)) := by
-    rw [← complex_log_ofReal_mul hε hp, ← mul_assoc, mul_inv_cancel₀ hεc, one_mul]
+      (Real.log ε : ℂ) + Complex.log ((ε : ℂ)⁻¹ * (z (x + ε) - z x)) := by
+    have hne : (ε : ℂ)⁻¹ * (z (x + ε) - z x) ≠ 0 :=
+      ne_of_apply_ne Complex.re (by rw [Complex.zero_re]; exact hp.ne')
+    rw [← Complex.log_ofReal_mul hε hne, ← mul_assoc, mul_inv_cancel₀ hεc, one_mul]
   have h2 : Complex.log (z x - z (x - ε)) =
-      Complex.log (ε : ℂ) + Complex.log ((ε : ℂ)⁻¹ * (z x - z (x - ε))) := by
-    rw [← complex_log_ofReal_mul hε hn, ← mul_assoc, mul_inv_cancel₀ hεc, one_mul]
+      (Real.log ε : ℂ) + Complex.log ((ε : ℂ)⁻¹ * (z x - z (x - ε))) := by
+    have hne : (ε : ℂ)⁻¹ * (z x - z (x - ε)) ≠ 0 :=
+      ne_of_apply_ne Complex.re (by rw [Complex.zero_re]; exact hn.ne')
+    rw [← Complex.log_ofReal_mul hε hne, ← mul_assoc, mul_inv_cancel₀ hεc, one_mul]
   rw [h1, h2]
   ring
 

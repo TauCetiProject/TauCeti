@@ -17,7 +17,8 @@ The **dyadic maximal function** of `f : ℝⁿ → F` is
 
 the supremum of the averages of `‖f‖` over the dyadic cubes containing `x`, one of each level
 (`TauCeti.dyadicMaximalFunction`). Its superlevel sets are the unions of the Calderón–Zygmund
-cubes: for `f` with finite `L¹` norm and `t ≠ 0`, `{M_d f > t}` is the disjoint union of the
+cubes: for `f` with finite `Lᵖ` norm (`1 ≤ p`) and `t ≠ 0`, `{M_d f > t}` is the disjoint union
+of the
 maximal dyadic cubes on which `‖f‖` has average above `t`
 (`TauCeti.setOf_lt_dyadicMaximalFunction_eq`). This makes `M_d` the operator behind the
 stopping-time arguments of harmonic analysis, and gives its weak type `(1, 1)` bound with
@@ -157,18 +158,30 @@ theorem dyadicMaximalFunction_le_two_pow_mul_maximalFunction (f : (ι → ℝ) �
         gcongr
         exact setLAverage_le_maximalFunction volume f x hk
 
+/-- In dimension zero (`IsEmpty ι`), the whole space `ι → ℝ` has Lebesgue measure `1`. -/
+theorem volume_univ_of_isEmpty [IsEmpty ι] : volume (univ : Set (ι → ℝ)) = 1 := by
+  rw [← dyadicCube_eq_univ 0 0, volume_dyadicCube, Fintype.card_eq_zero, pow_zero,
+    ENNReal.ofReal_one]
+
+/-- In dimension zero (`IsEmpty ι`), every dyadic cube is `univ` of volume `1`, so the dyadic
+maximal function is identically `∫⁻ y, ‖f y‖ₑ`. -/
+theorem dyadicMaximalFunction_of_isEmpty [IsEmpty ι] (f : (ι → ℝ) → F) (x : ι → ℝ) :
+    dyadicMaximalFunction f x = ∫⁻ y, ‖f y‖ₑ := by
+  simp only [dyadicMaximalFunction, dyadicCube_eq_univ, Measure.restrict_univ, laverage_eq,
+    volume_univ_of_isEmpty, div_one, iSup_const]
+
 /-- In positive dimension, the superlevel set of the dyadic maximal function of a function with
-finite `L¹` norm at a height `t ≠ 0` is the union of the Calderón–Zygmund cubes of `‖f‖` at
-height `t`. -/
-theorem setOf_lt_dyadicMaximalFunction_eq [Nonempty ι] (hf : ∫⁻ y, ‖f y‖ₑ ≠ ∞) (ht : t ≠ 0) :
+finite `Lᵖ` norm (`1 ≤ p`) at a height `t ≠ 0` is the union of the Calderón–Zygmund cubes of
+`‖f‖ₑ` at height `t`. -/
+theorem setOf_lt_dyadicMaximalFunction_eq [Nonempty ι] {p : ℝ} (hp : 1 ≤ p)
+    (hf : ∫⁻ y, ‖f y‖ₑ ^ p ≠ ∞) (ht : t ≠ 0) :
     {x | t < dyadicMaximalFunction f x} =
       ⋃ q ∈ calderonZygmundCubes (fun y => ‖f y‖ₑ) t, dyadicCube q.1 q.2 := by
   ext x
   simp only [mem_ofPred_eq, mem_iUnion, lt_dyadicMaximalFunction_iff, exists_prop]
   constructor
   · rintro ⟨k, m, hx, hlt⟩
-    obtain ⟨q, hq, -, hsub⟩ := exists_mem_calderonZygmundCubes_of_lt_setLAverage le_rfl
-      (by simpa only [ENNReal.rpow_one] using hf) ht hlt
+    obtain ⟨q, hq, -, hsub⟩ := exists_mem_calderonZygmundCubes_of_lt_setLAverage hp hf ht hlt
     exact ⟨q, hq, hsub hx⟩
   · rintro ⟨q, hq, hx⟩
     exact ⟨q.1, q.2, hx, lt_setLAverage_of_mem_calderonZygmundCubes hq⟩
@@ -178,23 +191,15 @@ theorem setOf_lt_dyadicMaximalFunction_eq [Nonempty ι] (hf : ∫⁻ y, ‖f y�
 theorem mul_volume_lt_dyadicMaximalFunction_le (f : (ι → ℝ) → F) (t : ℝ≥0∞) :
     t * volume {x | t < dyadicMaximalFunction f x} ≤ ∫⁻ y, ‖f y‖ₑ := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · -- In dimension zero every dyadic cube is the whole space, of volume `1`, so `M_d f` is the
-    -- constant `‖f‖₁`.
-    have hQ (k : ℤ) (m : ι → ℤ) : dyadicCube k m = univ := dyadicCube_eq_univ k m
-    have hvol : volume (univ : Set (ι → ℝ)) = 1 := by
-      rw [← hQ 0 0, volume_dyadicCube, Fintype.card_eq_zero, pow_zero, ENNReal.ofReal_one]
-    have hM (x : ι → ℝ) : dyadicMaximalFunction f x = ∫⁻ y, ‖f y‖ₑ := by
-      simp only [dyadicMaximalFunction, hQ, Measure.restrict_univ, laverage_eq, hvol, div_one,
-        iSup_const]
-    simp only [hM]
+  · simp only [dyadicMaximalFunction_of_isEmpty]
     by_cases hlt : t < ∫⁻ y, ‖f y‖ₑ
-    · simp [hlt, hvol, hlt.le]
+    · simp [hlt, volume_univ_of_isEmpty, hlt.le]
     · simp [hlt]
   rcases eq_or_ne t 0 with rfl | ht
   · simp
   rcases eq_or_ne (∫⁻ y, ‖f y‖ₑ) ∞ with hf | hf
   · simp [hf]
-  rw [setOf_lt_dyadicMaximalFunction_eq hf ht]
+  rw [setOf_lt_dyadicMaximalFunction_eq le_rfl (by simpa only [ENNReal.rpow_one] using hf) ht]
   exact mul_volume_biUnion_calderonZygmundCubes_le.trans (setLIntegral_le_lintegral _ _)
 
 /-- **A ball average from the dyadic averages at a comparable scale.** If `r ≤ 2ᵏ < 2r` and the
@@ -289,6 +294,6 @@ theorem volume_lt_maximalFunction_le_mul_volume_lt_dyadicMaximalFunction [Nonemp
     _ ≤ 3 ^ n * volume (⋃ q ∈ C, dyadicCube q.1 q.2) := by
         simpa only [ENNReal.ofReal_ofNat] using volume_biUnion_closedBall_calderonZygmundCubes_le 3
     _ = 3 ^ n * volume {x | t < dyadicMaximalFunction f x} := by
-        rw [setOf_lt_dyadicMaximalFunction_eq hf ht]
+        rw [setOf_lt_dyadicMaximalFunction_eq le_rfl (by simpa only [ENNReal.rpow_one] using hf) ht]
 
 end TauCeti

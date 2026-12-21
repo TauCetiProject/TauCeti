@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.DyadicCarleson
 import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Filtration
 
 /-!
 # Dyadic conditional expectations and accretive adapted averages
@@ -196,35 +197,28 @@ private theorem finite_subcubes [Finite ι] (j k : ℤ) (m : ι → ℤ) :
 private theorem setIntegral_dyadicExpectation_eq {j k : ℤ} (hjk : j ≤ k) (m : ι → ℤ)
     {f : (ι → ℝ) → ℂ} (hf : IntegrableOn f (dyadicCube k m) volume) :
     ∫ x in dyadicCube k m, dyadicExpectation j f x = ∫ x in dyadicCube k m, f x := by
-  let S : Finset (ι → ℤ) := (finite_subcubes j k m).toFinset
-  have hS (m' : ι → ℤ) : m' ∈ S ↔ dyadicCube j m' ⊆ dyadicCube k m :=
-    (finite_subcubes j k m).mem_toFinset
-  have hunion : dyadicCube k m = ⋃ m' ∈ S, dyadicCube j m' := by
-    rw [dyadicCube_eq_biUnion_level hjk m]; ext x; simp [hS]
-  have hdisj : (S : Set (ι → ℤ)).PairwiseDisjoint fun m' ↦ dyadicCube j m' :=
-    fun _ _ _ _ hne ↦ disjoint_dyadicCube.2 hne
-  have hint_cube (m' : ι → ℤ) : IntegrableOn (dyadicExpectation j f) (dyadicCube j m') volume :=
-    (integrableOn_const (C := ⨍ y in dyadicCube j m', f y ∂volume)
-      (hs := volume_dyadicCube_ne_top j m')).congr_fun
-      (fun x hx ↦ (dyadicExpectation_eq_setAverage hx f).symm) (measurableSet_dyadicCube j m')
-  rw [hunion, integral_biUnion_finset S (fun _ _ ↦ measurableSet_dyadicCube j _) hdisj
-      (fun m' _ ↦ hint_cube m'),
-    integral_biUnion_finset S (fun _ _ ↦ measurableSet_dyadicCube j _) hdisj
-      (fun m' hm' ↦ hf.mono_set ((hS m').1 hm'))]
-  refine Finset.sum_congr rfl fun m' _ ↦ ?_
-  rw [setIntegral_congr_fun (measurableSet_dyadicCube j m')
-      (fun x hx ↦ dyadicExpectation_eq_setAverage hx f),
-    setIntegral_const, setAverage_eq, smul_smul, Measure.real,
-    mul_inv_cancel₀ (ENNReal.toReal_pos (volume_dyadicCube_pos j m').ne'
-      (volume_dyadicCube_ne_top j m')).ne', one_smul]
-
-/-- **One-step Pythagorean identity on a parent cube.** For `f` integrable on
-`P = dyadicCube (k + 1) m`, the squared `L²` norm of `E_k f` splits orthogonally into
-`D_k f` and `E_{k+1} f`. -/
-private theorem eNorm_le_ofReal_of_norm_le {z : ℂ} {M : ℝ} (h : ‖z‖ ≤ M) :
-    ‖z‖ₑ ≤ ENNReal.ofReal M := by
-  rw [← eNorm_norm, Real.eNorm_eq_ofReal (norm_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal h
+  let g : (ι → ℝ) → ℂ := (dyadicCube k m).indicator f
+  have hg : Integrable g volume := hf.integrable_indicator (measurableSet_dyadicCube k m)
+  have hrel := isRelativeCondExp_shiftedDyadicFiltration 0 hg.locallyIntegrable (-j)
+  have hmeas : MeasurableSet[shiftedDyadicFiltration 0 (-j)] (dyadicCube k m) := by
+    rw [← shiftedDyadicCube_zero]
+    exact measurableSet_shiftedDyadicFiltration_shiftedDyadicCube 0 (by omega) m
+  have heq_g := hrel.setIntegral_eq_of_integrableOn hmeas hg.integrableOn
+  simp only [neg_neg, shiftedDyadicCube_zero, shiftedDyadicIndex_zero] at heq_g
+  have hE_eq : EqOn (dyadicExpectation j f) (dyadicExpectation j g) (dyadicCube k m) := by
+    intro x hx
+    have hsub : dyadicCube j (dyadicIndex j x) ⊆ dyadicCube k m := by
+      have h := dyadicCube_subset_dyadicCube hjk (mem_dyadicCube_dyadicIndex j x)
+      rwa [mem_dyadicCube.1 hx] at h
+    simp only [dyadicExpectation_def, setAverage_eq]
+    congr 1
+    exact setIntegral_congr_fun (measurableSet_dyadicCube j _)
+      fun y hy ↦ (indicator_of_mem (hsub hy) f).symm
+  rw [setIntegral_congr_fun (measurableSet_dyadicCube k m) hE_eq]
+  calc ∫ x in dyadicCube k m, dyadicExpectation j g x
+      = ∫ x in dyadicCube k m, g x := heq_g
+    _ = ∫ x in dyadicCube k m, f x :=
+        setIntegral_congr_fun (measurableSet_dyadicCube k m) fun _ hx ↦ indicator_of_mem hx f
 
 private theorem lintegral_eq_tsum_dyadicCube (k : ℤ) (g : (ι → ℝ) → ℝ≥0∞) :
     ∫⁻ x, g x = ∑' m : ι → ℤ, ∫⁻ x in dyadicCube k m, g x := by
@@ -275,8 +269,11 @@ private theorem setLIntegral_enorm_sq_eq_ofReal {P : Set (ι → ℝ)} (hP : Mea
     ∫⁻ x in P, ‖g x‖ₑ ^ 2 = ENNReal.ofReal (∫ x in P, ‖g x‖ ^ 2) := by
   rw [ofReal_integral_eq_lintegral_ofReal hg (ae_of_all _ fun _ ↦ sq_nonneg _)]
   refine setLIntegral_congr_fun hP fun x _ ↦ ?_
-  rw [ENNReal.ofReal_pow (norm_nonneg _), ← Real.eNorm_eq_ofReal (norm_nonneg _), eNorm_norm]
+  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
+/-- **One-step Pythagorean identity on a parent cube.** For `f` integrable on
+`P = dyadicCube (k + 1) m`, the squared `L²` norm of `E_k f` splits orthogonally into
+`D_k f` and `E_{k+1} f`. -/
 private theorem setLIntegral_enorm_dyadicDifference_sq_add (k : ℤ) (m : ι → ℤ)
     {f : (ι → ℝ) → ℂ} (hf : IntegrableOn f (dyadicCube (k + 1) m) volume) :
     (∫⁻ x in dyadicCube (k + 1) m, ‖dyadicDifference k f x‖ₑ ^ 2) +
@@ -578,9 +575,7 @@ theorem carleson_lintegral_enorm_dyadicDifference_sq {b : (ι → ℝ) → ℂ}
       ≤ ∫⁻ _ in dyadicCube K m₀, ENNReal.ofReal M ^ 2 := by
         refine setLIntegral_mono_ae' (measurableSet_dyadicCube K m₀) ?_
         filter_upwards [hb_norm] with x hx _
-        refine pow_le_pow_left ?_ 2
-        rw [← eNorm_norm, Real.eNorm_eq_ofReal (norm_nonneg _)]
-        exact ENNReal.ofReal_le_ofReal hx
+        exact pow_le_pow_left (ofReal_norm (b x) ▸ ENNReal.ofReal_le_ofReal hx) 2
     _ = ENNReal.ofReal M ^ 2 * volume (dyadicCube K m₀) := setLIntegral_const _ _
 
 end Orthogonality
@@ -703,13 +698,11 @@ private theorem enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
       _ ≤ 2 * (δ⁻¹ * ‖u‖) ^ 2 + 2 * (δ⁻¹ ^ 2 * ‖v‖) ^ 2 := by
           nlinarith [sq_nonneg (δ⁻¹ * ‖u‖ - δ⁻¹ ^ 2 * ‖v‖)]
       _ = _ := by ring
-  have hnorm_enorm (z : ℂ) : ‖z‖ₑ = ENNReal.ofReal ‖z‖ := by
-    rw [← eNorm_norm, Real.eNorm_eq_ofReal (norm_nonneg _)]
-  rw [hnorm_enorm, hnorm_enorm u,
+  rw [← ofReal_norm, ← ofReal_norm u,
     -- `eNorm` is multiplicative on `ℂ`, so pull out the product square.
     show ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 * ‖dyadicDifference k b x‖ₑ ^ 2 =
       ENNReal.ofReal ‖v‖ ^ 2 by
-        rw [← mul_pow, ← eNorm_mul, hnorm_enorm],
+        rw [← mul_pow, ← eNorm_mul, ← ofReal_norm],
     ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (norm_nonneg _),
     ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (inv_nonneg.2 hδ.le),
     ← ENNReal.ofReal_pow (inv_nonneg.2 hδ.le), ← ENNReal.ofReal_ofNat (n := 2),
@@ -718,7 +711,8 @@ private theorem enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
   exact ENNReal.ofReal_le_ofReal hreal
 
-/-- Carleson-embedding bound for the cross term `∑_k ∫⁻ ‖E_{k+1}(b f)‖ₑ² ‖D_k b‖ₑ²`. -/
+/-- Pointwise `L²` multiplication bound: if `‖b x‖ ≤ M` almost everywhere, then
+`∫⁻ x, ‖b x * f x‖ₑ ^ 2 ≤ ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2`. -/
 private theorem lintegral_eNorm_mul_sq_le {b f : (ι → ℝ) → ℂ} {M : ℝ}
     (hb_norm : ∀ᵐ x, ‖b x‖ ≤ M) :
     ∫⁻ x, ‖b x * f x‖ₑ ^ 2 ≤ ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
@@ -727,9 +721,11 @@ private theorem lintegral_eNorm_mul_sq_le {b f : (ι → ℝ) → ℂ} {M : ℝ}
         refine lintegral_mono_ae ?_
         filter_upwards [hb_norm] with x hx
         rw [eNorm_mul, mul_pow]
-        exact mul_le_mul_of_nonneg_right (pow_le_pow_left (eNorm_le_ofReal_of_norm_le hx) 2) zero_le
+        exact mul_le_mul_of_nonneg_right
+          (pow_le_pow_left (ofReal_norm (b x) ▸ ENNReal.ofReal_le_ofReal hx) 2) zero_le
     _ = ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := lintegral_const_mul' _ _ (by simp)
 
+/-- Carleson-embedding bound for the cross term `∑_k ∫⁻ ‖E_{k+1}(b f)‖ₑ² ‖D_k b‖ₑ²`. -/
 private theorem tsum_lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le
     {b f : (ι → ℝ) → ℂ} (hb_loc : LocallyIntegrable b volume)
     (hbf_loc : LocallyIntegrable (fun y ↦ b y * f y) volume)
@@ -817,16 +813,8 @@ theorem tsum_lintegral_enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) →
     exact hδ.le.trans ((hx1.trans (Complex.re_le_norm _)).trans hx2)
   have hbf_loc := locallyIntegrable_mul_of_ae_norm_le hb_loc hb_norm hf_loc
   have hterm1 : ∑' k : ℤ, ∫⁻ x, ‖dyadicDifference k (fun y ↦ b y * f y) x‖ₑ ^ 2 ≤
-      ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
-    refine (tsum_lintegral_enorm_dyadicDifference_sq_le hbf_loc).trans ?_
-    calc ∫⁻ x, ‖b x * f x‖ₑ ^ 2
-        ≤ ∫⁻ x, ENNReal.ofReal M ^ 2 * ‖f x‖ₑ ^ 2 := by
-          refine lintegral_mono_ae ?_
-          filter_upwards [hb_norm] with x hx; rw [eNorm_mul, mul_pow]
-          refine mul_le_mul_of_nonneg_right (pow_le_pow_left ?_ 2) zero_le
-          rw [← eNorm_norm, Real.eNorm_eq_ofReal (norm_nonneg _)]
-          exact ENNReal.ofReal_le_ofReal hx
-      _ = ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := lintegral_const_mul' _ _ (by simp)
+      ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 :=
+    (tsum_lintegral_enorm_dyadicDifference_sq_le hbf_loc).trans (lintegral_eNorm_mul_sq_le hb_norm)
   have hterm2 :=
     tsum_lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le hb_loc hbf_loc hb_norm
   have hstep (k : ℤ) : ∫⁻ x, ‖adaptedDyadicDifference b k f x‖ₑ ^ 2 ≤

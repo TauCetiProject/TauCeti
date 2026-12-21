@@ -39,8 +39,11 @@ the Cauchy kernel of `z_λ(s) = s + λ * h s` expands as the geometric series
 estimate (`Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le`) on the circle of radius
 `(1 - 1 / (k + 1)) / L` to any holomorphic family `T : ℂ → E` into a complete complex normed
 space `E` bounded by
-`(1 - ‖λ‖ * L)⁻¹ * P ((1 + ‖λ‖ * L) / (1 - ‖λ‖ * L))` yields the sharp `O((k + 1) P(2(k + 1)) L^k)`
-norm bound for the `k`-th commutator `C_k` (Calderón, 1977; Coifman–McIntosh–Meyer, 1982).
+`(1 - ‖λ‖ * L)⁻¹ * P ((1 + ‖λ‖ * L) / (1 - ‖λ‖ * L))` yields the
+`O((k + 1) P(2(k + 1)) L^k)` Taylor-coefficient bound `TauCeti.norm_taylorCoeff_le_exp_mul`.
+Applying this estimate to the commutator operators `C_k` additionally requires the operator-level
+expansion `T_λ = ∑ (-λ)^k C_k` and an `L²` bound on `T_λ`, which are not proved in this file
+(Calderón, 1977; Coifman–McIntosh–Meyer, 1982).
 
 ## Main declarations
 
@@ -324,13 +327,15 @@ private theorem inv_one_sub_inv_add_one_pow_le_exp {k : ℕ} (hk : 1 ≤ k) :
     _ = Real.exp ((k : ℝ) * (k : ℝ)⁻¹) := by rw [← Real.exp_natCast_mul]
     _ = Real.exp 1 := by rw [mul_inv_cancel₀ hk_pos.ne']
 
-/-- **Calderón's commutator bound via Cauchy's estimate** (Coifman–McIntosh–Meyer, 1982).
+/-- **Cauchy's estimate for Taylor coefficients under the Coifman–McIntosh–Meyer growth bound.**
 Let `T : ℂ → E` be a complex-differentiable map on `ball 0 L⁻¹` (with `0 < L`) into a complete
 complex normed space `E`, satisfying
 `‖T lam‖ ≤ (1 - ‖lam‖ * L)⁻¹ * P ((1 + ‖lam‖ * L) / (1 - ‖lam‖ * L))`
 for all `lam ∈ ball 0 L⁻¹`, where `P : ℝ → ℝ` is monotone and nonnegative.
 Then for every `k ≥ 1`, the `k`-th Taylor coefficient satisfies
-`‖(k.factorial : ℂ)⁻¹ • iteratedDeriv k T 0‖ ≤ Real.exp 1 * (k + 1) * P (2 * (k + 1)) * L ^ k`. -/
+`‖(k.factorial : ℂ)⁻¹ • iteratedDeriv k T 0‖ ≤ Real.exp 1 * (k + 1) * P (2 * (k + 1)) * L ^ k`.
+Applying this estimate to the Calderón commutator operators `C_k` requires the operator-level
+identity `T_λ = ∑ (-λ)^k C_k`, which is not proved here. -/
 theorem norm_taylorCoeff_le_exp_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] {T : ℂ → E} {L : ℝ} (hL : 0 < L)
     (hT : DifferentiableOn ℂ T (ball (0 : ℂ) L⁻¹))

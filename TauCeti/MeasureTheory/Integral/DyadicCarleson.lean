@@ -42,8 +42,6 @@ dyadic averages in the accretive `T(b)` theorem.
 
 ## Main declarations
 
-* `TauCeti.setOf_lt_dyadicMaximalFunction_eq_of_lintegral_rpow_ne_top`: superlevel set of
-  `dyadicMaximalFunction f` as the union of Calderón–Zygmund cubes for `f ∈ Lᵖ` (`1 ≤ p`).
 * `TauCeti.mul_volume_setOf_lt_dyadicMaximalFunction_le`: the sharp weak type `(1, 1)` bound on
   the superlevel set for `f ∈ Lᵖ` (`1 ≤ p`).
 * `TauCeti.lintegral_dyadicMaximalFunction_rpow_le`: the strong type `(p, p)` bound for `1 < p`.
@@ -68,22 +66,6 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] {F : Type*} [ENorm F]
 
-/-- In positive dimension, if `∫⁻ ‖f‖ₑ ^ p < ∞` for some `p ≥ 1`, the strict superlevel set
-`{x | t < dyadicMaximalFunction f x}` at a positive height `t` is the union of the
-Calderón–Zygmund cubes of `‖f‖ₑ` at height `t`. -/
-theorem setOf_lt_dyadicMaximalFunction_eq_of_lintegral_rpow_ne_top [Nonempty ι]
-    {f : (ι → ℝ) → F} {p : ℝ} (hp : 1 ≤ p) (hf : ∫⁻ x, ‖f x‖ₑ ^ p ≠ ∞) {t : ℝ≥0∞} (ht : t ≠ 0) :
-    {x | t < dyadicMaximalFunction f x} =
-      ⋃ q ∈ calderonZygmundCubes (fun y ↦ ‖f y‖ₑ) t, dyadicCube q.1 q.2 := by
-  ext x
-  simp only [mem_ofPred_eq, mem_iUnion, lt_dyadicMaximalFunction_iff, exists_prop]
-  constructor
-  · rintro ⟨k, m, hx, hlt⟩
-    obtain ⟨q, hq, _, hsub⟩ := exists_mem_calderonZygmundCubes_of_lt_setLAverage hp hf ht hlt
-    exact ⟨q, hq, hsub hx⟩
-  · rintro ⟨q, hq, hx⟩
-    exact ⟨q.1, q.2, hx, lt_setLAverage_of_mem_calderonZygmundCubes hq⟩
-
 /-- **Weak type `(1, 1)` on the superlevel set.** In positive dimension, if `∫⁻ ‖f‖ₑ ^ p < ∞` for
 some `p ≥ 1`, then for every `t > 0`,
 `t * volume {t < M_d f} ≤ ∫⁻ x in {t < M_d f}, ‖f x‖ₑ`. -/
@@ -91,7 +73,7 @@ theorem mul_volume_setOf_lt_dyadicMaximalFunction_le [Nonempty ι] {f : (ι → 
     (hp : 1 ≤ p) (hf : ∫⁻ x, ‖f x‖ₑ ^ p ≠ ∞) {t : ℝ≥0∞} (ht : t ≠ 0) :
     t * volume {x | t < dyadicMaximalFunction f x} ≤
       ∫⁻ x in {x | t < dyadicMaximalFunction f x}, ‖f x‖ₑ := by
-  rw [setOf_lt_dyadicMaximalFunction_eq_of_lintegral_rpow_ne_top hp hf ht]
+  rw [setOf_lt_dyadicMaximalFunction_eq hp hf ht]
   exact mul_volume_biUnion_calderonZygmundCubes_le
 
 /-- In positive dimension, if `∫⁻ ‖f‖ₑ ^ p < ∞` for some `p ≥ 1`, then every positive strict
@@ -101,7 +83,7 @@ theorem volume_setOf_lt_dyadicMaximalFunction_ne_top [Nonempty ι] {f : (ι → 
     volume {x | t < dyadicMaximalFunction f x} ≠ ∞ := by
   have hp0 : 0 < p := zero_lt_one.trans_le hp
   have hbound : t ^ p * volume {x | t < dyadicMaximalFunction f x} ≤ ∫⁻ x, ‖f x‖ₑ ^ p := by
-    rw [setOf_lt_dyadicMaximalFunction_eq_of_lintegral_rpow_ne_top hp hf ht]
+    rw [setOf_lt_dyadicMaximalFunction_eq hp hf ht]
     have hcount : (calderonZygmundCubes (fun y ↦ ‖f y‖ₑ) t).Countable := Set.to_countable _
     have hdisj := pairwiseDisjoint_calderonZygmundCubes (g := fun y ↦ ‖f y‖ₑ) (t := t)
     rw [measure_biUnion hcount hdisj (fun q _ ↦ measurableSet_dyadicCube q.1 q.2),
@@ -144,17 +126,11 @@ theorem lintegral_dyadicMaximalFunction_rpow_le {f : (ι → ℝ) → F}
       ENNReal.ofReal (p / (p - 1)) ^ p * ∫⁻ x, ‖f x‖ₑ ^ p := by
   have hconst_ge_one := one_le_ofReal_div_sub_one_rpow hp
   rcases isEmpty_or_nonempty ι with hι | hι
-  · have hvol : volume (univ : Set (ι → ℝ)) = 1 := by
-      rw [← dyadicCube_eq_univ 0 0, volume_dyadicCube, Fintype.card_eq_zero, pow_zero,
-        ENNReal.ofReal_one]
-    have hM (x : ι → ℝ) : dyadicMaximalFunction f x = ∫⁻ y, ‖f y‖ₑ := by
-      simp only [dyadicMaximalFunction_def, dyadicCube_eq_univ, Measure.restrict_univ, laverage_eq,
-        hvol, div_one, iSup_const]
-    simp only [hM, lintegral_const, hvol, mul_one]
+  · simp only [dyadicMaximalFunction_of_isEmpty, lintegral_const, volume_univ_of_isEmpty, mul_one]
     have hjensen : (∫⁻ y, ‖f y‖ₑ) ^ p ≤ ∫⁻ y, ‖f y‖ₑ ^ p := by
       have h := rpow_laverage_le_laverage_rpow (μ := (volume : Measure (ι → ℝ)))
         (u := fun y ↦ ‖f y‖ₑ) hp.le
-      simpa only [laverage_eq, hvol, div_one] using h
+      simpa only [laverage_eq, volume_univ_of_isEmpty, div_one] using h
     exact hjensen.trans (le_mul_of_one_le_left zero_le hconst_ge_one)
   · by_cases htop : ∫⁻ x, ‖f x‖ₑ ^ p = ∞
     · rw [htop, ENNReal.mul_top (zero_lt_one.trans_le hconst_ge_one).ne']
@@ -189,9 +165,7 @@ private theorem tsum_mul_setLAverage_rpow_le_of_isEmpty [IsEmpty ι] {a : ℤ ×
     ∑' q : ℤ × (ι → ℤ), a q * (⨍⁻ x in dyadicCube q.1 q.2, g x ∂volume) ^ p ≤
       ENNReal.ofReal (p / (p - 1)) ^ p * A * ∫⁻ x, g x ^ p := by
   -- For empty index type there is a single dyadic cube; reduce to a one-term estimate.
-  have hvol : volume (univ : Set (ι → ℝ)) = 1 := by
-    rw [← dyadicCube_eq_univ 0 0, volume_dyadicCube, Fintype.card_eq_zero, pow_zero,
-      ENNReal.ofReal_one]
+  have hvol : volume (univ : Set (ι → ℝ)) = 1 := volume_univ_of_isEmpty
   have hsum_a : ∑' q : ℤ × (ι → ℤ), a q ≤ A := by
     have hle (N : ℤ) : ∑' q : {q : ℤ × (ι → ℤ) // q.1 ≤ N}, a q.val ≤ A := by
       have hN := ha N 0
@@ -241,7 +215,7 @@ private theorem withDensity_count_setOf_lt_setLAverage_le [Nonempty ι]
     (Measure.count.withDensity a) {q | t < ⨍⁻ x in dyadicCube q.1 q.2, g x ∂volume} ≤
       A * volume {x | t < dyadicMaximalFunction g x} := by
   have hg_enorm : (fun y ↦ ‖g y‖ₑ) = g := funext fun _ ↦ eNorm_eq_self _
-  rw [setOf_lt_dyadicMaximalFunction_eq_of_lintegral_rpow_ne_top hp (by simpa [hg_enorm] using htop)
+  rw [setOf_lt_dyadicMaximalFunction_eq hp (by simpa [hg_enorm] using htop)
     ht0, hg_enorm]
   have hcount : (calderonZygmundCubes g t).Countable := Set.to_countable _
   have hdisj := pairwiseDisjoint_calderonZygmundCubes (g := g) (t := t)
