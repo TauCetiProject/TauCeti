@@ -72,7 +72,8 @@ measuring length over the local ring rather than over `A` can only lower the len
 
 public section
 
-open Polynomial TauCeti.Localization RingTheory.Sequence
+open Ideal Polynomial TauCeti.Localization RingTheory.Sequence
+open TauCeti (affineBlowupChartRatio algebraMap_mul_affineBlowupChartRatio)
 
 namespace RingTheory.Sequence.IsWeaklyRegular
 
@@ -97,26 +98,18 @@ private theorem algebraMap_pow_mul_divPow {J : Ideal A} (hx : x ∈ J) (r : ℕ)
       Subalgebra.coe_algebraMap]
     rw [← mul_assoc, ← mul_pow, IsLocalization.Away.mul_invSelf, one_pow, one_mul])
 
-/-- The fraction `y/x` as an element of the chart `A[(x, y)/x]`. -/
-private noncomputable abbrev chartCoord : (Ideal.span {x, y}).affineBlowup x S :=
-  ⟨divBy y x, Ideal.divBy_mem_affineBlowup (Ideal.subset_span (by simp))⟩
-
-/-- `x · (y/x) = y` in the chart. -/
-private theorem algebraMap_mul_chartCoord :
-    algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x * chartCoord S =
-      algebraMap A ((Ideal.span {x, y}).affineBlowup x S) y :=
-  Subtype.ext (by simp)
-
 /-- A polynomial of degree at most `k` in `t = y/x`, multiplied by `xᵏ`, is the image of the
 element `∑ qᵢ x^(k - i) yⁱ` of `𝔪ᵏ`. -/
 private theorem algebraMap_pow_mul_aeval_chartCoord {k : ℕ} {q : A[X]} (hq : q.natDegree ≤ k) :
-    algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ k * aeval (chartCoord S) q =
+    algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ k *
+      aeval (affineBlowupChartRatio S x y) q =
       algebraMap A ((Ideal.span {x, y}).affineBlowup x S)
         (∑ i ∈ Finset.range (k + 1), q.coeff i * x ^ (k - i) * y ^ i) := by
   rw [aeval_eq_sum_range' (Nat.lt_succ_of_le hq), Finset.mul_sum, map_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-  rw [map_mul, map_mul, map_pow, map_pow, ← algebraMap_mul_chartCoord S, mul_pow, Algebra.smul_def,
+  rw [map_mul, map_mul, map_pow, map_pow, ← algebraMap_mul_affineBlowupChartRatio S x y,
+    mul_pow, Algebra.smul_def,
     ← Nat.sub_add_cancel hik, pow_add, Nat.add_sub_cancel]
   ring
 
@@ -138,7 +131,8 @@ private theorem sum_mem_span_pair_pow {J : Ideal A} (k : ℕ) (q : A[X])
 private theorem exists_natDegree_le_algebraMap_pow_mul_aeval_eq {k : ℕ} {a : A}
     (ha : a ∈ Ideal.span {x, y} ^ k) :
     ∃ q : A[X], q.natDegree ≤ k ∧
-      algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ k * aeval (chartCoord S) q =
+      algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ k *
+          aeval (affineBlowupChartRatio S x y) q =
         algebraMap A ((Ideal.span {x, y}).affineBlowup x S) a := by
   induction k generalizing a with
   | zero => exact ⟨C a, by simp, by simp⟩
@@ -153,7 +147,7 @@ private theorem exists_natDegree_le_algebraMap_pow_mul_aeval_eq {k : ℕ} {a : A
         exact (natDegree_add_le _ _).trans
           (max_le (by simp) ((natDegree_C_mul_le _ _).trans natDegree_X_le))
       · simp only [map_mul, map_add, aeval_C, aeval_X, pow_succ, ← hq,
-          ← algebraMap_mul_chartCoord S]
+          ← algebraMap_mul_affineBlowupChartRatio S x y]
         ring
     | add b _ c _ hb hc =>
       obtain ⟨q, hqk, hq⟩ := hb
@@ -163,7 +157,7 @@ private theorem exists_natDegree_le_algebraMap_pow_mul_aeval_eq {k : ℕ} {a : A
 
 /-- A polynomial `q` of degree at most `r` in `t = y/x` is `a/xʳ` for some `a ∈ 𝔪ʳ`. -/
 private theorem exists_divPow_eq_aeval_chartCoord (hx : x ∈ Ideal.span {x, y}) {r : ℕ} {q : A[X]}
-    (hq : q.natDegree ≤ r) : ∃ a, divPow S hx r a = aeval (chartCoord S) q := by
+    (hq : q.natDegree ≤ r) : ∃ a, divPow S hx r a = aeval (affineBlowupChartRatio S x y) q := by
   have hmem := sum_mem_span_pair_pow (J := ⊤) (x := x) (y := y) r q (fun _ ↦ Submodule.mem_top)
   rw [Ideal.top_mul] at hmem
   refine ⟨⟨_, hmem⟩, (Ideal.isRegular_algebraMap_affineBlowup.pow r).left ?_⟩
@@ -174,7 +168,8 @@ private theorem exists_divPow_eq_aeval_chartCoord (hx : x ∈ Ideal.span {x, y})
 modulo `𝔪`. -/
 private theorem map_ne_zero_of_notMem_pow_succ (hxy : IsWeaklyRegular A [x, y]) {r : ℕ}
     {q : A[X]} (hq : q.natDegree ≤ r) {f : A}
-    (hqf : algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ r * aeval (chartCoord S) q =
+    (hqf : algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ r *
+        aeval (affineBlowupChartRatio S x y) q =
       algebraMap A ((Ideal.span {x, y}).affineBlowup x S) f)
     (hf : f ∉ Ideal.span {x, y} ^ (r + 1)) :
     q.map (Ideal.Quotient.mk (Ideal.span {x, y})) ≠ 0 := fun hp ↦ hf <| by
@@ -202,7 +197,8 @@ private theorem exists_sub_divPow_sub_mem_colon (hxy : IsWeaklyRegular A [x, y])
   -- The exceptional fibre `B ⧸ (x) = (A ⧸ 𝔪)[X]`, with `y/x ↦ X`.
   let ρ : (Ideal.span {x, y}).affineBlowup x S →ₐ[A] (A ⧸ Ideal.span {x, y})[X] :=
     (Ideal.affineBlowupQuotEquivPolynomial S hxy).toAlgHom.comp (Ideal.Quotient.mkₐ A _)
-  have hρ (q : A[X]) : ρ (aeval (chartCoord S) q) = q.map (Ideal.Quotient.mk _) := by
+  have hρ (q : A[X]) :
+      ρ (aeval (affineBlowupChartRatio S x y) q) = q.map (Ideal.Quotient.mk _) := by
     rw [← aeval_algHom_apply, ← aeval_map_algebraMap (A ⧸ Ideal.span {x, y}),
       Ideal.Quotient.algebraMap_eq]
     simp [ρ]
@@ -230,8 +226,8 @@ private theorem exists_sub_divPow_sub_mem_colon (hxy : IsWeaklyRegular A [x, y])
     (hq₁d.trans_le ((natDegree_modByMonic_le _ hp₀).trans hp₀r))
   obtain ⟨q₂, hq₂⟩ := map_surjective _ Ideal.Quotient.mk_surjective
     (C p.leadingCoeff⁻¹ * (ρ b /ₘ p₀))
-  obtain ⟨c, hc⟩ := hρker (b' := b - aeval (chartCoord S) q₁ -
-    aeval (chartCoord S) qf * aeval (chartCoord S) q₂) (by
+  obtain ⟨c, hc⟩ := hρker (b' := b - aeval (affineBlowupChartRatio S x y) q₁ -
+    aeval (affineBlowupChartRatio S x y) qf * aeval (affineBlowupChartRatio S x y) q₂) (by
       rw [map_sub, map_sub, map_mul, hρ, hρ, hρ, hq₁, hq₂]
       linear_combination -(modByMonic_add_div (ρ b) p₀) + (ρ b /ₘ p₀) * hp₀_def)
   refine ⟨a, c, ?_⟩

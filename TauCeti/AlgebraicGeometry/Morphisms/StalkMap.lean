@@ -18,9 +18,9 @@ public import TauCeti.RingTheory.QuasiFinite.Localization
 public import TauCeti.RingTheory.Unramified.LocalRing
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.ZariskisMainTheorem
 import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.Unramified.Normal
+import TauCeti.RingTheory.QuasiFinite.ZariskisMainTheorem
 
 /-!
 # Unramified, étale and quasi-finite at a point, read off from the stalk map
@@ -460,11 +460,7 @@ theorem quasiFiniteAt_of_map_maximalIdeal_eq {f : X ⟶ Y} [LocallyOfFiniteType 
     X.isBasis_affineOpens.exists_subset_of_mem_open hfxU (U.is_open'.preimage f.continuous)
   have hU' : IsAffineOpen U := hU
   have hV' : IsAffineOpen V := hV
-  have : LocallyOfFiniteType (f.resLE U V hVU ≫ U.ι) := by
-    rw [f.resLE_comp_ι hVU]; infer_instance
-  have hft' : (f.appLE U V hVU).hom.FiniteType :=
-    (HasRingHomProperty.resLE_iff @LocallyOfFiniteType hU' hV' hVU).mp
-      (locallyOfFiniteType_of_comp (f.resLE U V hVU) U.ι)
+  have hft' := f.finiteType_appLE hU' hV' hVU
   algebraize [(f.appLE U V hVU).hom]
   have hft : Algebra.FiniteType Γ(Y, U) Γ(X, V) := RingHom.finiteType_algebraMap.mp hft'
   let q : Ideal Γ(X, V) := (hV'.primeIdealOf ⟨x, hxV⟩).asIdeal
@@ -475,8 +471,12 @@ theorem quasiFiniteAt_of_map_maximalIdeal_eq {f : X ⟶ Y} [LocallyOfFiniteType 
   have hcomm : (Arrow.rightFunc.mapIso e).commRingCatIsoToRingEquiv.toRingHom.comp
       (Localization.localRingHom p q _ hqp) =
       (f.stalkMap x).hom.comp (Arrow.leftFunc.mapIso e).commRingCatIsoToRingEquiv.toRingHom :=
-    RingHom.ext fun r ↦ (congrArg (fun g ↦ g r) (CommRingCat.hom_ext_iff.mp e.hom.w)).symm
-  obtain ⟨hmap, hfin'⟩ := map_maximalIdeal_and_finite_residueField_of_comm p q hqp
+    by
+      have hw := CommRingCat.hom_ext_iff.mp e.hom.w
+      simp only [Arrow.mk_hom, CommRingCat.hom_comp, CommRingCat.hom_ofHom] at hw
+      exact hw.symm
+  obtain ⟨hmap, hfin'⟩ := Localization.map_maximalIdeal_and_finite_residueField_of_comm
+    p q hqp
     (f.stalkMap x).hom _ _ hcomm hmax hfin
   exact quasiFiniteAt_of_appLE hV' hU' hVU hxV
     (Algebra.QuasiFiniteAt.of_map_maximalIdeal_eq p q hqp hmap hfin')

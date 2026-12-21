@@ -21,7 +21,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
-import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
 import TauCeti.RingTheory.RegularLocalRing.Basic
@@ -64,45 +63,15 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-/-- A transcendental residue ratio exchanged along the local ring diagram gives equality
-of the image of the source maximal ideal with the target maximal ideal. -/
-private theorem map_maximalIdeal_eq_of_transcendental_ratio
-    {R B V₀ V : Type*} [CommRing R] [CommRing B] [CommRing V₀] [CommRing V]
-    [IsLocalRing R] [IsRegularLocalRing B] [IsLocalRing V₀] [IsLocalRing V] [IsDomain V]
-    (hdimB : ringKrullDim B = 2) (hdimV : ringKrullDim V ≠ 0)
-    (φ : R →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
-    (b₀ : R →+* V₀) [IsLocalHom b₀] (eg : V₀ ≃+* V)
-    (hcomp : ψ.comp φ = eg.toRingHom.comp b₀) (hfin : (ResidueField.map φ).Finite)
-    {a g : R} {t : V₀} (hgen : Ideal.span {a, g} = maximalIdeal R)
-    (hspan : Ideal.span {b₀ a} = maximalIdeal V₀) (hrel : b₀ g = t * b₀ a)
-    (htr : ∀ q : Polynomial (ResidueField R),
-      q.eval₂ (ResidueField.map b₀) (IsLocalRing.residue V₀ t) = 0 → q = 0) :
-    (maximalIdeal R).map φ = maximalIdeal B := by
-  have hcomp' (x) : ψ (φ x) = eg (b₀ x) := congrFun (congrArg DFunLike.coe hcomp) x
-  have hspan_p : Ideal.span {ψ (φ a)} = maximalIdeal V := by
-    rw [hcomp', ← Set.image_singleton,
-      ← RingEquiv.coe_toRingHom, ← Ideal.map_span, hspan]
-    exact IsLocalRing.map_ringEquiv_maximalIdeal eg
-  have hrel' : ψ (φ g) = eg t * ψ (φ a) := by rw [hcomp', hcomp', hrel, map_mul]
-  have hres :
-      (ResidueField.map ψ).comp (ResidueField.map φ) =
-        (ResidueField.map (eg : V₀ →+* V)).comp (ResidueField.map b₀) := by
-    refine RingHom.ext fun x ↦ ?_
-    obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective x
-    simp only [RingHom.comp_apply, ResidueField.map_residue]
-    exact congrArg (IsLocalRing.residue V) (hcomp' r)
-  have hvalue : (eg : V₀ →+* V) t = eg t := congrFun eg.coe_toRingHom t
-  have htr' : IsLocalRing.residue V (eg t) ∉ Set.range (ResidueField.map ψ) :=
-    RingHom.Finite.notMem_range_of_transcendental_comp (ResidueField.map φ) (ResidueField.map ψ)
-      hfin fun q hq ↦ htr q (by
-        apply (ResidueField.mapEquiv eg).injective
-        simpa only [ResidueField.mapEquiv_apply, Polynomial.hom_eval₂, map_zero,
-          ResidueField.map_residue, hvalue, ← hres] using hq)
-  have ha0 : ψ (φ a) ≠ 0 := fun h0 ↦ hdimV <|
-    ringKrullDim_eq_zero_of_isField (IsLocalRing.isField_iff_maximalIdeal_eq.mpr
-      (by rw [← hspan_p, h0]; simp))
-  exact TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_residue_notMem_range
-    hdimB φ ψ hgen ha0 hspan_p hrel' htr'
+/-- Identifying the image of a closed point with another representative preserves
+finiteness of its residue field extension. -/
+private theorem finite_residueFieldMap_stalkCongr {X Y : Scheme.{u}}
+    (h : X ⟶ Y) [LocallyOfFiniteType h] {p : X} (hp : IsClosed ({p} : Set X))
+    {y : Y} (hhp : h p = y) :
+    (ResidueField.map ((Y.presheaf.stalkCongr (.of_eq hhp.symm)).hom ≫
+      h.stalkMap p).hom).Finite := by
+  subst y
+  simpa using! h.finite_residueFieldMap_of_isClosed hp
 
 open Scheme.IdealSheafData in
 /-- If the generic point of the exceptional curve of a point blowup of `W'` maps onto
@@ -160,13 +129,8 @@ private theorem notMem_centre_of_apply_exceptionalGenericPoint_eq
     norm_num
   let ey := (Y.presheaf.stalkCongr (.of_eq hhp.symm)).commRingCatIsoToRingEquiv
   have : IsLocalHom ey.toRingHom := isLocalHom_toRingHom ey
-  have hfin_φ : (ResidueField.map φ).Finite := by
-    -- The stalk map at the identified point is the composite defining φ.
-    change (ResidueField.map ((h.stalkMap p).hom.comp ey.toRingHom)).Finite
-    rw [ResidueField.map_comp]
-    exact (h.finite_residueFieldMap_of_isClosed hp).comp
-      (RingHom.Finite.of_surjective _ (ResidueField.mapEquiv ey).surjective)
-  have hmax_φ := map_maximalIdeal_eq_of_transcendental_ratio
+  have hfin_φ := finite_residueFieldMap_stalkCongr h hp hhp
+  have hmax_φ := TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
     hdimp hdimV φ ψ b₀ eg hψφ
     hfin_φ hgen hspan_a hrel htrans
   have hmax : (maximalIdeal (Y.presheaf.stalk (h p))).map (h.stalkMap p).hom =

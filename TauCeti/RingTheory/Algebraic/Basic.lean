@@ -191,3 +191,17 @@ theorem transcendental_of_forall_pow_algEquiv_ne_self (σ : A ≃ₐ[R] A) {x : 
   fun hx ↦ let ⟨n, hn0, hnx⟩ := hx.exists_pow_apply_eq_self_of_algEquiv σ; h n hn0 hnx
 
 end AlgEquiv
+
+/-- An element transcendental over the source of a finite field extension cannot come from
+the intermediate field. -/
+theorem RingHom.Finite.notMem_range_of_transcendental_comp
+    {K L M : Type*} [Field K] [Field L] [Field M]
+    (φ : K →+* L) (ψ : L →+* M) (hfin : φ.Finite) {t : M}
+    (htr : ∀ q : Polynomial K, q.eval₂ (ψ.comp φ) t = 0 → q = 0) :
+    t ∉ Set.range ψ := by
+  rintro ⟨u, hu⟩
+  let := φ.toAlgebra; let := (ψ.comp φ).toAlgebra; let := ψ.toAlgebra
+  have : Module.Finite K L := hfin
+  have : IsScalarTower K L M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  exact (transcendental_iff.mpr htr)
+    (hu ▸ (isAlgebraic_algebraMap_iff (RingHom.injective ψ)).mpr (IsAlgebraic.of_finite (R := K) u))

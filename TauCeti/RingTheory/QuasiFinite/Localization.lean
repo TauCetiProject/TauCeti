@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.RingHom.QuasiFinite
 
-import Mathlib.RingTheory.ZariskisMainTheorem
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 /-!
@@ -46,48 +45,7 @@ theorem quasiFinite_localRingHom_iff (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.
   refine RingHom.quasiFinite_algebraMap.trans
     ⟨fun _ ↦ .trans R (Localization.AtPrime p) _, fun _ ↦ .of_restrictScalars R _ _⟩
 
-end Localization
-
-/-- If `p S_q = 𝔪_{S_q}` and the residue field extension is finite, then the fibre
-ring `S_q ⧸ p S_q` is quasi-finite over `R`. -/
-private lemma quasiFinite_quotient_of_map_maximalIdeal_eq
-    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime]
-    (hqp : p = q.comap (algebraMap R S))
-    (hmap : p.map (algebraMap R (Localization.AtPrime q)) =
-      IsLocalRing.maximalIdeal (Localization.AtPrime q))
-    (hfin : (IsLocalRing.ResidueField.map
-      (Localization.localRingHom p q (algebraMap R S) hqp)).Finite) :
-    Algebra.QuasiFinite R (Localization.AtPrime q ⧸
-      p.map (algebraMap R (Localization.AtPrime q))) := by
-  let eqQ : (Localization.AtPrime q ⧸ p.map (algebraMap R (Localization.AtPrime q))) ≃+*
-      IsLocalRing.ResidueField (Localization.AtPrime q) :=
-    Ideal.quotEquivOfEq hmap
-  have hfac : eqQ.toRingHom.comp (algebraMap R _) =
-      (IsLocalRing.ResidueField.map (Localization.localRingHom p q (algebraMap R S) hqp)).comp
-        ((IsLocalRing.residue (Localization.AtPrime p)).comp
-          (algebraMap R (Localization.AtPrime p))) := by
-    refine RingHom.ext fun r ↦ ?_
-    simp only [RingHom.comp_apply, IsLocalRing.ResidueField.map_residue,
-      Localization.localRingHom_to_map]
-    -- The algebra map into the quotient sends each element to its localized class.
-    change eqQ (Ideal.Quotient.mk _ (algebraMap R (Localization.AtPrime q) r)) = _
-    exact (Ideal.quotEquivOfEq_mk hmap (algebraMap R (Localization.AtPrime q) r)).trans
-      (congrArg (IsLocalRing.residue (Localization.AtPrime q))
-        (IsScalarTower.algebraMap_apply R S (Localization.AtPrime q) r))
-  rw [← RingHom.quasiFinite_algebraMap]
-  have hcomp : (eqQ.toRingHom.comp (algebraMap R _)).QuasiFinite := by
-    rw [hfac]
-    exact (RingHom.QuasiFinite.of_finite hfin).comp
-      ((RingHom.QuasiFinite.of_finite
-        (RingHom.Finite.of_surjective _ IsLocalRing.residue_surjective)).comp
-        (RingHom.quasiFinite_algebraMap.mpr (.of_isLocalization p.primeCompl)))
-  have hsymm := (RingHom.QuasiFinite.of_finite
-    (RingHom.Finite.of_surjective eqQ.symm.toRingHom eqQ.symm.surjective)).comp hcomp
-  simpa only [← RingHom.comp_assoc, RingEquiv.symm_toRingHom_comp_toRingHom,
-    RingHom.id_comp] using hsymm
-
-/-- A commutative square of local ring isomorphisms transports the maximal ideal equality
+/-- A commutative square with vertical local ring isomorphisms transports the maximal ideal equality
 and finiteness of the residue-field map to the corresponding prime localizations. -/
 theorem map_maximalIdeal_and_finite_residueField_of_comm
     {R S A B : Type*} [CommRing R] [CommRing S] [Algebra R S]
@@ -141,19 +99,4 @@ theorem map_maximalIdeal_and_finite_residueField_of_comm
     have hL := RingHom.Finite.of_surjective _ (IsLocalRing.ResidueField.mapEquiv eL).surjective
     exact hR.comp (hfin.comp hL)
 
-/-- A finite type algebra is quasi-finite at a prime if the extended prime generates
-the local maximal ideal and the residue field extension is finite. -/
-theorem Algebra.QuasiFiniteAt.of_map_maximalIdeal_eq
-    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Algebra.FiniteType R S]
-    (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime]
-    (hqp : p = q.comap (algebraMap R S))
-    (hmap : p.map (algebraMap R (Localization.AtPrime q)) =
-      IsLocalRing.maximalIdeal (Localization.AtPrime q))
-    (hfin : (IsLocalRing.ResidueField.map
-      (Localization.localRingHom p q (algebraMap R S) hqp)).Finite) :
-    Algebra.QuasiFiniteAt R q := by
-  have : Algebra.WeaklyQuasiFiniteAt R q := by
-    have hunder : q.under R = p := hqp.symm
-    rw [Algebra.weaklyQuasiFiniteAt_iff, hunder]
-    exact quasiFinite_quotient_of_map_maximalIdeal_eq p q hqp hmap hfin
-  exact Algebra.QuasiFiniteAt.of_weaklyQuasiFiniteAt q
+end Localization

@@ -287,12 +287,7 @@ theorem eq_of_blowupMap_fromSpecStalk_eq {Y : Scheme.{u}} {y : Y}
     isClosed_singleton_iff_isClosedImmersion.mp hy
   have hq_pt : q (IsLocalRing.closedPoint (Y.residueField y)) =
       IsLocalRing.closedPoint (Y.presheaf.stalk y) :=
-    PrimeSpectrum.ext (by
-      -- Identify the closed point via the kernel of the residue homomorphism.
-      change Ideal.comap (Y.residue y).hom (IsLocalRing.maximalIdeal (Y.residueField y)) =
-        IsLocalRing.maximalIdeal (Y.presheaf.stalk y)
-      rw [IsLocalRing.maximalIdeal_eq_bot, ← RingHom.ker_eq_comap_bot]
-      exact IsLocalRing.ker_eq_maximalIdeal (Y.residue y).hom (Y.residue_surjective y))
+    Scheme.SpecMap_residue_apply y _
   have hcomp : IsPullback (pullback.fst (P.comap ψ).blowupToBase q ≫ m)
       (pullback.snd (P.comap ψ).blowupToBase q) P.blowupToBase (Y.fromSpecResidueField y) :=
     -- The residue-field point factors through the spectrum of the stalk by definition.
