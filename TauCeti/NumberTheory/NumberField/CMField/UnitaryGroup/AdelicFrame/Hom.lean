@@ -516,12 +516,10 @@ theorem rationalEmbedding_hom {k : unitaryGroupOf (S.hom T).gram} {γ : unitaryG
       GeneralLinearGroup.kroneckerHom ((γ' : GL n' E), GeneralLinearGroup.inverseTranspose γ)) :
     (S.hom T).rationalEmbedding k =
       adelicUnitaryGroup.onHom E s s' (S.rationalEmbedding γ, T.rationalEmbedding γ') := by
-  -- `GeneralLinearGroup.map_eq_unitsMap` puts the entrywise maps in the `Units.map` form of
-  -- `GeneralLinearGroup.map_inverseTranspose` and `RingHom.map_kroneckerHom`.
   -- Both sides are values of the homomorphism `(a, b) ↦ a ⊗ (b⁻¹)ᵀ`.
   refine Subtype.ext (Prod.ext ?_ ?_) <;>
   simp only [coe_rationalEmbedding, frame_hom, hk, adelicUnitaryGroup.coe_onHom,
-    GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom,
+    RingHom.map_kroneckerHom,
     GeneralLinearGroup.map_inverseTranspose, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
 
 /-- The action `x ↦ h x g⁻¹` of rational points `g ∈ Γ_S` and `h ∈ Γ_T` is a rational point of

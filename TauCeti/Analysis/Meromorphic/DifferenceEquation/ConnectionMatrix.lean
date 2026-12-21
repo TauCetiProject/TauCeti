@@ -758,7 +758,7 @@ private theorem tensor_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
       GeneralLinearGroup.kroneckerHom
         (GeneralLinearGroup.map ρ F * constantFundamentalSolution q hq C,
           GeneralLinearGroup.map ρ G * constantFundamentalSolution q hq D) := by
-  rw [GeneralLinearGroup.map_kroneckerHom, mul_assoc, ← kroneckerHom_constantFundamentalSolution,
+  rw [RingHom.map_kroneckerHom, mul_assoc, ← kroneckerHom_constantFundamentalSolution,
     ← map_mul, Prod.mk_mul_mk]
 
 private theorem dual_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
@@ -767,7 +767,7 @@ private theorem dual_solution {R : Type*} [CommRing R] (ρ : R →+* 𝓜)
         constantFundamentalSolution q hq (GeneralLinearGroup.inverseTranspose C) =
       GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map ρ F *
         constantFundamentalSolution q hq C) * constantDualEllipticFactor q hq C := by
-  rw [GeneralLinearGroup.map_inverseTranspose_gl, constantFundamentalSolution_inverseTranspose,
+  rw [GeneralLinearGroup.map_inverseTranspose, constantFundamentalSolution_inverseTranspose,
     map_mul, mul_assoc]
 
 /-- Tensor (Kronecker) product of endpoint data. -/
@@ -777,12 +777,12 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
   C₀ := GeneralLinearGroup.kroneckerHom (d₁.C₀, d₂.C₀)
   F₀ := GeneralLinearGroup.kroneckerHom (d₁.F₀, d₂.F₀)
   hF₀ := by
-    simp only [GeneralLinearGroup.map_kroneckerHom, ← map_mul, Prod.mk_mul_mk]
+    simp only [RingHom.map_kroneckerHom, ← map_mul, Prod.mk_mul_mk]
     exact congrArg GeneralLinearGroup.kroneckerHom (Prod.ext d₁.hF₀ d₂.hF₀)
   CInf := GeneralLinearGroup.kroneckerHom (d₁.CInf, d₂.CInf)
   FInf := GeneralLinearGroup.kroneckerHom (d₁.FInf, d₂.FInf)
   hFInf := by
-    simp only [GeneralLinearGroup.map_kroneckerHom, ← map_mul, Prod.mk_mul_mk]
+    simp only [RingHom.map_kroneckerHom, ← map_mul, Prod.mk_mul_mk]
     exact congrArg GeneralLinearGroup.kroneckerHom (Prod.ext d₁.hFInf d₂.hFInf)
 
 @[simp] theorem kronecker_C₀ {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
@@ -811,7 +811,7 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
     (d₁.kronecker d₂).gluingMatrix =
       GeneralLinearGroup.kroneckerHom (d₁.gluingMatrix, d₂.gluingMatrix) := by
   simp only [gluingMatrix_def, F₀Units_def, FInfUnits_def, kronecker_F₀, kronecker_FInf,
-    GeneralLinearGroup.map_kroneckerHom, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
+    RingHom.map_kroneckerHom, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
 
 /-- The zero tensor endpoint solution includes the inverse tensor character factor. -/
 @[simp] theorem fundamentalSolutionZero_kronecker
@@ -847,7 +847,7 @@ def kronecker {A₁ : GL m (RatFunc ℂ)} {A₂ : GL n (RatFunc ℂ)}
         (tensorEllipticFactor q d₁.C₀ d₂.C₀)⁻¹ := by
   symm
   rw [eq_connectionMatrix_iff]
-  simp only [map_mul, map_inv, GeneralLinearGroup.map_kroneckerHom,
+  simp only [map_mul, map_inv, RingHom.map_kroneckerHom,
     map_comapQuotientZPowers_tensorEllipticFactor, map_comapQuotientZPowers_connectionMatrix]
   simp only [connectionMatrixUnits_def, fundamentalSolutionInfty_kronecker,
     fundamentalSolutionZero_kronecker, mul_inv_rev, inv_inv]
@@ -859,12 +859,12 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
   C₀ := GeneralLinearGroup.inverseTranspose d.C₀
   F₀ := GeneralLinearGroup.inverseTranspose d.F₀
   hF₀ := by
-    simp only [GeneralLinearGroup.map_inverseTranspose_gl, ← map_mul]
+    simp only [GeneralLinearGroup.map_inverseTranspose, ← map_mul]
     exact congrArg GeneralLinearGroup.inverseTranspose d.hF₀
   CInf := GeneralLinearGroup.inverseTranspose d.CInf
   FInf := GeneralLinearGroup.inverseTranspose d.FInf
   hFInf := by
-    simp only [GeneralLinearGroup.map_inverseTranspose_gl, ← map_mul]
+    simp only [GeneralLinearGroup.map_inverseTranspose, ← map_mul]
     exact congrArg GeneralLinearGroup.inverseTranspose d.hFInf
 
 @[simp] theorem inverseTranspose_C₀ {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
@@ -888,7 +888,7 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
     (d : BirkhoffEndpointData q A) :
     d.inverseTranspose.gluingMatrix = GeneralLinearGroup.inverseTranspose d.gluingMatrix := by
   simp only [gluingMatrix_def, F₀Units_def, FInfUnits_def, inverseTranspose_F₀,
-    inverseTranspose_FInf, GeneralLinearGroup.map_inverseTranspose_gl, map_mul, map_inv]
+    inverseTranspose_FInf, GeneralLinearGroup.map_inverseTranspose, map_mul, map_inv]
 
 /-- The zero dual endpoint solution includes the dual character factor. -/
 @[simp] theorem fundamentalSolutionZero_inverseTranspose
@@ -917,7 +917,7 @@ def inverseTranspose {A : GL n (RatFunc ℂ)} (d : BirkhoffEndpointData q A) :
         dualEllipticFactor q d.C₀ := by
   symm
   rw [eq_connectionMatrix_iff]
-  simp only [map_mul, map_inv, GeneralLinearGroup.map_inverseTranspose_gl,
+  simp only [map_mul, map_inv, GeneralLinearGroup.map_inverseTranspose,
     map_comapQuotientZPowers_dualEllipticFactor, map_comapQuotientZPowers_connectionMatrix]
   simp only [connectionMatrixUnits_def, fundamentalSolutionZero_inverseTranspose,
     fundamentalSolutionInfty_inverseTranspose, mul_inv_rev, map_mul, map_inv, mul_assoc]

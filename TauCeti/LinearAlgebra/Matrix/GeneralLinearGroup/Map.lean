@@ -78,7 +78,7 @@ namespace Matrix.GeneralLinearGroup
 variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
 
 /-- Change of scalars `map f` is `Units.map` of the entrywise ring hom `f.mapMatrix`; this lets a
-lemma stated with `Units.map`, such as `map_inverseTranspose`, be applied to `map f`. -/
+lemma stated with `Units.map` be applied to `map f`. -/
 theorem map_eq_unitsMap (f : R →+* S) :
     map (n := n) f = Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) := rfl
 
