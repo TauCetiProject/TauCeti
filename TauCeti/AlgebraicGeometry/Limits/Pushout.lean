@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
-import TauCeti.Algebra.Category.Ring.Pullback
+public import TauCeti.Algebra.Category.Ring.Pullback
 
 /-!
 # Recognising pushouts of schemes
@@ -234,76 +234,15 @@ open AlgebraicGeometry CategoryTheory
 
 variable {W X Y Z : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
 
-namespace AlgebraicGeometry.Scheme.Hom
-
-/-- The map `u ↦ (f^* u, g^* u)` on global units. -/
-def unitsPullbackProdHom (f : X ⟶ Z) (g : Y ⟶ Z) : Γ(Z, ⊤)ˣ →* Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ :=
-  MonoidHom.prod (Units.map f.appTop.hom.toMonoidHom) (Units.map g.appTop.hom.toMonoidHom)
-
-/-- The difference map `(uX, uY) ↦ i^* uX * (j^* uY)⁻¹` on global units. -/
-def unitsDiffHom (i : W ⟶ X) (j : W ⟶ Y) : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ →* Γ(W, ⊤)ˣ :=
-  (Units.map i.appTop.hom.toMonoidHom).coprod (Units.map j.appTop.hom.toMonoidHom)⁻¹
-
-@[simp]
-theorem unitsPullbackProdHom_apply (f : X ⟶ Z) (g : Y ⟶ Z) (u : Γ(Z, ⊤)ˣ) :
-    unitsPullbackProdHom f g u =
-      (Units.map f.appTop.hom.toMonoidHom u, Units.map g.appTop.hom.toMonoidHom u) := (rfl)
-
-@[simp]
-theorem unitsDiffHom_apply (i : W ⟶ X) (j : W ⟶ Y) (p : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ) :
-    unitsDiffHom i j p =
-      Units.map i.appTop.hom.toMonoidHom p.1 * (Units.map j.appTop.hom.toMonoidHom p.2)⁻¹ := (rfl)
-
-end AlgebraicGeometry.Scheme.Hom
-
-open AlgebraicGeometry.Scheme.Hom
-
-/-- Agreement of the two composites on global sections makes the unit difference trivial. -/
-theorem CategoryTheory.CommSq.unitsDiffHom_unitsPullbackProdHom_appTop
-    (h : CommSq f.appTop g.appTop i.appTop j.appTop) (u : Γ(Z, ⊤)ˣ) :
-    unitsDiffHom i j (unitsPullbackProdHom f g u) = 1 := by
-  simp only [unitsPullbackProdHom_apply, unitsDiffHom_apply, mul_inv_eq_one]
-  exact Units.ext (ConcreteCategory.congr_hom h.w u.val)
+open CommRingCat
 
 /-- The two restrictions of a global unit agree around any commutative square of schemes. -/
-theorem CategoryTheory.CommSq.unitsDiffHom_unitsPullbackProdHom
+theorem CategoryTheory.CommSq.unitsDivHom_unitsPullbackProdHom_appTop
     (h : CommSq i j f g) (u : Γ(Z, ⊤)ˣ) :
-    unitsDiffHom i j (unitsPullbackProdHom f g u) = 1 := by
+    unitsDivHom i.appTop j.appTop (unitsPullbackProdHom f.appTop g.appTop u) = 1 := by
   have sq : CommSq f.appTop g.appTop i.appTop j.appTop :=
     ⟨by rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, h.w]⟩
-  exact sq.unitsDiffHom_unitsPullbackProdHom_appTop u
-
-namespace CategoryTheory.IsPullback
-
-/-- The pullback map `Γ(Z, ⊤)ˣ → Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ` is injective. -/
-theorem unitsPullbackProdHom_injective
-    (h : IsPullback f.appTop g.appTop i.appTop j.appTop) :
-    Function.Injective (unitsPullbackProdHom f g) := fun _ _ hu ↦
-  Units.ext (Types.ext_of_isPullback ((forget CommRingCat).map_isPullback h)
-    (congrArg (fun p ↦ p.1.val) hu) (congrArg (fun p ↦ p.2.val) hu))
-
-/-- A pair of global units on `X` and `Y` descends to `Z` if and only if they agree on `W`. -/
-theorem mem_range_unitsPullbackProdHom_iff
-    (h : IsPullback f.appTop g.appTop i.appTop j.appTop)
-    (p : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ) :
-    p ∈ Set.range (unitsPullbackProdHom f g) ↔ unitsDiffHom i j p = 1 := by
-  constructor
-  · rintro ⟨u, rfl⟩
-    exact h.toCommSq.unitsDiffHom_unitsPullbackProdHom_appTop u
-  · intro hp
-    rw [unitsDiffHom_apply, mul_inv_eq_one] at hp
-    obtain ⟨u, ⟨huX, huY⟩, -⟩ :=
-      h.existsUnique_unit p.1 p.2 (congrArg Units.val hp)
-    exact ⟨u, Prod.ext (Units.ext huX) (Units.ext huY)⟩
-
-/-- The pullback and difference maps give an exact sequence of global units. -/
-theorem range_unitsPullbackProdHom_eq_ker
-    (h : IsPullback f.appTop g.appTop i.appTop j.appTop) :
-    (unitsPullbackProdHom f g).range = (unitsDiffHom i j).ker := by
-  ext p
-  exact mem_range_unitsPullbackProdHom_iff h p
-
-end CategoryTheory.IsPullback
+  exact sq.unitsDivHom_unitsPullbackProdHom u
 
 namespace CategoryTheory.IsPushout
 
@@ -314,19 +253,19 @@ theorem isPullback_appTop (h : IsPushout i j f g) :
 
 /-- A pushout of schemes detects global units on its two pieces. -/
 theorem unitsPullbackProdHom_injective (h : IsPushout i j f g) :
-    Function.Injective (unitsPullbackProdHom f g) :=
+    Function.Injective (unitsPullbackProdHom f.appTop g.appTop) :=
   h.isPullback_appTop.unitsPullbackProdHom_injective
 
 /-- A pair of units descends to the pushout precisely when its restrictions agree. -/
 theorem mem_range_unitsPullbackProdHom_iff (h : IsPushout i j f g)
     (p : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ) :
-    p ∈ Set.range (unitsPullbackProdHom f g) ↔ unitsDiffHom i j p = 1 :=
+    p ∈ Set.range (unitsPullbackProdHom f.appTop g.appTop) ↔ unitsDivHom i.appTop j.appTop p = 1 :=
   h.isPullback_appTop.mem_range_unitsPullbackProdHom_iff p
 
-/-- The sequence of global units of a pushout is exact at the pair of units. -/
-theorem range_unitsPullbackProdHom_eq_ker (h : IsPushout i j f g) :
-    (unitsPullbackProdHom f g).range = (unitsDiffHom i j).ker :=
-  h.isPullback_appTop.range_unitsPullbackProdHom_eq_ker
+/-- The global units sequence of a pushout is exact at the pair of units. -/
+theorem mulExact_unitsPullbackProdHom_unitsDivHom (h : IsPushout i j f g) :
+    Function.MulExact (unitsPullbackProdHom f.appTop g.appTop) (unitsDivHom i.appTop j.appTop) :=
+  h.isPullback_appTop.mulExact_unitsPullbackProdHom_unitsDivHom
 
 end CategoryTheory.IsPushout
 

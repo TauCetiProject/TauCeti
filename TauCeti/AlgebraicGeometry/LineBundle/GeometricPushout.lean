@@ -131,8 +131,11 @@ private lemma descentDataComparisonIso_hom_app {κ : Type*} {U : κ → Z.Opens}
     Pseudofunctor.DescentData.comp_hom, UnitCocycle.pullFunctorObjTwistIso_hom_hom]
   -- The underlying modules of Q₁ and Q₂ reduce to L₁ and L₂ through the inclusion functor.
   erw [← h1, ← h2, Category.comp_id]
-  congr 3
-  apply InducedCategory.hom_ext
+  -- Project the composite in the induced category before comparing its final factor.
+  erw [InducedCategory.comp_hom]
+  refine congrArg (_ ≫ ·) ?_
+  erw [InducedCategory.comp_hom]
+  refine congrArg (_ ≫ ·) ?_
   erw [InducedCategory.comp_hom]
   refine congrArg (_ ≫ ·) ?_
   exact congrArg (fun k ↦ (pullback (q ∣_ U a)).map k.hom) h3
@@ -259,16 +262,6 @@ private lemma units_agree_of_isCompatibleGluing {κ : Type*} {U : κ → Z.Opens
     ((cancel_epi ((pullbackCompIsoOfCommSq (h.restrict (U a))).hom.app
       ((pullback (U a).ι).obj L₂))).mp hcomp_eq)
 
-private lemma isPullback_appTop_restrict (h : CommSq i j f g) (U : Z.Opens)
-    (hp : IsPullback (f.app U) (g.app U) (i.app (f ⁻¹ᵁ U))
-      (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le)) :
-    IsPullback (f ∣_ U).appTop (g ∣_ U).appTop (i ∣_ f ⁻¹ᵁ U).appTop
-      (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le).appTop := by
-  have hs := (h.isPullback_app_restrict_iff U (V := ⊤) (by simp)).mpr hp
-  simp only [Scheme.Hom.preimage_top] at hs
-  convert hs using 1
-  exact (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le).app_eq_appLE
-
 /-- Units on `Z` whose restrictions to `X` and `Y` satisfy the pulled-back cocycle overlap
 equations satisfy the cocycle overlap equation on `Z`. -/
 private lemma cocycle_overlap_of_pullback {κ : Type*} {U : κ → Z.Opens}
@@ -294,26 +287,9 @@ private lemma cocycle_overlap_of_pullback {κ : Type*} {U : κ → Z.Opens}
     (Z.homOfLE (inf_le_left : U a ⊓ U b ≤ U a)).appTop (uZ a).val * c.valInf a b =
       (Z.homOfLE (inf_le_right : U a ⊓ U b ≤ U b)).appTop (uZ b).val := by
   apply Limits.Types.ext_of_isPullback
-    ((forget CommRingCat.{u}).map_isPullback (isPullback_appTop_restrict h _ (hp (U a ⊓ U b))))
+    ((forget CommRingCat.{u}).map_isPullback (h.isPullback_appTop_restrict _ (hp (U a ⊓ U b))))
   · exact appTop_overlap_eq_of_restriction c f (fun k ↦ (hspec k).1) hovX a b
   · exact appTop_overlap_eq_of_restriction c g (fun k ↦ (hspec k).2) hovY a b
-
-private lemma compatibleGluing_comparison (h : CommSq i j f g)
-    {L_X : X.Modules} {L_Y : Y.Modules}
-    (φ : (pullback i).obj L_X ≅ (pullback j).obj L_Y)
-    {L₁ L₂ : Z.Modules}
-    {eX₁ : L_X ≅ (pullback f).obj L₁} {eY₁ : L_Y ≅ (pullback g).obj L₁}
-    {eX₂ : L_X ≅ (pullback f).obj L₂} {eY₂ : L_Y ≅ (pullback g).obj L₂}
-    (h₁ : h.IsCompatibleGluing φ L₁ eX₁ eY₁)
-    (h₂ : h.IsCompatibleGluing φ L₂ eX₂ eY₂) :
-    (pullback i).map (eX₁.symm ≪≫ eX₂).hom ≫ (pullbackCompIsoOfCommSq h).hom.app L₂ =
-      (pullbackCompIsoOfCommSq h).hom.app L₁ ≫ (pullback j).map (eY₁.symm ≪≫ eY₂).hom := by
-  rw [CommSq.isCompatibleGluing_iff] at h₁ h₂
-  have sq₁ := CommSq.horiz_inv (f := (pullback i).mapIso eX₁)
-    (i := (pullback j).mapIso eY₁) (g := φ.hom)
-    (h := (pullbackCompIsoOfCommSq h).hom.app L₁) ⟨h₁⟩
-  simp only [Iso.trans_hom, Iso.symm_hom, Functor.map_comp]
-  exact (sq₁.horiz_comp (CommSq.mk h₂)).w
 
 /-- Two invertible sheaves with pullback isomorphisms on the two sides of a sectionwise
 pullback square are isomorphic if the isomorphisms agree on the overlap. -/
@@ -355,7 +331,7 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
       ((huX z).trans (descentDataComparisonIso_hom_app f αX σQ z))
       ((huY z).trans (descentDataComparisonIso_hom_app g αY σQ z))
   choose uZ huZ_spec _ using fun z ↦
-    (isPullback_appTop_restrict h _ (hp (U z))).existsUnique_unit (uX z) (uY z) (hagree z)
+    (h.isPullback_appTop_restrict _ (hp (U z))).existsUnique_unit (uX z) (uY z) (hagree z)
   let ψZ : D₂ ⟶ c.twist D₂ := c.smulToTwistHom D₂ (fun z ↦ (uZ z).val)
       (cocycle_overlap_of_pullback h hp c huZ_spec hovX hovY)
   have _ (z : Z) : IsIso (ψZ.hom z) := by
@@ -383,7 +359,7 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_isCompatibleGluing
     (h₂ : h.IsCompatibleGluing φ L₂ eX₂ eY₂) :
     Nonempty (L₁ ≅ L₂) :=
   h.nonempty_iso_of_pullback_iso hp (eX₁.symm ≪≫ eX₂) (eY₁.symm ≪≫ eY₂)
-    (compatibleGluing_comparison h φ h₁ h₂)
+    (CommSq.IsCompatibleGluing.comparison h φ h₁ h₂)
 
 /-- Compatible gluings of two invertible sheaves on a geometric pushout are isomorphic. -/
 theorem IsGeometricPushout.nonempty_iso_of_isCompatibleGluing
