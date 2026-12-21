@@ -49,6 +49,9 @@ condition `aₙ ∈ I ^ 0 = R`.
 
 * D. Eisenbud, *Commutative Algebra with a View Toward Algebraic Geometry*, §6.5.
 * W. Bruns and J. Herzog, *Cohen–Macaulay Rings*, §4.5.
+* The affine parameter map is adapted from `structureMap` and `parameter_isSMulRegular` in
+  Paul-Lez/GromovWitten, `GromovWitten/AlgebraicGeometry/Cones/DeformationSpace.lean` at commit
+  `f27f369076556f42df6f09bb02cdd802fc0bfa2f` (Apache-2.0).
 -/
 
 public section
@@ -181,6 +184,43 @@ noncomputable def tInv : I.extendedReesAlgebra :=
 @[simp]
 theorem coe_tInv : (tInv I : R[T;T⁻¹]) = T (-1) :=
   (rfl)
+
+/-- Multiplication by the deformation parameter is injective in the extended Rees algebra. -/
+theorem isSMulRegular_tInv : IsSMulRegular I.extendedReesAlgebra (tInv I) := by
+  intro x y h
+  apply Subtype.ext
+  have he := congrArg Subtype.val h
+  simp only [smul_eq_mul, Subalgebra.coe_mul, coe_tInv] at he
+  exact (isUnit_T (-1)).mul_left_cancel he
+
+/-- The structure map of the affine deformation to the parameter line. -/
+noncomputable def structureMap : Polynomial R →ₐ[R] I.extendedReesAlgebra :=
+  Polynomial.aeval (tInv I)
+
+/-- The affine coordinate maps to the deformation parameter. -/
+@[simp]
+theorem structureMap_X : structureMap I Polynomial.X = tInv I :=
+  Polynomial.aeval_X _
+
+/-- The structure map embeds a polynomial into the Laurent polynomial ring by sending its
+variable to `T (-1)`. -/
+@[simp]
+theorem coe_structureMap (p : Polynomial R) :
+    (structureMap I p : R[T;T⁻¹]) = invert (Polynomial.toLaurent p) := by
+  have he : I.extendedReesAlgebra.val.comp (structureMap I) =
+      (invert (R := R)).toAlgHom.comp Polynomial.toLaurentAlg := by
+    apply Polynomial.algHom_ext
+    simp [structureMap_X, coe_tInv]
+  exact DFunLike.congr_fun he p
+
+/-- The structure map from the affine parameter line is injective. -/
+theorem structureMap_injective : Function.Injective (structureMap I) := by
+  intro p q hpq
+  apply Polynomial.toLaurent_injective
+  apply invert.injective
+  exact (coe_structureMap I p).symm.trans
+    ((congrArg (fun f : I.extendedReesAlgebra ↦ (f : R[T;T⁻¹])) hpq).trans
+      (coe_structureMap I q))
 
 variable {I}
 
