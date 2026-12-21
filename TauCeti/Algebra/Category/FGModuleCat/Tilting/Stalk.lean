@@ -49,8 +49,8 @@ variable [HasDerivedCategory.{v} (ModuleCat.{u} A)] {T : FGModuleCat.{u} A} {n :
 
 local notation "stalk" => singleFunctor (ModuleCat A) 0
 
-/-- The regular stalk lies in the same level of the tilting stalk's envelope,
-using a coresolution of length at most the projective dimension bound. -/
+/-- If `T` is classical tilting with projective dimension at most `n`, the regular stalk
+`A[0]` lies in level `n` of the triangulated envelope of `T[0]`. -/
 theorem IsClassicalTilting.prop_triangEnvelopeIter_regular (hT : T.IsClassicalTilting)
     (h : HasProjectiveDimensionLE T n) :
     (singleton ((stalk).obj T.obj)).triangEnvelopeIter n ((stalk).obj (ModuleCat.of A A)) := by

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Ext.Comparison
 public import TauCeti.Algebra.Category.FGModuleCat.Projective
-import Mathlib.Algebra.Homology.DerivedCategory.TStructure
+public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Stalk
 
 /-!
 # Orthogonality of stalks of finitely generated modules
@@ -30,23 +30,13 @@ attribute [local instance] hasExt_of_enoughProjectives
 variable {A : Type u} [Ring A] [IsNoetherianRing A]
 
 /-- Positive Ext vanishing in finite modules is equivalent to orthogonality of the stalks
-in every nonzero degree. Negative degrees vanish by the standard t-structure. -/
+in every nonzero degree. -/
 theorem subsingleton_singleFunctor_shift_iff [Small.{w} A]
     [HasDerivedCategory.{v} (ModuleCat.{w} A)] (M N : FGModuleCat.{w} A) :
     (∀ n : ℤ, n ≠ 0 → Subsingleton ((singleFunctor (ModuleCat.{w} A) 0).obj M.obj ⟶
       ((singleFunctor (ModuleCat.{w} A) 0).obj N.obj)⟦n⟧)) ↔
-    ∀ i : ℕ, Subsingleton (Ext.{w} M N (i + 1)) := by
-  have cmp (i : ℕ) := ((extLinearEquiv ℤ M N (i + 1)).toEquiv.trans
-    Ext.homEquiv.{v, w}).subsingleton_congr
-  constructor
-  · intro h i
-    exact (cmp i).mpr (h ((i + 1 : ℕ) : ℤ) (by lia))
-  · intro h n hn
-    obtain hneg | hpos := lt_or_ge n 0
-    · have := TStructure.t.isGE_shift ((singleFunctor (ModuleCat.{w} A) 0).obj N.obj) 0 n (-n)
-      exact ⟨fun f g ↦ (TStructure.t.zero f 0 (-n)).trans (TStructure.t.zero g 0 (-n)).symm⟩
-    · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hpos
-      obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show k ≠ 0 by lia)
-      exact (cmp i).mp (h i)
+    ∀ i : ℕ, Subsingleton (Ext.{w} M N (i + 1)) :=
+  (Abelian.subsingleton_singleFunctor_shift_iff M.obj N.obj).trans
+    (forall_congr' fun i ↦ (extLinearEquiv ℤ M N (i + 1)).toEquiv.subsingleton_congr.symm)
 
 end FGModuleCat

@@ -63,8 +63,8 @@ theorem prop_triangEnvelopeIter_obj_of_hasFiniteResolutionOfLength {n : ℕ} {X 
       (Q.triangEnvelopeIter n).le_shift (1 : ℤ) _ ih⟩
 
 include hF hP in
-/-- A relative coresolution gives the same level bound, using inverse rotation
-so that the object being coresolved is the middle term. -/
+/-- In a triangulated target, a relative coresolution of length `n` by objects whose
+images have level zero puts the image of the coresolved object in level `n`. -/
 theorem prop_triangEnvelopeIter_obj_unop_of_hasFiniteCoresolutionOfLength
     [CategoryTheory.IsTriangulated D]
     {n : ℕ} {X : Cᵒᵖ} (h : P.op.hasFiniteResolutionOfLength n X) :
