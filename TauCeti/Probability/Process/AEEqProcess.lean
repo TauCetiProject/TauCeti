@@ -32,6 +32,8 @@ of `E`.
 * `TauCeti.AEEqProcess Ω E 𝓕 P`, with notation `Ω →ₚ[P, 𝓕] E`: the quotient of the a.e. strongly
   adapted processes by indistinguishability.
 * `TauCeti.AEEqProcess.mk`: the class of an a.e. strongly adapted process.
+* `TauCeti.AEEqProcess.lift`: the map on classes given by a function of processes that is invariant
+  under indistinguishability.
 * `TauCeti.AEEqProcess.cast`: a strongly adapted representative, constant when the class contains a
   constant process; it is a coercion to processes.
 * `TauCeti.AEEqProcess.comp`, `TauCeti.AEEqProcess.comp₂`: images by continuous maps of one and two
@@ -105,6 +107,17 @@ theorem mk_eq_mk {X Y : ι → Ω → E} {hX : AEStronglyAdapted X 𝓕 P}
 theorem induction_on (X : Ω →ₚ[P, 𝓕] E) {p : (Ω →ₚ[P, 𝓕] E) → Prop}
     (H : ∀ X hX, p (mk X hX)) : p X :=
   Quotient.inductionOn X <| Subtype.forall.2 H
+
+/-- The map on classes given by a function `f` of a.e. strongly adapted processes that takes the
+same value on indistinguishable processes. -/
+def lift {β : Sort*} (f : ∀ X : ι → Ω → E, AEStronglyAdapted X 𝓕 P → β)
+    (hf : ∀ X Y hX hY, X ≡ᵐ[P] Y → f X hX = f Y hY) (X : Ω →ₚ[P, 𝓕] E) : β :=
+  Quotient.liftOn X (fun Z ↦ f Z.val Z.property) fun Z T h ↦ hf _ _ Z.property T.property h
+
+@[simp]
+theorem lift_mk {β : Sort*} (f : ∀ X : ι → Ω → E, AEStronglyAdapted X 𝓕 P → β)
+    (hf : ∀ X Y hX hY, X ≡ᵐ[P] Y → f X hX = f Y hY) (X : ι → Ω → E)
+    (hX : AEStronglyAdapted X 𝓕 P) : lift f hf (mk X hX) = f X hX := (rfl)
 
 variable (𝓕 P) in
 /-- The class of a process that is constant in time and in `ω`. -/
@@ -181,8 +194,8 @@ instance instInhabited [Inhabited E] : Inhabited (Ω →ₚ[P, 𝓕] E) := ⟨co
 
 /-- The class of `(t, ω) ↦ g (X t ω)` for a continuous map `g`. -/
 def comp (g : E → F) (hg : Continuous g) (X : Ω →ₚ[P, 𝓕] E) : Ω →ₚ[P, 𝓕] F :=
-  Quotient.liftOn X (fun Z ↦ mk (fun t ω ↦ g (Z.val t ω)) (hg.comp_aestronglyAdapted Z.property))
-    fun _ _ h ↦ mk_eq_mk.2 (Indistinguishable.fun_comp h g)
+  X.lift (fun Z hZ ↦ mk (fun t ω ↦ g (Z t ω)) (hg.comp_aestronglyAdapted hZ))
+    fun _ _ _ _ h ↦ mk_eq_mk.2 (h.fun_comp g)
 
 @[simp]
 theorem comp_mk (g : E → F) (hg : Continuous g) (X : ι → Ω → E) (hX : AEStronglyAdapted X 𝓕 P) :
@@ -216,8 +229,8 @@ theorem coeFn_comp₂ (g : E → F → G) (hg : Continuous (Function.uncurry g))
 
 /-- The germ along `ae P` of the map sending `ω` to the path `t ↦ X t ω`. -/
 def toGerm (X : Ω →ₚ[P, 𝓕] E) : Germ (ae P) (ι → E) :=
-  Quotient.liftOn X (fun X ↦ ((fun ω t ↦ X.val t ω : Ω → ι → E) : Germ (ae P) (ι → E)))
-    fun _ _ h ↦ Germ.coe_eq.2 (Indistinguishable.ae_eq h)
+  X.lift (fun Z _ ↦ ((fun ω t ↦ Z t ω : Ω → ι → E) : Germ (ae P) (ι → E)))
+    fun _ _ _ _ h ↦ Germ.coe_eq.2 h.ae_eq
 
 @[simp]
 theorem mk_toGerm (X : ι → Ω → E) (hX : AEStronglyAdapted X 𝓕 P) :
@@ -230,6 +243,21 @@ theorem toGerm_eq (X : Ω →ₚ[P, 𝓕] E) :
 theorem toGerm_injective :
     Function.Injective (toGerm : (Ω →ₚ[P, 𝓕] E) → Germ (ae P) (ι → E)) := fun X Y h ↦
   ext <| EventuallyEq.indist <| Germ.coe_eq.1 <| by rwa [← toGerm_eq, ← toGerm_eq]
+
+/-- The germ of the image of `X` by a continuous map `g` is the image of the germ of `X` by the
+composition of paths with `g`. -/
+@[simp]
+theorem comp_toGerm (g : E → F) (hg : Continuous g) (X : Ω →ₚ[P, 𝓕] E) :
+    (comp g hg X).toGerm = X.toGerm.map (fun p t ↦ g (p t)) :=
+  induction_on X fun _ _ ↦ (rfl)
+
+/-- The germ of the image of `X` and `Y` by a continuous map `g` of two variables is the image of
+their germs by the pointwise application of `g` to two paths. -/
+@[simp]
+theorem comp₂_toGerm (g : E → F → G) (hg : Continuous (Function.uncurry g)) (X : Ω →ₚ[P, 𝓕] E)
+    (Y : Ω →ₚ[P, 𝓕] F) :
+    (comp₂ g hg X Y).toGerm = X.toGerm.map₂ (fun p q t ↦ g (p t) (q t)) Y.toGerm :=
+  induction_on X fun _ _ ↦ induction_on Y fun _ _ ↦ (rfl)
 
 /-! ### Algebraic structure -/
 
@@ -253,6 +281,7 @@ theorem coeFn_zero_eq [NeZero P] : ⇑(0 : Ω →ₚ[P, 𝓕] E) = 0 :=
 theorem zero_toGerm : (0 : Ω →ₚ[P, 𝓕] E).toGerm = 0 := (rfl)
 
 /-- The class of a process is `0` iff almost surely the process vanishes at all times. -/
+@[simp]
 theorem mk_eq_zero {X : ι → Ω → E} {hX : AEStronglyAdapted X 𝓕 P} :
     mk X hX = 0 ↔ X ≡ᵐ[P] 0 := by
   rw [zero_def, mk_eq_mk]
@@ -273,7 +302,7 @@ theorem coeFn_add (X Y : Ω →ₚ[P, 𝓕] E) : ⇑(X + Y) ≡ᵐ[P] ⇑X + ⇑
 
 @[simp]
 theorem add_toGerm (X Y : Ω →ₚ[P, 𝓕] E) : (X + Y).toGerm = X.toGerm + Y.toGerm :=
-  induction_on X fun _ _ ↦ induction_on Y fun _ _ ↦ (rfl)
+  comp₂_toGerm _ _ X Y
 
 end Add
 
@@ -291,7 +320,7 @@ theorem coeFn_neg (X : Ω →ₚ[P, 𝓕] E) : ⇑(-X) ≡ᵐ[P] -⇑X := coeFn_
 
 @[simp]
 theorem neg_toGerm (X : Ω →ₚ[P, 𝓕] E) : (-X).toGerm = -X.toGerm :=
-  induction_on X fun _ _ ↦ (rfl)
+  comp_toGerm _ _ X
 
 end Neg
 
@@ -309,7 +338,7 @@ theorem coeFn_sub (X Y : Ω →ₚ[P, 𝓕] E) : ⇑(X - Y) ≡ᵐ[P] ⇑X - ⇑
 
 @[simp]
 theorem sub_toGerm (X Y : Ω →ₚ[P, 𝓕] E) : (X - Y).toGerm = X.toGerm - Y.toGerm :=
-  induction_on X fun _ _ ↦ induction_on Y fun _ _ ↦ (rfl)
+  comp₂_toGerm _ _ X Y
 
 end Sub
 
@@ -328,7 +357,7 @@ theorem coeFn_smul (c : 𝕜) (X : Ω →ₚ[P, 𝓕] E) : ⇑(c • X) ≡ᵐ[P
 
 @[simp]
 theorem smul_toGerm (c : 𝕜) (X : Ω →ₚ[P, 𝓕] E) : (c • X).toGerm = c • X.toGerm :=
-  induction_on X fun _ _ ↦ (rfl)
+  comp_toGerm _ _ X
 
 end SMul
 
