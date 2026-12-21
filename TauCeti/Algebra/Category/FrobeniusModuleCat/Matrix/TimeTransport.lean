@@ -278,7 +278,7 @@ section GaugeFamily
 
 variable {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
 
-/-- The change of frame at one endpoint of a family. -/
+/-- The gauge isomorphism from `⟨n, A t⟩` to `⟨n, gaugeFamily σ γ A t⟩` given by `γ t`. -/
 def gaugeFamilyIso (t : τ) :
     (⟨n, A t⟩ : MatrixDifferenceSystem σ) ≅ ⟨n, gaugeFamily σ γ A t⟩ :=
   (⟨n, A t⟩ : MatrixDifferenceSystem σ).gaugeIso (γ t)
@@ -291,7 +291,8 @@ def gaugeFamilyIso (t : τ) :
     (gaugeFamilyIso σ γ A t).inv.val = ((γ t)⁻¹).val :=
   gaugeIso_inv_val _ _
 
-/-- Changing frames at both endpoints preserves horizontality. -/
+/-- If `B` is horizontal from `A s` to `A t`, then `γ t * B * (γ s)⁻¹` is horizontal
+between the gauged systems at `s` and `t`. -/
 theorem gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
     (h : B.map σ * (A s).val = (A t).val * B) :
     ((γ t).val * B * ((γ s)⁻¹).val).map σ * (gaugeFamily σ γ A s).val =

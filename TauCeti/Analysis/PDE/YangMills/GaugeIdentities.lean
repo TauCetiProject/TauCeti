@@ -53,13 +53,15 @@ left action and curvature transforms by `Ad(O)`.
   `DifferentiableAt.rightMaurerCartan_comp`, `TauCeti.rightMaurerCartan_ringInverse`:
   `(OO');x = O;x + Ad(O)(O';x)`, `(Oc);x = O;x`, `(O ∘ φ);y = (O;φ y) ∘ dφ(y)`, and
   `(O⁻¹);x = -Ad(O⁻¹)(O;x)`.
-* `ContDiffAt.connectionCurvature_neg_rightMaurerCartan`,
+* `ContDiffAt.connectionCurvature_neg_rightMaurerCartan_eq_zero`,
   `ContDiffAt.fderiv_rightMaurerCartan_sub_swap`,
   `ContDiffAt.fderiv_rightMaurerCartan_apply_sub_swap`: the Maurer–Cartan flatness equation
   `∂ᵥ(O;w) - ∂_w(O;v) = [O;v, O;w]`.
-* `DifferentiableAt.fderiv_ringInverse_mul_eq_zero_of_rightMaurerCartan_eq`,
-  `IsOpen.eqOn_of_rightMaurerCartan_eq`: two maps with equal right
-  Maurer–Cartan forms and equal value at a point agree on a connected open set.
+* `DifferentiableAt.fderiv_ringInverse_mul_eq_zero_of_rightMaurerCartan_eq`: when the right
+  Maurer–Cartan forms of two maps with invertible values agree at `x`, the derivative of
+  `y ↦ (O' y)⁻¹ * O y` vanishes at `x`.
+* `IsOpen.eqOn_of_rightMaurerCartan_eq`: differentiable unit-valued maps on a preconnected
+  open set with equal right Maurer–Cartan forms and equal values at one point agree there.
 * `TauCeti.fderiv_mul_mul_ringInverse_apply`: `∂ᵥ(Ad(O)B) = Ad(O)∂ᵥB + [O;v, Ad(O)B]`.
 * `TauCeti.connectionCovariantDerivative_gaugeAction`: `D(O·A)(Ad(O)B) = Ad(O)(D(A)B)`.
 * `TauCeti.connectionCurvature_gaugeAction`: `F[O·A] = Ad(O) F[A]`.
@@ -323,7 +325,7 @@ theorem connectionCurvature_gaugeAction {n : ℕ∞ω} {A : E → E →L[𝕜] �
   abel
 
 /-- The negative right Maurer–Cartan form `-O;x = O·0` has zero curvature. -/
-theorem _root_.ContDiffAt.connectionCurvature_neg_rightMaurerCartan {n : ℕ∞ω}
+theorem _root_.ContDiffAt.connectionCurvature_neg_rightMaurerCartan_eq_zero {n : ℕ∞ω}
     (hO : ContDiffAt 𝕜 n O x) (hn : minSmoothness 𝕜 2 ≤ n) (hOx : IsUnit (O x)) (v w : E) :
     connectionCurvature 𝕜 (-rightMaurerCartan 𝕜 O) x v w = 0 := by
   have hzero : gaugeAction 𝕜 O (fun _ ↦ 0) = -rightMaurerCartan 𝕜 O := by ext y u; simp
@@ -338,7 +340,7 @@ theorem _root_.ContDiffAt.fderiv_rightMaurerCartan_sub_swap {n : ℕ∞ω} (hO :
     (hn : minSmoothness 𝕜 2 ≤ n) (hOx : IsUnit (O x)) (v w : E) :
     fderiv 𝕜 (rightMaurerCartan 𝕜 O) x v w - fderiv 𝕜 (rightMaurerCartan 𝕜 O) x w v =
       ⁅rightMaurerCartan 𝕜 O x v, rightMaurerCartan 𝕜 O x w⁆ := by
-  have h := hO.connectionCurvature_neg_rightMaurerCartan hn hOx v w
+  have h := hO.connectionCurvature_neg_rightMaurerCartan_eq_zero hn hOx v w
   rw [connectionCurvature_apply, fderiv_neg] at h
   simp only [Pi.neg_apply, neg_apply, Ring.lie_def, neg_mul, mul_neg, neg_neg] at h ⊢
   linear_combination (norm := abel) -h

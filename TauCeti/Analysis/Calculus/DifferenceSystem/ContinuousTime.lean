@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.PDE.YangMills.GaugeIdentities
-public import TauCeti.Algebra.Ring.Invertible
 public import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
 public import TauCeti.FieldTheory.RatFunc.NumDenom
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -33,7 +32,8 @@ where `Ω z s = rightMaurerCartan 𝕜 (B z) s` is the right Maurer–Cartan for
 
 This file proves:
 * the forward `q`-Lax equation (`DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul`),
-  its compatibility with parameter pullback, and the differential identity for spatial reversal;
+  its compatibility with parameter pullback, and the Lax equation satisfied by the pointwise
+  inverse (`DifferentiableAt.fderiv_ringInverse_eq_mul_sub_mul`);
 * finite horizontal transport (`IsOpen.mul_eq_mul_of_fderiv_eq` and
   `IsOpen.mul_mul_ringInverse_eq_of_fderiv_eq`) for given solutions of the Maurer–Cartan and
   `q`-Lax equations on a preconnected open parameter set;
@@ -383,16 +383,18 @@ theorem map_eval_rationalRightMaurerCartan {d m : ℕ} (p_c : Fin d → E → �
   simp only [Matrix.add_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.inv_def,
     Matrix.mul_adjugate, Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply,
     smul_eq_mul, Ring.inverse_eq_inv']
+  -- After the diagonal split, field simplification puts both sides in the same fraction
+  -- form. Reflexivity closes any residual equality of identical fractions.
   by_cases hij : i = j <;> simp [hij, sub_eq_add_neg] <;> field_simp [hp_ne', hP_det'] <;> rfl
 
 end RationalMaurerCartan
 
 section Examples
 
-/-- Concrete rank-one `q = 1/2` example: `B(z, s) = z² / (z² - s)`,
+/- Concrete rank-one `q = 1/2` example: `B(z, s) = z² / (z² - s)`,
 `A(z, s) = (z² - s) / (z² - 4s)`, and `Ω(z, s) = 1 / (z² - s)` satisfy the horizontal equation,
 the formula for the right Maurer–Cartan form, and the continuous-time `q`-Lax equation. -/
-theorem example_rankOne_half {z s : ℂ} (hz0 : z ≠ 0) (hz : z ^ 2 - s ≠ 0)
+example {z s : ℂ} (hz0 : z ≠ 0) (hz : z ^ 2 - s ≠ 0)
     (hz4 : z ^ 2 - 4 * s ≠ 0) :
     let B (w t : ℂ) : ℂ := w ^ 2 / (w ^ 2 - t)
     let A (w t : ℂ) : ℂ := (w ^ 2 - t) / (w ^ 2 - 4 * t)
@@ -421,11 +423,11 @@ theorem example_rankOne_half {z s : ℂ} (hz0 : z ≠ 0) (hz : z ^ 2 - s ≠ 0)
   rw [fderiv_apply_one_eq_deriv, hA_deriv.deriv]; simp only [A, Ω]
   rw [show (z / 2) ^ 2 - s = (z ^ 2 - 4 * s) / 4 by ring]; field_simp [hz, hz4]; ring
 
-/-- Concrete noncommuting `2 × 2` zero-curvature check: for
+/- Concrete noncommuting `2 × 2` zero-curvature check: for
 `B(s, t) = (1 + s • E₁₂) * (1 + t • E₂₁)`, the right Maurer–Cartan components are
 `Ωₛ = E₁₂` and `Ωₜ = !![s, -s²; 1, -s]`, and the Maurer–Cartan flatness equation gives
 `∂ₛ Ωₜ - ∂ₜ Ωₛ = [Ωₛ, Ωₜ] = !![1, -2s; 0, -1]`. -/
-theorem example_two_by_two_zeroCurvature (p : ℂ × ℂ) :
+example (p : ℂ × ℂ) :
     let E₁₂ : Matrix (Fin 2) (Fin 2) ℂ := Matrix.single 0 1 1
     let E₂₁ : Matrix (Fin 2) (Fin 2) ℂ := Matrix.single 1 0 1
     let B (q : ℂ × ℂ) : Matrix (Fin 2) (Fin 2) ℂ := (1 + q.1 • E₁₂) * (1 + q.2 • E₂₁)
@@ -464,15 +466,13 @@ theorem example_two_by_two_zeroCurvature (p : ℂ × ℂ) :
     rw [hω_formula]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [E₁₂, E₂₁, Matrix.single_apply, Matrix.mul_apply, Fin.sum_univ_two]
-    ring
+      simp [E₁₂, E₂₁, Matrix.single_apply, Matrix.mul_apply, Fin.sum_univ_two, pow_two]
   have hcomm : ⁅rightMaurerCartan ℂ B p (1, 0), rightMaurerCartan ℂ B p (0, 1)⁆ =
       !![1, -2 * p.1; 0, -1] := by
     rw [hωs, hωt, Ring.lie_def]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [E₁₂, Matrix.single_apply, Matrix.vecMul_apply_eq_sum]
-    ring
+      simp [E₁₂, Matrix.single_apply, Matrix.vecMul_apply_eq_sum, two_mul, sub_eq_add_neg]
   exact ⟨hωs, hωt, hcomm,
     ((h1.mul h2).contDiffAt.fderiv_rightMaurerCartan_apply_sub_swap (by simp) (hu1.mul hu2)
       (1, 0) (0, 1)).trans hcomm⟩

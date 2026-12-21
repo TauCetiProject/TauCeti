@@ -77,6 +77,8 @@ def homMk {A B : MatrixDifferenceSystem σ} (H : Matrix (Fin B.size) (Fin A.size
 @[ext] theorem hom_ext {A B : MatrixDifferenceSystem σ} {f g : A ⟶ B}
     (h : f.val = g.val) : f = g := Subtype.ext h
 
+/-- Morphisms with equal source and target systems are heterogeneously equal when their
+underlying matrices are heterogeneously equal. -/
 theorem hom_heq_of_val_heq {X₁ X₂ Y₁ Y₂ : MatrixDifferenceSystem σ}
     (hX : X₁ = X₂) (hY : Y₁ = Y₂) {f : X₁ ⟶ Y₁} {g : X₂ ⟶ Y₂} (hv : f.val ≍ g.val) : f ≍ g := by
   subst hX

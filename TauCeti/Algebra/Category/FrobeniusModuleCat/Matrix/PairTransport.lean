@@ -102,6 +102,7 @@ theorem IsPairTrivialized.toFunctor_changeBasePoint {σ : R →+* R} {A B : S �
     (h.changeBasePoint s₁).toFunctor = h.toFunctor :=
   CategoryTheory.Functor.hext (fun _ ↦ rfl) fun {_ _} _ ↦ heq_of_eq <| hom_ext <| by
     simp only [toFunctor_map_val, div_div_div_cancel_right]
+    -- Evaluating the functors on objects gives the common matrix size `n`.
     rfl
 
 /-- Pulling back a trivialized family along a map sending `u₀` to `s₀` yields a trivialized
@@ -121,7 +122,8 @@ theorem IsPairTrivialized.toFunctor_comp {σ : R →+* R} {A B : S → GL (Fin n
       (Codiscrete.functorOfFun φ ⋙ h.toFunctor).obj a = (h.comp φ hφ).toFunctor.obj a := by
     simp only [Functor.comp_obj, Codiscrete.functorOfFun_obj, toFunctor_obj, Function.comp_apply]
   refine CategoryTheory.Functor.hext hobj fun a b f ↦ hom_heq_of_val_heq (hobj a) (hobj b) ?_
-  simp only [Functor.comp_map, toFunctor_map_val, Codiscrete.functorOfFun_obj]
+  simp only [Functor.comp_map, toFunctor_map_val, Codiscrete.functorOfFun_obj, Function.comp_apply]
+  -- Both matrices have size `n × n` after unfolding the pulled-back systems.
   rfl
 
 /-- A time-dependent gauge transformation `G` sends a trivialized family `(A, B)` to
@@ -178,13 +180,15 @@ theorem isPairTrivialized_reverseFamily_iff (σ : R ≃+* R) (A B : S → GL (Fi
 the reversed family. -/
 theorem IsPairTrivialized.toFunctor_reverse (σ : R ≃+* R) {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized (σ : R →+* R) A B s₀) :
-    h.toFunctor ⋙ reverse σ = ((isPairTrivialized_reverseFamily_iff σ A B s₀).mpr h).toFunctor :=
-  CategoryTheory.Functor.hext
-    (fun a ↦ by simp only [Functor.comp_obj, toFunctor_obj, reverse_obj_eq, reverseFamily_apply])
-    fun {_ _} f ↦ hom_heq_of_val_heq
-      (by simp only [Functor.comp_obj, toFunctor_obj, reverse_obj_eq, reverseFamily_apply])
-      (by simp only [Functor.comp_obj, toFunctor_obj, reverse_obj_eq, reverseFamily_apply])
-      (by simp only [Functor.comp_map, reverse_map_val, toFunctor_map_val]; rfl)
+    h.toFunctor ⋙ reverse σ = ((isPairTrivialized_reverseFamily_iff σ A B s₀).mpr h).toFunctor := by
+  have hobj (a : Codiscrete S) :
+      (h.toFunctor ⋙ reverse σ).obj a =
+        ((isPairTrivialized_reverseFamily_iff σ A B s₀).mpr h).toFunctor.obj a := by
+    simp only [Functor.comp_obj, toFunctor_obj, reverse_obj_eq, reverseFamily_apply]
+  refine CategoryTheory.Functor.hext hobj fun a b f ↦ hom_heq_of_val_heq (hobj a) (hobj b) ?_
+  simp only [Functor.comp_map, reverse_map_val, toFunctor_map_val]
+  -- Reversal leaves the matrix size and the trivializing family unchanged.
+  rfl
 
 end Trivialized
 
