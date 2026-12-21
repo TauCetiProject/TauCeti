@@ -55,7 +55,7 @@ elements to `0`.
   elements `aⁿ` and `b` freely generate a free group of rank two.
 * `FreeGroup.of_notMem_closure_of_pow_of_ne`: for distinct basis elements `a`, `b` and `n ≠ 1`,
   the subgroup `⟨aⁿ, b⟩` does not contain `a`.
-* `FreeGroup.not_surjective_lift_of_pow_of_ne`: for distinct basis elements `a`, `b` and
+* `TauCeti.FreeGroup.not_surjective_lift_of_pow_of_ne`: for distinct basis elements `a`, `b` and
   `n ≠ 1`, the elements `aⁿ` and `b` do not generate the free group.
 
 ## References
@@ -169,6 +169,14 @@ theorem of_notMem_closure_of_pow_of_ne (hab : a ≠ b) (hn : n ≠ 1) :
     simp [Subgroup.closure_le, Set.insert_subset_iff, χ, hab.symm, ← ofAdd_nsmul]
   exact fun h => absurd (hle h) (by simp [χ, ZMod.one_eq_zero_iff, hn])
 
+end FreeGroup
+
+namespace TauCeti.FreeGroup
+
+open _root_.FreeGroup
+
+variable {α : Type*} {a b : α} {n : ℕ}
+
 /-- For distinct basis elements `a` and `b` of a free group and `n ≠ 1`, the elements `aⁿ` and `b`
 do not generate the free group, since `⟨aⁿ, b⟩` does not contain `a`. -/
 theorem closure_range_ne_top_of_pow_of_ne (hab : a ≠ b) (hn : n ≠ 1) :
@@ -183,4 +191,4 @@ theorem not_surjective_lift_of_pow_of_ne (hab : a ≠ b) (hn : n ≠ 1) :
   rw [lift_surjective_iff_closure_range_eq_top]
   exact closure_range_ne_top_of_pow_of_ne hab hn
 
-end FreeGroup
+end TauCeti.FreeGroup
