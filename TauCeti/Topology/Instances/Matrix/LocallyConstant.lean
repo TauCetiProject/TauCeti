@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.LinearAlgebra.Matrix.SubringLift
+public import TauCeti.Topology.LocallyConstant.CompactSupport
+import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Topology.Algebra.Support.Extend
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.LocallyConstant.Basic
@@ -20,9 +23,40 @@ locally constant function (`Topology.IsOpenEmbedding.isLocallyConstant_extend_ma
 finite index types, a locally constant coefficient reduction gives locally constant, compactly
 supported matrix data after extending by zero from the compact open slice of matrices over a
 compact open coefficient subspace of an `R1Space`, which is closed there.
+
+For finite index types, applying a locally constant map to every entry of a matrix is locally
+constant (`IsLocallyConstant.matrix_map`).
+
+For a subring `O` of a ring `A` with a topology and a map `π : O → R`, a function of matrices over
+`R` lifts to a function of matrices over `A` (`Subring.matrixLift`). If `A` is an `R1Space` and `O`
+is compact, every lift has compact support (`Subring.hasCompactSupport_matrixLift`); the same holds
+if addition on `A` is separately continuous and `O` is open and compact
+(`Subring.hasCompactSupport_matrixLift_of_isOpen`). If the index types are finite, addition on `A`
+is separately continuous, `O` is open and `π` is locally constant, every lift is locally constant
+(`Subring.isLocallyConstant_matrixLift`); if moreover `O` is compact, the lift is a compactly
+supported locally constant function of the matrix entries (`Subring.matrixLiftSchwartzBruhat`).
+
+## References
+
+The topology of the lifts is adapted from `New.liftIntegralFn` in
+`src/Lib/General/LinearAlgebra/IntegralLattices.lean` and
+`New.Exchange.liftFn_eq_and_isLocallyConstant_liftIntegralFn` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
+
+/-- For finite row and column index types, applying a locally constant map to every entry of a
+matrix is locally constant. -/
+theorem IsLocallyConstant.matrix_map {m n R S : Type*} [Finite m] [Finite n] [TopologicalSpace R]
+    {q : R → S} (hq : IsLocallyConstant q) :
+    IsLocallyConstant fun M : Matrix m n R ↦ M.map q := by
+  -- For the discrete topology on `S`, the matrices over `S` form a discrete space.
+  let : TopologicalSpace S := ⊥
+  have : DiscreteTopology S := ⟨rfl⟩
+  exact (IsLocallyConstant.iff_continuous _).2 (continuous_id.matrix_map hq.continuous)
 
 namespace Topology.IsOpenEmbedding
 
@@ -54,11 +88,7 @@ theorem isLocallyConstant_hasCompactSupport_extend_matrix_map
     let Φ := Function.extend (fun x : Matrix m n R ↦ x.map i) (fun x ↦ F (x.map q)) 0
     IsLocallyConstant Φ ∧ HasCompactSupport Φ := by
   intro Φ
-  have hF : IsLocallyConstant fun x : Matrix m n R ↦ F (x.map q) := by
-    let : TopologicalSpace S := ⊥
-    have : DiscreteTopology S := ⟨rfl⟩
-    exact ((IsLocallyConstant.iff_continuous (fun x : Matrix m n R ↦ x.map q)).2
-      (continuous_id.matrix_map hq.continuous)).comp F
+  have hF : IsLocallyConstant fun x : Matrix m n R ↦ F (x.map q) := hq.matrix_map.comp F
   -- A compact open set in an `R1Space` is closed.
   have hcl : IsClosed (range i) := isClosed_of_closure_subset
     ((isCompact_range hi.continuous).closure_subset_of_isOpen hi.isOpen_range Subset.rfl)
@@ -66,3 +96,68 @@ theorem isLocallyConstant_hasCompactSupport_extend_matrix_map
     (continuous_id.matrix_map hi.continuous).hasCompactSupport_extend_zero_of_compactSpace _⟩
 
 end TauCeti
+
+namespace Subring
+
+open Matrix Set
+
+variable {A R C m n : Type*} [NonAssocRing A] [TopologicalSpace A] {O : Subring A} {π : O → R}
+
+/-- If `A` is an `R1Space`, then over a compact subring `O` of `A` every lift has compact
+support. -/
+theorem hasCompactSupport_matrixLift [R1Space A] [Zero C] (hO : IsCompact (O : Set A))
+    (f : Matrix m n R → C) : HasCompactSupport (O.matrixLift π f) := by
+  have : CompactSpace O := isCompact_iff_compactSpace.mp hO
+  rw [matrixLift_def]
+  exact (continuous_id.matrix_map
+    continuous_subtypeVal).hasCompactSupport_extend_zero_of_compactSpace _
+
+variable [SeparatelyContinuousAdd A]
+
+/-- If addition on `A` is separately continuous, then every lift from an open compact subring `O` of
+`A` has compact support. -/
+theorem hasCompactSupport_matrixLift_of_isOpen [Zero C] (hO : IsOpen (O : Set A))
+    (hOc : IsCompact (O : Set A)) (f : Matrix m n R → C) :
+    HasCompactSupport (O.matrixLift π f) := by
+  have : CompactSpace O := isCompact_iff_compactSpace.mp hOc
+  -- An open subring is closed, so the matrices with entries in `O` form a closed set.
+  have hcl := (O.toAddSubgroup.isClosed_of_isOpen hO).isClosedEmbedding_subtypeVal
+  refine .intro' (isCompact_range (continuous_id.matrix_map continuous_subtypeVal))
+    hcl.matrix_map.isClosed_range fun x hx ↦ not_not.1 fun h ↦ hx ?_
+  obtain ⟨M, hM, -⟩ := exists_map_eq_of_matrixLift_ne_zero h
+  exact ⟨M, hM⟩
+
+variable [Finite m] [Finite n]
+
+/-- For finite index types and separately continuous addition on `A`, every lift along a locally
+constant map `π : O → R` from an open subring `O` of `A` is locally constant. -/
+theorem isLocallyConstant_matrixLift [Zero C] (hO : IsOpen (O : Set A))
+    (hπ : IsLocallyConstant π) (f : Matrix m n R → C) :
+    IsLocallyConstant (O.matrixLift π f) := by
+  rw [matrixLift_def]
+  exact hO.isOpenEmbedding_subtypeVal.isLocallyConstant_extend_matrix_map
+    (O.toAddSubgroup.isClosed_of_isOpen hO).isClosedEmbedding_subtypeVal.isClosed_range
+    (hπ.matrix_map.comp f)
+
+variable [Semiring C] (hO : IsOpen (O : Set A)) (hOc : IsCompact (O : Set A))
+  (hπ : IsLocallyConstant π) (f : Matrix m n R → C)
+
+/-- For finite index types and separately continuous addition on `A`, the lift of `f` along a
+locally constant map `π : O → R` from an open compact subring `O` of `A`, as a locally constant
+function with compact support of the entries `(i, j) ↦ x i j` of a matrix `x`. -/
+noncomputable def matrixLiftSchwartzBruhat : LocallyConstant.compactlySupported C (m × n → A) C :=
+  LocallyConstant.compactlySupported.congrLeftₗ C C
+    (Homeomorph.piCurry.symm : Matrix m n A ≃ₜ (m × n → A))
+    ⟨⟨O.matrixLift π f, isLocallyConstant_matrixLift hO hπ f⟩,
+      LocallyConstant.mem_compactlySupported.2 (hasCompactSupport_matrixLift_of_isOpen hO hOc f)⟩
+
+/-- The lift, read on the entries of a matrix. -/
+@[simp]
+theorem matrixLiftSchwartzBruhat_apply (x : m × n → A) :
+    (matrixLiftSchwartzBruhat hO hOc hπ f : LocallyConstant (m × n → A) C) x =
+      O.matrixLift π f (Matrix.of fun i j ↦ x (i, j)) := by
+  rw [matrixLiftSchwartzBruhat, LocallyConstant.compactlySupported.congrLeftₗ_apply]
+  -- `Homeomorph.piCurry` curries `x`
+  rfl
+
+end Subring
