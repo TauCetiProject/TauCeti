@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Integral.Prod.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Duality.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.L1Convergence
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 
 /-!
 # Entropic optimal transport and the static Schrödinger problem
@@ -191,6 +192,24 @@ theorem schroedingerValue_prod [IsProbabilityMeasure μ] [IsProbabilityMeasure �
     schroedingerValue (μ.prod ν) μ ν = 0 :=
   nonpos_iff_eq_zero.1 <| (schroedingerValue_le_klDiv (isCoupling_prod μ ν) _).trans_eq
     (klDiv_self _)
+
+/-- **A finite Schrödinger value.** If the finite reference measure `R` dominates a positive multiple
+of the product of two marginals of the same finite mass, then the normalised product has finite
+relative entropy against `R`, so the Schrödinger value is finite. -/
+theorem schroedingerValue_ne_top_of_smul_prod_le [IsFiniteMeasure μ] [IsFiniteMeasure R]
+    (hμν : μ Set.univ = ν Set.univ) {c : ℝ≥0} (hc : c ≠ 0) (h : c • μ.prod ν ≤ R) :
+    schroedingerValue R μ ν ≠ ∞ := by
+  have hσ := isCoupling_inv_smul_prod hμν
+  have := hσ.isFiniteMeasure
+  refine ne_top_of_le_ne_top ?_ (schroedingerValue_le_klDiv hσ R)
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp
+  have hμ' : (μ Set.univ)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (Measure.measure_univ_ne_zero.2 hμ)
+  refine klDiv_ne_top_of_le_smul (c := (μ Set.univ)⁻¹.toNNReal * c⁻¹) ?_
+  calc (μ Set.univ)⁻¹ • μ.prod ν = ((μ Set.univ)⁻¹.toNNReal * c⁻¹) • c • μ.prod ν := by
+        rw [smul_smul, mul_assoc, inv_mul_cancel₀ hc, mul_one, ENNReal.smul_def,
+          ENNReal.coe_toNNReal hμ']
+    _ ≤ _ := by gcongr
 
 /-- **Uniqueness of a finite-entropy Schrödinger minimizer.** For a finite reference and finite
 source measure, any two couplings attaining a finite Schrödinger value agree. This applies on

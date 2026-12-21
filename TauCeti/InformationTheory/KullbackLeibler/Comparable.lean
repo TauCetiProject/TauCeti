@@ -32,8 +32,9 @@ The second one is a reverse Pinsker inequality. For probability measures they gi
 
 * `TauCeti.ae_llr_mem_Icc_of_smul_le_of_le_smul`: the log-likelihood ratio of comparable measures is
   bounded.
-* `TauCeti.exists_eq_withDensity_exp_of_smul_le_of_le_smul`: comparable measures have a bounded
-  measurable log-density.
+* `TauCeti.exists_eq_withDensity_exp_of_smul_le_of_le_smul` and
+  `TauCeti.smul_le_and_le_smul_withDensity_exp`: comparable measures are those with a bounded
+  log-density.
 * `TauCeti.tvDist_le_tanh_mul_of_smul_le_of_le_smul`: the total variation bound.
 * `TauCeti.klDiv_add_klDiv_le_ofReal_mul_tvDist`: the relative entropy bound.
 
@@ -91,6 +92,38 @@ theorem exists_eq_withDensity_exp_of_smul_le_of_le_smul [SigmaFinite ν] (hab : 
   filter_upwards [ae_llr_mem_Icc_of_smul_le_of_le_smul ha hb, exp_llr_of_ac' μ ν hνμ,
     Measure.rnDeriv_ne_top μ ν] with x h₁ h₂ h₃
   rw [projIcc_of_mem hab h₁, h₂, ENNReal.ofReal_toReal h₃]
+
+/-- Two exponential densities against the same measure `ρ` whose exponents differ by a function with
+values in `[a, b]` define comparable measures. -/
+theorem smul_le_and_le_smul_withDensity_exp {ρ : Measure α} {f g : α → ℝ}
+    (h : ∀ᵐ x ∂ρ, g x - f x ∈ Icc a b) :
+    ENNReal.ofReal (Real.exp a) • ρ.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (f x))) ≤
+        ρ.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (g x))) ∧
+      ρ.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (g x))) ≤
+        ENNReal.ofReal (Real.exp b) • ρ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (f x)) := by
+  simp_rw [← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  constructor <;> refine withDensity_mono (h.mono fun x hx ↦ ?_) <;>
+    rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add] <;>
+    exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by linarith [hx.1, hx.2]))
+
+/-- Tilting a nonzero finite measure by a function with values in `[a, b]` gives a comparable
+measure. The bounds differ by the length `b - a` of the interval only: the normalising constant
+`log ∫ exp f` shifts both. -/
+theorem smul_le_and_le_smul_tilted [IsFiniteMeasure μ] [NeZero μ] {f : α → ℝ}
+    (hf : AEMeasurable f μ) (h : ∀ᵐ x ∂μ, f x ∈ Icc a b) :
+    ENNReal.ofReal (Real.exp (a - Real.log (∫ x, Real.exp (f x) ∂μ))) • μ ≤ μ.tilted f ∧
+      μ.tilted f ≤ ENNReal.ofReal (Real.exp (b - Real.log (∫ x, Real.exp (f x) ∂μ))) • μ := by
+  have hZ : 0 < ∫ x, Real.exp (f x) ∂μ := integral_exp_pos <|
+    .of_mem_Icc (Real.exp a) (Real.exp b) (by fun_prop) <| h.mono fun x hx ↦
+      ⟨Real.exp_le_exp.2 hx.1, Real.exp_le_exp.2 hx.2⟩
+  have hexp : μ.tilted f = μ.withDensity fun x ↦
+      ENNReal.ofReal (Real.exp (f x - Real.log (∫ x, Real.exp (f x) ∂μ))) := by
+    simp_rw [Measure.tilted, Real.exp_sub, Real.exp_log hZ]
+  rw [hexp]
+  simpa using smul_le_and_le_smul_withDensity_exp (ρ := μ) (f := 0)
+    (g := fun x ↦ f x - Real.log (∫ x, Real.exp (f x) ∂μ))
+    (a := a - Real.log (∫ x, Real.exp (f x) ∂μ)) (b := b - Real.log (∫ x, Real.exp (f x) ∂μ))
+    (h.mono fun x hx ↦ by simpa using hx)
 
 /-- **Comparable measures are close in total variation.** If `exp (-t) • ν ≤ μ ≤ exp t • ν` for a
 finite measure `ν`, then the total variation distance of `μ` and `ν` is at most `tanh (t / 2)` times
