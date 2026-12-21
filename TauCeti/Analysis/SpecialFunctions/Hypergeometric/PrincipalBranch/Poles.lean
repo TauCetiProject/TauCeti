@@ -14,12 +14,13 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 # The Gauss function at poles of the lower Gamma factor
 
 At a nonpositive integer lower parameter the first terms of the regularized series vanish.
-`Complex.regularizedGaussHypergeometric_neg_nat` expresses the remaining tail on the cut plane
-as a power times an ordinary Gauss function. This gives the proportionality factor for solutions of
-the hypergeometric equation when the exponents at zero differ by a positive integer.
+`Complex.regularizedGaussHypergeometric_neg_natCast_lower` expresses the remaining tail
+on the cut plane as a power times an ordinary Gauss function. This gives the proportionality factor
+for solutions of the Gauss equation when the exponents at zero differ by a positive integer.
 
-The quotient by Gamma recovers this regularized value in the limit. When the upper parameter
-varies with the lower one and forces the regularized value to vanish, the ordinary function
+`Complex.tendsto_gaussHypergeometric_div_Gamma` recovers the regularized value at every lower
+parameter as a punctured limit of the quotient by Gamma. When the upper parameter varies
+with the lower one and forces the regularized value to vanish, the ordinary function
 itself has a finite limit given by a derivative.
 
 ## References
@@ -34,10 +35,11 @@ open Filter Topology Nat
 
 namespace Complex
 
-/-- DLMF 15.2.3_5. At lower parameter `-n`, the regularized Gauss function is a multiple
-of the ordinary function with parameters shifted by `n + 1`. Both sides vanish off the cut
-plane by the principal branch convention. -/
-theorem regularizedGaussHypergeometric_neg_nat (a b : ℂ) (n : ℕ) (z : ℂ) :
+/-- DLMF 15.2.3_5. At lower parameter `-n`, the regularized Gauss function equals
+`(a)_{n+1} (b)_{n+1} z^{n+1} / (n+1)!` times the ordinary Gauss function with upper
+parameters shifted by `n + 1` and lower parameter `n + 2`. Both sides vanish off the
+cut plane by the principal branch convention. -/
+theorem regularizedGaussHypergeometric_neg_natCast_lower (a b : ℂ) (n : ℕ) (z : ℂ) :
     regularizedGaussHypergeometric a b (-n) z =
       (ascPochhammer ℂ (n + 1)).eval a * (ascPochhammer ℂ (n + 1)).eval b / (n + 1)! *
         z ^ (n + 1) * gaussHypergeometric (a + n + 1) (b + n + 1) (n + 2) z := by
@@ -72,18 +74,19 @@ theorem regularizedGaussHypergeometric_neg_nat (a b : ℂ) (n : ℕ) (z : ℂ) :
       simp [coeff_regularizedGaussHGFunSeries, he, Gamma_neg_nat_eq_zero]
   · simp [hz]
 
-/-- At a pole of Gamma the punctured limit of `F / Γ` is the regularized Gauss function,
-even though the quotient itself takes the value zero there (DLMF 15.2.3_5). -/
-theorem tendsto_gaussHypergeometric_div_Gamma_neg_nat (a b : ℂ) (n : ℕ) (z : ℂ) :
-    Tendsto (fun c => gaussHypergeometric a b c z / Gamma c) (𝓝[≠] (-(n : ℂ)))
-      (𝓝 (regularizedGaussHypergeometric a b (-n) z)) := by
+/-- The punctured limit of `F / Γ` at any lower parameter is the regularized Gauss function.
+This includes the poles of Gamma, where the quotient itself is zero (DLMF 15.2.3_5). -/
+theorem tendsto_gaussHypergeometric_div_Gamma (a b c₀ z : ℂ) :
+    Tendsto (fun c => gaussHypergeometric a b c z / Gamma c) (𝓝[≠] c₀)
+      (𝓝 (regularizedGaussHypergeometric a b c₀ z)) := by
   by_cases hz : 1 - z ∈ slitPlane
   · have hc := (isEulerContinuation_iff _ |>.mp
       isEulerContinuation_regularizedGaussHypergeometric).2.1 a b z hz
     refine ((hc.continuous.tendsto _).mono_left nhdsWithin_le_nhds).congr' ?_
-    have hne : (-1 : ℂ) ^ n / n ! ≠ 0 := by positivity
-    filter_upwards [(tendsto_add_natCast_mul_Gamma n).eventually_ne hne] with c h
-    rw [gaussHypergeometric_def, mul_div_cancel_left₀ _ (right_ne_zero_of_mul h)]
+    have hne := (meromorphicOrderAt_ne_top_iff_eventually_ne_zero (Meromorphic.Gamma c₀)).mp
+      (ne_top_of_le_ne_top WithTop.zero_ne_top (meromorphicOrderAt_Gamma_nonpos c₀))
+    filter_upwards [hne] with c hc'
+    rw [gaussHypergeometric_def, mul_div_cancel_left₀ _ hc']
   · simp [hz]
 
 /-- DLMF 15.2.6. Along `c = a - ℓ` the zero of the regularized function cancels the
@@ -103,7 +106,7 @@ theorem tendsto_gaussHypergeometric_sub_natCast (b : ℂ) (m ℓ : ℕ) (z : ℂ
   have he : -↑(m + ℓ) = -(m : ℂ) - ℓ := by push_cast; ring
   have hf : f (-m) = 0 := by
     dsimp only [f]
-    rw [← he, regularizedGaussHypergeometric_neg_nat,
+    rw [← he, regularizedGaussHypergeometric_neg_natCast_lower,
       ascPochhammer_eval_neg_natCast_of_lt (by omega : m < m + ℓ + 1)]
     simp
   have ht : Tendsto (fun a : ℂ => a - ℓ) (𝓝[≠] (-(m : ℂ))) (𝓝[≠] (-↑(m + ℓ))) := by
