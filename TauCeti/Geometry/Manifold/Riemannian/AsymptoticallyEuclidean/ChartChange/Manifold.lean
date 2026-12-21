@@ -82,10 +82,9 @@ theorem eventually_contDiffAt_toPartialDiffeomorph_symm_comp {t₁ t₂ R₁ R�
     (h₁ : IsAsymptoticallyEuclideanEnd I t₁ R₁ φ₁)
     (hsub : ∀ᶠ x in cobounded _, φ₁ x ∈ φ₂ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ) :
     ∀ᶠ x in cobounded _, ContDiffAt ℝ ∞ (h₂.toPartialDiffeomorph.symm ∘ φ₁) x := by
-  filter_upwards [hsub, eventually_cobounded_le_norm (R₁ + 1)] with x hx hxR
-  have hxR₁ : x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₁)ᶜ := by
-    rw [mem_compl_iff, mem_closedBall_zero_iff, not_le]
-    linarith
+  have hU : (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₁)ᶜ ∈ cobounded _ :=
+    isBounded_def.1 isBounded_closedBall
+  filter_upwards [hsub, hU] with x hx hxR₁
   have hφ₁ := h₁.contMDiffOn.contMDiffAt (isClosed_closedBall.isOpen_compl.mem_nhds hxR₁)
   exact contMDiffAt_iff_contDiffAt.1 ((h₂.contMDiffAt_toPartialDiffeomorph_symm hx).comp x hφ₁)
 

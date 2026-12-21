@@ -27,6 +27,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 import TauCeti.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Topology.MetricSpace.Bounded
 
@@ -344,28 +345,29 @@ theorem exists_forall_isSymbolAtInfinity_sub_of_coordinatePullback
         IsSymbolAtInfinity 2 σ fun x ↦ ψ x - A x - c := by
   -- Symmetrizing both coefficient fields preserves the pullback identity and the symbol bounds,
   -- and makes `g₂` yield a self-adjoint operator field.
-  let sym (g : EuclideanSpace ℝ ι → Matrix ι ι ℝ) : EuclideanSpace ℝ ι → Matrix ι ι ℝ :=
-    (2⁻¹ : ℝ) • (g + fun y ↦ (g y)ᵀ)
   have hsym_decay {g : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       (hg : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ (g x - 1) i j) (i j : ι) :
-      IsSymbolAtInfinity 1 (-t) fun x ↦ sym g x i j - (1 : Matrix ι ι ℝ) i j := by
-    have h1 : (1 : Matrix ι ι ℝ) j i = (1 : Matrix ι ι ℝ) i j := by
-      simp [Matrix.one_apply, eq_comm]
+      IsSymbolAtInfinity 1 (-t) fun x ↦
+        PDE.coefficientSymmetricPart (g x) i j - (1 : Matrix ι ι ℝ) i j := by
     refine IsSymbolAtInfinity.congr (((hg i j).add (hg j i)).const_smul (2⁻¹ : ℝ))
       (.of_forall fun x ↦ ?_)
-    simp only [sym, Pi.smul_apply, Pi.add_apply, Matrix.smul_apply, Matrix.add_apply,
-      Matrix.sub_apply, Matrix.transpose_apply, smul_eq_mul, h1]
+    simp only [PDE.coefficientSymmetricPart_apply, Matrix.sub_apply, smul_eq_mul,
+      Matrix.isSymm_one.apply j i]
     ring
   refine exists_forall_isSymbolAtInfinity_sub_of_pullback (by rwa [finrank_euclideanSpace]) ht
     (isSymbolAlong_toEuclideanCLM_sub_one_iff.2 (hsym_decay hg₁))
     (isSymbolAlong_toEuclideanCLM_sub_one_iff.2 (hsym_decay hg₂))
     (.of_forall fun y ↦ IsSelfAdjoint.map (Matrix.toEuclideanCLM (𝕜 := ℝ))
-      (by ext i j; simp [sym, add_comm]))
+      (Matrix.isHermitian_iff_isSymm.2 (PDE.coefficientSymmetricPart_isSymm (g₂ y))))
     hψ hψx (hpull.mono fun x hx u v ↦ ?_)
-  have hpull_sym : sym g₁ x = coordinatePullback ψ (sym g₂) x := by
-    simp [sym, coordinatePullback_transpose, hx]
-  rw [hpull_sym, coordinatePullback_eq_transpose_mul_mul]
-  simp only [Matrix.toEuclideanCLM_apply, Matrix.toLpLin_mul_same, LinearMap.comp_apply,
+  set J := Matrix.toEuclideanLin.symm (fderiv ℝ ψ x).toLinearMap
+  have hpull_sym : PDE.coefficientSymmetricPart (g₁ x) =
+      Jᵀ * PDE.coefficientSymmetricPart (g₂ (ψ x)) * J := by
+    rw [hx, coordinatePullback_eq_transpose_mul_mul]
+    simpa [Matrix.transpose_transpose] using
+      PDE.coefficientSymmetricPart_mul_mul_transpose Jᵀ (g₂ (ψ x))
+  rw [hpull_sym]
+  simp only [J, Matrix.toEuclideanCLM_apply, Matrix.toLpLin_mul_same, LinearMap.comp_apply,
     ← Matrix.inner_toEuclideanLin_eq_inner_transpose, LinearEquiv.apply_symm_apply,
     ContinuousLinearMap.coe_coe]
 
