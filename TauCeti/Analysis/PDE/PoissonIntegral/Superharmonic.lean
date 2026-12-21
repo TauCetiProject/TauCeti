@@ -31,8 +31,8 @@ super-mean-value inequality over the unit sphere.
 
 The argument is the classical one. For continuous boundary data `g ≤ s` on `S`, the Poisson
 integral `P[g]` is harmonic in the ball and attains the values `g` on the sphere, so the
-comparison principle `TauCeti.SubharmonicOn.le_of_liminf_sub_nonneg` and lower semicontinuity
-of `s` give `P[g] ≤ s` in the ball. A real lower bound `c` of `s` on the compact sphere exists
+comparison principle `TauCeti.IsSuperharmonicOn.coe_le_of_harmonicOnNhd` gives `P[g] ≤ s` in
+the ball. A real lower bound `c` of `s` on the compact sphere exists
 by lower semicontinuity, and the positive part of `s - c` on `S` is the increasing limit of
 continuous functions; monotone convergence then bounds the lower integral of `K(x, ·)(s - c)⁺`
 by `(s(x) - c)⁺`. This lower-integral form needs no integrability and holds even where `s`

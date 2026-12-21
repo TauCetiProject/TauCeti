@@ -201,8 +201,9 @@ theorem planarPoissonIntegral_eq_integral (g : ℂ → ℝ) (c : ℂ) (R : ℝ) 
   rw [planarPoissonIntegral_def, circleAverage_def, intervalIntegral.integral_of_le two_pi_pos.le]
   simp only [smul_eq_mul, Pi.mul_apply]
 
-/-- Over one period, `2π` times the excess of the Poisson integral of circle-integrable data over
-a constant `a` is the integral of the Poisson kernel times the excess of the data over `a`. -/
+/-- Inside the disk, over one period, `2π` times the excess of the Poisson integral of
+circle-integrable data over a constant `a` is the integral of the Poisson kernel times the excess
+of the data over `a`. -/
 theorem two_pi_mul_planarPoissonIntegral_sub_const {g : ℂ → ℝ} {c : ℂ} {R : ℝ} {w : ℂ}
     (hg : CircleIntegrable g c R) (hw : w ∈ ball c |R|) (a : ℝ) :
     2 * π * (planarPoissonIntegral g c R w - a) =
