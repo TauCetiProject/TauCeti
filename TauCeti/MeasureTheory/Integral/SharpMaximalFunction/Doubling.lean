@@ -356,7 +356,7 @@ private theorem integrableOn_ball_of_lintegral_rpow_ne_top [IsLocallyFiniteMeasu
 omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- Truncated layer-cake finiteness of `M_u f` when `f ∈ L¹(μ)` (`p₀ = 1 < p`). -/
 private theorem setLIntegral_meas_lt_uncenteredMaximalFunction_ne_top_one
-    [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) {f : X → F} {p : ℝ} (hp : 1 < p)
+    (hD : IsDoubling μ D) {f : X → F} {p : ℝ} (hp : 1 < p)
     (hf1 : ∫⁻ x, ‖f x‖ₑ ∂μ ≠ ∞) {N : ℝ} (hN : 0 ≤ N) :
     ∫⁻ t in Ioo 0 N, μ {x | ENNReal.ofReal t < uncenteredMaximalFunction μ f x} *
       ENNReal.ofReal (t ^ (p - 1)) ≠ ∞ := by
@@ -380,7 +380,7 @@ omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- On a doubling space, for `f` with `∫⁻ ‖f‖ₑ ^ p₀ < ∞` (`1 ≤ p₀ ≤ p`, `1 < p`), the truncated
 layer-cake integral of `M_u f` over `(0, N)` is finite. -/
 private theorem setLIntegral_meas_lt_uncenteredMaximalFunction_ne_top
-    [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) {f : X → F}
+    (hD : IsDoubling μ D) {f : X → F}
     (hf : AEStronglyMeasurable f μ) {p₀ p : ℝ} (hp₀ : 1 ≤ p₀)
     (hp₀p : p₀ ≤ p) (hp : 1 < p) (hfp₀ : ∫⁻ x, ‖f x‖ₑ ^ p₀ ∂μ ≠ ∞) {N : ℝ} (hN : 0 ≤ N) :
     ∫⁻ t in Ioo 0 N, μ {x | ENNReal.ofReal t < uncenteredMaximalFunction μ f x} *
@@ -796,7 +796,7 @@ omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- On a finite-measure doubling space, the superlevel set `{M_u g > s}` has nonempty complement
 whenever `s > D² (⨍⁻ ‖g‖ₑ)`. -/
 private theorem compl_set_lt_uncenteredMaximalFunction_nonempty_of_gt
-    [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (huniv : μ univ ≠ ∞) (hμ0 : μ univ ≠ 0)
+    (hD : IsDoubling μ D) (huniv : μ univ ≠ ∞) (hμ0 : μ univ ≠ 0)
     (hD0 : D ≠ 0) {g : X → F} (ha₀_fin : (⨍⁻ x, ‖g x‖ₑ ∂μ) ≠ ∞)
     {s : ℝ} (hs_gt : (D : ℝ) ^ 2 * (⨍⁻ x, ‖g x‖ₑ ∂μ).toReal < s) :
     {x | ENNReal.ofReal s < uncenteredMaximalFunction μ g x}ᶜ.Nonempty := by
