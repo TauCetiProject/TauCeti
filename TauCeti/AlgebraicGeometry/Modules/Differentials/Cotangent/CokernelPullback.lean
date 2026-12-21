@@ -33,8 +33,9 @@ square is cartesian it is an isomorphism (`cotangentCokernelPullbackIso`): on th
 pushout of coordinate rings (`KaehlerDifferential.tensorKaehlerEquiv`). No flatness or finiteness
 hypothesis is needed.
 
-This generalises `cotangentCokernelBaseChangeIso`, which only handles a change of base ring
-`R → S`. Its restriction to the fiber of `f` over an `R`-point is in
+This complements `cotangentCokernelBaseChangeIso`, which changes the base ring `R → S` (and so
+compares with `cotangentMap S f'`). Here the base ring `R` is fixed and the base `Y` changes
+arbitrarily. The restriction of the base change to the fiber of `f` over an `R`-point is in
 `TauCeti.AlgebraicGeometry.Modules.Differentials.Fiber`.
 
 ## Main declarations

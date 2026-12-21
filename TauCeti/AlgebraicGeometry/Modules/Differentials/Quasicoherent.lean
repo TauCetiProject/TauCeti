@@ -248,8 +248,7 @@ instance isFiniteType_relativeDifferentials [LocallyOfFiniteType (X ↘ Spec (.o
 theorem isZero_relativeDifferentials_of_formallyUnramified
     [FormallyUnramified (X ↘ Spec (.of R))] : IsZero (X.relativeDifferentials R) := by
   refine (Scheme.Modules.isZero_iff_subsingleton_sections _).mpr fun W ↦ ⟨fun s t ↦ ?_⟩
-  refine Scheme.Modules.sections_ext_of_iSup_eq_top (U := fun _ : Unit ↦ ⊤) (by simp)
-    fun V hV _ _ _ ↦ ?_
+  refine Scheme.Modules.sections_ext_of_isAffineOpen fun V hV _ ↦ ?_
   let : Algebra R Γ(X, V) := ((X.baseRingToStructurePresheaf R).app (op V)).hom.toAlgebra
   have : Algebra.FormallyUnramified R Γ(X, V) := by
     rw [← RingHom.formallyUnramified_algebraMap, RingHom.algebraMap_toAlgebra,
