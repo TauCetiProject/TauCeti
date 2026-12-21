@@ -426,7 +426,7 @@ private theorem exists_partialDiffeomorph_characterRotationAction_aux (hσc : σ
         rfl)
       ((SmoothForm.mpullback_congr eD.contMDiff
         (contDiff_id.prodMap L.toContinuousLinearMap.contDiff).contMDiff heD' _).trans
-        (mpullback_prodMap_localModelForm _ L.toContinuousLinearMap hL)) Φ
+        (mpullback_prodMap_localModelForm _ L.toContinuousLinearMap hL)) Φ subset_rfl
       (SmoothTwoForm.isSymplecticMapOn_iff.2 hΦσ)
   · -- Back on the slice, `Φ x = [g, a, L⁻¹ z]`.
     rw [hsrc] at hx
