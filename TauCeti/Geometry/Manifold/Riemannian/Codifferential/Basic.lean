@@ -140,6 +140,16 @@ theorem neg_one_pow_mul_neg_one_pow_eq_neg_one_pow_add_one (hkl : k + 1 + l = m)
   simp only [Nat.even_add, Nat.even_mul, Nat.even_add_one]
   tauto
 
+/-- The sign relating `⋆d` to `d*⋆`: for `k + (l + 1) = m`,
+`(-1) ^ (k + 1) (-1) ^ (m (l + 2) + 1) (-1) ^ (k (l + 1)) = 1`. -/
+theorem neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one (hkl : k + (l + 1) = m) :
+    (-1 : ℝ) ^ (k + 1) * (-1) ^ (m * (l + 2) + 1) * (-1) ^ (k * (l + 1)) = 1 := by
+  subst hkl
+  rw [← pow_add, ← pow_add]
+  refine Even.neg_one_pow ?_
+  simp only [Nat.even_add, Nat.even_mul, Nat.even_add_one]
+  tauto
+
 /-- **The Hodge star of the codifferential**: `⋆d*β = (-1) ^ (k + 1) d⋆β` for a
 `(k + 1)`-form `β`. -/
 theorem hodgeStar_codifferential (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m)
@@ -213,14 +223,8 @@ theorem hodgeStar_mextDeriv (o : Manifold.Orientation I M (Fin m)) (hkl : k + (l
     (hlk : l + 1 + k = m) (hkl' : k + 1 + l = m) (α : SmoothForm I M ℝ k) :
     hodgeStar o hkl' (mextDerivₗ I k α) =
       (-1 : ℝ) ^ (k + 1) • codifferential o hlk (hodgeStar o hkl α) := by
-  have hsign : (-1 : ℝ) ^ (k + 1) * (-1) ^ (m * (l + 2) + 1) * (-1) ^ (k * (l + 1)) = 1 := by
-    subst hkl
-    rw [← pow_add, ← pow_add]
-    refine Even.neg_one_pow ?_
-    simp only [Nat.even_add, Nat.even_mul, Nat.even_add_one]
-    tauto
   rw [codifferential_apply o hlk hkl', hodgeStar_hodgeStar, map_smul, map_smul, smul_smul,
-    smul_smul, hsign, one_smul]
+    smul_smul, neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one hkl, one_smul]
 
 /-- **The Hodge star of a closed form is coclosed**: `d*⋆α = 0` for a `k`-form `α` with `dα = 0`,
 since `⋆dα = (-1) ^ (k + 1) d*⋆α`. -/

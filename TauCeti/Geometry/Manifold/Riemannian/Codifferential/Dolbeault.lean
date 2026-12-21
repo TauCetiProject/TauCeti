@@ -175,16 +175,6 @@ theorem complexHodgeStar_delBarCodifferential (o : Manifold.Orientation I M (Fin
     complexHodgeStar_complexHodgeStar, smul_smul,
     SmoothForm.neg_one_pow_mul_neg_one_pow_eq_neg_one_pow_add_one hkl]
 
-/-- The sign relating `⋆∂` to `∂bar*⋆` and `⋆∂bar` to `∂*⋆`: for `k + (l + 1) = m`,
-`(-1) ^ (k + 1) (-1) ^ (m (l + 2) + 1) (-1) ^ (k (l + 1)) = 1`. -/
-private theorem neg_one_pow_mul_neg_one_pow_mul_neg_one_pow (hkl : k + (l + 1) = m) :
-    (-1 : ℝ) ^ (k + 1) * (-1) ^ (m * (l + 2) + 1) * (-1) ^ (k * (l + 1)) = 1 := by
-  subst hkl
-  rw [← pow_add, ← pow_add]
-  refine Even.neg_one_pow ?_
-  simp only [Nat.even_add, Nat.even_mul, Nat.even_add_one]
-  tauto
-
 /-- **The Hodge star of `∂bar`**: `⋆∂bar α = (-1) ^ (k + 1) ∂*⋆α` for a complex-valued
 `k`-form `α`. -/
 theorem complexHodgeStar_delBar (o : Manifold.Orientation I M (Fin m)) (hkl : k + (l + 1) = m)
@@ -193,7 +183,7 @@ theorem complexHodgeStar_delBar (o : Manifold.Orientation I M (Fin m)) (hkl : k 
       (-1 : ℝ) ^ (k + 1) • J.delCodifferential o hlk (complexHodgeStar o hkl α) := by
   rw [delCodifferential_apply J o hlk hkl', complexHodgeStar_complexHodgeStar,
     LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, smul_smul, smul_smul,
-    neg_one_pow_mul_neg_one_pow_mul_neg_one_pow hkl, one_smul]
+    SmoothForm.neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one hkl, one_smul]
 
 /-- **The Hodge star of `∂`**: `⋆∂α = (-1) ^ (k + 1) ∂bar*⋆α` for a complex-valued `k`-form
 `α`. -/
@@ -203,7 +193,7 @@ theorem complexHodgeStar_del (o : Manifold.Orientation I M (Fin m)) (hkl : k + (
       (-1 : ℝ) ^ (k + 1) • J.delBarCodifferential o hlk (complexHodgeStar o hkl α) := by
   rw [delBarCodifferential_apply J o hlk hkl', complexHodgeStar_complexHodgeStar,
     LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, smul_smul, smul_smul,
-    neg_one_pow_mul_neg_one_pow_mul_neg_one_pow hkl, one_smul]
+    SmoothForm.neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one hkl, one_smul]
 
 /-! ### `d* = ∂* + ∂bar*` on complex manifolds -/
 
@@ -260,36 +250,6 @@ open SmoothAlmostComplexStructure
 
 variable {n : ℕ} {J : SmoothAlmostComplexStructure I M} {p q : ℕ} {β : SmoothForm I M ℂ (k + 1)}
 
-/-- `∂bar*` lowers the type `(p, q + 1)` to `(p, q)`, in real dimension `2 n` and for a smooth
-almost complex structure `J` that is skew-adjoint for the metric at every point. -/
-theorem delBarCodifferential (o : Manifold.Orientation I M (Fin (2 * n)))
-    (hkl : k + 1 + l = 2 * n) (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫)
-    (hp : p ≤ n) (hq : q < n) (hβ : β.IsOfType J p (q + 1)) :
-    (J.delBarCodifferential o hkl β).IsOfType J p q := by
-  have hlk : l + 1 + k = 2 * n := by omega
-  -- `⋆β` has type `(n - q - 1, n - p)`, `∂⋆β` type `(n - q, n - p)` and `⋆∂⋆β` type `(p, q)`.
-  have h := ((hβ.complexHodgeStar o hkl hJ hp hq).del.complexHodgeStar o hlk hJ (by omega)
-    (Nat.sub_le n p))
-  have hsmul (r : ℝ) (φ : SmoothForm I M ℂ k) : r • φ = (r : ℂ) • φ := (Complex.coe_smul r φ).symm
-  rw [delBarCodifferential_apply J o hkl hlk, hsmul]
-  refine IsOfType.smul ?_ _
-  convert h using 2 <;> omega
-
-/-- `∂*` lowers the type `(p + 1, q)` to `(p, q)`, in real dimension `2 n` and for a smooth almost
-complex structure `J` that is skew-adjoint for the metric at every point. -/
-theorem delCodifferential (o : Manifold.Orientation I M (Fin (2 * n)))
-    (hkl : k + 1 + l = 2 * n) (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫)
-    (hp : p < n) (hq : q ≤ n) (hβ : β.IsOfType J (p + 1) q) :
-    (J.delCodifferential o hkl β).IsOfType J p q := by
-  have hlk : l + 1 + k = 2 * n := by omega
-  -- `⋆β` has type `(n - q, n - p - 1)`, `∂bar⋆β` type `(n - q, n - p)` and `⋆∂bar⋆β` type `(p, q)`.
-  have h := ((hβ.complexHodgeStar o hkl hJ hp hq).delBar.complexHodgeStar o hlk hJ
-    (Nat.sub_le n q) (by omega))
-  have hsmul (r : ℝ) (φ : SmoothForm I M ℂ k) : r • φ = (r : ℂ) • φ := (Complex.coe_smul r φ).symm
-  rw [delCodifferential_apply J o hkl hlk, hsmul]
-  refine IsOfType.smul ?_ _
-  convert h using 2 <;> omega
-
 /-- **`∂bar*` is a type component of the codifferential.** On a complex-valued form `β` of type
 `(p, q + 1)`, `∂bar*β` is the type-`(p,q)` component of `d*β`, in real dimension `2 n` and for a
 smooth almost complex structure `J` that is skew-adjoint for the metric at every point. No
@@ -329,6 +289,24 @@ theorem typeProjection_complexCodifferential_eq_delCodifferential
     typeProjection_complexHodgeStar o hlk hJ (p := n - q) (q := n - p)
       (by have := hβ.add_eq; omega) (by have := hβ.add_eq; omega) (by omega),
     ← hγd, delCodifferential_apply J o hkl hlk]
+
+/-- `∂bar*` lowers the type `(p, q + 1)` to `(p, q)`, in real dimension `2 n` and for a smooth
+almost complex structure `J` that is skew-adjoint for the metric at every point. -/
+theorem delBarCodifferential (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hkl : k + 1 + l = 2 * n) (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫)
+    (hp : p ≤ n) (hq : q < n) (hβ : β.IsOfType J p (q + 1)) :
+    (J.delBarCodifferential o hkl β).IsOfType J p q :=
+  hβ.typeProjection_complexCodifferential_eq_delBarCodifferential o hkl hJ hp hq ▸
+    J.isOfType_typeProjection (by have := hβ.add_eq; omega) _
+
+/-- `∂*` lowers the type `(p + 1, q)` to `(p, q)`, in real dimension `2 n` and for a smooth almost
+complex structure `J` that is skew-adjoint for the metric at every point. -/
+theorem delCodifferential (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hkl : k + 1 + l = 2 * n) (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫)
+    (hp : p < n) (hq : q ≤ n) (hβ : β.IsOfType J (p + 1) q) :
+    (J.delCodifferential o hkl β).IsOfType J p q :=
+  hβ.typeProjection_complexCodifferential_eq_delCodifferential o hkl hJ hp hq ▸
+    J.isOfType_typeProjection (by have := hβ.add_eq; omega) _
 
 end SmoothForm.IsOfType
 
