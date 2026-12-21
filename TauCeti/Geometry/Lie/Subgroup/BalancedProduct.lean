@@ -109,7 +109,9 @@ compared with reduction at zero of the shifted moment map on the product with th
 * `TauCeti.BalancedProduct.contMDiff_mk_rightTranslation`: the inclusion `z ↦ [g, z]` of a fibre
   is smooth.
 * `TauCeti.BalancedProduct.contMDiff_orbitRelQuotientLift_comp_orbitProj`: a `K`-invariant smooth
-  map on `Z` extends to the smooth map `[g, z] ↦ h z` on `G ×_K Z`.
+  map on `Z` extends to the smooth map `[g, z] ↦ h z` on `G ×_K Z`;
+  `TauCeti.BalancedProduct.contMDiffOn_orbitRelQuotientLift_comp_orbitProj`: the extension is
+  smooth on `G ×_K W` when `h` is smooth on the open set `W`.
 * `TauCeti.BalancedProduct.mfderiv_mfderiv_quotientMk_of_smul_invariant`,
   `TauCeti.BalancedProduct.mvfderiv_mfderiv_quotientMk_of_smul_invariant`: the derivative of a
   `G`-invariant map at `[1, z]` only sees the fibre direction.
@@ -547,6 +549,33 @@ theorem contMDiff_mk_rightTranslation (g : G) :
   exact (isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
     (F := F)).contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
 
+/-- **`K`-invariant maps on `Z` extend smoothly over an open set.** For `m ≤ ∞` and an open set
+`W` of `Z`, the extension `[g, z] ↦ h z` of a `K`-invariant map `h` on `Z` that is `C^m` on `W`,
+which is the projection onto `Z ⧸ K` followed by the descent of `h`, is `C^m` on the classes
+`[g, z]` with `z ∈ W`: the projection `G × Z → G ×_K Z` is a submersion. -/
+theorem contMDiffOn_orbitRelQuotientLift_comp_orbitProj {EN HN : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type*}
+    [TopologicalSpace N] [ChartedSpace HN N] {m : ℕ∞ω} (hm : m ≤ ∞) {h : Z → N} {W : Set Z}
+    (hW : IsOpen W) (hh : ContMDiffOn IZ IN m h W) (hK : ∀ (k : K) (z : Z), h (k • z) = h z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    ContMDiffOn 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN m
+      (MulAction.orbitRelQuotientLift h hK ∘ orbitProj (G := K) (E := K.RightTranslation))
+      {y | ∃ g, ∃ z ∈ W, y = mk K (K.toRightTranslation g) z} := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  -- On representatives `(g, z)`, the map is `h z`.
+  have hcomp :
+      (MulAction.orbitRelQuotientLift h hK ∘ orbitProj (G := K) (E := K.RightTranslation)) ∘
+        Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) = h ∘ Prod.snd := by
+    funext x
+    rw [Function.comp_apply, quotientMk_eq_mk_toRightTranslation, Function.comp_apply,
+      orbitProj_mk, MulAction.orbitRelQuotientLift_mk, Function.comp_apply]
+  rintro _ ⟨g, z, hz, rfl⟩
+  refine ContMDiffAt.contMDiffWithinAt
+    ((((isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
+      (F := F)).isSubmersionAt (K.toRightTranslation g, z)).contMDiffAt_comp_iff hm).1 ?_)
+  rw [hcomp]
+  exact (hh.contMDiffAt (hW.mem_nhds hz)).comp _ contMDiffAt_snd
+
 /-- **`K`-invariant maps on `Z` extend smoothly to `G ×_K Z`.** For `m ≤ ∞`, the extension
 `[g, z] ↦ h z` of a `K`-invariant `C^m` map `h` on `Z`, which is the projection onto `Z ⧸ K`
 followed by the descent of `h`, is `C^m`. -/
@@ -558,15 +587,10 @@ theorem contMDiff_orbitRelQuotientLift_comp_orbitProj {EN HN : Type*} [NormedAdd
     ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IN m
       (MulAction.orbitRelQuotientLift h hK ∘ orbitProj (G := K) (E := K.RightTranslation)) := by
   let _ := rightTranslationChartedSpace K Z I IZ F
-  -- On representatives `(g, z)`, the map is `h z`.
-  have hcomp :
-      (MulAction.orbitRelQuotientLift h hK ∘ orbitProj (G := K) (E := K.RightTranslation)) ∘
-        Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)) = h ∘ Prod.snd := by
-    funext x
-    rw [Function.comp_apply, quotientMk_eq_mk_toRightTranslation, Function.comp_apply,
-      orbitProj_mk, MulAction.orbitRelQuotientLift_mk, Function.comp_apply]
-  rw [contMDiff_iff_rightTranslation hm, hcomp]
-  exact hh.comp contMDiff_snd
+  refine contMDiffOn_univ.1 ((contMDiffOn_orbitRelQuotientLift_comp_orbitProj (I := I)
+    (F := F) hm isOpen_univ hh.contMDiffOn hK).mono fun y _ ↦ ?_)
+  induction y using induction_on_toRightTranslation with
+  | h g z => exact ⟨g, z, Set.mem_univ z, rfl⟩
 
 /-- **The derivative of a `G`-invariant map on `G ×_K Z` only sees the fibre.** For a
 `G`-invariant map `H` on `G ×_K Z`, the derivative of `H` at `[1, z]` on the image of a tangent

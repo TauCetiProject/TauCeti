@@ -18,9 +18,11 @@ import TauCeti.Logic.Equiv.PartialEquiv
 Let a Lie group `G` act smoothly and properly on a manifold `M`, preserving a closed two-form `σ`
 with a coadjoint-equivariant momentum map `μ : M → 𝔤*`, and let `p ∈ M` be a point at which `σ` is
 nondegenerate, with stabilizer `K = G_p` and momentum value `ν = μ(p)` fixed by the coadjoint
-action of `G`. The smooth functions on the singular reduced space `μ⁻¹(ν) / G` are the
-`G`-invariant smooth functions on `M` modulo those vanishing on the level, with the Poisson
-bracket of `σ` (`TauCeti.SmoothTwoForm.IsMomentMap.levelVanishingLieIdeal`). Near `G · p` the
+action of `G`. When `σ` is symplectic, the smooth functions on the singular reduced space
+`μ⁻¹(ν) / G` are the `G`-invariant smooth functions on `M` modulo those vanishing on the level,
+with the Poisson bracket of `σ` (`TauCeti.SmoothTwoForm.IsMomentMap.levelVanishingLieIdeal`).
+Locally it is enough that `σ` be nondegenerate on a `G`-invariant open neighbourhood `U` of `p`,
+with the invariant smooth functions on `U` in place of those on `M`. Near `G · p` the
 reduced space is homeomorphic to the reduced space `μ_V⁻¹(0) / K` of the symplectic slice `V`
 (`TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`).
 This file shows that this chart identifies the two reduced spaces as spaces with Poisson algebras
@@ -29,6 +31,7 @@ of smooth functions (Bates–Lerman, Theorem 15): the chart is a Poisson isomorp
 **The slice map.** The chart `χ` is induced by a Marle–Guillemin–Sternberg normal form `Φ`, a
 `G`-equivariant symplectic partial diffeomorphism from a `G`-invariant open neighbourhood `U` of
 `p`, on which `σ` is nondegenerate, onto an open subset of the local model `Y = G ×_K (𝔪* × V)`
+that contains `[1, 0, v]` whenever it contains a class `[g, a, v]`
 (`exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`,
 in the namespace `TauCeti.CotangentBundle`). On the open `K`-invariant neighbourhood `S` of `0` in
 `V` where `[1, 0, v]` lies in the image of `Φ`, the slice map `ψ(v) = Φ⁻¹[1, 0, v]` is smooth and
@@ -42,9 +45,10 @@ isomorphism of Poisson algebras.
   holds for any partial equivalence into the model that is equivariant on its invariant source and
   carries a set `Z` onto the classes `[g, 0, v]` with `v ∈ L`
   (`TauCeti.CotangentBundle.eqOn_source_inter_iff_eqOn_symm_mk_one_zero`).
-* **Restriction is onto.** Every `K`-invariant smooth function `h` on `V` is the restriction
-  along `ψ` of an invariant smooth function on `U`, namely `x ↦ h v` for `Φ x = [g, a, v]`
-  (`TauCeti.BalancedProduct.contMDiff_orbitRelQuotientLift_comp_orbitProj`).
+* **Restriction is onto.** Every `K`-invariant smooth function `h` on `S` is the restriction
+  along `ψ` of an invariant smooth function on `U`, namely `x ↦ h v` for `Φ x = [g, a, v]`, which
+  is defined because `v ∈ S` for every such class
+  (`TauCeti.BalancedProduct.contMDiffOn_orbitRelQuotientLift_comp_orbitProj`).
 * **Restriction is Poisson.** For invariant functions `f₁`, `f₂` differentiable at `ψ(v)`, with
   `μ_V(v) = 0`, `{f₁, f₂}_σ (ψ v) = {f₁ ∘ ψ, f₂ ∘ ψ}_(ω_V) (v)`. In the model this is
   `TauCeti.CotangentBundle.poissonBracket_balancedProductInducedForm_mk_one_zero`, which assumes
@@ -263,16 +267,25 @@ omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] [
   [IM.Boundaryless] [IsManifold IM ∞ M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M] in
 /-- **Restriction to the slice through an equivariant partial diffeomorphism is onto.** Let `Φ` be a
 `G`-equivariant partial diffeomorphism from `M` into the local model `Y = G ×_K (𝔪* × V)` with
-invariant source. Every `K`-invariant smooth function `h` on `V` is the restriction along
-`v ↦ Φ⁻¹[1, 0, v]` of a function invariant on the source of `Φ` and smooth there, namely
-`x ↦ h v` for `Φ x = [g, a, v]`. -/
+invariant source, whose target contains `[1, 0, v]` whenever it contains a class `[g, a, v]`, and
+let `S` be the set of `v` with `[1, 0, v]` in the target. Every function `h` on `V` that is smooth
+and `K`-invariant on `S` is, on `S`, the restriction along `v ↦ Φ⁻¹[1, 0, v]` of a function
+invariant on the source of `Φ` and smooth there, namely `x ↦ h v` for `Φ x = [g, a, v]`. -/
 private theorem exists_eq_comp_symm_mk_one_zero :
     letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
       𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
     ∀ Φ : PartialDiffeomorph IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
         M (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞,
       (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) →
-      ∀ {h : V → ℝ}, ContMDiff 𝓘(ℝ, V) 𝓘(ℝ) ∞ h → (∀ (k : K) (v : V), h (k • v) = h v) →
+      (∀ (g : G) (a : StrongDual ℝ 𝔪) (v : V),
+        BalancedProduct.mk K (K.toRightTranslation g) (a, v) ∈ Φ.target →
+          BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target) →
+      ∀ {h : V → ℝ}, ContMDiffOn 𝓘(ℝ, V) 𝓘(ℝ) ∞ h
+          {v | BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈
+            Φ.target} →
+        (∀ (k : K) (v : V),
+          BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target →
+            h (k • v) = h v) →
         ∃ f : M → ℝ, (∀ g : G, ∀ x ∈ Φ.source, f (g • x) = f x) ∧
           ContMDiffOn IM 𝓘(ℝ) ∞ f Φ.source ∧
           ∀ v : V, BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈
@@ -280,21 +293,50 @@ private theorem exists_eq_comp_symm_mk_one_zero :
               ((0 : StrongDual ℝ 𝔪), v))) = h v := by
   let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
-  intro Φ hΦG h hh hhK
-  -- The projection to `(𝔪* × V) / K`, followed by the descent of `h ∘ pr_V`.
-  have hK' (k : K) (z : StrongDual ℝ 𝔪 × V) : (h ∘ Prod.snd) (k • z) = (h ∘ Prod.snd) z := by
-    rw [comp_apply, comp_apply, Prod.smul_snd, hhK]
-  have hH := BalancedProduct.contMDiff_orbitRelQuotientLift_comp_orbitProj (I := I)
-    (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) le_rfl (hh.comp contDiff_snd.contMDiff) hK'
-  refine ⟨(MulAction.orbitRelQuotientLift (h ∘ Prod.snd) hK' ∘ BalancedProduct.orbitProj) ∘ Φ,
-    fun g x hx ↦ ?_, hH.comp_contMDiffOn Φ.contMDiffOn, fun v hv ↦ ?_⟩
+  intro Φ hΦG hΦT h hh hhK
+  set S : Set V :=
+    {v | BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target}
+    with hS
+  have hSo : IsOpen S := Φ.open_target.preimage
+    ((BalancedProduct.contMDiff_mk_rightTranslation (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+      (F := F) (1 : G)).continuous.comp (continuous_const.prodMk continuous_id))
+  -- `S` is `K`-invariant, as the target of `Φ` is `G`-invariant and `[1, 0, k v] = k [1, 0, v]`.
+  have hSK (k : K) {v : V} (hv : v ∈ S) : k • v ∈ S := by
+    have hkv : ((0 : StrongDual ℝ 𝔪), k • v) = k • ((0 : StrongDual ℝ 𝔪), v) := by
+      rw [Prod.smul_mk, smul_zero]
+    rw [hS, mem_ofPred_eq, hkv, BalancedProduct.mk_toRightTranslation_one_smul]
+    exact (Φ.toPartialEquiv.symm_map_of_intertwines (hΦG k) hv).1
+  -- Extended by `0` off `S`, `h` is `K`-invariant on all of `V`, and its extension
+  -- `[g, a, v] ↦ h v` is smooth on the classes with `v ∈ S`, which contain the target of `Φ`.
+  have hK' (k : K) (z : StrongDual ℝ 𝔪 × V) :
+      (S.indicator h ∘ Prod.snd) (k • z) = (S.indicator h ∘ Prod.snd) z := by
+    rw [comp_apply, comp_apply, Prod.smul_snd]
+    by_cases hz : z.2 ∈ S
+    · rw [indicator_of_mem (hSK k hz), indicator_of_mem hz, hhK k _ hz]
+    · rw [indicator_of_notMem hz,
+        indicator_of_notMem fun h' ↦ hz (inv_smul_smul k z.2 ▸ hSK k⁻¹ h')]
+  have hH := BalancedProduct.contMDiffOn_orbitRelQuotientLift_comp_orbitProj (I := I)
+    (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) le_rfl (isOpen_univ.prod hSo)
+    ((hh.congr fun v hv ↦ indicator_of_mem hv h).comp contDiff_snd.contMDiff.contMDiffOn
+      fun z hz ↦ hz.2) hK'
+  refine ⟨(MulAction.orbitRelQuotientLift (S.indicator h ∘ Prod.snd) hK' ∘
+    BalancedProduct.orbitProj) ∘ Φ, fun g x hx ↦ ?_, hH.comp Φ.contMDiffOn fun x hx ↦ ?_,
+    fun v hv ↦ ?_⟩
   · simp only [comp_apply, (hΦG g x hx).2, BalancedProduct.orbitProj_smul]
+  · obtain ⟨g, ⟨a, v⟩, hy⟩ : ∃ (g : G) (z : StrongDual ℝ 𝔪 × V),
+        Φ x = BalancedProduct.mk K (K.toRightTranslation g) z :=
+      BalancedProduct.induction_on_toRightTranslation (Φ x) fun g z ↦ ⟨g, z, rfl⟩
+    have hy' : BalancedProduct.mk K (K.toRightTranslation g) (a, v) ∈ Φ.target := by
+      rw [← hy]
+      exact Φ.map_source hx
+    exact ⟨g, (a, v), ⟨mem_univ a, hΦT g a v hy'⟩, hy⟩
   · have hΦv : Φ (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1)
         ((0 : StrongDual ℝ 𝔪), v))) =
         BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) :=
       Φ.right_inv hv
     simp only [comp_apply]
     rw [hΦv, BalancedProduct.orbitProj_mk, MulAction.orbitRelQuotientLift_mk, comp_apply]
+    exact indicator_of_mem (s := S) hv h
 
 include hf hfK hσK hμ in
 /-- **The local charts of a singular reduced space are Poisson** (Bates–Lerman, Theorem 15).
@@ -304,13 +346,13 @@ momentum value `ν = μ(p)` be fixed by the coadjoint action of `G`. Then there 
 `χ` from an open subset of the reduced space `μ⁻¹(ν) / G` onto an open subset of the reduced space
 `μ_V⁻¹(0) / K` of the symplectic slice, a `G`-invariant open neighbourhood `U` of `p`, a
 `K`-invariant open neighbourhood `S` of `0` in `V` and a smooth `K`-equivariant map `ψ : S → U`
-with `ψ 0 = p`, such that:
+with `ψ 0 = p`, where `σ` is nondegenerate on `U`, such that:
 * the orbit of a point `x` of the level lies in the source of `χ` exactly when `x ∈ U`, and `χ`
   sends the orbit of `ψ v` to `K · v` for `v ∈ S ∩ μ_V⁻¹(0)`;
 * two functions invariant on `U` agree on `U ∩ μ⁻¹(ν)` exactly when their restrictions along `ψ`
   agree on `S ∩ μ_V⁻¹(0)`;
-* every `K`-invariant smooth function on `V` restricts on `S` to the restriction along `ψ` of a
-  function invariant on `U` and smooth there;
+* every function `K`-invariant and smooth on `S` is the restriction along `ψ` of a function
+  invariant on `U` and smooth there;
 * for functions `f₁`, `f₂` invariant on `U` and differentiable at `ψ v`, where `v ∈ S` has
   `μ_V(v) = 0`, `{f₁, f₂}_σ (ψ v) = {f₁ ∘ ψ, f₂ ∘ ψ}_(ω_V) (v)`;
 * whenever `χ` sends `G · x` to `K · v`, the stabilizer `G_x` is conjugate in `G` to `K_v`.
@@ -345,6 +387,7 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
           ).orbitPreimageSubMulAction 0)))
       (U : Set M) (S : Set V) (ψ : V → M),
       IsOpen U ∧ p ∈ U ∧ (∀ g : G, ∀ x ∈ U, g • x ∈ U) ∧
+      (∀ x ∈ U, (σ.bilinFormAt x).Nondegenerate) ∧
       IsOpen S ∧ (0 : V) ∈ S ∧ ψ 0 = p ∧ ContMDiffOn 𝓘(ℝ, V) IM ∞ ψ S ∧ MapsTo ψ S U ∧
       (∀ k : K, ∀ v ∈ S, k • v ∈ S ∧ ψ (k • v) = (k : G) • ψ v) ∧
       (∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)),
@@ -358,7 +401,7 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
         (∀ g : G, ∀ x ∈ U, f₂ (g • x) = f₂ x) →
         (EqOn f₁ f₂ (U ∩ {x | μ x = (ν : E →ₗ[ℝ] ℝ)}) ↔
           EqOn (f₁ ∘ ψ) (f₂ ∘ ψ) (S ∩ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV ⁻¹' {0}))) ∧
-      (∀ h : V → ℝ, ContMDiff 𝓘(ℝ, V) 𝓘(ℝ) ∞ h → (∀ (k : K) (v : V), h (k • v) = h v) →
+      (∀ h : V → ℝ, ContMDiffOn 𝓘(ℝ, V) 𝓘(ℝ) ∞ h S → (∀ k : K, ∀ v ∈ S, h (k • v) = h v) →
         ∃ f : M → ℝ, (∀ g : G, ∀ x ∈ U, f (g • x) = f x) ∧ ContMDiffOn IM 𝓘(ℝ) ∞ f U ∧
           EqOn (f ∘ ψ) h S) ∧
       (∀ f₁ f₂ : M → ℝ, (∀ g : G, ∀ x ∈ U, f₁ (g • x) = f₁ x) →
@@ -377,7 +420,7 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
   have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
-  obtain ⟨Φ, χ, hp, hΦp, hΦG, hΦσ, hΦμ, hΦnd, hχs, hχv, hχ⟩ :=
+  obtain ⟨Φ, χ, hp, hΦp, hΦG, hΦσ, hΦμ, hΦnd, hΦT, hχs, hχv, hχ⟩ :=
     exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
       (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hν hK hj hP𝔮 hC hjν e he
       he𝔪 he𝔮 heK
@@ -401,7 +444,7 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
       balancedProductInducedMomentMap_eq_iff hμ hω (fun m ↦ ⟨j m, hj m⟩) hν]
     simp only [mem_preimage, mem_singleton_iff]
   refine ⟨χ, Φ.source, ι ⁻¹' Φ.target, Φ.symm ∘ ι, Φ.open_source, hp,
-    fun g x hx ↦ (hΦG g x hx).1, Φ.open_target.preimage hιc.continuous, ?_, ?_, ?_,
+    fun g x hx ↦ (hΦG g x hx).1, hΦnd, Φ.open_target.preimage hιc.continuous, ?_, ?_, ?_,
     fun v hv ↦ Φ.map_target hv, fun k v hv ↦ ?_, hχs, hχv, fun f₁ f₂ hf₁ hf₂ ↦
       eqOn_source_inter_iff_eqOn_symm_mk_one_zero (Φ := Φ.toPartialEquiv) hΦG hlev hf₁ hf₂,
     fun h hh hhK ↦ ?_, fun f₁ f₂ hf₁ hf₂ v hv hv0 hd₁ hd₂ ↦
@@ -415,7 +458,8 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
   · obtain ⟨hkv, hsymm⟩ := Φ.toPartialEquiv.symm_map_of_intertwines (hΦG k) hv
     rw [mem_preimage, comp_apply, comp_apply, hιK]
     exact ⟨hkv, hsymm⟩
-  · obtain ⟨f, hfG, hfs, hfh⟩ := exists_eq_comp_symm_mk_one_zero Φ hΦG hh hhK
+  · obtain ⟨f, hfG, hfs, hfh⟩ := exists_eq_comp_symm_mk_one_zero Φ hΦG hΦT hh
+      fun k v hv ↦ hhK k v hv
     exact ⟨f, hfG, hfs, fun v hv ↦ hfh v hv⟩
 
 end Manifold
