@@ -186,7 +186,7 @@ variable {R₁ R₂ R₃ R₄ : Type u} [CommRing R₁] [CommRing R₂] [CommRin
   {σ₁ : R₁ →+* R₁} {σ₂ : R₂ →+* R₂} {σ₃ : R₃ →+* R₃} {σ₄ : R₄ →+* R₄}
 
 /-- The inverse comparison with the identity map agrees with the unit comparison. -/
-theorem extendScalarsComp'_inv_app_id (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
+theorem extendScalarsComp'_comp_id_inv_app (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
     (M : FrobeniusModuleCat σ₁) :
     (extendScalarsComp' f hf (RingHom.id R₂) rfl f (RingHom.id_comp f).symm hf).inv.app M =
       (extendScalarsId (σ := σ₂) rfl).hom.app ((extendScalars f hf).obj M) := by
@@ -198,7 +198,7 @@ theorem extendScalarsComp'_inv_app_id (f : R₁ →+* R₂) (hf : f.comp σ₁ =
   exact h
 
 /-- The inverse comparisons for named composites satisfy associativity. -/
-theorem extendScalarsComp'_inv_app_assoc (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
+theorem extendScalarsComp'_assoc_inv_app (f : R₁ →+* R₂) (hf : f.comp σ₁ = σ₂.comp f)
     (g : R₂ →+* R₃) (hg : g.comp σ₂ = σ₃.comp g) (h : R₃ →+* R₄) (hh : h.comp σ₃ = σ₄.comp h)
     (fg : R₁ →+* R₃) (hfg_eq : g.comp f = fg) (hfg : fg.comp σ₁ = σ₃.comp fg)
     (hgh : (h.comp g).comp σ₂ = σ₄.comp (h.comp g))

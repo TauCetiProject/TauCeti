@@ -111,7 +111,7 @@ theorem mapGrading_gradedExtendMapIso_id (P : Fin n → FrobeniusModuleCat σ.to
     subst hid
     convert MarkedFormalTypeClasses.extendScalars_id
       (R := R ⊗[k] K) (σ := (σ.coeffShift R).toRingHom) rfl x using 2
-    funext i; exact Iso.ext (extendScalarsComp'_inv_app_id _ _ (P i))
+    funext i; exact Iso.ext (extendScalarsComp'_comp_id_inv_app _ _ (P i))
   exact haux _ (CommAlgCat.Hom.coeffMap_id R) _
     (CommAlgCat.Hom.coeffMap_comp_includeRightRingHom (𝟙 R))
 
@@ -151,7 +151,7 @@ theorem mapGrading_gradedExtendMapIso_comp (P : Fin n → FrobeniusModuleCat σ.
     rw [← MarkedFormalTypeClasses.extendScalars_comp (f.coeffMap (K := K))
         (f.coeffMap_comp_coeffShift σ) (g.coeffMap (K := K)) (g.coeffMap_comp_coeffShift σ) hgh,
       ← MarkedFormalTypeClasses.mapGrading_trans]
-    congr 1; funext i; exact Iso.ext (extendScalarsComp'_inv_app_assoc _ _ _ _ _ _ _
+    congr 1; funext i; exact Iso.ext (extendScalarsComp'_assoc_inv_app _ _ _ _ _ _ _
       f.coeffMap_comp_includeRightRingHom _ hgh _ hcomp _ (P i)).symm
   exact haux _ (f.coeffMap_comp g).symm _ (CommAlgCat.Hom.coeffMap_comp_includeRightRingHom (f ≫ g))
 

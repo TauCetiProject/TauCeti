@@ -177,6 +177,13 @@ theorem mulVec_eq_mulVec_comp_of_comp_eq_zero {A ν β α m : Type*} [NonUnitalN
     · exact hinj.extend_apply _ _ a
   rw [← mulVec_extend_zero hinj, hext]
 
+/-- Multiplication by the rows `f` of the identity selects those rows of `A`. -/
+theorem one_submatrix_id_mul {l m n R : Type*} [Fintype m] [DecidableEq m]
+    [NonAssocSemiring R] (f : l → m) (A : Matrix m n R) :
+    (1 : Matrix m m R).submatrix f id * A = A.submatrix f id := by
+  simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp] using
+    one_submatrix_mul f (Equiv.refl m) A
+
 /-- The `n × m` matrix of an injection `f : m ↪ n` and its transpose compose to the identity of
 `m`: the columns of the first are distinct standard basis vectors. -/
 theorem submatrix_one_mul_submatrix_one {m n α : Type*} [Fintype n] [DecidableEq m]
