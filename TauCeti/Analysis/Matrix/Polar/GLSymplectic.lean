@@ -90,6 +90,11 @@ theorem polarUnitary_inclusion (U : ↥(GLSymplectic n ℝ ⊓ unitarySubgroup (
   refine Subtype.ext (Units.ext ?_)
   rw [coe_polarUnitary, Subgroup.coe_inclusion, h]
 
+/-- The orthogonal polar factor of the identity is the identity. -/
+@[simp]
+theorem polarUnitary_one : polarUnitary (1 : GLSymplectic n ℝ) = 1 := by
+  simpa using polarUnitary_inclusion (1 : ↥(GLSymplectic n ℝ ⊓ unitarySubgroup (GL (n ⊕ n) ℝ)))
+
 /-- The orthogonal polar factor depends continuously on the symplectic matrix. -/
 theorem continuous_polarUnitary :
     Continuous (polarUnitary : GLSymplectic n ℝ → _) := by
@@ -128,6 +133,13 @@ theorem coe_polarHomotopy_apply (p : I × GLSymplectic n ℝ) :
     ((polarHomotopy p : GLSymplectic n ℝ) : GL (n ⊕ n) ℝ) =
       polarDeformation (p.2 : GL (n ⊕ n) ℝ) p.1 := by
   rfl
+
+/-- The symplectic polar homotopy fixes the identity at every time. -/
+@[simp]
+theorem polarHomotopy_apply_one (s : I) : polarHomotopy (s, (1 : GLSymplectic n ℝ)) = 1 :=
+  Subtype.ext (by
+    rw [coe_polarHomotopy_apply]
+    simpa using polarDeformation_toUnits (s : ℝ) (1 : unitaryGroup (n ⊕ n) ℝ))
 
 /-- The orthogonal polar factor of a direct sum is the direct sum of the orthogonal polar
 factors. -/

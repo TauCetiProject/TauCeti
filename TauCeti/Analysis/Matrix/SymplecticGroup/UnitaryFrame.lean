@@ -7,7 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.TotallyReal.Lagrangian
 public import TauCeti.LinearAlgebra.TotallyReal.RealCoord
+public import TauCeti.Topology.Algebra.SymplecticGroup
 import TauCeti.Geometry.Symplectic.WittExtension
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Unitary frames of images of Lagrangians under symplectic matrices
@@ -22,7 +24,9 @@ isomorphism, so it keeps the dimension of the intersection of two Lagrangians
 (`TauCeti.GLSymplectic.finrank_realImage_imageUnitaryFrame_inf`).
 
 Every real-linear symplectomorphism of `ℂⁿ` for `Im ⟪·, ·⟫` acts in real coordinates by a
-symplectic matrix (`Matrix.exists_realCoordLin_eq_of_isSymplectomorphism`). By the
+symplectic matrix (`Matrix.exists_realCoordLin_eq_of_isSymplectomorphism`), and a continuous
+family of them by a continuous family of symplectic matrices
+(`Matrix.exists_continuous_realCoordLin_eq`). By the
 linear Darboux theorem some symplectomorphism carries the Lagrangian `ℝⁿ`
 (`TauCeti.isLagrangian_realSubspace`) onto any given Lagrangian `L`, so moving the identity frame
 of `ℝⁿ` by its matrix gives a unitary frame of `L`: every Lagrangian subspace of `ℂⁿ` is `U ℝⁿ` for
@@ -33,6 +37,8 @@ a unitary matrix `U` (`Matrix.UnitaryGroup.exists_realImage_eq_of_isLagrangian`)
 * `TauCeti.GLSymplectic.imageUnitaryFrame`: a unitary frame of the image of a Lagrangian under a
   symplectic matrix.
 * `TauCeti.GLSymplectic.realImage_imageUnitaryFrame`: it frames the image.
+* `Matrix.exists_continuous_realCoordLin_eq`: continuous families of linear symplectic maps of
+  `ℂⁿ` are continuous families of symplectic matrices.
 * `Matrix.UnitaryGroup.exists_realImage_eq_of_isLagrangian`: Lagrangian subspaces of `ℂⁿ` have
   unitary frames.
 
@@ -144,6 +150,25 @@ theorem exists_realCoordLin_eq_of_isSymplectomorphism
     toMatrix_mem_symplecticGroup_iff_isIsometry.2 (BilinForm.isIsometry_iff.2 hg.apply)
   exact ⟨⟨GLSymplectic.ofSymplecticGroup n ℝ ⟨Q, hQ⟩, GLSymplectic.ofSymplecticGroup_mem _ _ _⟩,
     by simp [Q]⟩
+
+/-- A continuous family of real-linear maps of `ℂⁿ` preserving `Im ⟪·, ·⟫`, over any parameter
+space, is `Matrix.realCoordLin` of a continuous family of symplectic matrices: their matrices in
+the real coordinates `(Re z, Im z)`. -/
+theorem exists_continuous_realCoordLin_eq {X : Type*} [TopologicalSpace X]
+    {Φ : X → EuclideanSpace ℂ n →L[ℝ] EuclideanSpace ℂ n} (hc : Continuous Φ)
+    (hΦ : ∀ x u v, imInnerSymplecticForm _ (Φ x u) (Φ x v) = imInnerSymplecticForm _ u v) :
+    ∃ P : C(X, GLSymplectic n ℝ), ∀ x,
+      realCoordLin ((P x : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) = Φ x := by
+  let B := (EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n)
+  have hsymp (x : X) : ContinuousLinearMap.toMatrixCLM B (Φ x) ∈ symplecticGroup n ℝ := by
+    rw [ContinuousLinearMap.toMatrixCLM_apply]
+    exact toMatrix_mem_symplecticGroup_iff_isIsometry.2 (BilinForm.isIsometry_iff.2 (hΦ x))
+  refine ⟨⟨fun x ↦ GLSymplectic.symplecticGroupContinuousMulEquiv n ℝ ⟨_, hsymp x⟩,
+    (GLSymplectic.symplecticGroupContinuousMulEquiv n ℝ).continuous.comp
+      (((ContinuousLinearMap.toMatrixCLM B).continuous.comp hc).subtype_mk _)⟩, fun x ↦ ?_⟩
+  simp only [ContinuousMap.coe_mk, GLSymplectic.coe_symplecticGroupContinuousMulEquiv,
+    GLSymplectic.coe_ofSymplecticGroup, ContinuousLinearMap.toMatrixCLM_apply]
+  exact realCoordLin_toMatrix _
 
 namespace UnitaryGroup
 
