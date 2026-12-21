@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.Analysis.ODE.RungeKutta.Basic
+public import TauCeti.Analysis.ODE.RungeKutta.SimplifyingAssumptions
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Tactic.Ring
@@ -54,6 +54,38 @@ def algStabMatrix : Matrix (Fin s) (Fin s) ℝ :=
 /-- The `(i, j)` entry of the algebraic-stability matrix. -/
 @[simp] theorem algStabMatrix_apply (i j : Fin s) :
     T.algStabMatrix i j = T.b i * T.A i j + T.b j * T.A j i - T.b i * T.b j := (rfl)
+
+section
+
+open Finset
+
+variable {T}
+
+/-- Under `C(m)`, the moments of the algebraic-stability matrix with both exponents below
+`m` are determined by the quadrature moments. -/
+theorem SimplifyingC.sum_algStabMatrix_mul_pow_mul_pow {m k l : ℕ} (hC : T.SimplifyingC m)
+    (hk : k < m) (hl : l < m) :
+    ∑ i, (∑ j, T.algStabMatrix i j * T.c j ^ l) * T.c i ^ k =
+      (∑ i, T.b i * T.c i ^ (k + l + 1)) / (l + 1) +
+      (∑ i, T.b i * T.c i ^ (k + l + 1)) / (k + 1) -
+      (∑ i, T.b i * T.c i ^ k) * ∑ j, T.b j * T.c j ^ l := by
+  let F (a b : ℕ) (i j : Fin s) := T.b i * T.c i ^ a * (T.A i j * T.c j ^ b)
+  have hsum (a b : ℕ) (hb : b < m) :
+      ∑ i, ∑ j, F a b i j = (∑ i, T.b i * T.c i ^ (a + b + 1)) / (b + 1) := by
+    simp_rw [F, ← mul_sum, simplifyingC_iff.mp hC b hb, sum_div]
+    refine sum_congr rfl fun i _ ↦ ?_
+    ring
+  have hentry (i j : Fin s) :
+      T.algStabMatrix i j * T.c j ^ l * T.c i ^ k =
+        F k l i j + F l k j i - T.b i * T.c i ^ k * (T.b j * T.c j ^ l) := by
+    rw [algStabMatrix_apply]
+    unfold F
+    ring
+  simp only [sum_mul, hentry, sum_sub_distrib, sum_add_distrib]
+  rw [sum_comm (f := fun i j ↦ F l k j i), hsum k l hl, hsum l k hk, Nat.add_comm l k]
+  simp_rw [mul_sum]
+
+end
 
 /-- A tableau is algebraically stable when its weights are nonnegative and
 `algStabMatrix` is positive semidefinite (Burrage and Butcher, 1979; see Dekker, 1982,

@@ -7,9 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.ODE.RungeKutta.Collocation.Basic
-public import TauCeti.Analysis.ODE.RungeKutta.NonlinearStability
 import TauCeti.Analysis.SpecialFunctions.Legendre.Orthogonality
-import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # The Gauss collocation methods
@@ -36,8 +34,6 @@ algebraically stable.
 
 * `TauCeti.integral_eval_mul_eval_gaussNodePoly_eq_zero`: the node polynomial is orthogonal on
   `[0, 1]` to the polynomials of degree `< s`.
-* `TauCeti.ButcherTableau.algStabMatrix_eq_zero_of_simplifyingB_of_simplifyingC`: a tableau
-  satisfying `B(2s)` and `C(s)` has `M = 0`.
 * `TauCeti.gauss_sum_collocationTableau_b_mul_eval`, `TauCeti.gauss_simplifyingB`: the Gauss
   quadrature rule is exact on the polynomials of degree `< 2s`.
 * `TauCeti.gauss_algStabMatrix_eq_zero`, `TauCeti.gauss_isAlgebraicallyStable`: the Gauss methods
@@ -104,50 +100,6 @@ theorem integral_eval_mul_eval_gaussNodePoly_eq_zero {q : ℝ[X]} (hq : q.degree
   norm_num at hsub
   exact hsub
 
-namespace ButcherTableau
-
-variable {T : ButcherTableau s}
-
-/-- Under `C(m)`, the moments of the algebraic-stability matrix with both exponents below
-`m` are determined by the quadrature moments. -/
-theorem SimplifyingC.sum_algStabMatrix_mul_pow_mul_pow {m k l : ℕ} (hC : T.SimplifyingC m)
-    (hk : k < m) (hl : l < m) :
-    ∑ i, (∑ j, T.algStabMatrix i j * T.c j ^ l) * T.c i ^ k =
-      (∑ i, T.b i * T.c i ^ (k + l + 1)) / (l + 1) +
-      (∑ i, T.b i * T.c i ^ (k + l + 1)) / (k + 1) -
-      (∑ i, T.b i * T.c i ^ k) * ∑ j, T.b j * T.c j ^ l := by
-  let F (a b : ℕ) (i j : Fin s) := T.b i * T.c i ^ a * (T.A i j * T.c j ^ b)
-  have hsum (a b : ℕ) (hb : b < m) :
-      ∑ i, ∑ j, F a b i j = (∑ i, T.b i * T.c i ^ (a + b + 1)) / (b + 1) := by
-    simp_rw [F, ← mul_sum, simplifyingC_iff.mp hC b hb, sum_div]
-    refine sum_congr rfl fun i _ ↦ ?_
-    ring
-  have hentry (i j : Fin s) :
-      T.algStabMatrix i j * T.c j ^ l * T.c i ^ k =
-        F k l i j + F l k j i - T.b i * T.c i ^ k * (T.b j * T.c j ^ l) := by
-    rw [algStabMatrix_apply]
-    unfold F
-    ring
-  simp only [sum_mul, hentry, sum_sub_distrib, sum_add_distrib]
-  rw [sum_comm (f := fun i j ↦ F l k j i), hsum k l hl, hsum l k hk, Nat.add_comm l k]
-  simp_rw [mul_sum]
-
-/-- **`B(2s)` and `C(s)` give `M = 0`.** A tableau satisfying the simplifying assumptions `B(2s)`
-and `C(s)` has the algebraic-stability matrix `M = BA + AᵀB - bbᵀ = 0`. -/
-theorem algStabMatrix_eq_zero_of_simplifyingB_of_simplifyingC (hB : T.SimplifyingB (2 * s))
-    (hC : T.SimplifyingC s) : T.algStabMatrix = 0 := by
-  have hc := (hB.mono (Nat.sub_le _ 1)).injective_c
-  apply T.algStabMatrix.eq_zero_of_forall_sum_mul_pow_mul_pow_eq_zero hc hc
-  intro k l
-  have hb := simplifyingB_iff.mp hB
-  rw [hC.sum_algStabMatrix_mul_pow_mul_pow k.isLt l.isLt,
-    hb _ (by omega), hb _ (by omega), hb _ (by omega)]
-  push_cast
-  field_simp
-  ring
-
-end ButcherTableau
-
 variable {c : Fin s → ℝ}
 
 /-- **The Gauss quadrature rule.** For distinct roots `c` of the node polynomial of the Gauss
@@ -181,21 +133,8 @@ the node polynomial of the Gauss methods has nonnegative weights `b_i = ∫₀¹
 theorem gauss_isAlgebraicallyStable (hc : Injective c)
     (hroot : ∀ i, (gaussNodePoly s).IsRoot (c i)) :
     (collocationTableau c).IsAlgebraicallyStable := by
-  refine ⟨fun i ↦ ?_, by rw [gauss_algStabMatrix_eq_zero hc hroot]; exact .zero⟩
-  -- The Gauss quadrature integrates `ℓ_i²`, of degree `2s - 2`, exactly.
-  set ℓ := Lagrange.basis univ c i
-  have hinj : Set.InjOn c (univ : Finset (Fin s)) := fun _ _ _ _ h ↦ hc h
-  have hdeg : (ℓ ^ 2).degree < (2 * s : ℕ) := by
-    refine (degree_pow_le _ _).trans_lt ?_
-    rw [Lagrange.degree_basis hinj (mem_univ i), card_univ, Fintype.card_fin, nsmul_eq_mul]
-    have := i.pos
-    norm_cast
-    omega
-  have h := gauss_sum_collocationTableau_b_mul_eval hc hroot hdeg
-  rw [sum_eq_single i (fun j _ hji ↦ by
-      simp [ℓ, eval_pow, Lagrange.eval_basis_of_ne hji.symm (mem_univ j)]) (by simp)] at h
-  simp only [ℓ, eval_pow, Lagrange.eval_basis_self hinj (mem_univ i), one_pow, mul_one] at h
-  rw [h]
-  exact intervalIntegral.integral_nonneg zero_le_one fun t _ ↦ by positivity
+  refine ⟨((gauss_simplifyingB hc hroot).mono (Nat.sub_le _ 1)).b_nonneg, ?_⟩
+  rw [gauss_algStabMatrix_eq_zero hc hroot]
+  exact .zero
 
 end TauCeti

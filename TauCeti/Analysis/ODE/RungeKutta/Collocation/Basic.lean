@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.LinearAlgebra.Lagrange
+public import TauCeti.Analysis.ODE.RungeKutta.NonlinearStability
 public import TauCeti.Analysis.ODE.RungeKutta.SimplifyingAssumptions
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Polynomial.Integral
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Collocation tableaux
@@ -48,6 +50,9 @@ satisfies `B(s)` is the collocation tableau of its nodes exactly when it satisfi
   `TauCeti.ButcherTableau.SimplifyingB.injective_c`: under `B(2s - 1)` the nodes are distinct.
 * `TauCeti.sum_collocationTableau_b_mul_eval_of_orthogonal`: orthogonality of the node
   polynomial extends exactness to higher degrees.
+* `TauCeti.ButcherTableau.SimplifyingB.b_nonneg`: under `B(2s - 1)` the weights are nonnegative.
+* `TauCeti.ButcherTableau.algStabMatrix_eq_zero_of_simplifyingB_of_simplifyingC`: a tableau
+  satisfying `B(2s)` and `C(s)` has `M = 0`.
 
 ## References
 
@@ -153,18 +158,8 @@ variable {T : ButcherTableau s}
 `c` integrates the polynomials of degree `< m` exactly over `[0, 1]`. -/
 theorem SimplifyingB.sum_b_mul_eval {m : ℕ} (hB : T.SimplifyingB m) {p : ℝ[X]}
     (hp : p.degree < m) : ∑ i, T.b i * p.eval (T.c i) = ∫ t in (0 : ℝ)..1, p.eval t := by
-  rcases eq_or_ne p 0 with rfl | h0
-  · simp
-  have hn : p.natDegree < m := (natDegree_lt_iff_degree_lt h0).2 hp
-  simp only [eval_eq_sum_range' hn, mul_sum]
-  rw [intervalIntegral.integral_finsetSum fun k _ ↦
-    ((continuous_pow k).const_mul (p.coeff k)).intervalIntegrable (μ := MeasureTheory.volume) 0 1,
-    sum_comm]
-  refine sum_congr rfl fun k hk ↦ ?_
-  have hk' := ButcherTableau.simplifyingB_iff.1 hB k (mem_range.1 hk)
-  simp_rw [intervalIntegral.integral_const_mul, integral_pow, mul_left_comm (T.b _), ← mul_sum,
-    hk']
-  simp
+  refine sum_mul_eval_eq_integral_eval (fun k hk ↦ ?_) hp
+  simpa [integral_pow] using simplifyingB_iff.mp hB k hk
 
 /-- The nodes of a tableau satisfying `B(2s - 1)` are distinct. -/
 theorem SimplifyingB.injective_c (hB : T.SimplifyingB (2 * s - 1)) : Injective T.c := by
@@ -188,6 +183,38 @@ theorem SimplifyingB.injective_c (hB : T.SimplifyingB (2 * s - 1)) : Injective T
     exact prod_nonneg fun d _ ↦ by rw [eval_pow]; positivity
   rw [← hB.sum_b_mul_eval hdeg, hzero] at hpos
   exact lt_irrefl 0 hpos
+
+/-- Under `B(2s - 1)`, every quadrature weight is nonnegative. -/
+theorem SimplifyingB.b_nonneg (hB : T.SimplifyingB (2 * s - 1)) (i : Fin s) : 0 ≤ T.b i := by
+  -- The quadrature integrates `ℓ_i²`, of degree `2s - 2`, exactly.
+  set ℓ := Lagrange.basis univ T.c i
+  have hinj : Set.InjOn T.c (univ : Finset (Fin s)) := fun _ _ _ _ h ↦ hB.injective_c h
+  have hdeg : (ℓ ^ 2).degree < (2 * s - 1 : ℕ) := by
+    refine (degree_pow_le _ _).trans_lt ?_
+    rw [Lagrange.degree_basis hinj (mem_univ i), card_univ, Fintype.card_fin, nsmul_eq_mul]
+    have := i.pos
+    norm_cast
+    omega
+  have h := hB.sum_b_mul_eval hdeg
+  rw [sum_eq_single i (fun j _ hji ↦ by
+      simp [ℓ, eval_pow, Lagrange.eval_basis_of_ne hji.symm (mem_univ j)]) (by simp)] at h
+  simp only [ℓ, eval_pow, Lagrange.eval_basis_self hinj (mem_univ i), one_pow, mul_one] at h
+  rw [h]
+  exact intervalIntegral.integral_nonneg zero_le_one fun t _ ↦ by positivity
+
+/-- **`B(2s)` and `C(s)` give `M = 0`.** A tableau satisfying the simplifying assumptions `B(2s)`
+and `C(s)` has the algebraic-stability matrix `M = BA + AᵀB - bbᵀ = 0`. -/
+theorem algStabMatrix_eq_zero_of_simplifyingB_of_simplifyingC (hB : T.SimplifyingB (2 * s))
+    (hC : T.SimplifyingC s) : T.algStabMatrix = 0 := by
+  have hc := (hB.mono (Nat.sub_le _ 1)).injective_c
+  apply T.algStabMatrix.eq_zero_of_forall_sum_mul_pow_mul_pow_eq_zero hc hc
+  intro k l
+  have hb := simplifyingB_iff.mp hB
+  rw [hC.sum_algStabMatrix_mul_pow_mul_pow k.isLt l.isLt,
+    hb _ (by omega), hb _ (by omega), hb _ (by omega)]
+  push_cast
+  field_simp
+  ring
 
 end ButcherTableau
 
