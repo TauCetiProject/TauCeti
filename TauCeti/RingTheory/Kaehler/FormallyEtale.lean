@@ -266,15 +266,34 @@ theorem _root_.RingHom.Etale.etale_quotient_span_range {A W : Type*} [CommRing A
   refine .of_equiv (Ideal.quotientEquivAlgOfEq A (I := J.map (algebraMap R W)) ?_)
   rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, map_aeval_idealOfVars]
 
-/-- If `W` is smooth over `A` and the differentials of `x : ι → W` form a basis of `Ω[W⁄A]`, then
-`W ⧸ (x)` is étale over `A`: `W` is étale over `A[Xᵢ]` via `Xᵢ ↦ xᵢ`
-(`TauCeti.etale_aeval_of_basis`), so this is `RingHom.Etale.etale_quotient_span_range`. -/
+/-- **The common zero locus of étale coordinates is étale over the base.** If `W` is smooth over
+`A` and the differentials of `x : ι → W` form a basis of `Ω[W⁄A]`, then `W ⧸ (x)` is étale over
+`A`. This is the finite presentation case of `Algebra.Extension.formallyEtale_of_cotangentSpaceBasis`. -/
 theorem etale_quotient_span_range {A W : Type*} [CommRing A] [CommRing W] [Algebra A W]
     [Algebra.Smooth A W] {ι : Type*} {x : ι → W}
     (b : Basis ι W Ω[W⁄A]) (hb : ∀ i, b i = D A W (x i)) :
-    Algebra.Etale A (W ⧸ Ideal.span (Set.range x)) :=
-  (TauCeti.etale_aeval_of_basis x b hb).etale_quotient_span_range
-
+    Algebra.Etale A (W ⧸ Ideal.span (Set.range x)) := by
+  let I := Ideal.span (Set.range x)
+  let P := Algebra.Extension.ofSurjective (Ideal.Quotient.mkₐ A I) (Ideal.Quotient.mkₐ_surjective A I)
+  have hker : Ideal.span (Set.range x) = P.ker := by
+    exact (Ideal.mk_ker (I := I)).symm
+  have : Algebra.FormallySmooth A P.Ring :=
+    (inferInstance : Algebra.FormallySmooth A W)
+  have hformally : Algebra.FormallyEtale A (W ⧸ I) := by
+    apply P.formallyEtale_of_cotangentSpaceBasis x hker (b.baseChange (W ⧸ I))
+    intro i
+    change (b.baseChange (W ⧸ I)) i = (1 : W ⧸ I) ⊗ₜ[W] D A W (x i)
+    rw [Basis.baseChange_apply, hb]
+  have hfg : I.FG := by
+    by_cases hW : Subsingleton W
+    · have := hW
+      have : I = ⊤ := Subsingleton.elim _ _
+      rw [this]
+      exact Ideal.fg_top _
+    · have := not_subsingleton_iff_nontrivial.mp hW
+      have : Finite ι := Module.Finite.finite_basis b
+      exact Submodule.fg_span (Set.finite_range x)
+  exact ⟨hformally, Algebra.FinitePresentation.quotient hfg⟩
 end Module.Basis
 
 namespace Ideal
