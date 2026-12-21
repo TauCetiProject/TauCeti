@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
+
 public import Mathlib.AlgebraicGeometry.Group.Affine
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.RelativeGluing
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.AffineChart
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Finiteness
 
 /-!
@@ -35,6 +40,9 @@ over `R`. The proof exhibits `X_{Φ,S}` as glued relative to the chart cover of 
 (Mathlib's `AlgebraicGeometry.Scheme.Cover.RelativeGluingData`), and checks the cartesian
 square chart by chart, where it is the base change of an affine semigroup scheme.
 
+If the fan is complete, a Laurent polynomial that lies in every cone chart ring has zero
+coefficients at all nonzero exponents (`coeff_eq_zero_of_forall_cone_mem_range`).
+
 ## Main declarations
 
 * `TauCeti.Toric.Fan.finiteFanScheme`: the toric scheme of a finite fan over `R`.
@@ -43,8 +51,12 @@ square chart by chart, where it is the base change of an affine semigroup scheme
 * `TauCeti.Toric.Fan.isColimitAffineChartCocone`: the toric scheme is the colimit of the charts.
 * `TauCeti.Toric.Fan.finiteFanSchemeDesc`: gluing compatible morphisms out of the charts.
 * `TauCeti.Toric.Fan.affineChartOpenCover`: the locally directed affine open cover by the charts.
+* `TauCeti.Toric.Fan.isPullback_faceAffineChartMap_inf_affineChartι`: the chart of the common face
+  is the fibre product of the two charts over the toric scheme.
 * `TauCeti.Toric.Fan.finiteFanSchemeToSpec`: the structure morphism to `Spec R`, which makes
   `X_{Φ,R}` a scheme over `Spec R` (`TauCeti.Toric.Fan.finiteFanSchemeOver`).
+* `TauCeti.Toric.Fan.idealSheaf_ext_of_comap_affineChartι`: ideal sheaves agree if their
+  restrictions to the charts agree.
 * `TauCeti.Toric.Fan.isOver_affineChartι`: the chart inclusions lie over `Spec R`.
 * `TauCeti.Toric.Fan.finiteFanSchemeMap`: the coefficient change morphism `X_{Φ,S} ⟶ X_{Φ,R}`.
 * `TauCeti.Toric.Fan.isPullback_finiteFanSchemeMap`: `X_{Φ,S}` is the base change of `X_{Φ,R}`
@@ -62,7 +74,9 @@ public section
 open AlgebraicGeometry CategoryTheory Limits
 open scoped AlgebraMonoidAlgebra
 
-namespace TauCeti.Toric.Fan
+namespace TauCeti.Toric
+
+namespace Fan
 
 universe u
 
@@ -104,6 +118,14 @@ noncomputable abbrev chartRestrictRingHom {σ τ : Φ.cones} (h : τ ≤ σ) :
   CommRingCat.ofHom
     (AddMonoidAlgebra.mapDomainRingHom R (AddSubmonoid.inclusion (dualSemigroup_anti Φ.lattice h)))
 
+/-- The face map on chart functions is evaluation of the chart restriction ring homomorphism. -/
+theorem faceAffineChartRingMap_apply {σ δ : Φ.cones} (h : δ ≤ σ)
+    (x : affineChartRing R Φ.lattice σ.val) :
+    faceAffineChartRingMap R Φ.lattice (Φ.isFaceOf_of_le σ.property δ.property h) x =
+      (chartRestrictRingHom R h).hom x :=
+  DFunLike.congr_fun (faceAffineChartRingMap_toRingHom R Φ.lattice
+    (Φ.isFaceOf_of_le σ.property δ.property h)) x
+
 /-- The face chart morphism of `τ ≤ σ` is the spectrum of the restriction of chart rings. -/
 theorem spec_map_chartRestrictRingHom {σ τ : Φ.cones} (f : τ ⟶ σ) :
     Spec.map (chartRestrictRingHom R (leOfHom f)) = (Φ.affineChartDiagram R).map f := by
@@ -114,6 +136,12 @@ instance isOpenImmersion_affineChartDiagram_map {τ σ : Φ.cones} (f : τ ⟶ �
     IsOpenImmersion ((Φ.affineChartDiagram R).map f) := by
   rw [affineChartDiagram_map]
   exact (Φ.isToricCone σ.property).rational.isOpenImmersion_faceAffineChartMap R _ _
+
+/-- The spectrum map of a face restriction is an open immersion. -/
+instance isOpenImmersion_specMap_chartRestrictRingHom {τ σ : Φ.cones} (h : τ ≤ σ) :
+    IsOpenImmersion (Spec.map (chartRestrictRingHom R h)) := by
+  rw [spec_map_chartRestrictRingHom R (homOfLE h)]
+  exact isOpenImmersion_affineChartDiagram_map R (homOfLE h)
 
 /-- The diagram of affine charts of a fan is locally directed: if points of the charts of two
 faces `τ` and `υ` of a cone `σ` have the same image in the chart of `σ`, they come from a common
@@ -184,6 +212,13 @@ of the ambient cone. -/
 theorem faceAffineChartMap_comp_affineChartι {τ σ : Φ.cones} (h : τ.val.IsFaceOf σ.val) :
     faceAffineChartMap R Φ.lattice h ≫ Φ.affineChartι R σ = Φ.affineChartι R τ :=
   colimit.w (Φ.affineChartDiagram R) (homOfLE h.le)
+
+/-- The spectrum map of a face restriction commutes with the chart inclusions. -/
+@[reassoc (attr := simp)]
+theorem specMap_chartRestrictRingHom_comp_affineChartι {τ σ : Φ.cones} (h : τ ≤ σ) :
+    Spec.map (chartRestrictRingHom R h) ≫ Φ.affineChartι R σ = Φ.affineChartι R τ := by
+  rw [spec_map_chartRestrictRingHom R (homOfLE h)]
+  exact colimit.w (Φ.affineChartDiagram R) (homOfLE h)
 
 variable (Φ)
 
@@ -269,6 +304,13 @@ theorem affineChartOpenCover_X (σ : Φ.cones) :
 @[simp]
 theorem affineChartOpenCover_f (σ : Φ.cones) :
     (Φ.affineChartOpenCover R).f σ = Φ.affineChartι R σ := (rfl)
+
+/-- Ideal sheaves on the toric scheme agree if they agree on all affine cone charts. -/
+theorem idealSheaf_ext_of_comap_affineChartι {I J : (Φ.finiteFanScheme R).IdealSheafData}
+    (h : ∀ σ, I.comap (Φ.affineChartι R σ) = J.comap (Φ.affineChartι R σ)) : I = J := by
+  refine Scheme.IdealSheafData.ext_of_comap_openCover (Φ.affineChartOpenCover R) fun σ ↦ ?_
+  rw [Φ.affineChartOpenCover_f R σ]
+  exact h σ
 
 /-- The toric scheme of a finite fan is quasi-compact. -/
 instance compactSpace_finiteFanScheme : CompactSpace (Φ.finiteFanScheme R) := by
@@ -489,4 +531,69 @@ theorem isPullback_finiteFanSchemeMap :
   · exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 
-end TauCeti.Toric.Fan
+/-- The two face maps from the intersection chart agree in the fan scheme. -/
+theorem faceAffineChartMap_inf_comp_affineChartι (Φ : Fan i) (R : Type u) [CommRing R]
+    (σ τ : Φ.cones) :
+    faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property) ≫
+        Φ.affineChartι R σ =
+      faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_right σ.property τ.property) ≫
+        Φ.affineChartι R τ :=
+    (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
+      Φ.inf_mem σ.property τ.property⟩) (σ := σ) (Φ.inf_isFaceOf_left σ.property τ.property)).trans
+      (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨σ.val ⊓ τ.val,
+        Φ.inf_mem σ.property τ.property⟩) (σ := τ)
+          (Φ.inf_isFaceOf_right σ.property τ.property)).symm
+
+/-- The chart of the common face `σ ⊓ τ` is the pullback of the chart inclusions of `σ` and `τ`. -/
+theorem isPullback_faceAffineChartMap_inf_affineChartι (Φ : Fan i) (R : Type u) [CommRing R]
+    (σ τ : Φ.cones) :
+    IsPullback
+      (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property))
+      (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_right σ.property τ.property))
+      (Φ.affineChartι R σ) (Φ.affineChartι R τ) := by
+  let hL := Φ.inf_isFaceOf_left σ.property τ.property
+  let hR := Φ.inf_isFaceOf_right σ.property τ.property
+  let f := faceAffineChartMap R Φ.lattice hL
+  let g := faceAffineChartMap R Φ.lattice hR
+  have : IsOpenImmersion g :=
+    (Φ.isToricCone τ.property).rational.isOpenImmersion_faceAffineChartMap R Φ.lattice hR
+  have hw := Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ
+  exact IsOpenImmersion.isPullback _ _ _ _ hw.symm (le_antisymm
+    (by
+      rintro y ⟨x, hxy⟩
+      obtain ⟨z, _, hzy⟩ := (Φ.affineChartι_apply_eq_affineChartι_apply_iff R _ _).mp hxy
+      exact ⟨z, hzy⟩)
+    (by
+      rintro _ ⟨z, rfl⟩
+      exact ⟨f z, by rw [← Scheme.Hom.comp_apply, hw, Scheme.Hom.comp_apply]⟩))
+
+/-- The affine chart of `σ ⊓ τ` maps isomorphically to the pullback of the chart inclusions of `σ`
+and `τ` into `Φ.finiteFanScheme R`. -/
+theorem isIso_pullbackLift_faceAffineChartMap (Φ : Fan i) (R : Type u) [CommRing R]
+    (σ τ : Φ.cones) :
+    IsIso (pullback.lift
+      (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_left σ.property τ.property))
+      (faceAffineChartMap R Φ.lattice (Φ.inf_isFaceOf_right σ.property τ.property))
+      (Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ)) :=
+  (Φ.isPullback_faceAffineChartMap_inf_affineChartι R σ τ).isIso_pullbackLift
+
+end Fan
+
+open _root_.AddMonoidAlgebra
+
+variable {R : Type*} [CommSemiring R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+  {i : N →+ V}
+/-- A Laurent polynomial extending to every chart of a complete fan is constant. -/
+theorem coeff_eq_zero_of_forall_cone_mem_range {Φ : Fan i} (hcomp : Φ.IsComplete)
+    {c : AddMonoidAlgebra R (N →+ ℤ)}
+    (hc : ∀ σ (_ : σ ∈ Φ.cones), c ∈ Set.range (chartToTorus R Φ.lattice σ))
+    {m : N →+ ℤ} (hm : m ≠ 0) : c.coeff m = 0 := by
+  by_contra hne
+  refine hm (hcomp.eq_zero_of_forall_ray_nonneg fun ρ ↦ ?_)
+  have hmem : m ∈ dualSemigroup Φ.lattice ρ.toCone.val := by
+    have hr := (mem_range_chartToTorus_iff R Φ.lattice ρ.toCone.val).mp
+      (hc _ ρ.toCone.property)
+    exact AddMonoidAlgebra.mem_supported.mp hr (Finsupp.mem_support_iff.mpr hne)
+  exact (Φ.mem_dualSemigroup_iff_forall_ray_le ρ.toCone m).1 hmem ρ le_rfl
+
+end TauCeti.Toric

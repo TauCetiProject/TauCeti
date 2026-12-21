@@ -11,8 +11,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.Topology.MetricSpace.Holder
--- Private: the derivative sum and scalar rules, the symmetry of second derivatives and the local
--- Lipschitz property of `C¹` maps are used only inside the proofs below.
+-- Private: the derivative sum and scalar rules, the symmetry of second derivatives, the norm of
+-- iterated gradients and the local Lipschitz property of `C¹` maps are used only inside the
+-- proofs below.
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Complex.Inner
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -21,6 +22,8 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 
 /-!
 # The gradient is an isometric conjugate-linear image of the Fréchet derivative
@@ -82,7 +85,8 @@ chain rule for the gradient of a real profile composed with a real function.
   supported `C¹` function is in `Lᵖ(μ)` for every measure `μ` finite on compact sets;
   `ContDiffAt.continuousAt_fderiv_gradient` and
   `ContDiffAt.eventually_differentiableAt_gradient`: the Hessian of a function `C²` at `x` is
-  continuous at `x`, and its gradient is differentiable near `x`.
+  continuous at `x`, and its gradient is differentiable near `x`;
+  `ContDiff.continuous_fderiv_gradient`: the Hessian of a `C²` function is continuous.
 * `TauCeti.hasGradientAt_mul_norm_sq_add` and `TauCeti.gradient_mul_norm_sq_add`: over `ℝ`, the
   quadratic `y ↦ (a / 2) ‖y‖² + c` has gradient `a • y` at `y`.
 * `TauCeti.hasGradientAt_norm_sq_sub` and `TauCeti.gradient_norm_sq_sub`: over `ℝ`, the function
@@ -91,6 +95,10 @@ chain rule for the gradient of a real profile composed with a real function.
   `f' • g'` when `f` has derivative `f'` at `g x` and `g` has gradient `g'` at `x`.
 * `TauCeti.inner_fderiv_gradient`: over `ℝ`,
   `⟪fderiv ℝ (∇ f) x v, w⟫ = iteratedFDeriv ℝ 2 f x ![v, w]`.
+* `TauCeti.norm_fderiv_gradient`: over `ℝ`, `‖fderiv ℝ (∇ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖`.
+* `ContDiff.exists_norm_gradient_le_and_norm_fderiv_gradient_le`: over `ℝ`, a polynomial bound
+  on the second derivative of a `C²` function bounds its gradient and its Hessian polynomially,
+  with a common constant and exponent.
 * `TauCeti.fderiv_apply_neg_gradient`: over `ℝ`, `fderiv ℝ f x (-∇ f x) = -‖∇ f x‖ ^ 2`, with
   `TauCeti.fderiv_apply_neg_gradient_nonpos` and `TauCeti.mul_norm_neg_gradient_le_neg_fderiv`:
   `f` is nonincreasing along `-∇ f`, and decreases at a rate at least `c ‖-∇ f x‖` where
@@ -354,6 +362,12 @@ theorem _root_.ContDiffAt.continuousAt_fderiv_gradient {E : Type*} [NormedAddCom
     (hf : ContDiffAt ℝ n f x) (hn : 2 ≤ n) : ContinuousAt (fderiv ℝ (∇ f)) x :=
   (hf.gradient_right (m := 1) hn).continuousAt_fderiv one_ne_zero
 
+/-- Over `ℝ`, the Hessian `fderiv ℝ (∇ f)` of a `Cⁿ` function with `2 ≤ n` is continuous. -/
+theorem _root_.ContDiff.continuous_fderiv_gradient {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {n : WithTop ℕ∞} {f : E → ℝ} (hf : ContDiff ℝ n f)
+    (hn : 2 ≤ n) : Continuous (fderiv ℝ (∇ f)) :=
+  (hf.gradient_right (m := 1) hn).continuous_fderiv one_ne_zero
+
 /-- Over `ℝ`, the gradient of a function that is `C²` at `x` is differentiable near `x`. -/
 theorem _root_.ContDiffAt.eventually_differentiableAt_gradient {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {n : WithTop ℕ∞} {f : E → ℝ} {x : E}
@@ -544,6 +558,46 @@ theorem inner_fderiv_gradient {E : Type*} [NormedAddCommGroup E] [InnerProductSp
     ⟪fderiv ℝ (∇ f) x v, w⟫_ℝ = iteratedFDeriv ℝ 2 f x ![v, w] := by
   rw [iteratedFDeriv_two_apply, ← toDual_comp_gradient, LinearIsometryEquiv.comp_fderiv]
   simpa using (toDual_apply_apply (𝕜 := ℝ)).symm
+
+/-- Over `ℝ`, the derivative of the gradient has the norm of the second Fréchet derivative:
+`‖fderiv ℝ (∇ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖`. No differentiability assumption is needed. -/
+theorem norm_fderiv_gradient {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] (f : E → ℝ) (x : E) :
+    ‖fderiv ℝ (∇ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖ := by
+  simpa only [iteratedGradientChain_succ, iteratedGradientChain_zero] using
+    norm_iteratedGradientChain f 1 x
+
+/-- Over `ℝ`, if the second derivative of a `Cⁿ` function `f` with `2 ≤ n` satisfies
+`‖D²f(x)‖ ≤ C (1 + ‖x‖) ^ m`, then its gradient and its Hessian `fderiv ℝ (∇ f)` are bounded by
+`K (1 + ‖x‖) ^ k`, with a common constant `K` and exponent `k`. -/
+theorem _root_.ContDiff.exists_norm_gradient_le_and_norm_fderiv_gradient_le {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {n : WithTop ℕ∞}
+    {f : E → ℝ} (hf : ContDiff ℝ n f) (hn : 2 ≤ n) {C : ℝ} {m : ℕ}
+    (hC : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C * (1 + ‖x‖) ^ m) :
+    ∃ (K : ℝ) (k : ℕ), (∀ x, ‖∇ f x‖ ≤ K * (1 + ‖x‖) ^ k) ∧
+      ∀ x, ‖fderiv ℝ (∇ f) x‖ ≤ K * (1 + ‖x‖) ^ k := by
+  have hd : Differentiable ℝ (fderiv ℝ f) :=
+    (hf.fderiv_right (m := 1) hn).differentiable one_ne_zero
+  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
+  refine ⟨‖fderiv ℝ f 0‖ + C, m + 1, fun x ↦ ?_, fun x ↦ ?_⟩
+  · rw [norm_gradient_eq_norm_fderiv]
+    exact hd.norm_fderiv_le_mul_one_add_norm_pow_succ hC x
+  · rw [norm_fderiv_gradient]
+    exact (hC x).trans (mul_le_mul (le_add_of_nonneg_left (norm_nonneg _))
+      (pow_le_pow_right₀ (by simp) (by omega)) (by positivity) (by positivity))
+
+/-- For a C² real function, differentiating its gradient in a fixed direction gives the
+gradient of the derivative in that direction. -/
+theorem _root_.ContDiffAt.fderiv_gradient_apply {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {u : E → ℝ} {x : E}
+    (hu : ContDiffAt ℝ 2 u x) (e : E) :
+    fderiv ℝ (∇ u) x e = ∇ (fun y ↦ fderiv ℝ u y e) x := by
+  apply ext_inner_right ℝ
+  intro v
+  rw [inner_fderiv_gradient, iteratedFDeriv_two_apply, inner_gradient_left,
+    fderiv_clm_apply_const_apply
+      ((hu.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero)]
+  exact hu.isSymmSndFDerivAt (by norm_num) e v
 
 /-- Over `ℝ`, a function decreases along its negative gradient at the rate `‖∇ f x‖ ^ 2`:
 `fderiv ℝ f x (-∇ f x) = -‖∇ f x‖ ^ 2`. No differentiability assumption is needed. -/

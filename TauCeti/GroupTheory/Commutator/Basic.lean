@@ -67,6 +67,7 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   onto `G` contains every pair `(c, 1)` with `c` in the commutator subgroup of `G`.
 * `TauCeti.commutator_prod`: the commutator subgroup of `G × H` is the product of the commutator
   subgroups.
+* `Group.isPerfect_prod`: a product of two perfect groups is perfect.
 * `TauCeti.commutatorInl`: for a commutative group `A`, the isomorphism `G' ≃* (G × A)'` of
   commutator subgroups induced by the inclusion `g ↦ (g, 1)`.
 * `QuotientGroup.commute_mk_iff`: two classes in `G ⧸ N` commute exactly when the commutator of
@@ -527,6 +528,12 @@ theorem commutator_prod {H : Type*} [Group H] :
     _root_.commutator (G × H) = (_root_.commutator G).prod (_root_.commutator H) := by
   rw [_root_.commutator_def, ← top_prod_top, commutator_prod_prod, ← _root_.commutator_def,
     ← _root_.commutator_def]
+
+/-- A product of two perfect groups is perfect. -/
+instance _root_.Group.isPerfect_prod {H : Type*} [Group H] [Group.IsPerfect G]
+    [Group.IsPerfect H] : Group.IsPerfect (G × H) :=
+  ⟨by rw [commutator_prod, Group.IsPerfect.commutator_eq_top, Group.IsPerfect.commutator_eq_top,
+    top_prod_top]⟩
 
 variable (G) in
 /-- The isomorphism `G' ≃* (G × A)'` of commutator subgroups induced by the inclusion

@@ -160,6 +160,16 @@ For `δ > 0` and every real `c`, `L ^ (1 - δ) * log (1 + L / c) = o(L / log L)`
 (`Real.isLittleO_rpow_one_sub_mul_log_one_add_div_div_log_atTop`): the saving `L ^ (-δ)` beats
 the two logarithms, each of which is `O(log L)`. This makes the contribution of the small primes
 negligible in the maximal order of the divisor function.
+
+## Limits of a power law in the ratio of two radii
+
+A decay estimate `E(r) ≤ C (r / b)^α`, with `0 < α`, for a quantity on a ball of radius `r`
+compared with a ball of radius `b ≥ r`, is used in two limits. Letting the outer radius `b` tend
+to infinity: if `x ≤ C (r / b)^α` for every `b ≥ r`, then `x ≤ 0`
+(`Real.nonpos_of_forall_le_mul_div_rpow`); this is how a Liouville theorem shows that a
+finite-energy solution has no energy on a ball. Letting the inner radius `r` tend to zero: for
+every `δ > 0` some `r ∈ (0, b]` has `C (r / b)^α < δ` (`Real.exists_mem_Ioc_mul_div_rpow_lt`);
+this is how energy is shown not to concentrate at a point.
 -/
 
 public section
@@ -1024,5 +1034,27 @@ theorem isLittleO_rpow_one_sub_mul_log_one_add_div_div_log_atTop {δ : ℝ} (hδ
     rw [← rpow_add hL, sub_add_cancel, rpow_one]
   exact (isLittleO_mul_iff_isLittleO_div
     ((tendsto_log_atTop.eventually_gt_atTop 0).mono fun _ h ↦ h.ne')).1 h2
+
+/-- If `x ≤ C (r / b)^α` for every outer radius `b ≥ r`, where `0 ≤ r` and `0 < α`, then
+`x ≤ 0`: the right-hand side `C r^α b^(-α)` tends to zero as `b → ∞`. -/
+theorem nonpos_of_forall_le_mul_div_rpow {x C r α : ℝ} (hr : 0 ≤ r) (hα : 0 < α)
+    (h : ∀ b, r ≤ b → x ≤ C * (r / b) ^ α) : x ≤ 0 := by
+  have hlim : Tendsto (fun b : ℝ ↦ C * (r / b) ^ α) atTop (𝓝 0) := by
+    have h := ((tendsto_rpow_neg_atTop hα).const_mul (r ^ α)).const_mul C
+    rw [mul_zero, mul_zero] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with b hb
+    rw [Real.div_rpow hr hb.le, Real.rpow_neg hb.le, div_eq_mul_inv]
+  exact ge_of_tendsto hlim (by filter_upwards [eventually_ge_atTop r] with b hb using h b hb)
+
+/-- For an outer radius `b > 0`, an exponent `α > 0` and a threshold `δ > 0`, some inner radius
+`r ∈ (0, b]` has `C (r / b)^α < δ`: the left-hand side tends to zero as `r → 0⁺`. -/
+theorem exists_mem_Ioc_mul_div_rpow_lt (C : ℝ) {b α δ : ℝ} (hb : 0 < b) (hα : 0 < α)
+    (hδ : 0 < δ) : ∃ r ∈ Set.Ioc 0 b, C * (r / b) ^ α < δ := by
+  -- Choose the ratio `s = r / b ∈ (0, 1]` near `0⁺`, then take `r = s * b`.
+  obtain ⟨s, hsδ, hs0, hs1⟩ :=
+    ((TauCeti.eventually_mul_rpow_lt_nhdsGT_zero hα C hδ).and (Ioc_mem_nhdsGT one_pos)).exists
+  exact ⟨s * b, ⟨mul_pos hs0 hb, mul_le_of_le_one_left hb.le hs1⟩,
+    by rwa [mul_div_cancel_right₀ _ hb.ne']⟩
 
 end Real

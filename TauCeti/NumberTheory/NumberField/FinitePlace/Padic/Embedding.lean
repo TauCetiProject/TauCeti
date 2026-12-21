@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
+public import TauCeti.NumberTheory.NumberField.LocalGlobal.FinitePadicExtension
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Relative
 public import TauCeti.NumberTheory.Padics.AbsoluteValue
 
@@ -55,6 +56,9 @@ complete, and `σ` is continuous for the `v`-adic topology because its norm is a
 
 * `RingHom.padicPrime`: the prime of `𝓞 E` induced by `σ`.
 * `RingHom.adicCompletionExtension`: the continuous extension `E_v →+* F` of `σ`.
+* `RingHom.adicCompletionAlgHom`: the same extension as a homomorphism of `ℚ_p`-algebras, for the
+  `ℚ_p`-algebra structure `IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver` on
+  `E_v`.
 
 ## Main results
 
@@ -71,6 +75,8 @@ complete, and `σ` is continuous for the `v`-adic topology because its norm is a
   `RingHom.eq_adicCompletionExtension_of_continuous`: the extension to `E_v` is continuous, and it
   is the only continuous ring homomorphism `E_v →+* F` extending `σ`.
 * `RingHom.adicCompletionExtension_mem_adjoin`: its values lie in `ℚ_[p](σ E)`.
+* `RingHom.continuous_adicCompletionAlgHom`, `RingHom.adicCompletionAlgHom_algebraMap`: the
+  `ℚ_p`-algebra form of the extension is continuous and extends `σ`.
 * `RingHom.norm_adicCompletionExtension_pow_localDegree`,
   `RingHom.norm_adicCompletionExtension_le_iff`, `RingHom.norm_adicCompletionExtension_le_one_iff`,
   `RingHom.norm_adicCompletionExtension_eq_iff`: its norm is the local-degree root of the norm of
@@ -245,6 +251,38 @@ theorem continuous_adicCompletionExtension : Continuous (σ.adicCompletionExtens
   exact (continuous_subtypeVal.comp <| UniformSpace.Completion.continuous_extension.comp <|
     adicCompletion.continuous_toCompletion E _).congr
       fun x ↦ (adicCompletionExtension_apply σ p x).symm
+
+section AlgHom
+
+attribute [local instance] IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver
+
+/-- **The extension of a `p`-adic embedding to the completion, over `ℚ_p`.** The extension
+`RingHom.adicCompletionExtension` of `σ` to the completion `E_v` at the prime of `σ`, as a
+homomorphism of `ℚ_p`-algebras. -/
+noncomputable def adicCompletionAlgHom : (σ.padicPrime p).adicCompletion E →ₐ[ℚ_[p]] F where
+  toRingHom := σ.adicCompletionExtension p
+  commutes' r := DFunLike.congr_fun (RingHom.ext_padic_of_continuous
+    ((σ.adicCompletionExtension p).comp (algebraMap ℚ_[p] ((σ.padicPrime p).adicCompletion E)))
+    (algebraMap ℚ_[p] F) ((σ.continuous_adicCompletionExtension p).comp
+      (continuous_algebraMap ℚ_[p] _)) (continuous_algebraMap ℚ_[p] _)) r
+
+/-- `σ.adicCompletionAlgHom p` is the extension `σ.adicCompletionExtension p`. -/
+theorem coe_adicCompletionAlgHom : ⇑(σ.adicCompletionAlgHom p) = σ.adicCompletionExtension p := by
+  unfold adicCompletionAlgHom
+  rfl
+
+/-- `σ.adicCompletionAlgHom p` is continuous. -/
+theorem continuous_adicCompletionAlgHom : Continuous (σ.adicCompletionAlgHom p) :=
+  σ.continuous_adicCompletionExtension p
+
+/-- `σ.adicCompletionAlgHom p` extends `σ`. -/
+@[simp]
+theorem adicCompletionAlgHom_algebraMap (x : E) :
+    σ.adicCompletionAlgHom p (algebraMap E ((σ.padicPrime p).adicCompletion E) x) = σ x := by
+  rw [coe_adicCompletionAlgHom, HeightOneSpectrum.algebraMap_adicCompletion]
+  exact σ.adicCompletionExtension_coe p x
+
+end AlgHom
 
 /-- The extension of `σ` to the completion is the only continuous ring homomorphism `E_v →+* F`
 extending `σ`. -/

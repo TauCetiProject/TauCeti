@@ -127,7 +127,7 @@ theorem minpoly_toInteger_eq_X_sq_add_one [CharZero K] :
     minpoly ℤ hζ.toInteger = X ^ 2 + 1 := by
   -- `Φ₄ = Φ₂(X²) = X² + 1`.
   rw [← RingOfIntegers.minpoly_coe, coe_toInteger, ← cyclotomic_eq_minpoly hζ (by norm_num),
-    ← cyclotomic_expand_eq_cyclotomic Nat.prime_two dvd_rfl, cyclotomic_two]
+    ← expand_cyclotomic_of_dvd (m := 2) (n := 2) dvd_rfl, cyclotomic_two]
   simp
 
 /-- Any ring-homomorphism-like map `σ` of `𝓞 K = ℤ[i]` that cubes the fourth roots of unity sends

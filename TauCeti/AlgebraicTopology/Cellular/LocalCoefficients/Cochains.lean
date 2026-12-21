@@ -35,7 +35,8 @@ page `E₂^{p,q} = H^p(B; H^q(F; M))` of the cohomological Serre spectral sequen
 the first page being the product of the fibre cohomology groups over the cells
 (`TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi`). Neither that identification nor
 the comparison of the cohomology of this complex with singular cohomology with values in `L` is
-made here.
+made here; the coboundary is read through the skeleta relative to the base, the input of that
+comparison, in `TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Cohomology`.
 
 ## Main definitions
 

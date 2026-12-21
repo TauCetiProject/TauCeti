@@ -99,6 +99,10 @@ section zero-charge limits are preserved by it (`TauCeti.IsSectionZeroChargeLimi
 * `TauCeti.IsZeroChargeLimit.limitZeroCharge_eq_zero_of_eventually_ne_zero`,
   `TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_zero_of_eventually_ne_zero`: vacuum
   off a second set `Z'`, for discs with compact preimage of `Z` missing `Z'`.
+* `TauCeti.IsSectionZeroChargeLimit.eventually_forall_ne_zero`,
+  `TauCeti.IsSectionZeroChargeLimit.eventually_forall_ne_zero_of_eq_empty`: section zero-charge
+  limits eventually vanish nowhere off a set containing the support with compact complement, and
+  everywhere on a compact space if the support is empty.
 * `TauCeti.IsSectionZeroChargeLimit.exists_isZeroChargeLimit`: along a map from a contractible
   space, a section zero-charge limit is a zero-charge limit of functions.
 * `TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_zero`,
@@ -133,8 +137,10 @@ variable {ι Y : Type*} [TopologicalSpace Y] {l : Filter ι} {α : ι → C(Y, �
 /-- **Zeros localize near `Z`.** Suppose that on every compact set missing `Z` the functions `α k`
 eventually have no zero. Let `σ : X → Y` be continuous, `A ⊆ X` compact and `N ⊆ X` open,
 containing every point of `A` that `σ` sends into `Z`. Then eventually every zero of `α k ∘ σ` in
-`A` lies in `N`. -/
-theorem eventually_forall_mem_of_apply_eq_zero {X : Type*} [TopologicalSpace X]
+`A` lies in `N`. The functions `α k` need not be continuous, and may be sections of a family of
+types `F y`. -/
+theorem eventually_forall_mem_of_apply_eq_zero {F : Y → Type*} [∀ y, Zero (F y)]
+    {α : ι → Π y, F y} {X : Type*} [TopologicalSpace X]
     (hne : ∀ ⦃K : Set Y⦄, IsCompact K → Disjoint K Z → ∀ᶠ k in l, ∀ y ∈ K, α k y ≠ 0)
     {σ : C(X, Y)} {A N : Set X} (hA : IsCompact A) (hN : IsOpen N)
     (hAN : ∀ x ∈ A, σ x ∈ Z → x ∈ N) :
@@ -151,8 +157,10 @@ theorem eventually_forall_mem_of_apply_eq_zero {X : Type*} [TopologicalSpace X]
 functions `α k` eventually have no zero, and let `N ⊆ 𝔻` be an open set of points of norm less than
 `ρ` containing every point that `σ` sends into `Z`. Then eventually every zero of
 `α k ∘ σ ∘ D_ρ` lies in `N`, where `D_ρ` is the radial retraction onto the closed disc of
-radius `ρ`. -/
-theorem eventually_forall_mem_of_apply_discRetraction_eq_zero
+radius `ρ`. The functions `α k` need not be continuous, and may be sections of a family of types
+`F y`. -/
+theorem eventually_forall_mem_of_apply_discRetraction_eq_zero {F : Y → Type*} [∀ y, Zero (F y)]
+    {α : ι → Π y, F y}
     (hne : ∀ ⦃K : Set Y⦄, IsCompact K → Disjoint K Z → ∀ᶠ k in l, ∀ y ∈ K, α k y ≠ 0)
     {σ : C(𝔻, Y)} {ρ : ℝ} (hρ : 0 ≤ ρ) (hρ₁ : ρ < 1) {N : Set 𝔻} (hN : IsOpen N)
     (hNρ : ∀ z ∈ N, ‖(z : ℂ)‖ < ρ) (hσN : ∀ z, σ z ∈ Z → z ∈ N) :
@@ -545,6 +553,20 @@ structure IsSectionZeroChargeLimit (l : Filter ι) (s : ι → C(Y, TotalSpace �
   exists_eventually_sectionZeroCharge_eq (σ : C(𝔻, Y)) {ρ₀ ρ : ℝ} (hρ : 0 ≤ ρ) (hρ₁ : ρ < 1)
     (hρ₀ : ρ₀ < ρ) (hσ : ∀ z : 𝔻, σ z ∈ Z → ‖(z : ℂ)‖ < ρ₀) :
     ∃ n : ℤ, ∀ᶠ k in l, (s k).sectionZeroCharge (σ.comp (discRetraction ρ hρ hρ₁)) = n
+
+/-- **Vacuum off a neighbourhood of the support.** If `s` is a section zero-charge limit with
+support `Z`, and `S ⊇ Z` has compact complement, the maps `s k` eventually vanish nowhere off
+`S`. -/
+theorem IsSectionZeroChargeLimit.eventually_forall_ne_zero (h : IsSectionZeroChargeLimit l s Z)
+    {S : Set Y} (hS : IsCompact Sᶜ) (hZS : Z ⊆ S) : ∀ᶠ k in l, ∀ y ∉ S, (s k y).snd ≠ 0 :=
+  h.eventually_ne_zero hS (disjoint_compl_left_iff_subset.2 hZS)
+
+/-- **Vacuum everywhere for an empty support.** On a compact space, if `s` is a section zero-charge
+limit with empty support, the maps `s k` eventually vanish nowhere. -/
+theorem IsSectionZeroChargeLimit.eventually_forall_ne_zero_of_eq_empty [CompactSpace Y]
+    (h : IsSectionZeroChargeLimit l s Z) (hZ : Z = ∅) : ∀ᶠ k in l, ∀ y, (s k y).snd ≠ 0 := by
+  filter_upwards [h.eventually_forall_ne_zero (S := ∅) (by simpa using isCompact_univ)
+    hZ.subset] with k hk y using hk y (notMem_empty y)
 
 /-! #### Pulling back to functions along a map -/
 

@@ -178,20 +178,42 @@ theorem
   rw [htop]
   simp only [LinearMap.smul_apply, map_smul, LinearMap.id_apply, smul_eq_mul]
 
+/-- The top exterior product of a linearly ordered basis is the wedge of its basis vectors
+in the order given by the order isomorphism from `Fin (Module.finrank R M)`. -/
+theorem _root_.Module.Basis.topVector_eq_ιMulti_orderIso [Nontrivial R] {ι : Type*}
+    [LinearOrder ι] [Fintype ι]
+    (b : Module.Basis ι R M) (e : Fin (Module.finrank R M) ≃o ι) :
+    b.topVector = exteriorPower.ιMulti R (Module.finrank R M) (b ∘ e) := by
+  set s : Set.powersetCard ι (Module.finrank R M) :=
+    ⟨Finset.univ, by simp [Module.finrank_eq_card_basis b]⟩
+  have he : Set.powersetCard.ofFinEmbEquiv.symm s = e.toOrderEmbedding := by
+    refine OrderEmbedding.eq_of_range_eq ?_
+    ext i
+    simpa [s] using
+      (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s i).2 (Finset.mem_univ i)
+  rw [← b.topVector_eq_exteriorPower s, exteriorPower.basis_apply, exteriorPower.ιMulti_family, he,
+    OrderIso.coe_toOrderEmbedding]
+
 /-- The top exterior product of a basis indexed by `Fin n` is the wedge of the basis vectors in
 their given order, read in the degree `finrank R M = n`. -/
 theorem _root_.Module.Basis.topVector_eq_ιMulti [Nontrivial R] {n : ℕ}
     (h : Module.finrank R M = n) (b : Module.Basis (Fin n) R M) :
     b.topVector = ιMulti R _ (b ∘ finCongr h) := by
-  -- The increasing enumeration of `Finset.univ` is the unique order embedding into `Fin n`.
-  set s : Set.powersetCard (Fin n) (Module.finrank R M) :=
-    ⟨Finset.univ, by simp [Module.finrank_eq_card_basis b]⟩
-  have he : Set.powersetCard.ofFinEmbEquiv.symm s = (Fin.castOrderIso h).toOrderEmbedding := by
-    refine OrderEmbedding.eq_of_range_eq ?_
-    ext i
-    simpa using (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s i).2 (Finset.mem_univ i)
-  rw [← b.topVector_eq_exteriorPower s, basis_apply, ιMulti_family, he]
-  simp [Function.comp_def]
+  have he : (Fin.castOrderIso h : Fin _ → Fin n) = finCongr h := by
+    funext i
+    simp
+  rw [b.topVector_eq_ιMulti_orderIso (Fin.castOrderIso h), he]
+
+/-- The top vector of a basis indexed by `Fin n` is the ordered product of its vectors
+in the exterior algebra. -/
+theorem _root_.Module.Basis.coe_topVector_eq_ιMulti [Nontrivial R] {n : ℕ}
+    (b : Module.Basis (Fin n) R M) (h : Module.finrank R M = n) :
+    (b.topVector : ExteriorAlgebra R M) = ExteriorAlgebra.ιMulti R n b := by
+  rw [b.topVector_eq_ιMulti h, ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply,
+    ExteriorAlgebra.ιMulti_apply]
+  simp only [Function.comp_apply]
+  rw [List.ofFn_congr h]
+  simp
 
 /-- The top-degree trivialisation induced by a finite linearly ordered basis sends `b.topVector`
 to `1`. -/

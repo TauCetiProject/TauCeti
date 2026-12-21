@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.RingTheory.PowerSeries.GaussNorm
 public import Mathlib.RingTheory.PowerSeries.Restricted
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import TauCeti.Analysis.Normed.Algebra.Basic
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
@@ -36,7 +37,11 @@ bounded by the Gauss norm of `f` at every radius `r ≥ ‖b‖` at which that G
 In any normed algebra, it is bounded by `(‖1‖ + 1) * (1 - q)⁻¹` times that Gauss norm once
 `‖b‖ ≤ q * r` with `0 ≤ q < 1`. In a complete normed algebra, evaluation is additive and
 multiplicative on series whose terms at the point are absolutely summable, such as entire series
-or series on an open disc containing the point.
+or series on an open disc containing the point. If moreover the scalar action is bounded, it is
+compatible with formal substitution: if `g` can be substituted (its constant coefficient is
+nilpotent) and its terms at `b` are absolutely summable with `∑ₙ ‖[Xⁿ] g • bⁿ‖ = s`, then
+`(f ∘ g)(b) = f(g(b))` for every `f = ∑ aₖ Xᵏ` with `∑ₖ ‖aₖ‖ sᵏ < ∞`. The coefficients of `g`
+may lie in an algebra over those of `f`.
 
 In a complete ultrametric normed algebra, a series restricted at a radius `c` can be evaluated at
 every `b` with `‖b‖ ≤ c`: the terms `aₙ • bⁿ` tend to zero, so they are summable, and the Cauchy
@@ -88,6 +93,18 @@ coefficient rings here may have nilpotents.
   `PowerSeries.evalAt_mul_of_summable_norm`: in a complete normed algebra, evaluation preserves
   addition, finite sums and multiplication on series whose terms at the point are absolutely
   summable.
+* `PowerSeries.summable_norm_coeff_coe_smul_pow`, `PowerSeries.summable_norm_coeff_pow_smul_pow`
+  and `PowerSeries.evalAt_pow_of_summable_norm`: the terms of a polynomial at any point, and of the
+  powers of a series whose terms at the point are absolutely summable, are absolutely summable,
+  with `gᵏ(b) = g(b) ^ k`.
+* `PowerSeries.tsum_norm_coeff_mul_smul_pow_le`,
+  `PowerSeries.tsum_norm_coeff_pow_smul_pow_le'` and
+  `PowerSeries.tsum_norm_coeff_pow_smul_pow_le`: the bounds
+  `∑ₙ ‖[Xⁿ](f g) • bⁿ‖ ≤ (∑ₙ ‖[Xⁿ] f • bⁿ‖) (∑ₙ ‖[Xⁿ] g • bⁿ‖)` and
+  `∑ₙ ‖[Xⁿ] gᵏ • bⁿ‖ ≤ (∑ₙ ‖[Xⁿ] g • bⁿ‖) ^ k`, the latter for `0 < k`, or for every `k` when
+  `‖1‖ = 1`.
+* `PowerSeries.hasSum_coeff_subst_smul_pow` and `PowerSeries.evalAt_subst`: evaluation of a formal
+  substitution, `(f ∘ g)(b) = f(g(b))`, under absolute convergence.
 * `PowerSeries.coeff_mul_smul_pow` and `PowerSeries.summable_norm_coeff_mul_smul_pow`: the terms
   of `f * g` at a point are the Cauchy products of the terms of `f` and `g`, so they are absolutely
   summable when those of `f` and `g` are.
@@ -551,6 +568,15 @@ theorem summable_norm_coeff_mul_smul_pow {R A : Type*} [CommSemiring R] [NormedR
     Summable fun n ↦ ‖coeff n (f * g) • b ^ n‖ := by
   simpa only [coeff_mul_smul_pow] using summable_norm_sum_mul_antidiagonal_of_summable_norm hf hg
 
+/-- The terms of a polynomial at any `b` are absolutely summable: only finitely many of them are
+nonzero. -/
+theorem summable_norm_coeff_coe_smul_pow {R A : Type*} [Semiring R] [SeminormedRing A]
+    [SMulWithZero R A] (p : Polynomial R) (b : A) :
+    Summable fun n ↦ ‖coeff n (p : R⟦X⟧) • b ^ n‖ :=
+  summable_of_ne_finset_zero (s := Finset.range (p.natDegree + 1)) fun n hn ↦ by
+    rw [Polynomial.coeff_coe, Polynomial.coeff_eq_zero_of_natDegree_lt
+      (by simpa [Nat.lt_succ_iff] using hn), zero_smul, norm_zero]
+
 variable {R A : Type*} [CommSemiring R] [NormedRing A] [Algebra R A] [CompleteSpace A]
   {f g : R⟦X⟧} {b : A}
 
@@ -576,6 +602,139 @@ theorem evalAt_mul_of_summable_norm (hf : Summable fun n ↦ ‖coeff n f • b 
   exact tsum_congr (coeff_mul_smul_pow f g b)
 
 end Summable
+
+section Subst
+
+variable {R A : Type*} [NormedRing A]
+
+section CommSemiring
+
+variable [CommSemiring R] [Algebra R A] {f g : R⟦X⟧} {b : A}
+
+/-- If the terms of `f` and `g` at `b` are absolutely summable, then the norms of the terms of
+`f * g` at `b` sum to at most `(∑ₙ ‖aₙ • bⁿ‖) (∑ₙ ‖cₙ • bⁿ‖)`, for `f = ∑ aₙ Xⁿ` and
+`g = ∑ cₙ Xⁿ`. -/
+theorem tsum_norm_coeff_mul_smul_pow_le (hf : Summable fun n ↦ ‖coeff n f • b ^ n‖)
+    (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) :
+    ∑' n, ‖coeff n (f * g) • b ^ n‖ ≤
+      (∑' n, ‖coeff n f • b ^ n‖) * ∑' n, ‖coeff n g • b ^ n‖ := by
+  set u : ℕ → ℝ := fun i ↦ ‖coeff i f • b ^ i‖
+  set v : ℕ → ℝ := fun j ↦ ‖coeff j g • b ^ j‖
+  have hu : Summable fun n ↦ ‖u n‖ := by simpa only [u, norm_norm] using hf
+  have hv : Summable fun n ↦ ‖v n‖ := by simpa only [v, norm_norm] using hg
+  calc ∑' n, ‖coeff n (f * g) • b ^ n‖
+      ≤ ∑' n, ∑ p ∈ Finset.antidiagonal n, u p.1 * v p.2 := by
+        refine (summable_norm_coeff_mul_smul_pow hf hg).tsum_le_tsum (fun n ↦ ?_)
+          (summable_sum_mul_antidiagonal_of_summable_mul
+            (hf.mul_of_nonneg hg (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _))
+        rw [coeff_mul_smul_pow]
+        exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun p _ ↦ norm_mul_le _ _)
+    _ = (∑' n, u n) * ∑' n, v n :=
+        (tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hu hv).symm
+
+/-- If the terms of `g` at `b` are absolutely summable, then so are the terms of every power of
+`g` at `b`. -/
+theorem summable_norm_coeff_pow_smul_pow (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) (k : ℕ) :
+    Summable fun n ↦ ‖coeff n (g ^ k) • b ^ n‖ := by
+  induction k with
+  | zero =>
+    refine summable_of_ne_finset_zero (s := {0}) fun n hn ↦ ?_
+    simp [coeff_one, Finset.mem_singleton.not.mp hn]
+  | succ k ih => simpa only [pow_succ] using summable_norm_coeff_mul_smul_pow ih hg
+
+/-- If the terms of `g` at `b` are absolutely summable, then for `0 < k` the norms of the terms
+of `g ^ k` at `b` sum to at most `(∑ₙ ‖cₙ • bⁿ‖) ^ k`, for `g = ∑ cₙ Xⁿ`. -/
+theorem tsum_norm_coeff_pow_smul_pow_le' (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) {k : ℕ}
+    (hk : 0 < k) : ∑' n, ‖coeff n (g ^ k) • b ^ n‖ ≤ (∑' n, ‖coeff n g • b ^ n‖) ^ k := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk.ne'
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ _ (k + 1), pow_succ _ (k + 1)]
+    exact (tsum_norm_coeff_mul_smul_pow_le (summable_norm_coeff_pow_smul_pow hg _) hg).trans
+      (mul_le_mul_of_nonneg_right (ih k.succ_pos) (tsum_nonneg fun _ ↦ norm_nonneg _))
+
+/-- In a normed ring with `‖1‖ = 1`, if the terms of `g` at `b` are absolutely summable, then the
+norms of the terms of `g ^ k` at `b` sum to at most `(∑ₙ ‖cₙ • bⁿ‖) ^ k`, for `g = ∑ cₙ Xⁿ`. -/
+theorem tsum_norm_coeff_pow_smul_pow_le [NormOneClass A]
+    (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) (k : ℕ) :
+    ∑' n, ‖coeff n (g ^ k) • b ^ n‖ ≤ (∑' n, ‖coeff n g • b ^ n‖) ^ k := by
+  rcases k.eq_zero_or_pos with rfl | hk
+  · rw [tsum_eq_single 0 fun n hn ↦ by simp [coeff_one, hn]]
+    simp
+  · exact tsum_norm_coeff_pow_smul_pow_le' hg hk
+
+/-- Evaluation at `b` commutes with powers of a series whose terms at `b` are absolutely
+summable: `gᵏ(b) = g(b) ^ k`. -/
+theorem evalAt_pow_of_summable_norm [CompleteSpace A]
+    (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) (k : ℕ) :
+    (g ^ k).evalAt b = g.evalAt b ^ k := by
+  induction k with
+  | zero => rw [pow_zero, pow_zero, evalAt_one]
+  | succ k ih =>
+    rw [pow_succ, evalAt_mul_of_summable_norm (summable_norm_coeff_pow_smul_pow hg k) hg, ih,
+      pow_succ]
+
+end CommSemiring
+
+variable [CompleteSpace A] [SeminormedCommRing R] [Algebra R A] [IsBoundedSMul R A]
+  {S : Type*} [CommRing S] [Algebra R S] [Algebra S A] [IsScalarTower R S A]
+  {f : R⟦X⟧} {g : S⟦X⟧} {b : A}
+
+/-- **Evaluation of a substitution.** In a complete normed `R`-algebra `A` with a bounded scalar
+action, which is also an algebra over an `R`-algebra `S` compatibly with `R`, let `g` be a series
+over `S` that can be substituted (`PowerSeries.HasSubst`: its constant coefficient is nilpotent)
+whose terms at `b` are absolutely summable, with `∑ₙ ‖[Xⁿ] g • bⁿ‖ = s`, and let `f = ∑ aₖ Xᵏ`
+over `R` satisfy `∑ₖ ‖aₖ‖ sᵏ < ∞`. Then the terms `[Xⁿ](f ∘ g) • bⁿ` of the formal substitution
+`f ∘ g` at `b` sum to `f(g(b))`. -/
+theorem hasSum_coeff_subst_smul_pow (hg0 : HasSubst g)
+    (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖)
+    (hf : Summable fun k ↦ ‖coeff k f‖ * (∑' n, ‖coeff n g • b ^ n‖) ^ k) :
+    HasSum (fun n ↦ coeff n (f.subst g : S⟦X⟧) • b ^ n) (f.evalAt (g.evalAt b)) := by
+  -- The double family `aₖ [Xⁿ] gᵏ • bⁿ`, indexed by `(k, n)`, is absolutely summable.
+  have hFn : Summable fun p : ℕ × ℕ ↦ ‖coeff p.1 f‖ * ‖coeff p.2 (g ^ p.1) • b ^ p.2‖ := by
+    refine (summable_prod_of_nonneg fun p ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _)).2
+      ⟨fun k ↦ by dsimp only; exact (summable_norm_coeff_pow_smul_pow hg k).mul_left _, ?_⟩
+    -- The term of index `k = 0` is set aside, since `‖1‖` may exceed `1`.
+    rw [← summable_nat_add_iff 1]
+    refine ((summable_nat_add_iff 1).2 hf).of_nonneg_of_le (fun k ↦ tsum_nonneg fun _ ↦
+      mul_nonneg (norm_nonneg _) (norm_nonneg _)) fun k ↦ ?_
+    dsimp only
+    rw [tsum_mul_left]
+    exact mul_le_mul_of_nonneg_left (tsum_norm_coeff_pow_smul_pow_le' hg k.succ_pos)
+      (norm_nonneg _)
+  have hFs : Summable fun p : ℕ × ℕ ↦ coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2) :=
+    hFn.of_norm_bounded fun p ↦ norm_smul_le _ _
+  -- Summing over the degree `n` first evaluates `gᵏ` at `b`.
+  have h1 : HasSum (fun k ↦ coeff k f • g.evalAt b ^ k)
+      (∑' p : ℕ × ℕ, coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2)) := by
+    refine hFs.hasSum.prod_fiberwise fun k ↦ ?_
+    dsimp only
+    rw [← evalAt_pow_of_summable_norm hg k]
+    exact (hasSum_evalAt_of_summable_norm (summable_norm_coeff_pow_smul_pow hg k)).const_smul _
+  -- Summing over the exponent `k` first gives the coefficients of the substitution.
+  have h2 : HasSum (fun n ↦ coeff n (f.subst g : S⟦X⟧) • b ^ n)
+      (∑' p : ℕ × ℕ, coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2)) := by
+    refine ((Equiv.prodComm ℕ ℕ).hasSum_iff.2 hFs.hasSum).prod_fiberwise fun n ↦ ?_
+    have hfin := coeff_subst_finite' hg0 f n
+    rw [coeff_subst' hg0, finsum_eq_sum _ hfin, Finset.sum_smul]
+    refine (hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_).congr_fun fun k ↦ ?_
+    · rw [hfin.mem_toFinset, Function.notMem_support] at hk
+      rw [hk, zero_smul]
+    · simp only [Function.comp_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
+        smul_assoc]
+  rw [evalAt_def, h1.tsum_eq]
+  exact h2
+
+/-- **Evaluation of a substitution.** Under the hypotheses of
+`PowerSeries.hasSum_coeff_subst_smul_pow`, `(f ∘ g)(b) = f(g(b))`. -/
+theorem evalAt_subst (hg0 : HasSubst g) (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖)
+    (hf : Summable fun k ↦ ‖coeff k f‖ * (∑' n, ‖coeff n g • b ^ n‖) ^ k) :
+    PowerSeries.evalAt (f.subst g : S⟦X⟧) b = f.evalAt (g.evalAt b) := by
+  rw [evalAt_def]
+  exact (hasSum_coeff_subst_smul_pow hg0 hg hf).tsum_eq
+
+end Subst
 
 section Restricted
 

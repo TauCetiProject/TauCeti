@@ -28,6 +28,13 @@ Mathlib's `MvPowerSeries.optionEquivLeft`, which separates a single variable. It
 identification of restricted series in two families of variables with iterated restricted series
 (`TauCeti.MvPowerSeries.restrictedSumEquiv`).
 
+## Power series as the adic completion of polynomials
+
+For finitely many variables, Mathlib identifies `R⟦X_σ⟧` with the adic completion of `R[X_σ]`
+along the ideal of the variables (`MvPowerSeries.toAdicCompletionAlgEquiv`). The inverse of this
+isomorphism sends the image of a polynomial in the completion to the polynomial read as a power
+series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
+
 ## Main results
 
 * `PowerSeries.coeff_toMvPowerSeries`: the coefficients of `w.toMvPowerSeries i`.
@@ -48,6 +55,8 @@ identification of restricted series in two families of variables with iterated r
 * `MvPowerSeries.sumAlgEquiv_X_inl` and `MvPowerSeries.sumAlgEquiv_X_inr`: its action on the
   variables, with inverses `MvPowerSeries.sumAlgEquiv_symm_X` and
   `MvPowerSeries.sumAlgEquiv_symm_C_X`.
+* `MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`: the inverse of Mathlib's completion
+  isomorphism on the image of a polynomial.
 
 ## Provenance
 
@@ -263,5 +272,18 @@ second family. -/
 @[simp]
 theorem sumAlgEquiv_symm_C_X (j : τ) : (sumAlgEquiv R A σ τ).symm (C (X j)) = X (.inr j) := by
   rw [AlgEquiv.symm_apply_eq, sumAlgEquiv_X_inr]
+
+section AdicCompletion
+
+variable {σ R : Type*} [Finite σ] [CommRing R]
+
+/-- The inverse of the isomorphism `MvPowerSeries.toAdicCompletionAlgEquiv` sends the image of a
+polynomial in the adic completion to the polynomial read as a power series. -/
+theorem toAdicCompletionAlgEquiv_symm_of (p : MvPolynomial σ R) :
+    (toAdicCompletionAlgEquiv σ R).symm (AdicCompletion.of (MvPolynomial.idealOfVars σ R) _ p) =
+      (p : MvPowerSeries σ R) := by
+  rw [AlgEquiv.symm_apply_eq, toAdicCompletionAlgEquiv_apply, toAdicCompletion_coe]
+
+end AdicCompletion
 
 end MvPowerSeries

@@ -17,7 +17,8 @@ import TauCeti.LinearAlgebra.QuadraticForm.Even
 /-!
 # Positive definite quadratic maps
 
-Restriction to the whole space preserves and reflects positive definiteness.
+Restriction to any submodule preserves positive definiteness. Restriction to the whole
+space also reflects it.
 Multiplication by a positive scalar preserves and reflects positive-definiteness when the scalar
 action preserves and reflects strict inequalities on values. In particular, symmetrizing a
 bilinear form preserves positive-definiteness of its quadratic map, since the diagonal values
@@ -36,6 +37,8 @@ the one that turns an orbit lying in a level set into a periodic orbit.
 * `QuadraticMap.posDef_restrict_top`: restriction to the whole space preserves and reflects
   positive definiteness.
 * `QuadraticMap.PosDef.comp`: injective pullback preserves positive definiteness.
+* `QuadraticMap.PosDef.restrict`: a positive definite quadratic map remains positive
+  definite on every submodule.
 * `LinearMap.BilinForm.posDef_toQuadraticMap_iff`: positive definiteness is positivity
   of the diagonal at nonzero vectors.
 * `LinearMap.BilinForm.posDef_toQuadraticMap_compl₁₂`: an injective pullback preserves
@@ -81,6 +84,15 @@ theorem QuadraticMap.PosDef.comp {R M N P : Type*} [CommSemiring R]
   exact hQ (f x) (fun h ↦ hx (hf (h.trans (map_zero f).symm)))
 
 namespace QuadraticMap
+
+/-- Restricting a positive definite quadratic map to a submodule preserves positive
+definiteness. -/
+theorem PosDef.restrict {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [PartialOrder N] {Q : QuadraticMap R M N}
+    (hQ : Q.PosDef) (S : Submodule R M) : (Q.restrict S).PosDef := by
+  intro x hx
+  simpa only [restrict_apply, comp_apply, Submodule.subtype_apply] using
+    hQ.comp S.subtype S.subtype_injective x hx
 
 /-- A quadratic map is positive definite on the whole submodule exactly when it is
 positive definite on the ambient module. -/

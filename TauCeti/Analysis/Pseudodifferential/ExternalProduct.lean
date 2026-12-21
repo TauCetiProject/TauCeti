@@ -102,16 +102,40 @@ this homotopy is smooth at nonzero covectors, unlike `HomogeneousSymbol.external
 which passes through the uncut `A`, and the homotopy is jointly smooth in the time and the point
 (`HomogeneousSymbol.contDiffOn_smallConeExternalProductHomotopy`).
 
+## Positivity relative to the uncut block
+
+The cut-off blocks are not only invertible but *positive relative to* the uncut block `A`: for
+elliptic factors, `0 < |ε| ≤ 1`, every nonzero covector and every `w ≠ 0`,
+`0 < re ⟪A w, A_ε w⟫`
+(`HomogeneousSymbol.IsElliptic.re_inner_externalProductBlock_smallConeExternalProduct_pos`),
+with no normalization of the factors and no smallness of `ε`. Every cut-off block in sight is
+the external product block of `c₁ a (x, ξ)` and `c₂ b (y, η)` for real scalars `c₁, c₂ ≥ 0`, and
+the real part of its pairing with `A` is
+`c₁ (‖(a ⊗ 1) w₀‖² + ‖(a† ⊗ 1) w₁‖²) + c₂ (‖(1 ⊗ b) w₀‖² + ‖(1 ⊗ b†) w₁‖²)`, the cross terms
+being purely imaginary (`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply`).
+At a nonzero covector one scalar is `1` on a factor that is invertible there, so this is positive.
+The same holds for every stage `t ≤ 1` of the homotopy from `A` to `A_χ`
+(`HomogeneousSymbol.IsElliptic.re_inner_externalProductBlock_externalProductHomotopy_pos`) and for
+every stage `t ∈ [0, 1]` of the homotopy from `A_ε` to `A_χ`
+(`HomogeneousSymbol.IsElliptic.re_inner_externalProductBlock_smallConeExternalProductHomotopy_pos`).
+In finite dimensions, positivity relative to the invertible `A` implies invertibility
+(`TauCeti.bijective_of_re_inner_pos`).
+
 ## Main declarations
 
 * `TauCeti.ConicCutoff`: smooth cutoffs `ℝ → [0, 1]` vanishing on `t ≤ 1/4` and equal to `1` on
   `t ≥ 1/2`; `TauCeti.ConicCutoff.ofSmoothTransition` shows they exist.
+* `TauCeti.ConicCutoff.apply_div_add_eq_one_or`: one of `χ(a / (a + b))` and `χ(b / (a + b))` is
+  `1`; for the small-cone cutoffs, `χ(a / (ε² (a + b))) + χ(b / (ε² (a + b))) ≥ 1` when
+  `0 < |ε| ≤ 1` (`TauCeti.ConicCutoff.one_le_apply_div_add_apply_div`).
 * `TauCeti.ConicCutoff.add_le_two_mul` and `TauCeti.ConicCutoff.sq_mul_add_sq_mul_le`: the
   scalar `χ(a / (a + b))² a + χ(b / (a + b))² b` lies between `(a + b) / 2` and `a + b`.
 * `TauCeti.ConicCutoff.le_abs_mul_sqrt_of_apply_ne_one` and
   `TauCeti.ConicCutoff.norm_apply_sub_one_smul_le`: where a small-cone cutoff `χ(u² / (d ε²))` is
   not `1`, `u ≤ |ε| √d`, so cutting off changes `A` with `‖A‖ ≤ C u ^ m` by at most
   `C (|ε| √d) ^ m`.
+* `TauCeti.ConicCutoff.apply_div_eq_one_of_rpow_le`: if `b ^ k ≤ D a ^ k` and `ε` is small in
+  terms of `D`, then `χ(a² / (ε² (a² + b²))) = 1`.
 * `TauCeti.HomogeneousSymbol.conicCutoffFst`, `TauCeti.HomogeneousSymbol.conicCutoffSnd`: a
   homogeneous symbol on one factor, cut off near the axis where it may be singular, as a homogeneous
   symbol on the product.
@@ -156,6 +180,11 @@ which passes through the uncut `A`, and the homotopy is jointly smooth in the ti
   `TauCeti.HomogeneousSymbol.contDiffOn_smallConeExternalProductHomotopy` and
   `TauCeti.HomogeneousSymbol.IsElliptic.isInvertible_smallConeExternalProductHomotopy`: a jointly
   smooth homotopy from `A_ε` to `A_χ` through invertible symbols.
+* `HomogeneousSymbol.IsElliptic.re_inner_externalProductBlock_smallConeExternalProduct_pos`,
+  `HomogeneousSymbol.IsElliptic.re_inner_externalProductBlock_externalProductHomotopy_pos` and
+  `HomogeneousSymbol.IsElliptic.re_inner_externalProductBlock_smallConeExternalProductHomotopy_pos`:
+  for elliptic factors, `A_ε` and every stage of the two homotopies are positive relative to the
+  uncut block `A`.
 
 ## References
 
@@ -169,7 +198,7 @@ public section
 noncomputable section
 
 open Set Filter
-open scoped ContDiff Topology TensorProduct
+open scoped ContDiff Topology TensorProduct InnerProductSpace
 
 namespace TauCeti
 
@@ -263,6 +292,29 @@ theorem norm_apply_sub_one_smul_le {G : Type*} [SeminormedAddCommGroup G] [Norme
         gcongr
         exact χ.le_abs_mul_sqrt_of_apply_ne_one hε hu hd hud h1
 
+/-- **A conic cutoff is `1` on a cone given by a power bound.** If `b ^ k ≤ D a ^ k` for some
+`k > 0`, with `a > 0`, and `|ε| (1 + D ^ (1 / k)) ≤ 1`, then `a² / (ε² (a² + b²))` is at least
+`1 / 2`, so `χ` is `1` there. -/
+theorem apply_div_eq_one_of_rpow_le {k D a b ε : ℝ} (hk : 0 < k) (hD : 0 ≤ D) (ha : 0 < a)
+    (hb : 0 ≤ b) (hab : b ^ k ≤ D * a ^ k) (hε : ε ≠ 0) (hεD : |ε| ≤ (1 + D ^ k⁻¹)⁻¹) :
+    χ (a ^ 2 / (ε ^ 2 * (a ^ 2 + b ^ 2))) = 1 := by
+  set L := D ^ k⁻¹
+  have hL : 0 ≤ L := Real.rpow_nonneg hD _
+  -- `b ≤ L a`, taking `k`-th roots.
+  have hbL : b ≤ L * a := by
+    have h : (L * a) ^ k = D * a ^ k := by
+      rw [Real.mul_rpow hL ha.le, Real.rpow_inv_rpow hD hk.ne']
+    exact (Real.rpow_le_rpow_iff hb (by positivity) hk).1 (h ▸ hab)
+  -- `ε² (1 + L)² ≤ 1`.
+  have hε1 : |ε| * (1 + L) ≤ 1 := (le_div_iff₀ (by positivity)).1 (by rwa [one_div])
+  have hε2 : ε ^ 2 * (1 + L) ^ 2 ≤ 1 := by
+    rw [← sq_abs ε, ← mul_pow]
+    exact pow_le_one₀ (by positivity) hε1
+  apply χ.apply_eq_one_of_one_div_two_le
+  rw [le_div_iff₀ (by positivity)]
+  have hb2 : b ^ 2 ≤ (L * a) ^ 2 := pow_le_pow_left₀ hb hbL 2
+  nlinarith [sq_nonneg ε, sq_nonneg a, mul_nonneg hL (sq_nonneg a)]
+
 /-- `t ↦ smoothTransition (4 t - 1)` is a conic cutoff. -/
 def ofSmoothTransition : ConicCutoff where
   toFun t := Real.smoothTransition (4 * t - 1)
@@ -280,6 +332,31 @@ theorem ofSmoothTransition_apply (t : ℝ) :
 
 instance : Inhabited ConicCutoff :=
   ⟨ofSmoothTransition⟩
+
+/-- Since `a / (a + b) + b / (a + b) = 1`, one of the two cutoffs `χ(a / (a + b))` and
+`χ(b / (a + b))` is `1`. -/
+theorem apply_div_add_eq_one_or {a b : ℝ} (hab : a + b ≠ 0) :
+    χ (a / (a + b)) = 1 ∨ χ (b / (a + b)) = 1 := by
+  have h : a / (a + b) + b / (a + b) = 1 := by rw [← add_div, div_self hab]
+  rcases le_total (1 / 2) (a / (a + b)) with h' | h'
+  · exact .inl (χ.apply_eq_one_of_one_div_two_le h')
+  · exact .inr (χ.apply_eq_one_of_one_div_two_le (by linarith))
+
+/-- **Two small-cone cutoffs add up to at least `1`.** For `a + b ≠ 0` and `0 < |ε| ≤ 1`,
+`χ(a / (ε² (a + b))) + χ(b / (ε² (a + b))) ≥ 1`. This is the small-cone form of
+`apply_div_add_eq_one_or`. -/
+theorem one_le_apply_div_add_apply_div {a b ε : ℝ} (hab : a + b ≠ 0) (hε : ε ≠ 0)
+    (hε1 : |ε| ≤ 1) :
+    1 ≤ χ (a / (ε ^ 2 * (a + b))) + χ (b / (ε ^ 2 * (a + b))) := by
+  have h : a / (ε ^ 2 * (a + b)) + b / (ε ^ 2 * (a + b)) = 1 / ε ^ 2 := by
+    rw [← add_div, div_mul_cancel_right₀ hab, one_div]
+  have h1 : 1 ≤ 1 / ε ^ 2 :=
+    one_le_one_div (by positivity) (by rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg ε) hε1)
+  rcases le_total (1 / 2) (a / (ε ^ 2 * (a + b))) with h' | h'
+  · rw [χ.apply_eq_one_of_one_div_two_le h']
+    linarith [χ.nonneg (b / (ε ^ 2 * (a + b)))]
+  · rw [χ.apply_eq_one_of_one_div_two_le (t := b / _) (by linarith)]
+    linarith [χ.nonneg (a / (ε ^ 2 * (a + b)))]
 
 /-- Since `a / (a + b) + b / (a + b) = 1`, one of the two cutoffs is `1`, so the weighted sum
 `χ(a / (a + b))² a + χ(b / (a + b))² b` is at least `(a + b) / 2`. -/
@@ -995,6 +1072,71 @@ theorem continuousOn_coefficient_externalProduct_conicCutoffLineMap (χ₀ χ₁
     ← conicCutoffSnd_conicCutoffLineMap, coefficient_externalProduct, coefficient_conicCutoffFst,
     coefficient_conicCutoffSnd]
 
+/-! ### Positivity relative to the uncut external product -/
+
+section Positivity
+
+variable {a : HomogeneousSymbol X E V₀ V₁ m} {b : HomogeneousSymbol Y F W₀ W₁ m}
+
+/-- At a nonzero covector `(ξ, η)` one of `‖ξ‖² / ρ²` and `‖η‖² / ρ²`, with `ρ² = ‖ξ‖² + ‖η‖²`,
+is at least `1 / 2`. If the scalars `c₁, c₂ ≥ 0` multiplying `a (x, ξ)` and `b (y, η)` are `1` in
+the first and in the second case respectively, then the external product block of `c₁ a (x, ξ)`
+and `c₂ b (y, η)` is positive relative to the uncut block of `a (x, ξ)` and `b (y, η)`. -/
+private theorem re_inner_externalProductBlock_smul_pos (ha : a.IsElliptic) (hb : b.IsElliptic)
+    {x : X} {y : Y} {ξ : E} {η : F} (hξη : (ξ, η) ≠ 0) {c₁ c₂ : ℝ} (hc₁0 : 0 ≤ c₁)
+    (hc₂0 : 0 ≤ c₂) (hc₁ : 1 / 2 ≤ ‖ξ‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2) → c₁ = 1)
+    (hc₂ : 1 / 2 ≤ ‖η‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2) → c₂ = 1)
+    {w : WithLp 2 ((V₀ ⊗[ℂ] W₀) × (V₁ ⊗[ℂ] W₁))} (hw : w ≠ 0) :
+    0 < RCLike.re ⟪externalProductBlock (a.coefficient (x, ξ)) (b.coefficient (y, η)) w,
+      externalProductBlock (c₁ • a.coefficient (x, ξ)) (c₂ • b.coefficient (y, η)) w⟫_ℂ := by
+  rw [← Complex.coe_smul, ← Complex.coe_smul, ← RCLike.ofReal_eq_complex_ofReal]
+  rcases ne_zero_and_one_half_le_norm_fst_sq_div_or hξη with ⟨hξ, h⟩ | ⟨hη, h⟩
+  · have hA := isElliptic_iff.1 ha x ξ hξ
+    exact re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left hA.injective
+      hA.adjoint.injective _ (by rw [hc₁ h]; exact one_pos) hc₂0 hw
+  · have hB := isElliptic_iff.1 hb y η hη
+    exact re_inner_externalProductBlock_ofReal_smul_apply_pos_of_right hB.injective
+      hB.adjoint.injective _ hc₁0 (by rw [hc₂ h]; exact one_pos) hw
+
+/-- **The small-cone cut-off external product is positive relative to the uncut one.** Let `a`
+and `b` be elliptic, with no normalization, and let `0 < |ε| ≤ 1`. At every nonzero covector
+`(ξ, η)` and for every `w ≠ 0`,
+
+`0 < re ⟪A w, A_ε ((x, y), (ξ, η)) w⟫`,
+
+where `A` is the uncut external product block of `a (x, ξ)` and `b (y, η)`. The two blocks only
+differ by the cutoffs, which are nonnegative, and one of them is `1` on a factor that is
+invertible there; so the real part is a nonnegative combination of squared norms with a positive
+term (`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply`). Unlike the
+closeness `HomogeneousSymbol.exists_norm_coefficient_smallConeExternalProduct_sub_le`, this needs
+no smallness of `ε`. At `ε = 1` it is the statement for the cut-off external product `A_χ`. -/
+theorem IsElliptic.re_inner_externalProductBlock_smallConeExternalProduct_pos (ha : a.IsElliptic)
+    (hb : b.IsElliptic) (χ : ConicCutoff) {ε : ℝ} (hε : ε ≠ 0) (hε1 : |ε| ≤ 1) (x : X) (y : Y)
+    {ξ : E} {η : F} (hξη : (ξ, η) ≠ 0) {w : WithLp 2 ((V₀ ⊗[ℂ] W₀) × (V₁ ⊗[ℂ] W₁))}
+    (hw : w ≠ 0) :
+    0 < RCLike.re ⟪externalProductBlock (a.coefficient (x, ξ)) (b.coefficient (y, η)) w,
+      (a.smallConeExternalProduct χ ε b).coefficient ((x, y), (ξ, η)) w⟫_ℂ := by
+  rw [coefficient_smallConeExternalProduct]
+  exact re_inner_externalProductBlock_smul_pos ha hb hξη (χ.nonneg _) (χ.nonneg _)
+    (smallConeCutoff_eq_one χ hε hε1) (smallConeCutoff_eq_one χ hε hε1) hw
+
+/-- **The coefficient homotopy from the uncut to the cut-off external product is positive relative
+to its start**, the uncut block `A`, at every time `t ≤ 1` and every nonzero covector, for
+elliptic factors with no normalization: for `t ≤ 1` the interpolated cutoffs `(1 - t) + t χ` are
+nonnegative, and they are `1` where `χ` is. -/
+theorem IsElliptic.re_inner_externalProductBlock_externalProductHomotopy_pos (ha : a.IsElliptic)
+    (hb : b.IsElliptic) (χ : ConicCutoff) {t : ℝ} (ht : t ≤ 1) (x : X) (y : Y) {ξ : E} {η : F}
+    (hξη : (ξ, η) ≠ 0) {w : WithLp 2 ((V₀ ⊗[ℂ] W₀) × (V₁ ⊗[ℂ] W₁))} (hw : w ≠ 0) :
+    0 < RCLike.re ⟪externalProductBlock (a.coefficient (x, ξ)) (b.coefficient (y, η)) w,
+      a.externalProductHomotopy χ b t ((x, y), (ξ, η)) w⟫_ℂ := by
+  rw [externalProductHomotopy_apply]
+  exact re_inner_externalProductBlock_smul_pos ha hb hξη
+    ((χ.nonneg _).trans (χ.le_lineMap ht _)) ((χ.nonneg _).trans (χ.le_lineMap ht _))
+    (fun h ↦ by rw [χ.apply_eq_one_of_one_div_two_le h, AffineMap.lineMap_same_apply])
+    (fun h ↦ by rw [χ.apply_eq_one_of_one_div_two_le h, AffineMap.lineMap_same_apply]) hw
+
+end Positivity
+
 variable [FiniteDimensional ℂ V₀] [FiniteDimensional ℂ V₁] [FiniteDimensional ℂ W₀]
   [FiniteDimensional ℂ W₁] {a : HomogeneousSymbol X E V₀ V₁ m}
   {b : HomogeneousSymbol Y F W₀ W₁ m}
@@ -1009,23 +1151,10 @@ private theorem isInvertible_externalProductBlock_smul (ha : a.IsElliptic) (hb :
     (hc₂ : 1 / 2 ≤ ‖η‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2) → c₂ = 1) :
     (externalProductBlock (c₁ • a.coefficient (x, ξ))
       (c₂ • b.coefficient (y, η))).IsInvertible := by
-  have hpos : 0 < ‖ξ‖ ^ 2 + ‖η‖ ^ 2 := by
-    rcases eq_or_ne ξ 0 with rfl | hξ
-    · have hη : η ≠ 0 := fun h ↦ hξη (by simp [h])
-      positivity
-    · positivity
-  rcases le_total ‖η‖ ‖ξ‖ with hle | hle
-  · have hξ : ξ ≠ 0 := by
-      rintro rfl
-      exact hξη (by simpa using norm_le_zero_iff.1 (hle.trans_eq norm_zero))
-    have hsq : ‖η‖ ^ 2 ≤ ‖ξ‖ ^ 2 := by gcongr
-    rw [hc₁ (by rw [le_div_iff₀ hpos]; linarith), one_smul]
+  rcases ne_zero_and_one_half_le_norm_fst_sq_div_or hξη with ⟨hξ, h⟩ | ⟨hη, h⟩
+  · rw [hc₁ h, one_smul]
     exact isInvertible_externalProductBlock_of_left (isElliptic_iff.1 ha x ξ hξ) _
-  · have hη : η ≠ 0 := by
-      rintro rfl
-      exact hξη (by simpa using norm_le_zero_iff.1 (hle.trans_eq norm_zero))
-    have hsq : ‖ξ‖ ^ 2 ≤ ‖η‖ ^ 2 := by gcongr
-    rw [hc₂ (by rw [le_div_iff₀ hpos]; linarith), one_smul]
+  · rw [hc₂ h, one_smul]
     exact isInvertible_externalProductBlock_of_right (isElliptic_iff.1 hb y η hη) _
 
 /-- **The small-cone cut-off external product of elliptic symbols is elliptic** for
@@ -1130,10 +1259,10 @@ theorem exists_norm_coefficient_smallConeExternalProduct_sub_le [ProperSpace E] 
   have hρ : 0 ≤ ‖ξ‖ ^ 2 + ‖η‖ ^ 2 := by positivity
   have h₁ := χ.norm_apply_sub_one_smul_le hε hm (norm_nonneg ξ) hρ
     (fun h ↦ pow_eq_zero_iff two_ne_zero |>.1
-      ((add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h).1) hCa0 (hCa x hx ξ)
+      ((add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).1 h).1) hCa0 (hCa x hx ξ)
   have h₂ := χ.norm_apply_sub_one_smul_le hε hm (norm_nonneg η) hρ
     (fun h ↦ pow_eq_zero_iff two_ne_zero |>.1
-      ((add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h).2) hCb0 (hCb y hy η)
+      ((add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).1 h).2) hCb0 (hCb y hy η)
   rw [Real.mul_rpow (abs_nonneg _) (Real.sqrt_nonneg _), ← Real.rpow_div_two_eq_sqrt _ hρ,
     ← mul_assoc] at h₁ h₂
   rw [coefficient_smallConeExternalProduct, hsplit]
@@ -1217,6 +1346,31 @@ theorem contDiffOn_smallConeExternalProductHomotopy (χ : ConicCutoff) (ε : ℝ
       {q | q.2.2 ≠ 0} :=
   contDiff_externalProductBlock.comp_contDiffOn
     ((contDiffOn_coefficient_lineMap _ _).prodMk (contDiffOn_coefficient_lineMap _ _))
+
+section Positivity
+
+variable {a : HomogeneousSymbol X E V₀ V₁ m} {b : HomogeneousSymbol Y F W₀ W₁ m}
+
+/-- **The homotopy from the small-cone to the cut-off external product is positive relative to
+the uncut block** `A` at every time `t ∈ [0, 1]` and every nonzero covector, for elliptic factors,
+`0 < |ε| ≤ 1` and no normalization: its cutoffs are convex combinations of nonnegative cutoffs,
+and they are `1` where the cutoff of `A_χ` is. -/
+theorem IsElliptic.re_inner_externalProductBlock_smallConeExternalProductHomotopy_pos
+    (ha : a.IsElliptic) (hb : b.IsElliptic) (χ : ConicCutoff) {ε : ℝ} (hε : ε ≠ 0)
+    (hε1 : |ε| ≤ 1) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (x : X) (y : Y) {ξ : E} {η : F}
+    (hξη : (ξ, η) ≠ 0) {w : WithLp 2 ((V₀ ⊗[ℂ] W₀) × (V₁ ⊗[ℂ] W₁))} (hw : w ≠ 0) :
+    0 < RCLike.re ⟪externalProductBlock (a.coefficient (x, ξ)) (b.coefficient (y, η)) w,
+      a.smallConeExternalProductHomotopy χ ε b t ((x, y), (ξ, η)) w⟫_ℂ := by
+  rw [smallConeExternalProductHomotopy_apply]
+  exact re_inner_externalProductBlock_smul_pos ha hb hξη
+    ((convex_Ici (0 : ℝ)).lineMap_mem (χ.nonneg _) (χ.nonneg _) ht)
+    ((convex_Ici (0 : ℝ)).lineMap_mem (χ.nonneg _) (χ.nonneg _) ht)
+    (fun h ↦ by rw [smallConeCutoff_eq_one χ hε hε1 h, χ.apply_eq_one_of_one_div_two_le h,
+      AffineMap.lineMap_same_apply])
+    (fun h ↦ by rw [smallConeCutoff_eq_one χ hε hε1 h, χ.apply_eq_one_of_one_div_two_le h,
+      AffineMap.lineMap_same_apply]) hw
+
+end Positivity
 
 variable [FiniteDimensional ℂ V₀] [FiniteDimensional ℂ V₁] [FiniteDimensional ℂ W₀]
   [FiniteDimensional ℂ W₁] {a : HomogeneousSymbol X E V₀ V₁ m}

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
 
@@ -45,6 +46,8 @@ so the identity theorem extends it there.
   complex beta kernel `t ^ (a - 1) * (x + t) ^ (-(a + b))`.
 * `Complex.integral_cpow_mul_add_cpow`: evaluation of the shifted complex beta integral (DLMF
   2.6.4).
+* `Complex.integrableOn_Ioo_sub_cpow_mul_sub_cpow`: absolute integrability on `(c, w)` of the
+  complex beta kernel `(v - c) ^ (a - 1) * (w - v) ^ (b - 1)`.
 * `Complex.integrable_beta_mul_profile`: product integrability on `(0, 1) × ℝ` of
   `t ^ (u y - 1) * (1 - t) ^ (v y - 1) * g y` when `Re (u y) = u₀ > 0`, `Re (v y) = v₀ > 0`,
   and `g` is integrable on `ℝ`.
@@ -120,6 +123,19 @@ theorem integral_cpow_mul_add_cpow {a b : ℂ} {x : ℝ}
     _ = (Gamma a * Gamma b / Gamma (a + b)) *
         ((x : ℂ) ^ (1 : ℂ) * (x : ℂ) ^ (-b - 1)) := by rw [cpow_one]; ring
     _ = _ := by rw [← cpow_add _ _ hx0]; congr 2; ring
+
+/-- The complex beta kernel `(v - c) ^ (a - 1) * (w - v) ^ (b - 1)` is absolutely integrable on
+`(c, w)` when both parameters have positive real part. Its norm is the real beta kernel at the
+real parts, `TauCeti.integrableOn_Ioo_sub_rpow_mul_sub_rpow`. -/
+theorem integrableOn_Ioo_sub_cpow_mul_sub_cpow {a b : ℂ} (ha : 0 < a.re) (hb : 0 < b.re)
+    (c w : ℝ) :
+    IntegrableOn (fun v : ℝ ↦ ((v - c : ℝ) : ℂ) ^ (a - 1) * ((w - v : ℝ) : ℂ) ^ (b - 1))
+      (Ioo c w) := by
+  refine (TauCeti.integrableOn_Ioo_sub_rpow_mul_sub_rpow ha hb c w).mono'
+    (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with v hv
+  rw [norm_mul, norm_cpow_eq_rpow_re_of_pos (sub_pos.2 hv.1),
+    norm_cpow_eq_rpow_re_of_pos (sub_pos.2 hv.2), sub_re, sub_re, one_re]
 
 /-- Product integrability on `(0, 1) × ℝ` of a Beta-weighted kernel
 `(t, y) ↦ t ^ (u y - 1) * (1 - t) ^ (v y - 1) * g y`, where `u, v : ℝ → ℂ` are measurable with

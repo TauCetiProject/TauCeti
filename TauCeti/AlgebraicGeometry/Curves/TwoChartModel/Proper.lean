@@ -164,7 +164,7 @@ theorem mem_range_ιFinite_iff (hxt : Transcendental k x)
       rw [functionFieldEquiv_germToFunctionField, AlgEquiv.apply_symm_apply,
         RingEquiv.apply_symm_apply]
     obtain ⟨y, hy, hyP⟩ := CodimensionOnePoint.exists_toPlace_eq_of_lift coheight_le_one
-      P _ hl
+      P _ (hl.trans (_root_.AlgebraicGeometry.Scheme.fromSpecFunctionField_def _).symm)
     rw [toPlace_eq_iff] at hyP
     exact ⟨_, (Scheme.Hom.comp_apply _ _ _).symm.trans (hy.symm.trans hyP)⟩
 

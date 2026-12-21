@@ -40,8 +40,8 @@ multiplication, such as the quaternionic structure of the spinors, and `ε' = co
 * **Changing the determinant connection.** Translating `A` by the central lift `ã` of a real
   one-form `a`, which changes the connection on the determinant line of `P` by `i a` and the
   connection on `W^ε` by `i a / 2`
-  (`Orientation.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`), changes the
-  connection on the charge-conjugate spinors by `-i a / 2`
+  (`TauCeti.AssociatedBundle.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`), changes
+  the connection on the charge-conjugate spinors, of central weight `-1`, by `-i a / 2`
   (`Orientation.SpinCConjHalfSpinor.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`),
   as the conjugate of a connection must.
 * **Gauge transformations.** The central gauge transformation of a smooth `u : B → U(1)` acts on
@@ -178,18 +178,6 @@ theorem covariantDerivative_spinorBundleChargeConj
 
 namespace SpinCConjHalfSpinor
 
-/-- The central lift of `a` acts on charge-conjugate half-spinors by multiplication by
-`-i a(v) / 2`. -/
-theorem fundamentalLinearMap_realDetLiftForm_apply (a : SmoothForm IB B ℝ 1)
-    (x : B) (v : Fin 1 → TangentSpace IB x) (ψ : SpinCConjHalfSpinor o hQ b ρ ε) :
-    fundamentalLinearMap I SpinC (SpinCConjHalfSpinor o hQ b ρ ε)
-        ((spinCGroup.realDetLiftForm 4 hpos a).val x v) ψ =
-      (-((a.val x v : ℂ) / 2 * Complex.I)) • ψ := by
-  rw [spinCGroup.fundamentalLinearMap_realDetLiftForm_apply 4 hpos (-1)
-    (fun z ψ ↦ by rw [ofCircle_smul, zpow_neg_one]) a x v ψ, Int.cast_neg, Int.cast_one]
-  congr 1
-  ring
-
 /-- **The conjugate connection changes by `-i a / 2`.** Translating a connection form `A` on a
 principal `Spinᶜ(4)`-bundle by the central lift of a real one-form `a`, which changes the
 connection on the determinant line by `i a` and the `Spinᶜ` connection on spinors by `i a / 2`,
@@ -205,9 +193,11 @@ theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_apply
         (spinCGroup.realDetLiftForm 4 hpos a)) ψ x v =
       AssociatedBundle.covariantDerivative A ψ x v -
         ((a.val x ![v] : ℂ) / 2 * Complex.I) • ψ x := by
-  rw [sub_eq_add_neg, ← neg_smul]
-  exact AssociatedBundle.covariantDerivative_add_mpullback_proj_apply A _ ψ v
-    (fundamentalLinearMap_realDetLiftForm_apply a x ![v])
+  rw [AssociatedBundle.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply (-1)
+    (fun z ψ ↦ by rw [ofCircle_smul, zpow_neg_one]) A a ψ v, sub_eq_add_neg, ← neg_smul]
+  congr 2
+  push_cast
+  ring
 
 /-! ### Gauge transformations -/
 

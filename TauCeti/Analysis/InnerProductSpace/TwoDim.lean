@@ -25,7 +25,8 @@ of every positively oriented orthonormal basis `(e₀, e₁)` to the second, `J 
 `J e₁ = -e₀`. So in any such basis `J` is the standard quarter turn,
 `J z = ⟪z, e₀⟫ e₁ - ⟪z, e₁⟫ e₀` (`Orientation.rightAngleRotation_eq_inner_smul_sub_inner_smul`).
 The area form `ω(x, y)` is nonzero exactly when `x` is nonzero and `y` is not a multiple of `x`
-(`Orientation.areaForm_ne_zero_iff`).
+(`Orientation.areaForm_ne_zero_iff`). A linear map `S` is symmetric exactly when `J S` is skew for
+`ω` (`Orientation.areaForm_rightAngleRotation_add_areaForm_rightAngleRotation_eq_zero_iff`).
 
 For unit vectors `a`, `b` the inner product and the area form `ω` are the cosine and the sine of
 the angle from `a` to `b`: `√(1 - ⟪a, b⟫²) = |ω(a, b)|`, so `⟪a, b⟫ ∈ (-1, 1)` whenever
@@ -75,6 +76,13 @@ anticommutes with it when it reverses the orientation. A trace-free operator `A`
 plane satisfies `trace (A⋆ A A) = 0` (`ContinuousLinearMap.trace_star_mul_mul_eq_zero`), since
 `A² = -(det A) • 1` by the Cayley–Hamilton theorem; in an orthonormal basis `(eᵢ)` this reads
 `∑ᵢ ⟪A (A eᵢ), A eᵢ⟫ = 0` (`ContinuousLinearMap.sum_inner_apply_apply_eq_zero_of_trace_eq_zero`).
+
+For a skew-adjoint `j` squaring to `-1` on a Euclidean plane, the coordinates
+`c_a(v) = ⟪a, v⟫ + i ⟪j a, v⟫` of a vector `v` in the frame `(a, j a)` (`TauCeti.frameCoord`) are
+the Kähler form of the orientation whose quarter turn is `j`
+(`TauCeti.exists_orientation_frameCoord_eq_kahler`). So they have norm `‖a‖ ‖v‖`
+(`TauCeti.norm_frameCoord`), and a change of frame multiplies them by `conj (c_a(b)) / ‖a‖²`
+(`TauCeti.conj_frameCoord_mul_frameCoord`).
 -/
 
 public section
@@ -209,6 +217,19 @@ theorem inner_mem_Ioo_of_areaForm_ne_zero {a b : E} (ha : ‖a‖ = 1) (hb : ‖
   have hlt : inner ℝ a b ^ 2 < 1 := by nlinarith [sq_pos_of_ne_zero h]
   exact abs_lt.1 ((sq_lt_one_iff_abs_lt_one _).1 hlt)
 
+/-- **Symmetric maps are the skew maps for the area form, rotated.** A linear map `S` of an
+oriented Euclidean plane is symmetric exactly when `J S`, for the quarter turn `J`, is skew for the
+area form: `ω (J (S v)) w + ω v (J (S w)) = 0`. -/
+theorem areaForm_rightAngleRotation_add_areaForm_rightAngleRotation_eq_zero_iff
+    (S : E →ₗ[ℝ] E) :
+    (∀ v w, o.areaForm (o.rightAngleRotation (S v)) w +
+        o.areaForm v (o.rightAngleRotation (S w)) = 0) ↔ S.IsSymmetric := by
+  -- `ω (J x) y = -⟪x, y⟫` and `ω x (J y) = ⟪x, y⟫`.
+  have key (v w : E) : o.areaForm (o.rightAngleRotation (S v)) w +
+      o.areaForm v (o.rightAngleRotation (S w)) = inner ℝ v (S w) - inner ℝ (S v) w := by
+    rw [areaForm_rightAngleRotation_left, areaForm_rightAngleRotation_right, neg_add_eq_sub]
+  simp only [LinearMap.IsSymmetric, key, sub_eq_zero, eq_comm (a := inner ℝ _ (S _))]
+
 section Frame
 
 open Module
@@ -299,6 +320,141 @@ theorem sub_adjoint_eq_neg_trace_smul_rightAngleRotation (A : E →L[ℝ] E) :
 end Frame
 
 end Orientation
+
+/-! ### Frame coordinates -/
+
+namespace TauCeti
+
+variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
+
+/-- The coordinate `⟪a, v⟫ + i ⟪j a, v⟫` of a vector `v` in the frame `(a, j a)` of a real inner
+product space. For a complex structure `j` and `a` of unit length, it is the complex coordinate of
+`v` in the unitary frame `a`. -/
+def frameCoord (j : W →L[ℝ] W) (a v : W) : ℂ :=
+  (inner ℝ a v : ℂ) + (inner ℝ (j a) v : ℂ) * Complex.I
+
+theorem frameCoord_def (j : W →L[ℝ] W) (a v : W) :
+    frameCoord j a v = (inner ℝ a v : ℂ) + (inner ℝ (j a) v : ℂ) * Complex.I :=
+  (rfl)
+
+@[simp]
+theorem re_frameCoord (j : W →L[ℝ] W) (a v : W) : (frameCoord j a v).re = inner ℝ a v := by
+  simp [frameCoord_def]
+
+@[simp]
+theorem im_frameCoord (j : W →L[ℝ] W) (a v : W) : (frameCoord j a v).im = inner ℝ (j a) v := by
+  simp [frameCoord_def]
+
+@[simp]
+theorem frameCoord_zero_right (j : W →L[ℝ] W) (a : W) : frameCoord j a 0 = 0 := by
+  simp [frameCoord_def]
+
+@[simp]
+theorem frameCoord_add_right (j : W →L[ℝ] W) (a v w : W) :
+    frameCoord j a (v + w) = frameCoord j a v + frameCoord j a w := by
+  simp only [frameCoord_def, inner_add_right]
+  push_cast
+  ring
+
+@[simp]
+theorem frameCoord_smul_right (j : W →L[ℝ] W) (a v : W) (t : ℝ) :
+    frameCoord j a (t • v) = t * frameCoord j a v := by
+  simp only [frameCoord_def, inner_smul_right]
+  push_cast
+  ring
+
+variable {j : W →L[ℝ] W}
+
+/-- For a skew-adjoint `j`, the coordinate of a frame vector `a` in its own frame `(a, j a)` is
+`‖a‖²`. -/
+@[simp]
+theorem frameCoord_self (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (a : W) :
+    frameCoord j a a = (‖a‖ : ℂ) ^ 2 := by
+  rw [frameCoord_def, real_inner_self_eq_norm_sq, inner_apply_self_eq_zero_of_skew hj]
+  push_cast
+  ring
+
+/-- If `j` is multiplication by `i` for a complex structure on `W` and is skew-adjoint, frame
+coordinates are complex coordinates: the coordinate of a complex multiple `u • v` in the frame
+`(a, j a)` is `u` times that of `v`. -/
+theorem frameCoord_complex_smul_right [Module ℂ W] [IsScalarTower ℝ ℂ W]
+    (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (hjI : ∀ v, j v = Complex.I • v)
+    (u : ℂ) (a v : W) : frameCoord j a (u • v) = u * frameCoord j a v := by
+  -- Split `u • v = re u • v + im u • j v` and use `c_a(j v) = i c_a(v)`.
+  have hu : u • v = u.re • v + u.im • j v := by
+    rw [hjI, RCLike.real_smul_eq_coe_smul (K := ℂ), RCLike.real_smul_eq_coe_smul (K := ℂ),
+      smul_smul, ← add_smul]
+    congr 1
+    simp
+  have hjv : frameCoord j a (j v) = Complex.I * frameCoord j a v := by
+    have hjj : j (j a) = -a := by rw [hjI, hjI, smul_smul, Complex.I_mul_I, neg_one_smul]
+    have h₁ : inner ℝ a (j v) = -inner ℝ (j a) v := by rw [hj, neg_neg]
+    have h₂ : inner ℝ (j a) (j v) = inner ℝ a v := by
+      rw [← neg_neg (inner ℝ (j a) (j v)), ← hj, hjj, inner_neg_left, neg_neg]
+    rw [frameCoord_def, frameCoord_def, h₁, h₂]
+    push_cast
+    linear_combination (-(inner ℝ (j a) v : ℂ)) * Complex.I_sq
+  rw [hu, frameCoord_add_right, frameCoord_smul_right, frameCoord_smul_right, hjv]
+  conv_rhs => rw [← Complex.re_add_im u]
+  ring
+
+/-- **Frame coordinates are a Kähler form.** A Euclidean plane with a skew-adjoint `j` squaring
+to `-1` has an orientation whose quarter turn is `j`, and the frame coordinates
+`⟪a, v⟫ + i ⟪j a, v⟫` are its Kähler form. -/
+theorem exists_orientation_frameCoord_eq_kahler [Fact (Module.finrank ℝ W = 2)]
+    (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (hjj : ∀ a, j (j a) = -a) :
+    ∃ o : Orientation ℝ W (Fin 2), ∀ a v, frameCoord j a v = o.kahler a v := by
+  have hW : Module.finrank ℝ W = 2 := Fact.out
+  -- Orient the plane by the orthonormal basis `(â, j â)` of a unit vector `â`.
+  have : Nontrivial W := Module.nontrivial_of_finrank_pos (by rw [hW]; norm_num)
+  obtain ⟨a₀, ha₀⟩ := exists_ne (0 : W)
+  have hON := orthonormal_self_apply_of_skew_of_sq_neg_id hj hjj
+    (norm_smul_inv_norm (𝕜 := ℝ) ha₀)
+  let b := (basisOfOrthonormalOfCardEqFinrank hON (by simp [hW])).toOrthonormalBasis
+    (by simpa using hON)
+  let o := b.toBasis.orientation
+  have hb0 : b 0 = ‖a₀‖⁻¹ • a₀ := by simp [b]
+  have hb1 : b 1 = j (‖a₀‖⁻¹ • a₀) := by simp [b]
+  -- The quarter turn of `o` agrees with `j` on this basis, hence everywhere.
+  have hJ : (o.rightAngleRotation : W →ₗ[ℝ] W) = (j : W →ₗ[ℝ] W) := by
+    refine b.toBasis.ext fun i ↦ ?_
+    fin_cases i
+    · simpa [hb0, hb1] using o.rightAngleRotation_basis_zero (b := b) rfl
+    · simpa [hb0, hb1, hjj] using o.rightAngleRotation_basis_one (b := b) rfl
+  refine ⟨o, fun a v ↦ ?_⟩
+  have hJa : o.rightAngleRotation a = j a := congr($hJ a)
+  rw [frameCoord_def, o.kahler_apply_apply, ← o.inner_rightAngleRotation_left, hJa,
+    Complex.real_smul]
+
+/-- **Change of frame.** In a Euclidean plane with a skew-adjoint `j` squaring to `-1`, the
+coordinates `c_a` and `c_b` in the frames `(a, j a)` and `(b, j b)` satisfy
+`conj (c_a(b)) c_a(v) = ‖a‖² c_b(v)`. -/
+theorem conj_frameCoord_mul_frameCoord (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b))
+    (hjj : ∀ a, j (j a) = -a) (hW : Module.finrank ℝ W = 2) (a b v : W) :
+    conj (frameCoord j a b) * frameCoord j a v = ‖a‖ ^ 2 * frameCoord j b v := by
+  have : Fact (Module.finrank ℝ W = 2) := ⟨hW⟩
+  obtain ⟨o, ho⟩ := exists_orientation_frameCoord_eq_kahler hj hjj
+  simp only [ho]
+  rw [← o.kahler_swap, o.kahler_mul]
+
+/-- In a Euclidean plane with a skew-adjoint `j` squaring to `-1`, the coordinates of `v` in the
+frame `(a, j a)` have norm `‖a‖ ‖v‖`. -/
+theorem norm_frameCoord (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b))
+    (hjj : ∀ a, j (j a) = -a) (hW : Module.finrank ℝ W = 2) (a v : W) :
+    ‖frameCoord j a v‖ = ‖a‖ * ‖v‖ := by
+  have : Fact (Module.finrank ℝ W = 2) := ⟨hW⟩
+  obtain ⟨o, ho⟩ := exists_orientation_frameCoord_eq_kahler hj hjj
+  rw [ho, o.norm_kahler]
+
+theorem frameCoord_ne_zero (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b))
+    (hjj : ∀ a, j (j a) = -a) (hW : Module.finrank ℝ W = 2) {a v : W} (ha : a ≠ 0)
+    (hv : v ≠ 0) : frameCoord j a v ≠ 0 := by
+  have : Fact (Module.finrank ℝ W = 2) := ⟨hW⟩
+  obtain ⟨o, ho⟩ := exists_orientation_frameCoord_eq_kahler hj hjj
+  rw [ho]
+  exact o.kahler_ne_zero ha hv
+
+end TauCeti
 
 namespace Complex
 

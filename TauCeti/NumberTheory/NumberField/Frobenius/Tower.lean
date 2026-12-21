@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
+import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.RamificationInertia.Inertia
 
 /-!
 # Raising the base field: the tower formula for arithmetic Frobenius elements
@@ -38,10 +41,13 @@ the restriction of no element of `Gal(L/M)` at all.
 Unramifiedness of `Q` over `𝓞 K` is likewise essential. At a ramified prime a Frobenius lift is
 determined only modulo inertia, so there is no equality of automorphisms to prove; the statement
 would have to be made in the quotient by the inertia subgroup, or about a coset. Here
-unramifiedness enters through `Ideal.stabilizerHom_injective_of_isUnramifiedAt`: the decomposition
-group of `Q` embeds into the automorphism group of the residue extension, so an element of
-`Gal(L/K)` stabilizing `Q` is pinned down by its residue action, and both `σ ^ f(𝔓/𝔭)` and
-`AlgEquiv.restrictScalars K τ` act by `x ↦ x ^ 𝔑𝔓`.
+unramifiedness enters through `Ideal.isUnramifiedAt_iff_inertia_eq_bot`: the inertia group of `Q`
+is trivial, so an element of `Gal(L/K)` is pinned down by its action on the residues modulo `Q`,
+and both `σ ^ f(𝔓/𝔭)` and `AlgEquiv.restrictScalars K τ` act by `x ↦ x ^ 𝔑𝔓`.
+
+The tower formula is the case `H = L` of the change of base field formula
+`NumberField.restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg` in
+`TauCeti.NumberTheory.NumberField.Frobenius.Restriction`, and is derived from it.
 
 ## Main results
 
@@ -102,11 +108,9 @@ theorem isArithFrobAt_int_of_absNorm_eq {p : ℕ}
   rw [hunderK, ← Submodule.cardQuot_apply, ← Ideal.absNorm_apply, hnorm] at hx
   let _ : Q.LiesOver (Ideal.span {(p : ℤ)}) :=
     Ideal.LiesOver.trans Q P (Ideal.span {(p : ℤ)})
-  -- Restricting scalars preserves the action on the top ring; expose that action so only the
-  -- two residue-cardinality expressions remain to compare.
-  change σ • x - x ^ Nat.card (ℤ ⧸ Q.under ℤ) ∈ Q
-  rw [Ideal.natCard_quotient_under_of_liesOver (n := p) Q]
-  exact hx
+  rw [MulSemiringAction.toAlgHom_apply, AlgEquiv.restrictScalars_smul_ringOfIntegers,
+    Ideal.natCard_quotient_under_of_liesOver (n := p) Q]
+  simpa only [MulSemiringAction.toAlgHom_apply] using hx
 
 /-- **A Frobenius over `(p)` is a relative Frobenius above an ideal of norm `p`.** This is the
 converse of `NumberField.isArithFrobAt_int_of_absNorm_eq`: if `P` lies above `(p)` with absolute
@@ -123,10 +127,9 @@ theorem isArithFrobAt_of_isArithFrobAt_int_of_absNorm_eq {p : ℕ}
     Ideal.LiesOver.trans Q P (Ideal.span {(p : ℤ)})
   have hunderK : Q.under (𝓞 K) = P := Ideal.LiesOver.over
   rw [hunderK, ← Submodule.cardQuot_apply, ← Ideal.absNorm_apply, hnorm]
-  -- As in the forward direction, restricting scalars does not change the action on `𝓞 L`, so the
-  -- hypothesis is the goal once its residue cardinality over `ℤ` is computed.
-  change σ • x - x ^ Nat.card (ℤ ⧸ Q.under ℤ) ∈ Q at hx
-  rwa [Ideal.natCard_quotient_under_of_liesOver (n := p) Q] at hx
+  rw [MulSemiringAction.toAlgHom_apply, AlgEquiv.restrictScalars_smul_ringOfIntegers,
+    Ideal.natCard_quotient_under_of_liesOver (n := p) Q] at hx
+  simpa only [MulSemiringAction.toAlgHom_apply] using hx
 
 end
 
@@ -169,36 +172,23 @@ theorem restrictScalars_eq_pow_inertiaDeg [Algebra.IsUnramifiedAt (𝓞 K) Q]
   have : NumberField K := NumberField.of_tower ℚ L K
   have : CharZero M := RingHom.charZero (algebraMap M L)
   have : NumberField M := NumberField.of_tower ℚ L M
-  have _ : Q.IsMaximal := Ring.DimensionLEOne.maximalOfPrime hσ.ne_bot inferInstance
-  have _ : (Q.under (𝓞 M)).IsMaximal := isMaximal_under_of_isIntegral_of_isMaximal Q
-  have _ : (Q.under (𝓞 K)).IsMaximal := isMaximal_under_of_isIntegral_of_isMaximal Q
-  have _ : (Q.under (𝓞 M)).LiesOver (Q.under (𝓞 K)) := ⟨by rw [Ideal.under_under]⟩
-  -- The residue field of `𝔓` has `𝔑𝔭 ^ f(𝔓/𝔭)` elements.
-  have hcard : Nat.card (𝓞 M ⧸ Q.under (𝓞 M)) =
-      Nat.card (𝓞 K ⧸ Q.under (𝓞 K)) ^ (Q.under (𝓞 M)).inertiaDeg (𝓞 K) := by
-    have := Ideal.cardQuot_pow_inertiaDeg (R := 𝓞 K) (S := 𝓞 M)
-      (Q.under (𝓞 K)) (Q.under (𝓞 M))
-    simpa [Submodule.cardQuot_apply] using this.symm
-  have hrestrict (x : 𝓞 L) : (AlgEquiv.restrictScalars K τ) • x = τ • x := by
-    -- No public lemma states this for the induced actions on `𝓞 L`; it is definitional because
-    -- `AlgEquiv.restrictScalars` preserves the underlying ring equivalence.
-    rfl
-  have hcong (x : 𝓞 L) :
-      (AlgEquiv.restrictScalars K τ) • x -
-        (σ ^ (Q.under (𝓞 M)).inertiaDeg (𝓞 K)) • x ∈ Q := by
-    have hres : Ideal.Quotient.mk Q (τ • x) =
-        Ideal.Quotient.mk Q x ^ Nat.card (𝓞 M ⧸ Q.under (𝓞 M)) := hτ.mk_apply x
-    rw [← Ideal.Quotient.eq, hrestrict, hσ.mk_pow_smul, hres, hcard]
-  have key : Ideal.Quotient.stabilizerHom Q (Q.under (𝓞 K)) (L ≃ₐ[K] L)
-      ⟨AlgEquiv.restrictScalars K τ, by
-        rw [MulAction.mem_stabilizer_iff, AlgEquiv.restrictScalars_smul_ideal]
-        exact MulAction.mem_stabilizer_iff.mp hτ.mem_stabilizer⟩ =
-      Ideal.Quotient.stabilizerHom Q (Q.under (𝓞 K)) (L ≃ₐ[K] L)
-        ⟨σ ^ (Q.under (𝓞 M)).inertiaDeg (𝓞 K), pow_mem hσ.mem_stabilizer _⟩ := by
-    ext x
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    simpa [MulAction.subgroup_smul_def, Ideal.Quotient.eq] using hcong x
-  exact congrArg Subtype.val (Ideal.stabilizerHom_injective_of_isUnramifiedAt Q key)
+  -- This is the case `H = L`, `F = K`, `K = M` of the change of base field formula. There `Q` is
+  -- contracted along the map `𝓞 L → 𝓞 L` that `Algebra L L` induces, which is the identity.
+  have hQ : @Ideal.under (𝓞 L) _ (𝓞 L) _ (inst_ringOfIntegersAlgebra L L) Q = Q := by
+    -- Mathlib notes that `inst_ringOfIntegersAlgebra L L` is `Algebra.id (𝓞 L)` by `rfl`.
+    change Q.under (𝓞 L) = Q
+    rw [Ideal.under, Algebra.algebraMap_self, Ideal.comap_id]
+  have : Algebra.IsUnramifiedAt (𝓞 K)
+      (@Ideal.under (𝓞 L) _ (𝓞 L) _ (inst_ringOfIntegersAlgebra L L) Q) := by
+    simp only [hQ]
+    infer_instance
+  have h := restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg (F := K) (K := M) (H := L) (L := L)
+    hτ (hQ ▸ hσ)
+  -- Restricting to `L` itself only restricts scalars.
+  rw [IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal] at h
+  rw [← h]
+  ext x
+  exact (AlgEquiv.restrictNormal_commutes _ L x).symm
 
 /-- **The relative Frobenius restricts to exactly that power.** An element of `Gal(L/M)` is an
 arithmetic Frobenius at `Q` precisely when its restriction to `Gal(L/K)` is the
@@ -317,12 +307,10 @@ theorem isArithFrobAt_restrictScalars_of_inertiaDeg_eq_one
   have _ : (Q.under (𝓞 M)).LiesOver (Q.under (𝓞 K)) := ⟨by rw [Ideal.under_under]⟩
   -- At residue degree one the `𝓞 M`-residue field and the `𝓞 K`-residue field have equal size.
   have hcard : Nat.card (𝓞 M ⧸ Q.under (𝓞 M)) = Nat.card (𝓞 K ⧸ Q.under (𝓞 K)) := by
-    have := Ideal.cardQuot_pow_inertiaDeg (R := 𝓞 K) (S := 𝓞 M)
-      (Q.under (𝓞 K)) (Q.under (𝓞 M))
-    simpa [Submodule.cardQuot_apply, hf] using this.symm
+    rw [Ideal.natCard_quotient_eq_pow_inertiaDeg (Q.under (𝓞 K)) (Q.under (𝓞 M)), hf, pow_one]
   intro x
-  -- `AlgEquiv.restrictScalars` leaves the action on `𝓞 L` alone, so only the exponents differ.
-  exact hcard ▸ hτ x
+  rw [MulSemiringAction.toAlgHom_apply, AlgEquiv.restrictScalars_smul_ringOfIntegers, ← hcard]
+  simpa only [MulSemiringAction.toAlgHom_apply] using hτ x
 
 end
 

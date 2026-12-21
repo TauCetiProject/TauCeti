@@ -541,15 +541,6 @@ theorem kMethodENorm_lebesgue_one_top_rpow_sub_one (hθ : θ ∈ Ioo 0 1)
     ((kMethodENorm_lebesgue_one_top_le_eLorentzNorm hθ (inv_inv _) le_top hv).trans_eq
       (by rw [hlor, mul_one])) ?_
   have hμ : (multHaar : Measure ℝ) ≠ 0 := fun h ↦ by simpa [h] using multHaar_Icc_one_exp_one
-  have hae : (fun s : ℝ ↦ ‖s ^ (θ - 1)‖ₑ) =ᵐ[ν] fun s : ℝ ↦ ENNReal.ofReal (s ^ (θ - 1)) :=
-    (ae_restrict_mem measurableSet_Ioi).mono fun s (hs : 0 < s) ↦
-      Real.eNorm_of_nonneg (Real.rpow_nonneg hs.le _)
-  have hanti : AntitoneOn (fun s : ℝ ↦ ENNReal.ofReal (s ^ (θ - 1))) (Ioi 0) :=
-    fun s₁ (hs₁ : 0 < s₁) _ _ hle ↦
-      ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos hs₁ hle (sub_nonpos.2 hθ.2.le))
-  have hcont : ∀ s > 0, ContinuousWithinAt (fun r : ℝ ↦ ENNReal.ofReal (r ^ (θ - 1))) (Ici s) s :=
-    fun s hs ↦ (ENNReal.continuous_ofReal.continuousAt.comp
-      (Real.continuousAt_rpow_const s (θ - 1) (Or.inl hs.ne'))).continuousWithinAt
   -- Express `ENNReal.ofReal θ⁻¹` as a constant `L^∞(dt / t)` seminorm so `eLpNorm_mono_eNorm_ae`
   -- compares the `ℝ≥0∞`-valued constant with the `ℝ`-valued `K`-functional integrand across `‖·‖ₑ`.
   have hconst : eLpNorm (fun _ : ℝ ↦ ENNReal.ofReal θ⁻¹) ∞ multHaar = ENNReal.ofReal θ⁻¹ := by
@@ -560,8 +551,7 @@ theorem kMethodENorm_lebesgue_one_top_rpow_sub_one (hθ : θ ∈ Ioo 0 1)
       ENNReal.ofReal (t ^ θ / θ) := by
     rw [Measure.integratedDecreasingRearrangement_apply, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc,
       setLIntegral_congr_fun measurableSet_Ioo fun s hs ↦ by
-        rw [Measure.decreasingRearrangement_congr_ae _ hae,
-          Measure.decreasingRearrangement_eq_of_antitoneOn hanti hcont hs.1],
+        rw [Measure.decreasingRearrangement_eNorm_rpow_Ioi (sub_nonpos.mpr hθ.2.le) hs.1],
       lintegral_ofReal_rpow_Ioo (by linarith [hθ.1]) ht.le, sub_add_cancel]
   simp only [eNorm_eq_self]
   calc ENNReal.ofReal θ⁻¹

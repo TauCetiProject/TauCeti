@@ -70,11 +70,11 @@ the segment `D_τ` stays nondegenerate: the constant loop `w ↦ 2 (a w + c conj
 `2 √(a² - c²) d ≤ 2 a d < π`, and `det (1 + P) ≥ 4` otherwise.
 
 **Every constant loop.** For all real `a` and `c`, every twisted sign of `∂bar + a + c conj` is the
-sign prescribed by the return map of the constant loop `S(t) = 2 (a + c conj)`
-(`TauCeti.torusTwistSign_const_eq_orbitTorusTwistSign`). The return map of a constant loop only
-depends on `a² - c²`: `det (1 - P) = 2 - 2 cos (2 √(a² - c²) d)` when `c² < a²`, so elliptic loops
-of every rotation number occur, with resonances at which the twisted operators degenerate. Where
-the prescribed sign vanishes, so does the twisted sign
+sign prescribed by the return map of the constant loop `S(t) = 2 (a + c conj)`,
+`TauCeti.orbitTorusConstLoop` (`TauCeti.torusTwistSign_const_eq_orbitTorusTwistSign`). The return
+map of a constant loop only depends on `a² - c²`: `det (1 - P) = 2 - 2 cos (2 √(a² - c²) d)` when
+`c² < a²`, so elliptic loops of every rotation number occur, with resonances at which the twisted
+operators degenerate. Where the prescribed sign vanishes, so does the twisted sign
 (`TauCeti.torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero`). Otherwise:
 
 * an elliptic loop, `c² < a²`, lies on the branch `a'² - c'² = a² - c²` of a hyperbola through the
@@ -89,7 +89,8 @@ the prescribed sign vanishes, so does the twisted sign
   and `-c` prescribe the same signs.
 
 **Models in rotating frames.** For an integer `k`, read in the frame rotating by `e^(k π i t / d)`,
-the constant loop becomes `S_k(t) w = 2 ((a + k π / (2 d)) w + b e^(2 k π i t / d) conj w)`, with
+the constant loop becomes `S_k(t) w = 2 ((a + k π / (2 d)) w + b e^(2 k π i t / d) conj w)`
+(`TauCeti.orbitTorusRotatingLoop`), with
 normal operator `∂bar + (a + k π / (2 d)) + μ conj`, `μ(z) = b e^(2 k π i Im z / d)`. The
 propagator of `S_k` is the propagator of the constant loop followed by the rotation, which is
 `(-1) ^ k` at `t = d`, so the return map of `S_k` is `(-1) ^ k P`: positive hyperbolic for even `k`
@@ -146,12 +147,12 @@ namespace TauCeti
 section ConstantLoop
 
 /-- The constant loop `w ↦ 2 (a w + c conj w)` of symmetric real-linear maps of `ℂ`. -/
-private def constLoop (a c : ℝ) : ℂ →L[ℝ] ℂ :=
+def orbitTorusConstLoop (a c : ℝ) : ℂ →L[ℝ] ℂ :=
   (2 * a) • ContinuousLinearMap.id ℝ ℂ + (2 * c) • (Complex.conjCLE : ℂ →L[ℝ] ℂ)
 
-private theorem constLoop_apply (a c : ℝ) (w : ℂ) :
-    constLoop a c w = 2 * ((a : ℂ) * w + (c : ℂ) * conj w) := by
-  simp only [constLoop, FunLike.coe_add, FunLike.coe_smul, ContinuousLinearMap.coe_id',
+theorem orbitTorusConstLoop_apply (a c : ℝ) (w : ℂ) :
+    orbitTorusConstLoop a c w = 2 * ((a : ℂ) * w + (c : ℂ) * conj w) := by
+  simp only [orbitTorusConstLoop, FunLike.coe_add, FunLike.coe_smul, ContinuousLinearMap.coe_id',
     ContinuousLinearEquiv.coe_coe, Pi.add_apply, Pi.smul_apply, id_eq, Complex.real_smul,
     Complex.conjCLE_apply]
   push_cast
@@ -159,49 +160,50 @@ private theorem constLoop_apply (a c : ℝ) (w : ℂ) :
 
 /-- The segment between two constant loops is the constant loop of the segment between their
 coefficients. -/
-private theorem constLoop_add_smul_sub (a c a' c' τ : ℝ) :
-    constLoop a c + τ • (constLoop a' c' - constLoop a c) =
-      constLoop (a + τ * (a' - a)) (c + τ * (c' - c)) := by
+theorem orbitTorusConstLoop_add_smul_sub (a c a' c' τ : ℝ) :
+    orbitTorusConstLoop a c + τ • (orbitTorusConstLoop a' c' - orbitTorusConstLoop a c) =
+      orbitTorusConstLoop (a + τ * (a' - a)) (c + τ * (c' - c)) := by
   refine ContinuousLinearMap.ext fun w ↦ ?_
   simp only [FunLike.coe_add, FunLike.coe_smul, FunLike.coe_sub, Pi.add_apply, Pi.smul_apply,
-    Pi.sub_apply, constLoop_apply, Complex.real_smul]
+    Pi.sub_apply, orbitTorusConstLoop_apply, Complex.real_smul]
   push_cast
   ring
 
 /-- The constant loop depends continuously on its coefficients. -/
-private theorem continuous_constLoop : Continuous fun x : ℝ × ℝ ↦ constLoop x.1 x.2 := by
-  unfold constLoop
+theorem continuous_orbitTorusConstLoop :
+    Continuous fun x : ℝ × ℝ ↦ orbitTorusConstLoop x.1 x.2 := by
+  unfold orbitTorusConstLoop
   fun_prop
 
 /-- The return map of the constant loop `w ↦ 2 (a w + c conj w)` at time `d`: the matrix in the
 basis `(1, i)` of the propagator of `w' = i (2 (a w + c conj w))` at time `d`. -/
 private def constLoopReturn (a c d : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   LinearMap.toMatrix basisOneI basisOneI
-    ((dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) d :
+    ((dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L orbitTorusConstLoop a c) d :
       ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ)
 
 private theorem constLoopReturn_def (a c d : ℝ) :
     constLoopReturn a c d = LinearMap.toMatrix basisOneI basisOneI
-      ((dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) d :
+      ((dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L orbitTorusConstLoop a c) d :
         ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) :=
   rfl
 
 /-- **The propagator of a constant loop.** Let `C` and `Sn` solve `C' = -δ Sn`, `Sn' = C` with
 `C 0 = 1`, `Sn 0 = 0`, where `δ = 4 (a² - c²)`. The propagator of `w' = i (2 (a w + c conj w))`
 sends `1` to `C + i 2 (a + c) Sn` and `i` to `-2 (a - c) Sn + i C`. -/
-private theorem dysonSeriesLeft_constLoop_apply {a c δ : ℝ} (hδ : δ = 4 * (a ^ 2 - c ^ 2))
+private theorem dysonSeriesLeft_orbitTorusConstLoop_apply {a c δ : ℝ} (hδ : δ = 4 * (a ^ 2 - c ^ 2))
     {C Sn : ℝ → ℝ} (hC : ∀ t, HasDerivAt C (-δ * Sn t) t) (hSn : ∀ t, HasDerivAt Sn (C t) t)
     (hC0 : C 0 = 1) (hSn0 : Sn 0 = 0) (t : ℝ) :
-    dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) t 1 =
+    dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L orbitTorusConstLoop a c) t 1 =
         (C t : ℂ) + I * (2 * (a + c) * Sn t : ℝ) ∧
-      dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) t I =
+      dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L orbitTorusConstLoop a c) t I =
         ((-(2 * (a - c) * Sn t) : ℝ) : ℂ) + I * C t := by
-  have hG (w : ℂ) : ((I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) w =
+  have hG (w : ℂ) : ((I • ContinuousLinearMap.id ℝ ℂ) ∘L orbitTorusConstLoop a c) w =
       I * (2 * ((a : ℂ) * w + (c : ℂ) * conj w)) := by
-    simp [constLoop_apply]
+    simp [orbitTorusConstLoop_apply]
   constructor
   · have h := eq_dysonSeriesLeft_apply
-      (M := fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) continuous_const
+      (M := fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L orbitTorusConstLoop a c) continuous_const
       (w := fun t ↦ (C t : ℂ) + I * (2 * (a + c) * Sn t : ℝ)) (fun s ↦ ?_) t
     · simpa [hC0, hSn0] using h.symm
     have hd := (hC s).ofReal_comp.add ((((hSn s).const_mul (2 * (a + c))).ofReal_comp).const_mul I)
@@ -213,7 +215,7 @@ private theorem dysonSeriesLeft_constLoop_apply {a c δ : ℝ} (hδ : δ = 4 * (
     push_cast
     linear_combination (2 * (a + c) * (2 * ((a : ℂ) - c)) * (Sn s : ℂ)) * Complex.I_sq
   · have h := eq_dysonSeriesLeft_apply
-      (M := fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a c) continuous_const
+      (M := fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L orbitTorusConstLoop a c) continuous_const
       (w := fun t ↦ ((-(2 * (a - c) * Sn t) : ℝ) : ℂ) + I * C t) (fun s ↦ ?_) t
     · simpa [hC0, hSn0] using h.symm
     have hd := (((hSn s).const_mul (2 * (a - c))).neg).ofReal_comp.add
@@ -227,14 +229,14 @@ private theorem dysonSeriesLeft_constLoop_apply {a c δ : ℝ} (hδ : δ = 4 * (
     linear_combination (2 * ((a : ℂ) - c) * (C s : ℂ)) * Complex.I_sq
 
 /-- **The return map of a constant loop.** Under the hypotheses of
-`dysonSeriesLeft_constLoop_apply`, the matrix `P` of the propagator at time `d` in the basis
-`(1, i)` has `det (1 + s P) = (1 + s C d)² + s² δ (Sn d)²`. For `s = -1` and `s = 1` this gives
-`det (1 - P) = (1 - C d)² + δ (Sn d)²` and `det (1 + P) = (1 + C d)² + δ (Sn d)²`. -/
+`dysonSeriesLeft_orbitTorusConstLoop_apply`, the matrix `P` of the propagator at time `d` in the
+basis `(1, i)` has `det (1 + s P) = (1 + s C d)² + s² δ (Sn d)²`. For `s = -1` and `s = 1` this
+gives `det (1 - P) = (1 - C d)² + δ (Sn d)²` and `det (1 + P) = (1 + C d)² + δ (Sn d)²`. -/
 private theorem det_one_add_smul_constLoopReturn {a c δ : ℝ}
     (hδ : δ = 4 * (a ^ 2 - c ^ 2)) {C Sn : ℝ → ℝ} (hC : ∀ t, HasDerivAt C (-δ * Sn t) t)
     (hSn : ∀ t, HasDerivAt Sn (C t) t) (hC0 : C 0 = 1) (hSn0 : Sn 0 = 0) (s d : ℝ) :
     (1 + s • constLoopReturn a c d).det = (1 + s * C d) ^ 2 + s ^ 2 * δ * Sn d ^ 2 := by
-  obtain ⟨h₁, h₂⟩ := dysonSeriesLeft_constLoop_apply hδ hC hSn hC0 hSn0 d
+  obtain ⟨h₁, h₂⟩ := dysonSeriesLeft_orbitTorusConstLoop_apply hδ hC hSn hC0 hSn0 d
   rw [constLoopReturn_def, Matrix.det_fin_two]
   simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply_eq, ne_eq,
     zero_ne_one, not_false_eq_true, Matrix.one_apply_ne, one_ne_zero, LinearMap.toMatrix_apply,
@@ -317,9 +319,9 @@ private theorem inner_two_mul_ofReal_mul_add_mul_conj (α : ℝ) (β x y : ℂ) 
   ring
 
 /-- The constant loop is symmetric for the real inner product of `ℂ`. -/
-private theorem inner_constLoop (a c : ℝ) (x y : ℂ) :
-    ⟪constLoop a c x, y⟫ = ⟪x, constLoop a c y⟫ := by
-  rw [constLoop_apply, constLoop_apply]
+theorem inner_orbitTorusConstLoop (a c : ℝ) (x y : ℂ) :
+    ⟪orbitTorusConstLoop a c x, y⟫ = ⟪x, orbitTorusConstLoop a c y⟫ := by
+  rw [orbitTorusConstLoop_apply, orbitTorusConstLoop_apply]
   exact inner_two_mul_ofReal_mul_add_mul_conj a c x y
 
 /-- **An elliptic constant loop is nondegenerate below the first resonance.** If `c² < a²` and
@@ -358,10 +360,10 @@ private theorem det_one_sub_constLoopReturn_neg {a c d : ℝ}
 
 /-- **The propagator of the parabolic constant loop** `w ↦ 2 a (w + conj w) = 4 a Re w`: it
 sends `z` to `z + 4 a t (Re z) i`. -/
-private theorem dysonSeriesLeft_constLoop_self_apply (a t : ℝ) (z : ℂ) :
-    dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop a a) t z =
+private theorem dysonSeriesLeft_orbitTorusConstLoop_self_apply (a t : ℝ) (z : ℂ) :
+    dysonSeriesLeft (fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L orbitTorusConstLoop a a) t z =
       z + I * (4 * a * t * z.re : ℝ) := by
-  obtain ⟨h₁, h₂⟩ := dysonSeriesLeft_constLoop_apply (a := a) (c := a) (δ := 0) (by ring)
+  obtain ⟨h₁, h₂⟩ := dysonSeriesLeft_orbitTorusConstLoop_apply (a := a) (c := a) (δ := 0) (by ring)
     (C := fun _ ↦ 1) (Sn := fun t ↦ t) (fun t ↦ by simpa using hasDerivAt_const t (1 : ℝ))
     (fun t ↦ hasDerivAt_id' t) rfl rfl t
   have hz : z = z.re • (1 : ℂ) + z.im • I := by
@@ -469,7 +471,7 @@ private theorem isOpen_setOf_orbitTorusTwistSign_constLoopReturn_ne_zero (d : �
     IsOpen {x : ℝ × ℝ | orbitTorusTwistSign (constLoopReturn x.1 x.2 d) χ ≠ 0} := by
   -- The return map depends continuously on the coefficients.
   have hM := continuous_toMatrix_dysonSeriesLeft_pow (G := fun (x : ℝ × ℝ) (_ : ℝ) ↦
-    constLoop x.1 x.2) (continuous_constLoop.comp continuous_fst) d 1
+    orbitTorusConstLoop x.1 x.2) (continuous_orbitTorusConstLoop.comp continuous_fst) d 1
   simp only [pow_one] at hM
   simp only [constLoopReturn_def]
   exact (isOpen_setOf_orbitTorusTwistSign_ne_zero χ).preimage hM
@@ -482,24 +484,62 @@ section RotatingLoop
 
 /-- The loop `w ↦ 2 ((a + k π / (2 d)) w + c e^(2 k π i t / d) conj w)`: the constant loop
 `w ↦ 2 (a w + c conj w)` read in the frame rotating by `e^(k π i t / d)`. -/
-private def rotatingLoop (k : ℤ) (a c d t : ℝ) : ℂ →L[ℝ] ℂ :=
+def orbitTorusRotatingLoop (k : ℤ) (a c d t : ℝ) : ℂ →L[ℝ] ℂ :=
   (2 * a + k * Real.pi / d) • ContinuousLinearMap.id ℝ ℂ +
     (2 * c * cexp (2 * k * Real.pi * I * t / d)) • (Complex.conjCLE : ℂ →L[ℝ] ℂ)
 
-private theorem rotatingLoop_apply (k : ℤ) (a c d t : ℝ) (w : ℂ) :
-    rotatingLoop k a c d t w = 2 * (((a + k * Real.pi / (2 * d) : ℝ) : ℂ) * w +
+theorem orbitTorusRotatingLoop_apply (k : ℤ) (a c d t : ℝ) (w : ℂ) :
+    orbitTorusRotatingLoop k a c d t w = 2 * (((a + k * Real.pi / (2 * d) : ℝ) : ℂ) * w +
       c * cexp (2 * k * Real.pi * I * t / d) * conj w) := by
-  simp only [rotatingLoop, FunLike.coe_add, FunLike.coe_smul, ContinuousLinearMap.coe_id',
+  simp only [orbitTorusRotatingLoop, FunLike.coe_add, FunLike.coe_smul, ContinuousLinearMap.coe_id',
     ContinuousLinearEquiv.coe_coe, Pi.add_apply, Pi.smul_apply, id_eq, Complex.real_smul,
     Complex.conjCLE_apply, smul_eq_mul]
   push_cast
   ring
 
-private theorem continuous_rotatingLoop (k : ℤ) (a c d : ℝ) :
-    Continuous (rotatingLoop k a c d) := by
-  have hf : Continuous fun t : ℝ ↦ 2 * (c : ℂ) * cexp (2 * k * Real.pi * I * t / d) := by
-    fun_prop
-  exact continuous_const.add (hf.smul continuous_const)
+/-- The rotating model loop is smooth. -/
+theorem contDiff_orbitTorusRotatingLoop {n : WithTop ℕ∞} (k : ℤ) (a c d : ℝ) :
+    ContDiff ℝ n (orbitTorusRotatingLoop k a c d) := by
+  have hf : ContDiff ℝ n fun t : ℝ ↦ 2 * (c : ℂ) * cexp (2 * k * Real.pi * I * t / d) :=
+    contDiff_const.mul (Complex.contDiff_exp.comp
+      ((contDiff_const.mul Complex.ofRealCLM.contDiff).div_const _))
+  exact contDiff_const.add (hf.smul contDiff_const)
+
+theorem continuous_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
+    Continuous (orbitTorusRotatingLoop k a c d) :=
+  (contDiff_orbitTorusRotatingLoop (n := 0) k a c d).continuous
+
+/-- The rotating model loop is `d`-periodic. -/
+theorem periodic_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
+    Function.Periodic (orbitTorusRotatingLoop k a c d) d := fun t ↦ by
+  rcases eq_or_ne d 0 with rfl | hd
+  · rw [add_zero]
+  have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+  have h : cexp (2 * k * Real.pi * I * ((t + d : ℝ) : ℂ) / d) =
+      cexp (2 * k * Real.pi * I * t / d) := by
+    rw [show 2 * k * Real.pi * I * ((t + d : ℝ) : ℂ) / d =
+        2 * k * Real.pi * I * t / d + k * (2 * Real.pi * I) by push_cast; field_simp,
+      Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  rw [orbitTorusRotatingLoop_apply, orbitTorusRotatingLoop_apply, h]
+
+/-- The rotating loop is symmetric for the real inner product of `ℂ`. -/
+theorem inner_orbitTorusRotatingLoop (k : ℤ) (a c d t : ℝ) (x y : ℂ) :
+    ⟪orbitTorusRotatingLoop k a c d t x, y⟫ = ⟪x, orbitTorusRotatingLoop k a c d t y⟫ := by
+  rw [orbitTorusRotatingLoop_apply, orbitTorusRotatingLoop_apply]
+  exact inner_two_mul_ofReal_mul_add_mul_conj _ _ x y
+
+/-- The rotating loop is the constant loop `2 (a + c conj)` read in the frame rotating by
+`e^(k π i t / d)`:
+`S_k(t) (e^(k π i t / d) v) = e^(k π i t / d) (2 (a v + c conj v) + (k π / d) v)`. -/
+theorem orbitTorusRotatingLoop_apply_cexp_mul {d : ℝ} (hd : d ≠ 0) (k : ℤ) (a c t : ℝ) (v : ℂ) :
+    orbitTorusRotatingLoop k a c d t (cexp ((k * Real.pi / d : ℝ) * t * I) * v) =
+      cexp ((k * Real.pi / d : ℝ) * t * I) *
+        (orbitTorusConstLoop a c v + (k * Real.pi / d : ℝ) * v) := by
+  have hkey := cexp_mul_conj_cexp hd k t
+  rw [orbitTorusRotatingLoop_apply, orbitTorusConstLoop_apply, map_mul]
+  push_cast at hkey ⊢
+  linear_combination (2 * c * conj v) * hkey
 
 end RotatingLoop
 
@@ -523,7 +563,7 @@ private theorem eq_im_mul_I_of_conjWirtingerDeriv_add_eq_zero {a : ℝ} (ha : 0 
   set U : ℝ × ℝ → ℂ := u ∘ equivRealProdCLM.symm with hU_def
   have hU : ContDiff ℝ 2 U := hu.comp equivRealProdCLM.symm.contDiff
   have hD := (forall_orbitTorusOperator_comp_equivRealProdCLM_symm_eq_zero_iff
-    (S := fun _ ↦ constLoop a a) (v := u) fun _ w ↦ constLoop_apply a a w).2 heq
+    (S := fun _ ↦ orbitTorusConstLoop a a) (v := u) fun _ w ↦ orbitTorusConstLoop_apply a a w).2 heq
   have hJ₀ (x y : ℂ) : ⟪(I • ContinuousLinearMap.id ℝ ℂ) x, y⟫ =
       -⟪x, (I • ContinuousLinearMap.id ℝ ℂ) y⟫ := by
     simpa using Complex.real_inner_I_mul_left x y
@@ -544,12 +584,12 @@ private theorem eq_im_mul_I_of_conjWirtingerDeriv_add_eq_zero {a : ℝ} (ha : 0 
     have h := htw (e (0, 1)) (x := 0) (y := d) (by simp [he₂]) (s, t)
     rwa [Prod.mk_add_mk, add_zero] at h
   have hrep := apply_eq_dysonSeriesLeft_apply_of_orbitTorusOperator_eq_zero
-    (S := fun _ ↦ constLoop a a) hℓ hd hJ₀ hJ₀sq (fun _ ↦ inner_constLoop a a) continuous_const hU
-    (one_pow 2) hs₁ hs₂' hD
+    (S := fun _ ↦ orbitTorusConstLoop a a) hℓ hd hJ₀ hJ₀sq (fun _ ↦ inner_orbitTorusConstLoop a a)
+    continuous_const hU (one_pow 2) hs₁ hs₂' hD
   have hret := dysonSeriesLeft_apply_eq_smul_of_orbitTorusOperator_eq_zero
-    (S := fun _ ↦ constLoop a a) hℓ hd hJ₀ hJ₀sq (fun _ ↦ inner_constLoop a a) continuous_const hU
-    (one_pow 2) hs₁ hs₂' hD
-  rw [dysonSeriesLeft_constLoop_self_apply, one_smul, add_eq_left] at hret
+    (S := fun _ ↦ orbitTorusConstLoop a a) hℓ hd hJ₀ hJ₀sq (fun _ ↦ inner_orbitTorusConstLoop a a)
+    continuous_const hU (one_pow 2) hs₁ hs₂' hD
+  rw [dysonSeriesLeft_orbitTorusConstLoop_self_apply, one_smul, add_eq_left] at hret
   have hU0 : U 0 = u 0 := by simp [hU_def]
   have hx : (u 0).re = 0 := by
     have h0 := congrArg Complex.im hret
@@ -559,7 +599,7 @@ private theorem eq_im_mul_I_of_conjWirtingerDeriv_add_eq_zero {a : ℝ} (ha : 0 
     · nlinarith [mul_pos ha hd]
     · exact h
   have h := hrep (equivRealProdCLM z)
-  rw [hU0, dysonSeriesLeft_constLoop_self_apply, hx] at h
+  rw [hU0, dysonSeriesLeft_orbitTorusConstLoop_self_apply, hx] at h
   simp only [hU_def, Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply] at h
   rw [h]
   conv_lhs => rw [← Complex.re_add_im (u 0), hx]
@@ -638,11 +678,12 @@ private theorem bijective_torusCauchyRiemannSobolevL_const {a c : ℝ} (hp : 1 <
     Function.Bijective (torusCauchyRiemannSobolevL A (ν := fun _ ↦ (a : ℂ))
       (μ := fun _ ↦ (c : ℂ)) contMDiff_const contMDiff_const p) := by
   have h := torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero A contMDiff_const
-    contMDiff_const hp hp_top (S := fun _ ↦ constLoop a c) hℓ hd (fun _ ↦ inner_constLoop a c)
-    contDiff_const (fun _ ↦ rfl) (fun _ w ↦ constLoop_apply a c w) one_pos one_pos 0 e
+    contMDiff_const hp hp_top (S := fun _ ↦ orbitTorusConstLoop a c) hℓ hd
+    (fun _ ↦ inner_orbitTorusConstLoop a c) contDiff_const (fun _ ↦ rfl)
+    (fun _ w ↦ orbitTorusConstLoop_apply a c w) one_pos one_pos 0 e
     (by simpa using he₁) (by simpa using he₂) 0
   rw [torusTwistSign_zero, Module.Ray.detLineSign_eq_zero_iff, orbitTorusTwistSign_def] at h
-  simp only [AddMonoidHom.zero_comp, AddMonoidHom.zero_apply, ite_true, pow_one,
+  simp only [AddMonoidHom.zero_comp, zero_apply, ite_true, pow_one,
     sign_eq_zero_iff] at h
   by_contra hb
   exact hdet (h.1 hb)
@@ -829,11 +870,12 @@ private theorem torusTwistSign_zero_const_eq_orbitTorusTwistSign {a b : ℝ} (ha
       orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
         ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
           ℂ →ₗ[ℝ] ℂ)) ((0 : Λ →+ ZMod 2).comp e.toAddMonoidHom) := by
-  have hSc : S = fun _ ↦ constLoop a b :=
-    funext fun t ↦ ContinuousLinearMap.ext fun w ↦ (hS t w).trans (constLoop_apply a b w).symm
+  have hSc : S = fun _ ↦ orbitTorusConstLoop a b :=
+    funext fun t ↦ ContinuousLinearMap.ext fun w ↦
+      (hS t w).trans (orbitTorusConstLoop_apply a b w).symm
   rw [torusTwistSign_zero_const_eq_neg_one A ha hab hp hp_top hℓ hd had he₁ he₂, hSc,
     ← constLoopReturn_def, orbitTorusTwistSign_def]
-  simp only [AddMonoidHom.zero_comp, AddMonoidHom.zero_apply, ite_true]
+  simp only [AddMonoidHom.zero_comp, zero_apply, ite_true]
   rw [sign_neg (det_one_sub_constLoopReturn_neg
     (sq_lt_sq' (by linarith only [ha, hab]) hab) hd)]
 
@@ -859,8 +901,9 @@ private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_lt {a b : ℝ} (h
       orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
         ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
           ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) := by
-  have hSc : S = fun _ ↦ constLoop a b :=
-    funext fun t ↦ ContinuousLinearMap.ext fun w ↦ (hS t w).trans (constLoop_apply a b w).symm
+  have hSc : S = fun _ ↦ orbitTorusConstLoop a b :=
+    funext fun t ↦ ContinuousLinearMap.ext fun w ↦
+      (hS t w).trans (orbitTorusConstLoop_apply a b w).symm
   obtain ⟨he₁', he₂'⟩ := coe_addEquiv_eq_cover he₁ he₂
   by_cases h₁ : χ (e (1, 0)) = 0
   · by_cases h₂ : χ (e (0, 1)) = 0
@@ -869,22 +912,23 @@ private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_lt {a b : ℝ} (h
       exact torusTwistSign_zero_const_eq_orbitTorusTwistSign A ha hab hp hp_top hℓ hd
         (by nlinarith) he₁ he₂ hS
     · -- Along the segment from `∂bar + a`, the return maps have `det (1 + P) > 0`.
-      have hseg (τ : ℝ) : constLoop a 0 + τ • (constLoop a b - constLoop a 0) =
-          constLoop a (τ * b) := by
-        rw [constLoop_add_smul_sub]
+      have hseg (τ : ℝ) :
+          orbitTorusConstLoop a 0 + τ • (orbitTorusConstLoop a b - orbitTorusConstLoop a 0) =
+          orbitTorusConstLoop a (τ * b) := by
+        rw [orbitTorusConstLoop_add_smul_sub]
         congr 1 <;> ring
       rw [hSc]
-      have hνμ₀ (w : ℂ) : constLoop a 0 w = 2 * ((a : ℂ) * w + 0 * conj w) := by
-        rw [constLoop_apply]
+      have hνμ₀ (w : ℂ) : orbitTorusConstLoop a 0 w = 2 * ((a : ℂ) * w + 0 * conj w) := by
+        rw [orbitTorusConstLoop_apply]
         push_cast
         ring
       simpa using torusTwistSign_eq_orbitTorusTwistSign_of_forall_ne_zero A
         (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ 0) (ν' := fun _ ↦ (a : ℂ)) (μ' := fun _ ↦ (b : ℂ))
-        (S := fun _ ↦ constLoop a 0) (S' := fun _ ↦ constLoop a b) contMDiff_const
-        contMDiff_const contMDiff_const contMDiff_const hp hp_top hℓ hd
-        (fun _ ↦ inner_constLoop a 0) contDiff_const (fun _ ↦ rfl) (fun _ ↦ hνμ₀)
-        (fun _ ↦ inner_constLoop a b) contDiff_const (fun _ ↦ rfl)
-        (fun _ w ↦ constLoop_apply a b w) one_pos one_pos 0 e he₁' he₂' χ
+        (S := fun _ ↦ orbitTorusConstLoop a 0) (S' := fun _ ↦ orbitTorusConstLoop a b)
+        contMDiff_const contMDiff_const contMDiff_const contMDiff_const hp hp_top hℓ hd
+        (fun _ ↦ inner_orbitTorusConstLoop a 0) contDiff_const (fun _ ↦ rfl) (fun _ ↦ hνμ₀)
+        (fun _ ↦ inner_orbitTorusConstLoop a b) contDiff_const (fun _ ↦ rfl)
+        (fun _ w ↦ orbitTorusConstLoop_apply a b w) one_pos one_pos 0 e he₁' he₂' χ
         (fun τ _ ↦ by
           simp only [hseg]
           rw [pow_one, ← constLoopReturn_def, orbitTorusTwistSign_def]
@@ -892,11 +936,12 @@ private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_lt {a b : ℝ} (h
             (det_one_add_constLoopReturn_pos ha.le hd had).ne')
         (torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear A (ν := fun _ ↦ (a : ℂ))
           (μ := fun _ ↦ 0) contMDiff_const contMDiff_const (fun _ ↦ rfl) hp hp_top hℓ hd
-          (fun _ ↦ inner_constLoop a 0) contDiff_const (fun _ ↦ rfl) (fun _ ↦ hνμ₀) one_pos
-          one_pos 0 e he₁' he₂' χ)
+          (fun _ ↦ inner_orbitTorusConstLoop a 0) contDiff_const (fun _ ↦ rfl) (fun _ ↦ hνμ₀)
+          one_pos one_pos 0 e he₁' he₂' χ)
   · simpa using torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero A
       (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const hp hp_top
-      hℓ hd (fun t ↦ by rw [hSc]; exact inner_constLoop a b) (by rw [hSc]; exact contDiff_const)
+      hℓ hd (fun t ↦ by rw [hSc]; exact inner_orbitTorusConstLoop a b)
+      (by rw [hSc]; exact contDiff_const)
       (by rw [hSc]; exact fun _ ↦ rfl) (fun _ w ↦ by rw [hS]) one_pos one_pos 0 e he₁' he₂' h₁
 
 /-! ### Every constant loop -/
@@ -939,24 +984,27 @@ private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_sq_lt {a c : ℝ}
       rw [Set.mem_ofPred_eq, orbitTorusTwistSign_constLoopReturn_eq_of_sq_sub_sq_eq (hf₁ y) d]
       exact hne
   -- The family of constant loops is affine in the coefficients.
-  have hSaff (x y : ℝ × ℝ) (τ : ℝ) : constLoop (x + τ • (y - x)).1 (x + τ • (y - x)).2 =
-      constLoop x.1 x.2 + τ • (constLoop y.1 y.2 - constLoop x.1 x.2) := by
-    rw [constLoop_add_smul_sub]
+  have hSaff (x y : ℝ × ℝ) (τ : ℝ) : orbitTorusConstLoop (x + τ • (y - x)).1 (x + τ • (y - x)).2 =
+      orbitTorusConstLoop x.1 x.2 +
+        τ • (orbitTorusConstLoop y.1 y.2 - orbitTorusConstLoop x.1 x.2) := by
+    rw [orbitTorusConstLoop_add_smul_sub]
     simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, Prod.fst_sub,
       Prod.snd_sub, smul_eq_mul]
   -- At `y = 0` the loop is complex linear.
   have h₀ := torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear A
     (ν := fun _ ↦ ((f 0).1 : ℂ)) (μ := fun _ ↦ ((f 0).2 : ℂ))
-    (S := fun _ ↦ constLoop (f 0).1 (f 0).2) contMDiff_const contMDiff_const
+    (S := fun _ ↦ orbitTorusConstLoop (f 0).1 (f 0).2) contMDiff_const contMDiff_const
     (fun _ ↦ by rw [hf₀, Complex.ofReal_zero]) hp hp_top hℓ hd
-    (fun _ ↦ inner_constLoop _ _) contDiff_const (fun _ ↦ rfl)
-    (fun _ w ↦ constLoop_apply _ _ w) one_pos one_pos 0 e he₁' he₂' χ
+    (fun _ ↦ inner_orbitTorusConstLoop _ _) contDiff_const (fun _ ↦ rfl)
+    (fun _ w ↦ orbitTorusConstLoop_apply _ _ w) one_pos one_pos 0 e he₁' he₂' χ
   have key := torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected A (E := ℝ × ℝ)
-    (S := fun x _ ↦ constLoop x.1 x.2) (ν := fun x _ ↦ (x.1 : ℂ)) (μ := fun x _ ↦ (x.2 : ℂ))
+    (S := fun x _ ↦ orbitTorusConstLoop x.1 x.2) (ν := fun x _ ↦ (x.1 : ℂ))
+    (μ := fun x _ ↦ (x.2 : ℂ))
     (fun _ ↦ contMDiff_const) (fun _ ↦ contMDiff_const) hp hp_top hℓ hd
-    (fun x _ ↦ inner_constLoop x.1 x.2) (fun _ ↦ contDiff_const) (fun _ _ ↦ rfl)
-    (fun x _ w ↦ constLoop_apply x.1 x.2 w) (fun x y τ _ ↦ hSaff x y τ) one_pos one_pos 0 e he₁'
-    he₂' χ (isOpen_setOf_orbitTorusTwistSign_constLoopReturn_ne_zero d (χ.comp e.toAddMonoidHom))
+    (fun x _ ↦ inner_orbitTorusConstLoop x.1 x.2) (fun _ ↦ contDiff_const) (fun _ _ ↦ rfl)
+    (fun x _ w ↦ orbitTorusConstLoop_apply x.1 x.2 w) (fun x y τ _ ↦ hSaff x y τ) one_pos one_pos 0
+    e he₁' he₂' χ
+    (isOpen_setOf_orbitTorusTwistSign_constLoopReturn_ne_zero d (χ.comp e.toAddMonoidHom))
     (isPreconnected_range hfcont) hsU (fun x hx ↦ by rwa [pow_one]) (Set.mem_range_self 0)
     ⟨c, hfc⟩ h₀
   rw [pow_one] at key
@@ -982,25 +1030,30 @@ private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_abs_le {a c : ℝ
     rw [div_mul_eq_mul_div, mul_div_mul_right _ _ hd.ne'] at h
     nlinarith [Real.pi_pos]
   have hmodel := torusTwistSign_const_eq_orbitTorusTwistSign_of_lt A ha₀0 (by linarith) hp hp_top hℓ
-    hd ha₀d he₁ he₂ (S := fun _ ↦ constLoop a₀ (2 * c)) (fun _ w ↦ constLoop_apply a₀ (2 * c) w) χ
+    hd ha₀d he₁ he₂ (S := fun _ ↦ orbitTorusConstLoop a₀ (2 * c))
+    (fun _ w ↦ orbitTorusConstLoop_apply a₀ (2 * c) w) χ
   -- Along the segment the prescribed signs do not vanish: before its end the segment is
   -- hyperbolic, `|a₀ + τ (a - a₀)| ≤ c < (2 - τ) c`.
   have hseg (τ : ℝ) (hτ : τ ∈ Set.Icc (0 : ℝ) 1) : orbitTorusTwistSign
       (LinearMap.toMatrix basisOneI basisOneI ((dysonSeriesLeft (fun _ ↦
-        (I • ContinuousLinearMap.id ℝ ℂ) ∘L (constLoop a₀ (2 * c) + τ • (constLoop a c -
-          constLoop a₀ (2 * c)))) d : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) ^ 1)
+        (I • ContinuousLinearMap.id ℝ ℂ) ∘L (orbitTorusConstLoop a₀ (2 * c) +
+          τ • (orbitTorusConstLoop a c - orbitTorusConstLoop a₀ (2 * c)))) d : ℂ →L[ℝ] ℂ) :
+            ℂ →ₗ[ℝ] ℂ) ^ 1)
       (χ.comp e.toAddMonoidHom) ≠ 0 := by
-    rw [constLoop_add_smul_sub, pow_one, ← constLoopReturn_def]
+    rw [orbitTorusConstLoop_add_smul_sub, pow_one, ← constLoopReturn_def]
     rcases hτ.2.eq_or_lt with rfl | hτ₁
     · simpa using hne
     obtain ⟨h₁, h₂⟩ := abs_le.1 hac
     refine orbitTorusTwistSign_constLoopReturn_ne_zero (sq_lt_sq' ?_ ?_) hd _ <;> nlinarith [hτ.1]
   have key := torusTwistSign_eq_orbitTorusTwistSign_of_forall_ne_zero A
     (ν := fun _ ↦ (a₀ : ℂ)) (μ := fun _ ↦ ((2 * c : ℝ) : ℂ)) (ν' := fun _ ↦ (a : ℂ))
-    (μ' := fun _ ↦ (c : ℂ)) (S := fun _ ↦ constLoop a₀ (2 * c)) (S' := fun _ ↦ constLoop a c)
+    (μ' := fun _ ↦ (c : ℂ)) (S := fun _ ↦ orbitTorusConstLoop a₀ (2 * c))
+    (S' := fun _ ↦ orbitTorusConstLoop a c)
     contMDiff_const contMDiff_const contMDiff_const contMDiff_const hp hp_top hℓ hd
-    (fun _ ↦ inner_constLoop _ _) contDiff_const (fun _ ↦ rfl) (fun _ w ↦ constLoop_apply _ _ w)
-    (fun _ ↦ inner_constLoop a c) contDiff_const (fun _ ↦ rfl) (fun _ w ↦ constLoop_apply a c w)
+    (fun _ ↦ inner_orbitTorusConstLoop _ _) contDiff_const (fun _ ↦ rfl)
+    (fun _ w ↦ orbitTorusConstLoop_apply _ _ w)
+    (fun _ ↦ inner_orbitTorusConstLoop a c) contDiff_const (fun _ ↦ rfl)
+    (fun _ w ↦ orbitTorusConstLoop_apply a c w)
     one_pos one_pos 0 e he₁' he₂' χ hseg (by rwa [pow_one])
   rw [pow_one] at key
   exact key
@@ -1021,8 +1074,9 @@ theorem torusTwistSign_const_eq_orbitTorusTwistSign {a c : ℝ} (hp : 1 < p) (hp
       orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
         ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
           ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) := by
-  have hSc : S = fun _ ↦ constLoop a c :=
-    funext fun t ↦ ContinuousLinearMap.ext fun w ↦ (hS t w).trans (constLoop_apply a c w).symm
+  have hSc : S = fun _ ↦ orbitTorusConstLoop a c :=
+    funext fun t ↦ ContinuousLinearMap.ext fun w ↦
+      (hS t w).trans (orbitTorusConstLoop_apply a c w).symm
   subst hSc
   beta_reduce
   rw [← constLoopReturn_def]
@@ -1031,8 +1085,9 @@ theorem torusTwistSign_const_eq_orbitTorusTwistSign {a c : ℝ} (hp : 1 < p) (hp
   by_cases h₀ : orbitTorusTwistSign (constLoopReturn a c d) (χ.comp e.toAddMonoidHom) = 0
   · rw [h₀]
     exact (torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero A contMDiff_const
-      contMDiff_const hp hp_top hℓ hd (fun _ ↦ inner_constLoop a c) contDiff_const (fun _ ↦ rfl)
-      (fun _ w ↦ constLoop_apply a c w) one_pos one_pos 0 e he₁' he₂' χ).2
+      contMDiff_const hp hp_top hℓ hd (fun _ ↦ inner_orbitTorusConstLoop a c) contDiff_const
+      (fun _ ↦ rfl)
+      (fun _ w ↦ orbitTorusConstLoop_apply a c w) one_pos one_pos 0 e he₁' he₂' χ).2
       (by simpa only [pow_one, constLoopReturn_def] using h₀)
   rcases lt_or_ge (c ^ 2) (a ^ 2) with hca | hca
   · exact torusTwistSign_const_eq_orbitTorusTwistSign_of_sq_lt A hca hp hp_top hℓ hd he₁ he₂ χ h₀
@@ -1051,8 +1106,9 @@ theorem torusTwistSign_const_eq_orbitTorusTwistSign {a c : ℝ} (hp : 1 < p) (hp
       (sq_nonneg a))
     have key := torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear A
       (ν := fun _ ↦ ((0 : ℝ) : ℂ)) (μ := fun _ ↦ ((0 : ℝ) : ℂ)) contMDiff_const contMDiff_const
-      (fun _ ↦ Complex.ofReal_zero) hp hp_top hℓ hd (fun _ ↦ inner_constLoop 0 0) contDiff_const
-      (fun _ ↦ rfl) (fun _ w ↦ constLoop_apply 0 0 w) one_pos one_pos 0 e he₁' he₂' χ
+      (fun _ ↦ Complex.ofReal_zero) hp hp_top hℓ hd (fun _ ↦ inner_orbitTorusConstLoop 0 0)
+      contDiff_const
+      (fun _ ↦ rfl) (fun _ w ↦ orbitTorusConstLoop_apply 0 0 w) one_pos one_pos 0 e he₁' he₂' χ
     rw [pow_one, ← constLoopReturn_def] at key
     exact key
   · exact torusTwistSign_const_eq_orbitTorusTwistSign_of_abs_le A (abs_le_of_sq_le_sq hca hc.le) hc
@@ -1085,21 +1141,21 @@ theorem torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign (k : ℤ) {a b : �
       orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
         ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
           ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) := by
-  have hSc : S = rotatingLoop k a b d :=
+  have hSc : S = orbitTorusRotatingLoop k a b d :=
     funext fun t ↦ ContinuousLinearMap.ext fun w ↦
-      (hS t w).trans (rotatingLoop_apply k a b d t w).symm
+      (hS t w).trans (orbitTorusRotatingLoop_apply k a b d t w).symm
   -- The orbit torus is its own cover with `q = n = 1` and `a = 0`.
   have h := torusTwistSign_eq_orbitTorusTwistSign_of_rotate A (ν := fun _ ↦ (a : ℂ))
     (μ := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const hp hp_top hd.ne' (q := 1) (n := 1) 0
     e (by rw [he₁, Nat.cast_one, one_mul]) (by rw [he₂]; push_cast; ring) k
     (ν' := fun _ ↦ ((a + k * Real.pi / (2 * d) : ℝ) : ℂ)) contMDiff_const hμ
-    (fun _ ↦ by push_cast; ring) hμb (S := fun _ ↦ constLoop a b) (S' := S) (χ := χ)
-    continuous_const (hSc ▸ continuous_rotatingLoop k a b d)
-    (fun _ w ↦ constLoop_apply a b w) (fun z w ↦ by rw [hS, hμb, mul_assoc])
+    (fun _ ↦ by push_cast; ring) hμb (S := fun _ ↦ orbitTorusConstLoop a b) (S' := S) (χ := χ)
+    continuous_const (hSc ▸ continuous_orbitTorusRotatingLoop k a b d)
+    (fun _ w ↦ orbitTorusConstLoop_apply a b w) (fun z w ↦ by rw [hS, hμb, mul_assoc])
     (by
       rw [pow_one]
       exact torusTwistSign_const_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂
-        (fun _ w ↦ constLoop_apply a b w) _)
+        (fun _ w ↦ orbitTorusConstLoop_apply a b w) _)
   rwa [pow_one] at h
 
 /-- **The determinant sign of a negative hyperbolic orbit torus twisted along the orbit is `-1`.**

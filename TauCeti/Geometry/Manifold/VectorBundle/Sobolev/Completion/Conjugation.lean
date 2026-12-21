@@ -58,6 +58,14 @@ and whose basis `(b_k)` of the model fibre is real, `conj (b_k) = b_k`.
   (`TauCeti.isFredholm_sectionChartRealSobolevExtension`): this is the realization of a real
   elliptic operator as a real Fredholm operator between real Sobolev spaces, on which orientations
   of real determinant lines are defined and transported.
+* **The Sobolev scale.** For `r ≤ s` the inclusion `H^s(M; ℂ ⊗ E) ⊆ H^r(M; ℂ ⊗ E)` commutes with
+  conjugation (`TauCeti.sectionChartSobolevInclusion_comp_sectionChartSobolevConj`), so it
+  restricts to an inclusion of real Sobolev spaces `H^s(M; E) ⊆ H^r(M; E)`
+  (`TauCeti.sectionChartRealSobolevInclusion`). It fixes the smooth real sections, is injective
+  and has dense range (`TauCeti.sectionChartRealSobolevInclusion_toSectionChartRealSobolevSpace`,
+  `TauCeti.sectionChartRealSobolevInclusion_injective`,
+  `TauCeti.denseRange_sectionChartRealSobolevInclusion`): these are the maps of the regularity
+  squares that compare realizations of one operator at two Sobolev orders.
 
 Real Fredholm operators between these real Sobolev spaces are the input for transporting
 orientations of real determinant lines along continuous paths of Fredholm operators
@@ -69,6 +77,7 @@ orientations of real determinant lines along continuous paths of Fredholm operat
 * `TauCeti.sectionChartSobolevConj`: conjugation on `H^s(M; ℂ ⊗ E)`.
 * `TauCeti.sectionChartRealSobolevSpace`: its fixed points, the real Sobolev space.
 * `TauCeti.toSectionChartRealSobolevSpace`: a smooth real section in the real Sobolev space.
+* `TauCeti.sectionChartRealSobolevInclusion`: the inclusion `H^s(M; E) ⊆ H^r(M; E)`, `r ≤ s`.
 * `TauCeti.sectionChartRealSobolevExtension`: a real operator acting on the real Sobolev spaces.
 
 ## Main results
@@ -362,6 +371,107 @@ theorem denseRange_toSectionChartRealSobolevSpace
   rw [Function.comp_apply, hP, coe_toSectionChartRealSobolevSpace_apply,
     sectionChartSobolevConj_toSectionChartSobolevSpace, ← map_add, h, map_add, map_add]
   module
+
+/-! ### Inclusions between real Sobolev spaces -/
+
+section Inclusion
+
+variable {r s : ℝ}
+
+/-- **The inclusions commute with conjugation.** For `r ≤ s`, the inclusion
+`H^s(M; ℂ ⊗ E) ⊆ H^r(M; ℂ ⊗ E)` commutes with conjugation, since both composites are continuous
+and agree on the dense smooth sections. -/
+theorem sectionChartSobolevInclusion_comp_sectionChartSobolevConj
+    (hb : ∀ k, Complexification.conj F (b k) = b k) (h : r ≤ s) :
+    ((sectionChartSobolevInclusion he ψ (fun i ↦ (t i).complexification) ρ hρ b h).restrictScalars
+        ℝ).comp (sectionChartSobolevConj he ψ t ρ hρ b hb s) =
+      (sectionChartSobolevConj he ψ t ρ hρ b hb r).comp
+        ((sectionChartSobolevInclusion he ψ (fun i ↦ (t i).complexification) ρ hρ b
+          h).restrictScalars ℝ) := by
+  ext1 x
+  refine (LinearMap.denseRange_toRangeClosure _).induction_on x
+    (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
+  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.coe_restrictScalars']
+  rw [← toSectionChartSobolevSpace, sectionChartSobolevConj_toSectionChartSobolevSpace,
+    LinearMap.rangeClosureMap_toRangeClosure, LinearMap.rangeClosureMap_toRangeClosure,
+    ← toSectionChartSobolevSpace, sectionChartSobolevConj_toSectionChartSobolevSpace]
+
+/-- **The inclusion of real Sobolev spaces** `H^s(M; E) ⊆ H^r(M; E)` for `r ≤ s`: the restriction
+of the inclusion `H^s(M; ℂ ⊗ E) ⊆ H^r(M; ℂ ⊗ E)` to the fixed points of conjugation. -/
+def sectionChartRealSobolevInclusion (hb : ∀ k, Complexification.conj F (b k) = b k)
+    (h : r ≤ s) :
+    sectionChartRealSobolevSpace he ψ t ρ hρ b hb s →L[ℝ]
+      sectionChartRealSobolevSpace he ψ t ρ hρ b hb r :=
+  ((sectionChartSobolevInclusion he ψ (fun i ↦ (t i).complexification) ρ hρ b h).restrictScalars
+    ℝ).restrictEigenspace (sectionChartSobolevInclusion_comp_sectionChartSobolevConj he ψ t ρ hρ b
+      hb h) 1
+
+@[simp]
+theorem coe_sectionChartRealSobolevInclusion_apply
+    (hb : ∀ k, Complexification.conj F (b k) = b k) (h : r ≤ s)
+    (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :
+    (sectionChartRealSobolevInclusion he ψ t ρ hρ b hb h x :
+        sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b r) =
+      sectionChartSobolevInclusion he ψ (fun i ↦ (t i).complexification) ρ hρ b h x :=
+  ContinuousLinearMap.coe_restrictEigenspace_apply _ _ _ x
+
+/-- The inclusion `H^s(M; E) ⊆ H^s(M; E)` of real Sobolev spaces is the identity. -/
+@[simp]
+theorem sectionChartRealSobolevInclusion_self (hb : ∀ k, Complexification.conj F (b k) = b k) :
+    sectionChartRealSobolevInclusion he ψ t ρ hρ b hb (le_refl s) = 1 :=
+  ContinuousLinearMap.ext fun x ↦ Subtype.ext <| by simp
+
+/-- The inclusion of real Sobolev spaces fixes the smooth real sections. -/
+@[simp]
+theorem sectionChartRealSobolevInclusion_toSectionChartRealSobolevSpace
+    (hb : ∀ k, Complexification.conj F (b k) = b k) (h : r ≤ s)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯) :
+    sectionChartRealSobolevInclusion he ψ t ρ hρ b hb h
+        (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u) =
+      toSectionChartRealSobolevSpace he ψ t ρ hρ b hb r u :=
+  Subtype.ext <| by
+    rw [coe_sectionChartRealSobolevInclusion_apply, coe_toSectionChartRealSobolevSpace_apply,
+      coe_toSectionChartRealSobolevSpace_apply, LinearMap.rangeClosureMap_toRangeClosure]
+
+/-- The inclusion of real Sobolev spaces is injective. -/
+theorem sectionChartRealSobolevInclusion_injective
+    (hb : ∀ k, Complexification.conj F (b k) = b k) (h : r ≤ s) :
+    Function.Injective (sectionChartRealSobolevInclusion he ψ t ρ hρ b hb h) := fun x y hxy ↦
+  Subtype.ext <| sectionChartSobolevInclusion_injective he ψ (fun i ↦ (t i).complexification) ρ hρ
+    b h <| by simpa using congrArg Subtype.val hxy
+
+/-- The inclusion of real Sobolev spaces has dense range, since its range contains the smooth real
+sections. -/
+theorem denseRange_sectionChartRealSobolevInclusion
+    (hb : ∀ k, Complexification.conj F (b k) = b k) (h : r ≤ s) :
+    DenseRange (sectionChartRealSobolevInclusion he ψ t ρ hρ b hb h) :=
+  (denseRange_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb r).mono <| by
+    rintro _ ⟨u, rfl⟩
+    exact ⟨_, sectionChartRealSobolevInclusion_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb h u⟩
+
+/-- The inclusions of real Sobolev spaces `H^s(M; E) ⊆ H^r(M; E) ⊆ H^q(M; E)` compose to the
+inclusion `H^s(M; E) ⊆ H^q(M; E)`. -/
+@[simp]
+theorem sectionChartRealSobolevInclusion_comp_sectionChartRealSobolevInclusion {q : ℝ}
+    (hb : ∀ k, Complexification.conj F (b k) = b k) (h₁ : r ≤ s) (h₂ : q ≤ r) :
+    sectionChartRealSobolevInclusion he ψ t ρ hρ b hb h₂ ∘L
+        sectionChartRealSobolevInclusion he ψ t ρ hρ b hb h₁ =
+      sectionChartRealSobolevInclusion he ψ t ρ hρ b hb (h₂.trans h₁) :=
+  ContinuousLinearMap.ext fun x ↦ Subtype.ext <| by simp
+
+/-- The inclusions of real Sobolev spaces `H^s(M; E) ⊆ H^r(M; E) ⊆ H^q(M; E)`, applied in turn to
+`x`, give the inclusion `H^s(M; E) ⊆ H^q(M; E)` applied to `x`. -/
+@[simp]
+theorem sectionChartRealSobolevInclusion_sectionChartRealSobolevInclusion_apply {q : ℝ}
+    (hb : ∀ k, Complexification.conj F (b k) = b k) (h₁ : r ≤ s) (h₂ : q ≤ r)
+    (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :
+    sectionChartRealSobolevInclusion he ψ t ρ hρ b hb h₂
+        (sectionChartRealSobolevInclusion he ψ t ρ hρ b hb h₁ x) =
+      sectionChartRealSobolevInclusion he ψ t ρ hρ b hb (h₂.trans h₁) x :=
+  Subtype.ext <| by simp
+
+end Inclusion
 
 /-! ### Operators commuting with conjugation -/
 

@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.Order.Filter.Tendsto
 
 /-!
@@ -32,11 +35,17 @@ boundary lines and its two ends.
   is a bijection of the open and of the closed strip.
 * `TauCeti.image_I_sub_setOf_im_eq`: the reflection `z ↦ i - z` maps the line `z.im = a` onto
   the line `z.im = 1 - a`.
+* `TauCeti.exists_mem_strip_of_eventually`: a property holding near the negative end of the closed
+  strip holds at some point of the open strip.
+* `TauCeti.finite_strip_inter_preimage_singleton`: a nonconstant holomorphic map on the open strip,
+  continuous on the closed strip with limits at both ends, takes each value other than its limits
+  and its values on the boundary lines only finitely often.
 -/
 
 public section
 
 open Complex Filter Set
+open scoped Topology
 
 namespace TauCeti
 
@@ -100,5 +109,60 @@ theorem image_I_sub_setOf_im_eq (a : ℝ) :
   refine ⟨?_, fun hw => ⟨I - w, by simp_all, sub_sub_cancel _ _⟩⟩
   rintro ⟨z, hz, rfl⟩
   simp_all
+
+/-- A property holding near the negative end `comap re atBot ⊓ 𝓟 {z | 0 ≤ z.im ≤ 1}` of the closed
+strip holds at some point of the open strip `0 < z.im < 1`. -/
+theorem exists_mem_strip_of_eventually {p : ℂ → Prop}
+    (hp : ∀ᶠ z in comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}, p z) :
+    ∃ z ∈ {z : ℂ | z.im ∈ Ioo 0 1}, p z := by
+  obtain ⟨r, hr⟩ := eventually_atBot.1 (eventually_comap.1 (eventually_inf_principal.1 hp))
+  exact ⟨⟨r, 1 / 2⟩, ⟨by norm_num, by norm_num⟩,
+    hr r le_rfl _ rfl ⟨by norm_num, by norm_num⟩⟩
+
+/-- A map continuous on the closed strip `0 ≤ z.im ≤ 1` and holomorphic on the open strip, not
+constant there and with limits `x` and `y` at the two ends, takes a value `q ∉ {x, y}` which it
+does not take on the two boundary lines only finitely often on the open strip. -/
+theorem finite_strip_inter_preimage_singleton {g : ℂ → ℂ} {x y q : ℂ}
+    (hgc : ContinuousOn g {z | z.im ∈ Icc 0 1}) (hgd : DifferentiableOn ℂ g {z | z.im ∈ Ioo 0 1})
+    (hgx : Tendsto g (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 x))
+    (hgy : Tendsto g (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 y)) (hqx : q ≠ x) (hqy : q ≠ y)
+    (hq₀ : ∀ z : ℂ, z.im = 0 → g z ≠ q) (hq₁ : ∀ z : ℂ, z.im = 1 → g z ≠ q) {t₀ : ℂ}
+    (ht₀ : t₀.im ∈ Ioo 0 1) (hgt₀ : g t₀ ≠ q) :
+    ({z | z.im ∈ Ioo 0 1} ∩ g ⁻¹' {q}).Finite := by
+  set C := {z : ℂ | z.im ∈ Icc 0 1}
+  -- Near each end, `g` stays away from `q`.
+  have hend (l : Filter ℝ) (p : ℂ) (hp : q ≠ p) (hg : Tendsto g (comap re l ⊓ 𝓟 C) (𝓝 p)) :
+      ∀ᶠ r in l, ∀ z : ℂ, z.re = r → z ∈ C → g z ∈ ({q} : Set ℂ)ᶜ :=
+    eventually_comap.1 (eventually_inf_principal.1
+      (hg.eventually (isOpen_compl_singleton.mem_nhds hp.symm)))
+  obtain ⟨a, ha⟩ := eventually_atBot.1 (hend atBot x hqx hgx)
+  obtain ⟨b, hb⟩ := eventually_atTop.1 (hend atTop y hqy hgy)
+  -- So the preimage of `q` in the closed strip is a compact subset of the open strip.
+  have hK : IsCompact (C ∩ g ⁻¹' {q}) := by
+    refine ((isCompact_Icc (a := a) (b := b)).reProdIm
+      (isCompact_Icc (a := (0 : ℝ)) (b := 1))).of_isClosed_subset
+      (hgc.preimage_isClosed_of_isClosed (isClosed_Icc.preimage continuous_im) isClosed_singleton)
+      ?_
+    rintro z ⟨hzC, hzq⟩
+    refine ⟨⟨?_, ?_⟩, hzC⟩
+    · by_contra h
+      exact ha z.re (not_le.1 h).le z rfl hzC hzq
+    · by_contra h
+      exact hb z.re (not_le.1 h).le z rfl hzC hzq
+  have hKS : C ∩ g ⁻¹' {q} ⊆ {z | z.im ∈ Ioo 0 1} := by
+    rintro z ⟨hzC, hzq⟩
+    rcases hzC.1.eq_or_lt with h | h
+    · exact (hq₀ z h.symm hzq).elim
+    rcases hzC.2.eq_or_lt with h' | h'
+    · exact (hq₁ z h' hzq).elim
+    exact ⟨h, h'⟩
+  have hSo : IsOpen {z : ℂ | z.im ∈ Ioo 0 1} := isOpen_Ioo.preimage continuous_im
+  have hSp : IsPreconnected {z : ℂ | z.im ∈ Ioo 0 1} :=
+    ((convex_Ioo (0 : ℝ) 1).linear_preimage Complex.imLm).isPreconnected
+  have hga := (hgd.analyticOnNhd hSo).sub (analyticOnNhd_const (v := q))
+  refine (hga.finite_setOf_mem_and_eq_zero_of_isCompact hSp ht₀ (sub_ne_zero.2 hgt₀) hK
+    hKS).subset ?_
+  rintro z ⟨hzS, hzq⟩
+  exact ⟨⟨Ioo_subset_Icc_self hzS, hzq⟩, sub_eq_zero.2 hzq⟩
 
 end TauCeti

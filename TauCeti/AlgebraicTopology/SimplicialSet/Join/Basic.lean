@@ -557,6 +557,18 @@ lemma comp_homEquiv_symm_right (d : JoinData X K L) {a : Y ⟶ X}
     a ≫ homEquiv.symm d = Subcomplex.lift a ha ≫ d.right ≫ inr K L := by
   rw [← joinFiber_one_ι_comp_homEquiv_symm, Subcomplex.lift_ι_assoc]
 
+/-- A map out of a join to a standard simplex has prescribed composite with the
+map classified by join data if it agrees on the two fibres of the join projection. -/
+lemma homEquiv_symm_comp_eq_of_joinFiber {m : ℕ} (e : JoinData Z K L) (g : join K L ⟶ Δ[m])
+    (b : Z ⟶ Δ[m]) (hl : e.left ≫ inl K L ≫ g = (joinFiber e.p 0).ι ≫ b)
+    (hr : e.right ≫ inr K L ≫ g = (joinFiber e.p 1).ι ≫ b) :
+    homEquiv.symm e ≫ g = b := by
+  apply hom_ext_joinFiber_stdSimplex e.p
+  intro j
+  fin_cases j
+  · exact (joinFiber_zero_ι_comp_homEquiv_symm_assoc e g).trans hl
+  · exact (joinFiber_one_ι_comp_homEquiv_symm_assoc e g).trans hr
+
 /-- The map to `K ⋆ L` given by join data lies over the map to `Δ[1]` of the join data. -/
 @[reassoc (attr := simp)]
 lemma homEquiv_symm_comp_π (d : JoinData X K L) : homEquiv.symm d ≫ π K L = d.p := by
@@ -592,6 +604,26 @@ lemma exists_comp_inr_eq_iff {F : X ⟶ join K L} :
     (∃ a : X ⟶ L, a ≫ inr K L = F) ↔ F ≫ π K L = const (stdSimplex.const 1 1 _) := by
   rw [← range_le_joinFiber_iff, ← range_inr, Subcomplex.exists_comp_eq_iff_range_le]
 
+/-- If a map over the interval is monic on both ends of a join, it is monic. -/
+lemma mono_of_mono_inl_of_mono_inr (a : join X Y ⟶ Z) (p : Z ⟶ Δ[1])
+    (hp : a ≫ p = π X Y) (hl : Mono (inl X Y ≫ a)) (hr : Mono (inr X Y ≫ a)) :
+    Mono a where
+  right_cancellation {T} f g h := by
+    have e : f ≫ π X Y = g ≫ π X Y := by rw [← hp, ← Category.assoc, h, Category.assoc]
+    refine hom_ext_joinFiber fun i ↦ ?_
+    have cancel {D U : SSet.{u}} (ι : D ⟶ T) (k : U ⟶ join X Y) [Mono (k ≫ a)]
+        (hf : ∃ f', f' ≫ k = ι ≫ f) (hg : ∃ g', g' ≫ k = ι ≫ g) :
+        ι ≫ f = ι ≫ g := by
+      obtain ⟨f', hf⟩ := hf
+      obtain ⟨g', hg⟩ := hg
+      have h' : f' = g' := (cancel_mono (k ≫ a)).1 (by
+        rw [← Category.assoc, hf, ← Category.assoc, hg, Category.assoc, h, Category.assoc])
+      exact hf.symm.trans (h' ▸ hg)
+    fin_cases i
+    · exact cancel _ (inl X Y) (exists_comp_inl_eq_iff.2 (by simp))
+        (exists_comp_inl_eq_iff.2 (by simp [← e]))
+    · exact cancel _ (inr X Y) (exists_comp_inr_eq_iff.2 (by simp))
+        (exists_comp_inr_eq_iff.2 (by simp [← e]))
 /-- A map to `Δ[0] ⋆ L` over the vertex `0` is constant at the cone point. -/
 lemma eq_from_comp_inl {F : X ⟶ join Δ[0] L} (hF : F ≫ π _ _ = const (stdSimplex.const 1 0 _)) :
     F = stdSimplex.isTerminalObj₀.from X ≫ inl _ _ := by

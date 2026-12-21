@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Kernel.Posterior
+public import TauCeti.Probability.Kernel.Posterior
 public import TauCeti.Probability.MarkovChain.ChainPath
 
 /-!
@@ -25,8 +25,14 @@ Any Markov versions of the posteriors give the same law
 `t - 1`, following the convention of `TauCeti.Probability.forwardPath_reverse` for the
 Gaussian noising chain.
 
-For the finite stationary irreducible case see D. A. Levin and Y. Peres, *Markov Chains and
-Mixing Times*, second edition, §1.6, Proposition 1.23, p. 14.
+If the same Markov kernel `κ` preserves the initial law `π` at every step, all marginals
+are `π`. The reversed chain starts from `π` and uses the same posterior `κ†π` at every step
+(`ProbabilityTheory.Kernel.chainPath_map_reverseIndex_of_invariant`). Indeed, the joint law
+`π ⊗ₘ κ†π` is the forward joint law with the coordinates swapped.
+
+For the finite stationary irreducible case see D. A. Levin and Y. Peres, with contributions
+by E. L. Wilmer, *Markov Chains and Mixing Times*, second edition, §1.6, equation (1.32)
+and Proposition 1.23, p. 14.
 -/
 
 public section
@@ -101,3 +107,21 @@ theorem chainPath_map_reverseIndex_eq_chainPath_reversedKernel (T : ℕ) :
     (fun t ↦ (P (t - 1))†(chainMarginal μ P (t - 1))) (fun _ _ _ ↦ .rfl)
 
 end TauCeti.Probability
+
+open TauCeti.Probability
+
+namespace ProbabilityTheory.Kernel
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- **Time reversal of a stationary Markov chain.** On a nonempty standard Borel space,
+if a Markov kernel `κ` preserves a finite measure `π`, the path law from `π` read backwards
+through any horizon is the path law from `π` with transition kernel `κ†π`. -/
+theorem chainPath_map_reverseIndex_of_invariant [StandardBorelSpace E] [Nonempty E]
+    (κ : Kernel E E) [IsMarkovKernel κ] (π : Measure E) [IsFiniteMeasure π]
+    (hκ : κ.Invariant π) (T : ℕ) :
+    (chainPath π (fun _ ↦ κ) T).map (reverseIndex T) = chainPath π (fun _ ↦ κ†π) T := by
+  rw [chainPath_map_reverseIndex π _ (fun _ ↦ κ†π) fun _ _ ↦ ?_, hκ.chainMarginal_eq]
+  simpa only [hκ.chainMarginal_eq] using hκ.compProd_posterior_eq_map_swap.symm
+
+end ProbabilityTheory.Kernel

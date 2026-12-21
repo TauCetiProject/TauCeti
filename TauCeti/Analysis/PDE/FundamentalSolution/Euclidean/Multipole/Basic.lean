@@ -100,8 +100,7 @@ theorem exists_forall_hasFPowerSeriesOnBall_newtonianKernel (n : ℕ) :
   have hG : s ^ (2 - (n : ℝ)) • (newtonianKernel n ∘ u) = newtonianKernel n := by
     funext y
     rw [Pi.smul_apply, Function.comp_apply, hu_apply, newtonianKernel_map_linearIsometryEquiv,
-      newtonianKernel_smul, norm_inv, Real.norm_of_nonneg hs.le, Real.inv_rpow hs.le,
-      smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ (Real.rpow_pos_of_pos hs _).ne', one_mul]
+      smul_eq_mul, rpow_mul_newtonianKernel_inv_smul n hs]
   have hu : ‖u‖₊ ≤ ‖a‖₊⁻¹ := by
     rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_inv, coe_nnNorm]
     refine (norm_smul_le s⁻¹ Q.toLinearIsometry.toContinuousLinearMap).trans ?_

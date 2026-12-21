@@ -52,6 +52,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
   ring `R` is algebraic over `R`.
 * `TauCeti.isIntegral_of_pow_eq_self`: an element `x` of an `R`-algebra with `x ^ n = x` for some
   `n ≠ 1` is integral over `R`.
+* `TauCeti.isIntegral_int_map_iff`: an injective ring homomorphism preserves and reflects
+  integrality over `ℤ`.
 * `MonoidHom.isIntegral_coe_apply`: the values of a homomorphism from a finite monoid to the units
   of a ring, such as the values of a character of a finite group, are integral over `ℤ`.
 * `Set.Finite.fg_adjoin_of_pairwise_commute`: finitely many pairwise commuting integral
@@ -72,6 +74,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
   `b ≠ 0`, then `x` is integral over `ℚ`.
 * `TauCeti.isIntegral_of_pow_add_pow_eq_mul_pow`: integrality from a monic power relation
   with integral coefficients.
+* `IsIntegral.aeval`: a polynomial with integral coefficients takes integral values at integral
+  elements.
 * `IsIntegral.of_sq_add_mul_add_eq_zero`: if `y ^ 2 + b * y + c = 0` with `b` and `c` integral over
   `R` and commuting with each other, then `y` is integral over `R`. The algebra need not be
   commutative, and `y` need not commute with `b` or `c`.
@@ -348,6 +352,12 @@ theorem Set.Finite.fg_adjoin_of_pairwise_commute {R A : Type*} [CommRing R] [Rin
 
 namespace TauCeti
 
+/-- An injective ring homomorphism preserves and reflects integrality over `ℤ`. -/
+theorem isIntegral_int_map_iff {A B F : Type*} [Ring A] [Ring B] [FunLike F A B]
+    [RingHomClass F A B] (f : F) (hf : Function.Injective f) {x : A} :
+    IsIntegral ℤ (f x) ↔ IsIntegral ℤ x :=
+  isIntegral_algHom_iff (f : A →+* B).toIntAlgHom hf
+
 /-- If every element of `P` maps to an element of `L` integral over `R`, then every element of `L`
 integral over `P` is integral over `R`. No algebra structure between `R` and `P` is needed. -/
 theorem isIntegral_trans_common {R P L : Type*} [CommRing R] [CommRing P]
@@ -439,6 +449,18 @@ theorem isIntegral_of_pow_add_pow_eq_mul_pow {R A : Type*} [CommRing R] [CommRin
   exact isIntegral_trans g (hpow.of_pow hn)
 
 end TauCeti
+
+open Polynomial in
+/-- **A polynomial with integral coefficients takes integral values at integral elements.** If
+`x` is integral over `R` and the coefficients of `p ∈ S[X]` become integral over `R` in `A`, then
+`p(x)` is integral over `R`. -/
+theorem IsIntegral.aeval {R S A : Type*} [CommRing R] [CommSemiring S] [CommRing A] [Algebra R A]
+    [Algebra S A] {x : A} (hx : IsIntegral R x) {p : S[X]}
+    (hp : ∀ i, IsIntegral R (algebraMap S A (p.coeff i))) : IsIntegral R (aeval x p) := by
+  rw [aeval_eq_sum_range]
+  exact IsIntegral.sum _ fun i _ ↦ by
+    rw [Algebra.smul_def]
+    exact (hp i).mul (hx.pow i)
 
 /-- **If `y ^ 2 + b * y + c = 0` with `b` and `c` integral over `R` and commuting with each other,
 then `y` is integral over `R`.**

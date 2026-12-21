@@ -33,6 +33,9 @@ subcomplex spanned by the critical points of index at most `n - 1`
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_iff`), equivalently when the class
 vanishes on the top column `E^∞_{n,*}` of the index spectral sequence
 (`TauCeti.IsAdaptedPseudoGradient.indexToTopColumnEInfty_eq_zero_iff_dgMorseMaxComponent_eq_zero`).
+With several critical points of index `n`, a class vanishing on the top column still has zero
+component at each of them
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero`).
 These are the twisted-complex statements
 `TauCeti.TwistingCocycle.topComponentCohomology_eq_zero_iff` and
 `TauCeti.TwistingCocycle.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero` for the
@@ -49,9 +52,12 @@ component at the maximum
 `TauCeti.fibrationLocalSystemMap` induced by a map of fibrations over the base, these are the
 Morse-side algebraic input to the reference's naturality of the shriek map of the inclusion of a
 point under maps of fibrations (Proposition 2.12) and to its Corollary 2.13, where the hypothesis
-on `φ` is the analogue of the condition `σ_*[F] ≠ 0` on the fibre class. They give these
-statements only once the component at the maximum is identified with the shriek map, which is
-not done here.
+on `φ` is the analogue of the condition `σ_*[F] ≠ 0` on the fibre class. The component at the
+maximum is related to the shriek map in `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr`
+(see below). Proposition 2.12, read through the shriek map, is the naturality of the shriek map in
+the coefficients (`TauCeti.IsAdaptedPseudoGradient.shiftMap_dgMorseComplexUmkehrHom_naturality`,
+in `TauCeti.Geometry.Manifold.Morse.DG.Umkehr`), and Corollary 2.13, read through the shriek map,
+is in `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.LivesOver`.
 
 The same component is defined on the superlevel DG Morse complex
 `𝓕 ⊗ ⟨Crit f ∩ {b ≤ f}⟩` (`TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelComplex`) of a level
@@ -118,9 +124,20 @@ nonorientable `ℝℙ²`, in `TauCeti.Geometry.Manifold.Morse.DG.RealProjectiveP
 
 Barraud, Damian, Humilière and Oancea characterize the classes living over the fundamental class
 of the base by their component at the maximum (Proposition 2.5) and by the top column of the
-spectral sequence (Proposition 2.6). This file gives the Morse side of that characterization: the
-identification of the component at the maximum with the shriek map of the inclusion of a point is
-not made here.
+spectral sequence (Proposition 2.6). This file gives the Morse side of that characterization. The
+component at the maximum is related to the shriek map `i_!` of the inclusion of a point in
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr`: for a compact boundaryless base, `i_! α`
+vanishes exactly when the component of `α` at the maximum does
+(`TauCeti.IsAdaptedPseudoGradient.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq`),
+provided the maximum is the only critical point of top index with a nonzero entry of the
+continuation cocycle into the point, and the class of that entry in `H₀(Ω_{y₀} Y; R)` is a unit.
+Both hypotheses hold along a Morse–Smale map, for a continuation chain system representing
+fundamental classes of the continuation spaces, in
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.Representing`. The shriek-map form of
+Proposition 2.6, that `i_! α` vanishes exactly when `α` vanishes on the top column of the index
+spectral sequence, and its ordinary top class with classical coefficients are in
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.LivesOver`. Bases with boundary are not
+treated.
 
 ## Main definitions
 
@@ -138,8 +155,12 @@ not made here.
   class of a cycle exactly when the coefficient at the maximum is a boundary.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_iff`: at the only critical point of
   maximal index, it vanishes exactly on the classes coming from the critical points of lower index.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_iff_of_forall_eq`: at the only
+  critical point, it vanishes only on the zero class.
 * `TauCeti.IsAdaptedPseudoGradient.indexToTopColumnEInfty_eq_zero_iff_dgMorseMaxComponent_eq_zero`:
   and exactly on the classes vanishing on the top column of the index spectral sequence.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero`:
+  at any critical point of maximal index, it vanishes on the classes vanishing on the top column.
 * `TauCeti.IsAdaptedPseudoGradient.coe_dgMorseMaxComponent_homologyMap_twistedCochainComplexMap`:
   it is natural in the coefficients.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_homologyMap_ne_zero`:
@@ -318,6 +339,30 @@ theorem dgMorseMaxComponent_eq_zero_iff
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).topComponentCohomology_eq_zero_iff _ _ _ _
       (fun y ↦ Subtype.ext (eq_of_natCast_manifoldMorseIndex_eq huniq y)) α)
 
+/-- **A single critical point detects every class.** If the critical point `x_max` of index `n`,
+the dimension of `M`, is the only critical point of `f`, as for the point `ℝ⁰` and any function, a
+DG Morse cohomology class vanishes exactly when its component at `x_max` does: there are no
+critical points of lower index from which a class could come
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_iff`). -/
+theorem dgMorseMaxComponent_eq_zero_iff_of_forall_eq
+    (hall : ∀ x : criticalPoints 𝓘(ℝ, E) f, x = xmax) {k : ℤ}
+    (α : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).homology k) :
+    hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k α = 0 ↔ α = 0 := by
+  rw [hX.dgMorseMaxComponent_eq_zero_iff hf hdense hθ hc S 𝓕 hmax (fun x _ ↦ hall x)]
+  refine ⟨fun ⟨β, hβ⟩ ↦ ?_, fun h ↦ h ▸ Submodule.zero_mem _⟩
+  -- Every generator has index `n`, so the stage `F_{n-1}` of the index filtration is zero, and so
+  -- is its cohomology.
+  have hZ : Limits.IsZero (((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedIndexCochainComplex
+      𝓕.isDGRightModule ((finrank ℝ E : ℤ) - 1)).homology k) :=
+    (HomologicalComplex.homologyFunctor _ _ k).map_isZero
+      (((hX.barraudCorneaCocycle hf hdense hθ hc S).isZero_twistedIndexFiltrationFunctor_obj _
+        𝓕.isDGRightModule (p := (finrank ℝ E : ℤ) - 1) fun x ↦ by rw [hall x, hmax]; omega).of_iso
+        ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedIndexFiltrationFunctorObjIso _
+          𝓕.isDGRightModule _).symm)
+  -- So the map from it to the cohomology of the whole complex is zero.
+  rw [← hβ]
+  exact congrArg (fun φ ↦ ModuleCat.Hom.hom φ β) (hZ.eq_of_src _ 0)
+
 /-- **The component at the only critical point of maximal index detects the top column.** If
 `x_max` is the only critical point of index `n`, the dimension of `M`, a DG Morse cohomology class
 vanishes on the top column `E^∞_{n,*}` of the index spectral sequence exactly when its component
@@ -334,6 +379,19 @@ theorem indexToTopColumnEInfty_eq_zero_iff_dgMorseMaxComponent_eq_zero
     |>.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero _ _ _ _
       (fun y ↦ Subtype.ext (eq_of_natCast_manifoldMorseIndex_eq huniq y)) α).trans
     (hX.dgMorseMaxComponent_eq_zero_iff_topComponentCohomology hf hdense hθ hc S 𝓕 hmax α).symm
+
+/-- **A class vanishing on the top column has zero component at every maximum.** For any critical
+point `x_max` of index `n`, unique or not, a DG Morse cohomology class that vanishes on the top
+column `E^∞_{n,*}` of the index spectral sequence has zero component at `x_max`. -/
+theorem dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero {k : ℤ}
+    {α : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).homology k}
+    (hα : ((hX.barraudCorneaCocycle hf hdense hθ hc S).indexToTopColumnEInfty 𝓕.differential
+        𝓕.isDGRightModule
+        (fun x ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one (f := f) x) k).hom α = 0) :
+    hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k α = 0 :=
+  (hX.dgMorseMaxComponent_eq_zero_iff_topComponentCohomology hf hdense hθ hc S 𝓕 hmax α).2
+    ((hX.barraudCorneaCocycle hf hdense hθ hc S)
+      |>.topComponentCohomology_eq_zero_of_indexToTopColumnEInfty_eq_zero _ _ _ _ hα)
 
 /-! ### Naturality in the coefficients -/
 

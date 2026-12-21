@@ -17,9 +17,11 @@ Restriction to the clopen unit locus, transported along `PadicInt.unitsHomeomorp
 map. In the other order their composite is the ambient unit projector `unitRestriction`.
 Consequently the measures on the unit group identify with the kernel of `psiMeasure` on ambient
 measures. This lets intrinsic unit-group tests and ambient Amice calculations describe the same
-measure. For integral coefficients, `unitsMeasureAmiceEquiv` identifies these measures with the
-kernel of series psi via the Amice transform. Both comparisons are linear: additive convolution on
-`ℤ_p` and multiplicative convolution on `ℤ_pˣ` are different operations.
+measure. Restriction commutes with the dilation `x ↦ u x` by a unit
+(`AbstractMeasure.restrictUnits_map_mulLeft`). For integral coefficients,
+`unitsMeasureAmiceEquiv` identifies these measures with the kernel of series psi via the Amice
+transform. Both comparisons are linear: additive convolution on `ℤ_p` and multiplicative
+convolution on `ℤ_pˣ` are different operations.
 
 The construction uses the existing clopen restriction and pushforward APIs. Coefficients may be
 any topological commutative ring, including the zero ring; no completeness or ultrametricity is
@@ -87,6 +89,18 @@ theorem map_unitsVal_restrictUnits (μ : D(ℤ_[p], R)) :
 theorem map_unitsVal_injective :
     Function.Injective (map ⟨Units.val, Units.continuous_val⟩ : D(ℤ_[p]ˣ, R) → D(ℤ_[p], R)) :=
   Function.LeftInverse.injective restrictUnits_map_unitsVal
+
+/-- Restriction to the unit group commutes with the dilation `x ↦ u x` by a unit `u`. -/
+theorem restrictUnits_map_mulLeft (u : ℤ_[p]ˣ) (μ : D(ℤ_[p], R)) :
+    restrictUnits (map (ContinuousMap.mulLeft (u : ℤ_[p])) μ) =
+      map (ContinuousMap.mulLeft u) (restrictUnits μ) := by
+  have h : (ContinuousMap.mulLeft (u : ℤ_[p])).comp ⟨Units.val, Units.continuous_val⟩ =
+      (⟨Units.val, Units.continuous_val⟩ : C(ℤ_[p]ˣ, ℤ_[p])).comp (ContinuousMap.mulLeft u) := by
+    ext x
+    simp
+  refine map_unitsVal_injective ?_
+  rw [map_unitsVal_restrictUnits, unitRestriction_map_mulLeft_unit, ← map_unitsVal_restrictUnits,
+    map_map, map_map, h]
 
 /-- Restriction keeps a Dirac measure at a unit, with its intrinsic unit-group location. -/
 @[simp]

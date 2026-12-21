@@ -42,6 +42,8 @@ distance-regular graphs, and conversely.
   `p^k_(i,1)` of the scheme is the number of neighbours of `y` at distance `i` from `x`, for
   `x`, `y` at distance `k`; so `c_k = p^k_(k-1,1)` for `1 ≤ k`, `a_k = p^k_(k,1)`, and
   `b_k = p^k_(k+1,1)` for `k < diam`.
+* `SimpleGraph.IsDistanceRegular.exists_dist_eq_and_dist_eq_of_dist_eq`: whether some vertex is
+  at distance `a` from `x` and `b` from `y` depends only on the distance of `x` and `y`.
 
 ## Implementation notes
 
@@ -232,6 +234,22 @@ theorem intersectionNumber_distRel_one (h1 : 1 ≤ G.diam) (i k : Fin (G.diam + 
   rw [hG.isAssocScheme.intersectionNumber_eq_card rfl,
     ← card_adj_dist_eq_card_distRel hG.ediam_ne_top h1, hG.card_adj_dist_eq_intersectionCount,
     val_distRel_of_ediam_ne_top hG.ediam_ne_top]
+
+/-- In a distance-regular graph, whether some vertex is at distance `a` from `x` and at distance
+`b` from `y` depends only on the distance of `x` and `y`. -/
+theorem exists_dist_eq_and_dist_eq_of_dist_eq {x y x' y' : V} (hxy : G.dist x y = G.dist x' y')
+    {a b : ℕ} (h : ∃ z, G.dist x z = a ∧ G.dist z y = b) :
+    ∃ z, G.dist x' z = a ∧ G.dist z y' = b := by
+  obtain ⟨z, hza, hzb⟩ := h
+  have hG' := hG.ediam_ne_top
+  have ha : a < G.diam + 1 := hza ▸ Nat.lt_succ_of_le (dist_le_diam hG')
+  have hb : b < G.diam + 1 := hzb ▸ Nat.lt_succ_of_le (dist_le_diam hG')
+  have hpos : 0 < #{z | G.distRel x z = ⟨a, ha⟩ ∧ G.distRel z y = ⟨b, hb⟩} :=
+    card_pos.2 ⟨z, by simp [distRel_eq_iff hG', hza, hzb]⟩
+  rw [hG.isAssocScheme.card_eq _ _ x y x' y' ((distRel_eq_distRel_iff hG').2 hxy)] at hpos
+  obtain ⟨z', hz'⟩ := card_pos.1 hpos
+  simp only [mem_filter, mem_univ, true_and, distRel_eq_iff hG'] at hz'
+  exact ⟨z', hz'⟩
 
 end IsDistanceRegular
 

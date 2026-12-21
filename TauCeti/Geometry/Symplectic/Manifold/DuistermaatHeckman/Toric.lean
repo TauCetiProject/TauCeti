@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
+public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.EffectiveQuotient
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Basis
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
-import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Section
+import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Section.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.AbsolutelyContinuous
 import Mathlib.Analysis.Convex.Measure
 
@@ -64,6 +67,10 @@ measure charges it.
   lattice-normalized Lebesgue measure on its moment polytope.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_univ_eq_mul_dualMeasure`: its
   symplectic volume is `(2π)ⁿ` times the lattice-normalized volume of the moment polytope.
+* `liouvilleMeasure_univ_eq_mul_dualMeasure_quotientKerToPermHom`, in the namespace
+  `TauCeti.SmoothTwoForm.HamiltonianTorusData`: the same volume formula for an action that need not
+  be effective, when `dim M` is twice the dimension of the moment image, with the moment polytope
+  and lattice of the effective quotient.
 
 ## References
 
@@ -149,13 +156,9 @@ private theorem restrict_duistermaatHeckmanMeasure_eq {s : StrongDual ℝ E → 
   set L : (Fin n → ℝ) → StrongDual ℝ E := fun a ↦ ∑ j, a j • B j
   have hLc : Continuous L := by fun_prop
   -- The coordinates in `B` carry Lebesgue measure to the Haar measure of `B`.
-  have hLvol : volume.map L = B.addHaar := by
-    have hB : (Pi.basisFun ℝ (Fin n)).map B.equivFunL.symm.toLinearEquiv = B :=
-      Basis.eq_of_apply_eq fun i ↦ by
-        rw [Basis.map_apply, Pi.basisFun_apply]
-        exact _root_.Basis.equivFun_symm_single B i
-    have hL : L = B.equivFunL.symm := funext fun a ↦ (B.equivFun_symm_apply a).symm
-    rw [hL, ← Basis.addHaar_basisFun, Module.Basis.map_addHaar, hB]
+  have hLvol : volume.map L = B.addHaar :=
+    (funext fun a ↦ (B.equivFun_symm_apply a).symm : L = B.equivFunL.symm) ▸
+      B.measurePreserving_equivFunL_symm.map_eq
   have hV : {q : (Fin n → ℝ) × (Fin (2 * 0) → ℝ) | (∑ j, q.1 j • B j, q.2) ∈ U ×ˢ univ} =
       (L ⁻¹' U) ×ˢ univ := Set.ext fun q ↦ by simp [L]
   -- The map `(a, b) ↦ ∑ⱼ aⱼ Bⱼ` reads only the action coordinates `a`.
@@ -253,14 +256,11 @@ private theorem exists_restrict_duistermaatHeckmanMeasure_interior (h : σ.Hamil
   let b : Basis (Fin n) ℤ (periodLattice I G) :=
     Module.finBasisOfFinrankEq ℤ _ (hL.finrank_eq.trans hn)
   rw [← hL.addHaar_dualBasis b]
-  refine exists_isOpen_restrict_duistermaatHeckmanMeasure_eq (R := fun i ↦ periodLatticeMap I G
-    (b i)) h hσ hdim (hL.dualBasis b) (fun g ↦ ?_) (fun i j ↦ hL.dualBasis_apply_apply b j i)
-    (fun i ↦ (mulInvariantExp_two_pi_smul_eq_one_iff I G _).2 ⟨b i, rfl⟩) (fun v hv j ↦ ?_) hy₀
-  · obtain ⟨ξ, hξ⟩ := mulInvariantExpAddMonoidHom_surjective (I := I) (G := G) (Additive.ofMul g)
-    rw [mulInvariantExpAddMonoidHom_apply, Additive.ofMul.injective.eq_iff] at hξ
-    exact ⟨ξ, hξ⟩
-  · obtain ⟨m, rfl⟩ := (mulInvariantExp_two_pi_smul_eq_one_iff I G v).1 hv
-    exact ⟨b.repr m j, hL.dualBasis_apply_apply_eq_repr b j m⟩
+  exact exists_isOpen_restrict_duistermaatHeckmanMeasure_eq (R := fun i ↦ periodLatticeMap I G
+    (b i)) h hσ hdim (hL.dualBasis b) mulInvariantExp_surjective
+    (fun i j ↦ hL.dualBasis_apply_apply b j i)
+    (fun i ↦ (mulInvariantExp_two_pi_smul_eq_one_iff I G _).2 ⟨b i, rfl⟩)
+    (fun _ hv ↦ exists_dualBasis_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one b hv) hy₀
 
 /-- **The Duistermaat–Heckman measure of a symplectic toric manifold.** Let a torus `G` act
 effectively on a compact connected symplectic manifold `(M, σ)` of dimension `2n = 2 dim G` with
@@ -331,5 +331,46 @@ theorem liouvilleMeasure_univ_eq_mul_dualMeasure (h : σ.HamiltonianTorusData μ
       h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous.measurable,
     duistermaatHeckmanMeasure_eq_smul_restrict h hσ hdim, FunLike.coe_smul, Pi.smul_apply,
     Measure.restrict_apply_univ, smul_eq_mul]
+
+omit [T2Space G] [FaithfulSMul G M] [MeasurableSpace (StrongDual ℝ E)]
+  [BorelSpace (StrongDual ℝ E)] in
+/-- **The symplectic volume of a Hamiltonian torus manifold of complexity zero.** Let a torus `G`
+act, not necessarily effectively, on a compact connected symplectic manifold `(M, σ)` with moment
+map `μ`, and suppose that `dim M = 2n`, where `n` is the dimension of the moment image `μ(M)`.
+Then `M` is a symplectic toric manifold for the effective quotient `G ⧸ K`, `K` the kernel of the
+action, whose dimension is `n`
+(`TauCeti.SmoothTwoForm.IsMomentMap.finrank_quotientModelSpace_ker_toPermHom`). So for every moment
+map `ν` of `G ⧸ K`, such as the descent of `μ`
+(`TauCeti.SmoothTwoForm.HamiltonianTorusData.existsUnique_quotientKerToPermHom`), the symplectic
+volume of `M` is `(2π)ⁿ` times the volume of the moment polytope `conv ν(M)`, for the Lebesgue
+measure normalized by the period lattice of `G ⧸ K`. -/
+theorem liouvilleMeasure_univ_eq_mul_dualMeasure_quotientKerToPermHom
+    (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
+    (hn : finrank ℝ (vectorSpan ℝ (range μ)) = n)
+    (hK : IsClosed ((MulAction.toPermHom G M).ker : Set G))
+    [MeasurableSpace (StrongDual ℝ (Subgroup.QuotientModelSpace I (MulAction.toPermHom G M).ker))]
+    [BorelSpace (StrongDual ℝ (Subgroup.QuotientModelSpace I (MulAction.toPermHom G M).ker))] :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I hK
+    haveI := Subgroup.lieGroup_quotientOfIsClosed (I := I) hK
+    haveI : IsClosed ((MulAction.toPermHom G M).ker : Set G) := hK
+    ∀ {ν : M → Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, Subgroup.QuotientModelSpace I
+        (MulAction.toPermHom G M).ker) (G ⧸ (MulAction.toPermHom G M).ker))},
+      haveI := TauCeti.contMDiffSMul_quotientKerToPermHom (I := I) (I' := 𝓘(ℝ, E')) (M := M) hK
+      σ.HamiltonianTorusData ν →
+      σ.liouvilleMeasure n univ = ENNReal.ofReal (2 * Real.pi) ^ n *
+        (isIntegralLattice_periodLatticeMap
+          𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G M).ker)
+          (G ⧸ (MulAction.toPermHom G M).ker)).dualMeasure
+          (convexHull ℝ (range fun x ↦ (LinearMap.toContinuousLinearMap (ν x) :
+            StrongDual ℝ (Subgroup.QuotientModelSpace I (MulAction.toPermHom G M).ker)))) := by
+  intro ν hν
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I hK
+  have := Subgroup.lieGroup_quotientOfIsClosed (I := I) hK
+  have : IsClosed ((MulAction.toPermHom G M).ker : Set G) := hK
+  have := TauCeti.contMDiffSMul_quotientKerToPermHom (I := I) (I' := 𝓘(ℝ, E')) (M := M) hK
+  -- `G ⧸ K` is a torus acting effectively, of dimension `n`.
+  refine hν.liouvilleMeasure_univ_eq_mul_dualMeasure hσ ?_
+  rw [h.toIsMomentMap.finrank_quotientModelSpace_ker_toPermHom hσ.isNondegenerate, hn]
+  exact Fact.out
 
 end TauCeti.SmoothTwoForm.HamiltonianTorusData

@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Localization.Free
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.Flat.Pi
+import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Ideal.Pure
 import TauCeti.RingTheory.Localization.Module
 
@@ -48,6 +49,8 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
 
 ## Main declarations
 
+* `Module.exists_finset_span_eq_top_free_tensor_away`: a finitely presented flat module is free
+  after inverting any one of finitely many elements generating the unit ideal.
 * `Module.mem_freeLocus_of_mem_minimalPrimes`: over a reduced ring, every module is free at the
   minimal primes.
 * `Module.iInter_freeLocus_subquotient_subset_freeLocus`: a filtered module is free wherever all
@@ -130,6 +133,28 @@ theorem exists_free_tensor_away {ι : Type*} (s : Finset ι) (M : ι → Type*)
   let j : s := ⟨i, hi⟩
   let : Module.Free (Localization.Away (r j)) (LocalizedModule.Away (r j) (M i)) := hfree j
   exact free_tensor_away_of_dvd (M i) (Finset.dvd_prod_of_mem r (Finset.mem_attach s j))
+
+/-- **Finitely presented flat modules are Zariski-locally free.** There are finitely many elements
+of `R` generating the unit ideal such that `M` becomes free after inverting any one of them. -/
+theorem exists_finset_span_eq_top_free_tensor_away (M : Type*) [AddCommGroup M] [Module R M]
+    [Module.FinitePresentation R M] [Module.Flat R M] :
+    ∃ s : Finset R, Ideal.span (s : Set R) = ⊤ ∧
+      ∀ r ∈ s, Module.Free (Localization.Away r) (Localization.Away r ⊗[R] M) := by
+  have hlocal (p : PrimeSpectrum R) : ∃ f ∉ p.asIdeal,
+      Module.Free (Localization.Away f) (Localization.Away f ⊗[R] M) := by
+    obtain ⟨f, hf, hfree⟩ := exists_free_tensor_away {()} (fun _ : Unit ↦ M) p
+      fun _ _ ↦ ⟨inferInstance, by simp [Module.freeLocus_eq_univ]⟩
+    exact ⟨f, hf, hfree () (Finset.mem_singleton_self _)⟩
+  choose f hf hfree using hlocal
+  -- The chosen elements lie in no maximal ideal, so they generate the unit ideal.
+  have hspan : Ideal.span (Set.range f) = ⊤ := by
+    by_contra hne
+    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+    exact hf ⟨m, hm.isPrime⟩ (hle (Ideal.subset_span ⟨_, rfl⟩))
+  obtain ⟨s, hs, hs'⟩ := (Ideal.span_eq_top_iff_finite _).mp hspan
+  refine ⟨s, hs', fun r hr ↦ ?_⟩
+  obtain ⟨p, rfl⟩ := hs hr
+  exact hfree p
 
 end SimultaneousFreeness
 
@@ -402,15 +427,6 @@ theorem flat_localization_of_comap_mem_freeLocus (q : PrimeSpectrum S)
   have hU : U ≤ q.asIdeal.primeCompl := by
     rintro _ ⟨x, hx, rfl⟩
     exact hx
-  let : Algebra B (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.localizationAlgebraOfSubmonoidLe _ _ U q.asIdeal.primeCompl hU
-  have : IsScalarTower S B (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.localization_isScalarTower_of_submonoid_le _ _ U q.asIdeal.primeCompl hU
-  have : IsScalarTower R B (Localization.AtPrime q.asIdeal) :=
-    IsScalarTower.of_algebraMap_eq' (by
-      rw [IsScalarTower.algebraMap_eq R S B, ← RingHom.comp_assoc,
-        ← IsScalarTower.algebraMap_eq S B (Localization.AtPrime q.asIdeal),
-        ← IsScalarTower.algebraMap_eq R S (Localization.AtPrime q.asIdeal)])
   have : Free (Localization.AtPrime p.asIdeal) (LocalizedModule p.asIdeal.primeCompl S) := hq
   have : Flat R (Localization.AtPrime p.asIdeal) :=
     IsLocalization.flat _ p.asIdeal.primeCompl
@@ -418,12 +434,7 @@ theorem flat_localization_of_comap_mem_freeLocus (q : PrimeSpectrum S)
     Flat.trans R (Localization.AtPrime p.asIdeal) _
   have : Flat R B := Flat.of_linearEquiv
     (IsLocalizedModule.iso p.asIdeal.primeCompl (IsScalarTower.toAlgHom R S B).toLinearMap).symm
-  have : IsLocalization (q.asIdeal.primeCompl.map (algebraMap S B))
-      (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.isLocalization_of_submonoid_le B _ U q.asIdeal.primeCompl hU
-  have : Flat B (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.flat _ (q.asIdeal.primeCompl.map (algebraMap S B))
-  exact Flat.trans R B _
+  exact .of_isLocalization_of_le hU B (Localization.AtPrime q.asIdeal)
 
 end PrimeSpectrum
 

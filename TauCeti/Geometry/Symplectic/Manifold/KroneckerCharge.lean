@@ -82,8 +82,12 @@ charges of a Hermitian line with a framing section are the relative Euler degree
 * `TauCeti.relativeCharge_singularCohomologyMap_ofSubsetMap`,
   `TauCeti.PositiveCohomologyAssignment.charge_sum_ofRelativeClass`: charges are unchanged by
   enlarging the set, and sums of assignments of relative classes are charges of one class.
+* `TauCeti.relativeCharge_coe_eq_singularKronecker_localOrientation`: the charge of the unit disc
+  `𝔻 ↪ ℂ` for a class of `(ℂ, ℂ ∖ {0})` is its pairing with the local orientation of `ℂ`.
 * `ContinuousMap.sectionZeroCharge_eq_relativeCharge`: the zero charge of a disc for a map to a
-  complex line bundle is the charge of the pulled-back Thom class.
+  complex line bundle is the charge of the pulled-back Thom class, and
+  `ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero` reads it along any set containing
+  the zeros.
 
 ## References
 
@@ -395,6 +399,34 @@ theorem relativeCharge_singularCohomologyMap_ofSubsetMap {Z' : Set Y} (hZ : Z �
 
 end Laws
 
+/-- **The charge of the unit disc in `ℂ`.** The charge of the inclusion `𝔻 ↪ ℂ` along the origin,
+for a class `β ∈ H²(ℂ, ℂ ∖ {0}; ℤ)`, is the pairing of `β` with the local orientation of `ℂ` at
+the origin, since the inclusion has local degree one there. -/
+theorem relativeCharge_coe_eq_singularKronecker_localOrientation
+    (β : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (h : IsCompact ((⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ)) ⁻¹' {0})) :
+    relativeCharge β ⟨(↑), Complex.UnitDisc.continuous_coe⟩ h =
+      (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularKronecker ℤ 2 β).hom
+        (Complex.orientation.localOrientation Complex.finrank_real_complex).val).down := by
+  -- The inclusion `𝔻 → ℂ` has local degree one at the origin: it is the zero charge of the
+  -- identity of `ℂ` along the unit disc.
+  have hdeg : ((complexHomologicalOrientation ℂ).comap
+      Complex.UnitDisc.isOpenEmbedding_coe).localDegree (complexHomologicalOrientation ℂ)
+      Complex.finrank_real_complex ⟨(↑), Complex.UnitDisc.continuous_coe⟩ 0 = 1 := by
+    have h := ContinuousMap.zeroCharge_eq_ite_norm_sub_lt (f := ContinuousMap.id ℂ)
+      (σ := ⟨(↑), Complex.UnitDisc.continuous_coe⟩) (c := 0) (a := 0) one_pos fun z ↦ by simp
+    rwa [sub_zero, norm_zero, ite_eq_left_iff.2 (fun h ↦ (h one_pos).elim),
+      ContinuousMap.zeroCharge_eq_localDegree (complexHomologicalOrientation ℂ),
+      ContinuousMap.id_comp] at h
+  rw [relativeCharge_eq_singularKronecker_singularCohomologyMap,
+    TopPair.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply,
+    ← localHomologyMap_def _ _ subset_rfl,
+    ((complexHomologicalOrientation ℂ).comap
+      Complex.UnitDisc.isOpenEmbedding_coe).localHomologyMap_fundamentalClassOn_preimage_singleton
+      (complexHomologicalOrientation ℂ) Complex.finrank_real_complex _ h,
+    hdeg, one_smul, complexHomologicalOrientation_complex_zero]
+
 section Assignment
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
@@ -481,5 +513,28 @@ theorem sectionZeroCharge_eq_relativeCharge (α : C(Y, TotalSpace ℂ E)) {σ : 
     ← TopPair.singularCohomologyMap_comp_apply,
     ofSubsetMap_comp_thomPairMapOfNeZero_of_comp_eq α _ σ _ rfl fun _ hz ↦ hz]
   exact α.sectionZeroCharge_eq_kronecker_thomClass h
+
+/-- **Zero charges are charges of a relative Euler class along any set containing the zeros.** Let
+`α : Y → E` be continuous and nonzero off a set `S`. For a disc `σ` with compact `σ⁻¹(S)`, the zero
+charge of `σ` for `α` is the charge of the relative Euler class `α^* U ∈ H²(Y, Y ∖ S; ℤ)`, the
+pull-back of the Thom class along `α : (Y, Y ∖ S) ⟶ (E, E₀)`. For `S` the zero set of `α` this is
+`ContinuousMap.sectionZeroCharge_eq_relativeCharge`. -/
+theorem sectionZeroCharge_eq_relativeCharge_of_ne_zero (α : C(Y, TotalSpace ℂ E)) {S : Set Y}
+    (hS : ∀ y ∉ S, (α y).snd ≠ 0) {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' S)) :
+    α.sectionZeroCharge σ =
+      relativeCharge (TopPair.singularCohomologyMap (thomPairMapOfNeZero α hS) 2
+        ((VectorBundleOrientation.reindex (finCongr (by simp))
+          (VectorBundleOrientation.complex ℂ E)).thomClass Complex.finrank_real_complex)) σ h := by
+  have hZS : {y | (α y).snd = 0} ⊆ S := fun y hy ↦ by_contra fun hyS ↦ hS y hyS hy
+  -- The zeros of `α ∘ σ` form a closed subset of the compact set `σ⁻¹(S)`.
+  have hZ : IsCompact (σ ⁻¹' {y | (α y).snd = 0}) :=
+    h.of_isClosed_subset (α.continuous.isClosed_setOf_snd_eq_zero.preimage σ.continuous)
+      (preimage_mono hZS)
+  rw [α.sectionZeroCharge_eq_relativeCharge hZ,
+    ← relativeCharge_singularCohomologyMap_ofSubsetMap _ hZS hZ h,
+    ← TopPair.singularCohomologyMap_comp_apply]
+  -- Both classes pull back the Thom class; it remains to compare the maps of pairs.
+  exact congrArg (fun g ↦ relativeCharge (TopPair.singularCohomologyMap g 2 _) σ h)
+    (ofSubsetMap_comp_thomPairMapOfNeZero_of_comp_eq α _ (ContinuousMap.id Y) _ α.comp_id hS)
 
 end ContinuousMap

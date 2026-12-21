@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Algebra.Rat
+public import Mathlib.Data.List.Rotate
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -72,6 +73,8 @@ periodic continued fraction attached to a digit cycle is
 * `TauCeti.HirzebruchJung.isReduced_hjStep_iff`, `TauCeti.HirzebruchJung.isReduced_hjStep`:
   the successor of `w` is reduced exactly when `v₂ w < ⌈v₁ w⌉ - 1`; in particular
   reducedness is preserved.
+* `TauCeti.HirzebruchJung.hjPeriod_hjStream`: advancing a periodic point along its stream rotates
+  its period.
 * `TauCeti.HirzebruchJung.IsReduced.mul`: a product of reduced elements is reduced.
 * `TauCeti.HirzebruchJung.injOn_hjStep`: the step is injective on reduced elements.
 * `TauCeti.HirzebruchJung.exists_isReduced_hjStream`: the stream of a quadratic irrational with
@@ -173,6 +176,22 @@ theorem hjStream_add_length_hjPeriod (v₁ : F →+* ℝ) (w : F) (j : ℕ) :
     hjStream v₁ w (j + (hjPeriod v₁ w).length) = hjStream v₁ w j := by
   rw [length_hjPeriod]
   exact iterate_add_minimalPeriod_eq
+
+/-- Advancing a periodic point along its stream rotates its period. -/
+theorem hjPeriod_hjStream (hw : w ∈ periodicPts (hjStep v₁)) (j : ℕ) :
+    hjPeriod v₁ (hjStream v₁ w j) = (hjPeriod v₁ w).rotate j := by
+  refine List.ext_getElem ?_ fun i hi hi' => ?_
+  · rw [List.length_rotate, length_hjPeriod, length_hjPeriod, hjStream_eq_iterate,
+      minimalPeriod_apply_iterate hw]
+  · rw [List.getElem_rotate, getElem_hjPeriod, getElem_hjPeriod, hjDigit_def, hjDigit_def,
+      length_hjPeriod, ← hjStream_add, hjStream_eq_iterate, hjStream_eq_iterate,
+      iterate_mod_minimalPeriod_eq, add_comm]
+
+/-- The stream returns to its starting point after any number of periods. -/
+theorem hjStream_mul_length_hjPeriod (v₁ : F →+* ℝ) (w : F) (n : ℕ) :
+    hjStream v₁ w (n * (hjPeriod v₁ w).length) = w := by
+  rw [hjStream_eq_iterate, length_hjPeriod]
+  exact (isPeriodicPt_minimalPeriod _ _).const_mul n
 
 /-! ### One step of the stream -/
 

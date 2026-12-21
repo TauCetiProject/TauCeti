@@ -105,8 +105,15 @@ none of the further theory built on it.
   reading coefficients across `curryAlgEquiv` and its inverse.
 * `MonoidAlgebra.coeff_mul_eq_sum`: the coefficients of a product in the group algebra of a finite
   group, as a convolution.
+* `MonoidAlgebra.coeffFunLinearEquiv`: the monoid algebra `S[M]` of a finite type `M` is linearly
+  equivalent to the functions `M → S`, an element corresponding to the function of its
+  coefficients.
 * `MonoidAlgebra.single_one_add_single_eq_single_inv_add_single_one_iff`: in a group ring, for
   `t² ≠ 1`, `a + t b = t⁻¹ a + b` holds only for `a = b = 0`.
+* `MonoidAlgebra.commute_single_sub_one`: if `g` commutes with every element of the monoid, for
+  instance a generator of a cyclic group (`Subgroup.commute_of_zpowers_eq_top`), the basis
+  difference `single g 1 - 1` is central, so that `(1 - single g 1) x = -x (single g 1 - 1)`
+  (`MonoidAlgebra.one_sub_single_mul_eq_neg_mul_single_sub_one`).
 
 ## References
 
@@ -756,6 +763,55 @@ theorem mapRingHom_smul {R S M : Type*} [Semiring R] [Semiring S] [Monoid M]
   apply coeff_injective
   rw [coe_mapRingHom, coeff_smul, coeff_map, coeff_smul, coeff_map]
   exact Finsupp.mapRange_smul' r (ψ r) p.coeff (map_mul ψ r)
+
+section CoeffFun
+
+variable (R : Type*) {S M : Type*} [Semiring R] [Semiring S] [Module R S] [Finite M]
+
+/-- The monoid algebra `S[M]` of a finite type `M` as the functions on `M`: an element corresponds
+to the function of its coefficients, and a function `f` to the element with the coefficient
+`f m` at `m`. The equivalence is linear over every semiring `R` acting on `S`, as is
+`MonoidAlgebra.coeffLinearEquiv`. For `R = S` it is the coordinate equivalence
+`(MonoidAlgebra.basis M S).equivFun` of the standard basis. -/
+noncomputable def coeffFunLinearEquiv : S[M] ≃ₗ[R] (M → S) :=
+  coeffLinearEquiv R ≪≫ₗ Finsupp.linearEquivFunOnFinite R S M
+
+variable {R}
+
+/-- The function of an element of the monoid algebra of a finite type takes the coefficient at
+`m` as its value at `m`. -/
+@[simp]
+theorem coeffFunLinearEquiv_apply (x : S[M]) (m : M) : coeffFunLinearEquiv R x m = x.coeff m :=
+  (rfl)
+
+/-- The element of the monoid algebra of a finite type with a given function of coefficients
+has the coefficient `f m` at `m`. -/
+@[simp]
+theorem coeff_coeffFunLinearEquiv_symm_apply (f : M → S) (m : M) :
+    ((coeffFunLinearEquiv R).symm f).coeff m = f m :=
+  (rfl)
+
+end CoeffFun
+
+section Centrality
+
+variable {R : Type*} [Ring R]
+
+/-- If `g` commutes with every element of the monoid, for instance a generator of a cyclic group,
+the basis difference `single g 1 - 1` is central in the monoid algebra. -/
+theorem commute_single_sub_one {M : Type*} [Monoid M] {g : M} (hg : ∀ h, Commute g h)
+    (x : MonoidAlgebra R M) : Commute (single g (1 : R) - 1) x :=
+  (single_commute hg Commute.one_left x).sub_left (Commute.one_left x)
+
+/-- If `g` commutes with every element of the monoid, for instance a generator of a cyclic group,
+then `(1 - single g 1) x = -x (single g 1 - 1)`, since `single g 1 - 1` is central
+(`MonoidAlgebra.commute_single_sub_one`). -/
+theorem one_sub_single_mul_eq_neg_mul_single_sub_one {M : Type*} [Monoid M] {g : M}
+    (hg : ∀ h, Commute g h) (x : MonoidAlgebra R M) :
+    (1 - single g (1 : R)) * x = -x * (single g (1 : R) - 1) := by
+  rw [← neg_sub, neg_mul, (commute_single_sub_one hg x).eq, neg_mul]
+
+end Centrality
 
 end MonoidAlgebra
 

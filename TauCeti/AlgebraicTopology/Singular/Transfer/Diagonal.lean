@@ -34,7 +34,9 @@ difference `e - σ e` (`IsCoveringMap.signLocalSystemDiagonal`,
 `IsCoveringMap.signLocalSystemObjEquiv_signLocalSystemDiagonal_app_apply`). Pushing forward along
 this section is the identification with the permutation local system followed by
 antisymmetrization
-(`IsCoveringMap.sectionHomologyMap_signLocalSystemDiagonal_apply`).
+(`IsCoveringMap.sectionHomologyMap_signLocalSystemDiagonal_apply`). When the fibres of `p` are the
+pairs `{e, σ e}` with `σ e ≠ e`, this section trivializes the pullback of the sign local system
+(`IsCoveringMap.isIso_signLocalSystemDiagonal`).
 
 ## Main definitions
 
@@ -48,6 +50,8 @@ antisymmetrization
   diagonal section is the identification `Hₖ(E; R) ≅ Hₖ(B; R[p⁻¹ x])`.
 * `IsCoveringMap.sectionHomologyMap_signLocalSystemDiagonal_apply`: pushing forward along its
   antisymmetrization is that identification followed by antisymmetrization.
+* `IsCoveringMap.isIso_signLocalSystemDiagonal`: for a double cover, the antisymmetrized diagonal
+  section is an isomorphism from the constant system `R` onto the pullback of the sign local system.
 
 ## References
 
@@ -203,5 +207,33 @@ theorem sectionHomologyMap_signLocalSystemDiagonal_apply {k : ℕ}
   (congrArg (fun φ ↦ φ.hom c) (hp.sectionHomologyMap_signLocalSystemDiagonal R hσ hσσ k)).trans
     (congrArg (twistedHomologyCoefficientMap (hp.permutationLocalSystemToSign R hσ hσσ) k).hom
       (congrArg (fun φ ↦ φ.hom c) (hp.sectionHomologyMap_permutationLocalSystemDiagonal R k)))
+
+/-- **The diagonal section of the sign local system of a double cover is an isomorphism.** When the
+fibres of `p` are the pairs `{e, σ e}` with `σ e ≠ e`, the diagonal section identifies the constant
+system `R` on `E` with the pullback of the sign local system of `σ`: at `e` it sends `r` to the
+function on the fibre with value `r` at `e`, and evaluation at `e` identifies that fibre with `R`
+(`TauCeti.signFiberEquiv`). -/
+theorem isIso_signLocalSystemDiagonal (hfix : ∀ e, σ e ≠ e)
+    (hfib : ∀ e e', p e' = p e → e' = e ∨ e' = σ e) :
+    IsIso (hp.signLocalSystemDiagonal R hσ hσσ) := by
+  have (x : FundamentalGroupoid E) : IsIso ((hp.signLocalSystemDiagonal R hσ hσσ).app x) := by
+    -- Evaluation at the sheet `x` itself identifies the fibre with `R`.
+    let e := (hp.signLocalSystemObjEquiv (R := R) σ hσ
+      ((FundamentalGroupoid.map p.hom).obj x)).trans
+      (TauCeti.signFiberEquiv hfix hfib ⟨x.as, rfl⟩)
+    -- The value of the section at `r`, evaluated at `x`, is `r`.
+    have h (r : R) : e (((hp.signLocalSystemDiagonal R hσ hσσ).app x).hom r) = r := by
+      refine (TauCeti.signFiberEquiv_apply hfix hfib _ _).trans
+        ((signLocalSystemObjEquiv_signLocalSystemDiagonal_app_apply hp R hσ hσσ x r
+          ⟨x.as, rfl⟩).trans ?_)
+      rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne, sub_zero]
+      intro h
+      have h' := congrArg Subtype.val h
+      simp only [Function.fiberMap_apply_coe] at h'
+      exact hfix x.as h'
+    refine (ConcreteCategory.isIso_iff_bijective _).2
+      ⟨fun a b hab ↦ (h a).symm.trans ((congrArg e hab).trans (h b)), fun v ↦ ⟨e v, ?_⟩⟩
+    exact e.injective (h (e v))
+  exact NatIso.isIso_of_isIso_app _
 
 end IsCoveringMap

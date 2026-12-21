@@ -86,7 +86,7 @@ quotient, followed by the bidual, section and direct-image base-change compariso
 theorem homEquiv_pullback_completeLinearSystemEvaluation_classifyingMap
     {i : Y ⟶ Limits.pullback f π} {qY : Y ⟶ T} (w : CommSq i qY q g) :
     (t).inv ≫ (pullbackPushforwardAdjunction qY).homEquiv _ _
-      ((pullbackCompIsoOfCommSq w.flip).hom.app (𝒯).dual.obj ≫
+      ((Scheme.Modules.pullbackCompIsoOfCommSq w.flip).hom.app (𝒯).dual.obj ≫
         (Scheme.Modules.pullback i).map (completeLinearSystemEvaluation E f L e)) ≫
       (pushforward qY).map ((Scheme.Modules.pullbackComp i p).hom.app L.obj) =
     (pre (C := T.Modules)
@@ -131,7 +131,7 @@ theorem completeLinearSystemSectionMap_def (w : CommSq i qY q g) :
 /-- The section map is the adjunct of the pulled-back evaluation. -/
 theorem homEquiv_pullback_completeLinearSystemEvaluation_eq_sectionMap (w : CommSq i qY q g) :
     (pullbackPushforwardAdjunction qY).homEquiv _ _
-      ((pullbackCompIsoOfCommSq w.flip).hom.app (𝒯).dual.obj ≫
+      ((Scheme.Modules.pullbackCompIsoOfCommSq w.flip).hom.app (𝒯).dual.obj ≫
         (Scheme.Modules.pullback i).map (completeLinearSystemEvaluation E f L e)) =
       completeLinearSystemSectionMap E f L e w := by
   rw [w.flip.homEquiv_pullbackCompIsoOfCommSq_hom_app_comp_pullback_map,
@@ -166,7 +166,7 @@ theorem mono_pullback_map_completeLinearSystemEvaluation_of_sectionMap_ne_zero
   let N : InvertibleSheaf T := ⟨(Scheme.Modules.pullback g).obj (𝒯).dual.obj, inferInstance⟩
   let B : InvertibleSheaf Y :=
     ⟨(Scheme.Modules.pullback i).obj ((Scheme.Modules.pullback p).obj L.obj), inferInstance⟩
-  let c := (pullbackCompIsoOfCommSq w.flip).hom.app (𝒯).dual.obj
+  let c := (Scheme.Modules.pullbackCompIsoOfCommSq w.flip).hom.app (𝒯).dual.obj
   let a := (Scheme.Modules.pullback i).map (completeLinearSystemEvaluation E f L e)
   rw [← homEquiv_pullback_completeLinearSystemEvaluation_eq_sectionMap E f L e w] at h
   exact (mono_comp_iff_of_isIso c a).mp

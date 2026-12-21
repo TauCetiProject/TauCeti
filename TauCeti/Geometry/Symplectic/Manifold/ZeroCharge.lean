@@ -589,6 +589,24 @@ theorem isCompact_preimage_preimage_zero_of_eq_multisetProd {f : C(Y, ℂ)} {σ 
   simp only [mem_preimage, Finset.mem_coe, Multiset.mem_toFinset, Multiset.mem_map]
   exact ⟨a, ha, by field_simp; linear_combination -hz⟩
 
+/-- Along a section `σ` of `f`, `f (σ z) = z`, the zeros of `f ∘ σ ∘ θ` are the zeros of the
+reparametrization `θ : 𝔻 → 𝔻`. -/
+theorem preimage_comp_preimage_zero_of_apply_eq_coe {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (hσ : ∀ z : 𝔻, f (σ z) = z) (θ : C(𝔻, 𝔻)) :
+    (σ.comp θ) ⁻¹' (f ⁻¹' {0}) = θ ⁻¹' {0} := by
+  ext z
+  simp [hσ, Complex.UnitDisc.coe_eq_zero]
+
+/-- A section `σ` of `f`, `f (σ z) = z`, meets the zero set `Z` of `f` only at the centre of the
+disc, so its preimage of `Z` is compact. -/
+theorem isCompact_preimage_of_apply_eq_coe {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {Z : Set Y}
+    (hZ : ∀ y, y ∈ Z ↔ f y = 0) (hσ : ∀ z : 𝔻, f (σ z) = z) : IsCompact (σ ⁻¹' Z) := by
+  have : σ ⁻¹' Z = {0} := by
+    ext z
+    simp [hZ, hσ, Complex.UnitDisc.coe_eq_zero]
+  rw [this]
+  exact isCompact_singleton
+
 /-- **The zero charge of an affine disc.** If `f ∘ σ` is `z ↦ c + r z - a` with `r > 0`, the zero
 charge of `σ` is `1` when `a` lies in the open disc of centre `c` and radius `r`, and `0`
 otherwise. -/

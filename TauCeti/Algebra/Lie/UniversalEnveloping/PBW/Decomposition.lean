@@ -9,6 +9,7 @@ public import Mathlib.Order.Sum.Order
 public import Mathlib.LinearAlgebra.Basis.Prod
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basis
 public import TauCeti.Data.Finsupp.Sum
@@ -198,6 +199,16 @@ theorem mulEquiv_symm_mul (h : IsCompl (A : Submodule R L) (B : Submodule R L))
         (UniversalEnvelopingAlgebra.map R A.incl a * UniversalEnvelopingAlgebra.map R B.incl b) =
       a ⊗ₜ b := by
   rw [← mulEquiv_tmul A B h, LinearEquiv.symm_apply_apply]
+
+/-- The relative PBW decomposition in terms of Mathlib's `IsTensorProduct`: when two free Lie
+subalgebras complement each other as modules, the ambient enveloping algebra is the tensor product
+of their enveloping algebras through multiplication. -/
+theorem isTensorProduct_mul (h : IsCompl (A : Submodule R L) (B : Submodule R L))
+    [Module.Free R A] [Module.Free R B] :
+    IsTensorProduct ((LinearMap.mul R U).compl₁₂
+      (UniversalEnvelopingAlgebra.map R A.incl).toLinearMap
+      (UniversalEnvelopingAlgebra.map R B.incl).toLinearMap) :=
+  .of_equiv (mulEquiv A B h) fun a b ↦ by simp
 
 end Subalgebras
 
