@@ -16,7 +16,8 @@ import Mathlib.Order.Interval.Set.Infinite
 
 A pseudometric space is uniformly locally finite if the cardinalities of its closed balls
 of each fixed radius have a common finite bound. We use extended cardinalities, so infinite
-balls cannot satisfy the bound. This property descends along injective Lipschitz maps.
+balls cannot satisfy the bound. This property descends along injective maps with uniform
+control of ball images, including injective Lipschitz maps.
 For groups with a left-invariant distance it suffices to check finiteness of the balls at the
 identity. In particular the integers are uniformly locally finite, whereas the reals are not.
 
@@ -57,16 +58,24 @@ theorem IsUniformlyLocallyFinite.finite_of_isBounded (h : IsUniformlyLocallyFini
   obtain ⟨r, hr⟩ := hs.subset_closedBall x
   exact (h.finite_closedBall x r).subset hr
 
+/-- An injective map with uniform control of ball images transfers uniform local finiteness
+from its target to its source. -/
+theorem IsUniformlyLocallyFinite.of_injective_mapsTo_closedBall (h : IsUniformlyLocallyFinite Y)
+    {f : X → Y} (hinj : Function.Injective f)
+    (hf : ∀ r : ℝ, ∃ s : ℝ, ∀ x, MapsTo f (closedBall x r) (closedBall (f x) s)) :
+    IsUniformlyLocallyFinite X := by
+  rw [isUniformlyLocallyFinite_iff]
+  intro r
+  obtain ⟨s, hs⟩ := hf r
+  obtain ⟨n, hn⟩ := isUniformlyLocallyFinite_iff.mp h s
+  exact ⟨n, fun x => (encard_le_encard_of_injOn (hs x) hinj.injOn).trans (hn (f x))⟩
+
 /-- An injective Lipschitz map into a uniformly locally finite space transfers uniform
 local finiteness to its source. -/
 theorem IsUniformlyLocallyFinite.of_injective_lipschitzWith (h : IsUniformlyLocallyFinite Y)
     {f : X → Y} {K : NNReal} (hinj : Function.Injective f) (hf : LipschitzWith K f) :
-    IsUniformlyLocallyFinite X := by
-  rw [isUniformlyLocallyFinite_iff]
-  intro r
-  obtain ⟨n, hn⟩ := isUniformlyLocallyFinite_iff.mp h (K * r)
-  exact ⟨n, fun x => (encard_le_encard_of_injOn (hf.mapsTo_closedBall x r) hinj.injOn).trans
-    (hn (f x))⟩
+    IsUniformlyLocallyFinite X :=
+  h.of_injective_mapsTo_closedBall hinj fun r => ⟨K * r, fun x => hf.mapsTo_closedBall x r⟩
 
 /-- Every finite pseudometric space is uniformly locally finite. -/
 theorem isUniformlyLocallyFinite_of_finite [Finite X] : IsUniformlyLocallyFinite X := by
@@ -88,10 +97,7 @@ theorem isUniformlyLocallyFinite_iff_finite_closedBall_one {G : Type*} [Group G]
   refine ⟨n, fun x => ?_⟩
   rw [← hn]
   apply encard_le_encard_of_injOn (f := fun y => x⁻¹ * y) _ (mul_right_injective _).injOn
-  intro y hy
-  rw [mem_closedBall] at hy ⊢
-  simpa only [inv_mul_cancel] using
-    ((isometry_mul_left x⁻¹).dist_eq y x).trans_le hy
+  simpa only [inv_mul_cancel] using (isometry_mul_left x⁻¹).mapsTo_closedBall x r
 
 /-- The integers with their usual metric are uniformly locally finite. -/
 theorem isUniformlyLocallyFinite_int : IsUniformlyLocallyFinite ℤ := by
