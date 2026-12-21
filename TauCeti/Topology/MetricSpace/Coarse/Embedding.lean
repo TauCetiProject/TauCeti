@@ -152,4 +152,16 @@ theorem IsCoarseEquivalence.bornologous {f : X → Y} (hf : IsCoarseEquivalence 
 theorem IsCoarseEquivalence.exists_dist_le {f : X → Y} (hf : IsCoarseEquivalence f) :
     ∃ D : ℝ, ∀ y, ∃ x, dist (f x) y ≤ D := (isCoarseEquivalence_iff.mp hf).2
 
+/-- Composing coarse equivalences gives a coarse equivalence. -/
+theorem IsCoarseEquivalence.comp {f : X → Y} {g : Y → Z} (hg : IsCoarseEquivalence g)
+    (hf : IsCoarseEquivalence f) : IsCoarseEquivalence (g ∘ f) := by
+  obtain ⟨D, hD⟩ := hf.exists_dist_le
+  obtain ⟨E, hE⟩ := hg.exists_dist_le
+  obtain ⟨S, hS⟩ := hg.bornologous D
+  refine isCoarseEquivalence_iff.mpr ⟨hg.isCoarseEmbedding.comp hf.isCoarseEmbedding,
+    S + E, fun z ↦ ?_⟩
+  obtain ⟨y, hy⟩ := hE z
+  obtain ⟨x, hx⟩ := hD y
+  exact ⟨x, (dist_triangle (g (f x)) (g y) z).trans (add_le_add (hS _ _ hx) hy)⟩
+
 end Metric
