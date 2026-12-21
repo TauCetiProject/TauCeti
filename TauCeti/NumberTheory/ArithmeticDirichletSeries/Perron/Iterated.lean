@@ -13,12 +13,14 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 /-!
 # Iterated integrals of partial sums
 
-`TauCeti.iteratedPerronSum` integrates the partial-sum step function repeatedly from zero.
-`TauCeti.iteratedPerronSum_eq_sum_indicator` writes it at `t` as a sum of cut-off
-monomials with any natural cutoff at least `⌊t⌋₊`. The theorem
-`TauCeti.iteratedPerronSum_eq_weighted_sum` gives the finite-sum side of
-Landau's iterated Perron identity. Cauchy's formula for repeated integration,
-`TauCeti.iteratedPerronSum_succ_eq_integral_smul_iteratedPerronSum_zero`,
+For coefficients in a real normed space `E`, `TauCeti.iteratedPerronSum` repeatedly integrates
+the partial sums from zero. When `E` is complete, `TauCeti.iteratedPerronSum_eq_sum_indicator`
+writes the value at `t` as a sum of cut-off monomials for any natural cutoff at least `⌊t⌋₊`.
+In the same complete space, `TauCeti.iteratedPerronSum_eq_weighted_sum` gives the finite-sum
+side of Landau's iterated Perron identity.
+
+Cauchy's formula for repeated integration holds even when `E` is incomplete.
+`TauCeti.iteratedPerronSum_succ_eq_integral_smul_iteratedPerronSum_zero`
 expresses order `j + 1` as a single integral of the partial sums with weight `(x - y)^j / j!`.
 This form allows one to bound the integral using cancellation in those sums.
 -/
@@ -33,10 +35,10 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- At order zero, `iteratedPerronSum` sums `a n` over `1 ≤ n ≤ x`. At each successive
-order it takes the interval integral of the preceding order from `0` to `x`. The closed forms
-`TauCeti.iteratedPerronSum_eq_weighted_sum` and
+order it takes the interval integral of the preceding order from `0` to `x`.
+For complete `E`, `TauCeti.iteratedPerronSum_eq_weighted_sum` uses the individual coefficients.
 `TauCeti.iteratedPerronSum_succ_eq_integral_smul_iteratedPerronSum_zero`
-use the individual coefficients and their partial sums respectively. -/
+uses their partial sums and holds for arbitrary real normed spaces. -/
 noncomputable def iteratedPerronSum (a : ℕ → E) : ℕ → ℝ → E
   | 0, x => ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, a n
   | j + 1, x => ∫ t in (0 : ℝ)..x, iteratedPerronSum a j t
@@ -50,8 +52,9 @@ noncomputable def iteratedPerronSum (a : ℕ → E) : ℕ → ℝ → E
     iteratedPerronSum a (j + 1) x = ∫ t in (0 : ℝ)..x, iteratedPerronSum a j t := by
   rw [iteratedPerronSum]
 
-/-- At `t`, the `j`-fold integral of the partial sums of `a` is the sum over `1 ≤ n ≤ N` of
-`a n` weighted by `(t - n)^j / j!` and cut off below at `n`, for any `N ≥ ⌊t⌋₊`. -/
+/-- In a complete real normed space, the `j`-fold integral of the partial sums of `a` at `t`
+is the sum over `1 ≤ n ≤ N` of `a n` weighted by `(t - n)^j / j!` and cut off below at `n`,
+for any `N ≥ ⌊t⌋₊`. -/
 theorem iteratedPerronSum_eq_sum_indicator [CompleteSpace E] (a : ℕ → E) (j : ℕ) {t : ℝ}
     {N : ℕ} (hN : ⌊t⌋₊ ≤ N) :
     iteratedPerronSum a j t = ∑ n ∈ Finset.Icc 1 N,
@@ -77,8 +80,8 @@ theorem iteratedPerronSum_eq_sum_indicator [CompleteSpace E] (a : ℕ → E) (j 
     simp only [indicator_smul_const, intervalIntegral.integral_smul_const,
       intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le (Nat.cast_nonneg n)]
 
-/-- The `j`-fold integral of the partial sums of `a` is the sum over `1 ≤ n ≤ x` with
-weights `(x - n)^j / j!`. Order zero recovers the partial sum, including the endpoint. -/
+/-- In a complete real normed space, the `j`-fold integral of the partial sums of `a` equals
+the sum over `1 ≤ n ≤ x` with weights `(x - n)^j / j!`. Order zero includes the endpoint. -/
 theorem iteratedPerronSum_eq_weighted_sum [CompleteSpace E] (a : ℕ → E) (j : ℕ) (x : ℝ) :
     iteratedPerronSum a j x =
       ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, ((x - n) ^ j / (j.factorial : ℝ)) • a n := by
@@ -87,9 +90,10 @@ theorem iteratedPerronSum_eq_weighted_sum [CompleteSpace E] (a : ℕ → E) (j :
   obtain ⟨hn, hnx⟩ := Finset.mem_Icc.mp hn
   exact indicator_of_mem (mem_Ici.mpr ((Nat.le_floor_iff' (Nat.ne_zero_of_lt hn)).mp hnx)) _
 
-/-- **Cauchy's formula for repeated integration** for `TauCeti.iteratedPerronSum`: for every
+/-- **Cauchy's formula for repeated integration** in any real normed space. For every
 `j : ℕ` and `x : ℝ`, the `(j + 1)`-fold iterated integral of the partial sums of `a` equals
-`∫ y in 0..x, ((x - y) ^ j / j!) • iteratedPerronSum a 0 y`. -/
+`∫ y in 0..x, ((x - y) ^ j / j!) • iteratedPerronSum a 0 y`.
+When `E` is incomplete both integrals are zero by definition. -/
 theorem iteratedPerronSum_succ_eq_integral_smul_iteratedPerronSum_zero
     (a : ℕ → E) (j : ℕ) (x : ℝ) :
     iteratedPerronSum a (j + 1) x =
