@@ -19,10 +19,10 @@ ports of the square for the next zig-zag product.
 
 ## Main results
 
-* `TauCeti.zigZagFamily_spec`: involutivity, both vertex counts, degree and the bound
-  `λ(G_n) ≤ 1 / 2`. The spectral estimate follows by induction on `n` in
-  `TauCeti.secondEigenvalue_zigZagFamily_le` from `TauCeti.secondEigenvalue_rotationPower`
-  and `TauCeti.secondEigenvalue_zigZag_le_add`.
+* If `Function.Involutive H` and `secondEigenvalue H ≤ 1 / 4`, then `TauCeti.zigZagFamily_spec`
+  gives involutivity, both vertex counts, degree and `λ(G_n) ≤ 1 / 2` for every `n`.
+  `TauCeti.secondEigenvalue_zigZagFamily_le` proves the bound by induction on `n` using
+  `TauCeti.secondEigenvalue_rotationPower` and `TauCeti.secondEigenvalue_zigZag_le_add`.
 
 ## References
 
