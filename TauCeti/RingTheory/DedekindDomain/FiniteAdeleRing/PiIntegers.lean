@@ -62,12 +62,9 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Al
   [IsFractionRing R K] (S : Set (HeightOneSpectrum R))
 
 /-- The component `∏_{v ∈ S} 𝒪_v → 𝒪_v` at a place `v ∈ S`. -/
-def piIntegersEval (v : S) : piIntegers K S →+* v.val.adicCompletionIntegers K where
-  toFun x := ⟨x.val v, mem_piIntegers.mp x.property v⟩
-  map_one' := rfl
-  map_mul' _ _ := rfl
-  map_zero' := rfl
-  map_add' _ _ := rfl
+def piIntegersEval (v : S) : piIntegers K S →+* v.val.adicCompletionIntegers K :=
+  (Pi.evalRingHom (fun v : S ↦ v.val.adicCompletion K) v).restrict (piIntegers K S)
+    (v.val.adicCompletionIntegers K) fun _ hx ↦ mem_piIntegers.mp hx v
 
 variable {K S} in
 /-- The component at `v` of an element of `∏_{v ∈ S} 𝒪_v` is its value at `v`. -/

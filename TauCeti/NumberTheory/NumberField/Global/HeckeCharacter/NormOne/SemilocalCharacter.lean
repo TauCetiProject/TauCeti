@@ -121,18 +121,17 @@ theorem semilocalCharacter_mul (ν' : normOneIdeles (maximalRealSubfield E) E �
 the integers `∏_{v ∈ S} 𝒪_v` that is `t ↦ ν(t / conj t)` on their units and `0` on their other
 elements. -/
 def semilocalIntegerCharacter : MulChar (piIntegers E S) ℂ :=
-  MulChar.ofUnitHom <| (semilocalCharacter hS ν).toUnitHom.comp <|
-    Units.map (piIntegers E S).subtype.toMonoidHom
+  (semilocalCharacter hS ν).domRestrict (piIntegers E S)
+
+/-- The integral character is the restriction of the semilocal character to
+`∏_{v ∈ S} 𝒪_v`. -/
+theorem semilocalIntegerCharacter_def :
+    semilocalIntegerCharacter hS ν = (semilocalCharacter hS ν).domRestrict (piIntegers E S) :=
+  (rfl)
 
 /-- On a unit of `∏_{v ∈ S} 𝒪_v`, the integral character is the semilocal character. -/
 theorem semilocalIntegerCharacter_apply_units (t : (piIntegers E S)ˣ) :
     semilocalIntegerCharacter hS ν t = semilocalCharacter hS ν (t : piIntegers E S).val := by
-  simp [semilocalIntegerCharacter]
-
-/-- The integral character vanishes on the elements of `∏_{v ∈ S} 𝒪_v` that are not invertible
-in `∏_{v ∈ S} 𝒪_v`. -/
-theorem semilocalIntegerCharacter_apply_of_not_isUnit {x : piIntegers E S} (hx : ¬IsUnit x) :
-    semilocalIntegerCharacter hS ν x = 0 :=
-  MulChar.map_nonunit _ hx
+  simp [semilocalIntegerCharacter_def, MulChar.domRestrict_apply]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

@@ -30,8 +30,9 @@ particular it is locally constant. Both hypotheses hold for a split tame charact
 
 * `TauCeti.CMType.HasWeightTamePart.semilocalIntegerCharacter_apply_units`,
   `TauCeti.CMType.HasWeightTamePart.semilocalIntegerCharacter_apply`: for a character with tame
-  part `ψ` on `S`, with no place of `S` conjugate to another, the integral character is the
-  character `∏_{v ∈ S} ψ_v` of the reduction.
+  part `ψ` on `S`, where `S` contains no place together with its conjugate (so in particular no
+  place equal to its own conjugate), the integral character is the character `∏_{v ∈ S} ψ_v` of
+  the reduction.
 * `TauCeti.CMType.HasWeightTamePart.isLocallyConstant_semilocalIntegerCharacter`: it is locally
   constant.
 
@@ -45,7 +46,7 @@ it descends from https://github.com/lsernau/grh-lean). There the local character
 the integral elements of `E_S` directly, one place at a time, and the character is bundled with
 its tame part; here the integral character is a character of the subring `𝒪_S`, and it is
 identified with the character `∏_{v ∈ S} ψ_v` of the reduction for every character with a tame
-part on `S`.
+part on `S`, provided `S` contains no place together with its conjugate.
 -/
 
 public section
@@ -125,20 +126,28 @@ theorem semilocalIntegerCharacter_apply (h : Φ.HasWeightTamePart e ψ ν)
     semilocalIntegerCharacter S.finite_toSet ν x =
       MulChar.piCoprod (fun v ↦ Circle.toUnits.comp (ψ v))
         (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))) x) := by
-  by_cases hx : IsUnit x
-  · obtain ⟨t, rfl⟩ := hx
-    rw [h.semilocalIntegerCharacter_apply_units hS,
-      ← (t.isUnit.map (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))))).unit_spec,
-      MulChar.piCoprod_apply_units]
-    simp only [MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0]
-    -- both factors at `v` are `ψ_v` at the residue of the component of `t` at `v`
-    refine Finset.prod_congr rfl fun v _ ↦ congrArg _ (congrArg _ (Units.ext ?_))
-    simp only [MulEquiv.val_piUnits_apply, IsUnit.unit_spec, Units.coe_map,
-      RingHom.coe_toMonoidHom]
-    -- as above, `piIntegersResidue_apply` is stated over `(S : Set _)`
-    exact (piIntegersResidue_apply _ _).symm
-  · rw [HeckeCharacter.semilocalIntegerCharacter_apply_of_not_isUnit _ _ hx, MulChar.map_nonunit]
-    exact mt isUnit_of_isUnit_piIntegersResidue hx
+  -- `piIntegersResidue` is a local homomorphism; restate it with the reduction indexed by the
+  -- finset `S` rather than by its coercion to a set, as `MulChar.piCoprod` expects
+  have : IsLocalHom (show piIntegers E (S : Set (HeightOneSpectrum (𝓞 E))) →+*
+      ∀ v : S, IsLocalRing.ResidueField (v.val.adicCompletionIntegers E) from
+        piIntegersResidue E _) :=
+    ⟨fun _ ↦ isUnit_of_isUnit_piIntegersResidue⟩
+  -- both characters vanish off the units, so it suffices to compare them on units
+  suffices heq : semilocalIntegerCharacter S.finite_toSet ν =
+      (MulChar.piCoprod fun v ↦ Circle.toUnits.comp (ψ v)).compLocalHom
+        (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E)))) from
+    DFunLike.congr_fun heq x
+  refine MulChar.ext fun t ↦ ?_
+  rw [h.semilocalIntegerCharacter_apply_units hS, MulChar.compLocalHom_apply,
+    ← (t.isUnit.map (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))))).unit_spec,
+    MulChar.piCoprod_apply_units]
+  simp only [MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0]
+  -- both factors at `v` are `ψ_v` at the residue of the component of `t` at `v`
+  refine Finset.prod_congr rfl fun v _ ↦ congrArg _ (congrArg _ (Units.ext ?_))
+  simp only [MulEquiv.val_piUnits_apply, IsUnit.unit_spec, Units.coe_map,
+    RingHom.coe_toMonoidHom]
+  -- as above, `piIntegersResidue_apply` is stated over `(S : Set _)`
+  exact (piIntegersResidue_apply _ _).symm
 
 /-- The integral character of a character with tame part on `S`, where `S` contains no place
 together with its conjugate, is locally constant on `∏_{v ∈ S} 𝒪_v`. -/
