@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.Divisible
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.Algebra.Group.Pow
 import TauCeti.GroupTheory.Divisible.Extension
 
 /-!
@@ -27,16 +28,9 @@ is finite free by the results in `TauCeti/Algebra/AlgebraicGroup/DiagonalizableG
 * `MonoidHom.exists_map_eq_zpow_mul_of_isRootableBy`: solvability for divisible targets.
 * `MonoidHom.injective_div_zpowGroupHom`: the injectivity.
 * `MonoidHom.finite_quotient_range_div_zpowGroupHom`: the finiteness of the cokernel.
-* `TauCeti.zpow_sub_one_eq_one_of_zpow_eq_self`: the computation.
 -/
 
 public section
-
-/-- If an integer power of an element equals that element, subtracting one from the exponent
-makes the power equal to one. -/
-theorem TauCeti.zpow_sub_one_eq_one_of_zpow_eq_self {A : Type*} [Group A] {a : A} {n : ℤ}
-    (h : a ^ n = a) : a ^ (n - 1) = 1 := by
-  rw [zpow_sub_one, h, mul_inv_cancel]
 
 namespace MonoidHom
 

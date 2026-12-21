@@ -21,8 +21,10 @@ scheme `Spec R[G]` is the *diagonalizable group* `D(G)`.
 This file records the functor-of-points calculation for `D(G)`: for every commutative
 `R`-algebra `A`, the convolution group of `R`-algebra homomorphisms `R[G] →ₐ[R] A` is the
 **character group** `G →* Aˣ`, with convolution corresponding to the pointwise product of
-characters. A point `f` is sent to the character `g ↦ f (single g 1)` (a unit of `A` with
-inverse `f (single g⁻¹ 1)`), and a character `χ` is sent to the algebra map extending it via
+characters. The point-character correspondence and its compatibility with convolution over
+commutative value algebras hold for any group `G`. A point `f` is sent to the character
+`g ↦ f (single g 1)` (a unit of `A` with inverse `f (single g⁻¹ 1)`), and a character `χ` is
+sent to the algebra map extending it via
 `MonoidAlgebra.lift`.
 
 Specializing to `G = Multiplicative ℤ` recovers the multiplicative group `𝔾ₘ` on the
@@ -65,7 +67,7 @@ universe u v w
 namespace DiagonalizableGroup
 
 variable {R : Type u} {A : Type v} {G : Type w}
-variable [CommSemiring R] [CommGroup G]
+variable [CommSemiring R] [Group G]
 
 section PointCharacter
 

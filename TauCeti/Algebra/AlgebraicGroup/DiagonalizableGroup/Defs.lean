@@ -10,7 +10,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 /-!
 # Points of diagonalizable groups from characters
 
-For a commutative semiring `R`, a commutative group `G`, and an `R`-algebra `A`
+For a commutative semiring `R`, a monoid `G`, and an `R`-algebra `A`
 (not necessarily commutative), every character `χ : G →* Aˣ` extends by `MonoidAlgebra.lift`
 to an `R`-algebra homomorphism
 `TauCeti.DiagonalizableGroup.point χ : R[G] →ₐ[R] A`.
@@ -39,10 +39,10 @@ universe u v w
 namespace DiagonalizableGroup
 
 variable {R : Type u} {A : Type v} {G : Type w}
-variable [CommSemiring R] [Semiring A] [Algebra R A] [CommGroup G]
+variable [CommSemiring R] [Semiring A] [Algebra R A] [Monoid G]
 
-/-- The `R[G]`-point of the diagonalizable group `D(G)` corresponding to a character of `G`.
-It is the algebra map extending `χ` via the universal property of the group algebra; it sends
+/-- The algebra map from `R[G]` corresponding to a unit-valued character of the monoid `G`.
+It is the algebra map extending `χ` via the universal property of the monoid algebra; it sends
 `single g r` to `r • χ g`. -/
 noncomputable def point (χ : G →* Aˣ) : MonoidAlgebra R G →ₐ[R] A :=
   MonoidAlgebra.lift R A G ((Units.coeHom A).comp χ)
