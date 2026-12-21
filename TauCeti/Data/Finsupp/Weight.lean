@@ -56,6 +56,8 @@ the full variable type is infinite.
   have finite fibres of the given weight.
 
 * `Finsupp.weight_toFinsupp`: multiset multiplicities recover the sum of entry weights.
+* `Finsupp.weight_eq_sum_map_toMultiset`: the weight of `s` is the sum of the weights of the
+  entries of `s.toMultiset`.
 * `Finsupp.prod_pow_eq_pow_degree`: `∏ a ^ tᵢ = a ^ degree t`.
 * `Finsupp.prod_pow_eq_prod_sigma`, `Finsupp.sum_nsmul_eq_sum_sigma`: expanding `s.prod (f · ^ ·)`
   (resp. `s.sum (· • f ·)`) over `s.support.sigma fun i ↦ Finset.range (s i)`.
@@ -179,6 +181,13 @@ theorem weight_toFinsupp {σ M : Type*} [DecidableEq σ] [AddCommMonoid M]
     rw [← Multiset.singleton_add, Multiset.toFinsupp_add,
       Multiset.toFinsupp_singleton, map_add, weight_single]
     simpa using congrArg (w i + ·) ih
+
+/-- The weight of a finitely supported function is the sum of the weights of the entries of its
+multiset, counted with multiplicity. -/
+theorem weight_eq_sum_map_toMultiset {σ M : Type*} [AddCommMonoid M] (w : σ → M) (s : σ →₀ ℕ) :
+    weight w s = (s.toMultiset.map w).sum := by
+  classical
+  rw [← weight_toFinsupp, toMultiset_toFinsupp]
 
 /-- For block weights (each variable has weight at most `1`, and a nonzero weight for at most one
 `k`), a monomial of multidegree at most `D + E` splits as the product of a monomial of multidegree

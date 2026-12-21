@@ -11,6 +11,8 @@ public import Mathlib.Data.Set.Card
 public import TauCeti.Combinatorics.Young.BoxLattice.RankGeneratingFunction
 
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.Data.Finsupp.Weight
+import TauCeti.Data.Multiset.Filter
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Combinatorics.Young.Partitions
 
@@ -170,17 +172,6 @@ end YoungBox
 
 section Weight
 
-/-- Removing the zeros of a multiset and padding back to the same cardinality with zeros
-recovers it. -/
-private theorem filter_ne_zero_add_replicate (m : Multiset ℕ) :
-    m.filter (· ≠ 0) + Multiset.replicate (m.card - (m.filter (· ≠ 0)).card) 0 = m := by
-  have hcard := Multiset.card_add (m.filter (· ≠ 0)) (m.filter (¬ · ≠ 0))
-  rw [Multiset.filter_add_not] at hcard
-  conv_rhs => rw [← Multiset.filter_add_not (· ≠ 0) m]
-  simp only [ne_eq, not_not, Multiset.filter_eq', Multiset.card_replicate] at hcard ⊢
-  congr 2
-  omega
-
 /-- The exponent vector of `k` numbers in `[0, d]`: the parts of a partition with at most `k`
 parts, padded with zeros. -/
 private noncomputable def exponentOfPartition (k d : ℕ) {N : ℕ} (μ : N.Partition) :
@@ -204,16 +195,6 @@ private theorem map_val_toMultiset_exponentOfPartition {k d N : ℕ} {μ : N.Par
       exact Nat.zero_le d
   simp [Nat.mod_eq_of_lt (Nat.lt_succ_of_le this)]
 
-/-- The degree of an exponent vector `s : Fin (d + 1) →₀ ℕ` is the number of entries of its
-multiset, and its weight `∑ i, i * s i` is their sum. -/
-private theorem degree_and_weight_eq {d : ℕ} (s : Fin (d + 1) →₀ ℕ) :
-    s.degree = ((Finsupp.toMultiset s).map Fin.val).card ∧
-      Finsupp.weight (fun i : Fin (d + 1) ↦ (i : ℕ)) s =
-        ((Finsupp.toMultiset s).map Fin.val).sum := by
-  rw [Multiset.card_map, Finsupp.card_toMultiset_eq_degree, Finsupp.weight_apply,
-    Finsupp.sum_map_toMultiset]
-  exact ⟨rfl, rfl⟩
-
 /-- An exponent vector of degree `k` and weight `N` is the exponent vector of the partition of
 `N` formed by its nonzero entries. -/
 private theorem exists_exponentOfPartition_eq {k d N : ℕ} {s : Fin (d + 1) →₀ ℕ}
@@ -221,13 +202,14 @@ private theorem exists_exponentOfPartition_eq {k d N : ℕ} {s : Fin (d + 1) →
     ∃ μ : N.Partition, (μ.parts.card ≤ k ∧ ∀ i ∈ μ.parts, i ≤ d) ∧
       exponentOfPartition k d μ = s := by
   set m := (Finsupp.toMultiset s).map Fin.val with hm
-  have hcard : m.card = k := (degree_and_weight_eq s).1.symm.trans hk
+  have hcard : m.card = k := by rw [hm, Multiset.card_map, Finsupp.card_toMultiset_eq_degree, hk]
   have hle : ∀ i ∈ m, i ≤ d := fun i hi ↦ by
     obtain ⟨j, -, rfl⟩ := Multiset.mem_map.1 hi
     exact Nat.lt_succ_iff.1 j.isLt
   let μ : N.Partition :=
     ⟨m.filter (· ≠ 0), fun hi ↦ Nat.pos_of_ne_zero (Multiset.mem_filter.1 hi).2, by
-      conv_rhs => rw [← hN, (degree_and_weight_eq s).2, ← hm, ← filter_ne_zero_add_replicate m]
+      conv_rhs => rw [← hN, Finsupp.weight_eq_sum_map_toMultiset, ← hm,
+        ← Multiset.filter_ne_add_replicate_count m 0]
       simp⟩
   have hμ : μ.parts.card ≤ k ∧ ∀ i ∈ μ.parts, i ≤ d :=
     ⟨hcard ▸ Multiset.card_le_card (Multiset.filter_le _ m),
@@ -238,7 +220,13 @@ private theorem exists_exponentOfPartition_eq {k d N : ℕ} {s : Fin (d + 1) →
   congr 1
   apply Multiset.map_injective Fin.val_injective
   rw [map_val_toMultiset_exponentOfPartition hμ.2, ← hcard]
-  exact filter_ne_zero_add_replicate m
+  -- Pad the nonzero entries of `m` with its zeros.
+  have hm0 := congrArg Multiset.card (Multiset.filter_ne_add_replicate_count m 0)
+  rw [Multiset.card_add, Multiset.card_replicate] at hm0
+  conv_rhs => rw [← hm, ← Multiset.filter_ne_add_replicate_count m 0]
+  congr 2
+  rw [← hm0]
+  exact Nat.add_sub_cancel_left _ _
 
 /-- **Monomials of degree `k` in `d + 1` variables of weight `N`**: there are
 `boxPartitionCount k d N` exponent vectors `s : Fin (d + 1) →₀ ℕ` of degree `k` with
@@ -255,8 +243,9 @@ theorem ncard_setOf_degree_eq_and_weight_eq (k d N : ℕ) :
   · -- The padded parts are `k` numbers summing to `N`.
     obtain ⟨hk, hd⟩ := (mem_filter.1 hμ).2
     have hval := map_val_toMultiset_exponentOfPartition (k := k) hd
-    rw [Set.mem_ofPred_eq, (degree_and_weight_eq _).1, (degree_and_weight_eq _).2, hval,
-      Multiset.card_add, Multiset.card_replicate, Multiset.sum_add, μ.parts_sum]
+    rw [Set.mem_ofPred_eq, ← Finsupp.card_toMultiset_eq_degree, ← Multiset.card_map Fin.val,
+      Finsupp.weight_eq_sum_map_toMultiset, hval, Multiset.card_add, Multiset.card_replicate,
+      Multiset.sum_add, μ.parts_sum]
     simp only [Multiset.sum_replicate, smul_zero, add_zero, and_true]
     omega
   · -- The parts are the nonzero entries of the exponent vector.
