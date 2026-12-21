@@ -76,9 +76,8 @@ vertex, whose boundary is the three-sphere, every characteristic covector is spi
 * `TauCeti.isCharacteristicVector_oneVertexPlumbing_neg_one_one`: the covector `1` is
   characteristic on the `(-1)`-framed vertex.
 * `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_single`: for that covector the
-  generator `E` has characteristic weight `0`; so do the constant families `1` and `0`
-  (`TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_one`,
-  `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_zero`).
+  generator `E` has characteristic weight `0`; so does the constant family `1`
+  (`TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_one`).
 * `TauCeti.two_mul_characteristicWeight_oneVertexPlumbing_neg_one`: and the lattice point
   `n E` has characteristic weight `n (n - 1) / 2`.
 * `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_nonneg`,
@@ -535,13 +534,6 @@ theorem characteristicWeight_oneVertexPlumbing_neg_one_one :
     (oneVertexPlumbing (-1)).characteristicWeight
       ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => 1) = 0 := by
   simpa only [Subsingleton.pi_single_eq] using characteristicWeight_oneVertexPlumbing_neg_one_single
-
-/-- For the covector `1` on the `(-1)`-framed vertex the lattice point `0` has weight `0`, in the
-form of the constant family `fun _ => 0`. -/
-theorem characteristicWeight_oneVertexPlumbing_neg_one_zero :
-    (oneVertexPlumbing (-1)).characteristicWeight
-      ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => 0) = 0 :=
-  (oneVertexPlumbing (-1)).characteristicWeight_zero _
 
 /-- For the covector `1` on the `(-1)`-framed vertex the weight of the lattice point `n E` is
 `χ(n E) = -(n + (n E) · (n E)) / 2 = n (n - 1) / 2`. -/

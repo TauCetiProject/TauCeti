@@ -15,8 +15,8 @@ import TauCeti.Algebra.Polynomial.DivX
 
 This file computes Némethi's lattice cohomology `H^*(Γ, k)` (Némethi, §3.1.4 and §3.2.1;
 `TauCeti.PlumbingGraph.genusLatticeCohomology`) for graphs with one vertex: in every degree but
-zero, in degree zero for a vertex of genus zero, and in degree zero for the `(-1)`-vertex of genus
-one of Némethi's Example 4.2.4.
+zero, in degree zero for a genus-zero vertex of framing `-p` with `|k(E)| ≤ p`, and in degree zero
+for the `(-1)`-vertex of genus one of Némethi's Example 4.2.4.
 
 **Rank one: concentration in degree zero.** When the lattice has rank one, its cubes are the
 lattice points `[n]` and the edges `[n, n + 1]`, so the cochains of every dimension other than `0`
@@ -295,6 +295,43 @@ private theorem augmentation_apply_vtx {P : PlumbingGraph (Fin 1)} {k : P.charac
     genusCubeWeight_mk_empty, hn]
   simp
 
+/-- **A cocycle is determined by its values on a window `[0], …, [m]`** when, along every edge
+outside the window, the end further from the window carries no power of `U` in the coboundary: its
+value is then a multiple of the value at the nearer end. -/
+private theorem eq_zero_of_mem_latticeZeroCocycles_of_exponent_eq_zero {P : PlumbingGraph (Fin 1)}
+    {k : P.characteristicVectors} {g : Fin 1 → ℕ} (m : ℕ)
+    (hup : ∀ n : ℤ, (m : ℤ) ≤ n → P.genusUpperEdgeExponent k g (fun _ => n) 0 = 0)
+    (hlow : ∀ n : ℤ, n ≤ -1 → P.genusLowerEdgeExponent k g (fun _ => n) 0 = 0)
+    {φ : PlumbingCube (Fin 1) → TowerPlus R}
+    (hφ : φ ∈ latticeZeroCocycles R (P.genusCubeWeight k g))
+    (h : ∀ n : ℤ, 0 ≤ n → n ≤ m → φ (vtx n) = 0) : φ = 0 := by
+  have hpos : ∀ j : ℕ, φ (vtx (m + j)) = 0 := by
+    intro j
+    induction j with
+    | zero => simpa using h m (Nat.cast_nonneg m) le_rfl
+    | succ j ih =>
+      have he := cocycle_edge R (mem_latticeZeroCocycles_iff.1 hφ).2 (m + j)
+      rw [hup _ (by omega), pow_zero, one_smul, ih, smul_zero] at he
+      rw [Nat.cast_succ, ← add_assoc, he]
+  have hneg : ∀ j : ℕ, φ (vtx (-j)) = 0 := by
+    intro j
+    induction j with
+    | zero => simpa using h 0 le_rfl (Nat.cast_nonneg m)
+    | succ j ih =>
+      have he := cocycle_edge R (mem_latticeZeroCocycles_iff.1 hφ).2 (-(j + 1 : ℕ))
+      rw [hlow _ (by omega), pow_zero, one_smul, neg_natCast_add_one_add_one, ih, smul_zero] at he
+      exact he.symm
+  funext C
+  obtain ⟨n, rfl | rfl⟩ := C.exists_eq_mk_empty_or_eq_mk_singleton
+  · rcases lt_or_ge n 0 with hn | hn
+    · obtain ⟨j, rfl⟩ : ∃ j : ℕ, n = -j := ⟨(-n).toNat, by omega⟩
+      exact hneg j
+    rcases le_or_gt n m with hm | hm
+    · exact h n hn hm
+    · obtain ⟨j, rfl⟩ : ∃ j : ℕ, n = m + j := ⟨(n - m).toNat, by omega⟩
+      exact hpos j
+  · exact mem_latticeCochains_iff.1 (mem_latticeZeroCocycles_iff.1 hφ).1 _ (by simp)
+
 /-! #### Genus zero -/
 
 variable {p : ℤ} {k : (oneVertexPlumbing (-p)).characteristicVectors}
@@ -325,35 +362,13 @@ does not decrease away from `0`, so along every edge the end further from `0` ca
 private theorem eq_zero_of_mem_latticeZeroCocycles_genus_zero (hk : |k.val 0| ≤ p)
     {φ : PlumbingCube (Fin 1) → TowerPlus R}
     (hφ : φ ∈ latticeZeroCocycles R ((oneVertexPlumbing (-p)).genusCubeWeight k 0))
-    (h0 : φ (vtx 0) = 0) : φ = 0 := by
-  have hpos : ∀ j : ℕ, φ (vtx j) = 0 := by
-    intro j
-    induction j with
-    | zero => simpa using h0
-    | succ j ih =>
-      have h := cocycle_edge R (mem_latticeZeroCocycles_iff.1 hφ).2 j
-      rw [genusUpperEdgeExponent_eq_zero_of_le _ _ _
-          (characteristicWeight_vtx_le_add_one hk (Nat.cast_nonneg j)) (Nat.zero_le _),
-        pow_zero, one_smul, ih, smul_zero] at h
-      rw [Nat.cast_succ, h]
-  have hneg : ∀ j : ℕ, φ (vtx (-j)) = 0 := by
-    intro j
-    induction j with
-    | zero => simpa using h0
-    | succ j ih =>
-      have h := cocycle_edge R (mem_latticeZeroCocycles_iff.1 hφ).2 (-(j + 1 : ℕ))
-      rw [genusLowerEdgeExponent_eq_zero_of_le _ _ _
-          (characteristicWeight_vtx_add_one_le hk (by omega)) (Nat.zero_le _), pow_zero, one_smul,
-        neg_natCast_add_one_add_one, ih, smul_zero] at h
-      exact h.symm
-  funext C
-  obtain ⟨n, rfl | rfl⟩ := C.exists_eq_mk_empty_or_eq_mk_singleton
-  · rcases le_or_gt 0 n with hn | hn
-    · obtain ⟨j, rfl⟩ := Int.eq_ofNat_of_zero_le hn
-      exact hpos j
-    · obtain ⟨j, rfl⟩ : ∃ j : ℕ, n = -j := ⟨(-n).toNat, by omega⟩
-      exact hneg j
-  · exact mem_latticeCochains_iff.1 (mem_latticeZeroCocycles_iff.1 hφ).1 _ (by simp)
+    (h0 : φ (vtx 0) = 0) : φ = 0 :=
+  eq_zero_of_mem_latticeZeroCocycles_of_exponent_eq_zero R 0
+    (fun _ hn => genusUpperEdgeExponent_eq_zero_of_le _ _ _
+      (characteristicWeight_vtx_le_add_one hk hn) (Nat.zero_le _))
+    (fun _ hn => genusLowerEdgeExponent_eq_zero_of_le _ _ _
+      (characteristicWeight_vtx_add_one_le hk hn) (Nat.zero_le _))
+    hφ fun n hn hn' => by rwa [le_antisymm (by exact_mod_cast hn') hn]
 
 variable (k) in
 /-- In genus zero, a cocycle is read off at `[0]`. -/
@@ -425,38 +440,19 @@ one. -/
 private theorem eq_zero_of_mem_latticeZeroCocycles {g : Fin 1 → ℕ} (hg : g 0 ≤ 1)
     {φ : PlumbingCube (Fin 1) → TowerPlus R}
     (hφ : φ ∈ latticeZeroCocycles R ((oneVertexPlumbing (-1)).genusCubeWeight κ g))
-    (h0 : φ (vtx 0) = 0) (h1 : φ (vtx 1) = 0) : φ = 0 := by
-  have hpos : ∀ k : ℕ, φ (vtx (k + 1)) = 0 := by
-    intro k
-    induction k with
-    | zero => simpa using h1
-    | succ k ih =>
-      have h := cocycle_edge R (mem_latticeZeroCocycles_iff.1 hφ).2 (k + 1)
-      rw [genusUpperEdgeExponent_oneVertexPlumbing_neg_one_eq_zero_of_genus_le (by omega),
-        pow_zero, one_smul] at h
-      rw [Nat.cast_succ, h, ih, smul_zero]
-  have hneg : ∀ k : ℕ, φ (vtx (-k)) = 0 := by
-    intro k
-    induction k with
-    | zero => simpa using h0
-    | succ k ih =>
-      have h := cocycle_edge R (mem_latticeZeroCocycles_iff.1 hφ).2 (-(k + 1 : ℕ))
-      rw [genusLowerEdgeExponent_oneVertexPlumbing_neg_one_eq_zero_of_le_neg_genus (by omega),
-        pow_zero, one_smul, neg_natCast_add_one_add_one, ih, smul_zero] at h
-      exact h.symm
-  funext C
-  obtain ⟨n, rfl | rfl⟩ := C.exists_eq_mk_empty_or_eq_mk_singleton
-  · rcases le_or_gt 1 n with hn | hn
-    · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k + 1 := ⟨(n - 1).toNat, by omega⟩
-      exact hpos k
-    · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -k := ⟨(-n).toNat, by omega⟩
-      exact hneg k
-  · exact mem_latticeCochains_iff.1 (mem_latticeZeroCocycles_iff.1 hφ).1 _ (by simp)
+    (h0 : φ (vtx 0) = 0) (h1 : φ (vtx 1) = 0) : φ = 0 :=
+  eq_zero_of_mem_latticeZeroCocycles_of_exponent_eq_zero R 1
+    (fun _ hn => genusUpperEdgeExponent_oneVertexPlumbing_neg_one_eq_zero_of_genus_le (by omega))
+    (fun _ hn => genusLowerEdgeExponent_oneVertexPlumbing_neg_one_eq_zero_of_le_neg_genus
+      (by omega))
+    hφ fun n hn hn' => by
+      obtain rfl | rfl : n = 0 ∨ n = 1 := by omega
+      exacts [h0, h1]
 
 /-- The augmentation takes the value `t` at the minimum `[0]`. -/
 private theorem augmentation_apply_vtx_zero (g : Fin 1 → ℕ) (t : TowerPlus R) :
     latticeCochainAugmentation R ((oneVertexPlumbing (-1)).genusCubeWeight κ g) 0 t (vtx 0) = t :=
-  augmentation_apply_vtx R g t characteristicWeight_oneVertexPlumbing_neg_one_zero
+  augmentation_apply_vtx R g t ((oneVertexPlumbing (-1)).characteristicWeight_zero κ)
 
 /-- The augmentation takes the value `t` at the minimum `[1]`. -/
 private theorem augmentation_apply_vtx_one (g : Fin 1 → ℕ) (t : TowerPlus R) :

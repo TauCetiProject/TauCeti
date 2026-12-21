@@ -227,15 +227,6 @@ theorem genusUpperEdgeExponent_add_characteristicWeight (x : V → ℤ) (v : V) 
     (sub_nonneg.2 (P.characteristicWeight_add_single_le_genusEdgeWeight k g x v)),
     sub_add_cancel]
 
-/-- Both ends of an edge, each multiplied by its power of `U`, carry the same weight, that of the
-edge. -/
-theorem genusUpperEdgeExponent_add_characteristicWeight_eq_genusLowerEdgeExponent_add
-    (x : V → ℤ) (v : V) :
-    (P.genusUpperEdgeExponent k g x v : ℤ) + P.characteristicWeight k (x + Pi.single v 1) =
-      P.genusLowerEdgeExponent k g x v + P.characteristicWeight k x :=
-  (P.genusUpperEdgeExponent_add_characteristicWeight k g x v).trans
-    (P.genusLowerEdgeExponent_add_characteristicWeight k g x v).symm
-
 /-- The end point of an edge carries no power of `U` when the weight does not decrease along the
 edge and its jump is at least the genus, so that there is no genus correction. -/
 theorem genusUpperEdgeExponent_eq_zero_of_le {x : V → ℤ} {v : V}
@@ -497,7 +488,7 @@ theorem genusEdgeWeight_oneVertexPlumbing_neg_one_zero (g : Fin 1 → ℕ) :
         ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ g (fun _ => 0) 0 =
       genusCorrection (g 0) 0 := by
   rw [genusEdgeWeight_oneVertexPlumbing_neg_one, zero_add,
-    characteristicWeight_oneVertexPlumbing_neg_one_zero,
+    ← Pi.zero_def, PlumbingGraph.characteristicWeight_zero,
     characteristicWeight_oneVertexPlumbing_neg_one_one]
   simp
 
@@ -553,7 +544,7 @@ theorem genusLowerEdgeExponent_oneVertexPlumbing_neg_one_zero (g : Fin 1 → ℕ
         ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ g (fun _ => 0) 0 =
       genusCorrection (g 0) 0 := by
   rw [PlumbingGraph.genusLowerEdgeExponent_def, genusEdgeWeight_oneVertexPlumbing_neg_one_zero,
-    characteristicWeight_oneVertexPlumbing_neg_one_zero, sub_zero, Int.toNat_natCast]
+    ← Pi.zero_def, PlumbingGraph.characteristicWeight_zero, sub_zero, Int.toNat_natCast]
 
 /-- On a `(-1)`-vertex of genus `g` with `k(E) = 1`, the edge `[0, E]` joins two lattice points of
 weight `0` and weighs `M^g(0)`, so its upper end `[E]` carries `U ^ M^g(0)`. -/
