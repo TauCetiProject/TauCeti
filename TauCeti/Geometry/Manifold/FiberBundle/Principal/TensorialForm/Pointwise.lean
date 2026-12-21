@@ -70,6 +70,8 @@ are needed to test tensorial forms against each other.
   dimension, a tensorial one-form takes a prescribed value on some tangent vector at a point.
 * `TauCeti.PrincipalBundle.evalAdTensorialForms_surjective`: evaluation of sections of `ad P` at a
   point is surjective.
+* `TauCeti.PrincipalBundle.sum_baseFormSMul_ofFunction_apply`: the value of a combination
+  `Σ_i ρ_i ζ_i` of sections of `ad P` with functions on the base.
 
 ## References
 
@@ -448,5 +450,21 @@ theorem evalAdTensorialForms_surjective [FiniteDimensional ℝ EB] [T2Space B]
     (x₀ : ManifoldTotalSpace G P) : Surjective (evalAdTensorialForms IB IG x₀) := fun z ↦ by
   obtain ⟨ξ, -, -, hξ, -⟩ := exists_adTensorialForms_zero_apply_eq (IB := IB) (IG := IG) x₀ z
   exact ⟨ξ, hξ⟩
+
+/-- **Combinations of sections with functions on the base, pointwise.** The section
+`Σ_i ρ_i ζ_i` of the adjoint bundle, for functions `ρ_i` on the base, takes the value
+`Σ_i ρ_i(π x) ζ_i(x)` at `x`. -/
+theorem sum_baseFormSMul_ofFunction_apply {ι : Type*} [Fintype ι]
+    (ρ : ι → C^∞⟮IB, B; 𝓘(ℝ), ℝ⟯) (ζ : ι → adTensorialForms G P IB IG 0)
+    (x : ManifoldTotalSpace G P) :
+    ((∑ i, baseFormSMul (SmoothForm.ofFunction (ρ i)) (ζ i) : adTensorialForms G P IB IG 0) :
+      SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
+      ∑ i, ρ i (proj G P x) •
+        (ζ i : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
+  have h := map_sum (evalAdTensorialForms IB IG x)
+    (fun i ↦ baseFormSMul (SmoothForm.ofFunction (ρ i)) (ζ i)) Finset.univ
+  simp only [evalAdTensorialForms_apply, baseFormSMul_apply, SmoothForm.coe_ofFunction,
+    RoughForm.ofFunction_apply] at h
+  exact h
 
 end TauCeti.PrincipalBundle

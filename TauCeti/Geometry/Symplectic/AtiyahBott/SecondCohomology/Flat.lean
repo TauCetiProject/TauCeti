@@ -294,23 +294,6 @@ private theorem sum_apply_smul_adjoint_eq {n : ℕ} (e : Basis (Fin n) ℝ EG) {
     simp only [map_smul]
   exact key.trans hy
 
-omit [CompactSpace B] [FiniteDimensional ℝ EB] [T2Space B] [IB.Boundaryless] [IG.Boundaryless]
-  [FiniteDimensional ℝ EG] in
-/-- The section `Σ_i ρ_i ζ_i` of the adjoint bundle, for functions `ρ_i` on the base, takes the
-value `Σ_i ρ_i(π x) ζ_i(x)` at `x`. -/
-private theorem sum_baseFormSMul_ofFunction_apply {ι : Type*} [Fintype ι]
-    (ρ : ι → C^∞⟮IB, B; 𝓘(ℝ), ℝ⟯) (ζ : ι → adTensorialForms G P IB IG 0)
-    (x : ManifoldTotalSpace G P) :
-    ((∑ i, baseFormSMul (SmoothForm.ofFunction (ρ i)) (ζ i) : adTensorialForms G P IB IG 0) :
-      SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
-      ∑ i, ρ i (proj G P x) •
-        (ζ i : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
-  have h := map_sum (evalAdTensorialForms IB IG x)
-    (fun i ↦ baseFormSMul (SmoothForm.ofFunction (ρ i)) (ζ i)) Finset.univ
-  simp only [evalAdTensorialForms_apply, baseFormSMul_apply, SmoothForm.coe_ofFunction,
-    RoughForm.ofFunction_apply] at h
-  exact h
-
 omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] [IB.Boundaryless] in
 /-- **Gluing.** Frame sections `ζ^i_{w_i}` of parallel charts covering the base, which agree on the
 overlaps, glue through a subordinate partition of unity to a parallel section of `ad P` equal to
