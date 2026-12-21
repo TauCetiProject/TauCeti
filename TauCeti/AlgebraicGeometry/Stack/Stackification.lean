@@ -134,6 +134,18 @@ lemma universal_counitIso_app (ψ : F ⟶ X.toSchPseudofunctor) :
       eqToIso (by rw [universal_inverse, universal_functor]; rfl) ≪≫ ηCompLiftIso ψ :=
   Stack.stackificationOfPseudofunctorUniversal_counitIso_app.{u, u, u + 1} Scheme.fppfTopology ψ
 
+@[reassoc, simp]
+lemma universal_counit_app (ψ : F ⟶ X.toSchPseudofunctor) :
+    (universal F X).counit.app ψ =
+      eqToHom (by rw [universal_inverse, universal_functor]; rfl) ≫ (ηCompLiftIso ψ).hom :=
+  Stack.stackificationOfPseudofunctorUniversal_counit_app.{u, u, u + 1} Scheme.fppfTopology ψ
+
+@[reassoc, simp]
+lemma universal_counitInv_app (ψ : F ⟶ X.toSchPseudofunctor) :
+    (universal F X).counitInv.app ψ =
+      (ηCompLiftIso ψ).inv ≫ eqToHom (by rw [universal_inverse, universal_functor]; rfl) :=
+  Stack.stackificationOfPseudofunctorUniversal_counitInv_app.{u, u, u + 1} Scheme.fppfTopology ψ
+
 @[simp]
 lemma liftMap_id (ψ : F ⟶ X.toSchPseudofunctor) : liftMap (𝟙 ψ) = 𝟙 (lift ψ) :=
   Stack.stackificationOfPseudofunctorLiftMap_id.{u, u, u + 1} Scheme.fppfTopology ψ

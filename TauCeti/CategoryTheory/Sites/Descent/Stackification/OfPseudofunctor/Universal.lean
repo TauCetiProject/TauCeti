@@ -289,8 +289,24 @@ lemma stackificationOfPseudofunctorUniversal_counitIso_app (ψ : F ⟶ G) :
         stackificationOfPseudofunctorUniversal_functor]; rfl) ≪≫
         toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ := by
   unfold stackificationOfPseudofunctorUniversal
-  rw [CategoryTheory.Equivalence.changeInverse_compInverseIso_counitIso_app]
+  rw [CategoryTheory.Equivalence.changeInverse_compInverseIso_counitIso]
   exact (Iso.refl_trans _).symm
+
+@[reassoc, simp]
+lemma stackificationOfPseudofunctorUniversal_counit_app (ψ : F ⟶ G) :
+    (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counit.app ψ =
+      eqToHom (by rw [stackificationOfPseudofunctorUniversal_inverse,
+        stackificationOfPseudofunctorUniversal_functor]; rfl) ≫
+        (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom :=
+  congrArg Iso.hom (stackificationOfPseudofunctorUniversal_counitIso_app.{w, v', u'} J ψ)
+
+@[reassoc, simp]
+lemma stackificationOfPseudofunctorUniversal_counitInv_app (ψ : F ⟶ G) :
+    (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counitInv.app ψ =
+      (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).inv ≫
+        eqToHom (by rw [stackificationOfPseudofunctorUniversal_inverse,
+        stackificationOfPseudofunctorUniversal_functor]; rfl) :=
+  congrArg Iso.inv (stackificationOfPseudofunctorUniversal_counitIso_app.{w, v', u'} J ψ)
 
 section Equivalence
 

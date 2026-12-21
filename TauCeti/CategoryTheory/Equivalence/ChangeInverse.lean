@@ -18,14 +18,13 @@ public section
 
 namespace CategoryTheory.Equivalence
 
-/-- The counit at `Y` after replacing the inverse using `ε` is the given component at `Y`. -/
+/-- Replacing the inverse using `ε` recovers `ε` as the counit isomorphism. -/
 @[simp]
-lemma changeInverse_compInverseIso_counitIso_app
+lemma changeInverse_compInverseIso_counitIso
     {A B : Type*} [Category* A] [Category* B] (e : A ≌ B) (L : B ⥤ A)
-    (ε : L ⋙ e.functor ≅ 𝟭 B) (Y : B) :
-    (e.changeInverse (Iso.compInverseIso (H := e) (G := L) ε.symm)).counitIso.app Y =
-      ε.app Y := by
-  apply Iso.ext
+    (ε : L ⋙ e.functor ≅ 𝟭 B) :
+    (e.changeInverse (Iso.compInverseIso (H := e) (G := L) ε.symm)).counitIso = ε := by
+  ext Y
   simp [Equivalence.changeInverse, Iso.compInverseIso]
 
 end CategoryTheory.Equivalence
