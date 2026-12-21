@@ -182,6 +182,9 @@ variable {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
 private theorem index_cast_ne_zero : (d.dualSublattice.toAddSubgroup.index : ℚ) ≠ 0 :=
   Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
 
+-- In `pair` and `pair_apply`, the submodule and its additive subgroup have definitionally
+-- equal carriers. We use the subgroup inclusion for its finite-index instance, so the extension
+-- accepts the additive homomorphism underlying a linear form on the submodule.
 /-- The rational pairing `N × M° → ℚ` extending the integer pairing on `N° × M°`. -/
 def pair : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice →ₗ[ℤ] ℚ :=
   let f := d.dualSublattice.toAddSubgroup.subtype
@@ -207,7 +210,8 @@ theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n
     LinearMap.toAddMonoidHom_coe, smul_eq_mul, div_eq_inv_mul] using
     d.dualSublattice.toAddSubgroup.subtype.rationalDualExtendEquiv_apply_apply_of_map_eq_nsmul
       (S := ℚ) Subtype.val_injective ((Int.castAddHom ℚ).comp φ.toAddMonoidHom)
-      (x := ⟨k • n, hkn⟩) (y := n) hk rfl
+      (x := ⟨k • n, (Submodule.mem_toAddSubgroup d.dualSublattice).mpr hkn⟩) (y := n) hk
+      (AddSubgroup.subtype_apply _)
 
 /-- On `N° × M°`, `pair` agrees with the canonical integer evaluation. -/
 @[simp]
@@ -227,16 +231,11 @@ theorem pair_eq_div_of_zsmul_mem {n : N} {k : ℤ} (hk : k ≠ 0) (hkn : k • n
 @[simp]
 theorem pair_dualRestrict (n : N) (ψ : Module.Dual ℤ N) :
     d.pair n (d.dualSublattice.dualRestrict ψ) = (ψ n : ℚ) := by
-  have he : (Int.castAddHom ℚ).comp (d.dualSublattice.dualRestrict ψ).toAddMonoidHom =
-      ((Int.castAddHom ℚ).comp ψ.toAddMonoidHom).comp d.dualSublattice.toAddSubgroup.subtype := by
-    ext x
-    simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, Submodule.dualRestrict_apply,
-      Int.coe_castAddHom]
-    rw [@AddSubgroup.subtype_apply _ _ d.dualSublattice.toAddSubgroup x]
-  rw [pair_apply, he, AddMonoidHom.rationalDualExtendEquiv_comp (S := ℚ)
-    d.dualSublattice.toAddSubgroup.subtype Subtype.val_injective
-    ((Int.castAddHom ℚ).comp ψ.toAddMonoidHom)]
-  simp
+  rw [d.pair_eq_div_of_nsmul_mem AddSubgroup.index_ne_zero
+    ((Submodule.mem_toAddSubgroup d.dualSublattice).mp
+      (d.dualSublattice.toAddSubgroup.nsmul_index_mem n)),
+    Submodule.dualRestrict_apply, map_nsmul, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast,
+    mul_div_cancel_left₀ _ d.index_cast_ne_zero]
 
 /-- Any `ℚ`-valued bilinear pairing on `N × M°` that restricts to evaluation on `N° × M°`
 equals `pair`. -/
