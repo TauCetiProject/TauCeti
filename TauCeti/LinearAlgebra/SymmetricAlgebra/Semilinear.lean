@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.GradedAlgebra.RingHom
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import TauCeti.Algebra.DirectSum.Internal
 
@@ -174,11 +172,33 @@ noncomputable def gradedMapₛₗ (f : M →ₛₗ[φ] N) :
 @[simp] theorem gradedMapₛₗ_apply (f : M →ₛₗ[φ] N) (x : _root_.SymmetricAlgebra R M) :
     gradedMapₛₗ f x = mapₛₗ f x := (rfl)
 
-/-- A semilinear equivalence induces mutually inverse graded symmetric algebra maps. -/
-theorem gradedMapₛₗ_symm_gradedMapₛₗ {ψ : S →+* R}
+/-- The underlying ring map is the symmetric algebra map induced by the semilinear map. -/
+@[simp] theorem gradedMapₛₗ_toRingHom (f : M →ₛₗ[φ] N) :
+    (gradedMapₛₗ f).toRingHom = mapₛₗ f := (rfl)
+
+/-- For a linear map, the semilinear construction agrees with the graded linear construction. -/
+@[simp] theorem gradedMapₛₗ_eq_gradedMap {N' : Type*} [AddCommMonoid N'] [Module R N']
+    (f : M →ₗ[R] N') : gradedMapₛₗ f = _root_.SymmetricAlgebra.gradedMap R f := by
+  ext x
+  rw [gradedMapₛₗ_apply, _root_.SymmetricAlgebra.mapₛₗ_eq_map,
+    _root_.SymmetricAlgebra.gradedMap_apply]
+  rfl
+
+/-- On degree zero the induced map commutes with the scalar maps over φ. -/
+theorem gradedMapₛₗ_gradedZeroRingHom_comp_algebraMap (f : M →ₛₗ[φ] N) :
+    (gradedMapₛₗ f).gradedZeroRingHom.comp (algebraMap R (homogeneousSubmodule R M 0)) =
+      (algebraMap S (homogeneousSubmodule S N 0)).comp φ := by
+  ext x
+  rw [RingHom.comp_apply, RingHom.comp_apply, GradedRingHom.gradedZeroRingHom_apply_coe,
+    SetLike.GradeZero.coe_algebraMap, SetLike.GradeZero.coe_algebraMap, gradedMapₛₗ_apply]
+  exact mapₛₗ_algebraMap f x
+
+/-- The graded map of the inverse undoes the graded map of the semilinear equivalence. -/
+theorem gradedMapₛₗ_symm_leftInverse {ψ : S →+* R}
     [RingHomInvPair φ ψ] [RingHomInvPair ψ φ]
-    (e : M ≃ₛₗ[φ] N) (x : _root_.SymmetricAlgebra R M) :
-    gradedMapₛₗ e.symm.toLinearMap (gradedMapₛₗ e.toLinearMap x) = x := by
+    (e : M ≃ₛₗ[φ] N) :
+    Function.LeftInverse (gradedMapₛₗ e.symm.toLinearMap) (gradedMapₛₗ e.toLinearMap) := by
+  intro x
   have h : (mapₛₗ e.symm.toLinearMap).comp (mapₛₗ e.toLinearMap) = RingHom.id _ :=
     (_root_.SymmetricAlgebra.mapₛₗ_comp_mapₛₗ e.toLinearMap e.symm.toLinearMap LinearMap.id
       (fun r ↦ RingHomInvPair.comp_apply_eq) e.symm_apply_apply).trans
@@ -186,12 +206,12 @@ theorem gradedMapₛₗ_symm_gradedMapₛₗ {ψ : S →+* R}
   exact DFunLike.congr_fun h x
 
 /-- The graded map of a semilinear equivalence cancels the graded map of its inverse. -/
-theorem gradedMapₛₗ_gradedMapₛₗ_symm {ψ : S →+* R}
+theorem gradedMapₛₗ_symm_rightInverse {ψ : S →+* R}
     [RingHomInvPair φ ψ] [RingHomInvPair ψ φ]
     (e : M ≃ₛₗ[φ] N) :
     Function.RightInverse (gradedMapₛₗ e.symm.toLinearMap) (gradedMapₛₗ e.toLinearMap) := by
   intro x
-  simpa only [LinearEquiv.symm_symm] using gradedMapₛₗ_symm_gradedMapₛₗ e.symm x
+  simpa only [LinearEquiv.symm_symm] using gradedMapₛₗ_symm_leftInverse e.symm x
 
 
 end TauCeti.SymmetricAlgebra

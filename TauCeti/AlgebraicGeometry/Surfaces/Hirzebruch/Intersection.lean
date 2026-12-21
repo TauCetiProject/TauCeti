@@ -95,12 +95,14 @@ theorem intersectionNumber_infinitySection_negativeSectionClass :
   rw [LineBundleClass.intersectionNumber_def, pullback_infinitySection_negativeSectionClass,
     projectiveLine.eulerDegree_twistingSheafClass]
 
+variable (R : Type u) [CommRing R]
+
 /-- The restriction of `𝒪(1)` to the parametrized fibre over any `p` has degree `1`. -/
 @[simp]
 theorem intersectionNumber_fiberToTotalSpace_twistingSheaf_one
-    (p : Spec (.of k) ⟶ projectiveLine k) :
-    LineBundleClass.intersectionNumber k (fiberToTotalSpace k k n p)
-        (LineBundleClass.mk (twistingSheaf k n 1)) = 1 := by
+    (p : Spec (.of k) ⟶ projectiveLine R) :
+    LineBundleClass.intersectionNumber k (fiberToTotalSpace R k n p)
+        (LineBundleClass.mk (twistingSheaf R n 1)) = 1 := by
   rw [LineBundleClass.intersectionNumber_def, LineBundleClass.pullback_mk,
     pullback_fiberToTotalSpace_twistingSheaf,
     projectiveLine.eulerDegree_twistingSheafClass]
@@ -108,18 +110,18 @@ theorem intersectionNumber_fiberToTotalSpace_twistingSheaf_one
 /-- The restriction of `f` to the parametrized fibre over any `p` has degree `0`. -/
 @[simp]
 theorem intersectionNumber_fiberToTotalSpace_fiberClass
-    (p : Spec (.of k) ⟶ projectiveLine k) :
-    LineBundleClass.intersectionNumber k (fiberToTotalSpace k k n p)
-        (fiberClass k n) = 0 := by
+    (p : Spec (.of k) ⟶ projectiveLine R) :
+    LineBundleClass.intersectionNumber k (fiberToTotalSpace R k n p)
+        (fiberClass R n) = 0 := by
   rw [LineBundleClass.intersectionNumber_def, pullback_fiberToTotalSpace_fiberClass,
     LineBundleClass.eulerDegree_one]
 
 /-- The restriction of `s` to the parametrized fibre over any `p` has degree `1`. -/
 @[simp]
 theorem intersectionNumber_fiberToTotalSpace_negativeSectionClass
-    (p : Spec (.of k) ⟶ projectiveLine k) :
-    LineBundleClass.intersectionNumber k (fiberToTotalSpace k k n p)
-        (negativeSectionClass k n) = 1 := by
+    (p : Spec (.of k) ⟶ projectiveLine R) :
+    LineBundleClass.intersectionNumber k (fiberToTotalSpace R k n p)
+        (negativeSectionClass R n) = 1 := by
   rw [LineBundleClass.intersectionNumber_def,
     pullback_fiberToTotalSpace_negativeSectionClass,
     projectiveLine.eulerDegree_twistingSheafClass]
@@ -146,9 +148,9 @@ theorem intersectionNumber_infinitySection_zpow_mul_zpow (a b : ℤ) :
 
 /-- The restriction of `a s + b f` to the parametrized fibre over any `p` has degree `a`. -/
 theorem intersectionNumber_fiberToTotalSpace_zpow_mul_zpow
-    (p : Spec (.of k) ⟶ projectiveLine k) (a b : ℤ) :
-    LineBundleClass.intersectionNumber k (fiberToTotalSpace k k n p)
-        (negativeSectionClass k n ^ a * fiberClass k n ^ b) = a := by
+    (p : Spec (.of k) ⟶ projectiveLine R) (a b : ℤ) :
+    LineBundleClass.intersectionNumber k (fiberToTotalSpace R k n p)
+        (negativeSectionClass R n ^ a * fiberClass R n ^ b) = a := by
   simp only [LineBundleClass.intersectionNumber_mul_of_isIntegral,
     LineBundleClass.intersectionNumber_zpow_of_isIntegral,
     intersectionNumber_fiberToTotalSpace_negativeSectionClass,
