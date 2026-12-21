@@ -230,6 +230,19 @@ noncomputable def hatSummandHomologyMap (c : H.EpsilonClass) :
     (subtype_comp_hatSummandDifferential c)
 
 omit [DecidableEq H.EpsilonClass] in
+/-- The map from the homology of the summand complex of `c` to the hat homology is the map
+induced by the inclusion of the chains supported on `c`. As a simp lemma it lets `simp` evaluate
+the map on the class of a cycle through `LinearMap.homologyMap_mk`: a lemma stated directly on
+`Submodule.Quotient.mk` cannot be written, since `AddCommGroup` on the cycles of the summand complex
+is not found by instance search. -/
+@[simp]
+theorem hatSummandHomologyMap_eq_homologyMap (c : H.EpsilonClass) :
+    H.hatSummandHomologyMap χ hd c =
+      LinearMap.homologyMap (H.epsilonSummand (ZMod 2) c).subtype _ hd
+        (subtype_comp_hatSummandDifferential c) :=
+  (rfl)
+
+omit [DecidableEq H.EpsilonClass] in
 /-- The map induced by the inclusion sends the class of a cycle supported on `c` to its class in
 the hat homology. -/
 theorem hatSummandHomologyMap_homologyπ (c : H.EpsilonClass)
