@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Continuous
 public import TauCeti.Geometry.Symplectic.Manifold.LimitZeroCharge
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Topology.VectorBundle.Riemannian.Basic
+import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import TauCeti.Topology.VectorBundle.Contractible
-import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # The framing sections of Hermitian lines form a section zero-charge limit
@@ -143,11 +142,10 @@ theorem isSectionZeroChargeLimit [FiniteDimensional ℝ E] [T2Space M] [I.Bounda
   -- A continuous unit section `e` of `V` along `G`.
   obtain ⟨w, hw, hw₀⟩ := TauCeti.exists_continuous_ne_zero_along (𝕜 := ℝ) (F := ℂ) (E := V)
     G.continuous
-  let e : Π z, V (G z) := fun z ↦ ‖w z‖⁻¹ • w z
+  let e : Π z, V (G z) := fun z ↦ NormedSpace.normalize (w z)
   have he : Continuous fun z ↦ TotalSpace.mk' ℂ (E := V) (G z) (e z) :=
-    Continuous.smul_totalSpace (𝕜 := ℝ)
-      (hw.norm_bundle.inv₀ fun z ↦ norm_ne_zero_iff.2 (hw₀ z)) hw
-  have he₁ (z : ℂ) : ‖e z‖ = 1 := norm_smul_inv_norm (hw₀ z)
+    hw.normalize_bundle_of_continuousFiberNorm hw₀
+  have he₁ (z : ℂ) : ‖e z‖ = 1 := NormedSpace.norm_normalize_eq_one_iff.2 (hw₀ z)
   -- Eventually the zero charge of the cut-off disc is the framed charge at radius `r`.
   refine ⟨n, ?_⟩
   filter_upwards [hn, hvacK] with k hkn hkv
