@@ -48,7 +48,7 @@ def dyadicGridFiltration (b : ℤ → ℝ) (hb : IsDyadicOffset b) :
       ext x
       simp only [mem_preimage, mem_Ici, le_dyadicGridIndex_iff, hi]
     rw [heq]
-    exact ⟨Ici i, measurableSet_Ici, rfl⟩
+    exact measurableSet_preimage (comap_measurable _) measurableSet_Ici
   · intro k
     rw [← hZ]
     exact (measurable_dyadicGridIndex b k).comap_le
@@ -62,15 +62,25 @@ theorem dyadicGridFiltration_apply (b : ℤ → ℝ) (hb : IsDyadicOffset b) (k 
 /-- Every grid cell is measurable at its own generation. -/
 theorem measurableSet_dyadicGridCell_filtration (b : ℤ → ℝ) (hb : IsDyadicOffset b) (k j : ℤ) :
     MeasurableSet[dyadicGridFiltration b hb k] (dyadicGridCell b k j) := by
-  rw [← preimage_dyadicGridIndex_singleton]
-  exact ⟨{j}, measurableSet_singleton j, rfl⟩
+  rw [dyadicGridFiltration_apply, ← preimage_dyadicGridIndex_singleton]
+  exact measurableSet_preimage (comap_measurable (m := ⊤) _) (measurableSet_singleton j)
+
+/-- Any function of the cell index is strongly measurable at that generation. -/
+theorem stronglyMeasurable_comp_dyadicGridIndex {β : Type*} [TopologicalSpace β]
+    (b : ℤ → ℝ) (hb : IsDyadicOffset b) (k : ℤ) (g : ℤ → β) :
+    StronglyMeasurable[dyadicGridFiltration b hb k] (g ∘ dyadicGridIndex b k) := by
+  rw [dyadicGridFiltration_apply]
+  exact (StronglyMeasurable.of_discrete : StronglyMeasurable[⊤] g).comp_measurable
+    (comap_measurable (m := ⊤) (dyadicGridIndex b k))
 
 /-- The grid filtration has sigma-finite Lebesgue measure at every level. -/
 instance sigmaFiniteFiltration_dyadicGrid (b : ℤ → ℝ) (hb : IsDyadicOffset b) :
     SigmaFiniteFiltration volume (dyadicGridFiltration b hb) where
   SigmaFinite k := by
+    -- The goal's trim depends on the proof F.le k, so retain that proof while restating its type.
     have hm : MeasurableSpace.comap (dyadicGridIndex b k) ⊤ ≤
-        (inferInstance : MeasurableSpace ℝ) := (dyadicGridFiltration b hb).le k
+        (inferInstance : MeasurableSpace ℝ) := by
+      simpa only [dyadicGridFiltration_apply] using (dyadicGridFiltration b hb).le k
     exact (sigmaFinite_trim_comap_iff (μ := volume) hm).2 (by intro j; simp)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -82,8 +92,7 @@ theorem stronglyMeasurable_dyadicGridAvg (b : ℤ → ℝ) (hb : IsDyadicOffset 
       (fun j : ℤ ↦ ⨍ t in dyadicGridCell b k j, f t) ∘ dyadicGridIndex b k :=
     funext fun x ↦ dyadicGridAvg_def b k f x
   rw [heq]
-  exact (StronglyMeasurable.of_discrete : StronglyMeasurable[⊤] _).comp_measurable
-    (comap_measurable (m := ⊤) (dyadicGridIndex b k))
+  exact stronglyMeasurable_comp_dyadicGridIndex b hb k _
 
 /-- Averaging a function integrable on each grid cell gives its relative conditional
 expectation at that generation. Global integrability is unnecessary. -/
@@ -91,8 +100,10 @@ theorem isRelativeCondExp_dyadicGridAvg [CompleteSpace E] (b : ℤ → ℝ)
     (hb : IsDyadicOffset b) (k : ℤ) {f : ℝ → E}
     (hf : ∀ j, IntegrableOn f (dyadicGridCell b k j)) :
     IsRelativeCondExp ((dyadicGridFiltration b hb).le k) volume f (dyadicGridAvg b k f) := by
+  -- The conclusion depends on the proof F.le k, so retain it while restating its type.
   have hm : MeasurableSpace.comap (dyadicGridIndex b k) ⊤ ≤
-      (inferInstance : MeasurableSpace ℝ) := (dyadicGridFiltration b hb).le k
+      (inferInstance : MeasurableSpace ℝ) := by
+    simpa only [dyadicGridFiltration_apply] using (dyadicGridFiltration b hb).le k
   exact (isRelativeCondExp_comap_iff (cell := dyadicGridIndex b k) (g := dyadicGridAvg b k f)
     hm (by simpa using hf)).2
     ⟨by simp, .of_forall fun x ↦ by simp only [preimage_dyadicGridIndex_singleton,
