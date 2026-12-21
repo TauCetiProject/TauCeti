@@ -398,6 +398,36 @@ section Composition
 open FiniteLocallyFreeSheaf
 open Scheme.Opens (ι)
 
+/-- Restricting the two equivariant pullbacks to a smaller open and applying the composition
+comparison agrees with equivariant pullback along the composite. -/
+private theorem restrictOpenHom_pullbackOpenHom_equivariant_comp {X Y Z : Scheme.{u}}
+    {p : Y ⟶ X} {q : Z ⟶ Y} {σ : X ⟶ X} {τ : Y ⟶ Y} {ρ : Z ⟶ Z}
+    (sq : CommSq τ p p σ) (sq' : CommSq ρ q q τ)
+    {U : X.Opens} {E : FiniteLocallyFreeSheaf X} {V : Y.Opens} {W W' : Z.Opens}
+    (hp : V ≤ p ⁻¹ᵁ U) (hq : W ≤ q ⁻¹ᵁ V) (hle : W' ≤ W)
+    (f : (FiniteLocallyFreeSheaf.pullback (ι U)).obj E ⟶
+      (FiniteLocallyFreeSheaf.pullback (ι U)).obj ((FiniteLocallyFreeSheaf.pullback σ).obj E)) :
+    restrictOpenHom hle
+        (pullbackOpenHom q hq
+          (pullbackOpenHom p hp f ≫
+            (FiniteLocallyFreeSheaf.pullback (ι V)).map ((pullbackCompIsoOfCommSq sq).inv.app E)) ≫
+          (FiniteLocallyFreeSheaf.pullback (ι W)).map
+            ((pullbackCompIsoOfCommSq sq').inv.app ((FiniteLocallyFreeSheaf.pullback p).obj E))) ≫
+      (FiniteLocallyFreeSheaf.pullback (ι W')).map
+        ((FiniteLocallyFreeSheaf.pullback ρ).map
+          ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E)) =
+    (FiniteLocallyFreeSheaf.pullback (ι W')).map
+        ((FiniteLocallyFreeSheaf.pullbackComp q p).hom.app E) ≫
+      pullbackOpenHom (q ≫ p) ((hle.trans hq).trans (Set.preimage_mono hp)) f ≫
+      (FiniteLocallyFreeSheaf.pullback (ι W')).map
+        ((pullbackCompIsoOfCommSq (sq'.vert_comp sq)).inv.app E) := by
+  simp only [pullbackOpenHom_comp, pullbackOpenHom_map, restrictOpenHom_comp,
+    restrictOpenHom_map, restrictOpenHom_pullbackOpenHom, Category.assoc]
+  have hcomparison := congrArg ((FiniteLocallyFreeSheaf.pullback (ι W')).map)
+    (pullbackCompIsoOfCommSq_vert_comp_inv_app sq' sq E)
+  simp only [Functor.map_comp] at hcomparison
+  rw [hcomparison, reassoc_of% (pullbackOpenHom_comp_base p q hp (hle.trans hq) f)]
+
 variable {X X' X'' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} {σ'' : X'' ⟶ X''}
   (p : X' ⟶ X) (q : X'' ⟶ X') (hp : p ≫ σ = σ' ≫ p) (hq : q ≫ σ' = σ'' ≫ q)
   (I : X.IdealSheafData)

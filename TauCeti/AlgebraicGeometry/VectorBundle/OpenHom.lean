@@ -307,30 +307,6 @@ lemma pullbackOpenHom_comp_base {Y Z : Scheme.{u}} (p : Y ⟶ X) (q : Z ⟶ Y)
   simp only [Iso.hom_inv_id_app_assoc, ← Functor.map_comp_assoc,
     Iso.hom_inv_id_app, Functor.comp_obj, Category.comp_id]
 
-/-- Restricting the two equivariant pullbacks to a smaller open and applying the composition
-comparison agrees with equivariant pullback along the composite. -/
-theorem restrictOpenHom_pullbackOpenHom_equivariant_comp {Y Z : Scheme.{u}}
-    {p : Y ⟶ X} {q : Z ⟶ Y} {σ : X ⟶ X} {τ : Y ⟶ Y} {ρ : Z ⟶ Z}
-    (sq : CommSq τ p p σ) (sq' : CommSq ρ q q τ)
-    {V : Y.Opens} {W W' : Z.Opens} (hp : V ≤ p ⁻¹ᵁ U) (hq : W ≤ q ⁻¹ᵁ V) (hle : W' ≤ W)
-    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj ((pullback σ).obj E)) :
-    restrictOpenHom hle
-        (pullbackOpenHom q hq
-          (pullbackOpenHom p hp f ≫
-            (pullback (ι V)).map ((pullbackCompIsoOfCommSq sq).inv.app E)) ≫
-          (pullback (ι W)).map
-            ((pullbackCompIsoOfCommSq sq').inv.app ((pullback p).obj E))) ≫
-      (pullback (ι W')).map ((pullback ρ).map ((pullbackComp q p).hom.app E)) =
-    (pullback (ι W')).map ((pullbackComp q p).hom.app E) ≫
-      pullbackOpenHom (q ≫ p) ((hle.trans hq).trans (Set.preimage_mono hp)) f ≫
-      (pullback (ι W')).map ((pullbackCompIsoOfCommSq (sq'.vert_comp sq)).inv.app E) := by
-  simp only [pullbackOpenHom_comp, pullbackOpenHom_map, restrictOpenHom_comp,
-    restrictOpenHom_map, restrictOpenHom_pullbackOpenHom, Category.assoc]
-  have hcomparison := congrArg ((pullback (ι W')).map)
-    (pullbackCompIsoOfCommSq_vert_comp_inv_app sq' sq E)
-  simp only [Functor.map_comp] at hcomparison
-  rw [hcomparison, reassoc_of% (pullbackOpenHom_comp_base p q hp (hle.trans hq) f)]
-
 /-- Pulling an open morphism back along the identity conjugates it by the unit comparison. -/
 lemma pullbackOpenHom_id_base (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     pullbackOpenHom (𝟙 X) (V := U) (by simp) f =

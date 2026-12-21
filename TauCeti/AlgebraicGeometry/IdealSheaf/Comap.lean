@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 
 /-!
 # Inverse images of ideal sheaves
@@ -33,7 +32,6 @@ divisor sums with pullback.
   `J ^ n ≤ (I ^ n).map f`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_prod`: the inverse image of a finite product is
   the product of the inverse images.
-* `compl_support_mul_comap_le_preimage` bounds the open complement of a product with a pullback.
 * `AlgebraicGeometry.Scheme.IdealSheafData.compl_support_comap`: the complement of the support of
   `I.comap f` is the inverse image of the complement of the support of `I`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_eq_top_iff`: `I.comap f` is the unit ideal sheaf
@@ -177,13 +175,6 @@ theorem comap_eq_top_iff (I : Y.IdealSheafData) (f : X ⟶ Y) :
   rw [← support_eq_bot_iff, ← compl_support_comap, ← TopologicalSpace.Closeds.coe_eq_empty,
     ← TopologicalSpace.Opens.coe_eq_univ]
   simp [TopologicalSpace.Closeds.compl]
-
-/-- The complement of the support of `K * K.comap σ` lies in the inverse image under `σ`
-of the complement for `K`. -/
-theorem compl_support_mul_comap_le_preimage
-    {X : Scheme.{u}} {σ : X ⟶ X} (K : X.IdealSheafData) :
-    (K * K.comap σ).support.compl ≤ σ ⁻¹ᵁ K.support.compl :=
-  ((compl_support_mul K (K.comap σ)).le.trans inf_le_right).trans (K.compl_support_comap σ).le
 
 /-- Inverse image preserves inclusions between the open complements of supports. -/
 theorem compl_support_comap_mono {I J : Y.IdealSheafData}
