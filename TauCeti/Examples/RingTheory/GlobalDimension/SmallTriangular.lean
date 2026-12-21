@@ -33,7 +33,7 @@ Right modules over the ring are modules over its opposite ring. This file proves
   (`TauCeti.SmallTriangular.globalDimension_mulOpposite_eq_one`): the ring is right hereditary.
   Its weak global dimension is `1` (`TauCeti.SmallTriangular.weakGlobalDimension_eq_one`), and it
   is right Noetherian (`TauCeti.SmallTriangular.isNoetherianRing_mulOpposite`).
-* when `D` is a principal ideal ring, every left ideal has projective dimension at most `1`
+* when `D` is a Dedekind domain, every left ideal has projective dimension at most `1`
   (`TauCeti.SmallTriangular.hasProjectiveDimensionLE_ideal`), so the left global dimension is at
   most `2` (`TauCeti.SmallTriangular.globalDimension_le_two`).
 
@@ -42,7 +42,7 @@ When moreover `D` is not a field (with `algebraMap D K` injective):
 * the left ideal `[[0, K], [0, 0]]` is not projective
   (`TauCeti.SmallTriangular.not_projective_topRightIdeal`), so the left global dimension exceeds
   `1` (`TauCeti.SmallTriangular.one_lt_globalDimension`): the ring is not left hereditary;
-* if `D` is also a principal ideal ring, the left global dimension is exactly `2`
+* if `D` is also a Dedekind domain, the left global dimension is exactly `2`
   (`TauCeti.SmallTriangular.globalDimension_eq_two`);
 * the ring is not left Noetherian (`TauCeti.SmallTriangular.not_isNoetherianRing`).
 
@@ -67,7 +67,8 @@ left ideal `I` containing an element with nonzero bottom right entry contains `e
 vanishing bottom right entry. Taking `g = e₁` or `g = 0` accordingly, the map
 `(v, y) ↦ ∑ [[v x, 0], [0, 0]] x + y` from the projective module `(I →₀ D') × T g` onto `I` has a
 kernel embedding into `I →₀ D'` by the first projection. Its image is a left submodule on which
-`T` acts through `ε`, hence a submodule of a free module over the principal ideal domain `D'`.
+`T` acts through `ε`, hence a submodule of a free module over `D'`, which is a Dedekind domain
+(isomorphic to `D` or to a field).
 It is projective over `D'`, so over `T` (`Module.Projective.trans`). Thus `I` has projective
 dimension at most `1`, and every cyclic module `T ⧸ I` has projective dimension at most `2`.
 
@@ -82,9 +83,10 @@ the module `K`, which is not projective over `D`.
 * L. W. Small, *An example in Noetherian rings*, Proc. Nat. Acad. Sci. U.S.A. 54 (1965),
   1035–1036.
 * T. Y. Lam, *Lectures on modules and rings*, Graduate Texts in Mathematics 189, Springer, 1999,
-  §2F, Small's Example (2.33), pp. 46–47, and Example (5.62b), p. 185, which records that the
-  left global dimension of `[[ℤ, ℚ], [0, ℚ]]` is `2` (for right modules, so Lam's right global
-  dimension is the global dimension of the opposite ring here).
+  §2F, Small's Example (2.33), pp. 46–47, and Example (5.62b), p. 185. Lam works with right
+  modules, so Lam's right global dimension is the global dimension of the opposite ring here;
+  (5.62b) records that the left global dimension of `[[ℤ, ℚ], [0, ℚ]]` is `2` and its right
+  global dimension is `1`.
 -/
 
 public section
@@ -533,14 +535,32 @@ private theorem projective_range : Module.Projective (SmallTriangular D K) (alge
       map_smul' x y := by simp [smul_topLeft_def] }
     (LinearMap.ext topLeft_ofTopLeft)
 
-/-- When `D` is a principal ideal ring, every left submodule of a free module over the image of
-`D`, with Small's triangular ring acting through the top left entry, is projective: it is a
-submodule over the image of `D`, a principal ideal domain. -/
-private theorem projective_submodule [IsPrincipalIdealRing D] {ι : Type u}
+/-- When `D` is a Dedekind domain, so is its image in `K`: the kernel of `algebraMap D K` is a
+prime ideal, so the image is isomorphic to `D` when the kernel is zero, and is a field otherwise. -/
+private theorem isDedekindDomain_range [IsDedekindDomain D] :
+    IsDedekindDomain (algebraMap D K).range := by
+  -- A ring isomorphic to the image of `D` transfers its Dedekind property to it.
+  have of_equiv {A : Type _} [CommRing A] [IsDedekindDomain A]
+      (e : A ≃+* (algebraMap D K).range) : IsDedekindDomain (algebraMap D K).range :=
+    have := isNoetherianRing_of_ringEquiv A e
+    have := Ring.DimensionLEOne.of_ringEquiv e.symm
+    have := IsIntegrallyClosed.of_equiv e
+    { }
+  let f := (algebraMap D K).quotientKerEquivRange
+  by_cases h : RingHom.ker (algebraMap D K) = ⊥
+  · exact of_equiv ((RingEquiv.quotientBot D).symm.trans ((Ideal.quotEquivOfEq h).symm.trans f))
+  · -- The kernel is a nonzero prime ideal, hence maximal, so the image of `D` is a field.
+    have := Ring.DimensionLEOne.maximalOfPrime h (RingHom.ker_isPrime (algebraMap D K))
+    let := Ideal.Quotient.field (RingHom.ker (algebraMap D K))
+    exact of_equiv f
+
+/-- When `D` is a Dedekind domain, every left submodule of a free module over the image of `D`,
+with Small's triangular ring acting through the top left entry, is projective: it is a submodule
+over the image of `D`, a Dedekind domain (`isDedekindDomain_range`). -/
+private theorem projective_submodule [IsDedekindDomain D] {ι : Type u}
     (N : Submodule (SmallTriangular D K) (ι →₀ (algebraMap D K).range)) :
     Module.Projective (SmallTriangular D K) N := by
-  have : IsPrincipalIdealRing (algebraMap D K).range :=
-    .of_surjective _ (algebraMap D K).rangeRestrict_surjective
+  have := isDedekindDomain_range (D := D) (K := K)
   have := projective_range (D := D) (K := K)
   -- The top left entry is surjective, so `N` is also a submodule over the image of `D`.
   let N' : Submodule (algebraMap D K).range (ι →₀ (algebraMap D K).range) :=
@@ -577,11 +597,11 @@ private theorem exists_isIdempotentElem_val_one_one_sub_mul_eq_zero
   · push Not at h
     exact ⟨0, I.zero_mem, .zero, fun y hy ↦ by simpa using h y hy⟩
 
-/-- When `D` is a principal ideal ring, every left ideal of Small's triangular ring has projective
+/-- When `D` is a Dedekind domain, every left ideal of Small's triangular ring has projective
 dimension at most `1`. When moreover `D` is not a field and `algebraMap D K` is injective, the left
 ideal `[[0, K], [0, 0]]` is not projective (`TauCeti.SmallTriangular.not_projective_topRightIdeal`).
 -/
-theorem hasProjectiveDimensionLE_ideal [IsPrincipalIdealRing D] (I : Ideal (SmallTriangular D K)) :
+theorem hasProjectiveDimensionLE_ideal [IsDedekindDomain D] (I : Ideal (SmallTriangular D K)) :
     HasProjectiveDimensionLE (ModuleCat.of (SmallTriangular D K) I) 1 := by
   obtain ⟨g, hgI, hg, hsub⟩ := exists_isIdempotentElem_val_one_one_sub_mul_eq_zero I
   have := projective_range (D := D) (K := K)
@@ -602,7 +622,9 @@ theorem hasProjectiveDimensionLE_ideal [IsPrincipalIdealRing D] (I : Ideal (Smal
   -- The first projection embeds the kernel of `f` into `I →₀ D`.
   let φ := (LinearMap.fst _ _ _).comp (LinearMap.ker f).subtype
   have hφ : Function.Injective φ := by
-    rintro ⟨⟨v, y⟩, hk⟩ ⟨⟨v', y'⟩, hk'⟩ (rfl : v = v')
+    rintro ⟨⟨v, y⟩, hk⟩ ⟨⟨v', y'⟩, hk'⟩ hv
+    obtain rfl : v = v' := by
+      simpa only [φ, LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.fst_apply] using hv
     have h := (LinearMap.mem_ker.1 hk).trans (LinearMap.mem_ker.1 hk').symm
     simp only [f, LinearMap.coprod_apply, add_right_inj] at h
     obtain rfl : y = y' := Submodule.inclusion_injective _ h
@@ -624,18 +646,18 @@ theorem one_lt_globalDimension [FaithfulSMul D K] [Small.{v} K] (hD : ¬IsField 
   not_le.1 fun h ↦
     not_projective_topRightIdeal hD ((globalDimension_le_one_iff_forall_projective _).1 h _)
 
-/-- When `D` is a principal ideal ring, the left global dimension of Small's triangular ring is at
+/-- When `D` is a Dedekind domain, the left global dimension of Small's triangular ring is at
 most `2`, since its left ideals have projective dimension at most `1`
 (`TauCeti.SmallTriangular.hasProjectiveDimensionLE_ideal`). -/
-theorem globalDimension_le_two [Small.{v} K] [IsPrincipalIdealRing D] :
+theorem globalDimension_le_two [Small.{v} K] [IsDedekindDomain D] :
     globalDimension.{v} (SmallTriangular D K) ≤ 2 :=
   (globalDimension_le_succ_iff _ 1).2 hasProjectiveDimensionLE_ideal
 
-/-- When `D` is a principal ideal domain that is not a field (with `algebraMap D K` injective),
+/-- When `D` is a Dedekind domain that is not a field (with `algebraMap D K` injective),
 **the left global dimension of Small's triangular ring is `2`**, while its right global dimension
 is `1` (`TauCeti.SmallTriangular.globalDimension_mulOpposite_eq_one`). Lam, *Lectures on modules
 and rings*, (5.62b), for `D = ℤ` and `K = ℚ`. -/
-theorem globalDimension_eq_two [FaithfulSMul D K] [Small.{v} K] [IsPrincipalIdealRing D]
+theorem globalDimension_eq_two [FaithfulSMul D K] [Small.{v} K] [IsDedekindDomain D]
     (hD : ¬IsField D) : globalDimension.{v} (SmallTriangular D K) = 2 := by
   refine globalDimension_le_two.antisymm ?_
   have h : 1 < globalDimension.{v} (SmallTriangular D K) := one_lt_globalDimension hD
