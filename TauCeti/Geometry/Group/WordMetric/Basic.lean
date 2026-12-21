@@ -37,6 +37,7 @@ theorem wordLength_val_le_one (i : ι) : P.wordLength (P.val i) ≤ 1 := by
   simpa [wordProd_singleton] using P.wordLength_wordProd_le [(i, true)]
 
 /-- Distances between successive prefix products of any word are at most one. -/
+@[to_additive /-- Distances between successive prefix sums of any word are at most one. -/]
 theorem wordLength_inv_wordProd_take_mul_wordProd_take_succ
     (l : List (ι × Bool)) (k : ℕ) :
     P.wordLength ((P.wordProd (l.take k))⁻¹ * P.wordProd (l.take (k + 1))) ≤ 1 := by
@@ -49,6 +50,9 @@ theorem wordLength_inv_wordProd_take_mul_wordProd_take_succ
 
 /-- For a finite-index subgroup every element lies within a uniformly bounded word distance
 of the subgroup. The bound uses representatives of the left cosets of the inverses. -/
+@[to_additive /-- For a finite-index additive subgroup every element lies within a uniformly bounded
+word distance of the subgroup. The bound uses representatives of the left cosets of the
+negatives. -/]
 theorem exists_wordLength_le_of_finiteIndex (H : Subgroup G) [H.FiniteIndex] (g : G) :
     ∃ h ∈ H, P.wordLength (g⁻¹ * h) ≤ ⨆ q : G ⧸ H, P.wordLength q.out := by
   obtain ⟨h, he⟩ := QuotientGroup.mk_out_eq_mul H g⁻¹
