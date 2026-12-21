@@ -12,6 +12,7 @@ import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries
 import TauCeti.RingTheory.HahnSeries.Geometric
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Laurent-series dimension of weighted polynomials
@@ -114,30 +115,6 @@ theorem gradedDimensionSeries_weightedHomogeneousSubmodule_eq_single_mul_prod_in
 
 end CommRing
 
-section Count
-
-variable {σ β : Type*} [Finite σ]
-
-/-- Exponent vectors of a given integer weight are finite in number when all weights are
-positive: the integer-degree form of `Finsupp.finite_of_nat_weight_eq`. -/
-theorem finite_natCast_weight_eq (w : σ → ℕ) (hw : ∀ r, 0 < w r) (d : ℤ) :
-    Finite {a : σ →₀ ℕ // (Finsupp.weight w a : ℤ) = d} :=
-  Set.Finite.to_subtype (s := {a | (Finsupp.weight w a : ℤ) = d})
-    ((Finsupp.finite_of_nat_weight_eq w (fun r ↦ (hw r).ne') d.toNat).subset
-      fun a ha ↦ by simp only [Set.mem_ofPred_eq] at ha ⊢; omega)
-
-/-- Pairs `(j, a)` of a label and an exponent vector of shifted weighted degree `d` split by their
-label into exponent vectors of weight `d - s j`. -/
-def shiftedWeightEqEquivSigma (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ) :
-    {x : β × (σ →₀ ℕ) // s x.1 + Finsupp.weight (w x.1) x.2 = d} ≃
-      Σ j, {a : σ →₀ ℕ // (Finsupp.weight (w j) a : ℤ) = d - s j} :=
-  (Equiv.subtypeProdEquivSigmaSubtype
-    fun j (a : σ →₀ ℕ) ↦ s j + Finsupp.weight (w j) a = d).trans
-      (Equiv.sigmaCongrRight fun j ↦ Equiv.subtypeEquivRight
-        (q := fun a ↦ (Finsupp.weight (w j) a : ℤ) = d - s j) fun a ↦ by omega)
-
-end Count
-
 variable {σ R M β : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 section Support
@@ -152,18 +129,14 @@ theorem hasLaurentSeriesSupport_of_basis (ℳ : ℤ → Submodule R M) [DirectSu
     (b : Module.Basis (β × (σ →₀ ℕ)) R M) (s : β → ℤ) (w : β → σ → ℕ) (hw : ∀ j r, 0 < w j r)
     (hb : ∀ x, b x ∈ ℳ (s x.1 + Finsupp.weight (w x.1) x.2)) :
     HasLaurentSeriesSupport R (fun d ↦ ℳ d) := by
-  have := Fintype.ofFinite β
   let b' := InternalGrading.basisDecompositionPiece b _ ℳ hb
-  refine ⟨fun d ↦ ?_, fun d ↦ .of_basis (b' d), -∑ j, |s j|, fun d hd ↦ ?_⟩
-  · have := fun j ↦ finite_natCast_weight_eq (w j) (hw j) (d - s j)
-    have := Finite.of_equiv _ (shiftedWeightEqEquivSigma s w d).symm
+  obtain ⟨N, hN⟩ := Finite.exists_ge s
+  refine ⟨fun d ↦ ?_, fun d ↦ .of_basis (b' d), N, fun d hd ↦ ?_⟩
+  · have := fun j ↦ Finsupp.finite_natCast_weight_eq (w j) (hw j) (d - s j)
+    have := Finite.of_equiv _ (Finsupp.shiftedWeightEqEquivSigma s w d).symm
     exact .of_basis (b' d)
   · have : IsEmpty {x : β × (σ →₀ ℕ) // s x.1 + Finsupp.weight (w x.1) x.2 = d} :=
-      ⟨fun ⟨x, hx⟩ ↦ by
-        have := Finset.single_le_sum (f := fun j ↦ |s j|) (fun j _ ↦ abs_nonneg (s j))
-          (Finset.mem_univ x.1)
-        have := neg_abs_le (s x.1)
-        omega⟩
+      ⟨fun ⟨x, hx⟩ ↦ by have := hN x.1; omega⟩
     exact (b' d).repr.toEquiv.subsingleton
 
 end Support
@@ -200,8 +173,8 @@ theorem gradedDimensionSeries_eq_sum_of_basis (ℳ : ℤ → Submodule R M)
     simp only [Nat.coe_castAddMonoidHom, Function.comp_def] at hweight
     rw [Set.mem_ofPred_eq, hweight]
   -- Split the degree-`d` basis vectors according to their label.
-  have := fun j ↦ finite_natCast_weight_eq (w j) (hw j) (d - s j)
-  have hcard := Nat.card_congr (shiftedWeightEqEquivSigma s w d)
+  have := fun j ↦ Finsupp.finite_natCast_weight_eq (w j) (hw j) (d - s j)
+  have hcard := Nat.card_congr (Finsupp.shiftedWeightEqEquivSigma s w d)
   rw [Nat.card_sigma] at hcard
   rw [coeff_gradedDimensionSeries, hpiece, hcard, HahnSeries.coeff_sum]
   push_cast

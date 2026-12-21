@@ -46,30 +46,19 @@ noncomputable section
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
 
-variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
-  {A : SymmetrizableDatum I} (P : Parameters A k) (n : ℕ)
+section NormalFormBasis
 
-/-- A vector of the quiver Hecke basis for reduced expressions `ω` is homogeneous of the degree of
-its crossing permutation on its source sequence plus the degree of its dots. -/
-theorem basisOfReducedWords_mem_gradedPiece (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
-    (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
-    (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w)
-    (x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) :
-    basisOfReducedWords P n ω hω hprod x ∈ gradedPiece P n
-      (A.permutationDegree x.1 x.2.2 +
-        Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.2 r)) x.2.1) := by
-  have hx := psi_prod_mul_monomial_mul_e_mem_gradedPiece P (ω x.1) x.2.1 x.2.2
-  rwa [A.wordDegree_eq_permutationDegree _ (hω x.1), hprod, ← basisOfReducedWords_apply P n ω hω
-    hprod] at hx
+variable {I k : Type*} [Ring k] {A : SymmetrizableDatum I} (n : ℕ)
 
-omit [Fintype I] [DecidableEq I] in
-/-- **Graded dimension of a normal-form basis.** Let `M` be a graded module over a nonzero
-coefficient ring with a basis indexed by triples `(w, a, j)` of a permutation, a dot exponent and a
-label `j` in a finite type, where `j` carries the sequence `ι j`, whose vector at `(w, a, j)` has
-the degree `deg(w, ι j) + ∑ r, 2 a_r d_(ι j r)` of the normal form `ψ_w y^a e(ι j)`. Then its
-Laurent-series graded dimension is `∑_(w, j) q ^ deg(w, ι j) * ∏ r, (1 - q ^ (2 d_(ι j r)))⁻¹`. -/
+/-- **Graded dimension of a normal-form basis.** Let `M` be a graded module over a coefficient
+ring with the strong rank condition, with a basis indexed by triples `(w, a, j)` of a permutation,
+a dot exponent and a label `j` in a finite type, where `j` carries the sequence `ι j`, whose vector
+at `(w, a, j)` has the degree `deg(w, ι j) + ∑ r, 2 a_r d_(ι j r)` of the normal form
+`ψ_w y^a e(ι j)`. Then its Laurent-series graded dimension is
+`∑_(w, j) q ^ deg(w, ι j) * ∏ r, (1 - q ^ (2 d_(ι j r)))⁻¹`. -/
 theorem gradedDimensionSeries_eq_sum_of_normalFormBasis {M J : Type*} [AddCommGroup M]
-    [Module k M] [Fintype J] [Nontrivial k] (ℳ : ℤ → Submodule k M) [DirectSum.Decomposition ℳ]
+    [Module k M] [Fintype J] [StrongRankCondition k] (ℳ : ℤ → Submodule k M)
+    [DirectSum.Decomposition ℳ]
     (ι : J → Fin n → I) (b : Module.Basis (Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × J) k M)
     (hb : ∀ x, b x ∈ ℳ (A.permutationDegree x.1 (ι x.2.2) +
       Finsupp.weight (fun r => 2 * A.symmetrizer (ι x.2.2 r)) x.2.1))
@@ -86,7 +75,6 @@ theorem gradedDimensionSeries_eq_sum_of_normalFormBasis {M J : Type*} [AddCommGr
     (fun x => by rw [Module.Basis.reindex_apply]; exact hb (e.symm x)) h, Fintype.sum_prod_type]
   simp only [Nat.cast_mul, Nat.cast_ofNat]
 
-omit [Fintype I] [DecidableEq I] in
 /-- **Laurent-series support from a normal-form basis.** A graded module with a basis indexed by
 triples `(w, a, j)` of a permutation, a dot exponent and a label `j` in a finite type, whose vector
 at `(w, a, j)` has the degree `deg(w, ι j) + ∑ r, 2 a_r d_(ι j r)` of the normal form
@@ -104,6 +92,24 @@ theorem hasLaurentSeriesSupport_of_normalFormBasis {M J : Type*} [AddCommGroup M
     (fun x => A.permutationDegree x.1 (ι x.2)) (fun x r => 2 * A.symmetrizer (ι x.2 r))
     (fun _ _ => Nat.mul_pos two_pos (A.symmetrizer_pos _))
     (fun x => by rw [Module.Basis.reindex_apply]; exact hb (e.symm x))
+
+end NormalFormBasis
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} (P : Parameters A k) (n : ℕ)
+
+/-- A vector of the quiver Hecke basis for reduced expressions `ω` is homogeneous of the degree of
+its crossing permutation on its source sequence plus the degree of its dots. -/
+theorem basisOfReducedWords_mem_gradedPiece (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
+    (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w)
+    (x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I)) :
+    basisOfReducedWords P n ω hω hprod x ∈ gradedPiece P n
+      (A.permutationDegree x.1 x.2.2 +
+        Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.2 r)) x.2.1) := by
+  have hx := psi_prod_mul_monomial_mul_e_mem_gradedPiece P (ω x.1) x.2.1 x.2.2
+  rwa [A.wordDegree_eq_permutationDegree _ (hω x.1), hprod, ← basisOfReducedWords_apply P n ω hω
+    hprod] at hx
 
 variable [DirectSum.Decomposition (gradedPiece P n)]
 
