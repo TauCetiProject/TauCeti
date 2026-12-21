@@ -23,7 +23,9 @@ characterization (`IsIdempotentElem.Corner.isInducing_val`,
   compact semigroup is compact.
 * `IsIdempotentElem.Corner.instIsTopologicalRing`: the corner of a nonunital topological ring is a
   topological ring.
-* `IsIdempotentElem.continuous_cornerMap`: continuity of induced maps between corners.
+* `IsIdempotentElem.continuous_cornerMap`, `IsIdempotentElem.continuous_cornerEquiv`, and
+  `IsIdempotentElem.continuous_cornerEquiv_symm`: continuity of induced maps and equivalences
+  between corners.
 -/
 
 public section
@@ -104,5 +106,24 @@ theorem continuous_cornerMap {A B : Type*} [NonUnitalSemiring A] [NonUnitalSemir
   (Corner.continuous_iff he').mpr <| by
     simp only [he.val_cornerMap he' f h]
     exact hf.comp (Corner.continuous_val he)
+
+/-- Restricting a continuous ring equivalence to corners yields a continuous map. -/
+theorem continuous_cornerEquiv {A B : Type*} [NonUnitalSemiring A] [NonUnitalSemiring B]
+    [TopologicalSpace A] [TopologicalSpace B] {e : A} {e' : B}
+    (he : IsIdempotentElem e) (he' : IsIdempotentElem e') (f : A ≃+* B) (h : f e = e')
+    (hf : Continuous f) : Continuous (he.cornerEquiv he' f h) :=
+  (Corner.continuous_iff he').mpr <| by
+    simp only [he.val_cornerEquiv_apply he' f h]
+    exact hf.comp (Corner.continuous_val he)
+
+/-- The inverse of `IsIdempotentElem.cornerEquiv` is continuous whenever `f.symm` is
+continuous. -/
+theorem continuous_cornerEquiv_symm {A B : Type*} [NonUnitalSemiring A] [NonUnitalSemiring B]
+    [TopologicalSpace A] [TopologicalSpace B] {e : A} {e' : B}
+    (he : IsIdempotentElem e) (he' : IsIdempotentElem e') (f : A ≃+* B) (h : f e = e')
+    (hf : Continuous f.symm) : Continuous (he.cornerEquiv he' f h).symm :=
+  (Corner.continuous_iff he).mpr <| by
+    simp only [he.val_cornerEquiv_symm_apply he' f h]
+    exact hf.comp (Corner.continuous_val he')
 
 end IsIdempotentElem

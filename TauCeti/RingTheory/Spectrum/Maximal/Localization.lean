@@ -66,20 +66,15 @@ theorem completeOrthogonalIdempotents_localIdempotent [Fintype (MaximalSpectrum 
 /-- Each `MaximalSpectrum.localIdempotent m` is idempotent. -/
 theorem isIdempotentElem_localIdempotent (m : MaximalSpectrum R) :
     IsIdempotentElem (localIdempotent m) := by
-  have : Finite (MaximalSpectrum R) :=
-    finite_of_toPiLocalization_surjective
-      (PrimeSpectrum.maximalSpectrumToPiLocalization_surjective_of_discreteTopology R)
-  let : Fintype (MaximalSpectrum R) := Fintype.ofFinite _
-  exact (completeOrthogonalIdempotents_localIdempotent (R := R)).idem m
+  classical
+  simp only [IsIdempotentElem, localIdempotent, ← map_mul, ← Pi.single_mul, mul_one]
 
 /-- Distinct local idempotents are orthogonal. -/
 theorem localIdempotent_mul_of_ne {m n : MaximalSpectrum R} (h : m ≠ n) :
     localIdempotent m * localIdempotent n = 0 := by
-  have : Finite (MaximalSpectrum R) :=
-    finite_of_toPiLocalization_surjective
-      (PrimeSpectrum.maximalSpectrumToPiLocalization_surjective_of_discreteTopology R)
-  let : Fintype (MaximalSpectrum R) := Fintype.ofFinite _
-  exact (completeOrthogonalIdempotents_localIdempotent (R := R)).ortho h
+  classical
+  simp only [localIdempotent, ← map_mul, ← Pi.single_mul_left,
+    Pi.single_eq_of_ne h, mul_zero, Pi.single_zero, map_zero]
 
 /-- The local idempotents sum to `1` when `MaximalSpectrum R` is finite. -/
 theorem sum_localIdempotent [Fintype (MaximalSpectrum R)] :

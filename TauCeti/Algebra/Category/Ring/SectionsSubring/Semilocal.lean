@@ -397,7 +397,7 @@ theorem limitLocalIdempotent_notMem (M : MaximalSpectrum (commSectionsSubring F)
 
 /-- The canonical ring isomorphism between the inverse-limit ring and the product of its
 localizations at all maximal ideals. -/
-noncomputable def toPiLocalizationEquiv :
+@[expose] noncomputable def toPiLocalizationEquiv :
     commSectionsSubring F ≃+* MaximalSpectrum.PiLocalization (commSectionsSubring F) :=
   letI := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
   ((completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀ hr).toPiLocalizationEquiv
@@ -415,7 +415,7 @@ theorem toPiLocalizationEquiv_apply (x : commSectionsSubring F)
 /-- Multiplication by the residual idempotent `residualIdempotent F q hs hq m` identifies the
 corner ring `(isIdempotentElem_residualIdempotent F q hs hq m).Corner` with the localization
 factor at `maximalSpectrumEquiv F q j₀ hs hq₀ hr m`. -/
-noncomputable def residualCornerEquivLocalizationAtPrime (m : MaximalSpectrum A₀) :
+@[expose] noncomputable def residualCornerEquivLocalizationAtPrime (m : MaximalSpectrum A₀) :
     (isIdempotentElem_residualIdempotent F q hs
         (surjective_app_of_surjective_app F q hs hq₀) m).Corner ≃+*
       Localization.AtPrime (maximalSpectrumEquiv F q j₀ hs hq₀ hr m).asIdeal :=
@@ -451,13 +451,8 @@ theorem residualCornerEquivLocalizationAtPrime_symm_algebraMap (m : MaximalSpect
         (isIdempotentElem_residualIdempotent F q hs
           (surjective_app_of_surjective_app F q hs hq₀) m).Corner x := by
   let := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
-  rw [residualCornerEquivLocalizationAtPrime, RingEquiv.symm_trans_apply,
-    AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv,
-    OrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime_symm_algebraMap]
   apply Subtype.ext
-  rw [IsIdempotentElem.val_cornerEquiv_symm_apply, RingEquiv.symm_refl, RingEquiv.refl_apply,
-    IsIdempotentElem.Corner.val_algebraMap, IsIdempotentElem.Corner.val_algebraMap,
-    smul_eq_mul, smul_eq_mul, limitLocalIdempotent_maximalSpectrumEquiv]
+  simp [residualCornerEquivLocalizationAtPrime]
 
 /-- The inverse of `toPiLocalizationEquiv` sums the lifted residual corner components over
 `MaximalSpectrum A₀`. -/
@@ -469,16 +464,14 @@ theorem toPiLocalizationEquiv_symm_apply [Fintype (MaximalSpectrum A₀)]
           (y (maximalSpectrumEquiv F q j₀ hs hq₀ hr m))).val := by
   let := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
   let e := maximalSpectrumEquiv F q j₀ hs hq₀ hr
-  rw [toPiLocalizationEquiv, AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv,
+  simp only [toPiLocalizationEquiv, AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv,
     CompleteOrthogonalIdempotents.toPiLocalizationEquiv_symm_apply]
   symm
   refine Fintype.sum_equiv e _ (fun M ↦
     (((completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀
       hr).toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime
       (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr) M).symm (y M)).val) fun m ↦ ?_
-  rw [residualCornerEquivLocalizationAtPrime, RingEquiv.symm_trans_apply,
-    IsIdempotentElem.val_cornerEquiv_symm_apply, RingEquiv.symm_refl, RingEquiv.refl_apply,
-    AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv]
+  simp [residualCornerEquivLocalizationAtPrime, e]
 
 end Decomposition
 

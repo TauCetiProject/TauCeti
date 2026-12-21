@@ -149,6 +149,14 @@ theorem isUnit_iff {x : RingCat.sectionsSubring F} :
   · simp [← eval_apply F j x, ← hu j]
   · simp [← eval_apply F j x, ← hu j]
 
+/-- `RingCat.sectionsSubring F` has carrier `(F ⋙ forget RingCat).sections` by definition in
+Mathlib; this equivalence makes the identification explicit. -/
+private def sectionsEquiv : RingCat.sectionsSubring F ≃ (F ⋙ forget RingCat).sections where
+  toFun x := ⟨x.val, x.property⟩
+  invFun x := ⟨x.val, x.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
 end Algebraic
 
 section Cofiltered
@@ -164,8 +172,8 @@ theorem eval_surjective [∀ j, Finite (F.obj j)]
     Function.Surjective (eval F j) := by
   have h := (F ⋙ forget RingCat).eval_section_surjective_of_surjective (fun _ _ g ↦ hs g) j
   intro y
-  obtain ⟨⟨s, hs_compat⟩, hval⟩ := h y
-  exact ⟨⟨s, hs_compat⟩, hval⟩
+  obtain ⟨s, hs_val⟩ := h y
+  exact ⟨(sectionsEquiv F).symm s, by rw [eval_apply]; exact hs_val⟩
 
 end Cofiltered
 
@@ -196,10 +204,15 @@ variable [G.Initial]
 noncomputable def restrictEquiv :
     RingCat.sectionsSubring F ≃+* RingCat.sectionsSubring (G ⋙ F) :=
   RingEquiv.ofBijective (restrict F G) <| by
-    have heq : (restrict F G : RingCat.sectionsSubring F → RingCat.sectionsSubring (G ⋙ F)) =
-        G.sectionsPrecomp (P := F ⋙ forget RingCat) :=
+    have hcomp :
+        (restrict F G : RingCat.sectionsSubring F → RingCat.sectionsSubring (G ⋙ F)) =
+          (sectionsEquiv (G ⋙ F)).symm ∘
+            (G.sectionsPrecomp (P := F ⋙ forget RingCat)) ∘ sectionsEquiv F :=
       funext fun x ↦ Subtype.ext (funext fun k ↦ val_restrict F G k x)
-    exact heq ▸ Functor.bijective_sectionsPrecomp G (F ⋙ forget RingCat)
+    rw [hcomp]
+    exact (sectionsEquiv (G ⋙ F)).symm.bijective.comp
+      ((Functor.bijective_sectionsPrecomp G (F ⋙ forget RingCat)).comp
+        (sectionsEquiv F).bijective)
 
 @[simp]
 theorem restrictEquiv_apply (x : RingCat.sectionsSubring F) :
