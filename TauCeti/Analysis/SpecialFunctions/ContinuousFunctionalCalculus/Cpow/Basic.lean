@@ -13,13 +13,13 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 
 In a C⋆-algebra the complex functional calculus gives the complex powers `b ^ z = cfc (· ^ z) b`
 of a nonnegative element `b`, with the principal branch. Since the complex spectrum of a
-self-adjoint element is real (`IsSelfAdjoint.exists_ofReal_eq_of_mem_spectrum`), for `0 < Re z`
+self-adjoint element is real (`SpectrumRestricts.algebraMap_image`), for `0 < Re z`
 the power `x ↦ x ^ z` is continuous on the spectrum of a nonnegative `b`, including at `0`
 (`CFC.continuousOn_cpow_spectrum`), which is the side condition of every `cfc` rewrite of these
 powers.
 
 The complex powers extend the real powers (`CFC.cfc_cpow_ofReal_eq_rpow`) and the natural powers
-(`CFC.cfc_cpow_natCast`), and satisfy `b ^ (z + w) = b ^ z b ^ w` for `Re z, Re w > 0`
+(`cfc_pow_id` after `cpow_natCast`), and satisfy `b ^ (z + w) = b ^ z b ^ w` for `Re z, Re w > 0`
 (`CFC.cfc_cpow_add`).
 -/
 
@@ -27,24 +27,9 @@ public section
 
 open Complex
 
-/-- A point of the complex spectrum of a self-adjoint element is a point of its real spectrum. -/
-theorem IsSelfAdjoint.exists_ofReal_eq_of_mem_spectrum {A : Type*} [TopologicalSpace A] [Ring A]
-    [StarRing A] [Algebra ℂ A] [ContinuousFunctionalCalculus ℂ A IsStarNormal] {a : A}
-    (ha : IsSelfAdjoint a) {x : ℂ} (hx : x ∈ spectrum ℂ a) :
-    ∃ y ∈ spectrum ℝ a, (y : ℂ) = x := by
-  rw [← ha.spectrumRestricts.algebraMap_image] at hx
-  obtain ⟨y, hy, rfl⟩ := hx
-  exact ⟨y, hy, rfl⟩
-
 namespace CFC
 
 variable {B : Type*} [CStarAlgebra B] {b : B} {z : ℂ}
-
-/-- The complex power `cfc (· ^ (n : ℂ)) b` at a natural exponent is the power `b ^ n`. -/
-theorem cfc_cpow_natCast (n : ℕ) (hb : IsStarNormal b := by cfc_tac) :
-    cfc (fun x : ℂ ↦ x ^ (n : ℂ)) b = b ^ n := by
-  simp_rw [cpow_natCast]
-  exact cfc_pow_id b n
 
 variable [PartialOrder B] [StarOrderedRing B]
 
@@ -52,7 +37,7 @@ variable [PartialOrder B] [StarOrderedRing B]
 nonnegative element, including at `0`. -/
 theorem continuousOn_cpow_spectrum (hb : 0 ≤ b) (hz : 0 < z.re) :
     ContinuousOn (fun x : ℂ ↦ x ^ z) (spectrum ℂ b) := fun x hx ↦ by
-  obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).exists_ofReal_eq_of_mem_spectrum hx
+  obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).spectrumRestricts.algebraMap_image ▸ hx
   exact (continuousAt_cpow_const_of_re_pos (Or.inl (by
     simpa using spectrum_nonneg_of_nonneg hb hy)) hz).continuousWithinAt
 
@@ -61,13 +46,13 @@ power `b ^ σ`. -/
 theorem cfc_cpow_ofReal_eq_rpow (hb : 0 ≤ b) (σ : ℝ) : cfc (fun x : ℂ ↦ x ^ (σ : ℂ)) b = b ^ σ := by
   rw [rpow_eq_cfc_real hb, cfc_real_eq_complex _ (IsSelfAdjoint.of_nonneg hb)]
   refine cfc_congr fun x hx ↦ ?_
-  obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).exists_ofReal_eq_of_mem_spectrum hx
-  rw [ofReal_re, ofReal_cpow (spectrum_nonneg_of_nonneg hb hy)]
+  obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).spectrumRestricts.algebraMap_image ▸ hx
+  rw [coe_algebraMap, ofReal_re, ofReal_cpow (spectrum_nonneg_of_nonneg hb hy)]
 
 /-- **The semigroup law of the complex powers.** For a nonnegative element `b` and exponents with
 positive real parts, `cfc (· ^ (z + w)) b = cfc (· ^ z) b * cfc (· ^ w) b`. Taking `w` a positive
 integer, this composes the powers in the strip `0 < Re z < 1` with the integer powers of `b`
-(`CFC.cfc_cpow_natCast`). -/
+(`cfc_pow_id` after `cpow_natCast`). -/
 theorem cfc_cpow_add (hb : 0 ≤ b) {w : ℂ} (hz : 0 < z.re) (hw : 0 < w.re) :
     cfc (fun x : ℂ ↦ x ^ (z + w)) b = cfc (fun x : ℂ ↦ x ^ z) b * cfc (fun x : ℂ ↦ x ^ w) b := by
   rw [← cfc_mul _ _ b (continuousOn_cpow_spectrum hb hz) (continuousOn_cpow_spectrum hb hw)]

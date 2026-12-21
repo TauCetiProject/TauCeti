@@ -52,7 +52,7 @@ private theorem continuousOn_cpow_neg_mul_div_one_add_mul (hb : 0 ≤ b) :
       (Ioi 0 ×ˢ spectrum ℂ b) := by
   rintro ⟨t, x⟩ ⟨ht, hx⟩
   have ht : 0 < t := ht
-  obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).exists_ofReal_eq_of_mem_spectrum hx
+  obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).spectrumRestricts.algebraMap_image ▸ hx
   have hy : 0 ≤ y := spectrum_nonneg_of_nonneg hb hy
   refine ContinuousAt.continuousWithinAt ?_
   refine ((continuousAt_ofReal_cpow_const t (-z) (Or.inr ht.ne')).comp
@@ -68,9 +68,9 @@ private theorem norm_cpow_neg_mul_div_one_add_mul_le (hb : 0 ≤ b) {t : ℝ} (h
     (hx : x ∈ spectrum ℂ b) :
     ‖(t : ℂ) ^ (-z) * (x / (1 + t * x))‖ ≤
       t ^ (-z.re) * (sSup (spectrum ℝ b) / (1 + t * sSup (spectrum ℝ b))) := by
-  obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).exists_ofReal_eq_of_mem_spectrum hx
+  obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).spectrumRestricts.algebraMap_image ▸ hx
   have hdiv : (y : ℂ) / (1 + t * y) = ((y / (1 + t * y) : ℝ) : ℂ) := by norm_cast
-  rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht, neg_re, hdiv, norm_real]
+  rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht, neg_re, coe_algebraMap, hdiv, norm_real]
   simpa [norm_mul, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _)] using
     norm_rpow_neg_mul_div_one_add_mul_le (σ := z.re) hb ht hy
 
@@ -131,7 +131,7 @@ theorem cfc_cpow_eq_integral_cpow_neg_smul_mul_ringInverse (hb : 0 ≤ b) (hz : 
     (IsSelfAdjoint.of_nonneg hb).isStarNormal
   -- On the spectrum, the scalar integral is `π / sin (π z) * x ^ z`.
   rw [cfc_congr (g := fun x : ℂ ↦ Real.pi / sin (Real.pi * z) * x ^ z) (fun x hx ↦ by
-      obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).exists_ofReal_eq_of_mem_spectrum hx
+      obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).spectrumRestricts.algebraMap_image ▸ hx
       exact integral_cpow_neg_mul_div_one_add_mul hz hz1 (spectrum_nonneg_of_nonneg hb hy)),
     cfc_const_mul _ _ b (continuousOn_cpow_spectrum hb hz),
     setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦

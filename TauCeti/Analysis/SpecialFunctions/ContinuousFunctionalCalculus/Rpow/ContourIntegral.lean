@@ -86,10 +86,8 @@ theorem smul_integral_Ioi_eq_smul_integral_Ioi_sub_circleIntegral {z : ℂ}
   simp only [neg_smul, sub_neg_eq_add, Complex.coe_smul] at hcirc
   -- The jump `-2 i sin (-π z)` across the cut, times `-i / 2π`, is `sin (π z) / π`.
   have hcoef : -(I / (2 * π)) * (-2 * I * sin (π * -z)) = sin (π * z) / π := by
-    have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
     rw [mul_neg, sin_neg]
-    field_simp
-    linear_combination -sin (π * z) * I_sq
+    linear_combination (-(sin (π * z) / π)) * I_sq
   rw [← intervalIntegral.integral_interval_add_Ioi hint (hint.mono_set (Ioi_subset_Ioi hr)),
     hcirc, ← hcoef]
   module
@@ -132,11 +130,15 @@ theorem rpow_eq_integral_Ioi_sub_circleIntegral (hb : 0 ≤ b) (hσ : 0 < σ) (h
     rw [← ofReal_neg, ← ofReal_cpow (le_of_lt (hs ht)), Complex.coe_smul]
   have hint := ((integrableOn_rpow_neg_smul_cfc_div_one_add_mul hb hσ hσ1).congr_fun hcfc
     measurableSet_Ioi).congr_fun (hreal subset_rfl) measurableSet_Ioi
-  have hsin : ((Real.sin (π * σ) / π : ℝ) : ℂ) = sin (π * σ) / π := by norm_cast
+  -- The coefficient `sin (π σ) / π` acts on `A` as the real scalar.
+  have hsin (x : A) : (sin (π * σ) / π : ℂ) • x = (Real.sin (π * σ) / π) • x := by
+    rw [← Complex.coe_smul]
+    norm_cast
+  have h := TauCeti.smul_integral_Ioi_eq_smul_integral_Ioi_sub_circleIntegral
+    (by simpa using hσ1) hr hrb hint
+  rw [hsin, hsin] at h
   rw [rpow_eq_integral_cfc_div_one_add_mul hb hσ hσ1, setIntegral_congr_fun measurableSet_Ioi hcfc,
     setIntegral_congr_fun measurableSet_Ioi (hreal subset_rfl),
-    setIntegral_congr_fun measurableSet_Ioi (hreal (Ioi_subset_Ioi hr)), ← Complex.coe_smul,
-    ← Complex.coe_smul, hsin, TauCeti.smul_integral_Ioi_eq_smul_integral_Ioi_sub_circleIntegral
-    (by simpa using hσ1) hr hrb hint]
+    setIntegral_congr_fun measurableSet_Ioi (hreal (Ioi_subset_Ioi hr)), h]
 
 end CFC
