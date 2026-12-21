@@ -107,6 +107,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `barraudCorneaCochainCocycle_m`, `morseContinuationCochainCocycle_ν`,
   `morseDirectCochainCocycle_ν`, `morseDirectCochainParametrizedCocycle_h`: the entries of the three
   cochain cocycles and of the parametrized cochain cocycle.
+* `morseDirectCochainCocycle_ν_eq_map_transpose`: the cochain continuation cocycle of the direct map
+  has the matrix of the transposed direct cocycle, carried back by the reversal of loops.
 * `barraudCorneaCochainCocycle_m_eq_zero_of_le`: the cochain cocycle runs up `f`.
 * `map_loopChainMap_barraudCorneaCochainCocycle`: the cochain cocycle is natural in the target.
 * `twistedCochainComplexXEquiv_dgMorseCochainPullbackHom_f`: the cochain pullback on the underlying
@@ -485,6 +487,17 @@ theorem morseDirectCochainCocycle_ν (z : criticalPoints 𝓘(ℝ, E') f₁)
             hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν x z)) := by
   simp only [morseDirectCochainCocycle, ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν,
     map_zsmul_unit, loopChainOpReversal_op]
+
+/-- **The cochain continuation cocycle is the transposed direct cocycle**: its matrix is that of
+the transpose of the continuation cocycle of the direct map, carried back by the reversal of loops.
+The two cocycles differ only in the twisting cocycles of their types. -/
+theorem morseDirectCochainCocycle_ν_eq_map_transpose :
+    (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+        Tm T).ν =
+      (((hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+        T).transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
+          (loopChainOpReversal Y y₀ R)).ν :=
+  (rfl)
 
 /-- **The cochain pullback of DG Morse cochain complexes along `φ`**, from the DG Morse cochain
 complex of `S₁` for `θ` with coefficients in `𝓕` to the DG Morse cochain complex of `S₀` for `θ₀`

@@ -21,7 +21,8 @@ The flats of a matroid `M`, ordered by inclusion, form a complete lattice `Matro
 meet is intersection, its join is the closure of the union, its bottom is the closure of `∅`
 (the set of loops `M.loops`, which is empty when `M` is loopless) and its top is the ground set
 `M.E`. These flats are exactly the closed elements of the closure operator `M.subtypeClosure` on
-the subsets of `M.E` (`Matroid.Flat.orderIsoCloseds`).
+the subsets of `M.E` (`Matroid.Flat.orderIsoCloseds`). Intersecting a flat with any subset of
+the ground set gives a flat of the restriction to that subset.
 
 A flat `G` covers a flat `F` exactly when `G` is the closure of `F` with one further element of
 the ground set added (`Matroid.Flat.covBy_iff`). This is the exchange property of the closure
@@ -48,6 +49,8 @@ its lattice of flats.
 
 ## Main results
 
+* `Matroid.IsFlat.isFlat_restrict_inter`: if `F` is a flat and `R ⊆ M.E`, then `F ∩ R` is a flat of
+  `M ↾ R`.
 * `Matroid.Flat.instCompleteLattice`: the complete lattice of flats, with `Matroid.Flat.coe_inf`,
   `Matroid.Flat.coe_sup`, `Matroid.Flat.coe_bot`, `Matroid.Flat.coe_top`,
   `Matroid.Flat.coe_sInf`, `Matroid.Flat.coe_sSup`, `Matroid.Flat.coe_iInf` and
@@ -82,6 +85,14 @@ variable {α : Type*} {M : Matroid α} {X F G : Set α} {e : α}
 lemma IsFlat.inter (hF : M.IsFlat F) (hG : M.IsFlat G) : M.IsFlat (F ∩ G) := by
   rw [inter_eq_iInter]
   exact IsFlat.iInter fun b ↦ by cases b <;> assumption
+
+/-- Intersecting a flat with a subset of the ground set gives a flat of the restriction. -/
+lemma IsFlat.isFlat_restrict_inter {R : Set α} (hF : M.IsFlat F) (hR : R ⊆ M.E) :
+    (M ↾ R).IsFlat (F ∩ R) := by
+  rw [isFlat_iff_closure_eq, restrict_closure_eq _ inter_subset_right hR]
+  refine (inter_subset_inter_left R ?_).antisymm
+    (subset_inter (M.subset_closure _ (inter_subset_right.trans hR)) inter_subset_right)
+  exact (M.closure_subset_closure inter_subset_left).trans_eq hF.closure
 
 /-- The flats of a matroid `M`. Ordered by inclusion, they form the lattice of flats of `M`. -/
 structure Flat (M : Matroid α) where
