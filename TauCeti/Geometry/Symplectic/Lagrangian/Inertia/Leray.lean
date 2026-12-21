@@ -61,8 +61,12 @@ theorem inertiaIndex_eq_signature_lerayGraphForm (h₁ : σ.IsIsotropic L₁)
     have h₃' := isIsotropic_iff.mp h₃
     have ht : (lerayGraphMap h L₂ y : V) = -(A y : V) := by simp [lerayGraphMap_apply, A]
     -- The local equivalence is a shear followed by rebracketing and swapping the coordinates.
-    -- These concrete product operations evaluate definitionally on a tuple.
-    have he_apply : e (y, x, z) = (x + A y, y, z + C y) := rfl
+    have he_apply : e (y, x, z) = (x + A y, y, z + C y) := by
+      have hAssoc : (LinearEquiv.prodAssoc ℝ L₂ L₁ L₃).symm (y, x + A y, z + C y) =
+          ((y, x + A y), z + C y) := by
+        apply (LinearEquiv.prodAssoc ℝ L₂ L₁ L₃).injective
+        simp
+      simp [e, hAssoc]
     -- The isometry constructor evaluates the underlying linear map of `e`.
     change σ.inertiaForm L₁ L₂ L₃ (e (y, x, z)) = ((2 : ℝ) • Q).prod P (y, x, z)
     rw [he_apply]
@@ -115,7 +119,8 @@ theorem inertiaIndex_eq_signature_lerayForm (h₁ : σ.orthogonal L₁ = L₁)
         mk_mem_symplecticNormalSubmodule y.property⟩ := by
     -- The inverse comap equivalence includes `y` in the orthogonal, and the submodule map
     -- evaluates the quotient map on that inclusion. `eN` only changes subtype proof fields.
-    rfl
+    apply Subtype.ext
+    simp [f, eN]
   let Q := σ.toBilinForm.lerayForm σ.isRefl σ.nondegenerate h₁ h₂ h₃
   have hQ : Q.comp f = σ.toBilinForm.lerayGraphForm h L₂ := by
     ext y
