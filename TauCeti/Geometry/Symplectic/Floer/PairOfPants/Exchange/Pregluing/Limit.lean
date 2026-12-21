@@ -544,11 +544,10 @@ theorem
 /-- **Members of the input-exchange family converging to a broken configuration are glued
 solutions, for regular pieces.** Under the hypotheses of
 `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_tendsto`,
-with the end structures `J_∞(t)` of the recentred output end of class `C¹`, the structures `J` of
-class `C¹` on `S`, and essentially bounded coefficients of the linearized operators along `u` and
-`v`, suppose instead of uniformly bounded right inverses along the pre-glued maps
-`w_R = preglueAffineEnd c 1 ∞ x u v R` that `u` and `v` are regular: the linearized operators
-`D_u : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of `K_c` in the cylindrical metric and
+with the structures `J` of class `C¹` on `S` and essentially bounded coefficients of the
+linearized operators along `u` and `v`, suppose instead of uniformly bounded right inverses along
+the pre-glued maps `w_R = preglueAffineEnd c 1 ∞ x u v R` that `u` and `v` are regular: the
+linearized operators `D_u : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of `K_c` in the cylindrical metric and
 `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` of the end data `(J_∞, H'_∞)` have bounded right inverses.
 
 Let `w_k` be solutions of the Floer equation of `K_c` and `R_k → ∞` gluing parameters converging
@@ -563,7 +562,11 @@ solution that the gluing construction attaches to a kernel element of norm at mo
 The right inverses along `w_R` are those of
 `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_exchange`. The
 input-exchange datum is `C³` on `S` because the Hamiltonians are, so the continuity of the
-zeroth-order term of the linearized operators is derived rather than assumed. This is the
+zeroth-order term of the linearized operators and of the derivatives `J'` and `G'` of the data in
+the target point is derived rather than assumed
+(`continuousOn_fderiv_structure_and_floerConformalZerothOrder`); so is the regularity of the end
+structures `J_∞(t)`, which are `J` far out on the recentred output end
+(`TauCeti.Floer.contDiff_uncurry_of_eq_positiveEndChart_inf_add`). This is the
 surjectivity counterpart of
 `exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_exchange_of_regular`. -/
 theorem
@@ -574,7 +577,6 @@ theorem
     {Je : Puncture → ℝ → V → AlmostComplexStructure V} (hW : IsOpen W)
     (hJe : ∀ r, ContDiffOn ℝ 2
       (fun p : ℝ × V ↦ (Je r p.1 p.2).toLinearMap.toContinuousLinearMap) W)
-    (hJinf : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je inf p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJeper : ∀ r, Periodic (Je r) 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
     (hJet : ∀ r t, ∀ y ∈ K, ω.Tames (Je r t y)) {L : Puncture → ℝ≥0}
     (hL : ∀ r, LipschitzWith (L r)
@@ -586,11 +588,9 @@ theorem
     {R₁ : ℝ} (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
     (hJeqE : ∀ r ≠ inf, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2) {x xp : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t)) t)
-    (hxper : Periodic x 1) (hxK : ∀ t, x t ∈ K)
-    (hxp : ∀ t,
+    (hxper : Periodic x 1) (hxK : ∀ t, x t ∈ K) (hxp : ∀ t,
       HasDerivAt xp (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (xp t)) t)
-    (hxpper : Periodic xp 1) (hxpK : ∀ t, xp t ∈ K) {y : Puncture → ℝ → V}
-    (hy : ∀ r ≠ inf, ∀ t,
+    (hxpper : Periodic xp 1) (hxpK : ∀ t, xp t ∈ K) {y : Puncture → ℝ → V} (hy : ∀ r ≠ inf, ∀ t,
       HasDerivAt (y r) (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t)) t)
     (hyper : ∀ r ≠ inf, Periodic (y r) 1) (hyK : ∀ r ≠ inf, ∀ t, y r t ∈ K)
     {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 2 u thricePuncturedSphereReal)
@@ -601,8 +601,7 @@ theorem
           0)
     (hv : ContDiff ℝ 2 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je inf p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v z = 0)
-    {C₀ κ₀ : ℝ} (hκ₀ : 0 < κ₀)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v z = 0) {C₀ κ₀ : ℝ} (hκ₀ : 0 < κ₀)
     (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (positiveEndChart inf (s, t) + (c, 0)) - x t‖ +
       ‖fderiv ℝ (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) (s, t) - (snd ℝ ℝ ℝ).smulRight
         (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤ C₀ * exp (-(κ₀ * s)))
@@ -616,8 +615,7 @@ theorem
         (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤ C₀ * exp (κ₀ * s))
     (hvxp : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - xp t‖ +
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (xp t))‖ ≤
-          C₀ * exp (-(κ₀ * s)))
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (xp t))‖ ≤ C₀ * exp (-(κ₀ * s)))
     {B : ℝ} (huB : ∀ z ∈ thricePuncturedSphereReal,
       ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B) {Bv : ℝ}
     (hvBv : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je inf p.2 y).toLinearMap.toContinuousLinearMap)
@@ -630,10 +628,8 @@ theorem
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
     {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
     (hJ₁ : ContDiffOn ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hJ'c : ContinuousOn (uncurry J') (thricePuncturedSphereReal ×ˢ univ))
-    (hG'c : ContinuousOn (uncurry G') (thricePuncturedSphereReal ×ˢ univ)) {CJ : ℝ}
-    {KJ LG M N : ℝ≥0} (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+      (thricePuncturedSphereReal ×ˢ univ)) {CJ : ℝ} {KJ LG M N : ℝ≥0}
+    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
     (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
     (hJ'K : ∀ z y, ‖J' z y‖ ≤ KJ) (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
@@ -748,24 +744,33 @@ theorem
   -- The regular pieces give uniformly bounded right inverses along the pre-glued maps.
   obtain ⟨C₁, hQ⟩ :=
     exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_exchange ω
-      hHper hH₂ hc₀ hc₁ hJinf (hJeper inf) hJ₁ hJeq hx hxper (hu.of_le one_le_two) huF
+      hHper hH₂ hc₀ hc₁ (hJeper inf) hJ₁ hJeq hx hxper (hu.of_le one_le_two) huF
       (hv.of_le one_le_two) hvp hvF hvBv hκ₀
       (hux.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
       (hux.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
       (hvx.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
       (hvx.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
       hM hp.le hpt hQu hQv
-  -- The input-exchange datum is `C²` on `S`.
+  -- The input-exchange datum is `C²` on `S`, so the derivatives of the data in the target point
+  -- are continuous there.
   have hK₂ (w : ℂ) := contDiffOn_uncurry_exchangePerturbation (n := 2) hHper hH₂ c w
+  obtain ⟨hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
+    isOpen_thricePuncturedSphereReal isWeight_cylindricalWeight.continuousOn
+    isWeight_cylindricalWeight.pos hJ₁ (hK₂ 1) (hK₂ Complex.I) (fun z _ ↦ hJ z) (fun z _ ↦ hG z)
+  -- The end structures of the recentred output end are `J` far out, so they are `C¹` as `J` is.
+  have hJinf := contDiff_uncurry_of_eq_positiveEndChart_inf_add (R₁ := max R₁ 1)
+    (g := fun t y ↦ (Je inf t y).toLinearMap.toContinuousLinearMap) hJ₁ (fun _ _ ↦
+      positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
+        (by linarith [le_max_right R₁ 1])) fun ζ hζ ↦ congrArg
+    (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap) (hJeq ζ ((le_max_left _ _).trans hζ))
   exact ⟨C₁,
     exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_tendsto
       ω hH hHper hc₀ hc₁ hW hJe hJinf.continuous hJeper hK hKW hJet hL hnd hJeq hJeqE hx hxper hxK
       hxp hxpper hxpK hy hyper hyK hu huF hv hvp hvF hκ₀ hux huy hvx hvxp huB hvB hp hpt
       hJ₁.continuousOn
       (ω.continuousOn_floerConformalZerothOrder isWeight_cylindricalWeight.continuousOn
-        isWeight_cylindricalWeight.pos
-        (ω.contDiffOn_uncurry_floerZerothOrder isOpen_thricePuncturedSphereReal hJ₁ (hK₂ 1)
-          (hK₂ Complex.I)).continuousOn)
+        isWeight_cylindricalWeight.pos (ω.contDiffOn_uncurry_floerZerothOrder
+          isOpen_thricePuncturedSphereReal hJ₁ (hK₂ 1) (hK₂ Complex.I)).continuousOn)
       hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR hw hwF hwK hwKE hAwxp hAwy hwu hdwu
       hwv hdwv⟩
 

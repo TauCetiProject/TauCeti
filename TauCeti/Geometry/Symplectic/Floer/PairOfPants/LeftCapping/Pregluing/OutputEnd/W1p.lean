@@ -217,10 +217,10 @@ exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd
 `2 ≤ p < ∞`, `0 ≤ c ≤ 1` and `L > 4`, let the Hamiltonians `H_q` be of period one and `C²`, and
 let the structures `J` be `C¹` on the capped surface `ℂ ∖ {1}` and equal, at the points
 `ψ(ζ) = φ'_∞(ζ) + (c, 0)` of the output end recentred at `c` with `ζ.1 ≥ R₁`, to a family `J_e(t)`
-of period one and class `C¹`. Let `u` solve on the capped surface the Floer equation of the member
-`K_c = cappedExchangePerturbation H L c` of the capped input-exchange family and `v` be a Floer
-cylinder of the end data `(J_e, H'_∞)`, converging in `C¹` at an exponential rate to the orbit `x`
-along `ψ` and as `s → -∞`, as in
+of period one, which is then `C¹` as `J` is. Let `u` solve on the capped surface the Floer
+equation of the member `K_c = cappedExchangePerturbation H L c` of the capped input-exchange
+family and `v` be a Floer cylinder of the end data `(J_e, H'_∞)`, converging in `C¹` at an
+exponential rate to the orbit `x` along `ψ` and as `s → -∞`, as in
 `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedDomain`.
 If the linearized operators `D_u : W^{1,p}_0(ℂ ∖ {1}) → Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` and
 `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` have bounded right inverses, then there is a constant `C₁` such that
@@ -235,9 +235,8 @@ theorem
 exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedExchange
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {L c : ℝ} (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {Je : ℝ → V → AlmostComplexStructure V}
-    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJep : Periodic Je 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V} (hJep : Periodic Je 1)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hJ : ContDiffOn ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (cappedDomain ×ˢ univ))
     {R₁ : ℝ} (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je ζ.2)
@@ -303,6 +302,12 @@ exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd
     thricePuncturedSphereReal_subset_cappedDomain
       (positiveEndChart_inf_add_mem_thricePuncturedSphereReal ((abs_of_nonneg hc₀).trans_le hc₁)
         (by linarith [le_max_right R₁ 2]))
+  -- The end structures are `J` there, so they are `C¹` as `J` is on the capped surface.
+  have hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap :=
+    contDiff_uncurry_of_eq_positiveEndChart_inf_add
+      (g := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) hJ (fun _ ↦ hmem)
+      fun ζ hζ ↦ congrArg (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap)
+        (hJeq ζ ((le_max_left R₁ 2).trans hζ))
   have hK (ζ : ℝ × ℝ) (hζ : max R₁ 2 ≤ ζ.1) :
       (fun y ↦ cappedExchangePerturbation H L c
           (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ + (c, 0))) y 1) =

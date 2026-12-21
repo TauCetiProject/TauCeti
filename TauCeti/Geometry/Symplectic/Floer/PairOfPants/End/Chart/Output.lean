@@ -53,6 +53,8 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   (`exists_lt_fst_positiveEndCoord_or_eq_positiveEndChart_inf_add_of_notMem_truncation`).
 * `TauCeti.Floer.eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add`: a map vanishing on
   the output end recentred at `c` beyond some height vanishes there with its derivative.
+* `TauCeti.Floer.contDiff_uncurry_of_eq_positiveEndChart_inf_add`: a family that agrees, along
+  the output end recentred at `c`, with a family `Cⁿ` on a set containing that end is `Cⁿ`.
 * `TauCeti.Floer.smul_realChart_inv_endChart_inf`: the end chart `φ_∞` of the output end followed
   by the chart `y ↦ λ_R y⁻¹` at the pole, with `λ_R = 4 exp (2π (R + 3))`, is `φ'_∞` translated by
   `R + 3`.
@@ -340,6 +342,27 @@ theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add {V : Type*
     (d := fun w ↦ d (w + (c, 0))) (q := inf) (fun w _ hw ↦ hd₀ w hw)
     (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord hz) hR
   exact ⟨h₀, by rwa [fderiv_comp_add_right] at h₁⟩
+
+/-- **A family agreeing with a regular one along the recentred output end is as regular.** If `f`
+is `Cⁿ` jointly in `(z, y)` on `U × P` and, beyond the height `R₁` of the output end recentred at
+`c`, the chart `ζ ↦ φ'_∞(ζ) + (c, 0)` lands in `U` and `f` there is `g ζ.2`, then `g` is `Cⁿ`
+jointly in `(t, y)`. This is the counterpart, for the output end recentred at `c` and families
+regular on `U` only, of `TauCeti.Floer.PSSPlane.contDiff_uncurry_endStructure_of_eq`. -/
+theorem contDiff_uncurry_of_eq_positiveEndChart_inf_add {P E : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ × ℝ → P → E}
+    {g : ℝ → P → E} {U : Set (ℝ × ℝ)} {c R₁ : ℝ} {n : WithTop ℕ∞}
+    (hf : ContDiffOn ℝ n (Function.uncurry f) (U ×ˢ univ))
+    (hU : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → positiveEndChart inf ζ + (c, 0) ∈ U)
+    (hfg : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → f (positiveEndChart inf ζ + (c, 0)) = g ζ.2) :
+    ContDiff ℝ n (Function.uncurry g) := by
+  have h : Function.uncurry g = Function.uncurry f ∘
+      fun q : ℝ × P ↦ (positiveEndChart inf (R₁, q.1) + (c, 0), q.2) := by
+    ext1 ⟨t, y⟩
+    simp [hfg (R₁, t) le_rfl]
+  rw [h]
+  exact hf.comp_contDiff ((((contDiff_positiveEndChart inf n).comp
+    (contDiff_const.prodMk contDiff_fst)).add contDiff_const).prodMk contDiff_snd)
+      fun q ↦ ⟨hU _ le_rfl, trivial⟩
 
 /-- **The pole chart of the output plane at the long-neck end.** The end chart
 `φ_∞(z) = 2 exp (-2π z)` of the output end, followed by the chart `y ↦ λ_R y⁻¹` with

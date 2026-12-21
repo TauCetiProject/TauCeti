@@ -441,7 +441,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappe
   -- The regular pieces give uniformly bounded right inverses along the pre-glued maps.
   obtain ⟨C₁, hQ⟩ :=
 exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedExchange
-      ω hH (fun q ↦ (hHs q).of_le h2) hL hc₀ hc₁ hJe hJep (hJℓ.of_le hℓ') hJeq hx hxp
+      ω hH (fun q ↦ (hHs q).of_le h2) hL hc₀ hc₁ hJep (hJℓ.of_le hℓ') hJeq hx hxp
       (hu.of_le hℓ') huF (hv.of_le hℓ') hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
   exact exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain ω hℓ hH
     hHs hL hc₀ hc₁ hJe.continuous hJeq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp

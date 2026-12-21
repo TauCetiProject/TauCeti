@@ -865,6 +865,19 @@ theorem continuous_fderiv_slice_right {f : E → F → G}
   (ContDiff.fderiv (f := fun (q : E × F) y ↦ f q.1 y)
     (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) (contDiff_snd (n := 0)) (by simp)).continuous
 
+/-- The derivative `fderiv 𝕜 (f a) y` of the second-variable slices of a function of `(a, y)` that
+is `C¹` on `U × F`, `U` open, is continuous in `(a, y)` there. -/
+theorem continuousOn_fderiv_slice_right {f : E → F → G} {U : Set E} (hU : IsOpen U)
+    (hf : ContDiffOn 𝕜 1 (fun p : E × F ↦ f p.1 p.2) (U ×ˢ Set.univ)) :
+    ContinuousOn (fun p : E × F ↦ fderiv 𝕜 (f p.1) p.2) (U ×ˢ Set.univ) := by
+  have hW : IsOpen (U ×ˢ (Set.univ : Set F)) := hU.prod isOpen_univ
+  refine ((hf.continuousOn_fderiv_of_isOpen hW le_rfl).clm_comp
+    (continuousOn_const (c := ContinuousLinearMap.inr 𝕜 E F))).congr fun p hp ↦ ?_
+  -- The slice through `p` is the map along `y ↦ (p.1, y)`, whose derivative is `inr`.
+  have h := ((hf.differentiableOn one_ne_zero p hp).differentiableAt
+    (hW.mem_nhds hp)).hasFDerivAt.comp p.2 (hasFDerivAt_prodMk_right p.1 p.2)
+  exact h.fderiv
+
 /-- The derivatives `fderiv 𝕜 (f a) y` of the second-variable slices of `f` vanish outside the
 topological support of `(a, y) ↦ f a y`. -/
 theorem tsupport_fderiv_slice_right_subset {E : Type*} [TopologicalSpace E] (f : E → F → G) :

@@ -677,32 +677,43 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffine
     huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR
     (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim
 
-/-- **The zeroth-order term along the capped surface is continuous.** For Hamiltonians of period
-one and class `C³`, a neck length `L > 4` and structures `J` of class `C¹` on the capped surface,
-the zeroth-order term of the linearized operators of the capped datum `K_c` in the cylindrical
-metric of the capped surface is continuous there, since `K_c` is `C²` on the capped surface. -/
-private theorem continuousOn_floerConformalZerothOrder_cappedExchange {H : Puncture → ℝ → V → ℝ}
-    (hH : ∀ r, ContDiff ℝ 3 (uncurry (H r))) (hHper : ∀ r, Periodic (H r) 1) {L c : ℝ}
-    (hL : 4 < L) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+/-- **The zeroth-order term along the capped surface and the derivatives of the data are
+continuous.** For Hamiltonians of period one and class `C³`, a neck length `L > 4` and structures
+`J` of class `C¹` on the capped surface, the zeroth-order term of the linearized operators of the
+capped datum `K_c` in the cylindrical metric of the capped surface is continuous there, and so are
+the derivatives `J'` of `J` and `G'` of that term in the target point, since `K_c` is `C²` on the
+capped surface. -/
+private theorem continuousOn_floerConformalZerothOrder_and_fderiv_cappedExchange
+    {H : Puncture → ℝ → V → ℝ} (hH : ∀ r, ContDiff ℝ 3 (uncurry (H r)))
+    (hHper : ∀ r, Periodic (H r) 1) {L c : ℝ} (hL : 4 < L)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hJ₁ : ContDiffOn ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (cappedDomain ×ˢ univ)) :
+      (cappedDomain ×ˢ univ)) {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cappedCylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
+      (G' z y) y) :
     ContinuousOn (uncurry (ω.floerConformalZerothOrder cappedCylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)))
-      (cappedDomain ×ˢ univ) := by
+      (cappedDomain ×ˢ univ) ∧
+    ContinuousOn (uncurry J') (cappedDomain ×ˢ univ) ∧
+      ContinuousOn (uncurry G') (cappedDomain ×ˢ univ) := by
   -- The capped datum is `C²` on the capped surface.
   have hK₂ (w : ℂ) : ContDiffOn ℝ 2
       (uncurry fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x w)
       (cappedDomain ×ˢ univ) := fun q hq ↦
     (contDiffAt_uncurry_cappedExchangePerturbation (n := 2) hHper
       (fun r ↦ (hH r).of_le (by norm_num)) hL c (mem_cappedDomain.1 hq.1) q.2 w).contDiffWithinAt
-  have hρ : IsWeight cappedDomain cappedCylindricalWeight := by
-    rw [cappedDomain_def]
-    exact isWeight_cappedCylindricalWeight
-  exact ω.continuousOn_floerConformalZerothOrder hρ.continuousOn hρ.pos
+  have hρ := hasBoundedGeometry_cappedCylindricalWeight.isWeight
+  exact ⟨ω.continuousOn_floerConformalZerothOrder hρ.continuousOn hρ.pos
     (ω.contDiffOn_uncurry_floerZerothOrder isOpen_cappedDomain hJ₁ (hK₂ 1)
-      (hK₂ Complex.I)).continuousOn
+      (hK₂ Complex.I)).continuousOn,
+    ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder isOpen_cappedDomain
+      hρ.continuousOn hρ.pos hJ₁ (hK₂ 1) (hK₂ Complex.I) (fun z _ ↦ hJ z) (fun z _ ↦ hG z)⟩
 
 namespace CappedDomain
 
@@ -711,13 +722,13 @@ solutions, for regular pieces.** Under the hypotheses of
 `TauCeti.SymplecticForm.`
 `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_cappedLimit`,
 with every Hamiltonian `H_r` of period one and `C³` and the neck length `L > 4`, as in the
-existence theorem from regular pieces, the end structures `J_∞(t)` of the recentred output end of
-class `C¹`, the structures `J` of class `C¹` on the capped surface, and essentially bounded
-coefficients of the linearized operators along `u` and `v`, suppose instead of uniformly bounded
-right inverses along the pre-glued maps `w_R = preglueAffineEnd c 1 ∞ x u v R` that `u` and `v`
-are regular: the linearized operators `D_u : W^{1,p}_0(ℂ ∖ {1}) → Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` of `K_c`
-in the cylindrical metric of the capped surface and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` of the end data
-`(J_∞, H'_∞)` have bounded right inverses.
+existence theorem from regular pieces, the structures `J` of class `C¹` on the capped surface, and
+essentially bounded coefficients of the linearized operators along `u` and `v`, suppose instead
+of uniformly bounded right inverses along the pre-glued maps `w_R = preglueAffineEnd c 1 ∞ x u v R`
+that `u` and `v` are regular: the linearized operators
+`D_u : W^{1,p}_0(ℂ ∖ {1}) → Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` of `K_c` in the cylindrical metric of the
+capped surface and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` of the end data `(J_∞, H'_∞)` have bounded right
+inverses.
 
 Let `w_k` be solutions of the Floer equation of `K_c` and `R_k → ∞` gluing parameters converging
 to the broken configuration `(u, v)` as in that theorem. Then there are `C₁` and `r > 0` such that
@@ -730,19 +741,20 @@ solution of norm at most `r` with that kernel component: `w_k` is eventually a g
 The right inverses along `w_R` are those of `TauCeti.SymplecticForm.`
 `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedExchange`.
 The capped datum is `C³` on the capped surface because the Hamiltonians are, so the continuity of
-the zeroth-order term of the linearized operators is derived rather than assumed. This is the
+the zeroth-order term of the linearized operators and of the derivatives `J'` and `G'` of the data
+in the target point is derived rather than assumed; so is the regularity of the end structures
+`J_∞(t)`, which are `J` far out on the recentred output end
+(`TauCeti.Floer.contDiff_uncurry_of_eq_positiveEndChart_inf_add`). This is the
 surjectivity counterpart of `TauCeti.SymplecticForm.`
 `exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain_of_regular`. -/
 theorem
     exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_regular
-    {H : Puncture → ℝ → V → ℝ}
-    (hH : ∀ r, ContDiff ℝ 3 (uncurry (H r))) (hHper : ∀ r, Periodic (H r) 1) {L c : ℝ}
-    (hL : 4 < L)
-    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {H : Puncture → ℝ → V → ℝ} (hH : ∀ r, ContDiff ℝ 3 (uncurry (H r)))
+    (hHper : ∀ r, Periodic (H r) 1) {L c : ℝ} (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
     {Je : Puncture → ℝ → V → AlmostComplexStructure V} (hW : IsOpen W)
     (hJe : ∀ r ∈ ({inf, one} : Set Puncture), ContDiffOn ℝ 2
       (fun p : ℝ × V ↦ (Je r p.1 p.2).toLinearMap.toContinuousLinearMap) W)
-    (hJinf : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je inf p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJeper : ∀ r ∈ ({inf, one} : Set Puncture), Periodic (Je r) 1) (hK : IsCompact K)
     (hKW : univ ×ˢ K ⊆ W)
     (hJet : ∀ r ∈ ({inf, one} : Set Puncture), ∀ t, ∀ y ∈ K, ω.Tames (Je r t y))
@@ -770,19 +782,16 @@ theorem
       (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v z = 0) {C₀ κ₀ : ℝ} (hκ₀ : 0 < κ₀)
     (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (positiveEndChart inf (s, t) + (c, 0)) - x t‖ +
       ‖fderiv ℝ (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤
-          C₀ * exp (-(κ₀ * s)))
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤ C₀ * exp (-(κ₀ * s)))
     (huy : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u ∘ positiveEndChart one) (s, t) - y t‖ +
       ‖fderiv ℝ (u ∘ positiveEndChart one) (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H one t) (y t))‖ ≤
-          C₀ * exp (-(κ₀ * s)))
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H one t) (y t))‖ ≤ C₀ * exp (-(κ₀ * s)))
     (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ +
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
         (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤ C₀ * exp (κ₀ * s))
     (hvxp : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - xp t‖ +
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (xp t))‖ ≤
-          C₀ * exp (-(κ₀ * s)))
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (xp t))‖ ≤ C₀ * exp (-(κ₀ * s)))
     {B : ℝ} (huB : ∀ z ∈ cappedDomain, ‖(√(cappedCylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
     (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B) {Bv : ℝ}
     (hvBv : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je inf p.2 y).toLinearMap.toContinuousLinearMap)
@@ -794,9 +803,7 @@ theorem
       u) ∞ (volume.restrict cappedDomain)) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
     {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
     (hJ₁ : ContDiffOn ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (cappedDomain ×ˢ univ))
-    (hJ'c : ContinuousOn (uncurry J') (cappedDomain ×ˢ univ))
-    (hG'c : ContinuousOn (uncurry G') (cappedDomain ×ˢ univ)) {CJ : ℝ} {K₀ L₀ M N : ℝ≥0}
+      (cappedDomain ×ˢ univ)) {CJ : ℝ} {K₀ L₀ M N : ℝ≥0}
     (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
     (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
     (hJ'K : ∀ z y, ‖J' z y‖ ≤ K₀) (hJ'L : ∀ z, LipschitzWith M (J' z))
@@ -919,21 +926,28 @@ theorem
   -- The regular pieces give uniformly bounded right inverses along the pre-glued maps.
   obtain ⟨C₁, hQ⟩ :=
 exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedExchange
-      ω hHper (fun r ↦ (hH r).of_le (by norm_num)) hL hc₀ hc₁ hJinf (hJeper inf (mem_insert _ _))
+      ω hHper (fun r ↦ (hH r).of_le (by norm_num)) hL hc₀ hc₁ (hJeper inf (mem_insert _ _))
       hJ₁ hJeq hx hxper (hu.of_le one_le_two) huF (hv.of_le one_le_two) hvp hvF hvBv hκ₀
       (hux.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
       (hux.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
       (hvx.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
       (hvx.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
       hM hp.le hpt hQu hQv
+  obtain ⟨hGc, hJ'c, hG'c⟩ :=
+    continuousOn_floerConformalZerothOrder_and_fderiv_cappedExchange hH hHper hL hJ₁ hJ hG
+  -- The end structures of the recentred output end are `J` far out, so they are `C¹` as `J` is.
+  have hJinf := contDiff_uncurry_of_eq_positiveEndChart_inf_add (R₁ := max R₁ 1)
+    (g := fun t y ↦ (Je inf t y).toLinearMap.toContinuousLinearMap) hJ₁
+    (fun _ _ ↦ thricePuncturedSphereReal_subset_cappedDomain
+      (positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
+        (by linarith [le_max_right R₁ 1]))) fun ζ hζ ↦ congrArg
+    (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap) (hJeq ζ ((le_max_left _ _).trans hζ))
   exact ⟨C₁,
 exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_cappedLimit
       (fun r _ ↦ hH r) (fun r _ ↦ hHper r) (by linarith) hc₀ hc₁ hW hJe hJinf.continuous hJeper hK
       hKW hJet hΛ hnd hJeq hJeq₁ hx hxper hxK hxp hxpper hxpK hy hyper hyK hu huF hv hvp hvF hκ₀
-      hux huy hvx hvxp huB hvB hp hpt hJ₁.continuousOn
-      (continuousOn_floerConformalZerothOrder_cappedExchange hH hHper hL hJ₁)
-      hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR hw hwF hwK hwKy hAwxp hAwy hwu hdwu hwv
-      hdwv⟩
+      hux huy hvx hvxp huB hvB hp hpt hJ₁.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L
+      hKs hKt hQ hR hw hwF hwK hwKy hAwxp hAwy hwu hdwu hwv hdwv⟩
 
 end CappedDomain
 
