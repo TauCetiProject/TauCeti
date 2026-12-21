@@ -309,18 +309,20 @@ zero charge of `s` on a normal disc of each `τ i` is the natural number `m i`, 
 the cores (`TauCeti.tubeDivisorCore`). -/
 theorem lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_closedBall [Finite ι]
     (h : ∀ i, IsFramedTube (f i) (τ i)) (hd : Pairwise (Disjoint on fun i ↦ range (τ i)))
-    (hZ : IsClosed (⋃ i, range (f i))) {r : ℝ} (hr : 0 ≤ r) (hr₁ : r < 1)
+    {r : ℝ} (hr : 0 ≤ r) (hr₁ : r < 1)
     (hs₀ : ∀ y ∉ ⋃ i, τ i '' (Prod.snd ⁻¹' Metric.closedBall 0 r), s y ≠ 0) (m : ι → ℕ)
     (x : ∀ i, S i)
     (hm : ∀ i, (⟨_, hs⟩ : C(Y, TotalSpace ℂ E)).sectionZeroCharge ((h i).normalDisc (x i)) = m i) :
     lineFirstChernClass ℂ E (finrank_self ℂ) =
-      lineFirstChernClass ℂ (tubeDivisorCore h hd hZ m).Fiber (finrank_self ℂ) := by
+      lineFirstChernClass ℂ
+        (tubeDivisorCore h hd (isClosed_iUnion_range_of_isFramedTube h) m).Fiber
+        (finrank_self ℂ) := by
   have := Fintype.ofFinite ι
   obtain ⟨θ, hθ⟩ := exists_singularCohomologyMap_onePointThomPairIncl_eq
     (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (N := ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ
     (Complex.orientation.localCohomologyClass Complex.finrank_real_complex)
   rw [lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse_of_closedBall hs h hd
-      hr hr₁ hs₀ hθ x, lineFirstChernClass_tubeDivisorCore h hd hZ m θ hθ]
+      hr hr₁ hs₀ hθ x, lineFirstChernClass_tubeDivisorCore h hd _ m θ hθ]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [hm i, natCast_zsmul]
 
 omit [Fintype ι] in
@@ -332,13 +334,15 @@ of `s` on a normal disc of each `τ i` is the natural number `m i`, then `c₁(E
 (`TauCeti.tubeDivisorCore`). -/
 theorem lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_sectionZeroCharge_eq
     [Finite ι] (h : ∀ i, IsFramedTube (f i) (τ i))
-    (hd : Pairwise (Disjoint on fun i ↦ range (τ i))) (hZ : IsClosed (⋃ i, range (f i)))
+    (hd : Pairwise (Disjoint on fun i ↦ range (τ i)))
     (hs₀ : ∀ y ∉ ⋃ i, range (f i), s y ≠ 0) (m : ι → ℕ) (x : ∀ i, S i)
     (hm : ∀ i, (⟨_, hs⟩ : C(Y, TotalSpace ℂ E)).sectionZeroCharge ((h i).normalDisc (x i)) = m i) :
     lineFirstChernClass ℂ E (finrank_self ℂ) =
-      lineFirstChernClass ℂ (tubeDivisorCore h hd hZ m).Fiber (finrank_self ℂ) :=
+      lineFirstChernClass ℂ
+        (tubeDivisorCore h hd (isClosed_iUnion_range_of_isFramedTube h) m).Fiber
+        (finrank_self ℂ) :=
   -- The cores lie in the closed tubes of radius `0`.
-  lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_closedBall hs h hd hZ le_rfl
+  lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_closedBall hs h hd le_rfl
     one_pos (fun y hy ↦ hs₀ y fun hy' ↦ hy (iUnion_mono (fun i ↦
       (h i).range_subset_image_preimage_snd (Metric.mem_closedBall_self le_rfl)) hy')) m x hm
 

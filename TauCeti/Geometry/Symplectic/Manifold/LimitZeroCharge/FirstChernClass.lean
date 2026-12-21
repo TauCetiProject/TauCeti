@@ -349,14 +349,16 @@ cores (`TauCeti.tubeDivisorCore`). -/
 theorem lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore [Finite κ]
     (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
     (ht : ∀ i, IsFramedTube (f i) (τ i)) (hd : Pairwise (Disjoint on fun i ↦ range (τ i)))
-    (hZc : IsClosed (⋃ i, range (f i))) (hZ : Z ⊆ ⋃ i, range (f i)) (m : κ → ℕ) (x : ∀ i, S i)
+    (hZ : Z ⊆ ⋃ i, range (f i)) (m : κ → ℕ) (x : ∀ i, S i)
     (hm : ∀ i, limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z
       ((ht i).normalDisc (x i)) = m i) :
     lineFirstChernClass ℂ L (finrank_self ℂ) =
-      lineFirstChernClass ℂ (tubeDivisorCore ht hd hZc m).Fiber (finrank_self ℂ) := by
+      lineFirstChernClass ℂ
+        (tubeDivisorCore ht hd (isClosed_iUnion_range_of_isFramedTube ht) m).Fiber
+        (finrank_self ℂ) := by
   obtain ⟨k, hk, hk'⟩ :=
     (h.eventually_forall_ne_zero_and_sectionZeroCharge_normalDisc_eq ht hd hZ x).exists
-  exact lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_closedBall (hs k) ht hd hZc
+  exact lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_closedBall (hs k) ht hd
     (by norm_num) (by norm_num) hk m x fun i ↦ (hk' i).trans (hm i)
 
 end FramedTube
