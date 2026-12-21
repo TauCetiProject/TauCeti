@@ -183,6 +183,8 @@ private theorem exists_opens_forall_apply_eq_chamberMap (h : σ.IsEquivariantMom
   have hTp := le_stabilizer_coadjointRepresentation_apply hB ht p
   -- The points of `Y_p` lying over the open star of `p` form an open subset of `Y_p`.
   have hopen := hD.isOpen_setOf_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX p h (by
+    -- The charts of the balanced product `G ×_{G_p} Y_p` and of `G_p` are not instances: the local
+    -- diffeomorphism supplies them, as in `isOpenMap_liftRightTranslation_crossSection_range_ad`.
     apply +allowSynthFailures IsLocalHomeomorph.isLocallyInjective
     apply +allowSynthFailures IsLocalDiffeomorph.isLocalHomeomorph
     exact h.isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad hσ hB hsep p
@@ -245,7 +247,6 @@ private theorem exists_isConvexChart_coe_crossSection_of_forall_apply_eq
   let := d.chartedSpace
   have := d.finiteDimensional
   have := d.lieGroup
-  have := d.contMDiffSMul (I'' := I') (M := M)
   have : CompactSpace T := isCompact_iff_compactSpace.mp hT.isTorus.isCompact
   have : IsTopologicalGroup T := topologicalGroup_of_lieGroup 𝓘(ℝ, F') ∞
   have hreg : ∀ y ∈ N, μ y ∈ S.dualAnnihilator →
@@ -256,15 +257,10 @@ private theorem exists_isConvexChart_coe_crossSection_of_forall_apply_eq
   have := h.isManifold_crossSection hreg hn
   let := h.crossSectionMulAction hTS N hN
   have := h.contMDiffSMul_crossSection hTS N hN hreg hn d.contMDiff_subtypeVal
-  -- The torus acts on `(M, σ)` with momentum map `y ↦ μ y ∘ dι`, preserving `σ`.
-  have hM : σ.HamiltonianTorusData fun y ↦
-      (μ y).comp (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap :=
-    { toIsEquivariantMomentMap :=
-        h.comp_subtype (d.contMDiff_subtypeVal.mdifferentiableAt (by simp))
-      mpullback_smul := fun g ↦ h.toIsMomentMap.mpullback_smul_of_mem_connectedComponent hσ.isClosed
-        (hT.isTorus.isConnected.isPreconnected.subset_connectedComponent T.one_mem g.property) }
-  have hHam :=
-    hM.mpullback (h.contMDiff_coe_crossSection hreg hn) (h.coe_smul_crossSection hTS N hN)
+  -- The torus preserves `σ`, so the cross-section is a Hamiltonian torus space.
+  have hHam := h.hamiltonianTorusData_crossSection hTS N hN hreg hn d.contMDiff_subtypeVal
+    fun g hg ↦ h.toIsMomentMap.mpullback_smul_of_mem_connectedComponent hσ.isClosed
+      (hT.isTorus.isConnected.isPreconnected.subset_connectedComponent T.one_mem hg)
   have hsymp := h.isSymplectic_mpullback_coe_crossSection (fun y _ _ ↦ h.momentCocycle_eq_zero y)
     (fun _ hy _ ↦ (SmoothTwoForm.IsMomentMap.mem_kirillovOpens _).1 (hNK hy)) hn hσ
   obtain ⟨W, hzW, hW⟩ := hHam.toIsMomentMap.exists_isConvexChart hsymp hHam.mpullback_smul z
