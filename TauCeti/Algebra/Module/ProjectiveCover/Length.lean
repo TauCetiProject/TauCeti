@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.Basic
+public import TauCeti.RingTheory.Artinian.FiniteLength
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 import TauCeti.Algebra.Module.LinearMap.HomLength
 import TauCeti.Algebra.Module.Projective.LinearMap
@@ -17,7 +18,8 @@ import TauCeti.RingTheory.Semisimple.Schur
 The length formula over a commutative base ring specializes to the dimension
 formula over a field in `ProjectiveCover/Multiplicity.lean`. Length in `ℕ∞` records
 infinite weights. Only the module being counted needs finite length over the algebra.
-In particular, the projective need not carry a separate scalar action.
+In particular, the projective need not carry a separate scalar action. For finite
+endomorphism weight, division recovers the multiplicity.
 
 For the field case see P. Webb, *A Course in Finite Group Representation Theory*,
 §7.4, Proposition 7.4.1 and Corollary 7.4.2.
@@ -71,5 +73,19 @@ theorem IsProjectiveCover.length_linearMap_eq_jordanHolderMultiplicity_mul_lengt
       (LinearMap.exact_subtype_mkQ N) (compRight_mkQ_surjective R P N), ih,
       length_from_cover_simple hf, jordanHolderMultiplicity_eq_submodule_add_quotient (S := S) N,
       Nat.cast_add, add_mul]
+
+variable (R)
+
+/-- Recover the multiplicity from the Hom length out of a projective cover
+when the endomorphism weight is finite. -/
+theorem IsProjectiveCover.jordanHolderMultiplicity_eq_length_linearMap_div
+    (hf : IsProjectiveCover f) (M : Type*) [AddCommGroup M] [Module R M] [Module A M]
+    [IsScalarTower R A M] [IsNoetherian A M] [IsArtinian A M]
+    (hw : 0 < (Module.length R (Module.End A S)).toNat := by
+      apply TauCeti.length_end_toNat_pos_of_isSimpleModule) :
+    jordanHolderMultiplicity A M S =
+      (Module.length R (P →ₗ[A] M)).toNat / (Module.length R (Module.End A S)).toNat := by
+  rw [hf.length_linearMap_eq_jordanHolderMultiplicity_mul_length_end M, ENat.toNat_mul,
+    ENat.toNat_natCast, Nat.mul_div_cancel _ hw]
 
 end TauCeti

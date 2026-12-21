@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
+public import TauCeti.RingTheory.Artinian.FiniteLength
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 import TauCeti.Algebra.Module.LinearMap.HomLength
 import TauCeti.RingTheory.Length.Free
@@ -22,7 +23,8 @@ of each simple factor. Extension of maps along submodule inclusions gives additi
 This is the injective counterpart of `TauCeti.IsProjectiveCover`'s multiplicity formula
 in `ProjectiveCover/Multiplicity.lean`. Compare the commutative cogenerator calculation
 in `Injective/Cogenerator/Basic.lean`. Here the module being counted carries no specified
-action of the coefficient ring.
+action of the coefficient ring. Division by a finite endomorphism weight recovers
+the multiplicity.
 
 ## Why the size bound matters
 
@@ -90,6 +92,20 @@ theorem IsInjectiveEnvelope.length_linearMap_eq_jordanHolderMultiplicity_mul_len
       length_into_envelope_simple he, ih,
       jordanHolderMultiplicity_eq_submodule_add_quotient (S := S) N,
       Nat.cast_add, add_mul, add_comm]
+
+variable (R)
+
+/-- Recover the multiplicity from the Hom length into an injective envelope
+when the endomorphism weight is finite. The algebra action on the source suffices. -/
+theorem IsInjectiveEnvelope.jordanHolderMultiplicity_eq_length_linearMap_div
+    [Small.{v} A] (he : IsInjectiveEnvelope e)
+    (M : Type*) [AddCommGroup M] [Module A M] [IsNoetherian A M] [IsArtinian A M]
+    (hw : 0 < (Module.length R (Module.End A S)).toNat := by
+      apply TauCeti.length_end_toNat_pos_of_isSimpleModule) :
+    jordanHolderMultiplicity A M S =
+      (Module.length R (M →ₗ[A] I)).toNat / (Module.length R (Module.End A S)).toNat := by
+  rw [he.length_linearMap_eq_jordanHolderMultiplicity_mul_length_end M, ENat.toNat_mul,
+    ENat.toNat_natCast, Nat.mul_div_cancel _ hw]
 
 /-- Over a division ring the injective multiplicity formula computes the dimension of Hom.
 It requires finite length over the algebra only. As usual, `finrank` returns zero for
