@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Equivariant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Uniqueness
 public import TauCeti.Topology.VectorBundle.SpinStructure.ChargeConjugation
 
@@ -40,14 +41,25 @@ the rotation part and negates the determinant part, `dπ ∘ dχ = dπ` and `d d
 of `A''`, which is the pullback of `A'`: it is `ω`.
 
 Related connection forms induce intertwined covariant derivatives on associated bundles
-(`TauCeti.AssociatedBundle.covariantDerivative_comp_of_apply_mk_eq_mk`), so this is the input for
-charge conjugation of the covariant derivatives and Dirac operators of spinors.
+(`TauCeti.AssociatedBundle.covariantDerivative_comp_of_apply_mk_eq_mk`). For a rank-four bundle,
+charge conjugation of spinors `Θ : W^ε(s) ≃ W'^ε'(s')`, `ψ ↦ j ψ` with `ε' = conj ε`
+(`TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv`), is the map of associated bundles of
+`ι_χ` and the model map `j`, which is equivariant along `χ`. So, writing `∇^{A'}` and `∇^{A''}`
+for the covariant derivatives on the half-spinor bundles of the `Spinᶜ` connections built from
+`A` and `A'`, and from `A` and `A''`,
+
+`∇^{A''}_v (Θ ψ) = Θ (∇^{A'}_v ψ)`
+
+(`TauCeti.SpinCStructure.covariantDerivative_halfSpinorBundleChargeConjEquiv`). This is the input
+for charge conjugation of the Dirac operators of spinors.
 
 ## Main results
 
 * `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_chargeConjInl`: `p ↦ [p, 1]` is smooth.
 * `TauCeti.SpinCStructure.mpullback_fiberwiseMap_chargeConjInl_connectionForm`:
   `ι_χ^* ω' = dχ ∘ ω` for the conjugate determinant connection.
+* `TauCeti.SpinCStructure.covariantDerivative_halfSpinorBundleChargeConjEquiv`:
+  `∇^{A''}_v (Θ ψ) = Θ (∇^{A'}_v ψ)`.
 
 ## References
 
@@ -155,7 +167,7 @@ private theorem fiberwiseMap_frameFiber_chargeConj_comp_chargeConjInl :
   (ManifoldTotalSpace.fiberwiseMap_comp (E' := s.chargeConj.P) _ _).symm.trans
     (congrArg fiberwiseMap (funext fun _ ↦ funext fun p ↦
       OrthonormalFrameBundle.Fiber.ext ((s.chargeConj.frame_frameFiber _).trans
-        ((s.frameAt_chargeConj_inl p).trans (s.frame_frameFiber p).symm))))
+        ((s.frameAt_chargeConjInl p).trans (s.frame_frameFiber p).symm))))
 
 variable [FiniteDimensional ℝ F] [ContinuousFiberNorm F E]
   [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Module.finrank ℝ F)]
@@ -238,5 +250,103 @@ theorem mpullback_fiberwiseMap_chargeConjInl_connectionForm
     (G' := SpinCLie(n)) (L'' := ContinuousLinearMap.id ℝ SpinCLie(n))
     fun ξ ↦ groupLieAlgebraMap_chargeConj_comp_self_apply n hQ ξ]
   exact (LinearMap.congr_fun (SmoothForm.mapCoeff_id (F := SpinCLie(n))) _).symm
+
+end TauCeti.SpinCStructure
+
+/-! ### Charge conjugation of the covariant derivatives of half-spinors -/
+
+namespace TauCeti.SpinCStructure
+
+/-- The proof that the standard form on `ℝ⁴` is nonzero, on which `Spinᶜ(4)` depends. -/
+local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
+
+/-- `Spinᶜ(4)`. -/
+local notation "SpinC₄" => spinCGroup (realCliffordForm 4 0) hpos
+
+/-- Charge conjugation of `Spinᶜ(4)` as a homomorphism. -/
+local notation "χ₄" => MonoidHom.ofClass (spinCGroup.chargeConj (realCliffordForm 4 0) hpos)
+
+-- Forms on the frame bundles need `IsManifold _ 1`, which instance search reaches from `∞` through
+-- `minSmoothness ℝ 1 = 1`.
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [Fact (Module.finrank ℝ V = 4)] {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
+  {hQ : ∀ v, Q v = -‖v‖ ^ 2} {b : OrthonormalBasis (Fin 4) ℝ V}
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+  {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [FiniteDimensional ℂ W']
+  {ρ' : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W'}
+  {hρ' : ∀ v, LinearMap.adjoint (ρ' (ι Q v)) = -ρ' (ι Q v)}
+  {j : W ≃ₗᵢ⋆[ℂ] W'} {hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)} {ε ε' : ℂ}
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {E : B → Type} [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  [FiberBundle F E] [VectorBundle ℝ F E] [ContMDiffVectorBundle ∞ F E IB]
+  [IsContMDiffRiemannianBundle IB ∞ F E] [ContinuousFiberNorm F E]
+  [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 4)) = Module.finrank ℝ F)]
+  (s : SpinCStructure F E 4)
+  [ContMDiffFiberBundle ∞ SpinC₄ s.P IB IC(4)]
+  [ContMDiffFiberBundle ∞ SpinC₄ s.chargeConj.P IB IC(4)]
+  (hs : ContMDiff (IB.prod IC(4)) (IB.prod IO(4)) ∞
+    (fiberwiseMap (F := SpinC₄) (F' := EuclideanOrthogonal(4)) s.frameFiber))
+  (A : SmoothForm (IB.prod IO(4))
+    (ManifoldTotalSpace EuclideanOrthogonal(4)
+      (OrthonormalFrameBundle.Fiber ℝ F E (EuclideanSpace ℝ (Fin 4)))) OrthogonalLieAlgebra(4) 1)
+  (A' : SmoothForm (IB.prod (𝓡 1))
+    (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1)
+  (hs' : ContMDiff (IB.prod IC(4)) (IB.prod IO(4)) ∞
+    (fiberwiseMap (F := SpinC₄) (F' := EuclideanOrthogonal(4)) s.chargeConj.frameFiber))
+  (A'' : SmoothForm (IB.prod (𝓡 1))
+    (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.chargeConj.P))
+    (EuclideanSpace ℝ (Fin 1)) 1)
+
+/-- **Charge conjugation intertwines the `Spinᶜ` connections.** Let `A''` be the connection on the
+determinant line of the charge conjugate `s'` conjugate to the connection `A'` on that of `s`: its
+pullback along `p ↦ [[p, 1], 1]` is minus the pullback of `A'` along `p ↦ [p, 1]`. Then charge
+conjugation of spinors `Θ` carries the `Spinᶜ` connection of `A` and `A'` on `W^ε(s)` to that of
+`A` and `A''` on `W'^ε'(s')`, for the same connection form `A` on the orthonormal frame bundle.
+Writing `∇^{A'}` and `∇^{A''}` for these two covariant derivatives, for a section `ψ`
+differentiable at `x`,
+
+`∇^{A''}_v (Θ ψ) = Θ (∇^{A'}_v ψ)`. -/
+theorem covariantDerivative_halfSpinorBundleChargeConjEquiv (hε : starRingEnd ℂ ε = ε')
+    (hA : IsConnectionForm A) (hA' : IsConnectionForm A') (hA'' : IsConnectionForm A'')
+    (hA'A'' : SmoothForm.mpullback _ ((contMDiff_fiberwiseMap_inl_spinCDetCircleBundle
+        (R := s.chargeConj.P) 4 hpos).comp (s.contMDiff_fiberwiseMap_chargeConjInl)) A'' =
+      -SmoothForm.mpullback _ (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) 4 hpos)
+        A')
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {x : B}
+    (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x)
+    (v : TangentSpace IB x) :
+    AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ' hρ' ε')
+        (s.chargeConj.connectionForm hs' A A'')
+        (fun y ↦ s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε y (ψ y)) x v =
+      s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x
+        (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ ε)
+          (s.connectionForm hs A A') ψ x v) := by
+  -- `j`, as a real-linear map of the model half-spinors, is equivariant along `χ`.
+  let L : o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] o.HalfSpinModel hQ b ρ' hρ' ε' :=
+    LinearMap.toContinuousLinearMap ((Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε)
+      |>.toLinearEquiv.restrictScalarsₛₗ ℝ).toLinearMap
+  have hL : ∀ ψ, L ψ = Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε ψ := fun ψ ↦ by
+    simp [L]
+  refine AssociatedBundle.covariantDerivative_comp_of_apply_mk_eq_mk χ₄
+    ((contMDiff_realChargeConj 4 hpos).mdifferentiableAt (by simp)) s.chargeConjInl
+    s.contMDiff_fiberwiseMap_chargeConjInl L (fun g ψ ↦ ?_)
+    (fun y ↦ s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε y) (fun _ p ψ ↦ ?_)
+    (s.isConnectionForm_connectionForm hs A A' hA hA')
+    (s.chargeConj.isConnectionForm_connectionForm hs' A A'' hA hA'')
+    (s.mpullback_fiberwiseMap_chargeConjInl_connectionForm hs A A' hs' A'' hA'A'') hψ v
+  · rw [hL, hL]
+    exact Orientation.HalfSpinModel.conjEquiv_smul hρ hρ' j hj hε g ψ
+  · rw [hL]
+    exact s.halfSpinorBundleChargeConjEquiv_mk o hQ b hρ hρ' j hj hε p ψ
 
 end TauCeti.SpinCStructure

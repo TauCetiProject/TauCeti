@@ -30,7 +30,7 @@ These are the pointwise identities of the model Clifford module
 (`TauCeti.SeibergWitten.cliffordRestriction_positiveHalfSpinorsConjEquiv`,
 `TauCeti.SeibergWitten.quadraticTwoForm_positiveHalfSpinorsConjEquiv`), read in the frames
 `[p, -]` of `W⁺(s)_x` and `[[p, 1], -]` of `W'⁺(s.chargeConj)_x`, which have the same vector frame
-of `E x` (`TauCeti.SpinCStructure.vectorFrame_chargeConj_inl`). Since charge conjugation of
+of `E x` (`TauCeti.SpinCStructure.vectorFrame_chargeConjInl`). Since charge conjugation of
 connections negates the curvature, `(A, ψ, η) ↦ (conj A, j ψ, -η)` carries the curvature equation
 of `s` to that of `s.chargeConj`.
 
@@ -124,7 +124,7 @@ theorem cliffordRestriction_halfSpinorBundleChargeConjEquiv (s : SpinCStructure 
         (s.cliffordRestriction o hQ b ρ hρ x α ψ) := by
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
   rw [halfSpinorBundleChargeConjEquiv_mk, cliffordRestriction_mk, cliffordRestriction_mk,
-    halfSpinorBundleChargeConjEquiv_mk, vectorFrame_chargeConj_inl,
+    halfSpinorBundleChargeConjEquiv_mk, vectorFrame_chargeConjInl,
     Orientation.HalfSpinModel.toPositiveHalfSpinors_conjEquiv,
     SeibergWitten.cliffordRestriction_positiveHalfSpinorsConjEquiv, map_neg,
     toPositiveHalfSpinors_symm_positiveHalfSpinorsConjEquiv (hρ := hρ),
@@ -141,7 +141,7 @@ theorem quadraticTwoForm_halfSpinorBundleChargeConjEquiv (s : SpinCStructure F E
       -s.quadraticTwoForm o hQ b ρ hρ x ψ := by
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
   rw [halfSpinorBundleChargeConjEquiv_mk, quadraticTwoForm_mk, quadraticTwoForm_mk,
-    vectorFrame_chargeConj_inl, Orientation.HalfSpinModel.toPositiveHalfSpinors_conjEquiv,
+    vectorFrame_chargeConjInl, Orientation.HalfSpinModel.toPositiveHalfSpinors_conjEquiv,
     SeibergWitten.quadraticTwoForm_positiveHalfSpinorsConjEquiv, Submodule.coe_neg, map_neg]
 
 /-- **Charge conjugation of spinors exchanges the Clifford projections**: `P_x(ω) (j ψ) =

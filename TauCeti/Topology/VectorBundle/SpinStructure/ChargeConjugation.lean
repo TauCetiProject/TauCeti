@@ -63,7 +63,7 @@ well-defined fibrewise conjugate-linear isometric isomorphism
 conjugate (`TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv`). This is charge conjugation
 of spinors `ψ ↦ j ψ`. It is continuous on total spaces and commutes with Clifford multiplication,
 because the frames `p` of `s` and `[p, 1]` of `s.chargeConj` give the same frame of `E`
-(`TauCeti.SpinCStructure.frameAt_chargeConj_inl`).
+(`TauCeti.SpinCStructure.frameAt_chargeConjInl`).
 
 **Involutivity on bundles.** The equivalence `s.chargeConj.chargeConj ≃ s` identifies the
 associated bundles of the two structures
@@ -89,7 +89,7 @@ central gauge transformation `-1`
 
 ## Main results
 
-* `TauCeti.SpinCStructure.toFrame_chargeConj_inl`, `TauCeti.SpinCStructure.frameAt_chargeConj_inl`:
+* `TauCeti.SpinCStructure.toFrame_chargeConj_inl`, `TauCeti.SpinCStructure.frameAt_chargeConjInl`:
   the frame of `[p, 1]` is the frame of `p`.
 * `TauCeti.SpinCStructure.determinantLineChargeConjEquiv_mk`: the formula
   `[[p, h], w] ↦ [p, conj (det h w)]`.
@@ -177,7 +177,7 @@ def chargeConj (s : SpinCStructure F V n) : SpinCStructure F V n :=
 /-- **The canonical map to the charge conjugate**: `p ↦ [p, 1]`, from the principal bundle `P` of
 a `Spinᶜ` structure to the principal bundle `P ×_χ Spinᶜ(n)` of its charge conjugate. It is
 equivariant along `χ` (`TauCeti.SpinCStructure.chargeConjInl_smul`) and preserves frames
-(`TauCeti.SpinCStructure.frameAt_chargeConj_inl`). -/
+(`TauCeti.SpinCStructure.frameAt_chargeConjInl`). -/
 def chargeConjInl (s : SpinCStructure F V n) (x : X) (p : s.P x) : s.chargeConj.P x :=
   Extend.inl χ hχ p
 
@@ -205,7 +205,7 @@ theorem toFrame_chargeConj_inl (s : SpinCStructure F V n) (x : X) (p : s.P x) :
 /-- **The frame of `[p, 1]`** in the charge conjugate of a `Spinᶜ` structure is the frame of `p`,
 as a frame of the fibre. -/
 @[simp]
-theorem frameAt_chargeConj_inl (s : SpinCStructure F V n) {x : X} (p : s.P x) :
+theorem frameAt_chargeConjInl (s : SpinCStructure F V n) {x : X} (p : s.P x) :
     s.chargeConj.frameAt (s.chargeConjInl x p) = s.frameAt p := by
   rw [chargeConjInl_def]
   exact s.frameAt_extend_inl χ hχ hπχ spinCGroup.norm_toLp_toSpecialOrthogonal_apply
@@ -433,9 +433,9 @@ omit [Fact (Module.finrank ℝ V = 4)] in
 /-- **The vector frame of `[p, 1]`** in the charge conjugate of a `Spinᶜ` structure of rank four
 is the vector frame `κ_p` of `p`. -/
 @[simp]
-theorem vectorFrame_chargeConj_inl (s : SpinCStructure F E 4) {x : X} (p : s.P x) :
+theorem vectorFrame_chargeConjInl (s : SpinCStructure F E 4) {x : X} (p : s.P x) :
     s.chargeConj.vectorFrame b (s.chargeConjInl x p) = s.vectorFrame b p :=
-  vectorFrame_eq_of_frameAt_eq (frameAt_chargeConj_inl s p)
+  vectorFrame_eq_of_frameAt_eq (frameAt_chargeConjInl s p)
 
 /-- **Charge conjugation of spinors** `ψ ↦ j ψ`: the fibrewise conjugate-linear isometric
 isomorphism `W^ε(s)_x ≃ W'^ε'(s.chargeConj)_x` from the half-spinors of a `Spinᶜ` structure of rank
@@ -492,7 +492,7 @@ theorem halfSpinorBundleChargeConjEquiv_symm_mk (s : SpinCStructure F E 4) {x : 
 
 /-- **The inverse of charge conjugation of spinors at `[p, 1]`**: `[[p, 1], ψ] ↦ [p, j⁻¹ ψ]`. -/
 @[simp]
-theorem halfSpinorBundleChargeConjEquiv_symm_mk_inl (s : SpinCStructure F E 4) {x : X}
+theorem halfSpinorBundleChargeConjEquiv_symm_mk_chargeConjInl (s : SpinCStructure F E 4) {x : X}
     (p : s.P x) (ψ : o.HalfSpinModel hQV b ρ' hρ' ε') :
     (s.halfSpinorBundleChargeConjEquiv o hQV b hρ hρ' j hj hε x).symm
         (AssociatedBundle.mk (P := s.chargeConj.P) SpinC₄ (s.chargeConjInl x p) ψ) =
@@ -529,7 +529,7 @@ theorem cliffordMul_halfSpinorBundleChargeConjEquiv (s : SpinCStructure F E 4) {
         (s.cliffordMul o hQV b ρ hρ hδ x v ψ) := by
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
   rw [halfSpinorBundleChargeConjEquiv_mk, cliffordMul_mk, cliffordMul_mk,
-    halfSpinorBundleChargeConjEquiv_mk, vectorFrame_chargeConj_inl,
+    halfSpinorBundleChargeConjEquiv_mk, vectorFrame_chargeConjInl,
     Orientation.HalfSpinModel.cliffordMul_conjEquiv]
 
 /-- **Charge conjugation of spinors is natural**: for an equivalence `φ : s ≃ t` of `Spinᶜ`

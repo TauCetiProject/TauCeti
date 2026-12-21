@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Equivariant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ChargeConjugation
 
 /-!
@@ -27,8 +26,7 @@ and `A''` the conjugate connection on the determinant line of `s'`: its pullback
 `p ↦ [[p, 1], 1]` is minus the pullback of `A'` along `p ↦ [p, 1]`. The `Spinᶜ` connection form
 of `s'` built from `∇` and `A''` is then related by `ι_χ` to the one of `s` built from `∇` and `A'`
 (`TauCeti.SpinCStructure.mpullback_fiberwiseMap_chargeConjInl_connectionForm`), so the induced
-covariant derivatives on the half-spinor bundles are intertwined by `Θ`
-(`TauCeti.AssociatedBundle.covariantDerivative_comp_of_apply_mk_eq_mk`). Writing `∇^{A'}` and
+covariant derivatives on the half-spinor bundles are intertwined by `Θ`. Writing `∇^{A'}` and
 `∇^{A''}` for the covariant derivatives of the `Spinᶜ` connections built from `∇` and `A'`, and from
 `∇` and `A''`,
 
@@ -48,8 +46,6 @@ With the pointwise identity `q(j ψ) = -q(ψ)`
 
 ## Main results
 
-* `TauCeti.SpinCStructure.covariantDerivative_halfSpinorBundleChargeConjEquiv`:
-  `∇^{A''}_v (Θ ψ) = Θ (∇^{A'}_v ψ)`.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv`:
   `D_{A''} (Θ ψ) = Θ (D_{A'} ψ)`.
 
@@ -76,9 +72,6 @@ namespace TauCeti.SpinCStructure
 /-- The proof that the standard form on `ℝ⁴` is nonzero, on which `Spinᶜ(4)` depends. -/
 local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
 local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
-
-/-- Charge conjugation of `Spinᶜ(4)` as a homomorphism. -/
-local notation "χ" => MonoidHom.ofClass (spinCGroup.chargeConj (realCliffordForm 4 0) hpos)
 
 local notation "EuclideanOrthogonal" =>
   unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
@@ -120,52 +113,6 @@ variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensi
   (cov : CovariantDerivative IB EB (fun x : B ↦ TangentSpace IB x))
   [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
 
-/-- **Charge conjugation intertwines the `Spinᶜ` connections.** Let `A''` be the connection on the
-determinant line of the charge conjugate `s'` conjugate to the connection `A'` on that of `s`: its
-pullback along `p ↦ [[p, 1], 1]` is minus the pullback of `A'` along `p ↦ [p, 1]`. Then charge
-conjugation of spinors `Θ` carries the `Spinᶜ` connection of `A'` on `W^ε(s)` to that of `A''` on
-`W'^ε'(s')`, for the same metric connection on `TB`: for a section `ψ` differentiable at `x`,
-
-`∇^{A''}_v (Θ ψ) = Θ (∇^{A'}_v ψ)`. -/
-theorem covariantDerivative_halfSpinorBundleChargeConjEquiv (hε : starRingEnd ℂ ε = ε')
-    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
-    (hA' : IsConnectionForm A') (hA'' : IsConnectionForm A'')
-    (hA'A'' : SmoothForm.mpullback _ ((contMDiff_fiberwiseMap_inl_spinCDetCircleBundle
-        (R := s.chargeConj.P) 4 hpos).comp (s.contMDiff_fiberwiseMap_chargeConjInl)) A'' =
-      -SmoothForm.mpullback _ (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) 4 hpos)
-        A')
-    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {x : B}
-    (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε))
-      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x)
-    (v : TangentSpace IB x) :
-    AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ' hρ' ε')
-        (s.chargeConj.connectionForm hs'
-          (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A'')
-        (fun y ↦ s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε y (ψ y)) x v =
-      s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x
-        (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ ε)
-          (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
-            A') ψ x v) := by
-  -- `j`, as a real-linear map of the model half-spinors, is equivariant along `χ`.
-  let L : o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] o.HalfSpinModel hQ b ρ' hρ' ε' :=
-    LinearMap.toContinuousLinearMap ((Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε)
-      |>.toLinearEquiv.restrictScalarsₛₗ ℝ).toLinearMap
-  have hL : ∀ ψ, L ψ = Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε ψ := fun ψ ↦ by
-    simp [L]
-  refine AssociatedBundle.covariantDerivative_comp_of_apply_mk_eq_mk χ
-    ((contMDiff_realChargeConj 4 hpos).mdifferentiableAt (by simp)) s.chargeConjInl
-    s.contMDiff_fiberwiseMap_chargeConjInl L (fun g ψ ↦ ?_)
-    (fun y ↦ s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε y) (fun _ p ψ ↦ ?_)
-    (s.isConnectionForm_connectionForm hs _ A'
-      (by apply CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm) hA')
-    (s.chargeConj.isConnectionForm_connectionForm hs' _ A''
-      (by apply CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm) hA'')
-    (s.mpullback_fiberwiseMap_chargeConjInl_connectionForm hs _ A' hs' A'' hA'A'') hψ v
-  · rw [hL, hL]
-    exact Orientation.HalfSpinModel.conjEquiv_smul hρ hρ' j hj hε g ψ
-  · rw [hL]
-    exact s.halfSpinorBundleChargeConjEquiv_mk o hQ b hρ hρ' j hj hε p ψ
-
 /-- **The Dirac intertwining law of charge conjugation.** Let `A''` be the connection on the
 determinant line of the charge conjugate `s'` conjugate to the connection `A'` on that of `s`: its
 pullback along `p ↦ [[p, 1], 1]` is minus the pullback of `A'` along `p ↦ [p, 1]`. Then charge
@@ -196,7 +143,10 @@ theorem halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv {δ �
   rw [halfSpinorDiracOperator_eq_sum _ _ _ _ _ _ _ _ e,
     halfSpinorDiracOperator_eq_sum _ _ _ _ _ _ _ _ e, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [s.covariantDerivative_halfSpinorBundleChargeConjEquiv hs hs' A' A'' cov hε hcov hA' hA''
-      hA'A'' hψ, cliffordMul_halfSpinorBundleChargeConjEquiv]
+  rw [s.covariantDerivative_halfSpinorBundleChargeConjEquiv hs
+      (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A' hs' A'' hε
+      (by apply CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm) hA' hA''
+      hA'A'' hψ,
+    cliffordMul_halfSpinorBundleChargeConjEquiv]
 
 end TauCeti.SpinCStructure
