@@ -62,16 +62,14 @@ theorem lawNorm_eq_eLpNorm_lawNorm_sum_fiber {κ : Type*} [Fintype κ] [Decidabl
   have hsnd (j : κ) : MeasurePreserving (fun ω : (ι → 𝕜) × (κ → 𝕜) ↦ ω.2 j) P u :=
     (measurePreserving_eval _ j).comp measurePreserving_snd
   -- The `g`-coordinates on the product space are independent and field-symmetric.
-  have hind : iIndepFun (fun i (ω : (ι → 𝕜) × (κ → 𝕜)) ↦ ω.1 i) P := by
-    rw [iIndepFun_iff_map_fun_eq_pi_map fun i ↦ (hfst i).measurable.aemeasurable]
-    simp only [(hfst _).map_eq]
-    exact measurePreserving_fst.map_eq
+  have hind : iIndepFun (fun i (ω : (ι → 𝕜) × (κ → 𝕜)) ↦ ω.1 i) P :=
+    (iIndepFun_iff_hasLaw_pi_pi fun i ↦ (hfst i).hasLaw).2 measurePreserving_fst.hasLaw
   have hsym (i : ι) : TauCeti.SymmetricLaw 𝕜 (fun ω : (ι → 𝕜) × (κ → 𝕜) ↦ ω.1 i) P :=
     hg.of_identDistrib ((hfst i).hasLaw.identDistrib (MeasurePreserving.id g).hasLaw)
   -- The units attached to the fibers are independent of the `g`-coordinates.
   have hindU : IndepFun (fun (ω : (ι → 𝕜) × (κ → 𝕜)) (i : ι) ↦ ω.2 (σ i)) (fun ω ↦ ω.1) P :=
-    (indepFun_prod (X := id) (Y := id) measurable_id measurable_id).symm.comp
-      (Measurable.of_eval fun i ↦ measurable_pi_apply (σ i)) measurable_id
+    (indepFun_prod (X := id) (Y := fun (w : κ → 𝕜) (i : ι) ↦ w (σ i)) measurable_id
+      (Measurable.of_eval fun i ↦ measurable_pi_apply (σ i))).symm
   have hrand := hind.randomize_joint (U := fun i ω ↦ ω.2 (σ i)) hsym hindU
     (fun i ↦ (hsnd (σ i)).measurable.aemeasurable)
     fun i ↦ (hsnd (σ i)).quasiMeasurePreserving.ae hu

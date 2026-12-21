@@ -222,11 +222,9 @@ theorem familyBound_le_of_forall_injective {S : Set (X →L[𝕜] Y)} (hg : Symm
   -- Enumerate the distinct operators of the tuple as `U : Fin m → X →L[𝕜] Y`, with `T = U ∘ σ`.
   set e : Set.range T ≃ Fin (Fintype.card (Set.range T)) := Fintype.equivFin _
   set U : Fin (Fintype.card (Set.range T)) → X →L[𝕜] Y := fun j ↦ (e.symm j : X →L[𝕜] Y)
-  set σ : Fin k → Fin (Fintype.card (Set.range T)) := fun i ↦ e ⟨T i, i, rfl⟩
+  set σ : Fin k → Fin (Fintype.card (Set.range T)) := e ∘ Set.rangeFactorization T
   have hU : Function.Injective U := Subtype.val_injective.comp e.symm.injective
-  have hUS (j) : U j ∈ S := by
-    obtain ⟨i, hi⟩ := (e.symm j).property
-    simpa only [U, ← hi] using hT i
+  have hUS (j) : U j ∈ S := Set.range_subset_iff.mpr hT (e.symm j).property
   have hTU (i : Fin k) : T i = U (σ i) := by simp [U, σ]
   -- Give one unit to each group of equal operators, and condition on the `g`-coefficients.
   rw [lawNorm_eq_eLpNorm_lawNorm_sum_fiber hg hu σ, lawNorm_eq_eLpNorm_lawNorm_sum_fiber hg hu σ]
