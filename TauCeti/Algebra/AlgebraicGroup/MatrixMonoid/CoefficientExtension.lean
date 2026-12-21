@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.SchurAlgebra
+public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.WordMonomial
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.BaseChange
 import TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange.Algebra
 
@@ -62,6 +62,15 @@ theorem baseChangeAlgEquiv_tmul_apply_basis (s : S) (f : SchurAlgebra R ι n)
       s * algebraMap R S (f (homogeneousSubcoalgebraBasis R ι n m)) := by
   simpa using baseChangeAlgEquiv_tmul_apply R S ι n s 1 f
     (homogeneousSubcoalgebraBasis R ι n m)
+
+variable {R S ι n} in
+/-- Evaluating an extended functional on a word monomial extends its matrix entry. -/
+@[simp]
+theorem baseChangeAlgEquiv_tmul_apply_homogeneousWordMonomial
+    (s : S) (f : SchurAlgebra R ι n) (I J : Fin n → ι) :
+    baseChangeAlgEquiv R S ι n (s ⊗ₜ[R] f) (homogeneousWordMonomial S ι I J) =
+      s * algebraMap R S (f (homogeneousWordMonomial R ι I J)) := by
+  simp only [homogeneousWordMonomial_eq_basis, baseChangeAlgEquiv_tmul_apply_basis]
 
 /-- The comparison preserves the dual monomial basis. -/
 @[simp]

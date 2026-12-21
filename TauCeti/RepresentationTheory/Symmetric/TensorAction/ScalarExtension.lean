@@ -42,14 +42,6 @@ variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
   {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N]
   (b : Module.Basis ι R M) (c : Module.Basis ι S N)
 
-/-- Evaluating an extended functional on a word monomial extends its matrix entry. -/
-@[simp]
-theorem TauCeti.SchurAlgebra.baseChangeAlgEquiv_tmul_apply_homogeneousWordMonomial
-    [Fintype ι] [DecidableEq ι] (s : S) (f : SchurAlgebra R ι n) (I J : Fin n → ι) :
-    baseChangeAlgEquiv R S ι n (s ⊗ₜ[R] f) (homogeneousWordMonomial S ι I J) =
-      s * algebraMap R S (f (homogeneousWordMonomial R ι I J)) := by
-  simp only [homogeneousWordMonomial_eq_basis, baseChangeAlgEquiv_tmul_apply_basis]
-
 namespace Module.Basis
 
 /-- The tensor-place centralizer commutes with arbitrary scalar extension.
