@@ -32,7 +32,8 @@ Loewner order — equivalently by inclusion of ranges:
 * the join `p ⊔ q` (and `⨆ i, p i`) is the orthogonal projection onto the closed linear span of
   ranges;
 * the join of two projections with orthogonal ranges is their sum
-  (`VonNeumannAlgebra.Projection.coe_sup_of_mul_eq_zero`);
+  (`VonNeumannAlgebra.Projection.coe_sup_of_mul_eq_zero`), and joins of families with mutually
+  orthogonal ranges have orthogonal ranges (`VonNeumannAlgebra.Projection.iSup_mul_iSup_eq_zero`);
 * the orthocomplement `pᶜ` is `1 - p`, projecting onto `(range p)ᗮ`, satisfying De Morgan's laws via
   the order isomorphism `VonNeumannAlgebra.Projection.complOrderIso`;
 * inclusions `M ≤ N` induce order embeddings `VonNeumannAlgebra.Projection.inclusion hMN` and
@@ -639,6 +640,14 @@ theorem compl_iSup {ι : Sort*} (p : ι → M.Projection) : (⨆ i, p i)ᶜ = �
 theorem compl_iInf {ι : Sort*} (p : ι → M.Projection) : (⨅ i, p i)ᶜ = ⨆ i, (p i)ᶜ := by
   simpa only [complOrderIso_apply, ofDual_iInf, OrderDual.ofDual_toDual] using
     congrArg OrderDual.ofDual ((complOrderIso M).map_iInf p)
+
+/-- Joins of two families of projections whose members have mutually orthogonal ranges have
+orthogonal ranges. -/
+theorem iSup_mul_iSup_eq_zero {ι κ : Sort*} {p : ι → M.Projection} {q : κ → M.Projection}
+    (h : ∀ i j, (p i : H →L[ℂ] H) * q j = 0) :
+    ((⨆ i, p i : M.Projection) : H →L[ℂ] H) * (⨆ j, q j : M.Projection) = 0 := by
+  rw [← le_compl_iff_mul_eq_zero, compl_iSup]
+  exact iSup_le fun i ↦ le_iInf fun j ↦ le_compl_iff_mul_eq_zero.2 (h i j)
 
 @[simp]
 theorem inf_compl_eq_bot (p : M.Projection) : p ⊓ pᶜ = ⊥ :=

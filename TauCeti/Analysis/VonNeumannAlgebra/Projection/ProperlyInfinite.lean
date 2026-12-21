@@ -88,8 +88,7 @@ private theorem isHalvable_iSup {ι : Type*} {e : ι → M.Projection}
   refine ⟨⨆ i, a i, ⨆ i, b i, ?_, by rw [← iSup_sup_eq, iSup_congr habe],
     .iSup (fun i j hij ↦ Projection.mul_eq_zero_of_le_of_le (hae i) (hae j) (he hij)) he ha,
     .iSup (fun i j hij ↦ Projection.mul_eq_zero_of_le_of_le (hbe i) (hbe j) (he hij)) he hb⟩
-  rw [← Projection.le_compl_iff_mul_eq_zero, Projection.compl_iSup]
-  refine iSup_le fun i ↦ le_iInf fun j ↦ Projection.le_compl_iff_mul_eq_zero.2 ?_
+  refine Projection.iSup_mul_iSup_eq_zero fun i j ↦ ?_
   rcases eq_or_ne i j with rfl | hij
   · exact hab i
   · exact Projection.mul_eq_zero_of_le_of_le (hae i) (hbe j) (he hij)
@@ -125,9 +124,7 @@ private theorem exists_isHalvable_of_not_isFiniteProjection {r : M.Projection}
     have h0 : (e 0 : H →L[ℂ] H) = 0 := by
       rw [← Projection.le_iff_mul_eq_left.1 (le_iSup e 0), h, mul_zero]
     exact hq0 (Subtype.ext ((hqe 0).eq_zero_iff.2 h0))
-  · rw [← Projection.le_compl_iff_mul_eq_zero, Projection.compl_iSup]
-    exact iSup_le fun m ↦ le_iInf fun n ↦
-      Projection.le_compl_iff_mul_eq_zero.2 (he _ _ (by omega))
+  · exact Projection.iSup_mul_iSup_eq_zero fun m n ↦ he _ _ (by omega)
   · refine le_antisymm (sup_le (iSup_le fun n ↦ le_iSup e _) (iSup_le fun n ↦ le_iSup e _))
       (iSup_le fun n ↦ ?_)
     obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
