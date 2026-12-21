@@ -58,10 +58,12 @@ Almost sure boundedness gives a level `n` with `P(f t ≤ n for every t) > 3/4`.
 each `f t` is centred Gaussian, so `Φ(n / σ_t) ≥ 3/4` bounds its standard deviation `σ_t` by
 `n / Φ⁻¹(3/4)`, uniformly in `t`. For finite `F`, the same event and the lower tail of the finite
 Borell–TIS inequality bound `E max_F f` uniformly in `F`: since `max_F f ≤ n` with probability
-above `3/4`, the mean `E max_F f` cannot exceed `n` by more than a multiple of `σ_T`. Exhausting
-`T` by finite sets `F_k`, the maxima increase to `‖f‖` almost surely, so Fatou's lemma makes `‖f‖`
-integrable and monotone convergence gives `E max_{F_k} f → E‖f‖`. The sub-Gaussian bound with the
-fixed proxy `σ_T²` passes to the almost sure limit of `max_{F_k} f - E max_{F_k} f`.
+above `3/4 > exp (-1)`, the mean `E max_F f` exceeds `n` by at most `√(2 (σ_T² + 1))`
+(`ProbabilityTheory.HasSubgaussianMGF.integral_le_add`, with the proxy raised to `σ_T² + 1`).
+Exhausting `T` by finite sets `F_k`, the maxima increase to `‖f‖` almost surely, so Fatou's lemma
+makes `‖f‖` integrable and monotone convergence gives `E max_{F_k} f → E‖f‖`. The sub-Gaussian
+bound with the fixed proxy `σ_T²` passes to the almost sure limit of
+`max_{F_k} f - E max_{F_k} f`.
 
 ## References
 
@@ -192,7 +194,13 @@ private theorem exists_sup'_tendsto [Nonempty T] (hf : IsGaussianProcess f P)
   obtain ⟨n, hn⟩ := exists_three_div_four_lt_measure hbdd
   have hmean (k : ℕ) :
       ∫ ω, M k ω ∂P ≤ n + √(2 * (((⨆ t, Var[f t; P]).toNNReal : ℝ) + 1)) := by
-    refine (hsub k).integral_le_add ?_
+    set c := (⨆ t, Var[f t; P]).toNNReal
+    -- Raise the proxy to `c + 1`, so that the tail threshold at `√(2 (c + 1))` is `exp (-1)`.
+    have hε : -√(2 * ((c : ℝ) + 1)) ^ 2 / (2 * ((c + 1 : ℝ≥0) : ℝ)) = -1 := by
+      rw [Real.sq_sqrt (by positivity), NNReal.coe_add, NNReal.coe_one, neg_div,
+        div_self (by positivity)]
+    refine ((hsub k).mono (le_self_add : c ≤ c + 1)).integral_le_add (Real.sqrt_nonneg _) ?_
+    rw [hε]
     refine exp_neg_one_lt_half.trans (lt_trans (by norm_num) (hn.trans_le ?_))
     exact measureReal_mono fun ω hω ↦ Finset.sup'_le _ _ fun t _ ↦ hω t
   -- Fatou's lemma, applied to `M k - f t₀ ≥ 0`, makes the supremum integrable.

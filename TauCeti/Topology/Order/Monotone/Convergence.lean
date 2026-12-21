@@ -9,13 +9,17 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
-# Monotone convergence on a closed half-line
+# Monotone convergence on a closed half-line and along finite exhaustions
 
 A function that is monotone and bounded above on a closed half-line `[a, ∞)` tends at infinity to
 its supremum over that half-line, and dually for antitone functions bounded below. These are the
 half-line forms of Mathlib's `tendsto_atTop_ciSup` and `tendsto_atTop_ciInf`, which ask for
 monotonicity on the whole domain. They apply, for instance, to a quantity monotone along a
 trajectory that is only defined, or only monotone, in forward time.
+
+Along a monotone exhaustion of the domain by nonempty `Finset`s, the finite maxima of a function
+bounded above increase and tend to the supremum of the function. This reduces a supremum over a
+domain exhausted by finite subsets, such as a countable one, to a limit of finite maxima.
 
 ## Main results
 
