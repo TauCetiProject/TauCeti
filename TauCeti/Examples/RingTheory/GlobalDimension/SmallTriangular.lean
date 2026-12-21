@@ -633,7 +633,8 @@ most `2`, since its left ideals have projective dimension at most `1`
 (`TauCeti.SmallTriangular.hasProjectiveDimensionLE_ideal`). -/
 theorem globalDimension_le_two [Small.{v} K] [IsDedekindDomain D] :
     globalDimension.{v} (SmallTriangular D K) ≤ 2 :=
-  (globalDimension_le_succ_iff _ 1).2 hasProjectiveDimensionLE_ideal
+  (globalDimension_le_succ_iff_forall_hasProjectiveDimensionLE _ 1).2
+    hasProjectiveDimensionLE_ideal
 
 /-- When `D` is a Dedekind domain that is not a field (with `algebraMap D K` injective),
 **the left global dimension of Small's triangular ring is `2`**, while its right global dimension

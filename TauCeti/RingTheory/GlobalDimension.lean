@@ -57,8 +57,8 @@ dimension is finite, and then it equals the Krull dimension.
   nonzero semisimple ring, for instance a field.
 * `TauCeti.globalDimension_eq_globalDimension`: the global dimension does not depend on the
   universe of the modules.
-* `TauCeti.globalDimension_le_succ_iff`: a ring has global dimension at most `n + 1` exactly when
-  its left ideals have projective dimension at most `n`, and
+* `TauCeti.globalDimension_le_succ_iff_forall_hasProjectiveDimensionLE`: a ring has global
+  dimension at most `n + 1` exactly when its left ideals have projective dimension at most `n`, and
   `Submodule.hasProjectiveDimensionLE_of_globalDimension_le`: then every submodule of a projective
   module has projective dimension at most `n`.
 * `TauCeti.globalDimension_le_one_iff_forall_projective`: a ring has global dimension at most one
@@ -253,7 +253,7 @@ theorem _root_.Submodule.hasProjectiveDimensionLE_of_globalDimension_le {n : ℕ
 dimension at most `n`**: the cyclic module `R ⧸ I` has projective dimension at most `n + 1`
 exactly when the kernel `I` of the quotient map `R → R ⧸ I` has projective dimension at most
 `n`. -/
-theorem globalDimension_le_succ_iff [Small.{v} R] (n : ℕ) :
+theorem globalDimension_le_succ_iff_forall_hasProjectiveDimensionLE [Small.{v} R] (n : ℕ) :
     globalDimension.{v} R ≤ (n + 1 : ℕ) ↔
       ∀ I : Ideal R, HasProjectiveDimensionLE (ModuleCat.of R I) n := by
   rw [globalDimension_eq_globalDimension.{v, u}]
@@ -266,10 +266,11 @@ theorem globalDimension_le_succ_iff [Small.{v} R] (n : ℕ) :
 
 /-- **A ring has global dimension at most one exactly when its left ideals are projective**, that
 is, when it is left hereditary. This is the case `n = 0` of
-`TauCeti.globalDimension_le_succ_iff`. -/
+`TauCeti.globalDimension_le_succ_iff_forall_hasProjectiveDimensionLE`. -/
 theorem globalDimension_le_one_iff_forall_projective [Small.{v} R] :
     globalDimension.{v} R ≤ 1 ↔ ∀ I : Ideal R, Module.Projective R I := by
-  refine (globalDimension_le_succ_iff R 0).trans (forall_congr' fun I ↦ ?_)
+  refine (globalDimension_le_succ_iff_forall_hasProjectiveDimensionLE R 0).trans
+    (forall_congr' fun I ↦ ?_)
   rw [← projective_iff_hasProjectiveDimensionLE_zero]
   exact ⟨fun _ ↦ ModuleCat.projective_of_module_projective (ModuleCat.of R I),
     fun _ ↦ inferInstance⟩
