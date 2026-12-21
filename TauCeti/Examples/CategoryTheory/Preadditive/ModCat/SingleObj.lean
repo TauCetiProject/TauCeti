@@ -25,7 +25,7 @@ examples at the end of this file check these action formulas.
 On `SingleObj A` itself, contravariant functors follow the right-module multiplication convention
 `F(a b) = F(b) ∘ F(a)`; this is checked by the example stating that `F.map` of the opposite of
 `a * b` is `F.map (op a) ≫ F.map (op b)`, in
-`TauCeti/CategoryTheory/Preadditive/ModCat/SingleObj.lean`.
+`TauCeti/CategoryTheory/Preadditive/ModCat/SingleObj/Basic.lean`.
 -/
 
 public section

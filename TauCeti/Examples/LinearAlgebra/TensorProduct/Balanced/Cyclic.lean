@@ -21,8 +21,9 @@ import TauCeti.RingTheory.Ideal.Span.Basic
 This file tests the formula `(A ⧸ I) ⊗_A (A ⧸ K) ≃+ A ⧸ (I + K)` for a right ideal `I` and a left
 ideal `K` (`TauCeti.BalancedTensorProduct.quotTensorQuotEquivQuotSup`) over `A = ℤ`.
 
-* For integers `m` and `n`, `ℤ ⧸ m ⊗_ℤ ℤ ⧸ n` is cyclic of order `gcd(m, n)`, since
-  `mℤ + nℤ = gcd(m, n) ℤ`.
+* For integers `m` and `n`, `ℤ ⧸ m ⊗_ℤ ℤ ⧸ n` is isomorphic to `ZMod (gcd(m, n))`, since
+  `mℤ + nℤ = gcd(m, n) ℤ`: it is cyclic of order `gcd(m, n)`, and infinite cyclic when
+  `m = n = 0`.
 * Tensoring with `ℤ ⧸ 2` does not preserve injections: the inclusion `2ℤ → ℤ` becomes the zero
   map `ℤ ⧸ 2 ⊗_ℤ 2ℤ → ℤ ⧸ 2 ⊗_ℤ ℤ`, although `ℤ ⧸ 2 ⊗_ℤ 2ℤ` is `ℤ ⧸ 2`, so `ℤ ⧸ 2` is not flat.
 -/
@@ -43,7 +44,8 @@ private theorem toAddSubgroup_span_sup_span (m n : ℤ) :
     Ideal.span_singleton_toAddSubgroup_eq_zmultiples, Int.zmultiples_sup]
 
 /-- **Tensor product of cyclic abelian groups.** For all integers `m` and `n`,
-`ℤ ⧸ m ⊗_ℤ ℤ ⧸ n` is cyclic of order `gcd(m, n)`, the class of `1 ⊗ 1` corresponding to `1`. -/
+`ℤ ⧸ m ⊗_ℤ ℤ ⧸ n` is isomorphic to `ZMod (gcd(m, n))`, the class of `1 ⊗ 1` corresponding to `1`.
+It is cyclic of order `gcd(m, n)`, and infinite cyclic when `m = n = 0`. -/
 theorem exists_balancedTensorProductIntQuotientEquiv_tmul_one_one (m n : ℤ) :
     ∃ e : BalancedTensorProduct ℤ ℤ (ℤ ⧸ Submodule.span ℤᵐᵒᵖ {m}) (ℤ ⧸ Ideal.span {n}) ≃+
         ZMod (m.gcd n),
@@ -55,7 +57,7 @@ theorem exists_balancedTensorProductIntQuotientEquiv_tmul_one_one (m n : ℤ) :
   refine ⟨e₁.trans (Int.quotientZMultiplesNatEquivZMod _), ?_⟩
   have h : e₁ (tmul ℤ ℤ (Submodule.Quotient.mk 1) (Submodule.Quotient.mk 1)) =
       ((1 : ℤ) : ℤ ⧸ AddSubgroup.zmultiples (m.gcd n : ℤ)) := by
-    simp only [e₁, AddEquiv.trans_apply, quotTensorQuotEquivQuotSup_tmul, mul_one,
+    simp only [e₁, AddEquiv.trans_apply, quotTensorQuotEquivQuotSup_mk_tmul_mk, mul_one,
       QuotientAddGroup.quotientAddEquivOfEq_mk]
   rw [AddEquiv.trans_apply, h, Int.quotientZMultiplesNatEquivZMod_mk, Int.cast_one]
 

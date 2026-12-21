@@ -21,7 +21,7 @@ with the cokernel projection corresponding to `p.mkQ`.
 
 ## Main definitions
 
-* `ModuleCat.cokernelSubtypeIso`: the cokernel of the inclusion of a submodule `p` of `M` is
+* `Submodule.cokernelSubtypeIso`: the cokernel of the inclusion of a submodule `p` of `M` is
   `M ⧸ p`.
 
 ## Main results
@@ -30,7 +30,7 @@ with the cokernel projection corresponding to `p.mkQ`.
   fibre of `kernel f`.
 * `CategoryTheory.Functor.map_map_apply_eq_zero`: on values, `F.map g` kills the image of
   `F.map f` when `f ≫ g = 0`.
-* `ModuleCat.cokernel_π_cokernelSubtypeIso_hom`: the isomorphism `ModuleCat.cokernelSubtypeIso`
+* `Submodule.cokernel_π_cokernelSubtypeIso_hom`: the isomorphism `Submodule.cokernelSubtypeIso`
   matches the cokernel projection with the quotient map.
 -/
 
@@ -61,9 +61,9 @@ theorem map_map_apply_eq_zero (F : C ⥤ ModuleCat R) [F.PreservesZeroMorphisms]
 
 end CategoryTheory.Functor
 
-namespace ModuleCat
+namespace Submodule
 
-open CategoryTheory Limits
+open CategoryTheory Limits ModuleCat
 
 universe u v
 
@@ -74,21 +74,21 @@ noncomputable def cokernelSubtypeIso (p : Submodule R M) :
     cokernel (ofHom p.subtype) ≅ of R (M ⧸ p) :=
   cokernelIsoRangeQuotient _ ≪≫ (Submodule.quotEquivOfEq _ _ p.range_subtype).toModuleIso
 
-/-- The isomorphism `cokernelSubtypeIso p` sends the class of `x` in the cokernel of the inclusion
+/-- The isomorphism `p.cokernelSubtypeIso` sends the class of `x` in the cokernel of the inclusion
 of `p` to the class of `x` in `M ⧸ p`. -/
 @[reassoc (attr := simp)]
 theorem cokernel_π_cokernelSubtypeIso_hom (p : Submodule R M) :
-    cokernel.π (ofHom p.subtype) ≫ (cokernelSubtypeIso p).hom = ofHom p.mkQ := by
+    cokernel.π (ofHom p.subtype) ≫ p.cokernelSubtypeIso.hom = ofHom p.mkQ := by
   rw [cokernelSubtypeIso, Iso.trans_hom, ← Category.assoc,
     cokernel_π_cokernelIsoRangeQuotient_hom]
   ext x
   simp
 
-/-- The inverse of `cokernelSubtypeIso p` sends the class of `x` in `M ⧸ p` to the class of `x` in
+/-- The inverse of `p.cokernelSubtypeIso` sends the class of `x` in `M ⧸ p` to the class of `x` in
 the cokernel of the inclusion of `p`. -/
 @[reassoc (attr := simp)]
 theorem ofHom_mkQ_cokernelSubtypeIso_inv (p : Submodule R M) :
-    ofHom p.mkQ ≫ (cokernelSubtypeIso p).inv = cokernel.π (ofHom p.subtype) := by
+    ofHom p.mkQ ≫ p.cokernelSubtypeIso.inv = cokernel.π (ofHom p.subtype) := by
   rw [Iso.comp_inv_eq, cokernel_π_cokernelSubtypeIso_hom]
 
-end ModuleCat
+end Submodule
