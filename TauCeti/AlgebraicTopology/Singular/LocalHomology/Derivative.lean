@@ -10,8 +10,6 @@ public import Mathlib.Topology.Homotopy.Affine
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Linear
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 public import TauCeti.Analysis.Normed.Operator.Basic
-import TauCeti.Analysis.Calculus.FDeriv.Normal.Transition
-import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # Differentiable maps act on local homology by the sign of their Jacobian
@@ -58,10 +56,6 @@ The comparison has two halves.
 The chart-composition law
 `OpenPartialHomeomorph.localHomologyMap_chart_comp_eq_sign_det_smul` expresses the same
 comparison in arbitrary source and target charts, for every coefficient object and degree.
-The complex normal-coordinate case is
-`OpenPartialHomeomorph.localHomologyMap_normalSlice_eq_inclusion`: a plane-preserving coordinate
-change acts as inclusion on its normal slice, since its normal derivative has positive real
-determinant.
 
 ## References
 
@@ -246,80 +240,3 @@ theorem _root_.OpenPartialHomeomorph.localHomologyMap_chart_comp_eq_sign_det_smu
 end Charts
 
 end TauCeti
-
-/-!
-## Complex normal coordinate changes
-
-Adapted from [HodgeConjecture, HolomorphicNormalTransition](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean).
--/
-
-namespace OpenPartialHomeomorph
-
-variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
-  {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  [NormedAddCommGroup E'] [NormedSpace ℂ E']
-  {N : Type w} [NormedAddCommGroup N] [NormedSpace ℂ N] [FiniteDimensional ℂ N]
-
-/-- A complex differentiable coordinate change preserving the zero-normal plane near the
-centre acts on normal local homology by inclusion of any slice neighborhood in the source
-on which zero is the only zero of the normal map. -/
-theorem localHomologyMap_normalSlice_eq_inclusion
-    (e : OpenPartialHomeomorph (E × N) (E' × N)) (a : E) (R : A)
-    {U : Set N} (hU : U ∈ 𝓝 0) (hUe : ∀ y ∈ U, (a, y) ∈ e.source)
-    (hplane : ∀ᶠ p in 𝓝 (a, (0 : N)), (e p).2 = 0 ↔ p.2 = 0)
-    (hslice : ∀ y ∈ U, (e (a, y)).2 = 0 → y = 0)
-    (he : DifferentiableAt ℂ e (a, 0))
-    (hei : DifferentiableAt ℂ e.symm (e (a, 0))) (k : ℕ) :
-    let i : C(N, E × N) := (ContinuousMap.const N a).prodMk (ContinuousMap.id N)
-    let j : C(U, i ⁻¹' e.source) := ContinuousMap.inclusion (fun {_} hy ↦ hUe _ hy)
-    let g : C(U, N) :=
-      ContinuousMap.snd.comp (e.sourceRestrict.comp ((i.restrictPreimage e.source).comp j))
-    TauCeti.localHomologyMap R g (S := {⟨0, mem_of_mem_nhds hU⟩}) (T := {0}) (by
-        intro y hy
-        exact Subtype.ext (hslice y y.property (by
-          -- Evaluate the native composition on the slice before using its isolated-zero property.
-          change (e.sourceRestrict ((i.restrictPreimage e.source) (j y))).2 = 0 at hy
-          rw [sourceRestrict_apply] at hy
-          exact hy))) k =
-      TauCeti.localHomologyMap R (ContinuousMap.subtypeVal U)
-        (S := {⟨0, mem_of_mem_nhds hU⟩}) (T := {0}) (by
-          intro y hy
-          exact Subtype.ext hy) k := by
-  dsimp only
-  let i : C(N, E × N) := (ContinuousMap.const N a).prodMk (ContinuousMap.id N)
-  let j : C(U, i ⁻¹' e.source) := ContinuousMap.inclusion (fun {_} hy ↦ hUe _ hy)
-  let g : C(U, N) :=
-    ContinuousMap.snd.comp (e.sourceRestrict.comp ((i.restrictPreimage e.source).comp j))
-  have ha := hUe 0 (mem_of_mem_nhds hU)
-  have hzero : (e (a, (0 : N))).2 = 0 := (mem_of_mem_nhds hplane).2 rfl
-  have hf := e.hasFDerivAt_snd_apply_prodMk_right ha hplane he hei
-  have hdet :
-      0 < ((e.normalFDerivEquiv ha hplane he hei).toContinuousLinearMap.restrictScalars ℝ).det :=
-    (e.normalFDerivEquiv ha hplane he hei).toLinearEquiv.det_restrictScalars_pos
-  have hfun : U.domRestrict (fun y : N ↦ (e (a, y)).2) = ⇑g := by
-    ext y
-    -- The source-restricted coordinate map agrees pointwise with the original coordinate change.
-    change (e (a, (y : N))).2 = (e.sourceRestrict ((i.restrictPreimage e.source) (j y))).2
-    rw [sourceRestrict_apply]
-    rfl
-  have hfU : ContinuousOn (fun y : N ↦ (e (a, y)).2) U :=
-    continuousOn_iff_continuous_domRestrict.mpr (hfun ▸ g.continuous)
-  have h := TauCeti.localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt R
-    hU hfU (hf.restrictScalars ℝ) (ne_of_gt hdet)
-    (fun y hy h ↦ hslice y hy (h.trans hzero)) k
-  simp only [sign_pos hdet, SignType.coe_one, one_zsmul] at h
-  have hg : (⟨U.domRestrict (fun y : N ↦ (e (a, y)).2), hfU.domRestrict⟩ : C(U, N)) = g :=
-    ContinuousMap.coe_injective hfun
-  -- The target point is zero; the affine comparison is the native slice inclusion.
-  simp only [hzero, sub_zero, zero_add] at h
-  rw [TauCeti.localHomologyMap_congr R hg] at h
-  have hi : (⟨fun y : U ↦ (y : N), continuous_subtypeVal⟩ : C(U, N)) =
-      ContinuousMap.subtypeVal U := by
-    ext y
-    rfl
-  rw [TauCeti.localHomologyMap_congr R hi] at h
-  dsimp only [g, j, i] at h
-  convert h using 1 <;> congr 1 <;> simp only [hzero]
-  all_goals exact proof_irrel_heq ..
-
-end OpenPartialHomeomorph

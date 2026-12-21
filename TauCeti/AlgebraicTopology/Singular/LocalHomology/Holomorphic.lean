@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.ProperExtension
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Normal.Transition
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.LinearAlgebra.LinearIndependent.Prod
 import TauCeti.LinearAlgebra.LinearMap.Coprod
@@ -361,3 +362,70 @@ end Disc
 end HomologicalOrientation
 
 end TauCeti
+
+/-! ## Complex normal coordinate changes -/
+
+universe w v u
+
+open CategoryTheory Limits
+
+namespace OpenPartialHomeomorph
+
+variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
+  {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  [NormedAddCommGroup E'] [NormedSpace ℂ E']
+  {N : Type w} [NormedAddCommGroup N] [NormedSpace ℂ N] [FiniteDimensional ℂ N]
+
+/-- A complex differentiable coordinate change preserving the zero-normal plane near the
+centre acts on normal local homology by the map induced by `ContinuousMap.subtypeVal` from any
+slice neighborhood on which zero is the only zero of the normal map. -/
+theorem localHomologyMap_normalSlice_eq_localHomologyMap_subtypeVal
+    (e : OpenPartialHomeomorph (E × N) (E' × N)) (a : E) (R : A)
+    {U : Set N} (hU : U ∈ 𝓝 0) (hUe : ∀ y ∈ U, (a, y) ∈ e.source)
+    (hplane : ∀ᶠ p in 𝓝 (a, (0 : N)), (e p).2 = 0 ↔ p.2 = 0)
+    (hslice : ∀ y ∈ U, (e (a, y)).2 = 0 → y = 0)
+    (he : DifferentiableAt ℂ e (a, 0))
+    (hei : DifferentiableAt ℂ e.symm (e (a, 0))) (k : ℕ) :
+    let i : C(N, E × N) := (ContinuousMap.const N a).prodMk (ContinuousMap.id N)
+    let j : C(U, i ⁻¹' e.source) := ContinuousMap.inclusion (fun {_} hy ↦ hUe _ hy)
+    let g : C(U, N) :=
+      ContinuousMap.snd.comp (e.sourceRestrict.comp ((i.restrictPreimage e.source).comp j))
+    let hg_apply : ∀ y : U, g y = (e (a, y)).2 := fun y ↦ by
+      simp [g, j, i, ContinuousMap.restrictPreimage, ContinuousMap.inclusion]
+    TauCeti.localHomologyMap R g (S := {⟨0, mem_of_mem_nhds hU⟩})
+      (T := {(e (a, (0 : N))).2}) (by
+      intro y hy
+      exact Subtype.ext (hslice y y.property
+        (((hg_apply y).symm.trans hy).trans ((mem_of_mem_nhds hplane).2 rfl)))) k =
+      TauCeti.localHomologyMap R (ContinuousMap.subtypeVal U)
+        (S := {⟨0, mem_of_mem_nhds hU⟩}) (T := {(e (a, (0 : N))).2}) (by
+          intro y hy
+          exact Subtype.ext (hy.trans ((mem_of_mem_nhds hplane).2 rfl))) k := by
+  intro i j g hg_apply
+  have ha := hUe 0 (mem_of_mem_nhds hU)
+  have hzero : (e (a, (0 : N))).2 = 0 := (mem_of_mem_nhds hplane).2 rfl
+  have hf := e.hasFDerivAt_snd_apply_prodMk_right ha hplane he hei
+  have hdet :
+      0 < ((e.normalFDerivEquiv ha hplane he hei).toContinuousLinearMap.restrictScalars ℝ).det :=
+    (e.normalFDerivEquiv ha hplane he hei).toLinearEquiv.det_restrictScalars_pos
+  have hfun : U.domRestrict (fun y : N ↦ (e (a, y)).2) = ⇑g := by
+    ext y
+    exact (hg_apply y).symm
+  have hfU : ContinuousOn (fun y : N ↦ (e (a, y)).2) U :=
+    continuousOn_iff_continuous_domRestrict.mpr (hfun ▸ g.continuous)
+  have h := TauCeti.localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt R
+    hU hfU (hf.restrictScalars ℝ) (ne_of_gt hdet)
+    (fun y hy h ↦ hslice y hy (h.trans hzero)) k
+  simp only [sign_pos hdet, SignType.coe_one, one_zsmul] at h
+  have hg : (⟨U.domRestrict (fun y : N ↦ (e (a, y)).2), hfU.domRestrict⟩ : C(U, N)) = g :=
+    ContinuousMap.coe_injective hfun
+  rw [TauCeti.localHomologyMap_congr R hg] at h
+  have hlin :
+      (⟨fun y : U ↦ (e (a, (0 : N))).2 + ((y : N) - 0), by fun_prop⟩ : C(U, N)) =
+        ContinuousMap.subtypeVal U := by
+    ext y
+    simp [hzero]
+  rw [TauCeti.localHomologyMap_congr R hlin] at h
+  exact h
+
+end OpenPartialHomeomorph
