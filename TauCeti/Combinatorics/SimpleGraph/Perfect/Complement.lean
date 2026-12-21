@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Clique.Blowup
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Combinatorics.SimpleGraph.Coloring.IndepNum
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Replicate
@@ -97,8 +98,8 @@ theorem IsPerfect.exists_isClique_forall_isNIndepSet_indepNum_not_disjoint [Fini
   -- so the maximum clique `Q` meets every copy
   have hsurj := C.surjOn_of_card_le_isClique hQ.isClique (by rw [hQ.card_eq]; exact hI)
   refine ⟨Q.image f, ?_, fun A hA ↦ Finset.not_disjoint_iff.2 ?_⟩
-  · rw [Finset.coe_image, ← isIndepSet_compl]
-    exact Set.Pairwise.image fun p hp q hq hpq ↦ ((compl_adj ..).1 (hQ.isClique hp hq hpq)).2
+  · rw [Finset.coe_image]
+    exact isClique_compl_comap_compl_iff.mp hQ.isClique
   · obtain ⟨⟨⟨A', hA'⟩, x⟩, hp, hpA⟩ := hsurj (Set.mem_univ ⟨A, hA⟩)
     obtain rfl : A' = A := congrArg Subtype.val hpA
     exact ⟨x, x.property, Finset.mem_image_of_mem f hp⟩
