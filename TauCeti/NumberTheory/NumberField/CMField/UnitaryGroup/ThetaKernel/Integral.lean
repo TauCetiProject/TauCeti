@@ -244,9 +244,9 @@ theorem exists_linearMap_eq_thetaIntegral :
   exact ⟨Λ, fun φ hφ ↦ LinearMap.congr_fun hΛ ⟨φ, hφ⟩⟩
 
 /-- **Continuity in the datum.** Let `ν` be finite and let the constant function `1` decay rapidly
-on `G(t)`, as it does if `T` is definite (`FramedHermitianSpace.hasRapidDecay_iff_of_definite`). Then
-for each `g` the value `I(φ)(g)` of the theta integral is a continuous linear form of the datum
-`φ`. -/
+on `G(t)`, as it does if `T` is definite (`FramedHermitianSpace.hasRapidDecay_iff_of_definite`).
+Then for each `g` the value `I(φ)(g)` of the theta integral is a continuous linear form of the
+datum `φ`. -/
 theorem exists_continuousLinearMap_thetaIntegral
     (hT : T.HasRapidDecay (1 : adelicUnitaryGroup E t → ℂ)) :
     ∃ L : adelicUnitaryGroup E s → X →L[ℂ] ℂ, ∀ φ g, Θ.thetaIntegral ν φ g = L g φ := by
