@@ -31,7 +31,7 @@ variable (B D : Section R M)
 /-- Intersect a submodule with the upper endpoint of a section and take its image
 in the factor. -/
 def imageInFactor : Submodule R M →o Submodule R B.Factor where
-  toFun X := (X.submoduleOf B.snd).map (B.fst.submoduleOf B.snd).mkQ
+  toFun X := (X.comap B.snd.subtype).map (B.fst.comap B.snd.subtype).mkQ
   monotone' _ _ h := map_mono (comap_mono h)
 
 /-- A class belongs to the induced submodule if it admits a representative in the
@@ -69,7 +69,7 @@ theorem mk_mem_induced_fst_iff (x : B.snd) (hx : (x : M) ∈ D.snd) :
 
 /-- Project the common upper endpoint to the upper endpoint of the induced section. -/
 def pairProjection : (B.pair D).snd →ₗ[R] (B.induced D).snd :=
-  ((B.fst.submoduleOf B.snd).mkQ.comp (inclusion (show (B.pair D).snd ≤ B.snd by
+  ((B.fst.comap B.snd.subtype).mkQ.comp (inclusion (show (B.pair D).snd ≤ B.snd by
     rw [pair_snd]; exact inf_le_left))).codRestrict
     (B.induced D).snd fun x ↦ (B.mem_imageInFactor).mpr
       ⟨⟨x, (mem_pair_snd.mp x.property).1⟩, (mem_pair_snd.mp x.property).2, rfl⟩
@@ -86,12 +86,12 @@ theorem pairProjection_surjective : Function.Surjective (B.pairProjection D) := 
   exact ⟨⟨x, mem_pair_snd.mpr ⟨x.property, hx⟩⟩, Subtype.ext he⟩
 
 private theorem pairProjection_ker :
-    LinearMap.ker ((B.pair D).fst.submoduleOf (B.pair D).snd).mkQ =
-      LinearMap.ker (((B.induced D).fst.submoduleOf (B.induced D).snd).mkQ.comp
+    LinearMap.ker ((B.pair D).fst.comap (B.pair D).snd.subtype).mkQ =
+      LinearMap.ker (((B.induced D).fst.comap (B.induced D).snd.subtype).mkQ.comp
         (B.pairProjection D)) := by
   ext x
   simp only [LinearMap.mem_ker, LinearMap.comp_apply, mkQ_apply,
-    Quotient.mk_eq_zero, mem_submoduleOf, coe_pairProjection_apply]
+    Quotient.mk_eq_zero, mem_comap, subtype_apply, coe_pairProjection_apply]
   exact (B.mk_mem_induced_fst_iff D ⟨x, (mem_pair_snd.mp x.property).1⟩
     (mem_pair_snd.mp x.property).2).symm
 

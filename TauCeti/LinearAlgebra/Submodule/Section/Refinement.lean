@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Submodule.Section.Comparison
+public import TauCeti.LinearAlgebra.Submodule.Section.Cover
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
 # Refining one section by another
@@ -82,28 +83,27 @@ end Semiring
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] (B D : Section R M)
 
-/-- Adjoining the first lower endpoint to the upper and lower pieces
-does not change the factor. -/
-theorem mapsTo_refineBy_factorMap_bijective :
-    Function.Bijective (B.mapsTo_refineBy D).factorMap := by
-  constructor
-  · rw [MapsTo.factorMap_injective_iff]
-    intro x hx
-    obtain ⟨a, ha, b, hb, rfl⟩ := mem_sup.mp (mem_comap.mp hx.2)
-    exact mem_pair_fst.mpr ⟨b, hb, a, ⟨ha, by
-      simpa using D.snd.sub_mem (mem_pair_snd.mp hx.1).2 (D.fst_le_snd hb.2)⟩, add_comm ..⟩
-  · rw [MapsTo.factorMap_surjective_iff, map_id, refineBy_snd, pair_snd]
-    exact sup_le (le_sup_left.trans le_sup_right) le_sup_left
-
 /-- The natural comparison between the paired and refined factors. -/
-noncomputable def pairEquivRefineBy : (B.pair D).Factor ≃ₗ[R] (B.refineBy D).Factor :=
-  LinearEquiv.ofBijective _ (B.mapsTo_refineBy_factorMap_bijective D)
+noncomputable def pairEquivRefineBy : (B.pair D).Factor ≃ₗ[R] (B.refineBy D).Factor := by
+  have h₁ : (B.pair D).fst = (B.refineBy D).fst ⊓ D.snd := by
+    rw [pair_fst, refineBy_fst, sup_comm B.fst,
+      sup_inf_assoc_of_le B.fst (inf_le_right.trans D.fst_le_snd)]
+  have h₂ : (B.pair D).snd = (B.refineBy D).snd ⊓ D.snd := by
+    rw [pair_snd, refineBy_snd, sup_comm B.fst, sup_inf_assoc_of_le B.fst inf_le_right,
+      sup_eq_left.mpr (inf_le_inf_right _ B.fst_le_snd)]
+  have hp : (B.refineBy D).snd ≤ (B.refineBy D).fst ⊔ D.snd := by
+    rw [refineBy_snd, refineBy_fst]
+    exact sup_le (le_sup_left.trans le_sup_left) (inf_le_right.trans le_sup_right)
+  exact (subquotientEquivOfEq _ _ _ _ h₁ h₂).trans
+    (infSubquotientEquivOfLeSup (B.refineBy D).fst_le_snd hp)
 
 @[simp]
 theorem pairEquivRefineBy_mk (x : (B.pair D).snd) :
     B.pairEquivRefineBy D (Quotient.mk x) =
-      Quotient.mk (⟨x, (B.mapsTo_refineBy D).snd_le x.property⟩ : (B.refineBy D).snd) :=
-  (B.mapsTo_refineBy D).factorMap_mk x
+      Quotient.mk (⟨x, (B.mapsTo_refineBy D).snd_le x.property⟩ : (B.refineBy D).snd) := by
+  rw [pairEquivRefineBy, LinearEquiv.trans_apply, subquotientEquivOfEq_mk,
+    infSubquotientEquivOfLeSup_apply_mk]
+  rfl
 
 /-- The inverse sends the class of a vector in both upper endpoints back to its paired class. -/
 @[simp]

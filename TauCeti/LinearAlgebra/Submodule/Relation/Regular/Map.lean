@@ -71,16 +71,19 @@ theorem relRegularMap_def :
 theorem relRegularMap_apply_mk (x : C.relSharp) :
     C.relRegularMap D f h (Quotient.mk x) =
       Quotient.mk (⟨f x, h.mem_relSharp x.property⟩ : D.relSharp) := by
+  rw [relRegularMap_def]
   exact h.relRegularSection.factorMap_mk x
 
 /-- Identity maps induce identity maps on regular quotients. -/
 @[simp]
 theorem relRegularMap_id : C.relRegularMap C LinearMap.id (RelMapsTo.id C) = LinearMap.id := by
+  rw [relRegularMap_def]
   exact Section.MapsTo.factorMap_id C.relRegularSection
 
 /-- The zero map induces the zero map on regular quotients. -/
 @[simp]
 theorem relRegularMap_zero : C.relRegularMap D 0 (RelMapsTo.zero C D) = 0 := by
+  rw [relRegularMap_def]
   exact Section.MapsTo.factorMap_zero C.relRegularSection D.relRegularSection
 
 /-- The regular quotient map respects composition. -/
@@ -89,6 +92,7 @@ theorem relRegularMap_comp {C : Submodule R (M × M)} {D : Submodule R (N × N)}
     (hg : D.RelMapsTo E g g) (hf : C.RelMapsTo D f f) :
     C.relRegularMap E (g.comp f) (hg.comp hf) =
       (D.relRegularMap E g hg).comp (C.relRegularMap D f hf) := by
+  rw [relRegularMap_def, relRegularMap_def, relRegularMap_def]
   exact Section.MapsTo.factorMap_comp hg.relRegularSection hf.relRegularSection
 
 /-- The regular quotient map respects addition. -/
@@ -96,6 +100,7 @@ theorem relRegularMap_add {C : Submodule R (M × M)} {D : Submodule R (N × N)}
     {f g : M →ₗ[R] N} (hf : C.RelMapsTo D f f) (hg : C.RelMapsTo D g g) :
     C.relRegularMap D (f + g) (hf.add hg) =
       C.relRegularMap D f hf + C.relRegularMap D g hg := by
+  rw [relRegularMap_def, relRegularMap_def, relRegularMap_def]
   exact Section.MapsTo.factorMap_add hf.relRegularSection hg.relRegularSection
 
 /-- The regular quotient map respects scalar multiplication when the scalar
