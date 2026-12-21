@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DG.Algebra.TensorProduct
 public import TauCeti.Algebra.Homology.DG.Algebra.ULift
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.GradedObject
 public import TauCeti.Algebra.Homology.ModuleCat.Tensor
+public import TauCeti.Algebra.Homology.Semisimple.Tensor
 public import TauCeti.Algebra.Homology.Bifunctor.Homotopy
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
@@ -43,6 +44,16 @@ variable {R A B : Type u} [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra 
   {𝒜 : ℤ → Submodule R A} {ℬ : ℤ → Submodule R B}
   [GradedAlgebra 𝒜] [GradedAlgebra ℬ] {dA : A →ₗ[R] A} {dB : B →ₗ[R] B}
 
+/-- The terms of the native complex are the homogeneous components of the internal grading. -/
+private theorem nativeCochainComplex_X_eq (hA : IsDGAlgebra 𝒜 dA) :
+    (nativeCochainComplex hA).X = (InternalGrading.ofDecomposition 𝒜).toGradedObject := by
+  funext p
+  -- Unfold the thin native-complex wrapper to compare its homogeneous component.
+  change (nativeCochainComplex hA).X p =
+    ModuleCat.of R ((InternalGrading.ofDecomposition 𝒜).piece p)
+  rw [InternalGrading.ofDecomposition_piece 𝒜]
+  exact gradedCochainComplex_X p
+
 /-- The native graded tensor comparison in one degree. -/
 private noncomputable def degreeIso (hA : IsDGAlgebra 𝒜 dA)
     (hB : IsDGAlgebra ℬ dB) (n : ℤ) :
@@ -50,22 +61,8 @@ private noncomputable def degreeIso (hA : IsDGAlgebra 𝒜 dA)
       (nativeCochainComplex (isDGAlgebra_gradedTensorGrading hA hB)).X n := by
   let G := InternalGrading.ofDecomposition 𝒜
   let H := InternalGrading.ofDecomposition ℬ
-  have hG : G.piece = 𝒜 := InternalGrading.ofDecomposition_piece 𝒜
-  have hH : H.piece = ℬ := InternalGrading.ofDecomposition_piece ℬ
-  have hKA : (nativeCochainComplex hA).X = G.toGradedObject := by
-    funext p
-    -- Unfold the thin native-complex wrapper to compare its homogeneous component.
-    change (nativeCochainComplex hA).X p = ModuleCat.of R (G.piece p)
-    rw [hG]
-    exact gradedCochainComplex_X p
-  have hKB : (nativeCochainComplex hB).X = H.toGradedObject := by
-    funext p
-    -- Unfold the thin native-complex wrapper to compare its homogeneous component.
-    change (nativeCochainComplex hB).X p = ModuleCat.of R (H.piece p)
-    rw [hH]
-    exact gradedCochainComplex_X p
-  let eA : (nativeCochainComplex hA).X ≅ G.toGradedObject := eqToIso hKA
-  let eB : (nativeCochainComplex hB).X ≅ H.toGradedObject := eqToIso hKB
+  let eA : (nativeCochainComplex hA).X ≅ G.toGradedObject := eqToIso (nativeCochainComplex_X_eq hA)
+  let eB : (nativeCochainComplex hB).X ≅ H.toGradedObject := eqToIso (nativeCochainComplex_X_eq hB)
   let e := (((G.tensorProduct H).isHomogeneous_map
     (GradedTensorProduct.of R 𝒜 ℬ)).pieceEquiv n)
   have hGrade : ModuleCat.of R (((G.tensorProduct H).map
@@ -80,23 +77,42 @@ private theorem coe_eqToHom_piece {M : Type u} [AddCommGroup M] [Module R M]
     {P Q : Submodule R M} (h : P = Q) (x : P) :
     (eqToHom (congrArg (fun P : Submodule R M ↦ ModuleCat.of R P) h) x : M) = (x : M) := by
   subst Q
+  -- After `subst`, the transport is `eqToHom rfl`, which is the identity.
   rfl
 
-private theorem rawPieceEq (hA : IsDGAlgebra 𝒜 dA) (n : ℤ) :
+private theorem nativePieceEq (hA : IsDGAlgebra 𝒜 dA) (n : ℤ) :
     (nativeCochainComplex hA).X n = ModuleCat.of R ((InternalGrading.ofDecomposition 𝒜).piece n) :=
   (gradedCochainComplex_X n).trans (congrArg (fun P : Submodule R A ↦ ModuleCat.of R P)
     (congrFun (InternalGrading.ofDecomposition_piece 𝒜) n).symm)
 
-private theorem coe_rawPieceEq (hA : IsDGAlgebra 𝒜 dA) (n : ℤ)
+private theorem coe_nativePieceEq (hA : IsDGAlgebra 𝒜 dA) (n : ℤ)
     (a : (nativeCochainComplex hA).X n) :
-    (eqToHom (rawPieceEq hA n) a : A) = (gradedCochainComplexXEquiv n a : A) := by
+    (eqToHom (nativePieceEq hA n) a : A) = (gradedCochainComplexXEquiv n a : A) := by
   rw [gradedCochainComplexXEquiv_apply]
-  dsimp only [rawPieceEq]
+  dsimp only [nativePieceEq]
   rw [← eqToHom_trans (gradedCochainComplex_X n)
     (congrArg (fun P : Submodule R A ↦ ModuleCat.of R P)
       (congrFun (InternalGrading.ofDecomposition_piece 𝒜) n).symm), ModuleCat.comp_apply,
     coe_eqToHom_piece (congrFun (InternalGrading.ofDecomposition_piece 𝒜) n).symm]
   -- Both sides are now the same coercion from the homogeneous submodule.
+
+/-- The graded-object stage of `degreeIso`: on a summand pure tensor it is the ordinary pure
+tensor of the two native-piece comparisons. -/
+private theorem degreeIso_gradedObject_tmul (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB)
+    {p q n : ℤ} (hpq : p + q = n) (a : (nativeCochainComplex hA).X p)
+    (b : (nativeCochainComplex hB).X q) :
+    (((GradedObject.Monoidal.ιTensorObj
+      (nativeCochainComplex hA).X (nativeCochainComplex hB).X p q n hpq ≫
+      GradedObject.Monoidal.tensorHom (eqToHom (nativeCochainComplex_X_eq hA))
+        (eqToHom (nativeCochainComplex_X_eq hB)) n ≫
+      ((InternalGrading.ofDecomposition 𝒜).tensorProductGradedObjectIso
+        (InternalGrading.ofDecomposition ℬ)).hom n) (a ⊗ₜ[R] b)) : A ⊗[R] B) =
+      (eqToHom (nativePieceEq hA p) a : A) ⊗ₜ[R] (eqToHom (nativePieceEq hB q) b : B) := by
+  rw [GradedObject.Monoidal.ι_tensorHom_assoc, ModuleCat.comp_apply]
+  simp only [ModuleCat.hom_tensorHom]
+  rw [TensorProduct.map_tmul, ModuleCat.comp_apply,
+    InternalGrading.tensorProductGradedObjectIso_hom_tmul, GradedObject.eqToHom_proj,
+    GradedObject.eqToHom_proj]
 
 /-- The degreewise comparison sends a summand pure tensor to the graded pure tensor. -/
 private theorem degreeIso_hom_tmul (hA : IsDGAlgebra 𝒜 dA)
@@ -121,23 +137,15 @@ private theorem degreeIso_hom_tmul (hA : IsDGAlgebra 𝒜 dA)
   rw [ModuleCat.ofHom_apply]
   simp only [LinearEquiv.coe_toLinearMap]
   rw [LinearMap.IsHomogeneous.coe_pieceEquiv_apply]
-  -- Expose the summand inclusion so the tensor-map evaluation lemmas apply.
+  -- The summand inclusion is the native complex's, so the graded-object stage applies.
   change (GradedTensorProduct.of R 𝒜 ℬ)
     (((GradedObject.Monoidal.ιTensorObj
       (nativeCochainComplex hA).X (nativeCochainComplex hB).X p q n hpq ≫
-      GradedObject.Monoidal.tensorHom _ _ n ≫
+      GradedObject.Monoidal.tensorHom (eqToHom (nativeCochainComplex_X_eq hA))
+        (eqToHom (nativeCochainComplex_X_eq hB)) n ≫
       ((InternalGrading.ofDecomposition 𝒜).tensorProductGradedObjectIso
         (InternalGrading.ofDecomposition ℬ)).hom n) (a ⊗ₜ[R] b)) : A ⊗[R] B) = _
-  rw [GradedObject.Monoidal.ι_tensorHom_assoc]
-  rw [ModuleCat.comp_apply]
-  simp only [ModuleCat.hom_tensorHom]
-  rw [TensorProduct.map_tmul, ModuleCat.comp_apply,
-    InternalGrading.tensorProductGradedObjectIso_hom_tmul]
-  rw [GradedObject.eqToHom_proj, GradedObject.eqToHom_proj]
-  -- The remaining casts are exactly the two native-piece comparisons.
-  change (GradedTensorProduct.of R 𝒜 ℬ)
-    ((eqToHom (rawPieceEq hA p) a : A) ⊗ₜ[R] (eqToHom (rawPieceEq hB q) b : B)) = _
-  rw [coe_rawPieceEq, coe_rawPieceEq]
+  rw [degreeIso_gradedObject_tmul, coe_nativePieceEq, coe_nativePieceEq]
 
 /-- The degreewise tensor comparison commutes with differentials. -/
 private theorem degreeIso_comm (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) (n : ℤ) :
@@ -178,7 +186,7 @@ private theorem degreeIso_comm (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ 
   rfl
 
 /-- The signed DG tensor complex is the tensor of the native underlying complexes. -/
-noncomputable def rawTensorIso (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) :
+private noncomputable def nativeTensorIso (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) :
     HomologicalComplex.tensorObj (nativeCochainComplex hA) (nativeCochainComplex hB) ≅
       nativeCochainComplex (isDGAlgebra_gradedTensorGrading hA hB) :=
   HomologicalComplex.Hom.isoOfComponents (degreeIso hA hB) fun i j hij ↦ by
@@ -186,21 +194,21 @@ noncomputable def rawTensorIso (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ 
     subst j
     exact (degreeIso_comm hA hB i).symm
 
-/-- The components of the raw tensor comparison are the degreewise comparisons. -/
-private theorem rawTensorIso_hom_f (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB)
-    (n : ℤ) : (rawTensorIso hA hB).hom.f n = (degreeIso hA hB n).hom := rfl
+/-- The components of the native tensor comparison are the degreewise comparisons. -/
+private theorem nativeTensorIso_hom_f (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB)
+    (n : ℤ) : (nativeTensorIso hA hB).hom.f n = (degreeIso hA hB n).hom := rfl
 
 variable {C D : Type u} [Ring C] [Ring D] [Algebra R C] [Algebra R D]
   {𝒞 : ℤ → Submodule R C} {𝒟 : ℤ → Submodule R D}
   [GradedAlgebra 𝒞] [GradedAlgebra 𝒟] {dC : C →ₗ[R] C} {dD : D →ₗ[R] D}
 
 /-- The native tensor cochain comparison is natural for DG maps. -/
-theorem rawTensorIso_natural {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
+private theorem nativeTensorIso_natural {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
     {hC : IsDGAlgebra 𝒞 dC} {hD : IsDGAlgebra 𝒟 dD}
     (f : DGAlgHom hA hC) (g : DGAlgHom hB hD) :
     HomologicalComplex.tensorHom (nativeCochainMap f) (nativeCochainMap g) ≫
-      (rawTensorIso hC hD).hom =
-      (rawTensorIso hA hB).hom ≫ nativeCochainMap (dgTensorMap f g) := by
+      (nativeTensorIso hC hD).hom =
+      (nativeTensorIso hA hB).hom ≫ nativeCochainMap (dgTensorMap f g) := by
   apply HomologicalComplex.Hom.ext
   funext n
   apply HomologicalComplex.tensorObj_X_hom_ext
@@ -236,13 +244,7 @@ private noncomputable def tensorULiftLower :
     ULift.{uLift} M ⊗[ULift.{uLift} S] ULift.{uLift} N ≃ₗ[ULift.{uLift} S] M ⊗[S] N :=
   let e₁ : ULift.{uLift} M ⊗[ULift.{uLift} S] ULift.{uLift} N ≃ₗ[S] ULift.{uLift} (M ⊗[S] N) :=
     (TensorProduct.AlgebraTensorModule.uliftEquiv S S M N).symm
-  let e : ULift.{uLift} M ⊗[ULift.{uLift} S] ULift.{uLift} N ≃ₗ[S] M ⊗[S] N :=
-    e₁.trans ULift.moduleEquiv
-  { e.toAddEquiv with
-    map_smul' := fun r x ↦ by
-      -- A lifted scalar acts on both sides through `ULift.down`.
-      change e (r • x) = r.down • e x
-      rw [show r • x = r.down • x from rfl, map_smul] }
+  (e₁.trans ULift.moduleEquiv).restrictScalars (ULift.{uLift} S)
 
 /-- The lowered `ULift` tensor comparison sends a pure tensor to the tensor of the lowered
 factors. -/
@@ -259,19 +261,7 @@ universe uR uA uB uLift
 variable {S : Type uR} {M : Type uA} {N : Type uB}
   [CommRing S] [Ring M] [Algebra S M]
 
-/-- The original algebra regarded as an algebra over the lifted scalar ring. -/
-local instance liftBaseAlgebra : Algebra (ULift.{uLift} S) M :=
-  Algebra.compHom M (ULift.ringEquiv : ULift.{uLift} S ≃+* S).toRingHom
-
-/-- The base ring regarded as an algebra over its scalar lift. -/
-local instance liftBaseSelfAlgebra : Algebra (ULift.{uLift} S) S :=
-  Algebra.compHom S (ULift.ringEquiv : ULift.{uLift} S ≃+* S).toRingHom
-
-/-- The original algebra regarded as a module over the lifted scalar ring. -/
-local instance liftBaseModule : Module (ULift.{uLift} S) M := Algebra.toModule
-
-/-- The base ring regarded as a module over its scalar lift. -/
-local instance liftBaseSelfModule : Module (ULift.{uLift} S) S := Algebra.toModule
+attribute [local instance] ULift.algebra'
 
 variable [Ring N] [Algebra S N]
   {𝓜 : ℤ → Submodule S M} {𝓝 : ℤ → Submodule S N}
@@ -281,13 +271,8 @@ variable [Ring N] [Algebra S N]
 
 /-- The native graded tensor equivalence viewed over the lifted scalar ring. -/
 private noncomputable def scalarGradedTensorOf :
-    M ⊗[S] N ≃ₗ[ULift.{uLift} S] 𝓜 ᵍ⊗[S] 𝓝 := by
-  let e := GradedTensorProduct.of S 𝓜 𝓝
-  exact { e.toAddEquiv with
-    map_smul' := by
-      intro r x
-      change e (r.down • x) = r.down • e x
-      exact e.map_smul r.down x }
+    M ⊗[S] N ≃ₗ[ULift.{uLift} S] 𝓜 ᵍ⊗[S] 𝓝 :=
+  (GradedTensorProduct.of S 𝓜 𝓝).restrictScalars (ULift.{uLift} S)
 
 /-- Compare the graded tensor of lifted carriers with the lift of the original graded tensor. -/
 private noncomputable def gradedTensorLiftEquiv :
@@ -305,13 +290,17 @@ private noncomputable def gradedTensorLiftEquiv :
     (b : ULift.{uLift} N) :
     (gradedTensorLiftEquiv.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)
       (a ᵍ⊗ₜ[ULift.{uLift} S] b)).down = a.down ᵍ⊗ₜ[S] b.down := by
+  -- Unfold the four-step composite `gradedTensorLiftEquiv`: `GradedTensorProduct.of _ _ _`
+  -- followed by its inverse is the identity on `a ⊗ₜ b`, and `restrictScalars` does not change
+  -- the underlying function, so only the lowering `tensorULiftLower` remains to evaluate.
   change (ULift.moduleEquiv.symm
       (scalarGradedTensorOf.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)
         (tensorULiftLower (S := S) (M := M) (N := N)
           (a ⊗ₜ[ULift.{uLift} S] b)))).down =
     GradedTensorProduct.of S 𝓜 𝓝 (a.down ⊗ₜ[S] b.down)
   rw [tensorULiftLower_tmul]
-  -- Scalar restriction does not change the map, and `ULift.moduleEquiv.symm` is `ULift.up`.
+  -- `scalarGradedTensorOf` is `GradedTensorProduct.of` with restricted scalars, and
+  -- `ULift.moduleEquiv.symm` is `ULift.up`, so both sides are the same graded pure tensor.
   rfl
 
 /-- The graded tensor lift comparison preserves total degree. -/
@@ -363,7 +352,7 @@ private theorem gradedTensorLiftEquiv_d :
     Units.smul_def]
 
 /-- The graded tensor lift comparison induces an isomorphism of native complexes. -/
-private noncomputable abbrev gradedTensorLiftCochainIso (hM : IsDGAlgebra 𝓜 dM)
+private noncomputable def gradedTensorLiftCochainIso (hM : IsDGAlgebra 𝓜 dM)
     (hN : IsDGAlgebra 𝓝 dN) :
     nativeCochainComplex (isDGAlgebra_gradedTensorGrading
       (isDGAlgebra_liftGrading.{uR, uA, max uR uA uB uLift} 𝓜 hM)
@@ -391,8 +380,8 @@ private theorem gradedTensorLiftCochainIso_hom_apply (hM : IsDGAlgebra 𝓜 dM)
         ULift.{max uR uA uB uLift} (𝓜 ᵍ⊗[S] 𝓝)) =
       gradedTensorLiftEquiv.{uR, uA, uB, max uR uA uB uLift}
         (𝓜 := 𝓜) (𝓝 := 𝓝) (gradedCochainComplexXEquiv n x) := by
-  dsimp only [gradedTensorLiftCochainIso, gradedCochainComplexIsoOfEquiv]
-  exact gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ n x
+  rw [gradedTensorLiftCochainIso,
+    gradedCochainComplexXEquiv_gradedCochainComplexIsoOfEquiv_hom_f_apply]
 
 universe uC uD
 variable {P : Type uC} {Q : Type uD} [Ring P] [Ring Q] [Algebra S P] [Algebra S Q]
@@ -517,7 +506,7 @@ noncomputable def _root_.TauCeti.tensorCochainIso (hM : IsDGAlgebra 𝓜 dM)
       F.obj (isDGAlgebra_gradedTensorGrading hM hN).toCochainComplex.{uR, max uA uB,
         max uR uLift} := by
   exact liftTensorCochainIso.{uR, uA, uB, uLift} hM hN ≪≫
-  rawTensorIso
+  nativeTensorIso
     (isDGAlgebra_liftGrading.{uR, uA, max uR uA uB uLift} 𝓜 hM)
     (isDGAlgebra_liftGrading.{uR, uB, max uR uA uB uLift} 𝓝 hN) ≪≫
   gradedTensorLiftCochainIso.{uR, uA, uB, uLift} hM hN ≪≫
@@ -555,7 +544,7 @@ theorem _root_.TauCeti.tensorCochainIso_hom_tmul (hM : IsDGAlgebra 𝓜 dM)
   rw [gradedTensorLiftCochainIso_hom_apply.{uR, uA, uB, uLift} hM hN n]
   rw [← liftDegreeIso_down.{uR, uA, max uB uLift} hM p a,
     ← liftDegreeIso_down.{uR, uB, max uA uLift} hN q b]
-  rw [rawTensorIso_hom_f, degreeIso_hom_tmul, gradedTensorLiftEquiv_tmul]
+  rw [nativeTensorIso_hom_f, degreeIso_hom_tmul, gradedTensorLiftEquiv_tmul]
   rw [liftCochainIso_hom_f, liftCochainIso_hom_f]
 
 /-- The tensor/cochain comparison is natural for a pair of DG algebra maps. -/
@@ -574,7 +563,7 @@ theorem _root_.TauCeti.tensorCochainIso_natural (f : DGAlgHom hM hP)
   simp only [Iso.trans_hom, Category.assoc]
   rw [← Category.assoc, liftTensorCochainIso_natural]
   simp only [Category.assoc]
-  rw [reassoc_of% (rawTensorIso_natural
+  rw [reassoc_of% (nativeTensorIso_natural
       (liftMap.{uR, uA, uC, max uR uA uB uC uD uLift} f)
       (liftMap.{uR, uB, uD, max uR uA uB uC uD uLift} g)),
     reassoc_of% (gradedTensorLiftCochainIso_natural.{uR, uA, uB, uLift, uC, uD} f g)]

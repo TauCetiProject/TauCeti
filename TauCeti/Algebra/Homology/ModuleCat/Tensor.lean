@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
-public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
-public import TauCeti.Algebra.Homology.Bifunctor.Homotopy
-public import TauCeti.Algebra.Homology.Semisimple
 
 /-!
 # Morphisms of complexes of modules on pure tensors
@@ -38,8 +35,6 @@ are determined by their values on such pure tensors.
   product on pure tensors.
 * `HomologicalComplex.tensorObj_X_hom_ext`: morphisms out of a term of the tensor product agree
   once they agree on pure tensors in every homogeneous summand.
-* `HomologicalComplex.quasiIso_tensorHom_of_field`: over a field, the tensor product of two
-  quasi-isomorphisms of cochain complexes is a quasi-isomorphism.
 * `HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul` and
   `HomologicalComplex.tensorBraiding_inv_f_ιTensorObj_tmul`: the signed interchange and its
   inverse on pure tensors.
@@ -62,23 +57,12 @@ public section
 
 open CategoryTheory MonoidalCategory
 
-universe u v
+universe v
 
 namespace HomologicalComplex
 
 variable {R : Type v} [CommRing R]
 variable {I : Type*} [AddMonoid I] {c : ComplexShape I} [c.TensorSigns] [DecidableEq I]
-
-/-- Over a field, the tensor product of two quasi-isomorphisms of cochain complexes is a
-quasi-isomorphism, without boundedness or finite-dimensionality assumptions. -/
-theorem quasiIso_tensorHom_of_field {k : Type u} [Field k]
-    {K₁ K₂ L₁ L₂ : CochainComplex (ModuleCat.{u} k) ℤ}
-    (f : K₁ ⟶ L₁) (g : K₂ ⟶ L₂) [QuasiIso f] [QuasiIso g] :
-    QuasiIso (tensorHom f g) := by
-  let e := HomotopyEquiv.mapBifunctor (MonoidalCategory.curriedTensor (ModuleCat.{u} k))
-    (ComplexShape.up ℤ) (HomotopyEquiv.ofQuasiIso f) (HomotopyEquiv.ofQuasiIso g)
-  have : QuasiIso e.hom := inferInstance
-  simpa only [e, HomotopyEquiv.mapBifunctor_hom, HomotopyEquiv.ofQuasiIso_hom] using this
 
 /-- The tensor product of two morphisms of homological complexes of modules on a pure tensor in a
 homogeneous summand: the tensor product of the components. -/

@@ -16,6 +16,9 @@ term in degree `n` is the degree-`n` homogeneous submodule and its differential 
 restriction of the algebra differential. This connects DG algebras to Mathlib's complex
 and homology API.
 
+`TauCeti.IsDGAlgebra.toCochainComplex` lifts each term to a chosen universe, while
+`TauCeti.IsDGAlgebra.nativeCochainComplex` keeps the homogeneous components themselves.
+
 ## References
 
 * B. Keller, *Deriving DG categories*, Section 1.
@@ -68,6 +71,14 @@ theorem toCochainComplex_d_apply (h : IsDGAlgebra 𝒜 dA) (p : ℤ) (x : 𝒜 p
           (ULift.up x)))).down.val = dA x := by
   convert gradedCochainComplexLift_d_apply (hdeg := LinearMap.isHomogeneous_def.mpr
     fun _ _ ha ↦ h.map_mem ha) (hsq := fun _ y ↦ h.sq_zero y) p x using 1
+
+/-- The graded cochain complex of a DG algebra on its homogeneous components themselves, without
+the universe lift of `toCochainComplex`. -/
+noncomputable abbrev nativeCochainComplex (h : IsDGAlgebra 𝒜 dA) :
+    CochainComplex (ModuleCat.{uA} R) ℤ :=
+  gradedCochainComplex 𝒜 dA
+    (LinearMap.isHomogeneous_def.mpr fun _ _ ha ↦ h.map_mem ha)
+    (fun _ x ↦ h.sq_zero x)
 
 end IsDGAlgebra
 

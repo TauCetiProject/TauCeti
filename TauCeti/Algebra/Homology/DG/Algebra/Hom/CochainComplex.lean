@@ -15,6 +15,8 @@ public import TauCeti.RingTheory.GradedAlgebra.AlgHom
 A DG algebra morphism is, in particular, a map of cochain complexes. This interface connects
 the internal direct-sum grading used for algebra multiplication to Mathlib's cochain-complex API.
 The map on degree `n` is the restriction of the algebra morphism to homogeneous degree `n`.
+`TauCeti.DGAlgHom.nativeCochainMap` is the same map between the native complexes
+`TauCeti.IsDGAlgebra.nativeCochainComplex`, when both carriers live in one universe.
 It supplies the Hom-complex map for the one-object DG functor of a DG algebra morphism.
 
 ## References
@@ -110,6 +112,28 @@ theorem toCochainMap_comp (g : DGAlgHom hB hC) (f : DGAlgHom hA hB) :
         exact gradedCochainComplexMap_congr hlin _ _ _ _
     _ = f.toCochainMap.{uR, uA, uB, max uC uExtra} ≫ g.toCochainMap.{uR, uB, uC, max uA uExtra} :=
       gradedCochainComplexMap_comp _ _ _ _ _ _
+
+section NativeCochainMap
+
+variable {B₀ : Type uA} [Ring B₀] [Algebra R B₀]
+  {ℬ₀ : ℤ → Submodule R B₀} [GradedAlgebra ℬ₀] {dB₀ : B₀ →ₗ[R] B₀} {hB₀ : IsDGAlgebra ℬ₀ dB₀}
+
+/-- The map of native graded complexes induced by a DG algebra homomorphism whose source and
+target carriers live in the same universe. -/
+noncomputable def nativeCochainMap (f : DGAlgHom hA hB₀) :
+    hA.nativeCochainComplex ⟶ hB₀.nativeCochainComplex :=
+  gradedCochainComplexHom f.toGradedAlgHom.toAlgHom.toLinearMap
+    f.toGradedAlgHom.isHomogeneous_toLinearMap (fun _ x ↦ by simp)
+
+/-- On homogeneous components, the native cochain map is the underlying DG algebra map. -/
+@[simp]
+theorem nativeCochainMap_f_apply (f : DGAlgHom hA hB₀) (p : ℤ)
+    (x : hA.nativeCochainComplex.X p) :
+    (gradedCochainComplexXEquiv p ((nativeCochainMap f).f p x) : B₀) =
+      f (gradedCochainComplexXEquiv p x) :=
+  gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ _ _
+
+end NativeCochainMap
 
 end DGAlgHom
 

@@ -45,6 +45,8 @@ supplies: it serves the underlying complex of a DG algebra and of a DG module on
   submodules preserved by the same ambient differential.
 * `TauCeti.gradedCochainComplexHom`: the cochain map induced by a degree-preserving linear map
   commuting with the differentials, between carriers in one universe.
+* `TauCeti.gradedCochainComplexIsoOfEquiv`: the isomorphism of complexes induced by a
+  degree-preserving linear equivalence that commutes with the differentials.
 * `TauCeti.gradedCochainComplexHomotopy`: the homotopy induced by a linear map `k` of degree `-1`
   with `f = dN ∘ k + k ∘ dM + g` on homogeneous elements.
 * `TauCeti.gradedCochainComplexLift`: the same complex with its terms lifted to a larger
@@ -123,18 +125,13 @@ noncomputable def gradedCochainComplexXEquiv (p : ℤ) :
 /-- The forward map of `gradedCochainComplexXEquiv` is the canonical equality transport. -/
 theorem gradedCochainComplexXEquiv_apply (p : ℤ)
     (x : (gradedCochainComplex ℳ dM hdeg hsq).X p) :
-    gradedCochainComplexXEquiv p x = eqToHom (gradedCochainComplex_X p) x :=
-  by
-    rw [gradedCochainComplexXEquiv, Iso.toLinearEquiv_apply]
-    rfl
+    gradedCochainComplexXEquiv p x = eqToHom (gradedCochainComplex_X p) x := (rfl)
 
 /-- The inverse map of `gradedCochainComplexXEquiv` is the inverse equality transport. -/
 theorem gradedCochainComplexXEquiv_symm_apply (p : ℤ) (x : ℳ p) :
     (gradedCochainComplexXEquiv (dM := dM) (hdeg := hdeg) (hsq := hsq) p).symm x =
       eqToHom (gradedCochainComplex_X (dM := dM) (hdeg := hdeg) (hsq := hsq) p).symm x :=
-  by
-    rw [gradedCochainComplexXEquiv, Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply]
-    rfl
+  (rfl)
 
 /-- The degree-`p` term of `gradedCochainComplex` is zero when `ℳ p` is. -/
 theorem subsingleton_gradedCochainComplex_X {p : ℤ} (hp : ℳ p = ⊥) :
@@ -337,7 +334,7 @@ theorem gradedCochainComplex_hom_ext
 
 /-- A degree-preserving linear equivalence commuting with the differentials induces an
 isomorphism of graded cochain complexes. -/
-noncomputable abbrev gradedCochainComplexIsoOfEquiv (e : M ≃ₗ[R] N)
+noncomputable def gradedCochainComplexIsoOfEquiv (e : M ≃ₗ[R] N)
     (he : LinearMap.IsHomogeneous e.toLinearMap ℳ 𝒩 0)
     (hi : LinearMap.IsHomogeneous e.symm.toLinearMap 𝒩 ℳ 0)
     (hd : ∀ x : M, dN (e x) = e (dM x)) :
@@ -366,6 +363,36 @@ noncomputable abbrev gradedCochainComplexIsoOfEquiv (e : M ≃ₗ[R] N)
         LinearMap.comp_apply, gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply,
         LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
         HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply] }
+
+/-- The forward map of `gradedCochainComplexIsoOfEquiv` evaluates by the linear equivalence. -/
+@[simp]
+theorem gradedCochainComplexXEquiv_gradedCochainComplexIsoOfEquiv_hom_f_apply
+    (e : M ≃ₗ[R] N) (he : LinearMap.IsHomogeneous e.toLinearMap ℳ 𝒩 0)
+    (hi : LinearMap.IsHomogeneous e.symm.toLinearMap 𝒩 ℳ 0)
+    (hd : ∀ x : M, dN (e x) = e (dM x)) (p : ℤ)
+    (x : (gradedCochainComplex ℳ dM hdeg hsq).X p) :
+    (gradedCochainComplexXEquiv p
+      (((gradedCochainComplexIsoOfEquiv (hdegN := hdegN) (hsqN := hsqN) e he hi hd).hom.f p).hom
+        x) : N) = e (gradedCochainComplexXEquiv p x) := by
+  -- The forward map is `gradedCochainComplexHom` of `e`.
+  unfold gradedCochainComplexIsoOfEquiv
+  dsimp only
+  exact gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ p x
+
+/-- The inverse map of `gradedCochainComplexIsoOfEquiv` evaluates by the inverse equivalence. -/
+@[simp]
+theorem gradedCochainComplexXEquiv_gradedCochainComplexIsoOfEquiv_inv_f_apply
+    (e : M ≃ₗ[R] N) (he : LinearMap.IsHomogeneous e.toLinearMap ℳ 𝒩 0)
+    (hi : LinearMap.IsHomogeneous e.symm.toLinearMap 𝒩 ℳ 0)
+    (hd : ∀ x : M, dN (e x) = e (dM x)) (p : ℤ)
+    (x : (gradedCochainComplex 𝒩 dN hdegN hsqN).X p) :
+    (gradedCochainComplexXEquiv p
+      (((gradedCochainComplexIsoOfEquiv (hdeg := hdeg) (hsq := hsq) e he hi hd).inv.f p).hom
+        x) : M) = e.symm (gradedCochainComplexXEquiv p x) := by
+  -- The inverse map is `gradedCochainComplexHom` of `e.symm`.
+  unfold gradedCochainComplexIsoOfEquiv
+  dsimp only
+  exact gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ p x
 
 /-- The cochain map induced by the identity is the identity. -/
 @[simp]

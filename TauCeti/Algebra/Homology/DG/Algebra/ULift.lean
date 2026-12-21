@@ -20,7 +20,7 @@ comparisons belong in the tensor-product modules.
 
 ## Main results
 
-* `TauCeti.IsDGAlgebra.isDGAlgebra_liftGrading`: transport a DG algebra to lifted scalars and
+* `TauCeti.isDGAlgebra_liftGrading`: transport a DG algebra to lifted scalars and
   carrier.
 * `TauCeti.IsDGAlgebra.liftCochainIso`: compare the original cochain complex, after scalar
   restriction, with the native complex of the lifted DG algebra.
@@ -39,37 +39,13 @@ universe uR uA uB uLift
 variable {S : Type uR} {M : Type uA} {N : Type uB}
   [CommRing S] [Ring M] [Algebra S M]
 
-/-- The original algebra regarded as an algebra over the lifted scalar ring. -/
-local instance liftBaseAlgebra : Algebra (ULift.{uLift} S) M :=
-  Algebra.compHom M (ULift.ringEquiv : ULift.{uLift} S ≃+* S).toRingHom
-
-/-- The base ring regarded as an algebra over its scalar lift. -/
-local instance liftBaseSelfAlgebra : Algebra (ULift.{uLift} S) S :=
-  Algebra.compHom S (ULift.ringEquiv : ULift.{uLift} S ≃+* S).toRingHom
-
-/-- The original algebra regarded as a module over the lifted scalar ring. -/
-local instance liftBaseModule : Module (ULift.{uLift} S) M := Algebra.toModule
-
-/-- The base ring regarded as a module over its scalar lift. -/
-local instance liftBaseSelfModule : Module (ULift.{uLift} S) S := Algebra.toModule
-
-/-- The lifted carrier regarded as an algebra over the lifted scalar ring. -/
-local instance liftCarrierAlgebra : Algebra (ULift.{uLift} S) (ULift.{uLift} M) :=
-  inferInstance
-
-/-- The lifted carrier regarded as a module over the lifted scalar ring. -/
-local instance liftCarrierModule : Module (ULift.{uLift} S) (ULift.{uLift} M) :=
-  Algebra.toModule
+attribute [local instance] ULift.algebra'
 
 namespace IsDGAlgebra
 
 /-- Restriction of a grading along the scalar lift equivalence. -/
 abbrev scalarGrading (𝓜 : ℤ → Submodule S M) : ℤ → Submodule (ULift.{uLift} S) M :=
-  fun n ↦ {
-    carrier := 𝓜 n
-    zero_mem' := (𝓜 n).zero_mem
-    add_mem' := (𝓜 n).add_mem
-    smul_mem' := fun r _x hx ↦ (𝓜 n).smul_mem r.down hx }
+  fun n ↦ (𝓜 n).restrictScalars (ULift.{uLift} S)
 
 /-- Scalar restriction does not change membership in a homogeneous component. -/
 @[simp]
@@ -89,16 +65,12 @@ noncomputable instance scalarGradedAlgebra (𝓜 : ℤ → Submodule S M) [Grade
     right_inv := g.right_inv }
 
 /-- The original differential viewed over the lifted scalar ring. -/
-noncomputable def scalarDifferential (dM : M →ₗ[S] M) :
-    M →ₗ[ULift.{uLift} S] M where
-  toFun := dM
-  map_add' := dM.map_add
-  map_smul' := fun r x ↦ by
-    change dM (r.down • x) = r.down • dM x
-    exact dM.map_smul r.down x
+private noncomputable def scalarDifferential (dM : M →ₗ[S] M) :
+    M →ₗ[ULift.{uLift} S] M :=
+  dM.restrictScalars (ULift.{uLift} S)
 
 /-- Restriction of scalars preserves the DG algebra laws. -/
-theorem isDGAlgebra_scalarGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜]
+private theorem isDGAlgebra_scalarGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜]
     {dM : M →ₗ[S] M} (h : IsDGAlgebra 𝓜 dM) :
     IsDGAlgebra (scalarGrading.{uR, uA, uLift} 𝓜)
       (scalarDifferential.{uR, uA, uLift} dM) := by
@@ -115,12 +87,13 @@ noncomputable abbrev liftGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra �
     (ULift.moduleEquiv : ULift.{uLift} M ≃ₗ[ULift.{uLift} S] M).symm).piece
 
 /-- Membership in the lifted grading is membership of the underlying element. -/
+@[simp]
 theorem mem_liftGrading_iff (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜]
     (p : ℤ) (x : ULift.{uLift} M) :
     x ∈ liftGrading.{uR, uA, uLift} 𝓜 p ↔ x.down ∈ 𝓜 p := by
   rw [liftGrading, InternalGrading.mem_map_ulift_piece_iff,
     InternalGrading.ofDecomposition_piece]
-  rfl
+  exact mem_scalarGrading_iff.{uR, uA, uLift} 𝓜 p x.down
 
 /-- The lifted grading carries the transported graded algebra structure. -/
 noncomputable instance liftGradedAlgebra (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜] :
@@ -140,19 +113,19 @@ noncomputable instance liftGradedAlgebra (𝓜 : ℤ → Submodule S M) [GradedA
     exact SetLike.GradedMul.mul_mem ha hb
 
 /-- Transport the differential along the native carrier lift equivalence. -/
-noncomputable abbrev liftDifferential (dM : M →ₗ[S] M) :
+noncomputable def liftDifferential (dM : M →ₗ[S] M) :
     ULift.{uLift} M →ₗ[ULift.{uLift} S] ULift.{uLift} M :=
   (ULift.moduleEquiv : ULift.{uLift} M ≃ₗ[ULift.{uLift} S] M).symm.toLinearMap ∘ₗ
     scalarDifferential.{uR, uA, uLift} dM ∘ₗ
     (ULift.moduleEquiv : ULift.{uLift} M ≃ₗ[ULift.{uLift} S] M).toLinearMap
 
 /-- The transported differential evaluates to the original differential after lowering. -/
+@[simp]
 theorem liftDifferential_down (dM : M →ₗ[S] M) (x : ULift.{uLift} M) :
-    (liftDifferential.{uR, uA, uLift} dM x).down = dM x.down := by
-  rfl
+    (liftDifferential.{uR, uA, uLift} dM x).down = dM x.down := (rfl)
 
 /-- The transported grading and differential form a DG algebra. -/
-theorem isDGAlgebra_liftGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜]
+theorem _root_.TauCeti.isDGAlgebra_liftGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜]
     {dM : M →ₗ[S] M} (h : IsDGAlgebra 𝓜 dM) :
     IsDGAlgebra (liftGrading.{uR, uA, uLift} 𝓜)
       (liftDifferential.{uR, uA, uLift} dM) where
@@ -175,21 +148,16 @@ theorem isDGAlgebra_liftGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra �
       p.negOnePow • (a.down * dM b.down)
     exact h.leibniz ha b.down
 
-/-- The native graded cochain complex of a DG algebra, before lifting its carrier. -/
-noncomputable abbrev nativeCochainComplex {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
-    {dM : M →ₗ[S] M} (h : IsDGAlgebra 𝓜 dM) :=
-  gradedCochainComplex 𝓜 dM
-    (LinearMap.isHomogeneous_def.mpr fun _ _ ha ↦ h.map_mem ha)
-    (fun _ x ↦ h.sq_zero x)
-
 /-- Compare one homogeneous component before and after the carrier lift. -/
-noncomputable def liftPieceEquiv {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜] (p : ℤ) :
+private noncomputable def liftPieceEquiv {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜] (p : ℤ) :
     (ModuleCat.restrictScalars
       (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).obj
         (ModuleCat.of S (ULift.{max uR uLift} (𝓜 p))) ≃ₗ[ULift.{max uR uA uLift} S]
       liftGrading.{uR, uA, max uR uA uLift} 𝓜 p where
   toFun x := ⟨ULift.up x.down.val, (mem_liftGrading_iff 𝓜 p _).2 x.down.property⟩
   invFun x := ULift.up ⟨x.val.down, (mem_liftGrading_iff 𝓜 p _).1 x.property⟩
+  -- Each field compares `ULift.up`/`ULift.down` and subtype values, which are definitionally
+  -- inverse and act componentwise.
   left_inv x := by
     apply ULift.ext
     apply Subtype.ext
@@ -237,10 +205,11 @@ theorem liftDegreeIso_down {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
   rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom]
   repeat rw [ModuleCat.comp_apply]
   rw [← eqToIso.hom (gradedCochainComplex_X p), ModuleCat.hom_inv_apply]
+  -- Both sides now lower the same element; `liftPieceEquiv` acts by `ULift.up`/`ULift.down`.
   rfl
 
 /-- The original differential formula remains valid after restricting scalars. -/
-theorem restrictScalars_d_down {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
+private theorem restrictScalars_d_down {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
     {dM : M →ₗ[S] M} (h : IsDGAlgebra 𝓜 dM) (p : ℤ)
     (x : (ModuleCat.restrictScalars
       (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).obj
@@ -269,10 +238,11 @@ theorem restrictScalars_d_down {𝓜 : ℤ → Submodule S M} [GradedAlgebra �
       (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).mapIso
         (eqToIso (h.toCochainComplex_X.{uR, uA, max uR uLift} (p + 1)))) y
   rw [hc]
+  -- Both sides are the original differential on the same lowered element.
   rfl
 
 /-- The degreewise carrier lift comparison commutes with differentials. -/
-theorem liftDegreeIso_comm {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
+private theorem liftDegreeIso_comm {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
     {dM : M →ₗ[S] M} (h : IsDGAlgebra 𝓜 dM) (p : ℤ) :
     (ModuleCat.restrictScalars
       (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).map
@@ -293,7 +263,7 @@ theorem liftDegreeIso_comm {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
   exact restrictScalars_d_down h p x
 
 /-- Compare the scalar-restricted underlying complex with the lifted native complex. -/
-noncomputable abbrev liftCochainIso {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
+noncomputable def liftCochainIso {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
     {dM : M →ₗ[S] M} (h : IsDGAlgebra 𝓜 dM) :
     ((ModuleCat.restrictScalars
       (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).mapHomologicalComplex
@@ -310,7 +280,7 @@ noncomputable abbrev liftCochainIso {𝓜 : ℤ → Submodule S M} [GradedAlgebr
 theorem liftCochainIso_hom_f {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
     {dM : M →ₗ[S] M} (h : IsDGAlgebra 𝓜 dM) (p : ℤ) :
     (liftCochainIso.{uR, uA, uLift} h).hom.f p =
-      (liftDegreeIso.{uR, uA, uLift} h p).hom := rfl
+      (liftDegreeIso.{uR, uA, uLift} h p).hom := (rfl)
 
 /-- Evaluation of the inverse carrier-lift comparison after lowering. -/
 theorem liftCochainIso_inv_down {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
@@ -344,26 +314,17 @@ variable [Ring N] [Algebra S N]
   {hM : IsDGAlgebra 𝓜 dM} {hN : IsDGAlgebra 𝓝 dN}
 
 /-- Restrict the scalars of a DG algebra map along the scalar lift equivalence. -/
-noncomputable def scalarMap (f : DGAlgHom hM hN) :
+private noncomputable def scalarMap (f : DGAlgHom hM hN) :
     DGAlgHom (isDGAlgebra_scalarGrading.{uR, uA, uLift} 𝓜 hM)
       (isDGAlgebra_scalarGrading.{uR, uB, uLift} 𝓝 hN) where
-  toAlgHom := {
-    toFun := f
-    map_add' := map_add f
-    map_zero' := map_zero f
-    map_mul' := map_mul f
-    map_one' := map_one f
-    commutes' := fun r ↦ by
-      change f (algebraMap S M r.down) = algebraMap S N r.down
-      exact f.toGradedAlgHom.toAlgHom.commutes r.down }
+  toAlgHom := f.toGradedAlgHom.toAlgHom.restrictScalars (ULift.{uLift} S)
   map_mem := f.toGradedAlgHom.map_mem
   map_d' := f.map_d
 
 /-- Restriction of scalars leaves the underlying DG map unchanged. -/
 @[simp]
-theorem scalarMap_apply (f : DGAlgHom hM hN) (x : M) :
-    scalarMap.{uR, uA, uB, uLift} f x = f x := by
-  rfl
+private theorem scalarMap_apply (f : DGAlgHom hM hN) (x : M) :
+    scalarMap.{uR, uA, uB, uLift} f x = f x := (rfl)
 
 /-- Transport a DG algebra map to lifted scalar and carrier universes. -/
 noncomputable def liftMap (f : DGAlgHom hM hN) :
@@ -386,34 +347,10 @@ noncomputable def liftMap (f : DGAlgHom hM hN) :
 /-- The transported DG map evaluates to the original map after lowering. -/
 @[simp]
 theorem liftMap_down (f : DGAlgHom hM hN) (x : ULift.{uLift} M) :
-    (liftMap.{uR, uA, uB, uLift} f x).down = f x.down := by
-  rfl
-
-section NativeCochainMap
-
-variable {N₀ : Type uA} [Ring N₀] [Algebra S N₀]
-  {𝓝₀ : ℤ → Submodule S N₀} [GradedAlgebra 𝓝₀]
-  {dN₀ : N₀ →ₗ[S] N₀} {hN₀ : IsDGAlgebra 𝓝₀ dN₀}
-
-/-- The native graded-complex map induced by a DG algebra homomorphism whose source and target
-carriers live in the same universe. -/
-noncomputable def nativeCochainMap (f : DGAlgHom hM hN₀) :
-    nativeCochainComplex hM ⟶ nativeCochainComplex hN₀ :=
-  gradedCochainComplexHom f.toGradedAlgHom.toAlgHom.toLinearMap
-    f.toGradedAlgHom.isHomogeneous_toLinearMap (fun _ x ↦ by simp)
-
-/-- On homogeneous components, the native cochain map is the underlying DG algebra map. -/
-@[simp]
-theorem nativeCochainMap_f_apply (f : DGAlgHom hM hN₀) (p : ℤ)
-    (x : (nativeCochainComplex hM).X p) :
-    (gradedCochainComplexXEquiv p ((nativeCochainMap f).f p x) : N₀) =
-      f (gradedCochainComplexXEquiv p x) :=
-  gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ _ _
-
-end NativeCochainMap
+    (liftMap.{uR, uA, uB, uLift} f x).down = f x.down := (rfl)
 
 /-- The original DG map formula remains valid after restricting scalars. -/
-theorem restrictScalars_toCochainMap_f_down (f : DGAlgHom hM hN) (p : ℤ)
+private theorem restrictScalars_toCochainMap_f_down (f : DGAlgHom hM hN) (p : ℤ)
     (x : (ModuleCat.restrictScalars
       (ULift.ringEquiv : ULift.{max uR uA uB uLift} S ≃+* S).toRingHom).obj
         (hM.toCochainComplex.{uR, uA, max uB uR uLift}.X p)) :
@@ -441,7 +378,7 @@ theorem restrictScalars_toCochainMap_f_down (f : DGAlgHom hM hN) (p : ℤ)
   exact key
 
 /-- The degreewise carrier lift comparison is natural for DG maps. -/
-theorem liftDegreeIso_natural (f : DGAlgHom hM hN) (p : ℤ) :
+private theorem liftDegreeIso_natural (f : DGAlgHom hM hN) (p : ℤ) :
     (ModuleCat.restrictScalars
       (ULift.ringEquiv : ULift.{max uR uA uB uLift} S ≃+* S).toRingHom).map
         (f.toCochainMap.{uR, uA, uB, max uR uLift}.f p) ≫
