@@ -246,8 +246,8 @@ theorem _root_.Submonoid.existsUnique_isDeltaMap_algebraMap_addIdeal (S : Submon
     [CommRing B] [Algebra A B] [IsLocalization (S.addIdeal I) B] (hI : (p : A) ∈ I) :
     ∃! _ : DeltaRing p B, IsDeltaMap p (algebraMap A B) :=
   (existsUnique_isDeltaMap_algebraMap_iff (S.addIdeal I) B).mpr
-    (isUnit_algebraMap_frobenius_of_mem_jacobson (IsLocalization.map_units B)
-      (S.natCast_mem_jacobson_of_addIdeal B hI))
+    fun s ↦ ((isFrobeniusLift_frobenius p A).isUnit_map_iff (algebraMap A B)
+      (S.natCast_mem_jacobson_of_addIdeal B hI) s).mpr (IsLocalization.map_units B s)
 
 variable [DeltaRing p B] {C : Type*} [CommRing C] [DeltaRing p C]
 

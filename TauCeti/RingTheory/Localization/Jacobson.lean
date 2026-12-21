@@ -18,7 +18,7 @@ For a submonoid `S` and an ideal `I`, localizing at `S.addIdeal I` simultaneousl
 `S` and puts the extension of `I` in the Jacobson radical. The usual localization lift
 therefore only needs unit witnesses on `S` when mapping to a ring with this radical condition.
 
-`Submonoid.isLocalization_unitsMod_of_addIdeal` identifies the same algebra as the
+`Submonoid.isLocalization_comap_isUnitSubmonoid_of_addIdeal` identifies the same algebra as the
 localization of `S⁻¹R` at all elements invertible modulo the extension of `I`.
 -/
 
@@ -58,7 +58,7 @@ theorem natCast_mem_jacobson_of_addIdeal {p : ℕ} (hI : (p : R) ∈ I) :
 
 /-- After first inverting `S`, the remaining localization inverts precisely the elements
 that are units modulo the extended ideal. -/
-theorem isLocalization_unitsMod_of_addIdeal (A : Type*) [CommRing A] [Algebra R A]
+theorem isLocalization_comap_isUnitSubmonoid_of_addIdeal (A : Type*) [CommRing A] [Algebra R A]
     [IsLocalization S A] [Algebra A B] [IsScalarTower R A B] :
     IsLocalization ((IsUnit.submonoid (A ⧸ I.map (algebraMap R A))).comap
       (Ideal.Quotient.mk (I.map (algebraMap R A)))) B := by

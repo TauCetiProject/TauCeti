@@ -14,8 +14,6 @@ import TauCeti.RingTheory.Jacobson.Basic
 
 `TauCeti.DeltaRing.IsFrobeniusLift.isUnit_map_iff` tests units after mapping into a ring
 with `p` in its Jacobson radical.
-`TauCeti.DeltaRing.isUnit_algebraMap_frobenius_of_mem_jacobson` applies this test to
-an algebra inverting a submonoid of a δ-ring.
 -/
 
 public section
@@ -39,15 +37,5 @@ theorem isUnit_map_iff (hφ : IsFrobeniusLift p φ) (f : A →+* B)
     Ring.isUnit_add_iff_of_mem_jacobson (Ideal.mul_mem_right _ _ hJ), isUnit_pow_iff hp]
 
 end IsFrobeniusLift
-
-variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [DeltaRing p A] {S : Submonoid A}
-  {B : Type*} [Ring B] [Algebra A B]
-
-/-- If an algebra inverts `S` and has `p` in its Jacobson radical, then it also inverts
-the Frobenius images of all elements of `S`. -/
-theorem isUnit_algebraMap_frobenius_of_mem_jacobson (hS : ∀ s : S, IsUnit (algebraMap A B s))
-    (hJ : (p : B) ∈ Ring.jacobson B) (s : S) :
-    IsUnit (algebraMap A B (frobenius p A s)) :=
-  ((isFrobeniusLift_frobenius p A).isUnit_map_iff (algebraMap A B) hJ s).mpr (hS s)
 
 end TauCeti.DeltaRing
