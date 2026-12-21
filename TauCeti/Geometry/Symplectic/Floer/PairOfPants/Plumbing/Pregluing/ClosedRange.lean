@@ -128,6 +128,19 @@ private theorem realChart_endCenter_add_two_mul_endScale_mul (hr : r ≠ inf) :
   funext z
   exact (cylindricalEndLift_eq_add_mul_cylindricalEndLift_zero r z).symm
 
+/-- The three input ends `c_i + a_i φ₀` of the plumbed sphere are the images under the plumbing
+map `ψ` of the input ends `0` and `1` of the inserted pair of pants, and the end `r` of the
+receiving one. -/
+private theorem realChart_plumbedCenters_add_plumbedScales_mul (hr : r ≠ inf) (L : ℝ)
+    (i : Fin 3) :
+    realChart (fun z ↦ plumbedCenters q r L i + plumbedScales q r L i * zero.cylindricalEndLift z) =
+      ![realChart (q.plumbingMap L) ∘ endChart zero, realChart (q.plumbingMap L) ∘ endChart one,
+        positiveEndChart r] i := by
+  match i with
+  | 0 => simpa using realChart_endCenter_add_plumbingFactor_mul q L
+  | 1 => simpa using realChart_plumbingMap_one_add_neg_plumbingFactor_mul q L
+  | 2 => simpa using realChart_endCenter_add_two_mul_endScale_mul hr
+
 /-- A point of the part `s ≥ 0` of an input end of the inserted pair of pants is not `0`, and its
 longitudinal coordinate on the end at `∞` is nonnegative. -/
 private theorem ne_zero_and_re_endCoord_inf_nonneg (hp : p ≠ inf) (hζ : 0 ≤ ζ.1) :
@@ -316,27 +329,28 @@ private theorem isComplexLinearMap_perturbedFDeriv_preglueComposition_movingEnds
   refine ⟨fun i ζ hζ ↦ ?_, fun ζ hζ ↦ ?_⟩
   · -- Along `w_R` the structures are `Ja` along `u'` on the inserted ends and `Jb` along `u` on
     -- the receiving end.
-    have hins (p : Puncture) (hp : p ≠ inf) := hu'.differentiableAt
-      (isOpen_thricePuncturedSphereReal.mem_nhds
-        (endChart_mem_thricePuncturedSphereReal_of_nonneg hp (hR₁.trans hζ.le) ζ.2))
+    have hins (p : Puncture) (hp : p ≠ inf) : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J ((realChart (q.plumbingMap (2 * R)) ∘ endChart p) ζ)
+          (preglueComposition q x u u' R ((realChart (q.plumbingMap (2 * R)) ∘ endChart p) ζ)))
+        (ω.perturbedFDeriv
+          (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          (preglueComposition q x u u' R) ((realChart (q.plumbingMap (2 * R)) ∘ endChart p) ζ) :
+          ℝ × ℝ →ₗ[ℝ] V) := by
+      rw [comp_apply,
+        apply_realChart_endChart_preglueComposition_eq hJa hq hp hR (hR₁.trans hζ.le)]
+      exact isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart_endChart ω hq hab hHa
+        hHas hp hR (hR₁.trans hζ.le)
+        (hu'.differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds
+          (endChart_mem_thricePuncturedSphereReal_of_nonneg hp (hR₁.trans hζ.le) ζ.2)))
+        (hu'F p hp ζ (hTR₁.trans_lt hζ))
+    rw [realChart_plumbedCenters_add_plumbedScales_mul hr]
     match i with
-    | 0 =>
-      simp only [plumbedCenters_zero, plumbedScales_zero]
-      rw [realChart_endCenter_add_plumbingFactor_mul, comp_apply,
-        apply_realChart_endChart_preglueComposition_eq hJa hq (by decide) hR (hR₁.trans hζ.le)]
-      exact isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart_endChart ω hq hab hHa
-        hHas (by decide) hR (hR₁.trans hζ.le) (hins zero (by decide))
-        (hu'F zero (by decide) ζ (hTR₁.trans_lt hζ))
-    | 1 =>
-      simp only [plumbedCenters_one, plumbedScales_one]
-      rw [realChart_plumbingMap_one_add_neg_plumbingFactor_mul, comp_apply,
-        apply_realChart_endChart_preglueComposition_eq hJa hq (by decide) hR (hR₁.trans hζ.le)]
-      exact isComplexLinearMap_perturbedFDeriv_preglueComposition_realChart_endChart ω hq hab hHa
-        hHas (by decide) hR (hR₁.trans hζ.le) (hins one (by decide))
-        (hu'F one (by decide) ζ (hTR₁.trans_lt hζ))
+    | 0 => exact hins zero (by decide)
+    | 1 => exact hins one (by decide)
     | 2 =>
-      simp only [plumbedCenters_two, plumbedScales_two]
-      rw [realChart_endCenter_add_two_mul_endScale_mul hr,
+      rw [Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
         apply_positiveEndChart_preglueComposition_eq hJb hq hrq hR (hR₁.trans_lt hζ)]
       exact isComplexLinearMap_perturbedFDeriv_preglueComposition_positiveEndChart ω hq hab hrq hR
         (hR₁.trans_lt hζ) (huF r hrq ζ (hTR₁.trans_lt hζ))
@@ -375,20 +389,9 @@ private theorem tendstoUniformlyOn_preglueComposition_movingEnds (hq : q ≠ inf
       ((preglueComposition_comp_realChart_plumbingMap_eventuallyEq_endChart (ζ := (s, t)) hq hp hR
         hs.le).eq_of_nhds).symm)
   refine ⟨fun i ↦ ?_, hrec inf hq.symm⟩
-  match i with
-  | 0 =>
-    simp only [plumbedCenters_zero, plumbedScales_zero, Matrix.cons_val_zero]
-    rw [realChart_endCenter_add_plumbingFactor_mul]
-    exact hins zero (by decide)
-  | 1 =>
-    simp only [plumbedCenters_one, plumbedScales_one, Matrix.cons_val_one, Matrix.cons_val_zero]
-    rw [realChart_plumbingMap_one_add_neg_plumbingFactor_mul]
-    exact hins one (by decide)
-  | 2 =>
-    simp only [plumbedCenters_two, plumbedScales_two, Matrix.cons_val_two, Matrix.tail_cons,
-      Matrix.head_cons]
-    rw [realChart_endCenter_add_two_mul_endScale_mul hr]
-    exact hrec r hrq
+  rw [realChart_plumbedCenters_add_plumbedScales_mul hr]
+  fin_cases i
+  exacts [hins zero (by decide), hins one (by decide), hrec r hrq]
 
 /-- The slice defects of the pre-glued composition along the four ends of the plumbed sphere, for
 the end Hamiltonians `Ha 0`, `Ha 1`, `Hb r` and `Hb ∞`, tend to zero where those of `u'` and `u`
@@ -426,20 +429,13 @@ private theorem tendstoUniformlyOn_sliceDefect_preglueComposition_movingEnds
         hζ.le) (hδ' p hp)
   refine ⟨fun i ↦ ?_, by
     simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one Hb endSign_inf] using hrec inf hq.symm⟩
+  rw [realChart_plumbedCenters_add_plumbedScales_mul hr]
   match i with
-  | 0 =>
-    simp only [plumbedCenters_zero, plumbedScales_zero, Matrix.cons_val_zero]
-    rw [realChart_endCenter_add_plumbingFactor_mul]
-    exact hins zero (by decide)
-  | 1 =>
-    simp only [plumbedCenters_one, plumbedScales_one, Matrix.cons_val_one, Matrix.cons_val_zero]
-    rw [realChart_plumbingMap_one_add_neg_plumbingFactor_mul]
-    exact hins one (by decide)
+  | 0 => exact hins zero (by decide)
+  | 1 => exact hins one (by decide)
   | 2 =>
-    simp only [plumbedCenters_two, plumbedScales_two, Matrix.cons_val_two, Matrix.tail_cons,
-      Matrix.head_cons]
-    rw [realChart_endCenter_add_two_mul_endScale_mul hr]
-    simpa only [positiveEndHamiltonian_of_endSign_eq_one Hb (endSign_eq_one hr)] using hrec r hrq
+    simpa only [Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
+      positiveEndHamiltonian_of_endSign_eq_one Hb (endSign_eq_one hr)] using hrec r hrq
 
 omit [FiniteDimensional ℝ V] in
 /-- The structures of the plumbed sphere beyond a height `R₁ ≥ max T 0` of its four ends are the
@@ -470,20 +466,9 @@ private theorem structure_movingEnds_eq {Ja Jb J : ℝ × ℝ → V → AlmostCo
     obtain ⟨h₀, hre⟩ := ne_zero_and_re_endCoord_inf_nonneg hp (hR₁.trans hζ.le)
     rw [hJa _ h₀ (by linarith), hJae p hp ζ (hTR₁.trans_lt hζ)]
   refine ⟨fun i ζ hζ ↦ ?_, hrec inf hq.symm⟩
-  match i with
-  | 0 =>
-    simp only [plumbedCenters_zero, plumbedScales_zero, Matrix.cons_val_zero]
-    rw [realChart_endCenter_add_plumbingFactor_mul, comp_apply]
-    exact hins zero (by decide) ζ hζ
-  | 1 =>
-    simp only [plumbedCenters_one, plumbedScales_one, Matrix.cons_val_one, Matrix.cons_val_zero]
-    rw [realChart_plumbingMap_one_add_neg_plumbingFactor_mul, comp_apply]
-    exact hins one (by decide) ζ hζ
-  | 2 =>
-    simp only [plumbedCenters_two, plumbedScales_two, Matrix.cons_val_two, Matrix.tail_cons,
-      Matrix.head_cons]
-    rw [realChart_endCenter_add_two_mul_endScale_mul hr]
-    exact hrec r hrq ζ hζ
+  rw [realChart_plumbedCenters_add_plumbedScales_mul hr]
+  fin_cases i
+  exacts [hins zero (by decide) ζ hζ, hins one (by decide) ζ hζ, hrec r hrq ζ hζ]
 
 omit [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
 /-- Beyond a height `R₁ ≥ 1` of the four ends of the plumbed sphere, the components of the

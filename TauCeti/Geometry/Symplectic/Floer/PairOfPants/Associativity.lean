@@ -319,7 +319,7 @@ theorem associativityPerturbation_cylindricalEndLift_of_pos (hL : 2 < L) (τ : �
     have h := plumbedPerturbation_update_smul_cylindricalEndLift_of_pos (q := zero) (r := one)
       (Ha := associativityLeftInserted H G) (Hb := associativityLeftReceiving H Hout G) (G := G)
       (by decide) (by decide) (by decide) hL (smoothTransition (-τ)) i (by rwa [hvec]) hz x v
-    rwa [hvec] at h
+    rwa [hvec, plumbedCenters_def, plumbedScales_def] at h
   rcases le_or_gt τ 1 with hτ₁ | hτ
   · -- Along the path, this is the input end `i` of the sphere with moving input ends.
     obtain ⟨hf₀, hf₃⟩ :=
@@ -341,7 +341,7 @@ theorem associativityPerturbation_cylindricalEndLift_of_pos (hL : 2 < L) (τ : �
       (Ha := associativityRightInserted H G') (Hb := associativityRightReceiving H Hout G')
       (G := G') (by decide) (by decide) (by decide) hL (smoothTransition (τ - 1)) j
       (by rwa [hvec]) hz x v
-    rwa [hvec] at h
+    rwa [hvec, plumbedCenters_def, plumbedScales_def] at h
 
 /-- **The family on the output end.** For `L > 2` and every `τ`, on the part `s ≤ -1` of the
 output end, the pullback of the family along the end lift `φ_∞` is the continuation datum
