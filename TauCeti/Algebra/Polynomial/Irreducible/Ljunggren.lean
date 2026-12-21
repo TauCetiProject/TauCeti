@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.UnitTrinomial
+public import TauCeti.Algebra.Polynomial.UnitTrinomial
 import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Data.Nat.GCD
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Tactic.LinearCombination
 
@@ -45,22 +47,21 @@ theorem isLjunggrenExceptional_iff :
         ((Odd (n / n.gcd m) ∧ Odd (m / n.gcd m) ∧ ε = 1) ∨
           (Even (n / n.gcd m) ∧ ε' = 1) ∨ (Even (m / n.gcd m) ∧ ε = ε')) := (Iff.rfl)
 
-private theorem signed_trinomial_eq (n m : ℕ) (ε ε' : ℤˣ) :
-    (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]) = trinomial 0 m n (ε' : ℤ) ε 1 := by
-  simp [trinomial_def, add_comm, add_left_comm]
-
 variable {R : Type*} [CommRing R] {z : R}
 
-private theorem common_root_equations (hm : 0 < m) (hmn : m < n)
+/-- At a common root of a signed trinomial and its mirror, the two powers multiply to
+the middle sign and the leading power satisfies a quadratic determined by the constant sign. -/
+theorem mul_eq_and_quadratic_of_aeval_eq_zero_of_aeval_mirror_eq_zero (hm : 0 < m) (hmn : m < n)
     (hz : aeval z (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]) = 0)
     (hz' : aeval z (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]).mirror = 0) :
     z ^ n * z ^ m = (ε : ℤ) ∧ (z ^ n) ^ 2 + (ε' : ℤ) * z ^ n + 1 = 0 := by
-  rw [signed_trinomial_eq, trinomial_mirror hm hmn ε'.ne_zero one_ne_zero] at hz'
+  rw [X_pow_add_C_mul_X_pow_add_C_eq_trinomial,
+    trinomial_mirror hm hmn ε'.ne_zero one_ne_zero] at hz'
   simp only [eq_intCast, map_add, map_pow, aeval_X, map_mul, map_intCast, add_zero,
     trinomial_def, pow_zero, mul_one, map_one] at hz hz'
   have he := Int.cast_units_sq (R := R) ε
   have he' := Int.cast_units_sq (R := R) ε'
-  have hpow : z ^ (n - m) * z ^ m = z ^ n := by rw [← pow_add, Nat.sub_add_cancel hmn.le]
+  have hpow := pow_sub_mul_pow z hmn.le
   -- Subtract ε times the original equation from zᵐ times the mirror equation.
   have hprod : z ^ n * z ^ m = (ε : ℤ) := by
     linear_combination
@@ -83,21 +84,29 @@ private theorem common_root_cubes (hprod : z ^ n * z ^ m = (ε : ℤ))
   rw [Units.val_mul, Int.cast_mul]
   linear_combination (ε' : ℤ) * hp - (z ^ m) ^ 3 * he' + (ε : ℤ) * (ε' : ℤ) * he
 
+/-- The cubes of the two powers at a common root recover the constant sign and the
+product of the two signs, respectively. -/
+theorem cube_eq_and_cube_eq_of_aeval_eq_zero_of_aeval_mirror_eq_zero (hm : 0 < m) (hmn : m < n)
+    (hz : aeval z (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]) = 0)
+    (hz' : aeval z (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]).mirror = 0) :
+    (z ^ n) ^ 3 = (ε' : ℤ) ∧ (z ^ m) ^ 3 = ((ε * ε' : ℤˣ) : ℤ) := by
+  obtain ⟨hp, hq⟩ := mul_eq_and_quadratic_of_aeval_eq_zero_of_aeval_mirror_eq_zero hm hmn hz hz'
+  exact common_root_cubes hp hq
+
 /-- A common root of a signed trinomial and its mirror satisfies `z^(6 gcd(n,m)) = 1`
 over any commutative ring. -/
 theorem pow_eq_one_of_aeval_eq_zero_of_aeval_mirror_eq_zero (hm : 0 < m) (hmn : m < n)
     (hz : aeval z (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]) = 0)
     (hz' : aeval z (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]).mirror = 0) :
     z ^ (6 * n.gcd m) = 1 := by
-  obtain ⟨hp, hq⟩ := common_root_equations hm hmn hz hz'
-  obtain ⟨hn, hm'⟩ := common_root_cubes hp hq
+  obtain ⟨hn, hm'⟩ := cube_eq_and_cube_eq_of_aeval_eq_zero_of_aeval_mirror_eq_zero hm hmn hz hz'
   rw [pow_mul, pow_gcd_eq_one, pow_right_comm, pow_right_comm z 6, show 6 = 3 * 2 by decide]
   rw [pow_mul, pow_mul, hn, hm']
   exact ⟨Int.cast_units_sq _, Int.cast_units_sq _⟩
 
 /-- For positive gcd, the exceptional sign condition is exactly compatibility
 of the two prescribed cubes after dividing the exponents by their gcd. -/
-theorem isLjunggrenExceptional_iff_pow_eq (hd : 0 < n.gcd m) :
+theorem isLjunggrenExceptional_iff_three_dvd_and_pow_eq (hd : 0 < n.gcd m) :
     IsLjunggrenExceptional n m ε ε' ↔
       3 ∣ n / n.gcd m + m / n.gcd m ∧ ε' ^ (m / n.gcd m) = (ε * ε') ^ (n / n.gcd m) := by
   rw [isLjunggrenExceptional_iff]
@@ -106,8 +115,7 @@ theorem isLjunggrenExceptional_iff_pow_eq (hd : 0 < n.gcd m) :
   generalize n / n.gcd m = a, m / n.gcd m = b at hc ⊢
   rw [Int.units_pow_eq_pow_mod_two, Int.units_pow_eq_pow_mod_two (ε * ε')]
   rcases Nat.even_or_odd a with ha | ha <;> rcases Nat.even_or_odd b with hb | hb
-  · have hd := Nat.dvd_gcd (even_iff_two_dvd.mp ha) (even_iff_two_dvd.mp hb)
-    simp [hc.gcd_eq_one] at hd
+  · exact (Nat.not_coprime_of_dvd_of_dvd one_lt_two ha.two_dvd hb.two_dvd hc).elim
   · simp [Nat.even_iff, Nat.odd_iff, Nat.even_iff.mp ha, Nat.odd_iff.mp hb]
   · simp [Nat.even_iff, Nat.odd_iff, Nat.odd_iff.mp ha, Nat.even_iff.mp hb,
       eq_comm (a := (1 : ℤˣ)), mul_eq_one_iff_eq_inv]
@@ -120,12 +128,12 @@ theorem isLjunggrenExceptional_of_aeval_eq_zero_of_aeval_mirror_eq_zero
     (hz : aeval z (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]) = 0)
     (hz' : aeval z (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]).mirror = 0) :
     IsLjunggrenExceptional n m ε ε' := by
-  obtain ⟨hp, hq⟩ := common_root_equations hm hmn hz hz'
+  obtain ⟨hp, hq⟩ := mul_eq_and_quadratic_of_aeval_eq_zero_of_aeval_mirror_eq_zero hm hmn hz hz'
   obtain ⟨hn, hm'⟩ := common_root_cubes hp hq
   have hcross : (z ^ n) ^ (m / n.gcd m) = (z ^ m) ^ (n / n.gcd m) := by
-    rw [← pow_mul, ← pow_mul, ← Nat.mul_div_assoc n (Nat.gcd_dvd_right n m),
-      ← Nat.mul_div_assoc m (Nat.gcd_dvd_left n m), mul_comm n m]
-  rw [isLjunggrenExceptional_iff_pow_eq (Nat.gcd_pos_of_pos_right n hm)]
+    rw [← pow_mul, ← pow_mul, Nat.mul_div_gcd_eq_div_gcd_mul n m,
+      mul_comm (n / n.gcd m) m]
+  rw [isLjunggrenExceptional_iff_three_dvd_and_pow_eq (Nat.gcd_pos_of_pos_right n hm)]
   constructor
   · -- The square of the leading power has order exactly three.
     have horder : orderOf ((z ^ n) ^ 2) = 3 := by
@@ -152,7 +160,8 @@ theorem irreducible_X_pow_add_C_mul_X_pow_add_C (hm : 0 < m) (hmn : m < n)
     (h : ¬ IsLjunggrenExceptional n m ε ε') :
     Irreducible (X ^ n + C (ε : ℤ) * X ^ m + C (ε' : ℤ) : ℤ[X]) := by
   refine IsUnitTrinomial.irreducible_of_coprime'
-    ⟨0, m, n, hm, hmn, ε', ε, 1, signed_trinomial_eq n m ε ε'⟩ ?_
+    ⟨0, m, n, hm, hmn, ε', ε, 1,
+      X_pow_add_C_mul_X_pow_add_C_eq_trinomial n m (ε : ℤ) (ε' : ℤ)⟩ ?_
   exact fun _ ⟨hz, hz'⟩ =>
     h (isLjunggrenExceptional_of_aeval_eq_zero_of_aeval_mirror_eq_zero hm hmn hz hz')
 
