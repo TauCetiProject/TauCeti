@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Poisson.Dilation
 public import TauCeti.Analysis.Complex.Poisson.Moments
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
 /-!
 # Fourier multipliers of Poisson dilation
@@ -95,9 +96,8 @@ theorem _root_.Finset.hasDerivWithinAt_poissonDilation_sum_fourier (s : Finset �
       (fun u : ℝ ↦ Real.exp ((n.natAbs : ℝ) * -u) • (a n * AddCircle.fourier n x))
       ((-(n.natAbs : ℝ) * Real.exp ((n.natAbs : ℝ) * -t)) •
         (a n * AddCircle.fourier n x)) t := by
-    simpa only [Pi.neg_apply, id_eq, mul_neg, mul_one, neg_mul, neg_smul, mul_comm] using
-      (((hasDerivAt_id t).neg.const_mul (n.natAbs : ℝ)).exp).smul_const
-        (a n * AddCircle.fourier n x)
+    simpa only [mul_neg, neg_mul] using
+      (Real.hasDerivAt_exp_mul (-(n.natAbs : ℝ)) t).smul_const (a n * AddCircle.fourier n x)
   have h := (HasDerivAt.fun_sum (u := s) fun n _ ↦ hd n).hasDerivWithinAt (s := Set.Ici 0)
   have heq (u : ℝ) (hu : 0 ≤ u) :
       poissonDilation (Real.exp (-u))

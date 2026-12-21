@@ -249,7 +249,7 @@ private theorem integral_wrappedCauchyPDFReal_smul_fourier
         mul_pow, fourier_apply_eq_coe_toCircle_zpow, zpow_natCast]
       ring
   | negSucc k =>
-      have hn : (Int.negSucc k : ℤ) = -((k + 1 : ℕ) : ℤ) := by omega
+      have hn : (Int.negSucc k : ℤ) = -((k + 1 : ℕ) : ℤ) := (Int.neg_ofNat_succ k).symm
       rw [ite_eq_right (by omega)]
       simp only [Int.natAbs_negSucc, map_mul, conj_ofReal, mul_pow]
       rw [hn, AddCircle.fourier_neg, fourier_apply_eq_coe_toCircle_zpow, zpow_natCast, map_pow]

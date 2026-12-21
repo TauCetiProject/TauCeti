@@ -19,8 +19,9 @@ normalized Haar measure on every positive-period additive circle. The identity c
 both the multiplier of Poisson dilation and the Fourier moments of wrapped Cauchy densities.
 
 The argument uses Mathlib's Poisson integral formula for the analytic monomials and
-conjugation for negative frequencies, generalizing the calculation in
-`TauCeti.Probability.Distributions.WrappedCauchy.Density`.
+conjugation for negative frequencies. It is adapted from the wrapped Cauchy moment proof
+formerly in `TauCeti.Probability.Distributions.WrappedCauchy.Density`, which now uses this
+theorem.
 -/
 
 public noncomputable section
@@ -48,7 +49,7 @@ theorem integral_poissonKernel_toCircle_smul_fourier {T : ℝ} [Fact (0 < T)]
   cases n with
   | ofNat k => simpa using hnat k
   | negSucc k =>
-      have hn : (Int.negSucc k : ℤ) = -((k + 1 : ℕ) : ℤ) := by omega
+      have hn : (Int.negSucc k : ℤ) = -((k + 1 : ℕ) : ℤ) := (Int.neg_ofNat_succ k).symm
       calc
         _ = conj (∫ t : AddCircle T, poissonKernel 0 w (AddCircle.toCircle t) •
             AddCircle.fourier (k + 1 : ℕ) t ∂AddCircle.haarAddCircle) := by
