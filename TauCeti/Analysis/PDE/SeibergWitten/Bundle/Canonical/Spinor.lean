@@ -110,6 +110,8 @@ here.
   vector frame of `[p, 1]` carries `J` and the Kähler two-vector of `J` to those of the model.
 * `TauCeti.OrthonormalFrameBundle.canonicalSpinor_eq_mk`: `u₀(x) = [[p, 1], u]` for every unitary
   frame `p` over `x`.
+* `TauCeti.OrthonormalFrameBundle.halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors`: read
+  in the frame `[p, 1]`, `u₀(x)` is a positive half-spinor of the model.
 * `TauCeti.OrthonormalFrameBundle.norm_canonicalSpinor`,
   `TauCeti.OrthonormalFrameBundle.continuous_canonicalSpinor`: `u₀` has the norm of `u` and is
   continuous.
@@ -225,6 +227,20 @@ theorem canonicalSpinor_eq_mk {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).
       h₂ hQ b hJV (b.ne_zero_of_neg_norm_sq hQ) _) _ ?_).symm
   have h := bivectorExterior_apply_of_cliffordProjection_apply_eq_self o ρ hu
   rwa [coe_toPositiveHalfSpinors] at h
+
+include hJV hu in
+/-- **The canonical spinor is a positive half-spinor in every frame `[p, 1]`**: read in the model
+through the half-spinor frame of `[p, 1]` (`TauCeti.SpinCStructure.halfSpinorFrame`), for a unitary
+frame `p` over `x`, `u₀(x)` lies in the positive half-spinors, when `u` lies on the canonical line
+of the model. -/
+theorem halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors {x : X}
+    (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) :
+    SpinCStructure.halfSpinorFrame o hQ b ρ hρ 1 (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂)
+        (canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p)
+        (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) ∈ positiveHalfSpinors o ρ := by
+  rw [canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu p,
+    SpinCStructure.halfSpinorFrame_mk, positiveHalfSpinors_eq_eigenspace]
+  exact (toEigenspace u).property
 
 include hJV hu in
 /-- **The canonical spinor in a preferred chart.** In the preferred chart of the positive
