@@ -41,14 +41,6 @@ namespace TauCeti.InternalGrading
 variable {K M M' : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [Module.Finite K M]
   [AddCommGroup M'] [Module K M'] [Module.Finite K M']
 
-/-- Only finitely many pieces of an internal grading of a finite-dimensional vector space have
-nonzero dimension. -/
-theorem finite_support_finrank_piece {ι : Type*} [DecidableEq ι] (G : InternalGrading K M ι) :
-    (Function.support fun p => Module.finrank K (G.piece p)).Finite :=
-  G.finite_piece_ne_bot.subset fun p hp hbot => by
-    rw [Function.mem_support, hbot, finrank_bot] at hp
-    exact hp rfl
-
 /-- The Poincaré series of an internal bigrading of a finite-dimensional vector space: its
 coefficient in bidegree `g` is the dimension of the bidegree-`g` piece. -/
 noncomputable def poincareSeries (G : InternalGrading K M (ℤ × ℤ)) : Bigraded.Series :=

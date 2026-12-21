@@ -23,9 +23,15 @@ Let `G` be an internal grading, indexed by a type `X`, of a finitely generated m
 ring `K`. Only finitely many pieces `M_μ = G.piece μ` are nonzero, and the **formal character** of
 the grading is the element
 
-`ch M = ∑_μ rank M_μ · [μ]`
+`ch M = ∑_μ (Module.finrank K M_μ) · [μ]`
 
-of `ℤ[X]`. This file proves that it is additive on short exact sequences of graded modules.
+of `ℤ[X]`. Here `Module.finrank` is `0` for a module of infinite rank; the pieces are finitely
+generated, so this happens only when `K` fails the strong rank condition.
+
+The character is additive
+* on short exact sequences, and for a homogeneous submodule and its quotient, when `K` satisfies the
+  strong rank condition and the rank-nullity theorem (`HasRankNullity`), as a division ring does;
+* on products, when `K` satisfies the strong rank condition and the pieces are free.
 
 The maps in a short exact sequence may be linear over a ring `S` acting compatibly with `K`, and
 the sub and quotient may be taken by a homogeneous `S`-submodule. The case in view is a type-1
@@ -42,21 +48,24 @@ semiring `ℕ[ℤ × ℤ]`.
 
 ## Main definitions
 
-* `TauCeti.InternalGrading.formalCharacter`: the formal character `∑_μ rank M_μ · [μ] ∈ ℤ[X]`.
+* `TauCeti.InternalGrading.formalCharacter`: the formal character
+  `∑_μ (Module.finrank K M_μ) · [μ] ∈ ℤ[X]`.
 
 ## Main results
 
-* `TauCeti.InternalGrading.moduleFinite_piece`: the pieces are finitely generated.
-* `TauCeti.InternalGrading.formalCharacter_coeff`: the coefficients are the ranks of the pieces.
+* `TauCeti.InternalGrading.formalCharacter_coeff`: the coefficients are the values of
+  `Module.finrank` on the pieces.
 * `TauCeti.InternalGrading.sum_formalCharacter_coeff_eq_finrank`: when the pieces are free, the
-  coefficients add up to the rank of `M`.
+  coefficients add up to `Module.finrank K M`.
 * `TauCeti.InternalGrading.formalCharacter_eq_sum_of_basis`: the character is the sum of the
   degrees of a homogeneous basis.
-* `TauCeti.InternalGrading.formalCharacter_congr`: graded isomorphisms preserve the character.
-* `TauCeti.InternalGrading.formalCharacter_eq_add_of_exact`: additivity on short exact sequences.
-* `TauCeti.InternalGrading.formalCharacter_submodule_add_quotient` and
-  `TauCeti.InternalGrading.formalCharacter_prod`: additivity for a homogeneous submodule and its
-  quotient, and for a product.
+* `LinearEquiv.formalCharacter_congr`: graded isomorphisms preserve the character.
+* `TauCeti.InternalGrading.formalCharacter_eq_add_of_exact`: additivity on short exact sequences,
+  under rank-nullity.
+* `TauCeti.InternalGrading.formalCharacter_submodule_add_quotient`: additivity for a homogeneous
+  submodule and its quotient, under rank-nullity.
+* `TauCeti.InternalGrading.formalCharacter_prod`: additivity for a product of modules with free
+  pieces.
 -/
 
 public section
@@ -73,31 +82,23 @@ section Defs
 
 variable {M : Type*} [Semiring K] [Nontrivial K] [AddCommMonoid M] [Module K M] [Module.Finite K M]
 
-omit [Nontrivial K] in
-/-- Every piece of a graded finitely generated module is finitely generated, being the image of the
-module under the projection to that piece. -/
-theorem moduleFinite_piece (G : InternalGrading K M X) (μ : X) : Module.Finite K (G.piece μ) :=
-  Module.Finite.of_surjective
-    ((DirectSum.component K X (fun ν ↦ G.piece ν) μ).comp
-      (DirectSum.decomposeLinearEquiv G.piece).toLinearMap) fun x ↦ ⟨x, by simp⟩
-
 /-- **The formal character** of a graded finitely generated module: the element of `ℤ[X]` whose
-coefficient at `μ` is the rank of the piece of degree `μ`. -/
+coefficient at `μ` is the `Module.finrank` of the piece of degree `μ`. -/
 noncomputable def formalCharacter (G : InternalGrading K M X) : AddMonoidAlgebra ℤ X :=
-  .ofCoeff (Finsupp.ofSupportFinite (fun μ ↦ (finrank K (G.piece μ) : ℤ))
-    (G.finite_piece_ne_bot.subset fun μ hμ hbot ↦ hμ <| by
-      have := Submodule.subsingleton_iff_eq_bot.2 hbot
-      simp [finrank_zero_of_subsingleton]))
+  .ofCoeff (.mapRange ((↑) : ℕ → ℤ) Nat.cast_zero
+    (Finsupp.ofSupportFinite _ G.finite_support_finrank_piece))
 
-/-- The coefficient of the formal character at `μ` is the rank of the piece of degree `μ`. -/
+/-- The coefficient of the formal character at `μ` is the `Module.finrank` of the piece of degree
+`μ`. -/
 @[simp]
 theorem formalCharacter_coeff (G : InternalGrading K M X) (μ : X) :
     G.formalCharacter.coeff μ = (finrank K (G.piece μ) : ℤ) := by
-  rw [formalCharacter, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.ofSupportFinite_coe]
+  rw [formalCharacter, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.mapRange_apply,
+    Finsupp.ofSupportFinite_coe]
 
 /-- **Graded isomorphisms preserve the formal character.** -/
-theorem formalCharacter_congr [AddMonoid X] {N : Type*} [AddCommMonoid N] [Module K N]
-    [Module.Finite K N] {G : InternalGrading K M X} {H : InternalGrading K N X} (e : M ≃ₗ[K] N)
+theorem _root_.LinearEquiv.formalCharacter_congr [AddMonoid X] {N : Type*} [AddCommMonoid N]
+    [Module K N] [Module.Finite K N] {G : InternalGrading K M X} {H : InternalGrading K N X} (e : M ≃ₗ[K] N)
     (he : LinearMap.IsHomogeneous e.toLinearMap G.piece H.piece 0) :
     G.formalCharacter = H.formalCharacter :=
   AddMonoidAlgebra.ext (Finsupp.ext fun μ ↦ by
@@ -115,19 +116,6 @@ theorem formalCharacter_eq_sum_of_basis [StrongRankCondition K] {α : Type*} [Fi
   simp [Finsupp.single_apply, eq_comm]
 
 end Defs
-
-section DivisionRing
-
-variable {M : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [Module.Finite K M]
-  (G : InternalGrading K M X)
-
-/-- Over a division ring, a coefficient of the formal character vanishes exactly when the
-corresponding piece does. -/
-theorem formalCharacter_coeff_eq_zero_iff {μ : X} :
-    G.formalCharacter.coeff μ = 0 ↔ G.piece μ = ⊥ := by
-  rw [formalCharacter_coeff, Int.natCast_eq_zero, Submodule.finrank_eq_zero]
-
-end DivisionRing
 
 section Free
 
@@ -149,15 +137,34 @@ end Free
 
 section Exact
 
-variable [AddRightCancelMonoid X] [Ring K] [StrongRankCondition K] {S : Type*} [Ring S] [SMul K S]
-  {M P : Type*} {N : Type v} [HasRankNullity.{v} K]
-  [AddCommGroup M] [Module K M] [Module S M] [IsScalarTower K S M] [Module.Finite K M]
-  [AddCommGroup N] [Module K N] [Module S N] [IsScalarTower K S N] [Module.Finite K N]
-  [AddCommGroup P] [Module K P] [Module S P] [IsScalarTower K S P] [Module.Finite K P]
+variable [AddMonoid X] [Ring K] [StrongRankCondition K] {M P : Type*} {N : Type v}
+  [HasRankNullity.{v} K]
+  [AddCommGroup M] [Module K M] [Module.Finite K M]
+  [AddCommGroup N] [Module K N] [Module.Finite K N]
+  [AddCommGroup P] [Module K P] [Module.Finite K P]
 
-/-- **The formal character is additive on short exact sequences.** For a short exact sequence
-`0 → M → N → P → 0` of `S`-linear maps homogeneous of degree zero, `ch N = ch M + ch P`. -/
-theorem formalCharacter_eq_add_of_exact {G : InternalGrading K M X} {H : InternalGrading K N X}
+omit [StrongRankCondition K] [HasRankNullity.{v} K] [Module.Finite K M] [Module.Finite K N] in
+/-- A map homogeneous of degree zero carries the piece of degree `μ` onto the part of its image of
+degree `μ`. The degrees form an arbitrary additive monoid, whereas
+`LinearMap.IsHomogeneous.map_piece_eq_inf_range`, for maps of any degree, needs cancellation. -/
+private theorem map_piece_eq_inf_range_of_degree_zero {G : InternalGrading K M X}
+    {H : InternalGrading K N X} {f : M →ₗ[K] N}
+    (hf : LinearMap.IsHomogeneous f G.piece H.piece 0) (μ : X) :
+    (G.piece μ).map f = H.piece μ ⊓ LinearMap.range f := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨x, hx, rfl⟩
+    exact ⟨by simpa using hf.map_mem hx, LinearMap.mem_range_self f x⟩
+  · rintro _ ⟨hy, x, rfl⟩
+    refine ⟨DirectSum.decompose G.piece x μ, SetLike.coe_mem _, ?_⟩
+    rw [← hf.coe_restrict_apply, hf.restrict_decompose, DirectSum.decompose_of_mem_same _ hy]
+
+/-- **The formal character is additive on short exact sequences.** Let `K` satisfy the strong rank
+condition and the rank-nullity theorem, as a division ring does. For a short exact sequence
+`0 → M → N → P → 0` of maps homogeneous of degree zero, `ch N = ch M + ch P`. The maps may be linear
+over any semiring `S` such that `S`-linear maps are `K`-linear. -/
+theorem formalCharacter_eq_add_of_exact {S : Type*} [Semiring S] [Module S M] [Module S N]
+    [Module S P] [LinearMap.CompatibleSMul M N K S] [LinearMap.CompatibleSMul N P K S]
+    {G : InternalGrading K M X} {H : InternalGrading K N X}
     {L : InternalGrading K P X} {f : M →ₗ[S] N} {g : N →ₗ[S] P}
     (hf : LinearMap.IsHomogeneous f G.piece H.piece 0)
     (hg : LinearMap.IsHomogeneous g H.piece L.piece 0) (hinj : Function.Injective f)
@@ -165,20 +172,17 @@ theorem formalCharacter_eq_add_of_exact {G : InternalGrading K M X} {H : Interna
     H.formalCharacter = G.formalCharacter + L.formalCharacter := by
   refine AddMonoidAlgebra.ext (Finsupp.ext fun μ ↦ ?_)
   have := H.moduleFinite_piece μ
-  have hfK : LinearMap.IsHomogeneous (f.restrictScalars K) G.piece H.piece 0 :=
-    LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ hf.map_mem hx
-  have hgK : LinearMap.IsHomogeneous (g.restrictScalars K) H.piece L.piece 0 :=
-    LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ hg.map_mem hx
+  have hfK := hf.restrictScalars K
+  have hgK := hg.restrictScalars K
+  have hexK : Function.Exact (f.restrictScalars K) (g.restrictScalars K) := by
+    simpa only [LinearMap.coe_restrictScalars] using hex
   -- `g` maps `N_μ` onto `P_μ`, and the kernel of `g` on `N_μ` is the image of `M_μ`.
   have himg : (H.piece μ).map (g.restrictScalars K) = L.piece μ := by
     have htop : LinearMap.range (g.restrictScalars K) = ⊤ := LinearMap.range_eq_top.2 hsurj
-    rw [hgK.map_piece_eq_inf_range, add_zero, htop, inf_top_eq]
+    rw [map_piece_eq_inf_range_of_degree_zero hgK, htop, inf_top_eq]
   have hker : H.piece μ ⊓ LinearMap.ker (g.restrictScalars K) =
       (G.piece μ).map (f.restrictScalars K) := by
-    rw [hfK.map_piece_eq_inf_range, add_zero]
-    congr 1
-    ext x
-    exact hex x
+    rw [map_piece_eq_inf_range_of_degree_zero hfK, hexK.linearMap_ker_eq]
   have hrank := (g.restrictScalars K).finrank_map_add_finrank_inf_ker (H.piece μ)
   rw [himg, hker, ← (Submodule.equivMapOfInjective (f.restrictScalars K) hinj _).finrank_eq]
     at hrank
@@ -187,8 +191,9 @@ theorem formalCharacter_eq_add_of_exact {G : InternalGrading K M X} {H : Interna
   omega
 
 /-- The formal character of a graded module is the sum of those of a homogeneous `S`-submodule and
-of the quotient by it. -/
-theorem formalCharacter_submodule_add_quotient (H : InternalGrading K N X) (U : Submodule S N)
+of the quotient by it, when `K` satisfies the strong rank condition and the rank-nullity theorem. -/
+theorem formalCharacter_submodule_add_quotient {S : Type*} [Ring S] [SMul K S] [Module S N]
+    [IsScalarTower K S N] (H : InternalGrading K N X) (U : Submodule S N)
     (hU : SetLike.IsHomogeneous H.piece U) [Module.Finite K U] :
     (H.submodule U hU).formalCharacter + (H.quotient U hU).formalCharacter =
       H.formalCharacter :=
