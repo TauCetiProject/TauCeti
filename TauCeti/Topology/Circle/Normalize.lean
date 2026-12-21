@@ -52,8 +52,9 @@ vanish somewhere and is continuous wherever they do not.
   `Complex.circleDirection_eq_exp_arg`, `Complex.ofReal_norm_mul_circleDirection`: the direction
   of `z ≠ 0` is `z / ‖z‖`, that of `0` is `1`, it is `exp (i arg z)`, and `z = ‖z‖ ·` its
   direction.
-* `Complex.circleDirection_coe`, `Complex.circleDirection_ofReal_mul_of_pos`: a point of the
-  circle is its own direction, and positive real multiples keep the direction.
+* `Complex.circleDirection_coe`, `Complex.circleDirection_one`,
+  `Complex.circleDirection_ofReal_mul_of_pos`: a point of the circle is its own direction, in
+  particular `1` is, and positive real multiples keep the direction.
 * `Complex.circleDirection_smul`: rotating `z ≠ 0` by a point of the circle rotates its direction.
 * `Complex.continuousAt_circleDirection`, `ContinuousOn.circleDirection`: the direction is
   continuous away from `0`.
@@ -184,6 +185,11 @@ theorem circleDirection_coe (ζ : Circle) : circleDirection ζ = ζ := by
   have h := TauCeti.sphereDirection_coe ⟨1, by simp⟩ ⟨(ζ : ℂ), by simp⟩
   rw [coe_circleDirection_eq]
   exact congrArg Subtype.val h
+
+/-- The direction of `1` is `1`. -/
+@[simp]
+theorem circleDirection_one : circleDirection 1 = 1 := by
+  simpa using circleDirection_coe 1
 
 /-- A positive real multiple of a complex number has the same direction. -/
 @[simp]

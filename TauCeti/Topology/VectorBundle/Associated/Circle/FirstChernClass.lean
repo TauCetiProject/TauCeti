@@ -112,7 +112,6 @@ theorem lineFirstChernClass_eq_zero_of_continuous_section {s : ∀ b, P b}
   refine complexEulerClass_eq_zero_of_forall_ne_zero ℂ _ (finrank_self ℂ)
     (s := fun b ↦ AssociatedBundle.mk Circle (s b) (1 : ℂ))
     (hs.totalSpaceMk_associatedBundleMk continuous_const) fun b hb ↦ ?_
-  exact one_ne_zero ((AssociatedBundle.mk_bijective (s b)).injective
-    (hb.trans (AssociatedBundle.mk_zero (s b)).symm))
+  exact one_ne_zero ((AssociatedBundle.mk_eq_zero_iff (s b) (1 : ℂ)).1 hb)
 
 end TauCeti.PrincipalBundle
