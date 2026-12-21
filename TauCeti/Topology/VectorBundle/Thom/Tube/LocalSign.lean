@@ -29,8 +29,8 @@ the total space at the zero vector `0_b` over `b`. The tube carries `(E, E ∖ {
 (`TauCeti.singularKronecker_singularRelativeCupPullback_eq_tubeShriek`), where `i^!(z)_b` is the
 image of `i^!(z)` in `Hₚ(B, B ∖ {b})`. The proof is the locality of the homology Thom map on the
 base (`TauCeti.singularKronecker_singularRelativeCupPullback_eq_homologyThomMap`), together with
-homology excision at the point `f b` along the open embedding `Φ` into a `T1` space
-(`TopPair.isIso_singularHomologyMap_ofSubsetMap_of_isOpenEmbedding`).
+excision of local homology at the point `f b` along the open embedding `Φ` into a `T1` space
+(`TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding`).
 
 **The sign of the tube.** For a closed connected oriented core and a closed oriented ambient
 manifold, the shriek image `i^![X]_ℤ` of the integral fundamental class is `[B]_ℤ` or `-[B]_ℤ`
@@ -78,15 +78,6 @@ variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [N
 
 variable {X : Type w} [TopologicalSpace X] {f : C(B, X)} {Φ : C(TotalSpace F E, X)}
 
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
-  [FiberBundle F E] [VectorBundle ℝ F E] in
-/-- A tube carries the vectors other than the zero vector `0_b` off the point `f b`. -/
-theorem mapsTo_compl_singleton_zeroSection (hΦ : Function.Injective Φ)
-    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (b : B) :
-    MapsTo (TopCat.ofHom Φ : TopCat.of (TotalSpace F E) ⟶ TopCat.of X) {zeroSection F E b}ᶜ
-      {f b}ᶜ :=
-  fun _ hv h ↦ hv (hΦ (h.trans (hΦf b).symm))
-
 variable {K : Type w} [CommRing K] {M : ModuleCat.{w} K}
 
 /-- **The shriek map of a tube at a point of its core.** Let `Φ : E → X` be a tube around
@@ -104,8 +95,8 @@ theorem singularKronecker_singularRelativeCupPullback_eq_tubeShriek [T1Space B] 
       (TopCat.of X))
     (ζ : ((TopPair.ofSubset (X := TopCat.of (TotalSpace F E)) {zeroSection F E b}ᶜ).singularHomology
       (ModuleCat.of K K) m : ModuleCat.{w} K))
-    (hζ : TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom Φ)
-        (mapsTo_compl_singleton_zeroSection hΦ.injective hΦf b)) (ModuleCat.of K K) m ζ =
+    (hζ : localHomologyMap (ModuleCat.of K K) Φ (S := {zeroSection F E b}) (T := {f b})
+        (fun _ hv ↦ hΦ.injective (hv.trans (hΦf b).symm)) m ζ =
       (TopPair.ofSubset (X := TopCat.of X) {f b}ᶜ).singularHomologyπ (ModuleCat.of K K) m z) :
     (TopPair.ofSubset (X := TopCat.of (TotalSpace F E)) {zeroSection F E b}ᶜ).singularKronecker
         (R := ModuleCat.of K K) (M := M) K m
@@ -119,16 +110,9 @@ theorem singularKronecker_singularRelativeCupPullback_eq_tubeShriek [T1Space B] 
     rw [mem_singleton_iff] at hvb
     exact mem_zeroSectionCompl.1 hv (by rw [hvb]; rfl)
   have hfb : (range f)ᶜ ⊆ {f b}ᶜ := fun _ hx hxb ↦ hx ⟨b, hxb.symm⟩
+  have hb : Φ ⁻¹' {f b} ⊆ {zeroSection F E b} := fun _ hv ↦ hΦ.injective (hv.trans (hΦf b).symm)
   -- Excision at the point `f b` along the open embedding `Φ`.
-  have : IsIso (TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom Φ)
-      (mapsTo_compl_singleton_zeroSection hΦ.injective hΦf b)) (ModuleCat.of K K) m) := by
-    refine TopPair.isIso_singularHomologyMap_ofSubsetMap_of_isOpenEmbedding (ModuleCat.of K K)
-      (f := TopCat.ofHom Φ) hΦ _ ?_ isOpen_compl_singleton ?_ m
-    · intro v hv hvb
-      simp only [mem_preimage, mem_compl_iff, mem_singleton_iff] at hv hvb
-      exact hv (by rw [hvb]; exact hΦf b)
-    · rw [compl_compl, singleton_subset_iff]
-      exact ⟨_, hΦf b⟩
+  have := isIso_localHomologyMap_singleton_of_isOpenEmbedding (ModuleCat.of K K) Φ hΦ (hΦf b) hb m
   -- The class of `z` in the Thom pair, read through the tube.
   have := isIso_singularHomologyMap_tubePairMap (ModuleCat.of K K) F E hΦ hΦf hf m
   set zE := inv (TopPair.singularHomologyMap (tubePairMap F E Φ hΦ.injective hΦf)
@@ -143,15 +127,13 @@ theorem singularKronecker_singularRelativeCupPullback_eq_tubeShriek [T1Space B] 
   have hζE : ζ = TopPair.singularHomologyMap (TopPair.ofSubsetMap
       (𝟙 (TopCat.of (TotalSpace F E))) hE₀) (ModuleCat.of K K) m zE := by
     refine ((ConcreteCategory.mono_iff_injective_of_preservesPullback
-      (TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom Φ)
-        (mapsTo_compl_singleton_zeroSection hΦ.injective hΦf b)) (ModuleCat.of K K) m)).1
-          inferInstance) ?_
+      (localHomologyMap (ModuleCat.of K K) Φ hb m)).1 inferInstance) ?_
     have hj := ConcreteCategory.congr_hom
       (TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id (R := ModuleCat.of K K)
         (X := TopCat.of X) (S := {f b}ᶜ) (S' := (range f)ᶜ) hfb m) z
     have hcomp : TopPair.ofSubsetMap (𝟙 (TopCat.of (TotalSpace F E))) hE₀ ≫
-        TopPair.ofSubsetMap (TopCat.ofHom Φ)
-          (mapsTo_compl_singleton_zeroSection hΦ.injective hΦf b) =
+        TopPair.ofSubsetMap (Y := TopCat.of X) (B' := {f b}ᶜ) (TopCat.ofHom Φ)
+          ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 hb)) =
           tubePairMap F E Φ hΦ.injective hΦf ≫ TopPair.ofSubsetMap (𝟙 (TopCat.of X)) hfb := by
       rw [tubePairMap_eq_ofSubsetMap]
       exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _
@@ -160,7 +142,7 @@ theorem singularKronecker_singularRelativeCupPullback_eq_tubeShriek [T1Space B] 
     -- that of `TopCat.of X` via `singularHomologyFunctor`; they agree only after unfolding.
     erw [ConcreteCategory.comp_apply] at hj
     refine hζ.trans (hj.symm.trans ?_)
-    rw [hzE, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+    rw [hzE, localHomologyMap_def, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
       ← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp, hcomp]
   rw [hζE, tubeShriek_eq_of_singularHomologyπ_eq F E hΦ hΦf hf h u hzE]
   exact singularKronecker_singularRelativeCupPullback_eq_homologyThomMap F E
@@ -201,8 +183,8 @@ theorem tubeShriek_intFundamentalClass_eq_of_singularKronecker_singularRelativeC
         (oB.intFundamentalClass hp)) = (1 : ℤ))
     (ζ : ((TopPair.ofSubset (X := TopCat.of (TotalSpace F E)) {zeroSection F E b}ᶜ).singularHomology
       (𝟙_ (ModuleCat.{0} ℤ)) m : ModuleCat.{0} ℤ))
-    (hζ : TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom Φ)
-        (mapsTo_compl_singleton_zeroSection hΦ.injective hΦf b)) (𝟙_ (ModuleCat.{0} ℤ)) m ζ =
+    (hζ : localHomologyMap (𝟙_ (ModuleCat.{0} ℤ)) Φ (S := {zeroSection F E b}) (T := {f b})
+        (fun _ hv ↦ hΦ.injective (hv.trans (hΦf b).symm)) m ζ =
       (TopPair.ofSubset (X := TopCat.of X) {f b}ᶜ).singularHomologyπ (𝟙_ (ModuleCat.{0} ℤ)) m
         (oX.intFundamentalClass hm))
     (hκ : (TopPair.ofSubset (X := TopCat.of (TotalSpace F E))
