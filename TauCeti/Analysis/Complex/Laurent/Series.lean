@@ -424,6 +424,24 @@ theorem summable_norm_mul_zpow {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r ρ :
     (by simpa only [zpow_natCast] using h.summable_norm_mul_pow hrρ hρR)
     (h.summable_norm_mul_zpow_neg_add_one hrρ hρR)
 
+/-- On a symmetric annulus, both tails are absolutely summable with the same exponential
+weight for every intermediate radius at least one. -/
+theorem summable_norm_mul_zpow_abs {f : ℂ → E} {a : ℤ → E} {c : ℂ} {ρ ρ' : ℝ}
+    (h : HasLaurentSeriesOnAnnulus f a c ρ⁻¹ (ENNReal.ofReal ρ))
+    (hρ' : 1 ≤ ρ') (hρ'ρ : ρ' < ρ) :
+    Summable fun n : ℤ ↦ ‖a n‖ * ρ' ^ |n| := by
+  have hp := zero_lt_one.trans_le hρ'
+  have hlt := hρ'.trans_lt hρ'ρ
+  have hR {x : ℝ} : ENNReal.ofReal x < ENNReal.ofReal ρ ↔ x < ρ :=
+    ENNReal.ofReal_lt_ofReal_iff (hp.trans hρ'ρ)
+  have hpos := h.summable_norm_mul_pow ((inv_lt_one_of_one_lt₀ hlt).trans_le hρ') (hR.mpr hρ'ρ)
+  have hneg := h.summable_norm_mul_zpow_neg_add_one (inv_strictAnti₀ hp hρ'ρ)
+    (hR.mpr ((inv_le_one_of_one_le₀ hρ').trans_lt hlt))
+  exact Summable.of_nat_of_neg_add_one
+    (hpos.congr fun n ↦ by simp [abs_of_nonneg (Int.natCast_nonneg n)])
+    (hneg.congr fun n ↦ by
+      rw [abs_neg, abs_of_nonneg (by positivity), _root_.inv_zpow, _root_.zpow_neg, inv_inv])
+
 /-- On any closed concentric subannulus `Metric.closedBall c R' \ Metric.ball c r'` inside the open
 annulus, the Laurent terms admit a uniform summable norm majorant. -/
 theorem exists_summable_norm_bound_on_closedAnnulus {f : ℂ → E} {a : ℤ → E} {c : ℂ}

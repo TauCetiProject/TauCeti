@@ -434,17 +434,4 @@ theorem isBigO_inv_sub_one_apply_of_tendsto_one {F : Type*} [SeminormedAddCommGr
 
 end Inverse
 
-open scoped Matrix.Norms.Elementwise in
-theorem norm_vecMul_le_card_mul {ι κ R : Type*} [Fintype ι] [Fintype κ] [NormedRing R]
-    (v : ι → R) (A : Matrix ι κ R) :
-    ‖v ᵥ* A‖ ≤ (Fintype.card ι : ℝ) * ‖v‖ * ‖A‖ :=
-  (pi_norm_le_iff_of_nonneg (by positivity)).2 fun j ↦
-    calc ‖∑ i : ι, v i * A i j‖
-        ≤ ∑ i : ι, ‖v i * A i j‖ := norm_sum_le _ _
-      _ ≤ ∑ _i : ι, ‖v‖ * ‖A‖ := Finset.sum_le_sum fun i _ ↦ by
-          refine (norm_mul_le _ _).trans ?_
-          exact mul_le_mul (norm_le_pi_norm v i) (Matrix.norm_apply_le_norm A)
-            (norm_nonneg _) (norm_nonneg _)
-      _ = (Fintype.card ι : ℝ) * ‖v‖ * ‖A‖ := by simp [mul_assoc]
-
 end Matrix
