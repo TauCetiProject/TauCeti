@@ -8,7 +8,8 @@ module
 public import TauCeti.RingTheory.RingHom.StandardSyntomic
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.RingTheory.Extension.Presentation.Fiber
-import TauCeti.RingTheory.KrullDimension.Presentation
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
+import TauCeti.RingTheory.Syntomic.Fiber.Dimension
 import TauCeti.RingTheory.Syntomic.KrullDimension
 
 /-!
@@ -88,14 +89,12 @@ private theorem exists_notMem_isStandardSyntomicOfRelativeDimension_fiber_locali
     ∃ a ∉ q, Algebra.IsStandardSyntomicOfRelativeDimension n p.ResidueField
       (p.Fiber (Localization.Away a)) := by
   -- The point of the fibre `Spec (κ(p) ⊗[R] A)` corresponding to `q`.
-  let Q := PrimeSpectrum.primesOverOrderIsoFiber R A p ⟨q, inferInstance, inferInstance⟩
-  have hQ : Q.asIdeal.comap (RingHomClass.toRingHom Algebra.TensorProduct.includeRight) = q := by
-    rw [← PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply, OrderIso.symm_apply_apply]
+  obtain ⟨Q, hQp, hQ⟩ := p.exists_isPrime_comap_includeRight_eq q
   -- Choose a standard syntomic chart `(κ(p) ⊗[R] A)[1/t]` of the fibre around `Q`.
   obtain ⟨t, hdisj, _⟩ :=
-    exists_disjoint_powers_isStandardSyntomicOfRelativeDimension_of_locally h _ Q.isPrime.ne_top
-  have htQ : t ∉ Q.asIdeal :=
-    (Ideal.disjoint_powers_iff_notMem t Q.isPrime.isRadical).mp hdisj.symm
+    exists_disjoint_powers_isStandardSyntomicOfRelativeDimension_of_locally h _ hQp.ne_top
+  have htQ : t ∉ Q :=
+    (Ideal.disjoint_powers_iff_notMem t hQp.isRadical).mp hdisj.symm
   -- Up to a unit of `κ(p)`, `t` is the image `1 ⊗ a` of some `a ∉ q`.
   obtain ⟨r, hr, a, hra⟩ := Ideal.Fiber.exists_smul_eq_one_tmul p t
   have hunit : IsUnit (algebraMap R (p.Fiber A) r) := by
@@ -115,25 +114,6 @@ private theorem exists_notMem_isStandardSyntomicOfRelativeDimension_fiber_locali
     (IsLocalization.Away.tensorProductEquivTMulRight R p.ResidueField a _).trans
       ((IsLocalization.algEquiv (.powers ((1 : p.ResidueField) ⊗ₜ[R] a)) _ _).restrictScalars _)
   exact .of_algEquiv e.symm
-
-/-- A flat `R`-algebra `B` with a presentation by `n + c` generators and `c` relations, all of
-whose fibres are locally standard syntomic of relative dimension `n`, is standard syntomic of
-relative dimension `n`: its nonzero fibres have Krull dimension at most `n` because they are
-locally standard syntomic, and at least `n` by Krull's height theorem. -/
-private theorem isStandardSyntomicOfRelativeDimension_of_presentation {B : Type u} [CommRing B]
-    [Algebra R B] [Module.Flat R B] {ι σ : Type} [Finite ι] [Finite σ]
-    (P : Algebra.Presentation R B ι σ) (hP : Nat.card ι = n + Nat.card σ)
-    (h : ∀ (p : Ideal R) [p.IsPrime], RingHom.Locally (IsStandardSyntomicOfRelativeDimension n)
-      (algebraMap p.ResidueField (p.Fiber B))) :
-    Algebra.IsStandardSyntomicOfRelativeDimension n R B := by
-  refine P.isStandardSyntomicOfRelativeDimension hP fun p _ _ ↦ le_antisymm
-    (ringKrullDim_le_of_locally_isStandardSyntomicOfRelativeDimension (h p)) ?_
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal (p.Fiber B)
-  have hdim : (P.baseChange p.ResidueField).dimension = n := by
-    simp [Algebra.Presentation.dimension, hP]
-  have h₁ := (P.baseChange p.ResidueField).dimension_le_height_of_isMaximal m
-  rw [hdim] at h₁
-  exact (WithBot.coe_le_coe.mpr h₁).trans Ideal.height_le_ringKrullDim_of_isPrime
 
 /-- Let `A` be a flat, finitely presented `R`-algebra all of whose fibres `κ(p) ⊗[R] A` are locally
 standard syntomic of relative dimension `n` over `κ(p)`. Then every prime `q` of `A` has a
@@ -164,11 +144,11 @@ theorem exists_notMem_isStandardSyntomicOfRelativeDimension_localization_away [M
   obtain ⟨g', hg'q, ι', σ', _, _, P', hP'⟩ :=
     Algebra.Presentation.exists_presentation_localizationAway_of_fiber P hP q'
   let B := Localization.Away g'
-  have : Module.Flat R B := .trans R A' B
   have hB : Algebra.IsStandardSyntomicOfRelativeDimension n R B :=
-    isStandardSyntomicOfRelativeDimension_of_presentation P' hP' fun p₁ _ ↦
-      locally_fiber_of_isLocalization_away g' B p₁
-        (locally_fiber_of_isLocalization_away a A' p₁ (h p₁))
+    P'.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_fiber_le hP' fun p₁ _ _ ↦
+      ringKrullDim_le_of_locally_isStandardSyntomicOfRelativeDimension
+        (locally_fiber_of_isLocalization_away g' B p₁
+          (locally_fiber_of_isLocalization_away a A' p₁ (h p₁)))
   -- Finally `B` is the localization of `A` away from `a * g₀`, where `g'` and `g₀` are associated.
   obtain ⟨k, g₀, hg₀⟩ := IsLocalization.Away.surj a g'
   have hg₀' : Associated (algebraMap A A' g₀) g' :=
