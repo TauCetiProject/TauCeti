@@ -100,6 +100,16 @@ theorem charmatrixProd_units_conj {d : ℕ} (G : (Matrix n n R)ˣ) (X : Fin d �
   rw [Function.comp_apply, hsmul]
   exact charmatrix_units_conj G (X i)
 
+/-- Scaling both the factors and the indeterminate extracts one scalar per factor,
+even when the scalar is not invertible. -/
+theorem charmatrixProd_smul_map_comp_C_mul_X {d : ℕ} (X : Fin d → Matrix n n R) (c : R) :
+    (Polynomial.compRingHom (C c * Polynomial.X)).mapMatrix
+      (charmatrixProd (fun i ↦ c • X i)) = C (c ^ d) • charmatrixProd X := by
+  rw [charmatrixProd_def, charmatrixProd_def, map_list_prod, List.map_ofFn, map_pow]
+  simpa only [List.length_ofFn, List.map_ofFn, Function.comp_def,
+    Matrix.charmatrix_smul_map_comp_C_mul_X] using
+    (List.smul_prod (List.ofFn fun i ↦ (X i).charmatrix) (C c)).symm
+
 /-- Rescaling the indeterminate by `q⁻¹` gives the product of the scaled linear factors
 after restoring the monic leading coefficient. -/
 theorem _root_.Units.charmatrixProd_map_comp_C_mul_X {d : ℕ} (q : Rˣ)
@@ -107,20 +117,10 @@ theorem _root_.Units.charmatrixProd_map_comp_C_mul_X {d : ℕ} (q : Rˣ)
     ((q : R) ^ d) • (charmatrixProd X).map
       (Polynomial.compRingHom (C ((q⁻¹ : Rˣ) : R) * Polynomial.X)) =
       charmatrixProd (fun i ↦ (q : R) • X i) := by
-  let φ := Polynomial.compRingHom (C ((q⁻¹ : Rˣ) : R) * (Polynomial.X : R[X]))
-  have hsingle (M : Matrix n n R) : (q : R) • M.charmatrix.map φ = ((q : R) • M).charmatrix := by
-    have h := Matrix.charmatrix_smul_map_comp_C_mul_X ((q : R) • M) ((q⁻¹ : Rˣ) : R)
-    have he := congrArg (fun A : Matrix n n R[X] ↦ (q : R) • A) h
-    simpa only [RingHom.mapMatrix_apply, smul_smul, Units.inv_mul, ← smul_assoc, one_smul,
-      Polynomial.smul_eq_C_mul, ← Polynomial.C_mul, Units.mul_inv, Polynomial.C_1] using he
-  simp only [charmatrixProd_def, List.ofFn_eq_map]
-  change ((q : R) ^ d) • φ.mapMatrix ((List.finRange d).map (fun i ↦ (X i).charmatrix)).prod = _
-  rw [map_list_prod, List.map_map]
-  simp only [RingHom.mapMatrix_apply, Function.comp_def]
-  simp_rw [← hsingle, Algebra.smul_def]
-  rw [List.prod_map_mul_of_pairwise_commute (List.pairwise_of_forall fun _ _ ↦
-    Algebra.commute_algebraMap_right _ _)]
-  simp [List.map_const', List.prod_replicate]
+  have h := charmatrixProd_smul_map_comp_C_mul_X (fun i ↦ (q : R) • X i) ((q⁻¹ : Rˣ) : R)
+  simp only [smul_smul, Units.inv_mul, one_smul] at h
+  rw [← RingHom.mapMatrix_apply, h, ← smul_assoc, Polynomial.smul_eq_C_mul, ← C_mul,
+    ← mul_pow, Units.mul_inv, one_pow, C_1, one_smul]
 
 /-- The ordered product of block-diagonal linear factors is block diagonal. -/
 theorem charmatrixProd_fromBlocks {d : ℕ} {m : Type*} [Fintype m] [DecidableEq m]

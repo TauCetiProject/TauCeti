@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
+public import Mathlib.Algebra.NeZero
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
@@ -17,7 +18,8 @@ import TauCeti.Logic.Equiv.Fin.Rotate
 
 The equivalence omitting the last finite index embeds preceding indices by `Fin.castSucc`.
 The quotient-remainder equivalence identifies a natural number with a block number and a
-position inside that block; `Nat.piDivModEquiv` does this for each entry of a tuple.
+position inside that block. `Nat.piDivModEquiv` does this for each entry of a tuple.
+`Int.winPow` and `Int.winIdx` compute the quotient and remainder of a translated finite index.
 This file records the induced block permutations and compatibility of nested blocks with the
 finite-product indexing equivalence. It also computes the inverse casts along `Nat.mul_assoc`,
 `Nat.one_mul` and `Nat.mul_one` in product coordinates.
@@ -447,3 +449,21 @@ theorem Nat.divModEquiv_symm_finProdFinEquiv (m n : ℕ) [NeZero m] [NeZero n]
   -- finite-product index by definition; this leaves a polynomial identity for `ring`.
   change i * (n * m) + (j + m * r) = (i * n + r) * m + j
   ring
+
+namespace Int
+
+variable {d : ℕ} [NeZero d]
+
+/-- Quotient of the translated finite index `a + k` by the block length `d`. -/
+def winPow (a : ℤ) (k : Fin d) : ℤ := (divModEquiv d (a + k)).1
+
+/-- Remainder of the translated finite index `a + k` in a block of length `d`. -/
+def winIdx (a : ℤ) (k : Fin d) : Fin d := (divModEquiv d (a + k)).2
+
+/-- The block quotient and remainder recover the translated index. -/
+theorem winPow_mul_add_winIdx (a : ℤ) (k : Fin d) :
+    winPow a k * d + (winIdx a k).val = a + k.val := by
+  simpa only [divModEquiv_symm_apply, winPow, winIdx] using
+    (divModEquiv d).symm_apply_apply (a + k.val)
+
+end Int

@@ -124,6 +124,19 @@ theorem zpow_smul_eq_add_zsmul {G : Type*} [Group G] [MulAction G α] [AddGroup 
 
 end Translate
 
+/-- If a power of `g` carries a family entry to another only within the same slot and at exponent
+zero, then two translates of family entries coincide only in the same slot and at the same
+exponent. -/
+theorem eq_and_eq_of_zpow_smul_eq_zpow_smul {G I J α : Type*} [Group G] [MulAction G α]
+    {g : G} {a : I → J → α}
+    (h : ∀ i j u v (m : ℤ), g ^ m • a i u = a j v → i = j ∧ m = 0)
+    {i j : I} {u v : J} {m k : ℤ} (he : g ^ m • a i u = g ^ k • a j v) : i = j ∧ m = k := by
+  have he' := congrArg (g ^ (-k) • ·) he
+  rw [← mul_smul, ← mul_smul, ← zpow_add, ← zpow_add, neg_add_cancel, zpow_zero, one_smul,
+    neg_add_eq_sub] at he'
+  obtain ⟨hij, hmk⟩ := h i j u v (m - k) he'
+  exact ⟨hij, sub_eq_zero.mp hmk⟩
+
 /-- If the action of `g` commutes with the scalars and `g • v = μ • v`, then the powers of `g` act
 on `v` by the powers of `μ`. -/
 theorem pow_smul_eq_of_smul_eq {G K α : Type*} [Monoid G] [Monoid K] [MulAction G α]
