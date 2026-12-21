@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.DimensionVector
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.AlmostSplit
 
 /-!
@@ -36,6 +35,15 @@ at the target, as the arrow of `P₁` is injective.
   `TauCeti.Quiver.Kronecker.dimVector_projSrc`: the dimension vectors of `S₁`, `S₂` and `P₁`.
 * `TauCeti.Quiver.Kronecker.dimVector_src_le_tgt_of_mono`: a subrepresentation of `P₁` has
   dimension at the source at most its dimension at the target.
+
+## Implementation notes
+
+`simpleSrc`, `simpleTgt`, `projSrc` and `a2Sequence` carry `@[expose]`, as
+`TauCeti.kroneckerARSequence` does: the *statements* of `simpleTgtToProjSrc_hom`,
+`projSrcToSimpleSrc_hom`, `a2Sequence_f` and `a2Sequence_g` compare morphisms whose hom-types
+agree only once these bodies reduce. For the same reason `a2Sequence_f` and `a2Sequence_g` are not
+`@[simp]`: rewriting a map of `a2Sequence k` keeps its objects `(a2Sequence k).X₁`, …, and `simp`
+cannot close what is left, not even `(a2Sequence k).f ≫ (a2Sequence k).g = 0`.
 -/
 
 public section
@@ -131,11 +139,9 @@ theorem a2Sequence_X₂ : (a2Sequence k).X₂ = projSrc k := (rfl)
 theorem a2Sequence_X₃ : (a2Sequence k).X₃ = simpleSrc k := (rfl)
 
 /-- The first map of `0 → S₂ → P₁ → S₁ → 0` is the inclusion `S₂ → P₁`. -/
-@[simp]
 theorem a2Sequence_f : (a2Sequence k).f = simpleTgtToProjSrc k := (rfl)
 
 /-- The second map of `0 → S₂ → P₁ → S₁ → 0` is the projection `P₁ → S₁`. -/
-@[simp]
 theorem a2Sequence_g : (a2Sequence k).g = projSrcToSimpleSrc k := (rfl)
 
 /-- The sequence `0 → S₂ → P₁ → S₁ → 0` is short exact. -/
@@ -147,6 +153,15 @@ theorem shortExact_a2Sequence : (a2Sequence k).ShortExact :=
 
 instance : Mono (simpleTgtToProjSrc k) :=
   shortExact_a2Sequence.mono_f
+
+instance : Epi (projSrcToSimpleSrc k) :=
+  shortExact_a2Sequence.epi_g
+
+/-- The inclusion `S₂ → P₁` followed by the projection `P₁ → S₁` is zero. -/
+@[reassoc (attr := simp)]
+theorem simpleTgtToProjSrc_comp_projSrcToSimpleSrc :
+    simpleTgtToProjSrc k ≫ projSrcToSimpleSrc k = 0 :=
+  (a2Sequence k).zero
 
 instance : Simple (simpleSrc k) :=
   have : Simple ((ObjectProperty.ι _).obj (simpleSrc k)) := by

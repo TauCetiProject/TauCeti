@@ -19,9 +19,10 @@ import TauCeti.Algebra.Module.Torsion.Basic
 * The zero charge is a weak stability function on any essentially small abelian category. Its
   zero-charge subcategory is everything (`zeroCharge_zero`), and every nonzero object is semistable
   of slope `+∞` (`isSemistable_zero`).
-* On finitely generated modules over a nontrivial Noetherian ring `R`, in particular on
-  finite-dimensional vector spaces, no weak stability function has charge `dim`
-  (`not_exists_centralCharge_eq_finrank`): the charge `1` of `R` has argument `0`.
+* On finitely generated modules over a Noetherian ring `R`, in particular on finite-dimensional
+  vector spaces, no weak stability function has charge `dim`
+  (`not_exists_centralCharge_eq_finrank`): the charge `1` of `R` would have argument `0`, and over
+  the zero ring `R` is a zero object, of charge `0`.
 * On finitely generated `k[x]`-modules, `Z = i·rank` is a weak stability function (`rank`) whose
   zero-charge subcategory is the torsion modules (`zeroCharge_rank_iff`).
 * With `Z = i·rank`, the short exact sequence `0 → x·k[x] → k[x] → k → 0` (`xSequence`) has slopes
@@ -75,18 +76,26 @@ end Zero
 
 section Ring
 
-variable (R : Type u) [Ring R] [IsNoetherianRing R] [Nontrivial R]
+variable (R : Type u) [Ring R] [IsNoetherianRing R]
 
-/-- **`Z = dim` is not a weak stability function** on finitely generated modules over a nontrivial
-Noetherian ring, in particular on finite-dimensional vector spaces: the charge of `R` would be `1`,
-of argument `0`. -/
+/-- **`Z = dim` is not a weak stability function** on finitely generated modules over a Noetherian
+ring, in particular on finite-dimensional vector spaces: the charge of `R` would be `1`, of argument
+`0`. Over the zero ring, `R` is a zero object, of charge `0`, while its finrank is still `1`
+(`Module.finrank_subsingleton`). -/
 theorem not_exists_centralCharge_eq_finrank :
     ¬ ∃ W : WeakStabilityFunction.{u} (FGModuleCat.{u} R),
       ∀ V : FGModuleCat.{u} R, W.centralCharge (AbelianK0.of V) = Module.finrank R V := by
   rintro ⟨W, hW⟩
-  have h := W.arg_pos (FGModuleCat.of R R)
-  rw [hW, Module.finrank_self, Nat.cast_one, Complex.arg_one] at h
-  exact lt_irrefl 0 (h one_ne_zero)
+  cases subsingleton_or_nontrivial R
+  · -- over the zero ring, `R` is a zero object: its class in `K₀` is `0`, its finrank `1`
+    have h := hW (FGModuleCat.of R R)
+    rw [AbelianK0.of_eq_zero_of_isZero
+      (FGModuleCat.isZero_iff_subsingleton.2 (inferInstanceAs (Subsingleton R))), map_zero,
+      Module.finrank_subsingleton, Nat.cast_one] at h
+    exact zero_ne_one h
+  · have h := W.arg_pos (FGModuleCat.of R R)
+    rw [hW, Module.finrank_self, Nat.cast_one, Complex.arg_one] at h
+    exact lt_irrefl 0 (h one_ne_zero)
 
 end Ring
 

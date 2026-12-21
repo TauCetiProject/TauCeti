@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Quiver.Kronecker.A2.Representation
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 import TauCeti.CategoryTheory.GrothendieckGroup.FiniteDimensionalVectorSpace
 import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction
+import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.DimensionVector
 
 /-!
 # Checks: stability functions
@@ -22,7 +23,7 @@ import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction
   semistable of phase `1/2` (`isSemistable_iFinrank`), and `Z = -dim` makes every nonzero space
   semistable of phase `1` (`isSemistable_negFinrank`).
 * `Z = dim` is not a stability function (`not_exists_centralCharge_eq_finrank`), on finitely
-  generated modules over any nontrivial Noetherian ring: a stability function is a weak one
+  generated modules over any Noetherian ring: a stability function is a weak one
   (`CategoryTheory.StabilityFunction.toWeakStabilityFunction`), and no weak stability function has
   charge `dim` (`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`).
 * On finite-dimensional representations of the quiver `1 → 2`
@@ -58,10 +59,10 @@ section VectorSpace
 
 section Ring
 
-variable (R : Type u) [Ring R] [IsNoetherianRing R] [Nontrivial R]
+variable (R : Type u) [Ring R] [IsNoetherianRing R]
 
-/-- **`Z = dim` is not a stability function** on finitely generated modules over a nontrivial
-Noetherian ring, in particular on finite-dimensional vector spaces, as it is not a weak stability
+/-- **`Z = dim` is not a stability function** on finitely generated modules over a Noetherian
+ring, in particular on finite-dimensional vector spaces, as it is not a weak stability
 function (`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`). -/
 theorem not_exists_centralCharge_eq_finrank :
     ¬ ∃ Z : StabilityFunction.{u} (FGModuleCat.{u} R),
@@ -296,6 +297,8 @@ private def factorOneIso :
       -- the square; `(asIso (⊤ : Subobject _).arrow).hom` is `(⊤ : Subobject _).arrow` by `rfl`
       ((Subobject.ofLE_arrow _).trans
         (Subobject.underlyingIso_hom_comp_eq_mk (simpleTgtToProjSrc k)).symm) ≪≫
+    -- `(a2Sequence k).f` and `(a2Sequence k).X₃` are `simpleTgtToProjSrc k` and `simpleSrc k`
+    -- (`a2Sequence_f`, `a2Sequence_X₃`, both `rfl`)
     (cokernelIsCokernel _).coconePointUniqueUpToIso shortExact_a2Sequence.gIsCokernel
 
 variable (k) in
