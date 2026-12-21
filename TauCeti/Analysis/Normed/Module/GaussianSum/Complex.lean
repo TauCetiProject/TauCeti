@@ -19,8 +19,9 @@ factor `√2`, for every exponent at least one. No completeness assumption is ne
 
 The circular coefficients have second absolute moment one: they are `(g + i h) / √2`
 for independent real standard Gaussians `g` and `h`. The product representation is supplied by
-`TauCeti.Probability.properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal`.
-The two bounds allow moment estimates
+`TauCeti.Probability.properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal`, and
+`TauCeti.eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul` expresses circular moment norms in these
+real coordinates. The two bounds allow moment estimates
 for one Gaussian randomization to be transported to the other.
 
 ## References
@@ -38,7 +39,11 @@ namespace TauCeti
 
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-private theorem complexGaussian_eLpNorm_eq (x : ι → E) (p : ℝ≥0∞) :
+/-- **Real coordinates of circular Gaussian sums.** The moment norm of a sum with independent
+standard circular Gaussian coefficients is `1 / √2` times the moment norm of
+`∑ gᵢ xᵢ + i ∑ hᵢ xᵢ`, where `g` and `h` are independent vectors of independent real standard
+Gaussian coordinates. -/
+theorem eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul (x : ι → E) (p : ℝ≥0∞) :
     eLpNorm (fun z : ι → ℂ ↦ ∑ i, z i • x i) p
         (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) =
       ENNReal.ofReal ((Real.sqrt 2)⁻¹) *
@@ -103,7 +108,7 @@ theorem eLpNorm_complexGaussianSum_le_sqrt_two_mul (x : ι → E) {p : ℝ≥0�
     have h := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
     field_simp
     nlinarith [Real.sqrt_nonneg 2]
-  rw [complexGaussian_eLpNorm_eq]
+  rw [eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul]
   calc
     _ ≤ ENNReal.ofReal ((Real.sqrt 2)⁻¹) *
         (eLpNorm (S ∘ Prod.fst) p (γ.prod γ) +
@@ -134,8 +139,9 @@ theorem eLpNorm_realGaussianSum_le_sqrt_two_mul (x : ι → E) {p : ℝ≥0∞}
     exact eLpNorm_le_eLpNorm_add_of_measurePreserving hp
       ((MeasurePreserving.id γ).prod hneg) (.of_forall fun _ ↦ rfl)
       (.of_forall fun z ↦ by simp [S, Finset.sum_neg_distrib])
-  rw [complexGaussian_eLpNorm_eq, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
-    mul_inv_cancel₀ (by positivity : Real.sqrt 2 ≠ 0), ENNReal.ofReal_one, one_mul]
+  rw [eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul, ← mul_assoc,
+    ← ENNReal.ofReal_mul (by positivity), mul_inv_cancel₀ (by positivity : Real.sqrt 2 ≠ 0),
+    ENNReal.ofReal_one, one_mul]
   exact hle
 
 end TauCeti
