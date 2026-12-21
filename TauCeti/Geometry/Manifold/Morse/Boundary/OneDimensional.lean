@@ -347,16 +347,28 @@ theorem exists_ne_signedMorseBoundaryCoeff_of_finrank_eq_one (hf : IsMorse 𝓘(
     have hmem := hX.mem_morseTrajectorySlice.1 (hy ▸ mem_singleton y)
     exact hend q (fun he ↦ by rw [he, hpi] at hq; exact one_ne_zero hq) ⟨y, hmem.1, hmem.2.1⟩
   have hc := hX.augmentationSign_mul_augmentationSign_mul_signedMorseBoundaryCoeff 𝔬 hpi
+  -- The conclusion for either order `(a, a')` of the two ends.
+  have key {a a' : criticalPoints 𝓘(ℝ, E) f} {t : ℤ} (ht : t = 1 ∨ t = -1) (haa : a ≠ a')
+      (ha : manifoldMorseIndex 𝓘(ℝ, E) f a = 0)
+      (hta : ∀ q, 𝔬.augmentationSign q * hX.signedMorseBoundaryCoeff 𝔬 p q =
+        t * (Finsupp.single a 1 q - Finsupp.single a' 1 q)) :
+      (hX.signedMorseBoundaryCoeff 𝔬 p a = 1 ∨ hX.signedMorseBoundaryCoeff 𝔬 p a = -1) ∧
+      𝔬.augmentationSign a' * hX.signedMorseBoundaryCoeff 𝔬 p a' =
+        -(𝔬.augmentationSign a * hX.signedMorseBoundaryCoeff 𝔬 p a) ∧
+      ∀ q, q ≠ a → q ≠ a' → hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
+    refine ⟨?_, by rw [hta, hta]; simp [haa, haa.symm], fun q h₀ h₁ ↦ ?_⟩
+    · rw [← hc, hta]
+      rcases ht with rfl | rfl <;>
+        rcases 𝔬.augmentationSign_eq_one_or_eq_neg_one ha with h | h <;> simp [h, haa]
+    · rw [← hc, hta]
+      simp [Ne.symm h₀, Ne.symm h₁]
   refine ⟨q₀, q₁, hQ, hq₀, hq₁, ?_⟩
+  -- The diagonal cases contradict `q₀ ≠ q₁`; the other two are `key` in either order.
   rcases hreach hq₀ hy₀ with rfl | rfl <;> rcases hreach hq₁ hy₁ with rfl | rfl
-  all_goals first
-    | exact absurd rfl hQ
-    | refine ⟨?_, by rw [hcoeff, hcoeff]; simp [hQ, hQ.symm], fun q h₀ h₁ ↦ ?_⟩
-      · rw [← hc, hcoeff]
-        rcases hs with rfl | rfl <;>
-          rcases 𝔬.augmentationSign_eq_one_or_eq_neg_one hq₀ with h | h <;> simp [h, hQ]
-      · rw [← hc, hcoeff]
-        simp [Ne.symm h₀, Ne.symm h₁]
+  · exact absurd rfl hQ
+  · exact key hs hQ hq₀ hcoeff
+  · exact key (t := -s) (by omega) hQ hq₀ fun q ↦ by rw [hcoeff]; ring
+  · exact absurd rfl hQ
 
 end IsAdaptedPseudoGradient
 
