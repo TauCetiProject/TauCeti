@@ -41,7 +41,9 @@ for the bilinear map `L_n` sending `(a, B)` to the multilinear map `m ↦ L a (B
 
 For an integrable left kernel `f` with compact support, the right factor `g` can be differentiated
 under the integral whenever open sets are measurable. At each point, continuity bounds the
-derivatives of `g` on a neighbourhood of the translated support of `f`.
+derivatives of `g` on a neighbourhood of the translated support of `f`. Without compact support,
+the same holds when `g` and its derivative are bounded: then `‖L‖ ‖f‖` times those bounds
+dominates the integrands.
 
 For a compactly supported `C^N` factor,
 `HasCompactSupport.iteratedFDeriv_convolution_right` computes the `n`-th derivative for `n ≤ N`
@@ -79,6 +81,8 @@ the kernel lie in that set.
 * `HasCompactSupport.hasFDerivAt_convolution_right_of_integrable`,
   `HasCompactSupport.iteratedFDeriv_convolution_right_of_integrable`: derivatives on the right
   for an integrable, compactly supported left kernel.
+* `MeasureTheory.hasFDerivAt_convolution_right_of_integrable_of_bounded`: `D (f ⋆ g) = f ⋆ D g`
+  for an integrable left kernel and a bounded `C¹` right factor with bounded derivative.
 * `HasCompactSupport.iteratedFDeriv_convolution_right`,
   `HasCompactSupport.iteratedFDeriv_convolution_left`: `D^n (f ⋆ g) = f ⋆ D^n g` for compactly
   supported `C^N` `g`, respectively `D^n (f ⋆ g) = D^n f ⋆ g` for compactly supported `C^N` `f`,
@@ -253,6 +257,36 @@ theorem _root_.HasCompactSupport.hasFDerivAt_convolution_right_of_integrable
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
     exact le_of_lt (hsub (mem_thickening_iff.2
       ⟨x₀ - t, mem_image_of_mem _ (subset_closure ht), by simpa using hx⟩))
+  · filter_upwards with t x _
+    apply (L (f t)).hasFDerivAt.comp x
+    simpa using! (hg.differentiable one_ne_zero (x - t)).hasFDerivAt.comp x
+      ((hasFDerivAt_id x).sub_const t)
+
+/-- Differentiate the right factor of a convolution against an integrable left kernel, when the
+right factor is `C¹`, bounded, and has a bounded derivative. Neither factor needs compact
+support, and the measure need not be translation invariant. -/
+theorem hasFDerivAt_convolution_right_of_integrable_of_bounded
+    [SecondCountableTopologyEither G E'] [SecondCountableTopologyEither G (G →L[𝕜] E')]
+    {M M' : ℝ} (hf : Integrable f μ) (hg : ContDiff 𝕜 1 g) (hgM : ∀ x, ‖g x‖ ≤ M)
+    (hg'M : ∀ x, ‖fderiv 𝕜 g x‖ ≤ M') (x₀ : G) :
+    HasFDerivAt (f ⋆[L, μ] g) ((f ⋆[L.precompR G, μ] fderiv 𝕜 g) x₀) x₀ := by
+  have hmeas (x : G) : AEStronglyMeasurable (fun t ↦ L (f t) (g (x - t))) μ :=
+    L.aestronglyMeasurable_comp₂ hf.aestronglyMeasurable
+      (hg.continuous.comp ((continuous_const (y := x)).sub continuous_id)).aestronglyMeasurable
+  refine hasFDerivAt_integral_of_dominated_of_fderiv_le (𝕜 := 𝕜)
+    (F := fun x t ↦ L (f t) (g (x - t)))
+    (F' := fun x t ↦ L.precompR G (f t) (fderiv 𝕜 g (x - t))) (ball_mem_nhds x₀ one_pos)
+    (.of_forall hmeas) ?_
+    ((L.precompR G).aestronglyMeasurable_comp₂ hf.aestronglyMeasurable
+      ((hg.continuous_fderiv one_ne_zero).comp
+        ((continuous_const (y := x₀)).sub continuous_id)).aestronglyMeasurable) ?_
+    ((hf.norm.const_mul ‖L‖).mul_const M') ?_
+  · exact ((hf.norm.const_mul ‖L‖).mul_const M).mono' (hmeas x₀)
+      (.of_forall fun t ↦ L.le_of_opNorm₂_le_of_le le_rfl le_rfl (hgM _))
+  · filter_upwards with t x _
+    -- `‖(L.precompR G) a B‖ = ‖(L a).comp B‖ ≤ ‖L‖ ‖a‖ ‖B‖`.
+    exact (opNorm_comp_le (L (f t)) (fderiv 𝕜 g (x - t))).trans
+      (mul_le_mul (L.le_opNorm _) (hg'M _) (norm_nonneg _) (by positivity))
   · filter_upwards with t x _
     apply (L (f t)).hasFDerivAt.comp x
     simpa using! (hg.differentiable one_ne_zero (x - t)).hasFDerivAt.comp x
