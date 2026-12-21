@@ -17,31 +17,27 @@ measurable in their three real arguments.
 
 ## Main results
 
-* `Real.measurable_expChordIntercept`: `Real.expChordIntercept` is Borel measurable in its three
+* `Measurable.expChordIntercept`: `Real.expChordIntercept` is Borel measurable in its three
   arguments.
-* `Real.measurable_expChordSlope`: `Real.expChordSlope` is Borel measurable in its three arguments.
+* `Measurable.expChordSlope`: `Real.expChordSlope` is Borel measurable in its three arguments.
 -/
 
 public section
 
-namespace Real
-
 /-- `Real.expChordIntercept` is Borel measurable in its three arguments. -/
 @[fun_prop]
-theorem measurable_expChordIntercept {α : Type*} [MeasurableSpace α] {d c₁ c₂ : α → ℝ}
+protected theorem Measurable.expChordIntercept {α : Type*} [MeasurableSpace α] {d c₁ c₂ : α → ℝ}
     (hd : Measurable d) (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) :
-    Measurable fun x ↦ expChordIntercept (d x) (c₁ x) (c₂ x) := by
-  simp_rw [expChordIntercept_def]
+    Measurable fun x ↦ Real.expChordIntercept (d x) (c₁ x) (c₂ x) := by
+  simp_rw [Real.expChordIntercept_def]
   exact Measurable.ite (measurableSet_lt hc₂ hc₁) measurable_const
     (Measurable.ite (measurableSet_lt hc₁ hc₂) (by fun_prop) (by fun_prop))
 
 /-- `Real.expChordSlope` is Borel measurable in its three arguments. -/
 @[fun_prop]
-theorem measurable_expChordSlope {α : Type*} [MeasurableSpace α] {d c₁ c₂ : α → ℝ}
+protected theorem Measurable.expChordSlope {α : Type*} [MeasurableSpace α] {d c₁ c₂ : α → ℝ}
     (hd : Measurable d) (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) :
-    Measurable fun x ↦ expChordSlope (d x) (c₁ x) (c₂ x) := by
-  simp_rw [expChordSlope_def]
+    Measurable fun x ↦ Real.expChordSlope (d x) (c₁ x) (c₂ x) := by
+  simp_rw [Real.expChordSlope_def]
   exact Measurable.ite (measurableSet_lt hc₂ hc₁) measurable_const
     (Measurable.ite (measurableSet_lt hc₁ hc₂) (by fun_prop) (by fun_prop))
-
-end Real
