@@ -8,16 +8,25 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.MeasureTheory.Measure.RieszCapacity
 
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import Mathlib.MeasureTheory.Measure.Prod
+
 /-!
 # Mutual Riesz energies
 
-For measures `μ` and `ν` on a real normed space, the mutual Riesz energy of order `α` is the
-double integral of the bare kernel `‖x - y‖ ^ (α - n)` against `μ` and `ν`.
+For measures `μ` and `ν` on a real normed space `E`, the mutual Riesz energy of order `α` is
+the double integral of `‖x - y‖ ^ (α - n)` against `μ` and `ν`, where
+`n = Module.finrank ℝ E`. This is the bare Riesz kernel when `E` is finite-dimensional. For
+infinite-dimensional `E`, `Module.finrank ℝ E = 0`, so the exponent is `α`.
 Taking `μ = ν` recovers the existing Riesz `s`-energy `TauCeti.energy s μ` with `s = n - α`.
 
 ## Main declarations
 
 * `TauCeti.rieszMutualEnergy`: the mutual energy of two measures.
+* `TauCeti.rieszMutualEnergy_comm`: mutual energy is symmetric under measurability and
+  s-finiteness hypotheses.
 * `TauCeti.rieszMutualEnergy_self`: the self-interaction is the corresponding Riesz energy.
 
 ## References
@@ -36,9 +45,11 @@ open scoped ENNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
 
-/-- The **mutual Riesz energy** of order `α` of measures `μ` and `ν` is the iterated integral
-of the bare kernel `‖x - y‖ ^ (α - n)` against `ν` and then `μ`, where `n` is the dimension of
-the ambient space. It takes values in `ℝ≥0∞`, so no finiteness hypothesis is needed. -/
+/-- The **mutual Riesz energy** of order `α` of measures `μ` and `ν` on `E` is the iterated
+integral of `‖x - y‖ ^ (α - n)` against `ν` and then `μ`, where `n = Module.finrank ℝ E`.
+This is the bare Riesz kernel when `E` is finite-dimensional; for infinite-dimensional `E`,
+`Module.finrank ℝ E = 0`, so the exponent is `α`. The energy takes values in `ℝ≥0∞`, so no
+finiteness hypothesis is needed. -/
 noncomputable def rieszMutualEnergy (α : ℝ) (μ ν : Measure E) : ℝ≥0∞ :=
   ∫⁻ x, ∫⁻ y, ‖x - y‖ₑ ^ (α - (finrank ℝ E : ℝ)) ∂ν ∂μ
 
@@ -46,6 +57,48 @@ noncomputable def rieszMutualEnergy (α : ℝ) (μ ν : Measure E) : ℝ≥0∞ 
 theorem rieszMutualEnergy_def (α : ℝ) (μ ν : Measure E) :
     rieszMutualEnergy α μ ν =
       ∫⁻ x, ∫⁻ y, ‖x - y‖ₑ ^ (α - (finrank ℝ E : ℝ)) ∂ν ∂μ := (rfl)
+
+/-- The zero measure has zero mutual energy with every measure. -/
+@[simp]
+theorem rieszMutualEnergy_zero_left (α : ℝ) (ν : Measure E) :
+    rieszMutualEnergy α 0 ν = 0 := by
+  simp [rieszMutualEnergy]
+
+/-- Every measure has zero mutual energy with the zero measure. -/
+@[simp]
+theorem rieszMutualEnergy_zero_right (α : ℝ) (μ : Measure E) :
+    rieszMutualEnergy α μ 0 = 0 := by
+  simp [rieszMutualEnergy]
+
+/-- Scaling the left measure by a constant scales the mutual energy by that constant. -/
+theorem rieszMutualEnergy_smul_left (α : ℝ) (μ ν : Measure E) (c : ℝ≥0∞) :
+    rieszMutualEnergy α (c • μ) ν = c * rieszMutualEnergy α μ ν := by
+  simp [rieszMutualEnergy]
+
+/-- Scaling the right measure by a finite constant scales the mutual energy by that constant. -/
+theorem rieszMutualEnergy_smul_right (α : ℝ) (μ ν : Measure E) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    rieszMutualEnergy α μ (c • ν) = c * rieszMutualEnergy α μ ν := by
+  simp only [rieszMutualEnergy, lintegral_smul_measure, smul_eq_mul,
+    lintegral_const_mul' _ _ hc]
+
+/-- Mutual energy is monotone in both measures. -/
+@[gcongr]
+theorem rieszMutualEnergy_mono (α : ℝ) {μ₁ μ₂ ν₁ ν₂ : Measure E}
+    (hμ : μ₁ ≤ μ₂) (hν : ν₁ ≤ ν₂) :
+    rieszMutualEnergy α μ₁ ν₁ ≤ rieszMutualEnergy α μ₂ ν₂ :=
+  lintegral_mono' hμ fun _ ↦ lintegral_mono' hν le_rfl
+
+/-- Mutual energy is symmetric when the kernel is measurable and both measures are s-finite. -/
+theorem rieszMutualEnergy_comm [OpensMeasurableSpace E] [SecondCountableTopology E]
+    (α : ℝ) (μ ν : Measure E) [SFinite μ] [SFinite ν] :
+    rieszMutualEnergy α μ ν = rieszMutualEnergy α ν μ := by
+  have h : Measurable (Function.uncurry
+      fun x y : E ↦ ‖x - y‖ₑ ^ (α - (finrank ℝ E : ℝ))) := by
+    convert (measurable_edist (α := E)).pow_const (α - (finrank ℝ E : ℝ)) using 1
+    ext ⟨x, y⟩
+    simp only [Function.uncurry_apply_pair, eDist_eq_eNorm_sub]
+  rw [rieszMutualEnergy_def, rieszMutualEnergy_def]
+  exact (lintegral_lintegral_swap h.aemeasurable).trans (by simp only [eNorm_sub_rev])
 
 /-- The mutual energy of a measure with itself is its Riesz `(n - α)`-energy. -/
 @[simp]
