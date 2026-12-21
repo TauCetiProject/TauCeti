@@ -271,7 +271,10 @@ theorem symm_degreeMap_modulus_le_of_degree_comp (E : CoordinateChange d e H H')
     E.symm.degreeMap.modulus k ≤ k := by
   apply E.symm.degreeMap_modulus_le_of_degree_comp _ k
   rw [symm_degreeEquiv]
-  exact (E.degreeEquiv.addMonoidHomCongrLeftEquiv (N := ℤ)).eq_symm_apply.mp hdeg.symm
+  ext n
+  have hn := DFunLike.congr_fun hdeg (E.degreeEquiv.symm n)
+  rw [AddMonoidHom.comp_apply] at hn ⊢
+  exact hn.symm.trans (congrArg e.degree (E.degreeEquiv.apply_symm_apply n))
 
 end CoordinateChange
 

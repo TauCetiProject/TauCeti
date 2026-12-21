@@ -207,9 +207,9 @@ theorem completedMap_mem_wallGroup (f : GradedLieHom T ℒ ℳ) {w : SupportedRa
     {θ : d.completedBCHGroup ℒ} (hθ : θ ∈ H.wallGroup d w m) :
     f.completedMap θ ∈ H'.wallGroup e v m' := by
   refine mem_wallGroup_iff.mpr fun k => ?_
-  exact Eq.mpr (congrArg (· ∈ (H'.truncated e k).raySubmodule v m')
-    (f.log_projection_completedMap k θ))
-    (truncatedMap_mem_raySubmodule f hf le_rfl (mem_wallGroup_iff.mp hθ (T.modulus k)))
+  -- The tower object is definitionally the BCH group of the truncated Lie algebra.
+  erw [f.log_projection_completedMap k θ]
+  exact truncatedMap_mem_raySubmodule f hf le_rfl (mem_wallGroup_iff.mp hθ (T.modulus k))
 
 /-- The image of a wall group under the map induced by a graded Lie homomorphism carrying one ray
 wall sum into another lies in the target wall group. -/
