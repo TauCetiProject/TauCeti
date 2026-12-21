@@ -57,7 +57,8 @@ self-adjoint for `⟨·, ·⟩_(q,t)`.
 * `TauCeti.SymmetricFunction.lid_rTensor_weightedHallInner_weightedCauchy`,
   `TauCeti.SymmetricFunction.forall_lid_rTensor_weightedHallInner_eq_iff`: `Kₙ(d)` is the unique
   element of `Λⁿ ⊗ Λⁿ` whose contraction against `⟨f, ·⟩_c` is `f` for every `f`.
-* `TauCeti.SymmetricFunction.sum_tmul_eq_weightedCauchy_iff`: **the dual-basis criterion**.
+* `TauCeti.SymmetricFunction.sum_tmul_eq_weightedCauchy_iff_weightedHallInner`: **the dual-basis
+  criterion**.
 * `TauCeti.SymmetricFunction.rTensor_weightedCauchy_eq_lTensor_weightedCauchy_iff`: **the
   kernel criterion for adjoint maps**.
 * `TauCeti.SymmetricFunction.map_lof_weightedCauchy`: `Kₙ(d)`, placed in `Λ_R ⊗ Λ_R`, is the image
@@ -66,7 +67,7 @@ self-adjoint for `⟨·, ·⟩_(q,t)`.
 * `TauCeti.SymmetricFunction.lid_rTensor_macdonaldHallInner_macdonaldCauchy`,
   `TauCeti.SymmetricFunction.forall_lid_rTensor_macdonaldHallInner_eq_iff`: the reproducing
   property of Macdonald's kernel, and its uniqueness.
-* `TauCeti.SymmetricFunction.sum_tmul_eq_macdonaldCauchy_iff`,
+* `TauCeti.SymmetricFunction.sum_tmul_eq_macdonaldCauchy_iff_macdonaldHallInner`,
   `TauCeti.SymmetricFunction.rTensor_macdonaldCauchy_eq_lTensor_macdonaldCauchy_iff`,
   `TauCeti.SymmetricFunction.mk_map_lof_macdonaldCauchy_eq_subst_exp`: the dual-basis criterion,
   the criterion for adjoint maps and the exponential formula for Macdonald's kernel.
@@ -81,9 +82,9 @@ self-adjoint for `⟨·, ·⟩_(q,t)`.
 The statements follow those for the weight `1` in
 `TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy`, in particular
 `TauCeti.forall_lid_rTensor_stableHallInner_eq_iff` and
-`TauCeti.sum_tmul_eq_stableCauchy_iff_stableHallInner`. The weighted Cauchy element is the Casimir
-`LinearMap.casimir` of the weighted Hall inner product in degree `n`, and the criteria are those of
-`TauCeti.LinearAlgebra.PerfectPairing.Casimir`.
+`TauCeti.sum_tmul_eq_stableCauchy_iff_stableHallInner`. If `c(r) d(r) = 1` for all `r ≥ 1`, then
+`Kₙ(d)` is the Casimir `LinearMap.casimir` of `⟨·, ·⟩_c` in degree `n`, and the criteria are those
+of `TauCeti.LinearAlgebra.PerfectPairing.Casimir`.
 -/
 
 public section
@@ -101,7 +102,7 @@ variable (R : Type*) [CommRing R] [Algebra ℚ R] {n : ℕ}
 /-- **The weighted Cauchy element** `Kₙ(d) = ∑_{μ ⊢ n} z_μ⁻¹ ∏ᵢ d(μᵢ) p_μ ⊗ p_μ` of `Λⁿ ⊗ Λⁿ`. If
 `c(r) d(r) = 1` for all `r ≥ 1`, it is the tensor dual to the weighted Hall inner product
 `TauCeti.SymmetricFunction.weightedHallInner R c`
-(`TauCeti.SymmetricFunction.sum_tmul_eq_weightedCauchy_iff`). -/
+(`TauCeti.SymmetricFunction.sum_tmul_eq_weightedCauchy_iff_weightedHallInner`). -/
 noncomputable def weightedCauchy (d : ℕ → R) (n : ℕ) :
     stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n :=
   ∑ μ : n.Partition, (algebraMap ℚ R (zPart μ : ℚ)⁻¹ * (μ.parts.map d).prod) •
@@ -196,7 +197,8 @@ theorem lid_rTensor_weightedHallInner_weightedCauchy (f : stableSymmetricSubmodu
 /-- **The dual-basis criterion for the weighted form**: if `c(r) d(r) = 1` for all `r ≥ 1`, then
 families `u` and `v` of symmetric functions of degree `n` indexed by the partitions of `n` have
 `∑_λ u_λ ⊗ v_λ = Kₙ(d)` exactly when `⟨u_λ, v_μ⟩_c = δ_(λμ)`. No basis hypothesis is made. -/
-theorem sum_tmul_eq_weightedCauchy_iff (u v : n.Partition → stableSymmetricSubmodule R n) :
+theorem sum_tmul_eq_weightedCauchy_iff_weightedHallInner
+    (u v : n.Partition → stableSymmetricSubmodule R n) :
     ∑ μ, u μ ⊗ₜ[R] v μ = weightedCauchy R d n ↔
       ∀ μ ν, weightedHallInner R c (of _ n (u μ)) (of _ n (v ν)) = if μ = ν then 1 else 0 := by
   have := isPerfPair_weightedToDual_stablePsumPartBasis (n := n) hcd
@@ -287,7 +289,7 @@ variable (F : Type*) [Field F] [CharZero F] {n : ℕ}
 `∑_{μ ⊢ n} z_μ⁻¹ ∏ᵢ (1 - t^μᵢ)/(1 - q^μᵢ) p_μ ⊗ p_μ`, the weighted Cauchy element for the weight
 `d(r) = (1 - tʳ)/(1 - qʳ)`. When `qʳ = 1`, the convention `x / 0 = 0` makes `d(r)` zero. If neither
 `q` nor `t` is a root of unity, it is the tensor dual to the `(q, t)`-scalar product
-(`TauCeti.SymmetricFunction.sum_tmul_eq_macdonaldCauchy_iff`). -/
+(`TauCeti.SymmetricFunction.sum_tmul_eq_macdonaldCauchy_iff_macdonaldHallInner`). -/
 noncomputable def macdonaldCauchy (q t : F) (n : ℕ) :
     stableSymmetricSubmodule F n ⊗[F] stableSymmetricSubmodule F n :=
   weightedCauchy F (fun r => (1 - t ^ r) / (1 - q ^ r)) n
@@ -360,11 +362,12 @@ theorem lid_rTensor_macdonaldHallInner_macdonaldCauchy (f : stableSymmetricSubmo
 of unity, families `u` and `v` of symmetric functions of degree `n` indexed by the partitions of `n`
 have `∑_λ u_λ ⊗ v_λ` equal to the term of degree `n` of `Π(x, y; q, t)` exactly when
 `⟨u_λ, v_μ⟩_(q,t) = δ_(λμ)`. -/
-theorem sum_tmul_eq_macdonaldCauchy_iff (u v : n.Partition → stableSymmetricSubmodule F n) :
+theorem sum_tmul_eq_macdonaldCauchy_iff_macdonaldHallInner
+    (u v : n.Partition → stableSymmetricSubmodule F n) :
     ∑ μ, u μ ⊗ₜ[F] v μ = macdonaldCauchy F q t n ↔
       ∀ μ ν, macdonaldHallInner F q t (of _ n (u μ)) (of _ n (v ν)) = if μ = ν then 1 else 0 := by
   rw [macdonaldCauchy_def, macdonaldHallInner_def]
-  exact sum_tmul_eq_weightedCauchy_iff (macdonald_weight_mul_weight hq ht) u v
+  exact sum_tmul_eq_weightedCauchy_iff_weightedHallInner (macdonald_weight_mul_weight hq ht) u v
 
 /-- **The kernel criterion for adjoint maps and the `(q, t)`-scalar product**: if neither `q` nor
 `t` is a root of unity, linear maps `f : Λᵐ → Λⁿ` and `g : Λⁿ → Λᵐ` satisfy
