@@ -46,7 +46,9 @@ and `K₀(Q)`, equals `K₁(Q)` for `D = ⊥` and `K₀(Q)` for the trivial quot
 Everything is stated for an arbitrary family of ring morphisms `f x : R x →+* K x` to fields,
 indexed by any type, and then specialised to the reductions `ℤ_x → ℤ/xℤ`. There `[K₀(Q) : K₁(Q)]`
 is `∏_{x ∈ Q} (x - 1)`. Patching uses the quotient of `Δ_Q` by its `n`-th powers, for `n` a power
-of `p`: since each `(ℤ/xℤ)ˣ` is cyclic of order `x - 1`, the corresponding level has index
+of a fixed prime `p` not in `Q` (the residual characteristic of the Galois representations being
+patched; it is not the prime argument `p` of `PadicInt.toZMod`, which here is always some `x ∈ Q`):
+since each `(ℤ/xℤ)ˣ` is cyclic of order `x - 1`, the corresponding level has index
 `∏_{x ∈ Q} gcd(x - 1, n)` in `K₀(Q)`, which is `n ^ |Q|` when every `x ∈ Q` is `1` modulo `n`.
 For `Q` empty the diamond group is trivial and `K₀(Q) = K₁(Q)`.
 
@@ -345,8 +347,9 @@ theorem relIndex_klingenLevelPlusPi_toZMod [Fintype ι] (i : l) :
 
 /-- **The level of the quotient `Δ_Q / Δ_Qⁿ` at a finite family of primes**: the preimage in
 `K₀(Q)` of the `n`-th powers of `Δ_Q = ∏_{x ∈ Q} (ℤ/xℤ)ˣ` has index `∏_{x ∈ Q} gcd(x - 1, n)`.
-For `n` a power of `p` at least the `p`-part of every `x - 1`, the quotient `Δ_Q / Δ_Qⁿ` is the
-maximal `p`-power quotient of `Δ_Q`. -/
+For `n` a power of a fixed prime `p` not in `Q` (the residual characteristic in patching, not the
+prime argument of `PadicInt.toZMod`), with `n` at least the `p`-part of every `x - 1`, the quotient
+`Δ_Q / Δ_Qⁿ` is the maximal `p`-power quotient of `Δ_Q`. -/
 theorem relIndex_klingenDiamondLevel_range_powMonoidHom_toZMod [Fintype ι] (i : l) (n : ℕ) :
     (klingenDiamondLevel l (fun j ↦ PadicInt.toZMod (p := x j)) i
         (powMonoidHom n).range).relIndex
@@ -376,16 +379,16 @@ example {f : Empty → ℤ_[3] →+* ZMod 3} (i : l) :
   ext γ
   simp
 
-/-- At `p = 5` and `Q = {11}`, `Δ_Q = (ℤ/11ℤ)ˣ` has order `10`: this is the index
+/-- For `Q = {11}`, `Δ_Q = (ℤ/11ℤ)ˣ` has order `10`: this is the index
 `[K₀(Q) : K₁(Q)]`. -/
 example [Fact (Nat.Prime 11)] (i : Fin 2) :
     (klingenLevelPlusPi (Fin 2) (fun _ : Unit ↦ PadicInt.toZMod (p := 11)) i).relIndex
         (klingenLevelPi (Fin 2) (fun _ : Unit ↦ PadicInt.toZMod (p := 11)) i) = 10 := by
   simpa using relIndex_klingenLevelPlusPi_toZMod (fun _ : Unit ↦ 11) i
 
-/-- At `p = 5` and `Q = {11}`, the maximal `5`-power quotient of `Δ_Q` has order `5`, already
-reached by the quotient by the fifth powers and unchanged by the quotient by the `25`-th powers:
-the patching level `K_D(Q)` for `D = Δ_Q⁵` has index `5` in `K₀(Q)`, not `10`. -/
+/-- For `Q = {11}`, the maximal `5`-power quotient of `Δ_Q` (relevant when `p = 5`) has order `5`,
+already reached by the quotient by the fifth powers and unchanged by the quotient by the `25`-th
+powers: the patching level `K_D(Q)` for `D = Δ_Q⁵` has index `5` in `K₀(Q)`, not `10`. -/
 example [Fact (Nat.Prime 11)] (i : Fin 2) :
     (klingenDiamondLevel (Fin 2) (fun _ : Unit ↦ PadicInt.toZMod (p := 11)) i
         (powMonoidHom 5).range).relIndex
