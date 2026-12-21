@@ -130,6 +130,22 @@ theorem localDatum_zero_left (v : Fock.FockSpace (Fock.blockSign (InfinitePlace 
         (rfl)
     _ = 0 := by simp
 
+/-- The local datum is additive in the function `Ψ`. -/
+theorem localDatum_add_left (Ψ Ψ' : LocallyConstant.compactlySupported ℂ (n → F) ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h (Ψ + Ψ') v = W.localDatum s hc h Ψ v + W.localDatum s hc h Ψ' v := by
+  rw [localDatum_def, localDatum_def, localDatum_def, ← map_add]
+  -- The function named by `Ψ + Ψ'` is, by definition, the sum of the ones named by `Ψ` and
+  -- `Ψ'`, and a sum `T + T'` of operators sends the vacuum to `T vac + T' vac`.
+  exact congrArg (W.realIntegrated s v)
+    (congrArg (fun T ↦ T (W.dataVacuum s)) ((W.schrodingerOp s hc).map_add
+      ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
+        (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
+          (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩
+      ⟨fun x ↦ Ψ'.val (π ∘ x), W.mem_range_schrodingerCombination hc
+        (h.isSchwartzBruhatAbove_comp Ψ'.val.isLocallyConstant
+          (LocallyConstant.mem_compactlySupported.1 Ψ'.property))⟩))
+
 /-- The local datum is homogeneous in the function `Ψ`. -/
 theorem localDatum_smul_left (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) (c : ℂ)
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
