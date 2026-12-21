@@ -27,28 +27,29 @@ public section
 
 namespace TauCeti
 
-universe uR uA uLift
+universe uR uA uLift uι
 
-variable {S : Type uR} {M : Type uA} [CommRing S] [Ring M] [Algebra S M]
+variable {S : Type uR} {M : Type uA} [CommSemiring S] [Semiring M] [Algebra S M]
+  {ι : Type uι} [DecidableEq ι] [AddMonoid ι]
 
 attribute [local instance] ULift.algebra'
 
 /-- Transport a grading to the lifted carrier over the lifted scalars: restrict the scalars of
 its internal grading and map it along `ULift.moduleEquiv`. -/
-noncomputable abbrev uliftGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜] :
-    ℤ → Submodule (ULift.{uLift} S) (ULift.{uLift} M) :=
+noncomputable abbrev uliftGrading (𝓜 : ι → Submodule S M) [GradedAlgebra 𝓜] :
+    ι → Submodule (ULift.{uLift} S) (ULift.{uLift} M) :=
   (((InternalGrading.ofDecomposition 𝓜).restrictScalars (ULift.{uLift} S)).map
     (ULift.moduleEquiv : ULift.{uLift} M ≃ₗ[ULift.{uLift} S] M).symm).piece
 
 /-- Membership in the lifted grading is membership of the underlying element. -/
-theorem mem_uliftGrading_iff (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜]
-    (p : ℤ) (x : ULift.{uLift} M) :
+theorem mem_uliftGrading_iff (𝓜 : ι → Submodule S M) [GradedAlgebra 𝓜]
+    (p : ι) (x : ULift.{uLift} M) :
     x ∈ uliftGrading.{uR, uA, uLift} 𝓜 p ↔ x.down ∈ 𝓜 p := by
   rw [uliftGrading, InternalGrading.mem_map_ulift_piece_iff,
     InternalGrading.mem_restrictScalars_piece, InternalGrading.ofDecomposition_piece]
 
 /-- The lifted grading carries the transported graded algebra structure. -/
-noncomputable instance uliftGradedAlgebra (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜] :
+noncomputable instance uliftGradedAlgebra (𝓜 : ι → Submodule S M) [GradedAlgebra 𝓜] :
     GradedAlgebra (uliftGrading.{uR, uA, uLift} 𝓜) where
   toDecomposition := by
     -- `uliftGrading` is the piece family of this mapped internal grading by definition.

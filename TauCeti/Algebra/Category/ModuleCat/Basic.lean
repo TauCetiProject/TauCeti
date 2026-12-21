@@ -84,6 +84,14 @@ theorem hom_eqToHom_comp_ofHom_comp_eqToHom_surjective_iff {R : Type u} [Ring R]
   subst h h'
   simp
 
+/-- Transporting an element of a submodule along `eqToHom` between the module objects of two equal
+submodules does not change the underlying element. -/
+theorem coe_eqToHom_submodule {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
+    {P Q : Submodule R M} (h : P = Q) (x : P) :
+    (eqToHom (congrArg (fun P : Submodule R M ↦ ModuleCat.of R P) h) x : M) = (x : M) := by
+  subst Q
+  rw [eqToHom_refl, ModuleCat.id_apply]
+
 end ModuleCat
 
 namespace CategoryTheory.Functor

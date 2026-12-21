@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.CochainComplex
+public import TauCeti.Algebra.Module.ULift
 public import TauCeti.RingTheory.GradedAlgebra.ULift
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 
@@ -18,6 +19,8 @@ comparisons belong in the tensor-product modules.
 
 ## Main results
 
+* `TauCeti.uliftRestrictScalarsFunctor`: restriction of scalars along `ULift.ringEquiv` on cochain
+  complexes.
 * `TauCeti.isDGAlgebra_uliftGrading`: transport a DG algebra to lifted scalars and
   carrier.
 * `TauCeti.IsDGAlgebra.uliftCochainIso`: compare the original cochain complex, after scalar
@@ -32,47 +35,40 @@ open CategoryTheory
 
 namespace TauCeti
 
-universe uR uA uB uC uLift
+universe uR uA uB uC uLift v
 
 variable {S : Type uR} {M : Type uA} {N : Type uB}
   [CommRing S] [Ring M] [Algebra S M]
 
 attribute [local instance] ULift.algebra'
 
-/-- Transport the differential along the native carrier lift equivalence. -/
-noncomputable def uliftDifferential (dM : M →ₗ[S] M) :
-    ULift.{uLift} M →ₗ[ULift.{uLift} S] ULift.{uLift} M :=
-  (ULift.moduleEquiv : ULift.{uLift} M ≃ₗ[ULift.{uLift} S] M).symm.toLinearMap ∘ₗ
-    dM.restrictScalars (ULift.{uLift} S) ∘ₗ
-    (ULift.moduleEquiv : ULift.{uLift} M ≃ₗ[ULift.{uLift} S] M).toLinearMap
-
-/-- The transported differential evaluates to the original differential after lowering. -/
-@[simp]
-theorem uliftDifferential_down (dM : M →ₗ[S] M) (x : ULift.{uLift} M) :
-    (uliftDifferential.{uR, uA, uLift} dM x).down = dM x.down := (rfl)
+variable (S) in
+/-- Restriction of scalars along `ULift.ringEquiv`, applied termwise to cochain complexes. -/
+noncomputable abbrev uliftRestrictScalarsFunctor :
+    CochainComplex (ModuleCat.{v} S) ℤ ⥤ CochainComplex (ModuleCat.{v} (ULift.{uLift} S)) ℤ :=
+  (ModuleCat.restrictScalars (ULift.ringEquiv : ULift.{uLift} S ≃+* S).toRingHom
+    ).mapHomologicalComplex (ComplexShape.up ℤ)
 
 /-- The transported grading and differential form a DG algebra. -/
 theorem isDGAlgebra_uliftGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜]
     {dM : M →ₗ[S] M} (h : IsDGAlgebra 𝓜 dM) :
     IsDGAlgebra (uliftGrading.{uR, uA, uLift} 𝓜)
-      (uliftDifferential.{uR, uA, uLift} dM) where
+      (LinearMap.ulift.{uR, uA, uA, uLift} dM) where
   map_mem := by
     intro p x hx
     rw [mem_uliftGrading_iff] at hx ⊢
-    rw [uliftDifferential_down]
+    rw [LinearMap.down_ulift_apply]
     exact h.map_mem hx
   sq_zero := by
     intro x
     apply ULift.ext
-    rw [uliftDifferential_down, uliftDifferential_down]
+    rw [LinearMap.down_ulift_apply, LinearMap.down_ulift_apply]
     exact h.sq_zero x.down
   leibniz := by
     intro p a ha b
     rw [mem_uliftGrading_iff] at ha
     apply ULift.ext
-    -- Lowering the lifted multiplication and scalar action recovers the original Leibniz law.
-    change dM (a.down * b.down) = dM a.down * b.down +
-      p.negOnePow • (a.down * dM b.down)
+    simp only [LinearMap.down_ulift_apply, ULift.add_down, ULift.mul_down, ULift.smul_down]
     exact h.leibniz ha b.down
 
 /-- Compare one homogeneous component before and after the carrier lift. -/
@@ -183,7 +179,7 @@ private theorem uliftDegreeIso_comm {𝓜 : ℤ → Submodule S M} [GradedAlgebr
   apply Subtype.ext
   apply ULift.ext
   repeat rw [ModuleCat.comp_apply]
-  rw [uliftDegreeIso_down, gradedCochainComplexXEquiv_d, uliftDifferential_down,
+  rw [uliftDegreeIso_down, gradedCochainComplexXEquiv_d, LinearMap.down_ulift_apply,
     uliftDegreeIso_down]
   exact restrictScalars_d_down h p x
 
@@ -250,8 +246,11 @@ noncomputable def ulift (f : DGAlgHom hM hN) :
   map_d' := by
     intro x
     apply ULift.ext
-    -- Lower both sides of the transported differential compatibility equation.
-    change dN (f x.down) = f (dM x.down)
+    -- The map being defined applies `AlgHom.ulift` of `f`; name it so its evaluation lemma applies.
+    change (dN.ulift (AlgHom.ulift.{uLift, uLift, uLift} f.toGradedAlgHom.toAlgHom x)).down =
+      (AlgHom.ulift.{uLift, uLift, uLift} f.toGradedAlgHom.toAlgHom (dM.ulift x)).down
+    rw [LinearMap.down_ulift_apply, AlgHom.down_ulift_apply, AlgHom.down_ulift_apply,
+      LinearMap.down_ulift_apply]
     exact f.map_d x.down
 
 /-- The transported DG map evaluates to the original map after lowering. -/
