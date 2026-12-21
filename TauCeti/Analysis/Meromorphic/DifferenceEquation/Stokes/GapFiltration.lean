@@ -401,15 +401,6 @@ abbrev _root_.Units.stokesGapPresheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ →
 abbrev _root_.Units.stokesGapSheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) (d : ℤ) :=
   stokesHorizontalSheaf q B B (fun i j ↦ μ j - μ i ≠ d)
 
-/-- The underlying presheaf of the gap sheaf is the gap presheaf. -/
-theorem _root_.Units.stokesGapSheaf_obj (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) (d : ℤ) :
-    (stokesGapSheaf q μ B d).obj = stokesGapPresheaf q μ B d := (rfl)
-
-/-- Sections of the gap sheaf in the coordinates of the corresponding horizontal blocks. -/
-abbrev _root_.Units.stokesGapSheafObjEquiv (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) (d : ℤ)
-    (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :=
-  stokesHorizontalSheafObjEquiv q B B (fun i j ↦ μ j - μ i ≠ d) U
-
 /-- Holomorphic horizontal Hom-block sections between slope blocks `a` and `b`. -/
 abbrev StokesBlockSection (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
     (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) (a b : ℤ) :=
@@ -613,8 +604,9 @@ def _root_.Units.stokesGapProjection (a : ℤ) :
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ)
     (X : (stokesGapSheaf q μ B d).obj.obj U) :
     (stokesGapProjection q μ B d a).hom.app U X =
-      StokesGapSection.toBlocks (stokesGapSheafObjEquiv q μ B d U X) a := by
-  rw [stokesGapSheafObjEquiv, stokesHorizontalSheafObjEquiv_apply]
+      StokesGapSection.toBlocks
+        (stokesHorizontalSheafObjEquiv q B B (fun i j ↦ μ j - μ i ≠ d) U X) a := by
+  rw [stokesHorizontalSheafObjEquiv_apply]
   -- The projection is defined by evaluating the block decomposition at `a`.
   rfl
 
