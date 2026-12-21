@@ -165,7 +165,7 @@ theorem norm_map_le_mul_mass {V : Type*} [SeminormedAddCommGroup V] (f : Λ →+
     ‖f (v (TriangulatedK0.of E))‖ ≤ K * σ.mass E := by
   let F := σ.slicing.hnFiltration E
   rw [F.map_map_of_eq_sum_factor f v, σ.mass_eq_sum_factor F, Finset.mul_sum]
-  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ h (F.mem_factor i))
+  exact norm_sum_le_of_le _ fun i _ ↦ h (F.mem_factor i)
 
 /-- **The mass bounds the central charge** (Bridgeland, the paragraph after Lemma 5.2):
 `|Z(v[E])| ≤ σ.mass E`. -/

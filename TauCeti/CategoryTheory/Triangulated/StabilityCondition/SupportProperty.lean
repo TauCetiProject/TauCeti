@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.CentralChar
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Algebra.Module.ZLattice.LiftBaseChange
+import TauCeti.Data.Fintype.Lattice
 
 /-!
 # The support property and stability conditions
@@ -222,18 +223,16 @@ object `E` of every slice. -/
 theorem exists_pos_le_norm_Z :
     ∃ c, 0 < c ∧ ∀ {φ : ℝ} {E : C}, σ.slicing.P φ E → ¬ IsZero E →
       c ≤ ‖σ.Z (v (TriangulatedK0.of E))‖ := by
-  -- The classes of nonzero central charge in the finite set of classes with `|Z| ≤ 1`.
+  -- `c` is at most every positive `|Z|` on the finite set of classes with `|Z| ≤ 1`.
   let s := (fun E : C ↦ v (TriangulatedK0.of E)) ''
-      {E | (∃ φ, σ.slicing.P φ E) ∧ ‖σ.Z (v (TriangulatedK0.of E))‖ ≤ 1} ∩ {x | σ.Z x ≠ 0}
-  obtain ⟨c, hc, hcs⟩ : ∃ c, 0 < c ∧ ∀ x ∈ s, c ≤ ‖σ.Z x‖ := by
-    rcases s.eq_empty_or_nonempty with hs | hs
-    · exact ⟨1, one_pos, by simp [hs]⟩
-    obtain ⟨x, hx, hmin⟩ := Set.exists_min_image s (‖σ.Z ·‖)
-      ((σ.finite_image_setOf_mem_norm_Z_le 1).inter_of_left _) hs
-    exact ⟨_, norm_pos_iff.2 hx.2, hmin⟩
+      {E | (∃ φ, σ.slicing.P φ E) ∧ ‖σ.Z (v (TriangulatedK0.of E))‖ ≤ 1}
+  have hs : s.Finite := σ.finite_image_setOf_mem_norm_Z_le 1
+  have := hs.to_subtype
+  obtain ⟨c, hc, hcs⟩ := Finite.exists_pos_forall_le_of_pos fun x : s ↦ ‖σ.Z x.val‖
   refine ⟨min 1 c, lt_min one_pos hc, fun {φ E} hE hE' ↦ ?_⟩
   by_cases h : ‖σ.Z (v (TriangulatedK0.of E))‖ ≤ 1
-  · exact (min_le_right _ _).trans (hcs _ ⟨⟨_, ⟨⟨_, hE⟩, h⟩, rfl⟩, σ.Z_ne_zero_of_mem hE hE'⟩)
+  · exact (min_le_right _ _).trans
+      (hcs ⟨_, E, ⟨⟨_, hE⟩, h⟩, rfl⟩ (norm_pos_iff.2 (σ.Z_ne_zero_of_mem hE hE')))
   · exact (min_le_left _ _).trans (le_of_not_ge h)
 
 end StabilityCondition
