@@ -346,20 +346,16 @@ private theorem exists_strictMono_forall_isBubbleTree_neck (h₀ : σ.Compatible
     (w := fun k ↦ u k ∘ realChart (q.endShift (L k q - c)))
     (fun k ↦ (hu k).comp (q.contDiff_realChart_endShift _).contMDiff.contMDiffOn
       fun w hw ↦ hχS k (hΩD hw))
-    (fun n y hy hyΩ ↦ ?_)
+    -- Beyond the neck the translated solutions solve the Floer equation of the datum with every
+    -- neck at `c`.
+    (fun n y hy hyΩ ↦
+      isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuationAlmostComplex h₀
+        J₁ J₂ hJ₁ hJ₂ hG hH hGs1 hHs1 (hLc n) (hDq y (hΩD hyΩ)) hy (hχS n (hΩD hyΩ))
+        ((hu n).mdifferentiableOn (by simp)) (hfl n _ (hχS n (hΩD hyΩ))))
     (fun k ↦ (integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuation
       h₀.isNondegenerate hG hH hGs1 hHs1 c (sub_nonneg.2 (hLc k)) hD hDq
       ((hu k).of_le (by norm_cast))).mono_set hΩD)
     hZ hv hm hm₀
-  -- Beyond the neck the translated solutions solve the Floer equation of the datum with every
-  -- neck at `c`.
-  have h := hfl n _ (hχS n (hΩD hyΩ))
-  rw [pairOfPantsContinuationAlmostComplex_realChart_endShift h₀ J₁ J₂ hJ₁ hJ₂ (hLc n)
-    (hDq y (hΩD hyΩ)) hy] at h
-  exact σ.isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuation hG hH
-    hGs1 hHs1 (hLc n) (hDq y (hΩD hyΩ)) (((hu n).contMDiffAt
-      (isOpen_thricePuncturedSphereReal.mem_nhds (hχS n (hΩD hyΩ)))).mdifferentiableAt
-        (by simp)) h
 
 section LongNeckTree
 

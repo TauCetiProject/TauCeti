@@ -405,14 +405,11 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_neck (h₀
   refine hbub hz₀ hΩ hΩD hz₀Ω hδ hr
     (fun k ↦ (hu k).comp (q.contDiff_realChart_endShift _).contMDiff.contMDiffOn
       fun w hw ↦ hχS k (hΩD hw))
-    (fun n y hy hyΩ ↦ ?_) hconc hv hm
-  have h := hfl n _ (hχS n (hΩD hyΩ))
-  rw [pairOfPantsContinuationAlmostComplex_realChart_endShift h₀ J₁ J₂ hJ₁ hJ₂ (hLc n)
-    (hDq y (hΩD hyΩ)) hy] at h
-  exact σ.isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuation hG hH
-    hGs1 hHs1 (hLc n) (hDq y (hΩD hyΩ)) (((hu n).contMDiffAt
-      (isOpen_thricePuncturedSphereReal.mem_nhds (hχS n (hΩD hyΩ)))).mdifferentiableAt
-        (by simp)) h
+    (fun n y hy hyΩ ↦
+      isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuationAlmostComplex h₀
+        J₁ J₂ hJ₁ hJ₂ hG hH hGs1 hHs1 (hLc n) (hDq y (hΩD hyΩ)) hy (hχS n (hΩD hyΩ))
+        ((hu n).mdifferentiableOn (by simp)) (hfl n _ (hχS n (hΩD hyΩ))))
+    hconc hv hm
 
 section LongNeckBubble
 
