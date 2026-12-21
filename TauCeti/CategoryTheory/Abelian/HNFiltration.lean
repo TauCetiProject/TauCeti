@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Subobject.Lattice
+public import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
 import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 
 /-!
@@ -38,9 +39,9 @@ Harder–Narasimhan filtrations have one factor.
   to `P` and `φ`.
 * `CategoryTheory.Abelian.HNFiltration.factor`: the factor `Eᵢ₊₁ / Eᵢ`.
 * `CategoryTheory.Abelian.HasHNProperty P φ`: every object has a Harder–Narasimhan filtration.
-* `CategoryTheory.ObjectProperty.NotIsZero`, `CategoryTheory.ObjectProperty.HomVanishing`: the
-  hypotheses under which Harder–Narasimhan filtrations are unique. `NotIsZero` is
-  `¬ P.ContainsZero` (`CategoryTheory.ObjectProperty.notIsZero_iff_not_containsZero`).
+* `CategoryTheory.ObjectProperty.HomVanishing`: with `CategoryTheory.ObjectProperty.NotIsZero`
+  (`TauCeti.CategoryTheory.ObjectProperty.ContainsZero`), the hypotheses under which
+  Harder–Narasimhan filtrations are unique.
 * `CategoryTheory.Abelian.HNFiltration.ofIsZero`, `CategoryTheory.Abelian.HNFiltration.single`:
   the filtration of a zero object, with no factors, and, when `P` is closed under isomorphisms, of
   an object of `P`, with one factor.
@@ -111,20 +112,6 @@ structure HasHNProperty [LT T] (P : ObjectProperty C) (φ : C → T) : Prop wher
 end Abelian
 
 namespace ObjectProperty
-
-/-- The class `P` of semistable objects has no zero object, as Bridgeland's semistable objects
-are nonzero. The factors of a Harder–Narasimhan filtration are then nonzero. This is
-`¬ P.ContainsZero` (`ObjectProperty.notIsZero_iff_not_containsZero`), stated as a class so that
-uniqueness of filtrations can be an instance. -/
-class NotIsZero (P : ObjectProperty C) : Prop where
-  /-- Objects of `P` are nonzero. -/
-  not_isZero ⦃X : C⦄ : P X → ¬ IsZero X
-
-omit [Abelian C] in
-/-- Objects of `P` are nonzero exactly when `P` contains no zero object. -/
-lemma notIsZero_iff_not_containsZero (P : ObjectProperty C) :
-    P.NotIsZero ↔ ¬ P.ContainsZero :=
-  ⟨fun hP ⟨_, hZ, hPZ⟩ => hP.not_isZero hPZ hZ, fun h => ⟨fun X hX hZ => h ⟨X, hZ, hX⟩⟩⟩
 
 /-- *Hom-vanishing* for a class `P` of semistable objects and a phase function `φ`: every morphism
 from an object of `P` to an object of `P` of smaller phase is zero. When objects of `P` are also
