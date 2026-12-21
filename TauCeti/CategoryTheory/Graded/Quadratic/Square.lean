@@ -111,12 +111,13 @@ def liftEquiv :
   left_inv m := by
     funext x
     ext a b
-    exact lift_path m x a b
+    classical
+    rw [TensorProduct.curry_apply, LinearMap.comp_apply, ← path_eq_lof, lift_path]
   right_inv f := by
     apply path_ext
     intro x a b
-    rw [lift_path]
-    rfl
+    classical
+    rw [lift_path, TensorProduct.curry_apply, LinearMap.comp_apply, ← path_eq_lof]
   map_add' m n := by
     apply path_ext
     intro x a b
