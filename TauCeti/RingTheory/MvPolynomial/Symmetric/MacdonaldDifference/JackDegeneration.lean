@@ -8,8 +8,10 @@ module
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
+import TauCeti.Algebra.Ring.TruncatedBinomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Alternant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 
 /-!
 # Macdonald's first difference operator degenerates to the Laplace–Beltrami operator
@@ -26,8 +28,10 @@ up to a scalar. The main case is `q = exp (α h)`, `t = exp h` over the power se
 for `R` a `ℚ`-algebra, where `b = 1/2` and `β = α²/2`. It gives the limit `h → 0` of eigenvectors:
 let `α ≠ 0` in `R`. If a homogeneous symmetric polynomial `P` with coefficients in `R⟦h⟧`, one of
 them a unit, is an eigenvector of `D_N^1(exp (α h), exp h)`,
-then its constant term in `h` is an eigenvector of `D(α)`. This is how the Jack polynomials arise
-from the Macdonald polynomials.
+then its constant term in `h` is an eigenvector of `D(α)`. This is the operator-level step in
+obtaining the Jack polynomials as limits of the Macdonald polynomials `P_λ(q, t)`. That the
+coefficients of `P_λ(q, t)` are regular at `h = 0`, and that its limit is the Jack polynomial, is
+not proved here.
 
 The proof compares the two operators through their alternant forms, where the coefficient of
 `a_{δ + d}` is `∑ⱼ tʲ q^{dⱼ}` for `D_N^1` and `α ∑ⱼ (dⱼ choose 2) + ∑ⱼ j dⱼ` for `D(α)`.
@@ -60,21 +64,6 @@ open MvPolynomial Finset
 namespace TauCeti.Macdonald
 
 variable {R : Type*} [CommRing R] {n N : ℕ}
-
-/-- The powers of `q ≡ 1 + x h + y h²` modulo `h³`. -/
-private theorem pow_three_dvd_pow_sub {h q x y : R} (hq : h ^ 3 ∣ q - (1 + x * h + y * h ^ 2))
-    (m : ℕ) :
-    h ^ 3 ∣ q ^ m - (1 + m * x * h + (m * y + m.choose 2 * x ^ 2) * h ^ 2) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    obtain ⟨r, hr⟩ := ih
-    obtain ⟨s, hs⟩ := hq
-    refine ⟨r * q + (1 + m * x * h + (m * y + m.choose 2 * x ^ 2) * h ^ 2) * s +
-      (m * y + m.choose 2 * x ^ 2) * (x + y * h) + m * x * y, ?_⟩
-    rw [Nat.choose_succ_succ' m 1, Nat.choose_one_right]
-    push_cast
-    linear_combination q * hr + (1 + m * x * h + (m * y + m.choose 2 * x ^ 2) * h ^ 2) * hs
 
 /-- The coefficient `∑ⱼ tʲ q^(dⱼ)` of the alternant form of `D_N^1`, modulo `h³`. -/
 private theorem pow_three_dvd_sum_pow_mul_pow_sub {h q t α β b : R}
@@ -181,8 +170,8 @@ theorem exists_smul_laplaceBeltrami_map_eq_smul {S : Type*} [CommRing S] (φ : R
   obtain ⟨k, hk⟩ : h ^ 2 ∣ e - K := by
     obtain ⟨r, hr⟩ := (C_dvd_iff_dvd_coeff _ _).1 (C_pow (R := R) (σ := Fin N) h 3 ▸ hdvd) m
     refine hm.dvd_mul_right.1 ⟨h * r + α * (Jack.laplaceBeltrami α P).coeff m, ?_⟩
-    simp only [smul_eq_C_mul, AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_add,
-      sub_apply, add_apply, coeff_C_mul] at hr
+    rw [smul_eq_C_mul, ← lcoeff_apply, map_sub, map_add] at hr
+    simp only [lcoeff_apply, coeff_C_mul] at hr
     linear_combination hr
   refine ⟨k, by rw [hK] at hk; linear_combination hk, ?_⟩
   -- Cancel `h²` and apply `φ`, which kills the remaining multiple of `h`.
@@ -201,25 +190,6 @@ theorem exists_smul_laplaceBeltrami_map_eq_smul {S : Type*} [CommRing S] (φ : R
 section Exp
 
 variable [Algebra ℚ R]
-
-omit [IsDomain R] in
-/-- The second-order expansion `exp (α h) ≡ 1 + α h + (α² / 2) h²` modulo `h³`. -/
-private theorem X_pow_three_dvd_rescale_exp_sub (α : R) :
-    (PowerSeries.X : PowerSeries R) ^ 3 ∣ PowerSeries.rescale α (PowerSeries.exp R) -
-      (1 + PowerSeries.C α * PowerSeries.X +
-        PowerSeries.C (algebraMap ℚ R (1 / 2) * α ^ 2) * PowerSeries.X ^ 2) := by
-  refine PowerSeries.X_pow_dvd_iff.2 fun m hm ↦ ?_
-  interval_cases m
-  · simp
-  all_goals simp [PowerSeries.coeff_exp, PowerSeries.coeff_one, PowerSeries.coeff_X_pow,
-    mul_comm (α ^ 2), -map_mul]
-
-omit [IsDomain R] in
-/-- The second-order expansion `exp h ≡ 1 + h + (1 / 2) h²` modulo `h³`. -/
-private theorem X_pow_three_dvd_exp_sub :
-    (PowerSeries.X : PowerSeries R) ^ 3 ∣ PowerSeries.exp R -
-      (1 + PowerSeries.X + PowerSeries.C (algebraMap ℚ R (1 / 2)) * PowerSeries.X ^ 2) := by
-  simpa using X_pow_three_dvd_rescale_exp_sub (1 : R)
 
 /-- **The degeneration at `q = exp (α h)`, `t = exp h`**: over the power series ring `R⟦h⟧` of a
 domain `R` that is a `ℚ`-algebra, and for a homogeneous symmetric polynomial `f` of degree `n` in

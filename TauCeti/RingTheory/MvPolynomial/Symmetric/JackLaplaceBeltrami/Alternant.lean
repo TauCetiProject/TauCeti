@@ -102,9 +102,10 @@ theorem alternant_mul_laplaceBeltrami_sum_monomial (α : R) {ι : Type*} (s : Fi
   rw [h₂] at hsymm
   -- The first-order part, before antisymmetrization, pairs `x^δ` with the monomials `x^d`.
   set δ : Fin N →₀ ℕ := Finsupp.equivFunOnFinite.symm fun j ↦ j with hδ
+  have hδj (j : Fin N) : δ j = j := by rw [hδ, Finsupp.equivFunOnFinite_symm_apply_apply]
   have hδd (i : ι) : ⇑(δ + d i) = fun j : Fin N ↦ (j : ℕ) + d i j := by
     ext j
-    simp [hδ]
+    rw [add_apply, hδj]
   have h₁ : ∑ j, X j * pderiv j (monomial δ (1 : R)) *
         (X j * pderiv j (∑ i ∈ s, monomial (d i) (c i))) =
       ∑ i ∈ s, monomial (δ + d i) (c i * ∑ j : Fin N, (j * d i j : R)) := by
@@ -112,18 +113,26 @@ theorem alternant_mul_laplaceBeltrami_sum_monomial (α : R) {ι : Type*} (s : Fi
     rw [sum_comm]
     refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
     simp only [smul_monomial, monomial_mul_monomial, nsmul_eq_mul, mul_one]
+    rw [hδj]
     congr 1
-    simp [hδ]
     ring
   have halt : TauCeti.alternant (Fin N) R (fun j ↦ j) =
       antisymmetrization (Fin N) R (monomial δ 1) := by
     simp [antisymmetrization_monomial, hδ]
-  rw [laplaceBeltrami_apply, mul_add, alternant_mul_sum_sum_demazure hf, h₂, mul_smul_comm,
-    mul_comm (TauCeti.alternant _ _ _), sum_monomial_mul_alternant s d _ hsymm, halt,
-    ← antisymmetrization_sum_X_mul_pderiv_mul_of_isSymmetric hf, h₁, map_sum, smul_sum,
-    ← sum_add_distrib]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [antisymmetrization_monomial, hδd, ← smul_eq_C_mul, smul_smul, ← add_smul]
-  ring_nf
+  -- Both parts of `a_δ · D(α) f`, expanded in alternants.
+  have hsecond : TauCeti.alternant (Fin N) R (fun j ↦ j) *
+        (α • ∑ j, X j ^ 2 * hasseDeriv (Finsupp.single j 2) (∑ i ∈ s, monomial (d i) (c i))) =
+      ∑ i ∈ s, (c i * (α * ∑ j, ((d i j).choose 2 : R))) •
+        TauCeti.alternant (Fin N) R fun j ↦ j + d i j := by
+    rw [h₂, mul_smul_comm, mul_comm, sum_monomial_mul_alternant s d _ hsymm, smul_sum]
+    simp only [smul_smul, mul_left_comm α]
+  have hfirst : ∑ j, X j * pderiv j (TauCeti.alternant (Fin N) R fun j ↦ j) *
+        (X j * pderiv j (∑ i ∈ s, monomial (d i) (c i))) =
+      ∑ i ∈ s, (c i * ∑ j : Fin N, (j * d i j : R)) •
+        TauCeti.alternant (Fin N) R fun j ↦ j + d i j := by
+    rw [halt, ← antisymmetrization_sum_X_mul_pderiv_mul_of_isSymmetric hf, h₁, map_sum]
+    simp only [antisymmetrization_monomial, hδd, smul_eq_C_mul]
+  rw [laplaceBeltrami_apply, mul_add, alternant_mul_sum_sum_demazure hf, hsecond, hfirst]
+  simp only [← sum_add_distrib, ← add_smul, ← mul_add]
 
 end TauCeti.Jack
