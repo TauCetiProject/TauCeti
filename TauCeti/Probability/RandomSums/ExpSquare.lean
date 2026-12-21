@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Module.GaussianSum.ExpSquare
 public import TauCeti.Probability.Moments.ExpSquare
 import TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
+import TauCeti.Probability.HasLaw
 
 /-!
 # Exponential square integrability of Rademacher and Gaussian sums
@@ -154,9 +155,9 @@ theorem integrable_exp_mul_norm_sq_sum_smul_gaussianReal_iff (hi : iIndepFun a �
   have hlaw : HasLaw (fun ω ↦ WithLp.toLp 2 (fun i ↦ a i ω))
       (stdGaussian (EuclideanSpace ℝ ι)) μ :=
     (HasLaw.mk (by fun_prop) map_pi_eq_stdGaussian).fun_comp (hi.hasLaw_pi ha)
-  have hd := (hlaw.identDistrib HasLaw.id).comp
-    (show Continuous fun v ↦ exp (δ * ‖TauCeti.gaussianSumCLM x v‖ ^ 2) by fun_prop).measurable
-  rw [← TauCeti.integrable_exp_mul_norm_sq_gaussianSumCLM_iff]
-  simpa [Function.comp_def, TauCeti.gaussianSumCLM_apply] using hd.integrable_iff
+  have hc : Continuous fun v ↦ exp (δ * ‖TauCeti.gaussianSumCLM x v‖ ^ 2) := by fun_prop
+  rw [← TauCeti.integrable_exp_mul_norm_sq_gaussianSumCLM_iff,
+    ← hlaw.integrable_comp_iff hc.aestronglyMeasurable]
+  simp [Function.comp_def, TauCeti.gaussianSumCLM_apply]
 
 end ProbabilityTheory.iIndepFun

@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.IndependentSeries.ChaosMoments
 public import TauCeti.Probability.RandomSums.ExpSquare
 import Mathlib.MeasureTheory.Measure.LevyConvergence
+import TauCeti.Analysis.Normed.Module.Dual.Basic
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.Limit
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -22,16 +24,16 @@ space `E`. Suppose that the partial sums `Sₙ = ∑ i < n, gᵢ xᵢ` converge 
 moment to a random vector `S`; they then converge in every positive finite moment, by
 `ProbabilityTheory.iIndepFun.memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_gaussianReal`.
 This file determines exactly for which real `δ` the function `exp (δ ‖S‖²)` is integrable:
-precisely when `2 δ σ² < 1`, where `σ² = sup {𝔼 f(S)² : ‖f‖ ≤ 1}` is the largest variance of a
-scalar projection of `S`. The finite case is
+precisely when `2 δ σ² < 1`, where `σ² = sup {𝔼 f(S)² : ‖f‖ ≤ 1}` is the supremum of the
+variances of the scalar projections of `S`. The finite case is
 `ProbabilityTheory.iIndepFun.integrable_exp_mul_norm_sq_sum_smul_gaussianReal_iff`.
 
 ## Main results
 
-* `ProbabilityTheory.iIndepFun.hasLaw_apply_of_tendsto_eLpNorm_partialSum_sub` and
-  `ProbabilityTheory.iIndepFun.hasSum_sq_apply_of_tendsto_eLpNorm_partialSum_sub`: each scalar
-  projection `f(S)` is a centred real Gaussian variable whose variance `𝔼 f(S)²` is the sum of the
-  series `∑ i, f(xᵢ)²`.
+* `ProbabilityTheory.iIndepFun.hasLaw_apply_of_tendstoInMeasure` and
+  `ProbabilityTheory.iIndepFun.hasSum_sq_apply_of_tendstoInMeasure`: if `f(Sₙ) → f(S)` in measure,
+  then the scalar projection `f(S)` is a centred real Gaussian variable whose variance `𝔼 f(S)²` is
+  the sum of the series `∑ i, f(xᵢ)²`.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sub_partialSum_le_sqrt_mul`: every tail `S - Sₙ` satisfies
   the hypercontractive moment comparison `‖S - Sₙ‖_q ≤ √((q - 1) / (p - 1)) ‖S - Sₙ‖_p` for
   `1 < p ≤ q`.
@@ -48,8 +50,8 @@ than `δ`; the tail has an arbitrarily small second moment and hypercontractive 
 satisfies the exponential square bound at any prescribed exponent once `n` is large. Convexity of
 `t ↦ exp t` and of the square then combines the two bounds. For necessity, `f(S)` has the law of
 a centred Gaussian with variance `v`, whose exponential square moment is `(1 - 2 δ v) ^ (-1/2)`.
-Bounding these moments by `𝔼 exp (δ ‖S‖²)` keeps `2 δ v` uniformly below one, even when the
-supremum `σ²` is not attained. Neither direction needs completeness of `E`.
+Bounding these moments by `𝔼 exp (δ ‖S‖²)` keeps `2 δ v` uniformly below one, so the argument
+does not need the supremum `σ²` to be attained. Neither direction needs completeness of `E`.
 
 ## References
 
@@ -72,19 +74,16 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace
 
 section Law
 
-/-- The scalar projection `f(S)` of a convergent Gaussian series is the limit in measure of the
-centred Gaussian variables `f(Sₙ)` of variances `∑ i < n, f(xᵢ)²`, so it is centred Gaussian and
-these variances converge to its variance. -/
+/-- If the centred Gaussian variables `f(Sₙ)`, of variances `∑ i < n, f(xᵢ)²`, converge in
+measure to `f(S)`, then `f(S)` is centred Gaussian and these variances converge to its
+variance. -/
 private theorem exists_tendsto_sum_sq_apply_and_hasLaw (hi : iIndepFun g μ)
-    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (hr : 0 < r)
-    (hS : Tendsto (fun n ↦ eLpNorm
-      (partialSum (fun i ω ↦ g i ω • x i) n - S) (.ofReal r) μ) atTop (𝓝 0))
-    (f : StrongDual ℝ E) :
+    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (f : StrongDual ℝ E)
+    (hS : TendstoInMeasure μ (fun n ω ↦ f (partialSum (fun i ω ↦ g i ω • x i) n ω)) atTop
+      fun ω ↦ f (S ω)) :
     ∃ v : ℝ≥0, Tendsto (fun n ↦ ∑ i ∈ Finset.range n, f (x i) ^ 2) atTop (𝓝 (v : ℝ)) ∧
       HasLaw (fun ω ↦ f (S ω)) (gaussianReal 0 v) μ := by
   have := hi.isProbabilityMeasure
-  have hSm := (memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_gaussianReal hi hg x hr hr
-    hS).1.aestronglyMeasurable
   set Z : ℕ → Ω → E := fun i ω ↦ g i ω • x i
   have hfS (n : ℕ) (ω : Ω) :
       f (partialSum Z n ω) = ∑ i ∈ Finset.range n, f (x i) * g i ω := by
@@ -94,20 +93,7 @@ private theorem exists_tendsto_sum_sq_apply_and_hasLaw (hi : iIndepFun g μ)
     simp_rw [hfS]
     simpa using (hi.restrict (Finset.range n)).hasLaw_sum_mul_gaussianReal (fun i _ ↦ hg i)
       fun i ↦ f (x i)
-  -- `f(Sₙ) → f(S)` in measure, since `f` is Lipschitz with constant `‖f‖`.
-  have hmeas : TendstoInMeasure μ (fun n ω ↦ f (partialSum Z n ω)) atTop
-      (fun ω ↦ f (S ω)) := by
-    refine tendstoInMeasure_of_tendsto_eLpNorm (ENNReal.ofReal_pos.2 hr).ne' ?_
-    have hle (n : ℕ) : eLpNorm ((fun ω ↦ f (partialSum Z n ω)) - fun ω ↦ f (S ω)) (.ofReal r) μ ≤
-        ENNReal.ofReal ‖f‖ * eLpNorm (partialSum Z n - S) (.ofReal r) μ := by
-      refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul ((hlaw n).aemeasurable.aestronglyMeasurable.sub
-        (f.continuous.comp_aestronglyMeasurable hSm)) (.of_forall fun ω ↦ ?_) _
-      simpa only [Pi.sub_apply, ← map_sub] using f.le_opNorm _
-    have ht := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal ‖f‖) hS
-      (Or.inr ENNReal.ofReal_ne_top)
-    rw [mul_zero] at ht
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht (fun _ ↦ zero_le) hle
-  have hdist := hmeas.tendstoInDistribution fun n ↦ (hlaw n).aemeasurable
+  have hdist := hS.tendstoInDistribution fun n ↦ (hlaw n).aemeasurable
   obtain ⟨m₀, v₀, hm, hv, heq⟩ := exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
     (l := atTop) (μ := μ.map fun ω ↦ f (S ω)) (m := fun _ ↦ 0)
     (v := fun n ↦ ∑ i ∈ Finset.range n, ‖f (x i)‖₊ ^ 2) fun u ↦ by
@@ -116,30 +102,27 @@ private theorem exists_tendsto_sum_sq_apply_and_hasLaw (hi : iIndepFun g μ)
   refine ⟨v₀, ?_, ⟨hdist.aemeasurable_limit, heq⟩⟩
   simpa [NNReal.coe_sum] using NNReal.tendsto_coe.2 hv
 
-/-- **Scalar projections of Gaussian series are Gaussian.** If the partial sums of
-`∑ i, gᵢ xᵢ`, with independent real standard Gaussian coefficients, converge to `S` in some
-positive finite moment, then for each continuous linear functional `f` the variable `f(S)` is a
-centred real Gaussian variable with variance `𝔼 f(S)²`. -/
-theorem hasLaw_apply_of_tendsto_eLpNorm_partialSum_sub (hi : iIndepFun g μ)
-    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (hr : 0 < r)
-    (hS : Tendsto (fun n ↦ eLpNorm
-      (partialSum (fun i ω ↦ g i ω • x i) n - S) (.ofReal r) μ) atTop (𝓝 0))
-    (f : StrongDual ℝ E) :
+/-- **Scalar projections of Gaussian series are Gaussian.** Let `Sₙ` be the partial sums of
+`∑ i, gᵢ xᵢ`, with independent real standard Gaussian coefficients, and let `f` be a continuous
+linear functional. If `f(Sₙ) → f(S)` in measure, then `f(S)` is a centred real Gaussian variable
+with variance `𝔼 f(S)²`. -/
+theorem hasLaw_apply_of_tendstoInMeasure (hi : iIndepFun g μ)
+    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (f : StrongDual ℝ E)
+    (hS : TendstoInMeasure μ (fun n ω ↦ f (partialSum (fun i ω ↦ g i ω • x i) n ω)) atTop
+      fun ω ↦ f (S ω)) :
     HasLaw (fun ω ↦ f (S ω)) (gaussianReal 0 (∫ ω, f (S ω) ^ 2 ∂μ).toNNReal) μ := by
-  obtain ⟨v, -, hlaw⟩ := exists_tendsto_sum_sq_apply_and_hasLaw hi hg x hr hS f
+  obtain ⟨v, -, hlaw⟩ := exists_tendsto_sum_sq_apply_and_hasLaw hi hg x f hS
   rwa [hlaw.integral_sq_gaussianReal, zero_pow two_ne_zero, add_zero, Real.toNNReal_coe]
 
-/-- **Variances of scalar projections of Gaussian series.** If the partial sums of
-`∑ i, gᵢ xᵢ`, with independent real standard Gaussian coefficients, converge to `S` in some
-positive finite moment, then `∑ i, f(xᵢ)² = 𝔼 f(S)²` for each continuous linear functional
-`f`. -/
-theorem hasSum_sq_apply_of_tendsto_eLpNorm_partialSum_sub (hi : iIndepFun g μ)
-    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (hr : 0 < r)
-    (hS : Tendsto (fun n ↦ eLpNorm
-      (partialSum (fun i ω ↦ g i ω • x i) n - S) (.ofReal r) μ) atTop (𝓝 0))
-    (f : StrongDual ℝ E) :
+/-- **Variances of scalar projections of Gaussian series.** Let `Sₙ` be the partial sums of
+`∑ i, gᵢ xᵢ`, with independent real standard Gaussian coefficients, and let `f` be a continuous
+linear functional. If `f(Sₙ) → f(S)` in measure, then `∑ i, f(xᵢ)² = 𝔼 f(S)²`. -/
+theorem hasSum_sq_apply_of_tendstoInMeasure (hi : iIndepFun g μ)
+    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (f : StrongDual ℝ E)
+    (hS : TendstoInMeasure μ (fun n ω ↦ f (partialSum (fun i ω ↦ g i ω • x i) n ω)) atTop
+      fun ω ↦ f (S ω)) :
     HasSum (fun i ↦ f (x i) ^ 2) (∫ ω, f (S ω) ^ 2 ∂μ) := by
-  obtain ⟨v, hv, hlaw⟩ := exists_tendsto_sum_sq_apply_and_hasLaw hi hg x hr hS f
+  obtain ⟨v, hv, hlaw⟩ := exists_tendsto_sum_sq_apply_and_hasLaw hi hg x f hS
   rw [hlaw.integral_sq_gaussianReal, zero_pow two_ne_zero, add_zero]
   exact (hasSum_iff_tendsto_nat_of_nonneg (fun i ↦ sq_nonneg _) _).2 hv
 
@@ -165,6 +148,7 @@ theorem eLpNorm_sub_partialSum_le_sqrt_mul (hi : iIndepFun g μ)
     (hg i).aemeasurable.aestronglyMeasurable.smul_const (x i)
   have hconv := (memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_gaussianReal hi hg x hr
     (by linarith : (0 : ℝ) < p) hS).2
+  rw [← ENNReal.ofNNReal_toNNReal √((q - 1) / (p - 1))]
   refine eLpNorm_le_mul_of_tendsto_eLpNorm_sub (f := fun m ↦ partialSum Z m - partialSum Z n)
     (fun m ↦ (aestronglyMeasurable_partialSum fun i _ ↦ hZ i).sub
       (aestronglyMeasurable_partialSum fun i _ ↦ hZ i))
@@ -174,7 +158,7 @@ theorem eLpNorm_sub_partialSum_le_sqrt_mul (hi : iIndepFun g μ)
   have heq : partialSum Z m - partialSum Z n = fun ω ↦ ∑ i ∈ Finset.Ico n m, g i ω • x i := by
     ext ω
     exact partialSum_sub_partialSum Z hnm ω
-  rw [heq, ← ENNReal.ofReal.eq_1]
+  rw [heq, ENNReal.ofNNReal_toNNReal]
   simpa only [← Finset.sum_coe_sort (Finset.Ico n m), Finset.restrict_def] using
     (hi.restrict (Finset.Ico n m)).eLpNorm_sum_smul_gaussianReal_le_sqrt_mul (fun i ↦ hg i) hp hpq
       fun i ↦ x i
@@ -228,12 +212,13 @@ private theorem two_mul_mul_integral_sq_apply_le (hi : iIndepFun g μ)
     (hδ : 0 < δ) (hint : Integrable (fun ω ↦ exp (δ * ‖S ω‖ ^ 2)) μ) (f : StrongDual ℝ E)
     (hf : ‖f‖ ≤ 1) :
     2 * δ * ∫ ω, f (S ω) ^ 2 ∂μ ≤ 1 - ((∫ ω, exp (δ * ‖S ω‖ ^ 2) ∂μ) ^ 2)⁻¹ := by
-  have hY := hasLaw_apply_of_tendsto_eLpNorm_partialSum_sub hi hg x hr hS f
+  have hY := hasLaw_apply_of_tendstoInMeasure hi hg x f
+    ((tendstoInMeasure_of_tendsto_eLpNorm (ENNReal.ofReal_pos.2 hr).ne' hS).uniformContinuous_comp
+      f.uniformContinuous)
   have hle (ω : Ω) : exp (δ * f (S ω) ^ 2) ≤ exp (δ * ‖S ω‖ ^ 2) := by
     refine exp_le_exp.2 (mul_le_mul_of_nonneg_left ?_ hδ.le)
     rw [← sq_abs, ← norm_eq_abs]
-    exact pow_le_pow_left₀ (norm_nonneg _)
-      ((f.le_opNorm _).trans (mul_le_of_le_one_left (norm_nonneg _) hf)) 2
+    exact pow_le_pow_left₀ (norm_nonneg _) (StrongDual.norm_apply_le_of_norm_le_one hf (S ω)) 2
   have hYi : Integrable (fun ω ↦ exp (δ * f (S ω) ^ 2)) μ :=
     hint.mono' (continuous_exp.comp_aestronglyMeasurable
       ((hY.aemeasurable.pow_const 2).const_mul δ).aestronglyMeasurable)
@@ -251,8 +236,9 @@ private theorem two_mul_mul_integral_sq_apply_le (hi : iIndepFun g μ)
   rw [inv_inv] at this
   linarith
 
-/-- The weak `L²` norm of the first `n` coefficients of a convergent Gaussian series is bounded by
-every common upper bound of the variances of the scalar projections `f(S)`, `‖f‖ ≤ 1`. -/
+/-- The square of the weak `L²` norm of the first `n` coefficients of a convergent Gaussian series
+is bounded by every common upper bound of the variances of the scalar projections `f(S)`,
+`‖f‖ ≤ 1`. -/
 private theorem weakLpNorm_range_sq_le (hi : iIndepFun g μ)
     (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (hr : 0 < r)
     (hS : Tendsto (fun n ↦ eLpNorm
@@ -264,7 +250,9 @@ private theorem weakLpNorm_range_sq_le (hi : iIndepFun g μ)
   rw [← hfW, EuclideanSpace.real_norm_sq_eq,
     Finset.sum_coe_sort (Finset.range n) fun i ↦ f (x i) ^ 2]
   exact (sum_le_hasSum _ (fun i _ ↦ sq_nonneg _)
-    (hasSum_sq_apply_of_tendsto_eLpNorm_partialSum_sub hi hg x hr hS f)).trans (hc f hf)
+    (hasSum_sq_apply_of_tendstoInMeasure hi hg x f
+      ((tendstoInMeasure_of_tendsto_eLpNorm (ENNReal.ofReal_pos.2 hr).ne' hS).uniformContinuous_comp
+        f.uniformContinuous))).trans (hc f hf)
 
 /-- **Sufficiency.** If every scalar projection `f(S)`, `‖f‖ ≤ 1`, of a convergent Gaussian series
 has variance at most `c`, then `exp (δ ‖S‖²)` is integrable whenever `2 δ c < 1`. -/
@@ -329,7 +317,8 @@ end Threshold
 /-- **Exact exponential square integrability of Gaussian series.** Let the partial sums of
 `∑ i, gᵢ xᵢ`, with independent real standard Gaussian coefficients, converge to `S` in some
 positive finite moment. Then `exp (δ ‖S‖²)` is integrable exactly when `2 δ σ² < 1`, where
-`σ² = sup {𝔼 f(S)² : ‖f‖ ≤ 1}` is the largest variance of a scalar projection of `S`. -/
+`σ² = sup {𝔼 f(S)² : ‖f‖ ≤ 1}` is the supremum of the variances of the scalar projections of
+`S`. -/
 theorem integrable_exp_mul_norm_sq_iff_of_tendsto_eLpNorm_partialSum_sub (hi : iIndepFun g μ)
     (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (hr : 0 < r)
     (hS : Tendsto (fun n ↦ eLpNorm
@@ -344,8 +333,7 @@ theorem integrable_exp_mul_norm_sq_iff_of_tendsto_eLpNorm_partialSum_sub (hi : i
   -- Pointwise, `f(S)² ≤ ‖S‖²` for `‖f‖ ≤ 1`.
   have hpt (f : StrongDual ℝ E) (hf : ‖f‖ ≤ 1) (ω : Ω) : f (S ω) ^ 2 ≤ ‖S ω‖ ^ 2 := by
     rw [← sq_abs, ← norm_eq_abs]
-    exact pow_le_pow_left₀ (norm_nonneg _)
-      ((f.le_opNorm _).trans (mul_le_of_le_one_left (norm_nonneg _) hf)) 2
+    exact pow_le_pow_left₀ (norm_nonneg _) (StrongDual.norm_apply_le_of_norm_le_one hf (S ω)) 2
   have hbdd : BddAbove (Set.range fun f : {f : StrongDual ℝ E // ‖f‖ ≤ 1} ↦
       ∫ ω, f.val (S ω) ^ 2 ∂μ) := by
     refine ⟨∫ ω, ‖S ω‖ ^ 2 ∂μ, ?_⟩
