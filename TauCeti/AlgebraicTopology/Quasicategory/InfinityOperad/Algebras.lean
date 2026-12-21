@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Assoc
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Functors
-import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Cancellation
 
 /-!
 # Commutative and associative algebra objects
@@ -200,13 +199,7 @@ lemma mem_assocAlgebras_obj₀_iff [InnerFibration p] (s : (coherentSections p :
       ∀ ⦃x y : (nerve Assoc.{u}) _⦋0⦌⦄ (e : Edge x y),
         FinPointed.inert (e.map (nerveMap Assoc.toFinPointed.{u})).edge.hom →
           (e.map (ihomOver.obj₀Equiv s).val).IsCoCartesian p := by
-  rw [assocAlgebras, mem_algebras_obj₀_iff]
-  refine forall₂_congr fun x y ↦ forall_congr' fun e ↦ ?_
-  have hs := coherentSections.map_map_edge_obj₀Equiv s e
-  refine ⟨fun h hi ↦ ?_, fun h he hi ↦ ?_⟩
-  · have he := Assoc.isCoCartesian_of_inert e hi
-    exact (h he hi).of_comp (he.of_edge_eq hs.symm)
-  · exact (h hi).comp (he.of_edge_eq hs.symm)
+  exact mem_algebras_obj₀_iff_of_inert _ p (fun {x y} e h ↦ Assoc.isCoCartesian_of_inert e h) s
 
 namespace assocAlgebras
 
