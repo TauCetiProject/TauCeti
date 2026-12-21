@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Convex.SquareRootSeminorm
 import TauCeti.LinearAlgebra.BilinearForm.TrilinearBound
 
 /-!
@@ -68,12 +69,16 @@ theorem localNorm_nonneg (f : E → ℝ) (x h : E) : 0 ≤ localNorm f x h :=
 theorem localNorm_zero (f : E → ℝ) (x : E) : localNorm f x 0 = 0 := by
   simp [localNorm_def]
 
+/-- Along a ray, the quadratic form `h ↦ D²f(x)[h, h]` is homogeneous of degree two. -/
+theorem fderiv_fderiv_smul_smul (f : E → ℝ) (x : E) (c : ℝ) (h : E) :
+    fderiv ℝ (fderiv ℝ f) x (c • h) (c • h) = c ^ 2 * fderiv ℝ (fderiv ℝ f) x h h := by
+  simp [sq, mul_assoc]
+
+@[simp]
 theorem localNorm_smul (f : E → ℝ) (x : E) (c : ℝ) (h : E) :
     localNorm f x (c • h) = |c| * localNorm f x h := by
-  have h2 : fderiv ℝ (fderiv ℝ f) x (c • h) (c • h) = (c * c) * fderiv ℝ (fderiv ℝ f) x h h := by
-    simp [mul_assoc]
-  rw [localNorm_def, h2, Real.sqrt_mul (mul_self_nonneg c), Real.sqrt_mul_self_eq_abs]
-  rfl
+  rw [localNorm_def, localNorm_def, fderiv_fderiv_smul_smul, Real.sqrt_mul (sq_nonneg c),
+    Real.sqrt_sq_eq_abs]
 
 /-- The square of the local norm is the second derivative, where the latter is nonnegative. -/
 theorem sq_localNorm_of_nonneg {f : E → ℝ} {x h : E} (hnn : 0 ≤ fderiv ℝ (fderiv ℝ f) x h h) :
@@ -84,26 +89,13 @@ theorem sq_localNorm_of_nonneg {f : E → ℝ} {x h : E} (hnn : 0 ≤ fderiv ℝ
 `|u + v|ₓ ≤ |u|ₓ + |v|ₓ`. -/
 theorem localNorm_add_le {f : E → ℝ} {x : E} (hnn : ∀ h, 0 ≤ fderiv ℝ (fderiv ℝ f) x h h)
     (u v : E) : localNorm f x (u + v) ≤ localNorm f x u + localNorm f x v := by
-  set D := fderiv ℝ (fderiv ℝ f) x
-  have hexp (t : ℝ) :
-      D (u + t • v) (u + t • v) = D v v * t * t + (D u v + D v u) * t + D u u := by
-    simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul]
-    ring
-  -- Cauchy-Schwarz, from the nonnegativity of `t ↦ D (u + t v) (u + t v)`
-  have hdisc := discrim_le_zero (a := D v v) (b := D u v + D v u) (c := D u u)
-    fun t ↦ by linarith [hnn (u + t • v), hexp t]
-  have hcs : D u v + D v u ≤ 2 * (localNorm f x u * localNorm f x v) := by
-    have hu := localNorm_nonneg f x u
-    have hv := localNorm_nonneg f x v
-    refine (abs_le_of_sq_le_sq' ?_ (by positivity)).2
-    rw [mul_pow, mul_pow, sq_localNorm_of_nonneg (hnn u), sq_localNorm_of_nonneg (hnn v)]
-    unfold discrim at hdisc
-    linarith
-  refine Real.sqrt_le_iff.2 ⟨add_nonneg (localNorm_nonneg f x u) (localNorm_nonneg f x v), ?_⟩
-  rw [add_sq, sq_localNorm_of_nonneg (hnn u), sq_localNorm_of_nonneg (hnn v)]
-  have := hexp 1
-  simp only [one_smul, mul_one] at this
-  linarith
+  refine sqrt_add_le_of_convexOn_smul_sq (Q := fun h ↦ fderiv ℝ (fderiv ℝ f) x h h)
+    ⟨convex_univ, fun a _ b _ s t hs ht hst ↦ ?_⟩ (fderiv_fderiv_smul_smul f x) u v
+  -- `Q (s a + t b) = s Q a + t Q b - s t Q (a - b)` for `s + t = 1`
+  obtain rfl : s = 1 - t := by linarith
+  have h := mul_nonneg (mul_nonneg hs ht) (hnn (a - b))
+  simp only [map_add, map_sub, map_smul, add_apply, sub_apply, smul_apply, smul_eq_mul] at h ⊢
+  nlinarith [h]
 
 namespace SelfConcordantOn
 
