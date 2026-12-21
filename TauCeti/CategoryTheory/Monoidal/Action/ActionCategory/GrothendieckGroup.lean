@@ -194,6 +194,12 @@ lemma locComponentsEquiv_symm_locClass (x : Loc S S) :
     (locComponentsEquiv S).symm (locClass x) = CategoryTheory.ConnectedComponents.mk x :=
   (Equiv.symm_apply_eq _).2 (locComponentsEquiv_mk x).symm
 
+/-- The class `1` corresponds to the component of the unit object `(𝟙_ S, 𝟙_ S)`. -/
+@[simp]
+lemma locComponentsEquiv_symm_one :
+    (locComponentsEquiv S).symm 1 = CategoryTheory.ConnectedComponents.mk (𝟙_ (Loc S S)) := by
+  rw [← locClass_tensorUnit, locComponentsEquiv_symm_locClass]
+
 variable (S) in
 /-- The path components of the K-theory space `K(S) = B(S⁻¹S)` of a braided monoidal groupoid `S`
 correspond to the elements of the Grothendieck group of the monoid of isomorphism classes of
@@ -220,6 +226,12 @@ lemma kTheorySpaceZerothHomotopyEquiv_symm_locClass (x : Loc S S) :
 lemma kTheorySpaceZerothHomotopyEquiv_mk_unitVertex :
     kTheorySpaceZerothHomotopyEquiv S (.mk (unitVertex S)) = 1 :=
   (kTheorySpaceZerothHomotopyEquiv_mk_vertex _).trans locClass_tensorUnit
+
+/-- The class `1` corresponds to the path component of the base point of `K(S)`. -/
+@[simp]
+lemma kTheorySpaceZerothHomotopyEquiv_symm_one :
+    (kTheorySpaceZerothHomotopyEquiv S).symm 1 = .mk (unitVertex S) :=
+  (Equiv.symm_apply_eq _).2 kTheorySpaceZerothHomotopyEquiv_mk_unitVertex.symm
 
 variable (S) in
 /-- **`K₀(S)` as a set is the Grothendieck group.** For a braided monoidal groupoid `S`, the
@@ -249,11 +261,19 @@ lemma kGroupZeroEquiv_symm_locClass (x : Loc S S) :
 corresponds to `1`. -/
 @[simp]
 lemma kGroupZeroEquiv_mk_const : kGroupZeroEquiv S ⟦GenLoop.const⟧ = 1 := by
-  -- `KGroup S 0` unfolds to the homotopy group indexed by `Fin 0` at the base point.
-  change kTheorySpaceZerothHomotopyEquiv S (HomotopyGroup.pi0EquivZerothHomotopy
-    (⟦GenLoop.const⟧ : HomotopyGroup (Fin 0) (kTheorySpace S) (unitVertex S))) = 1
-  rw [HomotopyGroup.pi0EquivZerothHomotopy_mk, GenLoop.const_apply,
-    kTheorySpaceZerothHomotopyEquiv_mk_unitVertex]
+  -- `rw [kGroupZeroEquiv, Equiv.trans_apply]` fails: the type of `⟦GenLoop.const⟧` is the
+  -- quotient type, not `KGroup S 0`, so the pattern `Equiv.trans _ _ ?a` does not match it.
+  -- Rewriting it as `pi0EquivZerothHomotopy.symm` of its path component first gives an argument
+  -- of type `KGroup S 0`.
+  rw [← HomotopyGroup.pi0EquivZerothHomotopy.symm_apply_apply ⟦GenLoop.const⟧,
+    HomotopyGroup.pi0EquivZerothHomotopy_mk, GenLoop.const_apply, kGroupZeroEquiv,
+    Equiv.trans_apply, Equiv.apply_symm_apply, kTheorySpaceZerothHomotopyEquiv_mk_unitVertex]
+
+/-- The element `1` corresponds to the base point of `K₀(S)`, the class of the constant map at the
+base point of `K(S)`. -/
+@[simp]
+lemma kGroupZeroEquiv_symm_one : (kGroupZeroEquiv S).symm 1 = ⟦GenLoop.const⟧ :=
+  (Equiv.symm_apply_eq _).2 kGroupZeroEquiv_mk_const.symm
 
 end Groupoid
 
