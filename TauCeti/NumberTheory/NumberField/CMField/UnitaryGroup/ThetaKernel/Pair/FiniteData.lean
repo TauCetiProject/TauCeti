@@ -37,7 +37,9 @@ For a space `U` with index set `b`, of signs `u`, a Fock vector `y` of the real 
 `Hom(X, U)` and a locally constant function `f'` with compact support on the `n × b` matrices over
 `E_S`, the **small theta integral** (`TauCeti.WeilData.thetaSmall`) is the theta integral over
 `[U(U)]` of the datum with real part `y` and the function `x ↦ f'(π(conj x)ᵀ)` at the conjugates of
-the places of `S`, for the characters `ν υ₁^{⌊n/2⌋}` on `U(X)` and `υ₁^{#b}` on `U(U)`.
+the places of `S`, for the Weil representation of the pair with the character `ν υ₁^{⌊n/2⌋}` of
+`X`, evaluated at `det h` for `h ∈ U(U)(𝔸)`, and the character `υ₁^{#b}` of `U`, entering inverted
+at `det g` for `g ∈ U(X)(𝔸)` (`TauCeti.WeilData.pairWeilRep`).
 
 Here `[U(V)]` carries the measure `Γ_V.cutoffMeasure μ` of a measure `μ` on `U(V)(𝔸)`, the
 quotient measure when `μ` is a Haar measure, and `θ` is a bounded form invariant under the
@@ -142,8 +144,9 @@ theorem thetaLarge_apply {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
 /-- The **small theta integral** `I_small(y, f')` on `U(X)(𝔸)`: the theta integral over `[U(U)]`,
 for the measure `Γ_U.cutoffMeasure μ` and the form `θ`, of the datum with real part `y`, the
 function `x ↦ f'(π(conj x)ᵀ)` of the components of `x` at the conjugates of the places of `S`, and
-the vacuum elsewhere, for the Weil representation of the pair `(X, U)` with the characters
-`ν υ₁^{⌊n/2⌋}` on `U(X)` and `υ₁^{#b}` on `U(U)`. Here `f'` is a function of the `n × b` matrices
+the vacuum elsewhere, for the Weil representation of the pair `(X, U)` with the character
+`ν υ₁^{⌊n/2⌋}` of `X`, evaluated at `det h` for `h ∈ U(U)(𝔸)`, and the character `υ₁^{#b}` of `U`,
+entering inverted at `det g` for `g ∈ U(X)(𝔸)`. Here `f'` is a function of the `n × b` matrices
 over `E_S`, written as functions on `n × b`, and its transpose `x ↦ f'(xᵀ)` is
 `LocallyConstant.compactlySupported.congrLeftₗ` along the homeomorphism
 `Homeomorph.piCongrLeft (Equiv.prodComm n b)`. -/
@@ -163,7 +166,8 @@ def thetaSmall {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
           (Equiv.prodComm n b)) f') y)
 
 /-- The small theta integral is the theta integral over `[U(U)]` of the pair theta kernel with the
-characters `ν υ₁^{⌊n/2⌋}` on `U(X)` and `υ₁^{#b}` on `U(U)`, at the datum
+character `ν υ₁^{⌊n/2⌋}` of `X`, evaluated at `det h` for `h ∈ U(U)(𝔸)`, and the character
+`υ₁^{#b}` of `U`, entering inverted at `det g` for `g ∈ U(X)(𝔸)`, at the datum
 `y ⊗ (x ↦ f'(π(conj x)ᵀ))·vac`. -/
 theorem thetaSmall_def {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
     (hθ : IsLatticeInvariant (X.hom U).rationalVectors θ)
@@ -182,8 +186,8 @@ theorem thetaSmall_def {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
   (rfl)
 
 /-- The small theta integral at `g` is `∫ θ(ω(g, h)(y ⊗ (x ↦ f'(π(conj x)ᵀ))·vac)) dh` over
-`[U(U)]`, for the Weil representation of the pair with the characters `ν υ₁^{⌊n/2⌋}` on `U(X)` and
-`υ₁^{#b}` on `U(U)`. -/
+`[U(U)]`, where `ω(g, h)` is the Weil representation of the pair: `ν υ₁^{⌊n/2⌋}(det h)` times
+`υ₁^{#b}(det g)⁻¹` times the Weil operator of `x ↦ h x g⁻¹`. -/
 theorem thetaSmall_apply {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
     (hθ : IsLatticeInvariant (X.hom U).rationalVectors θ)
     [MeasurableSpace (adelicUnitaryGroup E u)] (μ : Measure (adelicUnitaryGroup E u))
