@@ -25,6 +25,8 @@ but do not depend on Tau Ceti's positive-definite-function theory. No Mathlib co
 * `Matrix.PosSemidef.re_apply_self_nonneg`: the diagonal entries have nonnegative real part.
 * `Matrix.IsHermitian.det_fin_two`: the determinant of a `2 × 2` Hermitian matrix is the real
   number `re (A 0 0) * re (A 1 1) - ‖A 0 1‖ ^ 2`.
+* `Matrix.IsHermitian.det_fin_two_of_real`: for a real matrix, this determinant is
+  `V 0 0 * V 1 1 - V 0 1 ^ 2`.
 * `Matrix.PosSemidef.normSq_le` and `Matrix.PosSemidef.normSq_star_dotProduct_mulVec_le`:
   scalar and vector Cauchy--Schwarz.
 * `Matrix.PosSemidef.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one`: operator norm bound
@@ -62,6 +64,12 @@ theorem Matrix.IsHermitian.det_fin_two {𝕜 : Type*} [RCLike 𝕜] {A : Matrix 
   rw [Matrix.det_fin_two, ← hA.apply 1 0]
   simp only [RCLike.star_def, RCLike.mul_conj, RCLike.ofReal_sub, RCLike.ofReal_mul,
     RCLike.ofReal_pow, hA.coe_re_apply_self]
+
+/-- The determinant of a Hermitian `2 × 2` real matrix `V` is `V₀₀ V₁₁ - V₀₁²`. -/
+theorem Matrix.IsHermitian.det_fin_two_of_real {V : Matrix (Fin 2) (Fin 2) ℝ}
+    (hV : V.IsHermitian) : V.det = V 0 0 * V 1 1 - V 0 1 ^ 2 := by
+  have hs : V 1 0 = V 0 1 := by simpa using (hV.apply 1 0).symm
+  rw [Matrix.det_fin_two, hs, sq]
 
 namespace Matrix.PosSemidef
 

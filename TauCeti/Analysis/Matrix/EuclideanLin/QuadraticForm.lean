@@ -28,8 +28,7 @@ when `x` is a unit vector and `A` is Hermitian.
 For a `2 × 2` real matrix `V`, `Matrix.inner_inv_toEuclideanLin_fin_two` writes the form
 `⟪y, V⁻¹ y⟫` of the inverse through the entries of `V` and `det V`. For a Hermitian `V` with
 `det V ≠ 0`, `Matrix.IsHermitian.inner_inv_toEuclideanLin_mul_det_fin_two` gives
-`⟪y, V⁻¹ y⟫ det V = y₀² V₁₁ - 2 y₀ y₁ V₀₁ + y₁² V₀₀`, and
-`Matrix.IsHermitian.det_fin_two_of_real` gives `det V = V₀₀ V₁₁ - V₀₁²`.
+`⟪y, V⁻¹ y⟫ det V = y₀² V₁₁ - 2 y₀ y₁ V₀₁ + y₁² V₀₀`.
 
 ## References
 
@@ -159,13 +158,6 @@ theorem IsHermitian.inner_inv_toEuclideanLin_mul_det_fin_two {V : Matrix (Fin 2)
       y 0 ^ 2 * V 1 1 - 2 * y 0 * y 1 * V 0 1 + y 1 ^ 2 * V 0 0 := by
   have hs : V 1 0 = V 0 1 := by simpa using (hV.apply 1 0).symm
   rw [inner_inv_toEuclideanLin_fin_two, hs, div_mul_cancel₀ _ hd]
-  ring
-
-/-- The determinant of a Hermitian `2 × 2` real matrix `V` is `V₀₀ V₁₁ - V₀₁²`. -/
-theorem IsHermitian.det_fin_two_of_real {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V.IsHermitian) :
-    V.det = V 0 0 * V 1 1 - V 0 1 ^ 2 := by
-  have hs : V 1 0 = V 0 1 := by simpa using (hV.apply 1 0).symm
-  rw [Matrix.det_fin_two, hs]
   ring
 
 /-- The quadratic form of a positive semidefinite matrix is nonnegative. -/

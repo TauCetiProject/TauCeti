@@ -15,6 +15,7 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Matrix.EuclideanLin.QuadraticForm
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # The shape of Fieller's confidence set for a ratio
