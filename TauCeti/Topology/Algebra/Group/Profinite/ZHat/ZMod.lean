@@ -191,8 +191,7 @@ theorem exists_monoidHom_mk_eq_toZMod (U : OpenNormalSubgroup zHat.{u}) :
   refine ⟨n, ψ, fun a ↦ ?_⟩
   -- The quotient map and `ψ ∘ lift (ofAdd 1)` are continuous homomorphisms out of `ℤ̂`
   -- agreeing on the generator, hence equal.
-  let φ : zHat.{u} →ₜ* zHat.{u} ⧸ U.toSubgroup :=
-    ⟨QuotientGroup.mk' U.toSubgroup, QuotientGroup.continuous_mk⟩
+  let φ : zHat.{u} →ₜ* zHat.{u} ⧸ U.toSubgroup := QuotientTopGroup.mk U.toSubgroup
   let φ' : zHat.{u} →ₜ* zHat.{u} ⧸ U.toSubgroup :=
     ContinuousMonoidHom.comp ⟨ψ, continuous_of_discreteTopology⟩ (lift (ofAdd 1))
   have hφ : φ = φ' := hom_ext <| by
