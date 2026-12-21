@@ -198,7 +198,7 @@ private def preimageAddHom (η : (toModCat C).obj M ⟶ (toModCat C).obj N) : M 
 private theorem preimageAddHom_apply [Fintype C] (η : (toModCat C).obj M ⟶ (toModCat C).obj N)
     (m : M) : preimageAddHom η m =
       ∑ x, (appHom η x (smulTopRetraction (S := ℤ) (single x x (𝟙 x)) m) : N) := by
-  simp only [preimageAddHom, finsum_eq_sum_of_fintype, AddMonoidHom.finsetSum_apply,
+  simp only [preimageAddHom, finsum_eq_sum_of_fintype, sum_apply,
     AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, Submodule.coe_subtype]
 
 private theorem preimageAddHom_smul (η : (toModCat C).obj M ⟶ (toModCat C).obj N)

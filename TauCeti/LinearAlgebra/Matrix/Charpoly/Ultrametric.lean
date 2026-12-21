@@ -58,8 +58,9 @@ theorem norm_le_one_of_mem_spectrum (hA : ∀ i j, ‖A i j‖ ≤ 1) {μ : K} (
     refine ⟨B.charpoly, B.charpoly_monic, ?_⟩
     rw [← Polynomial.eval_map, Algebra.algebraMap_ofSubring, ← charpoly_map, hB]
     exact mem_spectrum_iff_isRoot_charpoly.1 hμ
-  exact IsUltrametricDist.isNonarchimedean_norm.apply_le_one_of_isIntegral_of_isPowMul norm_nonneg
-    norm_mul_le (fun x m _ ↦ norm_pow x m) (fun r ↦ Subring.mem_unitClosedBall.1 r.property) hint
+  exact IsUltrametricDist.isNonarchimedean_norm.apply_le_one_of_isIntegral_of_isPowMul_of_mul_le
+    norm_nonneg norm_mul_le (fun x m _ ↦ norm_pow x m)
+    (fun r ↦ Subring.mem_unitClosedBall.1 r.property) hint
 
 /-- **Eigenvalues of congruence matrices.** If the entries of `A` lie in the closed unit ball of
 an ultrametric normed field, every eigenvalue `ν` of `1 + c • A` satisfies `‖ν - 1‖ ≤ ‖c‖`. -/

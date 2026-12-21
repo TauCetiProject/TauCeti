@@ -68,6 +68,10 @@ zero as `k → ∞`.
   `(1 - minorizationConst θ) ^ k * (tvDist q (visibleLaw θ) / 2)`.
 * `TauCeti.RestrictedBoltzmannMachine.tendsto_cdGradient`: the approximation converges to the
   gradient as `k → ∞`.
+* `TauCeti.RestrictedBoltzmannMachine.bind_visibleChain_pow_of_forall_weight_eq_zero`,
+  `TauCeti.RestrictedBoltzmannMachine.cdGradient_of_forall_weight_eq_zero`: with all weights zero
+  one step of the visible chain reaches the visible law, and contrastive divergence is exact for
+  every positive number of steps.
 
 ## References
 
@@ -207,6 +211,16 @@ theorem tvDist_bind_visibleChain_pow_le (θ : Params ι κ) (μ : Measure (ι �
       (pow_le_pow_left₀ Kernel.tvBetweenStarts_nonneg (dobrushinCoeff_visibleChain_le θ) k)
       (div_nonneg tvDist_nonneg zero_le_two)
 
+/-- With all weights zero, one step of the visible chain reaches the visible law from every
+initial law, and so does every positive number of steps. -/
+theorem bind_visibleChain_pow_of_forall_weight_eq_zero {θ : Params ι κ}
+    (hθ : ∀ i j, θ (Sum.inl (i, j)) = 0) (μ : Measure (ι → Bool)) [IsProbabilityMeasure μ]
+    {k : ℕ} (hk : k ≠ 0) :
+    μ.bind ⇑(visibleChain θ ^ k) = visibleLaw θ := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  rw [pow_succ', Kernel.mul_def, visibleChain_eq_const_of_forall_weight_eq_zero hθ,
+    Kernel.const_comp', Measure.const_comp, measure_univ, one_smul]
+
 /-! ### The bias of contrastive divergence -/
 
 /-- Every coordinate of the conditional statistic lies in `[0, 1]`. -/
@@ -285,6 +299,15 @@ theorem abs_sub_cdGradient_le (θ : Params ι κ) (k : ℕ) (q : Measure (ι →
     (ae_of_all _ fun v ↦ condStat_mem_Icc θ v a) (ae_of_all _ fun v ↦ condStat_mem_Icc θ v a)
   rw [sub_zero, one_mul] at hbound
   exact hbound.trans (tvDist_bind_visibleChain_pow_le θ q k)
+
+/-- With all weights zero contrastive divergence is exact: for every positive number of steps the
+approximation is the gradient `∫ condStat θ dq - ∫ condStat θ d(visibleLaw θ)` of the average
+log-likelihood. -/
+theorem cdGradient_of_forall_weight_eq_zero {θ : Params ι κ}
+    (hθ : ∀ i j, θ (Sum.inl (i, j)) = 0) (q : Measure (ι → Bool)) [IsProbabilityMeasure q]
+    {k : ℕ} (hk : k ≠ 0) :
+    cdGradient θ k q = (∫ v, condStat θ v ∂q) - ∫ v, condStat θ v ∂visibleLaw θ := by
+  rw [cdGradient_def, bind_visibleChain_pow_of_forall_weight_eq_zero hθ q hk]
 
 /-- **Contrastive divergence is asymptotically unbiased.** For a data law `q`, the `k`-step
 contrastive divergence approximation converges, as `k → ∞`, to the gradient

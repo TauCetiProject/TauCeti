@@ -12,7 +12,7 @@ import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Classical
 import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Remainder
-import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
+import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol.ChartQuantization
 import TauCeti.Analysis.Pseudodifferential.Symbol.ChartCompression
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
@@ -119,18 +119,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
   (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
 
-omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [Fintype ι] in
-/-- Cutoffs `ψᵢ` equal to `1` near the support of `φᵢ`, and `θᵢ` equal to `1` on the support of
-`ψᵢ`, as in Seeley's chart quantizations of the powers. -/
-private theorem exists_cutoffs :
-    ∃ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ),
-      (∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1) ∧ ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1 := by
-  choose ψ hψ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (φ i).hasCompactSupport.isCompact (φ i).tsupport_subset
-  obtain ⟨θ, hθ⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) ψ
-  exact ⟨ψ, θ, fun i ↦ (hψ i).1, hθ⟩
-
 /-! ### Seeley's chart symbols and the principal symbol of `D` -/
 
 omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [IsFiniteMeasure μ] in
@@ -185,58 +173,6 @@ private theorem apply_eq_neg_smoothPrincipalSymbol {e : OpenPartialHomeomorph M 
 
 omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [IsFiniteMeasure μ] in
 include hφ in
-/-- At a covector whose frequencies in all charts at `x` exceed `2`, the principal symbol of
-Seeley's chart quantization `∑ᵢ θᵢ Op(dᵢ) φᵢ` of a power `A^σ`, whose symbols `dᵢ` have principal
-symbol `ψᵢ qᵢ ^ σ` at large frequencies, is `(-σ(D)(ξ)) ^ σ`. -/
-private theorem classicalPrincipalSymbol_sum_chartQuantization_of_two_lt
-    {ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
-    (hφψ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1)
-    (hθψ : ∀ i, ∀ y ∈ tsupport (ψ i), θ i y = 1) {κ : Type*} {k : ι → κ → ℕ}
-    {s : ι → Finset κ} {v : ∀ i α, Fin (k i α) → CoordinateSpace n}
-    {b : ι → κ → CoordinateSpace n → ℂ →L[ℂ] ℂ} (hb : ∀ i, ∀ α ∈ s i, ContDiff ℝ ∞ (b i α))
-    (hk : ∀ i, ∀ α ∈ s i, k i α ≤ 2) {q : ι → CoordinateSpace n × CoordinateSpace n → ℝ}
-    (hq : ∀ i y η, differentialSymbol {α ∈ s i | k i α = 2} (v i) (b i) (y, η) =
-      (q i (y, η) : ℂ) • ContinuousLinearMap.id ℂ ℂ)
-    (heq : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ∀ η, differentialSymbol (s i) (v i) (b i) (y, η) =
-      (ClassicalSymbol.ofDifferentialOperator ℂ ((e i).chartCompressionDifferentialOperators
-        (he i) (θ i) (θ i) 2 D)).toSymbol.coefficient (y, η))
-    {σ : ℝ≥0} {d : ι → ClassicalSymbol n ℂ ℂ (2 * σ)}
-    (hd : ∀ i y η, 2 < ‖η‖ → (d i).principal.coefficient (y, η) =
-      (ψ i y * q i (y, η) ^ (σ : ℝ)) • ContinuousLinearMap.id ℂ ℂ)
-    {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
-    (hξ2 : ∀ i, x ∈ (e i).source → 2 < ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-      (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse)‖) :
-    classicalPrincipalSymbol (2 * σ) (∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (d i)) x ξ =
-      ((-smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ) ^
-        (σ : ℝ) : ℝ) := by
-  -- The `i`-th chart contributes `φᵢ(eᵢ x) (-σ(D)(ξ)) ^ σ`, and the `φᵢ` add up to `1`.
-  have hterm (i : ι) : classicalPrincipalSymbol (2 * σ)
-      ((e i).chartQuantization (he i) (θ i) (φ i) (d i)) x ξ =
-      ((e i).cutoffPullback (he i) (φ i) 1 x : ℂ) *
-        ((-smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D
-          ξ) ^ (σ : ℝ) : ℝ) := by
-    by_cases hx : x ∈ (e i).source
-    · rw [(e i).classicalPrincipalSymbol_chartQuantization (he i) _ _ _ hx,
-        (e i).cutoffPullback_one_apply_of_mem (he i) _ hx]
-      by_cases hφx : φ i (e i x) = 0
-      · simp [hφx]
-      have hψ1 : ψ i (e i x) = 1 := (hφψ i).self_of_nhdsSet _ (subset_tsupport _ hφx)
-      have hψx : e i x ∈ tsupport (ψ i) := subset_tsupport _ <| by
-        rw [Function.mem_support, hψ1]
-        exact one_ne_zero
-      rw [hd i _ _ (hξ2 i hx), hθψ i _ hψx, hψ1,
-        apply_eq_neg_smoothPrincipalSymbol (he i) (hθψ i) (hb i) (hk i) (hq i) (heq i) hx hψx hξ]
-      simp
-    · rw [(e i).classicalPrincipalSymbol_chartQuantization_of_notMem (he i) _ _ _ hx,
-        (e i).cutoffPullback_apply_of_notMem (he i) _ _ hx]
-      simp
-  rw [classicalPrincipalSymbol_sum _ (fun i _ ↦
-      (e i).chartQuantization_mem_classicalPseudodifferentialOperators (he i) _ _ _) x ξ,
-    Finset.sum_congr rfl fun i _ ↦ hterm i, ← Finset.sum_mul, ← Complex.ofReal_sum, hφ x,
-    Complex.ofReal_one, one_mul]
-
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [IsFiniteMeasure μ] in
-include hφ in
 /-- **The principal symbol of Seeley's chart quantization of a power.** If `D` has negative
 definite principal symbol and the symbols `dᵢ` of order `2 σ` have principal symbol `ψᵢ qᵢ ^ σ`
 at large frequencies, where `qᵢ` is the scalar symbol of the summands of order `2` of Seeley's
@@ -263,35 +199,27 @@ private theorem classicalPrincipalSymbol_sum_chartQuantization
     classicalPrincipalSymbol (2 * σ) (∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (d i)) x ξ =
       ((-smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ) ^
         (σ : ℝ) : ℝ) := by
-  -- Scale `ξ` by `t > 0` so that its frequencies in all charts at `x` exceed `2`; both sides are
-  -- homogeneous of degree `2 σ` in `ξ`.
-  set η : ι → CoordinateSpace n := fun i ↦ (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse)
-  set t : ℝ := 1 + ∑ i, 3 / ‖η i‖
-  have ht : 0 < t := by positivity
-  have h := classicalPrincipalSymbol_sum_chartQuantization_of_two_lt he hφ hφψ hθψ hb hk hq heq hd
-    (smul_ne_zero ht.ne' hξ) fun i hx ↦ by
-      have hηi : 0 < ‖η i‖ := norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero
-        (IsManifold.maximalAtlas_subset_of_le (by simp) (he i)) hx hξ)
-      have h3 : 3 / ‖η i‖ ≤ t := by
-        have := Finset.single_le_sum (f := fun j ↦ 3 / ‖η j‖) (fun j _ ↦ by positivity)
-          (Finset.mem_univ i)
-        linarith
-      rw [ContinuousLinearMap.smul_comp, LinearIsometryEquiv.map_smul, norm_smul,
-        Real.norm_of_nonneg ht.le]
-      calc (2 : ℝ) < 3 / ‖η i‖ * ‖η i‖ := by rw [div_mul_cancel₀ _ hηi.ne']; norm_num
-        _ ≤ t * ‖η i‖ := by gcongr
-  have ha : 0 ≤ -smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
-      BoundarylessManifold.isInteriorPoint D ξ := (neg_pos.2 (hD x ξ hξ)).le
-  rw [classicalPrincipalSymbol_smul_covector x ξ ht, smoothPrincipalSymbol_smul_covector,
-    show -(t ^ 2 * smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
-        BoundarylessManifold.isInteriorPoint D ξ) = t ^ 2 * -smoothPrincipalSymbol
-          𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ by ring,
-    Real.mul_rpow (by positivity) ha, ← Real.rpow_natCast, ← Real.rpow_mul ht.le] at h
-  have ht' : ((t ^ ((2 * σ : ℝ≥0) : ℝ) : ℝ) : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.rpow_pos_of_pos ht _).ne'
-  refine mul_left_cancel₀ ht' (h.trans ?_)
-  simp only [NNReal.coe_mul, NNReal.coe_ofNat, Nat.cast_ofNat, Complex.ofReal_mul]
+  refine classicalPrincipalSymbol_sum_chartQuantization_eq (θ := θ) he hφ d (R := 2)
+    (s := fun x ξ ↦ ((-smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
+      BoundarylessManifold.isInteriorPoint D ξ) ^ (σ : ℝ) : ℝ))
+    (fun x ξ hξ t ht ↦ ?_) (fun i x ξ hx hφx hη ↦ ?_) x hξ
+  · -- `(-σ(D)(ξ)) ^ σ` is homogeneous of degree `2 σ`, since `σ(D)` is homogeneous of degree `2`.
+    rw [smoothPrincipalSymbol_smul_covector, neg_mul_eq_mul_neg,
+      Real.mul_rpow (by positivity) (neg_pos.2 (hD x ξ hξ)).le, ← Real.rpow_natCast,
+      ← Real.rpow_mul ht.le]
+    push_cast
+    ring_nf
+  · -- Where `φᵢ` does not vanish, `θᵢ = ψᵢ = 1` and `qᵢ` reads `-σ(D)` in the chart `eᵢ`.
+    have hξ' : ξ ≠ 0 := by
+      rintro rfl
+      norm_num at hη
+    have hψ1 : ψ i (e i x) = 1 := (hφψ i).self_of_nhdsSet _ (subset_tsupport _ hφx)
+    have hψx : e i x ∈ tsupport (ψ i) := subset_tsupport _ <| by
+      rw [Function.mem_support, hψ1]
+      exact one_ne_zero
+    rw [hd i _ _ hη, hθψ i _ hψx, hψ1,
+      apply_eq_neg_smoothPrincipalSymbol (he i) (hθψ i) (hb i) (hk i) (hq i) (heq i) hx hψx hξ']
+    simp
 
 /-! ### The core argument -/
 
@@ -394,7 +322,8 @@ private theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one
         ContMDiffMap.toL2 μ (T u) := by
   have hPe : IsClassicalElliptic 2 (ContMDiffMap.complexifyLinearMap D.val) :=
     (isClassicalElliptic_complexifyLinearMap_iff D.property).2 fun x ξ hξ ↦ (hD x ξ hξ).ne
-  obtain ⟨ψ, θ, hψ, hθ⟩ := exists_cutoffs (φ := φ)
+  obtain ⟨ψ, θ, -, hψ, hθ, -⟩ := TestFunction.exists_nested_cutoffs (n := ⊤) φ
+  replace hθ := fun i ↦ (hθ i).self_of_nhdsSet
   -- Seeley's chart quantization `Q = ∑ᵢ θᵢ Op(cᵢ) φᵢ` of `A^{-σ}`.
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, c, hc, -, -, H⟩ :=
     exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub hμ he hφ
@@ -477,7 +406,8 @@ theorem classicalPrincipalSymbol_eq_rpow_of_posPow_chartSobolevRealization [NeZe
     classicalPrincipalSymbol (2 * σ) T x ξ =
       ((-smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ) ^
         (σ : ℝ) : ℝ) := by
-  obtain ⟨ψ, θ, hψ, hθ⟩ := exists_cutoffs (φ := φ)
+  obtain ⟨ψ, θ, -, hψ, hθ, -⟩ := TestFunction.exists_nested_cutoffs (n := ⊤) φ
+  replace hθ := fun i ↦ (hθ i).self_of_nhdsSet
   -- Seeley's chart quantization `Q = ∑ᵢ θᵢ Op(dᵢ) φᵢ` of `A^σ`, which differs from `T` by an
   -- operator of order `-∞`.
   obtain ⟨_, _, _, _, _, _, hb, hk, _, _, hq, heq, d, hd, -, hdp, H⟩ :=

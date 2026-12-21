@@ -376,7 +376,7 @@ private theorem limit_mem (F : ℕ → ClosedAnnulusRing R r s) (a : ℤ → R)
 /-- Over a complete ultrametric normed ring, a closed annulus with positive endpoints is
 complete for the endpoint maximum norm. -/
 instance instCompleteSpace : CompleteSpace (ClosedAnnulusRing R r s) := by
-  refine Metric.complete_of_cauchySeq_tendsto (α := ClosedAnnulusRing R r s) fun F hF ↦ ?_
+  refine Metric.complete_of_cauchySeq_tendsto (X := ClosedAnnulusRing R r s) fun F hF ↦ ?_
   obtain ⟨a, hunif⟩ := exists_uniform_weighted_error_le
     (fun n : ℤ ↦ max (r ^ n) (s ^ n)) (fun k ↦ (F k : ℤ → R)) (by
       intro ε hε

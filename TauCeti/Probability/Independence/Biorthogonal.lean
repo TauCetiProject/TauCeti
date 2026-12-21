@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
+public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Holder
@@ -25,8 +26,11 @@ whose pairing with its coordinate is one.
 
 These tests recover coefficients of finite random sums at the `L¹` endpoint without requiring
 a second moment. The construction works over the real or complex field and for arbitrary
-index sets. `TauCeti.BiorthogonalAt` records the conjugate-exponent integrability and moment
-identities needed for coefficient duality.
+index sets. The tests constructed here satisfy `TauCeti.BiorthogonalAt` at exponent one. That
+structure, recording the conjugate-exponent integrability and moment identities needed for
+coefficient duality, its Kronecker-delta lemma `TauCeti.BiorthogonalAt.integral_mul_conj`, and
+the characterization of linear independence in `Lᵖ` are all in
+`TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic`.
 
 ## References
 
@@ -89,33 +93,6 @@ theorem mul_conj_endpointRepresentative (ν : Measure 𝕜) (z : 𝕜) :
   field_simp [RCLike.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hz)]
 
 end MeasureTheory.Measure
-
-namespace TauCeti
-
-variable {Ω ι 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
-
-/-- Scalar coordinates and their biorthogonal tests at conjugate exponents on one measure
-space. The pairing is linear in the coordinate and conjugate-linear in the test. -/
-structure BiorthogonalAt (a b : ι → Ω → 𝕜) (p : ℝ≥0∞) (μ : Measure Ω) : Prop where
-  /-- Integrability of the coordinates. -/
-  memLp_left : ∀ i, MemLp (a i) p μ
-  /-- Integrability of the tests at the conjugate exponent. -/
-  memLp_right : ∀ j, MemLp (b j) p.conjExponent μ
-  /-- Each test pairs to one with its coordinate. -/
-  integral_mul_conj_self : ∀ i, (∫ ω, a i ω * conj (b i ω) ∂μ) = 1
-  /-- Each test annihilates the other coordinates. -/
-  integral_mul_conj_of_ne : ∀ ⦃i j⦄, i ≠ j → (∫ ω, a i ω * conj (b j ω) ∂μ) = 0
-
-/-- The pairing of coordinate `i` with test `j` is the Kronecker delta. -/
-theorem BiorthogonalAt.integral_mul_conj {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
-    (h : BiorthogonalAt a b p μ) [DecidableEq ι] (i j : ι) :
-    (∫ ω, a i ω * conj (b j ω) ∂μ) = if i = j then 1 else 0 := by
-  split_ifs with hij
-  · subst j
-    exact h.integral_mul_conj_self i
-  · exact h.integral_mul_conj_of_ne hij
-
-end TauCeti
 
 namespace AEMeasurable
 

@@ -11,6 +11,7 @@ import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
+public import TauCeti.LinearAlgebra.IntegralLattice.PrimitiveEmbedding
 public import TauCeti.LinearAlgebra.IntegralLattice.Ideals
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -320,6 +321,25 @@ theorem map_restrictMap_restrict_carrier (L : IntegralLattice V) (S : Submodule 
     _ = LinearMap.range (L.carrier.subtype ∘ₗ S.subtype) := congrArg LinearMap.range hcomp
     _ = S.map L.carrier.subtype := by
       rw [LinearMap.range_comp, Submodule.range_subtype]
+
+/-- Restricting to a saturated submodule gives a primitive embedding of integral lattices. -/
+theorem isPrimitiveEmbedding_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L)
+    (hS : (Submodule.saturation (nonZeroDivisors ℤ)).IsClosed S) :
+    IsPrimitiveEmbedding (L.restrict S) L (L.restrictMap S) where
+  injective := L.restrictMap_injective S
+  map_form := L.form_restrictMap S
+  map_carrier := by
+    rw [map_restrictMap_restrict_carrier]
+    rintro _ ⟨x, _, rfl⟩
+    exact x.property
+  saturated y hy k hk hky := by
+    rw [map_restrictMap_restrict_carrier] at hky ⊢
+    obtain ⟨x, hx, he⟩ := hky
+    refine ⟨⟨y, hy⟩, Submodule.isClosed_saturation_iff.mp hS k
+      (mem_nonZeroDivisors_iff_ne_zero.mpr hk) _ ?_, rfl⟩
+    -- Saturation uses equality in the lattice carrier, while he is an ambient equality.
+    have hcarrier : x = k • (⟨y, hy⟩ : L) := Subtype.ext he
+    rwa [← hcarrier]
 
 /-- Restriction to a full ambient submodule contained in the carrier, retaining the original
 rational ambient space. Fullness is supplied as an `IsFullLattice ℚ` instance. The constructor

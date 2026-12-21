@@ -37,7 +37,8 @@ apply to all three ends.
   `TauCeti.Floer.positiveEndChart_add_one`: the positive end chart is holomorphic, orientation
   preserving with onto derivative, injective on every band `ℝ × [t₀, t₀ + 1)` and `1`-periodic in
   `t`, so loops read far out in it have period one
-  (`TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`).
+  (`TauCeti.Floer.periodic_of_forall_positiveEndChart_eq`,
+  `TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`).
 * `TauCeti.Floer.positiveEndChart_eq_realChart`: the positive end chart is the real chart of
   `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
 * `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_ne_endCenter`,
@@ -190,6 +191,13 @@ theorem positiveEndChart_add_one (q : Puncture) (s t : ℝ) :
   rcases q.endSign_eq_one_or_eq_neg_one with h | h <;> simp only [h, one_mul, neg_one_mul]
   · exact endChart_add_one q s t
   · rw [← endChart_add_one q (-s) (-(t + 1)), neg_add, neg_add_cancel_right]
+
+/-- A loop `J_t` of structures which far out on the end `q` are the values of `J` in the positive
+end chart, `J(φ'_q(s, t)) = J_t` for `s ≥ R`, has period one, as the end chart does. -/
+theorem periodic_of_forall_positiveEndChart_eq {α : Type*} {J : ℝ × ℝ → α} {Je : ℝ → α}
+    (q : Puncture) {R : ℝ} (hJ : ∀ ζ : ℝ × ℝ, R ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
+    Periodic Je 1 := fun t ↦ by
+  rw [← hJ (R, t + 1) le_rfl, ← hJ (R, t) le_rfl, positiveEndChart_add_one]
 
 /-- A loop `J_t` of structures which far out on the end `q` are the values of `J` in the positive
 end chart translated by `v`, `J(φ'_q(s, t) + v) = J_t` for `s ≥ R`, has period one, and so has the

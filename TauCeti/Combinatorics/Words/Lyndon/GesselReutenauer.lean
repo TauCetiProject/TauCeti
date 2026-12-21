@@ -31,12 +31,23 @@ Concatenating the Lyndon words in nonincreasing order is injective by Chen–Fox
 uniqueness (`TauCeti.LyndonMultiset.concatenate_injective`). The composite therefore permutes
 each finite class of rearrangements, giving surjectivity even for an infinite alphabet.
 
+For words of length `n` over a linearly ordered alphabet,
+`TauCeti.card_partition_standardize_eq_card_isCFLFactorization_map_length` compares the
+`Nat.card` values of two sets of words. Over a finite alphabet, each multiset occurs
+equally often as the cycle lengths of the standardization and as the Chen–Fox–Lyndon
+factor lengths. The two multisets can differ on a single word.
+For example, `01` standardizes to the identity and has the single factor `01` in its
+Chen–Fox–Lyndon factorization. The word `10` standardizes to the transposition and factors
+as `1` followed by `0`.
+
 ## References
 
 * I. M. Gessel and C. Reutenauer, *Counting permutations with given cycle structure and
   descent set*, J. Combin. Theory Ser. A 64 (1993), 189–215, the original source.
 * J. Fulman, *The combinatorics of biased riffle shuffles*, §3, arXiv:math/9712240v1, which
   describes the bijection in the form used here.
+* D. Grinberg and V. Reiner, *Hopf Algebras in Combinatorics*, Theorem 6.1.27,
+  arXiv:1409.8356v7, for the Chen–Fox–Lyndon factorization theorem.
 -/
 
 noncomputable section
@@ -173,3 +184,22 @@ public theorem TauCeti.exists_equiv_lyndonMultiset (α : Type*) [LinearOrder α]
   refine ⟨Equiv.ofBijective Tuple.encode Tuple.encode_bijective, fun i ↦ ?_⟩
   rw [Equiv.coe_ofBijective, Tuple.val_encode]
   exact ⟨Tuple.map_fst_necklaces i, Tuple.card_filter_eq_sum_necklaces i⟩
+
+/-- Among words of length `n` over a linearly ordered alphabet `α`, those whose standardization
+has cycle lengths `μ` and those whose Chen–Fox–Lyndon factorization has factor lengths `μ`
+have the same `Nat.card`. Each fixed point contributes a part of size one, and repeated
+lengths retain their multiplicities. An infinite set of words has `Nat.card` zero. -/
+public theorem TauCeti.card_partition_standardize_eq_card_isCFLFactorization_map_length
+    (α : Type*) [LinearOrder α] (n : ℕ) (μ : Multiset ℕ) :
+    Nat.card {i : Fin n → α // (Tuple.standardize i).partition.parts = μ} =
+      Nat.card {i : Fin n → α //
+        ∃ l, List.IsCFLFactorization (List.ofFn i) l ∧ (l.map List.length : Multiset ℕ) = μ} := by
+  obtain ⟨e, he⟩ := exists_equiv_lyndonMultiset α n
+  refine Nat.card_congr <|
+    (e.trans (Equiv.ofBijective _ LyndonMultiset.concatenate_bijective)).subtypeEquiv fun i ↦ ?_
+  simp only [Equiv.trans_apply, Equiv.coe_ofBijective, LyndonMultiset.ofFn_concatenate]
+  have hsort := Multiset.isCFLFactorization_sort (e i).isLyndon_of_mem_map
+  rw [← (he i).1, ← (e i).coe_map_length_sort]
+  refine ⟨fun hμ ↦ ⟨_, hsort, hμ⟩, ?_⟩
+  rintro ⟨l, hl, hμ⟩
+  rwa [hl.unique hsort] at hμ

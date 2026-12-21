@@ -148,11 +148,11 @@ theorem IsCGIterate.energyNorm_sub_le (hA : A.IsHermitian) (hα : 0 < α)
     exact le_add_of_nonneg_right (energyNorm_nonneg _ _)
   | succ k =>
     have hpos := hA.posDef_of_le_eigenvalues hα fun j ↦ (hspec j).1
-    have hs := hA.support_vectorSpectralMeasure_subset hspec (b - A *ᵥ x₀)
+    have hs := Set.range_subset_iff.mpr hspec
     rw [Set.Icc_self] at hs
     have hcard := Set.ncard_le_ncard hs
     rw [Set.ncard_singleton] at hcard
-    have heq := (hx.eq_inv_mulVec_iff hpos).mpr (hcard.trans (Nat.succ_pos k))
+    have heq := hx.eq_of_ncard_range_eigenvalues_le hpos (hcard.trans (Nat.succ_pos k))
     simp [heq, div_self hα.ne']
 
 end Matrix

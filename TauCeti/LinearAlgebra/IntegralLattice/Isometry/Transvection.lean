@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Primitive.Basic
+
 public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.EvenSublattice
-public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Group
+
 public import TauCeti.LinearAlgebra.IntegralLattice.Norm
+public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Basic
+import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Splitting
 
 /-!
 # Eichler transvections of integral lattices
@@ -56,6 +58,10 @@ isotropic vector is outside the radical of the form is trivial
   radical of the form, `w ↦ E_{u,w}` is injective on `L.evenOrthogonal u ⧸ ℤ ∙ u`.
 * `TauCeti.IntegralLattice.not_isOfFinOrder_eichlerTransvection`: if `u` is not in the radical of
   the form and `w ∉ ℚ ∙ u`, then `E_{u,w}` has infinite order.
+* `TauCeti.IntegralLattice.exists_eichlerTransvection_eq_iff_of_integralForm_eq_one` and
+  `TauCeti.IntegralLattice.exists_eichlerTransvection_eq_iff`: given `e` with `B(u,e) = 1` (e.g.
+  when `L` is unimodular and `u` primitive), an isometry fixing the isotropic vector `u` and acting
+  trivially on `u^⊥ / ℤu` is an Eichler transvection `E_{u,w}`.
 * `TauCeti.IntegralLattice.infinite_specialOrthogonalGroup_of_not_anisotropic` and
   `TauCeti.IntegralLattice.infinite_isometry_of_not_anisotropic`: a nondegenerate lattice of rank
   at least three whose rational norm form is isotropic has infinite `SO(L)` and `O(L)`.
@@ -212,6 +218,121 @@ theorem eichlerTransvection_carrierEquiv_apply (hu : L.integralNorm u = 0)
 theorem eichlerTransvection_apply_self (hu : L.integralNorm u = 0) (w : L.evenOrthogonal u) :
     eichlerTransvection hu w u = u :=
   transvection_apply_self _ _
+
+/-- On the carrier, an Eichler transvection fixes its isotropic vector. -/
+@[simp]
+theorem eichlerTransvection_carrierEquiv_self (hu : L.integralNorm u = 0) (w : L.evenOrthogonal u) :
+    (eichlerTransvection hu w).carrierEquiv u = u :=
+  Subtype.ext ((Isometry.coe_carrierEquiv_apply _ u).trans (eichlerTransvection_apply_self hu w))
+
+/-- On `u^⊥`, the Eichler transvection `E_{u,w}` acts as `x ↦ x - B(x, w) • u`. -/
+theorem eichlerTransvection_carrierEquiv_of_mem_orthogonal (hu : L.integralNorm u = 0)
+    (w : L.evenOrthogonal u) {x : L} (hx : x ∈ L.integralForm.orthogonal (ℤ ∙ u)) :
+    (eichlerTransvection hu w).carrierEquiv x = x - L.integralForm x w • u := by
+  have hxu : L.integralForm x u = 0 := by
+    rw [L.isSymm_integralForm.eq]
+    exact LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp hx
+  simp only [eichlerTransvection_carrierEquiv_apply, hxu, zero_smul, add_zero, mul_zero, sub_zero]
+
+/-- On `u^⊥`, `E_{u,w}(x) - x` is an integer multiple of `u`. -/
+theorem eichlerTransvection_sub_mem_span_of_mem_orthogonal (hu : L.integralNorm u = 0)
+    (w : L.evenOrthogonal u) {x : L} (hx : x ∈ L.integralForm.orthogonal (ℤ ∙ u)) :
+    (eichlerTransvection hu w).carrierEquiv x - x ∈ ℤ ∙ u := by
+  rw [eichlerTransvection_carrierEquiv_of_mem_orthogonal hu w hx, sub_sub_cancel_left]
+  exact Submodule.mem_span_singleton.mpr ⟨-L.integralForm x w, neg_smul _ _⟩
+
+private theorem eq_eichlerTransvection_of_mem_orthogonal
+    (hu : L.integralNorm u = 0) {e : L} (hue : L.integralForm u e = 1)
+    {g : Isometry L L} (w : L.evenOrthogonal u) {a : ℤ}
+    (hge : g.carrierEquiv e = e + (w : L) + a • u)
+    (hg_orth : ∀ x ∈ L.integralForm.orthogonal (ℤ ∙ u), g.carrierEquiv x - x ∈ ℤ ∙ u)
+    {x : L} (hx : x ∈ L.integralForm.orthogonal (ℤ ∙ u)) :
+    g.carrierEquiv x = (eichlerTransvection hu w).carrierEquiv x := by
+  have hu0 : L.integralForm u u = 0 := by rwa [← integralNorm_apply]
+  have hw₀u : L.integralForm u (w : L) = 0 := (mem_evenOrthogonal_iff.mp w.property).1
+  have hx_u0 := LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp hx
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hg_orth x hx)
+  have hgx : g.carrierEquiv x = x + c • u := eq_add_of_sub_eq' hc.symm
+  have hc_eq : c = -L.integralForm x w := by
+    have hpair := g.carrierEquiv_map_integralForm x e
+    rw [hgx, hge] at hpair
+    have hxu : L.integralForm x u = 0 := (L.isSymm_integralForm.eq x u).trans hx_u0
+    simp only [map_add, LinearMap.add_apply, map_zsmul, LinearMap.smul_apply, smul_eq_mul,
+      hxu, hue, hw₀u, hu0] at hpair
+    linarith
+  rw [hgx, hc_eq, eichlerTransvection_carrierEquiv_of_mem_orthogonal hu w hx, neg_smul,
+    sub_eq_add_neg]
+
+private theorem exists_eichlerTransvection_eq_of_eq_self_of_sub_mem_span
+    (hu : L.integralNorm u = 0) {e : L} (hue : L.integralForm u e = 1) (g : Isometry L L)
+    (hgu : g.carrierEquiv u = u)
+    (hg_orth : ∀ x ∈ L.integralForm.orthogonal (ℤ ∙ u), g.carrierEquiv x - x ∈ ℤ ∙ u) :
+    ∃ w : L.evenOrthogonal u, g = eichlerTransvection hu w := by
+  have hu0 : L.integralForm u u = 0 := by rwa [← integralNorm_apply]
+  have heu : L.integralForm e u = 1 := (L.isSymm_integralForm.eq e u).trans hue
+  let P := L.integralForm.orthogonal (Submodule.span ℤ {u, e})
+  have hcompl := L.isCompl_span_pair_orthogonal hu0 hue
+  let w₀ : L := P.projectionOnto (Submodule.span ℤ {u, e}) hcompl.symm (g.carrierEquiv e)
+  have ⟨hw₀u, hw₀e⟩ : L.integralForm u w₀ = 0 ∧ L.integralForm e w₀ = 0 :=
+    LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp
+      (P.projectionOnto (Submodule.span ℤ {u, e}) hcompl.symm (g.carrierEquiv e)).property
+  let a : ℤ := L.integralForm e (g.carrierEquiv e) - L.integralNorm e
+  have huge : L.integralForm u (g.carrierEquiv e) = 1 := by
+    rw [← hgu, g.carrierEquiv_map_integralForm, hue]
+  have hge : g.carrierEquiv e = e + w₀ + a • u := by
+    have hproj := L.coe_projectionOnto_orthogonal_span_pair hu0 hue (g.carrierEquiv e)
+    rw [huge, one_smul, mul_one] at hproj
+    dsimp only [w₀, a] at hproj ⊢
+    rw [hproj]; abel
+  have hw₀_norm : L.integralNorm w₀ = -(2 * a) := by
+    have hnorm := g.carrierEquiv_map_integralForm e e
+    rw [hge] at hnorm
+    have hww : L.integralForm w₀ w₀ = L.integralNorm w₀ := (integralNorm_apply L w₀).symm
+    have hwe : L.integralForm w₀ e = 0 := (L.isSymm_integralForm.eq w₀ e).trans hw₀e
+    have hwu : L.integralForm w₀ u = 0 := (L.isSymm_integralForm.eq w₀ u).trans hw₀u
+    simp only [map_add, LinearMap.add_apply, map_zsmul, LinearMap.smul_apply, smul_eq_mul,
+      hue, heu, hu0, hw₀e, hwe, hw₀u, hwu, hww] at hnorm
+    linarith
+  let w : L.evenOrthogonal u :=
+    ⟨w₀, mem_evenOrthogonal_iff.mpr ⟨hw₀u, ⟨-a, by rw [hw₀_norm]; ring⟩⟩⟩
+  refine ⟨w, Isometry.carrierEquiv_injective (LinearEquiv.toLinearMap_injective ?_)⟩
+  apply LinearMap.ext_on (s := ({u, e} : Set L) ∪ (P : Set L))
+  · rw [Submodule.span_union, Submodule.span_eq, hcompl.sup_eq_top]
+  · rintro x ((hx | hx) | hx)
+    · subst x
+      simp [hgu]
+    · subst x
+      simp only [LinearEquiv.coe_toLinearMap]
+      rw [eichlerTransvection_carrierEquiv_apply, heu, hw₀_norm,
+        show -(2 * a) / 2 = -a by omega, hge]
+      simp [hw₀e, w]
+    · exact eq_eichlerTransvection_of_mem_orthogonal hu hue w hge hg_orth
+        (L.orthogonal_span_pair_le_orthogonal_span_singleton_left u e hx)
+
+/-- Given a dual partner `e ∈ L` with `B(u, e) = 1` for an isotropic vector `u`, an isometry `g` of
+`L` is an Eichler transvection `E_{u,w}` if and only if it fixes `u` and acts trivially on
+`u^⊥ / ℤu`. -/
+theorem exists_eichlerTransvection_eq_iff_of_integralForm_eq_one (hu : L.integralNorm u = 0)
+    {e : L} (hue : L.integralForm u e = 1) (g : Isometry L L) :
+    (∃ w : L.evenOrthogonal u, g = eichlerTransvection hu w) ↔
+      g.carrierEquiv u = u ∧
+        ∀ x ∈ L.integralForm.orthogonal (ℤ ∙ u), g.carrierEquiv x - x ∈ ℤ ∙ u := by
+  constructor
+  · rintro ⟨w, rfl⟩
+    exact ⟨eichlerTransvection_carrierEquiv_self hu w,
+      fun x hx ↦ eichlerTransvection_sub_mem_span_of_mem_orthogonal hu w hx⟩
+  · rintro ⟨hgu, hg_orth⟩
+    exact exists_eichlerTransvection_eq_of_eq_self_of_sub_mem_span hu hue g hgu hg_orth
+
+/-- For a primitive isotropic vector `u` in a unimodular lattice `L`, an isometry `g` of `L` is an
+Eichler transvection `E_{u,w}` if and only if it fixes `u` and acts trivially on `u^⊥ / ℤu`. -/
+theorem exists_eichlerTransvection_eq_iff (hL : L.IsUnimodular) (hu : L.integralNorm u = 0)
+    (hprim : IsPrimitive u) (g : Isometry L L) :
+    (∃ w : L.evenOrthogonal u, g = eichlerTransvection hu w) ↔
+      g.carrierEquiv u = u ∧
+        ∀ x ∈ L.integralForm.orthogonal (ℤ ∙ u), g.carrierEquiv x - x ∈ ℤ ∙ u := by
+  obtain ⟨e, hue⟩ := hL.exists_integralForm_eq_one hprim
+  exact exists_eichlerTransvection_eq_iff_of_integralForm_eq_one hu hue g
 
 /-- An Eichler transvection fixes every vector orthogonal to both `u` and `w`. -/
 @[simp]

@@ -78,8 +78,8 @@ theorem nonneg_of_hasDerivWithinAt_mul {d c : ℝ → ℝ} {a b : ℝ}
     (hderiv : ∀ t ∈ Ico a b, HasDerivWithinAt d (c t * d t) (Ici t) t)
     (hinit : 0 ≤ d a) : 0 ≤ d b := by
   by_contra! hneg
-  obtain ⟨t, ht, hzero, _⟩ := hd.neg.exists_last_eq_of_le_of_lt hab
-    (neg_nonpos.mpr hinit) (neg_pos.mpr hneg)
+  obtain ⟨t, ht, hzero, _⟩ := hd.neg.exists_last_eq_of_le_of_le hab
+    (neg_nonpos.mpr hinit) (neg_pos.mpr hneg).le
   have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc_left ht.1
   obtain ⟨K, hK⟩ := isCompact_Icc.exists_bound_of_continuousOn hc
   have hbound (u : ℝ) (hu : u ∈ Ico t b) : ‖c u * d u‖ ≤ K * ‖d u‖ := by

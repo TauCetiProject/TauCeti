@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.NumberField.LocalGlobal.FinitePadicExtension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.RingTheory.Norm.Transitivity
-import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Local norms and p-adic embeddings of a number field
@@ -22,7 +21,8 @@ Let `Ω` be a normed extension of `ℚ_p`. The embeddings of a number field
 with the embeddings of `K_v` over `ℚ_p`. The algebra structure on `K_v` is given by
 `IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver`.
 
-Extension uses `RingHom.adicCompletionExtension`. Conversely, restriction recovers the place:
+Extension uses `RingHom.adicCompletionAlgHom`, the `ℚ_p`-algebra form of
+`RingHom.adicCompletionExtension`. Conversely, restriction recovers the place:
 powers of an integer in the prime ideal converge to zero in the completion, hence also in
 `Ω` by continuity. Density then determines the extension. When `Ω` is algebraically closed,
 `Algebra.norm_eq_prod_embeddings` turns this partition into a product formula, allowing a
@@ -96,13 +96,7 @@ theorem exists_equiv_sigma_adicCompletion :
   have hex (σ : K →+* Ω) :
       ∃ g : (V σ).val.adicCompletion K →ₐ[ℚ_[p]] Ω,
         ∀ x : K, g (algebraMap K ((V σ).val.adicCompletion K) x) = σ x := by
-    let f := σ.adicCompletionExtension p
-    have hf := σ.continuous_adicCompletionExtension p
-    have hc := RingHom.ext_padic_of_continuous
-      (f.comp (algebraMap ℚ_[p] ((V σ).val.adicCompletion K))) (algebraMap ℚ_[p] Ω)
-      (hf.comp (continuous_algebraMap ℚ_[p] _)) (continuous_algebraMap ℚ_[p] _)
-    exact ⟨{ toRingHom := f, commutes' := fun y ↦ DFunLike.congr_fun hc y },
-      σ.adicCompletionExtension_coe p⟩
+    exact ⟨σ.adicCompletionAlgHom p, σ.adicCompletionAlgHom_algebraMap p⟩
   choose g hg using hex
   let f : (K →+* Ω) →
       (Σ v : 𝒱, (v.val.adicCompletion K →ₐ[ℚ_[p]] Ω)) := fun σ ↦ ⟨V σ, g σ⟩

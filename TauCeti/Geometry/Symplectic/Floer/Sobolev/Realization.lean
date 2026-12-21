@@ -231,6 +231,27 @@ theorem floerSobolevOperator_def (ω : SymplecticForm V) (p : ℝ≥0∞) [Fact 
       (jetOperator p stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V p).subtypeL :=
   (rfl)
 
+/-- The operator of the coefficient field along `u` has a finite-dimensional kernel when its
+realization `D_u` does, by `TauCeti.SymplecticForm.floerSobolevOperator_def`. -/
+theorem finiteDimensional_ker_jetOperator_floerJetCoeff {ω : SymplecticForm V} {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    [FiniteDimensional ℝ (ω.floerSobolevOperator p J Ks Kt u).ker] :
+    FiniteDimensional ℝ
+      ((jetOperator p stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V p).subtypeL).ker := by
+  rw [← floerSobolevOperator_def]
+  infer_instance
+
+/-- The operator of the coefficient field along `u`, stabilized by `ι`, is onto when the
+stabilized realization `D_u` is, by `TauCeti.SymplecticForm.floerSobolevOperator_def`. -/
+theorem surjective_jetOperator_floerJetCoeff_coprod {ω : SymplecticForm V} {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    {S : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S] {ι : S →L[ℝ] Lp V p stripMeasure}
+    (h : Function.Surjective ((ω.floerSobolevOperator p J Ks Kt u).coprod ι)) :
+    Function.Surjective
+      (((jetOperator p stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V p).subtypeL).coprod
+        ι) := by
+  rwa [← floerSobolevOperator_def]
+
 /-- When the coefficients of `D_u` are essentially bounded on the cylinder, the Sobolev realization
 of the linearized Floer operator acts pointwise on an `Lᵖ` jet `x ∈ W^{1,p}` by the coefficient
 field. -/

@@ -160,6 +160,13 @@ theorem comp_app {M N P : CoherentFormalModule 𝔛} (f : M ⟶ N) (g : N ⟶ P)
     (f ≫ g).app n = f.app n ≫ g.app n :=
   (rfl)
 
+/-- The components of an `eqToHom` between coherent formal modules are `eqToHom`s. -/
+@[simp]
+theorem eqToHom_app {M N : CoherentFormalModule 𝔛} (e : M = N) (n : ℕ) :
+    (eqToHom e).app n = eqToHom (by rw [e]) := by
+  subst e
+  rfl
+
 /-- The inverse of a reduction isomorphism is compatible with the components of a morphism. -/
 @[reassoc (attr := simp)]
 theorem Hom.transitionIso_inv_naturality {M N : CoherentFormalModule 𝔛} (f : M ⟶ N) (n : ℕ) :

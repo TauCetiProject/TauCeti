@@ -101,7 +101,7 @@ end AlgebraicGeometry.Scheme.IdealSheafData
 namespace AlgebraicGeometry.Scheme.Hom
 
 /-- Away from the center, `Bl_I X ⟶ S` is smooth of the same relative dimension as `f`. -/
-private theorem smoothOfRelativeDimension_ι_preimage_compl_support_blowupToBase_comp
+theorem smoothOfRelativeDimension_ι_preimage_compl_support_blowupToBase_comp
     {X S : Scheme.{u}} (f : X ⟶ S) {n : ℕ} [SmoothOfRelativeDimension n f]
     (I : X.IdealSheafData) :
     SmoothOfRelativeDimension n
