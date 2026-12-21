@@ -125,6 +125,10 @@ def affineMap (p : AdmissiblePLPath x y) (e : V ≃ᴬ[ℝ] U) :
     AdmissiblePLPath (x.map e) (y.map e) :=
   e.wallComplementPrefunctor.mapPath p
 
+/-- The affine path map is induced by the wall-complement prefunctor. -/
+theorem affineMap_def (p : AdmissiblePLPath x y) (e : V ≃ᴬ[ℝ] U) :
+    p.affineMap e = e.wallComplementPrefunctor.mapPath p := (rfl)
+
 /-- Constant paths remain constant after transport. -/
 @[simp]
 theorem affineMap_nil (e : V ≃ᴬ[ℝ] U) :
