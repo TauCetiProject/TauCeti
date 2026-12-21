@@ -59,8 +59,8 @@ this is the gluing of `TauCeti.Geometry.Contact.Legendrian.Glue`.
 
 The neighbourhood theorem with prescribed first-order data makes the differential of `φ` at each
 point `i q` agree with the glued data modulo `ξ'`, so `φ` induces `c` on contact lines along
-`i(Q)`. When `i(Q)` is closed and isotropic for `ξ`, its version with prescribed differential on the
-contact hyperplanes
+`i(Q)`. When `i(Q)` is closed, which is isotropic for `ξ` as the data force, its version with
+prescribed differential on the contact hyperplanes
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq`)
 makes the differential of `φ` equal to the glued data on `ξ (i q)`, hence to `B q` on the Levi
 orthogonal
@@ -366,14 +366,13 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal
 /-- **Contact neighbourhood germs of a closed isotropic submanifold realizing glued first-order
 data on the Levi orthogonal.** In the setting of
 `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal`,
-suppose moreover that `i(Q)` is closed in `M` and isotropic for `ξ`. Then `φ` can be chosen so that
+suppose moreover that `i(Q)` is closed in `M`. Then `φ` can be chosen so that
 its differential at every point `i q` equals `B q` on the Levi orthogonal of the tangent image of
 `i`. -/
 theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_of_local_leviOrthogonal
     [FiniteDimensional ℝ E'] [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
     [J.Boundaryless] [K.Boundaryless] [T2Space N] [SecondCountableTopology N] [Nonempty Q]
-    (i : SmoothEmbedding J I ∞ Q M) (hic : IsClosed (range i)) (hi : IsHorizontalMap J ξ i)
-    (hξ : IsContactDistribution I ∞ ξ)
+    (i : SmoothEmbedding J I ∞ Q M) (hic : IsClosed (range i)) (hξ : IsContactDistribution I ∞ ξ)
     (hξ' : IsContMDiffDistribution K ∞ (finrank ℝ F - 1) ξ') (hg : ContMDiff J K ∞ g)
     (hgh : IsHorizontalMap J ξ' g) (hgi : Topology.IsInducing g) (hdim : finrank ℝ E = finrank ℝ F)
     (c : ∀ q, (TangentSpace I (i q) ⧸ ξ (i q)) →ₗ[ℝ] TangentSpace K (g q) ⧸ ξ' (g q))
@@ -393,6 +392,11 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_of_loc
       ∀ q, ∀ v ∈ leviOrthogonal J ξ i q, mfderiv I K φ (i q) v = B q v := by
   obtain ⟨A, hA, hAm⟩ := exists_forall_mem_isotropicDataSet i hξ hξ' hg hgh hdim c hc B hloc
   have hAξ (q : Q) := eq_comap_of_mem_isotropicDataSet (hc q) (hAm q)
+  -- The data force `i` to be isotropic: `A q` carries `d i_q t` to `d g_q t ∈ ξ' (g q)`.
+  have hi : IsHorizontalMap J ξ i := isHorizontalMap_iff.2 fun q t ↦ by
+    rw [hAξ q, Submodule.mem_comap, ContinuousLinearMap.coe_coe, ← ContinuousLinearMap.comp_apply,
+      comp_mfderiv_of_mem_isotropicDataSet (hAm q)]
+    exact hgh.mfderiv_mem q t
   -- On the contact hyperplanes along `i(Q)` the germ has the differential `A`, which is `B` on the
   -- Levi orthogonal.
   obtain ⟨φ, hsrc, hφi, hφ, hφL, hφd⟩ :=

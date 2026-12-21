@@ -648,10 +648,8 @@ private theorem exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self_o
   set i' := i.codRestrict W hiW
   have hi'q (q : Q) : i' q = ⟨i q, hiW q⟩ := Subtype.ext (i.val_codRestrict_apply W hiW q)
   have hpre : Subtype.val ⁻¹' range i = range i' := i.preimage_val_range_eq_range_codRestrict W hiW
-  have hi'D : IsHorizontalMap J (fun y : W ↦ ξ₀ y) i' := isHorizontalMap_iff.2 fun q v ↦ by
-    have h := hi.mfderiv_mem q v
-    rw [← i.val_comp_codRestrict W hiW, Manifold.mfderiv_subtype_val_comp_apply] at h
-    exact h
+  have hi'D : IsHorizontalMap J (fun y : W ↦ ξ₀ y) i' :=
+    isHorizontalMap_subtypeVal_comp_iff.1 (by rwa [i.val_comp_codRestrict W hiW])
   -- Gray's isotopy of the family on `W`, corrected along `i'`.
   obtain ⟨Φ, hsrc, -, hfix, hmap, hline, hd⟩ :=
     IsContactDistributionFamily.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self

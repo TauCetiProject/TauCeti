@@ -494,7 +494,7 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_add_of
   obtain ⟨B, hloc, hB⟩ := exists_local_data_eq_on_leviOrthogonal hD hD' i j c hC hCc hi hj hCL hCω
   obtain ⟨φ, hsrc, hφi, hφD, hφc, hφd⟩ :=
     i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_of_local_leviOrthogonal hic
-      hi hD hD'.isContMDiffDistribution j.contMDiff hj j.isEmbedding.isInducing hdim c hc B hloc
+      hD hD'.isContMDiffDistribution j.contMDiff hj j.isEmbedding.isInducing hdim c hc B hloc
   refine ⟨φ, hsrc, hφi, hφD, hφc, fun q v hv ↦ ?_⟩
   obtain ⟨t, ht⟩ := hB hCi q v
   exact ⟨t, (hφd q v hv).trans ht⟩
