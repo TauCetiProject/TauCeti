@@ -21,10 +21,11 @@ a torus, act smoothly on a manifold `M` of dimension `2N = 2 (r + n)`, preservin
 `σ`, with momentum map `μ : M → 𝔤*` (`TauCeti.SmoothTwoForm.HamiltonianTorusData`) which is proper.
 Let `B` be a basis of `𝔤*` dual to generators `R` of the period lattice of the exponential map, and
 let `U ⊆ 𝔤*` be an open set of values over which the action is free, star-shaped around a value
-`c₀` whose level is connected, such as a convex subset of a chamber containing `c₀`. This file
-proves that the Duistermaat–Heckman measure restricted to `U` has a polynomial density of total
-degree at most `r = dim M / 2 - n` with respect to the lattice-normalised Lebesgue measure: in the
-coordinates `a` of `c = ∑ⱼ aⱼ Bⱼ` there is a polynomial `Q` with
+`c₀` whose level is connected, such as a convex open subset containing `c₀` of a chamber of regular
+values over which `G` acts freely. This file proves that the Duistermaat–Heckman measure restricted
+to `U` has a polynomial density of total degree at most `r = dim M / 2 - n` with respect to the
+lattice-normalised Lebesgue measure: in the coordinates `a` of `c = ∑ⱼ aⱼ Bⱼ` there is a polynomial
+`Q` with
 
 `μ_* |σᴺ / N!| = (2π)ⁿ Q(a) da` over `U`
 
@@ -258,8 +259,8 @@ commutative Lie group `G` of dimension `n`, every element of which is an exponen
 on a manifold `M` of dimension `2N = 2 (r + n)`, preserving a symplectic form `σ`, with proper
 momentum map `μ : M → 𝔤*`. Let `B` be a basis of `𝔤*` dual to generators `R` of the period lattice
 of the exponential map, and let `U ⊆ 𝔤*` be an open set of values over which the action is free,
-star-shaped around a value `c₀` with connected level `μ⁻¹(c₀)`, such as a convex subset of a
-chamber containing `c₀`. Then there is a
+star-shaped around a value `c₀` with connected level `μ⁻¹(c₀)`, such as a convex open subset
+containing `c₀` of a chamber of regular values over which `G` acts freely. Then there is a
 polynomial `Q` of total degree at most `r = dim M / 2 - n` such that the Duistermaat–Heckman
 measure restricted to `U` is the image under `a ↦ ∑ⱼ aⱼ Bⱼ` of the measure with density
 `(2π)ⁿ Q(a)` on the coordinates `a` of the points of `U`: the density `(2π)ⁿ vol(μ⁻¹(c) / G)` of
