@@ -51,7 +51,9 @@ private def evalAnnulusMapCLM {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
         Real.norm_of_nonneg (zpow_nonneg hρ'_pos.le _), ← mul_assoc]
       exact (mul_le_of_le_one_right (by positivity)
         (ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := ι → ℂ))).trans
-        (Complex.norm_zpow_mul_zpow_neg_abs_le_one hρ' (by rwa [← Metric.eball_ofReal]) k)
+        (Complex.norm_zpow_mul_zpow_neg_abs_le_one
+          ⟨ball_subset_closedBall (by simpa only [Metric.eball_ofReal] using hz.1),
+            fun h ↦ hz.2 (ball_subset_closedBall h)⟩ k)
 
 /-- The `k`-th coordinate is the `k`-th summand of the Laurent series at `z`. -/
 private theorem evalAnnulusMapCLM_apply {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}

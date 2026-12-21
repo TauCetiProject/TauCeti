@@ -383,8 +383,16 @@ theorem exists_annulus_weakLeftFactorization
     exists_symmetric_radii hr₀ hr₀' hr'R' hR'R
   have hqpos := zero_lt_one.trans hq
   have hs0 : (s : ℂ) ≠ 0 := by exact_mod_cast hs.ne'
-  have hmap := Complex.mapsTo_scaled_annulus hs (hqpos.trans hρ) hR
-    ((mul_le_mul_of_nonneg_right (le_max_left r (r' / 2)) (hqpos.trans hρ).le).trans hrr)
+  have hrρ : r * ρ ≤ s :=
+    (mul_le_mul_of_nonneg_right (le_max_left r (r' / 2)) (hqpos.trans hρ).le).trans hrr
+  have hinner : r ≤ s * ρ⁻¹ := by
+    rw [← div_eq_mul_inv]
+    exact (le_div_iff₀ (hqpos.trans hρ)).mpr hrρ
+  have hmap : MapsTo (fun z : ℂ ↦ s * z)
+      (ball 0 ρ \ closedBall 0 ρ⁻¹) (ball 0 R \ closedBall 0 r) := by
+    refine (Complex.mapsTo_scaled_annulus hs0 ρ ρ⁻¹).mono_right ?_
+    rw [Complex.norm_real, Real.norm_of_nonneg hs.le]
+    exact Set.sdiff_subset_sdiff (ball_subset_ball hR) (closedBall_subset_closedBall hinner)
   have hd : DifferentiableOn ℂ (fun z : ℂ ↦ s * z) (ball 0 ρ \ closedBall 0 ρ⁻¹) :=
     (differentiable_id.const_mul _).differentiableOn
   obtain ⟨G, H, m, hG, hH, hG0, h⟩ := exists_symmetricAnnulus_leftFactorization

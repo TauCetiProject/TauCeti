@@ -16,8 +16,8 @@ import Mathlib.Topology.Order.DenselyOrdered
 For `0 ≤ r₁ < r₂`, this file describes the open annulus `ball z₀ r₂ \ closedBall z₀ r₁` and the
 closed annulus `closedBall z₀ r₂ \ ball z₀ r₁` in `ℂ`. For the centre `z₀ = 0` they are described
 through the norm and through polar coordinates `(r, θ) ↦ r e^{iθ}`; the closure and the frontier
-are computed for an arbitrary centre. On reciprocal annuli, the file bounds Laurent weights
-and shows how positive real scaling maps a reciprocal annulus into one with prescribed radii.
+are computed for an arbitrary centre. The file bounds Laurent weights on closed reciprocal
+annuli and shows how complex multiplication scales the radii of open annuli.
 
 ## Main results
 
@@ -119,37 +119,39 @@ theorem sphere_subset_closure_ball_diff_closedBall {z₀ : ℂ} {r r₁ r₂ : �
     not_lt, hw]
   exact ⟨h₂, h₁⟩
 
-/-- On the annulus with reciprocal radii `ρ⁻¹` and `ρ`, the norm of the Laurent weight
-`z ^ k` is bounded by `ρ ^ |k|`. -/
-theorem norm_zpow_mul_zpow_neg_abs_le_one {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
-    (hz : z ∈ ball (0 : ℂ) ρ' \ closedBall (0 : ℂ) ρ'⁻¹) (k : ℤ) :
+/-- The Laurent weight normalized by the outer radius is bounded by one on the closed annulus
+with reciprocal radii. -/
+theorem norm_zpow_mul_zpow_neg_abs_le_one {ρ' : ℝ} {z : ℂ}
+    (hz : z ∈ closedBall (0 : ℂ) ρ' \ ball (0 : ℂ) ρ'⁻¹) (k : ℤ) :
     ‖z‖ ^ k * ρ' ^ (-|k|) ≤ 1 := by
-  have hρ'_pos : 0 < ρ' := zero_lt_one.trans hρ'
-  have hz_lt : ‖z‖ < ρ' := mem_ball_zero_iff.1 hz.1
-  have hz_gt : ρ'⁻¹ < ‖z‖ := not_le.1 (by simpa [mem_closedBall, dist_zero_right] using hz.2)
+  have hz_le : ‖z‖ ≤ ρ' := mem_closedBall_zero_iff.1 hz.1
+  have hz_ge : ρ'⁻¹ ≤ ‖z‖ := not_lt.1 (by simpa only [mem_ball_zero_iff] using hz.2)
+  rcases (norm_nonneg z |>.trans hz_le).eq_or_lt with hρ' | hρ'_pos
+  · have hz_zero : ‖z‖ = 0 := le_antisymm (hz_le.trans_eq hρ'.symm) (norm_nonneg _)
+    by_cases hk : k = 0
+    · simp [hk]
+    · rw [hz_zero, zero_zpow k hk, zero_mul]
+      exact zero_le_one
   cases k with
   | ofNat n =>
     simp only [Int.ofNat_eq_natCast, abs_of_nonneg (Int.natCast_nonneg n),
       _root_.zpow_neg, zpow_natCast, ← div_eq_mul_inv]
-    exact (div_le_one (pow_pos hρ'_pos n)).2 (pow_le_pow_left₀ (norm_nonneg _) hz_lt.le n)
+    exact (div_le_one (pow_pos hρ'_pos n)).2 (pow_le_pow_left₀ (norm_nonneg _) hz_le n)
   | negSucc n =>
     have habs : |Int.negSucc n| = ((n + 1 : ℕ) : ℤ) := by
       rw [Int.negSucc_eq, abs_neg, Nat.cast_add, Nat.cast_one, abs_of_nonneg (by positivity)]
     rw [habs, zpow_negSucc, _root_.zpow_neg, zpow_natCast, ← mul_inv, inv_le_one_iff₀]
     refine Or.inr ?_
     rw [← mul_pow]
-    exact one_le_pow₀ (by linarith [(inv_lt_iff_one_lt_mul₀ hρ'_pos).1 hz_gt])
+    exact one_le_pow₀ ((inv_le_iff_one_le_mul₀ hρ'_pos).1 hz_ge)
 
-/-- Positive real scaling sends a reciprocal annulus into an annulus whose radii bound the
-scaled radii. -/
-theorem mapsTo_scaled_annulus {r R s ρ : ℝ} (hs : 0 < s) (hρ : 0 < ρ)
-    (hu : s * ρ ≤ R) (hl : r * ρ ≤ s) :
-    MapsTo (fun z : ℂ ↦ s * z) (ball 0 ρ \ closedBall 0 ρ⁻¹) (ball 0 R \ closedBall 0 r) := by
+/-- Multiplication by a nonzero complex number scales both radii of an open annulus by
+its norm. -/
+theorem mapsTo_scaled_annulus {c : ℂ} (hc : c ≠ 0) (a b : ℝ) :
+    MapsTo (c * ·) (ball 0 a \ closedBall 0 b) (ball 0 (‖c‖ * a) \ closedBall 0 (‖c‖ * b)) := by
   intro z hz
-  simp only [Set.mem_sdiff, mem_ball, mem_closedBall, dist_zero_right, not_le, norm_mul,
-    Complex.norm_real, Real.norm_of_nonneg hs.le] at hz ⊢
-  exact ⟨(mul_lt_mul_of_pos_left hz.1 hs).trans_le hu,
-    ((le_div_iff₀ hρ).mpr hl).trans_lt (by
-      rw [div_eq_mul_inv]; exact mul_lt_mul_of_pos_left hz.2 hs)⟩
+  simp only [Set.mem_sdiff, mem_ball_zero_iff, mem_closedBall_zero_iff, not_le, norm_mul] at hz ⊢
+  exact ⟨mul_lt_mul_of_pos_left hz.1 (norm_pos_iff.mpr hc),
+    mul_lt_mul_of_pos_left hz.2 (norm_pos_iff.mpr hc)⟩
 
 end TauCeti.Complex
