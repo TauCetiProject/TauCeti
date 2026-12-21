@@ -131,6 +131,99 @@ theorem norm_sub_add_norm_sub_le_of_norm_sub_le {X E : Type*} [SeminormedAddComm
     dist_comm y' y, dist_comm y x] at b₂
   exact (add_le_add b₁ b₂).trans_eq (by ring)
 
+section IsStandardKernel
+
+variable {V : Type*} [PseudoMetricSpace V] [AddCommMonoid V] [Module ℝ V]
+
+/-- A **standard Calderón–Zygmund kernel** on a real module `V` of dimension
+`n = Module.finrank ℝ V` with constant `C : ℝ≥0` and smoothness exponent `δ > 0`:
+
+* size: `‖K x y‖ ≤ C / dist x y ^ n` for `x ≠ y`;
+* smoothness in both variables:
+  `‖K x y - K x y'‖ + ‖K y x - K y' x‖ ≤ C * dist y y' ^ δ / dist x y ^ (n + δ)`
+  whenever `2 * dist y y' < dist x y`. -/
+structure IsStandardKernel (K : V → V → ℂ) (C : ℝ≥0) (δ : ℝ) : Prop where
+  /-- The smoothness exponent is positive. -/
+  exponent_pos : 0 < δ
+  /-- The size estimate off the diagonal. -/
+  norm_le : ∀ x y, x ≠ y → ‖K x y‖ ≤ C / dist x y ^ Module.finrank ℝ V
+  /-- The Hölder smoothness estimate in both variables. -/
+  norm_sub_add_norm_sub_le : ∀ x y y', 2 * dist y y' < dist x y →
+    ‖K x y - K x y'‖ + ‖K y x - K y' x‖ ≤
+      C * dist y y' ^ δ / dist x y ^ (Module.finrank ℝ V + δ)
+
+namespace IsStandardKernel
+
+variable {K K₁ K₂ : V → V → ℂ} {C C₁ C₂ : ℝ≥0} {δ : ℝ}
+
+/-- The zero kernel is a standard kernel for every nonnegative constant and positive exponent. -/
+theorem zero (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) : IsStandardKernel (0 : V → V → ℂ) C δ where
+  exponent_pos := hδ
+  norm_le _ _ _ := by simp only [Pi.zero_apply, norm_zero]; positivity
+  norm_sub_add_norm_sub_le _ _ _ _ := by
+    simp only [Pi.zero_apply, sub_self, norm_zero, add_zero]; positivity
+
+/-- The estimates of a standard kernel persist under a larger constant. -/
+theorem mono (h : IsStandardKernel K C δ) {C' : ℝ≥0} (hC : C ≤ C') :
+    IsStandardKernel K C' δ where
+  exponent_pos := h.exponent_pos
+  norm_le x y hxy := (h.norm_le x y hxy).trans (by gcongr)
+  norm_sub_add_norm_sub_le x y y' hy := (h.norm_sub_add_norm_sub_le x y y' hy).trans (by gcongr)
+
+/-- Transposing the variables preserves a standard kernel with the same constant and exponent. -/
+theorem swap (h : IsStandardKernel K C δ) : IsStandardKernel (fun x y ↦ K y x) C δ where
+  exponent_pos := h.exponent_pos
+  norm_le x y hxy := by simpa only [dist_comm] using h.norm_le y x hxy.symm
+  norm_sub_add_norm_sub_le x y y' hy := by rw [add_comm]; exact h.norm_sub_add_norm_sub_le x y y' hy
+
+/-- Taking the conjugate transpose preserves a standard kernel. -/
+theorem conj_swap (h : IsStandardKernel K C δ) :
+    IsStandardKernel (fun x y ↦ conj (K y x)) C δ where
+  exponent_pos := h.exponent_pos
+  norm_le x y hxy := by simpa only [RCLike.norm_conj, dist_comm] using h.norm_le y x hxy.symm
+  norm_sub_add_norm_sub_le x y y' hy := by
+    simpa only [← map_sub, RCLike.norm_conj, add_comm] using h.norm_sub_add_norm_sub_le x y y' hy
+
+/-- The sum of two standard kernels with the same exponent is a standard kernel. -/
+theorem add (h₁ : IsStandardKernel K₁ C₁ δ) (h₂ : IsStandardKernel K₂ C₂ δ) :
+    IsStandardKernel (K₁ + K₂) (C₁ + C₂) δ where
+  exponent_pos := h₁.exponent_pos
+  norm_le x y hxy := by
+    rw [Pi.add_apply, Pi.add_apply, NNReal.coe_add, add_div]
+    exact (norm_add_le _ _).trans (add_le_add (h₁.norm_le x y hxy) (h₂.norm_le x y hxy))
+  norm_sub_add_norm_sub_le x y y' hy := by
+    simp only [Pi.add_apply, add_sub_add_comm, NNReal.coe_add, add_mul, add_div]
+    linarith [norm_add_le (K₁ x y - K₁ x y') (K₂ x y - K₂ x y'),
+      norm_add_le (K₁ y x - K₁ y' x) (K₂ y x - K₂ y' x), h₁.norm_sub_add_norm_sub_le x y y' hy,
+      h₂.norm_sub_add_norm_sub_le x y y' hy]
+
+/-- Scaling a standard kernel multiplies its constant by `‖c‖₊`. -/
+theorem smul (h : IsStandardKernel K C δ) (c : ℂ) :
+    IsStandardKernel (c • K) (‖c‖₊ * C) δ where
+  exponent_pos := h.exponent_pos
+  norm_le x y hxy := by
+    rw [Pi.smul_apply, Pi.smul_apply, norm_smul, NNReal.coe_mul, coe_nnNorm, mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left (h.norm_le x y hxy) (norm_nonneg c)
+  norm_sub_add_norm_sub_le x y y' hy := by
+    simp only [Pi.smul_apply, ← smul_sub, norm_smul, ← mul_add, NNReal.coe_mul, coe_nnNorm,
+      mul_assoc, mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left
+      (by simpa only [mul_div_assoc] using h.norm_sub_add_norm_sub_le x y y' hy) (norm_nonneg c)
+
+/-- Negating a standard kernel preserves its constant and exponent. -/
+theorem neg (h : IsStandardKernel K C δ) : IsStandardKernel (-K) C δ := by
+  have h' := h.smul (-1)
+  rwa [neg_one_smul ℂ K, nnNorm_neg, nnNorm_one, one_mul] at h'
+
+/-- The difference of two standard kernels with the same exponent is a standard kernel. -/
+theorem sub (h₁ : IsStandardKernel K₁ C₁ δ) (h₂ : IsStandardKernel K₂ C₂ δ) :
+    IsStandardKernel (K₁ - K₂) (C₁ + C₂) δ := by
+  simpa only [sub_eq_add_neg] using h₁.add h₂.neg
+
+end IsStandardKernel
+
+end IsStandardKernel
+
 variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
@@ -149,15 +242,7 @@ kernel estimates alone do not imply it: multiplication by `x` on `ℝ` has the k
 diagonal but is unbounded on `L²`. The kernel acts on `F`-valued functions by scalar
 multiplication, as the Riesz transforms do. -/
 structure HasStandardKernel (T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
-    (K : V → V → ℂ) (C : ℝ≥0) (δ : ℝ) : Prop where
-  /-- The smoothness exponent is positive. -/
-  exponent_pos : 0 < δ
-  /-- The size estimate. -/
-  norm_le : ∀ x y, x ≠ y → ‖K x y‖ ≤ C / dist x y ^ Module.finrank ℝ V
-  /-- The smoothness estimate in both variables. -/
-  norm_sub_add_norm_sub_le : ∀ x y y', 2 * dist y y' < dist x y →
-    ‖K x y - K x y'‖ + ‖K y x - K y' x‖ ≤
-      C * dist y y' ^ δ / dist x y ^ (Module.finrank ℝ V + δ)
+    (K : V → V → ℂ) (C : ℝ≥0) (δ : ℝ) : Prop extends IsStandardKernel K C δ where
   /-- `T` is integration against `K` away from the support of its argument. -/
   ae_apply_eq_integral : ∀ (f : Lp F 2 (volume : Measure V)) (s : Set V), IsCompact s →
     (∀ᵐ x, x ∉ s → f x = 0) → ∀ᵐ x, x ∉ s → T f x = ∫ y, K x y • f y
@@ -170,9 +255,7 @@ variable {T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V)}
 /-- The estimates of a standard kernel persist under a larger constant. -/
 theorem mono (h : HasStandardKernel T K C δ) {C' : ℝ≥0} (hC : C ≤ C') :
     HasStandardKernel T K C' δ where
-  exponent_pos := h.exponent_pos
-  norm_le x y hxy := (h.norm_le x y hxy).trans (by gcongr)
-  norm_sub_add_norm_sub_le x y y' hy := (h.norm_sub_add_norm_sub_le x y y' hy).trans (by gcongr)
+  toIsStandardKernel := h.toIsStandardKernel.mono hC
   ae_apply_eq_integral := h.ae_apply_eq_integral
 
 /-- A standard kernel is continuous off the diagonal. -/
@@ -353,15 +436,7 @@ constants. -/
 theorem add {T₁ T₂ : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V)}
     {K₁ K₂ : V → V → ℂ} {C₁ C₂ : ℝ≥0} (h₁ : HasStandardKernel T₁ K₁ C₁ δ)
     (h₂ : HasStandardKernel T₂ K₂ C₂ δ) : HasStandardKernel (T₁ + T₂) (K₁ + K₂) (C₁ + C₂) δ where
-  exponent_pos := h₁.exponent_pos
-  norm_le x y hxy := by
-    rw [Pi.add_apply, Pi.add_apply, NNReal.coe_add, add_div]
-    exact (norm_add_le _ _).trans (add_le_add (h₁.norm_le x y hxy) (h₂.norm_le x y hxy))
-  norm_sub_add_norm_sub_le x y y' hy := by
-    simp only [Pi.add_apply, add_sub_add_comm, NNReal.coe_add, add_mul, add_div]
-    linarith [norm_add_le (K₁ x y - K₁ x y') (K₂ x y - K₂ x y'),
-      norm_add_le (K₁ y x - K₁ y' x) (K₂ y x - K₂ y' x), h₁.norm_sub_add_norm_sub_le x y y' hy,
-      h₂.norm_sub_add_norm_sub_le x y y' hy]
+  toIsStandardKernel := h₁.toIsStandardKernel.add h₂.toIsStandardKernel
   ae_apply_eq_integral f s hs hf := by
     have hU : IsOpen sᶜ := hs.isClosed.isOpen_compl
     have hf' : ∀ᵐ y, y ∈ sᶜ → f y = 0 := by simpa only [mem_compl_iff] using hf
@@ -376,15 +451,7 @@ theorem add {T₁ T₂ : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : 
 `c • T` has the standard kernel `c • K`, with the constant multiplied by `‖c‖`. -/
 theorem smul (h : HasStandardKernel T K C δ) (c : ℂ) :
     HasStandardKernel (c • T) (c • K) (‖c‖₊ * C) δ where
-  exponent_pos := h.exponent_pos
-  norm_le x y hxy := by
-    rw [Pi.smul_apply, Pi.smul_apply, norm_smul, NNReal.coe_mul, coe_nnNorm, mul_div_assoc]
-    exact mul_le_mul_of_nonneg_left (h.norm_le x y hxy) (norm_nonneg c)
-  norm_sub_add_norm_sub_le x y y' hy := by
-    simp only [Pi.smul_apply, ← smul_sub, norm_smul, ← mul_add, NNReal.coe_mul, coe_nnNorm,
-      mul_assoc, mul_div_assoc]
-    exact mul_le_mul_of_nonneg_left
-      (by simpa only [mul_div_assoc] using h.norm_sub_add_norm_sub_le x y y' hy) (norm_nonneg c)
+  toIsStandardKernel := h.toIsStandardKernel.smul c
   ae_apply_eq_integral f s hs hf := by
     filter_upwards [h.ae_apply_eq_integral f s hs hf, Lp.coeFn_smul c (T f)] with x hx hsmul hxs
     rw [smul_apply, hsmul, Pi.smul_apply, hx hxs, ← integral_smul]
@@ -582,10 +649,7 @@ operator with kernel `K` is a Calderón–Zygmund operator with the conjugate tr
 `(x, y) ↦ conj (K y x)`, with the same constants. -/
 theorem adjoint (h : HasStandardKernel T K C δ) :
     HasStandardKernel (ContinuousLinearMap.adjoint T) (fun x y ↦ conj (K y x)) C δ where
-  exponent_pos := h.exponent_pos
-  norm_le x y hxy := by simpa [dist_comm] using h.norm_le y x hxy.symm
-  norm_sub_add_norm_sub_le x y y' hy := by
-    simpa only [← map_sub, RCLike.norm_conj, add_comm] using h.norm_sub_add_norm_sub_le x y y' hy
+  toIsStandardKernel := h.toIsStandardKernel.conj_swap
   ae_apply_eq_integral g s hs hg := by
     have hk : ∀ r > 0, ∃ M, ∀ x y, r ≤ dist x y → ‖opKernel F ℂ K x y‖ ≤ M := fun r hr ↦
       ⟨C * r ^ (-(Module.finrank ℝ V : ℝ)), fun x y hxy ↦
@@ -918,13 +982,7 @@ end HasStandardKernel
 /-- The identity is a Calderón–Zygmund operator, with the kernel `0`. -/
 theorem hasStandardKernel_id (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
     HasStandardKernel (ContinuousLinearMap.id ℂ (Lp F 2 (volume : Measure V))) 0 C δ where
-  exponent_pos := hδ
-  norm_le x y _ := by
-    simp only [Pi.zero_apply, norm_zero]
-    positivity
-  norm_sub_add_norm_sub_le x y y' _ := by
-    simp only [Pi.zero_apply, sub_zero, norm_zero, add_zero]
-    positivity
+  toIsStandardKernel := .zero C hδ
   ae_apply_eq_integral f s _ hf := by
     filter_upwards [hf] with x hx hxs
     simp [hx hxs]
@@ -933,13 +991,7 @@ theorem hasStandardKernel_id (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
 theorem hasStandardKernel_zero (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
     HasStandardKernel (0 : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V)) 0 C δ
     where
-  exponent_pos := hδ
-  norm_le x y _ := by
-    simp only [Pi.zero_apply, norm_zero]
-    positivity
-  norm_sub_add_norm_sub_le x y y' _ := by
-    simp only [Pi.zero_apply, sub_zero, norm_zero, add_zero]
-    positivity
+  toIsStandardKernel := .zero C hδ
   ae_apply_eq_integral f s _ _ := .of_forall fun x _ ↦ by simp
 
 /-! ### Lower bounds for the constants -/
