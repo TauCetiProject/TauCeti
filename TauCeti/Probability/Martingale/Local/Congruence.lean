@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Probability.Process.Indistinguishable
+public import TauCeti.Probability.Process.StopIndicator
 
 /-!
 # Local martingales and progressive representatives
@@ -48,12 +49,11 @@ with their martingale versions is needed only almost surely at each fixed time. 
 theorem locally_martingale_of_ae_stopped_eq (hX : IsStronglyProgressive ℱ X)
     {τ : ℕ → Ω → WithTop ι} (hτ : IsLocalizingSequence ℱ τ μ)
     {Z : ℕ → ι → Ω → E} (hZ : ∀ n, Martingale (Z n) ℱ μ)
-    (heq : ∀ n t, Z n t =ᵐ[μ]
-      MeasureTheory.stoppedProcess
-        (fun s ↦ {ω | (⊥ : WithTop ι) < τ n ω}.indicator (X s)) (τ n) t) :
+    (heq : ∀ n t, Z n t =ᵐ[μ] stopIndicator (τ n) X t) :
     Locally (fun U ↦ Martingale U ℱ μ) ℱ X μ := by
-  refine ⟨τ, hτ, fun n ↦ (hZ n).congr (fun t ↦ ?_) (heq n)⟩
-  rw [stoppedProcess_indicator_comm']
+  refine locally_iff_stopIndicator.mpr
+    ⟨τ, hτ, fun n ↦ (hZ n).congr (fun t ↦ ?_) (heq n)⟩
+  rw [stopIndicator_eq_indicator]
   exact ((hX.stoppedProcess (hτ.isStoppingTime n)).stronglyAdapted t).indicator
     (ℱ.mono bot_le _ ((hτ.isStoppingTime n).measurableSet_gt ⊥))
 
@@ -66,10 +66,10 @@ theorem locally_martingale_of_indist (hY : IsStronglyProgressive ℱ Y)
     (heq : X ≡ᵐ[μ] Y) :
     Locally (fun U ↦ Martingale U ℱ μ) ℱ Y μ := by
   apply hY.locally_martingale_of_ae_stopped_eq hX.isLocalizingSequence_localSeq
-    hX.stoppedProcess_localSeq
+    hX.stopIndicator_localSeq
   intro n t
   filter_upwards [heq] with ω hω
-  simp only [stoppedProcess_indicator_comm', Set.indicator_apply]
+  simp only [stopIndicator_apply]
   split_ifs
   · exact hω _
   · rfl

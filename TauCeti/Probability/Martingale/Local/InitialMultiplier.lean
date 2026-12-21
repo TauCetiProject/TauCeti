@@ -60,9 +60,8 @@ theorem martingale_smul_initial (hX : Locally (fun Y ↦ Martingale Y ℱ P) ℱ
     ae_of_all P fun ω ↦
       tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop ‖ξ ω‖)
   refine hX.isLocalizingSequence_localSeq.locally_of_indicator hA hAmono hexhaust fun n ↦ ?_
-  let Z := stoppedProcess (fun t ↦ {ω | ⊥ < hX.localSeq n ω}.indicator (X t))
-    (hX.localSeq n)
-  have hZ : Martingale Z ℱ P := hX.stoppedProcess_localSeq n
+  let Z := stopIndicator (hX.localSeq n) X
+  have hZ : Martingale Z ℱ P := hX.stopIndicator_localSeq n
   let c := (A n).indicator ξ
   have hc (t : ι) : StronglyMeasurable[ℱ t] c :=
     (hξ.indicator (hA n)).mono (ℱ.mono bot_le)
@@ -74,7 +73,7 @@ theorem martingale_smul_initial (hX : Locally (fun Y ↦ Martingale Y ℱ P) ℱ
     · simp only [c, Set.indicator_of_notMem hω, norm_zero, Nat.cast_nonneg]
   convert hZ.bdd_smul hc (n : ℝ) (ae_of_all P hbound) using 1
   ext t ω
-  simp only [Z, ← stopIndicator_def, stopIndicator_apply]
+  simp only [Z, stopIndicator_apply]
   by_cases hω : ω ∈ A n
   · simp only [c, Set.indicator_of_mem hω, stopIndicator_apply]
     split_ifs <;> simp

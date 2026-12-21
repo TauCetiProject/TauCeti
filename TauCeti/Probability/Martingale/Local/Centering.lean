@@ -46,17 +46,17 @@ integrability or measurability assumption. -/
 theorem martingale_sub_initialValue [SigmaFiniteFiltration P ℱ]
     (hX : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P) :
     Locally (fun Y ↦ Martingale Y ℱ P) ℱ (fun t ω ↦ X t ω - X ⊥ ω) P := by
-  refine ⟨hX.localSeq, hX.isLocalizingSequence_localSeq, fun n ↦ ?_⟩
-  let Z := stoppedProcess (fun t ↦ {ω | ⊥ < hX.localSeq n ω}.indicator (X t))
-    (hX.localSeq n)
-  have hZ : Martingale Z ℱ P := hX.stoppedProcess_localSeq n
+  refine locally_iff_stopIndicator.mpr
+    ⟨hX.localSeq, hX.isLocalizingSequence_localSeq, fun n ↦ ?_⟩
+  let Z := stopIndicator (hX.localSeq n) X
+  have hZ : Martingale Z ℱ P := hX.stopIndicator_localSeq n
   have hinit := martingale_const_fun ℱ P (hZ.stronglyMeasurable ⊥) (hZ.integrable ⊥)
   convert hZ.sub hinit using 1
   ext t ω
   have hbot : Z ⊥ = {ω | ⊥ < hX.localSeq n ω}.indicator (X ⊥) :=
-    stoppedProcess_bot _ _
+    stopIndicator_bot _ _
   simp only [Pi.sub_apply, hbot]
-  simp only [Z, ← stopIndicator_def, stopIndicator_apply, Set.indicator_apply, Set.mem_ofPred_eq]
+  simp only [Z, stopIndicator_apply, Set.indicator_apply, Set.mem_ofPred_eq]
   split_ifs <;> simp only [sub_self]
 
 /-- Under a sigma-finite filtration, adding a random variable strongly measurable at the initial
@@ -85,9 +85,8 @@ theorem martingale_add_initial [SigmaFiniteFiltration P ℱ]
       eventually_mem_spanningSets (P.trim (ℱ.le ⊥)) ω] with n hn hs
     exact ⟨hn, hs⟩
   refine hX.isLocalizingSequence_localSeq.locally_of_indicator hA hAmono hexhaust fun n ↦ ?_
-  let Z := stoppedProcess (fun t ↦ {ω | ⊥ < hX.localSeq n ω}.indicator (X t))
-    (hX.localSeq n)
-  have hZ : Martingale Z ℱ P := hX.stoppedProcess_localSeq n
+  let Z := stopIndicator (hX.localSeq n) X
+  have hZ : Martingale Z ℱ P := hX.stopIndicator_localSeq n
   have hpos : MeasurableSet[ℱ ⊥] {ω | ⊥ < hX.localSeq n ω} :=
     (hX.isLocalizingSequence_localSeq.isStoppingTime n).measurableSet_gt ⊥
   have hξn : Integrable ((A n).indicator ξ) P := by
@@ -100,7 +99,7 @@ theorem martingale_add_initial [SigmaFiniteFiltration P ℱ]
     (fun t ↦ ℱ.mono bot_le _ hpos)
   convert (hZ.indicator (fun t ↦ ℱ.mono bot_le _ (hA n))).add hinit using 1
   ext t ω
-  simp only [Pi.add_apply, Z, ← stopIndicator_def, stopIndicator_apply, Set.indicator_apply,
+  simp only [Pi.add_apply, Z, stopIndicator_apply, Set.indicator_apply,
     Set.mem_ofPred_eq]
   by_cases hω : ω ∈ A n
   · simp only [hω, ↓reduceIte]

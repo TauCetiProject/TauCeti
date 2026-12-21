@@ -8,14 +8,13 @@ module
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 public import TauCeti.Probability.Process.Progressive
+public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.Stopping
-import TauCeti.Probability.Process.StopIndicator
 
 /-!
 # Adapted representatives of local processes and filtration enlargement
 
-A native local property controls the stopped processes
-`stoppedProcess (fun t ↦ {ω | ⊥ < τ n ω}.indicator (X t)) (τ n)`.
+A native local property controls the stopped processes `MeasureTheory.stopIndicator (τ n) X`.
 It does not force literal adaptation of `X` on exceptional sample points.
 When those stopped processes are strongly adapted, we construct a strongly adapted
 representative agreeing with `X` simultaneously at every time almost surely.
@@ -32,8 +31,8 @@ merely adapted replacement at a general stopping time requires additional measur
 
 For any pre-localizing sequence or native local property, the stopped stages converge almost
 surely at each fixed time to the original process
-(`ProbabilityTheory.IsPreLocalizingSequence.ae_tendsto_stoppedProcess`,
-`ProbabilityTheory.Locally.ae_tendsto_stoppedProcess_localSeq`).
+(`ProbabilityTheory.IsPreLocalizingSequence.ae_tendsto_stopIndicator`,
+`ProbabilityTheory.Locally.ae_tendsto_stopIndicator_localSeq`).
 
 Cutting localizing times off at the initial time outside increasing, exhausting initial events
 preserves localization (`ProbabilityTheory.IsLocalizingSequence.piecewise_bot`). The corresponding
@@ -111,36 +110,29 @@ at the initial time outside those events, without any sigma-finiteness assumptio
 theorem IsLocalizingSequence.locally_of_indicator (hτ : IsLocalizingSequence ℱ τ P)
     {A : ℕ → Set Ω} (hA : ∀ n, MeasurableSet[ℱ ⊥] (A n)) (hmono : Monotone A)
     (hexhaust : ∀ᵐ ω ∂P, ∀ᶠ n in atTop, ω ∈ A n) {p : (ι → Ω → E) → Prop}
-    (hp : ∀ n, p (fun t ↦ (A n).indicator (stoppedProcess
-      (fun s ↦ {ω | ⊥ < τ n ω}.indicator (X s)) (τ n) t))) :
+    (hp : ∀ n, p (fun t ↦ (A n).indicator (stopIndicator (τ n) X t))) :
     Locally p ℱ X P := by
   classical
-  refine ⟨_, hτ.piecewise_bot hA hmono hexhaust, fun n ↦ ?_⟩
+  refine locally_iff_stopIndicator.mpr
+    ⟨_, hτ.piecewise_bot hA hmono hexhaust, fun n ↦ ?_⟩
   convert hp n using 1
   ext t ω
-  simp only [← stopIndicator_def, stopIndicator_apply]
-  by_cases hω : ω ∈ A n
-  · simp only [Set.piecewise, hω, ↓reduceIte, Set.indicator_of_mem hω]
-    simp only [stopIndicator_apply]
-  · simp [hω]
+  by_cases hω : ω ∈ A n <;> simp [stopIndicator_apply, hω]
 
 /-- On one common full-measure event, native stopped stages along a localizing sequence
 are eventually equal to the original path on each bounded initial time interval.
 The same index works for every time in that interval, including the initial time. -/
-theorem IsPreLocalizingSequence.ae_eventually_eqOn_stoppedProcess
+theorem IsPreLocalizingSequence.ae_eventually_eqOn_stopIndicator
     (hτ : IsPreLocalizingSequence ℱ τ P) :
     ∀ᵐ ω ∂P, ∀ T : ι, ∀ᶠ n in atTop,
-      Set.EqOn (fun t ↦ stoppedProcess
-        (fun s ↦ {ω | ⊥ < τ n ω}.indicator (X s)) (τ n) t ω)
-        (fun t ↦ X t ω) (Set.Iic T) := by
+      Set.EqOn (fun t ↦ stopIndicator (τ n) X t ω) (fun t ↦ X t ω) (Set.Iic T) := by
   filter_upwards [hτ.tendsto_top] with ω hω
   intro T
   have hevent : ∀ᶠ n in atTop, (T : WithTop ι) < τ n ω :=
     hω.eventually (Ioi_mem_nhds (WithTop.coe_lt_top T))
   filter_upwards [hevent] with n hn
   intro t ht
-  simp only [stoppedProcess_eq_of_le ((WithTop.coe_le_coe.mpr ht).trans hn.le)]
-  exact Set.indicator_of_mem (s := {ω | ⊥ < τ n ω}) (lt_of_le_of_lt bot_le hn) _
+  exact stopIndicator_apply_of_lt ((WithTop.coe_le_coe.mpr ht).trans_lt hn)
 
 /-- If a process locally has a property implying strong adaptation, it has a strongly
 adapted representative equal to it at all times outside one common null set.
@@ -153,9 +145,8 @@ theorem Locally.exists_stronglyAdapted_ae_eq [TopologicalSpace E]
     (hX : Locally p ℱ X P) (hp : ∀ Y, p Y → StronglyAdapted ℱ Y) :
     ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ ∀ᵐ ω ∂P, ∀ t, Y t ω = X t ω := by
   classical
-  let Z n := stoppedProcess
-    (fun s ↦ {ω | ⊥ < hX.localSeq n ω}.indicator (X s)) (hX.localSeq n)
-  have hZ : ∀ n, StronglyAdapted ℱ (Z n) := fun n ↦ hp _ (hX.stoppedProcess_localSeq n)
+  let Z n := stopIndicator (hX.localSeq n) X
+  have hZ : ∀ n, StronglyAdapted ℱ (Z n) := fun n ↦ hp _ (hX.stopIndicator_localSeq n)
   let Y t ω := if ∃ c, Tendsto (fun n ↦ Z n t ω) atTop (𝓝 c)
     then limUnder atTop (fun n ↦ Z n t ω) else 0
   refine ⟨Y, fun t ↦ ?_, ?_⟩
@@ -163,7 +154,7 @@ theorem Locally.exists_stronglyAdapted_ae_eq [TopologicalSpace E]
     exact (StronglyMeasurable.limUnder (fun n ↦ hZ n t)).ite
       (StronglyMeasurable.measurableSet_exists_tendsto (fun n ↦ hZ n t))
       stronglyMeasurable_const
-  · filter_upwards [IsPreLocalizingSequence.ae_eventually_eqOn_stoppedProcess
+  · filter_upwards [IsPreLocalizingSequence.ae_eventually_eqOn_stopIndicator
       (X := X) hX.isLocalizingSequence_localSeq.toIsPreLocalizingSequence] with ω hω
     intro t
     have heq : (fun n ↦ Z n t ω) =ᶠ[atTop] fun _ ↦ X t ω :=
@@ -196,13 +187,12 @@ open Filter MeasureTheory
 
 /-- The native stopped stages of a pre-localizing sequence converge almost surely at each
 fixed time. Eventually both the stopping and the positive-stopping-time indicator disappear. -/
-theorem ae_tendsto_stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
+theorem ae_tendsto_stopIndicator {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
     [TopologicalSpace ι] [OrderTopology ι] [Zero E] [TopologicalSpace E]
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ} {τ : ℕ → Ω → WithTop ι}
     (hτ : IsPreLocalizingSequence ℱ τ P) (X : ι → Ω → E) (t : ι) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ stoppedProcess
-      (fun s ↦ {ω | ⊥ < τ n ω}.indicator (X s)) (τ n) t ω) atTop (𝓝 (X t ω)) :=
-  (hτ.ae_eventually_eqOn_stoppedProcess (X := X)).mono fun _ hω ↦
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ stopIndicator (τ n) X t ω) atTop (𝓝 (X t ω)) :=
+  (hτ.ae_eventually_eqOn_stopIndicator (X := X)).mono fun _ hω ↦
     tendsto_const_nhds.congr' ((hω t).mono fun _ hn ↦ (hn Set.self_mem_Iic).symm)
 
 end ProbabilityTheory.IsPreLocalizingSequence
@@ -218,11 +208,9 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
 
 /-- At each fixed time, the native stopped stages of any local property converge almost surely
 to the original process, including the indicator of a strictly positive localizing time. -/
-theorem ae_tendsto_stoppedProcess_localSeq (hX : Locally p ℱ X P) (t : ι) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ stoppedProcess
-      (fun u ↦ {ω | ⊥ < hX.localSeq n ω}.indicator (X u)) (hX.localSeq n) t ω)
-      atTop (𝓝 (X t ω)) :=
-  hX.isLocalizingSequence_localSeq.toIsPreLocalizingSequence.ae_tendsto_stoppedProcess X t
+theorem ae_tendsto_stopIndicator_localSeq (hX : Locally p ℱ X P) (t : ι) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ stopIndicator (hX.localSeq n) X t ω) atTop (𝓝 (X t ω)) :=
+  hX.isLocalizingSequence_localSeq.toIsPreLocalizingSequence.ae_tendsto_stopIndicator X t
 
 end ProbabilityTheory.Locally
 

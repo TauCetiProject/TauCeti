@@ -96,7 +96,7 @@ theorem stopIndicator_apply_congr {Y : ι → Ω → E} {ω' : Ω} (hτ : τ ω 
 /-- Strictly before `τ`, the process `stopIndicator τ X` is `X`. -/
 theorem stopIndicator_apply_of_lt (h : (t : WithTop ι) < τ ω) :
     stopIndicator τ X t ω = X t ω := by
-  have hbot : ⊥ < τ ω := lt_of_le_of_lt (WithTop.coe_le_coe.mpr bot_le) h
+  have hbot : ⊥ < τ ω := bot_le.trans_lt h
   simp [stopIndicator_apply, hbot, min_eq_left h.le]
 
 /-- On the paths where `τ = ⊥`, the process `stopIndicator τ X` vanishes. -/
@@ -237,6 +237,13 @@ theorem locally_iff_stopIndicator [TopologicalSpace ι] [OrderTopology ι]
     Locally p 𝓕 X P ↔
       ∃ τ : ℕ → Ω → WithTop ι, IsLocalizingSequence 𝓕 τ P ∧ ∀ n, p (stopIndicator (τ n) X) :=
   Iff.rfl
+
+/-- Every process `stopIndicator (τ n) X` along the chosen localizing sequence `τ` of a process `X`
+having a property locally has the property. -/
+theorem Locally.stopIndicator_localSeq [TopologicalSpace ι] [OrderTopology ι]
+    {p : (ι → Ω → E) → Prop} {X : ι → Ω → E} {P : Measure Ω} (hX : Locally p 𝓕 X P) (n : ℕ) :
+    p (stopIndicator (hX.localSeq n) X) :=
+  hX.stoppedProcess_localSeq n
 
 /-- A property of processes is stable iff it is preserved by `stopIndicator τ` for every stopping
 time `τ`. -/

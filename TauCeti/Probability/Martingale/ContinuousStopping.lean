@@ -109,15 +109,15 @@ theorem Martingale.stoppedProcess_of_ae_isRightContinuous
 
 /-- The indicator-stopped martingale used by native localization: a zero stopping time
 suppresses the entire path, including a possibly nonzero initial value. -/
-theorem Martingale.stoppedProcess_indicator_of_ae_isRightContinuous
+theorem Martingale.stopIndicator_of_ae_isRightContinuous
     (hM : Martingale M ℱ μ) (hprog : IsStronglyProgressive ℱ M)
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M t ω))
     (hτ : IsStoppingTime ℱ τ) :
-    Martingale (stoppedProcess (fun t ↦ {ω | 0 < τ ω}.indicator (M t)) τ) ℱ μ := by
-  rw [stoppedProcess_indicator_comm']
+    Martingale (stopIndicator τ M) ℱ μ := by
+  simp only [stopIndicator_def, stoppedProcess_indicator_comm']
   refine (hM.stoppedProcess_of_ae_isRightContinuous hprog hcont hτ).indicator
     (fun t ↦ ℱ.mono bot_le _ ?_)
-  simpa only [compl_ofPred, not_le, WithTop.coe_zero] using (hτ 0).compl
+  simpa only [WithTop.coe_bot] using hτ.measurableSet_gt ⊥
 
 /-- For a strongly progressive martingale with almost surely right-continuous paths and a
 bounded stopping time τ ≤ T of arbitrary range, `stoppedValue M τ` equals M T conditioned on
