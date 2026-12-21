@@ -25,7 +25,7 @@ regularity of `f` on the unit interval `[t, t + 1]` is used.
 
 This is the one-dimensional case of Morrey's supremum bound
 (`TauCeti.exists_enorm_le_mul_eLpNorm_add_eLpNorm_fderiv`), which in general needs `q` larger
-than the dimension, a finite-dimensional target and an unspecified constant. On the line the
+than the dimension, a complete target and an unspecified constant. On the line the
 proof is elementary: by the fundamental theorem of calculus,
 `‖f t‖ ≤ ‖f s‖ + ∫_{[t, t + 1]} ‖f'‖` for every `s ∈ [t, t + 1]`; averaging over `s` gives
 `‖f t‖ ≤ ∫_{[t, t + 1]} ‖f‖ + ∫_{[t, t + 1]} ‖f'‖`, and on an interval of length one the `L¹`

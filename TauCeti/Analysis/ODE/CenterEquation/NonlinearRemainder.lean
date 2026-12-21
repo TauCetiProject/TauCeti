@@ -24,14 +24,15 @@ completions of the test functions `ξ : ℝ → E` in the norms
 (`TauCeti.DegenerateEndWeight.weightedSobolev`, `TauCeti.DegenerateEndWeight.weightedLp`). In an
 affine chart `u_ref + ξ` around a reference germ, the gradient-flow section
 `n(u_ref + ξ) = n(u_ref) + dn(u_ref) ξ + N(ξ)` splits into its value at the reference germ, its
-linearization and a nonlinear remainder `N`. This file proves that the remainder is quadratic from
-`W_u` to `L_u`:
+linearization and a nonlinear remainder `N`. This file proves the quadratic estimate of the
+remainder on test functions, in the two weighted `L^q` norms that define `L_u`:
 
-`‖N(ξ₁) - N(ξ₂)‖_{L_u} ≤ (L' / 2) (‖ξ₁‖_{W_u} + ‖ξ₂‖_{W_u}) ‖ξ₁ - ξ₂‖_{W_u}`
+`‖σ^{1/2} (N(ξ₁) - N(ξ₂))‖_{L^q} + ‖σ P (N(ξ₁) - N(ξ₂))‖_{L^q} ≤ (L' / 2) (‖ξ₁‖_{W_u} + ‖ξ₂‖_{W_u}) ‖ξ₁ - ξ₂‖_{W_u}`
 
-for the test functions `ξ₁, ξ₂` in a ball of `W_u`, which form a dense subset of that ball. This is
-the estimate a quadratic correction argument consumes
-(`TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Basic`).
+for the test functions `ξ₁, ξ₂` in a ball of `W_u`, which form a dense subset of that ball. This
+file does not show that `s ↦ N s (ξ s)` lies in `L_u`, nor extend `N` to a map on a ball of `W_u`,
+as a quadratic correction argument (`TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Basic`)
+requires; the estimate here is the analytic input for that extension.
 
 The weights make this a genuine estimate. The weight of `L_u` on the longitudinal component is `σ`,
 which grows like `s²` along a degenerate tail, while `W_u` only controls `σ^{1/2} ξ`. A quadratic
@@ -47,7 +48,7 @@ term supplies the missing factor `σ^{1/2}`: `W_u` controls `σ^{1/2} ξ` unifor
 * **The product estimate.** If `‖g(s)‖ ≤ K (‖ξ₁(s)‖ + ‖ξ₂(s)‖) ‖η(s)‖` pointwise, `σ ≥ σ₀ > 0`
   and `‖P‖ ≤ M`, then `‖σ^{1/2} g‖_{L^q} + ‖σ P g‖_{L^q}` is at most
   `K (σ₀^{-1/2} + M) (‖ξ₁‖_{W_u} + ‖ξ₂‖_{W_u}) ‖η‖_{W_u}`
-  (`TauCeti.DegenerateEndWeight.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_le`). The term
+  (`TauCeti.DegenerateEndWeight.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_le`). The term
   `σ P g` is bounded by `M K (σ^{1/2} ‖ξ₁‖ + σ^{1/2} ‖ξ₂‖) σ^{1/2} ‖η‖`, and the term `σ^{1/2} g` by
   `K (‖ξ₁‖ + ‖ξ₂‖) σ^{1/2} ‖η‖`; in both the first factors are bounded uniformly by the supremum
   bound.
@@ -55,16 +56,16 @@ term supplies the missing factor `σ^{1/2}`: `W_u` controls `σ^{1/2} ξ` unifor
   `‖N s x - N s y‖ ≤ (L / 2) (‖x‖ + ‖y‖) ‖x - y‖` for `‖x‖, ‖y‖ ≤ r` satisfies the quadratic
   estimate above with `L' = L (σ₀^{-1/2} + M)` for the test functions in the ball of radius
   `σ₀^{1/2} r` of `W_u`
-  (`TauCeti.DegenerateEndWeight.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_sub_le`).
+  (`TauCeti.DegenerateEndWeight.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_sub_le`).
   This applies to the nonlinear part `N s x = n(u s + x) - n(u s) - dn(u s) x` of a map `n` along a
   continuous curve `u` whose derivative is `L`-Lipschitz at the points of `u` on balls of radius `r`
-  (`TauCeti.DegenerateEndWeight.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_remainder_sub_le`),
+  (`TauCeti.DegenerateEndWeight.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_remainder_sub_le`),
   by the quadratic mean value inequality
   (`Convex.norm_image_sub_sub_le_of_norm_fderiv_sub_le`).
 
 The model is that of `TauCeti.Analysis.ODE.CenterEquation.WeightedSpace`: sections are maps from
-the line into a fixed space `E`, and the remainder acts on values, so it is measured in `L_u` by the
-two weighted `L^q` norms of `L_u` applied to the function `s ↦ N s (ξ s)`.
+the line into a fixed space `E`, and the remainder acts on values, so it is measured by the two
+weighted `L^q` norms that define `L_u`, applied to the function `s ↦ N s (ξ s)`.
 
 ## References
 
@@ -184,9 +185,10 @@ private theorem norm_weight_smul_proj_le {M K : ℝ} (hP : ∀ s, ‖w.proj s‖
 
 /-- **The product estimate in `L_u`.** If the weight is at least `σ₀ > 0`, the operators `P s` have
 norm at most `M`, and `‖g(s)‖ ≤ K (‖ξ₁(s)‖ + ‖ξ₂(s)‖) ‖η(s)‖` for test functions `ξ₁, ξ₂, η`, then
-the norm `‖σ^{1/2} g‖_{L^q} + ‖σ P g‖_{L^q}` of `L_u` of `g` is at most
+the weighted `L^q` expression `‖σ^{1/2} g‖_{L^q} + ‖σ P g‖_{L^q}`, which defines the norm of `L_u`
+on test functions, is at most
 `K (σ₀^{-1/2} + M) (‖ξ₁‖_{W_u} + ‖ξ₂‖_{W_u}) ‖η‖_{W_u}`. -/
-theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_le {σ₀ M K : ℝ} (hσ₀ : 0 < σ₀)
+theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_le {σ₀ M K : ℝ} (hσ₀ : 0 < σ₀)
     (hσ : ∀ s, σ₀ ≤ w.weight s) (hP : ∀ s, ‖w.proj s‖ ≤ M) {g : ℝ → E}
     (hg : AEStronglyMeasurable g volume) {ξ₁ ξ₂ η : 𝓓ℝ}
     (hgle : ∀ s, ‖g s‖ ≤ K * (‖ξ₁ s‖ + ‖ξ₂ s‖) * ‖η s‖) :
@@ -230,13 +232,15 @@ theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_le {σ₀ M K : ℝ} (h
 
 /-! ### The quadratic remainder -/
 
-/-- **The quadratic remainder estimate from `W_u` to `L_u`.** Let the weight be at least `σ₀ > 0`
+/-- **The quadratic remainder estimate on test functions of `W_u`, in the weighted norms of
+`L_u`.** Let the weight be at least `σ₀ > 0`
 and the operators `P s` have norm at most `M`, and let `N s` be a family of maps, jointly continuous
 on `ℝ × closedBall 0 r`, with `‖N s x - N s y‖ ≤ (L / 2) (‖x‖ + ‖y‖) ‖x - y‖` for
 `‖x‖, ‖y‖ ≤ r`. Then for test functions `ξ₁, ξ₂` in the ball of radius `σ₀^{1/2} r` of `W_u`, the
-norm of `L_u` of `s ↦ N s (ξ₁ s) - N s (ξ₂ s)` is at most
+weighted `L^q` expression `‖σ^{1/2} g‖_{L^q} + ‖σ P g‖_{L^q}` that defines the norm of `L_u` on test
+functions, applied to `g s = N s (ξ₁ s) - N s (ξ₂ s)`, is at most
 `(L (σ₀^{-1/2} + M) / 2) (‖ξ₁‖_{W_u} + ‖ξ₂‖_{W_u}) ‖ξ₁ - ξ₂‖_{W_u}`. -/
-theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_sub_le {σ₀ M L r : ℝ} (hσ₀ : 0 < σ₀)
+theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_sub_le {σ₀ M L r : ℝ} (hσ₀ : 0 < σ₀)
     (hσ : ∀ s, σ₀ ≤ w.weight s) (hP : ∀ s, ‖w.proj s‖ ≤ M) {N : ℝ → E → E}
     (hNc : ContinuousOn (Function.uncurry N) (univ ×ˢ closedBall 0 r))
     (hN : ∀ s x y, ‖x‖ ≤ r → ‖y‖ ≤ r → ‖N s x - N s y‖ ≤ L / 2 * (‖x‖ + ‖y‖) * ‖x - y‖)
@@ -257,21 +261,24 @@ theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_sub_le {σ₀ M L r : �
       Continuous fun s ↦ N s (ξ s) :=
     hNc.comp_continuous (continuous_id.prodMk ξ.continuous)
       fun s ↦ ⟨mem_univ _, mem_closedBall_zero_iff.2 (hr hξ s)⟩
-  have h := w.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_le q hσ₀ hσ hP
+  have h := w.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_le q hσ₀ hσ hP
     ((hcont hξ₁).sub (hcont hξ₂)).aestronglyMeasurable (ξ₁ := ξ₁) (ξ₂ := ξ₂) (η := ξ₁ - ξ₂)
     (K := L / 2) fun s ↦ by
       simpa using hN s (ξ₁ s) (ξ₂ s) (hr hξ₁ s) (hr hξ₂ s)
   refine h.trans_eq (congrArg ENNReal.ofReal ?_)
   ring
 
-/-- **The quadratic remainder of a map along a curve, from `W_u` to `L_u`.** Let `u` be a continuous
+/-- **The quadratic remainder of a map along a curve, on test functions of `W_u`, in the weighted
+norms of `L_u`.** Let `u` be a continuous
 curve in `E` and `n : E → E` a map that is differentiable on the closed balls of radius `r` about
 the points of `u`, with `‖dn(z) - dn(u s)‖ ≤ L ‖z - u s‖` there. Let the weight be at least
 `σ₀ > 0` and the operators `P s` have norm at most `M`. Then the nonlinear part
 `N s x = n(u s + x) - n(u s) - dn(u s) x` of `n` along `u` satisfies, for test functions `ξ₁, ξ₂`
 in the ball of radius `σ₀^{1/2} r` of `W_u`, the quadratic estimate
-`‖N ξ₁ - N ξ₂‖_{L_u} ≤ (L (σ₀^{-1/2} + M) / 2) (‖ξ₁‖_{W_u} + ‖ξ₂‖_{W_u}) ‖ξ₁ - ξ₂‖_{W_u}`. -/
-theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_remainder_sub_le {σ₀ M L r : ℝ}
+`‖σ^{1/2} g‖_{L^q} + ‖σ P g‖_{L^q} ≤ (L (σ₀^{-1/2} + M) / 2) (‖ξ₁‖_{W_u} + ‖ξ₂‖_{W_u}) ‖ξ₁ - ξ₂‖_{W_u}`
+for `g s = N s (ξ₁ s) - N s (ξ₂ s)`, in the weighted `L^q` norms that define `L_u` on test
+functions. -/
+theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_remainder_sub_le {σ₀ M L r : ℝ}
     (hσ₀ : 0 < σ₀) (hσ : ∀ s, σ₀ ≤ w.weight s) (hP : ∀ s, ‖w.proj s‖ ≤ M) {n : E → E}
     {u : ℝ → E} (hu : Continuous u) (hn : ∀ s, ∀ z ∈ closedBall (u s) r, DifferentiableAt ℝ n z)
     (hn' : ∀ s, ∀ z ∈ closedBall (u s) r, ‖fderiv ℝ n z - fderiv ℝ n (u s)‖ ≤ L * ‖z - u s‖)
@@ -297,7 +304,7 @@ theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_remainder_sub_le {σ₀
     continuous_iff_continuousAt.2 fun s ↦ ContinuousAt.comp
       (continuousAt_of_locally_lipschitz hr L fun z hz ↦ by
         simpa only [dist_eq_norm] using hn' s z (mem_closedBall.2 hz.le)) hu.continuousAt
-  refine w.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_sub_le q hσ₀ hσ hP
+  refine w.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_sub_le q hσ₀ hσ hP
     (N := fun s x ↦ n (u s + x) - n (u s) - fderiv ℝ n (u s) x) ?_ (fun s x y hx hy ↦ ?_) hξ₁ hξ₂
   · -- Joint continuity of the remainder.
     rintro ⟨s, x⟩ ⟨-, hx⟩
