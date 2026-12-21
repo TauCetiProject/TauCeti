@@ -115,6 +115,10 @@ for compact `M` are the case `K = M`.
   `Diffeomorph.eventually_exists_smoothForm_symm_section_eq_graph_of_isCompact`: the same for maps
   equal to the identity outside a fixed compact set `K`, read as one-forms vanishing outside `K`,
   on a manifold which need not be compact.
+* `Diffeomorph.exists_contMDiff_symm_section_eq_graph_of_proj`,
+  `Diffeomorph.contMDiff_family_of_symm_section_eq_graph`: over any manifold of parameters, smooth
+  families of maps whose graphs project by diffeomorphisms are read as smooth families of one-forms,
+  and smooth families of one-forms whose images are graphs are read as smooth families of maps.
 * `Diffeomorph.eq_of_symm_section_mem_graph`: the one-form whose graph is carried onto the graph of
   a map is unique.
 * `Diffeomorph.exists_smoothForm_of_proj_eq`: a smooth map into `T*M` over the identity, with
@@ -547,11 +551,12 @@ private theorem eventually_exists_diffeomorph_proj_graph [T2Space M]
     (Diffeomorph.refl I M ∞) hproj₀ hK
     (hkK.mono fun _ hp x hx ↦ Prod.ext rfl ((hp x hx).trans (hk₀ x).symm))
 
-/-- Over an open set `W` of parameters, let the graph of each map `k_p` lie in `U` and project to
-`M`, through `φ` and the bundle projection, by a diffeomorphism `g_p`. Then the covectors
+/-- **Smooth families of maps are read in the chart as smooth families of one-forms.** Over an open
+set `W` of parameters, let the graph of each map `k_p` lie in `U` and project to `M`, through `φ`
+and the bundle projection, by a diffeomorphism `g_p`. Then the covectors
 `θ_p y = φ(g_p⁻¹ y, k_p (g_p⁻¹ y))` form a smooth family of one-forms with graphs in `V`, whose
 images under `φ⁻¹` are the graphs of the `k_p`. -/
-private theorem exists_contMDiff_symm_section_eq_graph_of_proj {W : Opens P} {k : P → M → M}
+theorem exists_contMDiff_symm_section_eq_graph_of_proj {W : Opens P} {k : P → M → M}
     (hk : ContMDiff (IP.prod I) I ∞ fun q : P × M ↦ k q.1 q.2)
     (hU : ∀ (p : W) x, (x, k p x) ∈ U) (g : W → M ≃ₘ⟮I, I⟯ M)
     (hg : ∀ p x, g p x = (φ ⟨(x, k p x), hU p x⟩ : CotangentBundle I M).proj) :
@@ -586,6 +591,32 @@ private theorem exists_contMDiff_symm_section_eq_graph_of_proj {W : Opens P} {k 
     (fun y ↦ hSproj (p, y)) (u := fun y ↦ ((g p).symm y, k p ((g p).symm y))) (fun y ↦ hU p _)
     fun _ ↦ rfl
   exact ⟨θ, hSc.congr fun q ↦ hθ q.1 q.2, hV, hsymm⟩
+
+/-- **Smooth families of one-forms are read in the chart as smooth families of maps.** Let the
+graphs of one-forms `α_p`, `p ∈ P`, lie in `V` and depend smoothly on `(p, x)`, and let `f_p`, `h_p`
+be diffeomorphisms of `M` with `φ⁻¹(α_p x) = (f_p x, h_p (f_p x))`: the image of the graph of `α_p`
+is the graph of `h_p`. Then `(p, x) ↦ f_p x` and `(p, x) ↦ h_p x` are smooth. -/
+theorem contMDiff_family_of_symm_section_eq_graph {α : P → SmoothForm I M ℝ 1}
+    (hα : ContMDiff (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun q : P × M ↦
+      TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) q.2
+        (SmoothForm.degreeOneEquiv (α q.1) q.2))
+    (hV : ∀ p x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv (α p) x) ∈ V)
+    (f h : P → M ≃ₘ⟮I, I⟯ M)
+    (hgr : ∀ p x, (φ.symm ⟨_, hV p x⟩ : M × M) = (f p x, h p (f p x))) :
+    ContMDiff (IP.prod I) I ∞ (fun z : P × M ↦ f z.1 z.2) ∧
+      ContMDiff (IP.prod I) I ∞ (fun z : P × M ↦ h z.1 z.2) := by
+  -- The image of the graph of `α_p`, as a smooth function of `(p, x)`.
+  have hQ : ContMDiff (IP.prod I) (I.prod I) ∞
+      fun z : P × M ↦ (φ.symm ⟨_, hV z.1 z.2⟩ : M × M) :=
+    φ.contMDiff_symm_comp hα fun z ↦ hV z.1 z.2
+  have hf : ContMDiff (IP.prod I) I ∞ fun z : P × M ↦ f z.1 z.2 :=
+    (contMDiff_fst.comp hQ).congr fun z ↦ (congrArg Prod.fst (hgr z.1 z.2)).symm
+  -- The composites `h_p ∘ f_p` are the second components, and `h_p = (h_p ∘ f_p) ∘ f_p⁻¹`.
+  have hg : ContMDiff (IP.prod I) I ∞ fun z : P × M ↦ ((f z.1).trans (h z.1)) z.2 :=
+    (contMDiff_snd.comp hQ).congr fun z ↦ (congrArg Prod.snd (hgr z.1 z.2)).symm
+  refine ⟨hf, (hg.comp (contMDiff_fst.prodMk
+    (Diffeomorph.contMDiff_symm_family hf (by simp)))).congr fun z ↦ ?_⟩
+  simp
 
 /-- **Compactly supported maps near the identity are read in the Weinstein chart of the diagonal as
 a smooth family of compactly supported one-forms.** Let `φ : U ≃ V` be a chart from a

@@ -348,29 +348,6 @@ theorem flux_eq_neg_of_symm_section_smul_eq_graph
     ((SmoothForm.isClosed_def _).mpr ((mem_closedForms I σ).mp hσ))
     ((SmoothForm.isClosed_def _).mpr ((mem_closedForms I θ.val).mp θ.property)) hV hgraph
 
-/-- The diffeomorphisms parametrizing the images of the graphs of `s θ`, for `s` in an open set `B`
-of parameters, depend smoothly on `s`, and so do the maps whose graphs these images are. -/
-private theorem contMDiff_family_of_symm_section_smul_eq_graph [FiniteDimensional ℝ E]
-    [I.Boundaryless] {B : Opens ℝ} {θ : SmoothForm I M ℝ 1}
-    (hVB : ∀ (s : B) x, TotalSpace.mk' (E →L[ℝ] ℝ) x
-      (SmoothForm.degreeOneEquiv ((s : ℝ) • θ) x) ∈ V) (f h : B → M ≃ₘ⟮I, I⟯ M)
-    (hgr : ∀ s x, (φ.symm ⟨_, hVB s x⟩ : M × M) = (f s x, h s (f s x))) :
-    ContMDiff (𝓘(ℝ).prod I) I ∞ (fun z : B × M ↦ f z.1 z.2) ∧
-      ContMDiff (𝓘(ℝ).prod I) I ∞ (fun z : B × M ↦ h z.1 z.2) := by
-  -- The image of the graph of `s θ`, as a smooth function of `(s, x)`.
-  have hQ : ContMDiff (𝓘(ℝ).prod I) (I.prod I) ∞
-      fun z : B × M ↦ (φ.symm ⟨_, hVB z.1 z.2⟩ : M × M) :=
-    φ.contMDiff_symm_comp ((CotangentBundle.contMDiff_smul_section θ).comp
-      (contMDiff_subtypeVal.prodMap contMDiff_id)) fun z ↦ hVB z.1 z.2
-  have hf : ContMDiff (𝓘(ℝ).prod I) I ∞ fun z : B × M ↦ f z.1 z.2 :=
-    (contMDiff_fst.comp hQ).congr fun z ↦ (congrArg Prod.fst (hgr z.1 z.2)).symm
-  -- The composites `h_s ∘ f_s` are the second components, and `h_s = (h_s ∘ f_s) ∘ f_s⁻¹`.
-  have hg : ContMDiff (𝓘(ℝ).prod I) I ∞ fun z : B × M ↦ ((f z.1).trans (h z.1)) z.2 :=
-    (contMDiff_snd.comp hQ).congr fun z ↦ (congrArg Prod.snd (hgr z.1 z.2)).symm
-  refine ⟨hf, (hg.comp (contMDiff_fst.prodMk
-    (Diffeomorph.contMDiff_symm_family hf (by simp)))).congr fun z ↦ ?_⟩
-  simp
-
 /-- **Paths of graphs from graphs over an open set of multiples.** Let `φ : U ≃ V` be a chart
 sending `(x, x)` to the zero covector at `x`, and let `θ` be a one-form. Suppose that for every `s`
 in an open set `B ⊇ [0, 1]` the graph of `s θ` lies in `V` and its image under `φ⁻¹` is the graph
@@ -388,7 +365,9 @@ theorem exists_diffeotopy_symm_section_smul_eq_graph [FiniteDimensional ℝ E] [
       ∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x))) := by
   let B' : Opens ℝ := ⟨B, hB⟩
   choose hVB f h hgr using fun s : B' ↦ hθ s s.property
-  obtain ⟨hf, hh⟩ := φ.contMDiff_family_of_symm_section_smul_eq_graph hVB f h hgr
+  obtain ⟨hf, hh⟩ := φ.contMDiff_family_of_symm_section_eq_graph (α := fun s : B' ↦ (s : ℝ) • θ)
+    ((CotangentBundle.contMDiff_smul_section θ).comp (contMDiff_subtypeVal.prodMap contMDiff_id))
+    hVB f h hgr
   -- At the parameter `0`, the chart sends the zero section back to the diagonal.
   have h₀ (s : B') (hs : (s : ℝ) = 0) (x : M) : f s x = x ∧ h s x = x := by
     obtain ⟨_, hsymm₀⟩ := φ.exists_symm_section_eq_of_eq_zero hφ₀ (α := (s : ℝ) • θ)
