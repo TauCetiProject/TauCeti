@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.Rat
+import Mathlib.GroupTheory.Divisible
 public import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.ModCat.LeftPerfect.TNilpotent
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.TNilpotent.SingleObj
@@ -36,23 +37,19 @@ namespace TauCeti
 
 open LeftMorphismIdeal
 
-/-- The ideal `2ℤ` acts on `ℚ` with image all of `ℚ`, because `ℚ` is divisible. -/
-theorem span_two_smul_top_rat :
-    Ideal.span {(2 : ℤ)} • (⊤ : Submodule ℤ ℚ) = ⊤ := by
-  refine eq_top_iff.2 fun x _ ↦ ?_
-  have hx : x = (2 : ℤ) • (x / 2) := by
-    rw [zsmul_eq_mul, Int.cast_two, mul_div_cancel₀ x two_ne_zero]
-  rw [hx]
-  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self 2) Submodule.mem_top
-
 /-- Over `SingleObj ℤᵐᵒᵖ`, the left ideal corresponding to `2ℤ` acts on the module corresponding to
 `ℚ` with image the whole module. -/
 theorem smul_singleObjOrderIso_span_two_rat :
     (singleObjOrderIso ℤ (Ideal.span {2})).smul
         ((moduleCatEquivModCat ℤ).functor.obj (ModuleCat.of ℤ ℚ)) = ⊤ := by
   rw [← Ideal.smul_singleObjOrderIso]
-  -- The carrier of `ModuleCat.of ℤ ℚ` is `ℚ` by definition, so the ring statement applies.
-  exact (congrArg _ span_two_smul_top_rat).trans (map_top _)
+  -- The carrier of `ModuleCat.of ℤ ℚ` is `ℚ` by definition, so the ring statement applies:
+  -- `2ℤ · ℚ = ℚ` because `ℚ` is divisible.
+  have h : Ideal.span {(2 : ℤ)} • (⊤ : Submodule ℤ ℚ) = ⊤ := by
+    rw [Submodule.ideal_span_singleton_smul]
+    exact Submodule.toAddSubgroup_injective
+      (AddCommGroup.smul_top_eq_top_of_isDivisibleBy ℚ two_ne_zero)
+  exact (congrArg _ h).trans (map_top _)
 
 /-- The module over `SingleObj ℤᵐᵒᵖ` corresponding to `ℚ` is nonzero. -/
 theorem not_isZero_moduleCatEquivModCat_rat :
