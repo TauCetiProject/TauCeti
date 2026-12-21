@@ -211,8 +211,9 @@ theorem mem_relFlat_iff_of_step {x y : M} (hx : x ∈ C.relInfiniteChain)
     C.mem_relFlat_iff_of_shift LinearMap.id.graph
       (by rwa [relComp_graph_id]) (by rwa [graph_id_relComp]) h
 
-/-- The regular quotient C♯/C♭ of a linear relation, the factor of `relRegularSection`. -/
-abbrev RelRegular := C.relRegularSection.Factor
+/-- The regular quotient C♯/C♭ is the factor of `relRegularSection`. The explicit endpoints
+keep the quotient operations in the same form as their simplification lemmas. -/
+abbrev RelRegular := C.relSharp ⧸ C.relFlat.submoduleOf C.relSharp
 
 /-- Transport regular quotients along equality of relations, for example when
 reassociating a composite. Representatives keep the same ambient value. -/
@@ -297,7 +298,7 @@ theorem ker_relRegularFst_eq_ker_relRegularSnd :
     (A.relRegularFst B).ker = (A.relRegularSnd B).ker := by
   ext p
   simp only [LinearMap.mem_ker, relRegularFst_apply, relRegularSnd_apply,
-    Subquotient.mk_eq_zero_iff]
+    Quotient.mk_eq_zero, mem_submoduleOf]
   exact A.mem_relFlat_iff_of_shift B ((mem_relSharp _).mp p.val.1.property).1
     ((mem_relSharp _).mp p.val.2.property).2 ((A.mem_relSharpRestrict B).mp p.property)
 

@@ -46,9 +46,9 @@ theorem mem_relFlat (h : C.RelMapsTo D f f) {x : M}
 
 /-- A map of relations preserves the regular sections. -/
 theorem relRegularSection (h : C.RelMapsTo D f f) :
-    C.relRegularSection.MapsTo D.relRegularSection f := by
-  simp only [Section.mapsTo_iff, relRegularSection_fst, relRegularSection_snd]
-  exact ⟨fun _ hx ↦ h.mem_relFlat hx, fun _ hx ↦ h.mem_relSharp hx⟩
+    C.relRegularSection.MapsTo D.relRegularSection f :=
+  Section.mapsTo_iff.mpr
+    ⟨fun _ hx ↦ h.mem_relFlat hx, fun _ hx ↦ h.mem_relSharp hx⟩
 
 end RelMapsTo
 
@@ -61,6 +61,10 @@ variable {R M N P : Type*} [Ring R]
 /-- The map of regular quotients induced by a map of linear relations. -/
 def relRegularMap : C.RelRegular →ₗ[R] D.RelRegular :=
   h.relRegularSection.factorMap
+
+/-- The regular map is the factor map of the regular sections. -/
+theorem relRegularMap_def :
+    C.relRegularMap D f h = h.relRegularSection.factorMap := (rfl)
 
 /-- The induced map on the regular quotient applies the given map to representatives. -/
 @[simp]
@@ -109,12 +113,13 @@ theorem relRegularMap_eq_iff {C : Submodule R (M × M)} {D : Submodule R (N × N
   constructor
   · intro he x hx
     have e := DFunLike.congr_fun he (Quotient.mk (⟨x, hx⟩ : C.relSharp))
-    rw [relRegularMap_apply_mk, relRegularMap_apply_mk, Subquotient.mk_eq_mk_iff] at e
+    rw [relRegularMap_apply_mk, relRegularMap_apply_mk, Quotient.eq, mem_submoduleOf,
+      Submodule.coe_sub] at e
     exact e
   · intro he
     ext x
-    simp only [LinearMap.comp_apply, mkQ_apply, relRegularMap_apply_mk,
-      Subquotient.mk_eq_mk_iff]
+    simp only [LinearMap.comp_apply, mkQ_apply, relRegularMap_apply_mk, Quotient.eq,
+      mem_submoduleOf, Submodule.coe_sub]
     exact he x x.property
 
 /-- A map induces zero precisely when it takes C♯ into D♭. -/

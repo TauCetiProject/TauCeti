@@ -45,8 +45,8 @@ theorem pair_relChainSection :
     C.relChainSection.pair C.relInv.relChainSection = C.relRegularSection := by
   apply Section.ext
   · simp only [Section.pair_fst, relChainSection_fst, relChainSection_snd,
-      relRegularSection_fst, relFlat_def]
-  · simp only [Section.pair_snd, relChainSection_snd, relRegularSection_snd, relSharp_def]
+      relFlat_def]
+  · simp only [Section.pair_snd, relChainSection_snd, relSharp_def]
 
 /-- A map of relations preserves the chain sections. -/
 theorem RelMapsTo.relChainSection {C : Submodule R (M × M)} {D : Submodule R (N × N)}
