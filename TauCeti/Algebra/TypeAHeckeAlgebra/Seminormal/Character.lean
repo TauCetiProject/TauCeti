@@ -58,7 +58,8 @@ theorem character_groupRepresentationEquiv_seminormalBlockRep_one (ν : n.Partit
   have h1 : algebraMap ℚ K ((1 : ℚˣ) : ℚ) = ((1 : Kˣ) : K) := by simp
   have hchar := congrFun (char_iso (spechtEquivSeminormalBlock ℚ ν hℚ)) σ
   have hs : (spechtChar ν σ : ℚ) =
-      LinearMap.trace ℚ _ ((spechtModule (R := ℚ) ν).ρ σ) := spechtChar_cast ν σ
+      LinearMap.trace ℚ _ ((spechtModule (R := ℚ) ν).ρ σ) := by
+    rw [spechtChar_cast, FDRep.character]
   simp only [character, groupRepresentationEquiv_apply, trace_seminormalBlockRep,
     seminormalCharacter_apply] at hchar ⊢
   rw [← map_Tw _ h1, seminormalPiEquiv_map h1 hℚ, ← AddMonoidHom.map_trace (algebraMap ℚ K),
@@ -73,8 +74,8 @@ theorem ofCharacter_groupRepresentationEquiv_seminormalBlockRep_one {m : ℕ} (�
       ClassFunction.ofCharacter (spechtModuleℂ μ).ρ :=
   Subtype.ext <| funext fun σ => by
     rw [ClassFunction.ofCharacter_apply, ClassFunction.ofCharacter_apply,
-      character_groupRepresentationEquiv_seminormalBlockRep_one]
-    exact (character_spechtModuleℂ_intCast μ σ).symm
+      character_groupRepresentationEquiv_seminormalBlockRep_one, ← character_spechtModuleℂ_intCast,
+      FDRep.character, Representation.character]
 
 end One
 
