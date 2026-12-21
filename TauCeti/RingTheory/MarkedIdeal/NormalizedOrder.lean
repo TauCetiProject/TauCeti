@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MarkedIdeal.Basic
 import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.Basic.ENNReal.BigOperators
 import Mathlib.Basic.ENNReal.Inv
+import TauCeti.Data.ENat.ENNReal
 import TauCeti.RingTheory.Ideal.Order.Multiplicity
 
 /-!
@@ -373,7 +374,7 @@ theorem sum_exceptionalOrder_le_normalizedOrder [DecidablePred fun H ↦ x H ∈
       ≤ ∑ H with x H ∈ p.asIdeal, (emultiplicity (x H) (h i) : ℝ≥0∞) / (μ i : ℝ≥0) :=
         Finset.sum_le_sum fun H _ ↦ exceptionalOrder_le hi
     _ = ((∑ H with x H ∈ p.asIdeal, emultiplicity (x H) (h i) : ℕ∞) : ℝ≥0∞) / (μ i : ℝ≥0) := by
-        rw [← ENNReal.sum_div, ← ENat.toENNRealRingHom_apply, map_sum]
+        rw [← ENNReal.sum_div, ENat.toENNReal_sum]
     _ ≤ ((span {h i}).orderAt p : ℝ≥0∞) / (μ i : ℝ≥0) :=
         ENNReal.div_le_div_right (ENat.toENNReal_le.2 <|
           sum_emultiplicity_le_orderAt_span_singleton (fun H _ ↦ hprime H) (fun H _ ↦ hreg H)

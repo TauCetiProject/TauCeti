@@ -10,6 +10,7 @@ import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.Basic.ENNReal.BigOperators
 import Mathlib.Basic.ENNReal.Inv
 import TauCeti.Algebra.BigOperators.Associated
+import TauCeti.Data.ENat.ENNReal
 import TauCeti.RingTheory.Ideal.Order.Multiplicity
 
 /-!
@@ -138,7 +139,7 @@ theorem residualOrder_eq_normalizedOrder
   rw [orderAt_span_singleton_exceptionalMonomial hx] at hsplit
   have hMfin : ((∑ H with x H ∈ p.asIdeal, (exceptionalExponent h (x H) : ℕ∞) : ℕ∞) : ℝ≥0∞) /
       (d : ℝ≥0) ≠ ⊤ :=
-    ENNReal.div_ne_top (by simp [← ENat.toENNRealRingHom_apply, map_sum]) (by simpa)
+    ENNReal.div_ne_top (by simp) (by simpa)
   by_cases hμ : normalizedOrder h (fun _ ↦ d) p = ⊤
   · rw [residualOrder_of_eq_top hμ]
     rw [hsplit, ENNReal.add_eq_top] at hμ
@@ -151,12 +152,12 @@ theorem residualOrder_eq_normalizedOrder
     have hsum : ∑ H with x H ∈ p.asIdeal, exceptionalOrder h (fun _ ↦ d) (x H) =
         ((∑ H with x H ∈ p.asIdeal, (exceptionalExponent h (x H) : ℕ∞) : ℕ∞) : ℝ≥0∞) /
           (d : ℝ≥0) := by
-      rw [← ENat.toENNRealRingHom_apply, map_sum, ENNReal.sum_div]
+      rw [ENat.toENNReal_sum, ENNReal.sum_div]
       refine Finset.sum_congr rfl fun H hH ↦ ?_
       have hfin : emultiplicity (x H) (h i) ≠ ⊤ := ne_top_of_le_ne_top hi
         (emultiplicity_le_orderAt_span_singleton (Finset.mem_filter.1 hH).2 _)
-      rw [ENNReal.eq_div_iff (by simpa) (by simp), ENat.toENNRealRingHom_apply,
-        ENat.toENNReal_coe, natCast_exceptionalExponent_eq_mul_exceptionalOrder hd hfin]
+      rw [ENNReal.eq_div_iff (by simpa) (by simp), ENat.toENNReal_coe,
+        natCast_exceptionalExponent_eq_mul_exceptionalOrder hd hfin]
     rw [residualOrder_of_ne_top hμ, hsplit, hsum, ENNReal.add_sub_cancel_left hMfin]
 
 /-- Under the hypotheses of `TauCeti.residualOrder_eq_normalizedOrder`, for a nonzero integral
@@ -183,7 +184,7 @@ theorem normalizedOrder_eq_sum_exceptionalExponent_div_add_residualOrder
         residualOrder h (fun _ ↦ d) x p := by
   rw [normalizedOrder_eq_orderAt_exceptionalMonomial_div_add hg d,
     residualOrder_eq_normalizedOrder hx hg d, orderAt_span_singleton_exceptionalMonomial hx]
-  simp [← ENat.toENNRealRingHom_apply, map_sum]
+  simp
 
 end ResidualOrder
 
