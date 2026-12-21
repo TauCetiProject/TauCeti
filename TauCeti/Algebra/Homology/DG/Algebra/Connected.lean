@@ -51,19 +51,18 @@ noncomputable def IsCohomologicallyConnected.algEquiv {h : IsDGAlgebra 𝒜 d}
     (hc : h.IsCohomologicallyConnected) : R ≃ₐ[R] h.cohomologyGrading 0 :=
   AlgEquiv.ofBijective (Algebra.ofId R _) (h.isCohomologicallyConnected_def.mp hc)
 
+/-- The underlying function of the canonical equivalence is the scalar map into `H⁰(A)`. -/
+@[simp]
+theorem IsCohomologicallyConnected.coe_algEquiv {h : IsDGAlgebra 𝒜 d}
+    (hc : h.IsCohomologicallyConnected) : ⇑hc.algEquiv = algebraMap R (h.cohomologyGrading 0) :=
+  funext hc.algEquiv.commutes
+
 /-- A module identification of `H⁰(A)` with the ground ring suffices: the unit then gives
 an algebra identification, regardless of which linear equivalence was supplied. -/
 theorem isCohomologicallyConnected_iff_nonempty_linearEquiv (h : IsDGAlgebra 𝒜 d) :
     h.IsCohomologicallyConnected ↔ Nonempty (R ≃ₗ[R] h.cohomologyGrading 0) :=
   ⟨fun hc ↦ ⟨hc.algEquiv.toLinearEquiv⟩, fun ⟨e⟩ ↦
     h.isCohomologicallyConnected_def.mpr (bijective_algebraMap_of_linearEquiv e)⟩
-
-/-- A scalar represents the class of `z` precisely when their difference is a boundary. -/
-theorem algebraMap_eq_quotientMk_iff (h : IsDGAlgebra 𝒜 d) (r : R) (z : h.cycles) :
-    algebraMap R h.Cohomology r = Ideal.Quotient.mk h.boundaries.asIdeal z ↔
-      algebraMap R A r - (z : A) ∈ LinearMap.range d := by
-  rw [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq, TwoSidedIdeal.mem_asIdeal,
-    h.mem_boundaries, AddSubgroupClass.coe_sub, Subalgebra.coe_algebraMap]
 
 /-- Connectedness means that each degree-zero cycle is cohomologous to a unique scalar.
 Uniqueness is for the scalar, not for a primitive of the difference. -/
@@ -102,7 +101,7 @@ theorem isCohomologicallyConnected_iff_of_le_ker (h : IsDGAlgebra 𝒜 d)
 
 /-- For the zero differential, connectedness reduces to the scalar map onto `A⁰` being
 bijective. -/
-theorem isCohomologicallyConnected_zero (𝒜 : ℤ → Submodule R A) [GradedAlgebra 𝒜] :
+theorem isCohomologicallyConnected_zero_iff (𝒜 : ℤ → Submodule R A) [GradedAlgebra 𝒜] :
     (isDGAlgebra_zero 𝒜).IsCohomologicallyConnected ↔ Function.Bijective (algebraMap R (𝒜 0)) := by
   rw [isCohomologicallyConnected_iff_of_le_ker _ (by simp), Function.bijective_iff_existsUnique]
   simp [Subtype.forall, Subtype.ext_iff]

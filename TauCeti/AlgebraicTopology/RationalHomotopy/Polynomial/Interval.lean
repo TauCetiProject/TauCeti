@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Contraction.Linear.Basic
+public import TauCeti.Algebra.Homology.DG.Algebra.Connected
 public import TauCeti.Algebra.Homology.DG.Algebra.TrivSqZeroExt
 public import TauCeti.Algebra.Polynomial.Derivative
 
@@ -48,6 +49,8 @@ Here `Λ(t, dt)` is realised as the differential graded algebra of the derivatio
   evaluation, in particular each end of the interval, is a quasi-isomorphism.
 * `TauCeti.PolynomialInterval.unitHom_cohomologyMap_not_bijective_of_charP`: in characteristic
   `p > 0` the unit is not a quasi-isomorphism, since the form `t ^ (p - 1) dt` is not exact.
+* `TauCeti.PolynomialInterval.isCohomologicallyConnected_iff`: already in degree zero,
+  `t ^ p` gives a nonconstant cohomology class in characteristic `p > 0`.
 * `TauCeti.PolynomialInterval.eval_comp_pullback` and
   `TauCeti.PolynomialInterval.pullback_comp_pullback`: pullback is compatible with evaluation and
   with composition; for `s = 1 - t` it is the reflection of the interval, an involution
@@ -170,6 +173,25 @@ theorem unitHom_cohomologyMap_not_bijective_of_charP (p : ℕ) [CharP K p] [NeZe
     ¬Function.Bijective (isDGAlgebra K).unitHom.cohomologyMap := fun h ↦
   derivative_not_surjective_of_charP p
     (derivative'.trivSqZeroExtUnitHom_cohomologyMap_bijective_iff.mp h).2.2
+
+/-- The polynomial interval is cohomologically connected exactly in characteristic zero. -/
+@[simp]
+theorem isCohomologicallyConnected_iff (K : Type*) [Field K] :
+    (isDGAlgebra K).IsCohomologicallyConnected ↔ CharZero K := by
+  constructor
+  · intro hc
+    refine charZero_of_inj_zero fun n hn ↦ ?_
+    have hneg : trivSqZeroExtGrading K K[X] K[X] (-1) = ⊥ :=
+      trivSqZeroExtGrading_eq_bot_of_neg (by decide)
+    have h := ((isDGAlgebra K).isCohomologicallyConnected_iff_of_le_ker
+      (hneg.trans_le bot_le)).mp hc
+    have hn' : (n : K[X]) = 0 := by rw [← C_eq_natCast, hn, map_zero]
+    obtain ⟨r, hr, -⟩ := h _ (inl_mem_trivSqZeroExtGrading_zero (X ^ n)) (by simp [hn'])
+    simpa [algebraMap_eq_inl', Polynomial.algebraMap_eq] using
+      congrArg (fun x : PolynomialInterval K ↦ x.fst.natDegree) hr.symm
+  · intro hK
+    exact ((isDGAlgebra K).unitHom.isCohomologicallyConnected_iff_of_bijective_cohomologyMap
+      unitHom_cohomologyMap_bijective).mp (IsDGAlgebra.isCohomologicallyConnected_trivialGrading K)
 
 /-- The algebra map underlying `TauCeti.PolynomialInterval.pullback`. -/
 private noncomputable def pullbackAlgHom (s : K[X]) :
