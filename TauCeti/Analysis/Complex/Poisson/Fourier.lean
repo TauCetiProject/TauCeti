@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Poisson.Dilation
 public import TauCeti.Analysis.Complex.Poisson.Moments
+import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Monomial
 
 /-!
@@ -70,19 +71,13 @@ theorem poissonDilation_sum_fourier {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 
   simp_rw [Finset.smul_sum]
   have hk : Continuous (fun t : UnitAddCircle ↦
       poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t)) := continuous_poissonKernel_toCircle hr
-  have hi (n : ℤ) : Integrable (fun t : UnitAddCircle ↦
-      poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) •
-        (a n * AddCircle.fourier n (x - t))) AddCircle.haarAddCircle :=
-    (hk.smul (by fun_prop)).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  rw [integral_finsetSum s (fun n _ ↦ hi n)]
+  rw [integral_finsetSum s fun n _ ↦
+    hk.integrable_smul_sub_haarAddCircle (f := fun y ↦ a n * AddCircle.fourier n y) (by fun_prop) x]
   apply Finset.sum_congr rfl
   intro n _
-  have heq : (fun t : UnitAddCircle ↦ poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) •
-      (a n * AddCircle.fourier n (x - t))) =
-      fun t ↦ a n * (poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) •
-        AddCircle.fourier n (x - t)) := by
-    simp_rw [← mul_smul_comm]
-  rw [heq, integral_const_mul, ← poissonDilation_apply hρ,
+  refine ((ContinuousLinearMap.mul ℝ ℂ (a n)).integral_smul_sub_haarAddCircle_comp hk
+    (AddCircle.fourier n).continuous x).trans ?_
+  rw [ContinuousLinearMap.mul_apply', ← poissonDilation_apply hρ,
     poissonDilation_fourier hρ0 hρ1]
   exact (mul_assoc _ _ _).symm
 
