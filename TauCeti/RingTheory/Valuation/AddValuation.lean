@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Algebra.Order.AddGroupWithTop
@@ -225,5 +227,15 @@ theorem isEquiv_iff_val_le_val {R Γ'₀ : Type*} [Ring R] [LinearOrderedAddComm
     v.IsEquiv w ↔ ∀ {x y : R}, v x ≤ v y ↔ w x ≤ w y :=
   -- `AddValuation.IsEquiv` is `Valuation.IsEquiv` in the order dual of the value monoids.
   ⟨fun h x y ↦ h y x, fun h _ _ ↦ h⟩
+
+/-- Invariance descends along an equivariant ring map scaling valuations by a positive factor. -/
+theorem smul_eq_of_equivariant_map {G K L : Type*} [Monoid G] [Ring K] [Ring L]
+    [MulSemiringAction G K] [MulSemiringAction G L] (f : K →+*[G] L)
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    (hvL : ∀ (a : G) (x : L), vL (a • x) = vL x)
+    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
+    (a : G) (x : K) : vK (a • x) = vK x := by
+  apply WithTop.map_injective (mul_right_injective₀ hr.ne')
+  rw [← hval, ← hval, map_smul, hvL]
 
 end AddValuation

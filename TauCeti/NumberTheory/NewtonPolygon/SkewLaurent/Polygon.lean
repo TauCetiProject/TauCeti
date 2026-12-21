@@ -5,19 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Basic
-import Mathlib.Algebra.GroupWithZero.Indicator
-import TauCeti.Analysis.Convex.Sequence.Envelope
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Convex.Sequence.FiniteSlopeMultiset
 import TauCeti.Analysis.Convex.Sequence.Rationality
-import TauCeti.Analysis.Convex.Sequence.SlopeData.Basic
-import TauCeti.Analysis.Convex.Sequence.Vertex
 
 /-!
 # Global invariants of skew Laurent Newton polygons
 
-For a skew Laurent operator `P` over a division ring `L` with an additive valuation
+For a nonzero skew Laurent operator `P` over a division ring `L` with an additive valuation
 `v : AddValuation L (WithTop ℝ)`, shifting the support interval `[laurentInfDegree P,
 laurentSupDegree P]` to `[0, degWidth P]` produces a finite convex polygon represented by
 `TauCeti.FiniteSlopeData`. Reading off its slope multiset gives four global properties of
@@ -27,7 +23,8 @@ laurentSupDegree P]` to `[0, degWidth P]` produces a finite convex polygon repre
   multiplicity;
 * `finsum_newtonSlopeMultiplicity_eq_degWidth`: the multiplicities sum to `P.degWidth`;
 * `finsum_mul_newtonSlopeMultiplicity`: the slope-weighted sum equals the valuation difference
-  `v (coeff laurentSupDegree P) - v (coeff laurentInfDegree P)`;
+  `v (coeff laurentSupDegree P) - v (coeff laurentInfDegree P)` when `P ≠ 0` and is zero for
+  `P = 0`, since `untop₀` sends the valuation of zero to zero;
 * `exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity`: for an integer-valued valuation, every
   slope of positive multiplicity is rational with reduced denominator dividing its multiplicity.
 
@@ -111,10 +108,6 @@ private theorem heights_slopeData_degWidth (hP : P ≠ 0) :
   rw [heights_slopeData]
   exact lowerConvexEnvelope_eq_of_forall_gt fun _ hk ↦ shiftedHeights_eq_top_of_gt v hk
 
-private theorem isFiniteFace_supportingFace (hP : P ≠ 0) (σ : ℝ) :
-    ∃ l u : ℕ, IsFiniteFace (slopeData v hP).heights σ l u :=
-  (slopeData v hP).exists_isFiniteFace_heights σ
-
 private theorem shiftedSupportingLine_apply (σ c : ℝ) (k : ℕ) :
     c - σ * P.laurentInfDegree + σ * ((P.laurentInfDegree + (k : ℤ) : ℤ) : ℝ) =
       c + σ * (k : ℝ) := by
@@ -144,9 +137,7 @@ private theorem intSupportingValue_eq_of_isSupportingLine_shiftedHeights
     rw [shiftedHeights, hk] at h
     have hline := shiftedSupportingLine_apply (P := P) σ c (n - P.laurentInfDegree).toNat
     rw [hk] at hline
-    change ((d + σ * (n : ℝ) : ℝ) : WithTop ℝ) ≤ v (P.coeff (ofAdd n))
-    rw [hline]
-    exact h
+    simpa only [d, hline] using h
   exact intSupportingValue_eq_of_forall_le_of_eq hle
     ((mem_supportingFace_shiftedHeights_iff v).mp hlA)
 
@@ -156,21 +147,10 @@ private theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
     IsLeast (P.newtonFace v σ) (P.laurentInfDegree + l) ∧
       IsGreatest (P.newtonFace v σ) (P.laurentInfDegree + u) := by
   have hh := heights_slopeData v hP ▸ isLowerConvexEnvelope_shiftedHeights (P := P) v
-  obtain ⟨c, hc, hface⟩ := hf.exists_intercept
-  have hcA : IsSupportingLine (shiftedHeights P v) σ c := hh.isSupportingLine_iff.mp hc
-  have hlA : l ∈ supportingFace (shiftedHeights P v) σ c := by
-    have hmem : l ∈ supportingFace (slopeData v hP).heights σ c :=
-      hface.symm.subset ⟨le_rfl, hf.left_le_right⟩
-    rw [mem_supportingFace] at hmem ⊢
-    rwa [← hh.eq_left_of_isFiniteFace hf]
-  have huA : u ∈ supportingFace (shiftedHeights P v) σ c := by
-    have hmem : u ∈ supportingFace (slopeData v hP).heights σ c :=
-      hface.symm.subset ⟨hf.left_le_right, le_rfl⟩
-    rw [mem_supportingFace] at hmem ⊢
-    rwa [← hh.eq_right_of_isFiniteFace hf]
+  obtain ⟨c, hcA, hl, hu⟩ := hh.exists_isSupportingLine_isLeast_isGreatest_of_isFiniteFace hf
   let d : ℝ := c - σ * P.laurentInfDegree
   have hd : intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ = d :=
-    intSupportingValue_eq_of_isSupportingLine_shiftedHeights v hcA hlA
+    intSupportingValue_eq_of_isSupportingLine_shiftedHeights v hcA hl.1
   have hcontact (k : ℕ) (hk : k ∈ supportingFace (shiftedHeights P v) σ c) :
       k ∈ (fun m : ℕ ↦ P.laurentInfDegree + m) ⁻¹' P.newtonFace v σ := by
     rw [Set.mem_preimage, mem_newtonFace_iff_of_intSupportingValue_eq hd]
@@ -178,49 +158,88 @@ private theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
   have hbound (n : ℤ) (hn : n ∈ P.newtonFace v σ) :
       P.laurentInfDegree + l ≤ n ∧ n ≤ P.laurentInfDegree + u := by
     have hne : P.coeff (ofAdd n) ≠ 0 := coeff_ne_zero_of_mem_newtonFace hn
-    have hge : P.laurentInfDegree ≤ n := by
-      by_contra hlt
-      exact hne (coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt
-        (.inl (not_le.mp hlt)))
+    have hge := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hne).1
     set k : ℕ := (n - P.laurentInfDegree).toNat
     have hk_eq : P.laurentInfDegree + k = n := by omega
     have hk_mem : k ∈ supportingFace (shiftedHeights P v) σ c := by
       rw [mem_supportingFace_shiftedHeights_iff, hk_eq]
       exact (mem_newtonFace_iff_of_intSupportingValue_eq hd).mp hn
-    have hsub : k ∈ Set.Icc l u := hface.subset (hh.supportingFace_subset hcA hk_mem)
-    rw [Set.mem_Icc] at hsub
+    have hkl := hl.2 hk_mem
+    have hku := hu.2 hk_mem
     exact ⟨by omega, by omega⟩
-  exact ⟨⟨hcontact l hlA, fun n hn ↦ (hbound n hn).1⟩,
-    ⟨hcontact u huA, fun n hn ↦ (hbound n hn).2⟩⟩
+  exact ⟨⟨hcontact l hl.1, fun n hn ↦ (hbound n hn).1⟩,
+    ⟨hcontact u hu.1, fun n hn ↦ (hbound n hn).2⟩⟩
 
 private theorem newtonSlopeMultiplicity_eq_count_slopeMultiset (hP : P ≠ 0) (σ : ℝ) :
     P.newtonSlopeMultiplicity v σ = (slopeData v hP).slopeMultiset.count σ := by
-  obtain ⟨l, u, hf⟩ := isFiniteFace_supportingFace v hP σ
+  obtain ⟨l, u, hf⟩ := (slopeData v hP).exists_isFiniteFace_heights σ
   obtain ⟨hl, hu⟩ := isLeast_and_isGreatest_newtonFace_of_isFiniteFace v hP hf
   rw [newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest hl hu,
     FiniteSlopeData.count_slopeMultiset_of_isFiniteFace _ hf]
   omega
 
-private theorem support_newtonSlopeMultiplicity_subset (hP : P ≠ 0) :
-    Function.support (P.newtonSlopeMultiplicity v) ⊆ (slopeData v hP).slopeMultiset.toFinset := by
-  classical
-  intro σ hσ
-  rw [Function.mem_support, newtonSlopeMultiplicity_eq_count_slopeMultiset v hP σ] at hσ
-  exact Multiset.mem_toFinset.mpr (Multiset.count_pos.mp (Nat.pos_of_ne_zero hσ))
-
 end Bridge
 
 /-! ### Global Newton polygon invariants -/
 
-/-- Only finitely many geometric slopes of a skew Laurent operator have positive multiplicity. -/
+section Ring
+
+variable {A : Type*} [Ring A]
+
+private theorem exists_contacts_of_newtonSlopeMultiplicity_ne_zero
+    {P : SkewMonoidAlgebra A (Multiplicative ℤ)} {v : AddValuation A (WithTop ℝ)}
+    {σ : ℝ} (hσ : P.newtonSlopeMultiplicity v σ ≠ 0) :
+    ∃ i j : ℤ, P.coeff (ofAdd i) ≠ 0 ∧ P.coeff (ofAdd j) ≠ 0 ∧
+      P.newtonSlopeMultiplicity v σ = (j - i).toNat ∧
+      σ = ((v (P.coeff (ofAdd j))).untop₀ - (v (P.coeff (ofAdd i))).untop₀) /
+        ((j - i).toNat : ℝ) := by
+  have hn : (P.newtonFace v σ).Nonempty := by
+    by_contra he
+    exact hσ (by simp [newtonSlopeMultiplicity_def, Set.not_nonempty_iff_eq_empty.mp he])
+  let i := sInf (P.newtonFace v σ)
+  let j := sSup (P.newtonFace v σ)
+  have hi : i ∈ P.newtonFace v σ := (hn.isLeast_csInf (P.newtonFace_finite v σ)).1
+  have hj : j ∈ P.newtonFace v σ := (hn.isGreatest_csSup (P.newtonFace_finite v σ)).1
+  refine ⟨i, j, coeff_ne_zero_of_mem_newtonFace hi, coeff_ne_zero_of_mem_newtonFace hj,
+    newtonSlopeMultiplicity_def _ _ _, ?_⟩
+  have hpos : 0 < (j - i).toNat := Nat.pos_of_ne_zero
+    ((newtonSlopeMultiplicity_def P v σ).symm ▸ hσ)
+  obtain ⟨c, hc, hci⟩ := mem_newtonFace.mp hi
+  rw [hci, (mem_newtonFace_iff_of_intSupportingValue_eq hc).mp hj]
+  apply (eq_div_iff (by positivity)).mpr
+  rw [← Int.cast_natCast, Int.toNat_of_nonneg (by omega), Int.cast_sub]
+  simp only [WithTop.untop₀_coe]
+  ring
+
+/-- Only finitely many slopes of a skew Laurent operator have positive multiplicity. -/
 theorem finite_support_newtonSlopeMultiplicity
-    (P : SkewMonoidAlgebra L (Multiplicative ℤ)) (v : AddValuation L (WithTop ℝ)) :
+    (P : SkewMonoidAlgebra A (Multiplicative ℤ)) (v : AddValuation A (WithTop ℝ)) :
     (Function.support (P.newtonSlopeMultiplicity v)).Finite := by
-  classical
-  rcases eq_or_ne P 0 with rfl | hP
-  · simp [Function.support]
-  exact (slopeData v hP).slopeMultiset.toFinset.finite_toSet.subset
-    (support_newtonSlopeMultiplicity_subset v hP)
+  let s := P.support.finite_toSet.image toAdd
+  let y (i : ℤ) := (v (P.coeff (ofAdd i))).untop₀
+  refine ((s.prod s).image (fun p ↦ (y p.2 - y p.1) / ((p.2 - p.1).toNat : ℝ))).subset ?_
+  intro σ hσ
+  obtain ⟨i, j, hi, hj, _, he⟩ := exists_contacts_of_newtonSlopeMultiplicity_ne_zero hσ
+  exact ⟨(i, j), ⟨⟨ofAdd i, mem_support_iff.mpr hi, rfl⟩,
+    ⟨ofAdd j, mem_support_iff.mpr hj, rfl⟩⟩, he.symm⟩
+
+/-- For an integer-valued additive valuation, every geometric slope of positive multiplicity of a
+skew Laurent operator is rational, with reduced denominator dividing its multiplicity. -/
+theorem exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity
+    {P : SkewMonoidAlgebra A (Multiplicative ℤ)} {v : AddValuation A (WithTop ℝ)}
+    (hint : ∀ x : A, x ≠ 0 → ∃ z : ℤ, v x = ((z : ℝ) : WithTop ℝ))
+    {σ : ℝ} (hσ : P.newtonSlopeMultiplicity v σ ≠ 0) :
+    ∃ q : ℚ, (q : ℝ) = σ ∧ q.den ∣ P.newtonSlopeMultiplicity v σ := by
+  obtain ⟨i, j, hi, hj, hm, he⟩ := exists_contacts_of_newtonSlopeMultiplicity_ne_zero hσ
+  obtain ⟨a, ha⟩ := hint _ hi
+  obtain ⟨b, hb⟩ := hint _ hj
+  rw [hm] at hσ ⊢
+  refine ⟨(b - a : ℤ) / ((j - i).toNat : ℚ), ?_,
+    (Rat.den_dvd_iff_exists_eq_intCast_div hσ).mpr ⟨b - a, rfl⟩⟩
+  rw [he, ha, hb]
+  simp
+
+end Ring
 
 /-- The geometric slope multiplicities of a skew Laurent operator sum to its support width
 `P.degWidth`. -/
@@ -230,16 +249,15 @@ theorem finsum_newtonSlopeMultiplicity_eq_degWidth
   classical
   rcases eq_or_ne P 0 with rfl | hP
   · simp
-  let s := (slopeData v hP).slopeMultiset
-  rw [finsum_eq_sum_of_support_subset _ (support_newtonSlopeMultiplicity_subset v hP)]
-  have hsum : ∑ σ ∈ s.toFinset, P.newtonSlopeMultiplicity v σ =
-      ∑ σ ∈ s.toFinset, s.count σ :=
-    Finset.sum_congr rfl fun σ _ ↦ newtonSlopeMultiplicity_eq_count_slopeMultiset v hP σ
-  rw [hsum, Multiset.toFinset_sum_count_eq, FiniteSlopeData.card_slopeMultiset]
+  simp_rw [newtonSlopeMultiplicity_eq_count_slopeMultiset v hP]
+  have hcount := Multiset.finsum_count_eq_card (R := ℕ) (slopeData v hP).slopeMultiset
+  simp only [Nat.cast_id] at hcount
+  rw [hcount, FiniteSlopeData.card_slopeMultiset]
   exact FiniteSlopeData.ofIsConvexSeq_length _ _
 
 /-- The slope-weighted sum of multiplicities of a skew Laurent operator equals the valuation
-difference between its highest and lowest nonzero coefficients. -/
+difference between its highest and lowest nonzero coefficients for `P ≠ 0`. Both sides are zero
+for `P = 0`, using `untop₀` on the right. -/
 theorem finsum_mul_newtonSlopeMultiplicity
     (P : SkewMonoidAlgebra L (Multiplicative ℤ)) (v : AddValuation L (WithTop ℝ)) :
     ∑ᶠ σ : ℝ, σ * (P.newtonSlopeMultiplicity v σ : ℝ) =
@@ -249,46 +267,16 @@ theorem finsum_mul_newtonSlopeMultiplicity
   rcases eq_or_ne P 0 with rfl | hP
   · simp
   let s := (slopeData v hP).slopeMultiset
-  have hcast : Function.support (fun σ : ℝ ↦ (P.newtonSlopeMultiplicity v σ : ℝ)) ⊆
-      Function.support (P.newtonSlopeMultiplicity v) := by
-    intro σ hσ
-    simpa only [Function.mem_support, Nat.cast_ne_zero] using hσ
-  have hsupp := (Function.support_mul_subset_right (fun σ : ℝ ↦ σ)
-    (fun σ ↦ (P.newtonSlopeMultiplicity v σ : ℝ))).trans
-      (hcast.trans (support_newtonSlopeMultiplicity_subset v hP))
-  rw [finsum_eq_sum_of_support_subset _ hsupp]
-  have hsum : ∑ σ ∈ s.toFinset, σ * (P.newtonSlopeMultiplicity v σ : ℝ) =
-      ∑ σ ∈ s.toFinset, s.count σ • σ :=
-    Finset.sum_congr rfl fun σ _ ↦ by
-      rw [newtonSlopeMultiplicity_eq_count_slopeMultiset v hP σ, nsmul_eq_mul, mul_comm]
-  have hcount : ∑ σ ∈ s.toFinset, s.count σ • σ = s.sum := by
-    have h := congrArg Multiset.sum (Multiset.toFinset_sum_count_nsmul_eq s)
-    simpa only [Multiset.sum_sum, Multiset.sum_nsmul, Multiset.sum_singleton] using h
-  rw [hsum, hcount, FiniteSlopeData.sum_slopeMultiset]
+  have hweighted : ∑ᶠ σ : ℝ, σ * (P.newtonSlopeMultiplicity v σ : ℝ) = s.sum := by
+    calc
+      _ = ∑ᶠ σ, s.count σ • σ := finsum_congr fun σ ↦ by
+        rw [newtonSlopeMultiplicity_eq_count_slopeMultiset v hP, nsmul_eq_mul, mul_comm]
+      _ = s.sum := by
+        simpa only [Multiset.map_id'] using Multiset.finsum_count_nsmul_eq_sum_map s (fun σ ↦ σ)
   have hstart : (slopeData v hP).start = 0 := FiniteSlopeData.ofIsConvexSeq_start _ _
   have hlen : (slopeData v hP).length = P.degWidth := FiniteSlopeData.ofIsConvexSeq_length _ _
-  rw [hstart, hlen, zero_add, heights_slopeData_degWidth v hP, heights_slopeData_zero v hP,
-    shiftedHeights, shiftedHeights, laurentInfDegree_add_degWidth, Nat.cast_zero, add_zero]
-
-/-- For an integer-valued additive valuation, every geometric slope of positive multiplicity of a
-skew Laurent operator is rational, with reduced denominator dividing its multiplicity. -/
-theorem exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity
-    {P : SkewMonoidAlgebra L (Multiplicative ℤ)} {v : AddValuation L (WithTop ℝ)}
-    (hint : ∀ x : L, x ≠ 0 → ∃ z : ℤ, v x = ((z : ℝ) : WithTop ℝ))
-    {σ : ℝ} (hσ : P.newtonSlopeMultiplicity v σ ≠ 0) :
-    ∃ q : ℚ, (q : ℝ) = σ ∧ q.den ∣ P.newtonSlopeMultiplicity v σ := by
-  have hP : P ≠ 0 := by
-    rintro rfl
-    exact hσ (by simp)
-  obtain ⟨l, u, hf⟩ := isFiniteFace_supportingFace v hP σ
-  have hm : P.newtonSlopeMultiplicity v σ = u - l := by
-    rw [newtonSlopeMultiplicity_eq_count_slopeMultiset v hP σ,
-      FiniteSlopeData.count_slopeMultiset_of_isFiniteFace _ hf]
-  have hlu : l < u := Nat.lt_of_sub_pos (by omega)
-  have hh := heights_slopeData v hP ▸ isLowerConvexEnvelope_shiftedHeights (P := P) v
-  rw [hm]
-  refine hh.exists_rat_eq_and_den_dvd_of_isFiniteFace (fun k hk ↦ ?_) hf hlu
-  rw [shiftedHeights] at hk ⊢
-  exact hint _ (fun hz ↦ hk (by rw [hz, v.map_zero]))
+  rw [hweighted, FiniteSlopeData.sum_slopeMultiset]
+  simp only [hstart, hlen, zero_add, heights_slopeData_degWidth v hP, heights_slopeData_zero v hP,
+    shiftedHeights, laurentInfDegree_add_degWidth, Nat.cast_zero, add_zero]
 
 end SkewMonoidAlgebra

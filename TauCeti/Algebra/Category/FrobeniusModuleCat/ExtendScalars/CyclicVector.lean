@@ -8,12 +8,11 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Presentation
 public import TauCeti.Algebra.Group.Action.Pow
-public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 
 /-!
 # Scalar extension of cyclic vectors
 
-The iterated Frobenius basis extends by tensoring with the coefficient field.
+The iterated Frobenius basis extends by tensoring with the target coefficient ring.
 The associated monic operator has the images of the original coefficients.
 -/
 
@@ -26,13 +25,13 @@ universe u
 
 namespace TauCeti.FrobeniusModuleCat
 
-variable {K L : Type u} [Field K] [Field L]
+variable {K L : Type u} [CommRing K] [CommRing L]
   [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
 
 local notation "σK" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
 local notation "σL" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) L (ofAdd (1 : ℤ))
 
-/-- Extending scalars along a shift-equivariant field embedding sends a cyclic vector `e` to the
+/-- Extending scalars along a shift-equivariant ring homomorphism sends a cyclic vector `e` to the
 cyclic vector `1 ⊗ e`, and applies the coefficient map to its cyclic operator. -/
 theorem isCyclicVector_extendScalars (f : K →+* L)
     (hf : f.comp (σK : K →+* K) = (σL : L →+* L).comp f)
@@ -46,19 +45,16 @@ theorem isCyclicVector_extendScalars (f : K →+* L)
           (SkewPolynomial.toLaurent K (cyclicOperator h)) := by
   let := f.toAlgebra
   let eL : ((extendScalars f hf).obj M).carrier := (1 : L) ⊗ₜ[K] e
+  have hs : Function.Semiconj
+      (fun x ↦ (1 : L) ⊗ₜ[K,f] x) M.frobenius
+      ((extendScalars f hf).obj M).frobenius := by
+    intro x
+    have hstep := extendScalars_frobenius_tmul f hf M 1 x
+    rw [map_one (σL : L →+* L)] at hstep
+    exact hstep.symm
   have hiter (j : ℕ) :
-      ((extendScalars f hf).obj M).frobenius^[j] eL = (1 : L) ⊗ₜ[K] (M.frobenius^[j] e) := by
-    induction j with
-    | zero => rfl
-    | succ j ih =>
-      have hstep : ((extendScalars f hf).obj M).frobenius
-          (((extendScalars f hf).obj M).frobenius^[j] eL) =
-          (1 : L) ⊗ₜ[K] (M.frobenius (M.frobenius^[j] e)) := by
-        rw [ih]
-        have hf' := extendScalars_frobenius_tmul f hf M 1 (M.frobenius^[j] e)
-        rw [map_one (σL : L →+* L)] at hf'
-        exact hf'
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply', hstep]
+      ((extendScalars f hf).obj M).frobenius^[j] eL = (1 : L) ⊗ₜ[K] (M.frobenius^[j] e) :=
+    (hs.iterate_right j e).symm
   let bL : Basis (Fin n) L (((extendScalars f hf).obj M).carrier) := h.basis.baseChange L
   have hbL (j : Fin n) : bL j = ((extendScalars f hf).obj M).frobenius^[j.val] eL := by
     have h1 : bL j = (1 : L) ⊗ₜ[K] h.basis j := h.basis.baseChange_apply L j

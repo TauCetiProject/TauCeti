@@ -138,6 +138,7 @@ private theorem coeff_toLaurent_cyclicOperator_eq_zero
     exact coeff_cyclicOperator_eq_zero_of_lt h hi'
 
 /-- The Laurent image of a cyclic operator is nonzero over a nontrivial coefficient ring. -/
+@[simp]
 public theorem toLaurent_cyclicOperator_ne_zero [Nontrivial K]
     {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) :
     SkewPolynomial.toLaurent K (cyclicOperator h) ≠ 0 := by
@@ -148,6 +149,7 @@ public theorem toLaurent_cyclicOperator_ne_zero [Nontrivial K]
   simp at hlead
 
 /-- The least exponent in the support of a cyclic operator is zero. -/
+@[simp]
 public theorem laurentInfDegree_toLaurent_cyclicOperator [Nontrivial K]
     {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) :
     (SkewPolynomial.toLaurent K (cyclicOperator h)).laurentInfDegree = 0 := by
@@ -157,6 +159,7 @@ public theorem laurentInfDegree_toLaurent_cyclicOperator [Nontrivial K]
   · exact fun _ hi ↦ coeff_toLaurent_cyclicOperator_eq_zero h (.inl hi)
 
 /-- The greatest exponent in the support of a cyclic operator is its length. -/
+@[simp]
 public theorem laurentSupDegree_toLaurent_cyclicOperator [Nontrivial K]
     {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) :
     (SkewPolynomial.toLaurent K (cyclicOperator h)).laurentSupDegree = n := by
@@ -166,6 +169,7 @@ public theorem laurentSupDegree_toLaurent_cyclicOperator [Nontrivial K]
   · exact fun _ hi ↦ coeff_toLaurent_cyclicOperator_eq_zero h (.inr hi)
 
 /-- The support width of a cyclic operator is its length. -/
+@[simp]
 public theorem degWidth_toLaurent_cyclicOperator [Nontrivial K]
     {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) :
     (SkewPolynomial.toLaurent K (cyclicOperator h)).degWidth = n := by
