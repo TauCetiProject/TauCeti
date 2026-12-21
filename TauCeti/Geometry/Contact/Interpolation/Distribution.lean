@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.Distribution
-public import TauCeti.Geometry.Contact.Gray.Isotropic.Distribution
 public import TauCeti.Geometry.Contact.Gray.Relative
+public import TauCeti.Geometry.Manifold.Distribution.Horizontal
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Contact.Gray.Isotropic.Distribution
 import TauCeti.Geometry.Contact.Interpolation
 import TauCeti.Geometry.Contact.Levi
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.Distribution.Annihilator
 import TauCeti.Geometry.Manifold.Distribution.Complement
@@ -73,7 +76,7 @@ linear interpolation of forms is replaced by an interpolation of hyperplanes.
   isotropic for `ξ₀`, Gray's isotopy can therefore be corrected along `i(Q)`
   (`TauCeti.IsContactDistributionFamily.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self`)
   so that its differential at every point of `i(Q)` is the identity on the contact hyperplane
-  (`IsContMDiffDistribution.exists_partialDiffeomorph_mfderiv_apply_eq_self_of_distributionLeviForm_eq`,
+  (`IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self_of_distributionLeviForm_eq`,
   in the namespace `TauCeti`). The corrected map then induces the identity on the conformal
   symplectic normal spaces of `i(Q)`, which the isotropic neighbourhood theorem needs to realize a
   prescribed conformal symplectic normal map exactly.
@@ -84,7 +87,7 @@ linear interpolation of forms is replaced by an interpolation of hyperplanes.
   in the namespace `TauCeti`: two hyperplane fields which agree to first order along a set, along
   which they are contact, are related near it by a partial diffeomorphism fixing it and inducing
   the identity on the contact lines along it.
-* `IsContMDiffDistribution.exists_partialDiffeomorph_mfderiv_apply_eq_self_of_distributionLeviForm_eq`,
+* `IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self_of_distributionLeviForm_eq`,
   in the namespace `TauCeti`: along a closed isotropic submanifold, this partial diffeomorphism can
   moreover be chosen with identity differential on the contact hyperplanes.
 
@@ -374,6 +377,69 @@ private theorem exists_isOpen_isContactFormAt_kerDistribution_eq
 
 variable [SigmaCompactSpace M] [I.Boundaryless]
 
+omit [I.Boundaryless] in
+/-- **The open set where the interpolations form a contact family.** Let `p` be a family of points
+of a manifold of positive dimension at which the smooth hyperplane fields `ξ₀` and `ξ₁` agree with
+their Levi forms, that of `ξ₀` being nondegenerate. Then there are a line field `ℓ` complementary to
+`ξ₀` and an open set `W` containing the points `p j`, on which the interpolations along `ℓ`
+reparametrized by the smooth step function form a smooth family of contact structures, which is `ξ₀`
+at time `0`; in particular `ξ₀` is a contact structure on `W`. Near each point `p j` the family is
+given by local defining families as in `exists_isOpen_isContactFormAt_kerDistribution_eq`. -/
+private theorem exists_opens_isContactDistributionFamily_interpolation {ι : Type*} {p : ι → M}
+    (hE : 0 < finrank ℝ E) (hξ₀ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₀)
+    (hξ₁ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₁)
+    (hK₀ : ∀ j, Function.Bijective (distributionLeviForm ξ₀ (p j))) (hK : ∀ j, ξ₁ (p j) = ξ₀ (p j))
+    (hL : ∀ j (u v : ξ₀ (p j)),
+      distributionLeviForm ξ₁ (p j) (Submodule.inclusion (hK j).ge u)
+          (Submodule.inclusion (hK j).ge v) =
+        Submodule.factor (hK j).ge (distributionLeviForm ξ₀ (p j) u v)) :
+    ∃ (ℓ : Π x : M, Submodule ℝ (TangentSpace I x)) (hc : ∀ x, IsCompl (ξ₀ x) (ℓ x))
+      (W : Opens M), (∀ j, p j ∈ W) ∧
+      IsContactDistributionFamily (I := I)
+        (fun t (y : W) ↦ interpolation ξ₁ hc (Real.smoothTransition t) y) ∧
+      (∀ y : W, interpolation ξ₁ hc (Real.smoothTransition 0) y = ξ₀ y) ∧
+      IsContactDistribution I ∞ (fun y : W ↦ ξ₀ y) ∧
+      ∀ j, ∃ U : Set M, IsOpen U ∧ p j ∈ U ∧
+        ∃ α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1, (∀ t, ∀ y ∈ U,
+          IsContactFormAt
+              (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val y ∧
+            (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id)
+              α).kerDistribution y = interpolation ξ₁ hc (Real.smoothTransition t) y) ∧
+          (∀ t, (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val
+              (p j) =
+            (SmoothForm.mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val (p j)) ∧
+          ∀ t, ∀ v ∈ RoughForm.ker
+              (SmoothForm.mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val (p j),
+            ∀ w ∈ RoughForm.ker
+              (SmoothForm.mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val (p j),
+              mextDeriv (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id)
+                  α).val (p j) ![v, w] =
+                mextDeriv (SmoothForm.mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id)
+                  α).val (p j) ![v, w] := by
+  -- A line field `ℓ` complementary to `ξ₀`, along which the hyperplanes are interpolated.
+  obtain ⟨ℓ, hℓ, hc⟩ := hξ₀.exists_isCompl
+  rw [show finrank ℝ E - (finrank ℝ E - 1) = 1 by omega] at hℓ
+  -- Near each point `p j` the interpolations are kernels of contact forms; let `W` be the union of
+  -- these neighbourhoods.
+  choose U hU hpU h0 α hα hαx hαd using fun j ↦
+    exists_isOpen_isContactFormAt_kerDistribution_eq (by omega) hξ₀ hξ₁ hℓ hc (hK₀ j) (hK j)
+      (hL j)
+  let W : Opens M := ⟨⋃ j, U j, isOpen_iUnion hU⟩
+  refine ⟨ℓ, hc, W, fun j ↦ mem_iUnion.2 ⟨j, hpU j⟩,
+    isContactDistributionFamily_restrict fun y hy ↦ ?_, fun y ↦ ?_,
+    isContactDistribution_restrict hξ₀ fun y hy ↦ ?_,
+    fun j ↦ ⟨U j, hU j, hpU j, α j, hα j, hαx j, hαd j⟩⟩
+  · obtain ⟨j, hyj⟩ := mem_iUnion.1 hy
+    exact ⟨U j, hU j, hyj, α j, hα j⟩
+  · obtain ⟨j, hyj⟩ := mem_iUnion.1 y.property
+    rw [Real.smoothTransition.zero]
+    exact h0 j y hyj
+  -- At time `0` the defining forms cut out `ξ₀`.
+  obtain ⟨j, hyj⟩ := mem_iUnion.1 hy
+  refine ⟨U j, hU j, hyj, _, fun z hz ↦ ⟨(hα j 0 z hz).1, ?_⟩⟩
+  rw [(hα j 0 z hz).2, Real.smoothTransition.zero]
+  exact h0 j z hz
+
 omit [SigmaCompactSpace M] in
 /-- **Gray's isotopy of the interpolation induces the identity on the contact line where the two
 hyperplane fields agree.** Let the reparametrized interpolations form a smooth family of contact
@@ -410,68 +476,49 @@ private theorem mkQ_mfderiv_grayPartialDiffeomorph_interpolation
   rwa [Real.smoothTransition.zero, interpolation_of_eq hc hx] at h
 
 /-- The nondegenerate case of
-`IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_of_distributionLeviForm_eq`:
-`K` contains a point `x₀` and `M` has positive dimension. -/
-private theorem exists_partialDiffeomorph_of_mem_of_finrank_pos
+`IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_of_distributionLeviForm_eq`
+in which `M` has positive dimension. -/
+private theorem exists_partialDiffeomorph_of_finrank_pos
     (hξ₀ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₀)
     (hξ₁ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₁) {K : Set M}
     (hK₀ : ∀ x ∈ K, Function.Bijective (distributionLeviForm ξ₀ x)) (hK : ∀ x ∈ K, ξ₁ x = ξ₀ x)
     (hL : ∀ x (hx : x ∈ K) (u v : ξ₀ x),
       distributionLeviForm ξ₁ x (Submodule.inclusion (hK x hx).ge u)
           (Submodule.inclusion (hK x hx).ge v) =
-        Submodule.factor (hK x hx).ge (distributionLeviForm ξ₀ x u v)) {x₀ : M} (hx₀ : x₀ ∈ K)
-    (hE : 0 < finrank ℝ E) :
+        Submodule.factor (hK x hx).ge (distributionLeviForm ξ₀ x u v)) (hE : 0 < finrank ℝ E) :
     ∃ φ : PartialDiffeomorph I I M M ∞, K ⊆ φ.source ∧ K ⊆ φ.target ∧ (∀ x ∈ K, φ x = x) ∧
       (∀ x ∈ φ.source, (ξ₀ x).map (mfderiv I I φ x).toLinearMap = ξ₁ (φ x)) ∧
       ∀ x ∈ K, ∀ v, (ξ₀ x).mkQ (mfderiv I I φ x v) = (ξ₀ x).mkQ v := by
-  have : Nonempty M := ⟨x₀⟩
-  -- A line field `ℓ` complementary to `ξ₀`, along which the hyperplanes are interpolated.
-  obtain ⟨ℓ, hℓ, hc⟩ := hξ₀.exists_isCompl
-  rw [show finrank ℝ E - (finrank ℝ E - 1) = 1 by omega] at hℓ
-  -- Near each point of `K` the interpolations are kernels of contact forms; let `W` be the union
-  -- of these neighbourhoods.
-  choose U hU hxU h0 α hα using fun x (hx : x ∈ K) ↦
-    exists_isOpen_isContactFormAt_kerDistribution_eq (by omega) hξ₀ hξ₁ hℓ hc (hK₀ x hx)
-      (hK x hx) (hL x hx)
-  let W : Opens M := ⟨⋃ x, ⋃ hx : x ∈ K, U x hx, isOpen_iUnion fun x ↦ isOpen_iUnion (hU x)⟩
-  have hKW : K ⊆ W := fun x hx ↦ mem_iUnion₂.2 ⟨x, hx, hxU x hx⟩
-  have hW : Nonempty W := ⟨⟨x₀, hKW hx₀⟩⟩
-  -- On `W` the reparametrized interpolations form a smooth family of contact structures, which
-  -- does not move along `K`.
-  have hfam : IsContactDistributionFamily (I := I)
-      (fun t (y : W) ↦ interpolation ξ₁ hc (Real.smoothTransition t) y) :=
-    isContactDistributionFamily_restrict fun y hy ↦ by
-      obtain ⟨x, hx, hyx⟩ := mem_iUnion₂.1 hy
-      exact ⟨U x hx, hU x hx, hyx, α x hx, (hα x hx).1⟩
+  -- On an open neighbourhood `W` of `K` the reparametrized interpolations form a smooth family of
+  -- contact structures, which does not move along `K`.
+  obtain ⟨ℓ, hc, W, hKW, hfam, h0, -, hloc⟩ :=
+    exists_opens_isContactDistributionFamily_interpolation (p := fun x : K ↦ (x : M)) hE hξ₀ hξ₁
+      (fun x ↦ hK₀ x x.property) (fun x ↦ hK x x.property) fun x ↦ hL x x.property
+  choose U hU hxU α hα using hloc
   have hK' (y : W) (hy : y ∈ Subtype.val ⁻¹' K) (u : ℝ) :
       interpolation ξ₁ hc (Real.smoothTransition u) y =
         interpolation ξ₁ hc (Real.smoothTransition 0) y :=
     (interpolation_of_eq hc (hK y hy) _).trans (interpolation_of_eq hc (hK y hy) _).symm
-  -- Gray's partial isotopy `Ψ` of this family from time `0` to time `1`.
+  -- Gray's partial isotopy `Ψ` of this family from time `0` to time `1`, read in `M`.
   set Ψ := hfam.grayPartialDiffeomorph 0 1
-  -- Read `Ψ` in `M`: on `W` its lift has the values and the differentials of `Ψ`.
-  refine ⟨Ψ.liftOpens hW, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_,
-    fun x hx v ↦ ?_⟩
-  · rw [PartialDiffeomorph.liftOpens_source]
-    exact ⟨⟨x, hKW hx⟩, hfam.mem_grayPartialDiffeomorph_source (hK' _ hx) 0 1, rfl⟩
-  · rw [PartialDiffeomorph.liftOpens_target]
-    exact ⟨⟨x, hKW hx⟩, hfam.mem_grayPartialDiffeomorph_target (hK' _ hx) 0 1, rfl⟩
-  · exact (Ψ.liftOpens_apply_coe ⟨x, hKW hx⟩).trans
-      (congrArg Subtype.val (hfam.grayPartialDiffeomorph_apply_eq_self (hK' _ hx) 0 1))
-  · rw [PartialDiffeomorph.liftOpens_source] at hx
-    obtain ⟨y, hy, rfl⟩ := hx
-    -- At time `0` the interpolation is `ξ₀` on `W`, and at time `1` it is `ξ₁`.
-    obtain ⟨x, hxK, hyx⟩ := mem_iUnion₂.1 y.property
+  -- The pullback clause of the reading is not used, so its universe is fixed here.
+  obtain ⟨φ, hsrc, htgt, hfix, hφ⟩ :=
+    exists_partialDiffeomorph_mpullback_apply_eq_of_opens.{_, _, _, 0} (fun x hx ↦ hKW ⟨x, hx⟩) Ψ
+      (fun y hy ↦ hfam.mem_grayPartialDiffeomorph_source (hK' y hy) 0 1)
+      fun y hy ↦ hfam.grayPartialDiffeomorph_apply_eq_self (hK' y hy) 0 1
+  refine ⟨φ, hsrc, htgt, hfix, fun x hx ↦ ?_, fun x hx v ↦ ?_⟩
+  · -- At time `0` the interpolation is `ξ₀` on `W`, and at time `1` it is `ξ₁`.
+    obtain ⟨y, hy, rfl, -, hd, hv⟩ := hφ x hx
     have h := hfam.map_mfderiv_grayPartialDiffeomorph hy
-    rw [Real.smoothTransition.zero, Real.smoothTransition.one, h0 x hxK y hyx,
-      interpolation_one] at h
-    rw [Ψ.liftOpens_apply_coe y, ← h]
+    rw [h0 y, Real.smoothTransition.one, interpolation_one] at h
+    rw [hv, ← h]
     congr 1
-    exact LinearMap.ext (Ψ.mfderiv_liftOpens_apply_coe y)
+    exact LinearMap.ext hd
   -- Along `K`, `Ψ` induces the identity on the contact line.
-  rw [Ψ.mfderiv_liftOpens_apply_coe ⟨x, hKW hx⟩ v]
-  exact mkQ_mfderiv_grayPartialDiffeomorph_interpolation hc hfam (hKW hx) (hK x hx) (hU x hx)
-    (hxU x hx) (hα x hx).1 (hα x hx).2.1 v
+  obtain ⟨y, -, rfl, -, hd, -⟩ := hφ x (hsrc hx)
+  rw [hd v]
+  exact mkQ_mfderiv_grayPartialDiffeomorph_interpolation hc hfam y.property (hK y hx)
+    (hU ⟨y, hx⟩) (hxU ⟨y, hx⟩) (hα ⟨y, hx⟩).1 (hα ⟨y, hx⟩).2.1 v
 
 /-- **Contact structures agreeing to first order along a set are related by a contactomorphism
 fixing it.** Let `ξ₀` and `ξ₁` be smooth hyperplane fields on a Hausdorff σ-compact boundaryless
@@ -493,9 +540,6 @@ theorem IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_of_dist
     ∃ φ : PartialDiffeomorph I I M M ∞, K ⊆ φ.source ∧ K ⊆ φ.target ∧ (∀ x ∈ K, φ x = x) ∧
       (∀ x ∈ φ.source, (ξ₀ x).map (mfderiv I I φ x).toLinearMap = ξ₁ (φ x)) ∧
       ∀ x ∈ K, ∀ v, (ξ₀ x).mkQ (mfderiv I I φ x v) = (ξ₀ x).mkQ v := by
-  rcases K.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · exact ⟨(Diffeomorph.refl I M ∞).toPartialDiffeomorph.restrOpen ∅ isOpen_empty, by simp,
-      by simp, by simp, fun x hx ↦ by simp at hx, fun x hx ↦ by simp at hx⟩
   rcases Nat.eq_zero_or_pos (finrank ℝ E) with hE | hE
   · -- In dimension zero every tangent space is `0`, so the identity works.
     have : Subsingleton E := Module.finrank_zero_iff.1 hE
@@ -504,7 +548,7 @@ theorem IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_of_dist
     exact ⟨(Diffeomorph.refl I M ∞).toPartialDiffeomorph, by simp, by simp, by simp,
       fun x _ ↦ Subsingleton.elim _ _,
       fun x _ v ↦ congrArg (ξ₀ x).mkQ (Subsingleton.elim (α := E) _ _)⟩
-  exact exists_partialDiffeomorph_of_mem_of_finrank_pos hξ₀ hξ₁ hK₀ hK hL hx₀ hE
+  exact exists_partialDiffeomorph_of_finrank_pos hξ₀ hξ₁ hK₀ hK hL hE
 
 /-! ### Correction along an isotropic submanifold -/
 
@@ -571,86 +615,12 @@ private theorem exists_isOpen_isContactFormAt_mpullback_prodMap_subtypeVal
       SmoothForm.mextDeriv_mpullback_prodMk_mpullback_prodMap_subtypeVal_apply]
     exact hαd u v (RoughForm.mem_ker.2 hv) w (RoughForm.mem_ker.2 hw)
 
-omit [T2Space M] [SigmaCompactSpace M] [I.Boundaryless] in
-/-- **A hyperplane field defined near each point of an open set by a contact form is a contact
-structure there.** If near every point of an open set `W` the smooth hyperplane field `D` is the
-kernel of a one-form contact there, then the restriction of `D` to `W` is a contact structure. -/
-private theorem isContactDistribution_restrict_of_exists_isContactFormAt
-    {D : Π x : M, Submodule ℝ (TangentSpace I x)}
-    (hD : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) D) {W : Opens M}
-    (h : ∀ y ∈ W, ∃ U : Set M, IsOpen U ∧ y ∈ U ∧ ∃ β : SmoothForm I M ℝ 1,
-      ∀ z ∈ U, IsContactFormAt β.val z ∧ β.kerDistribution z = D z) :
-    IsContactDistribution I ∞ (fun y : W ↦ D y) := by
-  refine (isContactDistribution_iff_forall_exists_isContactFormAt (n := ∞)
-    (by simpa only [Submodule.comap_mfderiv_subtype_val] using hD.comap_mfderiv_subtypeVal W)
-    (by simp)).2 fun y ↦ ?_
-  obtain ⟨U, hU, hyU, β, hβ⟩ := h y y.property
-  set β' := SmoothForm.mpullback (Subtype.val : W → M) contMDiff_subtypeVal β
-  refine ⟨β'.val, β'.mdifferentiableAt y, ?_,
-    (SmoothForm.isContactFormAt_mpullback_subtype_val_iff _ y).2 (hβ y hyU).1⟩
-  filter_upwards [(hU.preimage continuous_subtypeVal).mem_nhds hyU] with z hz
-  rw [← SmoothForm.kerDistribution_eq_ker, SmoothForm.kerDistribution_mpullback,
-    Submodule.comap_mfderiv_subtype_val, (hβ z hz).2]
-
-omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] [I.Boundaryless]
-  [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J ∞ Q] in
-/-- **Reading a partial diffeomorphism of an open set in `M`, along an embedding.** Let `W` be an
-open set containing the image of an embedding `i`, with corestriction `i'`, and let `Φ` be a partial
-diffeomorphism of `W` whose source and target contain the image of `i'`, which fixes it, whose
-differential carries `ξ₀` onto `ξ₁` on its source, and which along `i'` induces the identity on the
-contact lines of `ξ₀` and has identity differential on `ξ₀`. Then `Φ`, read in `M`, has the same
-properties along `i`. -/
-private theorem exists_liftOpens_codRestrict {W : Opens M} (i : SmoothEmbedding J I ∞ Q M)
-    (hiW : ∀ q, i q ∈ W) (q₀ : Q) (Φ : PartialDiffeomorph I I W W ∞)
-    (hsrc : range (i.codRestrict W hiW) ⊆ Φ.source) (htgt : range (i.codRestrict W hiW) ⊆ Φ.target)
-    (hfix : ∀ q, Φ (i.codRestrict W hiW q) = i.codRestrict W hiW q)
-    (hmap : ∀ y ∈ Φ.source, (ξ₀ y).map (mfderiv I I Φ y).toLinearMap = ξ₁ (Φ y))
-    (hline : ∀ q v, (ξ₀ (i.codRestrict W hiW q)).mkQ (mfderiv I I Φ (i.codRestrict W hiW q) v) =
-      (ξ₀ (i.codRestrict W hiW q)).mkQ v)
-    (hd : ∀ q, ∀ v ∈ ξ₀ (i.codRestrict W hiW q), mfderiv I I Φ (i.codRestrict W hiW q) v = v) :
-    ∃ φ : PartialDiffeomorph I I M M ∞, range i ⊆ φ.source ∧ range i ⊆ φ.target ∧
-      (∀ q, φ (i q) = i q) ∧
-      (∀ x ∈ φ.source, (ξ₀ x).map (mfderiv I I φ x).toLinearMap = ξ₁ (φ x)) ∧
-      (∀ q v, (ξ₀ (i q)).mkQ (mfderiv I I φ (i q) v) = (ξ₀ (i q)).mkQ v) ∧
-      ∀ q, ∀ v ∈ ξ₀ (i q), mfderiv I I φ (i q) v = v := by
-  set i' := i.codRestrict W hiW
-  have hi'q (q : Q) : i' q = ⟨i q, hiW q⟩ := Subtype.ext (i.val_codRestrict_apply W hiW q)
-  have hW : Nonempty W := ⟨i' q₀⟩
-  refine ⟨Φ.liftOpens hW, fun x hx ↦ ?_, fun x hx ↦ ?_, fun q ↦ ?_, fun x hx ↦ ?_,
-    fun q ↦ ?_, fun q ↦ ?_⟩
-  · obtain ⟨q, rfl⟩ := hx
-    rw [PartialDiffeomorph.liftOpens_source]
-    exact ⟨i' q, hsrc (mem_range_self q), by rw [hi'q]⟩
-  · obtain ⟨q, rfl⟩ := hx
-    rw [PartialDiffeomorph.liftOpens_target]
-    exact ⟨i' q, htgt (mem_range_self q), by rw [hi'q]⟩
-  · have h := (Φ.liftOpens_apply_coe (i' q)).trans (congrArg Subtype.val (hfix q))
-    rwa [hi'q] at h
-  · rw [PartialDiffeomorph.liftOpens_source] at hx
-    obtain ⟨y, hy, rfl⟩ := hx
-    rw [Φ.liftOpens_apply_coe y, ← hmap y hy]
-    congr 1
-    exact LinearMap.ext (Φ.mfderiv_liftOpens_apply_coe y)
-  -- The two remaining statements are read at `i' q`, whose value is `i q` only propositionally,
-  -- so they are first stated there and then transported along `hi'q`.
-  · have h (v : TangentSpace I (i' q : M)) :
-        (ξ₀ (i' q)).mkQ (mfderiv I I (Φ.liftOpens hW) (i' q) v) = (ξ₀ (i' q)).mkQ v := by
-      rw [Φ.mfderiv_liftOpens_apply_coe (i' q) v]
-      exact hline q v
-    rw [hi'q] at h
-    exact h
-  · have h : ∀ v ∈ ξ₀ (i' q), mfderiv I I (Φ.liftOpens hW) (i' q) v = v := fun v hv ↦ by
-      rw [Φ.mfderiv_liftOpens_apply_coe (i' q) v]
-      exact hd q v hv
-    rw [hi'q] at h
-    exact h
-
 omit [SigmaCompactSpace M] in
 /-- The case of
-`IsContMDiffDistribution.exists_partialDiffeomorph_mfderiv_apply_eq_self_of_distributionLeviForm_eq`
-in which `Q` is nonempty and `M` has positive dimension: Gray's isotopy of the interpolation,
-corrected along `i(Q)` on the open set `W` where the interpolations are contact, read in `M`. -/
-private theorem exists_partialDiffeomorph_mfderiv_apply_eq_self_of_finrank_pos
+`IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self_of_distributionLeviForm_eq`
+in which `M` has positive dimension: Gray's isotopy of the interpolation, corrected along `i(Q)` on
+the open set `W` where the interpolations are contact, read in `M`. -/
+private theorem exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self_of_finrank_pos
     [SecondCountableTopology M] (hξ₀ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₀)
     (hξ₁ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₁) (i : SmoothEmbedding J I ∞ Q M)
     (hic : IsClosed (range i)) (hi : IsHorizontalMap J ξ₀ i)
@@ -658,7 +628,7 @@ private theorem exists_partialDiffeomorph_mfderiv_apply_eq_self_of_finrank_pos
     (hL : ∀ q (u v : ξ₀ (i q)),
       distributionLeviForm ξ₁ (i q) (Submodule.inclusion (hK q).ge u)
           (Submodule.inclusion (hK q).ge v) =
-        Submodule.factor (hK q).ge (distributionLeviForm ξ₀ (i q) u v)) (q₀ : Q)
+        Submodule.factor (hK q).ge (distributionLeviForm ξ₀ (i q) u v))
     (hE : 0 < finrank ℝ E) :
     ∃ φ : PartialDiffeomorph I I M M ∞, range i ⊆ φ.source ∧ range i ⊆ φ.target ∧
       (∀ q, φ (i q) = i q) ∧
@@ -668,53 +638,51 @@ private theorem exists_partialDiffeomorph_mfderiv_apply_eq_self_of_finrank_pos
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   have : SigmaCompactSpace M := sigmaCompactSpace_of_locallyCompact_secondCountable
-  -- A line field `ℓ` complementary to `ξ₀`, along which the hyperplanes are interpolated.
-  obtain ⟨ℓ, hℓ, hc⟩ := hξ₀.exists_isCompl
-  rw [show finrank ℝ E - (finrank ℝ E - 1) = 1 by omega] at hℓ
-  -- Near each point of `i(Q)` the interpolations are kernels of contact forms, whose first-order
-  -- data do not move there; let `W` be the union of these neighbourhoods.
-  choose U hU hqU h0 α hα hαx hαd using fun q ↦
-    exists_isOpen_isContactFormAt_kerDistribution_eq (by omega) hξ₀ hξ₁ hℓ hc (hK₀ q) (hK q)
-      (hL q)
-  let W : Opens M := ⟨⋃ q, U q, isOpen_iUnion hU⟩
-  have hiW (q : Q) : i q ∈ W := mem_iUnion.2 ⟨q, hqU q⟩
-  -- On `W` the reparametrized interpolations form a smooth family of contact structures, which
-  -- is `ξ₀` at time `0`.
-  have hfam : IsContactDistributionFamily (I := I)
-      (fun t (y : W) ↦ interpolation ξ₁ hc (Real.smoothTransition t) y) :=
-    isContactDistributionFamily_restrict fun y hy ↦ by
-      obtain ⟨q, hyq⟩ := mem_iUnion.1 hy
-      exact ⟨U q, hU q, hyq, α q, hα q⟩
-  have hξ0 (y : W) : interpolation ξ₁ hc (Real.smoothTransition 0) y = ξ₀ y := by
-    obtain ⟨q, hyq⟩ := mem_iUnion.1 y.property
-    rw [Real.smoothTransition.zero]
-    exact h0 q y hyq
-  have hc₀ : IsContactDistribution I ∞ (fun y : W ↦ ξ₀ y) :=
-    isContactDistribution_restrict_of_exists_isContactFormAt hξ₀ fun y hy ↦ by
-      obtain ⟨q, hyq⟩ := mem_iUnion.1 hy
-      refine ⟨U q, hU q, hyq, _, fun z hz ↦ ⟨(hα q 0 z hz).1, ?_⟩⟩
-      rw [(hα q 0 z hz).2, Real.smoothTransition.zero]
-      exact h0 q z hz
+  -- On an open neighbourhood `W` of `i(Q)` the reparametrized interpolations form a smooth family
+  -- of contact structures, which is `ξ₀` at time `0` and whose local defining families do not move
+  -- to first order along `i(Q)`.
+  obtain ⟨ℓ, hc, W, hiW, hfam, hξ0, hc₀, hloc⟩ :=
+    exists_opens_isContactDistributionFamily_interpolation hE hξ₀ hξ₁ hK₀ hK hL
+  choose U hU hqU α hα hαx hαd using hloc
   -- The corestriction `i'` of `i` to `W`, isotropic for `ξ₀` with closed image there.
   set i' := i.codRestrict W hiW
   have hi'q (q : Q) : i' q = ⟨i q, hiW q⟩ := Subtype.ext (i.val_codRestrict_apply W hiW q)
+  have hpre : Subtype.val ⁻¹' range i = range i' := i.preimage_val_range_eq_range_codRestrict W hiW
   have hi'D : IsHorizontalMap J (fun y : W ↦ ξ₀ y) i' := isHorizontalMap_iff.2 fun q v ↦ by
     have h := hi.mfderiv_mem q v
     rw [← i.val_comp_codRestrict W hiW, Manifold.mfderiv_subtype_val_comp_apply] at h
     exact h
   -- Gray's isotopy of the family on `W`, corrected along `i'`.
-  obtain ⟨Φ, hsrc, htgt, hfix, hmap, hline, hd⟩ :=
+  obtain ⟨Φ, hsrc, -, hfix, hmap, hline, hd⟩ :=
     IsContactDistributionFamily.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self
       (I := I) (J := J) (M := W) hfam (by simpa only [hξ0] using hc₀) i'
-      (by rw [← i.preimage_val_range_eq_range_codRestrict W hiW]
-          exact hic.preimage continuous_subtypeVal)
-      (by simpa only [hξ0] using hi'D) fun q ↦
+      (hpre ▸ hic.preimage continuous_subtypeVal) (by simpa only [hξ0] using hi'D) fun q ↦
         exists_isOpen_isContactFormAt_mpullback_prodMap_subtypeVal (hU q)
           (by rw [hi'q]; exact hqU q) (hα q) (by rw [hi'q]; exact hαx q)
           (by rw [hi'q]; exact hαd q)
   simp only [hξ0, Real.smoothTransition.one, interpolation_one] at hmap hd
-  exact exists_liftOpens_codRestrict i hiW q₀ Φ hsrc htgt hfix hmap
-    (fun q v ↦ by rw [← hξ0 (i' q)]; exact hline q v) hd
+  -- Read `Φ` in `M`; the pullback clause of the reading is not used, so its universe is fixed here.
+  obtain ⟨φ, hφsrc, hφtgt, hφfix, hφ⟩ :=
+    exists_partialDiffeomorph_mpullback_apply_eq_of_opens.{_, _, _, 0} (K := range i)
+      (range_subset_iff.2 hiW) Φ (hpre ▸ hsrc) (by rw [hpre]; rintro _ ⟨q, rfl⟩; exact hfix q)
+  refine ⟨φ, hφsrc, hφtgt, fun q ↦ hφfix _ (mem_range_self q), fun x hx ↦ ?_, fun q v ↦ ?_,
+    fun q v hv ↦ ?_⟩
+  · obtain ⟨y, hy, rfl, -, hφd, hφy⟩ := hφ x hx
+    rw [hφy, ← hmap y hy]
+    congr 1
+    exact LinearMap.ext hφd
+  -- Along `i(Q)` the point of `W` given by `hφ` is `i' q`, whose value is `i q` only
+  -- propositionally, so the statements of `Φ` at `i' q` are transported along it.
+  all_goals
+    obtain ⟨y, -, hy, -, hφd, -⟩ := hφ (i q) (hφsrc (mem_range_self q))
+    obtain rfl : y = i' q := Subtype.ext (hy.trans (i.val_codRestrict_apply W hiW q).symm)
+    rw [hφd v]
+  · have h := hline q v
+    rw [hξ0, hy] at h
+    exact h
+  · have h := hd q
+    rw [hy] at h
+    exact h v hv
 
 namespace IsContMDiffDistribution
 
@@ -731,7 +699,7 @@ identity on the contact lines along `i(Q)`, and whose differential at every poin
 identity on the contact hyperplane `ξ₀ (i q)`. In particular `φ` induces the identity on the
 conformal symplectic normal spaces of `i(Q)`. No contact form, coorientation or compactness is
 assumed. -/
-theorem exists_partialDiffeomorph_mfderiv_apply_eq_self_of_distributionLeviForm_eq
+theorem exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self_of_distributionLeviForm_eq
     [SecondCountableTopology M] (hξ₀ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₀)
     (hξ₁ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₁) (i : SmoothEmbedding J I ∞ Q M)
     (hic : IsClosed (range i)) (hi : IsHorizontalMap J ξ₀ i)
@@ -745,11 +713,6 @@ theorem exists_partialDiffeomorph_mfderiv_apply_eq_self_of_distributionLeviForm_
       (∀ x ∈ φ.source, (ξ₀ x).map (mfderiv I I φ x).toLinearMap = ξ₁ (φ x)) ∧
       (∀ q v, (ξ₀ (i q)).mkQ (mfderiv I I φ (i q) v) = (ξ₀ (i q)).mkQ v) ∧
       ∀ q, ∀ v ∈ ξ₀ (i q), mfderiv I I φ (i q) v = v := by
-  rcases isEmpty_or_nonempty Q with hQ | ⟨⟨q₀⟩⟩
-  · have := hQ
-    exact ⟨(Diffeomorph.refl I M ∞).toPartialDiffeomorph.restrOpen ∅ isOpen_empty,
-      fun _ ⟨q, _⟩ ↦ isEmptyElim q, fun _ ⟨q, _⟩ ↦ isEmptyElim q, fun q ↦ isEmptyElim q,
-      fun x hx ↦ by simp at hx, fun q ↦ isEmptyElim q, fun q ↦ isEmptyElim q⟩
   rcases Nat.eq_zero_or_pos (finrank ℝ E) with hE | hE
   · -- In dimension zero every tangent space is `0`, so the identity works.
     have : Subsingleton E := Module.finrank_zero_iff.1 hE
@@ -759,8 +722,8 @@ theorem exists_partialDiffeomorph_mfderiv_apply_eq_self_of_distributionLeviForm_
       fun x _ ↦ Subsingleton.elim _ _,
       fun q v ↦ congrArg (ξ₀ (i q)).mkQ (Subsingleton.elim (α := E) _ _),
       fun q v _ ↦ Subsingleton.elim (α := E) _ _⟩
-  exact exists_partialDiffeomorph_mfderiv_apply_eq_self_of_finrank_pos hξ₀ hξ₁ i hic hi hK₀ hK hL
-    q₀ hE
+  exact exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self_of_finrank_pos hξ₀ hξ₁ i hic
+    hi hK₀ hK hL hE
 
 end IsContMDiffDistribution
 

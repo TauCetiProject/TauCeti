@@ -361,6 +361,59 @@ private theorem exists_local_data (hi : IsHorizontalMap J D i) (hj : IsHorizonta
       (hA₀i q) (hA₀β q) (hA₀ω q) (C₀ := C q) (fun _ ↦ rfl)
       fun v hv ↦ hA₀L q v ((hLα q v).1 hv).1 ((hLα q v).1 hv).2
 
+include hD hD' hC hCc in
+/-- **Local first-order data agreeing with one field on the Levi orthogonal.** There is a field
+`B` of linear maps `T_(i q) M → T_(j q) N` such that near every point of `Q` there are admissible
+first-order data, smooth in tangent coordinates, which agree with `B` on the Levi orthogonal of the
+tangent image of `i`. If `C` maps the tangent image of `i` into that of `j`, then `B q v - C q v`
+lies in the tangent image of `j` for every `v`. -/
+private theorem exists_local_data_eq_on_leviOrthogonal [SecondCountableTopology M]
+    [SecondCountableTopology N] (hi : IsHorizontalMap J D i) (hj : IsHorizontalMap J D' j)
+    (hCL : ∀ q, ∀ v ∈ leviOrthogonal J D i q, C q v ∈ leviOrthogonal J D' j q)
+    (hCω : ∀ q (v w : D (i q)) (hv : C q v ∈ D' (j q)) (hw : C q w ∈ D' (j q)),
+      (v : TangentSpace I (i q)) ∈ leviOrthogonal J D i q →
+      (w : TangentSpace I (i q)) ∈ leviOrthogonal J D i q →
+      distributionLeviForm D' (j q) ⟨C q v, hv⟩ ⟨C q w, hw⟩ =
+        c q (distributionLeviForm D (i q) v w)) :
+    ∃ B : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (j q),
+      (∀ q₀, ∃ U : Set Q, IsOpen U ∧ q₀ ∈ U ∧
+        ∃ A : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (j q),
+          (∀ q ∈ U, ContMDiffAt J 𝓘(ℝ, E →L[ℝ] F) ∞ (inTangentCoordinates I K i j A q) q) ∧
+          ∀ q ∈ U, (A q).comp (mfderiv J I i q) = mfderiv J K j q ∧
+            (∀ v, (D' (j q)).mkQ (A q v) = c q ((D (i q)).mkQ v)) ∧
+            (∀ (u v : D (i q)) (hu : A q u ∈ D' (j q)) (hv : A q v ∈ D' (j q)),
+              distributionLeviForm D' (j q) ⟨A q u, hu⟩ ⟨A q v, hv⟩ =
+                c q (distributionLeviForm D (i q) u v)) ∧
+            ∀ v ∈ leviOrthogonal J D i q, A q v = B q v) ∧
+      ((∀ q t, ∃ t', C q (mfderiv J I i q t) = mfderiv J K j q t') →
+        ∀ q v, ∃ t, B q v = C q v + mfderiv J K j q t) := by
+  -- Auxiliary smooth Riemannian metrics on `M` and `N`.
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace G := K.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
+  obtain ⟨gM⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := E)
+    (E := fun x : M ↦ TangentSpace I x)
+  obtain ⟨gN⟩ := nonempty_contMDiffRiemannianMetric (IB := K) (n := ⊤) (F := F)
+    (E := fun y : N ↦ TangentSpace K y)
+  -- The field `B` built from `C`.
+  refine ⟨fun q ↦ (C q).comp (i.normalPart gM q) + (mfderiv J K j q).comp (i.tangentialPart gM q) -
+    (mfderiv J K j q).comp ((j.tangentialPart gN q).comp ((C q).comp (i.normalPart gM q))),
+    fun q₀ ↦ ?_, fun hCi q v ↦ ?_⟩
+  · obtain ⟨U, hU, hq₀, A, hAs, hA⟩ := exists_local_data hD hD' i j c hC hCc hi hj gM gN hCL hCω q₀
+    exact ⟨U, hU, hq₀, A, hAs, fun q hq ↦ ⟨(hA q hq).1, (hA q hq).2.1, (hA q hq).2.2.1,
+      fun v hv ↦ ((hA q hq).2.2.2 v hv).trans (by simp)⟩⟩
+  -- `B q v = C q v + dj (P v - t' - P' (C (v - di (P v))))`, where `C (di (P v)) = dj t'`.
+  obtain ⟨t', ht'⟩ := hCi q (i.tangentialPart gM q v)
+  have hn : C q (i.normalPart gM q v) = C q v - mfderiv J K j q t' := by
+    rw [i.normalPart_apply, map_sub, ht']
+  refine ⟨i.tangentialPart gM q v - t' - j.tangentialPart gN q (C q (i.normalPart gM q v)), ?_⟩
+  change C q (i.normalPart gM q v) + mfderiv J K j q (i.tangentialPart gM q v) -
+    mfderiv J K j q (j.tangentialPart gN q (C q (i.normalPart gM q v))) = _
+  rw [hn]
+  simp only [map_sub]
+  abel
+
 end Local
 
 /-! ### The isotropic neighbourhood theorem -/
@@ -398,24 +451,10 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap [I.B
     ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = j ∧
       (∀ x ∈ φ.source, (D x).map (mfderiv I K φ x).toLinearMap = D' (φ x)) ∧
       ∀ q v, (D' (j q)).mkQ (mfderiv I K φ (i q) v) = c q ((D (i q)).mkQ v) := by
-  -- Auxiliary smooth Riemannian metrics on `M` and `N`.
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace G := K.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
-  obtain ⟨gM⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := E)
-    (E := fun x : M ↦ TangentSpace I x)
-  obtain ⟨gN⟩ := nonempty_contMDiffRiemannianMetric (IB := K) (n := ⊤) (F := F)
-    (E := fun y : N ↦ TangentSpace K y)
-  -- Glue the local data, which agree on the Levi orthogonals with the field `B` built from `C`.
-  refine i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal hD
-    hD'.isContMDiffDistribution j.contMDiff hj j.isEmbedding.isInducing hdim c hc
-    (fun q ↦ (C q).comp (i.normalPart gM q) + (mfderiv J K j q).comp (i.tangentialPart gM q) -
-      (mfderiv J K j q).comp ((j.tangentialPart gN q).comp ((C q).comp (i.normalPart gM q))))
-    fun q₀ ↦ ?_
-  obtain ⟨U, hU, hq₀, A, hAs, hA⟩ := exists_local_data hD hD' i j c hC hCc hi hj gM gN hCL hCω q₀
-  exact ⟨U, hU, hq₀, A, hAs, fun q hq ↦ ⟨(hA q hq).1, (hA q hq).2.1, (hA q hq).2.2.1,
-    fun v hv ↦ ((hA q hq).2.2.2 v hv).trans (by simp)⟩⟩
+  -- Glue the local data, which agree on the Levi orthogonals with a field `B` built from `C`.
+  obtain ⟨B, hloc, -⟩ := exists_local_data_eq_on_leviOrthogonal hD hD' i j c hC hCc hi hj hCL hCω
+  exact i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal hD
+    hD'.isContMDiffDistribution j.contMDiff hj j.isEmbedding.isInducing hdim c hc B hloc
 
 /-- **The isotropic neighbourhood theorem for contact structures, realizing the conformal
 symplectic normal map.** In the setting of
@@ -450,42 +489,16 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_mfderiv_apply_eq_add_of_is
       (∀ q v, (D' (j q)).mkQ (mfderiv I K φ (i q) v) = c q ((D (i q)).mkQ v)) ∧
       ∀ q, ∀ v ∈ leviOrthogonal J D i q,
         ∃ t, mfderiv I K φ (i q) v = C q v + mfderiv J K j q t := by
-  -- Auxiliary smooth Riemannian metrics on `M` and `N`.
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace G := K.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
-  obtain ⟨gM⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := E)
-    (E := fun x : M ↦ TangentSpace I x)
-  obtain ⟨gN⟩ := nonempty_contMDiffRiemannianMetric (IB := K) (n := ⊤) (F := F)
-    (E := fun y : N ↦ TangentSpace K y)
-  -- Glue the local data, which agree on the Levi orthogonals with the field `B` built from `C`;
-  -- along the closed image of `i` the germ has the differential `B` there.
+  -- Glue the local data, which agree on the Levi orthogonals with a field `B` built from `C`;
+  -- along the closed image of `i` the germ has the differential `B` there, and `B q v - C q v` lies
+  -- in the tangent image of `j`.
+  obtain ⟨B, hloc, hB⟩ := exists_local_data_eq_on_leviOrthogonal hD hD' i j c hC hCc hi hj hCL hCω
   obtain ⟨φ, hsrc, hφi, hφD, hφc, hφd⟩ :=
     i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_of_local_leviOrthogonal hic
-      hi hD hD'.isContMDiffDistribution j.contMDiff hj j.isEmbedding.isInducing hdim c hc
-      (fun q ↦ (C q).comp (i.normalPart gM q) + (mfderiv J K j q).comp (i.tangentialPart gM q) -
-        (mfderiv J K j q).comp ((j.tangentialPart gN q).comp ((C q).comp (i.normalPart gM q))))
-      fun q₀ ↦ by
-        obtain ⟨U, hU, hq₀, A, hAs, hA⟩ :=
-          exists_local_data hD hD' i j c hC hCc hi hj gM gN hCL hCω q₀
-        exact ⟨U, hU, hq₀, A, hAs, fun q hq ↦ ⟨(hA q hq).1, (hA q hq).2.1, (hA q hq).2.2.1,
-          fun v hv ↦ ((hA q hq).2.2.2 v hv).trans (by simp)⟩⟩
+      hi hD hD'.isContMDiffDistribution j.contMDiff hj j.isEmbedding.isInducing hdim c hc B hloc
   refine ⟨φ, hsrc, hφi, hφD, hφc, fun q v hv ↦ ?_⟩
-  -- `B q v = C q v + dj (P v - t' - P' (C (v - di (P v))))`, where `C (di (P v)) = dj t'`.
-  obtain ⟨t', ht'⟩ := hCi q (i.tangentialPart gM q v)
-  have hn : C q (i.normalPart gM q v) = C q v - mfderiv J K j q t' := by
-    rw [i.normalPart_apply, map_sub, ht']
-  refine ⟨i.tangentialPart gM q v - t' - j.tangentialPart gN q (C q (i.normalPart gM q v)), ?_⟩
-  rw [hφd q v hv]
-  -- `hφd` gives the value in the fibre at `φ (i q)`, and the goal compares it with vectors in the
-  -- fibre at `j q`; both fibres are definitionally `F`, so the goal is restated with the value of
-  -- `B q v` read in the fibre at `j q`.
-  change C q (i.normalPart gM q v) + mfderiv J K j q (i.tangentialPart gM q v) -
-    mfderiv J K j q (j.tangentialPart gN q (C q (i.normalPart gM q v))) = _
-  rw [hn]
-  simp only [map_sub]
-  abel
+  obtain ⟨t, ht⟩ := hB hCi q v
+  exact ⟨t, (hφd q v hv).trans ht⟩
 
 end SmoothEmbedding
 

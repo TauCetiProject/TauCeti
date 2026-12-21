@@ -64,7 +64,7 @@ not claimed to have differential `A` along `i(Q)`, but it induces the same map o
 **Prescribed differential on the contact hyperplanes.** When `i(Q)` is closed in `M` and isotropic
 for `ξ`, the correction can be taken with identity differential on the contact hyperplanes along
 `i(Q)`
-(`IsContMDiffDistribution.exists_partialDiffeomorph_mfderiv_apply_eq_self_of_distributionLeviForm_eq`,
+(`IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self_of_distributionLeviForm_eq`,
 in the namespace `TauCeti`). Then `φ` has differential `A q` on the contact hyperplane `ξ (i q)`
 at every point `i q`
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq`).
@@ -415,7 +415,7 @@ omit [K.Boundaryless] [T2Space N] [SecondCountableTopology N] in
 `i` isotropic for `ξ`: the correction of `Ψ` can then be chosen with the differential of `Ψ` on the
 contact hyperplanes along `i(Q)`, as Gray's isotopy is corrected to have identity differential
 there. -/
-private theorem exists_partialDiffeomorph_mfderiv_apply_eq_mfderiv_apply
+private theorem exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_mfderiv_apply
     (Ψ : PartialDiffeomorph I K M N ∞) (i : SmoothEmbedding J I ∞ Q M) (hic : IsClosed (range i))
     (hi : IsHorizontalMap J ξ i) (hξ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ)
     (hξ' : IsContMDiffDistribution K ∞ (finrank ℝ F - 1) ξ') (hS : range i ⊆ Ψ.source)
@@ -450,7 +450,7 @@ private theorem exists_partialDiffeomorph_mfderiv_apply_eq_mfderiv_apply
   have hK (q : Q) := Ψ.comap_mfderiv_comp_subtypeVal_eq (hΨξ _ (hiUS q))
   have hξU := hξ.comap_mfderiv_subtypeVal U
   obtain ⟨Θ, hΘsrc, -, hfix, hΘ, hΘS, hΘd⟩ :=
-    hξU.exists_partialDiffeomorph_mfderiv_apply_eq_self_of_distributionLeviForm_eq
+    hξU.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self_of_distributionLeviForm_eq
       (Ψ.isContMDiffDistribution_comap_mfderiv_comp_subtypeVal hξ' (hiU (Classical.arbitrary Q)))
       iU (hpre ▸ hic.preimage continuous_subtypeVal) hiUh
       (fun q ↦ (bijective_distributionLeviForm_iff_of_isLocalDiffeomorphAt hξ (by simp)
@@ -510,9 +510,10 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq
     isOpen_univ (subset_univ _) isOpen_univ (subset_univ _)
   obtain rfl : g = Ψ ∘ i := funext fun q ↦ (hval q).symm
   obtain rfl : A = fun q ↦ mfderiv I K Ψ (i q) := funext fun q ↦ (hd q).symm
-  obtain ⟨φ, hφS, hφΨ, hφ, hφL, hφd⟩ := exists_partialDiffeomorph_mfderiv_apply_eq_mfderiv_apply Ψ i
-    hic hi hξ hξ' hsrc (by rintro _ ⟨q, rfl⟩; exact hξi q) (by rintro _ ⟨q, rfl⟩; exact hAξ q)
-    (by rintro _ ⟨q, rfl⟩ u v; exact hAL q u v)
+  obtain ⟨φ, hφS, hφΨ, hφ, hφL, hφd⟩ :=
+    exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_mfderiv_apply Ψ i hic hi hξ hξ' hsrc
+      (by rintro _ ⟨q, rfl⟩; exact hξi q) (by rintro _ ⟨q, rfl⟩; exact hAξ q)
+      (by rintro _ ⟨q, rfl⟩ u v; exact hAL q u v)
   exact ⟨φ, hφS, funext fun q ↦ hφΨ (mem_range_self q), hφ,
     fun q v ↦ hφL (i q) (mem_range_self q) v, hφd⟩
 
