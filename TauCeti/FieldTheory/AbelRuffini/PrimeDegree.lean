@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.FieldTheory.AbelRuffini
-public import TauCeti.FieldTheory.GaloisGroups.Symmetric.Basic
+public import TauCeti.FieldTheory.GaloisGroups.Symmetric.PrimeDegree
 
 /-!
 # Rational polynomials of prime degree with no radical roots
@@ -15,7 +14,7 @@ public import TauCeti.FieldTheory.GaloisGroups.Symmetric.Basic
 Let `p ∈ ℚ[X]` be irreducible of prime degree at least `5`, with exactly two nonreal complex
 roots. Complex conjugation then acts on the roots as a transposition, and an irreducible
 polynomial of prime degree whose Galois group contains a transposition has the full symmetric
-group on its roots as Galois group (`Polynomial.Gal.galActionHom_bijective_of_prime_degree'`),
+group on its roots as Galois group (`Irreducible.hasFullSymmetricGaloisGroup_of_prime_degree`),
 that is, `p.HasFullSymmetricGaloisGroup`; this part holds for every prime degree.
 The symmetric group on at least five points is not solvable, so by Mathlib's direction of the
 Abel–Ruffini theorem (`isSolvable_gal_of_irreducible`) no root of `p` in any extension
@@ -32,8 +31,6 @@ and its roots are radicals.
 
 ## Main results
 
-* `Irreducible.hasFullSymmetricGaloisGroup_of_prime_degree`: such a polynomial has the full
-  symmetric group on its roots as Galois group, for every prime degree.
 * `Irreducible.not_isSolvable_gal_of_prime_degree`: the Galois group of such a polynomial is not
   solvable.
 * `Irreducible.notMem_solvableByRad_of_prime_degree`: no root of such a polynomial is solvable by
@@ -53,18 +50,6 @@ open Polynomial
 namespace Irreducible
 
 variable {p : ℚ[X]}
-
-attribute [local instance] Gal.splits_ℚ_ℂ
-
-/-- An irreducible rational polynomial of prime degree with between one and three nonreal complex
-roots (hence exactly two) has full symmetric Galois group. -/
-theorem hasFullSymmetricGaloisGroup_of_prime_degree (hirr : Irreducible p)
-    (hdeg : p.natDegree.Prime)
-    (hroots₁ : Fintype.card (p.rootSet ℝ) + 1 ≤ Fintype.card (p.rootSet ℂ))
-    (hroots₂ : Fintype.card (p.rootSet ℂ) ≤ Fintype.card (p.rootSet ℝ) + 3) :
-    p.HasFullSymmetricGaloisGroup :=
-  (hasFullSymmetricGaloisGroup_iff_separable_and_surjective_galActionHom ℂ).2
-    ⟨hirr.separable, (Gal.galActionHom_bijective_of_prime_degree' hirr hdeg hroots₁ hroots₂).2⟩
 
 /-- An irreducible rational polynomial of prime degree at least `5` with between one and three
 nonreal complex roots (hence exactly two) has a Galois group that is not solvable: it is the full
