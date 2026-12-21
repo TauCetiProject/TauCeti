@@ -40,9 +40,9 @@ that statement, over any coefficient ring.
   multiplies the augmentation of the chain of the Latour cell of `z` by `r`:
   `∑_w ε(λ z w) ε(Γ(w)) = r ε(Γ(z))`. Then `φ_* ∘ φ_!` is chain homotopic to multiplication by `r`
   for every DG local system `𝓕`
-  (`IsAdaptedPseudoGradient.nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom`),
-  hence equal to it in DG Morse homology
-  (`IsAdaptedPseudoGradient.homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom`).
+  (`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq`), hence
+  equal to it in DG Morse homology
+  (`homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq`).
   This is the rigidity of continuation cocycles out of Brown models
   (`TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq`).
 
@@ -70,10 +70,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom`: the Umkehr map followed by the direct map
   is the continuation map of `morseDirectUmkehrCocycle`.
-* `nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom` and
-  `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom`: when that cocycle multiplies
-  the augmentations at the minima by `r`, the composite is homotopic to multiplication by `r`, and
-  is multiplication by `r` in DG Morse homology.
+* `nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq` and
+  `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq`: when that
+  cocycle multiplies the augmentations at the minima by `r`, the composite is homotopic to
+  multiplication by `r`, and is multiplication by `r` in DG Morse homology.
 
 ## References
 
@@ -100,33 +100,6 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   [CompactSpace M'] [T2Space M']
   {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {ι : Type} [Countable ι]
-
-omit [Countable ι] in
-/-- **The Barraud–Cornea cocycle of the backward chain system** has, between critical points of
-`-f`, the entries of the Barraud–Cornea cochain cocycle between the same points, read as critical
-points of `f`. -/
-theorem barraudCorneaCocycle_negMorseTwistingChainSystem_m {f : M → ℝ}
-    {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hX : IsAdaptedPseudoGradient f X)
-    (hf : IsMorse 𝓘(ℝ, E) f) {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    {Y : Type} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
-    (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) {R : Type} [CommRing R]
-    [Fintype (criticalPoints 𝓘(ℝ, E) f)] [Fintype (criticalPoints 𝓘(ℝ, E) (-f))]
-    (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
-      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
-    (x y : criticalPoints 𝓘(ℝ, E) (-f)) :
-    ((hX.neg hf).barraudCorneaCocycle hf.neg
-        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
-          (Set.equivOfEq criticalPoints_neg x) y :
-          Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
-        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
-        (neg_apply_ne_of_forall_criticalPoints_ne hc) (hX.negMorseTwistingChainSystem hf hc S)).m
-        x y =
-      (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).m (Set.equivOfEq criticalPoints_neg x)
-        (Set.equivOfEq criticalPoints_neg y) := by
-  rw [hX.barraudCorneaCocycle_negMorseTwistingChainSystem hf hdense hθ hc S,
-    TwistingCocycle.regrade_m, barraudCorneaCochainCocycle_def, TwistingCocycle.map_m,
-    hX.barraudCorneaCocycle_negTwistingChainSystem_m hf hdense hθ hc S x y]
 
 section Umkehr
 
@@ -204,11 +177,11 @@ noncomputable def morseUmkehrCocycle (hn : Module.finrank ℝ E = Module.finrank
     (Module.finrank ℝ E')
     (fun x ↦ hf₁.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank x)
     (fun x ↦ hn ▸ hf₀.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank x)
-    (fun x x' ↦ barraudCorneaCocycle_negMorseTwistingChainSystem_m hX₁ hf₁ hc₁ hdense₁ hθ S₁ x x')
+    (fun x x' ↦ hX₁.barraudCorneaCocycle_negMorseTwistingChainSystem_m hf₁ hdense₁ hθ hc₁ S₁ x x')
     (fun x x' ↦ by
       rw [map_loopChainMap_barraudCorneaCochainCocycle]
-      exact barraudCorneaCocycle_negMorseTwistingChainSystem_m hX₀ hf₀ hc₀ hdense₀
-        (comp_apply_criticalPoints_eq hθ₀ g hg) S₀ x x')
+      exact hX₀.barraudCorneaCocycle_negMorseTwistingChainSystem_m hf₀ hdense₀
+        (comp_apply_criticalPoints_eq hθ₀ g hg) hc₀ S₀ x x')
 
 omit [DecidableEq (criticalPoints 𝓘(ℝ, E) (-f₀))] in
 /-- The entries of `morseUmkehrCocycle` are those of the cochain continuation cocycle along `φ`,
@@ -306,7 +279,21 @@ theorem dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom
         ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E) (by rw [hn, sub_self])).hom.app _ =
     (hX₀.morseDirectUmkehrCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
       T Tm' T' hn).continuationHom 𝓕.isDGRightModule := by
-  erw [(hX₀.neg hf₀).dgMorseComplexDirectHom_eq_comp_continuationHom]
+  -- The hypotheses of the direct map for `-f₀` and `-f₁` are those for `f₀` and `f₁` read through
+  -- `Set.equivOfEq`, so `rw` only finds the direct map once they are given explicitly.
+  have hD := (hX₀.neg hf₀).dgMorseComplexDirectHom_eq_comp_continuationHom φ (hX₁.neg hf₁)
+    (h₀.neg hf₀) (h₁.neg hf₁) hf₀.neg hf₁.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+    (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+    (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+      (Set.equivOfEq criticalPoints_neg x) y :
+      Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+    (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
+      (Set.equivOfEq criticalPoints_neg x) y :
+      Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
+    (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+    (fun x ↦ (hθφ (Set.equivOfEq criticalPoints_neg x) : θ (φ x) = y₀))
+    (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀)) g hg H Tm' T' 𝓕
+  rw [hD]
   have hk : ∀ k : ℤ, k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E) = k := fun k ↦ by
     rw [hn, sub_self, add_zero]
   -- The duality signs `(-1)^(n' k) (-1)^(n (k + n' - n))` cancel when the dimensions agree.
@@ -380,30 +367,6 @@ variable (K : Type) (Γ : CellChainSystem ((hX₁.neg hf₁).morseLatourCellComp
                 (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))) K) u' +
           (loopChainAugmentation Y y₀ R).bimoduleDifferential w' = w)
 
-omit [Countable ι] in
-/-- A row-finite continuation cocycle from the image of the cocycle of a Brown model along the
-identity to that cocycle, multiplying the augmentations of the generators of index zero by `r`, is
-joined by a parametrized cocycle to `r` times the identity cocycle. The cocycle of the Brown model
-is given up to an equation `𝓜.cocycle = m`. -/
-private theorem exists_rowFiniteParametrizedCocycle_smul_refl_of_cocycle_eq {K' P : Type}
-    {ind : P → ℤ} (𝓜 : BrownModel Y y₀ K' R P ind)
-    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
-      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
-      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P ind}
-    (hm : 𝓜.cocycle = m)
-    (ν : RowFiniteContinuationCocycle
-      (m.map (loopChainMap R (.id Y) (ContinuousMap.id_apply y₀))) m) (r : R)
-    (hνε : ∀ x, ind x = 0 →
-      cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K' R
-          (Finsupp.linearCombination (loopChainAlgebra Y y₀ R) 𝓜.comparison (ν.ν x)) =
-        r * cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K' R (𝓜.comparison x)) :
-    ∃ ν' : RowFiniteContinuationCocycle
-        (m.map (loopChainMap R (.id Y) (ContinuousMap.id_apply y₀))) m,
-      ν'.ν = r • (RowFiniteContinuationCocycle.refl m (loopChain_isDGAlgebra Y y₀ R)).ν ∧
-        Nonempty (RowFiniteParametrizedCocycle ν ν') := by
-  subst hm
-  exact 𝓜.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq ν r hνε
-
 include K hε in
 /-- **The Umkehr map followed by the direct map is homotopic to multiplication by a scalar.** For
 manifolds of the same dimension, let the DG Morse complex of `-f₁` with coefficients in the loop
@@ -413,7 +376,7 @@ that at every critical point `z` of index `0` of `-f₁` the continuation cocycl
 `r`: `∑_w ε(λ z w) ε(Γ(w)) = r ε(Γ(z))`. Then, for every DG local system `𝓕`, the Umkehr map `φ_!`
 followed by the direct map `φ_*` for `-f₀` and `-f₁` is chain homotopic to multiplication by
 `r`. -/
-theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom
+theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq
     (hn : Module.finrank ℝ E = Module.finrank ℝ E') (r : R)
     (hnorm : ∀ z : criticalPoints 𝓘(ℝ, E') (-f₁), manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = 0 →
       ∑ w, loopChainAugmentation Y y₀ R
@@ -441,14 +404,18 @@ theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom
           ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E) (by rw [hn, sub_self])).hom.app _)
       (r • 𝟙 _)) := by
   classical
-  obtain ⟨ν', hν', ⟨η⟩⟩ := exists_rowFiniteParametrizedCocycle_smul_refl_of_cocycle_eq
-    ((hX₁.neg hf₁).morseBrownModel (h₁.neg hf₁) hf₁.neg
-      (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
-      (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
-        (Set.equivOfEq criticalPoints_neg x) y :
-        Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
-      (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀)) K Γ hε)
-    (morseBrownModel_cocycle ..)
+  -- The rigidity of continuation cocycles out of the Brown model of `-f₁`, whose cocycle is the
+  -- row-finite Barraud–Cornea cocycle of the backward chain system. Naming `Γ` and `hε` fixes the
+  -- hypotheses read through `Set.equivOfEq`, which `rw` would not match.
+  have h𝓜 := ((hX₁.neg hf₁).morseBrownModel (h₁.neg hf₁) hf₁.neg
+    (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+    (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
+      (Set.equivOfEq criticalPoints_neg x) y :
+      Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
+    (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀)) K Γ
+    hε).exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq
+  rw [morseBrownModel_cocycle (Γ := Γ) (hε := hε)] at h𝓜
+  obtain ⟨ν', hν', ⟨η⟩⟩ := h𝓜
     ((hX₀.morseDirectUmkehrCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
       T Tm' T' hn).toRowFiniteOfMap (by rw [loopChainMap_id, TwistingCocycle.map_id])) r
     fun z hz ↦ by
@@ -470,10 +437,10 @@ theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom
     (ν₁ := r • ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero _)
     (fun x y ↦ by simp)
     (fun x y ↦ by simp) (fun x y ↦ by simp) fun x y ↦ by
-      rw [hν', Pi.smul_apply, FunLike.coe_smul, Pi.smul_apply, RowFiniteContinuationCocycle.refl_ν,
-        ContinuationCocycle.smul_ν, Pi.smul_apply, Pi.smul_apply, ContinuationCocycle.refl_ν,
-        Matrix.one_apply, Finsupp.single_apply]
-      exact congrArg (r • ·) (if_congr eq_comm rfl rfl)
+      -- The scalar is pulled out first: `ContinuationCocycle.refl_ν` reads the entries as a
+      -- `Matrix`, on which `Pi.smul_apply` no longer applies.
+      simp only [ContinuationCocycle.smul_ν, Pi.smul_apply]
+      simp [hν', Matrix.one_apply, Finsupp.single_apply, eq_comm, -Finsupp.smul_single, -smul_ite]
   rw [dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
     hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' hn 𝓕]
   exact ⟨((η'.homotopy 𝓕.isDGRightModule).symm.trans
@@ -482,9 +449,9 @@ theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom
 include K hε in
 /-- **The Umkehr map followed by the direct map is multiplication by a scalar in DG Morse
 homology**, under the hypotheses of
-`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom`: in every degree, `φ_*`
-after `φ_!` is multiplication by `r`. -/
-theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom
+`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq`: in every
+degree, `φ_*` after `φ_!` is multiplication by `r`. -/
+theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq
     (hn : Module.finrank ℝ E = Module.finrank ℝ E') (r : R)
     (hnorm : ∀ z : criticalPoints 𝓘(ℝ, E') (-f₁), manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = 0 →
       ∑ w, loopChainAugmentation Y y₀ R
@@ -511,8 +478,9 @@ theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom
         (CochainComplex.shiftFunctorZero' (ModuleCat R)
           ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E) (by rw [hn, sub_self])).hom.app _) k =
       r • 𝟙 _ := by
-  obtain ⟨h⟩ := nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom hX₀ φ hX₁
-    h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε hn r hnorm 𝓕
+  obtain ⟨h⟩ := nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_of_augment_eq
+    hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε hn r hnorm
+    𝓕
   rw [h.homologyMap_eq, HomologicalComplex.homologyMap_smul, HomologicalComplex.homologyMap_id]
 
 end Scalar
