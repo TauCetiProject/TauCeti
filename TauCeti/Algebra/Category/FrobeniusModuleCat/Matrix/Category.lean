@@ -77,6 +77,21 @@ def homMk {A B : MatrixDifferenceSystem σ} (H : Matrix (Fin B.size) (Fin A.size
 @[ext] theorem hom_ext {A B : MatrixDifferenceSystem σ} {f g : A ⟶ B}
     (h : f.val = g.val) : f = g := Subtype.ext h
 
+/-- Functors into matrix difference systems agree if their objects agree and their
+transport matrices agree after identifying the endpoints. -/
+theorem functor_ext {D : Type*} [Category* D] {F G : D ⥤ MatrixDifferenceSystem σ}
+    (hobj : ∀ a, F.obj a = G.obj a)
+    (hmap : ∀ {a b} (f : a ⟶ b), (F.map f).val ≍ (G.map f).val) : F = G := by
+  refine CategoryTheory.Functor.hext hobj fun a b f ↦
+    (Subtype.heq_iff_coe_heq ?_ ?_).2 (hmap f)
+  · simp only [hobj]
+  · have ha := hobj a
+    have hb := hobj b
+    generalize F.obj a = X at ha ⊢
+    generalize F.obj b = Y at hb ⊢
+    subst X Y
+    rfl
+
 @[simp] theorem id_val (A : MatrixDifferenceSystem σ) : (𝟙 A : A ⟶ A).val = 1 := (rfl)
 
 @[simp] theorem comp_val {A B C : MatrixDifferenceSystem σ} (f : A ⟶ B) (g : B ⟶ C) :

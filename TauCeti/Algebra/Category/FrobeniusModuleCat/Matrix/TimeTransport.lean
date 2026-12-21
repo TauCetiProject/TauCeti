@@ -292,14 +292,7 @@ theorem IsTimeTransport.toFunctor_reverse {G τ : Type*} [Monoid G] [MulAction G
       (hB.toFunctor ⋙ reverse σ).obj a =
         ((isTimeTransport_reverseFamily_iff σ A B).mpr hB).toFunctor.obj a := by
     simp only [Functor.comp_obj, IsTimeTransport.toFunctor_obj, reverse_obj_eq, reverseFamily_apply]
-  refine CategoryTheory.Functor.hext hobj fun a b f ↦ (Subtype.heq_iff_coe_heq ?_ ?_).2 ?_
-  · simp only [hobj]
-  · have ha := hobj a
-    have hb := hobj b
-    generalize (hB.toFunctor ⋙ reverse σ).obj a = X at ha ⊢
-    generalize (hB.toFunctor ⋙ reverse σ).obj b = Y at hb ⊢
-    subst X Y
-    rfl
+  refine functor_ext hobj fun {a b} f ↦ ?_
   simp only [Functor.comp_map, reverse_map_val, IsTimeTransport.toFunctor_map_val]
   -- Reversal leaves the matrix size and the time-transport matrix unchanged.
   rfl

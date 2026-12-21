@@ -256,12 +256,9 @@ theorem differentiableAt_and_isUnit_and_map_eval_rationalRightMaurerCartan_eq
   rw [Matrix.map_apply, rationalRightMaurerCartan_apply, hrat, Polynomial.eval₂_id,
     Polynomial.eval₂_id, hm, hden_ev]
   have h := Matrix.inv_smul_sub_smul_adjugate (p s) dp (P s) dP hp_ne' hP_det'
-  rw [div_eq_mul_inv, mul_comm, ← smul_eq_mul, ← Matrix.smul_apply, h]
-  rw [Matrix.add_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_smul,
-    smul_smul, smul_smul, inv_mul_cancel₀ hp_ne', one_smul,
-    Matrix.mul_nonsing_inv _ hP_det'.isUnit]
-  rw [show -(p s ^ 2)⁻¹ * dp * p s = -(dp / p s) by field_simp, neg_smul, sub_eq_add_neg]
-  rfl
+  rw [div_eq_mul_inv, mul_comm _ (p s * (P s).det)⁻¹, ← smul_eq_mul, ← Matrix.smul_apply, h]
+  exact congrArg (fun M : Matrix ι ι 𝕜 ↦ M i j)
+    (Matrix.inv_smul_add_smul_mul_smul_inv (p s) dp (P s) dP hp_ne' hP_det').symm
 
 end RationalMaurerCartan
 

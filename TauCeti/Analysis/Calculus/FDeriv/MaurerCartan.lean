@@ -87,7 +87,7 @@ theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : Differenti
   ext v
   have hd := ((mul 𝕜 𝔸).flip c).fderiv_comp_left_of_leftInverse _ hi O x
   rw [rightMaurerCartan_apply, rightMaurerCartan_apply, Ring.inverse_mul (.inr hc)]
-  change fderiv 𝕜 (((mul 𝕜 𝔸).flip c) ∘ O) x v * _ = _
+  rw [show (fun y ↦ O y * c) = (mul 𝕜 𝔸).flip c ∘ O by funext y; simp]
   rw [hd, ContinuousLinearMap.comp_apply, ← mul_assoc]
   exact congrArg (· * (O x)⁻¹ʳ) (hi _)
 

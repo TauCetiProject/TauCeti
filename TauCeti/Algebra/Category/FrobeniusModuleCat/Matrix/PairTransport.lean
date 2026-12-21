@@ -105,6 +105,7 @@ theorem IsPairTrivialized.toFunctor_map_matrix {σ : R →+* R}
     (eqToHom (h.toFunctor_obj a).symm ≫ h.toFunctor.map f ≫ eqToHom (h.toFunctor_obj b)).val =
       (B b.as / B a.as).val := by
   rw [comp_val, comp_val, toFunctor_map_val]
+  -- Both endpoints have size n by construction, so each eqToHom reindexes by Fin.cast rfl.
   change (1 : Matrix (Fin n) (Fin n) R) * (B b.as / B a.as).val * (1 : Matrix (Fin n) (Fin n) R) = _
   rw [Matrix.one_mul, Matrix.mul_one]
 
@@ -142,14 +143,7 @@ theorem IsPairTrivialized.toFunctor_comp {σ : R →+* R} {A B : S → GL (Fin n
   have hobj (a : Codiscrete S') :
       (Codiscrete.functorOfFun φ ⋙ h.toFunctor).obj a = (h.comp φ hφ).toFunctor.obj a := by
     simp only [Functor.comp_obj, Codiscrete.functorOfFun_obj, toFunctor_obj, Function.comp_apply]
-  refine CategoryTheory.Functor.hext hobj fun a b f ↦ (Subtype.heq_iff_coe_heq ?_ ?_).2 ?_
-  · simp only [hobj]
-  · have ha := hobj a
-    have hb := hobj b
-    generalize (Codiscrete.functorOfFun φ ⋙ h.toFunctor).obj a = X at ha ⊢
-    generalize (Codiscrete.functorOfFun φ ⋙ h.toFunctor).obj b = Y at hb ⊢
-    subst X Y
-    rfl
+  refine functor_ext hobj fun {a b} f ↦ ?_
   simp only [Functor.comp_map, toFunctor_map_val, Codiscrete.functorOfFun_obj, Function.comp_apply]
   -- Both matrices have size `n × n` after unfolding the pulled-back systems.
   rfl
@@ -194,6 +188,7 @@ theorem IsPairTrivialized.gaugeNatIso_hom_app_matrix {σ : R →+* R}
     (eqToHom (h.toFunctor_obj a).symm ≫ (h.gaugeNatIso G).hom.app a ≫
       eqToHom ((h.gauge G).toFunctor_obj a)).val = (G a.as).val := by
   rw [comp_val, comp_val, gaugeNatIso_hom_app_val]
+  -- Both endpoints have size n by construction, so each eqToHom reindexes by Fin.cast rfl.
   change (1 : Matrix (Fin n) (Fin n) R) * (G a.as).val * (1 : Matrix (Fin n) (Fin n) R) = _
   rw [Matrix.one_mul, Matrix.mul_one]
 
@@ -212,6 +207,7 @@ theorem IsPairTrivialized.gaugeNatIso_inv_app_matrix {σ : R →+* R}
     (eqToHom ((h.gauge G).toFunctor_obj a).symm ≫ (h.gaugeNatIso G).inv.app a ≫
       eqToHom (h.toFunctor_obj a)).val = ((G a.as)⁻¹).val := by
   rw [comp_val, comp_val, gaugeNatIso_inv_app_val]
+  -- Both endpoints have size n by construction, so each eqToHom reindexes by Fin.cast rfl.
   change (1 : Matrix (Fin n) (Fin n) R) * ((G a.as)⁻¹).val * (1 : Matrix (Fin n) (Fin n) R) = _
   rw [Matrix.one_mul, Matrix.mul_one]
 
@@ -237,14 +233,7 @@ theorem IsPairTrivialized.toFunctor_reverse (σ : R ≃+* R) {A B : S → GL (Fi
       (h.toFunctor ⋙ reverse σ).obj a =
         ((σ.isPairTrivialized_reverseFamily_iff A B s₀).mpr h).toFunctor.obj a := by
     simp only [Functor.comp_obj, toFunctor_obj, reverse_obj_eq, reverseFamily_apply]
-  refine CategoryTheory.Functor.hext hobj fun a b f ↦ (Subtype.heq_iff_coe_heq ?_ ?_).2 ?_
-  · simp only [hobj]
-  · have ha := hobj a
-    have hb := hobj b
-    generalize (h.toFunctor ⋙ reverse σ).obj a = X at ha ⊢
-    generalize (h.toFunctor ⋙ reverse σ).obj b = Y at hb ⊢
-    subst X Y
-    rfl
+  refine functor_ext hobj fun {a b} f ↦ ?_
   simp only [Functor.comp_map, reverse_map_val, toFunctor_map_val]
   -- Reversal leaves the matrix size and the trivializing family unchanged.
   rfl
