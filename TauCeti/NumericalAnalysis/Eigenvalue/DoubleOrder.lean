@@ -9,6 +9,7 @@ public import TauCeti.NumericalAnalysis.Eigenvalue.SolutionOperatorConvergence
 public import TauCeti.Analysis.InnerProductSpace.Variational.RitzGalerkin
 public import TauCeti.Analysis.Normed.Module.Submodule.DistanceGap
 import TauCeti.NumericalAnalysis.Eigenvalue.RayleighQuotientError
+import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
 import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SuccessiveMinima
 
 /-!
@@ -93,12 +94,18 @@ variational eigenvector `e` of eigenvalue `λ`, which is its energy projection o
 eigenspace `E_λ` to `L`. -/
 theorem norm_solutionMap_apply_sub_le_directedGap (P : CompactFormPair ℝ V H) {α : ℝ}
     (hα : 0 < α) (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {L : Submodule ℝ V}
-    {S₀ S : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) (h : P.IsSolutionMap L S) {lam : ℝ} {e : V}
+    {S : H →L[ℝ] V} (h : P.IsSolutionMap L S) {lam : ℝ} {e : V}
     (he : e ∈ P.formEigenspace lam) :
     ‖S (lam • P.inclusion e) - e‖ ≤
       √(‖P.form‖ / α) * directedGap (P.formEigenspace lam) L * ‖e‖ := by
-  have hcea := P.norm_solutionMap_sub_le_infDist hα hcoer h₀ h (lam • P.inclusion e)
-  rw [h₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer he, norm_sub_rev] at hcea
+  -- Galerkin orthogonality `a(e - S (λ j e), w) = 0` for `w ∈ L`, since `e` solves the problem.
+  have hcea := ContinuousLinearMap.norm_sub_le_of_coercive_of_symm
+    (P.form : V →L[ℝ] StrongDual ℝ V) L hα
+    (fun v ↦ (hcoer v).trans_eq (by rw [energy_def, RCLike.re_to_real]))
+    (fun v w ↦ (P.hermitian v w).trans (star_trivial _)) (u := e)
+    (uh := ⟨S (lam • P.inclusion e), h.apply_mem _⟩) fun w ↦ by
+      simp [map_sub, mem_formEigenspace.1 he, h.form_apply _ w.property]
+  rw [norm_sub_rev] at hcea
   rw [mul_assoc]
   exact hcea.trans (mul_le_mul_of_nonneg_left (infDist_le_directedGap_mul_norm he)
     (Real.sqrt_nonneg _))
@@ -196,7 +203,7 @@ private theorem norm_sq_le_and_energy_le {L : Submodule ℝ V} {S₀ S : H →L[
         (3 + 6 * |μ| / g) * directedGap (P.formEigenspace μ) L ^ 2) *
           ‖P.inclusion (y + S (μ • P.inclusion e))‖ ^ 2 := by
   have hkey := energy_add_sub_mul_norm_sq_le hS hg he hyL hy
-  have hgap := P.norm_solutionMap_apply_sub_le_directedGap hα hcoer h₀ hS he
+  have hgap := P.norm_solutionMap_apply_sub_le_directedGap hα hcoer hS he
   have hS₀e := h₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer he
   set x := S (μ • P.inclusion e)
   set z := y + x
