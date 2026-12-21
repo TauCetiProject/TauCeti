@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.Basic
 public import TauCeti.Topology.VectorBundle.Contractible
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.EMetricSpace.Paracompact
+import TauCeti.AlgebraicTopology.ThricePuncturedSphere.ClosedHalfPlanes
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Connected
 
 /-!
@@ -21,9 +22,10 @@ manifold, with `E` its tangent bundle made complex by an almost complex structur
 that `E` has a continuous frame along `f`: a family of complex-linear isomorphisms
 `φ z : F ≃ E (f z)` whose values depend continuously on `z` in the total space
 (`TauCeti.ThricePuncturedSphere.exists_continuous_frame`). Equivalently, the pullback `f^* E` is a
-trivial bundle over `S`. Such a frame identifies vector fields along `f` with maps `S → F`, which is
-how a linear operator on sections of `f^* E`, such as the linearized Floer operator along a pair of
-pants in a manifold, is read as an operator on maps into a fixed vector space.
+trivial bundle over `S`. Such a frame identifies continuous sections of `f^* E` with continuous
+maps `S → F`. Reading a differential operator on sections of `f^* E`, such as the linearized Floer
+operator along a pair of pants in a manifold, as an operator on maps into a fixed vector space
+needs a differentiable frame, for which this continuous frame is the topological starting point.
 
 The surface `S` is not contractible, so this is not a case of the triviality of bundles over
 contractible bases (`TauCeti.exists_continuous_frame`). It holds because the automorphisms of a
@@ -35,10 +37,10 @@ orientation of `f^* E` may be reversed around a loop of `S`.
 
 The real axis cuts `S` into the closed upper and lower halves `S₊ = {0 ≤ im z}` and
 `S₋ = {im z ≤ 0}`. Each is a closed half-plane with the two boundary points `0` and `1` removed,
-star-shaped about `i` or `-i`, hence contractible, so `E` has a frame `ψ₊` along `f` on `S₊` and a
-frame `ψ₋` along `f` on `S₋`. On the common boundary, the real points
-`(-∞, 0) ∪ (0, 1) ∪ (1, ∞)` of `S`, they differ by the continuous transition
-`g = ψ₋⁻¹ ψ₊` with values in the automorphisms of `F`.
+star-shaped about `i` or `-i` (`TauCeti.ThricePuncturedSphere.starConvex_setOf_mul_im`), hence
+contractible, so `E` has a frame `ψ₊` along `f` on `S₊` and a frame `ψ₋` along `f` on `S₋`. On
+the common boundary, the real points `(-∞, 0) ∪ (0, 1) ∪ (1, ∞)` of `S`, they differ by the
+continuous transition `g = ψ₋⁻¹ ψ₊` with values in the automorphisms of `F`.
 
 The transition extends to a continuous map `ĝ` on the whole of `S`, although the three
 components of its domain are separated by the punctures. On each component `J` the transition is
@@ -87,10 +89,15 @@ private theorem coe_eq_ofReal_re {z : ThricePuncturedSphere} (hz : (z : ℂ).im 
     (z : ℂ) = ((z : ℂ).re : ℂ) :=
   Complex.ext (by simp) (by simp [hz])
 
-/-- At a real point `z` of `ℂ ∖ {0, 1}`, `z - 1` is the real number `re z - 1`. -/
-private theorem coe_sub_one_eq_ofReal {z : ThricePuncturedSphere} (hz : (z : ℂ).im = 0) :
-    (z : ℂ) - 1 = (((z : ℂ).re - 1 : ℝ) : ℂ) := by
-  rw [Complex.ofReal_sub, Complex.ofReal_one, ← coe_eq_ofReal_re hz]
+/-- At a real point `z` of `ℂ ∖ {0, 1}`, `‖z‖ = |re z|`. -/
+private theorem norm_coe_of_im_eq_zero {z : ThricePuncturedSphere} (hz : (z : ℂ).im = 0) :
+    ‖(z : ℂ)‖ = |(z : ℂ).re| :=
+  (Complex.abs_re_eq_norm.2 hz).symm
+
+/-- At a real point `z` of `ℂ ∖ {0, 1}`, `‖z - 1‖ = |re z - 1|`. -/
+private theorem norm_coe_sub_one_of_im_eq_zero {z : ThricePuncturedSphere}
+    (hz : (z : ℂ).im = 0) : ‖(z : ℂ) - 1‖ = |(z : ℂ).re - 1| := by
+  simpa using (Complex.abs_re_eq_norm.2 (by simpa using hz : ((z : ℂ) - 1).im = 0)).symm
 
 /-- **One component at a time.** Let `g` be a continuous family of automorphisms of `F` on the
 real points of `ℂ ∖ {0, 1}`, let `J` be a convex set of real numbers containing neither `0` nor
@@ -159,30 +166,28 @@ private theorem continuous_rightTime : Continuous rightTime := by
 private theorem leftTime_of_neg {z : ThricePuncturedSphere} (hz : (z : ℂ).im = 0)
     (hneg : (z : ℂ).re < 0) : leftTime z = 0 := by
   have h : (z : ℂ).re / ‖(z : ℂ)‖ = -1 := by
-    rw [coe_eq_ofReal_re hz, Complex.norm_real, Real.norm_of_nonpos hneg.le, Complex.ofReal_re,
-      div_neg, div_self hneg.ne]
+    rw [norm_coe_of_im_eq_zero hz, abs_of_neg hneg, div_neg, div_self hneg.ne]
   simp [leftTime, h]
 
 private theorem leftTime_of_pos {z : ThricePuncturedSphere} (hz : (z : ℂ).im = 0)
     (hpos : 0 < (z : ℂ).re) : leftTime z = 1 := by
   have h : (z : ℂ).re / ‖(z : ℂ)‖ = 1 := by
-    rw [coe_eq_ofReal_re hz, Complex.norm_real, Real.norm_of_nonneg hpos.le, Complex.ofReal_re,
-      div_self hpos.ne']
+    rw [norm_coe_of_im_eq_zero hz, abs_of_pos hpos, div_self hpos.ne']
   simp [leftTime, h]
 
 private theorem rightTime_of_gt {z : ThricePuncturedSphere} (hz : (z : ℂ).im = 0)
     (hgt : 1 < (z : ℂ).re) : rightTime z = 0 := by
   have h : ((z : ℂ) - 1).re / ‖(z : ℂ) - 1‖ = 1 := by
-    rw [coe_sub_one_eq_ofReal hz, Complex.norm_real, Real.norm_of_nonneg (by linarith),
-      Complex.ofReal_re, div_self (by linarith)]
+    rw [norm_coe_sub_one_of_im_eq_zero hz, abs_of_pos (by linarith)]
+    exact div_self (by simp; linarith)
   rw [rightTime, h]
   norm_num
 
 private theorem rightTime_of_lt {z : ThricePuncturedSphere} (hz : (z : ℂ).im = 0)
     (hlt : (z : ℂ).re < 1) : rightTime z = 1 := by
   have h : ((z : ℂ) - 1).re / ‖(z : ℂ) - 1‖ = -1 := by
-    rw [coe_sub_one_eq_ofReal hz, Complex.norm_real, Real.norm_of_nonpos (by linarith),
-      Complex.ofReal_re, div_neg, div_self (by linarith)]
+    rw [norm_coe_sub_one_of_im_eq_zero hz, abs_of_neg (by linarith)]
+    exact div_neg_self (by simp; linarith)
   rw [rightTime, h]
   norm_num
 
@@ -234,11 +239,9 @@ private theorem middleRetraction_mem (z : ThricePuncturedSphere) :
 private theorem middleRetraction_of_mem {z : ThricePuncturedSphere}
     (h₀ : 0 < (z : ℂ).re) (h₁ : (z : ℂ).re < 1) (hz : (z : ℂ).im = 0) :
     middleRetraction z = (z : ℂ).re := by
-  have hn₀ : ‖(z : ℂ)‖ = (z : ℂ).re := by
-    rw [coe_eq_ofReal_re hz, Complex.norm_real, Real.norm_of_nonneg h₀.le, Complex.ofReal_re]
+  have hn₀ : ‖(z : ℂ)‖ = (z : ℂ).re := by rw [norm_coe_of_im_eq_zero hz, abs_of_pos h₀]
   have hn₁ : ‖(z : ℂ) - 1‖ = 1 - (z : ℂ).re := by
-    rw [coe_sub_one_eq_ofReal hz, Complex.norm_real, Real.norm_of_nonpos (by linarith)]
-    ring
+    rw [norm_coe_sub_one_of_im_eq_zero hz, abs_of_neg (by linarith), neg_sub]
   have hg : middleGap z ≤ (z : ℂ).re / 2 ∧ middleGap z ≤ (1 - (z : ℂ).re) / 2 := by
     unfold middleGap
     rw [hn₀, hn₁]
@@ -283,7 +286,7 @@ private theorem exists_continuous_eq_of_im_eq_zero {g : ThricePuncturedSphere �
     dsimp only
     have hl := leftTime_of_neg hz hneg
     have hr := rightTime_of_lt hz (hneg.trans zero_lt_one)
-    rw [hg₁ z hl (by rw [hcoe, Complex.norm_real, Real.norm_of_nonpos hneg.le, neg_neg]),
+    rw [hg₁ z hl (by rwa [norm_coe_of_im_eq_zero hz, abs_of_neg hneg, neg_neg]),
       hr₂ z (by simp [middleTime, hl, hr]), hr₃ z hr]
     ext v
     simp
@@ -302,7 +305,7 @@ private theorem exists_continuous_eq_of_im_eq_zero {g : ThricePuncturedSphere �
     have hl := leftTime_of_pos hz hpos
     have hr := rightTime_of_gt hz hgt
     rw [hr₁ z hl, hr₂ z (by simp [middleTime, hl, hr]), hg₃ z hr (by
-      rw [coe_sub_one_eq_ofReal hz, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
+      rw [norm_coe_sub_one_of_im_eq_zero hz, abs_of_pos (by linarith)]
       simpa using hcoe)]
     ext v
     simp
@@ -319,49 +322,30 @@ variable {X : Type*} [TopologicalSpace X]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
   [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)]
 
-/-- The closed upper half `{0 ≤ im w}` of `ℂ ∖ {0, 1}`, as a subset of `ℂ`. -/
-private def upperHalf : Set ℂ := {w | (w ≠ 0 ∧ w ≠ 1) ∧ 0 ≤ w.im}
-
-/-- The closed lower half `{im w ≤ 0}` of `ℂ ∖ {0, 1}`, as a subset of `ℂ`. -/
-private def lowerHalf : Set ℂ := {w | (w ≠ 0 ∧ w ≠ 1) ∧ w.im ≤ 0}
-
-/-- A point of `ℂ` with nonzero imaginary part is neither `0` nor `1`. -/
-private theorem ne_zero_and_ne_one_of_im_ne_zero {w : ℂ} (hw : w.im ≠ 0) : w ≠ 0 ∧ w ≠ 1 :=
-  ⟨fun h ↦ hw (by simp [h]), fun h ↦ hw (by simp [h])⟩
-
-/-- The closed upper half of `ℂ ∖ {0, 1}` is star-shaped about `i`: the segment from `i` to a
-point of it leaves the real axis at once, so it meets neither `0` nor `1`. -/
-private theorem starConvex_upperHalf : StarConvex ℝ Complex.I upperHalf := by
-  intro w hw a b ha hb hab
-  rcases ha.eq_or_lt with rfl | ha
-  · obtain rfl : b = 1 := by simpa using hab
-    simpa using hw
-  have him : 0 < (a • Complex.I + b • w).im := by
-    simp only [Complex.add_im, Complex.smul_im, Complex.I_im, smul_eq_mul, mul_one]
-    nlinarith [mul_nonneg hb hw.2]
-  exact ⟨ne_zero_and_ne_one_of_im_ne_zero him.ne', him.le⟩
-
-/-- The closed lower half of `ℂ ∖ {0, 1}` is star-shaped about `-i`. -/
-private theorem starConvex_lowerHalf : StarConvex ℝ (-Complex.I) lowerHalf := by
-  intro w hw a b ha hb hab
-  rcases ha.eq_or_lt with rfl | ha
-  · obtain rfl : b = 1 := by simpa using hab
-    simpa using hw
-  have him : (a • -Complex.I + b • w).im < 0 := by
-    simp only [Complex.add_im, Complex.smul_im, Complex.neg_im, Complex.I_im, smul_eq_mul, mul_neg,
-      mul_one]
-    nlinarith [mul_nonpos_of_nonneg_of_nonpos hb hw.2]
-  exact ⟨ne_zero_and_ne_one_of_im_ne_zero him.ne, him.le⟩
-
-/-- A frame of `E` along `f` over a star-shaped set of points of `ℂ ∖ {0, 1}`, which is
-contractible. -/
-private theorem exists_frame_of_starConvex {f : ThricePuncturedSphere → X} (hf : Continuous f)
-    {T : Set ℂ} {c : ℂ} (hT : StarConvex ℝ c T) (hcT : c ∈ T) (hT₀₁ : ∀ w ∈ T, w ≠ 0 ∧ w ≠ 1) :
-    ∃ ψ : ∀ w : T, F ≃L[ℂ] E (f ⟨w, hT₀₁ w w.property⟩),
-      Continuous fun q : T × F ↦ TotalSpace.mk' F (f ⟨q.1, hT₀₁ _ q.1.property⟩) (ψ q.1 q.2) := by
-  have := hT.contractibleSpace ⟨c, hcT⟩
+/-- A frame of `E` along `f` over the closed half `0 ≤ ε · im z` of `ℂ ∖ {0, 1}`, which is
+star-shaped about `ε · i` and hence contractible. -/
+private theorem exists_frame_of_mul_im {f : ThricePuncturedSphere → X} (hf : Continuous f)
+    {ε : ℝ} (hε : ε ≠ 0) :
+    ∃ ψ : ∀ w : {w : ℂ | (w ≠ 0 ∧ w ≠ 1) ∧ 0 ≤ ε * w.im}, F ≃L[ℂ] E (f ⟨w, w.property.1⟩),
+      Continuous fun q : {w : ℂ | (w ≠ 0 ∧ w ≠ 1) ∧ 0 ≤ ε * w.im} × F ↦
+        TotalSpace.mk' F (f ⟨q.1, q.1.property.1⟩) (ψ q.1 q.2) := by
+  have := (starConvex_setOf_mul_im hε).contractibleSpace ⟨_, mul_I_mem_setOf_mul_im hε⟩
   exact exists_continuous_frame (𝕜 := ℂ) (F := F) (E := E)
     (hf.comp (continuous_subtypeVal.subtype_mk _))
+
+omit [TopologicalSpace X] [FiniteDimensional ℂ F] [FiberBundle F E] [VectorBundle ℂ F E]
+  [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)] in
+/-- A frame `ψ` of `E` along `f` over the closed half `0 ≤ ε · im z` of `ℂ ∖ {0, 1}`, evaluated
+along a continuous map `p` into that half and a continuous family of vectors `v`, is
+continuous. -/
+private theorem continuous_frame_comp {f : ThricePuncturedSphere → X} {ε : ℝ}
+    {ψ : ∀ w : {w : ℂ | (w ≠ 0 ∧ w ≠ 1) ∧ 0 ≤ ε * w.im}, F ≃L[ℂ] E (f ⟨w, w.property.1⟩)}
+    (hψ : Continuous fun q : {w : ℂ | (w ≠ 0 ∧ w ≠ 1) ∧ 0 ≤ ε * w.im} × F ↦
+      TotalSpace.mk' F (f ⟨q.1, q.1.property.1⟩) (ψ q.1 q.2))
+    {Y : Type*} [TopologicalSpace Y] {p : Y → ThricePuncturedSphere} (hp : Continuous p)
+    (hpε : ∀ y, 0 ≤ ε * (p y : ℂ).im) {v : Y → F} (hv : Continuous v) :
+    Continuous fun y ↦ TotalSpace.mk' F (f (p y)) (ψ ⟨p y, (p y).property, hpε y⟩ (v y)) :=
+  hψ.comp (((continuous_subtypeVal.comp hp).subtype_mk _).prodMk hv)
 
 omit [TopologicalSpace X] [FiniteDimensional ℂ F] [FiberBundle F E] [VectorBundle ℂ F E]
   [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)] in
@@ -385,14 +369,6 @@ private theorem continuous_frame_of_halves {f : ThricePuncturedSphere → X}
   set Φl : ThricePuncturedSphere × F → TotalSpace F E := fun q ↦
     if h : (q.1 : ℂ).im ≤ 0 then TotalSpace.mk' F (f q.1) (b q.1 h q.2)
     else TotalSpace.mk' F (f q.1) 0 with hΦl
-  have him : Continuous fun q : ThricePuncturedSphere × F ↦ (q.1 : ℂ).im :=
-    Complex.continuous_im.comp (continuous_subtypeVal.comp continuous_fst)
-  have hU : IsClosed {q : ThricePuncturedSphere × F | 0 ≤ (q.1 : ℂ).im} :=
-    isClosed_le continuous_const him
-  have hL : IsClosed {q : ThricePuncturedSphere × F | (q.1 : ℂ).im ≤ 0} :=
-    isClosed_le him continuous_const
-  have hLU : {q : ThricePuncturedSphere × F | ¬0 ≤ (q.1 : ℂ).im} ⊆ {q | (q.1 : ℂ).im ≤ 0} :=
-    fun q (hq : ¬0 ≤ (q.1 : ℂ).im) ↦ (not_le.1 hq).le
   have hΦuc : ContinuousOn Φu {q | 0 ≤ (q.1 : ℂ).im} := by
     rw [continuousOn_iff_continuous_domRestrict]
     refine ha.congr fun q ↦ ?_
@@ -411,13 +387,9 @@ private theorem continuous_frame_of_halves {f : ThricePuncturedSphere → X}
     · simp [hΦu, h]
     · simp [hΦl, h, (not_le.1 h).le]
   rw [key]
-  refine continuous_if (fun q hq ↦ ?_) (hΦuc.mono (closure_minimal subset_rfl hU))
-    (hΦlc.mono (closure_minimal hLU hL))
-  -- The frontier of the upper half is the real axis, where the two frames agree.
-  rw [frontier_eq_closure_inter_closure] at hq
-  have h₀ : (q.1 : ℂ).im = 0 :=
-    le_antisymm (closure_minimal hLU hL hq.2) (closure_minimal subset_rfl hU hq.1)
-  simp [hΦu, hΦl, h₀, hab q.1 h₀]
+  -- On the real axis the two frames agree.
+  exact continuous_if_le continuous_const (by fun_prop) hΦuc hΦlc fun q hq ↦ by
+    simp [hΦu, hΦl, ← hq, hab q.1 hq.symm]
 
 /-- **Complex vector bundles along the thrice-punctured sphere are trivial.** A complex vector
 bundle `E` with finite-dimensional model fibre `F` has a continuous frame along every continuous
@@ -426,46 +398,38 @@ continuously on `z` in the total space. -/
 theorem exists_continuous_frame {f : ThricePuncturedSphere → X} (hf : Continuous f) :
     ∃ φ : ∀ z, F ≃L[ℂ] E (f z),
       Continuous fun q : ThricePuncturedSphere × F ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2) := by
-  -- Frames over the closed upper and lower halves, which are star-shaped.
-  obtain ⟨ψu, hψu⟩ := exists_frame_of_starConvex (F := F) (E := E) hf starConvex_upperHalf
-    (show Complex.I ∈ upperHalf from ⟨ne_zero_and_ne_one_of_im_ne_zero (by simp), by simp⟩)
-    fun _ hw ↦ hw.1
-  obtain ⟨ψl, hψl⟩ := exists_frame_of_starConvex (F := F) (E := E) hf starConvex_lowerHalf
-    (show -Complex.I ∈ lowerHalf from ⟨ne_zero_and_ne_one_of_im_ne_zero (by simp), by simp⟩)
-    fun _ hw ↦ hw.1
+  -- Frames over the closed upper and lower halves `0 ≤ im z` and `0 ≤ -im z`, which are
+  -- star-shaped.
+  obtain ⟨ψu, hψu⟩ := exists_frame_of_mul_im (F := F) (E := E) hf one_ne_zero
+  obtain ⟨ψl, hψl⟩ := exists_frame_of_mul_im (F := F) (E := E) hf (neg_ne_zero.2 one_ne_zero)
+  have hu {z : ThricePuncturedSphere} (h : 0 ≤ (z : ℂ).im) : 0 ≤ 1 * (z : ℂ).im := by linarith
+  have hl {z : ThricePuncturedSphere} (h : (z : ℂ).im ≤ 0) : 0 ≤ -1 * (z : ℂ).im := by linarith
   let a : ∀ z : ThricePuncturedSphere, 0 ≤ (z : ℂ).im → F ≃L[ℂ] E (f z) :=
-    fun z h ↦ ψu ⟨z, z.property, h⟩
+    fun z h ↦ ψu ⟨z, z.property, hu h⟩
   let b : ∀ z : ThricePuncturedSphere, (z : ℂ).im ≤ 0 → F ≃L[ℂ] E (f z) :=
-    fun z h ↦ ψl ⟨z, z.property, h⟩
+    fun z h ↦ ψl ⟨z, z.property, hl h⟩
   -- Their transition on the real points is continuous.
   let R := {z : ThricePuncturedSphere | (z : ℂ).im = 0}
   have hR : ∀ y : R, ((y : ThricePuncturedSphere) : ℂ).im = 0 := fun y ↦ y.property
   let g : ThricePuncturedSphere → F ≃L[ℂ] F := fun z ↦
     if h : (z : ℂ).im = 0 then (a z h.ge).trans (b z h.le).symm else ContinuousLinearEquiv.refl ℂ F
   have hg : ContinuousOn (fun z ↦ (g z : F →L[ℂ] F)) R := by
-    have ha : Continuous fun q : R × F ↦ TotalSpace.mk' F (f q.1) (a q.1 (hR q.1).ge q.2) :=
-      hψu.comp ((((continuous_subtypeVal.comp continuous_subtypeVal).comp continuous_fst).subtype_mk
-        _).prodMk continuous_snd)
-    have hb : Continuous fun q : R × F ↦ TotalSpace.mk' F (f q.1) (b q.1 (hR q.1).le q.2) :=
-      hψl.comp ((((continuous_subtypeVal.comp continuous_subtypeVal).comp continuous_fst).subtype_mk
-        _).prodMk continuous_snd)
     rw [continuousOn_iff_continuous_domRestrict]
     exact (continuous_trans_symm_of_continuous_frame (f := fun y : R ↦ f y)
-      (φ := fun y ↦ a y (hR y).ge) (ψ := fun y ↦ b y (hR y).le) ha hb).congr
+      (φ := fun y ↦ a y (hR y).ge) (ψ := fun y ↦ b y (hR y).le)
+      (continuous_frame_comp hψu (by fun_prop) (fun q ↦ hu (hR q.1).ge) continuous_snd)
+      (continuous_frame_comp hψl (by fun_prop) (fun q ↦ hl (hR q.1).le) continuous_snd)).congr
       fun y ↦ by simp [g, hR y]
   -- The transition extends to the whole surface, and corrects the lower frame to the upper one
   -- on the real axis.
   obtain ⟨ĝ, hĝc, hĝ⟩ := exists_continuous_eq_of_im_eq_zero hg
   refine ⟨fun z ↦ if h : 0 ≤ (z : ℂ).im then a z h else (ĝ z).trans (b z (not_le.1 h).le),
     continuous_frame_of_halves (a := a) (b := fun z h ↦ (ĝ z).trans (b z h))
-    (hψu.comp (((continuous_subtypeVal.comp (continuous_fst.comp continuous_subtypeVal)).subtype_mk
-      fun q : {q : ThricePuncturedSphere × F // 0 ≤ (q.1 : ℂ).im} ↦
-        ⟨q.val.1.property, q.property⟩).prodMk (continuous_snd.comp continuous_subtypeVal)))
-    ((hψl.comp (((continuous_subtypeVal.comp (continuous_fst.comp continuous_subtypeVal)).subtype_mk
-      fun q : {q : ThricePuncturedSphere × F // (q.1 : ℂ).im ≤ 0} ↦
-        ⟨q.val.1.property, q.property⟩).prodMk
-        ((hĝc.comp (continuous_fst.comp continuous_subtypeVal)).clm_apply
-          (continuous_snd.comp continuous_subtypeVal)))).congr fun q ↦ by simp [b])
+    (continuous_frame_comp hψu (by fun_prop) (fun q : {q : ThricePuncturedSphere × F //
+      0 ≤ (q.1 : ℂ).im} ↦ hu q.property) continuous_subtypeVal.snd)
+    ((continuous_frame_comp hψl (by fun_prop) (fun q ↦ hl q.property)
+      (v := fun q : {q : ThricePuncturedSphere × F // (q.1 : ℂ).im ≤ 0} ↦ ĝ q.val.1 q.val.2)
+      ((hĝc.comp (by fun_prop)).clm_apply (by fun_prop))).congr fun q ↦ by simp [b])
     fun z h ↦ ?_⟩
   ext v
   simp [hĝ z h, g, h]
