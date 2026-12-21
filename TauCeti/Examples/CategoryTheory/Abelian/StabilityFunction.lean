@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.A2.Representation
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 import TauCeti.CategoryTheory.GrothendieckGroup.FiniteDimensionalVectorSpace
+import TauCeti.CategoryTheory.Subobject.Cokernel
 import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction
 import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.DimensionVector
 
@@ -27,10 +28,11 @@ import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.DimensionVector
   a weak stability function
   (`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`).
 * On finite-dimensional representations of the quiver `1 → 2`
-  (`TauCeti.Quiver.Kronecker.A2Rep`), the charges `Z(M) = d₁ z₁ + d₂ z₂` of a representation with
-  dimension vector `(d₁, d₂)` form a stability function `a2Charge` whenever `0 < arg z₁` and
-  `0 < arg z₂`. Write `S₁`, `S₂` for the simple representations at the source and the target and
-  `P₁` for the projective at the source, with dimension vector `(1, 1)`.
+  (`TauCeti.Quiver.Kronecker.A2Rep`, with `Unit` as the type of arrows), the charges
+  `Z(M) = d₁ z₁ + d₂ z₂` of a representation with dimension vector `(d₁, d₂)` form a stability
+  function `a2Charge` whenever `0 < arg z₁` and `0 < arg z₂`. Write `S₁`, `S₂` for the simple
+  representations at the source and the target and `P₁` for the projective at the source, with
+  dimension vector `(1, 1)`.
 * For `Z(S₁) = -1 + i` and `Z(S₂) = 1 + i` (`stableCharge`), the phases are
   `φ(S₂) = 1/4 < φ(P₁) = 1/2 < φ(S₁) = 3/4` (`phase_stableCharge`), and `P₁` is semistable
   (`isSemistable_stableCharge_projSrc`): a subrepresentation of `P₁` has `d₁ ≤ d₂`
@@ -153,7 +155,7 @@ variable (k) in
 `(d₁, d₂)`, for `z₁` and `z₂` of positive argument: the dimension vector on `K₀`
 (`TauCeti.quiverRepDimensionVectorK0`) followed by `d ↦ d₁ • z₁ + d₂ • z₂`. -/
 def a2Charge (z₁ z₂ : ℂ) (h₁ : 0 < z₁.arg) (h₂ : 0 < z₂.arg) :
-    StabilityFunction.{u} (A2Rep k) where
+    StabilityFunction.{u} (A2Rep k Unit) where
   centralCharge :=
     AddMonoidHom.comp
       ((zmultiplesHom ℂ z₁).comp (Pi.evalAddMonoidHom (fun _ : Quiver.Kronecker Unit ↦ ℤ) src) +
@@ -182,14 +184,14 @@ variable {z₁ z₂ : ℂ} {h₁ : 0 < z₁.arg} {h₂ : 0 < z₂.arg}
 
 /-- The charge of a representation of dimension vector `(d₁, d₂)` is `d₁ z₁ + d₂ z₂`. -/
 @[simp]
-theorem a2Charge_centralCharge_of (M : A2Rep k) :
+theorem a2Charge_centralCharge_of (M : A2Rep k Unit) :
     (a2Charge k z₁ z₂ h₁ h₂).centralCharge (AbelianK0.of M) =
       dimVector M.obj src * z₁ + dimVector M.obj tgt * z₂ := by
   simp [a2Charge]
 
 variable (k) in
 /-- The stability function with `Z(S₁) = -1 + i` and `Z(S₂) = 1 + i`. -/
-def stableCharge : StabilityFunction.{u} (A2Rep k) :=
+def stableCharge : StabilityFunction.{u} (A2Rep k Unit) :=
   a2Charge k (-1 + Complex.I) (1 + Complex.I) (Complex.arg_pos_of_im_pos (by simp))
     (Complex.arg_pos_of_im_pos (by simp))
 
@@ -201,7 +203,7 @@ theorem stableCharge_def :
 
 variable (k) in
 /-- The stability function with `Z(S₁) = 1 + i` and `Z(S₂) = -1 + i`. -/
-def exchangedCharge : StabilityFunction.{u} (A2Rep k) :=
+def exchangedCharge : StabilityFunction.{u} (A2Rep k Unit) :=
   a2Charge k (1 + Complex.I) (-1 + Complex.I) (Complex.arg_pos_of_im_pos (by simp))
     (Complex.arg_pos_of_im_pos (by simp))
 
@@ -213,22 +215,22 @@ theorem exchangedCharge_def :
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `φ(S₂) = 1/4`, `φ(P₁) = 1/2`, `φ(S₁) = 3/4`.** -/
 theorem phase_stableCharge :
-    (stableCharge k).phase (simpleTgt k) = 1 / 4 ∧
-      (stableCharge k).phase (projSrc k) = 1 / 2 ∧
-      (stableCharge k).phase (simpleSrc k) = 3 / 4 := by
+    (stableCharge k).phase (simpleTgt k Unit) = 1 / 4 ∧
+      (stableCharge k).phase (projSrc k Unit) = 1 / 2 ∧
+      (stableCharge k).phase (simpleSrc k Unit) = 3 / 4 := by
   -- the charges are `1 + i`, `2i` and `-1 + i`; `div_right_comm` cancels `π`
   simp [add_add_add_comm _ Complex.I, ← two_mul, div_right_comm _ _ Real.pi]
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: `φ(S₁) = 1/4`, `φ(P₁) = 1/2`, `φ(S₂) = 3/4`.** -/
 theorem phase_exchangedCharge :
-    (exchangedCharge k).phase (simpleSrc k) = 1 / 4 ∧
-      (exchangedCharge k).phase (projSrc k) = 1 / 2 ∧
-      (exchangedCharge k).phase (simpleTgt k) = 3 / 4 := by
+    (exchangedCharge k).phase (simpleSrc k Unit) = 1 / 4 ∧
+      (exchangedCharge k).phase (projSrc k Unit) = 1 / 2 ∧
+      (exchangedCharge k).phase (simpleTgt k Unit) = 3 / 4 := by
   -- the charges are `1 + i`, `2i` and `-1 + i`; `div_right_comm` cancels `π`
   simp [add_add_add_comm _ Complex.I, ← two_mul, div_right_comm _ _ Real.pi]
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `P₁` is semistable.** -/
-theorem isSemistable_stableCharge_projSrc : (stableCharge k).IsSemistable (projSrc k) := by
+theorem isSemistable_stableCharge_projSrc : (stableCharge k).IsSemistable (projSrc k Unit) := by
   refine ⟨not_isZero_projSrc, fun Y i _ hY ↦ ?_⟩
   rw [StabilityFunction.phase_le_iff_determinant _ hY not_isZero_projSrc]
   -- `Z(P₁) = 2i`, so the determinant is `2 (d₂ - d₁)` for `Y` of dimension vector `(d₁, d₂)`
@@ -237,15 +239,15 @@ theorem isSemistable_stableCharge_projSrc : (stableCharge k).IsSemistable (projS
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: `P₁` is not semistable**, destabilized by `S₂ ⊂ P₁`, of
 phase `3/4 > 1/2`. -/
 theorem not_isSemistable_exchangedCharge_projSrc :
-    ¬ (exchangedCharge k).IsSemistable (projSrc k) := fun h ↦ by
-  have := h.phase_le_of_mono (simpleTgtToProjSrc k) (Simple.not_isZero (simpleTgt k))
+    ¬ (exchangedCharge k).IsSemistable (projSrc k Unit) := fun h ↦ by
+  have := h.phase_le_of_mono (simpleTgtToProjSrc k Unit) (Simple.not_isZero (simpleTgt k Unit))
   rw [phase_exchangedCharge.2.1, phase_exchangedCharge.2.2] at this
   norm_num at this
 
 variable (k) in
 /-- The steps `0 ⊂ S₂ ⊂ P₁ = P₁ = ⋯` of the filtration of `P₁`. -/
-private def chainProjSrc (i : ℕ) : Subobject (projSrc k) :=
-  if i = 0 then ⊥ else if i = 1 then Subobject.mk (simpleTgtToProjSrc k) else ⊤
+private def chainProjSrc (i : ℕ) : Subobject (projSrc k Unit) :=
+  if i = 0 then ⊥ else if i = 1 then Subobject.mk (simpleTgtToProjSrc k Unit) else ⊤
 
 private theorem monotone_chainProjSrc : Monotone (chainProjSrc k) := fun i j hij ↦ by
   unfold chainProjSrc
@@ -254,28 +256,29 @@ private theorem monotone_chainProjSrc : Monotone (chainProjSrc k) := fun i j hij
 /-- The first factor `S₂ / 0` of `0 ⊂ S₂ ⊂ P₁` is `S₂`. -/
 private def factorZeroIso :
     cokernel (Subobject.ofLE (chainProjSrc k 0) (chainProjSrc k 1)
-      (monotone_chainProjSrc zero_le_one)) ≅ simpleTgt k :=
+      (monotone_chainProjSrc zero_le_one)) ≅ simpleTgt k Unit :=
   Subobject.cokernelOfLEIsoOfEq (by simp [chainProjSrc]) (by simp [chainProjSrc]) _ bot_le ≪≫
     cokernelIsoOfEq (zero_of_source_iso_zero _ Subobject.botCoeIsoZero) ≪≫ cokernelZeroIsoTarget ≪≫
-    Subobject.underlyingIso (simpleTgtToProjSrc k)
+    Subobject.underlyingIso (simpleTgtToProjSrc k Unit)
 
 /-- The second factor `P₁ / S₂` of `0 ⊂ S₂ ⊂ P₁` is `S₁`. -/
 private def factorOneIso :
     cokernel (Subobject.ofLE (chainProjSrc k 1) (chainProjSrc k 2)
-      (monotone_chainProjSrc one_le_two)) ≅ simpleSrc k :=
+      (monotone_chainProjSrc one_le_two)) ≅ simpleSrc k Unit :=
   Subobject.cokernelOfLEIsoOfEq (by simp [chainProjSrc]) (by simp [chainProjSrc]) _ le_top ≪≫
-    cokernel.mapIso _ (simpleTgtToProjSrc k) (Subobject.underlyingIso (simpleTgtToProjSrc k))
+    cokernel.mapIso _ (simpleTgtToProjSrc k Unit)
+      (Subobject.underlyingIso (simpleTgtToProjSrc k Unit))
       (asIso (⊤ : Subobject _).arrow)
       -- the square; `(asIso (⊤ : Subobject _).arrow).hom` is `(⊤ : Subobject _).arrow` by `rfl`
       ((Subobject.ofLE_arrow _).trans
-        (Subobject.underlyingIso_hom_comp_eq_mk (simpleTgtToProjSrc k)).symm) ≪≫
-    -- `(a2Sequence k).f` and `(a2Sequence k).X₃` are `simpleTgtToProjSrc k` and `simpleSrc k`
-    -- (`a2Sequence_f`, `a2Sequence_X₃`, both `rfl`)
+        (Subobject.underlyingIso_hom_comp_eq_mk (simpleTgtToProjSrc k Unit)).symm) ≪≫
+    -- `(a2Sequence k Unit).f` and `(a2Sequence k Unit).X₃` are `simpleTgtToProjSrc k Unit` and
+    -- `simpleSrc k Unit` (`a2Sequence_f`, `a2Sequence_X₃`, both `rfl`)
     (cokernelIsCokernel _).coconePointUniqueUpToIso shortExact_a2Sequence.gIsCokernel
 
 variable (k) in
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: the Harder–Narasimhan filtration `0 ⊂ S₂ ⊂ P₁`.** -/
-def hnFiltrationProjSrc : (exchangedCharge k).HNFiltration (projSrc k) where
+def hnFiltrationProjSrc : (exchangedCharge k).HNFiltration (projSrc k Unit) where
   n := 2
   chain := chainProjSrc k
   chain_zero := by simp [chainProjSrc]
@@ -302,7 +305,7 @@ theorem hnFiltrationProjSrc_n : (hnFiltrationProjSrc k).n = 2 := (rfl)
 /-- The first step of the filtration `0 ⊂ S₂ ⊂ P₁` is the image of the inclusion `S₂ → P₁`. -/
 @[simp]
 theorem hnFiltrationProjSrc_chain_one :
-    (hnFiltrationProjSrc k).chain 1 = Subobject.mk (simpleTgtToProjSrc k) := (rfl)
+    (hnFiltrationProjSrc k).chain 1 = Subobject.mk (simpleTgtToProjSrc k Unit) := (rfl)
 
 /-- The filtration `0 ⊂ S₂ ⊂ P₁` is `P₁` from step `2` on. -/
 @[simp]
@@ -312,9 +315,9 @@ theorem hnFiltrationProjSrc_chain_add_two (i : ℕ) : (hnFiltrationProjSrc k).ch
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: every Harder–Narasimhan filtration of `P₁` is
 `0 ⊂ S₂ ⊂ P₁`**: it has two factors, its first step is the image of the inclusion `S₂ → P₁`, and
 its factors are isomorphic to `S₂` and `S₁`. -/
-theorem hnFiltration_projSrc (F : (exchangedCharge k).HNFiltration (projSrc k)) :
-    F.n = 2 ∧ F.chain 1 = Subobject.mk (simpleTgtToProjSrc k) ∧
-      Nonempty (F.factor 0 ≅ simpleTgt k) ∧ Nonempty (F.factor 1 ≅ simpleSrc k) := by
+theorem hnFiltration_projSrc (F : (exchangedCharge k).HNFiltration (projSrc k Unit)) :
+    F.n = 2 ∧ F.chain 1 = Subobject.mk (simpleTgtToProjSrc k Unit) ∧
+      Nonempty (F.factor 0 ≅ simpleTgt k Unit) ∧ Nonempty (F.factor 1 ≅ simpleSrc k Unit) := by
   obtain rfl := Subsingleton.elim F (hnFiltrationProjSrc k)
   -- the factors of `hnFiltrationProjSrc k` are the sources of `factorZeroIso` and `factorOneIso`:
   -- its chain is `chainProjSrc k`, and `HNFiltration.factor` is an `abbrev`
