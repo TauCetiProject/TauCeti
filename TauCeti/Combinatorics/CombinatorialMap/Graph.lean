@@ -65,6 +65,7 @@ def graph : SimpleGraph M.Vertex :=
 
 /-- Two vertices are adjacent in the graph of a map exactly when they are distinct and some dart
 starts at the first with its opposite dart at the second. -/
+@[simp]
 theorem graph_adj_iff_exists_dart {x y : M.Vertex} :
     M.graph.Adj x y ↔ x ≠ y ∧ ∃ d, M.vertexOf d = x ∧ M.vertexOf (M.α d) = y := by
   rw [graph, SimpleGraph.fromRel_adj]
