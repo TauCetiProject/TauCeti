@@ -59,6 +59,8 @@ Let moreover `u`, `v` be isotropic with `u* J₀ v = 1`, and `det T ≠ 0`.
 * `TauCeti.IsotropicSplitting.centerCoeff_eq_mul_of_shiftedMean_eq_smul`: if
   `φ⁺_{g'} = c φ⁺_g`, then `f_{D,T}(n_u(b) n_v(a) g') = c f_{D,T}(n_u(b) n_v(a) g)` for all adelic
   rows `a`, `b`, and `TauCeti.IsotropicSplitting.shiftedMean_symm_eq_smul`: `φ⁻_{g'} = c φ⁻_g`.
+* `TauCeti.IsotropicSplitting.centerCoeff_zero_adelicUnipotent_add`: for `f` invariant under the
+  rational points, `f_{D,0}(n(x₀⁻¹ c, 0) g)` is periodic in `c` under the matrices over `E`.
 * `TauCeti.IsotropicSplitting.centerCoeff_eq_zero_of_shiftedMean_eq_zero`,
   `TauCeti.IsotropicSplitting.shiftedMean_symm_eq_zero`: if `φ⁺_g = 0`, then `f_{D,T}(g) = 0` and
   `φ⁻_g = 0`.
@@ -123,6 +125,15 @@ theorem centerCoeff_def (T : Matrix p p E) (f : adelicUnitaryGroup E s → ℂ)
             ((T.map (algebraMap E _) * M.1).trace, (T.map (algebraMap E _) * M.2).trace) : ℂ) *
           f (D.adelicCenter M * g) :=
   (rfl)
+
+/-- The Fourier coefficient at `0` is the plain mean: `f_{D,0}(g)` is the mean of `f(z_D(M) g)`
+over `M ∈ M_p(𝔸) / M_p(E)`. -/
+theorem centerCoeff_zero (f : adelicUnitaryGroup E s → ℂ) (g : adelicUnitaryGroup E s) :
+    D.centerCoeff 0 f g =
+      (GlobalNumberFields.principalMatrixProdSubgroup E p p).quotientMean fun M ↦
+        f (D.adelicCenter M * g) := by
+  simp only [centerCoeff_def, Matrix.map_zero _ (map_zero _), Matrix.zero_mul, trace_zero,
+    ← Prod.zero_eq_mk, AddChar.map_zero_eq_one, Circle.coe_one, one_mul]
 
 /-! ### Partial means -/
 
@@ -224,6 +235,53 @@ theorem centerCoeff_adelicLineShift_mul (v : Matrix n₀ Unit E) (r : Matrix Uni
       g) = D.centerCoeff T f g :=
   D.centerCoeff_mul_of_mem_rationalPoints hΓ (D.adelicLineShift_mem_rationalPoints hj v r)
     (fun M ↦ by rw [adelicLineShift_def]; exact D.commute_adelicCenter_adelicUnipotent hj ..) T g
+
+/-- **The coefficient at `0` is periodic along the radical.** Translating `c` by a matrix over `E`
+does not change `f_{D,0}(n(x₀⁻¹ c, 0) g)`: the two points differ by a rational unipotent element
+`n(x₀⁻¹ q, 0)` on the left and an element `z_D(N)` of the centre. -/
+theorem centerCoeff_zero_adelicUnipotent_add
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    {γ : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]}
+    (hγ : γ ∈ principalMatrixProdSubgroup E n₀ p) (g : adelicUnitaryGroup E s) :
+    D.centerCoeff 0 f (D.adelicUnipotent hj
+        ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * (c + γ).1,
+          (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * (c + γ).2) 0 * g) =
+      D.centerCoeff 0 f (D.adelicUnipotent hj
+        ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * c.1,
+          (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * c.2) 0 * g) := by
+  obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hγ
+  set X₁ := (V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹
+  set X₂ := (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹
+  -- The central parameter of the product `n(x₀⁻¹ q, 0) n(x₀⁻¹ c, 0)`.
+  set β : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
+    (algebraMap E (InfiniteAdeleRing E) j • ((X₁ * q.map (algebraMap E (InfiniteAdeleRing E)))ᴴ *
+        diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * (X₁ * c.1)),
+      algebraMap E 𝔸ᶠ[E] j • ((X₂ * q.map (algebraMap E 𝔸ᶠ[E]))ᴴ * (X₂ * c.2))) with hβ
+  have h2j : -(2 * (j : E)) ≠ 0 := neg_ne_zero.2 (mul_ne_zero two_ne_zero j.ne_zero)
+  have hz : D.adelicCenter (algebraMap E (InfiniteAdeleRing E) (-(2 * j))⁻¹ • β.1,
+      algebraMap E 𝔸ᶠ[E] (-(2 * j))⁻¹ • β.2) = D.adelicUnipotent hj 0 β := by
+    rw [D.adelicCenter_eq_adelicUnipotent_smul hj]
+    simp only [smul_smul, ← map_mul, mul_inv_cancel₀ h2j, map_one, one_smul]
+  have hmul : D.adelicUnipotent hj (X₁ * q.map (algebraMap E _), X₂ * q.map (algebraMap E _)) 0 *
+      D.adelicUnipotent hj (X₁ * c.1, X₂ * c.2) 0 =
+        D.adelicCenter (algebraMap E (InfiniteAdeleRing E) (-(2 * j))⁻¹ • β.1,
+          algebraMap E 𝔸ᶠ[E] (-(2 * j))⁻¹ • β.2) *
+          D.adelicUnipotent hj (X₁ * (c + (q.map (algebraMap E _), q.map (algebraMap E _))).1,
+            X₂ * (c + (q.map (algebraMap E _), q.map (algebraMap E _))).2) 0 := by
+    rw [hz, adelicUnipotent_mul_adelicUnipotent, adelicUnipotent_mul_adelicUnipotent]
+    congr 1
+    · simp only [Prod.fst_add, Prod.snd_add, Matrix.mul_add, Prod.mk_add_mk, zero_add, add_comm]
+    · simp only [hβ, Prod.fst_zero, Prod.snd_zero, conjTranspose_zero, Matrix.zero_mul,
+        smul_zero, add_zero, zero_add]
+  have hrat : D.adelicUnipotent hj (X₁ * q.map (algebraMap E _), X₂ * q.map (algebraMap E _)) 0 ∈
+      V.rationalPoints := by
+    simpa only [Matrix.map_zero _ (map_zero _), ← Prod.zero_eq_mk] using
+      D.adelicUnipotent_mem_rationalPoints hj q 0
+  rw [← D.centerCoeff_mul_of_mem_rationalPoints hΓ hrat
+    (fun M ↦ D.commute_adelicCenter_adelicUnipotent hj ..) 0
+    (D.adelicUnipotent hj (X₁ * c.1, X₂ * c.2) 0 * g), ← mul_assoc, hmul, mul_assoc,
+    D.centerCoeff_adelicCenter_mul hΓ, neg_zero, matrixProdTracePairing_zero,
+    zero_apply, AddChar.map_zero_eq_one, Circle.coe_one, one_mul]
 
 variable (hf : Continuous f)
 include hf
