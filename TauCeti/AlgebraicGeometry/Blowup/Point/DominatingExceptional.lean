@@ -25,7 +25,6 @@ import TauCeti.RingTheory.DiscreteValuationRing.LocalOrder
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
 import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
 import TauCeti.RingTheory.Regular.RegularSequence
-import TauCeti.RingTheory.RegularLocalRing.AssociatedGraded
 
 /-!
 # The dominating exceptional divisor of a blowup at a regular point
@@ -413,7 +412,8 @@ theorem stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint
   intro I
   rw [stalkOrder_def, stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint hξ R hdim,
     stalkIdeal_pow, stalkIdeal_exceptional_dominatingExceptionalPoint hξ]
-  rw [Ideal.localOrder_pow, Ideal.localOrder_maximalIdeal_eq_one, nsmul_one]
+  rw [Ideal.localOrder_eq_natCast_iff]
+  exact ⟨le_rfl, (Ideal.pow_succ_lt_pow (IsDiscreteValuationRing.not_a_field _) _).not_ge⟩
 
 end ExceptionalAndRamification
 
