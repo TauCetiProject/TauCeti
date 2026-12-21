@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Steinhaus.Basic
 
 /-!
@@ -80,13 +81,12 @@ private theorem integral_phaseLaw_eq_integral_toCircle {f : ℂ → ℝ} (hf : C
     ∫ z, f z ∂phaseLaw = ∫ ω : Unit → AddCircle (1 : ℝ), f ((ω ()).toCircle : ℂ) := by
   have hg : Continuous fun t : AddCircle (1 : ℝ) ↦ f (t.toCircle : ℂ) := by fun_prop
   calc ∫ z, f z ∂phaseLaw = ∫ t : AddCircle (1 : ℝ), f (t.toCircle : ℂ) := by
-        rw [AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul, phaseLaw_def,
+        rw [UnitAddCircle.volume_eq_haarAddCircle, phaseLaw_def,
           integral_map (by fun_prop) hf.aestronglyMeasurable]
         simp only [AddCircle.fourier_one]
-    _ = _ := by
-        rw [← (measurePreserving_eval (fun _ : Unit ↦ (volume : Measure (AddCircle (1 : ℝ))))
-          ()).map_eq]
-        exact integral_map (measurable_pi_apply ()).aemeasurable hg.aestronglyMeasurable
+    _ = _ := (MeasureTheory.integral_comp_eval
+          (μ := fun _ : Unit ↦ (volume : Measure (AddCircle (1 : ℝ)))) (i := ())
+          hg.aestronglyMeasurable).symm
 
 /-- The real part of a uniform phase has mean zero. -/
 @[simp]
