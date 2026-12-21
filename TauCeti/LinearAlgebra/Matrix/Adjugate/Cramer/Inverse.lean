@@ -349,7 +349,10 @@ theorem abs_minorAdjugate_apply_le_of_det_ne_zero {A : Matrix m n ℤ} {M : ℤ}
     (hA : ∀ i j, |A i j| ≤ M) {P : κ ↪ m} {Q : κ ↪ n} (hδ : (A.submatrix P Q).det ≠ 0) (k : n)
     (i : m) :
     |A.minorAdjugate P Q k i| ≤ (Fintype.card κ).factorial * M ^ Fintype.card κ := by
-  refine (abv_minorAdjugate_apply_le (abv := AbsoluteValue.abs) hA P Q k i).trans ?_
+  have hM : ∀ i j, AbsoluteValue.abs (A i j) ≤ M := fun i j ↦
+    (AbsoluteValue.abs_apply _).trans_le (hA i j)
+  rw [← AbsoluteValue.abs_apply]
+  refine (abv_minorAdjugate_apply_le hM P Q k i).trans ?_
   rcases isEmpty_or_nonempty κ with hκ | hκ
   · simp
   -- If `r ≥ 1`, the nonzero minor has a nonzero entry, so `M ≥ 1`.
@@ -392,7 +395,8 @@ theorem exists_int_generalizedInverse [Fintype m] [Fintype n] [DecidableEq n]
   obtain ⟨P, Q, hPQ⟩ := le_rank_iff_exists_det_submatrix_ne_zero.mp (le_refl r)
   have hdetB : (B.submatrix P Q).det = ((A.submatrix P Q).det : ℚ) := by
     rw [hB, submatrix_map]
-    exact ((Int.castRingHom ℚ).map_det _).symm
+    simpa only [Int.coe_castRingHom, RingHom.mapMatrix_apply] using
+      ((Int.castRingHom ℚ).map_det _).symm
   have hδ : (A.submatrix P Q).det ≠ 0 := by exact_mod_cast hdetB ▸ hPQ
   have hκ : Fintype.card (Fin r) = B.rank := Fintype.card_fin r
   -- The minor inverse of `B` is `δ⁻¹` times the cast of the minor adjugate of `A`.
@@ -400,22 +404,24 @@ theorem exists_int_generalizedInverse [Fintype m] [Fintype n] [DecidableEq n]
       (Int.cast : ℤ → ℚ) := by
     rw [minorInv, hdetB, Ring.inverse_eq_inv']
     congr 1
-    exact ((Int.castRingHom ℚ).map_minorAdjugate A P Q).symm
+    simpa only [Int.coe_castRingHom] using ((Int.castRingHom ℚ).map_minorAdjugate A P Q).symm
   -- The cast of `T` is `δ • (1 - G * B)`.
   have hT : (of fun k l ↦ A.cramerKerVec P Q l k).map (Int.cast : ℤ → ℚ) =
       ((A.submatrix P Q).det : ℚ) • (1 - B.minorInv P Q * B) := by
     rw [← hdetB, det_smul_one_sub_minorInv_mul hPQ.isUnit]
     ext k l
-    exact (Int.castRingHom ℚ).map_cramerKerVec_apply A P Q l k
+    simpa only [Int.coe_castRingHom, map_apply, of_apply, hB] using
+      (Int.castRingHom ℚ).map_cramerKerVec_apply A P Q l k
   have hδ' : ((A.submatrix P Q).det : ℚ) ≠ 0 := by exact_mod_cast hδ
   have hT' : ((A.submatrix P Q).det : ℚ)⁻¹ •
       (of fun k l ↦ A.cramerKerVec P Q l k).map (Int.cast : ℤ → ℚ) = 1 - B.minorInv P Q * B := by
     rw [hT, smul_smul, inv_mul_cancel₀ hδ', one_smul]
-  have hM : ∀ i j, AbsoluteValue.abs (A i j) ≤ M := hA
+  have hM : ∀ i j, AbsoluteValue.abs (A i j) ≤ M := fun i j ↦
+    (AbsoluteValue.abs_apply _).trans_le (hA i j)
   refine ⟨(A.submatrix P Q).det, A.minorAdjugate P Q, of fun k l ↦ A.cramerKerVec P Q l k, hδ,
     ?_, fun k i ↦ ?_, fun k l ↦ ?_, ?_, ?_, ?_, ?_⟩
   · simpa using abv_det_le_factorial_prod' (A.submatrix P Q) AbsoluteValue.abs (b := fun _ ↦ M)
-      fun _ _ ↦ hA _ _
+      fun _ _ ↦ hM _ _
   · simpa using abs_minorAdjugate_apply_le_of_det_ne_zero hA hδ k i
   · simpa using abv_cramerKerVec_le (abv := AbsoluteValue.abs) hM P Q l k
   · rw [← hG]
