@@ -45,7 +45,9 @@ the finite `ℓᵖ` sum and the `Lᵖ` seminorm, including infinite values. Its 
 norms before taking the seminorms.
 The counting-measure seminorm of a finite family is its `PiLp` norm
 (`MeasureTheory.eLpNorm_count_eq_enorm_toLp`), and it does not increase as the exponent increases,
-including `∞` (`MeasureTheory.eLpNorm_count_le_of_exponent_le`).
+including `∞` (`MeasureTheory.eLpNorm_count_le_of_exponent_le`). Weighting a finite family by
+independent identically distributed scalar coefficients multiplies the `Lᵖ` seminorm of its
+`ℓᵖ` norm by the scalar `p`-th moment (`MeasureTheory.eLpNorm_toLp_smul_pi`).
 
 In the other direction, `TauCeti.norm_toLp_smul_setIntegral_le` bounds the `ℓᵖ` norm of the
 rescaled set integrals `(c i ∫_{A i} f)ᵢ` over pairwise disjoint cells `A i` by `‖f‖_p`, when
@@ -322,6 +324,32 @@ theorem memLp_top_of_exists_ae_norm_apply_le {α ι : Type*} [MeasurableSpace α
     (hbound : ∀ i, ∃ C, ∀ᵐ x ∂μ, ‖f x i‖ ≤ C) : MemLp f ∞ μ :=
   memLp_piLp_iff.2 fun i ↦ (hbound i).elim fun C hC ↦
     memLp_top_of_bound ((PiLp.continuous_apply p E i).comp_aestronglyMeasurable hf) C hC
+
+/-- Weighting a fixed finite family by independent identically distributed scalar coefficients
+multiplies the `Lᵖ` seminorm of its `ℓᵖ` norm by the scalar `p`-th moment. This includes infinite
+moments and `p = ∞`. The coordinates may lie in different spaces, and the only measurability
+assumption on the scalar law is that the identity is almost everywhere strongly measurable. -/
+theorem eLpNorm_toLp_smul_pi {𝕜 ι : Type*} {E : ι → Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
+    [Fintype ι] [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)] {ν : Measure 𝕜}
+    [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (x : ∀ i, E i) :
+    eLpNorm (fun z : ι → 𝕜 ↦ WithLp.toLp p fun i ↦ z i • x i) p (Measure.pi fun _ ↦ ν) =
+      eLpNorm id p ν * ‖WithLp.toLp p x‖ₑ := by
+  let : MeasurableSpace ι := ⊤
+  have : MeasurableSingletonClass ι := ⟨fun _ ↦ trivial⟩
+  have hcoord (i : ι) : eLpNorm (fun z : ι → 𝕜 ↦ z i • x i) p (Measure.pi fun _ ↦ ν) =
+      eLpNorm id p ν * ‖x i‖ₑ := by
+    have he := measurePreserving_eval (fun _ : ι ↦ ν) i
+    have hi : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ z i) (Measure.pi fun _ ↦ ν) :=
+      hν.comp_measurePreserving he
+    rw [hi.eLpNorm_smul_const, ← eLpNorm_comp_measurePreserving hν he]
+    rfl
+  have hx : eLpNorm (fun i ↦ ‖x i‖ₑ) p Measure.count = ‖WithLp.toLp p x‖ₑ := by
+    rw [← ofReal_norm, ← PiLp.norm_norm, ofReal_norm, ← eLpNorm_count_eq_enorm_toLp]
+    simpa only [eNorm_norm] using eLpNorm_eNorm (fun i ↦ ‖x i‖) .of_discrete
+  rw [← eLpNorm_count_eLpNorm_eval_piLp, ← hx]
+  simp only [hcoord]
+  exact eLpNorm_const_mul_ennreal_of_pos (zero_lt_one.trans_le Fact.out)
 
 end MeasureTheory
 
