@@ -698,7 +698,9 @@ private lemma extendLeadingBasis_proj (M : MarkedFilteredModule P) (i : Fin n)
   exact M.stepCarrierIsoProd_proj_inv_apply i 0 (b i a)
 
 omit [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
-private lemma exists_compatible_leadingBases (M : MarkedFilteredModule P) :
+/-- A marked filtered module with bases on the graded pieces admits leading bases compatible
+with the filtration inclusions and projections. -/
+theorem MarkedFilteredModule.exists_compatible_leadingBases (M : MarkedFilteredModule P) :
     ∃ (e : ∀ k : Fin (n + 1), Module.Basis (LeadingIdx α k) S (M.step k).carrier),
       (∀ (i : Fin n) (p : LeadingIdx α i.castSucc),
         (M.incl i).hom.f (e i.castSucc p) = e i.succ (LeadingIdx.old i p)) ∧
@@ -772,7 +774,7 @@ theorem MarkedFilteredModule.exists_iso_ofBlockTriangular (M : MarkedFilteredMod
     ∃ (A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S) (hA : A.BlockTriangular Sigma.fst)
       (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂),
       Nonempty (MarkedFilteredModule.ofBlockTriangular P b A hA hdiag ≅ M) := by
-  obtain ⟨e, hincl, hproj⟩ := exists_compatible_leadingBases P b M
+  obtain ⟨e, hincl, hproj⟩ := MarkedFilteredModule.exists_compatible_leadingBases P b M
   obtain ⟨hstep_mat, hA, hdiag⟩ := blockTriangular_of_compatible_leadingBases P b M e hincl hproj
   exact ⟨_, hA, hdiag, ⟨isoOfCompatibleLeadingBases P b hA hdiag M e hstep_mat hincl hproj⟩⟩
 
