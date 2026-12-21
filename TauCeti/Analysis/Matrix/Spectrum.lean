@@ -117,6 +117,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   for an invertible `O` with `O⁻¹ = Oᵀ`;
 * `Matrix.PosDef.exists_simultaneous_diagonal_real` — a real positive-definite matrix `A` and
   Hermitian matrix `C` admit `P : GL ι ℝ` with `Pᵀ * A * P = 1` and `Pᵀ * C * P = diagonal lam`;
+* `Matrix.PosDef.exists_det_add_smul_eq` — for a real positive-definite `Y` and Hermitian `V`,
+  `det (Y + t • V) = det Y * ∏ᵢ (1 + t * μᵢ)` for some real numbers `μᵢ`;
 * `Matrix.IsHermitian.eigenvalues_apply_equivOfCardEq`,
   `Matrix.IsHermitian.eigenvalues₀_equivOfCardEq_symm` and
   `Matrix.IsHermitian.eigenvalues_ne_eigenvalues_equivOfCardEq` — the canonical equivalence
@@ -821,6 +823,27 @@ theorem exists_simultaneous_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq
   · simp [Units.val_mul, uP₁, Matrix.transpose_mul, Matrix.mul_assoc, hP₁_mul, hOL]
   · simp [Units.val_mul, uP₁, Matrix.transpose_mul, Matrix.mul_assoc, hM_mul, hM_diag, hO_inv,
       hOL_mul, hOL]
+
+/-- **The determinant along a line.** If `Y` is positive definite and `V` is symmetric, there are
+real numbers `μᵢ`, the generalized eigenvalues of `V` relative to `Y`, such that
+`det (Y + t V) = det Y * ∏ᵢ (1 + t μᵢ)` for every real `t`. -/
+theorem exists_det_add_smul_eq {ι : Type*} [Fintype ι] [DecidableEq ι] {Y V : Matrix ι ι ℝ}
+    (hY : Y.PosDef) (hV : V.IsHermitian) :
+    ∃ μ : ι → ℝ, ∀ t : ℝ, det (Y + t • V) = det Y * ∏ i, (1 + t * μ i) := by
+  obtain ⟨P, μ, hY', hV'⟩ := hY.exists_simultaneous_diagonal_real hV
+  refine ⟨μ, fun t ↦ ?_⟩
+  have hP : (P : Matrix ι ι ℝ)ᵀ * (Y + t • V) * (P : Matrix ι ι ℝ) =
+      diagonal fun i ↦ 1 + t * μ i := by
+    simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, hY', hV']
+    ext i j
+    by_cases h : i = j <;> simp [h]
+  have h := congrArg det hP
+  have hd := congrArg det hY'
+  rw [det_mul, det_mul, det_transpose, det_diagonal] at h
+  rw [det_mul, det_mul, det_transpose, det_one] at hd
+  calc det (Y + t • V) = (det (P : Matrix ι ι ℝ) * det Y * det (P : Matrix ι ι ℝ)) *
+        det (Y + t • V) := by rw [hd, one_mul]
+    _ = det Y * ∏ i, (1 + t * μ i) := by rw [← h]; ring
 
 end Matrix.PosDef
 

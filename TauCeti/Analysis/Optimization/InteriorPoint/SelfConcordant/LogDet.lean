@@ -7,11 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Convex.Deriv
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Affine
@@ -35,78 +30,22 @@ self-concordant functions.
 
 ## Main results
 
-* `TauCeti.selfConcordantOn_neg_log_det`: self-concordance of `t ↦ -log det (X + t V)` on
+* `Matrix.selfConcordantOn_neg_log_det`: self-concordance of `t ↦ -log det (X + t V)` on
   `{t | (X + t V).PosDef}`.
-* `Matrix.PosDef.exists_det_add_smul_eq`: for `Y` positive definite and `V` symmetric,
-  `det (Y + t V) = det Y * ∏ᵢ (1 + t μᵢ)` for some real numbers `μᵢ`.
+
+It uses `Matrix.PosDef.exists_det_add_smul_eq` (the determinant formula),
+`Matrix.isOpen_setOf_posDef_add_smul` and `Matrix.convex_setOf_posDef_add_smul` (the domain), and
+`TauCeti.selfConcordantOn_of_forall_exists_eqOn` (self-concordance is a local property).
 -/
 
 public section
 
-open Set Filter Matrix
+open Set TauCeti
 open scoped Topology
 
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- **The determinant along a line.** If `Y` is positive definite and `V` is symmetric, there are
-real numbers `μᵢ`, the generalized eigenvalues of `V` relative to `Y`, such that
-`det (Y + t V) = det Y * ∏ᵢ (1 + t μᵢ)` for every real `t`. -/
-theorem PosDef.exists_det_add_smul_eq {Y V : Matrix n n ℝ} (hY : Y.PosDef) (hV : V.IsHermitian) :
-    ∃ μ : n → ℝ, ∀ t : ℝ, det (Y + t • V) = det Y * ∏ i, (1 + t * μ i) := by
-  obtain ⟨P, μ, hY', hV'⟩ := hY.exists_simultaneous_diagonal_real hV
-  refine ⟨μ, fun t ↦ ?_⟩
-  have hP : (P : Matrix n n ℝ)ᵀ * (Y + t • V) * (P : Matrix n n ℝ) =
-      diagonal fun i ↦ 1 + t * μ i := by
-    rw [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, hY', hV', ← diagonal_one,
-      ← diagonal_smul, ← diagonal_add]
-    rfl
-  have h := congrArg det hP
-  have hd := congrArg det hY'
-  rw [det_mul, det_mul, det_transpose, det_diagonal] at h
-  rw [det_mul, det_mul, det_transpose, det_one] at hd
-  calc det (Y + t • V) = (det (P : Matrix n n ℝ) * det Y * det (P : Matrix n n ℝ)) *
-        det (Y + t • V) := by rw [hd, one_mul]
-    _ = det Y * ∏ i, (1 + t * μ i) := by rw [← h]; ring
-
-end Matrix
-
-namespace TauCeti
-
-variable {n : Type*}
-
-/-- The set of `t` with `X + t V` positive definite is open. -/
-private theorem isOpen_setOf_posDef_add_smul [Finite n] (X V : Matrix n n ℝ)
-    (hV : V.IsHermitian) : IsOpen {t : ℝ | (X + t • V).PosDef} := by
-  have := Fintype.ofFinite n
-  by_cases hX : X.IsHermitian
-  · have hH (t : ℝ) : (X + t • V).IsHermitian := hX.add (hV.smul (.all t))
-    have := (isOpen_setOfPred_re_dotProduct_pos (ι := n) (𝕜 := ℝ)).preimage
-      (show Continuous fun t : ℝ ↦ X + t • V by fun_prop)
-    convert this using 1
-    ext t
-    exact ⟨fun h x hx ↦ by simpa using h.dotProduct_mulVec_pos hx,
-      fun h ↦ PosDef.of_dotProduct_mulVec_pos (hH t) fun x hx ↦ by simpa using h x hx⟩
-  · have : {t : ℝ | (X + t • V).PosDef} = ∅ :=
-      eq_empty_of_forall_notMem fun t ht ↦ hX (by simpa using ht.isHermitian.sub (hV.smul (.all t)))
-    rw [this]
-    exact isOpen_empty
-
-/-- The set of `t` with `X + t V` positive definite is convex. -/
-private theorem convex_setOf_posDef_add_smul (X V : Matrix n n ℝ) :
-    Convex ℝ {t : ℝ | (X + t • V).PosDef} := by
-  rw [convex_iff_forall_pos]
-  intro s hs t ht a b ha hb hab
-  obtain rfl : b = 1 - a := by linarith
-  have e : X + (a • s + (1 - a) • t) • V = a • (X + s • V) + (1 - a) • (X + t • V) := by
-    module
-  have : (X + (a • s + (1 - a) • t) • V).PosDef := by
-    rw [e]
-    exact (hs.smul ha).add (ht.smul hb)
-  exact this
-
-variable [Fintype n] [DecidableEq n]
 
 /-- Near a point `t₀` where `X + t₀ V` is positive definite, `-log det (X + t V)` is, as a function
 of `t`, the restriction of a self-concordant function: by `Matrix.PosDef.exists_det_add_smul_eq` it
@@ -114,7 +53,7 @@ is `-log det Y - ∑ᵢ log (1 + (t - t₀) μᵢ)` with `Y = X + t₀ V`, a con
 substitutions in `-log`. -/
 private theorem exists_selfConcordantOn_eqOn {X V : Matrix n n ℝ} (hV : V.IsHermitian) {t₀ : ℝ}
     (ht₀ : (X + t₀ • V).PosDef) :
-    ∃ (G : ℝ → ℝ) (D : Set ℝ), SelfConcordantOn G D ∧ t₀ ∈ D ∧
+    ∃ (G : ℝ → ℝ) (D : Set ℝ), TauCeti.SelfConcordantOn G D ∧ t₀ ∈ D ∧
       EqOn (fun t ↦ -Real.log (X + t • V).det) G D := by
   obtain ⟨μ, hμ⟩ := ht₀.exists_det_add_smul_eq hV
   let A : n → ℝ →L[ℝ] ℝ := fun i ↦ μ i • ContinuousLinearMap.id ℝ ℝ
@@ -143,41 +82,13 @@ private theorem exists_selfConcordantOn_eqOn {X V : Matrix n n ℝ} (hV : V.IsHe
     rw [hdet, Real.log_mul hY.ne' hne, Real.log_prod fun i _ ↦ (hpos i).ne']
     simp [Finset.sum_neg_distrib]
 
-/-- The first three derivatives at `t₀` of a function agreeing, on a neighbourhood of `t₀`, with a
-self-concordant function. -/
-private theorem contDiffAt_and_derivs_of_eqOn {f G : ℝ → ℝ} {D : Set ℝ}
-    (hG : SelfConcordantOn G D) {t₀ : ℝ} (ht₀ : t₀ ∈ D) (heq : EqOn f G D) :
-    ContDiffAt ℝ 3 f t₀ ∧ 0 ≤ deriv (deriv f) t₀ ∧
-      |deriv (deriv (deriv f)) t₀| ≤ 2 * deriv (deriv f) t₀ ^ ((3 : ℝ) / 2) := by
-  have hev : f =ᶠ[𝓝 t₀] G := heq.eventuallyEq_of_mem (hG.isOpen.mem_nhds ht₀)
-  have h2 : deriv (deriv f) t₀ = deriv (deriv G) t₀ := hev.deriv.deriv_eq
-  have h3 : deriv (deriv (deriv f)) t₀ = deriv (deriv (deriv G)) t₀ := hev.deriv.deriv.deriv_eq
-  refine ⟨(hG.contDiffOn.contDiffAt (hG.isOpen.mem_nhds ht₀)).congr_of_eventuallyEq hev, ?_, ?_⟩
-  · rw [h2]
-    have := hG.fderiv_fderiv_self_nonneg ht₀ 1
-    rwa [fderiv_fderiv_apply_one_one] at this
-  · rw [h2, h3]
-    exact (selfConcordantOn_iff_abs_deriv_deriv_deriv_le.1 hG).2.2.2 t₀ ht₀
-
 /-- **Self-concordance of `-log det` along lines.** For real square matrices `X` and `V` with `V`
 symmetric, `t ↦ -log det (X + t V)` is self-concordant on the open interval of those `t` for which
 `X + t V` is positive definite. -/
 theorem selfConcordantOn_neg_log_det (X V : Matrix n n ℝ) (hV : V.IsHermitian) :
-    SelfConcordantOn (fun t : ℝ ↦ -Real.log (X + t • V).det) {t : ℝ | (X + t • V).PosDef} := by
-  have hopen := isOpen_setOf_posDef_add_smul X V hV
-  have hloc (t₀ : ℝ) (ht₀ : t₀ ∈ {t : ℝ | (X + t • V).PosDef}) :=
-    let ⟨_, _, hG, ht, heq⟩ := exists_selfConcordantOn_eqOn hV ht₀
-    contDiffAt_and_derivs_of_eqOn hG ht heq
-  have hcd : ContDiffOn ℝ 3 (fun t : ℝ ↦ -Real.log (X + t • V).det)
-      {t : ℝ | (X + t • V).PosDef} := fun t ht ↦ (hloc t ht).1.contDiffWithinAt
-  refine selfConcordantOn_iff_abs_deriv_deriv_deriv_le.2
-    ⟨hopen, hcd, ?_, fun t ht ↦ (hloc t ht).2.2⟩
-  refine convexOn_of_deriv2_nonneg (convex_setOf_posDef_add_smul X V) hcd.continuousOn
-    ((hcd.differentiableOn (by norm_num)).mono interior_subset) ?_ fun t ht ↦ ?_
-  · rw [hopen.interior_eq]
-    exact (ContDiffOn.deriv_of_isOpen hcd hopen (m := 2) (by norm_num)).differentiableOn
-      (by norm_num)
-  · rw [hopen.interior_eq] at ht
-    simpa using (hloc t ht).2.1
+    TauCeti.SelfConcordantOn (fun t : ℝ ↦ -Real.log (X + t • V).det)
+      {t : ℝ | (X + t • V).PosDef} :=
+  TauCeti.selfConcordantOn_of_forall_exists_eqOn (isOpen_setOf_posDef_add_smul X V hV)
+    (convex_setOf_posDef_add_smul X V) fun _ ht₀ ↦ exists_selfConcordantOn_eqOn hV ht₀
 
-end TauCeti
+end Matrix
