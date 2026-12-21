@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 -- `Mathlib.MeasureTheory.Constructions.BorelSpace.Metric` is imported privately: it supplies only
 -- the measurability of balls inside the proofs.
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
 # Vitali covering estimates
@@ -155,18 +156,19 @@ private lemma mul_measure_biUnion_ball_le_lintegral_of_le {ι : Type*} {I : Set 
   have hsub : (⋃ i ∈ I, ball (c i) (r i)) ⊆ ⋃ b ∈ u, ball (c b) (τ * r b) :=
     iUnion₂_subset fun i hi => let ⟨b, hb, hcb⟩ := hcov i hi
       hcb.trans (subset_biUnion_of_mem (u := fun b => ball (c b) (τ * r b)) hb)
-  have hsum : t * ∑' b : u, ν (ball (c b) (τ * r b)) ≤ ∫⁻ z, g z ∂μ := by
-    rw [tsum_eq_iSup_sum, ENNReal.mul_iSup]
-    refine iSup_le fun s => ?_
-    rw [Finset.mul_sum]
-    calc ∑ b ∈ s, t * ν (ball (c b) (τ * r b))
-        ≤ ∑ b ∈ s, ∫⁻ z in ball (c b) (r b), g z ∂μ :=
-          Finset.sum_le_sum fun b _ => hball b (huI b.property)
-      _ = ∫⁻ z in ⋃ b ∈ s, ball (c b) (r b), g z ∂μ :=
-          (lintegral_biUnion_finset (t := fun b : u => ball (c b) (r b))
-            (fun b _ b' _ hbb' => hdisj b.property b'.property (Subtype.coe_injective.ne hbb'))
-            (fun _ _ => measurableSet_ball) _).symm
-      _ ≤ ∫⁻ z, g z ∂μ := setLIntegral_le_lintegral _ _
+  have hsum : t * ∑' b : u, ν (ball (c b) (τ * r b)) ≤ ∫⁻ z, g z ∂μ :=
+    calc t * ∑' b : u, ν (ball (c b) (τ * r b))
+        = ∑' b : u, t * ν (ball (c b) (τ * r b)) := ENNReal.tsum_mul_left.symm
+      _ ≤ ∑' b : u, (μ.withDensity g) (ball (c b) (r b)) :=
+          tsum_le_tsum fun b => by
+            rw [withDensity_apply g measurableSet_ball]
+            exact hball b (huI b.property)
+      _ ≤ (μ.withDensity g) (⋃ b : u, ball (c b) (r b)) :=
+          tsum_meas_le_meas_iUnion_of_disjoint (μ.withDensity g)
+            (As := fun b : u => ball (c b) (r b)) (fun _ => measurableSet_ball)
+            (fun b b' hbb' => hdisj b.property b'.property (Subtype.coe_injective.ne hbb'))
+      _ ≤ (μ.withDensity g) univ := measure_mono (subset_univ _)
+      _ = ∫⁻ z, g z ∂μ := by rw [withDensity_apply g MeasurableSet.univ, Measure.restrict_univ]
   rcases eq_or_ne t 0 with rfl | ht0
   · simp
   rcases eq_or_ne (∫⁻ z, g z ∂μ) ∞ with htop | hfin
