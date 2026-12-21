@@ -223,8 +223,7 @@ theorem exists_mem_morseYSlice_of_tendsto_flow_of_le (hA : IsMorseSmaleTriple hX
   have hwe : w ∈ hZ.flow.unstableSet e' := ((hZ.mem_morseYSlice hX₂ hX₃).1 hw').1
   obtain rfl : e = e' := hZs.eq_of_tendsto_flow_of_manifoldMorseIndex_le hg hve hwe hv ht hw
     (by omega)
-  exact ⟨e, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hZ.mfderiv_eq_zero_of_mem_stableSet hve),
-    by omega, by omega, hv', hw'⟩
+  exact ⟨e, hZ.mem_criticalPoints_of_mem_stableSet hve, by omega, by omega, hv', hw'⟩
 
 /-- **Bounded internal lengths.** Let `(X₀; X₁, Z)` and `(Z; X₂, X₃)` be Morse–Smale triples of
 Morse–Smale pseudo-gradients adapted to Morse functions, and `ind p < ind q + ind r + ind s`. Then

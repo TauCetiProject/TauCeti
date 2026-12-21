@@ -804,13 +804,14 @@ theorem exists_homeomorph_Ico_of_graph {Y : Type*} [TopologicalSpace Y] {R O : S
     simp only [G, sub_sub_cancel]
     rw [← hy₂]
 
-/-- **Half-open local models at a large truncation.** Let `S` be a set of pairs `(t, v)`, `B` a
-finite set, and `pt b` a pair of points for each `b ∈ B`. Suppose that each `b` glues: there are
-open sets `Ov ∋ (pt b).1` and `Ow ∋ (pt b).2` and points `u t`, continuous in `t`, such that for all
-large `t` the points `v` with `(t, v) ∈ S`, `v ∈ Ov` and `Φ t v ∈ Ow` are exactly `u t`; and that
-for all large `T` every point `(T, v)` of `S` has `(v, Φ T v)` near some `pt b`. Then for all large
-`T`, every point `(T, v)` of `S` has a neighbourhood in `S ∩ {y | |y.1| ≤ T}` homeomorphic to some
-`[0, δ)`, by a homeomorphism sending `0` to it. -/
+/-- **Half-open local models at a large truncation.** Let `S` be a set of pairs `(t, v)`,
+`Φ : ℝ → Y → Z` a jointly continuous map, `B` a finite set, and `pt b` a point of `Y × Z` for each
+`b ∈ B`. Suppose that each `b` glues: there are open sets `Ov ∋ (pt b).1` and `Ow ∋ (pt b).2` and
+points `u t`, continuous in `t`, such that for all large `t` the points `v` with `(t, v) ∈ S`,
+`v ∈ Ov` and `Φ t v ∈ Ow` are exactly `u t`; and that for all large `T` every point `(T, v)` of `S`
+has `(v, Φ T v)` near some `pt b`. Then for all large `T`, every point `(T, v)` of `S` has a
+neighbourhood in `S ∩ {y | |y.1| ≤ T}` homeomorphic to some `[0, δ)`, by a homeomorphism sending
+`0` to it. -/
 theorem eventually_forall_exists_homeomorph_Ico_inter_abs_fst_le {Y Z : Type*}
     [TopologicalSpace Y] [TopologicalSpace Z] {S : Set (ℝ × Y)} {ι : Type*} {B : Set ι}
     (hB : B.Finite) {Φ : ℝ → Y → Z} (hΦ : Continuous (uncurry Φ)) (pt : ι → Y × Z)
