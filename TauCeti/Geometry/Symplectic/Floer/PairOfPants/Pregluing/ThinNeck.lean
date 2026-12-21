@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.APriori
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck
 
 /-!
@@ -34,10 +34,10 @@ with constants `C`, `κ > 0` and `ρ ≥ 0` independent of `k`, for all large `k
 are within `C e^{-κ (R_k - |s - R_k|)}` of the stationary cylinder over `x` on the neck
 `|s - R_k| ≤ R_k - ρ` of the end `q`, within `C e^{-κ (s - 2 R_k)}` of that over `x₊` for
 `s ≥ 2 R_k + ρ`, and within `C e^{-κ s}` of that over `y_r` for `s ≥ ρ` on every other end `r`.
-These are the conclusions of
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`,
-with its hypotheses on the necks and ends derived from the convergence and the actions at the ends
-rather than assumed, as for Floer cylinders in
+These are the conclusions of the a priori bounds
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin` in the positive end
+charts, with their hypotheses on the necks and ends derived from the convergence and the actions at
+the ends rather than assumed, as for Floer cylinders in
 `TauCeti.SymplecticForm.`
 `eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_tendsto_hamiltonianAction`.
 
@@ -78,7 +78,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- **Uniform neck and end bounds for pairs of pants converging to a broken pair of pants.** Let
 the end data `(J_r, H_r)` and the compact set `K` be as in
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`,
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin`,
 with the suspension of every `X_{H_r}` globally Lipschitz and every one-periodic orbit of every
 `H_r` in `K` nondegenerate. Let `x`, `x₊` be one-periodic orbits of `H_q` in `K` and `y_r` one of
 `H_r` in `K` for every end `r ≠ q`. Let `u` be a `C¹` map on `S` whose readings along the ends

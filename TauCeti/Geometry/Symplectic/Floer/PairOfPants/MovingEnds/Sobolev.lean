@@ -58,6 +58,9 @@ property: finite-dimensional kernel and closed range.
   (`exists_forall_setIntegral_le_mul_sum_setIntegral_sobolevDensity_add_of_movingEnds` in the
   namespace `TauCeti.Floer`).
 * **The realization.** Beyond `s = 2` on each end the datum is cylindrical in the chart of the end,
+  which is holomorphic with Jacobian comparable to `ρ⁻¹`
+  (`TauCeti.Floer.exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le`,
+  `TauCeti.Floer.exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf`),
   so the zeroth-order part of `D_u` grows at most like `√ρ`
   (`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_le_of_perturbationPullback`). When the loops
   of `u` converge on the ends, the coefficient field of `D_u` on conformal jets is therefore
@@ -628,17 +631,11 @@ theorem exists_forall_setIntegral_le_mul_sum_setIntegral_sobolevDensity_add_of_m
 
 end Energy
 
-end TauCeti.Floer
+section EndCharts
 
-namespace TauCeti.SymplecticForm
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {H : ι → ℝ → V → ℝ}
+  {Hout : ℝ → V → ℝ}
 
-open Floer ConformalSobolev
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-variable {ι : Type*} [Fintype ι] {c a : ι → ℂ} {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ}
-
-omit [FiniteDimensional ℝ V] in
 /-- Off the centers, the components of the datum of a sphere with moving input ends are `C²` in the
 target point. -/
 private theorem contDiff_puncturedSpherePerturbation_apply
@@ -650,6 +647,118 @@ private theorem contDiff_puncturedSpherePerturbation_apply
   contDiff_iff_contDiffAt.2 fun x ↦
     (contDiffAt_uncurry_puncturedSpherePerturbation hH hHs hHout hHouts ha hz x v).comp x
       (contDiffAt_const.prodMk contDiffAt_id)
+
+/-- **The chart of an input end.** On the part `s ≥ 2` of the input end `i`, the chart
+`ψ_i = realChart (z ↦ c i + a i φ₀(z))` is holomorphic at `ζ` with Jacobian `r²` for some `r > 0`,
+both components of the datum `K` of a sphere with moving input ends are `C²` at `ψ_i ζ`, the
+pulled-back datum `ψ_i^*K` at `ζ` is `H_i(t) dt`, and `ρ(ψ_i ζ)^(-1/2) ≤ r / 2π` for the weight
+`ρ = movingEndsWeight c`. These are the hypotheses of the chart estimates
+`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_le_of_perturbationPullback` and
+`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_sub_le_of_perturbationPullback`. -/
+theorem exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le
+    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (i : ι) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    ∃ r, 0 < r ∧ DifferentiableAt ℝ (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ ∧
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product ℝ)
+        (fderiv ℝ (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ :
+          ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) ∧
+      (fderiv ℝ (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ).det = r ^ 2 ∧
+      (∀ v : ℂ, ContDiff ℝ 2 fun x ↦ puncturedSpherePerturbation c a H Hout
+        (Complex.equivRealProdCLM.symm
+          (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) x v) ∧
+      perturbationPullback (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
+          Complex.I) stdComplexLineReal ζ = 0 ∧
+      perturbationPullback (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
+          Complex.I) stdComplexLineImag ζ = H i ζ.2 ∧
+      (√(movingEndsWeight c (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)))⁻¹ ≤
+        (2 * π)⁻¹ * r := by
+  set ψ := realChart fun z ↦ c i + a i * zero.cylindricalEndLift z
+  have hf := hasDerivAt_add_mul_cylindricalEndLift (c i) (a i) (Complex.equivRealProdCLM.symm ζ)
+  set d := ‖Complex.equivRealProdCLM.symm (ψ ζ) - c i‖
+  have hd : d = ‖a i‖ * Real.exp (-(2 * π * ζ.1)) / 2 :=
+    norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub (c i) (a i) ζ
+  have hd0 : 0 < d := by
+    have := norm_pos_iff.2 (ha i)
+    rw [hd]
+    positivity
+  have hne : ∀ j, Complex.equivRealProdCLM.symm (ψ ζ) ≠ c j := by
+    rw [equivRealProdCLM_symm_realChart]
+    exact add_mul_cylindricalEndLift_ne hsep (ha i) (by simp; linarith)
+  have hpb := perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le (Hout := Hout)
+    hH ha hsep hout i hζ
+  refine ⟨2 * π * d, by positivity, (TauCeti.Complex.hasFDerivAt_realChart hf).differentiableAt,
+    isComplexLinearMap_fderiv_realChart hf,
+    by rw [det_fderiv_realChart_add_mul_cylindricalEndLift]; ring,
+    contDiff_puncturedSpherePerturbation_apply hH hHs hHout hHouts ha hne,
+    by rw [hpb]; funext x; simp [stdComplexLineReal_eq],
+    by rw [hpb]; funext x; simp [stdComplexLineImag_eq], ?_⟩
+  rw [← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
+  exact inv_sqrt_movingEndsWeight_le_norm_sub i (hne i)
+
+/-- **The chart of the output end.** On the part `s ≥ 2` of the output end, the positive end chart
+`φ'_∞` is holomorphic at `ζ` with Jacobian `r²` for some `r > 0`, both components of the datum `K`
+of a sphere with moving input ends are `C²` at `φ'_∞ ζ`, the pulled-back datum `φ'_∞^*K` at `ζ`
+is `H'(t) dt` for `H'(t, y) = -Hout(-t, y)`, and `ρ(φ'_∞ ζ)^(-1/2) ≤ r / π` for the weight
+`ρ = movingEndsWeight c`. These are the hypotheses of the chart estimates
+`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_le_of_perturbationPullback` and
+`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_sub_le_of_perturbationPullback`. -/
+theorem exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf
+    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    ∃ r, 0 < r ∧ DifferentiableAt ℝ (positiveEndChart inf) ζ ∧
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product ℝ)
+        (fderiv ℝ (positiveEndChart inf) ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) ∧
+      (fderiv ℝ (positiveEndChart inf) ζ).det = r ^ 2 ∧
+      (∀ v : ℂ, ContDiff ℝ 2 fun x ↦ puncturedSpherePerturbation c a H Hout
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) x v) ∧
+      perturbationPullback (positiveEndChart inf)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
+          Complex.I) stdComplexLineReal ζ = 0 ∧
+      perturbationPullback (positiveEndChart inf)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
+          Complex.I) stdComplexLineImag ζ = (fun y ↦ -Hout (-ζ.2) y) ∧
+      (√(movingEndsWeight c (positiveEndChart inf ζ)))⁻¹ ≤ π⁻¹ * r := by
+  set w := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
+  have hnorm : ‖w‖ = 2 * Real.exp (2 * π * ζ.1) := by
+    simpa using norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
+  have hw1 : 1 ≤ ‖w‖ := by
+    rw [hnorm]
+    nlinarith [Real.one_le_exp (by nlinarith [pi_pos] : 0 ≤ 2 * π * ζ.1)]
+  have hne : ∀ j, w ≠ c j := equivRealProdCLM_symm_positiveEndChart_inf_ne
+    (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) (by linarith)
+  have hpb (v : ℝ × ℝ) := perturbationPullback_positiveEndChart_inf_puncturedSpherePerturbation
+    (H := H) hHout hout hζ v
+  refine ⟨2 * π * ‖w‖, by positivity,
+    (contDiff_positiveEndChart inf 1).differentiable one_ne_zero ζ,
+    isComplexLinearMap_fderiv_positiveEndChart inf ζ,
+    by rw [det_fderiv_positiveEndChart, endCenter_inf, sub_zero]; ring,
+    contDiff_puncturedSpherePerturbation_apply hH hHs hHout hHouts ha hne,
+    funext fun x ↦ by rw [hpb]; simp [stdComplexLineReal_eq],
+    funext fun x ↦ by rw [hpb]; simp [stdComplexLineImag_eq], ?_⟩
+  have h2 : π⁻¹ * (2 * π * ‖w‖) = 2 * ‖w‖ := by field_simp
+  rw [h2]
+  exact (inv_sqrt_movingEndsWeight_le c _).trans (by linarith)
+
+end EndCharts
+
+end TauCeti.Floer
+
+namespace TauCeti.SymplecticForm
+
+open Floer ConformalSobolev
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+variable {ι : Type*} [Fintype ι] {c a : ι → ℂ} {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ}
 
 /-- **The coefficient field on an input end.** On the part `s ≥ 2` of the input end `i`, read in
 the chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))`, where the datum of a sphere with moving input
@@ -682,30 +791,11 @@ private theorem norm_floerConformalJetCoeff_realChart_le (ω : SymplecticForm V)
       (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
         Complex.I) u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)‖ ≤
       1 + B + (2 * π)⁻¹ * ((1 + B) * B) := by
-  set ψ := realChart fun z ↦ c i + a i * zero.cylindricalEndLift z
-  have hf := hasDerivAt_add_mul_cylindricalEndLift (c i) (a i) (Complex.equivRealProdCLM.symm ζ)
-  set d := ‖Complex.equivRealProdCLM.symm (ψ ζ) - c i‖
-  have hd : d = ‖a i‖ * Real.exp (-(2 * π * ζ.1)) / 2 :=
-    norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub (c i) (a i) ζ
-  have hd0 : 0 < d := by
-    have := norm_pos_iff.2 (ha i)
-    rw [hd]
-    positivity
-  have hne : ∀ j, Complex.equivRealProdCLM.symm (ψ ζ) ≠ c j := by
-    rw [equivRealProdCLM_symm_realChart]
-    exact add_mul_cylindricalEndLift_ne hsep (ha i) (by simp; linarith)
-  have hpb := perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le (Hout := Hout)
-    hH ha hsep hout i hζ
-  refine ω.norm_floerConformalJetCoeff_le_of_perturbationPullback (r := 2 * π * d)
-    (TauCeti.Complex.hasFDerivAt_realChart hf).differentiableAt
-    (isComplexLinearMap_fderiv_realChart hf)
-    (by rw [det_fderiv_realChart_add_mul_cylindricalEndLift]; ring) (by positivity) hJζ
-    (contDiff_puncturedSpherePerturbation_apply hH hHs hHout hHouts ha hne 1)
-    (contDiff_puncturedSpherePerturbation_apply hH hHs hHout hHouts ha hne Complex.I)
-    (by rw [hpb]; funext x; simp [stdComplexLineReal_eq])
-    (by rw [hpb]; funext x; simp [stdComplexLineImag_eq]) hu hF hB ?_ (by positivity)
-  rw [← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
-  exact inv_sqrt_movingEndsWeight_le_norm_sub i (hne i)
+  obtain ⟨r, hr, hψ, hψJ, hdet, hK, hKs₀, hKtH, hρ⟩ :=
+    exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le hH hHs hHout hHouts ha
+      hsep hout i hζ
+  exact ω.norm_floerConformalJetCoeff_le_of_perturbationPullback (He := H i) hψ hψJ hdet hr hJζ
+    (hK 1) (hK Complex.I) hKs₀ hKtH hu hF hB hρ (by positivity)
 
 /-- **The coefficient field on the output end.** On the part `s ≥ 2` of the output end, read in the
 positive end chart `φ'_∞`, where the datum of a sphere with moving input ends is `H'(t) dt` for
@@ -733,28 +823,11 @@ private theorem norm_floerConformalJetCoeff_positiveEndChart_inf_le (ω : Symple
       (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
         Complex.I) u (positiveEndChart inf ζ)‖ ≤ 1 + B + π⁻¹ * ((1 + B) * B) := by
-  set w := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
-  have hnorm : ‖w‖ = 2 * Real.exp (2 * π * ζ.1) := by
-    simpa using norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-  have hw1 : 1 ≤ ‖w‖ := by
-    rw [hnorm]
-    nlinarith [Real.one_le_exp (by nlinarith [pi_pos] : 0 ≤ 2 * π * ζ.1)]
-  have hne : ∀ j, w ≠ c j := equivRealProdCLM_symm_positiveEndChart_inf_ne
-    (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) (by linarith)
-  have hpb (v : ℝ × ℝ) := perturbationPullback_positiveEndChart_inf_puncturedSpherePerturbation
-    (H := H) hHout hout hζ v
-  refine ω.norm_floerConformalJetCoeff_le_of_perturbationPullback (r := 2 * π * ‖w‖)
-    (He := fun t y ↦ -Hout (-t) y)
-    ((contDiff_positiveEndChart inf 1).differentiable one_ne_zero ζ)
-    (isComplexLinearMap_fderiv_positiveEndChart inf ζ)
-    (by rw [det_fderiv_positiveEndChart, endCenter_inf, sub_zero]; ring) (by positivity) hJζ
-    (contDiff_puncturedSpherePerturbation_apply hH hHs hHout hHouts ha hne 1)
-    (contDiff_puncturedSpherePerturbation_apply hH hHs hHout hHouts ha hne Complex.I)
-    (funext fun x ↦ by rw [hpb]; simp [stdComplexLineReal_eq])
-    (funext fun x ↦ by rw [hpb]; simp [stdComplexLineImag_eq]) hu hF hB ?_ (by positivity)
-  have h2 : π⁻¹ * (2 * π * ‖w‖) = 2 * ‖w‖ := by field_simp
-  rw [h2]
-  exact (inv_sqrt_movingEndsWeight_le c _).trans (by linarith)
+  obtain ⟨r, hr, hψ, hψJ, hdet, hK, hKs₀, hKtH, hρ⟩ :=
+    exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf hH hHs hHout hHouts ha
+      hout hζ
+  exact ω.norm_floerConformalJetCoeff_le_of_perturbationPullback (He := fun t y ↦ -Hout (-t) y)
+    hψ hψJ hdet hr hJζ (hK 1) (hK Complex.I) hKs₀ hKtH hu hF hB hρ (by positivity)
 
 /-- **The linearized operator on a sphere with moving input ends is bounded on `W^{1,2}`.** Let the
 discs `‖w - c i‖ < ‖a i‖ / 2` be pairwise disjoint and lie in the disc `‖w‖ ≤ 2 exp (2π)`, with

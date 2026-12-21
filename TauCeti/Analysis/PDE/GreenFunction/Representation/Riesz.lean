@@ -70,11 +70,13 @@ On the line the Green kernel `G_{c,R}` of the interval `B(c, R)` is continuous, 
 included, so the almost-everywhere representation holds at every point of `B` with the real
 Green potential and no polar set
 (`TauCeti.ESubharmonicOn.eqOn_coe_sub_setIntegral_rescaledBallGreenKernel_one_of_ae_eq`).
-Combined with the almost-everywhere representation on the unit ball
-(`TauCeti.ESubharmonicOn.ae_eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel`), this proves
-the Riesz representation `u(x) = P[u](x) - ∫_B G(x, t) dν(t)` at every point `x` of the unit ball
-of `ℝ¹`, for `ν` the Riesz measure of `u`
-(`TauCeti.ESubharmonicOn.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_one`).
+Combined with the almost-everywhere representation on `B(c, R)`
+(`ESubharmonicOn.ae_eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel`), this
+proves the Riesz representation `u(x) = P[u](x) - ∫_B G_{c,R}(x, t) dν(t)` at every point `x` of
+every interval `B(c, R)` whose closure lies in the domain of `u`, for `ν` the Riesz measure of `u`
+(`ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one`;
+on the unit ball, with the kernels of the unit ball,
+`TauCeti.ESubharmonicOn.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_one`).
 
 ## References
 
@@ -295,12 +297,51 @@ theorem
 
 /-! ### Dimension one -/
 
-/-- **The Riesz representation on the unit interval.** Let `u` be subharmonic on an open
-`Ω ⊆ ℝ¹` containing the closed unit ball, in the sense of functions with values in `[-∞, ∞)`, and
-finite somewhere on each connected component of `Ω`. Let `ν` be a measure on `Ω`, finite on
-compact sets, representing the distributional Laplacian of `u` on `Ω`. Then for every `x` in the
-unit ball `B`, `u x = P[u](x) - ∫_B G(x, t) dν(t)`, with `P[u]` the Poisson integral of the values
-of `u` on the unit sphere and `G` the Green kernel of `B`. In particular `u` is finite on `B`. -/
+/-- **The Riesz representation on an interval.** Let `u` be subharmonic on an open `Ω ⊆ ℝ¹`
+containing the closed ball `closedBall c R`, in the sense of functions with values in `[-∞, ∞)`, and
+finite somewhere on each connected component of `Ω`. Let `ν` be a measure on `Ω`, finite on compact
+sets, representing the distributional Laplacian of `u` on `Ω`. Then for every `x` in the interval
+`B = B(c, R)`, `u x = P_{c,R}[u](x) - ∫_B G_{c,R}(x, t) dν(t)`, with `P_{c,R}[u]` the Poisson
+integral of the values of `u` at the two endpoints and `G_{c,R}` the Green kernel of `B`. In
+particular `u` is finite on `B`. -/
+theorem ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one
+    {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin 1))} {u : EuclideanSpace ℝ (Fin 1) → EReal}
+    {ν : Measure Ω} [IsFiniteMeasureOnCompacts ν] (hu : ESubharmonicOn u Ω)
+    (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, u y ≠ ⊥)
+    (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x • (u x).toReal =
+      ∫ t, (φ : EuclideanSpace ℝ (Fin 1) → ℝ) t ∂ν)
+    {c : EuclideanSpace ℝ (Fin 1)} {R : ℝ} (hΩ : closedBall c R ⊆ Ω)
+    {x : EuclideanSpace ℝ (Fin 1)} (hx : x ∈ ball c R) :
+    u x = ((rescaledBallPoissonIntegral c R (fun y ↦ (u y).toReal) x -
+        ∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) ⁻¹' ball c R,
+          rescaledBallGreenKernel 1 c R x t ∂ν : ℝ) : EReal) := by
+  -- Push `ν` forward to `ℝ¹`, where it is finite on the ball.
+  have he : MeasurableEmbedding ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) :=
+    .subtypeVal Ω.isOpen.measurableSet
+  have hG (y : EuclideanSpace ℝ (Fin 1)) :
+      ∫ z in ball c R, rescaledBallGreenKernel 1 c R y z ∂ν.map (↑) =
+        ∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) ⁻¹' ball c R,
+          rescaledBallGreenKernel 1 c R y t ∂ν :=
+    he.setIntegral_map _ _
+  have hν : ν.map ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) (ball c R) ≠ ∞ :=
+    ((measure_mono ball_subset_closedBall).trans_lt
+      ((isCompact_closedBall _ _).measure_map_subtypeVal_lt_top fun _ hx => hΩ hx)).ne
+  have hae := hu.ae_eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel
+    (by norm_num) (by norm_num) hfin huν hΩ
+  rw [← hG]
+  refine (hu.mono (ball_subset_closedBall.trans hΩ))
+    |>.eqOn_coe_sub_setIntegral_rescaledBallGreenKernel_one_of_ae_eq
+      (fun y hy ↦ harmonicOnNhd_rescaledBallPoissonIntegral c (pos_of_mem_ball hy).le _ y
+        (mem_ball.1 hy).ne) hν ?_ hx
+  rw [← ae_restrict_iff' measurableSet_ball]
+  filter_upwards [hae] with y hy
+  rw [hy, hG]
+
+/-- **The Riesz representation on the unit interval.** The case `B(0, 1)` of
+`TauCeti.ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one`,
+written with the Poisson integral `TauCeti.ballPoissonIntegral` of the values of `u` on the unit
+sphere and the Green kernel `TauCeti.ballGreenKernel` of the unit ball: for every `x` in the unit
+ball `B`, `u x = P[u](x) - ∫_B G(x, t) dν(t)`. -/
 theorem ESubharmonicOn.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_one
     {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin 1))} {u : EuclideanSpace ℝ (Fin 1) → EReal}
     {ν : Measure Ω} [IsFiniteMeasureOnCompacts ν] (hu : ESubharmonicOn u Ω)
@@ -313,29 +354,7 @@ theorem ESubharmonicOn.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_on
           (fun y : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 ↦ (u y).toReal) x -
         ∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) ⁻¹' ball 0 1, ballGreenKernel 1 x t ∂ν : ℝ) :
           EReal) := by
-  -- Push `ν` forward to `ℝ¹`, where it is finite on the unit ball.
-  have he : MeasurableEmbedding ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) :=
-    .subtypeVal Ω.isOpen.measurableSet
-  have hG (y : EuclideanSpace ℝ (Fin 1)) :
-      ∫ z in ball 0 1, rescaledBallGreenKernel 1 0 1 y z ∂ν.map (↑) =
-        ∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) ⁻¹' ball 0 1, ballGreenKernel 1 y t ∂ν := by
-    rw [he.setIntegral_map]
-    simp only [rescaledBallGreenKernel_zero_one]
-  have hν : ν.map ((↑) : Ω → EuclideanSpace ℝ (Fin 1)) (ball 0 1) ≠ ∞ :=
-    ((measure_mono ball_subset_closedBall).trans_lt
-      ((isCompact_closedBall _ _).measure_map_subtypeVal_lt_top fun _ hx => hΩ hx)).ne
-  have hae := hu.ae_eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel (by norm_num)
-    (by norm_num) hfin huν hΩ
-  have hP : rescaledBallPoissonIntegral 0 1 (fun z ↦ (u z).toReal) =
-      ballPoissonIntegral (fun y : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 ↦ (u y).toReal) :=
-    rescaledBallPoissonIntegral_zero_one _
-  rw [← hG, ← hP]
-  refine (hu.mono (ball_subset_closedBall.trans hΩ))
-    |>.eqOn_coe_sub_setIntegral_rescaledBallGreenKernel_one_of_ae_eq
-      (fun y hy ↦ harmonicOnNhd_rescaledBallPoissonIntegral 0 (pos_of_mem_ball hy).le _ y
-        (mem_ball.1 hy).ne) hν ?_ hx
-  rw [← ae_restrict_iff' measurableSet_ball]
-  filter_upwards [hae] with y hy
-  rw [hy, hG, hP]
+  simpa only [rescaledBallPoissonIntegral_zero_one, rescaledBallGreenKernel_zero_one] using
+    hu.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one hfin huν hΩ hx
 
 end TauCeti

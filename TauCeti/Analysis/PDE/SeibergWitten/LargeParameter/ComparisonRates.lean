@@ -5,15 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent.CurvatureComparison
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DBarBound
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.EnergyBound
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Trivial
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
-# The rates of the curvature comparison for solutions of the large-parameter equations
+# The curvature comparison for solutions of the large-parameter equations
 
 On a closed symplectic four-manifold Taubes writes a solution of the Seiberg–Witten equations
 perturbed by `r ω` through its normalized spinor `χ = α u₀ + β`, with `u₀` a unit section of the
@@ -36,11 +40,20 @@ the curvature equation from a coclosed two-form `ω₀` of `M`, such as the symp
 compatible metric.
 
 Here `α` is a complex-valued function and `D` a complex-valued one-form. Viewed as a section of
-the trivial line `M × ℂ` with connection `d + i θ`, `α` has `∂bar` equal to `D`. Feeding these
-rates into `CovariantDerivative.IsHermitianLine.abs_integralTopForm_cutoffCurrent_wedge_add_le`
-requires that identification, through an `IsHermitianLine` structure on `M × ℂ`; the comparison
-then makes the cutoff current and the curvature current have the same weak limits as `r → ∞`, with
-an `O(h)` bound.
+the trivial line `M × ℂ` with the connection `d + i θ`, a Hermitian line whose curvature form is
+`dθ` (`CovariantDerivative.isHermitianLine_trivial_addOneForm_smulRightOneForm`), `α` has
+`∂bar α = D` for an almost complex structure with endomorphism field `JT`
+(`TauCeti.SeibergWitten.covariantDBar_trivial_addOneForm_smulRightOneForm_mk_inner`). Feeding the
+two rates into the comparison on this line gives
+
+`|∫ Θ ∧ ζ + ∫ dθ ∧ ζ| ≤ (A₂ / (2 ε)) (2 C₀ + Vol(M)) / r + (2 A₁ / √ε) √B Vol(M) / √r`
+
+(`TauCeti.SeibergWitten.abs_integralTopForm_cutoffCurrent_wedge_add_le_of_diracOperator_eq_zero`),
+where `A₁` and `A₂` bound the derivatives of the test form `ζ` and the cutoff vanishes on
+`[0, ε)`. The connection `d + i θ` of the solution has curvature `F_a = i dθ`, so its curvature
+current is `i F_a / 2π = -dθ / 2π`. Hence the cutoff current `Θ / 2π` and this curvature current
+have pairings with every fixed smooth test form that differ by `O(h)`, and the same weak limits as
+`r → ∞`.
 
 * **The vacuum defect of `α`.** Since `|α| = |P χ|` and `|χ|² = |P χ|² + |β|²`, the defect
   `1 - |α|²` is the defect `1 - |χ|²` of the whole spinor plus `|β|²`. Taubes's `L¹` defect bound
@@ -71,6 +84,11 @@ relative to `‖∂_a α‖₂`.
 * `TauCeti.SeibergWitten.sqrt_mul_integral_norm_le_of_diracOperator_eq_zero`:
   `√r ∫ |∂bar_a α| ≤ √(8 C² A) Vol(M)` when `|∂bar_a α|²` is integrable, so
   `∫ |∂bar_a α| = O(h)`.
+* `TauCeti.SeibergWitten.covariantDBar_trivial_addOneForm_smulRightOneForm_mk_inner`: `D` is the
+  antiholomorphic derivative of `α` on `M × ℂ` with the connection `d + i θ`.
+* `TauCeti.SeibergWitten.abs_integralTopForm_cutoffCurrent_wedge_add_le_of_diracOperator_eq_zero`:
+  the pairings of the cutoff current and of the curvature current of a solution with a fixed
+  smooth two-form differ by `O(r^(-1/2))`.
 
 ## References
 
@@ -357,5 +375,124 @@ theorem sqrt_mul_integral_norm_le_of_diracOperator_eq_zero {C : ℝ}
           mul_le_mul_of_nonneg_left h₂D hV
       _ = B * riemannianTotalVolume I M ^ 2 := by ring
   exact le_of_pow_le_pow_left₀ two_ne_zero (by positivity) hsq
+
+omit [FiniteDimensional ℂ W] [FiniteDimensional ℝ E]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M] [T2Space M]
+  [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [CompactSpace M]
+  [I.Boundaryless] [MeasurableSpace M] [BorelSpace M] in
+include hJs hu hσ in
+/-- The canonical component `α = ⟪u, χ⟫ + i ⟪J u, χ⟫` of a smooth spinor is a smooth function. -/
+private theorem contMDiff_mk_inner :
+    ContMDiff I 𝓘(ℝ, ℂ) ∞ fun y ↦ (⟨⟪u y, σ y⟫, ⟪J y (u y), σ y⟫⟩ : ℂ) := by
+  have h₁ : ContMDiff I 𝓘(ℝ) ∞ fun y ↦ ⟪u y, σ y⟫ := hu.inner_bundle hσ
+  have h₂ : ContMDiff I 𝓘(ℝ) ∞ fun y ↦ ⟪J y (u y), σ y⟫ :=
+    (hJs.clm_bundle_apply hu).inner_bundle hσ
+  have h := Complex.equivRealProdCLM.symm.toContinuousLinearMap.contMDiff.comp (h₁.prodMk_space h₂)
+  exact h.congr fun y ↦ by simp [Complex.equivRealProdCLM_symm_apply, Complex.mk_eq_add_mul_I]
+
+omit [FiniteDimensional ℂ W] [FiniteDimensional ℝ E]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [T2Space M] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [CompactSpace M]
+  [I.Boundaryless] [MeasurableSpace M] [BorelSpace M] in
+include hJs hu hσ hL hDL in
+/-- **`D` is the antiholomorphic derivative of `α` on the trivial line.** Read as a section of
+`M × ℂ` with the connection `d + i θ`, the canonical component `α = ⟪u, χ⟫ + i ⟪J u, χ⟫` has
+`L = dα + i θ α`, so its antiholomorphic derivative for an almost complex structure `j` with
+endomorphism field `JT` is `D = (L + i L ∘ JT) / 2`. -/
+theorem covariantDBar_trivial_addOneForm_smulRightOneForm_mk_inner
+    (j : SmoothAlmostComplexStructure I M) (hj : ∀ x v, j x v = JT x v) (x : M) :
+    ((_root_.CovariantDerivative.trivial ℂ).addOneForm
+      (smulRightOneForm θ (Bundle.Trivial.complexStructure M))).covariantDBar
+        (Bundle.Trivial.complexStructure M) j
+        (fun y ↦ (⟨⟪u y, σ y⟫, ⟪J y (u y), σ y⟫⟩ : ℂ)) x = D x := by
+  have hα := (contMDiff_mk_inner hJs hσ hu).mdifferentiable (by simp) x
+  -- The derivative of `α` has components `d⟪u, χ⟫` and `d⟪J u, χ⟫`.
+  have hdα (w : TangentSpace I x) : mvfderiv I (fun y ↦ (⟨⟪u y, σ y⟫, ⟪J y (u y), σ y⟫⟩ : ℂ)) x w =
+      ⟨mvfderiv I (fun y ↦ ⟪u y, σ y⟫) x w, mvfderiv I (fun y ↦ ⟪J y (u y), σ y⟫) x w⟩ := by
+    apply Complex.ext
+    · have h := Complex.reCLM.mvfderiv_comp_apply hα w
+      simp only [Function.comp_def, Complex.reCLM_apply] at h
+      exact h.symm
+    · have h := Complex.imCLM.mvfderiv_comp_apply hα w
+      simp only [Function.comp_def, Complex.imCLM_apply] at h
+      exact h.symm
+  ext w
+  rw [covariantDBar_trivial_addOneForm_smulRightOneForm_apply, hDL, hL, hL, hj, hdα, hdα]
+  apply Complex.ext <;> simp <;> ring
+
+include hQ hkl hρ h₂ hcov hJs hJp hcl hcd hJc hcomp hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη hD
+  hΩ hΩ₂ hδ hΩω he₀ he₂ hτJ hu hu₁ hcan hu₀ hphase hD₀ hPu hL hDL in
+/-- **The cutoff current and the curvature current of a solution have nearby pairings.** In the
+setting of `TauCeti.SeibergWitten.sqrt_mul_integral_norm_le_of_diracOperator_eq_zero`, on a
+nonempty closed oriented four-manifold with an almost complex structure `j` whose endomorphism
+field is `JT`, read the canonical component `α = ⟪u, χ⟫ + i ⟪J u, χ⟫` of a solution as a section of
+the trivial line `M × ℂ` with the connection `d + i θ`, whose curvature form is `dθ`. Let `Θ` be its
+cutoff current for a smooth cutoff `ψ` with `|ψ| ≤ 1` that vanishes near `0` and on `[0, ε)`, and
+let `ζ` be a smooth two-form with `dζ` of comass at most `A₁` and `d((-j)^* dζ)` of comass at most
+`A₂`. Then for `r ≥ max (max 1 (2 C₀)) (C² + 8 C)`,
+
+`|∫ Θ ∧ ζ + ∫ dθ ∧ ζ| ≤ (A₂ / (2 ε)) (2 C₀ + Vol(M)) / r + (2 A₁ / √ε) √B Vol(M) / √r`
+
+with `B = 8 C² (2 (C² + 8 C) + 2 √2 K_η + 4 + 6 (C + 1)² + 16 C² (C² + 1))`. The connection
+`d + i θ` has curvature `F_a = i dθ` (real curvature form `dθ`), so `i F_a = -dθ`, and the pairings
+of `Θ / 2π` and of the curvature current `i F_a / 2π` with `ζ` differ by `O(r^(-1/2))`, with
+constants independent of `r` and of the solution. -/
+theorem abs_integralTopForm_cutoffCurrent_wedge_add_le_of_diracOperator_eq_zero [Nonempty M]
+    (j : SmoothAlmostComplexStructure I M) (hj : ∀ x v, j x v = JT x v) {ψ : ℝ → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hψnhds : ψ =ᶠ[𝓝 0] 0) {ε : ℝ} (hε : 0 < ε)
+    (hψε : ∀ t, 0 ≤ t → t < ε → ψ t = 0) (hψ₁ : ∀ t, |ψ t| ≤ 1) (ζ : SmoothForm I M ℝ 2)
+    {A₁ A₂ : ℝ} (hA₁ : ∀ x, ‖mextDeriv ζ.val x‖ ≤ A₁)
+    (hA₂ : ∀ x, ‖mextDeriv (fun y ↦
+      (mextDeriv ζ.val y).compContinuousLinearMap (-j.toEndomorphism y)) x‖ ≤ A₂)
+    {C C₀ : ℝ} (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C)
+    (hL₀ : (2 * (C ^ 2 + 8 * C) + 2 * √2 * Kη) * riemannianTotalVolume I M ≤ C₀)
+    (hC₀ : 64 * (C + 1) ^ 6 ≤ C₀) (hr1 : 1 ≤ r) (hr : 2 * C₀ ≤ r) (hrK : C ^ 2 + 8 * C ≤ r) :
+    |integralTopForm oM ((((_root_.CovariantDerivative.trivial ℂ).addOneForm
+        (smulRightOneForm θ (Bundle.Trivial.complexStructure M))).cutoffCurrent
+          (Bundle.Trivial.complexStructure M) ψ
+          (fun y ↦ (⟨⟪u y, σ y⟫, ⟪J y (u y), σ y⟫⟩ : ℂ))).wedge ζ.val) +
+        integralTopForm oM ((mextDeriv θ.val).wedge ζ.val)| ≤
+      A₂ / (2 * ε) * ((2 * C₀ + riemannianTotalVolume I M) / r) +
+        2 * A₁ / √ε * (√(8 * C ^ 2 * (2 * (C ^ 2 + 8 * C) + 2 * √2 * Kη + 4 + 6 * (C + 1) ^ 2 +
+          16 * C ^ 2 * (C ^ 2 + 1))) * riemannianTotalVolume I M / √r) := by
+  set α : M → ℂ := fun y ↦ ⟨⟪u y, σ y⟫, ⟪J y (u y), σ y⟫⟩
+  set μ := riemannianVolume I M
+  set B := 8 * C ^ 2 * (2 * (C ^ 2 + 8 * C) + 2 * √2 * Kη + 4 + 6 * (C + 1) ^ 2 +
+    16 * C ^ 2 * (C ^ 2 + 1))
+  obtain ⟨x₀⟩ := ‹Nonempty M›
+  have hr0 : 0 < r := by linarith
+  have hα : ContMDiff I 𝓘(ℝ, ℂ) ∞ α := contMDiff_mk_inner hJs hσ hu
+  have hDeq := covariantDBar_trivial_addOneForm_smulRightOneForm_mk_inner (θ := θ) (hJs := hJs)
+    (hσ := hσ) (hu := hu) (hL := hL) (hDL := hDL) j hj
+  -- `|∂bar α| = |D|` is continuous, so the comparison of `M × ℂ` applies with the bound `|D|`.
+  have hDc : Continuous fun x ↦ ‖D x‖ :=
+    (continuous_norm_covariantDBar_trivial_addOneForm_smulRightOneForm θ j hα).congr fun x ↦ by
+      rw [hDeq]
+  have hcmp := (_root_.CovariantDerivative.isHermitianLine_trivial_addOneForm_smulRightOneForm
+    θ).abs_integralTopForm_cutoffCurrent_wedge_add_le j
+    (Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, hα⟩) hψ hψnhds hε hψε hψ₁ oM ζ hA₁ hA₂ hDc
+    fun x ↦ (congrArg norm (hDeq x)).le
+  rw [_root_.CovariantDerivative.lineCurvatureForm_trivial_addOneForm_smulRightOneForm] at hcmp
+  -- Read both integrals against the Riemannian measure.
+  have hαc : Continuous fun x ↦ |1 - ‖α x‖ ^ 2| :=
+    (continuous_const.sub (hα.continuous.norm.pow 2)).abs
+  rw [integralTopForm_smul_riemannianVolumeForm oM hαc (.of_compactSpace _),
+    integralTopForm_smul_riemannianVolumeForm oM hDc (.of_compactSpace _)] at hcmp
+  -- Taubes's rates for the two integrals.
+  have h₁ := mul_integral_abs_one_sub_norm_mk_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ
+    hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM hδ hΩω
+    hu₁ hPu hC hL₀ hC₀ hr1 hr
+  have h₂ := sqrt_mul_integral_norm_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
+    hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM hδ hΩω he₀ he₂ hτJ hu
+    hu₁ hcan hu₀ hphase hD₀ hPu hL hDL hC hr1 hrK
+    ((hDc.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))
+  have hA₁0 : 0 ≤ A₁ := le_trans (by positivity) (hA₁ x₀)
+  have hA₂0 : 0 ≤ A₂ := le_trans (by positivity) (hA₂ x₀)
+  refine hcmp.trans (add_le_add (mul_le_mul_of_nonneg_left ?_ (by positivity))
+    (mul_le_mul_of_nonneg_left ?_ (by positivity)))
+  · rwa [le_div_iff₀ hr0, mul_comm]
+  · rwa [le_div_iff₀ (Real.sqrt_pos.2 hr0), mul_comm]
 
 end TauCeti.SeibergWitten
