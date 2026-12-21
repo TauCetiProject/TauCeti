@@ -387,7 +387,7 @@ theorem rTensor_adjoint_comp_self_apply_add_lTensor_adjoint_comp_self_apply_eq_z
   simp only [inner_add_left, map_add, rTensor_comp, lTensor_comp, comp_apply,
     rTensor_adjoint_inner_left, lTensor_adjoint_inner_left, inner_self_eq_norm_sq,
     inner_zero_left, map_zero] at hx
-  obtain ⟨hA, hB⟩ := (add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).mp hx
+  obtain ⟨hA, hB⟩ := (add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).mp hx
   exact ⟨by simpa using hA, by simpa using hB⟩
 
 end Adjoint

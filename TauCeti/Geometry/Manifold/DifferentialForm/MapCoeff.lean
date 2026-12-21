@@ -241,6 +241,12 @@ theorem mapCoeff_smul_left (c : ℝ) (L : F →L[ℝ] G) :
     mapCoeff (I := I) (M := M) (k := k) (c • L) = c • mapCoeff L :=
   LinearMap.ext fun φ ↦ Subtype.ext (by ext x v; simp)
 
+/-- The coefficient map of smooth forms commutes with negating the map of coefficient spaces. -/
+@[simp]
+theorem mapCoeff_neg_left (L : F →L[ℝ] G) :
+    mapCoeff (I := I) (M := M) (k := k) (-L) = -mapCoeff L :=
+  LinearMap.ext fun φ ↦ Subtype.ext (by ext x v; simp)
+
 /-- The coefficient map of smooth forms sends a finite sum of maps of coefficient spaces to the
 sum of their coefficient maps. -/
 @[simp]
@@ -257,6 +263,13 @@ intact under the inclusion `mapCoeff Complex.ofRealCLM`
 theorem mapCoeff_mapCoeff (L' : G →L[ℝ] G') (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :
     mapCoeff L' (mapCoeff L φ) = mapCoeff (L'.comp L) φ :=
   (rfl)
+
+/-- Applying two coefficient maps in turn is applying a third one that agrees pointwise with their
+composite. -/
+theorem mapCoeff_mapCoeff_eq_mapCoeff {L' : G →L[ℝ] G'} {L : F →L[ℝ] G} {L'' : F →L[ℝ] G'}
+    (h : ∀ v, L' (L v) = L'' v) (φ : SmoothForm I M F k) :
+    mapCoeff L' (mapCoeff L φ) = mapCoeff L'' φ := by
+  rw [mapCoeff_mapCoeff, show L'.comp L = L'' from ContinuousLinearMap.ext h]
 
 /-- Coefficient maps of smooth forms commute with transport of the degree. -/
 theorem mapCoeff_cast {l : ℕ} (h : k = l) (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :

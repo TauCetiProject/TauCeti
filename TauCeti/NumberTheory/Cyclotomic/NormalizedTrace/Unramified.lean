@@ -100,7 +100,7 @@ theorem normalizedTrace_primitiveRoot_succ_pow_eq_zero_of_irreducible
   have hξ : IsPrimitiveRoot ξ p :=
     hμ.pow (pow_pos (Fact.out : p.Prime).pos _) (by ring)
   obtain ⟨τ, hτ⟩ : ∃ τ : L ≃ₐ[E] L, τ ζ = ζ * ξ := minpoly.exists_algEquiv_of_root'
-    (Algebra.IsAlgebraic.isAlgebraic ζ) (by
+    (by
       have : NeZero (p ^ (n + 1)) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
       have hζ' : IsPrimitiveRoot ζ (p ^ (n + 1) * p) := by simpa [pow_succ] using hζ
       have hirr' : Irreducible (cyclotomic (p ^ (n + 1) * p) K) := by

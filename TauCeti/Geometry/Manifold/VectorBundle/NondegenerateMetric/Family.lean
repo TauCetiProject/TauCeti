@@ -184,6 +184,28 @@ theorem apply_eq_inner_of_metric_eq {p : P}
   rw [← g.metric_apply, hr]
   exact r.toNondegenerateMetric_apply x u v
 
+section RiemannianBundle
+
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {p : P}
+
+/-- If a smooth metric family evaluates at the parameter `p` to the installed inner product, so does
+its member `g.metric p`. -/
+theorem metric_apply_eq_inner_of_apply_eq_inner
+    (hg : ∀ y (u v : TangentSpace I y), g (p, y) u v = inner ℝ u v) (y : M)
+    (u v : TangentSpace I y) : g.metric p y u v = inner ℝ u v := by
+  rw [metric_apply, hg]
+
+/-- A smooth metric family supplies smoothness of the fibre metric at any parameter where
+its evaluation agrees with that metric. -/
+theorem isContMDiffRiemannianBundle_of_apply_eq_inner
+    (hg : ∀ y (u v : TangentSpace I y), g (p, y) u v = inner ℝ u v) :
+    IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _) :=
+  ⟨g.metric p, (g.metric p).contMDiff, fun y u v ↦ by
+    rw [ContMDiffNondegenerateMetric.toContMDiffSection_apply,
+      g.metric_apply_eq_inner_of_apply_eq_inner hg]⟩
+
+end RiemannianBundle
+
 /-- A jointly smooth family of Riemannian metrics gives a smooth family of nondegenerate
 metrics with the same metric at each parameter. -/
 theorem exists_metric_eq_toNondegenerateMetric

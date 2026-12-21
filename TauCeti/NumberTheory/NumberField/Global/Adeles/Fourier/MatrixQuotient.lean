@@ -178,7 +178,7 @@ noncomputable def adeleMatrixProdQuotientChar :
     refine DFunLike.ext _ _ fun q ↦ ?_
     induction q using QuotientAddGroup.induction_on with | H x => ?_
     rw [AddChar.quotientLift_mk, AddChar.compAddMonoidHom_apply, one_apply,
-      matrixProdTracePairing_zero, AddMonoidHom.zero_apply, AddChar.map_zero_eq_one]
+      matrixProdTracePairing_zero, zero_apply, AddChar.map_zero_eq_one]
   map_add_eq_mul' R S := by
     refine DFunLike.ext _ _ fun q ↦ ?_
     induction q using QuotientAddGroup.induction_on with | H x => ?_

@@ -238,7 +238,7 @@ theorem smul_kummerCoeff_eq_kernelCharacter_mul_quotientCharacter_nsmul
     obtain ⟨c, hc, hσQ⟩ : ∃ c ∈ C, σ • Q = b • Q + c :=
       ⟨_, W.smul_sub_quotientCharacter_nsmul_mem C hC hp hCp σ Q, (add_sub_cancel _ _).symm⟩
     rw [← torsionCoeffWeilPairing_smul, W.smul_eq_kernelCharacter_nsmul C hC hCp σ hP, hσQ]
-    simp only [z, map_nsmul, map_add, AddMonoidHom.nsmul_apply,
+    simp only [z, map_nsmul, map_add, smul_apply,
       torsionCoeffWeilPairing_eq_zero_of_mem hp hP hc]
     rw [nsmul_zero, add_zero, smul_smul, mul_comm]
   obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 (hz ▸ AddSubgroup.mem_top x)
