@@ -15,6 +15,8 @@ import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Tactic.Ring
 
+import TauCeti.Algebra.Order.WithTop.Untop0
+
 /-!
 # Newton faces of skew Laurent operators
 
@@ -99,6 +101,12 @@ theorem ne_zero_of_newtonFace_eq_singleton {P : SkewMonoidAlgebra K (Multiplicat
     P ≠ 0 := by
   rintro rfl
   exact (Set.singleton_nonempty d).ne_empty (by simpa using hface.symm)
+
+/-- The coefficient at the only contact index of a singleton Newton face is nonzero. -/
+theorem coeff_ne_zero_of_newtonFace_eq_singleton {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    {v : AddValuation K (WithTop ℝ)} {σ : ℝ} {d : ℤ} (hface : P.newtonFace v σ = {d}) :
+    P.coeff (ofAdd d) ≠ 0 :=
+  coeff_ne_zero_of_mem_newtonFace (by rw [hface]; exact Set.mem_singleton d)
 
 /-- The contact set is finite since every contact index has a nonzero coefficient. -/
 theorem newtonFace_finite (P : SkewMonoidAlgebra K (Multiplicative ℤ))
@@ -721,6 +729,16 @@ theorem newtonSlopeMultiplicity_eq_zero_of_forall_eq_top
     simp [h]
   simp [newtonSlopeMultiplicity, hface, Int.csInf_empty, Int.csSup_empty]
 
+/-- An operator of support width zero, that is zero or a Laurent monomial, has multiplicity zero
+at every geometric slope. -/
+theorem newtonSlopeMultiplicity_eq_zero_of_degWidth_eq_zero
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} (hP : P.degWidth = 0)
+    (v : AddValuation K (WithTop ℝ)) (σ : ℝ) : P.newtonSlopeMultiplicity v σ = 0 := by
+  rcases eq_or_ne P 0 with rfl | hP0
+  · exact newtonSlopeMultiplicity_zero v σ
+  · obtain ⟨a, c, -, rfl⟩ := (degWidth_eq_zero_iff_exists_single hP0).mp hP
+    exact newtonSlopeMultiplicity_single a c
+
 section UnitMul
 
 variable [MulSemiringAction (Multiplicative ℤ) K]
@@ -804,6 +822,24 @@ theorem newtonSlopeMultiplicity_mul (hP : P ≠ 0) (hQ : Q ≠ 0) :
   newtonSlopeMultiplicity_mul_of_exists_ne_top hv
     (exists_valuation_coeff_ne_top hP v) (exists_valuation_coeff_ne_top hQ v)
 
+/-- Scaling an operator with no negative terms and Newton face `{0}` at `γ` on the left by the
+inverse of its constant coefficient keeps it without negative terms and with face `{0}`, and
+makes its constant coefficient one. This is the normalization used before splitting off the
+contact term with `exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton`. The scalar
+sits at `Φ⁰` (exponent `0`), where the coefficient action is trivial. -/
+theorem coeff_and_newtonFace_single_inv_mul {γ : ℝ}
+    (hs : ∀ i : ℤ, i < 0 → P.coeff (ofAdd i) = 0) (hface : P.newtonFace v γ = {0}) :
+    (∀ i : ℤ, i < 0 → (single 1 (P.coeff 1)⁻¹ * P).coeff (ofAdd i) = 0) ∧
+      (single 1 (P.coeff 1)⁻¹ * P).coeff (ofAdd 0) = 1 ∧
+      (single 1 (P.coeff 1)⁻¹ * P).newtonFace v γ = {0} := by
+  have h₀ : P.coeff 1 ≠ 0 := by simpa using coeff_ne_zero_of_newtonFace_eq_singleton hface
+  refine ⟨fun i hi ↦ by simp [hs i hi], by simp [inv_mul_cancel₀ h₀], ?_⟩
+  have hc : v (P.coeff 1)⁻¹ ≠ ⊤ := v.ne_top_iff.mpr (inv_ne_zero h₀)
+  rw [newtonFace_eq_image_add_of_val_shift (P := P) (k := 0) (v (P.coeff 1)⁻¹).untop₀ fun i ↦ by
+    rw [coeff_single_mul_ofAdd, one_smul, v.map_mul, WithTop.coe_untop₀_of_ne_top hc, toAdd_one,
+      sub_zero], hface]
+  simp
+
 omit [MulSemiringAction (Multiplicative ℤ) L] in
 /-- Only the zero operator satisfies every tilted valuation bound at a fixed slope. -/
 theorem eq_zero_of_forall_isTiltedBound {v : AddValuation L (WithTop ℝ)} {γ : ℝ}
@@ -844,5 +880,38 @@ theorem exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton
   simpa [neg_mul, add_assoc] using hc'.ge
 
 end DivisionRing
+
+/-! ### Equivariant coefficient maps -/
+
+/-- An equivariant coefficient map that scales valuations by a positive factor `r` preserves
+Newton faces after scaling the geometric slope by `r`. -/
+theorem newtonFace_mapRingHom {K L : Type*} [Ring K] [Ring L]
+    [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
+    (f : K →+*[Multiplicative ℤ] L)
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (σ : ℝ) :
+    (mapRingHom f P).newtonFace vL (r * σ) = P.newtonFace vK σ := by
+  ext i
+  rw [← neg_neg (r * σ), ← neg_neg σ, mem_newtonFace_neg_iff_upper, mem_newtonFace_neg_iff_upper]
+  simp only [coeff_mapRingHom, hval, ne_eq, WithTop.map_eq_top_iff, WithTop.untop₀_map_mul,
+    neg_neg]
+  refine and_congr_right fun _ ↦ forall_congr' fun n ↦ imp_congr_right fun _ ↦ ?_
+  have hL : -(r * (vK (P.coeff (ofAdd n))).untop₀) - -(r * σ) * (n : ℝ) =
+      r * (-(vK (P.coeff (ofAdd n))).untop₀ - -σ * (n : ℝ)) := by ring
+  have hR : -(r * (vK (P.coeff (ofAdd i))).untop₀) - -(r * σ) * (i : ℝ) =
+      r * (-(vK (P.coeff (ofAdd i))).untop₀ - -σ * (i : ℝ)) := by ring
+  rw [hL, hR]; exact mul_le_mul_iff_right₀ hr
+
+/-- An equivariant coefficient map that scales valuations by a positive factor `r` preserves
+Newton slope multiplicities after scaling the geometric slope by `r`. -/
+theorem newtonSlopeMultiplicity_mapRingHom {K L : Type*} [Ring K] [Ring L]
+    [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
+    (f : K →+*[Multiplicative ℤ] L)
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (σ : ℝ) :
+    (mapRingHom f P).newtonSlopeMultiplicity vL (r * σ) = P.newtonSlopeMultiplicity vK σ := by
+  rw [newtonSlopeMultiplicity_def, newtonSlopeMultiplicity_def, newtonFace_mapRingHom f hr hval]
 
 end SkewMonoidAlgebra

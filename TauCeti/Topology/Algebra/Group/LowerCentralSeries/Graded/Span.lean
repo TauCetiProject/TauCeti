@@ -129,9 +129,9 @@ theorem gradedBracket_mem_of_mem_span (W : Submodule (ZMod p) (gradedPiece p G 1
     gradedBracket p G 0 0 x y ∈ W := by
   induction hx, hy using span_induction₂ with
   | mem_mem x y hx hy => exact hS x hx y hy
-  | zero_left y _ => rw [map_zero, AddMonoidHom.zero_apply]; exact zero_mem _
+  | zero_left y _ => rw [map_zero, zero_apply]; exact zero_mem _
   | zero_right x _ => rw [map_zero]; exact zero_mem _
-  | add_left x y z _ _ _ hxz hyz => rw [map_add, AddMonoidHom.add_apply]; exact add_mem hxz hyz
+  | add_left x y z _ _ _ hxz hyz => rw [map_add, add_apply]; exact add_mem hxz hyz
   | add_right x y z _ _ _ hxy hxz => rw [map_add]; exact add_mem hxy hxz
   | smul_left r x y _ _ hxy =>
     rw [← AddMonoidHom.flip_apply, ZMod.map_smul, AddMonoidHom.flip_apply]

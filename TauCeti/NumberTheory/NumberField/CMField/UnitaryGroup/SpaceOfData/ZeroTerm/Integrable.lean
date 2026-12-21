@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Measure.Haar.Quotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.WeilData
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Periodization
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -242,34 +242,20 @@ theorem measureReal_smul_zeroTerm_swap
   -- The slices are equivariant along the core.
   have h_core (ξ) : W.dataHeisenbergRep s₀ y (D.slice W μ θ θ₀ ξ f) = D.slice W μ θ θ₀ ξ g := by
     simpa using ((isMixedLaw_iff D W).1 hT ξ 0 y 0 f).symm
-  -- The sum of `θ₀(g[b + γ])` over `γ ∈ E^p` is `θ(ϱ(x⁻¹ l b) g)`, by the theta expansion.
-  have h_sum (b) : HasSum
-      (fun γ : (FramedHermitianSpace.standard E p).rationalVectors.range.op ↦
-        θ₀ (D.slice W μ θ θ₀ (γ +ᵥ b) g)) (θ (W.dataHeisenbergRep s (D.lVec b) g)) := by
-    refine ((AddMonoidHom.ofInjective (FramedHermitianSpace.standard E p).rationalVectors_injective
-      ).toEquiv.trans (AddSubgroup.equivOp _)).hasSum_iff.1 ?_
-    convert D.hasSum_apply_slice_rationalVectors W μ hθ h₄ h₇ hθ₀
-      (W.dataHeisenbergRep s (D.lVec b) g) using 2 with ξ
-    simp only [Function.comp_apply, Equiv.trans_apply, AddSubgroup.vadd_def,
-      AddSubgroup.equivOp_apply_coe, AddEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
-      AddMonoidHom.ofInjective_apply, op_vadd_eq_add, ← hT.apply_add, add_comm b]
-  have h_inv := D.swap.apply_dataHeisenbergRep_kVec_of_mem W hθ
-  rw [swap_kVec] at h_inv
   -- So the sums over the classes are the theta values defining the exchanged zero term.
   have h_aut : QuotientAddGroup.automorphize
       (Γ := (FramedHermitianSpace.standard E p).rationalVectors.range)
       (fun ξ ↦ θ₀ (D.slice W μ θ θ₀ ξ g)) =
       fun q ↦ θ (W.dataHeisenbergRep s (D.lVec (Quotient.out q)) g) := by
     funext q
-    conv_lhs => rw [← QuotientAddGroup.out_eq' q, QuotientAddGroup.automorphize_mk]
-    exact (h_sum q.out).tsum_eq
+    conv_lhs => rw [← QuotientAddGroup.out_eq' q]
+    exact D.automorphize_apply_slice W μ hθ h₄ h₇ hθ₀ g q.out
   have : Countable (FramedHermitianSpace.standard E p).rationalVectors.range :=
     (Set.countable_range _).to_subtype
   simp only [h_core]
   rw [h𝓕.integral_eq_measureReal_smul_integral_automorphize μ
-    (θ₀.integrable_comp (hT.integrable_apply W h₄ h₇ ν g)) (h_aut ▸
-      ((W.dataHeisenbergRep s).continuous_apply_map_out (D.adelicHeisenbergDatum_lVec_lVec _ _)
-        h_inv g).aestronglyMeasurable), h_aut]
+    (θ₀.integrable_comp (hT.integrable_apply W h₄ h₇ ν g)) (D.continuous_automorphize_apply_slice
+      W μ hθ h₄ h₇ hθ₀ g).aestronglyMeasurable, h_aut]
   simp only [D.swap.dataHeisenbergRep_coreVec_add_kVec W]
   simp only [swap_kVec, coreVec_eq_of_ι_eq D (swap_ι D), g]
 

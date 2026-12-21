@@ -48,6 +48,8 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.equiv_apply`: `EuclideanSpace.equiv` reads a vector as its coordinates.
 * `EuclideanSpace.dotProduct_ofLp_self`: the coordinate dot product of a real Euclidean vector
   with itself is its squared norm.
+* `EuclideanSpace.ofLp_dotProduct_ofLp`: the coordinate dot product of two real Euclidean vectors
+  is their inner product.
 * `EuclideanSpace.orthonormal_toLp_iff_star_dotProduct`: a family of coordinate vectors is
   orthonormal in Euclidean space exactly when `star (u a) ⬝ᵥ u b = δₐ_b`.
 * `EuclideanSpace.measurableSet_setOf_forall_pos`: the real positive orthant is measurable.
@@ -139,6 +141,8 @@ Borel measurable structure on the scalar field.
   norm, as a linear isometric automorphism of `EuclideanSpace 𝕜 ι`.
 * `PiLp.inner_single_left`, `PiLp.inner_single_right`: the inner product against `PiLp.single 2 i v`
   extracts the `i`-th coordinate inner product.
+* `PiLp.norm_sq_eq_sum_inner`: the squared norm of an element of a finite Hilbert sum is the sum
+  of the inner products of its components with themselves.
 * `PiLp.adjoint_singleCLM`, `PiLp.adjoint_proj`: the coordinate inclusion into a Hilbert sum and
   the coordinate projection are adjoint to each other.
 * `LinearIsometry.adjoint_piLpExtendByZero_apply`: the adjoint of the zero extension along an
@@ -186,6 +190,12 @@ theorem dotProduct_ofLp_self {ι : Type*} [Fintype ι] (x : EuclideanSpace ℝ �
     WithLp.ofLp x ⬝ᵥ WithLp.ofLp x = ‖x‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_eq_star_dotProduct]
   simp
+
+open scoped InnerProductSpace in
+/-- The dot product of the coordinates of two real Euclidean vectors is their inner product. -/
+theorem ofLp_dotProduct_ofLp {ι : Type*} [Fintype ι] (x y : EuclideanSpace ℝ ι) :
+    WithLp.ofLp x ⬝ᵥ WithLp.ofLp y = ⟪x, y⟫_ℝ := by
+  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
 
 /-- A family of coordinate vectors is orthonormal in Euclidean space exactly when its
 coordinate Gram matrix is the identity, `star (u a) ⬝ᵥ u b = δₐ_b`. -/
@@ -1199,6 +1209,12 @@ variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {F : ι �
 @[simp] theorem inner_single_right (i : ι) (v : F i) (w : PiLp 2 F) :
     ⟪w, PiLp.single 2 i v⟫_𝕜 = ⟪w i, v⟫_𝕜 := by
   rw [← inner_conj_symm, inner_single_left, inner_conj_symm]
+
+omit [DecidableEq ι] in
+/-- The squared norm of an element of a finite Hilbert sum is the sum of the inner products of its
+components with themselves: `‖x‖² = ∑ᵢ ⟪xᵢ, xᵢ⟫`. -/
+theorem norm_sq_eq_sum_inner (x : PiLp 2 F) : (‖x‖ : 𝕜) ^ 2 = ∑ i, ⟪x i, x i⟫_𝕜 :=
+  (inner_self_eq_norm_sq_to_K x).symm.trans (PiLp.inner_apply x x)
 
 section Adjoint
 

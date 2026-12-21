@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
-import Mathlib.Topology.TietzeExtension
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.MeanValueInequality
-import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Subharmonicity from the sub-mean-value inequality on small balls
@@ -45,6 +44,18 @@ harmonic extensions of the continuous majorants of `u` on the sphere
 over the sphere is the infimum of the integrals of those majorants
 (`UpperSemicontinuous.erealIntegral_eq_iInf_integral`).
 
+The local criterion shows that negatives of superharmonic functions in the sense of
+`TauCeti.IsSuperharmonicOn`, whose mean-value inequality is tested on balls by continuous
+minorants, are subharmonic. If `s` is superharmonic on `U` and finite at an interior point `x`,
+then on each small closed ball about `x` in `U` its mean is at most `s x`, so its real part is
+integrable on the ball and its ball mean is a Lebesgue average; this is the sub-mean-value
+inequality on small balls for `-s`, which is therefore subharmonic
+(`TauCeti.IsSuperharmonicOn.eSubharmonicOn_neg`). With the converse
+`TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`, `-u` is superharmonic exactly when `u` is
+subharmonic and finite somewhere on each connected component of `U`
+(`TauCeti.isSuperharmonicOn_neg_iff`). Results proved for superharmonic functions, such as the
+superharmonic representative of a limit in `L¹_loc`, thus yield subharmonic functions.
+
 ## Main declarations
 
 * `TauCeti.mul_le_erealIntegral_toSphere_of_forall_le_of_harmonicOnNhd`: an upper semicontinuous
@@ -56,6 +67,10 @@ over the sphere is the infimum of the integrals of those majorants
 * `UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_ball`: the
   sub-mean-value inequality on the balls of arbitrarily small radius about each interior point
   suffices for subharmonicity.
+* `TauCeti.IsSuperharmonicOn.eSubharmonicOn_neg`: the negative of a superharmonic function is
+  subharmonic.
+* `TauCeti.isSuperharmonicOn_neg_iff`: `-u` is superharmonic if and only if `u` is subharmonic and
+  finite somewhere on each connected component.
 
 ## References
 
@@ -81,40 +96,10 @@ theorem mul_le_erealIntegral_toSphere_of_forall_le_of_harmonicOnNhd {x : E} {r :
     (hcomp : ∀ h : E → ℝ, HarmonicOnNhd h (ball x r) → ContinuousOn h (closedBall x r) →
       (∀ y ∈ sphere x r, u y ≤ h y) → u x ≤ h x) :
     ((volume : Measure E).toSphere.real univ : EReal) * u x ≤
-      erealIntegral (volume : Measure E).toSphere fun θ ↦ u (x + r • (θ : E)) := by
-  rcases subsingleton_or_nontrivial E with _ | _
-  · -- In the trivial space the unit sphere is empty, and both sides vanish.
-    simp [Measure.eq_zero_of_isEmpty]
-  have hmem (θ : sphere (0 : E) 1) : x + r • (θ : E) ∈ sphere x r := by
-    simp [norm_smul, abs_of_pos hr]
-  have hf : UpperSemicontinuous fun θ : sphere (0 : E) 1 ↦ u (x + r • (θ : E)) :=
-    upperSemicontinuousOn_univ_iff.1 (hu.comp (by fun_prop) fun θ _ ↦ hmem θ)
-  -- The integral over the sphere is the infimum of the integrals of the continuous majorants `g`.
-  rw [hf.erealIntegral_eq_iInf_integral fun θ ↦ htop _ (hmem θ)]
-  refine le_iInf₂ fun g hg ↦ ?_
-  -- Let `h` be harmonic in the ball, with the values of `g` on the sphere.
-  obtain ⟨G, hG⟩ := ContinuousMap.exists_restrict_eq isClosed_sphere g
-  obtain ⟨h, hh, hhc, hhs⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
-    (c := x) (r := r) (g := fun z ↦ G (r⁻¹ • (z - x))) (by fun_prop)
-  have hhθ (θ : sphere (0 : E) 1) : h (x + r • (θ : E)) = g θ := by
-    simp only [hhs (hmem θ), add_sub_cancel_left, inv_smul_smul₀ hr.ne', ← hG,
-      ContinuousMap.restrict_apply]
-  -- Since `u ≤ h` on the sphere, `u x ≤ h x`, and `σ h x` is the integral of `g`.
-  have hux : u x ≤ h x := by
-    refine hcomp h hh hhc fun z hz ↦ ?_
-    have hθ : r⁻¹ • (z - x) ∈ sphere (0 : E) 1 := by
-      simp [norm_smul, abs_of_pos hr, ← dist_eq_norm, mem_sphere.1 hz, hr.ne']
-    have hz : x + r • (r⁻¹ • (z - x)) = z := by rw [smul_inv_smul₀ hr.ne', add_sub_cancel]
-    have h₁ := hhθ ⟨_, hθ⟩
-    have h₂ := hg ⟨_, hθ⟩
-    simp only [hz] at h₁ h₂
-    rwa [h₁]
-  calc ((volume : Measure E).toSphere.real univ : EReal) * u x
-      ≤ ((volume : Measure E).toSphere.real univ : EReal) * (h x : EReal) :=
-        mul_le_mul_of_nonneg_left hux (EReal.coe_nonneg.2 measureReal_nonneg)
-    _ = ((∫ θ, g θ ∂(volume : Measure E).toSphere : ℝ) : EReal) := by
-        rw [← EReal.coe_mul, ← smul_eq_mul, ← hh.integral_toSphere_eq_of_continuousOn hhc hr]
-        simp_rw [hhθ]
+      erealIntegral (volume : Measure E).toSphere fun θ ↦ u (x + r • (θ : E)) :=
+  le_erealIntegral_toSphere_of_forall_harmonicOnNhd hr hu htop fun h hh hhc hle ↦ by
+    rw [EReal.coe_mul]
+    exact mul_le_mul_of_nonneg_left (hcomp h hh hhc hle) (EReal.coe_nonneg.2 measureReal_nonneg)
 
 /-- A function lying below `h - ε ‖· - c‖²` on `ball z₀ ρ`, with `h` harmonic and `ε > 0`, and
 equal to it at `z₀`, violates the sub-mean-value inequality on that ball: the quadratic term has
@@ -277,5 +262,54 @@ theorem _root_.UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIn
       (fun y hy ↦ htop y (hxr (ball_subset_closedBall hy)))
       (fun y hy ↦ hmean y (interior_maximal (ball_subset_closedBall.trans hxr) isOpen_ball hy))
       hh hhc hle x (mem_closedBall_self hr.le)
+
+/-! ### Negatives of superharmonic functions -/
+
+/-- **Superharmonic and subharmonic functions.** If `s` is superharmonic on `U` in the sense of
+`TauCeti.IsSuperharmonicOn`, then `-s` is subharmonic on `U` in the sense of
+`TauCeti.ESubharmonicOn`. -/
+theorem IsSuperharmonicOn.eSubharmonicOn_neg {s : E → EReal} (hs : IsSuperharmonicOn s U) :
+    ESubharmonicOn (-s) U := by
+  refine UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_ball
+    (continuous_neg.comp_lowerSemicontinuousOn_antitone hs.lowerSemicontinuousOn
+      fun _ _ h ↦ EReal.neg_le_neg_iff.2 h)
+    (fun x hx ↦ by simpa [EReal.neg_eq_top_iff] using hs.ne_bot x hx) fun x hx ↦ ?_
+  obtain ⟨R, hR, hxR⟩ := Metric.isOpen_iff.1 isOpen_interior x hx
+  refine Eventually.frequently ?_
+  filter_upwards [Ioo_mem_nhdsGT hR] with r hr
+  have hpos : 0 < (volume : Measure E).real (ball x r) := measureReal_ball_pos _ x hr.1
+  rcases eq_or_ne (s x) ⊤ with hxtop | hxtop
+  · simp [hxtop, EReal.coe_mul_bot_of_pos hpos]
+  -- The mean of `s` over `ball x r` is at most the finite value `s x`, so it is the Lebesgue
+  -- average of the real part of `s`, and `-s` is the coercion of `-s.toReal` a.e. on the ball.
+  have hsub : closedBall x r ⊆ U := (closedBall_subset_ball hr.2).trans (hxR.trans interior_subset)
+  have hlsc := hs.lowerSemicontinuousOn.mono hsub
+  have hbot : ∀ y ∈ closedBall x r, s y ≠ ⊥ := fun y hy ↦ hs.ne_bot y (hsub hy)
+  have hle := hs.ballMean_le hr.1 hsub
+  have hm : ballMean s x r ≠ ⊤ := ne_top_of_le_ne_top hxtop hle
+  have hae : (-s) =ᵐ[(volume : Measure E).restrict (ball x r)]
+      fun y ↦ ((-(s y).toReal : ℝ) : EReal) := by
+    filter_upwards [hlsc.ae_ne_top_of_ballMean_ne_top hbot hm, ae_restrict_mem measurableSet_ball]
+      with y hy hyB
+    rw [Pi.neg_apply, EReal.coe_neg, EReal.coe_toReal hy (hbot y (ball_subset_closedBall hyB))]
+  obtain ⟨a, ha⟩ : ∃ a : ℝ, s x = a :=
+    ⟨_, (EReal.coe_toReal hxtop (hbot x (mem_closedBall_self hr.1.le))).symm⟩
+  rw [hlsc.ballMean_eq_setAverage_toReal hbot hm, ha, EReal.coe_le_coe_iff, setAverage_eq,
+    smul_eq_mul, inv_mul_le_iff₀ hpos] at hle
+  rw [erealIntegral_congr_ae hae, erealIntegral_coe (f := fun y ↦ -(s y).toReal)
+    (hlsc.integrableOn_toReal_of_ballMean_ne_top hbot hm).neg, integral_neg, Pi.neg_apply, ha]
+  norm_cast
+  linarith
+
+/-- **Superharmonicity of `-u`.** The negative of `u : E → EReal` is superharmonic on `U` in the
+sense of `TauCeti.IsSuperharmonicOn` if and only if `u` is subharmonic on `U` and finite somewhere
+on each connected component of `U`. -/
+theorem isSuperharmonicOn_neg_iff :
+    IsSuperharmonicOn (-u) U ↔
+      ESubharmonicOn u U ∧ ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥ := by
+  refine ⟨fun h ↦ ⟨by simpa using h.eSubharmonicOn_neg, fun x hx ↦ ?_⟩,
+    fun h ↦ h.1.isSuperharmonicOn_neg h.2⟩
+  obtain ⟨y, hy, hne⟩ := h.exists_ne_top x hx
+  exact ⟨y, hy, by simpa [EReal.neg_eq_top_iff] using hne⟩
 
 end TauCeti

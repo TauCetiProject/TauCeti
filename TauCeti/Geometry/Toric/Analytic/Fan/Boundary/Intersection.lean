@@ -101,9 +101,6 @@ theorem existsUnique_iInter_analyticBoundaryComponent_eq_closure (S : Set Phi.Ra
       closure (Phi.analyticConeOrbit hPhi sigma) := by
     rw [← Phi.iInter_analyticBoundaryComponent_eq_closure_analyticConeOrbit hPhi sigma]
     simp only [hSigma]
-  refine ⟨sigma, ⟨hSigma, hEq⟩, fun upsilon h ↦ ?_⟩
-  apply le_antisymm
-  · exact Phi.le_iff_forall_ray_le.mpr fun rho hrho ↦ (hSigma rho).mpr ((h.1 rho).mp hrho)
-  · exact Phi.le_iff_forall_ray_le.mpr fun rho hrho ↦ (h.1 rho).mpr ((hSigma rho).mp hrho)
+  exact ⟨sigma, ⟨hSigma, hEq⟩, fun _ h ↦ Phi.cone_eq_of_rays_eq h.1 hSigma⟩
 
 end TauCeti.Toric.Fan

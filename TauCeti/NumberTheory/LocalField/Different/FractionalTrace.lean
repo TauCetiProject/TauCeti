@@ -42,6 +42,25 @@ theorem exists_trace_eq_iff_le_normalizedRealAddVal_valuation [Algebra.IsSeparab
     ramificationIndex_eq_ramificationIdx]
   rw [← FractionalIdeal.mem_trace (A := 𝒪[K]), trace_maximalIdeal_zpow]
 
+/-- A trace-one element exists whose valuation is an integer at least the negative different
+exponent, with the valuation normalized to give a uniformizer value one. -/
+theorem exists_trace_eq_one_le_normalizedRealAddVal [Algebra.IsSeparable K L] :
+    ∃ (x : L) (r : ℤ), Algebra.trace K L x = 1 ∧
+      (valuation L).normalizedRealAddVal x = ((r : ℝ) : WithTop ℝ) ∧
+        -(differentExponent K L : ℤ) ≤ r := by
+  let d := differentExponent K L
+  obtain ⟨x, hx, htrace⟩ :=
+    (exists_trace_eq_iff_le_normalizedRealAddVal_valuation (K := K) (L := L) (-(d : ℤ)) 1).mpr
+      (by simp [d])
+  have hxne : x ≠ 0 := by
+    intro he
+    rw [he, map_zero] at htrace
+    exact zero_ne_one htrace
+  obtain ⟨r, hr⟩ := (valuation L).exists_int_normalizedRealAddVal
+    ((valuation L).ne_zero_iff.mpr hxne)
+  rw [hr, WithTop.coe_le_coe] at hx
+  exact ⟨x, r, htrace, hr, by exact_mod_cast hx⟩
+
 /-- Measured in the extension field, the valuation of a trace gains at least the different
 exponent minus `e - 1`. This includes zero inputs and zero traces, with valuation `⊤`. -/
 theorem normalizedRealAddVal_valuation_add_differentExponent_le_trace_add (x : L) :

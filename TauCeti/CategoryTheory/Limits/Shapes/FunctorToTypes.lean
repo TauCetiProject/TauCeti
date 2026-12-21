@@ -25,6 +25,7 @@ Complements to `Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes`:
   (`CategoryTheory.FunctorToTypes.binaryProductIso_hom_app_fst`,
   `CategoryTheory.FunctorToTypes.binaryProductIso_hom_app_snd`), the counterparts of Mathlib's
   `binaryProductIso_inv_comp_fst_apply` and `binaryProductIso_inv_comp_snd_apply`.
+* **Indexed products**: the functor of tuples of values `CategoryTheory.FunctorToTypes.pi`.
 * **Indexed coproducts**: the pointwise disjoint union (sigma) functor
   `CategoryTheory.FunctorToTypes.sigma`, its canonical inclusions
   `CategoryTheory.FunctorToTypes.sigma.ι`, and
@@ -47,7 +48,7 @@ public section
 
 open CategoryTheory Limits
 
-universe w v u
+universe w w' v u
 
 namespace CategoryTheory.FunctorToTypes
 
@@ -69,6 +70,13 @@ lemma binaryProductIso_hom_app_snd (c : C) (p : (F ⨯ G).obj c) :
   simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, prod.snd_app,
     TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] using
     ConcreteCategory.congr_hom (congr_app (binaryProductIso_hom_comp_snd F G) c) p
+
+/-- The functor `A ↦ ∀ i, (F i).obj A` of tuples of values of a family `F : I → C ⥤ Type w`. -/
+-- Exposed so that later lemmas see the objects `∀ i, (F i).obj A` and the entrywise maps.
+@[expose, simps]
+def pi {I : Type w'} (F : I → C ⥤ Type w) : C ⥤ Type (max w w') where
+  obj A := ∀ i, (F i).obj A
+  map g := ↾fun x i => (F i).map g (x i)
 
 /-- The pointwise disjoint union (sigma) functor `B ↦ Σ j, (X j).obj B` of a family
 `X : J → C ⥤ Type w`. -/

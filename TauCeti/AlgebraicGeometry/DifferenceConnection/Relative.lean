@@ -118,6 +118,28 @@ abbrev homMk {E F : RelativeDifferenceConnection σ I} (f : E.sheaf ⟶ F.sheaf)
 @[ext] lemma hom_ext {E F : RelativeDifferenceConnection σ I} {f g : E ⟶ F}
     (h : f.hom.hom = g.hom.hom) : f = g := ObjectProperty.hom_ext _ (Inserter.hom_ext h)
 
+/-- Construct an isomorphism of relative difference connections from an isomorphism of underlying
+sheaves intertwining the connection isomorphisms away from the pole divisor. -/
+def isoMk {E F : RelativeDifferenceConnection σ I} (e : E.sheaf ≅ F.sheaf)
+    (h : E.iso.hom ≫ (pullback (Scheme.Opens.ι I.support.compl)).map ((pullback σ).map e.hom) =
+      (pullback (Scheme.Opens.ι I.support.compl)).map e.hom ≫ F.iso.hom) : E ≅ F :=
+  ObjectProperty.isoMk _ (Inserter.mkIso e h.symm)
+
+@[simp] lemma isoMk_hom_hom_hom {E F : RelativeDifferenceConnection σ I} (e : E.sheaf ≅ F.sheaf)
+    (h) : (isoMk e h).hom.hom.hom = e.hom := (rfl)
+
+@[simp] lemma isoMk_inv_hom_hom {E F : RelativeDifferenceConnection σ I} (e : E.sheaf ≅ F.sheaf)
+    (h) : (isoMk e h).inv.hom.hom = e.inv := (rfl)
+
+/-- Composing horizontal morphisms with `isoMk` commutes whenever the underlying sheaf square
+commutes. -/
+lemma comp_isoMk_hom {E₁ E₂ F₁ F₂ : RelativeDifferenceConnection σ I}
+    (f : E₁ ⟶ E₂) (g : F₁ ⟶ F₂) (e₁ : E₁.sheaf ≅ F₁.sheaf) (e₂ : E₂.sheaf ≅ F₂.sheaf)
+    (h₁ h₂) (hsq : f.hom.hom ≫ e₂.hom = e₁.hom ≫ g.hom.hom) :
+    f ≫ (isoMk e₂ h₂).hom = (isoMk e₁ h₁).hom ≫ g :=
+  hom_ext (by simpa only [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+    isoMk_hom_hom_hom] using hsq)
+
 -- The functor body must reduce in the public forget_map statement to type its right side.
 variable (σ I) in
 /-- The forgetful functor from relative difference connections to finite locally free sheaves. -/
@@ -270,6 +292,10 @@ using the pullback composition comparison on the source and target sheaves. -/
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
     ((enlarge σ h).map f).hom.hom = f.hom.hom := (rfl)
 
+@[simp]
+lemma enlarge_comp_forget {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
+    enlarge σ h ⋙ forget σ I' = forget σ I := (rfl)
+
 instance enlarge_faithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
     (enlarge σ h).Faithful where
   -- Enlargement preserves the underlying sheaf morphism definitionally.
@@ -305,12 +331,12 @@ def fullyFaithfulEnlarge {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.s
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `I`. -/
 abbrev enlargeMulLeft (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ (I * J) :=
-  enlarge σ ((compl_support_mul I J).le.trans inf_le_left)
+  enlarge σ (Scheme.IdealSheafData.compl_support_mul_le_left I J)
 
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `J`. -/
 abbrev enlargeMulRight (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ J ⥤ RelativeDifferenceConnection σ (I * J) :=
-  enlarge σ ((compl_support_mul I J).le.trans inf_le_right)
+  enlarge σ (Scheme.IdealSheafData.compl_support_mul_le_right I J)
 
 end Enlargement
 

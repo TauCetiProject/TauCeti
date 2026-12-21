@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Existence
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Fredholm.MethodOfContinuity
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.WeakLimit
@@ -53,13 +54,14 @@ exponent `1 < p < ∞` this file proves:
   (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`).
   For every `1 < p < ∞`, with a drift, a single-radius estimate whose threshold depends on `r₀`
   is in `Dirichlet/SmallMeanOscillation.lean`
-  (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`).
-* **The normalized threshold estimate, for `p ≥ n + 1`** (in the `TauCeti.PDE` namespace,
-  `exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`):
-  the threshold estimate with a drift as `λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖L u‖_{Lᵖ(Ω)}`, for all `λ > 0` at
-  once, where `δ` and `C` depend on the coefficients only through the ellipticity ratio
-  `Λ / λ ≤ K`, the normalized bounds `‖b‖ / λ ≤ β` and `|c| / λ ≤ κ` and the normalized VMO modulus
-  `η_A(r₀) / λ ≤ δ`.
+  (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`), with
+  its normalized form beside it.
+* **The normalized threshold estimate, for `p ≥ n + 1`**: the threshold estimate with a drift as
+  `λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖L u‖_{Lᵖ(Ω)}`, for all `λ > 0` at once, where `δ` and `C` depend on the
+  coefficients only through the ellipticity ratio `Λ / λ ≤ K`, the normalized bounds `‖b‖ / λ ≤ β`
+  and `|c| / λ ≤ κ` and the normalized VMO modulus `η_A(r₀) / λ ≤ δ`. In the `TauCeti.PDE`
+  namespace this is
+`exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`.
 * **The normalized estimate uniformly in the VMO modulus, for every `p`**: the estimate uniform in
   the VMO modulus as `λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖L u‖_{Lᵖ(Ω)}`, for all `λ > 0` at once, where `C`
   depends on the coefficients only through the ellipticity ratio `Λ / λ ≤ K`, the normalized
@@ -644,14 +646,6 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulu
   exact hC hAm hAΛ hell hη (b := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp) hc
     hcκ hc0 u f hu0 (heq.mono fun x hx => by rwa [Pi.zero_apply, inner_zero_left, add_zero])
 
-/-- From `‖u‖ ≤ C ‖λ⁻¹ • f‖` with `λ > 0`, the normalized bound `λ ‖u‖ ≤ C ‖f‖`. -/
-private theorem mul_norm_le_of_norm_le_mul_norm_inv_smul {lam : ℝ} (hlam : 0 < lam) {C : ℝ}
-    {Omega : Opens E} {u : Wkp volume Omega p 2} {f : Lp ℝ p (volume.restrict (Omega : Set E))}
-    (hu : ‖u‖ ≤ C * ‖lam⁻¹ • f‖) : lam * ‖u‖ ≤ C * ‖f‖ := by
-  rw [norm_smul, Real.norm_of_nonneg (inv_pos.2 hlam).le] at hu
-  calc lam * ‖u‖ ≤ lam * (C * (lam⁻¹ * ‖f‖)) := by gcongr
-    _ = C * ‖f‖ := by field_simp
-
 /-- **The a priori estimate for the Dirichlet problem with a drift, uniformly in the VMO modulus,
 for `p ≥ n + 1`, with constants depending on the coefficients only through the ellipticity ratio**
 (Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}`
@@ -673,7 +667,8 @@ the equation is invariant under dividing `A`, `b`, `c` and `f` by `λ`, which tu
 coefficients into ones with ellipticity constant `1`, bound `K`, VMO modulus `η_A / λ`,
 `‖b‖ / λ ≤ β` and `|c| / λ ≤ κ`. The factor `λ` in the conclusion cannot be dropped: for `A = λ I`
 and `b = 0`, `c = 0` the solution of `λ Δu = f` is `λ⁻¹` times that of `Δu = f`. -/
-theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le
+theorem
+exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le
     (hp : 1 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (K : ℝ≥0) (β κ : ℝ) :

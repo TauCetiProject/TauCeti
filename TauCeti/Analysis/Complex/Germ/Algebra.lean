@@ -468,13 +468,13 @@ theorem ofFun_eval_polynomial (p : Polynomial ℂ) :
   apply Subtype.ext
   calc
     _ = Germ.coeAlgHom (R := ℂ) (l := 𝓝ˢ s) (fun z ↦ p.eval z) := by
-          rw [coe_ofFun, Germ.coeAlgHom_apply]
+          rw [coe_ofFun, Germ.coe_coeAlgHom]
     _ = Germ.coeAlgHom (R := ℂ) (l := 𝓝ˢ s) (Polynomial.aeval (id : ℂ → ℂ) p) := by
           rw [hfun]
     _ = Polynomial.aeval (Germ.coeAlgHom (R := ℂ) (l := 𝓝ˢ s) id) p :=
           (Polynomial.aeval_algHom_apply (Germ.coeAlgHom (R := ℂ) (l := 𝓝ˢ s)) (id : ℂ → ℂ) p).symm
     _ = _ := by
-          rw [Polynomial.aeval_subalgebra_coe, coe_ofFun, Germ.coeAlgHom_apply]
+          rw [Polynomial.aeval_subalgebra_coe, coe_ofFun, Germ.coe_coeAlgHom]
 
 /-- A holomorphic germ near `s` whose spectrum lies in `t` tends to `𝓝ˢ t` along `𝓝ˢ s`. -/
 theorem tendsto_nhdsSet (f : holomorphicGerms s) (hf : spectrum ℂ f ⊆ t) :

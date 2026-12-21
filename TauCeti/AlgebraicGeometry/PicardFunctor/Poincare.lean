@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Scheme
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Representable
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
 
 /-!
@@ -80,20 +81,33 @@ theorem rigidifiedPicardSchemeIso_hom_app_mul {T : Over S} (φ ψ : T ⟶ picard
   simp only [rigidifiedPicardSchemeIso_hom_app, picardSchemeRepresentableBy_homEquiv_mul]
   exact map_add ((rigidifiedPicardFppfIso f x₀ hx₀ hRigid).inv.app (op T)).hom _ _
 
+/-- The Picard scheme represents the functor of rigidified classes. -/
+def rigidifiedPicardSchemeRepresentableBy :
+    (rigidifiedPicardFunctor f x₀ hx₀ ⋙ forget CommGrpCat).RepresentableBy (picardScheme f) :=
+  (Functor.RepresentableBy.equivUliftYonedaIso _ _).symm (rigidifiedPicardSchemeIso f x₀ hx₀ hRigid)
+
+/-- The representing equivalence evaluates the rigidified Picard isomorphism on the lifted
+parameter morphism. -/
+@[simp↓]
+theorem rigidifiedPicardSchemeRepresentableBy_homEquiv {T : Over S} (φ : T ⟶ picardScheme f) :
+    (rigidifiedPicardSchemeRepresentableBy f x₀ hx₀ hRigid).homEquiv φ =
+      (rigidifiedPicardSchemeIso f x₀ hx₀ hRigid).hom.app (op T) ⟨φ⟩ := (rfl)
+
 /-- A representative of the universal rigidified line-bundle class on
 `picardScheme f ×_S X`. Its rigidification is along the base-changed section. -/
 def poincareLineBundle :
     RigidifiedLineBundle (baseChangeSection f x₀ hx₀ (picardScheme f)) :=
-  (RigidifiedLineBundleClass.mk_surjective
-    ((rigidifiedPicardSchemeIso f x₀ hx₀ hRigid).hom.app (op (picardScheme f)) ⟨𝟙 _⟩)).choose
+  (rigidifiedPicardSchemeRepresentableBy f x₀ hx₀ hRigid).universalRigidifiedLineBundle (𝟙 _)
 
 /-- The class of the Poincaré bundle corresponds to the identity morphism of
 `picardScheme f`, the universal point. -/
+@[simp]
 theorem mk_poincareLineBundle :
     RigidifiedLineBundleClass.mk (poincareLineBundle f x₀ hx₀ hRigid) =
       (rigidifiedPicardSchemeIso f x₀ hx₀ hRigid).hom.app (op (picardScheme f)) ⟨𝟙 _⟩ :=
-  (RigidifiedLineBundleClass.mk_surjective
-    ((rigidifiedPicardSchemeIso f x₀ hx₀ hRigid).hom.app (op (picardScheme f)) ⟨𝟙 _⟩)).choose_spec
+  ((rigidifiedPicardSchemeRepresentableBy f x₀ hx₀ hRigid).mk_universalRigidifiedLineBundle
+    (𝟙 _)).trans
+    (rigidifiedPicardSchemeRepresentableBy_homEquiv f x₀ hx₀ hRigid _)
 
 /-- Pulling the Poincaré bundle back along a morphism to the Picard scheme gives the
 rigidified line-bundle class classified by that morphism. -/
@@ -101,14 +115,18 @@ rigidified line-bundle class classified by that morphism. -/
 theorem mk_pullback_poincareLineBundle {T : Over S} (φ : T ⟶ picardScheme f) :
     RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
       (baseChangeSection_comp_pullback_map f x₀ hx₀ φ) (poincareLineBundle f x₀ hx₀ hRigid)) =
+      (rigidifiedPicardSchemeIso f x₀ hx₀ hRigid).hom.app (op T) ⟨φ⟩ :=
+  let R := rigidifiedPicardSchemeRepresentableBy f x₀ hx₀ hRigid
+  (R.mk_pullback_universalRigidifiedLineBundle (𝟙 _) φ).trans
+    (rigidifiedPicardSchemeRepresentableBy_homEquiv f x₀ hx₀ hRigid φ)
+
+/-- Pullback of the class of the Poincaré bundle gives the class classified by the morphism. -/
+@[simp↓]
+theorem pullback_mk_poincareLineBundle {T : Over S} (φ : T ⟶ picardScheme f) :
+    RigidifiedLineBundleClass.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ φ)
+      (RigidifiedLineBundleClass.mk (poincareLineBundle f x₀ hx₀ hRigid)) =
       (rigidifiedPicardSchemeIso f x₀ hx₀ hRigid).hom.app (op T) ⟨φ⟩ := by
-  rw [← rigidifiedPicardFunctor_map_mk f x₀ hx₀ φ.op, mk_poincareLineBundle]
-  have h : (uliftYoneda.obj (picardScheme f)).map φ.op ⟨𝟙 _⟩ =
-      (⟨φ⟩ : ULift.{u + 1} (T ⟶ picardScheme f)) := congrArg ULift.up (Category.comp_id φ)
-  have hn := ConcreteCategory.congr_hom
-    ((rigidifiedPicardSchemeIso f x₀ hx₀ hRigid).hom.naturality φ.op) ⟨𝟙 _⟩
-  simp only [ConcreteCategory.comp_apply, h] at hn
-  exact hn.symm
+  rw [RigidifiedLineBundleClass.pullback_mk, mk_pullback_poincareLineBundle]
 
 /-- A rigidified line bundle has a unique classifying morphism to the Picard scheme.
 The pullback of the Poincaré bundle along this morphism has the prescribed rigidified class. -/
@@ -116,16 +134,10 @@ theorem existsUnique_mk_pullback_poincareLineBundle_eq_mk {T : Over S}
     (L : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ T)) :
     ∃! φ : T ⟶ picardScheme f, RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
       (baseChangeSection_comp_pullback_map f x₀ hx₀ φ) (poincareLineBundle f x₀ hx₀ hRigid)) =
-      RigidifiedLineBundleClass.mk L := by
-  let c := ((rigidifiedPicardSchemeIso f x₀ hx₀ hRigid).app (op T)).toEquiv
-  let x : ULift.{u + 1} (T ⟶ picardScheme f) := c.symm (RigidifiedLineBundleClass.mk L)
-  have hx : (rigidifiedPicardSchemeIso f x₀ hx₀ hRigid).hom.app (op T) x =
       RigidifiedLineBundleClass.mk L :=
-    c.apply_symm_apply _
-  refine ⟨x.down, (mk_pullback_poincareLineBundle f x₀ hx₀ hRigid x.down).trans hx, ?_⟩
-  intro y hy
-  rw [mk_pullback_poincareLineBundle] at hy
-  exact congrArg ULift.down (c.injective (hy.trans hx.symm))
+  let R := rigidifiedPicardSchemeRepresentableBy f x₀ hx₀ hRigid
+  R.existsUnique_mk_pullback_universalRigidifiedLineBundle_eq (𝟙 _)
+    Function.injective_id ⟨RigidifiedLineBundleClass.mk L, rfl⟩
 
 end
 
