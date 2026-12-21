@@ -539,7 +539,7 @@ theorem MemLp.tendsto_eLpNorm_condExp [IsFiniteMeasure μ] {ι : Type*} [Preorde
     {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
     Tendsto (fun i => eLpNorm (μ[f | ℱ i] - μ[f | ⨆ i, ℱ i]) p μ) atTop (𝓝 0) := by
   -- Sample `ℱ` along monotone sequences tending to infinity, which keep its supremum.
-  refine TauCeti.tendsto_atTop_of_forall_monotone_seq fun u hu hu_top => ?_
+  refine TauCeti.tendsto_of_forall_monotone_seq fun u hu hu_top => ?_
   have hlim := hf.tendsto_eLpNorm_condExp_of_tendsto
     (fun g => MeasureTheory.tendsto_eLpNorm_condExp (ℱ := ℱ.comp hu) g) hp
   rw [ℱ.iSup_comp_of_tendsto_atTop hu hu_top] at hlim

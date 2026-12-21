@@ -13,7 +13,7 @@ import Mathlib.Order.OrderIsoNat
 
 If `atTop` is countably generated on a preorder `ι`, a function on `ι` has a limit at infinity as
 soon as it has this limit along every monotone sequence tending to infinity
-(`TauCeti.tendsto_atTop_of_forall_monotone_seq`). Mathlib's `Filter.tendsto_of_seq_tendsto` asks
+(`TauCeti.tendsto_of_forall_monotone_seq`). Mathlib's `Filter.tendsto_of_seq_tendsto` asks
 for all sequences tending to infinity. Restricting to monotone sequences lets a statement about
 filtrations indexed by `ℕ` be transferred to a filtration indexed by `ι`, since only monotone
 sampling times produce a filtration.
@@ -40,7 +40,7 @@ theorem exists_strictMono_monotone_comp_of_tendsto_atTop {ι : Type*} [Preorder 
 
 /-- If `atTop` is countably generated on `ι`, a function tends to `l` at infinity as soon as it
 tends to `l` along every monotone sequence tending to infinity. -/
-theorem tendsto_atTop_of_forall_monotone_seq {ι α : Type*} [Preorder ι]
+theorem tendsto_of_forall_monotone_seq {ι α : Type*} [Preorder ι]
     [(atTop : Filter ι).IsCountablyGenerated] {f : ι → α} {l : Filter α}
     (h : ∀ u : ℕ → ι, Monotone u → Tendsto u atTop atTop → Tendsto (f ∘ u) atTop l) :
     Tendsto f atTop l := by

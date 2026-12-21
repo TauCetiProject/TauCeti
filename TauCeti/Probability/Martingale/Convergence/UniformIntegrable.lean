@@ -105,13 +105,11 @@ private theorem exists_memLp_tendsto_eLpNorm_of_uniformIntegrable [Nonempty ι]
   have hUIu : UniformIntegrable (fun n ↦ X (u n)) 1 P := hUI.comp u
   have hEu := @TauCeti.HasRNP.hasRNPWith E _ _ hE Ω (⨆ n, 𝓕.comp hu n)
     (P.trim (iSup_le (𝓕.comp hu).le)) _
-  obtain ⟨g, -, hgC, hg⟩ := hXu.exists_ae_tendsto_of_hasRNPWith_of_eLpNorm_le hEu
-    le_rfl (le_iSup fun n ↦ eLpNorm (X (u n)) 1 P) hUIu.iSup_eLpNorm_lt.ne
-  have hg1 : MemLp g 1 P :=
-    (memLp_iff_eLpNorm_of_pos zero_lt_one).2 (hgC.trans_lt hUIu.iSup_eLpNorm_lt)
-  exact ((Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun n ↦ hX1 (u n)) g hg1).2
-    (tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top
-      (fun n ↦ (hX1 (u n)).aestronglyMeasurable) hg1 hUIu.unifIntegrable hg)).cauchySeq
+  -- On a finite measure space every family is uniformly tight.
+  obtain ⟨g, -, hg1, -, -, hg⟩ :=
+    hXu.martingaleOnCover.exists_tendsto_eLpNorm_of_hasRNPWith_of_uniformIntegrable hEu le_rfl
+      ENNReal.one_ne_top hUIu fun ε _ ↦ ⟨univ, measure_ne_top _ _, fun _ ↦ by simp⟩
+  exact ((Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun n ↦ hX1 (u n)) g hg1).2 hg).cauchySeq
 
 /-- **Uniformly integrable martingales are closed.** In a space with the Radon–Nikodým property, a
 uniformly integrable martingale `X` indexed by a directed preorder is closed by an integrable `Z`
@@ -335,17 +333,17 @@ theorem iSup_eLpNorm_eq_eLpNorm_limitProcess [Nonempty ι] (hE : TauCeti.HasRNP 
       (hX.ae_tendsto_limitProcess hE hUI hRC)
 
 /-- A uniformly integrable martingale with almost surely right-continuous paths whose terminal value
-is in `Lᵖ`, `1 ≤ p < ∞`, converges to it in `Lᵖ`. By
-`MeasureTheory.Martingale.iSup_eLpNorm_eq_eLpNorm_limitProcess`, the terminal value is in `Lᵖ` as
-soon as the martingale is bounded in `Lᵖ`. -/
+is in `Lᵖ`, `p < ∞`, converges to it in `Lᵖ`. If `p ≥ 1`, the terminal value is in `Lᵖ` as soon as
+the martingale is bounded in `Lᵖ`, by
+`MeasureTheory.Martingale.iSup_eLpNorm_eq_eLpNorm_limitProcess`. -/
 theorem tendsto_eLpNorm_limitProcess (hE : TauCeti.HasRNP E) (hX : Martingale X 𝓕 P)
     (hUI : UniformIntegrable X 1 P) (hRC : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hXp : MemLp (𝓕.limitProcess X P) p P) :
+    (hp_top : p ≠ ∞) (hXp : MemLp (𝓕.limitProcess X P) p P) :
     Tendsto (fun t ↦ eLpNorm (X t - 𝓕.limitProcess X P) p P) atTop (𝓝 0) := by
   have := hE.completeSpace
   refine (hXp.tendsto_eLpNorm_condExp (ℱ := 𝓕) hp_top).congr fun t ↦ ?_
   rw [condExp_of_stronglyMeasurable (iSup_le 𝓕.le) 𝓕.stronglyMeasurable_limitProcess
-    (hXp.integrable hp)]
+    (hX.integrable_limitProcess hE hUI hRC)]
   exact eLpNorm_congr_ae ((hX.condExp_limitProcess_ae_eq hE hUI hRC t).sub .rfl)
 
 end MeasureTheory.Martingale
