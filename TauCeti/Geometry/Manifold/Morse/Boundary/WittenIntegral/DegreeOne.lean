@@ -273,16 +273,6 @@ omit hf hE in
 private theorem Trajectory.ne (i : Trajectory hX) : i.1.1.val.val ≠ i.1.2.val.val :=
   ne_of_manifoldMorseIndex_eq_add_one (by rw [i.1.1.property, i.1.2.property])
 
-omit hf hE in
-/-- Along a trajectory, a nonzero multiple of the pseudo-gradient does not vanish. -/
-private theorem smul_apply_flow_ne_zero (i : Trajectory hX) {σ : ℝ} (hσ : σ ≠ 0) (t : ℝ) :
-    σ • X (hX.flow t i.2.val) ≠ 0 := by
-  refine smul_ne_zero hσ fun h0 ↦ ?_
-  have hlt := hX.mvfderiv_apply_lt_zero _ (hX.mfderiv_flow_ne_zero
-    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet i.ne i.mem) t)
-  rw [h0, map_zero] at hlt
-  exact lt_irrefl 0 hlt
-
 /-- The trajectories, parametrized by `z ↦ Φ_{σ c z} y` for signs `σ`, cover the complement of the
 critical points. -/
 private theorem iUnion_image_flow_mul_lineEquiv (σ : Trajectory hX → ℝ)
@@ -341,7 +331,9 @@ private theorem integralTopForm_eq_sum_orbitIntegral (oM : Manifold.Orientation 
     rcases trajectoryOrientationSign_eq_one_or_eq_neg_one hf hE (𝔬 := 𝔬) oM i.mem with h | h <;>
       simp [σ, h]
   have hσ0 (i : Trajectory hX) : σ i ≠ 0 := by rcases hσ i with h | h <;> simp [h]
-  have hv (i : Trajectory hX) (z : E) := smul_apply_flow_ne_zero i (hσ0 i) (σ i * lineEquiv hE z)
+  have hv (i : Trajectory hX) (z : E) : σ i • X (hX.flow (σ i * lineEquiv hE z) i.2.val) ≠ 0 :=
+    smul_ne_zero (hσ0 i) (hX.ne_zero_of_mfderiv_ne_zero (hX.mfderiv_flow_ne_zero
+      (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet i.ne i.mem) _))
   obtain ⟨l, hl⟩ := oM.exists_lift
   set Q : Trajectory hX → E → M := fun i z ↦ hX.flow (σ i * lineEquiv hE z) i.2.val
   -- Different trajectories are disjoint.
