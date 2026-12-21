@@ -93,6 +93,8 @@ normality of it is equivalent to freeness of the action of the image.
   property of `stabilizer G a` pointwise along the orbit of `a`.
 * `MulAction.stabilizer_smul_eq_iff_mem_normalizer`: if the stabilizer of `a` is `K`, the
   stabilizer of `g • a` is `K` exactly when `g` normalizes `K`.
+* `MulAction.stabilizer_mul_smul_eq`, `MulAction.stabilizer_inv_smul_eq`: having conjugate
+  stabilizers, witnessed by a translate, is transitive and symmetric.
 * `TauCeti.conj_smul_eq_conj_smul_of_smul_eq`: if the stabilizer of `a` normalizes `T`, then the
   conjugate `g T g⁻¹` depends only on `g • a`.
 * `TauCeti.mem_stabilizer_set_iff_mapsTo`: an element stabilizes a set if and only if it and its
@@ -397,6 +399,20 @@ theorem stabilizer_smul_eq_iff_mem_normalizer {K : Subgroup G} {a : α}
     stabilizer G (g • a) = K ↔ g ∈ Subgroup.normalizer (K : Set G) := by
   rw [stabilizer_smul_eq_stabilizer_map_conj, ha, Subgroup.mem_normalizer_iff_map_conj_eq,
     MulEquiv.toMonoidHom_eq_coe]
+
+/-- **Conjugacy of stabilizers is transitive.** If `G_(g • y) = G_x` and `G_(h • z) = G_y`, then
+`G_((g * h) • z) = G_x`. -/
+theorem stabilizer_mul_smul_eq {x y z : α} {g h : G}
+    (hg : stabilizer G (g • y) = stabilizer G x) (hh : stabilizer G (h • z) = stabilizer G y) :
+    stabilizer G ((g * h) • z) = stabilizer G x := by
+  rw [mul_smul, stabilizer_smul_eq_stabilizer_map_conj g (h • z), hh,
+    ← stabilizer_smul_eq_stabilizer_map_conj, hg]
+
+/-- **Conjugacy of stabilizers is symmetric.** If `G_(g • y) = G_x`, then `G_(g⁻¹ • x) = G_y`. -/
+theorem stabilizer_inv_smul_eq {x y : α} {g : G}
+    (hg : stabilizer G (g • y) = stabilizer G x) : stabilizer G (g⁻¹ • x) = stabilizer G y := by
+  rw [stabilizer_smul_eq_stabilizer_map_conj, ← hg, ← stabilizer_smul_eq_stabilizer_map_conj,
+    inv_smul_smul]
 
 /-- A point stabilizer `stabilizer G a` is self-normalizing if and only if no translate `g • a`
 distinct from `a` has the same stabilizer as `a`. -/
