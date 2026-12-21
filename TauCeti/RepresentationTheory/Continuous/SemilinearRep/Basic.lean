@@ -103,10 +103,10 @@ theorem ext {ρ σ : SemilinearRep G B W} (h : ∀ g w, ρ.act g w = σ.act g w)
 variable (ρ : SemilinearRep G B W)
 
 theorem act_one_apply (w : W) : ρ.act 1 w = w := by
-  rw [map_one, AddMonoid.End.coe_one, id]
+  rw [map_one, FunLike.coe_one_eq_id, id]
 
 theorem act_mul_apply (g h : G) (w : W) : ρ.act (g * h) w = ρ.act g (ρ.act h w) := by
-  rw [map_mul, AddMonoid.End.coe_mul, Function.comp_apply]
+  rw [map_mul, FunLike.coe_mul_eq_comp, Function.comp_apply]
 
 /-- **Joint continuity in the form `fun_prop` uses.** If `f : X → G` and `v : X → W` are
 continuous, then so is `x ↦ ρ.act (f x) (v x)`. -/

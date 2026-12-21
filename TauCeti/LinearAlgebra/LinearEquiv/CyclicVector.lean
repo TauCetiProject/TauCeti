@@ -45,7 +45,7 @@ private def iterateCharacter (σ : K ≃+* K) {n : ℕ} (f : Fin n → Fin n) :
 private theorem iterateCharacter_apply (σ : K ≃+* K) {n : ℕ} (f : Fin n → Fin n)
     (a : Fin n → K) :
     iterateCharacter σ f a = ∏ i : Fin n, (σ ^ (i : ℕ)) (a (f i)) := by
-  simp [iterateCharacter, MonoidHom.finsetProd_apply]
+  simp [iterateCharacter, prod_apply]
 
 private theorem iterateCharacter_update (σ : K ≃+* K) {n : ℕ} {f : Fin n → Fin n}
     (hf : Injective f) (i : Fin n) (a : K) :
@@ -129,7 +129,7 @@ public theorem exists_cyclicVector_of_injective_pow (Φ : V ≃ₛₗ[(σ : K �
   obtain ⟨v, hv⟩ := exists_det_iterate_ne_zero Φ b hσ
   let D : AddMonoid.End V := Φ.toLinearMap.toAddMonoidHom
   have hpow (i : Fin (finrank K V)) : (D ^ (i : ℕ)) v = Φ^[i.val] v :=
-    congrFun (AddMonoid.End.coe_pow V D i.val) v
+    congrFun (FunLike.coe_pow_eq_iterate D i.val) v
   refine ⟨v, (isCyclicVector_iff_isUnit_det (D := D) b).mpr (isUnit_iff_ne_zero.mpr ?_)⟩
   rwa [funext hpow]
 

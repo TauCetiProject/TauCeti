@@ -136,7 +136,7 @@ theorem steinberg_eq_halfFrobenius_frobenius (g : d.AmbientGroup) :
     have h := G2ShortRoot.PrimeField.frobenius_pow 1 d.toSuzukiReeIndex.halfExponent d.val.Closure
     rw [one_mul] at h
     rw [← h]
-    exact (Monoid.End.coe_pow (M := d.AmbientGroup) _ _).symm
+    exact (FunLike.coe_pow_eq_iterate (F := Monoid.End d.AmbientGroup) _ _).symm
   have h : (d.halfFrobenius : d.AmbientGroup → d.AmbientGroup)^[
       2 * d.toSuzukiReeIndex.halfExponent + 1] g = d.halfFrobenius
         (G2ShortRoot.PrimeField.frobenius d.toSuzukiReeIndex.halfExponent d.val.Closure g) := by
@@ -144,7 +144,7 @@ theorem steinberg_eq_halfFrobenius_frobenius (g : d.AmbientGroup) :
       (Function.iterate_two _).trans (funext d.halfFrobenius_halfFrobenius), primeFrobenius_def,
       hpow]
   rw [steinberg_def, ← h, ← d.toSuzukiReeIndex.fieldExponent_eq_two_mul_halfExponent_add_one]
-  exact congrFun (Monoid.End.coe_pow (M := d.AmbientGroup) d.halfFrobenius _) g
+  exact congrFun (FunLike.coe_pow_eq_iterate (F := Monoid.End d.AmbientGroup) d.halfFrobenius _) g
 
 /-- The matrix of a Steinberg image: raise every entry to its `3^m`-th power, for the parameter
 `q = 3^(2m+1)`, and apply the signed-minor formula of the special isogeny. -/

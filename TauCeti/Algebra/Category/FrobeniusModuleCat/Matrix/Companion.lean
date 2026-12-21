@@ -91,7 +91,7 @@ theorem isCyclicVector_ofCompanion :
       (n + 1) (b 0) := by
   apply IsCyclicVector.of_basis b
   intro j
-  exact ((congrFun (AddMonoid.End.coe_pow _ _ j.val) _).trans
+  exact ((congrFun (FunLike.coe_pow_eq_iterate _ j.val) _).trans
     (ofCompanion_iterate_basis p (σ := σ) h₀ j)).symm
 
 /-- The next iterate is the linear combination given by the negatives of the first

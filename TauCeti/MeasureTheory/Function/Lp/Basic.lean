@@ -548,8 +548,10 @@ theorem nontrivial_Lp_iff (hp : p ≠ ∞) :
     exact ⟨s, hs, hμs0.ne', hμs.ne⟩
   · rintro ⟨_, s, hs, hμs0, hμs⟩
     obtain ⟨c, hc⟩ := exists_ne (0 : E)
-    refine ⟨indicatorConstLp p hs hμs c, indicatorConstLp p .empty (by simp) c, ?_⟩
-    rwa [Ne, indicatorConstLp_inj hs hμs .empty (by simp) hc, ae_eq_empty]
+    refine ⟨indicatorConstLp p hs.nullMeasurableSet hμs c,
+      indicatorConstLp p nullMeasurableSet_empty (by simp) c, ?_⟩
+    rwa [Ne, indicatorConstLp_inj hs.nullMeasurableSet hμs nullMeasurableSet_empty (by simp) hc,
+      ae_eq_empty]
 
 /-- For `p < ∞`, the Bochner space `Lᵖ(μ; E)` is zero exactly when `E` is zero or every
 measurable set of finite measure is null. -/

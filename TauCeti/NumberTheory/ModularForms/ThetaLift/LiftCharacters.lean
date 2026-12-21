@@ -87,7 +87,7 @@ noncomputable def liftTamePart (j n : ℕ) {Q R : Finset (HeightOneSpectrum (�
     (χ : NormOneTameCharacter E⁺ E Q) (ξ : NormOneTameCharacter E⁺ E R)
     (w : HeightOneSpectrum (𝓞 E)) (u : (IsLocalRing.ResidueField (w.adicCompletionIntegers E))ˣ) :
     liftTamePart j n χ ξ w u = (χ.residueCharacterAt w u) ^ j * (ξ.residueCharacterAt w u) ^ n := by
-  simp [liftTamePart, MonoidHom.mul_apply, MonoidHom.pow_apply]
+  simp [liftTamePart, _root_.mul_apply, pow_apply]
 
 /-- Outside the level modulus, only the twist contributes to the local character. -/
 @[simp] theorem liftTamePart_of_notMem_left (j n : ℕ) {Q R : Finset (HeightOneSpectrum (𝓞 E))}
@@ -159,7 +159,7 @@ theorem untwistedLiftCharacter_mul_twist_apply_integral {μ υ : U →ₜ* Circl
           (w.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) := by
   have hlevel := (χ ^ j).apply_integral x hx
   simp only [NormOneTameCharacter.toContinuousMonoidHom_pow, pow_apply,
-    NormOneTameCharacter.residueCharacter_pow, MonoidHom.pow_apply] at hlevel
+    NormOneTameCharacter.residueCharacter_pow, pow_apply] at hlevel
   have hunion := ((χ ^ j).mulUnion (ξ ^ n)).apply_integral_of_subset
     (S := Q ∪ R) Finset.Subset.rfl x hx
   simp only [NormOneTameCharacter.toContinuousMonoidHom_mulUnion, mul_apply,

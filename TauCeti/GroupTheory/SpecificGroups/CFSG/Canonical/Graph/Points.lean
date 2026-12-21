@@ -263,9 +263,9 @@ theorem canonicalSteinberg_pow_twistOrder :
   intro g
   apply Subtype.ext
   have hp := (congrArg d.pointEquiv
-    (congrFun (_root_.Monoid.End.coe_pow _ d.canonicalSteinberg d.twistOrder) g)).trans
+    (congrFun (FunLike.coe_pow_eq_iterate d.canonicalSteinberg d.twistOrder) g)).trans
       ((h.iterate_right d.twistOrder g).trans
-        (congrFun (_root_.Monoid.End.coe_pow _ (d.scSteinberg d.val.Closure) d.twistOrder)
+        (congrFun (FunLike.coe_pow_eq_iterate (d.scSteinberg d.val.Closure) d.twistOrder)
           (d.pointEquiv g)).symm)
   have hF := congrArg (fun F : _root_.Monoid.End _ => F (d.pointEquiv g))
     (d.scSteinberg_pow_twistOrder d.val.Closure)

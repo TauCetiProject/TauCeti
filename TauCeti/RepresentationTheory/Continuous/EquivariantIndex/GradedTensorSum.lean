@@ -245,7 +245,7 @@ theorem equivariantIndex_evenToOddIntertwiningMap_gradedTensorSum_of_hermitianDi
     equivariantIndex_graphSndIntertwiningMap hAπ hA hAd hπ₀u hπ₁u hFA hπ₀ hπ₁,
     equivariantIndex_graphSndIntertwiningMap hBρ hB hBd hρ₀u hρ₁u hFB hρ₀ hρ₁,
     contRepRing_of_prod, contRepRing_of_prod]
-  simp only [_root_.map_sub, AddMonoidHom.sub_apply]
+  simp only [_root_.map_sub, sub_apply]
   rw [contRepRingExternalTensor_of_ofContRepresentation _ _ hkA hkB,
     contRepRingExternalTensor_of_ofContRepresentation _ _ hkA hkB',
     contRepRingExternalTensor_of_ofContRepresentation _ _ hkA' hkB,

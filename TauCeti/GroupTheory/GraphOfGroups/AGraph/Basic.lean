@@ -186,7 +186,7 @@ rewriting and simplification. -/
   vertexHom z := (B.grp z).subtype
   edgeHom _ := 1
   twist f := MulEquiv.cast (M := 𝔸.vertexGroup) (B.typ.map_src f) (B.labelα f)
-  edgeHom_rev _ _ := by simp only [MonoidHom.one_apply, map_one]
+  edgeHom_rev _ _ := by simp only [one_apply, map_one]
   vertexHom_α _ c := by
     obtain rfl : c = 1 := Subsingleton.elim _ _
     simp only [map_one, mul_one, mul_inv_cancel]

@@ -103,7 +103,7 @@ private theorem δ₁₃_sub_δ₁₂ : δ₁₃ (M := M) - δ₁₂ = δ₂₃ 
 private theorem commute_δ₁₂_δ₁₃ : Commute (δ₁₂ (M := M)) δ₁₃ := by
   rw [commute_iff_eq]
   ext f x y z
-  simp only [AddMonoid.End.coe_mul, Function.comp_apply, δ₁₂_apply, δ₁₃_apply]
+  simp only [FunLike.coe_mul_eq_comp, Function.comp_apply, δ₁₂_apply, δ₁₃_apply]
   abel
 
 private theorem commute_δ₁₂_δ₂₃ : Commute (δ₁₂ (M := M)) δ₂₃ := by
@@ -119,7 +119,7 @@ private theorem δ₁₂_pow_apply (N : ℕ) (f : ℤ → ℤ → ℤ → M) (x 
   induction N generalizing x y with
   | zero => rfl
   | succ N ih =>
-    rw [pow_succ', pow_succ', AddMonoid.End.coe_mul, AddMonoid.End.coe_mul,
+    rw [pow_succ', pow_succ', FunLike.coe_mul_eq_comp, FunLike.coe_mul_eq_comp,
       Function.comp_apply, Function.comp_apply, δ₁₂_apply, FormalDistribution.mulSub_apply, ih, ih]
 
 private theorem δ₁₃_pow_apply (N : ℕ) (f : ℤ → ℤ → ℤ → M) (x y z : ℤ) :
@@ -127,7 +127,7 @@ private theorem δ₁₃_pow_apply (N : ℕ) (f : ℤ → ℤ → ℤ → M) (x 
   induction N generalizing x z with
   | zero => rfl
   | succ N ih =>
-    rw [pow_succ', pow_succ', AddMonoid.End.coe_mul, AddMonoid.End.coe_mul,
+    rw [pow_succ', pow_succ', FunLike.coe_mul_eq_comp, FunLike.coe_mul_eq_comp,
       Function.comp_apply, Function.comp_apply, δ₁₃_apply, FormalDistribution.mulSub_apply, ih, ih]
 
 private theorem δ₂₃_pow_apply (N : ℕ) (f : ℤ → ℤ → ℤ → M) (x y z : ℤ) :
@@ -135,7 +135,7 @@ private theorem δ₂₃_pow_apply (N : ℕ) (f : ℤ → ℤ → ℤ → M) (x 
   induction N generalizing y z with
   | zero => rfl
   | succ N ih =>
-    rw [pow_succ', pow_succ', AddMonoid.End.coe_mul, AddMonoid.End.coe_mul,
+    rw [pow_succ', pow_succ', FunLike.coe_mul_eq_comp, FunLike.coe_mul_eq_comp,
       Function.comp_apply, Function.comp_apply, δ₂₃_apply, FormalDistribution.mulSub_apply, ih, ih]
 
 end Dist3
@@ -217,16 +217,16 @@ private theorem mulSub_pow_splitDist_eq_zero {G₁ G₂ : ℤ → ℤ → ℤ �
     have hs : splitDist G₁ G₂ = 0 := by ext y z; simp [splitDist, hG₁, hG₂]
     simp [hs]
   | succ r₁ ih =>
-    rw [← Nat.add_assoc, pow_succ, AddMonoid.End.coe_mul, Function.comp_apply,
+    rw [← Nat.add_assoc, pow_succ, FunLike.coe_mul_eq_comp, Function.comp_apply,
       mulSub_splitDist h, map_sub]
     have h₁ : (FormalDistribution.mulSub ^ (M₀ + r₁)) (splitDist (δ₁₃ G₁) (δ₁₃ G₂)) = 0 := by
       refine ih h.delta13 ?_ ?_ fun j hj ↦ ?_
-      · rwa [← Function.comp_apply (f := δ₁₃ ^ r₁), ← AddMonoid.End.coe_mul, ← pow_succ]
-      · rwa [← Function.comp_apply (f := δ₁₃ ^ r₁), ← AddMonoid.End.coe_mul, ← pow_succ]
-      · simpa only [← Function.comp_apply (f := δ₁₃ ^ j), ← AddMonoid.End.coe_mul, ← pow_succ]
+      · rwa [← Function.comp_apply (f := δ₁₃ ^ r₁), ← FunLike.coe_mul_eq_comp, ← pow_succ]
+      · rwa [← Function.comp_apply (f := δ₁₃ ^ r₁), ← FunLike.coe_mul_eq_comp, ← pow_succ]
+      · simpa only [← Function.comp_apply (f := δ₁₃ ^ j), ← FunLike.coe_mul_eq_comp, ← pow_succ]
           using hb (j + 1) (Nat.succ_lt_succ hj)
     have h₂ : (FormalDistribution.mulSub ^ (M₀ + r₁)) (fun y z ↦ G₁ 0 y z - G₂ 0 y z) = 0 := by
-      rw [Nat.add_comm M₀ r₁, pow_add, AddMonoid.End.coe_mul, Function.comp_apply]
+      rw [Nat.add_comm M₀ r₁, pow_add, FunLike.coe_mul_eq_comp, Function.comp_apply]
       simpa only [pow_zero, AddMonoid.End.one_apply, map_zero] using
         congrArg (FormalDistribution.mulSub ^ r₁) (hb 0 (Nat.zero_lt_succ r₁))
     rw [h₁, h₂, sub_zero]
@@ -289,11 +289,11 @@ private theorem δ₂₃_pow_jacobi_eq_zero {A B C : VertexOperator R V} {r₀ r
     rw [mulSub_pow_lie_left, hAC', Pi.zero_apply, Pi.zero_apply, lie_zero]; rfl
   have hu₁ : (δ₁₃ ^ r₁) ((δ₂₃ ^ r₂) w) = 0 := by
     rw [hw, map_sub, hw₁, zero_sub, map_neg, neg_eq_zero, ← Function.comp_apply (f := δ₁₃ ^ r₁),
-      ← AddMonoid.End.coe_mul, ((commute_δ₁₃_δ₂₃.pow_left r₁).pow_right r₂).eq,
-      AddMonoid.End.coe_mul, Function.comp_apply, hw₂, map_zero]
+      ← FunLike.coe_mul_eq_comp, ((commute_δ₁₃_δ₂₃.pow_left r₁).pow_right r₂).eq,
+      FunLike.coe_mul_eq_comp, Function.comp_apply, hw₂, map_zero]
   have hu₀ : (δ₁₂ ^ r₀) ((δ₂₃ ^ r₂) w) = 0 := by
-    rw [← Function.comp_apply (f := δ₁₂ ^ r₀), ← AddMonoid.End.coe_mul,
-      ((commute_δ₁₂_δ₂₃.pow_left r₀).pow_right r₂).eq, AddMonoid.End.coe_mul,
+    rw [← Function.comp_apply (f := δ₁₂ ^ r₀), ← FunLike.coe_mul_eq_comp,
+      ((commute_δ₁₂_δ₂₃.pow_left r₀).pow_right r₂).eq, FunLike.coe_mul_eq_comp,
       Function.comp_apply, hw_r₀, map_zero]
   have hsub := commute_δ₁₂_δ₁₃.symm.sub_pow_smul_eq_zero_of_add_le_succ_of_pow_smul_eq_zero
     ((AddMonoid.End.smul_def _ _).trans hu₁) ((AddMonoid.End.smul_def _ _).trans hu₀)
@@ -319,8 +319,8 @@ theorem nonnegResidueProduct_left {A B C : VertexOperator R V} {r₀ r₁ r₂ :
       ncoeff_nonnegResidueProduct_eq_residue, FormalDistribution.residue_apply]
   funext y z
   rw [hres, ← δ₂₃_pow_apply, ← Function.comp_apply (f := δ₂₃ ^ (r₀ + r₁ + r₂)),
-    ← AddMonoid.End.coe_mul, ((commute_δ₁₂_δ₂₃.pow_left n).pow_right (r₀ + r₁ + r₂)).symm.eq,
-    AddMonoid.End.coe_mul, Function.comp_apply, δ₂₃_pow_jacobi_eq_zero hAB hAC hBC, map_zero]
+    ← FunLike.coe_mul_eq_comp, ((commute_δ₁₂_δ₂₃.pow_left n).pow_right (r₀ + r₁ + r₂)).symm.eq,
+    FunLike.coe_mul_eq_comp, Function.comp_apply, δ₂₃_pow_jacobi_eq_zero hAB hAC hBC, map_zero]
   rfl
 
 /-- Symmetric form of `nonnegResidueProduct_left` in the second factor. -/
@@ -492,7 +492,7 @@ theorem normalOrder_left {A B C : VertexOperator R V} {r₀ r₁ r₂ : ℕ}
   have h₁ : ((FormalDistribution.mulSub ^ (r₀ + 2 * r₁ + r₂))
       (fun y z ↦ (∑ᶠ i : ℕ, (A[[-(i : ℤ) - 1]]) ((⁅B[[y + i]], C[[z]]⁆) v)) +
         ∑ᶠ i : ℕ, (⁅B[[y - 1 - i]], C[[z]]⁆) ((A[[(i : ℤ)]]) v))) y₀ z₀ = 0 := by
-    rw [show r₀ + 2 * r₁ + r₂ = (r₀ + 2 * r₁) + r₂ by omega, pow_add, AddMonoid.End.coe_mul,
+    rw [show r₀ + 2 * r₁ + r₂ = (r₀ + 2 * r₁) + r₂ by omega, pow_add, FunLike.coe_mul_eq_comp,
       Function.comp_apply, mulSub_pow_normalOrder_bc_eq_zero hBC v, map_zero, Pi.zero_apply,
       Pi.zero_apply]
   rw [h₁, mulSub_pow_normalOrder_ac_eq_zero hAB hAC hBC v, Pi.zero_apply, Pi.zero_apply, add_zero]

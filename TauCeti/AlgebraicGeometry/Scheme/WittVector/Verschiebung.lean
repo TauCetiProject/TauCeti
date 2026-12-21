@@ -79,15 +79,15 @@ noncomputable def wittVectorSheafIterateVerschiebung (k : ℕ) :
     X.wittVectorAddCommGrpSheaf p ⟶ X.wittVectorAddCommGrpSheaf p :=
   ObjectProperty.homMk
     -- `V` is an additive endomorphism; as an element of the monoid `AddMonoid.End`, its `k`-th
-    -- power is its `k`-th iterate (`AddMonoid.End.coe_pow`). A type ascription does not select
+    -- power is its `k`-th iterate (`FunLike.coe_pow_eq_iterate`). A type ascription does not select
     -- the power of `AddMonoid.End`, since `V` is elaborated as an `AddMonoidHom` first.
     { app U := AddCommGrpCat.ofHom
         ((show AddMonoid.End (WittVector p Γ(X, U.unop)) from WittVector.verschiebung) ^ k)
       naturality U V i := by
         ext x : 2
-        exact (congrFun (AddMonoid.End.coe_pow _ _ k) _).trans <|
+        exact (congrFun (FunLike.coe_pow_eq_iterate _ k) _).trans <|
           (WittVector.map_iterate_verschiebung _ x k).symm.trans <|
-            congrArg _ (congrFun (AddMonoid.End.coe_pow _ _ k) x).symm }
+            congrArg _ (congrFun (FunLike.coe_pow_eq_iterate _ k) x).symm }
 
 /-- On sections over `U`, `V^k : WO_X → WO_X` is the iterated Verschiebung of `W(Γ(X, U))`. -/
 @[simp]
@@ -95,7 +95,7 @@ theorem wittVectorSheafIterateVerschiebung_hom_app_apply (k : ℕ) (U : X.Opens)
     (x : WittVector p Γ(X, U)) :
     (X.wittVectorSheafIterateVerschiebung p k).hom.app (op U) x =
       WittVector.verschiebung^[k] x :=
-  congrFun (AddMonoid.End.coe_pow _ _ k) x
+  congrFun (FunLike.coe_pow_eq_iterate _ k) x
 
 /-- The iterated Verschiebung `V^k : WₙO_X → W_{n+k}O_X` is a monomorphism. -/
 instance (n k : ℕ) : Mono (X.truncatedWittVectorSheafIterateVerschiebung p n k) :=

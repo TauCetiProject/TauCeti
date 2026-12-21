@@ -124,8 +124,8 @@ theorem fixedSubgroup_conj_comp_le_fixedSubgroup_pow {x : G} {m r : ℕ} (hx : (
     (hr : MonoidHom.twistedNorm F m x ^ r = 1) :
     fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) ≤
       fixedSubgroup ((F ^ (m * r) : Monoid.End G) : G →* G) := fun g hg ↦ by
-  rw [Monoid.End.coe_pow] at hx
-  exact mem_fixedSubgroup.mpr <| (congrFun ((Monoid.End.coe_pow _ F (m * r)).trans
+  rw [FunLike.coe_pow_eq_iterate] at hx
+  exact mem_fixedSubgroup.mpr <| (congrFun ((FunLike.coe_pow_eq_iterate F (m * r)).trans
     (MonoidHom.iterate_conj_comp_eq_iterate F hx hr).symm) g).trans
     (Function.iterate_fixed (mem_fixedSubgroup.mp hg) _)
 
@@ -140,8 +140,8 @@ theorem finite_fixedSubgroup_conj_comp
   have := hF m hm
   -- The twisted norm of `x` lies in the finite group of fixed points of `F ^ m`.
   have hy : MonoidHom.twistedNorm F m x ∈ fixedSubgroup ((F ^ m : Monoid.End G) : G →* G) := by
-    have hx' : (⇑F)^[m] x = x := by rwa [Monoid.End.coe_pow] at hx
-    exact mem_fixedSubgroup.mpr <| (congrFun (Monoid.End.coe_pow _ F m) _).trans <|
+    have hx' : (⇑F)^[m] x = x := by rwa [FunLike.coe_pow_eq_iterate] at hx
+    exact mem_fixedSubgroup.mpr <| (congrFun (FunLike.coe_pow_eq_iterate F m) _).trans <|
       (MonoidHom.iterate_twistedNorm F m m x).trans (congrArg _ hx')
   have hr : MonoidHom.twistedNorm F m x ^ Nat.card (fixedSubgroup (F ^ m)) = 1 :=
     orderOf_dvd_iff_pow_eq_one.mp (Subgroup.orderOf_dvd_natCard _ hy)

@@ -449,7 +449,7 @@ theorem doubleCosetOperator_apply_mem_weightSpace (g : G)
   have h_left (k : K) (x : G) :
       (1 : K →* A) k * (DoubleCoset.doubleCoset g K K).indicator (1 : G → A) (k * x) =
         (DoubleCoset.doubleCoset g K K).indicator 1 x := by
-    rw [MonoidHom.one_apply, one_mul]
+    rw [one_apply, one_mul]
     exact DoubleCoset.indicator_doubleCoset_mul_left g x k.property
   rw [doubleCosetOperator_def]
   exact heckeOperator_apply_mem_weightSpace h_right h_left hv

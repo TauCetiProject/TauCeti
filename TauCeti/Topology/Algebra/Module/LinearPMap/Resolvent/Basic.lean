@@ -306,7 +306,7 @@ theorem resolvent_add_sub_apply {V : X →ₗ.[𝕜] X} (h : A.domain ≤ V.doma
   have hsolve := resolvent_smul_sub_apply hz' ⟨x, hx⟩
   have hAx : A ⟨x, resolvent_mem_domain hz y⟩ = z • x - y := apply_resolvent hz y
   have hsplit : z • x - (A + V) ⟨x, hx⟩ = y - V ⟨x, h (resolvent_mem_domain hz y)⟩ := by
-    rw [add_apply, hAx]
+    rw [LinearPMap.add_apply, hAx]
     abel
   rw [hsplit, ContinuousLinearMap.map_sub] at hsolve
   rw [compResolvent_apply]

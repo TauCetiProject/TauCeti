@@ -47,7 +47,7 @@ def ofContMDiffHolderOnClosure (hΩ : IsCompact (closure (Ω : Set E)))
     obtain ⟨C, hC⟩ := hcj.exists_bound_norm_iteratedFDeriv_of_isCompact_closure Ω.isOpen hΩ
     exact ⟨C, fun x ↦ hC x x.property⟩
   · obtain ⟨C, hC⟩ := hΩ.exists_holderOnWith_of_forall_mem_nhds_inter
-      (s := (Ω : Set E)) subset_closure (f := _root_.iteratedFDeriv ℝ k f) (α := α) (by
+      (s := (Ω : Set E)) subset_closure (f := _root_.iteratedFDeriv ℝ k f) (X := α) (by
         intro x hx
         obtain ⟨r, hr, L, hL⟩ :=
           (contMDiffHolderOn_iff.1 hf x hx).exists_holderOnWith_iteratedFDeriv_ball

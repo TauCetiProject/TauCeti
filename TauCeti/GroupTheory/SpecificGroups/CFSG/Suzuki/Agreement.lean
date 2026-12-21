@@ -94,11 +94,11 @@ theorem pinnedEquivSymplectic_pinnedSteinberg (g : d.toRankTwoBLieIndex.PinnedGr
     d.toRankTwoBLieIndex.pinnedEquivSymplectic (d.pinnedSteinberg g) =
       d.symplecticSteinberg (d.toRankTwoBLieIndex.pinnedEquivSymplectic g) := by
   have hpinned : ⇑d.pinnedSteinberg = (⇑d.pinnedHalfFrobenius)^[d.val.fieldExponent] :=
-    Monoid.End.coe_pow (M := d.toRankTwoBLieIndex.PinnedGroup) d.pinnedHalfFrobenius
+    FunLike.coe_pow_eq_iterate d.pinnedHalfFrobenius
       d.val.fieldExponent
   have hstandard : ⇑d.symplecticSteinberg =
       (⇑(TauCeti.specialIsogeny (R := d.val.Closure)))^[d.val.fieldExponent] :=
-    Monoid.End.coe_pow (M := d.toRankTwoBLieIndex.StandardGroup)
+    FunLike.coe_pow_eq_iterate (F := Monoid.End d.toRankTwoBLieIndex.StandardGroup)
       (TauCeti.specialIsogeny (R := d.val.Closure)) d.val.fieldExponent
   have hsemi : Function.Semiconj d.toRankTwoBLieIndex.pinnedEquivSymplectic d.pinnedHalfFrobenius
       (TauCeti.specialIsogeny (R := d.val.Closure)) :=
@@ -125,11 +125,11 @@ theorem carrierEquivSymplectic_steinberg (g : d.toRankTwoBLieIndex.AmbientGroup)
       d.symplecticSteinberg (d.toRankTwoBLieIndex.carrierEquivSymplectic g) := by
   have hcarrier : ⇑d.steinberg = (⇑d.halfFrobenius)^[d.val.fieldExponent] := by
     rw [steinberg_def]
-    exact Monoid.End.coe_pow (M := d.toRankTwoBLieIndex.AmbientGroup) d.halfFrobenius
+    exact FunLike.coe_pow_eq_iterate d.halfFrobenius
       d.val.fieldExponent
   have hstandard : ⇑d.symplecticSteinberg =
       (⇑(TauCeti.specialIsogeny (R := d.val.Closure)))^[d.val.fieldExponent] :=
-    Monoid.End.coe_pow (M := d.toRankTwoBLieIndex.StandardGroup)
+    FunLike.coe_pow_eq_iterate (F := Monoid.End d.toRankTwoBLieIndex.StandardGroup)
       (TauCeti.specialIsogeny (R := d.val.Closure)) d.val.fieldExponent
   have hsemi : Function.Semiconj d.toRankTwoBLieIndex.carrierEquivSymplectic d.halfFrobenius
       (TauCeti.specialIsogeny (R := d.val.Closure)) := d.carrierEquivSymplectic_halfFrobenius

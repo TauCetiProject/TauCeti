@@ -60,7 +60,8 @@ theorem finite_fixedSubgroup_conj_comp_frobeniusPoints {n : ℕ} (hn : n ≠ 0)
   let F : Monoid.End (WithConv (H →ₐ[K] A)) := frobeniusPoints K n
   -- The powers of the `q ^ n`-Frobenius are the `q ^ (n * k)`-Frobenius maps.
   have hpow (k : ℕ) : F ^ k = frobeniusPoints K (n * k) :=
-    DFunLike.coe_injective ((Monoid.End.coe_pow _ F k).trans (coe_frobeniusPoints_iterate K n k))
+    DFunLike.coe_injective
+      ((FunLike.coe_pow_eq_iterate F k).trans (coe_frobeniusPoints_iterate K n k))
   obtain ⟨m, hm, hx⟩ := exists_frobeniusPoints_eq_self x
   refine F.finite_fixedSubgroup_conj_comp (fun k hk ↦ ?_) hm (x := x) ?_
   · rw [hpow]

@@ -348,8 +348,8 @@ theorem chevalleyGraphAut_comp_frobenius_pow (hσ : σ ∈ t.diagramSymmetry) (p
   refine MonoidHom.ext fun g => ?_
   -- Powers in the endomorphism monoid are iterates, on both sides.
   rw [← (t.scChevalleyDatum ht).frobenius_pow p k A r]
-  refine (congrFun (_root_.Monoid.End.coe_pow _ _ r) g).trans
-    (Eq.trans ?_ (congrFun (_root_.Monoid.End.coe_pow _ _ r) g).symm)
+  refine (congrFun (FunLike.coe_pow_eq_iterate _ r) g).trans
+    (Eq.trans ?_ (congrFun (FunLike.coe_pow_eq_iterate _ r) g).symm)
   -- The one definitional step, forced by the statement: `Monoid.End G` unfolds to `G →* G`, so
   -- the two endomorphisms coerce to the functions `γ_σ ∘ Frob` (by `MonoidHom.coe_comp` and
   -- `MonoidHom.coe_coe`) and `Frob`.

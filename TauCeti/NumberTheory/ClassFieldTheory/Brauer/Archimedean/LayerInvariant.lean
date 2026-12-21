@@ -118,7 +118,7 @@ theorem range_infiniteLayerInv (w : InfinitePlace K)
       rw [NormalLayer.degree_eq_one_of_top_eq_ground _ hL]
       have hz : infiniteLayerInv w V = 0 := by
         ext x
-        rw [Subsingleton.elim x 0, map_zero, AddMonoidHom.zero_apply]
+        rw [Subsingleton.elim x 0, map_zero, zero_apply]
       rw [hz]
       ext x
       simp [AddSubgroup.torsionBy, eq_comm]

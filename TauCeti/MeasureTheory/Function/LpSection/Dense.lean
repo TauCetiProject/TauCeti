@@ -533,7 +533,7 @@ theorem ker_comp_add_comp_eq_inf_ker [μ.IsOpenPosMeasure] [TauCeti.ContinuousFi
       rw [hq, h, map_zero, inner_zero_right]
     rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at this
     exact Complex.ofReal_eq_zero.1 (by push_cast; exact this)
-  have h' := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h0
+  have h' := (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 h0
   refine ⟨toLp_injective 2 μ ?_, toLp_injective 2 μ ?_⟩
   · rw [map_zero, ← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero, h'.1]
   · rw [map_zero, ← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero, h'.2]
