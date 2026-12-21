@@ -13,9 +13,9 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Naturality
 
 The increasing filtration `CochainComplex.canonicalFiltration` uses the strict index
 `F q = τ<q K`. Thus the quotient `F (q + 1) / F q` appearing at `(p, q)` in
-`CochainComplex.spectralSequenceFirstPageXIsoCokernel` represents `Hᵠ(K)[-q]`.
+`CochainComplex.spectralSequenceFirstPageXIsoCokernel` represents `H^q(K)[-q]`.
 In particular, applying a derived direct image to this quotient and taking cohomology
-in degree `p + q` gives the higher direct image in degree `p` of `Hᵠ(K)`.
+in degree `p + q` gives the higher direct image in degree `p` of `H^q(K)`.
 
 We identify the stages and quotients of `CochainComplex.filtrationFunctor` with the
 truncations and their cokernels, naturally in the complex. A quasi-isomorphism induces
@@ -157,7 +157,7 @@ open DerivedCategory
 
 variable [HasDerivedCategory.{w} C]
 
-/-- In the derived category the successive quotient at `q ⟶ q + 1` is `Hᵠ(K)[-q]`.
+/-- In the derived category the successive quotient at `q ⟶ q + 1` is `H^q(K)[-q]`.
 The isomorphism is induced by the chain-level quasi-isomorphism to the single complex. -/
 def canonicalFiltrationGradedIsoSingle (q : ℤ) :
     Q.obj (cokernel ((filtrationFunctor _ K.monotone_canonicalFiltration).map

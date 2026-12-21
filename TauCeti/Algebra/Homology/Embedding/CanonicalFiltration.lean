@@ -11,14 +11,12 @@ public import Mathlib.Algebra.Homology.SingleHomology
 /-!
 # Graded pieces of the canonical filtration
 
-The canonical truncations of a cochain complex form an increasing filtration. At degree
-`n`, its successive quotient has the cycles in degree `n` and the boundaries in degree
-`n - 1`, with the inclusion as differential. Sending a cycle to its class gives a natural
-quasi-isomorphism to the single complex with value `Hⁿ` in degree `n`. This is the
-comparison used to compute the terms of the conjugate spectral sequence.
+The canonical truncations of a cochain complex form an increasing filtration. Its graded
+piece at `n` has cycles `Zⁿ` in degree `n` and boundaries `Bⁿ = im d^{n-1}` in degree
+`n - 1`. The differential is the inclusion `Bⁿ ↪ Zⁿ`. Sending a cycle to its class gives
+a natural quasi-isomorphism to the single complex with value `Hⁿ` in degree `n`. This is
+the comparison used to compute the terms of the conjugate spectral sequence.
 
-* `CochainComplex.truncLETransition` is the inclusion of truncations, dual to
-  `CochainComplex.truncGETransition`.
 * `CochainComplex.truncLEToSingle` sends cycles in the top degree to their cohomology classes.
 * `CochainComplex.truncLEGradedToSingle` is the induced quasi-isomorphism on the quotient.
 
@@ -36,63 +34,6 @@ open CategoryTheory Limits
 namespace CochainComplex
 
 noncomputable section
-
-section Transition
-
-variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasZeroObject C]
-  (K : CochainComplex C ℤ) [∀ i, K.HasHomology i]
-
-instance (a : ℤ) : Mono (K.ιTruncLE a) :=
-  inferInstanceAs (Mono (HomologicalComplex.ιTruncLE K (ComplexShape.embeddingUpIntLE a)))
-
-/-- The inclusion of canonical truncations for two ordered upper bounds. -/
-def truncLETransition (a b : ℤ) (hab : a ≤ b) : K.truncLE a ⟶ K.truncLE b :=
-  have : (K.truncLE a).IsStrictlyLE b := (K.truncLE a).isStrictlyLE_of_le a b hab
-  inv ((K.truncLE a).ιTruncLE b) ≫ truncLEMap (K.ιTruncLE a) b
-
-/-- The transition is characterized by compatibility with the inclusions into `K`. -/
-@[reassoc (attr := simp)]
-lemma truncLETransition_ιTruncLE (a b : ℤ) (hab : a ≤ b) :
-    K.truncLETransition a b hab ≫ K.ιTruncLE b = K.ιTruncLE a := by
-  have : (K.truncLE a).IsStrictlyLE b := (K.truncLE a).isStrictlyLE_of_le a b hab
-  rw [truncLETransition, Category.assoc, ιTruncLE_naturality, IsIso.inv_hom_id_assoc]
-
-instance (a b : ℤ) (hab : a ≤ b) : Mono (K.truncLETransition a b hab) :=
-  mono_of_mono_fac (K.truncLETransition_ιTruncLE a b hab)
-
-/-- The transition at equal bounds is the identity. -/
-@[simp]
-lemma truncLETransition_self (a : ℤ) : K.truncLETransition a a le_rfl = 𝟙 _ := by
-  simp [← cancel_mono (K.ιTruncLE a)]
-
-/-- Successive inclusions of truncations compose to the direct inclusion. -/
-@[reassoc (attr := simp)]
-lemma truncLETransition_comp (a b d : ℤ) (hab : a ≤ b) (hbd : b ≤ d) :
-    K.truncLETransition a b hab ≫ K.truncLETransition b d hbd =
-      K.truncLETransition a d (hab.trans hbd) := by
-  simp [← cancel_mono (K.ιTruncLE d)]
-
-/-- Every cochain map preserves the canonical filtration. -/
-@[reassoc]
-lemma truncLETransition_naturality {L : CochainComplex C ℤ} [∀ i, L.HasHomology i]
-    (f : K ⟶ L) (a b : ℤ) (hab : a ≤ b) :
-    K.truncLETransition a b hab ≫ truncLEMap f b =
-      truncLEMap f a ≫ L.truncLETransition a b hab := by
-  simp [← cancel_mono (L.ιTruncLE b)]
-
-/-- Truncating the inclusion `τ≤b K ⟶ K` at an earlier degree gives an isomorphism.
-Thus the earlier stage can also be formed inside the later stage. -/
-lemma isIso_truncLEMap_ιTruncLE (a b : ℤ) (hab : a ≤ b) :
-    IsIso (truncLEMap (K.ιTruncLE b) a) := by
-  let g := inv ((K.truncLE a).ιTruncLE a) ≫ truncLEMap (K.truncLETransition a b hab) a
-  have hg : g ≫ (K.truncLE b).ιTruncLE a = K.truncLETransition a b hab := by
-    simp [g]
-  refine ⟨g, ?_, ?_⟩
-  · rw [← cancel_mono ((K.truncLE b).ιTruncLE a), ← cancel_mono (K.ιTruncLE b)]
-    simp [hg]
-  · simp [← cancel_mono (K.ιTruncLE a), ← Category.assoc g, hg]
-
-end Transition
 
 section Projection
 
