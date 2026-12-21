@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Bilinear
+public import TauCeti.Analysis.ODE.CenterEquation.LpSection
 public import TauCeti.Analysis.ODE.CenterEquation.TailWeight
 public import TauCeti.Analysis.ODE.CenterEquation.Truncation
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -55,7 +56,11 @@ with an amplitude `a`, an origin `s₁` and a second-order coefficient `h`. Its 
   `σ^{1/2} r = O(s⁻²)`, so both lie in `L^q` on every far tail for `1 < q < ∞`
   (`TauCeti.memLp_tailWeight_smul_residual_foldReferenceGerm`,
   `TauCeti.memLp_sqrt_tailWeight_smul_residual_foldReferenceGerm`). Since the longitudinal
-  projections have norm at most one, `σ Π_L r` is bounded pointwise by `σ r`.
+  projections have norm at most one, `σ Π_L r` is bounded pointwise by `σ r`. So the residual on
+  such a tail, extended by zero, is an element of `L_u`
+  (`TauCeti.DegenerateEndWeight.exists_mem_weightedLp_indicator_residual_foldReferenceGerm`), since
+  `L_u` contains every section with finite weighted norms
+  (`TauCeti.DegenerateEndWeight.mem_weightedLp_of_ae_eq`).
 * **The amplitude is a separate parameter.** The variation of the germ in the amplitude `a` is
   `(s - s₁)⁻¹ e + (2 a / (s - s₁)²) h` (`TauCeti.hasDerivAt_foldReferenceGerm_amplitude`), which
   decays only like `s⁻¹` when `e ≠ 0`. So `σ^{1/2}` times it lies in no `L^q` on any tail
@@ -569,5 +574,70 @@ theorem exists_mem_weightedSobolev_of_eventuallyEq_foldReferenceGerm_sub
 end DegenerateEndWeight
 
 end WeightedOrigin
+
+/-! ### The residual in `L_u` -/
+
+section WeightedTarget
+
+open scoped ContDiff
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (q : ℝ≥0∞) [Fact (1 ≤ q)] {ι : E →L[ℝ] H} {A : E →ₗ[ℝ] H} {n : E → H}
+  {Q : E →L[ℝ] E →L[ℝ] H} {κ a s₁ : ℝ} {e h : E}
+
+namespace DegenerateEndWeight
+
+/-- **The residual of the germ lies in `L_u` on a tail.** Let the velocity `v` of a trajectory be
+smooth and never vanish, with the fold estimate `s⁻² = O(‖v s‖)` at `+∞`, take its weight data
+`TauCeti.DegenerateEndWeight.ofVelocity` and let `H` be complete. For a matched fold reference germ,
+`κ a = 1`, and a continuous nonlinearity, the residual `r = ι U' + A U + n(U)` of the germ `U`,
+restricted to a far tail `(s₀, ∞)`, `s₀ > s₁`, and extended by zero, defines an element of `L_u`
+for `1 < q < ∞`: there is an element of `L_u` whose components are the classes of `σ^{1/2} r` and
+`σ Π_L r` on the tail. -/
+theorem exists_mem_weightedLp_indicator_residual_foldReferenceGerm (hAe : A e = 0)
+    (hAh : A h + Q e e = κ • ι e) (hn : (fun x ↦ n x - Q x x) =O[𝓝 0] fun x ↦ ‖x‖ ^ 3)
+    (hnc : Continuous n) (hκa : κ * a = 1) {v : ℝ → H} {c₀ a₀ : ℝ} (hv : ContDiff ℝ ∞ v)
+    (hne : ∀ s, v s ≠ 0) (hc : 0 < c₀)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖) (hq : 1 < q) (hq' : q ≠ ⊤)
+    {s₀ : ℝ} (hs₀ : s₁ < s₀) :
+    ∃ x ∈ (ofVelocity v c₀ a₀ hv hne hc).weightedLp q,
+      x 0 =ᵐ[volume] (fun s ↦ √(tailWeight v c₀ a₀ s) • (Ioi s₀).indicator (fun s ↦
+        ι (deriv (foldReferenceGerm a s₁ e h) s) + A (foldReferenceGerm a s₁ e h s) +
+          n (foldReferenceGerm a s₁ e h s)) s) ∧
+      x 1 =ᵐ[volume] fun s ↦ tailWeight v c₀ a₀ s • (ℝ ∙ v s).starProjection
+        ((Ioi s₀).indicator (fun s ↦ ι (deriv (foldReferenceGerm a s₁ e h) s) +
+          A (foldReferenceGerm a s₁ e h s) + n (foldReferenceGerm a s₁ e h s)) s) := by
+  set w := ofVelocity v c₀ a₀ hv hne hc
+  set r : ℝ → H := fun s ↦ ι (deriv (foldReferenceGerm a s₁ e h) s) +
+    A (foldReferenceGerm a s₁ e h s) + n (foldReferenceGerm a s₁ e h s)
+  have hind {f : ℝ → ℝ} (hf : MemLp (fun s ↦ f s • r s) q (volume.restrict (Ioi s₀))) :
+      MemLp (fun s ↦ f s • (Ioi s₀).indicator r s) q volume := by
+    convert (memLp_indicator_iff_restrict measurableSet_Ioi.nullMeasurableSet).2 hf using 1
+    ext s
+    exact (indicator_smul_apply _ _ _ _).symm
+  have g₀ : MemLp (fun s ↦ √(tailWeight v c₀ a₀ s) • (Ioi s₀).indicator r s) q volume :=
+    hind (memLp_sqrt_tailWeight_smul_residual_foldReferenceGerm hAe hAh hn hnc hκa hv.continuous
+      (fun s _ ↦ hne s) hfold hq hq' hs₀)
+  have g₁' : MemLp (fun s ↦ tailWeight v c₀ a₀ s • (Ioi s₀).indicator r s) q volume :=
+    hind (memLp_tailWeight_smul_residual_foldReferenceGerm hAe hAh hn hnc hκa hv.continuous
+      (fun s _ ↦ hne s) hfold hq hq' hs₀)
+  have hrm : AEStronglyMeasurable ((Ioi s₀).indicator r) volume :=
+    w.aestronglyMeasurable_of_sqrt_weight_smul (by simpa [w] using g₀.aestronglyMeasurable)
+  -- the longitudinal projections have norm at most one
+  have g₁ : MemLp (fun s ↦ tailWeight v c₀ a₀ s • (ℝ ∙ v s).starProjection
+      ((Ioi s₀).indicator r s)) q volume :=
+    g₁'.of_le (by simpa [w] using w.aestronglyMeasurable_weight_smul_proj hrm)
+      (ae_of_all _ fun s ↦ by
+        rw [norm_smul, norm_smul]
+        exact mul_le_mul_of_nonneg_left ((ℝ ∙ v s).norm_starProjection_apply_le _)
+          (norm_nonneg _))
+  refine ⟨WithLp.toLp 1 ![g₀.toLp _, g₁.toLp _], w.mem_weightedLp_of_ae_eq q hq'
+    (η := (Ioi s₀).indicator r) ?_ ?_, g₀.coeFn_toLp, g₁.coeFn_toLp⟩
+  · simpa [w] using g₀.coeFn_toLp
+  · simpa [w] using g₁.coeFn_toLp
+
+end DegenerateEndWeight
+
+end WeightedTarget
 
 end TauCeti
