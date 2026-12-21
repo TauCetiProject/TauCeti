@@ -64,9 +64,7 @@ theorem idealPair_def :
 /-- The algebraic isogeny realizes the analytic ideal map. -/
 @[simp]
 theorem toPointHom_idealPair : (idealPair hL hM hIJ).toPointHom = idealIsogeny hL hM hIJ := by
-  apply L.pointHom_ext
-  intro z
-  simp [idealPair_def]
+  simp only [idealPair_def, PeriodPair.toPointHom_scalarIsogeny, Units.val_one, idealIsogeny_def]
 
 /-- The level ideal's index is the algebraic degree when the target is invertible. -/
 theorem degree_idealPair (hJ : IsUnit J) :
@@ -94,8 +92,8 @@ theorem idealPair_top :
 /-- Multiplication by the same order element on both curves commutes with the isogeny. -/
 theorem idealPair_comp_leftOrderEquivHom (x : O.toSubalgebra) :
     (Hom.ofIsogeny (idealPair hL hM hIJ)).comp
-        (L.leftOrderEquivHom ⟨σ x, map_mem_leftOrder_lattice hL x⟩) =
-      (M.leftOrderEquivHom ⟨σ x, map_mem_leftOrder_lattice hM x⟩).comp
+        (L.leftOrderEquivHom (toLeftOrder hL x)) =
+      (M.leftOrderEquivHom (toLeftOrder hM x)).comp
         (Hom.ofIsogeny (idealPair hL hM hIJ)) := by
   refine Hom.ext_pointMap fun P ↦ ?_
   obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
@@ -107,15 +105,14 @@ variable (hJ : O.IsProperFractionalIdeal J)
 diagram endomorphism acts through the same order element at both ends. -/
 def orderEquivArrowEnd :
     O.toSubalgebra ≃+* (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEnd := by
-  let e := L.leftOrderEquivHom.toRingHom.comp
-    ((σ.toIntAlgHom.comp O.toSubalgebra.val).codRestrict L.lattice.leftOrder
-      (map_mem_leftOrder_lattice hL) : O.toSubalgebra →+* L.lattice.leftOrder)
+  let e := L.leftOrderEquivHom.toRingHom.comp (toLeftOrder hL)
   let g := orderEquivHom hJ hM
   let d := (e.prod g.toRingHom).codRestrict
     (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEnd fun x ↦ by
       apply Hom.mem_arrowEnd_iff.mpr
-      have hx : leftOrderEquiv hJ hM x = ⟨σ x, map_mem_leftOrder_lattice hM x⟩ :=
-        Subtype.ext (coe_leftOrderEquiv hJ hM x)
+      have hx : leftOrderEquiv hJ hM x = toLeftOrder hM x := by
+        apply Subtype.ext
+        simp
       simp only [RingHom.prod_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, g,
         orderEquivHom_apply, hx]
       exact idealPair_comp_leftOrderEquivHom hL hM hIJ x
@@ -127,7 +124,7 @@ def orderEquivArrowEnd :
 @[simp]
 theorem coe_orderEquivArrowEnd (x : O.toSubalgebra) :
     (orderEquivArrowEnd hL hM hIJ hJ x).val =
-      (L.leftOrderEquivHom ⟨σ x, map_mem_leftOrder_lattice hL x⟩, orderEquivHom hJ hM x) :=
+      (L.leftOrderEquivHom (toLeftOrder hL x), orderEquivHom hJ hM x) :=
   (rfl)
 
 /-- The target component determines the order element of a diagram endomorphism. -/
@@ -139,29 +136,29 @@ theorem orderEquivArrowEnd_symm_apply (p : (Hom.ofIsogeny (idealPair hL hM hIJ))
   simp
 
 /-- **The full stabilizer of the CM pair** is the unit group of the order. -/
-def unitsEquivIdealPairAut :
+def unitsEquivUnitsArrowEnd :
     O.toSubalgebraˣ ≃* (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEndˣ :=
   Units.mapEquiv (orderEquivArrowEnd hL hM hIJ hJ).toMulEquiv
 
 /-- A unit acts at the two endpoints through its image in the diagram endomorphism ring. -/
 @[simp]
-theorem coe_unitsEquivIdealPairAut (u : O.toSubalgebraˣ) :
-    (unitsEquivIdealPairAut hL hM hIJ hJ u).val = orderEquivArrowEnd hL hM hIJ hJ u :=
+theorem coe_unitsEquivUnitsArrowEnd (u : O.toSubalgebraˣ) :
+    (unitsEquivUnitsArrowEnd hL hM hIJ hJ u).val = orderEquivArrowEnd hL hM hIJ hJ u :=
   Units.coe_mapEquiv _ _
 
 /-- Recover the underlying order element of a stabilizing unit from its target action. -/
 @[simp]
-theorem coe_unitsEquivIdealPairAut_symm (u : (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEndˣ) :
-    ((unitsEquivIdealPairAut hL hM hIJ hJ).symm u).val =
+theorem coe_unitsEquivUnitsArrowEnd_symm (u : (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEndˣ) :
+    ((unitsEquivUnitsArrowEnd hL hM hIJ hJ).symm u).val =
       (orderEquivHom hJ hM).symm u.val.val.2 := by
-  simp [unitsEquivIdealPairAut]
+  simp [unitsEquivUnitsArrowEnd]
 
 include hJ in
 /-- The effective stabilizer has order `#Oˣ / 2` after removing simultaneous negation. -/
-theorem card_idealPairAut_quotient_zpowers_neg_one :
+theorem card_units_arrowEnd_quotient_zpowers_neg_one :
     Nat.card ((Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEndˣ ⧸ Subgroup.zpowers (-1)) =
       Nat.card O.toSubalgebraˣ / 2 := by
-  let e := unitsEquivIdealPairAut hL hM hIJ hJ
+  let e := unitsEquivUnitsArrowEnd hL hM hIJ hJ
   have hne : (-1 : (Hom.ofIsogeny (idealPair hL hM hIJ)).arrowEndˣ) ≠ 1 := by
     intro h
     have := congrArg (fun u ↦ u.val.val.1) h

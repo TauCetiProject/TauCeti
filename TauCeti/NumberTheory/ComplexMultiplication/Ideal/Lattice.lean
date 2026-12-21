@@ -237,12 +237,23 @@ theorem map_mem_leftOrder_lattice {σ : K →+* ℂ} {L : PeriodPair}
   rw [← Subalgebra.mem_toSubring, toSubring_leftOrder_lattice_eq_map hL]
   exact Subring.mem_map.mpr ⟨x, O.order_le_multiplierRing I x.property, rfl⟩
 
+/-- The embedding of the order into the multiplier ring of the lattice `σ(I)`. -/
+def toLeftOrder {σ : K →+* ℂ} {L : PeriodPair} (hL : (L.lattice : Set ℂ) = σ '' I) :
+    O.toSubalgebra →+* L.lattice.leftOrder :=
+  (σ.toIntAlgHom.comp O.toSubalgebra.val).codRestrict L.lattice.leftOrder
+    (map_mem_leftOrder_lattice hL)
+
+/-- The multiplier attached to an order element `x` is `σ x`. -/
+@[simp]
+lemma coe_toLeftOrder {σ : K →+* ℂ} {L : PeriodPair} (hL : (L.lattice : Set ℂ) = σ '' I)
+    (x : O.toSubalgebra) : (toLeftOrder hL x : ℂ) = σ x :=
+  (rfl)
+
 /-- The action of the order on the points `E_I(ℂ)` of the curve of a fractional ideal `I`: `x ∈ O`
 acts by the scalar map of `σ x`, which lies in the multiplier ring of `σ(I)` because `x I ⊆ I`. -/
 def orderEndRingHom {σ : K →+* ℂ} {L : PeriodPair} (hL : (L.lattice : Set ℂ) = σ '' I) :
     O.toSubalgebra →+* AddMonoid.End L.weierstrassCurve.toAffine.Point :=
-  L.endRingHom.comp ((σ.toIntAlgHom.comp O.toSubalgebra.val).codRestrict L.lattice.leftOrder
-    (map_mem_leftOrder_lattice hL) : O.toSubalgebra →+* L.lattice.leftOrder)
+  L.endRingHom.comp (toLeftOrder hL)
 
 /-- An element `x` of the order acts on the curve of `I` by `P(z) ↦ P(σ(x) z)`. -/
 @[simp]

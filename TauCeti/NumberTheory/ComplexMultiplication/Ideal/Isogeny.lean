@@ -56,6 +56,14 @@ def idealIsogeny : L.weierstrassCurve.toAffine.Point →+ M.weierstrassCurve.toA
   PeriodPair.scalarPointHom 1 fun _ hz ↦ by
     simpa using lattice_le_of_le hL hM (hIJ.le.trans (mul_le_of_le_one_left' coeIdeal_le_one)) hz
 
+/-- The analytic ideal isogeny is the scalar map with scalar one. -/
+theorem idealIsogeny_def :
+    idealIsogeny hL hM hIJ = PeriodPair.scalarPointHom 1
+      (fun _ hz ↦ by
+        simpa using lattice_le_of_le hL hM
+          (hIJ.le.trans (mul_le_of_le_one_left' coeIdeal_le_one)) hz) :=
+  (rfl)
+
 /-- The ideal isogeny preserves the uniformizing parameter. -/
 @[simp]
 theorem idealIsogeny_weierstrassPoint (z : ℂ) :
