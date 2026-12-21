@@ -22,8 +22,7 @@ no `a i` hits is `0` (`Finsupp.finsetSum_single_apply_of_forall_ne`). Summing or
 additive function of the coefficients over it is summing or multiplying over the family
 (`Finsupp.sum_finsetSum_single_index`, `Finsupp.prod_finsetSum_single_index`). Over a finite
 index type, the sum `∑ i, Finsupp.single (f i) (a i)` is the image of `a` under
-`Finsupp.mapDomain f` (`Finsupp.mapDomain_equivFunOnFinite_symm`), and for an equivalence `e` the
-sum `∑ i, Finsupp.single (e i) (f (e i))` is `f` (`Finsupp.univ_sum_single_equiv`).
+`Finsupp.mapDomain f` (`Finsupp.mapDomain_equivFunOnFinite_symm`).
 
 For natural-valued exponents and distinct indices `i ≠ j`, adding `Finsupp.single i (d j)` makes
 the `i`-coordinate at least the `j`-coordinate (`Finsupp.apply_le_add_single_apply`), and
@@ -87,13 +86,6 @@ theorem mapDomain_equivFunOnFinite_symm {ι α M : Type*} [Fintype ι] [AddCommM
     (equivFunOnFinite.symm a).mapDomain f = ∑ i, single (f i) (a i) := by
   rw [equivFunOnFinite_symm_eq_sum, mapDomain_finsetSum]
   simp only [mapDomain_single]
-
-/-- Over a finite type `ι`, a finitely supported function `f` on a type equivalent to `ι` by `e`
-is the sum of its coefficients at the points `e i`. -/
-theorem univ_sum_single_equiv {ι α M : Type*} [Fintype ι] [AddCommMonoid M] (e : ι ≃ α)
-    (f : α →₀ M) : ∑ i, single (e i) (f (e i)) = f := by
-  have := Fintype.ofEquiv ι e
-  rw [e.sum_comp (fun a ↦ single a (f a)), univ_sum_single]
 
 /-- Adding the `j`-coordinate to the distinct `i`-coordinate makes the latter at least as large
 as the former. -/
