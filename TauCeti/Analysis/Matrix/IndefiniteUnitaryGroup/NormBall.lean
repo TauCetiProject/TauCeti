@@ -72,6 +72,9 @@ Bochner integral of `(2 / ‖j s‖) ^ c` for integers `c > 2 d` under either in
   or for right invariance with continuous `j`.
 * `Matrix.unitaryGroupOf.integrable_norm_rpow_neg`: for a left-invariant measure on
   `unitaryGroupOf J` that is finite on compact sets, `g ↦ ‖g‖ ^ (-A)` is integrable for `A > 2 d`.
+* `Matrix.unitaryGroupOf.exists_le_mul_measure_setOf_norm_sub_one_le`: conversely, for a
+  left-invariant measure positive on open sets, the ball `{u | ‖u - 1‖ ≤ D⁻¹}` has measure at least
+  a positive constant times `(9 D) ^ (-d)` for `D ≥ 1`.
 
 ## Provenance
 
@@ -110,7 +113,7 @@ The one-place majorants in `Matrix.unitaryGroupOf.integral_div_norm_pow_le` and
 public section
 
 open MeasureTheory Module
-open scoped Matrix.Norms.L2Operator
+open scoped ENNReal Matrix.Norms.L2Operator
 
 namespace Matrix.unitaryGroupOf
 
@@ -448,5 +451,43 @@ theorem integrable_norm_rpow_neg (μ : Measure (unitaryGroupOf J)) [μ.IsMulLeft
   have hcpt := isCompact_setOf_norm_sub_le (Unitary.isUnit_coe (U := ⟨J, hJ⟩)) 1 1
   simpa using integrable_norm_mul_rpow_neg μ hJ (j := .id _) continuous_id
     hcpt.measure_ne_top 1 hA
+
+/-- **Lower bound for the measure of small balls.** For a left-invariant measure `μ` on
+`unitaryGroupOf J` that is positive on open sets there is `v ≠ 0` such that, for `D ≥ 1`, the ball
+`{u | ‖u - 1‖ ≤ D⁻¹}` has measure at least `v (9 D) ^ (-d)`, where `d` is the real dimension of
+the matrices. This is the covering bound with `R = R' = 2` and `ε = D⁻¹`, applied to the
+neighbourhood of `1` where `‖u‖ ≤ 2` and `‖u⁻¹‖ ≤ 2`. -/
+theorem exists_le_mul_measure_setOf_norm_sub_one_le (μ : Measure (unitaryGroupOf J))
+    [μ.IsMulLeftInvariant] [μ.IsOpenPosMeasure] :
+    ∃ v : ℝ≥0∞, v ≠ 0 ∧ ∀ D : ℝ, 1 ≤ D →
+      v ≤ ENNReal.ofReal ((9 * D) ^ finrank ℝ (Matrix n n 𝕜)) *
+        μ {u | ‖((u : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ D⁻¹} := by
+  set j : unitaryGroupOf J →* GL n 𝕜 := (unitaryGroupOf J).subtype
+  set T : Set (unitaryGroupOf J) := {u | ‖(((1 * j u : GL n 𝕜)) : Matrix n n 𝕜)‖ ≤ 2 ∧
+    ‖(((1 * j u)⁻¹ : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ 2}
+  refine ⟨μ T, ?_, fun D hD ↦ ?_⟩
+  · -- `T` contains the open neighbourhood of `1` where both norms are less than `2`
+    have h_cont : Continuous fun u : unitaryGroupOf J ↦ ((u : GL n 𝕜) : Matrix n n 𝕜) :=
+      Units.continuous_val.comp continuous_subtypeVal
+    have h_cont' :
+        Continuous fun u : unitaryGroupOf J ↦ (((u : GL n 𝕜)⁻¹ : GL n 𝕜) : Matrix n n 𝕜) :=
+      Units.continuous_val.comp (continuous_subtypeVal.comp continuous_inv)
+    have h_open : IsOpen {u : unitaryGroupOf J | ‖((u : GL n 𝕜) : Matrix n n 𝕜)‖ < 2 ∧
+        ‖(((u : GL n 𝕜)⁻¹ : GL n 𝕜) : Matrix n n 𝕜)‖ < 2} :=
+      (isOpen_lt h_cont.norm continuous_const).inter (isOpen_lt h_cont'.norm continuous_const)
+    have h_one : (1 : unitaryGroupOf J) ∈ {u : unitaryGroupOf J |
+        ‖((u : GL n 𝕜) : Matrix n n 𝕜)‖ < 2 ∧
+          ‖(((u : GL n 𝕜)⁻¹ : GL n 𝕜) : Matrix n n 𝕜)‖ < 2} := by
+      simp only [Set.mem_ofPred_eq, OneMemClass.coe_one, inv_one, Units.val_one]
+      exact ⟨l2_opNorm_one_le.trans_lt one_lt_two, l2_opNorm_one_le.trans_lt one_lt_two⟩
+    refine fun h ↦ h_open.measure_ne_zero μ ⟨1, h_one⟩ (measure_mono_null ?_ h)
+    exact fun u hu ↦ by simpa [T, j] using And.imp le_of_lt le_of_lt hu
+  · let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+    have h := measure_setOf_norm_le_and_norm_inv_le_le μ j 1 (R := 2) (R' := 2)
+      (inv_pos.2 (zero_lt_one.trans_le hD))
+    refine h.trans (mul_le_mul_left (ENNReal.ofReal_le_ofReal
+      (pow_le_pow_left₀ (by positivity) ?_ _)) _)
+    rw [div_inv_eq_mul]
+    linarith
 
 end Matrix.unitaryGroupOf

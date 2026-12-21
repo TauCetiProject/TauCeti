@@ -112,6 +112,32 @@ theorem hasLaurentSeriesOnAnnulus_of_hasSum {f : ℂ → E} {a : ℤ → E} {c :
   r_lt := by simp
   hasSum {w} hw := h w (by simpa using hw.2)
 
+/-- If all Laurent coefficients vanish, then the function vanishes on the annulus. -/
+theorem HasLaurentSeriesOnAnnulus.eqOn_zero {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (ha : ∀ n, a n = 0) :
+    Set.EqOn f 0 (eball c R \ closedBall c r) := by
+  intro z hz
+  have hs : HasSum (fun _ : ℤ ↦ (0 : E)) (f z) := by
+    simpa only [ha, smul_zero] using h.hasSum hz
+  exact hs.unique hasSum_zero
+
+/-- A polynomial has a Laurent expansion with zero coefficients outside its degree range. -/
+lemma hasLaurentSeriesOnAnnulus_fin_sum_pow_smul {d : ℕ} (y : Fin d → E) :
+    HasLaurentSeriesOnAnnulus (fun z : ℂ ↦ ∑ k : Fin d, z ^ (k : ℕ) • y k)
+      (fun n : ℤ ↦ if h : 0 ≤ n ∧ n < (d : ℤ) then y ⟨n.toNat, by omega⟩ else 0) 0 0 ⊤ := by
+  refine hasLaurentSeriesOnAnnulus_of_hasSum fun z _ ↦ ?_
+  let f n := (z - 0) ^ n • (if h : 0 ≤ n ∧ n < (d : ℤ) then y ⟨n.toNat, by omega⟩ else 0)
+  let e (k : Fin d) : ℤ := k
+  have he : Function.Injective e := (Nat.cast_injective (R := ℤ)).comp Fin.val_injective
+  refine (he.hasSum_iff (f := f) fun n hn ↦ ?_).mp ?_
+  · by_cases h : 0 ≤ n ∧ n < (d : ℤ)
+    · exact (hn ⟨⟨n.toNat, by omega⟩, Int.toNat_of_nonneg h.1⟩).elim
+    · simp [f, h]
+  · refine (hasSum_fintype fun k : Fin d ↦ z ^ (k : ℕ) • y k).congr_fun fun k ↦ ?_
+    have hk : 0 ≤ (k : ℤ) ∧ (k : ℤ) < (d : ℤ) :=
+      ⟨Int.natCast_nonneg _, by exact_mod_cast k.isLt⟩
+    simp [f, e, hk, zpow_natCast]
+
 /-- A formal power series expansion on `Metric.eball c R` restricts to a Laurent series expansion on
 the punctured disk `Metric.eball c R \ Metric.closedBall c 0` whose negative-degree coefficients
 vanish and whose nonnegative-degree coefficients are `p.coeff n`. -/

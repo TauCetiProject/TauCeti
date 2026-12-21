@@ -49,6 +49,7 @@ In the namespace `TauCeti.Floer`:
   positive end coordinate of the end `0` of the pair of pants, and
   `realChart_sub_div_movingEndChart_some` reads the chart of an input end through
   `w ↦ (w - c i) / a i` as the positive end chart of the end `0`.
+* `measurable_movingEndCoord`: the coordinate of every end is measurable.
 * `contDiff_movingEndChart`, `isComplexLinearMap_fderiv_movingEndChart` and
   `movingEndChart_add_one`: the end charts are smooth, holomorphic and `1`-periodic in `t`;
   `injOn_movingEndChart` makes them injective on every band `P × [0, 1)`, and
@@ -141,6 +142,19 @@ theorem movingEndCoord_some_eq_fst_positiveEndCoord (c a : ι → ℂ) (i : ι) 
       (positiveEndCoord zero (realChart (fun w ↦ (w - c i) / a i) z)).1 := by
   rw [fst_positiveEndCoord, endSign_zero, one_mul, equivRealProdCLM_symm_realChart,
     movingEndCoord_some]
+
+/-- The longitudinal coordinate of an end of a sphere with moving input ends is measurable. -/
+@[fun_prop]
+theorem measurable_movingEndCoord (c a : ι → ℂ) (e : Option ι) :
+    Measurable (movingEndCoord c a e) := by
+  cases e with
+  | none =>
+    rw [funext (movingEndCoord_none c a)]
+    exact (measurable_positiveEndCoord inf).fst
+  | some i =>
+    rw [funext (movingEndCoord_some_eq_fst_positiveEndCoord c a i)]
+    exact (measurable_positiveEndCoord zero).fst.comp
+      (contDiff_realChart (n := 0) (by fun_prop)).continuous.measurable
 
 /-- The chart of the end `e` of a sphere with moving input ends. -/
 noncomputable def movingEndChart (c a : ι → ℂ) : Option ι → ℝ × ℝ → ℝ × ℝ

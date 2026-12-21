@@ -22,7 +22,6 @@ import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
 import TauCeti.Geometry.Manifold.Instances.Icc.Rectangle
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Separation
-import TauCeti.Geometry.Manifold.Riemannian.Interval.Basic
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Geometry.Manifold.Instances.Real

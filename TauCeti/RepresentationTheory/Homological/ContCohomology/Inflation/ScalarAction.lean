@@ -61,7 +61,7 @@ theorem infl_coeffMap_ofDiscreteModuleQuotient_smul (n : ℕ) (r : R)
   rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
     ContCohomology.coeffMap_ofDiscreteModuleQuotient_comp_infl]
   simpa only [toAddMonoidHom_fixedPointsLinearSubtype] using
-    map_ofDiscreteModulePair_smul (Subgroup.quotientMkContinuousMonoidHom N)
+    map_ofDiscreteModulePair_smul (QuotientTopGroup.mk N)
       (fixedPointsLinearSubtype R) (fun g m ↦ by
         simpa only [fixedPointsLinearSubtype_apply, AddSubgroup.coe_subtype] using
           N.fixedPoints_subtype_quotientMk_smul g m)

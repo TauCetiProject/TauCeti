@@ -157,6 +157,27 @@ theorem eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq [PrincipalBundle G P
     v = w :=
   LinearMap.injOn_of_disjoint_ker le_rfl (hA.isCompl_horizontalDistribution x).disjoint hv hw h
 
+/-- **A one-form is determined at a point by its values on horizontal and on fundamental
+vectors**: for a connection form `A`, every tangent vector `v` at `x` is the sum of the horizontal
+vector `v - A(v)♯` and the fundamental vector `A(v)♯`, so two one-forms that agree at `x` on the
+horizontal distribution of `A` and on every fundamental vector field agree at `x`. -/
+theorem smoothForm_val_ext (hA : IsConnectionForm A) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {φ ψ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F 1}
+    {x : ManifoldTotalSpace G P}
+    (hhor : ∀ v ∈ horizontalDistribution A x, φ.val x ![v] = ψ.val x ![v])
+    (hver : ∀ ξ : GroupLieAlgebra IG G,
+      φ.val x ![rightFundamentalVectorField (IB.prod IG) ξ x] =
+        ψ.val x ![rightFundamentalVectorField (IB.prod IG) ξ x]) :
+    φ.val x = ψ.val x := by
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
+  rw [hv]
+  -- The forms agree on the horizontal part `v₀ - A(v₀)♯` of `v₀` and on its vertical part `A(v₀)♯`.
+  have h := hhor _
+    (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x (v 0)))
+  rw [ContinuousAlternatingMap.map_vecCons_sub, ContinuousAlternatingMap.map_vecCons_sub] at h
+  exact sub_left_inj.mp (h.trans (congrArg (ψ.val x ![v 0] - ·) (hver _).symm))
+
 /-- **A one-form is determined by its values on horizontal and on fundamental vectors**: for a
 connection form `A`, every tangent vector `v` is the sum of the horizontal vector `v - A(v)♯` and
 the fundamental vector `A(v)♯`, so two one-forms that agree on the horizontal distribution of `A`
@@ -168,13 +189,8 @@ theorem smoothForm_ext (hA : IsConnectionForm A) {F : Type*} [NormedAddCommGroup
     (hver : ∀ (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G),
       φ.val x ![rightFundamentalVectorField (IB.prod IG) ξ x] =
         ψ.val x ![rightFundamentalVectorField (IB.prod IG) ξ x]) :
-    φ = ψ := by
-  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
-  -- The forms agree on the horizontal part `v - A(v)♯` of `v` and on its vertical part `A(v)♯`.
-  have h := hhor x _
-    (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x v))
-  rw [ContinuousAlternatingMap.map_vecCons_sub, ContinuousAlternatingMap.map_vecCons_sub] at h
-  exact sub_left_inj.mp (h.trans (congrArg (ψ.val x ![v] - ·) (hver x _).symm))
+    φ = ψ :=
+  Subtype.ext (funext fun x ↦ hA.smoothForm_val_ext (hhor x) (hver x))
 
 /-- A connection form maps every tangent space onto the Lie algebra: `A(ξ♯) = ξ`. -/
 theorem degreeOneEquiv_surjective (hA : IsConnectionForm A) (x : ManifoldTotalSpace G P) :

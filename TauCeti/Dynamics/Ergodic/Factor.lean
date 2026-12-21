@@ -37,6 +37,8 @@ measure-preserving map `π : X → Y` intertwining the two systems almost everyw
   product systems.
 * `TauCeti.IsFactorMap.measurePreserving_target` — if `T` preserves `μ` and `S` is measurable,
   then `S` preserves `ν`.
+* `TauCeti.IsFactorMap.quasiMeasurePreserving_iff` — for almost-everywhere inverse factor maps,
+  quasi-measure-preservation of `T` and `S` are equivalent.
 * `TauCeti.IsFactorMap.comp_iterate_ae_eq` — a factor map intertwines all iterates almost
   everywhere when `T` is quasi-measure-preserving.
 * `TauCeti.IsFactorMap.exists_measurableSet_mapsTo`, `TauCeti.IsFactorMap.of_measure_compl_eq_zero`,
@@ -136,6 +138,14 @@ theorem measurePreserving_target (h : IsFactorMap π T S μ ν) (hT : MeasurePre
     _ = μ.map (S ∘ π) := Measure.map_map hS hπ.measurable
     _ = μ.map (π ∘ T) := (Measure.map_congr h.comp_ae_eq).symm
     _ = ν := (hπ.comp hT).map_eq
+
+/-- For two factor maps `π` and `g` that are mutually inverse almost everywhere,
+quasi-measure-preservation of `T` is equivalent to quasi-measure-preservation of `S`. -/
+theorem quasiMeasurePreserving_iff (h : IsFactorMap π T S μ ν) {g : Y → X}
+    (hg : IsFactorMap g S T ν μ) (hl : g ∘ π =ᵐ[μ] id) (hr : π ∘ g =ᵐ[ν] id) :
+    QuasiMeasurePreserving T μ μ ↔ QuasiMeasurePreserving S ν ν :=
+  h.measurePreserving.quasiMeasurePreserving.iff_of_comp_ae_eq
+    hg.measurePreserving.quasiMeasurePreserving hl hr h.comp_ae_eq hg.comp_ae_eq
 
 /-- A factor map intertwines all iterates almost everywhere, when `T` is quasi-measure-preserving:
 `π ∘ T^[k] =ᵐ[μ] S^[k] ∘ π`. -/

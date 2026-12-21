@@ -68,6 +68,8 @@ for regular local rings (Stacks, Lemma 58.21.3 (0BMA)).
 * `Module.IsCohenMacaulay.isRegular_iff_supportDim_add_length_eq_supportDim`: for `M ≠ 0`, a
   sequence in `𝔪` is `M`-regular if and only if it cuts the dimension of the support down by its
   length (Stacks, Proposition 10.103.4 (00N6)).
+* `Module.IsCohenMacaulay.isRegular_of_ringKrullDim_quotient_add_length_le`: the sufficient
+  condition for a Cohen–Macaulay local ring, in terms of the Krull dimension of the quotient.
 * `Module.IsCohenMacaulay.isRegular_of_le_radical`: a system of parameters, that is `dim M`
   elements of `𝔪` cutting `M` down to a module supported at the closed point, is `M`-regular.
 * `Module.IsCohenMacaulay.isRegular_map_algebraMap`: generators of the maximal ideal of `R` whose
@@ -190,6 +192,17 @@ theorem isRegular_iff_supportDim_add_length_eq_supportDim [Nontrivial M]
     rw [← supportDim_quotSMulTop_succ_eq_supportDim reg hx, ENat.WithBot.add_one_cancel] at hdim
     exact (isRegular_cons_iff M x rs).2 ⟨reg, ih (h.quotSMulTop hlt) hrs' hdim⟩
 
+omit [Small.{v} R] in
+/-- In a Cohen–Macaulay local ring `R`, a sequence `r₁, …, rₙ` of elements of the maximal ideal is
+regular if `dim R ⧸ (r₁, …, rₙ) + n ≤ dim R`. The opposite inequality always holds. -/
+theorem isRegular_of_ringKrullDim_quotient_add_length_le
+    (h : IsCohenMacaulay R R) (rs : List R) (hrs : ∀ r ∈ rs, r ∈ maximalIdeal R)
+    (hdim : ringKrullDim (R ⧸ Ideal.ofList rs) + rs.length ≤ ringKrullDim R) : IsRegular R rs := by
+  refine (h.isRegular_iff_supportDim_add_length_eq_supportDim rs hrs).2
+    (le_antisymm ?_ (Module.supportDim_le_supportDim_quotient_add_length rs hrs))
+  rwa [Module.supportDim_self_eq_ringKrullDim, smul_eq_mul, Ideal.mul_top,
+    Module.supportDim_quotient_eq_ringKrullDim]
+
 /-- **Systems of parameters are regular sequences.** Let `M` be a finite Cohen–Macaulay
 module over a Noetherian local ring `(R, 𝔪)`; it is nonzero since its dimension is a length. A
 sequence `r₁, …, rₙ` of `dim M` elements of `𝔪` such that `(r₁, …, rₙ) + Ann M` has radical `𝔪`
@@ -245,11 +258,10 @@ theorem isRegular_map_algebraMap (hS : IsCohenMacaulay S S) {rs : List R}
     (hdim : ringKrullDim (S ⧸ (maximalIdeal R).map (algebraMap R S)) + rs.length =
       ringKrullDim S) :
     IsRegular S (rs.map (algebraMap R S)) := by
-  refine (hS.isRegular_iff_supportDim_add_length_eq_supportDim _ fun r hr ↦ ?_).2 ?_
+  refine hS.isRegular_of_ringKrullDim_quotient_add_length_le _ (fun r hr ↦ ?_) ?_
   · obtain ⟨r, hr', rfl⟩ := List.mem_map.1 hr
     exact map_nonunit (algebraMap R S) r (hrs ▸ subset_span hr')
-  · rw [← map_ofList, hrs, smul_eq_mul, mul_top, supportDim_quotient_eq_ringKrullDim,
-      List.length_map, supportDim_self_eq_ringKrullDim, hdim]
+  · rw [← map_ofList, hrs, List.length_map, hdim]
 
 end Module.IsCohenMacaulay
 
