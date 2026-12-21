@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
-public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Laurent
 public import TauCeti.NumberTheory.CircleMethod.HankelArc
 public import TauCeti.NumberTheory.CircleMethod.MappingScheme
-import TauCeti.Algebra.Polynomial.Bivariate.Basic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!
 # The residue phase of a polynomial mapping equation
@@ -43,65 +39,6 @@ open MvPolynomial
 
 variable {σ R S : Type*} [CommSemiring R] [CommSemiring S]
 
-section Degree
-
-variable (d : ℕ) (f : MvPolynomial σ R) (x : σ → R)
-
--- Scaling all lower coefficients by a second variable turns the tuple into an affine
--- line over the polynomial ring in T. Swap the variables to put the scale on the outside.
-private theorem swap_map_mappingPolynomial (j : σ) :
-    Polynomial.Bivariate.swap ((mappingPolynomial d x j).map
-      (eval₂Hom (Polynomial.C.comp C) (fun i ↦ Polynomial.C (X i) * Polynomial.X))) =
-    Polynomial.C (Polynomial.C (C (x j)) * Polynomial.X ^ d) +
-      Polynomial.C (mappingPolynomial d (0 : σ → R) j) * Polynomial.X := by
-  simp only [mappingPolynomial_eq_C_mul_X_pow_add_sum, Polynomial.map_add,
-    Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_C, Polynomial.map_X,
-    Polynomial.map_sum, eval₂Hom_C, RingHom.comp_apply, eval₂Hom_X', map_add, map_mul,
-    map_pow, map_sum, Polynomial.Bivariate.swap_C_C, Polynomial.Bivariate.swap_Y,
-    Polynomial.Bivariate.swap_X, Pi.zero_apply, map_zero, zero_mul, zero_add, Finset.sum_mul]
-  congr 1
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_right_comm]
-
-/-- In every coefficient of the mapping equation, the homogeneous part at a bound on
-the degree of `f` is obtained by substituting only the variable part of the tuple into
-the corresponding homogeneous part of `f`. -/
-theorem homogeneousComponent_coeff_mappingEquation {k : ℕ} (hf : f.totalDegree ≤ k) (n : ℕ) :
-    homogeneousComponent k ((mappingEquation d f x).coeff n) =
-      (mappingEquation d (homogeneousComponent k f) 0).coeff n := by
-  let A := MvPolynomial (Fin d × σ) R
-  let scale : A →+* Polynomial A :=
-    eval₂Hom (Polynomial.C.comp C) (fun i ↦ Polynomial.C (X i) * Polynomial.X)
-  have hscale (p : MvPolynomial (Fin d × σ) R) :
-      (scale p).coeff k = homogeneousComponent k p := by
-    have h := coeff_aeval_C_mul_X (map (C : R →+* MvPolynomial (Fin d × σ) R) p) X k
-    rw [← map_homogeneousComponent, eval_map, eval₂_eta, aeval_eq_eval₂Hom,
-      Polynomial.algebraMap_eq, eval₂Hom_map_hom] at h
-    exact h
-  have hline : Polynomial.Bivariate.swap ((mappingEquation d f x).map scale) =
-      eval₂Hom (Polynomial.C.comp (Polynomial.C.comp C))
-        (fun j ↦ Polynomial.C (Polynomial.C (C (x j)) * Polynomial.X ^ d) +
-          Polynomial.C (mappingPolynomial d (0 : σ → R) j) * Polynomial.X) f := by
-    rw [map_mappingEquation, ← AlgEquiv.coe_toRingEquiv, ← RingEquiv.coe_toRingHom,
-      map_eval₂Hom]
-    refine eval₂Hom_congr ?_ (funext (swap_map_mappingPolynomial d x)) rfl
-    ext1 c
-    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, scale,
-      eval₂Hom_C, Polynomial.Bivariate.swap_C_C]
-  rw [← hscale, ← Polynomial.coeff_map, ← Polynomial.coeff_coeff_swap, hline,
-    coeff_eval₂_C_add_C_mul_X_of_totalDegree_le _ _ _ _ hf, mappingEquation_def,
-    coe_eval₂Hom]
-
-/-- Each coefficient equation has degree in the free variables at most the total degree
-of the original equation, independently of the degree of the tuple. -/
-theorem totalDegree_coeff_mappingEquation_le (n : ℕ) :
-    ((mappingEquation d f x).coeff n).totalDegree ≤ f.totalDegree := by
-  by_contra! h
-  have he := homogeneousComponent_coeff_mappingEquation d f x h.le n
-  rw [homogeneousComponent_eq_zero _ _ h, mappingEquation_zero, Polynomial.coeff_zero] at he
-  exact homogeneousComponent_totalDegree_ne_zero _ (by intro hz; simp [hz] at h) he
-
-end Degree
-
 /-! ## The formal phase and its values -/
 
 section Phase
@@ -119,7 +56,7 @@ def residuePhase : (Fin (k * d) → R) →ₗ[R] ((Fin d × σ → R) → R) :=
   LinearMap.pi fun a ↦ (aeval a).toLinearMap.comp (residuePhasePolynomial k d f x)
 
 /-- The joint polynomial on the product of coefficient space and frequency space. -/
-def universalResiduePhase : MvPolynomial ((Fin d × σ) ⊕ Fin (k * d)) R :=
+def jointResiduePhasePolynomial : MvPolynomial ((Fin d × σ) ⊕ Fin (k * d)) R :=
   ∑ r : Fin (k * d), X (Sum.inr r) * rename Sum.inl ((mappingEquation d f x).coeff r)
 
 variable (b : Fin (k * d) → R) (a : Fin d × σ → R)
@@ -171,17 +108,18 @@ theorem residuePhase_add_C (h : 0 < k * d) (c : R) :
   · simp
 
 /-- Expansion in frequency variables with coefficients in the tuple variables. -/
-theorem universalResiduePhase_def : universalResiduePhase k d f x =
-    ∑ r : Fin (k * d), X (Sum.inr r) * rename Sum.inl ((mappingEquation d f x).coeff r) :=
+theorem jointResiduePhasePolynomial_def :
+    jointResiduePhasePolynomial k d f x =
+      ∑ r : Fin (k * d), X (Sum.inr r) * rename Sum.inl ((mappingEquation d f x).coeff r) :=
   (rfl)
 
 /-- Specializing only the frequency recovers the formal polynomial in the free coefficients. -/
 @[simp]
-theorem aeval_universalResiduePhase :
-    aeval (Sum.elim X (C ∘ b)) (universalResiduePhase k d f x) =
+theorem aeval_jointResiduePhasePolynomial :
+    aeval (Sum.elim X (C ∘ b)) (jointResiduePhasePolynomial k d f x) =
       residuePhasePolynomial k d f x b := by
-  simp [universalResiduePhase_def, residuePhasePolynomial_apply, aeval_rename, Sum.elim_comp_inl,
-    aeval_X_left_apply]
+  simp [jointResiduePhasePolynomial_def, residuePhasePolynomial_apply, aeval_rename,
+    Sum.elim_comp_inl, aeval_X_left_apply]
 
 /-- Coefficient extension commutes with forming the formal phase. -/
 @[simp]
@@ -193,26 +131,26 @@ theorem map_residuePhasePolynomial (φ : R →+* S) :
 
 /-- Extending coefficients preserves the joint phase polynomial. -/
 @[simp]
-theorem map_universalResiduePhase (φ : R →+* S) :
-    map φ (universalResiduePhase k d f x) =
-      universalResiduePhase k d (map φ f) (φ ∘ x) := by
-  simp only [universalResiduePhase_def, map_sum, map_mul, map_X, map_rename,
+theorem map_jointResiduePhasePolynomial (φ : R →+* S) :
+    map φ (jointResiduePhasePolynomial k d f x) =
+      jointResiduePhasePolynomial k d (map φ f) (φ ∘ x) := by
+  simp only [jointResiduePhasePolynomial_def, map_sum, map_mul, map_X, map_rename,
     ← Polynomial.coeff_map, map_mappingEquation_map]
 
 /-- Specializing both groups of variables gives the residue phase. -/
 @[simp]
-theorem eval_universalResiduePhase :
-    eval (Sum.elim a b) (universalResiduePhase k d f x) = residuePhase k d f x b a := by
-  simp only [universalResiduePhase_def, map_sum, map_mul, eval_X, Sum.elim_inr,
-    eval_rename, Sum.elim_comp_inl, residuePhase_apply]
+theorem eval_jointResiduePhasePolynomial :
+    eval (Sum.elim a b) (jointResiduePhasePolynomial k d f x) = residuePhase k d f x b a := by
+  rw [← eval_residuePhasePolynomial, ← aeval_jointResiduePhasePolynomial]
+  exact aeval_sumElim (jointResiduePhasePolynomial k d f x) b a
 
 /-- The joint polynomial represents the phase over every coefficient algebra. -/
 @[simp]
-theorem eval₂_universalResiduePhase (φ : R →+* S)
+theorem eval₂_jointResiduePhasePolynomial (φ : R →+* S)
     (u : Fin d × σ → S) (v : Fin (k * d) → S) :
-    eval₂ φ (Sum.elim u v) (universalResiduePhase k d f x) =
+    eval₂ φ (Sum.elim u v) (jointResiduePhasePolynomial k d f x) =
       residuePhase k d (map φ f) (φ ∘ x) v u := by
-  rw [eval₂_eq_eval_map, map_universalResiduePhase, eval_universalResiduePhase]
+  rw [eval₂_eq_eval_map, map_jointResiduePhasePolynomial, eval_jointResiduePhasePolynomial]
 
 /-- The total degree in the lower coefficients is bounded independently of the frequency. -/
 theorem totalDegree_residuePhasePolynomial_le :
@@ -235,14 +173,8 @@ theorem mappingIdeal_eq_span_range_residuePhasePolynomial (hd : 0 < d)
     (hf : f.totalDegree ≤ k) (hx : eval x (homogeneousComponent k f) = 0) :
     mappingIdeal d f x = Ideal.span (Set.range (residuePhasePolynomial k d f x)) := by
   rw [mappingIdeal_eq_span_of_eval_eq_zero d f x hd hf hx]
-  apply le_antisymm
-  · apply Ideal.span_mono
-    rintro _ ⟨r, rfl⟩
-    exact ⟨Pi.single r 1, by simp⟩
-  · rw [Ideal.span_le]
-    rintro _ ⟨v, rfl⟩
-    rw [residuePhasePolynomial_apply]
-    exact Ideal.sum_mem _ fun r _ ↦ Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨r, rfl⟩)
+  rw [residuePhasePolynomial, ← LinearMap.coe_range, Fintype.range_linearCombination]
+  exact (Submodule.span_span_of_tower R _ _).symm
 
 end Phase
 
@@ -271,32 +203,11 @@ theorem laurentCoeff_infty_frequencyRatFunc_mul {L : ℕ} (b : Fin L → K) (p :
   rw [hprod]
   cases L with
   | zero =>
-    have hz := degree_frequencyNumerator_lt b
-    simp at hz
+    have hz : frequencyNumerator b = 0 := by simpa using degree_frequencyNumerator_lt b
     simp [hz]
   | succ m =>
-    -- After dividing by T^(m+1), exactly the term of degree m contributes.
-    let q := p * frequencyNumerator b
-    have hcoeff : (infty K).laurentCoeff (degree_infty K) ord_infty_inv_X 1
-        (algebraMap (Polynomial K) (RatFunc K) q * (RatFunc.X⁻¹) ^ (m + 1)) = q.coeff m := by
-      have hpow (n : ℕ) : (RatFunc.X : RatFunc K) ^ n = (RatFunc.X⁻¹) ^ (-(n : ℤ)) := by
-        rw [zpow_neg, zpow_natCast, inv_pow, inv_inv]
-      conv_lhs => rw [q.as_sum_support, map_sum, Finset.sum_mul, map_sum]
-      simp only [RatFunc.algebraMap_monomial, hpow, ← RatFunc.algebraMap_eq_C,
-        laurentCoeff_apply, map_mul, AlgHom.commutes, laurentSeriesExpansion_zpow_uniformizer,
-        map_pow, laurentSeriesExpansion_uniformizer, HahnSeries.single_pow,
-        mul_assoc, HahnSeries.single_mul_single, TauCeti.LaurentSeries.coeff_algebraMap_mul,
-        one_pow, mul_one, nsmul_eq_mul]
-      rw [Finset.sum_eq_single m]
-      · rw [show -(m : ℤ) + ↑(m + 1 : ℕ) = 1 by omega, HahnSeries.coeff_single_same, mul_one]
-      · intro n _ hn
-        rw [HahnSeries.coeff_single_of_ne (by omega), mul_zero]
-      · intro hm
-        simp [Polynomial.notMem_support_iff.mp hm]
-    rw [hcoeff]
-    unfold q
-    rw [Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-      ← Fin.sum_univ_eq_sum_range]
+    rw [laurentCoeff_infty_algebraMap_mul_inv_X_pow, Polynomial.coeff_mul,
+      Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     rw [← coeff_frequencyNumerator b r, Nat.add_sub_cancel, mul_comm]
 
