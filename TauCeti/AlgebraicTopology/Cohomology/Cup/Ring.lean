@@ -91,6 +91,8 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   `f^*` in each degree.
 * `TopCat.singularCohomologyAlgHom_comp`, `TopCat.evenSingularCohomologyAlgHom_comp`:
   functoriality of the pullbacks.
+* `TopCat.bijective_singularCohomologyAlgHom`: a map inducing isomorphisms on cohomology in every
+  degree induces a bijection of cohomology rings.
 * `TopCat.of_singularCohomologyPow`, `TopCat.singularCohomologyMap_singularCohomologyPow`:
   the cup power `aᵈ` is the power of `a` in the cohomology ring, and pullback commutes with it.
 * `TopCat.singularCohomologyPow_zero`, `TopCat.singularCohomologyPow_one`,
@@ -519,6 +521,31 @@ theorem singularCohomologyAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
       (singularCohomologyAlgHom f).comp (singularCohomologyAlgHom g) := by
   ext n a : 2
   simp [lof_eq_of, singularCohomologyMap_comp]
+
+/-- **Cohomology isomorphisms give ring isomorphisms.** If a continuous map `f : X ⟶ Y` induces
+isomorphisms `Hⁿ(Y; k) ≅ Hⁿ(X; k)` in every degree, then its pullback on the cohomology rings
+`H*(Y; k) → H*(X; k)` is bijective. -/
+theorem bijective_singularCohomologyAlgHom (f : X ⟶ Y)
+    (hf : ∀ n, IsIso (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+      (M := 𝟙_ (ModuleCat.{w} k)) f n)) :
+    Function.Bijective (singularCohomologyAlgHom (k := k) f) := by
+  refine ⟨fun x y hxy ↦ DirectSum.ext fun n ↦ ?_, fun z ↦ ?_⟩
+  · -- Each component of the pullback is an injective map.
+    have h := congrArg (· n) hxy
+    simp only [singularCohomologyAlgHom_apply] at h
+    exact (ConcreteCategory.injective_of_mono_of_preservesPullback
+      (TopCat.singularCohomologyMap f n)) h
+  · -- Each homogeneous class is the pullback of a homogeneous class.
+    induction z using DirectSum.induction_on with
+    | zero => exact ⟨0, map_zero _⟩
+    | add x y hx hy =>
+      obtain ⟨x', rfl⟩ := hx
+      obtain ⟨y', rfl⟩ := hy
+      exact ⟨x' + y', map_add _ x' y'⟩
+    | of n a =>
+      refine ⟨DirectSum.of _ n (inv (TopCat.singularCohomologyMap f n) a), ?_⟩
+      rw [singularCohomologyAlgHom_of, ← ConcreteCategory.comp_apply, IsIso.inv_hom_id,
+        ConcreteCategory.id_apply]
 
 /-- **Pullback on the even cohomology ring**: a continuous map `f : X ⟶ Y` induces a
 homomorphism of commutative `k`-algebras `⨁ i, H²ⁱ(Y; k) → ⨁ i, H²ⁱ(X; k)`, given in each degree
