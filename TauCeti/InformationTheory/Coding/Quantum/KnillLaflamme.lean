@@ -125,7 +125,7 @@ theorem IsDetectable.smul {E : Matrix ι ι ℂ} (hE : Q.IsDetectable E) (a : �
   Q.detectableOperators.smul_mem a hE
 
 /-- Multiplication by a nonzero scalar does not change whether an error is detectable. -/
-theorem IsDetectable.smul_iff {E : Matrix ι ι ℂ} {c : ℂ} (hc : c ≠ 0) :
+theorem isDetectable_smul_iff {E : Matrix ι ι ℂ} {c : ℂ} (hc : c ≠ 0) :
     Q.IsDetectable (c • E) ↔ Q.IsDetectable E :=
   (Q.detectableOperators.smul_mem_iff (x := E) hc).trans (by simp)
 

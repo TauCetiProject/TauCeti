@@ -71,7 +71,7 @@ theorem isDetectable_conjTranspose_pauliOp_mul_pauliOp_iff
     Q.IsDetectable ((TauCeti.pauliOp a b)ᴴ * TauCeti.pauliOp a' b') ↔
       Q.IsDetectable (TauCeti.pauliOp (a + a') (b + b')) := by
   rw [TauCeti.conjTranspose_pauliOp_mul_pauliOp]
-  exact IsDetectable.smul_iff (Q := Q) (pow_ne_zero _ (by norm_num))
+  exact isDetectable_smul_iff (Q := Q) (pow_ne_zero _ (by norm_num))
 
 /-- **Bounded-weight Knill–Laflamme**: a code corrects every Pauli error of weight at most `t` if
 and only if it detects every Pauli error of weight at most `2 * t`. -/
