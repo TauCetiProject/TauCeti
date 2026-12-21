@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Monotone.Defs
 import TauCeti.Data.Nat.Choose.Basic
@@ -19,9 +17,6 @@ import TauCeti.Order.Fin.Basic
 The sums of `s` distinct elements of `{0, …, s + k - 1}` fill the interval from
 `s.choose 2` to `s.choose 2 + s * k`. This lets one choose distinct exponents
 with a prescribed total degree when applying the Combinatorial Nullstellensatz.
-
-A superincreasing tuple, each entry larger than the sum of all later ones, is strictly decreasing
-(`Fin.strictAnti_of_sum_Ioi_lt`).
 -/
 
 public section
@@ -55,12 +50,5 @@ theorem exists_strictMono_sum_eq_add_choose_two {s k m : ℕ} (hm : m ≤ s * k)
         omega
     · rw [Fin.sum_snoc, hsum, Nat.succ_choose_two]
       omega
-
-/-- A superincreasing tuple, each entry larger than the sum of all later ones, is strictly
-decreasing. -/
-theorem strictAnti_of_sum_Ioi_lt {M : Type*} [AddCommMonoid M] [PartialOrder M]
-    [IsOrderedAddMonoid M] [CanonicallyOrderedAdd M] {m : ℕ} {x : Fin m → M}
-    (hx : ∀ i, ∑ j ∈ Finset.Ioi i, x j < x i) : StrictAnti x := fun i _ hij ↦
-  (Finset.single_le_sum (fun _ _ ↦ _root_.zero_le) (Finset.mem_Ioi.2 hij)).trans_lt (hx i)
 
 end Fin

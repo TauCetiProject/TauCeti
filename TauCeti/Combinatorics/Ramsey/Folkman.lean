@@ -8,16 +8,13 @@ module
 public import TauCeti.Combinatorics.Ramsey.Deuber
 public import TauCeti.Combinatorics.VanDerWaerden
 
-import TauCeti.Algebra.BigOperators.Fin.StrictMono
+import TauCeti.Algebra.Order.BigOperators.Superincreasing
 
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Order.ConditionallyCompleteLattice.Basic
-import Mathlib.Tactic.NormNum
 
 /-!
 # Folkman's theorem and finite products
@@ -155,7 +152,7 @@ theorem IsMPCRowMonoBound.exists_superincreasing (h : IsMPCRowMonoBound m 1 1 κ
 /-- An `(m, 1, 1)` bound is a Folkman bound. -/
 theorem IsMPCBound.isFolkmanBound (h : IsMPCBound m 1 1 κ n) : IsFolkmanBound m κ n := fun χ ↦ by
   obtain ⟨x, hpos, hsup, hsum, hχ⟩ := h.exists_superincreasing χ
-  exact ⟨x, (Fin.strictAnti_of_sum_Ioi_lt hsup).injective, hpos, hsum, hχ⟩
+  exact ⟨x, (strictAnti_of_sum_Ioi_lt hsup).injective, hpos, hsum, hχ⟩
 
 /-- **Folkman's theorem, strong form**: every finite colouring has superincreasing positive
 `x : Fin m → ℕ` with `∑ i, x i ≤ mpcNumber m 1 1 κ` all of whose nonempty subset sums have one
