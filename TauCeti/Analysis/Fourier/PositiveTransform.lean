@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Analysis.Fourier.Inversion
+import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
 
@@ -32,9 +33,10 @@ bounds `∫ ‖𝓕 f‖` by `(f 0).re`, and dominated convergence then identifi
 
 ## Main results
 
-* `MeasureTheory.Integrable.integrable_fourier_of_nonneg`: a nonnegative Fourier transform of an
-  integrable function continuous at `0` is integrable.
-* `MeasureTheory.Integrable.integral_fourier_of_nonneg`: its integral is `f 0`.
+* `TauCeti.integrable_fourier_of_nonneg`: a nonnegative Fourier transform of a function
+  continuous at `0` is integrable (for non-integrable `f`, `𝓕 f = 0`).
+* `MeasureTheory.Integrable.integral_fourier_of_nonneg`: for integrable `f`, its integral is
+  `f 0`.
 * `MeasureTheory.Integrable.fourierInv_fourier_eq_of_nonneg`: under the same hypotheses,
   `𝓕⁻ (𝓕 f) x = f x` at every point `x` of continuity of `f`.
 
@@ -46,42 +48,34 @@ bounds `∫ ‖𝓕 f‖` by `(f 0).re`, and dominated convergence then identifi
 
 public section
 
-open Complex Filter Topology
+open Complex Filter MeasureTheory Topology
 open scoped ComplexOrder FourierTransform
-
-namespace MeasureTheory.Integrable
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {f : V → ℂ}
 
-/-- Damping by the Gaussian factor `e^{−r²/c}` disappears as `c → ∞`. -/
-private theorem tendsto_mul_cexp_neg_inv_mul_sq (z : ℂ) (r : ℝ) :
-    Tendsto (fun c : ℝ ↦ z * cexp ((-c⁻¹ * r ^ 2 : ℝ) : ℂ)) atTop (𝓝 z) := by
-  have hcont : Continuous fun t : ℝ ↦ z * cexp ((-t * r ^ 2 : ℝ) : ℂ) := by fun_prop
-  have h := (hcont.tendsto 0).comp tendsto_inv_atTop_zero
-  rwa [neg_zero, zero_mul, ofReal_zero, exp_zero, mul_one] at h
+namespace TauCeti
 
 /-- The Gaussian-damped integrals `∫ 𝓕 f(ξ) e^{−‖ξ‖²/c} dξ` tend to `f 0` as `c → ∞`. -/
 private theorem tendsto_integral_fourier_mul_cexp (hf : Integrable f) (h0 : ContinuousAt f 0) :
     Tendsto (fun c : ℝ ↦ ∫ ξ, 𝓕 f ξ * cexp ((-c⁻¹ * ‖ξ‖ ^ 2 : ℝ) : ℂ)) atTop (𝓝 (f 0)) := by
   simpa only [Real.fourierInv_apply_zero] using
-    TauCeti.tendsto_fourierInv_fourier_mul_gaussian hf h0
+    tendsto_fourierInv_fourier_mul_gaussian hf h0
 
-/-- For `c > 0`, the Gaussian-damped transform `ξ ↦ 𝓕 f ξ · e^{−‖ξ‖²/c}` of an integrable `f` is
-integrable. -/
-private theorem integrable_fourier_mul_cexp (hf : Integrable f) {c : ℝ} (hc : 0 < c) :
-    Integrable fun ξ ↦ 𝓕 f ξ * cexp ((-c⁻¹ * ‖ξ‖ ^ 2 : ℝ) : ℂ) := by
-  have hgauss : Integrable fun ξ : V ↦ cexp ((-c⁻¹ * ‖ξ‖ ^ 2 : ℝ) : ℂ) := by
-    simpa only [zero_mul, add_zero, ofReal_mul, ofReal_neg, ofReal_pow, neg_mul] using
-      GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := V) (b := ((c⁻¹ : ℝ) : ℂ))
-        (by simpa using hc) 0 0
-  exact hgauss.bdd_mul hf.continuous_fourier.aestronglyMeasurable
-    (ae_of_all _ fun ξ ↦ Real.norm_fourier_le_integral_norm f ξ)
+/-- Damping `𝓕 f` by the Gaussian factor `e^{−‖ξ‖²/c}` disappears as `c → ∞`. -/
+private theorem tendsto_fourier_mul_cexp (ξ : V) :
+    Tendsto (fun c : ℝ ↦ 𝓕 f ξ * cexp ((-c⁻¹ * ‖ξ‖ ^ 2 : ℝ) : ℂ)) atTop (𝓝 (𝓕 f ξ)) := by
+  simpa [neg_mul] using tendsto_const_nhds.mul
+    ((tendsto_cexp_neg_mul_sq_norm ξ).comp tendsto_inv_atTop_zero)
 
-/-- **A nonnegative Fourier transform is integrable.** If `f : V → ℂ` is integrable and
-continuous at `0`, and `𝓕 f ξ` is a nonnegative real for every `ξ`, then `𝓕 f` is integrable. -/
-theorem integrable_fourier_of_nonneg (hf : Integrable f) (h0 : ContinuousAt f 0)
-    (hpos : ∀ ξ, 0 ≤ 𝓕 f ξ) : Integrable (𝓕 f) := by
+/-- **A nonnegative Fourier transform is integrable.** If `f : V → ℂ` is continuous at `0` and
+`𝓕 f ξ` is a nonnegative real for every `ξ`, then `𝓕 f` is integrable. (For non-integrable `f`,
+`𝓕 f = 0`.) -/
+theorem integrable_fourier_of_nonneg (h0 : ContinuousAt f 0) (hpos : ∀ ξ, 0 ≤ 𝓕 f ξ) :
+    Integrable (𝓕 f) := by
+  by_cases hf : ¬Integrable f
+  · simp [Real.fourier_eq_zero_of_not_integrable hf]
+  rw [not_not] at hf
   -- Each damped transform is a nonnegative real, so its norm is its real part.
   have hnorm (c : ℝ) (ξ : V) : ‖𝓕 f ξ * cexp ((-c⁻¹ * ‖ξ‖ ^ 2 : ℝ) : ℂ)‖ =
       (𝓕 f ξ * cexp ((-c⁻¹ * ‖ξ‖ ^ 2 : ℝ) : ℂ)).re := by
@@ -96,30 +90,34 @@ theorem integrable_fourier_of_nonneg (hf : Integrable f) (h0 : ContinuousAt f 0)
     refine (ENNReal.tendsto_ofReal ((continuous_re.tendsto _).comp
       (tendsto_integral_fourier_mul_cexp hf h0))).congr' ?_
     filter_upwards [eventually_gt_atTop 0] with c hc
-    have hint := integrable_fourier_mul_cexp hf hc
+    have hint := integrable_fourier_mul_gaussian f hc
     rw [Function.comp_apply, ← ofReal_integral_norm_eq_lintegral_eNorm hint,
       integral_congr_ae (ae_of_all _ (hnorm c))]
     exact congrArg ENNReal.ofReal (integral_re hint).symm
-  -- Fatou's lemma bounds the lower integral of `‖𝓕 f‖ₑ` by that limit.
+  -- Fatou's lemma bounds the lower integral of `‖𝓕 f‖ₑ` by the limit in `hlim`.
   have hfatou : ∫⁻ ξ, ‖𝓕 f ξ‖ₑ ≤ ENNReal.ofReal (f 0).re := by
     calc ∫⁻ ξ, ‖𝓕 f ξ‖ₑ
         = ∫⁻ ξ, liminf (fun c : ℝ ↦ ‖𝓕 f ξ * cexp ((-c⁻¹ * ‖ξ‖ ^ 2 : ℝ) : ℂ)‖ₑ) atTop :=
-          lintegral_congr fun ξ ↦ (tendsto_mul_cexp_neg_inv_mul_sq _ _).eNorm.liminf_eq.symm
+          lintegral_congr fun ξ ↦ (tendsto_fourier_mul_cexp ξ).eNorm.liminf_eq.symm
       _ ≤ liminf (fun c : ℝ ↦ ∫⁻ ξ, ‖𝓕 f ξ * cexp ((-c⁻¹ * ‖ξ‖ ^ 2 : ℝ) : ℂ)‖ₑ) atTop :=
           lintegral_liminf_le fun c ↦ (hf.continuous_fourier.mul (by fun_prop)).measurable.eNorm
       _ = ENNReal.ofReal (f 0).re := hlim.liminf_eq
   exact ⟨hf.continuous_fourier.aestronglyMeasurable, hfatou.trans_lt ENNReal.ofReal_lt_top⟩
 
+end TauCeti
+
+namespace MeasureTheory.Integrable
+
 /-- **The integral of a nonnegative Fourier transform.** If `f : V → ℂ` is integrable and
 continuous at `0`, and `𝓕 f ξ` is a nonnegative real for every `ξ`, then `∫ 𝓕 f = f 0`. -/
 theorem integral_fourier_of_nonneg (hf : Integrable f) (h0 : ContinuousAt f 0)
     (hpos : ∀ ξ, 0 ≤ 𝓕 f ξ) : ∫ ξ, 𝓕 f ξ = f 0 := by
-  refine tendsto_nhds_unique ?_ (tendsto_integral_fourier_mul_cexp hf h0)
+  refine tendsto_nhds_unique ?_ (TauCeti.tendsto_integral_fourier_mul_cexp hf h0)
   refine tendsto_integral_filter_of_dominated_convergence (fun ξ ↦ ‖𝓕 f ξ‖)
     (Eventually.of_forall fun c ↦
       (hf.continuous_fourier.mul (by fun_prop)).aestronglyMeasurable) ?_
-    (hf.integrable_fourier_of_nonneg h0 hpos).norm
-    (ae_of_all _ fun ξ ↦ tendsto_mul_cexp_neg_inv_mul_sq _ _)
+    (TauCeti.integrable_fourier_of_nonneg h0 hpos).norm
+    (ae_of_all _ fun ξ ↦ TauCeti.tendsto_fourier_mul_cexp ξ)
   filter_upwards [eventually_ge_atTop 0] with c hc
   refine ae_of_all _ fun ξ ↦ ?_
   rw [norm_mul, norm_exp_ofReal]
@@ -132,6 +130,6 @@ continuous at `0`, and `𝓕 f ξ` is a nonnegative real for every `ξ`, then `�
 every point `x` where `f` is continuous. -/
 theorem fourierInv_fourier_eq_of_nonneg (hf : Integrable f) (h0 : ContinuousAt f 0)
     (hpos : ∀ ξ, 0 ≤ 𝓕 f ξ) {x : V} (hx : ContinuousAt f x) : 𝓕⁻ (𝓕 f) x = f x :=
-  hf.fourierInv_fourier_eq (hf.integrable_fourier_of_nonneg h0 hpos) hx
+  hf.fourierInv_fourier_eq (TauCeti.integrable_fourier_of_nonneg h0 hpos) hx
 
 end MeasureTheory.Integrable

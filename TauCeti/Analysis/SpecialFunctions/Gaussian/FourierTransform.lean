@@ -49,6 +49,8 @@ covariance.
   `x ↦ exp (π i τ ‖x‖²)`, with the factor `(τ / i) ^ (-n / 2)`.
 * `TauCeti.fourier_cexp_pi_mul_I_mul_norm_sq_mul_of_finrank_eq`: the same in even rank `2k`, with
   the factor `((-i) ^ k * τ ^ k)⁻¹`.
+* `TauCeti.integrable_fourier_mul_gaussian`: for `c > 0`, the Gaussian-damped transform
+  `w ↦ 𝓕 f w · e^{−‖w‖²/c}` is integrable.
 * `TauCeti.fourierInv_fourier_mul_gaussian`: Gaussian damping on the Fourier side is convolution
   with a Gaussian.
 * `TauCeti.tendsto_fourierInv_fourier_mul_gaussian`: as the damping is removed, these
@@ -129,6 +131,19 @@ theorem fourier_cexp_pi_mul_I_mul_norm_sq_mul_of_finrank_eq {k : ℕ}
   rw [fourier_cexp_pi_mul_I_mul_norm_sq_mul hτ, hexp, cpow_neg, cpow_natCast, ← mul_pow, div_I]
   congr 2
   ring
+
+/-- For `c > 0`, the Gaussian-damped transform `w ↦ 𝓕 f w · e^{−‖w‖²/c}` is integrable: `𝓕 f` is
+bounded by `∫ ‖f‖` and the Gaussian is integrable (for non-integrable `f`, `𝓕 f = 0`). -/
+theorem integrable_fourier_mul_gaussian (f : E → ℂ) {c : ℝ} (hc : 0 < c) :
+    Integrable fun w ↦ 𝓕 f w * cexp ((-c⁻¹ * ‖w‖ ^ 2 : ℝ) : ℂ) := by
+  by_cases hf : Integrable f
+  · have hgauss : Integrable fun w : E ↦ cexp ((-c⁻¹ * ‖w‖ ^ 2 : ℝ) : ℂ) := by
+      simpa only [zero_mul, add_zero, ofReal_mul, ofReal_neg, ofReal_pow, neg_mul] using
+        GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := E) (b := ((c⁻¹ : ℝ) : ℂ))
+          (by simpa using hc) 0 0
+    exact hgauss.bdd_mul hf.continuous_fourier.aestronglyMeasurable
+      (ae_of_all _ fun w ↦ Real.norm_fourier_le_integral_norm f w)
+  · simp [Real.fourier_eq_zero_of_not_integrable hf]
 
 /-- **Gaussian damping on the Fourier side**: for integrable `f` and `c > 0`, the inverse Fourier
 transform of `w ↦ 𝓕 f w · e^{−‖w‖²/c}` is the convolution of `f` with the Gaussian
