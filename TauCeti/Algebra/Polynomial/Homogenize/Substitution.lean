@@ -239,6 +239,18 @@ theorem reflect_homogSubst (p : R[X]) (n : ℕ) (a b c d : R) :
   ext i j
   fin_cases i <;> fin_cases j <;> simp
 
+/-- At a point `x` where the second linear form `M₁₀ x + M₁₁` vanishes, the substitution
+evaluates to `p.coeff n * (M₀₀ x + M₀₁) ^ n`: only the degree-`n` coefficient survives. -/
+theorem eval_homogSubst_of_mul_add_eq_zero (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R)
+    {x : R} (hx : M 1 0 * x + M 1 1 = 0) :
+    (p.homogSubst n M).eval x = p.coeff n * (M 0 0 * x + M 0 1) ^ n := by
+  rw [homogSubst_eq_sum, ← coe_evalRingHom, map_sum, Finset.sum_eq_single n]
+  · simp
+  · intro k hk hkn
+    have hlt : k < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)) hkn
+    simp [hx, zero_pow (Nat.sub_ne_zero_of_lt hlt)]
+  · exact fun h => absurd (Finset.self_mem_range_succ n) h
+
 section CommRing
 
 variable {R : Type*} [CommRing R]

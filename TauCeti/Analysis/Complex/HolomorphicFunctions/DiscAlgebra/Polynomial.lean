@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.DiscAlgebra
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Complex.PowerSeries.Approximation
 
@@ -85,13 +86,6 @@ theorem norm_aeval_coord_eq_sSup (p : ℂ[X]) :
       DiscAlgebra.ext fun z hz => absurd (hempty ▸ hz) (Set.notMem_empty z)
     simp [h0, hempty]
 
-/-- Distance from `c` after radially scaling `z - c` by `0 ≤ r`. -/
-private theorem dist_radialScale_center {r : ℝ} (hr : 0 ≤ r) (c z : ℂ) :
-    dist (c + (r : ℂ) * (z - c)) c = r * ‖z - c‖ := by
-  rw [dist_eq_norm]
-  have hsub : c + (r : ℂ) * (z - c) - c = (r : ℂ) * (z - c) := by ring
-  rw [hsub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr]
-
 /-- For `0 < R`, any `f : discAlgebra c R` admits an inward radial dilation `g` holomorphic on
 an open disc strictly containing `closedBall c R` and uniformly within `ε / 2` of `extend f`
 on `closedBall c R`. -/
@@ -108,28 +102,30 @@ private theorem exists_radial_approx {c : ℂ} {R : ℝ} (hR : 0 < R) (f : discA
   have ht_le_δ : t ≤ δ / (2 * R) := min_le_right _ _
   set r : ℝ := 1 - t
   have hr_pos : 0 < r := by linarith
-  refine ⟨R / r, fun z => extend f (c + (r : ℂ) * (z - c)),
+  have hr_norm : ‖(r : ℂ)‖ = r := by rw [Complex.norm_real, Real.norm_of_nonneg hr_pos.le]
+  have ht_norm : ‖1 - (r : ℂ)‖ = t := by
+    rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
+      Real.norm_of_nonneg (by linarith)]
+    ring
+  refine ⟨R / r, fun z => extend f (AffineMap.homothety c (r : ℂ) z),
     (lt_div_iff₀ hr_pos).mpr (by nlinarith), ?_, ?_⟩
   · -- Show the inward dilation is differentiable on `ball c (R / r)`.
     refine (differentiableOn_extend f).comp
-      (by fun_prop : DifferentiableOn ℂ (fun z : ℂ => c + (r : ℂ) * (z - c)) (ball c (R / r)))
+      (by simp only [AffineMap.coe_homothety, vsub_eq_sub, vadd_eq_add]; fun_prop :
+        DifferentiableOn ℂ (AffineMap.homothety c (r : ℂ)) (ball c (R / r)))
       fun z hz => ?_
-    rw [mem_ball, dist_radialScale_center hr_pos.le]
-    have hmul : r * ‖z - c‖ < r * (R / r) :=
-      mul_lt_mul_of_pos_left (by simpa [mem_ball, dist_eq_norm] using hz) hr_pos
+    rw [mem_ball, dist_homothety_center, hr_norm, dist_comm]
+    have hmul : r * dist z c < r * (R / r) := mul_lt_mul_of_pos_left (mem_ball.mp hz) hr_pos
     rwa [mul_div_cancel₀ R hr_pos.ne'] at hmul
   · -- Uniform closeness on `closedBall c R` from uniform continuity of `extend f`.
     intro z hz
-    have hz_norm : ‖z - c‖ ≤ R := by simpa [mem_closedBall, dist_eq_norm] using hz
-    have hrz_mem : c + (r : ℂ) * (z - c) ∈ closedBall c R := by
-      rw [mem_closedBall, dist_radialScale_center hr_pos.le]
-      nlinarith [norm_nonneg (z - c)]
-    have hdist_lt : dist (c + (r : ℂ) * (z - c)) z < δ := by
-      rw [dist_eq_norm]
-      have hsub : c + (r : ℂ) * (z - c) - z = -((t : ℂ) * (z - c)) := by
-        simp only [r, Complex.ofReal_sub, Complex.ofReal_one]; ring
-      rw [hsub, norm_neg, norm_mul, Complex.norm_real, Real.norm_of_nonneg ht_pos.le]
-      have h1 : t * ‖z - c‖ ≤ (δ / (2 * R)) * R := by gcongr
+    have hz_dist : dist z c ≤ R := mem_closedBall.mp hz
+    have hrz_mem : AffineMap.homothety c (r : ℂ) z ∈ closedBall c R := by
+      rw [mem_closedBall, dist_homothety_center, hr_norm, dist_comm]
+      nlinarith [dist_nonneg (x := z) (y := c)]
+    have hdist_lt : dist (AffineMap.homothety c (r : ℂ) z) z < δ := by
+      rw [dist_homothety_self, ht_norm, dist_comm]
+      have h1 : t * dist z c ≤ (δ / (2 * R)) * R := by gcongr
       have h2 : (δ / (2 * R)) * R = δ / 2 := by field_simp
       linarith
     exact hδ_bound _ hrz_mem z hz hdist_lt

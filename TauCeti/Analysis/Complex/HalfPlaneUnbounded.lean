@@ -31,6 +31,8 @@ right half-plane `{w | c < w.re}` (`Complex.eventually_lt_re_add_ofReal`).
 * `TauCeti.exists_im_lt_and_lt_norm`, `TauCeti.exists_lt_im_and_lt_norm`,
   `TauCeti.exists_re_lt_and_lt_norm`, `TauCeti.exists_lt_re_and_lt_norm` — the four coordinate
   half-planes.
+* `TauCeti.not_isBounded_setOf_re_le` — every closed left half-plane `{z | z.re ≤ c}` is
+  unbounded.
 -/
 
 public section
@@ -74,5 +76,12 @@ theorem exists_re_lt_and_lt_norm (c R : ℝ) : ∃ z : ℂ, z.re < c ∧ R < ‖
 /-- The open right half-plane `{z | c < z.re}` contains points of arbitrarily large norm. -/
 theorem exists_lt_re_and_lt_norm (c R : ℝ) : ∃ z : ℂ, c < z.re ∧ R < ‖z‖ :=
   exists_lt_apply_and_lt_norm Complex.reLm_ne_zero c R
+
+/-- Every closed left half-plane `{z : ℂ | z.re ≤ c}` is unbounded. -/
+theorem not_isBounded_setOf_re_le (c : ℝ) : ¬ Bornology.IsBounded {z : ℂ | z.re ≤ c} := by
+  intro hb
+  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.mp hb
+  obtain ⟨z, hz, hRz⟩ := exists_re_lt_and_lt_norm c R
+  exact (hR z (Set.mem_ofPred.mpr hz.le)).not_gt hRz
 
 end TauCeti

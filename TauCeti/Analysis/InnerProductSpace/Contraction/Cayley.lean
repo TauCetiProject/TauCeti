@@ -9,9 +9,9 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.Algebra.Ring.CayleyChart
-import Mathlib.Algebra.Polynomial.Homogenize
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Polynomial.Homogenize.Substitution
+import TauCeti.Analysis.Complex.HalfPlaneUnbounded
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.Contraction.DiscAlgebra
@@ -34,7 +34,7 @@ Neumann's inequality for rational functions of `A` bounded on the closed left ha
 
 ## Main statements
 
-* `ContinuousLinearMap.norm_cayleyCoord_one_neg_le_one`: the Cayley transform
+* `ContinuousLinearMap.norm_cayleyCoord_one_neg_le_one_of_re_inner_nonpos`: the Cayley transform
   `TauCeti.cayleyCoord 1 (-A)` is a contraction.
 * `ContinuousLinearMap.norm_aeval_mul_ringInverse_le_of_re_inner_nonpos`: **von Neumann's inequality
   for rational functions of operators with nonpositive numerical range**.
@@ -61,7 +61,7 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 /-- The Cayley transform `TauCeti.cayleyCoord 1 (-A) = (1 + A) * Ring.inverse (1 - A)` of a
 bounded operator `A` with nonpositive numerical range is a contraction. -/
 -- nolint: placement (Hilbert-space contraction theorem intentionally lives in Contraction/Cayley)
-theorem norm_cayleyCoord_one_neg_le_one {A : E →L[𝕜] E}
+theorem norm_cayleyCoord_one_neg_le_one_of_re_inner_nonpos {A : E →L[𝕜] E}
     (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) :
     ‖cayleyCoord (1 : E →L[𝕜] E) (-A)‖ ≤ 1 := by
   by_cases hu : IsUnit ((1 : E →L[𝕜] E) - A)
@@ -96,49 +96,16 @@ section RationalVonNeumann
 
 variable [CompleteSpace H]
 
-/-- Homogenized Cayley-transformed polynomial `p.homogenize d` evaluated at `(X - 1, X + 1)`. -/
-private noncomputable def cayleyPoly (d : ℕ) (p : ℂ[X]) : ℂ[X] :=
-  MvPolynomial.aeval ![Polynomial.X - 1, Polynomial.X + 1] (p.homogenize d)
-
-private theorem eval_cayleyPoly_eq (d : ℕ) (p : ℂ[X]) (ζ : ℂ) :
-    (cayleyPoly d p).eval ζ = MvPolynomial.eval ![ζ - 1, ζ + 1] (p.homogenize d) := by
-  rw [cayleyPoly, ← Polynomial.coe_evalRingHom, MvPolynomial.aeval_def, MvPolynomial.hom_eval₂]
-  have hring : (Polynomial.evalRingHom ζ).comp (algebraMap ℂ ℂ[X]) = RingHom.id ℂ := by
-    ext; simp
-  have hvec : (fun i => Polynomial.evalRingHom ζ (![Polynomial.X - 1, Polynomial.X + 1] i)) =
-      ![ζ - 1, ζ + 1] := by
-    ext i; fin_cases i <;> simp
-  rw [hring, hvec, MvPolynomial.eval₂_id]
-
-private theorem eval_cayleyPoly_of_ne_neg_one {d : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ d)
-    {ζ : ℂ} (hζ : ζ ≠ -1) :
-    (cayleyPoly d p).eval ζ = (ζ + 1) ^ d * p.eval ((ζ - 1) / (ζ + 1)) := by
-  have hζ1 : ζ + 1 ≠ 0 := by intro h; exact hζ (eq_neg_of_add_eq_zero_left h)
-  rw [eval_cayleyPoly_eq, Polynomial.eval_homogenize hp ![ζ - 1, ζ + 1] hζ1, mul_comm]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-
-private theorem eval_cayleyPoly_neg_one (d : ℕ) (p : ℂ[X]) :
-    (cayleyPoly d p).eval (-1) = p.coeff d * (-2 : ℂ) ^ d := by
-  rw [eval_cayleyPoly_eq, Polynomial.homogenize, map_sum,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_eq_single d]
-  · simp [MvPolynomial.eval_monomial, Finsupp.prod_fintype, Fin.prod_univ_two]
-    norm_num
-  · intro k hk hkd
-    have hlt : k < d := lt_of_le_of_ne (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)) hkd
-    simp [MvPolynomial.eval_monomial, Finsupp.prod_fintype, Fin.prod_univ_two,
-      zero_pow (Nat.sub_ne_zero_of_lt hlt)]
-  · intro hd
-    exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self d)) hd
-
 omit [CompleteSpace H] in
 private theorem isUnit_two_clm : IsUnit (2 : H →L[ℂ] H) := by
   have h2 : (2 : H →L[ℂ] H) = algebraMap ℂ (H →L[ℂ] H) 2 := (map_ofNat _ 2).symm
   rw [h2]
   exact (IsUnit.mk0 (2 : ℂ) two_ne_zero).map (algebraMap ℂ (H →L[ℂ] H))
 
-private theorem aeval_cayleyPoly_eq {A : H →L[ℂ] H}
+private theorem aeval_cayleyCoord_homogSubst {A : H →L[ℂ] H}
     (hA : ∀ x : H, (⟪A x, x⟫_ℂ).re ≤ 0) {d : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ d) :
-    Polynomial.aeval (R := ℂ) (cayleyCoord (1 : H →L[ℂ] H) (-A)) (cayleyPoly d p) =
+    Polynomial.aeval (R := ℂ) (cayleyCoord (1 : H →L[ℂ] H) (-A))
+      (p.homogSubst d !![1, -1; 1, 1]) =
       ((1 : H →L[ℂ] H) + cayleyCoord (1 : H →L[ℂ] H) (-A)) ^ d *
         Polynomial.aeval (R := ℂ) A p := by
   -- Use the involution `cayleyCoord 1 V = -A`, i.e., `A = (V - 1) * Ring.inverse (1 + V)`.
@@ -162,15 +129,15 @@ private theorem aeval_cayleyPoly_eq {A : H →L[ℂ] H}
     rw [← mul_assoc, Ring.mul_inverse_cancel _ hu, one_mul, hcomm_V.eq]
   -- Induct on polynomials of degree `≤ d`.
   refine Polynomial.induction_with_natDegree_le
-    (fun p => Polynomial.aeval (R := ℂ) V (cayleyPoly d p) =
+    (fun p => Polynomial.aeval (R := ℂ) V (p.homogSubst d !![1, -1; 1, 1]) =
       ((1 : H →L[ℂ] H) + V) ^ d * Polynomial.aeval (R := ℂ) A p) d ?_ ?_ ?_ p hp
-  · simp [cayleyPoly]
+  · simp
   · intro k a _ hkd
-    have hmon : cayleyPoly d (Polynomial.C a * Polynomial.X ^ k) =
+    have hmon : (Polynomial.C a * Polynomial.X ^ k).homogSubst d !![1, -1; 1, 1] =
         Polynomial.C a * (Polynomial.X - 1) ^ k * (Polynomial.X + 1) ^ (d - k) := by
-      rw [Polynomial.C_mul_X_pow_eq_monomial, cayleyPoly, Polynomial.homogenize_monomial hkd,
-        MvPolynomial.aeval_monomial]
-      simp [Finsupp.prod_fintype, Fin.prod_univ_two, mul_assoc]
+      rw [Polynomial.homogSubst_eq_aeval, Polynomial.C_mul_X_pow_eq_monomial,
+        Polynomial.homogenize_monomial hkd, MvPolynomial.aeval_monomial]
+      simp [Finsupp.prod_fintype, Fin.prod_univ_two, mul_assoc, ← sub_eq_add_neg]
     rw [hmon]
     simp only [map_mul, map_pow, map_sub, map_add, Polynomial.aeval_C, Polynomial.aeval_X, map_one]
     rw [← mul_assoc ((1 + V) ^ d), (Algebra.commutes a ((1 + V) ^ d)).symm, mul_assoc, mul_assoc]
@@ -187,35 +154,41 @@ private theorem aeval_cayleyPoly_eq {A : H →L[ℂ] H}
       _ = (1 + V) ^ d * ((V - 1) ^ k * (Ring.inverse (1 + V)) ^ k) := by
             rw [hpow, mul_assoc, mul_assoc, ((hcomm_inv_V.pow_left k).pow_right k).eq]
   · intro p₁ p₂ _ _ hp₁ hp₂
-    simp only [cayleyPoly, Polynomial.homogenize_add, map_add, mul_add] at hp₁ hp₂ ⊢
+    simp only [Polynomial.add_homogSubst, map_add, mul_add] at hp₁ hp₂ ⊢
     rw [hp₁, hp₂]
 
 /-- Given `p, q : ℂ[X]` with `p.natDegree ≤ q.natDegree`, `q` nonvanishing on `{z | z.re ≤ 0}`,
-and `‖p(z) / q(z)‖ ≤ c` there, the Cayley-transformed rational function `cayleyPoly d p /
-cayleyPoly d q` defines an element `G : discAlgebra 0 1` bounded by `c`. -/
+and `‖p(z) / q(z)‖ ≤ c` there, the Cayley-transformed rational function `P / Q`, where
+`P = p.homogSubst q.natDegree !![1, -1; 1, 1]` and `Q = q.homogSubst q.natDegree !![1, -1; 1, 1]`,
+defines an element `G : discAlgebra 0 1` bounded by `c`. -/
 private theorem exists_discAlgebra_cayleyRational {p q : ℂ[X]}
     (hdeg : p.natDegree ≤ q.natDegree) (hq : ∀ z : ℂ, z.re ≤ 0 → q.eval z ≠ 0)
     {c : ℝ} (hc : ∀ z : ℂ, z.re ≤ 0 → ‖p.eval z / q.eval z‖ ≤ c) :
     ∃ G : discAlgebra 0 1,
       (∀ ζ ∈ closedBall (0 : ℂ) 1, ‖DiscAlgebra.extend G ζ‖ ≤ c) ∧
-      G * Polynomial.aeval (R := ℂ) (coord 0 1) (cayleyPoly q.natDegree q) =
-        Polynomial.aeval (R := ℂ) (coord 0 1) (cayleyPoly q.natDegree p) := by
+      G * Polynomial.aeval (R := ℂ) (coord 0 1) (q.homogSubst q.natDegree !![1, -1; 1, 1]) =
+        Polynomial.aeval (R := ℂ) (coord 0 1) (p.homogSubst q.natDegree !![1, -1; 1, 1]) := by
   have hq0 : q ≠ 0 := by rintro rfl; exact hq 0 (by simp) (by simp)
   set d : ℕ := q.natDegree
-  set P : ℂ[X] := cayleyPoly d p
-  set Q : ℂ[X] := cayleyPoly d q
+  set P : ℂ[X] := p.homogSubst d !![1, -1; 1, 1]
+  set Q : ℂ[X] := q.homogSubst d !![1, -1; 1, 1]
+  -- Off `ζ = -1`, substitution along `!![1, -1; 1, 1]` is the Cayley change of variable.
+  have heval : ∀ {r : ℂ[X]}, r.natDegree ≤ d → ∀ {ζ : ℂ}, ζ + 1 ≠ 0 →
+      (r.homogSubst d !![1, -1; 1, 1]).eval ζ = (ζ + 1) ^ d * r.eval ((ζ - 1) / (ζ + 1)) :=
+    fun hr ζ hζ1 => by
+    simpa [← sub_eq_add_neg] using
+      Polynomial.eval_homogSubst hr !![(1 : ℂ), -1; 1, 1] (x := ζ) (by simpa using hζ1)
   -- `Q` does not vanish anywhere on `closedBall 0 1`.
   have hQ_ne : ∀ ζ ∈ closedBall (0 : ℂ) 1, Q.eval ζ ≠ 0 := by
     intro ζ hζ
     by_cases hne : ζ = -1
     · subst hne
-      rw [eval_cayleyPoly_neg_one]
+      rw [Polynomial.eval_homogSubst_of_mul_add_eq_zero _ _ _ (by simp)]
       exact mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hq0) (pow_ne_zero d (by norm_num))
     · have hζ1 : ζ + 1 ≠ 0 := by intro h; exact hne (eq_neg_of_add_eq_zero_left h)
-      rw [eval_cayleyPoly_of_ne_neg_one (d := d) (p := q) le_rfl hne]
-      have hnorm : ‖ζ‖ ≤ 1 := by simpa [mem_closedBall, dist_eq_norm] using hζ
-      exact mul_ne_zero (pow_ne_zero d hζ1)
-        (hq _ (Complex.re_sub_one_div_add_one_nonpos_of_norm_le_one hnorm))
+      rw [heval le_rfl hζ1]
+      exact mul_ne_zero (pow_ne_zero d hζ1) (hq _
+        (Complex.re_sub_one_div_add_one_nonpos_of_norm_le_one (by simpa [dist_eq_norm] using hζ)))
   set g : ℂ → ℂ := fun ζ => P.eval ζ / Q.eval ζ
   have hg_cont : ContinuousOn g (closedBall 0 1) :=
     P.continuous.continuousOn.div Q.continuous.continuousOn hQ_ne
@@ -223,12 +196,9 @@ private theorem exists_discAlgebra_cayleyRational {p q : ℂ[X]}
     P.differentiable.differentiableOn.div Q.differentiable.differentiableOn
       fun ζ hζ => hQ_ne ζ (ball_subset_closedBall hζ)
   have hg_eq : ∀ {ζ : ℂ}, ζ ≠ -1 →
-      g ζ = p.eval ((ζ - 1) / (ζ + 1)) / q.eval ((ζ - 1) / (ζ + 1)) := by
-    intro ζ hne
+      g ζ = p.eval ((ζ - 1) / (ζ + 1)) / q.eval ((ζ - 1) / (ζ + 1)) := fun {ζ} hne => by
     have hζ1 : ζ + 1 ≠ 0 := by intro h; exact hne (eq_neg_of_add_eq_zero_left h)
-    simp only [g, P, Q]
-    rw [eval_cayleyPoly_of_ne_neg_one (d := d) (p := p) hdeg hne,
-      eval_cayleyPoly_of_ne_neg_one (d := d) (p := q) le_rfl hne]
+    simp only [g, P, Q, heval hdeg hζ1, heval le_rfl hζ1]
     exact mul_div_mul_left _ _ (pow_ne_zero d hζ1)
   have hbound : ∀ ζ ∈ closedBall (0 : ℂ) 1, ζ ≠ -1 → ‖g ζ‖ ≤ c := fun ζ hζ hne => by
     rw [hg_eq hne]
@@ -249,18 +219,6 @@ private theorem exists_discAlgebra_cayleyRational {p q : ℂ[X]}
       extend_aeval_coord Q hζ, extend_aeval_coord P hζ]
     exact div_mul_cancel₀ _ (hQ_ne ζ hζ)
 
-/-- The closed left half-plane `{z : ℂ | z.re ≤ 0}` is unbounded. -/
-private theorem not_isBounded_setOf_re_nonpos : ¬ Bornology.IsBounded {z : ℂ | z.re ≤ 0} := by
-  intro hb
-  obtain ⟨R, hR⟩ := hb.subset_ball 0
-  have hmem : (-((max R 0 + 1 : ℝ) : ℂ)) ∈ {z : ℂ | z.re ≤ 0} := by
-    simp only [Set.mem_ofPred_eq, Complex.neg_re, Complex.ofReal_re]
-    linarith [le_max_right R 0]
-  have hlt : ‖(-((max R 0 + 1 : ℝ) : ℂ))‖ < R := by
-    simpa [mem_ball, dist_eq_norm] using hR hmem
-  rw [norm_neg, Complex.norm_real, Real.norm_of_nonneg (by linarith [le_max_right R 0])] at hlt
-  linarith [le_max_left R 0]
-
 /-- **Von Neumann's inequality for rational functions of operators with nonpositive numerical
 range.** Let `A : H →L[ℂ] H` be a bounded operator on a complex Hilbert space with
 `∀ x, (⟪A x, x⟫_ℂ).re ≤ 0`, and let `p, q : ℂ[X]` be complex polynomials such that `q` has no
@@ -278,17 +236,17 @@ theorem norm_aeval_mul_ringInverse_le_of_re_inner_nonpos
     rintro rfl
     exact hq 0 (by simp) (by simp)
   have hdeg : p.natDegree ≤ q.natDegree :=
-    Polynomial.natDegree_le_of_forall_norm_eval_div_le hq0 not_isBounded_setOf_re_nonpos
+    Polynomial.natDegree_le_of_forall_norm_eval_div_le hq0 (not_isBounded_setOf_re_le 0)
       fun z hz => hc z hz
   obtain ⟨G, hG_bound, hG_mul⟩ := exists_discAlgebra_cayleyRational hdeg hq hc
   set V : H →L[ℂ] H := cayleyCoord (1 : H →L[ℂ] H) (-A)
-  have hV : ‖V‖ ≤ 1 := norm_cayleyCoord_one_neg_le_one hA
+  have hV : ‖V‖ ≤ 1 := norm_cayleyCoord_one_neg_le_one_of_re_inner_nonpos hA
   have hcalc_mul : discAlgebraCalculus V hV G *
-      Polynomial.aeval (R := ℂ) V (cayleyPoly q.natDegree q) =
-      Polynomial.aeval (R := ℂ) V (cayleyPoly q.natDegree p) := by
+      Polynomial.aeval (R := ℂ) V (q.homogSubst q.natDegree !![1, -1; 1, 1]) =
+      Polynomial.aeval (R := ℂ) V (p.homogSubst q.natDegree !![1, -1; 1, 1]) := by
     rw [← discAlgebraCalculus_aeval_coord hV, ← discAlgebraCalculus_aeval_coord hV, ← map_mul,
       hG_mul]
-  rw [aeval_cayleyPoly_eq hA le_rfl, aeval_cayleyPoly_eq hA hdeg] at hcalc_mul
+  rw [aeval_cayleyCoord_homogSubst hA le_rfl, aeval_cayleyCoord_homogSubst hA hdeg] at hcalc_mul
   have hcomm_G : Commute (discAlgebraCalculus V hV G) ((1 : H →L[ℂ] H) + V) := by
     have h1V : (1 : H →L[ℂ] H) + V = discAlgebraCalculus V hV (1 + coord 0 1) := by simp
     rw [h1V, Commute, SemiconjBy, ← map_mul, ← map_mul, mul_comm]

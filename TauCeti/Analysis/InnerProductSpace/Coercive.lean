@@ -15,7 +15,6 @@ import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
-import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -46,14 +45,15 @@ Lyapunov arguments comparing positive spectral subspaces.
 
 For an operator `A` with nonpositive numerical range, `RCLike.re ⟪A x, x⟫ ≤ 0`, the same argument
 gives `RCLike.re z * ‖x‖² ≤ RCLike.re ⟪(z • 1 - A) x, x⟫`
-(`ContinuousLinearMap.re_mul_norm_sq_le_re_inner_smul_sub_apply`), so `z • 1 - A` is invertible
-for `0 < RCLike.re z` (`ContinuousLinearMap.isUnit_smul_sub_of_re_inner_nonpos_of_re_pos`, and
+(`ContinuousLinearMap.re_mul_norm_sq_le_re_inner_smul_sub_apply_of_re_inner_nonpos`), so `z • 1 - A`
+is invertible for `0 < RCLike.re z`
+(`ContinuousLinearMap.isUnit_smul_sub_of_re_inner_nonpos_of_re_pos`, and
 `ContinuousLinearMap.isUnit_one_sub_of_re_inner_nonpos` for `1 - A`) with resolvent norm at most
 `(RCLike.re z)⁻¹` (`ContinuousLinearMap.norm_ringInverse_smul_sub_le_of_re_inner_nonpos_of_re_pos`).
 The adjoint again has nonpositive numerical range
-(`ContinuousLinearMap.re_inner_adjoint_nonpos`), and the spectrum lies in the closed left
-half-plane (`ContinuousLinearMap.spectrum_subset_re_nonpos_of_re_inner_nonpos`). On a complex
-Hilbert space, `q(A)` is therefore invertible for every polynomial `q` without roots there
+(`ContinuousLinearMap.re_inner_adjoint_nonpos_of_re_inner_nonpos`), and the spectrum lies in the
+closed left half-plane (`ContinuousLinearMap.spectrum_subset_re_nonpos_of_re_inner_nonpos`). On a
+complex Hilbert space, `q(A)` is therefore invertible for every polynomial `q` without roots there
 (`ContinuousLinearMap.isUnit_aeval_of_re_inner_nonpos`). These are the inputs to the Cayley
 transform and rational von Neumann inequality for such operators.
 
@@ -151,7 +151,7 @@ theorem norm_ringInverse_apply_le_of_coercive [CompleteSpace E] (N : E →L[𝕜
 /-- If `A` has nonpositive numerical range (`∀ x, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0`), then `z • 1 - A`
 satisfies the quadratic-form coercivity bound
 `RCLike.re z * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • 1 - A) x, x⟫_𝕜`. -/
-theorem re_mul_norm_sq_le_re_inner_smul_sub_apply {A : E →L[𝕜] E}
+theorem re_mul_norm_sq_le_re_inner_smul_sub_apply_of_re_inner_nonpos {A : E →L[𝕜] E}
     (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) (z : 𝕜) (x : E) :
     RCLike.re z * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • (1 : E →L[𝕜] E) - A) x, x⟫_𝕜 := by
   simp only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, inner_smul_left, map_sub,
@@ -159,13 +159,14 @@ theorem re_mul_norm_sq_le_re_inner_smul_sub_apply {A : E →L[𝕜] E}
   linarith [hA x]
 
 /-- Lower bound `RCLike.re z * ‖x‖ ≤ ‖(z • 1 - A) x‖` when `RCLike.re ⟪A x, x⟫_𝕜 ≤ 0`. -/
-theorem re_mul_norm_le_norm_smul_sub_apply {A : E →L[𝕜] E}
+theorem re_mul_norm_le_norm_smul_sub_apply_of_re_inner_nonpos {A : E →L[𝕜] E}
     (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) (z : 𝕜) (x : E) :
     RCLike.re z * ‖x‖ ≤ ‖(z • (1 : E →L[𝕜] E) - A) x‖ :=
-  mul_norm_le_norm_apply_of_coercive _ (re_mul_norm_sq_le_re_inner_smul_sub_apply hA z) x
+  mul_norm_le_norm_apply_of_coercive _
+    (re_mul_norm_sq_le_re_inner_smul_sub_apply_of_re_inner_nonpos hA z) x
 
 /-- If `A` has nonpositive numerical range, so does its adjoint `adjoint A`. -/
-theorem re_inner_adjoint_nonpos [CompleteSpace E] {A : E →L[𝕜] E}
+theorem re_inner_adjoint_nonpos_of_re_inner_nonpos [CompleteSpace E] {A : E →L[𝕜] E}
     (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) (x : E) :
     RCLike.re ⟪adjoint A x, x⟫_𝕜 ≤ 0 := by
   rw [adjoint_inner_left, ← inner_conj_symm, RCLike.conj_re]
@@ -176,7 +177,7 @@ for every `z : 𝕜` with `0 < RCLike.re z`. -/
 theorem isUnit_smul_sub_of_re_inner_nonpos_of_re_pos [CompleteSpace E] {A : E →L[𝕜] E}
     (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) {z : 𝕜} (hz : 0 < RCLike.re z) :
     IsUnit (z • (1 : E →L[𝕜] E) - A) :=
-  isUnit_of_coercive _ hz (re_mul_norm_sq_le_re_inner_smul_sub_apply hA z)
+  isUnit_of_coercive _ hz (re_mul_norm_sq_le_re_inner_smul_sub_apply_of_re_inner_nonpos hA z)
 
 /-- Resolvent bound `‖Ring.inverse (z • 1 - A)‖ ≤ (RCLike.re z)⁻¹` for an operator `A` with
 nonpositive numerical range and `0 < RCLike.re z`. -/
@@ -186,7 +187,8 @@ theorem norm_ringInverse_smul_sub_le_of_re_inner_nonpos_of_re_pos {A : E →L[�
   by_cases hu : IsUnit (z • (1 : E →L[𝕜] E) - A)
   · refine opNorm_le_bound _ (inv_nonneg.mpr hz.le) fun x ↦ ?_
     have hmul := apply_ringInverse_apply hu x
-    have hle := re_mul_norm_le_norm_smul_sub_apply hA z (Ring.inverse (z • (1 : E →L[𝕜] E) - A) x)
+    have hle := re_mul_norm_le_norm_smul_sub_apply_of_re_inner_nonpos hA z
+      (Ring.inverse (z • (1 : E →L[𝕜] E) - A) x)
     rw [hmul] at hle
     exact (le_inv_mul_iff₀ hz).mpr hle
   · rw [Ring.inverse_non_unit _ hu, norm_zero]
