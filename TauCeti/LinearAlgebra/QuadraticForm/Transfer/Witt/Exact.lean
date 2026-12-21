@@ -204,10 +204,8 @@ theorem WittRing.exact_baseChange_scharlauTransfer
   obtain ⟨y, hy, hsy⟩ := (WittRing.scharlauTransfer_one_eq_zero_iff s hs).mp h
   -- Replacing `s` by `x ↦ s (y * y * x)` changes neither the transfer nor its nonvanishing, and
   -- makes the new functional vanish on `1`.
-  have hyy : y * y ≠ 0 := mul_ne_zero hy hy
-  have hs' : s.comp (LinearMap.mul K L (y * y)) ≠ 0 := fun h0 ↦ hs <| LinearMap.ext fun x ↦ by
-    have hx := LinearMap.congr_fun h0 ((y * y)⁻¹ * x)
-    rwa [LinearMap.comp_apply, LinearMap.mul_apply', mul_inv_cancel_left₀ hyy] at hx
+  have hs' : s.comp (LinearMap.mul K L (y * y)) ≠ 0 :=
+    LinearMap.comp_mul_ne_zero hs (mul_ne_zero hy hy)
   rw [← WittRing.scharlauTransfer_comp_mul_mul_self s hs hs']
   exact exact_baseChange_scharlauTransfer_of_apply_one_eq_zero _ hs' (by simpa using hsy)
 

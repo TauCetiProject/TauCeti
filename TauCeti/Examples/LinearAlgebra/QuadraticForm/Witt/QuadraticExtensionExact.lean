@@ -23,8 +23,8 @@ trace this happens exactly when `-a` is a square
 the two standard examples.
 
 * Over `ℚ(√2)`, `-2` is not a rational square, so the trace form `⟨2, 4⟩` is not hyperbolic and
-  trace transfer does not make the sequence exact. A functional vanishing on `1` is therefore
-  needed there.
+  trace transfer does not make the sequence exact. So the trace does not satisfy the hypothesis
+  `s_*⟨1⟩ = 0`, and some other functional (for instance one vanishing on `1`) is needed there.
 * Over `ℂ = ℝ(i)`, `-(-1) = 1` is a square, so the trace form `⟨2, -2⟩` is hyperbolic and trace
   transfer does make the sequence exact.
 * Over `ℂ`, the kernel of scalar extension `W(ℝ) → W(ℂ)` is `2 · W(ℝ)`, and every transfer
@@ -42,9 +42,9 @@ open QuadraticAlgebra
 
 /-! ### `ℚ(√2)` -/
 
-/-- **The hypothesis `s 1 = 0` cannot be dropped.** Over `ℚ(√2)`, presented as `ℚ[ω]` with
-`ω * ω = 2`, trace transfer does not send `⟨1⟩` to zero, since the trace form is `⟨2, 4⟩`, and the
-kernel of trace transfer `W(ℚ(√2)) → W(ℚ)` is not the image of scalar extension. -/
+/-- **The hypothesis on `s` cannot be dropped.** Over `ℚ(√2)`, presented as `ℚ[ω]` with
+`ω * ω = 2`, the trace (with `Tr 1 = 2 ≠ 0`) has `Tr_*⟨1⟩ ≠ 0`, since the trace form is `⟨2, 4⟩`,
+and the kernel of trace transfer `W(ℚ(√2)) → W(ℚ)` is not the image of scalar extension. -/
 example :
     letI : Fact (¬IsSquare (2 : ℚ)) := ⟨by norm_num⟩
     letI : Invertible (2 : QuadraticAlgebra ℚ 2 0) := invertibleTwoOfBaseField ℚ _
