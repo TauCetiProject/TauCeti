@@ -312,29 +312,38 @@ theorem toComplexAnalyticSpaceStalkEquiv_stalkMap_toStalk (I : Ideal 𝒫)
       (J := toHolomorphic I) (Z := closedAnalyticSubspace.zeroLocus (toHolomorphic I)) ⊤
       (polynomialToHolomorphic n p) ⟨z, Opens.mem_top _⟩)
 
-/-- Evaluation of polynomial classes at the complex zero of `I` underlying a point `x` of the
-affine analytic model. -/
-private def evalAtPoint (I : Ideal 𝒫) (x : (toComplexAnalyticSpace.{u} I).obj.left) :
-    ULift.{u} (𝒫 ⧸ I) →+* ℂ :=
-  (Ideal.Quotient.lift I (MvPolynomial.eval (toComplexAnalyticSpaceHomeomorph I x).down.val.val)
-    fun p hp ↦ mem_zeroLocus_toHolomorphic_iff.mp
-      (toComplexAnalyticSpaceHomeomorph I x).down.property p hp).comp
-    ULift.ringEquiv.toRingHom
+attribute [local instance] ULift.algebra'
 
-private theorem evalAtPoint_up_mk (I : Ideal 𝒫) (x : (toComplexAnalyticSpace.{u} I).obj.left)
-    (p : 𝒫) :
-    evalAtPoint I x (ULift.up (Ideal.Quotient.mk I p)) =
-      MvPolynomial.eval (toComplexAnalyticSpaceHomeomorph I x).down.val.val p :=
-  (RingHom.comp_apply _ _ _).trans (Ideal.Quotient.lift_mk _ _ _)
+private def evalAtPointAlgHom (I : Ideal 𝒫) (x : (toComplexAnalyticSpace.{u} I).obj.left) :
+    ULift.{u} (𝒫 ⧸ I) →ₐ[ULift.{u} ℂ] ULift.{u} ℂ :=
+  (Ideal.Quotient.liftₐ I
+    (MvPolynomial.aeval (toComplexAnalyticSpaceHomeomorph I x).down.val.val)
+    (by
+      intro p hp
+      simpa only [MvPolynomial.aeval_eq_eval] using
+        mem_zeroLocus_toHolomorphic_iff.mp
+          (toComplexAnalyticSpaceHomeomorph I x).down.property p hp)).ulift
+
+private theorem evalAtPointAlgHom_apply_mk (I : Ideal 𝒫)
+    (x : (toComplexAnalyticSpace.{u} I).obj.left) (p : 𝒫) :
+    (evalAtPointAlgHom I x (ULift.up (Ideal.Quotient.mk I p))).down =
+      MvPolynomial.eval (toComplexAnalyticSpaceHomeomorph I x).down.val.val p := by
+  -- The lifted self-algebra instance reduces to the canonical identity algebra.
+  erw [evalAtPointAlgHom, AlgHom.down_ulift_apply, Ideal.Quotient.liftₐ_apply,
+    Ideal.Quotient.lift_mk, MvPolynomial.coe_aeval_eq_eval]
 
 /-- The prime ideal of the comparison point of `x` is the kernel of evaluation at the complex
 point of `x`. -/
 private theorem asIdeal_toSpecQuotient_base (I : Ideal 𝒫)
     (x : (toComplexAnalyticSpace.{u} I).obj.left) :
-    ((toSpecQuotient I).left.base x).asIdeal = RingHom.ker (evalAtPoint I x) := by
+    ((toSpecQuotient I).left.base x).asIdeal = RingHom.ker (evalAtPointAlgHom I x).toRingHom := by
   ext ⟨q⟩
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective q
-  rw [toSpecQuotient_mem_asIdeal_iff, RingHom.mem_ker, evalAtPoint_up_mk]
+  rw [toSpecQuotient_mem_asIdeal_iff, RingHom.mem_ker]
+  -- The underlying ring homomorphism has the same function as the algebra homomorphism.
+  change _ ↔ evalAtPointAlgHom I x (ULift.up (Ideal.Quotient.mk I p)) = 0
+  rw [ULift.ext_iff, evalAtPointAlgHom_apply_mk]
+  rfl
 
 /-- The comparison sends every point of the affine analytic model to a maximal ideal: the ideal
 of polynomial classes vanishing at the corresponding complex point. -/
@@ -343,8 +352,11 @@ theorem isMaximal_toSpecQuotient_base (I : Ideal 𝒫)
     ((toSpecQuotient I).left.base x).asIdeal.IsMaximal := by
   rw [asIdeal_toSpecQuotient_base]
   refine RingHom.ker_isMaximal_of_surjective _ fun c ↦
-    ⟨ULift.up (Ideal.Quotient.mk I (MvPolynomial.C c)), ?_⟩
-  rw [evalAtPoint_up_mk, MvPolynomial.eval_C]
+    ⟨ULift.up (Ideal.Quotient.mk I (MvPolynomial.C c.down)), ?_⟩
+  -- The underlying ring homomorphism uses the algebra homomorphism function.
+  change evalAtPointAlgHom I x (ULift.up (Ideal.Quotient.mk I (MvPolynomial.C c.down))) = c
+  apply ULift.ext
+  rw [evalAtPointAlgHom_apply_mk, MvPolynomial.eval_C]
 
 /-- The comparison sends every point of the affine analytic model to a closed point of the
 spectrum. -/
@@ -448,26 +460,6 @@ open Topology
 
 open scoped TauCeti.PointTopology TauCeti.SchemePointTopology
 
-attribute [local instance] ULift.algebra'
-
-private def evalAtPointAlgHom (I : Ideal 𝒫) (x : (toComplexAnalyticSpace.{u} I).obj.left) :
-    ULift.{u} (𝒫 ⧸ I) →ₐ[ULift.{u} ℂ] ULift.{u} ℂ :=
-  (Ideal.Quotient.liftₐ I
-    (MvPolynomial.aeval (toComplexAnalyticSpaceHomeomorph I x).down.val.val)
-    (by
-      intro p hp
-      simpa only [MvPolynomial.aeval_eq_eval] using
-        mem_zeroLocus_toHolomorphic_iff.mp
-          (toComplexAnalyticSpaceHomeomorph I x).down.property p hp)).ulift
-
-private theorem evalAtPointAlgHom_apply_mk (I : Ideal 𝒫)
-    (x : (toComplexAnalyticSpace.{u} I).obj.left) (p : 𝒫) :
-    (evalAtPointAlgHom I x (ULift.up (Ideal.Quotient.mk I p))).down =
-      MvPolynomial.eval (toComplexAnalyticSpaceHomeomorph I x).down.val.val p := by
-  -- The lifted self-algebra instance reduces to the canonical identity algebra.
-  erw [evalAtPointAlgHom, AlgHom.down_ulift_apply, Ideal.Quotient.liftₐ_apply,
-    Ideal.Quotient.lift_mk, MvPolynomial.coe_aeval_eq_eval]
-
 private theorem evalAtPointAlgHom_continuous (I : Ideal 𝒫) :
     Continuous (evalAtPointAlgHom.{u} I) := by
   apply PointTopology.continuous_iff.2
@@ -502,7 +494,7 @@ private theorem evalAtPointAlgHom_specMap (I : Ideal 𝒫)
     -- The ideal underlying the closed point is the field's maximal ideal.
     change evalAtPointAlgHom I x a ∈ IsLocalRing.maximalIdeal (ULift.{u} ℂ) ↔ _
     rw [IsLocalRing.maximalIdeal_eq_bot, Ideal.mem_bot, RingHom.mem_ker]
-    exact ULift.down_injective.eq_iff.symm
+    rfl
 
 private def evalAtPointMap (I : Ideal 𝒫) :
     (toComplexAnalyticSpace.{u} I).obj.left →
