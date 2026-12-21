@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.HasLawExists
 import Mathlib.Probability.StrongLaw
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
@@ -73,8 +74,8 @@ theorem tendsto_eLpNorm_inv_sqrt_mul_norm_sub_one_pi_gaussianReal (hp : 1 ≤ p)
   have hlaw : HasLaw (fun ω (i : Fin n) ↦ Z i ω) (Measure.pi fun _ ↦ gaussianReal 0 1) P :=
     (hi.precomp Fin.val_injective).hasLaw_pi fun i ↦ hZ i
   have hf : Measurable fun g : Fin n → ℝ ↦ (√n)⁻¹ * ‖WithLp.toLp 2 g‖ - 1 := by fun_prop
-  rw [← hlaw.map_eq, eLpNorm_map_measure (by rw [hlaw.map_eq]; exact hf.aestronglyMeasurable)
-    hlaw.aemeasurable]
+  rw [← eLpNorm_comp_measurePreserving hf.aestronglyMeasurable
+    (hlaw.measurePreserving (by fun_prop))]
   refine eLpNorm_mono (hf.comp (by fun_prop)).aestronglyMeasurable fun ω ↦ ?_
   have hsum : ∑ i : Fin n, Z i ω ^ 2 = ∑ j ∈ Finset.range n, Z j ω ^ 2 :=
     Fin.sum_univ_eq_sum_range (fun j ↦ Z j ω ^ 2) n
@@ -156,7 +157,7 @@ theorem lintegral_enorm_inner_inv_norm_smul_prod_pi_gaussianReal_le_one :
         _ = ENNReal.ofReal (√(2 / Real.pi) * ‖‖WithLp.toLp 2 g‖⁻¹ • WithLp.toLp 2 g‖) :=
           EuclideanSpace.lintegral_enorm_inner_pi_gaussianReal _
         _ ≤ 1 := ENNReal.ofReal_le_one.2 <| (mul_le_mul hsqrt
-          (mem_closedBall_zero_iff.mp (inv_norm_smul_mem_unitClosedBall _)) (norm_nonneg _)
+          (norm_inv_norm_smul_le_one _) (norm_nonneg _)
           zero_le_one).trans_eq (one_mul 1)
     _ = 1 := by simp
 

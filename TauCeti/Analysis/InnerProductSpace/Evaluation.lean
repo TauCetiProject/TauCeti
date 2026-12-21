@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.InnerProductSpace.Gram.RowSum
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.TangentialPart
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 
@@ -35,7 +36,7 @@ open scoped InnerProductSpace
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+variable {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- The real-linear functional `y ↦ ⟪u, y⟫ - i ⟪v, y⟫` into `ℂ`. -/
 private def pairFunctional (u v : V) : V →L[ℝ] ℂ :=
@@ -92,8 +93,6 @@ theorem norm_add_norm_le_norm_apply_add_I_smul_apply_add_abs_inner (G H : V) :
   set u := ‖G‖⁻¹ • G
   set W := H - ⟪u, H⟫_ℝ • u
   set v := ‖W‖⁻¹ • W
-  have hnorm_inv_smul (y : V) : ‖‖y‖⁻¹ • y‖ ≤ 1 :=
-    mem_closedBall_zero_iff.mp (inv_norm_smul_mem_unitClosedBall y)
   have huW : ⟪u, W⟫_ℝ = 0 := by
     rw [real_inner_smul_left, real_inner_comm]
     dsimp only [W, u]
@@ -114,9 +113,9 @@ theorem norm_add_norm_le_norm_apply_add_I_smul_apply_add_abs_inner (G H : V) :
       _ ≤ ‖W‖ + |⟪u, H⟫_ℝ| := by
         rw [norm_smul, Real.norm_eq_abs]
         gcongr
-        exact mul_le_of_le_one_right (abs_nonneg _) (hnorm_inv_smul G)
-  have key := inner_add_inner_le_norm_apply_add_I_smul_apply (hnorm_inv_smul G)
-    (hnorm_inv_smul W) huv G H
+        exact mul_le_of_le_one_right (abs_nonneg _) (norm_inv_norm_smul_le_one G)
+  have key := inner_add_inner_le_norm_apply_add_I_smul_apply (norm_inv_norm_smul_le_one G)
+    (norm_inv_norm_smul_le_one W) huv G H
   rw [real_inner_inv_norm_smul_self, hvH] at key
   linarith
 

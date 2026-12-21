@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.LpSeminorm.Reflection
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
@@ -38,7 +39,7 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℂ E]
+variable {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- **Real coordinates of circular Gaussian sums.** The moment norm of a sum with independent
 standard circular Gaussian coefficients is `1 / √2` times the moment norm of
@@ -82,7 +83,7 @@ theorem eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul (x : ι → E) (p : ℝ�
     intro i _
     congr 1
     simp [mul_comm, mul_left_comm]
-  rw [hsum, eLpNorm_const_smul, ← ofReal_norm]
+  rw [hsum, eLpNorm_const_smul', ← ofReal_norm]
   simp [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg 2)]
 
 /-- **Real coordinates of circular Gaussian sums, normalized.** `√2` times the moment norm of a
@@ -117,7 +118,7 @@ theorem eLpNorm_complexGaussianSum_le_sqrt_two_mul (x : ι → E) {p : ℝ≥0�
   have hf := eLpNorm_comp_measurePreserving hS (measurePreserving_fst (ν := γ)) (p := p)
   have hs := eLpNorm_comp_measurePreserving hS (measurePreserving_snd (μ := γ)) (p := p)
   have hI : eLpNorm (Complex.I • (S ∘ Prod.snd)) p (γ.prod γ) = eLpNorm S p γ := by
-    rw [eLpNorm_const_smul, ← ofReal_norm, Complex.norm_I, ENNReal.ofReal_one, one_mul, hs]
+    rw [eLpNorm_const_smul', ← ofReal_norm, Complex.norm_I, ENNReal.ofReal_one, one_mul, hs]
   have hconstant : ENNReal.ofReal ((Real.sqrt 2)⁻¹) * 2 = ENNReal.ofReal (Real.sqrt 2) := by
     rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by positivity)]
     congr 1
