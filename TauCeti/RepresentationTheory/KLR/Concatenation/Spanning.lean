@@ -26,7 +26,8 @@ and `TauCeti.KLR.QuiverHeckeAlgebra.exists_sum_psi_mul_concat_eq`). Since `ι` i
 multiplying on the right by the idempotent `e(ν, ν′) = ι(e_ν ⊗ e_ν′)` of a pair of content blocks
 shows that the `ψ_û e(ν, ν′)` generate `R(ν + ν′)e(ν, ν′)` as a right `R(ν) ⊗ R(ν′)`-module. These
 are the generators of the basis of `R(ν + ν′)e(ν, ν′)` over `R(ν) ⊗ R(ν′)` (Khovanov–Lauda,
-Proposition 2.16); their independence needs the basis theorem. The cyclotomic version is
+Proposition 2.16); their independence is proved in
+`TauCeti.RepresentationTheory.KLR.Concatenation.Basis`. The cyclotomic version is
 `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.span_psi_mul_concat_eq_top`.
 
 ## Implementation notes
@@ -138,6 +139,52 @@ theorem span_psi_mul_concat_eq_top (ω : Equiv.Perm (Fin (n + m)) → List (Fin 
   simp only [Ω, List.map_append, List.prod_append, hx, mul_assoc]
 
 open scoped Classical in
+variable (P) in
+/-- The `k`-linear map `x ↦ ∑_u ψ_(ω u) ι(x_u)`, for a choice of words `ω u` of the
+`(n, m)`-shuffles `u`, the minimal left coset representatives of `Sₙ × Sₘ` in `Sₙ₊ₘ`. It is
+right linear over `Rₙ ⊗ Rₘ` acting through `ι` (`shuffleConcatMap_mul_concat`). -/
+def shuffleConcatMap (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1))) :
+    ({u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) →ₗ[k] QuiverHeckeAlgebra P (n + m) :=
+  ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
+    LinearMap.mulLeft k ((ω u).map psi).prod ∘ₗ (concat P n m).toLinearMap ∘ₗ LinearMap.proj u
+
+open scoped Classical in
+@[simp]
+theorem shuffleConcatMap_apply (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (x : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    shuffleConcatMap P ω x =
+      ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
+        ((ω u).map psi).prod * concat P n m (x u) := by
+  simp [shuffleConcatMap]
+
+/-- `shuffleConcatMap` is right linear over `Rₙ ⊗ Rₘ`, acting on `Rₙ₊ₘ` through
+concatenation. -/
+theorem shuffleConcatMap_mul_concat (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (x : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m)
+    (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    shuffleConcatMap P ω (fun u ↦ x u * c) = shuffleConcatMap P ω x * concat P n m c := by
+  classical
+  simp only [shuffleConcatMap_apply, map_mul, Finset.sum_mul, mul_assoc]
+
+/-- For any choice of reduced expressions `ω u` of the `(n, m)`-shuffles, `shuffleConcatMap` is
+surjective. -/
+theorem shuffleConcatMap_surjective (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u) :
+    Function.Surjective (shuffleConcatMap P ω) := by
+  classical
+  rw [← LinearMap.range_eq_top, eq_top_iff, ← span_psi_mul_concat_eq_top ω hω hprod,
+    Submodule.span_le]
+  rintro _ ⟨u, hu, x, rfl⟩
+  refine ⟨Pi.single ⟨u, hu⟩ x, ?_⟩
+  simp [Pi.single_apply, apply_ite]
+
+open scoped Classical in
 /-- **`Rₙ₊ₘ` is generated over `Rₙ ⊗ Rₘ` by the shuffle crossings.** For any choice of reduced
 expressions `ω u` of the `(n, m)`-shuffles `u`, every element of `Rₙ₊ₘ` is a sum
 `∑_u ψ_(ω u) ι(x_u)` with `x_u ∈ Rₙ ⊗ Rₘ`. -/
@@ -151,17 +198,8 @@ theorem exists_sum_psi_mul_concat_eq (ω : Equiv.Perm (Fin (n + m)) → List (Fi
         QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m,
       ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
         ((ω u).map psi).prod * concat P n m (x u) = z := by
-  let L : ({u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
-      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) →ₗ[k] QuiverHeckeAlgebra P (n + m) :=
-    ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
-      LinearMap.mulLeft k ((ω u).map psi).prod ∘ₗ (concat P n m).toLinearMap ∘ₗ LinearMap.proj u
-  have hL : LinearMap.range L = ⊤ := by
-    rw [eq_top_iff, ← span_psi_mul_concat_eq_top ω hω hprod, Submodule.span_le]
-    rintro _ ⟨u, hu, x, rfl⟩
-    refine ⟨Pi.single ⟨u, hu⟩ x, ?_⟩
-    simp [L, Pi.single_apply, apply_ite]
-  obtain ⟨x, hx⟩ := hL ▸ Submodule.mem_top (x := z)
-  exact ⟨x, by simpa [L] using hx⟩
+  obtain ⟨x, hx⟩ := shuffleConcatMap_surjective (P := P) ω hω hprod z
+  exact ⟨x, by rwa [shuffleConcatMap_apply] at hx⟩
 
 end QuiverHeckeAlgebra
 
