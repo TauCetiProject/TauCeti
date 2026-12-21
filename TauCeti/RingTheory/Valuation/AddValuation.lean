@@ -43,6 +43,7 @@ ring.
   valuation.
 * `AddValuation.map_one_sub_mul_eq`: `v (1 - a * c) = v (b - 1)` when `a ≡ b` and `c ≡ 1` up to
   a valuation `M > v (b - 1)` and `0 ≤ v a`.
+* `AddValuation.map_zpow`: over a division ring, `v (x ^ n) = n • v x` for integers `n`.
 * `AddValuation.map_inv_of_map_eq_zero`, `AddValuation.map_inv_sub_inv`,
   `AddValuation.map_sub_one_le_map_zpow_sub_one`: over a division ring, elements of valuation `0`.
 * `AddValuation.eq_zero_of_eq_top_of_forall_ne_zero`: an additive valuation taking integer
@@ -215,6 +216,14 @@ theorem map_sub_one_le_map_zpow_sub_one (v : AddValuation K Γ₀) {q : K} (hq :
     calc v (q - 1) ≤ v (q ^ n - 1) := h_nat n
       _ = v ((q ^ n)⁻¹ - 1⁻¹) := (v.map_inv_sub_inv hqn v.map_one).symm
       _ = v (q ^ (-(n : ℤ)) - 1) := by rw [zpow_neg, zpow_natCast, inv_one]
+
+/-- Over a division ring, `v (x ^ n) = n • v x` for every integer `n`. -/
+@[simp]
+theorem map_zpow {Γ : Type*} [LinearOrderedAddCommGroupWithTop Γ] (v : AddValuation K Γ)
+    (x : K) (n : ℤ) : v (x ^ n) = n • v x := by
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [zpow_natCast, v.map_pow, natCast_zsmul]
+  · rw [zpow_neg, zpow_natCast, v.map_inv, v.map_pow, neg_zsmul, natCast_zsmul]
 
 end DivisionRing
 

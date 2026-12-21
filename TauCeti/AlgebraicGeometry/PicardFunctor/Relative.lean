@@ -244,7 +244,7 @@ def relativePicardPresheafObjMulEquiv (T : (Over S)ᵒᵖ)
     [Subsingleton (LineBundleClass T.unop.left)] :
     (relativePicardPresheaf f).obj T ≃* LineBundleClass (pullback T.unop.hom f) :=
   (QuotientGroup.quotientMulEquivOfEq (MonoidHom.range_eq_bot_iff.mpr
-    (MonoidHom.ext fun a ↦ by rw [Subsingleton.elim a 1, map_one, MonoidHom.one_apply]))).trans
+    (MonoidHom.ext fun a ↦ by rw [Subsingleton.elim a 1, map_one, one_apply]))).trans
     QuotientGroup.quotientBot
 
 /-- The isomorphism `relativePicardPresheafObjMulEquiv` sends the image in `Pic(X_T) / Pic(T)` of

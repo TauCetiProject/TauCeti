@@ -132,6 +132,17 @@ theorem divEquiv_symm_apply_apply (c : CrossedCocycle α) (n : CrossedCocycle c.
 theorem divEquiv_self (c : CrossedCocycle α) : c.divEquiv c = 1 :=
   ext fun γ ↦ by simp
 
+/-- Twisting by the unit crossed cocycle of the twisted action gives back `c`. -/
+@[simp]
+theorem divEquiv_symm_one (c : CrossedCocycle α) : c.divEquiv.symm 1 = c :=
+  ext fun γ ↦ by simp
+
+/-- Twisting by `c` and then by `c'` is twisting once by the product `c.divEquiv.symm c'`. -/
+@[simp]
+theorem twistAction_divEquiv_symm (c : CrossedCocycle α) (c' : CrossedCocycle c.twistAction) :
+    (c.divEquiv.symm c').twistAction = c'.twistAction :=
+  MonoidHom.ext fun γ ↦ MulEquiv.ext fun x ↦ by simp [mul_assoc]
+
 /-- **Division commutes with gauge.** -/
 @[simp]
 theorem divEquiv_smul (c c' : CrossedCocycle α) (h : H) :
@@ -250,6 +261,17 @@ theorem rightHom_comp_semidirectProductTwistEquiv (c : CrossedCocycle α) {ψ : 
     (hψ : ∀ γ, ψ γ = c.twistAction γ) :
     rightHom.comp (c.semidirectProductTwistEquiv hψ : H ⋊[α] Γ →* H ⋊[ψ] Γ) = rightHom :=
   MonoidHom.ext fun x ↦ by simp
+
+/-- Twisting the semidirect product by `c` and then by `c'` is the same as twisting it once by
+the product `c.divEquiv.symm c'`. -/
+theorem semidirectProductTwistEquiv_divEquiv_symm (c : CrossedCocycle α)
+    (c' : CrossedCocycle c.twistAction) {ψ : Γ →* MulAut H} (hψ : ∀ γ, ψ γ = c'.twistAction γ) :
+    (c.divEquiv.symm c').semidirectProductTwistEquiv (ψ := ψ)
+        (fun γ ↦ (hψ γ).trans (DFunLike.congr_fun (twistAction_divEquiv_symm c c').symm γ)) =
+      (c.semidirectProductTwistEquiv (ψ := c.twistAction) fun _ ↦ rfl).trans
+        (c'.semidirectProductTwistEquiv hψ) := by
+  refine MulEquiv.ext fun x ↦ ?_
+  ext <;> simp [mul_assoc]
 
 end Group
 

@@ -128,6 +128,8 @@ bounds.
   `measureUnivNNReal μ ^ p.toReal⁻¹ * C`.
 * `MeasureTheory.MemLp.norm_toLp_le_of_eLpNorm_le`: an `eLpNorm` bound `‖g‖_q ≤ B ‖u‖_p` against
   a representative `u` of `v ∈ Lᵖ` is the norm bound `‖g‖ ≤ B ‖v‖`, with `g` read in `L^q`.
+* `MeasureTheory.Lp.norm_le_mul_norm_of_eLpNorm_le`: an `eLpNorm` bound `‖u‖_q ≤ B ‖v‖_p` between
+  representatives of `U ∈ L^q` and `V ∈ Lᵖ` is the norm bound `‖U‖ ≤ B ‖V‖`.
 * `MeasureTheory.memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul`: a bound `‖g‖_p ≤ K ‖f‖_p` with
   `‖f‖_p ≤ N` puts `g` in `Lᵖ`, with `‖g‖_p ≤ K N` as a real number.
 * `TauCeti.Lp.isBounded_range_of_ae_bound` and `TauCeti.isBounded_range_toLp_of_ae_bound`: on a
@@ -674,18 +676,26 @@ theorem MemLp.inner_toLp_indicator_self {X 𝕜 F : Type*} [MeasurableSpace X] [
   · simp only [Set.indicator_of_notMem hx, norm_zero, zero_pow two_ne_zero]
 
 
+/-- The integral of a nonnegative power of the pointwise norm of an a.e. strongly measurable
+function is the real part of the lower integral of the corresponding extended norm power. -/
+theorem integral_norm_rpow_eq_toReal_lintegral_enorm {α F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [SeminormedAddGroup F] {f : α → F} (hf : AEStronglyMeasurable f μ)
+    {r : ℝ} (hr : 0 ≤ r) : (∫ x, ‖f x‖ ^ r ∂μ) = (∫⁻ x, ‖f x‖ₑ ^ r ∂μ).toReal := by
+  rw [← integral_toReal (hf.eNorm.pow_const _)
+    (.of_forall fun _ ↦ ENNReal.rpow_lt_top_of_nonneg hr eNorm_ne_top)]
+  simp only [← ENNReal.toReal_rpow, toReal_eNorm]
+
 /-- The integral of the squared pointwise norm of an a.e. strongly measurable function is the
 square of the real part of its `L²` seminorm. Both sides vanish when the function is not square
 integrable. -/
 theorem integral_norm_sq_eq_toReal_eLpNorm_sq {alpha F : Type*} [MeasurableSpace alpha]
     {m : Measure alpha} [SeminormedAddGroup F] {f : alpha → F} (hf : AEStronglyMeasurable f m) :
     ∫ x, ‖f x‖ ^ 2 ∂m = (eLpNorm f 2 m).toReal ^ 2 := by
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ sq_nonneg _)
-      ((continuous_norm.comp_aestronglyMeasurable hf).pow 2),
-    ← ENNReal.toReal_pow, TauCeti.eLpNorm_two_sq_eq_lintegral hf]
-  congr 1
-  refine lintegral_congr fun x ↦ ?_
-  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  calc
+    _ = (∫⁻ x, ‖f x‖ₑ ^ 2 ∂m).toReal := by
+      simpa only [Real.rpow_two, ENNReal.rpow_two] using
+        integral_norm_rpow_eq_toReal_lintegral_enorm hf (r := 2) (by norm_num)
+    _ = _ := by rw [← TauCeti.eLpNorm_two_sq_eq_lintegral hf, ENNReal.toReal_pow]
 
 /-- The integral of the squared pointwise norm of an a.e. strongly measurable function is the
 real part of the lower integral of its squared extended norm. -/
@@ -897,6 +907,17 @@ theorem MemLp.norm_toLp_le_of_eLpNorm_le {α β E F : Type*} [MeasurableSpace α
     ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
     ((eLpNorm_congr_ae hv).trans_ne (Lp.eLpNorm_ne_top v))) h
+
+/-- An `eLpNorm` bound `‖u‖_q ≤ B ‖v‖_p` between representatives `u` of `U ∈ L^q` and `v` of
+`V ∈ Lᵖ` is the norm bound `‖U‖ ≤ B ‖V‖` between the classes. -/
+theorem Lp.norm_le_mul_norm_of_eLpNorm_le {α β E F : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedAddCommGroup F] {μ : Measure α}
+    {ν : Measure β} {p q : ℝ≥0∞} {U : Lp E q μ} {V : Lp F p ν} {u : α → E} {v : β → F}
+    (hU : U =ᵐ[μ] u) (hV : V =ᵐ[ν] v) {B : ℝ≥0} (h : eLpNorm u q μ ≤ B * eLpNorm v p ν) :
+    ‖U‖ ≤ B * ‖V‖ := by
+  have hu : MemLp u q μ := (Lp.memLp U).ae_eq hU
+  rw [← Lp.ext (hu.coeFn_toLp.trans hU.symm)]
+  exact hu.norm_toLp_le_of_eLpNorm_le hV.symm h
 
 /-- A bound `‖g‖_p ≤ K ‖f‖_p` with `‖f‖_p ≤ N` puts `g` in `Lᵖ` for `p ≠ 0`, with `‖g‖_p ≤ K N`
 as a real number. -/

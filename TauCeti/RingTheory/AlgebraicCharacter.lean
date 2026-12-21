@@ -104,7 +104,7 @@ theorem algebraicCharacter_eq_prod (k : (K →ₐ[F] E) → ℤ) :
 /-- The algebraic character with exponents `k` sends `x` to `∏_σ σ(x) ^ k_σ`, computed in `Eˣ`. -/
 theorem algebraicCharacter_apply (k : (K →ₐ[F] E) → ℤ) (x : Kˣ) :
     algebraicCharacter F K E k x = ∏ σ : K →ₐ[F] E, Units.map (σ : K →* E) x ^ k σ := by
-  simp only [algebraicCharacter, MonoidHom.finsetProd_apply, MonoidHom.zpow_apply]
+  simp only [algebraicCharacter, prod_apply, pow_apply]
 
 variable (F K E) in
 /-- The zero exponent gives the trivial character. -/
@@ -157,7 +157,7 @@ theorem algebraicCharacter_single [DecidableEq (K →ₐ[F] E)] (σ : K →ₐ[F
     algebraicCharacter F K E (Pi.single σ m) = Units.map (σ : K →* E) ^ m := by
   refine MonoidHom.ext fun x ↦ ?_
   rw [algebraicCharacter_apply, Finset.prod_eq_single σ (fun τ _ hτ ↦ by
-    rw [Pi.single_eq_of_ne hτ, zpow_zero]) (by simp), Pi.single_eq_same, MonoidHom.zpow_apply]
+    rw [Pi.single_eq_of_ne hτ, zpow_zero]) (by simp), Pi.single_eq_same, pow_apply]
 
 variable (F K E) in
 /-- The **algebraic characters** of `Kˣ` with values in `Eˣ`: the characters

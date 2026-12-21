@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.Surjective
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.VanDerKallen
 
 /-!
 # Transitivity on unimodular frames in the stable range
@@ -46,7 +46,7 @@ what remains to its standard position.
   acts transitively on the `k`-frames of `Rⁿ`.
 * `TauCeti.HasStableRangeLE.orbit_eq_unimodularFrames`: in the stable range, the orbit under
   `GL n R` of a `k`-frame of `Rⁿ` is the set of all `k`-frames.
-* `TauCeti.HasStableRangeLE.exists_mem_inf_vanDerKallenSubgroup_smul_eq_submatrix_one`: the
+* `TauCeti.HasStableRangeLE.exists_mem_inf_columnRowFixingSubgroup_smul_eq_submatrix_one`: the
   relative form, for frames completing a standard frame `e_p`, by elementary matrices in
   `G^(range p, ∅)`.
 
@@ -78,7 +78,7 @@ fixing the columns `e_t`, `t ∈ T`, move `v` to `e_i₀` for any `i₀ ∉ T`, 
 private theorem exists_mem_inf_mulVec_eq_single (hR : HasStableRangeLE R s) {T : Set n}
     [DecidablePred (· ∈ T)] (hT : s + 1 ≤ Fintype.card (Tᶜ : Set n)) {v b : n → R}
     (hbv : b ⬝ᵥ v = 1) (hb : ∀ t ∈ T, b t = 0) {i₀ : n} (hi₀ : i₀ ∉ T) :
-    ∃ g ∈ elementarySubgroup n R ⊓ vanDerKallenSubgroup R T ∅,
+    ∃ g ∈ elementarySubgroup n R ⊓ columnRowFixingSubgroup R T ∅,
       (g : Matrix n n R) *ᵥ v = Pi.single i₀ 1 := by
   set σ := Equiv.Set.sumCompl T
   -- the coordinates of `v` outside `T` form a unimodular column
@@ -105,7 +105,7 @@ private theorem exists_mem_inf_mulVec_eq_single (hR : HasStableRangeLE R s) {T :
   · refine (σ.reindexGL_mem_elementarySubgroup_iff).2
       (mul_mem ?_ (upperBlockGL_mem_elementarySubgroup X))
     exact map_elementarySubgroup_le_elementarySubgroup_inr ⟨e⁻¹, inv_mem he, rfl⟩
-  · refine mem_vanDerKallenSubgroup_iff.2 ⟨fun t ht ↦ ?_, by simp⟩
+  · refine mem_columnRowFixingSubgroup_iff_mulVec.2 ⟨fun t ht ↦ ?_, by simp⟩
     have h0 : (fun u : (Tᶜ : Set n) ↦ (Pi.single t 1 : n → R) u) = 0 := by
       ext u
       exact Pi.single_eq_of_ne (ne_of_mem_of_not_mem ht u.property).symm _
@@ -145,11 +145,11 @@ private theorem exists_mem_inf_mul_eq_submatrix_one (hR : HasStableRangeLE R s) 
     {f : k → n} (hf : Function.Injective f) (hfT : ∀ j, f j ∉ T)
     (hk : T.ncard + Fintype.card k + s ≤ Fintype.card n) {C : Matrix n k R} {B : Matrix k n R}
     (hBC : B * C = 1) (hBT : ∀ j, ∀ t ∈ T, B j t = 0) :
-    ∃ g ∈ elementarySubgroup n R ⊓ vanDerKallenSubgroup R T ∅,
+    ∃ g ∈ elementarySubgroup n R ⊓ columnRowFixingSubgroup R T ∅,
       (g : Matrix n n R) * C = (1 : Matrix n n R).submatrix id f := by
   classical
   -- induction on the set `S` of columns already moved to their standard positions
-  suffices h : ∀ S : Finset k, ∃ g ∈ elementarySubgroup n R ⊓ vanDerKallenSubgroup R T ∅,
+  suffices h : ∀ S : Finset k, ∃ g ∈ elementarySubgroup n R ⊓ columnRowFixingSubgroup R T ∅,
       ∀ j ∈ S, ((g : Matrix n n R) * C) *ᵥ Pi.single j 1 = Pi.single (f j) 1 by
     obtain ⟨g, hg, hgC⟩ := h Finset.univ
     refine ⟨g, hg, Matrix.ext fun i j ↦ ?_⟩
@@ -171,7 +171,7 @@ private theorem exists_mem_inf_mul_eq_submatrix_one (hR : HasStableRangeLE R s) 
     let T' := T ∪ f '' S
     have hb : ∀ t ∈ T', b t = 0 := by
       rintro t (ht | ⟨j, hj, rfl⟩)
-      · have hcol := (mem_vanDerKallenSubgroup_iff_apply.1 (inv_mem hg.2)).1 t ht
+      · have hcol := (mem_columnRowFixingSubgroup_iff.1 (inv_mem hg.2)).1 t ht
         simp only [b, single_one_vecMul, row_apply, Matrix.mul_apply, hcol, Matrix.one_apply,
           mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, hBT j₀ t ht]
       · rw [← dotProduct_single_one b (f j), ← hgS j hj, hbcol,
@@ -185,13 +185,13 @@ private theorem exists_mem_inf_mul_eq_submatrix_one (hR : HasStableRangeLE R s) 
       · exact hj₀ (hf hfj ▸ hj)
     obtain ⟨g', hg', hg'v⟩ :=
       exists_mem_inf_mulVec_eq_single hR hT' (by rw [hbcol, Matrix.one_apply_eq]) hb hi₀
-    refine ⟨g' * g, mul_mem ⟨hg'.1, vanDerKallenSubgroup_anti Set.subset_union_left
+    refine ⟨g' * g, mul_mem ⟨hg'.1, columnRowFixingSubgroup_le Set.subset_union_left
       subset_rfl hg'.2⟩ hg, fun j hj ↦ ?_⟩
     rw [Units.val_mul, Matrix.mul_assoc, ← mulVec_mulVec]
     rcases Finset.mem_insert.1 hj with rfl | hj
     · exact hg'v
     · rw [hgS j hj]
-      exact (mem_vanDerKallenSubgroup_iff.1 hg'.2).1 (f j) (Or.inr ⟨j, hj, rfl⟩)
+      exact (mem_columnRowFixingSubgroup_iff_mulVec.1 hg'.2).1 (f j) (Or.inr ⟨j, hj, rfl⟩)
 
 end Ring
 
@@ -202,12 +202,12 @@ range at most `s`, let `p : t → n` and `f : k → n` index disjoint sets of st
 with `|t| + |k| + s ≤ |n|`. Every `n × k` matrix `C` completing the standard frame `e_p` to a
 frame `(e_p, C)` is moved to the standard frame `e_f` by an elementary matrix fixing the columns
 `e_p`, that is, lying in `G^(range p, ∅)`. -/
-theorem HasStableRangeLE.exists_mem_inf_vanDerKallenSubgroup_smul_eq_submatrix_one
+theorem HasStableRangeLE.exists_mem_inf_columnRowFixingSubgroup_smul_eq_submatrix_one
     (hR : HasStableRangeLE R s) {t : Type*} [Fintype t] [DecidableEq t] {p : t → n} {f : k → n}
     (hpf : Function.Injective (Sum.elim p f))
     (hk : Fintype.card t + Fintype.card k + s ≤ Fintype.card n) {C : Matrix n k R}
     (hC : fromCols ((1 : Matrix n n R).submatrix id p) C ∈ unimodularFrames R n (t ⊕ k)) :
-    ∃ g ∈ elementarySubgroup n R ⊓ vanDerKallenSubgroup R (Set.range p) ∅,
+    ∃ g ∈ elementarySubgroup n R ⊓ columnRowFixingSubgroup R (Set.range p) ∅,
       g • C = (1 : Matrix n n R).submatrix id f := by
   obtain ⟨B, hB⟩ := hC
   -- the rows of `B` indexed by `k` form a left inverse of `C` vanishing on the columns `p`

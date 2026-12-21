@@ -28,7 +28,12 @@ A limit of such pairs may break at the source
 `p` to a critical point `a` with `ind p = ind a + 1`, followed by a point `z = (λ₀, y₀)` of the
 rigid parametrized intersection from `a` to `b`. This file shows that such a configuration is an
 endpoint of the compactified one-dimensional parametrized intersection, when `0 < λ₀ < 1`, and
-likewise for the configurations broken at the target.
+likewise for the configurations broken at the target. At the source the family may take values in
+a second compact manifold `M'`, with `X₁` a pseudo-gradient on `M'`: the gluing takes place in `M`.
+For the families `λ ↦ (v ↦ (v, G (t λ, v), G (t λ, v)))` into `M × M × M`, where `G` carries the
+root vertex of a metric flow tree with internal length `t λ` to its inner vertex, this gives the
+ends of the spaces of metric flow trees broken at the root
+(`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.RootBroken`).
 
 Near `z` the parameter is a function `Λ` of the point, and the set `Z` swept near `y₀` by the
 preimages `(Φ λ)⁻¹ (W^s_{X₁}(b))` is flattened by a chart and transverse to `W^u_{X₀}(a)`
@@ -84,14 +89,21 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
-  {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {Φ Ψ : ℝ → M → M}
-  {p a b r a₁ a₂ : M} {z : ℝ × M}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
+  [CompactSpace M'] [T2Space M']
+  {f₀ : M → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {p a a₁ : M} {z : ℝ × M}
 
 namespace IsAdaptedPseudoGradient
 
 namespace IsParametrizedMorseSmalePair
 
-variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+/-! ### At the source -/
+
+section Source
+
+variable {f₁ : M' → ℝ} {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {Φ : ℝ → M → M'} {b : M'}
+  {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
 
 /-- **Half-open charts at the source.** Let the family be Morse–Smale with `(λ, y) ↦ Φ λ y`
 smooth and `X₀` Morse–Smale, let `a₁` be a point of a trajectory of `X₀` from `p` to a critical
@@ -103,9 +115,9 @@ the `X₀`-orbit of `x.2` on the level of `a₁`, and the configuration broken a
 interval `[0, δ)`, with `(a₁, z)` corresponding to `0`. -/
 theorem exists_homeomorph_Ico_of_source (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
+    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') ∞ (uncurry Φ))
     (hpa : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
-    (hab : manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
+    (hab : manifoldMorseIndex 𝓘(ℝ, E') f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
     (ha₁ : a₁ ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) (hz₁ : z.1 ∈ Ioo 0 1) :
     ∃ (N : Set (M × (ℝ × M))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
@@ -161,9 +173,9 @@ parametrized intersection from `a` to `b` lies in the closure of the parametrize
 `p` to `b`. -/
 theorem mem_closure_parametrizedPairSlice_of_source (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
+    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') ∞ (uncurry Φ))
     (hpa : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
-    (hab : manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
+    (hab : manifoldMorseIndex 𝓘(ℝ, E') f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
     (ha₁ : a₁ ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) (hz₁ : z.1 ∈ Ioo 0 1) :
     z ∈ closure (hX₀.parametrizedPairSlice hX₁ Φ p b) := by
@@ -172,6 +184,15 @@ theorem mem_closure_parametrizedPairSlice_of_source (h : IsParametrizedMorseSmal
   exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
     (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
     fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+
+end Source
+
+/-! ### At the target -/
+
+section Target
+
+variable {f₁ : M → ℝ} {X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {Φ Ψ : ℝ → M → M} {b r a₂ : M}
+  {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
 
 /-- **Half-open charts at the target.** Let the family be Morse–Smale with `(λ, y) ↦ Φ λ y`
 differentiable, and let `Ψ λ` be inverse to `Φ λ` for every `λ`, with `(λ, w) ↦ Ψ λ w` smooth, as
@@ -268,6 +289,8 @@ theorem mem_closure_parametrizedPairSlice_of_target (h : IsParametrizedMorseSmal
   exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
     (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
     fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+
+end Target
 
 end IsParametrizedMorseSmalePair
 

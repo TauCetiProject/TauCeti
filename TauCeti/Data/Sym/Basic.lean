@@ -10,6 +10,7 @@ public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Finsupp.Multiset
+public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Sym.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Finset.NatAntidiagonal
@@ -55,6 +56,8 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   infinite type.
 * `Sym.exists_eq_cons_of_coe_le`: an unordered `(n + 1)`-tuple containing an `n`-tuple `s` is
   `w ::ₛ s` for some point `w`.
+* `Sym.nodup_of_forall_mem_iff` and `Sym.eq_of_forall_mem_iff`: an unordered `n`-tuple whose
+  points are those of a set `t` of `n` points lists each point once, so is determined by `t`.
 * `TauCeti.symFinTwoEquiv`: an unordered `d`-tuple over `Fin 2` is determined by how many of its
   entries are `0`, so there are `d + 1` of them.
 -/
@@ -298,6 +301,23 @@ theorem exists_eq_cons_of_coe_le {s : Sym α n} {t : Sym α (n + 1)}
       omega)
   refine ⟨w, Sym.coe_injective ?_⟩
   rw [Sym.coe_cons, ← add_tsub_cancel_of_le h, hw, ← Multiset.singleton_add, add_comm]
+
+/-! ### Unordered tuples listing a set of points -/
+
+/-- An unordered `n`-tuple whose points are those of a set of `n` points lists each of them once. -/
+theorem nodup_of_forall_mem_iff {s : Sym α n} {t : Set α} (hs : ∀ a, a ∈ s ↔ a ∈ t)
+    (ht : t.ncard = n) : (s : Multiset α).Nodup := by
+  classical
+  rw [← Multiset.toFinset_card_eq_card_iff_nodup, Sym.card_coe, ← Set.ncard_coe_finset]
+  refine (congrArg Set.ncard ?_).trans ht
+  ext a
+  simp [hs]
+
+/-- Two unordered `n`-tuples whose points are those of the same set of `n` points are equal. -/
+theorem eq_of_forall_mem_iff {s s' : Sym α n} {t : Set α} (hs : ∀ a, a ∈ s ↔ a ∈ t)
+    (hs' : ∀ a, a ∈ s' ↔ a ∈ t) (ht : t.ncard = n) : s = s' :=
+  Sym.coe_injective <| (Multiset.Nodup.ext (nodup_of_forall_mem_iff hs ht)
+    (nodup_of_forall_mem_iff hs' ht)).2 fun a => by rw [Sym.mem_coe, Sym.mem_coe, hs, hs']
 
 section LinearOrder
 

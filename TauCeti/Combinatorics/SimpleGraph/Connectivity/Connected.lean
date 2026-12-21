@@ -34,6 +34,9 @@ the removed edges, or to the old base point.
 The functions on the connected components are the functions on the vertices that are constant
 along the edges; with finitely many components they number `Nat.card β` raised to the number of
 components.
+A preconnected graph with no edges has at most one vertex, so any two connected graphs without
+edges are isomorphic; in a preconnected graph with an edge, a set containing all endpoints of
+every edge contains every vertex.
 
 ## Main results
 
@@ -78,6 +81,11 @@ components.
   vertex leaves each other connected component intact.
 * `SimpleGraph.connected_iff_forall_transGen_adj`: on at least two vertices, a graph is connected
   exactly when every vertex reaches every vertex, itself included, by a nonempty chain of edges.
+* `SimpleGraph.Preconnected.subsingleton_of_edgeSet_eq_empty`: a preconnected graph with no edges
+  has at most one vertex.
+* `SimpleGraph.Preconnected.mem_of_forall_edge_endpoints_mem`: in a preconnected graph with an
+  edge, every vertex lies in any set containing the endpoints of all edges.
+* `SimpleGraph.nonempty_iso_of_edgeSet_eq_empty`: connected graphs without edges are isomorphic.
 -/
 
 public section
@@ -469,5 +477,38 @@ theorem connected_iff_forall_transGen_adj {V : Type*} [Nontrivial V] {G : Simple
   · obtain ⟨w, hvw⟩ := h.preconnected.exists_adj_of_nontrivial v
     exact .head hvw (.single hvw.symm)
   · exact huv
+
+
+/-- A preconnected graph with no edges has at most one vertex. -/
+theorem Preconnected.subsingleton_of_edgeSet_eq_empty {V : Type*} {G : SimpleGraph V}
+    (hG : G.Preconnected) (h : G.edgeSet = ∅) : Subsingleton V := by
+  obtain rfl := edgeSet_eq_empty.1 h
+  exact preconnected_bot_iff_subsingleton.1 hG
+
+/-- In a preconnected graph with an edge, if every edge has all its endpoints in `S`, then every
+vertex lies in `S`. -/
+theorem Preconnected.mem_of_forall_edge_endpoints_mem {V : Type*} {G : SimpleGraph V}
+    (hG : G.Preconnected) (hE : G.edgeSet.Nonempty) {S : Set V}
+    (hS : ∀ e : G.edgeSet, ∀ x ∈ (e : Sym2 V), x ∈ S) (x : V) : x ∈ S := by
+  obtain ⟨e, he⟩ := hE
+  induction e using Sym2.inductionOn with
+  | mk a b =>
+  have : Nontrivial V := nontrivial_of_ne a b (G.ne_of_adj he)
+  obtain ⟨y, hy⟩ := hG.exists_adj_of_nontrivial x
+  exact hS ⟨s(x, y), hy⟩ x (Sym2.mem_mk_left x y)
+
+/-- Connected graphs without edges are isomorphic. -/
+theorem nonempty_iso_of_edgeSet_eq_empty {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.Connected) (hH : H.Connected) (h : G.edgeSet = ∅) (h' : H.edgeSet = ∅) :
+    Nonempty (G ≃g H) := by
+  have := hG.preconnected.subsingleton_of_edgeSet_eq_empty h
+  have := hH.preconnected.subsingleton_of_edgeSet_eq_empty h'
+  let e : V ≃ W :=
+    equivOfSubsingletonOfSubsingleton (fun _ => hH.nonempty.some) (fun _ => hG.nonempty.some)
+  refine ⟨{ toEquiv := e, map_rel_iff' := ?_ }⟩
+  obtain rfl := edgeSet_eq_empty.1 h
+  obtain rfl := edgeSet_eq_empty.1 h'
+  intro a b
+  simp [bot_adj]
 
 end SimpleGraph

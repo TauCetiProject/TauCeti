@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Translation
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Theta
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.WeilPairingFunction
 
 /-!
@@ -20,11 +21,20 @@ quasi-period map. In particular the ordered frame `(τ / N, 1 / N)` on the latti
 has pairing `exp(2π i / N)`. This fixes the root of unity for passing from a full level
 structure to a multiplicative marking.
 
+For `N ≥ 1` and `Im(ω₂ / ω₁) > 0`, `PeriodPair.weilPairing_coordinates_of_im_pos`
+gives the pairing `exp(-2π i (a d - b c) / N)` for integer coordinate rows `(a, b)`
+and `(c, d)`. For `Im(ω₂ / ω₁) < 0`, `PeriodPair.weilPairing_coordinates_of_im_neg`
+gives the inverse value. For `τ` in the upper half-plane, the frame `(τ / N, 1 / N)`
+has rows `(0, 1)` and `(1, 0)` in the basis `(1, τ)`. In the basis `(τ, 1)` the rows
+are reversed, so the determinant and the orientation both change sign.
+
 The function `PeriodPair.weilPairingFunction` constructed from Weierstrass sigma represents
 a rational function of divisor `[N]^*(P(l / N)) - [N]^*(O)`. The comparison of places with
 analytic orders identifies the divisor even when the two fibres coincide. The comparison
 of translations then computes `TauCeti.Isogeny.algebraMap_weilPairing` in the field of
-meromorphic functions on the torus.
+meromorphic functions on the torus. For the theta product,
+`UpperHalfPlane.exists_torsionTheta_functionField` constructs a rational lift with the Weil
+pairing divisor and shows that its translation quotients give the determinant character.
 
 ## References
 
@@ -42,22 +52,24 @@ namespace PeriodPair
 
 variable (L : PeriodPair) (N : ℕ) [NeZero N]
 
-/-- The analytic Weil pairing function represents a nonzero rational function with
-divisor `[N]^*(P(l / N)) - [N]^*(O)` on the lattice curve. -/
-theorem exists_principal_eq_weilPairingDivisor_of_period (l : L.lattice) :
+open scoped Classical in
+/-- An elliptic function with these orders represents a nonzero rational function with
+divisor `[N]^*(P(w)) - [N]^*(O)` on the lattice curve. -/
+theorem exists_principal_eq_weilPairingDivisor_of_order (w : ℂ)
+    {f : ℂ → ℂ}
+    (hf : L.IsEllipticFunction f)
+    (hord : ∀ z : ℂ, _root_.meromorphicOrderAt f z =
+      ((if N * z - w ∈ L.lattice then 1 else 0) -
+        (if N * z ∈ L.lattice then 1 else 0) : ℤ)) :
     ∃ g : L.weierstrassCurve.toAffine.FunctionFieldˣ,
-      L.functionFieldEquiv g =
-        (L.isEllipticFunction_weilPairingFunction N l).toMeromorphicFunction ∧
+      L.functionFieldEquiv g = hf.toMeromorphicFunction ∧
       Divisor.principal L.weierstrassCurve.toAffine.isFunctionField g =
         weilPairingDivisor L.weierstrassCurve
           (psiFunctionField_ne_zero _ (n := N) (by simp [NeZero.ne N]))
-          (L.weierstrassPoint (l / N)) := by
+          (L.weierstrassPoint w) := by
   classical
-  obtain ⟨g, hg⟩ := L.functionFieldEquiv.surjective
-    (L.isEllipticFunction_weilPairingFunction N l).toMeromorphicFunction
-  have horder (z : ℂ) :=
-    (L.isEllipticFunction_weilPairingFunction N l).order_toMeromorphicFunction_mk z
-    |>.trans (L.meromorphicOrderAt_weilPairingFunction N l z)
+  obtain ⟨g, hg⟩ := L.functionFieldEquiv.surjective hf.toMeromorphicFunction
+  have horder (z : ℂ) := (hf.order_toMeromorphicFunction_mk z).trans (hord z)
   have hg₀ : g ≠ 0 := by
     intro h
     have h0 := horder 0
@@ -89,17 +101,13 @@ private theorem weilPairing_eq_of_weilPairingFunction_add_div (m l : L.lattice) 
     (((weilPairing L.weierstrassCurve N (NeZero.ne _)
       ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk m))
       ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk l))).toMul : ℂˣ) : ℂ) = u := by
-  obtain ⟨g, hg, hdiv⟩ := L.exists_principal_eq_weilPairingDivisor_of_period N l
+  obtain ⟨g, hg, hdiv⟩ := L.exists_principal_eq_weilPairingDivisor_of_order N (l / N)
+    (L.isEllipticFunction_weilPairingFunction N l) (L.meromorphicOrderAt_weilPairingFunction N l)
   rw [← coe_torsionEquivLatticeQuotient_symm_mk] at hdiv
   apply (algebraMap ℂ L.weierstrassCurve.toAffine.FunctionField).injective
-  rw [algebraMap_weilPairing _ _ _ hdiv, coe_torsionEquivLatticeQuotient_symm_mk,
-    div_eq_iff g.ne_zero]
-  apply L.functionFieldEquiv.injective
-  rw [functionFieldEquiv_translation, map_mul, AlgEquiv.commutes, hg,
-    IsEllipticFunction.translateAlgEquiv_toMeromorphicFunction,
-    ← IsEllipticFunction.toMeromorphicFunction_const,
-    ← IsEllipticFunction.toMeromorphicFunction_mul]
-  exact IsEllipticFunction.toMeromorphicFunction_congr _ _ (Filter.Eventually.of_forall hu)
+  rw [algebraMap_weilPairing _ _ _ hdiv, coe_torsionEquivLatticeQuotient_symm_mk]
+  exact L.translation_div_eq_of_add (L.isEllipticFunction_weilPairingFunction N l) hg
+    (Filter.Eventually.of_forall hu)
 
 /-- **The Weil pairing in periods.** For `S = P(m / N)` and `T = P(l / N)`, the value of
 `e_N(S, T)` is the exponential of the alternating quasi-period form divided by `N`. -/
@@ -110,11 +118,57 @@ theorem weilPairing_torsionEquivLatticeQuotient_symm_mk (m l : L.lattice) :
       cexp ((L.quasiPeriod l * m - L.quasiPeriod m * l) / N) :=
   L.weilPairing_eq_of_weilPairingFunction_add_div N m l _ (L.weilPairingFunction_add_div N l m)
 
+/-- For `N ≥ 1` and `Im(ω₂ / ω₁) > 0`, the points represented by `(a ω₁ + b ω₂) / N`
+and `(c ω₁ + d ω₂) / N` have Weil pairing `exp(-2π i (a d - b c) / N)` for any
+integer lifts of their coordinates modulo `N`. -/
+theorem weilPairing_coordinates_of_im_pos (h : 0 < (L.ω₂ / L.ω₁).im) (a b c d : ℤ) :
+    (((weilPairing L.weierstrassCurve N (NeZero.ne _)
+      ((L.torsionEquivCoordinates N).symm ![a, b])
+      ((L.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
+      cexp (-(2 * π * I * (a * d - b * c) / N)) := by
+  simp only [torsionEquivCoordinates_symm_intCast]
+  apply L.weilPairing_eq_of_weilPairingFunction_add_div
+  apply L.weilPairingFunction_add_div_of_im_pos h <;> simp [zsmul_eq_mul]
+
+/-- For `N ≥ 1` and `Im(ω₂ / ω₁) < 0`, the points represented by `(a ω₁ + b ω₂) / N`
+and `(c ω₁ + d ω₂) / N` have Weil pairing `exp(2π i (a d - b c) / N)` for any
+integer lifts of their coordinates modulo `N`. -/
+theorem weilPairing_coordinates_of_im_neg (h : (L.ω₂ / L.ω₁).im < 0) (a b c d : ℤ) :
+    (((weilPairing L.weierstrassCurve N (NeZero.ne _)
+      ((L.torsionEquivCoordinates N).symm ![a, b])
+      ((L.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
+      cexp (2 * π * I * (a * d - b * c) / N) := by
+  simp only [torsionEquivCoordinates_symm_intCast]
+  apply L.weilPairing_eq_of_weilPairingFunction_add_div
+  apply L.weilPairingFunction_add_div_of_im_neg h <;> simp [zsmul_eq_mul]
+
 end PeriodPair
 
 namespace UpperHalfPlane
 
 variable (τ : ℍ) (N : ℕ) [NeZero N]
+
+/-- The theta product for `(r + sτ)/N` lifts to a rational function with the Weil
+pairing divisor. Its translation quotients give the determinant character directly,
+so `algebraMap_weilPairing` applies without the quasi-period formula. -/
+theorem exists_torsionTheta_functionField (r s : ℤ) :
+    ∃ g : τ.periodPair.weierstrassCurve.toAffine.FunctionFieldˣ,
+      τ.periodPair.functionFieldEquiv g =
+        (τ.isEllipticFunction_torsionTheta N r s).toMeromorphicFunction ∧
+      Divisor.principal τ.periodPair.weierstrassCurve.toAffine.isFunctionField g =
+        weilPairingDivisor τ.periodPair.weierstrassCurve
+          (psiFunctionField_ne_zero _ (n := N) (by simp [NeZero.ne N]))
+          (τ.periodPair.weierstrassPoint ((r + s * (τ : ℂ)) / N)) ∧
+      ∀ a b : ℤ, translation τ.periodPair.weierstrassCurve.toAffine
+        (Point.equivBaseChangeSelf _
+          (τ.periodPair.weierstrassPoint ((a + b * (τ : ℂ)) / N))) g / g =
+          algebraMap ℂ τ.periodPair.weierstrassCurve.toAffine.FunctionField
+            (cexp (2 * π * I / N) ^ (r * b - a * s)) := by
+  have hf := τ.isEllipticFunction_torsionTheta N r s
+  obtain ⟨g, hg, hd⟩ := τ.periodPair.exists_principal_eq_weilPairingDivisor_of_order N
+    ((r + s * (τ : ℂ)) / N) hf (τ.meromorphicOrderAt_torsionTheta (NeZero.ne N) r s)
+  exact ⟨g, hg, hd, fun a b ↦ τ.periodPair.translation_div_eq_of_add hf hg
+    (Filter.Eventually.of_forall (τ.torsionTheta_add N r s a b))⟩
 
 /-- **The determinant formula for the Weil pairing.** In the ordered basis `(τ, 1)`,
 the pairing of the division points of `m = aτ + b` and `l = cτ + d` is `ζ_N^(ad - bc)`. -/
@@ -122,11 +176,8 @@ theorem weilPairing_periodPair (a b c d : ℤ) :
     (((weilPairing τ.periodPair.weierstrassCurve N (NeZero.ne _)
       ((τ.periodPair.torsionEquivCoordinates N).symm ![a, b])
       ((τ.periodPair.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
-      cexp (2 * π * I * (a * d - b * c) / N) := by
-  simp only [PeriodPair.torsionEquivCoordinates_symm_intCast]
-  apply PeriodPair.weilPairing_eq_of_weilPairingFunction_add_div
-  exact τ.weilPairingFunction_periodPair_add_div N _ _ (by simp [zsmul_eq_mul])
-    (by simp [zsmul_eq_mul])
+      cexp (2 * π * I * (a * d - b * c) / N) :=
+  τ.periodPair.weilPairing_coordinates_of_im_neg N τ.periodPair_im_div_neg a b c d
 
 /-- **The standard torsion frame** `(τ / N, 1 / N)` has Weil pairing `exp(2π i / N)`. -/
 @[simp]

@@ -55,6 +55,8 @@ All declarations are in the namespace `TauCeti.GlobalNumberFields.HeckeCharacter
   `x → 1⁺`.
 * `normOnePartialLValue_ne_zero`: under the same hypotheses,
   `L^S(z, ν) ≠ 0`, in particular for real `z ≥ 1`.
+* `continuousOn_normOnePartialLValue`: under the same hypotheses, `x ↦ L^S(x, ν)` is continuous on
+  `[1, ∞)`.
 * `normOnePartialLValueProd_pos`,
   `normOnePartialLValueProdInt_pos`: then `L_*(S, ν, e) > 0`.
 * `normOnePartialLValueProd_succ`:
@@ -62,14 +64,15 @@ All declarations are in the namespace `TauCeti.GlobalNumberFields.HeckeCharacter
 
 ## References
 
-Adapted from `New.Exchange.lValueProd` and `New.Exchange.lValueProdInt` in
-`src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean`, and from `New.AutChar.L` in
-`src/Lib/ClassField/Avatar/HeckeBaseChange.lean`, of the community Riemann Hypothesis repository
-(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
-descends from https://github.com/lsernau/grh-lean). There the partial L-value is a limit along the
-reals greater than `z` at every `z`; here it is the Euler product for `z > 1` and the limit at
-`1`, and the uniformizers are a parameter, as in the continuation theorem
-`exists_analyticAt_one_primeEulerProduct_ofNormOne_ne_zero` that the limit at `1` rests on.
+Adapted from `New.Exchange.lValueProd`, `New.Exchange.lValueProdInt` and
+`New.Exchange.continuousOn_L` in `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean`, and from
+`New.AutChar.L` in `src/Lib/ClassField/Avatar/HeckeBaseChange.lean`, of the community Riemann
+Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
+`bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean). There the
+partial L-value is a limit along the reals greater than `z` at every `z`; here it is the Euler
+product for `z > 1` and the limit at `1`, and the uniformizers are a parameter, as in the
+continuation theorem `exists_analyticAt_one_primeEulerProduct_ofNormOne_ne_zero` that the limit at
+`1` rests on.
 -/
 
 public section
@@ -212,13 +215,36 @@ theorem normOnePartialLValue_ne_zero (z : ℝ) : normOnePartialLValue ν ϖ S z 
   · rw [normOnePartialLValue_of_le_one _ _ _ (not_lt.1 hz), h_tendsto.limUnder_eq]
     simpa using hF_ne 1 le_rfl
 
+/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the partial
+L-value `x ↦ L^S(x, ν)` is continuous on `[1, ∞)`. -/
+theorem continuousOn_normOnePartialLValue :
+    ContinuousOn (normOnePartialLValue ν ϖ S) (Set.Ici 1) := by
+  have hshift : (ofNormOneHom ν).shift = 0 := by
+    rw [ofNormOneHom_apply]
+    exact shift_ofNormOne _
+  have hE : ContinuousOn (fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x) (Set.Ioi 1) := by
+    refine (continuousOn_primeEulerProduct fun v ↦ ?_).congr fun x _ ↦
+      normOnePartialEulerProduct_def ν ϖ S x
+    exact (norm_indicator_le_norm_self _ v).trans
+      (norm_finiteComponent_eq_one_of_shift_eq_zero hshift v (ϖ v)).le
+  intro x hx
+  rcases (Set.mem_Ici.1 hx).eq_or_lt with rfl | hx1
+  · -- at `1` the partial L-value is the limit of the Euler product from the right
+    refine continuousWithinAt_Ioi_iff_Ici.1 ?_
+    exact (tendsto_normOnePartialEulerProduct_normOnePartialLValue_one he hne hϖ hS).congr'
+      (eventually_nhdsWithin_of_forall fun y hy ↦ (normOnePartialLValue_of_one_lt ν ϖ S hy).symm)
+  · -- on `(1, ∞)` the partial L-value is the Euler product
+    refine (((hE x hx1).continuousAt (Ioi_mem_nhds hx1)).congr ?_).continuousWithinAt
+    filter_upwards [Ioi_mem_nhds hx1] with y hy
+    exact (normOnePartialLValue_of_one_lt ν ϖ S hy).symm
+
 /-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,
 `L_*(S, ν, e) > 0` for every `e ∈ ℕ`. -/
 theorem normOnePartialLValueProd_pos (k : ℕ) : 0 < normOnePartialLValueProd ν ϖ S k := by
   rw [normOnePartialLValueProd_def]
   refine mul_pos (pow_pos (finprod_mem_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos)
     fun v _ ↦ ?_) _) (Finset.prod_pos fun z _ ↦ ?_)
-  · exact_mod_cast (NumberField.HeightOneSpectrum.one_lt_absNorm v).pos
+  · exact_mod_cast (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).pos
   · exact pow_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS z)) _
 
 /-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,

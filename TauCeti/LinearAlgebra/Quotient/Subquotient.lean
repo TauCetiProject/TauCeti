@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Submodule.Map
-public import Mathlib.LinearAlgebra.Quotient.Defs
+public import Mathlib.RingTheory.Ideal.Colon
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
 # Subquotients of a module
@@ -35,6 +35,9 @@ which elaborating the quotient directly fails instance search, such as the cyclo
   element lies in `q`.
 * `Submodule.Subquotient.mk_eq_mk_iff`: two elements of `p` have the same class exactly when their
   difference lies in `q`.
+* `Submodule.annihilator_subquotient`: the annihilator of `p / q` is the colon ideal of `q` and `p`,
+  for any ring of scalars acting compatibly.
+* `Submodule.infSubquotientEquivOfLeSup`: if `q ≤ p ≤ q ⊔ t`, then `(p ⊓ t) / (q ⊓ t) ≃ p / q`.
 -/
 
 public section
@@ -70,5 +73,48 @@ theorem mk_eq_mk_iff (x y : p) :
   rw [Quotient.eq, mem_comap, subtype_apply, Submodule.coe_sub]
 
 end Subquotient
+
+/-- **The annihilator of a subquotient.** A scalar kills `p / q` exactly when it maps `p` into `q`:
+the annihilator is the colon ideal of `q` and `p`, as `Submodule.annihilator_quotient` says for a
+quotient. The scalars may be any ring acting compatibly with `R`, such as a central subring. -/
+theorem annihilator_subquotient {S : Type*} [Semiring S] [SMul S R] [Module S M]
+    [IsScalarTower S R M] (p q : Submodule R M) :
+    Module.annihilator S (p.Subquotient q) = (q.restrictScalars S).colon p := by
+  ext s
+  rw [Module.mem_annihilator, (mkQ_surjective _).forall, Subtype.forall, mem_colon]
+  refine forall₂_congr fun x hx ↦ ?_
+  rw [← LinearMap.map_smul_of_tower, mkQ_apply, Subquotient.mk_eq_zero_iff, coe_smul_of_tower,
+    restrictScalars_mem]
+
+/-- **Cutting a subquotient by a submodule.** If `q ≤ p ≤ q ⊔ t`, the inclusion of `p ⊓ t` in `p`
+induces an isomorphism `(p ⊓ t) / (q ⊓ t) ≃ p / q`. This is the second isomorphism theorem
+`LinearMap.quotientInfEquivSupQuotient` for `p ⊓ t` and `q`, whose sum is `p` by the modular
+law. -/
+noncomputable def infSubquotientEquivOfLeSup {p q t : Submodule R M} (hqp : q ≤ p)
+    (hp : p ≤ q ⊔ t) : (p ⊓ t).Subquotient (q ⊓ t) ≃ₗ[R] p.Subquotient q :=
+  (quotEquivOfEq _ _ (by rw [← comap_inf, inf_right_comm, inf_eq_right.mpr hqp])).trans <|
+    (LinearMap.quotientInfEquivSupQuotient (p ⊓ t) q).trans <|
+      subquotientEquivOfEq q _ q p rfl <| le_antisymm (sup_le inf_le_left hqp) <| by
+        rw [sup_comm, inf_comm, ← sup_inf_assoc_of_le t hqp]
+        exact le_inf hp le_rfl
+
+/-- `Submodule.infSubquotientEquivOfLeSup` sends the class of `x ∈ p ⊓ t` to the class of `x`. -/
+@[simp]
+theorem infSubquotientEquivOfLeSup_apply_mk {p q t : Submodule R M} (hqp : q ≤ p)
+    (hp : p ≤ q ⊔ t) (x : ↥(p ⊓ t)) :
+    infSubquotientEquivOfLeSup hqp hp (Quotient.mk x) = Quotient.mk (inclusion inf_le_left x) := by
+  rw [infSubquotientEquivOfLeSup, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    quotEquivOfEq_mk, LinearMap.quotientInfEquivSupQuotient_apply_mk, subquotientEquivOfEq_mk]
+  -- Both sides are the class of `x`, viewed in `p`.
+  rfl
+
+/-- The inverse of `Submodule.infSubquotientEquivOfLeSup` sends the class of `x ∈ p ⊓ t` to the
+class of `x`. -/
+@[simp]
+theorem infSubquotientEquivOfLeSup_symm_apply_mk {p q t : Submodule R M} (hqp : q ≤ p)
+    (hp : p ≤ q ⊔ t) (x : ↥(p ⊓ t)) :
+    (infSubquotientEquivOfLeSup hqp hp).symm (Quotient.mk (inclusion inf_le_left x)) =
+      Quotient.mk x :=
+  (LinearEquiv.symm_apply_eq _).mpr (infSubquotientEquivOfLeSup_apply_mk hqp hp x).symm
 
 end Submodule

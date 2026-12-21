@@ -406,6 +406,16 @@ lemma ofArrows_mem_over_iff {C : Type*} [Category* C] (J : GrothendieckTopology 
       Sieve.ofArrows (fun i ↦ (Z i).left) (fun i ↦ (g i).left) ∈ J Y.left := by
   rw [mem_over_iff, Sieve.overEquiv_ofArrows]
 
+/-- A single morphism `d : U ⟶ V` of `Over S` generates a covering sieve of `V` for `J.over S` if
+and only if its underlying morphism `d.left` generates a covering sieve of `V.left` for `J`. -/
+lemma generate_singleton_mem_over_iff {C : Type*} [Category* C] (J : GrothendieckTopology C)
+    {S : C} {U V : Over S} (d : U ⟶ V) :
+    Sieve.generate (Presieve.singleton d) ∈ J.over S V ↔
+      Sieve.generate (Presieve.singleton d.left) ∈ J V.left := by
+  rw [mem_over_iff, Sieve.overEquiv_generate, ← Sieve.arrows_generate_map_eq_functorPushforward,
+    Sieve.generate_sieve, Presieve.map_singleton]
+  rfl
+
 /-- An object `X` of `Over S` has sections locally for the induced topology `J.over S`, that is,
 the objects of `Over S` admitting a morphism to `X` cover the site, if and only if the sieve on `S`
 of the morphisms factoring through `X ⟶ S` is a covering sieve for `J`. -/
