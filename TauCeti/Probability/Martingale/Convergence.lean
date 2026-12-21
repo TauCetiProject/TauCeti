@@ -677,11 +677,11 @@ theorem tendsto_ae_condExp_iSup {ℱ : Filtration ℕ mΩ} [SigmaFiniteFiltratio
 
 /-! ### Filtrations indexed by `ℤ`
 
-Along a filtration `ℱ` indexed by `ℤ`, the conditional expectations `μ[f | ℱ j]` converge to
-`μ[f | ⨆ j, ℱ j]` as `j → +∞` (Lévy's upward theorem); this follows from the theorems for
-filtrations indexed by `ℕ`, applied to a sampled filtration `k ↦ ℱ (k + n)`. The almost everywhere
-form only needs `μ` to be σ-finite on one level `ℱ n`; the `Lᵖ` form is stated on a finite measure
-space. -/
+Along a filtration `ℱ` indexed by `ℤ`, the conditional expectations `μ[f | ℱ j]` converge almost
+everywhere to `μ[f | ⨆ j, ℱ j]` as `j → +∞` (Lévy's upward theorem); this follows from the theorem
+for filtrations indexed by `ℕ`, applied to a sampled filtration `k ↦ ℱ (k + n)`, and only needs `μ`
+to be σ-finite on one level `ℱ n`. Convergence in `Lᵖ` along `ℤ` is a special case of
+`MemLp.tendsto_eLpNorm_condExp`. -/
 
 /-- **Lévy's upward theorem along a filtration indexed by `ℤ`.** For a filtration `ℱ` indexed by
 `ℤ` such that `μ` is σ-finite on some level `ℱ n`, and a function `f` with values in a real Banach
