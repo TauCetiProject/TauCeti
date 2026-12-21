@@ -39,10 +39,10 @@ smoothly isotopic to the identity.
 * `TauCeti.MarkedRiemannSurface.instIsManifoldTop`: smoothness of the carrier's holomorphic atlas.
 * `TauCeti.MarkedRiemannSurface.Equivalent` and `TauCeti.MarkedRiemannSurface.setoid`: smooth
   equivalence of marked surfaces, related by `TauCeti.MarkedRiemannSurface.setoid_r_iff`.
-* `TauCeti.MarkedRiemannSurface.changeReference` gives contravariant change of reference surface
-  on the quotient by smooth marked equivalence.
-* `TauCeti.MarkedRiemannSurface.changeReference_eq_of_smoothAmbientIsotopic` identifies the
-  equivalences induced by smoothly ambient isotopic reference diffeomorphisms.
+* `Diffeomorph.changeReference` gives contravariant change of reference surface on the quotient by
+  smooth marked equivalence.
+* `Diffeomorph.changeReference_eq_of_smoothAmbientIsotopic` identifies the equivalences induced by
+  smoothly ambient isotopic reference diffeomorphisms.
 * `TauCeti.MarkedRiemannSurface.equivalent_precomp_iff`: the biholomorphic automorphism criterion
   for a change of marking on a fixed Riemann surface.
 * `TauCeti.MarkedRiemannSurface.pullbackComplexStructure`: the smooth almost complex structure
@@ -207,12 +207,14 @@ variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDim
   {o'' : Manifold.Orientation I'' S'' (Fin 2)}
 
 /-- Precomposing twice agrees with precomposing by the composite reference map. -/
+@[simp]
 theorem precomp_precomp (X : MarkedRiemannSurface.{v} o)
     (φ : S' ≃ₘ⟮I', I⟯ S) (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
     (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x)
     (hψ : ∀ x, o''.IsOrientationPreservingAt o' ψ x) :
     (X.precomp φ hφ).precomp ψ hψ =
-      X.precomp (ψ.trans φ) (fun x ↦ (hφ (ψ x)).comp (hψ x)) :=
+      X.precomp (ψ.trans φ) (by
+        simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp (hψ x)) :=
   rfl
 
 /-- A common change of reference preserves and reflects smooth marked equivalence. -/
@@ -232,7 +234,8 @@ theorem precomp_equivalent_precomp_iff (X Y : MarkedRiemannSurface.{v} o)
 
 /-- An orientation-preserving diffeomorphism into the original reference surface gives an
 equivalence of marked classes by precomposition of the markings. -/
-def changeReference (φ : S' ≃ₘ⟮I', I⟯ S) (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) :
+def _root_.Diffeomorph.changeReference (φ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) :
     Quotient (setoid.{v} o) ≃ Quotient (setoid.{v} o') :=
   Quotient.congr
     { toFun := fun X ↦ X.precomp φ hφ
@@ -246,46 +249,69 @@ def changeReference (φ : S' ≃ₘ⟮I', I⟯ S) (hφ : ∀ x, o'.IsOrientation
 
 /-- On representatives, change of reference precomposes the marking by the reference map. -/
 @[simp]
-theorem changeReference_mk (φ : S' ≃ₘ⟮I', I⟯ S)
+theorem _root_.Diffeomorph.changeReference_mk (φ : S' ≃ₘ⟮I', I⟯ S)
     (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) (X : MarkedRiemannSurface.{v} o) :
-    changeReference φ hφ (Quotient.mk (setoid o) X) = Quotient.mk (setoid o') (X.precomp φ hφ) := by
-  rw [changeReference, Quotient.congr_mk]
+    φ.changeReference hφ (Quotient.mk (setoid o) X) = Quotient.mk (setoid o') (X.precomp φ hφ) := by
+  rw [Diffeomorph.changeReference, Quotient.congr_mk]
   rfl
 
 /-- The inverse equivalence changes reference along the inverse diffeomorphism. -/
 @[simp]
-theorem changeReference_symm (φ : S' ≃ₘ⟮I', I⟯ S) (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) :
-    (changeReference.{v} φ hφ).symm =
-      changeReference φ.symm (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)) := by
-  unfold changeReference
+theorem _root_.Diffeomorph.changeReference_symm (φ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) :
+    (Diffeomorph.changeReference.{v} φ hφ).symm =
+      φ.symm.changeReference (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)) := by
+  unfold Diffeomorph.changeReference
+  -- The inverse of `Quotient.congr e h` is definitionally the congruence of `e.symm`.
+  -- In the congruence here, `φ.symm.symm` reduces to `φ`.
   rfl
+
+/-- Changing reference along a diffeomorphism and then its inverse recovers the original
+marked class. -/
+@[simp]
+theorem _root_.Diffeomorph.changeReference_symm_apply_apply (φ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x)
+    (hφ_symm : ∀ x, o.IsOrientationPreservingAt o' φ.symm x) (q : Quotient (setoid.{v} o)) :
+    φ.symm.changeReference hφ_symm (φ.changeReference hφ q) = q := by
+  simpa only [Diffeomorph.changeReference_symm] using (φ.changeReference hφ).symm_apply_apply q
+
+/-- Changing reference along the inverse and then along the diffeomorphism recovers the original
+marked class. -/
+@[simp]
+theorem _root_.Diffeomorph.changeReference_apply_symm_apply (φ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x)
+    (hφ_symm : ∀ x, o.IsOrientationPreservingAt o' φ.symm x) (q : Quotient (setoid.{v} o')) :
+    φ.changeReference hφ (φ.symm.changeReference hφ_symm q) = q := by
+  simpa only [Diffeomorph.changeReference_symm] using (φ.changeReference hφ).apply_symm_apply q
 
 /-- The identity of the reference surface induces the identity on marked classes. -/
 @[simp]
-theorem changeReference_refl :
-    changeReference.{v} (Diffeomorph.refl I S ∞) (by
+theorem _root_.Diffeomorph.changeReference_refl :
+    (Diffeomorph.refl I S ∞).changeReference (by
       simpa only [Diffeomorph.coe_refl] using Manifold.Orientation.isOrientationPreservingAt_id o) =
     Equiv.refl (Quotient (setoid.{v} o)) :=
   Equiv.ext fun q ↦ Quotient.inductionOn q fun X ↦ by
-    rw [changeReference_mk, precomp_refl, Equiv.refl_apply]
+    rw [Diffeomorph.changeReference_mk, precomp_refl, Equiv.refl_apply]
 
 /-- Change of reference on marked classes is contravariant under composition. -/
-theorem changeReference_trans (φ : S' ≃ₘ⟮I', I⟯ S) (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
+@[simp]
+theorem _root_.Diffeomorph.changeReference_trans (φ : S' ≃ₘ⟮I', I⟯ S)
+    (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
     (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x)
     (hψ : ∀ x, o''.IsOrientationPreservingAt o' ψ x) :
-    changeReference.{v} (ψ.trans φ) (by
-      simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp (hψ x)) =
-      (changeReference φ hφ).trans (changeReference ψ hψ) :=
+    (Diffeomorph.changeReference.{v} φ hφ).trans (ψ.changeReference hψ) =
+      (ψ.trans φ).changeReference (by
+        simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp (hψ x)) :=
   Equiv.ext fun q ↦ Quotient.inductionOn q fun X ↦ by
-    simp only [Equiv.trans_apply, changeReference_mk, precomp_precomp]
+    simp only [Equiv.trans_apply, Diffeomorph.changeReference_mk, precomp_precomp]
 
 /-- Smoothly ambient isotopic reference diffeomorphisms induce the same change of reference. -/
-theorem changeReference_eq_of_smoothAmbientIsotopic (φ ψ : S' ≃ₘ⟮I', I⟯ S)
+theorem _root_.Diffeomorph.changeReference_eq_of_smoothAmbientIsotopic (φ ψ : S' ≃ₘ⟮I', I⟯ S)
     (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x) (hψ : ∀ x, o'.IsOrientationPreservingAt o ψ x)
     (h : SmoothAmbientIsotopic φ.toContMDiffMap ψ.toContMDiffMap) :
-    changeReference.{v} φ hφ = changeReference ψ hψ :=
+    Diffeomorph.changeReference.{v} φ hφ = ψ.changeReference hψ :=
   Equiv.ext fun q ↦ Quotient.inductionOn q fun X ↦ by
-    rw [changeReference_mk, changeReference_mk]
+    rw [Diffeomorph.changeReference_mk, Diffeomorph.changeReference_mk]
     apply Quotient.sound
     refine setoid_r_iff.mpr ⟨Diffeomorph.refl 𝓘(ℂ, ℂ) X.carrier ∞, ?_⟩
     -- Use the original carrier's atlas on both sides to simplify the identity biholomorphism.
