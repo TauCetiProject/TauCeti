@@ -166,7 +166,8 @@ section Ring
 variable [Ring R]
 
 /-- An injective sheaf of modules over any ring is flasque. -/
-instance isFlasque_of_injective_moduleCat
+-- Prefer structural flasqueness instances before the general injective fallback.
+instance (priority := 100) isFlasque_of_injective_moduleCat
     (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) [Injective F] :
     TopCat.Presheaf.IsFlasque F.obj where
   epi {U V} i := by
