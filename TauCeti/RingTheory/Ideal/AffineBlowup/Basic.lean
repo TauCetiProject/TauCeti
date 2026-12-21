@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Regular.RegularSequence
@@ -455,9 +454,14 @@ theorem _root_.TauCeti.algebraMap_pow_mul_aeval_affineBlowupChartRatio
   rw [aeval_eq_sum_range' (Nat.lt_succ_of_le hq), Finset.mul_sum, map_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-  rw [map_mul, map_mul, map_pow, map_pow, ← algebraMap_mul_affineBlowupChartRatio T x y,
-    mul_pow, Algebra.smul_def,
-    ← Nat.sub_add_cancel hik, pow_add, Nat.add_sub_cancel]
+  have hpow : x ^ k = x ^ (k - i) * x ^ i := by
+    calc
+      x ^ k = x ^ (k - i + i) := congrArg (x ^ ·) (Nat.sub_add_cancel hik).symm
+      _ = _ := pow_add x (k - i) i
+  have hmap := congrArg (algebraMap A ((Ideal.span {x, y}).affineBlowup x T)) hpow
+  simp only [map_mul, map_pow] at hmap
+  simp only [map_mul, map_pow, Algebra.smul_def, ← algebraMap_mul_affineBlowupChartRatio T x y,
+    mul_pow, hmap]
   ring
 
 /-- In the blowup chart, every element of `(x, y)^k` is `xᵏ` times a polynomial of degree

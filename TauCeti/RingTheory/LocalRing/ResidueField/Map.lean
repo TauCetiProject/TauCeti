@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import Mathlib.RingTheory.RingHom.Finite
 import Mathlib.Algebra.Polynomial.Degree.Operations
 
 /-!

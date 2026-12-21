@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.QuasiFinite.Weakly
 public import Mathlib.RingTheory.RingHom.QuasiFinite
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 /-!
 # Quasi-finiteness of the local homomorphism at a pair of primes

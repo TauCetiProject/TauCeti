@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.RingTheory.Regular.Free
 import TauCeti.RingTheory.KrullDimension.Regular
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator

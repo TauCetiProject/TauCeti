@@ -9,9 +9,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
 public import TauCeti.AlgebraicGeometry.Blowup.AwayFromCenter
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Regular
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
-import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
-import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!

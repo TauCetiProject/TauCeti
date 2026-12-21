@@ -96,20 +96,15 @@ private theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup
       rw [PrimeSpectrum.comap_asIdeal]
       exact hunder.symm
     rw [h1, hpt, Y.fromSpecStalk_closedPoint]
-  · obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal 𝔭 Ideal.IsPrime.ne_top'
-    have hspec : (⟨𝔭, inferInstance⟩ : Spec (.of B)) ⤳ ⟨𝔪, h𝔪.isPrime⟩ :=
-      (PrimeSpectrum.le_iff_specializes _ _).mp hle
-    intro hcl
-    have heq : c ⟨𝔭, inferInstance⟩ = c ⟨𝔪, h𝔪.isPrime⟩ :=
-      (Set.mem_singleton_iff.mp (hcl.closure_eq ▸ (hspec.map c.continuous).mem_closure)).symm
-    have hcomp (x : Spec (.of B)) : c x = P.blowupMap ψ (chart x) :=
-      Scheme.Hom.comp_apply chart (P.blowupMap ψ) x
-    have hpm : (⟨𝔭, inferInstance⟩ : Spec (.of B)) = ⟨𝔪, h𝔪.isPrime⟩ :=
-      chart.isOpenEmbedding.injective
-        ((P.blowupMap ψ).isEmbedding.injective ((hcomp _).symm.trans (heq.trans (hcomp _))))
-    have hp_eq : 𝔭 = 𝔪 :=
-      congrArg PrimeSpectrum.asIdeal hpm
-    exact h𝔭_nmax (show 𝔭.IsMaximal from hp_eq.symm ▸ h𝔪)
+  · intro hcl
+    let x : Spec (.of B) := ⟨𝔭, inferInstance⟩
+    have hc : Function.Injective c := by
+      intro p q hpq
+      simp only [c, Scheme.Hom.comp_apply] at hpq
+      exact chart.isOpenEmbedding.injective ((P.blowupMap ψ).isEmbedding.injective hpq)
+    have hpre : IsClosed (c ⁻¹' {c x}) := hcl.preimage c.continuous
+    rw [← Set.image_singleton, Set.preimage_image_eq _ hc] at hpre
+    exact h𝔭_nmax ((PrimeSpectrum.isClosed_singleton_iff_isMaximal x).mp hpre)
 
 /-- At the generic point `η` of the exceptional projective line over a closed regular surface point
 `y`, there is a regular system of parameters `(a, g)` of `𝒪_{Y,y}` such that `a` generates `𝔪_η`

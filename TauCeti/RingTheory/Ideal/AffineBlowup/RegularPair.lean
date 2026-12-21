@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Ideal.Height
-public import Mathlib.RingTheory.LocalRing.Defs
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
-import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
@@ -283,13 +280,16 @@ lemma transcendental_residue_affineBlowupChartRatio
     · obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective r
       have heq : e.symm.toRingHom (Polynomial.C (eqF.symm.toRingHom (IsLocalRing.residue A' x))) =
           Ideal.Quotient.mk 𝔭 (algebraMap A' B x) := by
-        change e.symm (Polynomial.C (eqF.symm (IsLocalRing.residue A' x))) =
-          Ideal.Quotient.mk 𝔭 (algebraMap A' B x)
+        simp only [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
         apply (AlgEquiv.symm_apply_eq e).mpr
-        rw [IsLocalRing.residue_def]
-        change Polynomial.C ((Ideal.quotEquivOfEq hgen).symm
-          (Ideal.Quotient.mk (maximalIdeal A') x)) = _
-        rw [Ideal.quotEquivOfEq_symm, Ideal.quotEquivOfEq_mk]
+        have hcoeff : eqF.symm (IsLocalRing.residue A' x) =
+            Ideal.Quotient.mk (Ideal.span {a', g'}) x := by
+          rw [IsLocalRing.residue_def]
+          dsimp only [eqF]
+          -- Use the quotient types and their canonical ring instances for transport.
+          exact show (Ideal.quotEquivOfEq hgen).symm (Ideal.Quotient.mk (maximalIdeal A') x) = _ by
+            rw [Ideal.quotEquivOfEq_symm, Ideal.quotEquivOfEq_mk]
+        rw [hcoeff]
         have hc := (e.commutes x).symm
         rw [Polynomial.algebraMap_apply, Ideal.Quotient.algebraMap_eq (Ideal.span {a', g'}),
           IsScalarTower.algebraMap_apply A' B (B ⧸ 𝔭), Ideal.Quotient.algebraMap_eq 𝔭] at hc
