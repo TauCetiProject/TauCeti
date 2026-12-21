@@ -54,9 +54,9 @@ multiply members of `I`, so they apply to multiplicatively closed nil subsets.
 
 ## Main results
 
-* `TauCeti.ModCat.wellFoundedGT_leftAnnihilator_end`: the left annihilators of `End F` satisfy
+* `TauCeti.ModCat.wellFoundedGT_range_leftAnnihilator_end`: the left annihilators of `End F` satisfy
   the ascending chain condition when `F` is Artinian.
-* `TauCeti.ModCat.wellFoundedGT_leftAnnihilator_end_mulOpposite`: the right annihilators of
+* `TauCeti.ModCat.wellFoundedGT_range_leftAnnihilator_end_mulOpposite`: the right annihilators of
   `End F`, that is, the left annihilators of `(End F)ᵐᵒᵖ`, satisfy the ascending chain condition
   when `F` is Noetherian.
 * `TauCeti.ModCat.exists_prod_eq_zero_of_isNilpotent`: multiplicatively closed nil subsets of the
@@ -82,18 +82,12 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 variable {F : ModCat.{w} C}
 
-open _root_.TauCeti.ModCat.Submodule (range ker)
-
-/-- A product `a * b` of endomorphisms vanishes exactly when the range of `b` lies in the kernel
-of `a`. -/
-private theorem mul_eq_zero_iff_range_le_ker {a b : End F} :
-    a * b = 0 ↔ range b.asHom ≤ ker a.asHom := by
-  rw [Submodule.range_le_ker_iff, End.ext_iff, End.mul_asHom, End.zero_asHom]
+open _root_.TauCeti.ModCat.Submodule (range ker mul_eq_zero_iff_range_le_ker)
 
 /-- **The left annihilators of the endomorphism ring of an Artinian module satisfy the ascending
 chain condition** [Fisher 1972, Lemma 1.1]: a left annihilator `L` consists of the endomorphisms
 whose kernel contains `⋂_{a ∈ L} ker a`, and this intersection shrinks strictly as `L` grows. -/
-theorem wellFoundedGT_leftAnnihilator_end [IsArtinianObject F] :
+instance wellFoundedGT_range_leftAnnihilator_end [IsArtinianObject F] :
     WellFoundedGT (Set.range (Set.leftAnnihilator (S := End F))) := by
   have := (isArtinianObject_iff_wellFoundedLT_submodule F).1 inferInstance
   exact Set.wellFoundedGT_range_leftAnnihilator (fun a ↦ ker a.asHom) (fun a ↦ range a.asHom)
@@ -103,7 +97,7 @@ theorem wellFoundedGT_leftAnnihilator_end [IsArtinianObject F] :
 chain condition**, stated for the left annihilators of the opposite ring: a right annihilator `R`
 consists of the endomorphisms whose range lies in `⨆_{y ∈ R} y F`, and this supremum grows
 strictly with `R`. -/
-theorem wellFoundedGT_leftAnnihilator_end_mulOpposite [IsNoetherianObject F] :
+instance wellFoundedGT_range_leftAnnihilator_end_mulOpposite [IsNoetherianObject F] :
     WellFoundedGT (Set.range (Set.leftAnnihilator (S := (End F)ᵐᵒᵖ))) := by
   have := (isNoetherianObject_iff_wellFoundedGT_submodule F).1 inferInstance
   -- This is the previous argument in the order dual, with kernels and ranges interchanged.
@@ -173,13 +167,11 @@ theorem exists_prod_eq_zero_of_isNilpotent (hF : IsArtinianObject F ∨ IsNoethe
     (I : Set (End F)) (hI : ∀ a ∈ I, ∀ b ∈ I, a * b ∈ I) (hnil : ∀ a ∈ I, IsNilpotent a) :
     ∃ n : ℕ, ∀ a : Fin n → End F, (∀ i, a i ∈ I) → (List.ofFn a).prod = 0 := by
   rcases hF with hF | hF
-  · have := wellFoundedGT_leftAnnihilator_end (F := F)
-    have := (isArtinianObject_iff_wellFoundedLT_submodule F).1 hF
+  · have := (isArtinianObject_iff_wellFoundedLT_submodule F).1 hF
     refine IsLeftTNilpotent.exists_prod_eq_zero (by_contra fun h ↦ ?_)
     obtain ⟨x, -, hne, hx⟩ := exists_seq_of_not_isLeftTNilpotent hI hnil h
     exact false_of_seq_of_wellFoundedLT x hne hx
-  · have := wellFoundedGT_leftAnnihilator_end_mulOpposite (F := F)
-    have := (isNoetherianObject_iff_wellFoundedGT_submodule F).1 hF
+  · have := (isNoetherianObject_iff_wellFoundedGT_submodule F).1 hF
     -- In the opposite ring, the same set is multiplicatively closed and nil.
     let I' : Set (End F)ᵐᵒᵖ := MulOpposite.unop ⁻¹' I
     have hI' : ∀ a ∈ I', ∀ b ∈ I', a * b ∈ I' := fun a ha b hb ↦ hI _ hb _ ha

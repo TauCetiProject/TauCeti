@@ -65,7 +65,8 @@ module has a maximal proper subobject.
 
 * `TauCeti.ModCat.Submodule.nonempty_orderIsoSubobject`: the submodules and the subobjects of
   `F` form isomorphic orders.
-* `TauCeti.ModCat.Submodule.range_le_ker_iff`: `range φ ≤ ker ψ` exactly when `φ ≫ ψ = 0`.
+* `TauCeti.ModCat.Submodule.range_le_ker_iff`: `range φ ≤ ker ψ` exactly when `φ ≫ ψ = 0`;
+  for endomorphisms, `TauCeti.ModCat.Submodule.mul_eq_zero_iff_range_le_ker`.
 * `TauCeti.ModCat.Submodule.range_comp_eq_range_iff`,
   `TauCeti.ModCat.Submodule.ker_comp_eq_ker_iff`: when composing with a further map leaves the
   range or the kernel unchanged.
@@ -398,12 +399,12 @@ def range {A : ModCat.{w} C} (φ : A ⟶ F) : Submodule F where
     rintro _ ⟨a, rfl⟩
     exact ⟨A.obj.map f a, NatTrans.naturality_apply φ.hom f a⟩
 
-@[simp]
 theorem mem_range {A : ModCat.{w} C} (φ : A ⟶ F) {X : Cᵒᵖ} {x : F.obj.obj X} :
     x ∈ (range φ).carrier X ↔ ∃ a, φ.hom.app X a = x :=
   Iff.rfl
 
 /-- At each object, the range of `φ` is the range of its component there. -/
+@[simp]
 theorem carrier_range {A : ModCat.{w} C} (φ : A ⟶ F) (X : Cᵒᵖ) :
     (range φ).carrier X = (φ.hom.app X).hom.range :=
   (rfl)
@@ -560,12 +561,12 @@ def ker {G : ModCat.{w} C} (φ : F ⟶ G) : Submodule F where
     rw [← ConcreteCategory.comp_apply, φ.hom.naturality, ConcreteCategory.comp_apply, hx,
       map_zero]
 
-@[simp]
 theorem mem_ker {G : ModCat.{w} C} (φ : F ⟶ G) {X : Cᵒᵖ} {x : F.obj.obj X} :
     x ∈ (ker φ).carrier X ↔ φ.hom.app X x = 0 :=
   AddMonoidHom.mem_ker
 
 /-- At each object, the kernel of `φ` is the kernel of its component there. -/
+@[simp]
 theorem carrier_ker {G : ModCat.{w} C} (φ : F ⟶ G) (X : Cᵒᵖ) :
     (ker φ).carrier X = (φ.hom.app X).hom.ker :=
   (rfl)
@@ -578,6 +579,12 @@ theorem range_le_ker_iff {A G : ModCat.{w} C} (φ : A ⟶ F) (ψ : F ⟶ G) :
   simp only [carrier_range, carrier_ker, carrier_bot, ObjectProperty.FullSubcategory.comp_hom,
     NatTrans.comp_app, AddCommGrpCat.hom_comp]
   exact (AddMonoidHom.range_le_ker_iff _ _).trans AddMonoidHom.range_eq_bot_iff.symm
+
+/-- A product `a * b` of endomorphisms vanishes exactly when the range of `b` lies in the kernel
+of `a`. -/
+theorem mul_eq_zero_iff_range_le_ker {a b : End F} :
+    a * b = 0 ↔ range b.asHom ≤ ker a.asHom := by
+  rw [range_le_ker_iff, End.ext_iff, End.mul_asHom, End.zero_asHom]
 
 /-- The inclusion of the kernel of `φ` composes with `φ` to zero. -/
 @[reassoc (attr := simp)]
