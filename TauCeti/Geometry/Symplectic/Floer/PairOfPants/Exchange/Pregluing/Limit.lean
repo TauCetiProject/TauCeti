@@ -238,11 +238,10 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd
   have hc : |c| ≤ 1 := (abs_of_nonneg hc₀).trans_le hc₁
   -- The exponential convergence of `u` and `v` gives the convergence of their loops at `t = 0`
   -- and of their actions, along the recentred output end and along the input ends.
-  have ⟨hux₀, hAux⟩ :=
-    ω.tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
-      (hH inf).continuous (φ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
-      ((contDiff_positiveEndChart inf 1).add contDiff_const)
-      (fun _ hζ ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hζ.1) hu hx hκ₀ hux
+  have ⟨hux₀, hAux⟩ := tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
+    ω (hH inf).continuous (φ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
+    ((contDiff_positiveEndChart inf 1).add contDiff_const)
+    (fun _ hζ ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hζ.1) hu hx hκ₀ hux
   have huy₀ (r : Puncture) (hr : r ≠ inf) :=
     ω.tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
       (hH r).continuous (contDiff_positiveEndChart r 1)
