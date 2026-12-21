@@ -303,6 +303,7 @@ theorem commute_finOrderPart_monodromy (u : Aˣ) :
   have h : Commute (nilpotentExpUnit (isNilpotent_monodromy u) : A) (monodromy u) := by
     rw [coe_nilpotentExpUnit]
     exact (Commute.refl (monodromy u)).nilpotentExp_right.symm
+  rw [finOrderPart_def, Units.val_mul]
   exact (commute_monodromy u).mul_left h.units_inv_left
 
 /-- The part of finite order of a unipotent unit is `1`. -/
@@ -319,7 +320,7 @@ theorem finOrderPart_pow (u : Aˣ) (q : ℕ) : finOrderPart (u ^ q) = finOrderPa
     simp only [nilpotentExpUnit_pow, monodromy_pow]
   rw [finOrderPart, finOrderPart, hq, hc.inv_right.mul_pow, inv_pow]
 
-/-- The part of finite order has finite order. -/
+/-- The part of finite order of a quasi-unipotent unit has finite order. -/
 theorem isOfFinOrder_finOrderPart {u : Aˣ} (hu : IsQuasiUnipotent u) :
     IsOfFinOrder (finOrderPart u) := by
   obtain ⟨m, hm, h⟩ := hu

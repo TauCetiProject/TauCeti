@@ -31,6 +31,6 @@ unipotent. -/
 @[simp]
 theorem Units.isNilpotent_conj_sub_one_iff {R : Type*} [Ring R] (v : Rˣ) (w : R) :
     IsNilpotent ((v : R) * w * (v⁻¹ : Rˣ) - 1) ↔ IsNilpotent (w - 1) := by
-  have h : v.conjRingEquiv (w - 1) = v * w * (v⁻¹ : Rˣ) - 1 := by
+  have h : Units.conjRingEquiv v (w - 1) = v * w * (v⁻¹ : Rˣ) - 1 := by
     rw [map_sub, map_one, Units.conjRingEquiv_apply]
   rw [← h, IsNilpotent.map_iff (Units.conjRingEquiv v).injective]

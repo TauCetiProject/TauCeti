@@ -56,7 +56,7 @@ the exponentials above preserve an integral lattice. The application to the Kost
 * `TauCeti.exp_zsmul_smul_mem`: `exp (t • x)` preserves an additive subgroup that the divided
   powers of `x` preserve.
 * `TauCeti.nilpotentExpUnit`: the exponential of a nilpotent element as a unit, with its powers
-  (`TauCeti.nilpotentExpUnit_pow`) and its conjugates (`Units.conj_nilpotentExpUnit`).
+  (`IsNilpotent.nilpotentExpUnit_pow`) and its conjugates (`Units.conj_nilpotentExpUnit`).
 * `TauCeti.expSMulHom`: the homomorphism from the additive monoid of a commutative scalar semiring
   to the units, `t ↦ exp (t • x)`; the one-parameter group when the scalars form a ring.
 * `TauCeti.expZSMulAddAut`: the induced action by additive automorphisms on an additive subgroup
@@ -280,12 +280,13 @@ theorem expSMulHom_ofAdd_natCast (R : Type*) [CommSemiring R] [Algebra R A]
 
 /-- The exponential unit of zero is the identity. -/
 @[simp]
-theorem nilpotentExpUnit_zero (hx : IsNilpotent (0 : A)) : nilpotentExpUnit hx = 1 :=
+theorem _root_.IsNilpotent.nilpotentExpUnit_zero (hx : IsNilpotent (0 : A)) :
+    nilpotentExpUnit hx = 1 :=
   Units.ext (by rw [coe_nilpotentExpUnit, exp_zero, Units.val_one])
 
 /-- The exponential unit of a negative nilpotent element is the inverse exponential unit. -/
 @[simp]
-theorem nilpotentExpUnit_neg {x : A} (hx : IsNilpotent x) :
+theorem _root_.IsNilpotent.nilpotentExpUnit_neg {x : A} (hx : IsNilpotent x) :
     nilpotentExpUnit hx.neg = (nilpotentExpUnit hx)⁻¹ :=
   Units.ext (by rw [coe_nilpotentExpUnit, coe_inv_nilpotentExpUnit])
 
@@ -299,7 +300,7 @@ theorem _root_.RingHom.map_nilpotentExpUnit {B : Type*} [Ring B] [Module ℚ B]
   exact map_exp hx f
 
 /-- A power of the unit `exp x` is the unit `exp (m • x)`. -/
-theorem nilpotentExpUnit_pow {x : A} (hx : IsNilpotent x) (m : ℕ) :
+theorem _root_.IsNilpotent.nilpotentExpUnit_pow {x : A} (hx : IsNilpotent x) (m : ℕ) :
     nilpotentExpUnit hx ^ m = nilpotentExpUnit (hx.smul m) := by
   simp only [← expSMulHom_ofAdd_natCast ℕ hx m, expSMulHom_apply,
     toAdd_ofAdd, Nat.cast_id]

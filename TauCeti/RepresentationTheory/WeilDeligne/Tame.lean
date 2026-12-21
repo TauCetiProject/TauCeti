@@ -44,6 +44,51 @@ open Units
 
 namespace TauCeti
 
+section Triple
+
+variable {A B : Type*} [Semiring A] [Semiring B] {q : ℕ}
+
+/-- Finite inertia, Frobenius and a compatible nilpotent operator. -/
+structure IsTameWeilDeligneTriple (q : ℕ) (z : (Aˣ × Aˣ) × A) : Prop where
+  conj_eq_pow : z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q
+  isOfFinOrder : IsOfFinOrder z.1.1
+  isNilpotent : IsNilpotent z.2
+  commute : Commute (z.1.1 : A) z.2
+  conj_monodromy : z.1.2 * z.2 * (z.1.2⁻¹ : Aˣ) = q • z.2
+
+theorem isTameWeilDeligneTriple_iff (z : (Aˣ × Aˣ) × A) :
+    IsTameWeilDeligneTriple q z ↔
+      (z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q ∧ IsOfFinOrder z.1.1) ∧
+        IsNilpotent z.2 ∧ Commute (z.1.1 : A) z.2 ∧ z.1.2 * z.2 * (z.1.2⁻¹ : Aˣ) = q • z.2 :=
+  ⟨fun h ↦ ⟨⟨h.conj_eq_pow, h.isOfFinOrder⟩, h.isNilpotent, h.commute, h.conj_monodromy⟩,
+    fun h ↦ ⟨h.1.1, h.1.2, h.2.1, h.2.2.1, h.2.2.2⟩⟩
+
+/-- A ring homomorphism sends Weil–Deligne triples to Weil–Deligne triples. -/
+theorem IsTameWeilDeligneTriple.map {z : (Aˣ × Aˣ) × A} (h : IsTameWeilDeligneTriple q z)
+    (f : A →+* B) :
+    IsTameWeilDeligneTriple q
+      ((Units.map (f : A →* B) z.1.1, Units.map (f : A →* B) z.1.2), f z.2) := by
+  refine ⟨?_, (Units.map (f : A →* B)).isOfFinOrder h.isOfFinOrder,
+    h.isNilpotent.map f, ?_, ?_⟩
+  · simpa only [map_mul, map_inv, map_pow] using
+      congrArg (Units.map (f : A →* B)) h.conj_eq_pow
+  · simpa only [Units.coe_map, MonoidHom.coe_ofClass] using h.commute.map f
+  · simpa only [Units.coe_map, Units.coe_map_inv, MonoidHom.coe_ofClass, map_mul, map_nsmul] using
+      congrArg f h.conj_monodromy
+
+/-- Simultaneous conjugation by a unit preserves and reflects Weil–Deligne triples. -/
+@[simp]
+theorem _root_.Units.isTameWeilDeligneTriple_conj_iff (g u F : Aˣ) (N : A) :
+    IsTameWeilDeligneTriple q ((g * u * g⁻¹, g * F * g⁻¹), g * N * (g⁻¹ : Aˣ)) ↔
+      IsTameWeilDeligneTriple q ((u, F), N) := by
+  constructor
+  · intro h
+    simpa [mul_assoc, -map_inv] using h.map (conjRingEquiv g⁻¹ : A →+* A)
+  · intro h
+    simpa [-map_inv] using h.map (conjRingEquiv g : A →+* A)
+
+end Triple
+
 variable {A : Type*} [Ring A] [Algebra ℚ A] {q : ℕ}
 
 /-- A quasi-unipotent inertia element and Frobenius satisfying the tame relation. -/
@@ -55,22 +100,6 @@ omit [Algebra ℚ A] in
 theorem isQuasiUnipotentTamePair_iff (z : Aˣ × Aˣ) :
     IsQuasiUnipotentTamePair q z ↔ z.2 * z.1 * z.2⁻¹ = z.1 ^ q ∧ IsQuasiUnipotent z.1 :=
   ⟨fun h ↦ ⟨h.conj_eq_pow, h.isQuasiUnipotent⟩, fun h ↦ ⟨h.1, h.2⟩⟩
-
-/-- Finite inertia, Frobenius and a compatible nilpotent operator. -/
-structure IsTameWeilDeligneTriple (q : ℕ) (z : (Aˣ × Aˣ) × A) : Prop where
-  conj_eq_pow : z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q
-  isOfFinOrder : IsOfFinOrder z.1.1
-  isNilpotent : IsNilpotent z.2
-  commute : Commute (z.1.1 : A) z.2
-  conj_monodromy : z.1.2 * z.2 * (z.1.2⁻¹ : Aˣ) = q • z.2
-
-omit [Algebra ℚ A] in
-theorem isTameWeilDeligneTriple_iff (z : (Aˣ × Aˣ) × A) :
-    IsTameWeilDeligneTriple q z ↔
-      (z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q ∧ IsOfFinOrder z.1.1) ∧
-        IsNilpotent z.2 ∧ Commute (z.1.1 : A) z.2 ∧ z.1.2 * z.2 * (z.1.2⁻¹ : Aˣ) = q • z.2 :=
-  ⟨fun h ↦ ⟨⟨h.conj_eq_pow, h.isOfFinOrder⟩, h.isNilpotent, h.commute, h.conj_monodromy⟩,
-    fun h ↦ ⟨h.1.1, h.1.2, h.2.1, h.2.2.1, h.2.2.2⟩⟩
 
 section Map
 
@@ -85,46 +114,18 @@ theorem IsQuasiUnipotentTamePair.map {z : Aˣ × Aˣ} (h : IsQuasiUnipotentTameP
   simpa only [map_mul, map_inv, map_pow] using
     congrArg (Units.map (f : A →* B)) h.conj_eq_pow
 
-omit [Algebra ℚ A] in
-/-- A ring homomorphism sends Weil–Deligne triples to Weil–Deligne triples. -/
-theorem IsTameWeilDeligneTriple.map {z : (Aˣ × Aˣ) × A} (h : IsTameWeilDeligneTriple q z)
-    (f : A →+* B) :
-    IsTameWeilDeligneTriple q
-      ((Units.map (f : A →* B) z.1.1, Units.map (f : A →* B) z.1.2), f z.2) := by
-  refine ⟨?_, (Units.map (f : A →* B)).isOfFinOrder h.isOfFinOrder,
-    h.isNilpotent.map f, ?_, ?_⟩
-  · simpa only [map_mul, map_inv, map_pow] using
-      congrArg (Units.map (f : A →* B)) h.conj_eq_pow
-  · exact h.commute.map f
-  · simpa only [map_mul, map_nsmul] using!
-      congrArg f h.conj_monodromy
-
 end Map
 
 omit [Algebra ℚ A] in
 /-- Simultaneous conjugation by a unit preserves and reflects quasi-unipotent tame pairs. -/
 @[simp]
-theorem isQuasiUnipotentTamePair_conj_iff (g : Aˣ) (z : Aˣ × Aˣ) :
-    IsQuasiUnipotentTamePair q (g * z.1 * g⁻¹, g * z.2 * g⁻¹) ↔
-      IsQuasiUnipotentTamePair q z := by
+theorem _root_.Units.isQuasiUnipotentTamePair_conj_iff (g u F : Aˣ) :
+    IsQuasiUnipotentTamePair q (g * u * g⁻¹, g * F * g⁻¹) ↔ IsQuasiUnipotentTamePair q (u, F) := by
   constructor
   · intro h
-    simpa [mul_assoc] using h.map (conjRingEquiv g⁻¹ : A →+* A)
+    simpa [mul_assoc, -map_inv] using h.map (conjRingEquiv g⁻¹ : A →+* A)
   · intro h
-    simpa using h.map (conjRingEquiv g : A →+* A)
-
-omit [Algebra ℚ A] in
-/-- Simultaneous conjugation by a unit preserves and reflects Weil–Deligne triples. -/
-@[simp]
-theorem isTameWeilDeligneTriple_conj_iff (g : Aˣ) (z : (Aˣ × Aˣ) × A) :
-    IsTameWeilDeligneTriple q
-      ((g * z.1.1 * g⁻¹, g * z.1.2 * g⁻¹), g * z.2 * (g⁻¹ : Aˣ)) ↔
-      IsTameWeilDeligneTriple q z := by
-  constructor
-  · intro h
-    simpa [mul_assoc] using h.map (conjRingEquiv g⁻¹ : A →+* A)
-  · intro h
-    simpa using h.map (conjRingEquiv g : A →+* A)
+    simpa [-map_inv] using h.map (conjRingEquiv g : A →+* A)
 
 /-- **Weil–Deligne data of the tame group.** Pairs `(u, F)` of units with the tame relation
 `F * u * F⁻¹ = u ^ q` and `u` quasi-unipotent correspond to triples `(u₀, F, N)`: a pair with the
@@ -173,7 +174,7 @@ section Naturality
 variable {B : Type*} [Ring B] [Algebra ℚ B]
 
 /-- The tame Weil–Deligne correspondence is natural under ring homomorphisms. -/
-theorem tamePairEquiv_map (f : A →+* B)
+theorem _root_.RingHom.tamePairEquiv_map (f : A →+* B)
     (z : {z : Aˣ × Aˣ // IsQuasiUnipotentTamePair q z}) :
     tamePairEquiv q ⟨(Units.map (f : A →* B) z.val.1, Units.map (f : A →* B) z.val.2),
       z.property.map f⟩ =
@@ -185,7 +186,7 @@ theorem tamePairEquiv_map (f : A →+* B)
     monodromy_map z.property.isQuasiUnipotent]
 
 /-- The inverse tame Weil–Deligne correspondence is natural under ring homomorphisms. -/
-theorem tamePairEquiv_symm_map (f : A →+* B)
+theorem _root_.RingHom.tamePairEquiv_symm_map (f : A →+* B)
     (z : {z : (Aˣ × Aˣ) × A // IsTameWeilDeligneTriple q z}) :
     (tamePairEquiv q).symm ⟨((Units.map (f : A →* B) z.val.1.1,
       Units.map (f : A →* B) z.val.1.2), f z.val.2), z.property.map f⟩ =
@@ -198,25 +199,26 @@ theorem tamePairEquiv_symm_map (f : A →+* B)
 end Naturality
 
 /-- The tame Weil–Deligne correspondence is equivariant under simultaneous conjugation. -/
-theorem tamePairEquiv_conj (g : Aˣ)
+theorem _root_.Units.tamePairEquiv_conj (g : Aˣ)
     (z : {z : Aˣ × Aˣ // IsQuasiUnipotentTamePair q z}) :
     tamePairEquiv q ⟨(g * z.val.1 * g⁻¹, g * z.val.2 * g⁻¹),
-      (isQuasiUnipotentTamePair_conj_iff g z.val).mpr z.property⟩ =
+      (Units.isQuasiUnipotentTamePair_conj_iff g z.val.1 z.val.2).mpr z.property⟩ =
       ⟨((g * (tamePairEquiv q z).val.1.1 * g⁻¹, g * (tamePairEquiv q z).val.1.2 * g⁻¹),
         g * (tamePairEquiv q z).val.2 * (g⁻¹ : Aˣ)),
-        (isTameWeilDeligneTriple_conj_iff g (tamePairEquiv q z).val).mpr
+        (Units.isTameWeilDeligneTriple_conj_iff g (tamePairEquiv q z).val.1.1
+          (tamePairEquiv q z).val.1.2 (tamePairEquiv q z).val.2).mpr
           (tamePairEquiv q z).property⟩ := by
-  simpa using tamePairEquiv_map (conjRingEquiv g : A →+* A) z
+  simpa using RingHom.tamePairEquiv_map (conjRingEquiv g : A →+* A) z
 
 /-- The inverse tame Weil–Deligne correspondence is equivariant under simultaneous conjugation. -/
-theorem tamePairEquiv_symm_conj (g : Aˣ)
+theorem _root_.Units.tamePairEquiv_symm_conj (g : Aˣ)
     (z : {z : (Aˣ × Aˣ) × A // IsTameWeilDeligneTriple q z}) :
     (tamePairEquiv q).symm
       ⟨((g * z.val.1.1 * g⁻¹, g * z.val.1.2 * g⁻¹), g * z.val.2 * (g⁻¹ : Aˣ)),
-        (isTameWeilDeligneTriple_conj_iff g z.val).mpr z.property⟩ =
+        (Units.isTameWeilDeligneTriple_conj_iff g z.val.1.1 z.val.1.2 z.val.2).mpr z.property⟩ =
       ⟨(g * ((tamePairEquiv q).symm z).val.1 * g⁻¹, g * ((tamePairEquiv q).symm z).val.2 * g⁻¹),
-        (isQuasiUnipotentTamePair_conj_iff g ((tamePairEquiv q).symm z).val).mpr
-          ((tamePairEquiv q).symm z).property⟩ := by
-  simpa using tamePairEquiv_symm_map (conjRingEquiv g : A →+* A) z
+        (Units.isQuasiUnipotentTamePair_conj_iff g ((tamePairEquiv q).symm z).val.1
+          ((tamePairEquiv q).symm z).val.2).mpr ((tamePairEquiv q).symm z).property⟩ := by
+  simpa using RingHom.tamePairEquiv_symm_map (conjRingEquiv g : A →+* A) z
 
 end TauCeti
