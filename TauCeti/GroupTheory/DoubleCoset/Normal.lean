@@ -73,23 +73,12 @@ also applies when the stabilizer has an infinite kernel under reduction. -/
 theorem mul_natCard_quotient_le_of_mul_card_map_le [Finite D] {m : ℕ}
     (hm : ∀ x : G, m * Nat.card (((mackeySubgroup x⁻¹ Γ U).subgroupOf U).map f) ≤ Nat.card D) :
     m * Nat.card (Quotient (Γ : Set G) U) ≤ Nat.card (Quotient (Γ : Set G) U') := by
-  cases finite_or_infinite (Quotient (Γ : Set G) U) with
-  | inr hInf => simp [Nat.card_eq_zero_of_infinite]
-  | inl hFin =>
-    let := Fintype.ofFinite (Quotient (Γ : Set G) U)
-    have : U'.IsFiniteRelIndex U := by
-      rw [Subgroup.isFiniteRelIndex_iff_finiteIndex, ← hk]
-      infer_instance
-    rw [natCard_quotient_eq_finsum Γ h (fun q ↦ q.out) out_eq', finsum_eq_sum_of_fintype]
-    calc
-      _ = ∑ _q : Quotient (Γ : Set G) U, m := by simp [Nat.card_eq_fintype_card, mul_comm]
-      _ ≤ _ := by
-        refine Finset.sum_le_sum fun q _ ↦ ?_
-        rw [Nat.card_congr (quotientEquivFiberQuotientMapOfLERight Γ h q.out),
-          natCard_fiber_quotientMapOfLERight_eq_index_map Γ h hf hk]
-        let S := ((mackeySubgroup q.out⁻¹ Γ U).subgroupOf U).map f
-        refine Nat.le_of_mul_le_mul_right ?_ (Nat.card_pos (α := S))
-        rw [Subgroup.index_mul_card]
-        exact hm q.out
+  refine mul_natCard_quotient_le Γ h fun x ↦ ?_
+  rw [Nat.card_congr (quotientEquivFiberQuotientMapOfLERight Γ h x),
+    natCard_fiber_quotientMapOfLERight_eq_index_map Γ h hf hk]
+  let S := ((mackeySubgroup x⁻¹ Γ U).subgroupOf U).map f
+  refine Nat.le_of_mul_le_mul_right ?_ (Nat.card_pos (α := S))
+  rw [Subgroup.index_mul_card]
+  exact hm x
 
 end DoubleCoset
