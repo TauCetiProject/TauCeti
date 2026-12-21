@@ -47,7 +47,7 @@ spectra of commutative rings:
   (`RingHom.finite_restrictScalars_iff_of_finite`,
   `RingHom.projective_restrictScalars_of_projective`);
   its associated sheaf on `Spec R` is finite locally free and agrees with `(Spec φ)_* (M~)`
-  (`TauCeti.AlgebraicGeometry.tildeRestrictScalarsIsoPushforward`).
+  (`TauCeti.AlgebraicGeometry.tildeRestrictScalarsNatIso`).
 * Conversely, when `(Spec φ)_* 𝒪_{Spec S} ≅ (S|_R)~` is finite locally free on `Spec R`, `S` is a
   finitely generated projective `R`-module
   (`TauCeti.AlgebraicGeometry.isFiniteLocallyFree_tilde_iff`), hence flat and finitely presented as
@@ -122,7 +122,7 @@ private lemma isFiniteLocallyFree_pushforward_specMap [IsFinite (Spec.map φ)] [
     φ.hom.projective_restrictScalars_of_projective hprojRS N
   have hcounit : IsIso (fromTildeΓ M) := isIso_fromTildeΓ_of_isQuasicoherent M
   let e : tilde ((ModuleCat.restrictScalars φ.hom).obj N) ≅ (pushforward (Spec.map φ)).obj M :=
-    tildeRestrictScalarsIsoPushforward φ N ≪≫
+    (tildeRestrictScalarsNatIso φ).app N ≪≫
       (pushforward (Spec.map φ)).mapIso (@asIso _ _ _ _ (fromTildeΓ M) hcounit)
   exact (isFiniteLocallyFree (Spec R)).prop_of_iso e (isFiniteLocallyFree_tilde _)
 
@@ -133,7 +133,7 @@ private lemma isFinite_and_flat_and_locallyOfFinitePresentation_specMap
   let e : tilde (ModuleCat.of R S) ≅
       (pushforward (Spec.map φ)).obj (𝟙_ (Spec S).Modules) :=
     (tilde.functor R).mapIso (ModuleCat.restrictScalarsAlgebraMapIso (R := R) (S := S) S).symm ≪≫
-      tildeRestrictScalarsIsoPushforward φ (ModuleCat.of S S) ≪≫
+      (tildeRestrictScalarsNatIso φ).app (ModuleCat.of S S) ≪≫
       (pushforward (Spec.map φ)).mapIso (tildeSelf (R := S))
   obtain ⟨hfin, hproj⟩ : _root_.Module.Finite R S ∧ _root_.Module.Projective R S :=
     (isFiniteLocallyFree_tilde_iff (ModuleCat.of R S)).mp

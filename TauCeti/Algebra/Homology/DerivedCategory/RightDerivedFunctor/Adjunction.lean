@@ -86,6 +86,109 @@ lemma mapDerivedCategoryAdjunction_counit_fac_app (K : HomotopyCategory D (.up �
         Qh.map ((a.mapHomotopyCategory (.up ℤ)).counit.app K) := by
   simp [mapDerivedCategoryAdjunction]
 
+omit [TauCeti.HasKInjectiveResolutions D] in
+@[reassoc]
+private lemma mapDerivedCategoryFactorsh_quotient_hom_app [PreservesFiniteColimits L] [L.Additive]
+    (K : CochainComplex C ℤ) :
+    L.mapDerivedCategoryFactorsh.hom.app ((HomotopyCategory.quotient C (.up ℤ)).obj K) ≫
+        (quotientCompQhIso D).hom.app ((L.mapHomologicalComplex (.up ℤ)).obj K) =
+      L.mapDerivedCategory.map ((quotientCompQhIso C).hom.app K) ≫
+        L.mapDerivedCategoryFactors.hom.app K := by
+  have hL := L.mapDerivedCategoryFactorsh_hom_app K
+  simp only [Functor.mapHomotopyCategoryFactors_inv_app, Qh.map_id, Functor.comp_obj,
+    Category.comp_id] at hL
+  rw [hL, Category.assoc, Category.assoc, Iso.inv_hom_id_app, Category.comp_id]
+
+/-- Precomposing the derived counit with the degreewise comparison gives the localized
+cochain counit on every representative. -/
+@[reassoc (attr := simp)]
+lemma mapDerivedCategoryAdjunction_counit_fac_app_Q_obj
+    (I : CochainComplex D ℤ) :
+    letI := a.isLeftAdjoint
+    letI := L.additive_of_preserves_binary_products
+    letI := a.right_adjoint_additive
+    L.mapDerivedCategory.map (R.rightDerivedFunctorUnit.app I) ≫
+      a.mapDerivedCategoryAdjunction.counit.app (Q.obj I) =
+      L.mapDerivedCategoryFactors.hom.app ((R.mapHomologicalComplex (.up ℤ)).obj I) ≫
+        Q.map ((a.mapHomologicalComplex (.up ℤ)).counit.app I) := by
+  have := a.isLeftAdjoint
+  have := L.additive_of_preserves_binary_products
+  have := a.right_adjoint_additive
+  let J := (R.mapHomologicalComplex (.up ℤ)).obj I
+  let ε := (a.mapHomologicalComplex (.up ℤ)).counit.app I
+  have h := a.mapDerivedCategoryAdjunction.counit.naturality ((quotientCompQhIso D).hom.app I)
+  simp only [Functor.comp_obj, Functor.comp_map, Functor.id_map] at h
+  have hq := (quotientCompQhIso D).hom.naturality ε
+  dsimp only [Functor.comp_obj, Functor.id_obj, Functor.comp_map, J] at hq
+  rw [R.rightDerivedFunctorUnit_app]
+  simp only [Functor.mapHomotopyCategoryFactors_inv_app, (Qh (C := C)).map_id,
+    Functor.map_comp, Category.assoc, h]
+  rw [a.mapDerivedCategoryAdjunction_counit_fac_app_assoc,
+    Adjunction.mapHomotopyCategory_counit_app]
+  -- Naturality of the quotient comparison brings its component at `L.obj J` next to
+  -- the homotopy factor, where the shared comparison applies.
+  dsimp only [Functor.comp_obj, Functor.id_obj, J]
+  rw [hq]
+  simp only [L.mapDerivedCategory.map_id, Category.id_comp]
+  calc
+    _ = L.mapDerivedCategory.map ((quotientCompQhIso C).inv.app J) ≫
+        L.mapDerivedCategory.map ((quotientCompQhIso C).hom.app J) ≫
+          L.mapDerivedCategoryFactors.hom.app J ≫ Q.map ε :=
+      congrArg (L.mapDerivedCategory.map ((quotientCompQhIso C).inv.app J) ≫ ·)
+        (mapDerivedCategoryFactorsh_quotient_hom_app_assoc (L := L) J (Q.map ε))
+    _ = _ := by
+      rw [← L.mapDerivedCategory.map_comp_assoc, Iso.inv_hom_id_app,
+        L.mapDerivedCategory.map_id, Category.id_comp]
+
+/-- The derived unit followed by the localization factor is the localized cochain unit
+followed by the degreewise comparison. -/
+@[reassoc (attr := simp)]
+lemma mapDerivedCategoryAdjunction_unit_fac_app_Q_obj (K : CochainComplex C ℤ) :
+    letI := a.isLeftAdjoint
+    letI := L.additive_of_preserves_binary_products
+    letI := a.right_adjoint_additive
+    a.mapDerivedCategoryAdjunction.unit.app (Q.obj K) ≫
+        R.rightDerivedFunctor.map (L.mapDerivedCategoryFactors.hom.app K) =
+      Q.map ((a.mapHomologicalComplex (.up ℤ)).unit.app K) ≫
+        R.rightDerivedFunctorUnit.app ((L.mapHomologicalComplex (.up ℤ)).obj K) := by
+  have := a.isLeftAdjoint
+  have := L.additive_of_preserves_binary_products
+  have := a.right_adjoint_additive
+  let η := (a.mapHomologicalComplex (.up ℤ)).unit.app K
+  have h := a.mapDerivedCategoryAdjunction.unit.naturality ((quotientCompQhIso C).hom.app K)
+  have hq := (quotientCompQhIso C).hom.naturality η
+  simp only [Functor.comp_map, Functor.id_map, Functor.comp_obj, Functor.id_obj] at h hq
+  apply (cancel_epi ((quotientCompQhIso C).hom.app K)).1
+  rw [← Category.assoc, h, Category.assoc, ← R.rightDerivedFunctor.map_comp,
+    ← mapDerivedCategoryFactorsh_quotient_hom_app, R.rightDerivedFunctor.map_comp,
+    a.mapDerivedCategoryAdjunction_unit_fac_app_assoc,
+    Adjunction.mapHomotopyCategory_unit_app]
+  rw [R.rightDerivedFunctorUnit_app]
+  simp only [Functor.mapHomotopyCategoryFactors_inv_app, (Qh (C := C)).map_id,
+    Functor.comp_obj, Category.id_comp]
+  rw [← reassoc_of% hq, Iso.hom_inv_id_app_assoc]
+  simp only [Functor.mapHomotopyCategory_obj_quotient_obj, η]
+
+/-- If the degreewise comparison is invertible at `I`, the derived counit at `Q.obj I`
+is the localized cochain counit after the inverse comparison and the localization factor. -/
+@[reassoc]
+lemma mapDerivedCategoryAdjunction_counit_app_Q_obj (I : CochainComplex D ℤ) :
+    letI := a.isLeftAdjoint
+    letI := L.additive_of_preserves_binary_products
+    letI := a.right_adjoint_additive
+    ∀ [IsIso (R.rightDerivedFunctorUnit.app I)],
+      a.mapDerivedCategoryAdjunction.counit.app (Q.obj I) =
+        L.mapDerivedCategory.map (inv (R.rightDerivedFunctorUnit.app I)) ≫
+          L.mapDerivedCategoryFactors.hom.app ((R.mapHomologicalComplex (.up ℤ)).obj I) ≫
+            Q.map ((a.mapHomologicalComplex (.up ℤ)).counit.app I) := by
+  have := a.isLeftAdjoint
+  have := L.additive_of_preserves_binary_products
+  have := a.right_adjoint_additive
+  intro _
+  rw [← a.mapDerivedCategoryAdjunction_counit_fac_app_Q_obj I,
+    ← L.mapDerivedCategory.map_comp_assoc,
+    IsIso.inv_hom_id, L.mapDerivedCategory.map_id, Category.id_comp]
+
 /-- The derived adjunction is compatible with the shifts. -/
 instance mapDerivedCategoryAdjunction_commShift :
     letI := a.isLeftAdjoint
@@ -131,45 +234,17 @@ lemma mapDerivedCategory_map_rightDerivedFunctorSingleUnit_app_comp_counit_app (
   have := a.right_adjoint_additive
   have hc := a.mapHomologicalComplex_map_mapCochainComplexSingleFunctor_inv_app_comp_counit_app n X
   have h₁ := a.mapDerivedCategoryAdjunction.counit.naturality
-    ((quotientCompQhIso D).hom.app ((CochainComplex.singleFunctor D n).obj X) ≫
-      (singleFunctorIsoCompQ D n).inv.app X)
-  have h₂ := a.mapDerivedCategoryAdjunction_counit_fac_app
-    ((HomotopyCategory.quotient D _).obj ((CochainComplex.singleFunctor D n).obj X))
-  have h₃ : L.mapDerivedCategory.map (Qh.map ((HomotopyCategory.quotient C (.up ℤ)).map
-        ((R.mapCochainComplexSingleFunctor n).inv.app X))) ≫
-      L.mapDerivedCategoryFactorsh.hom.app ((R.mapHomotopyCategory (.up ℤ)).obj
-        ((HomotopyCategory.quotient D (.up ℤ)).obj ((CochainComplex.singleFunctor D n).obj X))) =
-      L.mapDerivedCategoryFactorsh.hom.app ((HomotopyCategory.quotient C (.up ℤ)).obj
-          ((CochainComplex.singleFunctor C n).obj (R.obj X))) ≫
-        Qh.map ((HomotopyCategory.quotient D (.up ℤ)).map
-          ((L.mapHomologicalComplex _).map ((R.mapCochainComplexSingleFunctor n).inv.app X))) :=
-    L.mapDerivedCategoryFactorsh.hom.naturality _
-  have h₄ := L.mapDerivedCategoryFactorsh_hom_app ((CochainComplex.singleFunctor C n).obj (R.obj X))
-  have h₅ := (quotientCompQhIso D).hom.naturality
-    ((L.mapHomologicalComplex _).map ((R.mapCochainComplexSingleFunctor n).inv.app X) ≫
-      (a.mapHomologicalComplex _).counit.app ((CochainComplex.singleFunctor D n).obj X))
-  have h₆ := (singleFunctorIsoCompQ D n).inv.naturality (a.counit.app X)
-  simp only [Functor.comp_map, Functor.map_comp, Category.assoc, Functor.id_map,
-    mapHomotopyCategory_counit_app, Functor.comp_obj] at h₁ h₂ h₄
-  simp only [Functor.comp_map] at h₅
-  simp only [Functor.comp_map, Functor.comp_obj, Functor.id_obj] at h₆
-  rw [Functor.rightDerivedFunctorSingleUnit_app]
-  simp only [Functor.map_comp, Category.assoc]
-  -- Transport to the homotopy category, where the counit comparison applies.
-  rw [h₁]
-  simp only [Functor.comp_obj]
-  rw [reassoc_of% h₂, reassoc_of% h₃, h₄]
-  simp only [Category.assoc]
-  rw [← L.mapDerivedCategory.map_comp_assoc ((quotientCompQhIso C).inv.app _), Iso.inv_hom_id_app]
-  simp only [L.mapDerivedCategory.map_id, Category.id_comp]
-  rw [← Qh.map_comp_assoc, Functor.mapHomotopyCategoryFactors_inv_app, Category.id_comp,
-    ← Qh.map_comp_assoc, ← Functor.map_comp, reassoc_of% h₅]
-  -- Cancel the quotient comparison, then use the counit computation on single complexes.
-  simp only [Iso.inv_hom_id_app_assoc, hc, Functor.map_comp_assoc, h₆,
-    Functor.mapDerivedCategorySingleFunctor_hom_app, Functor.id_obj, Functor.comp_obj,
-    Category.assoc]
-  -- The cochain single-functor comparison abbreviates
-  -- `HomologicalComplex.singleMapHomologicalComplex`.
-  rfl
+    ((singleFunctorIsoCompQ D n).inv.app X)
+  have h₂ := L.mapDerivedCategoryFactors_hom_naturality
+    ((R.mapCochainComplexSingleFunctor n).inv.app X)
+  have h₃ := (singleFunctorIsoCompQ D n).inv.naturality (a.counit.app X)
+  simp only [Functor.comp_map, Functor.id_map, Functor.comp_obj, Functor.id_obj] at h₁ h₃
+  dsimp only [Functor.comp_obj] at h₂
+  rw [Functor.rightDerivedFunctorSingleUnit_app_eq]
+  simp only [Functor.map_comp, Category.assoc, h₁]
+  rw [a.mapDerivedCategoryAdjunction_counit_fac_app_Q_obj_assoc, reassoc_of% h₂,
+    ← Q.map_comp_assoc, hc]
+  simp only [Q.map_comp, Category.assoc, h₃, Functor.mapDerivedCategorySingleFunctor_hom_app]
+  simp only [Functor.mapCochainComplexSingleFunctor]
 
 end CategoryTheory.Adjunction

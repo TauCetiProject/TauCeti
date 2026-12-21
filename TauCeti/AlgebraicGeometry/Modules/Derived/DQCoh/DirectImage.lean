@@ -54,13 +54,11 @@ private theorem totalDirectImage_mem_DQCoh_of_isAffine [HasDerivedCategory.{w} X
     {K : DerivedCategory X.Modules} (hK : DQCoh X K) :
     DQCoh Y (f.totalDirectImage.obj K) := by
   obtain ⟨P, hP, ⟨e⟩⟩ := DQCoh.exists_iso_Q_obj_of_isAffine hK
-  obtain ⟨I, p, hp, hI⟩ := HasKInjectiveResolutions.exists_quasiIso_isKInjective P
-  have := f.quasiIso_map_pushforward_of_isKInjective hP p
   let F := pushforward f
+  have : IsIso (F.rightDerivedFunctorUnit.app P) :=
+    f.isIso_rightDerivedFunctorUnit_pushforward_app P hP
   refine (DQCoh Y).prop_of_iso
-    ((asIso (Q.map ((F.mapHomologicalComplex (.up ℤ)).map p))) ≪≫
-      (F.rightDerivedFunctorObjIso I).symm ≪≫
-      f.totalDirectImage.mapIso ((asIso (Q.map p)).symm ≪≫ e)) ?_
+    (asIso (F.rightDerivedFunctorUnit.app P) ≪≫ f.totalDirectImage.mapIso e) ?_
   apply DQCoh.mem_iff.2
   exact (homologyIn_iff _).1 (homologyIn_Q_obj (P := Scheme.Modules.isQuasicoherent Y)
     (K := (F.mapHomologicalComplex (.up ℤ)).obj P) fun n ↦
@@ -163,5 +161,49 @@ theorem totalDirectImage_mem_DQCoh
     (f.totalDirectImage.obj K)).2 fun i ↦ ?_
   exact (DQCoh (V i)).prop_of_iso ((f.restrictTotalDirectImageIso (V i)).symm.app K)
     ((f ∣_ V i).totalDirectImage_mem_DQCoh_of_isAffineTarget (DQCoh.restrict _ hK))
+
+section
+
+variable [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules]
+  [QuasiCompact f] [QuasiSeparated f]
+
+/-- The total direct image along a quasi-compact quasi-separated morphism restricted to
+quasi-coherent cohomology. -/
+def totalDirectImageDQCoh : (DQCoh X).FullSubcategory ⥤ (DQCoh Y).FullSubcategory :=
+  (DQCoh Y).lift ((DQCoh X).ι ⋙ f.totalDirectImage)
+    fun K ↦ f.totalDirectImage_mem_DQCoh K.property
+
+instance : f.totalDirectImageDQCoh.CommShift ℤ :=
+  inferInstanceAs (((DQCoh Y).lift ((DQCoh X).ι ⋙ f.totalDirectImage)
+    (fun K ↦ f.totalDirectImage_mem_DQCoh K.property)).CommShift ℤ)
+
+instance : f.totalDirectImageDQCoh.IsTriangulated :=
+  inferInstanceAs (((DQCoh Y).lift ((DQCoh X).ι ⋙ f.totalDirectImage)
+    (fun K ↦ f.totalDirectImage_mem_DQCoh K.property)).IsTriangulated)
+
+/-- Including the restricted direct image recovers total direct image on the ambient
+derived category. -/
+def totalDirectImageDQCohCompιIso :
+    f.totalDirectImageDQCoh ⋙ (DQCoh Y).ι ≅ (DQCoh X).ι ⋙ f.totalDirectImage :=
+  (DQCoh Y).liftCompιIso _ _
+
+instance : NatTrans.CommShift f.totalDirectImageDQCohCompιIso.hom ℤ :=
+  inferInstanceAs (NatTrans.CommShift ((DQCoh Y).liftCompιIso ((DQCoh X).ι ⋙ f.totalDirectImage)
+    (fun K ↦ f.totalDirectImage_mem_DQCoh K.property)).hom ℤ)
+
+/-- The underlying object of the restricted direct image is the ambient direct image. -/
+@[simp]
+lemma totalDirectImageDQCoh_ι_obj (K : (DQCoh X).FullSubcategory) :
+    (f.totalDirectImageDQCoh.obj K).obj = f.totalDirectImage.obj K.obj := (rfl)
+
+/-- Under the inclusion comparison, the restricted direct image maps a morphism by
+the ambient direct image. -/
+@[reassoc (attr := simp), simp]
+lemma totalDirectImageDQCoh_ι_map {K L : (DQCoh X).FullSubcategory} (g : K ⟶ L) :
+    (f.totalDirectImageDQCoh.map g).hom ≫ f.totalDirectImageDQCohCompιIso.hom.app L =
+      f.totalDirectImageDQCohCompιIso.hom.app K ≫ f.totalDirectImage.map g.hom :=
+  f.totalDirectImageDQCohCompιIso.hom.naturality g
+
+end
 
 end AlgebraicGeometry.Scheme.Hom

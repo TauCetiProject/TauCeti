@@ -23,11 +23,11 @@ can be checked on sections over the affine opens of the target.
 
 public section
 
-open CategoryTheory AlgebraicGeometry Scheme.Modules HomologicalComplex
+open CategoryTheory AlgebraicGeometry Scheme.Modules HomologicalComplex DerivedCategory
 
 noncomputable section
 
-universe u
+universe u w w'
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -99,5 +99,24 @@ theorem quasiIso_map_pushforward_of_isKInjective [IsAffineHom f]
   have hexact := (CochainComplex.quasiIso_iff_acyclic_mappingCone _).mp h n
   exact (G.mapHomologicalComplex_obj_exactAt_iff _ n).mp
     (hexact.of_iso (CochainComplex.mappingCone.mapHomologicalComplexIso q G).symm)
+
+/-- For an affine morphism, termwise pushforward computes the total direct image of a
+quasi-coherent complex. -/
+theorem isIso_rightDerivedFunctorUnit_pushforward_app [IsAffineHom f]
+    [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules]
+    (P : CochainComplex X.Modules ℤ) (hP : ∀ n, (P.X n).IsQuasicoherent) :
+    IsIso ((Scheme.Modules.pushforward f).rightDerivedFunctorUnit.app P) := by
+  obtain ⟨I, p, hp, hI⟩ := TauCeti.HasKInjectiveResolutions.exists_quasiIso_isKInjective P
+  have hq := f.quasiIso_map_pushforward_of_isKInjective hP p
+  have h := (Scheme.Modules.pushforward f).rightDerivedFunctorUnit.naturality p
+  have : IsIso ((Scheme.Modules.pushforward f).rightDerivedFunctorUnit.app P ≫
+      (Q ⋙ f.totalDirectImage).map p) := by
+    rw [← h]
+    dsimp only [Functor.comp_map]
+    infer_instance
+  have : IsIso ((Q ⋙ f.totalDirectImage).map p) := by
+    dsimp only [Functor.comp_map]
+    infer_instance
+  exact IsIso.of_isIso_comp_right _ ((Q ⋙ f.totalDirectImage).map p)
 
 end AlgebraicGeometry.Scheme.Hom

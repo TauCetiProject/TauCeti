@@ -103,7 +103,7 @@ noncomputable example :
     tilde ((ModuleCat.restrictScalars
       (CommRingCat.ofHom (algebraMap A (A ⧸ Ideal.span {t}))).hom).obj
         (.of (A ⧸ Ideal.span {t}) (A ⧸ Ideal.span {t}))) :=
-  (tildeRestrictScalarsIsoPushforward (CommRingCat.ofHom (algebraMap A (A ⧸ Ideal.span {t})))
+  ((tildeRestrictScalarsNatIso (CommRingCat.ofHom (algebraMap A (A ⧸ Ideal.span {t})))).app
     (.of (A ⧸ Ideal.span {t}) (A ⧸ Ideal.span {t}))).symm
 
 /-- The positive higher direct images of the structure sheaf along `Spec (A ⧸ (t)) ⟶ Spec A`

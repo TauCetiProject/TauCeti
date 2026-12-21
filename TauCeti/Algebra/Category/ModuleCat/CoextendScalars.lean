@@ -15,6 +15,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.RingTheory.Finiteness.Cardinality
+import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import TauCeti.Algebra.Module.Projective.LinearMap
 
 /-!
@@ -57,7 +58,7 @@ coinduced module.
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe v u₁ u₂
 
@@ -86,6 +87,22 @@ theorem coextendScalars_map_shortExact (hf : letI := f.toModule; Module.Projecti
   obtain ⟨y, hy⟩ := Module.projective_lifting_property T.g.hom
     (CoextendScalars.equiv f T.X₃ x) ((epi_iff_surjective _).mp inferInstance)
   exact ⟨(CoextendScalars.equiv f T.X₂).symm y, CoextendScalars.ext hy⟩
+
+/-- Coextension along a projective ring extension preserves finite colimits. -/
+theorem preservesFiniteColimits_coextendScalars_of_projective
+    (hf : letI := f.toModule; Module.Projective R S) :
+    PreservesFiniteColimits (coextendScalars.{u₁, u₂, max u₂ v} f) :=
+  ((coextendScalars.{u₁, u₂, max u₂ v} f).preservesFiniteColimits_iff_forall_exact_map_and_epi).2
+    fun _ h ↦
+    ⟨(coextendScalars_map_shortExact f hf h).exact, (coextendScalars_map_shortExact f hf h).epi_g⟩
+
+/-- The counit of restriction and coextension of scalars evaluates at `1`. -/
+@[simp]
+lemma restrictCoextendScalarsAdj_counit_app_apply
+    (M : ModuleCat.{max u₂ v} R) (g : (coextendScalars.{u₁, u₂, max u₂ v} f).obj M) :
+    dsimp% only [Functor.comp_obj, Functor.id_obj]
+      ((restrictCoextendScalarsAdj.{v, u₁, u₂} f).counit.app M) g =
+      CoextendScalars.equiv f M g (1 : S) := (rfl)
 
 end ModuleCat
 

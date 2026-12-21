@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.KInjective
 public import TauCeti.CategoryTheory.Functor.Derived.RightDerived
+import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 
 /-!
 # Unbounded right derived functors
@@ -156,19 +157,146 @@ lemma rightDerivedFunctorSingleUnit_app (n : ℤ) (X : C) :
   dsimp only [rightDerivedFunctorSingleUnit, NatTrans.comp_app, whiskerLeft_app, whiskerRight_app]
   simp only [Functor.comp_obj, Functor.map_comp]
 
+/-- The comparison from degreewise application of an additive functor to its
+right derived functor. -/
+def rightDerivedFunctorUnit :
+    F.mapHomologicalComplex (.up ℤ) ⋙ Q ⟶ Q ⋙ F.rightDerivedFunctor :=
+  let e := Functor.isoWhiskerLeft (F.mapHomologicalComplex (.up ℤ))
+    (quotientCompQhIso D).symm
+  let e' := Functor.isoWhiskerRight (F.mapHomotopyCategoryFactors (.up ℤ)).symm Qh
+  let e'' := Functor.isoWhiskerRight (quotientCompQhIso C)
+    F.rightDerivedFunctor
+  e.hom ≫ (Functor.associator _ _ _).inv ≫ e'.hom ≫ (Functor.associator _ _ _).hom ≫
+    Functor.whiskerLeft _ F.rightDerivedFunctorUnith ≫ (Functor.associator _ _ _).inv ≫ e''.hom
+
+instance : NatTrans.CommShift F.rightDerivedFunctorUnit ℤ := by
+  simp only [rightDerivedFunctorUnit, isoWhiskerLeft_hom, isoWhiskerRight_hom]
+  infer_instance
+
+/-- The comparison on cochain complexes is induced by the comparison on the homotopy category. -/
+lemma rightDerivedFunctorUnit_app (I : CochainComplex C ℤ) :
+    F.rightDerivedFunctorUnit.app I =
+      (quotientCompQhIso D).inv.app ((F.mapHomologicalComplex (.up ℤ)).obj I) ≫
+        Qh.map ((F.mapHomotopyCategoryFactors (.up ℤ)).inv.app I) ≫
+        F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient C (.up ℤ)).obj I) ≫
+        F.rightDerivedFunctor.map ((quotientCompQhIso C).hom.app I) := by
+  simp only [rightDerivedFunctorUnit, isoWhiskerLeft_hom, isoWhiskerRight_hom,
+    Iso.symm_hom, NatTrans.comp_app, whiskerLeft_app, whiskerRight_app, associator_inv_app,
+    associator_hom_app, Category.id_comp]
+
+omit [HasDerivedCategory C] [HasKInjectiveResolutions C] in
+private lemma isLeftKanExtension_cochainQuotient {H : Type*} [Category* H]
+    (T : HomotopyCategory C (.up ℤ) ⥤ H) :
+    T.IsLeftKanExtension (𝟙 ((HomotopyCategory.quotient C (.up ℤ)) ⋙ T)) := by
+  let p := HomotopyCategory.quotient C (.up ℤ)
+  let W := (whiskeringLeft _ _ H).obj p
+  let : W.Full := inferInstanceAs
+    (((whiskeringLeft _ _ H).obj (CategoryTheory.Quotient.functor (homotopic C (.up ℤ)))).Full)
+  have : W.Faithful := inferInstanceAs
+    (((whiskeringLeft _ _ H).obj (CategoryTheory.Quotient.functor (homotopic C (.up ℤ)))).Faithful)
+  let (b : p.LeftExtension (p ⋙ T)) : Unique (LeftExtension.mk T (𝟙 (p ⋙ T)) ⟶ b) := by
+    refine ⟨⟨StructuredArrow.homMk (W.preimage b.hom) (by
+      -- Express the extension equation using the full precomposition functor.
+      change 𝟙 _ ≫ W.map (W.preimage b.hom) = b.hom
+      simp)⟩, fun f ↦ ?_⟩
+    ext1
+    apply W.map_injective
+    have hf := f.w
+    -- Express the two extension maps in the target of faithful precomposition.
+    change 𝟙 _ ≫ W.map f.right = b.hom at hf
+    change W.map f.right = W.map (W.preimage b.hom)
+    simpa only [W.map_preimage, Category.id_comp] using hf
+  exact ⟨⟨IsInitial.ofUnique _⟩⟩
+
+/-- The comparison on cochain complexes is universal even after postcomposition. -/
+instance isRightDerivedFunctor_rightDerivedFunctorUnit_comp {H : Type*} [Category* H]
+    (G : DerivedCategory D ⥤ H) :
+    (F.rightDerivedFunctor ⋙ G).IsRightDerivedFunctor
+      (whiskerRight F.rightDerivedFunctorUnit G ≫ (associator _ _ _).hom)
+      (HomologicalComplex.quasiIso C (.up ℤ)) := by
+  rw [isRightDerivedFunctor_iff_isLeftKanExtension]
+  let p := HomotopyCategory.quotient C (.up ℤ)
+  let T := (F.mapHomotopyCategory (.up ℤ) ⋙ Qh) ⋙ G
+  let B := F.rightDerivedFunctor ⋙ G
+  let β : T ⟶ (Qh (C := C)) ⋙ B :=
+    whiskerRight F.rightDerivedFunctorUnith G ≫ (associator _ _ _).hom
+  let E : (F.mapHomologicalComplex (.up ℤ) ⋙ Q) ⋙ G ≅ p ⋙ T :=
+    isoWhiskerRight
+      (isoWhiskerLeft _ (quotientCompQhIso D).symm ≪≫ (associator _ _ _).symm ≪≫
+        isoWhiskerRight (F.mapHomotopyCategoryFactors (.up ℤ)).symm Qh ≪≫
+        associator _ _ _) G ≪≫ associator _ _ _
+  have := isLeftKanExtension_cochainQuotient (C := C) T
+  have : B.IsLeftKanExtension β :=
+    (isRightDerivedFunctor_iff_isLeftKanExtension B β (HomotopyCategory.quasiIso C (.up ℤ))).mp
+      (F.isRightDerivedFunctor_rightDerivedFunctor_comp G)
+  let γ := whiskerLeft p β ≫ (associator _ _ _).inv ≫ whiskerRight (quotientCompQhIso C).hom B
+  have : B.IsLeftKanExtension γ :=
+    (isLeftKanExtension_iff_postcompose (𝟙 (p ⋙ T)) Q (quotientCompQhIso C) β γ
+      (Category.id_comp _)).mp inferInstance
+  have h : E.hom ≫ γ = whiskerRight F.rightDerivedFunctorUnit G ≫ (associator _ _ _).hom := by
+    ext I
+    simp [E, γ, β, B, p, rightDerivedFunctorUnit_app, Category.assoc, Functor.comp_map]
+  exact (isLeftKanExtension_iff_of_iso₂ γ _ E.symm (Iso.refl _) (by
+    rw [← h]
+    ext I
+    simp)).mp inferInstance
+
+instance : F.rightDerivedFunctor.IsRightDerivedFunctor F.rightDerivedFunctorUnit
+    (HomologicalComplex.quasiIso C (.up ℤ)) := by
+  rw [isRightDerivedFunctor_iff_isLeftKanExtension]
+  refine (isLeftKanExtension_iff_of_iso (F.rightDerivedFunctor.rightUnitor)
+    (whiskerRight F.rightDerivedFunctorUnit (𝟭 _) ≫ (associator _ _ _).hom) _ ?_).mp ?_
+  · ext I
+    simp
+  · exact (isRightDerivedFunctor_iff_isLeftKanExtension _ _ (HomologicalComplex.quasiIso C
+      (.up ℤ))).mp (F.isRightDerivedFunctor_rightDerivedFunctorUnit_comp (𝟭 _))
+
+/-- The comparison on a single object factors through the comparison on its single complex. -/
+lemma rightDerivedFunctorSingleUnit_app_eq (n : ℤ) (X : C) :
+    (F.rightDerivedFunctorSingleUnit n).app X =
+      (singleFunctorIsoCompQ D n).hom.app (F.obj X) ≫
+        Q.map ((F.mapCochainComplexSingleFunctor n).inv.app X) ≫
+        F.rightDerivedFunctorUnit.app ((CochainComplex.singleFunctor C n).obj X) ≫
+        F.rightDerivedFunctor.map ((singleFunctorIsoCompQ C n).inv.app X) := by
+  rw [rightDerivedFunctorSingleUnit_app, rightDerivedFunctorUnit_app]
+  have h := (quotientCompQhIso D).inv.naturality
+    ((F.mapCochainComplexSingleFunctor n).inv.app X)
+  simp only [Functor.comp_map, Functor.map_comp, Functor.mapHomotopyCategoryFactors_inv_app,
+    (Qh (C := D)).map_id, Category.assoc] at h ⊢
+  rw [reassoc_of% h]
+  -- The two presentations of the localized homotopy complex are definitionally equal.
+  refine congrArg ((singleFunctorIsoCompQ D n).hom.app (F.obj X) ≫
+    (quotientCompQhIso D).inv.app _ ≫
+    Qh.map ((HomotopyCategory.quotient D (.up ℤ)).map
+      ((F.mapCochainComplexSingleFunctor n).inv.app X)) ≫ ·) (Category.id_comp _).symm
+
 /-- On a K-injective complex, the comparison `F(K) ⟶ RF(K)` is an isomorphism. -/
 instance (K : HomotopyCategory C (.up ℤ)) [CochainComplex.IsKInjective K.as] :
     IsIso (F.rightDerivedFunctorUnith.app K) := by
   rw [rightDerivedFunctorUnith_app]
   infer_instance
 
+instance (I : CochainComplex C ℤ) [I.IsKInjective] :
+    IsIso (F.rightDerivedFunctorUnit.app I) := by
+  have : CochainComplex.IsKInjective ((HomotopyCategory.quotient C (.up ℤ)).obj I).as := ‹_›
+  rw [rightDerivedFunctorUnit_app]
+  infer_instance
+
 /-- The right derived functor sends a K-injective complex `I` to `F(I)`. -/
 def rightDerivedFunctorObjIso (I : CochainComplex C ℤ) [I.IsKInjective] :
     F.rightDerivedFunctor.obj (Q.obj I) ≅ Q.obj ((F.mapHomologicalComplex _).obj I) :=
-  have : CochainComplex.IsKInjective ((HomotopyCategory.quotient _ _).obj I).as := ‹_›
-  F.rightDerivedFunctor.mapIso ((quotientCompQhIso C).app I).symm ≪≫
-    (asIso (F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient _ _).obj I))).symm ≪≫
-    Qh.mapIso ((F.mapHomotopyCategoryFactors (.up ℤ)).app I) ≪≫ (quotientCompQhIso D).app _
+  (asIso (F.rightDerivedFunctorUnit.app I)).symm
+
+/-- The forward comparison on a K-injective complex is the inverse of the degreewise comparison. -/
+@[simp]
+lemma rightDerivedFunctorObjIso_hom (I : CochainComplex C ℤ) [I.IsKInjective] :
+    (F.rightDerivedFunctorObjIso I).hom = CategoryTheory.inv (F.rightDerivedFunctorUnit.app I) :=
+  (rfl)
+
+/-- The inverse comparison isomorphism on a K-injective complex is the degreewise comparison. -/
+@[simp]
+lemma rightDerivedFunctorObjIso_inv (I : CochainComplex C ℤ) [I.IsKInjective] :
+    (F.rightDerivedFunctorObjIso I).inv = F.rightDerivedFunctorUnit.app I := (rfl)
 
 /-- The isomorphisms `RF(I) ≅ F(I)` on K-injective complexes are natural: for a morphism
 `φ : I ⟶ J` of K-injective complexes, `RF` acts on `Q.map φ` as `F` acts termwise on `φ`. -/
@@ -177,23 +305,8 @@ lemma rightDerivedFunctorObjIso_hom_naturality {I J : CochainComplex C ℤ} [I.I
     [J.IsKInjective] (φ : I ⟶ J) :
     F.rightDerivedFunctor.map (Q.map φ) ≫ (F.rightDerivedFunctorObjIso J).hom =
       (F.rightDerivedFunctorObjIso I).hom ≫ Q.map ((F.mapHomologicalComplex _).map φ) := by
-  have : CochainComplex.IsKInjective ((HomotopyCategory.quotient _ _).obj I).as := ‹_›
-  have : CochainComplex.IsKInjective ((HomotopyCategory.quotient _ _).obj J).as := ‹_›
-  have h₁ := (quotientCompQhIso C).inv.naturality φ
-  have h₂ := F.rightDerivedFunctorUnith.naturality ((HomotopyCategory.quotient _ _).map φ)
-  have h₃ := Qh.congr_map ((F.mapHomotopyCategoryFactors (.up ℤ)).hom.naturality φ)
-  have h₄ := (quotientCompQhIso D).hom.naturality ((F.mapHomologicalComplex _).map φ)
-  simp only [Functor.map_comp] at h₃
-  dsimp at h₁ h₂ h₃ h₄
-  have h₂' : F.rightDerivedFunctor.map (Qh.map ((HomotopyCategory.quotient _ _).map φ)) ≫
-      CategoryTheory.inv (F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient _ _).obj J)) =
-      CategoryTheory.inv (F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient _ _).obj I)) ≫
-        Qh.map ((HomotopyCategory.quotient _ _).map ((F.mapHomologicalComplex _).map φ)) := by
-    rw [IsIso.eq_inv_comp, ← reassoc_of% h₂, IsIso.hom_inv_id, Category.comp_id]
-  simp only [rightDerivedFunctorObjIso, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
-    Iso.app_hom, Iso.app_inv, asIso_inv, Category.assoc]
-  rw [← F.rightDerivedFunctor.map_comp_assoc, h₁, F.rightDerivedFunctor.map_comp_assoc,
-    reassoc_of% h₂', reassoc_of% h₃, h₄]
+  simpa only [rightDerivedFunctorObjIso_hom, Functor.comp_map] using
+    (F.rightDerivedFunctorUnit.naturality_inv φ).symm
 
 /-- An exact functor is its own right derived functor: `RF` is the functor `F.mapDerivedCategory`
 induced by `F` on derived categories. -/
@@ -226,6 +339,20 @@ lemma comp_rightDerivedFunctorIsoMapDerivedCategory_hom_app [PreservesFiniteLimi
   simp only [Category.id_comp]
   rw [← Functor.map_comp_assoc]
   simp
+
+/-- The degreewise comparison for an exact functor is an isomorphism on every complex. -/
+instance [PreservesFiniteLimits F] [PreservesFiniteColimits F] (K : CochainComplex C ℤ) :
+    IsIso (F.rightDerivedFunctorUnit.app K) := by
+  let I := (HomotopyCategory.quotient C (.up ℤ)).obj K
+  let e := F.rightDerivedFunctorIsoMapDerivedCategory.hom.app (Qh.obj I)
+  have h : IsIso (F.rightDerivedFunctorUnith.app I ≫ e) := by
+    dsimp only [e]
+    rw [F.comp_rightDerivedFunctorIsoMapDerivedCategory_hom_app]
+    infer_instance
+  have : IsIso (F.rightDerivedFunctorUnith.app I) :=
+    IsIso.of_isIso_comp_right _ e
+  rw [F.rightDerivedFunctorUnit_app]
+  infer_instance
 
 variable (C) in
 /-- The right derived functor of the identity functor is the identity functor. -/
