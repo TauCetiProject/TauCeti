@@ -51,7 +51,7 @@ operator `T₂` of order `d σ` with principal symbol `σ_d(Q) ^ σ`
 corresponding principal symbol theorems). Then `N = P T₁ T₂`, and the principal symbol of a
 composite is the composite of the principal symbols. Finally
 `σ_m(P) (σ_m(P)† σ_m(P)) ^ (-1/2)` is the polar factor
-(`TauCeti.comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_eq_sectionSymbolPolarFactor`).
+(`TauCeti.comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_neg_half_eq_sectionSymbolPolarFactor`).
 
 ## Main results
 
@@ -255,8 +255,9 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_comp_negPow_id_ad
   rcases eq_or_ne ξ 0 with rfl | hξ
   · simp
   have hneg : -(((2⁻¹ : ℝ≥0) : ℝ)) = -(1 / 2) := by norm_num
-  rw [hneg, comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_eq_sectionSymbolPolarFactor hξ
-    (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x) ξ hξ).1]
+  rw [hneg,
+    comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_neg_half_eq_sectionSymbolPolarFactor hξ
+      (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x) ξ hξ).1]
 
 include he het hφ in
 /-- **The second normalization for a scalar principal symbol.** Under the hypotheses of

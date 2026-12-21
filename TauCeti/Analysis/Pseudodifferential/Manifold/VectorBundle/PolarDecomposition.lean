@@ -82,7 +82,7 @@ on `(x, ξ)`, so the matrix of `U` is smooth, and `U` is a smooth symbol
 * `TauCeti.adjoint_sectionSymbolPolarFactor_comp_sectionSymbolPolarFactor`,
   `TauCeti.sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor`: `U† U = 1` where `s`
   is injective and `U U† = 1` where `s` is surjective.
-* `TauCeti.comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_eq_sectionSymbolPolarFactor`:
+* `TauCeti.comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_neg_half_eq_sectionSymbolPolarFactor`:
   `U = s (s† s) ^ (-1/2)` where `s` is injective, with the real powers of the Gram symbol.
 * `TauCeti.sectionSymbolPolarFactor_mem_sectionHomogeneousCotangentSymbols`: the polar factor of a
   smooth homogeneous symbol that is injective at nonzero covectors is a smooth homogeneous symbol of
@@ -204,23 +204,21 @@ is `U = s (s† s) ^ (-1/2)`, with the real power `(s† s) ^ (-1/2)` of the Gra
 (`TauCeti.sectionSymbolRpow`): the modulus `|s| = (s† s) ^ (1/2)` is inverted by
 `(s† s) ^ (-1/2)`. This is how the polar factor arises as the principal symbol of the
 normalization `P (1 + P' P) ^ (-1/2)` of an elliptic operator `P`. -/
-theorem comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_eq_sectionSymbolPolarFactor
+theorem comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_neg_half_eq_sectionSymbolPolarFactor
     {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (hs : Function.Injective (s x ξ)) :
     s x ξ ∘ₗ sectionSymbolRpow V (fun x ξ ↦ sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) (-(1 / 2))
       x ξ = sectionSymbolPolarFactor V W s x ξ := by
   have := VectorBundle.finiteDimensional ℂ V E x
   have := VectorBundle.finiteDimensional ℂ W F x
-  -- The Gram operator `s† s` is strictly positive, so its powers `1/2` and `-1/2` are inverse.
-  have hG := LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr
-    (isPositive_and_injective_sectionSymbolAdjoint_comp_self (V := V) (W := W) hs)
+  -- The Gram operator `s† s` is positive and injective, so its powers `1/2` and `-1/2` are
+  -- inverse.
+  have hG := isPositive_and_injective_sectionSymbolAdjoint_comp_self (V := V) (W := W) hs
   have hid : sectionSymbolRpow V (fun x ξ ↦ sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) (1 / 2) x ξ ∘ₗ
       sectionSymbolRpow V (fun x ξ ↦ sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) (-(1 / 2)) x ξ =
         LinearMap.id := by
-    rw [sectionSymbolRpow_of_ne_zero _ hξ, sectionSymbolRpow_of_ne_zero _ hξ,
-      ← ContinuousLinearMap.toLinearMap_comp, ← ContinuousLinearMap.mul_def,
-      ← CFC.rpow_add hG.isUnit, add_neg_cancel, CFC.rpow_zero _ hG.nonneg,
-      ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id]
+    rw [sectionSymbolRpow_comp_sectionSymbolRpow_of_ne_zero _ _ hξ hG, add_neg_cancel,
+      sectionSymbolRpow_zero hξ hG.1]
   rw [← sectionSymbolPolarFactor_comp_operatorAbs (V := V) (W := W) (s := s) hξ,
     LinearMap.comp_assoc,
     ← sectionSymbolRpow_sectionSymbolAdjoint_comp_self_half_eq_operatorAbs (V := V) (W := W) hξ,

@@ -66,7 +66,8 @@ operators of `ℂʳ` (`ContinuousLinearMap.contDiffOn_rpow`), and every factor d
   homogeneous symbols of degree `m z`.
 * `TauCeti.sectionSymbolRpow_zero`, `TauCeti.sectionSymbolRpow_one`,
   `TauCeti.sectionSymbolRpow_comp_sectionSymbolRpow`: `s ^ 0 = 1` and `s ^ 1 = s` at nonzero
-  covectors, and `s ^ z ∘ s ^ w = s ^ (z + w)`.
+  covectors, and `s ^ z ∘ s ^ w = s ^ (z + w)`; at a single nonzero covector where `s(x, ξ)` is
+  positive and injective, `TauCeti.sectionSymbolRpow_comp_sectionSymbolRpow_of_ne_zero`.
 * `TauCeti.sectionSymbolRpow_smul_covector`: the powers are positively homogeneous of degree `m z`.
 * `TauCeti.isPositive_sectionSymbolRpow`, `TauCeti.sectionSymbolRpow_injective`: the powers are
   again positive and injective at nonzero covectors.
@@ -203,6 +204,19 @@ theorem sectionSymbolRpow_eq_smul_of_eq_smul (z : ℝ) {x : M}
   exact LinearMap.ext fun v ↦ by
     simpa using sectionSymbolRpow_apply_of_apply_eq_smul z hξ hpos (v := v) (by simp [hs])
 
+/-- **Powers add under composition at a covector**: if `s(x, ξ)` is positive and injective at a
+nonzero covector `ξ`, then `s(x, ξ) ^ z ∘ s(x, ξ) ^ w = s(x, ξ) ^ (z + w)`. -/
+theorem sectionSymbolRpow_comp_sectionSymbolRpow_of_ne_zero (z w : ℝ) {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (hs : (s x ξ).IsPositive ∧ Function.Injective (s x ξ)) :
+    sectionSymbolRpow V s z x ξ ∘ₗ sectionSymbolRpow V s w x ξ =
+      sectionSymbolRpow V s (z + w) x ξ := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  rw [sectionSymbolRpow_of_ne_zero z hξ, sectionSymbolRpow_of_ne_zero w hξ,
+    sectionSymbolRpow_of_ne_zero (z + w) hξ,
+    CFC.rpow_add (LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr hs).isUnit,
+    ContinuousLinearMap.mul_def, ContinuousLinearMap.toLinearMap_comp]
+
 variable (hpos : ∀ x ξ, ξ ≠ 0 → (s x ξ).IsPositive ∧ Function.Injective (s x ξ))
 include hpos
 
@@ -230,13 +244,9 @@ theorem sectionSymbolRpow_comp_sectionSymbolRpow (z w : ℝ) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     sectionSymbolRpow V s z x ξ ∘ₗ sectionSymbolRpow V s w x ξ =
       sectionSymbolRpow V s (z + w) x ξ := by
-  have := VectorBundle.finiteDimensional ℂ V E x
   by_cases hξ : ξ = 0
   · simp [hξ]
-  rw [sectionSymbolRpow_of_ne_zero z hξ, sectionSymbolRpow_of_ne_zero w hξ,
-    sectionSymbolRpow_of_ne_zero (z + w) hξ,
-    CFC.rpow_add (isStrictlyPositive_toContinuousLinearMap hpos hξ).isUnit,
-    ContinuousLinearMap.mul_def, ContinuousLinearMap.toLinearMap_comp]
+  exact sectionSymbolRpow_comp_sectionSymbolRpow_of_ne_zero z w hξ (hpos x ξ hξ)
 
 /-- The real powers of a positive injective symbol are injective at nonzero covectors. -/
 theorem sectionSymbolRpow_injective (z : ℝ) {x : M}
