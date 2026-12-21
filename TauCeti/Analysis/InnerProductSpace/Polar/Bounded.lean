@@ -430,6 +430,27 @@ theorem modulus_adjoint_apply_polarFactor_apply (x : E) :
     (T†).modulus (T.polarFactor x) = T x :=
   congr($(T.modulus_adjoint_comp_polarFactor) x)
 
+/-! ### Self-adjoint operators -/
+
+section SelfAdjoint
+
+variable {A : E →L[𝕜] E}
+
+/-- The polar factor of a self-adjoint operator is self-adjoint. -/
+theorem _root_.IsSelfAdjoint.polarFactor (h : IsSelfAdjoint A) :
+    IsSelfAdjoint A.polarFactor := by
+  rw [isSelfAdjoint_iff', ← polarFactor_adjoint, h.adjoint_eq]
+
+/-- The polar factor of an injective self-adjoint operator is an involution. -/
+theorem involutive_polarFactor (h : IsSelfAdjoint A) (hi : Function.Injective A) :
+    Function.Involutive A.polarFactor := by
+  have e := adjoint_polarFactor_comp_polarFactor_of_injective hi
+  rw [h.polarFactor.adjoint_eq] at e
+  intro x
+  simpa only [comp_apply, one_apply_eq_self] using DFunLike.congr_fun e x
+
+end SelfAdjoint
+
 /-! ### Comparison with the modulus -/
 
 /-- If the modulus of `T` is invertible, the polar factor is `T |T|⁻¹`. -/

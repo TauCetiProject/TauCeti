@@ -55,6 +55,16 @@ theorem sub_sq (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
   rw [sq, mul_sub, sub_mul, sub_mul, hp.eq, hq.eq]
   abel
 
+/-- The square of the difference of two idempotents is a polynomial in their sum. -/
+theorem sub_sq_eq_add_mul_two_sub (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
+    (p - q) ^ 2 = (p + q) * (2 - (p + q)) := by
+  noncomm_ring [hp.eq, hq.eq]
+
+/-- The difference of two idempotents intertwines their sum with its reflection about one. -/
+theorem sub_mul_add_eq_two_sub_mul (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
+    (p - q) * (p + q) = (2 - (p + q)) * (p - q) := by
+  noncomm_ring [hp.eq, hq.eq]
+
 /-- Left multiplication of `(p - q) ^ 2` by the idempotent `p` gives `p - p * q * p`. -/
 theorem mul_sub_sq (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
     p * (p - q) ^ 2 = p - p * q * p := by

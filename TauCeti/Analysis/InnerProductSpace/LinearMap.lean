@@ -27,7 +27,8 @@ of a composition `u ∘ Φ`, with `T = DΦ` and `S = D²Φ`.
 
 A linear map multiplying all norms by `c` multiplies inner products by `c²`
 (`LinearMap.inner_map_map_of_norm_map_eq_mul`); this generalises the case `c = 1` of
-`LinearIsometry.inner_map_map`.
+`LinearIsometry.inner_map_map`. A conjugate-linear isometry conjugates inner products
+(`LinearIsometry.inner_map_map_eq_conj`). When it is involutive the resulting pairing is symmetric.
 -/
 
 public section
@@ -111,3 +112,45 @@ theorem inner_map_map_of_norm_map_eq_mul {𝕜 E F : Type*} [RCLike 𝕜] [Norme
   ring
 
 end LinearMap
+
+namespace LinearIsometry
+
+open scoped ComplexConjugate
+
+variable {𝕜 E E' : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [SeminormedAddCommGroup E'] [InnerProductSpace 𝕜 E']
+
+/-- A conjugate-linear isometry conjugates the inner product: `⟪f x, f y⟫ = conj ⟪x, y⟫`. -/
+@[simp]
+theorem inner_map_map_eq_conj (f : E →ₗᵢ⋆[𝕜] E') (x y : E) :
+    ⟪f x, f y⟫_𝕜 = conj ⟪x, y⟫_𝕜 := by
+  -- Polarize: `f` turns `x ∓ I • y` into `f x ± I • f y`, which swaps the imaginary terms.
+  have h₁ : f x - (RCLike.I : 𝕜) • f y = f (x + (RCLike.I : 𝕜) • y) := by
+    simp [map_add, map_smulₛₗ, sub_eq_add_neg]
+  have h₂ : f x + (RCLike.I : 𝕜) • f y = f (x - (RCLike.I : 𝕜) • y) := by
+    simp [map_sub, map_smulₛₗ]
+  rw [inner_eq_sum_norm_sq_div_four (f x), inner_eq_sum_norm_sq_div_four x, h₁, h₂, ← map_add,
+    ← map_sub, norm_map, norm_map, norm_map, norm_map]
+  simp only [map_div₀, map_add, map_sub, map_mul, map_pow, RCLike.conj_ofReal, RCLike.conj_I,
+    map_ofNat]
+  ring
+
+/-- The pairing associated to an involutive conjugate-linear isometry is symmetric. -/
+theorem inner_map_comm_of_involutive (J : E →ₗᵢ⋆[𝕜] E) (hJ : Function.Involutive J) (x y : E) :
+    ⟪x, J y⟫_𝕜 = ⟪y, J x⟫_𝕜 := by
+  have h := J.inner_map_map_eq_conj (J x) y
+  rwa [hJ, inner_conj_symm] at h
+
+/-- An involutive semilinear isometry gives a symmetric pairing for any real inner product
+inducing the given norm. -/
+theorem real_inner_map_comm_of_involutive {R F : Type*} [Semiring R] {σ : R →+* R}
+    [SeminormedAddCommGroup F] [Module R F] [InnerProductSpace ℝ F]
+    (J : F →ₛₗᵢ[σ] F) (hJ : Function.Involutive J) (x y : F) :
+    inner ℝ x (J y) = inner ℝ y (J x) := by
+  have h : ‖x + J y‖ = ‖y + J x‖ := by
+    rw [← J.norm_map (x + J y), map_add, hJ, add_comm]
+  rw [real_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two,
+    real_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two,
+    J.norm_map, J.norm_map, h, sub_right_comm]
+
+end LinearIsometry

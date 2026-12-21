@@ -8,11 +8,13 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 
 /-!
-# Symmetric operators: negation and limits
+# Symmetric operators: realification, negation and limits
 
 Facts about symmetric operators complementing Mathlib's
 `Mathlib.Analysis.InnerProductSpace.Symmetric`:
 
+* symmetry is equivalent to symmetry of the realification
+  (`LinearMap.isSymmetric_restrictScalars_iff`),
 * the negative of a symmetric linear map is symmetric (`LinearMap.IsSymmetric.neg`), and
   conversely (`LinearMap.isSymmetric_neg_iff`);
 * the symmetric bounded operators form a closed subset of `E →L[𝕜] E`
@@ -38,6 +40,21 @@ open scoped InnerProductSpace Topology
 variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 namespace LinearMap
+
+/-- A linear map is symmetric exactly when its restriction to real scalars is symmetric
+for the real part of the inner product. -/
+@[simp]
+theorem isSymmetric_restrictScalars_iff {T : E →ₗ[𝕜] E} :
+    letI := InnerProductSpace.rclikeToReal 𝕜 E
+    haveI := IsScalarTower.restrictScalars ℝ 𝕜 E
+    (T.restrictScalars ℝ).IsSymmetric ↔ T.IsSymmetric := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  have := IsScalarTower.restrictScalars ℝ 𝕜 E
+  refine ⟨fun h x y ↦ ?_, fun h ↦ h.restrictScalars⟩
+  have re (u v : E) : RCLike.re (inner 𝕜 (T u) v) = RCLike.re (inner 𝕜 u (T v)) := by
+    simpa only [real_inner_eq_re_inner 𝕜, coe_restrictScalars ℝ] using h u v
+  refine RCLike.ext (re x y) ?_
+  simpa [inner_smul_left] using re ((RCLike.I : 𝕜) • x) y
 
 /-- The negative of a symmetric linear map is symmetric. -/
 theorem IsSymmetric.neg {T : E →ₗ[𝕜] E} (hT : T.IsSymmetric) : (-T).IsSymmetric := by

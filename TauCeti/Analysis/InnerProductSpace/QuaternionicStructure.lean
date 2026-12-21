@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import TauCeti.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
@@ -26,8 +26,6 @@ The standard quaternionic structure of `ℂ²` is
 
 ## Main results
 
-* `LinearIsometry.inner_map_map_eq_conj`: a conjugate-linear isometry conjugates the inner
-  product.
 * `LinearIsometry.inner_map_self_eq_zero`: a quaternionic structure moves every vector to an
   orthogonal vector.
 * `LinearIsometry.rankOne_self_add_rankOne_map_self`: in dimension two,
@@ -53,21 +51,6 @@ section Seminormed
 
 variable {𝕜 E E' : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [SeminormedAddCommGroup E'] [InnerProductSpace 𝕜 E']
-
-/-- A conjugate-linear isometry conjugates the inner product: `⟪f x, f y⟫ = conj ⟪x, y⟫`. -/
-@[simp]
-theorem inner_map_map_eq_conj (f : E →ₗᵢ⋆[𝕜] E') (x y : E) :
-    ⟪f x, f y⟫_𝕜 = conj ⟪x, y⟫_𝕜 := by
-  -- Polarize: `f` turns `x ∓ I • y` into `f x ± I • f y`, which swaps the imaginary terms.
-  have h₁ : f x - (RCLike.I : 𝕜) • f y = f (x + (RCLike.I : 𝕜) • y) := by
-    simp [map_add, map_smulₛₗ, sub_eq_add_neg]
-  have h₂ : f x + (RCLike.I : 𝕜) • f y = f (x - (RCLike.I : 𝕜) • y) := by
-    simp [map_sub, map_smulₛₗ]
-  rw [inner_eq_sum_norm_sq_div_four (f x), inner_eq_sum_norm_sq_div_four x, h₁, h₂, ← map_add,
-    ← map_sub, norm_map, norm_map, norm_map, norm_map]
-  simp only [map_div₀, map_add, map_sub, map_mul, map_pow, RCLike.conj_ofReal, RCLike.conj_I,
-    map_ofNat]
-  ring
 
 /-- A quaternionic structure `j` moves every vector to an orthogonal vector: `⟪j x, x⟫ = 0`. -/
 theorem inner_map_self_eq_zero (j : E →ₗᵢ⋆[𝕜] E) (hj : ∀ x, j (j x) = -x) (x : E) :

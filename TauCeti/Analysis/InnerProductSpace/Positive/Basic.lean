@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.InnerProductSpace.Trace
+public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 import Mathlib.LinearAlgebra.Center
 
 /-!
@@ -74,6 +75,18 @@ namespace LinearMap
 open scoped InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- A linear map is positive exactly when its realification is positive for the
+real part of the inner product. -/
+@[simp]
+theorem isPositive_restrictScalars_iff {T : E →ₗ[𝕜] E} :
+    letI := InnerProductSpace.rclikeToReal 𝕜 E
+    haveI := IsScalarTower.restrictScalars ℝ 𝕜 E
+    (T.restrictScalars ℝ).IsPositive ↔ T.IsPositive := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  have := IsScalarTower.restrictScalars ℝ 𝕜 E
+  simp only [IsPositive, isSymmetric_restrictScalars_iff, coe_restrictScalars ℝ,
+    RCLike.re_to_real, real_inner_eq_re_inner 𝕜]
 
 /-- For a positive endomorphism `A`, `2 re ⟪x, A y⟫ ≤ re ⟪x, A x⟫ + re ⟪y, A y⟫`. -/
 theorem IsPositive.two_mul_re_inner_le {A : E →ₗ[𝕜] E} (hA : A.IsPositive) (x y : E) :
@@ -157,6 +170,19 @@ theorem IsPositive.re_inner_pos_left_of_apply_ne_zero {T : E →ₗ[𝕜] E} (hT
     hT.apply_eq_zero_of_inner_map_self_eq_zero <| by
       rw [← hT.isSymmetric.coe_re_inner_apply_self, ← h, RCLike.ofReal_zero]
 
+/-- The kernel of a sum of positive maps is the intersection of their kernels. -/
+theorem IsPositive.ker_add {p q : E →ₗ[𝕜] E} (hp : p.IsPositive) (hq : q.IsPositive) :
+    (p + q).ker = p.ker ⊓ q.ker := by
+  ext x
+  simp only [mem_ker, LinearMap.add_apply, Submodule.mem_inf]
+  refine ⟨fun h => ?_, fun ⟨a, b⟩ => by rw [a, b, add_zero]⟩
+  have he := congrArg (fun y => RCLike.re ⟪y, x⟫_𝕜) h
+  simp only [inner_add_left, map_add, inner_zero_left, map_zero] at he
+  rw [add_eq_zero_iff_of_nonneg_left (hp.re_inner_nonneg_left x)
+    (hq.re_inner_nonneg_left x)] at he
+  exact ⟨Classical.byContradiction fun h => (hp.re_inner_pos_left_of_apply_ne_zero h).ne he.1.symm,
+    Classical.byContradiction fun h => (hq.re_inner_pos_left_of_apply_ne_zero h).ne he.2.symm⟩
+
 /-- In finite dimension, an endomorphism is strictly positive exactly when it is positive and
 injective. -/
 theorem isStrictlyPositive_toContinuousLinearMap_iff [FiniteDimensional 𝕜 E] {a : E →ₗ[𝕜] E} :
@@ -185,6 +211,16 @@ namespace ContinuousLinearMap
 open scoped InnerProductSpace InnerProduct ComplexOrder
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- Realification preserves and reflects positivity, even without completeness.
+The real quadratic form is the real part of the original one. -/
+@[simp]
+theorem isPositive_restrictScalars_iff {T : E →L[𝕜] E} :
+    letI := InnerProductSpace.rclikeToReal 𝕜 E
+    (T.restrictScalars ℝ).IsPositive ↔ T.IsPositive := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  rw [← isPositive_toLinearMap_iff, coe_restrictScalars,
+    LinearMap.isPositive_restrictScalars_iff, isPositive_toLinearMap_iff]
 
 /-- Scaling a nonzero positive bounded operator by `α : 𝕜` preserves positivity if and only if
 `0 ≤ α`. -/

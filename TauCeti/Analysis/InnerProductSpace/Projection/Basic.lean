@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
 # Products and norms of orthogonal projections
@@ -210,6 +211,27 @@ theorem starProjection_eq_iff_mem_orthogonal_inf {𝕜 E : Type*} [RCLike 𝕜]
       (Z.le_orthogonal_orthogonal (Z.starProjection_apply_mem x))
 
 variable (U V : Submodule 𝕜 E) [U.HasOrthogonalProjection] [V.HasOrthogonalProjection]
+
+/-- The kernel of the sum of two orthogonal projections is their common kernel. -/
+theorem ker_starProjection_add_starProjection :
+    (U.starProjection + V.starProjection).ker = Uᗮ ⊓ Vᗮ := by
+  rw [toLinearMap_add, (isSymmetricProjection_starProjection U).isPositive.ker_add
+    (isSymmetricProjection_starProjection V).isPositive, ker_starProjection, ker_starProjection]
+
+/-- Two projections agree precisely on sums of a common fixed vector and a common
+kernel vector. The two projections suffice even if the ambient space is incomplete. -/
+theorem ker_starProjection_sub_starProjection :
+    (U.starProjection - V.starProjection).ker = U ⊓ V ⊔ Uᗮ ⊓ Vᗮ := by
+  ext x
+  rw [LinearMap.mem_ker, coe_coe, sub_apply, sub_eq_zero, mem_sup]
+  constructor
+  · intro h
+    refine ⟨U.starProjection x, ⟨U.starProjection_apply_mem x, h ▸ V.starProjection_apply_mem x⟩,
+      x - U.starProjection x, ⟨U.sub_starProjection_mem_orthogonal x, ?_⟩, add_sub_cancel _ _⟩
+    exact h ▸ V.sub_starProjection_mem_orthogonal x
+  · rintro ⟨a, ⟨haU, haV⟩, b, ⟨hbU, hbV⟩, rfl⟩
+    rw [map_add, map_add, starProjection_eq_self_iff.2 haU, starProjection_eq_self_iff.2 haV,
+      U.starProjection_apply_eq_zero_iff.2 hbU, V.starProjection_apply_eq_zero_iff.2 hbV]
 
 /-- An orthogonal projection is idempotent, evaluated at a vector: `P_U (P_U x) = P_U x`. -/
 @[simp]
@@ -871,18 +893,9 @@ theorem IsStarProjection.range_one_sub {𝕜 E : Type*} [RCLike 𝕜] [NormedAdd
 theorem IsStarProjection.ker_add_le_ker_left {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [CompleteSpace E] {p q : E →L[𝕜] E} (hp : IsStarProjection p)
     (hq : IsStarProjection q) : (p + q).ker ≤ p.ker := by
-  intro x hx
-  -- For a star projection `r`, `re ⟪x, r x⟫ = ‖r x‖ ^ 2`.
-  have hre : ∀ r : E →L[𝕜] E, IsStarProjection r → RCLike.re (inner 𝕜 x (r x)) = ‖r x‖ ^ 2 := by
-    intro r hr
-    rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), ← ContinuousLinearMap.adjoint_inner_right,
-      ← ContinuousLinearMap.star_eq_adjoint, hr.isSelfAdjoint.star_eq, ← mul_apply_eq_comp,
-      hr.isIdempotentElem.eq]
-  have h0 : RCLike.re (inner 𝕜 x ((p + q) x)) = 0 := by
-    rw [show (p + q) x = 0 by simpa using hx, inner_zero_right, map_zero]
-  rw [add_apply, inner_add_right, map_add, hre p hp, hre q hq] at h0
-  have hpx : ‖p x‖ ^ 2 = 0 := le_antisymm (by nlinarith [sq_nonneg ‖q x‖]) (sq_nonneg _)
-  simpa using hpx
+  rw [ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection] at hp hq
+  rw [ContinuousLinearMap.toLinearMap_add, hp.isPositive.ker_add hq.isPositive]
+  exact inf_le_left
 
 /-- The kernel of a sum of two star projections is contained in the kernel of the second one. -/
 theorem IsStarProjection.ker_add_le_ker_right {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
@@ -922,3 +935,15 @@ theorem conjStarAlgEquiv_starProjection (e : E ≃ₗᵢ[𝕜] F) (V : Submodule
   simpa using (Submodule.starProjection_map_apply e V x).symm
 
 end LinearIsometryEquiv
+
+namespace ClosedSubmodule
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- If a closed subspace admits an orthogonal projection, so does its orthogonal complement. -/
+instance instHasOrthogonalProjectionOrthogonal (U : ClosedSubmodule 𝕜 E)
+    [U.toSubmodule.HasOrthogonalProjection] : Uᗮ.toSubmodule.HasOrthogonalProjection := by
+  rw [toSubmodule_orthogonal_eq]
+  infer_instance
+
+end ClosedSubmodule
