@@ -153,6 +153,19 @@ theorem shuffleConcatEquiv_symm_psi_mul_concat
       Pi.single u x := by
   rw [LinearEquiv.symm_apply_eq, shuffleConcatEquiv_apply, shuffleConcatMap_single]
 
+/-- The coordinates of the shuffle crossing `ψ_(ω u)` itself are `1` at `u` and zero
+elsewhere. -/
+@[simp]
+theorem shuffleConcatEquiv_symm_psi
+    (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u)
+    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u}) :
+    (shuffleConcatEquiv P ω hω hprod).symm ((ω u).map psi).prod = Pi.single u 1 := by
+  simpa only [map_one, mul_one] using shuffleConcatEquiv_symm_psi_mul_concat ω hω hprod u 1
+
 open scoped Classical in
 /-- **Unique expansion over the shuffle crossings.** For any choice of reduced expressions `ω u`
 of the `(n, m)`-shuffles `u`, every element of `Rₙ₊ₘ` is uniquely a sum `∑_u ψ_(ω u) ι(x_u)` with
