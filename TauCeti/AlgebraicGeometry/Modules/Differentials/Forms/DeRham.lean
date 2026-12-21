@@ -265,8 +265,14 @@ lemma map_differentialFormsDApp (p : ℕ) {V W : X.Opens} (hVW : V ≤ W)
     (differentialForms R (X ↘ Spec (.of R)) (p + 1)).presheaf.map (homOfLE hVW).op
         (differentialFormsDApp R X p W ω) =
       differentialFormsDApp R X p V
-        ((differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE hVW).op ω) :=
-  (congrArg (fun f ↦ f.hom ω) ((differentialFormsD R X p).naturality (homOfLE hVW).op)).symm
+        ((differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE hVW).op ω) := by
+  have h := (congrArg (fun f ↦ f.hom ω)
+    ((differentialFormsD R X p).naturality (homOfLE hVW).op)).symm
+  -- Sections carry the base-ring action in the functor and the original action in the goal.
+  erw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+    Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply R,
+    Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply R] at h
+  exact h
 
 /-- On an affine open `U`, `differentialFormsD` agrees with `TauCeti.DeRham.d` under
 `differentialFormsSectionsEquiv`. -/
@@ -453,6 +459,13 @@ def differentialFormsToPushforwardPresheaf (p : ℕ) :
           (differentialForms R (U ↘ Spec (.of R)) p) W.unop).toLinearMap
   naturality W V i := by
     ext x
+    dsimp only [Functor.comp_map, ModuleCat.hom_comp, LinearMap.comp_apply]
+    -- The base actions differ on the same underlying sections after pushforward.
+    erw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+      Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply R,
+      Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply R,
+      Scheme.Modules.sectionsBasePresheafFunctor_map_app_hom_apply R,
+      Scheme.Modules.sectionsBasePresheafFunctor_map_app_hom_apply R]
     refine (Scheme.Modules.pushforwardSectionsBaseLinearEquiv_apply R j
       (differentialForms R (U ↘ Spec (.of R)) p) V.unop _).trans ?_
     refine ((differentialFormsToPushforward R j p).naturality_apply i.unop x).trans ?_
@@ -463,8 +476,12 @@ def differentialFormsToPushforwardPresheaf (p : ℕ) :
 @[simp↓] theorem differentialFormsToPushforwardPresheaf_app_apply (p : ℕ) (W : X.Opensᵒᵖ)
     (x : Γ(differentialForms R (X ↘ Spec (.of R)) p, W.unop)) :
     ((differentialFormsToPushforwardPresheaf R j p).app W).hom x =
-      (differentialFormsToPushforward R j p).app W.unop x :=
-  Scheme.Modules.pushforwardSectionsBaseLinearEquiv_apply R j
+      (differentialFormsToPushforward R j p).app W.unop x := by
+  unfold differentialFormsToPushforwardPresheaf
+  -- The component compares the base actions on the same underlying sections.
+  erw [ModuleCat.hom_comp, LinearMap.comp_apply,
+    Scheme.Modules.sectionsBasePresheafFunctor_map_app_hom_apply R]
+  exact Scheme.Modules.pushforwardSectionsBaseLinearEquiv_apply R j
     (differentialForms R (U ↘ Spec (.of R)) p) W.unop _
 
 /-- The presheaf pullback of forms commutes with the de Rham differential. -/
