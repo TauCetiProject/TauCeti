@@ -9,6 +9,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Algebra.Lie.InvariantForm
 public import TauCeti.Algebra.Lie.Basic
+import TauCeti.LinearAlgebra.Dual.PosDef
 
 
 /-!
@@ -63,44 +64,22 @@ theorem exists_comp_eq_of_range_eq_lieAnnihilator (hB : B.lieInvariant L)
     ∃ K' : Dual ℝ L' →ₗ[ℝ] L', (∀ ν ν' : Dual ℝ L', ν (K' ν') = ν' (K' ν)) ∧
       (∀ ν : Dual ℝ L', ν ≠ 0 → 0 < ν (K' ν)) ∧
       ∀ ν ∈ (LinearMap.range (LieAlgebra.ad ℝ L p)).dualAnnihilator, ι (K' (ν ∘ₗ ι)) = K ν := by
-  -- `K` is a linear equivalence inverse to `B`.
-  have hKinj : Injective K := fun ν ν' h ↦ by rw [← hKB ν, ← hKB ν', h]
+  obtain ⟨K', hK', hK'pos, hK'K⟩ := K.exists_symm_posDef_apply_comp_eq hK hKpos hι
+  refine ⟨K', hK', hK'pos, fun ν hν ↦ ?_⟩
+  -- `K` is surjective, so it is also a left inverse of `B`.
   have hKsurj : Surjective K := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    Subspace.dual_finrank_eq).1 hKinj
+    Subspace.dual_finrank_eq).1 (K.injective_of_posDef hKpos)
   have hBK (X : L) : K (B X) = X := by
     obtain ⟨ν, rfl⟩ := hKsurj X
     rw [hKB]
-  -- So `B` is symmetric and positive definite.
-  have hBs (X Y : L) : B X Y = B Y X := by
-    rw [← hBK X, ← hBK Y, hKB, hKB, hK]
-  have hBpos (X : L) (hX : X ≠ 0) : 0 < B X X := by
-    have hν : B X ≠ 0 := fun h ↦ hX (by rw [← hBK X, h, map_zero])
-    simpa only [hBK] using hKpos (B X) hν
-  -- The restriction `B'` of `B` to `L'` is positive definite, hence nondegenerate.
-  set B' : LinearMap.BilinForm ℝ L' := B.compl₁₂ ι ι
-  have hB'pos (w : L') (hw : w ≠ 0) : 0 < B' w w :=
-    hBpos (ι w) fun h ↦ hw (hι (by rw [h, map_zero]))
-  have hB' : B'.Nondegenerate :=
-    ⟨fun w hw ↦ by_contra fun hw0 ↦ (hB'pos w hw0).ne' (hw w),
-      fun w hw ↦ by_contra fun hw0 ↦ (hB'pos w hw0).ne' (hw w)⟩
-  refine ⟨(B'.toDual hB').symm.toLinearMap, fun ν ν' ↦ ?_, fun ν hν ↦ ?_, fun ν hν ↦ ?_⟩
-  · obtain ⟨w, rfl⟩ := (B'.toDual hB').surjective ν
-    obtain ⟨w', rfl⟩ := (B'.toDual hB').surjective ν'
-    simp [LinearMap.BilinForm.toDual_def, B', hBs]
-  · have := hB'pos _ ((B'.toDual hB').symm.map_ne_zero_iff.2 hν)
-    rwa [← LinearMap.BilinForm.toDual_def hB', LinearEquiv.apply_symm_apply] at this
-  · -- `K ν` commutes with `p`, since `B ⁅K ν, p⁆ = ν ∘ ad p = 0`; so it is some `ι w`, and then
-    -- `B' w = ν ∘ ι`.
-    have hmem : K ν ∈ LinearMap.range ι := by
-      rw [hrange, LieSubalgebra.mem_toSubmodule, mem_lieAnnihilator]
-      rw [← hBK ⁅K ν, p⁆, show B ⁅K ν, p⁆ = 0 from ?_, map_zero]
-      ext Y
-      rw [← lie_skew, map_neg, LinearMap.neg_apply, hB, hKB, neg_neg, LinearMap.zero_apply]
-      exact (Submodule.mem_dualAnnihilator ν).1 hν _ ⟨Y, rfl⟩
-    obtain ⟨w, hw⟩ := hmem
-    have : B'.toDual hB' w = ν ∘ₗ ι := by
-      ext u
-      simp [LinearMap.BilinForm.toDual_def, B', hw, hKB]
-    simp [← this, hw]
+  -- `K ν` commutes with `p`, since `B ⁅K ν, p⁆ = ν ∘ ad p = 0`; so it is some `ι w`.
+  have hmem : K ν ∈ LinearMap.range ι := by
+    rw [hrange, LieSubalgebra.mem_toSubmodule, mem_lieAnnihilator]
+    rw [← hBK ⁅K ν, p⁆, show B ⁅K ν, p⁆ = 0 from ?_, map_zero]
+    ext Y
+    rw [← lie_skew, map_neg, LinearMap.neg_apply, hB, hKB, neg_neg, LinearMap.zero_apply]
+    exact (Submodule.mem_dualAnnihilator ν).1 hν _ ⟨Y, rfl⟩
+  obtain ⟨w, hw⟩ := hmem
+  rw [hK'K ν w hw.symm, hw]
 
 end TauCeti

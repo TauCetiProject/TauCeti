@@ -16,6 +16,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.MinimallyD
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Subgroup
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.MinimalDegeneracy.Nonabelian
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Nonabelian
+import TauCeti.LinearAlgebra.Dual.PosDef
 
 /-!
 # Minimal degeneracy of the norm square of a nonabelian moment map
@@ -32,8 +33,12 @@ what the Morse–Kirwan theory of the norm-square stratification needs at every 
 
 The torus case is `TauCeti.SmoothTwoForm.IsMomentMap.isMinimallyDegenerateAt_norm_apply_sq`, and the
 case of a critical value `β = μ x` fixed by the coadjoint action is
-`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_minimizingManifold_momentNormSq_of_adjoint_eq`.
-This file reduces the general case to the latter, following Kirwan.
+`exists_minimizingManifold_momentNormSq_of_coadjoint_eq_of_compactSpace`, in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`. Its local form,
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_minimizingManifold_momentNormSq_of_adjoint_eq`,
+assumes instead that `K β` is fixed by the adjoint action and that the critical points near `x`
+share the moment value `β`. This file reduces the general case to that local form on a
+cross-section, following Kirwan.
 
 * **The chamber picture.** `K` is the inverse of an `Ad`-invariant inner product `B`. Over a
   maximal torus, `𝔤` has a root-plane decomposition with a regular element
@@ -60,7 +65,7 @@ This file reduces the general case to the latter, following Kirwan.
   (`TauCeti.IsRootPlaneDecomposition.isOpen_setOf_exists_mem_stabilizer_apply_smul_eq`); hence
   these critical points have moment value `B p`.
 
-The central case then applies to the Hamiltonian `G_p`-space `Y_p` at `z`.
+The local form of the central case then applies to the Hamiltonian `G_p`-space `Y_p` at `z`.
 
 ## Main results
 
@@ -165,16 +170,6 @@ private theorem eventually_exists_mem_stabilizer_apply_smul_eq {p : t} (hp : p �
     (hopen.mem_nhds ⟨1, one_mem _, p, hp, fun _ hi ↦ hi, by rw [one_smul]; exact hz⟩)
     fun _ ⟨k, hk, q, hq, _, hkq⟩ ↦ ⟨k, hk, q, hq, hkq⟩
 
-omit [FiniteDimensional ℝ E] [CompleteSpace E] [I.Boundaryless] [T2Space G] [CompactSpace G]
-  [ConnectedSpace G] in
-/-- The inverse `K` of an invariant form `B` is `Ad`-equivariant. -/
-private theorem adjointRepresentation_apply_of_bilinForm_apply_eq
-    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hsep : B.SeparatingLeft)
-    (hKB : ∀ ν, B (K ν) = ν) (g : G) (ν : Dual ℝ (GroupLieAlgebra I G)) :
-    K (coadjointRepresentation ℝ I G g ν) = adjointRepresentation ℝ I G g (K ν) :=
-  LinearMap.ker_eq_bot.1 (LinearMap.separatingLeft_iff_ker_eq_bot.1 hsep) (by
-    rw [hKB, ← hB.dual_apply, hKB, coadjointRepresentation_def])
-
 include hD hT hB hsep hF ht hX h hσ in
 /-- **Critical points near the chamber value share its moment value.** On a compact manifold, let
 `p` lie in the closed Weyl chamber and let `z` be a point of the cross-section `Y_p` along the image
@@ -202,7 +197,7 @@ private theorem eventually_apply_eq_of_mem_criticalPoints_momentNormSq [CompactS
   -- By Kirwan's finiteness theorem, `μ₊` takes finitely many values on the critical set.
   have hfin : (μp '' criticalPoints I' (momentNormSq μ K)).Finite := by
     refine ((h.finite_image_mk_orbitRel_criticalPoints_momentNormSq hσ hG hK hKpos
-      (adjointRepresentation_apply_of_bilinForm_apply_eq hB hsep hKB)).image
+      (apply_coadjointRepresentation_of_bilinForm_apply_eq hB hsep hKB)).image
       (hD.chamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX).symm).subset ?_
     rintro _ ⟨y, hy, rfl⟩
     exact ⟨_, ⟨y, hy, rfl⟩, (hD.chamberMap_eq_chamberCoadjointOrbitHomeomorph_symm hT hB hsep hF
@@ -231,21 +226,6 @@ private theorem eventually_apply_eq_of_mem_criticalPoints_momentNormSq [CompactS
   rw [h.apply_smul] at hkq
   rw [← Representation.inv_self_apply (coadjointRepresentation ℝ I G) k (μ y), hkq]
   exact Representation.mem_stabilizer.1 (inv_mem hk)
-
-omit [FiniteDimensional ℝ E] [CompleteSpace E] [I.Boundaryless] [T2Space G] [CompactSpace G]
-  [ConnectedSpace G] in
-/-- If a subgroup `L` of `G` fixes `p ∈ 𝔤` under the adjoint action, it fixes every element of its
-own Lie algebra which its inclusion sends to `p`. -/
-private theorem adjointRepresentation_apply_eq_of_groupLieAlgebraMap_eq {FL : Type*}
-    [NormedAddCommGroup FL] [NormedSpace ℝ FL] {L : Subgroup G} [ChartedSpace FL L]
-    [LieGroup 𝓘(ℝ, FL) ∞ L] (hL : Injective (L.subtype.groupLieAlgebraMap 𝓘(ℝ, FL) I))
-    {p : GroupLieAlgebra I G} (hp : ∀ k ∈ L, adjointRepresentation ℝ I G k p = p)
-    {w : GroupLieAlgebra 𝓘(ℝ, FL) L} (hw : L.subtype.groupLieAlgebraMap 𝓘(ℝ, FL) I w = p)
-    (k : L) : adjointRepresentation ℝ 𝓘(ℝ, FL) L k w = w := by
-  apply hL
-  rw [adjointRepresentation_apply, MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap, hw,
-    Subgroup.coe_subtype, ← adjointRepresentation_apply (𝕜 := ℝ)]
-  exact hp k k.property
 
 include hD hT hB hsep hF ht hX h in
 /-- **Minimal degeneracy on the cross-section at the chamber value.** On a compact symplectic
@@ -297,8 +277,7 @@ private theorem isMinimallyDegenerateAt_momentNormSq_comp_coe_crossSection [Comp
   have hfY : (momentNormSq μ K ∘ Subtype.val : {x : M //
       x ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) ∧
         μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)).dualAnnihilator} → ℝ) =
-      momentNormSq (fun y ↦ (μ (Subtype.val y)).comp ιp) K' := by
-    funext y
+      momentNormSq (fun y ↦ (μ (Subtype.val y)).comp ιp) K' := funext fun y ↦ by
     rw [comp_apply, momentNormSq_apply, momentNormSq_apply, LinearMap.comp_apply,
       hK'K _ y.property.2]
   -- Critical points of the restriction are critical points of `‖μ‖²`, and conversely.
@@ -310,12 +289,11 @@ private theorem isMinimallyDegenerateAt_momentNormSq_comp_coe_crossSection [Comp
     rw [← hfY, ← mem_criticalPoints]
     exact h.mem_criticalPoints_comp_coe_crossSection_iff hσs.isNondegenerate hreg hn y
       ((SmoothTwoForm.IsMomentMap.mem_kirillovOpens _).1 y.property.1)
-      (h.momentNormSq_smul (adjointRepresentation_apply_of_bilinForm_apply_eq hB hsep hKB))
+      (h.momentNormSq_smul (apply_coadjointRepresentation_of_bilinForm_apply_eq hB hsep hKB))
       ((h.toIsMomentMap.contMDiff_momentNormSq (y : M)).mdifferentiableAt (by simp))
   -- `K' (μ_Y z)` is the point `p` of the Lie algebra of `G_p`, which `G_p` fixes.
   have hpK : ιp (K' ((μ z).comp ιp)) = p := by
-    rw [hK'K _ z.property.2, hz]
-    exact LinearMap.ker_eq_bot.1 (LinearMap.separatingLeft_iff_ker_eq_bot.1 hsep) (hKB _)
+    rw [hK'K _ z.property.2, hz, hsep.injective (hKB (B p))]
   rw [hfY]
   refine isMinimallyDegenerateAt_iff.2 ⟨(hcritY z).2 hcrit,
     (h.isEquivariantMomentMap_crossSection hKp _ (h.smul_mem_kirillovOpens hKp) hreg hn
@@ -323,10 +301,12 @@ private theorem isMinimallyDegenerateAt_momentNormSq_comp_coe_crossSection [Comp
     (h.toIsMomentMap.isSymplectic_mpullback_coe_crossSection (fun x _ _ ↦ h.momentCocycle_eq_zero x)
       (fun _ hx _ ↦ (SmoothTwoForm.IsMomentMap.mem_kirillovOpens _).1 hx) hn hσs)
     (h.mpullback_smul_mpullback_coe_crossSection hKp _ _ hreg hn hL fun g _ ↦ hG g) hK' hK'pos
-    ((hcritY z).2 hcrit) (adjointRepresentation_apply_eq_of_groupLieAlgebraMap_eq hLinj
-      (fun _ hk ↦ Representation.mem_stabilizer.1
-        (stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hB hsep _ ▸ hk))
-      hpK) ?_⟩
+    ((hcritY z).2 hcrit) (fun k ↦ by
+      rw [adjointRepresentation_apply]
+      refine MonoidHom.adjointContinuousLinearMap_apply_eq_self_of_groupLieAlgebraMap _ hLinj hpK ?_
+      rw [← adjointRepresentation_apply (𝕜 := ℝ), ← Representation.mem_stabilizer,
+        ← stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hB hsep]
+      exact k.property) ?_⟩
   -- Near `z`, the critical points of the restriction have moment value `B p`.
   filter_upwards [hD.eventually_apply_eq_of_mem_criticalPoints_momentNormSq hT hB hsep hF ht hX h
     hσs.isNondegenerate hG hK hKpos hKB hp z hz] with y hy hcy
@@ -343,7 +323,7 @@ private theorem isMinimallyDegenerateAt_momentNormSq [CompactSpace M] (hσs : σ
     (hKpos : ∀ ν : Dual ℝ (GroupLieAlgebra I G), ν ≠ 0 → 0 < ν (K ν))
     (hKB : ∀ ν, B (K ν) = ν) {x : M} (hx : x ∈ criticalPoints I' (momentNormSq μ K)) :
     IsMinimallyDegenerateAt I' (momentNormSq μ K) x := by
-  have hfG := h.momentNormSq_smul (adjointRepresentation_apply_of_bilinForm_apply_eq hB hsep hKB)
+  have hfG := h.momentNormSq_smul (apply_coadjointRepresentation_of_bilinForm_apply_eq hB hsep hKB)
   -- Some translate `z = g • x` lies on the cross-section at the chamber value `μ₊ x`, and
   -- minimal degeneracy at `x` is minimal degeneracy of the restriction at `z`.
   obtain ⟨z, ⟨g, hzg⟩, hz, hiff⟩ := hD.exists_isMinimallyDegenerateAt_iff_coe_crossSection hT hB
@@ -412,10 +392,7 @@ theorem isMinimallyDegenerateAt_momentNormSq [CompactSpace M] (h : σ.IsEquivari
   have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
   have : T2Space G := I.t2Space_of_lieGroup ∞
   -- `K` is invertible, with inverse a symmetric positive definite invariant form `B`.
-  have hKinj : Injective K := fun ν ν' hνν' ↦ by_contra fun hne ↦ (hKpos (ν - ν')
-    (sub_ne_zero.2 hne)).ne' (by rw [map_sub, hνν', sub_self, map_zero])
-  let e := LinearEquiv.ofBijective K ⟨hKinj,
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank Subspace.dual_finrank_eq).1 hKinj⟩
+  let e := K.linearEquivOfInjective (K.injective_of_posDef hKpos) Subspace.dual_finrank_eq
   set B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G) := e.symm.toLinearMap
   have hKB (ν : Dual ℝ (GroupLieAlgebra I G)) : B (K ν) = ν := e.symm_apply_apply ν
   have hBK (X : GroupLieAlgebra I G) : K (B X) = X := e.apply_symm_apply X
