@@ -338,24 +338,32 @@ lemma overMapPullback_η (a : V ⟶ U) :
       (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).hom :=
   (rfl)
 
+-- In the coherence proofs, evaluate compositions before rewriting the structure maps: their
+-- sources and targets are only definitionally the corresponding contracted or trivial torsors.
+-- For the unit proofs use concrete-category extensionality on the components, so that `simp`
+-- can rewrite their applications using `ConcreteCategory.comp_apply`.
 variable (G) in
 /-- The identification of the pullback of torsors along an identity with the identity functor is
 monoidal. -/
 instance (U : C) : NatTrans.IsMonoidal (overMapPullbackId G U).hom where
   unit := by
-    ext X g
-    -- Evaluate the composite on sections, identifying the sections of the restricted trivial
-    -- torsor with sections of G.over U.
-    change ((overMapPullbackId G U).hom.app (trivial (G.over U))).hom.hom.app X
-      ((restrictTrivialIso (J.over U) (Over.map (𝟙 U)) (G.over U)).inv.hom.hom.app X g) = g
-    erw [restrictTrivialIso_inv_hom_hom_app, overMapPullbackId_hom_app_hom_hom_app]
+    ext X : 4
+    apply ConcreteCategory.hom_ext
+    intro g
+    simp only [comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+      ConcreteCategory.comp_apply, Functor.LaxMonoidal.id_ε, id_hom,
+      ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, types_id_apply]
+    simp only [overMapPullback_ε]
+    erw [restrictTrivialIso_inv_hom_hom_app,
+      overMapPullbackId_hom_app_hom_hom_app]
     exact over_obj_map_apply_of_left_eq_id G ((Over.mapId U).inv.app X.unop) rfl g
   tensor P Q := mul_hom_ext fun X p q ↦ by
     simp only [comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
       ConcreteCategory.comp_apply, Functor.LaxMonoidal.id_μ, tensorHom_eq_mulMap,
       id_hom, ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, types_id_apply]
+    simp only [overMapPullback_μ]
     -- Both sides restrict [p, q] along Over.mapId.
-    erw [overMapPullback_μ, restrictMulIso_inv_hom_hom_app_mulMk,
+    erw [restrictMulIso_inv_hom_hom_app_mulMk,
       overMapPullbackId_hom_app_hom_hom_app, map_mulMk, mulMap_hom_app_mulMk,
       overMapPullbackId_hom_app_hom_hom_app, overMapPullbackId_hom_app_hom_hom_app]
 
@@ -365,14 +373,14 @@ pullbacks is monoidal. -/
 instance (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab) :
     NatTrans.IsMonoidal (overMapPullbackCompSymm G a b ab h).hom where
   unit := by
-    ext X g
-    -- Evaluate both composites on the sections of G, which are unchanged by restriction to slices.
-    change ((overMapPullbackCompSymm G a b ab h).hom.app (trivial (G.over U))).hom.hom.app X
-      ((restrictTrivialIso (J.over W) (Over.map ab) (G.over U)).inv.hom.hom.app X g) =
-        (restrictMap (J.over W) (Over.map b)
-          (restrictTrivialIso (J.over V) (Over.map a) (G.over U)).inv).hom.hom.app X
-          ((restrictTrivialIso (J.over W) (Over.map b) (G.over V)).inv.hom.hom.app X g)
-    erw [restrictTrivialIso_inv_hom_hom_app, overMapPullbackCompSymm_hom_app_hom_hom_app,
+    ext X : 4
+    apply ConcreteCategory.hom_ext
+    intro g
+    simp only [comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+      ConcreteCategory.comp_apply, Functor.LaxMonoidal.comp_ε]
+    simp only [overMapPullback_ε]
+    erw [restrictTrivialIso_inv_hom_hom_app,
+      overMapPullbackCompSymm_hom_app_hom_hom_app,
       restrictTrivialIso_inv_hom_hom_app, restrictMap_hom_hom_app,
       restrictTrivialIso_inv_hom_hom_app]
     exact over_obj_map_apply_of_left_eq_id G
@@ -381,9 +389,9 @@ instance (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab) :
   tensor P Q := mul_hom_ext fun X p q ↦ by
     simp only [comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
       ConcreteCategory.comp_apply, Functor.LaxMonoidal.comp_μ, tensorHom_eq_mulMap]
+    simp only [overMapPullback_μ]
     -- Both sides restrict [p, q] along the identification of the composite and iterated images.
-    erw [overMapPullback_μ, restrictMulIso_inv_hom_hom_app_mulMk, mulMap_hom_app_mulMk,
-      overMapPullback_μ,
+    erw [restrictMulIso_inv_hom_hom_app_mulMk, mulMap_hom_app_mulMk,
       restrictMulIso_inv_hom_hom_app_mulMk, overMapPullbackCompSymm_hom_app_hom_hom_app,
       map_mulMk, restrictMap_hom_hom_app, restrictMulIso_inv_hom_hom_app_mulMk,
       overMapPullbackCompSymm_hom_app_hom_hom_app, overMapPullbackCompSymm_hom_app_hom_hom_app]
