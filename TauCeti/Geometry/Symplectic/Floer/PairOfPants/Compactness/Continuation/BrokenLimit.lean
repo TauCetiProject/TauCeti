@@ -59,11 +59,12 @@ and `|H_q - G_q| ≤ Δ_q`, a topological energy at most `A` bounds the energy b
 end to the orbit `x_q`, pointwise in the end coordinates, gives at `t = 0` the convergence in the
 positive end chart which the chains of levels take.
 
-The bubble trees at the points of `Z` and at the bubbling points of the levels
-(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Bubble`) are not joined to
-this configuration here, and neither is the energy carried by the necks between `v` and the first
-levels. The window `C` is compact, so the neck positions stay bounded; the breaking along the necks
-as the neck positions go to infinity is a different limit.
+The bubble trees at the points of `Z`
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Bubble.Tree`) and at the
+bubbling points of the levels are not joined to this configuration here, and neither is the energy
+carried by the necks between `v` and the first levels. The window `C` is compact, so the neck
+positions stay bounded; the breaking along the necks as the neck positions go to infinity is a
+different limit.
 
 ## Main results
 
@@ -300,7 +301,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_pantsContinuation
     refine (he.continuous.tendsto _).comp ?_
     simpa only [mul_zero, positiveEndChart_mk, endChart_mk, ofReal_zero, zero_mul, add_zero]
       using hux k q 0
-  exact hlim (p := p) (u := u) (E := A + ∑ q, (B q + Δ q))
-    (x := fun q t ↦ x q (q.endSign * t)) hpC hu hfl hint hE hx' hux'
+  -- The masses at the bubbling points are not needed here.
+  obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, -, hZ, hcard, hconc, hv, hconv, hpt, hvfl, hint_v, -, -, -,
+    hch⟩ := hlim (p := p) (u := u) (E := A + ∑ q, (B q + Δ q))
+      (x := fun q t ↦ x q (q.endSign * t)) hpC hu hfl hint hE hx' hux'
+  exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, hZ, hcard, hconc, hv, hconv, hpt, hvfl, hint_v, hch⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

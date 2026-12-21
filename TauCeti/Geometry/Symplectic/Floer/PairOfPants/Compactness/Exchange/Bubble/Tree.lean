@@ -135,12 +135,14 @@ private theorem exists_strictMono_forall_mem_exists_isBubbleTree_exchange
     (Ks := fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x 1)
     (Kt := fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x Complex.I)
     (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj (hW.inter (isOpen_univ.prod hS)) hS
-    (fun q hq ↦ ⟨hc₀ hq, trivial, hq.2⟩)
     (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl)) (hX 1) (hX Complex.I)
-    (fun q hq ↦ hJt q hq.1) (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left))
-    (fun D hD _ hDS ↦ hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_exchange_le hH
-      (fun q ↦ (hHs q).of_le (by norm_num)) hD hDS he)
-    hc hu hfl hint hZ hJ₀ hf hm hm₀
+    (fun c z hcz hz ↦ hJt (c, z) hcz.1 hz)
+    (fun C D hC hD hCD hDS ↦ (hJc _ (hC.prod hD) (hCD.trans inter_subset_left)
+      fun q hq ↦ hDS hq.2).imp fun _ h ↦ ⟨h.1, fun c hc z hz ↦ h.2 (c, z) ⟨hc, hz⟩⟩)
+    (fun C D hC hD _ hDS ↦ (hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_exchange_le hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) (hC.prod hD) (fun q hq ↦ hDS hq.2) he).imp
+      fun _ h c hc z hz ↦ h (c, z) ⟨hc, hz⟩)
+    hc hu hfl hint hZ (fun q hq ↦ ⟨hc₀ ⟨hq.1, hZ hq.2⟩, trivial, hZ hq.2⟩) hJ₀ hf hm hm₀
 
 /-- **Gromov–Floer compactness for the input-exchange family in a closed manifold, with a bubble
 tree at every bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let
