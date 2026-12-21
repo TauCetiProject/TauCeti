@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Euclidean.Finrank
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice.Genus
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
@@ -154,10 +155,6 @@ theorem mem_embeddedCurveConfigurations_sum_smul_homologyClass_prodMkLeftCurve
     rw [embeddedCurveClass_univ_prod_singleton p q]
 
 variable [CompactSpace N] [ConnectedSpace N]
-
-/-- The real dimension of the model `ℂ × ℂ` of `S × N` is `4`. -/
-theorem finrank_real_complex_prod : finrank ℝ (ℂ × ℂ) = 4 := by
-  rw [finrank_prod, Complex.finrank_real_complex]
 
 /-- **The fibres have square zero.** For every orientation of the closed four-manifold `S × N`,
 the classes of any two fibres pair to zero; in particular `A · A = 0` for the class `A` of a fibre.
