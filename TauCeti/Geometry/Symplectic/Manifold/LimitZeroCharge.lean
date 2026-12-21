@@ -456,11 +456,8 @@ theorem limitZeroCharge_const [l.NeBot] {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
   refine (isZeroChargeLimit_const l f).limitZeroCharge_eq_of_eventually (hρ₀.trans hρ₀ρ.le) hρ₁
     hρ₀ρ
     (fun z hz ↦ hσρ₀ z hz) (Eventually.of_forall fun _ ↦ ?_)
-  -- `σ ∘ D_ρ` agrees with `σ` on the disc of radius `ρ₀`, which contains the zeros of both.
-  refine ContinuousMap.zeroCharge_congr (isOpen_setOf_norm_lt ρ₀) (fun z hz ↦ ?_)
-    (fun z hz ↦ ?_) fun z hz ↦ hσρ₀ z hz
-  · rw [ContinuousMap.comp_apply, discRetraction_apply_of_norm_le (hz.le.trans hρ₀ρ.le)]
-  · exact (discRetraction_apply_eq_and_norm_lt (hσρ₀ _ hz) hρ₀ρ.le).2
+  exact ContinuousMap.zeroCharge_comp_discRetraction _ hρ₁ fun z hz ↦
+    (hσρ₀ z hz).trans_le hρ₀ρ.le
 
 /-! ### The positive cohomology assignment of a zero-charge limit -/
 
