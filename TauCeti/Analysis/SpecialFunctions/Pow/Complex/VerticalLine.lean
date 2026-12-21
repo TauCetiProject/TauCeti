@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Analysis.Complex.VerticalLine
+import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!

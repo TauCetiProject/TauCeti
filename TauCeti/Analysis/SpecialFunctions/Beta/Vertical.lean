@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.Gamma.Fourier
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex.VerticalLine
 
 /-!
@@ -144,16 +145,11 @@ private theorem sub_one_mul_integral_vertical_beta (hw : 0 < w.re) (hz : 0 < z.r
     have hz' : z - I * t ∈ slitPlane := Or.inl (by simpa using hz)
     have h₁ := (((hasDerivAt_id' (t : ℂ)).const_mul I).const_add w).cpow_const (c := 1 - a) hw'
     have h₂ := (((hasDerivAt_id' (t : ℂ)).const_mul I).const_sub z).cpow_const (c := -b) hz'
-    have hb : (z - I * t) ^ (-b) = (z - I * t) ^ (-(b + 1)) * (z - I * t) := by
-      have hexp : -b = -(b + 1) + 1 := by ring
-      rw [hexp, cpow_add _ _ (slitPlane_ne_zero hz'), cpow_one]
-    have ha : (w + I * t) ^ (1 - a) = (w + I * t) ^ (-a) * (w + I * t) := by
-      have hexp : (1 : ℂ) - a = -a + 1 := by ring
-      rw [hexp, cpow_add _ _ (slitPlane_ne_zero hw'), cpow_one]
     have ha' : (1 : ℂ) - a - 1 = -a := by ring
     have hb' : -b - 1 = -(b + 1) := by ring
     refine (h₁.mul h₂).comp_ofReal.congr_deriv ?_
-    rw [ha', hb', ha, hb]
+    rw [← mul_cpow_sub_one (slitPlane_ne_zero hw') (1 - a),
+      ← mul_cpow_sub_one (slitPlane_ne_zero hz') (-b), ha', hb']
     ring
   have hlim : Tendsto (fun t : ℝ => (w + I * t) ^ (1 - a) * (z - I * t) ^ (-b)) (cocompact ℝ)
       (𝓝 0) := by
@@ -175,11 +171,8 @@ private theorem integral_vertical_beta_of_re_pos (hw : 0 < w.re) (hz : 0 < z.re)
   induction n generalizing b with
   | zero => exact integral_vertical_beta_of_re hw hz ha (by simpa using hn)
   | succ n ih =>
-    have hab' : a + b - 1 ≠ 0 := fun h => by
-      have h' := congrArg re h
-      rw [sub_re, one_re, zero_re] at h'
-      linarith
-    have hwz : w + z ≠ 0 := fun h => by simpa [(add_pos hw hz).ne'] using congrArg re h
+    have hab' : a + b - 1 ≠ 0 := ne_zero_of_re_pos (by simpa using sub_pos.mpr hab)
+    have hwz : w + z ≠ 0 := ne_zero_of_re_pos (by simpa using add_pos hw hz)
     have h := ih (b := b + 1) (by simp only [add_re, one_re] at hab ⊢; linarith)
       (by push_cast at hn; simp only [add_re, one_re]; linarith)
     have hΓ := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one b
