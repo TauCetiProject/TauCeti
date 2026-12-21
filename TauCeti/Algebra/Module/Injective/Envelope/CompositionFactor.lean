@@ -22,6 +22,7 @@ multiplicity of `S` in `M` is nonzero.
 
 The extension step uses `Module.Injective.out` in the universe of `I`. We require only that
 `M` be small in that universe, which is automatic for modules in the same universe.
+For the vanishing criterion on maps killing a submodule `q`, only `M ⧸ q` needs to be small.
 -/
 
 public section
@@ -113,8 +114,8 @@ theorem jordanHolderMultiplicity_ne_zero_iff_exists_ne_zero (M : Type*) [AddComm
 /-- Every map into the injective envelope of `S` that vanishes on `q` is zero exactly when
 `q` accounts for the full multiplicity of `S` in the finite-length module `M`. -/
 theorem forall_eq_zero_of_submodule_iff_jordanHolderMultiplicity_eq
-    {M : Type*} [AddCommGroup M] [Module R M] [Small.{w} M]
-    [IsNoetherian R M] [IsArtinian R M] (q : Submodule R M) :
+    {M : Type*} [AddCommGroup M] [Module R M]
+    [IsNoetherian R M] [IsArtinian R M] (q : Submodule R M) [Small.{w} (M ⧸ q)] :
     (∀ f : M →ₗ[R] I, (∀ x ∈ q, f x = 0) → f = 0) ↔
       jordanHolderMultiplicity R M S = jordanHolderMultiplicity R q S := by
   rw [jordanHolderMultiplicity_eq_submodule_add_quotient q, Nat.add_eq_left,
