@@ -141,19 +141,10 @@ theorem eventually_exists_diffeotopy_path_forall_mem
   have hk : ∀ᶠ k : M ≃ₘ⟮I, I⟯ M in 𝓝 (Diffeomorph.refl I M ∞),
       k ∈ SmoothForm.diffeomorphStabilizer σ → ∃ Ψ : TauCeti.Diffeotopy I ∞ M, Ψ.final = k ∧
         ∀ t, Ψ.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ ∧ Ψ.timeSlice t ∈ N' := by
-    rw [isEmbedding_toContMDiffMap.isInducing.nhds_eq_comap, toContMDiffMap_refl,
-      eventually_comap]
-    filter_upwards [φ.eventually_exists_smoothForm_symm_section_eq_graph_and_mem hφ₀
-      (inter_mem hO (φ.eventually_forall_exists_diffeotopy_symm_section_smul_eq_graph hφ₀))]
-      with k ⟨θ, hV, f, hgraph, hθO, hθpath⟩ g hgk hgσ
-    subst hgk
-    simp only [coe_toContMDiffMap] at hgraph
-    obtain ⟨hV', F, G, hgr⟩ := hθpath θ rfl
-    have hθc : θ.IsClosed := (φ.mpullback_eq_iff_isClosed_of_symm_section_eq_graph hφσ hV hgraph).1
-      (SmoothForm.mem_diffeomorphStabilizer.1 hgσ)
-    refine ⟨G, Diffeomorph.ext (congrFun (φ.final_eq_of_symm_section_smul_eq_graph hV hgraph hV'
-      hgr)), fun t ↦ ⟨SmoothForm.mem_diffeomorphStabilizer.2
-        (φ.mpullback_timeSlice_eq_of_symm_section_smul_eq_graph hφσ hθc hV' hgr t), ?_⟩⟩
+    filter_upwards [φ.eventually_exists_diffeotopy_final_eq_of_mem_diffeomorphStabilizer hφ₀ hφσ
+      hO] with g hg hgσ
+    obtain ⟨θ, -, -, -, hθO, -, hV', F, G, hgr, hfin, hslice⟩ := hg hgσ
+    refine ⟨G, hfin, fun t ↦ ⟨hslice t, ?_⟩⟩
     obtain ⟨⟨hVt, f', hf'⟩, hN't⟩ := hB'B (hθO t t.property)
     rwa [φ.timeSlice_eq_diagonalChartSymm hV' hgr t hVt hf']
   filter_upwards [(continuous_subtypeVal.tendsto
