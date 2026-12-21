@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import Mathlib.CategoryTheory.Preadditive.Comma
 public import Mathlib.CategoryTheory.Preadditive.Transfer
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
@@ -18,7 +18,8 @@ pullback `F ⊡ G` inherits a preadditive structure with componentwise addition 
 and both projections `π₁ F G` and `π₂ F G` are additive. A functor into `F ⊡ G` is additive
 whenever its compositions with both projections are additive. When `A` and `C` have zero
 objects (respectively binary biproducts), so does `F ⊡ G`, computed componentwise using the
-preserved zero objects (respectively biproducts) in `B`.
+preserved zero objects (respectively biproducts) in `B`. The fully faithful functor
+`toComma F G` transports the preadditive structure from the comma category.
 -/
 
 public section
@@ -32,60 +33,6 @@ universe v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
 variable {A : Type u₁} {B : Type u₂} {C : Type u₃}
   [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} C]
   (F : A ⥤ B) (G : C ⥤ B)
-
-/-- Regard an invertible comparison as an arrow in the comma category. -/
-def toComma : F ⊡ G ⥤ Comma F G where
-  obj x := ⟨x.fst, x.snd, x.iso.hom⟩
-  map f := ⟨f.fst, f.snd, f.w⟩
-
-@[simp] theorem toComma_obj_left (x : F ⊡ G) : ((toComma F G).obj x).left = x.fst := (rfl)
-@[simp] theorem toComma_obj_right (x : F ⊡ G) : ((toComma F G).obj x).right = x.snd := (rfl)
-@[simp] theorem toComma_obj_hom (x : F ⊡ G) :
-    ((toComma F G).obj x).hom = eqToHom (by rw [toComma_obj_left]) ≫ x.iso.hom ≫
-      eqToHom (by rw [toComma_obj_right]) := by
-  change x.iso.hom = 𝟙 _ ≫ x.iso.hom ≫ 𝟙 _
-  rw [Category.id_comp, Category.comp_id]
-
-@[simp] theorem toComma_map_left {x y : F ⊡ G} (f : x ⟶ y) :
-    ((toComma F G).map f).left = eqToHom (toComma_obj_left F G x) ≫ f.fst ≫
-      eqToHom (toComma_obj_left F G y).symm := by
-  change f.fst = 𝟙 _ ≫ f.fst ≫ 𝟙 _
-  rw [Category.id_comp, Category.comp_id]
-
-@[simp] theorem toComma_map_right {x y : F ⊡ G} (f : x ⟶ y) :
-    ((toComma F G).map f).right = eqToHom (toComma_obj_right F G x) ≫ f.snd ≫
-      eqToHom (toComma_obj_right F G y).symm := by
-  change f.snd = 𝟙 _ ≫ f.snd ≫ 𝟙 _
-  rw [Category.id_comp, Category.comp_id]
-
-/-- The functor `toComma F G` is fully faithful. -/
-def fullyFaithfulToComma : (toComma F G).FullyFaithful where
-  preimage f := ⟨f.left, f.right, f.w⟩
-  map_preimage _ := (rfl)
-  preimage_map _ := (rfl)
-
-/-- A faithful second functor makes the first projection faithful on morphisms. -/
-theorem hom_ext_of_faithful {F : A ⥤ B} {G : C ⥤ B} [G.Faithful] {x y : F ⊡ G}
-    {a b : x ⟶ y} (h : a.fst = b.fst) : a = b := by
-  refine hom_ext h (G.map_injective ?_)
-  apply (cancel_epi x.iso.hom).mp
-  rw [← a.w, ← b.w, h]
-
-/-- In a pullback along the identity, the source isomorphism determines the target component. -/
-noncomputable def isoOfFst {F : A ⥤ B} {x y : F ⊡ (𝟭 B)} (e : x.fst ≅ y.fst) : x ≅ y :=
-  mkIso e (x.iso.symm ≪≫ F.mapIso e ≪≫ y.iso) (by simp)
-
-@[simp] theorem isoOfFst_hom_fst {F : A ⥤ B} {x y : F ⊡ (𝟭 B)} (e : x.fst ≅ y.fst) :
-    (isoOfFst (x := x) (y := y) e).hom.fst = e.hom := (rfl)
-
-@[simp] theorem isoOfFst_inv_fst {F : A ⥤ B} {x y : F ⊡ (𝟭 B)} (e : x.fst ≅ y.fst) :
-    (isoOfFst (x := x) (y := y) e).inv.fst = e.inv := (rfl)
-
-@[simp] theorem isoOfFst_hom_snd {F : A ⥤ B} {x y : F ⊡ (𝟭 B)} (e : x.fst ≅ y.fst) :
-    (isoOfFst (x := x) (y := y) e).hom.snd = x.iso.inv ≫ F.map e.hom ≫ y.iso.hom := (rfl)
-
-@[simp] theorem isoOfFst_inv_snd {F : A ⥤ B} {x y : F ⊡ (𝟭 B)} (e : x.fst ≅ y.fst) :
-    (isoOfFst (x := x) (y := y) e).inv.snd = (y.iso.inv ≫ F.map e.inv) ≫ x.iso.hom := (rfl)
 
 section Zero
 

@@ -17,6 +17,8 @@ For strong monoidal functors `F : A ⥤ B` and `G : C ⥤ B`, the categorical pu
 inherits a monoidal structure computed componentwise, with strict monoidal projections `π₁ F G`
 and `π₂ F G`. Braided functors yield a braiding, symmetric when both source categories are
 symmetric. Right rigidity of the two sources gives right rigidity of the pullback.
+A monoidal natural isomorphism `L ⋙ F ≅ R ⋙ G` lifts strong monoidal functors `L` and `R`
+to a strong monoidal functor to the pullback. The lift is braided when both functors are.
 -/
 
 public section
@@ -250,6 +252,68 @@ noncomputable instance instMonoidalπ₂ : (π₂ F G).Monoidal :=
 @[simp] lemma π₂_δ (x y : F ⊡ G) :
     Functor.OplaxMonoidal.δ (π₂ F G) x y = 𝟙 _ := rfl
 
+section Composite
+
+variable {F G} {D : Type*} [Category* D] [MonoidalCategory D]
+
+lemma π₁_comp_ε (K : A ⥤ D) [K.Monoidal] :
+    Functor.LaxMonoidal.ε (π₁ F G ⋙ K) = Functor.LaxMonoidal.ε K := by
+  rw [Functor.LaxMonoidal.comp_ε, π₁_ε]
+  -- The projection preserves unit and tensor objects definitionally.
+  erw [K.map_id]
+  exact Category.comp_id _
+
+lemma π₂_comp_ε (K : C ⥤ D) [K.Monoidal] :
+    Functor.LaxMonoidal.ε (π₂ F G ⋙ K) = Functor.LaxMonoidal.ε K := by
+  rw [Functor.LaxMonoidal.comp_ε, π₂_ε]
+  -- The projection preserves unit and tensor objects definitionally.
+  erw [K.map_id]
+  exact Category.comp_id _
+
+lemma π₁_comp_μ (K : A ⥤ D) [K.Monoidal] (x y : F ⊡ G) :
+    Functor.LaxMonoidal.μ (π₁ F G ⋙ K) x y = Functor.LaxMonoidal.μ K x.fst y.fst := by
+  rw [Functor.LaxMonoidal.comp_μ, π₁_μ]
+  -- The projection preserves unit and tensor objects definitionally.
+  erw [K.map_id]
+  exact Category.comp_id _
+
+lemma π₂_comp_μ (K : C ⥤ D) [K.Monoidal] (x y : F ⊡ G) :
+    Functor.LaxMonoidal.μ (π₂ F G ⋙ K) x y = Functor.LaxMonoidal.μ K x.snd y.snd := by
+  rw [Functor.LaxMonoidal.comp_μ, π₂_μ]
+  -- The projection preserves unit and tensor objects definitionally.
+  erw [K.map_id]
+  exact Category.comp_id _
+
+lemma π₁_comp_η (K : A ⥤ D) [K.Monoidal] :
+    Functor.OplaxMonoidal.η (π₁ F G ⋙ K) = Functor.OplaxMonoidal.η K := by
+  rw [Functor.OplaxMonoidal.comp_η, π₁_η]
+  -- The projection preserves unit and tensor objects definitionally.
+  erw [K.map_id]
+  exact Category.id_comp _
+
+lemma π₂_comp_η (K : C ⥤ D) [K.Monoidal] :
+    Functor.OplaxMonoidal.η (π₂ F G ⋙ K) = Functor.OplaxMonoidal.η K := by
+  rw [Functor.OplaxMonoidal.comp_η, π₂_η]
+  -- The projection preserves unit and tensor objects definitionally.
+  erw [K.map_id]
+  exact Category.id_comp _
+
+lemma π₁_comp_δ (K : A ⥤ D) [K.Monoidal] (x y : F ⊡ G) :
+    Functor.OplaxMonoidal.δ (π₁ F G ⋙ K) x y = Functor.OplaxMonoidal.δ K x.fst y.fst := by
+  rw [Functor.OplaxMonoidal.comp_δ, π₁_δ]
+  -- The projection preserves unit and tensor objects definitionally.
+  erw [K.map_id]
+  exact Category.id_comp _
+
+lemma π₂_comp_δ (K : C ⥤ D) [K.Monoidal] (x y : F ⊡ G) :
+    Functor.OplaxMonoidal.δ (π₂ F G ⋙ K) x y = Functor.OplaxMonoidal.δ K x.snd y.snd := by
+  rw [Functor.OplaxMonoidal.comp_δ, π₂_δ]
+  -- The projection preserves unit and tensor objects definitionally.
+  erw [K.map_id]
+  exact Category.id_comp _
+
+end Composite
+
 section RightRigid
 
 variable {F G} (x : F ⊡ G) [HasRightDual x.fst] [HasRightDual x.snd]
@@ -259,6 +323,16 @@ noncomputable def dualIso : F.obj (x.fstᘁ) ≅ G.obj (x.sndᘁ) :=
   let := F.mapHasRightDual x.fst
   let := G.mapHasRightDual x.snd
   x.iso.rightAdjointMate.symm
+
+@[simp] lemma dualIso_hom :
+    let := F.mapHasRightDual x.fst
+    let := G.mapHasRightDual x.snd
+    (dualIso x).hom = x.iso.rightAdjointMate.inv := (rfl)
+
+@[simp] lemma dualIso_inv :
+    let := F.mapHasRightDual x.fst
+    let := G.mapHasRightDual x.snd
+    (dualIso x).inv = x.iso.rightAdjointMate.hom := (rfl)
 
 private lemma coevaluation_w :
     let d : F ⊡ G :=
@@ -278,11 +352,7 @@ private lemma coevaluation_w :
   refine (cancel_mono (Functor.OplaxMonoidal.δ G x.snd x.sndᘁ)).mp ?_
   simp only [Functor.Monoidal.ε_η_assoc, Category.assoc, Functor.Monoidal.μ_δ, Category.comp_id]
   have h := x.iso.coevaluation_comp_hom_tensorHom_rightAdjointMate_inv
-  let := F.mapExactPairing x.fst x.fstᘁ
-  let := G.mapExactPairing x.snd x.sndᘁ
-  change η_ (F.obj x.fst) (F.obj x.fstᘁ) ≫ _ = η_ (G.obj x.snd) (G.obj x.sndᘁ) at h
-  rw [Functor.mapExactPairing_coevaluation, Functor.mapExactPairing_coevaluation,
-    Category.assoc, Category.assoc] at h
+  simp only [Functor.mapHasRightDual_coevaluation, Category.assoc] at h
   exact h
 
 private lemma evaluation_w :
@@ -303,10 +373,7 @@ private lemma evaluation_w :
   refine (cancel_mono (Functor.OplaxMonoidal.η G)).mp ?_
   simp only [Functor.Monoidal.μ_δ_assoc, Category.assoc, Functor.Monoidal.ε_η, Category.comp_id]
   have h := x.iso.rightAdjointMate_inv_tensorHom_hom_comp_evaluation
-  let := F.mapExactPairing x.fst x.fstᘁ
-  let := G.mapExactPairing x.snd x.sndᘁ
-  change _ ≫ ε_ (G.obj x.snd) (G.obj x.sndᘁ) = ε_ (F.obj x.fst) (F.obj x.fstᘁ) at h
-  rw [Functor.mapExactPairing_evaluation, Functor.mapExactPairing_evaluation] at h
+  simp only [Functor.mapHasRightDual_evaluation] at h
   exact h.symm
 
 /-- Each object of `F ⊡ G` has a right dual formed componentwise from the right duals of its
@@ -358,6 +425,7 @@ variable {X : Type*} [Category* X] [MonoidalCategory X]
   (L : X ⥤ A) (R : X ⥤ C) [L.Monoidal] [R.Monoidal]
   (e : L ⋙ F ≅ R ⋙ G) [NatTrans.IsMonoidal e.hom]
 
+/-- The unit compatibility square defining the lifted unit isomorphism. -/
 lemma lift_ε_w :
     F.map (Functor.Monoidal.εIso L).hom ≫ (e.app (𝟙_ X)).hom =
       (𝟙_ (F ⊡ G)).iso.hom ≫ G.map (Functor.Monoidal.εIso R).hom := by
@@ -367,6 +435,7 @@ lemma lift_ε_w :
     Iso.symm_hom, Iso.app_hom, Functor.Monoidal.εIso_hom, Functor.Monoidal.εIso_inv,
     Functor.Monoidal.ε_η_assoc] using h
 
+/-- The tensor compatibility square defining the lifted tensor isomorphism. -/
 lemma lift_μ_w (x y : X) :
     F.map (Functor.Monoidal.μIso L x y).hom ≫ (e.app (x ⊗ y)).hom =
       ((Functor.Monoidal.μIso F (L.obj x) (L.obj y)).symm ≪≫
@@ -400,6 +469,54 @@ lemma lift_μ_w (x y : X) :
       right_unitality := fun x ↦
         hom_ext (Functor.LaxMonoidal.right_unitality L x)
           (Functor.LaxMonoidal.right_unitality R x) }
+
+@[simp] lemma liftMonoidal_ε_fst :
+    let := liftMonoidal L R e
+    (Functor.LaxMonoidal.ε
+      ((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩)).fst =
+        Functor.LaxMonoidal.ε L := (rfl)
+
+@[simp] lemma liftMonoidal_ε_snd :
+    let := liftMonoidal L R e
+    (Functor.LaxMonoidal.ε
+      ((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩)).snd =
+        Functor.LaxMonoidal.ε R := (rfl)
+
+@[simp] lemma liftMonoidal_μ_fst (x y : X) :
+    let := liftMonoidal L R e
+    (Functor.LaxMonoidal.μ
+      ((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩) x y).fst =
+        Functor.LaxMonoidal.μ L x y := (rfl)
+
+@[simp] lemma liftMonoidal_μ_snd (x y : X) :
+    let := liftMonoidal L R e
+    (Functor.LaxMonoidal.μ
+      ((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩) x y).snd =
+        Functor.LaxMonoidal.μ R x y := (rfl)
+
+@[simp] lemma liftMonoidal_η_fst :
+    let := liftMonoidal L R e
+    (Functor.OplaxMonoidal.η
+      ((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩)).fst =
+        Functor.OplaxMonoidal.η L := (rfl)
+
+@[simp] lemma liftMonoidal_η_snd :
+    let := liftMonoidal L R e
+    (Functor.OplaxMonoidal.η
+      ((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩)).snd =
+        Functor.OplaxMonoidal.η R := (rfl)
+
+@[simp] lemma liftMonoidal_δ_fst (x y : X) :
+    let := liftMonoidal L R e
+    (Functor.OplaxMonoidal.δ
+      ((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩) x y).fst =
+        Functor.OplaxMonoidal.δ L x y := (rfl)
+
+@[simp] lemma liftMonoidal_δ_snd (x y : X) :
+    let := liftMonoidal L R e
+    (Functor.OplaxMonoidal.δ
+      ((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩) x y).snd =
+        Functor.OplaxMonoidal.δ R x y := (rfl)
 
 end Lift
 

@@ -55,6 +55,7 @@ instance additive_baseChange (hsq : f'.comp i = j.comp f) :
     by rw [baseChange_comp_π₂]; infer_instance
   Functor.additive_of_comp_categoricalPullback_π _
 
+/-- The comparison is monoidal, so the two scalar extension functors lift together. -/
 instance baseChangeComparison_isMonoidal (hsq : f'.comp i = j.comp f) :
     NatTrans.IsMonoidal
       (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom :=
@@ -62,18 +63,20 @@ instance baseChangeComparison_isMonoidal (hsq : f'.comp i = j.comp f) :
     have h := NatTrans.IsMonoidal.tensor (τ := (extendScalarsFiniteProjectiveSquareIso
       (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom) x.fst y.fst
     simp only [Functor.LaxMonoidal.comp_μ, Category.assoc] at h
-    simp only [Functor.LaxMonoidal.comp_μ, π₁_μ, π₂_μ, Functor.comp_obj,
-      Category.comp_id, Functor.LaxMonoidal.id_μ, Functor.id_map,
-      baseChangeComparison_hom_app, tensorObj_fst, tensorObj_iso, Iso.trans_hom,
+    rw [Functor.LaxMonoidal.comp_μ, π₁_comp_μ, Functor.LaxMonoidal.comp_μ, π₂_comp_μ]
+    simp only [Functor.comp_obj, Category.id_comp,
+      Category.comp_id, Functor.LaxMonoidal.id_μ,
+      baseChangeComparison_hom_app, comparison_eq_iso, tensorObj_fst, tensorObj_iso, Iso.trans_hom,
       Iso.symm_hom, Functor.Monoidal.μIso_inv, Functor.Monoidal.μIso_hom, tensorIso_hom]
-    erw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.comp_id,
-      Category.comp_id, Category.assoc, Category.id_comp]
-    erw [reassoc_of% h, ← CategoryTheory.Functor.map_comp, Functor.Monoidal.μ_δ_assoc]
+    -- Reduce the projected objects of the composite functors before applying naturality.
+    erw [Category.assoc, reassoc_of% h, ← CategoryTheory.Functor.map_comp,
+      Functor.Monoidal.μ_δ_assoc]
     simp only [Functor.id_obj]
     erw [← Functor.LaxMonoidal.μ_natural, tensorHom_comp_tensorHom_assoc]
     rfl
 
-/-- The strong monoidal structure on scalar extension models is the lift of both projections. -/
+/-- The strong monoidal structure on `baseChange hsq` lifts those of
+`extendScalarsFiniteProjective i hi` and `extendScalarsFiniteProjective j hj`. -/
 noncomputable instance baseChangeMonoidal (hsq : f'.comp i = j.comp f) :
     (baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).Monoidal :=
   liftMonoidal _ _ (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq)
@@ -82,85 +85,69 @@ noncomputable instance baseChangeMonoidal (hsq : f'.comp i = j.comp f) :
 @[simp] theorem baseChange_ε_fst (hsq : f'.comp i = j.comp f) :
     (Functor.LaxMonoidal.ε (baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq)).fst =
       Functor.LaxMonoidal.ε (extendScalarsFiniteProjective i hi) := by
-  change Functor.LaxMonoidal.ε
-      (π₁ (extendScalarsFiniteProjective f hf) (𝟭 _) ⋙ extendScalarsFiniteProjective i hi) = _
-  simp only [Functor.LaxMonoidal.comp_ε, π₁_ε]
-  erw [CategoryTheory.Functor.map_id]
-  exact Category.comp_id _
+  exact (liftMonoidal_ε_fst _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq)).trans
+      (π₁_comp_ε _)
 
 /-- The target projection of the unit comparison for `baseChange`. -/
 @[simp] theorem baseChange_ε_snd (hsq : f'.comp i = j.comp f) :
     (Functor.LaxMonoidal.ε (baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq)).snd =
       Functor.LaxMonoidal.ε (extendScalarsFiniteProjective j hj) := by
-  change Functor.LaxMonoidal.ε
-      (π₂ (extendScalarsFiniteProjective f hf) (𝟭 _) ⋙ extendScalarsFiniteProjective j hj) = _
-  simp only [Functor.LaxMonoidal.comp_ε, π₂_ε]
-  erw [CategoryTheory.Functor.map_id]
-  exact Category.comp_id _
+  exact (liftMonoidal_ε_snd _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq)).trans
+      (π₂_comp_ε _)
 
 /-- The source projection of the tensor comparison for `baseChange`. -/
 @[simp] theorem baseChange_μ_fst (hsq : f'.comp i = j.comp f) (x y : ScalarExtensionModel f hf) :
     (Functor.LaxMonoidal.μ
       (baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y).fst =
       Functor.LaxMonoidal.μ (extendScalarsFiniteProjective i hi) x.fst y.fst := by
-  change Functor.LaxMonoidal.μ
-      (π₁ (extendScalarsFiniteProjective f hf) (𝟭 _) ⋙ extendScalarsFiniteProjective i hi) x y = _
-  simp only [Functor.LaxMonoidal.comp_μ, π₁_μ]
-  erw [CategoryTheory.Functor.map_id]
-  exact Category.comp_id _
+  exact (liftMonoidal_μ_fst _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y).trans
+      (π₁_comp_μ _ x y)
 
 /-- The target projection of the tensor comparison for `baseChange`. -/
 @[simp] theorem baseChange_μ_snd (hsq : f'.comp i = j.comp f) (x y : ScalarExtensionModel f hf) :
     (Functor.LaxMonoidal.μ
       (baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y).snd =
       Functor.LaxMonoidal.μ (extendScalarsFiniteProjective j hj) x.snd y.snd := by
-  change Functor.LaxMonoidal.μ
-      (π₂ (extendScalarsFiniteProjective f hf) (𝟭 _) ⋙ extendScalarsFiniteProjective j hj) x y = _
-  simp only [Functor.LaxMonoidal.comp_μ, π₂_μ]
-  erw [CategoryTheory.Functor.map_id]
-  exact Category.comp_id _
+  exact (liftMonoidal_μ_snd _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y).trans
+      (π₂_comp_μ _ x y)
 
 /-- The source projection of the inverse unit comparison for `baseChange`. -/
 @[simp] theorem baseChange_η_fst (hsq : f'.comp i = j.comp f) :
     (Functor.OplaxMonoidal.η (baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq)).fst =
       Functor.OplaxMonoidal.η (extendScalarsFiniteProjective i hi) := by
-  change Functor.OplaxMonoidal.η
-      (π₁ (extendScalarsFiniteProjective f hf) (𝟭 _) ⋙ extendScalarsFiniteProjective i hi) = _
-  simp only [Functor.OplaxMonoidal.comp_η, π₁_η]
-  erw [CategoryTheory.Functor.map_id]
-  exact Category.id_comp _
+  exact (liftMonoidal_η_fst _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq)).trans
+      (π₁_comp_η _)
 
 /-- The target projection of the inverse unit comparison for `baseChange`. -/
 @[simp] theorem baseChange_η_snd (hsq : f'.comp i = j.comp f) :
     (Functor.OplaxMonoidal.η (baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq)).snd =
       Functor.OplaxMonoidal.η (extendScalarsFiniteProjective j hj) := by
-  change Functor.OplaxMonoidal.η
-      (π₂ (extendScalarsFiniteProjective f hf) (𝟭 _) ⋙ extendScalarsFiniteProjective j hj) = _
-  simp only [Functor.OplaxMonoidal.comp_η, π₂_η]
-  erw [CategoryTheory.Functor.map_id]
-  exact Category.id_comp _
+  exact (liftMonoidal_η_snd _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq)).trans
+      (π₂_comp_η _)
 
 /-- The source projection of the inverse tensor comparison for `baseChange`. -/
 @[simp] theorem baseChange_δ_fst (hsq : f'.comp i = j.comp f) (x y : ScalarExtensionModel f hf) :
     (Functor.OplaxMonoidal.δ
       (baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y).fst =
       Functor.OplaxMonoidal.δ (extendScalarsFiniteProjective i hi) x.fst y.fst := by
-  change Functor.OplaxMonoidal.δ
-      (π₁ (extendScalarsFiniteProjective f hf) (𝟭 _) ⋙ extendScalarsFiniteProjective i hi) x y = _
-  simp only [Functor.OplaxMonoidal.comp_δ, π₁_δ]
-  erw [CategoryTheory.Functor.map_id]
-  exact Category.id_comp _
+  exact (liftMonoidal_δ_fst _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y).trans
+      (π₁_comp_δ _ x y)
 
 /-- The target projection of the inverse tensor comparison for `baseChange`. -/
 @[simp] theorem baseChange_δ_snd (hsq : f'.comp i = j.comp f) (x y : ScalarExtensionModel f hf) :
     (Functor.OplaxMonoidal.δ
       (baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y).snd =
       Functor.OplaxMonoidal.δ (extendScalarsFiniteProjective j hj) x.snd y.snd := by
-  change Functor.OplaxMonoidal.δ
-      (π₂ (extendScalarsFiniteProjective f hf) (𝟭 _) ⋙ extendScalarsFiniteProjective j hj) x y = _
-  simp only [Functor.OplaxMonoidal.comp_δ, π₂_δ]
-  erw [CategoryTheory.Functor.map_id]
-  exact Category.id_comp _
+  exact (liftMonoidal_δ_snd _ _
+    (baseChangeComparison (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq) x y).trans
+      (π₂_comp_δ _ x y)
 
 /-- Base change of scalar extension models is braided monoidal. -/
 noncomputable instance baseChangeBraided (hsq : f'.comp i = j.comp f) :
@@ -261,8 +248,7 @@ variable {R S R' S' : Type u} [CommRing R] [CommRing S] [CommRing R'] [CommRing 
 namespace ScalarExtensionModel
 
 /-- Determinant commutes with base change. The target component is the scalar extension
-along `f'` of
-the source component, conjugated by the comparisons of the two models. -/
+along `f'` of the source component, conjugated by the comparisons of the two models. -/
 noncomputable def detCoreBaseChangeIso (hsq : f'.comp i = j.comp f) :
     detCore f hf ⋙ (baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).core ≅
       (baseChange (hf := hf) (hi := hi) (hj := hj) hsq).core ⋙ detCore f' hf' :=
@@ -271,9 +257,8 @@ noncomputable def detCoreBaseChangeIso (hsq : f'.comp i = j.comp f) :
       apply CoreHom.ext
       apply Iso.ext
       apply hom_ext_of_faithful
-      erw [coreCategory_comp_iso, coreCategory_comp_iso, Iso.trans_hom, Iso.trans_hom,
-        comp_fst, comp_fst]
-      erw [isoOfFst_hom_fst, isoOfFst_hom_fst]
+      simp only [coreCategory_comp_iso, Iso.trans_hom, comp_fst, Core.isoMk_hom_iso,
+        isoOfFst_hom_fst]
       apply ObjectProperty.hom_ext
       exact extendScalarsDetIso_hom_naturality_iso (M := x.of.fst.obj) (N := y.of.fst.obj) i hi
         ((π₁ _ _ ⋙ (isFiniteProjective σ).ι).mapIso a.iso)

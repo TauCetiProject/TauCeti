@@ -361,7 +361,7 @@ theorem detIso_inv_hom_f (e : M ≅ N) : (detIso e).inv.hom.f =
   detMap_id M
 
 /-- `detIso` preserves composition of isomorphisms. -/
-theorem detIso_trans_hom {M N P : FrobeniusModuleCat σ}
+@[simp] theorem detIso_trans_hom {M N P : FrobeniusModuleCat σ}
     [Module.Finite R M.carrier] [Module.Projective R M.carrier]
     [Module.Finite R N.carrier] [Module.Projective R N.carrier]
     [Module.Finite R P.carrier] [Module.Projective R P.carrier]

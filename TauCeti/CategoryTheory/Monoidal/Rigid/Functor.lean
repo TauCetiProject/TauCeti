@@ -234,6 +234,18 @@ def mapHasRightDual (X : C) [HasRightDual X] : HasRightDual (F.obj X) where
   rightDual := F.obj (Xᘁ)
   exact := F.mapExactPairing X (Xᘁ)
 
+/-- Evaluation for the right dual transported by a strong monoidal functor. -/
+theorem mapHasRightDual_evaluation (X : C) [HasRightDual X] :
+    let := F.mapHasRightDual X
+    ε_ (F.obj X) (F.obj X)ᘁ = μ F Xᘁ X ≫ F.map (ε_ X Xᘁ) ≫ η F :=
+  F.mapExactPairing_evaluation X Xᘁ
+
+/-- Coevaluation for the right dual transported by a strong monoidal functor. -/
+theorem mapHasRightDual_coevaluation (X : C) [HasRightDual X] :
+    let := F.mapHasRightDual X
+    η_ (F.obj X) (F.obj X)ᘁ = ε F ≫ F.map (η_ X Xᘁ) ≫ δ F X Xᘁ :=
+  F.mapExactPairing_coevaluation X Xᘁ
+
 variable {F}
 
 /-- The left dual of `F.obj Y` produced by `CategoryTheory.Functor.mapHasLeftDual` is the image

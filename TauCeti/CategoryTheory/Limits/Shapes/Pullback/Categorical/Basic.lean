@@ -1,0 +1,64 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Comma.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
+
+/-!
+# Comparisons and morphisms in categorical pullbacks
+
+The fully faithful functor `toComma F G` remembers the comparison as an arrow.
+If `G` is faithful the first component determines a morphism. For `G = 𝟭 B`, an
+isomorphism of first components lifts to an isomorphism of pullback objects.
+-/
+
+public section
+
+namespace CategoryTheory.Limits.CategoricalPullback
+
+universe v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
+
+variable {A : Type u₁} {B : Type u₂} {C : Type u₃}
+  [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} C]
+  (F : A ⥤ B) (G : C ⥤ B)
+
+/-- Regard an invertible comparison as an arrow in the comma category. -/
+@[expose, simps] def toComma : F ⊡ G ⥤ Comma F G where
+  obj x := ⟨x.fst, x.snd, x.iso.hom⟩
+  map f := ⟨f.fst, f.snd, f.w⟩
+
+/-- The functor `toComma F G` is fully faithful. -/
+-- The preimage computes the additive operations of the pullback in Preadditive.lean.
+@[expose] def fullyFaithfulToComma : (toComma F G).FullyFaithful where
+  preimage f := ⟨f.left, f.right, f.w⟩
+  map_preimage _ := (rfl)
+  preimage_map _ := (rfl)
+
+/-- A faithful second functor makes the first projection faithful on morphisms. -/
+theorem hom_ext_of_faithful {F : A ⥤ B} {G : C ⥤ B} [G.Faithful] {x y : F ⊡ G}
+    {a b : x ⟶ y} (h : a.fst = b.fst) : a = b := by
+  refine hom_ext h (G.map_injective ?_)
+  apply (cancel_epi x.iso.hom).mp
+  rw [← a.w, ← b.w, h]
+
+/-- In a pullback along the identity, the source isomorphism determines the target component. -/
+noncomputable def isoOfFst {F : A ⥤ B} {x y : F ⊡ (𝟭 B)} (e : x.fst ≅ y.fst) : x ≅ y :=
+  mkIso e (x.iso.symm ≪≫ F.mapIso e ≪≫ y.iso) (by simp)
+
+@[simp] theorem isoOfFst_hom_fst {F : A ⥤ B} {x y : F ⊡ (𝟭 B)} (e : x.fst ≅ y.fst) :
+    (isoOfFst (x := x) (y := y) e).hom.fst = e.hom := (rfl)
+
+@[simp] theorem isoOfFst_inv_fst {F : A ⥤ B} {x y : F ⊡ (𝟭 B)} (e : x.fst ≅ y.fst) :
+    (isoOfFst (x := x) (y := y) e).inv.fst = e.inv := (rfl)
+
+@[simp] theorem isoOfFst_hom_snd {F : A ⥤ B} {x y : F ⊡ (𝟭 B)} (e : x.fst ≅ y.fst) :
+    (isoOfFst (x := x) (y := y) e).hom.snd = x.iso.inv ≫ F.map e.hom ≫ y.iso.hom := (rfl)
+
+@[simp] theorem isoOfFst_inv_snd {F : A ⥤ B} {x y : F ⊡ (𝟭 B)} (e : x.fst ≅ y.fst) :
+    (isoOfFst (x := x) (y := y) e).inv.snd = (y.iso.inv ≫ F.map e.inv) ≫ x.iso.hom := (rfl)
+
+end CategoryTheory.Limits.CategoricalPullback

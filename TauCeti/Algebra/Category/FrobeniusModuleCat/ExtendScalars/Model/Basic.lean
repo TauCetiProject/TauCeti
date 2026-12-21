@@ -411,21 +411,14 @@ theorem baseChange_obj_comparison (hsq : f'.comp i = j.comp f) (x : ScalarExtens
         (extendScalarsFiniteProjective j hj).mapIso x.comparison :=
   (rfl)
 
-@[simp] theorem baseChange_obj_iso (hsq : f'.comp i = j.comp f) (x : ScalarExtensionModel f hf) :
-    ((baseChange (hf' := hf') (hi := hi) (hj := hj) hsq).obj x).iso =
-      (extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf')
-        (hi := hi) (hj := hj) hsq).app x.fst ≪≫
-        (extendScalarsFiniteProjective j hj).mapIso x.iso := by
-  rw [← comparison_eq_iso, baseChange_obj_comparison, comparison_eq_iso]
-
 @[simp] theorem baseChangeComparison_hom_app (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :
     (baseChangeComparison (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app x =
       (extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf')
         (hi := hi) (hj := hj) hsq).hom.app x.fst ≫
-        (extendScalarsFiniteProjective j hj).map x.iso.hom := by
+        (extendScalarsFiniteProjective j hj).map x.comparison.hom := by
   rw [← Iso.app_hom]
-  exact congrArg Iso.hom (baseChange_obj_iso (hf' := hf') (hi := hi) (hj := hj) hsq x)
+  exact congrArg Iso.hom (baseChange_obj_comparison (hf' := hf') (hi := hi) (hj := hj) hsq x)
 
 theorem baseChange_comp_π₁ (hsq : f'.comp i = j.comp f) :
     baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq ⋙ π₁ _ _ =
