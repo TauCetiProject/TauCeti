@@ -22,6 +22,8 @@ This file proves that the Ritz values converge to the eigenvalues as the trial s
   (`TauCeti.CompactFormPair.eigenvalue_le_rayleighMinMax`): Ritz values are upper bounds.
 * If `L` contains `u₀, …, uₙ`, the bound is an equality
   (`TauCeti.CompactFormPair.eigenvalue_eq_rayleighMinMax_of_forall_mem`).
+* On the span of `u₀, …, uₙ` every nontrivial combination has `q(v) < (λₙ + ε) ‖j v‖²` for
+  `ε > 0` (`TauCeti.CompactFormPair.energy_sum_smul_lt`).
 * A strict Rayleigh bound `q(v) < C ‖j v‖²` on the nonzero combinations of a finite family is
   preserved under small perturbations of the family
   (`TauCeti.CompactFormPair.eventually_forall_energy_sum_lt`), and any such family of `n + 1`
@@ -134,7 +136,7 @@ section Eigenvectors
 
 /-- On the span of variational eigenvectors `u₀, …, uₙ` with orthonormal images and eigenvalues
 `λᵢ ≤ λₙ`, every nontrivial combination has Rayleigh quotient strictly below `λₙ + ε`. -/
-private theorem energy_sum_smul_lt {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ} {ε : ℝ} (hε : 0 < ε)
+theorem energy_sum_smul_lt {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ} {ε : ℝ} (hε : 0 < ε)
     (hlam : ∀ i ≤ n, lam i ≤ lam n) (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k))
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (c : Fin (n + 1) → 𝕜) (hc : c ≠ 0) :
     P.energy (∑ i, c i • u i) < (lam n + ε) * ‖P.inclusion (∑ i, c i • u i)‖ ^ 2 := by

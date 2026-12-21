@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 import Mathlib.Analysis.Normed.Operator.Bilinear
 
@@ -54,6 +55,9 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
   and `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`.
 * `TauCeti.CompactFormPair.energy_solutionMap_sub_eq_inner`: the energy of the error
   `S₀ f - S f` is `⟪f, j (S₀ f - S f)⟫`.
+* `TauCeti.CompactFormPair.IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace`: for a
+  coercive pair, the solution map on `V` sends `λ j u` back to `u` for every variational
+  eigenvector `u` of eigenvalue `λ`.
 * `InnerProductSpace.isCompactOperator_formSolutionMap`: the Lax--Milgram solution map
   `B♯⁻¹ ∘ j†` along a compact operator `j` between Hilbert spaces is compact.
 * `TauCeti.CompactFormPair.IsSolutionMap.eq_formSolutionMap`: when the form is invertible, the
@@ -181,6 +185,23 @@ theorem energy_solutionMap_sub_eq_inner (P : CompactFormPair ℝ V H) {L : Submo
     {S₀ S : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) (h : P.IsSolutionMap L S) (f : H) :
     P.energy (S₀ f - S f) = ⟪f, P.inclusion (S₀ f - S f)⟫_ℝ := by
   simpa [energy_def, sub_apply] using h₀.form_sub_apply_sub_apply h f f
+
+/-- **The solution map reproduces eigenvectors.** For a coercive pair, `α ‖u‖² ≤ a(u, u)` with
+`α > 0`, the solution map `S₀` on `V` sends `λ j e` to `e` for every variational eigenvector `e` of
+eigenvalue `λ`, `a(e, v) = λ ⟪j e, j v⟫` for every `v`: both solve the same variational equation. -/
+theorem IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace {P : CompactFormPair ℝ V H}
+    {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) {α : ℝ} (hα : 0 < α)
+    (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {lam : ℝ} {e : V} (he : e ∈ P.formEigenspace lam) :
+    S₀ (lam • P.inclusion e) = e := by
+  have hform (v : V) : P.form (S₀ (lam • P.inclusion e) - e) v = 0 := by
+    rw [map_sub P.form, sub_apply, h₀.form_apply _ Submodule.mem_top, mem_formEigenspace.1 he,
+      real_inner_smul_left]
+    simp
+  have h := hcoer (S₀ (lam • P.inclusion e) - e)
+  rw [energy_def, hform, map_zero] at h
+  have h2 : ‖S₀ (lam • P.inclusion e) - e‖ ^ 2 = 0 :=
+    le_antisymm (nonpos_of_mul_nonpos_right h hα) (sq_nonneg _)
+  exact sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h2))
 
 variable [CompleteSpace V]
 

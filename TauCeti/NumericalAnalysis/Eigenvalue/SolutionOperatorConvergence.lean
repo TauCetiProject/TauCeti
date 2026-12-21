@@ -22,7 +22,9 @@ variational eigenproblem: the nonzero eigenvalues of `T` are the reciprocals of 
 of the pair, and the nonzero eigenvalues of `Tᵢ` the reciprocals of the Ritz values on `Lᵢ`.
 
 For Hilbert spaces, the solution maps converge in the operator norm of `H →L[ℝ] V` if and only
-if `Tᵢ f → T f` for every `f ∈ H`. The subspaces `Lᵢ` are arbitrary.
+if `Tᵢ f → T f` for every `f ∈ H`. The subspaces `Lᵢ` are arbitrary. Without completeness,
+`α ‖S₀ - Sᵢ‖² ≤ ‖T - Tᵢ‖`, so norm convergence of the solution operators on `H` gives norm
+convergence of the solution maps.
 For convergence in the operator norm on `H` under the weaker assumption of nonnegative energy,
 see `TauCeti.CompactFormPair.tendsto_norm_of_tendsto_apply` in
 `TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.NormConvergence`.
@@ -41,6 +43,9 @@ The argument runs as follows.
 
 * `TauCeti.CompactFormPair.tendsto_iff_forall_tendsto_inclusion_apply`: `Sᵢ → S₀` in operator
   norm if and only if `j (Sᵢ f) → j (S₀ f)` for every `f`.
+* `TauCeti.CompactFormPair.norm_solutionMap_sub_le_sqrt`: `‖S₀ - S‖ ≤ √(‖T - T_S‖ / α)`, and
+  hence `TauCeti.CompactFormPair.tendsto_solutionMap_of_tendsto_norm`: if `‖T - Tᵢ‖ → 0`, then
+  `Sᵢ → S₀` in operator norm.
 
 ## References
 
@@ -96,6 +101,38 @@ theorem tendsto_apply_of_tendsto_inclusion_apply (P : CompactFormPair ℝ V H) {
     simpa [Function.comp_def, Real.sqrt_sq_eq_abs] using (Real.continuous_sqrt.tendsto 0).comp hsq
   rw [tendsto_iff_norm_sub_tendsto_zero]
   simpa [norm_sub_rev] using hnorm
+
+/-- For a coercive pair, the solution maps are controlled by the solution operators:
+`‖S₀ - S‖ ≤ √(‖j ∘ S₀ - j ∘ S‖ / α)`. This is the energy identity
+`a(S₀ f - S f, S₀ f - S f) = ⟪f, j (S₀ f - S f)⟫` together with `α ‖u‖² ≤ a(u, u)`. -/
+theorem norm_solutionMap_sub_le_sqrt (P : CompactFormPair ℝ V H) {α : ℝ} (hα : 0 < α)
+    (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {L : Submodule ℝ V} {S₀ S : H →L[ℝ] V}
+    (h₀ : P.IsSolutionMap ⊤ S₀) (h : P.IsSolutionMap L S) :
+    ‖S₀ - S‖ ≤ √(‖P.inclusion ∘L S₀ - P.inclusion ∘L S‖ / α) := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun f ↦ ?_
+  have hT : ‖P.inclusion (S₀ f - S f)‖ ≤ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S‖ * ‖f‖ := by
+    simpa [map_sub] using (P.inclusion ∘L S₀ - P.inclusion ∘L S).le_opNorm f
+  have hle := (hcoer (S₀ f - S f)).trans_eq (P.energy_solutionMap_sub_eq_inner h₀ h f)
+  have hin := real_inner_le_norm f (P.inclusion (S₀ f - S f))
+  rw [sub_apply, ← Real.sqrt_sq (norm_nonneg f), ← Real.sqrt_mul' _ (sq_nonneg _),
+    Real.le_sqrt (norm_nonneg _) (by positivity), div_mul_eq_mul_div, le_div_iff₀ hα]
+  nlinarith [mul_le_mul_of_nonneg_left hT (norm_nonneg f)]
+
+/-- For a coercive pair, norm convergence of the solution operators, `‖j ∘ S₀ - j ∘ Sᵢ‖ → 0` in
+`H →L[ℝ] H`, implies norm convergence of the solution maps, `Sᵢ → S₀` in `H →L[ℝ] V`. Neither
+space need be complete. -/
+theorem tendsto_solutionMap_of_tendsto_norm (P : CompactFormPair ℝ V H) {α : ℝ} (hα : 0 < α)
+    (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {ι : Type*} {l : Filter ι} {L : ι → Submodule ℝ V}
+    {S₀ : H →L[ℝ] V} {S : ι → H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
+    (hS : ∀ i, P.IsSolutionMap (L i) (S i))
+    (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) :
+    Tendsto S l (𝓝 S₀) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ (norm_sub_rev _ _).trans_le
+    (P.norm_solutionMap_sub_le_sqrt hα hcoer h₀ (hS i))) ?_
+  have h := hconv.div_const α
+  rw [zero_div] at h
+  simpa [Function.comp_def] using (Real.continuous_sqrt.tendsto 0).comp h
 
 variable [CompleteSpace V] [CompleteSpace H]
 
