@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SubspaceCorrection.AbstractSchwarz
 public import TauCeti.Analysis.InnerProductSpace.SubspaceCorrection.Sweep
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
@@ -109,12 +110,7 @@ private theorem norm_adjoint_sq_le_sum_add_inner (hε : IsStrengthenedCauchySchw
   -- Expand `u = x_{k+1} + ∑ j < k + 1, Pⱼ xⱼ` and split off the coarse term `j = 0`.
   have hsplit : ∑ j ∈ Iio k.succ, ⟪P k.succ u, P j (x j)⟫_ℝ =
       ⟪P k.succ u, P 0 u⟫_ℝ + ∑ m ∈ Iio k, ⟪P k.succ u, P m.succ (x m.succ)⟫_ℝ := by
-    have h : ∑ m ∈ Iio k, ⟪P k.succ u, P m.succ (x m.succ)⟫_ℝ =
-        ∑ j ∈ Ioo 0 k.succ, ⟪P k.succ u, P j (x j)⟫_ℝ := by
-      rw [← Fin.map_succEmb_Iio, sum_map]
-      simp only [Fin.coe_succEmb]
-    rw [h, ← Finset.Ico_bot, ← hx0]
-    exact (Finset.add_sum_Ioo_eq_sum_Ico (Fin.succ_pos k)).symm
+    rw [Fin.sum_Iio_succ, hx0]
   have hexp : a ^ 2 = ⟪P k.succ u, x k.succ⟫_ℝ +
       (⟪P k.succ u, P 0 u⟫_ℝ + ∑ m ∈ Iio k, ⟪P k.succ u, P m.succ (x m.succ)⟫_ℝ) := by
     rw [← hsplit, ← inner_sum, ← one_sub_partialSweep_apply, ← inner_add_right,
