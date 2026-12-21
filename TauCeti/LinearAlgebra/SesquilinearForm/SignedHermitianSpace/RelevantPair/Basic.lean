@@ -439,6 +439,13 @@ private def relevantComplementCongr {a a' : K} (h : a = a') (ha : σ a = a) (hu 
     IsometryEquiv (relevantComplement K σ r a ha hu) (relevantComplement K σ r a' ha' hu') :=
   { LinearEquiv.refl K _ with map_app' := fun p q ↦ by simp [h] }
 
+/-- The isometry `H^r ⊥ ⟨a⟩ ≅ H^r ⊥ ⟨a'⟩` is the identity on vectors. -/
+private theorem relevantComplementCongr_apply {a a' : K} (h : a = a') (ha : σ a = a)
+    (hu : IsUnit a) (ha' : σ a' = a') (hu' : IsUnit a')
+    (p : ((Fin r → K) × (Fin r → K)) × (Fin 1 → K)) :
+    relevantComplementCongr (r := r) h ha hu ha' hu' p = p :=
+  (rfl)
+
 /-- **The isometry between framed pairs.** A frame `f` of `i : W → V`, a frame `f'` of
 `i' : W' → V'` whose line vector has the same norm, and an isometric equivalence `φ : W ≅ W'`
 determine the isometric equivalence `V ≅ V'` sending `i w + ∑ uₖ xₖ + ∑ vₖ yₖ + c e` to
@@ -456,8 +463,7 @@ theorem isometryEquivOfFormEq_apply_isometryEquiv (hn : HV.form f.e f.e = HV'.fo
     (p : W × (((Fin r → K) × (Fin r → K)) × (Fin 1 → K))) :
     f.isometryEquivOfFormEq f' φ hn (f.isometryEquiv p) = f'.isometryEquiv (φ p.1, p.2) := by
   simp only [isometryEquivOfFormEq, IsometryEquiv.trans_apply, IsometryEquiv.symm_apply_apply,
-    IsometryEquiv.prod_apply]
-  rfl
+    IsometryEquiv.prod_apply, relevantComplementCongr_apply]
 
 /-- The isometry between framed pairs intertwines the embeddings: it sends `i w` to `i' (φ w)`. -/
 @[simp]

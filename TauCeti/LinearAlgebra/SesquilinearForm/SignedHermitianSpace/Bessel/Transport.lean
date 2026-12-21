@@ -23,7 +23,7 @@ equivalences with `ψ ∘ i = i' ∘ φ`; for instance `f'` may be the transport
   coordinate `b` and the Bessel character `ν` to those of `f'`. The dual vectors `yₖ` play no
   role.
 
-The transports respect identities and composites.
+The transports respect identities, inverses and composites.
 
 Taking `W' = W`, `V' = V` and `φ = 1`, this says that frames of one relevant pair related by an
 element `g` of `U(V)` fixing `i W` pointwise have Bessel subgroups conjugate by `(g, 1)`, with
@@ -57,7 +57,8 @@ conjugation.
   pair, a change of frame by `g ∈ U(V)` fixing `i W` conjugates the embedded Bessel subgroup by
   `(g, 1)`.
 * `TauCeti.SignedHermitianSpace.RelevantFrame.besselSubgroupCongr_refl`,
-  `TauCeti.SignedHermitianSpace.RelevantFrame.besselSubgroupCongr_trans`: identity and
+  `TauCeti.SignedHermitianSpace.RelevantFrame.besselSubgroupCongr_symm`,
+  `TauCeti.SignedHermitianSpace.RelevantFrame.besselSubgroupCongr_trans`: identity, inverse and
   composition laws.
 
 ## References
@@ -126,6 +127,22 @@ theorem coe_besselUnipotentCongr_apply (hx : ∀ k, ψ (f.x k) = f'.x k) (n : f.
     (f.besselUnipotentCongr f' ψ hx n : HV'.form.isometryGroup) = ψ.isometryGroupCongr n :=
   Subgroup.coe_congrOfMapEq_apply _ _ n
 
+/-- The inverse of the transport of `N` is conjugation by `ψ⁻¹`. -/
+@[simp]
+theorem coe_besselUnipotentCongr_symm_apply (hx : ∀ k, ψ (f.x k) = f'.x k)
+    (n : f'.besselUnipotent) :
+    ((f.besselUnipotentCongr f' ψ hx).symm n : HV.form.isometryGroup) =
+      ψ.isometryGroupCongr.symm n :=
+  Subgroup.coe_congrOfMapEq_symm_apply _ _ n
+
+-- Not `@[simp]`: with this in the simp set, `coe_besselUnipotentCongr_symm_apply` above is
+-- provable by `simp`, which the `simpNF` linter rejects.
+/-- The inverse of the transport of `N` along `ψ` is the transport along `ψ⁻¹`. -/
+theorem besselUnipotentCongr_symm (hx : ∀ k, ψ (f.x k) = f'.x k) :
+    (f.besselUnipotentCongr f' ψ hx).symm =
+      f'.besselUnipotentCongr f ψ.symm fun k ↦ by rw [← hx, IsometryEquiv.symm_apply_apply] :=
+  MulEquiv.ext fun n ↦ Subtype.ext (by simp)
+
 /-- The transport of `N` along the identity is the identity. -/
 @[simp]
 theorem besselUnipotentCongr_refl :
@@ -173,12 +190,13 @@ theorem besselCoordinate_besselUnipotentCongr (hx : ∀ k, ψ (f.x k) = f'.x k) 
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   -- Split `n v = (n v - v) + v` for `v = characterVector k`; `yₖ` and `y'ₖ` kill `v` and `ψ v`,
   -- and agree on `n v - v`, which lies in the flag.
-  set v := f.characterVector k
-  have hv : ((n : HV.form.isometryGroup) : V ≃ₗ[K] V) v =
-      (((n : HV.form.isometryGroup) : V ≃ₗ[K] V) v - v) + v := by abel
-  rw [coe_besselUnipotentCongr_apply, IsometryEquiv.coe_isometryGroupCongr_apply,
-    ← apply_characterVector f f' ψ hx he, IsometryEquiv.symm_apply_apply, hv, map_add, map_add,
-    map_add, apply_characterVector f f' ψ hx he, form_y_characterVector, form_y_characterVector,
+  have hv : ((n : HV.form.isometryGroup) : V ≃ₗ[K] V) (f.characterVector k) =
+      (((n : HV.form.isometryGroup) : V ≃ₗ[K] V) (f.characterVector k) - f.characterVector k) +
+        f.characterVector k := by abel
+  have hψv : ψ.symm (f'.characterVector k) = f.characterVector k := by
+    rw [IsometryEquiv.symm_apply_eq, apply_characterVector f f' ψ hx he]
+  rw [coe_besselUnipotentCongr_apply, IsometryEquiv.coe_isometryGroupCongr_apply, hψv, hv]
+  simp only [map_add, apply_characterVector f f' ψ hx he, form_y_characterVector,
     f.form_y_apply_of_mem_spanFlag f' ψ hx k (f.apply_characterVector_sub_mem_spanFlag n.prop k)]
 
 end Unipotent
@@ -204,22 +222,22 @@ theorem unitaryEmbedding_isometryGroupCongr (hi : ∀ w, ψ (i w) = i' (φ w))
   -- then `ψ c ⊥ i' W'`.
   obtain ⟨p, rfl⟩ : ∃ p, ψ (f.isometryEquiv p) = v :=
     ⟨f.isometryEquiv.symm (ψ.symm v), by simp only [IsometryEquiv.apply_symm_apply]⟩
-  set c := relevantComplementMap K f.x f.y f.e p.2
-  have hc (w : W') : HV'.form (i' w) (ψ c) = 0 := by
+  have hc (w : W') : HV'.form (i' w) (ψ (relevantComplementMap K f.x f.y f.e p.2)) = 0 := by
     rw [← φ.apply_symm_apply w, ← hi, ψ.map_app]
     exact f.form_apply_relevantComplementMap _ p.2
-  rw [IsometryEquiv.coe_isometryGroupCongr_apply ψ, IsometryEquiv.symm_apply_apply,
-    unitaryEmbedding_isometryEquiv, isometryEquiv_apply, isometryEquiv_apply, map_add, map_add,
-    map_add, hi, hi, unitaryEmbedding_apply_apply, IsometryEquiv.coe_isometryGroupCongr_apply,
-    IsometryEquiv.symm_apply_apply, f'.unitaryEmbedding_apply_of_forall_form_eq_zero _ hc]
+  simp only [IsometryEquiv.coe_isometryGroupCongr_apply ψ, IsometryEquiv.symm_apply_apply,
+    unitaryEmbedding_isometryEquiv]
+  simp only [isometryEquiv_apply, map_add, hi, unitaryEmbedding_apply_apply,
+    IsometryEquiv.coe_isometryGroupCongr_apply, IsometryEquiv.symm_apply_apply,
+    f'.unitaryEmbedding_apply_of_forall_form_eq_zero _ hc]
 
 /-- **The transport of the Bessel subgroup.** Isometric equivalences `φ : W ≅ W'` and
 `ψ : V ≅ V'` intertwining the embeddings and carrying the isotropic vectors `xₖ` of the frame `f`
 to those of the frame `f'` induce the
 isomorphism `(n, g) ↦ (ψ n ψ⁻¹, φ g φ⁻¹)` from the Bessel subgroup `N ⋊ U(W)` of `f` to that of
 `f'`. It is compatible with the embeddings in `U(V) × U(W)` and `U(V') × U(W')`
-(`TauCeti.SignedHermitianSpace.RelevantFrame.besselEmbedding_besselSubgroupCongr`) and with the
-Bessel characters
+(`TauCeti.SignedHermitianSpace.RelevantFrame.besselEmbedding_besselSubgroupCongr`) and, when `ψ`
+also sends the line vector `e` of `f` to that of `f'`, with the Bessel characters
 (`TauCeti.SignedHermitianSpace.RelevantFrame.besselCharacter_besselSubgroupCongr`). -/
 noncomputable def besselSubgroupCongr (hi : ∀ w, ψ (i w) = i' (φ w))
     (hx : ∀ k, ψ (f.x k) = f'.x k) :
@@ -241,6 +259,24 @@ theorem besselSubgroupCongr_left (hi : ∀ w, ψ (i w) = i' (φ w))
 theorem besselSubgroupCongr_right (hi : ∀ w, ψ (i w) = i' (φ w))
     (hx : ∀ k, ψ (f.x k) = f'.x k) (p : f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup) :
     (f.besselSubgroupCongr f' φ ψ hi hx p).right = φ.isometryGroupCongr p.right :=
+  (rfl)
+
+/-- The inverse of the transport of the Bessel subgroup acts on `N'` by conjugation with `ψ⁻¹`. -/
+@[simp]
+theorem besselSubgroupCongr_symm_left (hi : ∀ w, ψ (i w) = i' (φ w))
+    (hx : ∀ k, ψ (f.x k) = f'.x k)
+    (p : f'.besselUnipotent ⋊[f'.besselAction] HW'.form.isometryGroup) :
+    ((f.besselSubgroupCongr f' φ ψ hi hx).symm p).left =
+      (f.besselUnipotentCongr f' ψ hx).symm p.left :=
+  (rfl)
+
+/-- The inverse of the transport of the Bessel subgroup acts on `U(W')` by conjugation with
+`φ⁻¹`. -/
+@[simp]
+theorem besselSubgroupCongr_symm_right (hi : ∀ w, ψ (i w) = i' (φ w))
+    (hx : ∀ k, ψ (f.x k) = f'.x k)
+    (p : f'.besselUnipotent ⋊[f'.besselAction] HW'.form.isometryGroup) :
+    ((f.besselSubgroupCongr f' φ ψ hi hx).symm p).right = φ.isometryGroupCongr.symm p.right :=
   (rfl)
 
 /-- **Transport of the embedded Bessel subgroup.** The transport of the Bessel subgroup is the
@@ -283,6 +319,16 @@ theorem besselSubgroupCongr_refl :
     f.besselSubgroupCongr f (IsometryEquiv.refl HW) (IsometryEquiv.refl HV)
       (fun _ ↦ by rw [IsometryEquiv.refl_apply, IsometryEquiv.refl_apply])
       (fun _ ↦ IsometryEquiv.refl_apply _) = MulEquiv.refl _ :=
+  MulEquiv.ext fun p ↦ SemidirectProduct.ext (Subtype.ext (by simp)) (by simp)
+
+/-- The inverse of the transport of the Bessel subgroup along `(φ, ψ)` is the transport along
+`(φ⁻¹, ψ⁻¹)`. -/
+theorem besselSubgroupCongr_symm (hi : ∀ w, ψ (i w) = i' (φ w))
+    (hx : ∀ k, ψ (f.x k) = f'.x k) :
+    (f.besselSubgroupCongr f' φ ψ hi hx).symm =
+      f'.besselSubgroupCongr f φ.symm ψ.symm
+        (fun w ↦ by rw [IsometryEquiv.symm_apply_eq, hi, IsometryEquiv.apply_symm_apply])
+        fun k ↦ by rw [← hx, IsometryEquiv.symm_apply_apply] :=
   MulEquiv.ext fun p ↦ SemidirectProduct.ext (Subtype.ext (by simp)) (by simp)
 
 /-- The transport of the Bessel subgroup along a composite is the composite of the transports. -/

@@ -34,6 +34,7 @@ with itself (`TauCeti.SignedHermitianSpace.IsometryEquiv.ofMemIsometryGroup`).
   `U(H₁) ≃* U(H₂)` given by conjugating by an isometric equivalence `f : H₁ ≅ H₂`, the case of
   `LinearMap.isometryGroupCongr`. It is functorial
   (`TauCeti.SignedHermitianSpace.IsometryEquiv.isometryGroupCongr_refl`,
+  `TauCeti.SignedHermitianSpace.IsometryEquiv.isometryGroupCongr_symm`,
   `TauCeti.SignedHermitianSpace.IsometryEquiv.isometryGroupCongr_trans`), and for an element of
   `U(H)` it is the inner automorphism
   (`TauCeti.SignedHermitianSpace.IsometryEquiv.isometryGroupCongr_ofMemIsometryGroup`).
@@ -217,20 +218,26 @@ theorem coe_isometryGroupCongr_symm_apply (f : IsometryEquiv H₁ H₂) (g : H�
 /-- Conjugation by the identity isometric equivalence is the identity of `U(H)`. -/
 @[simp]
 theorem isometryGroupCongr_refl : (refl H).isometryGroupCongr = MulEquiv.refl _ :=
-  MulEquiv.ext fun _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ by simp [refl_apply]; rfl)
+  LinearMap.isometryGroupCongr_refl H.form
+
+/-- Conjugation by the inverse is the inverse of the conjugation. -/
+@[simp]
+theorem isometryGroupCongr_symm (f : IsometryEquiv H₁ H₂) :
+    f.symm.isometryGroupCongr = f.isometryGroupCongr.symm :=
+  LinearMap.isometryGroupCongr_symm f.toLinearEquiv f.map_app
 
 /-- Conjugation by a composite is the composite of the conjugations. -/
 @[simp]
 theorem isometryGroupCongr_trans (f : IsometryEquiv H₁ H₂) (g : IsometryEquiv H₂ H₃) :
     (f.trans g).isometryGroupCongr = f.isometryGroupCongr.trans g.isometryGroupCongr :=
-  MulEquiv.ext fun _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ by simp; rfl)
+  LinearMap.isometryGroupCongr_trans f.toLinearEquiv g.toLinearEquiv f.map_app g.map_app
 
 /-- Conjugation by an element `g` of `U(H)`, viewed as an isometric equivalence of `H` with
 itself, is the inner automorphism `h ↦ g h g⁻¹` of `U(H)`. -/
 @[simp]
 theorem isometryGroupCongr_ofMemIsometryGroup (g : H.form.isometryGroup) :
     (ofMemIsometryGroup g.prop).isometryGroupCongr = MulAut.conj g :=
-  MulEquiv.ext fun _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ by simp; rfl)
+  LinearMap.isometryGroupCongr_coe_eq_conj g
 
 /-- Two isometries of `H₂` are equal exactly when their conjugates back to `H₁` are equal as
 linear equivalences. -/
