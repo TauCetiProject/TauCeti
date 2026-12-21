@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Combinatorics.SimpleGraph.Operations
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
 # The Prüfer correspondence and Cayley's formula
@@ -33,6 +34,9 @@ So both counts are sums over `u` of the counts for `{ℓ}ᶜ` and `k` lowered by
 * `SimpleGraph.exists_equiv_isTree_pruferCode`: the **Prüfer correspondence**. For `2 ≤ n`, there
   is a bijection from the trees on `V` to the sequences `Fin (n - 2) → V` under which every vertex
   occurs in the image of a tree one time fewer than its degree.
+* `SimpleGraph.card_isTree_degree_eq_card_fun`: for `k : V → ℕ`, the trees in which every vertex
+  `v` has degree `k v + 1` are as many as the sequences of length `n - 2` in which every vertex
+  `v` occurs `k v` times.
 * `SimpleGraph.card_isTree`: **Cayley's formula**. A nonempty finite type with `n` elements
   carries `n ^ (n - 2)` trees.
 
@@ -49,125 +53,6 @@ public section
 namespace SimpleGraph
 
 variable {V : Type*}
-
-/-! ### Deleting and adding a leaf -/
-
-section Leaf
-
-variable {ℓ u : V}
-
-/-- The vertex `ℓ` has no neighbour in a graph spanned by a graph on `{ℓ}ᶜ`. -/
-private theorem not_adj_spanningCoe_compl_singleton (T : SimpleGraph ({ℓ}ᶜ : Set V)) (x : V) :
-    ¬T.spanningCoe.Adj ℓ x := by
-  intro h
-  rw [map_adj] at h
-  obtain ⟨a, b, -, ha, -⟩ := h
-  exact a.property ha
-
-private theorem spanningCoe_compl_singleton_adj {T : SimpleGraph ({ℓ}ᶜ : Set V)}
-    {a b : ({ℓ}ᶜ : Set V)} : T.spanningCoe.Adj a b ↔ T.Adj a b :=
-  map_adj_apply (f := Function.Embedding.subtype _)
-
-/-- Adding the edge `ℓu` to a graph spanned by a graph on `{ℓ}ᶜ` makes `u` the only neighbour of
-`ℓ`. -/
-private theorem neighborSet_spanningCoe_sup_edge (hu : u ≠ ℓ) (T : SimpleGraph ({ℓ}ᶜ : Set V)) :
-    (T.spanningCoe ⊔ edge ℓ u).neighborSet ℓ = {u} := by
-  ext x
-  simp only [mem_neighborSet, sup_adj, edge_adj, Set.mem_singleton_iff,
-    not_adj_spanningCoe_compl_singleton T x, false_or]
-  grind
-
-/-- Deleting a vertex `ℓ` and adding it back as a leaf at `u` recovers the graph when `u` was
-the only neighbour of `ℓ`. -/
-private theorem spanningCoe_induce_sup_edge {T : SimpleGraph V} (hℓ : T.neighborSet ℓ = {u}) :
-    (T.induce ({ℓ}ᶜ : Set V)).spanningCoe ⊔ edge ℓ u = T := by
-  have hadj : ∀ x, T.Adj ℓ x ↔ x = u := fun x => by
-    rw [← mem_neighborSet, hℓ, Set.mem_singleton_iff]
-  ext x y
-  simp only [sup_adj, edge_adj, map_adj, comap_adj, Function.Embedding.coe_subtype,
-    Subtype.exists, Set.mem_compl_singleton_iff]
-  constructor
-  · rintro (⟨a, -, b, -, h, rfl, rfl⟩ | ⟨(⟨rfl, rfl⟩ | ⟨rfl, rfl⟩), -⟩)
-    · exact h
-    · exact (hadj _).2 rfl
-    · exact ((hadj _).2 rfl).symm
-  · intro h
-    by_cases hx : x = ℓ
-    · subst hx
-      exact Or.inr ⟨Or.inl ⟨rfl, (hadj y).1 h⟩, h.ne⟩
-    by_cases hy : y = ℓ
-    · subst hy
-      exact Or.inr ⟨Or.inr ⟨(hadj x).1 h.symm, rfl⟩, h.ne⟩
-    exact Or.inl ⟨x, hx, y, hy, h, rfl, rfl⟩
-
-/-- Adding a leaf `ℓ` to a graph on `{ℓ}ᶜ` and deleting it again gives back the graph. -/
-private theorem induce_spanningCoe_sup_edge (T : SimpleGraph ({ℓ}ᶜ : Set V)) :
-    (T.spanningCoe ⊔ edge ℓ u).induce ({ℓ}ᶜ : Set V) = T := by
-  ext a b
-  simp only [comap_adj, Function.Embedding.coe_subtype, sup_adj, edge_adj,
-    spanningCoe_compl_singleton_adj]
-  have ha : (a : V) ≠ ℓ := a.property
-  have hb : (b : V) ≠ ℓ := b.property
-  grind
-
-/-- Deleting a leaf of a tree leaves a tree. -/
-private theorem IsTree.induce_compl_singleton {T : SimpleGraph V} (hT : T.IsTree)
-    (hℓ : T.neighborSet ℓ = {u}) : (T.induce ({ℓ}ᶜ : Set V)).IsTree := by
-  have : Fintype (T.neighborSet ℓ) :=
-    (hℓ ▸ Set.finite_singleton u : (T.neighborSet ℓ).Finite).fintype
-  refine ⟨hT.connected.induce_compl_singleton_of_degree_eq_one ?_, hT.isAcyclic.induce _⟩
-  rw [← ncard_neighborSet, hℓ, Set.ncard_singleton]
-
-/-- Adding a leaf `ℓ` at `u` to a tree on `{ℓ}ᶜ` gives a tree. -/
-private theorem IsTree.spanningCoe_sup_edge [Finite V] (hu : u ≠ ℓ)
-    {T : SimpleGraph ({ℓ}ᶜ : Set V)} (hT : T.IsTree) : (T.spanningCoe ⊔ edge ℓ u).IsTree := by
-  rw [isTree_iff_connected_and_card]
-  refine ⟨(connected_iff_exists_forall_reachable _).2 ⟨u, fun w => ?_⟩, ?_⟩
-  · by_cases hw : w = ℓ
-    · subst hw
-      exact Adj.reachable (by simp [edge_adj, hu])
-    · exact ((hT.connected ⟨u, hu⟩ ⟨w, hw⟩).map
-        (Embedding.map (Function.Embedding.subtype _) T).toHom).mono le_sup_left
-  · have hnot : s(ℓ, u) ∉ T.spanningCoe.edgeSet := fun h =>
-      not_adj_spanningCoe_compl_singleton T u h
-    rw [Nat.card_coe_set_eq, edgeSet_sup, edgeSet_edge_of_ne hu.symm, Set.union_singleton,
-      Set.ncard_insert_of_notMem hnot, edgeSet_map,
-      Set.ncard_image_of_injective _ (Function.Embedding.subtype _).sym2Map.injective,
-      hT.ncard_edgeSet_add_one, Nat.card_coe_set_eq, add_comm,
-      ← Set.ncard_singleton ℓ, Set.ncard_add_ncard_compl]
-
-/-- Deleting a leaf `ℓ` whose neighbour is `u` lowers the degree of `u` by one and keeps the
-other degrees. -/
-private theorem ncard_neighborSet_induce_compl_singleton [Finite V] [DecidableEq V]
-    {T : SimpleGraph V} (hℓ : T.neighborSet ℓ = {u}) (w : ({ℓ}ᶜ : Set V)) :
-    ((T.induce ({ℓ}ᶜ : Set V)).neighborSet w).ncard + (if (w : V) = u then 1 else 0) =
-      (T.neighborSet w).ncard := by
-  have himage : Subtype.val '' (T.induce ({ℓ}ᶜ : Set V)).neighborSet w =
-      T.neighborSet w \ {ℓ} := by
-    ext x
-    simp only [Set.mem_image, mem_neighborSet, comap_adj, Function.Embedding.coe_subtype,
-      Subtype.exists, Set.mem_compl_singleton_iff, exists_and_right, exists_eq_right,
-      Set.mem_sdiff, Set.mem_singleton_iff]
-    tauto
-  have hmem : ℓ ∈ T.neighborSet w ↔ (w : V) = u := by
-    rw [mem_neighborSet, adj_comm, ← mem_neighborSet, hℓ, Set.mem_singleton_iff, eq_comm]
-  rw [← Set.ncard_image_of_injective _ Subtype.val_injective, himage]
-  split_ifs with h
-  · exact Set.ncard_sdiff_singleton_add_one (hmem.2 h)
-  · rw [Set.sdiff_singleton_eq_self (mt hmem.1 h), add_zero]
-
-/-- The trees on `V` in which `ℓ` is a leaf with neighbour `u` correspond to the trees on
-`{ℓ}ᶜ`, by deleting `ℓ`. -/
-private def leafEquiv [Finite V] (hu : u ≠ ℓ) :
-    {T : SimpleGraph V // T.IsTree ∧ T.neighborSet ℓ = {u}} ≃
-      {T : SimpleGraph ({ℓ}ᶜ : Set V) // T.IsTree} where
-  toFun T := ⟨T.val.induce _, T.property.1.induce_compl_singleton T.property.2⟩
-  invFun T := ⟨T.val.spanningCoe ⊔ edge ℓ u, T.property.spanningCoe_sup_edge hu,
-    neighborSet_spanningCoe_sup_edge hu T.val⟩
-  left_inv T := Subtype.ext (spanningCoe_induce_sup_edge T.property.2)
-  right_inv T := Subtype.ext (induce_spanningCoe_sup_edge T.val)
-
-end Leaf
 
 /-! ### The two recursions -/
 
@@ -285,10 +170,19 @@ private theorem card_isTree_adj_eq [Finite V] {ℓ u : V} (hu : u ≠ ℓ) (k : 
       · exact hdeg ⟨v, hv⟩
   refine Nat.card_congr ((Equiv.subtypeEquivRight hiff).trans <|
     (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans <|
-      ((leafEquiv hu).subtypeEquiv fun T => forall_congr' fun w => ?_).trans <|
+      ((isTreeLeafEquiv hu).subtypeEquiv fun T => forall_congr' fun w => ?_).trans <|
         Equiv.subtypeSubtypeEquivSubtypeInter _ _)
-  rw [← ncard_neighborSet_induce_compl_singleton T.property.2 w]
-  rfl
+  -- Deleting `ℓ` lowers the degree of its neighbour `u` by one and keeps the other degrees.
+  classical
+  have := Fintype.ofFinite V
+  have hadj : T.val.Adj w ℓ ↔ (w : V) = u := by
+    rw [adj_comm, ← mem_neighborSet, T.property.2, Set.mem_singleton_iff, eq_comm]
+  rw [isTreeLeafEquiv_apply_coe, ncard_neighborSet, ncard_neighborSet,
+    degree_induce_compl_singleton, if_congr hadj rfl rfl]
+  split_ifs with h
+  · have := (T.val.degree_pos_iff_exists_adj w).2 ⟨ℓ, hadj.2 h⟩
+    omega
+  · rfl
 
 end Count
 
@@ -300,9 +194,7 @@ private theorem isTree_and_forall_ncard_neighborSet_eq_one_iff [Fintype V]
     (hV : Fintype.card V = 2) (T : SimpleGraph V) :
     (T.IsTree ∧ ∀ v, (T.neighborSet v).ncard = 1) ↔ T = ⊤ := by
   have hcompl (v : V) : ({v}ᶜ : Set V).ncard = 1 := by
-    have := Set.ncard_add_ncard_compl {v}
-    rw [Set.ncard_singleton, Nat.card_eq_fintype_card, hV] at this
-    omega
+    rw [Set.ncard_compl, Set.ncard_singleton, Nat.card_eq_fintype_card, hV]
   constructor
   · rintro ⟨-, hdeg⟩
     ext x y
@@ -348,8 +240,7 @@ private theorem card_isTree_eq_card_count_of_card_eq_two [Fintype V]
       refine ⟨fun T => hv ?_⟩
       have hle : (T.val.neighborSet v).ncard ≤ ({v}ᶜ : Set V).ncard :=
         Set.ncard_le_ncard fun w (h : T.val.Adj v w) => h.ne.symm
-      have := Set.ncard_add_ncard_compl {v}
-      rw [Set.ncard_singleton, Nat.card_eq_fintype_card, hV] at this
+      rw [Set.ncard_compl, Set.ncard_singleton, Nat.card_eq_fintype_card, hV] at hle
       have := T.property.2 v
       omega
     rw [Nat.card_of_isEmpty, Nat.card_of_isEmpty]
@@ -418,17 +309,16 @@ private theorem card_isTree_adj_eq_card_count [Fintype V] [DecidableEq V] {n : �
       (by rw [hℓ, Nat.zero_sub])]
   exact ih fun w => k w - if (w : V) = u then 1 else 0
 
-/-- The trees on `V` in which every vertex `v` has degree `k v + 1` are as many as the sequences of
-`n` vertices in which every vertex `v` occurs `k v` times, where `n + 2` is the number of
-vertices. -/
-private theorem card_isTree_eq_card_count (n : ℕ) :
-    ∀ (V : Type*) [Fintype V], Fintype.card V = n + 2 → ∀ k : V → ℕ,
-      Nat.card {T : SimpleGraph V // T.IsTree ∧ ∀ v, (T.neighborSet v).ncard = k v + 1} =
-        Nat.card {f : Fin n → V // ∀ v, {i | f i = v}.ncard = k v} := by
-  induction n with
-  | zero => exact fun V _ hV k => card_isTree_eq_card_count_of_card_eq_two hV k
+/-- **Trees with prescribed degrees.** On a finite type with `n + 2` elements, the trees in which
+every vertex `v` has degree `k v + 1` are as many as the sequences of `n` vertices in which every
+vertex `v` occurs `k v` times. -/
+theorem card_isTree_degree_eq_card_fun [Fintype V] {n : ℕ} (hV : Fintype.card V = n + 2)
+    (k : V → ℕ) :
+    Nat.card {T : SimpleGraph V // T.IsTree ∧ ∀ v, (T.neighborSet v).ncard = k v + 1} =
+      Nat.card {f : Fin n → V // ∀ v, {i | f i = v}.ncard = k v} := by
+  induction n generalizing V with
+  | zero => exact card_isTree_eq_card_count_of_card_eq_two hV k
   | succ n ih =>
-    intro V _ hV k
     classical
     have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.1 (by omega)
     by_cases hleaf : ∃ ℓ, k ℓ = 0
@@ -446,11 +336,10 @@ private theorem card_isTree_eq_card_count (n : ℕ) :
           ⟨fun g => by simpa [hℓ] using g.property u⟩
         rw [Nat.card_of_isEmpty, Nat.card_of_isEmpty]
       have hs : Fintype.card ({ℓ}ᶜ : Set V) = n + 2 := by
-        have := Set.ncard_add_ncard_compl {ℓ}
-        rw [Set.ncard_singleton, Nat.card_eq_fintype_card, hV, ← Nat.card_coe_set_eq,
-          Nat.card_eq_fintype_card] at this
-        omega
-      exact card_isTree_adj_eq_card_count hu hs k hℓ (ih _ hs)
+        rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, Set.ncard_compl, Set.ncard_singleton,
+          Nat.card_eq_fintype_card, hV]
+        rfl
+      exact card_isTree_adj_eq_card_count hu hs k hℓ (ih hs)
     · push Not at hleaf
       rw [card_isTree_eq_zero hleaf, card_count_eq_zero (by omega) hleaf]
 
@@ -475,7 +364,7 @@ theorem exists_equiv_isTree_pruferCode [Fintype V] (hV : 2 ≤ Fintype.card V) :
     rw [Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter (fun T : SimpleGraph V => T.IsTree)
       (fun T => (fun v => (T.neighborSet v).ncard - 1) = k)).trans
         (Equiv.subtypeEquivRight fun T => ?_)),
-      card_isTree_eq_card_count (Fintype.card V - 2) V (by omega) k]
+      card_isTree_degree_eq_card_fun (n := Fintype.card V - 2) (by omega) k]
     · exact Nat.card_congr (Equiv.subtypeEquivRight fun f => funext_iff.symm)
     · simp only [funext_iff]
       refine and_congr_right fun hT => forall_congr' fun v => ?_
@@ -485,13 +374,14 @@ theorem exists_equiv_isTree_pruferCode [Fintype V] (hV : 2 ≤ Fintype.card V) :
     Classical.choice (Finite.card_eq.1 (hfiber k))
   refine ⟨(Equiv.sigmaFiberEquiv D).symm.trans
     ((Equiv.sigmaCongrRight e).trans (Equiv.sigmaFiberEquiv C)), fun T v => ?_⟩
-  have hC : {i | (e (D T) ⟨T, rfl⟩).val i = v}.ncard = (T.val.neighborSet v).ncard - 1 :=
-    congr_fun (e (D T) ⟨T, rfl⟩).property v
+  -- The fibre of `D` containing `T` is the fibre over `D T`, so `e` sends `T` into the fibre of
+  -- `C` over `D T`.
+  have hC : C (e _ ((Equiv.sigmaFiberEquiv D).symm T).2).val v = D T v :=
+    (congr_fun (e _ _).property v).trans (congr_fun (Equiv.sigmaFiberEquiv_symm_apply_fst D T) v)
   have := hpos T.val T.property v
-  rw [Equiv.trans_apply, Equiv.trans_apply,
-    show (Equiv.sigmaFiberEquiv D).symm T = ⟨D T, ⟨T, rfl⟩⟩ from rfl,
-    Equiv.sigmaCongrRight_apply, Equiv.sigmaFiberEquiv_apply]
-  dsimp only
+  rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.sigmaCongrRight_apply,
+    Equiv.sigmaFiberEquiv_apply]
+  dsimp only [C, D] at hC ⊢
   omega
 
 /-- **Cayley's formula.** A nonempty finite type with `n` elements carries `n ^ (n - 2)` trees. -/
