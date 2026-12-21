@@ -143,7 +143,8 @@ private theorem congr_mul_rotation_of_gen (w : L ≃ₐ[F] L) (σ : K ≃ₐ[F] 
 
 /-- The untwisted coefficient action carries each rotation to the rotation by the conjugate
 root of unity. -/
-theorem congr_one_mul_kummerRotationBaseChange (g : M ≃ₐ[F] M) (ζ : rootsOfUnity m M) :
+theorem tensorProductCongr_one_mul_kummerRotationBaseChange
+    (g : M ≃ₐ[F] M) (ζ : rootsOfUnity m M) :
     Algebra.TensorProduct.congr (1 : L ≃ₐ[F] L) g *
         (kummerRotationBaseChange F hy hgen hm ζ).restrictScalars F =
       (kummerRotationBaseChange F hy hgen hm (restrictRootsOfUnity g m ζ)).restrictScalars F *
@@ -173,8 +174,8 @@ variable {F} (σ : K ≃ₐ[F] K) (hσ : σ a = a⁻¹)
 
 /-- Acting by the reflection and by `g` on constants conjugates a rotation by `ζ` to the
 rotation by `g(ζ)⁻¹`. Taking `g = 1` recovers the dihedral relation. -/
-theorem congr_kummerReflection_mul_kummerRotationBaseChange [CommRing M] [Algebra F M]
-    (g : M ≃ₐ[F] M) (ζ : rootsOfUnity m M) :
+theorem tensorProductCongr_kummerReflection_mul_kummerRotationBaseChange
+    [CommRing M] [Algebra F M] (g : M ≃ₐ[F] M) (ζ : rootsOfUnity m M) :
     Algebra.TensorProduct.congr (kummerReflection hy hgen hm σ hσ) g *
         (kummerRotationBaseChange F hy hgen hm ζ).restrictScalars F =
       (kummerRotationBaseChange F hy hgen hm (restrictRootsOfUnity g m ζ)⁻¹).restrictScalars F *
@@ -192,8 +193,9 @@ theorem commute_quadraticTwistAction_kummerRotationBaseChange_of_restrictRootsOf
       ((kummerRotationBaseChange F hy hgen hm ζ).restrictScalars F) := by
   rw [Commute, SemiconjBy, AlgEquiv.quadraticTwistAction_apply]
   rcases Int.units_eq_one_or (δ g) with s | s
-  · simpa [s, hδ] using congr_one_mul_kummerRotationBaseChange F hy hgen hm g ζ
-  · simpa [s, hδ] using congr_kummerReflection_mul_kummerRotationBaseChange hy hgen hm σ hσ g ζ
+  · simpa [s, hδ] using tensorProductCongr_one_mul_kummerRotationBaseChange F hy hgen hm g ζ
+  · simpa [s, hδ] using
+      tensorProductCongr_kummerReflection_mul_kummerRotationBaseChange hy hgen hm σ hσ g ζ
 
 variable [Field M] [Algebra F M]
 
