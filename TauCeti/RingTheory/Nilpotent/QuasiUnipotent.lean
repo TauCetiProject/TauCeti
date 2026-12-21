@@ -28,7 +28,7 @@ that follows is in `TauCeti/RepresentationTheory/WeilDeligne/Tame.lean`.
 
 Over a field of characteristic zero, the part of finite order of a quasi-unipotent invertible matrix
 is its semisimple part. The construction here needs no field and no Jordan decomposition. If `u` is
-not quasi-unipotent, then `N = 0` by definition and `Units.finitePart u = u`, which need not be
+not quasi-unipotent, then `N = 0` by definition and `Units.finOrderPart u = u`, which need not be
 semisimple.
 
 ## Main declarations
@@ -37,21 +37,21 @@ semisimple.
 * `Units.monodromy` and `Units.monodromy_eq_inv_smul_log_pow`: the exponent formula.
 * `Units.monodromy_eq_log` and `Units.monodromy_eq_zero_of_isOfFinOrder`: the monodromy operator of
   a unipotent unit and of a unit of finite order.
-* `Units.finitePart`: the part of finite order.
-* `Units.finitePart_eq_one` and `Units.finitePart_eq_self_of_isOfFinOrder`: the part of finite order
-  of a unipotent unit and of a unit of finite order.
-* `Units.finitePart_of_not_isQuasiUnipotent`: the fallback for a unit that is not quasi-unipotent.
-* `Units.monodromy_finitePart` and `Units.finitePart_finitePart`: the part of finite order has the
-  monodromy operator zero, and it is equal to its own part of finite order.
-* `Units.monodromy_mul_nilpotentExpUnit` and `Units.finitePart_mul_nilpotentExpUnit`:
+* `Units.finOrderPart`: the part of finite order.
+* `Units.finOrderPart_eq_one` and `Units.finOrderPart_eq_self_of_isOfFinOrder`: the finite-order
+  part of a unipotent unit and of a unit of finite order.
+* `Units.finOrderPart_of_not_isQuasiUnipotent`: the fallback for a unit that is not quasi-unipotent.
+* `Units.monodromy_finOrderPart` and `Units.finOrderPart_finOrderPart`: the finite-order part
+  has zero monodromy and is its own finite-order part.
+* `Units.monodromy_mul_nilpotentExpUnit` and `Units.finOrderPart_mul_nilpotentExpUnit`:
   the decomposition is unique.
-* `Units.monodromy_inv` and `Units.finitePart_inv`: the inverse of a unit.
-* `Units.IsQuasiUnipotent.map`, `Units.monodromy_map` and `Units.finitePart_map`: the image of a
+* `Units.monodromy_inv` and `Units.finOrderPart_inv`: the inverse of a unit.
+* `Units.IsQuasiUnipotent.map`, `Units.monodromy_map` and `Units.finOrderPart_map`: the image of a
   quasi-unipotent unit under a ring homomorphism.
 * `Units.conj_monodromy_of_conj_eq_pow`: the scaling of the monodromy operator.
 * `TauCeti.conj_mul_nilpotentExpUnit_of_conj_eq_pow`: conjugation acts by a power on a product
   of a unit and a commuting exponential under the corresponding hypotheses on the factors.
-* `Units.conj_finitePart_of_conj_eq_pow`: the tame relation for the part of finite order.
+* `Units.conj_finOrderPart_of_conj_eq_pow`: the tame relation for the part of finite order.
 
 ## References
 
@@ -267,19 +267,19 @@ theorem conj_monodromy_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ 
 
 /-- **The part of finite order of a quasi-unipotent unit**: the product of `u` and the inverse of
 the exponential of its monodromy operator. If `u` is not quasi-unipotent, this is `u`. -/
-noncomputable def finitePart (u : Aˣ) : Aˣ :=
+noncomputable def finOrderPart (u : Aˣ) : Aˣ :=
   u * (nilpotentExpUnit (isNilpotent_monodromy u))⁻¹
 
 /-- The definition of the part of finite order. -/
-theorem finitePart_def (u : Aˣ) :
-    finitePart u = u * (nilpotentExpUnit (isNilpotent_monodromy u))⁻¹ := by
-  rw [finitePart]
+theorem finOrderPart_def (u : Aˣ) :
+    finOrderPart u = u * (nilpotentExpUnit (isNilpotent_monodromy u))⁻¹ := by
+  rw [finOrderPart]
 
 /-- The decomposition of a unit. -/
 @[simp]
-theorem finitePart_mul_nilpotentExpUnit_monodromy (u : Aˣ) :
-    finitePart u * nilpotentExpUnit (isNilpotent_monodromy u) = u := by
-  rw [finitePart, _root_.inv_mul_cancel_right]
+theorem finOrderPart_mul_nilpotentExpUnit_monodromy (u : Aˣ) :
+    finOrderPart u * nilpotentExpUnit (isNilpotent_monodromy u) = u := by
+  rw [finOrderPart, _root_.inv_mul_cancel_right]
 
 /-- A unit commutes with its monodromy operator. -/
 theorem commute_monodromy (u : Aˣ) : Commute (u : A) (monodromy u) := by
@@ -288,66 +288,66 @@ theorem commute_monodromy (u : Aˣ) : Commute (u : A) (monodromy u) := by
   exact h.symm
 
 /-- The part of finite order commutes with the monodromy operator. -/
-theorem commute_finitePart_monodromy (u : Aˣ) :
-    Commute (finitePart u : A) (monodromy u) := by
+theorem commute_finOrderPart_monodromy (u : Aˣ) :
+    Commute (finOrderPart u : A) (monodromy u) := by
   have h : Commute (nilpotentExpUnit (isNilpotent_monodromy u) : A) (monodromy u) := by
     rw [coe_nilpotentExpUnit]
     exact (Commute.refl (monodromy u)).nilpotentExp_right.symm
   exact (commute_monodromy u).mul_left h.units_inv_left
 
 /-- The part of finite order of a unipotent unit is `1`. -/
-theorem finitePart_eq_one {u : Aˣ} (h : IsNilpotent ((u : A) - 1)) : finitePart u = 1 := by
-  rw [finitePart, _root_.mul_inv_eq_one]
+theorem finOrderPart_eq_one {u : Aˣ} (h : IsNilpotent ((u : A) - 1)) : finOrderPart u = 1 := by
+  rw [finOrderPart, _root_.mul_inv_eq_one]
   simp only [monodromy_eq_log h, nilpotentExpUnit_log u h]
 
 /-- The part of finite order of a power. -/
 @[simp]
-theorem finitePart_pow (u : Aˣ) (q : ℕ) : finitePart (u ^ q) = finitePart u ^ q := by
+theorem finOrderPart_pow (u : Aˣ) (q : ℕ) : finOrderPart (u ^ q) = finOrderPart u ^ q := by
   have hN := isNilpotent_monodromy u
   have hc := (commute_monodromy u).nilpotentExpUnit_right hN
   have hq : nilpotentExpUnit (isNilpotent_monodromy (u ^ q)) = nilpotentExpUnit hN ^ q := by
     simp only [nilpotentExpUnit_pow, monodromy_pow]
-  rw [finitePart, finitePart, hq, hc.inv_right.mul_pow, inv_pow]
+  rw [finOrderPart, finOrderPart, hq, hc.inv_right.mul_pow, inv_pow]
 
 /-- The part of finite order has finite order. -/
-theorem isOfFinOrder_finitePart {u : Aˣ} (hu : IsQuasiUnipotent u) :
-    IsOfFinOrder (finitePart u) := by
+theorem isOfFinOrder_finOrderPart {u : Aˣ} (hu : IsQuasiUnipotent u) :
+    IsOfFinOrder (finOrderPart u) := by
   obtain ⟨m, hm, h⟩ := hu
   refine isOfFinOrder_iff_pow_eq_one.mpr ⟨m, Nat.pos_of_ne_zero hm, ?_⟩
-  rw [← finitePart_pow, finitePart_eq_one h]
+  rw [← finOrderPart_pow, finOrderPart_eq_one h]
 /-- A unit is equal to its part of finite order if its monodromy operator is zero. -/
-theorem finitePart_eq_self_of_monodromy_eq_zero {u : Aˣ} (hu : monodromy u = 0) :
-    finitePart u = u := by
+theorem finOrderPart_eq_self_of_monodromy_eq_zero {u : Aˣ} (hu : monodromy u = 0) :
+    finOrderPart u = u := by
   have h : nilpotentExpUnit (isNilpotent_monodromy u) = 1 := by
     simp only [hu, nilpotentExpUnit_zero]
-  rw [finitePart, h, inv_one, mul_one]
+  rw [finOrderPart, h, inv_one, mul_one]
 
 /-- A unit of finite order is equal to its part of finite order. -/
-theorem finitePart_eq_self_of_isOfFinOrder {u : Aˣ} (hu : IsOfFinOrder u) : finitePart u = u :=
-  finitePart_eq_self_of_monodromy_eq_zero (monodromy_eq_zero_of_isOfFinOrder hu)
+theorem finOrderPart_eq_self_of_isOfFinOrder {u : Aˣ} (hu : IsOfFinOrder u) : finOrderPart u = u :=
+  finOrderPart_eq_self_of_monodromy_eq_zero (monodromy_eq_zero_of_isOfFinOrder hu)
 
 /-- The part of finite order of a unit that is not quasi-unipotent is the unit. -/
 @[simp]
-theorem finitePart_of_not_isQuasiUnipotent {u : Aˣ} (hu : ¬ IsQuasiUnipotent u) :
-    finitePart u = u :=
-  finitePart_eq_self_of_monodromy_eq_zero (monodromy_of_not_isQuasiUnipotent hu)
+theorem finOrderPart_of_not_isQuasiUnipotent {u : Aˣ} (hu : ¬ IsQuasiUnipotent u) :
+    finOrderPart u = u :=
+  finOrderPart_eq_self_of_monodromy_eq_zero (monodromy_of_not_isQuasiUnipotent hu)
 
 /-- The monodromy operator of the part of finite order is zero. -/
 @[simp]
-theorem monodromy_finitePart (u : Aˣ) : monodromy (finitePart u) = 0 := by
+theorem monodromy_finOrderPart (u : Aˣ) : monodromy (finOrderPart u) = 0 := by
   by_cases hu : IsQuasiUnipotent u
-  · exact monodromy_eq_zero_of_isOfFinOrder (isOfFinOrder_finitePart hu)
-  · rw [finitePart_of_not_isQuasiUnipotent hu, monodromy_of_not_isQuasiUnipotent hu]
+  · exact monodromy_eq_zero_of_isOfFinOrder (isOfFinOrder_finOrderPart hu)
+  · rw [finOrderPart_of_not_isQuasiUnipotent hu, monodromy_of_not_isQuasiUnipotent hu]
 
 /-- The part of finite order is equal to its own part of finite order. -/
 @[simp]
-theorem finitePart_finitePart (u : Aˣ) : finitePart (finitePart u) = finitePart u :=
-  finitePart_eq_self_of_monodromy_eq_zero (monodromy_finitePart u)
+theorem finOrderPart_finOrderPart (u : Aˣ) : finOrderPart (finOrderPart u) = finOrderPart u :=
+  finOrderPart_eq_self_of_monodromy_eq_zero (monodromy_finOrderPart u)
 
 /-- The part of finite order of the unit `1` is `1`. -/
 @[simp]
-theorem finitePart_one : finitePart (1 : Aˣ) = 1 :=
-  finitePart_eq_self_of_isOfFinOrder IsOfFinOrder.one
+theorem finOrderPart_one : finOrderPart (1 : Aˣ) = 1 :=
+  finOrderPart_eq_self_of_isOfFinOrder IsOfFinOrder.one
 
 section Unique
 
@@ -365,20 +365,20 @@ theorem monodromy_mul_nilpotentExpUnit : monodromy (v * nilpotentExpUnit hx) = x
 
 /-- **Uniqueness of the part of finite order.** -/
 @[simp]
-theorem finitePart_mul_nilpotentExpUnit : finitePart (v * nilpotentExpUnit hx) = v := by
-  rw [finitePart]
+theorem finOrderPart_mul_nilpotentExpUnit : finOrderPart (v * nilpotentExpUnit hx) = v := by
+  rw [finOrderPart]
   simp only [monodromy_mul_nilpotentExpUnit hv hx hc, _root_.mul_inv_cancel_right]
 
 end Unique
 
 /-- The part of finite order of the inverse of a unit. -/
 @[simp]
-theorem finitePart_inv (u : Aˣ) : finitePart u⁻¹ = (finitePart u)⁻¹ := by
+theorem finOrderPart_inv (u : Aˣ) : finOrderPart u⁻¹ = (finOrderPart u)⁻¹ := by
   have hN := isNilpotent_monodromy u
   have hc := (commute_monodromy u).nilpotentExpUnit_right hN
   have h : nilpotentExpUnit (isNilpotent_monodromy u⁻¹) = (nilpotentExpUnit hN)⁻¹ := by
     simpa only [monodromy_inv] using nilpotentExpUnit_neg hN
-  rw [finitePart, finitePart, h, _root_.mul_inv_rev]
+  rw [finOrderPart, finOrderPart, h, _root_.mul_inv_rev]
   exact hc.inv_left.inv_right.inv_right.eq
 
 /-- The monodromy of a nilpotent exponential recovers its exponent. -/
@@ -388,11 +388,11 @@ theorem monodromy_nilpotentExpUnit {x : A} (hx : IsNilpotent x) :
   simpa only [one_mul] using monodromy_mul_nilpotentExpUnit
     (v := (1 : Aˣ)) (by simp) hx (by simp)
 
-/-- The finite part of a nilpotent exponential is trivial. -/
+/-- The finite-order part of a nilpotent exponential is trivial. -/
 @[simp]
-theorem finitePart_nilpotentExpUnit {x : A} (hx : IsNilpotent x) :
-    finitePart (nilpotentExpUnit hx) = 1 := by
-  simpa only [one_mul] using finitePart_mul_nilpotentExpUnit
+theorem finOrderPart_nilpotentExpUnit {x : A} (hx : IsNilpotent x) :
+    finOrderPart (nilpotentExpUnit hx) = 1 := by
+  simpa only [one_mul] using finOrderPart_mul_nilpotentExpUnit
     (v := (1 : Aˣ)) (by simp) hx (by simp)
 
 /-- Integer powers scale the monodromy by the exponent. -/
@@ -404,46 +404,46 @@ theorem monodromy_zpow (u : Aˣ) (n : ℤ) : monodromy (u ^ n) = n • monodromy
     rw [zpow_negSucc, monodromy_inv, monodromy_pow, Int.negSucc_eq]
     simp [add_smul]
 
-/-- Taking the finite part commutes with integer powers. -/
+/-- Taking the finite-order part commutes with integer powers. -/
 @[simp]
-theorem finitePart_zpow (u : Aˣ) (n : ℤ) : finitePart (u ^ n) = finitePart u ^ n := by
+theorem finOrderPart_zpow (u : Aˣ) (n : ℤ) : finOrderPart (u ^ n) = finOrderPart u ^ n := by
   cases n with
   | ofNat n => simp
   | negSucc n => simp [zpow_negSucc]
 
-/-- Compatibility of monodromy with a ring homomorphism implies compatibility of the finite part. -/
-theorem finitePart_map_of_monodromy_map {B : Type*} [Ring B] [Algebra ℚ B] (u : Aˣ)
+/-- A ring homomorphism that preserves monodromy also preserves the finite-order part. -/
+theorem finOrderPart_map_of_monodromy_map {B : Type*} [Ring B] [Algebra ℚ B] (u : Aˣ)
     (f : A →+* B) (hm : monodromy (Units.map (f : A →* B) u) = f (monodromy u)) :
-    finitePart (Units.map (f : A →* B) u) = Units.map (f : A →* B) (finitePart u) := by
+    finOrderPart (Units.map (f : A →* B) u) = Units.map (f : A →* B) (finOrderPart u) := by
   have hN := isNilpotent_monodromy u
   have h : nilpotentExpUnit (isNilpotent_monodromy (Units.map (f : A →* B) u)) =
       Units.map (f : A →* B) (nilpotentExpUnit hN) := by
     rw [RingHom.map_nilpotentExpUnit]
     apply Units.ext
     rw [coe_nilpotentExpUnit, coe_nilpotentExpUnit, hm]
-  rw [finitePart, finitePart, h, map_mul, map_inv]
+  rw [finOrderPart, finOrderPart, h, map_mul, map_inv]
 
 /-- The part of finite order of a quasi-unipotent unit is compatible with ring homomorphisms. -/
-theorem finitePart_map {B : Type*} [Ring B] [Algebra ℚ B] {u : Aˣ} (hu : IsQuasiUnipotent u)
+theorem finOrderPart_map {B : Type*} [Ring B] [Algebra ℚ B] {u : Aˣ} (hu : IsQuasiUnipotent u)
     (f : A →+* B) :
-    finitePart (Units.map (f : A →* B) u) = Units.map (f : A →* B) (finitePart u) :=
-  finitePart_map_of_monodromy_map u f (monodromy_map hu f)
+    finOrderPart (Units.map (f : A →* B) u) = Units.map (f : A →* B) (finOrderPart u) :=
+  finOrderPart_map_of_monodromy_map u f (monodromy_map hu f)
 
-/-- The finite part commutes with injective ring maps. -/
-theorem finitePart_map_of_injective {B : Type*} [Ring B] [Algebra ℚ B] {f : A →+* B}
+/-- The finite-order part commutes with injective ring maps. -/
+theorem finOrderPart_map_of_injective {B : Type*} [Ring B] [Algebra ℚ B] {f : A →+* B}
     (hf : Function.Injective f) (u : Aˣ) :
-    finitePart (Units.map (f : A →* B) u) = Units.map (f : A →* B) (finitePart u) :=
-  finitePart_map_of_monodromy_map u f (monodromy_map_of_injective hf u)
+    finOrderPart (Units.map (f : A →* B) u) = Units.map (f : A →* B) (finOrderPart u) :=
+  finOrderPart_map_of_monodromy_map u f (monodromy_map_of_injective hf u)
 /-- The part of finite order of a conjugate. -/
 @[simp]
-theorem finitePart_conj (u v : Aˣ) : finitePart (v * u * v⁻¹) = v * finitePart u * v⁻¹ := by
-  rw [← map_conjRingEquiv, finitePart_map_of_injective (conjRingEquiv v).injective,
+theorem finOrderPart_conj (u v : Aˣ) : finOrderPart (v * u * v⁻¹) = v * finOrderPart u * v⁻¹ := by
+  rw [← map_conjRingEquiv, finOrderPart_map_of_injective (conjRingEquiv v).injective,
     map_conjRingEquiv]
 
 /-- The part of finite order satisfies the tame relation. -/
-theorem conj_finitePart_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
-    F * finitePart u * F⁻¹ = finitePart u ^ q := by
-  rw [← finitePart_conj, h, finitePart_pow]
+theorem conj_finOrderPart_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
+    F * finOrderPart u * F⁻¹ = finOrderPart u ^ q := by
+  rw [← finOrderPart_conj, h, finOrderPart_pow]
 
 end Units
 

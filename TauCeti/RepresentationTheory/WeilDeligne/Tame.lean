@@ -72,25 +72,25 @@ and satisfies `F * N * F⁻¹ = q • N`. Here `F` is the image of the arithmeti
 noncomputable def tamePairEquiv (q : ℕ) :
     {z : Aˣ × Aˣ // IsQuasiUnipotentTamePair q z} ≃
       {z : (Aˣ × Aˣ) × A // IsTameWeilDeligneTriple q z} where
-  toFun z := ⟨((finitePart z.val.1, z.val.2), monodromy z.val.1),
-    ⟨conj_finitePart_of_conj_eq_pow z.property.1, isOfFinOrder_finitePart z.property.2⟩,
-    isNilpotent_monodromy _, commute_finitePart_monodromy _,
+  toFun z := ⟨((finOrderPart z.val.1, z.val.2), monodromy z.val.1),
+    ⟨conj_finOrderPart_of_conj_eq_pow z.property.1, isOfFinOrder_finOrderPart z.property.2⟩,
+    isNilpotent_monodromy _, commute_finOrderPart_monodromy _,
     conj_monodromy_of_conj_eq_pow z.property.1⟩
   invFun z := ⟨(z.val.1.1 * nilpotentExpUnit z.property.2.1, z.val.1.2),
     conj_mul_nilpotentExpUnit_of_conj_eq_pow
       z.property.2.1 z.property.2.2.1 z.property.1.1 z.property.2.2.2,
     isQuasiUnipotent_mul_nilpotentExpUnit z.property.1.2 z.property.2.1 z.property.2.2.1⟩
-  left_inv z := Subtype.ext (Prod.ext (finitePart_mul_nilpotentExpUnit_monodromy _) rfl)
+  left_inv z := Subtype.ext (Prod.ext (finOrderPart_mul_nilpotentExpUnit_monodromy _) rfl)
   right_inv z := by
     obtain ⟨⟨⟨v, F⟩, x⟩, ⟨h, hv⟩, hx, hc, hF⟩ := z
-    exact Subtype.ext (Prod.ext (Prod.ext (finitePart_mul_nilpotentExpUnit hv hx hc) rfl)
+    exact Subtype.ext (Prod.ext (Prod.ext (finOrderPart_mul_nilpotentExpUnit hv hx hc) rfl)
       (monodromy_mul_nilpotentExpUnit hv hx hc))
 
 /-- The Weil–Deligne data of a pair: the part of finite order, `F` and the monodromy operator. -/
 @[simp]
 theorem coe_tamePairEquiv_apply
     (z : {z : Aˣ × Aˣ // IsQuasiUnipotentTamePair q z}) :
-    (tamePairEquiv q z : (Aˣ × Aˣ) × A) = ((finitePart z.val.1, z.val.2), monodromy z.val.1) :=
+    (tamePairEquiv q z : (Aˣ × Aˣ) × A) = ((finOrderPart z.val.1, z.val.2), monodromy z.val.1) :=
   (rfl)
 
 /-- The pair of the Weil–Deligne data `(u₀, F, N)` is `(u₀ * exp N, F)`. -/
