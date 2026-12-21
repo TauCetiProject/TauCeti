@@ -5,17 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Spectrum.Maximal.Localization
-public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.RingTheory.Spectrum.Prime.Finite
 
 /-!
 # Local idempotents for rings with discrete prime spectrum
 
 Whenever a commutative ring `R` has discrete `PrimeSpectrum R` (for example when `R` is finite or
-Artinian; `PrimeSpectrum.instDiscreteTopologyOfFinite` supplies the instance for finite rings),
+Artinian; `PrimeSpectrum.instDiscreteTopologyOfFinite` from
+`TauCeti.RingTheory.Spectrum.Prime.Finite` supplies the instance for finite rings),
 pulling back `Pi.single m 1` along Mathlib's `MaximalSpectrum.toPiLocalizationEquiv R` produces the
 canonical family of local idempotents `MaximalSpectrum.localIdempotent m` separating the maximal
 ideals (`MaximalSpectrum.completeOrthogonalIdempotents_localIdempotent`,
@@ -25,16 +25,6 @@ surjective ring homomorphism preserves these idempotents under pullback of maxim
 -/
 
 public section
-
-namespace PrimeSpectrum
-
-/-- Every finite commutative ring has discrete prime spectrum (since it is Artinian). -/
-instance (priority := low) instDiscreteTopologyOfFinite (R : Type*) [CommRing R] [Finite R] :
-    DiscreteTopology (PrimeSpectrum R) :=
-  haveI : IsArtinianRing R := isArtinian_of_finite
-  inferInstance
-
-end PrimeSpectrum
 
 namespace MaximalSpectrum
 

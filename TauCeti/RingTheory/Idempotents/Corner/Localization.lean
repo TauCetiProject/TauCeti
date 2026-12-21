@@ -102,13 +102,6 @@ theorem cornerAlgEquivLocalizationAtPrime_symm_algebraMap (m : MaximalSpectrum R
       algebraMap R (he.idem m).Corner x :=
   (he.cornerAlgEquivLocalizationAtPrime hmem m).symm.commutes x
 
-/-- The underlying element in `R` of
-`(cornerAlgEquivLocalizationAtPrime ...).symm (algebraMap R _ x)` is `x * e m`. -/
-theorem val_cornerAlgEquivLocalizationAtPrime_symm_algebraMap (m : MaximalSpectrum R) (x : R) :
-    ((he.cornerAlgEquivLocalizationAtPrime hmem m).symm
-      (algebraMap R (Localization.AtPrime m.asIdeal) x)).val = x * e m := by
-  simp
-
 end OrthogonalIdempotents
 
 namespace CompleteOrthogonalIdempotents
@@ -116,29 +109,21 @@ namespace CompleteOrthogonalIdempotents
 variable {R : Type*} [CommRing R] [Fintype (MaximalSpectrum R)]
   {e : MaximalSpectrum R → R} (he : CompleteOrthogonalIdempotents e) (hmem : ∀ m, e m ∉ m.asIdeal)
 
-private theorem isMulCentral_of_comm {R : Type*} [CommRing R] (x : R) : IsMulCentral x :=
-  Set.mem_center_iff.mp (Set.center_eq_univ R ▸ Set.mem_univ x)
-
 /-- When a complete orthogonal family of idempotents `e : MaximalSpectrum R → R` satisfies
 `e m ∉ m.asIdeal`, `R` is canonically isomorphic as an `R`-algebra to
 `MaximalSpectrum.PiLocalization R`, by composing Mathlib's corner-product decomposition with the
 per-corner localization equivalences. -/
 noncomputable def toPiLocalizationEquiv : R ≃ₐ[R] MaximalSpectrum.PiLocalization R :=
-  (he.algEquivOfIsMulCentral (R := R) fun _ ↦ isMulCentral_of_comm _).trans
+  (he.algEquivOfIsMulCentral (R := R)
+    fun _ ↦ Set.mem_center_iff.mp (Semigroup.mem_center_iff.mpr fun _ ↦ mul_comm ..)).trans
     (AlgEquiv.piCongrRight fun m ↦
       he.toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime hmem m)
 
 @[simp]
 theorem toPiLocalizationEquiv_apply (x : R) (m : MaximalSpectrum R) :
     he.toPiLocalizationEquiv hmem x m = algebraMap R (Localization.AtPrime m.asIdeal) x := by
-  have hcomp :
-      he.algEquivOfIsMulCentral (R := R) (fun _ ↦ isMulCentral_of_comm _) x m =
-        algebraMap R (he.idem m).Corner x := by
-    apply Subtype.ext
-    rw [CompleteOrthogonalIdempotents.val_algEquivOfIsMulCentral_apply,
-      IsIdempotentElem.Corner.val_algebraMap, smul_eq_mul, mul_comm]
-  rw [toPiLocalizationEquiv, AlgEquiv.trans_apply, AlgEquiv.piCongrRight_apply, hcomp,
-    OrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime_algebraMap]
+  simpa only [Algebra.algebraMap_self, RingHom.id_apply, Pi.algebraMap_apply] using
+    congr_fun ((he.toPiLocalizationEquiv hmem).commutes x) m
 
 /-- The inverse of `toPiLocalizationEquiv` sums the lifted corner components over all maximal
 ideals. -/

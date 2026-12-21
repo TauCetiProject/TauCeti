@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 
 /-!
@@ -35,6 +36,8 @@ the base, a discrete valuation ring étale over the base.
   many prime ideals.
 * `PrimeSpectrum.exists_notMem_isLocalization_atPrime_away`: in a ring with finitely many prime
   ideals, the localization at a prime `p` is the localization away from some `f ∉ p`.
+* `PrimeSpectrum.instDiscreteTopologyOfFinite`: a finite commutative ring has discrete prime
+  spectrum.
 -/
 
 public section
@@ -120,5 +123,11 @@ theorem exists_notMem_isLocalization_atPrime_away [Finite (PrimeSpectrum R)]
         ∏ q, a q ∈ q)
   rw [Ideal.mem_primeCompl_iff, not_not]
   exact hqp (hle (Ideal.mem_span_singleton_self r))
+
+/-- Every finite commutative ring has discrete prime spectrum (since it is Artinian). -/
+instance (priority := low) instDiscreteTopologyOfFinite [Finite R] :
+    DiscreteTopology (PrimeSpectrum R) :=
+  haveI : IsArtinianRing R := isArtinian_of_finite
+  inferInstance
 
 end PrimeSpectrum

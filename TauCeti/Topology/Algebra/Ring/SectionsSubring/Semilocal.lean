@@ -22,7 +22,7 @@ properties of the semilocal decomposition:
 
 * `TauCeti.SectionsSubring.isOpen_asIdeal`: every maximal ideal of `T` is open when `F.obj j₀` is
   discrete.
-* `TauCeti.SectionsSubring.localizationPiHomeomorph`: the canonical ring isomorphism
+* `TauCeti.SectionsSubring.toPiLocalizationHomeomorph`: the canonical ring isomorphism
   `T ≃+* MaximalSpectrum.PiLocalization T` is a homeomorphism when each factor
   `Localization.AtPrime m.asIdeal` carries Mathlib's `Localization.ringTopology`.
 * `TauCeti.SectionsSubring.compactSpace_localizationAtPrime` and
@@ -80,73 +80,69 @@ variable {J : Type u} [Category.{w} J] (F : J ⥤ CommRingCat.{v}) {A₀ : CommR
   (hq₀ : Function.Surjective (q.app j₀).hom)
   (hr : ∀ j, RingHom.ker (q.app j).hom ≤ Ideal.jacobson (⊥ : Ideal (F.obj j)))
 
-private noncomputable abbrev fintypeMaximalSpectrum :
-    Fintype (MaximalSpectrum (commSectionsSubring F)) :=
-  haveI := finite_maximalSpectrum F q j₀ hs hq₀ hr
-  Fintype.ofFinite _
+private theorem toPiLocalizationEquiv_eq
+    [Fintype (MaximalSpectrum (commSectionsSubring F))] :
+    toPiLocalizationEquiv F q j₀ hs hq₀ hr =
+      ((completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀ hr).toPiLocalizationEquiv
+        (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr)).toRingEquiv := by
+  ext x m
+  rw [toPiLocalizationEquiv_apply, AlgEquiv.coe_toRingEquiv,
+    CompleteOrthogonalIdempotents.toPiLocalizationEquiv_apply]
 
-/-- `localizationPiEquiv` is continuous when each localization factor carries Mathlib's
+/-- `toPiLocalizationEquiv` is continuous when each localization factor carries Mathlib's
 `Localization.ringTopology`. -/
-theorem continuous_localizationPiEquiv [∀ j, TopologicalSpace (F.obj j)] :
-    Continuous (localizationPiEquiv F q j₀ hs hq₀ hr) := by
-  refine continuous_pi fun m ↦ ?_
-  have hfun : (fun x : commSectionsSubring F ↦ localizationPiEquiv F q j₀ hs hq₀ hr x m) =
-      algebraMap _ (Localization.AtPrime m.asIdeal) :=
-    funext fun x ↦ localizationPiEquiv_apply F q j₀ hs hq₀ hr x m
-  rw [hfun]
-  exact Localization.continuous_algebraMap m.asIdeal.primeCompl
-
-/-- The inverse of `localizationPiEquiv` is continuous when each coordinate ring is a
-topological ring and each localization carries `Localization.ringTopology`. -/
-theorem continuous_localizationPiEquiv_symm [∀ j, TopologicalSpace (F.obj j)]
-    [∀ j, IsTopologicalRing (F.obj j)] :
-    Continuous (localizationPiEquiv F q j₀ hs hq₀ hr).symm := by
+theorem continuous_toPiLocalizationEquiv [∀ j, TopologicalSpace (F.obj j)] :
+    Continuous (toPiLocalizationEquiv F q j₀ hs hq₀ hr) := by
   let := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
-  let hc := completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀ hr
-  let hmem := limitLocalIdempotent_notMem F q j₀ hs hq₀ hr
-  have hfun : ((localizationPiEquiv F q j₀ hs hq₀ hr).symm :
-      MaximalSpectrum.PiLocalization (commSectionsSubring F) → commSectionsSubring F) =
-      (hc.toPiLocalizationEquiv hmem).symm := by
-    funext y
-    apply (localizationPiEquiv F q j₀ hs hq₀ hr).injective
-    ext m
-    rw [RingEquiv.apply_symm_apply, localizationPiEquiv_apply,
-      ← CompleteOrthogonalIdempotents.toPiLocalizationEquiv_apply hc hmem _ m,
-      AlgEquiv.apply_symm_apply]
-  rw [hfun]
-  exact hc.continuous_toPiLocalizationEquiv_symm hmem
+  rw [toPiLocalizationEquiv_eq, AlgEquiv.coe_toRingEquiv]
+  exact (completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀
+    hr).continuous_toPiLocalizationEquiv (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr)
+
+/-- The inverse of `toPiLocalizationEquiv` is continuous when each coordinate ring is a
+topological ring and each localization carries `Localization.ringTopology`. -/
+theorem continuous_toPiLocalizationEquiv_symm [∀ j, TopologicalSpace (F.obj j)]
+    [∀ j, IsTopologicalRing (F.obj j)] :
+    Continuous (toPiLocalizationEquiv F q j₀ hs hq₀ hr).symm := by
+  let := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
+  rw [toPiLocalizationEquiv_eq, AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv]
+  exact (completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀
+    hr).continuous_toPiLocalizationEquiv_symm (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr)
 
 /-- The canonical homeomorphism between the inverse-limit ring and the product of its
 localizations at maximal ideals, each carrying `Localization.ringTopology`. -/
-noncomputable def localizationPiHomeomorph [∀ j, TopologicalSpace (F.obj j)]
+noncomputable def toPiLocalizationHomeomorph [∀ j, TopologicalSpace (F.obj j)]
     [∀ j, IsTopologicalRing (F.obj j)] :
-    commSectionsSubring F ≃ₜ MaximalSpectrum.PiLocalization (commSectionsSubring F) where
-  toEquiv := (localizationPiEquiv F q j₀ hs hq₀ hr).toEquiv
-  continuous_toFun := continuous_localizationPiEquiv F q j₀ hs hq₀ hr
-  continuous_invFun := continuous_localizationPiEquiv_symm F q j₀ hs hq₀ hr
+    commSectionsSubring F ≃ₜ MaximalSpectrum.PiLocalization (commSectionsSubring F) :=
+  letI := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
+  (completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀
+    hr).toPiLocalizationHomeomorph (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr)
 
 @[simp]
-theorem localizationPiHomeomorph_apply [∀ j, TopologicalSpace (F.obj j)]
+theorem toPiLocalizationHomeomorph_apply [∀ j, TopologicalSpace (F.obj j)]
     [∀ j, IsTopologicalRing (F.obj j)] (x : commSectionsSubring F) :
-    localizationPiHomeomorph F q j₀ hs hq₀ hr x = localizationPiEquiv F q j₀ hs hq₀ hr x := by
-  rw [localizationPiHomeomorph]
-  rfl
+    toPiLocalizationHomeomorph F q j₀ hs hq₀ hr x =
+      toPiLocalizationEquiv F q j₀ hs hq₀ hr x := by
+  let := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
+  rw [toPiLocalizationHomeomorph, toPiLocalizationEquiv_eq,
+    CompleteOrthogonalIdempotents.toPiLocalizationHomeomorph_apply, AlgEquiv.coe_toRingEquiv]
 
 @[simp]
-theorem localizationPiHomeomorph_symm_apply [∀ j, TopologicalSpace (F.obj j)]
+theorem toPiLocalizationHomeomorph_symm_apply [∀ j, TopologicalSpace (F.obj j)]
     [∀ j, IsTopologicalRing (F.obj j)]
     (y : MaximalSpectrum.PiLocalization (commSectionsSubring F)) :
-    (localizationPiHomeomorph F q j₀ hs hq₀ hr).symm y =
-      (localizationPiEquiv F q j₀ hs hq₀ hr).symm y := by
-  rw [localizationPiHomeomorph]
-  rfl
+    (toPiLocalizationHomeomorph F q j₀ hs hq₀ hr).symm y =
+      (toPiLocalizationEquiv F q j₀ hs hq₀ hr).symm y := by
+  let := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
+  rw [toPiLocalizationHomeomorph, toPiLocalizationEquiv_eq,
+    CompleteOrthogonalIdempotents.toPiLocalizationHomeomorph_symm_apply,
+    AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv]
 
 include hs hq₀ hr in
 /-- Each localization factor `Localization.AtPrime m.asIdeal` of the inverse-limit ring is compact
 for `Localization.ringTopology` when the coordinate rings are compact Hausdorff with continuous
 transition maps. -/
 theorem compactSpace_localizationAtPrime [∀ j, TopologicalSpace (F.obj j)]
-    [∀ j, IsTopologicalRing (F.obj j)] [∀ j, CompactSpace (F.obj j)] [∀ j, T2Space (F.obj j)]
+    [∀ j, CompactSpace (F.obj j)] [∀ j, T2Space (F.obj j)]
     (hcont : ∀ {i j} (g : i ⟶ j), Continuous (F.map g).hom)
     (m : MaximalSpectrum (commSectionsSubring F)) :
     CompactSpace (Localization.AtPrime m.asIdeal) := by
@@ -170,34 +166,55 @@ theorem t2Space_localizationAtPrime [∀ j, TopologicalSpace (F.obj j)]
     hr).toOrthogonalIdempotents.t2Space_localizationAtPrime
     (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr) m
 
+private theorem residualCornerEquivLocalizationAtPrime_eq
+    (m : MaximalSpectrum A₀)
+    (ho : OrthogonalIdempotents (limitLocalIdempotent F q j₀ hs hq₀ hr)) :
+    residualCornerEquivLocalizationAtPrime F q j₀ hs hq₀ hr m =
+      ((isIdempotentElem_residualIdempotent F q hs
+          (surjective_app_of_surjective_app F q hs hq₀) m).cornerEquiv
+        (ho.idem (maximalSpectrumEquiv F q j₀ hs hq₀ hr m))
+        (RingEquiv.refl (commSectionsSubring F))
+        ((RingEquiv.refl_apply (commSectionsSubring F) _).trans
+          (limitLocalIdempotent_maximalSpectrumEquiv F q j₀ hs hq₀ hr m).symm)).trans
+        (ho.cornerAlgEquivLocalizationAtPrime
+          (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr)
+          (maximalSpectrumEquiv F q j₀ hs hq₀ hr m)).toRingEquiv := by
+  ext y
+  rw [residualCornerEquivLocalizationAtPrime_apply, RingEquiv.trans_apply,
+    AlgEquiv.coe_toRingEquiv, OrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime_apply,
+    IsIdempotentElem.val_cornerEquiv_apply, RingEquiv.refl_apply]
+
 /-- `residualCornerEquivLocalizationAtPrime` is continuous when the localization carries
 `Localization.ringTopology`. -/
 theorem continuous_residualCornerEquivLocalizationAtPrime
     [∀ j, TopologicalSpace (F.obj j)] (m : MaximalSpectrum A₀) :
     Continuous (residualCornerEquivLocalizationAtPrime F q j₀ hs hq₀ hr m) := by
   let := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
-  let hc := completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀ hr
-  let hmem := limitLocalIdempotent_notMem F q j₀ hs hq₀ hr
-  let he := isIdempotentElem_residualIdempotent F q hs
-    (surjective_app_of_surjective_app F q hs hq₀) m
-  let he' := hc.idem (maximalSpectrumEquiv F q j₀ hs hq₀ hr m)
-  let idHom := NonUnitalRingHom.id (commSectionsSubring F)
-  let h : idHom (residualIdempotent F q hs
-      (surjective_app_of_surjective_app F q hs hq₀) m) =
-      limitLocalIdempotent F q j₀ hs hq₀ hr (maximalSpectrumEquiv F q j₀ hs hq₀ hr m) :=
-    (limitLocalIdempotent_maximalSpectrumEquiv F q j₀ hs hq₀ hr m).symm
-  have hfun : (residualCornerEquivLocalizationAtPrime F q j₀ hs hq₀ hr m :
-      he.Corner → Localization.AtPrime (maximalSpectrumEquiv F q j₀ hs hq₀ hr m).asIdeal) =
-      (hc.toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime hmem
-        (maximalSpectrumEquiv F q j₀ hs hq₀ hr m)) ∘ (he.cornerMap he' idHom h) := by
-    funext y
-    simp only [Function.comp_apply, residualCornerEquivLocalizationAtPrime_apply,
-      OrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime_apply,
-      IsIdempotentElem.val_cornerMap, idHom, NonUnitalRingHom.id_apply]
-  rw [hfun]
-  exact (hc.toOrthogonalIdempotents.continuous_cornerAlgEquivLocalizationAtPrime hmem
-    (maximalSpectrumEquiv F q j₀ hs hq₀ hr m)).comp
-      (he.continuous_cornerMap he' idHom h continuous_id)
+  have ho := (completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀
+    hr).toOrthogonalIdempotents
+  rw [residualCornerEquivLocalizationAtPrime_eq F q j₀ hs hq₀ hr m ho]
+  have hcont : Continuous (⇑((isIdempotentElem_residualIdempotent F q hs
+        (surjective_app_of_surjective_app F q hs hq₀) m).cornerEquiv
+      (ho.idem (maximalSpectrumEquiv F q j₀ hs hq₀ hr m))
+      (RingEquiv.refl (commSectionsSubring F))
+      ((RingEquiv.refl_apply (commSectionsSubring F) _).trans
+        (limitLocalIdempotent_maximalSpectrumEquiv F q j₀ hs hq₀ hr m).symm))) := by
+    rw [show (⇑((isIdempotentElem_residualIdempotent F q hs
+          (surjective_app_of_surjective_app F q hs hq₀) m).cornerEquiv
+        (ho.idem (maximalSpectrumEquiv F q j₀ hs hq₀ hr m))
+        (RingEquiv.refl (commSectionsSubring F))
+        ((RingEquiv.refl_apply (commSectionsSubring F) _).trans
+          (limitLocalIdempotent_maximalSpectrumEquiv F q j₀ hs hq₀ hr m).symm))) =
+        ⇑((isIdempotentElem_residualIdempotent F q hs
+            (surjective_app_of_surjective_app F q hs hq₀) m).cornerMap
+          (ho.idem (maximalSpectrumEquiv F q j₀ hs hq₀ hr m))
+          (NonUnitalRingHom.id (commSectionsSubring F))
+          (limitLocalIdempotent_maximalSpectrumEquiv F q j₀ hs hq₀ hr m).symm) from
+      funext fun y ↦ Subtype.ext (by simp)]
+    exact IsIdempotentElem.continuous_cornerMap _ _ _ _ continuous_id
+  exact (ho.continuous_cornerAlgEquivLocalizationAtPrime
+      (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr)
+      (maximalSpectrumEquiv F q j₀ hs hq₀ hr m)).comp hcont
 
 /-- The inverse of `residualCornerEquivLocalizationAtPrime` is continuous when the coordinate rings
 are topological rings and the localization carries `Localization.ringTopology`. -/
@@ -206,32 +223,30 @@ theorem continuous_residualCornerEquivLocalizationAtPrime_symm
     (m : MaximalSpectrum A₀) :
     Continuous (residualCornerEquivLocalizationAtPrime F q j₀ hs hq₀ hr m).symm := by
   let := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
-  let hc := completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀ hr
-  let hmem := limitLocalIdempotent_notMem F q j₀ hs hq₀ hr
-  let he := isIdempotentElem_residualIdempotent F q hs
-    (surjective_app_of_surjective_app F q hs hq₀) m
-  let he' := hc.idem (maximalSpectrumEquiv F q j₀ hs hq₀ hr m)
-  let idHom := NonUnitalRingHom.id (commSectionsSubring F)
-  let h : idHom (residualIdempotent F q hs
-      (surjective_app_of_surjective_app F q hs hq₀) m) =
-      limitLocalIdempotent F q j₀ hs hq₀ hr (maximalSpectrumEquiv F q j₀ hs hq₀ hr m) :=
-    (limitLocalIdempotent_maximalSpectrumEquiv F q j₀ hs hq₀ hr m).symm
-  have hfun : ((residualCornerEquivLocalizationAtPrime F q j₀ hs hq₀ hr m).symm :
-      Localization.AtPrime (maximalSpectrumEquiv F q j₀ hs hq₀ hr m).asIdeal → he.Corner) =
-      (he'.cornerMap he idHom h.symm) ∘
-        (hc.toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime hmem
-          (maximalSpectrumEquiv F q j₀ hs hq₀ hr m)).symm := by
-    funext z
-    apply (residualCornerEquivLocalizationAtPrime F q j₀ hs hq₀ hr m).injective
-    simp only [Function.comp_apply, RingEquiv.apply_symm_apply,
-      residualCornerEquivLocalizationAtPrime_apply, IsIdempotentElem.val_cornerMap,
-      idHom, NonUnitalRingHom.id_apply]
-    rw [← OrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime_apply
-        hc.toOrthogonalIdempotents hmem (maximalSpectrumEquiv F q j₀ hs hq₀ hr m),
-      AlgEquiv.apply_symm_apply]
-  rw [hfun]
-  exact (he'.continuous_cornerMap he idHom h.symm continuous_id).comp
-    (hc.toOrthogonalIdempotents.continuous_cornerAlgEquivLocalizationAtPrime_symm hmem
+  have ho := (completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀
+    hr).toOrthogonalIdempotents
+  rw [residualCornerEquivLocalizationAtPrime_eq F q j₀ hs hq₀ hr m ho]
+  have hcont : Continuous (⇑(((isIdempotentElem_residualIdempotent F q hs
+        (surjective_app_of_surjective_app F q hs hq₀) m).cornerEquiv
+      (ho.idem (maximalSpectrumEquiv F q j₀ hs hq₀ hr m))
+      (RingEquiv.refl (commSectionsSubring F))
+      ((RingEquiv.refl_apply (commSectionsSubring F) _).trans
+        (limitLocalIdempotent_maximalSpectrumEquiv F q j₀ hs hq₀ hr m).symm)).symm)) := by
+    rw [show (⇑(((isIdempotentElem_residualIdempotent F q hs
+          (surjective_app_of_surjective_app F q hs hq₀) m).cornerEquiv
+        (ho.idem (maximalSpectrumEquiv F q j₀ hs hq₀ hr m))
+        (RingEquiv.refl (commSectionsSubring F))
+        ((RingEquiv.refl_apply (commSectionsSubring F) _).trans
+          (limitLocalIdempotent_maximalSpectrumEquiv F q j₀ hs hq₀ hr m).symm)).symm)) =
+        ⇑((ho.idem (maximalSpectrumEquiv F q j₀ hs hq₀ hr m)).cornerMap
+          (isIdempotentElem_residualIdempotent F q hs
+            (surjective_app_of_surjective_app F q hs hq₀) m)
+          (NonUnitalRingHom.id (commSectionsSubring F))
+          (limitLocalIdempotent_maximalSpectrumEquiv F q j₀ hs hq₀ hr m)) from
+      funext fun y ↦ Subtype.ext (by simp)]
+    exact IsIdempotentElem.continuous_cornerMap _ _ _ _ continuous_id
+  exact hcont.comp (ho.continuous_cornerAlgEquivLocalizationAtPrime_symm
+      (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr)
       (maximalSpectrumEquiv F q j₀ hs hq₀ hr m))
 
 /-- The equivalence `residualCornerEquivLocalizationAtPrime` is a homeomorphism when the coordinate

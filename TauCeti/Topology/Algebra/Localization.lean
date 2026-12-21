@@ -136,12 +136,16 @@ theorem cornerHomeomorphLocalizationAtPrime_symm_apply (m : MaximalSpectrum R)
   rw [cornerHomeomorphLocalizationAtPrime]
   rfl
 
+omit [IsTopologicalRing R] in
 include he hmem in
 /-- When `R` is compact, each localization `Localization.AtPrime m.asIdeal` is compact for
 `Localization.ringTopology`. -/
 theorem compactSpace_localizationAtPrime [CompactSpace R] (m : MaximalSpectrum R) :
-    CompactSpace (Localization.AtPrime m.asIdeal) :=
-  (he.cornerHomeomorphLocalizationAtPrime hmem m).compactSpace
+    CompactSpace (Localization.AtPrime m.asIdeal) := by
+  have hsurj : Function.Surjective (algebraMap R (Localization.AtPrime m.asIdeal)) := fun z ↦
+    ⟨((he.cornerAlgEquivLocalizationAtPrime hmem m).symm z).val, by
+      rw [← he.cornerAlgEquivLocalizationAtPrime_apply hmem m, AlgEquiv.apply_symm_apply]⟩
+  exact ⟨hsurj.range_eq ▸ isCompact_range (Localization.continuous_algebraMap m.asIdeal.primeCompl)⟩
 
 include he hmem in
 /-- When `R` is Hausdorff, each localization `Localization.AtPrime m.asIdeal` is Hausdorff for
