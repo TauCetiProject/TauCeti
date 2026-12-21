@@ -24,7 +24,7 @@ value `c` at one parameter. Some real-linear functional `f` does not vanish at `
 null for additive Haar measure. Hence the discriminant is nonzero almost everywhere for every law
 absolutely continuous with respect to an additive Haar measure on the parameters. In particular
 almost every complex square matrix has nonzero discriminant
-(`MeasureTheory.Measure.ae_discr_ne_zero_of_absolutelyContinuous`).
+(`MeasureTheory.Measure.ae_discr_ne_zero`).
 
 The discriminant argument is the one used in Anderson, Guionnet and Zeitouni,
 *An Introduction to Random Matrices* (2010), proof of Theorem 2.5.2.
@@ -43,7 +43,7 @@ variable {ι S E : Type*} [Fintype ι] [DecidableEq ι] [CommRing S] [Algebra �
 /-- If the discriminant along a real-affine family of matrices is nonzero at one parameter, then
 it is nonzero almost everywhere for every law absolutely continuous with respect to an additive
 Haar measure on the parameters. -/
-theorem ae_discr_ne_zero {ν : Measure E} [ν.IsAddHaarMeasure]
+theorem ae_discr_affineMap_apply_ne_zero {ν : Measure E} [ν.IsAddHaarMeasure]
     (μ : Measure E) (hμ : μ ≪ ν) (F : E →ᵃ[ℝ] Matrix ι ι S) {x₀ : E}
     (hx₀ : (F x₀).discr ≠ 0) :
     ∀ᵐ x ∂μ, (F x).discr ≠ 0 := by
@@ -71,9 +71,10 @@ theorem ae_discr_ne_zero {ν : Measure E} [ν.IsAddHaarMeasure]
 
 /-- Almost every complex square matrix has nonzero discriminant, for every law absolutely
 continuous with respect to an additive Haar measure on the matrices. -/
-theorem ae_discr_ne_zero_of_absolutelyContinuous {ν : Measure (Matrix ι ι ℂ)}
-    [ν.IsAddHaarMeasure] (μ : Measure (Matrix ι ι ℂ)) (hμ : μ ≪ ν) : ∀ᵐ A ∂μ, A.discr ≠ 0 := by
-  -- Apply `ae_discr_ne_zero` to the entry arrays, which carry a norm, then pass to matrices.
+theorem ae_discr_ne_zero {ν : Measure (Matrix ι ι ℂ)} [ν.IsAddHaarMeasure]
+    (μ : Measure (Matrix ι ι ℂ)) (hμ : μ ≪ ν) : ∀ᵐ A ∂μ, A.discr ≠ 0 := by
+  -- Apply `ae_discr_affineMap_apply_ne_zero` to the entry arrays, which carry a norm, then pass to
+  -- matrices.
   let F : (ι → ι → ℂ) →ᵃ[ℝ] Matrix ι ι ℂ := (Matrix.ofLinearEquiv ℝ).toLinearMap.toAffineMap
   have hF (x : ι → ι → ℂ) : F x = Matrix.of x := by
     simp only [F, LinearMap.coe_toAffineMap, LinearEquiv.coe_toLinearMap, Matrix.coe_ofLinearEquiv]
@@ -85,8 +86,8 @@ theorem ae_discr_ne_zero_of_absolutelyContinuous {ν : Measure (Matrix ι ι ℂ
   have : (volume : Measure (ι → ι → ℂ)).IsAddHaarMeasure := pi.isAddHaarMeasure _
   have hof := Matrix.volume_preserving_ofMeasurableEquiv ι ι ℂ
   have hvol : ∀ᵐ A : Matrix ι ι ℂ, A.discr ≠ 0 := by
-    filter_upwards [(hof.symm _).quasiMeasurePreserving.ae (ae_discr_ne_zero volume .rfl F h₀)]
-      with A hA
+    filter_upwards [(hof.symm _).quasiMeasurePreserving.ae
+      (ae_discr_affineMap_apply_ne_zero volume .rfl F h₀)] with A hA
     rwa [hF, Matrix.coe_ofMeasurableEquiv_symm, Equiv.apply_symm_apply] at hA
   exact (hμ.trans (absolutelyContinuous_isAddHaarMeasure ν volume)).ae_le hvol
 

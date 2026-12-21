@@ -172,8 +172,7 @@ theorem exists_lintegral_eq_mul_setLIntegral_schurMatrixEquiv :
     exact mem_interior_iff_mem_nhds.1 hint
   have hqfin : haarProb Frames R ≠ ⊤ := measure_ne_top _ _
   have hfrac : ∀ᵐ A : Mat, haarProb Frames {U | conj U A ∈ schurPatch B} = haarProb Frames R := by
-    filter_upwards [Measure.ae_discr_ne_zero_of_absolutelyContinuous (volume : Measure Mat) .rfl]
-      with A hA
+    filter_upwards [Measure.ae_discr_ne_zero (volume : Measure Mat) .rfl] with A hA
     obtain ⟨V, T, hT, hd, rfl⟩ := A.exists_unitary_isUpperTriangular_diag_mem_lexChamber hA
     have hset : {U : Frames | conj U (conj V T) ∈ schurPatch B} = (fun U ↦ U * V) ⁻¹' R := by
       ext U
