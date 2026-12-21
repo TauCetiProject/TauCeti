@@ -12,6 +12,7 @@ import Mathlib.Combinatorics.Enumerative.InclusionExclusion
 import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Density of simple processes among predictable processes
@@ -147,10 +148,12 @@ theorem exists_eq_indicator_of_mem_supClosure {R : Set (ι × Ω)}
 theorem memLp_predictable (W : SimpleProcess E 𝓕) (p : ℝ≥0∞)
     (μ : @Measure (ι × Ω) 𝓕.predictable) [IsFiniteMeasure μ] : MemLp (uncurry ⇑W) p μ := by
   obtain ⟨C, hC⟩ := W.exists_norm_coe_le
-  exact MemLp.of_bound W.isStronglyPredictable.aestronglyMeasurable C (ae_of_all _ fun q ↦ hC _ _)
+  exact MemLp.of_bound W.isStronglyPredictable.stronglyMeasurable_uncurry.aestronglyMeasurable C
+    (ae_of_all _ fun q ↦ hC _ _)
 
-/-- **Density of simple processes**: for a finite measure `μ` on the predictable σ-algebra and
-`1 ≤ p < ∞`, every function in `Lᵖ(μ)` is approximated in `Lᵖ(μ)` by simple processes. -/
+/-- **Density of simple processes**: when `ι` has a countable cofinal sequence, for a finite measure
+`μ` on the predictable σ-algebra and `1 ≤ p < ∞`, every function in `Lᵖ(μ)` is approximated in
+`Lᵖ(μ)` by simple processes. -/
 theorem exists_eLpNorm_sub_lt_of_memLp_predictable [(atTop : Filter ι).IsCountablyGenerated]
     {μ : @Measure (ι × Ω) 𝓕.predictable} [IsFiniteMeasure μ] {p : ℝ≥0∞} (hp_one : 1 ≤ p)
     (hp : p ≠ ∞) {f : ι × Ω → E} (hf : MemLp f p μ) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
@@ -207,6 +210,7 @@ noncomputable def toL2Predictable : SimpleProcess E 𝓕 →ₗ[ℝ] L2Predictab
     simp only [coe_smul]
 
 /-- The class of a simple process is the class of its process. -/
+@[simp]
 theorem toL2Predictable_apply (W : SimpleProcess E 𝓕) :
     toL2Predictable E 𝓕 ν W = W.isStronglyPredictable.toL2Predictable (W.memLp 2 ν) :=
   (rfl)
@@ -218,28 +222,27 @@ theorem coeFn_toL2Predictable (W : SimpleProcess E 𝓕) :
 
 variable [(atTop : Filter ι).IsCountablyGenerated]
 
-/-- For a finite measure `ν` on `ι × Ω` and `1 ≤ p < ∞`, every strongly predictable process in
-`Lᵖ(ν)` is approximated in `Lᵖ(ν)` by simple processes. -/
+/-- When `ι` has a countable cofinal sequence, for a finite measure `ν` on `ι × Ω` and
+`1 ≤ p < ∞`, every strongly predictable process in `Lᵖ(ν)` is approximated in `Lᵖ(ν)` by simple
+processes. -/
 theorem exists_eLpNorm_sub_lt {p : ℝ≥0∞} (hp_one : 1 ≤ p) (hp : p ≠ ∞) {V : ι → Ω → E}
     (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) p ν) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ W : SimpleProcess E 𝓕, eLpNorm (uncurry V - uncurry ⇑W) p ν < ε := by
   obtain ⟨W, hW⟩ :=
     exists_eLpNorm_sub_lt_of_memLp_predictable hp_one hp (hV.memLp_trim hV_mem) hε
   refine ⟨W, ?_⟩
-  rwa [eLpNorm_trim 𝓕.predictable_le_prod (StronglyMeasurable.sub hV W.isStronglyPredictable)]
-    at hW
+  rwa [eLpNorm_trim 𝓕.predictable_le_prod (hV.stronglyMeasurable_uncurry.sub
+    W.isStronglyPredictable.stronglyMeasurable_uncurry)] at hW
 
-/-- For a finite measure `ν` on `ι × Ω`, every strongly predictable process `V` with
-`∫ ‖V‖² dν < ∞` is approximated by simple processes `W` in the sense that `∫ ‖W - V‖² dν` is
-arbitrarily small. -/
+/-- When `ι` has a countable cofinal sequence, for a finite measure `ν` on `ι × Ω`, every strongly
+predictable process `V` with `∫ ‖V‖² dν < ∞` is approximated by simple processes `W` in the sense
+that `∫ ‖W - V‖² dν` is arbitrarily small. -/
 theorem exists_lintegral_sub_lt {V : ι → Ω → E} (hV : IsStronglyPredictable 𝓕 V)
     (hV_lt : ∫⁻ q, ‖V q.1 q.2‖ₑ ^ 2 ∂ν < ∞) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ W : SimpleProcess E 𝓕, ∫⁻ q, ‖W q.1 q.2 - V q.1 q.2‖ₑ ^ 2 ∂ν < ε := by
-  have hVm := (hV.mono 𝓕.predictable_le_prod).aestronglyMeasurable (μ := ν)
-  have hV_mem : MemLp (uncurry V) 2 ν := by
-    refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
-      ((ENNReal.pow_lt_top_iff.1 ?_).resolve_right two_ne_zero)
-    rwa [eLpNorm_two_sq_eq_lintegral hVm]
+  have hVm : AEStronglyMeasurable (uncurry V) ν :=
+    (hV.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable
+  have hV_mem : MemLp (uncurry V) 2 ν := hVm.memLp_two_iff_lintegral_enorm_sq_lt_top.2 hV_lt
   obtain ⟨W, hW⟩ := exists_eLpNorm_sub_lt (ε := ε ^ (2⁻¹ : ℝ)) one_le_two ENNReal.ofNat_ne_top hV
     hV_mem (by simp [hε])
   refine ⟨W, ?_⟩
@@ -247,8 +250,9 @@ theorem exists_lintegral_sub_lt {V : ι → Ω → E} (hV : IsStronglyPredictabl
     eLpNorm_two_sq_eq_lintegral ((W.memLp 2 ν).aestronglyMeasurable.sub hVm)] at hW
   exact hW
 
-/-- **Density of simple processes**: for a finite measure `ν` on `ι × Ω`, the simple processes are
-dense in the space `L2Predictable E 𝓕 ν` of square-integrable predictable processes. -/
+/-- **Density of simple processes**: when `ι` has a countable cofinal sequence, for a finite measure
+`ν` on `ι × Ω`, the simple processes are dense in the space `L2Predictable E 𝓕 ν` of
+square-integrable predictable processes. -/
 theorem denseRange_toL2Predictable : DenseRange (toL2Predictable E 𝓕 ν) := by
   intro f
   refine EMetric.mem_closure_iff.2 fun ε hε ↦ ?_

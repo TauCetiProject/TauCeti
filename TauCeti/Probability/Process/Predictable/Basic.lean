@@ -371,6 +371,14 @@ theorem MeasureTheory.Filtration.predictable_le_prod {ι Ω : Type*} {m : Measur
     (fun _ hA => (measurableSet_singleton _).prod (ℱ.le _ _ hA))
     (fun _ _ hA => measurableSet_Ioi.prod (ℱ.le _ _ hA))
 
+/-- A strongly predictable process, as a function on `ι × Ω`, is strongly measurable for the
+predictable σ-algebra. -/
+theorem MeasureTheory.IsStronglyPredictable.stronglyMeasurable_uncurry {ι Ω E : Type*}
+    {m : MeasurableSpace Ω} [Preorder ι] [OrderBot ι] [TopologicalSpace E] {ℱ : Filtration ι m}
+    {H : ι → Ω → E} (hH : IsStronglyPredictable ℱ H) :
+    StronglyMeasurable[ℱ.predictable] (Function.uncurry H) := by
+  rwa [IsStronglyPredictable] at hH
+
 /-- Each time-section (path) `t ↦ H t ω` of a strongly predictable process is strongly measurable
 in time. -/
 theorem MeasureTheory.IsStronglyPredictable.stronglyMeasurable_path {ι Ω E : Type*}

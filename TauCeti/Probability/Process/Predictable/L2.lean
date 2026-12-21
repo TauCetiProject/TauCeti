@@ -80,7 +80,8 @@ namespace MeasureTheory.IsStronglyPredictable
 predictable σ-algebra. -/
 theorem memLp_trim {p : ℝ≥0∞} (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) p ν) :
     MemLp (uncurry V) p (ν.trim 𝓕.predictable_le_prod) :=
-  memLp_iff.2 ((inhmgELpNorm_trim 𝓕.predictable_le_prod hV).trans_lt (memLp_iff.1 hV_mem))
+  memLp_iff.2 ((inhmgELpNorm_trim 𝓕.predictable_le_prod hV.stronglyMeasurable_uncurry).trans_lt
+    (memLp_iff.1 hV_mem))
 
 /-- The class in `L2Predictable E 𝓕 ν` of a strongly predictable process which is square integrable
 for `ν`. -/
@@ -105,19 +106,33 @@ theorem toL2Predictable_eq_toL2Predictable_iff (hV : IsStronglyPredictable 𝓕 
     (hV_mem : MemLp (uncurry V) 2 ν) (hW : IsStronglyPredictable 𝓕 W)
     (hW_mem : MemLp (uncurry W) 2 ν) :
     hV.toL2Predictable hV_mem = hW.toL2Predictable hW_mem ↔ uncurry V =ᵐ[ν] uncurry W :=
-  (MemLp.toLp_eq_toLp_iff _ _).trans (StronglyMeasurable.ae_eq_trim_iff _ hV hW)
+  (MemLp.toLp_eq_toLp_iff _ _).trans
+    (hV.stronglyMeasurable_uncurry.ae_eq_trim_iff _ hW.stronglyMeasurable_uncurry)
 
 /-- The extended norm of the class of a predictable process is its `L²(ν)` seminorm. -/
+@[simp]
 theorem eNorm_toL2Predictable (hV : IsStronglyPredictable 𝓕 V)
     (hV_mem : MemLp (uncurry V) 2 ν) :
     ‖hV.toL2Predictable hV_mem‖ₑ = eLpNorm (uncurry V) 2 ν := by
-  rw [toL2Predictable_def, Lp.eNorm_toLp, eLpNorm_trim 𝓕.predictable_le_prod hV]
+  rw [toL2Predictable_def, Lp.eNorm_toLp,
+    eLpNorm_trim 𝓕.predictable_le_prod hV.stronglyMeasurable_uncurry]
 
 /-- The norm of the class of a predictable process is its `L²(ν)` norm. -/
+@[simp]
 theorem norm_toL2Predictable (hV : IsStronglyPredictable 𝓕 V)
     (hV_mem : MemLp (uncurry V) 2 ν) :
     ‖hV.toL2Predictable hV_mem‖ = (eLpNorm (uncurry V) 2 ν).toReal := by
-  rw [toL2Predictable_def, Lp.norm_toLp, eLpNorm_trim 𝓕.predictable_le_prod hV]
+  rw [toL2Predictable_def, Lp.norm_toLp,
+    eLpNorm_trim 𝓕.predictable_le_prod hV.stronglyMeasurable_uncurry]
+
+-- In the statements below, `by exact` identifies the uncurrying of a pointwise operation on
+-- processes with the pointwise operation on their uncurryings.
+
+/-- The class of the zero process is zero. -/
+@[simp]
+theorem toL2Predictable_zero (h : IsStronglyPredictable 𝓕 (0 : ι → Ω → E))
+    (h_mem : MemLp (uncurry (0 : ι → Ω → E)) 2 ν) : h.toL2Predictable h_mem = 0 :=
+  MemLp.toLp_zero _
 
 /-- The class of a sum of square-integrable predictable processes is the sum of their classes. -/
 theorem toL2Predictable_add (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν)
@@ -126,11 +141,27 @@ theorem toL2Predictable_add (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp 
       hV.toL2Predictable hV_mem + hW.toL2Predictable hW_mem :=
   MemLp.toLp_add _ _
 
+/-- The class of the opposite of a square-integrable predictable process is the opposite of its
+class. -/
+theorem toL2Predictable_neg (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν) :
+    toL2Predictable (V := -V) (by exact hV.stronglyMeasurable_uncurry.neg)
+      (by exact hV_mem.neg) = -hV.toL2Predictable hV_mem :=
+  MemLp.toLp_neg _
+
+/-- The class of a difference of square-integrable predictable processes is the difference of their
+classes. -/
+theorem toL2Predictable_sub (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν)
+    (hW : IsStronglyPredictable 𝓕 W) (hW_mem : MemLp (uncurry W) 2 ν) :
+    toL2Predictable (V := V - W)
+      (by exact hV.stronglyMeasurable_uncurry.sub hW.stronglyMeasurable_uncurry)
+      (by exact hV_mem.sub hW_mem) = hV.toL2Predictable hV_mem - hW.toL2Predictable hW_mem :=
+  MemLp.toLp_sub _ _
+
 /-- The class of a constant multiple of a square-integrable predictable process is the multiple of
 its class. -/
 theorem toL2Predictable_const_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
     (c : 𝕜) (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν) :
-    toL2Predictable (V := c • V) (by exact StronglyMeasurable.const_smul hV c)
+    toL2Predictable (V := c • V) (by exact hV.stronglyMeasurable_uncurry.const_smul c)
       (by exact hV_mem.const_smul c) = c • hV.toL2Predictable hV_mem :=
   MemLp.toLp_const_smul c _
 
@@ -140,6 +171,12 @@ end MeasureTheory.IsStronglyPredictable
 square integrable for `ν`. -/
 theorem TauCeti.L2Predictable.exists_toL2Predictable_eq (f : L2Predictable E 𝓕 ν) :
     ∃ (V : ι → Ω → E) (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν),
-      hV.toL2Predictable hV_mem = f :=
-  ⟨curry f, Lp.stronglyMeasurable f, memLp_of_memLp_trim 𝓕.predictable_le_prod (Lp.memLp f),
-    Lp.toLp_coeFn f _⟩
+      hV.toL2Predictable hV_mem = f := by
+  have hV : IsStronglyPredictable 𝓕 (curry f) := by
+    rw [IsStronglyPredictable, uncurry_curry]
+    exact Lp.stronglyMeasurable f
+  have hV_mem : MemLp (uncurry (curry f)) 2 ν := by
+    rw [uncurry_curry]
+    exact memLp_of_memLp_trim 𝓕.predictable_le_prod (Lp.memLp f)
+  refine ⟨curry f, hV, hV_mem, Lp.ext ?_⟩
+  simpa only [uncurry_curry] using hV.coeFn_toL2Predictable hV_mem
