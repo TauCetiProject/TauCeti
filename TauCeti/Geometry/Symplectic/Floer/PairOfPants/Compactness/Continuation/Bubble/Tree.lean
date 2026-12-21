@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Regularity
-public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble.Tree
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Closed
 
 /-!
 # A bubble tree at every bubbling point of the pair-of-pants continuation family
@@ -34,10 +33,13 @@ The masses are those of the energy theorem, so the energy lost at a bubbling poi
 the tree attached there. This refines the single bubble at each bubbling point of
 `exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pantsContinuation`.
 
-The trees come from the bubble trees of a family of data at all the bubbling points at once, read
-on an open set containing `{p₀} × S`
-(`exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset`, in the
-namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), applied to the data on `W ∩ (P × S)`. The
+This is the case of the continuation family of the bubble-tree theorem for families of Floer pairs
+of pants cylindrical in the fixed end charts
+(`exists_pos_forall_exists_isBubbleTree_subseq_off_finset_of_cylindrical_family`, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`), applied to the data on `W ∩ (P × S)`. Over the compact
+window `C` the necks stay below a fixed height, beyond which the perturbations are the cylindrical
+data of the outer Hamiltonians
+(`TauCeti.Floer.exists_forall_pairOfPantsContinuationPerturbation_eq_smul_endAngularForm`). The
 rescalings at `z` read the data at parameters near `p₀`, possibly outside `C`, so, as for the
 single bubbles, the structures are assumed tamed by `ω` on the open set `W` of data over `S`, and
 uniformly tame over its compact subsets lying over `S`. The Hamiltonian vector fields of the family
@@ -45,13 +47,15 @@ are bounded over every compact set of pairs `(p, z)` with `z ∈ S`
 (`exists_forall_norm_mvfderiv_hamiltonianVectorField_pantsContinuation_le`), so no bound on them
 is assumed. The energy densities of the solutions are integrable over `S` by the energy identity of
 the family (`integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation`), since their end
-loops converge.
+loops converge, and their Floer energy exceeds the topological energy by at most
+`∑ q, (B_q + Δ_q)`, whatever the neck positions
+(`setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le`).
 
-The chains of Floer cylinders breaking off the three ends, with which these trees form the broken
-limit of the family, are in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.BrokenLimit`; the bubble
-trees at the bubbling points of those cylinders, and the energy carried by the necks, are not
-treated here.
+The chains of Floer cylinders breaking off the three ends are found, along a separate subsequence
+and for solutions with fixed asymptotic orbits, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.BrokenLimit`. Joining them
+with these trees in one limit configuration, the bubble trees at the bubbling points of those
+cylinders, and the energy carried by the necks are not treated here.
 
 ## References
 
@@ -217,53 +221,39 @@ theorem exists_pos_forall_exists_isBubbleTree_off_finset_pantsContinuation
               (equivRealProdCLM.symm z) x Complex.I)
             J₀ e η (u ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
   set S := thricePuncturedSphereReal
-  have hS : IsOpen S := isOpen_thricePuncturedSphereReal
-  -- The Hamiltonian vector fields are bounded over compact sets of pairs `(p, z)` with `z ∈ S`.
-  have hXB (D : Set (P × (ℝ × ℝ))) (hD : IsCompact D) (hDS : ∀ q ∈ D, q.2 ∈ S) :=
-    exists_forall_norm_mvfderiv_hamiltonianVectorField_pantsContinuation_le hω hG hH
-      (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num))
-      (hL.of_le (by norm_num)) hD hDS he
-  -- The energy theorem, whose taming hypotheses and bounds are needed only over `C × S`.
-  obtain ⟨δ, hδ, hacc⟩ :=
-    exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_pantsContinuation hω hG
-      hH hGs hHs hGB hHB hΔ hL hW hC hCW hJ (fun p hp z hz ↦ hJt (p, z) (hCW ⟨hp, hz⟩) hz) hJe he
-      he_inj
-      (fun D hD hDS ↦ (hJc _ (hC.prod hD) ((prod_mono subset_rfl hDS).trans hCW)
-        fun q hq ↦ hDS hq.2).imp fun _ h ↦ ⟨h.1, fun p hp z hz ↦ h.2 (p, z) ⟨hp, hz⟩⟩)
-      (fun D hD hDS ↦ (hXB _ (hC.prod hD) fun q hq ↦ hDS hq.2).imp
-        fun _ h p hp z hz ↦ h (p, z) ⟨hp, hz⟩)
-  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx harea htop ↦ ?_⟩
-  obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl,
-    hint_v, hδm, hm, hmE⟩ := hacc hpC hu hfl hx harea htop
-  -- The energy densities are integrable over `S`, since the end loops converge.
-  have hint (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG
-    hH (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hHB
-    ((hu k).of_le (by norm_num)) (hx k) (harea k) (J := fun z ↦ J (p k) z (u k z))
-    (fun z hz ↦ hJt (p k, z) (hCW ⟨hpC k, hz⟩) hz _) (hfl k)
-  -- One further subsequence `χ` carries a bubble tree at every bubbling point, from the data on
-  -- the open set `W ∩ (P × S) ⊇ {p₀} × S`, where the Hamiltonian vector fields are `C²`.
-  have hp₀S : {p₀} ×ˢ S ⊆ W := (prod_mono (singleton_subset_iff.2 hp₀) subset_rfl).trans hCW
+  -- Over `C` the necks stay below a fixed height `T`, beyond which the perturbations are
+  -- `H_q(t) dt`, so the family is cylindrical on the ends with data independent of `p`.
+  obtain ⟨T, hT⟩ := exists_forall_pairOfPantsContinuationPerturbation_eq_smul_endAngularForm G H hC
+    hL.continuous.continuousOn
+  -- The Hamiltonian vector fields are `C²` over `P × S`, and bounded over compact sets of pairs
+  -- `(p, z)` with `z ∈ S`.
   have hX (w : ℂ) (α : M) :=
-    (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs hHs hL w
-      α).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
-  obtain ⟨χ, hχ, htree⟩ :=
-    hω.exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset
-      (Ks := fun p z x ↦
-        pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x 1)
-      (Kt := fun p z x ↦
-        pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x Complex.I)
-      (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj (hW.inter (isOpen_univ.prod hS)) hS
-      (fun q hq ↦ ⟨hp₀S hq, trivial, hq.2⟩)
-      (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl)) (hX 1) (hX Complex.I)
-      (fun q hq ↦ hJt q hq.1) (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left))
-      (fun D hD _ hDS ↦ hXB D hD hDS) hpφ (fun n ↦ hu (φ n)) (fun n ↦ hfl (φ n))
-      (fun n ↦ hint (φ n)) hZ (fun z hz ↦ hJ₀ p₀ hp₀ z (hZ hz)) hint_v hm
-      fun z hz ↦ hδ.trans_le (hδm z hz)
-  have hχt := hχ.tendsto_atTop
-  exact ⟨φ ∘ χ, hφ.comp hχ, p₀, hp₀, hpφ.comp hχt, Z, v, m, hZ, hcard,
-    fun z hz ε hε ↦ hχt.eventually (hconc z hz ε hε),
-    fun L'' hL'' hL''S ↦ (hbd L'' hL'' hL''S).imp fun _ h n ↦ h (χ n), hv, hconv.comp_tendsto hχt,
-    fun y hy ↦ (hpt y hy).comp hχt, fun α ↦ (hdconv α).comp_tendsto hχt, hvfl, hint_v, hδm,
-    fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχt, hmE, htree⟩
+    contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs hHs hL w α
+  obtain ⟨δ, hδ, htree⟩ :=
+    exists_pos_forall_exists_isBubbleTree_subseq_off_finset_of_cylindrical_family
+    hω (K := fun p ↦ pairOfPantsContinuationPerturbation G H (L p))
+    (hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)) hC
+    (subset_inter hCW (prod_mono (subset_univ _) subset_rfl))
+    (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
+    (fun α ↦ (hX 1 α).mono (prod_mono inter_subset_right subset_rfl))
+    (fun α ↦ (hX Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
+    (fun q hq ↦ hJt q hq.1) (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left))
+    (fun D hD _ hDS ↦ exists_forall_norm_mvfderiv_hamiltonianVectorField_pantsContinuation_le hω hG
+      hH (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num))
+      (hL.of_le (by norm_num)) hD hDS he) hJ₀ (T₀ := max T₀ T)
+    (fun p hp q w x hw ↦ hT p hp q w x ((le_max_right _ _).trans hw)) hH hHs
+    (fun p hp q s t x hs ↦ hJe p hp q s t x ((le_max_left _ _).trans hs)) he he_inj
+  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx harea htop ↦ ?_⟩
+  -- The energy densities are integrable over `S`, since the end loops converge, and the Floer
+  -- energy exceeds the topological energy by at most `∑ q, (B_q + Δ_q)`, whatever the necks.
+  have hJtk (k : ℕ) (z) (hz : z ∈ S) := hJt (p k, z) (hCW ⟨hpC k, hz⟩) hz (u k z)
+  exact htree hpC hu hfl
+    (fun k ↦ hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH
+      (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hHB
+      ((hu k).of_le (by norm_num)) (hx k) (harea k) (J := fun z ↦ J (p k) z (u k z)) (hJtk k)
+      (hfl k))
+    fun k ↦ hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le hG hH
+      (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ
+      ((hu k).of_le (by norm_num)) (hx k) (harea k) (hJtk k) (hfl k) (htop k) subset_rfl
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
