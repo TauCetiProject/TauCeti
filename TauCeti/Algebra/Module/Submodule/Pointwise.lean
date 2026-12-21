@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Span
+import TauCeti.Algebra.Group.Submonoid.MulAction
 import TauCeti.Algebra.Module.Submodule.Map
 import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Algebra.Order.Group.Action
@@ -314,19 +315,14 @@ simpNF linter says so. This is a bridge to apply, not a normalisation. -/
 theorem pow_smul_mem_pow_smul {S : σ} [SMulCommClass S S M] (M₀ : Submodule S M) {s : A}
     (hs0 : s ∈ S) {y : M} (hy : y ∈ M₀) (n : ℕ) : s ^ n • y ∈ (⟨s, hs0⟩ : S) ^ n • M₀ :=
   (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr
-    ⟨y, hy, by
-      -- The `SetLike` scalar action of `S` on `M` is defined via coercion to `A`.
-      change (((⟨s, hs0⟩ : S) ^ n : S) : A) • y = s ^ n • y
-      rw [SubmonoidClass.coe_pow]⟩
+    ⟨y, hy, by rw [TauCeti.setLike_smul_def, SubmonoidClass.coe_pow]⟩
 
 /-- **A submodule over a subsemiring absorbs further powers of a scalar from that subsemiring**:
 raising the exponent cannot leave `M₀`, because the extra factor is itself a scalar from `S`. -/
 theorem pow_add_smul_mem {S : σ} (M₀ : Submodule S M) {s : A} (hs0 : s ∈ S)
     (j k : ℕ) (z : M) (hz : s ^ k • z ∈ M₀) : s ^ (j + k) • z ∈ M₀ := by
   have he : s ^ (j + k) • z = (⟨s, hs0⟩ : S) ^ j • (s ^ k • z) := by
-    -- The `SetLike` scalar action of `S` on `M` is defined via coercion to `A`.
-    change s ^ (j + k) • z = (((⟨s, hs0⟩ : S) ^ j : S) : A) • (s ^ k • z)
-    rw [SubmonoidClass.coe_pow, ← mul_smul, ← pow_add]
+    rw [TauCeti.setLike_smul_def, SubmonoidClass.coe_pow, ← mul_smul, ← pow_add]
   rw [he]
   exact M₀.smul_mem _ hz
 
@@ -339,14 +335,12 @@ theorem smul_mem_pow_smul {S : σ} [SMulCommClass S S M] (M₀ : Submodule S M) 
     {b : A} (hb : b ∈ S) {c : A} {m : M} {n k : ℕ} (hcb : s ^ (n + k) • b = c)
     (hk : s ^ k • m ∈ M₀) : c • m ∈ (⟨s, hs0⟩ : S) ^ n • M₀ := by
   have hmem : (⟨b, hb⟩ : S) • (s ^ k • m) ∈ M₀ := M₀.smul_mem _ hk
+  have hcomm : s ^ k • (b • m) = (⟨b, hb⟩ : S) • (s ^ k • m) := by
+    simpa only [TauCeti.setLike_smul_def, SubmonoidClass.coe_pow] using
+      smul_comm ((⟨s, hs0⟩ : S) ^ k) (⟨b, hb⟩ : S) m
   have he : c • m = ((⟨s, hs0⟩ : S) ^ n) • ((⟨b, hb⟩ : S) • (s ^ k • m)) := by
-    -- The `SetLike` scalar action of `S` on `M` is defined via coercion to `A`.
-    have hsmul (x : S) (v : M) : x • v = (x : A) • v := rfl
-    rw [← hcb, smul_eq_mul, pow_add, mul_assoc, mul_smul, mul_smul,
-      ← SubmonoidClass.coe_pow ⟨s, hs0⟩ n, ← hsmul,
-      ← SubmonoidClass.coe_pow ⟨s, hs0⟩ k, ← hsmul,
-      ← hsmul ⟨b, hb⟩ m, smul_comm ((⟨s, hs0⟩ : S) ^ k) (⟨b, hb⟩ : S) m,
-      hsmul ((⟨s, hs0⟩ : S) ^ k), SubmonoidClass.coe_pow]
+    rw [← hcb, smul_eq_mul, pow_add, mul_assoc, mul_smul, mul_smul, hcomm]
+    simp only [TauCeti.setLike_smul_def, SubmonoidClass.coe_pow]
   rw [he]
   exact Submodule.smul_mem_pointwise_smul _ _ _ hmem
 
