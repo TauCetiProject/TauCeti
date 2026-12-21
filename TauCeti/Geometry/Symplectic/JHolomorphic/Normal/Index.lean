@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.RiemannRoch
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.EulerClass
 
 /-!
 # The index of the normal operator of an embedded pseudoholomorphic curve
