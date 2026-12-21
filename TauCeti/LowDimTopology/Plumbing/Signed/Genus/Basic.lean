@@ -462,7 +462,7 @@ theorem genusEdgeWeight_oneVertexPlumbing_neg_one (g : Fin 1 → ℕ) (n : ℤ) 
           ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => n + 1)) +
         genusCorrection (g 0) n.natAbs := by
   rw [PlumbingGraph.genusEdgeWeight_def, const_add_single_of_subsingleton,
-    characteristicWeight_oneVertexPlumbing_neg_one_one_add_one, add_sub_cancel_left]
+    characteristicWeight_oneVertexPlumbing_neg_one_add_one, add_sub_cancel_left]
 
 /-- On a `(-1)`-vertex of genus `g` with `k(E) = 1`, the weight increases along the edge
 `[n E, (n + 1) E]` for `n ≥ g`, by at least the genus, so there is no genus correction: the edge
@@ -475,7 +475,7 @@ theorem genusEdgeWeight_oneVertexPlumbing_neg_one_of_genus_le {g : Fin 1 → ℕ
         ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => n + 1) := by
   rw [genusEdgeWeight_oneVertexPlumbing_neg_one, genusCorrection_eq_zero_of_le (by omega),
     Nat.cast_zero, add_zero, max_eq_right (by
-      rw [characteristicWeight_oneVertexPlumbing_neg_one_one_add_one]; omega)]
+      rw [characteristicWeight_oneVertexPlumbing_neg_one_add_one]; omega)]
 
 /-- On a `(-1)`-vertex of genus `g` with `k(E) = 1`, the weight decreases along the edge
 `[n E, (n + 1) E]` for `n ≤ -g`, by at least the genus, so there is no genus correction: the edge
@@ -488,7 +488,7 @@ theorem genusEdgeWeight_oneVertexPlumbing_neg_one_of_le_neg_genus {g : Fin 1 →
         ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => n) := by
   rw [genusEdgeWeight_oneVertexPlumbing_neg_one, genusCorrection_eq_zero_of_le (by omega),
     Nat.cast_zero, add_zero, max_eq_left (by
-      rw [characteristicWeight_oneVertexPlumbing_neg_one_one_add_one]; omega)]
+      rw [characteristicWeight_oneVertexPlumbing_neg_one_add_one]; omega)]
 
 /-- On a `(-1)`-vertex of genus `g` with `k(E) = 1`, the edge `[0, E]` joins two lattice points of
 weight `0` and weighs `M^g(0)`. -/
@@ -497,8 +497,8 @@ theorem genusEdgeWeight_oneVertexPlumbing_neg_one_zero (g : Fin 1 → ℕ) :
         ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ g (fun _ => 0) 0 =
       genusCorrection (g 0) 0 := by
   rw [genusEdgeWeight_oneVertexPlumbing_neg_one, zero_add,
-    characteristicWeight_oneVertexPlumbing_neg_one_one_zero,
-    characteristicWeight_oneVertexPlumbing_neg_one_one_one]
+    characteristicWeight_oneVertexPlumbing_neg_one_zero,
+    characteristicWeight_oneVertexPlumbing_neg_one_one]
   simp
 
 /-- On a `(-1)`-vertex of genus `g` with `k(E) = 1`, the weights `χ` of the lattice points are
@@ -521,8 +521,8 @@ theorem genusUpperEdgeExponent_oneVertexPlumbing_neg_one_add_toNat_eq_genusLower
   have hl := (oneVertexPlumbing (-1)).genusLowerEdgeExponent_add_characteristicWeight
     ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ g (fun _ => n) 0
   rw [const_add_single_of_subsingleton] at hu
-  have h0 := characteristicWeight_oneVertexPlumbing_neg_one_one_nonneg n
-  have h1 := characteristicWeight_oneVertexPlumbing_neg_one_one_nonneg (n + 1)
+  have h0 := characteristicWeight_oneVertexPlumbing_neg_one_nonneg n
+  have h1 := characteristicWeight_oneVertexPlumbing_neg_one_nonneg (n + 1)
   omega
 
 /-- On a `(-1)`-vertex of genus `g` with `k(E) = 1`, the weight increases along the edge
@@ -553,7 +553,7 @@ theorem genusLowerEdgeExponent_oneVertexPlumbing_neg_one_zero (g : Fin 1 → ℕ
         ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ g (fun _ => 0) 0 =
       genusCorrection (g 0) 0 := by
   rw [PlumbingGraph.genusLowerEdgeExponent_def, genusEdgeWeight_oneVertexPlumbing_neg_one_zero,
-    characteristicWeight_oneVertexPlumbing_neg_one_one_zero, sub_zero, Int.toNat_natCast]
+    characteristicWeight_oneVertexPlumbing_neg_one_zero, sub_zero, Int.toNat_natCast]
 
 /-- On a `(-1)`-vertex of genus `g` with `k(E) = 1`, the edge `[0, E]` joins two lattice points of
 weight `0` and weighs `M^g(0)`, so its upper end `[E]` carries `U ^ M^g(0)`. -/
@@ -563,7 +563,7 @@ theorem genusUpperEdgeExponent_oneVertexPlumbing_neg_one_zero (g : Fin 1 → ℕ
       genusCorrection (g 0) 0 := by
   rw [PlumbingGraph.genusUpperEdgeExponent_def, genusEdgeWeight_oneVertexPlumbing_neg_one_zero,
     const_add_single_of_subsingleton, zero_add,
-    characteristicWeight_oneVertexPlumbing_neg_one_one_one, sub_zero, Int.toNat_natCast]
+    characteristicWeight_oneVertexPlumbing_neg_one_one, sub_zero, Int.toNat_natCast]
 
 /-- On a `(-1)`-vertex of genus at most one with `k(E) = 1`, the edge `[E, 2 E]` weighs
 `χ(2 E) = 1`, so its lower end `[E]` carries `U`. -/
@@ -572,8 +572,8 @@ theorem genusLowerEdgeExponent_oneVertexPlumbing_neg_one_one_eq_one {g : Fin 1 �
       ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ g (fun _ => 1) 0 = 1 := by
   rw [PlumbingGraph.genusLowerEdgeExponent_def,
     genusEdgeWeight_oneVertexPlumbing_neg_one_of_genus_le (by omega),
-    characteristicWeight_oneVertexPlumbing_neg_one_one_add_one,
-    characteristicWeight_oneVertexPlumbing_neg_one_one_one, zero_add, sub_zero, Int.toNat_one]
+    characteristicWeight_oneVertexPlumbing_neg_one_add_one,
+    characteristicWeight_oneVertexPlumbing_neg_one_one, zero_add, sub_zero, Int.toNat_one]
 
 /-- On a `(-1)`-vertex of any genus `g` with `k(E) = 1`, both endpoints of the edge `[0, E]` have
 weight `0` and the jump of the weight along it is `0`, so the edge has the weight `M^g(0)` and its

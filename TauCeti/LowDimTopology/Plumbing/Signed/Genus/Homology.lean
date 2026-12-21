@@ -314,7 +314,7 @@ private theorem single_sub_single_one_mem_range (j : ℕ) (a : R[X]) :
     Finsupp.single (vtx (j + 1)) a - Finsupp.single (vtx 1) (a * X ^ (χ (j + 1)).toNat) ∈
       LinearMap.range (𝒟 R) := by
   induction j generalizing a with
-  | zero => simp [χ, characteristicWeight_oneVertexPlumbing_neg_one_one_one]
+  | zero => simp [χ, characteristicWeight_oneVertexPlumbing_neg_one_one]
   | succ j ih =>
     have hd := 𝒟_single_edge R (j + 1) a
     have hu := genusUpperEdgeExponent_oneVertexPlumbing_neg_one_eq_zero_of_genus_le
@@ -343,7 +343,7 @@ private theorem single_sub_single_zero_mem_range (j : ℕ) (a : R[X]) :
     Finsupp.single (vtx (-j)) a - Finsupp.single (vtx 0) (a * X ^ (χ (-j)).toNat) ∈
       LinearMap.range (𝒟 R) := by
   induction j generalizing a with
-  | zero => simp [χ, characteristicWeight_oneVertexPlumbing_neg_one_one_zero]
+  | zero => simp [χ, characteristicWeight_oneVertexPlumbing_neg_one_zero]
   | succ j ih =>
     have hd := 𝒟_single_edge R (-j - 1) a
     have hl := genusLowerEdgeExponent_oneVertexPlumbing_neg_one_eq_zero_of_le_neg_genus
@@ -508,8 +508,8 @@ private theorem mem_range_of_read_eq_zero {z : PlumbingCube (Fin 1) →₀ R[X]}
   rw [← sub_add_cancel z (reduce R z)]
   refine Submodule.add_mem _ (sub_reduce_mem_range R hz) ?_
   rw [← read_reduce R hz, reduce_eq, map_add, read_single, read_single] at h
-  simp only [vtx_base, χ, characteristicWeight_oneVertexPlumbing_neg_one_one_zero,
-    characteristicWeight_oneVertexPlumbing_neg_one_one_one, Int.toNat_zero, pow_zero, mul_one,
+  simp only [vtx_base, χ, characteristicWeight_oneVertexPlumbing_neg_one_zero,
+    characteristicWeight_oneVertexPlumbing_neg_one_one, Int.toNat_zero, pow_zero, mul_one,
     Finsupp.single_apply, vtx_zero_ne_one.symm, ite_false, ite_true, Prod.mk_add_mk,
     Prod.mk_eq_zero] at h
   obtain ⟨hp, hq⟩ := h
@@ -547,8 +547,8 @@ private theorem coe_σ (p q : R[X]) :
 private theorem read_σ (p q : R[X]) :
     read R (σ R p q) = (p, Submodule.Quotient.mk q) := by
   simp only [coe_σ, map_add, map_sub, read_single, vtx_base, χ,
-    characteristicWeight_oneVertexPlumbing_neg_one_one_zero,
-    characteristicWeight_oneVertexPlumbing_neg_one_one_one,
+    characteristicWeight_oneVertexPlumbing_neg_one_zero,
+    characteristicWeight_oneVertexPlumbing_neg_one_one,
     Int.toNat_zero, pow_zero, mul_one, Finsupp.single_eq_same]
   ext <;> simp [vtx_zero_ne_one]
 

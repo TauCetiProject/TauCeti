@@ -77,12 +77,12 @@ vertex, whose boundary is the three-sphere, every characteristic covector is spi
   characteristic on the `(-1)`-framed vertex.
 * `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_single`: for that covector the
   generator `E` has characteristic weight `0`; so do the constant families `1` and `0`
-  (`TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_one_one`,
-  `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_one_zero`).
-* `TauCeti.two_mul_characteristicWeight_oneVertexPlumbing_neg_one_one`: and the lattice point
+  (`TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_one`,
+  `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_zero`).
+* `TauCeti.two_mul_characteristicWeight_oneVertexPlumbing_neg_one`: and the lattice point
   `n E` has characteristic weight `n (n - 1) / 2`.
-* `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_one_nonneg`,
-  `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_one_add_one`: so these weights are
+* `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_nonneg`,
+  `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_add_one`: so these weights are
   nonnegative and increase by `n` from `n E` to `(n + 1) E`.
 * `TauCeti.oneVertexPlumbing_neg_one_latticeCorrectionTerm`: for framing `-1` it is `0`.
 
@@ -531,21 +531,21 @@ theorem characteristicWeight_oneVertexPlumbing_neg_one_single :
 
 /-- For the covector `1` on the `(-1)`-framed vertex the lattice point `E` has weight `0`, in the
 form of the constant family `fun _ => 1`. -/
-theorem characteristicWeight_oneVertexPlumbing_neg_one_one_one :
+theorem characteristicWeight_oneVertexPlumbing_neg_one_one :
     (oneVertexPlumbing (-1)).characteristicWeight
       ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => 1) = 0 := by
   simpa only [Subsingleton.pi_single_eq] using characteristicWeight_oneVertexPlumbing_neg_one_single
 
 /-- For the covector `1` on the `(-1)`-framed vertex the lattice point `0` has weight `0`, in the
 form of the constant family `fun _ => 0`. -/
-theorem characteristicWeight_oneVertexPlumbing_neg_one_one_zero :
+theorem characteristicWeight_oneVertexPlumbing_neg_one_zero :
     (oneVertexPlumbing (-1)).characteristicWeight
       ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => 0) = 0 :=
   (oneVertexPlumbing (-1)).characteristicWeight_zero _
 
 /-- For the covector `1` on the `(-1)`-framed vertex the weight of the lattice point `n E` is
 `χ(n E) = -(n + (n E) · (n E)) / 2 = n (n - 1) / 2`. -/
-theorem two_mul_characteristicWeight_oneVertexPlumbing_neg_one_one (n : ℤ) :
+theorem two_mul_characteristicWeight_oneVertexPlumbing_neg_one (n : ℤ) :
     2 * (oneVertexPlumbing (-1)).characteristicWeight
       ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => n) =
         n * (n - 1) := by
@@ -554,20 +554,20 @@ theorem two_mul_characteristicWeight_oneVertexPlumbing_neg_one_one (n : ℤ) :
 
 /-- For the covector `1` on the `(-1)`-framed vertex the weight `χ(n E) = n (n - 1) / 2` of every
 lattice point is nonnegative. -/
-theorem characteristicWeight_oneVertexPlumbing_neg_one_one_nonneg (n : ℤ) :
+theorem characteristicWeight_oneVertexPlumbing_neg_one_nonneg (n : ℤ) :
     0 ≤ (oneVertexPlumbing (-1)).characteristicWeight
       ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => n) :=
   characteristicWeight_oneVertexPlumbing_nonneg _ (by simp) _
 
 /-- For the covector `1` on the `(-1)`-framed vertex the weight increases by `n` from the lattice
 point `n E` to `(n + 1) E`. -/
-theorem characteristicWeight_oneVertexPlumbing_neg_one_one_add_one (n : ℤ) :
+theorem characteristicWeight_oneVertexPlumbing_neg_one_add_one (n : ℤ) :
     (oneVertexPlumbing (-1)).characteristicWeight
         ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => n + 1) =
       (oneVertexPlumbing (-1)).characteristicWeight
         ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => n) + n := by
-  linarith [two_mul_characteristicWeight_oneVertexPlumbing_neg_one_one n,
-    two_mul_characteristicWeight_oneVertexPlumbing_neg_one_one (n + 1)]
+  linarith [two_mul_characteristicWeight_oneVertexPlumbing_neg_one n,
+    two_mul_characteristicWeight_oneVertexPlumbing_neg_one (n + 1)]
 
 /-- **The `(-1)`-framed vertex.** The boundary of the `(-1)`-framed one-vertex plumbing is the
 three-sphere, and every characteristic covector has lattice correction term `0`. -/

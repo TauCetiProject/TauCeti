@@ -456,12 +456,12 @@ private theorem eq_zero_of_mem_latticeZeroCocycles {g : Fin 1 → ℕ} (hg : g 0
 /-- The augmentation takes the value `t` at the minimum `[0]`. -/
 private theorem augmentation_apply_vtx_zero (g : Fin 1 → ℕ) (t : TowerPlus R) :
     latticeCochainAugmentation R ((oneVertexPlumbing (-1)).genusCubeWeight κ g) 0 t (vtx 0) = t :=
-  augmentation_apply_vtx R g t characteristicWeight_oneVertexPlumbing_neg_one_one_zero
+  augmentation_apply_vtx R g t characteristicWeight_oneVertexPlumbing_neg_one_zero
 
 /-- The augmentation takes the value `t` at the minimum `[1]`. -/
 private theorem augmentation_apply_vtx_one (g : Fin 1 → ℕ) (t : TowerPlus R) :
     latticeCochainAugmentation R ((oneVertexPlumbing (-1)).genusCubeWeight κ g) 0 t (vtx 1) = t :=
-  augmentation_apply_vtx R g t characteristicWeight_oneVertexPlumbing_neg_one_one_one
+  augmentation_apply_vtx R g t characteristicWeight_oneVertexPlumbing_neg_one_one
 
 /-- In genus one, `U` kills the difference of the values of a cocycle at the two minima. -/
 private theorem X_smul_sub_eq_zero {φ : PlumbingCube (Fin 1) → TowerPlus R}
@@ -552,7 +552,7 @@ private theorem jumpCochain_eq_single [DecidableEq (PlumbingCube (Fin 1))] (a : 
 is read off as `(t, q mod U)`. -/
 private theorem readOne_augmentation_add_jumpCochain (t : TowerPlus R) (q : R[X]) :
     readOne R ⟨_, add_mem (augmentation_mem_latticeZeroCocycles R
-        characteristicWeight_oneVertexPlumbing_neg_one_one_nonneg _ t)
+        characteristicWeight_oneVertexPlumbing_neg_one_nonneg _ t)
       (jumpCochain_mem_latticeZeroCocycles R (q.coeff 0))⟩ = (t, Ideal.Quotient.mk _ q) := by
   refine Prod.ext ?_ ?_
   · rw [readOne_apply, Submodule.coe_mk, Pi.add_apply, augmentation_apply_vtx_zero R _ t,
@@ -622,7 +622,7 @@ theorem genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv_symm_apply_mk
           ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => 1)) 0 t := by
   have h : (LinearEquiv.ofBijective (readOne R) (readOne_bijective R)).symm (t, 0) =
       ⟨_, augmentation_mem_latticeZeroCocycles R
-        characteristicWeight_oneVertexPlumbing_neg_one_one_nonneg _ t⟩ := by
+        characteristicWeight_oneVertexPlumbing_neg_one_nonneg _ t⟩ := by
     simp [LinearEquiv.symm_apply_eq, readOne_apply, readJump_apply, augmentation_apply_vtx_zero,
       augmentation_apply_vtx_one]
   rw [genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv, LinearEquiv.trans_symm,
@@ -645,7 +645,7 @@ theorem genusLatticeCohomologyOneVertexPlumbingNegOneGenusOneEquiv_symm_apply_mk
         Pi.single (⟨fun _ => 1, ∅⟩ : PlumbingCube (Fin 1)) (TowerPlus.single 0 (q.coeff 0)) := by
   have h : (LinearEquiv.ofBijective (readOne R) (readOne_bijective R)).symm
       (t, Ideal.Quotient.mk _ q) = ⟨_, add_mem (augmentation_mem_latticeZeroCocycles R
-        characteristicWeight_oneVertexPlumbing_neg_one_one_nonneg _ t)
+        characteristicWeight_oneVertexPlumbing_neg_one_nonneg _ t)
         (jumpCochain_mem_latticeZeroCocycles R (q.coeff 0))⟩ := by
     rw [LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply,
       readOne_augmentation_add_jumpCochain]
