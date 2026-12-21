@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Artinian
 public import TauCeti.Algebra.Category.ModuleCat.Noetherian
 public import TauCeti.CategoryTheory.Abelian.Subobject.JordanHolder
 public import TauCeti.RingTheory.CompositionSeries.Multiplicity
+import TauCeti.Algebra.Category.ModuleCat.Range
 import TauCeti.Algebra.Category.ModuleCat.Subobject
 
 /-!
@@ -29,7 +30,7 @@ category `ModuleCat R` is the multiplicity `TauCeti.jordanHolderMultiplicity R M
 `ModuleCat.subobjectModule M` identifies the subobjects of `M` with its submodules, so it carries a
 composition series of submodules to a composition series of subobjects, and the factor of the
 latter at an index, a cokernel, is the subquotient of the former there
-(`ModuleCat.cokernelOfLESubobjectModuleSymmIso`).
+(`ModuleCat.cokernelIsoQuotientOfInjective`).
 -/
 
 public section
@@ -52,15 +53,20 @@ theorem jordanHolderMultiplicity_eq (M S : ModuleCat.{v} R) [IsNoetherian R M] [
   -- Transport `t` to the subobjects along the order isomorphism with the submodules.
   let s : CompositionSeries (Subobject M) :=
     t.map ⟨M.subobjectModule.symm, fun h ↦ (apply_covBy_apply_iff M.subobjectModule.symm).2 h⟩
+  have hs (j) : LinearMap.range (s j).arrow.hom = t j := by
+    rw [← subobjectModule_apply]
+    -- By definition of `RelSeries.map`, `s j` is `M.subobjectModule.symm (t j)`.
+    exact M.subobjectModule.apply_symm_apply (t j)
   rw [← Subobject.compositionMultiplicity_eq_jordanHolderMultiplicity s (by simp [s, hb])
     (by simp [s, ht]), ← TauCeti.compositionMultiplicity_eq_jordanHolderMultiplicity t hb ht,
     Subobject.compositionMultiplicity_def, TauCeti.compositionMultiplicity_def]
   refine Nat.card_congr (Equiv.subtypeEquivRight fun i ↦ ?_)
-  let e := cokernelOfLESubobjectModuleSymmIso (t.step i).le
+  let e := cokernelIsoQuotientOfInjective (Subobject.ofLE (s i.castSucc) (s i.succ) (s.step i).le)
+    (s i.succ).arrow ((ModuleCat.mono_iff_injective _).1 inferInstance) (hs i.succ)
+    (by rw [Subobject.ofLE_arrow, hs])
   refine Subobject.isCompositionFactorAt_iff.trans
     (.trans ?_ (TauCeti.isCompositionFactorAt_iff (s := t) (i := i)).symm)
-  -- By definition of `RelSeries.map`, `s` has the length of `t` and `s j` is
-  -- `M.subobjectModule.symm (t j)`, so `e` starts at the factor of `s` at `i`.
+  -- By definition of `RelSeries.map`, `s` has the length of `t`, so `i` is an index of both.
   exact ⟨fun ⟨f⟩ ↦ ⟨(e.symm ≪≫ f).toLinearEquiv⟩, fun ⟨f⟩ ↦ ⟨e ≪≫ f.toModuleIso⟩⟩
 
 end ModuleCat
