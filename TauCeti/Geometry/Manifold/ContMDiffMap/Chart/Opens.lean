@@ -57,9 +57,6 @@ inversion, which is analytic on the open set of units of a complete normed algeb
 * `ContMDiffMap.continuousOn_compOpens_manifoldWeakWhitney`: for a source that need not be compact,
   but whose model is locally compact, the same composite is continuous on the maps with values in
   the open subset.
-* `ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney_of_eventually`: the same continuity at
-  a family of maps eventually taking values in the open subset, without compactness of the
-  source.
 * `ContMDiffMap.continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn`: the same for a map of
   normed spaces that is `C^n` on an open set, in the form of a continuous family of maps.
 
@@ -208,39 +205,6 @@ theorem continuousAt_compOpens_manifoldWeakWhitney [CompactSpace M] {O : Opens N
     ContinuousAt (compOpens g d) f :=
   (continuousOn_compOpens_manifoldWeakWhitney g d f hf).continuousAt
     ((isOpen_setOf_forall_mem O).mem_nhds hf)
-
-/-- **Composition with a map on an open subset is continuous at families eventually taking values
-in it.** Unlike `ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`, this needs no
-compactness of the source: the family of maps is assumed to eventually have values in the open
-subset defining the outer map. -/
-theorem continuousAt_compOpens_manifoldWeakWhitney_of_eventually {X : Type*} [TopologicalSpace X]
-    {O : Opens N} (g : C^n⟮J, O; I', P⟯) (d : C^n⟮I, M; I', P⟯)
-    {f : X → C^n⟮I, M; J, N⟯} {x₀ : X} (hf : ContinuousAt f x₀)
-    (hev : ∀ᶠ x in 𝓝 x₀, ∀ y, f x y ∈ O) :
-    ContinuousAt (fun x ↦ ContMDiffMap.compOpens g d (f x)) x₀ := by
-  classical
-  have hf₀ : ∀ y, f x₀ y ∈ O := hev.self_of_nhds
-  let F : X → {f : C^n⟮I, M; J, N⟯ // ∀ x, f x ∈ O} := fun x ↦
-    if h : ∀ y, f x y ∈ O then ⟨f x, h⟩ else ⟨f x₀, hf₀⟩
-  have hF : ContinuousAt F x₀ := by
-    have hF_val : ContinuousAt (fun x : X ↦ (F x).val) x₀ := by
-      refine hf.congr ?_
-      filter_upwards [hev] with x hx
-      change f x = (F x).val
-      rw [show F x = ⟨f x, hx⟩ from by simp only [F, dite_eq_left hx]]
-    rw [ContinuousAt]
-    exact tendsto_subtype_rng.2 hF_val
-  let H : {f : C^n⟮I, M; J, N⟯ // ∀ x, f x ∈ O} → C^n⟮I, M; I', P⟯ :=
-    fun f ↦ g.comp (f.val.codRestrictOpens O f.property)
-  have hH : Continuous H :=
-    (continuous_postcomp_manifoldWeakWhitney g).comp
-      (continuous_codRestrictOpens_manifoldWeakWhitney I M O)
-  have hHF : ContinuousAt (fun x ↦ H (F x)) x₀ :=
-    (hH.continuousAt (x := F x₀)).comp hF
-  refine hHF.congr ?_
-  filter_upwards [hev] with x hx
-  simp only [H, F, dite_eq_left hx]
-  rw [compOpens, dite_eq_left hx]
 
 /-! ### Superposition operators between normed spaces -/
 

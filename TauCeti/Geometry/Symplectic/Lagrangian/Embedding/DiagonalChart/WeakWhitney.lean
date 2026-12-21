@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Diffeomorphism.Topology
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.CompactSupport
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.DiagonalChart
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.SupportedMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ContMDiffMap
 import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.CompactSupport
 import TauCeti.Geometry.Diffeomorphism.Open
@@ -71,9 +72,17 @@ diffeomorphism of the compact manifold `M` are diffeomorphisms
 
 **Fixed compact support.** The last part of the file extends both charts to a fixed compact
 support `K`: the diffeomorphisms fixing `Kᶜ` pointwise carry the weak Whitney topology of
-`TauCeti.Geometry.Diffeomorphism.FixingSubgroup.CompactSupport`, and the chart and its inverse are
-continuous there on their domains (`Diffeomorph.eventually_continuousAt_diagonalChartFixing`,
-`Diffeomorph.eventually_continuousAt_diagonalChartSymmFixing`).
+`TauCeti.Geometry.Diffeomorphism.FixingSubgroup.CompactSupport`, the supported maps into `T*M`
+form the subtype `Set.SupportedCotangentMap K` with zero section
+`Set.zeroSupportedCotangentMap K`, and the chart and its inverse are continuous near the identity
+and near the zero section (`Diffeomorph.eventually_continuousAt_diagonalChartFixing`,
+`Diffeomorph.eventually_continuousAt_diagonalChartSymmFixing`). The inverse chart sends the zero
+supported map to the identity (`Diffeomorph.diagonalChartSymmFixing_zero`). The chart of a
+supported diffeomorphism is eventually supported
+(`Diffeomorph.eventually_mem_supportedCotangentMaps_diagonalChartFixing`), and the support-stage
+charts are inverse near the identity and near the zero section
+(`Diffeomorph.eventually_diagonalChartSymmFixing_diagonalChartFixing`,
+`Diffeomorph.eventually_diagonalChartFixing_diagonalChartSymmFixing`).
 
 **Consequences.** For every `C^∞` map `k` close to the identity, the graph of `k` is the image of
 the graph of a one-form lying in any prescribed neighbourhood of the zero section
@@ -118,6 +127,13 @@ the charts on their domains is the case `K = M`.
 * `Diffeomorph.eventually_forall_smul_exists_symm_section_eq_graph`: for a one-form `α` close to
   the zero section in the weak Whitney topology and `s` in a compact set, the image of the graph of
   `s α` under `φ⁻¹` is the graph of a diffeomorphism.
+* `Diffeomorph.eventually_continuousAt_diagonalChartFixing`,
+  `Diffeomorph.eventually_continuousAt_diagonalChartSymmFixing`: with a fixed compact support
+  `K`, the charts on diffeomorphisms fixing `Kᶜ` and on supported maps into `T*M` are continuous
+  near the identity and near the zero section.
+* `Diffeomorph.eventually_diagonalChartSymmFixing_diagonalChartFixing`,
+  `Diffeomorph.eventually_diagonalChartFixing_diagonalChartSymmFixing`: with a fixed compact
+  support `K`, the support-stage charts are inverse near the identity and near the zero section.
 * `Diffeomorph.eventually_continuousWithinAt_diagonalChart_of_isCompact`,
   `Diffeomorph.eventually_continuousWithinAt_diagonalChartSymm_of_isCompact`: for `M` not
   necessarily compact, the chart and its inverse are continuous on the maps supported in a compact
@@ -134,10 +150,6 @@ the charts on their domains is the case `K = M`.
 * `Diffeomorph.eventually_forall_smul_exists_symm_section_eq_graph_of_isCompact`: for a one-form
   `α` supported in `K` and close to the zero section, and `s` in a compact set, the image of the
   graph of `s α` under `φ⁻¹` is the graph of a diffeomorphism.
-* `Diffeomorph.eventually_continuousAt_diagonalChartFixing`,
-  `Diffeomorph.eventually_continuousAt_diagonalChartSymmFixing`: with a fixed compact support
-  `K`, the charts on diffeomorphisms fixing `Kᶜ` and on supported maps into `T*M` are continuous
-  near the identity and near the zero section.
 
 ## References
 
@@ -400,10 +412,23 @@ private theorem eventually_mem_range_toContMDiffMap_of_tendsto {α : Type*} {l :
     {F : α → C^∞⟮I, M; I, M⟯} (hF : Tendsto F l (𝓝 (Diffeomorph.refl I M ∞).toContMDiffMap))
     {K : Set M} (hK : IsCompact K) (hFK : ∀ᶠ a in l, ∀ x ∉ K, F a x = x) :
     ∀ᶠ a in l, F a ∈ range (toContMDiffMap : (M ≃ₘ⟮I, I⟯ M) → C^∞⟮I, M; I, M⟯) := by
-  filter_upwards [hF.eventually (eventually_exists_diffeomorph_coe_eq_of_isCompact
-    (Diffeomorph.refl I M ∞) (by simp) hK), hFK] with a ha haK
+  have hsub : ∀ᶠ g : C^∞⟮I, M; I, M⟯ in 𝓝 (Diffeomorph.refl I M ∞).toContMDiffMap,
+      (∀ x ∉ K, g x = x) → ∃ f : M ≃ₘ⟮I, I⟯ M,
+        (f : M ≃ₘ⟮I, I⟯ M).toContMDiffMap = g := by
+    have h := hK.eventually_exists_mem_fixingSubgroup (by simp)
+      (1 : fixingSubgroup (I := I) (n := ∞) Kᶜ)
+    have h' : ∀ᶠ g : C^∞⟮I, M; I, M⟯ in
+        𝓝 ((1 : fixingSubgroup (I := I) (n := ∞) Kᶜ) : M ≃ₘ⟮I, I⟯ M).toContMDiffMap,
+        (∀ x ∉ K, g x = x) → ∃ f : M ≃ₘ⟮I, I⟯ M,
+          (f : M ≃ₘ⟮I, I⟯ M).toContMDiffMap = g := by
+      filter_upwards [h] with g hg
+      intro hfix
+      obtain ⟨f, hf⟩ := hg hfix
+      exact ⟨(f : M ≃ₘ⟮I, I⟯ M), hf⟩
+    simpa only [Subgroup.coe_one, Diffeomorph.one_def] using h'
+  filter_upwards [hF.eventually hsub, hFK] with a ha haK
   obtain ⟨f, hf⟩ := ha haK
-  exact ⟨f, ContMDiffMap.ext fun x ↦ by rw [coe_toContMDiffMap, hf]⟩
+  exact ⟨f, hf⟩
 
 omit [CompactSpace M] in
 /-- Near the identity, the maps equal to the identity outside a compact set `K` lie in the domain
@@ -990,114 +1015,6 @@ theorem eventually_forall_smul_exists_symm_section_eq_graph
 section SupportStage
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- **Supported maps into the cotangent bundle.** The `C^∞` maps `M → T*M` equal to the zero
-section outside a set `K`. For a compact `K` these are the maps with support in `K`, and a
-one-form whose graph has support in `K` determines such a map
-(`SmoothForm.degreeOneEquiv`). -/
-def supportedCotangentMaps (K : Set M) :
-    Set C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ :=
-  {S | ∀ x ∉ K, S x =
-    zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x}
-
-/-- Supported `C^∞` maps into the cotangent bundle, bundled as a subtype; a map has support in
-`K` when it agrees with the zero section outside `K`
-(`Diffeomorph.supportedCotangentMaps`). -/
-abbrev SupportedCotangentMap (K : Set M) :=
-  {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ //
-    S ∈ supportedCotangentMaps (I := I) K}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- Membership in `supportedCotangentMaps` is the pointwise vanishing condition off `K`. -/
-@[simp]
-theorem mem_supportedCotangentMaps {K : Set M}
-    {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯} :
-    S ∈ supportedCotangentMaps (I := I) K ↔ ∀ x ∉ K, S x =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x :=
-  Iff.rfl
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- The zero section as a supported map into the cotangent bundle. -/
-noncomputable def zeroSupportedCotangentMap (K : Set M) :
-    SupportedCotangentMap (I := I) K :=
-  ⟨(0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞
-      fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap,
-    fun x _ ↦ ContMDiffSection.toContMDiffMap_zero_apply (I := I)
-      (F := E →L[ℝ] ℝ) (V := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x⟩
-
-omit [CompactSpace M] in
-/-- A map near a diffeomorphism which fixes `Kᶜ` pointwise and itself fixes `Kᶜ` pointwise is the
-underlying map of a diffeomorphism fixing `Kᶜ` pointwise. -/
-theorem eventually_exists_mem_fixingSubgroup_of_isCompact {K : Set M} (hK : IsCompact K)
-    (f₀ : fixingSubgroup (I := I) (n := ∞) Kᶜ) :
-    ∀ᶠ g : C^∞⟮I, M; I, M⟯ in 𝓝 (f₀ : M ≃ₘ⟮I, I⟯ M).toContMDiffMap,
-      (∀ x ∉ K, g x = x) →
-        ∃ f : fixingSubgroup (I := I) (n := ∞) Kᶜ,
-          (f : M ≃ₘ⟮I, I⟯ M).toContMDiffMap = g := by
-  filter_upwards [eventually_exists_diffeomorph_coe_eq_of_isCompact
-    (f₀ : M ≃ₘ⟮I, I⟯ M) (by simp) hK] with g hg hfix
-  have hfg : ∀ x ∉ K, g x = (f₀ : M ≃ₘ⟮I, I⟯ M).toContMDiffMap x := fun x hx ↦ by
-    rw [hfix x hx]
-    exact (apply_eq_of_mem_fixingSubgroup f₀.property hx).symm
-  obtain ⟨f, hf⟩ := hg hfg
-  have hfix' : ∀ x ∉ K, f x = x := fun x hx ↦ by
-    have := congrFun hf x
-    rw [hfix x hx] at this
-    exact this
-  refine ⟨⟨f, mem_fixingSubgroup_of_forall fun x hx ↦ hfix' x hx⟩, ?_⟩
-  exact ContMDiffMap.ext fun x ↦ congrFun hf x
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- A `C^∞` self-map together with the assertion that it is the underlying map of a
-diffeomorphism fixing `Kᶜ` pointwise; when no such diffeomorphism exists the value is the
-identity. Only the region where one exists is used. -/
-private noncomputable def fixingDiffeomorphOfMap (K : Set M) (y : C^∞⟮I, M; I, M⟯) :
-    fixingSubgroup (I := I) (n := ∞) Kᶜ := by
-  classical
-  exact if h : ∃ f : fixingSubgroup (I := I) (n := ∞) Kᶜ,
-      (f : M ≃ₘ⟮I, I⟯ M).toContMDiffMap = y then
-    Classical.choose h
-  else 1
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] [IsManifold I ∞ M] in
-private theorem fixingDiffeomorphOfMap_toContMDiffMap {K : Set M}
-    {y : C^∞⟮I, M; I, M⟯}
-    (h : ∃ f : fixingSubgroup (I := I) (n := ∞) Kᶜ,
-      (f : M ≃ₘ⟮I, I⟯ M).toContMDiffMap = y) :
-    ((fixingDiffeomorphOfMap (I := I) K y : fixingSubgroup (I := I) (n := ∞) Kᶜ) :
-      M ≃ₘ⟮I, I⟯ M).toContMDiffMap = y := by
-  rw [fixingDiffeomorphOfMap, dite_eq_left h]
-  exact Classical.choose_spec h
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-private theorem continuousAt_fixingDiffeomorphOfMap {K : Set M} {Q : Type*}
-    [TopologicalSpace Q] {y : Q → C^∞⟮I, M; I, M⟯} {q₀ : Q} (hy : ContinuousAt y q₀)
-    (hev : ∀ᶠ q in 𝓝 q₀,
-      ∃ f : fixingSubgroup (I := I) (n := ∞) Kᶜ,
-        (f : M ≃ₘ⟮I, I⟯ M).toContMDiffMap = y q) :
-    ContinuousAt (fun q ↦ fixingDiffeomorphOfMap (I := I) K (y q)) q₀ := by
-  rw [(isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := ∞) Kᶜ).isInducing
-    |>.continuousAt_iff]
-  refine hy.congr ?_
-  filter_upwards [hev] with q hq
-  exact (fixingDiffeomorphOfMap_toContMDiffMap hq).symm
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- The image under `φ` of the graph of a map fixing `Kᶜ` pointwise also fixes `Kᶜ` pointwise,
-whenever the graph lies in `U`. -/
-private theorem projGraph_fixes
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
-    {k : C^∞⟮I, M; I, M⟯} (hk : ∀ x, (x, k x) ∈ U) {x : M}
-    (hkx : k x = x) :
-    projGraph φ k x = x := by
-  have hkU : ∀ y, (ContMDiffMap.id.prodMk k : C^∞⟮I, M; I.prod I, M × M⟯) y ∈ U :=
-    fun y ↦ by simpa only [ContMDiffMap.prodMk_apply, ContMDiffMap.id_apply] using hk y
-  rw [projGraph, ContMDiffMap.comp_apply, ContMDiffMap.compOpens_apply _ _ hkU x,
-    imageMap_apply]
-  simp only [ContMDiffMap.prodMk_apply, ContMDiffMap.id_apply]
-  have hpt : (⟨(x, k x), hk x⟩ : U) = ⟨(x, x), (hφ₀ x).1⟩ :=
-    Subtype.ext (Prod.ext rfl hkx)
-  rw [hpt, (hφ₀ x).2]
-  simp only [ContMDiffMap.totalSpaceProj_apply, Bundle.zeroSection_proj]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- **The support-stage Weinstein chart on a fixed compact support.** A diffeomorphism of `M`
 fixing `Kᶜ` pointwise is read, near the identity, as a map `M → T*M` vanishing outside `K`; its
 defining formula is the diagonal chart `Diffeomorph.diagonalChart`. Only its values near the
@@ -1123,11 +1040,8 @@ section is read as a diffeomorphism fixing `Kᶜ` pointwise; only its values nea
 are meaningful (`eventually_continuousAt_diagonalChartSymmFixing`). -/
 noncomputable def diagonalChartSymmFixing (K : Set M)
     (S : SupportedCotangentMap (I := I) K) :
-    fixingSubgroup (I := I) (n := ∞) Kᶜ := by
-  classical
-  exact if h : φ.diagonalChartSymm S.val ∈ fixingSubgroup (I := I) (n := ∞) Kᶜ then
-    ⟨φ.diagonalChartSymm S.val, h⟩
-  else 1
+    fixingSubgroup (I := I) (n := ∞) Kᶜ :=
+  fixingDiffeomorphOfMap (I := I) (n := ∞) K (φ.diagonalChartSymm S.val)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- The inverse support-stage chart is the inverse diagonal chart when that chart yields a
@@ -1136,37 +1050,26 @@ theorem diagonalChartSymmFixing_eq_mk (K : Set M)
     (S : SupportedCotangentMap (I := I) K)
     (h : φ.diagonalChartSymm S.val ∈ fixingSubgroup (I := I) (n := ∞) Kᶜ) :
     φ.diagonalChartSymmFixing K S = ⟨φ.diagonalChartSymm S.val, h⟩ := by
-  rw [diagonalChartSymmFixing, dite_eq_left h]
-omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- For a map fixing `Kᶜ` pointwise whose graph lies in `U`, nearby maps fixing `Kᶜ` pointwise
-have their graphs in `U` as well. -/
-private theorem eventually_forall_graph_mem_U_of_isCompact
+  apply Subtype.ext
+  simp only [diagonalChartSymmFixing]
+  exact fixingDiffeomorphOfMap_val h
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- The inverse support-stage chart sends the zero supported map to the identity. -/
+@[simp]
+theorem diagonalChartSymmFixing_zero
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
-    {K : Set M} (hK : IsCompact K)
-    {k₀ : fixingSubgroup (I := I) (n := ∞) Kᶜ}
-    (hk₀ : ∀ x, (x, (k₀ : M ≃ₘ⟮I, I⟯ M).toContMDiffMap x) ∈ U) :
-    ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 k₀,
-      ∀ x, (x, (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap x) ∈ U := by
-  have : ProperSpace E := FiniteDimensional.proper_rclike ℝ E
-  let F : fixingSubgroup (I := I) (n := ∞) Kᶜ →
-      C^∞⟮I, M; I.prod I, M × M⟯ := fun k ↦
-    ContMDiffMap.id.prodMk (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap
-  have hF : Continuous F :=
-    ContMDiffMap.continuous_prodMk_manifoldWeakWhitney.comp
-      (continuous_const.prodMk
-        (isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := ∞) Kᶜ).continuous)
-  have hev : ∀ᶠ q : C^∞⟮I, M; I.prod I, M × M⟯ in 𝓝 (F k₀), MapsTo q K U :=
-    ContMDiffMap.eventually_mapsTo hK U.isOpen fun x _ ↦ hk₀ x
-  have hnear : ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 k₀, MapsTo (F k) K U :=
-    (hF.tendsto k₀).eventually hev
-  filter_upwards [hnear] with k hk x
-  by_cases hx : x ∈ K
-  · exact hk hx
-  · have hkx : (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap x = x := by
-      simpa using apply_eq_of_mem_fixingSubgroup k.property (by simpa using hx : x ∈ Kᶜ)
-    rw [show (x, (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap x) = (x, x) from Prod.ext rfl hkx]
-    exact (hφ₀ x).1
+    (K : Set M) :
+    φ.diagonalChartSymmFixing K (zeroSupportedCotangentMap (I := I) K) = 1 := by
+  have hm : φ.diagonalChartSymm (zeroSupportedCotangentMap (I := I) K).val ∈
+      fixingSubgroup (I := I) (n := ∞) Kᶜ := by
+    rw [zeroSupportedCotangentMap_val, φ.diagonalChartSymm_zero hφ₀, ← Diffeomorph.one_def]
+    exact one_mem _
+  apply Subtype.ext
+  simp only [diagonalChartSymmFixing]
+  rw [fixingDiffeomorphOfMap_val hm, zeroSupportedCotangentMap_val,
+    φ.diagonalChartSymm_zero hφ₀, Subgroup.coe_one, Diffeomorph.one_def]
 
 omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- The graph projection `projGraph φ` is continuous at a supported map whose graph lies in `U`,
@@ -1464,180 +1367,52 @@ theorem eventually_continuousAt_diagonalChartFixing
     ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 1,
       ContinuousAt (fun k : fixingSubgroup (I := I) (n := ∞) Kᶜ ↦
         φ.diagonalChartFixing K k) k := by
-  have h1map : ((1 : fixingSubgroup (I := I) (n := ∞) Kᶜ) :
-      M ≃ₘ⟮I, I⟯ M).toContMDiffMap = ContMDiffMap.id := by
-    change (1 : M ≃ₘ⟮I, I⟯ M).toContMDiffMap = ContMDiffMap.id
-    rw [Diffeomorph.one_def, Diffeomorph.toContMDiffMap_refl]
-  have hid : (1 : fixingSubgroup (I := I) (n := ∞) Kᶜ) ∈
-      supportChartDomain (I := I) φ K := by
-    change ((1 : fixingSubgroup (I := I) (n := ∞) Kᶜ) :
-      M ≃ₘ⟮I, I⟯ M).toContMDiffMap ∈ chartDomain φ
-    rw [h1map]
-    exact id_mem_chartDomain φ hφ₀
-  filter_upwards [(isOpen_supportChartDomain φ hφ₀ hK).mem_nhds hid] with k hk
-  exact φ.continuousAt_diagonalChartFixing hφ₀ hK hk
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- The zero section, as a supported map into the cotangent bundle, takes values in `V`. -/
-private theorem zeroSupportedCotangentMap_mem_V
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
-    {K : Set M} (x : M) :
-    (zeroSupportedCotangentMap (I := I) K).val x ∈ V := by
-  obtain ⟨hV₀, -⟩ := φ.exists_symm_section_eq_of_eq_zero hφ₀ (α := 0) rfl
-  have hEq : (zeroSupportedCotangentMap (I := I) K).val =
-      (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap :=
-    degreeOneEquiv_zero_toContMDiffMap.symm
-  rw [hEq, ContMDiffSection.toContMDiffMap_apply]
-  exact hV₀ x
-omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- Every supported map near a supported map taking values in `V` takes values in `V`. -/
-private theorem eventually_forall_mem_V_of_isCompact
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
-    {K : Set M} (hK : IsCompact K)
-    {S₀ : SupportedCotangentMap (I := I) K}
-    (hS₀ : ∀ x, S₀.val x ∈ V) :
-    ∀ᶠ S : SupportedCotangentMap (I := I) K in 𝓝 S₀,
-      ∀ x, S.val x ∈ V := by
-  have : ProperSpace E := FiniteDimensional.proper_rclike ℝ E
-  have hval : Continuous (fun S : {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ),
-      CotangentBundle I M⟯ // S ∈ supportedCotangentMaps (I := I) K} ↦ S.val) :=
-    continuous_subtypeVal
-  have hmapsto : MapsTo S₀.val K V := fun x _ ↦ hS₀ x
-  have hnear : ∀ᶠ S : SupportedCotangentMap (I := I) K in 𝓝 S₀,
-      MapsTo S.val K V :=
-    hval.continuousAt.tendsto.eventually
-      (ContMDiffMap.eventually_mapsTo hK V.isOpen hmapsto)
-  filter_upwards [hnear] with S hS x
-  by_cases hx : x ∈ K
-  · exact hS hx
-  · have hzero : (zeroSupportedCotangentMap (I := I) K).val x =
-        zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x :=
-      ContMDiffSection.toContMDiffMap_zero_apply (I := I) (F := E →L[ℝ] ℝ)
-        (V := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x
-    rw [S.property x hx, ← hzero]
-    exact zeroSupportedCotangentMap_mem_V φ hφ₀ x
-omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- Composition with `pr` on the open set `V` is continuous at a supported map with values in
-`V`. -/
-private theorem continuousAt_symmComp_of_supported
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
-    {K : Set M} (hK : IsCompact K) (pr : C^∞⟮I.prod I, M × M; I, M⟯)
-    {S₀ : SupportedCotangentMap (I := I) K}
-    (hS₀ : ∀ x, S₀.val x ∈ V) :
-    ContinuousAt (fun S : SupportedCotangentMap (I := I) K ↦ symmComp φ pr S.val) S₀ := by
-  have : ProperSpace E := FiniteDimensional.proper_rclike ℝ E
-  have hScont : ContinuousAt (fun S : {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ),
-      CotangentBundle I M⟯ // S ∈ supportedCotangentMaps (I := I) K} ↦ S.val) S₀ :=
-    continuous_subtypeVal.continuousAt
-  have hcomp := ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney_of_eventually
-    (symmImageMap φ pr) ContMDiffMap.id hScont
-    (eventually_forall_mem_V_of_isCompact φ hφ₀ hK hS₀)
-  simpa only [symmComp] using hcomp
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-private theorem symmComp_zeroSupported
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
-    {K : Set M} (pr : C^∞⟮I.prod I, M × M; I, M⟯) (hpr : ∀ x, pr (x, x) = x) :
-    symmComp φ pr (zeroSupportedCotangentMap (I := I) K).val = ContMDiffMap.id := by
-  have hEq : (zeroSupportedCotangentMap (I := I) K).val =
-      (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap :=
-    degreeOneEquiv_zero_toContMDiffMap.symm
-  rw [hEq]
-  exact (φ.symmComp_zero hφ₀ pr hpr).2
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-private theorem symmComp_zero_mem_range
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
-    {K : Set M} (pr : C^∞⟮I.prod I, M × M; I, M⟯) (hpr : ∀ x, pr (x, x) = x) :
-    symmComp φ pr (zeroSupportedCotangentMap (I := I) K).val ∈
-      range (toContMDiffMap : (M ≃ₘ⟮I, I⟯ M) → C^∞⟮I, M; I, M⟯) := by
-  refine ⟨Diffeomorph.refl I M ∞, ?_⟩
-  rw [symmComp_zeroSupported φ hφ₀ pr hpr]
-  exact Diffeomorph.toContMDiffMap_refl
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- A supported map into the cotangent bundle agrees with the zero section off its support, where
-the composition `pr ∘ φ⁻¹` fixes the diagonal. -/
-private theorem symmComp_apply_eq_self_of_supported
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
-    {K : Set M} {pr : C^∞⟮I.prod I, M × M; I, M⟯} (hpr : ∀ x, pr (x, x) = x)
-    {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯}
-    (hS : S ∈ supportedCotangentMaps (I := I) K)
-    (hV : ∀ y, S y ∈ V) {x : M} (hx : x ∉ K) :
-    symmComp φ pr S x = x := by
-  have hdeg : (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap x =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x := by
-    rw [degreeOneEquiv_zero_toContMDiffMap,
-      ContMDiffSection.toContMDiffMap_zero_apply]
-  have hSx : S x = (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap x :=
-    (hS x hx).trans hdeg.symm
-  rw [symmComp_apply φ pr hV]
-  obtain ⟨hV₀, hsymm₀⟩ := φ.exists_symm_section_eq_of_eq_zero hφ₀ (α := 0) rfl
-  have hV₀' : (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap x ∈ V := by
-    rw [ContMDiffSection.toContMDiffMap_apply]
-    exact hV₀ x
-  have hpt : (⟨S x, hV x⟩ : V) =
-      ⟨(SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap x, hV₀'⟩ :=
-    Subtype.ext hSx
-  have hs : (⟨(SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap x, hV₀'⟩ :
-      V) = ⟨TotalSpace.mk' (E →L[ℝ] ℝ) x
-        (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1) x), hV₀ x⟩ :=
-    Subtype.ext (ContMDiffSection.toContMDiffMap_apply _ x)
-  rw [hpt, hs, hsymm₀ x]
-  exact hpr x
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- A supported map whose image under `φ⁻¹` is a diffeomorphism one-form yields a diffeomorphism
-fixing `Kᶜ` pointwise. -/
-private theorem exists_mem_fixingSubgroup_of_symmComp_range
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
-    {K : Set M} (pr : C^∞⟮I.prod I, M × M; I, M⟯) (hpr : ∀ x, pr (x, x) = x)
-    {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯}
-    (hS : S ∈ supportedCotangentMaps (I := I) K) (hV : ∀ y, S y ∈ V)
-    (hRange : symmComp φ pr S ∈
-      range (toContMDiffMap : (M ≃ₘ⟮I, I⟯ M) → C^∞⟮I, M; I, M⟯)) :
-    ∃ f : fixingSubgroup (I := I) (n := ∞) Kᶜ,
-      (f : M ≃ₘ⟮I, I⟯ M).toContMDiffMap = symmComp φ pr S := by
-  obtain ⟨f, hf⟩ := hRange
-  have hfix : f ∈ fixingSubgroup (I := I) (n := ∞) Kᶜ := by
-    refine mem_fixingSubgroup_of_forall fun x hx ↦ ?_
-    have hfx : f x = symmComp φ pr S x := by
-      change f.toContMDiffMap x = symmComp φ pr S x
-      rw [hf]
-    rw [hfx]
-    exact symmComp_apply_eq_self_of_supported φ hφ₀ hpr hS hV hx
-  exact ⟨⟨f, hfix⟩, hf⟩
+  let e : fixingSubgroup (I := I) (n := ∞) Kᶜ → C^∞⟮I, M; I, M⟯ := fun k ↦
+    (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap
+  let A : Set C^∞⟮I, M; I, M⟯ := {k | ∀ x ∉ K, k x = x}
+  have h1 : e 1 = ContMDiffMap.id := by
+    simp only [e, Subgroup.coe_one, Diffeomorph.one_def, Diffeomorph.toContMDiffMap_refl]
+  have he : Continuous e :=
+    (isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := ∞) Kᶜ).continuous
+  have hA : ∀ k, e k ∈ A := fun k x hx ↦ by
+    simpa only [e, Diffeomorph.coe_toContMDiffMap] using
+      apply_eq_of_mem_fixingSubgroup k.property (by simpa using hx : x ∈ Kᶜ)
+  have hmain : ∀ᶠ k in 𝓝[A] e 1, ContinuousWithinAt φ.diagonalChart A k := by
+    have h := φ.eventually_continuousWithinAt_diagonalChart_of_isCompact hφ₀ hK
+    simpa only [h1] using h
+  have hT : ∀ k : fixingSubgroup (I := I) (n := ∞) Kᶜ,
+      Tendsto e (𝓝 k) (𝓝[A] (e k)) := fun k ↦
+    tendsto_nhdsWithin_iff.2 ⟨he.continuousAt.tendsto, Eventually.of_forall hA⟩
+  filter_upwards [(hT 1).eventually hmain] with k hk
+  have hcomp : Tendsto (fun k' ↦ φ.diagonalChart (e k')) (𝓝 k)
+      (𝓝 (φ.diagonalChart (e k))) :=
+    hk.tendsto.comp (hT k)
+  simpa only [ContinuousAt, Function.comp_def, diagonalChartFixing, e] using hcomp
+
 omit [CompactSpace M] in
-/-- Near a supported map in the inverse chart domain, the components of the image under `φ⁻¹`
-are diffeomorphisms fixing `Kᶜ` pointwise. -/
-private theorem eventually_exists_fixing_symmComp
+/-- The inverse chart is eventually a supported diffeomorphism on supported maps near the zero
+section. -/
+private theorem eventually_mem_fixingSubgroup_diagonalChartSymmFixing
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
-    {K : Set M} (hK : IsCompact K) (pr : C^∞⟮I.prod I, M × M; I, M⟯)
-    (hpr : ∀ x, pr (x, x) = x)
-    {S₀ : SupportedCotangentMap (I := I) K}
-    (hV₀ : ∀ x, S₀.val x ∈ V)
-    (hRange₀ : symmComp φ pr S₀.val ∈
-      range (toContMDiffMap : (M ≃ₘ⟮I, I⟯ M) → C^∞⟮I, M; I, M⟯)) :
-    ∀ᶠ S : SupportedCotangentMap (I := I) K in 𝓝 S₀,
-      ∃ f : fixingSubgroup (I := I) (n := ∞) Kᶜ,
-        (f : M ≃ₘ⟮I, I⟯ M).toContMDiffMap = symmComp φ pr S.val := by
-  have : ProperSpace E := FiniteDimensional.proper_rclike ℝ E
-  obtain ⟨f₀, hf₀⟩ :=
-    exists_mem_fixingSubgroup_of_symmComp_range φ hφ₀ pr hpr S₀.property hV₀ hRange₀
-  have hcont := continuousAt_symmComp_of_supported φ hφ₀ hK pr hV₀
-  have hcenter : symmComp φ pr S₀.val = (f₀ : M ≃ₘ⟮I, I⟯ M).toContMDiffMap := hf₀.symm
-  have hTend : Tendsto (fun S : {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ),
-      CotangentBundle I M⟯ // S ∈ supportedCotangentMaps (I := I) K} ↦ symmComp φ pr S.val)
-      (𝓝 S₀) (𝓝 (f₀ : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) :=
-    hcenter ▸ hcont.tendsto
-  have hevExists := hTend.eventually
-    (eventually_exists_mem_fixingSubgroup_of_isCompact (I := I) hK f₀)
-  filter_upwards [hevExists, eventually_forall_mem_V_of_isCompact φ hφ₀ hK hV₀] with S hS hV
-  refine hS fun x hx ↦ ?_
-  exact symmComp_apply_eq_self_of_supported φ hφ₀ hpr S.property hV hx
+    {K : Set M} (hK : IsCompact K) :
+    ∀ᶠ S : SupportedCotangentMap (I := I) K in
+      𝓝 (zeroSupportedCotangentMap (I := I) K),
+      φ.diagonalChartSymm S.val ∈ fixingSubgroup (I := I) (n := ∞) Kᶜ := by
+  have hset : supportedCotangentMaps (I := I) K =
+      {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ |
+        ∀ x ∉ K, S x =
+          zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x} := rfl
+  have hmain_fix := φ.eventually_exists_symm_eq_graph_diagonalChartSymm_of_isCompact hφ₀ hK
+  rw [← hset] at hmain_fix
+  refine (eventually_nhds_subtype_iff (supportedCotangentMaps (I := I) K)
+    (zeroSupportedCotangentMap (I := I) K)
+    (fun S ↦ φ.diagonalChartSymm S ∈ fixingSubgroup (I := I) (n := ∞) Kᶜ)).2 ?_
+  rw [zeroSupportedCotangentMap_val]
+  filter_upwards [hmain_fix] with S hS
+  obtain ⟨_, _, _, hfix⟩ := hS
+  refine mem_fixingSubgroup_of_forall fun x hx ↦ ?_
+  exact (hfix x (by simpa using hx : x ∉ K)).2
 
 omit [CompactSpace M] in
 /-- The first component of the image of a supported map under `φ⁻¹`, read as a diffeomorphism
@@ -1840,9 +1615,139 @@ theorem eventually_continuousAt_diagonalChartSymmFixing
     {K : Set M} (hK : IsCompact K) :
     ∀ᶠ S : SupportedCotangentMap (I := I) K in 𝓝 (zeroSupportedCotangentMap (I := I) K),
       ContinuousAt (φ.diagonalChartSymmFixing K) S := by
-  filter_upwards [(isOpen_supportChartSymmDomain φ hφ₀ hK).mem_nhds
-    (zero_mem_supportChartSymmDomain φ hφ₀)] with S hS
-  exact continuousAt_diagonalChartSymmFixing φ hφ₀ hK hS
+  have hset : supportedCotangentMaps (I := I) K =
+      {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ |
+        ∀ x ∉ K, S x =
+          zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x} := rfl
+  have hmain_cont := φ.eventually_continuousWithinAt_diagonalChartSymm_of_isCompact hφ₀ hK
+  rw [← hset] at hmain_cont
+  have hcont' : ∀ᶠ S : SupportedCotangentMap (I := I) K in
+      𝓝 (zeroSupportedCotangentMap (I := I) K),
+      ContinuousWithinAt (fun S ↦ (φ.diagonalChartSymm S).toContMDiffMap)
+        (supportedCotangentMaps (I := I) K) S.val := by
+    refine (eventually_nhds_subtype_iff (supportedCotangentMaps (I := I) K)
+      (zeroSupportedCotangentMap (I := I) K)
+      (fun S ↦ ContinuousWithinAt (fun S ↦ (φ.diagonalChartSymm S).toContMDiffMap)
+        (supportedCotangentMaps (I := I) K) S)).2 ?_
+    rw [zeroSupportedCotangentMap_val]
+    filter_upwards [hmain_cont] with S hS
+    exact hS
+  filter_upwards [hcont'.eventually_nhds,
+      (φ.eventually_mem_fixingSubgroup_diagonalChartSymmFixing hφ₀ hK).eventually_nhds]
+    with S hS_cont hS_fix
+  rw [(isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := ∞) Kᶜ).isInducing
+    |>.continuousAt_iff]
+  simp only [Function.comp_def]
+  have hEq : (fun T : SupportedCotangentMap (I := I) K ↦
+      ((φ.diagonalChartSymmFixing K T : fixingSubgroup (I := I) (n := ∞) Kᶜ) :
+        M ≃ₘ⟮I, I⟯ M).toContMDiffMap) =ᶠ[𝓝 S]
+      (fun T : SupportedCotangentMap (I := I) K ↦
+        (φ.diagonalChartSymm T.val).toContMDiffMap) := by
+    filter_upwards [hS_fix] with T hT
+    rw [φ.diagonalChartSymmFixing_eq_mk K T hT]
+  have hcont_at_S : ContinuousAt (fun T : SupportedCotangentMap (I := I) K ↦
+      (φ.diagonalChartSymm T.val).toContMDiffMap) S := by
+    have h := (continuousWithinAt_iff_continuousAt_domRestrict
+      (fun T : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ ↦
+        (φ.diagonalChartSymm T).toContMDiffMap) S.property).1 hS_cont.self_of_nhds
+    simpa only [Set.domRestrict_eq, Function.comp_def] using h
+  exact hcont_at_S.congr hEq.symm
+
+omit [CompactSpace M] in
+/-- **The support-stage chart of a supported diffeomorphism is eventually supported.** -/
+theorem eventually_mem_supportedCotangentMaps_diagonalChartFixing
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {K : Set M} (hK : IsCompact K) :
+    ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 1,
+      φ.diagonalChartFixing K k ∈ supportedCotangentMaps (I := I) K := by
+  let e : fixingSubgroup (I := I) (n := ∞) Kᶜ → C^∞⟮I, M; I, M⟯ := fun k ↦
+    (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap
+  let A : Set C^∞⟮I, M; I, M⟯ := {k | ∀ x ∉ K, k x = x}
+  have h1 : e 1 = ContMDiffMap.id := by
+    simp only [e, Subgroup.coe_one, Diffeomorph.one_def, Diffeomorph.toContMDiffMap_refl]
+  have he : Continuous e :=
+    (isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := ∞) Kᶜ).continuous
+  have hA : ∀ k, e k ∈ A := fun k x hx ↦ by
+    simpa only [e, Diffeomorph.coe_toContMDiffMap] using
+      apply_eq_of_mem_fixingSubgroup k.property (by simpa using hx : x ∈ Kᶜ)
+  have hT : Tendsto e (𝓝 (1 : fixingSubgroup (I := I) (n := ∞) Kᶜ))
+      (𝓝[A] ContMDiffMap.id) :=
+    tendsto_nhdsWithin_iff.2 ⟨by rw [← h1]; exact he.continuousAt.tendsto,
+      Eventually.of_forall hA⟩
+  filter_upwards [hT.eventually
+    (φ.eventually_exists_symm_diagonalChart_eq_graph_of_isCompact hφ₀ hK)] with k hk
+  obtain ⟨_, _, _, hsupp⟩ := hk
+  intro x hx
+  simpa only [diagonalChartFixing_apply, e] using (hsupp x hx).2
+
+omit [CompactSpace M] in
+/-- **The inverse support-stage chart recovers a supported diffeomorphism near the identity.** -/
+theorem eventually_diagonalChartSymmFixing_diagonalChartFixing
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {K : Set M} (hK : IsCompact K) :
+    ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 1,
+      ∀ hk : φ.diagonalChartFixing K k ∈ supportedCotangentMaps (I := I) K,
+        φ.diagonalChartSymmFixing K ⟨φ.diagonalChartFixing K k, hk⟩ = k := by
+  let e : fixingSubgroup (I := I) (n := ∞) Kᶜ → C^∞⟮I, M; I, M⟯ := fun k ↦
+    (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap
+  let A : Set C^∞⟮I, M; I, M⟯ := {k | ∀ x ∉ K, k x = x}
+  have h1 : e 1 = ContMDiffMap.id := by
+    simp only [e, Subgroup.coe_one, Diffeomorph.one_def, Diffeomorph.toContMDiffMap_refl]
+  have he : Continuous e :=
+    (isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := ∞) Kᶜ).continuous
+  have hA : ∀ k, e k ∈ A := fun k x hx ↦ by
+    simpa only [e, Diffeomorph.coe_toContMDiffMap] using
+      apply_eq_of_mem_fixingSubgroup k.property (by simpa using hx : x ∈ Kᶜ)
+  have hT : Tendsto e (𝓝 (1 : fixingSubgroup (I := I) (n := ∞) Kᶜ))
+      (𝓝[A] ContMDiffMap.id) :=
+    tendsto_nhdsWithin_iff.2 ⟨by rw [← h1]; exact he.continuousAt.tendsto,
+      Eventually.of_forall hA⟩
+  have hsymm : ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 1,
+      φ.diagonalChartSymm (φ.diagonalChartFixing K k) = (k : M ≃ₘ⟮I, I⟯ M) := by
+    filter_upwards [hT.eventually
+      (φ.eventually_diagonalChartSymm_diagonalChart_of_isCompact hφ₀ hK)] with k hk
+    apply toContMDiffMap_injective
+    simpa only [diagonalChartFixing_apply, e] using hk
+  filter_upwards [hsymm] with k hk
+  intro hkmem
+  rw [φ.diagonalChartSymmFixing_eq_mk K _
+    (by rw [hk]; exact k.property)]
+  apply Subtype.ext
+  exact hk
+
+omit [CompactSpace M] in
+/-- **The support-stage chart recovers a supported cotangent map near the zero section.** -/
+theorem eventually_diagonalChartFixing_diagonalChartSymmFixing
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {K : Set M} (hK : IsCompact K) :
+    ∀ᶠ S : SupportedCotangentMap (I := I) K in
+      𝓝 (zeroSupportedCotangentMap (I := I) K),
+      (∀ y, (S.val y).proj = y) →
+        φ.diagonalChartFixing K (φ.diagonalChartSymmFixing K S) = S.val := by
+  have hset : supportedCotangentMaps (I := I) K =
+      {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ |
+        ∀ x ∉ K, S x =
+          zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x} := rfl
+  have hround : ∀ᶠ S : SupportedCotangentMap (I := I) K in
+      𝓝 (zeroSupportedCotangentMap (I := I) K),
+      (∀ y, (S.val y).proj = y) →
+        φ.diagonalChart (φ.diagonalChartSymm S.val).toContMDiffMap = S.val := by
+    refine (eventually_nhds_subtype_iff (supportedCotangentMaps (I := I) K)
+      (zeroSupportedCotangentMap (I := I) K)
+      (fun S ↦ (∀ y, (S y).proj = y) →
+        φ.diagonalChart (φ.diagonalChartSymm S).toContMDiffMap = S)).2 ?_
+    rw [zeroSupportedCotangentMap_val]
+    have h := φ.eventually_diagonalChart_diagonalChartSymm_of_isCompact hφ₀ hK
+    rw [← hset] at h
+    exact h
+  filter_upwards [φ.eventually_mem_fixingSubgroup_diagonalChartSymmFixing hφ₀ hK, hround]
+    with S hfix hround
+  intro hproj
+  rw [φ.diagonalChartSymmFixing_eq_mk K S hfix]
+  simpa only [diagonalChartFixing] using hround hproj
 
 end SupportStage
 
