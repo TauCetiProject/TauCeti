@@ -30,6 +30,13 @@ of a strand whose endpoints have consecutive levels. The level shifts are exactl
 between duals that these pairings determine (`TauCeti.iteratedDualRightDualIso_eq_rightDualIso`,
 `TauCeti.iteratedDualLeftDualIso_eq_leftDualIso`).
 
+An isomorphism `e : X ≅ Y` induces isomorphisms of the iterated duals at every level
+(`TauCeti.iteratedRightDualMapIso`, `TauCeti.iteratedLeftDualMapIso` and
+`TauCeti.iteratedDualMapIso`): each dual acts by the adjoint mate of the inverse, so the
+isomorphisms are covariant at every level. They are functorial in `e`, and at consecutive levels
+they are mates of each other's inverses with respect to the pairings above
+(`TauCeti.rightMate_iteratedDualMapIso_inv`, `TauCeti.leftMate_iteratedDualMapIso_inv`).
+
 The integer-level convention is that of Joyal and Street, *Planar diagrams and tensor
 algebra*, §2: the right dual of an object at level `n` is at level `n + 1`.
 -/
@@ -59,6 +66,39 @@ def iteratedRightDual : ℕ → C → C
 @[simp] theorem iteratedRightDual_succ (n : ℕ) (X : C) :
     iteratedRightDual (n + 1) X = (iteratedRightDual n X)ᘁ := rfl
 
+/-- The `n`-fold iterated right dual of an isomorphism `e : X ≅ Y`: at each step, the right
+adjoint mate of the inverse. -/
+def iteratedRightDualMapIso : (n : ℕ) → {X Y : C} → (X ≅ Y) →
+    (iteratedRightDual n X ≅ iteratedRightDual n Y)
+  | 0, _, _, e => e
+  | n + 1, _, _, e => (iteratedRightDualMapIso n e).symm.rightAdjointMate
+
+@[simp] theorem iteratedRightDualMapIso_zero {X Y : C} (e : X ≅ Y) :
+    iteratedRightDualMapIso 0 e = e := (rfl)
+
+@[simp] theorem iteratedRightDualMapIso_succ (n : ℕ) {X Y : C} (e : X ≅ Y) :
+    iteratedRightDualMapIso (n + 1) e = (iteratedRightDualMapIso n e).symm.rightAdjointMate :=
+  (rfl)
+
+@[simp] theorem iteratedRightDualMapIso_refl (n : ℕ) (X : C) :
+    iteratedRightDualMapIso n (Iso.refl X) = Iso.refl _ := by
+  induction n with
+  | zero => rfl
+  | succ n ih => ext; simp [ih]
+
+@[simp] theorem iteratedRightDualMapIso_trans (n : ℕ) {X Y Z : C} (e : X ≅ Y) (e' : Y ≅ Z) :
+    iteratedRightDualMapIso n (e ≪≫ e') =
+      iteratedRightDualMapIso n e ≪≫ iteratedRightDualMapIso n e' := by
+  induction n with
+  | zero => rfl
+  | succ n ih => ext; simp [ih, comp_rightAdjointMate]
+
+@[simp] theorem iteratedRightDualMapIso_symm (n : ℕ) {X Y : C} (e : X ≅ Y) :
+    iteratedRightDualMapIso n e.symm = (iteratedRightDualMapIso n e).symm := by
+  induction n with
+  | zero => rfl
+  | succ n ih => ext; simp [ih]
+
 end Right
 
 section Left
@@ -75,6 +115,39 @@ def iteratedLeftDual : ℕ → C → C
 
 @[simp] theorem iteratedLeftDual_succ (n : ℕ) (X : C) :
     iteratedLeftDual (n + 1) X = (ᘁ(iteratedLeftDual n X) : C) := rfl
+
+/-- The `n`-fold iterated left dual of an isomorphism `e : X ≅ Y`: at each step, the left adjoint
+mate of the inverse. -/
+def iteratedLeftDualMapIso : (n : ℕ) → {X Y : C} → (X ≅ Y) →
+    (iteratedLeftDual n X ≅ iteratedLeftDual n Y)
+  | 0, _, _, e => e
+  | n + 1, _, _, e => (iteratedLeftDualMapIso n e).symm.leftAdjointMate
+
+@[simp] theorem iteratedLeftDualMapIso_zero {X Y : C} (e : X ≅ Y) :
+    iteratedLeftDualMapIso 0 e = e := (rfl)
+
+@[simp] theorem iteratedLeftDualMapIso_succ (n : ℕ) {X Y : C} (e : X ≅ Y) :
+    iteratedLeftDualMapIso (n + 1) e = (iteratedLeftDualMapIso n e).symm.leftAdjointMate :=
+  (rfl)
+
+@[simp] theorem iteratedLeftDualMapIso_refl (n : ℕ) (X : C) :
+    iteratedLeftDualMapIso n (Iso.refl X) = Iso.refl _ := by
+  induction n with
+  | zero => rfl
+  | succ n ih => ext; simp [ih]
+
+@[simp] theorem iteratedLeftDualMapIso_trans (n : ℕ) {X Y Z : C} (e : X ≅ Y) (e' : Y ≅ Z) :
+    iteratedLeftDualMapIso n (e ≪≫ e') =
+      iteratedLeftDualMapIso n e ≪≫ iteratedLeftDualMapIso n e' := by
+  induction n with
+  | zero => rfl
+  | succ n ih => ext; simp [ih, comp_leftAdjointMate]
+
+@[simp] theorem iteratedLeftDualMapIso_symm (n : ℕ) {X Y : C} (e : X ≅ Y) :
+    iteratedLeftDualMapIso n e.symm = (iteratedLeftDualMapIso n e).symm := by
+  induction n with
+  | zero => rfl
+  | succ n ih => ext; simp [ih]
 
 end Left
 
@@ -240,5 +313,104 @@ theorem iteratedDualLeftDualIso_eq_leftDualIso :
     ext
     rfl
   | .negSucc _, _ => (leftDualIso_id _).symm
+
+/-- The iterated dual at integer level `n` of an isomorphism `e : X ≅ Y`: the `n`-fold iterated
+right dual for `n ≥ 0` and the `-n`-fold iterated left dual for `n < 0`. -/
+def iteratedDualMapIso : (n : ℤ) → {X Y : C} → (X ≅ Y) → (iteratedDual n X ≅ iteratedDual n Y)
+  | .ofNat n, _, _, e => iteratedRightDualMapIso n e
+  | .negSucc n, _, _, e => iteratedLeftDualMapIso (n + 1) e
+
+@[simp] theorem iteratedDualMapIso_natCast (n : ℕ) {X Y : C} (e : X ≅ Y) :
+    iteratedDualMapIso (n : ℤ) e = iteratedRightDualMapIso n e := (rfl)
+
+@[simp] theorem iteratedDualMapIso_negSucc (n : ℕ) {X Y : C} (e : X ≅ Y) :
+    iteratedDualMapIso (.negSucc n) e = iteratedLeftDualMapIso (n + 1) e := (rfl)
+
+@[simp] theorem iteratedDualMapIso_zero {X Y : C} (e : X ≅ Y) : iteratedDualMapIso 0 e = e :=
+  (rfl)
+
+@[simp] theorem iteratedDualMapIso_refl (n : ℤ) (X : C) :
+    iteratedDualMapIso n (Iso.refl X) = Iso.refl _ := by
+  cases n with
+  | ofNat n => exact iteratedRightDualMapIso_refl n X
+  | negSucc n => exact iteratedLeftDualMapIso_refl (n + 1) X
+
+@[simp] theorem iteratedDualMapIso_trans (n : ℤ) {X Y Z : C} (e : X ≅ Y) (e' : Y ≅ Z) :
+    iteratedDualMapIso n (e ≪≫ e') = iteratedDualMapIso n e ≪≫ iteratedDualMapIso n e' := by
+  cases n with
+  | ofNat n => exact iteratedRightDualMapIso_trans n e e'
+  | negSucc n => exact iteratedLeftDualMapIso_trans (n + 1) e e'
+
+@[simp] theorem iteratedDualMapIso_symm (n : ℤ) {X Y : C} (e : X ≅ Y) :
+    iteratedDualMapIso n e.symm = (iteratedDualMapIso n e).symm := by
+  cases n with
+  | ofNat n => exact iteratedRightDualMapIso_symm n e
+  | negSucc n => exact iteratedLeftDualMapIso_symm (n + 1) e
+
+/-- At level `n + 1` for a natural number `n`, the iterated dual isomorphism is the right adjoint
+mate of the inverse of the `n`-fold iterated right dual isomorphism. -/
+@[simp] theorem iteratedDualMapIso_natCast_add_one (n : ℕ) {X Y : C} (e : X ≅ Y) :
+    iteratedDualMapIso ((n : ℤ) + 1) e = (iteratedRightDualMapIso n e).symm.rightAdjointMate :=
+  (rfl)
+
+/-- Equal levels give the same iterated dual isomorphism, up to the identifications of the
+iterated duals. -/
+theorem iteratedDualMapIso_hom_congr {m n : ℤ} (h : m = n) {X Y : C} (e : X ≅ Y) :
+    (iteratedDualMapIso m e).hom =
+      eqToHom (by rw [h]) ≫ (iteratedDualMapIso n e).hom ≫ eqToHom (by rw [h]) := by
+  subst h
+  simp
+
+/-- The iterated dual isomorphism at level `n + 1` is the mate of the inverse of the one at
+level `n`, with respect to the pairings of consecutive levels. -/
+theorem rightMate_iteratedDualMapIso_inv (n : ℤ) {X Y : C} (e : X ≅ Y) :
+    ExactPairing.rightMate (iteratedDualExactPairing n Y) (iteratedDualExactPairing n X)
+      (iteratedDualMapIso n e).inv = (iteratedDualMapIso (n + 1) e).hom := by
+  match n with
+  | (n : ℕ) =>
+    rw [iteratedDualExactPairing_natCast, iteratedDualExactPairing_natCast,
+      iteratedDualMapIso_natCast_add_one, Iso.rightAdjointMate_hom, Iso.symm_hom]
+    exact (rightAdjointMate_eq_rightMate _).symm
+  | .negSucc 0 =>
+    rw [iteratedDualExactPairing_negSucc_zero, iteratedDualExactPairing_negSucc_zero,
+      iteratedDualMapIso_negSucc, iteratedLeftDualMapIso_succ, Iso.leftAdjointMate_inv,
+      Iso.symm_inv, leftAdjointMate_eq_leftMate]
+    exact ExactPairing.rightMate_leftMate _ _ _
+  | .negSucc (n + 1) =>
+    rw [iteratedDualExactPairing_negSucc_succ, iteratedDualExactPairing_negSucc_succ,
+      iteratedDualMapIso_negSucc, iteratedLeftDualMapIso_succ, Iso.leftAdjointMate_inv,
+      Iso.symm_inv, leftAdjointMate_eq_leftMate]
+    exact ExactPairing.rightMate_leftMate _ _ _
+
+/-- The iterated dual isomorphism at level `n - 1` is the left mate of the inverse of the one at
+level `n`, with respect to the pairings of consecutive levels. -/
+theorem leftMate_iteratedDualMapIso_inv (n : ℤ) {X Y : C} (e : X ≅ Y) :
+    ExactPairing.leftMate (iteratedDualLeftExactPairing n Y) (iteratedDualLeftExactPairing n X)
+      (iteratedDualMapIso n e).inv = (iteratedDualMapIso (n - 1) e).hom := by
+  match n with
+  | 0 =>
+    rw [iteratedDualLeftExactPairing_zero, iteratedDualLeftExactPairing_zero,
+      iteratedDualMapIso_zero]
+    exact (leftAdjointMate_eq_leftMate e.inv).symm.trans (Iso.leftAdjointMate_hom e.symm).symm
+  | (n + 1 : ℕ) =>
+    rw [show ((n + 1 : ℕ) : ℤ) = (n : ℤ) + 1 from rfl,
+      iteratedDualMapIso_hom_congr (show (n : ℤ) + 1 - 1 = n by omega),
+      iteratedDualLeftExactPairing_natCast_add_one, iteratedDualLeftExactPairing_natCast_add_one]
+    refine (ExactPairing.leftMate_exactPairingCongrLeft _ _ _ _ _).trans ?_
+    -- The cancellation of mates is stated with the objects `iteratedDual ((n : ℤ) + 1) _` of the
+    -- goal rather than their definitional unfoldings `(iteratedRightDual n _)ᘁ`, so that `rw` can
+    -- match it.
+    have h : ExactPairing.leftMate (X := iteratedDual ((n : ℤ) + 1) Y)
+        (Y := iteratedDual ((n : ℤ) + 1) X) HasRightDual.exact HasRightDual.exact
+        (iteratedDualMapIso ((n : ℤ) + 1) e).inv = (iteratedRightDualMapIso n e).hom := by
+      rw [iteratedDualMapIso_natCast_add_one, Iso.rightAdjointMate_inv, Iso.symm_inv,
+        rightAdjointMate_eq_rightMate]
+      exact ExactPairing.leftMate_rightMate HasRightDual.exact HasRightDual.exact _
+    rw [h]
+    simp
+  | .negSucc n =>
+    rw [iteratedDualLeftExactPairing_negSucc, iteratedDualLeftExactPairing_negSucc]
+    exact (leftAdjointMate_eq_leftMate _).symm.trans
+      (Iso.leftAdjointMate_hom (iteratedLeftDualMapIso (n + 1) e).symm).symm
 
 end TauCeti
