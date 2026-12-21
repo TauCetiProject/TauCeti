@@ -15,8 +15,9 @@ For a surjective equivariant quotient of two coefficient groups, invertibility o
 generator-minus-identity on the kernel and quotient implies invertibility on the full
 coefficient group. For a scalar on the quotient whose difference with one is a unit, the existing
 `TauCeti.bijective_smul_sub_of_smul_eq` gives the quotient invertibility. In a topologically
-cyclic group the resulting invertibility on the full coefficients gives simultaneous vanishing
-of degree-zero and first continuous cohomology.
+cyclic group, surjectivity of the difference on the full coefficients gives vanishing of first
+continuous cohomology. For degree zero, the injective quotient criterion can instead be used
+with `TauCeti.ContCohomology.H0_eq_bot_of_injective_smul_sub`.
 
 This is the nontrivial-twist half of the split normalized-trace reduction in Tate's cyclotomic
 Banach calculation. The statements also apply to equivariant quotient maps without a chosen
@@ -39,18 +40,16 @@ variable {G M N : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [DistribMulAction G M] [ContinuousSMul G M]
   [AddCommGroup N] [DistribMulAction G N]
 
-/-- A topological generator acting invertibly by its difference with the identity
-on the kernel and quotient forces both first continuous cohomology and invariants
-to vanish. -/
-theorem H0_eq_bot_and_subsingleton_H1_of_bijective_smul_sub_of_quotient {g : G}
+/-- If the difference of a topological generator with the identity is surjective on the
+kernel and quotient of a surjective equivariant map, first continuous cohomology vanishes. -/
+theorem subsingleton_H1_of_surjective_smul_sub_of_quotient {g : G}
     (hg : Dense (Subgroup.zpowers g : Set G)) (f : M →+[G] N)
     (hf : Function.Surjective f)
-    (hker : Set.BijOn (fun m : M ↦ g • m - m)
+    (hker : Set.SurjOn (fun m : M ↦ g • m - m)
       (f.toAddMonoidHom.ker : Set M) (f.toAddMonoidHom.ker : Set M))
-    (hN : Function.Bijective fun n : N ↦ g • n - n) :
-    H0 G M = ⊥ ∧ Subsingleton (H1 G M) := by
-  have h := bijective_smul_sub_of_quotient g f hf hker hN
-  exact ⟨H0_eq_bot_of_injective_smul_sub g h.1,
-    subsingleton_H1_of_dense_zpowers_of_surjective hg h.2⟩
+    (hN : Function.Surjective fun n : N ↦ g • n - n) :
+    Subsingleton (H1 G M) :=
+  subsingleton_H1_of_dense_zpowers_of_surjective hg
+    (surjective_smul_sub_of_quotient g f hf hker hN)
 
 end Dense
