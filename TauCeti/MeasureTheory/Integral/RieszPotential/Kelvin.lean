@@ -103,28 +103,6 @@ theorem rieszKelvin_apply_singleton (α : ℝ) (x₀ : E) (ν : Measure E) (hν 
     lintegral_singleton, hν, mul_zero]
 
 omit [MeasurableSpace E] [BorelSpace E] in
-/-- The distance between two inverted points, as an extended nonnegative norm. -/
-private theorem eNorm_inversion_sub_inversion {x₀ x y : E} (hx : x ≠ x₀) (hy : y ≠ x₀) :
-    ‖EuclideanGeometry.inversion x₀ 1 x - EuclideanGeometry.inversion x₀ 1 y‖ₑ =
-      ‖x - y‖ₑ / (‖x - x₀‖ₑ * ‖y - x₀‖ₑ) := by
-  have hdist := EuclideanGeometry.dist_inversion_inversion hx hy 1
-  simp only [dist_eq_norm, one_pow] at hdist
-  rw [← ofReal_norm, hdist, div_mul_eq_mul_div, one_mul,
-    ENNReal.ofReal_div_of_pos (mul_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hx))
-      (norm_pos_iff.mpr (sub_ne_zero.mpr hy))), ENNReal.ofReal_mul (norm_nonneg _),
-    ofReal_norm, ofReal_norm, ofReal_norm]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The distance from an inverted point to the centre, as an extended nonnegative norm. -/
-private theorem eNorm_inversion_sub_center {x₀ x : E} (hx : x ≠ x₀) :
-    ‖EuclideanGeometry.inversion x₀ 1 x - x₀‖ₑ = (‖x - x₀‖ₑ)⁻¹ := by
-  have ha : 0 < ‖x - x₀‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hx)
-  simp only [← ofReal_norm]
-  rw [← dist_eq_norm (EuclideanGeometry.inversion x₀ 1 x) x₀,
-    EuclideanGeometry.dist_inversion_center, one_pow, dist_eq_norm, one_div,
-    ENNReal.ofReal_inv_of_pos ha]
-
-omit [MeasurableSpace E] [BorelSpace E] in
 /-- **The Riesz kernel under inversion.** For the inversion of radius `1` centred at `x₀`,
 points `x, y ≠ x₀`, and any real exponent `p`,
 `‖y - x₀‖ ^ p * ‖x* - y*‖ ^ p = ‖x - x₀‖ ^ (-p) * ‖x - y‖ ^ p` in `ℝ≥0∞`,
@@ -139,8 +117,8 @@ theorem eNorm_sub_rpow_mul_eNorm_inversion_sub_inversion_rpow (p : ℝ) {x₀ x 
   have hmul : ‖y - x₀‖ₑ *
       ‖EuclideanGeometry.inversion x₀ 1 x - EuclideanGeometry.inversion x₀ 1 y‖ₑ =
         ‖x - y‖ₑ * (‖x - x₀‖ₑ)⁻¹ := by
-    rw [eNorm_inversion_sub_inversion hx hy, div_eq_mul_inv,
-      ENNReal.mul_inv (.inr eNorm_ne_top) (.inl eNorm_ne_top)]
+    rw [EuclideanGeometry.eNorm_inversion_sub_inversion hx hy, one_pow, ENNReal.ofReal_one,
+      one_mul, div_eq_mul_inv, ENNReal.mul_inv (.inr eNorm_ne_top) (.inl eNorm_ne_top)]
     calc
       ‖y - x₀‖ₑ * (‖x - y‖ₑ * ((‖x - x₀‖ₑ)⁻¹ * (‖y - x₀‖ₑ)⁻¹)) =
           ‖x - y‖ₑ * (‖x - x₀‖ₑ)⁻¹ * (‖y - x₀‖ₑ * (‖y - x₀‖ₑ)⁻¹) := by ac_rfl
@@ -181,7 +159,8 @@ theorem rieszKelvin_rieszKelvin (α : ℝ) (x₀ : E) (ν : Measure E) (hν : ν
   refine lintegral_congr_ae (hy.mono fun x hx ↦ ?_)
   simp only [EuclideanGeometry.inversion_inversion _ one_ne_zero]
   have ha0 : ‖x - x₀‖ₑ ≠ 0 := by simp [eNorm_eq_zero, sub_eq_zero, hx]
-  rw [eNorm_inversion_sub_center hx, ENNReal.inv_rpow, ← mul_assoc, ENNReal.mul_inv_cancel]
+  rw [EuclideanGeometry.eNorm_inversion_sub_center hx, one_pow, ENNReal.ofReal_one, one_div,
+    ENNReal.inv_rpow, ← mul_assoc, ENNReal.mul_inv_cancel]
   · rw [one_mul]
   · simp [ENNReal.rpow_eq_zero_iff, ha0, eNorm_ne_top]
   · exact ENNReal.rpow_ne_top_of_ne_zero ha0 eNorm_ne_top
