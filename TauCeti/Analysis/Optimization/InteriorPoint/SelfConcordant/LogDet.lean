@@ -17,9 +17,10 @@ import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Sum
 
 For real square matrices `X` and `V` with `V` symmetric, the function
 `t ↦ -log det (X + t V)` is self-concordant on the open interval of those `t` for which
-`X + t V` is positive definite. This is the one-variable form of the self-concordance of
-`-log det` on the cone of positive definite matrices (Boyd and Vandenberghe, *Convex
-Optimization*, Cambridge University Press, 2004, Example 9.5, p. 499).
+`X + t V` is positive definite; this interval may be empty or all of `ℝ`. This is the
+one-variable form of the self-concordance of `-log det` on the cone of positive definite matrices
+(Boyd and Vandenberghe,
+*Convex Optimization*, Cambridge University Press, 2004, Example 9.5, p. 499).
 
 At a point `t₀` of the interval, `Y = X + t₀ V` is positive definite, so `Y` and `V` are
 simultaneously diagonalized by a congruence: with `μ` the generalized eigenvalues of `V` relative
@@ -35,22 +36,22 @@ self-concordant functions.
 
 It uses `Matrix.PosDef.exists_det_add_smul_eq` (the determinant formula),
 `Matrix.isOpen_setOf_posDef_add_smul` and `Matrix.convex_setOf_posDef_add_smul` (the domain), and
-`TauCeti.selfConcordantOn_of_forall_exists_eqOn` (self-concordance is a local property).
+`IsOpen.selfConcordantOn_of_forall_exists_eqOn` (on an open interval, self-concordance is a
+local property).
 -/
 
 public section
 
 open Set TauCeti
-open scoped Topology
 
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- Near a point `t₀` where `X + t₀ V` is positive definite, `-log det (X + t V)` is, as a function
-of `t`, the restriction of a self-concordant function: by `Matrix.PosDef.exists_det_add_smul_eq` it
-is `-log det Y - ∑ᵢ log (1 + (t - t₀) μᵢ)` with `Y = X + t₀ V`, a constant plus a sum of affine
-substitutions in `-log`. -/
+/-- Near a point `t₀` where `X + t₀ V` is positive definite, for symmetric `V`, `-log det (X + t V)`
+is, as a function of `t`, the restriction of a self-concordant function: by
+`Matrix.PosDef.exists_det_add_smul_eq` it is `-log det Y - ∑ᵢ log (1 + (t - t₀) μᵢ)` with
+`Y = X + t₀ V`, a constant plus a sum of affine substitutions in `-log`. -/
 private theorem exists_selfConcordantOn_eqOn {X V : Matrix n n ℝ} (hV : V.IsHermitian) {t₀ : ℝ}
     (ht₀ : (X + t₀ • V).PosDef) :
     ∃ (G : ℝ → ℝ) (D : Set ℝ), TauCeti.SelfConcordantOn G D ∧ t₀ ∈ D ∧
@@ -84,11 +85,11 @@ private theorem exists_selfConcordantOn_eqOn {X V : Matrix n n ℝ} (hV : V.IsHe
 
 /-- **Self-concordance of `-log det` along lines.** For real square matrices `X` and `V` with `V`
 symmetric, `t ↦ -log det (X + t V)` is self-concordant on the open interval of those `t` for which
-`X + t V` is positive definite. -/
+`X + t V` is positive definite (possibly empty, possibly all of `ℝ`). -/
 theorem selfConcordantOn_neg_log_det (X V : Matrix n n ℝ) (hV : V.IsHermitian) :
     TauCeti.SelfConcordantOn (fun t : ℝ ↦ -Real.log (X + t • V).det)
       {t : ℝ | (X + t • V).PosDef} :=
-  TauCeti.selfConcordantOn_of_forall_exists_eqOn (isOpen_setOf_posDef_add_smul X V hV)
+  (isOpen_setOf_posDef_add_smul X V hV).selfConcordantOn_of_forall_exists_eqOn
     (convex_setOf_posDef_add_smul X V) fun _ ht₀ ↦ exists_selfConcordantOn_eqOn hV ht₀
 
 end Matrix

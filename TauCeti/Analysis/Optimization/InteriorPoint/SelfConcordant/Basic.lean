@@ -58,7 +58,7 @@ On the real line the condition need only be checked in the direction `1`: a conv
 * `TauCeti.SelfConcordantOn.mono`: self-concordance restricts to open convex subsets.
 * `TauCeti.selfConcordantOn_iff_abs_deriv_deriv_deriv_le`: on the real line, self-concordance is
   `|f'''| ≤ 2 f'' ^ (3 / 2)`.
-* `TauCeti.selfConcordantOn_of_forall_exists_eqOn`: on an open interval, self-concordance is a
+* `IsOpen.selfConcordantOn_of_forall_exists_eqOn`: on an open interval, self-concordance is a
   local property.
 * `TauCeti.selfConcordantOn_of_fderiv_fderiv_fderiv_eq_zero`: a convex `C³` function with
   vanishing third derivative is self-concordant; `ContinuousLinearMap.selfConcordantOn_add_const`
@@ -165,7 +165,8 @@ theorem selfConcordantOn_iff_abs_deriv_deriv_deriv_le {f : ℝ → ℝ} {U : Set
 /-- **Self-concordance on the real line is a local property.** A function `f` on an open interval
 `U` is self-concordant on `U` if every `t₀ ∈ U` lies in a set `D` on which `f` agrees with a
 function that is self-concordant on `D`. -/
-theorem selfConcordantOn_of_forall_exists_eqOn {f : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U)
+theorem _root_.IsOpen.selfConcordantOn_of_forall_exists_eqOn {f : ℝ → ℝ} {U : Set ℝ}
+    (hU : IsOpen U)
     (hUc : Convex ℝ U)
     (h : ∀ t₀ ∈ U, ∃ (G : ℝ → ℝ) (D : Set ℝ), SelfConcordantOn G D ∧ t₀ ∈ D ∧ EqOn f G D) :
     SelfConcordantOn f U := by
