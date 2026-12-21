@@ -178,6 +178,14 @@ theorem weylPhaseSum_neg_right (x y : M) :
     weylPhaseSum P b B e x (-y) = weylPhaseSum P b B e⁻¹ x y := by
   rw [weylPhaseSum_comm, weylPhaseSum_neg_left, weylPhaseSum_comm]
 
+/-- A ring hom `f` of the coefficient ring carries the Weyl phase sum of `e` to the Weyl phase sum
+of the composed character `f ∘ e`: `f(B_e(x, y)) = B_{f ∘ e}(x, y)`. -/
+@[simp]
+theorem map_weylPhaseSum {A' : Type*} [CommRing A'] (f : A →+* A') (x y : M) :
+    f (weylPhaseSum P b B e x y) = weylPhaseSum P b B ((f : A →* A').compAddChar e) x y := by
+  simp only [weylPhaseSum_def, map_sum, map_zsmul, MonoidHom.coe_compAddChar,
+    MonoidHom.coe_ofClass, Function.comp_apply]
+
 end Basic
 
 section WeylVector
