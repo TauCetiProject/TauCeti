@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.HasLawExists
 import Mathlib.Probability.StrongLaw
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
@@ -23,7 +24,11 @@ order. The law of large numbers in `Lᵖ` (`ProbabilityTheory.strong_law_Lp`) th
 `a ≥ 0`, the normalized norm `‖g‖₂ / √n` tends to one in the same moment norms, and its `p`-th
 moment norm tends to one.
 
-These asymptotics compare moment norms of Gaussian sums whose norm involves the Euclidean norm of
+For a fixed vector `v`, the projection `⟪v, g⟫` has mean absolute value `√(2 / π) ‖v‖`. Hence,
+for independent standard Gaussian vectors `g` and `h`, the projection of `h` on the direction of
+`g` has mean absolute value at most one.
+
+These estimates compare moment norms of Gaussian sums whose norm involves the Euclidean norm of
 the coefficient vector, such as optimality tests for comparisons of real and circular Gaussian
 sums.
 
@@ -36,7 +41,7 @@ sums.
 public section
 
 open MeasureTheory ProbabilityTheory Filter
-open scoped ENNReal Topology
+open scoped ENNReal Topology InnerProductSpace
 
 namespace TauCeti.Probability
 
@@ -109,5 +114,51 @@ theorem tendsto_eLpNorm_inv_sqrt_mul_norm_pi_gaussianReal (hp : 1 ≤ p) (hp' : 
         simp
       _ ≤ _ := eLpNorm_add_le hp
       _ = _ := by rw [hone]
+
+section Projection
+
+variable {ι : Type*} [Fintype ι]
+
+/-- **Projections of a Gaussian vector.** For a vector `g` of independent standard real Gaussian
+coordinates and a fixed vector `v`, the mean of `|⟪v, g⟫|` is `√(2 / π) ‖v‖`. -/
+theorem lintegral_enorm_inner_pi_gaussianReal (v : EuclideanSpace ℝ ι) :
+    ∫⁻ h : ι → ℝ, ‖⟪v, WithLp.toLp 2 h⟫_ℝ‖ₑ ∂(Measure.pi fun _ ↦ gaussianReal 0 1) =
+      ENNReal.ofReal (√(2 / Real.pi) * ‖v‖) := by
+  rw [← lintegral_map (f := fun y : EuclideanSpace ℝ ι ↦ ‖⟪v, y⟫_ℝ‖ₑ) (by fun_prop)
+      (by fun_prop), map_pi_eq_stdGaussian, ← ofReal_integral_norm_eq_lintegral_eNorm
+      ((memLp_inner_stdGaussian v 1 ENNReal.one_ne_top).integrable le_rfl)]
+  simp_rw [Real.norm_eq_abs]
+  rw [integral_abs_inner_stdGaussian]
+
+/-- **Projection on an independent Gaussian direction.** For independent vectors `g` and `h` of
+independent standard real Gaussian coordinates, the projection of `h` on the direction
+`g / ‖g‖₂` has mean absolute value at most one. -/
+theorem lintegral_enorm_inner_inv_norm_smul_prod_pi_gaussianReal_le_one :
+    ∫⁻ z : (ι → ℝ) × (ι → ℝ),
+        ‖⟪‖WithLp.toLp 2 z.1‖⁻¹ • WithLp.toLp 2 z.1, WithLp.toLp 2 z.2⟫_ℝ‖ₑ
+        ∂((Measure.pi fun _ ↦ gaussianReal 0 1).prod (Measure.pi fun _ ↦ gaussianReal 0 1)) ≤
+      1 := by
+  have hm : Measurable fun z : (ι → ℝ) × (ι → ℝ) ↦
+      ‖⟪‖WithLp.toLp 2 z.1‖⁻¹ • WithLp.toLp 2 z.1, WithLp.toLp 2 z.2⟫_ℝ‖ₑ := by
+    have h1 : Continuous fun z : (ι → ℝ) × (ι → ℝ) ↦ ‖WithLp.toLp 2 z.1‖ := by fun_prop
+    have h2 : Continuous fun z : (ι → ℝ) × (ι → ℝ) ↦
+        ⟪WithLp.toLp 2 z.1, WithLp.toLp 2 z.2⟫_ℝ := by fun_prop
+    simp_rw [real_inner_smul_left]
+    exact (h1.measurable.inv.mul h2.measurable).eNorm
+  rw [lintegral_prod _ hm.aemeasurable]
+  calc
+    _ ≤ ∫⁻ _ : ι → ℝ, 1 ∂(Measure.pi fun _ ↦ gaussianReal 0 1) := by
+      refine lintegral_mono fun g ↦ ?_
+      have hsqrt : √(2 / Real.pi) ≤ 1 :=
+        Real.sqrt_le_one.2 ((div_le_one Real.pi_pos).2 Real.two_le_pi)
+      calc
+        _ = ENNReal.ofReal (√(2 / Real.pi) * ‖‖WithLp.toLp 2 g‖⁻¹ • WithLp.toLp 2 g‖) :=
+          lintegral_enorm_inner_pi_gaussianReal _
+        _ ≤ 1 := ENNReal.ofReal_le_one.2 <| (mul_le_mul hsqrt
+          (mem_closedBall_zero_iff.mp (inv_norm_smul_mem_unitClosedBall _)) (norm_nonneg _)
+          zero_le_one).trans_eq (one_mul 1)
+    _ = 1 := by simp
+
+end Projection
 
 end TauCeti.Probability

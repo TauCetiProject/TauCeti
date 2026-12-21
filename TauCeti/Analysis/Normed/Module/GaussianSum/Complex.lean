@@ -20,7 +20,8 @@ factor `√2`, for every exponent at least one. No completeness assumption is ne
 The circular coefficients have second absolute moment one: they are `(g + i h) / √2`
 for independent real standard Gaussians `g` and `h`. The product representation is supplied by
 `TauCeti.Probability.properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal`, and
-`TauCeti.eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul` expresses circular moment norms in these
+`TauCeti.eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul` (equivalently
+`TauCeti.sqrt_two_mul_eLpNorm_complexGaussianSum_eq`) expresses circular moment norms in these
 real coordinates. The two bounds allow moment estimates
 for one Gaussian randomization to be transported to the other.
 
@@ -84,6 +85,21 @@ theorem eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul (x : ι → E) (p : ℝ�
   rw [hsum, eLpNorm_const_smul, ← ofReal_norm]
   simp [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg 2)]
 
+/-- **Real coordinates of circular Gaussian sums, normalized.** `√2` times the moment norm of a
+sum with independent standard circular Gaussian coefficients is the moment norm of
+`∑ gᵢ xᵢ + i ∑ hᵢ xᵢ`, where `g` and `h` are independent vectors of independent real standard
+Gaussian coordinates. -/
+theorem sqrt_two_mul_eLpNorm_complexGaussianSum_eq (x : ι → E) (p : ℝ≥0∞) :
+    ENNReal.ofReal (Real.sqrt 2) *
+        eLpNorm (fun z : ι → ℂ ↦ ∑ i, z i • x i) p
+          (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) =
+      eLpNorm (fun z : (ι → ℝ) × (ι → ℝ) ↦
+          (∑ i, z.1 i • x i) + Complex.I • ∑ i, z.2 i • x i) p
+        ((Measure.pi fun _ ↦ gaussianReal 0 1).prod (Measure.pi fun _ ↦ gaussianReal 0 1)) := by
+  rw [eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul, ← mul_assoc,
+    ← ENNReal.ofReal_mul (by positivity), mul_inv_cancel₀ (by positivity : Real.sqrt 2 ≠ 0),
+    ENNReal.ofReal_one, one_mul]
+
 /-- Circular Gaussian sums are dominated by real Gaussian sums with factor `√2`,
 for every exponent at least one, in an arbitrary complex normed space. -/
 theorem eLpNorm_complexGaussianSum_le_sqrt_two_mul (x : ι → E) {p : ℝ≥0∞}
@@ -139,9 +155,7 @@ theorem eLpNorm_realGaussianSum_le_sqrt_two_mul (x : ι → E) {p : ℝ≥0∞}
     exact eLpNorm_le_eLpNorm_add_of_measurePreserving hp
       ((MeasurePreserving.id γ).prod hneg) (.of_forall fun _ ↦ rfl)
       (.of_forall fun z ↦ by simp [S, Finset.sum_neg_distrib])
-  rw [eLpNorm_complexGaussianSum_eq_inv_sqrt_two_mul, ← mul_assoc,
-    ← ENNReal.ofReal_mul (by positivity), mul_inv_cancel₀ (by positivity : Real.sqrt 2 ≠ 0),
-    ENNReal.ofReal_one, one_mul]
+  rw [sqrt_two_mul_eLpNorm_complexGaussianSum_eq]
   exact hle
 
 end TauCeti

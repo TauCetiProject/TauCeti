@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.InnerProductSpace.Gram.RowSum
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.TangentialPart
@@ -18,7 +18,10 @@ Evaluation at a vector of `V` is an element of `(V →L[ℝ] ℂ) →L[ℝ] ℂ`
 combination of two evaluations against a contraction built from orthogonal directions gives
 operator-norm lower bounds. In particular, evaluation at `G` plus `i` times evaluation at `H`
 has norm at least `‖G‖ + ‖H‖ - |⟪‖G‖⁻¹ • G, H⟫|`. These estimates compare real and complex
-linear combinations of evaluation families.
+linear combinations of evaluation families. On `ℝⁿ`, the complex combination with real
+coefficients `a` of the evaluations at the standard basis vectors is the evaluation at `a`
+(`TauCeti.sum_ofReal_smul_apply_single`), so by `ContinuousLinearMap.opNorm_apply_apply_le` it has
+norm at most `‖a‖₂`.
 
 ## References
 
@@ -58,8 +61,13 @@ private theorem norm_pairFunctional_le {u v : V} (hu : ‖u‖ ≤ 1) (hv : ‖v
     · simpa [Fin.sum_univ_two, hvu, real_inner_self_eq_norm_sq] using
         pow_le_one₀ (norm_nonneg v) hv (n := 2)
   have h := sum_norm_inner_sq_le_of_row_le (𝕜 := ℝ) ![u, v] y zero_le_one hrow
-  simpa [Fin.sum_univ_two, real_inner_comm y u, real_inner_comm y v, Real.norm_eq_abs,
-    Complex.mul_re, Complex.mul_im, Complex.sub_re, Complex.sub_im, pow_two] using h
+  have hre : ((⟪u, y⟫_ℝ : ℂ) - Complex.I * ⟪v, y⟫_ℝ).re = ⟪u, y⟫_ℝ := by simp
+  have him : ((⟪u, y⟫_ℝ : ℂ) - Complex.I * ⟪v, y⟫_ℝ).im = -⟪v, y⟫_ℝ := by simp
+  rw [hre, him]
+  rw [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero,
+    Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs, real_inner_comm u y,
+    real_inner_comm v y] at h
+  nlinarith
 
 /-- **Evaluation at a pair of orthogonal directions.** In `(V →L[ℝ] ℂ) →L[ℝ] ℂ`, the element
 `ev G + i ev H` has norm at least `⟪u, G⟫ + ⟪v, H⟫` for orthogonal `u` and `v` of norm at most
@@ -113,5 +121,15 @@ theorem norm_add_norm_le_norm_apply_add_I_smul_apply (G H : V) :
     (hnorm_inv_smul W) huv G H
   rw [real_inner_inv_norm_smul_self, hvH] at key
   linarith
+
+/-- In `(ℝⁿ →L[ℝ] ℂ) →L[ℝ] ℂ`, the complex combination with real coefficients `a` of the
+evaluations at the standard basis vectors `eᵢ` is the evaluation at `a`. -/
+theorem sum_ofReal_smul_apply_single {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ι → ℝ) :
+    ∑ i, (a i : ℂ) • ContinuousLinearMap.apply ℝ ℂ (EuclideanSpace.single i (1 : ℝ)) =
+      ContinuousLinearMap.apply ℝ ℂ (WithLp.toLp 2 a) := by
+  ext L
+  simpa [EuclideanSpace.basisFun_repr, EuclideanSpace.basisFun_apply,
+    Complex.real_smul] using congrArg L
+      ((EuclideanSpace.basisFun ι ℝ).sum_repr (WithLp.toLp 2 a))
 
 end TauCeti
