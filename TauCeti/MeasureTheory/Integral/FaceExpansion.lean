@@ -15,8 +15,10 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Topology.Instances.Real.CountableCompl
 
 /-!
 # Face expansion of a function on a box
@@ -42,11 +44,14 @@ derivatives may jump across coordinate hyperplanes.
 The second part of the file derives these hypotheses from pointwise ones. Suppose that `D ∅` is
 continuous on the open box and that, off finitely many *cuts* `x i = γ` in each coordinate, each
 `D A` is continuous and bounded and has partial derivative `D (insert i A)` in each coordinate
-`i ∉ A`. Then `D A` is continuous across the cuts in the coordinates outside `A`, by induction on
-`A`: differentiating the fundamental theorem of calculus for `D A` in a new coordinate `j` under
-the integral sign gives it for `D (insert j A)`. Being Lipschitz in the coordinates outside `A`,
-`D A` has a trace on the closed box at every point whose coordinates in `A` are regular, and the
-face expansion holds with these traces at every point of the open box.
+`i ∉ A`. At the regular points, those with no coordinate on a cut, the fundamental theorem of
+calculus then holds for `D A` along every coordinate `i ∉ A`, also across the cuts in that
+coordinate. This follows by induction on `A`: for `A = ∅` from the continuity of `D ∅`, and for
+`insert j A` by differentiating the identity for `A` in the coordinate `j` under the integral sign.
+So on the regular points `D A` is Lipschitz in the coordinates outside `A`. Its restriction to the
+regular points therefore extends continuously (`extendFrom`) to every point of the closed box whose
+coordinates in `A` are regular: this extension is the trace of `D A`. The face expansion holds with
+these traces at every point of the open box.
 
 ## Main statements
 
@@ -295,67 +300,6 @@ section Cuts
 
 variable [NormedSpace ℝ E]
 
-section Interval
-
-variable {φ : ℝ → E} {α β u v M : ℝ} {c : Finset ℝ}
-
-omit [NormedSpace ℝ E] in
-/-- Almost every point between two points of `[α, β]` avoids the endpoints and the finitely
-many points of `c`. -/
-private theorem ae_mem_Ioo_diff (hu : u ∈ Icc α β) (hv : v ∈ Icc α β) :
-    ∀ᵐ r ∂volume.restrict (Ι u v), r ∈ Ioo α β \ (c : Set ℝ) := by
-  rw [ae_restrict_iff' measurableSet_uIoc]
-  have hfin : ((insert α (insert β (c : Set ℝ))) : Set ℝ).Countable :=
-    ((c.finite_toSet.insert β).insert α).countable
-  filter_upwards [hfin.ae_notMem volume] with r hr hruv
-  have hr' : r ∈ Icc α β :=
-    (Set.uIcc_subset_Icc hu hv) (Set.uIoc_subset_uIcc hruv)
-  simp only [mem_insert_iff, not_or] at hr
-  exact ⟨⟨lt_of_le_of_ne hr'.1 (Ne.symm hr.1), lt_of_le_of_ne hr'.2 hr.2.1⟩, hr.2.2⟩
-
-omit [NormedSpace ℝ E] in
-/-- A function continuous off finitely many points of `(α, β)` is a.e. strongly measurable on
-every interval inside `[α, β]`. -/
-private theorem aestronglyMeasurable_of_continuousOn_Ioo_diff
-    (hφ : ContinuousOn φ (Ioo α β \ (c : Set ℝ))) (hu : u ∈ Icc α β) (hv : v ∈ Icc α β) :
-    AEStronglyMeasurable φ (volume.restrict (Ι u v)) := by
-  have hS : MeasurableSet (Ioo α β \ (c : Set ℝ)) :=
-    measurableSet_Ioo.diff c.finite_toSet.measurableSet
-  rw [← Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioo_diff (c := c) hu hv),
-    Measure.restrict_restrict hS]
-  exact (hφ.mono inter_subset_left).aestronglyMeasurable (hS.inter measurableSet_uIoc)
-
-omit [NormedSpace ℝ E] in
-/-- A function continuous and bounded off finitely many points of `(α, β)` is interval integrable
-on every interval inside `[α, β]`. -/
-private theorem intervalIntegrable_of_continuousOn_Ioo_diff
-    (hφ : ContinuousOn φ (Ioo α β \ (c : Set ℝ)))
-    (hM : ∀ r ∈ Ioo α β \ (c : Set ℝ), ‖φ r‖ ≤ M) (hu : u ∈ Icc α β) (hv : v ∈ Icc α β) :
-    IntervalIntegrable φ volume u v := by
-  rw [intervalIntegrable_iff]
-  exact IntegrableOn.of_bound measure_uIoc_lt_top
-    (aestronglyMeasurable_of_continuousOn_Ioo_diff hφ hu hv) M
-    ((ae_mem_Ioo_diff hu hv).mono fun r hr ↦ hM r hr)
-
-/-- The bound for interval integrals of a function bounded off finitely many points. -/
-private theorem norm_intervalIntegral_le_of_Ioo_diff
-    (hM : ∀ r ∈ Ioo α β \ (c : Set ℝ), ‖φ r‖ ≤ M) (hu : u ∈ Icc α β) (hv : v ∈ Icc α β) :
-    ‖∫ r in u..v, φ r‖ ≤ M * |v - u| :=
-  intervalIntegral.norm_integral_le_of_norm_le_const_ae <|
-    (ae_restrict_iff' measurableSet_uIoc).1 ((ae_mem_Ioo_diff hu hv).mono fun r hr ↦ hM r hr)
-
-omit [NormedSpace ℝ E] in
-/-- The points of `(α, β)` off finitely many points are dense in `[α, β]`. -/
-private theorem Icc_subset_closure_Ioo_diff (h : α < β) :
-    Icc α β ⊆ closure (Ioo α β \ (c : Set ℝ)) := by
-  rw [← closure_Ioo h.ne]
-  refine closure_minimal ?_ isClosed_closure
-  have hd : Dense ((c : Set ℝ)ᶜ) := by simpa [compl_eq_univ_sdiff] using dense_univ.sdiff_finset c
-  rw [sdiff_eq]
-  exact hd.open_subset_closure_inter isOpen_Ioo
-
-end Interval
-
 variable {c : ι → Finset ℝ}
 
 /-- The points of the open box `(a, b)` none of whose coordinates `x i` is a cut in `c i`. -/
@@ -375,18 +319,23 @@ private theorem update_mem_cutRegular {x : ι → ℝ} (hx : x ∈ cutRegular a 
     (ht : t ∈ Ioo (a i) (b i) \ (c i : Set ℝ)) : update x i t ∈ cutRegular a b c :=
   (update_mem_pi_iff_of_mem hx).2 fun _ ↦ ht
 
-private theorem continuous_update_right (x : ι → ℝ) (i : ι) : Continuous (update x i) :=
-  continuous_const.update i continuous_id
-
-omit [DecidableEq ι] in
-private theorem isOpen_Ioo_diff (α β : ℝ) (s : Finset ℝ) :
-    IsOpen (Ioo α β \ (s : Set ℝ)) :=
-  isOpen_Ioo.sdiff s.finite_toSet.isClosed
-
 omit [DecidableEq ι] in
 private theorem mem_Icc_of_mem_cutRegular {x : ι → ℝ} (hx : x ∈ cutRegular a b c) (i : ι) :
     x i ∈ Icc (a i) (b i) :=
   Ioo_subset_Icc_self (mem_cutRegular.1 hx i).1
+
+/-- A point with the coordinates of `y` in `A` and those of `q` outside `A` is regular when these
+coordinates are. -/
+private theorem piecewise_mem_cutRegular {A : Finset ι} {y q : ι → ℝ}
+    (hy : ∀ i ∈ A, y i ∈ Ioo (a i) (b i) \ (c i : Set ℝ))
+    (hq : ∀ i ∉ A, q i ∈ Ioo (a i) (b i) \ (c i : Set ℝ)) :
+    A.piecewise y q ∈ cutRegular a b c :=
+  mem_cutRegular.2 fun k ↦ by
+    by_cases hk : k ∈ A
+    · rw [Finset.piecewise_eq_of_mem _ _ _ hk]
+      exact hy k hk
+    · rw [Finset.piecewise_eq_of_notMem _ _ _ hk]
+      exact hq k hk
 
 /-- The hypotheses of the face expansion with cuts: `D ∅` is continuous on the open box, each
 `D A` is continuous and bounded at the regular points, and there `D (insert i A)` is the
@@ -402,22 +351,23 @@ private def IsCutFamily (a b : ι → ℝ) (c : ι → Finset ℝ) (D : Finset �
 private theorem continuousOn_update (h : IsCutFamily a b c D) (B : Finset ι) (i : ι)
     {x : ι → ℝ} (hx : x ∈ cutRegular a b c) :
     ContinuousOn (fun r ↦ D B (update x i r)) (Ioo (a i) (b i) \ (c i : Set ℝ)) :=
-  (h.2.1 B).comp (continuous_update_right x i).continuousOn
+  (h.2.1 B).comp (continuous_const.update i continuous_id : Continuous (update x i)).continuousOn
     fun _ hr ↦ update_mem_cutRegular hx hr
 
 private theorem aestronglyMeasurable_update (h : IsCutFamily a b c D) (B : Finset ι) (i : ι)
     {x : ι → ℝ} (hx : x ∈ cutRegular a b c) {u v : ℝ} (hu : u ∈ Icc (a i) (b i))
     (hv : v ∈ Icc (a i) (b i)) :
     AEStronglyMeasurable (fun r ↦ D B (update x i r)) (volume.restrict (Ι u v)) :=
-  aestronglyMeasurable_of_continuousOn_Ioo_diff (continuousOn_update h B i hx) hu hv
+  aestronglyMeasurable_of_continuousOn_Ioo_diff (c i).countable_toSet
+    (continuousOn_update h B i hx) hu hv
 
 private theorem intervalIntegrable_update (h : IsCutFamily a b c D) (B : Finset ι) (i : ι)
     {x : ι → ℝ} (hx : x ∈ cutRegular a b c) {u v : ℝ} (hu : u ∈ Icc (a i) (b i))
     (hv : v ∈ Icc (a i) (b i)) :
     IntervalIntegrable (fun r ↦ D B (update x i r)) volume u v := by
   obtain ⟨M, -, hM⟩ := h.2.2.2 B
-  exact intervalIntegrable_of_continuousOn_Ioo_diff (continuousOn_update h B i hx)
-    (fun r hr ↦ hM _ (update_mem_cutRegular hx hr)) hu hv
+  exact intervalIntegrable_of_continuousOn_Ioo_diff (c i).countable_toSet
+    (continuousOn_update h B i hx) (fun r hr ↦ hM _ (update_mem_cutRegular hx hr)) hu hv
 
 section Regular
 
@@ -433,7 +383,7 @@ private theorem sub_eq_intervalIntegral_empty (h : IsCutFamily a b c D) (i : ι)
   have hU : x ∈ univ.pi fun i ↦ Ioo (a i) (b i) := fun j _ ↦ (mem_cutRegular.1 hx j).1
   rw [integral_eq_of_hasDerivAt_off_countable (fun r ↦ D ∅ (update x i r)) _
     (c i).finite_toSet.countable
-    (h.1.comp (continuous_update_right x i).continuousOn
+    (h.1.comp (continuous_const.update i continuous_id : Continuous (update x i)).continuousOn
       fun r hr ↦ (update_mem_pi_iff_of_mem hU).2 fun _ ↦ hsub hr)
     (fun r hr ↦ ?_)
     (intervalIntegrable_update h _ i hx (mem_Icc_of_mem_cutRegular hx i)
@@ -456,7 +406,7 @@ private theorem sub_eq_intervalIntegral_insert (h : IsCutFamily a b c D) {j : ι
   have hij : i ≠ j := fun h ↦ hi (h ▸ Finset.mem_insert_self _ _)
   have hjiA : j ∉ insert i A := by simp [Ne.symm hij, hjA]
   have hSj : Ioo (a j) (b j) \ (c j : Set ℝ) ∈ 𝓝 (x j) :=
-    (isOpen_Ioo_diff _ _ _).mem_nhds (mem_cutRegular.1 hx j)
+    (isOpen_Ioo.sdiff (c j).finite_toSet.isClosed).mem_nhds (mem_cutRegular.1 hx j)
   have hxi := mem_Icc_of_mem_cutRegular hx i
   have htI : t ∈ Icc (a i) (b i) := Ioo_subset_Icc_self ht.1
   -- Differentiate both sides of the identity for `A` along the coordinate `j`.
@@ -475,10 +425,12 @@ private theorem sub_eq_intervalIntegral_insert (h : IsCutFamily a b c D) {j : ι
       (update_mem_cutRegular hx hτ) (by simpa [update_of_ne hij] using hxi) htI)
     (by simpa using intervalIntegrable_update h _ i hx hxi htI)
     (by simpa using aestronglyMeasurable_update h _ i hx hxi htI)
-    ((ae_restrict_iff' measurableSet_uIoc).1 <| (ae_mem_Ioo_diff hxi htI).mono
+    ((ae_restrict_iff' measurableSet_uIoc).1 <|
+      (ae_restrict_uIoc_mem_Ioo_diff (c i).countable_toSet hxi htI).mono
       fun r hr τ hτ ↦ hM _ (update_mem_cutRegular (update_mem_cutRegular hx hτ) hr))
     intervalIntegrable_const
-    ((ae_restrict_iff' measurableSet_uIoc).1 <| (ae_mem_Ioo_diff hxi htI).mono
+    ((ae_restrict_iff' measurableSet_uIoc).1 <|
+      (ae_restrict_uIoc_mem_Ioo_diff (c i).countable_toSet hxi htI).mono
       fun r hr τ hτ ↦ by
         have h := h.2.2.1 (insert i A) j hjiA _
           (update_mem_cutRegular (update_mem_cutRegular hx hr) hτ)
@@ -512,7 +464,7 @@ omit [DecidableEq ι] [CompleteSpace E] in
 private theorem Icc_subset_closure_cutRegular (hab : ∀ i, a i < b i) :
     Icc a b ⊆ closure (cutRegular a b c) := by
   rw [cutRegular, closure_pi_set, ← pi_univ_Icc]
-  exact pi_mono fun i _ ↦ Icc_subset_closure_Ioo_diff (hab i)
+  exact pi_mono fun i _ ↦ Icc_subset_closure_Ioo_diff (c i).countable_toSet (hab i)
 
 section Family
 
@@ -522,8 +474,9 @@ private theorem norm_sub_le (h : IsCutFamily a b c D) {A : Finset ι} {i : ι} (
     (hx : x ∈ cutRegular a b c) {t : ℝ} (ht : t ∈ Ioo (a i) (b i) \ (c i : Set ℝ)) :
     ‖D A (update x i t) - D A x‖ ≤ M * |t - x i| := by
   rw [sub_eq_intervalIntegral h A hi hx ht]
-  exact norm_intervalIntegral_le_of_Ioo_diff (fun r hr ↦ hM _ (update_mem_cutRegular hx hr))
-    (mem_Icc_of_mem_cutRegular hx i) (Ioo_subset_Icc_self ht.1)
+  exact norm_intervalIntegral_le_of_Ioo_diff (c i).countable_toSet
+    (fun r hr ↦ hM _ (update_mem_cutRegular hx hr)) (mem_Icc_of_mem_cutRegular hx i)
+    (Ioo_subset_Icc_self ht.1)
 
 /-- Changing the coordinates in a set `B` disjoint from `A` changes `D A` by at most a weighted
 `ℓ¹` distance of these coordinates. -/
@@ -563,8 +516,8 @@ private theorem norm_sub_piecewise_le [Fintype ι] (h : IsCutFamily a b c D) {A 
     (M : Finset ι → ℝ) (hM : ∀ B, ∀ y ∈ cutRegular a b c, ‖D B y‖ ≤ M B) {y q : ι → ℝ}
     (hy : y ∈ cutRegular a b c) (hq : q ∈ cutRegular a b c) :
     ‖D A y - D A (A.piecewise y q)‖ ≤ ∑ i ∈ Finset.univ \ A, M (insert i A) * |y i - q i| := by
-  have hyq : A.piecewise y q ∈ cutRegular a b c := mem_cutRegular.2 fun k ↦ by
-    by_cases hk : k ∈ A <;> simp [hk, mem_cutRegular.1 hy k, mem_cutRegular.1 hq k]
+  have hyq : A.piecewise y q ∈ cutRegular a b c :=
+    piecewise_mem_cutRegular (fun k _ ↦ mem_cutRegular.1 hy k) fun k _ ↦ mem_cutRegular.1 hq k
   refine (norm_sub_le_sum h M hM (Finset.univ \ A) Finset.sdiff_disjoint y hy _ hyq
     fun k hk ↦ ?_).trans_eq (Finset.sum_congr rfl fun i hi ↦ ?_)
   · simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, not_not] at hk
@@ -586,10 +539,11 @@ private theorem exists_tendsto [Finite ι] (h : IsCutFamily a b c D) (hab : ∀ 
     (2 * ∑ i ∈ Finset.univ \ A, M (insert i A))
   -- A regular point `q` close to `x`; compare `D A y` with its value at `A.piecewise x q`.
   have hq (i : ι) : ∃ q ∈ Ioo (a i) (b i) \ (c i : Set ℝ), dist (x i) q < δ :=
-    Metric.mem_closure_iff.1 (Icc_subset_closure_Ioo_diff (hab i) ⟨hx.1.1 i, hx.1.2 i⟩) δ hδ
+    Metric.mem_closure_iff.1
+      (Icc_subset_closure_Ioo_diff (c i).countable_toSet (hab i) ⟨hx.1.1 i, hx.1.2 i⟩) δ hδ
   choose q hqS hqd using hq
-  have hwx : A.piecewise x q ∈ cutRegular a b c := mem_cutRegular.2 fun k ↦ by
-    by_cases hk : k ∈ A <;> simp [hk, hx.2, hqS]
+  have hwx : A.piecewise x q ∈ cutRegular a b c :=
+    piecewise_mem_cutRegular hx.2 fun k _ ↦ hqS k
   obtain ⟨η, hη, hcont⟩ := Metric.continuousWithinAt_iff.1 (h.2.1 A _ hwx) (ε / 4)
     (by positivity)
   have key {y : ι → ℝ} (hy : y ∈ cutRegular a b c ∩ Metric.ball x (min δ η)) :
@@ -606,11 +560,11 @@ private theorem exists_tendsto [Finite ι] (h : IsCutFamily a b c D) (hab : ∀ 
               linarith [abs_sub_le (y i) (x i) (q i), hcoord i, min_le_left δ η]) (hM0 _)
         _ = _ := by rw [← Finset.sum_mul]; ring
     have h2 : dist (D A (A.piecewise y q)) (D A (A.piecewise x q)) < ε / 4 := by
-      refine hcont (mem_cutRegular.2 fun k ↦ ?_) ((dist_pi_lt_iff hη).2 fun k ↦ ?_)
-      · by_cases hk : k ∈ A <;> simp [hk, mem_cutRegular.1 hy.1 k, hqS]
-      · by_cases hk : k ∈ A
-        · simpa [hk, Real.dist_eq] using (hcoord k).trans_le (min_le_right δ η)
-        · simpa [hk] using hη
+      refine hcont (piecewise_mem_cutRegular (fun k _ ↦ mem_cutRegular.1 hy.1 k) fun k _ ↦ hqS k)
+        ((dist_pi_lt_iff hη).2 fun k ↦ ?_)
+      by_cases hk : k ∈ A
+      · simpa [hk, Real.dist_eq] using (hcoord k).trans_le (min_le_right δ η)
+      · simpa [hk] using hη
     calc dist (D A y) (D A (A.piecewise x q))
         ≤ dist (D A y) (D A (A.piecewise y q)) +
             dist (D A (A.piecewise y q)) (D A (A.piecewise x q)) := dist_triangle _ _ _
@@ -698,10 +652,12 @@ private theorem extendFrom_eq_add_of_mem [Finite ι] (h : IsCutFamily a b c D) (
       (eventually_nhdsWithin_of_forall fun y hy ↦
         ((intervalIntegrable_update h _ i hy hsI hxi).def'.aestronglyMeasurable))
       (eventually_nhdsWithin_of_forall fun y hy ↦
-        (ae_restrict_iff' measurableSet_uIoc).1 <| (ae_mem_Ioo_diff hsI hxi).mono
-          fun r hr ↦ hM _ (update_mem_cutRegular hy hr))
+        (ae_restrict_iff' measurableSet_uIoc).1 <|
+          (ae_restrict_uIoc_mem_Ioo_diff (c i).countable_toSet hsI hxi).mono
+            fun r hr ↦ hM _ (update_mem_cutRegular hy hr))
       intervalIntegrable_const
-      ((ae_restrict_iff' measurableSet_uIoc).1 <| (ae_mem_Ioo_diff hsI hxi).mono fun r hr ↦
+      ((ae_restrict_iff' measurableSet_uIoc).1 <|
+        (ae_restrict_uIoc_mem_Ioo_diff (c i).countable_toSet hsI hxi).mono fun r hr ↦
         (tendsto_extendFrom_cutRegular h hab (update_mem_cutTraceSet_insert hx hr)).comp
           (tendsto_update_cutRegular hr))
   have e4 : Tendsto (fun y ↦ ∫ r in x i..y i, D (insert i A) (update y i r))
@@ -711,8 +667,8 @@ private theorem extendFrom_eq_add_of_mem [Finite ι] (h : IsCutFamily a b c D) (
         (𝓝 (M * |x i - x i|)) := hc.continuousWithinAt
     rw [sub_self, abs_zero, mul_zero] at hlim
     refine squeeze_zero_norm' (eventually_nhdsWithin_of_forall fun y hy ↦ ?_) hlim
-    exact norm_intervalIntegral_le_of_Ioo_diff (fun r hr ↦ hM _ (update_mem_cutRegular hy hr))
-      hxi (mem_Icc_of_mem_cutRegular hy i)
+    exact norm_intervalIntegral_le_of_Ioo_diff (c i).countable_toSet
+      (fun r hr ↦ hM _ (update_mem_cutRegular hy hr)) hxi (mem_Icc_of_mem_cutRegular hy i)
   refine tendsto_nhds_unique e1 ?_
   rw [← add_zero (∫ r in s..x i, _)]
   refine (e2.add (e3.add e4)).congr' (eventually_nhdsWithin_of_forall fun y hy ↦ ?_)
@@ -731,45 +687,40 @@ private theorem extendFrom_eq_add [Finite ι] (h : IsCutFamily a b c D) (hab : �
     extendFrom (cutRegular a b c) (D A) x =
       extendFrom (cutRegular a b c) (D A) (update x i (a i)) +
         ∫ r in a i..x i, extendFrom (cutRegular a b c) (D (insert i A)) (update x i r) := by
-  rcases (hx.1.1 i).eq_or_lt with hxi | -
-  · rw [hxi, update_eq_self, intervalIntegral.integral_same, add_zero]
   set T := extendFrom (cutRegular a b c) (D (insert i A))
   set S := Ioo (a i) (b i) \ (c i : Set ℝ)
   obtain ⟨M, -, hM⟩ := h.2.2.2 (insert i A)
   have hai : a i ∈ Icc (a i) (b i) := ⟨le_rfl, (hab i).le⟩
   have hxI : x i ∈ Icc (a i) (b i) := ⟨hx.1.1 i, hx.1.2 i⟩
   have : (𝓝[S] (a i)).NeBot :=
-    mem_closure_iff_nhdsWithin_neBot.1 (Icc_subset_closure_Ioo_diff (hab i) hai)
+    mem_closure_iff_nhdsWithin_neBot.1
+      (Icc_subset_closure_Ioo_diff (c i).countable_toSet (hab i) hai)
   -- The traces of `D (insert i A)` along the coordinate `i` through `x`.
   have hgM : ∀ r ∈ S, ‖T (update x i r)‖ ≤ M := fun r hr ↦
     norm_extendFrom_cutRegular_le h hab hM (update_mem_cutTraceSet_insert hx hr)
+  have hux : Continuous (update x i) := continuous_const.update i continuous_id
   have hgc : ContinuousOn (fun r ↦ T (update x i r)) S :=
-    (continuousOn_extendFrom_cutRegular h hab _).comp
-      (continuous_update_right x i).continuousOn fun _ hr ↦ update_mem_cutTraceSet_insert hx hr
+    (continuousOn_extendFrom_cutRegular h hab _).comp hux.continuousOn
+      fun _ hr ↦ update_mem_cutTraceSet_insert hx hr
   have hgi {u v : ℝ} (hu : u ∈ Icc (a i) (b i)) (hv : v ∈ Icc (a i) (b i)) :=
-    intervalIntegrable_of_continuousOn_Ioo_diff hgc hgM hu hv
+    intervalIntegrable_of_continuousOn_Ioo_diff (c i).countable_toSet hgc hgM hu hv
   have f1 : Tendsto (fun s ↦ extendFrom (cutRegular a b c) (D A) (update x i s)) (𝓝[S] (a i))
       (𝓝 (extendFrom (cutRegular a b c) (D A) (update x i (a i)))) :=
     ((continuousOn_extendFrom_cutRegular h hab A) _ (update_mem_cutTraceSet hx hi hai)).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨((continuous_update_right x i).tendsto _).mono_left
-        nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun s hs ↦
+      (tendsto_nhdsWithin_iff.2 ⟨(hux.tendsto _).mono_left nhdsWithin_le_nhds,
+        eventually_nhdsWithin_of_forall fun s hs ↦
           update_mem_cutTraceSet hx hi (Ioo_subset_Icc_self hs.1)⟩)
   have f2 : Tendsto (fun s ↦ extendFrom (cutRegular a b c) (D A) x -
       ∫ r in s..x i, T (update x i r)) (𝓝[S] (a i))
       (𝓝 (extendFrom (cutRegular a b c) (D A) x - ∫ r in a i..x i, T (update x i r))) := by
-    have hlim : Tendsto (fun s ↦ ∫ r in a i..s, T (update x i r)) (𝓝[S] (a i)) (𝓝 0) := by
-      have hc : Continuous fun s : ℝ ↦ M * |s - a i| := by fun_prop
-      have hlim0 : Tendsto (fun s : ℝ ↦ M * |s - a i|) (𝓝[S] (a i)) (𝓝 (M * |a i - a i|)) :=
-        hc.continuousWithinAt
-      rw [sub_self, abs_zero, mul_zero] at hlim0
-      refine squeeze_zero_norm' (eventually_nhdsWithin_of_forall fun s hs ↦ ?_) hlim0
-      exact norm_intervalIntegral_le_of_Ioo_diff hgM hai (Ioo_subset_Icc_self hs.1)
-    have h3 := (tendsto_const_nhds (x := extendFrom (cutRegular a b c) (D A) x)).sub
-      ((tendsto_const_nhds (x := ∫ r in a i..x i, T (update x i r))).sub hlim)
-    rw [sub_zero] at h3
-    refine h3.congr' (eventually_nhdsWithin_of_forall fun s hs ↦ ?_)
-    rw [← intervalIntegral.integral_add_adjacent_intervals (hgi hai
-      (Ioo_subset_Icc_self hs.1)) (hgi (Ioo_subset_Icc_self hs.1) hxI), add_sub_cancel_left]
+    -- The primitive from `x i` is continuous on `[a i, b i]`.
+    have hF := intervalIntegral.continuousOn_primitive_interval' (hgi hai ⟨(hab i).le, le_rfl⟩)
+      (by rwa [uIcc_of_le (hab i).le])
+    have hF' := ((hF (a i) left_mem_uIcc).mono fun r (hr : r ∈ S) ↦ by
+      rw [uIcc_of_le (hab i).le]
+      exact Ioo_subset_Icc_self hr.1).tendsto
+    convert (tendsto_const_nhds (x := extendFrom (cutRegular a b c) (D A) x)).add hF' using 2 <;>
+      rw [intervalIntegral.integral_symm, sub_neg_eq_add]
   have := tendsto_nhds_unique f2 (f1.congr' (eventually_nhdsWithin_of_forall fun s hs ↦
     eq_sub_of_add_eq (extendFrom_eq_add_of_mem h hab hi hx hs).symm))
   rw [← this]
@@ -792,27 +743,20 @@ private theorem ae_piecewise_mem_cutTraceSet [Fintype ι] (hab : ∀ i, a i < b 
   have hba (i : ι) : 0 < b i - a i := sub_pos.2 (hab i)
   have ht0 (i : ι) : 0 ≤ t i := ht.1 i
   have ht1 (i : ι) : t i ≤ 1 := ht.2 i
-  refine ⟨⟨fun i ↦ ?_, fun i ↦ ?_⟩, fun i hi ↦ ?_⟩
-  · by_cases hi : i ∈ A
-    · simp only [Finset.piecewise_eq_of_mem _ _ _ hi]
-      nlinarith [ht0 i, hba i]
-    · simp [Finset.piecewise_eq_of_notMem _ _ _ hi]
-  · by_cases hi : i ∈ A
-    · simp only [Finset.piecewise_eq_of_mem _ _ _ hi]
-      nlinarith [ht1 i, hba i]
-    · simp [Finset.piecewise_eq_of_notMem _ _ _ hi, (hab i).le]
-  · simp only [Finset.piecewise_eq_of_mem _ _ _ hi]
-    have h0 : t i ≠ 0 := hF i 0 (by simp [F])
-    have h1 : t i ≠ 1 := hF i 1 (by simp [F])
-    have ht0' : 0 < t i := lt_of_le_of_ne (ht0 i) (Ne.symm h0)
-    have ht1' : t i < 1 := lt_of_le_of_ne (ht1 i) h1
-    refine ⟨⟨by nlinarith [hba i], by nlinarith [hba i]⟩, fun hc ↦ ?_⟩
-    have hv : (a i + (b i - a i) * t i - a i) / (b i - a i) ∈ F i := by
-      simp only [F, Finset.mem_insert, Finset.mem_image]
-      exact Or.inr (Or.inr ⟨_, hc, rfl⟩)
-    refine hF i _ hv ?_
-    field_simp [(hba i).ne']
-    ring
+  refine ⟨by simpa only [facePoint, Finset.piecewise_empty] using
+    facePoint_mem_Icc (ξ := a) ⟨le_rfl, fun i ↦ (hab i).le⟩ ∅ A ht, fun i hi ↦ ?_⟩
+  simp only [Finset.piecewise_eq_of_mem _ _ _ hi]
+  have h0 : t i ≠ 0 := hF i 0 (by simp [F])
+  have h1 : t i ≠ 1 := hF i 1 (by simp [F])
+  have ht0' : 0 < t i := lt_of_le_of_ne (ht0 i) (Ne.symm h0)
+  have ht1' : t i < 1 := lt_of_le_of_ne (ht1 i) h1
+  refine ⟨⟨by nlinarith [hba i], by nlinarith [hba i]⟩, fun hc ↦ ?_⟩
+  have hv : (a i + (b i - a i) * t i - a i) / (b i - a i) ∈ F i := by
+    simp only [F, Finset.mem_insert, Finset.mem_image]
+    exact Or.inr (Or.inr ⟨_, hc, rfl⟩)
+  refine hF i _ hv ?_
+  field_simp [(hba i).ne']
+  ring
 
 omit [DecidableEq ι] [CompleteSpace E] in
 private theorem measurableSet_cutTraceSet [Finite ι] (A : Finset ι) :
@@ -854,7 +798,8 @@ private theorem indicator_extendFrom_eq_add [Finite ι] (h : IsCutFamily a b c D
       ⟨le_rfl, (hab i).le⟩), extendFrom_eq_add h hab hi hxA]
     congr 1
     refine intervalIntegral.integral_congr_ae ((ae_restrict_iff' measurableSet_uIoc).1
-      ((ae_mem_Ioo_diff (c := c i) ⟨le_rfl, (hab i).le⟩ ⟨hx.1 i, hx.2 i⟩).mono fun r hr ↦ ?_))
+      ((ae_restrict_uIoc_mem_Ioo_diff (c i).countable_toSet ⟨le_rfl, (hab i).le⟩
+        ⟨hx.1 i, hx.2 i⟩).mono fun r hr ↦ ?_))
     exact (indicator_of_mem (update_mem_cutTraceSet_insert hxA hr) _).symm
   · obtain ⟨j, hjA, hj⟩ : ∃ j ∈ A, x j ∉ Ioo (a j) (b j) \ (c j : Set ℝ) := by
       by_contra! hcon
@@ -915,11 +860,7 @@ derivative `D (insert i A)` in each coordinate `i ∉ A`. Then every value of `D
 box has the face expansion of `TauCeti.eq_sum_smul_setIntegral_Icc_of_eq_add_intervalIntegral`,
 in which `D A` is evaluated through its trace `extendFrom` from the regular points on the face of
 the box through the lower corner `a` spanned by the coordinates in `A`
-(`TauCeti.tendsto_extendFrom_of_hasDerivAt`).
-
-The derivatives `D A` with `A ≠ ∅` may jump across the cuts, but only in the coordinates of `A`:
-across a cut in a coordinate `i ∉ A`, `D A` is continuous, by induction on `A` starting from the
-continuity of `D ∅`. -/
+(`TauCeti.tendsto_extendFrom_of_hasDerivAt`). -/
 theorem eq_sum_smul_setIntegral_Icc_extendFrom_of_hasDerivAt [Fintype ι]
     (hD0 : ContinuousOn (D ∅) (univ.pi fun i ↦ Ioo (a i) (b i)))
     (hcont : ∀ A, ContinuousOn (D A) (univ.pi fun i ↦ Ioo (a i) (b i) \ (c i : Set ℝ)))

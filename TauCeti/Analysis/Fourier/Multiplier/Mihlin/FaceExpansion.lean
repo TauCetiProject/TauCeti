@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Mihlin
 public import TauCeti.MeasureTheory.Integral.FaceExpansion
-import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # Face expansion of a Mihlin symbol on a Whitney cube
@@ -90,25 +90,33 @@ private theorem norm_le_of_mem_pi (hp : 0 < p) (hD : IsMihlinFamily p cuts D C)
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hlow _) (norm_nonneg _)
     _ ≤ C A := by rw [mul_comm]; exact hT
 
-/-- At regular points, the partial derivative of `D A` along the coordinate `i ∉ A`, written in
-the coordinates of `ι → ℝ`, is `D (insert i A)`. -/
-private theorem hasDerivAt_update (hD : IsMihlinFamily p cuts D C) (hs : s ∈ dyadicWhitneyShapes)
-    (A : Finset ι) (i : ι) (hi : i ∉ A) {x : ι → ℝ}
-    (hx : x ∈ univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
-      ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ)) :
-    HasDerivAt (fun t ↦ D A (WithLp.toLp 2 (update x i t))) (D (insert i A) (WithLp.toLp 2 x))
-      (x i) := by
-  have h := hD.hasDerivAt A i hi _ (toLp_mem_mihlinRegularSet hs hx)
-  refine (HasDerivAt.comp_sub_const (x i) (x i) (by rwa [sub_self])).congr_of_eventuallyEq
-    (Eventually.of_forall fun t ↦ ?_)
-  have hpt : WithLp.toLp 2 (update x i t) =
-      WithLp.toLp 2 x + (t - x i) • EuclideanSpace.single i (1 : ℝ) := by
-    ext j
-    by_cases hj : j = i
-    · subst hj
-      simp
-    · simp [hj]
-  simp only [hpt]
+/-- The hypotheses of `TauCeti.tendsto_extendFrom_of_hasDerivAt` for a Mihlin family on a
+Whitney cube, in the coordinates of `ι → ℝ`: `D ∅` is continuous on the open cube, and at the
+points of the cube with no coordinate on a cut, each `D A` is continuous, has partial derivative
+`D (insert i A)` in each coordinate `i ∉ A` and is bounded by `C A / (2 ^ k) ^ |A|`. -/
+private theorem face_expansion_hypotheses (hp : 0 < p) (hD : IsMihlinFamily p cuts D C)
+    (hs : s ∈ dyadicWhitneyShapes)
+    (h0 : ContinuousOn (D ∅) (WithLp.ofLp ⁻¹' interior (dyadicCube k (dyadicWhitneyPosition s)))) :
+    ContinuousOn (fun y ↦ D ∅ (WithLp.toLp 2 y))
+        (univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
+          ((dyadicWhitneyPosition s i + 1) * 2 ^ k)) ∧
+      (∀ A, ContinuousOn (fun y ↦ D A (WithLp.toLp 2 y))
+        (univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
+          ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ))) ∧
+      (∀ A, ∀ i ∉ A, ∀ x ∈ univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
+          ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ),
+        HasDerivAt (fun t ↦ D A (WithLp.toLp 2 (update x i t))) (D (insert i A) (WithLp.toLp 2 x))
+          (x i)) ∧
+      ∀ A, ∃ M, ∀ x ∈ univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
+          ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ),
+        ‖D A (WithLp.toLp 2 x)‖ ≤ M :=
+  ⟨h0.comp (PiLp.continuous_toLp 2 _).continuousOn fun y hy ↦ by
+      simpa [interior_dyadicCube] using hy,
+    fun A ↦ (hD.continuousOn A).comp (PiLp.continuous_toLp 2 _).continuousOn
+      fun _ hy ↦ toLp_mem_mihlinRegularSet hs hy,
+    fun A i hi _ hx ↦ HasLineDerivAt.hasDerivAt_update (f := fun y ↦ D A (WithLp.toLp 2 y)) <| by
+      simpa [HasLineDerivAt] using hD.hasDerivAt A i hi _ (toLp_mem_mihlinRegularSet hs hx),
+    fun A ↦ ⟨_, fun _ hx ↦ norm_le_of_mem_pi hp hD hs A hx⟩⟩
 
 variable [CompleteSpace Y]
 
@@ -131,13 +139,8 @@ theorem tendsto_extendFrom (hp : 0 < p) (hD : IsMihlinFamily p cuts D C)
       (𝓝 (extendFrom (univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
         ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ))
           (fun y ↦ D A (WithLp.toLp 2 y)) x)) :=
-  tendsto_extendFrom_of_hasDerivAt (D := fun B y ↦ D B (WithLp.toLp 2 y))
-    (h0.comp (PiLp.continuous_toLp 2 _).continuousOn fun y hy ↦ by
-      simpa [interior_dyadicCube] using hy)
-    (fun B ↦ (hD.continuousOn B).comp (PiLp.continuous_toLp 2 _).continuousOn
-      fun _ hy ↦ toLp_mem_mihlinRegularSet hs hy)
-    (fun B i hi _ hy ↦ hasDerivAt_update hD hs B i hi hy)
-    (fun B ↦ ⟨_, fun _ hy ↦ norm_le_of_mem_pi hp hD hs B hy⟩) hx hxA
+  let ⟨h1, h2, h3, h4⟩ := face_expansion_hypotheses hp hD hs h0
+  tendsto_extendFrom_of_hasDerivAt (D := fun B y ↦ D B (WithLp.toLp 2 y)) h1 h2 h3 h4 hx hxA
 
 /-- **Face expansion of a Mihlin symbol on a Whitney cube.** Let `D` be a Mihlin family at an
 exponent `0 < p` whose symbol `D ∅` is continuous on the open Whitney cube `Q` of side `ℓ = 2 ^ k`,
@@ -159,14 +162,9 @@ theorem eq_sum_smul_setIntegral_extendFrom (hp : 0 < p) (hD : IsMihlinFamily p c
             fun i ↦ (dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
       else 0 := by
   rw [interior_dyadicCube] at hξ
+  obtain ⟨h1, h2, h3, h4⟩ := face_expansion_hypotheses hp hD hs h0
   have h := eq_sum_smul_setIntegral_Icc_extendFrom_of_hasDerivAt
-    (D := fun B y ↦ D B (WithLp.toLp 2 y))
-    (h0.comp (PiLp.continuous_toLp 2 _).continuousOn fun y hy ↦ by
-      simpa [interior_dyadicCube] using hy)
-    (fun B ↦ (hD.continuousOn B).comp (PiLp.continuous_toLp 2 _).continuousOn
-      fun _ hy ↦ toLp_mem_mihlinRegularSet hs hy)
-    (fun B i hi _ hy ↦ hasDerivAt_update hD hs B i hi hy)
-    (fun B ↦ ⟨_, fun _ hy ↦ norm_le_of_mem_pi hp hD hs B hy⟩) hξ
+    (D := fun B y ↦ D B (WithLp.toLp 2 y)) h1 h2 h3 h4 hξ
   have hside (i : ι) : ((dyadicWhitneyPosition s i : ℝ) + 1) * 2 ^ k -
       (dyadicWhitneyPosition s i : ℝ) * 2 ^ k = 2 ^ k := by ring
   simpa only [WithLp.toLp_ofLp, hside, Finset.prod_const] using h
