@@ -158,7 +158,7 @@ def quotientSpanProdEquiv {v : AddValuation K (WithTop ℝ)}
     rw [LinearMap.ker_prod, Submodule.ker_mkQ, Submodule.ker_mkQ]
     exact inf_span_singleton_eq_of_disjoint_newtonSlopes hv hQR hR'Q' hP hwidth hdisj
   LinearEquiv.ofBijective (Submodule.liftQ (Ideal.span {P}) ψ hker.ge)
-    (liftQ_prod_mkQ_bijective hQR hP (right_ne_zero_of_mul (hR'Q'.symm ▸ hP)) hwidth hker)
+    (liftQ_prod_mkQ_bijective hQR hP hwidth hker)
 
 /-- Evaluation formula for `quotientSpanProdEquiv` on representatives. -/
 @[simp]
@@ -226,8 +226,9 @@ private theorem exists_linearEquiv_quotient_span_prod_of_monic {P : D} {n : ℕ}
         card_newtonSlopes_of_monic hQt hQ0 hQs, card_newtonSlopes_of_monic hQ't hQ'0 hQ's])
       hdisj, fun f ↦ quotientSpanProdEquiv_apply_mk ..⟩⟩
 
-/-- A nonzero operator over a complete valued division ring with valuation-preserving action
-splits at every threshold outside its Newton slopes. The factors are normalized to start at zero. -/
+/-- At a threshold outside the Newton slopes, the cyclic quotient is linearly equivalent
+ to the product of the quotients by two normalized operators. Their geometric Newton slopes
+ are respectively those strictly below and strictly above the threshold. -/
 theorem exists_linearEquiv_quotient_span_prod_of_notMem_newtonSlopes {P : D} {γ : ℝ} (hP : P ≠ 0)
     (hγ : γ ∉ P.newtonSlopes v) {d : ℕ} (hd : d = ((P.newtonSlopes v).filter (· < γ)).card) :
     ∃ R Q' : D,

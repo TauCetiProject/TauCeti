@@ -85,8 +85,9 @@ theorem mem_span_singleton_of_mul_mem_span_singleton_of_newtonFace
   have := subsingleton_linearMap_quotient_span_of_disjoint_newtonSlopes hv
     (ne_zero_of_newtonFace_eq_singleton hAf) hd
   let e := Submodule.quotSpanSingletonLinearMapEquivKer ℕ (D ⧸ Ideal.span {R}) A
-  have hk : A • (Submodule.Quotient.mk U : D ⧸ Ideal.span {R}) = 0 :=
-    Submodule.Quotient.mk_eq_zero _ |>.mpr h
+  have hk : A • (Submodule.Quotient.mk U : D ⧸ Ideal.span {R}) = 0 := by
+    rw [← Submodule.Quotient.mk_smul, smul_eq_mul, Submodule.Quotient.mk_eq_zero]
+    exact h
   have he := e.surjective.subsingleton
   exact (Submodule.Quotient.mk_eq_zero _).mp
     (congrArg Subtype.val (he.elim ⟨_, LinearMap.mem_ker.mpr hk⟩ 0))

@@ -49,7 +49,7 @@ theorem coeff_shiftPoly_of_le {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {i 
   ext n
   simp [coeff_zero]
 
-/-- The least exponent of a shift polynomial is zero, including for the zero polynomial. -/
+/-- The `natTrailingDegree` of the shift polynomial is zero, by convention also at zero. -/
 @[simp] theorem natTrailingDegree_shiftPoly
     (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : (shiftPoly P).natTrailingDegree = 0 := by
   by_cases hP : P = 0
@@ -58,7 +58,8 @@ theorem coeff_shiftPoly_of_le {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {i 
     simpa only [Polynomial.constantCoeff_apply, coeff_shiftPoly, Nat.cast_zero, add_zero] using
       coeff_laurentInfDegree_ne_zero hP
 
-/-- The highest exponent of the shift polynomial is the Laurent support width. -/
+/-- The `natDegree` of the shift polynomial is the support width, both zero by convention
+for the zero operator. -/
 @[simp] theorem natDegree_shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
     (shiftPoly P).natDegree = P.degWidth := by
   by_cases hP : P = 0

@@ -432,9 +432,24 @@ theorem coeff_mul_extremes_of_window {P Q : SkewMonoidAlgebra R (Multiplicative 
 
 end Coefficients
 
-variable [MulSemiringAction (Multiplicative ℤ) R]
 
 local notation "D" => SkewMonoidAlgebra R (Multiplicative ℤ)
+
+private theorem laurentInfDegree_witness {P : D} {i : ℤ} (hi : P.coeff (ofAdd i) ≠ 0) :
+    P.laurentInfDegree ≤ i ∧ P.coeff (ofAdd P.laurentInfDegree) ≠ 0 := by
+  have hP : P ≠ 0 := ne_of_apply_ne (fun Q : D ↦ Q.coeff (ofAdd i))
+    (by simpa only [coeff_zero, zero_apply] using hi)
+  exact ⟨(laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hi).1,
+    coeff_laurentInfDegree_ne_zero hP⟩
+
+private theorem laurentSupDegree_witness {P : D} {i : ℤ} (hi : P.coeff (ofAdd i) ≠ 0) :
+    i ≤ P.laurentSupDegree ∧ P.coeff (ofAdd P.laurentSupDegree) ≠ 0 := by
+  have hP : P ≠ 0 := ne_of_apply_ne (fun Q : D ↦ Q.coeff (ofAdd i))
+    (by simpa only [coeff_zero, zero_apply] using hi)
+  exact ⟨(laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hi).2,
+    coeff_laurentSupDegree_ne_zero hP⟩
+
+variable [MulDistribMulAction (Multiplicative ℤ) R]
 
 /-- A lower product bound descends to the right factor if the left lower coefficient
 is a left non-zero-divisor. -/
@@ -444,13 +459,11 @@ theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsLeft_lower {A B P : D} {d 
     (hPlo : ∀ i < m + d, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < m) :
     B.coeff (ofAdd i) = 0 := by
   by_contra h0
-  have hB : B ≠ 0 := ne_of_apply_ne (fun Q : D ↦ Q.coeff (ofAdd i))
-    (by simpa only [coeff_zero, zero_apply] using h0)
-  have hdeg := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0).1
+  obtain ⟨hdeg, hne⟩ := laurentInfDegree_witness h0
   have hzero := hPlo (d + B.laurentInfDegree) (by omega)
   rw [← hAB, coeff_mul_add_of_lower_bounds hAlo
     (fun _ hj ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl hj))] at hzero
-  exact coeff_laurentInfDegree_ne_zero hB ((smul_eq_zero_iff_eq (ofAdd d)).mp (hA0 _ hzero))
+  exact hne ((smul_eq_zero_iff_eq' (ofAdd d)).mp (hA0 _ hzero))
 
 /-- A lower product bound descends to the left factor if the right lower coefficient
 is a right non-zero-divisor. -/
@@ -460,15 +473,13 @@ theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsRight_lower {A B P : D} {d
     (hPlo : ∀ i < m + d, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < m) :
     A.coeff (ofAdd i) = 0 := by
   by_contra h0
-  have hA : A ≠ 0 := ne_of_apply_ne (fun Q : D ↦ Q.coeff (ofAdd i))
-    (by simpa only [coeff_zero, zero_apply] using h0)
-  have hdeg := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0).1
+  obtain ⟨hdeg, hne⟩ := laurentInfDegree_witness h0
   have hzero := hPlo (A.laurentInfDegree + d) (by omega)
   rw [← hAB, coeff_mul_add_of_lower_bounds
       (fun _ hj ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl hj))
       hBlo] at hzero
   have hreg := smul_mem_nonZeroDivisorsRight (ofAdd A.laurentInfDegree) hB0
-  exact coeff_laurentInfDegree_ne_zero hA (hreg _ hzero)
+  exact hne (hreg _ hzero)
 
 /-- An upper product bound descends to the left factor if the right leading coefficient
 is a right non-zero-divisor. -/
@@ -478,15 +489,13 @@ theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsRight_upper {A B P : D} {d
     (hPhi : ∀ i, m + d < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
     A.coeff (ofAdd i) = 0 := by
   by_contra h0
-  have hA : A ≠ 0 := ne_of_apply_ne (fun Q : D ↦ Q.coeff (ofAdd i))
-    (by simpa only [coeff_zero, zero_apply] using h0)
-  have hdeg := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0).2
+  obtain ⟨hdeg, hne⟩ := laurentSupDegree_witness h0
   have hzero := hPhi (A.laurentSupDegree + d) (by omega)
   rw [← hAB, coeff_mul_add_of_upper_bounds
       (fun _ hj ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inr hj))
       hBhi] at hzero
   have hreg := smul_mem_nonZeroDivisorsRight (ofAdd A.laurentSupDegree) hBd
-  exact coeff_laurentSupDegree_ne_zero hA (hreg _ hzero)
+  exact hne (hreg _ hzero)
 
 /-- An upper product bound descends to the right factor if the left leading coefficient
 is a left non-zero-divisor. -/
@@ -496,13 +505,11 @@ theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsLeft_upper {A B P : D} {d 
     (hPhi : ∀ i, d + m < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
     B.coeff (ofAdd i) = 0 := by
   by_contra h0
-  have hB : B ≠ 0 := ne_of_apply_ne (fun Q : D ↦ Q.coeff (ofAdd i))
-    (by simpa only [coeff_zero, zero_apply] using h0)
-  have hdeg := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero h0).2
+  obtain ⟨hdeg, hne⟩ := laurentSupDegree_witness h0
   have hzero := hPhi (d + B.laurentSupDegree) (by omega)
   rw [← hAB, coeff_mul_add_of_upper_bounds hAhi
     (fun _ hj ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inr hj))] at hzero
-  exact coeff_laurentSupDegree_ne_zero hB ((smul_eq_zero_iff_eq (ofAdd d)).mp (hAd _ hzero))
+  exact hne ((smul_eq_zero_iff_eq' (ofAdd d)).mp (hAd _ hzero))
 
 end Semiring
 

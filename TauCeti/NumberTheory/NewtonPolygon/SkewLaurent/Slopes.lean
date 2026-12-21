@@ -170,11 +170,12 @@ theorem count_newtonSlopes (P : SkewMonoidAlgebra K (Multiplicative ℤ))
     rw [Multiset.count_map_eq_count' Neg.neg _ neg_injective, count_newtonSlopes,
       count_newtonSlopes, newtonSlopeMultiplicity_invReverse]
 
-/-- For a valuation taking only integral finite values, every Newton slope `σ` of `P` is
+/-- If the finite coefficient valuations of `P` are integral, every Newton slope `σ` is
 rational and its reduced denominator divides its multiplicity. -/
 theorem exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity {v : AddValuation K (WithTop ℝ)}
-    (hint : ∀ x : K, v x ≠ ⊤ → ∃ z : ℤ, v x = ((z : ℝ) : WithTop ℝ))
-    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {σ : ℝ} (hσ : σ ∈ P.newtonSlopes v) :
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    (hint : ∀ i, v (P.coeff i) ≠ ⊤ → ∃ z : ℤ, v (P.coeff i) = ((z : ℝ) : WithTop ℝ))
+    {σ : ℝ} (hσ : σ ∈ P.newtonSlopes v) :
     ∃ q : ℚ, (q : ℝ) = σ ∧ q.den ∣ P.newtonSlopeMultiplicity v σ := by
   have hpos : 0 < P.newtonSlopeMultiplicity v σ := mem_newtonSlopes_iff.mp hσ
   have hne : (shiftPoly P).newtonPolygon v ≠ ⊤ := fun hp ↦ by
@@ -186,7 +187,7 @@ theorem exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity {v : AddValuation K (W
   have hab : a < b := by omega
   obtain ⟨q, hq, hdvd⟩ :=
     ((shiftPoly P).isLowerConvexEnvelope_newtonPolygon v).exists_rat_eq_and_den_dvd_of_isFiniteFace
-      (fun n hn ↦ hint _ hn) hf hab
+      (fun n hn ↦ by rw [coeff_shiftPoly] at hn ⊢; exact hint _ hn) hf hab
   exact ⟨q, hq, hwidth ▸ hdvd⟩
 
 section Mul
@@ -226,20 +227,45 @@ section Window
 
 variable {v : AddValuation K (WithTop ℝ)}
 
+private theorem lower_endpoint_of_window
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a : ℤ}
+    (hlo : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0)
+    (ha : v (P.coeff (ofAdd a)) ≠ ⊤) :
+    P.laurentInfDegree = a ∧ v (shiftPoly P).trailingCoeff ≠ ⊤ := by
+  have ha₀ : P.coeff (ofAdd a) ≠ 0 := fun h ↦ ha (h ▸ v.map_zero)
+  have hP : P ≠ 0 := ne_of_apply_ne (fun Q ↦ Q.coeff (ofAdd a))
+    (by simpa only [coeff_zero, zero_apply] using ha₀)
+  have hm := (laurentInfDegree_eq_iff hP).mpr ⟨ha₀, hlo⟩
+  exact ⟨hm, by rwa [trailingCoeff_shiftPoly, hm]⟩
+
+private theorem upper_endpoint_of_window
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {b : ℤ}
+    (hhi : ∀ i : ℤ, b < i → P.coeff (ofAdd i) = 0)
+    (hb : v (P.coeff (ofAdd b)) ≠ ⊤) :
+    P.laurentSupDegree = b ∧ v (shiftPoly P).leadingCoeff ≠ ⊤ := by
+  have hb₀ : P.coeff (ofAdd b) ≠ 0 := fun h ↦ hb (h ▸ v.map_zero)
+  have hP : P ≠ 0 := ne_of_apply_ne (fun Q ↦ Q.coeff (ofAdd b))
+    (by simpa only [coeff_zero, zero_apply] using hb₀)
+  have hm := (laurentSupDegree_eq_iff hP).mpr ⟨hb₀, hhi⟩
+  exact ⟨hm, by rwa [leadingCoeff_shiftPoly, hm]⟩
+
+private theorem endpoints_of_window
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b : ℤ}
+    (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
+    (ha : v (P.coeff (ofAdd a)) ≠ ⊤) (hb : v (P.coeff (ofAdd b)) ≠ ⊤) :
+    P.laurentInfDegree = a ∧ P.laurentSupDegree = b ∧
+      v (shiftPoly P).trailingCoeff ≠ ⊤ ∧ v (shiftPoly P).leadingCoeff ≠ ⊤ := by
+  obtain ⟨hl, ht⟩ := lower_endpoint_of_window (fun i hi ↦ hsupp i (.inl hi)) ha
+  obtain ⟨hu, hd⟩ := upper_endpoint_of_window (fun i hi ↦ hsupp i (.inr hi)) hb
+  exact ⟨hl, hu, ht, hd⟩
+
 /-- Finite endpoint valuations give the support width as the total slope multiplicity. -/
 theorem card_newtonSlopes_of_window
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b : ℤ}
     (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
     (ha : v (P.coeff (ofAdd a)) ≠ ⊤) (hb : v (P.coeff (ofAdd b)) ≠ ⊤) :
     (P.newtonSlopes v).card = (b - a).toNat := by
-  have ha₀ : P.coeff (ofAdd a) ≠ 0 := fun h ↦ ha (h ▸ v.map_zero)
-  have hb₀ : P.coeff (ofAdd b) ≠ 0 := fun h ↦ hb (h ▸ v.map_zero)
-  have hP : P ≠ 0 := ne_of_apply_ne (fun Q ↦ Q.coeff (ofAdd a))
-    (by simpa only [coeff_zero, zero_apply] using ha₀)
-  have hlo := (laurentInfDegree_eq_iff hP).mpr ⟨ha₀, fun i hi ↦ hsupp i (.inl hi)⟩
-  have hhi := (laurentSupDegree_eq_iff hP).mpr ⟨hb₀, fun i hi ↦ hsupp i (.inr hi)⟩
-  have hl : v (shiftPoly P).trailingCoeff ≠ ⊤ := by rwa [trailingCoeff_shiftPoly, hlo]
-  have hu : v (shiftPoly P).leadingCoeff ≠ ⊤ := by rwa [leadingCoeff_shiftPoly, hhi]
+  obtain ⟨hlo, hhi, hl, hu⟩ := endpoints_of_window hsupp ha hb
   rw [newtonSlopes, Polynomial.card_newtonSlopes_of_ne_top _ v hl hu, natDegree_shiftPoly,
     degWidth_eq_toNat_sub, natTrailingDegree_shiftPoly, hlo, hhi, Nat.sub_zero]
 
@@ -267,14 +293,7 @@ theorem sum_newtonSlopes_of_window
     (ha : v (P.coeff (ofAdd a)) ≠ ⊤) (hb : v (P.coeff (ofAdd b)) ≠ ⊤) :
     (P.newtonSlopes v).sum =
       (v (P.coeff (ofAdd b))).untop₀ - (v (P.coeff (ofAdd a))).untop₀ := by
-  have ha₀ : P.coeff (ofAdd a) ≠ 0 := fun h ↦ ha (h ▸ v.map_zero)
-  have hb₀ : P.coeff (ofAdd b) ≠ 0 := fun h ↦ hb (h ▸ v.map_zero)
-  have hP : P ≠ 0 := ne_of_apply_ne (fun Q ↦ Q.coeff (ofAdd a))
-    (by simpa only [coeff_zero, zero_apply] using ha₀)
-  have hlo := (laurentInfDegree_eq_iff hP).mpr ⟨ha₀, fun i hi ↦ hsupp i (.inl hi)⟩
-  have hhi := (laurentSupDegree_eq_iff hP).mpr ⟨hb₀, fun i hi ↦ hsupp i (.inr hi)⟩
-  have hl : v (shiftPoly P).trailingCoeff ≠ ⊤ := by rwa [trailingCoeff_shiftPoly, hlo]
-  have hu : v (shiftPoly P).leadingCoeff ≠ ⊤ := by rwa [leadingCoeff_shiftPoly, hhi]
+  obtain ⟨hlo, hhi, hl, hu⟩ := endpoints_of_window hsupp ha hb
   rw [newtonSlopes, Polynomial.sum_newtonSlopes_of_ne_top _ v hl hu, trailingCoeff_shiftPoly,
     leadingCoeff_shiftPoly, hlo, hhi]
 
@@ -286,10 +305,7 @@ theorem newtonFace_eq_singleton_of_notMem_newtonSlopes
     (hlo : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0)
     (hva : v (P.coeff (ofAdd a)) ≠ ⊤) (hγ : γ ∉ P.newtonSlopes v) :
     P.newtonFace v γ = {a + ((P.newtonSlopes v).filter (· < γ)).card} := by
-  have ha : P.coeff (ofAdd a) ≠ 0 := fun h ↦ hva (by rw [h, v.map_zero])
-  have hP : P ≠ 0 := ne_of_apply_ne (fun Q ↦ Q.coeff (ofAdd a))
-    (by simpa only [coeff_zero, zero_apply] using ha)
-  have hm : P.laurentInfDegree = a := (laurentInfDegree_eq_iff hP).mpr ⟨ha, hlo⟩
+  obtain ⟨hm, htr⟩ := lower_endpoint_of_window hlo hva
   have hL : (shiftPoly P).newtonPolygon v ≠ ⊤ := by
     rw [ne_eq, newtonPolygon_shiftPoly_eq_top_iff]; push Not
     exact ⟨ofAdd a, hva⟩
@@ -298,8 +314,6 @@ theorem newtonFace_eq_singleton_of_notMem_newtonSlopes
   rw [Polynomial.count_newtonSlopes_of_isFiniteFace hf] at hcount
   have hlu : l = u := by have := hf.left_le_right; omega
   have hl_eq : l = ((shiftPoly P).newtonSlopes v |>.filter (· < γ)).card := by
-    have htr : v (shiftPoly P).trailingCoeff ≠ ⊤ := by
-      rwa [trailingCoeff_shiftPoly, hm]
     simpa only [natTrailingDegree_shiftPoly, zero_add] using
       Polynomial.left_eq_natTrailingDegree_add_card_filter_newtonSlopes_lt_of_ne_top htr hf
   obtain ⟨hL, hU⟩ := isLeast_and_isGreatest_newtonFace_of_isFiniteFace hf
@@ -343,6 +357,26 @@ theorem newtonSlopes_eq_filter_newtonSlopes_of_mul_eq [MulSemiringAction (Multip
   push Not at hr
   rw [newtonSlopes_eq_zero_of_forall_eq_top hr,
     newtonSlopes_eq_zero_of_forall_eq_top (forall_valuation_coeff_eq_top_mul_left hv hr),
+    Multiset.filter_zero]
+
+/-- When the coefficient action preserves the valuation and the right factor has a finite-valued
+coefficient, filtering the product slopes recovers the left factor's slopes if the filter
+accepts every left-factor slope and rejects every right-factor slope. -/
+theorem newtonSlopes_left_eq_filter_newtonSlopes_of_mul_eq [MulSemiringAction (Multiplicative ℤ) K]
+    {v : AddValuation K (WithTop ℝ)}
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    {P Q R : SkewMonoidAlgebra K (Multiplicative ℤ)} (h : Q * R = P)
+    (hr : ∃ i, v (R.coeff i) ≠ ⊤)
+    (p : ℝ → Prop) [DecidablePred p]
+    (hQ : ∀ σ ∈ Q.newtonSlopes v, p σ) (hR : ∀ σ ∈ R.newtonSlopes v, ¬p σ) :
+    Q.newtonSlopes v = (P.newtonSlopes v).filter p := by
+  rw [← h]
+  by_cases hq : ∃ i, v (Q.coeff i) ≠ ⊤
+  · rw [newtonSlopes_mul_of_exists_ne_top hv hq hr, Multiset.filter_add,
+      Multiset.filter_eq_self.mpr hQ, Multiset.filter_eq_nil.mpr hR, add_zero]
+  push Not at hq
+  rw [newtonSlopes_eq_zero_of_forall_eq_top hq,
+    newtonSlopes_eq_zero_of_forall_eq_top (forall_valuation_coeff_eq_top_mul_right hq),
     Multiset.filter_zero]
 
 end SkewMonoidAlgebra

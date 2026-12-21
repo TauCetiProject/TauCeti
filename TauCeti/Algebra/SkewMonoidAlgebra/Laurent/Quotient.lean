@@ -181,14 +181,12 @@ theorem quotientSpanBasis_repr_mk {P : D} {n : ℕ}
     (r : D) (hr : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0) (i : Fin n) :
     (quotientSpanBasis hhi hP0 hP).repr (Submodule.Quotient.mk r) i =
       r.coeff (ofAdd (i.val : ℤ)) := by
-  rw [quotientSpanBasis, Module.Basis.ofEquivFun_repr_apply]
-  have hc : quotientSpanFunEquiv hhi hP0 hP (fun j ↦ r.coeff (ofAdd (j.val : ℤ))) =
-      Submodule.Quotient.mk r := by
-    rw [quotientSpanFunEquiv, LinearEquiv.ofBijective_apply, quotientSpanFunMap,
-      linearCombination_monomialClasses]
-    exact congrArg (fun x : D ↦ (Submodule.Quotient.mk x : D ⧸ Ideal.span {P}))
-      (sum_single_coeff_of_window r hr)
-  rw [← hc, LinearEquiv.symm_apply_apply]
+  have h := congrFun ((quotientSpanBasis hhi hP0 hP).repr_sum_self
+    (fun j ↦ r.coeff (ofAdd (j.val : ℤ)))) i
+  simp only [quotientSpanBasis_apply, ← Submodule.Quotient.mk_smul,
+    smul_single, smul_eq_mul, mul_one] at h
+  simp only [← Submodule.mkQ_apply, ← _root_.map_sum, sum_single_coeff_of_window r hr] at h
+  exact h
 
 /-- The quotient by an operator supported in `[0, n]` with unit endpoint coefficients is
 finite over `K`. -/
@@ -251,10 +249,15 @@ theorem finrank_quotient_span_prod {P Q R Q' : D}
 /-- The map to two right-factor quotients is bijective when the kernel is the product
 relation ideal and the widths give matching dimensions. -/
 theorem liftQ_prod_mkQ_bijective {P Q R Q' : D}
-    (hQR : Q * R = P) (hP : P ≠ 0) (hQ' : Q' ≠ 0) (hwidth : Q.degWidth = Q'.degWidth)
+    (hQR : Q * R = P) (hP : P ≠ 0) (hwidth : Q.degWidth = Q'.degWidth)
     (hker : ((Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ).ker = Ideal.span {P}) :
     Function.Bijective (Submodule.liftQ (Ideal.span {P})
       ((Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ) hker.ge) := by
+  have hQ' : Q' ≠ 0 := by
+    rintro rfl
+    rw [LinearMap.ker_prod, Submodule.ker_mkQ, Submodule.ker_mkQ,
+      Ideal.span_singleton_eq_bot.mpr rfl, inf_bot_eq] at hker
+    exact hP (Ideal.span_singleton_eq_bot.mp hker.symm)
   let ψ := (Ideal.span {R}).mkQ.prod (Ideal.span {Q'}).mkQ
   let φ := Submodule.liftQ (Ideal.span {P}) ψ hker.ge
   have hinj : Function.Injective φ :=
