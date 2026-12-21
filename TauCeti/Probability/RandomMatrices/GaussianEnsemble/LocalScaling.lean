@@ -113,9 +113,10 @@ theorem isDeterminantal_ofTuple_mul_sub_orderedEigenvalues_gueMeasure {c : ℝ} 
     (isDeterminantal_ofTuple_orderedEigenvalues_gueMeasure (n := n)).map_smul_sub hc a
 
 /-- The kernel `|c|⁻¹ Kₙ(a + c⁻¹ y, a + c⁻¹ z)` of the rescaled GUE eigenvalues has positive
-semidefinite kernel matrices at every tuple of points. -/
-theorem isAEPSDKernel_mul_hermiteKernel (c a : ℝ) :
-    IsAEPSDKernel (fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z)) volume := by
+semidefinite kernel matrices at every tuple of points, so it is almost everywhere positive
+semidefinite with respect to every reference measure `μ`. -/
+theorem isAEPSDKernel_mul_hermiteKernel {μ : Measure ℝ} (c a : ℝ) :
+    IsAEPSDKernel (fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z)) μ := by
   refine isAEPSDKernel_iff.2 fun k ↦ Filter.Eventually.of_forall fun x ↦ ?_
   have hsub : (Matrix.of fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z)).submatrix
       x x = |c|⁻¹ • Matrix.of fun i j ↦

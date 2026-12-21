@@ -21,14 +21,14 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 The GUE of size `N = n + 1`, normalized so that its spectrum fills `[-2, 2]`, has semicircle
 density `ρ_sc(E) = √(4 - E²) / (2π)` at a point `E` of the bulk `|E| < 2`. Rescaled about `E` by
 `N ρ_sc(E)`, its eigenvalues `N ρ_sc(E) (λ - E)` form a determinantal point process with kernel
-`h Kₙ(E + h x, E + h y)`, `h = 2π / (N √(4 - E²))`, where `K_N` is the Hermite kernel
+`h K_N(E + h x, E + h y)`, `h = 2π / (N √(4 - E²))`, where `K_N` is the Hermite kernel
 `TauCeti.Probability.hermiteKernel` (see
 `TauCeti.Probability.isDeterminantal_ofTuple_mul_sub_orderedEigenvalues_gueMeasure`). This file
 proves that these kernels converge to the sine kernel `TauCeti.sineKernel`,
 `sin (π (x - y)) / (π (x - y))`, uniformly on compact subsets of `ℝ²`, and deduces the bulk limits
 of the local statistics: for every bounded measurable window `A`, the probability that no
 rescaled eigenvalue lies in `A` tends to the Fredholm determinant `det (I - K_sine)` on `L²(A)`,
-both for the GUE measure and for the GUE matrices `gaussianEnsemble 2 n` built from independent
+both for the GUE measure and for the GUE matrices `gaussianEnsemble 2 N` built from independent
 standard Gaussian coordinates (Anderson–Guionnet–Zeitouni, Theorem 3.1.1 at `E = 0` and
 Exercise 3.7.5); and on every finite family of pairwise disjoint bounded measurable windows the
 joint law of the numbers of rescaled eigenvalues converges to the joint count law of the sine
@@ -531,81 +531,76 @@ private theorem tendsto_bulkDelta (hE : |E| < 2) (T : ℝ) :
       field_simp; ring, abs_neg, abs_of_pos (one_div_pos.2 (pow_pos hΩ 2))]
   field_simp
 
-/-- The comparison errors tend to `0`. -/
-private theorem tendsto_bulk_errors (hE : |E| < 2) {T : ℝ} (hT : 0 ≤ T) :
+/-- The coefficient sums `|a| + |b|` are bounded, since `a² + b²` converges. -/
+private theorem isBoundedUnder_abs_bulkA_add_abs_bulkB (hE : |E| < 2) :
+    IsBoundedUnder (· ≤ ·) atTop (norm ∘ fun n ↦ |bulkA E n| + |bulkB E n|) := by
+  -- `|a| + |b| ≤ (a² + b²) / 2 + 1`, a convergent bound
+  refine (((tendsto_bulkA_sq_add_bulkB_sq hE).div_const 2).add_const 1).isBoundedUnder_le.mono_le
+    (Eventually.of_forall fun n ↦ ?_)
+  change ‖|bulkA E n| + |bulkB E n|‖ ≤ (bulkA E n ^ 2 + bulkB E n ^ 2) / 2 + 1
+  rw [Real.norm_of_nonneg (by positivity)]
+  nlinarith [sq_nonneg (|bulkA E n| - 1), sq_nonneg (|bulkB E n| - 1), sq_abs (bulkA E n),
+    sq_abs (bulkB E n)]
+
+/-- The comparison errors tend to `0`: each is a vanishing factor, `δ`, `η`, `η'` or `1 / Ω²`,
+times the bounded coefficient sum `|a| + |b|` or another vanishing factor. -/
+private theorem tendsto_bulk_errors (hE : |E| < 2) (T : ℝ) :
     Tendsto (fun n ↦ π / (2 * bulkScale E n ^ 2) *
         (|bulkA E n| + |bulkB E n| + bulkEta E n T) ^ 2 + π / 2 * bulkC E n T) atTop (𝓝 0) := by
+  have hS := isBoundedUnder_abs_bulkA_add_abs_bulkB hE
   have hδ := tendsto_bulkDelta hE T
-  -- `|a| + |b| ≤ (a² + b²) / 2 + 1`, a convergent bound
-  set U : ℕ → ℝ := fun n ↦ (bulkA E n ^ 2 + bulkB E n ^ 2) / 2 + 1 with hU
-  have hUlim : Tendsto U atTop (𝓝 ((2 / π) / 2 + 1)) :=
-    ((tendsto_bulkA_sq_add_bulkB_sq hE).div_const 2).add_const 1
-  have hAU : ∀ n, |bulkA E n| + |bulkB E n| ≤ U n := fun n ↦ by
-    simp only [hU]
-    nlinarith [sq_nonneg (|bulkA E n| - 1), sq_nonneg (|bulkB E n| - 1), sq_abs (bulkA E n),
-      sq_abs (bulkB E n)]
-  have hA0 : ∀ n, 0 ≤ |bulkA E n| + |bulkB E n| := fun n ↦ by positivity
   have hexp : Tendsto (fun n ↦ exp ((1 + bulkDelta E n T) * T)) atTop
       (𝓝 (exp ((1 + 0) * T))) :=
     (continuous_exp.tendsto _).comp ((hδ.const_add 1).mul_const T)
-  have hδ0 : ∀ n, 0 ≤ bulkDelta E n T := fun n ↦ bulkDelta_nonneg n hT
-  have hη0 : ∀ n, 0 ≤ bulkEta E n T := fun n ↦
-    mul_nonneg (mul_nonneg (hδ0 n) (hA0 n)) (exp_pos _).le
+  have hδS := hδ.zero_mul_isBoundedUnder_le hS
   have hη : Tendsto (fun n ↦ bulkEta E n T) atTop (𝓝 0) := by
-    have := (hδ.mul hUlim).mul hexp
-    rw [zero_mul, zero_mul] at this
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds this hη0 fun n ↦ ?_
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hAU n) (hδ0 n)) (exp_pos _).le
-  have hη'0 : ∀ n, 0 ≤ bulkEta' E n T := fun n ↦
-    add_nonneg (hη0 n) (mul_nonneg (hδ0 n) (add_nonneg (hA0 n) (hη0 n)))
+    simpa only [bulkEta, zero_mul] using hδS.mul hexp
   have hη' : Tendsto (fun n ↦ bulkEta' E n T) atTop (𝓝 0) := by
-    have hlim := hη.add (hδ.mul (hUlim.add hη))
-    rw [zero_mul, add_zero] at hlim
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim hη'0 fun n ↦ ?_
-    rw [bulkEta']
-    exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (by linarith [hAU n]) (hδ0 n))
+    have h := hη.add (hδS.add (hδ.mul hη))
+    simp only [mul_zero, add_zero] at h
+    exact h.congr fun n ↦ by rw [bulkEta']; ring
   have hC : Tendsto (fun n ↦ bulkC E n T) atTop (𝓝 0) := by
-    have hlim := ((hη'.mul (hUlim.add hη)).add (hUlim.mul hη)).const_mul 2
-    rw [zero_mul, mul_zero, add_zero, mul_zero] at hlim
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun n ↦ ?_)
-      fun n ↦ ?_
-    · rw [bulkC]
-      have := hA0 n
-      have := hη0 n
-      have := hη'0 n
-      positivity
-    · rw [bulkC]
-      have h1 := mul_le_mul_of_nonneg_left (add_le_add_right (hAU n) (bulkEta E n T)) (hη'0 n)
-      have h2 := mul_le_mul_of_nonneg_right (hAU n) (hη0 n)
-      linarith
+    have h := (((hη'.zero_mul_isBoundedUnder_le hS).add (hη'.mul hη)).add
+      (isBoundedUnder_le_mul_tendsto_zero hS hη)).const_mul 2
+    simp only [mul_zero, add_zero] at h
+    exact h.congr fun n ↦ by rw [bulkC]; ring
+  have hY : Tendsto (fun n ↦ 1 / bulkScale E n ^ 2 * (|bulkA E n| + |bulkB E n| + bulkEta E n T))
+      atTop (𝓝 0) := by
+    have h := ((tendsto_one_div_bulkScale_sq hE).zero_mul_isBoundedUnder_le hS).add
+      ((tendsto_one_div_bulkScale_sq hE).mul hη)
+    simp only [mul_zero, add_zero] at h
+    exact h.congr fun n ↦ by ring
   have hfirst : Tendsto (fun n ↦ π / (2 * bulkScale E n ^ 2) *
       (|bulkA E n| + |bulkB E n| + bulkEta E n T) ^ 2) atTop (𝓝 0) := by
-    have hlim := ((tendsto_one_div_bulkScale_sq hE).const_mul (π / 2)).mul ((hUlim.add hη).pow 2)
-    rw [mul_zero, zero_mul] at hlim
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
-      (fun n ↦ by positivity) fun n ↦ ?_
-    rw [show π / (2 * bulkScale E n ^ 2) = π / 2 * (1 / bulkScale E n ^ 2) by
-      rw [div_mul_div_comm, mul_one]]
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (add_nonneg (hA0 n) (hη0 n))
-      (by linarith [hAU n]) 2) (by positivity)
+    have h := ((hY.zero_mul_isBoundedUnder_le hS).add (hY.mul hη)).const_mul (π / 2)
+    simp only [mul_zero, add_zero] at h
+    exact h.congr fun n ↦ by ring
   simpa using hfirst.add (hC.const_mul (π / 2))
 
 /-! ### The limit theorems -/
 
-/-- The kernel limit with the step written as `TauCeti.Probability.bulkStep`. -/
-private theorem tendstoLocallyUniformly_bulkStep_mul_hermiteKernel (hE : |E| < 2) :
+/-- **The bulk scaling limit of the Hermite kernel** (Anderson–Guionnet–Zeitouni, Theorem 3.1.1
+and Exercise 3.7.5): for `|E| < 2`, the Hermite kernels `K_N` of the GUE of size `N = n + 1`,
+rescaled about `E` by the semicircle density, with step
+`h = 2π / (N √(4 - E²)) = (N ρ_sc(E))⁻¹`, converge to the sine kernel uniformly on compact
+subsets of `ℝ²`: `h K_N(E + h x, E + h y) → sin (π (x - y)) / (π (x - y))`. -/
+theorem tendstoLocallyUniformly_hermiteKernel_bulk (hE : |E| < 2) :
     TendstoLocallyUniformly (fun n : ℕ ↦ uncurry fun x y ↦
-      bulkStep E n * hermiteKernel (n + 1) (E + bulkStep E n * x) (E + bulkStep E n * y))
+      2 * π / ((n + 1) * √(4 - E ^ 2)) * hermiteKernel (n + 1)
+        (E + 2 * π / ((n + 1) * √(4 - E ^ 2)) * x) (E + 2 * π / ((n + 1) * √(4 - E ^ 2)) * y))
       (uncurry sineKernel) atTop := by
+  change TendstoLocallyUniformly (fun n : ℕ ↦ uncurry fun x y ↦
+    bulkStep E n * hermiteKernel (n + 1) (E + bulkStep E n * x) (E + bulkStep E n * y))
+    (uncurry sineKernel) atTop
   rw [tendstoLocallyUniformly_iff_forall_isCompact]
   intro K hK
-  obtain ⟨T, hT0, hT⟩ := hK.isBounded.exists_pos_norm_le
+  obtain ⟨T, -, hT⟩ := hK.isBounded.exists_pos_norm_le
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
   have hab : Tendsto (fun n ↦ π / 2 * (bulkA E n ^ 2 + bulkB E n ^ 2)) atTop (𝓝 1) := by
     have := (tendsto_bulkA_sq_add_bulkB_sq hE).const_mul (π / 2)
     rwa [show π / 2 * (2 / π) = 1 by field_simp] at this
-  have hC := tendsto_bulk_errors hE (T := π * (T + 1)) (by positivity)
+  have hC := tendsto_bulk_errors hE (π * (T + 1))
   filter_upwards [Metric.tendsto_nhds.1 hab (ε / 2) (half_pos hε),
     Metric.tendsto_nhds.1 hC (ε / 2) (half_pos hε)] with n h1 h2 p hp
   obtain ⟨x, y⟩ := p
@@ -629,18 +624,6 @@ private theorem tendstoLocallyUniformly_bulkStep_mul_hermiteKernel (hE : |E| < 2
           rw [sub_add_sub_cancel]
     _ ≤ _ := abs_add_le _ _
     _ < ε := by linarith
-
-/-- **The bulk scaling limit of the Hermite kernel** (Anderson–Guionnet–Zeitouni, Theorem 3.1.1
-and Exercise 3.7.5): for `|E| < 2`, the Hermite kernels `K_N` of the GUE of size `N = n + 1`,
-rescaled about `E` by the semicircle density, with step
-`h = 2π / (N √(4 - E²)) = (N ρ_sc(E))⁻¹`, converge to the sine kernel uniformly on compact
-subsets of `ℝ²`: `h K_N(E + h x, E + h y) → sin (π (x - y)) / (π (x - y))`. -/
-theorem tendstoLocallyUniformly_hermiteKernel_bulk (hE : |E| < 2) :
-    TendstoLocallyUniformly (fun n : ℕ ↦ uncurry fun x y ↦
-      2 * π / ((n + 1) * √(4 - E ^ 2)) * hermiteKernel (n + 1)
-        (E + 2 * π / ((n + 1) * √(4 - E ^ 2)) * x) (E + 2 * π / ((n + 1) * √(4 - E ^ 2)) * y))
-      (uncurry sineKernel) atTop := by
-  simpa only [bulkStep] using tendstoLocallyUniformly_bulkStep_mul_hermiteKernel hE
 
 /-- The scale `N ρ_sc(E) = N √(4 - E²) / (2π)` is positive in the bulk. -/
 private theorem bulkRate_pos (hE : |E| < 2) (n : ℕ) :
@@ -675,23 +658,25 @@ theorem tendsto_measureReal_gueMeasure_particleCount_bulk_eq_zero (hE : |E| < 2)
       simp only [hermiteKernel_eq_sum]
       exact Continuous.measurable (by fun_prop))
   refine h.congr fun n ↦ ?_
-  have hgap := measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_eq_zero_eq_tsum
-    (n := n + 1) hA hAb.isCompact_closure (bulkRate_pos hE n).ne' E
+  have hgap :=
+    measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_eq_zero_eq_fredholmDet
+      (n := n + 1) hA (bulkRate_pos hE n).ne' E
   simp only [abs_bulkRate_inv hE, inv_div] at hgap
-  rw [hgap, fredholmDet_restrict]
-  simp only [volume_pi]
+  exact hgap.symm
 
 /-- **The bulk gap probability of the GUE, in Gaussian coordinates**
-(Anderson–Guionnet–Zeitouni, Theorem 3.1.1 and Exercise 3.7.5). Let `G n` have independent
-standard Gaussian coordinates, so that `gaussianEnsemble 2 (n + 1) (G n)` is a GUE matrix of size
-`N = n + 1`. For `|E| < 2` and bounded measurable `A`, the probability that none of its
-eigenvalues, rescaled about `E` by `N ρ_sc(E) = N √(4 - E²) / (2π)`, lies in `A` tends to the
-Fredholm determinant of the sine kernel on `L²(A)`. -/
-theorem tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_bulk_notMem {Ω : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
-    (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) (hE : |E| < 2) {A : Set ℝ}
-    (hA : MeasurableSet A) (hAb : Bornology.IsBounded A) :
-    Tendsto (fun n : ℕ ↦ P.real {ω | ∀ i, (n + 1) * √(4 - E ^ 2) / (2 * π) *
+(Anderson–Guionnet–Zeitouni, Theorem 3.1.1 and Exercise 3.7.5). Let `G n`, on a probability space
+`Ω n` that may depend on `n`, have independent standard Gaussian coordinates, so that
+`gaussianEnsemble 2 (n + 1) (G n)` is a GUE matrix of size `N = n + 1`. For `|E| < 2` and
+bounded measurable `A`, the probability that none of its eigenvalues, rescaled about `E` by
+`N ρ_sc(E) = N √(4 - E²) / (2π)`, lies in `A` tends to the Fredholm determinant of the sine kernel
+on `L²(A)`. -/
+theorem tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_bulk_notMem {Ω : ℕ → Type*}
+    [∀ n, MeasurableSpace (Ω n)] {P : ∀ n, Measure (Ω n)}
+    {G : ∀ n : ℕ, Ω n → Fin (n + 1) × Fin (n + 1) → ℝ}
+    (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) (P n)) (hE : |E| < 2)
+    {A : Set ℝ} (hA : MeasurableSet A) (hAb : Bornology.IsBounded A) :
+    Tendsto (fun n : ℕ ↦ (P n).real {ω | ∀ i, (n + 1) * √(4 - E ^ 2) / (2 * π) *
         ((isHermitian_gaussianEnsemble 2 (n + 1) (G n ω)).eigenvalues i - E) ∉ A})
       atTop (𝓝 (fredholmDet sineKernel (volume.restrict A))) := by
   refine (tendsto_measureReal_gueMeasure_particleCount_bulk_eq_zero hE hA hAb).congr fun n ↦ ?_

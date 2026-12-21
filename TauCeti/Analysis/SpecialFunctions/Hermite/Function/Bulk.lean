@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Centre
 import TauCeti.Analysis.ODE.PerturbedOscillator
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Oscillator
+import TauCeti.Analysis.SpecificLimits.MulAddInvMul
 
 /-!
 # Hermite functions in the bulk
@@ -28,13 +29,14 @@ rest.
   `x (ψₖ ψₖ')' / q^(3/2)`, an exact derivative up to the slowly varying factor `x q^(-3/2)`, so
   the corrected quantity `A - x q^(-3/2) ψₖ ψₖ'` has derivative
   `-(q^(-3/2) + 3 x² q^(-5/2)) ψₖ ψₖ'` (an integration by parts in differential form). Since
-  `2 |ψₖ ψₖ'| ≤ A`, the amplitude changes over `[-X, X]` by at most the relative amount
-  `κ / (1 - κ)`, where `κ = X (4k + 2 + X²) / (2 q(X)^(5/2))`
+  `2 |ψₖ ψₖ'| ≤ A`, if `X² < 2k + 1` and `κ = X (4k + 2 + X²) / (2 q(X)^(5/2)) < 1`, then
+  `|A(x) - A(0)| ≤ κ / (1 - κ) · A(0)` for every `|x| ≤ X`
   (`TauCeti.abs_hermiteAmplitude_sub_hermiteAmplitude_zero_le`). The value at the centre is
   computed from Wallis' product (`TauCeti.tendsto_sqrt_mul_hermiteFunction_apply_zero_sq_add_sq`),
   so `A → 2 / π` along every sequence of points `|xₖ| ≤ c √(2k + 1)` with a fixed `c < 1`
-  (`TauCeti.tendsto_hermiteAmplitude`), and the same holds at any scale `sₖ` comparable to
-  `√q(xₖ)` (`TauCeti.tendsto_mul_hermiteFunction_sq_add_deriv_sq_div`).
+  (`TauCeti.tendsto_hermiteAmplitude`), and the same holds at every scale `sₖ` asymptotically
+  equivalent to `√q(xₖ)`, that is with `sₖ / √q(xₖ) → 1`
+  (`TauCeti.tendsto_mul_hermiteFunction_sq_add_deriv_sq_div`).
 
 Together these are the Plancherel–Rotach asymptotics of the Hermite functions in the bulk, in the
 form a kernel limit uses: on windows of length `O(1 / √k)` about `xₖ`, `ψₖ` is close to a
@@ -150,6 +152,7 @@ theorem hermiteAmplitude_def (k : ℕ) (x : ℝ) :
       deriv (hermiteFunction k) x ^ 2 / √(2 * k + 1 - x ^ 2) := (rfl)
 
 /-- The Liouville–Green amplitude is nonnegative. -/
+@[simp]
 theorem hermiteAmplitude_nonneg (k : ℕ) (x : ℝ) : 0 ≤ hermiteAmplitude k x := by
   rw [hermiteAmplitude_def]
   positivity
@@ -202,15 +205,8 @@ means. -/
 private theorem two_mul_abs_mul_le_hermiteAmplitude {x : ℝ} (hx : x ^ 2 < 2 * k + 1) :
     2 * |hermiteFunction k x * deriv (hermiteFunction k) x| ≤ hermiteAmplitude k x := by
   have hw : 0 < √(2 * (k : ℝ) + 1 - x ^ 2) := sqrt_pos.2 (by linarith)
-  rw [hermiteAmplitude_def, abs_mul, ← mul_le_mul_iff_of_pos_right hw, add_mul,
-    div_mul_cancel₀ _ hw.ne']
-  generalize √(2 * (k : ℝ) + 1 - x ^ 2) = w
-  generalize hermiteFunction k x = p
-  generalize deriv (hermiteFunction k) x = d
-  have e : w * p ^ 2 * w + d ^ 2 - 2 * (|p| * |d|) * w = (w * |p| - |d|) ^ 2 := by
-    rw [sub_sq, mul_pow, sq_abs, sq_abs]
-    ring
-  linarith [sq_nonneg (w * |p| - |d|)]
+  simpa only [hermiteAmplitude_def, abs_mul, mul_assoc, sq_abs, div_eq_inv_mul] using
+    two_mul_le_add_mul_sq (a := |hermiteFunction k x|) (b := |deriv (hermiteFunction k) x|) hw
 
 /-- The amplitude is continuous on the closed bulk `[-X, X]`, `X² < 2k + 1`. -/
 private theorem continuousOn_hermiteAmplitude {X : ℝ} (hX : X ^ 2 < 2 * k + 1) :
@@ -226,6 +222,64 @@ private theorem continuousOn_hermiteAmplitude {X : ℝ} (hX : X ^ 2 < 2 * k + 1)
   have : y ^ 2 ≤ X ^ 2 := sq_le_sq' hy.1 hy.2
   exact (sqrt_pos.2 (by linarith)).ne'
 
+/-- `|A(y) - A(0)| ≤ κ M` on `[-X, X]`, `X² < 2k + 1`, for every bound `M` of the amplitude
+`A = TauCeti.hermiteAmplitude k` on `[-X, X]`, where `κ = X (4k + 2 + X²) / (2 W⁵)` and
+`W = √(2k + 1 - X²)`: the corrected amplitude has derivative at most `(1/W³ + 3X²/W⁵) M / 2`
+on `[-X, X]` and differs from `A` by at most `X M / (2 W³)`. -/
+private theorem abs_hermiteAmplitude_sub_hermiteAmplitude_zero_le_mul {X M y : ℝ}
+    (hX : X ^ 2 < 2 * k + 1) (hM : ∀ u ∈ Icc (-X) X, hermiteAmplitude k u ≤ M)
+    (hy : y ∈ Icc (-X) X) :
+    |hermiteAmplitude k y - hermiteAmplitude k 0| ≤
+      X * (4 * k + 2 + X ^ 2) / (2 * √(2 * k + 1 - X ^ 2) ^ 5) * M := by
+  set W := √(2 * (k : ℝ) + 1 - X ^ 2)
+  have hX0 : 0 ≤ X := by linarith [hy.1, hy.2]
+  have hQ : 0 < 2 * (k : ℝ) + 1 - X ^ 2 := by linarith
+  have hW : 0 < W := sqrt_pos.2 hQ
+  have hW2 : W ^ 2 = 2 * k + 1 - X ^ 2 := sq_sqrt hQ.le
+  -- the points of `[-X, X]` lie in the oscillatory region, with frequency at least `W`
+  have hsq {u : ℝ} (hu : u ∈ Icc (-X) X) : u ^ 2 ≤ X ^ 2 := sq_le_sq' hu.1 hu.2
+  have hmem {u : ℝ} (hu : u ∈ Icc (-X) X) : u ^ 2 < 2 * k + 1 := (hsq hu).trans_lt hX
+  have hfreq {u : ℝ} (hu : u ∈ Icc (-X) X) : W ≤ √(2 * (k : ℝ) + 1 - u ^ 2) :=
+    sqrt_le_sqrt (by linarith [hsq hu])
+  have h0 : (0 : ℝ) ∈ Icc (-X) X := ⟨by linarith, hX0⟩
+  have hM0 : 0 ≤ M := (hermiteAmplitude_nonneg k 0).trans (hM 0 h0)
+  have hprod : ∀ u ∈ Icc (-X) X,
+      |hermiteFunction k u * deriv (hermiteFunction k) u| ≤ M / 2 := fun u hu ↦ by
+    linarith [two_mul_abs_mul_le_hermiteAmplitude (k := k) (hmem hu), hM u hu]
+  -- the derivative of the corrected amplitude is at most `C = (1/W³ + 3X²/W⁵) M / 2`
+  have hderiv : ∀ u ∈ Icc (-X) X,
+      ‖-(1 / √(2 * k + 1 - u ^ 2) ^ 3 + 3 * u ^ 2 / √(2 * k + 1 - u ^ 2) ^ 5) *
+        (hermiteFunction k u * deriv (hermiteFunction k) u)‖ ≤
+          (1 / W ^ 3 + 3 * X ^ 2 / W ^ 5) * (M / 2) := fun u hu ↦ by
+    have hwu := hfreq hu
+    rw [Real.norm_eq_abs, abs_mul, abs_neg, abs_of_nonneg (by positivity)]
+    refine mul_le_mul (add_le_add ?_ ?_) (hprod u hu) (abs_nonneg _) (by positivity)
+    · exact one_div_le_one_div_of_le (pow_pos hW 3) (pow_le_pow_left₀ hW.le hwu 3)
+    · exact div_le_div₀ (by positivity) (by linarith [hsq hu]) (pow_pos hW 5)
+        (pow_le_pow_left₀ hW.le hwu 5)
+  have hJ := (convex_Icc (-X) X).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (fun u hu ↦ (hasDerivAt_correctedAmplitude (hmem hu)).hasDerivWithinAt) hderiv h0 hy
+  have hJ0 : correctedAmplitude k 0 = hermiteAmplitude k 0 := by
+    simp [correctedAmplitude]
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, hJ0, sub_zero] at hJ
+  -- the correction is at most `X M / (2 W³)`
+  have hcorr : |hermiteAmplitude k y - correctedAmplitude k y| ≤ X / W ^ 3 * (M / 2) := by
+    have hwy := hfreq hy
+    rw [correctedAmplitude, sub_sub_cancel, abs_mul, abs_div,
+      abs_of_pos (pow_pos (hW.trans_le hwy) 3)]
+    exact mul_le_mul (div_le_div₀ hX0 (abs_le.2 hy) (pow_pos hW 3)
+      (pow_le_pow_left₀ hW.le hwy 3)) (hprod y hy) (abs_nonneg _) (by positivity)
+  have hC0 : 0 ≤ (1 / W ^ 3 + 3 * X ^ 2 / W ^ 5) * (M / 2) := by positivity
+  calc |hermiteAmplitude k y - hermiteAmplitude k 0|
+      ≤ |hermiteAmplitude k y - correctedAmplitude k y| +
+          |correctedAmplitude k y - hermiteAmplitude k 0| := abs_sub_le _ _ _
+    _ ≤ X / W ^ 3 * (M / 2) + (1 / W ^ 3 + 3 * X ^ 2 / W ^ 5) * (M / 2) * X :=
+        add_le_add hcorr (hJ.trans (mul_le_mul_of_nonneg_left (abs_le.2 hy) hC0))
+    _ = X * (4 * k + 2 + X ^ 2) / (2 * W ^ 5) * M := by
+        rw [show (4 * k + 2 + X ^ 2 : ℝ) = 2 * W ^ 2 + 3 * X ^ 2 by rw [hW2]; ring]
+        field_simp
+        ring
+
 /-- **The amplitude is an adiabatic invariant.** Let `X² < 2k + 1`, `W = √(2k + 1 - X²)` and
 `κ = X (4k + 2 + X²) / (2 W⁵) < 1`. Then for `|x| ≤ X` the Liouville–Green amplitude
 `A = TauCeti.hermiteAmplitude k` satisfies `|A(x) - A(0)| ≤ κ / (1 - κ) · A(0)`. -/
@@ -235,99 +289,25 @@ theorem abs_hermiteAmplitude_sub_hermiteAmplitude_zero_le {X x : ℝ} (hX : X ^ 
       X * (4 * k + 2 + X ^ 2) / (2 * √(2 * k + 1 - X ^ 2) ^ 5) /
         (1 - X * (4 * k + 2 + X ^ 2) / (2 * √(2 * k + 1 - X ^ 2) ^ 5)) *
           hermiteAmplitude k 0 := by
-  set W := √(2 * (k : ℝ) + 1 - X ^ 2)
-  set κ := X * (4 * k + 2 + X ^ 2) / (2 * W ^ 5) with hκ_def
+  set κ := X * (4 * k + 2 + X ^ 2) / (2 * √(2 * k + 1 - X ^ 2) ^ 5)
   have hX0 : 0 ≤ X := (abs_nonneg x).trans hx
-  have hQ : 0 < 2 * (k : ℝ) + 1 - X ^ 2 := by linarith
-  have hW : 0 < W := sqrt_pos.2 hQ
-  have hW2 : W ^ 2 = 2 * k + 1 - X ^ 2 := sq_sqrt hQ.le
-  -- the points of `[-X, X]` lie in the oscillatory region, with frequency at least `W`
-  have hsq {y : ℝ} (hy : y ∈ Icc (-X) X) : y ^ 2 ≤ X ^ 2 := sq_le_sq' hy.1 hy.2
-  have hmem {y : ℝ} (hy : y ∈ Icc (-X) X) : y ^ 2 < 2 * k + 1 := (hsq hy).trans_lt hX
-  have hfreq {y : ℝ} (hy : y ∈ Icc (-X) X) : W ≤ √(2 * (k : ℝ) + 1 - y ^ 2) :=
-    sqrt_le_sqrt (by linarith [hsq hy])
-  have hx' : x ∈ Icc (-X) X := abs_le.1 hx
-  have h0 : (0 : ℝ) ∈ Icc (-X) X := ⟨by linarith, hX0⟩
   -- the maximum `M` of the amplitude on `[-X, X]`
-  obtain ⟨z, hz, hzmax⟩ :=
-    isCompact_Icc.exists_isMaxOn ⟨0, h0⟩ (continuousOn_hermiteAmplitude hX)
-  set M := hermiteAmplitude k z
-  have hM : ∀ y ∈ Icc (-X) X, hermiteAmplitude k y ≤ M := fun y hy ↦ hzmax hy
-  have hprod : ∀ y ∈ Icc (-X) X,
-      |hermiteFunction k y * deriv (hermiteFunction k) y| ≤ M / 2 := fun y hy ↦ by
-    linarith [two_mul_abs_mul_le_hermiteAmplitude (k := k) (hmem hy), hM y hy]
-  -- the derivative of the corrected amplitude is at most `C = (1/W³ + 3X²/W⁵) M / 2`
-  have hderiv : ∀ y ∈ Icc (-X) X,
-      ‖-(1 / √(2 * k + 1 - y ^ 2) ^ 3 + 3 * y ^ 2 / √(2 * k + 1 - y ^ 2) ^ 5) *
-        (hermiteFunction k y * deriv (hermiteFunction k) y)‖ ≤
-          (1 / W ^ 3 + 3 * X ^ 2 / W ^ 5) * (M / 2) := fun y hy ↦ by
-    have hwy := hfreq hy
-    rw [Real.norm_eq_abs, abs_mul, abs_neg, abs_of_nonneg (by positivity)]
-    refine mul_le_mul (add_le_add ?_ ?_) (hprod y hy) (abs_nonneg _) (by positivity)
-    · exact one_div_le_one_div_of_le (pow_pos hW 3) (pow_le_pow_left₀ hW.le hwy 3)
-    · exact div_le_div₀ (by positivity) (by linarith [hsq hy]) (pow_pos hW 5)
-        (pow_le_pow_left₀ hW.le hwy 5)
-  have hmvt (y : ℝ) (hy : y ∈ Icc (-X) X) :=
-    (convex_Icc (-X) X).norm_image_sub_le_of_norm_hasDerivWithin_le
-      (fun u hu ↦ (hasDerivAt_correctedAmplitude (hmem hu)).hasDerivWithinAt) hderiv h0 hy
-  -- `|A(y) - A(0)| ≤ κ M` on `[-X, X]`
-  have hkey : ∀ y ∈ Icc (-X) X, |hermiteAmplitude k y - hermiteAmplitude k 0| ≤ κ * M := by
-    intro y hy
-    have hJ0 : correctedAmplitude k 0 = hermiteAmplitude k 0 := by
-      simp [correctedAmplitude]
-    have hcorr : |hermiteAmplitude k y - correctedAmplitude k y| ≤ X / W ^ 3 * (M / 2) := by
-      have hwy := hfreq hy
-      rw [correctedAmplitude, sub_sub_cancel, abs_mul, abs_div,
-        abs_of_pos (pow_pos (hW.trans_le hwy) 3)]
-      exact mul_le_mul (div_le_div₀ hX0 (abs_le.2 hy) (pow_pos hW 3)
-        (pow_le_pow_left₀ hW.le hwy 3)) (hprod y hy) (abs_nonneg _) (by positivity)
-    have hJ := hmvt y hy
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, hJ0, sub_zero] at hJ
-    have hyX : |y| ≤ X := abs_le.2 hy
-    have hC0 : 0 ≤ (1 / W ^ 3 + 3 * X ^ 2 / W ^ 5) * (M / 2) := by
-      have := hermiteAmplitude_nonneg k z
-      positivity
-    calc |hermiteAmplitude k y - hermiteAmplitude k 0|
-        ≤ |hermiteAmplitude k y - correctedAmplitude k y| +
-            |correctedAmplitude k y - hermiteAmplitude k 0| := abs_sub_le _ _ _
-      _ ≤ X / W ^ 3 * (M / 2) + (1 / W ^ 3 + 3 * X ^ 2 / W ^ 5) * (M / 2) * X :=
-          add_le_add hcorr (hJ.trans (mul_le_mul_of_nonneg_left hyX hC0))
-      _ = κ * M := by
-          rw [hκ_def, show (4 * k + 2 + X ^ 2 : ℝ) = 2 * W ^ 2 + 3 * X ^ 2 by rw [hW2]; ring]
-          field_simp
-          ring
+  obtain ⟨z, hz, hzmax⟩ := isCompact_Icc.exists_isMaxOn ⟨0, ⟨by linarith, hX0⟩⟩
+    (continuousOn_hermiteAmplitude hX)
+  have hkey {y : ℝ} (hy : y ∈ Icc (-X) X) :
+      |hermiteAmplitude k y - hermiteAmplitude k 0| ≤ κ * hermiteAmplitude k z :=
+    abs_hermiteAmplitude_sub_hermiteAmplitude_zero_le_mul hX (fun _ hu ↦ hzmax hu) hy
   -- `M ≤ A(0) / (1 - κ)`, hence the claim
-  have hMle : (1 - κ) * M ≤ hermiteAmplitude k 0 := by
-    have := (le_abs_self _).trans (hkey z hz)
+  have hMle : (1 - κ) * hermiteAmplitude k z ≤ hermiteAmplitude k 0 := by
+    have := (le_abs_self _).trans (hkey hz)
     linarith
-  calc |hermiteAmplitude k x - hermiteAmplitude k 0| ≤ κ * M := hkey x hx'
+  calc |hermiteAmplitude k x - hermiteAmplitude k 0| ≤ κ * hermiteAmplitude k z :=
+        hkey (abs_le.1 hx)
     _ ≤ κ * (hermiteAmplitude k 0 / (1 - κ)) := by
         gcongr
         rw [le_div_iff₀ (by linarith)]
         linarith
     _ = κ / (1 - κ) * hermiteAmplitude k 0 := by ring
-
-/-- If `rₙ → 1` and `aₙ + bₙ → L` with `aₙ, bₙ ≥ 0`, then `rₙ aₙ + rₙ⁻¹ bₙ → L`. -/
-private theorem tendsto_mul_add_inv_mul {r a b : ℕ → ℝ} {L : ℝ} (hr : Tendsto r atTop (𝓝 1))
-    (ha : ∀ n, 0 ≤ a n) (hb : ∀ n, 0 ≤ b n) (hab : Tendsto (fun n ↦ a n + b n) atTop (𝓝 L)) :
-    Tendsto (fun n ↦ r n * a n + (r n)⁻¹ * b n) atTop (𝓝 L) := by
-  have hr' : Tendsto (fun n ↦ (r n)⁻¹) atTop (𝓝 1) := by
-    simpa using hr.inv₀ one_ne_zero
-  have hε : Tendsto (fun n ↦ (|r n - 1| + |(r n)⁻¹ - 1|) * (a n + b n)) atTop (𝓝 0) := by
-    have := ((hr.sub_const 1).abs.add (hr'.sub_const 1).abs).mul hab
-    rwa [sub_self, abs_zero, add_zero, zero_mul] at this
-  have hdiff : Tendsto (fun n ↦ r n * a n + (r n)⁻¹ * b n - (a n + b n)) atTop (𝓝 0) := by
-    refine squeeze_zero_norm (fun n ↦ ?_) hε
-    rw [Real.norm_eq_abs]
-    calc |r n * a n + (r n)⁻¹ * b n - (a n + b n)| =
-          |(r n - 1) * a n + ((r n)⁻¹ - 1) * b n| := by
-          congr 1
-          ring
-      _ ≤ |r n - 1| * a n + |(r n)⁻¹ - 1| * b n := by
-          refine (abs_add_le _ _).trans_eq ?_
-          rw [abs_mul, abs_mul, abs_of_nonneg (ha n), abs_of_nonneg (hb n)]
-      _ ≤ _ := by nlinarith [abs_nonneg (r n - 1), abs_nonneg ((r n)⁻¹ - 1), ha n, hb n]
-  simpa using hdiff.add hab
 
 /-- The amplitude at the centre tends to `2 / π`. -/
 private theorem tendsto_hermiteAmplitude_zero :
@@ -345,9 +325,9 @@ private theorem tendsto_hermiteAmplitude_zero :
     field_simp
     ring
   refine (tendsto_mul_add_inv_mul hr
-    (a := fun k ↦ √(2 * ((k : ℝ) + 1)) * hermiteFunction k 0 ^ 2)
-    (b := fun k ↦ √(2 * ((k : ℝ) + 1)) * hermiteFunction (k + 1) 0 ^ 2)
-    (fun _ ↦ by positivity) (fun _ ↦ by positivity)
+    (a := fun k : ℕ ↦ √(2 * ((k : ℝ) + 1)) * hermiteFunction k 0 ^ 2)
+    (b := fun k : ℕ ↦ √(2 * ((k : ℝ) + 1)) * hermiteFunction (k + 1) 0 ^ 2)
+    (.of_forall fun _ ↦ by positivity) (.of_forall fun _ ↦ by positivity)
     (tendsto_sqrt_mul_hermiteFunction_apply_zero_sq_add_sq.congr fun k ↦ by ring)).congr
     fun k ↦ ?_
   have hd : deriv (hermiteFunction k) 0 = -(√(2 * ((k : ℝ) + 1)) * hermiteFunction (k + 1) 0) := by
@@ -355,16 +335,6 @@ private theorem tendsto_hermiteAmplitude_zero :
   rw [hermiteAmplitude_def, hd]
   simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, sub_zero]
   field_simp
-
-/-- A point with `|y| ≤ c √(2k + 1)`, `c < 1`, lies in the oscillatory region of `ψₖ`. -/
-private theorem sq_lt_of_abs_le_mul_sqrt {c y : ℝ} (hc : c < 1) (hy : |y| ≤ c * √(2 * k + 1)) :
-    y ^ 2 < 2 * k + 1 := by
-  have hs : 0 < √(2 * (k : ℝ) + 1) := sqrt_pos.2 (by positivity)
-  have hc0 : 0 ≤ c := nonneg_of_mul_nonneg_left ((abs_nonneg y).trans hy) hs
-  calc y ^ 2 ≤ (c * √(2 * k + 1)) ^ 2 := sq_le_sq' (abs_le.1 hy).1 (abs_le.1 hy).2
-    _ = c ^ 2 * (2 * k + 1) := by rw [mul_pow, sq_sqrt (by positivity)]
-    _ < 1 * (2 * k + 1) := by gcongr; nlinarith
-    _ = 2 * k + 1 := one_mul _
 
 end Amplitude
 
@@ -407,12 +377,13 @@ theorem tendsto_hermiteAmplitude {x : ℕ → ℝ} {c : ℝ} (hc : c < 1)
     rw [Real.norm_eq_abs, ← hκ k]
     have hX : |c * √(2 * (k : ℝ) + 1)| ≤ c * √(2 * k + 1) :=
       (abs_of_nonneg (mul_nonneg hc0 (sqrt_nonneg _))).le
-    exact abs_hermiteAmplitude_sub_hermiteAmplitude_zero_le (sq_lt_of_abs_le_mul_sqrt hc hX) hk
+    exact abs_hermiteAmplitude_sub_hermiteAmplitude_zero_le (Real.sq_lt.2 (abs_lt.1
+      (hX.trans_lt (mul_lt_of_lt_one_left (sqrt_pos.2 (by positivity)) hc)))) hk
       (by rw [hκ k]; exact hκk)
   simpa using hdiff.add hA0
 
-/-- **The amplitude in the bulk, at a comparable scale.** If `|xₖ| ≤ c √(2k + 1)` for all large
-`k`, for a fixed `c < 1`, and `sₖ / √(2k + 1 - xₖ²) → 1`, then
+/-- **The amplitude in the bulk, at an asymptotically equivalent scale.** If
+`|xₖ| ≤ c √(2k + 1)` for all large `k`, for a fixed `c < 1`, and `sₖ / √(2k + 1 - xₖ²) → 1`, then
 `sₖ ψₖ(xₖ)² + ψₖ'(xₖ)² / sₖ → 2 / π`. -/
 theorem tendsto_mul_hermiteFunction_sq_add_deriv_sq_div {x s : ℕ → ℝ} {c : ℝ} (hc : c < 1)
     (hx : ∀ᶠ k in atTop, |x k| ≤ c * √(2 * k + 1))
@@ -420,13 +391,13 @@ theorem tendsto_mul_hermiteFunction_sq_add_deriv_sq_div {x s : ℕ → ℝ} {c :
     Tendsto (fun k ↦ s k * hermiteFunction k (x k) ^ 2 +
       deriv (hermiteFunction k) (x k) ^ 2 / s k) atTop (𝓝 (2 / π)) := by
   refine (tendsto_mul_add_inv_mul hs
-    (a := fun k ↦ √(2 * k + 1 - x k ^ 2) * hermiteFunction k (x k) ^ 2)
-    (b := fun k ↦ deriv (hermiteFunction k) (x k) ^ 2 / √(2 * k + 1 - x k ^ 2))
-    (fun _ ↦ by positivity) (fun _ ↦ by positivity)
+    (a := fun k : ℕ ↦ √(2 * k + 1 - x k ^ 2) * hermiteFunction k (x k) ^ 2)
+    (b := fun k : ℕ ↦ deriv (hermiteFunction k) (x k) ^ 2 / √(2 * k + 1 - x k ^ 2))
+    (.of_forall fun _ ↦ by positivity) (.of_forall fun _ ↦ by positivity)
     ((tendsto_hermiteAmplitude hc hx).congr fun k ↦ hermiteAmplitude_def k (x k))).congr' ?_
   filter_upwards [hx] with k hk
-  have hw : 0 < √(2 * (k : ℝ) + 1 - x k ^ 2) :=
-    sqrt_pos.2 (by linarith [sq_lt_of_abs_le_mul_sqrt hc hk])
+  have hw : 0 < √(2 * (k : ℝ) + 1 - x k ^ 2) := sqrt_pos.2 (by linarith [Real.sq_lt.2 (abs_lt.1
+    (hk.trans_lt (mul_lt_of_lt_one_left (sqrt_pos.2 (by positivity)) hc)))])
   rcases eq_or_ne (s k) 0 with hs0 | hs0
   · simp [hs0]
   · field_simp
