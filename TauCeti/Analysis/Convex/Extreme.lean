@@ -8,25 +8,29 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Convex.Extreme
 public import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.LinearAlgebra.AffineSpace.Independent
 
 /-!
 # Extreme subsets and convex combinations
 
 Over an ordered semiring and additive commutative monoid, injective linear maps preserve and
-reflect extreme subsets (`LinearMap.isExtreme_image_iff`) and commute with taking extreme points
-(`LinearMap.image_extremePoints`). If an extreme subset meets a closed segment between two points
-of the ambient set, it contains at least one endpoint (`IsExtreme.mem_or_mem_of_mem_segment`), so
-an extreme point on a segment is one of its ends
-(`TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment`). A point of an extreme subset `B` in the
-convex hull of `s` lies in the convex hull of `s ∩ B` whenever `convexHull 𝕜 s ⊆ A`
+reflect extreme subsets (`LinearMap.isExtreme_image_iff`, and
+`LinearMap.isExtreme_image_iff_of_injOn` when injectivity holds only on the convex hull of the
+ambient set) and commute with taking extreme points (`LinearMap.image_extremePoints`). If an extreme
+subset meets a closed segment between two points of the ambient set, it contains at least one
+endpoint (`IsExtreme.mem_or_mem_of_mem_segment`), so an extreme point on a segment is one of its
+ends (`TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment`). A point of an extreme subset `B` in
+the convex hull of `s` lies in the convex hull of `s ∩ B` whenever `convexHull 𝕜 s ⊆ A`
 (`IsExtreme.convexHull_inter_subset`); this is how a triangulation of a convex set restricts to
 each of its faces. These results require no ring or group structure, so they apply in particular
 to measures with scalars in `ℝ≥0∞`.
 
 Over a strictly ordered semiring, the maximizers of a linear functional on a set form an extreme
-subset (`LinearMap.isExtreme_setOf_eq_of_le`), and a point of `A` that strictly maximizes a linear
+subset (`LinearMap.isExtreme_setOf_eq_of_le`), a point of `A` that strictly maximizes a linear
 functional on `A` is an extreme point of `convexHull 𝕜 A`
-(`TauCeti.mem_extremePoints_convexHull_of_strict_max`). Over a strictly ordered ring, every
+(`TauCeti.mem_extremePoints_convexHull_of_strict_max`), and nonnegative finitely supported weight
+families supported in `s` form an extreme subset of all nonnegative finitely supported weight
+families (`TauCeti.isExtreme_Ici_zero_inter_supported`). Over a strictly ordered ring, every
 subfamily of an affinely independent family spans an extreme subset of its convex hull
 (`AffineIndependent.isExtreme_convexHull`), with vertex-intersection form
 `AffineIndependent.isExtreme_convexHull_inter`; thus every face of a simplex is extreme without
@@ -121,15 +125,32 @@ section LinearMap
 
 variable {F : Type*} [AddCommMonoid F] [Module 𝕜 F]
 
+/-- A linear map that is injective on `convexHull 𝕜 A` preserves and reflects extremality of
+subsets of `A`. -/
+theorem LinearMap.isExtreme_image_iff_of_injOn (f : E →ₗ[𝕜] F) {A B : Set E}
+    (hBA : B ⊆ A) (hf : InjOn f (convexHull 𝕜 A)) :
+    IsExtreme 𝕜 (f '' A) (f '' B) ↔ IsExtreme 𝕜 A B := by
+  have hseg {x y z : E} (hx : x ∈ A) (hy : y ∈ A) (hz : z ∈ A) :
+      f z ∈ openSegment 𝕜 (f x) (f y) ↔ z ∈ openSegment 𝕜 x y :=
+    ⟨fun ⟨a, b, ha, hb, hab, h⟩ ↦
+        ⟨a, b, ha, hb, hab,
+          hf (convex_convexHull 𝕜 A (subset_convexHull 𝕜 A hx) (subset_convexHull 𝕜 A hy)
+            ha.le hb.le hab) (subset_convexHull 𝕜 A hz)
+            (by simpa only [map_add, map_smul] using h)⟩,
+      fun ⟨a, b, ha, hb, hab, h⟩ ↦
+        ⟨a, b, ha, hb, hab, by simpa only [map_add, map_smul] using congrArg f h⟩⟩
+  have hfA : InjOn f A := hf.mono (subset_convexHull 𝕜 A)
+  simp only [isExtreme_iff, hBA, image_mono hBA, true_and, forall_mem_image]
+  refine forall₂_congr fun x hx ↦ forall₂_congr fun y hy ↦ forall₂_congr fun z hz ↦ ?_
+  rw [hseg hx hy (hBA hz), hfA.mem_image_iff hBA hx]
+
 /-- An injective linear map preserves and reflects extreme subsets. -/
 theorem LinearMap.isExtreme_image_iff (f : E →ₗ[𝕜] F) (hf : Function.Injective f) {A B : Set E} :
     IsExtreme 𝕜 (f '' A) (f '' B) ↔ IsExtreme 𝕜 A B := by
-  have hseg (x y z : E) : f z ∈ openSegment 𝕜 (f x) (f y) ↔ z ∈ openSegment 𝕜 x y :=
-    ⟨fun ⟨a, b, ha, hb, hab, h⟩ ↦
-        ⟨a, b, ha, hb, hab, hf (by simpa only [map_add, map_smul] using h)⟩,
-      fun ⟨a, b, ha, hb, hab, h⟩ ↦
-        ⟨a, b, ha, hb, hab, by simpa only [map_add, map_smul] using congrArg f h⟩⟩
-  simp only [isExtreme_iff, image_subset_image_iff hf, forall_mem_image, hf.mem_set_image, hseg]
+  by_cases hBA : B ⊆ A
+  · exact f.isExtreme_image_iff_of_injOn hBA hf.injOn
+  · exact iff_of_false (fun h ↦ hBA ((image_subset_image_iff hf).1 h.subset))
+      (fun h ↦ hBA h.subset)
 
 /-- An injective linear map commutes with taking extreme points. -/
 theorem LinearMap.image_extremePoints (f : E →ₗ[𝕜] F) (hf : Function.Injective f) (A : Set E) :
@@ -218,6 +239,20 @@ theorem TauCeti.mem_extremePoints_convexHull_of_strict_max {A : Set E} {p : E} (
           by_contra fun hne ↦ (hf q hqA hne).ne hfq
       _ = {p} := (convex_singleton p).convexHull_eq
   exact isExtreme_singleton.1 (hsub ▸ hext)
+
+/-- Nonnegative finitely supported weight families supported in `s` form an extreme subset of all
+nonnegative finitely supported weight families. -/
+theorem TauCeti.isExtreme_Ici_zero_inter_supported {ι : Type*} (s : Set ι) :
+    IsExtreme 𝕜 (Ici (0 : ι →₀ 𝕜))
+      (Ici (0 : ι →₀ 𝕜) ∩ (Finsupp.supported 𝕜 𝕜 s : Set (ι →₀ 𝕜))) := by
+  refine ⟨inter_subset_left, fun w₁ hw₁ w₂ hw₂ w₃ hw₃ ⟨a, b, ha, hb, _, hmix⟩ ↦ ⟨hw₁, ?_⟩⟩
+  refine (Finsupp.mem_supported' 𝕜 _).2 fun i hi ↦ ?_
+  have hw₁i : 0 ≤ w₁ i := by simpa using Finsupp.le_def.1 (mem_Ici.1 hw₁) i
+  have hw₂i : 0 ≤ w₂ i := by simpa using Finsupp.le_def.1 (mem_Ici.1 hw₂) i
+  refine (hw₁i.eq_or_lt.resolve_right fun hlt ↦ ?_).symm
+  have hmi : a * w₁ i + b * w₂ i = w₃ i := by simpa using Finsupp.ext_iff.1 hmix i
+  have hpos : 0 < w₃ i := hmi ▸ add_pos_of_pos_of_nonneg (mul_pos ha hlt) (mul_nonneg hb.le hw₂i)
+  exact hpos.ne' ((Finsupp.mem_supported' 𝕜 _).1 hw₃.2 i hi)
 
 end StrictOrderedSemiring
 
@@ -323,56 +358,42 @@ of the convex hull of the whole family. In particular, every face of a simplex i
 theorem AffineIndependent.isExtreme_convexHull {ι : Type*} {p : ι → E}
     (hp : AffineIndependent 𝕜 p) (s : Set ι) :
     IsExtreme 𝕜 (convexHull 𝕜 (Set.range p)) (convexHull 𝕜 (p '' s)) := by
-  classical
   let wt : (ι →₀ 𝕜) →ₗ[𝕜] 𝕜 := Finsupp.linearCombination 𝕜 fun _ ↦ (1 : 𝕜)
   let ev : (ι →₀ 𝕜) →ₗ[𝕜] E := Finsupp.linearCombination 𝕜 p
-  have hwt (w : ι →₀ 𝕜) : ∑ i ∈ w.support, w i = wt w := by
-    simp [wt, Finsupp.linearCombination_apply, Finsupp.sum]
-  have heq {w₁ w₂ : ι →₀ 𝕜} (hw₁ : wt w₁ = 1) (hw₂ : wt w₂ = 1) (h : ev w₁ = ev w₂) :
-      w₁ = w₂ := by
-    have hind := hp.indicator_eq_of_affineCombination_eq w₁.support w₂.support w₁ w₂
-      ((hwt w₁).trans hw₁) ((hwt w₂).trans hw₂)
-      (by rwa [Finset.affineCombination_eq_linear_combination _ _ _ ((hwt w₁).trans hw₁),
-        Finset.affineCombination_eq_linear_combination _ _ _ ((hwt w₂).trans hw₂)])
-    ext i
-    have hi := congrFun hind i
-    simp only [Set.indicator, Finset.mem_coe, Finsupp.mem_support_iff, ne_eq, ite_not] at hi
-    grind
-  -- Points representable as a nonnegative affine combination of `p` supported in `t`.
-  let S (t : Set ι) : Set E :=
-    {x | ∃ w : ι →₀ 𝕜, (∀ i, 0 ≤ w i) ∧ wt w = 1 ∧ (w.support : Set ι) ⊆ t ∧ ev w = x}
-  have hS_conv (t : Set ι) : Convex 𝕜 (S t) := by
-    rintro x ⟨w₁, hw₁0, hw₁1, hw₁s, rfl⟩ y ⟨w₂, hw₂0, hw₂1, hw₂s, rfl⟩ a b ha hb hab
-    refine ⟨a • w₁ + b • w₂, fun i ↦ add_nonneg (mul_nonneg ha (hw₁0 i)) (mul_nonneg hb (hw₂0 i)),
-      by simp [hw₁1, hw₂1, hab], fun i hi ↦ ?_, by simp⟩
-    exact (Finset.mem_union.1 (Finsupp.support_add hi)).elim
-      (fun h ↦ hw₁s (Finsupp.support_smul h)) (fun h ↦ hw₂s (Finsupp.support_smul h))
-  have hS_mem (t : Set ι) {i : ι} (hi : i ∈ t) : p i ∈ S t :=
-    ⟨Finsupp.single i 1, fun j ↦ by by_cases h : i = j <;> simp [h],
-      by simp [wt], fun j hj ↦ (Finset.mem_singleton.1 (Finsupp.support_single_subset hj)) ▸ hi,
-      by simp [ev]⟩
-  have hS_ext : IsExtreme 𝕜 (S univ) (S s) := by
-    refine ⟨fun _ ⟨w, hw0, hw1, _, hx⟩ ↦ ⟨w, hw0, hw1, subset_univ _, hx⟩, ?_⟩
-    rintro x ⟨w₁, hw₁0, hw₁1, -, rfl⟩ y ⟨w₂, hw₂0, hw₂1, -, rfl⟩ z ⟨w₃, -, hw₃1, hw₃s, rfl⟩
-      ⟨a, b, ha, hb, hab, hmix⟩
-    have hww := heq (w₁ := a • w₁ + b • w₂) (by simp [hw₁1, hw₂1, hab]) hw₃1 (by simpa using hmix)
-    refine ⟨w₁, hw₁0, hw₁1, fun i hi ↦ hw₃s ?_, rfl⟩
-    have hpos : 0 < w₃ i := hww ▸ add_pos_of_pos_of_nonneg
-      (mul_pos ha ((hw₁0 i).lt_of_ne' (Finsupp.mem_support_iff.1 hi))) (mul_nonneg hb.le (hw₂0 i))
-    exact Finset.mem_coe.2 (Finsupp.mem_support_iff.2 hpos.ne')
-  have hsub_univ : convexHull 𝕜 (Set.range p) ⊆ S univ :=
-    convexHull_min (by rintro _ ⟨i, rfl⟩; exact hS_mem univ (mem_univ i)) (hS_conv univ)
-  have hsub_s : convexHull 𝕜 (p '' s) ⊆ S s :=
-    convexHull_min (by rintro _ ⟨i, hi, rfl⟩; exact hS_mem s hi) (hS_conv s)
+  let Δ (t : Set ι) : Set (ι →₀ 𝕜) :=
+    Ici 0 ∩ (wt ⁻¹' {1}) ∩ (Finsupp.supported 𝕜 𝕜 t : Set (ι →₀ 𝕜))
+  have hΔ_conv (t : Set ι) : Convex 𝕜 (Δ t) :=
+    ((convex_Ici 0).inter ((convex_singleton 1).linear_preimage wt)).inter
+      (Finsupp.supported 𝕜 𝕜 t).convex
+  have hsingle {t : Set ι} {i : ι} (hi : i ∈ t) : Finsupp.single i (1 : 𝕜) ∈ Δ t :=
+    ⟨⟨Finsupp.single_nonneg.2 zero_le_one, by simp [wt]⟩, Finsupp.single_mem_supported 𝕜 1 hi⟩
+  have hΔ_ext : IsExtreme 𝕜 (Δ univ) (Δ s) :=
+    ⟨inter_subset_inter_right _ (Finsupp.supported_mono (subset_univ s)),
+      fun _ hw₁ _ hw₂ _ hw₃ hseg ↦ ⟨hw₁.1,
+        ((TauCeti.isExtreme_Ici_zero_inter_supported s).left_mem_of_mem_openSegment
+          hw₁.1.1 hw₂.1.1 ⟨hw₃.1.1, hw₃.2⟩ hseg).2⟩⟩
+  have hinj : InjOn ev (Δ univ) := fun w₁ hw₁ w₂ hw₂ h ↦ by
+    simp only [Δ, mem_inter_iff, mem_preimage, mem_singleton_iff] at hw₁ hw₂
+    exact hp.eq_of_linearCombination_eq (by
+      simpa [wt, Finsupp.linearCombination_apply] using hw₁.1.2.trans hw₂.1.2.symm) h
+  have hS_ext : IsExtreme 𝕜 (ev '' Δ univ) (ev '' Δ s) :=
+    (ev.isExtreme_image_iff_of_injOn hΔ_ext.subset
+      (by rwa [(hΔ_conv univ).convexHull_eq])).2 hΔ_ext
+  have hsub_univ : convexHull 𝕜 (Set.range p) ⊆ ev '' Δ univ :=
+    convexHull_min (by rintro _ ⟨i, rfl⟩; exact ⟨_, hsingle (mem_univ i), by simp [ev]⟩)
+      ((hΔ_conv univ).linear_image ev)
+  have hsub_s : convexHull 𝕜 (p '' s) ⊆ ev '' Δ s :=
+    convexHull_min (by rintro _ ⟨i, hi, rfl⟩; exact ⟨_, hsingle hi, by simp [ev]⟩)
+      ((hΔ_conv s).linear_image ev)
   refine ⟨convexHull_mono (Set.image_subset_range _ _), fun x hx y hy z hz hseg ↦ ?_⟩
-  have ⟨a, _, ha, _, _, _⟩ := hseg
-  have : Nontrivial 𝕜 := ⟨⟨0, a, ha.ne⟩⟩
-  have hxS : x ∈ S s :=
+  have hxS : x ∈ ev '' Δ s :=
     hS_ext.left_mem_of_mem_openSegment (hsub_univ hx) (hsub_univ hy) (hsub_s hz) hseg
-  have hrange : Set.range p ∩ S s ⊆ p '' s := by
-    rintro _ ⟨⟨i, rfl⟩, ⟨w, -, hw1, hws, hcomb⟩⟩
-    have hww := heq (w₁ := Finsupp.single i 1) (by simp [wt]) hw1 (by simpa [ev] using hcomb.symm)
-    exact Set.mem_image_of_mem p (hws (by simp [← hww]))
+  have hrange : Set.range p ∩ (ev '' Δ s) ⊆ p '' s := by
+    rintro _ ⟨⟨i, rfl⟩, ⟨w, hw, hcomb⟩⟩
+    have hww : Finsupp.single i (1 : 𝕜) = w :=
+      hinj (hsingle (mem_univ i)) (hΔ_ext.subset hw) (by simpa [ev] using hcomb.symm)
+    exact Set.mem_image_of_mem p ((Finsupp.mem_supported 𝕜 _).1 hw.2
+      (Finsupp.mem_support_iff.2 (by rw [← hww, Finsupp.single_eq_same]; exact one_ne_zero)))
   exact convexHull_mono hrange (hS_ext.convexHull_inter_subset hsub_univ ⟨hx, hxS⟩)
 
 /-- Intersecting an affinely independent set with any set spans an extreme subset

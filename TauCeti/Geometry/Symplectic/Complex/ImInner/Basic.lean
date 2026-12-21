@@ -71,6 +71,8 @@ inner product space (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`,
   triple.
 * `TauCeti.isLagrangian_imInnerSymplecticForm_iff_map`: Lagrangian subspaces of `ℂⁿ` in real
   coordinates.
+* `TauCeti.imInnerSymplecticForm_piLpCongrRight_conjLIE`: complex conjugation of `ℂⁿ` negates
+  `Im ⟪·, ·⟫_ℂ`.
 
 ## References
 
@@ -248,6 +250,19 @@ theorem imInnerSymplecticForm_euclideanSpace_apply (v w : EuclideanSpace ℂ ι)
       stdComplexPiSymplecticForm ι (WithLp.ofLp v) (WithLp.ofLp w) := by
   simp only [imInnerSymplecticForm_apply, PiLp.inner_apply, Complex.im_sum,
     stdComplexPiSymplecticForm_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [Complex.mul_im]
+  ring
+
+/-- **Complex conjugation of `ℂⁿ` is anti-symplectic.** The coordinatewise conjugation
+`z ↦ conj z` conjugates the inner product, so it negates the symplectic form `Im ⟪·, ·⟫_ℂ`. -/
+theorem imInnerSymplecticForm_piLpCongrRight_conjLIE (v w : EuclideanSpace ℂ ι) :
+    imInnerSymplecticForm (EuclideanSpace ℂ ι)
+        (LinearIsometryEquiv.piLpCongrRight 2 (fun _ : ι ↦ Complex.conjLIE) v)
+        (LinearIsometryEquiv.piLpCongrRight 2 (fun _ : ι ↦ Complex.conjLIE) w) =
+      -imInnerSymplecticForm (EuclideanSpace ℂ ι) v w := by
+  simp only [imInnerSymplecticForm_apply, PiLp.inner_apply, Complex.im_sum,
+    ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [Complex.mul_im]
   ring

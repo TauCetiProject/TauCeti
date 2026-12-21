@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
 /-!
 # The reduced induced closed subscheme
@@ -45,6 +46,8 @@ discrete valuation ring.
   closed subscheme.
 * `Scheme.IdealSheafData.vanishingIdeal_le_map_vanishingIdeal`: a morphism mapping `Z` into a
   closed subset `W` restricts to a morphism of the reduced induced closed subschemes.
+* `Scheme.IdealSheafData.isDominant_subschemeMap_vanishingIdeal_closure_singleton`: the induced
+  morphism from the reduced closure of `x` to that of `f x` is dominant.
 * `Scheme.Hom.ker_eq_vanishingIdeal_closure_range`: the kernel of a morphism from a reduced
   scheme is the vanishing ideal of the closure of its image, so its scheme-theoretic image is the
   reduced induced closed subscheme on that closure.
@@ -191,6 +194,19 @@ theorem vanishingIdeal_le_map_vanishingIdeal {Y : Scheme.{u}} (f : Y ⟶ X) {Z :
     {W : Closeds X} (h : Set.MapsTo f Z W) : vanishingIdeal W ≤ (vanishingIdeal Z).map f := by
   rw [map_vanishingIdeal]
   exact vanishingIdeal_antimono (Closeds.closure_le.mpr h.image_subset)
+
+/-- If a morphism `f : Y ⟶ X` maps a point `x` to `y`, the morphism `subschemeMap` it induces from
+the reduced closure of `x` to the reduced closure of `y` is dominant. -/
+theorem isDominant_subschemeMap_vanishingIdeal_closure_singleton {Y : Scheme.{u}} (f : Y ⟶ X)
+    {x : Y} {y : X} (hxy : f x = y)
+    (hle : vanishingIdeal ⟨closure {y}, isClosed_closure⟩ ≤
+      (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).map f) :
+    IsDominant (subschemeMap _ _ f hle) := by
+  refine isDominant_iff_genericPoint_eq.mpr <|
+    (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).subschemeι.isClosedEmbedding.injective ?_
+  rw [← Scheme.Hom.comp_apply, subschemeMap_subschemeι, Scheme.Hom.comp_apply,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton, hxy]
 
 /-- The kernel of a morphism from a reduced scheme is the vanishing ideal of the closure of its
 topological image, so its scheme-theoretic image is the reduced induced closed subscheme on that

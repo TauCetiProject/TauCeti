@@ -125,7 +125,7 @@ def crossingPairing (next : Equiv.Perm B) (left right : B → R) (ι : P → B) 
       exact funext fun p => by simp only [Pi.add_apply]; ring))
     (fun D D' => by
       ext E
-      simp only [AddMonoidHom.mk'_apply, AddMonoidHom.add_apply]
+      simp only [AddMonoidHom.mk'_apply, add_apply]
       rw [← add_div, ← Int.cast_add, ← sum_add_distrib]
       congr 3
       exact funext fun p => by simp only [Pi.add_apply]; ring)

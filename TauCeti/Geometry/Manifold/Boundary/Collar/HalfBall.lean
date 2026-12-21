@@ -92,17 +92,10 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn {Ξ : L → ℝ × F} {w : L} {
     (hΛ : Tendsto Λ (𝓝[{s | 0 < s.1}] 0) (𝓝 w))
     (hΞΛ : ∀ᶠ s in 𝓝[{s | 0 < s.1}] 0, Ξ (Λ s) = s) :
     ∃ (O : Set L) (δ : ℝ) (χ : O ≃ₜ (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F))),
-      IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : ℝ × F) = Ξ ρ := by
-  -- `Ξ w = 0`: `Ξ (Λ s) = s` tends both to `Ξ w` and to `0`, since the open half-space accumulates
-  -- at `0`.
-  have : (𝓝[{s : ℝ × F | 0 < s.1}] 0).NeBot :=
-    mem_closure_iff_nhdsWithin_neBot.1 (setOf_nonneg_fst_subset_closure (le_refl (0 : ℝ)))
-  have hw0 : Ξ w = 0 :=
-    tendsto_nhds_unique (((hcont w (mem_of_mem_nhds hNw)).continuousAt hNw).tendsto.comp hΛ)
-      ((tendsto_id.mono_left nhdsWithin_le_nhds).congr' (hΞΛ.mono fun _ h ↦ h.symm))
-  exact exists_homeomorph_of_injOn_of_inter_ball_eq setOf_nonneg_fst_subset_closure
-    (fun δ _ ↦ setOf_nonneg_fst_inter_ball_zero_eq_Ico_prod_ball δ) hNw hNc hcont hinj hnonneg hw0
-    hΛ hΞΛ
+      IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : ℝ × F) = Ξ ρ :=
+  exists_homeomorph_of_injOn_of_inter_ball_eq setOf_nonneg_fst_subset_closure
+    (fun δ _ ↦ setOf_nonneg_fst_inter_ball_zero_eq_Ico_prod_ball δ) hNw hNc hcont hinj hnonneg
+    (setOf_nonneg_fst_subset_closure (le_refl (0 : ℝ))) hΛ hΞΛ
 
 /-- **Local collars from a half-ball reading.** Let `B ⊆ L`, `w` a point of `B`, and
 `Ξ : L → ℝ × F` continuous and injective on a compact neighbourhood `N` of `w`, with nonnegative

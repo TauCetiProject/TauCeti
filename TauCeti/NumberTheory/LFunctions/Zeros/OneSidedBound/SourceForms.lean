@@ -143,7 +143,7 @@ theorem mem_sourceForms_iff {φ : Representation.coindV (X₀).finiteRationalEmb
   rw [sourceForms,
     (X₀).algebraicModularFormsOfLevel_one_of_isOpen _ D.isUnitaryLevel_sourceLevel.isOpen,
     Representation.mem_weightSpace_coind_comp_subtype_iff]
-  simp only [MonoidHom.one_apply, one_smul]
+  simp only [one_apply, one_smul]
 
 /-- **The dimension of the source forms** is the number of rational classes of the source level
 times the number of tuples of bounded semistandard tableaux of the source diagrams. -/
