@@ -21,12 +21,14 @@ pushing forward along `f` when the predicate on the source is the pullback along
 predicate on the target (`Finsupp.mapDomain_subtypeDomain`). Pushing forward along the inclusion
 of a subtype is a section of restricting to it (`Finsupp.subtypeDomain_mapDomain_subtype`), and
 restricting to a predicate and pushing forward along the inclusion keeps the part of the function
-on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`), while restricting the push-forward
-from a set `s` to a set disjoint from `s` gives zero
-(`Finsupp.subtypeDomain_mapDomain_of_disjoint`); for the complement of a pair
+on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`); for the complement of a pair
 `{x, y}` this subtracts the components at `x` and `y`
 (`Finsupp.mapDomain_subtypeDomain_compl_pair`); a function is the push-forward of its restriction
-to a set exactly when it is supported there (`Finsupp.mapDomain_subtypeDomain_eq_self_iff`). The
+to a set exactly when it is supported there (`Finsupp.mapDomain_subtypeDomain_eq_self_iff`).
+Restricting the push-forward from a set `s` to a set disjoint from `s` gives zero
+(`Finsupp.subtypeDomain_mapDomain_of_disjoint`), and a function vanishing on a set `t` is the sum
+of the push-forwards of its restrictions to `(s ∪ t)ᶜ` and to `s`
+(`Finsupp.mapDomain_subtypeDomain_compl_union_add_mapDomain_subtypeDomain`). The
 weight of the push-forward along `f` is the weight for the pulled-back weights
 (`Finsupp.weight_mapDomain`), and pushing forward does not increase a sum with a subadditive
 summand (`Finsupp.sum_mapDomain_index_le`). For a function `α` on a finite type, a sum of an
@@ -187,6 +189,22 @@ theorem mapDomain_subtypeDomain_compl_pair {α M : Type*} [AddCommGroup M] {x y 
       simp [single_eq_of_ne hxy]
     · obtain rfl : i = y := by simpa [hix] using hi
       simp [single_eq_of_ne hix]
+
+/-- A finitely supported function vanishing on a set `t` is the sum of the push-forwards along the
+inclusions of its restrictions to the complement of `s ∪ t` and to `s`. -/
+theorem mapDomain_subtypeDomain_compl_union_add_mapDomain_subtypeDomain {α M : Type*}
+    [AddCommMonoid M] {s t : Set α} {f : α →₀ M} (hf : f.subtypeDomain (· ∈ t) = 0) :
+    (f.subtypeDomain (· ∈ (s ∪ t)ᶜ)).mapDomain Subtype.val +
+      (f.subtypeDomain (· ∈ s)).mapDomain Subtype.val = f := by
+  classical
+  ext i
+  rw [add_apply, mapDomain_subtypeDomain_eq_filter, mapDomain_subtypeDomain_eq_filter]
+  by_cases his : i ∈ s
+  · simp [his]
+  by_cases hit : i ∈ t
+  · have hfi : f i = 0 := by simpa using congr($hf ⟨i, hit⟩)
+    simp [his, hit, hfi]
+  · simp [his, hit]
 
 /-- Restricting `single a m` to a predicate `p` which holds at `a` gives `single ⟨a, ha⟩ m`. -/
 @[simp]
