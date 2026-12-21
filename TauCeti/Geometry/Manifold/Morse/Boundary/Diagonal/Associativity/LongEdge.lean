@@ -288,6 +288,36 @@ theorem exists_forall_mem_morseTreeSlice_abs_fst_le (hYₗ : IsMorseSmaleTriple 
   · rw [abs_of_nonneg ht]
     exact (hC' _ _ hp hq hr hs).trans (le_max_right _ _)
 
+/-- **The internal lengths of trees are uniformly bounded.** Under the hypotheses of
+`exists_forall_mem_morseTreeSlice_abs_fst_le`, for all large `T` the trees from any critical point
+`a` of `f₀` to any critical points `b`, `c` and `d` of `f₁`, `f₂` and `f₃` with
+`ind a < ind b + ind c + ind d` have signed lengths in `(-T, T)`. -/
+theorem eventually_forall_mem_morseTreeSlice_abs_fst_lt (hYₗ : IsMorseSmaleTriple hX₀ hY hX₃)
+    (hYₗ' : IsMorseSmaleTriple hY hX₁ hX₂) (hYᵣ : IsMorseSmaleTriple hX₀ hX₁ hY')
+    (hYᵣ' : IsMorseSmaleTriple hY' hX₂ hX₃) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
+    (h₂ : hX₂.IsMorseSmale) (h₃ : hX₃.IsMorseSmale) (hYs : hY.IsMorseSmale)
+    (hY's : hY'.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hf₂ : IsMorse 𝓘(ℝ, E) f₂) (hf₃ : IsMorse 𝓘(ℝ, E) f₃) (hg : IsMorse 𝓘(ℝ, E) g)
+    (hg' : IsMorse 𝓘(ℝ, E) g') :
+    ∀ᶠ T in atTop, ∀ (a : criticalPoints 𝓘(ℝ, E) f₀) (b : criticalPoints 𝓘(ℝ, E) f₁)
+      (c : criticalPoints 𝓘(ℝ, E) f₂) (d : criticalPoints 𝓘(ℝ, E) f₃),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ a < manifoldMorseIndex 𝓘(ℝ, E) f₁ b +
+        manifoldMorseIndex 𝓘(ℝ, E) f₂ c + manifoldMorseIndex 𝓘(ℝ, E) f₃ d →
+      ∀ x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' a b c d, |x.1| < T := by
+  have := hf₀.finite_criticalPoints.to_subtype
+  have := hf₁.finite_criticalPoints.to_subtype
+  have := hf₂.finite_criticalPoints.to_subtype
+  have := hf₃.finite_criticalPoints.to_subtype
+  -- There are finitely many tree slices, each with bounded lengths.
+  refine eventually_all.2 fun a ↦ eventually_all.2 fun b ↦ eventually_all.2 fun c ↦
+    eventually_all.2 fun d ↦ ?_
+  by_cases habcd : manifoldMorseIndex 𝓘(ℝ, E) f₀ a < manifoldMorseIndex 𝓘(ℝ, E) f₁ b +
+    manifoldMorseIndex 𝓘(ℝ, E) f₂ c + manifoldMorseIndex 𝓘(ℝ, E) f₃ d
+  · obtain ⟨C, hC⟩ := exists_forall_mem_morseTreeSlice_abs_fst_le hYₗ hYₗ' hYᵣ hYᵣ' h₀ h₁ h₂ h₃ hYs
+      hY's hf₀ hf₁ hf₂ hf₃ hg hg' habcd
+    filter_upwards [eventually_gt_atTop C] with T hT _ x hx using (hC x hx).trans_lt hT
+  · exact .of_forall fun _ h' ↦ absurd h' habcd
+
 /-- **Rigid tree slices are finite.** Let the data be Morse–Smale for trees, with Morse–Smale
 pseudo-gradients `X₀`, `X₁`, `X₂`, `X₃`, `Y` and `Y'` adapted to Morse functions and Morse–Smale
 triples `(X₀; Y, X₃)`, `(Y; X₁, X₂)`, `(X₀; X₁, Y')` and `(Y'; X₂, X₃)`. If
