@@ -36,6 +36,11 @@ theorem fst_pos_of_ne_sink {v : ℤ × ℤ} (hv : v ∈ indecomposableVectors F)
   lt_of_le_of_ne (nonneg_of_mem_indecomposableVectors hv).1
     fun e ↦ hne (eq_sink_of_fst_eq_zero hv e.symm)
 
+/-- The sink simple has index zero among the indecomposable dimension vectors. -/
+@[simp] theorem branchIndex_sink_indecomposableVectors :
+    branchIndex (indecomposableVectors F) (0, 1) = 0 :=
+  branchIndex_sink fun _ hw ↦ (nonneg_of_mem_indecomposableVectors hw).1
+
 /-- The horizontal unit vector is the last in determinant order. -/
 theorem branchIndex_source_eq (hf : (indecomposableVectors F).Finite) :
     branchIndex (indecomposableVectors F) (1, 0) + 1 = (indecomposableVectors F).ncard :=
@@ -73,20 +78,20 @@ theorem image_sinkReflection_indecomposableVectors (adj : G ⊣ F)
     omega
 
 /-- A vector with exactly one strict predecessor has slope equal to the
-dimension multiplier. The identity structure map supplies a second predecessor
-whenever the slope is strictly smaller. -/
+dimension multiplier. -/
 theorem sinkReflection_fst_eq_zero_of_branchIndex_eq_one
     (rank : ∀ X, Module.finrank E (F.obj X) = a * Module.finrank D X)
     {v : ℤ × ℤ} (hv : v ∈ indecomposableVectors F)
     (hi : branchIndex (indecomposableVectors F) v = 1) : (sinkReflection a v).1 = 0 := by
   have hn : v ≠ (0, 1) := by
     rintro rfl
-    rw [branchIndex_sink (fun _ hw ↦ (nonneg_of_mem_indecomposableVectors hw).1)] at hi
+    rw [branchIndex_sink_indecomposableVectors] at hi
     contradiction
   refine le_antisymm ?_ ?_
   · by_contra! h
     have hp := fst_pos_of_ne_sink hv hn
-    rw [branchIndex] at hi
+    -- A smaller slope would give a second predecessor from the identity structure map.
+    rw [branchIndex_def] at hi
     obtain ⟨w, hw⟩ := Set.ncard_eq_one.mp hi
     have hs : (0, 1) ∈ {u ∈ indecomposableVectors F | det u v < 0} :=
       ⟨sink_mem_indecomposableVectors F, by simpa [det_def] using hp⟩

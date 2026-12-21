@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Set.Card
 public import TauCeti.RepresentationTheory.Species.BranchReflection
-import Mathlib.Tactic.Ring
 
 /-!
 # Counting predecessors under rank-two reflection
@@ -26,31 +25,19 @@ dimension sequence in the necessity direction of Dowbor–Ringel–Simson,
 
 public section
 
-namespace TauCeti.DimensionSequence
-
-/-- Reflection at the sink preserves the oriented area of a pair of vectors. -/
-@[simp] theorem det_sinkReflection (a : ℕ) (u v : ℤ × ℤ) :
-    det (sinkReflection a u) (sinkReflection a v) = det u v := by
-  simp only [det_def, sinkReflection_fst, sinkReflection_snd]
-  ring
-
-/-- The composite of any list of sink reflections preserves oriented area. -/
-@[simp] theorem det_sinkReflections (l : List ℕ) (u v : ℤ × ℤ) :
-    det (sinkReflections l u) (sinkReflections l v) = det u v := by
-  induction l generalizing u v with
-  | nil => simp
-  | cons a l ih => rw [sinkReflections_cons, sinkReflections_cons, ih, det_sinkReflection]
-
-end TauCeti.DimensionSequence
-
 namespace TauCeti.Species
 
 open DimensionSequence
 
-/-- The number of vectors of a finite set strictly preceding `v` in determinant order.
-In the nonnegative quadrant the count starts at the sink simple. -/
-@[expose] noncomputable def branchIndex (S : Set (ℤ × ℤ)) (v : ℤ × ℤ) : ℕ :=
+/-- The number of strict predecessors of `v` in determinant order, given by the
+`ncard` of `{w ∈ S | det w v < 0}`. This counts predecessors for finite `S` and
+returns zero if the predecessor set is infinite. -/
+noncomputable def branchIndex (S : Set (ℤ × ℤ)) (v : ℤ × ℤ) : ℕ :=
   {w ∈ S | det w v < 0}.ncard
+
+/-- The branch index is the cardinality of the strict predecessor set. -/
+theorem branchIndex_def (S : Set (ℤ × ℤ)) (v : ℤ × ℤ) :
+    branchIndex S v = {w ∈ S | det w v < 0}.ncard := (rfl)
 
 variable {S T : Set (ℤ × ℤ)} {a : ℕ} {v : ℤ × ℤ}
 

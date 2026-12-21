@@ -85,6 +85,19 @@ theorem sinkReflections_injective (l : List ℕ) : Function.Injective (sinkRefle
   | nil => exact Function.injective_id
   | cons a l ih => exact ih.comp (sinkReflection_injective a)
 
+/-- Reflection at the sink preserves the oriented area of a pair of vectors. -/
+@[simp] theorem det_sinkReflection (a : ℕ) (u v : ℤ × ℤ) :
+    det (sinkReflection a u) (sinkReflection a v) = det u v := by
+  simp only [det_def, sinkReflection_fst, sinkReflection_snd]
+  ring
+
+/-- The composite of any list of sink reflections preserves oriented area. -/
+@[simp] theorem det_sinkReflections (l : List ℕ) (u v : ℤ × ℤ) :
+    det (sinkReflections l u) (sinkReflections l v) = det u v := by
+  induction l generalizing u v with
+  | nil => simp
+  | cons a l ih => rw [sinkReflections_cons, sinkReflections_cons, ih, det_sinkReflection]
+
 /-- For any coefficient list, the output coordinates are the determinants of `v`
 with the current and previous recurrence vectors, respectively. -/
 theorem sinkReflections_eq_det (l : List ℕ) (v : ℤ × ℤ) :

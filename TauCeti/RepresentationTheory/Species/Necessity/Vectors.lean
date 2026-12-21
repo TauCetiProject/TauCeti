@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import TauCeti.Algebra.Category.FGModuleCat.Vertex
+public import TauCeti.CategoryTheory.Skeletal
 import TauCeti.Algebra.Category.FGModuleCat.DivisionRing
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.CategoryTheory.Preadditive.Indecomposable.Split
@@ -53,6 +55,40 @@ theorem projective_mem_indecomposableVectors (F : FGModuleCat.{u} D ⥤ FGModule
 theorem mem_indecomposableVectors_iff :
     v ∈ indecomposableVectors F ↔
       ∃ X : Comma F (𝟭 _), Indecomposable X ∧ X.dimensionVector = v := Iff.rfl
+
+private theorem exists_surjective_indecomposableVectors
+    (F : FGModuleCat.{u} D ⥤ FGModuleCat.{w} E) [F.Additive] :
+    ∃ f : Skeleton (ObjectProperty.FullSubcategory (Indecomposable (C := Comma F (𝟭 _)))) →
+      indecomposableVectors F, Function.Surjective f := by
+  let P : ObjectProperty (Comma F (𝟭 _)) := Indecomposable
+  let f : P.FullSubcategory → indecomposableVectors F := fun X ↦
+    ⟨X.obj.dimensionVector, mem_indecomposableVectors_iff.mpr ⟨X.obj, X.property, rfl⟩⟩
+  have he : ∀ X Y : P.FullSubcategory, Nonempty (X.obj ≅ Y.obj) → f X = f Y :=
+    fun _ _ ⟨e⟩ ↦ Subtype.ext (dimensionVector_eq_of_iso e)
+  refine ⟨P.skeletonLift f he, ?_⟩
+  rintro ⟨v, hv⟩
+  obtain ⟨X, hX, rfl⟩ := mem_indecomposableVectors_iff.mp hv
+  exact ⟨toSkeleton (⟨X, hX⟩ : P.FullSubcategory), by
+    rw [ObjectProperty.skeletonLift_toSkeleton]⟩
+
+/-- Finite representation type implies finiteness of the set of indecomposable dimensions. -/
+theorem finite_indecomposableVectors
+    (hf : Finite (Skeleton (ObjectProperty.FullSubcategory
+      (Indecomposable (C := Comma F (𝟭 _)))))) :
+    (indecomposableVectors F).Finite := by
+  obtain ⟨f, hs⟩ := exists_surjective_indecomposableVectors F
+  exact Set.finite_coe_iff.mp (Finite.of_surjective f hs)
+
+/-- In finite representation type the number of indecomposable dimensions is bounded by
+the number of isomorphism classes of indecomposables. -/
+theorem ncard_indecomposableVectors_le_card
+    (hf : Finite (Skeleton (ObjectProperty.FullSubcategory
+      (Indecomposable (C := Comma F (𝟭 _)))))) :
+    (indecomposableVectors F).ncard ≤
+      Nat.card (Skeleton (ObjectProperty.FullSubcategory
+        (Indecomposable (C := Comma F (𝟭 _))))) := by
+  obtain ⟨f, hs⟩ := exists_surjective_indecomposableVectors F
+  exact Nat.card_le_card_of_surjective f hs
 
 /-- Both coordinates of a dimension vector are nonnegative. -/
 theorem nonneg_of_mem_indecomposableVectors (hv : v ∈ indecomposableVectors F) : 0 ≤ v := by

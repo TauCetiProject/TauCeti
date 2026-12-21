@@ -28,20 +28,6 @@ namespace TauCeti.Species.IsReflectionSequence
 variable {D E : Type u} [DivisionRing D] [DivisionRing E]
     {F : FGModuleCat.{u} D ⥤ FGModuleCat.{u} E} [F.Additive] {l : List ℕ}
 
-/-- A nonempty initial segment of an adjoint sequence is an adjoint sequence. -/
-theorem take (h : IsReflectionSequence F l) {i : ℕ} (hi : 0 < i) :
-    IsReflectionSequence F (l.take i) := by
-  induction h generalizing i with
-  | single rank =>
-    cases i with
-    | zero => contradiction
-    | succ i => simpa using IsReflectionSequence.single rank
-  | cons rank adj _ ih =>
-    match i with
-    | 0 => contradiction
-    | 1 => exact .single rank
-    | i + 2 => exact .cons rank adj (ih (Nat.succ_pos i))
-
 /-- The branch index is the number of reflections needed to reach the sink simple,
 provided the list records sufficiently many adjunctions. -/
 theorem sinkReflections_take_branchIndex (h : IsReflectionSequence F l)
@@ -58,7 +44,7 @@ theorem sinkReflections_take_branchIndex (h : IsReflectionSequence F l)
   | @cons D E _ _ F G _ _ a l rank adj _ ih =>
     by_cases hn : v = (0, 1)
     · subst v
-      rw [branchIndex_sink (fun _ hw ↦ (nonneg_of_mem_indecomposableVectors hw).1)]
+      rw [branchIndex_sink_indecomposableVectors]
       simp
     have him := image_sinkReflection_indecomposableVectors adj rank
     have hm := him.subset (Set.mem_image_of_mem _ ⟨hv, hn⟩)
@@ -80,11 +66,12 @@ theorem sinkReflections_fst_eq_zero_of_branchIndex_eq_length (h : IsReflectionSe
   | @cons D E _ _ F G _ _ a l rank adj _ ih =>
     have hn : v ≠ (0, 1) := by
       rintro rfl
-      rw [branchIndex_sink (fun _ hw ↦ (nonneg_of_mem_indecomposableVectors hw).1)] at hi
+      rw [branchIndex_sink_indecomposableVectors] at hi
       simp at hi
     have him := image_sinkReflection_indecomposableVectors adj rank
     have hm := him.subset (Set.mem_image_of_mem _ ⟨hv, hn⟩)
     have hp : branchIndex (indecomposableVectors F) v ≠ 0 := hi.trans_ne (Nat.succ_ne_zero _)
+    rw [branchIndex_def] at hp
     rw [branchIndex_sinkReflection (Set.finite_of_ncard_ne_zero hp)
       (sink_mem_indecomposableVectors F) him
       (fst_pos_of_ne_sink hv hn), List.length_cons] at hi
