@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Section
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Product
-import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # Induction from the kernel of a quotient with a regular section
 
 For a flat coordinate algebra, the section gives product coordinates, so induction preserves
-epimorphisms. Where the induction adjunction applies, this also gives exactness.
+epimorphisms. Together with `TauCeti.ComoduleCat.inducedAdjunction`, which gives preservation of
+limits, this yields exactness of induction; that consequence is not stated here.
 -/
 
 public section
@@ -24,21 +24,9 @@ universe u v y
 
 namespace TauCeti
 
-namespace CommHopfAlgCat
+namespace CommHopfAlgCat.IsShortExact
 
 variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R} {p : Q ⟶ G} {i : G ⟶ N}
-
-/-- On underlying modules the product coordinates map is the comultiplication followed by
-the tensor product of the kernel map and the section. -/
-theorem sectionProductAlgHom_toLinearMap (i : G ⟶ N) (s : G →ₐ[R] Q) :
-    (sectionProductAlgHom i s).toLinearMap = CoalgHom.mapComul i.hom.toCoalgHom s.toLinearMap := by
-  apply LinearMap.ext
-  intro x
-  simp [sectionProductAlgHom_def, CoalgHom.mapComul_apply,
-    TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_eq_coe i.hom.toAlgHom,
-    BialgHom.toAlgHom_toLinearMap, BialgHom.toCoalgHom_toLinearMap]
-
-namespace IsShortExact
 
 /-- Induction preserves epimorphisms for a flat group with a section of the quotient map. This
 holds for a split extension, and for a short exact sequence with finite constant quotient
@@ -50,8 +38,6 @@ theorem preservesEpimorphisms_inducedFunctor [Module.Flat R G]
   rw [← sectionProductAlgHom_toLinearMap, AlgHom.coe_toLinearMap]
   exact h.sectionProductAlgHom_bijective s hs
 
-end IsShortExact
-
-end CommHopfAlgCat
+end CommHopfAlgCat.IsShortExact
 
 end TauCeti
