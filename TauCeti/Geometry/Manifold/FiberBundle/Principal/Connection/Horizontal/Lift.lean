@@ -514,13 +514,8 @@ theorem apply_curveVelocity_horizontalLift_eq_zero (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) (τ : ℝ) :
     (A.val (horizontalLift A γ s p₀ τ) fun _ ↦
       Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p₀) τ) = 0 := by
-  have h := mem_horizontalDistribution.1
-    ((hA.isHorizontalMap_horizontalLift hγ hp₀).mfderiv_mem τ 1)
-  rw [Manifold.curveVelocity_apply]
-  convert h using 2
-  ext i
-  fin_cases i
-  rfl
+  rw [Manifold.curveVelocity_apply, ← Matrix.vec_single_eq_const]
+  exact mem_horizontalDistribution.1 ((hA.isHorizontalMap_horizontalLift hγ hp₀).mfderiv_mem τ 1)
 
 /-- **Composition of parallel transports.** Lifting again from the value of a horizontal lift at
 time `t` gives the same horizontal lift: transport from `s` to `t` followed by transport from `t`

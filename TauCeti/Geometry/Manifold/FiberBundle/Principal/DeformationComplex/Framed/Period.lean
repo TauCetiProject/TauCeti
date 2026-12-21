@@ -27,7 +27,8 @@ the line integral of `b` along the horizontal lift `L` of `γ` through `x₀`
 `T_fr → 𝔤`. It is well defined because the based exact forms have zero periods along loops: by
 the fundamental theorem of calculus along the horizontal lift, the period of `d_A ξ` is
 `Ad(hol⁻¹) ξ(x₀) - ξ(x₀)`, which vanishes when `ξ(x₀) = 0`
-(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_gaugeCovariantDeriv_eq_adjoint_sub`).
+(`horizontalPeriod_gaugeCovariantDeriv_eq_adjointContinuousLinearMap_sub_id_apply`
+in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`).
 
 * **The cocycle law.** For a path through the base point of `x₀` at times `s`, `t` and `u`, the
   periods satisfy `c_[s,u] - c_[s,t] = Ad(hol_[s,t]⁻¹) c_[t,u]`
@@ -109,8 +110,8 @@ private theorem le_ker_horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 
   have hξ0 : evalAdTensorialForms IB IG x₀ ξ = 0 := hξ
   rw [evalAdTensorialForms_apply] at hξ0
   rw [LinearMap.mem_ker, horizontalPeriodKer_apply, hb, coe_adCovariantDeriv,
-    hA.horizontalPeriod_gaugeCovariantDeriv_eq_adjoint_sub hγ hx₀ hts β
-      (mem_adTensorialForms.1 ξ.property), hξ0]
+    hA.horizontalPeriod_gaugeCovariantDeriv_eq_adjointContinuousLinearMap_sub_id_apply hγ hx₀ hts
+      β (mem_adTensorialForms.1 ξ.property), hξ0]
   exact map_zero _
 
 /-- The **period** of a class of the framed deformation space along a `C²` loop `γ` at the base
@@ -159,7 +160,7 @@ theorem horizontalPeriod_coboundary [FiniteDimensional ℝ EB] [T2Space B]
   obtain ⟨ξ, rfl⟩ := evalAdTensorialForms_surjective (IB := IB) (IG := IG) x₀ v
   rw [evalAdTensorialForms_apply, coboundary_eval, horizontalPeriod_mk]
   simp only [coe_adCovariantDeriv]
-  exact hA.horizontalPeriod_gaugeCovariantDeriv_eq_adjoint_sub hγ hx₀ hts β
-    (mem_adTensorialForms.1 ξ.property)
+  exact hA.horizontalPeriod_gaugeCovariantDeriv_eq_adjointContinuousLinearMap_sub_id_apply hγ hx₀
+    hts β (mem_adTensorialForms.1 ξ.property)
 
 end TauCeti.PrincipalBundle.adFramedDeformationSpace

@@ -41,8 +41,8 @@ algebraic laws of the periods, which hold for every connection and every path.
   (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_gaugeCovariantDeriv`). For a
   tensorial zero-form `ξ`, a section of the adjoint bundle, and a loop, this is the group
   coboundary `Ad(hol⁻¹) ξ(p) - ξ(p)`
-  (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriod_gaugeCovariantDeriv_eq_adjoint_sub`),
-  which vanishes when `ξ(p) = 0`.
+  (`horizontalPeriod_gaugeCovariantDeriv_eq_adjointContinuousLinearMap_sub_id_apply`
+  in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`), which vanishes when `ξ(p) = 0`.
 
 ## Main definitions
 
@@ -254,10 +254,10 @@ theorem horizontalPeriod_gaugeCovariantDeriv (hA : IsConnectionForm A)
 /-- **Horizontal periods of covariant derivatives along loops are group coboundaries.** For a
 `C²` path with `γ t = γ s` and a tensorial zero-form `ξ`, a section of the adjoint bundle, the
 horizontal period of `d_A ξ` based at `p` is `Ad(hol_p⁻¹) ξ(p) - ξ(p)`. -/
-theorem horizontalPeriod_gaugeCovariantDeriv_eq_adjoint_sub (hA : IsConnectionForm A)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (hts : γ t = γ s)
-    (β : EG →L[ℝ] EG →L[ℝ] EG) {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
-    (hξ : IsAdTensorialForm ξ) :
+theorem horizontalPeriod_gaugeCovariantDeriv_eq_adjointContinuousLinearMap_sub_id_apply
+    (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s)
+    (hts : γ t = γ s) (β : EG →L[ℝ] EG →L[ℝ] EG)
+    {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0} (hξ : IsAdTensorialForm ξ) :
     horizontalPeriod A (gaugeCovariantDeriv β A ξ) γ s t p =
       (Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t p)⁻¹ -
         ContinuousLinearMap.id ℝ (GroupLieAlgebra IG G)) (ξ.val p 0) := by
