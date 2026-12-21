@@ -252,11 +252,14 @@ theorem WittRing.scharlauTransfer_comp_mul (s : L →ₗ[K] K) (hs : s ≠ 0) (u
 /-- Scharlau transfer on Witt rings depends on the functional only up to nonzero squares:
 transfer along `x ↦ s (y * y * x)` is transfer along `s`. -/
 theorem WittRing.scharlauTransfer_comp_mul_mul_self (s : L →ₗ[K] K) (hs : s ≠ 0) {y : L}
-    (hy : y ≠ 0) (hsy : s.comp (LinearMap.mul K L (y * y)) ≠ 0) :
+    (hsy : s.comp (LinearMap.mul K L (y * y)) ≠ 0) :
     letI : Invertible (2 : L) := invertibleTwoOfBaseField K L
     WittRing.scharlauTransfer (s.comp (LinearMap.mul K L (y * y))) hsy =
       WittRing.scharlauTransfer s hs := by
   let _ : Invertible (2 : L) := invertibleTwoOfBaseField K L
+  have hy : y ≠ 0 := by
+    rintro rfl
+    exact hsy (by simp)
   ext x
   -- The coercion of `Units.mk0 y hy * Units.mk0 y hy` to `L` is `y * y` by `Units.val_mul`.
   have h := WittRing.scharlauTransfer_comp_mul s hs (Units.mk0 y hy * Units.mk0 y hy) hsy x

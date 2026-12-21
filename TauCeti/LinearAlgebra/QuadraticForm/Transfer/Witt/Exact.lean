@@ -208,7 +208,7 @@ theorem WittRing.exact_baseChange_scharlauTransfer
   have hs' : s.comp (LinearMap.mul K L (y * y)) ≠ 0 := fun h0 ↦ hs <| LinearMap.ext fun x ↦ by
     have hx := LinearMap.congr_fun h0 ((y * y)⁻¹ * x)
     rwa [LinearMap.comp_apply, LinearMap.mul_apply', mul_inv_cancel_left₀ hyy] at hx
-  rw [← WittRing.scharlauTransfer_comp_mul_mul_self s hs hy hs']
+  rw [← WittRing.scharlauTransfer_comp_mul_mul_self s hs hs']
   exact exact_baseChange_scharlauTransfer_of_apply_one_eq_zero _ hs' (by simpa using hsy)
 
 /-- **Exactness at `W(L)` is decided by the unit class.** For a nonzero functional `s` on a
