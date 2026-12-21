@@ -32,7 +32,7 @@ cohomologous cocycle `c' i j b = (h j b)⁻¹ * c i j b * h i b`. The homeomorph
 `TauCeti.homeomorphOfCohomologous` between the two glued bundles, acting by `(h i b)⁻¹` on the
 fibre coordinates of chart `i`, is then a `C^n` diffeomorphism of total spaces
 (`TauCeti.diffeomorphOfCohomologous`), which is equivariant when `F = G`
-(`TauCeti.homeomorphOfCohomologous_mk_smul`). Neither statement needs smoothness of `c` or `c'`.
+(`TauCeti.homeomorphOfCohomologous_smul`). Neither statement needs smoothness of `c` or `c'`.
 
 ## Main results
 
