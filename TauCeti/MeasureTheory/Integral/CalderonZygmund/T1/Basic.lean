@@ -538,7 +538,6 @@ end IsStandardKernel
 `∫ g = 0`, `B` has off-diagonal standard kernel `K`, and `η₁, η₂ : 𝓢(V, ℂ)`
 are compactly supported Schwartz functions equal to `1` on `ball x₀ (2 * r)`, then
 `pairingOne B K x₀ η₁ g = pairingOne B K x₀ η₂ g`. -/
-
 theorem pairingOne_eq_of_eqOn {K : V → V → ℂ} {C : ℝ≥0} {δ : ℝ} (hK : IsStandardKernel K C δ)
     {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} (hB : HasOffDiagKernel B K)
     {x₀ : V} {r : ℝ} {η₁ η₂ g : 𝓢(V, ℂ)}
