@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Measure.Prod
 /-!
 # The Gowers–Cauchy–Schwarz inequality for box norms
 
-Let `X 0, …, X (k - 1)` carry probability measures `μ i`. For a family
+Let `k ≠ 0` and let `X 0, …, X (k - 1)` carry probability measures `μ i`. For a family
 `F : (Fin k → Bool) → (∀ i, X i) → ℂ` of functions in `L^(2 ^ k)` indexed by the vertices of the
 cube, the **Gowers–Cauchy–Schwarz inequality** bounds the box inner product by the box norms of
 the members of the family:
@@ -157,7 +157,7 @@ theorem integral_boxNorm_mul_conj_pow_le {f g : (∀ i, X i) → ℂ}
   simp_rw [boxNorm_pow_eq_re_boxInner]
   calc _ = (boxInner μ fun ω ↦ if ω 0 then g else f).re := by
         rw [h]
-        exact integral_re hint
+        simpa only [RCLike.re_to_complex] using integral_re hint
     _ ≤ _ := (Complex.re_le_norm _).trans (norm_boxInner_ite_le μ hf hg)
 
 end TwoHalves
@@ -174,7 +174,7 @@ private theorem norm_boxInner_le_of_dim_one {X : Fin 1 → Type*} [∀ i, Measur
   have hF' : F = fun ω ↦ if ω 0 then F (Fin.cons true 0) else F (Fin.cons false 0) := by
     funext ω
     obtain ⟨b, rfl⟩ : ∃ b, ω = Fin.cons b 0 :=
-      ⟨ω 0, funext fun i ↦ by rw [Fin.fin_one_eq_zero i]; rfl⟩
+      ⟨ω 0, funext fun i ↦ by rw [Fin.fin_one_eq_zero i, Fin.cons_zero]⟩
     cases b <;> simp
   rw [DiscreteCube.prod_cons, Fintype.prod_subsingleton _ 0, Fintype.prod_subsingleton _ 0, hF']
   simpa using norm_boxInner_ite_le μ (hF _) (hF _)
@@ -214,6 +214,7 @@ private theorem memLp_boxNorm_mul_conj_cons (hk : k ≠ 0) {f g : (∀ i, X i) �
     exacts [hg, hf]
   simp only [Fin.cons_zero, Bool.false_eq_true, ↓reduceIte] at hint
   have hR := hint.re
+  simp only [RCLike.re_to_complex] at hR
   have hmeas : AEStronglyMeasurable (fun a : X 0 × X 0 ↦
       boxNorm (Fin.tail μ) fun y ↦ f (Fin.cons a.1 y) * conj (g (Fin.cons a.2 y)))
       ((μ 0).prod (μ 0)) := by
@@ -225,7 +226,6 @@ private theorem memLp_boxNorm_mul_conj_cons (hk : k ≠ 0) {f g : (∀ i, X i) �
   simp only [Real.norm_of_nonneg (boxNorm_nonneg _ hk _)]
   simp only [boxNorm_def]
   rw [Real.rpow_inv_rpow (re_boxInner_const_nonneg _ hk _) h2k.ne']
-  rfl
 
 /-- For `f` and `g` in `L^(2 ^ (k + 1))` and `k ≠ 0`, the `L^(2 ^ k)` norm, in the pair `(a, a')`
 of first coordinates, of the box norm in the remaining coordinates of
