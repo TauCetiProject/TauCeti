@@ -51,6 +51,8 @@ place thus lies between `0` and `g (g - 1) / 2`. It is `0` exactly when the gaps
 * `TauCeti.Place.card_weierstrassGaps`: the Weierstrass gap theorem: a rational place of a
   function field with integrally closed constants and genus `g` has exactly `g` gaps.
 * `TauCeti.Place.one_mem_weierstrassGaps`: the first gap is `1`.
+* `TauCeti.Place.natCast_injOn_weierstrassGaps`: in characteristic zero or at least `2g - 1`, the
+  Weierstrass gaps are pairwise distinct in `k`.
 * `TauCeti.Place.isGap_iff_exists_mem_riemannRochSpace_ord_eq`: for a divisor `W` satisfying the
   Riemann--Roch identity, `n` is a gap at a rational place `P` exactly when some nonzero section of
   `L(W)` has order `n - 1 - W(P)` at `P`.
@@ -273,6 +275,23 @@ bound captures every gap. -/
 theorem mem_weierstrassGaps_iff (P : Place k F) (n : ℕ) :
     n ∈ P.weierstrassGaps ↔ 1 ≤ n ∧ n ≤ 2 * genus k F - 1 ∧ P.IsGap n :=
   P.mem_gapNumbersUpTo_iff n (2 * genus k F - 1)
+
+/-- **Weierstrass gaps are distinct in characteristic zero or at least `2g - 1`**: the gaps at a
+place of a function field of genus `g` lie in `1, …, 2g - 1`, so their images in `k` are pairwise
+distinct when the characteristic of `k` is zero or at least `2g - 1`. -/
+theorem natCast_injOn_weierstrassGaps (P : Place k F)
+    (hk : ringChar k = 0 ∨ 2 * genus k F - 1 ≤ ringChar k) :
+    Set.InjOn (Nat.cast : ℕ → k) P.weierstrassGaps := by
+  intro a ha b hb hab
+  rw [Finset.mem_coe, mem_weierstrassGaps_iff] at ha hb
+  have hmod : a ≡ b [MOD ringChar k] := (CharP.natCast_eq_natCast k (ringChar k)).mp hab
+  rcases hk with hk | hk
+  · rwa [hk, Nat.modEq_zero_iff] at hmod
+  -- both gaps lie in `1, …, p`, so `a - 1` and `b - 1` are congruent residues below `p`
+  have hmod' : a - 1 ≡ b - 1 [MOD ringChar k] :=
+    Nat.ModEq.add_right_cancel' 1 (by rwa [Nat.sub_add_cancel ha.1, Nat.sub_add_cancel hb.1])
+  have := hmod'.eq_of_lt_of_lt (by omega) (by omega)
+  omega
 
 /-- No integer at least `2g` is a gap: Riemann--Roch produces a function whose only pole is at
 `P`, with the prescribed order. -/
