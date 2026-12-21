@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.PartialLValue
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteTateIntegral
+import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 
 /-!
 # Tate's integral of the line factor at the finite places
@@ -129,12 +130,9 @@ theorem lineFiniteFactor_ne_zero_iff {a : (FiniteAdeleRing (𝓞 E) E)ˣ} :
     lineFiniteFactor S ν a ≠ 0 ↔ IsIntegralWithUnitsOnConjClosure S a := by
   refine ⟨fun ha ↦ by_contra fun h ↦
     ha (lineFiniteFactor_of_not_isIntegralWithUnitsOnConjClosure h), fun ha ↦ ?_⟩
-  have hne {t : ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E}
-      (ht : IsUnit t) : semilocalCharacter S.finite_toSet ν t ≠ 0 := by
-    obtain ⟨t, rfl⟩ := ht
-    exact norm_ne_zero_iff.1 (by rw [norm_semilocalCharacter_apply_units]; exact one_ne_zero)
   rw [lineFiniteFactor_of_isIntegralWithUnitsOnConjClosure ha]
-  exact div_ne_zero (hne ((star a).isUnit.map _)) (hne (a.isUnit.map _))
+  exact div_ne_zero (MulChar.apply_ne_zero_iff.2 ((star a).isUnit.map _))
+    (MulChar.apply_ne_zero_iff.2 (a.isUnit.map _))
 
 /-- **The line factor inverts the base change on integral ideles.** Let `S` contain no place
 together with its conjugate, and let `ν` be trivial at `x / conj x` for every everywhere-integral
@@ -182,7 +180,8 @@ theorem lineFiniteFactor_mul_apply_ideleDivConj_eq_one (hS : ∀ v ∈ S, v.conj
       ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E (a u))) *
         (ν (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E (a (star u)))))⁻¹ := by
     conv_lhs => rw [hu_eq]
-    simp only [map_mul, IdeleGroup.ideleDivConj_ofFiniteIdele_star, map_inv, hxν, one_mul]
+    simp only [map_mul, ofFiniteIdele_star, IdeleGroup.ideleDivConj_complexConj_smul, map_inv, hxν,
+      one_mul]
   rw [lineFiniteFactor_of_isIntegralWithUnitsOnConjClosure
       (isIntegralWithUnitsOnConjClosure_of_mem_integralUnits hu),
     ← Units.coe_star, hχ, hχ, hνu, Circle.coe_mul, Circle.coe_inv, ← mul_assoc,
