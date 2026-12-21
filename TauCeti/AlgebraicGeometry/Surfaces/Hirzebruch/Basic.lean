@@ -263,6 +263,7 @@ instance isClosedImmersion_infinitySection :
     (infinitySection_projection R n)
 
 /-- The pullback of a relative twist along any line quotient of the defining bundle. -/
+@[simp]
 theorem pullback_sectionOfQuotient_twistingSheaf (L : InvertibleSheaf (projectiveLine R))
     (q : (bundle R n).obj.obj ⟶ L.obj) [hq : Epi q] (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback

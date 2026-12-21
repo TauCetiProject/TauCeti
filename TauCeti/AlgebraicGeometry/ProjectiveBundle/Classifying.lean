@@ -104,6 +104,7 @@ def sectionOfQuotientTwistIso :
 
 /-- Pullback along a quotient section identifies every twist with the corresponding
 power of the quotient line bundle in the Picard group. -/
+@[simp]
 theorem pullback_sectionOfQuotient_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (sectionOfQuotient L q)).obj
       (twistingSheaf T F.obj m)) = LineBundleClass.mk L ^ m := by

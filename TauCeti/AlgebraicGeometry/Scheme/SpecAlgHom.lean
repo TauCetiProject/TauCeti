@@ -132,6 +132,12 @@ variable (k : Type u) [CommRing k]
 noncomputable def ΓSpecRingEquiv : Γ(Spec (.of k), ⊤) ≃+* k :=
   (Scheme.ΓSpecIso (.of k)).commRingCatIsoToRingEquiv
 
+@[simp] theorem ΓSpecRingEquiv_apply (x : Γ(Spec (.of k), ⊤)) :
+    ΓSpecRingEquiv k x = (Scheme.ΓSpecIso (.of k)).hom x := (rfl)
+
+@[simp] theorem ΓSpecRingEquiv_symm_apply (x : k) :
+    (ΓSpecRingEquiv k).symm x = (Scheme.ΓSpecIso (.of k)).inv x := (rfl)
+
 @[simp] theorem ofHom_ΓSpecRingEquiv :
     CommRingCat.ofHom (ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k) =
       (Scheme.ΓSpecIso (.of k)).hom := by
