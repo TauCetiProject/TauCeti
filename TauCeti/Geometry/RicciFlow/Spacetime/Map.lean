@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.RicciFlow.Spacetime.Worldline
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 
 /-!
@@ -22,11 +23,11 @@ metric is involved.
 A map with both properties carries integral curves of `∂ₜ` to integral curves of `∂'ₜ`, so it
 carries worldlines to worldlines (`SpacetimeClock.IsTimeVectorPreserving.apply_worldline`).
 Hence survival intervals can only grow (`IsTimeVectorPreserving.worldlineInterval_subset`), a
-point whose image has a bad worldline has a bad worldline itself, and images of worldline
-images and of product domains are again of the same kind. For a diffeomorphism with both
-properties these become equalities, and such self-diffeomorphisms form a subgroup
-`SpacetimeClock.autSubgroup` of the diffeomorphism group. Every isometry of a Ricci flow
-spacetime is such an automorphism of its clock.
+point whose image has a bad worldline has a bad worldline itself, images of product domains are
+product domains, and the image of a worldline image lies in the worldline image of the image of
+the starting set. For a diffeomorphism with both properties these become equalities, and such
+self-diffeomorphisms form a subgroup `SpacetimeClock.autSubgroup` of the diffeomorphism group.
+Every isometry of a Ricci flow spacetime is such an automorphism of its clock.
 
 The restriction `SpacetimeClock.restrict` of a clock to an open subset is again a clock, and its
 inclusion is time- and `∂ₜ`-preserving. So a point survives in the open subset at most as long as
@@ -201,10 +202,7 @@ theorem IsTimeVectorPreserving.symm (hΦ : C.IsTimeVectorPreserving C' Φ) :
     C'.IsTimeVectorPreserving C Φ.symm := by
   refine ⟨fun y ↦ ?_⟩
   obtain ⟨x, rfl⟩ : ∃ x, Φ x = y := ⟨Φ.symm y, Φ.apply_symm_apply y⟩
-  have hcomp : (Φ.symm ∘ Φ : M → M) = id := funext Φ.symm_apply_apply
-  rw [← hΦ.mfderiv_timeVector, ← mfderiv_comp_apply x
-    ((Φ.symm.mdifferentiable (by simp)) (Φ x)) (hΦ.mdifferentiableAt x), hcomp, mfderiv_id,
-    ContinuousLinearMap.id_apply, Φ.symm_apply_apply]
+  rw [← hΦ.mfderiv_timeVector, Φ.mfderiv_symm_apply_mfderiv_apply (by simp), Φ.symm_apply_apply]
 
 /-- A time- and `∂ₜ`-preserving diffeomorphism preserves survival intervals. -/
 theorem IsTimeVectorPreserving.worldlineInterval_apply (hΦ : C.IsTimeVectorPreserving C' Φ)
