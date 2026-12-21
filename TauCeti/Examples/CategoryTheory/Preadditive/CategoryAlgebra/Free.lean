@@ -46,7 +46,8 @@ local notation "T₂" => Matrix.blockTriangularSubalgebra k k (id : Fin 2 → Fi
 
 /-- The identification of the category algebra of `Free k (Fin 2)` with `T₂(k)`. -/
 noncomputable abbrev upperTriangular : CategoryAlgebra (Free k (Fin 2)) ≃ₐ[k] T₂ :=
-  (categoryAlgebraFreeAlgEquiv k (Fin 2)).trans (IncidenceAlgebra.upperTriangularAlgEquiv k (Fin 2))
+  (categoryAlgebraFreeAlgEquiv k (Fin 2)).trans
+    (IncidenceAlgebra.upperTriangularAlgEquiv k k (Fin 2))
 
 /-- The identification sends the matrix unit of the morphism `a ⟶ b` of `Fin 2`, for `a ≤ b`, to
 the matrix unit `E_{ab}`. -/

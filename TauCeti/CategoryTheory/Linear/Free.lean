@@ -35,7 +35,9 @@ preorder `α` in `TauCeti.CategoryTheory.Preadditive.Radical.Free`.
 The *augmentation* `CategoryTheory.Free.augmentation` of a morphism of `Free R C` is the sum of
 its coefficients; it is multiplicative (`CategoryTheory.Free.augmentation_comp`). For a preorder,
 a morphism `a ⟶ b` of `Free R β` is recovered from its augmentation by
-`CategoryTheory.Free.homOfScalar` (`CategoryTheory.Free.homOfScalar_augmentation`).
+`CategoryTheory.Free.homOfScalar` (`CategoryTheory.Free.homOfScalar_augmentation`), which is
+additive and `R`-linear in the scalar (`CategoryTheory.Free.homOfScalar_add`,
+`CategoryTheory.Free.homOfScalar_smul`).
 -/
 
 public section
@@ -244,6 +246,24 @@ theorem homOfScalar_of_le {a b : β} (h : a ≤ b) (c : R) :
 @[simp]
 theorem homOfScalar_of_not_le {a b : β} (h : ¬a ≤ b) (c : R) : homOfScalar R a b c = 0 :=
   eq_zero_of_not_le R h _
+
+@[simp]
+theorem homOfScalar_zero (a b : β) : homOfScalar R a b 0 = 0 := by
+  by_cases h : a ≤ b
+  · rw [homOfScalar_of_le R h, zero_smul]
+  · exact homOfScalar_of_not_le R h 0
+
+theorem homOfScalar_add (a b : β) (c d : R) :
+    homOfScalar R a b (c + d) = homOfScalar R a b c + homOfScalar R a b d := by
+  by_cases h : a ≤ b
+  · rw [homOfScalar_of_le R h, homOfScalar_of_le R h, homOfScalar_of_le R h, add_smul]
+  · rw [homOfScalar_of_not_le R h, homOfScalar_of_not_le R h, homOfScalar_of_not_le R h, add_zero]
+
+theorem homOfScalar_smul (a b : β) (r c : R) :
+    homOfScalar R a b (r • c) = r • homOfScalar R a b c := by
+  by_cases h : a ≤ b
+  · rw [homOfScalar_of_le R h, homOfScalar_of_le R h, smul_assoc]
+  · rw [homOfScalar_of_not_le R h, homOfScalar_of_not_le R h, smul_zero]
 
 @[simp]
 theorem augmentation_homOfScalar {a b : β} (h : a ≤ b) (c : R) :
