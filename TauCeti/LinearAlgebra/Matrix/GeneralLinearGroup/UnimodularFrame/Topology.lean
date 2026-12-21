@@ -5,9 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
+import Mathlib.Topology.Algebra.Group.Pointwise
+import Mathlib.Topology.Maps.Proper.Basic
+import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Topology.Algebra.Monoid.CompactUnits
+import TauCeti.Topology.Instances.Matrix.FromRows
 
 /-!
 # Primitive matrices form a closed and open set
@@ -19,6 +25,11 @@ left inverse), form a closed and open set (`TauCeti.isClopen_image_map_unimodula
 combines two facts about frames over a topological ring: they form a closed set when the ring is
 compact Hausdorff (`TauCeti.isClosed_unimodularFrames`), and an open set when its units are open
 (`TauCeti.isOpen_unimodularFrames`).
+
+Over a compact ring with open units, the matrices that are the last rows of the inverse of an
+invertible matrix also form a closed and open set (`Matrix.isClopen_setOf_exists_toRows₂_inv_eq`),
+and so do their images over a topological ring containing it as an open subring
+(`Matrix.isClopen_setOf_exists_map_toRows₂_inv_eq`).
 
 ## Formalization source
 
@@ -84,3 +95,51 @@ theorem isClopen_image_map_unimodularFrames {O : Subring A} (hOo : IsOpen (O : S
     hemb.isOpenMap _ (isOpen_unimodularFrames hU)⟩
 
 end TauCeti
+
+namespace Matrix
+
+/-- Over a compact topological commutative ring whose units form an open set, the matrices that are
+the last rows of the inverse of an invertible matrix form a closed and open set. -/
+theorem isClopen_setOf_exists_toRows₂_inv_eq {R a b : Type*} [CommRing R] [TopologicalSpace R]
+    [IsTopologicalRing R] [CompactSpace R] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+    (hU : IsOpen {u : R | IsUnit u}) :
+    IsClopen {X : Matrix a (b ⊕ a) R | ∃ g : GL (b ⊕ a) R, g⁻¹.val.toRows₂ = X} := by
+  -- These `X` are the projection, along the compact space of matrices `Y`, of the closed and open
+  -- set of pairs `(X, Y)` such that the matrix with first rows `Y` and last rows `X` is invertible.
+  let S : Set (Matrix a (b ⊕ a) R × Matrix b (b ⊕ a) R) := {p | IsUnit (fromRows p.2 p.1).det}
+  have hS : IsClopen S :=
+    IsClopen.preimage ⟨isClosed_setOf_isUnit_of_isOpen hU, hU⟩
+      (continuous_snd.matrix_fromRows continuous_fst).matrix_det
+  have h : {X : Matrix a (b ⊕ a) R | ∃ g : GL (b ⊕ a) R, g⁻¹.val.toRows₂ = X} =
+      Prod.fst '' S := by
+    ext X
+    constructor
+    · rintro ⟨g, rfl⟩
+      refine ⟨(g⁻¹.val.toRows₂, g⁻¹.val.toRows₁), ?_, rfl⟩
+      simpa only [S, Set.mem_ofPred_eq, fromRows_toRows] using isUnits_det_units g⁻¹
+    · rintro ⟨⟨X, Y⟩, hp, rfl⟩
+      exact ⟨(nonsingInvUnit _ hp)⁻¹, by simp [nonsingInvUnit]⟩
+  rw [h]
+  exact ⟨isClosedMap_fst_of_compactSpace _ hS.isClosed, isOpenMap_fst _ hS.isOpen⟩
+
+/-- Let `O` be an open and compact subring, with open units, of a topological commutative ring `A`.
+The matrices over `A` that are the last rows of the inverse of an invertible matrix over `O` form a
+closed and open set. -/
+theorem isClopen_setOf_exists_map_toRows₂_inv_eq {A a b : Type*} [CommRing A] [TopologicalSpace A]
+    [IsTopologicalRing A] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] {O : Subring A}
+    (hOo : IsOpen (O : Set A)) (hOc : IsCompact (O : Set A)) (hU : IsOpen {u : O | IsUnit u}) :
+    IsClopen {x : Matrix a (b ⊕ a) A |
+      ∃ g : GL (b ⊕ a) O, g⁻¹.val.toRows₂.map Subtype.val = x} := by
+  have : CompactSpace O := isCompact_iff_compactSpace.mp hOc
+  have h : {x : Matrix a (b ⊕ a) A | ∃ g : GL (b ⊕ a) O, g⁻¹.val.toRows₂.map Subtype.val = x} =
+      (fun X : Matrix a (b ⊕ a) O ↦ X.map Subtype.val) ''
+        {X | ∃ g : GL (b ⊕ a) O, g⁻¹.val.toRows₂ = X} := by
+    ext x
+    simp
+  have hC := isClopen_setOf_exists_toRows₂_inv_eq (a := a) (b := b) hU
+  rw [h]
+  have hOcl : IsClosed (O : Set A) := O.toAddSubgroup.isClosed_of_isOpen hOo
+  exact ⟨hOcl.isClosedEmbedding_subtypeVal.matrix_map.isClosedMap _ hC.isClosed,
+    hOo.isOpenEmbedding_subtypeVal.matrix_map.isOpenMap _ hC.isOpen⟩
+
+end Matrix
