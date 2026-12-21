@@ -12,6 +12,8 @@ public import TauCeti.FieldTheory.FunctionField.ConstantField
 public import TauCeti.FieldTheory.FunctionField.Divisor.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Existence
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
+import Mathlib.Algebra.Module.Submodule.Union
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Riemann–Roch spaces
@@ -69,6 +71,11 @@ Fields and Codes*, 2nd ed., Definition 1.4.4 through Definition 1.4.10.
   over the constants.
 * `TauCeti.dim_add_le_one_add_dim_add_of_finrank_ker_eq_one`: a map `L(B) → L(A + B) / L(A)` with
   one-dimensional kernel gives `ℓ(A) + ℓ(B) ≤ 1 + ℓ(A + B)`.
+* `TauCeti.riemannRochSpace_le_of_sub_ofPoint_le`: a subspace containing `L(X - Q)`, for a
+  rational place `Q`, and one section of `L(X)` with the exact pole order `X(Q)` contains `L(X)`.
+* `TauCeti.exists_mem_riemannRochSpace_forall_ord_eq`: over a large enough field, a nonzero
+  section of `L(D)` has the exact pole order `D(P)` at finitely many places `P` that are not base
+  points.
 
 Finite-dimensionality and the estimates leading to it are proved with no hypothesis on the
 constant field; only the sharp `+ 1` needs `IsIntegrallyClosedIn k F`.  For a non-exact constant
@@ -739,6 +746,68 @@ theorem dim_add_le_one_add_dim_add_of_finrank_ker_eq_one (hF : IsFunctionField k
   rw [hker, Nat.add_comm] at hrank
   rw [← Divisor.dim_def B] at hrank
   omega
+
+/-- **Adding back a rational place.** If a subspace `M` contains `L(X - Q)` for a rational place
+`Q`, and a section `x` of `L(X)` with the exact pole order `X(Q)` at `Q`, then `M` contains `L(X)`:
+`L(X - Q)` has codimension at most one in `L(X)`, and `x` lies outside it. -/
+theorem riemannRochSpace_le_of_sub_ofPoint_le (hF : IsFunctionField k F)
+    {M : Submodule k F} {X : Divisor k F} {Q : Place k F} (hQ : Q.degree = 1)
+    (hM : riemannRochSpace (X - WeilDivisor.ofPoint Q) ≤ M) {x : F} (hxM : x ∈ M)
+    (hxX : x ∈ riemannRochSpace X) (hx0 : x ≠ 0) (hxQ : Q.ord x = -X.coeff Q) :
+    riemannRochSpace X ≤ M := by
+  have hxQ' : x ∉ riemannRochSpace (X - WeilDivisor.ofPoint Q) := by
+    rw [mem_riemannRochSpace_iff_neg_le_ord hx0]
+    intro h
+    have := h Q
+    simp only [WeilDivisor.coeff_sub, WeilDivisor.coeff_ofPoint_self] at this
+    omega
+  have hXQ : X - WeilDivisor.ofPoint Q ≤ X := sub_le_self X (WeilDivisor.ofPoint_nonneg Q)
+  have hNX : riemannRochSpace (X - WeilDivisor.ofPoint Q) ⊔ k ∙ x ≤ riemannRochSpace X :=
+    sup_le (riemannRochSpace_mono hXQ) ((Submodule.span_singleton_le_iff_mem _ _).mpr hxX)
+  -- `ℓ(X) ≤ ℓ(X - Q) + 1`, the dimension of `L(X - Q) + k x`, so the two agree.
+  have hle := Divisor.dim_le_dim_add_degree_sub hF hXQ
+  rw [Divisor.degree_sub, Divisor.degree_ofPoint, hQ, Divisor.dim_def, Divisor.dim_def] at hle
+  have := finiteDimensional_riemannRochSpace hF X
+  have := finiteDimensional_riemannRochSpace hF (X - WeilDivisor.ofPoint Q)
+  have hN := Submodule.eq_of_le_of_finrank_le hNX (by
+    rw [finrank_sup_span_singleton_eq_add_one hxQ']
+    push_cast at hle
+    omega)
+  exact hN ▸ sup_le hM ((Submodule.span_singleton_le_iff_mem _ _).mpr hxM)
+
+/-- **A section with exact pole orders at finitely many places.** Let `S` be a finite set of
+places, none of them a base point of `L(D) ≠ 0`, that is `L(D - P) < L(D)` for `P ∈ S`. If `k` has
+more than `#S + 1` elements, some nonzero `f ∈ L(D)` has the exact pole order `D(P)` at every
+`P ∈ S`: it avoids the finitely many proper subspaces `0` and `L(D - P)`. -/
+theorem exists_mem_riemannRochSpace_forall_ord_eq {D : Divisor k F} (S : Finset (Place k F))
+    (hD : riemannRochSpace D ≠ ⊥)
+    (hS : ∀ P ∈ S, riemannRochSpace (D - WeilDivisor.ofPoint P) < riemannRochSpace D)
+    (hcard : (S.card + 1 : ℕ∞) < ENat.card k) :
+    ∃ f ∈ riemannRochSpace D, f ≠ 0 ∧ ∀ P ∈ S, P.ord f = -D.coeff P := by
+  classical
+  let U : Option S → Submodule k (riemannRochSpace D)
+    | none => ⊥
+    | some P =>
+      (riemannRochSpace (D - WeilDivisor.ofPoint P.val)).submoduleOf (riemannRochSpace D)
+  have hU : ∀ P, U P ≠ ⊤ := by
+    rintro (_ | P) htop
+    · obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp hD
+      have : (⟨x, hx⟩ : riemannRochSpace D) ∈ U none := htop ▸ Submodule.mem_top
+      exact hx0 (by simpa [U] using this)
+    · have hP := hS P P.property
+      exact hP.ne (le_antisymm hP.le (Submodule.submoduleOf_eq_top.mp htop))
+  obtain ⟨z, hzU⟩ : ∃ z, ∀ P, z ∉ U P := by
+    simpa [Set.ssubset_univ_iff, Set.iUnion_eq_univ_iff] using
+      Submodule.iUnion_ssubset_of_forall_ne_top_of_card_lt Finset.univ U hU (by simpa using hcard)
+  have hz0 : (z : F) ≠ 0 := by
+    intro hz0
+    apply hzU none
+    simpa only [U, Submodule.mem_bot] using Subtype.ext hz0
+  refine ⟨z, z.property, hz0, fun P hP ↦ ?_⟩
+  apply Divisor.ord_eq_neg_coeff_of_not_mem_sub_ofPoint z.property
+  intro hmem
+  apply hzU (some ⟨P, hP⟩)
+  simpa only [U, Submodule.submoduleOf, Submodule.mem_comap, Submodule.subtype_apply] using hmem
 
 namespace Place
 
