@@ -51,6 +51,16 @@ noncomputable def commaSinkReflection [HasKernels B] : Comma F (𝟭 B) ⥤ Comm
 noncomputable def commaSourceReflection [HasCokernels B] : Comma G (𝟭 A) ⥤ Comma F (𝟭 B) :=
   adj.commaEquivalence.inverse ⋙ cokernelFunctor F
 
+/-- Sink reflection factors through kernel reflection and transposition. -/
+theorem commaSinkReflection_eq [HasKernels B] :
+    adj.commaSinkReflection = kernelFunctor F ⋙ adj.commaEquivalence.functor :=
+  (rfl)
+
+/-- Source reflection factors through transposition and cokernel reflection. -/
+theorem commaSourceReflection_eq [HasCokernels B] :
+    adj.commaSourceReflection = adj.commaEquivalence.inverse ⋙ cokernelFunctor F :=
+  (rfl)
+
 /-- Sink reflection transposes the kernel inclusion. -/
 theorem commaSinkReflection_obj [HasKernels B] (X : Comma F (𝟭 B)) :
     adj.commaSinkReflection.obj X = adj.commaEquivalence.functor.obj ((kernelFunctor F).obj X) :=
