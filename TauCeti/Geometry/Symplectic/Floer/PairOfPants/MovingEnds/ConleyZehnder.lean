@@ -11,10 +11,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.OutputCon
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.LocalPerturbation
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Asymptotic
 
 /-!
@@ -116,7 +114,7 @@ noncomputable section
 
 open Complex Real Function Set Filter MeasureTheory
 open scoped Topology NNReal ENNReal Manifold
-open TauCeti.Complex (realChart equivRealProdCLM_symm_realChart)
+open TauCeti.Complex (realChart)
 
 namespace TauCeti.SymplecticForm
 

@@ -59,8 +59,8 @@ property: finite-dimensional kernel and closed range.
   namespace `TauCeti.Floer`).
 * **The realization.** Beyond `s = 2` on each end the datum is cylindrical in the chart of the end,
   which is holomorphic with Jacobian comparable to `ρ⁻¹`
-  (`TauCeti.SymplecticForm.exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le`,
-  `TauCeti.SymplecticForm.exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf`),
+  (`TauCeti.Floer.exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le`,
+  `TauCeti.Floer.exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf`),
   so the zeroth-order part of `D_u` grows at most like `√ρ`
   (`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_le_of_perturbationPullback`). When the loops
   of `u` converge on the ends, the coefficient field of `D_u` on conformal jets is therefore
@@ -631,17 +631,11 @@ theorem exists_forall_setIntegral_le_mul_sum_setIntegral_sobolevDensity_add_of_m
 
 end Energy
 
-end TauCeti.Floer
+section EndCharts
 
-namespace TauCeti.SymplecticForm
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {H : ι → ℝ → V → ℝ}
+  {Hout : ℝ → V → ℝ}
 
-open Floer ConformalSobolev
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-variable {ι : Type*} [Fintype ι] {c a : ι → ℂ} {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ}
-
-omit [FiniteDimensional ℝ V] in
 /-- Off the centers, the components of the datum of a sphere with moving input ends are `C²` in the
 target point. -/
 private theorem contDiff_puncturedSpherePerturbation_apply
@@ -654,7 +648,6 @@ private theorem contDiff_puncturedSpherePerturbation_apply
     (contDiffAt_uncurry_puncturedSpherePerturbation hH hHs hHout hHouts ha hz x v).comp x
       (contDiffAt_const.prodMk contDiffAt_id)
 
-omit [FiniteDimensional ℝ V] in
 /-- **The chart of an input end.** On the part `s ≥ 2` of the input end `i`, the chart
 `ψ_i = realChart (z ↦ c i + a i φ₀(z))` is holomorphic at `ζ` with Jacobian `r²` for some `r > 0`,
 both components of the datum `K` of a sphere with moving input ends are `C²` at `ψ_i ζ`, the
@@ -708,7 +701,6 @@ theorem exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le
   rw [← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
   exact inv_sqrt_movingEndsWeight_le_norm_sub i (hne i)
 
-omit [FiniteDimensional ℝ V] in
 /-- **The chart of the output end.** On the part `s ≥ 2` of the output end, the positive end chart
 `φ'_∞` is holomorphic at `ζ` with Jacobian `r²` for some `r > 0`, both components of the datum `K`
 of a sphere with moving input ends are `C²` at `φ'_∞ ζ`, the pulled-back datum `φ'_∞^*K` at `ζ`
@@ -755,6 +747,18 @@ theorem exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf
   have h2 : π⁻¹ * (2 * π * ‖w‖) = 2 * ‖w‖ := by field_simp
   rw [h2]
   exact (inv_sqrt_movingEndsWeight_le c _).trans (by linarith)
+
+end EndCharts
+
+end TauCeti.Floer
+
+namespace TauCeti.SymplecticForm
+
+open Floer ConformalSobolev
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+variable {ι : Type*} [Fintype ι] {c a : ι → ℂ} {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ}
 
 /-- **The coefficient field on an input end.** On the part `s ≥ 2` of the input end `i`, read in
 the chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))`, where the datum of a sphere with moving input
