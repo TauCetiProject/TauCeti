@@ -59,9 +59,9 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
   into `p R`.
 * `TauCeti.FrobeniusCycle.letterMatrix_mul_diagonal_mul_letterMatrix_of_isEven`,
   `TauCeti.FrobeniusCycle.letterMatrix_mul_diagonal_mul_letterMatrix_of_not_isEven`: the letter
-  matrices of `g` and `β` with `diag(p ^ [deep])` between them are the letter map of
-  `g · diag(p ^ [deep]) · β` at an even letter, and its transpose for `β⁻¹ · diag(p ^ [deep]) · g⁻¹`
-  at an odd letter.
+  matrices of `g` and `β` with `diag(ι_s(d))` between them are the letter map of `g · diag(d) · β`
+  at an even letter, and its transpose for `β⁻¹ · diag(d) · g⁻¹` at an odd letter (for
+  `d = p ^ [deep]`, the depth scaling between letter matrices).
 * `TauCeti.FrobeniusCycle.defectWeight_sub_mem_Icc`,
   `TauCeti.FrobeniusCycle.abs_defect_le`: at each letter, the weight at `posIndex` minus the
   weight at `negIndex` lies in `[0, 3 / 2]` (it is `0` when the two indices coincide), and an
@@ -462,33 +462,27 @@ theorem depth_single (r : ℕ) (x : Fin k × ZMod N) (m : ℕ) :
     T.depth r (Finsupp.single x m) = if T.IsDeep r x then m else 0 := by
   simp [depth, Finsupp.weight_single]
 
-/-- **Depth scaling between letter matrices, at an even letter.** The letter matrices of `g` and
-`β` with the matrix `diag(p ^ [deep])` between them, `[deep]` being `1` at the deep variables of the
-letter and `0` elsewhere, are `ι s` applied to the matrix `g · diag(p ^ [deep]) · β` over `W`. -/
+/-- **A diagonal between letter matrices, at an even letter.** The letter matrices of `g` and `β`
+with `diag(ι_s(d))` between them are `ι s` applied to the matrix `g · diag(d) · β` over `W`; for
+`d = p ^ [deep]` this is the depth scaling between letter matrices. -/
 theorem letterMatrix_mul_diagonal_mul_letterMatrix_of_isEven {s : ZMod N} (hs : T.isEven s = true)
-    (r : ℕ) (g β : GL (Fin k) W) :
-    T.letterMatrix s g * diagonal (fun i ↦ (T.p : R) ^ (if T.IsDeep r (i, s) then 1 else 0)) *
-        T.letterMatrix s β =
-      ((g : Matrix (Fin k) (Fin k) W) *
-        diagonal (fun i ↦ (T.p : W) ^ (if T.IsDeep r (i, s) then 1 else 0)) *
-          (β : Matrix (Fin k) (Fin k) W)).map (T.ι s) := by
-  simp only [T.letterMatrix_of_isEven hs, Matrix.map_mul, diagonal_map (map_zero _), map_pow,
-    map_natCast]
+    (d : Fin k → W) (g β : GL (Fin k) W) :
+    T.letterMatrix s g * diagonal (fun i ↦ T.ι s (d i)) * T.letterMatrix s β =
+      ((g : Matrix (Fin k) (Fin k) W) * diagonal d * (β : Matrix (Fin k) (Fin k) W)).map
+        (T.ι s) := by
+  simp only [T.letterMatrix_of_isEven hs, Matrix.map_mul, diagonal_map (map_zero _)]
 
-/-- **Depth scaling between letter matrices, at an odd letter.** The letter matrices of `g` and
-`β` with the matrix `diag(p ^ [deep])` between them are the transpose of `ι s` applied to the
-matrix `β⁻¹ · diag(p ^ [deep]) · g⁻¹` over `W`: at an odd letter the letter matrix is that of the
-inverse transpose. -/
+/-- **A diagonal between letter matrices, at an odd letter.** The letter matrices of `g` and `β`
+with `diag(ι_s(d))` between them are the transpose of `ι s` applied to the matrix
+`β⁻¹ · diag(d) · g⁻¹` over `W`: at an odd letter the letter matrix is that of the inverse
+transpose. -/
 theorem letterMatrix_mul_diagonal_mul_letterMatrix_of_not_isEven {s : ZMod N}
-    (hs : T.isEven s = false) (r : ℕ) (g β : GL (Fin k) W) :
-    T.letterMatrix s g * diagonal (fun i ↦ (T.p : R) ^ (if T.IsDeep r (i, s) then 1 else 0)) *
-        T.letterMatrix s β =
-      (((↑β⁻¹ : Matrix (Fin k) (Fin k) W) *
-        diagonal (fun i ↦ (T.p : W) ^ (if T.IsDeep r (i, s) then 1 else 0)) *
-          (↑g⁻¹ : Matrix (Fin k) (Fin k) W)).map (T.ι s))ᵀ := by
+    (hs : T.isEven s = false) (d : Fin k → W) (g β : GL (Fin k) W) :
+    T.letterMatrix s g * diagonal (fun i ↦ T.ι s (d i)) * T.letterMatrix s β =
+      (((↑β⁻¹ : Matrix (Fin k) (Fin k) W) * diagonal d * (↑g⁻¹ : Matrix (Fin k) (Fin k) W)).map
+        (T.ι s))ᵀ := by
   simp only [T.letterMatrix_of_not_isEven hs, ← Matrix.transpose_map, Matrix.transpose_mul,
-    diagonal_transpose, Matrix.map_mul, diagonal_map (map_zero _), map_pow, map_natCast,
-    Matrix.mul_assoc]
+    diagonal_transpose, Matrix.map_mul, diagonal_map (map_zero _), Matrix.mul_assoc]
 
 /-- Height on the variables of a Frobenius cycle: the row index at an even letter, and its
 negative at an odd letter. -/

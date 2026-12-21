@@ -54,8 +54,8 @@ accordingly). If `J` and the representative `c(origin(x, b))` are integral at `w
   edge differs from the component at `w` of its point by a matrix integral at `w`.
 * `TauCeti.FramedHermitianSpace.map_splitEdgeOriginChange_mul_minusculeDiagLiftCompl_mul`,
   `TauCeti.FramedHermitianSpace.map_mul_minusculeDiagLift_mul_splitEdgeOriginChange_inv`: if the
-  point of an edge is `g η_j` at `w`, then `π γ_{x,b}⁻¹ = h · diag(1_j, ϖ 1_{n-j}) · g⁻¹` and
-  `γ_{x,b} = g · diag(ϖ 1_j, 1_{n-j}) · h⁻¹` at `w`, with `h` the change of basis at the origin.
+  point of an edge is `β_b η_j` at `w`, then `π γ_{x,b}⁻¹ = g · diag(1_j, ϖ 1_{n-j}) · β_b⁻¹` and
+  `γ_{x,b} = β_b · diag(ϖ 1_j, 1_{n-j}) · g⁻¹` at `w`, with `g` the change of basis at the origin.
 
 ## Attribution
 
@@ -199,23 +199,13 @@ theorem map_splitEdgeOriginChange_mul_minusculeDiagLiftCompl_mul :
   have hG := V.map_splitEdgeOriginChange J c hc hw x t b hco hJw
   rw [ht] at hG
   -- `η_j` times the image of the complementary diagonal is `π`.
-  have hη : (minusculeDiag π n j : Matrix (Fin n) (Fin n) (w.adicCompletion E)) *
-      (minusculeDiagLiftCompl ϖ n j).map (algebraMap _ _) = (π : w.adicCompletion E) • 1 := by
-    rw [← map_minusculeDiagLift hπ, ← Matrix.map_mul, minusculeDiagLift_mul_minusculeDiagLiftCompl,
-      ← hπ]
-    ext a a'
-    by_cases h : a = a' <;> simp [h]
   have hη' (M : Matrix (Fin n) (Fin n) (w.adicCompletion E)) :
       M * (minusculeDiag π n j : Matrix (Fin n) (Fin n) (w.adicCompletion E)) *
         (minusculeDiagLiftCompl ϖ n j).map (algebraMap _ _) = (π : w.adicCompletion E) • M := by
-    rw [Matrix.mul_assoc, hη, Matrix.mul_smul, Matrix.mul_one]
-  -- The image of an integral matrix in `GL_n(E_w)`, entrywise.
-  have hcoe (h : GL (Fin n) (w.adicCompletionIntegers E)) :
-      (↑h : Matrix (Fin n) (Fin n) (w.adicCompletionIntegers E)).map
-        (algebraMap _ (w.adicCompletion E)) =
-        ↑(GeneralLinearGroup.map (algebraMap _ (w.adicCompletion E)) h) := by
-    rw [GeneralLinearGroup.val_map_apply]
-  rw [Matrix.map_mul, Matrix.map_mul, hcoe, hcoe, map_inv, hG]
+    rw [Matrix.mul_assoc, minusculeDiag_mul_map_minusculeDiagLiftCompl hπ, Matrix.mul_smul,
+      Matrix.mul_one]
+  rw [Matrix.map_mul, Matrix.map_mul, ← GeneralLinearGroup.val_map_apply,
+    ← GeneralLinearGroup.val_map_apply, map_inv, hG]
   simp only [Units.val_mul, ← Matrix.mul_assoc, hη']
   rw [Matrix.smul_mul, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
 
@@ -232,14 +222,9 @@ theorem map_mul_minusculeDiagLift_mul_splitEdgeOriginChange_inv :
         (V.splitEdgeRationalPart J c hc hw x t b)) : Matrix (Fin n) (Fin n) _) := by
   have hG := V.map_splitEdgeOriginChange J c hc hw x t b hco hJw
   rw [ht] at hG
-  -- The image of an integral matrix in `GL_n(E_w)`, entrywise.
-  have hcoe (h : GL (Fin n) (w.adicCompletionIntegers E)) :
-      (↑h : Matrix (Fin n) (Fin n) (w.adicCompletionIntegers E)).map
-        (algebraMap _ (w.adicCompletion E)) =
-        ↑(GeneralLinearGroup.map (algebraMap _ (w.adicCompletion E)) h) := by
-    rw [GeneralLinearGroup.val_map_apply]
-  rw [Matrix.map_mul, Matrix.map_mul, hcoe, map_minusculeDiagLift hπ, hcoe, map_inv, hG,
-    ← Units.val_mul, ← Units.val_mul]
+  rw [Matrix.map_mul, Matrix.map_mul, ← GeneralLinearGroup.val_map_apply,
+    map_minusculeDiagLift hπ, ← GeneralLinearGroup.val_map_apply, map_inv, hG, ← Units.val_mul,
+    ← Units.val_mul]
   congr 1
   group
 
