@@ -531,18 +531,13 @@ theorem bijective_singularCohomologyAlgHom (f : X ⟶ Y)
   have hbij (n : ℕ) := ConcreteCategory.bijective_of_isIso
     (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
       (M := 𝟙_ (ModuleCat.{w} k)) f n)
-  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ DirectSum.ext fun n ↦ ?_, fun y ↦ ?_⟩
-  · refine (hbij n).1 ?_
-    rw [← singularCohomologyAlgHom_apply, hx, DirectSum.zero_apply, DirectSum.zero_apply, map_zero]
-  · induction y using DirectSum.induction_on with
-    | zero => exact ⟨0, map_zero _⟩
-    | add y z hy hz =>
-      obtain ⟨y', rfl⟩ := hy
-      obtain ⟨z', rfl⟩ := hz
-      exact ⟨y' + z', map_add _ _ _⟩
-    | of n a =>
-      obtain ⟨b, rfl⟩ := (hbij n).2 a
-      exact ⟨DirectSum.of _ n b, singularCohomologyAlgHom_of f b⟩
+  have hmap : ⇑(singularCohomologyAlgHom (k := k) f) =
+      DirectSum.map fun n ↦ (TopCat.singularCohomologyMap f n).hom.toAddMonoidHom := by
+    ext x n
+    rw [singularCohomologyAlgHom_apply, DirectSum.map_apply, LinearMap.toAddMonoidHom_coe]
+  rw [hmap]
+  exact ⟨(DirectSum.map_injective _).2 fun n ↦ (hbij n).1,
+    (DirectSum.map_surjective _).2 fun n ↦ (hbij n).2⟩
 
 /-- **Pullback on the even cohomology ring**: a continuous map `f : X ⟶ Y` induces a
 homomorphism of commutative `k`-algebras `⨁ i, H²ⁱ(Y; k) → ⨁ i, H²ⁱ(X; k)`, given in each degree
