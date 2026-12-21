@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Decomposition
 public import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
-import Mathlib.Probability.Moments.IntegrableExpMul
+import TauCeti.MeasureTheory.Integral.JohnNirenberg.Doubling
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
@@ -270,15 +270,6 @@ private theorem volume_lt_enorm_sub_setAverage_le_inv_two_pow [CompleteSpace E]
       _ ≤ 2⁻¹ ^ N * (2⁻¹ * volume (dyadicCube q₀.1 q₀.2)) := by gcongr
       _ = 2⁻¹ ^ (N + 1) * volume (dyadicCube q₀.1 q₀.2) := by rw [pow_succ, mul_assoc]
 
-/-- The cast of the level `N 2ⁿ⁺¹ M` of `TauCeti.measure_lt_enorm_sub_setAverage_le_inv_two_pow`
-from `ℝ≥0∞` to `ℝ`. -/
-private theorem two_pow_mul_natCast_mul_coe_eq_ofReal (n N : ℕ) (M : ℝ≥0) :
-    2 ^ n * (N : ℝ≥0∞) * M = ENNReal.ofReal (N * (2 ^ n * M)) := by
-  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_natCast, ENNReal.ofReal_ofNat,
-    ENNReal.ofReal_coe_nnreal]
-  ring
-
 /-- **The John–Nirenberg inequality.** Let `f` be integrable on the dyadic cube `Q₀ ⊆ ℝⁿ`,
 with mean oscillation `⨍_Q ‖f - f_Q‖ ≤ M` on every dyadic cube `Q ⊆ Q₀`. Then for every `s`,
 
@@ -294,81 +285,16 @@ private theorem volume_lt_norm_sub_setAverage_le [CompleteSpace E]
     volume {x ∈ dyadicCube q₀.1 q₀.2 | s < ‖f x - ⨍ y in dyadicCube q₀.1 q₀.2, f y ∂volume‖} ≤
       ENNReal.ofReal (2 * Real.exp (-(Real.log 2 * s / (2 ^ (Fintype.card ι + 1) * M)))) *
         volume (dyadicCube q₀.1 q₀.2) := by
-  rcases eq_or_ne M 0 with rfl | hM0
-  · simp only [NNReal.coe_zero, mul_zero, div_zero, neg_zero, Real.exp_zero, mul_one,
-      ENNReal.ofReal_ofNat]
-    exact (measure_mono (sep_subset _ _)).trans (le_mul_of_one_le_left' one_le_two)
-  set a : ℝ := 2 ^ (Fintype.card ι + 1) * M
-  have ha : 0 < a := mul_pos (by positivity) (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hM0))
-  set N := ⌊s / a⌋₊
-  -- The set lies in the superlevel set at `N 2ⁿ⁺¹ M ≤ s`, of measure at most `2⁻ᴺ |Q₀|`.
-  have hN : volume {x ∈ dyadicCube q₀.1 q₀.2 |
-      s < ‖f x - ⨍ y in dyadicCube q₀.1 q₀.2, f y ∂volume‖} ≤
-        2⁻¹ ^ N * volume (dyadicCube q₀.1 q₀.2) := by
-    rcases lt_or_ge s 0 with hs | hs
-    · have hN0 : N = 0 := Nat.floor_eq_zero.2 ((div_neg_of_neg_of_pos hs ha).trans one_pos)
-      rw [hN0, pow_zero, one_mul]
-      exact measure_mono (sep_subset _ _)
-    refine le_trans (measure_mono ?_) (volume_lt_enorm_sub_setAverage_le_inv_two_pow hf hM N)
-    intro x hx
-    refine ⟨hx.1, ?_⟩
-    have hNa : N * a ≤ s := (le_div_iff₀ ha).1 (Nat.floor_le (div_nonneg hs ha.le))
-    rw [two_pow_mul_natCast_mul_coe_eq_ofReal, ← ofReal_norm,
-      ENNReal.ofReal_lt_ofReal_iff ((hNa.trans_lt hx.2).trans_le' (by positivity))]
-    exact hNa.trans_lt hx.2
-  refine hN.trans (mul_le_mul_left ?_ _)
-  -- Since `s / a < N + 1`, `2⁻ᴺ ≤ 2 exp (-(log 2) s / a)`.
-  have hlt : s / a < N + 1 := Nat.lt_floor_add_one _
-  have hlog : 0 < Real.log 2 := Real.log_pos one_lt_two
-  rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos,
-    ← ENNReal.ofReal_pow (by norm_num)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  calc (2 : ℝ)⁻¹ ^ N = Real.exp (-(N * Real.log 2)) := by
-        rw [Real.exp_neg, Real.exp_natCast_mul, Real.exp_log two_pos, inv_pow]
-    _ ≤ Real.exp (Real.log 2 + -(Real.log 2 * s / a)) := by
-        refine Real.exp_le_exp.2 ?_
-        have := mul_lt_mul_of_pos_left hlt hlog
-        rw [mul_div_assoc]
-        nlinarith
-    _ = 2 * Real.exp (-(Real.log 2 * s / a)) := by rw [Real.exp_add, Real.exp_log two_pos]
-
-omit [NormedSpace ℝ E] in
-/-- Pointwise, `exp (σ ‖v‖) ≤ 1 + ∑_N ρ^(N + 1)`, the sum running over the `N` with
-`N 2ⁿ M < ‖v‖`, where `ρ = exp (2ⁿ σ M)`. -/
-private theorem ofReal_exp_mul_norm_le_one_add_tsum (σ : ℝ) (n : ℕ) (M : ℝ≥0) (v : E) :
-    ENNReal.ofReal (Real.exp (σ * ‖v‖)) ≤ 1 + ∑' N : ℕ,
-      if 2 ^ n * (N : ℝ≥0∞) * M < ‖v‖ₑ then ENNReal.ofReal (Real.exp (σ * (2 ^ n * M))) ^ (N + 1)
-      else 0 := by
-  rcases le_or_gt (σ * ‖v‖) 0 with hσy | hσy
-  · rw [← ENNReal.ofReal_one]
-    exact (ENNReal.ofReal_le_ofReal (Real.exp_le_one_iff.2 hσy)).trans le_self_add
-  obtain ⟨hσ, hy⟩ := (pos_and_pos_or_neg_and_neg_of_mul_pos hσy).resolve_right
-    fun h => (norm_nonneg _).not_gt h.2
-  rcases eq_or_ne M 0 with rfl | hM0
-  · -- For `M = 0`, every term of the sum is `1`.
-    have hv : 0 < ‖v‖ₑ := eNorm_pos.2 (norm_pos_iff.1 hy)
-    simp only [ENNReal.coe_zero, mul_zero, hv, ↓reduceIte, NNReal.coe_zero, Real.exp_zero,
-      ENNReal.ofReal_one, one_pow, ENNReal.tsum_const_eq_top_of_ne_zero one_ne_zero, add_top]
-    exact le_top
-  set a : ℝ := 2 ^ n * M
-  have ha : 0 < a := mul_pos (by positivity) (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hM0))
-  -- The level `N = ⌈‖v‖ / a⌉ - 1` has `N a < ‖v‖ ≤ (N + 1) a`.
-  set N := ⌈‖v‖ / a⌉₊ - 1
-  have hN1 : ((N + 1 : ℕ) : ℝ) = ⌈‖v‖ / a⌉₊ := by
-    rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 (Nat.ceil_pos.2 (div_pos hy ha)).ne')]
-  have hN : 2 ^ n * (N : ℝ≥0∞) * M < ‖v‖ₑ := by
-    rw [two_pow_mul_natCast_mul_coe_eq_ofReal, ← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff hy]
-    have := Nat.ceil_lt_add_one (div_pos hy ha).le
-    rw [← hN1, Nat.cast_add_one] at this
-    have h' : (N : ℝ) < ‖v‖ / a := by linarith
-    exact (lt_div_iff₀ ha).1 h'
-  refine le_add_left (le_trans ?_ (_root_.le_tsum _ N))
-  simp only [hN, ↓reduceIte]
-  rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
-  refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
-  rw [← mul_assoc, mul_comm _ σ, mul_assoc, hN1]
-  exact mul_le_mul_of_nonneg_left ((div_le_iff₀ ha).1 (Nat.le_ceil _)) hσ.le |>.trans_eq
-    (by ring)
+  set a : ℝ≥0 := 2 ^ (Fintype.card ι + 1) * M
+  have hdecay (N : ℕ) :
+      volume {x ∈ dyadicCube q₀.1 q₀.2 |
+        (N : ℝ≥0∞) * a < ‖f x - ⨍ y in dyadicCube q₀.1 q₀.2, f y ∂volume‖ₑ} ≤
+          2⁻¹ ^ N * volume (dyadicCube q₀.1 q₀.2) := by
+    have hmul : (N : ℝ≥0∞) * a = 2 ^ (Fintype.card ι + 1) * (N : ℝ≥0∞) * M := by
+      simp only [a, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_ofNat]; ring
+    simpa only [hmul] using volume_lt_enorm_sub_setAverage_le_inv_two_pow hf hM N
+  simpa [a] using
+    measure_inter_lt_norm_le_of_measure_inter_lt_enorm_le_inv_two_pow hdecay s
 
 /-- **Exponential integrability of functions of bounded mean oscillation.** Let `f` be
 integrable on the dyadic cube `Q₀ ⊆ ℝⁿ`, with mean oscillation `⨍_Q ‖f - f_Q‖ ≤ M` on
@@ -384,50 +310,18 @@ private theorem setLIntegral_exp_mul_norm_sub_setAverage_volume_le [CompleteSpac
         ENNReal.ofReal (Real.exp (σ * ‖f x - ⨍ y in dyadicCube q₀.1 q₀.2, f y ∂volume‖)) ≤
       ENNReal.ofReal (1 + 2 * Real.exp (σ * (2 ^ (Fintype.card ι + 1) * M)) /
         (2 - Real.exp (σ * (2 ^ (Fintype.card ι + 1) * M)))) * volume (dyadicCube q₀.1 q₀.2) := by
-  set Q := dyadicCube q₀.1 q₀.2
-  set c := ⨍ y in Q, f y ∂volume
-  set n := Fintype.card ι
-  set a : ℝ := 2 ^ (n + 1) * M
-  set ρ := Real.exp (σ * a)
-  set r := ENNReal.ofReal ρ
-  have hQ : MeasurableSet Q := measurableSet_dyadicCube q₀.1 q₀.2
-  -- The superlevel sets of `‖f - c‖` at the levels `N 2ⁿ⁺¹ M`.
-  set T : ℕ → Set (ι → ℝ) := fun N => {x | 2 ^ (n + 1) * (N : ℝ≥0∞) * M < ‖f x - c‖ₑ}
-  have hT (N : ℕ) : NullMeasurableSet (T N) (volume.restrict Q) :=
-    nullMeasurableSet_lt aemeasurable_const (hf.1.sub aestronglyMeasurable_const).eNorm
-  -- Pointwise, `exp (σ ‖f - c‖) ≤ 1 + ∑_N 1_{T N} ρ^(N + 1)`.
-  have hpt (x : ι → ℝ) : ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ≤
-      1 + ∑' N : ℕ, (T N).indicator (fun _ => r ^ (N + 1)) x := by
-    simp only [indicator_apply, T, mem_ofPred_eq]
-    exact ofReal_exp_mul_norm_le_one_add_tsum σ (n + 1) M (f x - c)
-  -- Integrate, bounding the measure of each `T N ∩ Q` by the dyadic John–Nirenberg inequality.
-  have hvT (N : ℕ) : volume.restrict Q (T N) ≤ 2⁻¹ ^ N * volume Q := by
-    rw [Measure.restrict_apply' hQ]
-    refine le_trans (measure_mono ?_) (volume_lt_enorm_sub_setAverage_le_inv_two_pow hf hM N)
-    exact fun x hx => ⟨hx.2, hx.1⟩
-  have hconst : 1 + r * (1 - r * 2⁻¹)⁻¹ = ENNReal.ofReal (1 + 2 * ρ / (2 - ρ)) := by
-    have hρ0 : 0 < ρ := Real.exp_pos _
-    have h2 : 0 < 1 - ρ / 2 := by linarith
-    rw [show 2 * ρ / (2 - ρ) = ρ * (1 - ρ / 2)⁻¹ by field_simp,
-      ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one,
-      ENNReal.ofReal_mul hρ0.le, ENNReal.ofReal_inv_of_pos h2,
-      ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_div_of_pos two_pos,
-      ENNReal.ofReal_ofNat, ENNReal.div_eq_inv_mul, mul_comm (2⁻¹ : ℝ≥0∞)]
-  calc ∫⁻ x in Q, ENNReal.ofReal (Real.exp (σ * ‖f x - c‖))
-      ≤ ∫⁻ x in Q, (1 + ∑' N : ℕ, (T N).indicator (fun _ => r ^ (N + 1)) x) := lintegral_mono hpt
-    _ = volume Q + ∑' N : ℕ, r ^ (N + 1) * volume.restrict Q (T N) := by
-        rw [lintegral_add_left measurable_const,
-          lintegral_tsum fun N => aemeasurable_const.indicator₀ (hT N), setLIntegral_one]
-        congr 1
-        exact tsum_congr fun N => lintegral_indicator_const₀ (hT N) _
-    _ ≤ volume Q + ∑' N : ℕ, r ^ (N + 1) * (2⁻¹ ^ N * volume Q) := by
-        gcongr with N
-        exact hvT N
-    _ = (1 + r * (1 - r * 2⁻¹)⁻¹) * volume Q := by
-        simp_rw [← mul_assoc, ENNReal.tsum_mul_right, pow_succ', mul_assoc, ← mul_pow,
-          ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
-        ring
-    _ = _ := by rw [hconst]
+  set a : ℝ≥0 := 2 ^ (Fintype.card ι + 1) * M
+  have ha : (a : ℝ) = 2 ^ (Fintype.card ι + 1) * M := by push_cast [a]; rfl
+  have hdecay (N : ℕ) :
+      volume {x ∈ dyadicCube q₀.1 q₀.2 |
+        (N : ℝ≥0∞) * a < ‖f x - ⨍ y in dyadicCube q₀.1 q₀.2, f y ∂volume‖ₑ} ≤
+          2⁻¹ ^ N * volume (dyadicCube q₀.1 q₀.2) := by
+    have hmul : (N : ℝ≥0∞) * a = 2 ^ (Fintype.card ι + 1) * (N : ℝ≥0∞) * M := by
+      simp only [a, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_ofNat]; ring
+    simpa only [hmul] using volume_lt_enorm_sub_setAverage_le_inv_two_pow hf hM N
+  rw [← ha] at hρ ⊢
+  exact setLIntegral_exp_mul_norm_le_of_measure_inter_lt_enorm_le_inv_two_pow
+    (measurableSet_dyadicCube q₀.1 q₀.2) (hf.1.sub aestronglyMeasurable_const) hdecay hρ
 
 /-- Transfer integrability and mean-oscillation bounds on a set and its chosen family of
 subsets from an additive Haar measure to Lebesgue measure. -/
@@ -1328,30 +1222,14 @@ private theorem exists_setLAverage_enorm_sub_setAverage_rpow_le_of_bmoSeminorm_l
       ∫⁻ x in B, ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ ≤ (C₀ + 1 : ℝ≥0) * μ B :=
     (hJN hf hfM (div_mul_cancel₀ A (NNReal.coe_ne_zero.2 hM0.ne')).le x₀ r).trans
       (by gcongr; exact_mod_cast le_self_add)
-  -- Pointwise, `‖v‖ ^ p ≤ (p / σ) ^ p exp (σ ‖v‖) = K M ^ p exp (σ ‖v‖)`.
-  have hpt (x : EuclideanSpace ℝ ι) : ‖f x - c‖ₑ ^ p ≤
-      ENNReal.ofReal (K * (M : ℝ) ^ p) * ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) := by
-    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
-      ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have h := ProbabilityTheory.rpow_abs_le_mul_exp_abs ‖f x - c‖ hp.le hσ.ne'
-    rw [abs_norm, abs_of_pos hσ] at h
-    have hpσ : p / σ = p / A * M := by
-      simp only [σ]
-      field_simp [hA.ne', NNReal.coe_ne_zero.2 hM0.ne']
-    rwa [hpσ, Real.mul_rpow (by positivity) M.coe_nonneg] at h
-  rw [setLAverage_eq]
-  refine ENNReal.div_le_of_le_mul ?_
-  calc ∫⁻ x in B, ‖f x - c‖ₑ ^ p ∂μ
-      ≤ ∫⁻ x in B, ENNReal.ofReal (K * (M : ℝ) ^ p) *
-          ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ := lintegral_mono hpt
-    _ ≤ ENNReal.ofReal (K * (M : ℝ) ^ p) * ((C₀ + 1 : ℝ≥0) * μ B) := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-        gcongr
-    _ = (K.toNNReal * (C₀ + 1) : ℝ≥0) * (M : ℝ≥0∞) ^ p * μ B := by
-        rw [ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_nonneg M.coe_nonneg hp.le,
-          ENNReal.ofReal_coe_nnreal, ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
-        ring
+  refine (setLAverage_enorm_rpow_le_of_setLIntegral_exp_mul_norm_le hσ hint hp).trans_eq ?_
+  have hpσ : p / σ = p / A * M := by
+    simp only [σ]
+    field_simp [hA.ne', NNReal.coe_ne_zero.2 hM0.ne']
+  rw [hpσ, Real.mul_rpow (by positivity) M.coe_nonneg, ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_rpow_of_nonneg M.coe_nonneg hp.le, ENNReal.ofReal_coe_nnreal,
+    ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
+  ring
 
 /-- **The John–Nirenberg inequality in `Lᵖ` form.** For every exponent `0 < p` there is a
 constant `C`, depending only on the dimension `n ≥ 1` and on `p`, such that the following holds
@@ -1368,26 +1246,8 @@ theorem exists_setLAverage_enorm_sub_setAverage_rpow_le_mul_bmoSeminorm_rpow {p 
           C * bmoSeminorm f μ ^ p := by
   obtain ⟨C, hC0, hC⟩ := exists_setLAverage_enorm_sub_setAverage_rpow_le_of_bmoSeminorm_le
     (ι := ι) hp
-  refine ⟨C, fun {E} _ _ _ μ _ f hf x₀ r => ?_⟩
-  rcases eq_or_ne (bmoSeminorm f μ) ∞ with htop | htop
-  · rw [htop, ENNReal.top_rpow_of_pos hp, ENNReal.mul_top (ENNReal.coe_ne_zero.2 hC0.ne')]
-    exact le_top
-  -- For finite `‖f‖_{BMO} = m`, apply the bound with `M = m + ε` and let `ε → 0`.
-  set m := (bmoSeminorm f μ).toNNReal
-  have hm : bmoSeminorm f μ = m := (ENNReal.coe_toNNReal htop).symm
-  have hlim : Tendsto (fun ε : ℝ≥0 => (C : ℝ≥0∞) * ((m + ε : ℝ≥0) : ℝ≥0∞) ^ p) (𝓝[>] 0)
-      (𝓝 (C * (m : ℝ≥0∞) ^ p)) := by
-    have hc : Continuous fun ε : ℝ≥0 => ((m + ε : ℝ≥0) : ℝ≥0∞) ^ p :=
-      ENNReal.continuous_rpow_const.comp
-        (ENNReal.continuous_coe.comp (continuous_const.add continuous_id))
-    have h := hc.tendsto 0
-    rw [add_zero] at h
-    exact (ENNReal.Tendsto.const_mul h (Or.inr ENNReal.coe_ne_top)).mono_left nhdsWithin_le_nhds
-  rw [hm]
-  refine ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun ε hε => hC hf
-    (add_pos_of_nonneg_of_pos zero_le hε) ?_ x₀ r)
-  rw [hm]
-  exact_mod_cast le_self_add
+  exact ⟨C, fun hf x₀ r => le_mul_rpow_of_forall_nnreal_le hp
+    (ENNReal.coe_ne_zero.2 hC0.ne') ENNReal.coe_ne_top fun M hM0 hfM => hC hf hM0 hfM x₀ r⟩
 
 /-- **Functions of bounded mean oscillation are locally in every `Lᵖ`, `p < ∞`.** On
 `ℝⁿ = EuclideanSpace ℝ ι`, `n ≥ 1`, with an additive Haar measure, a function of bounded mean
@@ -1395,30 +1255,8 @@ oscillation lies in `Lᵖ` of every ball for every finite exponent `p`. -/
 theorem MemBMO.memLp_restrict_ball [CompleteSpace E]
     {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure] {f : EuclideanSpace ℝ ι → E}
     (hf : MemBMO f μ) {p : ℝ≥0∞} (hp : p ≠ ∞) (x₀ : EuclideanSpace ℝ ι) (r : ℝ) :
-    MemLp f p (μ.restrict (ball x₀ r)) := by
-  have hfm : AEStronglyMeasurable f (μ.restrict (ball x₀ r)) :=
-    hf.locallyIntegrable.aestronglyMeasurable.restrict
-  rcases eq_or_ne p 0 with rfl | hp0
-  · refine memLp_zero_iff.2 ⟨hfm, (measure_mono (Set.subset_univ _)).trans_lt ?_⟩
-    rw [Measure.restrict_apply_univ]
-    exact measure_ball_lt_top
-  have hB : μ (ball x₀ r) ≠ ∞ := measure_ball_lt_top.ne
-  have : IsFiniteMeasure (μ.restrict (ball x₀ r)) := isFiniteMeasure_restrict.2 hB
-  set c := ⨍ y in ball x₀ r, f y ∂μ
-  -- `f - c` lies in `Lᵖ(B)` by the `Lᵖ` form of the John–Nirenberg inequality.
-  have hsub : MemLp (fun x => f x - c) p (μ.restrict (ball x₀ r)) := by
-    refine (memLp_iff_lintegral_rpow_eNorm_lt_top hp0 hp
-      (hfm.sub aestronglyMeasurable_const)).2 ?_
-    obtain ⟨C, hC⟩ := exists_setLAverage_enorm_sub_setAverage_rpow_le_mul_bmoSeminorm_rpow
-      (ι := ι) (ENNReal.toReal_pos hp0 hp)
-    rw [← measure_mul_setLAverage _ hB]
-    exact ENNReal.mul_lt_top hB.lt_top ((hC hf.locallyIntegrable x₀ r).trans_lt
-      (ENNReal.mul_lt_top ENNReal.coe_lt_top
-        (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hf.bmoSeminorm_ne_top)))
-  convert hsub.add (memLp_const c) using 1
-  ext x
-  simp
-
+    MemLp f p (μ.restrict (ball x₀ r)) :=
+  hf.memLp_restrict_ball_of_isDoubling (isDoubling_of_isAddHaarMeasure μ) hp x₀ r
 end Lp
 
 end EuclideanBall

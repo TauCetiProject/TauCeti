@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Lp
+public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import TauCeti.MeasureTheory.Measure.Doubling
 import Mathlib.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Covering.DensityTheorem
@@ -41,6 +42,19 @@ Euclidean space to arbitrary spaces of homogeneous type, without requiring a dya
   exponential tail decay (`TauCeti.measure_ball_inter_lt_norm_sub_setAverage_le_of_isDoubling`)
   and exponential integrability
   (`TauCeti.setLIntegral_exp_mul_norm_sub_setAverage_ball_le_of_isDoubling`).
+* **Shared exponential-tail and `Lᵖ` transfer lemmas** (reused by both the Euclidean dyadic
+  John–Nirenberg file `TauCeti.MeasureTheory.Integral.JohnNirenberg` and the doubling-space
+  theorems here): from geometric superlevel decay `μ({x ∈ S | N a < ‖g x‖ₑ}) ≤ 2⁻ᴺ μ(S)` at any
+  step `a : ℝ≥0`, derive exponential tail decay
+  (`TauCeti.measure_inter_lt_norm_le_of_measure_inter_lt_enorm_le_inv_two_pow`), exponential
+  integrability
+  (`TauCeti.setLIntegral_exp_mul_norm_le_of_measure_inter_lt_enorm_le_inv_two_pow`, via
+  `TauCeti.ofReal_exp_mul_norm_le_one_add_tsum`), the `Lᵖ` average bound
+  (`TauCeti.setLAverage_enorm_rpow_le_of_setLIntegral_exp_mul_norm_le`), and the `ε → 0`
+  limiting step (`TauCeti.le_mul_rpow_of_forall_nnreal_le`).
+* **Additive Haar measures are doubling**: every additive Haar measure on a finite-dimensional
+  real normed space is doubling with constant `2 ^ Module.finrank ℝ E`
+  (`TauCeti.isDoubling_of_isAddHaarMeasure`).
 * **`BMOᵖ` equivalence on doubling spaces**: for every `0 < p`,
   `⨍_B ‖f - f_B‖ ^ p ≤ C(D, p) ‖f‖_{BMO} ^ p`
   (`TauCeti.setLAverage_enorm_sub_setAverage_rpow_le_of_isDoubling`) and
@@ -390,7 +404,7 @@ private theorem setLAverage_enorm_sub_setAverage_ball_two_mul_le_of_isDoubling
 private theorem exists_vitali_balls_sum_le [OpensMeasurableSpace X] [IsLocallyFiniteMeasure μ]
     [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {f : X → F} (hf : AEStronglyMeasurable f μ)
     {M : ℝ≥0} (hfM : bmoSeminorm f μ ≤ M) {x₀ : X} {r₀ : ℝ} (hr₀ : 0 < r₀) {E' : Set X}
-    (hE'B : E' ⊆ ball x₀ r₀) {rfun : X → ℝ} {β : ℝ≥0∞} (hβ0 : β ≠ 0)
+    (hE'B : E' ⊆ ball x₀ r₀) {rfun : X → ℝ} {β : ℝ≥0∞}
     (hpos : ∀ y ∈ E', 0 < rfun y) (hlt : ∀ y ∈ E', rfun y < r₀ / 3)
     (hgt : ∀ y ∈ E', β < ⨍⁻ z in ball y (rfun y), ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ) :
     ∃ u ⊆ E', u.Countable ∧ E' ⊆ ⋃ y ∈ u, ball y (4 * rfun y) ∧
@@ -433,14 +447,9 @@ private theorem exists_vitali_balls_sum_le [OpensMeasurableSpace X] [IsLocallyFi
           mul_le_mul' (hD.measure_ball_two_mul_le x₀ r₀)
             (setLAverage_enorm_sub_setAverage_ball_two_mul_le_of_isDoubling hD hf hfM x₀ hr₀)
       _ = (D : ℝ≥0∞) * (1 + (D : ℝ≥0∞)) * M * μ (ball x₀ r₀) := by ring
-  have hu_cnt : u.Countable := by
-    have hfin : ∑' y : u, μ (ball (y : X) (rfun y)) ≠ ∞ := fun htop ↦ by
-      have hle := hsum; rw [htop, ENNReal.mul_top hβ0] at hle
-      exact (ENNReal.mul_ne_top (by finiteness) (hD.measure_ball_ne_top x₀ r₀)) (top_unique hle)
-    have hc := Summable.countable_support_ennreal hfin
-    rw [Function.support_eq_univ fun y : u ↦
-      (isOpen_ball.measure_pos μ (hne y (huE' y.property))).ne'] at hc
-    exact countable_coe_iff.1 (countable_univ_iff.1 hc)
+  have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
+  have hu_cnt : u.Countable :=
+    hdisj.countable_of_isOpen (fun _ _ ↦ isOpen_ball) (fun y hy ↦ hne y (huE' hy))
   exact ⟨u, huE', hu_cnt, hE'sub, hsum⟩
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] in
@@ -569,9 +578,6 @@ theorem measure_ball_inter_lt_enorm_sub_setAverage_le_inv_two_pow_of_isDoubling
       · rw [measure_ball_inter_lt_enorm_sub_eq_zero_of_bmoSeminorm_eq_zero hD
           hf.aestronglyMeasurable (nonpos_iff_eq_zero.1 (by simpa using hfM)) x₀ r₀]
         exact zero_le
-      have hβ0 : β ≠ 0 := mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero
-        (pow_ne_zero 3 (ENNReal.coe_ne_zero.2 (zero_lt_one.trans_le hD1).ne'))) (by simp))
-        (ENNReal.coe_ne_zero.2 hM0)
       -- Restrict to the a.e. subset `E'` where Lebesgue differentiation on open balls holds.
       have hae := ae_forall_lt_exists_ball_lt_setLAverage hD hf c₀ hr₀
       set E' := {y ∈ E | ∀ t : ℝ≥0∞, t < ‖f y - c₀‖ₑ →
@@ -588,7 +594,7 @@ theorem measure_ball_inter_lt_enorm_sub_setAverage_le_inv_two_pow_of_isDoubling
       set rfun : X → ℝ := fun y ↦ if h : y ∈ E' then rad ⟨y, h⟩ else 0
       have hrfun {y : X} (hy : y ∈ E') : rfun y = rad ⟨y, hy⟩ := by simp [rfun, hy]
       obtain ⟨u, huE', hu_cnt, hE'sub, hsum⟩ := exists_vitali_balls_sum_le hD
-        hf.aestronglyMeasurable hfM hr₀ ((sep_subset E _).trans (sep_subset B₀ _)) hβ0
+        hf.aestronglyMeasurable hfM hr₀ ((sep_subset E _).trans (sep_subset B₀ _))
         (fun y hy ↦ hrfun hy ▸ hrad_pos ⟨y, hy⟩) (fun y hy ↦ hrfun hy ▸ hrad_lt ⟨y, hy⟩)
         (fun y hy ↦ hrfun hy ▸ hrad_gt ⟨y, hy⟩)
       -- Sum the induction hypothesis over `u`, multiply by `β`, apply `hsum`, and cancel `β`.
@@ -608,39 +614,190 @@ theorem measure_ball_inter_lt_enorm_sub_setAverage_le_inv_two_pow_of_isDoubling
         exact mem_iUnion₂.2 ⟨y, hy, hx, hxy⟩
       exact johnNirenberg_inductive_cancel hD1 hM0 N hμE_le hsum
 
-/-! ### Exponential decay, exponential integrability, and `BMOᵖ` equivalence -/
+end Doubling
 
-/-- Helper converting `K * N * M` in `ℝ≥0∞` to `ENNReal.ofReal (N * a)`. -/
-private theorem two_mul_pow_three_mul_natCast_mul_eq_ofReal (D M : ℝ≥0) (N : ℕ) :
-    (2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2)) * (N : ℝ≥0∞) * M =
-      ENNReal.ofReal ((N : ℝ) * (2 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2) * M)) := by
-  have h1 : (0 : ℝ) ≤ 2 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2) := by positivity
-  have h2 : (0 : ℝ) ≤ 2 * (D : ℝ) ^ 3 := by positivity
-  simp only [ENNReal.ofReal_mul (Nat.cast_nonneg N), ENNReal.ofReal_natCast,
-    ENNReal.ofReal_mul h1, ENNReal.ofReal_mul h2, ENNReal.ofReal_mul zero_le_two,
-    ENNReal.ofReal_ofNat, ENNReal.ofReal_pow D.coe_nonneg,
-    ENNReal.ofReal_add zero_le_one (by positivity : (0 : ℝ) ≤ (D : ℝ) ^ 2),
-    ENNReal.ofReal_one, ENNReal.ofReal_coe_nnreal]
-  ring
+/-! ### Exponential tail decay, exponential integrability, and `Lᵖ` transfer -/
 
-/-- Comparing `2⁻¹ ^ ⌊s / a⌋₊` with `2 * exp (-(log 2 * s / a))` for `s > 0` and `a > 0`. -/
-private theorem inv_two_pow_floor_le_two_mul_exp (s a : ℝ) :
-    (2⁻¹ : ℝ≥0∞) ^ ⌊s / a⌋₊ ≤ ENNReal.ofReal (2 * Real.exp (-(Real.log 2 * s / a))) := by
+section ExponentialTail
+
+/-- From geometric superlevel decay `μ({x ∈ S | N * a < ‖g x‖ₑ}) ≤ 2⁻ᴺ μ(S)` at every `N : ℕ`
+with step `a : ℝ≥0`, deduce the exponential tail bound
+`μ({x ∈ S | s < ‖g x‖}) ≤ 2 exp (-(log 2) s / a) μ(S)` for every `s : ℝ`. For `a = 0` the
+right-hand side is `2 μ(S)` by the convention `s / 0 = 0`, and the bound holds trivially. -/
+theorem measure_inter_lt_norm_le_of_measure_inter_lt_enorm_le_inv_two_pow
+    {α : Type*} [MeasurableSpace α] {μ : Measure α} {S : Set α}
+    {G : Type*} [SeminormedAddCommGroup G] {g : α → G} {a : ℝ≥0}
+    (hdecay : ∀ N : ℕ, μ {x ∈ S | (N : ℝ≥0∞) * a < ‖g x‖ₑ} ≤ 2⁻¹ ^ N * μ S) (s : ℝ) :
+    μ {x ∈ S | s < ‖g x‖} ≤
+      ENNReal.ofReal (2 * Real.exp (-(Real.log 2 * s / a))) * μ S := by
+  rcases eq_or_ne a 0 with rfl | ha0
+  · simp only [NNReal.coe_zero, div_zero, neg_zero, Real.exp_zero, mul_one, ENNReal.ofReal_ofNat]
+    exact (measure_mono (sep_subset S _)).trans (le_mul_of_one_le_left' one_le_two)
+  rcases le_or_gt s 0 with hs | hs
+  · refine (measure_mono (sep_subset S _)).trans ?_
+    have hexp : 1 ≤ Real.exp (-(Real.log 2 * s / a)) :=
+      Real.one_le_exp (neg_nonneg.2 (div_nonpos_of_nonpos_of_nonneg
+        (mul_nonpos_of_nonneg_of_nonpos (Real.log_nonneg one_le_two) hs) a.coe_nonneg))
+    have h1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * Real.exp (-(Real.log 2 * s / a))) := by
+      rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (by linarith)
+    simpa using mul_le_mul_left h1 (μ S)
+  have ha : 0 < (a : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 ha0)
   set N : ℕ := ⌊s / a⌋₊
+  have hNa : (N : ℝ) * a ≤ s := (le_div_iff₀ ha).1 (Nat.floor_le (div_nonneg hs.le ha.le))
+  have hsub : {x ∈ S | s < ‖g x‖} ⊆ {x ∈ S | (N : ℝ≥0∞) * a < ‖g x‖ₑ} := fun x hx ↦ by
+    refine ⟨hx.1, ?_⟩
+    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_coe_nnreal,
+      ← ENNReal.ofReal_mul (Nat.cast_nonneg N), ← ofReal_norm,
+      ENNReal.ofReal_lt_ofReal_iff (hs.trans hx.2)]
+    exact hNa.trans_lt hx.2
+  refine (measure_mono hsub).trans ((hdecay N).trans (mul_le_mul_left ?_ _))
   have hpow : (2⁻¹ : ℝ≥0∞) ^ N = ENNReal.ofReal (Real.exp (-(N : ℝ) * Real.log 2)) := by
     rw [neg_mul, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log two_pos,
       ENNReal.ofReal_inv_of_pos (pow_pos two_pos N), ENNReal.ofReal_pow zero_le_two,
       ENNReal.ofReal_ofNat, ENNReal.inv_pow]
   rw [hpow]
   refine ENNReal.ofReal_le_ofReal ?_
-  have hlt : s / a - 1 < (N : ℝ) := by linarith [Nat.lt_floor_add_one (s / a)]
+  have hlt : s / a - 1 < (N : ℝ) := by linarith [Nat.lt_floor_add_one (s / (a : ℝ))]
   calc Real.exp (-(N : ℝ) * Real.log 2)
       ≤ Real.exp (Real.log 2 + -(Real.log 2 * s / a)) := by
         refine Real.exp_le_exp.2 ?_
         have := mul_lt_mul_of_pos_left hlt (Real.log_pos one_lt_two)
-        rw [mul_div_assoc]
-        nlinarith
+        rw [mul_div_assoc]; nlinarith
     _ = 2 * Real.exp (-(Real.log 2 * s / a)) := by rw [Real.exp_add, Real.exp_log two_pos]
+
+/-- Pointwise, for any step `a : ℝ≥0`,
+`exp (σ ‖v‖) ≤ 1 + ∑' N, 1_{N * a < ‖v‖ₑ} exp (σ a)^(N + 1)`. -/
+theorem ofReal_exp_mul_norm_le_one_add_tsum {G : Type*} [SeminormedAddCommGroup G]
+    (σ : ℝ) (a : ℝ≥0) (v : G) :
+    ENNReal.ofReal (Real.exp (σ * ‖v‖)) ≤ 1 + ∑' N : ℕ,
+      if (N : ℝ≥0∞) * a < ‖v‖ₑ then ENNReal.ofReal (Real.exp (σ * a)) ^ (N + 1) else 0 := by
+  rcases le_or_gt (σ * ‖v‖) 0 with hσy | hσy
+  · rw [← ENNReal.ofReal_one]
+    exact (ENNReal.ofReal_le_ofReal (Real.exp_le_one_iff.2 hσy)).trans le_self_add
+  obtain ⟨hσ, hy⟩ := (pos_and_pos_or_neg_and_neg_of_mul_pos hσy).resolve_right
+    fun h ↦ (norm_nonneg _).not_gt h.2
+  rcases eq_or_ne a 0 with rfl | ha0
+  · have hv : 0 < ‖v‖ₑ := by rw [← ofReal_norm]; exact ENNReal.ofReal_pos.2 hy
+    simp only [ENNReal.coe_zero, mul_zero, hv, ↓reduceIte, NNReal.coe_zero, Real.exp_zero,
+      ENNReal.ofReal_one, one_pow, ENNReal.tsum_const_eq_top_of_ne_zero one_ne_zero, add_top]
+    exact le_top
+  have ha : 0 < (a : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 ha0)
+  set N := ⌈‖v‖ / a⌉₊ - 1
+  have hN1 : ((N + 1 : ℕ) : ℝ) = ⌈‖v‖ / a⌉₊ := by
+    rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 (Nat.ceil_pos.2 (div_pos hy ha)).ne')]
+  have hN : (N : ℝ≥0∞) * a < ‖v‖ₑ := by
+    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_coe_nnreal,
+      ← ENNReal.ofReal_mul (Nat.cast_nonneg N), ← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff hy]
+    have := Nat.ceil_lt_add_one (div_pos hy ha).le
+    rw [← hN1, Nat.cast_add_one] at this
+    exact (lt_div_iff₀ ha).1 (by linarith)
+  refine le_add_left (le_trans ?_ (_root_.le_tsum _ N))
+  simp only [hN, ↓reduceIte]
+  rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
+  refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
+  rw [← mul_assoc, mul_comm _ σ, mul_assoc, hN1]
+  exact (mul_le_mul_of_nonneg_left ((div_le_iff₀ ha).1 (Nat.le_ceil _)) hσ.le).trans_eq (by ring)
+
+/-- From geometric superlevel decay `μ({x ∈ S | N * a < ‖g x‖ₑ}) ≤ 2⁻ᴺ μ(S)` at every `N : ℕ`
+with step `a : ℝ≥0`, deduce exponential integrability on `S`: whenever `ρ = exp (σ a) < 2`,
+`∫⁻ x in S, exp (σ ‖g x‖) ∂μ ≤ (1 + 2 ρ / (2 - ρ)) μ(S)`. -/
+theorem setLIntegral_exp_mul_norm_le_of_measure_inter_lt_enorm_le_inv_two_pow
+    {α : Type*} [MeasurableSpace α] {μ : Measure α} {S : Set α} (hS : MeasurableSet S)
+    {G : Type*} [SeminormedAddCommGroup G] {g : α → G}
+    (hg : AEStronglyMeasurable g (μ.restrict S)) {a : ℝ≥0}
+    (hdecay : ∀ N : ℕ, μ {x ∈ S | (N : ℝ≥0∞) * a < ‖g x‖ₑ} ≤ 2⁻¹ ^ N * μ S)
+    {σ : ℝ} (hρ : Real.exp (σ * a) < 2) :
+    ∫⁻ x in S, ENNReal.ofReal (Real.exp (σ * ‖g x‖)) ∂μ ≤
+      ENNReal.ofReal (1 + 2 * Real.exp (σ * a) / (2 - Real.exp (σ * a))) * μ S := by
+  set ρ := Real.exp (σ * a)
+  set r := ENNReal.ofReal ρ
+  set T : ℕ → Set α := fun N ↦ {x | (N : ℝ≥0∞) * a < ‖g x‖ₑ}
+  have hT (N : ℕ) : NullMeasurableSet (T N) (μ.restrict S) :=
+    nullMeasurableSet_lt aemeasurable_const hg.eNorm
+  have hpt (x : α) : ENNReal.ofReal (Real.exp (σ * ‖g x‖)) ≤
+      1 + ∑' N : ℕ, (T N).indicator (fun _ ↦ r ^ (N + 1)) x := by
+    simp only [indicator_apply, T, mem_ofPred_eq]
+    exact ofReal_exp_mul_norm_le_one_add_tsum σ a (g x)
+  have hμT (N : ℕ) : μ.restrict S (T N) ≤ 2⁻¹ ^ N * μ S := by
+    rw [Measure.restrict_apply' hS]
+    have hsub : T N ∩ S ⊆ {x ∈ S | (N : ℝ≥0∞) * a < ‖g x‖ₑ} := fun x hx ↦ ⟨hx.2, hx.1⟩
+    exact (measure_mono hsub).trans (hdecay N)
+  have hconst : 1 + r * (1 - r * 2⁻¹)⁻¹ = ENNReal.ofReal (1 + 2 * ρ / (2 - ρ)) := by
+    have hρ0 : 0 < ρ := Real.exp_pos _
+    have h2 : 0 < 1 - ρ / 2 := by linarith
+    have hdiv : 2 * ρ / (2 - ρ) = ρ * (1 - ρ / 2)⁻¹ := by field_simp
+    rw [hdiv, ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one,
+      ENNReal.ofReal_mul hρ0.le, ENNReal.ofReal_inv_of_pos h2,
+      ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_div_of_pos two_pos,
+      ENNReal.ofReal_ofNat, ENNReal.div_eq_inv_mul, mul_comm (2⁻¹ : ℝ≥0∞)]
+  calc ∫⁻ x in S, ENNReal.ofReal (Real.exp (σ * ‖g x‖)) ∂μ
+      ≤ ∫⁻ x in S, (1 + ∑' N : ℕ, (T N).indicator (fun _ ↦ r ^ (N + 1)) x) ∂μ := lintegral_mono hpt
+    _ = μ S + ∑' N : ℕ, r ^ (N + 1) * μ.restrict S (T N) := by
+        rw [lintegral_add_left measurable_const,
+          lintegral_tsum fun N ↦ aemeasurable_const.indicator₀ (hT N), setLIntegral_one]
+        congr 1; exact tsum_congr fun N ↦ lintegral_indicator_const₀ (hT N) _
+    _ ≤ μ S + ∑' N : ℕ, r ^ (N + 1) * (2⁻¹ ^ N * μ S) := by gcongr with N; exact hμT N
+    _ = (1 + r * (1 - r * 2⁻¹)⁻¹) * μ S := by
+        simp_rw [← mul_assoc, ENNReal.tsum_mul_right, pow_succ', mul_assoc, ← mul_pow,
+          ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+        ring
+    _ = _ := by rw [hconst]
+
+/-- From exponential integrability `∫⁻ x in S, exp (σ ‖g x‖) ∂μ ≤ C * μ(S)` with `0 < σ`, deduce
+the `Lᵖ` average bound `⨍⁻ x in S, ‖g x‖ₑ ^ p ∂μ ≤ (p / σ)^p * C` for every `0 < p`. -/
+theorem setLAverage_enorm_rpow_le_of_setLIntegral_exp_mul_norm_le
+    {α : Type*} [MeasurableSpace α] {μ : Measure α} {S : Set α}
+    {G : Type*} [SeminormedAddCommGroup G] {g : α → G}
+    {σ : ℝ} (hσ : 0 < σ) {C : ℝ≥0∞}
+    (hexp : ∫⁻ x in S, ENNReal.ofReal (Real.exp (σ * ‖g x‖)) ∂μ ≤ C * μ S)
+    {p : ℝ} (hp : 0 < p) :
+    ⨍⁻ x in S, ‖g x‖ₑ ^ p ∂μ ≤ ENNReal.ofReal ((p / σ) ^ p) * C := by
+  have hpt (x : α) : ‖g x‖ₑ ^ p ≤
+      ENNReal.ofReal ((p / σ) ^ p) * ENNReal.ofReal (Real.exp (σ * ‖g x‖)) := by
+    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
+      ← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have h := ProbabilityTheory.rpow_abs_le_mul_exp_abs ‖g x‖ hp.le hσ.ne'
+    rwa [abs_norm, abs_of_pos hσ] at h
+  rw [setLAverage_eq]
+  refine ENNReal.div_le_of_le_mul ?_
+  calc ∫⁻ x in S, ‖g x‖ₑ ^ p ∂μ
+      ≤ ∫⁻ x in S, ENNReal.ofReal ((p / σ) ^ p) * ENNReal.ofReal (Real.exp (σ * ‖g x‖)) ∂μ :=
+        lintegral_mono hpt
+    _ ≤ ENNReal.ofReal ((p / σ) ^ p) * (C * μ S) := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]; gcongr
+    _ = ENNReal.ofReal ((p / σ) ^ p) * C * μ S := by rw [mul_assoc]
+
+/-- If `X ≤ C * M ^ p` for every positive `M : ℝ≥0` with `m ≤ M`, where `0 < p` and
+`C ≠ 0`, `C ≠ ∞`, then `X ≤ C * m ^ p`. -/
+theorem le_mul_rpow_of_forall_nnreal_le {X C m : ℝ≥0∞} {p : ℝ} (hp : 0 < p)
+    (hC0 : C ≠ 0) (hCtop : C ≠ ∞)
+    (h : ∀ M : ℝ≥0, 0 < M → m ≤ M → X ≤ C * (M : ℝ≥0∞) ^ p) :
+    X ≤ C * m ^ p := by
+  rcases eq_or_ne m ∞ with rfl | htop
+  · rw [ENNReal.top_rpow_of_pos hp, ENNReal.mul_top hC0]; exact le_top
+  set m₀ := m.toNNReal
+  have hm : m = m₀ := (ENNReal.coe_toNNReal htop).symm
+  have hlim : Tendsto (fun ε : ℝ≥0 ↦ C * ((m₀ + ε : ℝ≥0) : ℝ≥0∞) ^ p) (𝓝[>] 0)
+      (𝓝 (C * (m₀ : ℝ≥0∞) ^ p)) := by
+    have hc : Continuous fun ε : ℝ≥0 ↦ ((m₀ + ε : ℝ≥0) : ℝ≥0∞) ^ p :=
+      ENNReal.continuous_rpow_const.comp
+        (ENNReal.continuous_coe.comp (continuous_const.add continuous_id))
+    have h0 := hc.tendsto 0
+    rw [add_zero] at h0
+    exact (ENNReal.Tendsto.const_mul h0 (Or.inr hCtop)).mono_left nhdsWithin_le_nhds
+  rw [hm]
+  refine ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun ε hε ↦
+    h (m₀ + ε) (add_pos_of_nonneg_of_pos zero_le hε) ?_)
+  rw [hm]
+  exact_mod_cast le_self_add
+
+end ExponentialTail
+
+section DoublingTail
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} {D : ℝ≥0}
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
 /-- **The John–Nirenberg inequality on a space of homogeneous type.** For a locally finite,
 open-positive doubling measure `μ` with doubling constant `D` and a locally integrable function
@@ -654,91 +811,19 @@ theorem measure_ball_inter_lt_norm_sub_setAverage_le_of_isDoubling
     μ {y ∈ ball x₀ r₀ | s < ‖f y - ⨍ z in ball x₀ r₀, f z ∂μ‖} ≤
       ENNReal.ofReal (2 * Real.exp (-(Real.log 2 * s /
         (2 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2) * M)))) * μ (ball x₀ r₀) := by
-  have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
-  set a : ℝ := 2 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2) * M
-  -- Handle `s ≤ 0`, `M = 0`, and null balls directly.
-  rcases le_or_gt s 0 with hs | hs
-  · refine (measure_mono (sep_subset (ball x₀ r₀) _)).trans ?_
-    have hexp : 1 ≤ Real.exp (-(Real.log 2 * s / a)) :=
-      Real.one_le_exp (neg_nonneg.2 (div_nonpos_of_nonpos_of_nonneg
-        (mul_nonpos_of_nonneg_of_nonpos (Real.log_nonneg one_le_two) hs) (by positivity)))
-    have h1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * Real.exp (-(Real.log 2 * s / a))) := by
-      rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (by linarith)
-    simpa using mul_le_mul_left h1 (μ (ball x₀ r₀))
-  rcases eq_or_ne M 0 with rfl | hM0
-  · have hsub0 : {y ∈ ball x₀ r₀ | s < ‖f y - ⨍ z in ball x₀ r₀, f z ∂μ‖} ⊆
-        {y ∈ ball x₀ r₀ | ENNReal.ofReal s < ‖f y - ⨍ z in ball x₀ r₀, f z ∂μ‖ₑ} :=
-      fun y hy ↦ ⟨hy.1, by
-        rw [← ofReal_norm]
-        exact (ENNReal.ofReal_lt_ofReal_iff (hs.trans hy.2)).2 hy.2⟩
-    refine (measure_mono hsub0).trans ?_
-    rw [measure_ball_inter_lt_enorm_sub_eq_zero_of_bmoSeminorm_eq_zero hD
-      hf.aestronglyMeasurable (nonpos_iff_eq_zero.1 (by simpa using hfM)) x₀ r₀]
-    exact zero_le
-  rcases eq_or_ne (μ (ball x₀ r₀)) 0 with hB0 | hB0
-  · exact (measure_mono (sep_subset (ball x₀ r₀) _)).trans (by simp [hB0])
-  have hD1 : (1 : ℝ≥0) ≤ D := one_le_of_isDoubling_of_measure_ball_ne_zero hD hB0
-  have hD0 : 0 < (D : ℝ) := by exact_mod_cast (zero_lt_one.trans_le hD1)
-  -- Apply geometric decay at `N = ⌊s / a⌋₊`.
-  have ha : 0 < a :=
-    mul_pos (mul_pos (mul_pos two_pos (pow_pos hD0 3)) (by positivity))
-      (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hM0))
-  set N : ℕ := ⌊s / a⌋₊
-  have hNa : (2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2)) * (N : ℝ≥0∞) * M ≤ ENNReal.ofReal s := by
-    rw [two_mul_pow_three_mul_natCast_mul_eq_ofReal]
-    exact ENNReal.ofReal_le_ofReal ((le_div_iff₀ ha).1 (Nat.floor_le (div_nonneg hs.le ha.le)))
-  have hsub : {y ∈ ball x₀ r₀ | s < ‖f y - ⨍ z in ball x₀ r₀, f z ∂μ‖} ⊆
-      {y ∈ ball x₀ r₀ | (2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2)) * (N : ℝ≥0∞) * M <
-        ‖f y - ⨍ z in ball x₀ r₀, f z ∂μ‖ₑ} := fun y hy ↦
-    ⟨hy.1, hNa.trans_lt (by
-      rw [← ofReal_norm]
-      exact (ENNReal.ofReal_lt_ofReal_iff (hs.trans hy.2)).2 hy.2)⟩
-  refine (measure_mono hsub).trans
-    ((measure_ball_inter_lt_enorm_sub_setAverage_le_inv_two_pow_of_isDoubling
-      hD hf hfM N x₀ r₀).trans ?_)
-  exact mul_le_mul_left (inv_two_pow_floor_le_two_mul_exp s a) _
-
-omit [NormedSpace ℝ F] [CompleteSpace F] in
-/-- Pointwise bound `exp (σ ‖v‖) ≤ 1 + ∑' N, 1_{K N M < ‖v‖ₑ} exp (σ a)^(N + 1)`. -/
-private theorem ofReal_exp_mul_norm_le_one_add_tsum_doubling (σ : ℝ) (D M : ℝ≥0) (v : F) :
-    ENNReal.ofReal (Real.exp (σ * ‖v‖)) ≤ 1 + ∑' N : ℕ,
-      if (2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2)) * (N : ℝ≥0∞) * M < ‖v‖ₑ
-      then ENNReal.ofReal (Real.exp (σ * (2 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2) * M))) ^ (N + 1)
-      else 0 := by
-  set K : ℝ≥0∞ := 2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2)
-  set a : ℝ := 2 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2) * M
-  rcases le_or_gt (σ * ‖v‖) 0 with hσy | hσy
-  · rw [← ENNReal.ofReal_one]
-    exact (ENNReal.ofReal_le_ofReal (Real.exp_le_one_iff.2 hσy)).trans le_self_add
-  obtain ⟨hσ, hy⟩ := (pos_and_pos_or_neg_and_neg_of_mul_pos hσy).resolve_right
-    fun h ↦ (norm_nonneg _).not_gt h.2
-  rcases eq_or_ne a 0 with ha0 | ha0
-  · have hKM0 : K * M = 0 := by
-      have h1 := two_mul_pow_three_mul_natCast_mul_eq_ofReal D M 1
-      simp only [Nat.cast_one, mul_one, one_mul] at h1
-      have h1' : K * M = ENNReal.ofReal a := h1
-      rw [h1', ha0, ENNReal.ofReal_zero]
-    have hv : 0 < ‖v‖ₑ := eNorm_pos.2 (norm_pos_iff.1 hy)
-    have hif : ∀ N : ℕ, K * (N : ℝ≥0∞) * M < ‖v‖ₑ := fun N ↦ by
-      rw [mul_right_comm, hKM0, zero_mul]; exact hv
-    simp only [hif, ↓reduceIte, ha0, mul_zero, Real.exp_zero, ENNReal.ofReal_one, one_pow,
-      ENNReal.tsum_const_eq_top_of_ne_zero one_ne_zero, add_top]
-    exact le_top
-  have ha : 0 < a := lt_of_le_of_ne (by positivity) (Ne.symm ha0)
-  set N := ⌈‖v‖ / a⌉₊ - 1
-  have hN1 : ((N + 1 : ℕ) : ℝ) = ⌈‖v‖ / a⌉₊ := by
-    rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 (Nat.ceil_pos.2 (div_pos hy ha)).ne')]
-  have hN : K * (N : ℝ≥0∞) * M < ‖v‖ₑ := by
-    rw [two_mul_pow_three_mul_natCast_mul_eq_ofReal, ← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff hy]
-    have := Nat.ceil_lt_add_one (div_pos hy ha).le
-    rw [← hN1, Nat.cast_add_one] at this
-    exact (lt_div_iff₀ ha).1 (by linarith)
-  refine le_add_left (le_trans ?_ (_root_.le_tsum _ N))
-  simp only [hN, ↓reduceIte]
-  rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
-  refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
-  rw [← mul_assoc, mul_comm _ σ, mul_assoc, hN1]
-  exact (mul_le_mul_of_nonneg_left ((div_le_iff₀ ha).1 (Nat.le_ceil _)) hσ.le).trans_eq (by ring)
+  set a : ℝ≥0 := 2 * D ^ 3 * (1 + D ^ 2) * M
+  have hdecay (N : ℕ) :
+      μ {y ∈ ball x₀ r₀ | (N : ℝ≥0∞) * a < ‖f y - ⨍ z in ball x₀ r₀, f z ∂μ‖ₑ} ≤
+        2⁻¹ ^ N * μ (ball x₀ r₀) := by
+    have hmul : (N : ℝ≥0∞) * a =
+        (2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2)) * (N : ℝ≥0∞) * M := by
+      simp only [a, ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_pow, ENNReal.coe_ofNat,
+        ENNReal.coe_one]
+      ring
+    simpa only [hmul] using measure_ball_inter_lt_enorm_sub_setAverage_le_inv_two_pow_of_isDoubling
+      hD hf hfM N x₀ r₀
+  simpa [a] using
+    measure_inter_lt_norm_le_of_measure_inter_lt_enorm_le_inv_two_pow hdecay s
 
 /-- **Exponential integrability on a space of homogeneous type.** If `bmoSeminorm f μ ≤ M` and
 `ρ = exp (σ * 2 D³ (1 + D²) M) < 2`, then on every ball `B = B(x₀, r₀)`,
@@ -753,47 +838,22 @@ theorem setLIntegral_exp_mul_norm_sub_setAverage_ball_le_of_isDoubling
       ENNReal.ofReal (1 + 2 * Real.exp (σ * (2 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2) * M)) /
         (2 - Real.exp (σ * (2 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2) * M)))) * μ (ball x₀ r₀) := by
   have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
-  set B := ball x₀ r₀
-  set c := ⨍ y in B, f y ∂μ
-  set K : ℝ≥0∞ := 2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2)
-  set ρ := Real.exp (σ * (2 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2) * M))
-  set r := ENNReal.ofReal ρ
-  set T : ℕ → Set X := fun N ↦ {x | K * (N : ℝ≥0∞) * M < ‖f x - c‖ₑ}
-  have hT (N : ℕ) : NullMeasurableSet (T N) (μ.restrict B) :=
-    nullMeasurableSet_lt aemeasurable_const
-      (hf.aestronglyMeasurable.restrict.sub aestronglyMeasurable_const).eNorm
-  have hpt (x : X) : ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ≤
-      1 + ∑' N : ℕ, (T N).indicator (fun _ ↦ r ^ (N + 1)) x := by
-    simp only [indicator_apply, T, mem_ofPred_eq]
-    exact ofReal_exp_mul_norm_le_one_add_tsum_doubling σ D M (f x - c)
-  have hμT (N : ℕ) : μ.restrict B (T N) ≤ 2⁻¹ ^ N * μ B := by
-    rw [Measure.restrict_apply' measurableSet_ball]
-    have hsub : T N ∩ B ⊆ {y ∈ B | K * (N : ℝ≥0∞) * M < ‖f y - c‖ₑ} := fun x hx ↦ ⟨hx.2, hx.1⟩
-    exact (measure_mono hsub).trans
-      (measure_ball_inter_lt_enorm_sub_setAverage_le_inv_two_pow_of_isDoubling hD hf hfM N x₀ r₀)
-  have hconst : 1 + r * (1 - r * 2⁻¹)⁻¹ = ENNReal.ofReal (1 + 2 * ρ / (2 - ρ)) := by
-    have hρ0 : 0 < ρ := Real.exp_pos _
-    have h2 : 0 < 1 - ρ / 2 := by linarith
-    have hdiv : 2 * ρ / (2 - ρ) = ρ * (1 - ρ / 2)⁻¹ := by field_simp
-    rw [hdiv, ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one,
-      ENNReal.ofReal_mul hρ0.le, ENNReal.ofReal_inv_of_pos h2,
-      ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_div_of_pos two_pos,
-      ENNReal.ofReal_ofNat, ENNReal.div_eq_inv_mul, mul_comm (2⁻¹ : ℝ≥0∞)]
-  -- Integrate the pointwise geometric bound and sum the resulting geometric series.
-  calc ∫⁻ x in B, ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ
-      ≤ ∫⁻ x in B, (1 + ∑' N : ℕ, (T N).indicator (fun _ ↦ r ^ (N + 1)) x) ∂μ :=
-        lintegral_mono hpt
-    _ = μ B + ∑' N : ℕ, r ^ (N + 1) * μ.restrict B (T N) := by
-        rw [lintegral_add_left measurable_const,
-          lintegral_tsum fun N ↦ aemeasurable_const.indicator₀ (hT N), setLIntegral_one]
-        congr 1
-        exact tsum_congr fun N ↦ lintegral_indicator_const₀ (hT N) _
-    _ ≤ μ B + ∑' N : ℕ, r ^ (N + 1) * (2⁻¹ ^ N * μ B) := by gcongr with N; exact hμT N
-    _ = (1 + r * (1 - r * 2⁻¹)⁻¹) * μ B := by
-        simp_rw [← mul_assoc, ENNReal.tsum_mul_right, pow_succ', mul_assoc, ← mul_pow,
-          ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
-        ring
-    _ = _ := by rw [hconst]
+  set a : ℝ≥0 := 2 * D ^ 3 * (1 + D ^ 2) * M
+  have ha : (a : ℝ) = 2 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2) * M := by push_cast [a]; ring
+  have hdecay (N : ℕ) :
+      μ {y ∈ ball x₀ r₀ | (N : ℝ≥0∞) * a < ‖f y - ⨍ z in ball x₀ r₀, f z ∂μ‖ₑ} ≤
+        2⁻¹ ^ N * μ (ball x₀ r₀) := by
+    have hmul : (N : ℝ≥0∞) * a =
+        (2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2)) * (N : ℝ≥0∞) * M := by
+      simp only [a, ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_pow, ENNReal.coe_ofNat,
+        ENNReal.coe_one]
+      ring
+    simpa only [hmul] using measure_ball_inter_lt_enorm_sub_setAverage_le_inv_two_pow_of_isDoubling
+      hD hf hfM N x₀ r₀
+  rw [← ha] at hρ ⊢
+  exact setLIntegral_exp_mul_norm_le_of_measure_inter_lt_enorm_le_inv_two_pow
+    isOpen_ball.measurableSet
+    (hf.aestronglyMeasurable.restrict.sub aestronglyMeasurable_const) hdecay hρ
 
 /-- Fixed-bound `Lᵖ` John–Nirenberg estimate on a doubling space for `bmoSeminorm f μ ≤ M` with
 `0 < M` and `0 < D`. -/
@@ -821,36 +881,17 @@ private theorem setLAverage_enorm_sub_setAverage_rpow_le_of_bmoSeminorm_le_of_is
     have hfrac : 2 * Real.exp (σ * (K0 * M)) / (2 - Real.exp (σ * (K0 * M))) ≤ 6 :=
       (div_le_iff₀ hden).2 (by linarith)
     linarith
-  -- Choose `σ = log 2 / (2 K0 M)` so `exp (σ K0 M) = √2 ≤ 3/2` and the factor is at most `7`.
   have hexp :=
     (setLIntegral_exp_mul_norm_sub_setAverage_ball_le_of_isDoubling hD hf hfM hρ x₀ r₀).trans
       (mul_le_mul_left (ENNReal.ofReal_le_ofReal hcoeff) _)
-  set c := ⨍ y in ball x₀ r₀, f y ∂μ
-  set A : ℝ := (p * (4 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2)) / Real.log 2) ^ p
-  have hA : 0 ≤ A := by have := Real.log_pos one_lt_two; positivity
-  -- Bound `‖f x - c‖ ^ p` pointwise by `(p / σ)^p exp (σ ‖f x - c‖)`.
-  have hpt (x : X) : ‖f x - c‖ₑ ^ p ≤
-      ENNReal.ofReal (A * (M : ℝ) ^ p) * ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) := by
-    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
-      ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have h := ProbabilityTheory.rpow_abs_le_mul_exp_abs ‖f x - c‖ hp.le hσ.ne'
-    rw [abs_norm, abs_of_pos hσ] at h
-    have hpσ : p / σ = (p * (4 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2)) / Real.log 2) * M := by
-      simp only [σ, K0]; field_simp [(Real.log_pos one_lt_two).ne']; ring
-    rwa [hpσ, Real.mul_rpow (by have := Real.log_pos one_lt_two; positivity) M.coe_nonneg] at h
-  rw [setLAverage_eq]
-  refine ENNReal.div_le_of_le_mul ?_
-  calc ∫⁻ x in ball x₀ r₀, ‖f x - c‖ₑ ^ p ∂μ
-      ≤ ∫⁻ x in ball x₀ r₀,
-          ENNReal.ofReal (A * (M : ℝ) ^ p) * ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ :=
-        lintegral_mono hpt
-    _ ≤ ENNReal.ofReal (A * (M : ℝ) ^ p) * (ENNReal.ofReal 7 * μ (ball x₀ r₀)) := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]; gcongr
-    _ = ENNReal.ofReal (7 * A) * (M : ℝ≥0∞) ^ p * μ (ball x₀ r₀) := by
-        rw [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 7), ENNReal.ofReal_mul hA,
-          ← ENNReal.ofReal_rpow_of_nonneg M.coe_nonneg hp.le, ENNReal.ofReal_coe_nnreal]
-        ring
+  refine (setLAverage_enorm_rpow_le_of_setLIntegral_exp_mul_norm_le hσ hexp hp).trans_eq ?_
+  have hpσ : p / σ = (p * (4 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2)) / Real.log 2) * M := by
+    simp only [σ, K0]; field_simp [(Real.log_pos one_lt_two).ne']; ring
+  have _ : 0 < Real.log 2 := Real.log_pos one_lt_two
+  rw [hpσ, Real.mul_rpow (by positivity) M.coe_nonneg, ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 7),
+    ← ENNReal.ofReal_rpow_of_nonneg M.coe_nonneg hp.le, ENNReal.ofReal_coe_nnreal]
+  ring
 
 /-- **The John–Nirenberg inequality in `Lᵖ` form on a space of homogeneous type.** For every
 `0 < p`, on a doubling space with constant `D`, for every locally integrable `f` and every ball
@@ -868,27 +909,11 @@ theorem setLAverage_enorm_sub_setAverage_rpow_le_of_isDoubling
     simp [hnull]
   have hDpos : 0 < (D : ℝ) :=
     by exact_mod_cast (zero_lt_one.trans_le (one_le_of_isDoubling_of_measure_ball_ne_zero hD hB0))
-  set C : ℝ := 7 * (p * (4 * (D : ℝ) ^ 3 * (1 + (D : ℝ) ^ 2)) / Real.log 2) ^ p
-  have hCpos : 0 < C := by have := Real.log_pos one_lt_two; positivity
-  rcases eq_or_ne (bmoSeminorm f μ) ∞ with htop | htop
-  · rw [htop, ENNReal.top_rpow_of_pos hp, ENNReal.mul_top (ENNReal.ofReal_pos.2 hCpos).ne']
-    exact le_top
-  set m := (bmoSeminorm f μ).toNNReal
-  have hm : bmoSeminorm f μ = m := (ENNReal.coe_toNNReal htop).symm
-  have hlim : Tendsto (fun ε : ℝ≥0 ↦ ENNReal.ofReal C * ((m + ε : ℝ≥0) : ℝ≥0∞) ^ p) (𝓝[>] 0)
-      (𝓝 (ENNReal.ofReal C * (m : ℝ≥0∞) ^ p)) := by
-    have hc : Continuous fun ε : ℝ≥0 ↦ ((m + ε : ℝ≥0) : ℝ≥0∞) ^ p :=
-      ENNReal.continuous_rpow_const.comp
-        (ENNReal.continuous_coe.comp (continuous_const.add continuous_id))
-    have h := hc.tendsto 0
-    rw [add_zero] at h
-    exact (ENNReal.Tendsto.const_mul h (Or.inr ENNReal.ofReal_ne_top)).mono_left nhdsWithin_le_nhds
-  rw [hm]
-  refine ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun ε hε ↦
-    setLAverage_enorm_sub_setAverage_rpow_le_of_bmoSeminorm_le_of_isDoubling hD hf hDpos
-      (add_pos_of_nonneg_of_pos zero_le hε) ?_ hp x₀ r₀)
-  rw [hm]
-  exact_mod_cast le_self_add
+  have _ : 0 < Real.log 2 := Real.log_pos one_lt_two
+  exact le_mul_rpow_of_forall_nnreal_le hp
+    (ENNReal.ofReal_pos.2 (by positivity)).ne' ENNReal.ofReal_ne_top fun M hM0 hfM ↦
+      setLAverage_enorm_sub_setAverage_rpow_le_of_bmoSeminorm_le_of_isDoubling
+        hD hf hDpos hM0 hfM hp x₀ r₀
 
 /-- **`BMOᵖ` equivalence on a space of homogeneous type.** For every `0 < p`, on a doubling space
 with constant `D`, the `BMOᵖ` seminorm is controlled by a constant multiple of the `BMO`
@@ -940,6 +965,16 @@ theorem MemBMO.memLp_restrict_ball_of_isDoubling [BorelSpace X]
           (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hf.bmoSeminorm_ne_top)))
   convert hsub.add (memLp_const c) using 1; ext x; simp
 
-end Doubling
+/-- An additive Haar measure on a finite-dimensional real normed space is doubling with constant
+`2 ^ Module.finrank ℝ E`. -/
+theorem isDoubling_of_isAddHaarMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) [μ.IsAddHaarMeasure] :
+    IsDoubling μ (2 ^ Module.finrank ℝ E) := isDoubling_iff.2 fun x r ↦ by
+  rw [μ.addHaar_ball_mul_of_pos x two_pos, μ.addHaar_ball_center x,
+    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
+  simp
+
+end DoublingTail
 
 end TauCeti
