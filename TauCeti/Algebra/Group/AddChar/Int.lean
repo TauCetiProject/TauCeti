@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.AddChar
+public import TauCeti.Algebra.Group.AddChar.Bilinear
 public import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
@@ -21,17 +21,12 @@ namespace TauCeti
 
 /-- The Koszul bicharacter on integer degrees with values in the ground ring. -/
 def koszulBichar (R : Type*) [CommRing R] : AddChar ℤ (AddChar ℤ R) :=
-  let ψ : AddChar ℤ R :=
-    { toFun := negOnePowCast R
-      map_zero_eq_one' := negOnePowCast_zero
-      map_add_eq_mul' := negOnePowCast_add }
-  { toFun := ψ.mulShift
-    map_zero_eq_one' := ψ.mulShift_zero
-    map_add_eq_mul' := fun j k ↦ (ψ.mulShift_mul j k).symm }
+  AddChar.zpowBichar (AddMonoidHom.mul : ℤ →+ ℤ →+ ℤ) (-1 : Rˣ)
 
 /-- Crossing degrees `j` and `i` contributes the sign `(-1)^(j * i)`. -/
 @[simp] theorem koszulBichar_apply (R : Type*) [CommRing R] (j i : ℤ) :
     koszulBichar R j i = negOnePowCast R (j * i) := by
-  simp only [koszulBichar, AddChar.coe_mk, AddChar.mulShift_apply]
+  rw [koszulBichar, AddChar.zpowBichar_apply, AddMonoidHom.mul_apply,
+    val_neg_one_zpow_eq_negOnePowCast]
 
 end TauCeti

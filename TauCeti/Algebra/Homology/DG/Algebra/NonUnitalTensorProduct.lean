@@ -51,7 +51,7 @@ noncomputable def differential : Module.End R (BraidedTensorProduct R 𝒜 ℬ (
   simp [differential]
 
 /-- The underlying linear operator on the ordinary tensor product. -/
-theorem differential_of (x : A ⊗[R] B) :
+@[simp] theorem differential_of (x : A ⊗[R] B) :
     differential 𝒜 ℬ dA dB (of 𝒜 ℬ (koszulBichar R) x) = of 𝒜 ℬ (koszulBichar R) ((dA.rTensor B +
       TensorProduct.map ((InternalGrading.ofDecomposition 𝒜).koszulTwist 1) dB) x) := by
   rw [differential, LinearEquiv.conj_apply_apply, ofLinearEquiv_symm_apply,

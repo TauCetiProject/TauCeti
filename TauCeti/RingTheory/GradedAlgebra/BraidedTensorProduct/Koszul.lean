@@ -17,6 +17,7 @@ For internally ℤ-graded algebras over a commutative ring, possibly without uni
 `(a ⊗ b) (c ⊗ d) = (-1)^(|b||c|) (ac ⊗ bd)` for homogeneous `b` and `c`.
 For unital factors, `BraidedTensorProduct.equivGradedTensorProduct` identifies this algebra
 and its total grading with Mathlib's graded tensor product and `TauCeti.gradedTensorGrading`.
+`BraidedTensorProduct.toGradedTensorProduct` bundles the forward map as a graded algebra map.
 
 ## References
 
@@ -47,6 +48,10 @@ noncomputable def equivGradedTensorProduct :
       simp [u, f, GradedTensorProduct.tmul_one_mul_one_tmul, GradedTensorProduct.tmul]
     intro x y
     simpa only [← AlgHom.toLinearMap_apply, ← h, LinearEquiv.coe_toLinearMap] using map_mul f x y
+
+@[simp] theorem equivGradedTensorProduct_toLinearEquiv :
+    (equivGradedTensorProduct 𝒜 ℬ).toLinearEquiv =
+      (ofLinearEquiv 𝒜 ℬ (koszulBichar R)).symm.trans (GradedTensorProduct.of R 𝒜 ℬ) := (rfl)
 
 @[simp] theorem equivGradedTensorProduct_of (x : A ⊗[R] B) :
     equivGradedTensorProduct 𝒜 ℬ (of 𝒜 ℬ (koszulBichar R) x) = GradedTensorProduct.of R 𝒜 ℬ x := by
@@ -80,5 +85,18 @@ noncomputable def equivGradedTensorProduct :
     (equivGradedTensorProduct 𝒜 ℬ).symm x ∈ grading 𝒜 ℬ (koszulBichar R) n ↔
       x ∈ gradedTensorGrading 𝒜 ℬ n := by
   rw [← equivGradedTensorProduct_mem_iff, AlgEquiv.apply_symm_apply]
+
+/-- The identity on underlying tensors preserves total degree and the Koszul product. -/
+noncomputable def toGradedTensorProduct :
+    grading 𝒜 ℬ (koszulBichar R) →ₐᵍ[R] gradedTensorGrading 𝒜 ℬ where
+  toAlgHom := (equivGradedTensorProduct 𝒜 ℬ).toAlgHom
+  map_mem {n x} hx := (equivGradedTensorProduct_mem_iff 𝒜 ℬ x n).2 hx
+
+@[simp] theorem toGradedTensorProduct_toAlgHom :
+    (toGradedTensorProduct 𝒜 ℬ).toAlgHom = (equivGradedTensorProduct 𝒜 ℬ).toAlgHom := (rfl)
+
+@[simp] theorem toGradedTensorProduct_apply (x : BraidedTensorProduct R 𝒜 ℬ (koszulBichar R)) :
+    toGradedTensorProduct 𝒜 ℬ x = equivGradedTensorProduct 𝒜 ℬ x :=
+  (equivGradedTensorProduct 𝒜 ℬ).toAlgHom_apply x
 
 end TauCeti.BraidedTensorProduct

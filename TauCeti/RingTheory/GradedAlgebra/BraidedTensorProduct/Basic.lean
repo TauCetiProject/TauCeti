@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.GradedAlgebra.Rescale
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
+import TauCeti.LinearAlgebra.End.DiagonalAction
 
 /-!
 # Bicharacter-twisted tensor products of graded algebras
@@ -431,7 +432,7 @@ private noncomputable def rawMulPiece (j₁ : G₂) :
     A →ₗ[R] ℬ j₁ →ₗ[R] (A ⊗[R] B →ₗ[R] A ⊗[R] B) :=
   (TensorProduct.mapBilinear (RingHom.id R) A B A B).compl₁₂
     (((LinearMap.mul R A).flip ∘ₗ
-      DirectSum.homogeneousExtend 𝒜 fun i ↦ χ j₁ i • (𝒜 i).subtype).flip)
+      (DirectSum.Decomposition.isInternal 𝒜).diagonalAlgHom (fun i ↦ χ j₁ i)).flip)
     (LinearMap.mul R B ∘ₗ (ℬ j₁).subtype)
 
 /-- The `χ`-twisted multiplication on the underlying tensor product `A ⊗[R] B`. -/
@@ -479,7 +480,7 @@ theorem tmul_mul_tmul_of_mem {j₁ : G₂} {i₂ : G₁} (a₁ : A) {b₁ : B} (
   apply ext
   rw [mul_def, mulHom]
   simp [rawMul, rawMulPiece, DirectSum.homogeneousExtend_of_mem ℬ _ hb₁,
-    DirectSum.homogeneousExtend_of_mem 𝒜 _ ha₂, TensorProduct.smul_tmul']
+    DirectSum.IsInternal.diagonalAlgHom_apply_of_mem _ _ ha₂, TensorProduct.smul_tmul']
 
 omit [DecidableEq G₁] [DecidableEq G₂] in
 /-- The character `j ↦ χ j i` of right degrees obtained by evaluating the bicharacter `χ` at a

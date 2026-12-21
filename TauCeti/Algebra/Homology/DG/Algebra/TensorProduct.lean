@@ -25,6 +25,8 @@ has degree one the second summand carries the twist `a ↦ (-1) ^ |a| a` on the 
 ## Main definitions
 
 * `TauCeti.dgTensorDifferential`: the differential of the tensor product.
+* `TauCeti.BraidedTensorProduct.toDGTensorProduct` compares the braided Koszul product
+  with Mathlib's graded tensor product as a morphism of differential graded algebras.
 * `TauCeti.dgTensorIncludeLeft` and `TauCeti.dgTensorIncludeRight`: the inclusions of the two
   factors, as morphisms of differential graded algebras.
 * `TauCeti.dgTensorLift`: the morphism of differential graded algebras out of the tensor product
@@ -77,10 +79,8 @@ variable (𝒜 : ℤ → Submodule R A) (ℬ : ℤ → Submodule R B) [GradedAlg
 `d_A ⊗ 1` and of `d_B` preceded, on the left factor, by the Koszul twist `a ↦ (-1) ^ |a| a`. -/
 noncomputable def dgTensorDifferential (dA : A →ₗ[R] A) (dB : B →ₗ[R] B) :
     (𝒜 ᵍ⊗[R] ℬ) →ₗ[R] (𝒜 ᵍ⊗[R] ℬ) :=
-  (GradedTensorProduct.of R 𝒜 ℬ).toLinearMap ∘ₗ
-    (TensorProduct.map dA LinearMap.id +
-      TensorProduct.map ((InternalGrading.ofDecomposition 𝒜).koszulTwist 1) dB) ∘ₗ
-    (GradedTensorProduct.of R 𝒜 ℬ).symm.toLinearMap
+  (BraidedTensorProduct.equivGradedTensorProduct 𝒜 ℬ).toLinearEquiv.conj
+    (BraidedTensorProduct.differential 𝒜 ℬ dA dB)
 
 variable {𝒜 ℬ} {dA : A →ₗ[R] A} {dB : B →ₗ[R] B}
 
@@ -96,12 +96,12 @@ theorem dgTensorDifferential_of (v : A ⊗[R] B) :
 namespace BraidedTensorProduct
 
 /-- The unital comparison intertwines the two differentials on all tensors. -/
-@[simp] theorem equivGradedTensorProduct_differential
+@[simp↓] theorem equivGradedTensorProduct_differential
     (x : BraidedTensorProduct R 𝒜 ℬ (koszulBichar R)) :
     equivGradedTensorProduct 𝒜 ℬ (differential 𝒜 ℬ dA dB x) =
       dgTensorDifferential 𝒜 ℬ dA dB (equivGradedTensorProduct 𝒜 ℬ x) := by
-  rw [← of_toTensorProduct x, differential_of]
-  simp only [equivGradedTensorProduct_of, dgTensorDifferential_of]
+  rw [dgTensorDifferential, LinearEquiv.conj_apply_apply, AlgEquiv.coe_toLinearEquiv,
+    AlgEquiv.coe_symm_toLinearEquiv, AlgEquiv.symm_apply_apply]
 
 variable (𝒜 ℬ) in
 /-- The inverse comparison intertwines the unital and nonunital tensor differentials. -/
@@ -117,10 +117,7 @@ open BraidedTensorProduct
 variable (𝒜 ℬ) in
 /-- If both differentials vanish, the differential on the graded tensor product vanishes. -/
 @[simp] theorem dgTensorDifferential_zero_zero : dgTensorDifferential 𝒜 ℬ 0 0 = 0 := by
-  refine LinearMap.ext fun x ↦ ?_
-  obtain ⟨x, rfl⟩ := (equivGradedTensorProduct 𝒜 ℬ).surjective x
-  rw [← equivGradedTensorProduct_differential]
-  simp
+  simp [dgTensorDifferential]
 
 /-- The differential of a tensor product, evaluated on a pure tensor. -/
 @[simp]
@@ -193,11 +190,31 @@ graded Leibniz axioms. -/
 theorem isDGAlgebra_gradedTensorGrading (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) :
     IsDGAlgebra (gradedTensorGrading 𝒜 ℬ) (dgTensorDifferential 𝒜 ℬ dA dB) := by
   have ht := hA.toIsNonUnitalDGAlgebra.braidedTensorProduct hB.toIsNonUnitalDGAlgebra
-  exact ht.toIsDGAlgebra.of_surjective
-    { toAlgHom := (equivGradedTensorProduct 𝒜 ℬ).toAlgHom
-      map_mem := fun {n x} hx ↦ (equivGradedTensorProduct_mem_iff 𝒜 ℬ x n).2 hx }
-    (equivGradedTensorProduct 𝒜 ℬ).surjective
-    fun x ↦ (equivGradedTensorProduct_differential x).symm
+  refine ht.toIsDGAlgebra.of_surjective (toGradedTensorProduct 𝒜 ℬ) ?_ ?_
+  · simpa only [Function.Surjective, toGradedTensorProduct_apply] using
+      (equivGradedTensorProduct 𝒜 ℬ).surjective
+  · simp
+
+namespace BraidedTensorProduct
+
+/-- For unital DG algebras the identity on underlying tensors is a DG algebra map from
+the braided Koszul product to the graded tensor product. -/
+noncomputable def toDGTensorProduct (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) :
+    DGAlgHom
+      (hA.toIsNonUnitalDGAlgebra.braidedTensorProduct hB.toIsNonUnitalDGAlgebra).toIsDGAlgebra
+      (isDGAlgebra_gradedTensorGrading hA hB) where
+  toGradedAlgHom := toGradedTensorProduct 𝒜 ℬ
+  map_d' x := by simp
+
+@[simp] theorem toDGTensorProduct_toGradedAlgHom (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) :
+    (toDGTensorProduct hA hB).toGradedAlgHom = toGradedTensorProduct 𝒜 ℬ := (rfl)
+
+@[simp] theorem toDGTensorProduct_apply (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB)
+    (x : BraidedTensorProduct R 𝒜 ℬ (koszulBichar R)) :
+    toDGTensorProduct hA hB x = equivGradedTensorProduct 𝒜 ℬ x :=
+  toGradedTensorProduct_apply 𝒜 ℬ x
+
+end BraidedTensorProduct
 
 /-- The inclusion `a ↦ a ᵍ⊗ₜ 1` of the left factor, as a morphism of differential graded
 algebras. -/
