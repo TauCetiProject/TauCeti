@@ -41,7 +41,8 @@ All declarations below are in the `TauCeti.SpecialLinear.Borel` namespace.
   the stabilizer of `x` is `SL₂` or a conjugate of `B`.
 * `isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine`: `X` is proper exactly when it is
   the point or equivariantly isomorphic to the projective line.
-* `not_isIso_of_nonempty_iso_projectiveLine`: the two cases exclude each other, over any field.
+* `not_isIso_of_nonempty_iso_projectiveLine`: the two cases exclude each other, over any
+  nontrivial commutative ring.
 * `isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine_of_charZero`: the classification in
   characteristic zero, with no smoothness hypothesis.
 
@@ -134,26 +135,27 @@ theorem isProper_iff_isIso_or_exists_iso_isModHom_projectiveLine
   let : IsReduced (X.asOver (Spec (CommRingCat.of k))).left := inferInstanceAs (IsReduced X)
   exact or_congr (CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_iff_isIso_hom _ x htrans) Iff.rfl
 
-omit [IsAlgClosed k] htrans in
+omit htrans in
 /-- A scheme isomorphic over the base to the projective line is not the base point.
-This holds over every field, and no action or homogeneity assumptions on the scheme are
-needed. -/
+This holds over every nontrivial commutative ring, and no action or homogeneity assumptions
+on the scheme are needed. -/
 theorem not_isIso_of_nonempty_iso_projectiveLine
-    {Y : Over (Spec (CommRingCat.of k))}
+    {R : Type u} [CommRing R] [Nontrivial R]
+    {Y : Over (Spec (CommRingCat.of R))}
     (h : Nonempty (Y ≅
-      Over.mk (SymmetricAlgebra.projToSpec k (Module.Dual k (Fin 2 → k))))) :
+      Over.mk (SymmetricAlgebra.projToSpec R (Module.Dual R (Fin 2 → R))))) :
     ¬ IsIso Y.hom := by
   intro hiso
   obtain ⟨e⟩ := h
-  have hline : IsIso (SymmetricAlgebra.projToSpec k (Module.Dual k (Fin 2 → k))) := by
+  have hline : IsIso (SymmetricAlgebra.projToSpec R (Module.Dual R (Fin 2 → R))) := by
     -- Expose the structure map of the over-category object to use the triangle identity.
-    change IsIso (Over.mk (SymmetricAlgebra.projToSpec k (Module.Dual k (Fin 2 → k)))).hom
+    change IsIso (Over.mk (SymmetricAlgebra.projToSpec R (Module.Dual R (Fin 2 → R)))).hom
     rw [← Over.w e.inv]
     infer_instance
   -- Transport along the identification of `k²` with its dual.
-  apply TauCeti.AlgebraicGeometry.projectiveLine.not_isIso_projToSpec k
-  rw [← (Iso.inv_comp_eq _).mpr (Proj.symmetricAlgebraMapIso_hom_projToSpec k
-    (Pi.basisFun k (Fin 2)).toDualEquiv).symm]
+  apply TauCeti.AlgebraicGeometry.projectiveLine.not_isIso_projToSpec R
+  rw [← (Iso.inv_comp_eq _).mpr (Proj.symmetricAlgebraMapIso_hom_projToSpec R
+    (Pi.basisFun R (Fin 2)).toDualEquiv).symm]
   infer_instance
 
 /-- **The proper homogeneous `SL₂`-schemes in characteristic zero.** Over an algebraically closed
