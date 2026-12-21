@@ -200,22 +200,17 @@ namespace TauCeti.IsLocalRing
 
 /-- The image of the maximal ideal under `φ` generates the maximal ideal of the regular
 local ring `B` of dimension two if the residue extension is finite and the composite
-has a generator and a ratio with transcendental residue in a one-dimensional local ring. -/
+has a generator and a ratio with transcendental residue in a local ring that is not a field. -/
 theorem map_maximalIdeal_eq_of_ringKrullDim_eq_two_of_transcendental_ratio
     {R B V : Type*} [CommRing R] [CommRing B] [CommRing V]
     [IsLocalRing R] [IsRegularLocalRing B] [IsLocalRing V]
-    (hdimB : ringKrullDim B = 2) (hdimV : ringKrullDim V = 1)
+    (hdimB : ringKrullDim B = 2) (hV : ¬ IsField V)
     (φ : R →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
     (hfin : (ResidueField.map φ).Finite) {a g : R} {t : V}
     (hspan : Ideal.span {ψ (φ a)} = maximalIdeal V) (hrel : ψ (φ g) = t * ψ (φ a))
     (htrans : letI := (ResidueField.map (ψ.comp φ)).toAlgebra
       Transcendental (ResidueField R) (IsLocalRing.residue V t)) :
     (maximalIdeal R).map φ = maximalIdeal B := by
-  have hV : ¬ IsField V := by
-    intro hf
-    have hz := ringKrullDim_eq_zero_of_isField hf
-    rw [hdimV] at hz
-    norm_num at hz
   have halg : letI := (ResidueField.map φ).toAlgebra
       Algebra.IsAlgebraic (ResidueField R) (ResidueField B) :=
     letI := (ResidueField.map φ).toAlgebra

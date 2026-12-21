@@ -282,7 +282,9 @@ lemma transcendental_residue_affineBlowupChartRatio
     have heq : e.symm (Polynomial.C (eqF.symm (IsLocalRing.residue A' x))) =
         Ideal.Quotient.mk 𝔭 (algebraMap A' B x) := by
       have hcoeff : eqF.symm (IsLocalRing.residue A' x) =
-          Ideal.Quotient.mk (Ideal.span {a', g'}) x := IsLocalRing.quotEquivOfEq_symm_residue hgen x
+          Ideal.Quotient.mk (Ideal.span {a', g'}) x := by
+        change (Ideal.quotEquivOfEq hgen).symm (Ideal.Quotient.mk (maximalIdeal A') x) = _
+        rw [Ideal.quotEquivOfEq_symm, Ideal.quotEquivOfEq_mk]
       rw [hcoeff]
       exact (AlgEquiv.symm_apply_eq e).mpr hc
     simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, RingEquiv.apply_symm_apply,

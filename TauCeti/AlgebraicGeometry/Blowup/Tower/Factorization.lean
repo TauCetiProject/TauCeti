@@ -112,8 +112,7 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
   have : IsIso (g.stalkMap ηp) :=
     isIso_stalkMap_of_comp_blowupToBase h hp hdimp hycl hdimy hηy_co g hcomm hgη
   obtain ⟨a, g_el, t, -, -, hspan_a, hrel, htrans⟩ :=
-    exists_regular_pair_transcendental_residue_ratio_stalk_exceptional hycl hdimy hηy_p
-      hηy_co
+    exists_regular_pair_transcendental_residue_ratio_stalk_exceptional hycl hdimy hηy_p hηy_co
   let eg := (asIso ((Py.blowup.presheaf.stalkCongr (.of_eq hgη.symm)).hom ≫
     g.stalkMap ηp)).commRingCatIsoToRingEquiv
   let := Pp.blowupToBase.stalkAlgebraOfApplyEq hηp_p
@@ -131,8 +130,8 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
     simpa only [heg, h.algebraMap_stalkAlgebraOfApplyEq_rfl p] using
       algebraMap_stalkAlgebraOfApplyEq_comp_congr Pp.blowupToBase h g Py.blowupToBase
         hcomm.symm hηp_p hgη rfl hηy_p
-  have hdimηy : ringKrullDim (Py.blowup.presheaf.stalk ηy) = 1 := by
-    rw [ringKrullDim_stalk_eq_coheight, hηy_co, WithBot.coe_one]
+  have hηy_notField : ¬ IsField (Py.blowup.presheaf.stalk ηy) := fun hf ↦ by
+    simpa [ringKrullDim_stalk_eq_coheight, hηy_co] using ringKrullDim_eq_zero_of_isField hf
   have hfin := h.finite_residueFieldMap_of_isClosed hp
   let ψ' := eg.symm.toRingHom.comp ψ
   let : IsLocalHom eg.symm.toRingHom := isLocalHom_toRingHom eg.symm
@@ -142,13 +141,12 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
     simp
   have hmax :=
     TauCeti.IsLocalRing.map_maximalIdeal_eq_of_ringKrullDim_eq_two_of_transcendental_ratio
-      hdimp hdimηy (h.stalkMap p).hom ψ' hfin (a := a) (g := g_el) (t := t)
+      hdimp hηy_notField (h.stalkMap p).hom ψ' hfin (a := a) (g := g_el) (t := t)
       (by rw [← RingHom.comp_apply, hcomp]; exact hspan_a)
       (by rw [← RingHom.comp_apply, ← RingHom.comp_apply, hcomp]; exact hrel)
       (by
-        have hr : ResidueField.map (ψ'.comp (h.stalkMap p).hom) = ResidueField.map b₀ := by
-          simp only [hcomp]
-        rw [hr]; exact htrans)
+        rwa [show ResidueField.map (ψ'.comp (h.stalkMap p).hom) = ResidueField.map b₀ by
+          simp only [hcomp]])
   have hqf := h.quasiFiniteAt_of_map_maximalIdeal_eq hmax hfin
   exact (h.mem_isoLocus_iff_notMem_centre.mp (h.mem_isoLocus_of_quasiFiniteAt hqf)) hy
 
