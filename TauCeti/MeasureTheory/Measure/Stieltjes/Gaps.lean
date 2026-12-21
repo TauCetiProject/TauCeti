@@ -80,6 +80,16 @@ Degenne: the covering lemmas, `outer_Ioc'` without density, `toMeasure_singleton
 `toMeasure_singleton_of_forall_not_covBy`, `eq_toMeasure_of_measure_Ioc` and the density-free
 proofs of `toMeasure_Iic`, `toMeasure_Ioi` and of local finiteness.
 
+The definition of `TauCeti.stieltjesMeasureOfMono` and its API are adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Auxiliary/StieltjesMeasure.lean` by Rémy Degenne, declarations
+`stieltjesMeasureOfMono`, `Iic_ae_eq_Ioc_bot_stieltjesMeasureOfMono`, the locally finite and
+finite measure instances, and the lemmas `stieltjesMeasureOfMono_*` with suffixes `eq`, `of_not`,
+`botSet`, `singleton_bot`, `Ioc`, `Iic`, `Ioi`, `univ`, `const`, `add`, `const_mul` and
+`sub_const`. The lemma `stieltjesMeasureOfMono_eq` of that file is
+`Monotone.stieltjesMeasureOfMono_eq_toMeasure` here.
+
 ## References
 
 * C. Dellacherie and P.-A. Meyer, *Probabilities and Potential B*, North-Holland, 1982,
