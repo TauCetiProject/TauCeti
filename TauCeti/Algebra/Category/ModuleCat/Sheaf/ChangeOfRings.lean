@@ -92,16 +92,30 @@ noncomputable instance isLeftAdjoint_sheafCompose_restrictScalars
     hasSheafCompose_of_preservesLimitsOfSize _
   exact (restrictCoextendScalarsAdj J f).isLeftAdjoint
 
+variable {R : Type u₁} {S : Type u₂} [Ring R] [Ring S] (f : R →+* S)
+  [J.HasSheafCompose (ModuleCat.restrictScalars.{max u₂ t} f)]
+  [J.HasSheafCompose (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t})]
+  [J.HasSheafCompose (forget₂ (ModuleCat.{max u₂ t} S) AddCommGrpCat.{max u₂ t})]
+
 /-- Restriction of coefficients leaves the underlying additive sheaf unchanged,
 with identity components. -/
-@[expose, simps! hom_app inv_app]
-noncomputable def sheafComposeRestrictScalarsCompForget₂Iso
-    {R : Type u₁} {S : Type u₂} [Ring R] [Ring S] (f : R →+* S)
-    [J.HasSheafCompose (ModuleCat.restrictScalars.{max u₂ t} f)]
-    [J.HasSheafCompose (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t})]
-    [J.HasSheafCompose (forget₂ (ModuleCat.{max u₂ t} S) AddCommGrpCat.{max u₂ t})] :
+noncomputable def sheafComposeRestrictScalarsCompForget₂Iso :
     sheafCompose J (ModuleCat.restrictScalars.{max u₂ t} f) ⋙
         sheafCompose J (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t}) ≅
       sheafCompose J (forget₂ (ModuleCat.{max u₂ t} S) AddCommGrpCat.{max u₂ t}) := Iso.refl _
+
+/-- The forward comparison acts by the identity on the underlying additive sheaf. -/
+@[simp]
+lemma sheafComposeRestrictScalarsCompForget₂Iso_hom_app (X : Sheaf J (ModuleCat.{max u₂ t} S)) :
+    (J.sheafComposeRestrictScalarsCompForget₂Iso f).hom.app X =
+      𝟙 ((sheafCompose J (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t})).obj
+        ((sheafCompose J (ModuleCat.restrictScalars.{max u₂ t} f)).obj X)) := (rfl)
+
+/-- The inverse comparison acts by the identity on the underlying additive sheaf. -/
+@[simp]
+lemma sheafComposeRestrictScalarsCompForget₂Iso_inv_app (X : Sheaf J (ModuleCat.{max u₂ t} S)) :
+    (J.sheafComposeRestrictScalarsCompForget₂Iso f).inv.app X =
+      𝟙 ((sheafCompose J (forget₂ (ModuleCat.{max u₂ t} R) AddCommGrpCat.{max u₂ t})).obj
+        ((sheafCompose J (ModuleCat.restrictScalars.{max u₂ t} f)).obj X)) := (rfl)
 
 end CategoryTheory.GrothendieckTopology
