@@ -48,6 +48,11 @@ variable {p ι}
 theorem mem_l1Ball (x : PiLp p fun _ : ι ↦ ℝ) : x ∈ l1Ball p ι ↔ ∑ i, |x i| ≤ 1 := by
   rw [l1Ball_def, Set.mem_preimage, TauCeti.mem_l1Ball]
 
+/-- At exponent one the coordinate constraint gives the ambient closed unit ball. -/
+theorem l1Ball_one (ι : Type*) [Fintype ι] : l1Ball 1 ι = Metric.closedBall 0 1 := by
+  ext x
+  simp [norm_eq_of_L1]
+
 /-- The ball is centrally symmetric. -/
 theorem neg_mem_l1Ball (x : PiLp p fun _ : ι ↦ ℝ) : -x ∈ l1Ball p ι ↔ x ∈ l1Ball p ι := by
   simp

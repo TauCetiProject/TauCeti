@@ -40,9 +40,9 @@ theorem gelfandWidth_l1Ball_eq_gelfandNumber (m : ℕ) :
   rw [← ContinuousLinearMap.gelfandWidth_image_closedBall e.toContinuousLinearMap e.injective]
   congr 1
   ext x
-  change x ∈ _ ↔ x ∈ e '' closedBall 0 1
-  rw [ContinuousLinearEquiv.image_eq_preimage_symm]
-  simp [e, norm_eq_of_L1]
+  rw [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.image_eq_preimage_symm,
+    ← l1Ball_one ι]
+  simp [e]
 
 /-- Every Gelfand width is at most one, even for an empty coordinate type. -/
 theorem gelfandWidth_l1Ball_le_one (m : ℕ) : gelfandWidth (l1Ball p ι) m ≤ 1 := by
@@ -62,7 +62,7 @@ theorem gelfandWidth_l1Ball_zero [Nonempty ι] : gelfandWidth (l1Ball p ι) 0 = 
   simp [eNorm_eq_nnNorm]
 
 /-- In the ℓ¹ norm every width below the dimension is one. -/
-theorem gelfandWidth_l1Ball_one {m : ℕ} (hm : m < Fintype.card ι) :
+theorem gelfandWidth_l1Ball_one_eq_one_of_lt_card {m : ℕ} (hm : m < Fintype.card ι) :
     gelfandWidth (l1Ball 1 ι) m = 1 := by
   rw [gelfandWidth_l1Ball_eq_gelfandNumber]
   have hr : (m : Cardinal) < Module.rank ℝ (PiLp 1 fun _ : ι ↦ ℝ) := by

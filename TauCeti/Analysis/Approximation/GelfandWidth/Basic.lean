@@ -155,7 +155,7 @@ theorem gelfandWidth_empty (m : ℕ) : gelfandWidth (∅ : Set E) m = 0 :=
 theorem gelfandWidth_eq_zero_of_rank_le (K : Set E) (h : Module.rank ℝ E ≤ m) :
     gelfandWidth K m = 0 := by
   refine nonpos_iff_eq_zero.mp ((gelfandWidth_le (L := ⊥) ((rank_quotient_le _).trans h)).trans ?_)
-  exact iSup₂_le fun x hx ↦ by simp [show x = 0 from hx.2]
+  exact iSup₂_le fun x hx ↦ by simp [(Submodule.mem_bot ℝ).mp hx.2]
 
 /-- The compressive widths of the empty set are `0`. -/
 @[simp]

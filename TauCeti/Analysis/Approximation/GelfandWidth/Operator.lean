@@ -47,11 +47,15 @@ theorem ContinuousLinearMap.gelfandWidth_image_closedBall {E F : Type*}
       g)).trans (iSup₂_le ?_)
     rintro _ ⟨⟨x, hx, rfl⟩, hM⟩
     have hxM : x ∈ M.val := by
-      change (g.comp e.toLinearMap) x ∈ M.val at hM
-      rwa [hg, LinearMap.id_apply] at hM
+      have hgx : g (e x) = x := by
+        simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearMap.id_apply] using
+          LinearMap.congr_fun hg x
+      simpa only [hgx] using Submodule.mem_comap.mp hM
     exact le_iSup₂_of_le (⟨x, hxM⟩ : M.val) (by simpa using hx) le_rfl
   · refine le_gelfandWidth_iff.mpr fun L hL ↦ ?_
     refine (ENNReal.coe_le_coe.mpr (e.gelfandNumber_le
       (Submodule.rank_quotient_comap_le_of_le hL e.toLinearMap))).trans ?_
     rw [hnorm]
-    exact iSup₂_le fun x hx ↦ le_iSup₂_of_le (e x) ⟨⟨x, by simpa using hx, rfl⟩, x.property⟩ le_rfl
+    refine iSup₂_le fun x hx ↦ le_iSup₂_of_le (e x) ⟨⟨x, by simpa using hx, rfl⟩, ?_⟩ le_rfl
+    simpa only [SetLike.mem_coe, ContinuousLinearMap.coe_coe] using
+      Submodule.mem_comap.mp x.property
