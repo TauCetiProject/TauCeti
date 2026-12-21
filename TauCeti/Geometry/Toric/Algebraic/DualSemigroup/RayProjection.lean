@@ -45,22 +45,32 @@ noncomputable def rayProjection (σ : PointedCone ℝ V) (he : e v = 1) :
       simpa only [f, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.eval_apply_apply] using
         (Module.apply_preReflection_of_eq_one hf a.val).ge
 
-@[simp] theorem rayProjection_val (σ : PointedCone ℝ V) (he : e v = 1) (a : dualSemigroup hi σ) :
+/-- Ray projection is pre-reflection along evaluation at the ray generator. -/
+theorem rayProjection_val_eq_preReflection (σ : PointedCone ℝ V) (he : e v = 1)
+    (a : dualSemigroup hi σ) :
     (rayProjection hi σ he a).val =
       (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a.val := (rfl)
 
+/-- The projected character subtracts its value at the generator times the splitting character. -/
+@[simp] theorem rayProjection_val (σ : PointedCone ℝ V) (he : e v = 1) (a : dualSemigroup hi σ) :
+    (rayProjection hi σ he a).val = a.val - a.val v • e := by
+  rw [rayProjection_val_eq_preReflection, Module.preReflection_apply,
+    AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.eval_apply_apply]
+
 /-- The projected character vanishes at the chosen ray generator. -/
+-- Use this rule before expanding the character with `rayProjection_val`, which would
+-- leave the separate side condition `e v = 1` for simp.
 @[simp↓] theorem rayProjection_val_apply_self (σ : PointedCone ℝ V) (he : e v = 1)
     (a : dualSemigroup hi σ) : (rayProjection hi σ he a).val v = 0 := by
-  simp [Module.preReflection_apply, he]
+  simp [he]
 
 /-- Projection kills every character proportional to the chosen splitting character. -/
 theorem rayProjection_eq_zero_of_zsmul (σ : PointedCone ℝ V) (he : e v = 1)
     {a : dualSemigroup hi σ} {k : ℤ} (ha : a.val = k • e) :
     rayProjection hi σ he a = 0 := by
   apply Subtype.ext
-  rw [rayProjection_val, ha, map_zsmul]
-  simp [Module.preReflection_apply, he]
+  rw [rayProjection_val, ha]
+  simp [he]
 
 @[simp] theorem rayProjection_rayCharacter (he : e v = 1) :
     rayProjection hi (rayCone i v) he (rayCharacter hi e he) = 0 :=
@@ -71,8 +81,9 @@ theorem rayProjection_eq_zero_of_zsmul (σ : PointedCone ℝ V) (he : e v = 1)
   rayProjection_eq_zero_of_zsmul hi _ he (k := -1) (by simp)
 
 theorem rayProjection_rayCone_neg_val (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
-    (rayProjection hi (rayCone i (-v)) he a).val = a.val + (-a.val v).toNat • e :=
-  AddMonoidHom.preReflection_eval_of_nonpos e a.val
+    (rayProjection hi (rayCone i (-v)) he a).val = a.val + (-a.val v).toNat • e := by
+  rw [rayProjection_val_eq_preReflection]
+  exact AddMonoidHom.preReflection_eval_of_nonpos e a.val
     ((mem_dualSemigroup_rayCone_neg_iff hi v _).mp a.property)
 
 theorem rayProjection_rayCone_neg_val_add_nsmul_neg (he : e v = 1)
@@ -84,11 +95,7 @@ theorem rayProjection_rayCone_neg_val_add_nsmul_neg (he : e v = 1)
 /-- The ray projection fixes characters whose value on the ray is zero. -/
 theorem rayProjection_val_of_eq_zero (σ : PointedCone ℝ V) (he : e v = 1)
     {a : dualSemigroup hi σ} (ha : a.val v = 0) : (rayProjection hi σ he a).val = a.val := by
-  rw [rayProjection_val]
-  let f : Module.Dual ℤ (N →+ ℤ) := (AddMonoidHom.eval v).toIntLinearMap
-  have hf : f a.val = 0 := by
-    simpa only [f, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.eval_apply_apply] using ha
-  exact Module.preReflection_apply_of_eq_zero (x := e) hf
+  simp [ha]
 
 theorem rayProjection_rayCone_of_eq_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i v)}
     (ha : a.val v = 0) : rayProjection hi (rayCone i v) he a = a :=
