@@ -69,7 +69,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-- One step of the heavy-ball method with step size `α` and momentum `β`. The state is the pair
 of the current and the previous iterate. -/
 noncomputable def heavyBallStep (f : E → ℝ) (α β : ℝ) (s : E × E) : E × E :=
-  (s.1 - α • ∇ f s.1 + β • (s.1 - s.2), s.1)
+  (gradientStep f α s.1 + β • (s.1 - s.2), s.1)
 
 /-- The `k`-th iterate of the heavy-ball method on `f` with step size `α` and momentum `β`, started
 at `x₀` with previous iterate `x₀`. -/
@@ -77,7 +77,7 @@ noncomputable def heavyBall (f : E → ℝ) (α β : ℝ) (x₀ : E) (k : ℕ) :
   ((heavyBallStep f α β)^[k] (x₀, x₀)).1
 
 theorem heavyBallStep_def (f : E → ℝ) (α β : ℝ) (s : E × E) :
-    heavyBallStep f α β s = (s.1 - α • ∇ f s.1 + β • (s.1 - s.2), s.1) :=
+    heavyBallStep f α β s = (gradientStep f α s.1 + β • (s.1 - s.2), s.1) :=
   (rfl)
 
 theorem heavyBall_def (f : E → ℝ) (α β : ℝ) (x₀ : E) (k : ℕ) :
@@ -99,25 +99,22 @@ theorem heavyBall_zero (f : E → ℝ) (α β : ℝ) (x₀ : E) : heavyBall f α
 @[simp]
 theorem heavyBall_one (f : E → ℝ) (α β : ℝ) (x₀ : E) :
     heavyBall f α β x₀ 1 = gradientStep f α x₀ := by
-  simp [heavyBall_def, heavyBallStep_def, gradientStep_def]
+  simp [heavyBall_def, heavyBallStep_def]
 
 /-- The two-term recursion of the heavy-ball method: a gradient step plus `β` times the last
 displacement. -/
 theorem heavyBall_add_two (f : E → ℝ) (α β : ℝ) (x₀ : E) (k : ℕ) :
     heavyBall f α β x₀ (k + 2) = gradientStep f α (heavyBall f α β x₀ (k + 1)) +
       β • (heavyBall f α β x₀ (k + 1) - heavyBall f α β x₀ k) := by
-  simp only [heavyBall_def, Function.iterate_succ_apply', heavyBallStep_def, gradientStep_def]
+  simp only [heavyBall_def, Function.iterate_succ_apply', heavyBallStep_def]
 
 /-- Without momentum the heavy-ball method is gradient descent. -/
 @[simp]
 theorem heavyBall_zero_right (f : E → ℝ) (α : ℝ) (x₀ : E) (k : ℕ) :
     heavyBall f α 0 x₀ k = gradientDescent f α x₀ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    cases k with
-    | zero => simp
-    | succ k => rw [heavyBall_add_two, ih, zero_smul, add_zero, gradientDescent_succ _ _ _ (k + 1)]
+  have h : Function.Semiconj Prod.fst (heavyBallStep f α 0) (gradientStep f α) := fun s ↦ by
+    simp [heavyBallStep_def]
+  rw [heavyBall_def, gradientDescent_def, h.iterate_right k (x₀, x₀)]
 
 /-- The errors of the heavy-ball method with momentum `q²` on a function with gradient
 `x ↦ A x - A x⋆`, in terms of the Chebyshev polynomials of the second kind at the operator `S` with
