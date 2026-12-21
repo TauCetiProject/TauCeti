@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error
 
 /-!
 # Members of the input-exchange family converging to a broken configuration are glued solutions
@@ -54,10 +55,10 @@ solve the Floer equations of the end data `(J_r, H'_r)`: the member `K_c` is `H_
 on the recentred output end
 (`TauCeti.Floer.exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm`, read through the
 moved end chart by
-`TauCeti.SymplecticForm.floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero`) and the
-pair-of-pants datum on the input ends
+`TauCeti.SymplecticForm.floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero_of_le`)
+and the pair-of-pants datum on the input ends
 (`TauCeti.Floer.exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord`, read in the end
-chart by `TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart_eq_zero_of_two_le`). So the a
+chart by `TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart_eq_zero_of_le`). So the a
 priori estimate applies, and with right inverses of the linearized operators along `w_R` bounded
 uniformly in `R`, the surjectivity of gluing for the family (in the namespace
 `TauCeti.SymplecticForm`,
@@ -71,10 +72,6 @@ The target is a symplectic vector space.
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `floerOperator_comp_positiveEndChart_inf_add_eq_zero_of_exchange`,
-  `floerOperator_comp_positiveEndChart_eq_zero_of_exchange`: the readings of a solution of the
-  member `K_c` far out on the recentred output end and on the input ends solve the Floer equations
-  of the end data.
 * `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd_of_tendsto`: the
   orthonormal jets of `w_k - w_{R_k}` at the recentred output end tend to zero in
   `Lᵖ(S, ρ ds dt)`.
@@ -97,29 +94,31 @@ public section
 open Filter Set Function Topology MeasureTheory TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open TauCeti.ConformalSobolev ContinuousLinearMap
+open TauCeti.Complex (realChart_ofReal_add_one_mul)
 open scoped ENNReal NNReal Manifold
 
 namespace TauCeti.SymplecticForm
 
 open Floer Real
 
-section EndEquations
+section EndEquation
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **The recentred output end of a solution of the input-exchange family solves the Floer
-equation of the end data.** Let `0 ≤ c ≤ 1`, and let `H_∞` be of period one and differentiable in
-the target point. If the structures `J` read in the chart `ψ(ζ) = φ'_∞(ζ) + (c, 0)` of the output
-end recentred at `c` are a family `J_∞(t)` beyond the height `R₁`, and `u`, differentiable on
-`S = ℂ ∖ {0, 1}`, solves the Floer equation of the member `K_c` of the family there, then beyond
-the height `max R₁ 2` the reading `u ∘ ψ` solves the Floer equation of the end data
-`(J_∞, 0, H'_∞)`: there `K_c` read through the translation `w ↦ c + w` is `H_∞(t) dt`. -/
-theorem floerOperator_comp_positiveEndChart_inf_add_eq_zero_of_exchange (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} (hH : Periodic (H inf) 1) (hHd : ∀ t, Differentiable ℝ (H inf t))
-    {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+equation of the end data.** Let `0 ≤ c ≤ 1`, and let `H_∞` be of period one and jointly `C²`. If
+the structures `J` read in the chart `ψ(ζ) = φ'_∞(ζ) + (c, 0)` of the output end recentred at `c`
+are a family `J_∞(t)` beyond the height `R₁`, and `u`, `C¹` on `S = ℂ ∖ {0, 1}`, solves the Floer
+equation of the member `K_c` of the family there, then beyond the height `max R₁ 2` the reading
+`u ∘ ψ` solves the Floer equation of the end data `(J_∞, 0, H'_∞)`. This instantiates
+`floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero_of_le` for the translation
+`w ↦ c + w`, through which `K_c` is `H_∞(t) dt` there. -/
+private theorem floerOperator_comp_positiveEndChart_inf_add_eq_zero_of_exchange
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : Periodic (H inf) 1)
+    (hHs : ContDiff ℝ 2 (uncurry (H inf))) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je ζ.2)
-    {u : ℝ × ℝ → V} (hu : DifferentiableOn ℝ u thricePuncturedSphereReal)
+    {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
     (huF : ∀ z ∈ thricePuncturedSphereReal,
       ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
@@ -129,58 +128,19 @@ theorem floerOperator_comp_positiveEndChart_inf_add_eq_zero_of_exchange (ω : Sy
     ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun p ↦ positiveEndHamiltonian H inf p.2) (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0)))
       ζ = 0 := by
-  have h2 : 2 ≤ ζ.1 := (le_max_right _ _).trans hζ
-  have hS := positiveEndChart_inf_add_mem_thricePuncturedSphereReal ((abs_of_nonneg hc₀).trans_le
-    hc₁) (by linarith : (0 : ℝ) < ζ.1)
   -- The chart `ψ` is the positive end chart of `∞` followed by the translation `w ↦ c + 1 w`.
-  have hψ : TauCeti.Complex.realChart (fun w ↦ (c : ℂ) + 1 * w) (positiveEndChart inf ζ) =
-      positiveEndChart inf ζ + (c, 0) := TauCeti.Complex.realChart_ofReal_add_one_mul c _
-  have hJψ := hJeq ζ ((le_max_left _ _).trans hζ)
-  have hdu : DifferentiableAt ℝ u (positiveEndChart inf ζ + (c, 0)) :=
-    (hu _ hS).differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)
-  have hFu := (ω.floerOperator_eq_zero_iff J _ _ u _).1 (huF _ hS)
-  rw [← hψ] at hJψ hdu hFu
-  have h := ω.floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero
-    (K := exchangePerturbation H c) one_ne_zero (T₀ := 2)
-    (fun w x hw ↦ exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hc₀ hc₁ w x hw) hH
-    hHd h2 hJψ hdu hFu
-  rwa [realChart_ofReal_add_one_mul_comp_positiveEndChart] at h
+  have h := floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero_of_le ω
+    isOpen_thricePuncturedSphereReal (c := c) one_ne_zero (T₀ := max R₁ 2)
+    (fun w x hw ↦ exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hc₀ hc₁ w x
+      (le_of_max_le_right hw)) hH hHs
+    (fun ζ hζ ↦ (congrArg J (realChart_ofReal_add_one_mul c _)).trans
+      (hJeq ζ (le_of_max_le_left hζ)))
+    hu huF hζ (mem_of_eq_of_mem (realChart_ofReal_add_one_mul c _)
+      (positiveEndChart_inf_add_mem_thricePuncturedSphereReal ((abs_of_nonneg hc₀).trans_le hc₁)
+        (two_pos.trans_le (le_of_max_le_right hζ))))
+  rwa [Function.comp_assoc, realChart_ofReal_add_one_mul_comp_positiveEndChart] at h
 
-/-- **An input end of a solution of the input-exchange family solves the Floer equation of the end
-data.** Let `0 ≤ c ≤ 1`, let `q` be an input end, and let `H_q` be of period one with each `H_q(t)`
-of class `C²`. If the structures `J` read in the positive end chart `φ'_q` are a family `J_q(t)`
-beyond the height `R₁`, and `u`, differentiable on `S = ℂ ∖ {0, 1}`, solves the Floer equation of
-the member `K_c` of the family there, then beyond the height `max R₁ 2` the reading `u ∘ φ'_q`
-solves the Floer equation of the end data `(J_q, 0, H'_q)`: on the input ends `K_c` is the
-pair-of-pants datum. -/
-theorem floerOperator_comp_positiveEndChart_eq_zero_of_exchange (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} {q : Puncture} (hH : Periodic (H q) 1)
-    (hHs : ∀ t, ContDiff ℝ 2 (H q t)) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hq : q ≠ inf)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
-    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
-    {u : ℝ × ℝ → V} (hu : DifferentiableOn ℝ u thricePuncturedSphereReal)
-    (huF : ∀ z ∈ thricePuncturedSphereReal,
-      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-          0)
-    {ζ : ℝ × ℝ} (hζ : max R₁ 2 ≤ ζ.1) :
-    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ = 0 := by
-  have h2 : 2 ≤ ζ.1 := (le_max_right _ _).trans hζ
-  have h0 : (0 : ℝ) < ζ.1 := by linarith
-  have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) h0
-  -- Far out on the input end `q`, the member `K_c` is the pair-of-pants datum.
-  have hq0 : 0 < (positiveEndCoord q (positiveEndChart q ζ)).1 := by
-    rwa [fst_positiveEndCoord_positiveEndChart]
-  obtain ⟨hKs, hKt⟩ :=
-    exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord (H := H) hc₀ hc₁ hq hq0
-  exact floerOperator_comp_positiveEndChart_eq_zero_of_two_le ω hH hHs h2
-    (hJeq ζ ((le_max_left _ _).trans hζ)) hKs hKt
-    ((hu _ hS).differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hS))
-    ((ω.floerOperator_eq_zero_iff J _ _ u _).1 (huF _ hS))
-
-end EndEquations
+end EndEquation
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {W : Set (ℝ × V)} {K : Set V}
@@ -278,14 +238,15 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd
   have hc : |c| ≤ 1 := (abs_of_nonneg hc₀).trans_le hc₁
   -- The exponential convergence of `u` and `v` gives the convergence of their loops at `t = 0`
   -- and of their actions, along the recentred output end and along the input ends.
-  have ⟨hux₀, hAux⟩ := tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
-    (hH inf).continuous (φ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
-    ((contDiff_positiveEndChart inf 1).add contDiff_const)
-    (fun _ hζ ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hζ) hu hx hκ₀ hux
+  have ⟨hux₀, hAux⟩ :=
+    ω.tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
+      (hH inf).continuous (φ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
+      ((contDiff_positiveEndChart inf 1).add contDiff_const)
+      (fun _ hζ ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hζ.1) hu hx hκ₀ hux
   have huy₀ (r : Puncture) (hr : r ≠ inf) :=
-    tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le (hH r).continuous
-      (contDiff_positiveEndChart r 1) (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ)
-      hu (hy r hr) hκ₀ (huy r hr)
+    ω.tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
+      (hH r).continuous (contDiff_positiveEndChart r 1)
+      (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ.1) hu (hy r hr) hκ₀ (huy r hr)
   obtain ⟨-, hAvx⟩ := ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
     (hH inf).continuous hv hx (tendsto_const_mul_exp_mul_atBot C₀ hκ₀) hvx
   obtain ⟨hvxp₀, hAvxp⟩ :=
@@ -533,25 +494,27 @@ theorem
             η = ξ := by
   -- Beyond the height `max R₁ 2` of the recentred output end and of the input ends, the readings
   -- of the `w_k` solve the Floer equations of the end data `(J_r, H'_r)`.
+  -- On the recentred output end, `K_c` read through the translation `w ↦ c + w` is `H_∞(t) dt`.
   have hwF' (k : ι) (ζ : ℝ × ℝ) (hζ : max R₁ 2 ≤ ζ.1) :=
     (ω.floerOperator_eq_zero_iff _ _ _ _ ζ).1
       (floerOperator_comp_positiveEndChart_inf_add_eq_zero_of_exchange ω (hHper inf)
-        (fun t ↦ ((hH inf).comp (contDiff_const.prodMk contDiff_id)).differentiable (by norm_num))
-        hc₀ hc₁ hJeq ((hw k).differentiableOn (by norm_num)) (hwF k) hζ)
+        ((hH inf).of_le (by norm_num)) hc₀ hc₁ hJeq ((hw k).of_le (by norm_num)) (hwF k) hζ)
+  -- On the input ends, `K_c` is the pair-of-pants datum.
   have hwFE (r : Puncture) (hr : r ≠ inf) (k : ι) (ζ : ℝ × ℝ) (hζ : max R₁ 2 ≤ ζ.1) :=
-    (ω.floerOperator_eq_zero_iff _ _ _ (w k ∘ positiveEndChart r) ζ).1
-      (floerOperator_comp_positiveEndChart_eq_zero_of_exchange ω (hHper r)
-        (fun t ↦ ((hH r).comp (contDiff_const.prodMk contDiff_id)).of_le (by norm_num)) hc₀ hc₁ hr
-        (hJeqE r hr) ((hw k).differentiableOn (by norm_num)) (hwF k) hζ)
+    (ω.floerOperator_eq_zero_iff _ _ _ _ ζ).1 (floerOperator_comp_positiveEndChart_eq_zero_of_le ω
+      (hHper r) ((hH r).of_le (by norm_num)) (R₁ := max R₁ 2) (fun ζ hζ ↦
+        hJeqE r hr ζ (le_of_max_le_left hζ)) (fun _ _ hz ↦
+        exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord hc₀ hc₁ hr
+          (two_pos.trans_le (le_of_max_le_right hz))) ((hw k).of_le (by norm_num)) (hwF k)
+      (max_le hζ (le_of_max_le_right hζ)))
   -- So the orthonormal jets of `w_k - w_{R_k}` tend to zero in `Lᵖ`.
   obtain ⟨hwj, hwlim⟩ :=
     eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd_of_tendsto
       (fun r ↦ contDiff_uncurry_positiveEndHamiltonian (hH r))
       (fun r ↦ periodic_positiveEndHamiltonian (hHper r)) hW hJe hJeper hK hKW hJet hL hnd hc₀ hc₁
       hx hxper hxK hxp hxpper hxpK hy hyper hyK (hu.of_le one_le_two) (hv.of_le one_le_two) hvp
-      hκ₀ hux huy hvx hvxp hR hw (R₁ := max R₁ 2)
-      (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ)) hwF'
-      (fun r hr k ζ hζ ↦ hwKE r hr k ζ ((le_max_left _ _).trans hζ)) hwFE hAwxp hAwy hwu hdwu hwv
+      hκ₀ hux huy hvx hvxp hR hw (R₁ := max R₁ 2) (fun k ζ hζ ↦ hwK k ζ (le_of_max_le_left hζ))
+      hwF' (fun r hr k ζ hζ ↦ hwKE r hr k ζ (le_of_max_le_left hζ)) hwFE hAwxp hAwy hwu hdwu hwv
       hdwv p hpt
   -- The convergence of `u` and `v` splits into that of the values and of the derivatives.
   exact

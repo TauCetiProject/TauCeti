@@ -182,13 +182,13 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_te
   -- The exponential convergence of `u` and `v` gives the convergence of their loops at `t = 0`
   -- and of their actions.
   obtain ⟨hux₀, hAux⟩ :=
-    tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le (hH q).continuous
-      (contDiff_positiveEndChart q 1) (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ)
-      hu hx hκ₀ hux
+    ω.tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
+      (hH q).continuous (contDiff_positiveEndChart q 1)
+      (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ.1) hu hx hκ₀ hux
   have huy₀ (r : Puncture) (hr : r ≠ q) :=
-    tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le (hH r).continuous
-      (contDiff_positiveEndChart r 1) (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ)
-      hu (hy r hr) hκ₀ (huy r hr)
+    ω.tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
+      (hH r).continuous (contDiff_positiveEndChart r 1)
+      (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ.1) hu (hy r hr) hκ₀ (huy r hr)
   obtain ⟨-, hAvx⟩ := ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
     (hH q).continuous hv hx (tendsto_const_mul_exp_mul_atBot C₀ hκ₀) hvx
   obtain ⟨hvxp₀, hAvxp⟩ :=

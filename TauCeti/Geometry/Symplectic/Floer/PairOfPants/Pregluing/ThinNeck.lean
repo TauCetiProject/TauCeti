@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.APriori
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # Thin necks of pairs of pants converging to a broken pair of pants
@@ -62,10 +61,6 @@ which ask only for the convergence of the loops of `w_k` at `t = 0` and in actio
 and on the side of `v` from the locally uniform convergence of the translates
 (`TauCeti.SymplecticForm.tendsto_hamiltonianAction_comp_add`).
 
-When `u` is a Floer solution, its readings converge exponentially in `C¹` to its asymptotic orbits,
-and the limits of its loops asked of it here follow
-(`tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le`).
-
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
@@ -84,38 +79,6 @@ open scoped NNReal Manifold
 namespace TauCeti.SymplecticForm
 
 open Floer
-
-section ExponentialLimit
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V}
-
-/-- **The loops of a reading converging exponentially in `C¹` to an orbit.** Let `H` be a
-continuous time-dependent Hamiltonian, `y` an orbit of `X_{H_t}`, `u` a map `C¹` on
-`S = ℂ ∖ {0, 1}`, and `φ` a `C¹` chart mapping the half-plane `s > 0` into `S`, such as an end
-chart `φ'_r` or the chart of the output end recentred along the input-exchange family. If for large
-`s` the sum of `‖u(φ(s, t)) - y(t)‖` and of the distance between `d(u ∘ φ)(s, t)` and the
-derivative `(σ, τ) ↦ τ X_{H_t}(y(t))` of the stationary cylinder over `y` is at most
-`C₀ e^{-κ₀ s}` for `t ∈ [0, 1]`, with `κ₀ > 0`, then the loops of `u ∘ φ` converge to `y` at the
-time `0` and in action. -/
-theorem tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
-    {H : ℝ → V → ℝ} (hH : Continuous (uncurry H)) {φ : ℝ × ℝ → ℝ × ℝ} (hφ : ContDiff ℝ 1 φ)
-    (hφS : ∀ ζ : ℝ × ℝ, 0 < ζ.1 → φ ζ ∈ thricePuncturedSphereReal) {u : ℝ × ℝ → V}
-    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) {y : ℝ → V}
-    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) {C₀ κ₀ : ℝ} (hκ₀ : 0 < κ₀)
-    (huy : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u ∘ φ) (s, t) - y t‖ +
-      ‖fderiv ℝ (u ∘ φ) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (H t) (y t))‖ ≤ C₀ * Real.exp (-(κ₀ * s))) :
-    Tendsto (fun s ↦ (u ∘ φ) (s, 0)) atTop (𝓝 (y 0)) ∧
-      Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ (u ∘ φ) (s, t))) atTop
-        (𝓝 (ω.hamiltonianAction H y)) :=
-  -- The reading is `C¹` beyond the height `0`, which eventually contains the loops.
-  ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le_of_contDiffOn hH
-    (isOpen_Ioi.prod isOpen_univ) (hu.comp hφ.contDiffOn fun ζ hζ ↦ hφS ζ hζ.1)
-    ((eventually_gt_atTop 0).mono fun _ hs t _ ↦ ⟨hs, mem_univ t⟩) hy
-    (Real.tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀) huy
-
-end ExponentialLimit
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {W : Set (ℝ × V)} {K : Set V}
