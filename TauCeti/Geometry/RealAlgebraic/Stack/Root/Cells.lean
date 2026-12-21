@@ -22,8 +22,8 @@ and its one-sided variants give the bounds by indexed roots of individual member
 the open cells of Ábrahám–Davenport–England–Kremer, *Deciding the consistency of non-linear
 real arithmetic constraints with a conflict driven search using cylindrical algebraic coverings*,
 Definition 6. With no sections, the sole sector is the whole cylinder, as shown by
-`Delineation.sectorSet_eq_univ_of_count_eq_zero` and its ambient form
-`Delineation.image_cylinder_sectorSet_eq_setOf_tail_mem_of_count_eq_zero`.
+`TauCeti.sectorSet_eq_univ_of_eq_zero` and its ambient form
+`TauCeti.image_cylinder_sectorSet_eq_setOf_tail_mem_of_eq_zero` applied to `D.root`.
 
 For signs, in contrast to membership, we count roots *with* multiplicity. On each cell the
 sign of a member away from its roots is the sign of its leading coefficient times `-1` for
@@ -103,13 +103,6 @@ theorem sectorSet_last_eq_setOf_lt {k : ι} {a : Fin #(D.rootIndices k)}
     false_implies, implies_true, and_true]
   simp only [← ha, Fin.succ_inj, forall_eq]
 
-/-- With no sections, the sole sector is the whole cylinder. -/
-theorem sectorSet_eq_univ_of_count_eq_zero (h : D.count = 0) (j : Fin (D.count + 1)) :
-    sectorSet D.root j = Set.univ := by
-  have : IsEmpty (Fin D.count) := Fin.isEmpty_iff.mpr h
-  ext z
-  simp
-
 section Cylinder
 
 variable {n : ℕ} {S : Set (Fin n → ℝ)} {P : ι → S → ℝ[X]} (D : Delineation P)
@@ -161,12 +154,6 @@ theorem image_cylinder_sectorSet_last_eq_setOf_lt {k : ι} {a : Fin #(D.rootIndi
         (P k x).roots.toFinset.orderEmbOfFin (D.card_roots_toFinset k x) a < y 0} := by
   ext y
   simp only [mem_image_cylinder, D.sectorSet_last_eq_setOf_lt ha, Set.mem_ofPred_eq]
-
-/-- With no sections, the ambient sector consists of all points whose tail lies in `S`. -/
-theorem image_cylinder_sectorSet_eq_setOf_tail_mem_of_count_eq_zero (h : D.count = 0)
-    (j : Fin (D.count + 1)) :
-    cylinder S '' sectorSet D.root j = {y : Fin (n + 1) → ℝ | Fin.tail y ∈ S} := by
-  rw [D.sectorSet_eq_univ_of_count_eq_zero h, Set.image_univ, range_cylinder]
 
 end Cylinder
 
