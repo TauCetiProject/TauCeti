@@ -141,24 +141,9 @@ theorem exists_supportProperty_iff_exists_norm_le [FiniteDimensional ℝ (ℝ �
     [NormedAddCommGroup V] [NormedSpace ℝ V] {L : ℝ ⊗[ℤ] Λ →ₗ[ℝ] V} (hL : Function.Injective L) :
     (∃ Q, σ.SupportProperty Q) ↔ ∃ K, 0 < K ∧ ∀ {φ : ℝ} {E : C}, σ.slicing.P φ E →
       ‖L ((1 : ℝ) ⊗ₜ v (TriangulatedK0.of E))‖ ≤ K * ‖σ.Z (v (TriangulatedK0.of E))‖ := by
-  -- Transport to the range of `L`, a finite-dimensional normed space.
-  let e := LinearEquiv.ofInjective L hL
-  let T := σ.realCharge ∘ₗ e.symm.toLinearMap
-  have he (x : ℝ ⊗[ℤ] Λ) : ‖e x‖ = ‖L x‖ := by simp [e]
-  have hT (x : ℝ ⊗[ℤ] Λ) : T (e x) = σ.realCharge x := by simp [T]
-  have hT₁ (x : Λ) : T (e ((1 : ℝ) ⊗ₜ x)) = σ.Z x := by simp [hT]
-  refine ⟨fun ⟨Q, hQ⟩ ↦ ?_, fun ⟨K, _, hK⟩ ↦ ?_⟩
-  · obtain ⟨hneg, hnonneg⟩ := supportProperty_iff.1 hQ
-    obtain ⟨K, hK, h⟩ := (Q.comp e.symm.toLinearMap).exists_norm_le_of_negDef_on_ker (T := T)
-      fun y hy hy₀ ↦ by
-        simpa using hneg (e.symm y) (by simpa [T] using hy) (by simpa using hy₀)
-    refine ⟨K, hK, fun hE ↦ ?_⟩
-    have := h (e ((1 : ℝ) ⊗ₜ _)) (by simpa using hnonneg hE)
-    rwa [he, hT₁] at this
-  · obtain ⟨Q, hQ, hQ'⟩ := T.exists_negDef_on_ker_nonneg_of_norm_le K
-    refine ⟨Q.comp e.toLinearMap, supportProperty_iff.2
-      ⟨fun x hx hx₀ ↦ by simpa using hQ (e x) (by rwa [hT]) (by simpa using hx₀), fun hE ↦ ?_⟩⟩
-    simpa using hQ' (e _) (by rw [he, hT₁]; exact hK hE)
+  simpa [supportProperty_iff, realCharge_def] using
+    exists_mem_negDefKernelCharges_and_nonneg_iff hL σ.Z
+      {x | ∃ φ E, σ.slicing.P φ E ∧ (1 : ℝ) ⊗ₜ[ℤ] v (TriangulatedK0.of E) = x}
 
 /-- For a quadratic form `Q₀ ≥ 0` on `ℂ`, such as `z ↦ |z|²`, a pre-stability condition has the
 support property with respect to `Q₀ ∘ Z_ℝ`, for `Z_ℝ` the real-linear extension of its central
