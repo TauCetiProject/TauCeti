@@ -35,11 +35,14 @@ identification of Poisson algebras itself.
   nondegenerate at `ι v`, `{H₁, H₂}_τ (ι v) = {H₁ ∘ ι, H₂ ∘ ι}_(ω_V) (v)`
   (`TauCeti.CotangentBundle.poissonBracket_balancedProductInducedForm_mk_one_zero`). This holds at
   every value `ν` with `j(𝔪) ⊆ 𝔤_ν` for a section `j` of `P`, whether `ν` is coadjoint-fixed or
-  not. Near the zero section `τ` is symplectic, so nondegeneracy holds there.
+  not. Under the hypotheses of
+  `TauCeti.CotangentBundle.eventually_nondegenerate_bilinFormAt_balancedProductInducedForm`, `τ`
+  is nondegenerate on a neighbourhood of `[1, 0, 0]`, so the nondegeneracy assumption holds for
+  `v` near `0`.
 
 That restriction is onto is not stated here: a `K`-invariant smooth function `h` on `V` is the
 restriction of the `G`-invariant smooth function `[g, a, v] ↦ h v` on `Y`, by
-`TauCeti.BalancedProduct.contMDiff_liftInvariantRightTranslation` applied to `h ∘ pr_V`.
+`TauCeti.BalancedProduct.contMDiff_orbitRelQuotientLift_comp_orbitProj` applied to `h ∘ pr_V`.
 
 ## Main results
 
