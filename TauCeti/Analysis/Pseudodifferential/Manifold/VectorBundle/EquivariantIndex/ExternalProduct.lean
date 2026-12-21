@@ -65,10 +65,12 @@ principal symbol is `A`, are compared with the quantized `A_χ`.
 The operator approximated need not be pseudodifferential. Let
 `T : H^m(M₁ × M₂; E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁) → L²(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁, μ)` be bounded, with `[x] ↦ T x`
 closed in `L²`, equivariant and Fredholm on its graph space, so that it has an equivariant index.
-There is a `δ > 0` such that one classical operator `P` within `δ` of `T` in the operator norm
-`H^m → L²` whose principal symbol is positive relative to `A` already shows that the equivariant
-index of `T` is that of `R`
-(`TauCeti.exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_norm_sub_lt`).
+There is a `δ > 0`, depending only on `T` and the action of `G`, with the following property.
+For every cut-off external product `A_χ` of invariant normalized symbols and every classical
+operator `P` within `δ` of `T` in the operator norm `H^m → L²` whose principal symbol is positive
+relative to the uncut `A`, the equivariant index of `T` is that of every equivariant elliptic
+operator `R` with principal symbol `A_χ`; this is
+`TauCeti.exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re_inner_uncut_pos`.
 The Haar average of `P` has the equivariant index of `T`
 (`TauCeti.exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt`) and, by the previous
 result, that of `R`. For the even-to-odd block `D⁺` of `D_P ⊗ 1 + Γ ⊗ D_Q`, read on
@@ -84,9 +86,10 @@ equivariant quantization of `A_χ`.
 * `TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_re_inner_uncut_pos`: an equivariant
   average of an operator positive relative to the uncut external product `A` has the equivariant
   index of an equivariant operator with principal symbol `A_χ`.
-* `TauCeti.exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_norm_sub_lt`: a
-  closed equivariant Fredholm operator `H^m → L²` close in norm to a classical operator positive
-  relative to `A` has the equivariant index of an equivariant operator with principal symbol `A_χ`.
+* `TauCeti.exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re_inner_uncut_pos`
+  states that a closed equivariant Fredholm operator `H^m → L²` has the equivariant index of every
+  equivariant operator with principal symbol `A_χ` as soon as it is within some `δ > 0`, depending
+  only on the operator and the action, of a classical operator positive relative to `A`.
 
 ## References
 
@@ -537,23 +540,19 @@ actions of `G` and is Fredholm on its graph space. It need not be pseudodifferen
 equivariant index `[ker] - [coker]`, read on its graph space
 (`ContIntertwiningMap.equivariantIndex`).
 
-Then there is a `δ > 0` with the following property. Suppose one classical pseudodifferential
-operator `P` of order `m`, not necessarily equivariant, has extension `H^m → H⁰ = L²` within `δ` of
-`T` in operator norm, and principal symbol positive relative to the uncut external product
-`A = A(a, a†, b, b†)`: `0 < re ⟪A(p, ζ) v, σ_m(P)(p, ζ) v⟫` for every nonzero covector `ζ` and
-every `v ≠ 0`. Then the equivariant index of `T` is that of every equivariant elliptic classical
-operator `R` of order `m` whose principal symbol is the cut-off external product
-`A_χ = A_χ(a, a†, b, b†)`.
+Then there is a `δ > 0`, depending only on `T` and the action of `G`, with the following property.
+Suppose one classical pseudodifferential operator `P` of order `m`, not necessarily equivariant,
+has extension `H^m → H⁰ = L²` within `δ` of `T` in operator norm. Let `A_χ = A_χ(a, a†, b, b†)` be
+a cut-off external product of normalized invariant symbols as in
+`TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_re_inner_uncut_pos`, let `R` be an
+equivariant elliptic classical operator of order `m` with principal symbol `A_χ`, and suppose the
+principal symbol of `P` is positive relative to the uncut external product `A = A(a, a†, b, b†)`:
+`0 < re ⟪A(p, ζ) v, σ_m(P)(p, ζ) v⟫` for every nonzero covector `ζ` and every `v ≠ 0`. Then the
+equivariant index of `T` is that of `R`.
 
 For the even-to-odd block `D⁺` of `D_P ⊗ 1 + Γ ⊗ D_Q`, read on `H¹(M₁ × M₂)` and approximated by
-classical operators `D_ε⁺`, this compares `D⁺` with the equivariant quantization of `A_χ`. The
-Haar average `Q` of `P`, given by
-`exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq`,
-has the equivariant index of `T` because `P` is close to `T`
-(`TauCeti.exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt`), and that of `R`
-because the principal symbol of `P` is positive relative to `A`
-(`TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_re_inner_uncut_pos`). -/
-theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_norm_sub_lt
+classical operators `D_ε⁺`, this compares `D⁺` with the equivariant quantization of `A_χ`. -/
+theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re_inner_uncut_pos
     [MeasurableSpace G] [BorelSpace G]
     (hα : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace (n₁ + n₂))) 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞
       fun p : G × (M₁ × M₂) ↦ (α p.1).symm p.2)
@@ -608,45 +607,7 @@ theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_no
       Continuous fun q : G × (M₁ × M₂) ↦
         TotalSpace.mk' (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁) q.2
           (Ψ q.1 q.2 (s (q.1⁻¹ • q.2))))
-    (χ : ConicCutoff) {q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
-    {q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ} {k : ℝ} (hk : 0 < k)
-    (hq₁ : (fun x ξ ↦ (q₁ x ξ : ℂ)) ∈ homogeneousCotangentSymbols n₁ M₁ k)
-    (hq₂ : (fun y η ↦ (q₂ y η : ℂ)) ∈ homogeneousCotangentSymbols n₂ M₂ k)
-    (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η) {m : ℝ} (hm : 0 < m)
-    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
-    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
-    (ha : a ∈ sectionHomogeneousCotangentSymbols n₁ V₀ E₀ V₁ E₁ m)
-    (hb : b ∈ sectionHomogeneousCotangentSymbols n₂ W₀ F₀ W₁ F₁ m)
-    (ha' : ∀ x ξ, ξ ≠ 0 → Function.Bijective (a x ξ))
-    (hb' : ∀ y η, η ≠ 0 → Function.Bijective (b y η))
-    (hE₀ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₀ x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₀ E₀)
-    (hE₁ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₁ x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₁ E₁)
-    (hF₀ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₀ y)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₀ F₀)
-    (hF₁ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₁ y)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₁ F₁)
-    (hAG : ∀ g x (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) x →L[ℝ] ℝ)
-      (w : HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) x),
-      κF g x ((HermitianSum.toProd _).symm (sectionUncutExternalProductCotangentSymbol a
-        (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) ((α g).symm x)
-          (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (α g)
-            ((α g).symm x)))
-          (HermitianSum.toProd _ (κE g x w)))) =
-        (HermitianSum.toProd x).symm (sectionUncutExternalProductCotangentSymbol a
-          (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) x ζ
-            (HermitianSum.toProd x w)))
-    (hAχG : ∀ g x (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) x →L[ℝ] ℝ)
-      (w : HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) x),
-      κF g x ((HermitianSum.toProd _).symm (sectionExternalProductCotangentSymbol χ q₁ q₂ a
-        (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) ((α g).symm x)
-          (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (α g)
-            ((α g).symm x)))
-          (HermitianSum.toProd _ (κE g x w)))) =
-        (HermitianSum.toProd x).symm (sectionExternalProductCotangentSymbol χ q₁ q₂ a
-          (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) x ζ
-            (HermitianSum.toProd x w)))
+    {m : ℝ} (hm : 0 < m)
     {T : sectionChartSobolevSpace he ψ t ρ hρ β m →L[ℂ]
       LpSection ℂ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
         (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)) 2 μ}
@@ -658,22 +619,7 @@ theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_no
       ((sectionChartSobolevToLpSection μ he ψ t ρ hρ β hμ hψ hρψ hm.le).toLinearMap.domainOperator
         T.toLinearMap (sectionChartSobolevToLpSection_injective he ψ t ρ hρ β hμ hψ hρψ
           hm.le)).IsEquivariant (Φ.lpSectionRepresentation hμG 2) (Ψ.lpSectionRepresentation hμG 2))
-    (hTF : (LinearPMap.graphSndIntertwiningMap hTf).toContinuousLinearMap.IsFredholm)
-    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
-        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
-        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
-        ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁,
-        HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯}
-    (hR : R ∈ sectionClassicalPseudodifferentialOperators m) (hRe : IsSectionClassicalElliptic m R)
-    (hRG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
-        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
-        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
-      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, R v y = Ψ g y (R u (g⁻¹ • y)))
-    (hRA : ∀ x ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m R x ζ =
-      (HermitianSum.toProd x).symm.toLinearMap ∘ₗ
-        sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
-          (sectionSymbolAdjoint W₀ W₁ b) x ζ ∘ₗ (HermitianSum.toProd x).toLinearMap) :
+    (hTF : (LinearPMap.graphSndIntertwiningMap hTf).toContinuousLinearMap.IsFredholm) :
     ∃ δ > 0, ∀ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
         ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
         HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
@@ -686,6 +632,61 @@ theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_no
               LpSection ℂ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
                 (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)) 2 μ) ∘L
           sectionChartSobolevExtension he ψ t ρ hρ β he' φ t' θ hθ β' P m 0 - T‖ < δ →
+      ∀ (χ : ConicCutoff) {q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+        {q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ} {k : ℝ} (hk : 0 < k)
+        (hq₁ : (fun x ξ ↦ (q₁ x ξ : ℂ)) ∈ homogeneousCotangentSymbols n₁ M₁ k)
+        (hq₂ : (fun y η ↦ (q₂ y η : ℂ)) ∈ homogeneousCotangentSymbols n₂ M₂ k)
+        (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
+        {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+        {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+        (ha : a ∈ sectionHomogeneousCotangentSymbols n₁ V₀ E₀ V₁ E₁ m)
+        (hb : b ∈ sectionHomogeneousCotangentSymbols n₂ W₀ F₀ W₁ F₁ m)
+        (ha' : ∀ x ξ, ξ ≠ 0 → Function.Bijective (a x ξ))
+        (hb' : ∀ y η, η ≠ 0 → Function.Bijective (b y η))
+        (hE₀ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₀ x)
+          IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₀ E₀)
+        (hE₁ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₁ x)
+          IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₁ E₁)
+        (hF₀ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₀ y)
+          IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₀ F₀)
+        (hF₁ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₁ y)
+          IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₁ F₁)
+        (hAG : ∀ g x (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) x →L[ℝ] ℝ)
+          (w : HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) x),
+          κF g x ((HermitianSum.toProd _).symm (sectionUncutExternalProductCotangentSymbol a
+            (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) ((α g).symm x)
+              (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (α g)
+                ((α g).symm x)))
+              (HermitianSum.toProd _ (κE g x w)))) =
+            (HermitianSum.toProd x).symm (sectionUncutExternalProductCotangentSymbol a
+              (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) x ζ
+                (HermitianSum.toProd x w)))
+        (hAχG : ∀ g x (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) x →L[ℝ] ℝ)
+          (w : HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) x),
+          κF g x ((HermitianSum.toProd _).symm (sectionExternalProductCotangentSymbol χ q₁ q₂ a
+            (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) ((α g).symm x)
+              (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (α g)
+                ((α g).symm x)))
+              (HermitianSum.toProd _ (κE g x w)))) =
+            (HermitianSum.toProd x).symm (sectionExternalProductCotangentSymbol χ q₁ q₂ a
+              (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) x ζ
+                (HermitianSum.toProd x w)))
+        {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+            ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+            HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+            ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁,
+            HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯}
+        (hR : R ∈ sectionClassicalPseudodifferentialOperators m)
+        (hRe : IsSectionClassicalElliptic m R)
+        (hRG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+            ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+            HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
+          (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, R v y = Ψ g y (R u (g⁻¹ • y)))
+        (hRA : ∀ x ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m R x ζ =
+          (HermitianSum.toProd x).symm.toLinearMap ∘ₗ
+            sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
+              (sectionSymbolAdjoint W₀ W₁ b) x ζ ∘ₗ (HermitianSum.toProd x).toLinearMap),
       (∀ x ζ, ζ ≠ 0 →
         ∀ v : HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) x, v ≠ 0 →
         0 < RCLike.re ⟪(HermitianSum.toProd x).symm (sectionUncutExternalProductCotangentSymbol a
@@ -705,10 +706,12 @@ theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_no
   have : MeasurableMul G := inferInstance
   have hcF := Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) hμG
     (p := 2) ENNReal.ofNat_ne_top hcont
-  -- `δ` comes from the comparison of Haar averages of norm approximations with `T`.
+  -- `δ` comes from the comparison of Haar averages of norm approximations with `T`, so it depends
+  -- on neither `P` nor the symbols nor `R`.
   refine (exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt hμ he ψ t ρ hρ β hψ hρψ
     he' φ t' θ hθ β' hφ hθφ hm.le Φ Ψ hμG hTcl hTf hTF hcE hcont hσs hσΦ).imp
-    fun δ hδ ↦ ⟨hδ.1, fun P hP hPT hPA ↦ ?_⟩
+    fun δ hδ ↦ ⟨hδ.1, fun P hP hPT χ {_ _ _} hk hq₁ hq₂ hq₁pos hq₂pos {_ _} ha hb ha' hb' hE₀ hE₁
+      hF₀ hF₁ hAG hAχG {_} hR hRe hRG hRA hPA ↦ ?_⟩
   -- The Haar average `Q` of `P` is an equivariant classical operator of order `m`.
   refine
     (exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq
