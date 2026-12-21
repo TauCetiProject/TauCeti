@@ -72,6 +72,10 @@ The product axiom is `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_prod
 `TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Prod`. The localization axiom is
 `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq_sigPos_sub_sigNeg_graphForm`, in
 `TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Localization`.
+Relative to a constant path, the index of a path with regular crossings is the sum of the
+signatures of its crossing forms
+(`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_const_eq_lagrangianCrossingForm_add_finsum`,
+in `TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Crossing`).
 
 ## Main declarations
 
