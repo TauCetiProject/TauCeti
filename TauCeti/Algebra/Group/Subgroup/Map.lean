@@ -59,6 +59,7 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   `B ∩ A` in `f(A)` is `f(B) ∩ f(A)`.
 * `Subgroup.mem_normalCore_iff`, `AddSubgroup.mem_normalCore_iff`: an element lies in the normal
   core of `H` if and only if all its conjugates lie in `H`.
+* `Subgroup.center_inf_le_normalCore`: the central elements of `H` lie in its normal core.
 * `Subgroup.sup_map_eq_of_comap_sup_eq`, `AddSubgroup.sup_map_eq_of_comap_sup_eq`: subgroups with
   the same join with `f⁻¹(V)` have images with the same join with `V`.
 * `Subgroup.map_equiv_eq_of_forall_mem_iff`, `AddSubgroup.map_equiv_eq_of_forall_mem_iff`: an
@@ -468,6 +469,15 @@ theorem _root_.Subgroup.mem_normalCore_iff {H : Subgroup G} {g : G} :
     g ∈ H.normalCore ↔ ∀ k : G, k * g * k⁻¹ ∈ H :=
   -- This is the definition of the carrier of `Subgroup.normalCore`.
   Iff.rfl
+
+/-- The central elements of `H` lie in its normal core: they generate a normal subgroup of `G`
+contained in `H`. -/
+@[to_additive /-- The central elements of an additive subgroup `H` lie in its normal core: they
+generate a normal additive subgroup of `G` contained in `H`. -/]
+theorem _root_.Subgroup.center_inf_le_normalCore (H : Subgroup G) :
+    Subgroup.center G ⊓ H ≤ H.normalCore :=
+  have := Subgroup.normal_of_le_center (inf_le_left : Subgroup.center G ⊓ H ≤ Subgroup.center G)
+  Subgroup.normal_le_normalCore.2 inf_le_right
 
 /-- Two subgroups with the same join with the preimage of a subgroup `V` have images with the same
 join with `V`. -/
