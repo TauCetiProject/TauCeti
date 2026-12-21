@@ -215,9 +215,7 @@ theorem exists_norm_fourier_smul_heisenbergRep_vacuum_apply_le {d : EuclideanSpa
     have h_int : Integrable fun x ↦ d x • c • ReproducingModel.heisenbergRep (A x *ᵥ y)
         (ReproducingModel.vacuum : FockSpace ε') :=
       (by fun_prop : Continuous _).integrable_of_hasCompactSupport hd_supp.smul_right
-    rw [← ReproducingModel.evalCLM_apply, Real.fourier_eq,
-      ← ContinuousLinearMap.integral_comp_comm _
-        (h_int.fourierChar_smul (φ := fun x ↦ -inner ℝ x b) (by fun_prop))]
+    rw [← ReproducingModel.evalCLM_apply, ← ContinuousLinearMap.fourier_comp _ h_int]
     simp [f, Real.fourier_eq, ← integral_const_mul, Circle.smul_def,
       ReproducingModel.evalCLM_apply, mul_left_comm]
   calc
@@ -229,8 +227,8 @@ theorem exists_norm_fourier_smul_heisenbergRep_vacuum_apply_le {d : EuclideanSpa
       simp [M, field, pow_add, pow_mul]
     _ ≤ _ := by grw [hC y w b, le_abs_self C]
 
-/-- The superpositions integrated by `MixedModel.exists_hasFiniteMoments_slice_eq` have finite
-integrated moments. Let `d` be smooth with compact support on `ℂ^p`, `A x` a family of `ι' × ι`
+/-- The superpositions integrated by `MixedModel.exists_hasFiniteMoments_slice_eq_integral` have
+finite integrated moments. Let `d` be smooth with compact support on `ℂ^p`, `A x` a family of `ι' × ι`
 matrices with smooth entries, `ξ ∈ 𝓕(ε)` with finite moments and `k : ℂ^p → ℂ^{ι'}` linear. Put
 `G y x = d x ξ(y) ϱ(A x y) e` and let `𝓕(G y)` be its Fourier transform in `x`. Then for every
 `N` the integral over `(y, b)` of `M_N(ϱ(k b) (𝓕(G y) b))` is finite. -/
@@ -251,11 +249,8 @@ theorem lintegral_moment_heisenbergRep_fourier_ne_top {d : EuclideanSpace ℂ p 
     exists_norm_fourier_smul_heisenbergRep_vacuum_apply_le (ε' := ε') hd hd_supp hA k N r r'
   -- The right side of `h_point` is integrable in `((y, b), w)`, since `ξ` has finite moments and
   -- the weights are integrable; it dominates the integrand.
-  have int_y : Integrable (fun y : ι → ℂ ↦ (1 + ‖y‖) ^ m * ‖ξ y‖) (measure ι) := by
-    refine ⟨(by fun_prop : Continuous _).aestronglyMeasurable,
-      (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun y ↦ by positivity)).2 ?_⟩
-    rw [← moment_eq_lintegral_ofReal]
-    exact (hξ.moment_ne_top m).lt_top
+  have int_y : Integrable (fun y : ι → ℂ ↦ (1 + ‖y‖) ^ m * ‖ξ y‖) (measure ι) :=
+    integrable_pow_mul_norm (hξ.moment_ne_top m)
   have h_dom : Integrable (fun z : ((ι → ℂ) × EuclideanSpace ℂ p) × (ι' → ℂ) ↦
       C * ((1 + ‖z.1.1‖) ^ m * ‖ξ z.1.1‖) * (1 + ‖z.1.2‖) ^ (-(r' : ℝ)) *
         (1 + ‖z.2‖) ^ (-(r : ℝ))) (((measure ι).prod volume).prod (measure ι')) :=
@@ -315,12 +310,10 @@ theorem integral_slice_heisenbergRep_fourier {G : EuclideanSpace ℂ p → FockS
     rw [← Finset.sum_add_distrib, Finset.sum_div]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   calc
-    _ = ∫ b, h.slice x (Real.fourierChar (inner ℝ b (WithLp.toLp 2 x)) • 𝓕 G b) := by
-      congr 1 with b
-      rw [h_slice_K, h_char, Circle.smul_def, map_smul]
-    _ = h.slice x (∫ b, Real.fourierChar (inner ℝ b (WithLp.toLp 2 x)) • 𝓕 G b) :=
-      (h.slice x).integral_comp_comm (hFG_int.fourierChar_smul (by fun_prop))
-    _ = _ := by rw [← Real.fourierInv_eq, hG_cont.fourierInv_fourier_eq hG_int hFG_int]
+    _ = 𝓕⁻ (fun b ↦ h.slice x (𝓕 G b)) (WithLp.toLp 2 x) := by
+      simp only [h_slice_K, h_char, Real.fourierInv_eq, Circle.smul_def]
+    _ = _ := by
+      rw [(h.slice x).fourierInv_comp hFG_int, hG_cont.fourierInv_fourier_eq hG_int hFG_int]
 
 /-- *Superpositions with prescribed values* in a mixed model: let `d` be smooth with compact
 support on `ℂ^p`, `A x` a family of `ι' × ι` matrices with smooth entries and `ξ ∈ 𝓕(ε)` with finite
@@ -339,10 +332,7 @@ theorem exists_hasFiniteMoments_slice_eq_integral {d : EuclideanSpace ℂ p → 
   let k : EuclideanSpace ℂ p →L[ℂ] ι' → ℂ := LinearMap.toContinuousLinearMap
     ((-(Real.pi : ℂ) * Complex.I) • h.K.mulVecLin.comp (EuclideanSpace.equiv p ℂ).toLinearMap)
   have hk (b : EuclideanSpace ℂ p) : k b = h.K *ᵥ ((-(Real.pi : ℂ) * Complex.I) • b.ofLp) := by
-    simp only [k, LinearMap.coe_toContinuousLinearMap', LinearMap.smul_apply,
-      LinearMap.comp_apply, mulVecLin_apply, mulVec_smul]
-    -- `EuclideanSpace.equiv p ℂ b` is `b.ofLp` by definition.
-    rfl
+    simp [k, mulVec_neg, mulVec_smul, PiLp.coe_continuousLinearEquiv]
   let G (y : ι → ℂ) (x : EuclideanSpace ℂ p) : FockSpace ε' :=
     d x • ξ y • ReproducingModel.heisenbergRep (A x *ᵥ y) ReproducingModel.vacuum
   -- (anonymous, as only `fun_prop` uses them)
