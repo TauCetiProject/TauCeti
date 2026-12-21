@@ -95,22 +95,12 @@ semisimple ring `S`, that is an `Sᵐᵒᵖ`-submodule of `S` for the action by 
 `IsSemisimpleRing.ideal_eq_span_idempotent`. -/
 theorem submodule_mulOpposite_eq_span_idempotent (J : Submodule Sᵐᵒᵖ S) :
     ∃ e : S, IsIdempotentElem e ∧ J = Submodule.span Sᵐᵒᵖ {e} := by
-  obtain ⟨J', hJ⟩ := exists_isCompl J
-  obtain ⟨e, he, e', he', hee'⟩ := Submodule.mem_sup.1 (hJ.sup_eq_top ▸ Submodule.mem_top :
-    (1 : S) ∈ J ⊔ J')
-  -- Write `1 = e + e'` with `e ∈ J` and `e' ∈ J'`. For `x ∈ J`, `e' * x = x - e * x` lies in
-  -- both `J` and `J'`, so it vanishes and `e` acts as the identity on `J` from the left.
-  have hx : ∀ x ∈ J, e * x = x := fun x hx ↦ by
-    have h1 : e * x ∈ J := by simpa only [op_smul_eq_mul] using J.smul_mem (.op x) he
-    have h2 : e' * x ∈ J' := by simpa only [op_smul_eq_mul] using J'.smul_mem (.op x) he'
-    have h3 : e' * x = x - e * x := by rw [eq_sub_iff_add_eq', ← add_mul, hee', one_mul]
-    have h4 : e' * x = 0 :=
-      Submodule.disjoint_def.1 hJ.disjoint _ (h3 ▸ J.sub_mem hx h1) h2
-    rw [h4, eq_comm, sub_eq_zero] at h3
-    exact h3.symm
-  refine ⟨e, hx e he, le_antisymm (fun x hxJ ↦ ?_) ?_⟩
-  · exact Submodule.mem_span_singleton.2 ⟨.op x, by rw [op_smul_eq_mul, hx x hxJ]⟩
-  · rwa [Submodule.span_le, Set.singleton_subset_iff]
+  -- A right ideal of `S` is a left ideal of `Sᵐᵒᵖ`, which is semisimple.
+  let φ := MulOpposite.opLinearEquiv Sᵐᵒᵖ (M := S)
+  obtain ⟨e, he, hJ⟩ := ideal_eq_span_idempotent (J.map φ.toLinearMap : Ideal Sᵐᵒᵖ)
+  refine ⟨e.unop, MulOpposite.op_injective he,
+    Submodule.map_injective_of_injective φ.injective ?_⟩
+  simpa [Submodule.map_span, φ] using hJ
 
 section Semiring
 
