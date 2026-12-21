@@ -25,7 +25,7 @@ example {X : Type*} [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelS
     (hEc : AnalyticSet {p : X × X | ¬ E p.1 p.2}) (hs : E.IsSmooth) : E.IsSmooth :=
   E.isSmooth_of_hasCountableBorelColoring hE hEc le_rfl hs
     (SetRel.hasCountableBorelColoring_iff.2
-      ⟨fun _ => 0, measurable_const, fun _ _ h => (h.1 h.2).elim⟩)
+      ⟨fun _ => 0, measurable_const, fun _ _ h => (h.2 h.1).elim⟩)
 
 -- The complement of `E₀` has no countable Borel coloring.
 example : ¬ SetRel.HasCountableBorelColoring {p : (ℕ → Bool) × (ℕ → Bool) | ¬ eZero p.1 p.2} := by

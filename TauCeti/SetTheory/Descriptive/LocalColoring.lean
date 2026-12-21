@@ -8,6 +8,7 @@ module
 public import TauCeti.SetTheory.Descriptive.BorelReducibility
 public import TauCeti.SetTheory.Descriptive.InvariantSeparation
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
+import TauCeti.MeasureTheory.Measure.BooleanPartition
 
 /-!
 # Smoothness from a local coloring
@@ -46,7 +47,7 @@ coloring, then `E` is smooth. -/
 theorem isSmooth_of_hasCountableBorelColoring (E : Setoid X)
     (hE : AnalyticSet {p : X × X | E p.1 p.2}) (hEc : AnalyticSet {p : X × X | ¬ E p.1 p.2})
     {F : Setoid X} (hEF : E ≤ F) (hF : F.IsSmooth)
-    (hc : SetRel.HasCountableBorelColoring {p : X × X | ¬ E p.1 p.2 ∧ F p.1 p.2}) :
+    (hc : SetRel.HasCountableBorelColoring {p : X × X | F p.1 p.2 ∧ ¬ E p.1 p.2}) :
     E.IsSmooth := by
   classical
   rcases isEmpty_or_nonempty X with hX | hX
@@ -62,15 +63,14 @@ theorem isSmooth_of_hasCountableBorelColoring (E : Setoid X)
   -- each color class is independent for `F ∖ E`, so it lies in an invariant Borel independent set
   have hind (n : ℕ) :
       SetRel.IsIndependent {p : X × X | F p.1 p.2 ∧ ¬ E p.1 p.2} (c ⁻¹' {n}) :=
-    SetRel.isIndependent_iff.2 fun x hx y hy hxy => hcG ⟨hxy.2, hxy.1⟩ (hx.trans hy.symm)
+    SetRel.isIndependent_iff.2 fun x hx y hy hxy => hcG hxy (hx.trans hy.symm)
   choose B hBm hBinv hcB hBind using fun n =>
     E.exists_invariant_measurableSet_isIndependent_superset F hE hEc hFa hEF
       ((measurableSet_singleton n).preimage hcm |>.analyticSet_of_continuous_surjective hf
         hf.measurable hfs) (hind n)
   -- `E` is `F` intersected with the kernel of the membership pattern in the sets `B n`
   let ψ : X → ℕ → Bool := fun x n => decide (x ∈ B n)
-  have hψ : Measurable ψ := Measurable.of_eval fun n =>
-    measurable_to_bool (by convert hBm n using 1; ext x; simp [ψ])
+  have hψ : Measurable ψ := TauCeti.measurable_pi_decide_mem hBm
   have hmem {x y : X} (hxy : E x y) (n : ℕ) : x ∈ B n ↔ y ∈ B n := by
     constructor <;> intro h
     · rw [← hBinv n]
@@ -78,11 +78,12 @@ theorem isSmooth_of_hasCountableBorelColoring (E : Setoid X)
     · rw [← hBinv n]
       exact ⟨y, h, Quotient.sound (E.symm hxy)⟩
   have hEq : E = F ⊓ Setoid.ker ψ := by
-    refine Setoid.ext fun x y => ⟨fun hxy => ⟨hEF hxy, funext fun n => ?_⟩, fun ⟨hFxy, hψxy⟩ => ?_⟩
+    refine Setoid.ext fun x y => ⟨fun hxy => ⟨hEF hxy, Setoid.ker_def.2 (funext fun n => ?_)⟩,
+      fun ⟨hFxy, hψxy⟩ => ?_⟩
     · exact decide_eq_decide.2 (hmem hxy n)
     · -- `x` and `y` lie in the set of the color of `x`, which is independent for `F ∖ E`
       have hx : x ∈ B (c x) := hcB (c x) rfl
-      have hy : y ∈ B (c x) := decide_eq_decide.1 (congrFun (hψxy : ψ x = ψ y) (c x)) |>.1 hx
+      have hy : y ∈ B (c x) := decide_eq_decide.1 (congrFun (Setoid.ker_def.1 hψxy) (c x)) |>.1 hx
       by_contra hne
       exact SetRel.isIndependent_iff.1 (hBind (c x)) hx hy ⟨hFxy, hne⟩
   rw [hEq]
