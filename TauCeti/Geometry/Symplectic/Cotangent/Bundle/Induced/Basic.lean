@@ -48,6 +48,9 @@ balanced product `G ×_H N` is
   `φ^* σ = σ` (`TauCeti.CotangentBundle.mpullback_prodMap_mul_right_inducedForm`). For the action
   of `H` this is the case `k = h⁻¹`, `φ = (h • ·)`, where the condition on `f` is its
   equivariance `f (h • n) = Ad*_h (f n)`.
+* **Naturality in the fibre.** For a smooth map `e : N → N'` with `f' ∘ e = f`, the map
+  `id × e` pulls the induced form of `(N', σ', f')` back to that of `(N, e^* σ', f)`
+  (`TauCeti.CotangentBundle.mpullback_prodMap_id_inducedForm`).
 * **Vertical vectors.** Let `v` be a tangent vector at `(g, n)` with first component `ξ^L(g)`,
   the value of the left-invariant vector field of `ξ ∈ 𝔤`. If its second component `u` satisfies
   `df_n u = f n ∘ ad_ξ` and `σ(u, ·) = -d(f · ξ)`, then `Ω(v, ·) = 0`
@@ -234,6 +237,27 @@ theorem mpullback_prodMap_mul_right_inducedForm (hf : ContMDiff IN 𝓘(ℝ, E �
     mpullback_prodMap_mul_right_inducedLiouvilleForm hf k hφ hfφ, SmoothForm.mpullback_mpullback]
   conv_rhs => rw [← hσφ, SmoothForm.mpullback_mpullback]
   rw [SmoothForm.mpullback_congr _ (hφ.comp contMDiff_snd) (Prod.map_snd' _ _)]
+
+/-- **Naturality of the induced form in the fibre.** Along a smooth map `e : N → N'` with
+`f' ∘ e = f`, the map `id × e : G × N → G × N'` pulls the induced form `-d⟨f', θ⟩ + pr₂^* σ'` back
+to `-d⟨f, θ⟩ + pr₂^* (e^* σ')`. -/
+theorem mpullback_prodMap_id_inducedForm {EN' HN' : Type*} [NormedAddCommGroup EN']
+    [NormedSpace ℝ EN'] [TopologicalSpace HN'] {IN' : ModelWithCorners ℝ EN' HN'} {N' : Type*}
+    [TopologicalSpace N'] [ChartedSpace HN' N'] [IsManifold IN' ∞ N'] {f' : N' → E →L[ℝ] ℝ}
+    (hf' : ContMDiff IN' 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f') (σ' : SmoothTwoForm IN' N') {e : N → N'}
+    (he : ContMDiff IN IN' ∞ e) (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f)
+    (hfe : ∀ n, f' (e n) = f n) :
+    SmoothForm.mpullback (Prod.map id e) (contMDiff_id.prodMap he) (inducedForm I G σ' hf') =
+      inducedForm I G (SmoothForm.mpullback e he σ') hf := by
+  rw [inducedForm, inducedForm, map_add, map_neg, ← SmoothForm.mextDerivₗ_mpullback,
+    inducedLiouvilleForm, inducedLiouvilleForm]
+  simp only [SmoothForm.mpullback_mpullback]
+  have h₁ : (leftTrivialization I G ∘ Prod.map id f') ∘ Prod.map id e =
+      leftTrivialization I G ∘ Prod.map id f :=
+    funext fun x ↦ congrArg (leftTrivialization I G) (Prod.ext rfl (hfe x.2))
+  rw [SmoothForm.mpullback_congr _ ((leftTrivialization I G).contMDiff.comp
+      (contMDiff_id.prodMap hf)) h₁,
+    SmoothForm.mpullback_congr _ (he.comp contMDiff_snd) (Prod.map_snd' _ _)]
 
 /-! ### The cotangent bundle of `G` -/
 
