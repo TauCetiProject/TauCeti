@@ -26,6 +26,8 @@ H⁰(G, M) ≃+ H⁰_grp(G, M),   H¹(G, M) ≃+ H¹_grp(G, M),   H²(G, M) ≃+
 
 ## Main definitions
 
+* `TauCeti.ContCohomology.explicitH1ToGroupCohomology` forgets continuity in degree one.
+  For any source topology it is injective and commutes with subgroup restriction.
 * `TauCeti.ContCohomology.explicitH0IsoGroupCohomology`,
   `TauCeti.ContCohomology.explicitH1IsoGroupCohomology` and
   `TauCeti.ContCohomology.explicitH2IsoGroupCohomology`: the three comparison isomorphisms.
@@ -299,6 +301,81 @@ private theorem transport₁_mem_coboundaries₁_iff (f : G → M) :
     refine ⟨ψ x, funext fun h ↦ ?_⟩
     rw [d₀₁_hom_apply, transport₁, ← hx, map_sub, apply_symm_smul φ ψ hψ]
 
+section ForgetContinuity
+
+variable [TopologicalSpace G] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [ContinuousSMul G M]
+
+/-- Transport a continuous cocycle to an abstract cohomology class. -/
+private noncomputable def abstractClass₁ : Z1 G M →+ groupCohomology B 1 := by
+  let c : Z1 G M →+ cocycles₁ B :=
+    { toFun z := ⟨transport₁ φ ψ z, (transport₁_mem_cocycles₁_iff φ ψ hψ z).2
+        (mem_Z1_iff.1 z.property).2⟩
+      map_zero' := Subtype.ext (funext fun _ ↦ map_zero ψ)
+      map_add' _ _ := Subtype.ext (funext fun _ ↦ map_add ψ _ _) }
+  exact (H1π B).hom.toAddMonoidHom.comp c
+
+omit [ContinuousSMul G M] in
+private theorem abstractClass₁_ker :
+    (B1 G M).addSubgroupOf (Z1 G M) = (abstractClass₁ φ ψ hψ).ker := by
+  ext z
+  rw [AddSubgroup.mem_addSubgroupOf, AddMonoidHom.mem_ker]
+  let c : cocycles₁ B := ⟨transport₁ φ ψ z, (transport₁_mem_cocycles₁_iff φ ψ hψ z).2
+    (mem_Z1_iff.1 z.property).2⟩
+  exact (transport₁_mem_coboundaries₁_iff φ ψ hψ z).symm.trans
+    (H1π_eq_zero_iff c).symm
+
+/-- Forget continuity of degree-one cocycles, transporting the action along a compatible pair. -/
+noncomputable def explicitH1ToGroupCohomology : H1 G M →+ groupCohomology B 1 :=
+  QuotientAddGroup.lift _ (abstractClass₁ φ ψ hψ) (abstractClass₁_ker φ ψ hψ).le
+
+/-- Every abstract coboundary in degree one already comes from a continuous zero-cochain. -/
+theorem explicitH1ToGroupCohomology_injective :
+    Function.Injective (explicitH1ToGroupCohomology φ ψ hψ) := by
+  unfold explicitH1ToGroupCohomology
+  exact (QuotientAddGroup.injective_lift_iff _ _ _).2 (abstractClass₁_ker φ ψ hψ)
+
+/-- The image of a cocycle class is represented by the transported cocycle. -/
+theorem explicitH1ToGroupCohomology_mk (z : Z1 G M) (c : cocycles₁ B)
+    (hc : ∀ h, c h = ψ ((z : G → M) (φ.symm h))) :
+    explicitH1ToGroupCohomology φ ψ hψ (z : H1 G M) = H1π B c :=
+  congrArg (H1π B) (Subtype.ext (funext fun h ↦ (hc h).symm))
+
+/-- Forgetting continuity commutes with restriction to corresponding subgroups. -/
+theorem explicitH1ToGroupCohomology_explicitRes1
+    (T : Subgroup G) (S : Subgroup H) (φS : T ≃* S)
+    (hφS : ∀ t : T, (φS t : H) = φ t) (x : H1 G M) :
+    explicitH1ToGroupCohomology (B := Rep.res S.subtype B) φS ψ
+        (fun t m ↦ (hψ t m).trans (by simp [hφS]))
+        (explicitRes1 G M T x) =
+      groupCohomology.map S.subtype (𝟙 (Rep.res S.subtype B)) 1
+        (explicitH1ToGroupCohomology φ ψ hψ x) := by
+  induction x using QuotientAddGroup.induction_on with
+  | H z =>
+    let c : cocycles₁ B := ⟨transport₁ φ ψ z,
+      (transport₁_mem_cocycles₁_iff φ ψ hψ z).2 (mem_Z1_iff.1 z.property).2⟩
+    rw [explicitRes1_mk, explicitH1ToGroupCohomology_mk φ ψ hψ z c (fun _ ↦ rfl),
+      H1π_comp_map_apply]
+    apply explicitH1ToGroupCohomology_mk
+    intro s
+    rw [TauCeti.groupCohomology.mapCocycles₁_apply]
+    simp [cocyclesMap1_apply, c, transport₁, φ.coe_symm_apply_of_coe_apply hφS]
+
+/-- An abstract restriction detects vanishing of the continuous restriction, even for a
+non-open subgroup. -/
+theorem explicitRes1_eq_zero_iff_map_explicitH1ToGroupCohomology_eq_zero
+    (T : Subgroup G) (S : Subgroup H) (φS : T ≃* S)
+    (hφS : ∀ t : T, (φS t : H) = φ t) (x : H1 G M) :
+    explicitRes1 G M T x = 0 ↔
+      groupCohomology.map S.subtype (𝟙 (Rep.res S.subtype B)) 1
+        (explicitH1ToGroupCohomology φ ψ hψ x) = 0 := by
+  rw [← explicitH1ToGroupCohomology_explicitRes1 φ ψ hψ T S φS hφS x]
+  exact ⟨fun h ↦ by rw [h, map_zero], fun h ↦
+    explicitH1ToGroupCohomology_injective (B := Rep.res S.subtype B) φS ψ
+      (fun t m ↦ (hψ t m).trans (by simp [hφS])) (h.trans (map_zero _).symm)⟩
+
+end ForgetContinuity
+
 variable [TopologicalSpace G] [DiscreteTopology G] [TopologicalSpace M]
   [IsTopologicalAddGroup M] [ContinuousSMul G M]
 
@@ -307,12 +384,7 @@ a group isomorphism `φ : G ≃* H` and an additive isomorphism `ψ : M ≃+ B` 
 `k`-representation of `H` intertwining the actions, the explicit `H¹(G, M)` is `H¹(H, B)`. The
 class of a cocycle `z` goes to the class of `h ↦ ψ (z (φ⁻¹ h))`. -/
 noncomputable def explicitH1AddEquivGroupCohomology : H1 G M ≃+ groupCohomology B 1 := by
-  let c : Z1 G M →+ cocycles₁ B :=
-    { toFun z := ⟨transport₁ φ ψ z, (transport₁_mem_cocycles₁_iff φ ψ hψ z).2
-        (mem_Z1_iff.1 z.property).2⟩
-      map_zero' := Subtype.ext (funext fun _ ↦ map_zero ψ)
-      map_add' _ _ := Subtype.ext (funext fun _ ↦ map_add ψ _ _) }
-  let f := (H1π B).hom.toAddMonoidHom.comp c
+  let f := abstractClass₁ φ ψ hψ
   have hf : Function.Surjective f := fun y ↦ by
     induction y using H1_induction_on with
     | h x =>
@@ -322,12 +394,7 @@ noncomputable def explicitH1AddEquivGroupCohomology : H1 G M ≃+ groupCohomolog
         (transport₁_mem_cocycles₁_iff φ ψ hψ z).1 (hz ▸ x.property)
       exact ⟨⟨z, mem_Z1_iff.2 ⟨continuous_of_discreteTopology, hzc⟩⟩,
         congrArg (H1π B) (Subtype.ext hz)⟩
-  have hker : (B1 G M).addSubgroupOf (Z1 G M) = f.ker := by
-    ext z
-    rw [AddSubgroup.mem_addSubgroupOf, AddMonoidHom.mem_ker]
-    exact ((transport₁_mem_coboundaries₁_iff φ ψ hψ z).symm.trans
-      (H1π_eq_zero_iff (c z)).symm)
-  exact QuotientAddGroup.liftEquiv _ hf hker
+  exact QuotientAddGroup.liftEquiv _ hf (abstractClass₁_ker φ ψ hψ)
 
 /-- `explicitH1AddEquivGroupCohomology` sends the class of a continuous `1`-cocycle `z` to the
 class of the cocycle `h ↦ ψ (z (φ⁻¹ h))`. -/
@@ -347,16 +414,7 @@ theorem explicitH1AddEquivGroupCohomology_explicitRes1
         (explicitRes1 G M T x) =
       groupCohomology.map S.subtype (𝟙 (Rep.res S.subtype B)) 1
         (explicitH1AddEquivGroupCohomology φ ψ hψ x) := by
-  induction x using QuotientAddGroup.induction_on with
-  | H z =>
-    let c : cocycles₁ B := ⟨transport₁ φ ψ z,
-      (transport₁_mem_cocycles₁_iff φ ψ hψ z).2 (mem_Z1_iff.1 z.property).2⟩
-    rw [explicitRes1_mk, explicitH1AddEquivGroupCohomology_mk φ ψ hψ z c (fun _ ↦ rfl),
-      H1π_comp_map_apply]
-    apply explicitH1AddEquivGroupCohomology_mk
-    intro s
-    rw [TauCeti.groupCohomology.mapCocycles₁_apply]
-    simp [cocyclesMap1_apply, c, transport₁, φ.coe_symm_apply_of_coe_apply hφS]
+  exact explicitH1ToGroupCohomology_explicitRes1 φ ψ hψ T S φS hφS x
 
 end CompatiblePairDegree1
 
