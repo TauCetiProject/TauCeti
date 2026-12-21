@@ -49,7 +49,7 @@ collects.
 * `Module.End.weightPattern_prodMap`: patterns add under direct sums.
 * `Module.End.weightPattern_algebraMap` and `Module.End.weightPattern_one`: a scalar has its whole
   dimension in the degrees `i` with `‖c‖ = (√q) ^ i`; the identity in degree `0` when
-  `0 < q ≠ 1`.
+  `q ≠ 1`.
 * `Module.End.weightPattern_eq_of_intertwine`: endomorphisms intertwined by a linear equivalence,
   in particular similar ones, have equal patterns.
 * `LinearMap.GeneralLinearGroup.normEigenspace_inv`: the norm eigenspaces of `g⁻¹` are those of
@@ -76,6 +76,12 @@ variable {K V W : Type*} [NormedField K] [AddCommGroup V] [Module K V] [AddCommG
 /-- The sum of the eigenspaces of `A` at the eigenvalues of norm `r`. -/
 noncomputable def normEigenspace (A : End K V) (r : ℝ) : Submodule K V :=
   ⨆ (μ : K) (_ : ‖μ‖ = r), A.eigenspace μ
+
+/-- `A.normEigenspace r` is the supremum of the eigenspaces of `A` at the eigenvalues of norm
+`r`. -/
+lemma normEigenspace_def (A : End K V) (r : ℝ) :
+    A.normEigenspace r = ⨆ (μ : K) (_ : ‖μ‖ = r), A.eigenspace μ :=
+  (rfl)
 
 /-- Each eigenspace lies in the norm eigenspace of the norm of its eigenvalue. -/
 lemma eigenspace_le_normEigenspace (A : End K V) (μ : K) :
@@ -129,6 +135,7 @@ theorem finrank_normEigenspace [FiniteDimensional K V] (A : End K V) (r : ℝ) :
   simp [hs, h]
 
 /-- The norm eigenspaces of the direct sum of two endomorphisms are the direct sums of theirs. -/
+@[simp]
 theorem normEigenspace_prodMap (A : End K V) (B : End K W) (r : ℝ) :
     normEigenspace (A.prodMap B) r =
       (A.normEigenspace r).prod (B.normEigenspace r) := by
@@ -148,7 +155,7 @@ onto those of the second. -/
 theorem map_normEigenspace_eq_of_intertwine {A : End K V} {B : End K W} (e : V ≃ₗ[K] W)
     (h : ∀ x, e (A x) = B (e x)) (r : ℝ) :
     (A.normEigenspace r).map e.toLinearMap = B.normEigenspace r := by
-  simp only [normEigenspace, Submodule.map_iSup, TauCeti.eigenspace_eq_comap_of_intertwine h,
+  simp only [normEigenspace_def, Submodule.map_iSup, TauCeti.eigenspace_eq_comap_of_intertwine h,
     Submodule.map_comap_eq_of_surjective e.surjective]
 
 /-- The weight pattern of an endomorphism `A` with respect to `q`: in degree `i`, the dimension
@@ -182,11 +189,6 @@ theorem weightPattern_le_finrank [FiniteDimensional K V] (A : End K V) (q : ℝ)
     A.weightPattern q i ≤ finrank K V :=
   Submodule.finrank_le _
 
-/-- For `0 < q ≠ 1` the degrees `i` are told apart by the norms `(√q) ^ i`. -/
-private lemma injective_sqrt_zpow {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) :
-    Function.Injective fun i : ℤ ↦ √q ^ i :=
-  zpow_right_injective₀ (Real.sqrt_pos.2 hq₀) (by rwa [ne_eq, Real.sqrt_eq_one])
-
 /-- **The weight pattern sums to the dimension.** If `0 < q ≠ 1`, `A` is diagonalizable (its
 eigenspaces span `V`) and every eigenvalue of `A` has norm an integral power of `√q`, then the
 spaces `A.normEigenspace ((√q) ^ i)` decompose `V`, so the pattern of `A` sums to `dim V`. -/
@@ -196,7 +198,8 @@ theorem finsum_weightPattern [FiniteDimensional K V] {q : ℝ} (hq₀ : 0 < q) (
     ∑ᶠ i, A.weightPattern q i = finrank K V := by
   classical
   have hind : iSupIndep fun i : ℤ ↦ A.normEigenspace (√q ^ i) :=
-    A.iSupIndep_normEigenspace.comp (injective_sqrt_zpow hq₀ hq₁)
+    A.iSupIndep_normEigenspace.comp
+      (zpow_right_injective₀ (Real.sqrt_pos.2 hq₀) (by rwa [ne_eq, Real.sqrt_eq_one]))
   have htop : ⨆ i : ℤ, A.normEigenspace (√q ^ i) = ⊤ := by
     refine eq_top_iff.2 (hA ▸ iSup_le fun μ ↦ ?_)
     by_cases h : A.HasEigenvalue μ
@@ -218,6 +221,7 @@ theorem weightPattern_prodMap [FiniteDimensional K V] [FiniteDimensional K W] (A
 
 /-- The norm eigenspace of a scalar endomorphism is everything in the norm of the scalar and zero
 elsewhere. -/
+@[simp]
 theorem normEigenspace_algebraMap (c : K) (r : ℝ) :
     (algebraMap K (End K V) c).normEigenspace r = if ‖c‖ = r then ⊤ else ⊥ := by
   classical
@@ -227,7 +231,7 @@ theorem normEigenspace_algebraMap (c : K) (r : ℝ) :
     exact eq_top_iff.2 h
   · refine eq_bot_iff.2 (normEigenspace_le_iff.2 fun μ hμ ↦ ?_)
     have hne : μ ≠ c := by rintro rfl; exact hc hμ
-    simp [eigenspace_algebraMap, hne]
+    simp [hne]
 
 /-- A scalar endomorphism has its whole dimension in the degrees in which `(√q) ^ i` is the norm
 of the scalar, and pattern zero elsewhere. -/
@@ -241,13 +245,13 @@ theorem weightPattern_algebraMap (c : K) (q : ℝ) (i : ℤ) :
   · simp only [h, ↓reduceIte] at hsub ⊢
     rw [weightPattern, hsub, finrank_bot]
 
-/-- **The weight pattern of the identity.** For `0 < q ≠ 1`, the identity has pattern `dim V` in
+/-- **The weight pattern of the identity.** For `q ≠ 1`, the identity has pattern `dim V` in
 degree `0` and zero elsewhere; for the one-dimensional trivial representation this is the
 indicator of `0`. -/
-theorem weightPattern_one {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) (i : ℤ) :
+theorem weightPattern_one {q : ℝ} (hq₁ : q ≠ 1) (i : ℤ) :
     (1 : End K V).weightPattern q i = if i = 0 then finrank K V else 0 := by
   have h : ((1 : ℝ) = √q ^ i) ↔ i = 0 :=
-    ⟨fun h ↦ injective_sqrt_zpow hq₀ hq₁ (by simpa using h.symm), by rintro rfl; simp⟩
+    eq_comm.trans (zpow_eq_one_iff_right₀ (Real.sqrt_nonneg q) (by rwa [ne_eq, Real.sqrt_eq_one]))
   rw [← map_one (algebraMap K (End K V)), weightPattern_algebraMap, norm_one]
   exact if_congr h rfl rfl
 
@@ -281,10 +285,11 @@ variable {K V : Type*} [NormedField K] [AddCommGroup V] [Module K V]
 
 /-- The norm eigenspaces of the inverse of an automorphism are those of the automorphism at the
 inverse norms. -/
+@[simp]
 theorem normEigenspace_inv (g : GeneralLinearGroup K V) (r : ℝ) :
     normEigenspace ((g⁻¹ : GeneralLinearGroup K V) : End K V) r =
       normEigenspace (g : End K V) r⁻¹ := by
-  rw [normEigenspace, ← (Equiv.inv K).iSup_comp]
+  rw [normEigenspace_def, normEigenspace_def, ← (Equiv.inv K).iSup_comp]
   refine iSup_congr fun μ ↦ ?_
   rw [Equiv.inv_apply, norm_inv, inv_eq_iff_eq_inv]
   exact iSup_congr fun _ ↦ genEigenspace_inv g μ 1

@@ -79,6 +79,7 @@ theorem eigenspace_neg (f : End R M) (μ : R) : eigenspace (-f) μ = eigenspace 
 
 /-- Over a domain, the `μ`-eigenspace of the scalar endomorphism `c` of a torsion-free module is
 the whole module for `μ = c` and zero otherwise. -/
+@[simp]
 theorem eigenspace_algebraMap [IsDomain R] [IsTorsionFree R M] [DecidableEq R] (c μ : R) :
     (algebraMap R (End R M) c).eigenspace μ = if μ = c then ⊤ else ⊥ := by
   split_ifs with h
