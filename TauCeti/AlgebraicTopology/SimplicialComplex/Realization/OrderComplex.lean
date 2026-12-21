@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Restriction
 
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
+
 /-!
 # Dual cells of the realization of an order complex
 
@@ -19,9 +21,9 @@ partition `|Δ P|`, and the dual cell of `p` contains the vertex `p`.
 
 For a set `A ⊆ P`, the union of the dual cells of the elements of `A` is the preimage
 `Realization.leastVertex ⁻¹' A`. For an upper set it is the realization of the full subcomplex on
-`A`, the points supported in `A` (`preimage_leastVertex_eq_of_isUpperSet`), so it is closed; for a
-lower set it is open. The closure of the dual cell of `p` is the realization of the full
-subcomplex on `Ici p` (`closure_dualCell`).
+`A`, the points supported in `A` (`preimage_leastVertex_eq_of_isUpperSet`), so it is closed, and
+compact when `P` is finite; for a lower set it is open. The closure of the dual cell of `p` is the
+realization of the full subcomplex on `Ici p` (`closure_dualCell`).
 
 For the face poset of a simplicial complex ordered by inclusion, `|Δ P|` is the barycentric
 subdivision and the dual cell of a face `σ` is its dual cell in the classical sense; ordered by
@@ -34,7 +36,7 @@ reverse inclusion, it is the open simplex of `σ`.
 * `AbstractSimplicialComplex.dualCell`, `mem_dualCell_iff`, `pairwise_disjoint_dualCell`,
   `vertex_mem_dualCell`.
 * `AbstractSimplicialComplex.preimage_leastVertex_eq_of_isUpperSet`,
-  `isClosed_preimage_leastVertex`, `isOpen_preimage_leastVertex`.
+  `isClosed_preimage_leastVertex`, `isCompact_preimage_leastVertex`, `isOpen_preimage_leastVertex`.
 * `AbstractSimplicialComplex.closure_dualCell`.
 
 ## References
@@ -138,6 +140,12 @@ theorem preimage_leastVertex_eq_of_isUpperSet {A : Set P} (hA : IsUpperSet A) :
 theorem isClosed_preimage_leastVertex {A : Set P} (hA : IsUpperSet A) :
     IsClosed (Realization.leastVertex ⁻¹' A : Set (Realization (orderComplex P))) :=
   preimage_leastVertex_eq_of_isUpperSet hA ▸ isClosed_setOf_support_subset _ A
+
+/-- For a finite partial order, the union of the dual cells of the elements of an upper set is
+compact. -/
+theorem isCompact_preimage_leastVertex [Finite P] {A : Set P} (hA : IsUpperSet A) :
+    IsCompact (Realization.leastVertex ⁻¹' A : Set (Realization (orderComplex P))) :=
+  (isClosed_preimage_leastVertex hA).isCompact
 
 /-- The union of the dual cells of the elements of a lower set is open. -/
 theorem isOpen_preimage_leastVertex {A : Set P} (hA : IsLowerSet A) :
