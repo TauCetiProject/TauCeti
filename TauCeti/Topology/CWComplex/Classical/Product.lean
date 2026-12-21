@@ -30,6 +30,11 @@ condition is automatic (`Topology.CWComplex.mkFinite`).
 
 ## Main declarations
 
+* `TauCeti.ProdCell`, `TauCeti.prodCellMap`: the product cells and their characteristic maps, with
+  their open cells, closed cells and boundaries (`TauCeti.image_ball_prodCellMap`,
+  `TauCeti.image_closedBall_prodCellMap`, `TauCeti.cellFrontier_prodCellMap`). These are the cells
+  of every product CW structure below and of the Kelley product `TauCeti.cwComplexKelleyProd`, and
+  `TauCeti.skeletonLT_prod` computes the skeleta of any of them, whatever the topology of `X × Y`.
 * `TauCeti.cwComplexProd`: the product CW structure on `C ×ˢ D`, an instance, which is finite
   (`TauCeti.finite_cwComplexProd`).
 * `TauCeti.cellProdEquiv`: the `n`-cells of `C ×ˢ D` are the pairs of a `p`-cell of `C` and a
@@ -61,7 +66,8 @@ cells in a closed set is closed because products with a locally compact space pr
 map from the closed cells onto a CW complex (`TauCeti.continuous_prod_complex_iff`), applied once
 with `D` and once with a closed ball as the locally compact factor. A finite CW complex in a
 Hausdorff space is compact, hence locally compact, so this applies to the product of an arbitrary
-CW complex with a finite one.
+CW complex with a finite one. With no hypothesis on the factors, the product cells form a CW
+complex in the compactly generated product `k(X × Y)` (`TauCeti.cwComplexKelleyProd`).
 
 ## References
 
@@ -86,21 +92,23 @@ variable {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
 variable (C D) in
 /-- The `n`-cells of the product of two CW complexes: a `p`-cell of `C` and a `q`-cell of `D`
 with `p + q = n`. -/
-private abbrev ProdCell (n : ℕ) : Type (max u v) :=
+abbrev ProdCell (n : ℕ) : Type (max u v) :=
   Σ pq : Finset.antidiagonal n, cell C pq.val.1 × cell D pq.val.2
 
 /-- The identification of `Fin n → ℝ` with `(Fin p → ℝ) × (Fin q → ℝ)` used to parametrise the
 product cell indexed by `c`. -/
-private abbrev prodCellIsometry {n : ℕ} (c : ProdCell C D n) :
+abbrev prodCellIsometry {n : ℕ} (c : ProdCell C D n) :
     (Fin n → ℝ) ≃ᵢ (Fin c.1.val.1 → ℝ) × (Fin c.1.val.2 → ℝ) :=
   (Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 c.1.property)).symm
 
 /-- The characteristic map of a product cell: the product of the characteristic maps of the two
 factors, after splitting the coordinates. -/
-private def prodCellMap {n : ℕ} (c : ProdCell C D n) : PartialEquiv (Fin n → ℝ) (X × Y) :=
+def prodCellMap {n : ℕ} (c : ProdCell C D n) : PartialEquiv (Fin n → ℝ) (X × Y) :=
   (prodCellIsometry c).toEquiv.transPartialEquiv ((map _ c.2.1).prod (map _ c.2.2))
 
-private theorem prodCellMap_apply {n : ℕ} (c : ProdCell C D n) (x : Fin n → ℝ) :
+/-- The characteristic map of a product cell is the product of the characteristic maps of its
+factors, after splitting the coordinates. -/
+theorem prodCellMap_apply {n : ℕ} (c : ProdCell C D n) (x : Fin n → ℝ) :
     prodCellMap c x = Prod.map (map _ c.2.1) (map _ c.2.2) (prodCellIsometry c x) :=
   (rfl)
 
@@ -109,32 +117,37 @@ private theorem image_prodCellMap {n : ℕ} (c : ProdCell C D n) (s : Set (Fin n
   rw [image_image]
   exact image_congr fun x _ ↦ prodCellMap_apply c x
 
-private theorem image_ball_prodCellMap {n : ℕ} (c : ProdCell C D n) :
+/-- The open product cell is the product of the open cells of its factors. -/
+theorem image_ball_prodCellMap {n : ℕ} (c : ProdCell C D n) :
     prodCellMap c '' ball 0 1 = openCell _ c.2.1 ×ˢ openCell _ c.2.2 := by
   rw [image_prodCellMap, Fin.image_ball_appendIsometryOfEq_symm, prodMap_image_prod, openCell,
     openCell]
 
-private theorem image_closedBall_prodCellMap {n : ℕ} (c : ProdCell C D n) :
+/-- The closed product cell is the product of the closed cells of its factors. -/
+theorem image_closedBall_prodCellMap {n : ℕ} (c : ProdCell C D n) :
     prodCellMap c '' closedBall 0 1 = closedCell _ c.2.1 ×ˢ closedCell _ c.2.2 := by
   rw [image_prodCellMap, Fin.image_closedBall_appendIsometryOfEq_symm, prodMap_image_prod,
     closedCell, closedCell]
 
 /-- The characteristic map of a product cell is defined on the open unit ball. -/
-private theorem source_prodCellMap {n : ℕ} (c : ProdCell C D n) :
+theorem source_prodCellMap {n : ℕ} (c : ProdCell C D n) :
     (prodCellMap c).source = ball 0 1 := by
   rw [prodCellMap, Equiv.transPartialEquiv_source, PartialEquiv.prod_source, source_eq, source_eq]
   ext x
   rw [mem_preimage, mem_prod]
   exact (Fin.mem_ball_iff_appendIsometryOfEq_symm (Finset.mem_antidiagonal.1 c.1.property)).symm
 
-private theorem continuousOn_prodCellMap {n : ℕ} (c : ProdCell C D n) :
+/-- The characteristic map of a product cell is continuous on the closed unit ball. -/
+theorem continuousOn_prodCellMap {n : ℕ} (c : ProdCell C D n) :
     ContinuousOn (prodCellMap c) (closedBall 0 1) :=
   ((continuousOn _ c.2.1).prodMap (continuousOn _ c.2.2)).comp
     (prodCellIsometry c).continuous.continuousOn fun _ hx ↦ by
       rw [← Fin.image_closedBall_appendIsometryOfEq_symm (Finset.mem_antidiagonal.1 c.1.property)]
       exact mem_image_of_mem _ hx
 
-private theorem continuousOn_symm_prodCellMap {n : ℕ} (c : ProdCell C D n) :
+/-- The inverse of the characteristic map of a product cell is continuous on the open product
+cell. -/
+theorem continuousOn_symm_prodCellMap {n : ℕ} (c : ProdCell C D n) :
     ContinuousOn (prodCellMap c).symm (prodCellMap c).target :=
   (prodCellIsometry c).symm.continuous.comp_continuousOn
     ((continuousOn_symm _ c.2.1).prodMap (continuousOn_symm _ c.2.2))
@@ -160,14 +173,14 @@ private theorem eventually_isEmpty_prodCell [RelCWComplex.Finite C] [RelCWComple
   · exact (hN q (by omega)).2.false j
 
 /-- The image of the unit sphere under the characteristic map of a product cell. -/
-private theorem cellFrontier_prodCellMap {n : ℕ} (c : ProdCell C D n) :
+theorem cellFrontier_prodCellMap {n : ℕ} (c : ProdCell C D n) :
     prodCellMap c '' sphere 0 1 =
       cellFrontier _ c.2.1 ×ˢ closedCell _ c.2.2 ∪ closedCell _ c.2.1 ×ˢ cellFrontier _ c.2.2 := by
   rw [image_prodCellMap, Fin.image_sphere_appendIsometryOfEq_symm, image_union, prodMap_image_prod,
     prodMap_image_prod, cellFrontier, cellFrontier, closedCell, closedCell]
 
 /-- Two product cells with intersecting open cells are equal. -/
-private theorem pairwiseDisjoint_prodCellMap :
+theorem pairwiseDisjoint_prodCellMap :
     (univ : Set (Σ n, ProdCell C D n)).PairwiseDisjoint
       (fun c ↦ prodCellMap c.2 '' ball 0 1) := by
   rintro ⟨n, ⟨⟨p, q⟩, hpq⟩, i, j⟩ - ⟨n', ⟨⟨p', q'⟩, hpq'⟩, i', j'⟩ - hne
@@ -184,7 +197,7 @@ private theorem pairwiseDisjoint_prodCellMap :
 /-- The boundary of a product cell lies in finitely many product cells of smaller dimension: the
 products of the cells meeting the boundary of the first factor with the second factor, and of the
 first factor with the cells meeting the boundary of the second. -/
-private theorem exists_finset_mapsTo_prodCellMap (n : ℕ) (c : ProdCell C D n) :
+theorem exists_finset_mapsTo_prodCellMap (n : ℕ) (c : ProdCell C D n) :
     ∃ I : Π m, Finset (ProdCell C D m), MapsTo (prodCellMap c) (sphere 0 1)
       (⋃ (m < n) (c' ∈ I m), prodCellMap c' '' closedBall 0 1) := by
   obtain ⟨⟨⟨p, q⟩, hpq⟩, i, j⟩ := c
@@ -229,7 +242,7 @@ private theorem mapsTo_prodCellMap (n : ℕ) (c : ProdCell C D n) :
     subset_iUnion (fun c' : ProdCell C D m ↦ prodCellMap c' '' closedBall 0 1) c')
 
 /-- The closed product cells cover `C ×ˢ D`. -/
-private theorem iUnion_prodCellMap :
+theorem iUnion_prodCellMap :
     ⋃ (n : ℕ) (c : ProdCell C D n), prodCellMap c '' closedBall 0 1 = C ×ˢ D := by
   simp_rw [image_closedBall_prodCellMap]
   conv_rhs => rw [← CWComplex.union (C := C), ← CWComplex.union (C := D)]
@@ -243,8 +256,10 @@ private theorem iUnion_prodCellMap :
 
 /-- The skeleta of a CW structure on `C ×ˢ D` whose open cells are the products of the open cells
 of `C` and `D`, indexed as in `ProdCell`, are the unions of the products of the skeleta of `C` and
-`D` of total dimension below `n`. -/
-private theorem skeletonLT_prod [T2Space X] [T2Space Y] [CWComplex (C ×ˢ D)]
+`D` of total dimension below `n`. The topology `t` of `X × Y` is arbitrary (Hausdorff), so this
+applies both to the product topology and to its compactly generated refinement. -/
+theorem skeletonLT_prod [T2Space X] [T2Space Y] [t : TopologicalSpace (X × Y)]
+    [ht : T2Space (X × Y)] [hCD : CWComplex (C ×ˢ D)]
     (e : ∀ m, cell (C ×ˢ D) m ≃ ProdCell C D m)
     (he : ∀ m (c : ProdCell C D m),
       openCell m ((e m).symm c) = openCell _ c.2.1 ×ˢ openCell _ c.2.2) (n : ℕ∞) :

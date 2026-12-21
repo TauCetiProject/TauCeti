@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
+public import TauCeti.Topology.CWComplex.Classical.Product
 public import TauCeti.Topology.Category.CompactlyGenerated.Coreflection
+import TauCeti.Topology.CWComplex.Classical.CompactSupport
 
 /-!
 # CW complexes and the `CompactlyGenerated` coreflection
@@ -16,17 +18,40 @@ Every Hausdorff CW complex is delta-generated (`TauCeti.instDeltaGeneratedSpaceC
 coreflection `CompactlyGenerated.adj : compactlyGeneratedToTop ⊣ TopCat.toCompactlyGenerated` is an
 isomorphism in `TopCat` on every Hausdorff CW complex.
 
+The product of two Hausdorff CW complexes `C ⊆ X` and `D ⊆ Y` is a CW complex in the compactly
+generated product `k(X × Y)`, the carrier of their product in `CompactlyGenerated`, with the
+product cells (Hatcher, Theorem A.6). Its cells and characteristic maps are those of the product of
+finite complexes (`TauCeti.cwComplexProd`), and its open cells, closed cells, cell frontiers and
+skeleta are the products of those of the factors. The ordinary product topology on `C ×ˢ D` can be
+strictly coarser than the weak topology of the product cells when neither factor is locally
+compact; the compactly generated topology is the weak topology. A subset of `C ×ˢ D` meeting every
+closed product cell in a closed set is closed in `k(X × Y)`: the image of a compact Hausdorff
+space in `X × Y` lies, over `C ×ˢ D`, in finitely many closed product cells, since its projections
+meet only finitely many cells of `C` and of `D`
+(`TauCeti.finite_setOf_nonempty_inter_openCell_of_isCompact`). The characteristic maps remain
+continuous for the finer topology because closed balls are compact Hausdorff.
+
 ## Main declarations
 
 * `CompactlyGenerated.isIso_counit_app_of_cwComplex`: the coreflection counit `kC ⟶ C` is an
   isomorphism for every Hausdorff CW complex `C : Set X`.
 * `CompactlyGenerated.isIso_counit_app_of_cwComplex_univ`: the coreflection counit `kX ⟶ X` is an
   isomorphism for every Hausdorff space `X` carrying a CW structure on `Set.univ`.
+* `TauCeti.kelleyProd`: the product `C ×ˢ D` as a subset of `k(X × Y)`.
+* `TauCeti.cwComplexKelleyProd`: **the Kelley product of two CW complexes**, the product CW
+  structure on `TauCeti.kelleyProd C D`, an instance, with cells `TauCeti.cellKelleyProdEquiv` and
+  the descriptions `TauCeti.map_cellKelleyProdEquiv_symm_apply`,
+  `TauCeti.openCell_cellKelleyProdEquiv_symm`, `TauCeti.closedCell_cellKelleyProdEquiv_symm` and
+  `TauCeti.cellFrontier_cellKelleyProdEquiv_symm` of its characteristic maps, open cells, closed
+  cells and cell frontiers.
+* `TauCeti.skeletonLT_cwComplexKelleyProd`, `TauCeti.skeleton_cwComplexKelleyProd`: the skeleta of
+  the Kelley product are the unions of the products `skeleton C p ×ˢ skeleton D q` with `p + q < n`
+  (`p + q ≤ m`).
 
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf), Appendix,
-  Proposition A.2.
+  Proposition A.2 and Theorem A.6.
 -/
 
 public section
@@ -48,5 +73,168 @@ theorem isIso_counit_app_of_cwComplex_univ (X : Type w) [TopologicalSpace X] [T2
     [CWComplex (Set.univ : Set X)] : IsIso (adj.{u, w}.counit.app (TopCat.of X)) := inferInstance
 
 end CompactlyGenerated
+
+/-! ### The Kelley product of two CW complexes -/
+
+noncomputable section
+
+namespace TauCeti
+
+open Metric Set Topology.RelCWComplex
+
+universe uX uY
+
+variable {X : Type uX} {Y : Type uY} [TopologicalSpace X] [TopologicalSpace Y]
+  {C : Set X} {D : Set Y} [CWComplex C] [CWComplex D]
+
+variable [T2Space X] [T2Space Y]
+
+/-- **The weak topology of the Kelley product.** A subset `A` of `C ×ˢ D` in the compactly generated
+product `k(X × Y)` meeting every closed product cell in a closed set is closed. A compact Hausdorff
+test space maps into finitely many closed cells of each factor, so its preimage of `A` is that of
+the trace of `A` on finitely many closed product cells. -/
+private theorem isClosed_kelleyProd_of_forall_isClosed_inter_prodCellMap
+    (A : Set (TopCat.toCompactlyGenerated.{u, max uX uY}.obj (TopCat.of (X × Y))))
+    (hA : A ⊆ C ×ˢ D)
+    (h : ∀ n (c : ProdCell C D n), IsClosed (A ∩ prodCellMap c '' closedBall 0 1)) :
+    IsClosed A := by
+  refine UCompactlyGeneratedSpace.isClosed.{u} fun S f ↦ ?_
+  -- The image of the test space is compact for the coarser product topology.
+  have hcont : Continuous[_, instTopologicalSpaceProd] fun s ↦ (f s : X × Y) :=
+    continuous_le_rng (TopologicalSpace.compactlyGenerated_le.{u} (X × Y)) f.continuous
+  obtain ⟨I, hI, hIC⟩ := exists_finite_inter_subset_union_iUnion_closedCell_of_isCompact
+    (C := C) (D := ∅) ((isCompact_range hcont).image continuous_fst)
+  obtain ⟨J, hJ, hJD⟩ := exists_finite_inter_subset_union_iUnion_closedCell_of_isCompact
+    (C := D) (D := ∅) ((isCompact_range hcont).image continuous_snd)
+  -- The pairs of a cell of `I` and a cell of `J`, as product cells.
+  let mk : (Σ n, cell C n) × (Σ m, cell D m) → Σ n, ProdCell C D n :=
+    fun a ↦ ⟨a.1.1 + a.2.1, ⟨⟨(a.1.1, a.2.1), Finset.mem_antidiagonal.2 rfl⟩, a.1.2, a.2.2⟩⟩
+  have hE : IsClosed (⋃ a ∈ I ×ˢ J, A ∩ prodCellMap (mk a).2 '' closedBall 0 1) :=
+    (hI.prod hJ).isClosed_biUnion fun a _ ↦ h _ _
+  convert hE.preimage f.continuous using 1
+  ext s
+  simp only [mem_preimage, mem_iUnion, mem_prod, exists_prop]
+  refine ⟨fun hs ↦ ?_, fun ⟨_, _, hs, _⟩ ↦ hs⟩
+  obtain ⟨a, ha, hsa⟩ := mem_iUnion₂.1 ((hIC ⟨mem_image_of_mem _ (mem_range_self s),
+    (hA hs).1⟩).resolve_left (notMem_empty _))
+  obtain ⟨b, hb, hsb⟩ := mem_iUnion₂.1 ((hJD ⟨mem_image_of_mem _ (mem_range_self s),
+    (hA hs).2⟩).resolve_left (notMem_empty _))
+  exact ⟨(a, b), ⟨ha, hb⟩, hs,
+    (image_closedBall_prodCellMap (mk (a, b)).2).symm.subset (mem_prod.2 ⟨hsa, hsb⟩)⟩
+
+/-- The product `C ×ˢ D` of subsets `C ⊆ X` and `D ⊆ Y`, as a subset of the Kelley product
+`k(X × Y)`, the carrier of the product of `X` and `Y` in `CompactlyGenerated`. It carries the
+product CW structure `TauCeti.cwComplexKelleyProd`. Naming it lets instance search find that
+structure: the term `C ×ˢ D` has type `Set (X × Y)`, which is `Set k(X × Y)` only after unfolding
+`TopCat.toCompactlyGenerated`. -/
+def kelleyProd (C : Set X) (D : Set Y) :
+    Set (TopCat.toCompactlyGenerated.{u, max uX uY}.obj (TopCat.of (X × Y))) :=
+  C ×ˢ D
+
+omit [CWComplex C] [CWComplex D] [T2Space X] [T2Space Y] in
+/-- A point of `k(X × Y)` lies in `TauCeti.kelleyProd C D` iff its coordinates lie in `C` and
+`D`. -/
+@[simp]
+theorem mem_kelleyProd {p : TopCat.toCompactlyGenerated.{u, max uX uY}.obj (TopCat.of (X × Y))} :
+    p ∈ kelleyProd.{u} C D ↔ p.1 ∈ C ∧ p.2 ∈ D :=
+  Iff.rfl
+
+/-- **The Kelley product of two CW complexes** (Hatcher, Theorem A.6). For CW complexes `C` in a
+Hausdorff space `X` and `D` in a Hausdorff space `Y`, the product `C ×ˢ D` in the compactly
+generated product `k(X × Y)` (`TauCeti.kelleyProd`) is a CW complex whose `n`-cells are the pairs of
+a `p`-cell of `C` and a `q`-cell of `D` with `p + q = n` (`TauCeti.cellKelleyProdEquiv`), with the
+products of the characteristic maps of the factors as characteristic maps, the coordinates of `C`
+first. No finiteness or local compactness is assumed: the topology of `k(X × Y)` is the weak
+topology of the product cells. -/
+@[instance_reducible]
+def cwComplexKelleyProd : CWComplex (kelleyProd.{u} C D) where
+  cell := ProdCell C D
+  map _ c := prodCellMap c
+  source_eq _ := source_prodCellMap
+  continuousOn _ c := by
+    -- Closed balls are compact Hausdorff, so continuity on them survives the finer topology.
+    have h := TopologicalSpace.continuous_to_compactlyGenerated_of_uCompactlyGeneratedSpace.{u}
+      (continuousOn_iff_continuous_domRestrict.1 (continuousOn_prodCellMap c))
+    let : TopologicalSpace (X × Y) := TopologicalSpace.compactlyGenerated.{u} (X × Y)
+    exact continuousOn_iff_continuous_domRestrict.2 h
+  continuousOn_symm _ c :=
+    (continuousOn_symm_prodCellMap c).mono_dom (TopologicalSpace.compactlyGenerated_le.{u} _)
+  pairwiseDisjoint' := pairwiseDisjoint_prodCellMap
+  mapsTo' := exists_finset_mapsTo_prodCellMap
+  closed' := isClosed_kelleyProd_of_forall_isClosed_inter_prodCellMap
+  union' := iUnion_prodCellMap
+
+attribute [instance] cwComplexKelleyProd
+
+/-- The `n`-cells of `TauCeti.kelleyProd C D` are the pairs of a `p`-cell of `C` and a `q`-cell of
+`D` with `p + q = n`. -/
+def cellKelleyProdEquiv (n : ℕ) :
+    cell (kelleyProd.{u} C D) n ≃ Σ pq : Finset.antidiagonal n, cell C pq.val.1 × cell D pq.val.2 :=
+  Equiv.refl _
+
+variable {n : ℕ} (c : Σ pq : Finset.antidiagonal n, cell C pq.val.1 × cell D pq.val.2)
+
+/-- The characteristic map of a product cell of the Kelley product is the product of the
+characteristic maps of its factors, after splitting the coordinates of `Fin n → ℝ` into
+`(Fin p → ℝ) × (Fin q → ℝ)`. -/
+@[simp]
+theorem map_cellKelleyProdEquiv_symm_apply (x : Fin n → ℝ) :
+    map n ((cellKelleyProdEquiv.{u} n).symm c) x =
+      (map _ c.2.1 ((Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 c.1.property)).symm x).1,
+        map _ c.2.2 ((Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 c.1.property)).symm x).2)
+            :=
+  -- The characteristic maps of `TauCeti.cwComplexKelleyProd` are the maps `prodCellMap`.
+  prodCellMap_apply c x
+
+/-- The open product cell of the Kelley product is the product of the open cells of its factors. -/
+@[simp]
+theorem openCell_cellKelleyProdEquiv_symm :
+    openCell n ((cellKelleyProdEquiv.{u} n).symm c) = openCell _ c.2.1 ×ˢ openCell _ c.2.2 :=
+  image_ball_prodCellMap c
+
+/-- The closed product cell of the Kelley product is the product of the closed cells of its
+factors. -/
+@[simp]
+theorem closedCell_cellKelleyProdEquiv_symm :
+    closedCell n ((cellKelleyProdEquiv.{u} n).symm c) = closedCell _ c.2.1 ×ˢ closedCell _ c.2.2 :=
+  image_closedBall_prodCellMap c
+
+/-- The cell frontier of a product cell of the Kelley product is the union of each factor's cell
+frontier times the other factor's closed cell. -/
+@[simp]
+theorem cellFrontier_cellKelleyProdEquiv_symm :
+    cellFrontier n ((cellKelleyProdEquiv.{u} n).symm c) =
+      cellFrontier _ c.2.1 ×ˢ closedCell _ c.2.2 ∪ closedCell _ c.2.1 ×ˢ cellFrontier _ c.2.2 :=
+  cellFrontier_prodCellMap c
+
+omit c in
+/-- The skeleta of the Kelley product are the product-cell skeleta: a point lies in the
+`(< n)`-skeleton of `C ×ˢ D` iff it lies in `skeleton C p ×ˢ skeleton D q` for some `p + q < n`. -/
+theorem skeletonLT_cwComplexKelleyProd (n : ℕ∞) :
+    (skeletonLT (kelleyProd.{u} C D) n :
+        Set (TopCat.toCompactlyGenerated.{u, max uX uY}.obj (TopCat.of (X × Y)))) =
+      ⋃ (p : ℕ) (q : ℕ) (_ : ((p + q : ℕ) : ℕ∞) < n),
+        (skeleton C p : Set X) ×ˢ (skeleton D q : Set Y) :=
+  skeletonLT_prod (t := TopologicalSpace.compactlyGenerated.{u} (X × Y))
+    (ht := TopologicalSpace.t2Space_compactlyGenerated.{u} (X × Y))
+    (hCD := cwComplexKelleyProd.{u}) cellKelleyProdEquiv.{u}
+    (fun _ ↦ openCell_cellKelleyProdEquiv_symm) n
+
+omit c in
+/-- The skeleta of the Kelley product are the product-cell skeleta: a point lies in the
+`m`-skeleton of `C ×ˢ D` iff it lies in `skeleton C p ×ˢ skeleton D q` for some `p + q ≤ m`. -/
+theorem skeleton_cwComplexKelleyProd (m : ℕ∞) :
+    (skeleton (kelleyProd.{u} C D) m :
+        Set (TopCat.toCompactlyGenerated.{u, max uX uY}.obj (TopCat.of (X × Y)))) =
+      ⋃ (p : ℕ) (q : ℕ) (_ : ((p + q : ℕ) : ℕ∞) ≤ m),
+        (skeleton C p : Set X) ×ˢ (skeleton D q : Set Y) := by
+  rw [skeleton, skeletonLT_cwComplexKelleyProd]
+  simp_rw [ENat.natCast_lt_add_one_iff]
+  -- The two sides differ only in the ambient type, `Set (X × Y)` against `Set k(X × Y)`.
+  rfl
+
+end TauCeti
+
+end
 
 end
