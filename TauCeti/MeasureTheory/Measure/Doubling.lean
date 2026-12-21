@@ -88,6 +88,16 @@ private theorem rpow_logb_comm {a c : ℝ} (b : ℝ) (ha : 0 < a) (hc : 0 < c) :
   congr 1
   ring
 
+/-- A doubling measure with constant `D < 1` assigns measure `0` or `∞` to every ball. -/
+theorem measure_ball_eq_zero_or_top_of_lt_one (hD : IsDoubling μ D) (hD1 : D < 1) (x : X)
+    (r : ℝ) : μ (ball x r) = 0 ∨ μ (ball x r) = ∞ := by
+  rcases le_or_gt r 0 with hr | hr
+  · exact Or.inl (by rw [ball_eq_empty.2 hr, measure_empty])
+  refine or_iff_not_imp_right.2 fun hfin ↦ by_contra fun h0 ↦ ?_
+  have hlt := ENNReal.mul_lt_mul_right h0 hfin (ENNReal.coe_lt_one_iff.2 hD1)
+  rw [mul_one, mul_comm] at hlt
+  exact hlt.not_ge ((measure_mono (ball_subset_ball (by linarith))).trans (hD x r))
+
 /-- **Growth bound.** For a doubling measure with constant `D` and `0 < r ≤ R`,
 `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))`. No finiteness or positivity hypothesis on `μ`
 and no lower bound on `D` is needed. -/
@@ -112,17 +122,10 @@ theorem measure_ball_le_of_le (hD : IsDoubling μ D) (x : X) {r R : ℝ} (hr : 0
       (Nat.ceil_lt_add_one (Real.logb_nonneg one_lt_two hq)).le).trans_eq ?_)
     rw [Real.rpow_add_one hD0'.ne', rpow_logb_comm 2 hD0' (by linarith)]
     ring
-  rcases eq_or_ne (μ (ball x r)) ∞ with htop | hfin
+  rcases hD.measure_ball_eq_zero_or_top_of_lt_one hD1 x r with h0 | htop
+  · exact hgrowth.trans (by simp [h0])
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
     exact le_top
-  -- For `D < 1`, doubling forces the finite measure `μ (ball x r)` to vanish.
-  have h0 : μ (ball x r) = 0 := by
-    by_contra hne
-    have hlt := ENNReal.mul_lt_mul_right hne hfin (ENNReal.coe_lt_one_iff.2 hD1)
-    rw [mul_one, mul_comm] at hlt
-    exact hlt.not_ge
-      ((measure_mono (ball_subset_ball (by linarith))).trans (hD x r))
-  exact hgrowth.trans (by simp [h0])
 
 /-- A locally finite doubling measure is finite on every ball. -/
 theorem measure_ball_ne_top [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (x : X) (r : ℝ) :
