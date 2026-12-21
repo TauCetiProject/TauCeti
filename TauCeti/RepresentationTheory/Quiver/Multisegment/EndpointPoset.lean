@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.Rank.Matching
 public import TauCeti.Order.Dilworth.Matching
 public import TauCeti.RepresentationTheory.Quiver.Multisegment.CutWeight
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Data.Finset.Powerset
 
 /-!
 # The endpoint order on occurrences of a multisegment
@@ -108,12 +107,10 @@ theorem le_or_le_iff_not_endpointBefore {i j : Fin q.card} :
 
 /-! ### Antichain width and matching number -/
 
-open Classical in
-/-- The largest number of occurrence labels of `q` forming an antichain for the endpoint order.
--/
+/-- The largest number of occurrence labels of `q` forming an antichain for the endpoint order,
+that is the antichain width of all labels. -/
 noncomputable def antichainWidth (q : Multisegment) : ℕ :=
-  ((univ : Finset (Fin q.card)).powerset.filter
-    fun A : Finset (Fin q.card) => IsAntichain (endpointBefore q) (A : Set (Fin q.card))).sup card
+  (univ : Finset (Fin q.card)).antichainWidth (endpointBefore q)
 
 /-- The largest number of edges of a matching in the split bipartite graph of the endpoint order
 on the occurrence labels of `q`, that is the order matching number of all labels. A label may be
@@ -121,31 +118,32 @@ used once as a first and once as a second coordinate. -/
 noncomputable def matchingNumber (q : Multisegment) : ℕ :=
   (univ : Finset (Fin q.card)).orderMatchingNumber (endpointBefore q)
 
+/-- The antichain width of the endpoint order is the antichain width of all labels. -/
+theorem antichainWidth_eq_finset_antichainWidth (q : Multisegment) :
+    antichainWidth q = (univ : Finset (Fin q.card)).antichainWidth (endpointBefore q) := by
+  rw [antichainWidth]
+
 /-- Every endpoint antichain of labels has at most `antichainWidth q` labels. -/
 theorem card_le_antichainWidth {A : Finset (Fin q.card)}
     (hA : IsAntichain (endpointBefore q) (A : Set (Fin q.card))) : #A ≤ antichainWidth q := by
-  classical
-  exact le_sup (f := card) (mem_filter.2 ⟨mem_powerset.2 (subset_univ A), hA⟩)
+  rw [antichainWidth_eq_finset_antichainWidth]
+  exact Finset.card_le_antichainWidth (subset_univ A) hA
 
 /-- Some endpoint antichain of labels has exactly `antichainWidth q` labels. -/
 theorem exists_isAntichain_card_eq_antichainWidth (q : Multisegment) :
     ∃ A : Finset (Fin q.card), IsAntichain (endpointBefore q) (A : Set (Fin q.card)) ∧
       #A = antichainWidth q := by
-  classical
-  obtain ⟨A, hA, hcard⟩ := exists_mem_eq_sup _
-    ⟨∅, (mem_filter (p := fun A : Finset (Fin q.card) =>
-      IsAntichain (endpointBefore q) (A : Set (Fin q.card)))).2
-      ⟨empty_mem_powerset _, by simp⟩⟩ (card (α := Fin q.card))
-  exact ⟨A, (mem_filter.1 hA).2, by rw [antichainWidth, hcard]⟩
+  rw [antichainWidth_eq_finset_antichainWidth]
+  obtain ⟨A, -, hA, hcard⟩ := univ.exists_isAntichain_card_eq_antichainWidth (endpointBefore q)
+  exact ⟨A, hA, hcard⟩
 
 /-- Upper bounds on `antichainWidth q` are upper bounds on all endpoint antichains of labels. -/
 theorem antichainWidth_le_iff {k : ℕ} :
     antichainWidth q ≤ k ↔
       ∀ A : Finset (Fin q.card), IsAntichain (endpointBefore q) (A : Set (Fin q.card)) →
         #A ≤ k := by
-  refine ⟨fun h A hA => (card_le_antichainWidth hA).trans h, fun h => ?_⟩
-  obtain ⟨A, hA, hcard⟩ := exists_isAntichain_card_eq_antichainWidth q
-  exact hcard ▸ h A hA
+  rw [antichainWidth_eq_finset_antichainWidth, Finset.antichainWidth_le_iff]
+  exact ⟨fun h A => h A (subset_univ A), fun h A _ => h A⟩
 
 /-- The matching number of the endpoint order is the order matching number of all labels. -/
 theorem matchingNumber_eq_orderMatchingNumber (q : Multisegment) :
@@ -176,31 +174,23 @@ theorem matchingNumber_le_iff {k : ℕ} :
   rw [matchingNumber_eq_orderMatchingNumber]
   exact orderMatchingNumber_le_iff
 
-/-- The antichain width of the endpoint order is the antichain width of all labels. -/
-theorem antichainWidth_eq_antichainWidth (q : Multisegment) :
-    antichainWidth q = (univ : Finset (Fin q.card)).antichainWidth (endpointBefore q) :=
-  le_antisymm
-    (antichainWidth_le_iff.2 fun _ hA =>
-      Finset.card_le_antichainWidth (subset_univ _) hA)
-    (Finset.antichainWidth_le_iff.2 fun _ _ hA => card_le_antichainWidth hA)
-
 /-- The matching number and the antichain width of the endpoint order add up to the number of
 occurrences. -/
 theorem matchingNumber_add_antichainWidth (q : Multisegment) :
     matchingNumber q + antichainWidth q = q.card := by
-  rw [matchingNumber_eq_orderMatchingNumber, antichainWidth_eq_antichainWidth]
+  rw [matchingNumber_eq_orderMatchingNumber, antichainWidth_eq_finset_antichainWidth]
   simpa using (univ : Finset (Fin q.card)).orderMatchingNumber_add_antichainWidth
     (endpointBefore q)
 
 /-- The antichain width is at most the number of occurrences. -/
 theorem antichainWidth_le_card (q : Multisegment) : antichainWidth q ≤ q.card := by
-  rw [← matchingNumber_add_antichainWidth q]
-  exact Nat.le_add_left _ _
+  rw [antichainWidth_eq_finset_antichainWidth]
+  simpa using (univ : Finset (Fin q.card)).antichainWidth_le_card (endpointBefore q)
 
 /-- The matching number is at most the number of occurrences. -/
 theorem matchingNumber_le_card (q : Multisegment) : matchingNumber q ≤ q.card := by
-  rw [← matchingNumber_add_antichainWidth q]
-  exact Nat.le_add_right _ _
+  rw [matchingNumber_eq_orderMatchingNumber]
+  simpa using (univ : Finset (Fin q.card)).orderMatchingNumber_le_card (endpointBefore q)
 
 /-- The empty multisegment has antichain width zero. -/
 @[simp]
@@ -222,12 +212,12 @@ theorem antichainWidth_le_iff_perm (σ : Equiv.Perm (Fin q.card)) {k : ℕ} :
       ∀ A : Finset (Fin q.card),
         IsAntichain (fun i j => endpointBefore q (σ i) (σ j)) (A : Set (Fin q.card)) →
           #A ≤ k := by
-  rw [antichainWidth_le_iff]
-  refine ⟨fun h A hA => ?_, fun h A hA => ?_⟩
-  · rw [← card_map σ.toEmbedding]
-    exact h _ (by simpa using hA.image σ fun _ _ => id)
-  · rw [← card_map σ.symm.toEmbedding]
-    exact h _ (by simpa using hA.image σ.symm fun _ _ => by simp)
+  let f : (fun i j => endpointBefore q (σ i) (σ j)) ↪r endpointBefore q :=
+    ⟨σ.toEmbedding, Iff.rfl⟩
+  rw [antichainWidth_eq_finset_antichainWidth,
+    ← map_univ_of_surjective (f := f.toEmbedding) σ.surjective, Finset.antichainWidth_map univ f,
+    Finset.antichainWidth_le_iff]
+  exact ⟨fun h A => h A (subset_univ A), fun h A _ => h A⟩
 
 /-- Relabeling the occurrences by a permutation `σ` does not change the matching number: the
 order matchings of the endpoint order of the relabeled family `occurrenceInterval q ∘ σ` have the
