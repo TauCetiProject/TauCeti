@@ -159,7 +159,7 @@ theorem coe_tateModuleProj_tateModuleEquiv (x : Additive (tateSubgroup A p)) (n 
 
 /-- Applying a ring homomorphism level by level to a Tate system corresponds to applying
 the induced map of tilts to its tilt unit. -/
-theorem map_tateModuleEquiv {B : Type*} [CommRing B] [Fact ¬IsUnit (p : B)]
+theorem _root_.RingHom.map_tateModuleEquiv {B : Type*} [CommRing B] [Fact ¬IsUnit (p : B)]
     [IsAdicComplete (span {(p : B)}) B] (f : A →+* B) (x : Additive (tateSubgroup A p)) :
     TateModule.map (Units.map f.toMonoidHom).toAdditive (tateModuleEquiv A p x) =
       tateModuleEquiv B p (.ofMul ((PreTilt.map p f x.toMul.val.val).toTateSubgroup

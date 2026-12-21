@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 public import TauCeti.RingTheory.Perfectoid.ACris.TateModule
-import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 
 /-!
 # Galois actions on the crystalline plus rings of the completed algebraic closure
@@ -98,16 +97,8 @@ compatible system of roots of unity. -/
 theorem galoisAction_tateLogarithm (g : G) (x : TateModule p (Additive Oˣ)) :
     galoisAction hξ g (tateLogarithm p hξ x) =
       (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val • tateLogarithm p hξ x := by
-  rw [galoisAction_apply, map_tateLogarithm, ← map_smul]
-  congr 1
-  apply PadicTateTwist.ext_coe_tateModuleProj
-  intro n
-  simp only [TateModule.proj_map, TateModule.levelMap_apply, MonoidHom.coe_toAdditive,
-    Function.comp_apply, toMul_ofMul, Units.coe_map, RingHom.coe_toMonoidHom,
-    RingEquiv.toRingHom_eq_coe, PadicTateTwist.coe_tateModuleProj_smul]
-  apply PadicComplexInt.galoisEquiv_apply_eq_pow_of_pow_eq_one
-  rw [← PadicTateTwist.coe_proj, ← Units.val_pow_eq_pow_val,
-    (PadicTateTwist.proj n x).toMul.property, Units.val_one]
+  rw [galoisAction_apply, map_tateLogarithm, ← TateModule.mapLinearMap_apply,
+    g.mapLinearMap_galoisEquiv, LinearMap.smul_apply, LinearMap.id_apply, map_smul]
 
 end ACris
 
@@ -136,12 +127,9 @@ theorem galoisAction_rationalTateLogarithm (g : G)
     galoisAction hξ g (rationalTateLogarithm p hξ x) =
       (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val •
         rationalTateLogarithm p hξ x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul a x =>
-    rw [rationalTateLogarithm_tmul, map_smul, galoisAction_algebraMap,
-      ACris.galoisAction_tateLogarithm, smul_comm]
-    simp [Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
-  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
+  rw [galoisAction_apply, map_rationalTateLogarithm, g.mapLinearMap_galoisEquiv,
+    LinearMap.baseChange_smul, LinearMap.baseChange_id, LinearMap.smul_apply,
+    LinearMap.id_apply, LinearMap.map_smul_of_tower]
 
 end BCrisPlus
 

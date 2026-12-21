@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.FieldTheory.Galois.IsometricAction
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
+public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import TauCeti.Topology.Algebra.UniformMulAction
 
@@ -236,6 +237,23 @@ theorem galoisEquiv_apply_eq_pow_of_pow_eq_one (σ : PadicAlgCl p ≃ₐ[K] Padi
   simpa only [j, UniformSpace.Completion.coeRingHom_apply,
     UniformSpace.Completion.algEquiv_smul_coe, AlgEquiv.coe_toRingEquiv] using
     congrArg j (cyclotomicCharacter.spec p σ.toRingEquiv (ζ ^ a) hza)
+
+/-- The Galois action on the Tate module of the units of the integers of `ℂ_p` is
+scalar multiplication by the cyclotomic character. -/
+theorem _root_.AlgEquiv.mapLinearMap_galoisEquiv (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    TateModule.mapLinearMap (p := p) (Units.map (galoisEquiv g).toRingHom.toMonoidHom).toAdditive =
+      (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val • LinearMap.id := by
+  apply LinearMap.ext
+  intro x
+  rw [TateModule.mapLinearMap_apply, LinearMap.smul_apply, LinearMap.id_apply]
+  apply PadicTateTwist.ext_coe_tateModuleProj
+  intro n
+  simp only [TateModule.proj_map, TateModule.levelMap_apply, MonoidHom.coe_toAdditive,
+    Function.comp_apply, toMul_ofMul, Units.coe_map, RingHom.coe_toMonoidHom,
+    RingEquiv.toRingHom_eq_coe, PadicTateTwist.coe_tateModuleProj_smul]
+  apply PadicComplexInt.galoisEquiv_apply_eq_pow_of_pow_eq_one
+  rw [← PadicTateTwist.coe_proj, ← Units.val_pow_eq_pow_val,
+    (PadicTateTwist.proj n x).toMul.property, Units.val_one]
 
 /-- If `a : 𝓞_ℂ_[p]` has the same image in `ℂ_[p]` as `x : PadicAlgCl p`, then `galoisEquiv σ`
 fixes `a` if and only if `σ` fixes `x`. -/

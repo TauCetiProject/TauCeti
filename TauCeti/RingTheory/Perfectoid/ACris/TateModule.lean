@@ -53,7 +53,7 @@ theorem ACris.map_tateLogarithm (x : T) :
     ACris.map p hξ hζ f (tateLogarithm p hξ x) =
       tateLogarithm p hζ (TateModule.map (Units.map f.toMonoidHom).toAdditive x) := by
   obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
-  rw [map_tateModuleEquiv, tateLogarithm_tateModuleEquiv, tateLogarithm_tateModuleEquiv,
+  rw [f.map_tateModuleEquiv, tateLogarithm_tateModuleEquiv, tateLogarithm_tateModuleEquiv,
     ACris.map_def, map_logTeichmuller p hξ hζ]
   simp only [toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup]
 
@@ -106,10 +106,8 @@ theorem BCrisPlus.map_id_rationalTateLogarithm
     (hη : RingHom.ker (fontaineTheta O p) = Ideal.span {η}) (x : ℚ_[p] ⊗[ℤ_[p]] T) :
     BCrisPlus.map p hξ hη (RingHom.id O) (rationalTateLogarithm p hξ x) =
       rationalTateLogarithm p hη x := by
-  have hid : TateModule.mapLinearMap (p := p) (AddMonoidHom.id (Additive Oˣ)) =
-      LinearMap.id := LinearMap.ext fun y ↦ by simp
   rw [BCrisPlus.map_rationalTateLogarithm]
-  simp [hid]
+  simp
 
 variable [IsDomain O] {ε : PreTilt O p} (hε : PreTilt.IsPrimitiveRootSystem ε)
   (hker : RingHom.ker (fontaineTheta O p) = Ideal.span {xi p ε})
