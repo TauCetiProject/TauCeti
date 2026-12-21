@@ -66,11 +66,6 @@ section Generators
 variable {A R T ι : Type*} [CommRing A] [CommRing R] [CommRing T]
   [Algebra A R] [Algebra A T] [Algebra R T] [IsScalarTower A R T]
 
-private theorem branchUnit_eq_of_eq (T : Type*) [CommRing T] [Algebra R T] (x : ι → R)
-    (s : Finset ι) [IsLocalization.Away (∏ i ∈ s, x i) T] {i j : ι}
-    (hi : i ∈ s) (hj : j ∈ s) (hij : i = j) : branchUnit T x s hi = branchUnit T x s hj :=
-  Units.ext (by rw [coe_branchUnit, coe_branchUnit, hij])
-
 variable (A R T) in
 /-- The ordered wedge product `d(x_{v 0}) / x_{v 0} ∧ ⋯ ∧ d(x_{v (l - 1)}) / x_{v (l - 1)}`
 of logarithmic differentials of distinct branch equations indexed by `v : Fin l ↪ ι`. -/
@@ -124,11 +119,6 @@ theorem dlogProd_comp_perm {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) 
       (fun j ↦ exteriorPower.oneEquiv T Ω[T⁄A] (dlogForm A T (branchUnit T x s (hv j)))) σ
 
 omit [Algebra A R] [IsScalarTower A R T] in
-private theorem dlogForm_branchUnit_congr {i j : ι} (hi : i ∈ s) (hj : j ∈ s) (hij : i = j) :
-    dlogForm A T (branchUnit T x s hi) = dlogForm A T (branchUnit T x s hj) :=
-  congrArg (dlogForm A T) (branchUnit_eq_of_eq T x s hi hj hij)
-
-omit [Algebra A R] [IsScalarTower A R T] in
 /-- Moving a chosen factor to the front of a logarithmic product introduces the sign of the
 corresponding permutation. -/
 theorem coe_dlogProd_eq_sign_smul_dlogForm_mul_succAbove {m : ℕ}
@@ -176,8 +166,8 @@ theorem coe_dlogProd_mul_eq_zero_of_not_disjoint {l₁ l₂ : ℕ}
   rw [coe_dlogProd_mul v₁ hv₁ v₂ hv₂]
   have hf : f (Fin.castAdd l₂ a) = f (Fin.natAdd l₁ b) := by
     simp only [f, Fin.append_left, Fin.append_right]
-    exact congrArg (exteriorPower.oneEquiv T Ω[T⁄A])
-      (dlogForm_branchUnit_congr (x := x) (s := s) _ _ hab)
+    refine congrArg (fun u ↦ exteriorPower.oneEquiv T Ω[T⁄A] (dlogForm A T u)) (Units.ext ?_)
+    rw [coe_branchUnit, coe_branchUnit, hab]
   have hne := Fin.castAdd_ne_natAdd a b
   rw [AlternatingMap.map_eq_zero_of_eq (exteriorPower.ιMulti T (l₁ + l₂)) f hf hne,
     ZeroMemClass.coe_zero]
@@ -196,11 +186,11 @@ theorem coe_dlogProd_mul_of_disjoint {l₁ l₂ : ℕ}
   funext j
   refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) j
   · simp only [Fin.append_left]
-    exact congrArg (exteriorPower.oneEquiv T Ω[T⁄A])
-      (dlogForm_branchUnit_congr (x := x) (s := s) _ _ (Eq.symm <| by rw [hweq, Fin.append_left]))
+    refine congrArg (fun u ↦ exteriorPower.oneEquiv T Ω[T⁄A] (dlogForm A T u)) (Units.ext ?_)
+    rw [coe_branchUnit, coe_branchUnit, hweq, Fin.append_left]
   · simp only [Fin.append_right]
-    exact congrArg (exteriorPower.oneEquiv T Ω[T⁄A])
-      (dlogForm_branchUnit_congr (x := x) (s := s) _ _ (Eq.symm <| by rw [hweq, Fin.append_right]))
+    refine congrArg (fun u ↦ exteriorPower.oneEquiv T Ω[T⁄A] (dlogForm A T u)) (Units.ext ?_)
+    rw [coe_branchUnit, coe_branchUnit, hweq, Fin.append_right]
 
 omit [Algebra A R] [IsScalarTower A R T] in
 /-- Every `dlogProd` is closed under the de Rham differential. -/
@@ -254,12 +244,6 @@ theorem logWedgeDlog_def {k l : ℕ} (α : Forms A R k) (v : Fin l ↪ ι) (hv :
         (dlogProd A R T x s v hv) := by
   rw [logWedgeDlog]
 
-private theorem pullback_toAlgHom_wedge {k l : ℕ} (α : Forms A R k) (β : Forms A R l) :
-    pullback (IsScalarTower.toAlgHom A R T) (k + l) (exteriorPower.wedge R Ω[R⁄A] k l α β) =
-      exteriorPower.wedge T Ω[T⁄A] k l (pullback (IsScalarTower.toAlgHom A R T) k α)
-        (pullback (IsScalarTower.toAlgHom A R T) l β) :=
-  pullback_wedge (IsScalarTower.toAlgHom A R T) α β
-
 /-- Inside `ExteriorAlgebra T Ω[T⁄A]`, `logWedgeDlog α v hv` is `pullback α * dlogProd v`. -/
 @[simp]
 theorem coe_logWedgeDlog {k l : ℕ} (α : Forms A R k) (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) :
@@ -287,7 +271,10 @@ theorem prod_smul_logWedgeDlog [DecidableEq ι] {k l : ℕ} (α : Forms A R k) (
     (LinearMap.map_smul_of_tower
       (exteriorPower.wedge T Ω[T⁄A] k l (pullback (IsScalarTower.toAlgHom A R T) k α))
       (∏ j : Fin l, x (v j)) (dlogProd A R T x s v hv)).symm
-  rw [hstep, prod_smul_dlogProd, pullback_toAlgHom_smul, pullback_toAlgHom_wedge]
+  rw [hstep, prod_smul_dlogProd, pullback_toAlgHom_smul]
+  exact congrArg ((∏ i ∈ s \ Finset.univ.image v, x i) • ·)
+    (pullback_wedge (IsScalarTower.toAlgHom A R T) α
+      (exteriorPower.ιMulti R l fun j ↦ D A R (x (v j)))).symm
 
 /-- With the regular coefficient first, `d` acts on `α` with no sign. -/
 theorem d_logWedgeDlog {k l : ℕ} (α : Forms A R k) (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) :
@@ -370,8 +357,11 @@ theorem exists_smul_logWedgeDlog_eq_logWedgeDlog_succAbove {k m : ℕ}
           ((pullback (IsScalarTower.toAlgHom A R T) k α : ExteriorAlgebra T Ω[T⁄A]) *
             (pullback (IsScalarTower.toAlgHom A R T) 1 dxr : ExteriorAlgebra T Ω[T⁄A])) := by
     rw [pullback_toAlgHom_smul, Submodule.coe_smul_of_tower,
-      ← IsScalarTower.algebraMap_smul (R := R) (A := T), map_intCast, Int.cast_smul_eq_zsmul,
-      pullback_toAlgHom_wedge, exteriorPower.coe_wedge]
+      ← IsScalarTower.algebraMap_smul (R := R) (A := T), map_intCast, Int.cast_smul_eq_zsmul]
+    rw [← exteriorPower.coe_wedge]
+    exact congrArg (fun z : Forms A T (k + 1) ↦
+      (Equiv.Perm.sign σ : ℤ) • (z : ExteriorAlgebra T Ω[T⁄A]))
+      (pullback_wedge (IsScalarTower.toAlgHom A R T) α dxr)
   rw [← IsScalarTower.algebraMap_smul (R := R) (A := T),
     coe_logWedgeDlog, coe_dlogProd_eq_sign_smul_dlogForm_mul_succAbove v hv r,
     coe_logWedgeDlog, hpull_eq, hpull_dxr]
@@ -421,18 +411,22 @@ theorem weightFiltration_le_iff {m n : ℕ} {P : Submodule R (Forms A T n)} :
   · rintro h η ⟨k, l, hkl, hl, α, v, hv, heq⟩
     exact h hkl hl α v hv η heq
 
-/-- Induction principle for `weightFiltration`: because the generating set is closed under
-`R`-scalar multiplication, checking generators, `0`, and `+` suffices. -/
-theorem weightFiltration_induction {m n : ℕ} {P : Forms A T n → Prop}
-    (mem : ∀ {k l : ℕ} (_ : k + l = n) (_ : l ≤ m) (α : Forms A R k) (v : Fin l ↪ ι)
+/-- Dependent induction on membership in `weightFiltration`. The generating set is closed
+under `R`-scalar multiplication, so the cases are generators, zero, and addition. -/
+@[elab_as_elim]
+theorem weightFiltration_induction {m n : ℕ}
+    {P : (η : Forms A T n) → η ∈ weightFiltration A R T x s m n → Prop}
+    (mem : ∀ {k l : ℕ} (hkl : k + l = n) (hl : l ≤ m) (α : Forms A R k) (v : Fin l ↪ ι)
       (hv : ∀ j, v j ∈ s) (η : Forms A T n),
-      (η : ExteriorAlgebra T Ω[T⁄A]) =
-        (logWedgeDlog A R T x s α v hv : ExteriorAlgebra T Ω[T⁄A]) → P η)
-    (zero : P 0) (add : ∀ η₁ η₂, P η₁ → P η₂ → P (η₁ + η₂))
-    {η : Forms A T n} (hη : η ∈ weightFiltration A R T x s m n) : P η := by
+      ∀ heq : (η : ExteriorAlgebra T Ω[T⁄A]) =
+        (logWedgeDlog A R T x s α v hv : ExteriorAlgebra T Ω[T⁄A]),
+        P η (weightFiltration_le_iff.mp le_rfl hkl hl α v hv η heq))
+    (zero : P 0 (zero_mem _))
+    (add : ∀ η₁ η₂ h₁ h₂, P η₁ h₁ → P η₂ h₂ → P (η₁ + η₂) (add_mem h₁ h₂))
+    {η : Forms A T n} (hη : η ∈ weightFiltration A R T x s m n) : P η hη := by
   induction hη using Submodule.closure_induction with
   | zero => exact zero
-  | add _ _ _ _ ha hb => exact add _ _ ha hb
+  | add _ _ _ _ ha hb => exact add _ _ _ _ ha hb
   | smul_mem r a ha =>
     obtain ⟨k, l, hkl, hl, α, v, hv, heq⟩ := ha
     apply mem hkl hl (r • α) v hv
@@ -492,12 +486,12 @@ theorem weightFiltration_zero (n : ℕ) :
 theorem d_mem_weightFiltration {m n : ℕ} {η : Forms A T n}
     (hη : η ∈ weightFiltration A R T x s m n) :
     d A T n η ∈ weightFiltration A R T x s m (n + 1) := by
-  refine weightFiltration_induction
-    (P := fun η ↦ d A T n η ∈ weightFiltration A R T x s m (n + 1))
-    (fun {k l} hkl hl α v hv η heq ↦ ?_) (by simp)
-    (fun _ _ h₁ h₂ ↦ by rw [map_add]; exact add_mem h₁ h₂) hη
-  refine Submodule.subset_span ⟨k + 1, l, by omega, hl, d A R k α, v, hv, ?_⟩
-  rw [coe_d, heq, ← coe_d, d_logWedgeDlog]
+  induction hη using weightFiltration_induction with
+  | @mem k l hkl hl α v hv η heq =>
+    refine Submodule.subset_span ⟨k + 1, l, by omega, hl, d A R k α, v, hv, ?_⟩
+    rw [coe_d, heq, ← coe_d, d_logWedgeDlog]
+  | zero => simp
+  | add η₁ η₂ _ _ ih₁ ih₂ => rw [map_add]; exact add_mem ih₁ ih₂
 
 private theorem wedge_gen_mem_weightFiltration {m₁ m₂ p q k₁ l₁ k₂ l₂ : ℕ}
     (hkl₁ : k₁ + l₁ = p) (hl₁ : l₁ ≤ m₁) (α₁ : Forms A R k₁) (v₁ : Fin l₁ ↪ ι) (hv₁ : ∀ j, v₁ j ∈ s)
@@ -536,7 +530,11 @@ private theorem wedge_gen_mem_weightFiltration {m₁ m₂ p q k₁ l₁ k₂ l�
           ((pullback (IsScalarTower.toAlgHom A R T) k₁ α₁ : ExteriorAlgebra T Ω[T⁄A]) *
             (pullback (IsScalarTower.toAlgHom A R T) k₂ α₂ : ExteriorAlgebra T Ω[T⁄A])) from by
       simp only [α, map_zsmul, Submodule.coe_smul_of_tower, ← Int.cast_smul_eq_zsmul T,
-        Int.cast_pow, Int.cast_neg, Int.cast_one, pullback_toAlgHom_wedge, exteriorPower.coe_wedge]]
+        Int.cast_pow, Int.cast_neg, Int.cast_one]
+      rw [← exteriorPower.coe_wedge]
+      exact congrArg (fun z : Forms A T (k₁ + k₂) ↦
+        (-1 : T) ^ (k₂ * l₁) • (z : ExteriorAlgebra T Ω[T⁄A]))
+        (pullback_wedge (IsScalarTower.toAlgHom A R T) α₁ α₂)]
     rw [smul_mul_assoc]
   · push Not at hdisj
     have hz : exteriorPower.wedge T Ω[T⁄A] p q a b = 0 := Subtype.ext (by
@@ -858,28 +856,23 @@ theorem repr_mem_ideal_of_mem_weightFiltration [LinearOrder ι]
     (I : Set.powersetCard ι n) (hcard : m < (I.val ∩ s).card) :
     (logFormsBasis T b x s hs hreg hx n).repr ⟨η, weightFiltration_le_logForms m n hη⟩ I ∈
       Ideal.span (x '' ((I.val ∩ s : Finset ι) : Set ι)) := by
-  obtain ⟨_, hmem⟩ := weightFiltration_induction
-    (P := fun η ↦ ∃ h : η ∈ logForms A R T (∏ i ∈ s, x i) n,
-      (logFormsBasis T b x s hs hreg hx n).repr ⟨η, h⟩ I ∈
-        Ideal.span (x '' ((I.val ∩ s : Finset ι) : Set ι)))
-    (fun {k l} hkl hl α v hv η heq ↦ by
-      subst hkl
-      have hη_eq : η = logWedgeDlog A R T x s α v hv := Subtype.ext heq
-      subst hη_eq
-      exact ⟨logWedgeDlog_mem_logForms α v hv,
-        repr_mem_ideal_of_logWedgeDlog b x s hs hreg hx hl α v hv I hcard⟩)
-    ⟨zero_mem _, by
-      rw [(Submodule.mk_eq_zero _ _).mpr rfl, map_zero, zero_apply]
-      exact Ideal.zero_mem _⟩
-    (fun η₁ η₂ ⟨h₁, hm₁⟩ ⟨h₂, hm₂⟩ ↦
-      ⟨add_mem h₁ h₂, by
-        have heq : (⟨η₁ + η₂, add_mem h₁ h₂⟩ : logForms A R T (∏ i ∈ s, x i) n) =
-            ⟨η₁, h₁⟩ + ⟨η₂, h₂⟩ := by
-          apply Subtype.ext
-          rw [Submodule.coe_add]
-        rw [heq, map_add, _root_.add_apply]; exact add_mem hm₁ hm₂⟩)
-    hη
-  exact hmem
+  induction hη using weightFiltration_induction with
+  | mem hkl hl α v hv η heq =>
+    cases hkl
+    have hη_eq : η = logWedgeDlog A R T x s α v hv := Subtype.ext heq
+    subst hη_eq
+    exact repr_mem_ideal_of_logWedgeDlog b x s hs hreg hx hl α v hv I hcard
+  | zero =>
+    rw [(Submodule.mk_eq_zero _ _).mpr rfl, map_zero, zero_apply]
+    exact Ideal.zero_mem _
+  | add η₁ η₂ h₁ h₂ ih₁ ih₂ =>
+    have heq : (⟨η₁ + η₂, weightFiltration_le_logForms m n (add_mem h₁ h₂)⟩ :
+        logForms A R T (∏ i ∈ s, x i) n) =
+          ⟨η₁, weightFiltration_le_logForms m n h₁⟩ +
+          ⟨η₂, weightFiltration_le_logForms m n h₂⟩ :=
+      Subtype.ext (by rw [Submodule.coe_add])
+    rw [heq, map_add, _root_.add_apply]
+    exact add_mem ih₁ ih₂
 
 /-- In normal crossings coordinates, a product of logarithmic differentials of distinct
 branches has full weight if the branch equations generate a proper ideal. -/
