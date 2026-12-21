@@ -24,7 +24,9 @@ circle, the Poisson integral is continuous on the closed disk
 uniformly (`TauCeti.exists_dist_planarPoissonIntegral_lt`), in particular along a uniform radial
 dilation of the circle (`TauCeti.exists_dist_planarPoissonIntegral_add_smul_sub_lt`). At the
 center the Poisson integral is the circle average of the data
-(`TauCeti.planarPoissonIntegral_self`). Poisson integrals of dominated, almost everywhere
+(`TauCeti.planarPoissonIntegral_self`), and along the parametrization of the circle it is
+`(2π)⁻¹` times the integral over one period of the kernel times the data
+(`TauCeti.planarPoissonIntegral_eq_integral`). Poisson integrals of dominated, almost everywhere
 convergent boundary data converge off the circle
 (`TauCeti.tendsto_planarPoissonIntegral_of_dominated`).
 
@@ -190,6 +192,24 @@ theorem planarPoissonIntegral_sub_const {g : ℂ → ℝ} {c : ℂ} {R : ℝ} {w
   congr 1
   ext y
   simp [mul_sub]
+
+/-- The Poisson integral is `(2π)⁻¹` times the integral over one period of the Poisson kernel times
+the boundary data, along the parametrization `θ ↦ circleMap c R θ` of the circle. -/
+theorem planarPoissonIntegral_eq_integral (g : ℂ → ℝ) (c : ℂ) (R : ℝ) (w : ℂ) :
+    planarPoissonIntegral g c R w = (2 * π)⁻¹ *
+      ∫ θ in Ioc 0 (2 * π), poissonKernel c w (circleMap c R θ) * g (circleMap c R θ) := by
+  rw [planarPoissonIntegral_def, circleAverage_def, intervalIntegral.integral_of_le two_pi_pos.le]
+  simp only [smul_eq_mul, Pi.mul_apply]
+
+/-- Inside the disk, over one period, `2π` times the excess of the Poisson integral of
+circle-integrable data over a constant `a` is the integral of the Poisson kernel times the excess
+of the data over `a`. -/
+theorem two_pi_mul_planarPoissonIntegral_sub_const {g : ℂ → ℝ} {c : ℂ} {R : ℝ} {w : ℂ}
+    (hg : CircleIntegrable g c R) (hw : w ∈ ball c |R|) (a : ℝ) :
+    2 * π * (planarPoissonIntegral g c R w - a) =
+      ∫ θ in Ioc 0 (2 * π), poissonKernel c w (circleMap c R θ) * (g (circleMap c R θ) - a) := by
+  rw [planarPoissonIntegral_sub_const hg hw a, circleAverage_def,
+    intervalIntegral.integral_of_le two_pi_pos.le, smul_eq_mul, mul_inv_cancel_left₀ two_pi_pos.ne']
 
 /-- The Poisson integral preserves order between circle-integrable boundary data in the disk. -/
 theorem planarPoissonIntegral_mono {g₁ g₂ : ℂ → ℝ} {c : ℂ} {R : ℝ} {w : ℂ}
