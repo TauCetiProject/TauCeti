@@ -89,23 +89,23 @@ instance discreteTopology_rationalFrameStabilizer (X : Matrix ι b E) :
   DiscreteTopology.of_subset (s := (V.rationalPoints : Set (adelicUnitaryGroup E s)))
     (V.discreteTopology_rationalPoints) (V.rationalFrameStabilizer_le_rationalPoints X)
 
-/-- A family covariant under the rational unitary group, which is the case at the frame `X`, has
-the summand at `X` invariant under left translation by the rational frame stabilizer of `X`. -/
+/-- If the summands on the orbit of a frame `X` are the translates of the summand at `X`, that is
+`k (γ X) (γ h) = k X h` for the rational unitary group, then the summand at `X` is invariant under
+left translation by the rational frame stabilizer of `X`. -/
 theorem apply_mul_of_mem_rationalFrameStabilizer {F : Type*} (X : Matrix ι b E)
     (k : Matrix ι b E → adelicUnitaryGroup E s → F)
-    (heq : ∀ (γ : unitaryGroupOf V.gram) Z, Zᴴ * V.gram * Z = Xᴴ * V.gram * X →
-      ∀ h, k (γ • Z) (V.rationalEmbedding γ * h) = k Z h)
+    (heq : ∀ (γ : unitaryGroupOf V.gram) h, k (γ • X) (V.rationalEmbedding γ * h) = k X h)
     {g : adelicUnitaryGroup E s} (hg : g ∈ V.rationalFrameStabilizer X)
     (h : adelicUnitaryGroup E s) :
     k X (g * h) = k X h := by
   obtain ⟨γ, hγ, rfl⟩ := (V.mem_rationalFrameStabilizer_iff X g).1 hg
-  have := heq γ X rfl h
+  have := heq γ h
   rwa [hγ] at this
 
 variable [Fintype b] [DecidableEq b]
 
-/-- A Gram-fibre sum of equivariant summands unfolds to a single stabilizer period. Let the
-summand `k X` at the frame `X` be measurable, and let the family be equivariant under the rational
+/-- A Gram-fibre sum of equivariant summands unfolds to a single stabilizer period. Let the summand
+`k X` at the frame `X` be measurable, and let `k (γ X) (γ h) = k X h` for `γ` in the rational
 unitary group. If the sum of the norms of the summands on the Gram fibre has finite integral against
 the rational-points cutoff measure, or `k X` is integrable against the cutoff measure of its
 rational stabilizer, then `k X` is integrable against the latter, and the sum over the fibre of the
@@ -118,8 +118,7 @@ theorem tsum_integral_gramFiber_eq_integral_rationalFrameStabilizer
     {μ : Measure (adelicUnitaryGroup E s)} [μ.IsHaarMeasure] (X : Matrix ι b E)
     (hX : IsUnit (Xᴴ * V.gram * X)) (k : Matrix ι b E → adelicUnitaryGroup E s → F)
     (hk : Measurable (k X))
-    (heq : ∀ (γ : unitaryGroupOf V.gram) Z, Zᴴ * V.gram * Z = Xᴴ * V.gram * X →
-      ∀ h, k (γ • Z) (V.rationalEmbedding γ * h) = k Z h)
+    (heq : ∀ (γ : unitaryGroupOf V.gram) h, k (γ • X) (V.rationalEmbedding γ * h) = k X h)
     (hfin : ∫⁻ h, ∑' Z : {Z : Matrix ι b E | Zᴴ * V.gram * Z = Xᴴ * V.gram * X},
       ‖k Z h‖ₑ ∂V.rationalPoints.cutoffMeasure μ < ∞ ∨
       Integrable (k X) ((V.rationalFrameStabilizer X).cutoffMeasure μ)) :
@@ -144,12 +143,12 @@ theorem tsum_integral_gramFiber_eq_integral_rationalFrameStabilizer
   have hm (Z : orbit (unitaryGroupOf V.gram) X) : Measurable (k Z) := by
     obtain ⟨_, γ, rfl⟩ := Z
     have hkZ : k (γ • X) = fun h ↦ k X ((V.rationalEmbedding γ)⁻¹ * h) :=
-      funext fun h ↦ by rw [← heq γ X rfl, mul_inv_cancel_left]
+      funext fun h ↦ by rw [← heq γ, mul_inv_cancel_left]
     exact hkZ ▸ hk.comp (measurable_const_mul _)
   rw [V.rationalPoints_def, V.rationalFrameStabilizer_def] at hfin ⊢
   obtain ⟨hnorm, _, hi, heq'⟩ :=
     V.rationalEmbedding.integral_tsum_orbit_eq_integral_map_stabilizer
-      V.rationalEmbedding_injective (μ := μ) hk (fun γ ↦ heq γ X rfl) hfin
+      V.rationalEmbedding_injective (μ := μ) hk heq hfin
   refine ⟨hi, Eq.trans ?_ heq'⟩
   symm
   refine integral_tsum (fun Z ↦ (hm Z).aestronglyMeasurable) ?_
