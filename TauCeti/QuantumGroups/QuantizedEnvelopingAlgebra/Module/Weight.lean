@@ -17,8 +17,9 @@ import TauCeti.Algebra.Module.Submodule.ISupRange
 
 Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q` (and over `K`, compatibly). For a
 weight `λ ∈ X`, the type-1 weight space `M_λ` consists of the vectors on which every `K_y` acts by
-`q^⟨λ, y⟩`. A *type-1 weight module* is spanned by its weight spaces; it is *integrable* when, in
-addition, every `Eᵢ` and every `Fᵢ` acts locally nilpotently; and it lies in Kashiwara's category
+`q^⟨λ, y⟩`. A *type-1 weight module* is spanned by its weight spaces; it is *integrable along* a set
+`S` of indices when, in addition, `Eᵢ` and `Fᵢ` act locally nilpotently for every `i ∈ S`, and
+*integrable* when this holds for every `i`; and it lies in Kashiwara's category
 `O_int` when, in addition, every vector is killed by all words of some fixed length in the `Eᵢ`.
 
 The raising operator `Eᵢ` maps `M_λ` to `M_(λ+αᵢ)` and `Fᵢ` maps `M_λ` to `M_(λ-αᵢ)`. For a generic
@@ -26,23 +27,27 @@ parameter `q` (nonzero and not a root of unity) the sum of the weight spaces is 
 the pairing is perfect, so distinct weights give distinct characters `y ↦ q^⟨λ, y⟩` of `Y`. For
 every `q`, the type-1 weight spaces are joint eigenspaces of the `K_y`, so a `U`-submodule meets
 the sum of the weight spaces in the sum of its intersections with them; in particular every
-`U`-submodule of a type-1 weight module is again one. Images and sums of
-images of type-1 weight modules, integrable modules and modules in `O_int` under `U`-linear maps
-are again of the same kind; in particular the three classes are closed under quotients and
-direct sums, and under submodules.
+`U`-submodule of a type-1 weight module is again one.
+
+Images and sums of images of type-1 weight modules, modules integrable along `S`, integrable
+modules and modules in `O_int` under `U`-linear maps are again of the same kind; in particular
+these classes are closed under quotients and direct sums, and under submodules.
 
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace`: the type-1 weight space `M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule`: `M` is the sum of its `M_λ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong`: a type-1 weight module on which `Eᵢ`
+  and `Fᵢ` act locally nilpotently for every `i` in a set `S`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable`: a type-1 weight module on which every `Eᵢ`
-  and `Fᵢ` acts locally nilpotently.
+  and `Fᵢ` acts locally nilpotently, the case `S = Set.univ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.InOint`: an integrable module in which every vector is
   killed by all words of some length in the `Eᵢ`.
 
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_iff`,
+  `TauCeti.QuantizedEnvelopingAlgebra.isIntegrableAlong_iff`,
   `TauCeti.QuantizedEnvelopingAlgebra.isIntegrable_iff`,
   `TauCeti.QuantizedEnvelopingAlgebra.inOint_iff`: the defining properties, with the constructors
   `IsIntegrable.mk`, `InOint.mk` and projections such as
@@ -56,10 +61,12 @@ direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
   `⨆ λ, (S ⊓ M_λ)`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.of_iSup_range`: closure under sums of images of
   `U`-linear maps, with the special cases `of_surjective` (quotients) and `directSum`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.submodule`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.submodule`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.submodule`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.submodule`: closure under submodules.
 
@@ -94,11 +101,16 @@ def weightSpace (lam : X) : Submodule K M where
 /-- A **type-1 weight module**: the type-1 weight spaces span `M`. -/
 def IsTypeOneWeightModule : Prop := ⨆ lam : X, weightSpace D q M lam = ⊤
 
-/-- An **integrable module** (Kashiwara 1993): a type-1 weight module on which every `Eᵢ`
-and every `Fᵢ` acts locally nilpotently. -/
-def IsIntegrable : Prop :=
+/-- A module **integrable along** a set `S` of indices: a type-1 weight module on which `Eᵢ` and
+`Fᵢ` act locally nilpotently for every `i ∈ S`. -/
+def IsIntegrableAlong (S : Set ι) : Prop :=
   IsTypeOneWeightModule D q M ∧
-    ∀ i (m : M), (∃ n : ℕ, e D q i ^ n • m = 0) ∧ ∃ n : ℕ, f D q i ^ n • m = 0
+    ∀ i ∈ S, ∀ m : M, (∃ n : ℕ, e D q i ^ n • m = 0) ∧ ∃ n : ℕ, f D q i ^ n • m = 0
+
+/-- An **integrable module** (Kashiwara 1993): a type-1 weight module on which every `Eᵢ`
+and every `Fᵢ` acts locally nilpotently, that is, a module integrable along all indices. -/
+def IsIntegrable : Prop :=
+  IsIntegrableAlong D q M Set.univ
 
 /-- Kashiwara's category **`O_int`** (Kashiwara 1995; Kashiwara 1993):
 integrable modules in which every vector is killed by all words of some length in the `Eᵢ`.
@@ -123,21 +135,74 @@ theorem isTypeOneWeightModule_iff :
     IsTypeOneWeightModule D q M ↔ ⨆ lam : X, weightSpace D q M lam = ⊤ :=
   Iff.rfl
 
+/-- The defining property of a module integrable along `S`. -/
+theorem isIntegrableAlong_iff {S : Set ι} :
+    IsIntegrableAlong D q M S ↔ IsTypeOneWeightModule D q M ∧
+      ∀ i ∈ S, ∀ m : M, (∃ n : ℕ, e D q i ^ n • m = 0) ∧ ∃ n : ℕ, f D q i ^ n • m = 0 :=
+  Iff.rfl
+
+/-- Integrable along all indices means integrable. -/
+@[simp]
+theorem isIntegrableAlong_univ : IsIntegrableAlong D q M Set.univ ↔ IsIntegrable D q M :=
+  Iff.rfl
+
+/-- Integrable along no index means being a type-1 weight module. -/
+@[simp]
+theorem isIntegrableAlong_empty :
+    IsIntegrableAlong D q M ∅ ↔ IsTypeOneWeightModule D q M := by
+  simp [isIntegrableAlong_iff]
+
 /-- The defining property of an integrable module. -/
 theorem isIntegrable_iff : IsIntegrable D q M ↔ IsTypeOneWeightModule D q M ∧
-    ∀ i (m : M), (∃ n : ℕ, e D q i ^ n • m = 0) ∧ ∃ n : ℕ, f D q i ^ n • m = 0 :=
-  Iff.rfl
+    ∀ i (m : M), (∃ n : ℕ, e D q i ^ n • m = 0) ∧ ∃ n : ℕ, f D q i ^ n • m = 0 := by
+  simp [← isIntegrableAlong_univ, isIntegrableAlong_iff]
 
 /-- The defining property of `O_int`. -/
 theorem inOint_iff : InOint D q M ↔ IsIntegrable D q M ∧
     ∀ m : M, ∃ l : ℕ, ∀ w : List ι, w.length = l → (w.map (e D q)).prod • m = 0 :=
   Iff.rfl
 
+namespace IsIntegrableAlong
+
+variable {S T : Set ι}
+
+/-- A weight module on which `Eᵢ` and `Fᵢ` act locally nilpotently for every `i ∈ S` is integrable
+along `S`. -/
+theorem mk (h : IsTypeOneWeightModule D q M)
+    (he : ∀ i ∈ S, ∀ m : M, ∃ n : ℕ, e D q i ^ n • m = 0)
+    (hf : ∀ i ∈ S, ∀ m : M, ∃ n : ℕ, f D q i ^ n • m = 0) : IsIntegrableAlong D q M S :=
+  ⟨h, fun i hi m => ⟨he i hi m, hf i hi m⟩⟩
+
+/-- A module integrable along `S` is a type-1 weight module. -/
+theorem isTypeOneWeightModule (h : IsIntegrableAlong D q M S) : IsTypeOneWeightModule D q M :=
+  h.1
+
+/-- In a module integrable along `S`, `Eᵢ` acts locally nilpotently for `i ∈ S`. -/
+theorem exists_pow_e_smul_eq_zero (h : IsIntegrableAlong D q M S) {i : ι} (hi : i ∈ S) (m : M) :
+    ∃ n : ℕ, e D q i ^ n • m = 0 :=
+  (h.2 i hi m).1
+
+/-- In a module integrable along `S`, `Fᵢ` acts locally nilpotently for `i ∈ S`. -/
+theorem exists_pow_f_smul_eq_zero (h : IsIntegrableAlong D q M S) {i : ι} (hi : i ∈ S) (m : M) :
+    ∃ n : ℕ, f D q i ^ n • m = 0 :=
+  (h.2 i hi m).2
+
+/-- A module integrable along `S` is integrable along every subset of `S`. -/
+theorem mono (h : IsIntegrableAlong D q M S) (hST : T ⊆ S) : IsIntegrableAlong D q M T :=
+  ⟨h.1, fun i hi => h.2 i (hST hi)⟩
+
+end IsIntegrableAlong
+
+/-- An integrable module is integrable along every set of indices. -/
+theorem IsIntegrable.isIntegrableAlong (h : IsIntegrable D q M) (S : Set ι) :
+    IsIntegrableAlong D q M S :=
+  (isIntegrableAlong_univ.mpr h).mono (Set.subset_univ S)
+
 /-- A weight module on which every `Eᵢ` and `Fᵢ` acts locally nilpotently is integrable. -/
 theorem IsIntegrable.mk (h : IsTypeOneWeightModule D q M)
     (he : ∀ i (m : M), ∃ n : ℕ, e D q i ^ n • m = 0)
     (hf : ∀ i (m : M), ∃ n : ℕ, f D q i ^ n • m = 0) : IsIntegrable D q M :=
-  ⟨h, fun i m => ⟨he i m, hf i m⟩⟩
+  IsIntegrableAlong.mk h (fun i _ => he i) fun i _ => hf i
 
 /-- An integrable module is a type-1 weight module. -/
 theorem IsIntegrable.isTypeOneWeightModule (h : IsIntegrable D q M) :
@@ -147,12 +212,12 @@ theorem IsIntegrable.isTypeOneWeightModule (h : IsIntegrable D q M) :
 /-- In an integrable module, `Eᵢ` acts locally nilpotently. -/
 theorem IsIntegrable.exists_pow_e_smul_eq_zero (h : IsIntegrable D q M) (i : ι) (m : M) :
     ∃ n : ℕ, e D q i ^ n • m = 0 :=
-  (h.2 i m).1
+  IsIntegrableAlong.exists_pow_e_smul_eq_zero h (Set.mem_univ i) m
 
 /-- In an integrable module, `Fᵢ` acts locally nilpotently. -/
 theorem IsIntegrable.exists_pow_f_smul_eq_zero (h : IsIntegrable D q M) (i : ι) (m : M) :
     ∃ n : ℕ, f D q i ^ n • m = 0 :=
-  (h.2 i m).2
+  IsIntegrableAlong.exists_pow_f_smul_eq_zero h (Set.mem_univ i) m
 
 /-- An integrable module in which every vector is killed by all words of some length in the
 `Eᵢ` lies in `O_int`. -/
@@ -415,14 +480,20 @@ theorem IsTypeOneWeightModule.of_iSup_range (hg : ⨆ a, LinearMap.range (g a) =
   | zero => exact zero_mem _
   | add x y hx hy => exact add_mem hx hy
 
+/-- A module spanned by the images of `U`-linear maps out of modules integrable along `S` is
+integrable along `S`. -/
+theorem IsIntegrableAlong.of_iSup_range {S : Set ι} (hg : ⨆ a, LinearMap.range (g a) = ⊤)
+    (hP : ∀ a, IsIntegrableAlong D q (P a) S) : IsIntegrableAlong D q M S :=
+  .mk (.of_iSup_range g hg fun a => (hP a).isTypeOneWeightModule)
+    (fun _ hi => exists_pow_smul_eq_zero_of_iSup_range g hg fun a =>
+      (hP a).exists_pow_e_smul_eq_zero hi)
+    (fun _ hi => exists_pow_smul_eq_zero_of_iSup_range g hg fun a =>
+      (hP a).exists_pow_f_smul_eq_zero hi)
+
 /-- A module spanned by the images of `U`-linear maps out of integrable modules is integrable. -/
 theorem IsIntegrable.of_iSup_range (hg : ⨆ a, LinearMap.range (g a) = ⊤)
     (hP : ∀ a, IsIntegrable D q (P a)) : IsIntegrable D q M :=
-  .mk (.of_iSup_range g hg fun a => (hP a).isTypeOneWeightModule)
-    (fun i => exists_pow_smul_eq_zero_of_iSup_range g hg fun a =>
-      (hP a).exists_pow_e_smul_eq_zero i)
-    (fun i => exists_pow_smul_eq_zero_of_iSup_range g hg fun a =>
-      (hP a).exists_pow_f_smul_eq_zero i)
+  IsIntegrableAlong.of_iSup_range g hg hP
 
 /-- A module spanned by the images of `U`-linear maps out of modules in `O_int` lies in
 `O_int`. -/
@@ -451,11 +522,18 @@ theorem IsTypeOneWeightModule.of_surjective (g : N →ₗ[QuantizedEnvelopingAlg
   .of_iSup_range (P := fun _ : Unit => N) (fun _ => g)
     (by rw [iSup_const, LinearMap.range_eq_top.mpr hg]) fun _ => h
 
+/-- The target of a surjective `U`-linear map out of a module integrable along `S` is integrable
+along `S`. -/
+theorem IsIntegrableAlong.of_surjective {S : Set ι}
+    (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M) (hg : Function.Surjective g)
+    (h : IsIntegrableAlong D q N S) : IsIntegrableAlong D q M S :=
+  .of_iSup_range (P := fun _ : Unit => N) (fun _ => g)
+    (by rw [iSup_const, LinearMap.range_eq_top.mpr hg]) fun _ => h
+
 /-- The target of a surjective `U`-linear map out of an integrable module is integrable. -/
 theorem IsIntegrable.of_surjective (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M)
     (hg : Function.Surjective g) (h : IsIntegrable D q N) : IsIntegrable D q M :=
-  .of_iSup_range (P := fun _ : Unit => N) (fun _ => g)
-    (by rw [iSup_const, LinearMap.range_eq_top.mpr hg]) fun _ => h
+  IsIntegrableAlong.of_surjective g hg h
 
 /-- The target of a surjective `U`-linear map out of a module in `O_int` lies in `O_int`. -/
 theorem InOint.of_surjective (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M)
@@ -469,11 +547,16 @@ theorem IsTypeOneWeightModule.directSum
   open scoped Classical in
   .of_iSup_range _ (DFinsupp.iSup_range_lsingle (R := QuantizedEnvelopingAlgebra D q)) h
 
+/-- A direct sum of modules integrable along `S` is integrable along `S`. -/
+theorem IsIntegrableAlong.directSum {S : Set ι} (h : ∀ a, IsIntegrableAlong D q (P a) S) :
+    IsIntegrableAlong D q (⨁ a, P a) S :=
+  open scoped Classical in
+  .of_iSup_range _ (DFinsupp.iSup_range_lsingle (R := QuantizedEnvelopingAlgebra D q)) h
+
 /-- A direct sum of integrable modules is integrable. -/
 theorem IsIntegrable.directSum (h : ∀ a, IsIntegrable D q (P a)) :
     IsIntegrable D q (⨁ a, P a) :=
-  open scoped Classical in
-  .of_iSup_range _ (DFinsupp.iSup_range_lsingle (R := QuantizedEnvelopingAlgebra D q)) h
+  IsIntegrableAlong.directSum h
 
 /-- A direct sum of modules in `O_int` lies in `O_int`. -/
 theorem InOint.directSum (h : ∀ a, InOint D q (P a)) :
@@ -497,14 +580,19 @@ theorem IsTypeOneWeightModule.submodule (h : IsTypeOneWeightModule D q M)
   exact Submodule.sum_mem _ fun lam _ =>
     Submodule.mem_iSup_of_mem lam fun y => Subtype.ext ((hc lam).2 y)
 
+/-- A `U`-submodule of a module integrable along `S` is integrable along `S`. -/
+theorem IsIntegrableAlong.submodule {S : Set ι} (h : IsIntegrableAlong D q M S)
+    (N : Submodule (QuantizedEnvelopingAlgebra D q) M) : IsIntegrableAlong D q N S := by
+  refine .mk (h.isTypeOneWeightModule.submodule N) (fun i hi x => ?_) fun i hi x => ?_
+  · obtain ⟨n, hn⟩ := h.exists_pow_e_smul_eq_zero hi (x : M)
+    exact ⟨n, Subtype.ext hn⟩
+  · obtain ⟨n, hn⟩ := h.exists_pow_f_smul_eq_zero hi (x : M)
+    exact ⟨n, Subtype.ext hn⟩
+
 /-- A `U`-submodule of an integrable module is integrable. -/
 theorem IsIntegrable.submodule (h : IsIntegrable D q M)
-    (S : Submodule (QuantizedEnvelopingAlgebra D q) M) : IsIntegrable D q S := by
-  refine .mk (h.isTypeOneWeightModule.submodule S) (fun i x => ?_) fun i x => ?_
-  · obtain ⟨n, hn⟩ := h.exists_pow_e_smul_eq_zero i x
-    exact ⟨n, Subtype.ext hn⟩
-  · obtain ⟨n, hn⟩ := h.exists_pow_f_smul_eq_zero i x
-    exact ⟨n, Subtype.ext hn⟩
+    (S : Submodule (QuantizedEnvelopingAlgebra D q) M) : IsIntegrable D q S :=
+  IsIntegrableAlong.submodule h S
 
 /-- A `U`-submodule of a module in `O_int` lies in `O_int`. -/
 theorem InOint.submodule (h : InOint D q M)

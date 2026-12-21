@@ -63,6 +63,15 @@ theorem pow [NoZeroDivisors M₀] {q : M₀} (hq : IsGenericQuantumParameter q) 
   rw [← pow_mul] at hpow
   exact hq.pow_ne_one (Nat.mul_pos hk hn) hpow
 
+/-- If a natural power of `q` is generic, then so is `q`. -/
+theorem of_pow {q : M₀} {k : ℕ} (h : IsGenericQuantumParameter (q ^ k)) :
+    IsGenericQuantumParameter q := by
+  have hk : k ≠ 0 := by
+    rintro rfl
+    exact h.pow_ne_one one_pos (by simp)
+  refine ⟨fun hq => h.ne_zero (by rw [hq, zero_pow hk]), fun n hn hpow => ?_⟩
+  exact h.pow_ne_one hn (by rw [← pow_mul, mul_comm, pow_mul, hpow, one_pow])
+
 /-- The natural powers of a generic quantum parameter are pairwise distinct. -/
 theorem pow_injective [IsRightCancelMulZero M₀] {q : M₀} (hq : IsGenericQuantumParameter q) :
     Function.Injective (q ^ · : ℕ → M₀) := by
