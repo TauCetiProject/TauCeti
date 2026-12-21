@@ -76,6 +76,10 @@ inner product space, the index relative to a constant Lagrangian subspace is the
 loop of maximal totally real subspaces
 (`TauCeti.SymplecticForm.LagrangianPath.maslovIndex_toTotallyRealLoop`, in
 `TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.TotallyReal`).
+Relative to a constant path, the index of a path with regular crossings is the sum of the
+signatures of its crossing forms
+(`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_const_eq_lagrangianCrossingForm_add_finsum`,
+in `TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Crossing`).
 
 ## Main declarations
 
