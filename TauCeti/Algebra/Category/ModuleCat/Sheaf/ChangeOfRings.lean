@@ -27,8 +27,6 @@ sectionwise finite-limit preservation then gives exactness of coefficient restri
 The proofs are adapted from Paul-Lez/HodgeConjecture, PR 184, commit
 8e2c6e031559b77a70734c30de60f6df95fc7eba,
 `HodgeConjecture/Mathlib/Algebra/Category/ModuleCat/Sheaf/ChangeOfRings.lean`.
-They use the native adjunctions and the existing Tau Ceti results about sheafified
-postcomposition.
 -/
 
 public section
