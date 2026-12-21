@@ -85,13 +85,19 @@ private theorem comp_pointAct {B : Type u} [CommRing B] [Algebra R B] (φ : A �
     φ.comp (pointAct ρ g n) = pointAct ρ (φ.comp g) (φ.comp n) := by
   rw [pointAct, pointAct, ← AlgHom.comp_assoc, Algebra.TensorProduct.comp_productMap]
 
+omit [Finite Γ] [Group Γ] in
+private theorem productMap_eq_lift (g : coordinateRing R Γ →ₐ[R] A) (n : H →ₐ[R] A) :
+    Algebra.TensorProduct.productMap g n =
+      Algebra.TensorProduct.lift g n (fun _ _ ↦ .all _ _) :=
+  (Algebra.TensorProduct.productMap_eq_comp_map g n).trans
+    (Algebra.TensorProduct.lmul'_comp_map g n)
+
 /-- A constant point acts by composition with an automorphism. -/
 private theorem pointAct_eval (ρ : Γ →* Aut H) (γ : Γ) (n : H →ₐ[R] A) :
     pointAct ρ ((Algebra.ofId R A).comp (eval R Γ γ)) n =
       n.comp ((ρ γ⁻¹).asIso.hom.hom : H →ₐ[R] H) := by
   ext h
-  rw [pointAct, Algebra.TensorProduct.productMap, Algebra.TensorProduct.productLeftAlgHom,
-    lift_ofId_comp_eval_left]
+  rw [pointAct, productMap_eq_lift, lift_ofId_comp_eval_left]
   simp
 
 private theorem ofId_comp_eval_one :
@@ -150,7 +156,7 @@ private theorem unop_hom_lift_comp (ρ : Γ →* Aut H) {X : (CommAlgCat.{u} R)�
     (CartesianMonoidalCategory.lift g n ≫ (CommAlgCat.ofHom (coaction ρ)).op :
       X ⟶ CommHopfAlgCat.grpObj H).unop.hom = pointAct ρ g.unop.hom n.unop.hom := by
   rw [unop_comp, CommAlgCat.hom_comp, CommAlgCat.lift_unop_hom, pointAct]
-  simp [Algebra.TensorProduct.productMap, Algebra.TensorProduct.productLeftAlgHom]
+  simp [productMap_eq_lift]
 
 /-- **The action of a finite constant group scheme.** An action of a finite group `Γ` on a
 commutative Hopf algebra `H` gives an action of the constant group scheme of `Γ` on the affine group
@@ -192,13 +198,12 @@ theorem action_act_eval (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R) (γ : Γ)
           (toConv ((Algebra.ofId R A).comp (eval R Γ γ))))
         ((CommHopfAlgCat.grpObjPointsMulEquiv H (op A)).symm n)) =
       BialgHom.mapDomain (ρ γ⁻¹).asIso.hom.hom n := by
-  rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply, BialgHom.mapDomain_apply,
-    GrpObj.Action.act_def, action_hom, unop_hom_lift_comp,
-    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
-    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, ofConv_toConv]
-  rw [opEquiv_symm_apply, opEquiv_symm_apply]
-  rw [Quiver.Hom.unop_op, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom, CommAlgCat.hom_ofHom,
-    pointAct_eval]
+  rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply, GrpObj.Action.act_def, action_hom,
+    unop_hom_lift_comp]
+  -- Expose both inverse points before simplifying the underlying algebra maps.
+  rw [CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, opEquiv_symm_apply]
+  simp only [Quiver.Hom.unop_op, CommAlgCat.hom_ofHom, pointAct_eval, BialgHom.mapDomain_apply]
 
 /-- The coordinate algebra of the semidirect product with a finite constant group is the algebra of
 functions from the group to `H`. -/
