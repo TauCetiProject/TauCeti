@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
-import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Quadratic separation penalty for uniformly continuous functions
