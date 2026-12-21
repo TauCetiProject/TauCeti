@@ -206,9 +206,9 @@ continuation spaces, fundamental from `x_max` to the critical point `z_max` of t
 `-sphereHeight w` whose basin contains `φ x_max`. Then on the DG Morse homology of `S²` in degree
 `-3`, with coefficients in the DG local system `C_*(F')` of the Hopf fibration, the shriek map
 `i_!` kills exactly the zero class. The homology in this degree is free of rank one on a
-generator playing the part of `[S³]`, so `i_!` is nonzero on this generator: the DG Morse
-counterpart of `[S³]` living over the fundamental class of `S²`. The predicate
-`TauCeti.LivesOverFundamentalClass` is not proved here. -/
+generator playing the part of `[S³]`, so over a nontrivial ring `i_!` is nonzero on this
+generator: the DG Morse counterpart of `[S³]` living over the fundamental class of `S²`. The
+predicate `TauCeti.LivesOverFundamentalClass` is not proved here. -/
 theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_hopfSphere2
     (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
     (hT : T.IsRepresenting

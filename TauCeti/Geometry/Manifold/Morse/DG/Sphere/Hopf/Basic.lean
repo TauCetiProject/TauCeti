@@ -69,7 +69,8 @@ fundamental classes, the component at the maximum detects the shriek map `i_!` o
 a point, which therefore kills no nonzero class of degree `-3`; this is drawn in
 `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Umkehr`. The component at the maximum of the
 generator is the class `[S¹]` of the fibre, but the value `i_![S³] = [S¹]` is not computed: `i_!`
-is that component multiplied by an entry of the continuation cocycle between the minima.
+is, up to sign, that component multiplied by the class of an entry of the continuation cocycle
+between the minima.
 
 A twisted complex in which the loops act trivially would instead have the homology
 `H_*(S²) ⊗ H_*(S¹)` of the trivial fibration, with `k` in degrees `-1` and `-2` as well; here these
