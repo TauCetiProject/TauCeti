@@ -210,7 +210,7 @@ When `π (x k) = 0`, it agrees with pullback along `π` on regular forms pulled 
 noncomputable def branchRestrict (n : ℕ) :
     logForms A R T (∏ i ∈ s, x i) n →ₛₗ[(π : R →+* Q)]
       logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n :=
-  letI : LinearOrder ι := coordinateOrder ι
+  letI : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
   ((logFormsBasis T b x s hs hreg hx n).semilinearMapEquivFun A
     (π : R →+* Q)).symm
     (targetBasisForm (Tk := Tk) x s π k)
@@ -228,7 +228,7 @@ branch. When `π (x k) = 0`, the coefficient is the pullback of that residue alo
 noncomputable def branchResidue (n : ℕ) :
     logForms A R T (∏ i ∈ s, x i) (n + 1) →ₛₗ[(π : R →+* Q)]
       logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n :=
-  letI : LinearOrder ι := coordinateOrder ι
+  letI : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
   ((logFormsBasis T b x s hs hreg hx (n + 1)).semilinearMapEquivFun A
     (π : R →+* Q)).symm
     (residueBasisValue (Tk := Tk) x s π k)
@@ -288,7 +288,7 @@ private theorem coe_branchRestrict_eq_resRestrict {n : ℕ}
       ExteriorAlgebra Tk Ω[Tk⁄A]) =
       resRestrictHom T (Tk := Tk) b x s hs hreg hx π k
         ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n).symm η).val := by
-  let : LinearOrder ι := coordinateOrder ι
+  let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
   rw [branchRestrict]
   simpa only [ExteriorAlgebra.semilinearMapLinear_apply, ← resRestrictHom_def] using
     coe_semilinearMapEquivFun_symm b x s hs hreg hx π k
@@ -338,7 +338,7 @@ private theorem coe_branchResidue_eq_semilinearContraction {n : ℕ}
       ExteriorAlgebra Tk Ω[Tk⁄A]) =
       ExteriorAlgebra.semilinearContraction (resPairHom T (Tk := Tk) b x s hs hreg hx π k)
         ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (n + 1)).symm η).val := by
-  let : LinearOrder ι := coordinateOrder ι
+  let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
   rw [branchResidue]
   exact coe_semilinearMapEquivFun_symm b x s hs hreg hx π k
     (residueBasisValue (Tk := Tk) x s π k)
@@ -646,7 +646,7 @@ private theorem branchRestrict_pullbackLogForms_aux {n : ℕ}
       pullbackLogForms (T := Tk) (∏ j ∈ s.erase k, π (x j)) n (pullback π n ω) := by
   apply Subtype.ext
   rw [coe_pullbackLogForms]
-  let : LinearOrder ι := coordinateOrder ι
+  let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
   have he : (logForms A Q Tk (∏ j ∈ s.erase k, π (x j)) n).subtype ∘ₛₗ
       (branchRestrict (Tk := Tk) b x s hs hreg hx π k n ∘ₛₗ
         pullbackLogForms (T := T) (∏ i ∈ s, x i) n) =
@@ -703,7 +703,7 @@ theorem branchResidue_pullbackLogForms (hk : k ∈ s) (hxk : π (x k) = 0) {n : 
     (ω : Forms A R (n + 1)) :
     branchResidue (Tk := Tk) b x s hs hreg hx π k n
       (pullbackLogForms (T := T) (∏ i ∈ s, x i) (n + 1) ω) = 0 := by
-  let : LinearOrder ι := coordinateOrder ι
+  let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
   obtain rfl : ‹DecidableEq ι› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
   have he : branchResidue (Tk := Tk) b x s hs hreg hx π k n ∘ₛₗ
       pullbackLogForms (T := T) (∏ i ∈ s, x i) (n + 1) = 0 := by
@@ -753,12 +753,11 @@ private theorem branchResidue_mul_eq_zero_of_res_eq_zero {n : ℕ}
   exact hw
 
 private theorem branchResidue_of_coe_eq_dlogForm_mul_add_aux (hk : k ∈ s) (u : Rˣ)
+    (t : Tˣ) (ht : (t : T) = algebraMap R T (↑u * x k))
     {n : ℕ} (η γ : logForms A R T (∏ i ∈ s, x i) (n + 1))
     (β : logForms A R T (∏ i ∈ s, x i) n)
     (hη : ((η : Forms A T (n + 1)) : ExteriorAlgebra T Ω[T⁄A]) =
-      (dlogForm A T (Units.map (algebraMap R T).toMonoidHom u *
-          (IsLocalization.Away.isUnit_of_dvd (S := T) (∏ i ∈ s, x i)
-            (Finset.dvd_prod_of_mem x hk)).unit) : ExteriorAlgebra T Ω[T⁄A]) *
+      (dlogForm A T t : ExteriorAlgebra T Ω[T⁄A]) *
         ((β : Forms A T n) : ExteriorAlgebra T Ω[T⁄A]) +
         ((γ : Forms A T (n + 1)) : ExteriorAlgebra T Ω[T⁄A]))
     (hex : ∃ ω : logForms A R T (∏ i ∈ s, x i) (n + 1),
@@ -773,8 +772,13 @@ private theorem branchResidue_of_coe_eq_dlogForm_mul_add_aux (hk : k ∈ s) (u :
   obtain ⟨ω, hωcoe, hωres⟩ := hex
   obtain ⟨ζ, hζcoe, _⟩ :=
     exists_logFormsWedge_basisOne_left b x s hs hreg hx k β
+  have ht' : t = Units.map (algebraMap R T).toMonoidHom u *
+      (IsLocalization.Away.isUnit_of_dvd (S := T) (∏ i ∈ s, x i)
+        (Finset.dvd_prod_of_mem x hk)).unit := by
+    apply Units.ext
+    simp [ht, map_mul, IsUnit.unit_spec]
   have hη_eq : η = ω + ζ + γ := Subtype.ext <| Subtype.ext <| by
-    rw [hη, dlogForm_mul, Submodule.coe_add, add_mul,
+    rw [hη, ht', dlogForm_mul, Submodule.coe_add, add_mul,
       ← coe_logFormsBasisOne_of_mem b x s hs hreg hx hk]
     have hαcoe : ((pullbackLogForms (T := T) (∏ i ∈ s, x i) 1 (dlogForm A R u) : Forms A T 1) :
         ExteriorAlgebra T Ω[T⁄A]) =
@@ -788,17 +792,16 @@ private theorem branchResidue_of_coe_eq_dlogForm_mul_add_aux (hk : k ∈ s) (u :
 /-- For a branch equation `t = u · x_k`, a logarithmic `0`-form `β`, and a `1`-form `γ` with zero
 residue, the residue of `dt/t ∧ β + γ` is `branchRestrict β`. -/
 theorem branchResidue_zero_of_coe_eq_dlogForm_mul_add (hk : k ∈ s) (hxk : π (x k) = 0)
-    (u : Rˣ) (η γ : logForms A R T (∏ i ∈ s, x i) 1) (β : logForms A R T (∏ i ∈ s, x i) 0)
+    (u : Rˣ) (t : Tˣ) (ht : (t : T) = algebraMap R T (↑u * x k))
+    (η γ : logForms A R T (∏ i ∈ s, x i) 1) (β : logForms A R T (∏ i ∈ s, x i) 0)
     (hη : ((η : Forms A T 1) : ExteriorAlgebra T Ω[T⁄A]) =
-      (dlogForm A T (Units.map (algebraMap R T).toMonoidHom u *
-          (IsLocalization.Away.isUnit_of_dvd (S := T) (∏ i ∈ s, x i)
-            (Finset.dvd_prod_of_mem x hk)).unit) : ExteriorAlgebra T Ω[T⁄A]) *
+      (dlogForm A T t : ExteriorAlgebra T Ω[T⁄A]) *
         ((β : Forms A T 0) : ExteriorAlgebra T Ω[T⁄A]) +
         ((γ : Forms A T 1) : ExteriorAlgebra T Ω[T⁄A]))
     (hγ : branchResidue (Tk := Tk) b x s hs hreg hx π k 0 γ = 0) :
     branchResidue (Tk := Tk) b x s hs hreg hx π k 0 η =
       branchRestrict (Tk := Tk) b x s hs hreg hx π k 0 β := by
-  refine branchResidue_of_coe_eq_dlogForm_mul_add_aux b x s hs hreg hx π k hk u η γ β hη ?_ hγ
+  refine branchResidue_of_coe_eq_dlogForm_mul_add_aux b x s hs hreg hx π k hk u t ht η γ β hη ?_ hγ
   obtain ⟨δ, hδ⟩ := (mem_logForms_zero_iff b x s hs hreg hx β.val).mp β.property
   let θ : Forms A R 1 :=
     GradedMonoid.GMul.mul (A := fun i ↦ Forms A R i) (dlogForm A R u) δ
@@ -810,19 +813,18 @@ theorem branchResidue_zero_of_coe_eq_dlogForm_mul_add (hk : k ∈ s) (hxk : π (
 /-- For a branch equation `t = u · x_k` and positive-degree logarithmic forms `β` and `γ` with
 zero residue, the residue of `dt/t ∧ β + γ` is `branchRestrict β`. -/
 theorem branchResidue_of_coe_eq_dlogForm_mul_add (hk : k ∈ s) (hxk : π (x k) = 0) (u : Rˣ)
+    (t : Tˣ) (ht : (t : T) = algebraMap R T (↑u * x k))
     {n : ℕ} (η γ : logForms A R T (∏ i ∈ s, x i) (n + 2))
     (β : logForms A R T (∏ i ∈ s, x i) (n + 1))
     (hη : ((η : Forms A T (n + 2)) : ExteriorAlgebra T Ω[T⁄A]) =
-      (dlogForm A T (Units.map (algebraMap R T).toMonoidHom u *
-          (IsLocalization.Away.isUnit_of_dvd (S := T) (∏ i ∈ s, x i)
-            (Finset.dvd_prod_of_mem x hk)).unit) : ExteriorAlgebra T Ω[T⁄A]) *
+      (dlogForm A T t : ExteriorAlgebra T Ω[T⁄A]) *
         ((β : Forms A T (n + 1)) : ExteriorAlgebra T Ω[T⁄A]) +
         ((γ : Forms A T (n + 2)) : ExteriorAlgebra T Ω[T⁄A]))
     (hβ : branchResidue (Tk := Tk) b x s hs hreg hx π k n β = 0)
     (hγ : branchResidue (Tk := Tk) b x s hs hreg hx π k (n + 1) γ = 0) :
     branchResidue (Tk := Tk) b x s hs hreg hx π k (n + 1) η =
       branchRestrict (Tk := Tk) b x s hs hreg hx π k (n + 1) β := by
-  exact branchResidue_of_coe_eq_dlogForm_mul_add_aux b x s hs hreg hx π k hk u η γ β hη
+  exact branchResidue_of_coe_eq_dlogForm_mul_add_aux b x s hs hreg hx π k hk u t ht η γ β hη
     (branchResidue_mul_eq_zero_of_res_eq_zero b x s hs hreg hx π k
       (pullbackLogForms (∏ i ∈ s, x i) 1 (dlogForm A R u)) β
       (branchResidue_pullbackLogForms (Tk := Tk) b x s hs hreg hx π k hk hxk (dlogForm A R u))

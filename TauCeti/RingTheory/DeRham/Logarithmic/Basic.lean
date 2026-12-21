@@ -697,7 +697,7 @@ private theorem coe_logFormsBasis_singleton (hs : ∀ i, D A R (x i) = b i)
 end OrderedBasis
 
 /-- A fixed order for enumerating finite sets of coordinates when no order is supplied. -/
-noncomputable abbrev coordinateOrder (ι : Type*) : LinearOrder ι :=
+private noncomputable abbrev coordinateOrder (ι : Type*) : LinearOrder ι :=
   IsWellOrder.linearOrder WellOrderingRel
 
 /-- The basis of logarithmic forms indexed by coordinate subsets, using `coordinateOrder`
