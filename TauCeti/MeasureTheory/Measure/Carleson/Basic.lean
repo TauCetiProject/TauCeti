@@ -120,17 +120,18 @@ theorem carlesonNorm_add_le (ν₁ ν₂ : Measure (X × ℝ)) (μ : Measure X) 
   exact add_le_add (measure_carlesonBox_div_le_carlesonNorm ν₁ μ x r)
     (measure_carlesonBox_div_le_carlesonNorm ν₂ μ x r)
 
-/-- The product of `μ` with an s-finite height measure `ρ` has Carleson norm at most `ρ univ`. -/
+/-- The product of `μ` with an s-finite height measure `ρ` has Carleson norm at most
+`ρ (Ioi 0)`. -/
 theorem carlesonNorm_prod_le (μ : Measure X) (ρ : Measure ℝ) [SFinite ρ] :
-    (μ.prod ρ).carlesonNorm μ ≤ ρ univ := by
+    (μ.prod ρ).carlesonNorm μ ≤ ρ (Ioi 0) := by
   refine carlesonNorm_le_iff.2 fun x r => ENNReal.div_le_of_le_mul ?_
   rw [carlesonBox_def, prod_prod, mul_comm]
-  exact mul_le_mul_left (measure_mono (subset_univ _)) _
+  exact mul_le_mul_left (measure_mono Ioo_subset_Ioi_self) _
 
 /-- The product of `μ` with a point mass in the height variable has Carleson norm at most `1`. -/
 theorem carlesonNorm_prod_dirac_le (μ : Measure X) (t : ℝ) :
-    (μ.prod (dirac t)).carlesonNorm μ ≤ 1 := by
-  simpa using carlesonNorm_prod_le μ (dirac t)
+    (μ.prod (dirac t)).carlesonNorm μ ≤ 1 :=
+  (carlesonNorm_prod_le μ (dirac t)).trans prob_le_one
 
 /-- `ν` is a **Carleson measure** with respect to `μ` if its Carleson norm is finite. -/
 def IsCarlesonMeasure (ν : Measure (X × ℝ)) (μ : Measure X) : Prop :=
@@ -145,10 +146,11 @@ theorem isCarlesonMeasure_iff {ν : Measure (X × ℝ)} {μ : Measure X} :
 theorem isCarlesonMeasure_zero (μ : Measure X) : (0 : Measure (X × ℝ)).IsCarlesonMeasure μ := by
   simp [IsCarlesonMeasure]
 
-/-- The product of `μ` with a finite height measure is a Carleson measure. -/
-theorem isCarlesonMeasure_prod (μ : Measure X) (ρ : Measure ℝ) [IsFiniteMeasure ρ] :
-    (μ.prod ρ).IsCarlesonMeasure μ :=
-  (carlesonNorm_prod_le μ ρ).trans_lt (measure_lt_top ρ univ)
+/-- The product of `μ` with an s-finite height measure `ρ` giving finite mass to `(0, ∞)` is a
+Carleson measure. -/
+theorem isCarlesonMeasure_prod (μ : Measure X) (ρ : Measure ℝ) [SFinite ρ]
+    (hρ : ρ (Ioi 0) ≠ ∞) : (μ.prod ρ).IsCarlesonMeasure μ :=
+  (carlesonNorm_prod_le μ ρ).trans_lt hρ.lt_top
 
 /-- A measure dominated by a Carleson measure is a Carleson measure. -/
 theorem IsCarlesonMeasure.mono {ν₁ ν₂ : Measure (X × ℝ)} {μ : Measure X}
