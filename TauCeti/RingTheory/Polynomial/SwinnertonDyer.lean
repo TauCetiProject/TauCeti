@@ -35,7 +35,7 @@ Zassenhaus factorization algorithm can be exponential in the degree.
 ## Main results
 
 * `Polynomial.map_swinnertonDyer_eq_prod`: over a commutative ring containing square roots `r i`
-  of the primes, `S_k = ∏_ε (X + ∑_{i<k} εᵢ rᵢ)`.
+  of the first `k` primes, `S_k = ∏_ε (X + ∑_{i<k} εᵢ rᵢ)`.
 * `Polynomial.map_swinnertonDyer_real`: the product form over `ℝ`.
 * `Polynomial.swinnertonDyer_monic`, `Polynomial.natDegree_swinnertonDyer`: `S_k` is monic of
   degree `2^k`.
@@ -81,17 +81,18 @@ theorem swinnertonDyer_succ (k : ℕ) :
       (((swinnertonDyer k).map (C : ℤ →+* ℤ[X])).comp (X + C X)) := by
   rw [swinnertonDyer]
 
-/-- **Product form of `S_k` over a commutative ring with square roots of the primes.** If
-`r i ∈ E` satisfies `r i ^ 2 = p_i` for every `i`, then the image of `S_k` in `E[X]` is
+/-- **Product form of `S_k` over a commutative ring with square roots of the first `k` primes.**
+If `r i ∈ E` satisfies `r i ^ 2 = p_i` for every `i < k`, then the image of `S_k` in `E[X]` is
 `∏_ε (X + ∑_{i<k} εᵢ rᵢ)` over all sign patterns `ε : Fin k → ℤˣ`. -/
 theorem map_swinnertonDyer_eq_prod {E : Type*} [CommRing E] (r : ℕ → E)
-    (hr : ∀ i, r i ^ 2 = (Nat.nth Nat.Prime i : E)) (k : ℕ) :
+    (k : ℕ) (hr : ∀ i < k, r i ^ 2 = (Nat.nth Nat.Prime i : E)) :
     (swinnertonDyer k).map (Int.castRingHom E) =
       ∏ ε : Fin k → ℤˣ, (X + C (∑ i, ((ε i : ℤ) : E) * r i)) := by
   induction k with
   | zero => simp [swinnertonDyer_zero]
   | succ k ih =>
     nontriviality E
+    specialize ih fun i hi ↦ hr i (Nat.lt_succ_of_lt hi)
     have hB : (((swinnertonDyer k).map C).comp (X + C X)).map (mapRingHom (Int.castRingHom E)) =
         (((swinnertonDyer k).map (Int.castRingHom E)).map C).comp (X + C X) := by
       rw [Polynomial.map_comp, Polynomial.map_map, Polynomial.map_map,
@@ -100,8 +101,8 @@ theorem map_swinnertonDyer_eq_prod {E : Type*} [CommRing E] (r : ℕ → E)
     have hA : (X ^ 2 - C (C (Nat.nth Nat.Prime k : ℤ)) : ℤ[X][X]).map
         (mapRingHom (Int.castRingHom E)) = (X - C (C (r k))) * (X + C (C (r k))) := by
       have : (X - C (C (r k))) * (X + C (C (r k))) = X ^ 2 - C (C (r k)) ^ 2 := by ring
-      rw [this, ← C_pow, ← C_pow, hr, Polynomial.map_sub, Polynomial.map_pow, map_X, map_C,
-        coe_mapRingHom, map_C, eq_intCast, Int.cast_natCast]
+      rw [this, ← C_pow, ← C_pow, hr k (Nat.lt_succ_self k), Polynomial.map_sub,
+        Polynomial.map_pow, map_X, map_C, coe_mapRingHom, map_C, eq_intCast, Int.cast_natCast]
     have hdeg : (X - C (C (r k))).natDegree + (X + C (C (r k))).natDegree =
         (X ^ 2 - C (C (Nat.nth Nat.Prime k : ℤ)) : ℤ[X][X]).natDegree := by
       rw [natDegree_X_pow_sub_C, natDegree_X_sub_C, natDegree_X_add_C]
@@ -129,8 +130,8 @@ theorem map_swinnertonDyer_eq_prod {E : Type*} [CommRing E] (r : ℕ → E)
 theorem map_swinnertonDyer_real (k : ℕ) :
     (swinnertonDyer k).map (Int.castRingHom ℝ) =
       ∏ ε : Fin k → ℤˣ, (X + C (∑ i, ((ε i : ℤ) : ℝ) * √(Nat.nth Nat.Prime i))) :=
-  map_swinnertonDyer_eq_prod (fun i ↦ √(Nat.nth Nat.Prime i))
-    (fun _ ↦ Real.sq_sqrt (Nat.cast_nonneg _)) k
+  map_swinnertonDyer_eq_prod (fun i ↦ √(Nat.nth Nat.Prime i)) k
+    (fun _ _ ↦ Real.sq_sqrt (Nat.cast_nonneg _))
 
 /-- The Swinnerton-Dyer polynomials are monic. -/
 theorem swinnertonDyer_monic (k : ℕ) : (swinnertonDyer k).Monic := by
@@ -214,7 +215,8 @@ theorem natDegree_le_two_of_mem_normalizedFactors_swinnertonDyer {p : ℕ} [Fact
     (by rw [degree_map]; exact (degree_pos_of_irreducible hirr).ne')
   have hβ0 : eval β (∏ ε : Fin k → ℤˣ, (X + C (∑ i, ((ε i : ℤ) : E) * r i))) = 0 := by
     obtain ⟨q, hq⟩ := map_dvd (algebraMap (ZMod p) E) hgS
-    rw [← map_swinnertonDyer_eq_prod r hr k, ← hmap, hq, eval_mul, hβ.eq_zero, zero_mul]
+    rw [← map_swinnertonDyer_eq_prod r k (fun i _ ↦ hr i), ← hmap, hq, eval_mul,
+      hβ.eq_zero, zero_mul]
   rw [eval_prod, Finset.prod_eq_zero_iff] at hβ0
   obtain ⟨ε, -, hε⟩ := hβ0
   rw [eval_add, eval_X, eval_C, add_eq_zero_iff_eq_neg] at hε
