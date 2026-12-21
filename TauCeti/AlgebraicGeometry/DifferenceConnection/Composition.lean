@@ -70,6 +70,8 @@ lemma idIso_comm (I : X.IdealSheafData) {E F : FiniteLocallyFreeSheaf X} (f : E 
 
 /-- Every finite locally free sheaf carries a canonical relative difference connection for the
 identity shift `𝟙 X` over any pole ideal `I`. -/
+-- The underlying sheaf must reduce in the type of `ofId_map_hom`.
+@[expose]
 def ofId (X : Scheme.{u}) (I : X.IdealSheafData) :
     FiniteLocallyFreeSheaf X ⥤ RelativeDifferenceConnection (𝟙 X) I where
   obj E := mk E (idIso I E)
@@ -92,18 +94,11 @@ lemma ofId_obj_sheaf (I : X.IdealSheafData) (E : FiniteLocallyFreeSheaf X) :
 /-- The underlying map of a morphism between canonical identity connections. -/
 @[simp]
 lemma ofId_map_hom (I : X.IdealSheafData) {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) :
-    ((ofId X I).map f).hom.hom =
-      eqToHom (ofId_obj_sheaf I E) ≫ f ≫ eqToHom (ofId_obj_sheaf I F).symm := by
-  unfold ofId
-  change f = 𝟙 _ ≫ f ≫ 𝟙 _
-  rw [Category.id_comp, Category.comp_id]
+    ((ofId X I).map f).hom.hom = f := (rfl)
 
 /-- Endowing a sheaf with its identity connection and then forgetting gives the identity. -/
 @[simp] lemma ofId_comp_forget (X : Scheme.{u}) (I : X.IdealSheafData) :
-    ofId X I ⋙ forget (𝟙 X) I = 𝟭 (FiniteLocallyFreeSheaf X) := by
-  refine CategoryTheory.Functor.ext (fun E ↦ ofId_obj_sheaf I E) ?_
-  intro E F f
-  exact ofId_map_hom I f
+    ofId X I ⋙ forget (𝟙 X) I = 𝟭 (FiniteLocallyFreeSheaf X) := (rfl)
 
 /-- Every sheaf morphism between the underlying sheaves of identity connections is horizontal. -/
 instance ofId_full (X : Scheme.{u}) (I : X.IdealSheafData) : (ofId X I).Full := by
@@ -337,6 +332,11 @@ abbrev Pair.Hom.sheafHom {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P ⟶ Q) :
     P.fst.sheaf ⟶ Q.fst.sheaf :=
   f.hom.hom.hom.hom
 
+/-- A morphism of pairs is determined by its map of underlying sheaves. -/
+@[ext] lemma Pair.hom_ext {P Q : Pair σ₁ σ₂ I₁ I₂} {f g : P ⟶ Q}
+    (h : Pair.Hom.sheafHom f = Pair.Hom.sheafHom g) : f = g :=
+  ObjectProperty.hom_ext _ (Inserter.hom_ext (RelativeDifferenceConnection.hom_ext h))
+
 /-- A map of sheaves horizontal for both connections gives a morphism of pairs. -/
 abbrev Pair.homMk {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P.fst ⟶ Q.fst)
     (h : P.sndIso.hom ≫ (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).map
@@ -353,8 +353,24 @@ abbrev Pair.homMk {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P.fst ⟶ Q.fst)
           ((FiniteLocallyFreeSheaf.pullback σ₂).map f.hom.hom)
     exact h.symm⟩
 
+/-- The underlying sheaf map of a pair morphism constructed from a horizontal map. -/
+@[simp] lemma Pair.homMk_sheafHom {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P.fst ⟶ Q.fst) (h) :
+    Pair.Hom.sheafHom (Pair.homMk f h) = f.hom.hom := (rfl)
+
+/-- Forget both connections in a pair, retaining their common underlying sheaf. -/
+def Pair.forget (σ₁ σ₂ : X ⟶ X) (I₁ I₂ : X.IdealSheafData) :
+    Pair σ₁ σ₂ I₁ I₂ ⥤ FiniteLocallyFreeSheaf X :=
+  ObjectProperty.ι _ ⋙ Inserter.proj _ _ ⋙ RelativeDifferenceConnection.forget σ₁ I₁
+
+instance Pair.forget_faithful (σ₁ σ₂ : X ⟶ X) (I₁ I₂ : X.IdealSheafData) :
+    (Pair.forget σ₁ σ₂ I₁ I₂).Faithful := by
+  unfold Pair.forget
+  infer_instance
+
 /-- Compose two relative difference connections over the same sheaf. A horizontal map for both
 connections gives the same underlying sheaf map between their composites. -/
+-- The underlying sheaf must reduce in the type of `comp_map_hom`.
+@[expose]
 def comp (σ₁ σ₂ : X ⟶ X) (I₁ I₂ : X.IdealSheafData) :
     Pair σ₁ σ₂ I₁ I₂ ⥤ RelativeDifferenceConnection (σ₁ ≫ σ₂) (I₁ * I₂.comap σ₁) where
   obj P := mk P.fst.sheaf (compIso P.fst.iso P.sndIso)
@@ -382,11 +398,15 @@ lemma comp_obj_sheaf (P : Pair σ₁ σ₂ I₁ I₂) :
 /-- Composition acts on a horizontal morphism by its common underlying sheaf map. -/
 @[simp]
 lemma comp_map_hom {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P ⟶ Q) :
-    ((comp σ₁ σ₂ I₁ I₂).map f).hom.hom =
-      eqToHom (comp_obj_sheaf P) ≫ Pair.Hom.sheafHom f ≫ eqToHom (comp_obj_sheaf Q).symm := by
-  unfold comp
-  change Pair.Hom.sheafHom f = 𝟙 _ ≫ Pair.Hom.sheafHom f ≫ 𝟙 _
-  rw [Category.id_comp, Category.comp_id]
+    ((comp σ₁ σ₂ I₁ I₂).map f).hom.hom = Pair.Hom.sheafHom f := (rfl)
+
+/-- Forgetting the composite gives the common underlying sheaf of the pair. -/
+@[simp] lemma comp_comp_forget (σ₁ σ₂ : X ⟶ X) (I₁ I₂ : X.IdealSheafData) :
+    comp σ₁ σ₂ I₁ I₂ ⋙ forget (σ₁ ≫ σ₂) (I₁ * I₂.comap σ₁) = Pair.forget σ₁ σ₂ I₁ I₂ := (rfl)
+
+instance comp_faithful (σ₁ σ₂ : X ⟶ X) (I₁ I₂ : X.IdealSheafData) :
+    (comp σ₁ σ₂ I₁ I₂).Faithful :=
+  Functor.Faithful.of_comp_eq (comp_comp_forget σ₁ σ₂ I₁ I₂)
 
 end Composition
 

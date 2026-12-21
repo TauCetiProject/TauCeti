@@ -204,6 +204,8 @@ lemma iterateIso_comm (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ)
 
 /-- The `n`-fold iteration functor sending a connection for `(σ, I)` to its `n`-th iterate for
 `(σⁿ, iterIdeal I σ n)`. -/
+-- The underlying sheaf must reduce in the type of `iterate_map_hom`.
+@[expose]
 def iterate (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ) :
     RelativeDifferenceConnection σ I ⥤
       RelativeDifferenceConnection ((End.of σ) ^ n).asHom (iterIdeal I σ n) where
@@ -226,18 +228,10 @@ lemma iterate_obj (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ)
 @[simp]
 lemma iterate_map_hom (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ)
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
-    ((iterate σ I n).map f).hom.hom =
-      eqToHom (iterate_obj_sheaf σ I n E) ≫ f.hom.hom ≫
-        eqToHom (iterate_obj_sheaf σ I n F).symm := by
-  unfold iterate
-  change f.hom.hom = 𝟙 _ ≫ f.hom.hom ≫ 𝟙 _
-  rw [Category.id_comp, Category.comp_id]
+    ((iterate σ I n).map f).hom.hom = f.hom.hom := (rfl)
 
 @[simp] lemma iterate_comp_forget (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ) :
-    iterate σ I n ⋙ forget ((End.of σ) ^ n).asHom (iterIdeal I σ n) = forget σ I := by
-  refine CategoryTheory.Functor.ext (fun E ↦ iterate_obj_sheaf σ I n E) ?_
-  intro E F f
-  exact iterate_map_hom σ I n f
+    iterate σ I n ⋙ forget ((End.of σ) ^ n).asHom (iterIdeal I σ n) = forget σ I := (rfl)
 
 instance iterate_faithful (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ) :
     (iterate σ I n).Faithful :=
@@ -249,6 +243,8 @@ instance iterate_additive (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ) :
 
 /-- When the complement of `V(I)` is forward-invariant under `σ`, the `n`-fold iterate of a
 connection stays defined over the same pole ideal `I`. -/
+-- The underlying sheaf must reduce in the type of `iterateOfInvariant_map_hom`.
+@[expose]
 def iterateOfInvariant (σ : X ⟶ X) (I : X.IdealSheafData)
     (hinv : I.support.compl ≤ σ ⁻¹ᵁ I.support.compl) (n : ℕ) :
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection ((End.of σ) ^ n).asHom I :=
@@ -274,19 +270,11 @@ lemma iterateOfInvariant_obj (σ : X ⟶ X) (I : X.IdealSheafData)
 lemma iterateOfInvariant_map_hom (σ : X ⟶ X) (I : X.IdealSheafData)
     (hinv : I.support.compl ≤ σ ⁻¹ᵁ I.support.compl) (n : ℕ)
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
-    ((iterateOfInvariant σ I hinv n).map f).hom.hom =
-      eqToHom (iterateOfInvariant_obj_sheaf σ I hinv n E) ≫ f.hom.hom ≫
-        eqToHom (iterateOfInvariant_obj_sheaf σ I hinv n F).symm := by
-  unfold iterateOfInvariant
-  change f.hom.hom = 𝟙 _ ≫ f.hom.hom ≫ 𝟙 _
-  rw [Category.id_comp, Category.comp_id]
+    ((iterateOfInvariant σ I hinv n).map f).hom.hom = f.hom.hom := (rfl)
 
 @[simp] lemma iterateOfInvariant_comp_forget (σ : X ⟶ X) (I : X.IdealSheafData)
     (hinv : I.support.compl ≤ σ ⁻¹ᵁ I.support.compl) (n : ℕ) :
-    iterateOfInvariant σ I hinv n ⋙ forget ((End.of σ) ^ n).asHom I = forget σ I := by
-  refine CategoryTheory.Functor.ext (fun E ↦ iterateOfInvariant_obj_sheaf σ I hinv n E) ?_
-  intro E F f
-  exact iterateOfInvariant_map_hom σ I hinv n f
+    iterateOfInvariant σ I hinv n ⋙ forget ((End.of σ) ^ n).asHom I = forget σ I := (rfl)
 
 instance iterateOfInvariant_faithful (σ : X ⟶ X) (I : X.IdealSheafData)
     (hinv : I.support.compl ≤ σ ⁻¹ᵁ I.support.compl) (n : ℕ) :

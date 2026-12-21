@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
+import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 
 /-!
 # Inverse images of ideal sheaves
@@ -188,8 +189,7 @@ of the second factor. -/
 theorem compl_support_mul_comap_le_preimage_right {X Y : Scheme} (σ₁ : X ⟶ Y)
     (I₁ : X.IdealSheafData) (I₂ : Y.IdealSheafData) :
     (I₁ * I₂.comap σ₁).support.compl ≤ σ₁ ⁻¹ᵁ I₂.support.compl := by
-  rw [← compl_support_comap, support_mul]
-  exact (TopologicalSpace.Closeds.complOrderIso X).monotone le_sup_right
+  exact (compl_support_mul_le_right I₁ (I₂.comap σ₁)).trans_eq (compl_support_comap I₂ σ₁)
 
 /-- Pulling back along an isomorphism of schemes is injective on ideal sheaves. -/
 theorem comap_injective_of_isIso (f : X ⟶ Y) [IsIso f] :

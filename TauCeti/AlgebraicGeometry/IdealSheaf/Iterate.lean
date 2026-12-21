@@ -76,6 +76,11 @@ theorem compl_support_iterIdeal_succ' (I : X.IdealSheafData) (σ : X ⟶ X) (n :
       I.support.compl ⊓ σ ⁻¹ᵁ (iterIdeal I σ n).support.compl := by
   rw [iterIdeal_succ', compl_support_mul, compl_support_comap]
 
+private theorem compl_support_top : (⊤ : X.IdealSheafData).support.compl = ⊤ := by
+  rw [support_top]
+  -- Complement sends the bottom closed set to the bottom of the order-dual opens.
+  exact (TopologicalSpace.Closeds.complOrderIso X).map_bot
+
 /-- A point belongs to the iterated pole complement if its images under the powers
 `σ^k` for `0 ≤ k < n` all belong to the original pole complement. -/
 @[simp]
@@ -83,11 +88,7 @@ theorem mem_compl_support_iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : �
     x ∈ (iterIdeal I σ n).support.compl ↔
       ∀ k < n, ((End.of σ) ^ k).asHom x ∈ I.support.compl := by
   induction n with
-  | zero =>
-    simp only [iterIdeal_zero, support_top]
-    have h : (⊥ : TopologicalSpace.Closeds X).compl = ⊤ :=
-      (TopologicalSpace.Closeds.complOrderIso X).map_bot
-    simp [h]
+  | zero => rw [iterIdeal_zero, compl_support_top]; simp
   | succ n ih =>
     rw [compl_support_iterIdeal_succ, TopologicalSpace.Opens.mem_inf, ih,
       Nat.forall_lt_succ_right, Scheme.Hom.mem_preimage]
@@ -117,9 +118,7 @@ theorem compl_support_le_compl_support_iterIdeal_of_invariant {σ : X ⟶ X} {I 
     (hinv : I.support.compl ≤ σ ⁻¹ᵁ I.support.compl) (n : ℕ) :
     I.support.compl ≤ (iterIdeal I σ n).support.compl := by
   induction n with
-  | zero =>
-    simp only [iterIdeal_zero, support_top]
-    exact le_top.trans_eq ((TopologicalSpace.Closeds.complOrderIso X).map_bot).symm
+  | zero => rw [iterIdeal_zero, compl_support_top]; exact le_top
   | succ n ih =>
     rw [compl_support_iterIdeal_succ']
     exact le_inf le_rfl (hinv.trans (σ.preimage_mono ih))
