@@ -397,7 +397,9 @@ theorem concat_e_tmul_e {n m : ℕ} (i : Fin n → I) (j : Fin m → I) :
 open _root_.MvPolynomial in
 /-- **Concatenation of normal forms.** Concatenation sends `ψ_ω y^a e(i) ⊗ ψ_ω′ y^b e(j)` to the
 normal form `ψ_(ω ω′) y^(a b) e(i j)`, where `ω` acts on the first `n` strands, `ω′` on the last
-`m` strands, and exponents and colour sequences are concatenated. -/
+`m` strands, and exponents and colour sequences are concatenated. It is a `simp↓` lemma so that it
+fires before `concat_tmul` and the simplification of the factors destroy its pattern. -/
+@[simp↓]
 theorem concat_tmul_psi_mul_monomial_mul_e {n m : ℕ} (ω₁ : List (Fin (n - 1))) (a : Fin n →₀ ℕ)
     (i : Fin n → I) (ω₂ : List (Fin (m - 1))) (b : Fin m →₀ ℕ) (j : Fin m → I) :
     concat P n m ((((ω₁.map psi).prod * orderedProdEval y (monomial a (1 : k)) * e i) ⊗ₜ

@@ -82,7 +82,7 @@ points `w · μ` on a coadjoint orbit of `U(n)` through a point `μ` on a wall o
   `TauCeti.eq_of_isMinimalCosetRep_blockParabolicSet`: minimal coset representatives are the
   `(k, l)`-shuffles, determined by the image of the first `k` letters.
 * `TauCeti.permCoxeterSystem_wordProd_append_map` and
-  `TauCeti.permCoxeterSystem_isReduced_append_map`: words of `S_k` and `S_l` placed on the two
+  `CoxeterSystem.IsReduced.append_map_finSumPerm`: words of `S_k` and `S_l` placed on the two
   blocks and concatenated give a word for the block sum, reduced if both words are.
 * `TauCeti.wordProd_shuffleBlockWord`, `TauCeti.isReduced_shuffleBlockWord`: if each `ω u` is a
   reduced word for the shuffle `u`, then `TauCeti.shuffleBlockWord ω w` is a reduced word for `w`.
@@ -283,7 +283,8 @@ theorem permCoxeterSystem_wordProd_append_map (ω₁ : List (Fin (k - 1))) (ω�
 
 /-- Placing reduced words of `S_k` and `S_l` on the two blocks of `Fin (k + l)` and concatenating
 gives a reduced word. -/
-theorem permCoxeterSystem_isReduced_append_map {ω₁ : List (Fin (k - 1))} {ω₂ : List (Fin (l - 1))}
+theorem _root_.CoxeterSystem.IsReduced.append_map_finSumPerm {ω₁ : List (Fin (k - 1))}
+    {ω₂ : List (Fin (l - 1))}
     (h₁ : (permCoxeterSystem k).IsReduced ω₁) (h₂ : (permCoxeterSystem l).IsReduced ω₂) :
     (permCoxeterSystem (k + l)).IsReduced
       (ω₁.map (fun i : Fin (k - 1) ↦ (⟨i, by omega⟩ : Fin (k + l - 1))) ++
@@ -393,9 +394,9 @@ theorem isReduced_shuffleBlockWord {n m : ℕ}
       (permCoxeterSystem (n + m)).parabolic (blockParabolicSet n m) := by
     rw [permCoxeterSystem_parabolic_blockParabolicSet]
     exact ⟨p.2, Equiv.Perm.finSumPermHom_apply _⟩
-  refine (hω _ p.1.property).append_of_length_mul (permCoxeterSystem_isReduced_append_map
-    ((permCoxeterSystem n).isReduced_reducedWord _)
-    ((permCoxeterSystem m).isReduced_reducedWord _)) ?_
+  refine (hω _ p.1.property).append_of_length_mul
+    (((permCoxeterSystem n).isReduced_reducedWord _).append_map_finSumPerm
+      ((permCoxeterSystem m).isReduced_reducedWord _)) ?_
   rw [hprod _ p.1.property, hblock]
   exact (permCoxeterSystem (n + m)).length_mul_of_isMinimalCosetRep p.1.property hmem
 

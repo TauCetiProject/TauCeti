@@ -26,7 +26,8 @@ and `TauCeti.KLR.QuiverHeckeAlgebra.exists_sum_psi_mul_concat_eq`). Since `ι` i
 multiplying on the right by the idempotent `e(ν, ν′) = ι(e_ν ⊗ e_ν′)` of a pair of content blocks
 shows that the `ψ_û e(ν, ν′)` generate `R(ν + ν′)e(ν, ν′)` as a right `R(ν) ⊗ R(ν′)`-module. These
 are the generators of the basis of `R(ν + ν′)e(ν, ν′)` over `R(ν) ⊗ R(ν′)` (Khovanov–Lauda,
-Proposition 2.16); their independence is proved in
+Proposition 2.16). Their independence follows by restricting to the idempotent `e(ν, ν′)` the
+all-content independence of the `ψ_û` over `Rₙ ⊗ Rₘ`, which is proved in
 `TauCeti.RepresentationTheory.KLR.Concatenation.Basis`. The cyclotomic version is
 `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.span_psi_mul_concat_eq_top`.
 
@@ -136,8 +137,8 @@ right linear over `Rₙ ⊗ Rₘ` acting through `ι` (`shuffleConcatMap_mul_con
 def shuffleConcatMap (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1))) :
     ({u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
       QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) →ₗ[k] QuiverHeckeAlgebra P (n + m) :=
-  ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
-    LinearMap.mulLeft k ((ω u).map psi).prod ∘ₗ (concat P n m).toLinearMap ∘ₗ LinearMap.proj u
+  LinearMap.lsum k _ k fun u ↦
+    LinearMap.mulLeft k ((ω u).map psi).prod ∘ₗ (concat P n m).toLinearMap
 
 open scoped Classical in
 @[simp]
@@ -148,6 +149,18 @@ theorem shuffleConcatMap_apply (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n +
       ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
         ((ω u).map psi).prod * concat P n m (x u) := by
   simp [shuffleConcatMap]
+
+open scoped Classical in
+/-- `shuffleConcatMap` sends the family that is `x` at the shuffle `u` and zero elsewhere to
+`ψ_(ω u) ι(x)`. It is a `simp↓` lemma so that it fires before `shuffleConcatMap_apply` expands the
+map into a sum. -/
+@[simp↓]
+theorem shuffleConcatMap_single (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    shuffleConcatMap P ω (Pi.single u x) = ((ω u).map psi).prod * concat P n m x := by
+  rw [shuffleConcatMap, LinearMap.lsum_piSingle]
+  rfl
 
 /-- `shuffleConcatMap` is right linear over `Rₙ ⊗ Rₘ`, acting on `Rₙ₊ₘ` through
 concatenation. -/
@@ -171,8 +184,7 @@ theorem shuffleConcatMap_surjective (ω : Equiv.Perm (Fin (n + m)) → List (Fin
   rw [← LinearMap.range_eq_top, eq_top_iff, ← span_psi_mul_concat_eq_top ω hω hprod,
     Submodule.span_le]
   rintro _ ⟨u, hu, x, rfl⟩
-  refine ⟨Pi.single ⟨u, hu⟩ x, ?_⟩
-  simp [Pi.single_apply, apply_ite]
+  exact ⟨Pi.single ⟨u, hu⟩ x, shuffleConcatMap_single ω ⟨u, hu⟩ x⟩
 
 open scoped Classical in
 /-- **`Rₙ₊ₘ` is generated over `Rₙ ⊗ Rₘ` by the shuffle crossings.** For any choice of reduced

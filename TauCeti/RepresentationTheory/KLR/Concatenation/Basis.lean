@@ -116,9 +116,8 @@ theorem shuffleConcatMap_bijective (ω : Equiv.Perm (Fin (n + m)) → List (Fin 
   have h : shuffleConcatMap P ω = (B.equiv big shuffleBasisIndexEquiv).toLinearMap := by
     refine B.ext fun ⟨u, x, x'⟩ ↦ ?_
     rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, shuffleBasisIndexEquiv_apply,
-      basisOfReducedWords_apply, Pi.basis_apply, shuffleConcatMap_apply,
-      Finset.sum_eq_single u (fun v _ hv ↦ by simp [hv]) (by simp)]
-    simp only [Pi.single_eq_same, Module.Basis.tensorProduct_apply, bn, bm,
+      basisOfReducedWords_apply, Pi.basis_apply, shuffleConcatMap_single]
+    simp only [Module.Basis.tensorProduct_apply, bn, bm,
       basisOfReducedWords_apply, concat_tmul_psi_mul_monomial_mul_e,
       minimalCosetRepProdFinSumPermEquiv_apply, shuffleBlockWord_mul_finSumPerm]
     simp only [List.map_append, List.prod_append, mul_assoc]
@@ -152,26 +151,27 @@ theorem shuffleConcatEquiv_apply (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n
   LinearEquiv.ofBijective_apply _ _
 
 /-- The coordinates of `z ι(c)` over the shuffle crossings are those of `z` multiplied on the
-right by `c`. -/
+right by `c`. It is a `simp↓` lemma so that it fires before `concat_tmul` rewrites `ι(c)` for a
+pure tensor `c`. -/
+@[simp↓]
 theorem shuffleConcatEquiv_symm_mul_concat
     (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
     (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
       (permCoxeterSystem (n + m)).IsReduced (ω u))
     (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
       (permCoxeterSystem (n + m)).wordProd (ω u) = u)
-    (z : QuiverHeckeAlgebra P (n + m)) (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m)
-    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u}) :
-    (shuffleConcatEquiv P ω hω hprod).symm (z * concat P n m c) u =
-      (shuffleConcatEquiv P ω hω hprod).symm z u * c := by
-  have h : (shuffleConcatEquiv P ω hω hprod).symm (z * concat P n m c) =
+    (z : QuiverHeckeAlgebra P (n + m))
+    (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    (shuffleConcatEquiv P ω hω hprod).symm (z * concat P n m c) =
       fun u ↦ (shuffleConcatEquiv P ω hω hprod).symm z u * c := by
-    rw [LinearEquiv.symm_apply_eq, shuffleConcatEquiv_apply, shuffleConcatMap_mul_concat,
-      ← shuffleConcatEquiv_apply ω hω hprod, LinearEquiv.apply_symm_apply]
-  exact congrFun h u
+  rw [LinearEquiv.symm_apply_eq, shuffleConcatEquiv_apply, shuffleConcatMap_mul_concat,
+    ← shuffleConcatEquiv_apply ω hω hprod, LinearEquiv.apply_symm_apply]
 
 /-- The coordinates of `ψ_(ω u) ι(x)` over the shuffle crossings are `x` at `u` and zero
-elsewhere. -/
-@[simp]
+elsewhere. It is a high-priority `simp↓` lemma so that it fires before the more general
+`shuffleConcatEquiv_symm_mul_concat` and before `concat_tmul` rewrites `ι(x)` for a pure tensor
+`x`. -/
+@[simp↓ high]
 theorem shuffleConcatEquiv_symm_psi_mul_concat
     (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
     (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
@@ -182,8 +182,7 @@ theorem shuffleConcatEquiv_symm_psi_mul_concat
     (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
     (shuffleConcatEquiv P ω hω hprod).symm (((ω u).map psi).prod * concat P n m x) =
       Pi.single u x := by
-  rw [LinearEquiv.symm_apply_eq, shuffleConcatEquiv_apply, shuffleConcatMap_apply,
-    Finset.sum_eq_single u (fun v _ hv ↦ by simp [hv]) (by simp), Pi.single_eq_same]
+  rw [LinearEquiv.symm_apply_eq, shuffleConcatEquiv_apply, shuffleConcatMap_single]
 
 open scoped Classical in
 /-- **Unique expansion over the shuffle crossings.** For any choice of reduced expressions `ω u`
