@@ -31,7 +31,7 @@ the fundamental theorem of calculus along the horizontal lift, the period of `d_
 
 * **The cocycle law.** For a path through the base point of `x₀` at times `s`, `t` and `u`, the
   periods satisfy `c_[s,u] - c_[s,t] = Ad(hol_[s,t]⁻¹) c_[t,u]`
-  (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_sub_horizontalPeriod`),
+  (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_trans`),
   while the holonomies multiply as `hol_[s,u] = hol_[t,u] hol_[s,t]`.
 * **Coboundaries.** For a flat connection the coboundary `𝔤 → T_fr`,
   `v ↦ [d_A ξ]` with `ξ(x₀) = v` (`TauCeti.PrincipalBundle.adFramedDeformationSpace.coboundary`),
@@ -87,15 +87,15 @@ variable {B G : Type*}
 linear map. -/
 private def horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hx₀ : proj G P x₀ = γ s) (t : ℝ) :
     LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ] EG :=
-  pathIntegralₗ (hA.contMDiff_horizontalLift le_rfl (by exact hγ) hx₀) s t ∘ₗ
-    (adTensorialForms G P IB IG 1).subtype ∘ₗ (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype
+  hA.horizontalPeriodₗ hγ hx₀ t ∘ₗ (adTensorialForms G P IB IG 1).subtype ∘ₗ
+    (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype
 
 private theorem horizontalPeriodKer_apply (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hx₀ : proj G P x₀ = γ s) (t : ℝ) (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
     horizontalPeriodKer hβ hA x₀ hγ hx₀ t b =
       horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
-  rw [horizontalPeriodKer, LinearMap.comp_apply, LinearMap.comp_apply, pathIntegralₗ_apply,
-    Submodule.subtype_apply, Submodule.subtype_apply, horizontalPeriod_def]
+  rw [horizontalPeriodKer, LinearMap.comp_apply, LinearMap.comp_apply,
+    IsConnectionForm.horizontalPeriodₗ_apply, Submodule.subtype_apply, Submodule.subtype_apply]
 
 /-- The based exact forms `d_A ξ`, `ξ(x₀) = 0`, have zero periods along loops at the base point of
 `x₀`. -/
@@ -136,7 +136,7 @@ theorem horizontalPeriod_mk (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hx₀ : pr
 /-- **The cocycle law of periods.** For a `C²` path through the base point of `x₀` at times `s`,
 `t` and `u`, the periods of a class `c` of the framed deformation space satisfy
 `c_[s,u] - c_[s,t] = Ad(hol_[s,t]⁻¹) c_[t,u]`, the holonomies being based at `x₀`. -/
-theorem horizontalPeriod_sub_horizontalPeriod (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+theorem horizontalPeriod_trans (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hx₀ : proj G P x₀ = γ s) (hts : γ t = γ s) (hus : γ u = γ s)
     (c : adFramedDeformationSpace hβ hA x₀) :
     horizontalPeriod hβ hA x₀ hγ hx₀ hus c - horizontalPeriod hβ hA x₀ hγ hx₀ hts c =
