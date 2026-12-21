@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Asymptotics.Theta
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SumIntegralComparisons
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
@@ -37,6 +39,8 @@ line `Re s = 1`.
 
 * `TauCeti.sum_Ico_rpow_le`: `∑ j ∈ Ico 1 n, (j : ℝ) ^ α ≤ (n : ℝ) ^ (α + 1) / (α + 1)` for
   `-1 < α` and every `n : ℕ`.
+* `TauCeti.sum_Ioc_rpow_le_of_lt_neg_one`: the tail bound
+  `∑_{m < j ≤ M} j^α ≤ m^{α+1} / (-(α + 1))` for `α < -1` and `m ≥ 1`.
 * `TauCeti.sum_range_add_one_rpow_le`: the sharper `∑_{j=1}^{n} j^α ≤ n^{α+1} / (α + 1)` in the
   sublinear regime `-1 < α ≤ 0`, where `t ↦ t^α` is antitone.
 * `TauCeti.isBigO_sum_Ico_rpow_one_iff` and `TauCeti.isTheta_sum_Ico_rpow_one_iff`:
@@ -111,6 +115,33 @@ theorem sum_Ico_rpow_le {α : ℝ} (hα : -1 < α) (n : ℕ) :
           div_le_div_of_nonneg_right
             (Real.rpow_le_rpow (Nat.cast_nonneg _) (by exact_mod_cast Nat.sub_le n 1) hα₁.le)
             hα₁.le
+
+/-- **Explicit tail bound for convergent real-power sums.** For `α < -1` and every natural
+`m ≠ 0`, `∑_{m < j ≤ M} j^α ≤ m^{α+1} / (-(α + 1))`, by comparison with `∫_m^∞ x^α dx`. -/
+theorem sum_Ioc_rpow_le_of_lt_neg_one {α : ℝ} (hα : α < -1) {m : ℕ} (hm : m ≠ 0) (M : ℕ) :
+    ∑ j ∈ Ioc m M, (j : ℝ) ^ α ≤ (m : ℝ) ^ (α + 1) / -(α + 1) := by
+  have hα₁ : 0 < -(α + 1) := by linarith
+  have hm₀ : (0 : ℝ) < m := Nat.cast_pos.2 (Nat.pos_of_ne_zero hm)
+  rcases lt_or_ge M m with hM | hM
+  · rw [Ioc_eq_empty_of_le hM.le, sum_empty]
+    positivity
+  have hsum : ∑ j ∈ Ioc m M, (j : ℝ) ^ α = ∑ i ∈ Ico m M, (((i + 1 : ℕ) : ℝ)) ^ α := by
+    rw [← Ico_add_one_add_one_eq_Ioc, ← sum_Ico_add']
+  have hanti : AntitoneOn (fun x : ℝ ↦ x ^ α) (Set.Icc (m : ℝ) M) :=
+    (Real.antitoneOn_rpow_Ioi_of_exponent_nonpos (by linarith)).mono fun x hx ↦
+      hm₀.trans_le hx.1
+  have hint : ∫ x in (m : ℝ)..M, x ^ α = ((M : ℝ) ^ (α + 1) - (m : ℝ) ^ (α + 1)) / (α + 1) :=
+    integral_rpow (Or.inr ⟨by linarith, fun h ↦ by
+      rw [Set.mem_uIcc] at h
+      rcases h with h | h <;> linarith [h.1, (Nat.cast_le.2 hM : (m : ℝ) ≤ M)]⟩)
+  rw [hsum]
+  refine (hanti.sum_le_integral_Ico hM).trans ?_
+  have hneg : ((M : ℝ) ^ (α + 1) - (m : ℝ) ^ (α + 1)) / (α + 1) =
+      ((m : ℝ) ^ (α + 1) - (M : ℝ) ^ (α + 1)) / -(α + 1) := by
+    rw [div_neg, ← neg_div, neg_sub]
+  rw [hint, hneg]
+  exact div_le_div_of_nonneg_right (sub_le_self _ (Real.rpow_nonneg (Nat.cast_nonneg M) _))
+    hα₁.le
 
 /-- Lower bound matching `sum_Ico_rpow_le` for `-1 < α`: `(n : ℝ) ^ (α + 1) = O(∑_{j=1}^{n-1} j^α)`
 as `n → ∞`. -/
