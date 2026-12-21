@@ -17,6 +17,13 @@ characterized by `T (A x) = x`. Unbounded operators often arise this way: the Di
 realization of an elliptic operator is the inverse of the solution operator of its Dirichlet
 problem.
 
+The inverse sends `x` to `y` exactly when `x = T y`
+(`ContinuousLinearMap.inverse_toPMap_top_apply_eq_iff`), the inverse of `1` is the identity
+(`ContinuousLinearMap.inverse_toPMap_top_one`), and for injective `T₁`, `T₂` the inverse of
+`T₂ T₁` is `T₁⁻¹ T₂⁻¹`
+(`ContinuousLinearMap.inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul`,
+`ContinuousLinearMap.inverse_toPMap_top_of_eq_mul_apply`).
+
 This file computes the resolvent of such an inverse. For `x = T z` in the domain,
 `lambda • x - A x = -(1 - lambda • T) z`, so `lambda • I - A` factors through `1 - lambda • T`:
 
@@ -44,15 +51,10 @@ noncomputable section
 
 namespace ContinuousLinearMap
 
-section Inverse
-
-variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
-  [IsTopologicalAddGroup X] [ContinuousConstSMul 𝕜 X]
-variable {T : X →L[𝕜] X} {lambda : 𝕜}
-
 section Domain
 
-omit [IsTopologicalAddGroup X] [ContinuousConstSMul 𝕜 X]
+variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
+  {T : X →L[𝕜] X}
 
 /-- The domain of the inverse of `T` is the range of `T`. -/
 theorem mem_domain_inverse_toPMap_top_iff (T : X →L[𝕜] X) {x : X} :
@@ -85,6 +87,75 @@ theorem apply_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T
   obtain ⟨y, rfl⟩ := (mem_domain_inverse_toPMap_top_iff T).1 hx
   rw [inverse_toPMap_top_apply T hT]
 
+/-- If `T y = x` for an injective `T`, then `x` lies in the domain of the inverse of `T`, which
+sends it to `y`. -/
+theorem inverse_toPMap_top_apply_of_apply_eq (T : X →L[𝕜] X) (hT : Function.Injective T)
+    {x y : X} (h : T y = x) :
+    ∃ hx : x ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain,
+      ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨x, hx⟩ = y := by
+  subst h
+  exact ⟨_, inverse_toPMap_top_apply T hT y⟩
+
+/-- The inverse of an injective `T` sends `x` to `y` exactly when `x = T y`. -/
+theorem inverse_toPMap_top_apply_eq_iff (T : X →L[𝕜] X) (hT : Function.Injective T)
+    (x : ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain) (y : X) :
+    ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse x = y ↔ (x : X) = T y := by
+  constructor
+  · rintro rfl
+    exact (apply_inverse_toPMap_top T hT x).symm
+  · intro hx
+    rw [show x = ⟨T y, apply_mem_domain_inverse_toPMap_top T y⟩ from Subtype.ext hx,
+      inverse_toPMap_top_apply T hT]
+
+/-- The inverse of the identity is the identity, defined everywhere. -/
+theorem inverse_toPMap_top_one :
+    (((1 : X →L[𝕜] X) : X →ₗ[𝕜] X).toPMap ⊤).inverse = (LinearMap.id : X →ₗ[𝕜] X).toPMap ⊤ := by
+  have hinj : Function.Injective (1 : X →L[𝕜] X) := Function.injective_id
+  refine LinearPMap.ext ?_ fun x hx₁ hx₂ ↦ ?_
+  · exact Submodule.eq_top_iff'.2 fun x ↦ (mem_domain_inverse_toPMap_top_iff 1).2 ⟨x, rfl⟩
+  · rw [inverse_toPMap_top_apply_eq_iff 1 hinj, LinearMap.toPMap_apply, LinearMap.id_apply,
+      one_apply_eq_self]
+
+/-- **Composing inverses.** Let `T₁` and `T₂` be injective and `P = T₂ T₁`. On the domain of the
+inverse of `P`, the inverse of `T₂` takes values in the domain of the inverse of `T₁`, and
+`T₁⁻¹ T₂⁻¹ = P⁻¹` there. -/
+theorem inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul {T₁ T₂ P : X →L[𝕜] X}
+    (h₁ : Function.Injective T₁) (h₂ : Function.Injective T₂) (hP : P = T₂ * T₁)
+    (x : ((P : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain) :
+    ∃ hx : (x : X) ∈ ((T₂ : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain,
+      ∃ hx' : ((T₂ : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨x, hx⟩ ∈
+          ((T₁ : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain,
+        ((T₁ : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨_, hx'⟩ = ((P : X →ₗ[𝕜] X).toPMap ⊤).inverse x := by
+  have hP' : Function.Injective P := by
+    rw [hP, mul_def, coe_comp]
+    exact h₂.comp h₁
+  -- `x = T₂ (T₁ y)` for `y = P⁻¹ x`.
+  have hx : T₂ (T₁ (((P : X →ₗ[𝕜] X).toPMap ⊤).inverse x)) = x := by
+    rw [← mul_apply_eq_comp, ← hP]
+    exact apply_inverse_toPMap_top P hP' x
+  obtain ⟨hx₂, hy⟩ := inverse_toPMap_top_apply_of_apply_eq T₂ h₂ hx
+  refine ⟨hx₂, ?_⟩
+  simp_rw [hy]
+  exact ⟨apply_mem_domain_inverse_toPMap_top T₁ _, inverse_toPMap_top_apply T₁ h₁ _⟩
+
+/-- **Composing inverses, conversely.** Let `T₁` and `T₂` be injective and `P = T₁ T₂`. If `x` lies
+in the domain of the inverse of `T₁` and `T₁⁻¹ x` in that of the inverse of `T₂`, then `x` lies in
+the domain of the inverse of `P` and `P⁻¹ x = T₂⁻¹ T₁⁻¹ x`. -/
+theorem inverse_toPMap_top_of_eq_mul_apply {T₁ T₂ P : X →L[𝕜] X}
+    (h₁ : Function.Injective T₁) (h₂ : Function.Injective T₂) (hP : P = T₁ * T₂)
+    (x : ((T₁ : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain)
+    (hx : (((T₁ : X →ₗ[𝕜] X).toPMap ⊤).inverse x : X) ∈
+      ((T₂ : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain) :
+    ∃ hx' : (x : X) ∈ ((P : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain,
+      ((P : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨x, hx'⟩ =
+        ((T₂ : X →ₗ[𝕜] X).toPMap ⊤).inverse ⟨_, hx⟩ := by
+  refine inverse_toPMap_top_apply_of_apply_eq P ?_ ?_
+  · rw [hP, mul_def, coe_comp]
+    exact h₁.comp h₂
+  -- `T₁ T₂ T₂⁻¹ T₁⁻¹ x = x`.
+  rw [hP, mul_apply_eq_comp, apply_inverse_toPMap_top T₂ h₂]
+  exact apply_inverse_toPMap_top T₁ h₁ x
+
 /-- The graph of the inverse of an injective `T` consists of the pairs `(T z, z)`. -/
 theorem mem_graph_inverse_toPMap_top_iff (T : X →L[𝕜] X) (hT : Function.Injective T)
     {x : X × X} : x ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.graph ↔ T x.2 = x.1 := by
@@ -100,6 +171,12 @@ theorem mem_graph_inverse_toPMap_top_iff (T : X →L[𝕜] X) (hT : Function.Inj
     refine ⟨(x.2, x.1), (LinearPMap.mem_graph_iff _).2 ⟨⟨x.2, Submodule.mem_top⟩, rfl, h⟩, rfl⟩
 
 end Domain
+
+section Inverse
+
+variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
+  [IsTopologicalAddGroup X] [ContinuousConstSMul 𝕜 X]
+variable {T : X →L[𝕜] X} {lambda : 𝕜}
 
 /-- **The resolvent of the inverse.** If `U` is a two-sided inverse of `1 - lambda • T`, then
 `-T U` inverts `lambda • I - A` for the inverse `A` of `T`. -/

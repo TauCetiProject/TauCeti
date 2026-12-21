@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow.Basic
@@ -45,8 +46,8 @@ power** `A^s` (`LinearPMap.posCpow`), an unbounded operator:
 
 * `A^s` inverts `A^{-s}` (`LinearPMap.posCpow_negCpow`, `LinearPMap.negCpow_posCpow`,
   `LinearPMap.posCpow_apply_eq_iff`); at real exponents it is the spectral power
-  `LinearPMap.posPow` (`LinearPMap.posCpow_ofReal`), with `A^0 = 1` and `A^1 = A`
-  (`LinearPMap.posCpow_zero`, `LinearPMap.posCpow_one`);
+  `LinearPMap.posPow` (`LinearPMap.posCpow_ofReal`, and `LinearPMap.posCpow_natCast` for natural
+  exponents), with `A^0 = 1` and `A^1 = A` (`LinearPMap.posCpow_zero`, `LinearPMap.posCpow_one`);
 * **integer composition**: for every natural number `k > re s`, the domain of `A^k` lies in that of
   `A^s`, and `A^s = A^{-(k - s)} A^k` there (`LinearPMap.posCpow_apply_eq_negCpow_posPow`), so the
   positive complex powers are the complex negative powers composed with integer powers of `A`;
@@ -56,11 +57,11 @@ power** `A^s` (`LinearPMap.posCpow`), an unbounded operator:
   (`LinearPMap.posCpow_apply_of_apply_eq_smul`).
 
 **Invariance.** A bounded operator `X` with `X A ⊆ B X` intertwines the complex negative powers,
-`X A^{-s} = B^{-s} X` (`LinearPMap.Intertwines.comp_negCpow`), and, for strictly positive `A` and
-`B`, the positive ones (`LinearPMap.Intertwines.posCpow`). In particular a bounded operator
-commuting with `A` commutes with all its complex powers (`LinearPMap.commute_negCpow`,
-`LinearPMap.posCpow_apply_of_commute`), as for the spectral powers
-(`LinearPMap.Intertwines.comp_negPow`, `LinearPMap.Intertwines.posPow`).
+`X A^{-s} = B^{-s} X` (`LinearPMap.Intertwines.comp_negCpow`), and, when `A^{-s}` and `B^{-s}` are
+both injective or both noninjective, the positive ones (`LinearPMap.Intertwines.posCpow`). In
+particular a bounded operator commuting with `A` commutes with all its complex powers
+(`LinearPMap.commute_negCpow`, `LinearPMap.posCpow_apply_of_commute`), as for the spectral powers
+(`LinearPMap.commute_negPow`, `LinearPMap.posPow_apply_of_commute`).
 
 ## References
 
@@ -158,17 +159,18 @@ theorem negCpow_apply_of_apply_eq_smul {s : ℂ} (hs : 0 < s.re) (u : A.domain) 
 variable (hker : A.ker = ⊥)
 include hker
 
-/-- For a strictly positive `A` and `0 < re s`, the complex negative power `A^{-s}` is injective:
-`G ^ k = A^{-(k - s)} A^{-s}` for a natural number `k > re s`, and the Green operator is
+/-- For a strictly positive `A` and `0 < re s`, the complex negative power `A^{-s}` is
 injective. -/
 theorem negCpow_injective {s : ℂ} (hs : 0 < s.re) : Function.Injective (A.negCpow hA h s) := by
+  -- `G ^ k = A^{-(k - s)} A^{-s}` for a natural number `k > re s`, and `G ^ k` is injective.
   obtain ⟨k, hk⟩ := exists_nat_gt s.re
   have hks : 0 < (k - s).re := by simpa using hk
   have hGk : Function.Injective (A.greenOperator hA h ^ k) := by
     rw [← negPow_natCast hpos]
     exact negPow_injective hpos hker k
-  rw [← negCpow_natCast, ← sub_add_cancel (k : ℂ) s, negCpow_add hpos hks hs] at hGk
-  exact .of_comp (f := A.negCpow hA h (k - s)) hGk
+  rw [← negCpow_natCast, ← sub_add_cancel (k : ℂ) s, negCpow_add hpos hks hs,
+    ContinuousLinearMap.mul_def, ContinuousLinearMap.coe_comp] at hGk
+  exact hGk.of_comp
 
 end Nonneg
 
@@ -200,20 +202,10 @@ theorem negCpow_mem_posCpow_domain (s : ℂ) (f : H) :
   ContinuousLinearMap.apply_mem_domain_inverse_toPMap_top _ f
 
 /-- **The identity power.** `A^0` is defined everywhere and is the identity. -/
+@[simp]
 theorem posCpow_zero : A.posCpow hA h 0 = (LinearMap.id : H →ₗ[ℂ] H).toPMap ⊤ := by
-  have hdom : (A.posCpow hA h 0).domain = ⊤ := by
-    rw [posCpow_domain, negCpow_zero, LinearMap.range_eq_top]
-    exact fun f ↦ ⟨f, by simp⟩
-  have hinj : Function.Injective (A.negCpow hA h 0) := by
-    rw [negCpow_zero]
-    exact Function.injective_id
-  refine LinearPMap.ext hdom fun x hx₁ hx₂ ↦ ?_
-  -- `A^0 x = A^{-0} (A^0 x) = x`, as `A^{-0} = 1`.
-  calc A.posCpow hA h 0 ⟨x, hx₁⟩ = A.negCpow hA h 0 (A.posCpow hA h 0 ⟨x, hx₁⟩) := by
-        rw [negCpow_zero, one_apply_eq_self]
-    _ = x := ContinuousLinearMap.apply_inverse_toPMap_top _ hinj _
-    _ = (LinearMap.id : H →ₗ[ℂ] H).toPMap ⊤ ⟨x, hx₂⟩ :=
-        (LinearMap.id_apply x).symm.trans (LinearMap.toPMap_apply _ ⊤ ⟨x, hx₂⟩).symm
+  rw [posCpow, negCpow_zero]
+  exact ContinuousLinearMap.inverse_toPMap_top_one
 
 variable (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hker : A.ker = ⊥)
 include hpos hker
@@ -231,32 +223,24 @@ theorem negCpow_posCpow {s : ℂ} (hs : 0 < s.re) (u : (A.posCpow hA h s).domain
 /-- If `A^{-s} f = v` with `0 < re s`, then `v` lies in the domain of `A^s` and `A^s v = f`. -/
 theorem posCpow_apply_of_negCpow_apply_eq {s : ℂ} (hs : 0 < s.re) {f v : H}
     (hv : A.negCpow hA h s f = v) :
-    ∃ hv' : v ∈ (A.posCpow hA h s).domain, A.posCpow hA h s ⟨v, hv'⟩ = f := by
-  subst hv
-  exact ⟨negCpow_mem_posCpow_domain s f, posCpow_negCpow hpos hker hs f⟩
+    ∃ hv' : v ∈ (A.posCpow hA h s).domain, A.posCpow hA h s ⟨v, hv'⟩ = f :=
+  ContinuousLinearMap.inverse_toPMap_top_apply_of_apply_eq _ (negCpow_injective hpos hker hs) hv
 
 /-- `A^s u = f` exactly when `u = A^{-s} f`, for `0 < re s`. -/
 theorem posCpow_apply_eq_iff {s : ℂ} (hs : 0 < s.re) (u : (A.posCpow hA h s).domain) (f : H) :
-    A.posCpow hA h s u = f ↔ (u : H) = A.negCpow hA h s f := by
-  constructor
-  · rintro rfl
-    exact (negCpow_posCpow hpos hker hs u).symm
-  · intro hu
-    rw [show u = ⟨A.negCpow hA h s f, negCpow_mem_posCpow_domain s f⟩ from Subtype.ext hu,
-      posCpow_negCpow hpos hker hs]
+    A.posCpow hA h s u = f ↔ (u : H) = A.negCpow hA h s f :=
+  ContinuousLinearMap.inverse_toPMap_top_apply_eq_iff _ (negCpow_injective hpos hker hs) u f
 
+omit hker in
 /-- **Spectral and complex positive powers agree.** At a real exponent `σ ≥ 0`, the complex
 positive power is the spectral power: `A^σ = LinearPMap.posPow σ`. -/
 theorem posCpow_ofReal (σ : ℝ≥0) : A.posCpow hA h ((σ : ℝ) : ℂ) = A.posPow hA h σ := by
-  refine LinearPMap.ext ?_ fun u hu hu' ↦ ?_
-  · rw [posCpow_domain, posPow_domain, negCpow_ofReal hpos]
-  -- Both values are sent to `u` by the injective operator `A^{-σ}`.
-  have hinj : Function.Injective (A.negCpow hA h ((σ : ℝ) : ℂ)) := by
-    rw [negCpow_ofReal hpos]
-    exact negPow_injective hpos hker σ
-  apply negPow_injective hpos hker σ
-  rw [negPow_posPow hpos hker, ← negCpow_ofReal hpos]
-  exact ContinuousLinearMap.apply_inverse_toPMap_top _ hinj ⟨u, hu⟩
+  rw [posCpow, posPow_def, negCpow_ofReal hpos]
+
+omit hker in
+/-- Natural powers: `A^n` is the spectral power `LinearPMap.posPow n`. -/
+theorem posCpow_natCast (n : ℕ) : A.posCpow hA h n = A.posPow hA h n :=
+  mod_cast posCpow_ofReal hpos n
 
 omit hpos in
 /-- **`A^1 = A`.** -/
@@ -266,8 +250,8 @@ theorem posCpow_one : A.posCpow hA h 1 = A := by
 
 /-- **Seeley's integer composition.** For `0 < re s` and a natural number `k > re s`, every `u` in
 the domain of `A^k` lies in the domain of `A^s`, and `A^s u = A^{-(k - s)} A^k u`: the positive
-complex powers are the complex negative powers in the strip `0 < re s ≤ 1` composed with integer
-powers of `A`. -/
+complex powers are complex negative powers composed with integer powers of `A`. For the least such
+`k`, the exponent `k - s` lies in the strip `0 < re ≤ 1`. -/
 theorem posCpow_apply_eq_negCpow_posPow {s : ℂ} (hs : 0 < s.re) {k : ℕ} (hk : s.re < k)
     (u : (A.posPow hA h k).domain) :
     ∃ hu : (u : H) ∈ (A.posCpow hA h s).domain,
@@ -285,15 +269,10 @@ theorem posCpow_posCpow {s t : ℂ} (hs : 0 < s.re) (ht : 0 < t.re)
     (u : (A.posCpow hA h (s + t)).domain) :
     ∃ hu : (u : H) ∈ (A.posCpow hA h t).domain,
       ∃ hu' : A.posCpow hA h t ⟨u, hu⟩ ∈ (A.posCpow hA h s).domain,
-        A.posCpow hA h s ⟨A.posCpow hA h t ⟨u, hu⟩, hu'⟩ = A.posCpow hA h (s + t) u := by
-  -- `u = A^{-t} (A^{-s} f)` for `f = A^{s + t} u`.
-  have hst : 0 < (s + t).re := by simpa using add_pos hs ht
-  have hneg : A.negCpow hA h t (A.negCpow hA h s (A.posCpow hA h (s + t) u)) = u := by
-    rw [← mul_apply_eq_comp, ← negCpow_add hpos ht hs, add_comm, negCpow_posCpow hpos hker hst]
-  obtain ⟨hu, htu⟩ := posCpow_apply_of_negCpow_apply_eq hpos hker ht hneg
-  refine ⟨hu, ?_⟩
-  simp_rw [htu]
-  exact ⟨negCpow_mem_posCpow_domain s _, posCpow_negCpow hpos hker hs _⟩
+        A.posCpow hA h s ⟨A.posCpow hA h t ⟨u, hu⟩, hu'⟩ = A.posCpow hA h (s + t) u :=
+  ContinuousLinearMap.inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul
+    (negCpow_injective hpos hker hs) (negCpow_injective hpos hker ht)
+    (by rw [add_comm, negCpow_add hpos ht hs]) u
 
 /-- **Composing positive complex powers.** For `0 < re s` and `0 < re t`, if `u` lies in the domain
 of `A^s` and `A^s u` in that of `A^t`, then `u` lies in the domain of `A^{s + t}` and
@@ -301,11 +280,9 @@ of `A^s` and `A^s u` in that of `A^t`, then `u` lies in the domain of `A^{s + t}
 theorem posCpow_add_apply_eq_posCpow_apply_posCpow {s t : ℂ} (hs : 0 < s.re) (ht : 0 < t.re)
     (u : (A.posCpow hA h s).domain) (hu : (A.posCpow hA h s u : H) ∈ (A.posCpow hA h t).domain) :
     ∃ hu' : (u : H) ∈ (A.posCpow hA h (s + t)).domain,
-      A.posCpow hA h (s + t) ⟨u, hu'⟩ = A.posCpow hA h t ⟨_, hu⟩ := by
-  refine posCpow_apply_of_negCpow_apply_eq hpos hker (by simpa using add_pos hs ht) ?_
-  -- `A^{-(s + t)} A^t A^s u = A^{-s} A^{-t} A^t A^s u = A^{-s} A^s u = u`.
-  rw [negCpow_add hpos hs ht, mul_apply_eq_comp, negCpow_posCpow hpos hker ht]
-  exact negCpow_posCpow hpos hker hs u
+      A.posCpow hA h (s + t) ⟨u, hu'⟩ = A.posCpow hA h t ⟨_, hu⟩ :=
+  ContinuousLinearMap.inverse_toPMap_top_of_eq_mul_apply (negCpow_injective hpos hker hs)
+    (negCpow_injective hpos hker ht) (negCpow_add hpos hs ht) u hu
 
 /-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the positive complex power `A^s`, for
 `0 < re s`, acts as multiplication by `λ ^ s`. -/
@@ -347,16 +324,14 @@ theorem Intertwines.comp_negCpow {s : ℂ} (hs : 0 < s.re) :
     hGA.isSelfAdjoint.isStarNormal hGB.isSelfAdjoint.isStarNormal
 
 /-- **Intertwiners of positive complex powers.** Under the hypotheses of
-`LinearPMap.Intertwines.comp_negCpow`, for strictly positive operators `X` maps the domain of `A^s`
-into that of `B^s` and `X A^s ⊆ B^s X`, for every `s` with `0 < re s`. -/
-theorem Intertwines.posCpow (hker : A.ker = ⊥) (hBker : B.ker = ⊥) {s : ℂ} (hs : 0 < s.re) :
-    (A.posCpow hA h s).Intertwines (B.posCpow hB h' s) X := by
-  have hneg := (ContinuousLinearMap.intertwines_toPMap_top_iff _ _ _).mpr
-    (hX.comp_negCpow (hA := hA) (h := h) (hB := hB) (h' := h') hpos hBpos hs)
-  refine hneg.inverse ?_
-  rw [LinearMap.toPMap_ker, LinearMap.toPMap_ker, top_inf_eq, top_inf_eq, LinearMap.ker_eq_bot,
-    LinearMap.ker_eq_bot]
-  exact iff_of_true (negCpow_injective hpos hker hs) (negCpow_injective hBpos hBker hs)
+`LinearPMap.Intertwines.comp_negCpow`, suppose that the complex negative powers at `s` are both
+injective or both noninjective, as when `A` and `B` are strictly positive
+(`LinearPMap.negCpow_injective`). Then `X` maps the domain of `A^s` into that of `B^s` and
+`X A^s ⊆ B^s X`. -/
+theorem Intertwines.posCpow {s : ℂ} (hs : 0 < s.re)
+    (hinj : Function.Injective (A.negCpow hA h s) ↔ Function.Injective (B.negCpow hB h' s)) :
+    (A.posCpow hA h s).Intertwines (B.posCpow hB h' s) X :=
+  ContinuousLinearMap.intertwines_inverse_toPMap_top (hX.comp_negCpow hpos hBpos hs) hinj
 
 end Intertwines
 
@@ -366,25 +341,25 @@ section Commute
 
 variable {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U u ∈ A.domain)
   (hUA : ∀ u : A.domain, A ⟨U u, hUdom u u.property⟩ = U (A u))
-  (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
-include hUA hpos
+include hUA
 
 /-- **Equivariance of the complex negative powers.** A bounded operator preserving the domain of
-a self-adjoint operator `A` with compact resolvent and nonnegative quadratic form, and commuting
-with `A` there, commutes with every complex negative power `A^{-s}`, `0 < re s`. -/
-theorem commute_negCpow {s : ℂ} (hs : 0 < s.re) : Commute (A.negCpow hA h s) U :=
-  (Intertwines.comp_negCpow ⟨fun u ↦ hUdom u u.property, fun u ↦ (hUA u).symm⟩ hpos hpos hs).symm
+a self-adjoint operator `A` with compact resolvent and commuting with `A` there commutes with every
+complex negative power `A^{-s}`. -/
+theorem commute_negCpow (s : ℂ) : Commute (A.negCpow hA h s) U := by
+  rw [negCpow_def]
+  exact IsSelfAdjoint.commute_cfc (isSelfAdjoint_greenOperator hA h)
+    (commute_greenOperator hA h hUdom hUA) _
 
 /-- **Equivariance of the positive complex powers.** A bounded operator `U` preserving the domain
-of a strictly positive self-adjoint operator `A` with compact resolvent and commuting with `A` there
-preserves the domain of every positive complex power `A^s`, `0 < re s`, and commutes with `A^s`
-there. -/
-theorem posCpow_apply_of_commute (hker : A.ker = ⊥) {s : ℂ} (hs : 0 < s.re)
-    (u : (A.posCpow hA h s).domain) :
+of a self-adjoint operator `A` with compact resolvent and commuting with `A` there preserves the
+domain of every positive complex power `A^s` and commutes with `A^s` there. -/
+theorem posCpow_apply_of_commute (s : ℂ) (u : (A.posCpow hA h s).domain) :
     ∃ hu : U u ∈ (A.posCpow hA h s).domain,
       A.posCpow hA h s ⟨U u, hu⟩ = U (A.posCpow hA h s u) := by
   have hX : (A.posCpow hA h s).Intertwines (A.posCpow hA h s) U :=
-    Intertwines.posCpow ⟨fun u ↦ hUdom u u.property, fun u ↦ (hUA u).symm⟩ hpos hpos hker hker hs
+    ContinuousLinearMap.intertwines_inverse_toPMap_top (commute_negCpow hUdom hUA s).symm.eq
+      Iff.rfl
   exact ⟨hX.mem_domain u, (hX.apply_eq u).symm⟩
 
 end Commute
