@@ -23,7 +23,9 @@ For positive exponents the infimum is attained and is bounded above by `kahaneCo
 A single nonzero coefficient gives the lower bound one. Consequently the optimal constant
 is exactly one when `q ≤ p`. The finite-dimensional characterization permits sharp upper
 bounds and examples approaching a sharp lower bound to be combined without choosing an
-ambient Banach space.
+ambient Banach space. Two equal coefficients give the additional lower bound
+`2 ^ (1 / p - 1 / q) ≤ bestSignConstant q p`, the extremal test for sharp low-exponent
+comparisons.
 
 ## References
 
@@ -140,6 +142,13 @@ theorem one_le_bestSignConstant {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
   have h := rademacherMoment_le_bestSignConstant_mul hp hq
     (fun _ : Fin 1 ↦ (1 : ℝ))
   simpa [rademacherMoment_unique hp.ne', rademacherMoment_unique hq.ne'] using h
+
+/-- The two-equal-coefficient lower bound for the optimal universal sign constant.
+Two equal coefficients of positive norm attain this ratio at every pair of positive exponents. -/
+theorem two_rpow_inv_sub_inv_le_bestSignConstant {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
+    (2 : ℝ) ^ (1 / p - 1 / q) ≤ bestSignConstant q p :=
+  two_rpow_inv_sub_inv_le_of_rademacherMoment_le_mul (E := ℝ) hp.ne' hq.ne'
+    (fun x ↦ rademacherMoment_le_bestSignConstant_mul hp hq (fun _ : Fin 2 ↦ x))
 
 /-- When the output exponent is no larger than the input exponent, the optimal universal
 sign constant is one. -/
