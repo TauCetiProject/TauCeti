@@ -10,6 +10,7 @@ public import TauCeti.Topology.Covering.BalancedProduct.Basic
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.Topology.Algebra.ProperAction.Basic
 
+import TauCeti.Geometry.Manifold.GroupAction.Quotient.Descent
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.Submersion.Split
 
@@ -27,7 +28,10 @@ checked on representatives (`TauCeti.BalancedProduct.contMDiff_iff`), and the pr
 `[p, z] ↦ [z]` onto `Z ⧸ K` is smooth for every manifold structure on `Z ⧸ K` making the orbit
 projection `Z → Z ⧸ K` smooth, such as that of the quotient manifold theorem when `K` acts freely
 and properly on `Z`. It is a submersion for every manifold structure on `Z ⧸ K` for which the
-orbit projection of `Z` is a submersion.
+orbit projection of `Z` is a submersion. A `K`-equivariant diffeomorphism `e : Z ≃ Z'` of fibres
+induces the diffeomorphism `[p, z] ↦ [p, e z]` of `P ×_K Z` onto `P ×_K Z'`
+(`TauCeti.BalancedProduct.congrRightDiffeomorph`), even when `Z` and `Z'` are modelled on different
+spaces.
 
 The case `P = G` of a Lie group with right translation by a closed subgroup `K` is in
 `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
@@ -36,6 +40,8 @@ The case `P = G` of a Lie group with right translation by a closed subgroup `K` 
 
 * `TauCeti.BalancedProduct.chartedSpace`: the charts of the quotient manifold theorem on
   `P ×_K Z`.
+* `TauCeti.BalancedProduct.congrRightDiffeomorph`: the diffeomorphism `P ×_K Z ≃ P ×_K Z'` induced
+  by an equivariant diffeomorphism of fibres.
 
 ## Main results
 
@@ -197,5 +203,84 @@ theorem isSubmersion_orbitProj {EQ HQ : Type*} [NormedAddCommGroup EQ] [NormedSp
   rw [← hcomp] at hZ
   exact hZ.of_comp hπ.contMDiff Quotient.mk_surjective
     (contMDiff_orbitProj_of_contMDiff (IK := IK) (IP := IP) hq.contMDiff) (by simp)
+
+/-! ### Equivariant diffeomorphisms of the fibre -/
+
+section CongrRight
+
+variable {EZ' HZ' : Type*} [NormedAddCommGroup EZ'] [NormedSpace ℝ EZ'] [FiniteDimensional ℝ EZ']
+  [TopologicalSpace HZ'] {IZ' : ModelWithCorners ℝ EZ' HZ'} [IZ'.Boundaryless] {Z' : Type*}
+  [TopologicalSpace Z'] [ChartedSpace HZ' Z'] [IsManifold IZ' ∞ Z'] [T2Space Z'] [MulAction K Z']
+  [ContMDiffSMul IK IZ' ∞ K Z']
+
+variable (IP) in
+/-- The diffeomorphism `(p, z) ↦ (p, e z)` of `P × Z` onto `P × Z'`. Unlike
+`Diffeomorph.prodCongr`, the two fibres may be modelled on different spaces. -/
+private def prodMapIdDiffeomorph (e : Z ≃ₘ⟮IZ, IZ'⟯ Z') :
+    (P × Z) ≃ₘ⟮IP.prod IZ, IP.prod IZ'⟯ (P × Z') where
+  toEquiv := (Equiv.refl P).prodCongr e.toEquiv
+  contMDiff_toFun := contMDiff_fst.prodMk (e.contMDiff.comp contMDiff_snd)
+  contMDiff_invFun := contMDiff_fst.prodMk (e.symm.contMDiff.comp contMDiff_snd)
+
+omit [FiniteDimensional ℝ EK] [TopologicalSpace K] [ChartedSpace HK K] [LieGroup IK ∞ K]
+  [FiniteDimensional ℝ EP] [IP.Boundaryless]
+  [IsManifold IP ∞ P] [ContMDiffSMul IK IP ∞ K P] [ProperSMul K P] [IsCancelSMul K P]
+  [FiniteDimensional ℝ EZ] [IZ.Boundaryless] [IsManifold IZ ∞ Z] [T2Space Z]
+  [ContMDiffSMul IK IZ ∞ K Z] [FiniteDimensional ℝ EZ'] [IZ'.Boundaryless] [IsManifold IZ' ∞ Z']
+  [T2Space Z'] [ContMDiffSMul IK IZ' ∞ K Z'] in
+private theorem prodMapIdDiffeomorph_smul (e : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (he : ∀ (k : K) (z : Z), e (k • z) = k • e z) (k : K) (x : P × Z) :
+    prodMapIdDiffeomorph IP e (k • x) = MulEquiv.refl K k • prodMapIdDiffeomorph IP e x :=
+  Prod.ext rfl (he k x.2)
+
+variable (IK IP) in
+/-- **An equivariant diffeomorphism of fibres induces a diffeomorphism of balanced products.** A
+`K`-equivariant diffeomorphism `e : Z ≃ Z'` induces the diffeomorphism `[p, z] ↦ [p, e z]` from
+`P ×_K Z` onto `P ×_K Z'`, for the charts `TauCeti.BalancedProduct.chartedSpace` on both sides. Its
+underlying map is `TauCeti.BalancedProduct.mapRight e`
+(`TauCeti.BalancedProduct.coe_congrRightDiffeomorph`). -/
+def congrRightDiffeomorph (e : Z ≃ₘ⟮IZ, IZ'⟯ Z') (he : ∀ (k : K) (z : Z), e (k • z) = k • e z) :
+    letI := chartedSpace IK K IP P IZ Z
+    letI := chartedSpace IK K IP P IZ' Z'
+    BalancedProduct K P Z ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace EK (EP × EZ)),
+      𝓘(ℝ, ProperSMul.QuotientModelSpace EK (EP × EZ'))⟯ BalancedProduct K P Z' :=
+  haveI := quotient_hypotheses (IK := IK) (IZ := IZ) (K := K) (P := P) (Z := Z)
+  haveI := quotient_hypotheses (IK := IK) (IZ := IZ') (K := K) (P := P) (Z := Z')
+  ProperSMul.orbitRelQuotientDiffeomorph IK IK le_rfl (MulEquiv.refl K) (prodMapIdDiffeomorph IP e)
+    (prodMapIdDiffeomorph_smul e he)
+
+variable (IK IP) in
+/-- The diffeomorphism of balanced products induced by an equivariant diffeomorphism `e` of fibres
+is the map `TauCeti.BalancedProduct.mapRight e`. -/
+theorem coe_congrRightDiffeomorph (e : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (he : ∀ (k : K) (z : Z), e (k • z) = k • e z) :
+    letI := chartedSpace IK K IP P IZ Z
+    letI := chartedSpace IK K IP P IZ' Z'
+    ⇑(congrRightDiffeomorph IK IP e he) = mapRight (E := P) e he := by
+  let _ := chartedSpace IK K IP P IZ Z
+  let _ := chartedSpace IK K IP P IZ' Z'
+  have := quotient_hypotheses (IK := IK) (IZ := IZ) (K := K) (P := P) (Z := Z)
+  have := quotient_hypotheses (IK := IK) (IZ := IZ') (K := K) (P := P) (Z := Z')
+  funext x
+  induction x using Quotient.inductionOn with
+  | h x =>
+    exact (ProperSMul.orbitRelQuotientDiffeomorph_mk IK IK le_rfl (MulEquiv.refl K)
+      (prodMapIdDiffeomorph IP e) (prodMapIdDiffeomorph_smul e he) x).trans
+        (mapRight_mk (E := P) e he x.1 x.2).symm
+
+variable (IK IP) in
+/-- The diffeomorphism of balanced products induced by an equivariant diffeomorphism `e` of fibres
+sends `[p, z]` to `[p, e z]`. -/
+@[simp]
+theorem congrRightDiffeomorph_mk (e : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (he : ∀ (k : K) (z : Z), e (k • z) = k • e z) (p : P) (z : Z) :
+    letI := chartedSpace IK K IP P IZ Z
+    letI := chartedSpace IK K IP P IZ' Z'
+    congrRightDiffeomorph IK IP e he (mk K p z) = mk K p (e z) := by
+  let _ := chartedSpace IK K IP P IZ Z
+  let _ := chartedSpace IK K IP P IZ' Z'
+  rw [coe_congrRightDiffeomorph, mapRight_mk]
+
+end CongrRight
 
 end TauCeti.BalancedProduct

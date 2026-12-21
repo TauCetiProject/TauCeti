@@ -216,6 +216,17 @@ theorem mapRight_mk (f : A → B) (hf : ∀ (g : G) a, f (g • a) = g • f a) 
     mapRight f hf (mk G e a) = mk G e (f a) :=
   (rfl)
 
+/-- The map of balanced products induced by an injective equivariant map `f` sends a class to
+`[e, f a]` exactly when that class is `[e, a]`. -/
+theorem mapRight_eq_mk_iff {f : A → B} (hf : ∀ (g : G) a, f (g • a) = g • f a)
+    (hinj : Function.Injective f) {y : BalancedProduct G E A} {e : E} {a : A} :
+    mapRight f hf y = mk G e (f a) ↔ y = mk G e a := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, mapRight_mk]⟩
+  induction y using Quotient.inductionOn with
+  | h x =>
+    obtain ⟨g, hg₁, hg₂⟩ := mk_eq_mk_iff.1 ((mapRight_mk f hf x.1 x.2).symm.trans h)
+    exact mk_eq_mk_iff.2 ⟨g, hg₁, hinj (by rw [hf, hg₂])⟩
+
 @[simp]
 theorem mapRight_id : mapRight (G := G) (E := E) (id : A → A) (fun _ _ => rfl) = id :=
   funext fun z => Quotient.inductionOn z fun _ => rfl

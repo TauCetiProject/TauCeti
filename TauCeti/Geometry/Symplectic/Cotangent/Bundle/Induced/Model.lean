@@ -248,6 +248,21 @@ theorem eval₂_localModelForm (p : StrongDual ℝ 𝔪 × V)
   -- `snd u` is `u.2`, read through the identification of the tangent space with the model.
   rfl
 
+/-- **The fibre form of the local model is natural in the slice.** A linear map `L : V → V'`
+carrying `ω'` to `ω` pulls the fibre form `pr_V'^* ω'` back along `(a, v) ↦ (a, L v)` to
+`pr_V^* ω`. -/
+theorem mpullback_prodMap_localModelForm {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V']
+    [FiniteDimensional ℝ V'] (ωV' : SymplecticForm V') (L : V →L[ℝ] V')
+    (hL : ∀ u w, ωV' (L u) (L w) = ωV u w) :
+    SmoothForm.mpullback ((ContinuousLinearMap.id ℝ (StrongDual ℝ 𝔪)).prodMap L)
+        ((ContinuousLinearMap.id ℝ (StrongDual ℝ 𝔪)).prodMap L).contMDiff
+        (localModelForm 𝔪 ωV') = localModelForm 𝔪 ωV := by
+  rw [localModelForm, localModelForm, SmoothForm.mpullback_mpullback_of_comp_eq
+    ((ContinuousLinearMap.id ℝ (StrongDual ℝ 𝔪)).prodMap L).contMDiff contDiff_snd.contMDiff
+    contDiff_snd.contMDiff L.contMDiff (funext fun _ ↦ rfl),
+    ωV'.mpullback_constSmooth_eq_smul L (c := 1) fun u w ↦ by rw [hL, one_mul],
+    one_smul]
+
 /-- The fibre form of the local model is closed. -/
 theorem isClosed_localModelForm : (localModelForm 𝔪 ωV).IsClosed :=
   ωV.isClosed_constSmooth.mpullback Prod.snd

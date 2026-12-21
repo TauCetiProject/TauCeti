@@ -485,6 +485,42 @@ theorem localModelMap_eq_add_weightMomentMap
 
 variable [DistribMulAction K (StrongDual ℝ 𝔪)]
 
+omit [T2Space G] [LieGroup I ∞ G] [IsMulCommutative G] [FiniteDimensional ℝ F] in
+variable [CompleteSpace F] [T2Space K] (ν P R) in
+/-- **Weight coordinates on the fibre of the local model.** Let `L : V ≃ ℂ^ι` be a linear
+isomorphism carrying the slice form `ω_V` to the standard symplectic form and the action of `K` on
+`V` to the action through characters `χⱼ` with real weights `βⱼ`, `χⱼ (exp ξ) = e^{i βⱼ(ξ)}`. Then
+the diffeomorphism `e (a, v) = (a, L v)` of fibres `𝔪* × V ≃ 𝔪* × ℂ^ι` is `K`-equivariant, carries
+the fibre map `ν + a ∘ P + μ_ℂ^ι(z) ∘ R` of `ℂ^ι` to that of `V`, and pulls the fibre form of `ℂ^ι`
+back to that of `V`: it carries the data of the local model `G ×_K (𝔪* × V)` to those of
+`G ×_K (𝔪* × ℂ^ι)`. -/
+theorem exists_diffeomorph_localModelMap_eq_mpullback_localModelForm_eq
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    [DistribMulAction K V] [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V]
+    {ωV : SymplecticForm V} (L : V ≃L[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
+    (hL : ∀ u w, stdSymplecticForm (L u) (L w) = ωV u w)
+    (hLχ : ∀ (k : K) v, L (k • v) = weightRotation (fun i ↦ Complex.arg (χ i k : ℂ)) (L v))
+    (hχ : ∀ (k : K) z, k • z = weightRotation (fun i ↦ Complex.arg (χ i k : ℂ)) z)
+    (hβ : ∀ i (ξ : GroupLieAlgebra 𝓘(ℝ, F) K),
+      χ i (mulInvariantExp (I := 𝓘(ℝ, F)) ξ) = Circle.exp (β i ξ)) :
+    ∃ e : (StrongDual ℝ 𝔪 × V) ≃ₘ⟮𝓘(ℝ, StrongDual ℝ 𝔪 × V),
+        𝓘(ℝ, StrongDual ℝ 𝔪 × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι))⟯
+        (StrongDual ℝ 𝔪 × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)),
+      (∀ y, e y = (y.1, L y.2)) ∧ (∀ (k : K) y, e (k • y) = k • e y) ∧
+      (∀ y, localModelMap stdSymplecticForm ν P R (e y) = localModelMap ωV ν P R y) ∧
+      SmoothForm.mpullback e e.contMDiff (localModelForm 𝔪 stdSymplecticForm) =
+        localModelForm 𝔪 ωV := by
+  refine ⟨ContinuousLinearEquiv.toDiffeomorph
+    ((ContinuousLinearEquiv.refl ℝ (StrongDual ℝ 𝔪)).prodCongr L), fun _ ↦ rfl,
+    fun k y ↦ Prod.ext rfl ((hLχ k y.2).trans (hχ k (L y.2)).symm), fun y ↦ ?_, ?_⟩
+  · rw [localModelMap_eq_add_weightMomentMap ν P R hχ hβ,
+      localModelMap_eq_add_weightMomentMap_of_continuousLinearMap ν P R L.toContinuousLinearMap
+        hL hLχ hβ]
+    rfl
+  · exact (SmoothForm.mpullback_congr _
+      ((ContinuousLinearMap.id ℝ (StrongDual ℝ 𝔪)).prodMap L.toContinuousLinearMap).contMDiff
+      rfl _).trans (mpullback_prodMap_localModelForm _ stdSymplecticForm L.toContinuousLinearMap hL)
+
 omit [TopologicalSpace G] [T2Space G]
   [SMulCommClass K ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] in
 /-- **Stabilizers in the local model of a commutative group.** Let `G` be commutative, let `K` act

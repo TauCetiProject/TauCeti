@@ -47,6 +47,10 @@ makes the orbit space `(G ×_K Z) ⧸ G` a smooth manifold, and the bijection
 theorem on both sides (`TauCeti.BalancedProduct.orbitRelQuotientDiffeomorphRightTranslation`).
 So `Z ⧸ K` is recovered from `G ×_K Z` as a manifold, not only as a set.
 
+A `K`-equivariant diffeomorphism `e : Z ≃ Z'` of fibres induces the diffeomorphism
+`[g, z] ↦ [g, e z]` of `G ×_K Z` onto `G ×_K Z'`
+(`TauCeti.BalancedProduct.congrRightDiffeomorphRightTranslation`).
+
 For a `K`-equivariant smooth embedding `ι : Z → M` into a smooth `G`-manifold, `G ×_K Z` is
 recovered inside `M × G ⧸ K` as the set of pairs `(m, g K)` with `g⁻¹ • m ∈ ι(Z)`: the map
 `[g, z] ↦ (g • ι z, g K)` is smooth and injective, and it lifts to a diffeomorphism onto every
@@ -308,6 +312,52 @@ theorem ker_mfderiv_quotientMk_rightTranslation (x : K.RightTranslation × Z) :
         (K.RightTranslation × Z)).orbitTangent x := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   exact ker_mfderiv_quotientMk (IK := 𝓘(ℝ, F)) (IP := I) (IZ := IZ) x
+
+section CongrRight
+
+variable {EZ' HZ' : Type*} [NormedAddCommGroup EZ'] [NormedSpace ℝ EZ'] [FiniteDimensional ℝ EZ']
+  [TopologicalSpace HZ'] {IZ' : ModelWithCorners ℝ EZ' HZ'} [IZ'.Boundaryless] {Z' : Type*}
+  [TopologicalSpace Z'] [ChartedSpace HZ' Z'] [IsManifold IZ' ∞ Z'] [T2Space Z'] [MulAction K Z']
+  [ContMDiffSMul 𝓘(ℝ, F) IZ' ∞ K Z']
+
+variable (I F) in
+/-- **An equivariant diffeomorphism of fibres induces a diffeomorphism `G ×_K Z ≃ G ×_K Z'`**,
+`[g, z] ↦ [g, e z]`, for the charts `TauCeti.BalancedProduct.rightTranslationChartedSpace`: the
+diffeomorphism `TauCeti.BalancedProduct.congrRightDiffeomorph` of balanced products with
+`P = G`. -/
+def congrRightDiffeomorphRightTranslation (e : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (he : ∀ (k : K) (z : Z), e (k • z) = k • e z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    BalancedProduct K K.RightTranslation Z ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)),
+      𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ'))⟯ BalancedProduct K K.RightTranslation Z' :=
+  haveI := topologicalGroup_of_lieGroup I ∞ (G := G)
+  congrRightDiffeomorph 𝓘(ℝ, F) I e he
+
+variable (I F) in
+/-- The diffeomorphism `G ×_K Z ≃ G ×_K Z'` induced by an equivariant diffeomorphism `e` of fibres
+is the map `TauCeti.BalancedProduct.mapRight e`. -/
+theorem coe_congrRightDiffeomorphRightTranslation (e : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (he : ∀ (k : K) (z : Z), e (k • z) = k • e z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    ⇑(congrRightDiffeomorphRightTranslation I F e he) =
+      mapRight (E := K.RightTranslation) e he := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  exact coe_congrRightDiffeomorph 𝓘(ℝ, F) I e he
+
+variable (I F) in
+/-- The diffeomorphism `G ×_K Z ≃ G ×_K Z'` induced by an equivariant diffeomorphism `e` of fibres
+sends `[g, z]` to `[g, e z]`. -/
+@[simp]
+theorem congrRightDiffeomorphRightTranslation_mk (e : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (he : ∀ (k : K) (z : Z), e (k • z) = k • e z) (g : K.RightTranslation) (z : Z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    congrRightDiffeomorphRightTranslation I F e he (mk K g z) = mk K g (e z) := by
+  rw [coe_congrRightDiffeomorphRightTranslation, mapRight_mk]
+
+end CongrRight
 
 /-- Smoothness descends from `G × Z` to `G ×_K Z`: a map out of the balanced product is `C^m`,
 for `m ≤ ∞`, exactly when its composite with the projection is. -/
