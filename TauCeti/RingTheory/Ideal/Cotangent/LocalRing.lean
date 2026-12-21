@@ -246,40 +246,40 @@ namespace TauCeti.IsLocalRing
 
 open _root_.IsLocalRing
 
-/-- If `ψ (φ a)` is a nonzero generator of `𝔪_V`, `ψ (φ g) = t * ψ (φ a)`, and the residue of
-`t` lies outside the image of `κ(B)`, then the cotangent classes of `φ a` and `φ g` in
+/-- If `ψ x` is a nonzero generator of `𝔪_V`, `ψ y = t * ψ x`, and the residue of `t`
+lies outside the image of `κ(B)`, then the cotangent classes of `x` and `y` in
 `𝔪_B/𝔪_B²` are linearly independent. -/
 lemma linearIndependent_toCotangent_of_residue_notMem_range
-    {A B V : Type*} [CommRing A] [CommRing B] [CommRing V]
+    {B V : Type*} [CommRing B] [CommRing V]
     [IsLocalRing B] [IsLocalRing V] [IsDomain V]
-    (φ : A →+* B) (ψ : B →+* V) [IsLocalHom ψ]
-    {a g : A} {t : V} (haB : φ a ∈ maximalIdeal B) (hgB : φ g ∈ maximalIdeal B)
-    (ha0 : ψ (φ a) ≠ 0) (hspanV : Ideal.span {ψ (φ a)} = maximalIdeal V)
-    (hrel : ψ (φ g) = t * ψ (φ a)) (ht : IsLocalRing.residue V t ∉ Set.range (ResidueField.map ψ)) :
+    (ψ : B →+* V) [IsLocalHom ψ] (x y : B) {t : V}
+    (hx : x ∈ maximalIdeal B) (hy : y ∈ maximalIdeal B)
+    (hx0 : ψ x ≠ 0) (hspanV : Ideal.span {ψ x} = maximalIdeal V)
+    (hrel : ψ y = t * ψ x) (ht : IsLocalRing.residue V t ∉ Set.range (ResidueField.map ψ)) :
     LinearIndependent (ResidueField B)
-      (![Ideal.toCotangent (maximalIdeal B) ⟨φ a, haB⟩,
-         Ideal.toCotangent (maximalIdeal B) ⟨φ g, hgB⟩] : Fin 2 → CotangentSpace B) := by
-  let x : Fin 2 → maximalIdeal B := ![⟨φ a, haB⟩, ⟨φ g, hgB⟩]
-  have hx : (fun i ↦ (maximalIdeal B).toCotangent (x i)) =
-      ![(maximalIdeal B).toCotangent ⟨φ a, haB⟩,
-        (maximalIdeal B).toCotangent ⟨φ g, hgB⟩] := by
+      (![Ideal.toCotangent (maximalIdeal B) ⟨x, hx⟩,
+         Ideal.toCotangent (maximalIdeal B) ⟨y, hy⟩] : Fin 2 → CotangentSpace B) := by
+  let xy : Fin 2 → maximalIdeal B := ![⟨x, hx⟩, ⟨y, hy⟩]
+  have hvec : (fun i ↦ (maximalIdeal B).toCotangent (xy i)) =
+      ![(maximalIdeal B).toCotangent ⟨x, hx⟩,
+        (maximalIdeal B).toCotangent ⟨y, hy⟩] := by
     funext i
     fin_cases i <;> rfl
-  rw [← hx]
-  apply ((maximalIdeal B).linearIndependent_toCotangent_iff x).mpr
+  rw [← hvec]
+  apply ((maximalIdeal B).linearIndependent_toCotangent_iff xy).mpr
   intro b hmem2
   rw [Fin.sum_univ_two] at hmem2
-  simp only [x, Matrix.cons_val_zero, Matrix.cons_val_one] at hmem2
+  simp only [xy, Matrix.cons_val_zero, Matrix.cons_val_one] at hmem2
   let c := IsLocalRing.residue B ∘ b
   obtain ⟨r, hr⟩ := exists_eq_mul_sq_of_mem_maximalIdeal_sq ψ hspanV hmem2
-  have hmul : (ψ (b 0) + ψ (b 1) * t) * ψ (φ a) = (r * ψ (φ a)) * ψ (φ a) := by
+  have hmul : (ψ (b 0) + ψ (b 1) * t) * ψ x = (r * ψ x) * ψ x := by
     rw [add_mul, mul_assoc, ← hrel, ← map_mul, ← map_mul, ← map_add, hr]; ring
   have hres : ResidueField.map ψ (c 0) +
       ResidueField.map ψ (c 1) * IsLocalRing.residue V t = 0 := by
     simp only [c, Function.comp_apply, ResidueField.map_residue]
     rw [← map_mul, ← map_add]
     exact (IsLocalRing.residue_eq_zero_iff _).mpr <| by
-      rw [mul_right_cancel₀ ha0 hmul, ← hspanV]
+      rw [mul_right_cancel₀ hx0 hmul, ← hspanV]
       exact Ideal.mul_mem_left _ _ (Ideal.subset_span rfl)
   have hc1 : c 1 = 0 := by
     by_contra h1; refine ht ⟨-c 0 / c 1, ?_⟩

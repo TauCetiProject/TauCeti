@@ -221,7 +221,7 @@ theorem map_maximalIdeal_eq_of_residue_notMem_range
     ![Ideal.toCotangent (maximalIdeal B) ⟨φ a, haB⟩,
       Ideal.toCotangent (maximalIdeal B) ⟨φ g, hgB⟩]
   have hli : LinearIndependent (ResidueField B) v :=
-    TauCeti.IsLocalRing.linearIndependent_toCotangent_of_residue_notMem_range φ ψ
+    TauCeti.IsLocalRing.linearIndependent_toCotangent_of_residue_notMem_range ψ (φ a) (φ g)
       haB hgB ha0 hspanV hrel ht
   have hfin : Module.finrank (ResidueField B) (CotangentSpace B) = 2 := by
     rw [← IsLocalRing.spanFinrank_maximalIdeal_eq_finrank_cotangentSpace]
