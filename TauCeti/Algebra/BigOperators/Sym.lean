@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Finset.Sym
 import Mathlib.Algebra.BigOperators.Sym
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
 # Sums over unordered pairs by their increasing representatives
@@ -26,7 +28,9 @@ Without an order, every unordered pair `s(a, b)` with `a ≠ b` comes from exact
 pairs `(a, b)` and `(b, a)`, so a double sum over ordered pairs of distinct points is twice the sum
 over the non-diagonal unordered pairs (`Finset.sum_sum_ite_eq_two_nsmul_sum_sym2`). Pair
 interactions written over unordered pairs, such as the Hamiltonian of a lattice spin system, are
-compared with their ordered-pair form through it.
+compared with their ordered-pair form through it. In particular the square of a sum is the sum of
+the squares plus twice the sum of the products over the non-diagonal unordered pairs
+(`Finset.sq_sum_eq_sum_sq_add_two_mul_sum_sym2`).
 -/
 
 public section
@@ -104,5 +108,18 @@ theorem sum_sum_ite_eq_two_nsmul_sum_sym2 {M : Type*} [AddCommMonoid M] (s : Fin
         grind
       rw [hfib, sum_pair (by simpa [eq_comm] using hab)]
       simp [hab, Ne.symm hab, Sym2.eq_swap (a := b), two_nsmul]
+
+/-- **The square of a sum by unordered pairs:** `(∑ f)² = ∑ f² + 2 ∑_{i<j} f i f j`, where the
+last sum runs over the unordered pairs `s(i, j)` of distinct elements of `s`, so that no order on
+`α` is needed. -/
+theorem sq_sum_eq_sum_sq_add_two_mul_sum_sym2 {R : Type*} [CommSemiring R] (s : Finset α)
+    (f : α → R) :
+    (∑ i ∈ s, f i) ^ 2 = ∑ i ∈ s, f i ^ 2 + 2 * ∑ e ∈ s.sym2 with ¬ e.IsDiag, (e.map f).mul := by
+  rw [sq_sum_eq_sum_sq_add_sum_offDiag, two_mul, ← two_nsmul,
+    ← sum_sum_ite_eq_two_nsmul_sum_sym2, ← sum_product',
+    ← sum_offDiag_eq_sum_product s
+      (f := fun p : α × α ↦ if p.1 = p.2 then 0 else (s(p.1, p.2).map f).mul) fun _ _ ↦ by simp]
+  refine congrArg _ (sum_congr rfl fun p hp ↦ ?_)
+  simp [(mem_offDiag.1 hp).2.2]
 
 end Finset
