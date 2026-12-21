@@ -205,6 +205,19 @@ theorem isRelativeTransverse_iff_of_smoothOfRelativeDimension {C : X.SNCData} {f
     have : SmoothOfRelativeDimension n (U.ι ≫ f) := IsZariskiLocalAtSource.comp ‹_› U.ι
     exact ⟨U, n, m, hyU, inferInstance, hm, hnm⟩
 
+/-- For a relatively transverse datum on a smooth scheme of relative dimension `n`, each
+stratum indexed by `J` is smooth of relative dimension `n - J.card`. -/
+theorem IsRelativeTransverse.smoothOfRelativeDimension_stratum {C : X.SNCData} {f : X ⟶ S}
+    (hC : C.IsRelativeTransverse f) (n : ℕ) [SmoothOfRelativeDimension n f] (J : Finset C.ι) :
+    SmoothOfRelativeDimension (n - J.card) ((C.stratum J).subschemeι ≫ f) := by
+  rcases J.eq_empty_or_nonempty with rfl | hJ
+  · rw [C.stratum_empty, Finset.card_empty, Nat.sub_zero]
+    exact IsZariskiLocalAtSource.comp (P := @SmoothOfRelativeDimension n) inferInstance _
+  refine IsZariskiLocalAtSource.of_forall_exists_ι_comp fun y ↦ ?_
+  obtain ⟨U, m, hy, hm, he⟩ :=
+    ((isRelativeTransverse_iff_of_smoothOfRelativeDimension n).mp hC J hJ).2 y
+  exact ⟨_, hy, by rw [he, Nat.add_sub_cancel]; exact hm⟩
+
 /-- **Relative transversality pulls back along smooth morphisms.** For any smooth `u : Y ⟶ X`,
 the inverse image of a relatively transverse datum is relatively transverse over `S`. -/
 theorem IsRelativeTransverse.comap {Y : Scheme.{u}} {C : X.SNCData} {f : X ⟶ S}
