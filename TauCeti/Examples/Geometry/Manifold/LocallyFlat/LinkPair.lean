@@ -278,20 +278,12 @@ theorem linkHomeomorph_snd_eq_zero_iff (y : geometricLink disk 0) :
 
 /-- **A straight edge through a triangulated disk is locally flat at the centre.** The part of
 the edge `1 0 3` in the open star of the centre `0` is a locally flat subspace of the disk, with
-model `ℝ × ℝ`. The slice chart is the open-star ball model of the link-pair homeomorphism
-`linkHomeomorph`, from `exists_isSliceChart_openStarRealization`. -/
+model `ℝ × ℝ`: `isLocallyFlat_openStar_of_linkPair` applies to the link-pair homeomorphism
+`linkHomeomorph`. -/
 theorem isLocallyFlat_edge_openStar :
     IsLocallyFlat ℝ ℝ (Subtype.val : {x : Realization disk //
-      x.val.support ∈ edge ∧ x ∈ disk.openStarRealization 0} → Realization disk) := by
-  have hK : IsCompact (closedStarRealization disk {0}) :=
-    disk.isCompact_closedStarRealization (Set.toFinite _)
-  obtain ⟨c, hs, -, -, hc⟩ := exists_isSliceChart_openStarRealization hK isFullAt_edge
-    singleton_zero_mem_edge (W := LinearMap.ker (LinearMap.snd ℝ ℝ ℝ))
-    (by simpa using linkHomeomorph_snd_eq_zero_iff)
-  rw [isLocallyFlat_iff]
-  refine ⟨IsEmbedding.subtypeVal, fun x => ⟨c, by rw [hs]; exact x.property.2, fun y hy => ?_⟩⟩
-  rw [hs] at hy
-  rw [Subtype.range_coe_subtype, mem_ofPred_eq, and_iff_left hy]
-  simpa using isSliceChart_iff.mp hc y (by rw [hs]; exact hy)
+      x.val.support ∈ edge ∧ x ∈ disk.openStarRealization 0} → Realization disk) :=
+  isLocallyFlat_openStar_of_linkPair (disk.isCompact_closedStarRealization (Set.toFinite _))
+    isFullAt_edge singleton_zero_mem_edge linkHomeomorph_snd_eq_zero_iff
 
 end TauCeti.LinkPairExamples

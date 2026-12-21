@@ -31,6 +31,9 @@ and the converse is not claimed.
 * `AbstractSimplicialComplex.exists_isSliceChart_openStarRealization`: a link-pair homeomorphism
   onto a sphere pair `(S(E), S(E) ∩ W)`, at a vertex of a subcomplex full there with compact closed
   star, gives a slice chart for the subcomplex on the open star, with slice `W`.
+* `AbstractSimplicialComplex.isLocallyFlat_openStar_of_linkPair`: a standard link pair at one
+  vertex, where the subcomplex is full and the closed star compact, makes the part of the
+  subcomplex in the open star of that vertex locally flat.
 * `AbstractSimplicialComplex.isLocallyFlat_subtypeVal_of_linkPair`: standard link pairs and compact
   closed stars at every vertex make a full subcomplex locally flat.
 
@@ -72,6 +75,24 @@ theorem exists_isSliceChart_openStarRealization (hK : IsCompact (closedStarReali
   rw [hs] at hy
   rw [mem_ofPred_eq, SetLike.mem_coe, show c y = _ from hc ⟨y, hy⟩]
   exact (openStarHomeomorphBall_mem_iff hK hfull hv he ⟨y, hy⟩).symm
+
+/-- **The PL criterion at one vertex.** Let `P` be full at its vertex `v`, with compact closed star
+in `K`, and let the link pair `(Lk_K v, Lk_P v)` be homeomorphic to the standard sphere pair of
+`F × F'`. Then the part of the polyhedron of `P` in the open star of `v` is locally flat in the
+polyhedron of `K`, with model `F × F'`. -/
+theorem isLocallyFlat_openStar_of_linkPair (hK : IsCompact (closedStarRealization K {v}))
+    (hfull : P.IsFullAt K.toPreAbstractSimplicialComplex v) (hv : ({v} : Finset ι) ∈ P)
+    {e : geometricLink K v ≃ₜ sphere (0 : F × F') 1}
+    (he : ∀ y, (e y : F × F').2 = 0 ↔ y.val.val.support ∈ P) :
+    IsLocallyFlat F F' (Subtype.val : {x : Realization K //
+      x.val.support ∈ P ∧ x ∈ openStarRealization K v} → Realization K) := by
+  obtain ⟨c, hs, -, -, hc⟩ := exists_isSliceChart_openStarRealization hK hfull hv
+    (W := LinearMap.ker (LinearMap.snd ℝ F F')) (by simpa using he)
+  rw [isLocallyFlat_iff]
+  refine ⟨IsEmbedding.subtypeVal, fun x => ⟨c, by rw [hs]; exact x.property.2, fun y hy => ?_⟩⟩
+  rw [hs] at hy
+  rw [Subtype.range_coe_subtype, mem_ofPred_eq, and_iff_left hy]
+  simpa using isSliceChart_iff.mp hc y (by rw [hs]; exact hy)
 
 /-- **The PL criterion through link pairs.** Let `P ≤ K` be a subcomplex such that at every vertex
 `v` of `P`, `P` is full in `K` at `v`, the closed star of `v` in `K` is compact, and the link pair
