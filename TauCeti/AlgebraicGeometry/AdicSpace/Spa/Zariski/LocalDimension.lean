@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.MaximalIdealPoint.Dense
 public import TauCeti.RingTheory.Affinoid.Subdomain.KrullDimension
 
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
+import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Subdomain
 import TauCeti.RingTheory.Affinoid.KrullDimension
-import TauCeti.RingTheory.Affinoid.QuotientNorm
 import TauCeti.RingTheory.Huber.Restricted.Noetherian
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Complete
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.ResidueField
@@ -172,16 +172,12 @@ theorem exists_rational_affinoidLocalDim_eq_ringKrullDim {x : spa (powerBoundedS
     (inter_mem hU (eventually_affinoidLocalDim_le hA x))
   refine ⟨V, hV, hx, hsub.trans inter_subset_left, ?_⟩
   have htrace := isRationalDomain_preimage_maximalSpectrumToSpa hA hV
-  -- Choose a norm only to construct the rational fraction algebra representing the trace.
-  obtain ⟨B, instB, algB, φ, hφ⟩ : ∃ (B : Type u) (_ : CommRing B) (_ : Algebra K B)
-      (φ : A →ₐ[K] B), IsAffinoidSubdomainMap φ (maximalSpectrumToSpa K hA ⁻¹' V) := by
-    let := hAlg.residueNormedCommRing
-    let := hAlg.residueNormedAlgebra
-    have := hAlg.isUltrametricDist_residueNormedCommRing
-    have := hAlg.completeSpace_residueNormedCommRing
-    obtain ⟨m, g, f, h⟩ := htrace.exists_isAffinoidSubdomainMap hAlg
-    exact ⟨RationalFraction g f, inferInstance, inferInstance, _, h⟩
-  refine ⟨B, instB, algB, φ, hφ, ?_⟩
+  obtain ⟨m, g, f, h, heq⟩ := isRationalDomain_iff.mp htrace
+  let D := AffinoidSubdomain.rational hAlg h
+  have hφ : IsAffinoidSubdomainMap D.toSections (maximalSpectrumToSpa K hA ⁻¹' V) := by
+    rw [heq, ← AffinoidSubdomain.coe_rational hAlg h]
+    exact D.isAffinoidSubdomainMap
+  refine ⟨D.sections, inferInstance, inferInstance, D.toSections, hφ, ?_⟩
   have hopen := (isTopologicalBasis_spaRationalFamily _).isOpen hV
   refine le_antisymm (affinoidLocalDim_le_ringKrullDim hA hopen hx hφ) ?_
   rw [ringKrullDim_eq_iSup_affinoidLocalDim hA hopen hφ]
