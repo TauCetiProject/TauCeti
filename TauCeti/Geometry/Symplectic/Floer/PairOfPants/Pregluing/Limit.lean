@@ -40,8 +40,10 @@ three steps.
 * **The limits of `u` and `v`.** Exponential convergence in `C¹` gives the convergence of the loops
   of `u` along its ends and of `v` at its two ends, at the time `0` and in action
   (`TauCeti.SymplecticForm.`
-  `tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le_of_contDiffOn`, applied
-  to the readings `u ∘ φ'_r`, which are only `C¹` beyond the height `0`).
+  `tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le` for the readings
+  `u ∘ φ'_r`, and
+  `TauCeti.SymplecticForm.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le`
+  for `v`).
 * **Thin necks and ends.** These limits and the convergence of the `w_k` make the neck and the ends
   of `w_k` thin, so that `w_k` is exponentially close to the stationary cylinders over `x` on the
   neck, over `x₊` beyond it and over the `y_r` on the other ends, with constants independent of `k`
@@ -92,33 +94,6 @@ open scoped ENNReal NNReal Manifold
 namespace TauCeti.SymplecticForm
 
 open Floer Real
-
-section EndLimit
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V}
-
-/-- If the reading of a map `u`, `C¹` on `S`, along an end `r` converges exponentially in `C¹` to
-an orbit `y`, then its loops converge to `y` at the time `0` and in action. -/
-private theorem tendsto_comp_positiveEndChart_and_tendsto_hamiltonianAction_of_le
-    {H : ℝ → V → ℝ} (hH : Continuous (uncurry H)) {u : ℝ × ℝ → V}
-    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) (r : Puncture) {y : ℝ → V}
-    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) {C₀ κ₀ : ℝ} (hκ₀ : 0 < κ₀)
-    (huy : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u ∘ positiveEndChart r) (s, t) - y t‖ +
-      ‖fderiv ℝ (u ∘ positiveEndChart r) (s, t) -
-        (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))‖ ≤ C₀ * exp (-(κ₀ * s))) :
-    Tendsto (fun s ↦ (u ∘ positiveEndChart r) (s, 0)) atTop (𝓝 (y 0)) ∧
-      Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ (u ∘ positiveEndChart r) (s, t))) atTop
-        (𝓝 (ω.hamiltonianAction H y)) :=
-  -- The reading is `C¹` beyond the height `0`, which eventually contains the loops.
-  ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le_of_contDiffOn hH
-    (isOpen_Ioi.prod isOpen_univ)
-    (hu.comp (contDiff_positiveEndChart r 1).contDiffOn fun _ hz ↦
-      positiveEndChart_mem_thricePuncturedSphereReal hz.1)
-    ((eventually_gt_atTop 0).mono fun _ hs t _ ↦ ⟨hs, mem_univ t⟩) hy
-    (tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀) huy
-
-end EndLimit
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {W : Set (ℝ × V)} {K : Set V}
@@ -207,11 +182,13 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_te
   -- The exponential convergence of `u` and `v` gives the convergence of their loops at `t = 0`
   -- and of their actions.
   obtain ⟨hux₀, hAux⟩ :=
-    tendsto_comp_positiveEndChart_and_tendsto_hamiltonianAction_of_le (hH q).continuous hu q hx
-      hκ₀ hux
+    ω.tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
+      (hH q).continuous (contDiff_positiveEndChart q 1)
+      (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ.1) hu hx hκ₀ hux
   have huy₀ (r : Puncture) (hr : r ≠ q) :=
-    tendsto_comp_positiveEndChart_and_tendsto_hamiltonianAction_of_le (hH r).continuous hu r
-      (hy r hr) hκ₀ (huy r hr)
+    ω.tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
+      (hH r).continuous (contDiff_positiveEndChart r 1)
+      (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ.1) hu (hy r hr) hκ₀ (huy r hr)
   obtain ⟨-, hAvx⟩ := ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
     (hH q).continuous hv hx (tendsto_const_mul_exp_mul_atBot C₀ hκ₀) hvx
   obtain ⟨hvxp₀, hAvxp⟩ :=

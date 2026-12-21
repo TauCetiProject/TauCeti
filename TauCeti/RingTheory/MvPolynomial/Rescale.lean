@@ -30,6 +30,8 @@ presentation by rescaled generators.
   `a i • x i`.
 * `MvPolynomial.rescale_mul`: rescalings compose multiplicatively.
 * `MvPolynomial.rescale_rename`: rescaling commutes with renaming the variables.
+* `MvPolynomial.map_rescale`: rescaling commutes with a change of coefficients, which is applied to
+  the scaling factors.
 * `MvPolynomial.rescaleEquiv`: for units `u`, rescaling by `u` as an algebra automorphism, with
   inverse `MvPolynomial.rescaleEquiv u⁻¹`.
 * `MvPolynomial.comap_rescale`, `MvPolynomial.comap_mapAlgHom_rescale`: contraction along the
@@ -111,6 +113,13 @@ theorem rescale_rename {τ : Type*} (e : σ → τ) (a : τ → R) (p : MvPolyno
     rescale a (rename e p) = rename e (rescale (a ∘ e) p) := by
   rw [← AlgHom.comp_apply, ← AlgHom.comp_apply]
   exact DFunLike.congr_fun (algHom_ext fun i ↦ by simp) p
+
+/-- Rescaling commutes with a change of coefficients `φ`: applying `φ` to the coefficients of the
+rescaling of `p` by `a` is rescaling `map φ p` by the images `φ (a i)`. -/
+theorem map_rescale {S : Type*} [CommSemiring S] (φ : R →+* S) (a : σ → R)
+    (p : MvPolynomial σ R) : map φ (rescale a p) = rescale (fun i ↦ φ (a i)) (map φ p) := by
+  ext n
+  simp [coeff_map, Finsupp.prod]
 
 /-- Rescaling by `a` and then by `b` is the identity when `a i * b i = 1` for every `i`. -/
 theorem rescale_rescale_of_mul_eq_one {a b : σ → R} (h : ∀ i, a i * b i = 1)
