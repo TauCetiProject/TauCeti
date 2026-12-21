@@ -494,7 +494,8 @@ theorem IsHyperbolicWrt.exists_eval_sub_I_mul_ne_zero (hP : IsHyperbolicWrt P θ
     {p : MvPolynomial σ ℝ} (hPp : homogeneousComponent P.totalDegree P = c • p.map ofRealHom) :
     ∃ τ₁ : ℝ, ∀ (ξ : σ → ℝ), ∀ η ∈ gardingCone p θ,
       eval (fun i ↦ (ξ i : ℂ) - I * (τ₁ * θ i + η i)) P ≠ 0 := by
-  obtain ⟨hp, hpθ, hc⟩ := hP.isHomogeneous_of_homogeneousComponent_eq hPp
+  obtain ⟨hp, hpθ, hc⟩ :=
+    isHomogeneous_of_homogeneousComponent_eq hP.eval_homogeneousComponent_ne_zero hPp
   obtain ⟨τ₀, h⟩ := hP.exists_eval_add_mul_ne_zero
   refine ⟨τ₀ + 1, fun ξ η hη ↦ eval_sub_I_mul_ne_zero_of_forall_mem_segment h (lt_add_one τ₀)
     (fun y hy ↦ ?_) ξ⟩
@@ -510,7 +511,8 @@ to every direction `θ'` of the cone `Γ(p, θ)`, the set of `x` with `P_m(x + t
 theorem IsHyperbolicWrt.of_mem_gardingCone (hP : IsHyperbolicWrt P θ) {p : MvPolynomial σ ℝ}
     (hPp : homogeneousComponent P.totalDegree P = c • p.map ofRealHom) {θ' : σ → ℝ}
     (hθ' : θ' ∈ gardingCone p θ) : IsHyperbolicWrt P θ' := by
-  obtain ⟨hp, hpθ, hc⟩ := hP.isHomogeneous_of_homogeneousComponent_eq hPp
+  obtain ⟨hp, hpθ, hc⟩ :=
+    isHomogeneous_of_homogeneousComponent_eq hP.eval_homogeneousComponent_ne_zero hPp
   refine ⟨?_, ?_⟩
   · rw [hPp, smul_eval, eval_map_ofReal]
     exact mul_ne_zero hc (ofReal_ne_zero.2 (by simpa using mem_gardingCone.1 hθ' 0 le_rfl))

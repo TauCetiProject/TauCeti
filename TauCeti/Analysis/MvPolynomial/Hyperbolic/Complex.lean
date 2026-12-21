@@ -68,8 +68,9 @@ direction `θ` in the sense of `MvPolynomial.IsHyperbolic`
   in the direction `θ`, the principal part has only real roots.
 * `MvPolynomial.IsHyperbolicWrt.exists_isHyperbolic`: the principal part of a hyperbolic
   polynomial is `P_m(θ)` times the complexification of a real hyperbolic polynomial.
-* `MvPolynomial.IsHyperbolicWrt.isHomogeneous_of_homogeneousComponent_eq`: if the principal part
-  is `c • p` for a real `p`, then `p` is homogeneous of degree `m`, `p(θ) ≠ 0` and `c ≠ 0`.
+* `MvPolynomial.isHomogeneous_of_homogeneousComponent_eq`: if the principal part does not vanish
+  at `θ` and is `c • p` for a real `p`, then `p` is homogeneous of degree `m`, `p(θ) ≠ 0` and
+  `c ≠ 0`.
 * `MvPolynomial.isHyperbolicWrt_X`: the symbol `ξᵢ` of `Dᵢ` is hyperbolic with respect to every
   direction with nonzero `i`-th coordinate.
 
@@ -200,6 +201,21 @@ theorem norm_eval_homogeneousComponent_mul_pow_le_norm_eval_homogeneousComponent
     _ = ‖eval ((r : ℂ) • w) P / (r : ℂ) ^ m‖ := by
         rw [norm_div, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr.le]
 
+/-- If the principal part `P_m` of `P` does not vanish at the real point `θ` and is `c • p` for a
+real polynomial `p`, then `p` is homogeneous of the total degree of `P`, `p(θ) ≠ 0` and
+`c ≠ 0`. -/
+theorem isHomogeneous_of_homogeneousComponent_eq
+    (hθ : eval (fun i ↦ (θ i : ℂ)) (homogeneousComponent P.totalDegree P) ≠ 0) {c : ℂ}
+    {p : MvPolynomial ι ℝ}
+    (hPp : homogeneousComponent P.totalDegree P = c • p.map Complex.ofRealHom) :
+    p.IsHomogeneous P.totalDegree ∧ eval θ p ≠ 0 ∧ c ≠ 0 := by
+  rw [hPp, smul_eval, eval_map_ofReal] at hθ
+  obtain ⟨hc, hpθ⟩ := mul_ne_zero_iff.1 hθ
+  refine ⟨IsHomogeneous.of_map Complex.ofRealHom.injective ?_, Complex.ofReal_ne_zero.1 hpθ, hc⟩
+  rw [show p.map Complex.ofRealHom = c⁻¹ • homogeneousComponent P.totalDegree P by
+    rw [hPp, smul_smul, inv_mul_cancel₀ hc, one_smul], smul_eq_C_mul]
+  exact (homogeneousComponent_isHomogeneous _ _).C_mul c⁻¹
+
 namespace IsHyperbolicWrt
 
 /-- A hyperbolic polynomial is nonzero. -/
@@ -276,20 +292,6 @@ theorem exists_eval_homogeneousComponent_eq_ofReal_mul (hP : IsHyperbolicWrt P �
     exact (Polynomial.mem_roots'.1 hr).2
   simp [Complex.ext_iff, this]
 
-/-- If the principal part of a hyperbolic `P` is `c • p` for a real polynomial `p`, then `p` is
-homogeneous of the total degree of `P`, `p(θ) ≠ 0` and `c ≠ 0`. -/
-theorem isHomogeneous_of_homogeneousComponent_eq (hP : IsHyperbolicWrt P θ) {c : ℂ}
-    {p : MvPolynomial ι ℝ}
-    (hPp : homogeneousComponent P.totalDegree P = c • p.map Complex.ofRealHom) :
-    p.IsHomogeneous P.totalDegree ∧ eval θ p ≠ 0 ∧ c ≠ 0 := by
-  have h := hP.eval_homogeneousComponent_ne_zero
-  rw [hPp, smul_eval, eval_map_ofReal] at h
-  obtain ⟨hc, hpθ⟩ := mul_ne_zero_iff.1 h
-  refine ⟨IsHomogeneous.of_map Complex.ofRealHom.injective ?_, Complex.ofReal_ne_zero.1 hpθ, hc⟩
-  rw [show p.map Complex.ofRealHom = c⁻¹ • homogeneousComponent P.totalDegree P by
-    rw [hPp, smul_smul, inv_mul_cancel₀ hc, one_smul], smul_eq_C_mul]
-  exact (homogeneousComponent_isHomogeneous _ _).C_mul c⁻¹
-
 /-- **The principal part of a hyperbolic polynomial is real hyperbolic.** If `P` of total
 degree `m` is hyperbolic with respect to `θ`, then its principal part `P_m` is `P_m(θ)` times the
 complexification of a real polynomial that is hyperbolic of degree `m` in the direction `θ` in the
@@ -308,7 +310,7 @@ theorem exists_isHyperbolic (hP : IsHyperbolicWrt P θ) :
     rw [smul_eval, hr, mul_left_comm, inv_mul_cancel₀ hc, mul_one, Complex.conj_ofReal]
   have hPp : Pm = c • p.map Complex.ofRealHom := by
     rw [hp, smul_smul, mul_inv_cancel₀ hc, one_smul]
-  refine ⟨p, ⟨(hP.isHomogeneous_of_homogeneousComponent_eq hPp).1, ?_, fun x ↦ ?_⟩, hPp⟩
+  refine ⟨p, ⟨(isHomogeneous_of_homogeneousComponent_eq hc hPp).1, ?_, fun x ↦ ?_⟩, hPp⟩
   · have h1 : (eval θ p : ℂ) = 1 := by
       rw [← eval_map_ofReal, hp, smul_eval]
       exact inv_mul_cancel₀ hc
