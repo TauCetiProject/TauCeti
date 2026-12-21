@@ -68,9 +68,9 @@ private theorem langerPsiRegular_mul (hx : x ∈ I) :
   have hcan : (A x : ℂ) * (d x : ℂ) ^ 2 * ((d x ^ 2) ^ (-(3 / 4 : ℝ)) : ℝ) = 1 := by
     exact_mod_cast hcancel
   simp only [Complex.ofReal_mul, Complex.ofReal_neg, Complex.ofReal_pow]
-  rw [mul_add, ← mul_assoc, mul_neg, hcan, neg_one_mul, mul_assoc _ _ (g x / _),
-    mul_div_cancel₀ _ (pow_ne_zero 2 hne)]
-  ring
+  dsimp only [d] at hne hcan ⊢
+  field_simp [hne]
+  linear_combination -((iteratedDeriv 2 A x : ℝ) : ℂ) * hcan
 
 /-- The Langer substitution transports the complex equation in both directions, including
 at the turning point. The parameter `c` can in particular be `u²`. -/
