@@ -25,13 +25,28 @@ variable {A : Type u₁} {B : Type u₂} {C : Type u₃}
   (F : A ⥤ B) (G : C ⥤ B)
 
 /-- Regard an invertible comparison as an arrow in the comma category. -/
-def toComma : F ⊡ G ⥤ Comma F G where
+-- The projections must reduce in the types of the comparison arrow and the morphism components.
+@[expose] def toComma : F ⊡ G ⥤ Comma F G where
   obj x := ⟨x.fst, x.snd, x.iso.hom⟩
   map f := ⟨f.fst, f.snd, f.w⟩
 
 @[simp] theorem toComma_obj_left (x : F ⊡ G) : ((toComma F G).obj x).left = x.fst := (rfl)
 
 @[simp] theorem toComma_obj_right (x : F ⊡ G) : ((toComma F G).obj x).right = x.snd := (rfl)
+
+/-- The arrow in the comma object is the forward comparison. -/
+@[simp] theorem toComma_obj_hom (x : F ⊡ G) : ((toComma F G).obj x).hom = x.iso.hom :=
+  (rfl)
+
+/-- The left map in the comma category is the first component of the pullback morphism. -/
+@[simp] theorem toComma_map_left {x y : F ⊡ G} (f : x ⟶ y) :
+    ((toComma F G).map f).left = f.fst :=
+  (rfl)
+
+/-- The right map in the comma category is the second component of the pullback morphism. -/
+@[simp] theorem toComma_map_right {x y : F ⊡ G} (f : x ⟶ y) :
+    ((toComma F G).map f).right = f.snd :=
+  (rfl)
 
 /-- The left projection after the comma embedding is the first pullback projection. -/
 @[simp] theorem toComma_comp_fst : toComma F G ⋙ Comma.fst F G = π₁ F G := (rfl)

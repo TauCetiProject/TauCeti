@@ -299,8 +299,7 @@ private theorem detCore_map_w (f : R →+* S) (hf : f.comp σ = τ.comp f)
       (isFiniteProjective τ).ι.mapIso y.of.iso =
       (isFiniteProjective τ).ι.mapIso x.of.iso ≪≫ v := by
     apply Iso.ext
-    change (extendScalars f hf).map u.hom ≫ y.of.iso.hom.hom =
-      x.of.iso.hom.hom ≫ v.hom
+    simp only [Iso.trans_hom, Functor.mapIso_hom, ObjectProperty.ι_map]
     have h := congrArg (fun u ↦ u.hom) a.iso.hom.w
     simp only [u, v, Functor.mapIso_hom, Functor.comp_map, π₁_map, π₂_map]
     simp only [ObjectProperty.FullSubcategory.comp_hom, extendScalarsFiniteProjective_map_hom,

@@ -272,6 +272,14 @@ variable [Preadditive A] [Preadditive B] [Preadditive C] [F.Additive] [G.Additiv
 
 variable {F G}
 
+/-- The embedding into the comma category preserves the componentwise zero morphism. -/
+theorem toComma_map_zero {x y : F ⊡ G} : (toComma F G).map (0 : x ⟶ y) = 0 := by
+  refine Comma.hom_ext _ _ ?_ ?_
+  · rw [toComma_map_left, zero_fst, ← Comma.fst_map]
+    exact ((Comma.fst F G).map_zero ((toComma F G).obj x) ((toComma F G).obj y)).symm
+  · rw [toComma_map_right, zero_snd, ← Comma.snd_map]
+    exact ((Comma.snd F G).map_zero ((toComma F G).obj x) ((toComma F G).obj y)).symm
+
 /-- The fully faithful comma embedding transports the hom group while keeping the
 componentwise zero from the zero-morphism structure. -/
 instance instHomAddCommGroup {x y : F ⊡ G} : AddCommGroup (x ⟶ y) := by
@@ -284,12 +292,7 @@ instance instHomAddCommGroup {x y : F ⊡ G} : AddCommGroup (x ⟶ y) := by
   refine e.injective.addCommGroup e ?_ (fun _ _ ↦ e.apply_symm_apply _)
     (fun _ ↦ e.apply_symm_apply _) (fun _ _ ↦ e.apply_symm_apply _)
     (fun _ _ ↦ e.apply_symm_apply _) (fun _ _ ↦ e.apply_symm_apply _)
-  change (toComma F G).map 0 = 0
-  refine Comma.hom_ext _ _ ?_ ?_
-  · change (toComma F G ⋙ Comma.fst F G).map 0 = 0
-    rw [toComma_comp_fst, Functor.map_zero]
-  · change (toComma F G ⋙ Comma.snd F G).map 0 = 0
-    rw [toComma_comp_snd, Functor.map_zero]
+  simp only [e, Functor.FullyFaithful.homEquiv_apply, toComma_map_zero]
 
 private theorem toComma_map_add_aux {x y : F ⊡ G} (f g : x ⟶ y) :
     (toComma F G).map (f + g) = (toComma F G).map f + (toComma F G).map g :=
