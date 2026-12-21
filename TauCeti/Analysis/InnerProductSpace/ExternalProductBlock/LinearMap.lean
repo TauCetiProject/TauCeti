@@ -26,7 +26,8 @@ This file transfers the invertibility of the external product block: the linear 
 as soon as `a` is (`LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left`) or as soon as `b` is
 (`LinearMap.bijective_prod_coprod_rTensor_lTensor_of_right`), by
 `ContinuousLinearMap.isInvertible_externalProductBlock_of_left` and
-`ContinuousLinearMap.isInvertible_externalProductBlock_of_right`.
+`ContinuousLinearMap.isInvertible_externalProductBlock_of_right`. The block is moreover real-linear
+in the pair `(a, b)` (`LinearMap.smul_add_smul_prod_coprod_rTensor_lTensor`).
 
 ## References
 
@@ -89,5 +90,26 @@ theorem bijective_prod_coprod_rTensor_lTensor_of_right (a : V₀ →ₗ[𝕜] V�
     (ContinuousLinearMap.isInvertible_externalProductBlock_of_right
       ((ContinuousLinearMap.isInvertible_iff_bijective
         (f := LinearMap.toContinuousLinearMap b)).2 hb) (LinearMap.toContinuousLinearMap a))
+
+/-- The linear block `[[a ⊗ 1, -(1 ⊗ b†)], [1 ⊗ b, a† ⊗ 1]]` is real-linear in the pair `(a, b)`:
+a combination with real coefficients `s` and `t` of the blocks of `(a, b)` and `(a', b')` is the
+block of `(s a + t a', s b + t b')`. The coefficients are real because the adjoint is conjugate
+linear. -/
+theorem smul_add_smul_prod_coprod_rTensor_lTensor (s t : ℝ) (a a' : V₀ →ₗ[𝕜] V₁)
+    (b b' : W₀ →ₗ[𝕜] W₁) :
+    (s : 𝕜) • ((a.rTensor W₀).coprod (-(adjoint b).lTensor V₁)).prod
+        ((b.lTensor V₀).coprod ((adjoint a).rTensor W₁)) +
+      (t : 𝕜) • ((a'.rTensor W₀).coprod (-(adjoint b').lTensor V₁)).prod
+        ((b'.lTensor V₀).coprod ((adjoint a').rTensor W₁)) =
+      ((((s : 𝕜) • a + (t : 𝕜) • a').rTensor W₀).coprod
+          (-(adjoint ((s : 𝕜) • b + (t : 𝕜) • b')).lTensor V₁)).prod
+        ((((s : 𝕜) • b + (t : 𝕜) • b').lTensor V₀).coprod
+          ((adjoint ((s : 𝕜) • a + (t : 𝕜) • a')).rTensor W₁)) := by
+  refine LinearMap.ext fun w ↦ Prod.ext ?_ ?_ <;>
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, prod_apply, Function.prod_apply,
+    coprod_apply, LinearMap.neg_apply, Prod.smul_mk, smul_add, smul_neg, Prod.mk_add_mk,
+    rTensor_add, rTensor_smul, map_add, map_smulₛₗ, RCLike.conj_ofReal, lTensor_add, lTensor_smul,
+    neg_add_rev] <;>
+  module
 
 end LinearMap
