@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -35,6 +36,8 @@ Base change to the spectrum of a stalk leaves any scheme mapping into the generi
 that point isomorphic to the original scheme. This uses the localization comparison in
 `QPainleve/AlgebraicGeometry/Scheme/Stalk.lean` of
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
+A morphism closed on underlying spaces is an isomorphism if its base change to the spectrum of every
+stalk of its target is an isomorphism.
 
 When `X` is irreducible, the spectrum `Spec 𝒪_{X,x}` of every stalk is irreducible
 (`AlgebraicGeometry.Scheme.irreducibleSpace_spec_stalk`), and `Spec 𝒪_{X,x} ⟶ X` is dominant
@@ -44,7 +47,7 @@ stalks (`AlgebraicGeometry.Scheme.isIso_functionFieldMap_fromSpecStalk`).
 
 public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory CategoryTheory.Limits TopologicalSpace
 
 universe u
 
@@ -114,6 +117,50 @@ theorem _root_.CategoryTheory.IsPullback.isIso_fst_of_fromSpecStalk
     isHomeomorph_iff_isEmbedding_surjective.mpr ⟨a.isEmbedding, a.surjective⟩
   have : QuasiCompact a := ⟨fun U _ hU ↦ ha.homeomorph.isCompact_preimage.mpr hU⟩
   exact Flat.isIso_of_surjective_of_mono a
+
+/-- A morphism closed on underlying spaces is an isomorphism if its base change to the spectrum of
+each stalk of its target is an isomorphism. -/
+theorem Hom.isIso_of_isIso_pullback_fromSpecStalk {X Y : Scheme.{u}} (p : X ⟶ Y)
+    (hp : IsClosedMap p)
+    (h : ∀ y : Y, IsIso (pullback.snd p (Y.fromSpecStalk y))) : IsIso p := by
+  have lift (x : X) (y : Y) (he : p x = y) :
+      ∃ z, pullback.fst p (Y.fromSpecStalk y) z = x ∧
+        pullback.snd p (Y.fromSpecStalk y) z = IsLocalRing.closedPoint _ :=
+    Pullback.exists_preimage_pullback x _ (he.trans fromSpecStalk_closedPoint.symm)
+  have hsurj : Function.Surjective p := by
+    intro y
+    have := h y
+    have hy : IsLocalRing.closedPoint _ ∈ Set.range (pullback.snd p (Y.fromSpecStalk y)) :=
+      (pullback.snd p (Y.fromSpecStalk y)).surjective _
+    rw [Pullback.range_snd] at hy
+    simpa only [fromSpecStalk_closedPoint, Set.mem_range] using
+      (Set.mem_preimage (f := Y.fromSpecStalk y) (s := Set.range p)).mp hy
+  refine (isIso_iff_isIso_stalkMap p).mpr ⟨(TopCat.isIso_iff_isHomeomorph _).mpr
+    (isHomeomorph_iff_continuous_isClosedMap_bijective.mpr
+      ⟨p.continuous, hp, ?_, hsurj⟩), fun x ↦ ?_⟩
+  · intro x x' he
+    obtain ⟨z, hz, hz'⟩ := lift x (p x') he
+    obtain ⟨w, hw, hw'⟩ := lift x' (p x') rfl
+    have := h (p x')
+    have hzw := (pullback.snd p (Y.fromSpecStalk (p x'))).injective
+      (hz'.trans hw'.symm)
+    exact hz.symm.trans ((congrArg _ hzw).trans hw)
+  · obtain ⟨z, hz, -⟩ := lift x (p x) rfl
+    let a := pullback.fst p (Y.fromSpecStalk (p x))
+    let b := pullback.snd p (Y.fromSpecStalk (p x))
+    have : IsIso b := h _
+    have : IsIso (a.stalkMap z) := (ConcreteCategory.isIso_iff_bijective _).mpr
+      ⟨(a.faithfullyFlat_stalkMap z (Flat.stalkMap a z)).injective, a.stalkMap_surjective z⟩
+    have hc : IsIso ((a ≫ p).stalkMap z) := by
+      rw [show a ≫ p = b ≫ Y.fromSpecStalk (p x) from pullback.condition, Hom.stalkMap_comp]
+      have hb : IsIso (b.stalkMap z) := (isIso_iff_isIso_stalkMap b).mp inferInstance |>.2 z
+      have hg := isIso_stalkMap_fromSpecStalk Y (p x) (b z)
+      exact IsIso.comp_isIso' hg hb
+    rw [Hom.stalkMap_comp] at hc
+    -- The point `a z` is the action of the underlying map `a.base` on `z`.
+    have : IsIso (p.stalkMap (a z) ≫ a.stalkMap z) := hc
+    have hi := IsIso.of_isIso_comp_right (p.stalkMap (a z)) (a.stalkMap z)
+    exact hz ▸ hi
 
 /-- On an irreducible scheme, the spectrum of every stalk is irreducible: every nonempty open of
 `Spec 𝒪_{X,x}` is pulled back from an open of `X`, which contains the generic point of `X`, and
