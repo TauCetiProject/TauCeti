@@ -200,6 +200,7 @@ private theorem map_chevalleyInvolution_rootSpace_le (α : Module.Dual K H) :
 
 /-- The root spaces `𝔤_α` and `𝔤_{-α}` have the same dimension, since the Chevalley involution
 maps one onto the other: the multiplicity of `-α` is that of `α`. -/
+@[simp]
 theorem finrank_rootSpace_neg (α : Module.Dual K H) :
     Module.finrank K (rootSpace R (-α)) = Module.finrank K (rootSpace R α) := by
   rw [← map_chevalleyInvolution_rootSpace]

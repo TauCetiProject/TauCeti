@@ -49,6 +49,8 @@ generated for a finite index set, and consists of the elements of `Q₊` that li
 * `TauCeti.CartanRealization.linearIndependent_nat_root`: the simple roots are independent over
   `ℕ`, so `Q₊` is the natural span of an independent family.
 * `TauCeti.CartanRealization.isPointed_posRootCone`: `Q₊ ∩ (-Q₊) = 0`.
+* `TauCeti.CartanRealization.finite_setOf_mem_posRootCone_sub_mem`: only finitely many elements
+  of `Q₊` lie below a given weight.
 * `TauCeti.CartanRealization.isAddFG_posRootCone`: for a finite index set `Q₊` is finitely
   generated.
 * `TauCeti.CartanRealization.height_eq_sum`: `ht(∑ᵢ nᵢ αᵢ) = ∑ᵢ nᵢ`.
@@ -204,6 +206,14 @@ theorem linearIndependent_nat_root : LinearIndependent ℕ R.root :=
 /-- **The positive root cone is pointed**: `Q₊ ∩ (-Q₊) = 0`, even for a singular matrix. -/
 theorem isPointed_posRootCone : R.posRootCone.toAddSubmonoid.IsPointed :=
   fun _ h h' ↦ R.linearIndependent_nat_root.eq_zero_of_mem_natSpan_of_neg_mem h h'
+
+/-- An element of `Q₊` has only finitely many elements of `Q₊` below it; a weight outside `Q₊`
+has none. -/
+theorem finite_setOf_mem_posRootCone_sub_mem (ν : Dual K H) :
+    {α | α ∈ R.posRootCone ∧ ν - α ∈ R.posRootCone}.Finite :=
+  ((R.linearIndependent_nat_root.finite_pairs_sub_mem_natSpan ν 0 0).image Prod.fst).subset
+    fun α ⟨hα, hνα⟩ ↦ ⟨(α, -α), ⟨R.posRootCone_def ▸ hνα, by simpa [posRootCone_def] using hα,
+      add_neg_cancel α⟩, rfl⟩
 
 /-- The **height** `ht(∑ᵢ nᵢ αᵢ) = ∑ᵢ nᵢ` of an element of the positive root cone, the sum of its
 unique natural coordinates in the simple roots. -/

@@ -57,6 +57,8 @@ extends the latter to all module-valued monomials, and
 `HahnModule.single_neg_smul_single_smul` records that the monomials `t ^ a` and `t ^ (-a)` act
 inversely.
 
+If `x` is supported at nonnegative exponents, the coefficient of `x * y` at `a` only depends on
+the coefficients of `y` at exponents at most `a` (`HahnSeries.coeff_mul_eq_of_forall_le`).
 `HahnSeries.coeff_mul_add_of_forall_le` computes the coefficient of a product at the sum of lower
 bounds for the supports of the factors: it is the product of the coefficients at those bounds.
 The sum of the lower bounds bounds the support of the product
@@ -275,6 +277,17 @@ theorem coeff_mul_add_of_forall_le [NonUnitalNonAssocSemiring R] {x y : HahnSeri
   · by_contra h
     exact hab (Finset.mem_antidiagonal.mpr
       ⟨left_ne_zero_of_mul h, right_ne_zero_of_mul h, rfl⟩)
+
+/-- **Locality of products**: if `x` is supported at nonnegative exponents, the coefficient of
+`x * y` at `a` only depends on the coefficients of `y` at exponents at most `a`. -/
+theorem coeff_mul_eq_of_forall_le [NonUnitalNonAssocRing R] {x y y' : HahnSeries Γ R} {a : Γ}
+    (hx : ∀ i ∈ x.support, 0 ≤ i) (h : ∀ j ≤ a, y.coeff j = y'.coeff j) :
+    (x * y).coeff a = (x * y').coeff a := by
+  rw [← sub_eq_zero, ← coeff_sub, ← mul_sub, coeff_mul]
+  refine Finset.sum_eq_zero fun ij hij ↦ ?_
+  obtain ⟨hi, -, hsum⟩ := Finset.mem_antidiagonal.mp hij
+  have hj : ij.2 ≤ a := hsum ▸ le_add_of_nonneg_left (hx _ hi)
+  rw [coeff_sub, h _ hj, sub_self, mul_zero]
 
 /-- If `x` is supported at exponents at least `a` and `y` at exponents at least `b`, then `x * y`
 is supported at exponents at least `a + b`. -/
