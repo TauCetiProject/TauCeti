@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle
 public import TauCeti.Topology.VectorBundle.Associated.Circle.FirstChernClass
-import Mathlib.Topology.LocalAtTarget
-import TauCeti.Topology.Circle.Normalize
+import TauCeti.Topology.VectorBundle.Associated.Circle.Direction
 import TauCeti.Topology.VectorBundle.Orientation.Gysin
 
 /-!
@@ -34,7 +33,8 @@ compactness.
 **From the line to the transition class.** The transition class dies on the total space of `P`
 (`TauCeti.singularCohomologyMap_proj_circleBundleTransitionClass_eq_zero`). The projection
 `π₀ : L₀ → M` of the nonzero vectors of `L` factors through the total space of `P`, by
-`[p, w] ↦ p · (w / ‖w‖)`, so the transition class also dies on `L₀`. By the Gysin sequence of `L`,
+`[p, w] ↦ p · (w / ‖w‖)` (`TauCeti.PrincipalBundle.lineDirection`), so the transition class also
+dies on `L₀`. By the Gysin sequence of `L`,
 the kernel of `π₀^* : H²(M; ℤ) ⟶ H²(L₀; ℤ)` consists of the cup products of classes of `H⁰(M; ℤ)`
 with the Euler class; when the Euler class vanishes this pullback is injective
 (`TauCeti.VectorBundleOrientation.injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`,
@@ -66,7 +66,7 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory Module MulOpposite TopologicalSpace
+open Bundle CategoryTheory Module TopologicalSpace
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -75,72 +75,6 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*}
   [TopologicalSpace HM] {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
   (P : M → Type) [TopologicalSpace (TotalSpace Circle P)] [∀ x, TopologicalSpace (P x)]
   [FiberBundle Circle P] [∀ x, MulAction Circleᵐᵒᵖ (P x)] [PrincipalBundle Circle P]
-
-section Retraction
-
-/-- The quotient map `(p, w) ↦ [p, w]` onto the line `P ×_{U(1)} ℂ`. -/
-private abbrev lineMk (x : TotalSpace Circle P × ℂ) : TotalSpace ℂ (AssociatedBundle Circle P ℂ) :=
-  ⟨x.1.proj, AssociatedBundle.mk Circle x.1.snd x.2⟩
-
-variable {P} in
-private theorem ne_zero_of_lineMk_mem {x : TotalSpace Circle P × ℂ}
-    (hx : lineMk P x ∈ zeroSectionCompl ℂ (AssociatedBundle Circle P ℂ)) : x.2 ≠ 0 := by
-  rintro h
-  exact mem_zeroSectionCompl.1 hx (by simp [lineMk, h])
-
-/-- The point `p • (w / ‖w‖)` of `P` over a pair `(p, w)` with `[p, w] ≠ 0`. -/
-private def unitPointAux :
-    C(lineMk P ⁻¹' zeroSectionCompl ℂ (AssociatedBundle Circle P ℂ), TotalSpace Circle P) :=
-  ⟨fun x ↦ ⟨x.val.1.proj, op (Complex.circleDirection x.val.2) • x.val.1.snd⟩,
-    Continuous.totalSpaceMk_smul (continuous_fst.comp continuous_subtypeVal)
-      (continuousOn_univ.1 ((continuous_snd.comp continuous_subtypeVal).continuousOn.circleDirection
-        fun x _ ↦ ne_zero_of_lineMk_mem x.property))⟩
-
-private theorem proj_unitPointAux
-    (x : lineMk P ⁻¹' zeroSectionCompl ℂ (AssociatedBundle Circle P ℂ)) :
-    (unitPointAux P x).proj = x.val.1.proj := by
-  simp [unitPointAux]
-
-/-- The quotient map `(p, w) ↦ [p, w]` restricted to the pairs with `[p, w] ≠ 0`. -/
-private def lineMkRestrict :
-    C(lineMk P ⁻¹' zeroSectionCompl ℂ (AssociatedBundle Circle P ℂ),
-      zeroSectionCompl ℂ (AssociatedBundle Circle P ℂ)) :=
-  ⟨(zeroSectionCompl ℂ (AssociatedBundle Circle P ℂ)).restrictPreimage (lineMk P),
-    (AssociatedBundle.continuous_totalSpaceMk_mk Circle P ℂ).restrictPreimage⟩
-
-private theorem proj_lineMkRestrict
-    (x : lineMk P ⁻¹' zeroSectionCompl ℂ (AssociatedBundle Circle P ℂ)) :
-    (lineMkRestrict P x : TotalSpace ℂ (AssociatedBundle Circle P ℂ)).proj = x.val.1.proj := by
-  simp [lineMkRestrict, lineMk]
-
-private theorem isQuotientMap_lineMkRestrict : Topology.IsQuotientMap (lineMkRestrict P) :=
-  ((AssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk Circle P ℂ).restrictPreimage _).isQuotientMap
-
-private theorem factorsThrough_unitPointAux :
-    Function.FactorsThrough (unitPointAux P) (lineMkRestrict P) := by
-  rintro ⟨⟨⟨b, p⟩, v⟩, hx⟩ ⟨⟨⟨b', q⟩, w⟩, hy⟩ h
-  obtain ⟨g, hg⟩ := AssociatedBundle.totalSpaceMk_mk_eq_iff.1 (congrArg Subtype.val h)
-  simp only [Prod.mk.injEq, TotalSpace.mk.injEq] at hg
-  obtain ⟨⟨rfl, hq⟩, rfl⟩ := hg
-  obtain rfl := eq_of_heq hq
-  simp only [unitPointAux, ContinuousMap.coe_mk]
-  rw [Complex.circleDirection_smul g⁻¹ (ne_zero_of_lineMk_mem hx), smul_smul, ← op_mul,
-    mul_inv_cancel_left]
-
-/-- The point `p • (w / ‖w‖)` of `P` over a nonzero vector `[p, w]` of `P ×_{U(1)} ℂ`. -/
-private def unitPoint :
-    C(zeroSectionCompl ℂ (AssociatedBundle Circle P ℂ), TotalSpace Circle P) :=
-  (isQuotientMap_lineMkRestrict P).lift (unitPointAux P) (factorsThrough_unitPointAux P)
-
-private theorem proj_unitPoint (v : zeroSectionCompl ℂ (AssociatedBundle Circle P ℂ)) :
-    (unitPoint P v).proj = (v : TotalSpace ℂ (AssociatedBundle Circle P ℂ)).proj := by
-  obtain ⟨x, rfl⟩ := (isQuotientMap_lineMkRestrict P).surjective v
-  have := DFunLike.congr_fun ((isQuotientMap_lineMkRestrict P).lift_comp
-    (unitPointAux P) (factorsThrough_unitPointAux P)) x
-  simp only [ContinuousMap.comp_apply] at this
-  rw [unitPoint, this, proj_unitPointAux, proj_lineMkRestrict]
-
-end Retraction
 
 section CircleBundle
 
@@ -162,13 +96,13 @@ theorem circleBundleTransitionClass_eq_zero_of_lineFirstChernClass_eq_zero [Comp
       (zero_add 2) h ?_)
   -- The projection of the nonzero vectors of the line factors through `P`.
   have hfac : zeroSectionComplProjHom ℂ (AssociatedBundle Circle P ℂ) =
-      TopCat.ofHom (unitPoint P) ≫
+      TopCat.ofHom (PrincipalBundle.lineDirection P) ≫
         TopCat.ofHom ⟨TotalSpace.proj, FiberBundle.continuous_proj Circle P⟩ := by
     ext v
     rw [zeroSectionComplProjHom_apply, ConcreteCategory.comp_apply]
-    exact (proj_unitPoint P v).symm
+    exact (PrincipalBundle.proj_lineDirection P v).symm
   rw [map_zero, hfac, TopCat.singularCohomologyMap_comp, ConcreteCategory.comp_apply]
-  exact (congrArg (TopCat.singularCohomologyMap (TopCat.ofHom (unitPoint P)) 2)
+  exact (congrArg (TopCat.singularCohomologyMap (TopCat.ofHom (PrincipalBundle.lineDirection P)) 2)
     (singularCohomologyMap_proj_circleBundleTransitionClass_eq_zero P IM)).trans (map_zero _)
 
 /-- **A principal circle bundle with vanishing transition class has a line with vanishing first

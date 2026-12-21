@@ -197,6 +197,7 @@ theorem circleDirection_ofReal_mul_of_pos {r : ℝ} (hr : 0 < r) (z : ℂ) :
       Real.norm_of_nonneg hr.le, ofReal_mul, mul_div_mul_left _ _ hr']
 
 /-- Rotating a nonzero complex number by a point `g` of the circle rotates its direction by `g`. -/
+@[simp]
 theorem circleDirection_smul (g : Circle) {z : ℂ} (hz : z ≠ 0) :
     circleDirection (g • z) = g * circleDirection z := by
   have hgz : g • z ≠ 0 := by simpa [Circle.smul_def] using hz
