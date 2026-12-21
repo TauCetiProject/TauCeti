@@ -487,6 +487,24 @@ lemma val_homOfLE_inf (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) :
       (isPullback_opens_inf (U i) (U j)).w = c.valInf i j := by
   rfl
 
+private lemma scalar_comp_twist_iff
+    (D : qcohPseudofunctor.DescentData (fun i ↦ (U i).ι))
+    (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) (s : Γ((U i).toScheme, ⊤))
+    (t : Γ((U j).toScheme, ⊤)) :
+    let p := S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i)
+    let q := S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j)
+    let h := (isPullback_opens_inf (U i) (U j)).w.symm
+    (qcohPseudofunctor.map p.op.toLoc).toFunctor.map (qcohSmul (D.obj i) s) ≫
+        (c.twist D).hom (p ≫ (U i).ι) p q rfl h =
+      D.hom (p ≫ (U i).ι) p q rfl h ≫
+        (qcohPseudofunctor.map q.op.toLoc).toFunctor.map (qcohSmul (D.obj j) t) ↔
+      qcohSmul ((qcohPseudofunctor.map p.op.toLoc).toFunctor.obj (D.obj i))
+        (p.appTop s * c.valInf i j) =
+      qcohSmul ((qcohPseudofunctor.map p.op.toLoc).toFunctor.obj (D.obj i)) (q.appTop t) := by
+  dsimp only
+  rw [map_qcohSmul, map_qcohSmul, ← Category.assoc, ← qcohSmul_mul,
+    val_homOfLE_inf c i j, ← qcohSmul_naturality, cancel_mono]
+
 private lemma scalar_comp_twist
     (D : qcohPseudofunctor.DescentData (fun i ↦ (U i).ι))
     (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) (s : Γ((U i).toScheme, ⊤))
@@ -499,10 +517,8 @@ private lemma scalar_comp_twist
     (qcohPseudofunctor.map p.op.toLoc).toFunctor.map (qcohSmul (D.obj i) s) ≫
         (c.twist D).hom (p ≫ (U i).ι) p q rfl h =
       D.hom (p ≫ (U i).ι) p q rfl h ≫
-        (qcohPseudofunctor.map q.op.toLoc).toFunctor.map (qcohSmul (D.obj j) t) := by
-  dsimp only
-  rw [map_qcohSmul, map_qcohSmul, ← Category.assoc,
-    ← qcohSmul_mul, val_homOfLE_inf c i j, hs, ← qcohSmul_naturality]
+        (qcohPseudofunctor.map q.op.toLoc).toFunctor.map (qcohSmul (D.obj j) t) :=
+  (scalar_comp_twist_iff D c i j s t).mpr (by rw [hs])
 
 /-- Chart scalars satisfying the twisted overlap equation define a morphism to the twist. -/
 def smulToTwistHom
@@ -649,13 +665,10 @@ lemma exists_units_of_iso_twist {Z : Scheme.{u}} {κ : Type*} {U : κ → Z.Open
   let p₁ := Z.homOfLE (inf_le_left : U a ⊓ U b ≤ U a)
   let p₂ := Z.homOfLE (inf_le_right : U a ⊓ U b ≤ U b)
   let hcomm := ψ.hom.comm _ p₁ p₂ rfl (isPullback_opens_inf (U a) (U b)).w.symm
-  rw [← hu a, ← hu b, UnitCocycle.twist_hom, map_qcohSmul, map_qcohSmul,
-    ← Category.assoc, ← qcohSmul_mul, ← qcohSmul_naturality] at hcomm
-  have hcancel := (cancel_mono (D.hom _ p₁ p₂ rfl
-    (isPullback_opens_inf (U a) (U b)).w.symm)).mp hcomm
+  rw [← hu a, ← hu b] at hcomm
   exact @qcohSmul_injective _ ((qcohPseudofunctor.map p₁.op.toLoc).toFunctor.obj (D.obj a))
     (@SheafOfModules.isInvertible_pullback _ _ p₁ (D.obj a).obj (hD a)) _ _
-    (by rw [← UnitCocycle.val_homOfLE_inf]; exact hcancel)
+    ((scalar_comp_twist_iff D c a b _ _).mp hcomm)
 
 end UnitCocycle
 

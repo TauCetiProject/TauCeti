@@ -234,15 +234,16 @@ open AlgebraicGeometry CategoryTheory
 
 variable {W X Y Z : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
 
-open CommMonCat
+open CommMonCat MonCat
 
 local notation "F" => forget₂ CommRingCat CommMonCat
+local notation "G" => forget₂ CommRingCat CommMonCat ⋙ forget₂ CommMonCat MonCat
 
 /-- The two restrictions of a global unit agree around any commutative square of schemes. -/
 theorem CategoryTheory.CommSq.unitsDivHom_unitsPullbackProdHom_appTop
     (h : CommSq i j f g) (u : Γ(Z, ⊤)ˣ) :
     unitsDivHom ((F).map i.appTop) ((F).map j.appTop)
-      (unitsPullbackProdHom ((F).map f.appTop) ((F).map g.appTop) u) = 1 := by
+      (unitsPullbackProdHom ((G).map f.appTop) ((G).map g.appTop) u) = 1 := by
   have sq : CommSq f.appTop g.appTop i.appTop j.appTop :=
     ⟨by rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, h.w]⟩
   exact (sq.map F).unitsDivHom_unitsPullbackProdHom u
@@ -256,19 +257,19 @@ theorem isPullback_appTop (h : IsPushout i j f g) :
 
 /-- A pushout of schemes detects global units on its two pieces. -/
 theorem unitsPullbackProdHom_injective (h : IsPushout i j f g) :
-    Function.Injective (unitsPullbackProdHom ((F).map f.appTop) ((F).map g.appTop)) :=
-  ((F).map_isPullback h.isPullback_appTop).unitsPullbackProdHom_injective
+    Function.Injective (unitsPullbackProdHom ((G).map f.appTop) ((G).map g.appTop)) :=
+  ((G).map_isPullback h.isPullback_appTop).unitsPullbackProdHom_injective
 
 /-- A pair of units descends to the pushout precisely when its restrictions agree. -/
 theorem mem_range_unitsPullbackProdHom_iff (h : IsPushout i j f g)
     (p : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ) :
-    p ∈ Set.range (unitsPullbackProdHom ((F).map f.appTop) ((F).map g.appTop)) ↔
+    p ∈ Set.range (unitsPullbackProdHom ((G).map f.appTop) ((G).map g.appTop)) ↔
       unitsDivHom ((F).map i.appTop) ((F).map j.appTop) p = 1 :=
   ((F).map_isPullback h.isPullback_appTop).mem_range_unitsPullbackProdHom_iff p
 
 /-- The global units sequence of a pushout is exact at the pair of units. -/
 theorem mulExact_unitsPullbackProdHom_unitsDivHom (h : IsPushout i j f g) :
-    Function.MulExact (unitsPullbackProdHom ((F).map f.appTop) ((F).map g.appTop))
+    Function.MulExact (unitsPullbackProdHom ((G).map f.appTop) ((G).map g.appTop))
       (unitsDivHom ((F).map i.appTop) ((F).map j.appTop)) :=
   ((F).map_isPullback h.isPullback_appTop).mulExact_unitsPullbackProdHom_unitsDivHom
 

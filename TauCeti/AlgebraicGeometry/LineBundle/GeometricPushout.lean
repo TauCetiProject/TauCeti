@@ -73,42 +73,11 @@ private lemma pullbackCompIsoOfCommSq_restrict_comp_eq
       (pullback (g ⁻¹ᵁ V).ι).map αY.inv ≫
       (pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι g V))).inv.app L₁ ≫
       (pullback (g ∣_ V)).map σ.hom) := by
-  let jU := j.resLE (g ⁻¹ᵁ V) (i ⁻¹ᵁ f ⁻¹ᵁ V) (h.preimage_preimage_eq V).le
-  let sqF := CommSq.mk (morphismRestrict_ι f V).symm
-  let sqG := CommSq.mk (morphismRestrict_ι g V).symm
-  let sqI := CommSq.mk (morphismRestrict_ι i (f ⁻¹ᵁ V)).symm
-  let sqJ := CommSq.mk (Scheme.Hom.resLE_comp_ι j (h.preimage_preimage_eq V).le).symm
-  have hαinv : (pullback i).map αX.inv ≫ (pullbackCompIsoOfCommSq h).hom.app L₁ =
-      (pullbackCompIsoOfCommSq h).hom.app L₂ ≫ (pullback j).map αY.inv := by
-    exact (CommSq.horiz_inv (f := (pullback i).mapIso αX)
-      (i := (pullback j).mapIso αY) ⟨hα⟩).w
-  -- Compare the two paths around the restriction cube for each bundle.
-  have hc₁ := pullbackCompIsoOfCommSq_cube_comm h (h.restrict V)
-    sqF sqG sqI sqJ L₁
-  have hc₂ := reassoc_of% (pullbackCompIsoOfCommSq_cube_comm h
-    (h.restrict V) sqF sqG sqI sqJ L₂)
-  have hnatσ := (pullbackCompIsoOfCommSq (h.restrict V)).hom.naturality σ.hom
-  have hnatX := reassoc_of% ((pullbackCompIsoOfCommSq sqI).inv.naturality αX.inv)
-  have hnatY := (pullbackCompIsoOfCommSq sqJ).hom.naturality αY.inv
-  simp only [Functor.comp_map] at hnatσ hnatX hnatY
-  rw [← pullbackCompIsoOfCommSq_inv_app_eq_flip sqF L₂,
-    pullbackCompIsoOfCommSq_inv_app_eq_flip sqF.flip L₁,
-    ← pullbackCompIsoOfCommSq_inv_app_eq_flip sqG L₂,
-    pullbackCompIsoOfCommSq_inv_app_eq_flip sqG.flip L₁,
-    show sqF.flip.flip = sqF from rfl, show sqG.flip.flip = sqG from rfl]
-  simp only [Functor.map_comp, Category.assoc]
-  -- Move the chart isomorphism across the square and cancel it.
-  rw [hnatσ, ← cancel_mono ((pullback jU).map ((pullback (g ∣_ V)).map σ.inv)),
-    ← cancel_mono ((pullback jU).map ((pullbackCompIsoOfCommSq sqG).inv.app L₁))]
-  simp only [Category.assoc, jU]
-  have hσ := Iso.hom_inv_id_map_assoc σ (pullback (g ∣_ V) ⋙ pullback jU)
-    ((pullback jU).map ((pullbackCompIsoOfCommSq sqG).inv.app L₁))
-  dsimp only [Functor.comp_map, Functor.comp_obj, jU] at hσ
-  rw [hσ, Iso.hom_inv_id_app_map]
-  dsimp only [Functor.comp_obj]
-  -- Apply cube coherence, then transport the inverse compatibility along i and j.
-  rw [Category.comp_id, hc₁, hc₂, Iso.hom_inv_id_app_map_assoc, hnatX,
-    ← Functor.map_comp_assoc, hαinv, Functor.map_comp_assoc, hnatY]
+  have hr := pullbackCompIsoOfCommSq_restrict_inv h αX αY hα V
+  have hn := (pullbackCompIsoOfCommSq (h.restrict V)).hom.naturality σ.hom
+  simp only [Functor.comp_map] at hn
+  simp only [Functor.map_comp, Category.assoc] at hr ⊢
+  rw [hn, reassoc_of% hr]
 
 /-- Compatibility of the chart units extracted in `nonempty_iso_of_isCompatibleGluing`. -/
 private lemma units_agree_of_isCompatibleGluing {κ : Type*} {U : κ → Z.Opens}
@@ -229,7 +198,7 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
         fZ (fun a ↦ (g ⁻¹ᵁ U a).ι) g (fun a ↦ g ∣_ U a)
         (fun a ↦ morphismRestrict_ι g (U a)) Q₁ Q₂ hinv αY σQ z))
   choose uZ huZ_spec _ using fun z ↦
-    ((forget₂ CommRingCat CommMonCat).map_isPullback
+    ((forget₂ CommRingCat CommMonCat ⋙ forget₂ CommMonCat MonCat).map_isPullback
       (h.isPullback_appTop_restrict _ (hp (U z)))).existsUnique_unit (uX z) (uY z) (hagree z)
   let ψZ : D₂ ⟶ c.twist D₂ := c.smulToTwistHom D₂ (fun z ↦ (uZ z).val)
       (cocycle_overlap_of_pullback h hp c huZ_spec hovX hovY)
