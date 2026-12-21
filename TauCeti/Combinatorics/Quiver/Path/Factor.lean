@@ -74,6 +74,12 @@ theorem reverse [HasReverse V] (h : IsInfix p q) :
 
 end IsInfix
 
+/-- Reversing both paths preserves and reflects the factor relation. -/
+@[simp]
+theorem isInfix_reverse_iff [HasInvolutiveReverse V] {p : Path i j} {q : Path a b} :
+    IsInfix p.reverse q.reverse ↔ IsInfix p q :=
+  ⟨fun h => by simpa only [Path.reverse_reverse] using h.reverse, IsInfix.reverse⟩
+
 end Factor
 
 section

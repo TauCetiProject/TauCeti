@@ -86,7 +86,7 @@ theorem reverse (h : IsString I p) : IsString I p.reverse where
     rw [Path.reverse_reverse, Path.reverse, reverse_reverse, Path.reverse_toPath] at hr
     exact h.reduced e hr
   direct q hn hq := h.inverse q hn (by simpa only [Path.reverse_reverse] using hq.reverse)
-  inverse q hn hq := h.direct q hn (by simpa only [Path.reverse_reverse] using hq.reverse)
+  inverse q hn hq := h.direct q hn (Path.isInfix_reverse_iff.mp hq)
 
 /-- Either orientation gives the same string test. -/
 @[simp]
