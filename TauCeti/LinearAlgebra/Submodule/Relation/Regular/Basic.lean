@@ -271,14 +271,12 @@ def relRegularSnd : A.relSharpRestrict B →ₗ[R] (B.relComp A).RelRegular :=
 /-- The input projection returns the class of the first component. -/
 @[simp]
 theorem relRegularFst_apply (p : A.relSharpRestrict B) :
-    A.relRegularFst B p = Quotient.mk p.val.1 := by
-  simp only [relRegularFst, LinearMap.comp_apply, subtype_apply, LinearMap.fst_apply, mkQ_apply]
+    A.relRegularFst B p = Quotient.mk p.val.1 := (rfl)
 
 /-- The output projection returns the class of the second component. -/
 @[simp]
 theorem relRegularSnd_apply (p : A.relSharpRestrict B) :
-    A.relRegularSnd B p = Quotient.mk p.val.2 := by
-  simp only [relRegularSnd, LinearMap.comp_apply, subtype_apply, LinearMap.snd_apply, mkQ_apply]
+    A.relRegularSnd B p = Quotient.mk p.val.2 := (rfl)
 
 /-- Every class occurs as an input by taking a successor across the cut. -/
 theorem relRegularFst_surjective : Function.Surjective (A.relRegularFst B) := by
