@@ -79,9 +79,8 @@ def H1.evalCoinvariants (g : G) :
     obtain ⟨m, hm⟩ := mem_B1_iff.mp hb
     simp only [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, AddSubgroup.coe_subtype,
       Pi.evalAddMonoidHom_apply, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff,
-      AddMonoidHom.mem_range, AddMonoidHom.sub_apply, DistribSMul.toAddMonoidHom_apply,
-      AddMonoidHom.id_apply]
-    exact ⟨m, hm g⟩
+      AddMonoidHom.mem_range]
+    exact ⟨m, by simpa using hm g⟩
 
 /-- Evaluating the class of a continuous cocycle `z` in coinvariants at `g` gives `[z g]`. -/
 @[simp]
