@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
-public import Mathlib.GroupTheory.OrderOfElement
+public import TauCeti.GroupTheory.GroupAction.Loxodromic
 public import Mathlib.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.ConstMulAction
 
@@ -17,22 +17,19 @@ A loxodromic element has infinite order and exactly two fixed points. A point is
 the sense of Blayac and Viaggi if its stabilizer is infinite and acts properly discontinuously on
 the complement of the point.
 
-Such a stabilizer contains no loxodromic element: an element of infinite order fixing a second
-point would belong to a finite stabilizer for the action on the complement. Parabolic points
-are invariant under group actions by homeomorphisms.
+Such a stabilizer satisfies Bowditch's criterion for a parabolic subgroup
+(*Relatively hyperbolic groups*, §6). It contains no loxodromic element: an element of infinite
+order fixing a second point would belong to a finite stabilizer for the action on the complement.
+Parabolic points are invariant under group actions by homeomorphisms.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 
 open MulAction
 
 variable {G Y : Type*} [Group G] [MulAction G Y]
-
-/-- An element is loxodromic if it has infinite order and exactly two fixed points. -/
-def IsLoxodromic (Y : Type*) [MulAction G Y] (g : G) : Prop :=
-  orderOf g = 0 ∧ ∃ a b : Y, a ≠ b ∧ fixedBy Y g = {a, b}
 
 variable [TopologicalSpace Y]
 
@@ -41,6 +38,21 @@ complement. -/
 def IsParabolicPoint (G : Type*) [Group G] [MulAction G Y] (p : Y) : Prop :=
   (stabilizer G p : Set G).Infinite ∧ ProperlyDiscontinuousSMul (stabilizer G p)
     (SubMulAction.ofStabilizer G p)
+
+/-- The defining characterization of a parabolic point. -/
+theorem isParabolicPoint_def (p : Y) : IsParabolicPoint G p ↔
+    (stabilizer G p : Set G).Infinite ∧ ProperlyDiscontinuousSMul (stabilizer G p)
+      (SubMulAction.ofStabilizer G p) := Iff.rfl
+
+/-- The stabilizer of a parabolic point is infinite. -/
+theorem IsParabolicPoint.infinite_stabilizer {p : Y} (hp : IsParabolicPoint G p) :
+    (stabilizer G p : Set G).Infinite :=
+  (isParabolicPoint_def p).1 hp |>.1
+
+/-- The stabilizer of a parabolic point acts properly discontinuously on its complement. -/
+theorem IsParabolicPoint.properlyDiscontinuousSMul {p : Y} (hp : IsParabolicPoint G p) :
+    ProperlyDiscontinuousSMul (stabilizer G p) (SubMulAction.ofStabilizer G p) :=
+  (isParabolicPoint_def p).1 hp |>.2
 
 /-- If the stabilizer of `p` acts properly discontinuously on the complement of `p`, every
 infinite-order element of that stabilizer has `p` as its unique fixed point. -/
@@ -54,7 +66,7 @@ theorem fixedBy_eq_singleton_of_properlyDiscontinuousSMul {p : Y}
     by_contra hne
     let q' : SubMulAction.ofStabilizer G p := ⟨q, (SubMulAction.mem_ofStabilizer_iff G p).2 hne⟩
     have hmem : (⟨g, hg⟩ : stabilizer G p) ∈ stabilizer (stabilizer G p) q' := by
-      rw [mem_stabilizer_iff, ← Subtype.coe_inj, SubMulAction.val_smul, Subgroup.smul_def]
+      rw [SubMulAction.stabilizer_of_subMul q']
       exact hq
     have hpos := orderOf_pos (⟨⟨g, hg⟩, hmem⟩ : stabilizer (stabilizer G p) q')
     simp only [Subgroup.orderOf_mk, ho, lt_self_iff_false] at hpos
@@ -64,25 +76,26 @@ theorem fixedBy_eq_singleton_of_properlyDiscontinuousSMul {p : Y}
 /-- The stabilizer of a parabolic point contains no loxodromic element. -/
 theorem IsParabolicPoint.not_isLoxodromic {p : Y} (hp : IsParabolicPoint G p)
     {g : G} (hg : g ∈ stabilizer G p) : ¬ IsLoxodromic Y g := by
-  rintro ⟨ho, a, b, hab, hpair⟩
-  have := hp.2
-  have hfixed := fixedBy_eq_singleton_of_properlyDiscontinuousSMul hg ho
-  have hsub : ({a, b} : Set Y).Subsingleton := by
-    rw [← hpair, hfixed]
-    exact Set.subsingleton_singleton
-  exact hab (hsub (by simp) (by simp))
+  intro hl
+  obtain ⟨a, b, hab, hpair⟩ := hl.exists_fixedBy_eq_pair
+  have := hp.properlyDiscontinuousSMul
+  have hfixed := fixedBy_eq_singleton_of_properlyDiscontinuousSMul hg hl.orderOf_eq_zero
+  exact (Set.nontrivial_pair hab).ne_singleton (hpair.symm.trans hfixed)
 
 /-- A translate of a parabolic point is parabolic if the inverse translation is continuous. -/
 theorem IsParabolicPoint.smul_of_continuous {p : Y} (hp : IsParabolicPoint G p)
     {g : G} (hg : Continuous (fun y : Y ↦ g⁻¹ • y)) : IsParabolicPoint G (g • p) := by
-  have : Infinite (stabilizer G p) := Set.infinite_coe_iff.mpr hp.1
-  have := hp.2
+  have : Infinite (stabilizer G p) := Set.infinite_coe_iff.mpr hp.infinite_stabilizer
+  have := hp.properlyDiscontinuousSMul
   have hgp : p = g⁻¹ • (g • p) := (inv_smul_smul g p).symm
   let e := stabilizerEquivStabilizer hgp
   let f := SubMulAction.ofStabilizer.conjMap hgp
-  refine ⟨Set.infinite_coe_iff.mp (Infinite.of_injective e.symm e.symm.injective),
-    f.properlyDiscontinuousSMul e.injective ?_⟩
-  exact (hg.comp continuous_subtypeVal).subtype_mk _
+  refine (isParabolicPoint_def (g • p)).2
+    ⟨Set.infinite_coe_iff.mp (Infinite.of_injective e.symm e.symm.injective),
+      f.properlyDiscontinuousSMul e.injective ?_⟩
+  apply continuous_induced_rng.2
+  exact (hg.comp continuous_subtypeVal).congr fun x ↦
+    (SubMulAction.ofStabilizer.conjMap_apply hgp x).symm
 
 /-- Parabolicity is invariant under translations by an action by homeomorphisms. -/
 @[simp]
