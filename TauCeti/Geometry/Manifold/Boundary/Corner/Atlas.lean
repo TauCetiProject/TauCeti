@@ -41,10 +41,10 @@ so the transitions are `C^k` and the rounded atlas is a `C^k` manifold
 (`TauCeti.isManifold_roundedChartedSpace`). Whether a point is an interior point does not depend
 on the atlas, so the boundary of the rounded product is `∂M × N ∪ M × ∂N`
 (`TauCeti.boundary_roundedChartedSpace`). The identity of `M × N` from the product atlas to the
-rounded atlas is `C^k` (`TauCeti.contMDiff_id_roundedChartedSpace`), and away from the corner it is
-a local diffeomorphism (`TauCeti.isLocalDiffeomorphAt_id_roundedChartedSpace`); at the corner its
-inverse is not differentiable, since squaring has zero derivative at the origin
-(`TauCeti.hasFDerivAt_quadrantSq_zero`).
+rounded atlas is `C^k` (`TauCeti.contMDiff_id_roundedChartedSpace`). The identity in the other
+direction, from the rounded atlas to the product atlas, is a local diffeomorphism away from the
+corner (`TauCeti.isLocalDiffeomorphAt_id_roundedChartedSpace`) and is not differentiable at the
+corner, since squaring has zero derivative at the origin (`TauCeti.hasFDerivAt_quadrantSq_zero`).
 
 ## Main definitions
 
@@ -344,8 +344,7 @@ private theorem exists_pieceMap_eq (z : M × N) : ∃ j y, pieceMap c d j y = z 
   rw [← mem_compl_iff, ModelWithCorners.compl_interior] at hm hn
   refine ⟨.corner, (⟨z.1, hm⟩, (⟨z.2, hn⟩,
     roundedSquareHomeomorph (normalIioOpensZero one_pos, normalIioOpensZero one_pos))), ?_⟩
-  change (c (_, (depths _).1), d (_, (depths _).2)) = z
-  simp only [depths, Homeomorph.symm_apply_apply, SmoothCollar.apply_zero]
+  simp only [pieceMap, depths, Homeomorph.symm_apply_apply, SmoothCollar.apply_zero]
 
 /-- The images of the left and right pieces avoid the product of the boundaries. -/
 private theorem pieceMap_notMem_boundary_prod_of_ne_corner {j : Piece} (hj : j ≠ .corner)
@@ -605,7 +604,8 @@ theorem isLocalDiffeomorphAt_id_roundedChartedSpace [IsManifold (𝓡∂ (p + 1)
 
 /-- **The identity of `M × N` from the product atlas to the rounded atlas is `C^k`**: near the
 corner `∂M × ∂N` it reads the collar retractions and depths and rounds the depths, and away from
-the corner it is the inverse of `TauCeti.isLocalDiffeomorphAt_id_roundedChartedSpace`. -/
+the corner it is the inverse of the identity from the rounded atlas to the product atlas, a local
+diffeomorphism there by `TauCeti.isLocalDiffeomorphAt_id_roundedChartedSpace`. -/
 theorem contMDiff_id_roundedChartedSpace [IsManifold (𝓡∂ (p + 1)) k M]
     [IsManifold (𝓡∂ (q + 1)) k N] :
     letI := roundedChartedSpace c d
