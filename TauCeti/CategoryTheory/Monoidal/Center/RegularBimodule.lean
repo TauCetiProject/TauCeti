@@ -272,7 +272,7 @@ theorem μᵣUnitIso_hom_naturality {U U' : C} (f : U ⟶ U') :
 
 /-- `F.μₗUnitIso` at a tensor product is computed by the left lineators. -/
 @[reassoc]
-theorem μₗUnitIso_hom_tensor (U U' : C) :
+theorem μₗUnitIso_tensor_hom (U U' : C) :
     (F.μₗUnitIso (U ⊗ U')).hom =
       (α_ U U' _).hom ≫ U ◁ (F.μₗUnitIso U').hom ≫ μₗ F.toFunctor U U' := by
   rw [μₗUnitIso_hom, μₗUnitIso_hom]
@@ -283,7 +283,7 @@ theorem μₗUnitIso_hom_tensor (U U' : C) :
 
 /-- `F.μᵣUnitIso` at a tensor product is computed by the right lineators. -/
 @[reassoc]
-theorem μᵣUnitIso_hom_tensor (U U' : C) :
+theorem μᵣUnitIso_tensor_hom (U U' : C) :
     (F.μᵣUnitIso (U ⊗ U')).hom =
       (α_ _ U U').inv ≫ (F.μᵣUnitIso U).hom ▷ U' ≫ μᵣ F.toFunctor U U' := by
   rw [μᵣUnitIso_hom, μᵣUnitIso_hom]
@@ -341,7 +341,7 @@ def halfBraiding : HalfBraiding (F.toFunctor.obj (𝟙_ C)) where
   monoidal U U' := by
     rw [← cancel_mono (F.μₗUnitIso (U ⊗ U')).hom]
     simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-    simp only [μᵣUnitIso_hom_tensor, μₗUnitIso_hom_tensor,
+    simp only [μᵣUnitIso_tensor_hom, μₗUnitIso_tensor_hom,
       MonoidalCategory.whiskerLeft_comp_assoc, whiskerLeft_inv_hom_assoc,
       ← μₗUnitIso_hom_whiskerRight_μᵣ, comp_whiskerRight_assoc, inv_hom_whiskerRight_assoc,
       Iso.inv_hom_id_assoc]
@@ -455,7 +455,7 @@ theorem μₗUnitNatIso_inv_app (F : RegularBimoduleFunctor C) (U : C) :
 instance (F : RegularBimoduleFunctor C) : NatTrans.IsLeftLinear F.μₗUnitNatIso.hom C where
   μₗ_comp_app c m := by
     dsimp only [selfLeftAction_actionObj, selfLeftAction_actionHomRight]
-    rw [tensorRight_μₗ, μₗUnitNatIso_hom_app, μₗUnitNatIso_hom_app, μₗUnitIso_hom_tensor,
+    rw [tensorRight_μₗ, μₗUnitNatIso_hom_app, μₗUnitNatIso_hom_app, μₗUnitIso_tensor_hom,
       Iso.inv_hom_id_assoc]
 
 /-- The right lineators of `F` are those induced by the half-braiding of `F(𝟙)`, transported
@@ -464,7 +464,7 @@ private lemma halfBraiding_μᵣ_comp_μₗUnitIso_hom (F : RegularBimoduleFunct
     ((α_ m (F.toFunctor.obj (𝟙_ C)) d).hom ≫ m ◁ (F.halfBraiding.β d).hom ≫
         (α_ m d (F.toFunctor.obj (𝟙_ C))).inv) ≫ (F.μₗUnitIso (m ⊗ d)).hom =
       (F.μₗUnitIso m).hom ▷ d ≫ μᵣ F.toFunctor m d := by
-  rw [halfBraiding_β_hom, μₗUnitIso_hom_tensor, μₗUnitIso_hom_whiskerRight_μᵣ]
+  rw [halfBraiding_β_hom, μₗUnitIso_tensor_hom, μₗUnitIso_hom_whiskerRight_μᵣ]
   simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc, Iso.inv_hom_id_assoc,
     whiskerLeft_inv_hom_assoc]
 
@@ -478,7 +478,7 @@ noncomputable def centerCounitIso : toCenter C ⋙ ofCenter C ≅ 𝟭 (RegularB
       (he := ⟨fun c m ↦ by
         -- The left lineators of `ofCenter (toCenter F)` are the associators.
         dsimp only [selfLeftAction_actionObj, selfLeftAction_actionHomRight]
-        rw [ofCenter_obj_μₗ, μₗUnitNatIso_hom_app, μₗUnitNatIso_hom_app, μₗUnitIso_hom_tensor]
+        rw [ofCenter_obj_μₗ, μₗUnitNatIso_hom_app, μₗUnitNatIso_hom_app, μₗUnitIso_tensor_hom]
         exact Iso.inv_hom_id_assoc _ _⟩)
       fun m d ↦ by
         -- The lineator of `ofCenter (toCenter F)` is computed from the half-braiding of `F(𝟙)`.
