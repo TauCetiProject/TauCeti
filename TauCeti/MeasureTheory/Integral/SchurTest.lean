@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.MeanInequalities
-import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -62,17 +61,13 @@ and column integrals are only required almost everywhere.
   `A ^ (1 - 1/p) * B ^ (1/q)` for finite `A` and `B`.
 * `TauCeti.memLp_lintegral_mul`: hence the kernel maps `Lᵖ` to `Lᵖ` for finite `A` and `B`.
 * `TauCeti.lintegral_lintegral_mul_mul_le`: Schur's test for the bilinear form
-  `∫∫ f(x) k(x, y) g(y)`, bounded by `‖f‖_p ‖g‖_q` for Hölder conjugate `p` and `q`.
+  `∫∫ f(x) k(x, y) g(y)`, bounded by `‖f‖_p ‖g‖_q` for Hölder conjugate `p` and `q`, and
+  `TauCeti.lintegral_lintegral_mul_mul_le_of_le`: the uniform-bound specialization `A = B = C`.
 * `TauCeti.lintegral_lintegral_mul_sub_mul_le`: the bilinear form of a symmetric convolution
   kernel on `L²` of a group with a right-invariant measure.
 * `TauCeti.tsum_tsum_mul_mul_le`: the bilinear form of a convolution kernel on a countable group.
 * `TauCeti.lintegral_lintegral_mul_indicator_ball_mul_le`: the bilinear form for the kernel
   `1_{|x - y| < R}` on the real line, whose rows and columns have length `2R`.
-* `TauCeti.setLIntegral_ofReal_rpow_div_add_norm_rpow_compl_closedBall_le`,
-  `TauCeti.lintegral_ofReal_rpow_div_add_dist_rpow_le`,
-  `TauCeti.lintegral_lintegral_mul_ofReal_rpow_div_add_dist_rpow_mul_le`: exterior-ball,
-  uniform row/column, and `Lᵖ`–`L^q` bilinear Schur bounds for the scale-`r` Poisson-type kernel
-  `r ^ δ / (r + dist x y) ^ (n + δ)` on a finite-dimensional real normed space.
 
 ## References
 
@@ -333,6 +328,20 @@ theorem lintegral_lintegral_mul_mul_le [SFinite μ] [SFinite ν] {k : α → β 
           hA hB
     _ = _ := by ring
 
+/-- **Schur's test** for the bilinear form of a kernel with a common bound `C` on both row and
+column integrals: for Hölder conjugate `p` and `q`,
+`∫∫ f(x) k(x, y) g(y) ≤ C * ‖f‖_p * ‖g‖_q`. -/
+theorem lintegral_lintegral_mul_mul_le_of_le [SFinite μ] [SFinite ν] {k : α → β → ℝ≥0∞}
+    (hk : AEMeasurable (Function.uncurry k) (μ.prod ν)) {f : α → ℝ≥0∞} {g : β → ℝ≥0∞}
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g ν) {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q]
+    {C : ℝ≥0∞} (hrow : ∀ᵐ x ∂μ, ∫⁻ y, k x y ∂ν ≤ C) (hcol : ∀ᵐ y ∂ν, ∫⁻ x, k x y ∂μ ≤ C) :
+    ∫⁻ x, ∫⁻ y, f x * (k x y * g y) ∂ν ∂μ ≤ C * eLpNorm f p μ * eLpNorm g q ν := by
+  have h₀ : 0 ≤ 1 - q.toReal⁻¹ := by
+    simpa only [one_div] using
+      ENNReal.one_sub_one_div_toReal_nonneg (ENNReal.HolderConjugate.one_le (p := q) (q := p))
+  have h := lintegral_lintegral_mul_mul_le hk hf hg (p := p) (q := q) hrow hcol
+  rwa [← ENNReal.rpow_add_of_nonneg _ _ h₀ (by positivity), sub_add_cancel, ENNReal.rpow_one] at h
+
 /-- **Schur's test for a symmetric translation-invariant kernel** on `L²`: on an additive group
 with an s-finite right-invariant measure, a measurable kernel `k` with `k (-z) = k z` satisfies
 `∫∫ g(x) k(x - y) g(y) ≤ (∫ k) * ∫ g²`, since all rows and columns of `(x, y) ↦ k (x - y)` have
@@ -408,8 +417,6 @@ theorem lintegral_lintegral_mul_indicator_ball_mul_le {f g : ℝ → ℝ≥0∞}
     (hg : AEMeasurable g) {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q] (R : ℝ) :
     ∫⁻ x, ∫⁻ y, f x * ((Metric.ball x R).indicator (1 : ℝ → ℝ≥0∞) y * g y) ≤
       ENNReal.ofReal (2 * R) * eLpNorm f p * eLpNorm g q := by
-  rcases le_or_gt R 0 with hR | hR
-  · simp [Metric.ball_eq_empty.2 hR]
   have hrow (x : ℝ) :
       ∫⁻ y, (Metric.ball x R).indicator (1 : ℝ → ℝ≥0∞) y = ENNReal.ofReal (2 * R) := by
     rw [lintegral_indicator_one measurableSet_ball, Real.volume_ball]
@@ -420,127 +427,7 @@ theorem lintegral_lintegral_mul_indicator_ball_mul_le {f g : ℝ → ℝ≥0∞}
       ext x
       simp only [Set.indicator, Pi.one_apply, Metric.mem_ball, dist_comm]
     rw [this, hrow]
-  have h := lintegral_lintegral_mul_mul_le (measurable_uncurry_indicator_ball R).aemeasurable
+  exact lintegral_lintegral_mul_mul_le_of_le (measurable_uncurry_indicator_ball R).aemeasurable
     hf hg (p := p) (q := q) (ae_of_all _ fun x ↦ (hrow x).le) (ae_of_all _ fun y ↦ (hcol y).le)
-  rwa [← ENNReal.rpow_add _ _ (ENNReal.ofReal_pos.2 (by positivity)).ne' ENNReal.ofReal_ne_top,
-    sub_add_cancel, ENNReal.rpow_one] at h
-
-section
-
-open Metric Set
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-
-/-- Exterior tail `lintegral` bound for `y ↦ r ^ δ / (r + ‖y‖) ^ (n + δ)` outside
-`closedBall 0 r` with respect to any additive Haar measure `μ` on a finite-dimensional real
-normed space of dimension `n`. -/
-theorem setLIntegral_ofReal_rpow_div_add_norm_rpow_compl_closedBall_le {δ r : ℝ} (hδ : 0 < δ)
-    (hr : 0 ≤ r) :
-    ∫⁻ y in (closedBall (0 : E) r)ᶜ,
-        ENNReal.ofReal (r ^ δ / (r + ‖y‖) ^ ((Module.finrank ℝ E : ℝ) + δ)) ∂μ ≤
-      ENNReal.ofReal (μ.real (ball (0 : E) 1) * ((Module.finrank ℝ E : ℝ) / δ)) := by
-  rcases hr.eq_or_lt with rfl | hr
-  · simp [Real.zero_rpow hδ.ne']
-  rcases subsingleton_or_nontrivial E with _ | _
-  · have h : (closedBall (0 : E) r)ᶜ = ∅ :=
-      eq_empty_of_forall_notMem fun y ↦ by simp [Subsingleton.elim y 0, hr.le]
-    simp [h]
-  set n : ℝ := (Module.finrank ℝ E : ℝ)
-  have hle : ∀ y ∈ (closedBall (0 : E) r)ᶜ,
-      ENNReal.ofReal (r ^ δ / (r + ‖y‖) ^ (n + δ)) ≤
-        ENNReal.ofReal (r ^ δ * ‖y‖ ^ (-(n + δ))) := fun y hy ↦ by
-    have hypos : 0 < ‖y‖ := hr.trans (not_le.1 (by simpa [mem_closedBall] using hy))
-    refine ENNReal.ofReal_le_ofReal <| (div_le_div_of_nonneg_left (by positivity)
-      (Real.rpow_pos_of_pos hypos _)
-      (Real.rpow_le_rpow hypos.le (by linarith) (by positivity))).trans_eq ?_
-    rw [Real.rpow_neg hypos.le, div_eq_mul_inv]
-  have hint : IntegrableOn (fun y : E ↦ r ^ δ * ‖y‖ ^ (-(n + δ))) (closedBall 0 r)ᶜ μ :=
-    ((integrableOn_norm_rpow_compl_closedBall_iff (mu := μ) hr).2 (by linarith)).const_mul _
-  calc ∫⁻ y in (closedBall (0 : E) r)ᶜ, ENNReal.ofReal (r ^ δ / (r + ‖y‖) ^ (n + δ)) ∂μ
-      ≤ ∫⁻ y in (closedBall (0 : E) r)ᶜ, ENNReal.ofReal (r ^ δ * ‖y‖ ^ (-(n + δ))) ∂μ :=
-        setLIntegral_mono' measurableSet_closedBall.compl hle
-    _ = ENNReal.ofReal (∫ y in (closedBall (0 : E) r)ᶜ, r ^ δ * ‖y‖ ^ (-(n + δ)) ∂μ) :=
-        (ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ by positivity)).symm
-    _ = ENNReal.ofReal (μ.real (ball (0 : E) 1) * (n / δ)) := by
-        rw [integral_const_mul, integral_norm_rpow_compl_closedBall (by linarith) hr,
-          show n + -(n + δ) = -δ by ring, neg_neg]
-        congr 1
-        calc r ^ δ * (n * μ.real (ball (0 : E) 1) * (r ^ (-δ) / δ))
-            = μ.real (ball (0 : E) 1) * (n / δ) * (r ^ δ * r ^ (-δ)) := by ring
-          _ = μ.real (ball (0 : E) 1) * (n / δ) := by
-              rw [← Real.rpow_add hr, add_neg_cancel, Real.rpow_zero, mul_one]
-
-/-- Uniform row/column `lintegral` bound for `y ↦ r ^ δ / (r + dist x y) ^ (n + δ)`: its
-integral with respect to any additive Haar measure `μ` is at most
-`μ.real (ball 0 1) * (1 + n / δ)`, independent of `r ≥ 0` and `x ∈ E`. -/
-theorem lintegral_ofReal_rpow_div_add_dist_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr : 0 ≤ r) (x : E) :
-    ∫⁻ y : E, ENNReal.ofReal (r ^ δ / (r + dist x y) ^ ((Module.finrank ℝ E : ℝ) + δ)) ∂μ ≤
-      ENNReal.ofReal (μ.real (ball (0 : E) 1) * (1 + (Module.finrank ℝ E : ℝ) / δ)) := by
-  rcases hr.eq_or_lt with rfl | hr
-  · simp [Real.zero_rpow hδ.ne']
-  set n : ℝ := (Module.finrank ℝ E : ℝ)
-  rw [← lintegral_add_right_eq_self _ x]
-  simp only [dist_comm x, dist_eq_norm, add_sub_cancel_right]
-  rcases subsingleton_or_nontrivial E with _ | _
-  · have hball : ball (0 : E) 1 = univ := eq_univ_of_forall fun _ ↦ by simp [norm_of_subsingleton]
-    simp [n, Module.finrank_zero_of_subsingleton, norm_of_subsingleton,
-      div_self (Real.rpow_pos_of_pos hr δ).ne', hball, Measure.real_def]
-  have h1 : ∫⁻ y in closedBall (0 : E) r, ENNReal.ofReal (r ^ δ / (r + ‖y‖) ^ (n + δ)) ∂μ ≤
-      ENNReal.ofReal (μ.real (ball (0 : E) 1)) :=
-    calc ∫⁻ y in closedBall (0 : E) r, ENNReal.ofReal (r ^ δ / (r + ‖y‖) ^ (n + δ)) ∂μ
-        ≤ ∫⁻ _ in closedBall (0 : E) r, ENNReal.ofReal (r ^ (-n)) ∂μ :=
-          setLIntegral_mono' measurableSet_closedBall fun y _ ↦ ENNReal.ofReal_le_ofReal <|
-            (div_le_div_of_nonneg_left (by positivity) (Real.rpow_pos_of_pos hr _)
-              (Real.rpow_le_rpow hr.le (by linarith [norm_nonneg y]) (by positivity))).trans_eq <|
-              by rw [← Real.rpow_sub hr, show δ - (n + δ) = -n by ring]
-      _ ≤ ENNReal.ofReal (r ^ (-n)) * μ (ball (0 : E) r) := by
-          rw [setLIntegral_const, ← ball_union_sphere]
-          exact mul_le_mul_right ((measure_union_le _ _).trans_eq <| by
-            rw [Measure.addHaar_sphere_of_ne_zero μ 0 hr.ne', add_zero]) _
-      _ = ENNReal.ofReal (μ.real (ball (0 : E) 1)) := by
-          rw [Measure.addHaar_ball_of_pos μ 0 hr, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
-            ← Real.rpow_natCast r, ← Real.rpow_add hr, neg_add_cancel, Real.rpow_zero,
-            ENNReal.ofReal_one, one_mul, Measure.real_def,
-            ENNReal.ofReal_toReal measure_ball_lt_top.ne]
-  rw [← lintegral_add_compl _ measurableSet_closedBall]
-  exact (add_le_add h1
-    (setLIntegral_ofReal_rpow_div_add_norm_rpow_compl_closedBall_le (μ := μ) hδ hr.le)).trans_eq
-    (by rw [← ENNReal.ofReal_add (by positivity) (by positivity)]; congr 1; ring)
-
-/-- **Schur's test** for the scale-`r` kernel `(x, y) ↦ r ^ δ / (r + dist x y) ^ (n + δ)`: for
-Hölder conjugate exponents `p, q : ℝ≥0∞` and a.e. measurable `f, g : E → ℝ≥0∞`,
-`∫⁻ x, ∫⁻ y, f x * (r ^ δ / (r + dist x y) ^ (n + δ) * g y) ∂μ ∂μ ≤
-μ.real (ball 0 1) * (1 + n / δ) * ‖f‖_p * ‖g‖_q`. -/
-theorem lintegral_lintegral_mul_ofReal_rpow_div_add_dist_rpow_mul_le {δ r : ℝ} (hδ : 0 < δ)
-    (hr : 0 ≤ r) {f g : E → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
-    {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q] :
-    ∫⁻ x, ∫⁻ y,
-      f x * (ENNReal.ofReal (r ^ δ / (r + dist x y) ^ ((Module.finrank ℝ E : ℝ) + δ)) * g y)
-      ∂μ ∂μ ≤
-      ENNReal.ofReal (μ.real (ball (0 : E) 1) * (1 + (Module.finrank ℝ E : ℝ) / δ)) *
-        eLpNorm f p μ * eLpNorm g q μ := by
-  rcases hr.eq_or_lt with rfl | hr
-  · simp [Real.zero_rpow hδ.ne']
-  have hcont : Continuous fun p : E × E ↦
-      r ^ δ / (r + dist p.1 p.2) ^ ((Module.finrank ℝ E : ℝ) + δ) := by
-    refine continuous_const.div ?_ fun p ↦
-      (Real.rpow_pos_of_pos (by linarith [dist_nonneg (x := p.1) (y := p.2)]) _).ne'
-    exact (continuous_const.add continuous_dist).rpow_const fun p ↦
-      Or.inl (by linarith [dist_nonneg (x := p.1) (y := p.2)] : (0 : ℝ) < r + dist p.1 p.2).ne'
-  have hk : AEMeasurable (Function.uncurry fun x y : E ↦
-      ENNReal.ofReal (r ^ δ / (r + dist x y) ^ ((Module.finrank ℝ E : ℝ) + δ))) (μ.prod μ) :=
-    (ENNReal.continuous_ofReal.comp hcont).measurable.aemeasurable
-  have h := lintegral_lintegral_mul_mul_le hk hf hg (p := p) (q := q)
-    (ae_of_all _ fun x ↦ lintegral_ofReal_rpow_div_add_dist_rpow_le hδ hr.le x)
-    (ae_of_all _ fun y ↦ by
-      simpa only [dist_comm] using lintegral_ofReal_rpow_div_add_dist_rpow_le hδ hr.le y)
-  have hA : 0 < μ.real (ball (0 : E) 1) * (1 + (Module.finrank ℝ E : ℝ) / δ) :=
-    mul_pos (ENNReal.toReal_pos (measure_ball_pos μ 0 zero_lt_one).ne' measure_ball_lt_top.ne)
-      (by positivity)
-  rwa [← ENNReal.rpow_add _ _ (ENNReal.ofReal_pos.2 hA).ne' ENNReal.ofReal_ne_top,
-    sub_add_cancel, ENNReal.rpow_one] at h
-
-end
 
 end TauCeti
