@@ -379,7 +379,8 @@ private theorem staircase_chain (hF : Function.Injective (staircase f)) {p v : �
       ring
     have hlt := staircase_iterate_mul_lt_of_mul_lt hF m hε (staircase_iterate_ne_self hF hp _)
       (staircase_add_ne_self (torusIndex_nsmul_eq_zero hv _) hp) ht ih
-    rw [← Function.iterate_add_apply, staircase_iterate_add f hvt] at hlt
+    rw [← Function.iterate_add_apply,
+      staircase_iterate_add f (torusIndex_nsmul_eq_zero hv _)] at hlt
     rw [show (j + 1 + 1) * m = m + (j + 1) * m by ring]
     simp only [Prod.fst_add, Prod.snd_add, nsmul_fst', nsmul_snd'] at hlt h ⊢
     push_cast at hlt ⊢

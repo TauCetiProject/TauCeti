@@ -197,7 +197,8 @@ theorem torusTilingWeight_eq_pow_heightChange [NeZero n₁] [NeZero n₂] {ω : 
     Fintype.card_fin] at hsum
   rw [torusTilingWeight_eq_prod_torusChoice hω, ← Finset.prod_fiberwise' Finset.univ _ t]
   simp only [Finset.prod_const, Fin.prod_univ_three]
-  congr 3 <;> omega
+  congr 3
+  omega
 
 /-! ### The Boltzmann measure -/
 
