@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DensePoles
-import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.NormSub
 import TauCeti.Probability.Distributions.Uniform.Ball.LogarithmicPotential
 
 /-!
@@ -99,22 +100,18 @@ radius `ρ`. -/
 theorem isLeast_image_neg_mul_log_enorm_closedBall {c ρ : ℝ} (hc : 0 ≤ c) (hρ : 0 < ρ) :
     IsLeast ((fun y : ℂ ↦ -((c : EReal) * ENNReal.log ‖y‖ₑ)) '' closedBall 0 ρ)
       ((-(c * log ρ) : ℝ) : EReal) := by
-  have hρ' : ENNReal.log (ENNReal.ofReal ρ) = (log ρ : EReal) := ENNReal.log_ofReal_of_pos hρ
-  have hnorm : ‖(ρ : ℂ)‖ = ρ := by rw [Complex.norm_real, Real.norm_of_nonneg hρ.le]
-  refine ⟨⟨(ρ : ℂ), mem_closedBall_zero_iff.2 hnorm.le, ?_⟩, ?_⟩
-  · beta_reduce
-    rw [← ofReal_norm, hnorm, hρ', ← EReal.coe_mul, EReal.coe_neg]
+  obtain ⟨y, hy⟩ := (NormedSpace.sphere_nonempty (x := (0 : ℂ))).2 hρ.le
+  refine ⟨⟨y, sphere_subset_closedBall hy, ?_⟩, ?_⟩
+  · rw [EReal.coe_neg, ← coe_mul_log_eNorm_sub_of_mem_sphere hρ hy, sub_zero]
   · rintro _ ⟨y, hy, rfl⟩
-    rw [EReal.coe_neg, EReal.coe_mul, ← hρ', EReal.neg_le_neg_iff]
-    refine mul_le_mul_of_nonneg_left ?_ (EReal.coe_nonneg.2 hc)
-    rw [ENNReal.log_le_log_iff, ← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal (mem_closedBall_zero_iff.1 hy)
+    rw [EReal.coe_neg, EReal.neg_le_neg_iff, ← sub_zero y]
+    exact coe_mul_log_eNorm_sub_le hc hy
 
 /-- `-(c log ‖y‖)` is nonnegative on the closed unit disc. -/
 theorem neg_mul_log_enorm_nonneg {c : ℝ} (hc : 0 ≤ c) {y : ℂ} (hy : ‖y‖ ≤ 1) :
     0 ≤ -((c : EReal) * ENNReal.log ‖y‖ₑ) := by
-  simpa using (isLeast_image_neg_mul_log_enorm_closedBall hc one_pos).2
-    ⟨y, mem_closedBall_zero_iff.2 hy, rfl⟩
+  simpa using EReal.neg_nonneg.2 (coe_mul_log_eNorm_sub_nonpos (a := (0 : ℂ)) hc
+    (mem_closedBall_zero_iff.2 hy))
 
 /-- **The first alternative of Hartogs' lemma.** The superharmonic functions
 `s_k(y) = -(k log ‖y‖)` tend to `⊤` uniformly on each compact subset of the unit disc. In the sign
@@ -123,17 +120,9 @@ theorem forall_eventually_lt_neg_mul_log_enorm :
     ∀ K ⊆ ball (0 : ℂ) 1, IsCompact K → ∀ M : ℝ,
       ∀ᶠ k : ℕ in atTop, ∀ y ∈ K, (M : EReal) < -(((k : ℝ) : EReal) * ENNReal.log ‖y‖ₑ) := by
   intro K hK1 hK M
-  obtain ⟨ρ, hρ1, hKρ⟩ := exists_lt_subset_ball hK.isClosed hK1
-  -- Enlarge `ρ` so that `0 < ρ < 1`; then `-log ρ > 0`.
-  set ρ' := max ρ (1 / 2)
-  have hρ' : 0 < ρ' := lt_max_of_lt_right one_half_pos
-  have hlog : 0 < -log ρ' := neg_pos.2 (log_neg hρ' (max_lt hρ1 one_half_lt_one))
-  filter_upwards [(tendsto_natCast_atTop_atTop.atTop_mul_const hlog).eventually_gt_atTop M]
-    with k hk y hy
-  have hle := (isLeast_image_neg_mul_log_enorm_closedBall (Nat.cast_nonneg k) hρ').2
-    ⟨y, ball_subset_closedBall (ball_subset_ball (le_max_left _ _) (hKρ hy)), rfl⟩
-  refine lt_of_lt_of_le (EReal.coe_lt_coe_iff.2 ?_) hle
-  linarith
+  filter_upwards [forall_eventually_natCast_mul_log_eNorm_sub_lt K hK1 hK (-M)] with k hk y hy
+  rw [EReal.lt_neg_comm, ← EReal.coe_neg, ← sub_zero y]
+  exact hk y hy
 
 /-- **The integral of `-(c log ‖y‖)` over the unit disc** is `cπ/2`. -/
 theorem setLIntegral_ball_toENNReal_neg_mul_log_enorm {c : ℝ} (hc : 0 ≤ c) :
