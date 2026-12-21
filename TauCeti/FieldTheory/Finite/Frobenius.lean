@@ -7,7 +7,10 @@ module
 
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
+public import Mathlib.FieldTheory.SeparableClosure
 import Mathlib.Algebra.Algebra.ZMod
+import Mathlib.FieldTheory.Finite.GaloisField
+import Mathlib.LinearAlgebra.FixedSubmodule
 import TauCeti.Algebra.CharP.Frobenius.Fixed
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Card
@@ -53,6 +56,11 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
   `K`-algebra.
 * `TauCeti.FiniteField.add_mul_pow_natCard`: the `q`-power map fixes coefficients from `K`,
   `(m + n * e) ^ q = m + n * e ^ q` for `m n : K`.
+* `TauCeti.FiniteField.isLinearMap_pow_of_mem_powers_natCard`,
+  `TauCeti.FiniteField.mem_powers_natCard_of_isLinearMap_pow`, and
+  `TauCeti.FiniteField.isLinearMap_pow_iff_mem_powers_natCard`: over a finite field `F`, the power
+  map `a ↦ a ^ i` is `F`-linear whenever `i` is a power of `Nat.card F`, and on any separably
+  closed extension of `F` the converse holds as well.
 * `TauCeti.FiniteField.pow_natCard_sq_eq_self_of_sq_eq_algebraMap`: in a ring without zero
   divisors, a square root of an element of `K` is fixed by the `q ^ 2`-power map.
 * `TauCeti.FiniteField.mem_frobeniusFixedSubalgebra`: membership in the fixed subalgebra is the
@@ -282,6 +290,63 @@ theorem exists_iterateFrobenius_ne_of_card_eq_sq {n : ℕ}
   refine exists_iterateFrobenius_ne hq ?_
   rw [← Nat.cast_card, hK]
   exact_mod_cast lt_self_pow₀ hq one_lt_two
+
+/-- If `i` is a power of `Nat.card F` for a finite field `F`, then `a ↦ a ^ i` is `F`-linear on
+every commutative `F`-algebra `A`. -/
+theorem isLinearMap_pow_of_mem_powers_natCard (F : Type*) {A : Type*} [Field F] [_root_.Finite F]
+    [CommRing A] [Algebra F A] {i : ℕ} (hi : i ∈ Submonoid.powers (Nat.card F)) :
+    IsLinearMap F (fun a : A ↦ a ^ i) := by
+  let _ : Fintype F := Fintype.ofFinite F
+  obtain ⟨n, rfl⟩ := hi
+  have hfun : (fun a : A ↦ a ^ Nat.card F ^ n) = ⇑(_root_.FiniteField.frobeniusAlgHom F A ^ n) := by
+    funext a
+    rw [frobeniusAlgHom_pow_apply]
+  rw [hfun]
+  exact (_root_.FiniteField.frobeniusAlgHom F A ^ n).toLinearMap.isLinear
+
+/-- If `a ↦ a ^ i` is `F`-linear on a separably closed extension `k` of a finite field `F`, then
+`i` is a power of `Nat.card F`.
+
+Adapted from `New.Variety.mem_powers_card_of_isLinearMap_pow` in
+`grh/src/Lib/Shimura/Deformation/TangentCount.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem mem_powers_natCard_of_isLinearMap_pow (F : Type*) {k : Type*} {i : ℕ} [Field F]
+    [_root_.Finite F] [Field k] [Algebra F k] [IsSepClosed k]
+    (h_lin : IsLinearMap F fun a : k ↦ a ^ i) :
+    i ∈ Submonoid.powers (Nat.card F) := by
+  let _ : Fintype F := Fintype.ofFinite F
+  let P : Polynomial F := Polynomial.X ^ (Fintype.card F * i) - Polynomial.X
+  have h_sep : P.Separable := galois_poly_separable _ _ (ringChar.dvd (by simp))
+  have h_ne : Fintype.card F * i ≠ 0 ∧ Fintype.card F * i ≠ 1 := by
+    simpa [Fintype.one_lt_card.ne'] using h_lin.map_zero
+  have h_two : 2 ≤ Fintype.card F * i := (Nat.two_le_iff _).mpr h_ne
+  let Φ : k →ₗ[F] k := h_lin.mk' _ ∘ₗ (_root_.FiniteField.frobeniusAlgHom F k).toLinearMap
+  have h_roots : Polynomial.rootSet P k = (Φ.fixedSubmodule : Set k) := by
+    ext a
+    simp [Φ, P, Polynomial.mem_rootSet, h_sep.ne_zero, sub_eq_zero, ← pow_mul]
+  let V : Submodule F k := Φ.fixedSubmodule.copy (Polynomial.rootSet P k) h_roots
+  let _ : Fintype V := Polynomial.rootSetFintype P k
+  have h_card : Fintype.card F * i = Fintype.card F ^ Module.finrank F V := calc
+    Fintype.card F * i = P.natDegree := by
+      rw [Polynomial.natDegree_sub_eq_left_of_natDegree_lt, Polynomial.natDegree_X_pow]
+      rw [Polynomial.natDegree_X, Polynomial.natDegree_X_pow]
+      exact h_two
+    _ = Fintype.card V :=
+      (Polynomial.card_rootSet_eq_natDegree h_sep
+        (IsSepClosed.splits_of_separable (P.map (algebraMap F k)) h_sep.map)).symm
+    _ = Fintype.card F ^ Module.finrank F V := Module.card_eq_pow_finrank
+  have h_pos : Module.finrank F V ≠ 0 := fun h_zero ↦ by simp [h_card, h_zero] at h_two
+  have h_pow : Fintype.card F * Fintype.card F ^ (Module.finrank F V - 1) = Fintype.card F * i :=
+    (mul_pow_sub_one h_pos _).trans h_card.symm
+  exact ⟨Module.finrank F V - 1, by simpa [Nat.card_eq_fintype_card] using h_pow⟩
+
+/-- On a separably closed extension `k` of a finite field `F`, the power map `a ↦ a ^ i` is
+`F`-linear if and only if `i` is a power of `Nat.card F`. -/
+theorem isLinearMap_pow_iff_mem_powers_natCard (F : Type*) {k : Type*} {i : ℕ} [Field F]
+    [_root_.Finite F] [Field k] [Algebra F k] [IsSepClosed k] :
+    IsLinearMap F (fun a : k ↦ a ^ i) ↔ i ∈ Submonoid.powers (Nat.card F) :=
+  ⟨mem_powers_natCard_of_isLinearMap_pow F, isLinearMap_pow_of_mem_powers_natCard F⟩
 
 end TauCeti.FiniteField
 
