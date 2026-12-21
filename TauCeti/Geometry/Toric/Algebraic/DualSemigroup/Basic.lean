@@ -30,7 +30,7 @@ A splitting character projects the dual semigroups of opposite rays onto common 
 ## Main declarations
 
 * `TauCeti.Toric.characterProjection`: projection along a splitting character.
-* `TauCeti.Toric.posShift` and `TauCeti.Toric.negShift`: restrictions to the two ray semigroups.
+* `TauCeti.Toric.rayShift` projects characters from any cone to the ray semigroup.
 
 * `TauCeti.Toric.dualSemigroup`: integral characters nonnegative on a cone.
 * `TauCeti.Toric.nsmulSaturated_dualSemigroup`: the dual semigroup of any cone is saturated under
@@ -316,48 +316,38 @@ theorem characterProjection_of_nonpos (e : N →+ ℤ) (a : N →+ ℤ) (ha : a 
   rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr ha), neg_smul, ← sub_eq_add_neg]
   rfl
 
-/-- Restrict character projection to the nonnegative half-space. -/
-def posShift (he : e v = 1) :
-    dualSemigroup hi (rayCone i v) →+ dualSemigroup hi (rayCone i v) where
+/-- Project the characters of a cone onto the characters annihilating the ray. -/
+def rayShift (σ : PointedCone ℝ V) (he : e v = 1) :
+    dualSemigroup hi σ →+ dualSemigroup hi (rayCone i v) where
   toFun a := ⟨characterProjection v e a.val,
     (mem_dualSemigroup_rayCone_iff hi v _).mpr (characterProjection_apply_self he a.val).ge⟩
   map_zero' := Subtype.ext (map_zero (characterProjection v e))
   map_add' a b := Subtype.ext (map_add (characterProjection v e) a.val b.val)
 
-@[simp↓] theorem posShift_val_apply_self (he : e v = 1) (a : dualSemigroup hi (rayCone i v)) :
-    (posShift hi he a).val v = 0 :=
+@[simp↓] theorem rayShift_val_apply_self (σ : PointedCone ℝ V) (he : e v = 1)
+    (a : dualSemigroup hi σ) :
+    (rayShift hi σ he a).val v = 0 :=
   characterProjection_apply_self he a.val
 
-/-- Restrict character projection to the nonpositive half-space. -/
-def negShift (he : e v = 1) :
-    dualSemigroup hi (rayCone i (-v)) →+ dualSemigroup hi (rayCone i v) where
-  toFun a := ⟨characterProjection v e a.val,
-    (mem_dualSemigroup_rayCone_iff hi v _).mpr (characterProjection_apply_self he a.val).ge⟩
-  map_zero' := Subtype.ext (map_zero (characterProjection v e))
-  map_add' a b := Subtype.ext (map_add (characterProjection v e) a.val b.val)
-
-@[simp↓] theorem negShift_val_apply_self (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
-    (negShift hi he a).val v = 0 :=
-  characterProjection_apply_self he a.val
 
 @[simp] theorem posShift_val (he : e v = 1) (a : dualSemigroup hi (rayCone i v)) :
-    (posShift hi he a).val = a.val - (a.val v).toNat • e :=
+    (rayShift hi (rayCone i v) he a).val = a.val - (a.val v).toNat • e :=
   characterProjection_of_nonneg e a.val ((mem_dualSemigroup_rayCone_iff hi v _).mp a.property)
 
 @[simp] theorem negShift_val (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
-    (negShift hi he a).val = a.val + (-a.val v).toNat • e :=
+    (rayShift hi (rayCone i (-v)) he a).val = a.val + (-a.val v).toNat • e :=
   characterProjection_of_nonpos e a.val ((mem_dualSemigroup_rayCone_neg_iff hi v _).mp a.property)
 
 theorem negShift_val_add_nsmul_neg (he : e v = 1) (a : dualSemigroup hi (rayCone i (-v))) :
-    (negShift hi he a).val + (-a.val v).toNat • (-e) = a.val := by
+    (rayShift hi (rayCone i (-v)) he a).val + (-a.val v).toNat • (-e) = a.val := by
   simp [negShift_val]
 
 theorem posShift_eq_of_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i v)}
-    (ha : a.val v = 0) : posShift hi he a = a :=
+    (ha : a.val v = 0) : rayShift hi (rayCone i v) he a = a :=
   Subtype.ext (characterProjection_eq_self e ha)
 
 theorem negShift_eq_of_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i (-v))}
-    (ha : a.val v = 0) : (negShift hi he a).val = a.val :=
+    (ha : a.val v = 0) : (rayShift hi (rayCone i (-v)) he a).val = a.val :=
   characterProjection_eq_self e ha
 
 /-- Nonnegative degree on the positive ray. -/
@@ -369,20 +359,8 @@ def posDegree (v : N) : dualSemigroup hi (rayCone i v) →+ ℕ where
       ((mem_dualSemigroup_rayCone_iff hi v _).mp a.property)
       ((mem_dualSemigroup_rayCone_iff hi v _).mp b.property)]
 
-/-- Nonnegative degree on the opposite ray. -/
-def negDegree (v : N) : dualSemigroup hi (rayCone i (-v)) →+ ℕ where
-  toFun a := (-a.val v).toNat
-  map_zero' := by simp
-  map_add' a b := by
-    have ha := (mem_dualSemigroup_rayCone_neg_iff hi v _).mp a.property
-    have hb := (mem_dualSemigroup_rayCone_neg_iff hi v _).mp b.property
-    rw [AddSubmonoid.coe_add, AddMonoidHom.add_apply, neg_add, Int.toNat_add (by omega) (by omega)]
-
 @[simp] theorem posDegree_apply (v : N) (a : dualSemigroup hi (rayCone i v)) :
     posDegree hi v a = (a.val v).toNat := (rfl)
-
-@[simp] theorem negDegree_apply (v : N) (a : dualSemigroup hi (rayCone i (-v))) :
-    negDegree hi v a = (-a.val v).toNat := (rfl)
 
 end Shifts
 

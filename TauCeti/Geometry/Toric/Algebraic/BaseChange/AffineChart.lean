@@ -424,12 +424,14 @@ theorem isPullback_faceAffineChartMap (hτσ : τ.IsFaceOf σ) :
     (AlgebraicGeometry.isPullback_addMonoidAlgebraSpec R S (dualSemigroup hi σ)).flip
   simpa using (AlgebraicGeometry.isPullback_addMonoidAlgebraSpec R S (dualSemigroup hi τ)).flip
 
+/-- The ray monomial restricts to its character on the torus. -/
 theorem faceAffineChartRingMap_rayMonomial {v : N} (e : N →+ ℤ) (he : e v = 1) :
     faceAffineChartRingMap R hi (bot_isFaceOf_rayCone i v) (rayMonomial R hi e he) =
       single ⟨e, by simp⟩ (1 : R) := by
   rw [rayMonomial, faceAffineChartRingMap_single]
   exact congrArg (single · (1 : R)) (Subtype.ext (rayCharacter_val ..))
 
+/-- Pullback along a face chart inclusion precomposes with its map of coordinate rings. -/
 theorem specHomRingHom_comp_faceAffineChartMap {σ τ : PointedCone ℝ V}
     (h : τ.IsFaceOf σ) {P : Scheme.{u}} (f : P ⟶ affineChart R hi τ) :
     specHomRingHom (f ≫ faceAffineChartMap R hi h) =

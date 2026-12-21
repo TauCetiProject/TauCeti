@@ -151,19 +151,35 @@ theorem specHomRingHom_def {A : Type u} [CommRing A] {P : Scheme.{u}}
     (f : P ⟶ Spec (.of A)) :
     specHomRingHom f = ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop).hom := (rfl)
 
-@[simp↓] theorem specHomRingHom_toSpecΓ_comp_SpecMap {A : Type u} [CommRing A] {P : Scheme.{u}}
+-- Evaluate the adjunction unit before the general composition formulas.
+@[simp↓ high] theorem specHomRingHom_toSpecΓ_comp_SpecMap {A : Type u} [CommRing A] {P : Scheme.{u}}
     (β : A →+* Γ(P, ⊤)) :
     specHomRingHom (P.toSpecΓ ≫ Spec.map (CommRingCat.ofHom β)) = β := by
   rw [specHomRingHom_def]
   exact congrArg CommRingCat.Hom.hom (ΓSpecIso_inv_ΓSpec_adjunction_homEquiv
     (X := P) (CommRingCat.ofHom β))
 
+/-- Morphisms to an affine scheme agree if they pull back functions identically. -/
 theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
     {f g : P ⟶ Spec (.of A)} (h : specHomRingHom f = specHomRingHom g) : f = g := by
   rw [specHomRingHom_def, specHomRingHom_def] at h
   exact ext_to_Spec (CommRingCat.hom_ext h)
 
-@[simp] theorem specHomRingHom_comp_SpecMap {A B : Type u} [CommRing A] [CommRing B]
+/-- Pullback of global functions determines the morphism to the affine scheme. -/
+theorem specHomRingHom_injective {A : Type u} [CommRing A] {P : Scheme.{u}} :
+    Function.Injective (specHomRingHom (P := P) (A := A)) :=
+  fun _ _ h ↦ ext_of_specHomRingHom_eq h
+
+/-- Pullback along a composite acts on global sections in reverse order. -/
+@[simp] theorem specHomRingHom_comp {A : Type u} [CommRing A] {P Q : Scheme.{u}}
+    (g : Q ⟶ P) (f : P ⟶ Spec (.of A)) :
+    specHomRingHom (g ≫ f) = g.appTop.hom.comp (specHomRingHom f) := by
+  rw [specHomRingHom_def, Scheme.Hom.comp_appTop, ← Category.assoc, specHomRingHom_def]
+  rfl
+
+/-- Pulling back along a composite with `Spec.map` precomposes with the given ring map. -/
+-- Use the coordinate ring map before expanding arbitrary compositions.
+@[simp↓] theorem specHomRingHom_comp_SpecMap {A B : Type u} [CommRing A] [CommRing B]
     {P : Scheme.{u}} (f : P ⟶ Spec (.of B)) (φ : A →+* B) :
     specHomRingHom (f ≫ Spec.map (CommRingCat.ofHom φ)) = (specHomRingHom f).comp φ :=
   congrArg CommRingCat.Hom.hom <| by
