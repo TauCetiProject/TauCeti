@@ -59,9 +59,6 @@ of `Λ_R`: over a commutative ring the inclusion `ι : Λ_R → QSym_R` is a mor
 
 * `TauCeti.QuasisymmetricFunction.comul_of_stableMonomialQuasisymmetric`: the coproduct of `M_α`.
 * `TauCeti.QuasisymmetricFunction.comul_of_stableFundamentalQuasisymmetric`: the coproduct of `F_α`.
-* `TauCeti.QuasisymmetricFunction.of_stableMonomialQuasisymmetric_congr`,
-  `TauCeti.QuasisymmetricFunction.of_stableMonomialQuasisymmetric_of_blocks_eq_nil`: in `QSym_R`,
-  `M_α` depends only on the blocks of `α`, and is `1` when `α` has none.
 * `TauCeti.QuasisymmetricFunction.C_counit`, `TauCeti.QuasisymmetricFunction.counit_of_ne_zero`: the
   counit is the specialization to the empty alphabet, and vanishes in positive degree.
 * `TauCeti.QuasisymmetricFunction.splitSpecialization_comul`: the comultiplication splits the
@@ -221,21 +218,6 @@ theorem splitSpecialization_comul (d e : ℕ) (x : QuasisymmetricFunction R) :
   exact DFunLike.congr_fun h x
 
 /-! ### The coalgebra and bialgebra laws -/
-
-/-- `M_α`, as an element of `QSym_R`, depends only on the blocks of `α`. -/
-theorem of_stableMonomialQuasisymmetric_congr {m : ℕ} {α : Composition m}
-    {β : Composition n} (h : α.blocks = β.blocks) :
-    (DirectSum.of _ m (stableMonomialQuasisymmetric R α) : QuasisymmetricFunction R) =
-      DirectSum.of _ n (stableMonomialQuasisymmetric R β) := by
-  have h' : (⟨m, α⟩ : Σ n, Composition n) = ⟨n, β⟩ := Composition.sigma_eq_iff_blocks_eq.mpr h
-  rw [← monomialBasis_apply ⟨m, α⟩, h', monomialBasis_apply]
-
-/-- `M_α` is `1` when `α` has no blocks, in whichever form its degree `0` is given. -/
-theorem of_stableMonomialQuasisymmetric_of_blocks_eq_nil {α : Composition n}
-    (h : α.blocks = []) :
-    (DirectSum.of _ n (stableMonomialQuasisymmetric R α) : QuasisymmetricFunction R) = 1 :=
-  (of_stableMonomialQuasisymmetric_congr (β := Composition.ones 0) (by simp [h])).trans
-    (of_stableMonomialQuasisymmetric_zero _)
 
 /-- The counit of `1` is `1`, stated before the bialgebra structure is available. -/
 private theorem counit_one_aux :
