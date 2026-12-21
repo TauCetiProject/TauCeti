@@ -116,25 +116,23 @@ theorem comp_faceProjection
   let t := univ.map e
   have hi (i : I) (x : G) : ⟪w i, x⟫ = ⟪v (e i), faceProjection ℝ v t x⟫ := by
     rw [hw, faceProjection_def, inner_starProjection_left_eq_right]
+  have hsub (s : Finset I) : s.map e ⊆ t := map_subset_map.mpr (subset_univ s)
   have hfix (s : Finset I) (x : G) (hx : faceProjection ℝ v (s.map e) x = x) :
-      faceProjection ℝ v t x = x ∧ faceProjection ℝ w s x = x := by
+      faceProjection ℝ w s x = x := by
     rw [faceProjection_eq_self_iff] at hx
     have ht : faceProjection ℝ v t x = x := (faceProjection_eq_self_iff _ _ _).mpr
-      (fun j hj ↦ hx j (fun hj' ↦ hj ((map_subset_map (f := e)).mpr (subset_univ s) hj')))
-    refine ⟨ht, (faceProjection_eq_self_iff _ _ _).mpr fun i his ↦ ?_⟩
+      (fun j hj ↦ hx j (fun hj' ↦ hj (hsub s hj')))
+    refine (faceProjection_eq_self_iff _ _ _).mpr fun i his ↦ ?_
     rw [hi, ht]
     exact hx _ (by simpa using his)
   have hp (s : Finset I) :
-      faceProjection ℝ v (s.map e) ∘L faceProjection ℝ v t = faceProjection ℝ v (s.map e) ∧
       faceProjection ℝ v (s.map e) ∘L faceProjection ℝ w s = faceProjection ℝ v (s.map e) := by
     simp only [faceProjection_def]
     simp only [faceProjection_def, starProjection_eq_self_iff] at hfix
-    constructor <;> apply starProjection_comp_starProjection_of_le <;> intro x hx
-    · exact (hfix s x hx).1
-    · exact (hfix s x hx).2
+    exact starProjection_comp_starProjection_of_le (fun x hx ↦ hfix s x hx)
   refine ⟨fun s ↦ (h.continuous _).const_smul _, fun s x ↦ ?_, fun x ↦ ?_⟩
   · rw [← h.proj (s.map e) (faceProjection ℝ w s x), ← ContinuousLinearMap.comp_apply,
-      (hp s).2, h.proj]
+      hp s, h.proj]
   · have hz : ∀ j ∉ t, ⟪v j, faceProjection ℝ v t x⟫ = 0 := by
       rw [← faceProjection_eq_self_iff, faceProjection_def, starProjection_eq_self_iff]
       simp
@@ -144,7 +142,8 @@ theorem comp_faceProjection
     rw [Function.comp_apply, h.eq_sum_powerset hz, hs, sum_map]
     refine sum_congr rfl fun s _ ↦ ?_
     have hq : q (s.map e) (faceProjection ℝ v t x) = q (s.map e) x := by
-      rw [← h.proj, ← ContinuousLinearMap.comp_apply, (hp s).1, h.proj]
+      rw [← h.proj, ← ContinuousLinearMap.comp_apply, faceProjection_comp_of_subset v (hsub s),
+        h.proj]
     simp only [RelEmbedding.coe_toEmbedding, mapEmbedding_apply, theta_def,
       innerSL_apply_apply, prod_map, hi, hq, smul_smul]
     congr 1

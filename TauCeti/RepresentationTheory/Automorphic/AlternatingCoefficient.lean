@@ -13,7 +13,8 @@ public import TauCeti.RepresentationTheory.Automorphic.DenominatorInversion
 
 Arthur's (17.7) defines a coefficient by an alternating sum over larger parabolics.
 The summands have poles even on walls of the dual basis. We identify this sum with
-the smooth coefficient obtained by successive division in (17.9).
+the smooth coefficient obtained by successive division in (17.9). The relative
+denominators, alternating sum and smooth extension use Euclidean volume.
 
 We label a face by the set `I` of simple coroots in its Levi. Its free coordinates
 in `TauCeti.ArthurFamily.IsChamberExpansion` are thus `Iᶜ`. Restriction to this face
@@ -23,8 +24,10 @@ the system on the interval above `I` introduces the signed dual denominators.
 
 * `Module.Basis.arthurFaceCoefficient_eq_arthurAlternatingSum` gives (17.7) for each
   face on its own regular locus. The coefficients take values in a complex normed space.
-* `Module.Basis.eq_arthurFaceCoefficient_of_isChamberExpansion` compares these extensions
-  with any cleared expansion having the same normalization ratio at the chosen face.
+* `Module.Basis.eq_smul_arthurFaceCoefficient_of_isChamberExpansion` converts the extension
+  to any cleared normalization. For fixed Haar measures on coroot spans,
+  `Module.Basis.eq_smul_arthurFaceCoefficient_of_isCorootExpansion` gives the factor
+  in terms of lattice covolumes.
 * `Module.Basis.tendsto_arthurAlternatingSum` gives the limit through regular parameters
   at every point, including the value at zero used in the splitting formula.
 
@@ -132,7 +135,7 @@ private theorem exists_arthurFaceCoefficient :
     b.arthurInvTheta_smul_eq_sum_of_isChamberExpansion e x I ?_ h hx⟩
   exact fun J _ ↦ congrArg (· • q Jᶜ x) (ha J)
 
-/-- The smooth face coefficient `d'_Q` for the chamber with simple coroots `e ∘ b`.
+/-- The smooth face coefficient `d'_Q` with Euclidean volume for the coroots `e ∘ b`.
 Here `I` indexes the coroots in the Levi of `Q`. The argument belongs to the ambient
 parameter space, and the coefficient factors through projection off these coroots. -/
 def arthurFaceCoefficient (hd : ContDiff ℝ ∞ d) (I : Finset ι) : H → F :=
@@ -167,8 +170,8 @@ section AlternatingSum
 
 variable {W : Type*} [AddCommMonoid W]
 
-/-- The alternating sum in Arthur's (17.7) at a regular parameter. Its totalized
-reciprocals on the walls need not give the value of the smooth extension. -/
+/-- The alternating sum in Arthur's (17.7) with Euclidean volume at a regular parameter.
+Its totalized reciprocals on the walls need not give the value of the smooth extension. -/
 def arthurAlternatingSum [SMul ℂ W] (d : H → W) (I : Finset ι) (x : H) : W :=
   ∑ J ∈ Icc I univ, b.signedArthurInvHatTheta (e.arthurImagFunctional x) I J •
     b.arthurInvTheta (e.arthurImagFunctional x) J univ • d (faceProjection ℝ (e ∘ b) Jᶜ x)
@@ -210,9 +213,33 @@ theorem eq_arthurFaceCoefficient (I : Finset ι) {g : H → F} (hg : Continuous 
   exact (he x hx).trans
     (b.arthurFaceCoefficient_eq_arthurAlternatingSum e hd I x fun J _ ↦ hx J).symm
 
-/-- Identify an existing cleared chamber coefficient with the smooth extension of
-(17.7). Only the ratio of normalizations at this face matters. The other face
-coefficients may be normalized independently. -/
+/-- Recover a cleared chamber coefficient by multiplying the Euclidean extension
+of (17.7) by the ratio of the Euclidean and given multipliers at this face. -/
+theorem eq_smul_arthurFaceCoefficient_of_isChamberExpansion {a : Finset ι → ℂˣ}
+    {q : Finset ι → H → F} (I : Finset ι)
+    (h : IsChamberExpansion (fun i ↦ _root_.innerSL ℝ (e (b i))) a
+      (faceProjection ℝ (e ∘ b)) d q) :
+    q Iᶜ = (Complex.I ^ #Iᶜ /
+      (covolume (span ℤ (Set.range (b.relativeBasis (subset_univ I)))) : ℂ) /
+      ((a ∅ : ℂ) / a Iᶜ)) • b.arthurFaceCoefficient e hd I := by
+  let c := fun J : Finset ι ↦ Complex.I ^ #Jᶜ /
+    (covolume (span ℤ (Set.range (b.relativeBasis (subset_univ J)))) : ℂ)
+  have hc (J) : c J ≠ 0 := div_ne_zero (pow_ne_zero _ Complex.I_ne_zero)
+    (Complex.ofReal_ne_zero.mpr (covolume_ne_zero _ _))
+  rw [← inv_div, eq_inv_smul_iff₀ (div_ne_zero (div_ne_zero (a ∅).ne_zero (a Iᶜ).ne_zero) (hc I))]
+  apply b.eq_arthurFaceCoefficient e hd I ((h.continuous _).const_smul _)
+  intro x hx
+  let g := fun J : Finset ι ↦ ((a ∅ : ℂ) / a Jᶜ / c J) • q Jᶜ x
+  rw [Pi.smul_apply, arthurAlternatingSum_def]
+  refine b.eq_sum_signedArthurInvHatTheta_smul (e.arthurImagFunctional x)
+    (g := g) (subset_univ I) (fun J _ ↦ hx J) fun J _ ↦
+      b.arthurInvTheta_smul_eq_sum_of_isChamberExpansion e x J ?_ h (hx J)
+  intro L _
+  dsimp only [g]
+  rw [smul_smul, mul_div_cancel₀ _ (hc L)]
+
+/-- With the Euclidean normalization ratio at this face, the cleared coefficient
+is the smooth extension of (17.7). Other faces may be normalized independently. -/
 theorem eq_arthurFaceCoefficient_of_isChamberExpansion {a : Finset ι → ℂˣ}
     {q : Finset ι → H → F} (I : Finset ι)
     (ha : (a ∅ : ℂ) / a Iᶜ = Complex.I ^ #Iᶜ /
@@ -220,23 +247,33 @@ theorem eq_arthurFaceCoefficient_of_isChamberExpansion {a : Finset ι → ℂˣ}
     (h : IsChamberExpansion (fun i ↦ _root_.innerSL ℝ (e (b i))) a
       (faceProjection ℝ (e ∘ b)) d q) :
     q Iᶜ = b.arthurFaceCoefficient e hd I := by
-  apply b.eq_arthurFaceCoefficient e hd I (h.continuous _)
-  intro x hx
-  let c := fun J : Finset ι ↦ Complex.I ^ #Jᶜ /
-    (covolume (span ℤ (Set.range (b.relativeBasis (subset_univ J)))) : ℂ)
-  have hc (J) : c J ≠ 0 := div_ne_zero (pow_ne_zero _ Complex.I_ne_zero)
-    (Complex.ofReal_ne_zero.mpr (covolume_ne_zero _ _))
-  let g := fun J : Finset ι ↦ ((a ∅ : ℂ) / a Jᶜ / c J) • q Jᶜ x
-  have hg : g I = q Iᶜ x := by
-    dsimp only [g]
-    rw [ha, div_self (hc I), one_smul]
-  rw [← hg, arthurAlternatingSum_def]
-  refine b.eq_sum_signedArthurInvHatTheta_smul (e.arthurImagFunctional x)
-    (g := g) (subset_univ I) (fun J _ ↦ hx J) fun J _ ↦
-      b.arthurInvTheta_smul_eq_sum_of_isChamberExpansion e x J ?_ h (hx J)
-  intro L _
-  dsimp only [g]
-  rw [smul_smul, mul_div_cancel₀ _ (hc L)]
+  rw [b.eq_smul_arthurFaceCoefficient_of_isChamberExpansion e hd I h, ← ha,
+    div_self (div_ne_zero (a ∅).ne_zero (a Iᶜ).ne_zero), one_smul]
+
+attribute [local instance] Module.Finite.span_range in
+/-- For fixed Haar measures, the factor converting the Euclidean coefficient to
+the splitting coefficient is the full Haar covolume divided by the Haar covolume
+on the Levi and the Euclidean covolume of the projected lattice. -/
+theorem eq_smul_arthurFaceCoefficient_of_isCorootExpansion [MeasurableSpace H] [BorelSpace H]
+    (μ : ∀ s : Finset ι, Measure (span ℝ (Set.range ((e ∘ b) ∘ (Subtype.val : ↥s → ι)))))
+    [∀ s, (μ s).IsAddHaarMeasure] {q : Finset ι → H → F} (I : Finset ι) :
+    let hv : LinearIndependent ℝ (e ∘ b) :=
+      b.linearIndependent.map' e.toLinearMap (LinearMap.ker_eq_bot.mpr e.injective)
+    let vol := fun s : Finset ι ↦ covolume (span ℤ (Set.range (Basis.span
+      (hv.comp (Subtype.val : ↥s → ι) Subtype.val_injective)))) (μ s)
+    hv.IsCorootExpansion μ d q →
+      q Iᶜ = (vol univ / (vol I * covolume (span ℤ (Set.range
+        (b.relativeBasis (subset_univ I)))))) • b.arthurFaceCoefficient e hd I := by
+  intro hv vol h
+  rw [b.eq_smul_arthurFaceCoefficient_of_isChamberExpansion e hd I h, ← Complex.coe_smul]
+  congr 1
+  have hn (s : Finset ι) :
+      ((hv.comp (Subtype.val : ↥s → ι) Subtype.val_injective).arthurNormalization (μ s) : ℂ) =
+        Complex.I ^ #s / (vol s : ℂ) :=
+    LinearIndependent.coe_arthurNormalization _ _
+  rw [hn, hn, compl_empty, compl_compl, card_univ, ← card_compl_add_card I, pow_add,
+    Complex.ofReal_div, Complex.ofReal_mul]
+  field_simp [Complex.I_ne_zero, vol, covolume_ne_zero]
 
 open Filter Topology in
 /-- Limit of the alternating sum at an arbitrary parameter, in particular at zero,
