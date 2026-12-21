@@ -72,8 +72,8 @@ noncomputable abbrev rightRegular : ModCat.{0} (SingleObj ℤᵐᵒᵖ)ᵒᵖ :=
 theorem isCoseparator_coefficients : IsCoseparator coefficients := by
   let i : ModuleCat.of ℤ (ULift.{0} (AddCircle (1 : ℚ))) ⟶ coefficients :=
     ModuleCat.ofHom ((LinearMap.inl ℤ _ ℤ).comp ULift.moduleEquiv.toLinearMap)
-  have : Mono i := (ModuleCat.mono_iff_injective i).2 fun x y h ↦
-    ULift.ext (congrArg Prod.fst h)
+  have : Mono i := (ModuleCat.mono_iff_injective i).2
+    ((LinearMap.inl_injective (R := ℤ)).comp ULift.moduleEquiv.injective)
   exact ModuleCat.isCoseparator_uliftAddCircle.of_mono i
 
 /-- Multiplication by `2` on the right regular module of `ℤ` is a monomorphism, since `ℤ` is
@@ -118,16 +118,11 @@ private def one : leftRegular.moduleObj ℤ (op (SingleObj.star _)) :=
 /-- The linear map `n ↦ (0, n)` from the value `ℤ` of the left regular module to `ℚ ⧸ ℤ × ℤ`. -/
 private noncomputable def toSnd :
     leftRegular.moduleObj ℤ (op (SingleObj.star _)) ⟶ coefficients :=
-  ConcreteCategory.ofHom (C := ModuleCat ℤ)
-    { toFun f := (0, MulOpposite.unop f)
-      map_add' _ _ := Prod.ext (add_zero 0).symm rfl
-      map_smul' n f := by
-        rw [AdditiveFunctor.moduleObj_smul]
-        ext
-        · simp
-        · simp only [Functor.map_zsmul, CategoryTheory.Functor.map_id, AddCommGrpCat.hom_zsmul,
-            AddCommGrpCat.hom_id, RingHom.id_apply, Prod.smul_snd]
-          exact MulOpposite.unop_smul n f }
+  -- `ModuleCat.ofHom` would synthesize the default integer action on the source instead of the
+  -- induced one of `moduleObj`, so the morphism is built with `ConcreteCategory.ofHom`.
+  ConcreteCategory.ofHom (C := ModuleCat ℤ) ((LinearMap.inr ℤ _ ℤ).comp
+    (MulOpposite.opAddEquiv.symm.toIntLinearEquiv
+      (modM := (leftRegular.moduleObj ℤ (op (SingleObj.star _))).isModule)).toLinearMap)
 
 private theorem toSnd_one : toSnd.hom one = (0, 1) :=
   (rfl)
