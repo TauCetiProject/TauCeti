@@ -233,6 +233,13 @@ lemma rightAnodyneExtensions_unionProd_ι {X Y : SSet.{u}} (A : X.Subcomplex) (B
     rightAnodyneExtensions (A.unionProd B).ι :=
   rightAnodyneExtensions_pushoutObjObjι (Subcomplex.unionProd.pushoutObjObj A B) hB
 
+/-- The product of a simplicial set with a right anodyne subcomplex inclusion is right anodyne. -/
+lemma rightAnodyneExtensions_top_prod_ι (X : SSet.{u}) {Y : SSet.{u}} (B : Y.Subcomplex)
+    (hB : rightAnodyneExtensions B.ι) :
+    rightAnodyneExtensions ((⊤ : X.Subcomplex).prod B).ι := by
+  rw [← Subcomplex.unionProd_bot_left]
+  exact rightAnodyneExtensions_unionProd_ι _ _ hB
+
 lemma leftAnodyneExtensions_unionProd_ι' {X Y : SSet.{u}} (A : X.Subcomplex) (B : Y.Subcomplex)
     (hA : leftAnodyneExtensions A.ι) :
     leftAnodyneExtensions (A.unionProd B).ι :=

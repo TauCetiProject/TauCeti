@@ -18,6 +18,9 @@ import TauCeti.CategoryTheory.Subfunctor.Basic
 
 * `CategoryTheory.Subfunctor.isPushout_preimage`: for `u : V' ⟶ Y` injective off `u⁻¹ U`, the
   square of `u⁻¹ U ⟶ V'`, `U ⟶ range u ⊔ U` and the maps induced by `u` is a pushout.
+* `CategoryTheory.Subfunctor.exists_extension_sup_range`: under the same injectivity hypothesis,
+  a map on `U` compatible with a map on the source of `u` extends to any subfunctor `W` with
+  `U ≤ W ≤ U ⊔ range u`.
 
 ## References
 

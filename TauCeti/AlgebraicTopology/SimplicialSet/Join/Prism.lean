@@ -187,6 +187,11 @@ lemma stage_zero (A : X.Subcomplex) (Y : SSet.{u}) (m : ℕ) :
   exact False.elim (Nat.not_lt_zero _
     (hx (y 0) (yonedaEquiv_apply_of_mem_joinFiber hy 0)))
 
+/-- The relative boundary is contained in every stage of the prism filtration. -/
+lemma le_stage (A : X.Subcomplex) (Y : SSet.{u}) (m i : ℕ) :
+    unionProd (range (map A.ι (𝟙 Y))) ∂Δ[m] ≤ stage A Y m i :=
+  (stage_zero A Y m).ge.trans (stage_mono A Y m (Nat.zero_le i))
+
 variable (x : (join (X ⊗ Δ[i]) (Y ⊗ Δ[j])) _⦋d⦌)
 
 private lemma coord {r : ℕ} {e : Fin 2} (a : (Δ[d] : SSet.{u}) _⦋r⦌)

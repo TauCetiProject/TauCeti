@@ -12,7 +12,6 @@ import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 import TauCeti.AlgebraicTopology.Quasicategory.TerminalVertex
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
-import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 import TauCeti.CategoryTheory.Monoidal.Closed.Swap
 import TauCeti.CategoryTheory.Subfunctor.Basic
 import TauCeti.CategoryTheory.Subfunctor.Pushout
@@ -28,8 +27,9 @@ It follows from an extension lemma for prisms on joins
 not both zero. A map to a quasicategory `C` from the union of `(∂Δ[n] ⋆ K) × Δ[m]` and
 `(Δ[n] ⋆ K) × ∂Δ[m]` extends to `(Δ[n] ⋆ K) × Δ[m]` as soon as its restriction to the corner
 `({n} ⋆ K) × {m}` is a limit cone. The prism is filtered by `SSet.join.prism.stage`. Every
-piece but the last is attached along a pushout-join with the left horn `K × Λ[j, 0]`, which is
-inner anodyne. The last piece is attached along `(∂(Δ[n] × Δ[m])) ⋆ (K × Δ[0])`. Extending
+piece but the last is attached along the pushout-join of a monomorphism with the left anodyne
+inclusion `K × Λ[j, 0] ⟶ K × Δ[j]`, so the attaching inclusion is inner anodyne. The last piece
+is attached along `(∂(Δ[n] × Δ[m])) ⋆ (K × Δ[0])`. Extending
 across it is a lifting problem in the slice over `K × Δ[0]`. Every new simplex of
 `Δ[n] × Δ[m]` ends at the corner `(n, m)`, where the cone is terminal.
 
@@ -58,11 +58,6 @@ section Extension
 
 open join join.prism
 
-/-- The relative boundary is contained in every stage of the prism filtration. -/
-private lemma le_stage {X : SSet.{u}} (A : X.Subcomplex) (m i : ℕ) :
-    unionProd (range (map A.ι (𝟙 K))) ∂Δ[m] ≤ stage A K m i :=
-  (stage_zero A K m).ge.trans (stage_mono A K m (Nat.zero_le i))
-
 /-- Every piece of the prism filtration but the last is attached along an inner anodyne map. -/
 private lemma exists_extension_stage_succ [C.Quasicategory] {X : SSet.{u}} (A : X.Subcomplex)
     {m i j : ℕ} (hj : 0 < j) (hm : i + j = m) (g : (stage A K m i : SSet) ⟶ C) :
@@ -89,29 +84,6 @@ private lemma exists_extension_stage_succ [C.Quasicategory] {X : SSet.{u}} (A : 
     (stage_succ A K i j).le g sq.lift fun d x hx ↦ ?_
   have hx' : x ∈ (unionJoin A' B').obj d := by rw [← hpre]; exact hx
   exact ConcreteCategory.congr_hom (NatTrans.congr_app sq.fac_left d) ⟨x, hx'⟩
-
-/-- A map from the boundary `∂Δ[n] × Δ[m] ∪ Δ[n] × ∂Δ[m]` of `Δ[n] × Δ[m]` that sends the corner
-`(n, m)` to a terminal vertex extends to `Δ[n] × Δ[m]`: every simplex outside the boundary
-projects onto both factors, so its last vertex is the corner. -/
-private lemma exists_extension_unionProd_of_isTerminalVertex {D : SSet.{u}} {n m : ℕ}
-    (F : (unionProd ∂Δ[n] ∂Δ[m] : SSet) ⟶ D) {x : (unionProd ∂Δ[n] ∂Δ[m] : SSet) _⦋0⦌}
-    (hx : x.val = (stdSimplex.obj₀Equiv.symm (Fin.last n), stdSimplex.obj₀Equiv.symm (Fin.last m)))
-    (hF : D.IsTerminalVertex (F.app _ x)) :
-    ∃ G : Δ[n] ⊗ Δ[m] ⟶ D, (unionProd ∂Δ[n] ∂Δ[m]).ι ≫ G = F := by
-  refine exists_extension_of_boundary_at_vertex _ F (fun d ↦ Fin.last d) D.IsTerminalVertex
-    (fun _ σ₀ h ↦ (isTerminalVertex_iff_last_vertex _).1 h σ₀ rfl) fun d e ↦ ⟨x, ?_, hF⟩
-  have hz : e.simplex ∉ (unionProd ∂Δ[n] ∂Δ[m]).obj _ := fun h ↦ e.notMem ⟨⟨_, h⟩, rfl⟩
-  rw [mem_unionProd_iff, not_or, mem_boundary_iff_notMem_range,
-    mem_boundary_iff_notMem_range] at hz
-  push Not at hz
-  have hlast {k : ℕ} (s : (Δ[k] : SSet.{u}) _⦋d⦌) (hs : ∀ i, ∃ j, s j = i) :
-      s (Fin.last d) = Fin.last k := by
-    obtain ⟨j, hj⟩ := hs (Fin.last k)
-    exact Fin.last_le_iff.mp (hj ▸ s.down.toOrderHom.monotone (Fin.le_last j))
-  -- The inclusion of a subcomplex acts on each simplex by the subtype projection.
-  change x.val = _
-  rw [hx, ← hlast _ hz.2, ← hlast _ hz.1]
-  apply Prod.ext <;> ext a <;> simp
 
 /-- The corner `(n, m)` of `Δ[n] × Δ[m]`, a vertex of its boundary unless `n` and `m` are both
 zero. -/
@@ -146,7 +118,7 @@ restriction to the corner `({n} ⋆ K) × {m}` is a limit cone. -/
 private lemma exists_extension_stage_last {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0)
     {p : K ⟶ C} {c : (slice p) _⦋0⦌} (hc : slice.IsLimit p c) (g : (stage ∂Δ[n] K m m : SSet) ⟶ C)
     (hcg : (slice.objEquiv c).val =
-      lastCorner hnm K ≫ Subfunctor.homOfLe (le_stage ∂Δ[n] m m) ≫ g) :
+      lastCorner hnm K ≫ Subfunctor.homOfLe (le_stage ∂Δ[n] K m m) ≫ g) :
     ∃ g' : (stage ∂Δ[n] K m (m + 1) : SSet) ⟶ C,
       Subfunctor.homOfLe (stage_mono ∂Δ[n] K m m.le_succ) ≫ g' = g := by
   have hpre := preimage_stage_piece_last ∂Δ[n] K m
@@ -201,7 +173,7 @@ theorem slice.IsLimit.exists_extension_unionProd [C.Quasicategory] {n m : ℕ}
     (hcf : (slice.objEquiv c).val = lastCorner hnm K ≫ f) :
     ∃ g : join Δ[n] K ⊗ Δ[m] ⟶ C, (unionProd _ _).ι ≫ g = f := by
   have key : ∀ i ≤ m + 1, ∃ g : (stage ∂Δ[n] K m i : SSet) ⟶ C,
-      Subfunctor.homOfLe (le_stage ∂Δ[n] m i) ≫ g = f := by
+      Subfunctor.homOfLe (le_stage ∂Δ[n] K m i) ≫ g = f := by
     intro i hi
     induction i with
     | zero => exact ⟨Subfunctor.homOfLe (stage_zero ∂Δ[n] K m).le ≫ f, by
@@ -218,7 +190,7 @@ theorem slice.IsLimit.exists_extension_unionProd [C.Quasicategory] {n m : ℕ}
   obtain ⟨g, hg⟩ := key (m + 1) le_rfl
   refine ⟨(topIso _).inv ≫ Subfunctor.homOfLe (stage_last ∂Δ[n] K m).ge ≫ g, ?_⟩
   have h : (unionProd _ _).ι ≫ (topIso _).inv ≫ Subfunctor.homOfLe (stage_last ∂Δ[n] K m).ge =
-      Subfunctor.homOfLe (le_stage ∂Δ[n] m (m + 1)) := by
+      Subfunctor.homOfLe (le_stage ∂Δ[n] K m (m + 1)) := by
     rw [← cancel_mono (Subfunctor.ι _)]
     simp
   rw [reassoc_of% h, hg]
@@ -262,9 +234,9 @@ private lemma exists_lift_pre_join_boundary [C.Quasicategory] {n m : ℕ}
     simp [v, yonedaEquiv_symm_zero]
   obtain ⟨g, hg⟩ := hd.exists_extension_unionProd (Or.inl n.succ_ne_zero) (sq.desc _ _ hw) (by
     rw [hdv, ihomObj₀Equiv_app, hcorner]
-    simp [sq.inr_desc, lift_whiskerRight_assoc, comp_lift_assoc, comp_const]
-    -- The remaining corner maps agree by the local definition of v.
-    rfl)
+    rw [yonedaEquiv_symm_zero]
+    simp [v, yonedaEquiv_symm_zero, sq.inr_desc, lift_whiskerRight_assoc,
+      comp_lift_assoc, comp_const])
   refine ⟨curry g, ?_, ?_⟩
   · rw [← curry_natural_left, ← unionProd.ι₁_ι_assoc, hg, sq.inl_desc, curry_uncurry]
   · rw [curry_pre_app, ← toRange_ι (join.map ∂Δ[n + 1].ι (𝟙 K)), comp_whiskerRight_assoc,
