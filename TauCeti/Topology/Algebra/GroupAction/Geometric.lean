@@ -7,15 +7,15 @@ module
 
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Topology.MetricSpace.ProperSpace
-public import TauCeti.Topology.Algebra.GroupAction.Quotient
+public import TauCeti.Topology.Algebra.GroupAction.Cocompact
 
 /-!
 # Cobounded, metrically proper and geometric actions
 
 An action on a pseudometric space is cobounded if the translates of a bounded set cover the
-space. It is metrically proper if only finitely many translates of any bounded set meet that
-set. A geometric action is an isometric, metrically proper and cobounded action on a nonempty
-space.
+space. It is metrically proper if only finitely many acting elements move a bounded set to
+meet itself. A geometric action is an isometric, metrically proper and cobounded action on
+a nonempty space.
 
 On proper pseudometric spaces, metric properness agrees with proper discontinuity, and for
 a continuous group action coboundedness agrees with compactness of the orbit space.
@@ -121,23 +121,27 @@ theorem isCoboundedAction_iff_exists_closedBall (x₀ : X) :
   · rintro ⟨r, hr⟩
     exact ⟨closedBall x₀ r, isBounded_closedBall, hr⟩
 
-/-- On a proper space, coboundedness is equivalent to the existence of a compact set whose
-translates cover the space. -/
-@[to_additive isCoboundedAddAction_iff_exists_isCompact /-- On a proper space, coboundedness
-of an additive action is equivalent to the existence of a compact set whose translates cover
-the space. -/]
-theorem isCoboundedAction_iff_exists_isCompact [ProperSpace X] :
-    IsCoboundedAction G X ↔ ∃ K : Set X, IsCompact K ∧ ∀ x : X, ∃ g : G, ∃ k ∈ K, g • k = x := by
-  constructor
-  · rintro ⟨B, hB, hcover⟩
-    refine ⟨closure B, hB.isCompact_closure, fun x ↦ ?_⟩
-    obtain ⟨g, b, hb, hgb⟩ := hcover x
-    exact ⟨g, b, subset_closure hb, hgb⟩
-  · rintro ⟨K, hK, hcover⟩
-    exact ⟨K, hK.isBounded, hcover⟩
+/-- A cocompact action on a pseudometric space is cobounded. -/
+@[to_additive IsCocompactAddAction.isCoboundedAddAction /-- A cocompact additive action on a
+pseudometric space is cobounded. -/]
+theorem IsCocompactAction.isCoboundedAction (h : IsCocompactAction G X) :
+    IsCoboundedAction G X := by
+  obtain ⟨K, hK, hcover⟩ := (isCocompactAction_def G X).1 h
+  exact ⟨K, hK.isBounded, hcover⟩
 
-/-- A metrically proper action is properly discontinuous. In particular, point stabilisers are
-finite by `ProperlyDiscontinuousSMul.finite_stabilizer'`. -/
+/-- On a proper pseudometric space, coboundedness is equivalent to cocompactness. -/
+@[to_additive isCoboundedAddAction_iff_isCocompactAddAction /-- On a proper pseudometric space,
+coboundedness of an additive action is equivalent to cocompactness. -/]
+theorem isCoboundedAction_iff_isCocompactAction [ProperSpace X] :
+    IsCoboundedAction G X ↔ IsCocompactAction G X := by
+  refine ⟨?_, IsCocompactAction.isCoboundedAction⟩
+  rw [isCocompactAction_def]
+  rintro ⟨B, hB, hcover⟩
+  refine ⟨closure B, hB.isCompact_closure, fun x ↦ ?_⟩
+  obtain ⟨g, b, hb, hgb⟩ := hcover x
+  exact ⟨g, b, subset_closure hb, hgb⟩
+
+/-- A metrically proper action is properly discontinuous. -/
 @[to_additive /-- A metrically proper
 additive action is properly discontinuous. -/]
 theorem IsMetricallyProperAction.properlyDiscontinuousSMul (h : IsMetricallyProperAction G X) :
@@ -146,6 +150,20 @@ theorem IsMetricallyProperAction.properlyDiscontinuousSMul (h : IsMetricallyProp
     apply (h (K ∪ L) (hK.isBounded.union hL.isBounded)).subset
     intro g hg
     exact hg.mono (inter_subset_inter (image_mono subset_union_left) subset_union_right)
+
+/-- A metrically proper action has finite point stabilizers. -/
+@[to_additive /-- A metrically proper additive action has finite point stabilizers. -/]
+theorem IsMetricallyProperAction.finite_stabilizer' (h : IsMetricallyProperAction G X) (x : X) :
+    {g : G | g • x = x}.Finite := by
+  let := h.properlyDiscontinuousSMul
+  exact ProperlyDiscontinuousSMul.finite_stabilizer' G x
+
+/-- The stabilizer subgroup of a point under a metrically proper group action is finite. -/
+@[to_additive /-- The stabilizer subgroup of a point under a metrically proper additive group
+action is finite. -/]
+theorem IsMetricallyProperAction.finite_stabilizer {H : Type*} [Group H] [MulAction H X]
+    (h : IsMetricallyProperAction H X) (x : X) : (MulAction.stabilizer H x : Set H).Finite :=
+  h.finite_stabilizer' x
 
 /-- On a proper pseudometric space, an action is metrically proper if and only if it is properly
 discontinuous. -/
@@ -166,17 +184,19 @@ space is compact. -/]
 theorem isCoboundedAction_iff_compactSpace_orbitRelQuotient (G X : Type*) [Group G]
     [PseudoMetricSpace X] [ProperSpace X] [MulAction G X] [ContinuousConstSMul G X] :
     IsCoboundedAction G X ↔ CompactSpace (MulAction.orbitRel.Quotient G X) := by
-  rw [isCoboundedAction_iff_exists_isCompact,
-    MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact]
-  constructor
-  · rintro ⟨K, hK, hcover⟩
-    refine ⟨K, hK, fun x ↦ ?_⟩
-    obtain ⟨g, k, hk, rfl⟩ := hcover x
-    exact ⟨g⁻¹, by simpa using hk⟩
-  · rintro ⟨K, hK, hcover⟩
-    refine ⟨K, hK, fun x ↦ ?_⟩
-    obtain ⟨g, hg⟩ := hcover x
-    exact ⟨g⁻¹, g • x, hg, inv_smul_smul g x⟩
+  exact isCoboundedAction_iff_isCocompactAction.trans
+    (isCocompactAction_iff_compactSpace_orbitRelQuotient G X)
+
+/-- On a nonempty proper pseudometric space, an isometric action is geometric exactly when
+it is properly discontinuous and cocompact. -/
+@[to_additive isGeometricAddAction_iff_isCocompactAddAction /-- On a nonempty proper pseudometric
+space, an isometric additive action is geometric exactly when it is properly discontinuous
+and cocompact. -/]
+theorem isGeometricAction_iff_isCocompactAction [ProperSpace X] [Nonempty X] [IsIsometricSMul G X] :
+    IsGeometricAction G X ↔ ProperlyDiscontinuousSMul G X ∧ IsCocompactAction G X := by
+  rw [IsGeometricAction, isMetricallyProperAction_iff_properlyDiscontinuousSMul,
+    isCoboundedAction_iff_isCocompactAction]
+  exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨inferInstance, inferInstance, h⟩⟩
 
 /-- An isometric group action on a nonempty proper pseudometric space is geometric if and only
 if it is properly discontinuous and its orbit space is compact. -/
@@ -187,8 +207,6 @@ theorem isGeometricAction_iff (G X : Type*) [Group G] [PseudoMetricSpace X] [Pro
     [Nonempty X] [MulAction G X] [IsIsometricSMul G X] :
     IsGeometricAction G X ↔
       ProperlyDiscontinuousSMul G X ∧ CompactSpace (MulAction.orbitRel.Quotient G X) := by
-  rw [IsGeometricAction, isMetricallyProperAction_iff_properlyDiscontinuousSMul,
-    isCoboundedAction_iff_compactSpace_orbitRelQuotient]
-  exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨inferInstance, inferInstance, h⟩⟩
+  rw [isGeometricAction_iff_isCocompactAction, isCocompactAction_iff_compactSpace_orbitRelQuotient]
 
 end TauCeti
