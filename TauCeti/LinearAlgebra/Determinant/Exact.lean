@@ -582,7 +582,7 @@ private theorem detLineFourTermEquiv_detLineShortExactCancelEquiv_ιMulti
       (exteriorPower.ιMulti K _ (g.rangeRestrict ∘ v) ⊗ₜ exteriorPower.ιMulti K _ (h ∘ z)) :
         ExteriorAlgebra K C) = ExteriorAlgebra.ιMulti K _ (Fin.append (g ∘ v) z) :=
     coe_detLineShortExactEquiv_tmul _ _ _ _ _
-  have hr := finrank_range_eq_finrank_range_add_of_exact_comp hf hfg hf' hfg' hj hjπ hπg
+  have hr := finrank_range_eq_finrank_range_add_of_exact hf hfg hf' hfg' hj hjπ hπg
   have hjfu : ⇑j ∘ (⇑f ∘ u) = ⇑f' ∘ u := funext fun i ↦ LinearMap.congr_fun hjf (u i)
   have hgjv : ⇑g' ∘ (⇑j ∘ v) = ⇑ι ∘ (⇑g ∘ v) := funext fun i ↦ LinearMap.congr_fun hgj (v i)
   have hz' : ⇑h' ∘ (⇑ι ∘ z) = ⇑h ∘ z := funext fun i ↦ LinearMap.congr_fun hhι (z i)
