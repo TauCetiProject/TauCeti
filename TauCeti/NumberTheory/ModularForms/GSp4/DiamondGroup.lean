@@ -35,9 +35,10 @@ quotient: the Klingen characters at the primes of `Q` assemble into a surjection
 K₀(Q) / K₁(Q) ≃* Δ_Q   (TauCeti.GSp.klingenLevelPi.quotientKlingenLevelPlusPiEquivPiUnits).
 ```
 
-This is the deck group of the cover `X₁(Q) → X₀(Q)` of Siegel threefolds, through which the
-diamond operators act. Taylor–Wiles patching uses the intermediate covers `X_Δ(Q)` attached to
-quotients `Δ = Δ_Q / D`. Their level is the preimage
+As motivation only (no Siegel threefold or cover is formalized here): when the level away from
+`Q` is neat, this quotient is the deck group of the cover `X₁(Q) → X₀(Q)` of Siegel threefolds,
+through which the diamond operators act, and Taylor–Wiles patching uses the intermediate covers
+`X_Δ(Q)` attached to quotients `Δ = Δ_Q / D`. This file formalizes their level groups: the preimage
 `K_D(Q) = {γ ∈ K₀(Q) : ⟨γ⟩ ∈ D}` (`TauCeti.GSp.klingenDiamondLevel`), which lies between `K₁(Q)`
 and `K₀(Q)`, equals `K₁(Q)` for `D = ⊥` and `K₀(Q)` for the trivial quotient `D = ⊤`, and satisfies
 `K₀(Q) / K_D(Q) ≃* Δ_Q / D`.
@@ -133,14 +134,13 @@ theorem klingenLevelPlusPi_le_klingenLevelPi (f : ∀ x, R x →+* K x) (i : l) 
 namespace klingenLevelPi
 
 variable (l) in
-/-- The **diamond map** `K₀(Q) →* Δ_Q = ∏_x (K x)ˣ`: the family of the Klingen characters
+/-- The **diamond map** `K₀(Q) →* Δ_Q = ∏_x (K x)ˣ`: the product of the Klingen characters
 `γ ↦ f x (γ_x)_{inl i, inl i}` of the reductions of the components. Its kernel is `K₁(Q)`
 (`TauCeti.GSp.klingenLevelPi.ker_character`). -/
 noncomputable def character (f : ∀ x, R x →+* K x) (i : l) :
     klingenLevelPi l f i →* ∀ x, (K x)ˣ :=
-  MonoidHom.pi fun x ↦ (klingenLevel.character l (f x) i).comp
-    (((Pi.evalMonoidHom (fun x ↦ GSp l (R x)) x).comp (klingenLevelPi l f i).subtype).codRestrict
-      (klingenLevel l (f x) i) fun γ ↦ mem_klingenLevelPi_iff.1 γ.property x)
+  (MonoidHom.piMap fun x ↦ klingenLevel.character l (f x) i).comp
+    (Subgroup.piEquiv fun x ↦ klingenLevel l (f x) i).toMonoidHom
 
 /-- The component at `x` of the diamond map is `f x (γ_x)_{inl i, inl i}`. -/
 @[simp]
@@ -148,18 +148,19 @@ theorem coe_character_apply (f : ∀ x, R x →+* K x) (i : l) (γ : klingenLeve
     (character l f i γ x : K x) =
       f x (((((γ : ∀ x, GSp l (R x)) x : GSp l (R x)) : GL (l ⊕ l) (R x)) :
         Matrix (l ⊕ l) (l ⊕ l) (R x)) (Sum.inl i) (Sum.inl i)) := by
-  rw [character, MonoidHom.pi_apply, MonoidHom.comp_apply, klingenLevel.coe_character]
-  rfl
+  -- Unfold `character` and `MonoidHom.comp`, seeing `γ` as an element of the product subgroup.
+  change ((MonoidHom.piMap fun x ↦ klingenLevel.character l (f x) i)
+    (Subgroup.piEquiv (fun x ↦ klingenLevel l (f x) i) ⟨γ, γ.property⟩) x : K x) = _
+  rw [MonoidHom.piMap_apply, klingenLevel.coe_character, Subgroup.coe_piEquiv_apply]
 
 /-- **The kernel of the diamond map is `K₁(Q)`.** -/
 theorem ker_character (f : ∀ x, R x →+* K x) (i : l) :
     (character l f i).ker = (klingenLevelPlusPi l f i).subgroupOf (klingenLevelPi l f i) := by
-  ext γ
-  have hγ := mem_klingenLevelPi_iff.1 γ.property
-  simp only [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_klingenLevelPlusPi_iff,
-    mem_klingenLevelPlus_iff, funext_iff, Units.ext_iff, coe_character_apply, Pi.one_apply,
-    Units.val_one]
-  exact ⟨fun h x ↦ ⟨mem_klingenLevel_iff.1 (hγ x), h x⟩, fun h x ↦ (h x).2⟩
+  have h := TauCeti.subgroup_pi_subgroupOf_pi Set.univ (fun x ↦ klingenLevelPlus l (f x) i)
+    fun x ↦ klingenLevel l (f x) i
+  simp only [← klingenLevel.ker_character, ← MonoidHom.ker_piMap, MonoidHom.comap_ker] at h
+  -- `h` is the claim with `klingenLevelPi`, `klingenLevelPlusPi` and `character` unfolded.
+  exact h.symm
 
 /-- **`K₁(Q)` is normal in `K₀(Q)`.** -/
 instance normal_klingenLevelPlusPi (f : ∀ x, R x →+* K x) (i : l) :
@@ -170,18 +171,14 @@ instance normal_klingenLevelPlusPi (f : ∀ x, R x →+* K x) (i : l) :
 /-- When every `f x` is surjective and reflects units, the diamond map `K₀(Q) →* Δ_Q` is
 surjective: the components are lifted one prime at a time. -/
 theorem character_surjective {f : ∀ x, R x →+* K x} [∀ x, IsLocalHom (f x)]
-    (hf : ∀ x, Function.Surjective (f x)) (i : l) : Function.Surjective (character l f i) := by
-  intro u
-  choose γ hγ using fun x ↦ klingenLevel.character_surjective (hf x) i (u x)
-  refine ⟨⟨fun x ↦ γ x, mem_klingenLevelPi_iff.2 fun x ↦ (γ x).property⟩, funext fun x ↦ ?_⟩
-  rw [← hγ x]
-  ext
-  simp
+    (hf : ∀ x, Function.Surjective (f x)) (i : l) : Function.Surjective (character l f i) :=
+  (Function.Surjective.piMap fun x ↦ klingenLevel.character_surjective (hf x) i).comp
+    (Subgroup.piEquiv fun x ↦ klingenLevel l (f x) i).surjective
 
 variable (l) in
 /-- **`K₀(Q) / K₁(Q) ≃* Δ_Q = ∏_x (K x)ˣ`** through the diamond map, when every `f x` is
-surjective and reflects units. For the reductions modulo the primes of `Q` this identifies the
-deck group of `X₁(Q) → X₀(Q)` with `∏_{x ∈ Q} (ℤ/xℤ)ˣ`. -/
+surjective and reflects units. For the reductions modulo the primes of `Q` this is the level-group
+quotient `K₀(Q) / K₁(Q) ≃* ∏_{x ∈ Q} (ℤ/xℤ)ˣ`. -/
 noncomputable def quotientKlingenLevelPlusPiEquivPiUnits {f : ∀ x, R x →+* K x}
     [∀ x, IsLocalHom (f x)] (hf : ∀ x, Function.Surjective (f x)) (i : l) :
     klingenLevelPi l f i ⧸ (klingenLevelPlusPi l f i).subgroupOf (klingenLevelPi l f i) ≃*
@@ -205,9 +202,10 @@ end klingenLevelPi
 
 variable (l) in
 /-- The **intermediate Klingen level** `K_D(Q)` of a subgroup `D` of the diamond group
-`Δ_Q = ∏_x (K x)ˣ`: the elements of `K₀(Q)` whose image under the diamond map lies in `D`. It is
-the level of the intermediate cover `X_Δ(Q)` for the quotient `Δ = Δ_Q / D`, with
-`K₀(Q) / K_D(Q) ≃* Δ_Q / D` (`TauCeti.GSp.klingenLevelPi.quotientKlingenDiamondLevelEquiv`). -/
+`Δ_Q = ∏_x (K x)ˣ`: the elements of `K₀(Q)` whose image under the diamond map lies in `D`, with
+`K₀(Q) / K_D(Q) ≃* Δ_Q / D` (`TauCeti.GSp.klingenLevelPi.quotientKlingenDiamondLevelEquiv`).
+In the motivating (not formalized) geometry it is the level of the intermediate cover `X_Δ(Q)` for
+the quotient `Δ = Δ_Q / D`. -/
 noncomputable def klingenDiamondLevel (f : ∀ x, R x →+* K x) (i : l)
     (D : Subgroup (∀ x, (K x)ˣ)) : Subgroup (∀ x, GSp l (R x)) :=
   (D.comap (klingenLevelPi.character l f i)).map (klingenLevelPi l f i).subtype
@@ -272,8 +270,8 @@ instance normal_klingenDiamondLevel (f : ∀ x, R x →+* K x) (i : l)
 
 variable (l) in
 /-- **`K₀(Q) / K_D(Q) ≃* Δ_Q / D`** through the diamond map, when every `f x` is surjective and
-reflects units: the deck group of the intermediate cover `X_Δ(Q) → X₀(Q)` is the quotient
-`Δ = Δ_Q / D`. -/
+reflects units: the level-group quotient `K₀(Q) / K_D(Q)` is the quotient `Δ = Δ_Q / D` of the
+diamond group. -/
 noncomputable def quotientKlingenDiamondLevelEquiv {f : ∀ x, R x →+* K x}
     [∀ x, IsLocalHom (f x)] (hf : ∀ x, Function.Surjective (f x)) (i : l)
     (D : Subgroup (∀ x, (K x)ˣ)) :
@@ -294,8 +292,8 @@ theorem quotientKlingenDiamondLevelEquiv_mk {f : ∀ x, R x →+* K x} [∀ x, I
       QuotientGroup.mk (character l f i γ) := by
   rw [quotientKlingenDiamondLevelEquiv, MulEquiv.trans_apply,
     QuotientGroup.quotientMulEquivOfEq_mk,
-    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk]
-  rfl
+    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk, MonoidHom.comp_apply,
+    QuotientGroup.mk'_apply]
 
 end klingenLevelPi
 
@@ -312,8 +310,8 @@ reflects units (both sides being `0` when some factor is infinite). -/
 theorem relIndex_klingenLevelPlusPi [Fintype ι] [∀ x, IsLocalHom (f x)]
     (hf : ∀ x, Function.Surjective (f x)) (i : l) :
     (klingenLevelPlusPi l f i).relIndex (klingenLevelPi l f i) = ∏ x, Nat.card (K x)ˣ := by
-  rw [← klingenDiamondLevel_bot, relIndex_klingenDiamondLevel hf, Subgroup.index_bot,
-    Nat.card_pi]
+  rw [klingenLevelPlusPi, klingenLevelPi, TauCeti.subgroup_relIndex_pi_univ]
+  exact Finset.prod_congr rfl fun x _ ↦ relIndex_klingenLevelPlus (hf x) i
 
 /-- **The level of the quotient `Δ_Q / Δ_Qⁿ`** for finite residue fields: the preimage in `K₀(Q)`
 of the `n`-th powers of `Δ_Q = ∏_x (K x)ˣ` has index `∏_x gcd(|(K x)ˣ|, n)`, since the unit
@@ -323,9 +321,9 @@ theorem relIndex_klingenDiamondLevel_range_powMonoidHom [Fintype ι] [∀ x, Fin
     [∀ x, IsLocalHom (f x)] (hf : ∀ x, Function.Surjective (f x)) (i : l) (n : ℕ) :
     (klingenDiamondLevel l f i (powMonoidHom n).range).relIndex (klingenLevelPi l f i) =
       ∏ x, (Nat.card (K x)ˣ).gcd n := by
-  rw [relIndex_klingenDiamondLevel hf,
-    show (powMonoidHom n : (∀ x, (K x)ˣ) →* _) = MonoidHom.piMap fun _ ↦ powMonoidHom n from rfl,
-    MonoidHom.range_piMap, subgroup_index_pi_univ]
+  have hpow : (powMonoidHom n : (∀ x, (K x)ˣ) →* _) = MonoidHom.piMap fun _ ↦ powMonoidHom n :=
+    MonoidHom.ext fun u ↦ funext fun x ↦ by simp
+  rw [relIndex_klingenDiamondLevel hf, hpow, MonoidHom.range_piMap, subgroup_index_pi_univ]
   exact Finset.prod_congr rfl fun x _ ↦ IsCyclic.index_powMonoidHom_range (G := (K x)ˣ) n
 
 /-! ### The Klingen levels at a finite set of primes -/
@@ -340,8 +338,8 @@ theorem relIndex_klingenLevelPlusPi_toZMod [Fintype ι] (i : l) :
     (klingenLevelPlusPi l (fun j ↦ PadicInt.toZMod (p := x j)) i).relIndex
         (klingenLevelPi l (fun j ↦ PadicInt.toZMod (p := x j)) i) =
       ∏ j, (x j - 1) := by
-  rw [relIndex_klingenLevelPlusPi fun _ ↦ ZMod.ringHom_surjective _]
-  simp [Nat.card_eq_fintype_card, Nat.totient_prime Fact.out]
+  rw [klingenLevelPlusPi, klingenLevelPi, TauCeti.subgroup_relIndex_pi_univ]
+  exact Finset.prod_congr rfl fun j _ ↦ relIndex_klingenLevelPlus_toZMod i
 
 /-- **The level of the quotient `Δ_Q / Δ_Qⁿ` at a finite family of primes**: the preimage in
 `K₀(Q)` of the `n`-th powers of `Δ_Q = ∏_{x ∈ Q} (ℤ/xℤ)ˣ` has index `∏_{x ∈ Q} gcd(x - 1, n)`.
@@ -376,8 +374,8 @@ example {f : Empty → ℤ_[3] →+* ZMod 3} (i : l) :
   ext γ
   simp
 
-/-- At `p = 5` and `Q = {11}`, `Δ_Q = (ℤ/11ℤ)ˣ` has order `10`: this is the degree of
-`X₁(Q) → X₀(Q)`. -/
+/-- At `p = 5` and `Q = {11}`, `Δ_Q = (ℤ/11ℤ)ˣ` has order `10`: this is the index
+`[K₀(Q) : K₁(Q)]`. -/
 example [Fact (Nat.Prime 11)] (i : Fin 2) :
     (klingenLevelPlusPi (Fin 2) (fun _ : Unit ↦ PadicInt.toZMod (p := 11)) i).relIndex
         (klingenLevelPi (Fin 2) (fun _ : Unit ↦ PadicInt.toZMod (p := 11)) i) = 10 := by
@@ -385,7 +383,7 @@ example [Fact (Nat.Prime 11)] (i : Fin 2) :
 
 /-- At `p = 5` and `Q = {11}`, the maximal `5`-power quotient of `Δ_Q` has order `5`, already
 reached by the quotient by the fifth powers and unchanged by the quotient by the `25`-th powers:
-the patching cover `X_Δ(Q) → X₀(Q)` has degree `5`, not `10`. -/
+the patching level `K_D(Q)` for `D = Δ_Q⁵` has index `5` in `K₀(Q)`, not `10`. -/
 example [Fact (Nat.Prime 11)] (i : Fin 2) :
     (klingenDiamondLevel (Fin 2) (fun _ : Unit ↦ PadicInt.toZMod (p := 11)) i
         (powMonoidHom 5).range).relIndex
