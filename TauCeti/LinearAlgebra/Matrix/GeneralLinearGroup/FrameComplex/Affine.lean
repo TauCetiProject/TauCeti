@@ -61,19 +61,6 @@ theorem rowFixingAffineFrameSystem_carrier (R : Type*) [Ring R] (m : Type*) [Fin
     (rowFixingAffineFrameSystem R m).carrier p = (affineFrameSystem R m).carrier p :=
   (rfl)
 
-/-- Subtracting the first vertex from the remaining vertices of an affine frame
-gives a linear frame on the free coordinates. -/
-theorem sub_first_mem_unimodularFrames {A : Matrix (m ⊕ Unit) (Fin (p + 1)) R}
-    (hA : A ∈ (affineFrameSystem R m).carrier (p + 1)) :
-    (of fun i j ↦ A (.inl i) (Fin.succ j) - A (.inl i) 0) ∈
-      unimodularFrames R m (Fin p) := by
-  obtain ⟨⟨B, hB⟩, hlast⟩ := mem_affineFrameSystem_carrier_iff.mp hA
-  refine ⟨B.submatrix Fin.succ Sum.inl, Matrix.ext fun i j ↦ ?_⟩
-  have h (c : Fin (p + 1)) := congrFun₂ hB i.succ c
-  simp only [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_unique, hlast, mul_one] at h
-  simpa [Matrix.mul_apply, mul_sub, Finset.sum_sub_distrib, Matrix.one_apply] using
-    congrArg₂ (· - ·) (h j.succ) (h 0)
-
 variable (R) in
 /-- The standard affine frame with vertices the origin and the basis vectors indexed by
 `f`, written in homogeneous coordinates. -/
@@ -82,13 +69,14 @@ def standardAffineFrame (f : Fin p ↪ m) :
   refine ⟨of (Sum.elim (fun i ↦ vecCons 0 fun j ↦ (1 : Matrix m m R) i (f j))
     (fun _ _ ↦ 1)), ?_⟩
   rw [rowFixingAffineFrameSystem_carrier, mem_affineFrameSystem_carrier_iff]
-  refine ⟨⟨of (Fin.cons (Sum.elim (fun i ↦ -∑ j, (1 : Matrix m m R) (f j) i)
-    (fun _ ↦ 1)) (fun j ↦ Sum.elim ((1 : Matrix m m R) (f j)) (fun _ ↦ 0))), ?_⟩,
-    fun _ ↦ rfl⟩
+  let g := lowerBlockGL (replicateRow Unit (1 : m → R))
+  let e : Fin (p + 1) → m ⊕ Unit := Fin.cons (Sum.inr ()) (Sum.inl ∘ f)
+  have he : Function.Injective e :=
+    Fin.cons_injective_of_injective (by simp) (Sum.inl_injective.comp f.injective)
+  refine ⟨?_, fun _ ↦ rfl⟩
+  convert submatrix_mem_unimodularFrames (A := g.val) ⟨_, Units.inv_mul g⟩ he using 1
   ext i j
-  cases i using Fin.cases <;> cases j using Fin.cases <;>
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, Fin.succ_inj,
-      Finset.filter_eq', eq_comm (a := (0 : Fin _))]
+  cases i <;> cases j using Fin.cases <;> simp [e, g]
 
 @[simp]
 theorem coe_standardAffineFrame (R : Type*) [Ring R] (f : Fin p ↪ m) :
@@ -124,7 +112,7 @@ theorem stabilizer_standardAffineFrame (R : Type*) [Ring R] (f : Fin p ↪ m) :
     cases i <;> cases j using Fin.cases <;>
       simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, h₀, h]
 
-variable {R : Type*} [CommRing R] {s : ℕ}
+variable {R : Type*} [Ring R] {s : ℕ}
 
 /-- In stable range an elementary matrix fixing the last row moves an affine
 frame to any prescribed standard affine frame. -/
@@ -137,7 +125,7 @@ theorem HasStableRangeLE.exists_smul_eq_standardAffineFrame (hR : HasStableRange
   have hA := A.property
   simp only [rowFixingAffineFrameSystem_carrier] at hA
   have hlast := (mem_affineFrameSystem_carrier_iff.mp hA).2
-  obtain ⟨u, hu, he⟩ := hR.exists_mem_elementarySubgroup_smul_eq_submatrix_one
+  obtain ⟨u, hu, he⟩ := hR.exists_mem_elementarySubgroup_mul_eq_submatrix_one
     f.injective (by simpa using hp) (sub_first_mem_unimodularFrames hA)
   let X : Matrix m Unit R := of fun i _ ↦ -A.val (.inl i) 0
   let d : GL (m ⊕ Unit) R := fromBlocksGL (u, 1)
@@ -149,7 +137,6 @@ theorem HasStableRangeLE.exists_smul_eq_standardAffineFrame (hR : HasStableRange
   · apply Subtype.ext
     rw [ColumnSystem.coe_smul, Subgroup.subtype_apply, Subgroup.coe_mk, Units.val_mul,
       Matrix.mul_assoc, coe_standardAffineFrame]
-    rw [GeneralLinearGroup.smul_def] at he
     have huA (i : m) (j : Fin p) :
         ∑ k, (u : Matrix m m R) i k * (A.val (.inl k) j.succ - A.val (.inl k) 0) =
           (1 : Matrix m m R) i (f j) := by

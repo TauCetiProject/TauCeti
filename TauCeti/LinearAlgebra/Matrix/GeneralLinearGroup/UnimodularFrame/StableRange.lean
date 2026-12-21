@@ -40,6 +40,8 @@ what remains to its standard position.
 
 ## Main results
 
+* `TauCeti.HasStableRangeLE.exists_mem_elementarySubgroup_mul_eq_submatrix_one`: the matrix
+  multiplication form of transitivity over arbitrary rings.
 * `TauCeti.HasStableRangeLE.exists_mem_elementarySubgroup_smul_eq_submatrix_one`: in the stable
   range, an elementary matrix carries a given `k`-frame of `Rⁿ` to a standard frame.
 * `TauCeti.HasStableRangeLE.exists_mem_elementarySubgroup_smul_eq`: in the stable range, `E_n(R)`
@@ -193,6 +195,19 @@ private theorem exists_mem_inf_mul_eq_submatrix_one (hR : HasStableRangeLE R s) 
     · rw [hgS j hj]
       exact (mem_columnRowFixingSubgroup_iff_mulVec.1 hg'.2).1 (f j) (Or.inr ⟨j, hj, rfl⟩)
 
+/-- **Transitivity on frames in the stable range.** Over a ring of Bass stable range at
+most `s`, every unimodular `k`-frame of `Rⁿ` with `|k| + s ≤ |n|` is moved to the standard frame
+`e_f` of an injective `f : k → n` by an elementary matrix. -/
+theorem HasStableRangeLE.exists_mem_elementarySubgroup_mul_eq_submatrix_one
+    (hR : HasStableRangeLE R s) {f : k → n} (hf : Function.Injective f)
+    (hk : Fintype.card k + s ≤ Fintype.card n) {A : Matrix n k R}
+    (hA : A ∈ unimodularFrames R n k) :
+    ∃ g ∈ elementarySubgroup n R, (g : Matrix n n R) * A = (1 : Matrix n n R).submatrix id f := by
+  obtain ⟨B, hB⟩ := hA
+  obtain ⟨g, hg, hgA⟩ := exists_mem_inf_mul_eq_submatrix_one hR ∅ hf (fun _ ↦ id)
+    (by simpa using hk) hB (fun _ _ ↦ False.elim)
+  exact ⟨g, hg.1, hgA⟩
+
 end Ring
 
 variable {R : Type*} [CommRing R]
@@ -230,11 +245,8 @@ theorem HasStableRangeLE.exists_mem_elementarySubgroup_smul_eq_submatrix_one
     (hR : HasStableRangeLE R s) {f : k → n} (hf : Function.Injective f)
     (hk : Fintype.card k + s ≤ Fintype.card n) {A : Matrix n k R}
     (hA : A ∈ unimodularFrames R n k) :
-    ∃ g ∈ elementarySubgroup n R, g • A = (1 : Matrix n n R).submatrix id f := by
-  obtain ⟨B, hB⟩ := hA
-  obtain ⟨g, hg, hgA⟩ := exists_mem_inf_mul_eq_submatrix_one hR ∅ hf (fun _ ↦ id)
-    (by simpa using hk) hB (fun _ _ ↦ False.elim)
-  exact ⟨g, hg.1, hgA⟩
+    ∃ g ∈ elementarySubgroup n R, g • A = (1 : Matrix n n R).submatrix id f :=
+  hR.exists_mem_elementarySubgroup_mul_eq_submatrix_one hf hk hA
 
 /-- Over a commutative ring of Bass stable range at most `s`, the elementary subgroup of `GL n R`
 acts transitively on the unimodular `k`-frames of `Rⁿ` as soon as `|k| + s ≤ |n|`. -/
