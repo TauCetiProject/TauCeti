@@ -112,23 +112,6 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimension
   [∀ j, MemTrivializationAtlas (t' j)] {χ : ν → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
   {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet} {b' : Module.Basis μ ℂ W}
 
-/-- Finite sums of families of operators of order `0` whose extensions `H^s(M; E) → H^q(M; F)`
-depend continuously on the parameter are again such families. -/
-private theorem sum_mem_and_continuous_sectionChartSobolevExtension {P : Type*}
-    [TopologicalSpace P] {α : Type*} (S : Finset α)
-    {A : α → P → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {s q : ℝ} (hq : q ≤ s)
-    (hA : ∀ a ∈ S, (∀ p, A a p ∈ sectionClassicalPseudodifferentialOperators 0) ∧
-      Continuous fun p ↦ sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (A a p) s q) :
-    (∀ p, ∑ a ∈ S, A a p ∈ sectionClassicalPseudodifferentialOperators 0) ∧
-      Continuous fun p ↦
-        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (∑ a ∈ S, A a p) s q := by
-  have hq' : q ≤ s - 0 := by rwa [sub_zero]
-  refine ⟨fun p ↦ Submodule.sum_mem _ fun a ha ↦ (hA a ha).1 p, ?_⟩
-  simp_rw [sectionChartSobolevExtension_sum_of_mem S (fun a ha ↦ (hA a ha).1 _) hψ hρψ hq']
-  exact continuous_finsetSum S fun a ha ↦ (hA a ha).2
-
 /-- The scalar multiplications by a jointly smooth family `c p` of complex-valued functions,
 tensored with a cut-off frame of `E` on the source side and a section `σ` of `F` on the target side,
 are operators of order `0` whose extensions `H^s(M; E) → H^q(M; F)`, `q ≤ s`, depend continuously
@@ -215,10 +198,11 @@ theorem continuous_sectionChartSobolevExtension_of_map_smul {P : Type*} [NormedA
     congrArg (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' · s q)
       (eq_sum_of_map_smul (t := t) (hρ := hρ) (b := b) (t' := t') (hχ := hχ) (b' := b') (hA p) hψ
         hρψ hφ hχφ).symm
-  refine (sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun i _ ↦ ?_).2
-  refine sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun k _ ↦ ?_
-  refine sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun j _ ↦ ?_
-  refine sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun l _ ↦ ?_
+  have hq' : q ≤ s - 0 := by rwa [sub_zero]
+  refine (sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq' fun i _ ↦ ?_).2
+  refine sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq' fun k _ ↦ ?_
+  refine sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq' fun j _ ↦ ?_
+  refine sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq' fun l _ ↦ ?_
   -- The coefficients `Φⱼ · χⱼ b'_l*(t'ⱼ (A p (ρᵢ tᵢ⁻¹ b_k))) · Ψᵢ` are jointly smooth in `p` and
   -- the point of `M`.
   have hc : ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
@@ -281,8 +265,9 @@ theorem continuous_sectionChartSobolevExtension_smul_id {P : Type*} [NormedAddCo
     Continuous fun p ↦ sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b'
       (g p • LinearMap.id) s q := by
   simp_rw [smul_id_eq_sum (t := t) (hρ := hρ) (b := b) hψ hρψ]
-  refine (sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun i _ ↦ ?_).2
-  refine sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun k _ ↦ ?_
+  have hq' : q ≤ s - 0 := by rwa [sub_zero]
+  refine (sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq' fun i _ ↦ ?_).2
+  refine sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq' fun k _ ↦ ?_
   -- The family `g_p Ψᵢ` is jointly smooth.
   have hgΨ : ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
       fun q : P × M ↦ (g q.1 * ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1)) q.2 :=
