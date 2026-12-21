@@ -32,7 +32,7 @@ the modulus can replace the real part: `μ` has a second moment exactly when
 `1 - ‖charFun μ t‖ = O(t²)` (`TauCeti.memLp_two_iff_isBigO_one_sub_norm_charFun`), the converse
 direction coming from the symmetrized law. If `∫ x² dμ` is finite, dominated convergence turns
 Fatou's bound into a limit: `2 ∫ (1 - cos (t x)) dμ / t² → ∫ x² dμ`, for any measure `μ`, finite
-or not (`TauCeti.tendsto_two_mul_integral_one_sub_cos_div_sq`).
+or not (`TauCeti.tendsto_two_mul_integral_one_sub_cos_mul_div_sq`).
 
 For higher orders, if `μ` has a moment of order `2k`, the finite measure `x ^ (2k) • μ` has the
 characteristic function `(-1) ^ k iteratedDeriv (2k) (charFun μ)`, the `2k`-th derivative of
@@ -43,9 +43,9 @@ induction on `k` gives `ContDiffAt.memLp_id_of_charFun`.
 ## Main statements
 
 * `TauCeti.measureReal_univ_sub_re_charFun`: `μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ`.
-* `TauCeti.integral_one_sub_cos_le`: `∫ (1 - cos (t x)) dμ ≤ t² / 2 * ∫ x² dμ`.
+* `TauCeti.integral_one_sub_cos_mul_le`: `∫ (1 - cos (t x)) dμ ≤ t² / 2 * ∫ x² dμ`.
 * `TauCeti.lintegral_ofReal_sq_le_liminf_charFun`: Fatou's bound for the second moment.
-* `TauCeti.tendsto_two_mul_integral_one_sub_cos_div_sq`: the second moment as the limit of
+* `TauCeti.tendsto_two_mul_integral_one_sub_cos_mul_div_sq`: the second moment as the limit of
   `2 ∫ (1 - cos (t x)) dμ / t²`.
 * `TauCeti.memLp_two_iff_isBigO_sub_re_charFun`: `μ` has a second moment if and only if
   `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`.
@@ -79,14 +79,14 @@ private theorem sq_mul_sinc_sq_eq {t : ℝ} (ht : t ≠ 0) (x : ℝ) :
 
 omit [IsFiniteMeasure μ] in
 /-- For every measure `μ` on `ℝ`, `0 ≤ ∫ (1 - cos (t x)) dμ`. -/
-theorem integral_one_sub_cos_nonneg (μ : Measure ℝ) (t : ℝ) :
+theorem integral_one_sub_cos_mul_nonneg (μ : Measure ℝ) (t : ℝ) :
     0 ≤ ∫ x, (1 - Real.cos (t * x)) ∂μ :=
   integral_nonneg fun x ↦ sub_nonneg.2 (Real.cos_le_one (t * x))
 
 omit [IsFiniteMeasure μ] in
 /-- If `x ↦ x²` is integrable against a measure `μ` on `ℝ`, then
 `∫ (1 - cos (t x)) dμ ≤ t² / 2 * ∫ x² dμ`, from `1 - cos y ≤ y² / 2`. -/
-theorem integral_one_sub_cos_le (hμ : Integrable (fun x ↦ x ^ 2) μ) (t : ℝ) :
+theorem integral_one_sub_cos_mul_le (hμ : Integrable (fun x ↦ x ^ 2) μ) (t : ℝ) :
     ∫ x, (1 - Real.cos (t * x)) ∂μ ≤ t ^ 2 / 2 * ∫ x, x ^ 2 ∂μ := by
   rw [← integral_const_mul]
   refine integral_mono_of_nonneg (ae_of_all _ fun x ↦ sub_nonneg.2 (Real.cos_le_one (t * x)))
@@ -207,7 +207,7 @@ theorem _root_.ContDiffAt.memLp_id_of_charFun {k : ℕ}
 omit [IsFiniteMeasure μ] in
 /-- **The second moment as a limit.** If `x ↦ x²` is integrable against a measure `μ` on `ℝ`,
 then `2 ∫ (1 - cos (t x)) dμ / t²` tends to `∫ x² dμ` as `t → 0` with `t ≠ 0`. -/
-theorem tendsto_two_mul_integral_one_sub_cos_div_sq (hμ : Integrable (fun x ↦ x ^ 2) μ) :
+theorem tendsto_two_mul_integral_one_sub_cos_mul_div_sq (hμ : Integrable (fun x ↦ x ^ 2) μ) :
     Tendsto (fun t ↦ 2 * (∫ x, (1 - Real.cos (t * x)) ∂μ) / t ^ 2) (𝓝[≠] 0)
       (𝓝 (∫ x, x ^ 2 ∂μ)) := by
   -- Dominated convergence for `x² sinc (t x / 2)² ≤ x²`.

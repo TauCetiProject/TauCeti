@@ -61,33 +61,6 @@ namespace LevyTriplet
 
 variable (T : LevyTriplet)
 
-/-- `x ↦ 1 - cos (t x)` is integrable against every Lévy measure: it is minus the real part of
-the Lévy–Khintchine integrand. -/
-private theorem integrable_one_sub_cos (t : ℝ) :
-    Integrable (fun x ↦ 1 - Real.cos (t * x)) T.levyMeasure := by
-  refine (T.integrable_levyIntegrand t).re.neg.congr (ae_of_all _ fun x ↦ ?_)
-  simp [levyIntegrand_def, ← ofReal_mul, exp_ofReal_mul_I_re]
-
-/-- The real part of the exponent: `-Re ψ(t) = σ² t² / 2 + ∫ (1 - cos (t x)) dν`. -/
-private theorem neg_re_exponent (t : ℝ) :
-    -(T.exponent t).re =
-      T.gaussVar * t ^ 2 / 2 + ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure := by
-  have hre := integral_re (T.integrable_levyIntegrand t)
-  simp only [RCLike.re_to_complex] at hre
-  rw [exponent_def, add_re, ← hre, neg_add, ← integral_neg]
-  simp [levyIntegrand_def, ← ofReal_mul, ← ofReal_pow, exp_ofReal_mul_I_re]
-
-/-- `-Re ψ(t) = σ² t² / 2 + ∫ (1 - cos (t x)) dν ≥ 0`. -/
-private theorem neg_re_exponent_nonneg (t : ℝ) : 0 ≤ -(T.exponent t).re := by
-  rw [T.neg_re_exponent]
-  have := integral_one_sub_cos_nonneg T.levyMeasure t
-  positivity
-
-/-- `exp (Re ψ(t)) ≤ 1`, written as `exp (-u) ≤ 1` for `u = -Re ψ(t) ≥ 0`. -/
-private theorem exp_neg_neg_re_exponent_le_one (t : ℝ) :
-    Real.exp (-(-(T.exponent t).re)) ≤ 1 :=
-  Real.exp_le_one_iff.2 (neg_nonpos.2 (T.neg_re_exponent_nonneg t))
-
 /-- `1 < |x|` exactly off the interval `[-1, 1]`. -/
 private theorem mem_compl_Icc_iff {x : ℝ} : x ∈ (Icc (-1) 1)ᶜ ↔ 1 < |x| := by
   rw [mem_compl_iff, mem_Icc, ← abs_le, not_le]
@@ -160,11 +133,6 @@ end LevyTriplet
 
 variable {μ : Measure ℝ} {T : LevyTriplet}
 
-/-- `‖charFun μ t‖ = exp (-u)` with `u = -Re ψ(t)`. -/
-private theorem HasLevyTriplet.norm_charFun_eq (h : HasLevyTriplet μ T) (t : ℝ) :
-    ‖charFun μ t‖ = Real.exp (-(-(T.exponent t).re)) := by
-  rw [h.charFun_eq, Complex.norm_exp, neg_neg]
-
 /-- The direction `⇒` of `HasLevyTriplet.memLp_two_iff`. -/
 private theorem HasLevyTriplet.lintegral_lt_top_of_memLp (h : HasLevyTriplet μ T)
     (hμ : MemLp id 2 μ) :
@@ -181,8 +149,9 @@ private theorem HasLevyTriplet.lintegral_lt_top_of_memLp (h : HasLevyTriplet μ 
     have h2 : Real.exp (u t) < 2 := (Real.exp_lt_exp.2 ht).trans_eq (Real.exp_log two_pos)
     have h3 : Real.exp (u t) * Real.exp (-u t) = 1 := by
       rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-    have h4 : Real.exp (-u t) ≤ 1 := T.exp_neg_neg_re_exponent_le_one t
-    rw [h.norm_charFun_eq, Real.norm_of_nonneg (T.neg_re_exponent_nonneg t),
+    have h4 : Real.exp (-u t) ≤ 1 := by simpa only [u, neg_neg] using T.exp_re_exponent_le_one t
+    rw [h.norm_charFun, ← T.re_exponent, ← neg_neg (T.exponent t).re,
+      Real.norm_of_nonneg (neg_nonneg.2 (T.re_exponent_nonpos t)),
       Real.norm_of_nonneg (by linarith)]
     nlinarith [Real.exp_pos (u t), mul_le_mul_of_nonneg_right h2.le (sub_nonneg.2 h4)]
   -- The finite measure `ν|_{|x| > 1}` then has a second moment.
@@ -193,9 +162,9 @@ private theorem HasLevyTriplet.lintegral_lt_top_of_memLp (h : HasLevyTriplet μ 
       (T.measure_abs_ge_lt_top one_pos)⟩
   have hS : MemLp id 2 (T.levyMeasure.restrict S) := by
     refine memLp_two_iff_isBigO_sub_re_charFun.2 (IsBigO.trans (isBigO_of_le _ fun t ↦ ?_) huO)
-    rw [measureReal_univ_sub_re_charFun, Real.norm_of_nonneg (integral_one_sub_cos_nonneg _ t),
-      Real.norm_of_nonneg (T.neg_re_exponent_nonneg t), T.neg_re_exponent]
-    have := setIntegral_le_integral (s := S) (T.integrable_one_sub_cos t)
+    rw [measureReal_univ_sub_re_charFun, Real.norm_of_nonneg (integral_one_sub_cos_mul_nonneg _ t),
+      Real.norm_of_nonneg (neg_nonneg.2 (T.re_exponent_nonpos t)), T.re_exponent, neg_neg]
+    have := setIntegral_le_integral (s := S) (T.integrable_one_sub_cos_mul t)
       (ae_of_all _ fun x ↦ sub_nonneg.2 (Real.cos_le_one (t * x)))
     have : (0 : ℝ) ≤ T.gaussVar * t ^ 2 / 2 := by positivity
     linarith
@@ -211,11 +180,12 @@ private theorem HasLevyTriplet.memLp_of_lintegral_lt_top (h : HasLevyTriplet μ 
   refine memLp_two_iff_isBigO_one_sub_norm_charFun.2 (IsBigO.of_bound
     ((T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure) / 2) (Eventually.of_forall fun t ↦ ?_))
   have h1 := Real.one_sub_le_exp_neg (-(T.exponent t).re)
-  have h4 := T.exp_neg_neg_re_exponent_le_one t
-  have hJle := integral_one_sub_cos_le hν t
-  rw [h.norm_charFun_eq, Real.norm_of_nonneg (by linarith),
+  have h4 := T.exp_re_exponent_le_one t
+  have hJle := integral_one_sub_cos_mul_le hν t
+  rw [h.norm_charFun, ← T.re_exponent, Real.norm_of_nonneg (by linarith),
     Real.norm_of_nonneg (sq_nonneg t)]
-  have := T.neg_re_exponent t
+  rw [neg_neg] at h1
+  have := T.re_exponent t
   nlinarith
 
 /-- **Kolmogorov's finite-variance criterion.** A law with Lévy–Khintchine triplet `(b, σ², ν)`
@@ -299,7 +269,7 @@ theorem HasLevyTriplet.variance_id (h : HasLevyTriplet μ T) (hμ : MemLp id 2 �
     simpa only [z, hm_def, h.integral_id hμ] using T.norm_exponent_sub_le hν t
   have hzre (t : ℝ) : -(z t).re = T.gaussVar * t ^ 2 / 2 +
       ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure := by
-    simp [z, ← T.neg_re_exponent t]
+    simp [z, T.re_exponent t]
   have hchar (t : ℝ) : charFun μc t = cexp (z t) := by
     have hphase : (inner ℝ (-m) t : ℂ) * I = -(m * t) * I := by
       simp only [RCLike.inner_apply, conj_trivial, ofReal_neg, ofReal_mul]
@@ -314,11 +284,11 @@ theorem HasLevyTriplet.variance_id (h : HasLevyTriplet μ T) (hμ : MemLp id 2 �
   have hA : Tendsto (fun t ↦ 2 * (1 - (charFun μc t).re) / t ^ 2) (𝓝[≠] 0)
       (𝓝 (∫ y, y ^ 2 ∂μc)) := by
     simpa only [← probReal_univ (μ := μc), measureReal_univ_sub_re_charFun] using
-      tendsto_two_mul_integral_one_sub_cos_div_sq hμc
+      tendsto_two_mul_integral_one_sub_cos_mul_div_sq hμc
   -- `B t = -2 Re (z t) / t²` tends to `σ² + ∫ x² dν`.
   have hB : Tendsto (fun t ↦ 2 * -(z t).re / t ^ 2) (𝓝[≠] 0)
       (𝓝 (T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure)) := by
-    refine ((tendsto_two_mul_integral_one_sub_cos_div_sq hν).const_add (T.gaussVar : ℝ)).congr'
+    refine ((tendsto_two_mul_integral_one_sub_cos_mul_div_sq hν).const_add (T.gaussVar : ℝ)).congr'
       (eventually_nhdsWithin_of_forall fun t (ht : t ≠ 0) ↦ ?_)
     dsimp only
     rw [hzre]

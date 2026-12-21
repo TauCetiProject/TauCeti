@@ -199,6 +199,34 @@ theorem exponent_def (T : LevyTriplet) (t : ℝ) :
       T.drift * t * I - (T.gaussVar : ℂ) * t ^ 2 / 2 + ∫ x, levyIntegrand t x ∂T.levyMeasure :=
   (rfl)
 
+/-- `x ↦ 1 - cos (t x)` is integrable against every Lévy measure: it is minus the real part of
+the Lévy–Khintchine integrand. -/
+theorem integrable_one_sub_cos_mul (T : LevyTriplet) (t : ℝ) :
+    Integrable (fun x ↦ 1 - Real.cos (t * x)) T.levyMeasure := by
+  refine (T.integrable_levyIntegrand t).re.neg.congr (ae_of_all _ fun x ↦ ?_)
+  simp [levyIntegrand_def, ← ofReal_mul, exp_ofReal_mul_I_re]
+
+/-- The real part of the exponent: `-Re ψ(t) = σ² t² / 2 + ∫ (1 - cos (t x)) dν`. -/
+theorem re_exponent (T : LevyTriplet) (t : ℝ) :
+    (T.exponent t).re =
+      -(T.gaussVar * t ^ 2 / 2 + ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure) := by
+  apply neg_injective
+  rw [neg_neg]
+  have hre := integral_re (T.integrable_levyIntegrand t)
+  simp only [RCLike.re_to_complex] at hre
+  rw [exponent_def, add_re, ← hre, neg_add, ← integral_neg]
+  simp [levyIntegrand_def, ← ofReal_mul, ← ofReal_pow, exp_ofReal_mul_I_re]
+
+/-- The real part of the Lévy–Khintchine exponent is nonpositive. -/
+theorem re_exponent_nonpos (T : LevyTriplet) (t : ℝ) : (T.exponent t).re ≤ 0 := by
+  rw [T.re_exponent, neg_nonpos]
+  exact add_nonneg (by positivity) (integral_nonneg fun x ↦ sub_nonneg.2 (Real.cos_le_one _))
+
+/-- The exponential of the real part of the Lévy–Khintchine exponent is at most one. -/
+theorem exp_re_exponent_le_one (T : LevyTriplet) (t : ℝ) :
+    Real.exp (T.exponent t).re ≤ 1 :=
+  Real.exp_le_one_iff.2 (T.re_exponent_nonpos t)
+
 /-- The Lévy–Khintchine exponent vanishes at frequency `0`. -/
 @[simp]
 theorem exponent_zero (T : LevyTriplet) : T.exponent 0 = 0 := by
@@ -285,6 +313,13 @@ theorem hasLevyTriplet_iff {μ : Measure ℝ} {T : LevyTriplet} :
 theorem HasLevyTriplet.charFun_eq {μ : Measure ℝ} {T : LevyTriplet} (h : HasLevyTriplet μ T)
     (t : ℝ) : charFun μ t = cexp (T.exponent t) :=
   h t
+
+/-- The modulus of the characteristic function depends only on the Gaussian variance and
+the Lévy measure. -/
+theorem HasLevyTriplet.norm_charFun {μ : Measure ℝ} {T : LevyTriplet} (h : HasLevyTriplet μ T)
+    (t : ℝ) : ‖charFun μ t‖ =
+      Real.exp (-(T.gaussVar * t ^ 2 / 2 + ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure)) := by
+  rw [h.charFun_eq, Complex.norm_exp, T.re_exponent]
 
 /-- A measure with a Lévy–Khintchine triplet is a probability measure, since its total mass is
 `charFun μ 0 = exp (ψ(0)) = 1`. -/
