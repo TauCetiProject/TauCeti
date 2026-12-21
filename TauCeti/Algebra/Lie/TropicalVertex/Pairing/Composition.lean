@@ -11,11 +11,10 @@ public import TauCeti.Algebra.Lie.TropicalVertex.Pairing.Map
 /-!
 # Composition of tropical pairings
 
-Tropical pairings compose when the first character map lands in the character submodule on which
-the second is defined. Their graded Lie maps then compose on the character-restricted tropical
-vertex Lie algebras, and their completed BCH maps compose at the composite cutoff modulus. In
-particular, intermediate character submodules need not be the full character space, and degree
-maps need not be injective.
+Pairing composition is defined in `TauCeti.Algebra.Lie.TropicalVertex.Pairing.Basic`.
+Here `gradedLieHom` and `codRestrictGradedLieHom` respect identities and composition, as do
+their completed BCH maps. The composite uses the character restriction of the first map
+and the composite cutoff modulus. Degree maps need not be injective.
 
 Adapted from [Mei](https://github.com/yuma-mizuno-lean/Mei),
 `Mei/Algebra/Lie/Logarithmic/Pairing/Composition.lean` at commit

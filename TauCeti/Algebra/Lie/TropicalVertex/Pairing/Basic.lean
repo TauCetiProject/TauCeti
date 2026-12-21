@@ -16,12 +16,16 @@ A tropical pairing transports degrees by a positive degree map and transports ch
 linearly, preserving their evaluations on the corresponding spatial degrees. The character map
 is defined on a chosen submodule of characters.
 
+The identity keeps the chosen characters fixed. Two pairings compose when the first sends
+characters into the domain of the second. Composition is associative and has the identity
+as a left and right unit. For a change of coordinates, use `ofSpatialEquiv` with
+`PositiveDegreeMap.ofAddEquiv` as the degree map.
+
 Adapted from [Mei](https://github.com/yuma-mizuno-lean/Mei),
 `Mei/Algebra/Lie/Logarithmic/Pairing/Basic.lean` at commit
 `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
-The semiring-level pairing laws and coordinate changes are adapted from
-`Mei/Algebra/Lie/Logarithmic/Pairing/Composition.lean` and
-`Mei/Algebra/Lie/Logarithmic/Pairing/Equiv.lean` at commit
+The semiring-level pairing laws are adapted from
+`Mei/Algebra/Lie/Logarithmic/Pairing/Composition.lean` at commit
 `89e818a8131530bb5a695081c1a5b01653ff6fea` of the same project under Apache 2.0.
 Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Authors: Codex.
 
@@ -192,45 +196,5 @@ theorem comp_assoc {Γ''' Λ''' : Type*} [AddCommMonoid Γ'''] [AddCommMonoid Λ
     simp only [comp_characterMap]
 
 end Data
-
-section Coordinates
-
-variable {R Γ Γ' Λ Λ' : Type*} [AddCommMonoid Γ] [AddCommMonoid Γ']
-  [AddCommMonoid Λ] [AddCommMonoid Λ']
-  {d : PositiveDegrees Γ} {e : PositiveDegrees Γ'} {ρ : Γ →+ Λ} {ρ' : Γ' →+ Λ'}
-  (T : Γ ≃+ Γ') (S : Λ ≃+ Λ')
-  (h : d.monoid.map T ≤ e.monoid)
-  (hρ : ∀ n ∈ d.monoid, ρ' (T n) = S (ρ n))
-
-variable [CommSemiring R] {U : Submodule R (Λ →+ R)} {V : Submodule R (Λ' →+ R)}
-  (hUV : ∀ m ∈ U, m.comp S.symm.toAddMonoidHom ∈ V)
-
-/-- The pairing induced by compatible isomorphisms of the degree and tangent lattices. -/
-def ofCoordinateEquiv (h : d.monoid.map T ≤ e.monoid)
-    (hρ : ∀ n ∈ d.monoid, ρ' (T n) = S (ρ n))
-    (U : Submodule R (Λ →+ R)) : TropicalPairing d e ρ ρ' U :=
-  ofSpatialEquiv (PositiveDegreeMap.ofAddEquiv T h) S
-    (by simpa only [PositiveDegreeMap.ofAddEquiv_apply] using hρ) U
-
-/-- The degree map is `PositiveDegreeMap.ofAddEquiv T h` with its canonical cutoff modulus. -/
-@[simp]
-theorem ofCoordinateEquiv_degreeMap (U : Submodule R (Λ →+ R)) :
-    (ofCoordinateEquiv T S h hρ U).degreeMap = PositiveDegreeMap.ofAddEquiv T h := by
-  rw [ofCoordinateEquiv, ofSpatialEquiv_degreeMap]
-
-/-- The transported character evaluates at `v` as `m (S.symm v)`. -/
-@[simp]
-theorem ofCoordinateEquiv_characterMap_apply (m : U) (v : Λ') :
-    (ofCoordinateEquiv T S h hρ U).characterMap m v = m.val (S.symm v) := by
-  rw [ofCoordinateEquiv, ofSpatialEquiv_characterMap_apply]
-
-include hUV in
-/-- Transport along inverse tangent coordinates preserves a compatible character submodule. -/
-theorem ofCoordinateEquiv_characterMap_mem (m : U) :
-    (ofCoordinateEquiv T S h hρ U).characterMap m ∈ V := by
-  unfold ofCoordinateEquiv
-  exact ofSpatialEquiv_characterMap_mem _ S _ hUV m
-
-end Coordinates
 
 end TauCeti.TropicalPairing

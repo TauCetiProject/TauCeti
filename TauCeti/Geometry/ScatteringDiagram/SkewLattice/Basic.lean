@@ -230,9 +230,9 @@ theorem pair_dualRestrict (n : N) (ψ : Module.Dual ℤ N) :
   have he : (Int.castAddHom ℚ).comp (d.dualSublattice.dualRestrict ψ).toAddMonoidHom =
       ((Int.castAddHom ℚ).comp ψ.toAddMonoidHom).comp d.dualSublattice.toAddSubgroup.subtype := by
     ext x
-    -- The subgroup inclusion and the submodule inclusion both send x to its underlying value.
-    change (ψ x.val : ℚ) = (ψ x.val : ℚ)
-    rfl
+    simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, Submodule.dualRestrict_apply,
+      Int.coe_castAddHom]
+    rw [@AddSubgroup.subtype_apply _ _ d.dualSublattice.toAddSubgroup x]
   rw [pair_apply, he, AddMonoidHom.rationalDualExtendEquiv_comp (S := ℚ)
     d.dualSublattice.toAddSubgroup.subtype Subtype.val_injective
     ((Int.castAddHom ℚ).comp ψ.toAddMonoidHom)]

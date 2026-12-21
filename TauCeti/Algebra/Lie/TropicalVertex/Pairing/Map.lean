@@ -18,9 +18,17 @@ and both terms of the logarithmic bracket. The resulting graded Lie map records 
 modulus of the pairing. Over a rational algebra, the induced map of completed BCH groups is
 `TauCeti.GradedLieHom.completedMap` of this graded Lie map.
 
+When the character image lies in a submodule `V`, `codRestrictGradedLieHom` takes values
+in the corresponding character subalgebra. The underlying Lie map is independent of the
+choice of cutoff modulus by `toLieHom_gradedLieHom_congr`.
+
 Adapted from [Mei](https://github.com/yuma-mizuno-lean/Mei),
 `Mei/Algebra/Lie/Logarithmic/Pairing/Basic.lean` at commit
 `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+The codomain restriction and cutoff-independent congruence are adapted from
+`Mei/Algebra/Lie/Logarithmic/Pairing/Composition.lean` and
+`Mei/Algebra/Lie/Logarithmic/Pairing/Equiv.lean`, respectively, at commit
+`89e818a8131530bb5a695081c1a5b01653ff6fea` of the same project under Apache 2.0.
 Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Authors: Codex.
 -/
 

@@ -123,27 +123,15 @@ theorem rationalDualExtendEquiv_apply_apply_of_map_eq_nsmul (f : M →+ N) (hf :
     rw [Nat.cast_smul_eq_nsmul, ← map_nsmul, ← h, rationalDualExtendEquiv_apply_apply_self]
   simpa only [inv_smul_smul₀ hk'] using congrArg (fun r : R ↦ (k : ℚ)⁻¹ • r) he
 
-end RationalDual
-
-section IntCast
-
-variable {M N R : Type*} [AddGroup M] [AddCommGroup N] [AddCommGroupWithOne R] [Module ℚ R]
-  {S : Type*} [Semiring S] [Module S R]
-
-/-- The extension of an integral character `m` is `q⁻¹` times any integral character `m'` of the
-target with `m' ∘ f = q • m`, where `q` is a nonzero rational scalar. -/
-theorem rationalDualExtendEquiv_intCast_comp (f : M →+ N) (hf : Function.Injective f)
-    [f.range.FiniteIndex] {m : M →+ ℤ} {m' : N →+ ℤ} {q : ℚ} (hq : q ≠ 0)
-    (h : ∀ x, (m' (f x) : ℚ) = q * m x) :
-    f.rationalDualExtendEquiv S hf ((Int.castAddHom R).comp m) =
-      q⁻¹ • (Int.castAddHom R).comp m' := by
+/-- If a target character restricts to a nonzero rational multiple of a source character,
+dividing by that scalar gives the unique extension. -/
+theorem rationalDualExtendEquiv_eq_inv_smul (f : M →+ N) (hf : Function.Injective f)
+    [f.range.FiniteIndex] {m : M →+ R} {m' : N →+ R} {q : ℚ} (hq : q ≠ 0)
+    (h : m'.comp f = q • m) : f.rationalDualExtendEquiv S hf m = q⁻¹ • m' := by
   rw [rationalDualExtendEquiv_eq_iff]
   ext x
-  simp only [comp_apply, smul_apply, Int.coe_castAddHom]
-  have hcast (z : ℤ) : (z : R) = (z : ℚ) • (1 : R) := by
-    rw [Int.cast_smul_eq_zsmul ℚ, zsmul_one]
-  rw [hcast, hcast (m x), h x, ← smul_assoc, smul_eq_mul, inv_mul_cancel_left₀ hq]
+  rw [comp_apply, smul_apply, ← comp_apply, h, smul_apply, inv_smul_smul₀ hq]
 
-end IntCast
+end RationalDual
 
 end AddMonoidHom
