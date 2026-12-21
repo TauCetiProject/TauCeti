@@ -30,9 +30,9 @@ and finer subdivisions.
 *Sperner's lemma with owners*, `exists_close_bijective_labels`, is the form made for envy-free
 division. Each of `n + 1` agents labels the grid by a Sperner labelling of its own. Then there are
 `n + 1` grid points, pairwise within one step in every coordinate, one for each agent, at which
-the agents choose `n + 1` different labels. The points are the vertices of a single cell, each
-assigned to the agent that owns it (`kuhnOwner`), and the cell is a fully labelled cell of the
-labelling that reads each point by its owner's labelling.
+the agents choose `n + 1` different labels. It is derived from the cell form,
+`exists_mem_kuhnCells_bijective_kuhnVertexByOwner`, which gives a single cell whose vertices, each
+read by the labelling of the agent that owns it (`kuhnOwner`), carry different labels.
 
 ## Implementation notes
 
@@ -729,8 +729,8 @@ theorem exists_mem_kuhnCells_bijective_kuhnVertexByOwner
 /-- **Sperner's lemma with owners.** Let `L p`, for `p : Fin (n + 1)`, be `n + 1` Sperner
 labellings of the grid `simplexGrid n N`, one for each of `n + 1` agents. Then there are grid
 points `x p`, one for each agent, within one step of each other in every coordinate, at which the
-agents choose `n + 1` different labels: `p ↦ L p (x p)` is a bijection. The points are the
-vertices of one cell of the staircase subdivision, `x p` the vertex owned by `p`. -/
+agents choose `n + 1` different labels: `p ↦ L p (x p)` is a bijection. For the cell and its
+owner-indexed vertices, see `exists_mem_kuhnCells_bijective_kuhnVertexByOwner`. -/
 theorem exists_close_bijective_labels {L : Fin (n + 1) → (Fin (n + 1) → ℤ) → Fin (n + 1)}
     (hL : ∀ p, IsSpernerLabelling n N (L p)) :
     ∃ x : Fin (n + 1) → Fin (n + 1) → ℤ, (∀ p, x p ∈ simplexGrid n N) ∧
