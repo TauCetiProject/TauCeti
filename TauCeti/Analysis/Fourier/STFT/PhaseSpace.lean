@@ -39,7 +39,7 @@ theorem isAlt_sigma : (sigma (E := E)).IsAlt := by
 @[simp] theorem sigma_self (z : E × E) : sigma z z = 0 :=
   isAlt_sigma.self_eq_zero z
 
-theorem sigma_comm (z w : E × E) : sigma w z = -sigma z w :=
+theorem sigma_anticomm (z w : E × E) : sigma w z = -sigma z w :=
   (isAlt_sigma.neg_eq z w).symm
 
 theorem sigma_eq_neg_stdSymplecticForm (z w : E × E) :
