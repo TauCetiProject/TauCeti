@@ -34,7 +34,7 @@ variable {M : Arrow.{u}} (h : M.FiniteLeft) (hf : Finite (M.IndecomposableClasse
 
 /-- The position of a class after one extended reflection, including the jump
 from the first position to the last. -/
-theorem indecomposableIndex_rightDualIndecomposableEquiv
+theorem indecomposableIndex_rightDualIndecomposableEquiv_add_one_modEq
     (x : M.IndecomposableClasses h) :
     let hr := finiteRight_of_finite_indecomposable h hf
     (indecomposableIndex _ ((finite_indecomposable_rightDual_iff h hr).mpr hf)
@@ -100,8 +100,8 @@ theorem reflectionIndex_add_modEq (k : ℕ) (x : M.IndecomposableClasses h) :
   | succ k ih =>
     have hk := finiteLeft_and_finiteRight_rightDualIterate_of_finite_indecomposable h hf k
     let e := rightDualIterateIndecomposableEquiv h hf k hk.1
-    have hs := indecomposableIndex_rightDualIndecomposableEquiv hk.1 (Finite.of_equiv _ e)
-      (e x)
+    have hs := indecomposableIndex_rightDualIndecomposableEquiv_add_one_modEq hk.1
+      (Finite.of_equiv _ e) (e x)
     dsimp only at hs
     conv at hs => arg 1; rw [← Nat.card_congr e]
     rw [← Nat.add_assoc, Nat.add_right_comm _ k 1]

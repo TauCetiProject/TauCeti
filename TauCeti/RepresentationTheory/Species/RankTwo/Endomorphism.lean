@@ -57,7 +57,7 @@ theorem nonempty_endRingEquiv_of_index {X : Comma (M.tensorFunctor h) (𝟭 _)}
   exact (FGModuleCat.endRingEquiv (of N.left N.left)).trans (RingEquiv.moduleEndSelf N.left).symm
 
 /-- At the last position one obtains the original source division ring. -/
-theorem nonempty_rightEquiv_left_rightDualIterate (k : ℕ)
+theorem nonempty_ringEquiv_right_left_rightDualIterate (k : ℕ)
     (hk : k + 1 = Nat.card (M.IndecomposableClasses h)) :
     Nonempty (M.right ≃+* (rightDual^[k] M).left) := by
   have hf := Nat.finite_of_card_ne_zero (hk.symm.trans_ne (Nat.succ_ne_zero _))
@@ -79,10 +79,11 @@ theorem nonempty_rightEquiv_left_rightDualIterate (k : ℕ)
 
 /-- If the number of indecomposable classes is odd, the two vertex division rings
 are isomorphic. No isomorphism of bimodules is assumed. -/
-theorem nonempty_rightEquiv_left_of_odd_card (ho : Odd (Nat.card (M.IndecomposableClasses h))) :
+theorem nonempty_ringEquiv_right_left_of_odd_card
+    (ho : Odd (Nat.card (M.IndecomposableClasses h))) :
     Nonempty (M.right ≃+* M.left) := by
   obtain ⟨n, hn⟩ := ho
-  obtain ⟨e⟩ := nonempty_rightEquiv_left_rightDualIterate h (2 * n) hn.symm
+  obtain ⟨e⟩ := nonempty_ringEquiv_right_left_rightDualIterate h (2 * n) hn.symm
   suffices he : Nonempty ((rightDual^[2 * n] M).left ≃+* M.left) from
     he.map fun f ↦ e.trans f
   clear hn e

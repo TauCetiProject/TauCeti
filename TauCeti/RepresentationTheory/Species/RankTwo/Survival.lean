@@ -106,13 +106,12 @@ theorem indecomposable_rightDualReflection_obj_iff (k : ℕ) :
     fun hk ↦ indecomposable_rightDualReflection_obj h hf k hX
       ((epi_rightDualReflection_obj_iff h hf hX k).mpr hk)⟩
 
-/-- A nonzero morphism between indecomposables can only go forwards in
-determinant order. Reflect just past the target's index, while reflection
-is still faithful on morphisms out of the source. -/
+/-- Every morphism from a higher-index indecomposable to a lower-index one is zero. -/
 theorem hom_eq_zero_of_index_lt {Y : Comma (M.tensorFunctor h) (𝟭 _)}
     (hY : Indecomposable Y)
     (hlt : (indecomposableIndex h hf (toSkeleton ⟨Y, hY⟩)).val <
       (indecomposableIndex h hf (toSkeleton ⟨X, hX⟩)).val) (f : X ⟶ Y) : f = 0 := by
+  -- Reflect past the target's index while reflection is still faithful out of the source.
   let k := (indecomposableIndex h hf (toSkeleton ⟨Y, hY⟩)).val + 1
   have he := (epi_rightDualReflection_obj_iff h hf hX k).mpr hlt
   apply (rightDualReflection_map_bijective h hf k X Y he).injective

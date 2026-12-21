@@ -49,7 +49,10 @@ theorem indecomposableIndex_toSkeleton
     (X : ObjectProperty.FullSubcategory (Indecomposable (C := Comma (M.tensorFunctor h) (𝟭 _)))) :
     (indecomposableIndex h hf (toSkeleton X)).val =
       branchIndex (indecomposableVectors (M.tensorFunctor h)) X.obj.dimensionVector := by
-  simp [indecomposableIndex, Equiv.ofBijective, Set.equivOfEq, Equiv.subtypeEquivProp]
+  simp only [indecomposableIndex, SetLike.coe_sort_coe, Equiv.trans_apply, Equiv.ofBijective_apply,
+    finCongr_apply, Fin.cast_mk]
+  rw [Set.equivOfEq_apply]
+  simp
 
 /-- The sink simple occupies position zero. -/
 theorem indecomposableIndex_atSink :

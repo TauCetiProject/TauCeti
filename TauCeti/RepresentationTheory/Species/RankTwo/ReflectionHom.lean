@@ -78,7 +78,7 @@ instance rightDualReflection_additive (k : ℕ) : (rightDualReflection h hf k).A
     exact inferInstanceAs (rightDualReflection h hf k ⋙
       ((rightDual^[k] M).tensorAdjunction hk.1 hk.2).commaSinkReflection).Additive
 
-variable (k : ℕ) {X Y Z : Comma (M.tensorFunctor h) (𝟭 _)}
+variable (k : ℕ) {X Y : Comma (M.tensorFunctor h) (𝟭 _)}
 
 /-- An indecomposable remains indecomposable as long as each incoming map is epic. -/
 theorem indecomposable_rightDualReflection_obj (hX : Indecomposable X)
@@ -142,7 +142,6 @@ noncomputable def rightDualReflectionEndEquiv
     exact rightDualReflection_map_bijective h hf k X X he)
 
 variable {X Y} (hX : ∀ i < k, Epi ((rightDualReflection h hf i).obj X).hom)
-    (hY : ∀ i < k, Epi ((rightDualReflection h hf i).obj Y).hom)
 
 /-- On a morphism the identification applies the composite functor. -/
 @[simp]
@@ -156,21 +155,5 @@ theorem rightDualReflectionEndEquiv_apply_asHom (a : End X) :
     (rightDualReflectionEndEquiv h hf k X hX a).asHom =
       (rightDualReflection h hf k).map a.asHom := by
   rw [rightDualReflectionEndEquiv, RingEquiv.ofBijective_apply, Functor.mapEndRingHom_apply_asHom]
-
-/-- Reflection transports composition of morphisms. -/
-theorem rightDualReflectionHomEquiv_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
-    rightDualReflectionHomEquiv h hf k X Z hX (f ≫ g) =
-      rightDualReflectionHomEquiv h hf k X Y hX f ≫
-        rightDualReflectionHomEquiv h hf k Y Z hY g := by
-  simp
-
-/-- The two endomorphism actions on a Hom group are intertwined by the
-respective ring identifications. -/
-theorem rightDualReflectionHomEquiv_end_comp (a : End X) (f : X ⟶ Y) (b : End Y) :
-    rightDualReflectionHomEquiv h hf k X Y hX (a.asHom ≫ f ≫ b.asHom) =
-      (rightDualReflectionEndEquiv h hf k X hX a).asHom ≫
-        rightDualReflectionHomEquiv h hf k X Y hX f ≫
-        (rightDualReflectionEndEquiv h hf k Y hY b).asHom := by
-  simp
 
 end TauCeti.Species.Arrow

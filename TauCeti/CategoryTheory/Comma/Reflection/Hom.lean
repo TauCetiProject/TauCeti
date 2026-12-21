@@ -16,6 +16,11 @@ bijection on morphisms from `X` to **any** object. This needs only kernels.
 The reflected square determines a map on the unchanged vertex and normality
 allows its descent to the other vertex. The dual result for source reflection
 only requires a condition on the target.
+
+## Reference
+
+P. Dowbor, C. M. Ringel and D. Simson, *Hereditary artinian rings of finite
+representation type*, LNM 832 (1980), §1, pp. 233–234.
 -/
 
 public section
@@ -63,11 +68,12 @@ end Comma
 
 variable (adj : G ⊣ F)
 
-/-- Transposing the kernel inclusion preserves the bijection on morphisms. -/
+/-- Sink reflection is bijective on morphisms out of an object whose structure map
+is a normal epimorphism. -/
 theorem Adjunction.commaSinkReflection_map_bijective [HasKernels B] {X Y : Comma F (𝟭 B)}
     [NormalEpi X.hom] :
     Function.Bijective (adj.commaSinkReflection.map (X := X) (Y := Y)) := by
-  rw [commaSinkReflection_eq]
+  unfold commaSinkReflection
   exact (adj.commaEquivalence.fullyFaithfulFunctor.map_bijective _ _).comp
     kernelFunctor_map_bijective
 
@@ -75,30 +81,10 @@ theorem Adjunction.commaSinkReflection_map_bijective [HasKernels B] {X Y : Comma
 theorem Adjunction.commaSourceReflection_map_bijective [HasCokernels B] {X Y : Comma G (𝟭 A)}
     [NormalMono (adj.commaEquivalence.inverse.obj Y).hom] :
     Function.Bijective (adj.commaSourceReflection.map (X := X) (Y := Y)) := by
-  rw [commaSourceReflection_eq]
+  unfold commaSourceReflection
   exact cokernelFunctor_map_bijective.comp
     (adj.commaEquivalence.fullyFaithfulInverse.map_bijective X Y)
 
 end
-
-namespace Adjunction
-
-variable [Preadditive A] [Preadditive B] [F.Additive] [G.Additive] (adj : G ⊣ F)
-
-/-- Transposing structure maps preserves addition of squares. -/
-instance commaEquivalence_functor_additive : adj.commaEquivalence.functor.Additive where
-  map_add := by intros; ext <;> simp
-
-/-- Sink reflection across additive adjoints is additive. -/
-instance commaSinkReflection_additive [HasKernels B] : adj.commaSinkReflection.Additive := by
-  rw [commaSinkReflection_eq]
-  infer_instance
-
-/-- Source reflection across additive adjoints is additive. -/
-instance commaSourceReflection_additive [HasCokernels B] : adj.commaSourceReflection.Additive := by
-  rw [commaSourceReflection_eq]
-  infer_instance
-
-end Adjunction
 
 end CategoryTheory
