@@ -869,27 +869,14 @@ theorem _root_.Units.isGroupExtension_stokesFiltration_toGap
   range_eq_ker U := by
     let e : Multiplicative (StokesGapSection μ B U.unop d) ≃* _ :=
       abelianSheafToGrpSheafObjEquiv (stokesGapSheaf q μ B d) U
-    let eD := stokesFiltrationSheafObjEquiv q μ B d U
-    let eNext := stokesFiltrationSheafObjEquiv q μ B (d + 1) U
     let hBU (z : ℂ) (hz : z ∈ stokesDomain U.unop) := hB z (ne_zero_of_mem_stokesDomain hz)
+    change (Subgroup.inclusion (StokesSection.gapSubgroup_anti (μ := μ) (B := B)
+      (U := U.unop) (Nat.le_succ d))).range =
+        (e.toMonoidHom.comp (stokesFiltrationToGapHom hBU)).ker
+    rw [Subgroup.inclusion_range]
+    refine Eq.trans ?_ (MonoidHom.ker_mulEquiv_comp (stokesFiltrationToGapHom hBU) e).symm
     ext S
-    simp only [MonoidHom.mem_range, MonoidHom.mem_ker]
-    have hπ : ((stokesFiltrationToGap q μ B hB d).hom.app U).hom S =
-        e (stokesFiltrationToGapHom hBU (eD S)) :=
-      stokesFiltrationToGap_hom_app_apply q μ B hB d U S
-    rw [hπ, e.map_eq_one_iff, ← StokesSection.mem_gapSubgroup_succ_iff hBU]
-    constructor
-    · rintro ⟨T, rfl⟩
-      rw [stokesFiltrationIncl_hom_app_apply]
-      exact (eNext T).property
-    · intro h
-      let T : StokesSection.gapSubgroup μ B U.unop (d + 1) := ⟨(eD S).val, h⟩
-      have hinc : eD ((stokesFiltrationIncl q μ B (Nat.le_succ d)).hom.app U (eNext.symm T)) =
-          eD S := by
-        exact (stokesFiltrationIncl_hom_app_apply q μ B (Nat.le_succ d) U (eNext.symm T)).trans
-          (congrArg (Subgroup.inclusion (StokesSection.gapSubgroup_anti (Nat.le_succ d)))
-            (eNext.apply_symm_apply T))
-      exact ⟨eNext.symm T, eD.injective hinc⟩
+    rw [Subgroup.mem_subgroupOf, MonoidHom.mem_ker, StokesSection.mem_gapSubgroup_succ_iff hBU]
   isLocallySurjective := Presheaf.isLocallySurjective_of_surjective _ _
     (stokesFiltrationToGap_hom_app_surjective q μ B hB d hd)
 
@@ -925,14 +912,18 @@ theorem _root_.Units.subsingleton_stokesBlockSection_top_of_lt
       using h0 ((stokesDomain_top q) ▸ hz)
 
 /-- For `‖q‖ ≤ 1`, the positive gaps of the integral-slope model `scaleRowsBySlopeEval μ C`
-have no nonzero global sections when every diagonal slope block of `C` is invertible. -/
+have no nonzero global sections when the target blocks are invertible. -/
 theorem _root_.Units.subsingleton_stokesGapSection_top (q : ℂˣ) (hq : ‖(q : ℂ)‖ ≤ 1) {μ : ι → ℤ}
-    {C : Matrix ι ι ℂ} (hC : ∀ a : ℤ, IsUnit (C.toSquareBlock μ a)) {d : ℕ} (hd : 0 < d) :
+    {C : Matrix ι ι ℂ} {d : ℕ}
+    (hC : ∀ a : ℤ, (∃ j, μ j = a + d) → IsUnit (C.toSquareBlock μ a)) (hd : 0 < d) :
     Subsingleton (StokesGapSection μ (scaleRowsBySlopeEval μ C)
       (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) d) :=
   letI (a : ℤ) : Subsingleton (StokesBlockSection μ (scaleRowsBySlopeEval μ C)
-      (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) a (a + d)) :=
-    subsingleton_stokesBlockSection_top_of_lt q hq (hC a) (by omega)
+      (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) a (a + d)) := by
+      by_cases h : ∃ j, μ j = a + d
+      · exact subsingleton_stokesBlockSection_top_of_lt q hq (hC a h) (by omega)
+      refine ⟨fun X Y ↦ StokesHorizontalSection.ext fun _ _ ↦ Matrix.ext fun _ j ↦ ?_⟩
+      exact (h ⟨j.val, j.property⟩).elim
   StokesGapSection.toBlocks_injective.subsingleton
 
 /-- Vanishing of sections of the positive graded pieces from step `d` onward over an open `U`
@@ -973,7 +964,7 @@ theorem _root_.Units.subsingleton_gapSubgroup_top (q : ℂˣ) (hq : ‖(q : ℂ)
       (hij : μ i ≠ μ j) : scaleRowsBySlopeEval μ C.val z i j = 0 := by
     simp [scaleRowsBySlopeEval_apply, (mem_leviSubgroup μ).mp hC i j hij]
   refine subsingleton_gapSubgroup_of_subsingleton_stokesGapSection q ⊤ hB d fun _ hm ↦
-    subsingleton_stokesGapSection_top q hq (fun a ↦ ?_) (by omega)
+    subsingleton_stokesGapSection_top q hq (fun a _ ↦ ?_) (by omega)
   rw [← BlockTriangularGroup.coe_leviDiagBlock hC a]
   exact (BlockTriangularGroup.leviDiagBlock hC a).isUnit
 
