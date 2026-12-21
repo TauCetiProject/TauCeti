@@ -33,8 +33,6 @@ increase strongly to their supremum.
 * `VonNeumannAlgebra.Projection.tendsto_iInf_of_antitone`,
   `VonNeumannAlgebra.Projection.tendsto_toPointwiseConvergenceCLM_iInf_of_antitone`: strong
   operator convergence of antitone families of projections to their infimum.
-* `ContinuousLinearMap.mul_eq_left_of_tendsto`, `ContinuousLinearMap.mul_eq_right_of_tendsto`:
-  the relations `v i * b = v i` and `a * v i = v i` pass to a pointwise limit of the maps `v i`.
 * `VonNeumannAlgebra.exists_partialIsometry_tendsto_of_extends`: a directed family of partial
   isometries in `M`, each extending the earlier ones, converges strongly to a partial isometry of
   `M` extending all of them.
@@ -105,30 +103,6 @@ theorem tendsto_toPointwiseConvergenceCLM_iInf_of_antitone {ι : Type*} [Preorde
   PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.2 (tendsto_iInf_of_antitone hp)
 
 end VonNeumannAlgebra.Projection
-
-/-! ### Absorption relations under strong limits -/
-
-namespace ContinuousLinearMap
-
-variable {R E ι : Type*} [Semiring R] [TopologicalSpace E] [T2Space E] [AddCommMonoid E]
-  [Module R E] {l : Filter ι} [l.NeBot] {v : ι → E →L[R] E} {w : E →L[R] E}
-
-/-- If `v i * b = v i` for every `i`, then a pointwise limit `w` of the maps `v i` satisfies
-`w * b = w`. -/
-theorem mul_eq_left_of_tendsto {b : E →L[R] E} (hw : ∀ x, Tendsto (fun i ↦ v i x) l (𝓝 (w x)))
-    (h : ∀ i, v i * b = v i) : w * b = w := by
-  have := comp_eq_comp_of_tendsto hw (a := .id R E) (b := b) fun i ↦ by rw [id_comp, ← mul_def, h]
-  rw [id_comp, ← mul_def] at this
-  exact this.symm
-
-/-- If `a * v i = v i` for every `i`, then a pointwise limit `w` of the maps `v i` satisfies
-`a * w = w`. -/
-theorem mul_eq_right_of_tendsto {a : E →L[R] E} (hw : ∀ x, Tendsto (fun i ↦ v i x) l (𝓝 (w x)))
-    (h : ∀ i, a * v i = v i) : a * w = w := by
-  have := comp_eq_comp_of_tendsto hw (a := a) (b := .id R E) fun i ↦ by rw [comp_id, ← mul_def, h]
-  rwa [comp_id, ← mul_def] at this
-
-end ContinuousLinearMap
 
 /-! ### Strong limits of increasing partial isometries -/
 
