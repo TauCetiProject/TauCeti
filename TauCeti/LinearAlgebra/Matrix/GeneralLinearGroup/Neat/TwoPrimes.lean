@@ -217,12 +217,11 @@ theorem isNeat_toLin_map_of_mem_upperUnitriangularCongruenceSubgroup {q q' : ℕ
     [Fact q'.Prime] (hqq' : q ≠ q') {I I' : Ideal A} [CharP (A ⧸ I) q] [CharP (A ⧸ I') q']
     {g : GL n A} (hg : g ∈ upperUnitriangularCongruenceSubgroup n I)
     (hg' : g ∈ upperUnitriangularCongruenceSubgroup n I') :
-    IsNeat (toLin (map (algebraMap A K) g)) := by
-  obtain ⟨a, ha⟩ := isPGroup_upperUnitriangularGroup (p := q)
-    ⟨_, map_mem_upperUnitriangularGroup_iff.mpr hg⟩
-  obtain ⟨a', ha'⟩ := isPGroup_upperUnitriangularGroup (p := q')
-    ⟨_, map_mem_upperUnitriangularGroup_iff.mpr hg'⟩
-  exact isNeat_toLin_map_of_pow_eq_one hqq' (congrArg Subtype.val ha) (congrArg Subtype.val ha')
+    IsNeat (toLin (map (algebraMap A K) g)) :=
+  isNeat_toLin_map_of_isPGroup hqq'
+    (isPGroup_map_upperUnitriangularCongruenceSubgroup.to_le (Subgroup.map_mono inf_le_left))
+    (isPGroup_map_upperUnitriangularCongruenceSubgroup.to_le (Subgroup.map_mono inf_le_right))
+    (Subgroup.mem_inf.mpr ⟨hg, hg'⟩)
 
 end UpperUnitriangular
 

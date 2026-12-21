@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.LinearAlgebra.Matrix.CharP
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 
 /-!
 # Upper-unitriangular groups in prime characteristic
@@ -17,7 +18,10 @@ Let `R` be a ring of prime characteristic `p` and `m` a finite linearly ordered 
 upper-unitriangular matrix `M`, the matrix `M - 1` is strictly upper triangular, so its
 `Fintype.card m`th power vanishes; since `1` commutes with `M - 1`, the Frobenius identity then
 gives `M ^ p ^ Fintype.card m = 1`. Hence the upper-unitriangular group
-`TauCeti.upperUnitriangularGroup m R` is a `p`-group.
+`TauCeti.upperUnitriangularGroup m R` is a `p`-group. Consequently, for an ideal `I` of a
+commutative ring `R` with `R ⧸ I` of characteristic `p`, the reduction modulo `I` of the
+upper-unitriangular congruence subgroup `TauCeti.upperUnitriangularCongruenceSubgroup m I` is a
+`p`-group (`TauCeti.isPGroup_map_upperUnitriangularCongruenceSubgroup`).
 -/
 
 public section
@@ -52,5 +56,14 @@ theorem isPGroup_upperUnitriangularGroup [Ring R] {p : ℕ} [Fact p.Prime] [Char
   ⟨Fintype.card m, Subtype.ext (Units.ext (by
     rw [Subgroup.coe_pow, Units.val_pow_eq_pow_val]
     exact (UpperUnitriangularGroup.isUpperUnitriangular g).pow_eq_one))⟩
+
+/-- If `R ⧸ I` has prime characteristic `p`, the reduction modulo `I` of the upper-unitriangular
+congruence subgroup `U(I) ≤ GL_m(R)` is a `p`-group. -/
+theorem isPGroup_map_upperUnitriangularCongruenceSubgroup [CommRing R] {I : Ideal R} {p : ℕ}
+    [Fact p.Prime] [CharP (R ⧸ I) p] :
+    IsPGroup p ((upperUnitriangularCongruenceSubgroup m I).map
+      (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk I))) :=
+  isPGroup_upperUnitriangularGroup.to_le <| Subgroup.map_le_iff_le_comap.mpr fun _ hg ↦
+    map_mem_upperUnitriangularGroup_iff.mpr hg
 
 end TauCeti

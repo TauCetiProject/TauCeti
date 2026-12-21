@@ -244,20 +244,14 @@ theorem isNeatLevel_of_mem_upperUnitriangularCongruenceSubgroup {n : ℕ}
         (Comodule.endOfPoint (Fin n → K) (finiteLocalProjection R K _ w g).ofConv) =
         (h : Matrix (Fin n) (Fin n) (w.adicCompletionIntegers K)).map
           (algebraMap _ (w.adicCompletion K)) := by
-    rw [Comodule.toMatrix_endOfPoint, GeneralLinear.coefficientMatrix_basisFun,
-      GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear, WithConv.toConv_ofConv, hgh]
-    exact Matrix.ext fun i j ↦ Matrix.GeneralLinearGroup.map_apply _ i j h
-  -- Upper unitriangular matrices modulo `I` reduce into the `q`-group of upper unitriangular
-  -- matrices over `𝒪_v ⧸ I`.
-  have hΓ {S : Type u} [CommRing S] {J : Ideal S} {p : ℕ} [Fact p.Prime] [CharP (S ⧸ J) p] :
-      IsPGroup p ((upperUnitriangularCongruenceSubgroup (Fin n) J).map
-        (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk J))) :=
-    IsPGroup.to_le isPGroup_upperUnitriangularGroup (Subgroup.map_le_iff_le_comap.mpr fun _ hg ↦
-      map_mem_upperUnitriangularGroup_iff.mpr hg)
+    rw [GeneralLinear.toMatrix_baseChange_basisFun_endOfPoint_standardComodule, hgh,
+      Matrix.GeneralLinearGroup.val_map_apply]
   refine isNeatLevel_of_isPGroup (M := FGComoduleCat.of (Fin n → K))
     (GeneralLinear.isFaithful_standardComodule K n) ι hqq'
     ((Pi.basisFun K (Fin n)).baseChange (v.adicCompletion K))
-    ((Pi.basisFun K (Fin n)).baseChange (v'.adicCompletion K)) (hΓ (J := I)) (hΓ (J := I'))
+    ((Pi.basisFun K (Fin n)).baseChange (v'.adicCompletion K))
+    (isPGroup_map_upperUnitriangularCongruenceSubgroup (I := I))
+    (isPGroup_map_upperUnitriangularCongruenceSubgroup (I := I'))
     (fun g hg ↦ ?_) (fun g hg ↦ ?_)
   · exact (hU g hg).imp fun h ⟨hΓh, hgh⟩ ↦ ⟨hΓh, hmat v g h hgh⟩
   · exact (hU' g hg).imp fun h' ⟨hΓh', hgh'⟩ ↦ ⟨hΓh', hmat v' g h' hgh'⟩

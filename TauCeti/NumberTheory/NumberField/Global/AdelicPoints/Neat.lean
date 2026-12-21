@@ -350,8 +350,8 @@ private theorem exists_pow_prime_pow_eq_one_of_charpoly_eq {v : HeightOneSpectru
           v.adicCompletion K →+* AlgebraicClosure (v.adicCompletion K)).comp
           (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))) := by
     ext i j
-    rw [Matrix.GeneralLinearGroup.map_apply, Matrix.map_apply, RingHom.comp_apply,
-      AlgHom.coe_toRingHom, IsScalarTower.coe_toAlgHom', ← IsScalarTower.algebraMap_apply]
+    simp [IsScalarTower.algebraMap_apply (v.adicCompletionIntegers K) (v.adicCompletion K)
+      (AlgebraicClosure (v.adicCompletion K))]
   rwa [hmap, Matrix.charpoly_map]
 
 /-- **Adelic neatness from congruences at two places.** Let `v, v' ∈ T` be finite places and
