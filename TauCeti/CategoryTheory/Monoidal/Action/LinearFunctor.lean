@@ -177,6 +177,13 @@ lemma ofOplaxLeftLinear_μₗ (F : D ⥤ D') [F.OplaxLeftLinear C]
     μₗ F c d = CategoryTheory.inv (δₗ F c d) := by
   rfl
 
+/-- The oplax lineators of `LeftLinear.ofOplaxLeftLinear F` are those of `F`. -/
+lemma ofOplaxLeftLinear_δₗ (F : D ⥤ D') [F.OplaxLeftLinear C]
+    [∀ (c : C) (d : D), IsIso (δₗ F c d)] (c : C) (d : D) :
+    @OplaxLeftLinear.δₗ _ _ _ _ F C _ _ _ _
+      (ofOplaxLeftLinear (C := C) F).toOplaxLeftLinear c d = δₗ F c d := by
+  rfl
+
 section comp
 
 variable (F : D ⥤ D') (G : D' ⥤ D'') [F.LeftLinear C] [G.LeftLinear C]
