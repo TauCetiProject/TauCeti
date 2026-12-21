@@ -90,6 +90,14 @@ private def liftedHomeomorph (R : RealComplexModel I S) (J : SmoothAlmostComplex
   (Homeomorph.ulift : ULift.{0} S ≃ₜ S).trans (R.diffeomorph.toHomeomorph.trans
     (IsothermalSurface.homeomorph (M := R.carrier) (transportedStructure R J)).symm)
 
+/-- The lifted homeomorphism sends `ULift.up x` to the isothermal point over `R.diffeomorph x`. -/
+private theorem liftedHomeomorph_apply_up (R : RealComplexModel I S)
+    (J : SmoothAlmostComplexStructure I S) (x : S) :
+    liftedHomeomorph R J (ULift.up x) =
+      (IsothermalSurface.homeomorph (M := R.carrier) (transportedStructure R J)).symm
+        (R.diffeomorph x) :=
+  rfl
+
 private abbrev liftedChartedSpace (R : RealComplexModel I S)
     (J : SmoothAlmostComplexStructure I S) : ChartedSpace ℂ (ULift.{0} S) :=
   (liftedHomeomorph R J).pullbackChartedSpace
@@ -112,7 +120,7 @@ private theorem liftedDiffeomorph_apply (R : RealComplexModel I S)
   simp only [liftedDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
     Diffeomorph.coe_restrictScalarsSelf, Homeomorph.coe_pullbackDiffeomorph_symm,
     IsothermalSurface.coe_diffeomorph_symm]
-  exact (liftedHomeomorph R J).symm_apply_apply (ULift.up x)
+  rw [← liftedHomeomorph_apply_up R J x, Homeomorph.symm_apply_apply]
 
 private theorem pullback_liftedDiffeomorph (R : RealComplexModel I S)
     (J : SmoothAlmostComplexStructure I S) :
