@@ -35,8 +35,9 @@ theorem conjRingEquiv_apply (v : Aˣ) (a : A) :
 /-- The inverse of conjugation by a unit is conjugation by its inverse. -/
 @[simp]
 theorem conjRingEquiv_symm (v : Aˣ) : (conjRingEquiv v).symm = conjRingEquiv v⁻¹ := by
-  exact (_root_.map_inv (MulSemiringAction.toRingEquiv (ConjAct Aˣ) A)
-    (ConjAct.toConjAct v)).symm
+  ext a
+  rw [RingEquiv.symm_apply_eq]
+  simp [mul_assoc]
 
 /-- The induced homomorphism on units is conjugation. -/
 @[simp]

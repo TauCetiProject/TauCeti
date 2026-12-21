@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Nilpotent.Log
 import TauCeti.RingTheory.Nilpotent.Units
+public import TauCeti.RingTheory.Nilpotent.Log
 
 /-!
 # Roots of unipotent units

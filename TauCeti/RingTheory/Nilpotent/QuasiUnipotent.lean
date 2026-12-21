@@ -49,6 +49,8 @@ semisimple.
 * `Units.IsQuasiUnipotent.map`, `Units.monodromy_map` and `Units.finitePart_map`: the image of a
   quasi-unipotent unit under a ring homomorphism.
 * `Units.conj_monodromy_of_conj_eq_pow`: the scaling of the monodromy operator.
+* `TauCeti.conj_mul_nilpotentExpUnit_of_conj_eq_pow`: conjugation acts by a power on a product
+  of a unit and a commuting exponential under the corresponding hypotheses on the factors.
 * `Units.conj_finitePart_of_conj_eq_pow`: the tame relation for the part of finite order.
 
 ## References
@@ -256,7 +258,7 @@ theorem monodromy_map_of_injective {B : Type*} [Ring B] [Algebra ℚ B] {f : A �
 theorem monodromy_conj (u v : Aˣ) :
     monodromy (v * u * v⁻¹) = v * monodromy u * (v⁻¹ : Aˣ) := by
   rw [← map_conjRingEquiv, monodromy_map_of_injective (conjRingEquiv v).injective]
-  exact conjRingEquiv_apply v _
+  simp [conjRingEquiv_apply]
 
 /-- **The tame relation scales the monodromy operator.** -/
 theorem conj_monodromy_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
@@ -417,7 +419,8 @@ theorem finitePart_map_of_monodromy_map {B : Type*} [Ring B] [Algebra ℚ B] (u 
   have h : nilpotentExpUnit (isNilpotent_monodromy (Units.map (f : A →* B) u)) =
       Units.map (f : A →* B) (nilpotentExpUnit hN) := by
     rw [RingHom.map_nilpotentExpUnit]
-    congr 1
+    apply Units.ext
+    rw [coe_nilpotentExpUnit, coe_nilpotentExpUnit, hm]
   rw [finitePart, finitePart, h, map_mul, map_inv]
 
 /-- The part of finite order of a quasi-unipotent unit is compatible with ring homomorphisms. -/
@@ -443,3 +446,19 @@ theorem conj_finitePart_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹
   rw [← finitePart_conj, h, finitePart_pow]
 
 end Units
+
+namespace TauCeti
+
+variable {A : Type*} [Ring A] [Module ℚ A]
+
+/-- If conjugation raises `v` to its `q`-th power and scales a commuting nilpotent `x` by
+`q`, then it raises `v * exp x` to its `q`-th power as well. -/
+theorem conj_mul_nilpotentExpUnit_of_conj_eq_pow {v F : Aˣ} {x : A}
+    (hx : IsNilpotent x)
+    (hc : Commute (v : A) x) {q : ℕ} (h : F * v * F⁻¹ = v ^ q)
+    (hF : F * x * (F⁻¹ : Aˣ) = q • x) :
+    F * (v * nilpotentExpUnit hx) * F⁻¹ = (v * nilpotentExpUnit hx) ^ q := by
+  rw [(commute_nilpotentExpUnit hx hc).mul_pow, ← F.conj_nilpotentExpUnit_eq_pow hx hF, ← h]
+  exact _root_.conj_mul.symm
+
+end TauCeti
