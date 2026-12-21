@@ -53,6 +53,7 @@ theorem exists_indecomposable_of_linearIndependent {M : Arrow.{u}} (h : M.Finite
     have he' : (F.map f).hom.hom t = (F.map g).hom.hom t := by
       simpa only [FGModuleCat.hom_hom_comp, LinearMap.comp_apply, hi] using
         congrArg (fun a ↦ a.hom.hom (1 : M.left)) he
+    simp only [F, M.tensorFunctor_map_hom_apply] at he'
     exact FGModuleCat.hom_ext (injective_lTensor_piRight_symm_of_linearIndependent
       (Q := Fin n) ℤ hv (a₁ := f.hom.hom) (a₂ := g.hom.hom) he')
   have hd : Y.dimensionVector = (1, (n : ℤ)) := by

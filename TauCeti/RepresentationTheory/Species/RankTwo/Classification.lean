@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Species.Adjunction
+public import TauCeti.RepresentationTheory.Species.RankTwo.Classes
 public import TauCeti.RepresentationTheory.Species.RankTwo.Certificate
 public import TauCeti.RepresentationTheory.Species.Reconstruction
 
@@ -25,7 +25,7 @@ representation type*, LNM 832 (1980), Proposition 1, p. 233 (sufficiency).
 
 public section
 
-open CategoryTheory TauCeti.DimensionSequence
+open CategoryTheory
 
 universe u
 
@@ -52,11 +52,9 @@ theorem isReflectionSequence_tensorFunctor (hl : 0 < l.length)
     | nil => exact .single rank
     | cons b l =>
       have hr : M.FiniteRight := M.finiteLeft_rightDual_iff.mp (hd 1 (by simp)).1
-      have add (N : Arrow.{u}) (hn : N.FiniteLeft) : (N.tensorFunctor hn).Additive :=
-        inferInstance
-      refine @IsReflectionSequence.cons M.right M.left _ _ _ _ _
-        (add M.rightDual (M.finiteLeft_rightDual_iff.mpr hr))
-        _ _ rank (M.tensorAdjunction h hr) (ih (M := M.rightDual) (by simp) ?_)
+      have := rightDualTensorAdditive (M := M) (M.finiteLeft_rightDual_iff.mpr hr)
+      refine IsReflectionSequence.cons rank (adj := M.tensorAdjunction h hr)
+        (tail := ih (M := M.rightDual) (by simp) ?_)
       intro i hi
       have hi' := hd (i + 1) (Nat.succ_lt_succ hi)
       rw [Function.iterate_succ_apply, List.getElem_cons_succ] at hi'
@@ -74,33 +72,10 @@ theorem isReflectionSequence (c : M.op.IsRankTwoCertificate l) :
   isReflectionSequence_tensorFunctor c.isDimensionSequence.length_pos
     ((isRankTwoCertificate_op_iff M l).mp c).2.2
 
-variable (c : M.op.IsRankTwoCertificate l)
-
-local notation "Rep" => Comma (M.tensorFunctor c.finiteLeft_of_op) (𝟭 _)
-
-/-- The dimension-vector classification of representations of the arrow. -/
-noncomputable def branchEquiv :
-    Skeleton (ObjectProperty.FullSubcategory (Indecomposable (C := Rep))) ≃
-      ↥(branchSystem l) :=
-  c.isReflectionSequence.branchEquiv c.isDimensionSequence
-
-/-- Each class maps to its dimension vector in source–sink order. -/
-@[simp]
-theorem branchEquiv_apply (X : ObjectProperty.FullSubcategory (Indecomposable (C := Rep))) :
-    (c.branchEquiv (toSkeleton X)).val = X.obj.dimensionVector :=
-  c.isReflectionSequence.branchEquiv_apply c.isDimensionSequence X
-
 /-- A rank-two certificate implies finite representation type. -/
-theorem finite_indecomposable :
-    Finite (Skeleton (ObjectProperty.FullSubcategory (Indecomposable (C := Rep)))) :=
-  Finite.of_equiv _ c.branchEquiv.symm
-
-/-- The number of classes is the length of the certificate, even if the
-bimodule has a shorter semilinear period. -/
-theorem card_indecomposable :
-    Nat.card (Skeleton (ObjectProperty.FullSubcategory (Indecomposable (C := Rep)))) =
-      l.length :=
-  c.isReflectionSequence.card_indecomposable c.isDimensionSequence
+theorem finite_indecomposable (c : M.op.IsRankTwoCertificate l) :
+    Finite (M.IndecomposableClasses c.finiteLeft_of_op) :=
+  Finite.of_equiv _ (c.isReflectionSequence.branchEquiv c.isDimensionSequence).symm
 
 end IsRankTwoCertificate
 

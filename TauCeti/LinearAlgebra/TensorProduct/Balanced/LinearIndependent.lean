@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Pi
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+import Mathlib.LinearAlgebra.StdBasis
 
 /-!
 # Detecting maps by a single tensor
@@ -48,10 +49,6 @@ theorem injective_lTensor_piRight_symm_of_linearIndependent
       LinearMap.id_apply, piRight_tmul, Finset.sum_apply] at H
     exact op_injective (Fintype.linearIndependent_iffₛ.mp hv
       (fun a ↦ op (f (Pi.single a 1) j)) (fun a ↦ op (g (Pi.single a 1) j)) H i)
-  apply LinearMap.pi_ext
-  intro i x
-  have hx : (Pi.single i x : P → A) = x • Pi.single i (1 : A) := by
-    rw [← Pi.single_smul', smul_eq_mul, mul_one]
-  rw [hx, map_smul, map_smul, he]
+  exact (Pi.basisFun A P).ext fun i ↦ by simpa only [Pi.basisFun_apply] using he i
 
 end TauCeti.BalancedTensorProduct

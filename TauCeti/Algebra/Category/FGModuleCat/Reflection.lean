@@ -41,17 +41,6 @@ variable {A : Type*} [Category* A] [Preadditive A] [HasBinaryProducts A] [HasZer
 
 open CategoryTheory.MorphismProperty (epimorphisms monomorphisms)
 
-private theorem mono_transpose_iff_not_iso {Y : Comma G (𝟭 _)} (hY : Indecomposable Y) :
-    Mono (adj.commaEquivalence.inverse.obj Y).hom ↔
-      ¬ Nonempty (Y ≅ adj.commaEquivalence.functor.obj (atSource F (of E E))) := by
-  refine (FGModuleCat.mono_iff_not_iso_atSource F
-    (adj.commaEquivalence.symm.indecomposable_functor_obj hY)).trans ?_
-  apply not_congr
-  exact ⟨fun ⟨i⟩ ↦ ⟨(adj.commaEquivalence.counitIso.app Y).symm ≪≫
-      adj.commaEquivalence.functor.mapIso i⟩,
-    fun ⟨i⟩ ↦ ⟨adj.commaEquivalence.inverse.mapIso i ≪≫
-      (adj.commaEquivalence.unitIso.app _).symm⟩⟩
-
 private noncomputable def sinkClasses (F : A ⥤ FGModuleCat.{u} E) [F.Additive] :=
   ObjectProperty.optionSkeletonEquiv
     (MorphismProperty.commaObj F (𝟭 _) (epimorphisms _)) Indecomposable
@@ -81,7 +70,7 @@ theorem indecomposableSkeletonEquiv_atSink :
   unfold indecomposableSkeletonEquiv
   simp only [Equiv.trans_apply]
   rw [show (sinkClasses F).symm (toSkeleton ⟨_, indecomposable_atSink⟩) = none from
-    (sinkClasses F).symm_apply_eq.mpr (by symm; apply ObjectProperty.optionSkeletonEquiv_none)]
+    ObjectProperty.optionSkeletonEquiv_symm_toSkeleton_self _ _ _ _]
   rw [Equiv.optionCongr_apply, Option.map_none]
   apply ObjectProperty.optionSkeletonEquiv_none
 
@@ -93,11 +82,12 @@ theorem indecomposableSkeletonEquiv_of_epi {X : Comma F (𝟭 _)} (hX : Indecomp
       toSkeleton ⟨_, adj.indecomposable_commaSinkReflection_obj_of_epi hX⟩ := by
   let P := MorphismProperty.commaObj F (𝟭 _) (epimorphisms _)
   let X' : ObjectProperty.FullSubcategory (fun Y : P.FullSubcategory ↦ Indecomposable Y.obj) :=
-    ⟨⟨X, inferInstanceAs (Epi X.hom)⟩, hX⟩
+    ⟨⟨X, (MorphismProperty.commaObj_iff _ _ _).mpr
+      (MorphismProperty.epimorphisms.infer_property _)⟩, hX⟩
   unfold indecomposableSkeletonEquiv
   simp only [Equiv.trans_apply]
   rw [show (sinkClasses F).symm (toSkeleton ⟨X, hX⟩) = some (toSkeleton X') from
-    (sinkClasses F).symm_apply_eq.mpr (by symm; apply ObjectProperty.optionSkeletonEquiv_some)]
+    ObjectProperty.optionSkeletonEquiv_symm_toSkeleton P Indecomposable _ _ ⟨X, hX⟩ X'.obj.property]
   rw [Equiv.optionCongr_apply, Option.map_some, IsoCat.objEquiv_apply,
     indecomposableCommaReflectionEquivalence_skeletonIsoCat_functor_obj_toSkeleton]
   apply ObjectProperty.optionSkeletonEquiv_some
@@ -119,7 +109,9 @@ theorem indecomposableSkeletonEquiv_symm_of_mono {Y : Comma G (𝟭 _)} (hY : In
   rw [Equiv.symm_apply_eq, indecomposableSkeletonEquiv_of_epi]
   let Q := (MorphismProperty.commaObj (𝟭 _) F (monomorphisms _)).inverseImage
     adj.commaEquivalence.inverse
-  let Y' : Q.FullSubcategory := ⟨Y, inferInstanceAs (Mono (adj.commaEquivalence.inverse.obj Y).hom)⟩
+  let Y' : Q.FullSubcategory := ⟨Y, (ObjectProperty.prop_inverseImage_iff _ _ _).mpr
+    ((MorphismProperty.commaObj_iff _ _ _).mpr
+      (MorphismProperty.monomorphisms.infer_property _))⟩
   have i := Q.ι.mapIso (adj.commaReflectionEquivalence.counitIso.app Y')
   simp only [ObjectProperty.ι_obj, Functor.comp_obj, commaReflectionEquivalence_functor_obj_obj,
     commaReflectionEquivalence_inverse_obj_obj] at i

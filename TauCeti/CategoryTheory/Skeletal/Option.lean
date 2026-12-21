@@ -20,54 +20,72 @@ public section
 
 namespace CategoryTheory.ObjectProperty
 
-/-- Adjoin a single omitted class to the skeleton of a restriction of `Q`. -/
-noncomputable def optionSkeletonEquiv {C : Type*} [Category* C] (P Q : ObjectProperty C)
-    (S : Q.FullSubcategory) (h : ∀ X : Q.FullSubcategory, P X.obj ↔ ¬ Nonempty (X.obj ≅ S.obj)) :
-    Option (Skeleton (ObjectProperty.FullSubcategory fun X : P.FullSubcategory ↦ Q X.obj)) ≃
-      Skeleton Q.FullSubcategory := by
-  let R : ObjectProperty P.FullSubcategory := fun X ↦ Q X.obj
-  let f : R.FullSubcategory → Skeleton Q.FullSubcategory :=
-    fun X ↦ toSkeleton ⟨X.obj.obj, X.property⟩
-  have hf : ∀ X Y : R.FullSubcategory, Nonempty (X.obj ≅ Y.obj) → f X = f Y :=
-    fun X Y e ↦ (Q.toSkeleton_eq_toSkeleton_iff_nonempty_iso _ _).mpr (e.map P.ι.mapIso)
-  let g := R.skeletonLift f hf
-  have hg (x) : g x ≠ toSkeleton S := by
-    rw [← toSkeleton_fromSkeleton_obj x]
-    simp only [g, ObjectProperty.skeletonLift_toSkeleton]
+variable {C : Type*} [Category* C] (P Q : ObjectProperty C) (S : Q.FullSubcategory)
+
+local notation "R" => (fun X : P.FullSubcategory ↦ Q X.obj)
+
+private noncomputable def optionSkeletonMap :
+    Option (Skeleton (FullSubcategory R)) → Skeleton Q.FullSubcategory :=
+  fun o ↦ o.elim (toSkeleton S) (Q.lift (ι R ⋙ P.ι) fun X ↦ X.property).mapSkeleton.obj
+
+variable (h : ∀ X : Q.FullSubcategory, P X.obj ↔ ¬ Nonempty (X.obj ≅ S.obj))
+
+include h in
+private theorem optionSkeletonMap_bijective : Function.Bijective (optionSkeletonMap P Q S) := by
+  let G := Q.lift (ι R ⋙ P.ι) fun X ↦ X.property
+  have hg (x) : G.mapSkeleton.obj x ≠ toSkeleton S := by
+    rw [← toSkeleton_fromSkeleton_obj x, Functor.mapSkeleton_obj_toSkeleton]
     let X := (fromSkeleton _).obj x
     exact mt (Q.toSkeleton_eq_toSkeleton_iff_nonempty_iso X.property S.property).mp
       ((h ⟨X.obj.obj, X.property⟩).mp X.obj.property)
-  refine Equiv.ofBijective (fun o ↦ o.elim (toSkeleton S) g) ⟨?_, ?_⟩
+  constructor
   · rintro (_ | x) (_ | y) he
     · rfl
     · exact (hg y he.symm).elim
     · exact (hg x he).elim
-    · rw [← toSkeleton_fromSkeleton_obj x, ← toSkeleton_fromSkeleton_obj y] at he ⊢
-      simp only [Option.elim, g, ObjectProperty.skeletonLift_toSkeleton, f] at he
-      refine congrArg some ((R.toSkeleton_eq_toSkeleton_iff_nonempty_iso _ _).mpr ?_)
-      exact P.fullyFaithfulι.isoEquiv.nonempty_congr.mpr
-        ((Q.toSkeleton_eq_toSkeleton_iff_nonempty_iso _ _).mp he)
+    · let e := Q.liftCompιIso (ι R ⋙ P.ι) fun X ↦ X.property
+      have : G.Full := Functor.Full.of_comp_faithful_iso e
+      have : G.Faithful := Functor.Faithful.of_comp_iso e
+      exact congrArg some (G.mapSkeleton_injective he)
   · intro y
     rw [← toSkeleton_fromSkeleton_obj y]
     let Y := (fromSkeleton _).obj y
     by_cases hY : Nonempty (Y.obj ≅ S.obj)
     · exact ⟨none,
         ((Q.toSkeleton_eq_toSkeleton_iff_nonempty_iso Y.property S.property).mpr hY).symm⟩
-    · refine ⟨some (toSkeleton (⟨⟨Y.obj, (h Y).mpr hY⟩, Y.property⟩ : R.FullSubcategory)), ?_⟩
-      simp only [Option.elim, g, ObjectProperty.skeletonLift_toSkeleton, f, Y]
+    · refine ⟨some (toSkeleton (⟨⟨Y.obj, (h Y).mpr hY⟩, Y.property⟩ : FullSubcategory R)), ?_⟩
+      rw [optionSkeletonMap, Option.elim_some, Functor.mapSkeleton_obj_toSkeleton]
+      rfl
+
+/-- Adjoin a single omitted class to the skeleton of a restriction of `Q`. -/
+noncomputable def optionSkeletonEquiv :
+    Option (Skeleton (FullSubcategory R)) ≃ Skeleton Q.FullSubcategory :=
+  Equiv.ofBijective _ (optionSkeletonMap_bijective P Q S h)
 
 /-- The extra point represents the omitted class. -/
 @[simp]
-theorem optionSkeletonEquiv_none {C : Type*} [Category* C] (P Q : ObjectProperty C)
-    (S : Q.FullSubcategory) (h : ∀ X : Q.FullSubcategory, P X.obj ↔ ¬ Nonempty (X.obj ≅ S.obj)) :
-    optionSkeletonEquiv P Q S h none = toSkeleton S := (rfl)
+theorem optionSkeletonEquiv_none : optionSkeletonEquiv P Q S h none = toSkeleton S := by
+  rw [optionSkeletonEquiv, Equiv.ofBijective_apply, optionSkeletonMap, Option.elim_none]
 
 /-- On a class satisfying both properties, forget the proof of the first one. -/
 @[simp]
-theorem optionSkeletonEquiv_some {C : Type*} [Category* C] (P Q : ObjectProperty C)
-    (S : Q.FullSubcategory) (h : ∀ X : Q.FullSubcategory, P X.obj ↔ ¬ Nonempty (X.obj ≅ S.obj))
-    (X : ObjectProperty.FullSubcategory fun X : P.FullSubcategory ↦ Q X.obj) :
+theorem optionSkeletonEquiv_some (X : FullSubcategory R) :
     optionSkeletonEquiv P Q S h (some (toSkeleton X)) = toSkeleton ⟨X.obj.obj, X.property⟩ := by
-  simp [optionSkeletonEquiv, Equiv.ofBijective, Option.elim]
+  rw [optionSkeletonEquiv, Equiv.ofBijective_apply, optionSkeletonMap, Option.elim_some,
+    Functor.mapSkeleton_obj_toSkeleton]
+  rfl
+
+/-- The omitted class corresponds to the extra point. -/
+@[simp]
+theorem optionSkeletonEquiv_symm_toSkeleton_self :
+    (optionSkeletonEquiv P Q S h).symm (toSkeleton S) = none :=
+  (optionSkeletonEquiv P Q S h).symm_apply_eq.mpr (optionSkeletonEquiv_none P Q S h).symm
+
+/-- A representative satisfying `P` lifts to the restricted subcategory. -/
+theorem optionSkeletonEquiv_symm_toSkeleton (X : Q.FullSubcategory) (hX : P X.obj) :
+    (optionSkeletonEquiv P Q S h).symm (toSkeleton X) =
+      some (toSkeleton (⟨⟨X.obj, hX⟩, X.property⟩ : FullSubcategory R)) :=
+  (optionSkeletonEquiv P Q S h).symm_apply_eq.mpr
+    (optionSkeletonEquiv_some P Q S h ⟨⟨X.obj, hX⟩, X.property⟩).symm
 
 end CategoryTheory.ObjectProperty

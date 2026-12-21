@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FGModuleCat.Reflection
-public import TauCeti.RepresentationTheory.Species.Adjunction
+public import TauCeti.RepresentationTheory.Species.RankTwo.Classes
 public import TauCeti.RepresentationTheory.Species.RankTwo.Independent
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.SetTheory.Cardinal.Finite
@@ -40,12 +39,6 @@ universe u
 namespace TauCeti.Species.Arrow
 
 variable {M : Arrow.{u}}
-
-/-- Isomorphism classes of indecomposable representations of a left-finite
-arrow in the left-module convention. -/
-abbrev IndecomposableClasses (M : Arrow.{u}) (h : M.FiniteLeft) :=
-  Skeleton (ObjectProperty.FullSubcategory
-    (Indecomposable (C := Comma (M.tensorFunctor h) (𝟭 _))))
 
 /-- Every natural number up to the right rank occurs as a source dimension.
 The statement also applies when the right rank is infinite. -/
@@ -90,48 +83,52 @@ theorem finiteRight_of_finite_indecomposable (h : M.FiniteLeft)
     (hf : Finite (M.IndecomposableClasses h)) : M.FiniteRight :=
   M.finiteRight_def.mpr (Module.finite_of_rank_lt_nat (rank_right_lt_card_indecomposable h hf))
 
-/-- When both dimensions are finite, reflection gives a bijection on classes
-even if there are infinitely many of them. -/
-private noncomputable def rightDualIndecomposableEquiv (h : M.FiniteLeft) (hr : M.FiniteRight) :
-    M.IndecomposableClasses h ≃
-      M.rightDual.IndecomposableClasses (M.finiteLeft_rightDual_iff.mpr hr) :=
-  let add (N : Arrow.{u}) (hn : N.FiniteLeft) : (N.tensorFunctor hn).Additive := inferInstance
-  letI := add M.rightDual (M.finiteLeft_rightDual_iff.mpr hr)
-  (M.tensorAdjunction h hr).indecomposableSkeletonEquiv
-
 /-- Representation finiteness is invariant under a single right dual. -/
 theorem finite_indecomposable_rightDual_iff (h : M.FiniteLeft) (hr : M.FiniteRight) :
     Finite (M.rightDual.IndecomposableClasses (M.finiteLeft_rightDual_iff.mpr hr)) ↔
       Finite (M.IndecomposableClasses h) :=
   Equiv.finite_iff (rightDualIndecomposableEquiv h hr).symm
 
+/-- Both dimensions are finite throughout the right-dual orbit. -/
+theorem finiteLeft_and_finiteRight_rightDualIterate_of_finite_indecomposable (h : M.FiniteLeft)
+    (hf : Finite (M.IndecomposableClasses h)) (k : ℕ) :
+    (rightDual^[k] M).FiniteLeft ∧ (rightDual^[k] M).FiniteRight := by
+  induction k generalizing M with
+  | zero => exact ⟨h, finiteRight_of_finite_indecomposable h hf⟩
+  | succ k ih =>
+    rw [Function.iterate_succ_apply]
+    have hr := finiteRight_of_finite_indecomposable h hf
+    exact ih _ ((finite_indecomposable_rightDual_iff h hr).mpr hf)
+
+/-- Iterating reflection identifies indecomposable classes throughout the right-dual orbit. -/
+noncomputable def rightDualIterateIndecomposableEquiv (h : M.FiniteLeft)
+    (hf : Finite (M.IndecomposableClasses h)) (k : ℕ)
+    (hk : (rightDual^[k] M).FiniteLeft :=
+      (finiteLeft_and_finiteRight_rightDualIterate_of_finite_indecomposable h hf k).1) :
+    M.IndecomposableClasses h ≃ (rightDual^[k] M).IndecomposableClasses hk := by
+  induction k generalizing M with
+  | zero => exact Equiv.refl _
+  | succ k ih =>
+    revert hk
+    rw [Function.iterate_succ_apply]
+    intro hk
+    have hr := finiteRight_of_finite_indecomposable h hf
+    exact (rightDualIndecomposableEquiv h hr).trans
+      (ih _ ((finite_indecomposable_rightDual_iff h hr).mpr hf) hk)
+
 /-- Every iterated right dual of a representation-finite arrow is left finite
 and has its indecomposable classes in bijection with the original ones. -/
 theorem exists_indecomposableEquiv_rightDualIterate (h : M.FiniteLeft)
     (hf : Finite (M.IndecomposableClasses h)) (k : ℕ) :
     ∃ hk : (rightDual^[k] M).FiniteLeft,
-      Nonempty (M.IndecomposableClasses h ≃ (rightDual^[k] M).IndecomposableClasses hk) := by
-  induction k with
-  | zero => exact ⟨h, ⟨Equiv.refl _⟩⟩
-  | succ k ih =>
-    rw [Function.iterate_succ_apply']
-    obtain ⟨hk, ⟨e⟩⟩ := ih
-    have hr := finiteRight_of_finite_indecomposable hk (Finite.of_equiv _ e)
-    exact ⟨_, ⟨e.trans (rightDualIndecomposableEquiv hk hr)⟩⟩
-
-/-- Both dimensions are finite throughout the right-dual orbit. -/
-theorem finite_rightDualIterate_of_finite_indecomposable (h : M.FiniteLeft)
-    (hf : Finite (M.IndecomposableClasses h)) (k : ℕ) :
-    (rightDual^[k] M).FiniteLeft ∧ (rightDual^[k] M).FiniteRight := by
-  obtain ⟨hk, ⟨e⟩⟩ := exists_indecomposableEquiv_rightDualIterate h hf k
-  exact ⟨hk, finiteRight_of_finite_indecomposable hk (Finite.of_equiv _ e)⟩
+      Nonempty (M.IndecomposableClasses h ≃ (rightDual^[k] M).IndecomposableClasses hk) :=
+  ⟨_, ⟨rightDualIterateIndecomposableEquiv h hf k⟩⟩
 
 /-- The number of indecomposable classes stays constant along the right-dual orbit. -/
 theorem card_indecomposable_rightDualIterate (h : M.FiniteLeft)
     (hf : Finite (M.IndecomposableClasses h)) (k : ℕ) (hk : (rightDual^[k] M).FiniteLeft) :
     Nat.card ((rightDual^[k] M).IndecomposableClasses hk) =
-      Nat.card (M.IndecomposableClasses h) := by
-  obtain ⟨_, ⟨e⟩⟩ := exists_indecomposableEquiv_rightDualIterate h hf k
-  exact (Nat.card_congr e).symm
+      Nat.card (M.IndecomposableClasses h) :=
+  (Nat.card_congr (rightDualIterateIndecomposableEquiv h hf k hk)).symm
 
 end TauCeti.Species.Arrow
