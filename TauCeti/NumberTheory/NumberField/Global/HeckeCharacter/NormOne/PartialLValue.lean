@@ -43,9 +43,7 @@ is the square of the **one-step factor** (`normOnePartialLSharp`) at `e + 1`,
 
 ## Main definitions
 
-All declarations are in the namespace `TauCeti.GlobalNumberFields.HeckeCharacter`, except the
-positivity `IsDedekindDomain.HeightOneSpectrum.finprod_mem_absNorm_pos` of the product of the
-norms.
+All declarations are in the namespace `TauCeti.GlobalNumberFields.HeckeCharacter`.
 
 
 * `normOnePartialEulerProduct`: `L^S(s, ν)` for complex `s`.
@@ -67,9 +65,10 @@ norms.
 * `normOnePartialLValueProd_succ`:
   `L_*(e + 1) = (∏_{v ∈ S} N(v))^{2e + 1} |L^S(e + 1, ν)|² L_*(e)`.
 * `normOnePartialLValueProd_succ_eq_normOnePartialLSharp_sq_mul`,
-  `normOnePartialLValueProdInt_natCast_add_one`: `L_*(e + 1) = L♯(e + 1)² L_*(e)` for `e ∈ ℕ`.
-* `normOnePartialLValueProdInt_neg_natCast`: for `ν` of nonzero weight, uniformizers `ϖ` and
-  finite `S`, `L_*(-e) = L♯(e + 1)² L_*(-(e + 1))` for `e ∈ ℕ`.
+  `normOnePartialLValueProdInt_natCast_add_one_eq_normOnePartialLSharp_sq_mul`:
+  `L_*(e + 1) = L♯(e + 1)² L_*(e)` for `e ∈ ℕ`.
+* `normOnePartialLValueProdInt_neg_natCast_eq_normOnePartialLSharp_sq_mul`: for `ν` of nonzero
+  weight, uniformizers `ϖ` and finite `S`, `L_*(-e) = L♯(e + 1)² L_*(-(e + 1))` for `e ∈ ℕ`.
 
 ## References
 
@@ -83,7 +82,7 @@ L-value is a limit along the reals greater than `z` at every `z`; here it is the
 `z > 1` and the limit at `1`, and the uniformizers are a parameter, as in the continuation theorem
 `exists_analyticAt_one_primeEulerProduct_ofNormOne_ne_zero` that the limit at `1` rests on. In
 `L♯` the power `z - 1/2` is taken of the product of the norms, not of each norm, which agrees for
-finite `S` and makes the recursion hold for every `S`.
+finite `S`.
 -/
 
 public section
@@ -91,18 +90,6 @@ public section
 noncomputable section
 
 open Filter Topology IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
-
-namespace IsDedekindDomain.HeightOneSpectrum
-
-/-- The product of the absolute norms of a set of height-one primes of a Dedekind domain with
-finite quotients is positive. -/
-theorem finprod_mem_absNorm_pos {R : Type*} [CommRing R] [IsDedekindDomain R]
-    [Ring.HasFiniteQuotients R] (S : Set (HeightOneSpectrum R)) :
-    0 < ∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ) :=
-  finprod_mem_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos)
-    fun v _ ↦ by exact_mod_cast v.one_lt_absNorm.pos
-
-end IsDedekindDomain.HeightOneSpectrum
 
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
@@ -203,7 +190,8 @@ theorem normOnePartialLSharp_def (z : ℝ) :
 
 /-- `L♯(S, ν, z) ≥ 0`. -/
 theorem normOnePartialLSharp_nonneg (z : ℝ) : 0 ≤ normOnePartialLSharp ν ϖ S z :=
-  mul_nonneg (norm_nonneg _) (Real.rpow_nonneg (finprod_mem_absNorm_pos S).le _)
+  mul_nonneg (norm_nonneg _)
+    (Real.rpow_nonneg (finprod_nonneg fun _ ↦ finprod_nonneg fun _ ↦ Nat.cast_nonneg _) _)
 
 /-- The recursion `L_*(e + 1) = L♯(e + 1)² L_*(e)`. -/
 theorem normOnePartialLValueProd_succ_eq_normOnePartialLSharp_sq_mul (e : ℕ) :
@@ -211,7 +199,8 @@ theorem normOnePartialLValueProd_succ_eq_normOnePartialLSharp_sq_mul (e : ℕ) :
       normOnePartialLSharp ν ϖ S (e + 1 : ℕ) ^ 2 * normOnePartialLValueProd ν ϖ S e := by
   have hpow : ((∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ (((e + 1 : ℕ) : ℝ) - 1 / 2)) ^ 2 =
       (∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ (2 * e + 1) := by
-    rw [← Real.rpow_mul_natCast (finprod_mem_absNorm_pos S).le, ← Real.rpow_natCast]
+    rw [← Real.rpow_mul_natCast (finprod_nonneg fun _ ↦ finprod_nonneg fun _ ↦ Nat.cast_nonneg _),
+      ← Real.rpow_natCast]
     congr 1
     push_cast
     ring
@@ -219,7 +208,7 @@ theorem normOnePartialLValueProd_succ_eq_normOnePartialLSharp_sq_mul (e : ℕ) :
   ring
 
 /-- The recursion `L_*(e + 1) = L♯(e + 1)² L_*(e)` for the integer extension at `e ∈ ℕ`. -/
-theorem normOnePartialLValueProdInt_natCast_add_one (e : ℕ) :
+theorem normOnePartialLValueProdInt_natCast_add_one_eq_normOnePartialLSharp_sq_mul (e : ℕ) :
     normOnePartialLValueProdInt ν ϖ S (e + 1) =
       normOnePartialLSharp ν ϖ S (e + 1 : ℕ) ^ 2 * normOnePartialLValueProdInt ν ϖ S e := by
   rw [← Nat.cast_succ, normOnePartialLValueProdInt_natCast, normOnePartialLValueProdInt_natCast,
@@ -278,8 +267,10 @@ theorem normOnePartialLValue_ne_zero (z : ℝ) : normOnePartialLValue ν ϖ S z 
 `L_*(S, ν, e) > 0` for every `e ∈ ℕ`. -/
 theorem normOnePartialLValueProd_pos (k : ℕ) : 0 < normOnePartialLValueProd ν ϖ S k := by
   rw [normOnePartialLValueProd_def]
-  exact mul_pos (pow_pos (finprod_mem_absNorm_pos S) _) (Finset.prod_pos fun z _ ↦
-    pow_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS z)) _)
+  refine mul_pos (pow_pos (finprod_mem_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos)
+    fun v _ ↦ ?_) _) (Finset.prod_pos fun z _ ↦ ?_)
+  · exact_mod_cast (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).pos
+  · exact pow_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS z)) _
 
 /-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,
 `L_*(S, ν, e) > 0` for every integer `e`. -/
@@ -291,16 +282,17 @@ theorem normOnePartialLValueProdInt_pos (k : ℤ) : 0 < normOnePartialLValueProd
 `L♯(S, ν, z) > 0` for every real `z`, in particular for `z ≥ 1`. -/
 theorem normOnePartialLSharp_pos (z : ℝ) : 0 < normOnePartialLSharp ν ϖ S z :=
   mul_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS z))
-    (Real.rpow_pos_of_pos (finprod_mem_absNorm_pos S) _)
+    (Real.rpow_pos_of_pos (finprod_mem_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos)
+      fun v _ ↦ by exact_mod_cast v.one_lt_absNorm.pos) _)
 
 /-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the downward
 recursion `L_*(-e) = L♯(e + 1)² L_*(-(e + 1))` for `e ∈ ℕ`. -/
-theorem normOnePartialLValueProdInt_neg_natCast (e : ℕ) :
+theorem normOnePartialLValueProdInt_neg_natCast_eq_normOnePartialLSharp_sq_mul (e : ℕ) :
     normOnePartialLValueProdInt ν ϖ S (-e) =
       normOnePartialLSharp ν ϖ S (e + 1 : ℕ) ^ 2 *
         normOnePartialLValueProdInt ν ϖ S (-(e + 1)) := by
   rw [normOnePartialLValueProdInt_neg, normOnePartialLValueProdInt_neg,
-    normOnePartialLValueProdInt_natCast_add_one, mul_inv,
+    normOnePartialLValueProdInt_natCast_add_one_eq_normOnePartialLSharp_sq_mul, mul_inv,
     mul_inv_cancel_left₀ (pow_pos (normOnePartialLSharp_pos he hne hϖ hS _) 2).ne']
 
 end NonzeroWeight
