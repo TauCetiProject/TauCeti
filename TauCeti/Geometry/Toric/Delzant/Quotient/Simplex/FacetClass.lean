@@ -6,22 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.HopfLine
-public import TauCeti.Geometry.Toric.Delzant.FacetRing.Basic
-public import TauCeti.Geometry.Toric.Delzant.Quotient.CohomologyRing
+public import TauCeti.Geometry.Toric.Delzant.Quotient.FacetLine
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Simplex.Symplectic
 
 /-!
-# The facet ring of the simplex is the cohomology ring of `ℂPⁿ`
+# The facet classes of the simplex
 
 Let `Δ_a` be the standard simplex of size `a > 0` in `(ℝⁿ)*`, `n ≥ 1`, with facets indexed by
 `Option (Fin n)`, and let `M_Δ` be its Delzant quotient, the quotient of the sphere `‖z‖² = 2a` of
-`ℂ^(Option (Fin n))` by the diagonal circle. This file proves the theorem of Danilov and Jurkiewicz
-for this polytope: the homomorphism from the facet presentation ring to the even integral
-cohomology ring (`TauCeti.Toric.IsDelzant.facetRingAlgHom`)
-
-`ℤ[D_o | o ∈ Option (Fin n)] ⧸ (I_SR + J) → ⨁ k, H^{2k}(M_Δ; ℤ)`,  `D_o ↦ D_o`,
-
-is bijective (`TauCeti.Toric.bijective_facetRingAlgHom_isDelzant_simplex`).
+`ℂ^(Option (Fin n))` by the diagonal circle. This file identifies the facet classes of `M_Δ` with
+the hyperplane class of `ℂPⁿ`.
 
 * **The facet characters.** The kernel torus, the diagonal circle, acts on every coordinate through
   one and the same character `χ` (`TauCeti.Toric.facetCharacter_simplex`). So the diffeomorphism
@@ -40,14 +34,11 @@ is bijective (`TauCeti.Toric.bijective_facetRingAlgHom_isDelzant_simplex`).
   The Hopf line is the tautological line `O(-1)`
   (`TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass_eq_tautological`), so `-c` is the
   hyperplane class.
-* **Bijectivity.** The facet ring of the simplex is `ℤ[x] ⧸ (xⁿ⁺¹)`, each `D_o` going to `x`
-  (`TauCeti.Toric.facetRingSimplexEquiv`). The class `-c`, read in unit coefficients, generates
-  `H²(ℂPⁿ; ℤ)`
-  (`ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top`),
-  so evaluation at it is an isomorphism `ℤ[x] ⧸ (xⁿ⁺¹) ≃ H*(ℂPⁿ; ℤ)`
-  (`TauCeti.ComplexProjectiveSpace.evenSingularCohomologyAlgEquiv`), and `g` induces an isomorphism
-  of cohomology rings (`TopCat.evenSingularCohomologyAlgEquiv`). The facet ring homomorphism is the
-  composite of these isomorphisms, since the two agree on the generators.
+
+The theorem of Danilov and Jurkiewicz (`TauCeti.Toric.IsDelzant.bijective_facetRingAlgHom`) then
+identifies the facet presentation `ℤ[x] ⧸ (xⁿ⁺¹)` of the simplex
+(`TauCeti.Toric.facetRingSimplexEquiv`) with the integral cohomology ring of `ℂPⁿ`, with `x` the
+hyperplane class.
 
 ## Main results
 
@@ -56,8 +47,6 @@ is bijective (`TauCeti.Toric.bijective_facetRingAlgHom_isDelzant_simplex`).
   through the common facet character.
 * `TauCeti.Toric.facetClass_isDelzant_simplex`: every facet class of `M_Δ` is minus the pullback of
   the first Chern class of the Hopf line.
-* `TauCeti.Toric.bijective_facetRingAlgHom_isDelzant_simplex`: the facet ring of the simplex maps
-  bijectively onto the even integral cohomology ring of `M_Δ`.
 
 ## References
 
@@ -224,66 +213,5 @@ theorem facetClass_isDelzant_simplex (ha : 0 < a) (o : Option (Fin n)) :
   congr 3
   ext x
   simp [simplexOrbitMap]
-
-/-! ### The cohomology ring -/
-
-section CohomologyRing
-
--- The cohomology ring `TopCat.evenSingularCohomologyGCommRing` is formed with the `ℤ`-linear
--- structure of a category of modules, as is the codomain of `TopCat.uliftIntegralCohomologyEquiv`.
-attribute [local instance] MonoidalPreadditive.monoidalLinearInt
-attribute [local instance 1100] ModuleCat.instLinear
-
-/-- **The theorem of Danilov and Jurkiewicz for the simplex.** For `a > 0`, the homomorphism from
-the facet presentation ring of the standard simplex of size `a` to the even integral cohomology
-ring of its Delzant quotient `M_Δ ≅ ℂPⁿ`, sending each generator to its facet class
-(`TauCeti.Toric.IsDelzant.facetRingAlgHom`), is bijective. So the facet presentation
-`ℤ[x] ⧸ (xⁿ⁺¹)` of the simplex (`TauCeti.Toric.facetRingSimplexEquiv`) is the integral cohomology
-ring of `ℂPⁿ`, with `x` the hyperplane class. -/
-theorem bijective_facetRingAlgHom_isDelzant_simplex (ha : 0 < a) :
-    Function.Bijective ((isDelzant_simplex (κ := Fin n) ha).facetRingAlgHom
-      (isIntegralLattice_intCast_compLeft (Fin n))) := by
-  let := (isDelzant_simplex ha).delzantLevelChartedSpace (isIntegralLattice_intCast n)
-  let := (isDelzant_simplex ha).delzantQuotientChartedSpace (isIntegralLattice_intCast n)
-  -- The hyperplane class `-c` generates `H²(ℂPⁿ; ℤ)`.
-  have hc : Submodule.span ℤ
-      {-(TopCat.of (ComplexProjectiveSpace n)).uliftIntegralCohomologyEquiv 2
-        (ComplexProjectiveSpace.hopfLineFirstChernClass n)} = ⊤ := by
-    rw [← Set.neg_singleton, Submodule.span_neg,
-      ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top]
-  set S := facetRingSimplexEquiv (k := ℤ) (κ := Fin n) ha
-  set T := Ideal.quotientEquivAlgOfEq ℤ (A := Polynomial ℤ)
-    (congrArg (fun m : ℕ ↦ Ideal.span {(Polynomial.X : Polynomial ℤ) ^ (m + 1)})
-      (Fintype.card_fin n))
-  set Φ := ComplexProjectiveSpace.evenSingularCohomologyAlgEquiv hc
-  set Ψ := TopCat.evenSingularCohomologyAlgEquiv (k := ℤ)
-    (TopCat.isoOfHomeo (X := TopCat.of (DelzantQuotient ((Int.castAddHom ℝ).compLeft (Fin n))
-      (simplexNormal (Fin n)) (simplexSupport a))) (Y := TopCat.of (ComplexProjectiveSpace n))
-      (DelzantQuotient.simplexDiffeomorph n ha).toHomeomorph)
-  -- On the generators, both sides give the facet class `-g^* c`.
-  have hX (o : Option (Fin n)) : (isDelzant_simplex (κ := Fin n) ha).facetRingAlgHom
-      (isIntegralLattice_intCast_compLeft (Fin n)) (Ideal.Quotient.mk _ (MvPolynomial.X o)) =
-      Ψ (Φ (T (S (Ideal.Quotient.mk _ (MvPolynomial.X o))))) := by
-    simp only [IsDelzant.facetRingAlgHom_mk_X, Nat.reduceMul, facetClass_isDelzant_simplex ha,
-      map_neg, facetRingSimplexEquiv_mk_X, Ideal.quotientEquivAlgOfEq_mk,
-      ComplexProjectiveSpace.evenSingularCohomologyAlgEquiv_mk, Polynomial.aeval_X,
-      TopCat.evenSingularCohomologyAlgEquiv_apply, TopCat.isoOfHomeo_hom, neg_inj, Ψ, Φ, T, S]
-    rw [TopCat.evenSingularCohomologyAlgHom_of, TopCat.uliftIntegralCohomologyEquiv_naturality]
-  -- Hence everywhere, as all the maps are ring homomorphisms.
-  have key (x) : (isDelzant_simplex (κ := Fin n) ha).facetRingAlgHom
-      (isIntegralLattice_intCast_compLeft (Fin n)) x = Ψ (Φ (T (S x))) := by
-    obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-    induction p using MvPolynomial.induction_on with
-    | C r => simp [← MvPolynomial.algebraMap_eq]
-    | add p q hp hq => simp only [map_add, hp, hq]
-    | mul_X p o hp => simp only [map_mul, hp, hX]
-  rw [show ⇑((isDelzant_simplex (κ := Fin n) ha).facetRingAlgHom
-      (isIntegralLattice_intCast_compLeft (Fin n))) = Ψ ∘ Φ ∘ T ∘ S from funext key]
-  -- `AlgEquiv.bijective` would synthesize the `ℤ`-algebra structures of these rings, which need
-  -- not be the ones in the types of `Φ` and `Ψ`; `EquivLike.bijective` reads them off the types.
-  exact (EquivLike.bijective Ψ).comp ((EquivLike.bijective Φ).comp
-    ((EquivLike.bijective T).comp (EquivLike.bijective S)))
-
-end CohomologyRing
 
 end TauCeti.Toric
