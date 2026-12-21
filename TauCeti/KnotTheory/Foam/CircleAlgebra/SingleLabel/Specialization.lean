@@ -179,17 +179,16 @@ polynomial to `P`.** -/
 theorem map_singleLabelPolynomial_coefficientSpecialization {P : S[X]} (hP : P.Monic)
     (hN : P.natDegree = N) :
     (singleLabelPolynomial R N).map
-      (coefficientSpecialization R N P : MvPolynomial (Fin N) R →+* S) = P :=
-  congr(Subtype.val
-    $((coefficientSpecializationEquiv R N S).apply_symm_apply
-      (Polynomial.MonicDegreeEq.mk P hP hN)))
+      (coefficientSpecialization R N P : MvPolynomial (Fin N) R →+* S) = P := by
+  simpa using congr_arg Subtype.val
+    ((coefficientSpecializationEquiv R N S).apply_symm_apply (.mk P hP hN))
 
 /-- A coefficient system followed by an algebra map `g` has the image polynomial under `g`. -/
 theorem coefficientSpecializationEquiv_comp {T : Type*} [CommRing T] [Algebra R T]
     (φ : MvPolynomial (Fin N) R →ₐ[R] S) (g : S →ₐ[R] T) :
     coefficientSpecializationEquiv R N T (g.comp φ) =
       (coefficientSpecializationEquiv R N S φ).map (g : S →+* T) :=
-  Subtype.ext (Polynomial.map_map _ _ _).symm
+  Subtype.ext (by simp [Polynomial.map_map, AlgHom.comp_toRingHom])
 
 /-! ### Graded coefficient systems -/
 
