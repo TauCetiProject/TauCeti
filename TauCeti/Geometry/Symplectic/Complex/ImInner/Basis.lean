@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complex
 import TauCeti.Geometry.Symplectic.WittExtension
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
 # The symplectic basis `(i e, e)` of `Im ⟪·, ·⟫_ℂ`
@@ -211,15 +212,6 @@ section Adapted
 variable {V ι : Type*} [AddCommGroup V] [Module ℝ V] [Fintype ι] {ω : SymplecticForm V}
   {L L' : Submodule ℝ V}
 
-/-- Pairing a vector `x` of `L` with `y` through the coordinates of `x` in a basis of `L`. -/
-private theorem sum_repr_mul_apply (b : Basis ι ℝ L) (x : L) (y : V) :
-    ∑ i, b.repr x i * ω (b i) y = ω x y := by
-  have hx : (x : V) = ∑ i, b.repr x i • (b i : V) := by
-    conv_lhs => rw [← b.sum_repr x]
-    simp only [Submodule.coe_sum, Submodule.coe_smul]
-  rw [hx]
-  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
-
 variable (ω) in
 /-- The coordinates adapted to the splitting `V = L ⊕ L'` and a basis `b` of `L`: the vector
 `x + y` goes to the vector with coordinates `b.repr x i + i ω (b i) y`. -/
@@ -253,10 +245,12 @@ private theorem imInnerSymplecticForm_adaptedCoord (hL : ω.IsLagrangian L)
     have h₃ := ω.neg_eq (x' : V) y
     simp only [map_add, LinearMap.add_apply] at h₃ ⊢
     linarith
+  -- Each pairing `ω z w` is the sum of the coordinates of `z` times the values `ω (b i) w`.
+  have hsum (z : L) (w : V) : ∑ i, b.repr z i * ω (b i) w = ω z w := by
+    simpa using b.sum_repr_mul_apply (ω.toBilinForm.flip w ∘ₗ L.subtype) z
   rw [hω, adaptedCoord_apply_add h b x.property y.property,
     adaptedCoord_apply_add h b x'.property y'.property, imInnerSymplecticForm_apply,
-    PiLp.inner_apply, Complex.im_sum, ← sum_repr_mul_apply b x y', ← sum_repr_mul_apply b x' y,
-    ← Finset.sum_sub_distrib]
+    PiLp.inner_apply, Complex.im_sum, ← hsum x y', ← hsum x' y, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [RCLike.inner_apply, Complex.mul_im, Complex.conj_re, Complex.conj_im]
   ring

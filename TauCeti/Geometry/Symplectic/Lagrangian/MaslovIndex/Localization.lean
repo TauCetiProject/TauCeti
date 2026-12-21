@@ -30,7 +30,8 @@ index `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex` of a pair of paths
 
 **Paths of graphs.** A family `t ↦ A t` of symmetric maps `L → L'`, continuous at every vector,
 defines a path of Lagrangian subspaces `t ↦ Gr (A t)`
-(`TauCeti.SymplecticForm.LagrangianPath.graph`). It is the image of `L` under the shears
+(`TauCeti.SymplecticForm.LagrangianPath.graph`, in
+`TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex`). It is the image of `L` under the shears
 `x + y ↦ x + A t x + y` (`TauCeti.SymplecticForm.graphShear`), which preserve `ω` because `A t` is
 symmetric.
 
@@ -55,8 +56,6 @@ the index depends only on the signatures of the forms `x ↦ ω x (A t x)` at th
 
 ## Main declarations
 
-* `TauCeti.SymplecticForm.LagrangianPath.graph`: the path of graphs of a continuous family of
-  symmetric maps `L → L'`.
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq_sigPos_sub_sigNeg_graphForm`: the
   localization axiom for pairs of paths of graphs.
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_const_eq_sigPos_sub_sigNeg_graphForm`:
@@ -84,31 +83,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {ω : SymplecticForm V} {L L' : Submodule ℝ V}
 
 namespace LagrangianPath
-
-/-- **The path of graphs** `t ↦ {x + A t x | x ∈ L}` of a family of linear maps `A t : L → L'`,
-continuous at each vector, whose forms `(x, y) ↦ ω x (A t y)` are symmetric, for transverse
-Lagrangian subspaces `L` and `L'`. It is the image of `L` under the shears `v ↦ v + A t (π v)`,
-`π` the projection onto `L` along `L'`, which preserve `ω`. -/
-def graph (hL : ω.IsLagrangian L) (hL' : ω.IsLagrangian L') (h : IsCompl L L')
-    (A : I → L →ₗ[ℝ] L') (hA : ∀ x, Continuous fun t ↦ A t x)
-    (hsymm : ∀ t, (ω.graphForm (A t)).IsSymm) : ω.LagrangianPath where
-  toFun t := LinearMap.range (L.subtype + L'.subtype ∘ₗ A t)
-  exists_frame := by
-    refine ⟨L, hL, fun t ↦ LinearMap.toContinuousLinearMap (graphShear h (A t)).toLinearMap,
-      continuous_clm_apply.2 fun v ↦ ?_,
-      fun t ↦ (isSymplectomorphism_graphShear hL'.isIsotropic h (hsymm t)).apply,
-      fun t ↦ (map_graphShear h (A t)).symm⟩
-    simp only [LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_toLinearMap,
-      graphShear_apply]
-    exact continuous_const.add (continuous_subtypeVal.comp (hA _))
-
-/-- The subspace of the path of graphs at time `t` is the graph of `A t`. -/
-@[simp]
-theorem graph_apply (hL : ω.IsLagrangian L) (hL' : ω.IsLagrangian L') (h : IsCompl L L')
-    (A : I → L →ₗ[ℝ] L') (hA : ∀ x, Continuous fun t ↦ A t x)
-    (hsymm : ∀ t, (ω.graphForm (A t)).IsSymm) (t : I) :
-    graph hL hL' h A hA hsymm t = LinearMap.range (L.subtype + L'.subtype ∘ₗ A t) :=
-  (rfl)
 
 /-! ### The localization axiom -/
 

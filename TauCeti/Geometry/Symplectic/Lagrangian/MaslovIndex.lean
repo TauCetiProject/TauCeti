@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Matrix.SymplecticGroup.Maslov.Symplectomorphism
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
+public import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Basis
-import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Algebra.SymplecticGroup
 
@@ -60,6 +60,9 @@ product axioms of Robbin–Salamon's Theorem 3.2 are not yet proved for this ind
 ## Main declarations
 
 * `TauCeti.SymplecticForm.LagrangianPath`: paths of Lagrangian subspaces.
+* `TauCeti.SymplecticForm.LagrangianPath.graph`: the path of graphs `t ↦ {x + A t x | x ∈ L}` of a
+  continuous family of symmetric maps `A t : L → L'`, for transverse Lagrangian subspaces `L` and
+  `L'`.
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex`: the Robbin–Salamon index of a pair.
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq`: it is computed by the pair index of
   the unitary frames of the images under any symplectomorphism onto a coordinate space.
@@ -124,6 +127,33 @@ def const {L : Submodule ℝ V} (hL : ω.IsLagrangian L) : ω.LagrangianPath whe
 
 @[simp]
 theorem const_apply {L : Submodule ℝ V} (hL : ω.IsLagrangian L) (t : I) : const ω hL t = L :=
+  (rfl)
+
+/-- **The path of graphs** `t ↦ {x + A t x | x ∈ L}` of a family of linear maps `A t : L → L'`,
+continuous at each vector, whose forms `(x, y) ↦ ω x (A t y)` are symmetric, for transverse
+Lagrangian subspaces `L` and `L'`. It is the image of `L` under the shears `v ↦ v + A t (π v)`,
+`π` the projection onto `L` along `L'`, which preserve `ω`. -/
+def graph [FiniteDimensional ℝ V] {L L' : Submodule ℝ V} (hL : ω.IsLagrangian L)
+    (hL' : ω.IsLagrangian L') (h : IsCompl L L')
+    (A : I → L →ₗ[ℝ] L') (hA : ∀ x, Continuous fun t ↦ A t x)
+    (hsymm : ∀ t, (ω.graphForm (A t)).IsSymm) : ω.LagrangianPath where
+  toFun t := LinearMap.range (L.subtype + L'.subtype ∘ₗ A t)
+  exists_frame := by
+    refine ⟨L, hL, fun t ↦ LinearMap.toContinuousLinearMap (graphShear h (A t)).toLinearMap,
+      continuous_clm_apply.2 fun v ↦ ?_,
+      fun t ↦ (isSymplectomorphism_graphShear hL'.isIsotropic h (hsymm t)).apply,
+      fun t ↦ (map_graphShear h (A t)).symm⟩
+    simp only [LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_toLinearMap,
+      graphShear_apply]
+    exact continuous_const.add (continuous_subtypeVal.comp (hA _))
+
+/-- The subspace of the path of graphs at time `t` is the graph of `A t`. -/
+@[simp]
+theorem graph_apply [FiniteDimensional ℝ V] {L L' : Submodule ℝ V} (hL : ω.IsLagrangian L)
+    (hL' : ω.IsLagrangian L') (h : IsCompl L L')
+    (A : I → L →ₗ[ℝ] L') (hA : ∀ x, Continuous fun t ↦ A t x)
+    (hsymm : ∀ t, (ω.graphForm (A t)).IsSymm) (t : I) :
+    graph hL hL' h A hA hsymm t = LinearMap.range (L.subtype + L'.subtype ∘ₗ A t) :=
   (rfl)
 
 /-- The reversed path `t ↦ Λ (1 - t)`. -/
