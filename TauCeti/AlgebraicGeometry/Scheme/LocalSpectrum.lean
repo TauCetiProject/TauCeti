@@ -133,8 +133,8 @@ theorem Hom.isIso_of_isIso_pullback_fromSpecStalk {X Y : Scheme.{u}} (p : X ⟶ 
     have hy : IsLocalRing.closedPoint _ ∈ Set.range (pullback.snd p (Y.fromSpecStalk y)) :=
       (pullback.snd p (Y.fromSpecStalk y)).surjective _
     rw [Pullback.range_snd] at hy
-    change Y.fromSpecStalk y (IsLocalRing.closedPoint _) ∈ Set.range p at hy
-    rwa [fromSpecStalk_closedPoint] at hy
+    simpa only [fromSpecStalk_closedPoint, Set.mem_range] using
+      (Set.mem_preimage (f := Y.fromSpecStalk y) (s := Set.range p)).mp hy
   refine (isIso_iff_isIso_stalkMap p).mpr ⟨(TopCat.isIso_iff_isHomeomorph _).mpr
     (isHomeomorph_iff_continuous_isClosedMap_bijective.mpr
       ⟨p.continuous, hp, ?_, hsurj⟩), fun x ↦ ?_⟩

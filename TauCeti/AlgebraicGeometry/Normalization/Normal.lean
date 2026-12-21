@@ -161,10 +161,16 @@ theorem Hom.isIso_pullbackSnd_fromNormalization_of_isIso {X Y S : Scheme.{u}}
     [IsIso (pullback.snd f g).fromNormalization] :
     IsIso (pullback.snd f.fromNormalization g) := by
   let m := (pullback.snd f g).toNormalization ≫ f.normalizationPullback g
+  have hm : m = pullback.map f g f.fromNormalization g f.toNormalization
+      (𝟙 S) (𝟙 Y) (by simp) (by simp) := by
+    apply pullback.hom_ext
+    · simp only [m, Category.assoc, Hom.toNormalization_normalizationPullback_fst,
+        pullback.map, pullback.lift_fst]
+    · simp only [m, Category.assoc, Hom.normalizationPullback_snd,
+        Hom.toNormalization_fromNormalization, pullback.map, pullback.lift_snd, Category.comp_id]
   have sq : IsPullback (pullback.fst f g) m f.toNormalization
       (pullback.fst f.fromNormalization g) := by
-    unfold m Hom.normalizationPullback
-    rw [Hom.toNormalization_normalizationDesc]
+    rw [hm]
     exact (IsPullback.pullback_map_fst (pX := f.fromNormalization) (pX' := f)
       (iX := f.toNormalization) (by simp) (IsPullback.id_vert g)).flip
   have : IsSchemeTheoreticallyDominant m := IsSchemeTheoreticallyDominant.of_isPullback sq
