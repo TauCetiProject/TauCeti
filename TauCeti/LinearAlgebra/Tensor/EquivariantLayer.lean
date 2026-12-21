@@ -18,7 +18,8 @@ Relabelling sends the coordinate vector at `a` to the one at `σ ∘ a` (`TauCet
 
 Over a commutative semiring, `TauCeti.equivariantMaps` is the submodule of linear maps
 between tensors of orders `k` and `l` that intertwine these operators
-(`LinearMap.mem_equivariantMaps`). By `LinearMap.mem_equivariantMaps_iff_toMatrix'_comp`, a matrix
+(`LinearMap.mem_equivariantMaps`). By
+`LinearMap.mem_equivariantMaps_iff_forall_toMatrix'_apply_comp`, a matrix
 represents such a map exactly when its entries are constant on each orbit of pairs
 of output and input tuples. Thus one coefficient per orbit specifies the layer.
 
@@ -70,8 +71,9 @@ theorem tensorPerm_mul (τ : Equiv.Perm (Fin n)) :
 @[simp↓]
 theorem tensorPerm_single (a : Fin k → Fin n) (c : K) :
     tensorPerm K n k σ (Pi.single a c) = Pi.single (σ ∘ a) c := by
-  -- Both tensorPerm and precomposition by this equivalence use b ↦ σ.symm ∘ b by definition.
-  exact Pi.single_comp_equiv (Equiv.arrowCongr (Equiv.refl (Fin k)) σ.symm) a c
+  funext b
+  simpa [tensorPerm_apply, Equiv.arrowCongr] using
+    congrFun (Pi.single_comp_equiv (Equiv.arrowCongr (Equiv.refl (Fin k)) σ.symm) a c) b
 
 end
 
@@ -101,7 +103,7 @@ theorem mem_equivariantMaps :
 
 /-- A linear tensor layer is equivariant exactly when simultaneous relabelling of the
 output and input tuples leaves each matrix entry unchanged. -/
-theorem mem_equivariantMaps_iff_toMatrix'_comp :
+theorem mem_equivariantMaps_iff_forall_toMatrix'_apply_comp :
     T ∈ equivariantMaps K n k l ↔
       ∀ (σ : Equiv.Perm (Fin n)) (b : Fin l → Fin n) (a : Fin k → Fin n),
         toMatrix' T (σ ∘ b) (σ ∘ a) = toMatrix' T b a := by
