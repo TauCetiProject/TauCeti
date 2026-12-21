@@ -199,6 +199,12 @@ theorem dualBasisInt_apply {ι : Type*} [Finite ι] [DecidableEq ι]
   simp only [dualBasisInt, Module.Basis.map_apply, addMonoidHomLequivInt_symm_apply,
     LinearMap.toAddMonoidHom_coe, Module.Basis.dualBasis_apply, Module.Basis.coord_apply]
 
+/-- The coordinate of an integral character in the dual basis is its value on the primal basis. -/
+@[simp] theorem dualBasisInt_repr_apply {ι : Type*} [Finite ι] [DecidableEq ι]
+    (b : Module.Basis ι ℤ N) (m : N →+ ℤ) (i : ι) :
+    b.dualBasisInt.repr m i = m (b i) := by
+  simp [dualBasisInt]
+
 theorem dualBasisInt_reindex_coord {ι κ : Type*} [Finite κ] [DecidableEq κ]
     (b : Module.Basis ι ℤ N) (e : ι ≃ κ) (k : κ) :
     dualBasisInt (b.reindex e) k = (b.coord (e.symm k)).toAddMonoidHom := by classical

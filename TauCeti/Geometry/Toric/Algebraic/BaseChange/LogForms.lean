@@ -326,9 +326,7 @@ private theorem regularChart_dlogOne_inr (hs : s = boundaryIndexSet r l)
       hu, DeRham.unit_smul_dlogForm, DeRham.pullback_ιMulti]
     congr 1; funext i₀; rw [Fin.eq_zero i₀, Function.comp_apply, ← hs_D k, hxk,
       KaehlerDifferential.mapSemilinear_D]
-    rw [IsScalarTower.toAlgHom_apply, hu]
-    -- The differential of a group-algebra unit uses its underlying monomial.
-    rfl
+    rw [IsScalarTower.toAlgHom_apply, hu, val_groupAlgebraUnit, Matrix.cons_val_zero]
   rw [hpull, smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
   dsimp only [m]; rw [coe_dualSemigroupCoord hi hσ hb (Sum.inr j)]
 
@@ -525,11 +523,18 @@ theorem torusLogMap_bijective (N : Type*) [AddCommGroup N] [Module.Free ℤ N]
   apply (Function.Bijective.of_comp_iff _ φ.bijective).mp
   let ψ := (toricChartLogEquiv R hi (isRegularCone_bot hi) p).restrictScalars R
   let E := LinearEquiv.ofTop _ (toricLogForms_bot_eq_top R hi p)
+  have hφ : φ.toLinearMap = AlgebraTensorModule.rTensor ℤ (⋀[ℤ]^p (N →+ ℤ))
+      (chartToTorus R hi ⊥).toLinearMap := by
+    apply AlgebraTensorModule.ext
+    intro x ω
+    simp only [φ, e, LinearEquiv.coe_toLinearMap, AlgebraTensorModule.congr_tmul,
+      LinearEquiv.refl_apply,
+      AlgebraTensorModule.rTensor_tmul, chartToTorus_bot_eq, AlgEquiv.toLinearEquiv_apply,
+      AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom]
   have heq : torusLogMap R N p ∘ φ = E ∘ ψ := by
     funext z
     refine Eq.trans ?_ (coe_toricChartLogEquiv_apply R hi (isRegularCone_bot hi) p z).symm
-    rw [Function.comp_apply, chartToTorus_bot_eq]
-    congr 1
+    exact congrArg (torusLogMap R N p) (DFunLike.congr_fun hφ z)
   rw [heq]
   exact E.bijective.comp ψ.bijective
 
