@@ -45,18 +45,49 @@ theorem StringModule.nonempty_linearEquiv_of_mk_eq_mk [I.IsTwoSided]
 namespace StringClass
 
 /-- A concrete module for the class, using an arbitrary traversal. -/
-noncomputable abbrev StringModule (s : StringClass I) :=
+noncomputable def StringModule (s : StringClass I) :=
   PathAlgebra.StringModule hm hle (mk_surjective s).choose.property
+
+namespace StringModule
+
+variable (s : StringClass I)
+
+noncomputable instance : AddCommGroup (s.StringModule hm hle) :=
+  inferInstanceAs (AddCommGroup
+    (PathAlgebra.StringModule hm hle (mk_surjective s).choose.property))
+
+noncomputable instance : Module k (s.StringModule hm hle) :=
+  inferInstanceAs (Module k
+    (PathAlgebra.StringModule hm hle (mk_surjective s).choose.property))
+
+instance : Module.Finite k (s.StringModule hm hle) :=
+  inferInstanceAs (Module.Finite k
+    (PathAlgebra.StringModule hm hle (mk_surjective s).choose.property))
+
+instance : Module.Free k (s.StringModule hm hle) :=
+  inferInstanceAs (Module.Free k
+    (PathAlgebra.StringModule hm hle (mk_surjective s).choose.property))
+
+variable [I.IsTwoSided]
+
+noncomputable instance : Module (pathAlgebra k Q ⧸ I) (s.StringModule hm hle) :=
+  inferInstanceAs (Module (pathAlgebra k Q ⧸ I)
+    (PathAlgebra.StringModule hm hle (mk_surjective s).choose.property))
+
+instance : IsScalarTower k (pathAlgebra k Q ⧸ I) (s.StringModule hm hle) :=
+  inferInstanceAs (IsScalarTower k (pathAlgebra k Q ⧸ I)
+    (PathAlgebra.StringModule hm hle (mk_surjective s).choose.property))
+
+end StringModule
 
 /-- Any oriented representative may be used for computations. -/
 theorem nonempty_linearEquiv [I.IsTwoSided] (p : OrientedString I) :
     Nonempty ((mk p).StringModule hm hle ≃ₗ[pathAlgebra k Q ⧸ I]
       PathAlgebra.StringModule hm hle p.property) :=
-  StringModule.nonempty_linearEquiv_of_mk_eq_mk hm hle (mk_surjective (mk p)).choose_spec
+  PathAlgebra.StringModule.nonempty_linearEquiv_of_mk_eq_mk hm hle (mk_surjective (mk p)).choose_spec
 
--- Apply this before `PathAlgebra.finrank_stringModule` exposes the chosen representative.
 /-- The dimension depends only on the length of the class. -/
-@[simp high]
+@[simp]
 theorem finrank_stringModule [Nontrivial k] (s : StringClass I) :
     Module.finrank k (s.StringModule hm hle) = s.length + 1 := by
   refine (PathAlgebra.finrank_stringModule hm hle (mk_surjective s).choose.property).trans ?_
