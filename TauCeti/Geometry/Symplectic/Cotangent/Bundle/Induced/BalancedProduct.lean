@@ -73,9 +73,9 @@ pulls the induced form of `N'` back to that of `N`
 (`CotangentBundle.mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm`) and
 carries one moment map to the other
 (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mapRight`).
-So a symplectic chart onto `G ×_K N` can be read in any such coordinates on the fibre
-(`TauCeti.CotangentBundle.exists_partialDiffeomorph_mapRight_eq_eval₂_balancedProductInducedForm`),
-for instance in linear symplectic coordinates on the symplectic slice of the local model.
+So a symplectic chart onto `G ×_K N` can be read in any such coordinates on the fibre, for
+instance in linear symplectic coordinates on the symplectic slice of the local model; see
+`CotangentBundle.exists_partialDiffeomorph_apply_eq_mapRight_eval₂_balancedProductInducedForm_eq`
 
 ## Main definitions
 
@@ -538,7 +538,7 @@ variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [Topologic
 diffeomorphism `[g, n] ↦ [g, e n]` onto `G ×_K N'` induced by an equivariant diffeomorphism `e`
 carrying `(σ, f)` to `(σ', f')`, is a partial diffeomorphism with the same source pulling the
 induced form of `N'` back to `σM`. -/
-theorem exists_partialDiffeomorph_mapRight_eq_eval₂_balancedProductInducedForm
+theorem exists_partialDiffeomorph_apply_eq_mapRight_eval₂_balancedProductInducedForm_eq
     (e : N ≃ₘ⟮IN, IN'⟯ N') (he : ∀ (k : K) (n : N), e (k • n) = k • e n)
     (hfe : ∀ n, f' (e n) = f n) (hσe : SmoothForm.mpullback e e.contMDiff σ' = σ) :
     letI := BalancedProduct.rightTranslationChartedSpace K N I IN F

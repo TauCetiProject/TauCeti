@@ -402,7 +402,8 @@ theorem exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
       fun k v ↦ (hLχ k v).trans (characterRotationAction_smul_def χ k (L v)).symm
   -- The chart `Φ' = Ψ ∘ Φ`, followed by the diffeomorphism `Ψ : [g, a, v] ↦ [g, a, L v]` of models.
   obtain ⟨Φ', hsrc, hΨΦ, hΦ'σ⟩ :=
-    exists_partialDiffeomorph_mapRight_eq_eval₂_balancedProductInducedForm e he hfe hσe Φ hΦσ
+    exists_partialDiffeomorph_apply_eq_mapRight_eval₂_balancedProductInducedForm_eq e he hfe hσe Φ
+      hΦσ
   refine ⟨n, χ, β, hβ, Φ', hsrc ▸ hp, ?_,
     fun g x hx ↦ ⟨hsrc ▸ (hΦG g x (hsrc ▸ hx)).1, ?_⟩, fun x hx v w ↦ ?_, fun x hx g a z hxz ↦ ?_⟩
   · rw [hΨΦ, hΦp, BalancedProduct.mapRight_mk, he_apply, Prod.fst_zero, Prod.snd_zero, map_zero,
@@ -412,8 +413,8 @@ theorem exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
   -- Back on the slice, `Φ x = [g, a, L⁻¹ z]`, as `Φ' x = [g, e (a, L⁻¹ z)]` and `e` is injective.
   have hΦx : Φ x = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation g)
       (a, L.symm z) := by
-    refine (BalancedProduct.mapRight_eq_mk_iff he e.injective).1 ((hΨΦ x).symm.trans ?_)
-    rw [hxz, he_apply, L.apply_symm_apply]
+    refine BalancedProduct.mapRight_injective he e.injective ((hΨΦ x).symm.trans ?_)
+    rw [hxz, BalancedProduct.mapRight_mk, he_apply, L.apply_symm_apply]
   obtain ⟨hμx, hstabx⟩ := hΦμ x (hsrc ▸ hx) g _ hΦx
   refine ⟨by rw [hμx, hf, L.apply_symm_apply], fun h ↦ ?_⟩
   rw [hstabx, Subgroup.mem_map]
