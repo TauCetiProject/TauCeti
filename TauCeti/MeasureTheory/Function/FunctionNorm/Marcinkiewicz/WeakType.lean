@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.DilationGap
 public import TauCeti.MeasureTheory.Function.FunctionNorm.Marcinkiewicz.Basic
 import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.ShellSum
 
 /-!
 # The Marcinkiewicz norm and the weak-type quantity
@@ -74,10 +75,11 @@ theorem integratedDecreasingRearrangement_le_of_mul_decreasingRearrangement_le {
     exact zero_le
   have hs₀ : 0 < s := zero_lt_one.trans hs
   have hc₀ : 0 < c := zero_lt_one.trans hc
+  have hr : c⁻¹ < 1 := inv_lt_one_of_one_lt₀ hc
   -- On `(a, s a]` with `a = t / s ^ (k + 1)`, the antitone `f*` is at most `f*(a) ≤ C ψ(a) / a`,
   -- so the integral over this interval is at most `(s - 1) C ψ(a) ≤ (s - 1) c⁻¹ ^ (k + 1) C ψ(t)`.
   have hpiece (k : ℕ) : ∫⁻ u in Ioc (t / s ^ (k + 1)) (t / s ^ k), μ.decreasingRearrangement f u ≤
-      ENNReal.ofReal ((s - 1) * c⁻¹ ^ (k + 1)) * (C * ENNReal.ofReal (ψ t)) := by
+      ENNReal.ofReal c⁻¹ ^ k * (ENNReal.ofReal ((s - 1) * c⁻¹) * (C * ENNReal.ofReal (ψ t))) := by
     set a := t / s ^ (k + 1)
     have ha : 0 < a := by positivity
     have hlen : t / s ^ k - a = (s - 1) * a := by
@@ -96,30 +98,23 @@ theorem integratedDecreasingRearrangement_le_of_mul_decreasingRearrangement_le {
       _ ≤ ENNReal.ofReal (s - 1) * (C * ENNReal.ofReal (c⁻¹ ^ (k + 1) * ψ t)) := by
           gcongr
           exact TauCeti.apply_div_pow_le_inv_pow_mul hs₀ hc₀ h ht (k + 1)
-      _ = ENNReal.ofReal ((s - 1) * c⁻¹ ^ (k + 1)) * (C * ENNReal.ofReal (ψ t)) := by
-          rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by linarith)]
+      _ = ENNReal.ofReal c⁻¹ ^ k *
+            (ENNReal.ofReal ((s - 1) * c⁻¹) * (C * ENNReal.ofReal (ψ t))) := by
+          rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by linarith),
+            ENNReal.ofReal_pow (by positivity)]
           ring
-  -- The geometric series `∑ (s - 1) c⁻¹ ^ (k + 1)` sums to `(s - 1) / (c - 1)`.
-  have hr : c⁻¹ < 1 := inv_lt_one_of_one_lt₀ hc
-  have hgeom : Summable fun k : ℕ ↦ (s - 1) * c⁻¹ ^ (k + 1) := by
-    simpa only [pow_succ, ← mul_assoc] using
-      ((summable_geometric_of_lt_one (by positivity) hr).mul_left (s - 1)).mul_right c⁻¹
-  have hsum : ∑' k : ℕ, (s - 1) * c⁻¹ ^ (k + 1) = (s - 1) / (c - 1) := by
-    simp only [pow_succ, ← mul_assoc]
-    rw [tsum_mul_right, tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hr]
-    have : c - 1 ≠ 0 := by linarith
-    field_simp
-  rw [integratedDecreasingRearrangement_apply]
-  calc ∫⁻ u in Ioc 0 t, μ.decreasingRearrangement f u
-      ≤ ∫⁻ u in ⋃ k : ℕ, Ioc (t / s ^ (k + 1)) (t / s ^ k), μ.decreasingRearrangement f u :=
-        lintegral_mono_set (TauCeti.iUnion_Ioc_div_pow_succ_div_pow hs t).superset
-    _ ≤ ∑' k : ℕ, ∫⁻ u in Ioc (t / s ^ (k + 1)) (t / s ^ k), μ.decreasingRearrangement f u :=
-        lintegral_iUnion_le _ _
-    _ ≤ ∑' k : ℕ, ENNReal.ofReal ((s - 1) * c⁻¹ ^ (k + 1)) * (C * ENNReal.ofReal (ψ t)) :=
-        tsum_le_tsum hpiece
-    _ = ENNReal.ofReal ((s - 1) / (c - 1)) * C * ENNReal.ofReal (ψ t) := by
-        rw [ENNReal.tsum_mul_right, ← ENNReal.ofReal_tsum_of_nonneg
-          (fun k ↦ mul_nonneg (by linarith) (by positivity)) hgeom, hsum, mul_assoc]
+  -- The shells `(t / s ^ (k + 1), t / s ^ k]` cover `(0, t]`; sum the geometric series.
+  rw [integratedDecreasingRearrangement_apply, ← lintegral_indicator measurableSet_Ioc]
+  refine (TauCeti.lintegral_le_of_shells (Set.support_indicator_subset.trans
+    (TauCeti.iUnion_Ioc_div_pow_succ_div_pow hs t).superset) fun k ↦
+      (setLIntegral_mono' measurableSet_Ioc fun u _ ↦ indicator_le_self _ _ u).trans
+        (hpiece k)).trans_eq ?_
+  have hc' : c - 1 ≠ 0 := by linarith
+  rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (by positivity),
+    ← ENNReal.ofReal_inv_of_pos (by linarith), ← mul_assoc, ← mul_assoc,
+    ← ENNReal.ofReal_mul (inv_nonneg.2 (sub_nonneg.2 hr.le))]
+  congr 3
+  field_simp
 
 end MeasureTheory.Measure
 
