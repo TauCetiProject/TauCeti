@@ -87,19 +87,8 @@ variable {D : PELData E Φ φ₀ n} {S : AlgebraicGeometry.Scheme.{w}} {G : Over
 theorem pairing_pow_beta (h : D.HasClassLaws ρ c) {T : Over S} (k : ℕ) (x y : T ⟶ G) :
     pairing c (x ≫ (ρ (D.beta ^ k)).asHom.hom.hom.hom) y =
       pairing c x (y ≫ (ρ ((1 - D.beta) ^ k)).asHom.hom.hom.hom) := by
-  induction k generalizing x with
-  | zero =>
-    simp only [pow_zero, map_one, End.one_asHom]
-    -- `(𝟙 _).hom.hom.hom` is `𝟙 G` by definition; there is no simp lemma through all three layers
-    rfl
-  | succ k ih =>
-    -- the action of a product is the composite of the actions, the right factor first
-    have hmul (a b : 𝓞 E) : (ρ (a * b)).asHom.hom.hom.hom =
-        (ρ b).asHom.hom.hom.hom ≫ (ρ a).asHom.hom.hom.hom := by
-      rw [map_mul, End.mul_asHom]
-      -- the three `.hom` projections of a composite are the composite by definition
-      rfl
-    rw [pow_succ, hmul, ← Category.assoc, ih, h.pairing_beta, pow_succ', hmul, Category.assoc]
+  simpa only [map_pow] using
+    pairing_comp_pow_eq_of_adjoint c (fun x y ↦ h.pairing_beta x y) k x y
 
 end HasClassLaws
 

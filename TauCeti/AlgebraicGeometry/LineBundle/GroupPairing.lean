@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import Mathlib.CategoryTheory.Monoidal.CommGrp_
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import Mathlib.Tactic.Abel
 import TauCeti.CategoryTheory.Comma.Over.Pullback
@@ -35,7 +36,9 @@ and `LineBundleClass.pairing_zpow`), compatible with pullback along monoid homom
 (`LineBundleClass.pairing_pullback`), and symmetric on a commutative monoid object
 (`LineBundleClass.pairing_comm`). Pullback along the inverse of a
 point is pullback along the point of the pullback along the inversion
-(`LineBundleClass.pullback_inv_point`). The classes satisfying the
+(`LineBundleClass.pullback_inv_point`). On a commutative group object, if an endomorphism `g` is
+adjoint to `f` for the pairing, then so are their powers
+(`LineBundleClass.pairing_comp_pow_eq_of_adjoint`). The classes satisfying the
 parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
 `LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`).
 
@@ -269,6 +272,24 @@ lemma inv {c : LineBundleClass G.left} (hc : ParallelogramLaw c) : Parallelogram
     simp only [pullback_inv, ← mul_inv, inv_pow, hc T x y]
 
 end ParallelogramLaw
+
+/-- **Powers of adjoint endomorphisms are adjoint.** If the endomorphism `g` of the commutative
+group object `G` is adjoint to `f` for the pairing of `c` on `T`-points,
+`⟨f x, y⟩_c = ⟨x, g y⟩_c`, then `gᵏ` is adjoint to `fᵏ`: `⟨fᵏ x, y⟩_c = ⟨x, gᵏ y⟩_c`. -/
+lemma pairing_comp_pow_eq_of_adjoint [IsCommMonObj G] (c : LineBundleClass G.left) {T : Over S}
+    {f g : End (CommGrp.mk G)}
+    (hfg : ∀ x y : T ⟶ G,
+      pairing c (x ≫ f.asHom.hom.hom.hom) y = pairing c x (y ≫ g.asHom.hom.hom.hom))
+    (k : ℕ) (x y : T ⟶ G) :
+    pairing c (x ≫ (f ^ k).asHom.hom.hom.hom) y =
+      pairing c x (y ≫ (g ^ k).asHom.hom.hom.hom) := by
+  induction k generalizing x with
+  | zero =>
+    simp only [pow_zero, End.one_asHom, CommGrp.id_hom, Grp.id_hom_hom, Category.comp_id]
+  | succ k ih =>
+    simp only [pow_succ f, pow_succ' g, End.mul_asHom, CommGrp.comp_hom, Grp.comp_hom_hom,
+      ← Category.assoc]
+    rw [ih, hfg]
 
 end Group
 
