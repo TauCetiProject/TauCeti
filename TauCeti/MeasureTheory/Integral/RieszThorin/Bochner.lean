@@ -10,8 +10,9 @@ import TauCeti.Analysis.Normed.Interpolation.Lebesgue
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
-import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
+import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
 
 /-!
 # The Riesz–Thorin operator between Bochner spaces

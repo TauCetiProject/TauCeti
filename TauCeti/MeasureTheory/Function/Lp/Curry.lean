@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
 # Fubini's theorem for Bochner spaces

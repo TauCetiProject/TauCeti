@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
-import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
 
 /-!
 # The Hausdorff–Young inequality

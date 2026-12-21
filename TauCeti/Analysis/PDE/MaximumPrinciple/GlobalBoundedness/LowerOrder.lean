@@ -9,8 +9,8 @@ public import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.Basic
 public import TauCeti.Analysis.PDE.MaximumPrinciple.Drift
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
-import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
