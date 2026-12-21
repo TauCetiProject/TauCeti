@@ -87,8 +87,13 @@ variable {D : PELData E Φ φ₀ n} {S : AlgebraicGeometry.Scheme.{w}} {G : Over
 theorem pairing_pow_beta (h : D.HasClassLaws ρ c) {T : Over S} (k : ℕ) (x y : T ⟶ G) :
     pairing c (x ≫ (ρ (D.beta ^ k)).asHom.hom.hom.hom) y =
       pairing c x (y ≫ (ρ ((1 - D.beta) ^ k)).asHom.hom.hom.hom) := by
-  simpa only [map_pow] using
-    pairing_comp_pow_eq_of_adjoint c (fun x y ↦ h.pairing_beta x y) k x y
+  let φ : End (CommGrp.mk G) →* End G := (CommGrp.forget (Over S)).mapEnd _
+  -- `rfl`: `Functor.mapEnd_apply_asHom` and `CommGrp.forget_map` leave this goal with `G` seen as
+  -- `(CommGrp.forget (Over S)).obj (CommGrp.mk G)` on one side, which is only definitionally `G`.
+  have hφ (a : 𝓞 E) : (φ (ρ a)).asHom = (ρ a).asHom.hom.hom.hom := rfl
+  have := pairing_comp_pow_eq_of_adjoint c (f := φ (ρ D.beta)) (g := φ (ρ (1 - D.beta)))
+    (fun x y ↦ by simpa only [hφ] using h.pairing_beta x y) k x y
+  rwa [← map_pow φ, ← map_pow φ, ← map_pow ρ, ← map_pow ρ, hφ, hφ] at this
 
 end HasClassLaws
 
