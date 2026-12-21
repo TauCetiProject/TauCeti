@@ -73,7 +73,10 @@ linearization is `legendrePolynomialP_mul_legendrePolynomialP` in `SFVK/ClebschG
 of the same commit, for the Legendre polynomial of the prior formalization lean-DLMF of B. Braams
 (<https://github.com/bjbraams/lean-DLMF>, Apache-2.0). It is deduced there from `linearization` in
 the lean-DLMF file `DLMF/WignerSymbols/LegendreProducts.lean` (commit `28bd7999`), which specializes
-the product formula of the Gegenbauer polynomials. The proofs here are new.
+the product formula of the Gegenbauer polynomials. The integral of three Legendre polynomials is
+`integral_legendrePolynomialP_mul_mul` in the same lean-SFVK file, also for the lean-DLMF Legendre
+polynomial, deduced there from `triple_integral` in the same lean-DLMF file. The proofs here are
+new.
 -/
 
 noncomputable section
