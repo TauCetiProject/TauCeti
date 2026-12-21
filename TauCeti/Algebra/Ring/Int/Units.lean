@@ -85,6 +85,14 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 
 public section
 
+/-- A nonzero integer is a nonunit exactly when its absolute value exceeds one. -/
+theorem Int.not_isUnit_iff_one_lt_natAbs {a : ℤ} (ha : a ≠ 0) :
+    ¬ IsUnit a ↔ 1 < a.natAbs := by
+  rw [Int.isUnit_iff_natAbs_eq]
+  have := Int.natAbs_pos.mpr ha
+  omega
+
+
 namespace Int
 
 /-- Two signs are equal exactly when their product is `1`. -/

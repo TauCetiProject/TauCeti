@@ -199,6 +199,35 @@ theorem add_ray_eq_wallCoeff_smul (u : RayCycle ω n ι) (hN : Module.finrank �
 
 end RankTwo
 
+section CharacterMaps
+
+variable {N : Type*} [AddCommGroup N] {ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ} {n : ℕ} [NeZero n] {ι : Type*}
+  [AddTorsor (ZMod n) ι] [Module.Free ℤ N]
+
+/-- The orientation duality `N ≃ₗ[ℤ] Dual ℤ N`, `v ↦ (w ↦ ω ![v, w])`. -/
+noncomputable def detDualEquiv (u : RayCycle ω n ι) (hN : Module.finrank ℤ N = 2) :
+    N ≃ₗ[ℤ] Module.Dual ℤ N :=
+  let i₀ : ι := Classical.choice inferInstance
+  ω.dualEquivOfIsUnit hN (x := u i₀) (y := u ((1 : ZMod n) +ᵥ i₀)) (by simp [u.det_succ])
+/-- Evaluation of `detDualEquiv`. -/
+@[simp] theorem detDualEquiv_apply_apply (u : RayCycle ω n ι) (hN : Module.finrank ℤ N = 2)
+    (v w : N) : u.detDualEquiv hN v w = ω ![v, w] :=
+  AlternatingMap.dualEquivOfIsUnit_apply_apply _ _ _ v w
+/-- The positive character `m_c = ω(u_c, -) ∈ Dual ℤ N` attached to boundary component `c`. -/
+noncomputable def positiveCharacter (u : RayCycle ω n ι) (c : ι) :
+    Module.Dual ℤ N := ω.toMultilinearMap.toBilinMap (u c)
+/-- The positive character is the determinant dual of the boundary ray. -/
+theorem positiveCharacter_eq_detDualEquiv (u : RayCycle ω n ι) (hN : Module.finrank ℤ N = 2)
+    (c : ι) : u.positiveCharacter c = u.detDualEquiv hN (u c) := by
+  ext w; simp [positiveCharacter]
+
+omit [Module.Free ℤ N] in
+/-- Evaluation of the positive character `m_c`. -/
+@[simp] theorem positiveCharacter_apply (u : RayCycle ω n ι) (c : ι)
+    (w : N) : u.positiveCharacter c w = ω ![u c, w] := by simp [positiveCharacter]
+
+end CharacterMaps
+
 section Divisors
 
 variable {N : Type*} [AddCommGroup N] {ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ} {n : ℕ} [NeZero n] {ι : Type*}

@@ -19,11 +19,13 @@ public import TauCeti.LinearAlgebra.FreeModule.CardQuotient
 
 Let `f : P →ₗ[R] Q` be an injective linear map of modules over a commutative ring `R`, with `Q`
 projective. Then `0 → P → Q → Q ⧸ range f → 0` is a projective presentation of the cokernel, so
-`Ext¹(Q ⧸ range f, R)` is the cokernel of the restriction map `Hom(Q, R) → Hom(P, R)`, that is,
+`Ext¹(Q ⧸ range f, M)` is the cokernel of the restriction map `Hom(Q, M) → Hom(P, M)`, that is,
 
-`Ext¹(Q ⧸ range f, R) ≃ Dual P ⧸ range f.dualMap`
+`Ext¹(Q ⧸ range f, M) ≃ₗ[R] (P →ₗ[R] M) ⧸ range (f.lcomp R M)`.
 
-(`LinearMap.extOneQuotientRangeEquiv`). This is `TauCeti.homCokernelEquivExt` for the
+For `M = R` this specializes to `Ext¹(Q ⧸ range f, R) ≃ₗ[R] Dual P ⧸ range f.dualMap`.
+
+The equivalence `LinearMap.extOneQuotientRangeEquiv` is `TauCeti.homCokernelEquivExt` for the
 presentation `LinearMap.quotientRangeShortComplex f`, with morphisms of modules read as linear
 maps.
 
@@ -42,8 +44,9 @@ torsion of a cohomology group from a presentation of the torsion of the homology
 
 * `LinearMap.shortExact_quotientRangeShortComplex`: `0 → P → Q → Q ⧸ range f → 0` is short exact
   for injective `f`.
-* `LinearMap.extOneQuotientRangeEquiv`: `Ext¹(Q ⧸ range f, R) ≃ₗ[R] Dual P ⧸ range f.dualMap` for
-  injective `f` and projective `Q`.
+* `LinearMap.extOneQuotientRangeEquiv`: `Ext¹(Q ⧸ range f, M) ≃ₗ[R] (P →ₗ[R] M) ⧸
+  range (f.lcomp R M)` for injective `f` and projective `Q`. For `M = R` this is the dual-map
+  cokernel.
 * `LinearMap.card_ext_one_quotient_range_eq_card_quotient_span_det`: for an endomorphism `f` of a
   finite free module over a principal ideal domain with `det f ≠ 0`, `Ext¹(P ⧸ range f, R)` has
   the same `Nat.card` as `R ⧸ (det f)`.
@@ -65,11 +68,11 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.Abelian Module
 
-universe w
+universe u w
 
 namespace LinearMap
 
-variable {R : Type w} [CommRing R] {P Q : Type w} [AddCommGroup P] [Module R P]
+variable {R : Type u} [CommRing R] {P Q : Type w} [AddCommGroup P] [Module R P]
   [AddCommGroup Q] [Module R Q]
 
 /-- The short complex `P ⟶ Q ⟶ Q ⧸ range f` of modules given by a linear map `f` and the quotient
@@ -83,7 +86,7 @@ theorem shortExact_quotientRangeShortComplex {f : P →ₗ[R] Q} (hf : Function.
     f.quotientRangeShortComplex.ShortExact :=
   ModuleCat.shortComplex_shortExact _ f.exact_map_mkQ_range hf (Submodule.mkQ_surjective _)
 
-variable [Module.Projective R Q]
+variable [Small.{w} R] [Module.Projective R Q]
 
 /-- **`Ext¹` of a cokernel with arbitrary coefficients.** For an injective linear map
 `f : P →ₗ[R] Q` into a projective module and any `R`-module `M`, `Ext¹(Q ⧸ range f, M)` is the
@@ -140,7 +143,7 @@ theorem card_ext_one_quotient_range_eq_card_quotient_span_det [IsPrincipalIdealR
       Nat.card (R ⧸ Ideal.span {f.det}) := by
   rw [Nat.card_congr (extOneQuotientRangeEquiv
       (injective_of_det_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hf)) R).toEquiv,
-    show f.lcomp R R = f.dualMap from rfl,
+    ← LinearMap.dualMap_eq_lcomp,
     card_quotient_range_eq_card_quotient_span_det (by rwa [det_dualMap]), det_dualMap]
 
 omit [IsDomain R] in
