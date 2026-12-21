@@ -224,21 +224,21 @@ theorem gaugeFamily_apply {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ →
   gauge_matrix _ _
 
 /-- The gauge isomorphism with target expressed as a fibre of the gauged family. -/
-def _root_.RingHom.gaugeFamilyIso {τ : Type*} {n : ℕ} (σ : R →+* R)
+def gaugeFamilyIso {τ : Type*} {n : ℕ} (σ : R →+* R)
     (γ A : τ → GL (Fin n) R) (t : τ) :
     (⟨n, A t⟩ : MatrixDifferenceSystem σ) ≅ ⟨n, gaugeFamily σ γ A t⟩ :=
   (⟨n, A t⟩ : MatrixDifferenceSystem σ).gaugeIso (γ t)
 
 /-- The forward map of the gauge isomorphism at a fibre is the gauge matrix there. -/
-@[simp] theorem _root_.RingHom.gaugeFamilyIso_hom_val {τ : Type*} {n : ℕ} (σ : R →+* R)
+@[simp] theorem gaugeFamilyIso_hom_val {τ : Type*} {n : ℕ} (σ : R →+* R)
     (γ A : τ → GL (Fin n) R) (t : τ) :
-    (σ.gaugeFamilyIso γ A t).hom.val = (γ t).val :=
+    (gaugeFamilyIso σ γ A t).hom.val = (γ t).val :=
   gaugeIso_hom_val _ _
 
 /-- The inverse map of the gauge isomorphism at a fibre is the inverse gauge matrix there. -/
-@[simp] theorem _root_.RingHom.gaugeFamilyIso_inv_val {τ : Type*} {n : ℕ} (σ : R →+* R)
+@[simp] theorem gaugeFamilyIso_inv_val {τ : Type*} {n : ℕ} (σ : R →+* R)
     (γ A : τ → GL (Fin n) R) (t : τ) :
-    (σ.gaugeFamilyIso γ A t).inv.val = ((γ t)⁻¹).val :=
+    (gaugeFamilyIso σ γ A t).inv.val = ((γ t)⁻¹).val :=
   gaugeIso_inv_val _ _
 
 section GaugeFamily
@@ -247,7 +247,7 @@ variable {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
 
 /-- If `B` is horizontal from `A s` to `A t`, then `γ t * B * (γ s)⁻¹` is horizontal
 between the gauged systems at `s` and `t`. -/
-theorem _root_.RingHom.gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
+theorem gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
     (h : B.map σ * (A s).val = (A t).val * B) :
     ((γ t).val * B * ((γ s)⁻¹).val).map σ * (gaugeFamily σ γ A s).val =
       (gaugeFamily σ γ A t).val * ((γ t).val * B * ((γ s)⁻¹).val) := by

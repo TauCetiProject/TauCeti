@@ -268,7 +268,7 @@ theorem IsTimeTransport.gauge {G τ : Type*} [Monoid G] [MulAction G τ] {n : �
     IsTimeTransport σ (gaugeFamily σ γ A) (B.changeFrame γ) where
   horizontal g t := by
     simpa only [AutomorphyFactor.changeFrame_apply, Units.val_mul] using
-      σ.gaugeFamily_horizontal γ A (hB.horizontal g t)
+      gaugeFamily_horizontal σ γ A (hB.horizontal g t)
 
 /-- Reversal preserves time-transport cocycles with the exact same transport matrices `B`. -/
 theorem isTimeTransport_reverseFamily_iff {G τ : Type*} [Monoid G] [MulAction G τ] {n : ℕ}
@@ -306,10 +306,10 @@ def IsTimeTransport.gaugeNatIso {G τ : Type*} [Monoid G] [MulAction G τ] {n : 
     hB.toFunctor ≅ (hB.gauge γ).toFunctor :=
   NatIso.ofComponents
     -- Each object is the rank-`n` system at `a.back`; `gaugeFamily` is the matrix of its gauge.
-    (fun a ↦ σ.gaugeFamilyIso γ A a.back)
+    (fun a ↦ gaugeFamilyIso σ γ A a.back)
     fun {a b} f ↦ hom_ext <| by
       have hf : f.hom • a.back = b.back := f.map_val
-      simp only [comp_val, IsTimeTransport.toFunctor_map_val, RingHom.gaugeFamilyIso_hom_val]
+      simp only [comp_val, IsTimeTransport.toFunctor_map_val, gaugeFamilyIso_hom_val]
       -- Both coordinates are matrices over `Fin n` by the definition of `toFunctor`.
       change (γ b.back * B f.hom a.back).val =
         (B.changeFrame γ f.hom a.back * γ a.back).val
@@ -322,7 +322,7 @@ theorem IsTimeTransport.gaugeNatIso_hom_app_val {G τ : Type*} [Monoid G] [MulAc
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
     ((hB.gaugeNatIso γ).hom.app a).val = (γ a.back).val :=
-  σ.gaugeFamilyIso_hom_val γ A a.back
+  gaugeFamilyIso_hom_val σ γ A a.back
 
 /-- The inverse component of `IsTimeTransport.gaugeNatIso` at `a` is `(γ a.back)⁻¹`. -/
 @[simp]
@@ -330,7 +330,7 @@ theorem IsTimeTransport.gaugeNatIso_inv_app_val {G τ : Type*} [Monoid G] [MulAc
     {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
     ((hB.gaugeNatIso γ).inv.app a).val = ((γ a.back)⁻¹).val :=
-  σ.gaugeFamilyIso_inv_val γ A a.back
+  gaugeFamilyIso_inv_val σ γ A a.back
 
 end TimeTransport
 

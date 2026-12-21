@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Analysis.Calculus.SecondDerivative
-import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
@@ -24,8 +23,9 @@ equal values at a point agree throughout the set.
 For a horizontal equation `A(t) * B₁(t) = B₂(t) * C` near `s` with a constant `C`,
 differentiable frames and unit values at `s`, the forward q-Lax equation is
 `∂ᵥA = Ω₂(v) * A - A * Ω₁(v)`, where `Ω₁` and `Ω₂` are the right Maurer–Cartan forms of the
-frames at `s` (`DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul`). The parameter
-pullback formula is `DifferentiableAt.fderiv_comp_eq_rightMaurerCartan_mul_sub_mul`.
+frames at `s` (`DifferentiableAt.fderiv_apply_eq_rightMaurerCartan_apply_mul_sub_mul`).
+The parameter pullback
+`DifferentiableAt.fderiv_comp_apply_eq_rightMaurerCartan_apply_mul_sub_mul`.
 
 For maps of class `minSmoothness 𝕜 2` with unit values near the point, the form satisfies
 `∂ᵥ(O;w) - ∂_w(O;v) = [O;v, O;w]` (`ContDiffAt.fderiv_rightMaurerCartan_sub_swap`).
@@ -132,7 +132,8 @@ at `s`, and `B₁ s` and `B₂ s` are invertible. If `A t * B₁ t = B₂ t * C`
 for a constant `C`, the derivative of `A` at `s` is determined by `A s` and the right
 Maurer–Cartan forms of `B₁` and `B₂`.
 See `DifferentiableAt.and_fderiv_eq_of_eventuallyEq_mul_right` for differentiability of `A`. -/
-theorem _root_.DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul {A B₁ B₂ : E → 𝔸} {C : 𝔸}
+theorem _root_.DifferentiableAt.fderiv_apply_eq_rightMaurerCartan_apply_mul_sub_mul
+    {A B₁ B₂ : E → 𝔸} {C : 𝔸}
     {s : E}
     (hB : DifferentiableAt 𝕜 B₁ s)
     (hB₂ : DifferentiableAt 𝕜 B₂ s) (hBu : IsUnit (B₁ s)) (hB₂u : IsUnit (B₂ s))
@@ -151,7 +152,8 @@ theorem _root_.DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul {A B₁ 
 /-- If `φ` is differentiable at `u` and the two frames are differentiable with unit values at
 `φ u`, a horizontal equation for the pulled-back families near `u` yields the `q`-Lax equation
 with the pulled-back right Maurer–Cartan forms of `B₁` and `B₂`. -/
-theorem _root_.DifferentiableAt.fderiv_comp_eq_rightMaurerCartan_mul_sub_mul {E' : Type*}
+theorem _root_.DifferentiableAt.fderiv_comp_apply_eq_rightMaurerCartan_apply_mul_sub_mul
+    {E' : Type*}
     [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {A B₁ B₂ : E → 𝔸} {φ : E' → E} {C : 𝔸} {u : E'}
     (hB : DifferentiableAt 𝕜 B₁ (φ u))
     (hB₂ : DifferentiableAt 𝕜 B₂ (φ u)) (hφ : DifferentiableAt 𝕜 φ u)
@@ -161,7 +163,7 @@ theorem _root_.DifferentiableAt.fderiv_comp_eq_rightMaurerCartan_mul_sub_mul {E'
       (rightMaurerCartan 𝕜 B₂ (φ u) ∘L fderiv 𝕜 φ u) v * A (φ u) -
         A (φ u) * (rightMaurerCartan 𝕜 B₁ (φ u) ∘L fderiv 𝕜 φ u) v := by
   rw [← hB₂.rightMaurerCartan_comp hφ, ← hB.rightMaurerCartan_comp hφ]
-  exact DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul (A := A ∘ φ)
+  exact DifferentiableAt.fderiv_apply_eq_rightMaurerCartan_apply_mul_sub_mul (A := A ∘ φ)
     (B₁ := B₁ ∘ φ) (B₂ := B₂ ∘ φ)
     (hB.comp u hφ) (hB₂.comp u hφ) hBu hB₂u hhor v
 

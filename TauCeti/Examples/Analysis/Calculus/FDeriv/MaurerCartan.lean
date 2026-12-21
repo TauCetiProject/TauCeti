@@ -54,7 +54,7 @@ example {z s : ℂ} (hz0 : z ≠ 0) (hz : z ^ 2 - s ≠ 0)
   obtain ⟨hB, hu, hω⟩ := frame z hz0 hz
   obtain ⟨hB₂, hu₂, hω₂⟩ := frame (z / 2) (by positivity) hz_half
   refine ⟨hhor.self_of_nhds, hω, ?_⟩
-  rw [hB.fderiv_eq_rightMaurerCartan_mul_sub_mul hB₂ hu hu₂ hhor, hω, hω₂]
+  rw [hB.fderiv_apply_eq_rightMaurerCartan_apply_mul_sub_mul hB₂ hu hu₂ hhor, hω, hω₂]
 
 /- Concrete noncommuting `2 × 2` zero-curvature check: for
 `B(s, t) = (1 + s • E₁₂) * (1 + t • E₂₁)`, the right Maurer–Cartan components are

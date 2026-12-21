@@ -92,7 +92,7 @@ theorem IsOpen.ringInverse_mul_mul_eq_of_frame_and_lax_eqs [IsRCLikeNormedField 
     hU.is_const_of_fderiv_eq_zero hUc (hinv.mul (hA.mul hB)) hz hs ht
 
 /-- Inverting a unit-valued solution exchanges the two coefficients in the Lax equation. -/
-theorem DifferentiableAt.fderiv_ringInverse_eq_mul_sub_mul
+theorem DifferentiableAt.fderiv_ringInverse_apply_eq_mul_sub_mul
     {A : E → 𝔸} {X Y : 𝔸} {s : E}
     (hA : DifferentiableAt 𝕜 A s) (hAu : ∀ᶠ t in 𝓝 s, IsUnit (A t)) (v : E)
     (hlax : fderiv 𝕜 A s v = X * A s - A s * Y) :

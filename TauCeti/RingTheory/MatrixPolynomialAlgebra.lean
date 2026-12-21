@@ -30,11 +30,10 @@ public section
 
 open Polynomial Matrix
 
-attribute [local instance] Classical.decEq in
 /-- Evaluating a finite polynomial of coefficient matrices after converting it to a
 matrix of polynomials gives the corresponding sum of scalar multiples. -/
 @[simp] theorem TauCeti.matPolyEquiv_symm_ofFn_map_eval {ι R : Type*} [Fintype ι] [DecidableEq ι]
-    [CommSemiring R] {m : ℕ} (C : Fin m → Matrix ι ι R) (z : R) :
+    [CommSemiring R] [DecidableEq R] {m : ℕ} (C : Fin m → Matrix ι ι R) (z : R) :
     (matPolyEquiv.symm (Polynomial.ofFn m C)).map (Polynomial.eval z) =
       ∑ k : Fin m, z ^ (k : ℕ) • C k := by
   rw [matPolyEquiv_symm_map_eval, Polynomial.eval_ofFn]

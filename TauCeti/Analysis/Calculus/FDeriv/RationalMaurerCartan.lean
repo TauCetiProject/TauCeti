@@ -73,9 +73,7 @@ end General
 section RationalMaurerCartan
 
 variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [Fintype ι] [DecidableEq ι]
-
-attribute [local instance] Classical.decEq
+  [Fintype ι] [DecidableEq ι] [DecidableEq 𝕜]
 
 /-- The unreduced matrix numerator `p * (∂ᵥP * adj P) - (∂ᵥp * det P) * 1` used in
 `rationalRightMaurerCartan`. -/
@@ -100,7 +98,7 @@ theorem rationalRightMaurerCartanUnreducedNum_def {d m : ℕ} (p_c : Fin d → E
 
 section Denominator
 
-variable {R T : Type*} [CommRing R]
+variable {R T : Type*} [CommRing R] [DecidableEq R]
 
 /-- The common polynomial denominator `p * det P` used in `rationalRightMaurerCartan`. -/
 def rationalRightMaurerCartanCommonDenom {d m : ℕ} (p_c : Fin d → T → R)

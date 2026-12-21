@@ -155,17 +155,17 @@ theorem IsPairTrivialized.gauge {σ : R →+* R} {A B : S → GL (Fin n) R} {s�
     IsPairTrivialized σ (gaugeFamily σ G A) (fun s ↦ G s * B s * (G s₀)⁻¹) s₀ where
   init := by simp [h.init]
   horizontal s := by
-    simpa only [Units.val_mul] using (σ.gaugeFamily_horizontal G A (h.horizontal s).symm).symm
+    simpa only [Units.val_mul] using (gaugeFamily_horizontal σ G A (h.horizontal s).symm).symm
 
 /-- Natural isomorphism `h.toFunctor ≅ (h.gauge G).toFunctor` induced by a time-dependent gauge. -/
 def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (G : S → GL (Fin n) R) :
     h.toFunctor ≅ (h.gauge G).toFunctor :=
   NatIso.ofComponents
-    (fun a ↦ σ.gaugeFamilyIso G A a.as)
+    (fun a ↦ gaugeFamilyIso σ G A a.as)
     fun {a b} _ ↦ hom_ext <| by
       rw [comp_val, comp_val, toFunctor_map_val, toFunctor_map_val,
-        RingHom.gaugeFamilyIso_hom_val, RingHom.gaugeFamilyIso_hom_val]
+        gaugeFamilyIso_hom_val, gaugeFamilyIso_hom_val]
       have hunit : G b.as * (B b.as / B a.as) =
           (G b.as * B b.as * (G s₀)⁻¹) / (G a.as * B a.as * (G s₀)⁻¹) * G a.as := by
         rw [mul_div_mul_right_eq_div]
@@ -178,14 +178,14 @@ def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     ((h.gaugeNatIso G).hom.app a).val = (G a.as).val :=
-  σ.gaugeFamilyIso_hom_val G A a.as
+  gaugeFamilyIso_hom_val σ G A a.as
 
 /-- The inverse component of `IsPairTrivialized.gaugeNatIso` at `a` is `(G a.as)⁻¹`. -/
 @[simp] theorem IsPairTrivialized.gaugeNatIso_inv_app_val {σ : R →+* R}
     {A B : S → GL (Fin n) R} {s₀ : S} (h : IsPairTrivialized σ A B s₀)
     (G : S → GL (Fin n) R) (a : Codiscrete S) :
     ((h.gaugeNatIso G).inv.app a).val = ((G a.as)⁻¹).val :=
-  σ.gaugeFamilyIso_inv_val G A a.as
+  gaugeFamilyIso_inv_val σ G A a.as
 
 /-- The hom component after identifying the endpoints with the given system families. -/
 @[simp↓] theorem IsPairTrivialized.eqToHom_comp_gaugeNatIso_hom_app_comp_eqToHom_val
@@ -208,7 +208,7 @@ def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s
     ((h.gaugeNatIso G).inv.app a) (h.toFunctor_obj a)).trans (h.gaugeNatIso_inv_app_val G a)
 
 /-- Spatial reversal preserves `IsPairTrivialized` with the exact same trivialization `B`. -/
-@[simp] theorem _root_.RingEquiv.isPairTrivialized_reverseFamily_iff (σ : R ≃+* R)
+@[simp] theorem isPairTrivialized_reverseFamily_iff (σ : R ≃+* R)
     (A B : S → GL (Fin n) R) (s₀ : S) :
     IsPairTrivialized (σ.symm : R →+* R) (reverseFamily σ A) B s₀ ↔
       IsPairTrivialized (σ : R →+* R) A B s₀ :=
@@ -224,10 +224,10 @@ def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s
 the reversed family. -/
 theorem IsPairTrivialized.toFunctor_reverse (σ : R ≃+* R) {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized (σ : R →+* R) A B s₀) :
-    h.toFunctor ⋙ reverse σ = ((σ.isPairTrivialized_reverseFamily_iff A B s₀).mpr h).toFunctor := by
+    h.toFunctor ⋙ reverse σ = ((isPairTrivialized_reverseFamily_iff σ A B s₀).mpr h).toFunctor := by
   have hobj (a : Codiscrete S) :
       (h.toFunctor ⋙ reverse σ).obj a =
-        ((σ.isPairTrivialized_reverseFamily_iff A B s₀).mpr h).toFunctor.obj a := by
+        ((isPairTrivialized_reverseFamily_iff σ A B s₀).mpr h).toFunctor.obj a := by
     simp only [Functor.comp_obj, toFunctor_obj, reverse_obj_eq, reverseFamily_apply]
   refine functor_ext hobj fun {a b} f ↦ ?_
   simp only [Functor.comp_map, reverse_map_val, toFunctor_map_val]
