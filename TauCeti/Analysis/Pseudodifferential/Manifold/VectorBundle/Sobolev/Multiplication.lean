@@ -17,10 +17,11 @@ finite-dimensional model fibres `V` and `W`, with the Sobolev spaces `H^s(M; E)`
 data (`TauCeti.sectionChartSobolevSpace`): chart cutoffs `ψᵢ` in charts `eᵢ` whose readings
 `ψᵢ ∘ eᵢ` on `M` add up to `1`, and frame cutoffs `ρᵢ` equal to `1` on `eᵢ⁻¹(supp ψᵢ)`. An operator
 `G : Γ(E) → Γ(F)` linear over the complex-valued smooth functions, such as the action on sections
-of a smooth bundle map `E → F`, is a classical pseudodifferential operator of order `0`, so it
-extends to a bounded operator `H^s(M; E) → H^q(M; F)` for `q ≤ s`
-(`TauCeti.sectionChartSobolevExtension`), from the Sobolev spaces of such source data to those of
-any target data. This file shows that the extension depends continuously on `G` in the operator
+of a smooth bundle map `E → F`, is a finite sum of classical pseudodifferential operators of order
+`0`, the terms of its frame decomposition described below. Its extension
+`H^s(M; E) → H^q(M; F)` for `q ≤ s` (`TauCeti.sectionChartSobolevExtension`), from the Sobolev
+spaces of such source data to those of any target data, is the sum of the bounded extensions of
+these terms. This file shows that the extension depends continuously on `G` in the operator
 norm, along families `G p` that are smooth in a parameter `p` of a real normed space: for every
 smooth section `u`, the sections `G p u` are jointly smooth in `p` and the point of `M`
 (`TauCeti.continuous_sectionChartSobolevExtension_of_map_smul`). Multiplication by a family `g p`
@@ -265,7 +266,7 @@ theorem continuous_sectionChartSobolevExtension_smul_id {P : Type*} [NormedAddCo
     Continuous fun p ↦ sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b'
       (g p • LinearMap.id) s q :=
   continuous_sectionChartSobolevExtension_of_map_smul (fun p f u ↦ smul_comm (g p) f u)
-    (fun u ↦ hg.totalSpaceMk_smul_section u) hψ hρψ hq
+    (fun u ↦ hg.smul_totalSpace (u.contMDiff.comp contMDiff_snd)) hψ hρψ hq
 
 /-- **Multiplications on both sides of an operator on the Sobolev scale.** For a classical
 pseudodifferential operator `P` of order `m` on sections of `E` and complex-valued smooth functions

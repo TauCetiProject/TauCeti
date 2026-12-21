@@ -18,8 +18,6 @@ frame coefficients `χ(x) ℓ(tₓ (h p x))` of such a family
 (`Bundle.Trivialization.cutoffFrameCoeff`) are then jointly smooth functions of `(p, x)`
 (`Bundle.Trivialization.contMDiff_cutoffFrameCoeff_apply`). Over the base set of `t` they are the
 frame coordinates of the family, which are smooth there, and the cutoff `χ` extends them by zero.
-The multiples `g(p, ·) u` of a single smooth section `u` by a jointly smooth complex-valued
-function `g` form such a family (`ContMDiff.totalSpaceMk_smul_section`).
 
 This is what turns a jointly smooth family of sections into jointly smooth families of functions,
 to which the parameter versions of scalar statements apply, for instance continuity in the
@@ -70,33 +68,3 @@ theorem contMDiff_cutoffFrameCoeff_apply {h : X → Cₛ^n⟮I; W, F⟯}
     (isClosed_univ.prod (isClosed_tsupport χ))).trans (prod_mono subset_rfl hχ)
 
 end Bundle.Trivialization
-
-namespace ContMDiff
-
-variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} [TopologicalSpace HM]
-  {I : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] {n : ℕ∞ω}
-  {EX : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] {HX : Type*} [TopologicalSpace HX]
-  {J : ModelWithCorners ℝ EX HX} {X : Type*} [TopologicalSpace X] [ChartedSpace HX X]
-  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
-  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
-  [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℂ W F]
-
-/-- **Multiples of a section by jointly smooth functions.** If `g` is a complex-valued `C^n`
-function on `X × M` and `u` a `C^n` section of a complex vector bundle `F` over `M`, then the
-family of sections `g(p, ·) u` is jointly `C^n`: `(p, x) ↦ g(p, x) u(x)` is `C^n` from `X × M` to
-the total space of `F`. -/
-theorem totalSpaceMk_smul_section {g : X × M → ℂ} (hg : ContMDiff (J.prod I) 𝓘(ℝ, ℂ) n g)
-    (u : Cₛ^n⟮I; W, F⟯) :
-    ContMDiff (J.prod I) (I.prod 𝓘(ℝ, W)) n fun q : X × M ↦ TotalSpace.mk' W q.2 (g q • u q.2) := by
-  intro q₀
-  refine contMDiffAt_totalSpace_iff.2 ⟨contMDiffAt_snd, ?_⟩
-  -- In the trivialization at `q₀.2`, the family reads `g(p, x) (t (u x)).2`.
-  have hu := (contMDiffAt_totalSpace_iff.1 (u.contMDiff q₀.2)).2.comp q₀
-    (contMDiffAt_snd (I := J) (J := I))
-  refine ((isBoundedBilinearMap_smul (𝕜 := ℝ) (A := ℂ) (E := W)).contDiff.comp_contMDiffAt
-    ((hg q₀).prodMk_space hu)).congr_of_eventuallyEq ?_
-  filter_upwards [(trivializationAt W F q₀.2).open_baseSet.preimage continuous_snd |>.mem_nhds
-    (mem_baseSet_trivializationAt W F q₀.2)] with q hq
-  exact ((trivializationAt W F q₀.2).linear ℂ hq).map_smul _ _
-
-end ContMDiff
