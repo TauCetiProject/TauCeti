@@ -209,10 +209,11 @@ theorem comap_restrictScalars_units_smul {O K V V' : Type*} [Semiring O] [Semiri
     [LinearMap.CompatibleSMul V' V O K] (f : V' →ₗ[K] V) (t : Kˣ) (S : Submodule O V) :
     (t • S).comap (f.restrictScalars O) = t • S.comap (f.restrictScalars O) := by
   ext x
-  refine mem_comap.trans (mem_pointwise_smul_iff_inv_smul_mem.trans ?_)
-  rw [LinearMap.restrictScalars_apply, Units.smul_def, ← map_smul, ← Units.smul_def]
-  exact mem_comap.symm.trans
-    (mem_pointwise_smul_iff_inv_smul_mem (N := S.comap (f.restrictScalars O))).symm
+  refine (mem_comap.trans mem_pointwise_smul_iff_inv_smul_mem).trans ?_
+  refine Iff.trans ?_
+    (mem_pointwise_smul_iff_inv_smul_mem (N := S.comap (f.restrictScalars O))
+      |>.trans mem_comap).symm
+  simp only [LinearMap.restrictScalars_apply, Units.smul_def, map_smul]
 
 /-- If `I` has finite quotient `M ⧸ I` and `a • (I ⊓ D)` is finite, then `a • D` is finite:
 `D ⧸ (I ⊓ D)` embeds into `M ⧸ I` and surjects onto `(a • D) ⧸ (a • (I ⊓ D))`. -/
@@ -444,7 +445,7 @@ theorem Subalgebra.smul_toSubmodule_eq_smul_toSubmodule_iff {C : Subalgebra R S}
     s • Subalgebra.toSubmodule C = t • Subalgebra.toSubmodule C ↔
       s⁻¹ * t ∈ C.toSubmonoid.units := by
   have hmul (u : Sˣ) : (∀ l ∈ C.toSubmodule, (u : S) * l ∈ C.toSubmodule) ↔ (u : S) ∈ C :=
-    ⟨fun h ↦ by simpa using h 1 C.one_mem,
+    ⟨fun h ↦ by simpa only [mul_one, C.mem_toSubmodule] using h 1 (C.mem_toSubmodule.mpr C.one_mem),
      fun hu _ hl ↦ C.mem_toSubmodule.mpr (mul_mem hu (C.mem_toSubmodule.mp hl))⟩
   rw [eq_comm, ← inv_smul_eq_iff, ← mul_smul, ← MulAction.mem_stabilizer_iff]
   refine Submodule.mem_stabilizer_units_iff.trans ?_
