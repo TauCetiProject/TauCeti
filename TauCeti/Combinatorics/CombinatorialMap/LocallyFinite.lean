@@ -178,8 +178,9 @@ variable (S : Set D) (hS : MapsTo M.α S S)
 
 /-- The first return of the rotation of a locally finite map to a set of darts is a bijection of
 the set. -/
-theorem bijOn_inducedMap_σ : BijOn (inducedMap M.σ S) S S :=
-  bijOn_inducedMap fun d _ ↦ M.σ_periodic d
+theorem bijOn_inducedMap_σ : BijOn (inducedMap M.σ S) S S := by
+  have h := bijOn_inducedMap (T := M.σ) (A := S)
+  rwa [inter_eq_left.2 fun d _ ↦ M.σ_periodic d] at h
 
 /-- The submap of a locally finite map on a set `S` of darts closed under the edge involution: the
 edge involution restricted to `S`, and the first return of the rotation to `S`. -/
@@ -190,7 +191,7 @@ noncomputable def submap : LocallyFiniteMap S where
   α_free d h := M.α_free d (congrArg Subtype.val h)
   σ_periodic d := by
     obtain ⟨n, hn, hd⟩ :=
-      mem_periodicPts.1 (mem_periodicPts_inducedMap (fun d _ ↦ M.σ_periodic d) d.property)
+      mem_periodicPts.1 (mem_periodicPts_inducedMap (M.σ_periodic d) d.property)
     refine mk_mem_periodicPts hn (Subtype.val_injective ?_)
     exact (Semiconj.iterate_right (M.bijOn_inducedMap_σ S).equiv_apply n d).trans hd
 
