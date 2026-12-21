@@ -26,11 +26,15 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
 /-- The inverse metric of a Lorentzian form is Lorentzian. -/
 theorem IsLorentzian.dualForm (hb : b.IsLorentzian) :
     (b.dualForm hb.nondegenerate).IsLorentzian := by
+  have hdual : (b.dualForm hb.nondegenerate).toQuadraticMap =
+      b.toQuadraticMap.comp (b.toDual hb.nondegenerate).symm.toLinearMap := by
+    ext ξ
+    exact dualForm_apply hb.nondegenerate ξ ξ
   have he : QuadraticMap.Equivalent b.toQuadraticMap
       (b.dualForm hb.nondegenerate).toQuadraticMap := by
-    refine ⟨{ toLinearEquiv := b.toDual hb.nondegenerate, map_app' := fun v ↦ ?_ }⟩
-    simp only [LinearMap.BilinMap.toQuadraticMap_apply]
-    exact dualForm_toDual_toDual hb.nondegenerate v v
+    rw [hdual]
+    exact ⟨QuadraticMap.isometryEquivOfCompLinearEquiv b.toQuadraticMap
+      (b.toDual hb.nondegenerate).symm⟩
   exact ⟨hb.isSymm.dualForm hb.nondegenerate, nondegenerate_dualForm hb.nondegenerate,
     he.sigNeg_eq.symm.trans hb.sigNeg_eq_one⟩
 
