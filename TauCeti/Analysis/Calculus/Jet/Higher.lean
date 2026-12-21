@@ -505,6 +505,31 @@ theorem value_coordinatesEquiv_symm [IsRCLikeNormedField 𝕜] {x : E}
     value ((coordinatesEquiv r x).symm A) = A.val 0 0 := by
   rw [value, coordinates_coordinatesEquiv_symm]
 
+/-- The order-`r` jet of a map that is only `C^r` at `x`, realized by its Taylor polynomial. -/
+def mkOfContDiffAt [IsRCLikeNormedField 𝕜] {x : E} (s : E → F) (hs : ContDiffAt 𝕜 r s x) :
+    JetAt 𝕜 F r x :=
+  (coordinatesEquiv r x).symm
+    ⟨fun i ↦ iteratedFDeriv 𝕜 i.val s x, mem_symmetricJets.2 fun i v σ ↦
+      hs.iteratedFDeriv_comp_perm_of_minSmoothness_le (by simpa using i.is_le) v σ⟩
+
+@[simp]
+theorem coordinates_mkOfContDiffAt [IsRCLikeNormedField 𝕜] {x : E} (s : E → F)
+    (hs : ContDiffAt 𝕜 r s x) (i : Fin (r + 1)) :
+    (mkOfContDiffAt s hs).coordinates i = iteratedFDeriv 𝕜 i.val s x := by
+  rw [mkOfContDiffAt, coordinates_coordinatesEquiv_symm]
+
+@[simp]
+theorem value_mkOfContDiffAt [IsRCLikeNormedField 𝕜] {x : E} (s : E → F)
+    (hs : ContDiffAt 𝕜 r s x) : (mkOfContDiffAt s hs).value = s x := by
+  rw [← coordinates_zero_apply _ 0, coordinates_mkOfContDiffAt]
+  exact iteratedFDeriv_zero_apply _
+
+/-- On smooth germs, Taylor realization agrees with the quotient constructor. -/
+theorem mkOfContDiffAt_eq_mk [IsRCLikeNormedField 𝕜] {x : E} (s : E → F)
+    (hs : ContDiffAt 𝕜 ∞ s x) : mkOfContDiffAt (r := r) s (hs.of_le (by simp)) = mk s hs :=
+  coordinates_injective (funext fun i ↦
+    (coordinates_mkOfContDiffAt s _ i).trans (coordinates_mk s hs i).symm)
+
 /-- Over `ℝ` or `ℂ`, every jet is the jet of a globally smooth section whose graph stays near `x`
 in any prescribed neighborhood of `(x, value j)`. -/
 theorem exists_section_eventually_mem [IsRCLikeNormedField 𝕜] {x : E} (j : JetAt 𝕜 F r x)

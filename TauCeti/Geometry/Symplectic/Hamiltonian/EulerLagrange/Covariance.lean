@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -227,6 +228,16 @@ theorem eulerLagrange_iff_of_comp [CompleteSpace E] (hq : HasDerivAt q (v t) t)
     simpa [← he] using congrArg (fun f ↦ f (e.symm w)) hzero
   exact hP' ▸ hP
 
+/-- Near `t`, the velocity of the image curve is the differential applied to the velocity. -/
+theorem eventually_deriv_comp_eq_fderiv (hq : ∀ᶠ s in 𝓝 t, DifferentiableAt ℝ q s)
+    (hφ : ContDiffAt ℝ 1 φ (q t)) :
+    deriv (φ ∘ q) =ᶠ[𝓝 t] fun s ↦ fderiv ℝ φ (q s) (deriv q s) := by
+  have hφq : ∀ᶠ s in 𝓝 t, DifferentiableAt ℝ φ (q s) :=
+    hq.self_of_nhds.continuousAt.eventually
+      (hφ.eventually_differentiableAt le_rfl)
+  filter_upwards [hq, hφq] with s hs hs'
+  exact fderiv_comp_deriv s hs' hs
+
 /-- **Invariance of the Euler–Lagrange equations, with the velocities of the curves.** Let `q` be
 differentiable near `t`, and let `φ : E → F` be `C²` at `q t` with invertible derivative there.
 Let the Lagrangians be related by `L(s, y, u) = L'(s, φ y, Dφ_y u)` near `(q s, q'(s))` for times
@@ -241,13 +252,8 @@ theorem eulerLagrange_deriv_iff_of_comp [CompleteSpace E] (hq : ∀ᶠ s in 𝓝
         (fderiv ℝ (fun y ↦ L t (y, deriv q t)) (q t)) t ↔
       HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L' s (φ (q s), u)) (deriv (fun r ↦ φ (q r)) s))
         (fderiv ℝ (fun y ↦ L' t (y, deriv (fun r ↦ φ (q r)) t)) (φ (q t))) t := by
-  -- Near `t`, the velocity of `φ ∘ q` is `Dφ_q q'`.
-  have hφq : ∀ᶠ s in 𝓝 t, DifferentiableAt ℝ φ (q s) :=
-    hq.self_of_nhds.continuousAt.eventually
-      ((hφ.eventually (by simp)).mono fun _ h ↦ h.differentiableAt (by norm_num))
-  have hvel : ∀ᶠ s in 𝓝 t, deriv (fun r ↦ φ (q r)) s = fderiv ℝ φ (q s) (deriv q s) := by
-    filter_upwards [hq, hφq] with s hs hs'
-    exact (hs'.hasFDerivAt.comp_hasDerivAt s hs.hasDerivAt).deriv
+  have hvel : ∀ᶠ s in 𝓝 t, deriv (fun r ↦ φ (q r)) s = fderiv ℝ φ (q s) (deriv q s) :=
+    eventually_deriv_comp_eq_fderiv hq (hφ.of_le one_le_two)
   have hmom : (fun s ↦ fderiv ℝ (fun u ↦ L' s (φ (q s), u)) (deriv (fun r ↦ φ (q r)) s)) =ᶠ[𝓝 t]
       fun s ↦ fderiv ℝ (fun u ↦ L' s (φ (q s), u)) (fderiv ℝ φ (q s) (deriv q s)) :=
     hvel.mono fun s hs ↦ congrArg (fderiv ℝ fun u ↦ L' s (φ (q s), u)) hs
