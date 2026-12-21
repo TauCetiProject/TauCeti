@@ -11,8 +11,11 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.MomentMap
 public import TauCeti.Geometry.Symplectic.Manifold.Descent
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 import TauCeti.Geometry.Lie.FundamentalVectorField.Coadjoint
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.GroupAction.BalancedProduct
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 
 /-!
 # Symplectic induction: the induced form on `G ×_K N`
@@ -95,6 +98,9 @@ the action near the orbit of `p`, with moment map `[g, η, v] ↦ Ad*_g (ν + η
   diffeomorphism `φ` it is a symplectomorphism, by
   `mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm` in the namespace
   `TauCeti.CotangentBundle`.
+* `exists_partialDiffeomorph_apply_eq_mapRight_eval₂_balancedProductInducedForm_eq` in the
+  namespace `TauCeti.CotangentBundle`: a symplectic chart onto `G ×_K N`, read in new coordinates
+  `N ≃ N'` on the fibre.
 * `TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_of_isMulCommutative`,
   `TauCeti.CotangentBundle.balancedProductInducedMomentMap_smul_of_isMulCommutative`,
   `TauCeti.CotangentBundle.range_balancedProductInducedMomentMap_of_isMulCommutative`: for a
@@ -244,7 +250,7 @@ theorem isBasic_inducedForm (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f)
       (Subgroup.RightTranslation.contMDiff_prodMap_toRightTranslation_symm ∞)
       (Subgroup.RightTranslation.contMDiff_prodMap_toRightTranslation_symm ∞)
       (contMDiff_mul_right.prodMap hφ) hcomp (inducedForm I G σ hf))
-    rwa [mpullback_prodMap_mul_right_inducedForm hf (k : G)⁻¹ hφ (hfK k)
+    rwa [mpullback_prodMap_mul_right_inducedForm hf hf (k : G)⁻¹ hφ (hfK k)
       (hσK k), SmoothForm.coe_mpullback] at h
 
 variable (I G) in
@@ -672,6 +678,60 @@ theorem mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedFo
     (BalancedProduct.contMDiff_mapRight_rightTranslation hφK φ.contMDiff)
     (BalancedProduct.coe_congrRightDiffeomorphRightTranslation φ hφK)]
   exact mpullback_mapRight_balancedProductInducedForm hφK φ.contMDiff hfφ hσφ
+
+variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
+  {IM : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+  [IsManifold IM ∞ M] {σM : SmoothTwoForm IM M} in
+/-- **Changing the fibre of a symplectic chart onto an induced space.** A partial diffeomorphism
+`Φ` from `M` into `G ×_K N` pulling the induced form of `N` back to `σM`, followed by the
+diffeomorphism `[g, n] ↦ [g, e n]` onto `G ×_K N'` induced by an equivariant diffeomorphism `e`
+carrying `(σ, f)` to `(σ', f')`, is a partial diffeomorphism with the same source pulling the
+induced form of `N'` back to `σM`. -/
+theorem exists_partialDiffeomorph_apply_eq_mapRight_eval₂_balancedProductInducedForm_eq
+    (e : N ≃ₘ⟮IN, IN'⟯ N') (he : ∀ (k : K) (n : N), e (k • n) = k • e n)
+    (hfe : ∀ n, f' (e n) = f n) (hσe : SmoothForm.mpullback e e.contMDiff σ' = σ) :
+    letI := BalancedProduct.rightTranslationChartedSpace K N I IN F
+    letI := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+      (F := F)
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+      (F := F)
+    ∀ Φ : PartialDiffeomorph IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EN)) M
+        (BalancedProduct K K.RightTranslation N) ∞,
+      (∀ x ∈ Φ.source, ∀ v w : TangentSpace IM x,
+        (balancedProductInducedForm I G σ hf hfK hσK hμ).eval₂ (Φ x)
+          (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EN)) Φ x v)
+          (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EN)) Φ x w) = σM.eval₂ x v w) →
+      ∃ Φ' : PartialDiffeomorph IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EN')) M
+          (BalancedProduct K K.RightTranslation N') ∞,
+        Φ'.source = Φ.source ∧ (∀ x, Φ' x = BalancedProduct.mapRight e he (Φ x)) ∧
+        ∀ x ∈ Φ.source, ∀ v w : TangentSpace IM x,
+          (balancedProductInducedForm I G σ' hf' hfK' hσK' hμ').eval₂ (Φ' x)
+            (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EN')) Φ' x v)
+            (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EN')) Φ' x w) =
+            σM.eval₂ x v w := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K N I IN F
+  let _ := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+    (F := F)
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+    (F := F)
+  intro Φ hΦ
+  set Ψ := BalancedProduct.congrRightDiffeomorphRightTranslation I F e he
+  have hsrc : (Φ.trans Ψ.toPartialDiffeomorph).source = Φ.source := by
+    rw [PartialDiffeomorph.trans_source]
+    exact Set.inter_eq_left.2 fun _ _ ↦ by simp
+  -- `Ψ` pulls the induced form of `N'` back to that of `N`, so `Ψ ∘ Φ` is symplectic on its source.
+  have hΨ := (SmoothTwoForm.isSymplecticMap_iff_mpullback_eq Ψ.contMDiff).2
+    (mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm (hf := hf)
+      (hfK := hfK) (hσK := hσK) (hμ := hμ) (hf' := hf') (hfK' := hfK') (hσK' := hσK') (hμ' := hμ')
+      e he hfe hσe)
+  have hΦΨ := Φ.isSymplecticMapOn_trans Ψ.toPartialDiffeomorph
+    (SmoothTwoForm.isSymplecticMapOn_iff.2 hΦ)
+    (by rw [Diffeomorph.coe_toPartialDiffeomorph]; exact hΨ.isSymplecticMapOn _) (by simp)
+  refine ⟨Φ.trans Ψ.toPartialDiffeomorph, hsrc, fun x ↦ ?_, fun x hx ↦ hΦΨ.apply (hsrc ▸ hx)⟩
+  rw [PartialDiffeomorph.coe_trans, Function.comp_apply, Diffeomorph.coe_toPartialDiffeomorph,
+    BalancedProduct.coe_congrRightDiffeomorphRightTranslation]
 
 omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
   [T2Space N] [TopologicalSpace N'] [FiniteDimensional ℝ EN'] [IN'.Boundaryless]
