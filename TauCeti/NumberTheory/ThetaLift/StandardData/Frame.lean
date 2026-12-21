@@ -102,21 +102,6 @@ theorem invExtend_ne_zero_iff {x : A} : O.invExtend χ x ≠ 0 ↔ ∃ u : O, �
 variable {b a a' : Type*} [Fintype b] [Fintype a] [Fintype a'] [DecidableEq b] [DecidableEq a]
   [DecidableEq a'] (s : Matrix b (b ⊕ a) O)
 
-omit [Fintype a'] [DecidableEq a'] in
-open scoped Classical in
-/-- The standard row datum at `x` is `χ⁻¹ det (s; x)` if `x` is integral, and `0` otherwise. -/
-theorem standardRowDatum_eq_dite (x : Matrix a (b ⊕ a) A) :
-    O.standardRowDatum χ s x = if h : ∀ i j, x i j ∈ O then
-      (χ (fromRows s (of fun i j ↦ (⟨x i j, h i j⟩ : O))).det)⁻¹ else 0 := by
-  split_ifs with h
-  · have hx : (of fun i j ↦ (⟨x i j, h i j⟩ : O)).map Subtype.val = x := by
-      ext
-      simp
-    rw [← O.standardRowDatum_map χ s, hx]
-  · refine O.standardRowDatum_eq_zero_of_not_integral χ s fun ⟨x₀, hx₀⟩ ↦ h fun i j ↦ ?_
-    rw [← hx₀]
-    exact (x₀ i j).property
-
 /-- **The standard row datum in new frames.** Let `P` be integral with an integral right inverse
 `P'`, and `G` integral with an integral inverse `G'`. Changing the frame of the columns by `P` and
 that of the rows of `x` by `G` multiplies the datum by the constant `χ⁻¹ (det (P (1 ⊕ G)))`:
