@@ -34,9 +34,9 @@ diagrams. This file develops the structure these functors form:
 * `Equivalence.inverseLeftLinear`: the inverse of a left-linear equivalence is left-linear, and
   the unit and counit of the equivalence are then left-linear, so that an equivalence whose
   functor is equivariant is an equivalence of categories with an action;
-* `MonoidalCategory.MonoidalLeftAction.actionRightOplaxLeftLinear`: the functor `c ↦ c ⊙ₗ m` is
-  oplax left-linear, with the action associators as lineators, and for the action of a monoidal
-  category on itself `MonoidalCategory.tensorRightLeftLinear` makes `tensorRight X` left-linear.
+* `MonoidalCategory.MonoidalLeftAction.actionRightLeftLinear`: the functor `c ↦ c ⊙ₗ m` is
+  left-linear, with the action associators as lineators; for the action of a monoidal category on
+  itself this is `MonoidalCategory.tensorRightLeftLinear`, making `tensorRight X` left-linear.
 
 The constructions follow their monoidal counterparts in Mathlib: `Functor.LaxMonoidal.comp`,
 `NatTrans.IsMonoidal`, `Adjunction.rightAdjointLaxMonoidal` and `Equivalence.inverseMonoidal`.
@@ -409,10 +409,33 @@ universe v₁ v₂ u₁ u₂
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
 
-/-- The fixed-source action functor is oplax left-linear with action associator lineators. -/
-@[instance_reducible] def actionRightOplaxLeftLinear (m : M) :
-    (actionRight C m).OplaxLeftLinear C where
+/-- The fixed-source action functor `c ↦ c ⊙ₗ m` is left-linear, with the action associators
+`c ⊙ₗ (c' ⊙ₗ m) ≅ (c ⊗ c') ⊙ₗ m` as lineators. -/
+@[instance_reducible] def actionRightLeftLinear (m : M) :
+    (actionRight C m).LeftLinear C where
+  μₗ X Y := (αₗ X Y m).inv
   δₗ X Y := (αₗ X Y m).hom
+  μₗ_naturality_left f Y := by
+    -- Expand the fixed-source action functor map to the action on morphisms.
+    change f ⊵ₗ (Y ⊙ₗ m) ≫ (αₗ _ Y m).inv = (αₗ _ Y m).inv ≫ (f ▷ Y) ⊵ₗ m
+    rw [whiskerRight_actionHomLeft]
+    simp only [Iso.inv_hom_id_assoc]
+  μₗ_naturality_right X _ _ f := by
+    -- Expand the fixed-source action functor map to the action on morphisms.
+    change X ⊴ₗ f ⊵ₗ m ≫ (αₗ X _ m).inv = (αₗ X _ m).inv ≫ (X ◁ f) ⊵ₗ m
+    rw [whiskerLeft_actionHomLeft]
+    simp only [Iso.inv_hom_id_assoc]
+  μₗ_associativity X Y Z := by
+    -- Expand the fixed-source action functor map to the action on morphisms.
+    change (αₗ (X ⊗ Y) Z m).inv ≫ (α_ X Y Z).hom ⊵ₗ m =
+      (αₗ X Y (Z ⊙ₗ m)).hom ≫ X ⊴ₗ (αₗ Y Z m).inv ≫ (αₗ X (Y ⊗ Z) m).inv
+    rw [Iso.inv_comp_eq, ← cancel_mono (αₗ X (Y ⊗ Z) m).hom,
+      ← cancel_mono (X ⊴ₗ (αₗ Y Z m).hom)]
+    simp
+  μₗ_unitality Y := by
+    -- Expand the fixed-source action functor map to the action on morphisms.
+    change (λₗ (Y ⊙ₗ m)).hom = (αₗ (𝟙_ C) Y m).inv ≫ (λ_ Y).hom ⊵ₗ m
+    simp
   δₗ_naturality_left f Y := by
     -- Expand the fixed-source action functor map to the action on morphisms.
     change (f ▷ Y) ⊵ₗ m ≫ (αₗ _ Y m).hom = (αₗ _ Y m).hom ≫ f ⊵ₗ (Y ⊙ₗ m)
@@ -430,10 +453,18 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
     rw [← cancel_mono (λₗ (Y ⊙ₗ m)).hom]
     simp only [Category.assoc, Iso.inv_hom_id]
     rw [← leftUnitor_actionHom, ← comp_actionHomLeft, Iso.inv_hom_id, id_actionHomLeft]
+  μₗ_comp_δₗ _ _ := Iso.inv_hom_id _
+  δₗ_comp_μₗ _ _ := Iso.hom_inv_id _
+
+/-- The lax lineator of the fixed-source action functor is the inverse action associator. -/
+theorem actionRightLeftLinear_μₗ (m : M) (X Y : C) :
+    letI := actionRightLeftLinear (C := C) m
+    Functor.LaxLeftLinear.μₗ (actionRight C m) X Y = (αₗ X Y m).inv := by
+  rfl
 
 /-- The oplax lineator of the fixed-source action functor is its action associator. -/
-theorem actionRightOplaxLeftLinear_δₗ (m : M) (X Y : C) :
-    letI := actionRightOplaxLeftLinear (C := C) m
+theorem actionRightLeftLinear_δₗ (m : M) (X Y : C) :
+    letI := actionRightLeftLinear (C := C) m
     Functor.OplaxLeftLinear.δₗ (actionRight C m) X Y = (αₗ X Y m).hom := by
   rfl
 
@@ -441,22 +472,73 @@ end CategoryTheory.MonoidalCategory.MonoidalLeftAction
 
 namespace CategoryTheory.MonoidalCategory
 
-open Functor.LaxLeftLinear Functor.OplaxLeftLinear
+open Functor.LaxLeftLinear Functor.OplaxLeftLinear Functor.LaxRightLinear
 
 variable {C : Type*} [Category* C] [MonoidalCategory C]
 
 /-- Tensoring on the right with `X` is left-linear for the left action of `C` on itself, with the
-associators `c ⊗ (m ⊗ X) ≅ (c ⊗ m) ⊗ X` as lineators. -/
-instance tensorRightLeftLinear (X : C) : (tensorRight X).LeftLinear C where
-  μₗ c m := (α_ c m X).inv
-  δₗ c m := (α_ c m X).hom
-  μₗ_comp_δₗ _ _ := Iso.inv_hom_id _
-  δₗ_comp_μₗ _ _ := Iso.hom_inv_id _
+associators `c ⊗ (m ⊗ X) ≅ (c ⊗ m) ⊗ X` as lineators: the case of the regular action in
+`MonoidalCategory.MonoidalLeftAction.actionRightLeftLinear`, since `tensorRight X` is
+`actionRight C X` for `MonoidalCategory.selfLeftAction`. -/
+instance tensorRightLeftLinear (X : C) : (tensorRight X).LeftLinear C :=
+  MonoidalLeftAction.actionRightLeftLinear (C := C) (M := C) X
 
 @[simp]
 theorem tensorRight_μₗ (X c m : C) : μₗ (tensorRight X) c m = (α_ c m X).inv := (rfl)
 
 @[simp]
 theorem tensorRight_δₗ (X c m : C) : δₗ (tensorRight X) c m = (α_ c m X).hom := (rfl)
+
+section SelfAction
+
+/-! The lineator laws of Mathlib's `Functor.LaxLeftLinear` and `Functor.LaxRightLinear`, for the
+actions of `C` on itself, restated with `⊗`, `◁` and `▷`. The general statements use the action
+notation `⊙ₗ`, `⊴ₗ`, …, which agrees with these definitionally but which `simp` and `rw` do not
+match against the tensor notation. -/
+
+variable {F : C ⥤ C}
+
+@[reassoc]
+lemma selfLeftAction_μₗ_naturality_left [F.LaxLeftLinear C] {c c' : C} (f : c ⟶ c') (d : C) :
+    f ▷ F.obj d ≫ μₗ F c' d = μₗ F c d ≫ F.map (f ▷ d) :=
+  Functor.LaxLeftLinear.μₗ_naturality_left F f d
+
+@[reassoc]
+lemma selfLeftAction_μₗ_naturality_right [F.LaxLeftLinear C] (c : C) {d d' : C} (f : d ⟶ d') :
+    c ◁ F.map f ≫ μₗ F c d' = μₗ F c d ≫ F.map (c ◁ f) :=
+  Functor.LaxLeftLinear.μₗ_naturality_right F c f
+
+@[reassoc]
+lemma selfLeftAction_μₗ_associativity [F.LaxLeftLinear C] (c c' d : C) :
+    μₗ F (c ⊗ c') d ≫ F.map (α_ c c' d).hom =
+      (α_ c c' (F.obj d)).hom ≫ c ◁ μₗ F c' d ≫ μₗ F c (c' ⊗ d) :=
+  Functor.LaxLeftLinear.μₗ_associativity F c c' d
+
+@[reassoc]
+lemma selfRightAction_μᵣ_naturality_left [F.LaxRightLinear C] {d d' : C} (f : d ⟶ d') (c : C) :
+    F.map f ▷ c ≫ μᵣ F d' c = μᵣ F d c ≫ F.map (f ▷ c) :=
+  Functor.LaxRightLinear.μᵣ_naturality_left F f c
+
+@[reassoc]
+lemma selfRightAction_μᵣ_naturality_right [F.LaxRightLinear C] (d : C) {c c' : C}
+    (f : c ⟶ c') :
+    F.obj d ◁ f ≫ μᵣ F d c' = μᵣ F d c ≫ F.map (d ◁ f) :=
+  Functor.LaxRightLinear.μᵣ_naturality_right F d f
+
+@[reassoc]
+lemma selfRightAction_μᵣ_associativity [F.LaxRightLinear C] (d c c' : C) :
+    μᵣ F d (c ⊗ c') ≫ F.map (α_ d c c').inv =
+      (α_ (F.obj d) c c').inv ≫ μᵣ F d c ▷ c' ≫ μᵣ F (d ⊗ c) c' :=
+  Functor.LaxRightLinear.μᵣ_associativity F d c c'
+
+/-- `NatTrans.IsLeftLinear.μₗ_comp_app` for the left action of `C` on itself, restated with `⊗`
+and `◁`. -/
+@[reassoc]
+lemma selfLeftAction_μₗ_comp_app {G : C ⥤ C} [F.LaxLeftLinear C] [G.LaxLeftLinear C]
+    (τ : F ⟶ G) [NatTrans.IsLeftLinear τ C] (c d : C) :
+    μₗ F c d ≫ τ.app (c ⊗ d) = c ◁ τ.app d ≫ μₗ G c d :=
+  NatTrans.IsLeftLinear.μₗ_comp_app τ c d
+
+end SelfAction
 
 end CategoryTheory.MonoidalCategory
