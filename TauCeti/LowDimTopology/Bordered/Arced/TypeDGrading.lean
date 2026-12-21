@@ -319,8 +319,8 @@ theorem smul_eq_smul_of_mul_inv_eq_unop_apply
     (hp : p ∈ H.arcedPeriodicGradingPairs χ x₀) {a b : K} (hab : a * b⁻¹ = (Θ p).unop)
     (hc : a * b⁻¹ ∈ Subgroup.center K) (u : K ⧸ H.arcedTypeDPeriodicGradings χ Θ x₀) :
     a • u = b • u :=
-  QuotientGroup.smul_eq_smul_of_mul_inv_mem_center
-    ((mem_arcedTypeDPeriodicGradings_iff χ Θ).2 ⟨p, hp, hab.symm⟩) hc u
+  QuotientGroup.smul_eq_smul_of_mul_inv_mem_normalCore (Subgroup.center_inf_le_normalCore _
+    ⟨hc, (mem_arcedTypeDPeriodicGradings_iff χ Θ).2 ⟨p, hp, hab.symm⟩⟩) u
 
 end Generator
 

@@ -26,8 +26,8 @@ coset of `g` to `g • f [1]`, so its range is the orbit of `f [1]`. In particul
 `G ⧸ H` commuting with the left action of `G` is determined by where it sends the base coset: if it
 sends `[1]` to `[a]`, it is right multiplication by `a`.
 
-A central element of `H` acts trivially on `G ⧸ H`, since it moves to the right of every
-representative.
+An element of the normal core of `H`, in particular a central element of `H`, acts trivially on
+`G ⧸ H`.
 
 Let `r : G →* H` be a surjective group homomorphism and `M` a `G`-module on which the kernel of `r`
 acts trivially. Then `H` acts on `M` by `r g • m = g • m` (`MonoidHom.distribMulActionOfSurjective`,
@@ -56,9 +56,10 @@ subgroups carries `L` into `L'`.
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
 * `TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`: an operator on `G ⧸ H` commuting with the left action
   of `G` and sending `[1]` to `[a]` is right multiplication by `a`.
-* `QuotientGroup.smul_eq_self_of_mem_center`: a central element of `H` acts trivially on
-  `G ⧸ H`, so two elements whose quotient is a central element of `H` act alike
-  (`QuotientGroup.smul_eq_smul_of_mul_inv_mem_center`).
+* `Subgroup.center_inf_le_normalCore`: the central elements of `H` lie in its normal core.
+* `QuotientGroup.smul_eq_self_of_mem_normalCore`: an element of the normal core of `H` acts
+  trivially on `G ⧸ H`, so two elements whose quotient lies in the normal core of `H` act alike
+  (`QuotientGroup.smul_eq_smul_of_mul_inv_mem_normalCore`).
 * `MonoidHom.distribMulActionOfSurjective`: the action of `H` on `M` through a surjection
   `r : G →* H` whose kernel acts trivially, characterised by
   `MonoidHom.smul_distribMulActionOfSurjective`: `r g • m = g • m`.
@@ -112,6 +113,12 @@ theorem faithfulSMul_quotient_iff_normalCore_eq_bot (H : Subgroup G) :
     FaithfulSMul G (G ⧸ H) ↔ H.normalCore = ⊥ := by
   rw [faithfulSMul_iff, normalCore_eq_ker, eq_bot_iff_forall]
   simp [Equiv.Perm.ext_iff]
+
+/-- The central elements of `H` lie in its normal core: they generate a normal subgroup of `G`
+contained in `H`. -/
+theorem center_inf_le_normalCore (H : Subgroup G) : center G ⊓ H ≤ H.normalCore :=
+  have := normal_of_le_center (inf_le_left : center G ⊓ H ≤ center G)
+  normal_le_normalCore.2 inf_le_right
 
 end Subgroup
 
@@ -171,18 +178,18 @@ namespace QuotientGroup
 
 variable {G : Type*} [Group G] {H : Subgroup G}
 
-/-- A central element of `H` acts trivially on the left cosets `G ⧸ H`: `g x H = x g H = x H`. -/
-theorem smul_eq_self_of_mem_center {g : G} (hH : g ∈ H) (hc : g ∈ Subgroup.center G)
-    (q : G ⧸ H) : g • q = q := by
-  induction q using QuotientGroup.induction_on with | H x => ?_
-  rw [MulAction.Quotient.smul_mk, smul_eq_mul, ← Subgroup.mem_center_iff.1 hc x]
-  exact QuotientGroup.mk_mul_of_mem x hH
+/-- An element of the normal core of `H`, the kernel of the action of `G` on its left cosets
+(`Subgroup.normalCore_eq_ker`), acts trivially on `G ⧸ H`. -/
+theorem smul_eq_self_of_mem_normalCore {g : G} (hg : g ∈ H.normalCore) (q : G ⧸ H) :
+    g • q = q := by
+  rw [Subgroup.normalCore_eq_ker, MonoidHom.mem_ker] at hg
+  exact congr($hg q)
 
-/-- Two elements whose quotient `a * b⁻¹` is a central element of `H` act in the same way on the
-left cosets `G ⧸ H`. -/
-theorem smul_eq_smul_of_mul_inv_mem_center {a b : G} (hH : a * b⁻¹ ∈ H)
-    (hc : a * b⁻¹ ∈ Subgroup.center G) (q : G ⧸ H) : a • q = b • q := by
-  rw [← smul_eq_self_of_mem_center hH hc (b • q), smul_smul, inv_mul_cancel_right]
+/-- Two elements whose quotient `a * b⁻¹` lies in the normal core of `H` act in the same way on
+the left cosets `G ⧸ H`. -/
+theorem smul_eq_smul_of_mul_inv_mem_normalCore {a b : G} (hab : a * b⁻¹ ∈ H.normalCore)
+    (q : G ⧸ H) : a • q = b • q := by
+  rw [← smul_eq_self_of_mem_normalCore hab (b • q), smul_smul, inv_mul_cancel_right]
 
 end QuotientGroup
 
