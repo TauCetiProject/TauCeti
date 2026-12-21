@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Module.Injective
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.Data.ZMod.QuotientRing
 public import TauCeti.Algebra.Module.Injective.PrincipalIdealRing
-import TauCeti.Algebra.Module.Injective.SelfInjective
 
 /-!
 # `ℤ/nℤ` is an injective module over itself
@@ -31,8 +30,7 @@ is not injective over itself, since the map `2ℤ → ℤ`, `2 ↦ 1`, does not 
 ## Main results
 
 * `Module.Baer.zmod_self`: `ℤ/nℤ` satisfies Baer's criterion over itself, for `n ≠ 0`.
-* `ZMod.dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero`: for `n ≠ 0`, `d ∣ x` in `ZMod n` if and only
-  if every annihilator of `d` also annihilates `x`.
+* `Module.Injective.zmod_self`: `ℤ/nℤ` is an injective module over itself, for `n ≠ 0`.
 * `Module.Baer.of_addEquiv_zmod`: a `ℤ/nℤ`-module isomorphic to `ℤ/nℤ` as an additive group
   satisfies Baer's criterion, for `n ≠ 0`.
 * `Module.Baer.exists_module_of_addEquiv_zmod`: an additive group isomorphic to `ℤ/nℤ` carries a
@@ -52,12 +50,10 @@ theorem Module.Baer.zmod_self (n : ℕ) [NeZero n] : Module.Baer (ZMod n) (ZMod 
   .of_injective <| .of_ringEquiv (Int.quotientSpanNatEquivZMod n)
     (Int.quotientSpanNatEquivZMod n).toSemilinearEquiv
 
-/-- **Divisibility in `ℤ/nℤ` from annihilators.** For `n ≠ 0`, `d ∣ x` in `ZMod n` if and only if
-every annihilator of `d` also annihilates `x`. -/
-theorem ZMod.dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero {n : ℕ} [NeZero n] {d x : ZMod n} :
-    d ∣ x ↔ ∀ r : ZMod n, r * d = 0 → r * x = 0 :=
-  have : Module.Injective (ZMod n) (ZMod n) := (Module.Baer.zmod_self n).injective
-  TauCeti.dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero
+/-- **`ℤ/nℤ` is an injective module over itself**, for `n ≠ 0`: typeclass form of
+`Module.Baer.zmod_self`. -/
+instance Module.Injective.zmod_self (n : ℕ) [NeZero n] : Module.Injective (ZMod n) (ZMod n) :=
+  (Module.Baer.zmod_self n).injective
 
 /-- **A `ℤ/nℤ`-module additively isomorphic to `ℤ/nℤ` is self-injective**: for `n ≠ 0`, a
 `ZMod n`-module `W` with an additive isomorphism `W ≃+ ZMod n` satisfies Baer's criterion over
