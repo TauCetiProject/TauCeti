@@ -22,6 +22,8 @@ object affine over the base is affine over the new base
 (`AlgebraicGeometry.isAffineHom_pullback_obj_hom`). For an affine morphism, restriction to
 an affine subopen of an affine open gives a pushout square on sections
 (`AlgebraicGeometry.Scheme.Hom.isPushout_app_restrict`).
+Base change along `f : S' ⟶ S` of a morphism over `S` with affine underlying map has affine
+underlying map.
 
 Over an affine base, an affine morphism whose global sections are projective has
 projective sections over each affine open after any base change
@@ -119,6 +121,12 @@ theorem isPushout_app_restrict {X Y : Scheme.{u}} (f : Y ⟶ X) [IsAffineHom f]
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry
+
+/-- Pulling back a map of test schemes over a common base preserves affineness. -/
+instance isAffineHom_over_pullback_map_left {S S' : Scheme.{u}} (f : S' ⟶ S)
+    {X Y : Over S} (g : X ⟶ Y) [IsAffineHom g.left] :
+    IsAffineHom ((Over.pullback f).map g).left :=
+  MorphismProperty.overPullbackMap (P := @IsAffineHom) f g inferInstance
 
 /-- The base change of a scheme affine over `S` along `p : S' ⟶ S` is affine over `S'`. -/
 instance isAffineHom_pullback_obj_hom {S S' : Scheme.{u}} (p : S' ⟶ S) (X : Over S)

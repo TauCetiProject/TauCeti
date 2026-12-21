@@ -57,6 +57,11 @@ def dyadicFrequencyCube (k : ℤ) : Set (ι → ℝ) :=
 def dyadicFrequencyShell (k : ℤ) : Set (ι → ℝ) :=
   dyadicFrequencyCube (k + 1) \ dyadicFrequencyCube k
 
+/-- A cubic frequency shell is the difference of the outer and inner central cubes. -/
+theorem dyadicFrequencyShell_eq_sdiff (k : ℤ) :
+    dyadicFrequencyShell (ι := ι) k =
+      dyadicFrequencyCube (k + 1) \ dyadicFrequencyCube k := (rfl)
+
 /-- The integer position of a shape in the standard dyadic grid. The four indices
 `0, 1, 2, 3` correspond to lower-corner coordinates `-2, -1, 0, 1`. -/
 def dyadicWhitneyPosition (s : ι → Fin 4) : ι → ℤ := fun i ↦ (s i : ℤ) - 2

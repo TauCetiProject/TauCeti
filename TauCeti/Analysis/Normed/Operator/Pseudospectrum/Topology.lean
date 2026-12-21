@@ -162,7 +162,7 @@ theorem connectedComponentIn_pseudospectrum_inter_spectrum_nonempty (T : E →L[
   have hd : DiffContOnCl ℂ (fun w : ℂ ↦ Ring.inverse (w • (1 : E →L[ℂ] E) - T))
       (connectedComponentIn (T.pseudospectrum ε) z) := by
     refine DifferentiableOn.diffContOnCl fun w hw ↦ ?_
-    have h := (spectrum.hasDerivAt_resolvent_const_left (𝕜 := ℂ) (A := E →L[ℂ] E) (a := T)
+    have h := (hasDerivAt_resolvent_const_left (𝕜 := ℂ) (A := E →L[ℂ] E) (a := T)
       (spectrum.mem_resolventSet_iff.2 (spectrum.notMem_iff.1 (hcl hw)))).differentiableAt
     have he : resolvent T = fun w : ℂ ↦ Ring.inverse (w • (1 : E →L[ℂ] E) - T) :=
       funext fun w ↦ by rw [resolvent, Algebra.algebraMap_eq_smul_one]

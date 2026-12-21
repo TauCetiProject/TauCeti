@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.Comap
+public import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Toric.Analytic.Fan.Orbit.Manifold
 public import TauCeti.Geometry.Toric.Analytic.Fan.Orbit.QuotientTorus

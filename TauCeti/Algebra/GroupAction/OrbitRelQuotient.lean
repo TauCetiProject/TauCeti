@@ -58,6 +58,11 @@ equivariant maps and invariant subsets live in
   orbit spaces.
 * `TauCeti.MulAction.orbitRelQuotientSMulEquiv`: translation by `g` identifies the orbits of a
   subgroup `H` with those of its conjugate `gHg⁻¹`.
+  It is functorial in `g` (`TauCeti.MulAction.orbitRelQuotientSMulEquiv_one`,
+  `TauCeti.MulAction.orbitRelQuotientSMulEquiv_symm`,
+  `TauCeti.MulAction.orbitRelQuotientSMulEquiv_trans`), natural in inclusions of subgroups
+  (`TauCeti.MulAction.map_of_le_orbitRelQuotientSMulEquiv`), and commutes with each action that
+  commutes with the action of `G` (`TauCeti.MulAction.orbitRelQuotientSMulEquiv_smul`).
 * `TauCeti.MulAction.orbitRelQuotientLift`: a `G`-invariant map descends to the orbit space,
   uniquely (`TauCeti.MulAction.eq_orbitRelQuotientLift_iff`). A surjection invariant under a
   generating set bounds the number of orbits from below on a finite type
@@ -438,6 +443,53 @@ theorem MulAction.orbitRelQuotientSMulEquiv_symm_mk (g : G) {H K : Subgroup G}
     (hHK : ConjAct.toConjAct g • H = K) (a : X) :
     (MulAction.orbitRelQuotientSMulEquiv g hHK).symm (Quotient.mk'' a) = Quotient.mk'' (g⁻¹ • a) :=
   MulAction.orbitRelQuotientCongr_symm_mk _ _ _ a
+
+/-- Translation by `1` is the identity on the orbit space of a subgroup. -/
+@[simp]
+theorem MulAction.orbitRelQuotientSMulEquiv_one {H : Subgroup G}
+    (hH : ConjAct.toConjAct (1 : G) • H = H) :
+    MulAction.orbitRelQuotientSMulEquiv (X := X) 1 hH = Equiv.refl _ := by
+  refine Equiv.ext fun q => ?_
+  induction q using Quotient.inductionOn with
+  | h a => simp only [MulAction.orbitRelQuotientSMulEquiv_mk, one_smul, Equiv.refl_apply]
+
+/-- The inverse of translation by `g` is translation by `g⁻¹`. -/
+theorem MulAction.orbitRelQuotientSMulEquiv_symm (g : G) {H K : Subgroup G}
+    (hHK : ConjAct.toConjAct g • H = K) (hKH : ConjAct.toConjAct g⁻¹ • K = H) :
+    (MulAction.orbitRelQuotientSMulEquiv (X := X) g hHK).symm =
+      MulAction.orbitRelQuotientSMulEquiv g⁻¹ hKH := by
+  refine Equiv.ext fun q => ?_
+  induction q using Quotient.inductionOn with
+  | h a => simp only [MulAction.orbitRelQuotientSMulEquiv_symm_mk,
+      MulAction.orbitRelQuotientSMulEquiv_mk]
+
+/-- **Composition law.** Translating by `g` and then by `k` is translating by `k * g`, as maps
+between orbit spaces of the subgroups `H`, `gHg⁻¹` and `kgHg⁻¹k⁻¹`. -/
+theorem MulAction.orbitRelQuotientSMulEquiv_trans (g k : G) {H K L : Subgroup G}
+    (hHK : ConjAct.toConjAct g • H = K) (hKL : ConjAct.toConjAct k • K = L)
+    (hHL : ConjAct.toConjAct (k * g) • H = L) :
+    (MulAction.orbitRelQuotientSMulEquiv (X := X) g hHK).trans
+        (MulAction.orbitRelQuotientSMulEquiv k hKL) =
+      MulAction.orbitRelQuotientSMulEquiv (k * g) hHL := by
+  refine Equiv.ext fun q => ?_
+  induction q using Quotient.inductionOn with
+  | h a => simp only [Equiv.trans_apply, MulAction.orbitRelQuotientSMulEquiv_mk, smul_smul]
+
+/-- **Naturality in the subgroup.** For `H ≤ H'`, passing from `H`-orbits to `H'`-orbits commutes
+with translation by `g` onto the orbit spaces of the conjugates `gHg⁻¹ ≤ gH'g⁻¹`. The conjugates
+are written out, so that both sides are determined by `g`, `H`, `H'` and `q`. -/
+@[simp]
+theorem MulAction.map_of_le_orbitRelQuotientSMulEquiv (g : G) {H H' : Subgroup G} (hH : H ≤ H')
+    (q : MulAction.orbitRel.Quotient H X) :
+    Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (G := G) (X := X)
+        (H := ConjAct.toConjAct g • H) (K := ConjAct.toConjAct g • H')
+        (Subgroup.pointwise_smul_le_pointwise_smul_iff.2 hH))
+        (MulAction.orbitRelQuotientSMulEquiv g (rfl : ConjAct.toConjAct g • H = _) q) =
+      MulAction.orbitRelQuotientSMulEquiv g (rfl : ConjAct.toConjAct g • H' = _)
+        (Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (G := G) (X := X) hH) q) := by
+  induction q using Quotient.inductionOn with
+  | h a =>
+    simp only [MulAction.orbitRelQuotientSMulEquiv_mk, TauCeti.Setoid.map_of_le_mk]
 
 end SMulEquiv
 
@@ -900,6 +952,28 @@ instance instMulActionOfSMulCommClass [Monoid L] [MulAction L Z] [SMulCommClass 
 end MulAction.orbitRel.Quotient
 
 namespace TauCeti
+
+section SMulEquivComm
+
+open scoped Pointwise
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- **Translation between conjugate orbit spaces is equivariant.** If `L` acts on `X` and the
+action commutes with that of `G`, then each `l : L` commutes with `orbitRelQuotientSMulEquiv g hHK`,
+where `l` acts on each orbit space by translating representatives. -/
+@[simp]
+theorem MulAction.orbitRelQuotientSMulEquiv_smul {L : Type*} [SMul L X] [SMulCommClass L G X]
+    (g : G) {H K : Subgroup G} (hHK : ConjAct.toConjAct g • H = K) (l : L)
+    (q : MulAction.orbitRel.Quotient H X) :
+    MulAction.orbitRelQuotientSMulEquiv g hHK (l • q) =
+      l • MulAction.orbitRelQuotientSMulEquiv g hHK q := by
+  induction q using Quotient.inductionOn with
+  | h a =>
+    simp only [MulAction.orbitRel.Quotient.smul_mk, MulAction.orbitRelQuotientSMulEquiv_mk,
+      (smul_comm l g a).symm]
+
+end SMulEquivComm
 
 /-! ### Orbit spaces of `Multiplicative` and `Additive` actions -/
 

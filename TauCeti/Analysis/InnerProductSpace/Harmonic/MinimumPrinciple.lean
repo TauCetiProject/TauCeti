@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
@@ -15,13 +16,16 @@ import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.SuperMeanValue
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Instances.EReal
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Minimum and comparison principles for superharmonic functions
 
 A superharmonic function attaining its minimum on a connected open set is constant there.
 On an arbitrary open set, a lower bound on its lower limits at the frontier and at infinity
-holds throughout the set. Both statements allow poles.
+holds throughout the set. Both statements allow poles. Preconnectedness cannot be dropped
+from the first: an open set satisfies the strong minimum principle exactly when it is
+preconnected (`IsOpen.isPreconnected_iff_forall_isSuperharmonicOn_isMinOn_eqOn_const`).
 
 For comparison with a continuous subharmonic function `u`, the difference `s - u` satisfies
 the super-mean-value inequality along the radii supplied by `SubharmonicOn`. In particular,
@@ -342,5 +346,36 @@ theorem SubharmonicOn.le_setAverage_ball (hu : SubharmonicOn u U) (hr : 0 < r)
   simpa only [neg_neg] using (ballMean_coe_le_iff_neg_le_setAverage hc).1 h
 
 end Agreement
+
+section Connectedness
+
+open InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Set E}
+
+/-- The strong minimum principle characterizes preconnected open sets: an open set is
+preconnected exactly when every superharmonic function on it that attains its minimum is
+constant there. -/
+theorem _root_.IsOpen.isPreconnected_iff_forall_isSuperharmonicOn_isMinOn_eqOn_const
+    (hΩ : IsOpen Ω) :
+    IsPreconnected Ω ↔ ∀ s : E → EReal, IsSuperharmonicOn s Ω μ → ∀ a ∈ Ω,
+      IsMinOn s Ω a → EqOn s (Function.const E (s a)) Ω := by
+  refine ⟨fun hconn s hs a ha hmin ↦ hs.eqOn_const_of_isMinOn hΩ hconn ha hmin, fun h ↦ ?_⟩
+  by_contra hnot
+  -- The indicator of one of two separating open sets is locally constant, hence harmonic, and
+  -- attains its minimum without being constant. On two disjoint balls it is `0` on one and `1`
+  -- on the other.
+  obtain ⟨u, v, hu, hv, ⟨a, hau⟩, ⟨b, hbv⟩, huv, rfl⟩ := hΩ.not_isPreconnected_iff.1 hnot
+  let f : E → ℝ := v.indicator fun _ ↦ 1
+  have hs : IsSuperharmonicOn (fun x ↦ (f x : EReal)) (u ∪ v) μ :=
+    (harmonicOnNhd_indicator_const hu hv huv 1).isSuperharmonicOn
+  have hfa : f a = 0 := by simp [f, disjoint_left.1 huv hau]
+  have hmin : IsMinOn (fun x ↦ (f x : EReal)) (u ∪ v) a := fun x _ ↦
+    EReal.coe_le_coe_iff.2 (hfa ▸ indicator_nonneg (fun _ _ ↦ zero_le_one) x)
+  have hb := h _ hs a (.inl hau) hmin (.inr hbv)
+  simp [f, hbv, hfa] at hb
+
+end Connectedness
 
 end TauCeti

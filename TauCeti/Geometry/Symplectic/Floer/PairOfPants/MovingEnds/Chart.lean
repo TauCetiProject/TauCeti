@@ -49,6 +49,7 @@ In the namespace `TauCeti.Floer`:
   positive end coordinate of the end `0` of the pair of pants, and
   `realChart_sub_div_movingEndChart_some` reads the chart of an input end through
   `w ↦ (w - c i) / a i` as the positive end chart of the end `0`.
+* `measurable_movingEndCoord`: the coordinate of every end is measurable.
 * `contDiff_movingEndChart`, `isComplexLinearMap_fderiv_movingEndChart` and
   `movingEndChart_add_one`: the end charts are smooth, holomorphic and `1`-periodic in `t`;
   `injOn_movingEndChart` makes them injective on every band `P × [0, 1)`, and
@@ -142,6 +143,18 @@ theorem movingEndCoord_some_eq_fst_positiveEndCoord (c a : ι → ℂ) (i : ι) 
   rw [fst_positiveEndCoord, endSign_zero, one_mul, equivRealProdCLM_symm_realChart,
     movingEndCoord_some]
 
+/-- The longitudinal coordinate of an end of a sphere with moving input ends is measurable. -/
+theorem measurable_movingEndCoord (c a : ι → ℂ) (e : Option ι) :
+    Measurable (movingEndCoord c a e) := by
+  cases e with
+  | none =>
+    rw [funext (movingEndCoord_none c a)]
+    exact (measurable_positiveEndCoord inf).fst
+  | some i =>
+    rw [funext (movingEndCoord_some_eq_fst_positiveEndCoord c a i)]
+    exact (measurable_positiveEndCoord zero).fst.comp
+      (contDiff_realChart (n := 0) (by fun_prop)).continuous.measurable
+
 /-- The chart of the end `e` of a sphere with moving input ends. -/
 noncomputable def movingEndChart (c a : ι → ℂ) : Option ι → ℝ × ℝ → ℝ × ℝ
   | none => positiveEndChart inf
@@ -181,6 +194,13 @@ theorem realChart_sub_div_movingEndChart_some {i : ι} (ha : a i ≠ 0) (ζ : �
       positiveEndChart zero ζ := by
   rw [movingEndChart_some, ← realChart_add_mul_positiveEndChart_zero]
   exact TauCeti.Complex.realChart_sub_div_realChart_add_mul ha _
+
+/-- The chart of the input end `i` avoids the moved centre `c i + a i e_0` of the end. -/
+theorem equivRealProdCLM_symm_movingEndChart_some_ne {i : ι} (hai : a i ≠ 0) (ζ : ℝ × ℝ) :
+    Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) ≠ c i + a i * zero.endCenter :=
+  equivRealProdCLM_symm_ne_add_mul_endCenter hai (by
+    rw [realChart_sub_div_movingEndChart_some hai]
+    exact equivRealProdCLM_symm_positiveEndChart_ne_endCenter zero ζ)
 
 /-- Beyond the height `0` of the input end `i`, its chart stays within `|a i| / 2` of the center
 `c i`. -/

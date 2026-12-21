@@ -140,6 +140,15 @@ theorem morseFundamentalChain_apply (hf : IsMorse 𝓘(ℝ, E) f) (p : criticalP
     morseFundamentalChain hf p = if manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E then 1 else 0 := by
   rw [morseFundamentalChain, Finsupp.ofSupportFinite_coe]
 
+/-- The mod-two fundamental chain vanishes at the critical points whose index, read in `ℤ`, is not
+the dimension. This is the support condition in the form used by complexes graded by `ℤ`. -/
+theorem morseFundamentalChain_eq_zero_of_natCast_ne (hf : IsMorse 𝓘(ℝ, E) f)
+    (x : criticalPoints 𝓘(ℝ, E) f)
+    (hx : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) ≠ (finrank ℝ E : ℤ)) :
+    morseFundamentalChain hf x = 0 := by
+  rw [morseFundamentalChain_apply, ite_eq_right_iff]
+  exact fun h ↦ absurd (congrArg _ h) hx
+
 variable [FiniteDimensional ℝ E] [T2Space M] {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
 namespace IsAdaptedPseudoGradient

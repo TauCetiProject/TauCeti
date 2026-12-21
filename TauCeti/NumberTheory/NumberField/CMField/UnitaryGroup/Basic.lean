@@ -83,6 +83,9 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
 ## Main results
 
 * `TauCeti.infiniteAdelicUnitaryGroup_one`: `G_∞(1)` is the unitary subgroup of `GL_n(E_∞)`.
+* `TauCeti.infiniteAdelicUnitaryGroup_neg`, `TauCeti.adelicUnitaryGroup_neg`: negating the signs
+  keeps `G_∞(s)` and `G(s)`, so `g ↦ g⁻` (`TauCeti.adelicUnitaryGroup.negEquiv`) identifies `G(s)`
+  with `G(-s)` keeping the matrices.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`: the components of `g ∈ G_f` at a finite
   place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff`:
   triviality at `conj w` is equivalent to triviality at `w`;
@@ -412,6 +415,13 @@ namespace integralAdelicUnitaryGroup
 
 open finiteAdelicUnitaryGroup
 
+/-- The action of `K₀` on the quotient of `G_f` by a subgroup `H`, by left multiplication.
+Instance search can run out of time looking for it over a concrete CM field, so it is named here
+for use as a local instance. -/
+noncomputable abbrev mulActionQuotient (H : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    MulAction (integralAdelicUnitaryGroup E ι) (finiteAdelicUnitaryGroup E ι ⧸ H) :=
+  inferInstance
+
 /-- The determinant of `k ∈ K₀` is an everywhere-integral finite idele. -/
 theorem det_mem_integralUnits (k : integralAdelicUnitaryGroup E ι) :
     GeneralLinearGroup.det ((k : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) ∈
@@ -719,6 +729,14 @@ theorem infiniteAdelicUnitaryGroup_one :
     infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ) = unitarySubgroup (GL ι (InfiniteAdeleRing E)) := by
   rw [← unitaryGroupOf_one]; exact congrArg unitaryGroupOf (by simp)
 
+variable {E} in
+/-- `G_∞(-s) = G_∞(s)`: negating the signs negates the form `diag(s)`. -/
+@[simp]
+theorem infiniteAdelicUnitaryGroup_neg (s : ι → ℤˣ) :
+    infiniteAdelicUnitaryGroup E (-s) = infiniteAdelicUnitaryGroup E s := by
+  simp only [infiniteAdelicUnitaryGroup, Pi.neg_apply, Units.val_neg, Int.cast_neg,
+    ← diagonal_neg, unitaryGroupOf_neg]
+
 end InfiniteAdelicUnitaryGroup
 
 section AdelicUnitaryGroup
@@ -763,7 +781,31 @@ def adelicUnitaryGroup.ofInfinite (s : ι → ℤˣ) :
   ((MonoidHom.inl _ _).comp (infiniteAdelicUnitaryGroup E s).subtype).codRestrict _
     fun g ↦ ⟨g.property, one_mem _⟩
 
+variable {E} in
+/-- `G(-s) = G(s)`: negating the signs keeps the adelic unitary group. -/
+@[simp]
+theorem adelicUnitaryGroup_neg (s : ι → ℤˣ) :
+    adelicUnitaryGroup E (-s) = adelicUnitaryGroup E s := by
+  rw [adelicUnitaryGroup, adelicUnitaryGroup, infiniteAdelicUnitaryGroup_neg]
+
+/-- The isomorphism `G(s) ≃* G(-s)`, `g ↦ g⁻`, keeping the matrices. -/
+def adelicUnitaryGroup.negEquiv (s : ι → ℤˣ) :
+    adelicUnitaryGroup E s ≃* adelicUnitaryGroup E (-s) :=
+  MulEquiv.subgroupCongr (adelicUnitaryGroup_neg s).symm
+
 variable {E}
+
+/-- `g⁻` has the matrices of `g`. -/
+@[simp]
+theorem adelicUnitaryGroup.coe_negEquiv {s : ι → ℤˣ} (g : adelicUnitaryGroup E s) :
+    (adelicUnitaryGroup.negEquiv E s g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = g :=
+  MulEquiv.subgroupCongr_apply _ _
+
+/-- The inverse of `g ↦ g⁻` keeps the matrices. -/
+@[simp]
+theorem adelicUnitaryGroup.coe_negEquiv_symm {s : ι → ℤˣ} (g : adelicUnitaryGroup E (-s)) :
+    ((adelicUnitaryGroup.negEquiv E s).symm g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = g :=
+  MulEquiv.subgroupCongr_symm_apply _ _
 
 /-- The finite component of `g ∈ G(s)` is `g_f`. -/
 @[simp]

@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BaseChange
 
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
+
 /-!
 # Projective spectra of scalar-extended symmetric algebras
 
@@ -26,6 +29,9 @@ gives `Proj.symmetricAlgebraBaseChangeIso`, identifying the scheme fiber product
 Stated with the structure morphisms `TauCeti.SymmetricAlgebra.projToSpec`, this says that
 `Proj(Sym(S ⊗[R] M))` is the base change of `Proj(Sym M)` along `Spec S ⟶ Spec R`
 (`Proj.isPullback_symmetricAlgebra_baseChange`).
+For finite free coordinate modules presented as `ι → R`, the result also admits a
+reindexed coordinate presentation via `Proj.symmetricAlgebraPiBaseChangeMap`
+(`Proj.isPullback_symmetricAlgebraPiBaseChangeMap`).
 The construction combines `Proj.mapIso` with the graded symmetric-algebra base-change maps.
 The comparison commutes with `Proj.toSpecZero`, and the degree-zero comparison preserves
 the scalar copy of `S` in both presentations.
@@ -42,7 +48,7 @@ open scoped TensorProduct
 
 namespace AlgebraicGeometry.Proj
 
-universe u
+universe u v
 
 variable (R S M : Type u) [CommRing R] [CommRing S] [Algebra R S]
   [AddCommMonoid M] [Module R M]
@@ -161,5 +167,47 @@ theorem isPullback_symmetricAlgebra_baseChange :
     (by simp) (by simp)
   rw [Category.assoc, ← symmetricAlgebraBaseChangeIso_hom_fst_assoc,
     ← symmetricAlgebraBaseChangeIso_hom_snd_assoc, pullback.condition]
+
+/-- The morphism of projective spaces induced by coefficient change and reindexing. -/
+noncomputable def symmetricAlgebraPiBaseChangeMap (R₀ R₁ : Type (max u v))
+    [CommRing R₀] [CommRing R₁] [Algebra R₀ R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) :
+    Proj (homogeneousSubmodule R₁ (κ → R₁)) ⟶ Proj (homogeneousSubmodule R₀ (ι → R₀)) := by
+  let iso := symmetricAlgebraMapIso R₁
+    (TensorProduct.piBaseChangeEquiv (R₀ := R₀) (R₁ := R₁) ι κ e)
+  exact iso.hom ≫ (symmetricAlgebraScalarTensorIso R₀ R₁ (ι → R₀)).hom ≫
+    baseChangeProjection (homogeneousSubmodule R₀ (ι → R₀)) R₁
+
+/-- The projective coordinate map factors through the reindexing isomorphism, the
+symmetric algebra base change isomorphism and the projection. -/
+theorem symmetricAlgebraPiBaseChangeMap_def (R₀ R₁ : Type (max u v))
+    [CommRing R₀] [CommRing R₁] [Algebra R₀ R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) :
+    symmetricAlgebraPiBaseChangeMap R₀ R₁ ι κ e =
+      (symmetricAlgebraMapIso R₁
+        (TensorProduct.piBaseChangeEquiv (R₀ := R₀) (R₁ := R₁) ι κ e)).hom ≫
+        (symmetricAlgebraScalarTensorIso R₀ R₁ (ι → R₀)).hom ≫
+          baseChangeProjection (homogeneousSubmodule R₀ (ι → R₀)) R₁ := (rfl)
+
+/-- With unchanged coordinates the projection uses the usual scalar extension equivalence. -/
+theorem symmetricAlgebraPiBaseChangeMap_refl (R S : Type (max u v))
+    [CommRing R] [CommRing S] [Algebra R S] (ι : Type v) [Fintype ι] [DecidableEq ι] :
+    symmetricAlgebraPiBaseChangeMap R S ι ι (Equiv.refl _) =
+      (symmetricAlgebraMapIso S (TensorProduct.piScalarRight R S S ι)).hom ≫
+        (symmetricAlgebraScalarTensorIso R S (ι → R)).hom ≫
+          baseChangeProjection (homogeneousSubmodule R (ι → R)) S := by
+  simp only [symmetricAlgebraPiBaseChangeMap_def, TensorProduct.piBaseChangeEquiv_refl]
+
+/-- Projective space with finitely many coordinates commutes with coefficient change. -/
+theorem isPullback_symmetricAlgebraPiBaseChangeMap (R₀ R₁ : Type (max u v))
+    [CommRing R₀] [CommRing R₁] [Algebra R₀ R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) :
+    IsPullback (symmetricAlgebraPiBaseChangeMap R₀ R₁ ι κ e)
+      (projToSpec R₁ (κ → R₁)) (projToSpec R₀ (ι → R₀))
+      (Spec.map (CommRingCat.ofHom (algebraMap R₀ R₁))) := by
+  let iso := symmetricAlgebraMapIso R₁
+    (TensorProduct.piBaseChangeEquiv (R₀ := R₀) (R₁ := R₁) ι κ e)
+  have hbc := isPullback_symmetricAlgebra_baseChange R₀ R₁ (ι → R₀)
+  rw [symmetricAlgebraPiBaseChangeMap_def]
+  exact hbc.of_iso iso.symm (.refl _) (.refl _) (.refl _)
+    (by simp only [iso, Iso.symm_hom, Iso.inv_hom_id_assoc, Iso.refl_hom, Category.comp_id])
+    (by simp [iso]) (by simp) rfl
 
 end AlgebraicGeometry.Proj

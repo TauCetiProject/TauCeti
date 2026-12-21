@@ -907,9 +907,7 @@ theorem vectorBundleDegree_pullback {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [X.
   have : ηY.normalization.IsCurveOver k := Scheme.IsCurveOver.isCurveOver_normalization k
   have : IsRegular ηY.normalization := Scheme.IsCurveOver.isRegular_normalization k
   have : IsNoetherian ηY.normalization := Scheme.IsCurveOver.isNoetherian k _
-  have (y : CodimensionOnePoint ηY.normalization) :
-      IsDiscreteValuationRing (ηY.normalization.presheaf.stalk (y : ηY.normalization)) :=
-    CodimensionOnePoint.isDiscreteValuationRing_stalk y
+  have := Scheme.IsCurveOver.isDiscreteValuationRing_stalk_normalization k (X := Y)
   -- `f` lifts to `g : X' ⟶ Y'`, since `X'` is also the normalization of `Y` in `K(X)`.
   let g : ηX.normalization ⟶ ηY.normalization := ηX.normalizationCompIntegralHom f ≫
     (ηX ≫ f).normalizationMap ηY (Spec.map f.functionFieldMap)

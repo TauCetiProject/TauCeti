@@ -61,7 +61,9 @@ inner product space (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`,
   (`TauCeti.imInnerSymplecticForm_circle_smul`). On `ℂ` it is the determinant in the basis
   `(1, i)` (`TauCeti.det_orthonormalBasisOneI_eq_imInnerSymplecticForm`).
 * `TauCeti.isLagrangian_imInnerSymplecticForm_iff` and
-  `TauCeti.isLagrangian_imInnerSymplecticForm_iff_orthogonal_eq`: its Lagrangian subspaces.
+  `TauCeti.isLagrangian_imInnerSymplecticForm_iff_orthogonal_eq`: its Lagrangian subspaces;
+  `TauCeti.isLagrangian_imInnerSymplecticForm_span_iff` tests the span of a frame of as many
+  vectors as the complex dimension.
 * `TauCeti.isSymplectomorphism_complexEuclideanEquivRealProd_symm` and
   `TauCeti.isComplexLinearMap_complexEuclideanEquivRealProd_symm`: `(x, y) ↦ x + i y` carries the
   standard symplectic form and complex structure of `ℝⁿ × ℝⁿ` to those of `ℂⁿ`; with
@@ -69,6 +71,8 @@ inner product space (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`,
   triple.
 * `TauCeti.isLagrangian_imInnerSymplecticForm_iff_map`: Lagrangian subspaces of `ℂⁿ` in real
   coordinates.
+* `TauCeti.imInnerSymplecticForm_piLpCongrRight_conjLIE`: complex conjugation of `ℂⁿ` negates
+  `Im ⟪·, ·⟫_ℂ`.
 
 ## References
 
@@ -169,6 +173,17 @@ theorem isLagrangian_imInnerSymplecticForm_iff [FiniteDimensional ℂ E] {W : Su
   exact ⟨fun h ↦ ⟨h.isIsotropic, h.two_mul_finrank⟩,
     fun h ↦ h.1.isLagrangian_of_finrank h.2⟩
 
+/-- **Lagrangian spans.** In finite dimension, the real span of a real-linearly independent family
+of as many vectors as the complex dimension is Lagrangian for `Im ⟪·, ·⟫_ℂ` exactly when
+`Im ⟪v i, v j⟫_ℂ` vanishes for all `i` and `j`. -/
+theorem isLagrangian_imInnerSymplecticForm_span_iff [FiniteDimensional ℂ E] {ι : Type*}
+    [Fintype ι] {v : ι → E} (hv : LinearIndependent ℝ v) (hcard : Fintype.card ι = finrank ℂ E) :
+    (imInnerSymplecticForm E).IsLagrangian (Submodule.span ℝ (Set.range v)) ↔
+      ∀ i j, (⟪v i, v j⟫_ℂ).im = 0 := by
+  rw [isLagrangian_imInnerSymplecticForm_iff, ← isIsotropic_imInnerSymplecticForm_iff,
+    SymplecticForm.isIsotropic_span_iff, finrank_span_eq_card hv, finrank_real_of_complex, hcard]
+  simp
+
 /-- In finite dimension, a real subspace `W` is Lagrangian for `Im ⟪·, ·⟫_ℂ` exactly when its real
 orthogonal complement is `i W`. -/
 theorem isLagrangian_imInnerSymplecticForm_iff_orthogonal_eq [FiniteDimensional ℂ E]
@@ -235,6 +250,19 @@ theorem imInnerSymplecticForm_euclideanSpace_apply (v w : EuclideanSpace ℂ ι)
       stdComplexPiSymplecticForm ι (WithLp.ofLp v) (WithLp.ofLp w) := by
   simp only [imInnerSymplecticForm_apply, PiLp.inner_apply, Complex.im_sum,
     stdComplexPiSymplecticForm_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [Complex.mul_im]
+  ring
+
+/-- **Complex conjugation of `ℂⁿ` is anti-symplectic.** The coordinatewise conjugation
+`z ↦ conj z` conjugates the inner product, so it negates the symplectic form `Im ⟪·, ·⟫_ℂ`. -/
+theorem imInnerSymplecticForm_piLpCongrRight_conjLIE (v w : EuclideanSpace ℂ ι) :
+    imInnerSymplecticForm (EuclideanSpace ℂ ι)
+        (LinearIsometryEquiv.piLpCongrRight 2 (fun _ : ι ↦ Complex.conjLIE) v)
+        (LinearIsometryEquiv.piLpCongrRight 2 (fun _ : ι ↦ Complex.conjLIE) w) =
+      -imInnerSymplecticForm (EuclideanSpace ℂ ι) v w := by
+  simp only [imInnerSymplecticForm_apply, PiLp.inner_apply, Complex.im_sum,
+    ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [Complex.mul_im]
   ring

@@ -152,6 +152,12 @@ boundary data. -/
     exact abs_ne_zero.2 hR
   simp [poissonKernel_def, div_self (pow_ne_zero 2 hz)]
 
+/-- For a pole in the closed unit disk, the circle Poisson kernel equals its norm. -/
+theorem norm_poissonKernel_toCircle {T : ℝ} {w : ℂ} (hw : ‖w‖ ≤ 1)
+    (t : AddCircle T) :
+    ‖poissonKernel 0 w (AddCircle.toCircle t)‖ = poissonKernel 0 w (AddCircle.toCircle t) :=
+  Real.norm_of_nonneg (poissonKernel_nonneg (by simpa using hw))
+
 /-- For a pole inside the unit disk, the Poisson kernel parametrized by `AddCircle.toCircle` is
 continuous on the additive circle. -/
 theorem continuous_poissonKernel_toCircle {T : ℝ} {w : ℂ} (hw : ‖w‖ < 1) :

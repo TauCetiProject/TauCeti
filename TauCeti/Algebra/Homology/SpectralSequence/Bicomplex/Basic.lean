@@ -109,33 +109,33 @@ abbreviation so that, for `s + 1`, it is reducibly the extension of the total co
 `≥ s` of `K.rowsSucc`, which lets `simp` compose the maps into it. -/
 abbrev totalRowsGE (K : HomologicalComplex₂ C (down ℕ) (down ℕ)) : ℕ → ChainComplex C ℕ
   | 0 => K.total (down ℕ)
-  | s + 1 => (totalRowsGE K.rowsSucc s).extend (embeddingDownNatAdd 1)
+  | s + 1 => (totalRowsGE K.rowsSucc s).extend (embeddingDownAdd 1)
 
 /-- The projection of the total complex of `K` onto the total complex of its rows `≥ s`. -/
 def toTotalRowsGE (K : HomologicalComplex₂ C (down ℕ) (down ℕ)) :
     (s : ℕ) → K.total (down ℕ) ⟶ K.totalRowsGE s
   | 0 => 𝟙 _
   | s + 1 => K.dropRowZero ≫
-      HomologicalComplex.extendMap (toTotalRowsGE K.rowsSucc s) (embeddingDownNatAdd 1)
+      HomologicalComplex.extendMap (toTotalRowsGE K.rowsSucc s) (embeddingDownAdd 1)
 
 /-- The projection of the total complex of the rows `≥ s` onto that of the rows `≥ s + 1`. -/
 def totalRowsGEMap (K : HomologicalComplex₂ C (down ℕ) (down ℕ)) :
     (s : ℕ) → K.totalRowsGE s ⟶ K.totalRowsGE (s + 1)
   | 0 => K.dropRowZero
-  | s + 1 => HomologicalComplex.extendMap (totalRowsGEMap K.rowsSucc s) (embeddingDownNatAdd 1)
+  | s + 1 => HomologicalComplex.extendMap (totalRowsGEMap K.rowsSucc s) (embeddingDownAdd 1)
 
 /-- The row `s` of `K`, placed in the degrees it occupies in the total complex of `K`: its term
 in degree `p + s` is `(K.X p).X s`. It is an abbreviation for the same reason as
 `HomologicalComplex₂.totalRowsGE`. -/
 abbrev totalRow (K : HomologicalComplex₂ C (down ℕ) (down ℕ)) : ℕ → ChainComplex C ℕ
   | 0 => ((HomologicalComplex.eval C (down ℕ) 0).mapHomologicalComplex (down ℕ)).obj K
-  | s + 1 => (totalRow K.rowsSucc s).extend (embeddingDownNatAdd 1)
+  | s + 1 => (totalRow K.rowsSucc s).extend (embeddingDownAdd 1)
 
 /-- The inclusion of the row `s` into the total complex of the rows `≥ s`, as its bottom row. -/
 def totalRowι (K : HomologicalComplex₂ C (down ℕ) (down ℕ)) :
     (s : ℕ) → K.totalRow s ⟶ K.totalRowsGE s
   | 0 => K.rowZeroι
-  | s + 1 => HomologicalComplex.extendMap (totalRowι K.rowsSucc s) (embeddingDownNatAdd 1)
+  | s + 1 => HomologicalComplex.extendMap (totalRowι K.rowsSucc s) (embeddingDownAdd 1)
 
 /-- The term of the row `s` placed in the degrees of the total complex, in degree `p + s`, is
 `(K.X p).X s`. -/
@@ -144,8 +144,8 @@ def totalRowXIso (K : HomologicalComplex₂ C (down ℕ) (down ℕ)) :
   | 0, _ => Iso.refl _
   | s + 1, p =>
     -- The term `(K.rowsSucc.X p).X s` is `(K.X p).X (s + 1)` by definition.
-    (K.rowsSucc.totalRow s).extendXIso (embeddingDownNatAdd 1)
-      (embeddingDownNatAdd_f 1 (p + s)) ≪≫
+    (K.rowsSucc.totalRow s).extendXIso (embeddingDownAdd 1)
+      (embeddingDownAdd_f 1 (p + s)) ≪≫
       totalRowXIso K.rowsSucc s p
 
 omit [HasFiniteCoproducts C] in
@@ -161,8 +161,8 @@ omit [HasFiniteCoproducts C] in
 goes through the row `s` of `K.rowsSucc`. -/
 lemma totalRowXIso_succ (K : HomologicalComplex₂ C (down ℕ) (down ℕ)) (s p : ℕ) :
     K.totalRowXIso (s + 1) p =
-      (K.rowsSucc.totalRow s).extendXIso (embeddingDownNatAdd 1)
-        (embeddingDownNatAdd_f 1 (p + s)) ≪≫ K.rowsSucc.totalRowXIso s p :=
+      (K.rowsSucc.totalRow s).extendXIso (embeddingDownAdd 1)
+        (embeddingDownAdd_f 1 (p + s)) ≪≫ K.rowsSucc.totalRowXIso s p :=
   (rfl)
 
 /-- The inclusion of the summand `(K.X p).X q`, for `s ≤ q`, into the total complex of the rows
@@ -173,12 +173,22 @@ def ιTotalRowsGE (K : HomologicalComplex₂ C (down ℕ) (down ℕ)) :
   | s + 1, p, q + 1, n + 1, _, h =>
     -- The summand `(K.rowsSucc.X p).X q` is `(K.X p).X (q + 1)` by definition.
     K.rowsSucc.ιTotalRowsGE s p q n (by omega) (by omega) ≫
-      ((K.rowsSucc.totalRowsGE s).extendXIso (embeddingDownNatAdd 1)
-        (embeddingDownNatAdd_f 1 n)).inv
+      ((K.rowsSucc.totalRowsGE s).extendXIso (embeddingDownAdd 1)
+        (embeddingDownAdd_f 1 n)).inv
   | _ + 1, _, 0, _, hs, _ => absurd hs (by omega)
   | _ + 1, _, _ + 1, 0, _, h => absurd h (by omega)
 
 variable (K : HomologicalComplex₂ C (down ℕ) (down ℕ))
+
+/-- The inclusion of a summand into the total complex of the rows `≥ s + 1` is that of the bicomplex
+of rows `≥ 1` into its rows `≥ s`, placed one degree higher. Unfolding `ιTotalRowsGE` by `simp`
+would loop, as its only equation lemma is the unfolding of its recursive definition. -/
+lemma ιTotalRowsGE_succ (s p q n : ℕ) (hs : s + 1 ≤ q + 1) (h : p + (q + 1) = n + 1) :
+    K.ιTotalRowsGE (s + 1) p (q + 1) (n + 1) hs h =
+      K.rowsSucc.ιTotalRowsGE s p q n (by omega) (by omega) ≫
+        ((K.rowsSucc.totalRowsGE s).extendXIso (embeddingDownAdd 1)
+          (embeddingDownAdd_f 1 n)).inv := by
+  rw [ιTotalRowsGE]
 
 /-- The projection onto the total complex of the rows `≥ 0` is the identity. -/
 @[simp]
@@ -197,14 +207,14 @@ lemma totalRowsGEMap_zero : K.totalRowsGEMap 0 = K.dropRowZero := (rfl)
 bicomplex of rows `≥ 1` onto its rows `≥ s + 1`, placed one degree higher. -/
 lemma totalRowsGEMap_succ (s : ℕ) :
     K.totalRowsGEMap (s + 1) =
-      HomologicalComplex.extendMap (K.rowsSucc.totalRowsGEMap s) (embeddingDownNatAdd 1) :=
+      HomologicalComplex.extendMap (K.rowsSucc.totalRowsGEMap s) (embeddingDownAdd 1) :=
   (rfl)
 
 /-- The projection onto the total complex of the rows `≥ s + 1` drops row `0` and then projects
 the rows `≥ 1` onto their rows `≥ s`. -/
 lemma toTotalRowsGE_succ (s : ℕ) :
     K.toTotalRowsGE (s + 1) = K.dropRowZero ≫
-      HomologicalComplex.extendMap (K.rowsSucc.toTotalRowsGE s) (embeddingDownNatAdd 1) :=
+      HomologicalComplex.extendMap (K.rowsSucc.toTotalRowsGE s) (embeddingDownAdd 1) :=
   (rfl)
 
 /-- The projection onto the total complex of the rows `≥ s` is the identity on the summands of the
@@ -217,8 +227,8 @@ lemma ιTotal_toTotalRowsGE_f (s p q n : ℕ) (hs : s ≤ q) (h : p + q = n) :
   | succ s ih =>
     obtain ⟨q, rfl⟩ : ∃ q', q = q' + 1 := ⟨q - 1, by omega⟩
     obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
-    simp [toTotalRowsGE, ιTotalRowsGE,
-      HomologicalComplex.extendMap_f _ (embeddingDownNatAdd 1) (embeddingDownNatAdd_f 1 n),
+    simp [toTotalRowsGE, ιTotalRowsGE_succ,
+      HomologicalComplex.extendMap_f _ (embeddingDownAdd 1) (embeddingDownAdd_f 1 n),
       reassoc_of% (ih K.rowsSucc q n (by omega) (by omega))]
 
 /-- The projection onto the total complex of the rows `≥ s` vanishes on the rows `< s`. -/
@@ -232,7 +242,7 @@ lemma ιTotal_toTotalRowsGE_f_of_lt (s p q n : ℕ) (hq : q < s) (h : p + q = n)
     · simp [toTotalRowsGE]
     · obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
       simp [toTotalRowsGE,
-        HomologicalComplex.extendMap_f _ (embeddingDownNatAdd 1) (embeddingDownNatAdd_f 1 n),
+        HomologicalComplex.extendMap_f _ (embeddingDownAdd 1) (embeddingDownAdd_f 1 n),
         reassoc_of% (ih K.rowsSucc q n (by omega) (by omega))]
 
 /-- The inclusion of the row `s` into the total complex of the rows `≥ s` is the inclusion of the
@@ -244,9 +254,11 @@ lemma totalRowXIso_inv_totalRowι_f (s p : ℕ) :
   induction s generalizing K with
   | zero => simp [totalRowXIso, totalRowι, ιTotalRowsGE]
   | succ s ih =>
-    simp [totalRowXIso, totalRowι, ιTotalRowsGE,
-      HomologicalComplex.extendMap_f _ (embeddingDownNatAdd 1) (i' := p + (s + 1))
-        (embeddingDownNatAdd_f 1 (p + s)),
+    have e : K.ιTotalRowsGE (s + 1) p (s + 1) (p + (s + 1)) le_rfl rfl = _ :=
+      K.ιTotalRowsGE_succ s p s (p + s) le_rfl rfl
+    simp [totalRowXIso, totalRowι, e,
+      HomologicalComplex.extendMap_f _ (embeddingDownAdd 1) (i' := p + (s + 1))
+        (embeddingDownAdd_f 1 (p + s)),
       reassoc_of% (ih K.rowsSucc)]
 
 /-- The projections onto the total complexes of the rows `≥ s` and `≥ s + 1` are compatible. -/
@@ -289,11 +301,10 @@ lemma isZero_totalRowsGE_X (s n : ℕ) (hn : n < s) : IsZero ((K.totalRowsGE s).
   | zero => omega
   | succ s ih =>
     rcases n with _ | n
-    · exact (K.rowsSucc.totalRowsGE s).isZero_extend_X (embeddingDownNatAdd 1) 0
-        (fun _ ↦ by simp)
+    · exact (K.rowsSucc.totalRowsGE s).isZero_extend_embeddingDownAdd_X (by simp)
     · exact (ih K.rowsSucc n (by omega)).of_iso
-        ((K.rowsSucc.totalRowsGE s).extendXIso (embeddingDownNatAdd 1)
-          (embeddingDownNatAdd_f 1 n))
+        ((K.rowsSucc.totalRowsGE s).extendXIso (embeddingDownAdd 1)
+          (embeddingDownAdd_f 1 n))
 
 /-- The short complex `row s ⟶ Tot (rows ≥ s) ⟶ Tot (rows ≥ s + 1)`. -/
 abbrev totalRowShortComplex (s : ℕ) : ShortComplex (ChainComplex C ℕ) :=
@@ -312,7 +323,7 @@ def mapTotalRowsGE : (s : ℕ) → {K L : HomologicalComplex₂ C (down ℕ) (do
     (K.totalRowsGE s ⟶ L.totalRowsGE s)
   | 0, _, _, φ => total.map φ (down ℕ)
   | s + 1, _, _, φ =>
-    HomologicalComplex.extendMap (mapTotalRowsGE s (rowsSuccMap φ)) (embeddingDownNatAdd 1)
+    HomologicalComplex.extendMap (mapTotalRowsGE s (rowsSuccMap φ)) (embeddingDownAdd 1)
 
 variable {K L M : HomologicalComplex₂ C (down ℕ) (down ℕ)} (φ : K ⟶ L) (ψ : L ⟶ M)
 
@@ -324,7 +335,7 @@ lemma mapTotalRowsGE_zero : mapTotalRowsGE 0 φ = total.map φ (down ℕ) := (rf
 bicomplexes of rows `≥ 1`, placed one degree higher. -/
 lemma mapTotalRowsGE_succ (s : ℕ) :
     mapTotalRowsGE (s + 1) φ =
-      HomologicalComplex.extendMap (mapTotalRowsGE s (rowsSuccMap φ)) (embeddingDownNatAdd 1) :=
+      HomologicalComplex.extendMap (mapTotalRowsGE s (rowsSuccMap φ)) (embeddingDownAdd 1) :=
   (rfl)
 
 @[simp]
@@ -380,7 +391,7 @@ def mapTotalRow : (s : ℕ) → {K L : HomologicalComplex₂ C (down ℕ) (down 
     (K.totalRow s ⟶ L.totalRow s)
   | 0, _, _, φ => ((HomologicalComplex.eval C (down ℕ) 0).mapHomologicalComplex (down ℕ)).map φ
   | s + 1, _, _, φ =>
-    HomologicalComplex.extendMap (mapTotalRow s (rowsSuccMap φ)) (embeddingDownNatAdd 1)
+    HomologicalComplex.extendMap (mapTotalRow s (rowsSuccMap φ)) (embeddingDownAdd 1)
 
 omit [HasFiniteCoproducts C] in
 /-- On the row `0`, the morphism of rows is the morphism induced by `φ` on the rows `0`. -/
@@ -395,7 +406,7 @@ omit [HasFiniteCoproducts C] in
 `≥ 1`, placed one degree higher. -/
 lemma mapTotalRow_succ (s : ℕ) :
     mapTotalRow (s + 1) φ =
-      HomologicalComplex.extendMap (mapTotalRow s (rowsSuccMap φ)) (embeddingDownNatAdd 1) :=
+      HomologicalComplex.extendMap (mapTotalRow s (rowsSuccMap φ)) (embeddingDownAdd 1) :=
   (rfl)
 
 omit [HasFiniteCoproducts C] in
@@ -439,7 +450,7 @@ in each degree. -/
 lemma totalRowShortComplex_shortExact (s : ℕ) : (K.totalRowShortComplex s).ShortExact := by
   induction s generalizing K with
   | zero => exact K.rowZeroShortComplex_shortExact
-  | succ s ih => exact (ih K.rowsSucc).extend (embeddingDownNatAdd 1)
+  | succ s ih => exact (ih K.rowsSucc).extend (embeddingDownAdd 1)
 
 /-- The total complex of the rows `≥ s` is a quotient of the total complex. -/
 instance epi_toTotalRowsGE (s : ℕ) : Epi (K.toTotalRowsGE s) := by
@@ -458,8 +469,8 @@ def totalRowHomologyIso (K : HomologicalComplex₂ C (down ℕ) (down ℕ)) : (s
   | 0, _ => Iso.refl _
   | s + 1, k =>
     -- The row `s` of `K.rowsSucc` is the row `s + 1` of `K` by definition.
-    (K.rowsSucc.totalRow s).extendHomologyIso (embeddingDownNatAdd 1)
-      (embeddingDownNatAdd_f 1 (k + s)) ≪≫
+    (K.rowsSucc.totalRow s).extendHomologyIso (embeddingDownAdd 1)
+      (embeddingDownAdd_f 1 (k + s)) ≪≫
       totalRowHomologyIso K.rowsSucc s k
 
 /-- The identification of the homology of the row `0` placed in the degrees of the total complex
@@ -472,8 +483,8 @@ lemma totalRowHomologyIso_zero (k : ℕ) : K.totalRowHomologyIso 0 k = Iso.refl 
 complex goes through the row `s` of `K.rowsSucc`. -/
 lemma totalRowHomologyIso_succ (s k : ℕ) :
     K.totalRowHomologyIso (s + 1) k =
-      (K.rowsSucc.totalRow s).extendHomologyIso (embeddingDownNatAdd 1)
-        (embeddingDownNatAdd_f 1 (k + s)) ≪≫ K.rowsSucc.totalRowHomologyIso s k :=
+      (K.rowsSucc.totalRow s).extendHomologyIso (embeddingDownAdd 1)
+        (embeddingDownAdd_f 1 (k + s)) ≪≫ K.rowsSucc.totalRowHomologyIso s k :=
   (rfl)
 
 /-- The cycles of the row `s` placed in the degrees of the total complex: in degree `k + s` they
@@ -484,8 +495,8 @@ def totalRowCyclesIso (K : HomologicalComplex₂ C (down ℕ) (down ℕ)) : (s k
   | 0, _ => Iso.refl _
   | s + 1, k =>
     -- The row `s` of `K.rowsSucc` is the row `s + 1` of `K` by definition.
-    (K.rowsSucc.totalRow s).extendCyclesIso (embeddingDownNatAdd 1)
-      (embeddingDownNatAdd_f 1 (k + s)) ≪≫
+    (K.rowsSucc.totalRow s).extendCyclesIso (embeddingDownAdd 1)
+      (embeddingDownAdd_f 1 (k + s)) ≪≫
       totalRowCyclesIso K.rowsSucc s k
 
 /-- The identification `HomologicalComplex₂.totalRowCyclesIso` is compatible with the inclusions
@@ -526,11 +537,11 @@ lemma isZero_totalRow_homology (s n : ℕ) (hn : n < s) : IsZero ((K.totalRow s)
   | zero => omega
   | succ s ih =>
     rcases n with _ | n
-    · exact ((K.rowsSucc.totalRow s).extend_exactAt (embeddingDownNatAdd 1) 0
+    · exact ((K.rowsSucc.totalRow s).extend_exactAt (embeddingDownAdd 1) 0
         (fun _ ↦ by simp)).isZero_homology
     · exact (ih K.rowsSucc n (by omega)).of_iso
-        ((K.rowsSucc.totalRow s).extendHomologyIso (embeddingDownNatAdd 1)
-          (embeddingDownNatAdd_f 1 n))
+        ((K.rowsSucc.totalRow s).extendHomologyIso (embeddingDownAdd 1)
+          (embeddingDownAdd_f 1 n))
 
 /-! ### The row filtration of the total complex -/
 

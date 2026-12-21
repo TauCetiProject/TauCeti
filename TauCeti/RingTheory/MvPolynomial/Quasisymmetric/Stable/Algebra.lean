@@ -176,6 +176,12 @@ theorem eval_apply {d : ℕ} (a : Fin d → A) (x : QuasisymmetricFunction R) :
     eval R a x = aeval a (specialization R d x) :=
   (rfl)
 
+/-- **Renaming the variables of a specialization is an evaluation**: the specialization to `k`
+variables followed by renaming along `g` is the evaluation at the family of variables `X ∘ g`. -/
+theorem rename_comp_specialization {k : ℕ} {τ : Type*} (g : Fin k → τ) :
+    (rename g).comp (specialization R k) = eval R (X ∘ g : Fin k → MvPolynomial τ R) :=
+  AlgHom.ext fun x => by rw [AlgHom.comp_apply, eval_apply, rename_eq_aeval]
+
 /-- The evaluation of a homogeneous quasisymmetric function substitutes `a` into its member in `d`
 variables. -/
 @[simp]

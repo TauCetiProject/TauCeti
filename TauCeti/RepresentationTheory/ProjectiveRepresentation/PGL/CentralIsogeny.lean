@@ -67,13 +67,17 @@ variable (ι : Type*) [Fintype ι] [DecidableEq ι] [Nonempty ι] {R : Type} [Co
 class, for the trivial action of `G` on `μ_D`, of the pullback of the central extension
 `TauCeti.detSubgroupExtension ι D` along `q`. -/
 noncomputable def detLiftObstruction : H2 (Rep.ofMulDistribMulAction G (detSubgroupKernel ι D)) :=
-  (detSubgroupExtension ι D).liftObstruction (range_detSubgroupExtension_inl_le_center ι D) q
+  (detSubgroupExtension ι D).liftObstruction q
+    ((detSubgroupExtension ι D).inducesAction_pullback_of_le_center
+      (range_detSubgroupExtension_inl_le_center ι D) q)
 
 /-- `TauCeti.detLiftObstruction` is the lifting obstruction of the extension
 `TauCeti.detSubgroupExtension ι D`. -/
 theorem detLiftObstruction_def :
     detLiftObstruction ι D q =
-      (detSubgroupExtension ι D).liftObstruction (range_detSubgroupExtension_inl_le_center ι D) q :=
+      (detSubgroupExtension ι D).liftObstruction q
+        ((detSubgroupExtension ι D).inducesAction_pullback_of_le_center
+          (range_detSubgroupExtension_inl_le_center ι D) q) :=
   (rfl)
 
 /-- **`o_D(q)` vanishes exactly when `q` lifts to a homomorphism `G →* G_D`.** -/
@@ -90,7 +94,7 @@ theorem detLiftObstruction_comp {G' : Type} [Group G'] (f : G' →* G) :
     detLiftObstruction ι D (q.comp f) =
       groupCohomology.map f (Rep.resOfMulDistribMulActionHom f fun _ _ => rfl) 2
         (detLiftObstruction ι D q) :=
-  (detSubgroupExtension ι D).liftObstruction_comp q f (range_detSubgroupExtension_inl_le_center ι D)
+  (detSubgroupExtension ι D).liftObstruction_comp q f _ _
 
 /-- **In rank one the obstruction vanishes.** -/
 theorem detLiftObstruction_eq_zero_of_card_eq_one (h : Fintype.card ι = 1) :

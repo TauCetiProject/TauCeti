@@ -158,7 +158,8 @@ theorem final_inv (Φ : Diffeotopy J n M) : Φ⁻¹.final = Φ.final⁻¹ := by
 /-- Conjugation by a diffeomorphism respects the pointwise product of diffeotopies:
 `f ∘ (φ_t ∘ ψ_t) ∘ f⁻¹ = (f ∘ φ_t ∘ f⁻¹) ∘ (f ∘ ψ_t ∘ f⁻¹)`. -/
 @[simp]
-theorem transDiffeomorph_mul {H' : Type*} [TopologicalSpace H'] {J' : ModelWithCorners ℝ E H'}
+theorem transDiffeomorph_mul {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {J' : ModelWithCorners ℝ E' H'}
     {P : Type*} [TopologicalSpace P] [ChartedSpace H' P] (f : M ≃ₘ^n⟮J, J'⟯ P)
     (Φ Ψ : Diffeotopy J n M) :
     (Φ * Ψ).transDiffeomorph f = Φ.transDiffeomorph f * Ψ.transDiffeomorph f :=

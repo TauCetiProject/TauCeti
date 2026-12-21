@@ -27,10 +27,10 @@ same type `TopModuleCat.{max v w} R`.
 
 However, the recursive definitions `TopRep.resolutionX` and `TopRep.d` record `w` directly in their
 equation-compiler auxiliaries, so the two complexes and cohomology objects are not definitionally
-equal unless `max v w` and `w` coincide, and Mathlib's `ContinuousCohomology.map` requires a single
-shared parameter `w` on both source and target. In particular, for `X : TopRep.{v} R G` (such as a
-discrete `G`-module in `Type v`), the cohomology objects formed at `w = v` and at `w = 0` cannot be
-identified by `rfl`.
+equal unless `max v w` and `w` coincide, and Mathlib's `ContinuousCohomology.resMap` requires a
+single shared parameter `w` on both source and target. In particular, for `X : TopRep.{v} R G`
+(such as a discrete `G`-module in `Type v`), the cohomology objects formed at `w = v` and at
+`w = 0` cannot be identified by `rfl`.
 
 This file proves the propositional equalities at the level of resolution terms, differentials,
 cochain complexes, cocycles, and continuous cohomology, both in general (`max v w` against `w`) and
@@ -40,7 +40,7 @@ the equality of homogeneous cochain complexes it packages the canonical chain is
 (`TauCeti.ContinuousCohomology.cocyclesUniverseCast`) and on continuous cohomology
 (`TauCeti.ContinuousCohomology.universeCast`), and shows that `universeCast` preserves classes of
 cocycles, commutes with `ContinuousCohomology.zeroIso` and `degreeZeroClass`, and is natural with
-respect to compatible-pair maps (`ContinuousCohomology.map`, `coeffMap`, `res`, and `infl`).
+respect to compatible-pair maps (`ContinuousCohomology.resMap`, `coeffMap`, `res`, and `infl`).
 
 Universe parameters are ordered `w u v` so that `u` and `v` are inferred from `X : TopRep R G` when
 instantiating the extra universe `w` explicitly (for example, `universeCast.{0} X n`).
@@ -556,17 +556,16 @@ theorem universeCast_inv_degreeZeroClass (X : TopRep.{max v w} R G) (x : X.V)
 
 /-! ### Compatibility with functoriality -/
 
-/-- Every degree of `ContinuousCohomology.resolutionMap` is heterogeneously independent of the extra
-universe parameter `w`. -/
+/-- Every degree of `TauCeti.ContinuousCohomology.resolutionResMap` is heterogeneously independent
+of the extra universe parameter `w`. -/
 theorem resolutionMap_max_universe_heq (φ : H →ₜ* G)
     {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
-    _root_.ContinuousCohomology.resolutionMap.{u, v, max v w} φ f n ≍
-      _root_.ContinuousCohomology.resolutionMap.{u, v, w} φ f n := by
+    resolutionResMap.{u, v, max v w} φ f n ≍ resolutionResMap.{u, v, w} φ f n := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    simp only [_root_.ContinuousCohomology.resolutionMap_succ]
+    rw [resolutionResMap_succ, resolutionResMap_succ]
     exact congr_arg_heq
       (fun p : Σ AB : TopRep.{max v w} R G × TopRep.{max v w} R H,
           TopRep.res (φ : H →* G) AB.1 ⟶ AB.2 ↦
@@ -574,39 +573,38 @@ theorem resolutionMap_max_universe_heq (φ : H →ₜ* G)
       (Sigma.ext (Prod.ext (X.resolutionX_max_universe_eq.{w} n)
         (Y.resolutionX_max_universe_eq.{w} n)) ih : ⟨(_, _), _⟩ = ⟨(_, _), _⟩)
 
-/-- For `X : TopRep.{v} R G` and `Y : TopRep.{v} R H`, `ContinuousCohomology.resolutionMap` at extra
-universe `v` is heterogeneously equal to that at extra universe `0`. -/
+/-- For `X : TopRep.{v} R G` and `Y : TopRep.{v} R H`,
+`TauCeti.ContinuousCohomology.resolutionResMap` at extra universe `v` is heterogeneously equal to
+that at extra universe `0`. -/
 theorem resolutionMap_universe_heq (φ : H →ₜ* G)
     {X : TopRep.{v} R G} {Y : TopRep.{v} R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
-    _root_.ContinuousCohomology.resolutionMap.{u, v, v} φ f n ≍
-      _root_.ContinuousCohomology.resolutionMap.{u, v, 0} φ f n :=
+    resolutionResMap.{u, v, v} φ f n ≍ resolutionResMap.{u, v, 0} φ f n :=
   resolutionMap_max_universe_heq.{0} φ f n
 
-/-- The compatible-pair chain map `ContinuousCohomology.cochainsMap` is heterogeneously independent
-of the extra universe parameter `w`. -/
+/-- The compatible-pair chain map `ContinuousCohomology.cochainsResMap` is heterogeneously
+independent of the extra universe parameter `w`. -/
 theorem cochainsMap_max_universe_heq (φ : H →ₜ* G)
     {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) :
-    _root_.ContinuousCohomology.cochainsMap.{u, v, max v w} φ f ≍
-      _root_.ContinuousCohomology.cochainsMap.{u, v, w} φ f := by
+    _root_.ContinuousCohomology.cochainsResMap.{u, v, max v w} φ f ≍
+      _root_.ContinuousCohomology.cochainsResMap.{u, v, w} φ f := by
   rw [← conj_eqToHom_iff_heq _ _ (X.homogeneousCochains_max_universe_eq.{w})
     (Y.homogeneousCochains_max_universe_eq.{w})]
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
-  simp only [HomologicalComplex.comp_f, HomologicalComplex.eqToHom_f,
-    _root_.ContinuousCohomology.cochainsMap_f]
+  simp only [HomologicalComplex.comp_f, HomologicalComplex.eqToHom_f, cochainsResMap_f_eq]
   exact (conj_eqToHom_iff_heq' _ _ _ _).2 <| by
     grind [X.resolutionX_max_universe_eq.{w} (n + 1),
       Y.resolutionX_max_universe_eq.{w} (n + 1),
       resolutionMap_max_universe_heq.{w} φ f (n + 1)]
 
-/-- For `X : TopRep.{v} R G` and `Y : TopRep.{v} R H`, `ContinuousCohomology.cochainsMap` at extra
-universe `v` is heterogeneously equal to that at extra universe `0`. -/
+/-- For `X : TopRep.{v} R G` and `Y : TopRep.{v} R H`, `ContinuousCohomology.cochainsResMap` at
+extra universe `v` is heterogeneously equal to that at extra universe `0`. -/
 theorem cochainsMap_universe_heq (φ : H →ₜ* G)
     {X : TopRep.{v} R G} {Y : TopRep.{v} R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) :
-    _root_.ContinuousCohomology.cochainsMap.{u, v, v} φ f ≍
-      _root_.ContinuousCohomology.cochainsMap.{u, v, 0} φ f :=
+    _root_.ContinuousCohomology.cochainsResMap.{u, v, v} φ f ≍
+      _root_.ContinuousCohomology.cochainsResMap.{u, v, 0} φ f :=
   cochainsMap_max_universe_heq.{0} φ f
 
 /-- `homogeneousCochainsUniverseCast` commutes with compatible-pair maps on homogeneous cochains. -/
@@ -614,10 +612,10 @@ theorem cochainsMap_universe_heq (φ : H →ₜ* G)
 theorem cochainsMap_comp_homogeneousCochainsUniverseCast_hom (φ : H →ₜ* G)
     {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) :
-    _root_.ContinuousCohomology.cochainsMap.{u, v, max v w} φ f ≫
+    _root_.ContinuousCohomology.cochainsResMap.{u, v, max v w} φ f ≫
         (Y.homogeneousCochainsUniverseCast.{w}).hom =
       (X.homogeneousCochainsUniverseCast.{w}).hom ≫
-        _root_.ContinuousCohomology.cochainsMap.{u, v, w} φ f := by
+        _root_.ContinuousCohomology.cochainsResMap.{u, v, w} φ f := by
   rw [homogeneousCochainsUniverseCast_eq_eqToIso, homogeneousCochainsUniverseCast_eq_eqToIso,
     eqToIso.hom, eqToIso.hom, comp_eqToHom_iff, Category.assoc]
   exact (conj_eqToHom_iff_heq' _ _ _ _).2 (cochainsMap_max_universe_heq.{w} φ f)
@@ -628,10 +626,10 @@ homogeneous cochains. -/
 theorem cochainsMap_comp_homogeneousCochainsUniverseCast_inv (φ : H →ₜ* G)
     {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) :
-    _root_.ContinuousCohomology.cochainsMap.{u, v, w} φ f ≫
+    _root_.ContinuousCohomology.cochainsResMap.{u, v, w} φ f ≫
         (Y.homogeneousCochainsUniverseCast.{w}).inv =
       (X.homogeneousCochainsUniverseCast.{w}).inv ≫
-        _root_.ContinuousCohomology.cochainsMap.{u, v, max v w} φ f := by
+        _root_.ContinuousCohomology.cochainsResMap.{u, v, max v w} φ f := by
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp,
     cochainsMap_comp_homogeneousCochainsUniverseCast_hom]
 
@@ -640,9 +638,9 @@ theorem cochainsMap_comp_homogeneousCochainsUniverseCast_inv (φ : H →ₜ* G)
 theorem cocyclesMap_comp_cocyclesUniverseCast_hom (φ : H →ₜ* G)
     {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
-    cocyclesMap.{u, v, max v w} φ f n ≫ (cocyclesUniverseCast.{w} Y n).hom =
-      (cocyclesUniverseCast.{w} X n).hom ≫ cocyclesMap.{u, v, w} φ f n := by
-  simp only [cocyclesMap, cocyclesUniverseCast, Functor.mapIso_hom,
+    cocyclesResMap.{u, v, max v w} φ f n ≫ (cocyclesUniverseCast.{w} Y n).hom =
+      (cocyclesUniverseCast.{w} X n).hom ≫ cocyclesResMap.{u, v, w} φ f n := by
+  simp only [cocyclesResMap, cocyclesUniverseCast, Functor.mapIso_hom,
     HomologicalComplex.cyclesFunctor_map, ← HomologicalComplex.cyclesMap_comp,
     cochainsMap_comp_homogeneousCochainsUniverseCast_hom]
 
@@ -651,8 +649,8 @@ theorem cocyclesMap_comp_cocyclesUniverseCast_hom (φ : H →ₜ* G)
 theorem cocyclesMap_comp_cocyclesUniverseCast_inv (φ : H →ₜ* G)
     {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
-    cocyclesMap.{u, v, w} φ f n ≫ (cocyclesUniverseCast.{w} Y n).inv =
-      (cocyclesUniverseCast.{w} X n).inv ≫ cocyclesMap.{u, v, max v w} φ f n := by
+    cocyclesResMap.{u, v, w} φ f n ≫ (cocyclesUniverseCast.{w} Y n).inv =
+      (cocyclesUniverseCast.{w} X n).inv ≫ cocyclesResMap.{u, v, max v w} φ f n := by
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp, cocyclesMap_comp_cocyclesUniverseCast_hom]
 
 /-- **Compatible-pair functoriality commutes with `universeCast`.** -/
@@ -660,9 +658,9 @@ theorem cocyclesMap_comp_cocyclesUniverseCast_inv (φ : H →ₜ* G)
 theorem map_comp_universeCast_hom (φ : H →ₜ* G)
     {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
-    _root_.ContinuousCohomology.map.{u, v, max v w} φ f n ≫ (universeCast.{w} Y n).hom =
-      (universeCast.{w} X n).hom ≫ _root_.ContinuousCohomology.map.{u, v, w} φ f n := by
-  simp only [_root_.ContinuousCohomology.map, universeCast, Functor.mapIso_hom,
+    _root_.ContinuousCohomology.resMap.{u, v, max v w} φ f n ≫ (universeCast.{w} Y n).hom =
+      (universeCast.{w} X n).hom ≫ _root_.ContinuousCohomology.resMap.{u, v, w} φ f n := by
+  simp only [_root_.ContinuousCohomology.resMap, universeCast, Functor.mapIso_hom,
     HomologicalComplex.homologyFunctor_map, ← HomologicalComplex.homologyMap_comp,
     cochainsMap_comp_homogeneousCochainsUniverseCast_hom]
 
@@ -671,8 +669,8 @@ theorem map_comp_universeCast_hom (φ : H →ₜ* G)
 theorem map_comp_universeCast_inv (φ : H →ₜ* G)
     {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
     (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
-    _root_.ContinuousCohomology.map.{u, v, w} φ f n ≫ (universeCast.{w} Y n).inv =
-      (universeCast.{w} X n).inv ≫ _root_.ContinuousCohomology.map.{u, v, max v w} φ f n := by
+    _root_.ContinuousCohomology.resMap.{u, v, w} φ f n ≫ (universeCast.{w} Y n).inv =
+      (universeCast.{w} X n).inv ≫ _root_.ContinuousCohomology.resMap.{u, v, max v w} φ f n := by
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp, map_comp_universeCast_hom]
 
 /-- Coefficient maps commute with `universeCast`. -/
