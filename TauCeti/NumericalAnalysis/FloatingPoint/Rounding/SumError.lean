@@ -69,17 +69,6 @@ theorem abs_round_sub_round_add_sub_le (h : F.IsRoundToNearest rnd) (a : ℝ)
   have hd := h.abs_sub_le (a - rnd (a + b)) (F.neg_mem_numbers_iff.2 hb)
   rwa [show -b - (a - rnd (a + b)) = rnd (a + b) - (a + b) by ring] at hd
 
-/-- Adding the second summand back to the rounded difference `rnd (a - rnd (a + b))` leaves at
-most twice the rounding error of the sum, when `b` is a number. -/
-theorem abs_round_sub_round_add_add_le (h : F.IsRoundToNearest rnd) (a : ℝ)
-    (hb : b ∈ F.numbers) :
-    |rnd (a - rnd (a + b)) + b| ≤ 2 * |rnd (a + b) - (a + b)| := by
-  have hd := h.abs_round_sub_round_add_sub_le a hb
-  have hid : rnd (a - rnd (a + b)) + b =
-      (rnd (a - rnd (a + b)) - (a - rnd (a + b))) - (rnd (a + b) - (a + b)) := by ring
-  rw [hid, two_mul]
-  exact (abs_sub _ _).trans (add_le_add hd le_rfl)
-
 /-- **The error of a rounded sum is representable.** Any tie rule is allowed. Outside the
 finite range this uses saturation, as specified by `IsRoundToNearest`. -/
 theorem add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)

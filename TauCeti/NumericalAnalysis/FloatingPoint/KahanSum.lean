@@ -126,7 +126,7 @@ theorem kahanSum_def (rnd : ℝ → ℝ) (xs : List ℝ) :
   (rfl)
 
 /-- The compensated sum of the empty list is `0`. -/
-@[simp]
+@[simp, grind =]
 theorem kahanSum_nil (rnd : ℝ → ℝ) : kahanSum rnd [] = 0 :=
   (rfl)
 
@@ -196,21 +196,26 @@ theorem kahanStep_add_of_radix_le_three (h : F.IsRoundToNearest rnd) (hβ : F.ra
   rw [kahanStep_fst, ← neg_sub, F.neg_mem_numbers_iff]
   exact hd
 
--- The three bounds behind a step in every radix: for `y = ∘(x + e)`, `t = ∘(s + y)` and
--- `c = ∘(s - t)`, the rounding error of `t` is at most `u |s + y|`, and `c` misses `s - t` by at
--- most that error and `-y` by at most twice it, which keeps `c + y` far inside the range.
+-- The bounds behind a step in every radix: for `y = ∘(x + e)`, `t = ∘(s + y)` and
+-- `c = ∘(s - t)`, the value `c` misses `s - t` by at most the rounding error of `t` and `-y` by at
+-- most twice it, which keeps `c + y` in range, so `∘(c + y)` has relative error at most `u`.
 private theorem kahanStep_bounds (h : F.IsRoundToNearest rnd) {s y : ℝ} (hs : s ∈ F.numbers)
     (hy : y ∈ F.numbers) (hΩ : |s + y| ≤ F.maxFinite) :
-    |rnd (s + y) - (s + y)| ≤ F.unitRoundoff .nearest * |s + y| ∧
-      |rnd (s - rnd (s + y)) - (s - rnd (s + y))| ≤ |rnd (s + y) - (s + y)| ∧
+    |rnd (s - rnd (s + y)) - (s - rnd (s + y))| ≤ |rnd (s + y) - (s + y)| ∧
       |rnd (s - rnd (s + y)) + y| ≤ 2 * |rnd (s + y) - (s + y)| ∧
+      |rnd (rnd (s - rnd (s + y)) + y) - (rnd (s - rnd (s + y)) + y)| ≤
+        F.unitRoundoff .nearest * |rnd (s - rnd (s + y)) + y| ∧
       |rnd (s - rnd (s + y)) + y| ≤ F.maxFinite := by
   have hτ := (h.hasRelativeError_add hs hy hΩ).1.abs_sub_le
-  have hcy := h.abs_round_sub_round_add_add_le s hy
+  have hcy := h.abs_sub_le_two_mul (F.neg_mem_numbers_iff.2 hy) (s - rnd (s + y))
+  rw [show -y - (s - rnd (s + y)) = rnd (s + y) - (s + y) by ring, abs_sub_comm (-y),
+    sub_neg_eq_add] at hcy
   have hu := F.unitRoundoff_nearest_le_one_div_four
   have hΩ' := mul_le_mul_of_nonneg_right hu (abs_nonneg (s + y))
-  refine ⟨hτ, h.abs_round_sub_round_add_sub_le s hy, hcy, ?_⟩
-  linarith [(abs_nonneg (s + y)).trans hΩ]
+  have hcyΩ : |rnd (s - rnd (s + y)) + y| ≤ F.maxFinite := by
+    linarith [(abs_nonneg (s + y)).trans hΩ]
+  exact ⟨h.abs_round_sub_round_add_sub_le s hy, hcy,
+    (h.hasRelativeError_add (h.mem_numbers _) hy hcyΩ).1.abs_sub_le, hcyΩ⟩
 
 /-- **A Kahan step in every radix.** If the running sum `s` is a number and `|s + y|` does not
 exceed the largest finite number, where `y = ∘(x + e)`, the new corrected sum differs from `s + y`
@@ -222,11 +227,10 @@ theorem abs_kahanStep_add_sub_le (h : F.IsRoundToNearest rnd) {p : ℝ × ℝ} {
         |(kahanStep rnd p x).1 - (p.1 + rnd (x + p.2))| := by
   rw [kahanStep_fst, kahanStep_snd]
   have hy := h.mem_numbers (x + p.2)
-  obtain ⟨-, hb, hcy, hcyΩ⟩ := kahanStep_bounds h hs hy hΩ
+  obtain ⟨hb, hcy, hd, -⟩ := kahanStep_bounds h hs hy hΩ
   set y := rnd (x + p.2)
   set t := rnd (p.1 + y)
   set c := rnd (p.1 - t)
-  have hd := (h.hasRelativeError_add (h.mem_numbers (p.1 - t)) hy hcyΩ).1.abs_sub_le
   have hu := (F.unitRoundoff_pos .nearest).le
   have hid : t + rnd (c + y) - (p.1 + y) = (rnd (c + y) - (c + y)) + (c - (p.1 - t)) := by ring
   rw [hid]
@@ -245,11 +249,10 @@ theorem abs_kahanStep_snd_le (h : F.IsRoundToNearest rnd) {p : ℝ × ℝ} {x : 
       2 * (1 + F.unitRoundoff .nearest) * |(kahanStep rnd p x).1 - (p.1 + rnd (x + p.2))| := by
   rw [kahanStep_fst, kahanStep_snd]
   have hy := h.mem_numbers (x + p.2)
-  obtain ⟨-, -, hcy, hcyΩ⟩ := kahanStep_bounds h hs hy hΩ
+  obtain ⟨-, hcy, hd, -⟩ := kahanStep_bounds h hs hy hΩ
   set y := rnd (x + p.2)
   set t := rnd (p.1 + y)
   set c := rnd (p.1 - t)
-  have hd := (h.hasRelativeError_add (h.mem_numbers (p.1 - t)) hy hcyΩ).1.abs_sub_le
   have hu := (F.unitRoundoff_pos .nearest).le
   calc |rnd (c + y)| ≤ |rnd (c + y) - (c + y)| + |c + y| := by
         simpa using abs_add_le (rnd (c + y) - (c + y)) (c + y)
