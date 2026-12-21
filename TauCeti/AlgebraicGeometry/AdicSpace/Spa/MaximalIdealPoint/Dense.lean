@@ -75,11 +75,9 @@ theorem isRationalDomain_preimage_maximalSpectrumToSpa
     IsRationalDomain K (maximalSpectrumToSpa K hA ⁻¹' V) := by
   have := hA.isTateRing
   obtain ⟨T, s, hT, rfl⟩ := mem_spaRationalFamily_iff.mp hV
-  let f : Fin T.card → A := (↑) ∘ T.equivFin.symm
-  have hf : Set.range f = (T : Set A) := by simp [f, EquivLike.range_comp]
-  rw [preimage_maximalSpectrumToSpa_rationalSubset hA hf s]
+  rw [preimage_maximalSpectrumToSpa_rationalSubset hA (T := T) T.equivFin.symm.asEmbedding_range s]
   apply isRationalDomain_rationalDomain
-  rw [hf]
+  rw [Equiv.asEmbedding_range]
   exact eq_top_mono (Ideal.span_mono (Set.subset_insert s _)) (IsTateRing.eq_top_of_isOpen hT)
 
 /-- **Every nonempty rational subset contains a classical point.** Given a point `v` of `R(T/s)`,
@@ -96,8 +94,7 @@ theorem exists_maximalSpectrumToSpa_mem_rationalSubset
   have hcomp : comap (Ideal.Quotient.mk v.supp) w = v := comap_quotientLift _ _
   rw [← hcomp, comap_vle, map_zero] at hs
   have hws : w.valuation (π s) ≠ 0 := fun h ↦ hs (by rw [← valuation_le_iff, map_zero]; exact h.le)
-  let f : Fin T.card → A := (↑) ∘ T.equivFin.symm
-  have hf : Set.range f = (T : Set A) := by simp [f, EquivLike.range_comp]
+  let f := T.equivFin.symm.asEmbedding
   have hB : IsTopologicallyFiniteType (algebraMap K (A ⧸ v.supp)) := hA.quotientMk _
   obtain ⟨y, hy⟩ := hB.rationalDomain_nonempty_of_isContinuous (g := π s) (f := π ∘ f)
     hcont hws fun i ↦ by
@@ -109,7 +106,8 @@ theorem exists_maximalSpectrumToSpa_mem_rationalSubset
   · rw [IsAffinoidAlgebra.maximalSpectrumComap_asIdeal]
     exact (Ideal.mk_ker (I := v.supp)).ge.trans (Ideal.ker_le_comap _)
   · rw [← hQ.preimage_maximalSpectrumComap_rationalDomain π s f,
-      ← preimage_maximalSpectrumToSpa_rationalSubset hA hf s] at hy
+      ← preimage_maximalSpectrumToSpa_rationalSubset hA (T := T)
+        T.equivFin.symm.asEmbedding_range s] at hy
     exact hy
 
 /-- **The classical points are dense in `Spa (A, A°)`** for a `K`-algebra `A` topologically of

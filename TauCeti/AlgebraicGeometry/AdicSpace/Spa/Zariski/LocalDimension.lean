@@ -147,6 +147,16 @@ theorem ringKrullDim_eq_iSup_affinoidLocalDim {B : Type u} [CommRing B] [Algebra
     refine le_iSup₂_of_le m hm ?_
     rw [hxm, affinoidLocalDim_maximalSpectrumToSpa]
 
+/-- The local dimension at `x` is bounded by the dimension of any affinoid subdomain
+representing the classical trace of an open neighbourhood of `x`. -/
+theorem affinoidLocalDim_le_ringKrullDim {B : Type u} [CommRing B] [Algebra K B]
+    {φ : A →ₐ[K] B} {U : Set (spa (powerBoundedSubring A))} {x : spa (powerBoundedSubring A)}
+    (hU : IsOpen U) (hx : x ∈ U)
+    (hφ : IsAffinoidSubdomainMap φ (maximalSpectrumToSpa K hA ⁻¹' U)) :
+    (affinoidLocalDim hA x : WithBot ℕ∞) ≤ ringKrullDim B := by
+  rw [ringKrullDim_eq_iSup_affinoidLocalDim hA hU hφ]
+  exact le_iSup₂_of_le x hx le_rfl
+
 /-- Every neighbourhood contains a rational neighbourhood whose affinoid algebra has dimension
 exactly the local dimension at `x`. The algebra represents the classical trace of this rational
 neighbourhood. -/
@@ -173,8 +183,9 @@ theorem exists_rational_affinoidLocalDim_eq_ringKrullDim {x : spa (powerBoundedS
     exact ⟨RationalFraction g f, inferInstance, inferInstance, _, h⟩
   refine ⟨B, instB, algB, φ, hφ, ?_⟩
   have hopen := (isTopologicalBasis_spaRationalFamily _).isOpen hV
+  refine le_antisymm (affinoidLocalDim_le_ringKrullDim hA hopen hx hφ) ?_
   rw [ringKrullDim_eq_iSup_affinoidLocalDim hA hopen hφ]
-  refine le_antisymm (le_iSup₂_of_le x hx le_rfl) (iSup₂_le fun y hy ↦ ?_)
+  refine iSup₂_le fun y hy ↦ ?_
   exact_mod_cast (hsub hy).2
 
 end TauCeti.ValuationSpectrum

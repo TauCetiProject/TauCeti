@@ -43,8 +43,8 @@ theorem height_maximalSpectrumComap (h : IsAffinoidSubdomainMap φ U) (hA : IsAf
   have hmap := h.map_maximalSpectrumComap_asIdeal hA y
   rw [IsAffinoidAlgebra.maximalSpectrumComap_asIdeal] at hmap ⊢
   have heq := Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown (y.asIdeal.under A) y.asIdeal
-  have halg : algebraMap A B = (φ : A →+* B) := rfl
-  rw [Ideal.under_def, halg, hmap, Ideal.map_quotient_self, Ideal.height_bot, add_zero] at heq
+  rw [Ideal.under_def, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, hmap,
+    Ideal.map_quotient_self, Ideal.height_bot, add_zero] at heq
   exact heq.symm
 
 /-- The dimension of an affinoid subdomain is the supremum of the ambient heights of its
