@@ -30,9 +30,10 @@ inertia group `I_Q` then `σ` lies in `TauCeti.inertiaSubgroup K_v`
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.mem_inertiaSubgroup_of_mem_inertiaGroup`: an element of
-  `G_{K_v}` intertwined along `K_v^alg →ₐ[K_v] PadicAlgCl p` with an element of the inertia group
-  of `PadicAlgCl.integerValuationSubring p` lies in `TauCeti.inertiaSubgroup K_v`.
+* `TauCeti.mem_inertiaSubgroup_of_mem_inertiaGroup`: for a nonarchimedean local field `F` of
+  residue characteristic `p` (i.e. `p ∣ Nat.card 𝓀[F]`), an element of `G_F` intertwined along a
+  ring embedding `F^alg →+* PadicAlgCl p` with an element of the inertia group of
+  `PadicAlgCl.integerValuationSubring p` lies in `TauCeti.inertiaSubgroup F`.
 * `IsDedekindDomain.HeightOneSpectrum.exists_separableClosure_hom_decompositionGroup`: there is an
   embedding `τ : Kˢ →ₐ[K] K_vˢ` whose map on absolute Galois groups covers `D_Q` and sends
   `I_{K_v}` onto a subgroup covering `I_Q`.
@@ -44,102 +45,52 @@ noncomputable section
 
 open NumberField PadicAlgCl ValuativeRel TauCeti TauCeti.GaloisRep
 
-namespace IsDedekindDomain.HeightOneSpectrum
+namespace TauCeti
 
-variable {K : Type} [Field K] [NumberField K]
-
-/-- If `σ ∈ G_{K_v}` is intertwined along `ψ : K_v^alg →ₐ[K_v] PadicAlgCl p` with an element
+/-- For a nonarchimedean local field `F` of residue characteristic `p` (`p ∣ Nat.card 𝓀[F]`), if
+`σ ∈ G_F` is intertwined along `ψ : F^alg →+* PadicAlgCl p` with an element
 `jg ∈ Gal(PadicAlgCl p / ℚ_p)` of the inertia group of `integerValuationSubring p`, then
-`σ ∈ inertiaSubgroup K_v`. -/
-theorem mem_inertiaSubgroup_of_mem_inertiaGroup {p n : ℕ} [Fact p.Prime]
-    (v : HeightOneSpectrum (𝓞 K)) (hn : 0 < n) (hnorm : Ideal.absNorm v.asIdeal = p ^ n)
-    [Algebra (v.adicCompletion K) (PadicAlgCl p)]
-    (ψ : AlgebraicClosure (v.adicCompletion K) →ₐ[v.adicCompletion K] PadicAlgCl p)
+`σ ∈ inertiaSubgroup F`. -/
+theorem mem_inertiaSubgroup_of_mem_inertiaGroup {F : Type*} [Field F] [ValuativeRel F]
+    [TopologicalSpace F] [IsNonarchimedeanLocalField F] {p : ℕ} [Fact p.Prime]
+    (hp : p ∣ Nat.card 𝓀[F]) (ψ : AlgebraicClosure F →+* PadicAlgCl p)
     {jg : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p}
     (hjI : jg ∈ (integerValuationSubring p).inertiaGroup (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
-    {σ : Field.absoluteGaloisGroup (v.adicCompletion K)}
-    (hσ : ∀ y, ψ (DFunLike.coe (F := Gal(AlgebraicClosure (v.adicCompletion K)/v.adicCompletion K))
-      σ y) = jg (ψ y)) :
-    σ ∈ inertiaSubgroup (v.adicCompletion K) := by
-  -- Show `σ` fixes every root of `X^{q^k} - X` (`k ≠ 0`) using ultrametric uniqueness.
-  have hψ_inj : Function.Injective ψ := RingHom.injective ψ.toRingHom
+    {σ : Field.absoluteGaloisGroup F}
+    (hσ : ∀ y, ψ (DFunLike.coe (F := Gal(AlgebraicClosure F/F)) σ y) = jg (ψ y)) :
+    σ ∈ inertiaSubgroup F := by
   rw [mem_inertiaSubgroup_iff_pow_natCard_pow_eq_self]
   intro y k hk hy
-  let q := Nat.card 𝓀[v.adicCompletion K] ^ k
-  have hcard_res : Nat.card 𝓀[v.adicCompletion K] = p ^ n := by
-    rw [← hnorm, ← Nat.card_congr (v.residueFieldEquivAdicCompletion (K := K)).toEquiv,
-      Ideal.absNorm_apply, Submodule.cardQuot_apply]
-  have hpq : p ∣ q := dvd_pow (hcard_res ▸ dvd_pow_self p hn.ne') hk
-  let z := ψ y
-  let w := ψ (DFunLike.coe (F := Gal(AlgebraicClosure (v.adicCompletion K)/v.adicCompletion K)) σ y)
-  have hw_eq : w = jg z := hσ y
-  have hz : z ^ q = z := by simpa [z, q] using congrArg ψ hy
-  have hw : w ^ q = w := by rw [hw_eq, ← map_pow, hz]
-  have hznorm : ‖z‖ ≤ 1 := by
-    by_cases hz0 : z = 0
-    · simp [hz0]
-    · have hq1 : 1 < q := one_lt_pow₀ Finite.one_lt_card hk
-      have hpos : 0 < ‖z‖ := norm_pos_iff.mpr hz0
-      have hpow' : ‖z‖ ^ (q - 1) = 1 := mul_right_cancel₀ hpos.ne' (by
-        rw [← pow_succ, Nat.sub_add_cancel (by omega), ← norm_pow, hz, one_mul])
-      by_contra hgt; push Not at hgt
-      have hqsub : q - 1 ≠ 0 := by omega
-      linarith [one_lt_pow₀ hgt hqsub]
-  have hdiff : ‖w - z‖ < 1 := by
-    rw [hw_eq]
-    simpa [pow_one, AlgEquiv.smul_def] using (TauCeti.PadicAlgCl.isFrob_iff.mp
-      (((integerValuationSubring p).mem_inertiaGroup_iff _).mp hjI)) z hznorm
-  apply hψ_inj
-  by_contra hne
-  set δ := w - z
-  have hδ0 : 0 < ‖δ‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hne)
-  have hδeq : δ = ∑ i ∈ Finset.range q,
-      (q.choose (i + 1) : PadicAlgCl p) * z ^ (q - (i + 1)) * δ ^ (i + 1) := by
-    have hbin := add_pow δ z q
-    have hadd : δ + z = w := sub_add_cancel w z
-    rw [hadd, hw, Finset.sum_range_succ'] at hbin
-    simp only [Nat.choose_zero_right, Nat.cast_one, mul_one, pow_zero, one_mul, Nat.sub_zero, hz]
-      at hbin
-    exact ((eq_sub_of_add_eq hbin.symm).symm).trans (Finset.sum_congr rfl fun i _ ↦ by ring)
-  have hnat_le (m : ℕ) : ‖(m : PadicAlgCl p)‖ ≤ 1 :=
-    mem_integerValuationSubring.mp (natCast_mem (integerValuationSubring p) m)
-  have hterm (i : ℕ) (_ : i ∈ Finset.range q) :
-      ‖(q.choose (i + 1) : PadicAlgCl p) * z ^ (q - (i + 1)) * δ ^ (i + 1)‖ < ‖δ‖ := by
-    rw [norm_mul, norm_mul, norm_pow, norm_pow]
-    have hzp : ‖z‖ ^ (q - (i + 1)) ≤ 1 := pow_le_one₀ (norm_nonneg z) hznorm
-    cases i with
-    | zero =>
-      simp only [zero_add, Nat.choose_one_right, pow_one]
-      obtain ⟨m, hm⟩ := hpq
-      have hpm : ‖(q : PadicAlgCl p)‖ < 1 := by
-        rw [hm, Nat.cast_mul, norm_mul]
-        exact (mul_le_mul_of_nonneg_left (hnat_le m) (norm_nonneg _)).trans_lt
-          (by linarith [PadicAlgCl.norm_p_lt_one p])
-      exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hzp (norm_nonneg _))
-        (norm_nonneg _)).trans_lt (by rw [mul_one]; simpa using mul_lt_mul_of_pos_right hpm hδ0)
-    | succ i =>
-      have hδp : ‖δ‖ ^ (i + 2) < ‖δ‖ := by
-        rw [pow_succ]
-        simpa using mul_lt_mul_of_pos_right (pow_lt_one₀ (norm_nonneg δ) hdiff (by omega)) hδ0
-      exact (mul_le_mul_of_nonneg_right (mul_le_mul (hnat_le _) hzp
-        (pow_nonneg (norm_nonneg _) _) zero_le_one) (pow_nonneg (norm_nonneg _) _)).trans_lt
-        (by simpa using hδp)
-  -- Ultrametric triangle inequality on the finite sum yields `‖δ‖ < ‖δ‖`.
-  have hsum_lt : ∀ (s : Finset ℕ),
-      (∀ i ∈ s, ‖(q.choose (i + 1) : PadicAlgCl p) * z ^ (q - (i + 1)) * δ ^ (i + 1)‖ < ‖δ‖) →
-      ‖∑ i ∈ s, (q.choose (i + 1) : PadicAlgCl p) * z ^ (q - (i + 1)) * δ ^ (i + 1)‖ < ‖δ‖ := by
-    intro s
-    induction s using Finset.cons_induction with
-    | empty => intro _; simpa using hδ0
-    | cons a s _ ih =>
-      intro hs
-      rw [Finset.sum_cons]
-      exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt
-        (hs a (Finset.mem_cons_self a s)) (ih fun i hi ↦ hs i (Finset.mem_cons_of_mem hi)))
-  have hlt : ‖δ‖ < ‖δ‖ := by
-    conv_lhs => rw [hδeq]
-    exact hsum_lt _ hterm
-  exact lt_irrefl ‖δ‖ hlt
+  by_cases hy0 : y = 0
+  · subst hy0; exact map_zero _
+  have hz0 : ψ y ≠ 0 := (map_ne_zero_iff ψ ψ.injective).mpr hy0
+  let q := Nat.card 𝓀[F] ^ k
+  have hq1 : 1 < q := one_lt_pow₀ Finite.one_lt_card hk
+  have hzpow : ψ y ^ (q - 1) = 1 := mul_right_cancel₀ hz0 (by
+    rw [← pow_succ, Nat.sub_add_cancel (by omega), one_mul, ← map_pow, hy])
+  have hpq : p ∣ q := dvd_pow hp hk
+  have hcop : (q - 1).Coprime p := by
+    rw [Nat.coprime_comm]
+    exact (Nat.Prime.coprime_iff_not_dvd Fact.out).mpr fun hd ↦
+      (Fact.out : p.Prime).not_dvd_one (by
+        have h1 : p ∣ q - (q - 1) := Nat.dvd_sub hpq hd
+        rwa [Nat.sub_sub_self (by omega)] at h1)
+  have hval_p : (integerValuationSubring p).valuation (p : PadicAlgCl p) < 1 := by
+    rw [← ValuationSubring.mem_nonunits_iff, PadicAlgCl.mem_nonunits_integerValuationSubring]
+    exact PadicAlgCl.norm_p_lt_one p
+  have hval_q1 : (integerValuationSubring p).valuation ((q - 1 : ℕ) : PadicAlgCl p) = 1 :=
+    (integerValuationSubring p).valuation.map_natCast_eq_one_of_coprime hcop hval_p
+  have hfix : jg (ψ y) = ψ y := by
+    simpa only [AlgEquiv.smul_def] using
+      ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one
+        (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (integerValuationSubring p) hjI hval_q1 hzpow
+  exact ψ.injective ((hσ y).trans hfix)
+
+end TauCeti
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {K : Type*} [Field K] [NumberField K]
 
 /-- **Decomposition and inertia groups arise from the local Galois group.** For a finite place `v`
 of a number field `K` and a prime `Q` of the integral closure of `𝓞 K` in `K^alg` lying over `v`,
@@ -160,11 +111,11 @@ theorem exists_separableClosure_hom_decompositionGroup
   have : Fact p.Prime := ⟨hp⟩
   let A := Q.valuationSubringAtPrime (AlgebraicClosure K)
   have hAQ : A.IsCenteredAt Q := Ideal.isCenteredAt_valuationSubringAtPrime
-  have hAv : A.LiesOver v := (ValuationSubring.liesOver_iff A).mpr fun x ↦ by
-    rw [IsScalarTower.algebraMap_apply (𝓞 K)
-      (integralClosure (𝓞 K) (AlgebraicClosure K)) (AlgebraicClosure K),
-      hAQ.algebraMap_mem_nonunits_iff, ← Ideal.mem_under (𝓞 K) Q,
-      ← Ideal.LiesOver.over (P := Q) (p := v.asIdeal)]
+  have hAv : A.LiesOver v := by
+    have hc : A.IsCenteredAt v.asIdeal := by
+      rw [Ideal.LiesOver.over (P := Q) (p := v.asIdeal)]
+      exact hAQ.under
+    exact hc
   obtain ⟨e, he⟩ := hAv.exists_comap_integerValuationSubring_eq p hpv
   have hev : (e.comp (algebraMap K (AlgebraicClosure K))).padicPrime p = v :=
     ValuationSubring.LiesOver.unique _
@@ -188,14 +139,13 @@ theorem exists_separableClosure_hom_decompositionGroup
   obtain ⟨τ₀, hτ₀_comp, _⟩ := IsAlgClosed.existsUnique_algHom_comp_eq
     K (AlgebraicClosure K) (AlgebraicClosure (v.adicCompletion K)) (PadicAlgCl p) eHom
   have hψτ₀ (x : AlgebraicClosure K) : ψ (τ₀ x) = e x := DFunLike.congr_fun hτ₀_comp x
-  obtain ⟨τ, hτ_coe⟩ : ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
-      ∀ x : SeparableClosure K, (τ x : AlgebraicClosure (v.adicCompletion K)) = τ₀ x :=
-    ⟨{ toFun x := ⟨τ₀ x.val, Algebra.IsSeparable.isSeparable _ _⟩
-       map_one' := Subtype.ext (map_one τ₀)
-       map_mul' x y := Subtype.ext (map_mul τ₀ x.val y.val)
-       map_zero' := Subtype.ext (map_zero τ₀)
-       map_add' x y := Subtype.ext (map_add τ₀ x.val y.val)
-       commutes' a := Subtype.ext (τ₀.commutes a) }, fun _ ↦ rfl⟩
+  let τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K) :=
+    (τ₀.comp (separableClosure K (AlgebraicClosure K)).val).codRestrict
+      ((separableClosure (v.adicCompletion K)
+        (AlgebraicClosure (v.adicCompletion K))).toSubalgebra.restrictScalars K)
+      fun x ↦ Algebra.IsSeparable.isSeparable _ _
+  have hτ_coe (x : SeparableClosure K) : (τ x : AlgebraicClosure (v.adicCompletion K)) = τ₀ x :=
+    AlgHom.coe_codRestrict _ _ _ x
   -- Lift each `g ∈ D_Q` via `decompositionSubgroupEquiv K e` to `G_{K_v}` and check inertia.
   refine ⟨τ, fun g hg ↦ ?_⟩
   have hgA : g ∈ ((integerValuationSubring p).comap e).decompositionSubgroup K := by
@@ -208,6 +158,11 @@ theorem exists_separableClosure_hom_decompositionGroup
   let Jg : PadicAlgCl p ≃ₐ[v.adicCompletion K] PadicAlgCl p :=
     AlgEquiv.ofCommutes (jg : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p).toRingEquiv hfix
   let σ : Field.absoluteGaloisGroup (v.adicCompletion K) := AlgHom.restrictNormalHom ψ Jg
+  have hσ_intertwine (y : AlgebraicClosure (v.adicCompletion K)) :
+      ψ (DFunLike.coe (F := Gal(AlgebraicClosure (v.adicCompletion K)/v.adicCompletion K)) σ y) =
+        (jg : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (ψ y) := by
+    rw [AlgHom.restrictNormalHom_commutes ψ Jg y, AlgEquiv.ofCommutes_apply,
+      AlgEquiv.coe_toRingEquiv]
   refine ⟨σ, ?_, fun hgI ↦ ?_⟩
   · apply (absoluteGaloisGroupRestrictEquiv K).injective
     rw [ContinuousMulEquiv.apply_symm_apply]
@@ -224,7 +179,7 @@ theorem exists_separableClosure_hom_decompositionGroup
           σ (τ x).val := coe_absoluteGaloisGroupRestrictEquiv_apply (v.adicCompletion K) σ (τ x)
     have hy5 : ψ (DFunLike.coe (F := Gal(AlgebraicClosure (v.adicCompletion K)/v.adicCompletion K))
         σ (τ x).val) = (jg : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (e x.val) := by
-      rw [AlgHom.restrictNormalHom_commutes ψ Jg, hτ_coe, hψτ₀]; rfl
+      rw [hσ_intertwine, hτ_coe, hψτ₀]
     have hy6 : (jg : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (e x.val) =
         e ((absoluteGaloisGroupRestrictEquiv K g x).val) := by
       rw [coe_absoluteGaloisGroupRestrictEquiv_apply K g x]
@@ -232,16 +187,17 @@ theorem exists_separableClosure_hom_decompositionGroup
     rw [hy1, hy2, hy3, hy4, hy5, hy6]
   · have hgIA : (⟨g, hgA⟩ : ((integerValuationSubring p).comap e).decompositionSubgroup K) ∈
         ((integerValuationSubring p).comap e).inertiaSubgroup K := by
-      obtain ⟨g', hg'I, hg'eq⟩ := (inertiaGroup_eq_map_inertiaSubgroup Q).le hgI
-      have hsub : ∀ {B : ValuationSubring (AlgebraicClosure K)} (_ : B = A)
-          (hgB : g ∈ B.decompositionSubgroup K),
-          (⟨g, hgB⟩ : B.decompositionSubgroup K) ∈ B.inertiaSubgroup K := by
-        rintro B rfl hgB
-        have hEq : (⟨g, hgB⟩ : A.decompositionSubgroup K) = g' := Subtype.ext hg'eq.symm
-        exact hEq ▸ hg'I
-      exact hsub he hgA
-    exact v.mem_inertiaSubgroup_of_mem_inertiaGroup hn hnorm ψ
+      apply (Subgroup.mem_map_iff_mem (Subgroup.subtype_injective _)).mp
+      have hmap : Subgroup.map
+          (((integerValuationSubring p).comap e).decompositionSubgroup K).subtype
+          (((integerValuationSubring p).comap e).inertiaSubgroup K) = inertiaGroup K Q := by
+        rw [he, ← inertiaGroup_eq_map_inertiaSubgroup Q]
+      exact hmap.symm ▸ hgI
+    have hp_dvd : p ∣ Nat.card 𝓀[v.adicCompletion K] :=
+      ((v.natCard_residueField_adicCompletion_eq_absNorm (K := K)).trans hnorm) ▸
+        dvd_pow_self p hn.ne'
+    exact mem_inertiaSubgroup_of_mem_inertiaGroup hp_dvd ψ.toRingHom
       ((TauCeti.PadicAlgCl.decompositionSubgroupEquiv_mem_inertiaGroup_iff K e ⟨g, hgA⟩).mpr hgIA)
-      (fun y ↦ AlgHom.restrictNormalHom_commutes ψ Jg y)
+      hσ_intertwine
 
 end IsDedekindDomain.HeightOneSpectrum
