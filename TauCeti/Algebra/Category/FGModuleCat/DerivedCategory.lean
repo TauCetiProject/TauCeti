@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FGModuleCat.Exact
 public import TauCeti.Algebra.Category.FGModuleCat.Projective
 public import TauCeti.Algebra.Homology.DerivedCategory.Bounded.FullyFaithful
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 
 /-!
 # The bounded derived category of finitely generated modules
@@ -20,9 +20,9 @@ finitely generated cohomology. No finiteness of projective dimension is required
 
 public section
 
-namespace FGModuleCat
+namespace TauCeti.FGModuleCat
 
-open CategoryTheory DerivedCategory
+open CategoryTheory _root_.DerivedCategory
 
 universe u v w w'
 
@@ -41,8 +41,11 @@ variable [Small.{v} A]
 noncomputable def fullyFaithfulBoundedDerivedInclusion :
     (boundedDerivedInclusion.{u, v, w, w'} A).FullyFaithful :=
   let F := forget₂ (FGModuleCat.{v} A) (ModuleCat.{v} A)
-  letI : F.PreservesProjectiveObjects := ⟨fun {X} hX ↦ (projective_obj_iff X).2 hX⟩
-  F.fullyFaithfulBoundedιCompMapDerivedCategory
+  letI : F.PreservesProjectiveObjects :=
+    ⟨fun {X} hX ↦ (_root_.FGModuleCat.projective_obj_iff X).2 hX⟩
+  have := hasExt_of_hasDerivedCategory (FGModuleCat.{v} A)
+  have := hasExt_of_hasDerivedCategory (ModuleCat.{v} A)
+  F.fullyFaithfulBoundedιCompMapDerivedCategory F.mapExt_bijective_of_preservesProjectiveObjects
 
 instance : (boundedDerivedInclusion.{u, v, w, w'} A).Full :=
   (fullyFaithfulBoundedDerivedInclusion A).full
@@ -82,4 +85,4 @@ instance : (toBoundedFiniteCohomology.{u, v, w, w'} A).IsEquivalence := by
   apply (ObjectProperty.isEquivalence_lift_iff _ _ _).2
   rw [ObjectProperty.isoClosure_eq_self, essImage_boundedDerivedInclusion]
 
-end FGModuleCat
+end TauCeti.FGModuleCat

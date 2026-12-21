@@ -5,23 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Functor
 public import TauCeti.Algebra.Homology.DerivedCategory.HomologyIn
+public import TauCeti.Algebra.Homology.DerivedCategory.Ext.FullyFaithful
 import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Generation
-import TauCeti.Algebra.Homology.DerivedCategory.Ext.FullyFaithful
 import TauCeti.CategoryTheory.Triangulated.MapBijective.Basic
 
 /-!
 # Bounded derived embeddings
 
-An exact functor of abelian categories which is fully faithful and preserves projectives
-induces a fully faithful functor from the bounded derived category of the source into
-the derived category of the target, assuming enough projectives in the source.
+An exact functor of abelian categories inducing bijections on all Ext groups gives
+a fully faithful functor from the bounded derived category of the source into
+the derived category of the target.
 
-The essential image calculation only needs fullness on bounded complexes. The key point
-is to lift a bounded complex one cohomology object at a time, using closure of the image
-under extensions.
+If this restricted functor has extension-closed essential image, that image consists
+precisely of the bounded objects whose cohomology belongs to the original image.
 
 The argument uses `Functor.map_bijective_of_triangEnvelope` for full faithfulness and
 `DerivedCategory.homologyIn_mapDerivedCategory_obj` for the cohomology comparison.
@@ -33,43 +31,50 @@ namespace CategoryTheory.Functor
 
 open Limits _root_.DerivedCategory
 
-universe t t' v v' u u'
+universe w w' t t' v v' u u'
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{t} C]
   {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{t'} D]
   (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
 
-/-- Comparison on arbitrary bounded objects by generation from degree-zero stalks. -/
-theorem map_bijective_of_bounded [F.Full] [F.Faithful] [EnoughProjectives C]
-    [F.PreservesProjectiveObjects] {X Y : DerivedCategory C}
+section
+
+variable [HasExt.{w} C] [HasExt.{w'} D]
+  (h : ∀ (M N : C) (n : ℕ), Function.Bijective (F.mapExtAddHom M N n))
+
+include h in
+/-- If all Ext comparisons are bijective, the derived functor induces a bijection on
+morphisms between any two cohomologically bounded objects. -/
+theorem map_bijective_of_bounded {X Y : DerivedCategory C}
     (hX : TStructure.t.bounded X) (hY : TStructure.t.bounded Y) :
     Function.Bijective (F.mapDerivedCategory.map : (X ⟶ Y) → _) := by
   refine F.mapDerivedCategory.map_bijective_of_triangEnvelope ?_
-    (bounded_le_triangEnvelope_singleFunctor X hX)
-    (bounded_le_triangEnvelope_singleFunctor Y hY)
+    (TauCeti.DerivedCategory.bounded_le_triangEnvelope_singleFunctor X hX)
+    (TauCeti.DerivedCategory.bounded_le_triangEnvelope_singleFunctor Y hY)
   rintro _ _ ⟨M, ⟨e⟩⟩ ⟨N, ⟨e'⟩⟩ n
   exact (F.mapDerivedCategory.map_bijective_iff_of_iso e ((shiftFunctor _ n).mapIso e')).2
-    (F.map_bijective_single_shift M N n)
+    (F.map_bijective_single_shift M N (h M N) n)
 
 /-- Full faithfulness of the derived functor restricted to the bounded source. -/
-noncomputable def fullyFaithfulBoundedιCompMapDerivedCategory [F.Full] [F.Faithful]
-    [EnoughProjectives C] [F.PreservesProjectiveObjects] :
+noncomputable def fullyFaithfulBoundedιCompMapDerivedCategory :
     (Bounded.ι ⋙ F.mapDerivedCategory).FullyFaithful :=
   ((FullyFaithful.nonempty_iff_map_bijective (Bounded.ι ⋙ F.mapDerivedCategory)).2 fun X Y ↦
-    (F.map_bijective_of_bounded X.property Y.property).comp
+    (F.map_bijective_of_bounded h X.property Y.property).comp
       ((FullyFaithful.ofFullyFaithful Bounded.ι).map_bijective X Y)).some
 
 /-- Full faithfulness when both source and target are restricted to bounded complexes. -/
-noncomputable def fullyFaithfulMapBoundedDerivedCategory [F.Full] [F.Faithful]
-    [EnoughProjectives C] [F.PreservesProjectiveObjects] :
+noncomputable def fullyFaithfulMapBoundedDerivedCategory :
     F.mapBoundedDerivedCategory.FullyFaithful :=
   FullyFaithful.ofCompFaithful (G := Bounded.ι)
-    (F.fullyFaithfulBoundedιCompMapDerivedCategory.ofIso F.mapBoundedDerivedCategoryCompιIso.symm)
+    ((F.fullyFaithfulBoundedιCompMapDerivedCategory h).ofIso
+      F.mapBoundedDerivedCategoryCompιIso.symm)
 
-/-- The essential image of a derived functor full on the bounded source consists of
-bounded objects with cohomology in the essential image of the original functor. -/
+end
+
+/-- If the essential image of the derived functor on the bounded source is extension-closed,
+it consists of bounded objects with cohomology in the essential image of the original functor. -/
 theorem essImage_boundedι_comp_mapDerivedCategory
-    [(Bounded.ι ⋙ F.mapDerivedCategory).Full] :
+    [(Bounded.ι ⋙ F.mapDerivedCategory).essImage.IsTriangulatedClosed₂] :
     (Bounded.ι ⋙ F.mapDerivedCategory).essImage =
       TStructure.t.bounded ⊓ homologyIn F.essImage := by
   let G := Bounded.ι ⋙ F.mapDerivedCategory

@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 import TauCeti.Algebra.Homology.DerivedCategory.Heart
 
 /-!
 # Full faithfulness on shifted stalks
 
-An exact fully faithful functor preserving projectives induces bijections on morphisms
-between stalks and their shifts when the source has enough projectives. This translates
-the comparison of Ext groups into a statement about the derived functor itself.
+For an exact functor, bijectivity on Ext for a fixed pair of objects gives bijectivity
+on morphisms between the corresponding stalks and their shifts. No assumptions on
+projectives or injectives are needed.
 -/
 
 public section
@@ -22,16 +22,17 @@ namespace CategoryTheory.Functor
 
 open Abelian Limits _root_.DerivedCategory
 
-universe t t' v v' u u'
+universe w w' t t' v v' u u'
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{t} C]
   {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{t'} D]
   (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+  [HasExt.{w} C] [HasExt.{w'} D]
 
-/-- A fully faithful exact functor preserving projectives induces a bijection on morphisms
-from a stalk to every shift of a stalk, provided the source has enough projectives. -/
-theorem map_bijective_single_shift [F.Full] [F.Faithful] [EnoughProjectives C]
-    [F.PreservesProjectiveObjects] (X Y : C) (n : ℤ) :
+/-- If the Ext comparison is bijective for `X` and `Y` in every nonnegative degree, the
+derived functor induces a bijection from the stalk of `X` to every shift of the stalk of `Y`. -/
+theorem map_bijective_single_shift (X Y : C)
+    (h : ∀ k : ℕ, Function.Bijective (F.mapExtAddHom X Y k)) (n : ℤ) :
     Function.Bijective (F.mapDerivedCategory.map :
       ((singleFunctor C 0).obj X ⟶ ((singleFunctor C 0).obj Y)⟦n⟧) →
       (F.mapDerivedCategory.obj ((singleFunctor C 0).obj X) ⟶
@@ -50,12 +51,9 @@ theorem map_bijective_single_shift [F.Full] [F.Faithful] [EnoughProjectives C]
     exact ⟨fun {f g} _ ↦ (hC f hn).trans (hC g hn).symm,
       fun g ↦ ⟨0, (hD _ hn).trans (hD g hn).symm⟩⟩
   obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn
-  have := hasExt_of_hasDerivedCategory C
-  have := hasExt_of_hasDerivedCategory D
   apply (Equiv.bijective_comp (Ext.homEquiv (X := X) (Y := Y) (n := k)) _).mp
-  have h := F.mapExt_bijective_of_preservesProjectiveObjects X Y k
   -- Unfold Ext.homEquiv on both sides to expose the underlying shifted morphisms.
-  convert! Ext.homEquiv.bijective.comp h using 1
+  convert! Ext.homEquiv.bijective.comp (h k) using 1
   funext α
   change cmp (F.mapDerivedCategory.map α.hom) = (α.mapExactFunctor F).hom
   rw [Ext.mapExactFunctor_hom]

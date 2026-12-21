@@ -29,7 +29,8 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
 variable (P : ObjectProperty (DerivedCategory C)) [P.IsClosedUnderIsomorphisms]
   [P.IsTriangulatedClosed₂]
 
-/-- Dévissage along a finite cohomological interval only requires extension closure. -/
+/-- A class closed under extensions and isomorphisms contains an object supported in a
+finite interval if it contains the shifted cohomology objects in that interval. -/
 lemma _root_.CategoryTheory.ObjectProperty.prop_of_homology_interval
     (X : DerivedCategory C) (a : ℤ) (d : ℕ)
     [X.IsGE a] [X.IsLE (a + d)]
@@ -59,8 +60,8 @@ lemma _root_.CategoryTheory.ObjectProperty.prop_of_homology_interval
         (asIso ((homologyFunctor C n).map ((TStructure.t.truncGEπ n).app X))) ≪≫ e.symm)
           (h n (by dsimp [n]; lia) le_rfl)
 
-/-- If all cohomology objects, placed in their degrees, belong to an extension-closed
-class, then so does the bounded complex. -/
+/-- If all cohomology objects, placed in their degrees, belong to a class closed under
+extensions and isomorphisms, then so does the bounded complex. -/
 lemma _root_.CategoryTheory.ObjectProperty.prop_of_bounded_of_homology
     {X : DerivedCategory C} (hX : TStructure.t.bounded X)
     (h : ∀ i : ℤ, P ((singleFunctor C i).obj ((homologyFunctor C i).obj X))) : P X := by
@@ -69,7 +70,7 @@ lemma _root_.CategoryTheory.ObjectProperty.prop_of_bounded_of_homology
   exact P.prop_of_homology_interval X a (b - a).toNat fun i _ _ ↦ h i
 
 /-- The thick closure of the degree-zero stalks contains every bounded object. -/
-lemma bounded_le_triangEnvelope_singleFunctor :
+lemma _root_.TauCeti.DerivedCategory.bounded_le_triangEnvelope_singleFunctor :
     (TStructure.t (C := C)).bounded ≤ (singleFunctor C 0).essImage.triangEnvelope := by
   intro X hX
   let P := (singleFunctor C 0).essImage
