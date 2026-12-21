@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double
+public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double.Basic
 import TauCeti.Geometry.Manifold.Boundary.Collar.Existence
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.RegularDomain
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Basic
@@ -65,23 +65,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {N : Type u} [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N] [T2Space N]
   [SigmaCompactSpace N] {n : ℕ}
 
-/-- The partial diffeomorphism between two empty manifolds. -/
-private def partialDiffeomorphOfIsEmpty {E' H' P : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] [TopologicalSpace H'] (J : ModelWithCorners ℝ E' H') [TopologicalSpace P]
-    [ChartedSpace H' P] [IsEmpty N] [IsEmpty P] : PartialDiffeomorph I J N P ∞ where
-  toFun := isEmptyElim
-  invFun := isEmptyElim
-  source := univ
-  target := univ
-  map_source' x := isEmptyElim x
-  map_target' y := isEmptyElim y
-  left_inv' x := isEmptyElim x
-  right_inv' y := isEmptyElim y
-  open_source := isOpen_univ
-  open_target := isOpen_univ
-  contMDiffOn_toFun x := isEmptyElim x
-  contMDiffOn_invFun y := isEmptyElim y
-
 /-- **Compact envelopes.** Every compact subset `K` of a Hausdorff, σ-compact smooth manifold `N`
 without boundary, modelled on a space of dimension `n + 1`, lies in the source of a smooth partial
 diffeomorphism from `N` to a compact Hausdorff smooth manifold `P` without boundary, modelled on
@@ -109,7 +92,7 @@ theorem _root_.IsCompact.exists_partialDiffeomorph_compactSpace {K : Set N}
   refine ⟨BoundaryDouble n {x | f x ≤ c}, inferInstance, inferInstance, this, inferInstance,
     inferInstance, ?_⟩
   rcases isEmpty_or_nonempty N with hN | hN
-  · exact ⟨partialDiffeomorphOfIsEmpty _, subset_univ _⟩
+  · exact ⟨.ofIsEmpty _ _ _ _ _, by simp⟩
   have hmem (y : {x | f x ≤ c}) (hy : f y < c) : y ∈ (𝓡∂ (n + 1)).interior {x | f x ≤ c} :=
     (interior_scalarRegularSublevel hreg hn hm f.contMDiff).ge hy
   -- The inclusion of the interior of the sublevel into `N`.
