@@ -10,8 +10,8 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.RingTheory.Localization.Integer
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Order.Star.Basic
 import TauCeti.Data.Matrix.Block
+import TauCeti.Data.Rat.Cast.Order
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Block

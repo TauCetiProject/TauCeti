@@ -5,21 +5,16 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Algebra.Order.Ring.Star
 public import Mathlib.Algebra.Order.Star.Basic
 import Mathlib.Algebra.Order.GroupWithZero.Basic
-import Mathlib.Algebra.Order.Star.Rat
-import Mathlib.Data.Rat.Cast.CharZero
+public import Mathlib.Algebra.Order.Ring.Star
 
 /-!
 # Inequalities in star-ordered rings
 
 `StarOrderedRing.nonneg_of_mul_eq_one` shows that in a star-ordered ring a left inverse of a
-nonnegative element is nonnegative, `StarOrderedRing.posMulReflectLT` shows that multiplication by
-a positive element reflects strict inequalities in a star-ordered field, and
-`Rat.cast_strictMono_of_starOrderedRing` (with its positivity corollary
-`Rat.cast_pos_iff_of_starOrderedRing`) shows that the canonical cast `ℚ → K` into any star-ordered
-division ring is strictly monotone.
+nonnegative element is nonnegative, and `StarOrderedRing.posMulReflectLT` shows that
+multiplication by a positive element reflects strict inequalities in a star-ordered field.
 -/
 
 public section
@@ -45,25 +40,3 @@ theorem StarOrderedRing.posMulReflectLT (R : Type*) [Field R] [PartialOrder R] [
     simpa only [star_inv₀, hstar, inv_mul_cancel₀ ha.ne', one_mul] using h
   have hcancel := mul_le_mul_of_nonneg_left h hinv
   simpa only [← mul_assoc, inv_mul_cancel₀ ha.ne', one_mul] using hcancel
-
-/-- The canonical cast `ℚ → K` into any star-ordered division ring is strictly monotone. Unlike
-`Rat.cast_strictMono`, the partial order on `K` need not be linear (for instance `K = ℂ` with
-`ComplexOrder`). -/
-theorem Rat.cast_strictMono_of_starOrderedRing {K : Type*} [DivisionRing K] [PartialOrder K]
-    [StarRing K] [StarOrderedRing K] : StrictMono (Rat.cast : ℚ → K) := by
-  have : CharZero K := ⟨(strictMono_nat_of_lt_succ fun n : ℕ ↦ by simp).injective⟩
-  let f : ℚ →⋆ₙ+* K :=
-    { toFun := Rat.cast
-      map_zero' := Rat.cast_zero
-      map_add' := Rat.cast_add
-      map_mul' := Rat.cast_mul
-      map_star' := fun r ↦ by simp [star_ratCast] }
-  exact Monotone.strictMono_of_injective
-    (fun _ _ h ↦ NonUnitalStarRingHom.map_le_map_of_map_star f h) Rat.cast_injective
-
-/-- The canonical cast `ℚ → K` into any star-ordered division ring preserves and reflects
-positivity. -/
-theorem Rat.cast_pos_iff_of_starOrderedRing {K : Type*} [DivisionRing K] [PartialOrder K]
-    [StarRing K] [StarOrderedRing K] (q : ℚ) : (0 : K) < (q : K) ↔ 0 < q := by
-  simpa only [Rat.cast_zero] using
-    (Rat.cast_strictMono_of_starOrderedRing (K := K)).lt_iff_lt (a := 0) (b := q)
