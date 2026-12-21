@@ -26,12 +26,12 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] (ε : ι → ℤˣ)
 /-- The subspace of Fock vectors whose moments of every order are finite. -/
 def finiteMomentsSubmodule : Submodule ℂ (FockSpace ε) where
   carrier := {v | HasFiniteMoments v}
-  zero_mem' := by
-    change HasFiniteMoments (0 : FockSpace ε)
-    have h := hasFiniteMoments_vacuum (ε := ε)
-    simpa only [sub_self] using h.sub h
+  zero_mem' := hasFiniteMoments_zero
   add_mem' := fun hv hw ↦ HasFiniteMoments.add hv hw
   smul_mem' := fun c _ hv ↦ HasFiniteMoments.smul hv c
+
+@[simp] theorem mem_finiteMomentsSubmodule {v : FockSpace ε} :
+    v ∈ finiteMomentsSubmodule ε ↔ HasFiniteMoments v := Iff.rfl
 
 /-- The real-valued moment of order `N` on the finite-moment subspace. -/
 def momentSeminorm (N : ℕ) : Seminorm ℂ (finiteMomentsSubmodule ε) :=
@@ -40,13 +40,13 @@ def momentSeminorm (N : ℕ) : Seminorm ℂ (finiteMomentsSubmodule ε) :=
       intro v w
       have hv : HasFiniteMoments (v : FockSpace ε) := v.property
       have hw : HasFiniteMoments (w : FockSpace ε) := w.property
-      change (moment N ((v : FockSpace ε) + (w : FockSpace ε))).toReal ≤ _
+      rw [Submodule.coe_add]
       rw [← ENNReal.toReal_add (hv.moment_ne_top N) (hw.moment_ne_top N)]
       exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hv.moment_ne_top N, hw.moment_ne_top N⟩)
         (moment_add_le N _ _))
     (by
       intro c v
-      change (moment N (c • (v : FockSpace ε))).toReal = _
+      rw [Submodule.coe_smul]
       rw [moment_smul, ENNReal.toReal_mul, toReal_eNorm])
 
 @[simp] theorem momentSeminorm_apply (N : ℕ) (v : finiteMomentsSubmodule ε) :
@@ -56,6 +56,7 @@ def momentSeminorm (N : ℕ) : Seminorm ℂ (finiteMomentsSubmodule ε) :=
 theorem norm_le_momentSeminorm (N : ℕ) (v : finiteMomentsSubmodule ε) :
     ‖v‖ ≤ momentSeminorm ε N v := by
   have hv : HasFiniteMoments (v : FockSpace ε) := v.property
+  rw [momentSeminorm_apply, ← Submodule.norm_coe]
   exact norm_le_toReal_moment (hv.moment_ne_top N)
 
 /-- Each moment separately detects the zero vector. -/
@@ -70,10 +71,11 @@ theorem momentSeminorm_eq_zero_iff (N : ℕ) (v : finiteMomentsSubmodule ε) :
 /-- The moment seminorms increase with the exponent, so each finite family is bounded
 by a single member of the family. -/
 theorem monotone_momentSeminorm : Monotone (momentSeminorm ε) := by
-  intro m n h v
+  intro m n h
+  rw [Seminorm.le_def]
+  intro v
+  rw [momentSeminorm_apply, momentSeminorm_apply]
   have hv : HasFiniteMoments (v : FockSpace ε) := v.property
-  apply ENNReal.toReal_mono (hv.moment_ne_top n)
-  rw [moment_eq_lintegral_ofReal, moment_eq_lintegral_ofReal]
-  exact MeasureTheory.lintegral_mono fun y ↦ by gcongr; simp
+  exact ENNReal.toReal_mono (hv.moment_ne_top n) (moment_mono _ h)
 
 end TauCeti.Fock
