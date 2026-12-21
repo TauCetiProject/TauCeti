@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Analysis.Optimization.LipschitzSmooth
-import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # Integrability of smooth functions of a random point
