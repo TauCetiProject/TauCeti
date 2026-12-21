@@ -42,6 +42,8 @@ at each prime that lies under a prime of `A`. At the other primes `A₀` need no
 
 * `Algebra.Presentation.flat_localization_atPrime_of_isWeaklyRegular`: the local criterion over a
   Noetherian ring when the localized relations form a weakly regular sequence on the closed fibre.
+  The slicing criterion uses Noetherianity of both the local base and the localized polynomial
+  ring. The fibre-dimension criteria below descend to the coefficient ring before this step.
 * `Algebra.Presentation.flat_localization_atPrime_of_ringKrullDim_fiber_le`: the statement at one
   prime of `A`.
 * `Algebra.Presentation.flat_of_ringKrullDim_fiber_le`: `A` is flat over `R`.

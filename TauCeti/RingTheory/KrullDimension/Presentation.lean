@@ -44,6 +44,8 @@ contains `Q`, so `dim A[1/g] ≤ dim (A ⧸ Q)`, while `A[1/g]` is nonzero and s
   irreducible closed subset that it meets by at most one.
 * `Algebra.Presentation.dimension_le_height_of_isMaximal`: every maximal ideal of a finitely
   presented algebra over a field has height at least the dimension `m - c` of the presentation.
+* `Algebra.Presentation.le_ringKrullDim_fiber`: over any commutative base, a presentation with
+  `n + c` generators and `c` relations gives dimension at least `n` on each nontrivial fibre.
 * `Algebra.Presentation.ringKrullDim_eq_of_isLocalization_away`: if `dim A ≤ m - c`, every nonzero
   localization `A[1/g]` has Krull dimension `m - c`.
 * `Algebra.Presentation.ringKrullDim_quotient_of_mem_minimalPrimes` and

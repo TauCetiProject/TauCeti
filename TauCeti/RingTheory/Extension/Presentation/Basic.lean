@@ -225,12 +225,11 @@ theorem exists_algHom_localization_atPrime (P : Presentation R S ι σ) (q : Ide
     ⟨IsLocalization.algEquiv (q.under P.Ring).primeCompl _ _⟩
   refine ⟨φ.comp (e.restrictScalars R).toAlgHom, hφ.comp e.surjective, ?_, fun r ↦ ?_⟩
   · have h : algebraMap P.Ring (Localization.AtPrime (q.under P.Ring)) ∘ P.relation =
-        e.toRingEquiv.toRingHom ∘ algebraMap P.Ring Q ∘ P.relation :=
+        (e.restrictScalars R).toAlgHom.toRingHom ∘ algebraMap P.Ring Q ∘ P.relation :=
       funext fun s ↦ (e.commutes (P.relation s)).symm
-    rw [h] at hker
-    refine (congrArg (Ideal.comap e.toRingEquiv.toRingHom) hker).trans ?_
-    rw [Set.range_comp, ← Ideal.map_span]
-    exact Ideal.comap_map_of_bijective e.toRingEquiv.toRingHom e.bijective
+    rw [← AlgHom.comap_ker, hker, h, Set.range_comp, ← Ideal.map_span]
+    exact Ideal.comap_map_of_bijective (e.restrictScalars R).toAlgHom.toRingHom
+      (e.restrictScalars R).bijective
   · exact (congrArg φ (e.commutes r)).trans (hmap r)
 
 end Localization
