@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.RingTheory.RingHom.Flat
+public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.Algebra.Category.Ring.Under.Limits
 import TauCeti.CategoryTheory.Comma.Under.Pushout
 
@@ -16,6 +18,9 @@ import TauCeti.CategoryTheory.Comma.Under.Pushout
 
 Flat base change preserves pullbacks of commutative rings. The three base-changed
 rings can be any chosen pushouts over the upper-left ring.
+`CategoryTheory.IsPullback.rTensor` specializes this to tensor products, giving
+the affine comparison for flat base change of pinching squares (Ferrand,
+*Conducteur, descente et pincement*, §4.4).
 -/
 
 public section
@@ -55,5 +60,34 @@ theorem of_isPushout_of_flat {A B C D A' B' C' D' : CommRingCat.{u}}
     (Under.pushout_map_right_isoPushout_inv jj haP hjP j' hjP.w.symm (by simp))
     (Under.pushout_map_right_isoPushout_inv ff hiP hdP f' hf₀ rfl)
     (Under.pushout_map_right_isoPushout_inv gg hjP hdP g' hg₀ hw.symm)
+
+open TensorProduct
+
+variable {R B D C : Type u} [CommRing R] [CommRing B] [CommRing D] [CommRing C]
+variable [Algebra R B] [Algebra R D] [Algebra B C] [Algebra D C]
+
+variable [Algebra R C] [IsScalarTower R B C] [IsScalarTower R D C]
+
+/-- Flat base change preserves ring pullbacks without any surjectivity assumption. -/
+theorem rTensor
+    (h : IsPullback (CommRingCat.ofHom (algebraMap R B)) (CommRingCat.ofHom (algebraMap R D))
+      (CommRingCat.ofHom (algebraMap B C)) (CommRingCat.ofHom (algebraMap D C)))
+    (S : Type u) [CommRing S] [Algebra R S] [Module.Flat R S] :
+    IsPullback
+      (CommRingCat.ofHom (Algebra.TensorProduct.includeRight : S →ₐ[R] B ⊗[R] S).toRingHom)
+      (CommRingCat.ofHom (Algebra.TensorProduct.includeRight : S →ₐ[R] D ⊗[R] S).toRingHom)
+      (CommRingCat.ofHom (Algebra.TensorProduct.map (IsScalarTower.toAlgHom R B C)
+        (AlgHom.id R S)).toRingHom)
+      (CommRingCat.ofHom (Algebra.TensorProduct.map (IsScalarTower.toAlgHom R D C)
+        (AlgHom.id R S)).toRingHom) := by
+  refine h.of_isPushout_of_flat (RingHom.flat_algebraMap_iff.mpr ‹Module.Flat R S›)
+    (CommRingCat.isPushout_tensorProduct R B S) (CommRingCat.isPushout_tensorProduct R D S)
+    (d := CommRingCat.ofHom (S := C ⊗[R] S) Algebra.TensorProduct.includeLeftRingHom)
+    ?_ ?_ ?_ ?_
+  · rw [← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq R B C]
+    convert CommRingCat.isPushout_tensorProduct R C S using 1
+    ext x
+    simp
+  all_goals ext x; simp
 
 end CategoryTheory.IsPullback

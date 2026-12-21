@@ -212,14 +212,6 @@ private theorem injective_patchingDiagonal_of_injective_rTensor
   exact (TensorProduct.prodLeft R R R₁ R₂ M).injective.comp <|
     hM.comp (TensorProduct.lid R M).symm.injective
 
-variable (M) in
-/-- Tensoring with a flat module preserves joint injectivity of the two structure maps. -/
-theorem injective_patchingDiagonal_of_injective [Module.Flat R M]
-    (hi : Function.Injective fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r)) :
-    Function.Injective (patchingDiagonal R R₁ R₂ M) :=
-  injective_patchingDiagonal_of_injective_rTensor M <|
-    Module.Flat.rTensor_preserves_injective_linearMap _ hi
-
 end Modules
 
 namespace ExactSquare
@@ -246,7 +238,8 @@ omit [Algebra R L] [IsScalarTower R R₁ L] [IsScalarTower R R₂ L] in
 /-- Tensoring an exact square with a flat module gives an injective diagonal map. -/
 theorem injective_patchingDiagonal [Module.Flat R M] :
     Function.Injective (patchingDiagonal R R₁ R₂ M) :=
-  injective_patchingDiagonal_of_injective M h.injective
+  injective_patchingDiagonal_of_injective_rTensor M <|
+    Module.Flat.rTensor_preserves_injective_linearMap _ h.injective
 
 /-- When the overlap `L` of an exact square is flat over `R`, for instance for the Zariski square
 `exactSquare_of_isCoprime`, the diagonal map of every module is injective. -/
