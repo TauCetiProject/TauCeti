@@ -26,10 +26,15 @@ The inclusion of the span of the lifts induces an isomorphism on completions. If
 coefficient ring is separated, these lifts are linearly independent and their span meets
 the kernel of completion trivially.
 
-There is no finiteness or separatedness assumption on `M`. For example, a divisible summand
-can disappear completely on reduction. The comparison uses
+These basis-lifting results require neither finiteness nor separatedness of `M`. For example,
+a divisible summand can disappear completely on reduction. The comparison uses
 `IsSMulRegular.bijective_quotSMulTop_map_pow` and `IsSMulRegular.bijective_adicCompletion_map`
 on the map from a free module given by the lifts.
+
+If the ring is `(r)`-adically separated and `r` lies in its Jacobson radical, Nakayama’s lemma
+shows that a finitely generated `M` on which `r` acts injectively is free if and only if
+`M / IM` is free over `R / I` (`Module.free_quotSMulTop_iff_free_of_isHausdorff`). Unlike
+`Module.free_quotSMulTop_iff_free`, this criterion does not require finite presentation.
 
 ## References
 

@@ -180,9 +180,11 @@ noncomputable def quotSMulTopXSemilinearEquiv (R M : Type*) [CommRing R] [AddCom
     QuotSMulTop (X : R⟦X⟧) M ≃ₛₗ[(e : R →+* Q)] QuotSMulTop (X : R⟦X⟧) M := by
   intro Q e
   refine { AddEquiv.refl _ with map_smul' := fun a m ↦ ?_ }
-  change a • m = (e : R →+* Q) a • m
-  have he : (e : R →+* Q) a = Ideal.Quotient.mk _ (C a) := quotientSpanXAlgEquiv_symm_apply a
-  rw [he, Module.IsTorsionBy.mk_smul (Module.isTorsionBy_quotient_element_smul M (X : R⟦X⟧)),
+  -- The underlying map is `AddEquiv.refl`, so both applications reduce to the identity.
+  change a • m = e.toRingHom a • m
+  rw [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv (quotientSpanXAlgEquiv R R).symm,
+    quotientSpanXAlgEquiv_symm_apply]
+  rw [Module.IsTorsionBy.mk_smul (Module.isTorsionBy_quotient_element_smul M (X : R⟦X⟧)),
     ← algebraMap_eq, algebraMap_smul]
 
 variable {S M : Type*} [CommRing S] [AddCommGroup M] [Module S⟦X⟧ M] [Module S M]
