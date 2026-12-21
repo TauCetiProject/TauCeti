@@ -108,22 +108,11 @@ theorem exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_le_of_dicho
     simp only [sub_self, abs_zero, mul_zero, Real.exp_zero, mul_one] at h
     nlinarith [hpos 0]
   have hK₀0 : 0 ≤ K₀ := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hK₀ 0)) (hpos 0)
-  set κ : ℝ := 2 * (K * C₀) / (α - α / 2) with hκ_def
-  have hκ : 0 ≤ κ := div_nonneg (by positivity) (by linarith)
-  set δ : ℝ := (2 * (κ + 1))⁻¹
-  have hδ0 : 0 < δ := by positivity
-  have hδ : κ * δ ≤ 2⁻¹ := by
-    rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    nlinarith
-  refine ⟨1 + 2 * κ * (1 + K₀ + ‖A‖ + δ), δ, hδ0, fun ξ r hξ hξc hr hrδ ↦ ?_⟩
-  -- pass to `ℝ≥0`-valued constants and back
   have hCe : (C₀.toNNReal : ℝ) = C₀ := Real.coe_toNNReal _ hC₀0
   have hKe : (K₀.toNNReal : ℝ) = K₀ := Real.coe_toNNReal _ hK₀0
-  have hδe : (δ.toNNReal : ℝ) = δ := Real.coe_toNNReal _ hδ0.le
-  have key := eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy (C := C₀.toNNReal)
-    (K' := K₀.toNNReal) (δ := δ.toNNReal) hs hu hAP (half_lt_self hα') hρd
-    (fun s ↦ (hpos s).le) (by rwa [hCe]) (by rwa [hKe]) hξ hξc hr (by rwa [hδe])
-    (by rwa [hCe, hδe, ← hκ_def]) hp
-  rwa [hCe, hKe, hδe, ← hκ_def] at key
+  obtain ⟨C, δ, -, hδ0, hest⟩ := exists_forall_eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy
+    (C := C₀.toNNReal) (K' := K₀.toNNReal) hs hu hAP (half_lt_self hα') hρd
+    (fun s ↦ (hpos s).le) (by rwa [hCe]) (by rwa [hKe]) hp
+  exact ⟨C, δ, hδ0, hest⟩
 
 end TauCeti
