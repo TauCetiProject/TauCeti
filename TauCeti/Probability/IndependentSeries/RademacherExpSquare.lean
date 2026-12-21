@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.IndependentSeries.ChaosMoments
-public import TauCeti.Probability.RandomSums.ExpSquare
-import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+public import TauCeti.Probability.IndependentSeries.UnitExpSquare
+import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 
 /-!
 # Exponential square integrability of Rademacher series
@@ -16,10 +15,9 @@ The limit of a Rademacher series converging in any positive finite moment has ev
 exponential square moment. The target may be incomplete, and real signs may act on a
 complex space through its underlying real vector space.
 
-Moment convergence transfers to `L²`. Hypercontractivity passes from finite interval
-sums to each remaining tail, whose second moment tends to zero. Thus any prescribed
-exponential square moment is finite for a sufficiently late tail. The finite initial
-sum is essentially bounded and can be absorbed into a constant in the exponent.
+Moment convergence transfers to `L²`. The Rademacher law is bounded and admits the
+hypercontractive multipliers `√(q - 1)` from the second to the `q`-th moment, so the general
+criterion for unit series applies.
 
 ## References
 
@@ -30,7 +28,7 @@ sum is essentially bounded and can be absorbed into a constant in the exponent.
 public section
 
 open MeasureTheory Filter
-open TauCeti.Probability (partialSum partialSum_sub_partialSum)
+open TauCeti.Probability (partialSum)
 open scoped ENNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
@@ -47,33 +45,13 @@ theorem integrable_exp_mul_norm_sq_of_hasLaw_rademacherMeasure_of_tendsto_eLpNor
     (h : Tendsto (fun n ↦ eLpNorm
       (partialSum (fun i ω ↦ a i ω • x i) n - S) (.ofReal p) μ) atTop (𝓝 0)) (δ : ℝ) :
     Integrable (fun ω ↦ Real.exp (δ * ‖S ω‖ ^ 2)) μ := by
-  classical
-  have : IsProbabilityMeasure μ := hi.isProbabilityMeasure
   obtain ⟨-, h2⟩ :=
-    hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_rademacherMeasure ha x hp
-      (by norm_num : (0 : ℝ) < 2) h
-  have hf (n : ℕ) : MemLp (partialSum (fun i ω ↦ a i ω • x i) n) ∞ μ :=
-    TauCeti.Probability.memLp_partialSum fun i _ ↦
-      ((ha i).memLp_rademacherMeasure ∞).smul (memLp_top_const (x i))
-  apply integrable_exp_mul_norm_sq_of_tendsto_eLpNorm_sub_of_bounded
-    (f := fun n ↦ partialSum (fun i ω ↦ a i ω • x i) n)
-    (fun n ↦ (hf n).aestronglyMeasurable) prob_le_one
-    (fun n ↦ ⟨_, ae_le_lpNorm_exponent_top (hf n)⟩) ?_
+    hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_rademacherMeasure ha x hp two_pos h
+  refine hi.integrable_exp_mul_norm_sq_of_momentBound_of_tendsto_eLpNorm_partialSum_sub ha
+    Measure.isUnitLaw_rademacherMeasure.memLp_id_top 1 (fun q hq ↦ ?_) x
     (by simpa only [ENNReal.ofReal_ofNat] using h2) δ
-  · intro n k hk
-    filter_upwards [eventually_ge_atTop n] with m hnm
-    have heq : partialSum (fun i ω ↦ a i ω • x i) m -
-        partialSum (fun i ω ↦ a i ω • x i) n =
-          fun ω ↦ ∑ i : Finset.Ico n m, a i ω • x i := by
-      ext ω
-      rw [Pi.sub_apply, partialSum_sub_partialSum _ hnm]
-      exact (Finset.sum_coe_sort (Finset.Ico n m) (fun i ↦ a i ω • x i)).symm
-    rw [heq]
-    have hnk : (2 : ℝ) ≤ 2 * k := by exact_mod_cast (by omega : 2 ≤ 2 * k)
-    have his := hi.restrict (Finset.Ico n m)
-    have hmom := his.eLpNorm_sum_smul_rademacherMeasure_le_sqrt_mul
-      (fun i ↦ ha i) (by norm_num : (1 : ℝ) < 2) hnk (fun i : Finset.Ico n m ↦ x i)
-    norm_num at hmom
-    simpa using hmom
+  have hb := TauCeti.momentBound_rademacherMeasure_sqrt (E := E) one_lt_two hq
+  rw [ENNReal.ofReal_ofNat, show (2 : ℝ) - 1 = 1 by norm_num, div_one] at hb
+  rwa [one_mul]
 
 end ProbabilityTheory.iIndepFun

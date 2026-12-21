@@ -131,13 +131,13 @@ theorem eventually_integrable_exp_mul_norm_sq_sub_partialSum_of_hasLaw_gaussianR
   filter_upwards [ht.eventually (gt_mem_nhds one_pos)] with n hn
   have hT := hS2.sub (memLp_partialSum (n := n) fun i _ ↦ hZ i)
   refine hT.aestronglyMeasurable.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul prob_le_one
-    hT.eLpNorm_ne_top (fun (k : ℕ) hk ↦ ?_) hn
+    hT.eLpNorm_ne_top 1 (fun (k : ℕ) hk ↦ ?_) (by rwa [NNReal.coe_one, one_pow, mul_one])
   have hk' : (2 : ℝ) ≤ 2 * k := by
     have : (1 : ℝ) ≤ k := by exact_mod_cast hk
     linarith
   have h := eLpNorm_sub_partialSum_le_sqrt_mul_of_hasLaw_gaussianReal hi hg x hr hS one_lt_two hk' n
   rwa [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_natCast,
-    show (2 : ℝ) - 1 = 1 by norm_num, div_one] at h
+    show (2 : ℝ) - 1 = 1 by norm_num, div_one, ← one_mul (ENNReal.ofReal _), ← ENNReal.coe_one] at h
 
 end Tail
 

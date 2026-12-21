@@ -56,8 +56,9 @@ theorem expect_exp_mul_norm_sum_units_smul_sq_le (x : ι → E) {δ : ℝ} (hδ 
     rw [h2, ENNReal.toReal_ofReal (rademacherSecondMoment_nonneg x)]
   have hmom (k : ℕ) (hk : 1 ≤ k) :
       eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) (2 * k) (uniformOn Set.univ) ≤
-        ENNReal.ofReal √(2 * k - 1) *
+        (1 : NNReal) * ENNReal.ofReal √(2 * k - 1) *
           eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) 2 (uniformOn Set.univ) := by
+    rw [ENNReal.coe_one, one_mul]
     have hk' : (2 : ℝ) ≤ 2 * k := by
       have : (1 : ℝ) ≤ k := by exact_mod_cast hk
       linarith
@@ -68,7 +69,8 @@ theorem expect_exp_mul_norm_sum_units_smul_sq_le (x : ι → E) {δ : ℝ} (hδ 
     refine ENNReal.ofReal_le_ofReal ?_
     simpa [show (2 : ℝ) - 1 = 1 by norm_num] using rademacherMoment_le_sqrt_mul one_lt_two hk' x
   have h := AEStronglyMeasurable.of_discrete.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul
-    prob_le_one (by simp [h2]) hmom hδ (hv ▸ hsmall)
-  rwa [hv, Probability.integral_uniformOn_univ_eq_expect] at h
+    prob_le_one (by simp [h2]) 1 hmom hδ
+    (by rw [NNReal.coe_one, one_pow, mul_one]; exact hv ▸ hsmall)
+  rwa [NNReal.coe_one, one_pow, mul_one, hv, Probability.integral_uniformOn_univ_eq_expect] at h
 
 end TauCeti
