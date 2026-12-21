@@ -46,6 +46,9 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   the time-`t` map, with inverse the time-`(-t)` map.
 * `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
 * `Flow.reverse_eq_timeChange_neg_one`: the reversed flow is the time change by `-1`.
+* `Flow.reverse_timeChange`, `Flow.timeChange_neg`: reversing a time change by `c` is the time
+  change by `c` of the reversed flow, and the time change by `-c` is that of the reversed flow
+  by `c`.
 * `IsInvariant.flow_reverse`, `IsInvariant.flow_timeChange`: a set invariant under a flow is
   invariant under its reversal and under its time changes.
 * `Flow.exists_forall_exists_mem_Ioo_apply_mem`: if the forward orbits of the points of a compact
@@ -236,6 +239,17 @@ theorem coe_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ 
 theorem reverse_eq_timeChange_neg_one [Ring τ] [IsTopologicalRing τ] (ϕ : Flow τ α) :
     ϕ.reverse = ϕ.timeChange (-1) :=
   Flow.ext fun t x ↦ by rw [reverse_apply, timeChange_apply, neg_one_mul]
+
+/-- Reversing the time change by `c` of a flow gives the time change by `c` of the reversed flow. -/
+theorem reverse_timeChange [NonUnitalNonAssocRing τ] [IsTopologicalRing τ] (ϕ : Flow τ α)
+    (c : τ) : (ϕ.timeChange c).reverse = ϕ.reverse.timeChange c :=
+  Flow.ext fun t x ↦ by rw [reverse_apply, timeChange_apply, timeChange_apply, reverse_apply,
+    mul_neg]
+
+/-- The time change by `-c` of a flow is the time change by `c` of the reversed flow. -/
+theorem timeChange_neg [NonUnitalNonAssocRing τ] [IsTopologicalRing τ] (ϕ : Flow τ α) (c : τ) :
+    ϕ.timeChange (-c) = ϕ.reverse.timeChange c :=
+  Flow.ext fun t x ↦ by rw [timeChange_apply, timeChange_apply, reverse_apply, neg_mul]
 
 /-- A set invariant under a flow is invariant under the reversed flow. -/
 theorem _root_.IsInvariant.flow_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ]

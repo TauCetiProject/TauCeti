@@ -109,7 +109,7 @@ theorem coe_normAbsCharacter_apply (x : Kˣ) :
   -- Cancel the unit `N(x)` from `ε(x) = N(x) |x|_K`.
   have h := congrArg Units.val
     (DFunLike.congr_fun (normUnitPartCharacter_eq_mul_normAbsCharacter p K E) x)
-  rw [MonoidHom.mul_apply, Units.val_mul, coe_normUnitPartCharacter_apply, map_mul] at h
+  rw [mul_apply, Units.val_mul, coe_normUnitPartCharacter_apply, map_mul] at h
   refine ((Units.map (algebraMap ℚ_[p] E : ℚ_[p] →* E) (Algebra.normUnits ℚ_[p] x)).isUnit
     |>.mul_left_cancel ?_).symm
   simpa using h

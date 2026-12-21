@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 
 /-!
@@ -40,6 +41,8 @@ and `MeasureTheory.setLIntegral_congr_fun₀`). It also records the matching upp
   `p`-th power, `p ≥ 0`, by `t⁻ᵖ`: `∫⁻ (h / t) ^ p ∂μ = (t ^ p)⁻¹ ∫⁻ h ^ p ∂μ`.
 * `TauCeti.measure_ne_top_of_setLIntegral_ne_top`: if `f` is bounded below by a nonzero constant
   outside a set of finite measure, then finite lower integral on `s` forces `μ s ≠ ∞`.
+* `TauCeti.measure_singleton_eq_zero_of_setLIntegral_ne_top`: a finite lower integral on `s` gives
+  no mass to a point of `s` where `f` is infinite.
 * `TauCeti.setLIntegral_le_add_mul_measure_sdiff`: if `f ≤ c` almost everywhere on `s \ t`, then
   `∫⁻ x in s, f x ∂μ ≤ (∫⁻ x in t, f x ∂μ) + c * μ (s \ t)`.
 * `TauCeti.setLIntegral_le_of_measure_le` and `TauCeti.setLIntegral_eq_iff_of_measure_eq`: the
@@ -166,6 +169,18 @@ theorem measure_ne_top_of_setLIntegral_ne_top {s t : Set α} {f : α → ℝ≥0
   exact ENNReal.add_ne_top.mpr
     ⟨ne_top_of_le_ne_top (by rwa [measure_toMeasurable]) (measure_mono inter_subset_right),
       (ENNReal.lt_top_of_mul_ne_top_right htail hc).ne⟩
+
+/-- A finite lower integral charges no point where the integrand is infinite: if `x ∈ s`,
+`f x = ∞` and `∫⁻ y in s, f y ∂μ ≠ ∞`, then `μ {x} = 0`. Neither `f` nor `s` needs to be
+measurable. -/
+theorem measure_singleton_eq_zero_of_setLIntegral_ne_top [MeasurableSingletonClass α] {s : Set α}
+    {f : α → ℝ≥0∞} {x : α} (hx : x ∈ s) (hfx : f x = ∞) (hf : ∫⁻ y in s, f y ∂μ ≠ ∞) :
+    μ {x} = 0 := by
+  by_contra hμx
+  refine hf (eq_top_iff.2 ?_)
+  calc ∞ = f x * μ {x} := by rw [hfx, ENNReal.top_mul hμx]
+    _ = ∫⁻ y in {x}, f y ∂μ := (lintegral_singleton _ _).symm
+    _ ≤ ∫⁻ y in s, f y ∂μ := lintegral_mono_set (singleton_subset_iff.2 hx)
 
 /-- Bounding `∫⁻ x in s, f x ∂μ` by `∫⁻ x in t, f x ∂μ` plus an upper bound on `s \ t`: if `f ≤ c`
 almost everywhere on `s \ t`, then `∫⁻ x in s, f x ∂μ ≤ (∫⁻ x in t, f x ∂μ) + c * μ (s \ t)`.

@@ -45,6 +45,7 @@ over a commutative base ring.
   cocharacter are the conjugate subgroups, with `BialgHom.mem_parabolic_conjCocharacter_iff`,
   `BialgHom.mem_levi_conjCocharacter_iff` and `BialgHom.mem_unipotent_conjCocharacter_iff`
   testing membership by conjugating back.
+* `BialgHom.limit_conjCocharacter`: the limit along a conjugate cocharacter.
 * `BialgHom.parabolicDefiningHopfIdeal_conjCocharacter`,
   `BialgHom.leviDefiningHopfIdeal_conjCocharacter` and
   `BialgHom.unipotentDefiningHopfIdeal_conjCocharacter`: the same for the closed subgroup
@@ -165,6 +166,22 @@ theorem mem_parabolic_conjCocharacter_iff (l : H →ₐc[R] LaurentPolynomial R)
         AlgHom.mapValue (H := H) (Algebra.ofId R A) g ∈ parabolic A l := by
   rw [← conj_mem_parabolic_conjCocharacter_iff l g, mul_assoc, mul_inv_cancel_right,
     mul_inv_cancel_left]
+
+/-- **The limit along a conjugate cocharacter** is the conjugate of the limit along the cocharacter
+at the point conjugated back: `lim_{gλg⁻¹}(x) = g * lim_λ(g⁻¹ * x * g) * g⁻¹`. -/
+theorem limit_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] R))
+    {x : WithConv (H →ₐ[R] A)} (hx : x ∈ parabolic A (l.conjCocharacter g)) :
+    limit A (l.conjCocharacter g) ⟨x, hx⟩ =
+      AlgHom.mapValue (H := H) (Algebra.ofId R A) g *
+        limit A l ⟨(AlgHom.mapValue (H := H) (Algebra.ofId R A) g)⁻¹ * x *
+          AlgHom.mapValue (H := H) (Algebra.ofId R A) g,
+          (mem_parabolic_conjCocharacter_iff l g x).mp hx⟩ *
+        (AlgHom.mapValue (H := H) (Algebra.ofId R A) g)⁻¹ := by
+  rw [← HopfAlgebra.mapDomain_pointConjugationBialgEquiv, mapDomain_limit]
+  -- `conjCocharacter` is this composite by definition.
+  refine congrArg (limit A (l.comp _)) (Subtype.ext ?_)
+  simp only [HopfAlgebra.mapDomain_pointConjugationBialgEquiv]
+  group
 
 /-- A point lies in `Z(gλg⁻¹)` exactly when its conjugate by `g⁻¹` lies in `Z(λ)`. -/
 theorem mem_levi_conjCocharacter_iff (l : H →ₐc[R] LaurentPolynomial R)

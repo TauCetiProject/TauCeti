@@ -599,9 +599,9 @@ coefficients on the quotient are the `N`-invariants `Xᴺ`, and the compatible p
 homomorphism together with the inclusion `Xᴺ ↪ X`. -/
 noncomputable def infl (X : TopRep R G) (n : ℕ) :
     continuousCohomology n (TopRep.quotientToInvariants X N) ⟶ continuousCohomology n X :=
-  _root_.ContinuousCohomology.resMap (Subgroup.quotientMkContinuousMonoidHom N)
+  _root_.ContinuousCohomology.resMap (QuotientTopGroup.mk N)
     (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-      (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι X N) n
+      (QuotientTopGroup.coe_mk N)) ≫ TopRep.quotientToInvariantsι X N) n
 
 -- Not `@[simp]`: `infl` is the intended normal form, and this lemma unfolds it.
 /-- The defining equation of `infl`: it is `ContinuousCohomology.resMap` for the compatible pair
@@ -611,9 +611,9 @@ theorem infl_def (X : TopRep R G) (n : ℕ) :
       -- Ascribed: otherwise an open `max v ?w` universe sends `=` into a slow coercion search.
       -- (This follows the ascription idiom of #8346.)
       (_root_.ContinuousCohomology.resMap (X := TopRep.quotientToInvariants X N) (Y := X)
-        (Subgroup.quotientMkContinuousMonoidHom N) (eqToHom (congrArg (fun ψ => TopRep.res ψ
+        (QuotientTopGroup.mk N) (eqToHom (congrArg (fun ψ => TopRep.res ψ
           (TopRep.quotientToInvariants X N))
-      (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι X N) n :) :=
+      (QuotientTopGroup.coe_mk N)) ≫ TopRep.quotientToInvariantsι X N) n :) :=
   (rfl)
 
 /-- Inflation is natural in the coefficients. -/
@@ -627,31 +627,31 @@ theorem coeffMap_comp_infl {X Y : TopRep R G} (f : X ⟶ Y) (n : ℕ) :
   -- propagated into both `Eq.trans` and checked repeatedly (0.15 s).
   refine ((_root_.ContinuousCohomology.resMap_comp (X := TopRep.quotientToInvariants X N)
       (Y := TopRep.quotientToInvariants Y N) (Z := Y) (ContinuousMonoidHom.id (G ⧸ N))
-      (Subgroup.quotientMkContinuousMonoidHom N) (TopRep.quotientToInvariantsMap f N)
+      (QuotientTopGroup.mk N) (TopRep.quotientToInvariantsMap f N)
       (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Y N))
-      (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι Y N)
+      (QuotientTopGroup.coe_mk N)) ≫ TopRep.quotientToInvariantsι Y N)
         n).symm.trans (Eq.trans ?_
     (_root_.ContinuousCohomology.resMap_comp (X := TopRep.quotientToInvariants X N) (Y := X)
       (Z := Y)
-      (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.id G)
+      (QuotientTopGroup.mk N) (ContinuousMonoidHom.id G)
       (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-      (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι X N) f n)) :)
+      (QuotientTopGroup.coe_mk N)) ≫ TopRep.quotientToInvariantsι X N) f n)) :)
   -- Ascribed for the same reason (0.03 s).
   apply map_congr rfl ?_ n
   apply heq_of_eq
   -- Make the restriction functor and its equality transports explicit after map_congr.
   -- This aligns the source and target objects with eqToHom_naturality_assoc; rewriting the
   -- original coerced map expression does not expose that naturality pattern.
-  change (TopRep.resFunctor (Subgroup.quotientMkContinuousMonoidHom N : G →* G ⧸ N)).map
+  change (TopRep.resFunctor (QuotientTopGroup.mk N : G →* G ⧸ N)).map
       (X := TopRep.quotientToInvariants X N) (Y := TopRep.quotientToInvariants Y N)
       (TopRep.quotientToInvariantsMap f N) ≫
         eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Y N))
-          (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι Y N =
+          (QuotientTopGroup.coe_mk N)) ≫ TopRep.quotientToInvariantsι Y N =
     (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-      (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι X N) ≫ f
+      (QuotientTopGroup.coe_mk N)) ≫ TopRep.quotientToInvariantsι X N) ≫ f
   rw [eqToHom_naturality_assoc (fun ψ =>
     (TopRep.resFunctor ψ).map (TopRep.quotientToInvariantsMap f N))
-      (Subgroup.coe_quotientMkContinuousMonoidHom N)]
+      (QuotientTopGroup.coe_mk N)]
   rw [TopRep.quotientToInvariantsMap_comp_quotientToInvariantsι]
   exact (Category.assoc _ _ _).symm
 
@@ -680,22 +680,22 @@ coefficients. -/
 theorem infl_comp_infl (P : Subgroup (G ⧸ N)) [P.Normal] (X : TopRep R G) (n : ℕ) :
     infl P (TopRep.quotientToInvariants X N) n ≫ infl N X n =
       _root_.ContinuousCohomology.resMap
-        ((Subgroup.quotientMkContinuousMonoidHom P).comp (Subgroup.quotientMkContinuousMonoidHom N))
-        ((TopRep.resFunctor (Subgroup.quotientMkContinuousMonoidHom N : G →* G ⧸ N)).map
+        ((QuotientTopGroup.mk P).comp (QuotientTopGroup.mk N))
+        ((TopRep.resFunctor (QuotientTopGroup.mk N : G →* G ⧸ N)).map
             (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants
               (TopRep.quotientToInvariants X N) P))
-      (Subgroup.coe_quotientMkContinuousMonoidHom P)) ≫ TopRep.quotientToInvariantsι
+      (QuotientTopGroup.coe_mk P)) ≫ TopRep.quotientToInvariantsι
         (TopRep.quotientToInvariants X N) P) ≫
           (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-      (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι X N)) n :=
-  (_root_.ContinuousCohomology.resMap_comp (Subgroup.quotientMkContinuousMonoidHom P)
-    (Subgroup.quotientMkContinuousMonoidHom N)
+      (QuotientTopGroup.coe_mk N)) ≫ TopRep.quotientToInvariantsι X N)) n :=
+  (_root_.ContinuousCohomology.resMap_comp (QuotientTopGroup.mk P)
+    (QuotientTopGroup.mk N)
     (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants
       (TopRep.quotientToInvariants X N) P))
-      (Subgroup.coe_quotientMkContinuousMonoidHom P)) ≫ TopRep.quotientToInvariantsι
+      (QuotientTopGroup.coe_mk P)) ≫ TopRep.quotientToInvariantsι
         (TopRep.quotientToInvariants X N) P)
     (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-      (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι X N) n).symm
+      (QuotientTopGroup.coe_mk N)) ≫ TopRep.quotientToInvariantsι X N) n).symm
 
 end Infl
 
@@ -733,7 +733,7 @@ theorem range_map_le_range_infl (φ : H →ₜ* G) (N : Subgroup H) [N.Normal] (
   have key : _root_.ContinuousCohomology.resMap φ (𝟙 _) n =
       _root_.ContinuousCohomology.resMap φbar fbar n ≫ infl N (TopRep.res (φ : H →* G) X) n := by
     rw [infl_def, ← _root_.ContinuousCohomology.resMap_comp]
-    have hφ : φ = φbar.comp N.quotientMkContinuousMonoidHom := by
+    have hφ : φ = φbar.comp (QuotientTopGroup.mk N) := by
       ext h
       simp [φbar]
     refine map_congr_of_hom_apply hφ _ _ (fun m ↦ ?_) n
@@ -741,7 +741,7 @@ theorem range_map_le_range_infl (φ : H →ₜ* G) (N : Subgroup H) [N.Normal] (
     -- cannot rewrite it; `change` evaluates it.
     change m = (TopRep.quotientToInvariantsι (TopRep.res (φ : H →* G) X) N).hom
       ((eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants
-        (TopRep.res (φ : H →* G) X) N)) (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom
+        (TopRep.res (φ : H →* G) X) N)) (QuotientTopGroup.coe_mk N))).hom
           (fbar.hom m))
     rw [TopRep.eqToHom_hom_apply]
     -- The `cast` is along an equality of definitionally equal carriers, so it is the identity, and

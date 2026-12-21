@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ResidueField
 public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
@@ -40,6 +41,10 @@ A point `x ∈ X(A)` lies in `G` iff its restrictions to all residue fields of `
 * `TauCeti.CommAlgCat.isOpenImmersion_iff_pointsFunctor`: a morphism over `Spec R` is an open
   immersion iff its map of points functors is, up to isomorphism of the source, the inclusion of an
   open subfunctor.
+* `TauCeti.CommAlgCat.isOpenImmersion_pointsFunctor_map`: an open immersion over `Spec R` gives an
+  open immersion of points functors, with range the points landing in its image
+  (`TauCeti.CommAlgCat.range_pointsFunctor_map`); conversely
+  (`TauCeti.CommAlgCat.isOpenImmersion_iff_isOpenImmersion_pointsFunctor_map`).
 * `TauCeti.CommAlgCat.iSup_eq_top_iff_jointlySurjectiveZariski`: a family of opens covers `X` iff
   the corresponding open subfunctors are Zariski-jointly surjective, with the two directions
   `jointlySurjectiveZariski_openPoints_of_iSup_eq_top` and
@@ -481,6 +486,37 @@ theorem isOpenImmersion_iff_pointsFunctor {Y : Over (Spec (CommRingCat.of R))} (
     exact isOpenImmersion_of_isIso_pointsLiftToOpen f U hmem
 
 /-! ### Open covers -/
+
+
+/-- An open immersion of schemes over `Spec R` gives an open immersion of points functors. -/
+theorem isOpenImmersion_pointsFunctor_map {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
+    [IsOpenImmersion f.left] :
+    FunctorOfPoints.IsOpenImmersion ((pointsFunctor R).map f) := by
+  obtain ⟨G, hG, e, he⟩ := (isOpenImmersion_iff_pointsFunctor f).1 inferInstance
+  rw [he]
+  exact (FunctorOfPoints.IsOpenImmersion.of_isIso e.hom).comp hG.isOpenImmersion_ι
+
+/-- The points of `X` coming from an open immersion `f : Y ⟶ X` over `Spec R` are those landing in
+the image of `f`. -/
+@[simp]
+theorem range_pointsFunctor_map {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
+    [IsOpenImmersion f.left] :
+    Subfunctor.range ((pointsFunctor R).map f) = openPoints X f.left.opensRange := by
+  ext ⟨⟨A⟩⟩ x
+  rw [mem_openPoints_iff, Scheme.Hom.coe_opensRange]
+  -- A point `x` over `Spec R` lifts along `f` iff its image lies in the image of `f`.
+  refine ⟨fun ⟨y, hy⟩ ↦ hy ▸ Scheme.Hom.range_comp_subset_range y.left f.left, fun hx ↦
+    ⟨(overHomEquivOfIsOpenImmersion f).symm ⟨x, hx⟩, overHomEquivOfIsOpenImmersion_symm_comp f _⟩⟩
+
+/-- A morphism `f` of LRS-schemes over `Spec R` is an open immersion iff its map of points functors
+is an open immersion of presheaves. -/
+theorem isOpenImmersion_iff_isOpenImmersion_pointsFunctor_map {Y : Over (Spec (CommRingCat.of R))}
+    (f : Y ⟶ X) :
+    IsOpenImmersion f.left ↔ FunctorOfPoints.IsOpenImmersion ((pointsFunctor R).map f) := by
+  refine ⟨fun _ ↦ isOpenImmersion_pointsFunctor_map f, fun h ↦ ?_⟩
+  have := h.mono
+  exact (isOpenImmersion_iff_pointsFunctor f).2 ⟨_, h.isOpenSubfunctor_range,
+    asIso (Subfunctor.toRange _), (Subfunctor.toRange_ι _).symm⟩
 
 /-- If a family of opens `U i` covers `X`, the corresponding open subfunctors are Zariski-jointly
 surjective. -/
