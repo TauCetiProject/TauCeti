@@ -541,6 +541,12 @@ theorem piTensorEquiv_map_apply {m n m' n' : ℕ} (f : (Fin m → R) →ₗ[R] (
     simp_rw [hrow, map_add, Pi.add_apply]
     rw [← Pi.add_def, map_add, Pi.add_apply]
 
+/-- A flattened standard basis vector corresponds to the tensor of the two basis vectors. -/
+theorem piTensorEquiv_symm_basisFun {m n : ℕ} (a : Fin m) (b : Fin n) :
+    (piTensorEquiv R m n).symm (Pi.basisFun R _ (finProdFinEquiv (a, b))) =
+      Pi.basisFun R _ a ⊗ₜ[R] Pi.basisFun R _ b := by
+  rw [Pi.basisFun_apply, Pi.basisFun_apply, Pi.basisFun_apply, piTensorEquiv_symm_single]
+
 end PiTensorEquiv
 
 end TauCeti
