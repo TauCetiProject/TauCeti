@@ -90,8 +90,8 @@ zero term invariance step of `New.Space.Splitting.homSlice_radicalElement` and t
 `New.Exchange.lineTerm_pairWeil_radicalElement` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean`
 (`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_left`), of the community Riemann Hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
-Apache 2.0; it descends from https://github.com/lsernau/grh-lean). The source fixes `θ` to be the theta
-functional; here `θ` is any lattice invariant form, and the measures are those of
+Apache 2.0; it descends from https://github.com/lsernau/grh-lean). The source fixes `θ` to be the
+theta functional; here `θ` is any lattice invariant form, and the measures are those of
 `TauCeti.IsotropicSplitting.zeroTerm`. The source integrates against the Haar measure for which
 `E^{n′ × p}` has covolume one; here `ν` is any Haar measure and its covolume `ν(𝓕)` appears as a
 factor.
