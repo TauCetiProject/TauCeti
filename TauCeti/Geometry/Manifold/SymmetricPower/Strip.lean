@@ -246,24 +246,20 @@ private theorem exists_differentiableAt_eventually_mem_of_basepointIntersectionO
     exact ((((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin m => ℂ) i).analyticAt
       _).comp hc).comp_of_eq analyticAt_snd rfl).mul (analyticAt_fst.pow _)
   -- Its derivative `L` in `t` at `(q₀, t₀)` does not vanish, since `t ↦ F (q₀, t)` has a simple
-  -- zero at `t₀`: otherwise its order there would be at least two.
+  -- zero at `t₀`.
   have hF0 : F (q₀, t₀) = 0 := Sym.mem_iff_isRoot.1 (Sym.mem_coe.2 hq₀)
   set L := fderiv ℂ F (q₀, t₀) ∘L ContinuousLinearMap.inr ℂ ℂ ℂ
   have hL : HasFDerivAt (fun t => F (q₀, t)) L t₀ :=
     hFa.differentiableAt.hasFDerivAt.comp t₀ (hasFDerivAt_prodMk_right q₀ t₀)
   have hL0 : L ≠ 0 := by
-    intro h0
     have hg : AnalyticAt ℂ (fun t => F (q₀, t)) t₀ := hFa.comp (analyticAt_const.prod analyticAt_id)
-    have h2 : ((2 : ℕ) : ℕ∞) ≤ analyticOrderAt (fun t => F (q₀, t)) t₀ := by
-      refine (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero hg).2 fun i hi => ?_
-      interval_cases i
-      · simpa using hF0
-      · rw [iteratedDeriv_one, hL.hasDerivAt.deriv, h0]
-        simp
-    rw [← basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic
-      (hvd.continuousOn.continuousAt (hSo.mem_nhds ht₀))
-      (analyticAt_symChartAt_of_mdifferentiableOn hSo hvd ht₀), hord] at h2
-    norm_num at h2
+    have hord1 : analyticOrderAt (fun t => F (q₀, t)) t₀ = 1 := by
+      rw [← basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic
+        (hvd.continuousOn.continuousAt (hSo.mem_nhds ht₀))
+        (analyticAt_symChartAt_of_mdifferentiableOn hSo hvd ht₀), hord]
+    have hd := hg.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero.1 (by simpa [hF0] using hord1)
+    rw [hL.hasDerivAt.deriv] at hd
+    exact fun h0 => hd (by simp [h0])
   -- The implicit function theorem follows the zero `t₀` of `F (q₀, ·)` holomorphically in `q`.
   obtain ⟨ψ, hψ₀, hψd, hψF, -⟩ := hFa.contDiffAt.exists_contDiffAt_zero_continuation (n := ω)
     (by simp) hF0 hL (ContinuousLinearMap.isInvertible_iff_ne_zero.2 hL0)
