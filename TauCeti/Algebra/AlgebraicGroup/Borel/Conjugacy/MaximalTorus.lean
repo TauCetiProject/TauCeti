@@ -26,6 +26,11 @@ conjugate (`TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_conjugate_eq`), and a 
 The maximal tori of the connected solvable group `B` are conjugate by a rational point of `B`
 (`TauCeti.HopfIdeal.IsMaximalTorus.exists_eq_conjugate`).
 
+The closed-overgroup conjugacy and normalizer adjustment follow the formal proofs of
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_eq` and
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_mul_eq`,
+respectively.
+
 Two consequences describe the rational points `N_G(T)(k)` of the normalizer of a maximal torus
 `T`: the rational points fixing the Hopf ideal of `T` under conjugation, that is, its stabilizer
 for the action `TauCeti.HopfIdeal.instMulAction`.
@@ -107,18 +112,8 @@ theorem IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq
     (hI : IsMaximalTorus k H.obj I) (hJ : IsMaximalTorus k H.obj J) (hBI : B ≤ I) (hBJ : B ≤ J) :
     ∃ b ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k),
       I.conjugate b = J := by
-  let π := Bialgebra.Quotient.mkBialgHom (R := k) B.toIdeal
-  obtain ⟨b, hb⟩ := (hI.map_of_le hBI).exists_conjugate_eq (hJ.map_of_le hBJ)
-  refine ⟨CommHopfAlgCat.quotientPointsHom H.obj B (CommAlgCat.of k k) b,
-    CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H.obj B (CommAlgCat.of k k) b, ?_⟩
-  -- Pull the conjugacy in `B` back to `G` along the quotient map.
-  have h := congrArg
-    (fun K : HopfIdeal k (FiniteTypeCommHopfAlgCat.quotient H B) ↦
-      K.comapOfSurjective π (CommHopfAlgCat.mkQuotient_surjective H.obj B)) hb
-  rw [← conjugate_comapOfSurjective, comapOfSurjective_map_mkBialgHom hBI,
-    comapOfSurjective_map_mkBialgHom hBJ] at h
-  rw [CommHopfAlgCat.quotientPointsHom_apply H.obj B (CommAlgCat.of k k) b]
-  exact h
+  exact exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hBI hBJ
+    ((hI.map_of_le hBI).exists_conjugate_eq (hJ.map_of_le hBJ))
 
 /-- **The maximal tori are exactly the conjugates of any one of them.** Over an algebraically
 closed field of characteristic zero, once `I` cuts out a maximal torus of an affine group of finite
@@ -169,8 +164,7 @@ theorem IsMaximalTorus.exists_mem_stabilizer_smul_mk_eq
   refine ⟨g₂ * b * g₁⁻¹, ?_, ?_⟩
   · rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, conjugate_mul, conjugate_mul, hbI,
       conjugate_conjugate_inv]
-  · rw [MulAction.Quotient.smul_mk, QuotientGroup.eq, smul_eq_mul, inv_mul_cancel_right,
-      mul_inv_rev, inv_mul_cancel_right]
-    exact inv_mem hb
+  · rw [MulAction.Quotient.smul_mk, smul_eq_mul, inv_mul_cancel_right,
+      QuotientGroup.mk_mul_of_mem _ hb]
 
 end TauCeti.HopfIdeal

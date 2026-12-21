@@ -35,6 +35,9 @@ then `I = J`.
 The isomorphism-invariance API follows the formal organization of
 `TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Isomorphism` and
 `TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Isomorphism`.
+The transfer to a closed subgroup follows
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.of_comapOfSurjective` and
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.map_of_le` in `Borel/Subgroup.lean`.
 -/
 
 public section

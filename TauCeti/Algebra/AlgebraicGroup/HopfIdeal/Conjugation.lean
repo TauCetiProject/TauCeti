@@ -168,6 +168,29 @@ theorem exists_conjugate_eq_comapOfSurjective {K : Type w} [CommRing K] [HopfAlg
   exact ⟨BialgHom.mapDomain π g, by
     rw [BialgHom.mapDomain_apply, conjugate_comapOfSurjective, hg]⟩
 
+/-- If two closed subgroups of a closed subgroup are conjugate there, the ambient ideals
+are conjugate by a rational point of the closed subgroup. The proof extracts the transport
+argument from `IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_eq`. -/
+theorem exists_mem_quotientPointsSubgroup_conjugate_eq_of_map
+    {K : _root_.CommHopfAlgCat.{v} R} {Q I J : HopfIdeal R K}
+    (hQI : Q ≤ I) (hQJ : Q ≤ J)
+    (h : ∃ g : WithConv (CommHopfAlgCat.quotient K Q →ₐ[R] R),
+      (I.map (Bialgebra.Quotient.mkBialgHom Q.toIdeal)).conjugate g =
+        J.map (Bialgebra.Quotient.mkBialgHom Q.toIdeal)) :
+    ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup K Q (CommAlgCat.of R R),
+      I.conjugate g = J := by
+  obtain ⟨g, hg⟩ := h
+  refine ⟨CommHopfAlgCat.quotientPointsHom K Q (CommAlgCat.of R R) g,
+    CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup K Q (CommAlgCat.of R R) g, ?_⟩
+  have heq := congrArg
+    (fun L : HopfIdeal R (CommHopfAlgCat.quotient K Q) ↦
+      L.comapOfSurjective (Bialgebra.Quotient.mkBialgHom Q.toIdeal)
+        (CommHopfAlgCat.mkQuotient_surjective K Q)) hg
+  rw [← conjugate_comapOfSurjective, comapOfSurjective_map_mkBialgHom hQI,
+    comapOfSurjective_map_mkBialgHom hQJ] at heq
+  rw [CommHopfAlgCat.quotientPointsHom_apply]
+  exact heq
+
 /-- If a conjugated point annihilates `J` and the kernel of the original point is contained in
 `I`, then conjugating `J` by the inverse point gives an ideal contained in `I`. -/
 theorem conjugate_inv_le_of_mem_quotientPointsSubgroup
