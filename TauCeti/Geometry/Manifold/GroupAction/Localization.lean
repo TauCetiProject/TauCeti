@@ -76,7 +76,7 @@ variable {ι : Type} [Fintype ι]
   {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [I.Boundaryless]
   {N : Type} [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N] [T2Space N]
-  [SecondCountableTopology N] [CompactSpace N]
+  [CompactSpace N]
   {EK HK K : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK] [TopologicalSpace HK]
   (IK : ModelWithCorners ℝ EK HK) [Group K] [TopologicalSpace K] [IsTopologicalGroup K]
   [CompactSpace K] [T2Space K] [ChartedSpace HK K] [IsManifold IK ∞ K]
@@ -137,6 +137,8 @@ exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul
                 (∑ i, a i • TopCat.singularCohomologyMap
                   (TopCat.ofHom (ContinuousMap.eval (X := fun _ : ι ↦ ComplexProjectiveSpace n) i))
                   2 (hopfLineFirstChernClass n)))).prod * z := by
+  have : SecondCountableTopology H := I.secondCountableTopology
+  have : SecondCountableTopology N := ChartedSpace.secondCountable_of_sigmaCompact H N
   -- The fixed set of `K` is the fixed set of `T`, and it is an equivariant deformation retract
   -- of an invariant open `W`.
   have hKT := TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq φ hφ
