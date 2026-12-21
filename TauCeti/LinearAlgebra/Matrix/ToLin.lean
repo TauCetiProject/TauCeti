@@ -118,6 +118,19 @@ theorem toMatrix_linearMap {ι κ S : Type*} [CommSemiring S]
     Function.ExtendByZero.linearMap_single S e.injective]
   simp [Pi.single_apply, Matrix.one_apply]
 
+open Matrix in
+/-- The columns of the identity selected by an embedding act on vectors by extension by zero. -/
+theorem submatrix_one_mulVec {ι κ S : Type*} [Semiring S] [Fintype ι] [Finite κ]
+    [DecidableEq κ] (e : ι ↪ κ) (w : ι → S) :
+    (1 : Matrix κ κ S).submatrix id e *ᵥ w = linearMap S S e w := by
+  let := Fintype.ofFinite κ
+  rw [← Matrix.mulVec_extend_zero e.injective, Matrix.one_mulVec]
+  funext p
+  by_cases hp : p ∈ Set.range e
+  · obtain ⟨q, rfl⟩ := hp
+    rw [e.injective.extend_apply, linearMap_apply_of_injective S e.injective]
+  · rw [linearMap_apply_of_notMem_range S w hp, Function.extend_apply' _ _ _ hp, Pi.zero_apply]
+
 end Function.ExtendByZero
 
 

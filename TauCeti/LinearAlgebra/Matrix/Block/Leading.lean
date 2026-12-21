@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.LDU
 import Mathlib.Logic.Embedding.Set
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.Order.Fin.Basic
 
 /-!
@@ -59,6 +61,10 @@ abbrev LeadingIdx.old (i : Fin n) : LeadingIdx α i.castSucc ↪ LeadingIdx α i
 abbrev LeadingIdx.last (i : Fin n) : α i ↪ LeadingIdx α i.succ :=
   Function.Embedding.codRestrict {p : Σ j, α j | p.fst.val < i.succ.val}
     (Function.Embedding.sigmaMk i) fun _ ↦ Nat.lt_succ_self _
+
+/-- A last-block index has the given block and coordinate as its underlying index. -/
+@[simp] theorem LeadingIdx.coe_last (i : Fin n) (a : α i) :
+    (LeadingIdx.last i a).val = ⟨i, a⟩ := (rfl)
 
 @[simp] theorem leadingEquivLast_apply (p : LeadingIdx α (Fin.last n)) :
     leadingEquivLast α p = p.val := (rfl)
@@ -123,6 +129,26 @@ theorem _root_.Matrix.BlockTriangular.submatrix_mul_inclusion_old
   hA.submatrix_mul_inclusion (p := fun j ↦ j.val < i.castSucc.val)
     (q := fun j ↦ j.val < i.succ.val)
     (Fin.isLowerSet_iff_exists_eq_setOf_val_lt.mpr ⟨_, rfl⟩) (fun _ hj ↦ Nat.lt_succ_of_lt hj)
+
+omit [∀ i, DecidableEq (α i)] in
+/-- A matrix relation `G.map τ * A₁ = A₂ * G` with upper block triangular `A₁` and `G`
+restricts to each leading block. -/
+theorem _root_.Matrix.BlockTriangular.toBlock_map_mul_of_gauge
+    (τ : S →+* S)
+    {A₁ A₂ G : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
+    (hA₁ : A₁.BlockTriangular Sigma.fst) (hG : G.BlockTriangular Sigma.fst)
+    (hgauge : G.map τ * A₁ = A₂ * G) (k : Fin (n + 1)) :
+    (G.toBlock (fun j ↦ j.fst.val < k.val) (fun j ↦ j.fst.val < k.val)).map τ *
+        A₁.toBlock (fun j ↦ j.fst.val < k.val) (fun j ↦ j.fst.val < k.val) =
+      A₂.toBlock (fun j ↦ j.fst.val < k.val) (fun j ↦ j.fst.val < k.val) *
+        G.toBlock (fun j ↦ j.fst.val < k.val) (fun j ↦ j.fst.val < k.val) := by
+  have hdn : ∀ ⦃i j : Σ r : Fin n, α r⦄, j.fst ≤ i.fst → i.fst.val < k.val →
+      j.fst.val < k.val := fun _ _ hji hi ↦ lt_of_le_of_lt hji hi
+  have h₁ := hA₁.toSquareBlockProp_mul hdn (G.map τ)
+  have h₂ := hG.toSquareBlockProp_mul hdn A₂
+  rw [hgauge] at h₁
+  simp only [Matrix.toBlock_def, Matrix.submatrix_map] at h₁ h₂ ⊢
+  exact h₁.symm.trans h₂
 
 /-- The last-block coordinate projection intertwines a leading matrix with its last diagonal
 block. -/
@@ -195,19 +221,8 @@ theorem _root_.Matrix.BlockTriangular.submatrix_mulVec_extendByZero_old
         (G.submatrix Subtype.val Subtype.val *ᵥ v) := by
   classical
   have he := hG.submatrix_mul_inclusion_old i
-  have hJ (w : LeadingIdx α i.castSucc → S) :
-      (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix id
-        (LeadingIdx.old i) *ᵥ w = Function.ExtendByZero.linearMap S S (LeadingIdx.old i) w := by
-    rw [← Matrix.mulVec_extend_zero (LeadingIdx.old i).injective, Matrix.one_mulVec]
-    funext p
-    by_cases hp : p ∈ Set.range (LeadingIdx.old i)
-    · obtain ⟨q, rfl⟩ := hp
-      rw [(LeadingIdx.old i).injective.extend_apply,
-        Function.ExtendByZero.linearMap_apply_of_injective S (LeadingIdx.old i).injective]
-    · rw [Function.ExtendByZero.linearMap_apply_of_notMem_range S w hp,
-        Function.extend_apply' _ _ _ hp, Pi.zero_apply]
   have hv := congrArg (fun A ↦ A *ᵥ v) he
-  simpa only [← Matrix.mulVec_mulVec, hJ] using hv
+  simpa only [← Matrix.mulVec_mulVec, Function.ExtendByZero.submatrix_one_mulVec] using hv
 
 /-- A block unitriangular matrix acts as the identity on the last block of a leading vector. -/
 theorem _root_.Matrix.BlockUnitriangular.submatrix_mulVec_last
@@ -228,5 +243,20 @@ theorem _root_.Matrix.BlockUnitriangular.submatrix_mulVec_last
   exact congrFun (Matrix.one_mulVec v) (LeadingIdx.last i a)
 
 end SuccessiveBlocks
+
+/-- The scalar map of the earlier-block inclusion matrix intertwines consecutive leading blocks. -/
+theorem _root_.Matrix.BlockTriangular.toMatrix_extendByZero_old_map_mul
+    {n : ℕ} {α : Fin n → Type*} {S : Type*} [CommSemiring S]
+    [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] (τ : S →+* S)
+    {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
+    (hA : A.BlockTriangular Sigma.fst) (i : Fin n) :
+    (LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
+        (Function.ExtendByZero.linearMap S S (LeadingIdx.old i))).map τ *
+        A.submatrix Subtype.val Subtype.val =
+      A.submatrix Subtype.val Subtype.val *
+        LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
+          (Function.ExtendByZero.linearMap S S (LeadingIdx.old i)) := by
+  simp only [Function.ExtendByZero.toMatrix_linearMap, Matrix.map_submatrix_one]
+  exact (hA.submatrix_mul_inclusion_old i).symm
 
 end TauCeti

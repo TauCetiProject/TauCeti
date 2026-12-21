@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Equivalence
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.AbelianImages
+import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
 /-!
 # The abelian category of difference modules
@@ -79,6 +80,16 @@ noncomputable instance [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u}
       (Abelian.PreservesCoimage.hom_coimageImageComparison (forget σ) f).symm
     isIso_of_reflects_iso _ (forget σ)
   Abelian.ofCoimageImageComparisonIsIso
+
+/-- A short complex of Frobenius modules is short exact if its underlying module complex is. -/
+theorem shortExact_of_map_forget (L : ShortComplex (FrobeniusModuleCat σ))
+    (h : (L.map (forget σ)).ShortExact) : L.ShortExact := by
+  -- The forgetful functor reflects the two universal properties even without
+  -- an abelian structure on Frobenius modules.
+  have hp := IsKernelCokernelPair.of_map (forget σ)
+    (IsKernelCokernelPair.of_shortExact h)
+  have := hp.hasHomology
+  exact hp.shortExact
 
 noncomputable example (e : S ≃+* S) : Abelian (FrobeniusModuleCat e.toRingHom) := inferInstance
 
