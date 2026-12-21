@@ -26,13 +26,14 @@ normed space, fixing `x₀` for `s` near `t`, and let `P = D(φ t)_{x₀}` satis
 period `m` under `P`, and that `M + Q w` is injective at each of them. This is the generic
 situation of an area-preserving map of the plane whose fixed point has derivative a rotation by a
 third of a turn, with `m = 3` (Meyer). Then
-(`TauCeti.eventually_exists_isTranscritical_iterate`), for every small `ρ > 0` and `δ > 0`, the
-homotopy `τ ↦ φ (t - δ + 2 δ τ)` from `φ (t - δ)` to `φ (t + δ)` has `m`-th iterates that form a
-transcritical resonance (`ContinuousMap.Homotopy.IsTranscritical`) on the ball of radius `ρ` about
-`x₀`: an orbit of least period `m` passes through the fixed point `x₀` as `s` crosses `t`. The
-fixed points of `(φ s)^[m]` in that ball are moreover nondegenerate for `0 < |s - t| ≤ δ`. This is
-the input that the invariance of Taubes's count of orbit tori under such a resonance takes as a
-hypothesis (`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Transcritical`).
+(`TauCeti.eventually_exists_isTranscritical_iterate`), for every small `ρ > 0` and then every
+`δ > 0` small enough depending on `ρ`, the homotopy `τ ↦ φ (t - δ + 2 δ τ)` from `φ (t - δ)` to
+`φ (t + δ)` has `m`-th iterates that form a transcritical resonance
+(`ContinuousMap.Homotopy.IsTranscritical`) on the ball of radius `ρ` about `x₀`: an orbit of
+least period `m` passes through the fixed point `x₀` as `s` crosses `t`. The fixed points of
+`(φ s)^[m]` in that ball are moreover nondegenerate for `0 < |s - t| ≤ δ`. This is the input that
+the invariance of Taubes's count of orbit tori under such a resonance takes as a hypothesis
+(`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Transcritical`).
 
 **The proof.** The transcritical bifurcation of zeros
 (`TauCeti.exists_mem_nhds_setOf_apply_eq_zero_transcritical`), applied to the displacement of the
@@ -50,7 +51,7 @@ of the ball.
 
 * `TauCeti.eventually_exists_isTranscritical_iterate`: the `m`-th iterates of the family form a
   transcritical resonance on every small ball about `x₀`, between parameters `t ∓ δ` for every
-  small `δ`.
+  `δ > 0` small enough depending on the radius of the ball.
 
 ## References
 
@@ -282,12 +283,10 @@ private theorem exists_mem_nhds_setOf_iterate_eq_transcritical [FiniteDimensiona
     have h : HasFDerivAt (f s) (fderiv ℝ (φ s)^[m] (x₀ + (s - t) • e w) -
         ContinuousLinearMap.id ℝ E) (x₀ + (s - t) • e w) :=
       hdiff'.hasFDerivAt.sub (hasFDerivAt_id _)
-    rw [h.fderiv, neg_sub]
-    rfl
+    rw [h.fderiv, neg_sub, ContinuousLinearMap.one_def]
   have hinj (T : E →L[ℝ] E) : T.det ≠ 0 ↔ Injective T := by
     rw [ContinuousLinearMap.det, Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not,
-      LinearMap.ker_eq_bot]
-    rfl
+      LinearMap.ker_eq_bot, ContinuousLinearMap.coe_coe]
   have hσ : SignType.sign ((s - t) ^ Module.finrank ℝ E) ≠ 0 := by
     exact sign_ne_zero.2 (pow_ne_zero _ (sub_ne_zero.2 hst))
   have hMQ : SignType.sign (M + Q w).det ≠ 0 := by
@@ -372,12 +371,13 @@ private theorem exists_isTranscritical_of_forall_norm_le [FiniteDimensional ℝ 
   have hΨ (τ : unitInterval) : |t - δ + 2 * δ * τ - t| ≤ δ := by
     rw [abs_le]
     constructor <;> nlinarith [unitInterval.nonneg τ, unitInterval.le_one τ]
+  -- `Ψ` evaluates by its defining `toFun`.
+  have hΨp (p : unitInterval × E) : Ψ p = φ (t - δ + 2 * δ * p.1) p.2 := rfl
   have hΨm (p : unitInterval × E) : Ψ.iterate m p = (φ (t - δ + 2 * δ * p.1))^[m] p.2 := by
-    rw [ContinuousMap.Homotopy.iterate_apply]
-    rfl
+    simp only [ContinuousMap.Homotopy.iterate_apply, hΨp]
   obtain ⟨q₀, hq₀, hq₀'⟩ := hend (t - δ) (by simp [abs_of_pos hδ])
   obtain ⟨q₁, hq₁, hq₁'⟩ := hend (t + δ) (by simp [abs_of_pos hδ])
-  refine ⟨Ψ, q₀, q₁, fun _ ↦ rfl, ⟨?_, hm, hfix₀, hfix₁, hq₀', hq₁', hq₀, hq₁⟩⟩
+  refine ⟨Ψ, q₀, q₁, hΨp, ⟨?_, hm, hfix₀, hfix₁, hq₀', hq₁', hq₀, hq₁⟩⟩
   -- The fixed points of the homotopy of iterates lie in a compact set inside the ball.
   refine ContinuousMap.Homotopy.isCompact_setOf_apply_eq_of_isCompact
     ((Ψ.iterate m).compContinuousMap (⟨ball x₀ ρ, isOpen_ball⟩ : Opens E).subtypeVal)
@@ -397,11 +397,11 @@ satisfy `Pᵐ = 1` with `m ≥ 2`. Suppose that the `m`-th iterates are differen
 and that their derivative `(s, x) ↦ D((φ s)^[m])_x` has derivative `(σ, h) ↦ σ M + Q h` at
 `(t, x₀)`, where `Q w w ≠ 0` for `w ≠ 0`, that the zeros of `G w = M w + Q w w / 2` are `0` and
 the `P`-orbit of a point `w₀` of least period `m` under `P`, and that `M + Q w` is injective at
-each of them. Then, for every small `ρ > 0` and every small `δ > 0`, the homotopy
-`τ ↦ φ (t - δ + 2 δ τ)` from `φ (t - δ)` to `φ (t + δ)` has `m`-th iterates that form a
-transcritical resonance (`ContinuousMap.Homotopy.IsTranscritical`) on the ball of radius `ρ`
-about `x₀`, from `x₀` and an orbit of least period `m` to `x₀` and another such orbit; and the
-fixed points of `(φ s)^[m]` in that ball are nondegenerate for `0 < |s - t| ≤ δ`. -/
+each of them. Then, for every small `ρ > 0` and then every `δ > 0` small enough depending on
+`ρ`, the homotopy `τ ↦ φ (t - δ + 2 δ τ)` from `φ (t - δ)` to `φ (t + δ)` has `m`-th iterates
+that form a transcritical resonance (`ContinuousMap.Homotopy.IsTranscritical`) on the ball of
+radius `ρ` about `x₀`, from `x₀` and an orbit of least period `m` to `x₀` and another such orbit;
+and the fixed points of `(φ s)^[m]` in that ball are nondegenerate for `0 < |s - t| ≤ δ`. -/
 theorem eventually_exists_isTranscritical_iterate [FiniteDimensional ℝ E] {w₀ : E}
     (hφ : Continuous (uncurry φ)) (hφd : DifferentiableAt ℝ (uncurry φ) (t, x₀))
     (hfix : ∀ᶠ s in 𝓝 t, φ s x₀ = x₀)

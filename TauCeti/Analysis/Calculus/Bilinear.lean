@@ -39,6 +39,9 @@ pairing `s ↦ B (u s) (v s)` which is constant has vanishing derivative `B u' v
 * `ContinuousLinearMap.hasFDerivAt_apply_self_div_two_of_symm`: for a symmetric scalar form `B`,
   the quadratic function `z ↦ B z z / 2` has derivative `B y` at `y`, and its `fderiv` form
   `ContinuousLinearMap.fderiv_apply_self_div_two_of_symm`.
+* `ContinuousLinearMap.hasFDerivAt_smul_apply_self_of_symm`: the same for a symmetric `B` with
+  values in any normed space, `z ↦ 2⁻¹ • B z z` having derivative `B y` at `y`, and its `fderiv`
+  form `ContinuousLinearMap.fderiv_smul_apply_self_of_symm`.
 * `ContinuousLinearMap.fderiv_fderiv_apply_self`: the second derivative of `z ↦ B z z` is
   the constant `B.flip + B`.
 * `ContinuousLinearMap.hasFDerivAt_bilinear_fderiv_apply`: the derivative of
@@ -165,6 +168,24 @@ theorem _root_.ContinuousLinearMap.fderiv_apply_self_div_two_of_symm [CharZero �
     (B : E →L[𝕜] E →L[𝕜] 𝕜) (hB : ∀ v w, B v w = B w v) (y : E) :
     fderiv 𝕜 (fun z ↦ B z z / 2) y = B y :=
   (B.hasFDerivAt_apply_self_div_two_of_symm hB y).fderiv
+
+/-- For a symmetric continuous bilinear map `B` over a field in which `2 ≠ 0`, the quadratic map
+`z ↦ 2⁻¹ • B z z` has derivative `B y` at `y`. -/
+theorem _root_.ContinuousLinearMap.hasFDerivAt_smul_apply_self_of_symm [NeZero (2 : 𝕜)]
+    (B : E →L[𝕜] E →L[𝕜] F) (hB : ∀ v w, B v w = B w v) (y : E) :
+    HasFDerivAt (fun z ↦ (2⁻¹ : 𝕜) • B z z) (B y) y := by
+  refine ((B.hasFDerivAt_apply_self y).const_smul (2⁻¹ : 𝕜)).congr_fderiv ?_
+  ext v
+  rw [smul_apply, add_apply, ContinuousLinearMap.flip_apply, hB v y, ← two_smul 𝕜, smul_smul,
+    inv_mul_cancel₀ two_ne_zero, one_smul]
+
+/-- For a symmetric continuous bilinear map `B` over a field in which `2 ≠ 0`, the differential
+of `z ↦ 2⁻¹ • B z z` at `y` is `B y`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.fderiv_smul_apply_self_of_symm [NeZero (2 : 𝕜)]
+    (B : E →L[𝕜] E →L[𝕜] F) (hB : ∀ v w, B v w = B w v) (y : E) :
+    fderiv 𝕜 (fun z ↦ (2⁻¹ : 𝕜) • B z z) y = B y :=
+  (B.hasFDerivAt_smul_apply_self_of_symm hB y).fderiv
 
 /-- The second derivative of `z ↦ B z z` is the constant `B.flip + B`. -/
 @[simp]

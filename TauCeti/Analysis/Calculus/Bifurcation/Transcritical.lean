@@ -10,11 +10,12 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
 import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Analysis.Normed.Module.QuadraticMap
 import TauCeti.Dynamics.FixedPoints.Persistence
 
@@ -94,18 +95,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable {f : ℝ → E → E} {t : ℝ} {x₀ : E} {M : E →L[ℝ] E} {Q : E →L[ℝ] E →L[ℝ] E}
 
-/-- The derivative of the quadratic map `w ↦ L w + Q w w / 2` is `L + Q w`, for a symmetric `Q`. -/
-private theorem hasFDerivAt_add_smul_apply_self (hQs : ∀ v w, Q v w = Q w v) (L : E →L[ℝ] E)
-    (w : E) : HasFDerivAt (fun w ↦ L w + (2⁻¹ : ℝ) • Q w w) (L + Q w) w := by
-  have hQ := Q.hasFDerivAt_of_bilinear (hasFDerivAt_id w) (hasFDerivAt_id w)
-  refine (L.hasFDerivAt.add (hQ.const_smul (2⁻¹ : ℝ))).congr_fderiv ?_
-  ext v
-  simp only [add_apply, smul_apply, ContinuousLinearMap.precompR_apply,
-    ContinuousLinearMap.precompL_apply, ContinuousLinearMap.compL_apply,
-    ContinuousLinearMap.comp_id, ContinuousLinearMap.id_apply, add_right_inj, id_eq]
-  rw [hQs v w]
-  module
-
 /-- The second partial derivative `Q` of `f t` at `x₀` is symmetric. -/
 private theorem apply_comm_of_hasFDerivAt
     (hdiff : ∀ᶠ p in 𝓝 (t, x₀), DifferentiableAt ℝ (f p.1) p.2)
@@ -165,7 +154,8 @@ private theorem eventually_norm_sub_le
   have hk : ∀ y ∈ closedBall x₀ ρ, HasFDerivWithinAt
       (fun y ↦ f s y - ((s - t) • M (y - x₀) + (2⁻¹ : ℝ) • Q (y - x₀) (y - x₀)))
       (fderiv ℝ (f s) y - ((s - t) • M + Q (y - x₀))) (closedBall x₀ ρ) y := fun y hy ↦ by
-    have hm := (hasFDerivAt_add_smul_apply_self hQs ((s - t) • M) (y - x₀)).comp y
+    have hm := (((s - t) • M).hasFDerivAt.add
+      (Q.hasFDerivAt_smul_apply_self_of_symm hQs (y - x₀))).comp y
       ((hasFDerivAt_id y).sub_const x₀)
     rw [ContinuousLinearMap.comp_id] at hm
     exact ((hball _ (hmem y hy)).1.1.hasFDerivAt.sub hm).hasFDerivWithinAt
@@ -228,25 +218,6 @@ private theorem exists_pos_eventually_apply_ne_zero [FiniteDimensional ℝ E]
     nlinarith [abs_nonneg σ, mul_le_mul_of_nonneg_right hη1 (abs_nonneg σ),
       mul_le_mul_of_nonneg_right hηc hh.le]
 
-/-- A property holding near `(t, x₀)` holds at the points `(s, x₀ + (s - t) w)` for every `s` near
-`t`, uniformly for `w` in a bounded ball. -/
-private theorem eventually_forall_mem_closedBall {P : ℝ × E → Prop}
-    (h : ∀ᶠ p in 𝓝 (t, x₀), P p) (R : ℝ) :
-    ∀ᶠ s in 𝓝 t, ∀ w ∈ closedBall (0 : E) R, P (s, x₀ + (s - t) • w) := by
-  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 h
-  have hlim : Tendsto (fun s : ℝ ↦ |s - t| * (|R| + 1)) (𝓝 t) (𝓝 0) := by
-    have hc : Continuous fun s : ℝ ↦ |s - t| * (|R| + 1) := by fun_prop
-    simpa using hc.tendsto t
-  filter_upwards [hlim.eventually (gt_mem_nhds hr)] with s hs w hw
-  apply hball
-  have hw' : ‖w‖ ≤ |R| := (mem_closedBall_zero_iff.1 hw).trans (le_abs_self R)
-  rw [mem_ball, Prod.dist_eq]
-  dsimp only
-  rw [Real.dist_eq, dist_eq_norm (x₀ + _) x₀, add_sub_cancel_left, norm_smul,
-    Real.norm_eq_abs]
-  exact max_lt (by nlinarith [abs_nonneg (s - t), abs_nonneg R])
-    (by nlinarith [abs_nonneg (s - t), norm_nonneg w])
-
 /-- **The rescaled estimates.** For `s` near `t` and `‖w‖ ≤ R`, the family at
 `x₀ + (s - t) w` is `(s - t)² (M w + Q w w / 2)` up to `δ (s - t)²`, and its derivative is
 `(s - t) (M + Q w)` up to `δ |s - t|`. -/
@@ -264,9 +235,8 @@ private theorem eventually_forall_mem_closedBall_norm_sub_le
   have hη : 0 < η := by positivity
   have hηR : η * (1 + R) * (1 + R) = δ := by
     rw [mul_assoc, div_mul_cancel₀ _ (by positivity)]
-  filter_upwards [eventually_forall_mem_closedBall
-    ((hdiff.and (eventually_norm_sub_le hdiff hA h0 hD hη)).and
-      (eventually_norm_fderiv_sub_le hA hD hη)) R] with s hs w hw
+  filter_upwards [((hdiff.and (eventually_norm_sub_le hdiff hA h0 hD hη)).and
+      (eventually_norm_fderiv_sub_le hA hD hη)).forall_mem_closedBall_add_smul R] with s hs w hw
   obtain ⟨⟨hd, hv⟩, hder⟩ := hs w hw
   simp only [add_sub_cancel_left, norm_smul, Real.norm_eq_abs] at hd hv hder
   have hwR : ‖w‖ ≤ R := mem_closedBall_zero_iff.1 hw
@@ -298,7 +268,7 @@ derivative `1 - (M + Q w)`. -/
 private theorem hasFDerivAt_sub_add_smul_apply_self (hQs : ∀ v w, Q v w = Q w v) (w : E) :
     HasFDerivAt (fun w ↦ w - (M w + (2⁻¹ : ℝ) • Q w w))
       (ContinuousLinearMap.id ℝ E - (M + Q w)) w :=
-  (hasFDerivAt_id w).sub (hasFDerivAt_add_smul_apply_self hQs M w)
+  (hasFDerivAt_id w).sub (M.hasFDerivAt.add (Q.hasFDerivAt_smul_apply_self_of_symm hQs w))
 
 /-- The rescaled map `w ↦ w - σ⁻² g (x₀ + σ w)`, whose fixed points are the points `w` with
 `g (x₀ + σ w) = 0`, has derivative `1 - σ⁻¹ Dg(x₀ + σ w)`. -/
