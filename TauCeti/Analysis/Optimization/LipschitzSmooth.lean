@@ -13,7 +13,9 @@ import Mathlib.Analysis.Calculus.FDeriv.Affine
 import Mathlib.Analysis.Calculus.FDeriv.Const
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Geometry.Euclidean.EulerQuadrilateral
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.InnerProductSpace.RelativeNormBound
 
 /-!
 # Smooth functions
@@ -47,12 +49,13 @@ in terms of the gradient, the sufficient decrease of a gradient step, and the bo
 * `TauCeti.LipschitzSmoothWith.of_lipschitzWith_fderiv`,
   `TauCeti.LipschitzSmoothWith.of_lipschitzWith_gradient`: a differentiable function with a
   `K`-Lipschitz derivative (or gradient) is `K`-smooth.
-* `TauCeti.LipschitzSmoothWith.lipschitzWith_fderiv`,
-  `TauCeti.LipschitzSmoothWith.lipschitzWith_gradient`: conversely, on a real inner product
-  space the derivative (or gradient) of a `K`-smooth function is `K`-Lipschitz.
-* `TauCeti.lipschitzSmoothWith_iff_lipschitzWith_fderiv`,
-  `TauCeti.lipschitzSmoothWith_iff_lipschitzWith_gradient`: the resulting characterizations of
-  `K`-smooth functions.
+* `TauCeti.LipschitzSmoothWith.lipschitzWith_fderiv`: conversely, on a real inner product space
+  the derivative of a `K`-smooth function is `K`-Lipschitz.
+* `TauCeti.LipschitzSmoothWith.lipschitzWith_gradient`: the gradient of a real `K`-smooth function
+  on a real Hilbert space is `K`-Lipschitz.
+* `TauCeti.lipschitzSmoothWith_iff_lipschitzWith_fderiv` (on a real inner product space),
+  `TauCeti.lipschitzSmoothWith_iff_lipschitzWith_gradient` (on a real Hilbert space): the
+  resulting characterizations of `K`-smooth functions.
 * `TauCeti.LipschitzSmoothWith.le_add_inner_gradient_add`,
   `TauCeti.LipschitzSmoothWith.add_inner_gradient_sub_le`: the two quadratic bounds
   `f x + ⟪∇ f x, y - x⟫ - K / 2 * ‖y - x‖ ^ 2 ≤ f y ≤ f x + ⟪∇ f x, y - x⟫ + K / 2 * ‖y - x‖ ^ 2`.
@@ -163,28 +166,26 @@ section RealInnerProductSpace
 variable {E G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup G]
   [NormedSpace ℝ G] {K : ℝ≥0} {f : E → G}
 
+open EuclideanGeometry in
 /-- For a `K`-smooth function on a real inner product space, the derivatives at `x` and `y`
 satisfy `‖(fderiv ℝ f x - fderiv ℝ f y) w‖ ≤ K / 2 * (‖w‖ ^ 2 + ‖x - y‖ ^ 2)`. -/
 private theorem LipschitzSmoothWith.norm_fderiv_sub_apply_le (hf : LipschitzSmoothWith ℝ K f)
     (x y w : E) :
     ‖(fderiv ℝ f x - fderiv ℝ f y) w‖ ≤ K / 2 * (‖w‖ ^ 2 + ‖x - y‖ ^ 2) := by
   -- Compare the Taylor expansions at `x` and `y` at the two points `z, z' = m ± w / 2`, with `m`
-  -- the midpoint of `x` and `y`. The parallelogram law evaluates the sum of the four bounds.
+  -- the midpoint of `x` and `y`. The parallelogram law for the quadrilateral `x z y z'` evaluates
+  -- the sum of the four bounds.
   set z := (2⁻¹ : ℝ) • (x + y + w)
   set z' := (2⁻¹ : ℝ) • (x + y - w)
-  have hz : dist x z ^ 2 + dist y z ^ 2 + dist x z' ^ 2 + dist y z' ^ 2 =
-      ‖w‖ ^ 2 + ‖x - y‖ ^ 2 := by
-    have h₁ : x - z = (2⁻¹ : ℝ) • (x - y - w) := by simp only [z]; module
-    have h₂ : y - z = -((2⁻¹ : ℝ) • (x - y + w)) := by simp only [z]; module
-    have h₃ : x - z' = (2⁻¹ : ℝ) • (x - y + w) := by simp only [z']; module
-    have h₄ : y - z' = -((2⁻¹ : ℝ) • (x - y - w)) := by simp only [z']; module
-    simp only [dist_eq_norm, h₁, h₂, h₃, h₄, norm_neg, norm_smul, mul_pow, norm_inv,
-      Real.norm_ofNat]
-    linear_combination 2⁻¹ * parallelogram_law_with_norm ℝ (x - y) w
+  have hzz : w = z - z' := by simp only [z, z']; module
+  have hz : dist x z ^ 2 + dist z y ^ 2 + dist y z' ^ 2 + dist z' x ^ 2 =
+      dist x y ^ 2 + dist z z' ^ 2 :=
+    (dist_sq_add_dist_sq_add_dist_sq_add_dist_sq_eq_dist_sq_add_dist_sq_iff_midpoint_eq
+      x z y z').2 (by simp only [midpoint_eq_smul_add, invOf_eq_inv, z, z']; module)
+  rw [dist_comm z y, dist_comm z' x, dist_eq_norm z z', ← hzz, dist_eq_norm x y] at hz
   have hw : (fderiv ℝ f x - fderiv ℝ f y) w =
       ((f z' - f x - fderiv ℝ f x (z' - x)) - (f z' - f y - fderiv ℝ f y (z' - y))) -
         ((f z - f x - fderiv ℝ f x (z - x)) - (f z - f y - fderiv ℝ f y (z - y))) := by
-    have hzz : w = z - z' := by simp only [z, z']; module
     rw [hzz, sub_apply]
     simp only [map_sub]
     abel
@@ -202,14 +203,10 @@ theorem LipschitzSmoothWith.lipschitzWith_fderiv (hf : LipschitzSmoothWith ℝ K
   rcases eq_or_ne x y with rfl | hxy
   · simp
   have hd : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have hv : 0 < ‖v‖ := norm_pos_iff.2 hv
-  -- Rescale the direction `v` to the length of `x - y`.
-  have h := hf.norm_fderiv_sub_apply_le x y ((‖x - y‖ / ‖v‖) • v)
-  rw [map_smul, norm_smul, norm_smul, norm_div, norm_norm, norm_norm, div_mul_cancel₀ _ hv.ne',
-    div_mul_eq_mul_div, div_le_iff₀ hv] at h
+  refine ContinuousLinearMap.opNorm_le_of_unit_norm (by positivity) fun v hv ↦ ?_
+  -- Rescale the unit direction `v` to the length of `x - y`.
+  have h := hf.norm_fderiv_sub_apply_le x y (‖x - y‖ • v)
+  simp only [map_smul, norm_smul_of_nonneg (norm_nonneg _), hv, mul_one] at h
   refine le_of_mul_le_mul_left ?_ hd
   linear_combination h
 
@@ -302,7 +299,7 @@ theorem ContinuousAffineMap.lipschitzSmoothWith {𝕜 : Type*} [NontriviallyNorm
     simp [f.fderiv, ← vsub_eq_sub, f.contLinear_apply_vsub]
 
 /-- The quadratic form `x ↦ ⟪A x, x⟫ / 2` of a continuous linear map `A`, symmetric or not, is
-`‖A‖₊`-smooth. For symmetric `A` its gradient at `x` is `A x`
+`‖A‖₊`-smooth. For symmetric `A` on a real Hilbert space its gradient at `x` is `A x`
 (`LinearMap.IsSymmetric.hasGradientAt_inner_apply_self_div_two`). -/
 theorem ContinuousLinearMap.lipschitzSmoothWith_inner_self_div_two {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] (A : E →L[ℝ] E) :
@@ -316,7 +313,6 @@ theorem ContinuousLinearMap.lipschitzSmoothWith_inner_self_div_two {E : Type*}
     rw [(hd x).fderiv]
     simp [inner_sub_left, inner_sub_right]
     ring
-  have h := (norm_inner_le_norm (𝕜 := ℝ) (A (y - x)) (y - x)).trans
-    (mul_le_mul_of_nonneg_right (A.le_opNorm (y - x)) (norm_nonneg _))
+  have h := TauCeti.norm_inner_le_mul_norm_sq_of_norm_le (𝕜 := ℝ) (A.le_opNorm (y - x))
   rw [hr, norm_div, Real.norm_ofNat, dist_eq_norm_sub', coe_nnNorm]
   linear_combination h / 2

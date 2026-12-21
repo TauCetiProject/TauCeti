@@ -20,7 +20,7 @@ If `f` is convex, it lies above each tangent hyperplane by at least `‖∇ f y 
 gradient difference is at most `K` times its inner product with the displacement
 (`ConvexOn.norm_gradient_sub_sq_le_mul_inner`). When `K = 0`, the gradient is constant.
 
-If `f` is `μ`-strongly convex, strong monotonicity and cocoercivity of the gradient combine to
+If `f` is `μ`-strongly convex, the shifted gradient `∇ f - μ • id` is cocoercive, and this gives
 
 `μ * K * ‖x - y‖ ^ 2 + ‖∇ f x - ∇ f y‖ ^ 2 ≤ (μ + K) * ⟪∇ f x - ∇ f y, x - y⟫`
 
@@ -78,10 +78,11 @@ theorem ConvexOn.add_inner_gradient_add_le {E : Type*} [NormedAddCommGroup E]
   · field_simp at hlow hup ⊢
     linarith
 
-/-- **Strong monotonicity and cocoercivity combined.** For a `μ`-strongly convex, `K`-smooth
-function and every real `μ`,
+/-- **The strongly convex gradient inequality.** For a `μ`-strongly convex, `K`-smooth function
+and every real `μ`, cocoercivity of the shifted gradient `∇ f - μ • id` gives
 `μ * K * ‖x - y‖ ^ 2 + ‖∇ f x - ∇ f y‖ ^ 2 ≤ (μ + K) * ⟪∇ f x - ∇ f y, x - y⟫`. For `μ = 0` this
-is the cocoercivity inequality `ConvexOn.norm_gradient_sub_sq_le_mul_inner`. -/
+is the cocoercivity inequality `ConvexOn.norm_gradient_sub_sq_le_mul_inner`; for `0 < μ` it
+combines strong monotonicity and cocoercivity of the gradient. -/
 theorem StrongConvexOn.mul_norm_sub_sq_add_norm_gradient_sub_sq_le {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {K : ℝ≥0} {μ : ℝ} {f : E → ℝ}
     (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f) (x y : E) :
@@ -91,8 +92,9 @@ theorem StrongConvexOn.mul_norm_sub_sq_add_norm_gradient_sub_sq_le {E : Type*}
     (fun x ↦ (hf.differentiable x).hasGradientAt.hasFDerivAt) hf.lipschitzWith_gradient x y
   rw [sub_sub_sub_comm, ← smul_sub] at h
   generalize ∇ f x - ∇ f y = v at h ⊢
-  rw [norm_sub_sq_real, inner_sub_left, real_inner_smul_left, real_inner_smul_right, norm_smul,
-    mul_pow, Real.norm_eq_abs, sq_abs, real_inner_self_eq_norm_sq] at h
+  rw [norm_sub_sq_real, inner_sub_left] at h
+  simp only [real_inner_smul_left, real_inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs,
+    sq_abs, real_inner_self_eq_norm_sq] at h
   linear_combination h
 
 /-- For a `μ`-strongly convex, `K`-smooth function with `0 < μ + K`, the gradient satisfies
@@ -113,7 +115,7 @@ theorem StrongConvexOn.le_of_lipschitzSmoothWith {E : Type*} [NormedAddCommGroup
   obtain ⟨x, hx, y, hy, hxy⟩ := hs'
   have hlow := hs.add_add_le_of_hasFDerivWithinAt hx hy
     (hf.differentiable x).hasFDerivAt.hasFDerivWithinAt
-  have hup := (le_abs_self _).trans (hf.fderiv_norm_le x y)
+  have hup := (Real.le_norm_self _).trans (hf.fderiv_norm_le x y)
   rw [dist_eq_norm_sub'] at hup
   have hd : 0 < ‖y - x‖ ^ 2 := pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hxy.symm)) 2
   exact le_of_mul_le_mul_right (by linear_combination 2 * hlow + 2 * hup) hd

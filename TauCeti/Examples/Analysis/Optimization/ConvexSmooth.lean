@@ -16,9 +16,10 @@ import TauCeti.Analysis.SpecialFunctions.Sigmoid
 # Examples of smooth functions and their gradient inequalities
 
 The sine and the logistic loss have the smoothness constants `1` and `1 / 4`. For
-`K / 2 * ‖x‖ ^ 2 + c` the gradient inequalities for convex smooth functions are equalities. For
-`-‖x‖ ^ 2 / 2 + c`, which is `1`-smooth and not convex, cocoercivity fails at every pair of distinct
-points. The strongly convex inequality is an equality along eigenvectors of a quadratic form.
+`K / 2 * ‖x‖ ^ 2 + c` with `0 ≤ K`, which is convex and `K`-smooth, the gradient inequalities for
+convex smooth functions are equalities. For `-‖x‖ ^ 2 / 2 + c`, which is `1`-smooth and not convex,
+cocoercivity fails at every pair of distinct points. The strongly convex inequality for a quadratic
+form with moduli `μ` and `K` is an equality along eigenvectors with eigenvalue `μ` or `K`.
 -/
 
 open TauCeti Real
@@ -37,18 +38,16 @@ example : ¬ LipschitzSmoothWith ℝ 0 sin := fun h ↦ by
 
 /-- The logistic loss `log (1 + exp x)` is `1 / 4`-smooth. -/
 example : LipschitzSmoothWith ℝ 4⁻¹ fun x ↦ log (1 + exp x) := by
-  have hd (x : ℝ) : HasDerivAt (fun x ↦ log (1 + exp x)) (sigmoid x) x := by
-    convert ((hasDerivAt_exp x).const_add 1).log (by positivity) using 1
-    rw [sigmoid_def, exp_neg]
-    field_simp
-    ring
+  have hd := hasDerivAt_log_one_add_exp
   refine .of_lipschitzWith_gradient (fun x ↦ (hd x).differentiableAt) ?_
   rw [show ∇ (fun x ↦ log (1 + exp x)) = sigmoid from funext fun x ↦ (hd x).hasGradientAt'.gradient]
   exact lipschitzWith_sigmoid
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
-/-- For `K / 2 * ‖x‖ ^ 2 + c` the lower bound for convex smooth functions is an equality. -/
+/-- For `K / 2 * ‖x‖ ^ 2 + c` the two sides of the lower bound for convex smooth functions agree.
+For `0 ≤ K` this is equality in `ConvexOn.add_inner_gradient_add_le`; the identity holds for every
+real `K`. -/
 example {K c : ℝ} (x y : E) :
     let f : E → ℝ := fun z ↦ K / 2 * ‖z‖ ^ 2 + c
     f x + ⟪∇ f x, y - x⟫_ℝ + ‖∇ f y - ∇ f x‖ ^ 2 / (2 * K) = f y := by
@@ -58,7 +57,9 @@ example {K c : ℝ} (x y : E) :
   field_simp
   ring
 
-/-- For `K / 2 * ‖x‖ ^ 2 + c` cocoercivity is an equality. For `K = -1` it reads
+/-- For `K / 2 * ‖x‖ ^ 2 + c` the two sides of the cocoercivity inequality agree. For `0 ≤ K`
+this is equality in `ConvexOn.norm_gradient_sub_sq_le_mul_inner`. For negative `K` it is only a
+signed identity, since the gradient is not cocoercive: for `K = -1` it reads
 `‖∇ f x - ∇ f y‖ ^ 2 = -⟪∇ f x - ∇ f y, x - y⟫`. -/
 example {K c : ℝ} (x y : E) :
     let f : E → ℝ := fun z ↦ K / 2 * ‖z‖ ^ 2 + c
@@ -76,8 +77,8 @@ example {c : ℝ} :
   refine ⟨.of_lipschitzWith_gradient
     (fun x ↦ (hasGradientAt_mul_norm_sq_add (-1) c x).differentiableAt) ?_, fun x y hxy ↦ ?_⟩
   · refine lipschitzWith_iff_norm_sub_le.2 fun x y ↦ ?_
-    rw [gradient_mul_norm_sq_add, gradient_mul_norm_sq_add, ← smul_sub, norm_smul, norm_neg,
-      norm_one, NNReal.coe_one]
+    rw [gradient_mul_norm_sq_add, gradient_mul_norm_sq_add, ← smul_sub]
+    simp only [norm_smul, norm_neg, norm_one, NNReal.coe_one, le_refl]
   · have hd : 0 < ‖x - y‖ ^ 2 := pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hxy)) 2
     simp only [gradient_mul_norm_sq_add, ← smul_sub, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
       real_inner_smul_left, real_inner_self_eq_norm_sq]
@@ -92,6 +93,7 @@ example {A : E →L[ℝ] E} (hA : (A : E →ₗ[ℝ] E).IsSymmetric) {μ K c : �
     μ * K * ‖x - y‖ ^ 2 + ‖∇ f x - ∇ f y‖ ^ 2 = (μ + K) * ⟪∇ f x - ∇ f y, x - y⟫_ℝ := by
   intro f
   rw [(hA.hasGradientAt_inner_apply_self_div_two x).gradient,
-    (hA.hasGradientAt_inner_apply_self_div_two y).gradient, ← map_sub, hxy, norm_smul, mul_pow,
-    Real.norm_eq_abs, sq_abs, real_inner_smul_left, real_inner_self_eq_norm_sq]
+    (hA.hasGradientAt_inner_apply_self_div_two y).gradient, ← map_sub, hxy]
+  simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, real_inner_smul_left,
+    real_inner_self_eq_norm_sq]
   rcases hc with rfl | rfl <;> ring
