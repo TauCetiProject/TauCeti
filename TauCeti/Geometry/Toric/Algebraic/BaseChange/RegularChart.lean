@@ -367,13 +367,10 @@ theorem isLocalization_away_regularChartCoord_prod_X_castLE :
   let _ : Fintype (ToricRay σ) := Fintype.ofEquiv (Fin r) e
   let _ := (chartToTorus R hi σ).toRingHom.toAlgebra
   let m₀ := ∑ ρ : ToricRay σ, dualSemigroupCoord hi hσ hb (Sum.inl ρ)
-  have hm₀ (k) : (m₀ : N →+ ℤ) (b k) = match k with | Sum.inl _ => 1 | Sum.inr _ => 0 := by
+  have hm₀ (ρ : ToricRay σ) : (m₀ : N →+ ℤ) (b (Sum.inl ρ)) = 1 := by
     unfold m₀
     rw [AddSubmonoid.coe_finsetSum, AddMonoidHom.finsetSum_apply]
-    cases k with
-    | inl ρ =>
-      simp [coe_dualSemigroupCoord, Module.Basis.coord_apply, Finsupp.single_apply]
-    | inr _ => simp [coe_dualSemigroupCoord, Module.Basis.coord_apply]
+    simp [coe_dualSemigroupCoord, Module.Basis.coord_apply, Finsupp.single_apply]
   have hf : regularChartCoord R hi hσ hb e
       (∏ j : Fin r, MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j)) = single m₀ 1 := by
     rw [map_prod]
@@ -388,7 +385,7 @@ theorem isLocalization_away_regularChartCoord_prod_X_castLE :
   refine ⟨k, ⟨m + k • (m₀ : N →+ ℤ), (mem_dualSemigroup_iff_of_isPrimitiveGenerator hi
     hσ hb _).2 fun ρ ↦ ?_⟩, rfl⟩
   have := Finset.le_sup (f := fun ρ : ToricRay σ ↦ (-(m (b (Sum.inl ρ)))).toNat) (Finset.mem_univ ρ)
-  rw [AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply, hm₀ (Sum.inl ρ), nsmul_eq_mul, mul_one]
+  rw [AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply, hm₀ ρ, nsmul_eq_mul, mul_one]
   omega
 
 /-- The indices of the boundary coordinates in a regular chart. -/
