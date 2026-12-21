@@ -28,8 +28,8 @@ measurable point, is measurable (`Submodule.measurable_starProjection_comp`).
 
 The projection of an almost everywhere strongly measurable section onto the lines spanned by an
 almost everywhere strongly measurable curve is almost everywhere strongly measurable
-(`MeasureTheory.AEStronglyMeasurable.starProjection_span_singleton`). No measurable structure on
-the space is needed, since the projection onto `𝕜 ∙ v` is `w ↦ (⟪v, w⟫ / ‖v‖ ^ 2) v`.
+(`MeasureTheory.AEStronglyMeasurable.starProjection_span_singleton_apply`). No measurable
+structure on the space is needed, since the projection onto `𝕜 ∙ v` is `w ↦ (⟪v, w⟫ / ‖v‖ ^ 2) v`.
 -/
 
 public section
@@ -102,7 +102,7 @@ omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
 /-- The projection of an almost everywhere strongly measurable section `w` onto the lines
 `𝕜 ∙ v x` spanned by an almost everywhere strongly measurable curve `v` is almost everywhere
 strongly measurable. -/
-theorem starProjection_span_singleton (hv : AEStronglyMeasurable v μ)
+theorem starProjection_span_singleton_apply (hv : AEStronglyMeasurable v μ)
     (hw : AEStronglyMeasurable w μ) :
     AEStronglyMeasurable (fun x ↦ (𝕜 ∙ v x).starProjection (w x)) μ := by
   simp_rw [Submodule.starProjection_singleton]

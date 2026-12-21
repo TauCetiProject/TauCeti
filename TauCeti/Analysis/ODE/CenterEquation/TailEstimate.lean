@@ -10,6 +10,7 @@ public import TauCeti.Analysis.ODE.CenterEquation.Transverse
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.Deriv.Const
 import TauCeti.Analysis.Inequalities.Hardy.Integral
 import TauCeti.Analysis.InnerProductSpace.Projection.Deriv
 import TauCeti.Analysis.InnerProductSpace.Projection.RankOne
@@ -95,15 +96,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-! ### Auxiliary bounds -/
 
-/-- A function vanishing on `(-∞, b]` vanishes near every `t < b`, so its derivative vanishes
-there. -/
-private theorem eventuallyEq_zero_and_deriv_eq_zero {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : ℝ → F} {b t : ℝ} (hf : ∀ s ≤ b, f s = 0) (ht : t < b) :
-    f =ᶠ[𝓝 t] (fun _ ↦ 0) ∧ deriv f t = 0 := by
-  have h : f =ᶠ[𝓝 t] fun _ ↦ 0 := by
-    filter_upwards [Iio_mem_nhds ht] with s hs using hf s hs.le
-  exact ⟨h, by rw [h.deriv_eq, deriv_const]⟩
-
 /-- **The longitudinal component of the linearized equation.** Let `T` be symmetric with
 `T v = -v'`, and let `η = a v + x' + T x` with `x'` orthogonal to `e`. Then the amplitude `a` is
 bounded by `‖v‖⁻¹ ‖Π η‖ + ‖v‖⁻² (‖Q v‖ ‖x'‖ + ‖v'‖ ‖x‖)`, for the projection `Π` onto `ℝ ∙ v` and
@@ -146,9 +138,9 @@ private theorem exists_amplitude {e : E} {v ξ : ℝ → E} {b₀ b : ℝ} (hbb 
   · rcases lt_or_ge b₀ t with ht | ht
     · exact (contDiffAt_const.inner ℝ hξ.contDiffAt).div (contDiffAt_const.inner ℝ hv.contDiffAt)
         (he t ht)
-    · exact (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
-        (eventuallyEq_zero_and_deriv_eq_zero (fun s hs ↦ by simp [hξb s hs])
-          (ht.trans_lt hbb)).1
+    · refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
+      filter_upwards [Iio_mem_nhds (ht.trans_lt hbb)] with s hs
+      simp [hξb s hs.le]
   · rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_sub_right, inner_smul_right]
     rcases lt_or_ge b₀ t with ht | ht
     · rw [div_mul_cancel₀ _ (he t ht), sub_self]
@@ -256,9 +248,9 @@ private theorem exists_amplitude_transverse {e : E} {v ξ : ℝ → E} {B : ℝ 
   obtain ⟨α, hα, hα0, hαX⟩ := exists_amplitude hbb hv hξ hξb fun t ht ↦ (htail t ht).1
   -- the section and its amplitude vanish on `(-∞, b]`, so their derivatives vanish on `(-∞, b₀]`
   have hξ0 : ∀ t ≤ b₀, ξ t = 0 ∧ deriv ξ t = 0 ∧ α t = 0 ∧ deriv α t = 0 := fun t ht ↦
-    ⟨hξb t (ht.trans hbb.le), (eventuallyEq_zero_and_deriv_eq_zero hξb (ht.trans_lt hbb)).2,
-      hα0 t (hξb t (ht.trans hbb.le)), (eventuallyEq_zero_and_deriv_eq_zero
-        (fun s hs ↦ hα0 s (hξb s hs)) (ht.trans_lt hbb)).2⟩
+    ⟨hξb t (ht.trans hbb.le), deriv_eq_zero_of_forall_lt_eq (fun s hs ↦ hξb s hs.le)
+      (ht.trans_lt hbb), hα0 t (hξb t (ht.trans hbb.le)),
+      deriv_eq_zero_of_forall_lt_eq (fun s hs ↦ hα0 s (hξb s hs.le)) (ht.trans_lt hbb)⟩
   set x' : ℝ → E := fun t ↦ deriv ξ t - (α t • deriv v t + deriv α t • v t) with hx'_def
   have hdE : ∀ t, HasDerivAt (fun t ↦ ξ t - α t • v t) (x' t) t := fun t ↦
     (hξ.differentiable one_ne_zero t).hasDerivAt.sub
@@ -387,7 +379,7 @@ private theorem eLpNorm_deriv_amplitude_le [CompleteSpace E] {e : E} {v ξ : ℝ
     (h := fun t ↦ ‖ρ t • x t‖ + ‖deriv (fun t ↦ ρ t • x t) t‖) hq
     (hα.continuous_deriv le_rfl).aestronglyMeasurable
     ((contDiff_tailWeight hv hne).continuous.aestronglyMeasurable.smul
-      (hv.continuous.aestronglyMeasurable.starProjection_span_singleton (𝕜 := ℝ)
+      (hv.continuous.aestronglyMeasurable.starProjection_span_singleton_apply (𝕜 := ℝ)
         ((hξ.continuous_deriv le_rfl).add (hB.clm_apply hξ.continuous)).aestronglyMeasurable))
     (hρx.norm.add (aestronglyMeasurable_deriv _ _).norm) (ae_of_all _ fun t ↦ ?_)).trans ?_
   swap
@@ -469,7 +461,8 @@ private theorem eLpNorm_sqrt_tailWeight_smul_le_of_transverse [CompleteSpace E] 
       exact ⟨he, hBv⟩
   have hW := eLpNorm_transverse_le hq.le hab hv hne hc hB hA hT hξ hξc hα hx hxX
     (fun t h ↦ (h0 t h).2) (fun t ht ↦ ⟨hξb t (ht.trans hbb.le),
-      (eventuallyEq_zero_and_deriv_eq_zero hξb (ht.trans_lt hbb)).2, hα'0 t ht⟩) hsplit hε0
+      deriv_eq_zero_of_forall_lt_eq (fun s hs ↦ hξb s hs.le) (ht.trans_lt hbb), hα'0 t ht⟩)
+      hsplit hε0
     fun t ht ↦ by
       obtain ⟨-, -, -, hδ, -, -, -, hε⟩ := htail t ht
       exact ⟨hδ, hε⟩
@@ -533,7 +526,7 @@ private theorem eLpNorm_tailWeight_smul_deriv_starProjection_le [CompleteSpace E
   refine (eLpNorm_le_mul_add_mul_of_ae_norm_le (A := 1) (B := (2 * K).toNNReal) hq
     (hσ.aestronglyMeasurable.smul (aestronglyMeasurable_deriv _ _))
     (hσ.aestronglyMeasurable.smul
-      (hv.continuous.aestronglyMeasurable.starProjection_span_singleton (𝕜 := ℝ)
+      (hv.continuous.aestronglyMeasurable.starProjection_span_singleton_apply (𝕜 := ℝ)
         ((hξ.continuous_deriv le_rfl).add (hB.clm_apply hξ.continuous)).aestronglyMeasurable))
     (hσ.sqrt.smul hξ.continuous).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)).trans_eq
     (by rw [ENNReal.coe_one, one_mul, ← ENNReal.ofReal_coe_nnreal,
@@ -566,8 +559,8 @@ private theorem eLpNorm_tailWeight_smul_deriv_starProjection_le [CompleteSpace E
       _ ≤ ‖v t‖⁻¹ * ‖(ℝ ∙ v t).starProjection (deriv ξ t + B t (ξ t))‖ +
             2 * (K * √‖v t‖⁻¹) * ‖ξ t‖ := by gcongr
       _ = _ := by rw [sub_add_cancel]; ring
-  · rw [(eventuallyEq_zero_and_deriv_eq_zero (f := fun t ↦ (ℝ ∙ v t).starProjection (ξ t))
-      (fun s hs ↦ by simp [hξb s hs]) (ht.trans_lt hbb)).2, smul_zero, norm_zero]
+  · rw [deriv_eq_zero_of_forall_lt_eq (μ := fun t ↦ (ℝ ∙ v t).starProjection (ξ t)) (c := 0)
+      (fun s hs ↦ by simp [hξb s hs.le]) (ht.trans_lt hbb), smul_zero, norm_zero]
     positivity
 
 
