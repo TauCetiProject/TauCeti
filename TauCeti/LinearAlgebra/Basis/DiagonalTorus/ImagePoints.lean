@@ -43,7 +43,9 @@ private theorem imageCharEquiv_apply_mk
       s (Multiplicative.ofAdd ⟨Fintype.linearCombination ℤ v x, LinearMap.mem_range_self _ x⟩) := by
   let e := (Fintype.linearCombination ℤ v).quotKerEquivRange.toAddEquiv.toMultiplicative
   rw [imageCharEquiv, MulEquiv.trans_apply]
-  change (e.symm.monoidHomCongrLeft s) (Multiplicative.ofAdd (Submodule.Quotient.mk x)) = _
+  have heval := AddChar.toMonoidHomEquiv_symm_apply
+    (e.symm.monoidHomCongrLeft s) (Submodule.Quotient.mk x)
+  refine heval.trans ?_
   rw [MulEquiv.monoidHomCongrLeft_apply, MonoidHom.comp_apply, MulEquiv.symm_symm]
   exact congrArg s <|
     (AddEquiv.toMultiplicative_apply_apply

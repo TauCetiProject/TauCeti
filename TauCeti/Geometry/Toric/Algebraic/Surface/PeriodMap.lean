@@ -170,32 +170,6 @@ theorem torusToImagePoints_eq_comp :
   -- The linear-map and linear-equivalence coercions evaluate determinant duality identically.
   rfl
 
-private theorem torusToImagePoints_eq_domRestrictHom_comp :
-    let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
-    let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
-    u.torusToImagePoints j (A := A) =
-      (MonoidHom.domRestrictHom S Aˣ).comp d.symm.monoidHomCongrLeft.toMonoidHom := by
-  intro S d
-  refine (u.torusToImagePoints_eq_comp hN j).trans ?_
-  refine MonoidHom.ext fun τ ↦ MonoidHom.ext fun x ↦ ?_
-  let P := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
-  let xS : S := P.multiplicativeSubgroupEquiv x
-  have hx : xS = x := P.multiplicativeSubgroupEquiv_apply x
-  have hsub : S.subtype xS = P.subtype.toAddMonoidHom.toMultiplicative x :=
-    (congrArg S.subtype hx).trans
-      (DFunLike.congr_fun (Submodule.toAddSubgroup_toSubgroup_subtype P) x)
-  trans τ (d (S.subtype xS))
-  · simpa only [MonoidHom.comp_apply, MonoidHom.compHom'_apply_apply, MulEquiv.coe_toMonoidHom]
-      using congrArg (fun y ↦ τ (d y)) hsub.symm
-  · have h (y : S) : ((MonoidHom.domRestrictHom S Aˣ).comp d.symm.monoidHomCongrLeft.toMonoidHom)
-          τ y = τ (d (S.subtype y)) := by
-      simp only [MonoidHom.comp_apply, MonoidHom.domRestrictHom_apply, MonoidHom.domRestrict_apply,
-        MulEquiv.coe_toMonoidHom, MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm,
-        Subgroup.coe_subtype]
-      exact congrArg τ (congrFun (MulEquiv.coe_toMonoidHom d) (y : Multiplicative N))
-    rw [← hx]
-    exact (h xS).symm
-
 private theorem map_ker_torusActionPoints :
     let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
     let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
@@ -205,7 +179,7 @@ private theorem map_ker_torusActionPoints :
   let e := d.symm.monoidHomCongrLeft (N := Aˣ)
   let ρ := MonoidHom.domRestrictHom S Aˣ
   have hρ : (u.torusToImagePoints j (A := A)).ker = (ρ.comp e.toMonoidHom).ker :=
-    congrArg MonoidHom.ker (u.torusToImagePoints_eq_domRestrictHom_comp hN j)
+    congrArg MonoidHom.ker (u.torusToImagePoints_eq_comp hN j)
   have hker : (u.torusActionPoints j (A := A)).ker = (u.torusToImagePoints j).ker := by
     rw [← u.imagePointsMap_comp_torusToImagePoints j,
       MonoidHom.ker_comp_of_injective _ _ (imagePointsMap_injective (u ∘ j))]
@@ -286,13 +260,7 @@ private noncomputable def rationalOrbitCokernelEquivSubtype [Module.Free ℤ N]
           (Multiplicative N →* Aˣ) →* _).range) :=
   QuotientGroup.quotientMulEquivOfEq <| by
     let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
-    have hcomp : MonoidHom.compHom' d.toMonoidHom =
-        (d.symm.monoidHomCongrLeft (N := Aˣ)).toMonoidHom := by
-      refine MonoidHom.ext fun χ ↦ MonoidHom.ext fun x ↦ ?_
-      simp only [MonoidHom.compHom'_apply_apply, MulEquiv.coe_toMonoidHom,
-        MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm, MonoidHom.comp_apply]
-      exact congrArg χ (congrFun (MulEquiv.coe_toMonoidHom d) x).symm
-    rw [u.torusToImagePoints_eq_comp hN, hcomp, MonoidHom.range_comp_of_surjective _ _
+    rw [u.torusToImagePoints_eq_comp hN, MonoidHom.range_comp_of_surjective _ _
       (d.symm.monoidHomCongrLeft (N := Aˣ)).surjective]
 /-- The unique obstruction class in `rationalOrbitCokernel` separating two same-period tuples. -/
 noncomputable def orbitObstruction {A : Type*} [CommRing A] {t₁ t₂ : κ → Aˣ}
@@ -367,9 +335,14 @@ noncomputable def rationalOrbitCokernelEquivExt {N : Type w} [AddCommGroup N]
         (ModuleCat.of ℤ (Additive Aˣ)) 1 :=
   let S := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
   let eExt := S.linearHomCokernelEquivExt (k := ℤ) (ModuleCat.of ℤ (Additive Aˣ))
+  -- Use the linear structure from the Ext comparison when taking its underlying additive map.
+  let eExtAdd :=
+    letI : CategoryTheory.Linear ℤ (ModuleCat.{w} ℤ) := ModuleCat.Algebra.instLinear
+    letI := Ext.instModule (R := ℤ) (X := ModuleCat.of ℤ (N ⧸ S))
+      (Y := ModuleCat.of ℤ (Additive Aˣ)) (n := 1)
+    eExt.toAddEquiv
   ((u.rationalOrbitCokernelEquivSubtype hN j A).toAdditive.trans
-    ((S.mulHomCokernelAddEquiv Aˣ).trans
-      (AddEquiv.mk' eExt.toEquiv eExt.map_add'))).toIntLinearEquiv
+    ((S.mulHomCokernelAddEquiv Aˣ).trans eExtAdd)).toIntLinearEquiv
 /-- A representative maps to the class of the presentation pushed out by its linear character. -/
 @[simp] theorem rationalOrbitCokernelEquivExt_mk {N : Type w} [AddCommGroup N]
     {ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ} {ι : Type*} [AddTorsor (ZMod n) ι] [Module.Free ℤ N]
@@ -381,9 +354,10 @@ noncomputable def rationalOrbitCokernelEquivExt {N : Type w} [AddCommGroup N]
       (LinearMap.range V).shortExact_quotientShortComplex.extClass.comp
         (Ext.mk₀ (ModuleCat.ofHom s.toAdditiveRight.toIntLinearMap)) (add_zero 1) := by
   simp only [rationalOrbitCokernelEquivExt, AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply,
-    AddEquiv.mk', AddEquiv.coe_mk, LinearEquiv.coe_toEquiv, MulEquiv.toAdditive_apply_apply,
+    LinearEquiv.coe_toAddEquiv, MulEquiv.toAdditive_apply_apply,
     toMul_ofMul, rationalOrbitCokernelEquivSubtype, QuotientGroup.quotientMulEquivOfEq_mk]
-  rw [Submodule.mulHomCokernelAddEquiv_mk, Submodule.linearHomCokernelEquivExt_mk]
+  rw [Submodule.mulHomCokernelAddEquiv_mk]
+  exact Submodule.linearHomCokernelEquivExt_mk _ _ _
 
 variable [Module.Free ℤ N]
 /-- The nonunit diagonal entries of a Smith normal form of the lattice generated by

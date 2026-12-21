@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import TauCeti.Algebra.Category.ModuleCat.Quotient
 public import Mathlib.RingTheory.FiniteLength
 import TauCeti.Algebra.Module.LinearMap.FiniteLength
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Hom cocycles compute Ext¹
@@ -57,14 +58,15 @@ noncomputable def _root_.Submodule.linearHomCokernelEquivExt (S : Submodule A P�
       Ext (ModuleCat.of A (P₀ ⧸ S)) N 1 := by
   let e : (S →ₗ[A] N) ≃ₗ[k] (ModuleCat.of A S ⟶ N) :=
     (ModuleCat.homLinearEquiv (M := ModuleCat.of A S) (N := N) (S := k)).symm
+  let eAmbient : (P₀ →ₗ[A] N) ≃ₗ[k] (ModuleCat.of A P₀ ⟶ N) :=
+    (ModuleCat.homLinearEquiv (M := ModuleCat.of A P₀) (N := N) (S := k)).symm
   have hmap : (range (S.subtype.lcomp k N)).map e.toLinearMap =
       (Linear.leftComp k N (ModuleCat.ofHom S.subtype)).range := by
-    ext h
-    constructor
-    · rintro ⟨g, ⟨a, rfl⟩, rfl⟩
-      exact ⟨ModuleCat.ofHom a, rfl⟩
-    · rintro ⟨a, rfl⟩
-      exact ⟨a.hom.comp S.subtype, ⟨a.hom, rfl⟩, rfl⟩
+    refine map_range_eq_range_of_comp_eq _ eAmbient.surjective ?_
+    apply LinearMap.ext
+    intro a
+    apply ModuleCat.hom_ext
+    rfl
   exact (Submodule.Quotient.equiv _ _ e hmap).trans
     (homCokernelEquivExt k S.shortExact_quotientShortComplex N)
 
