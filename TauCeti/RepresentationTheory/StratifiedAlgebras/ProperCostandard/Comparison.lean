@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Hom
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Support
+import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Hom
 
 /-!
 # Comparing proper and ordinary costandards
@@ -13,6 +14,9 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.H
 The comparison is an isomorphism precisely when every map from the ordinary
 costandard to an excluded envelope that kills the marked image is zero. It suffices to
 test maps to ordinary costandards within the stratum.
+
+This dualizes the comparison of ordinary and proper standards
+from [Tau Ceti #62448](https://github.com/TauCetiProject/TauCeti/pull/62448).
 -/
 
 public section
@@ -102,9 +106,8 @@ theorem isIso_properCostandardToCostandard_iff_forall_eq_zero_of_costandardLift_
     intro j hj f hf
     by_cases hji : j ≤ i
     · have hij := not_lt_iff_le_imp_ge.mp hj hji
-      have hk (k : I) (hkj : ¬k ≤ j) (g : E j ⟶ E k) : (costandardι E i ≫ f) ≫ g = 0 := by
-        rw [Category.assoc]
-        exact costandardι_comp_eq_zero E i (fun hki ↦ hkj (hki.trans hij)) _
+      have hk : ∀ k, ¬k ≤ j → ∀ g : E j ⟶ E k, (costandardι E i ≫ f) ≫ g = 0 :=
+        fun _ hkj ↦ costandardι_comp_comp_eq_zero hij hkj f
       have he := hu j hji hij (costandardLift E j (costandardι E i ≫ f) hk)
         (Limits.zero_of_comp_mono (costandardι E j) (by
           rw [Category.assoc, costandardLift_ι, ← Category.assoc, costandardLift_ι, hf]))

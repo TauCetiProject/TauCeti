@@ -157,20 +157,19 @@ theorem properCostandardSocle_ι : properCostandardSocle ι i ≫ properCostanda
 instance [Mono (ι i)] : Mono (properCostandardSocle ι i) :=
   mono_of_mono_fac (properCostandardSocle_ι ι i)
 
+/-- An essential image remains essential in the proper costandard. -/
+theorem isEssential_range_properCostandardSocle (h : IsEssential (LinearMap.range (ι i).hom)) :
+    IsEssential (LinearMap.range (properCostandardSocle ι i).hom) := by
+  rw [properCostandardSocle_hom, LinearMap.range_codRestrict]
+  exact h.comap _
+
 /-- An essential embedding remains essential in the proper costandard. -/
 theorem isEssentialMono_properCostandardSocle (h : IsEssentialMono (ι i)) :
     IsEssentialMono (properCostandardSocle ι i) := by
   have := h.mono
   apply (ModuleCat.isEssentialMono_iff _).mpr
   refine ⟨(ModuleCat.mono_iff_injective _).mp inferInstance, ?_⟩
-  rw [properCostandardSocle_hom, LinearMap.range_codRestrict]
-  exact ((ModuleCat.isEssentialMono_iff _).mp h).2.comap _
-
-/-- An essential image remains essential in the proper costandard. -/
-theorem isEssential_range_properCostandardSocle (h : IsEssential (LinearMap.range (ι i).hom)) :
-    IsEssential (LinearMap.range (properCostandardSocle ι i).hom) := by
-  rw [properCostandardSocle_hom, LinearMap.range_codRestrict]
-  exact h.comap _
+  exact isEssential_range_properCostandardSocle ι i ((ModuleCat.isEssentialMono_iff _).mp h).2
 
 /-- A semisimple essential image is the full socle. -/
 theorem range_properCostandardSocle_eq_socle [IsSemisimpleModule R (L i)]

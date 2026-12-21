@@ -19,6 +19,9 @@ when the source inclusion is monic and the target ambient object is injective.
 For a simple source mark and an injective envelope at the target, restriction gives
 the additive equivalence `properCostandardHomEquiv`
 and, on endomorphisms, the ring isomorphism `properCostandardSocleEndEquiv`.
+
+This dualizes the description of proper-standard endomorphisms by their action on the head
+from [Tau Ceti #62448](https://github.com/TauCetiProject/TauCeti/pull/62448).
 -/
 
 public section

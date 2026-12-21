@@ -58,17 +58,6 @@ section
 variable (hi : IsEssentialMono (ι i))
 
 include hi hp in
-private theorem jordanHolderMultiplicity_submoduleOf_range_eq (j : I) :
-    jordanHolderMultiplicity R ((LinearMap.range (ι i).hom).submoduleOf p) (L j) =
-      jordanHolderMultiplicity R (L i) (L j) := by
-  have hne : p.subtype ≠ 0 := fun h ↦ hp (by simpa using congrArg LinearMap.range h)
-  obtain ⟨hinj, hess⟩ := (ModuleCat.isEssentialMono_iff _).mp hi
-  have hle := (hess.range_le_range_of_ne_zero hne).trans_eq p.range_subtype
-  let e := LinearEquiv.ofInjective (ι i).hom hinj
-  exact jordanHolderMultiplicity_eq_of_linearEquiv
-    ((Submodule.submoduleOfEquivOfLe hle).trans e.symm) (L j)
-
-include hi hp in
 /-- For a nonzero submodule containing the essential simple socle, membership is tested
 by comparing its multiplicities at excluded labels with those of the socle. -/
 theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq [LT I]
@@ -77,7 +66,8 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq [LT I]
     p ≤ properCostandardSubmodule ι i ↔ ∀ j, ¬j < i →
       jordanHolderMultiplicity R p (L j) = jordanHolderMultiplicity R (L i) (L j) := by
   rw [le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_submoduleOf i p hL hι]
-  simp only [jordanHolderMultiplicity_submoduleOf_range_eq i p hp hi]
+  obtain ⟨hinj, hess⟩ := (ModuleCat.isEssentialMono_iff _).mp hi
+  simp only [hess.jordanHolderMultiplicity_submoduleOf_range_eq hinj hp]
 
 include hi hp in
 /-- For distinct representatives at the tested labels, only the diagonal contributes. -/
@@ -111,7 +101,7 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one_of_sing
   have := hi.injective_obj
   let q := (LinearMap.range (ι i).hom).submoduleOf p
   have hdiag := hi.forall_eq_zero_of_submodule_iff_jordanHolderMultiplicity_eq q
-  rw [jordanHolderMultiplicity_submoduleOf_range_eq i p hp hi.isEssentialMono i,
+  rw [hi.isEssential_range.jordanHolderMultiplicity_submoduleOf_range_eq hi.injective hp (L i),
     jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (LinearEquiv.refl R _)]
     at hdiag
   rw [← hdiag]
@@ -121,12 +111,12 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one_of_sing
   intro h x hx
   refine (mem_properCostandardSubmodule_iff ι i x).mpr fun j hj f hf ↦ ?_
   by_cases hji : j ≤ i
-  · obtain rfl := hsingle j hji (not_lt_iff_le_imp_ge.mp hj hji)
+  · have hji_eq := hsingle j hji (not_lt_iff_le_imp_ge.mp hj hji)
+    subst j
     have he : f.hom.comp p.subtype = 0 := by
-      apply h
-      rintro y ⟨z, hz⟩
-      rw [LinearMap.comp_apply, ← hz]
-      exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom hf) z
+      have hker : LinearMap.range (ι i).hom ≤ LinearMap.ker f.hom :=
+        LinearMap.range_le_ker_iff.mpr (ModuleCat.hom_ext_iff.mp hf)
+      exact h _ fun _ hy ↦ hker hy
     exact DFunLike.congr_fun he (⟨x, hx⟩ : p)
   · obtain ⟨y, rfl⟩ := hs hx
     exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (costandardι_comp_eq_zero E i hji f)) y

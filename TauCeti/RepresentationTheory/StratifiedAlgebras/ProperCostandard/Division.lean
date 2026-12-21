@@ -17,6 +17,10 @@ larger stratum, assume that no other label there represents the given simple.
 Then maps to costandards at those other labels must also vanish. Neither
 assertion requires finite length.
 
+This dualizes the criterion for a standard to be proper in terms of its
+endomorphisms and maps between distinct labels in its stratum
+from [Tau Ceti #62448](https://github.com/TauCetiProject/TauCeti/pull/62448).
+
 ## References
 
 * V. Dlab and C. M. Ringel, [The module theoretical approach to quasi-hereditary

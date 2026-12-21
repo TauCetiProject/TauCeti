@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Basic
-import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Module.LinearMap.Defs
 
 /-!
@@ -98,19 +98,19 @@ theorem eq_zero_of_le_properCostandardSubmodule {p : Submodule R (E i)}
     f = 0 := by
   let q := LinearMap.range (ι i).hom
   let u := q.mkQ.comp p.subtype
-  have hk : LinearMap.ker u.rangeRestrict ≤ LinearMap.ker f := by
-    rw [LinearMap.ker_rangeRestrict, LinearMap.ker_comp, Submodule.ker_mkQ]
-    exact fun x hx ↦ hf x hx
-  let a := LinearMap.liftOfSurjective u.surjective_rangeRestrict ⟨f, hk⟩
-  have inj := Module.injective_module_of_injective_object R (E j)
-  obtain ⟨g, hg⟩ := inj.out (LinearMap.range u).subtype (LinearMap.range u).injective_subtype a
+  have hu := ShortComplex.Exact.moduleCat_of_range_eq_ker (ModuleCat.ofHom u.ker.subtype)
+    (ModuleCat.ofHom u) u.ker.range_subtype
+  have hk : ModuleCat.ofHom u.ker.subtype ≫ ModuleCat.ofHom f = 0 := by
+    apply ModuleCat.hom_ext
+    refine LinearMap.ext fun x ↦ hf x.val ?_
+    exact (Submodule.Quotient.mk_eq_zero q).mp (LinearMap.mem_ker.mp x.property)
+  let g := hu.descToInjective (J := E j) (ModuleCat.ofHom f) hk
+  have hg : ModuleCat.ofHom u ≫ g = ModuleCat.ofHom f := hu.comp_descToInjective _ _
   rw [properCostandardSubmodule_def] at h
   refine LinearMap.ext fun x ↦ ?_
   have hx := h x.property
   rw [Submodule.mem_comap, Module.mem_cotraceFamily_iff] at hx
-  have hz : g (u x) = 0 := hx ⟨j, hj⟩ g
-  exact (LinearMap.equivOfSurjective_apply u.surjective_rangeRestrict hk (m := x)).symm.trans
-    ((hg (u.rangeRestrict x)).symm.trans hz)
+  exact (DFunLike.congr_fun (ModuleCat.hom_ext_iff.mp hg) x).symm.trans (hx ⟨j, hj⟩ g.hom)
 
 /-- A submodule lies in the proper costandard exactly when the quotient by its
 intersection with the marked image has strictly lower support. -/
@@ -127,9 +127,9 @@ theorem le_properCostandardSubmodule_iff
     refine (mem_properCostandardSubmodule_iff ι i x).mpr fun j hj f hf ↦ ?_
     have he : f.hom.comp p.subtype = 0 := by
       apply h j hj
-      rintro y ⟨z, hz⟩
-      rw [LinearMap.comp_apply, Submodule.subtype_apply, ← hz]
-      exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom hf) z
+      have hker : LinearMap.range (ι i).hom ≤ LinearMap.ker f.hom :=
+        LinearMap.range_le_ker_iff.mpr (ModuleCat.hom_ext_iff.mp hf)
+      exact fun _ hy ↦ hker hy
     exact DFunLike.congr_fun he (⟨x, hx⟩ : p)
 
 end TauCeti.StratifiedAlgebras

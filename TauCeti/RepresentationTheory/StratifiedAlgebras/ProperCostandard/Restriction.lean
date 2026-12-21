@@ -6,14 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Hom
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Hom
 
 /-!
 # Restricting maps of costandards
 
 For labels `i ≤ j`, every map of costandards restricts to the proper
-costandards. All maps between proper costandards arise this way. The kernel
-consists precisely of the nonisomorphisms, without a length assumption.
+costandards when the marked source is simple and the target mark is an
+essential embedding into an injective module. All maps between proper
+costandards then arise this way. If both marks are injective envelopes of
+simple modules, restriction kills precisely the nonisomorphisms, without
+a length assumption.
+
+This dualizes the descent of maps between standards to proper standards
+from [Tau Ceti #62448](https://github.com/TauCetiProject/TauCeti/pull/62448).
 -/
 
 public section
@@ -107,7 +114,8 @@ theorem properCostandardMap_eq_zero_iff :
     Category.assoc, properCostandardMap_toCostandard, ← Category.assoc,
     properCostandardSocle_toCostandard]
 
-/-- For labels `i ≤ j`, restriction kills exactly the nonisomorphisms. -/
+/-- For labels `i ≤ j`, if both marked maps are injective envelopes of simple
+modules, restriction kills exactly the nonisomorphisms. -/
 theorem properCostandardMap_eq_zero_iff_not_isIso [Simple (L j)] [Injective (E i)]
     (ei : IsEssentialMono (ι i)) :
     properCostandardMap hi hj ej hij f = 0 ↔ ¬IsIso f := by

@@ -62,6 +62,21 @@ theorem IsEssential.jordanHolderMultiplicity_ne_zero_of_ne_zero
   jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule.mpr
     (h.exists_surjective_from_submodule_of_ne_zero hf)
 
+/-- The intersection of an essential simple image with a nonzero submodule
+has the same multiplicities as the simple module. -/
+theorem IsEssential.jordanHolderMultiplicity_submoduleOf_range_eq
+    (h : IsEssential (LinearMap.range e)) (he : Function.Injective e)
+    {p : Submodule R I} (hp : p ≠ ⊥)
+    [IsNoetherian R ((LinearMap.range e).submoduleOf p)]
+    [IsArtinian R ((LinearMap.range e).submoduleOf p)]
+    (T : Type*) [AddCommGroup T] [Module R T] :
+    jordanHolderMultiplicity R ((LinearMap.range e).submoduleOf p) T =
+      jordanHolderMultiplicity R S T := by
+  have hne : p.subtype ≠ 0 := fun h ↦ hp (by simpa using congrArg LinearMap.range h)
+  have hle := (h.range_le_range_of_ne_zero hne).trans_eq p.range_subtype
+  exact jordanHolderMultiplicity_eq_of_linearEquiv
+    ((Submodule.submoduleOfEquivOfLe hle).trans (LinearEquiv.ofInjective e he).symm) T
+
 namespace IsInjectiveEnvelope
 
 variable (he : IsInjectiveEnvelope e)
