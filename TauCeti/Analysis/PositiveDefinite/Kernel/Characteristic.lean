@@ -18,8 +18,8 @@ import TauCeti.Analysis.Calculus.BumpFunction.Basic
 A real positive-definite kernel `k` on a measurable space is *characteristic* when its kernel mean
 embedding `m μ = ∫ Φ dμ` is injective on the probability measures whose canonical feature map `Φ`
 is integrable (`Matrix.PosSemidef.IsCharacteristic`); equivalently, the maximum mean discrepancy
-separates those probability measures. By `Matrix.PosSemidef.kernelMeanEmbedding_inj`, jointly
-continuous universal kernels on compact metrizable spaces are characteristic.
+separates those probability measures. Jointly continuous universal kernels on compact metrizable
+spaces are characteristic (`Matrix.PosSemidef.isCharacteristic_of_isUniversalKernel`).
 
 On a second-countable real inner product space `E` with its Borel `σ`-algebra, consider a
 translation-invariant kernel with a finite spectral measure `Λ` in the `2π` Fourier convention,
@@ -97,6 +97,13 @@ theorem isCharacteristic_iff_mmd_eq_zero (hk : Matrix.PosSemidef k) :
       hk.mmd μ ν = 0 → μ = ν := by
   simp only [isCharacteristic_def, mmd_eq_zero_iff]
 
+/-- A jointly continuous universal kernel on a compact Borel space with outer approximation
+of closed sets is characteristic. -/
+theorem isCharacteristic_of_isUniversalKernel [TopologicalSpace X] [CompactSpace X]
+    [BorelSpace X] [HasOuterApproxClosed X] (hk : Matrix.PosSemidef k)
+    (hkc : Continuous (uncurry k)) (hku : TauCeti.IsUniversalKernel k) : hk.IsCharacteristic :=
+  fun _ _ _ _ _ _ h ↦ (hk.kernelMeanEmbedding_inj hkc hku).1 h
+
 end Basic
 
 section TranslationInvariant
@@ -118,7 +125,8 @@ theorem mmd_sq_eq_integral_charFun [SecondCountableTopology E] (hk : Matrix.PosS
         ∫ q, ‖charFun μ ((2 * π) • q) - charFun ν ((2 * π) • q)‖ ^ 2 ∂Λ := by
   set Λ' := Λ.map ((2 * π) • ·)
   have hk' (x y : E) : k x y = (charFun Λ' (x - y)).re := by
-    rw [← TauCeti.re_integral_fourierAtom_eq_re_charFun_map, ← hΛ, ofReal_re]
+    simpa only [TauCeti.integral_fourierAtom_eq_conj_charFun_map, ofReal_re, conj_re] using
+      congrArg Complex.re (hΛ x y)
   have hkc : Continuous (uncurry k) := by
     rw [show uncurry k = fun z : E × E ↦ (charFun Λ' (z.1 - z.2)).re from funext fun z ↦ hk' _ _]
     exact continuous_re.comp (TauCeti.continuous_charFun_of_opensMeasurableSpace.comp

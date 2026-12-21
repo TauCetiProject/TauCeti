@@ -113,12 +113,15 @@ theorem _root_.TauCeti.exists_integral_smul_fourierAtom_eq_of_even {ψ : V → �
   set Φ : V → ℂ := fun v ↦ (ψ v : ℂ)
   set F : SchwartzMap V ℂ := (hψc.comp_left Complex.ofReal_zero).toSchwartzMap
     (Complex.ofRealCLM.contDiff.comp hψ)
-  have hFinv : ⇑(𝓕⁻ F : SchwartzMap V ℂ) = 𝓕⁻ Φ := SchwartzMap.fourierInv_coe F
+  -- The Schwartz map stores ofReal ∘ ψ as its underlying function, definitionally Φ.
+  have hF : ⇑F = Φ := rfl
+  have hFinv : ⇑(𝓕⁻ F : SchwartzMap V ℂ) = 𝓕⁻ Φ := by
+    rw [SchwartzMap.fourierInv_coe, hF]
   have hreal (x : V) : 𝓕⁻ Φ x = ((𝓕⁻ Φ x).re : ℂ) :=
     TauCeti.fourierInv_eq_re_of_map_neg_eq_conj Φ (fun v ↦ by simp [Φ, heven]) x
   have hinv : 𝓕 (𝓕⁻ Φ) = Φ := by
     have h := congrArg (⇑) (FourierInvPair.fourier_fourierInv_eq (F := SchwartzMap V ℂ) F)
-    rwa [SchwartzMap.fourier_coe, hFinv] at h
+    rwa [SchwartzMap.fourier_coe, hFinv, hF] at h
   refine ⟨fun x ↦ (𝓕⁻ Φ x).re, ?_, ?_, fun ξ ↦ ?_⟩
   · have h := ((𝓕⁻ F : SchwartzMap V ℂ).integrable (μ := volume)).re
     rwa [hFinv] at h

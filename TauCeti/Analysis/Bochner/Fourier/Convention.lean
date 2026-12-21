@@ -30,7 +30,7 @@ measure-uniqueness theorem — the uniqueness half of Bochner's theorem — cons
 
 * `TauCeti.integral_fourierAtom_eq_charFun_neg_two_pi_smul`: the Fourier-convention integral is
   `charFun μ ((-2π) • a)`.
-* `TauCeti.re_integral_fourierAtom_eq_re_charFun_map`: its real part is the real part of the
+* `TauCeti.integral_fourierAtom_eq_conj_charFun_map`: the integral is the conjugate of the
   characteristic function of the image of `μ` under scaling by `2π`.
 * `TauCeti.fourier_eq_integral_fourierAtom_mul`: the Fourier transform `𝓕 F` is the
   integral of `F` against the Fourier atom.
@@ -55,7 +55,7 @@ measure-uniqueness theorem — the uniqueness half of Bochner's theorem — cons
 public section
 
 open MeasureTheory Complex
-open scoped ComplexOrder FourierTransform
+open scoped ComplexOrder FourierTransform ComplexConjugate
 
 namespace TauCeti
 
@@ -85,11 +85,11 @@ theorem integral_fourierAtom_eq_charFun_neg_two_pi_smul (a : V) :
   simpa only [fourierAtom_apply, neg_mul] using
     integral_exp_neg_two_pi_inner_eq_charFun_neg_two_pi_smul (μ := μ) a
 
-/-- The real part of the Fourier-convention integral of a measure is the real part of the
+/-- The Fourier-convention integral of a measure is the conjugate of the
 characteristic function of the image of the measure under scaling by `2π`. -/
-theorem re_integral_fourierAtom_eq_re_charFun_map [BorelSpace V] (a : V) :
-    (∫ q, fourierAtom a q ∂μ).re = (charFun (μ.map ((2 * Real.pi) • ·)) a).re := by
-  rw [integral_fourierAtom_eq_charFun_neg_two_pi_smul, neg_mul, neg_smul, charFun_neg, conj_re,
+theorem integral_fourierAtom_eq_conj_charFun_map [BorelSpace V] (a : V) :
+    ∫ q, fourierAtom a q ∂μ = conj (charFun (μ.map ((2 * Real.pi) • ·)) a) := by
+  rw [integral_fourierAtom_eq_charFun_neg_two_pi_smul, neg_mul, neg_smul, charFun_neg,
     charFun_map_smul]
 
 /-- The scaling constant `-2π` of the Fourier convention is nonzero. -/
