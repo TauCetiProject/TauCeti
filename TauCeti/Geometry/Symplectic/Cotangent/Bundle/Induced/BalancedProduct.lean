@@ -9,10 +9,12 @@ public import TauCeti.Geometry.Lie.Subgroup.BalancedProduct
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.MomentMap
 public import TauCeti.Geometry.Symplectic.Manifold.Descent
+public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 import TauCeti.Geometry.Lie.FundamentalVectorField.Coadjoint
 import TauCeti.Geometry.Manifold.GroupAction.BalancedProduct
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
 /-!
 # Symplectic induction: the induced form on `G ×_K N`
@@ -95,6 +97,11 @@ the action near the orbit of `p`, with moment map `[g, η, v] ↦ Ad*_g (ν + η
   diffeomorphism `φ` it is a symplectomorphism, by
   `mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm` in the namespace
   `TauCeti.CotangentBundle`.
+* `TauCeti.CotangentBundle.isSymplecticMap_congrRightDiffeomorphRightTranslation`: the same
+  statement as a symplectic map between the induced forms; so
+  (`isSymplecticMapOn_balancedProductInducedForm_trans_congrRightDiffeomorphRightTranslation`)
+  a symplectic chart onto `G ×_K N`, followed by this diffeomorphism, is a symplectic chart onto
+  `G ×_K N'`.
 * `TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_of_isMulCommutative`,
   `TauCeti.CotangentBundle.balancedProductInducedMomentMap_smul_of_isMulCommutative`,
   `TauCeti.CotangentBundle.range_balancedProductInducedMomentMap_of_isMulCommutative`: for a
@@ -672,6 +679,72 @@ theorem mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedFo
     (BalancedProduct.contMDiff_mapRight_rightTranslation hφK φ.contMDiff)
     (BalancedProduct.coe_congrRightDiffeomorphRightTranslation φ hφK)]
   exact mpullback_mapRight_balancedProductInducedForm hφK φ.contMDiff hfφ hσφ
+
+/-- **The fibre diffeomorphism of balanced products is symplectic.** Let `φ : N ≃ N'` be a
+`K`-equivariant diffeomorphism with `f' ∘ φ = f` and `φ^* σ' = σ`. Then the diffeomorphism
+`[g, n] ↦ [g, φ n]` of `G ×_K N` onto `G ×_K N'` is a symplectic map from the induced form of
+`(N, σ, f)` to that of `(N', σ', f')`. This restates
+`TauCeti.CotangentBundle.mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm`.
+-/
+theorem isSymplecticMap_congrRightDiffeomorphRightTranslation
+    (φ : N ≃ₘ⟮IN, IN'⟯ N') (hφK : ∀ (k : K) (n : N), φ (k • n) = k • φ n)
+    (hfφ : ∀ n, f' (φ n) = f n) (hσφ : SmoothForm.mpullback φ φ.contMDiff σ' = σ) :
+    letI := BalancedProduct.rightTranslationChartedSpace K N I IN F
+    letI := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+      (F := F)
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+      (F := F)
+    (balancedProductInducedForm I G σ hf hfK hσK hμ).IsSymplecticMap
+      (balancedProductInducedForm I G σ' hf' hfK' hσK' hμ')
+      (BalancedProduct.congrRightDiffeomorphRightTranslation I F φ hφK) := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K N I IN F
+  let _ := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+    (F := F)
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+    (F := F)
+  rw [SmoothTwoForm.isSymplecticMap_iff_mpullback_eq
+    (BalancedProduct.congrRightDiffeomorphRightTranslation I F φ hφK).contMDiff]
+  exact mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm φ hφK hfφ hσφ
+
+/-- **Transport of symplectic charts onto `G ×_K N` along a fibre diffeomorphism.** Let `Φ` be a
+chart from an open subset of a manifold `M` onto an open subset of `G ×_K N` which is a symplectic
+map on `s ⊆ Φ.source` from a two-form `τ` on `M` to the induced form of `(N, σ, f)`, and let
+`φ : N ≃ N'` be a `K`-equivariant diffeomorphism with `f' ∘ φ = f` and `φ^* σ' = σ`. Then `Φ`
+followed by the diffeomorphism `[g, n] ↦ [g, φ n]` of `G ×_K N` onto `G ×_K N'` is a symplectic map
+on `s` from `τ` to the induced form of `(N', σ', f')`. This composes `Φ` with the symplectic map
+`TauCeti.CotangentBundle.isSymplecticMap_congrRightDiffeomorphRightTranslation`. -/
+theorem isSymplecticMapOn_balancedProductInducedForm_trans_congrRightDiffeomorphRightTranslation
+    {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
+    {IM : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+    [IsManifold IM ∞ M] {τ : SmoothTwoForm IM M} (φ : N ≃ₘ⟮IN, IN'⟯ N')
+    (hφK : ∀ (k : K) (n : N), φ (k • n) = k • φ n) (hfφ : ∀ n, f' (φ n) = f n)
+    (hσφ : SmoothForm.mpullback φ φ.contMDiff σ' = σ) :
+    letI := BalancedProduct.rightTranslationChartedSpace K N I IN F
+    letI := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+      (F := F)
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+      (F := F)
+    ∀ (Φ : PartialDiffeomorph IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EN)) M
+        (BalancedProduct K K.RightTranslation N) ∞) {s : Set M}, s ⊆ Φ.source →
+      τ.IsSymplecticMapOn (balancedProductInducedForm I G σ hf hfK hσK hμ) Φ s →
+      τ.IsSymplecticMapOn (balancedProductInducedForm I G σ' hf' hfK' hσK' hμ')
+        (Φ.trans (BalancedProduct.congrRightDiffeomorphRightTranslation I F φ
+          hφK).toPartialDiffeomorph) s := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K N I IN F
+  let _ := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+    (F := F)
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+    (F := F)
+  intro Φ s hs hΦ
+  set Ψ := BalancedProduct.congrRightDiffeomorphRightTranslation I F φ hφK
+  rw [PartialDiffeomorph.coe_trans, Diffeomorph.coe_toPartialDiffeomorph]
+  exact ((isSymplecticMap_congrRightDiffeomorphRightTranslation φ hφK hfφ hσφ).isSymplecticMapOn
+    _).comp hΦ (Set.mapsTo_univ _ _) (fun x _ ↦ Ψ.mdifferentiable (by simp) (Φ x))
+    fun x hx ↦ Φ.mdifferentiableAt (by simp) (hs hx)
 
 omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
   [T2Space N] [TopologicalSpace N'] [FiniteDimensional ℝ EN'] [IN'.Boundaryless]
