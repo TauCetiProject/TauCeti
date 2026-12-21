@@ -11,7 +11,6 @@ public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.RingTheory.EuclideanDomain
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.PowChar
 import TauCeti.Algebra.Polynomial.Roots
@@ -241,13 +240,9 @@ private theorem IsGosperForm.exists_gosperOp_eq_of_isGosperSummable [CharZero K]
   -- write `c u / (b(X - 1) v)` in lowest terms as `f / g`
   obtain ⟨f, g, hcop, hg₀, hfg⟩ : ∃ f g : K[X], IsCoprime f g ∧ g ≠ 0 ∧
       c * u * g = b.comp (X - 1) * v * f := by
-    classical
-    let := EuclideanDomain.gcdMonoid K[X]
-    have hd : gcd (c * u) (b.comp (X - 1) * v) ≠ 0 := gcd_ne_zero_of_right hD
-    refine ⟨_, _, isCoprime_div_gcd_div_gcd (p := c * u) hD, right_div_gcd_ne_zero hD, ?_⟩
-    apply mul_left_cancel₀ hd
-    linear_combination c * u * EuclideanDomain.mul_div_cancel' hd (gcd_dvd_right _ _) -
-      b.comp (X - 1) * v * EuclideanDomain.mul_div_cancel' hd (gcd_dvd_left _ _)
+    obtain ⟨f, g, d, hrel, hf, hg⟩ :=
+      UniqueFactorizationMonoid.exists_reduced_factors' (c * u) (b.comp (X - 1) * v) hD
+    exact ⟨f, g, hrel.isCoprime, right_ne_zero_of_mul (hg ▸ hD), by rw [← hf, ← hg]; ring⟩
   have hgg := gosper_eq_of_mul_eq hb hv hI hfg
   -- `g = C g₀` with `g₀ ≠ 0`, and `x = g₀⁻¹ f` solves Gosper's equation
   obtain ⟨g₀, rfl⟩ := natDegree_eq_zero.1 (natDegree_eq_zero_of_gosper_eq hab hcop hgg)
