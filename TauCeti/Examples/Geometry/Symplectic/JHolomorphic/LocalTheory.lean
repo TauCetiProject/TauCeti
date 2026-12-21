@@ -29,10 +29,12 @@ edges of these statements.
   curve is locally constant.
 * **The second branch of a factorization may be critical.** The discs `u₀(z) = (z, 0)`
   (`TauCeti.Examples.JHolomorphicLocalTheory.lineDisc`) and `u₁(ζ) = (ζ², 0)`
-  (`TauCeti.Examples.JHolomorphicLocalTheory.squaredLineDisc`) in `ℂ²` are holomorphic, `u₀` is
-  immersed, and `u₀(ζ²) = u₁(ζ)` gives coincidences accumulating at `0`. Lemma 2.4.3 applies,
-  and the factor it produces is `φ(ζ) = ζ²` (`exists_eqOn_comp_lineDisc_and_eqOn_sq`), as every
-  factor must be (`eqOn_sq_of_eqOn_comp_lineDisc`). Its derivative vanishes at `0`
+  (`TauCeti.Examples.JHolomorphicLocalTheory.squaredLineDisc`) in `ℂ²` are holomorphic for the
+  constant structure `i` (`fderiv_lineDisc_apply_I`, `fderiv_squaredLineDisc_apply_I`), `u₀` is
+  immersed (`fderiv_lineDisc_apply`), and `u₀(ζ²) = u₁(ζ)` gives coincidences accumulating at
+  `0`. So Lemma 2.4.3 applies: near `0`, `u₁ = u₀ ∘ φ` with `φ` holomorphic, `φ(0) = 0` and
+  `φ(ζ) = ζ²` (`exists_eqOn_comp_lineDisc_and_eqOn_sq`), as every factor must be
+  (`eqOn_sq_of_eqOn_comp_lineDisc`). Its derivative vanishes at `0`
   (`deriv_eq_zero_of_eqOn_comp_lineDisc`), and the second disc is not immersed there
   (`fderiv_squaredLineDisc_zero`): the lemma does not assume that the second disc is immersed,
   and its conclusion does not make the factor a local diffeomorphism.
@@ -76,10 +78,9 @@ theorem fderiv_sq_apply_I (ζ : ℂ) :
 
 /-- The operator norm of the real derivative of `z ↦ z²` at `ζ` is `2 ‖ζ‖`. -/
 theorem norm_fderiv_sq (ζ : ℂ) : ‖fderiv ℝ (fun z : ℂ ↦ z ^ 2) ζ‖ = 2 * ‖ζ‖ := by
-  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_) ?_
-  · rw [fderiv_sq_apply, norm_mul, norm_mul, Complex.norm_two]
-  · have h := (fderiv ℝ (fun z : ℂ ↦ z ^ 2) ζ).le_opNorm 1
-    rwa [fderiv_sq_apply, mul_one, norm_mul, Complex.norm_two, norm_one, mul_one] at h
+  rw [(differentiableAt_pow (𝕜 := ℂ) 2).fderiv_restrictScalars ℝ,
+    ContinuousLinearMap.norm_restrictScalars, ← norm_deriv_eq_norm_fderiv]
+  simp
 
 /-- **The only critical point of `z ↦ z²` is `0`.** -/
 theorem setOf_fderiv_sq_eq_zero : {ζ : ℂ | fderiv ℝ (fun z : ℂ ↦ z ^ 2) ζ = 0} = {0} := by
@@ -129,32 +130,53 @@ def lineDisc (z : ℂ) : ℂ × ℂ := (z, 0)
 /-- The holomorphic disc `ζ ↦ (ζ², 0)` in `ℂ²`, critical at `0`. -/
 def squaredLineDisc (ζ : ℂ) : ℂ × ℂ := (ζ ^ 2, 0)
 
+/-- The value of `TauCeti.Examples.JHolomorphicLocalTheory.lineDisc` at `z` is `(z, 0)`. -/
+@[simp]
+theorem lineDisc_apply (z : ℂ) : lineDisc z = (z, 0) := (rfl)
+
+/-- The value of `TauCeti.Examples.JHolomorphicLocalTheory.squaredLineDisc` at `ζ` is
+`(ζ², 0)`. -/
+@[simp]
+theorem squaredLineDisc_apply (ζ : ℂ) : squaredLineDisc ζ = (ζ ^ 2, 0) := (rfl)
+
 /-- The real derivative of `z ↦ (z, 0)` is `v ↦ (v, 0)`. -/
 theorem hasFDerivAt_lineDisc (z : ℂ) :
     HasFDerivAt lineDisc ((ContinuousLinearMap.id ℝ ℂ).prod 0) z := by
-  unfold lineDisc
-  exact (hasFDerivAt_id z).prodMk (hasFDerivAt_const 0 z)
+  simpa [funext lineDisc_apply] using (hasFDerivAt_id z).prodMk (hasFDerivAt_const 0 z)
 
 /-- **The first disc is immersed**: its real derivative is `v ↦ (v, 0)`. -/
+@[simp]
 theorem fderiv_lineDisc_apply (z v : ℂ) : fderiv ℝ lineDisc z v = (v, 0) := by
   simp [(hasFDerivAt_lineDisc z).fderiv]
 
 /-- The real derivative of `ζ ↦ (ζ², 0)` at `ζ` is `v ↦ (2 ζ v, 0)`. -/
+@[simp]
 theorem fderiv_squaredLineDisc_apply (ζ v : ℂ) : fderiv ℝ squaredLineDisc ζ v = (2 * ζ * v, 0) := by
   have h : HasFDerivAt (fun z : ℂ ↦ z ^ 2) (fderiv ℝ (fun z : ℂ ↦ z ^ 2) ζ) ζ :=
     (((hasDerivAt_pow 2 ζ).hasFDerivAt.restrictScalars ℝ).differentiableAt).hasFDerivAt
-  unfold squaredLineDisc
-  rw [(h.prodMk (hasFDerivAt_const (0 : ℂ) ζ)).fderiv]
+  rw [funext squaredLineDisc_apply, (h.prodMk (hasFDerivAt_const (0 : ℂ) ζ)).fderiv]
   simp [fderiv_sq_apply]
+
+/-- `z ↦ (z, 0)` solves the Cauchy–Riemann equation `∂ₜu = i ∂ₛu` for the constant structure
+`i`. -/
+theorem fderiv_lineDisc_apply_I (z : ℂ) : fderiv ℝ lineDisc z I = I • fderiv ℝ lineDisc z 1 := by
+  simp
+
+/-- `ζ ↦ (ζ², 0)` solves the Cauchy–Riemann equation `∂ₜu = i ∂ₛu` for the constant structure
+`i`. -/
+theorem fderiv_squaredLineDisc_apply_I (ζ : ℂ) :
+    fderiv ℝ squaredLineDisc ζ I = I • fderiv ℝ squaredLineDisc ζ 1 := by
+  rw [fderiv_squaredLineDisc_apply, fderiv_squaredLineDisc_apply, Prod.smul_mk, smul_zero,
+    smul_eq_mul, mul_one, mul_comm I]
 
 /-- **The second disc is not immersed at `0`.** -/
 theorem fderiv_squaredLineDisc_zero : fderiv ℝ squaredLineDisc 0 = 0 := by
-  ext v <;> simp [fderiv_squaredLineDisc_apply]
+  ext v <;> simp
 
 /-- **Every factor of `ζ ↦ (ζ², 0)` through `z ↦ (z, 0)` is `ζ ↦ ζ²`.** -/
 theorem eqOn_sq_of_eqOn_comp_lineDisc {s : Set ℂ} {φ : ℂ → ℂ}
-    (h : EqOn squaredLineDisc (lineDisc ∘ φ) s) : EqOn φ (· ^ 2) s := fun _ hζ ↦
-  (congrArg Prod.fst (h hζ)).symm
+    (h : EqOn squaredLineDisc (lineDisc ∘ φ) s) : EqOn φ (· ^ 2) s := fun _ hζ ↦ by
+  simpa using (congrArg Prod.fst (h hζ)).symm
 
 /-- **The factor is critical at `0`.** A factor of `ζ ↦ (ζ², 0)` through `z ↦ (z, 0)` on a disc
 around `0` has derivative `0` at `0`. -/
@@ -165,15 +187,15 @@ theorem deriv_eq_zero_of_eqOn_comp_lineDisc {ε : ℝ} (hε : 0 < ε) {φ : ℂ 
   rw [hφ.deriv_eq]
   simp
 
-/-- **McDuff–Salamon's Lemma 2.4.3 for a critical second branch.** For the constant structure `i`
-on `ℂ²`, the coincidences `u₀(ζ²) = u₁(ζ)` of the discs `u₀(z) = (z, 0)` and `u₁(ζ) = (ζ², 0)`
-accumulate at `0`, so `TauCeti.exists_eqOn_comp_of_cauchyRiemann` factors `u₁` near `0` as
-`u₀ ∘ φ` with `φ` holomorphic and `φ 0 = 0`. The factor is `φ(ζ) = ζ²`, whose derivative vanishes
-at `0`. -/
+/-- **A factorization through a critical second branch.** Near `0`, the disc `u₁(ζ) = (ζ², 0)`
+factors as `u₀ ∘ φ` through `u₀(z) = (z, 0)`, with `φ` holomorphic, `φ 0 = 0`, `φ(ζ) = ζ²` and
+`φ'(0) = 0`. -/
 theorem exists_eqOn_comp_lineDisc_and_eqOn_sq :
     ∃ ε > 0, ∃ φ : ℂ → ℂ, DifferentiableOn ℂ φ (ball 0 ε) ∧ φ 0 = 0 ∧
       EqOn squaredLineDisc (lineDisc ∘ φ) (ball 0 ε) ∧ EqOn φ (· ^ 2) (ball 0 ε) ∧
         deriv φ 0 = 0 := by
+  -- McDuff–Salamon's Lemma 2.4.3 for the constant structure `i` and the coincidences
+  -- `u₀(ζ_ν²) = u₁(ζ_ν)` at `ζ_ν = 1 / (ν + 1)`
   set J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ := fun _ ↦ I • ContinuousLinearMap.id ℝ (ℂ × ℂ)
   have hline : ContDiff ℝ 2 lineDisc := contDiff_id.prodMk contDiff_const
   have hsq : ContDiff ℝ 1 squaredLineDisc := (contDiff_id.pow 2).prodMk contDiff_const
@@ -181,18 +203,14 @@ theorem exists_eqOn_comp_lineDisc_and_eqOn_sq :
     (U₀ := univ) (U₁ := univ) (u₀ := lineDisc) (u₁ := squaredLineDisc) isOpen_univ isOpen_univ
     isOpen_univ (mem_univ 0) (mem_univ 0) contDiffOn_const hline.contDiffOn (mapsTo_univ _ _)
     hsq.contDiffOn (fun _ _ v ↦ by simp [J, smul_smul])
-    (fun z _ ↦ by ext <;> simp [J, fderiv_lineDisc_apply])
-    (fun ζ _ ↦ by
-      ext
-      · simp [J, fderiv_squaredLineDisc_apply]
-        linear_combination (2 * ζ) * I_sq
-      · simp [J, fderiv_squaredLineDisc_apply])
-    (fun h ↦ by simpa [fderiv_lineDisc_apply] using congrArg (· 1) h)
+    (fun z _ ↦ by rw [fderiv_lineDisc_apply_I]; simp [J])
+    (fun ζ _ ↦ by rw [fderiv_squaredLineDisc_apply_I]; simp [J, ← mul_assoc])
+    (fun h ↦ by simpa using congrArg (· 1) h)
     (z := fun ν ↦ (1 / ((ν : ℂ) + 1)) ^ 2) (ζ := fun ν ↦ 1 / ((ν : ℂ) + 1))
     (by simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℂ)).pow 2)
     tendsto_one_div_add_atTop_nhds_zero_nat
     (fun ν ↦ one_div_ne_zero (Nat.cast_add_one_ne_zero ν))
-    (fun ν ↦ by simp [lineDisc, squaredLineDisc])
+    (fun ν ↦ by simp)
   exact ⟨ε, hε, φ, hφ, hφ0, h, eqOn_sq_of_eqOn_comp_lineDisc h,
     deriv_eq_zero_of_eqOn_comp_lineDisc hε h⟩
 
@@ -215,16 +233,18 @@ that the curve is not identically `x₀` cannot be dropped from
 `TauCeti.setOf_ne_mem_codiscreteWithin_of_cauchyRiemann`. -/
 theorem setOf_ne_zero_notMem_codiscreteWithin_ball {r : ℝ} (hr : 0 < r) :
     {z : ℂ | (fun _ : ℂ ↦ (0 : V)) z ≠ 0} ∉ codiscreteWithin (ball (0 : ℂ) r) := by
-  have := (isOpen_ball (x := (0 : ℂ))).preperfect.codiscreteWithin_neBot (nonempty_ball.2 hr)
-  simp
+  have hne := (isOpen_ball (x := (0 : ℂ))).preperfect.codiscreteWithin_neBot (nonempty_ball.2 hr)
+  rw [show {z : ℂ | (fun _ : ℂ ↦ (0 : V)) z ≠ 0} = ∅ by simp]
+  exact fun h ↦ hne.ne (empty_mem_iff_bot.1 h)
 
 /-- **The critical points of the zero map are not isolated.** Every point is a critical point of the
 zero map, so the hypothesis that the curve is not constant cannot be dropped from
 `TauCeti.setOf_fderiv_ne_zero_mem_codiscreteWithin_of_cauchyRiemann`. -/
 theorem setOf_fderiv_ne_zero_notMem_codiscreteWithin_ball {r : ℝ} (hr : 0 < r) :
     {z : ℂ | fderiv ℝ (fun _ : ℂ ↦ (0 : V)) z ≠ 0} ∉ codiscreteWithin (ball (0 : ℂ) r) := by
-  have := (isOpen_ball (x := (0 : ℂ))).preperfect.codiscreteWithin_neBot (nonempty_ball.2 hr)
-  simp
+  have hne := (isOpen_ball (x := (0 : ℂ))).preperfect.codiscreteWithin_neBot (nonempty_ball.2 hr)
+  rw [show {z : ℂ | fderiv ℝ (fun _ : ℂ ↦ (0 : V)) z ≠ 0} = ∅ by simp]
+  exact fun h ↦ hne.ne (empty_mem_iff_bot.1 h)
 
 end Constant
 
