@@ -51,11 +51,13 @@ vector bundle.
   `ContinuousAt`, `ContinuousOn` and `Continuous` versions. For instance a nowhere vanishing
   continuous vector field normalizes to a continuous field of unit vectors.
 * `Bundle.Trivialization.continuousAt_inner_symm_of_continuousFiberNorm`,
-  `Bundle.Trivialization.continuousWithinAt_inner_of_continuousFiberNorm`,
-  `ContinuousWithinAt.inner_bundle_of_continuousFiberNorm`: inner products of fixed coordinates or
-  continuous maps into the fibres are continuous over any linear trivialization (requiring only
-  separately continuous addition on the model fibre for varying maps) and hence in any vector
-  bundle, with `ContinuousAt`, `ContinuousOn` and `Continuous` versions.
+  `Bundle.Trivialization.continuousWithinAt_inner_of_continuousFiberNorm`: at points of the base
+  set of a linear trivialization, inner products of fixed model coordinates are continuous, and
+  inner products of continuous maps into the fibres are continuous requiring only separately
+  continuous addition on the model fibre.
+* `ContinuousWithinAt.inner_bundle_of_continuousFiberNorm`: inner products of continuous maps into
+  the fibres of a vector bundle are continuous, with `ContinuousAt`, `ContinuousOn` and
+  `Continuous` versions.
 * `Bundle.Trivialization.exists_norm_symm_le_and_norm_le_of_isCompact`: with a finite-dimensional
   model fibre, the fibre norms are uniformly comparable to the norm of the model fibre over each
   compact subset of the base set of a linear trivialization.
