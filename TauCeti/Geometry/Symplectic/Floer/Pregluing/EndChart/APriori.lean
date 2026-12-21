@@ -268,18 +268,18 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfC
       (min_le_right _ _) (by linarith))
 
 omit [FiniteDimensional ℝ V] in
-/-- The readings `w_k ∘ φ` of maps `w_k`, `C³` on a set `U` of the plane, in a `C³` chart `φ` that
-maps the half-plane `s > a₀` into `U` and is of period one in `t`, are `C³` beyond the height
-`max R₁ a₀` and of period one in time, the hypotheses of the half-cylinder bounds
-`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end`. -/
-private theorem contDiffOn_comp_and_periodic {ι : Type*} {U : Set (ℝ × ℝ)} {φ : ℝ × ℝ → ℝ × ℝ}
+/-- The reading `w ∘ φ` of a map `w`, `C³` on a set `U` of the plane, in a `C³` chart `φ` that
+maps the half-plane `s > a₀` into `U` and is of period one in `t`, is `C³` beyond every height
+`max R₁ a₀` and of period one in time there, the hypotheses on the readings of the half-cylinder
+bounds `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end`. -/
+theorem contDiffOn_comp_and_periodic {U : Set (ℝ × ℝ)} {φ : ℝ × ℝ → ℝ × ℝ}
     (hφ : ContDiff ℝ 3 φ) {a₀ : ℝ} (hφU : ∀ z : ℝ × ℝ, a₀ < z.1 → φ z ∈ U)
-    (hφper : ∀ s t, φ (s, t + 1) = φ (s, t)) {w : ι → ℝ × ℝ → V}
-    (hw : ∀ k, ContDiffOn ℝ 3 (w k) U) (R₁ : ℝ) :
-    (∀ k, ContDiffOn ℝ 3 (w k ∘ φ) {ζ : ℝ × ℝ | max R₁ a₀ < ζ.1}) ∧
-      ∀ k s, max R₁ a₀ < s → Periodic (fun t ↦ (w k ∘ φ) (s, t)) 1 :=
-  ⟨fun k ↦ (hw k).comp hφ.contDiffOn fun _ hζ ↦ hφU _ ((le_max_right R₁ a₀).trans_lt hζ),
-    fun k s _ t ↦ by simp only [comp_apply, hφper]⟩
+    (hφper : ∀ s t, φ (s, t + 1) = φ (s, t)) {w : ℝ × ℝ → V}
+    (hw : ContDiffOn ℝ 3 w U) (R₁ : ℝ) :
+    ContDiffOn ℝ 3 (w ∘ φ) {ζ : ℝ × ℝ | max R₁ a₀ < ζ.1} ∧
+      ∀ s, max R₁ a₀ < s → Periodic (fun t ↦ (w ∘ φ) (s, t)) 1 :=
+  ⟨hw.comp hφ.contDiffOn fun _ hζ ↦ hφU _ ((le_max_right R₁ a₀).trans_lt hζ),
+    fun s _ t ↦ by simp only [comp_apply, hφper]⟩
 
 /-- **Uniform bounds on an end read in a chart.** Let `H`, `J`, `K` and the orbit `y` be as in
 `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end`. Let `φ` be a
@@ -321,7 +321,7 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
         ‖fderiv ℝ (w k ∘ φ) (s, t) -
           (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))‖ ≤
             C * exp (-(κ * (s - c k))) := by
-  obtain ⟨hwr, hwper⟩ := contDiffOn_comp_and_periodic hφ hφU hφper hw R₁
+  choose hwr hwper using fun k ↦ contDiffOn_comp_and_periodic hφ hφU hφper (hw k) R₁
   exact exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end hH
     hHper hW hJ hJper hK hKW hJt hy hy1 hnd hc hwr hwper
     (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ.le))
@@ -386,7 +386,7 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
           ‖fderiv ℝ (w k ∘ φ) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (xp t))‖ ≤
               C * exp (-(κ * (s - 2 * R k)))) := by
-  obtain ⟨hwr, hwper⟩ := contDiffOn_comp_and_periodic hφ hφU hφper hw R₁
+  choose hwr hwper using fun k ↦ contDiffOn_comp_and_periodic hφ hφU hφper (hw k) R₁
   exact exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck hH
     hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1 hndp hR hwr hwper
     (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ.le))

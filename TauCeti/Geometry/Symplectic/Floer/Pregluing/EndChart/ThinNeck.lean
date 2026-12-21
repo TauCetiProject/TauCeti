@@ -82,7 +82,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 that maps the half-plane `s > a₀` into `U` and is of period one in `t`, such as the positive end
 chart of an end of the pair of pants or the chart of an end of a sphere with moving input ends,
 whose reading lies in `K` and solves the Floer equation of `(J, H)` beyond the height `R₁`, is a
-Floer half-cylinder on `(max R₁ a₀, ∞) × ℝ` with loops of period one in `K`. -/
+Floer half-cylinder on `(max R₁ a₀, ∞) × ℝ` with loops of period one in `K`; its regularity and
+periodicity are `contDiffOn_comp_and_periodic`. -/
 private theorem contDiffOn_comp_and_floer {U : Set (ℝ × ℝ)} {φ : ℝ × ℝ → ℝ × ℝ}
     (hφ : ContDiff ℝ 3 φ) {a₀ : ℝ} (hφU : ∀ z : ℝ × ℝ, a₀ < z.1 → φ z ∈ U)
     (hφper : ∀ s t, φ (s, t + 1) = φ (s, t)) {H : ℝ → V → ℝ}
@@ -97,11 +98,10 @@ private theorem contDiffOn_comp_and_floer {U : Set (ℝ × ℝ)} {φ : ℝ × �
       (∀ s ∈ Ioi (max R₁ a₀), ∀ t, (w ∘ φ) (s, t) ∈ K) ∧
       ∀ z ∈ Ioi (max R₁ a₀) ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J z.2 ((w ∘ φ) z))
-        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w ∘ φ) z : ℝ × ℝ →ₗ[ℝ] V) :=
-  ⟨hw.comp hφ.contDiffOn fun z hz ↦ hφU z ((le_max_right _ _).trans_lt hz.1),
-    fun s _ t ↦ by simp only [comp_apply, hφper],
-    fun s hs t ↦ hwK (s, t) ((le_max_left _ _).trans (le_of_lt hs)),
-    fun z hz ↦ hwF z ((le_max_left _ _).trans (le_of_lt hz.1))⟩
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w ∘ φ) z : ℝ × ℝ →ₗ[ℝ] V) := by
+  obtain ⟨hC, hper⟩ := contDiffOn_comp_and_periodic hφ hφU hφper hw R₁
+  exact ⟨hC.mono fun _ hz ↦ hz.1, hper, fun s hs t ↦ hwK (s, t) ((le_max_left _ _).trans hs.le),
+    fun z hz ↦ hwF z ((le_max_left _ _).trans hz.1.le)⟩
 
 /-- **An end that breaks has a thin neck and a thin end beyond it.** Let `U` be an open set of the
 plane, such as the pair of pants or a sphere with moving input ends, and `φ` a `C³` chart that
@@ -243,6 +243,7 @@ theorem eventually_eventually_forall_norm_comp_sub_le_and_integral_le
     (hslice.mono fun _ h ↦ by simpa only [add_zero] using h.1)
     (hslice.mono fun _ h ↦ by simpa only [add_zero] using h.2)
   simpa only [zero_add] using h
+
 /-- **Uniform neck and end bounds near a configuration broken at an end.** Let `U` be an open set
 of the plane with ends read in `C³` charts that map the half-plane `s > a₀` into `U` and are of
 period one in `t`, such as the positive end charts of the pair of pants, the chart of its output
