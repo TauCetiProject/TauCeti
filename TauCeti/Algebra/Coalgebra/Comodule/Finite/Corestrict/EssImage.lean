@@ -64,6 +64,7 @@ theorem essImage_corestrict_iff (f : C →ₗc[R] D) (hf : Function.Injective f)
     let := σ
     refine ⟨of (R := R) (C := C) M, ⟨isoOfLinearEquiv (LinearEquiv.refl R M) ?_⟩⟩
     rw [corestrict_obj_coact, Comodule.corestrictCoact_eq_lTensor, of_coact]
+    -- Both sides of the comparison have the same underlying module `M`.
     exact TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := D) (M := M) hσ
 
 end

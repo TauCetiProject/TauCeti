@@ -59,6 +59,7 @@ noncomputable def diagonalFusion (M N : FGComoduleCat.{u, v, x} R H) :
     (corestrict (Bialgebra.mulCoalgHom R H)).obj (externalTensor R H H M N) ≅
       tensor R H M N :=
   isoOfLinearEquiv (LinearEquiv.refl R (M ⊗[R] N)) <| by
+    -- Both bundled tensor products have carrier `M ⊗[R] N` by definition.
     exact TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := H) (M := M ⊗[R] N)
       (corestrict_mulCoalgHom_obj_externalTensor_coact R H M N)
 

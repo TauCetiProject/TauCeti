@@ -182,6 +182,7 @@ with identity linear maps as components. -/
 def corestrictCompIso (f : C →ₗc[R] D) (g : D →ₗc[R] E) :
     corestrict.{u, v, _, x} (g.comp f) ≅ corestrict f ⋙ corestrict g :=
   NatIso.ofComponents (fun M ↦ isoOfLinearEquiv (LinearEquiv.refl R M) (by
+    -- Both corestrictions have carrier `M` by definition.
     exact TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := E) (M := M)
       (Comodule.corestrictCoact_comp f g))) fun i ↦ by
       -- On underlying linear maps both composites are i composed with an identity.

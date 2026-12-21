@@ -496,7 +496,9 @@ end LinearMap
 
 namespace TensorProduct
 
-/-- Tensoring the identity with the identity intertwines two equal linear maps. -/
+/-- Tensoring the identity with the identity intertwines two equal linear maps.
+Specifying `M` lets `exact` apply this identity to a colinearity goal for distinct bundled
+comodules whose carriers are both definitionally `M`. -/
 theorem map_refl_id_comp_of_eq {R₀ C₀ M : Type*} [CommSemiring R₀]
     [AddCommMonoid C₀] [Module R₀ C₀] [AddCommMonoid M] [Module R₀ M]
     {ρ σ : M →ₗ[R₀] TensorProduct R₀ M C₀} (h : ρ = σ) :
