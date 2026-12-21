@@ -45,7 +45,8 @@ the ones there.
 
 * `IsAntichain.card_le_card_parts`: weak duality for finite partitions into chains.
 * `Finset.exists_isAntichain_card_eq_card_parts`: Dilworth's theorem for a finite set in a partial
-  order; taking `s = Finset.univ` gives it for a finite partial order.
+  order, or more generally for a transitive relation; taking `s = Finset.univ` gives it for a
+  finite partial order.
 * `TauCeti.isSplitMatching_iff_isOrderMatching`: split-graph matchings are order matchings.
 * `TauCeti.IsSplitMatching.card_add_card_le_card`: an antichain and a split-graph matching of a
   strict order on `s` have at most `#s` elements and edges together.
@@ -85,12 +86,14 @@ namespace Finset
 
 /-! ### Dilworth's theorem -/
 
-/-- **Dilworth's theorem.** A finite set `s` in a partial order contains an antichain `A` and has
-a finite partition into chains with exactly `#A` parts. -/
-theorem exists_isAntichain_card_eq_card_parts [PartialOrder α] [DecidableEq α] (s : Finset α) :
-    ∃ A ⊆ s, IsAntichain (· ≤ ·) (A : Set α) ∧ ∃ P : Finpartition s,
-      (∀ c ∈ P.parts, IsChain (· ≤ ·) (c : Set α)) ∧ #A = #P.parts := by
-  obtain ⟨A, C, hAs, hA, hC, hdisj, hcov, hcard⟩ := s.exists_isAntichain_chainPartition (· ≤ ·)
+/-- **Dilworth's theorem.** For a transitive relation `r` (for instance `≤` in a preorder), a finite
+set `s` contains an `r`-antichain `A` and has a finite partition into `r`-chains with exactly `#A`
+parts. -/
+theorem exists_isAntichain_card_eq_card_parts (r : α → α → Prop) [IsTrans α r] [DecidableEq α]
+    (s : Finset α) :
+    ∃ A ⊆ s, IsAntichain r (A : Set α) ∧ ∃ P : Finpartition s,
+      (∀ c ∈ P.parts, IsChain r (c : Set α)) ∧ #A = #P.parts := by
+  obtain ⟨A, C, hAs, hA, hC, hdisj, hcov, hcard⟩ := s.exists_isAntichain_chainPartition r
   have hbot : (⊥ : Finset α) ∉ C := fun h => (hC _ h).1.ne_empty rfl
   refine ⟨A, hAs, hA,
     Finpartition.ofErase C (Set.PairwiseDisjoint.supIndep (f := id) hdisj)
@@ -205,16 +208,16 @@ namespace TauCeti
 
 open Finset
 
-/-- **Fulkerson's form of Dilworth's theorem.** For a strict order `r`, a finite set `s` contains an
-antichain `A` and carries a matching `E` of the split bipartite graph of `r` on `s` with
-`#A + #E = #s`. By `TauCeti.IsSplitMatching.card_add_card_le_card`, `A` is then a largest
-antichain and `E` a largest matching. -/
+/-- **Fulkerson's form of Dilworth's theorem.** For a transitive relation `r`, a finite set `s`
+contains an antichain `A` and carries a matching `E` of the split bipartite graph of `r` on `s` with
+`#A + #E = #s`. For a strict order, `TauCeti.IsSplitMatching.card_add_card_le_card` shows that `A`
+is then a largest antichain and `E` a largest matching. -/
 theorem exists_isAntichain_isSplitMatching_card_add_card_eq (r : α → α → Prop)
-    [IsStrictOrder α r] (s : Finset α) :
+    [IsTrans α r] (s : Finset α) :
     ∃ A ⊆ s, IsAntichain r (A : Set α) ∧ ∃ E, IsSplitMatching r s E ∧ #A + #E = #s := by
-  obtain ⟨E, hE, hEcard⟩ := s.exists_isOrderMatching_card_eq_orderMatchingNumber r
-  obtain ⟨A, hAs, hA, hAcard⟩ := s.exists_isAntichain_card_eq_antichainWidth r
-  exact ⟨A, hAs, hA, E, isSplitMatching_iff_isOrderMatching.2 hE, by
-    rw [hEcard, hAcard, add_comm, s.orderMatchingNumber_add_antichainWidth r]⟩
+  classical
+  obtain ⟨A, C, hAs, hA, hC, hdisj, hcov, hcard⟩ := s.exists_isAntichain_chainPartition r
+  obtain ⟨E, hE, hEcard⟩ := Finset.exists_isOrderMatching_of_chainPartition hC hdisj hcov
+  exact ⟨A, hAs, hA, E, isSplitMatching_iff_isOrderMatching.2 hE, by omega⟩
 
 end TauCeti
