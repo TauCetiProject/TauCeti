@@ -40,10 +40,11 @@ variable {p : ℕ} [Fact p.Prime] {S : Type*}
 
 /-- Subtracting `p^n x(s,m+n)` from `φ^[n] x(s,m)` leaves an integral polynomial in
 `x(s,j)` with `m ≤ j < m + n`. -/
-theorem equivMvPolynomial_frobenius_pow_X_sub_mem_supported (s : S) (m n : ℕ) :
-    equivMvPolynomial p S ((frobenius p (FreeDeltaRing p S) ^ n) (X s m)) -
+theorem equivMvPolynomial_iterate_frobenius_X_sub_mem_supported (s : S) (m n : ℕ) :
+    equivMvPolynomial p S ((frobenius p (FreeDeltaRing p S))^[n] (X s m)) -
       (p : MvPolynomial (S × ℕ) ℤ) ^ n * MvPolynomial.X (s, m + n) ∈
         MvPolynomial.supported ℤ {i : S × ℕ | i.1 = s ∧ m ≤ i.2 ∧ i.2 < m + n} := by
+  rw [← RingHom.coe_pow]
   induction n generalizing m with
   | zero => simp
   | succ n ih =>
@@ -73,16 +74,16 @@ variable {B : Type*} [CommRing B]
 
 /-- Over any coefficient ring in which `p` is a unit the Frobenius iterates of the free
 δ-generators form a triangular family, ordered by iteration number. -/
-theorem isTriangular_frobenius_pow_X (hp : IsUnit (p : B)) :
+theorem isTriangular_iterate_frobenius_X (hp : IsUnit (p : B)) :
     MvPolynomial.IsTriangular (fun i j : S × ℕ => i.2 < j.2) (fun i =>
       MvPolynomial.map (algebraMap ℤ B) (equivMvPolynomial p S
-        ((frobenius p (FreeDeltaRing p S) ^ i.2) (X i.1 0)))) := by
+        ((frobenius p (FreeDeltaRing p S))^[i.2] (X i.1 0)))) := by
   rw [MvPolynomial.isTriangular_def]
   rintro ⟨s, n⟩
-  have h := equivMvPolynomial_frobenius_pow_X_sub_mem_supported (p := p) s 0 n
+  have h := equivMvPolynomial_iterate_frobenius_X_sub_mem_supported (p := p) s 0 n
   rw [zero_add, MvPolynomial.mem_supported] at h
   refine ⟨hp.unit ^ n, MvPolynomial.map (algebraMap ℤ B)
-    (equivMvPolynomial p S ((frobenius p (FreeDeltaRing p S) ^ n) (X s 0)) -
+    (equivMvPolynomial p S ((frobenius p (FreeDeltaRing p S))^[n] (X s 0)) -
       (p : MvPolynomial (S × ℕ) ℤ) ^ n * MvPolynomial.X (s, n)), ?_, ?_⟩
   · intro j hj
     exact (h (MvPolynomial.vars_map _ _ hj)).2.2
@@ -124,7 +125,7 @@ to the image of the `n`th Frobenius iterate of `x(s,0)`. -/
 def frobeniusCoordinates : MvPolynomial (S × ℕ) B ≃ₐ[B] A :=
   let hp : IsUnit (p : B) := by
     simpa using IsLocalization.Away.algebraMap_isUnit (S := B) (p : ℤ)
-  ((isTriangular_frobenius_pow_X (S := S) hp).algEquiv (measure Prod.snd).wf).trans
+  ((isTriangular_iterate_frobenius_X (S := S) hp).algEquiv (measure Prod.snd).wf).trans
     (localizedEquivMvPolynomial p S B A).symm
 
 /-- The polynomial variable `(s,n)` represents `φ^[n] x(s,0)`. -/
@@ -133,7 +134,7 @@ theorem frobeniusCoordinates_X (s : S) (n : ℕ) :
     frobeniusCoordinates p S B A (MvPolynomial.X (s, n)) =
       algebraMap (FreeDeltaRing p S) A ((frobenius p (FreeDeltaRing p S))^[n] (X s 0)) := by
   rw [frobeniusCoordinates, AlgEquiv.trans_apply, MvPolynomial.IsTriangular.algEquiv_X,
-    AlgEquiv.symm_apply_eq, localizedEquivMvPolynomial_algebraMap, RingHom.coe_pow]
+    AlgEquiv.symm_apply_eq, localizedEquivMvPolynomial_algebraMap]
 
 /-- As an algebra map the coordinate equivalence is evaluation at the Frobenius iterates. -/
 @[simp]
