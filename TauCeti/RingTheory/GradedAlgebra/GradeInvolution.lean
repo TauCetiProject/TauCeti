@@ -271,8 +271,7 @@ theorem _root_.LinearMap.IsHomogeneous.gradeInvolution_apply
     (hf : LinearMap.IsHomogeneous f 𝒜 ℬ j) (a : A) :
     gradeInvolution ℬ (f a) = ((-1 : ℤˣ) ^ j) • f (gradeInvolution 𝒜 a) := by
   have h := hf.apply_gradeInvolution_pow 1 a
-  simp only [pow_one, Nat.cast_one, mul_one] at h
-  rw [show f (gradeInvolution 𝒜 a) = _ from h, smul_smul, Int.units_mul_self, one_smul]
-  rfl
+  simp only [pow_one, Nat.cast_one, mul_one, AlgEquiv.coe_toAlgHom] at h
+  rw [h, smul_smul, Int.units_mul_self, one_smul]
 
 end TauCeti

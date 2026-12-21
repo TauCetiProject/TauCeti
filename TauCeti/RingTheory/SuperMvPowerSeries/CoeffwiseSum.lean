@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.RingTheory.SuperMvPowerSeries.Parity
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Coefficientwise sums of families of power series in supercommuting variables
@@ -212,34 +213,25 @@ theorem twist_coeffwiseSum (hx : CoeffwiseSummable x) :
     smul_finsum' _ ((hx J).fun_comp (map_zero σ))]
   simp only [coeff_twist]
 
-/-- Additive maps of the coefficients, applied after a coefficientwise sum and summed over the
-splittings `p` of a monomial, can be applied to each member of the sum first. -/
-private theorem sum_antidiagonal_map_finsum (J : Γ →₀ ℕ)
-    (φ : (Γ →₀ ℕ) × (Γ →₀ ℕ) → Q →+ Q) {c : (Γ →₀ ℕ) × (Γ →₀ ℕ) → ι → Q}
-    (hc : ∀ p, HasFiniteSupport (c p)) :
-    ∑ p ∈ antidiagonal J, φ p (∑ᶠ i, c p i) = ∑ᶠ i, ∑ p ∈ antidiagonal J, φ p (c p i) :=
-  (sum_congr rfl fun p _ => (φ p).map_finsum (hc p)).trans
-    (sum_finsum_comm _ _ fun p _ => (hc p).fun_comp (map_zero (φ p)))
-
 /-- **Coefficientwise sums distribute over products on the right.** -/
 theorem coeffwiseSum_mul (hx : CoeffwiseSummable x) (y : SuperMvPowerSeries par σ) :
     coeffwiseSum x * y = coeffwiseSum fun i => x i * y := by
   refine ext_of_oddSquarefree fun J hJ => ?_
   simp only [coeff_mul _ _ hJ, coeff_coeffwiseSum]
-  exact sum_antidiagonal_map_finsum J
+  exact sum_map_finsum_comm (antidiagonal J)
     (fun p => (DistribSMul.toAddMonoidHom Q ((-1 : ℤˣ) ^ koszulExponent par p.1 p.2)).comp
       (AddMonoidHom.mulRight ((σ ^ oddDegree par p.1) (y.coeff p.2))))
-    fun p => hx p.1
+    fun p _ => hx p.1
 
 /-- **Coefficientwise sums distribute over products on the left.** -/
 theorem mul_coeffwiseSum (hx : CoeffwiseSummable x) (y : SuperMvPowerSeries par σ) :
     y * coeffwiseSum x = coeffwiseSum fun i => y * x i := by
   refine ext_of_oddSquarefree fun J hJ => ?_
   simp only [coeff_mul _ _ hJ, coeff_coeffwiseSum]
-  exact sum_antidiagonal_map_finsum J
+  exact sum_map_finsum_comm (antidiagonal J)
     (fun p => (DistribSMul.toAddMonoidHom Q ((-1 : ℤˣ) ^ koszulExponent par p.1 p.2)).comp
       ((AddMonoidHom.mulLeft (y.coeff p.1)).comp ((σ ^ oddDegree par p.1 : Q →ₐ[R] Q) : Q →+ Q)))
-    fun p => hx p.2
+    fun p _ => hx p.2
 
 end Sum
 

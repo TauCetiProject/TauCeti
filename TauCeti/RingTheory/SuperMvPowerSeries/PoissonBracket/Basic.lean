@@ -349,50 +349,63 @@ theorem poissonBracket_C_C (a b : Q) :
 
 /-! #### The Leibniz rules -/
 
-/-- **The Leibniz rule of the bracket in its second argument**: for `f`, `g`, `h` of parities `i`,
-`j`, `k`, `{f, g h} = {f, g} h + (-1) ^ (i * j) g {f, h}`. -/
+/-- **The Leibniz rule of the bracket in its second argument**: for `f` and `g` of parities `i`
+and `j`, `{f, g h} = {f, g} h + (-1) ^ (i * j) g {f, h}`. -/
 theorem poissonBracket_mul_right
     (h𝒬 : ∀ {i j : ZMod 2} {a b : Q}, a ∈ 𝒬 i → b ∈ 𝒬 j → a * b = ((-1 : ℤˣ) ^ (i * j)) • (b * a))
     (hdeg : ∀ γ, LinearMap.IsHomogeneous (D γ) 𝒬 𝒬 (par γ))
     (hleib : ∀ γ {i : ZMod 2} {a : Q}, a ∈ 𝒬 i → ∀ b : Q,
       D γ (a * b) = D γ a * b + ((-1 : ℤˣ) ^ (par γ * i)) • (a * D γ b))
-    {i j k : ZMod 2} {f g h : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q)}
+    {i j : ZMod 2} {f g : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q)}
     (hf : f ∈ parityPiece par 𝒬 i) (hg : g ∈ parityPiece par 𝒬 j)
-    (hh : h ∈ parityPiece par 𝒬 k) :
+    (h : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q)) :
     poissonBracket par 𝒬 κ D hD f (g * h) =
       poissonBracket par 𝒬 κ D hD f g * h +
         ((-1 : ℤˣ) ^ (i * j)) • (g * poissonBracket par 𝒬 κ D hD f h) := by
-  rw [poissonBracket_apply_of_mem hD hf (mul_mem_parityPiece hg hh),
-    poissonBracket_apply_of_mem hD hf hg, poissonBracket_apply_of_mem hD hf hh,
-    pqPairing_mul_right hD h𝒬 hdeg hleib hf hg, pqPairing_mul_left hD h𝒬 hdeg g hh hf,
-    mul_add, uzpow_add, mul_comm k i]
-  -- Collect the four terms, using `((-1) ^ (i * k)) ^ 2 = 1`.
-  simp only [sub_mul, mul_sub, smul_sub, smul_add, smul_smul, smul_mul_assoc, mul_smul_comm,
-    mul_assoc, Int.units_mul_self, mul_one]
-  abel
+  induction h using DirectSum.Decomposition.inductionOn (parityPiece par 𝒬) with
+  | zero => simp
+  | @homogeneous k h =>
+    rw [poissonBracket_apply_of_mem hD hf (mul_mem_parityPiece hg h.property),
+      poissonBracket_apply_of_mem hD hf hg, poissonBracket_apply_of_mem hD hf h.property,
+      pqPairing_mul_right hD h𝒬 hdeg hleib hf hg, pqPairing_mul_left hD h𝒬 hdeg g h.property hf,
+      mul_add, uzpow_add, mul_comm k i]
+    -- Collect the four terms, using `((-1) ^ (i * k)) ^ 2 = 1`.
+    simp only [sub_mul, mul_sub, smul_sub, smul_add, smul_smul, smul_mul_assoc, mul_smul_comm,
+      mul_assoc, Int.units_mul_self, mul_one]
+    abel
+  | add h h' ih ih' => rw [mul_add, map_add, ih, ih', map_add, mul_add, mul_add, smul_add]; abel
 
-/-- **The Leibniz rule of the bracket in its first argument**: for `f`, `g`, `h` of parities `i`,
-`j`, `k`, `{f g, h} = f {g, h} + (-1) ^ (j * k) {f, h} g`. -/
+/-- **The Leibniz rule of the bracket in its first argument**: for `g` and `h` of parities `j`
+and `k`, `{f g, h} = f {g, h} + (-1) ^ (j * k) {f, h} g`. -/
 theorem poissonBracket_mul_left
     (h𝒬 : ∀ {i j : ZMod 2} {a b : Q}, a ∈ 𝒬 i → b ∈ 𝒬 j → a * b = ((-1 : ℤˣ) ^ (i * j)) • (b * a))
     (hdeg : ∀ γ, LinearMap.IsHomogeneous (D γ) 𝒬 𝒬 (par γ))
     (hleib : ∀ γ {i : ZMod 2} {a : Q}, a ∈ 𝒬 i → ∀ b : Q,
       D γ (a * b) = D γ a * b + ((-1 : ℤˣ) ^ (par γ * i)) • (a * D γ b))
-    {i j k : ZMod 2} {f g h : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q)}
-    (hf : f ∈ parityPiece par 𝒬 i) (hg : g ∈ parityPiece par 𝒬 j)
-    (hh : h ∈ parityPiece par 𝒬 k) :
+    {j k : ZMod 2} (f : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q))
+    {g h : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q)}
+    (hg : g ∈ parityPiece par 𝒬 j) (hh : h ∈ parityPiece par 𝒬 k) :
     poissonBracket par 𝒬 κ D hD (f * g) h =
       f * poissonBracket par 𝒬 κ D hD g h +
         ((-1 : ℤˣ) ^ (j * k)) • (poissonBracket par 𝒬 κ D hD f h * g) := by
-  rw [poissonBracket_swap hD hh (mul_mem_parityPiece hf hg),
-    poissonBracket_mul_right hD h𝒬 hdeg hleib hh hf hg, poissonBracket_swap hD hf hh,
-    poissonBracket_swap hD hg hh, mul_add, uzpow_add, mul_comm k i, mul_comm k j]
-  -- Collect the two terms, using `((-1) ^ (i * k)) ^ 2 = ((-1) ^ (j * k)) ^ 2 = 1`.
-  have hsq : ∀ a b : ℤˣ, a * (a * b) = b := fun a b => by
-    rw [← mul_assoc, Int.units_mul_self, one_mul]
-  simp only [neg_mul, mul_neg, smul_neg, neg_neg, smul_add, neg_add, smul_smul, smul_mul_assoc,
-    mul_smul_comm, mul_comm, mul_left_comm, hsq, Int.units_mul_self, one_smul]
-  abel
+  induction f using DirectSum.Decomposition.inductionOn (parityPiece par 𝒬) with
+  | zero => simp
+  | @homogeneous i f =>
+    rw [poissonBracket_swap hD hh (mul_mem_parityPiece f.property hg),
+      poissonBracket_mul_right hD h𝒬 hdeg hleib hh f.property g,
+      poissonBracket_swap hD f.property hh, poissonBracket_swap hD hg hh, mul_add, uzpow_add,
+      mul_comm k i, mul_comm k j]
+    -- With `a = (-1) ^ (i * k)` and `b = (-1) ^ (j * k)`, the signs are `a * b * a = b` and
+    -- `a * b * (a * b) = 1`.
+    have hsign : ((-1 : ℤˣ) ^ (i * k)) * (-1) ^ (j * k) * (-1) ^ (i * k) = (-1) ^ (j * k) := by
+      rw [mul_right_comm, Int.units_mul_self, one_mul]
+    simp only [neg_mul, mul_neg, smul_neg, neg_neg, smul_add, neg_add, smul_smul, smul_mul_assoc,
+      mul_smul_comm, hsign, Int.units_mul_self, one_smul]
+    abel
+  | add f f' ih ih' =>
+    rw [add_mul, map_add, LinearMap.add_apply, ih, ih', add_mul, map_add, LinearMap.add_apply,
+      add_mul, smul_add]
+    abel
 
 end Bracket
 
