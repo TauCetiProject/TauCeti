@@ -64,6 +64,10 @@ points `w · μ` on a coadjoint orbit of `U(n)` through a point `μ` on a wall o
 * `TauCeti.blockParabolicSet k l`: the simple-reflection indices crossing two letters in the first
   block `{0, …, k - 1}` or two letters in the second block `{k, …, k + l - 1}`.
 * `TauCeti.levelParabolicSet f`: the simple-reflection indices `i` with `f i = f (i + 1)`.
+* `TauCeti.minimalCosetRepProdFinSumPermEquiv k l`: the unique factorization `w = u (σ ⊕ τ)` of a
+  permutation of `Fin (k + l)` as a `(k, l)`-shuffle `u` times a block permutation.
+* `TauCeti.shuffleBlockWord ω w`: for `w = u (σ ⊕ τ)`, the word `ω u` followed by the standard
+  reduced words of `σ` and `τ` placed on the two blocks.
 
 ## Main results
 
@@ -77,6 +81,11 @@ points `w · μ` on a coadjoint orbit of `U(n)` through a point `μ` on a wall o
 * `TauCeti.isMinimalCosetRep_blockParabolicSet_iff` and
   `TauCeti.eq_of_isMinimalCosetRep_blockParabolicSet`: minimal coset representatives are the
   `(k, l)`-shuffles, determined by the image of the first `k` letters.
+* `TauCeti.permCoxeterSystem_wordProd_append_map` and
+  `TauCeti.permCoxeterSystem_isReduced_append_map`: words of `S_k` and `S_l` placed on the two
+  blocks and concatenated give a word for the block sum, reduced if both words are.
+* `TauCeti.shuffleBlockWord_spec`: if each `ω u` is a reduced word for the shuffle `u`, then
+  `TauCeti.shuffleBlockWord ω w` is a reduced word for `w`.
 * `TauCeti.blockParabolicSet_eq_levelParabolicSet`: `TauCeti.blockParabolicSet k l` is the set of
   level indices of the indicator `i ↦ k ≤ i` of the second block, so the shuffle criterion is a
   case of `TauCeti.isMinimalCosetRep_levelParabolicSet_iff`.
@@ -303,8 +312,20 @@ theorem minimalCosetRepProdFinSumPermEquiv_apply
     minimalCosetRepProdFinSumPermEquiv k l p = p.1.val * Equiv.Perm.finSumPerm p.2.1 p.2.2 := by
   simp [minimalCosetRepProdFinSumPermEquiv]
 
-/-- The word for `u (σ ⊕ τ)`: the chosen word of the shuffle `u`, followed by the
-standard reduced words of `σ` and `τ` placed on the two blocks. -/
+/-- The inverse of `TauCeti.minimalCosetRepProdFinSumPermEquiv` recovers the shuffle and the two
+block permutations of `u (σ ⊕ τ)`. -/
+@[simp]
+theorem minimalCosetRepProdFinSumPermEquiv_symm_mul_finSumPerm
+    (u : {u // (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) u})
+    (σ : Equiv.Perm (Fin k)) (τ : Equiv.Perm (Fin l)) :
+    (minimalCosetRepProdFinSumPermEquiv k l).symm (u.val * Equiv.Perm.finSumPerm σ τ) =
+      (u, (σ, τ)) := by
+  rw [Equiv.symm_apply_eq, minimalCosetRepProdFinSumPermEquiv_apply]
+
+/-- For `w = u (σ ⊕ τ)` with `u` an `(n, m)`-shuffle
+(`TauCeti.minimalCosetRepProdFinSumPermEquiv`), the word `ω u` followed by the standard reduced
+words of `σ` and `τ` placed on the two blocks. When each `ω u` is a reduced word for `u`, this is a
+reduced word for `w` (`TauCeti.shuffleBlockWord_spec`). -/
 noncomputable def shuffleBlockWord {n m : ℕ} (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
     (w : Equiv.Perm (Fin (n + m))) : List (Fin (n + m - 1)) :=
   let p := (minimalCosetRepProdFinSumPermEquiv n m).symm w
@@ -313,7 +334,8 @@ noncomputable def shuffleBlockWord {n m : ℕ} (ω : Equiv.Perm (Fin (n + m)) �
     ((permCoxeterSystem m).reducedWord p.2.2).map
       (fun r : Fin (m - 1) ↦ (⟨n + r, by omega⟩ : Fin (n + m - 1))))
 
-/-- Unfold the reduced word obtained from the shuffle and block factorization. -/
+/-- `shuffleBlockWord ω w` is `ω u` followed by the block-shifted standard reduced words of `σ`
+and `τ`, where `w = u (σ ⊕ τ)`. -/
 theorem shuffleBlockWord_def {n m : ℕ}
     (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
     (w : Equiv.Perm (Fin (n + m))) :
@@ -325,8 +347,22 @@ theorem shuffleBlockWord_def {n m : ℕ}
           (fun r : Fin (m - 1) ↦ (⟨n + r, by omega⟩ : Fin (n + m - 1)))) := by
   rfl
 
-/-- The shuffle word followed by the two block words is reduced and represents the original
-permutation. -/
+/-- On a shuffle `u` and permutations `σ`, `τ` of the two blocks, `shuffleBlockWord ω` is `ω u`
+followed by the block-shifted standard reduced words of `σ` and `τ`. -/
+@[simp]
+theorem shuffleBlockWord_mul_finSumPerm {n m : ℕ}
+    (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
+    (σ : Equiv.Perm (Fin n)) (τ : Equiv.Perm (Fin m)) :
+    shuffleBlockWord ω (u.val * Equiv.Perm.finSumPerm σ τ) =
+      ω u ++ (((permCoxeterSystem n).reducedWord σ).map
+          (fun r : Fin (n - 1) ↦ (⟨r, by omega⟩ : Fin (n + m - 1))) ++
+        ((permCoxeterSystem m).reducedWord τ).map
+          (fun r : Fin (m - 1) ↦ (⟨n + r, by omega⟩ : Fin (n + m - 1)))) := by
+  simp only [shuffleBlockWord_def, minimalCosetRepProdFinSumPermEquiv_symm_mul_finSumPerm]
+
+/-- If each `ω u` is a reduced word for the shuffle `u`, then `shuffleBlockWord ω w` is a reduced
+word for `w`. -/
 theorem shuffleBlockWord_spec {n m : ℕ} (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
     (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
       (permCoxeterSystem (n + m)).IsReduced (ω u))

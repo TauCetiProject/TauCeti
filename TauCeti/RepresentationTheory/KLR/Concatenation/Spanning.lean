@@ -34,10 +34,11 @@ Proposition 2.16); their independence is proved in
 
 The proof applies straightening
 (`TauCeti.KLR.QuiverHeckeAlgebra.span_psi_mul_monomial_mul_e_eq_top`) to the reduced
-expressions `û v̂` of the permutations `w = uv` with `u` a shuffle and `v ∈ Sₙ × Sₘ`, where `v̂`
-uses only the crossings inside the two blocks. Lengths add along this factorization
-(`CoxeterSystem.length_mul_of_isMinimalCosetRep`), so `û v̂` is reduced, and `ψ_v̂ y^a e(i)` lies
-in the image of `ι`. Only the presentation is used.
+expressions `û v̂` of the permutations `w = uv` with `u` a shuffle and `v = σ ⊕ τ ∈ Sₙ × Sₘ`, where
+`v̂` places reduced words of `σ` and `τ` on the two blocks (`TauCeti.shuffleBlockWord`, reduced by
+`TauCeti.shuffleBlockWord_spec`). Then `ψ_v̂ y^a e(i)` is the concatenation of two normal forms
+(`TauCeti.KLR.QuiverHeckeAlgebra.concat_tmul_psi_mul_monomial_mul_e`). Only the presentation is
+used.
 
 ## References
 
@@ -105,38 +106,27 @@ theorem span_psi_mul_concat_eq_top (ω : Equiv.Perm (Fin (n + m)) → List (Fin 
     Submodule.span k {z : QuiverHeckeAlgebra P (n + m) |
       ∃ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u ∧
         ∃ x, ((ω u).map psi).prod * concat P n m x = z} = ⊤ := by
-  set cs := permCoxeterSystem (n + m)
-  set J := blockParabolicSet n m
-  -- Spell each element of `Sₙ × Sₘ` by a reduced word with letters inside the two blocks.
-  choose ω' hω'red hω'J hω'prod using fun v : cs.parabolic J ↦
-    cs.exists_isReduced_wordProd_eq_of_mem_parabolic v.property
-  -- The reduced expression `û v̂` of `w = uv`, with `u` a shuffle and `v ∈ Sₙ × Sₘ`.
-  let F := cs.minimalCosetRepProdParabolicEquiv J
-  let Ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)) :=
-    fun w ↦ ω (F.symm w).1 ++ ω' (F.symm w).2
-  have hΩprod (w) : cs.wordProd (Ω w) = w := by
-    rw [cs.wordProd_append, hprod _ (F.symm w).1.property, hω'prod,
-      ← cs.minimalCosetRepProdParabolicEquiv_apply]
-    exact F.apply_symm_apply w
-  have hΩred (w) : cs.IsReduced (Ω w) := by
-    apply (hω _ (F.symm w).1.property).append_of_length_mul (hω'red _)
-    rw [hprod _ (F.symm w).1.property, hω'prod]
-    exact cs.length_mul_of_isMinimalCosetRep (F.symm w).1.property (F.symm w).2.property
   refine eq_top_iff.mpr ?_
-  rw [← span_psi_mul_monomial_mul_e_eq_top (P := P) Ω hΩred hΩprod]
+  rw [← span_psi_mul_monomial_mul_e_eq_top (P := P) (shuffleBlockWord ω)
+    (fun w ↦ (shuffleBlockWord_spec ω hω hprod w).1)
+    (fun w ↦ (shuffleBlockWord_spec ω hω hprod w).2)]
   refine Submodule.span_mono ?_
   rintro _ ⟨⟨w, a, i⟩, rfl⟩
-  -- The factor `ψ_v̂ y^a e(i)` lies in the image of concatenation.
-  have hmem : ((ω' (F.symm w).2).map psi).prod * orderedProdEval y (monomial a (1 : k)) *
-      e i ∈ (concat P n m).range :=
-    mul_mem (mul_mem (Subalgebra.list_prod_mem _ fun _ h ↦ by
-        obtain ⟨r, hr, rfl⟩ := List.mem_map.mp h
-        exact psi_mem_range_concat (hω'J _ r hr))
-      ((concat P n m).range.orderedProdEval_mem (fun r ↦ y_mem_range_concat r) _))
-      (e_mem_range_concat i)
-  obtain ⟨x, hx⟩ := (AlgHom.mem_range _).mp hmem
-  refine ⟨_, (F.symm w).1.property, x, ?_⟩
-  simp only [Ω, List.map_append, List.prod_append, hx, mul_assoc]
+  -- Split `w = u (σ ⊕ τ)` and the exponent along the two blocks.
+  obtain ⟨⟨u, σ, τ⟩, rfl⟩ := (minimalCosetRepProdFinSumPermEquiv n m).surjective w
+  obtain ⟨⟨a₁, a₂⟩, rfl⟩ := (Finsupp.sumFinsuppEquivProdFinsupp.symm.trans
+    (Finsupp.domCongr finSumFinEquiv).toEquiv).surjective a
+  refine ⟨_, u.property,
+    ((((permCoxeterSystem n).reducedWord σ).map psi).prod *
+        orderedProdEval y (monomial a₁ (1 : k)) * e (fun r ↦ i (Fin.castAdd m r))) ⊗ₜ
+      ((((permCoxeterSystem m).reducedWord τ).map psi).prod *
+        orderedProdEval y (monomial a₂ (1 : k)) * e (fun r ↦ i (Fin.natAdd n r))), ?_⟩
+  rw [concat_tmul_psi_mul_monomial_mul_e, Fin.append_castAdd_natAdd]
+  simp only [minimalCosetRepProdFinSumPermEquiv_apply,
+    shuffleBlockWord_mul_finSumPerm, Equiv.trans_apply,
+    Finsupp.sumFinsuppEquivProdFinsupp_symm_apply, AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv,
+    Finsupp.domCongr_apply, Finsupp.equivMapDomain_eq_mapDomain,
+    List.map_append, List.prod_append, mul_assoc]
 
 open scoped Classical in
 variable (P) in

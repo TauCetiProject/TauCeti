@@ -68,12 +68,9 @@ private def shuffleBasisIndexEquiv :
         (Equiv.Perm (Fin m) × (Fin m →₀ ℕ) × (Fin m → I))) ≃
       Equiv.Perm (Fin (n + m)) × (Fin (n + m) →₀ ℕ) × (Fin (n + m) → I) :=
   (Equiv.sigmaEquivProd _ _).trans <|
-    ({ toFun := fun p ↦ ((p.1, (p.2.1.1, p.2.2.1)), (p.2.1.2.1, p.2.2.2.1), (p.2.1.2.2, p.2.2.2.2))
-       invFun := fun q ↦ (q.1.1, (q.1.2.1, q.2.1.1, q.2.2.1), (q.1.2.2, q.2.1.2, q.2.2.2))
-       left_inv := fun _ ↦ rfl
-       right_inv := fun _ ↦ rfl } :
-      _ ≃ (_ × (Equiv.Perm (Fin n) × Equiv.Perm (Fin m))) ×
-        ((Fin n →₀ ℕ) × (Fin m →₀ ℕ)) × ((Fin n → I) × (Fin m → I))).trans <|
+    (((Equiv.refl _).prodCongr ((Equiv.prodProdProdComm _ _ _ _).trans
+      ((Equiv.refl _).prodCongr (Equiv.prodProdProdComm _ _ _ _)))).trans
+      (Equiv.prodAssoc _ _ _).symm).trans <|
     (minimalCosetRepProdFinSumPermEquiv n m).prodCongr <|
       (Finsupp.sumFinsuppEquivProdFinsupp.symm.trans
         (Finsupp.domCongr finSumFinEquiv).toEquiv).prodCongr
@@ -89,7 +86,8 @@ private theorem shuffleBasisIndexEquiv_apply
         (x.2.1.sumElim x'.2.1).mapDomain finSumFinEquiv,
         Fin.append x.2.2 x'.2.2) := by
   simp only [shuffleBasisIndexEquiv, Equiv.trans_apply, Equiv.sigmaEquivProd_apply,
-    Equiv.coe_fn_mk, Equiv.prodCongr_apply, Prod.map_apply,
+    Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, Equiv.prodProdProdComm_apply,
+    Equiv.prodAssoc_symm_apply,
     Finsupp.sumFinsuppEquivProdFinsupp_symm_apply, AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv,
     Finsupp.domCongr_apply,
     Finsupp.equivMapDomain_eq_mapDomain]
@@ -121,8 +119,8 @@ theorem shuffleConcatMap_bijective (ω : Equiv.Perm (Fin (n + m)) → List (Fin 
       basisOfReducedWords_apply, Pi.basis_apply, shuffleConcatMap_apply,
       Finset.sum_eq_single u (fun v _ hv ↦ by simp [hv]) (by simp)]
     simp only [Pi.single_eq_same, Module.Basis.tensorProduct_apply, bn, bm,
-      basisOfReducedWords_apply, concat_tmul_psi_mul_monomial_mul_e, shuffleBlockWord_def,
-      Equiv.symm_apply_apply]
+      basisOfReducedWords_apply, concat_tmul_psi_mul_monomial_mul_e,
+      minimalCosetRepProdFinSumPermEquiv_apply, shuffleBlockWord_mul_finSumPerm]
     simp only [List.map_append, List.prod_append, mul_assoc]
   rw [h]
   exact (B.equiv big shuffleBasisIndexEquiv).bijective
