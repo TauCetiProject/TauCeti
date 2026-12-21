@@ -66,33 +66,6 @@ over the core region `|α|² ≤ c`, where the modulus potential `H(|α|²)` dif
 the terms that enter the equation of the Newton coefficients of the slices through
 `TauCeti.eLpNorm_conjWirtingerDeriv_add_esymm_erase_le_of_newton`.
 
-**The Newton variance.** The Newton polynomial of degree `|D|` of the normalized current
-`Θ(1, i) / 2π` is `P = ∏_{a ∈ D} (X - a)`
-(`TauCeti.SeibergWitten.newtonPolynomial_integral_cutoffCurrent_apply_one_I_smul_pow`). Against
-the weight `‖Q‖²` of a polynomial `Q`, with `Δ ‖Q‖² = 4 ‖Q'‖²`, the core correction is
-`2 ∫ ‖Q'‖² (H(|α|²) - log |α|²)`
-(`TauCeti.SeibergWitten.integral_norm_eval_sq_mul_cutoffCurrent_apply_one_I_eq_add`), and for
-`Q = P` the sum over the zeros vanishes, so `2π` times the signed Newton variance of the
-normalized current is a core integral:
-
-`∫ ‖P‖² Θ(1, i) = 2 ∫ ‖P'‖² (H(|α|²) - log |α|²)`
-
-(`TauCeti.SeibergWitten.integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_eq`). For a
-cutoff with values in `[0, 1]`, the core defect `H(s) - log s` lies between `0` and `log c - log s`
-for `0 < s ≤ c` (`TauCeti.SeibergWitten.log_le_modulusPotential`,
-`TauCeti.SeibergWitten.modulusPotential_le_log`) and vanishes for `s > c`. So every such core
-correction is bounded by an integral over the core region alone
-(`TauCeti.SeibergWitten.integral_mul_modulusPotential_sub_log_le_setIntegral`): `∫ ‖P‖² Θ(1, i)`
-lies between `0` and `2 ∫_{|α|² ≤ c} ‖P'‖² (log c - log |α|²)`
-(`TauCeti.SeibergWitten.integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_nonneg`,
-`TauCeti.SeibergWitten.integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_le`), and the
-moment errors against a smooth weight `h` are at most `(1 / 2) ∫_{|α|² ≤ c} ‖Δh‖ (log c - log |α|²)`
-(`TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_sub_le`), in particular
-`2 l ∫_{|α|² ≤ c} ‖z‖ˡ⁻¹ (log c - log |α|²)` for the mixed moments
-(`TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_pow_mul_conj_sub_le`). The
-Newton variance of the compact moment lemma integrates `‖P‖²` against the positive part of the
-current; it exceeds the signed variance by the integral of `‖P‖²` against the negative part.
-
 * **The zeros.** Since `∂bar_a α = ∂bar α + c α` with `c` the `(0,1)` part of `a`
   (`TauCeti.SeibergWitten.covariantDBar_ofComplexModule_apply`), the section solves a scalar
   equation `∂bar α = -c α`, so by the similarity principle it factors near each point as
@@ -119,6 +92,33 @@ current; it exceeds the signed variance by the integral of `‖P‖²` against t
 
 For a plane vortex this gives the moments of its cutoff current
 (`TauCeti.Vortex.integral_mul_cutoffCurrent_connectionForm_eq`).
+
+**The signed Newton variance.** The Newton polynomial of degree `|D|` of the normalized current
+`Θ(1, i) / 2π` is `P = ∏_{a ∈ D} (X - a)`
+(`TauCeti.SeibergWitten.newtonPolynomial_integral_cutoffCurrent_apply_one_I_smul_pow`). Against
+the weight `‖Q‖²` of a polynomial `Q`, with `Δ ‖Q‖² = 4 ‖Q'‖²`, the core correction is
+`2 ∫ ‖Q'‖² (H(|α|²) - log |α|²)`
+(`TauCeti.SeibergWitten.integral_norm_eval_sq_mul_cutoffCurrent_apply_one_I_eq_add`), and for
+`Q = P` the sum over the zeros vanishes, so `2π` times the signed Newton variance of the
+normalized current is a core integral:
+
+`∫ ‖P‖² Θ(1, i) = 2 ∫ ‖P'‖² (H(|α|²) - log |α|²)`
+
+(`TauCeti.SeibergWitten.integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_eq`). For a
+cutoff with values in `[0, 1]`, the core defect `H(s) - log s` lies between `0` and `log c - log s`
+for `0 < s ≤ c` (`TauCeti.SeibergWitten.log_le_modulusPotential`,
+`TauCeti.SeibergWitten.modulusPotential_le_log`) and vanishes for `s > c`. So every such core
+correction is bounded by an integral over the core region alone
+(`TauCeti.SeibergWitten.integral_mul_modulusPotential_sub_log_le_setIntegral`): `∫ ‖P‖² Θ(1, i)`
+lies between `0` and `2 ∫_{|α|² ≤ c} ‖P'‖² (log c - log |α|²)`
+(`TauCeti.SeibergWitten.integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_nonneg`,
+`TauCeti.SeibergWitten.integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_le`), and the
+moment errors against a smooth weight `h` are at most `(1 / 2) ∫_{|α|² ≤ c} ‖Δh‖ (log c - log |α|²)`
+(`TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_sub_le`), in particular
+`2 l ∫_{|α|² ≤ c} ‖z‖ˡ⁻¹ (log c - log |α|²)` for the mixed moments
+(`TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_pow_mul_conj_sub_le`). The
+Newton variance of the compact moment lemma integrates `‖P‖²` against the positive part of the
+current; it exceeds the signed variance by the integral of `‖P‖²` against the negative part.
 
 ## Main results
 
@@ -418,6 +418,16 @@ private theorem integral_laplacian_mul_modulusPotential_eq_add (hb : ContDiff �
     ring
   · simp only [← mul_sub, hG z hz, mul_zero]
 
+/-- A section with a zero divisor has finitely many zeros when `|α|² > c` outside a compact set,
+for the threshold `c ≥ 0` of a cutoff vanishing near `0` and equal to `1` on `(c, ∞)`. -/
+private theorem finite_setOf_eq_zero_of_isZeroMultiplicity {D : Multiset ℂ}
+    (hD : IsZeroMultiplicity α (D.count ·)) (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ} (hχ₁ : EqOn χ 1 (Ioi c))
+    (hvac : ∀ᶠ z in cocompact ℂ, c < normSq (α z)) : {z | α z = 0}.Finite :=
+  finite_setOfPred_eq_zero_of_eventually_eq_pow_mul (isZeroMultiplicity_iff.1 hD)
+    (hvac.mono fun z hz h ↦ by
+      rw [h, map_zero] at hz
+      exact (nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁).not_gt hz)
+
 /-- **The moments of the cutoff current of a holomorphic section against any weight.** Let `α`
 be a differentiable section, holomorphic for a `C²` connection `i b`, with zero divisor `D`, and
 let `χ` be a `C¹` cutoff vanishing near `0` and equal to `1` on `(c, ∞)` with `c < 1`. If
@@ -461,9 +471,7 @@ theorem integral_mul_cutoffCurrent_apply_one_I_eq_add (hb : ContDiff ℝ 2 b)
     (g := g) (hφ.of_le (by simp)) hφc fun z hz ↦ by
       filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hz)] with w hw
       simp [hφdef, hψ₁ w (mem_ball_zero_iff.1 hw).le]
-  have hfin : {z | α z = 0}.Finite :=
-    finite_setOfPred_eq_zero_of_eventually_eq_pow_mul (isZeroMultiplicity_iff.1 hD)
-      (hvac.mono fun z hz h ↦ by rw [h, map_zero] at hz; exact hc₀.not_gt hz)
+  have hfin := finite_setOf_eq_zero_of_isZeroMultiplicity hD hχ₀ hχ₁ hvac
   -- The distributional identity `Δ log |α|² = 2 db(1, i) + 4π ∑_{a ∈ D} δ_a`.
   have hlog := integral_laplacian_mul_log_norm_sq_of_covariantDBar_eq_zero hb hα hdbar hD hfin
     ⟨φ, hφ, hφc, subset_univ _⟩
@@ -646,8 +654,8 @@ theorem newtonPolynomial_integral_cutoffCurrent_apply_one_I_smul_pow (hb : ContD
     rw [h, inv_mul_cancel_left₀ hπ]
   rw [hM, newtonPolynomial_sum_map_pow]
 
-/-- **The Newton variance of the cutoff current of a holomorphic section.** Under the hypotheses
-of `TauCeti.SeibergWitten.integral_mul_cutoffCurrent_apply_one_I_eq_add`, let
+/-- **The signed Newton variance of the cutoff current of a holomorphic section.** Under the
+hypotheses of `TauCeti.SeibergWitten.integral_mul_cutoffCurrent_apply_one_I_eq_add`, let
 `P = ∏_{a ∈ D} (X - a)`, the Newton polynomial of the normalized current `Θ(1, i) / 2π`
 (`TauCeti.SeibergWitten.newtonPolynomial_integral_cutoffCurrent_apply_one_I_smul_pow`). Then
 
@@ -678,11 +686,8 @@ private theorem ae_modulusPotential_sub_log_nonneg {D : Multiset ℂ}
     (hχ₁ : EqOn χ 1 (Ioi c)) (hvac : ∀ᶠ z in cocompact ℂ, c < normSq (α z))
     (hχle : ∀ t, χ t ≤ 1) :
     ∀ᵐ z, 0 ≤ modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2) := by
-  have hc₀ := nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁
-  have hfin : {z | α z = 0}.Finite :=
-    finite_setOfPred_eq_zero_of_eventually_eq_pow_mul (isZeroMultiplicity_iff.1 hD)
-      (hvac.mono fun z hz h ↦ by rw [h, map_zero] at hz; exact hc₀.not_gt hz)
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (hfin.measure_zero volume)] with z hz
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1
+    ((finite_setOf_eq_zero_of_isZeroMultiplicity hD hχ₀ hχ₁ hvac).measure_zero volume)] with z hz
   rw [← normSq_eq_norm_sq, sub_nonneg]
   exact log_le_modulusPotential hχle hc hχ₁ (normSq_pos.2 hz)
 
@@ -712,9 +717,7 @@ theorem integral_mul_modulusPotential_sub_log_le_setIntegral (hα : Continuous �
     (isCompact_closedBall (0 : ℂ) ρ).of_isClosed_subset hSc fun z hz ↦
       mem_closedBall_zero_iff.2 (le_of_not_gt fun h ↦ (hρ z h.le).not_ge hz)
   -- The zeros of `α` are finitely many, so `α ≠ 0` almost everywhere on the core region.
-  have hfin : {z | α z = 0}.Finite :=
-    finite_setOfPred_eq_zero_of_eventually_eq_pow_mul (isZeroMultiplicity_iff.1 hD)
-      (hvac.mono fun z hz h ↦ by rw [h, map_zero] at hz; exact hc₀.not_gt hz)
+  have hfin := finite_setOf_eq_zero_of_isZeroMultiplicity hD hχ₀ hχ₁ hvac
   have hne : ∀ᵐ z ∂volume.restrict {z | normSq (α z) ≤ c}, z ∈ {z | normSq (α z) ≤ c} ∧ α z ≠ 0 :=
     (ae_restrict_mem hSc.measurableSet).and
       (ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 (hfin.measure_zero volume)))
@@ -741,9 +744,11 @@ theorem integral_mul_modulusPotential_sub_log_le_setIntegral (hα : Continuous �
     rw [← normSq_eq_norm_sq]
     exact mul_nonneg (hp₀ z) (sub_nonneg.2 (Real.log_le_log (normSq_pos.2 hz) hzS))
 
-/-- **The Newton variance of the cutoff current of a holomorphic section is nonnegative.** Under
-the hypotheses of `TauCeti.SeibergWitten.integral_mul_cutoffCurrent_apply_one_I_eq_add`, if
-`χ ≤ 1`, then `∫ ‖P(z)‖² Θ(1, i) ≥ 0` for `P = ∏_{a ∈ D} (X - a)`. -/
+/-- **The signed Newton variance of the cutoff current of a holomorphic section is
+nonnegative.** Under the hypotheses of
+`TauCeti.SeibergWitten.integral_mul_cutoffCurrent_apply_one_I_eq_add`, if `χ ≤ 1`, then
+`∫ ‖P(z)‖² Θ(1, i) ≥ 0` for `P = ∏_{a ∈ D} (X - a)`, where the integral is against the signed
+current `Θ(1, i)`, not only its positive part. -/
 theorem integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_nonneg (hb : ContDiff ℝ 2 b)
     (hα : Differentiable ℝ α)
     (hdbar : ∀ w, covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b α w = 0)
@@ -757,9 +762,10 @@ theorem integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_nonneg (hb : Co
   filter_upwards [ae_modulusPotential_sub_log_nonneg hD hχ₀ hc hχ₁ hvac hχle] with z hz
   exact mul_nonneg (sq_nonneg _) hz
 
-/-- **The Newton variance of the cutoff current of a holomorphic section is a core integral.**
-Under the hypotheses of `TauCeti.SeibergWitten.integral_mul_cutoffCurrent_apply_one_I_eq_add`, if
-`χ` takes values in `[0, 1]`, then for `P = ∏_{a ∈ D} (X - a)`,
+/-- **The signed Newton variance of the cutoff current of a holomorphic section is bounded by a
+core integral.** Under the hypotheses of
+`TauCeti.SeibergWitten.integral_mul_cutoffCurrent_apply_one_I_eq_add`, if `χ` takes values in
+`[0, 1]`, then for `P = ∏_{a ∈ D} (X - a)`,
 
 `∫ ‖P(z)‖² Θ(1, i) ≤ 2 ∫_{|α|² ≤ c} ‖P'(z)‖² (log c - log |α|²)`. -/
 theorem integral_norm_eval_prod_sq_mul_cutoffCurrent_apply_one_I_le (hb : ContDiff ℝ 2 b)
