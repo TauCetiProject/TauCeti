@@ -38,8 +38,9 @@ stated for a finite monoid.
 * `TauCeti.ConstantGroup.comul_delta`, `TauCeti.ConstantGroup.ofConv_delta_one`: the coalgebra
   structure on indicator functions, with the counit in its simp-normal form.
 * `TauCeti.ConstantGroup.toPoints`: the monoid homomorphism from `G` to its algebra points.
-* `TauCeti.ConstantGroup.ofId_comp_eval_one` and `TauCeti.ConstantGroup.ofId_comp_eval_mul` give
-  the unit and product of evaluation points over a commutative algebra.
+* `TauCeti.ConstantGroup.ofConv_one_eq_ofId_comp_eval` and
+  `TauCeti.ConstantGroup.ofConv_mul_ofId_comp_eval` give the unit and product of evaluation points
+  over a commutative algebra.
 * `TauCeti.ConstantGroup.coordinateBialgHom`: contravariant pullback along a group homomorphism.
 
 * `TauCeti.ConstantGroup.completeOrthogonalIdempotents_comp_delta`: the images of the indicator
@@ -227,7 +228,7 @@ theorem toPoints_apply (g : G) : (toPoints R G g).ofConv = eval R G g := by
 
 /-- The convolution unit over `A` is evaluation at the identity followed by the structure map. -/
 @[simp]
-theorem ofId_comp_eval_one {R G A : Type*} [CommRing R] [Finite G] [Monoid G]
+theorem ofConv_one_eq_ofId_comp_eval {R G A : Type*} [CommRing R] [Finite G] [Monoid G]
     [CommSemiring A] [Algebra R A] :
     (1 : WithConv (coordinateRing R G →ₐ[R] A)).ofConv =
       (Algebra.ofId R A).comp (eval R G 1) := by
@@ -237,7 +238,7 @@ theorem ofId_comp_eval_one {R G A : Type*} [CommRing R] [Finite G] [Monoid G]
 
 /-- The convolution product of two evaluation points over `A` evaluates at their product. -/
 @[simp]
-theorem ofId_comp_eval_mul {R G A : Type*} [CommRing R] [Finite G] [Monoid G]
+theorem ofConv_mul_ofId_comp_eval {R G A : Type*} [CommRing R] [Finite G] [Monoid G]
     [CommSemiring A] [Algebra R A] (a b : G) :
     (WithConv.toConv ((Algebra.ofId R A).comp (eval R G a)) *
       WithConv.toConv ((Algebra.ofId R A).comp (eval R G b))).ofConv =

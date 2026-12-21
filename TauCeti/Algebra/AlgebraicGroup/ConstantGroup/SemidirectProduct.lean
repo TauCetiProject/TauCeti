@@ -97,7 +97,7 @@ private theorem pointAct_eval (ρ : Γ →* Aut H) (γ : Γ) (n : H →ₐ[R] A)
 
 private theorem pointAct_one (ρ : Γ →* Aut H) (n : H →ₐ[R] A) :
     pointAct ρ (1 : WithConv (coordinateRing R Γ →ₐ[R] A)).ofConv n = n := by
-  rw [ofId_comp_eval_one, pointAct_eval]
+  rw [ofConv_one_eq_ofId_comp_eval, pointAct_eval]
   ext x
   simp
 
@@ -111,7 +111,7 @@ private theorem pointAct_mul (ρ : Γ →* Aut H) (g g' : WithConv (coordinateRi
   have hb' : (ψ.comp φ).comp g'.ofConv = (Algebra.ofId R C).comp (eval R Γ b) := by
     rw [AlgHom.comp_assoc, hb]
   rw [← AlgHom.comp_assoc, ← AlgHom.comp_assoc, comp_pointAct, comp_pointAct, comp_pointAct,
-    AlgHom.comp_convMul_distrib, ha', hb', ofId_comp_eval_mul,
+    AlgHom.comp_convMul_distrib, ha', hb', ofConv_mul_ofId_comp_eval,
     pointAct_eval, pointAct_eval, pointAct_eval]
   ext x
   simp
