@@ -268,6 +268,22 @@ theorem quotSpanSingletonLinearMapEquivKer_symm_apply_mk (δ : A)
 
 end Evaluation
 
+/-- If a map of cyclic quotients sends the class of one to the class of `a`, multiplying
+`a` on the left by the source relation gives an element of the target relation ideal. -/
+theorem mul_mem_span_of_quotSpanSingleton_apply_mk_one {p q a : A}
+    (f : (A ⧸ span A {p}) →ₗ[A] (A ⧸ span A {q}))
+    (h : f (Quotient.mk 1) = Quotient.mk a) : p * a ∈ span A {q} := by
+  have hp := LinearMap.mem_ker.mp (quotSpanSingletonLinearMapEquivKer ℕ _ p f).property
+  rw [DistribSMul.toLinearMap_apply, quotSpanSingletonLinearMapEquivKer_apply, h,
+    ← Quotient.mk_smul, smul_eq_mul, Quotient.mk_eq_zero] at hp
+  exact hp
+
+/-- A linear map out of a cyclic quotient vanishes exactly when it kills the class of one. -/
+theorem quotSpanSingleton_linearMap_eq_zero_iff {V : Type*} [AddCommGroup V] [Module A V]
+    {p : A} (f : (A ⧸ span A {p}) →ₗ[A] V) : f = 0 ↔ f (Quotient.mk 1) = 0 := by
+  refine ⟨fun h ↦ by simp [h], fun h ↦ ?_⟩
+  exact (quotSpanSingletonLinearMapEquivKer ℕ _ p).injective (Subtype.ext (by simp [h]))
+
 end Submodule
 
 /-- In a Dedekind-finite ring, the free cyclic module `A ⧸ A 0` is isomorphic to `A ⧸ A q`

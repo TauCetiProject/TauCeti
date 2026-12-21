@@ -66,20 +66,20 @@ local notation "D" => SkewMonoidAlgebra K (Multiplicative ℤ)
 
 /-- Regularity at both endpoints rules out nonzero multiples in the narrower window. -/
 theorem eq_zero_of_mem_span_of_window {P r : D} {n : ℕ}
-    (hhi : IsRightRegular (P.coeff (ofAdd (n : ℤ)))) (hlo : IsRightRegular (P.coeff 1))
+    (hhi : IsRightRegular (P.coeff (ofAdd (n : ℤ)))) (hlo : IsRightRegular (P.coeff (ofAdd 0)))
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0)
     (hr : r ∈ Ideal.span {P})
     (hwin : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0) : r = 0 := by
   obtain ⟨q, hq⟩ := Ideal.mem_span_singleton'.mp hr
   exact (eq_of_mul_add_eq_mul_add_of_isRightRegular (b := 0)
-    hhi hP (by rw [ofAdd_zero]; exact hlo)
+    hhi hP hlo
     (q := q) (q' := 0) (r := 0) (r' := r) (by simp [hq]) (fun _ _ ↦ by simp)
     (by simpa using hwin)).2.symm
 
 /-- Each cyclic quotient class has a representative in the degree window below the leading
 term when both endpoint coefficients are units. -/
 theorem exists_window_representative {P : D} {n : ℕ}
-    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff 1))
+    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff (ofAdd 0)))
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0)
     (x : D ⧸ Ideal.span {P}) :
     ∃ r : D, x = Submodule.Quotient.mk r ∧
@@ -91,7 +91,7 @@ theorem exists_window_representative {P : D} {n : ℕ}
   have hmonic : (S * P).coeff (ofAdd (n : ℤ)) = 1 := by
     rw [hcoeff, ← hhi.unit_spec, Units.inv_mul]
   have hzero : IsUnit ((S * P).coeff (ofAdd 0)) := by
-    rw [hcoeff, ofAdd_zero]
+    rw [hcoeff]
     exact u⁻¹.isUnit.mul hP0
   obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   obtain ⟨q, r, hqr, hr⟩ := exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hmonic
@@ -116,7 +116,7 @@ private theorem linearCombination_monomialClasses {P : D} {n : ℕ} (c : Fin n �
   rw [← Submodule.Quotient.mk_smul, smul_single, smul_eq_mul, mul_one]
 
 private theorem quotientSpanFunMap_bijective {P : D} {n : ℕ}
-    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff 1))
+    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff (ofAdd 0)))
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) :
     Function.Bijective (quotientSpanFunMap P n) :=
   ⟨fun c d hcd ↦ by
@@ -141,13 +141,13 @@ private theorem quotientSpanFunMap_bijective {P : D} {n : ℕ}
       sum_single_coeff_of_window r hr]⟩
 
 private def quotientSpanFunEquiv {P : D} {n : ℕ}
-    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff 1))
+    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff (ofAdd 0)))
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) :
     (Fin n → K) ≃ₗ[K] (D ⧸ Ideal.span {P}) :=
   LinearEquiv.ofBijective (quotientSpanFunMap P n) (quotientSpanFunMap_bijective hhi hP0 hP)
 
 private theorem quotientSpanFunEquiv_apply {P : D} {n : ℕ}
-    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff 1))
+    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff (ofAdd 0)))
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) (c : Fin n → K) :
     quotientSpanFunEquiv hhi hP0 hP c = quotientSpanFunMap P n c := by
   rw [quotientSpanFunEquiv, LinearEquiv.ofBijective_apply]
@@ -155,7 +155,7 @@ private theorem quotientSpanFunEquiv_apply {P : D} {n : ℕ}
 /-- The standard `K`-basis `1, Φ, …, Φ^(n - 1)` of `D ⧸ Ideal.span {P}` for an operator `P`
 supported in `[0, n]` with unit endpoint coefficients. -/
 def quotientSpanBasis {P : D} {n : ℕ}
-    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff 1))
+    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff (ofAdd 0)))
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) :
     Module.Basis (Fin n) K (D ⧸ Ideal.span {P}) :=
   (Pi.basisFun K (Fin n)).map (quotientSpanFunEquiv hhi hP0 hP)
@@ -163,7 +163,7 @@ def quotientSpanBasis {P : D} {n : ℕ}
 /-- The `i`-th element of `quotientSpanBasis` is the class of `Φ^i`. -/
 @[simp]
 theorem quotientSpanBasis_apply {P : D} {n : ℕ}
-    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff 1))
+    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff (ofAdd 0)))
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) (i : Fin n) :
     quotientSpanBasis hhi hP0 hP i = Submodule.Quotient.mk (single (ofAdd (i.val : ℤ)) 1) := by
   rw [quotientSpanBasis, Module.Basis.map_apply, Pi.basisFun_apply]
@@ -173,7 +173,7 @@ theorem quotientSpanBasis_apply {P : D} {n : ℕ}
 /-- The basis coordinates of a representative in the degree window are its coefficients. -/
 @[simp]
 theorem quotientSpanBasis_repr_mk {P : D} {n : ℕ}
-    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff 1))
+    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff (ofAdd 0)))
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0)
     (r : D) (hr : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0) (i : Fin n) :
     (quotientSpanBasis hhi hP0 hP).repr (Submodule.Quotient.mk r) i =
@@ -190,14 +190,14 @@ theorem quotientSpanBasis_repr_mk {P : D} {n : ℕ}
 /-- The quotient by an operator supported in `[0, n]` with unit endpoint coefficients is
 finite over `K`. -/
 theorem finite_quotientSpan {P : D} {n : ℕ}
-    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff 1))
+    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff (ofAdd 0)))
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) :
     Module.Finite K (D ⧸ Ideal.span {P}) :=
   Module.Finite.of_basis (quotientSpanBasis hhi hP0 hP)
 
 /-- The `K`-dimension of `D ⧸ Ideal.span {P}` equals the degree `n`. -/
 theorem finrank_quotientSpan [StrongRankCondition K] {P : D} {n : ℕ}
-    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff 1))
+    (hhi : IsUnit (P.coeff (ofAdd (n : ℤ)))) (hP0 : IsUnit (P.coeff (ofAdd 0)))
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) :
     Module.finrank K (D ⧸ Ideal.span {P}) = n := by
   rw [Module.finrank_eq_card_basis (quotientSpanBasis hhi hP0 hP), Fintype.card_fin]
@@ -229,7 +229,7 @@ theorem finrank_quotient_span_eq_degWidth (P : D) :
       (Ideal.span_singleton_eq_bot.mpr rfl)).restrictScalars L).finrank_eq
   obtain ⟨u, hhi, hwin, h₀⟩ := exists_unit_mul_monic hP
   rw [← Ideal.span_singleton_mul_left_unit u.isUnit P,
-    finrank_quotientSpan (hhi.symm ▸ isUnit_one) (by rw [← ofAdd_zero]; exact h₀.isUnit) hwin]
+    finrank_quotientSpan (hhi.symm ▸ isUnit_one) h₀.isUnit hwin]
 
 /-- Isomorphic cyclic modules over the skew Laurent operator ring have generators of equal
 support width. -/

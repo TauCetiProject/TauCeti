@@ -106,7 +106,9 @@ end Shift
 
 variable {K : Type*} [Ring K]
 
-private theorem shiftPoly_newtonPolygon_eq_top_iff
+/-- The shift polynomial has Newton polygon `⊤` exactly when every Laurent coefficient
+has valuation `⊤`. -/
+theorem shiftPoly_newtonPolygon_eq_top_iff
     (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (v : AddValuation K (WithTop ℝ)) :
     (shiftPoly P).newtonPolygon v = ⊤ ↔ ∀ a : Multiplicative ℤ, v (P.coeff a) = ⊤ := by
   rw [Polynomial.newtonPolygon_eq_top_iff]
