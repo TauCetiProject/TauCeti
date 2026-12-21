@@ -8,10 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+public import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
-import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Real
-import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
@@ -40,7 +39,7 @@ reweighted by `w y`, which gives three identities:
 * `MeasureTheory.Measure.AbsolutelyContinuous.measureReal_compProd_singleton_prod_eq_setIntegral`:
   the posterior correction.
 * `MeasureTheory.Measure.AbsolutelyContinuous.integral_compProd_eq_integral_measureReal_div_mul`:
-  the risk identity.
+  the risk identity from `TauCeti.Probability.Kernel.Composition.IntegralCompProd`.
 * `MeasureTheory.Measure.AbsolutelyContinuous.measureReal_compProd_eq_mulVec`: the
   confusion-matrix identity.
 * `MeasureTheory.Measure.labelShift_spec`: the three together, with
@@ -64,36 +63,6 @@ namespace MeasureTheory.Measure
 variable {ι X : Type*} [MeasurableSpace ι] [MeasurableSingletonClass ι]
   [MeasurableSpace X] {pS pT : Measure ι} [IsFiniteMeasure pS] [IsFiniteMeasure pT]
   {κ : Kernel ι X}
-
-omit [IsFiniteMeasure pT] in
-/-- On the fibre over a class `j`, the target law is the source law multiplied by the class
-weight `pT {j} / pS {j}`. -/
-private theorem AbsolutelyContinuous.measureReal_compProd_inter_eq_mul [SFinite pT]
-    (hac : pT ≪ pS) (j : ι) (T : Set (ι × X)) :
-    (pT ⊗ₘ κ).real (Prod.fst ⁻¹' {j} ∩ T) =
-      pT.real {j} / pS.real {j} * (pS ⊗ₘ κ).real (Prod.fst ⁻¹' {j} ∩ T) := by
-  by_cases hκ : IsSFiniteKernel κ
-  swap
-  · simp [compProd_of_not_isSFiniteKernel _ _ hκ]
-  simp only [measureReal_def, compProd_apply_preimage_fst_singleton_inter, ENNReal.toReal_mul]
-  rcases eq_or_ne (pS {j}) 0 with h | h
-  · simp [hac h, h]
-  · field_simp [ENNReal.toReal_ne_zero.mpr ⟨h, measure_ne_top _ _⟩]
-
-/-- **The risk identity under label shift.** If the target class law `pT` is absolutely
-continuous with respect to the source class law `pS`, both finite, then for every loss `L` the
-target risk `∫ L d(pT ⊗ₘ κ)` is the source risk weighted by `pT {y} / pS {y}`. No integrability
-is needed: for a loss that is not target-integrable both sides vanish. -/
-theorem AbsolutelyContinuous.integral_compProd_eq_integral_measureReal_div_mul [Countable ι]
-    (hac : pT ≪ pS) (L : ι × X → ℝ) :
-    ∫ z, L z ∂(pT ⊗ₘ κ) = ∫ z, (pT.real {z.1} / pS.real {z.1}) * L z ∂(pS ⊗ₘ κ) := by
-  rw [integral_compProd_eq_integral_rnDeriv_mul pS pT κ hac L]
-  refine integral_congr_ae (ae_compProd_of_ae_fst κ
-    (p := fun j ↦ (pT.rnDeriv pS j).toReal = pT.real {j} / pS.real {j})
-    (Set.to_countable _).measurableSet ?_ |>.mono fun z hz ↦ congrArg (· * L z) hz)
-  refine ae_iff_of_countable.mpr fun j hj ↦ ?_
-  rw [rnDeriv_eq_measure_singleton_div hj (measure_ne_top _ _), ENNReal.toReal_div,
-    measureReal_def, measureReal_def]
 
 /-- **The confusion-matrix identity** (Lipton, Wang and Smola). Under label shift with
 `pT ≪ pS`, for a finite kernel `κ` and any map `h : X → ι`, the vector of target masses
