@@ -187,13 +187,10 @@ open Complex Filter Topology
 
 private theorem natCast_mul_re (n : ℕ) (z : ℂ) : ((n : ℂ) * z).re = n * z.re := by simp
 
-/-- **Maximum modulus principle with bounds approached at the frontier.** Let `f` be complex
-differentiable on a bounded open set `U` of a nontrivial proper complex normed space, such as `ℂ`.
-If near each frontier point of `U` the values of `‖f‖` on `U` are eventually at most `C`, then
-`‖f‖ ≤ C` on `U`. Unlike `Complex.norm_le_of_forall_mem_frontier_norm_le`, `f` need not extend
-continuously to the frontier. -/
-theorem Complex.norm_le_of_forall_mem_frontier_eventually_norm_le {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℂ E] [Nontrivial E] [ProperSpace E]
+/-- The maximum modulus principle with bounds approached at the frontier, on a proper space: the
+points where `‖f‖` attains its supremum over `U` would form a nonempty clopen bounded set. -/
+private theorem Complex.norm_le_of_forall_mem_frontier_eventually_norm_le_of_properSpace
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [Nontrivial E] [ProperSpace E]
     [NormedAddCommGroup F] [NormedSpace ℂ F] {f : E → F} {U : Set E} (hUo : IsOpen U)
     (hUb : Bornology.IsBounded U) (hd : DifferentiableOn ℂ f U) {C : ℝ}
     (hfr : ∀ q ∈ frontier U, ∀ᶠ w in 𝓝[U] q, ‖f w‖ ≤ C) {z : E} (hz : z ∈ U) : ‖f z‖ ≤ C := by
@@ -235,6 +232,31 @@ theorem Complex.norm_le_of_forall_mem_frontier_eventually_norm_le {E F : Type*}
     have h := hL.eq_univ ⟨w₀, hw₀.1, le_refl ‖f w₀‖⟩ ▸ Set.mem_univ w
     exact h.1
   exact NormedSpace.unbounded_univ ℝ E (hUb.subset hLU)
+
+/-- **Maximum modulus principle with bounds approached at the frontier.** Let `f` be complex
+differentiable on a bounded open set `U` of a nontrivial complex normed space. If near each
+frontier point of `U` the values of `‖f‖` on `U` are eventually at most `C`, then `‖f‖ ≤ C` on `U`.
+Unlike `Complex.norm_le_of_forall_mem_frontier_norm_le`, `f` need not extend continuously to the
+frontier. -/
+theorem Complex.norm_le_of_forall_mem_frontier_eventually_norm_le {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [Nontrivial E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] {f : E → F} {U : Set E} (hUo : IsOpen U)
+    (hUb : Bornology.IsBounded U) (hd : DifferentiableOn ℂ f U) {C : ℝ}
+    (hfr : ∀ q ∈ frontier U, ∀ᶠ w in 𝓝[U] q, ‖f w‖ ≤ C) {z : E} (hz : z ∈ U) : ‖f z‖ ≤ C := by
+  -- restrict `f` to the complex line `e` through `z` and another point, on which `e ⁻¹' U` is
+  -- bounded and the bounds near `frontier U` give bounds near `frontier (e ⁻¹' U)`
+  obtain ⟨w, hne⟩ := exists_ne z
+  set e := (AffineMap.lineMap z w : ℂ → E)
+  have hde : Differentiable ℂ e := (differentiable_id.smul_const (w - z)).add_const z
+  have h₀ : (0 : ℂ) ∈ e ⁻¹' U := by
+    simpa only [e, Set.mem_preimage, AffineMap.lineMap_apply_zero]
+  have h := Complex.norm_le_of_forall_mem_frontier_eventually_norm_le_of_properSpace
+    (f := f ∘ e) (C := C) (hUo.preimage hde.continuous)
+    ((antilipschitzWith_lineMap hne.symm).isBounded_preimage hUb)
+    (hd.comp hde.differentiableOn (Set.mapsTo_preimage _ _)) (fun ζ hζ => ?_) h₀
+  · simpa only [e, Function.comp_apply, AffineMap.lineMap_apply_zero] using h
+  exact (hde.continuous.continuousAt.continuousWithinAt.tendsto_nhdsWithin
+    (Set.mapsTo_preimage e U)).eventually (hfr _ (hde.continuous.frontier_preimage_subset _ hζ))
 
 /-- **Maximum principle for the real part with limits at the frontier.** Let `f` be complex
 differentiable on a bounded open set `U ⊆ ℂ`, with `re ∘ f` bounded above on `U`, and let `F` be a

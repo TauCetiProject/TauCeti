@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.SymmetricPower.ElementarySymmetric
 import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
 import TauCeti.Analysis.Complex.Conformal.Strip.Basic
-import TauCeti.Analysis.Polynomial.SimpleRoots.Basic
 import TauCeti.Analysis.Polynomial.SymmetricPower
 import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Order
 import TauCeti.Geometry.Manifold.SymmetricPower.Incidence
@@ -181,103 +180,6 @@ theorem notMem_of_mem_closure_of_basepointIntersectionNumber_eq_zero
 
 /-! ### The fibre map of a strip with domain `Ω` -/
 
-/-- At a point `p` of multiplicity one, a holomorphic strip passes through `V_p` at exactly one
-parameter of the open strip, with intersection order one. -/
-private theorem existsUnique_of_basepointIntersectionNumber_eq_one
-    (hvd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin m → ℂ) v {z | z.im ∈ Ioo 0 1}) {p : ℂ}
-    (hp : basepointIntersectionNumber p v {z | z.im ∈ Ioo 0 1} = 1) :
-    ∃ z, z.im ∈ Ioo 0 1 ∧ p ∈ v z ∧ basepointIntersectionOrder p v z = 1 ∧
-      ∀ z', z'.im ∈ Ioo 0 1 → p ∈ v z' → z' = z := by
-  set S := {z : ℂ | z.im ∈ Ioo 0 1}
-  have hSo : IsOpen S := isOpen_Ioo.preimage continuous_im
-  have ha : ∀ w ∈ S, v w ∈ Sym.basepointDivisor p →
-      AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (v w) (v t)) w :=
-    fun w hw _ => analyticAt_symChartAt_of_mdifferentiableOn hSo hvd hw
-  -- the intersections form the support of the order, which is finite as the number is not zero
-  have hsupp : S ∩ v ⁻¹' Sym.basepointDivisor p =
-      S ∩ support (basepointIntersectionOrder p v) := by
-    ext w
-    refine ⟨fun hw => ⟨hw.1, fun h0 => ?_⟩,
-      fun hw => ⟨hw.1, support_basepointIntersectionOrder_subset hw.2⟩⟩
-    exact (basepointIntersectionOrder_eq_zero_iff (ha w hw.1 hw.2)).1 h0 hw.2
-  have hfin : (S ∩ v ⁻¹' Sym.basepointDivisor p).Finite := by
-    by_contra hinf
-    rw [hsupp] at hinf
-    have h0 := finsum_mem_eq_zero_of_infinite hinf
-    rw [basepointIntersectionNumber_def] at hp
-    rw [hp] at h0
-    exact one_ne_zero h0
-  -- there is exactly one intersection, and its order is the number
-  have hle := encard_le_basepointIntersectionNumber hfin ha
-  rw [hp] at hle
-  rcases Set.encard_le_one_iff_eq.1 hle with h | ⟨z, hz⟩
-  · rw [basepointIntersectionNumber_eq_zero_of_forall_notMem fun w hw hwD =>
-      Set.eq_empty_iff_forall_notMem.1 h w ⟨hw, hwD⟩] at hp
-    exact absurd hp zero_ne_one
-  have hmem (w : ℂ) (hw : w ∈ S) (hwD : v w ∈ Sym.basepointDivisor p) : w ∈ ({z} : Set ℂ) := by
-    rw [← hz]
-    exact ⟨hw, hwD⟩
-  have hzS : z ∈ S ∩ v ⁻¹' Sym.basepointDivisor p := by
-    rw [hz]
-    exact Set.mem_singleton z
-  refine ⟨z, hzS.1, Sym.mem_basepointDivisor.1 hzS.2, ?_, fun z' hz' hpz' => ?_⟩
-  · rw [← basepointIntersectionNumber_singleton, ← hp,
-      basepointIntersectionNumber_eq_of_subset (singleton_subset_iff.2 hzS.1) hmem]
-  · exact Set.mem_singleton_iff.1 (hmem z' hz' (Sym.mem_basepointDivisor.2 hpz'))
-
-/-- Along a holomorphic strip `v`, the function `(p, z) ↦ ∏_{w ∈ v z} (p - w)` is analytic at the
-points `(p₀, z₀)` with `z₀` in the open strip: it is a polynomial in `p` whose coefficients are the
-elementary symmetric coordinates of `v z`. -/
-private theorem analyticAt_eval_toMonic_prod
-    (hvd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin m → ℂ) v {z | z.im ∈ Ioo 0 1}) {z₀ : ℂ}
-    (hz₀ : z₀.im ∈ Ioo 0 1) (p₀ : ℂ) :
-    AnalyticAt ℂ (fun x : ℂ × ℂ => (Sym.toMonic (v x.2) : Polynomial ℂ).eval x.1) (p₀, z₀) := by
-  let := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
-  set c : ℂ → Fin m → ℂ := fun z => Sym.coeffEquiv ℂ m (v z)
-  have hc : AnalyticAt ℂ c z₀ :=
-    (Sym.mdifferentiableOn_iff_differentiableOn_coeffEquiv.1 hvd).analyticAt
-      ((isOpen_Ioo.preimage continuous_im).mem_nhds hz₀)
-  have h : (fun x : ℂ × ℂ => (Sym.toMonic (v x.2) : Polynomial ℂ).eval x.1) =
-      fun x => (Polynomial.monicOfCoeff (c x.2)).eval x.1 := by
-    funext x
-    simp only [c, Sym.toMonic_eq_monicOfCoeff_coeffEquiv]
-  rw [h]
-  have hc₂ : AnalyticAt ℂ (fun x : ℂ × ℂ => c x.2) (p₀, z₀) :=
-    hc.comp (f := Prod.snd) (x := (p₀, z₀)) analyticAt_snd
-  exact (Polynomial.analyticAt_eval_monicOfCoeff (c z₀, p₀)).comp
-    (f := fun x : ℂ × ℂ => (c x.2, x.1)) (hc₂.prod analyticAt_fst)
-
-/-- Where a holomorphic strip `v` meets `V_{p₀}` with intersection order one, at a parameter `z₀` of
-the open strip, the function `t ↦ ∏_{w ∈ v t} (p₀ - w)` has a simple zero at `z₀`. -/
-private theorem deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one
-    (hvd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin m → ℂ) v {z | z.im ∈ Ioo 0 1}) {z₀ p₀ : ℂ}
-    (hz₀ : z₀.im ∈ Ioo 0 1) (hp₀ : p₀ ∈ v z₀) (hord : basepointIntersectionOrder p₀ v z₀ = 1) :
-    deriv (fun t => (Sym.toMonic (v t) : Polynomial ℂ).eval p₀) z₀ ≠ 0 := by
-  let := symChartedSpace (K := ℂ) (α := ℂ) (n := m)
-  have hSo : IsOpen {z : ℂ | z.im ∈ Ioo 0 1} := isOpen_Ioo.preimage continuous_im
-  rw [basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic
-    (hvd.continuousOn.continuousAt (hSo.mem_nhds hz₀))
-    (analyticAt_symChartAt_of_mdifferentiableOn hSo hvd hz₀) p₀] at hord
-  set f : ℂ → ℂ := fun t => (Sym.toMonic (v t) : Polynomial ℂ).eval p₀
-  have hfa : AnalyticAt ℂ f z₀ := (analyticAt_eval_toMonic_prod hvd hz₀ p₀).comp
-    (f := fun t : ℂ => (p₀, t)) (x := z₀) (analyticAt_const.prod analyticAt_id)
-  -- `ord (deriv f) + 1 = ord (f - f z₀) = ord f = 1`
-  have h1 := hfa.analyticOrderAt_deriv_add_one
-  have hf0 : f z₀ = 0 := Sym.eval_toMonic_eq_zero_iff.2 hp₀
-  simp only [hf0, sub_zero] at h1
-  rw [hord] at h1
-  have h2 : analyticOrderAt (deriv f) z₀ = 0 := by
-    have h1' : analyticOrderAt (deriv f) z₀ + 1 = 0 + 1 := by
-      rw [zero_add]
-      exact h1
-    exact (WithTop.add_right_inj WithTop.one_ne_top).1 h1'
-  rcases analyticOrderAt_eq_zero.1 h2 with h | h
-  · exact absurd hfa.deriv h
-  · exact h
-
 /-- **The parameter of a transverse intersection depends holomorphically on the point.** Let `v`
 be holomorphic on the open strip and `u` a map sending each point `p` of an open set `Ω` to the only
 parameter `u p` of the open strip with `p ∈ v (u p)`, at which `v` meets `V_p` with intersection
@@ -298,14 +200,14 @@ private theorem differentiableOn_of_basepointIntersectionOrder_eq_one {Ω : Set 
   -- `H (p, z) = ∏_{w ∈ v z} (p - w)` has a simple zero in `z` at `(p₀, z₀)`, so by the implicit
   -- function theorem its zeros near `(p₀, z₀)` form the graph of a holomorphic function `ψ`
   set H : ℂ × ℂ → ℂ := fun x => (Sym.toMonic (v x.2) : Polynomial ℂ).eval x.1
-  have hHa : AnalyticAt ℂ H (p₀, z₀) := analyticAt_eval_toMonic_prod hvd hz₀ p₀
+  have hHa : AnalyticAt ℂ H (p₀, z₀) := Sym.analyticAt_eval_toMonic_prod hSo hvd hz₀ p₀
   have hH0 : H (p₀, z₀) = 0 := Sym.eval_toMonic_eq_zero_iff.2 (hu p₀ hp₀)
   set D := fderiv ℂ H (p₀, z₀) ∘L ContinuousLinearMap.inr ℂ ℂ ℂ
   have hpz : HasDerivAt (fun t => H (p₀, t)) (D 1) z₀ :=
     (hHa.differentiableAt.hasFDerivAt.comp z₀ (hasFDerivAt_prodMk_right p₀ z₀)).hasDerivAt
   have hD : D 1 ≠ 0 := by
     rw [← hpz.deriv]
-    exact deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one hvd hz₀ (hu p₀ hp₀)
+    exact deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one hSo hvd hz₀ (hu p₀ hp₀)
       (horder p₀ hp₀)
   have hinv : D.IsInvertible := ⟨ContinuousLinearEquiv.unitsEquivAut ℂ (Units.mk0 _ hD),
     ContinuousLinearMap.ext_ring (by simp [ContinuousLinearEquiv.unitsEquivAut_apply])⟩
@@ -438,6 +340,7 @@ theorem exists_differentiableOn_mem_iff_of_basepointIntersectionNumber_eq_indica
       (∀ q ∈ frontier Ω, q ∉ a → q ∉ b → (∀ i, q ∉ Tα i) →
         Tendsto (fun p => (u p).im) (𝓝[Ω] q) (𝓝 1)) := by
   have hΩo : IsOpen Ω := hΩi ▸ isOpen_interior
+  have hSo : IsOpen {z : ℂ | z.im ∈ Ioo 0 1} := isOpen_Ioo.preimage continuous_im
   -- the tuples of the open strip consist of points of `Ω`
   have hvΩ (z : ℂ) (hz : z.im ∈ Ioo 0 1) (p : ℂ) (hp : p ∈ v z) : p ∈ Ω := by
     by_contra hpΩ
@@ -449,9 +352,11 @@ theorem exists_differentiableOn_mem_iff_of_basepointIntersectionNumber_eq_indica
   have hex (p : ℂ) : ∃ z : ℂ, p ∈ Ω → z.im ∈ Ioo 0 1 ∧ p ∈ v z ∧
       basepointIntersectionOrder p v z = 1 ∧ ∀ z' : ℂ, z'.im ∈ Ioo 0 1 → p ∈ v z' → z' = z := by
     by_cases hp : p ∈ Ω
-    · obtain ⟨z, hz⟩ := existsUnique_of_basepointIntersectionNumber_eq_one hvd
+    · obtain ⟨z, hz, hpz, hord, huniq⟩ := existsUnique_of_basepointIntersectionNumber_eq_one
+        (fun w hw _ => analyticAt_symChartAt_of_mdifferentiableOn hSo hvd hw)
         (by rw [hdom p, indicator_of_mem hp, Pi.one_apply])
-      exact ⟨z, fun _ => hz⟩
+      exact ⟨z, fun _ => ⟨hz, Sym.mem_basepointDivisor.1 hpz, hord, fun z' hz' hpz' =>
+        huniq z' hz' (Sym.mem_basepointDivisor.2 hpz')⟩⟩
     · exact ⟨0, fun h => absurd h hp⟩
   choose u hu using hex
   have huS (p : ℂ) (hp : p ∈ Ω) : (u p).im ∈ Ioo 0 1 := (hu p hp).1

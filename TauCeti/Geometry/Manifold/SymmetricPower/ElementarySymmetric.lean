@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
+import TauCeti.Analysis.Polynomial.SimpleRoots.Basic
 
 /-!
 # The elementary symmetric chart of `Sym ℂ n` is a biholomorphism onto `ℂⁿ`
@@ -44,6 +45,8 @@ as a complex manifold, is affine `n`-space.
   exactly when its elementary symmetric coordinates are.
 * `Sym.differentiableOn_eval_toMonic`: along a holomorphic map into `Sym ℂ n`, the monic
   polynomial of the tuple, evaluated at a fixed point, is holomorphic.
+* `Sym.analyticAt_eval_toMonic_prod`: along a holomorphic curve in `Sym ℂ n`, the monic polynomial
+  of the tuple is analytic jointly in the evaluation point and the parameter.
 
 ## References
 
@@ -161,8 +164,6 @@ theorem analyticAt_symChartAt_comp_coeffEquiv_symm {s x : Sym ℂ n}
   set C := symChartAt (K := ℂ) s
   have hC : C ∈ IsManifold.maximalAtlas 𝓘(ℂ, Fin n → ℂ) ω (Sym ℂ n) := by
     simpa [C] using IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℂ, Fin n → ℂ)) (n := ω) s
-  have hcont : Continuous fun d => (coeffEquiv ℂ n).symm d :=
-    (coeffHomeomorph ℂ n).symm.continuous.congr (coeffHomeomorph_symm_apply ℂ n)
   set U := {d | (coeffEquiv ℂ n).symm d ∈ C.source}
   have h := ((contMDiffOn_of_mem_maximalAtlas hC).comp
     ((contMDiffOn_symm_of_mem_maximalAtlas (coeffHomeomorph_mem_maximalAtlas n)).mono
@@ -170,7 +171,8 @@ theorem analyticAt_symChartAt_comp_coeffEquiv_symm {s x : Sym ℂ n}
         simpa [coeffHomeomorph_symm_apply, U] using hd)
     ).contDiffOn
   have hU : U ∈ 𝓝 (coeffEquiv ℂ n x) :=
-    hcont.continuousAt.preimage_mem_nhds (C.open_source.mem_nhds (by simpa using hx))
+    continuous_coeffEquiv_symm.continuousAt.preimage_mem_nhds
+      (C.open_source.mem_nhds (by simpa using hx))
   exact ((h.contDiffAt hU).analyticAt).congr
     (.of_forall fun d => by simp [coeffHomeomorph_symm_apply])
 
@@ -205,5 +207,22 @@ theorem differentiableOn_eval_toMonic {E : Type*} [NormedAddCommGroup E] [Normed
   simp only [toMonic_eq_monicOfCoeff_coeffEquiv, TauCeti.Polynomial.eval_monicOfCoeff]
   exact (differentiableOn_const _).add (DifferentiableOn.fun_sum fun i _ =>
     (differentiableOn_pi.1 hc i).mul_const _)
+
+/-- Along a map `f : ℂ → Sym ℂ n`, holomorphic on an open set `s` for the elementary-symmetric
+charted structure `TauCeti.symChartedSpace`, the function `(p, z) ↦ ∏_{a ∈ f z} (p - a)` is
+analytic at every `(p₀, z₀)` with `z₀ ∈ s`, jointly in the point and the parameter: it is a monic
+polynomial in `p` whose coefficients `Sym.coeffEquiv ℂ n (f z)` are analytic in `z`. -/
+theorem analyticAt_eval_toMonic_prod {f : ℂ → Sym ℂ n} {s : Set ℂ} (hs : IsOpen s)
+    (hf : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f s) {z₀ : ℂ} (hz₀ : z₀ ∈ s) (p₀ : ℂ) :
+    AnalyticAt ℂ (fun x : ℂ × ℂ => (toMonic (f x.2) : Polynomial ℂ).eval x.1) (p₀, z₀) := by
+  set c : ℂ → Fin n → ℂ := fun z => coeffEquiv ℂ n (f z)
+  have hc : AnalyticAt ℂ c z₀ :=
+    (mdifferentiableOn_iff_differentiableOn_coeffEquiv.1 hf).analyticAt (hs.mem_nhds hz₀)
+  have hc₂ : AnalyticAt ℂ (fun x : ℂ × ℂ => c x.2) (p₀, z₀) :=
+    hc.comp (f := Prod.snd) (x := (p₀, z₀)) analyticAt_snd
+  simp only [toMonic_eq_monicOfCoeff_coeffEquiv]
+  exact (TauCeti.Polynomial.analyticAt_eval_monicOfCoeff (c z₀, p₀)).comp
+    (f := fun x : ℂ × ℂ => (c x.2, x.1)) (hc₂.prod analyticAt_fst)
 
 end Sym
