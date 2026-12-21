@@ -208,13 +208,15 @@ theorem exists_injective_range_eq_inf_span :
 second integral homology of `M` is isomorphic to the intersection `⟨[α]⟩ ⊓ ⟨[β]⟩` of the cyclic
 subgroups of `H₁(H₁ ∩ H₂; ℤ)` spanned by the meridian classes of `φ` and `ψ`. -/
 theorem nonempty_homology_two_linearEquiv_inf_span :
-    -- The submodule carries its structure as a submodule, rather than its structure as an
-    -- additive group, which instance search would otherwise find first over `ℤ`.
-    letI := ((ℤ ∙ s.leftMeridian hE φ) ⊓ (ℤ ∙ s.rightMeridian hE ψ)).module
     Nonempty (((singularChains ℤ).obj (TopCat.of M)).homology 2 ≃ₗ[ℤ]
       ↥((ℤ ∙ s.leftMeridian hE φ) ⊓ (ℤ ∙ s.rightMeridian hE ψ))) := by
   obtain ⟨f, hf, hr⟩ := s.exists_injective_range_eq_inf_span hE φ ψ
-  exact ⟨(LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hr)⟩
+  -- Over `ℤ`, instance search gives the intersection its module structure as an additive group,
+  -- not the submodule structure produced by `LinearEquiv.ofEq`, so compose with the submodule
+  -- structure and pass through `≃+`.
+  let := ((ℤ ∙ s.leftMeridian hE φ) ⊓ (ℤ ∙ s.rightMeridian hE ψ)).module
+  exact ⟨((LinearEquiv.ofInjective f hf).trans
+    (LinearEquiv.ofEq _ _ hr)).toAddEquiv.toIntLinearEquiv⟩
 
 /-- **A genus-one splitting with `q ≠ 0` has no second homology.** For a Heegaard splitting of a
 `3`-manifold `M` into two solid tori, given by homeomorphisms `φ` and `ψ` onto `D² × S¹`, suppose
@@ -273,8 +275,9 @@ theorem nonempty_homology_two_linearEquiv_int_of_eq_zero {p q : ℤ}
   subst hq
   have : Module.Free ℤ (((singularChains ℤ).obj (TopCat.of ↥(s.left ∩ s.right))).homology 1) :=
     Module.Free.of_equiv (circleProdFirstHomologyEquiv (s.leftTorusHomeomorph hE φ)).symm
-  obtain ⟨e⟩ := s.nonempty_homology_two_linearEquiv_inf_span hE φ ψ
-  exact ⟨e.trans <| (LinearEquiv.ofEq _ _ (s.inf_span_eq_span_rightMeridian hE φ ψ h)).trans
+  obtain ⟨f, hf, hr⟩ := s.exists_injective_range_eq_inf_span hE φ ψ
+  exact ⟨(LinearEquiv.ofInjective f hf).trans <|
+    (LinearEquiv.ofEq _ _ (hr.trans (s.inf_span_eq_span_rightMeridian hE φ ψ h))).trans
     (LinearEquiv.toSpanNonzeroSingleton ℤ _ _ (s.rightMeridian_ne_zero hE ψ)).symm⟩
 
 end HeegaardSplitting
