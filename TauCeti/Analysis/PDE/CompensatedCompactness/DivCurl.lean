@@ -29,27 +29,30 @@ This file proves the compensated compactness estimate of Coifman, Lions, Meyer a
 on a finite-dimensional real inner product space `E` of dimension `n ≥ 2` equipped with an
 additive Haar measure `μ`.
 
-For a test profile `φ : E → ℝ`, we define the **smooth maximal function**
+For a test profile `φ : E → ℝ`, we define the **mollifier maximal function**
 
 `M_φ f(x) = ⨆ t > 0, ‖∫ y, (t⁻ⁿ φ((x - y) / t)) • f y ∂μ‖ₑ`,
 
 and say that a vector field `V : E → E` is **weakly divergence-free** (`TauCeti.IsWeakDivFree`)
-if `∫ ⟪V, ∇ψ⟫ = 0` for every compactly supported `C¹` scalar function `ψ : E → ℝ`.
+if it is locally integrable and `∫ ⟪V, ∇ψ⟫ = 0` for every compactly supported `C¹` scalar
+function `ψ : E → ℝ`.
 
 ## Main results
 
-* `TauCeti.smoothMaximalFunction`: the smooth maximal function `M_φ f` with respect to a profile
+* `TauCeti.mollifierMaximalFunction`: the mollifier maximal function `M_φ f` with respect to a
+  profile
   `φ : E → ℝ`.
-* `TauCeti.IsWeakDivFree`: the distributional divergence-free condition `∫ ⟪V, ∇ψ⟫ = 0`.
+* `TauCeti.IsWeakDivFree`: the distributional divergence-free condition (`LocallyIntegrable V μ`
+  and `∫ ⟪V, ∇ψ⟫ = 0` for all `ψ ∈ C_c¹`).
 * `TauCeti.isWeakDivFree_of_sum_inner_fderiv_eq_zero`: a `C¹` vector field whose divergence
   vanishes pointwise along an orthonormal basis is weakly divergence-free.
-* `TauCeti.smoothMaximalFunction_inner_gradient_le`: for `V` locally integrable and weakly
-  divergence-free, `π` of class `C¹`, `φ ∈ C_c¹(B(0, 1))` with `‖∇φ‖ ≤ M`, and exponents
+* `TauCeti.mollifierMaximalFunction_inner_gradient_le`: for `V` weakly divergence-free, `π` of
+  class `C¹`, `φ ∈ C_c¹(B(0, 1))` with `‖∇φ‖ ≤ M`, and exponents
   `1 < α`, `1 ≤ β < n` with `α⁻¹ + β⁻¹ = 1 + n⁻¹`,
   `M_φ(⟪V, ∇π⟫)(x) ≤ C(n, α, β, M, μ) · (M(‖V‖^α)(x))^(1/α) · (M(‖∇π‖^β)(x))^(1/β)`.
-* `TauCeti.exists_lintegral_smoothMaximalFunction_inner_gradient_le`: for `1 < p < ∞` with Hölder
+* `TauCeti.exists_lintegral_mollifierMaximalFunction_inner_gradient_le`: for `1 < p < ∞` with Hölder
   conjugate `p'`, there is a finite constant `C = C(n, p, M, μ)` such that every weakly
-  divergence-free locally integrable `V` and every `C¹` potential `π` satisfy
+  divergence-free `V` and every `C¹` potential `π` satisfy
   `∫⁻ x, M_φ(⟪V, ∇π⟫)(x) ∂μ ≤ C · ‖V‖_{Lᵖ} · ‖∇π‖_{L^{p'}}`.
 
 ## References
@@ -65,51 +68,52 @@ namespace TauCeti
 open _root_.MeasureTheory Metric Module Set
 open scoped ENNReal Gradient RealInnerProductSpace
 
-section SmoothMaximalFunction
+section MollifierMaximalFunction
 
 variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The smooth maximal function of `f : E → F` with respect to a profile `φ : E → ℝ` and
+/-- The mollifier maximal function of `f : E → F` with respect to a profile `φ : E → ℝ` and
 measure `μ`: the supremum over scales `t > 0` of the extended norm of the dilated convolution
 `∫ y, (t⁻ⁿ φ(t⁻¹ • (x - y))) • f y ∂μ`, where `n = Module.finrank ℝ E`. -/
-noncomputable def smoothMaximalFunction (μ : Measure E) (φ : E → ℝ) (f : E → F) (x : E) : ℝ≥0∞ :=
+noncomputable def mollifierMaximalFunction (μ : Measure E) (φ : E → ℝ) (f : E → F) (x : E) : ℝ≥0∞ :=
   ⨆ (t : ℝ) (_ : 0 < t),
     ‖∫ y, (t ^ (-(finrank ℝ E : ℝ)) * φ (t⁻¹ • (x - y))) • f y ∂μ‖ₑ
 
-/-- Unfolding lemma for `TauCeti.smoothMaximalFunction`. -/
-theorem smoothMaximalFunction_def (μ : Measure E) (φ : E → ℝ) (f : E → F) (x : E) :
-    smoothMaximalFunction μ φ f x =
+/-- Unfolding lemma for `TauCeti.mollifierMaximalFunction`. -/
+theorem mollifierMaximalFunction_def (μ : Measure E) (φ : E → ℝ) (f : E → F) (x : E) :
+    mollifierMaximalFunction μ φ f x =
       ⨆ (t : ℝ) (_ : 0 < t),
         ‖∫ y, (t ^ (-(finrank ℝ E : ℝ)) * φ (t⁻¹ • (x - y))) • f y ∂μ‖ₑ :=
-  by rw [smoothMaximalFunction]
+  (rfl)
 
 /-- At every positive scale `t`, the dilated convolution is bounded by the smooth maximal
 function. -/
-theorem enorm_integral_dilate_le_smoothMaximalFunction (μ : Measure E) (φ : E → ℝ) (f : E → F)
+theorem enorm_integral_dilate_le_mollifierMaximalFunction (μ : Measure E) (φ : E → ℝ) (f : E → F)
     (x : E) {t : ℝ} (ht : 0 < t) :
     ‖∫ y, (t ^ (-(finrank ℝ E : ℝ)) * φ (t⁻¹ • (x - y))) • f y ∂μ‖ₑ ≤
-      smoothMaximalFunction μ φ f x :=
+      mollifierMaximalFunction μ φ f x :=
   le_iSup₂_of_le t ht le_rfl
 
-/-- To bound `smoothMaximalFunction μ φ f x` by `a`, it suffices to bound the dilated
+/-- To bound `mollifierMaximalFunction μ φ f x` by `a`, it suffices to bound the dilated
 convolution at every scale `t > 0`. -/
-theorem smoothMaximalFunction_le {μ : Measure E} {φ : E → ℝ} {f : E → F} {x : E} {a : ℝ≥0∞}
+theorem mollifierMaximalFunction_le {μ : Measure E} {φ : E → ℝ} {f : E → F} {x : E} {a : ℝ≥0∞}
     (h : ∀ t > 0, ‖∫ y, (t ^ (-(finrank ℝ E : ℝ)) * φ (t⁻¹ • (x - y))) • f y ∂μ‖ₑ ≤ a) :
-    smoothMaximalFunction μ φ f x ≤ a :=
+    mollifierMaximalFunction μ φ f x ≤ a :=
   iSup₂_le h
 
-/-- The smooth maximal function of the zero map is zero. -/
+/-- The mollifier maximal function of the zero map is zero. -/
 @[simp]
-theorem smoothMaximalFunction_zero (μ : Measure E) (φ : E → ℝ) (x : E) :
-    smoothMaximalFunction μ φ (0 : E → F) x = 0 := by
-  simp [smoothMaximalFunction]
+theorem mollifierMaximalFunction_zero (μ : Measure E) (φ : E → ℝ) (x : E) :
+    mollifierMaximalFunction μ φ (0 : E → F) x = 0 := by
+  simp [mollifierMaximalFunction]
 
-/-- Scalar multiplication pulls out of the smooth maximal function as `‖c‖ₑ`. -/
-theorem smoothMaximalFunction_const_smul (μ : Measure E) (φ : E → ℝ) (c : ℝ) (f : E → F) (x : E) :
-    smoothMaximalFunction μ φ (fun y => c • f y) x =
-      ‖c‖ₑ * smoothMaximalFunction μ φ f x := by
-  simp only [smoothMaximalFunction, ENNReal.mul_iSup]
+/-- Scalar multiplication pulls out of the mollifier maximal function as `‖c‖ₑ`. -/
+theorem mollifierMaximalFunction_const_smul (μ : Measure E) (φ : E → ℝ) (c : ℝ) (f : E → F)
+    (x : E) :
+    mollifierMaximalFunction μ φ (fun y => c • f y) x =
+      ‖c‖ₑ * mollifierMaximalFunction μ φ f x := by
+  simp only [mollifierMaximalFunction, ENNReal.mul_iSup]
   congr 1 with t
   congr 1 with _
   have hsmul :
@@ -119,60 +123,74 @@ theorem smoothMaximalFunction_const_smul (μ : Measure E) (φ : E → ℝ) (c : 
     rw [smul_comm]
   rw [hsmul, integral_smul, eNorm_smul]
 
-/-- Almost everywhere equal functions have the same smooth maximal function. -/
-theorem smoothMaximalFunction_congr_ae {μ : Measure E} {φ : E → ℝ} {f g : E → F}
+/-- Almost everywhere equal functions have the same mollifier maximal function. -/
+theorem mollifierMaximalFunction_congr_ae {μ : Measure E} {φ : E → ℝ} {f g : E → F}
     (h : f =ᵐ[μ] g) (x : E) :
-    smoothMaximalFunction μ φ f x = smoothMaximalFunction μ φ g x := by
-  simp only [smoothMaximalFunction]
+    mollifierMaximalFunction μ φ f x = mollifierMaximalFunction μ φ g x := by
+  simp only [mollifierMaximalFunction]
   congr 1 with t
   congr 1 with _
   congr 1
   exact integral_congr_ae (h.mono fun y hy => by dsimp only; rw [hy])
 
-end SmoothMaximalFunction
+end MollifierMaximalFunction
 
 section WeakDivFree
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [CompleteSpace E]
 
-/-- A vector field `V : E → E` is **weakly divergence-free** with respect to `μ` if
-`∫ x, ⟪V x, ∇ ψ x⟫ ∂μ = 0` for every compactly supported `C¹` scalar function `ψ : E → ℝ`. -/
+/-- A vector field `V : E → E` is **weakly divergence-free** with respect to `μ` if it is
+locally integrable and `∫ x, ⟪V x, ∇ ψ x⟫ ∂μ = 0` for every compactly supported `C¹` scalar
+function `ψ : E → ℝ`. -/
 def IsWeakDivFree (μ : Measure E) (V : E → E) : Prop :=
-  ∀ ψ : E → ℝ, ContDiff ℝ 1 ψ → HasCompactSupport ψ → ∫ x, ⟪V x, ∇ ψ x⟫ ∂μ = 0
+  LocallyIntegrable V μ ∧
+    ∀ ψ : E → ℝ, ContDiff ℝ 1 ψ → HasCompactSupport ψ → ∫ x, ⟪V x, ∇ ψ x⟫ ∂μ = 0
 
 /-- Unfolding lemma for `TauCeti.IsWeakDivFree`. -/
 theorem isWeakDivFree_def (μ : Measure E) (V : E → E) :
     IsWeakDivFree μ V ↔
-      ∀ ψ : E → ℝ, ContDiff ℝ 1 ψ → HasCompactSupport ψ → ∫ x, ⟪V x, ∇ ψ x⟫ ∂μ = 0 :=
-  by rw [IsWeakDivFree]
+      LocallyIntegrable V μ ∧
+        ∀ ψ : E → ℝ, ContDiff ℝ 1 ψ → HasCompactSupport ψ → ∫ x, ⟪V x, ∇ ψ x⟫ ∂μ = 0 :=
+  Iff.rfl
+
+/-- A weakly divergence-free vector field is locally integrable. -/
+theorem IsWeakDivFree.locallyIntegrable {μ : Measure E} {V : E → E} (hV : IsWeakDivFree μ V) :
+    LocallyIntegrable V μ :=
+  hV.1
+
+/-- A weakly divergence-free vector field pairs to zero against the gradient of any compactly
+supported `C¹` test function. -/
+theorem IsWeakDivFree.integral_inner_gradient_eq_zero {μ : Measure E} {V : E → E}
+    (hV : IsWeakDivFree μ V) {ψ : E → ℝ} (hψ : ContDiff ℝ 1 ψ) (hsupp : HasCompactSupport ψ) :
+    ∫ x, ⟪V x, ∇ ψ x⟫ ∂μ = 0 :=
+  hV.2 ψ hψ hsupp
 
 /-- The zero vector field is weakly divergence-free. -/
 @[simp]
-theorem isWeakDivFree_zero (μ : Measure E) : IsWeakDivFree μ (0 : E → E) := by
-  intro ψ _ _
-  simp
+theorem isWeakDivFree_zero (μ : Measure E) : IsWeakDivFree μ (0 : E → E) :=
+  ⟨(integrable_zero E E μ).locallyIntegrable, fun _ _ _ => by simp⟩
 
 /-- The negation of a weakly divergence-free vector field is weakly divergence-free. -/
 theorem IsWeakDivFree.neg {μ : Measure E} {V : E → E} (hV : IsWeakDivFree μ V) :
-    IsWeakDivFree μ (-V) := by
-  intro ψ hψ hsupp
-  simpa [integral_neg] using congrArg Neg.neg (hV ψ hψ hsupp)
+    IsWeakDivFree μ (-V) :=
+  ⟨hV.1.neg, fun ψ hψ hsupp => by
+    simpa [integral_neg] using congrArg Neg.neg (hV.2 ψ hψ hsupp)⟩
 
 /-- A scalar multiple of a weakly divergence-free vector field is weakly divergence-free. -/
 theorem IsWeakDivFree.smul {μ : Measure E} {V : E → E} (hV : IsWeakDivFree μ V) (c : ℝ) :
-    IsWeakDivFree μ (fun x => c • V x) := by
-  intro ψ hψ hsupp
-  simp only [inner_smul_left, RCLike.conj_to_real, integral_const_mul, hV ψ hψ hsupp, mul_zero]
+    IsWeakDivFree μ (fun x => c • V x) :=
+  ⟨hV.1.smul c, fun ψ hψ hsupp => by
+    simp only [inner_smul_left, RCLike.conj_to_real, integral_const_mul, hV.2 ψ hψ hsupp, mul_zero]⟩
 
 /-- Almost everywhere equality preserves the weakly divergence-free property. -/
 theorem IsWeakDivFree.congr_ae {μ : Measure E} {V W : E → E} (hV : IsWeakDivFree μ V)
-    (h : V =ᵐ[μ] W) : IsWeakDivFree μ W := by
-  intro ψ hψ hsupp
-  have heq : (fun x => ⟪V x, ∇ ψ x⟫) =ᵐ[μ] fun x => ⟪W x, ∇ ψ x⟫ :=
-    h.mono fun x hx => by dsimp only; rw [hx]
-  rw [← integral_congr_ae heq]
-  exact hV ψ hψ hsupp
+    (h : V =ᵐ[μ] W) : IsWeakDivFree μ W :=
+  ⟨hV.1.congr h, fun ψ hψ hsupp => by
+    have heq : (fun x => ⟪V x, ∇ ψ x⟫) =ᵐ[μ] fun x => ⟪W x, ∇ ψ x⟫ :=
+      h.mono fun x hx => by dsimp only; rw [hx]
+    rw [← integral_congr_ae heq]
+    exact hV.2 ψ hψ hsupp⟩
 
 /-- A `C¹` vector field on a finite-dimensional real inner product space whose classical
 divergence `∑ i, ⟪∂_{b i} V x, b i⟫` vanishes identically along an orthonormal basis `b` is
@@ -182,7 +200,7 @@ theorem isWeakDivFree_of_sum_inner_fderiv_eq_zero [BorelSpace E] [FiniteDimensio
     (b : OrthonormalBasis ι ℝ E) {V : E → E} (hV : ContDiff ℝ 1 V)
     (hdiv : ∀ x, ∑ i : ι, ⟪fderiv ℝ V x (b i), b i⟫ = 0) :
     IsWeakDivFree μ V := by
-  intro ψ hψ hsupp
+  refine ⟨hV.continuous.locallyIntegrable, fun ψ hψ hsupp => ?_⟩
   -- Expand `⟪V x, ∇ ψ x⟫ = ∑ i, ∂_{b i} (ψ · ⟪V, b i⟫) x` using `div V = 0`.
   have hpoint : ∀ x,
       ⟪V x, ∇ ψ x⟫ =
@@ -216,23 +234,10 @@ theorem isWeakDivFree_of_sum_inner_fderiv_eq_zero [BorelSpace E] [FiniteDimensio
     fun i => integrable_fderiv_apply_of_hasCompactSupport (hterm_cd i) hsupp.mul_right (b i)
   have hterm_zero : ∀ i : ι, ∫ x, fderiv ℝ (fun y => ψ y * ⟪V y, b i⟫) x (b i) ∂μ = 0 :=
     fun i => integral_fderiv_apply_eq_zero_of_hasCompactSupport (hterm_cd i) hsupp.mul_right (b i)
-  have hsum : ∀ s : Finset ι,
-      Integrable (fun x => ∑ i ∈ s, fderiv ℝ (fun y => ψ y * ⟪V y, b i⟫) x (b i)) μ ∧
-        ∫ x, ∑ i ∈ s, fderiv ℝ (fun y => ψ y * ⟪V y, b i⟫) x (b i) ∂μ = 0 := by
-    intro s
-    classical
-    refine Finset.induction_on s ⟨by simp, by simp⟩ fun a s ha ⟨ih_int, ih_zero⟩ => ?_
-    simp_rw [Finset.sum_insert ha]
-    exact ⟨(hterm_int a).add ih_int,
-      by rw [integral_add (hterm_int a) ih_int, hterm_zero a, ih_zero, add_zero]⟩
-  exact (hsum Finset.univ).2
+  rw [integral_finsetSum _ fun i _ => hterm_int i]
+  exact Finset.sum_eq_zero fun i _ => hterm_zero i
 
 end WeakDivFree
-
-private theorem eNorm_eq_ofReal_norm {G : Type*} [SeminormedAddCommGroup G] (z : G) :
-    ‖z‖ₑ = ENNReal.ofReal ‖z‖ := by
-  rw [eNorm_eq_nnNorm, ENNReal.ofReal_eq_coe_nnreal (norm_nonneg z)]
-  rfl
 
 section DivCurl
 
@@ -340,7 +345,7 @@ private theorem dilate_profile_props {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
 /-- Helper: integrate by parts against a weakly divergence-free field `V` and bound the dilated
 convolution by the ball integral of `‖V‖ * ‖π - c‖`. -/
 private theorem enorm_integral_dilate_inner_gradient_le (μ : Measure E)
-    {V : E → E} (hVloc : LocallyIntegrable V μ) (hVdiv : IsWeakDivFree μ V)
+    {V : E → E} (hVdiv : IsWeakDivFree μ V)
     {π : E → ℝ} (hπ : ContDiff ℝ 1 π) {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
     (hsupp : tsupport φ ⊆ ball 0 1) {M : ℝ} (hM : ∀ y, ‖∇ φ y‖ ≤ M)
     (x : E) {t : ℝ} (ht : 0 < t) (c : ℝ) :
@@ -353,7 +358,7 @@ private theorem enorm_integral_dilate_inner_gradient_le (μ : Measure E)
   -- Apply `IsWeakDivFree μ V` to `ψ(y) = φt(y) * (π(y) - c)`.
   set ψ : E → ℝ := fun y => φt y * (π y - c)
   have hdiv0 : ∫ y, ⟪V y, ∇ ψ y⟫ ∂μ = 0 :=
-    hVdiv ψ (hφt_cd.mul (hπ.sub contDiff_const)) hφt_cs.mul_right
+    hVdiv.integral_inner_gradient_eq_zero (hφt_cd.mul (hπ.sub contDiff_const)) hφt_cs.mul_right
   have hgrad_ψ : ∀ y, ∇ ψ y = φt y • ∇ π y + (π y - c) • ∇ φt y := fun y => by
     have hπc : DifferentiableAt ℝ (fun y => π y - c) y :=
       (hπ.differentiable one_ne_zero y).sub (differentiableAt_const c)
@@ -362,10 +367,10 @@ private theorem enorm_integral_dilate_inner_gradient_le (μ : Measure E)
       simpa only [sub_eq_add_neg] using gradient_add_const (-c) (f := π) (x := y)
     rw [h2] at h1; simpa only [ψ, φt, starRingEnd_apply, star_trivial, add_comm] using h1
   have hint1 : Integrable (fun y => ⟪V y, φt y • ∇ π y⟫) μ :=
-    integrable_inner_of_locallyIntegrable_of_hasCompactSupport hVloc
+    integrable_inner_of_locallyIntegrable_of_hasCompactSupport hVdiv.locallyIntegrable
       (hφt_cd.continuous.smul (hπ.continuous_gradient one_ne_zero)) hφt_cs.smul_right
   have hint2 : Integrable (fun y => ⟪V y, (π y - c) • ∇ φt y⟫) μ :=
-    integrable_inner_of_locallyIntegrable_of_hasCompactSupport hVloc
+    integrable_inner_of_locallyIntegrable_of_hasCompactSupport hVdiv.locallyIntegrable
       ((hπ.continuous.sub continuous_const).smul (hφt_cd.continuous_gradient one_ne_zero))
       hφt_cs.gradient.smul_left
   have heq_neg : ∫ y, (φt y) • ⟪V y, ∇ π y⟫ ∂μ = - ∫ y, (π y - c) * ⟪V y, ∇ φt y⟫ ∂μ := by
@@ -385,7 +390,7 @@ private theorem enorm_integral_dilate_inner_gradient_le (μ : Measure E)
     _ ≤ ∫⁻ y in ball x t,
           ENNReal.ofReal (t ^ (-((finrank ℝ E : ℝ) + 1)) * M) * (‖V y‖ₑ * ‖π y - c‖ₑ) ∂μ := by
         refine lintegral_mono fun y => ?_
-        rw [eNorm_eq_ofReal_norm, eNorm_eq_ofReal_norm, eNorm_eq_ofReal_norm,
+        rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
           ← ENNReal.ofReal_mul (norm_nonneg _),
           ← ENNReal.ofReal_mul (mul_nonneg (Real.rpow_nonneg ht.le _) hM0)]
         refine ENNReal.ofReal_le_ofReal ?_
@@ -463,7 +468,7 @@ private theorem lintegral_rpow_ball_le_measure_mul_maximalFunction {G : Type*}
   calc ∫⁻ y in ball x t, ‖f y‖ₑ ^ r ∂μ
       = ∫⁻ y in ball x t, ‖‖f y‖ ^ r‖ₑ ∂μ := by
         refine lintegral_congr fun y => ?_
-        rw [eNorm_eq_ofReal_norm, eNorm_eq_ofReal_norm,
+        rw [← ofReal_norm, ← ofReal_norm,
           Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
           ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le]
     _ ≤ μ (ball x t) * maximalFunction μ (fun y => ‖f y‖ ^ r) x :=
@@ -518,26 +523,26 @@ private theorem divCurl_scale_cancel (μ : Measure E) [μ.IsAddHaarMeasure]
         rw [ht_cancel, hμ_cancel, one_mul]
 
 /-- **Pointwise Coifman–Lions–Meyer–Semmes div–curl estimate.**
-On a finite-dimensional real inner product space `E` of dimension `n ≥ 2` with an additive Haar
-measure `μ`, let `V : E → E` be locally integrable and weakly divergence-free, let `π : E → ℝ`
+On a finite-dimensional real inner product space `E` with an additive Haar measure `μ`, let
+`V : E → E` be weakly divergence-free, let `π : E → ℝ`
 be `C¹`, and let `φ : E → ℝ` be `C¹` with `tsupport φ ⊆ ball 0 1` and `‖∇φ‖ ≤ M`. For any
 exponents `1 < α` and `1 ≤ β < n` with `α⁻¹ + β⁻¹ = 1 + n⁻¹`, at every point `x : E`,
 
 `M_φ(⟪V, ∇π⟫)(x) ≤ C · (M(‖V‖^α)(x))^(1/α) · (M(‖∇π‖^β)(x))^(1/β)`,
 
 with `C = M · 2^(n + 5) · (n β / (n - β)) · μ(B(0, 1))`. -/
-theorem smoothMaximalFunction_inner_gradient_le (μ : Measure E) [μ.IsAddHaarMeasure]
-    (hn : 2 ≤ finrank ℝ E) {V : E → E} (hVloc : LocallyIntegrable V μ) (hVdiv : IsWeakDivFree μ V)
+theorem mollifierMaximalFunction_inner_gradient_le (μ : Measure E) [μ.IsAddHaarMeasure]
+    {V : E → E} (hVdiv : IsWeakDivFree μ V)
     {π : E → ℝ} (hπ : ContDiff ℝ 1 π) {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
     (hsupp : tsupport φ ⊆ ball 0 1) {M : ℝ} (hM : ∀ y, ‖∇ φ y‖ ≤ M)
     {α β : ℝ} (hα : 1 < α) (hβ1 : 1 ≤ β) (hβn : β < finrank ℝ E)
     (hexp : α⁻¹ + β⁻¹ = 1 + (finrank ℝ E : ℝ)⁻¹) (x : E) :
-    smoothMaximalFunction μ φ (fun y => ⟪V y, ∇ π y⟫) x ≤
+    mollifierMaximalFunction μ φ (fun y => ⟪V y, ∇ π y⟫) x ≤
       ENNReal.ofReal (M * (2 ^ (finrank ℝ E + 5) *
           ((finrank ℝ E : ℝ) * β / ((finrank ℝ E : ℝ) - β)) * μ.real (ball 0 1))) *
         maximalFunction μ (fun y => ‖V y‖ ^ α) x ^ α⁻¹ *
         maximalFunction μ (fun y => ‖∇ π y‖ ^ β) x ^ β⁻¹ := by
-  have hn_pos : (0 : ℝ) < finrank ℝ E := by exact_mod_cast (by omega : 0 < finrank ℝ E)
+  have hn_pos : (0 : ℝ) < finrank ℝ E := by linarith
   have hα_pos : 0 < α := by linarith
   have hβ_pos : 0 < β := by linarith
   set βstar : ℝ := (finrank ℝ E : ℝ) * β / ((finrank ℝ E : ℝ) - β) with hβstar_def
@@ -546,16 +551,16 @@ theorem smoothMaximalFunction_inner_gradient_le (μ : Measure E) [μ.IsAddHaarMe
   have hconj : α.HolderConjugate βstar :=
     Real.holderConjugate_iff.2 ⟨hα, by linarith⟩
   -- Bound the dilated convolution at each scale `t > 0`.
-  refine smoothMaximalFunction_le fun t ht => ?_
+  refine mollifierMaximalFunction_le fun t ht => ?_
   set c : ℝ := ⨍ y in ball x t, π y ∂μ
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
-  have hstep1 := enorm_integral_dilate_inner_gradient_le μ hVloc hVdiv hπ hφ hsupp hM x ht c
+  have hstep1 := enorm_integral_dilate_inner_gradient_le μ hVdiv hπ hφ hsupp hM x ht c
   have hholder : ∫⁻ y in ball x t, ‖V y‖ₑ * ‖π y - c‖ₑ ∂μ ≤
       (∫⁻ y in ball x t, ‖V y‖ₑ ^ α ∂μ) ^ α⁻¹ *
         (∫⁻ y in ball x t, ‖π y - c‖ₑ ^ βstar ∂μ) ^ βstar⁻¹ := by
     simpa only [Pi.mul_apply, Pi.sub_apply, one_div] using
       ENNReal.lintegral_mul_le_Lp_mul_Lq (μ.restrict (ball x t)) hconj
-        hVloc.aestronglyMeasurable.eNorm.restrict
+        hVdiv.locallyIntegrable.aestronglyMeasurable.eNorm.restrict
         ((hπ.continuous.sub (continuous_const (y := c))).aestronglyMeasurable.eNorm.restrict)
   have hsp_π := lintegral_sub_setAverage_rpow_le_gradient μ hπ hβ1 hβstar_pos hβstar_inv hn_pos x t
   have hV_max := lintegral_rpow_ball_le_measure_mul_maximalFunction μ V hα_pos x t
@@ -641,7 +646,7 @@ private theorem lintegral_rpow_maximalFunction_rpow_le {G : Type*} [SeminormedAd
   have hmax := lintegral_rpow_maximalFunction_le μ hf_aem hqr
   have hrhs_eq : ∫⁻ x, ‖‖f x‖ ^ r‖ₑ ^ (q / r) ∂μ = ∫⁻ x, ‖f x‖ₑ ^ q ∂μ := by
     refine lintegral_congr fun x => ?_
-    rw [eNorm_eq_ofReal_norm, eNorm_eq_ofReal_norm,
+    rw [← ofReal_norm, ← ofReal_norm,
       Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
       ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le,
       ← ENNReal.rpow_mul, mul_div_cancel₀ q hr.ne']
@@ -659,18 +664,18 @@ private theorem lintegral_rpow_maximalFunction_rpow_le {G : Type*} [SeminormedAd
 On a finite-dimensional real inner product space `E` of dimension `n ≥ 2` with an additive Haar
 measure `μ`, let `1 < p < ∞` with Hölder conjugate `p'`, and let `φ : E → ℝ` be `C¹` with
 `tsupport φ ⊆ ball 0 1` and `‖∇φ‖ ≤ M`. Then there exists a finite constant
-`C = C(n, p, M, μ)` such that for every locally integrable, weakly divergence-free vector field
-`V : E → E` and every `C¹` scalar function `π : E → ℝ`,
+`C = C(n, p, M, μ)` such that for every weakly divergence-free vector field `V : E → E` and
+every `C¹` scalar function `π : E → ℝ`,
 
 `∫⁻ x, M_φ(⟪V, ∇π⟫)(x) ∂μ ≤ C · ‖V‖_{Lᵖ(μ)} · ‖∇π‖_{L^{p'}(μ)}`. -/
-theorem exists_lintegral_smoothMaximalFunction_inner_gradient_le (μ : Measure E)
+theorem exists_lintegral_mollifierMaximalFunction_inner_gradient_le (μ : Measure E)
     [μ.IsAddHaarMeasure] (hn : 2 ≤ finrank ℝ E) {p p' : ℝ} (hp : p.HolderConjugate p')
     {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ) (hsupp : tsupport φ ⊆ ball 0 1)
     {M : ℝ} (hM : ∀ y, ‖∇ φ y‖ ≤ M) :
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧
-      ∀ {V : E → E}, LocallyIntegrable V μ → IsWeakDivFree μ V →
+      ∀ {V : E → E}, IsWeakDivFree μ V →
       ∀ {π : E → ℝ}, ContDiff ℝ 1 π →
-        ∫⁻ x, smoothMaximalFunction μ φ (fun y => ⟪V y, ∇ π y⟫) x ∂μ ≤
+        ∫⁻ x, mollifierMaximalFunction μ φ (fun y => ⟪V y, ∇ π y⟫) x ∂μ ≤
           C * eLpNorm V (ENNReal.ofReal p) μ * eLpNorm (∇ π) (ENNReal.ofReal p') μ := by
   have hp_pos : 0 < p := zero_lt_one.trans hp.lt
   have hp'_pos : 0 < p' := zero_lt_one.trans hp.symm.lt
@@ -683,18 +688,19 @@ theorem exists_lintegral_smoothMaximalFunction_inner_gradient_le (μ : Measure E
   refine ⟨C, ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
     (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 hp_pos.le) (maximalFunctionConst_ne_top _ _)))
     (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 hp'_pos.le) (maximalFunctionConst_ne_top _ _)),
-    fun {V} hVloc hVdiv {π} hπ => ?_⟩
+    fun {V} hVdiv {π} hπ => ?_⟩
   -- Integrate the pointwise CLMS estimate and apply Hölder + strong-type maximal bounds.
-  have hpt : ∀ x, smoothMaximalFunction μ φ (fun y => ⟪V y, ∇ π y⟫) x ≤
+  have hpt : ∀ x, mollifierMaximalFunction μ φ (fun y => ⟪V y, ∇ π y⟫) x ≤
       C₀ * (maximalFunction μ (fun y => ‖V y‖ ^ α) x ^ α⁻¹ *
         maximalFunction μ (fun y => ‖∇ π y‖ ^ β) x ^ β⁻¹) := fun x => by
-    simpa only [C₀, mul_assoc] using smoothMaximalFunction_inner_gradient_le μ hn hVloc hVdiv
+    simpa only [C₀, mul_assoc] using mollifierMaximalFunction_inner_gradient_le μ hVdiv
       hπ hφ hsupp hM hα1 hβ1.le hβn hexp x
-  have hV_strong := lintegral_rpow_maximalFunction_rpow_le μ hVloc.aestronglyMeasurable
+  have hV_strong := lintegral_rpow_maximalFunction_rpow_le μ
+    hVdiv.locallyIntegrable.aestronglyMeasurable
     (zero_lt_one.trans hα1) hαp
   have hG_strong := lintegral_rpow_maximalFunction_rpow_le μ
     (hπ.continuous_gradient one_ne_zero).aestronglyMeasurable (zero_lt_one.trans hβ1) hβp'
-  calc ∫⁻ x, smoothMaximalFunction μ φ (fun y => ⟪V y, ∇ π y⟫) x ∂μ
+  calc ∫⁻ x, mollifierMaximalFunction μ φ (fun y => ⟪V y, ∇ π y⟫) x ∂μ
       ≤ ∫⁻ x, C₀ * (maximalFunction μ (fun y => ‖V y‖ ^ α) x ^ α⁻¹ *
           maximalFunction μ (fun y => ‖∇ π y‖ ^ β) x ^ β⁻¹) ∂μ := lintegral_mono hpt
     _ = C₀ * ∫⁻ x, maximalFunction μ (fun y => ‖V y‖ ^ α) x ^ α⁻¹ *

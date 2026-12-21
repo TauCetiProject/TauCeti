@@ -38,7 +38,7 @@ Jacobian determinant `det ∇u`.
   divergence-free.
 * `TauCeti.norm_cofactorVector_le`: pointwise bound
   `‖cofactorVector u x‖ ≤ (n + 1) * n! * ‖fderiv ℝ u x‖ ^ n`.
-* `TauCeti.exists_lintegral_smoothMaximalFunction_det_fderivMatrix_le`: for `n ≥ 1` (so
+* `TauCeti.exists_lintegral_mollifierMaximalFunction_det_fderivMatrix_le`: for `n ≥ 1` (so
   dimension `n + 1 ≥ 2`) and `φ ∈ C_c¹(B(0, 1))` with `‖∇φ‖ ≤ M`, there is a finite constant
   `C = C(n, M)` such that every `C²` map `u : ℝ^{n+1} → ℝ^{n+1}` satisfies
   `∫⁻ x, M_φ(det ∇u)(x) ≤ C · ‖Du‖_{L^{n+1}}^{n+1}`.
@@ -141,40 +141,27 @@ private theorem cofactorVector_apply_eq_sum_perm
   · simp
   · simp
 
-/-- Componentwise `C^k` regularity of a map into `EuclideanSpace ℝ (Fin m)`. -/
-private theorem contDiff_coord {m : ℕ} {k : ℕ∞}
-    {u : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin m)} (hu : ContDiff ℝ k u) (i : Fin m) :
-    ContDiff ℝ k (fun y => u y i) :=
-  ((contDiff_piLp (p := 2)).1 hu) i
-
-/-- Each entry of `fderivMatrix u` is `C¹` when `u` is `C²`. -/
-private theorem contDiff_fderivMatrix_entry {m : ℕ}
-    {u : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin m)} (hu : ContDiff ℝ 2 u)
+/-- Each entry of `fderivMatrix u` is `C^k` when `u` is `C^{k+1}`. -/
+private theorem contDiff_fderivMatrix_entry {m : ℕ} {k : ℕ∞}
+    {u : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin m)} (hu : ContDiff ℝ (k + 1) u)
     (i j : Fin m) :
-    ContDiff ℝ 1 (fun y => fderivMatrix u y i j) := by
-  have hcd : ContDiff ℝ 1 (fderiv ℝ (fun y => u y i)) :=
-    (contDiff_coord hu i).fderiv_right (by norm_num)
+    ContDiff ℝ k (fun y => fderivMatrix u y i j) := by
+  have hcd : ContDiff ℝ k (fderiv ℝ (fun y => u y i)) :=
+    (((contDiff_piLp (p := 2)).1 hu) i).fderiv_right (by exact_mod_cast le_rfl)
   exact (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).contDiff.comp hcd
 
-/-- The cofactor vector of a `C²` map is `C¹`. -/
-theorem contDiff_cofactorVector
-    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u) :
-    ContDiff ℝ 1 (cofactorVector u) := by
+/-- The cofactor vector of a `C^{k+1}` map is `C^k`. -/
+theorem contDiff_cofactorVector {k : ℕ∞}
+    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    (hu : ContDiff ℝ (k + 1) u) :
+    ContDiff ℝ k (cofactorVector u) := by
   rw [contDiff_piLp (p := 2)]
   intro j
   simp only [cofactorVector_apply_eq_sum_perm]
   refine ContDiff.sum fun τ _ => ?_
   split_ifs
-  · refine contDiff_const.mul ?_
-    have hprod : ∀ s : Finset (Fin n),
-        ContDiff ℝ 1 (fun y => ∏ i ∈ s, fderivMatrix u y i.succ (τ i.succ)) := by
-      intro s
-      induction s using Finset.induction_on with
-      | empty => simpa using (contDiff_const (c := (1 : ℝ)))
-      | @insert a s ha ih =>
-        simp_rw [Finset.prod_insert ha]
-        exact (contDiff_fderivMatrix_entry hu a.succ (τ a.succ)).mul ih
-    exact hprod Finset.univ
+  · exact contDiff_const.mul <|
+      contDiff_prod fun (i : Fin n) _ => contDiff_fderivMatrix_entry hu i.succ (τ i.succ)
   · exact contDiff_const
 
 /-- Helper: differentiate the Leibniz-sum formula for `cofactorVector u · j` along `e_j`. -/
@@ -215,7 +202,7 @@ private theorem fderiv_cofactorVector_apply
             (∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ)) •
               fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x) x :=
         HasFDerivAt.finsetProd fun i _ =>
-          ((contDiff_fderivMatrix_entry hu i.succ (τ i.succ)).differentiable
+          ((contDiff_fderivMatrix_entry (k := 1) hu i.succ (τ i.succ)).differentiable
             one_ne_zero x).hasFDerivAt
       exact hprod.const_mul _
     · exact hasFDerivAt_const _ _
@@ -242,13 +229,13 @@ private theorem fderiv_fderivMatrix_symm
     (x : EuclideanSpace ℝ (Fin (n + 1))) (r j₁ j₂ : Fin (n + 1)) :
     fderiv ℝ (fun y => fderivMatrix u y r j₁) x (EuclideanSpace.single j₂ 1) =
       fderiv ℝ (fun y => fderivMatrix u y r j₂) x (EuclideanSpace.single j₁ 1) := by
-  have hcd : ContDiffAt ℝ 2 (fun y => u y r) x := (contDiff_coord hu r).contDiffAt
+  have hcd : ContDiffAt ℝ 2 (fun y => u y r) x := (((contDiff_piLp (p := 2)).1 hu) r).contDiffAt
   have hfd1 : ∀ j : Fin (n + 1),
       fderiv ℝ (fun y => fderivMatrix u y r j) x =
         (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).comp
           (fderiv ℝ (fderiv ℝ (fun y => u y r)) x) := fun j => by
     have hdiff : DifferentiableAt ℝ (fderiv ℝ (fun y => u y r)) x :=
-      ((contDiff_coord hu r).fderiv_right (by norm_num)).differentiable one_ne_zero x
+      ((((contDiff_piLp (p := 2)).1 hu) r).fderiv_right (by norm_num)).differentiable one_ne_zero x
     exact ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).hasFDerivAt.comp x
       hdiff.hasFDerivAt).fderiv
   rw [hfd1 j₁, hfd1 j₂]
@@ -320,7 +307,8 @@ theorem isWeakDivFree_cofactorVector
     {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u) :
     IsWeakDivFree (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) (cofactorVector u) := by
   let b := EuclideanSpace.basisFun (Fin (n + 1)) ℝ
-  refine isWeakDivFree_of_sum_inner_fderiv_eq_zero b (contDiff_cofactorVector hu) fun x => ?_
+  refine isWeakDivFree_of_sum_inner_fderiv_eq_zero b
+    (contDiff_cofactorVector (k := 1) hu) fun x => ?_
   have hproj : ∀ j : Fin (n + 1),
       ⟪fderiv ℝ (cofactorVector u) x (b j), b j⟫ =
         fderiv ℝ (fun y => cofactorVector u y j) x (EuclideanSpace.single j 1) := fun j => by
@@ -330,7 +318,7 @@ theorem isWeakDivFree_cofactorVector
     have hcomp : fderiv ℝ (fun y => cofactorVector u y j) x =
         (PiLp.proj (p := 2) (fun _ : Fin (n + 1) => ℝ) j).comp (fderiv ℝ (cofactorVector u) x) :=
       ((PiLp.proj (p := 2) (fun _ : Fin (n + 1) => ℝ) j).hasFDerivAt.comp x
-        ((contDiff_cofactorVector hu).differentiable one_ne_zero x).hasFDerivAt).fderiv
+        ((contDiff_cofactorVector (k := 1) hu).differentiable one_ne_zero x).hasFDerivAt).fderiv
     rw [hcomp, ContinuousLinearMap.comp_apply, PiLp.proj_apply,
       EuclideanSpace.inner_single_right]
     simp
@@ -339,8 +327,8 @@ theorem isWeakDivFree_cofactorVector
 
 /-- Pointwise bound on the cofactor vector in terms of `‖fderiv ℝ u x‖ ^ n`. -/
 theorem norm_cofactorVector_le
-    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u)
-    (x : EuclideanSpace ℝ (Fin (n + 1))) :
+    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {x : EuclideanSpace ℝ (Fin (n + 1))} (hu : DifferentiableAt ℝ u x) :
     ‖cofactorVector u x‖ ≤
       ((n + 1 : ℝ) * (Nat.factorial n : ℝ)) * ‖fderiv ℝ u x‖ ^ n := by
   -- Bound each Jacobian matrix entry by `‖fderiv ℝ u x‖`.
@@ -348,7 +336,7 @@ theorem norm_cofactorVector_le
     have hcomp : fderiv ℝ (fun y => u y i) x =
         (PiLp.proj (p := 2) (fun _ : Fin (n + 1) => ℝ) i).comp (fderiv ℝ u x) :=
       ((PiLp.proj (p := 2) (fun _ : Fin (n + 1) => ℝ) i).hasFDerivAt.comp x
-        (hu.differentiable (by norm_num) x).hasFDerivAt).fderiv
+        hu.hasFDerivAt).fderiv
     rw [fderivMatrix_apply, hcomp, ContinuousLinearMap.comp_apply, PiLp.proj_apply]
     calc |fderiv ℝ u x (EuclideanSpace.single j 1) i|
         = ‖fderiv ℝ u x (EuclideanSpace.single j 1) i‖ := (Real.norm_eq_abs _).symm
@@ -393,11 +381,17 @@ theorem norm_cofactorVector_le
         simp [mul_assoc]
 
 /-- `L^((n+1)/n)` bound for the cofactor vector in terms of `‖fderiv ℝ u‖_{L^{n+1}}^n`. -/
-theorem eLpNorm_cofactorVector_le (hn : 1 ≤ n)
-    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u) :
+theorem eLpNorm_cofactorVector_le
+    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 1 u) :
     eLpNorm (cofactorVector u) (ENNReal.ofReal ((n + 1 : ℝ) / (n : ℝ))) volume ≤
       ENNReal.ofReal ((n + 1 : ℝ) * (Nat.factorial n : ℝ)) *
         eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume ^ n := by
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp only [Nat.cast_zero, div_zero, ENNReal.ofReal_zero,
+      eLpNorm_exponent_zero
+        (contDiff_cofactorVector (k := 0) (by simpa using hu)).continuous.aestronglyMeasurable,
+      zero_le]
+  have hn : 1 ≤ n := Nat.one_le_iff_ne_zero.2 hn0
   -- Raise the pointwise cofactor bound to the power `p = (n + 1) / n` and integrate.
   set p : ℝ := (n + 1 : ℝ) / (n : ℝ)
   set K : ℝ := (n + 1 : ℝ) * (Nat.factorial n : ℝ)
@@ -405,9 +399,9 @@ theorem eLpNorm_cofactorVector_le (hn : 1 ≤ n)
   have hp'_pos : (0 : ℝ) < (n + 1 : ℝ) := by positivity
   have hK0 : 0 ≤ K := by positivity
   have hfu_meas : AEStronglyMeasurable (fderiv ℝ u) volume :=
-    (hu.continuous_fderiv two_ne_zero).aestronglyMeasurable
+    (hu.continuous_fderiv one_ne_zero).aestronglyMeasurable
   have hσ_meas : AEStronglyMeasurable (cofactorVector u) volume :=
-    (contDiff_cofactorVector hu).continuous.aestronglyMeasurable
+    (contDiff_cofactorVector (k := 0) (by simpa using hu)).continuous.aestronglyMeasurable
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by positivity) ENNReal.ofReal_ne_top hσ_meas,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal (by positivity) ENNReal.ofReal_ne_top hfu_meas,
     ENNReal.toReal_ofReal hp_pos.le, ENNReal.toReal_ofReal hp'_pos.le, one_div, one_div]
@@ -416,7 +410,7 @@ theorem eLpNorm_cofactorVector_le (hn : 1 ≤ n)
     have h2 : ‖cofactorVector u x‖ₑ ≤ ENNReal.ofReal K * ‖fderiv ℝ u x‖ₑ ^ n := by
       simp only [eNorm_eq_nnNorm, ← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
       rw [← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_mul hK0]
-      exact ENNReal.ofReal_le_ofReal (norm_cofactorVector_le hu x)
+      exact ENNReal.ofReal_le_ofReal (norm_cofactorVector_le (hu.differentiable one_ne_zero x))
     calc ‖cofactorVector u x‖ₑ ^ p
         ≤ (ENNReal.ofReal K * ‖fderiv ℝ u x‖ₑ ^ n) ^ p := by gcongr
       _ = ENNReal.ofReal K ^ p * (‖fderiv ℝ u x‖ₑ ^ n) ^ p :=
@@ -440,16 +434,17 @@ theorem eLpNorm_cofactorVector_le (hn : 1 ≤ n)
 
 /-- Helper: the `L^{n+1}` norm of `∇(u · 0)` is at most that of `fderiv ℝ u`. -/
 private theorem eLpNorm_gradient_coord_zero_le
-    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u) :
+    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 1 u) :
     eLpNorm (∇ (fun z => u z 0)) (ENNReal.ofReal (n + 1 : ℝ)) volume ≤
       eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume := by
-  refine eLpNorm_mono ((contDiff_coord hu 0).continuous_gradient two_ne_zero).aestronglyMeasurable
+  refine eLpNorm_mono
+    ((((contDiff_piLp (p := 2)).1 hu) 0).continuous_gradient one_ne_zero).aestronglyMeasurable
     fun x => ?_
   rw [norm_gradient_eq_norm_fderiv]
   have hcomp : fderiv ℝ (fun y => u y 0) x =
       (PiLp.proj (p := 2) (fun _ : Fin (n + 1) => ℝ) 0).comp (fderiv ℝ u x) :=
     ((PiLp.proj (p := 2) (fun _ : Fin (n + 1) => ℝ) 0).hasFDerivAt.comp x
-      (hu.differentiable (by norm_num) x).hasFDerivAt).fderiv
+      (hu.differentiable one_ne_zero x).hasFDerivAt).fderiv
   rw [hcomp]
   calc ‖(PiLp.proj (p := 2) (fun _ : Fin (n + 1) => ℝ) (0 : Fin (n + 1))).comp (fderiv ℝ u x)‖
       ≤ ‖PiLp.proj (p := 2) (fun _ : Fin (n + 1) => ℝ) (0 : Fin (n + 1))‖ * ‖fderiv ℝ u x‖ :=
@@ -466,13 +461,13 @@ finite constant `C = C(n, M)` such that every `C²` map
 `u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))` satisfies
 
 `∫⁻ x, M_φ(det ∇u)(x) ≤ C · ‖Du‖_{L^{n+1}}^{n+1}`. -/
-theorem exists_lintegral_smoothMaximalFunction_det_fderivMatrix_le
+theorem exists_lintegral_mollifierMaximalFunction_det_fderivMatrix_le
     (hn : 1 ≤ n) {φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hφ : ContDiff ℝ 1 φ)
     (hsupp : tsupport φ ⊆ ball 0 1) {M : ℝ} (hM : ∀ y, ‖∇ φ y‖ ≤ M) :
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧
       ∀ {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))},
         ContDiff ℝ 2 u →
-        ∫⁻ x, smoothMaximalFunction (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) φ
+        ∫⁻ x, mollifierMaximalFunction (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) φ
             (fun y => (fderivMatrix u y).det) x ∂volume ≤
           C * eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume ^ (n + 1) := by
   have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
@@ -484,7 +479,7 @@ theorem exists_lintegral_smoothMaximalFunction_det_fderivMatrix_le
     refine ⟨(one_lt_div hn_pos).2 (by linarith), ?_⟩
     simp only [p]; field_simp
   obtain ⟨C₁, hC₁_ne, hC₁⟩ :=
-    exists_lintegral_smoothMaximalFunction_inner_gradient_le
+    exists_lintegral_mollifierMaximalFunction_inner_gradient_le
       (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) hdim hp hφ hsupp hM
   set K : ℝ := (n + 1 : ℝ) * (Nat.factorial n : ℝ)
   refine ⟨C₁ * ENNReal.ofReal K, ENNReal.mul_ne_top hC₁_ne ENNReal.ofReal_ne_top, fun {u} hu => ?_⟩
@@ -493,11 +488,11 @@ theorem exists_lintegral_smoothMaximalFunction_det_fderivMatrix_le
         fun y => ⟪cofactorVector u y, ∇ (fun z => u z 0) y⟫ :=
     funext fun y => det_fderivMatrix_eq_inner_cofactorVector_gradient u y
   rw [hdet_eq]
-  have hmain := hC₁ (contDiff_cofactorVector hu).continuous.locallyIntegrable
-    (isWeakDivFree_cofactorVector hu) ((contDiff_coord hu 0).of_le one_le_two)
-  have hσ_norm := eLpNorm_cofactorVector_le hn hu
-  have hgrad0_norm := eLpNorm_gradient_coord_zero_le hu
-  calc ∫⁻ x, smoothMaximalFunction volume φ
+  have hmain := hC₁ (isWeakDivFree_cofactorVector hu)
+    ((((contDiff_piLp (p := 2)).1 hu) 0).of_le one_le_two)
+  have hσ_norm := eLpNorm_cofactorVector_le (hu.of_le one_le_two)
+  have hgrad0_norm := eLpNorm_gradient_coord_zero_le (hu.of_le one_le_two)
+  calc ∫⁻ x, mollifierMaximalFunction volume φ
           (fun y => ⟪cofactorVector u y, ∇ (fun z => u z 0) y⟫) x ∂volume
       ≤ C₁ * eLpNorm (cofactorVector u) (ENNReal.ofReal p) volume *
           eLpNorm (∇ (fun z => u z 0)) (ENNReal.ofReal (n + 1 : ℝ)) volume := hmain
