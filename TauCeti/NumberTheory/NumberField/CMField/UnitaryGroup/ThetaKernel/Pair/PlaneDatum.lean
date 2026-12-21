@@ -45,7 +45,7 @@ multiplicative character of `O` and `y` an integral `b × n` matrix.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.planeRowDatum_eq_zero_of_mul_K_eq_zero`: the plane row datum
+* `TauCeti.IsotropicSplitting.planeRowDatum_apply_eq_zero_of_mul_K_eq_zero`: the plane row datum
   vanishes at every `x` with `x K = 0`, for the frame `K` of the adapted frame of `D`.
 * `TauCeti.WeilData.planeDatum_add`, `TauCeti.WeilData.planeDatum_smul`,
   `TauCeti.WeilData.planeConstantTerm_smul` and the `_zero` lemmas: the plane datum is linear in
@@ -137,7 +137,8 @@ theorem planeRowDatum_apply (x : m' × n' → F) :
 of the adapted frame of `D`, when `p` is nonempty and `F` nontrivial: on the support of the datum
 the rows of `y I^∨` and of `X` form an invertible matrix, which cannot kill `K` since `I^∨ K = 0`
 and `K^∨ K = 1`. -/
-theorem planeRowDatum_eq_zero_of_mul_K_eq_zero [Nonempty p] [Nontrivial F] {X : Matrix m' n' F}
+theorem planeRowDatum_apply_eq_zero_of_mul_K_eq_zero [Nonempty p] [Nontrivial F]
+    {X : Matrix m' n' F}
     (hX : X * (adaptedFrame hD h).K = 0) :
     (planeRowDatum hD h σ y χ hχ : LocallyConstant (m' × n' → F) ℂ) (fun q ↦ X q.1 q.2) = 0 := by
   set fr := adaptedFrame hD h

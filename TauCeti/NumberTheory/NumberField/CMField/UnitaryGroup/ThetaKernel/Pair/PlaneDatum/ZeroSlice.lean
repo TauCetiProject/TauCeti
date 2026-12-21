@@ -23,7 +23,8 @@ unfolding of the constant term along the large space `S′`: only the nonzero is
 contribute to the constant term of the plane datum and of its Levi translates.
 
 The plane row datum vanishes at every `x` with `x K = 0` for the frame `K` of the adapted frame of
-`D` (`TauCeti.IsotropicSplitting.planeRowDatum_eq_zero_of_mul_K_eq_zero`). By the formula for the
+`D` (`TauCeti.IsotropicSplitting.planeRowDatum_apply_eq_zero_of_mul_K_eq_zero`). By the formula
+for the
 slices of a local datum standard in the adapted frame
 (`TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource`), every family of slices
 with the mixed law of the induced splitting of `Hom(S′, T′)` then vanishes at `0` on the plane
@@ -32,10 +33,11 @@ carries this to the Levi translates.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_zero_planeDatum`: a family of slices with the
-  mixed law of the induced splitting of `Hom(S′, T′)` vanishes at `0` on the plane datum.
-* `TauCeti.IsotropicSplitting.IsBaseAdapted.radicalThetaTerm_zero_planeDatum`: `CT_0` vanishes at
-  the translates `ω(m(u, g₀), g)` of the plane datum, for any characters `a` and `b`.
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_zero_planeDatum_eq_zero`: a family of slices
+  with the mixed law of the induced splitting of `Hom(S′, T′)` vanishes at `0` on the plane datum.
+* `IsBaseAdapted.radicalThetaTerm_zero_pairWeilRep_adelicLevi_planeDatum_eq_zero` (in
+  `TauCeti.IsotropicSplitting`): `CT_0` vanishes at the translates `ω(m(u, g₀), g)` of the plane
+  datum, for any characters `a` and `b`.
 
 ## References
 
@@ -74,7 +76,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {F : Type*} [CommRin
 `F` nontrivial and `T` a family with the mixed law of the induced splitting of `Hom(S′, T′)` over
 `Hom(S, T′)`. Then `T_0` vanishes on the plane datum of every Fock vector `v`. For the zero term
 of that splitting this is `CT_0 = 0` for the constant term along `D` of the theta kernel. -/
-theorem IsBaseAdapted.apply_zero_planeDatum [Nonempty p] [Nontrivial F]
+theorem IsBaseAdapted.apply_zero_planeDatum_eq_zero [Nonempty p] [Nontrivial F]
     [DecidableEq (InfinitePlace E)] {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {t' : m' → ℤˣ}
     {T' : FramedHermitianSpace E t'}
@@ -94,7 +96,7 @@ theorem IsBaseAdapted.apply_zero_planeDatum [Nonempty p] [Nontrivial F]
     (planeRowDatum hD h σ y χ hχ) 0 0 0 0
     (fun X hX ↦ by
       rw [IntegralFrame.stdDatum_apply, Pi.zero_apply, ite_self]
-      exact planeRowDatum_eq_zero_of_mul_K_eq_zero hD h σ y χ hχ (hX.trans (by
+      exact planeRowDatum_apply_eq_zero_of_mul_K_eq_zero hD h σ y χ hχ (hX.trans (by
         ext; simp only [Pi.zero_apply, map_zero, of_apply, Matrix.zero_apply])))
     (fun _ ↦ by simp only [ZeroMemClass.coe_zero, _root_.zero_apply, Pi.zero_apply, ite_self]) v
   simpa [WeilData.planeDatum_def, Prod.mk_zero_zero] using h_slice
@@ -105,7 +107,8 @@ nonempty `p`, `F` nontrivial, `θ` a lattice-invariant functional and `θ₀` a 
 all characters `a` and `b` of `U(1)`, every Levi element `m(u, g₀)` of `D`, every `g ∈ G(t′)` and
 every Fock vector `v`, the term `CT_0` of the constant term along `D` of the theta kernel with
 characters `a` and `b` vanishes at `ω_{a,b}(m(u, g₀), g)` of the plane datum of `v`. -/
-theorem IsBaseAdapted.radicalThetaTerm_zero_planeDatum [Nonempty p] [Nontrivial F]
+theorem IsBaseAdapted.radicalThetaTerm_zero_pairWeilRep_adelicLevi_planeDatum_eq_zero
+    [Nonempty p] [Nontrivial F]
     [DecidableEq (InfinitePlace E)] {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {t' : m' → ℤˣ}
     {T' : FramedHermitianSpace E t'}
@@ -131,7 +134,8 @@ theorem IsBaseAdapted.radicalThetaTerm_zero_planeDatum [Nonempty p] [Nontrivial 
     D.homSlice_pairWeilRep_adelicLevi T' W μ hθ h₄ h₇ hθ₀]
   simp only [Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, Matrix.zero_mul, Prod.mk_zero_zero,
     homSlice_zero, ← slice_zero,
-    hD.apply_zero_planeDatum h σ y χ hχ W h₄ h₇ ((D.homSource T').isMixedLaw_slice W μ hθ hθ₀) hc,
+    hD.apply_zero_planeDatum_eq_zero h σ y χ hχ W h₄ h₇
+      ((D.homSource T').isMixedLaw_slice W μ hθ hθ₀) hc,
     map_zero, smul_zero]
 
 end IsotropicSplitting
