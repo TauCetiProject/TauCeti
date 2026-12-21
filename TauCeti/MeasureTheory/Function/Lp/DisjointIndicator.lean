@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
 import Mathlib.Probability.Distributions.Geometric
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Data.Set.Pairwise
 import TauCeti.MeasureTheory.Function.Lp.Atom
 
@@ -52,6 +53,9 @@ infinite-dimensional `L^q` fibre.
   of finite positive measure.
 * `TauCeti.exists_linearIsometry_lp_Lp_of_not_finiteDimensional`: if `L^q(μ)`, `1 ≤ q < ∞`, is
   infinite-dimensional, `ℓ^q(ι; E)` embeds isometrically into `L^q(μ; E)` for countable `ι`.
+* `TauCeti.exists_norm_sum_smul_eq_of_not_finiteDimensional`: the finite form of the previous
+  embedding, with no completeness assumption on `E`: for every `n`, an infinite-dimensional
+  `L^q(μ)` gives `n` vectors of `L^q(μ; E)` spanning `ℓ^q_n` isometrically.
 -/
 
 public section
@@ -288,5 +292,32 @@ theorem exists_linearIsometry_lp_Lp_of_not_finiteDimensional [Countable ι] [Fac
     hq).1 h
   exact ⟨disjointIndicatorₗᵢ 𝕜 hq (fun i ↦ hs (e i)) (fun i ↦ hstop (e i)) (fun i ↦ hs₀ (e i))
     fun i j hij ↦ hd (he.ne hij)⟩
+
+/-- **Copies of `ℓʳₙ` in an infinite-dimensional `Lʳ`.** For `1 ≤ r < ∞`, if the scalar space
+`Lʳ(μ)` is infinite-dimensional and `E` is nonzero, then for every `n` the Bochner space
+`Lʳ(μ; E)` contains `n` vectors spanning `ℓʳₙ` isometrically: `‖∑ i, c i • y i‖` is the `ℓʳ` norm
+of `c` for every scalar tuple `c`. The vectors are normalized indicators of pairwise disjoint sets
+of finite positive measure times a common unit vector of `E`; `E` need not be complete. -/
+theorem exists_norm_sum_smul_eq_of_not_finiteDimensional [Nontrivial E] {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    (h : ¬ FiniteDimensional 𝕜 (Lp 𝕜 r μ)) (hr : r ≠ ∞) (n : ℕ) :
+    ∃ y : Fin n → Lp E r μ, ∀ c : Fin n → 𝕜, ‖∑ i, c i • y i‖ = ‖WithLp.toLp r c‖ := by
+  have hr₀ : r ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne'
+  obtain ⟨A, hA, hA₀, hA₁, hd⟩ := (not_finiteDimensional_Lp_iff_exists_pairwise_disjoint hr).1 h
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  have hpos (i : ℕ) : 0 < μ.real (A i) ^ r.toReal⁻¹ :=
+    Real.rpow_pos_of_pos (ENNReal.toReal_pos (hA₀ i) (hA₁ i)) _
+  -- Spread the unit vector `‖v‖⁻¹ v` over `A i` with the normalizing factor `μ(A i) ^ (-1 / r)`.
+  refine ⟨fun i ↦ indicatorConstLp r (hA i) (hA₁ i)
+    (algebraMap ℝ 𝕜 ((μ.real (A i) ^ r.toReal⁻¹)⁻¹ * ‖v‖⁻¹) • v), fun c ↦ ?_⟩
+  simp_rw [← indicatorConstLp_smul]
+  rw [← norm_toLp_smul_eq_norm_sum_indicatorConstLp hr₀ hr (fun i : Fin n ↦ hA i)
+    (fun i ↦ hA₁ i) (hd.comp_of_injective Fin.val_injective)
+    (c := fun i ↦ algebraMap ℝ 𝕜 (μ.real (A i) ^ r.toReal⁻¹))
+    fun i ↦ by rw [norm_algebraMap', Real.norm_of_nonneg (hpos i).le]]
+  refine PiLp.norm_eq_of_forall_norm_eq fun i ↦ ?_
+  rw [norm_smul, norm_smul, norm_smul, norm_algebraMap', norm_algebraMap',
+    Real.norm_of_nonneg (hpos i).le, Real.norm_of_nonneg (by positivity), WithLp.ofLp_toLp,
+    inv_mul_cancel_right₀ (norm_ne_zero_iff.mpr hv), mul_left_comm,
+    mul_inv_cancel₀ (hpos i).ne', mul_one]
 
 end TauCeti
