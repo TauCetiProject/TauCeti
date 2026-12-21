@@ -90,10 +90,13 @@ label whose line has nonzero first Chern class, a nonzero torsion class included
   nonzero, torsion included, then `⟨[F], [ω]⟩ > 0`.
 
 The Kähler identity, the Dirac bound and the Weitzenböck inequality enter as hypotheses: this file
-is the absorption argument that turns them into the vacuum. Only the pointwise norms of the
-sections enter, so `α`, `β` and their derivatives are sections of arbitrary families of seminormed
-groups, and the conclusions are that their seminorms vanish. When the fibres are normed, as for a
-Hermitian vector bundle, this says that `∇_a α`, `∇β` and `β` vanish.
+is the absorption argument that turns them into the vacuum. In the first two main results only the
+pointwise norms of the sections enter, so `α`, `β` and their derivatives are sections of arbitrary
+families of seminormed groups, and the conclusions are that their seminorms vanish. When the
+fibres are normed, as for a Hermitian vector bundle, this says that `∇_a α`, `∇β` and `β` vanish.
+The torsion-label results instead need `α` to be a smooth section of a Hermitian line `(V, J, ∇)`
+with `‖∇_v α‖ ≤ ‖Dα‖ ‖v‖`, and they conclude the topological vanishing `e(V) = 0` and the
+flatness of `∇`.
 
 ## References
 
