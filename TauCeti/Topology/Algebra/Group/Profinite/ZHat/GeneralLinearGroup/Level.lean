@@ -115,6 +115,32 @@ theorem index_openSubgroupOfZMod (N : ℕ+) (K : Subgroup (GL ι (ZMod N))) :
   rw [toSubgroup_openSubgroupOfZMod]
   exact K.index_comap_of_surjective (generalLinearGroupMap_toZMod_surjective ι N)
 
+variable (ι) in
+/-- The preimage of the trivial subgroup at level `N` is the principal congruence subgroup
+`Γ(N)`. -/
+@[simp]
+theorem openSubgroupOfZMod_bot (N : ℕ+) :
+    openSubgroupOfZMod.{u} N (⊥ : Subgroup (GL ι (ZMod N))) =
+      (congruenceSubgroup.{u} ι N).toOpenSubgroup :=
+  OpenSubgroup.toSubgroup_injective <| by
+    rw [toSubgroup_openSubgroupOfZMod, MonoidHom.comap_bot, ker_generalLinearGroupMap_toZMod]
+
+variable (ι) in
+/-- The preimage of the whole group at level `N` is the whole group. -/
+@[simp]
+theorem openSubgroupOfZMod_top (N : ℕ+) :
+    openSubgroupOfZMod.{u} N (⊤ : Subgroup (GL ι (ZMod N))) = ⊤ :=
+  OpenSubgroup.toSubgroup_injective <| by
+    rw [toSubgroup_openSubgroupOfZMod, Subgroup.comap_top, OpenSubgroup.toSubgroup_top]
+
+/-- Taking the preimage at level `N` commutes with intersections. -/
+@[simp]
+theorem openSubgroupOfZMod_inf (N : ℕ+) (K L : Subgroup (GL ι (ZMod N))) :
+    openSubgroupOfZMod.{u} N (K ⊓ L) = openSubgroupOfZMod N K ⊓ openSubgroupOfZMod N L :=
+  OpenSubgroup.toSubgroup_injective <| by
+    rw [OpenSubgroup.toSubgroup_inf, toSubgroup_openSubgroupOfZMod, toSubgroup_openSubgroupOfZMod,
+      toSubgroup_openSubgroupOfZMod, Subgroup.comap_inf]
+
 /-! ### The level -/
 
 open scoped Classical in
