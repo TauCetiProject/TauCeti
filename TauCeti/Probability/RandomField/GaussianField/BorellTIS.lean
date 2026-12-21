@@ -49,8 +49,10 @@ standard normal, has `sup_t f t ≤ ξ² / 4` and `Var f(t) = t²`.
 For a finite nonempty `F ⊆ T` and any Gaussian field, centred or not, the maximum `max_F f` minus
 its mean is sub-Gaussian with variance proxy `max_F Var f(t)`
 (`ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_sup'_sub_integral`). This is the
-Borell–TIS inequality for Gaussian vectors, `TauCeti.Probability.borell_tis_finite`, transported
-along the finite-dimensional law of the field.
+sub-Gaussian bound for the maximum of a Gaussian vector,
+`TauCeti.Probability.hasSubgaussianMGF_sup'_sub_integral_multivariateGaussian`, transported along
+the finite-dimensional law of the field; its tail form for Gaussian vectors is
+`TauCeti.Probability.borell_tis_finite`.
 
 ## Implementation notes
 
