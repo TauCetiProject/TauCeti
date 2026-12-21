@@ -417,17 +417,19 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.length_cohomology_add_eq_add
       Module.length R (Cohomology S.X₂ 0) + Module.length R (Cohomology S.X₁ 1) +
         Module.length R (Cohomology S.X₃ 1) := by
   have := hS.mono_f
-  refine TauCeti.length_add_length_add_length_eq_of_exact
+  refine TauCeti.length_add_length_add_length_eq_of_cyclic_exact
     (f₀ := cohomologyMapBaseLinear R X S.f 0) (g₀ := cohomologyMapBaseLinear R X S.g 0)
-    (δ := cohomologyδBaseLinear R X hS 0 1 rfl) (f₁ := cohomologyMapBaseLinear R X S.f 1)
-    (g₁ := cohomologyMapBaseLinear R X S.g 1) ?_ ?_
-    (exact_cohomologyMapBaseLinear_cohomologyδBaseLinear R X hS 0) ?_ ?_ ?_ <;>
-  simp only [coe_cohomologyMapBaseLinear, coe_cohomologyδBaseLinear]
-  · exact cohomologyMap_injective S.f
-  · exact exact_cohomologyMap_cohomologyMap hS 0
-  · exact exact_cohomologyδ_cohomologyMap hS 0 1 rfl
-  · exact exact_cohomologyMap_cohomologyMap hS 1
-  · exact cohomologyMap_surjective hS 1 2 rfl hvan
+    (δ₀ := cohomologyδBaseLinear R X hS 0 1 rfl) (f₁ := cohomologyMapBaseLinear R X S.f 1)
+    (g₁ := cohomologyMapBaseLinear R X S.g 1) (δ₁ := 0) ?_
+    (exact_cohomologyMapBaseLinear_cohomologyδBaseLinear R X hS 0) ?_ ?_ ?_ ?_
+  · simpa only [coe_cohomologyMapBaseLinear] using exact_cohomologyMap_cohomologyMap hS 0
+  · simpa only [coe_cohomologyMapBaseLinear, coe_cohomologyδBaseLinear] using
+      exact_cohomologyδ_cohomologyMap hS 0 1 rfl
+  · simpa only [coe_cohomologyMapBaseLinear] using exact_cohomologyMap_cohomologyMap hS 1
+  · apply (LinearMap.exact_zero_iff_surjective _ _).2
+    simpa only [coe_cohomologyMapBaseLinear] using cohomologyMap_surjective hS 1 2 rfl hvan
+  · apply (LinearMap.exact_zero_iff_injective _ _).2
+    simpa only [coe_cohomologyMapBaseLinear] using cohomologyMap_injective S.f
 
 end Length
 

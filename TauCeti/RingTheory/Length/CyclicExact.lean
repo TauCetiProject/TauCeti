@@ -35,24 +35,10 @@ variable {R A₀ B₀ C₀ A₁ B₁ C₁ : Type*} [Ring R]
 variable {f₀ : A₀ →ₗ[R] B₀} {g₀ : B₀ →ₗ[R] C₀} {δ₀ : C₀ →ₗ[R] A₁}
   {f₁ : A₁ →ₗ[R] B₁} {g₁ : B₁ →ₗ[R] C₁} {δ₁ : C₁ →ₗ[R] A₀}
 
-/-- In a cyclic six-term exact sequence, the sum of the lengths at alternate positions equals
-that at the remaining positions, without a finite-length hypothesis. -/
-theorem length_add_length_add_length_eq_of_cyclic_exact
-    (h₀ : Function.Exact f₀ g₀) (h₁ : Function.Exact g₀ δ₀) (h₂ : Function.Exact δ₀ f₁)
-    (h₃ : Function.Exact f₁ g₁) (h₄ : Function.Exact g₁ δ₁) (h₅ : Function.Exact δ₁ f₀) :
-    Module.length R A₀ + Module.length R C₀ + Module.length R B₁ =
-      Module.length R B₀ + Module.length R A₁ + Module.length R C₁ := by
-  rw [f₀.length_eq_length_ker_add_length_range, g₀.length_eq_length_ker_add_length_range,
-    δ₀.length_eq_length_ker_add_length_range, f₁.length_eq_length_ker_add_length_range,
-    g₁.length_eq_length_ker_add_length_range, δ₁.length_eq_length_ker_add_length_range,
-    h₀.linearMap_ker_eq, h₁.linearMap_ker_eq, h₂.linearMap_ker_eq,
-    h₃.linearMap_ker_eq, h₄.linearMap_ker_eq, h₅.linearMap_ker_eq]
-  ac_rfl
-
 /-- In a cyclic exact sequence `A₀ → B₀ → C₀ → A₁ → B₁ → C₁ → A₀`, if the `A` and `C`
 terms have finite length, the `B` terms do as well and their signed difference is the sum of
 those of `A` and `C`. -/
-theorem length_difference_of_cyclic_exact
+theorem length_ne_top_and_length_ne_top_and_length_toNat_sub_length_toNat_eq_of_cyclic_exact
     (h₀ : Function.Exact f₀ g₀) (h₁ : Function.Exact g₀ δ₀) (h₂ : Function.Exact δ₀ f₁)
     (h₃ : Function.Exact f₁ g₁) (h₄ : Function.Exact g₁ δ₁) (h₅ : Function.Exact δ₁ f₀)
     (ha₀ : Module.length R A₀ ≠ ⊤) (ha₁ : Module.length R A₁ ≠ ⊤)

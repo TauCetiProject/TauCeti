@@ -66,8 +66,8 @@ applies to the quotients appearing here without any further appeal to defeq.
   than `N` and `P` together.
 * `TauCeti.length_quotient_smul_ideal_le_add`: `A ⧸ a • I` is no longer than `A ⧸ I` and
   `A ⧸ (a)` together.
-* `TauCeti.length_add_length_add_length_eq_of_exact`: along an exact sequence
-  `0 ⟶ A₀ ⟶ B₀ ⟶ C₀ ⟶ A₁ ⟶ B₁ ⟶ C₁ ⟶ 0`, `ℓ(A₀) + ℓ(C₀) + ℓ(B₁) = ℓ(B₀) + ℓ(A₁) + ℓ(C₁)`.
+* `TauCeti.length_add_length_add_length_eq_of_cyclic_exact`: along a cyclic exact sequence
+  `A₀ ⟶ B₀ ⟶ C₀ ⟶ A₁ ⟶ B₁ ⟶ C₁ ⟶ A₀`, `ℓ(A₀) + ℓ(C₀) + ℓ(B₁) = ℓ(B₀) + ℓ(A₁) + ℓ(C₁)`.
 * `TauCeti.length_quotient_eq_length_map_add_length_quotient_sup`: additivity along a filtration.
 * `TauCeti.length_map_mkQ`: the length of the image of `N` in `M ⧸ P`.
 * `TauCeti.length_quotient_comap_subtype_mono`: `N ⧸ (N ⊓ P)` grows with `N`.
@@ -498,26 +498,25 @@ theorem length_le_add_of_exact {N P : Type*} [AddCommGroup N] [Module A N] [AddC
   exact add_le_add (Module.length_le_of_surjective _ f.surjective_rangeRestrict)
     (Module.length_le_of_injective _ (LinearMap.range g).injective_subtype)
 
-/-- **Lengths along a six-term exact sequence.** For an exact sequence
-`0 ⟶ A₀ ⟶ B₀ ⟶ C₀ ⟶ A₁ ⟶ B₁ ⟶ C₁ ⟶ 0`, the alternating sum of the lengths vanishes, written
-without subtraction as `ℓ(A₀) + ℓ(C₀) + ℓ(B₁) = ℓ(B₀) + ℓ(A₁) + ℓ(C₁)`. No finiteness is
-assumed: both sides may be infinite. This is the shape of the long exact cohomology sequence on a
-curve, where cohomology vanishes above degree one. -/
-theorem length_add_length_add_length_eq_of_exact {A₀ B₀ C₀ A₁ B₁ C₁ : Type*}
+/-- **Lengths along a cyclic six-term exact sequence.** The sum of the lengths at alternate
+positions equals that at the remaining positions, without a finite-length hypothesis. Adapted from
+GromovWitten, `GromovWitten/Algebra/Herbrand.lean` (Apache 2.0). -/
+theorem length_add_length_add_length_eq_of_cyclic_exact {A₀ B₀ C₀ A₁ B₁ C₁ : Type*}
     [AddCommGroup A₀] [Module A A₀] [AddCommGroup B₀] [Module A B₀] [AddCommGroup C₀]
     [Module A C₀] [AddCommGroup A₁] [Module A A₁] [AddCommGroup B₁] [Module A B₁]
-    [AddCommGroup C₁] [Module A C₁] {f₀ : A₀ →ₗ[A] B₀} {g₀ : B₀ →ₗ[A] C₀} {δ : C₀ →ₗ[A] A₁}
-    {f₁ : A₁ →ₗ[A] B₁} {g₁ : B₁ →ₗ[A] C₁} (hf₀ : Function.Injective f₀)
-    (h₀ : Function.Exact f₀ g₀) (h₁ : Function.Exact g₀ δ) (h₂ : Function.Exact δ f₁)
-    (h₃ : Function.Exact f₁ g₁) (hg₁ : Function.Surjective g₁) :
+    [AddCommGroup C₁] [Module A C₁] {f₀ : A₀ →ₗ[A] B₀} {g₀ : B₀ →ₗ[A] C₀}
+    {δ₀ : C₀ →ₗ[A] A₁} {f₁ : A₁ →ₗ[A] B₁} {g₁ : B₁ →ₗ[A] C₁}
+    {δ₁ : C₁ →ₗ[A] A₀}
+    (h₀ : Function.Exact f₀ g₀) (h₁ : Function.Exact g₀ δ₀) (h₂ : Function.Exact δ₀ f₁)
+    (h₃ : Function.Exact f₁ g₁) (h₄ : Function.Exact g₁ δ₁) (h₅ : Function.Exact δ₁ f₀) :
     Module.length A A₀ + Module.length A C₀ + Module.length A B₁ =
       Module.length A B₀ + Module.length A A₁ + Module.length A C₁ := by
-  rw [g₀.length_eq_length_ker_add_length_range, δ.length_eq_length_ker_add_length_range,
-    f₁.length_eq_length_ker_add_length_range, g₁.length_eq_length_ker_add_length_range,
-    h₀.linearMap_ker_eq, h₁.linearMap_ker_eq, h₂.linearMap_ker_eq, h₃.linearMap_ker_eq,
-    (LinearEquiv.ofInjective f₀ hf₀).length_eq.symm, LinearMap.range_eq_top.mpr hg₁,
-    (LinearEquiv.ofTop ⊤ rfl).length_eq]
-  ring
+  rw [f₀.length_eq_length_ker_add_length_range, g₀.length_eq_length_ker_add_length_range,
+    δ₀.length_eq_length_ker_add_length_range, f₁.length_eq_length_ker_add_length_range,
+    g₁.length_eq_length_ker_add_length_range, δ₁.length_eq_length_ker_add_length_range,
+    h₀.linearMap_ker_eq, h₁.linearMap_ker_eq, h₂.linearMap_ker_eq,
+    h₃.linearMap_ker_eq, h₄.linearMap_ker_eq, h₅.linearMap_ker_eq]
+  ac_rfl
 
 /-- An injective linear map `f` identifies `N ⧸ (N ⊓ P)` with `f(N) ⧸ (f(N) ⊓ f(P))`, so these
 have the same length. -/
