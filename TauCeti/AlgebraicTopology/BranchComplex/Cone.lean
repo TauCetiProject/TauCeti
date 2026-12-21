@@ -275,14 +275,14 @@ private theorem permEquiv_reduce_of_face {B : BranchComplex.{u}} {M : Type v} [Z
   classical
   let s₁ := (Function.support w).toFinset
   let s₂ := (Function.support (Function.extend f w 0)).toFinset
-  have hs : s₂ = s₁.map f := Function.toFinset_support_extend_zero f w
+  have hs : s₂ = s₁.map f := f.toFinset_support_extend_zero w
   let fEquiv : s₁ ≃ s₂ :=
     (s₁.equivMap f).trans (Equiv.subtypeEquivRight fun _ ↦ by rw [hs])
   let e : Fin s₁.card ≃ Fin s₂.card :=
     (s₁.orderIsoOfFin rfl).toEquiv.trans (fEquiv.trans (s₂.orderIsoOfFin rfl).symm.toEquiv)
   have he_val (i : Fin s₁.card) :
       (s₂.orderEmbOfFin rfl).toEmbedding (e i) = f ((s₁.orderEmbOfFin rfl).toEmbedding i) := by
-    change s₂.orderEmbOfFin rfl (e i) = f (s₁.orderEmbOfFin rfl i)
+    simp only [RelEmbedding.coe_toEmbedding]
     rw [← Finset.coe_orderIsoOfFin_apply, ← Finset.coe_orderIsoOfFin_apply]
     simp [e, fEquiv]
   have he_emb : e.toEmbedding.trans (s₂.orderEmbOfFin rfl).toEmbedding =
@@ -312,7 +312,7 @@ private theorem permEquiv_self_reduce {B : BranchComplex.{u}} {M : Type v} [Zero
     ((s.orderIsoOfFin rfl).toEquiv.trans
       (Equiv.subtypeUnivEquiv fun i ↦ Set.mem_toFinset.mpr (hp i))).symm
   have he_val (i : Fin p.1) : (s.orderEmbOfFin rfl).toEmbedding (e i) = i := by
-    change s.orderEmbOfFin rfl (e i) = i
+    simp only [RelEmbedding.coe_toEmbedding]
     rw [← Finset.coe_orderIsoOfFin_apply]
     simp [e]
   have he_emb : e.toEmbedding.trans (s.orderEmbOfFin rfl).toEmbedding =

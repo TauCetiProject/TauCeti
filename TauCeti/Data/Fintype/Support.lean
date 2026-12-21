@@ -14,12 +14,12 @@ public import Mathlib.Data.Finset.Image
 # Finite supports of functions
 
 Under extension by zero along an embedding of finite types, the finite support is the image of
-the original finite support (`Function.toFinset_support_extend_zero`).
+the original finite support (`Function.Embedding.toFinset_support_extend_zero`).
 -/
 
 public section
 
-namespace Function
+namespace Function.Embedding
 
 /-- The finite support of a weight function extended by zero is the image of its support. -/
 theorem toFinset_support_extend_zero {α β M : Type*} [Fintype α] [Fintype β] [Zero M]
@@ -30,4 +30,4 @@ theorem toFinset_support_extend_zero {α β M : Type*} [Fintype α] [Fintype β]
   simpa only [Set.mem_toFinset, Finset.mem_map, Set.mem_image, mem_support] using
     Set.ext_iff.mp (support_extend_zero (g := w) f.injective) j
 
-end Function
+end Function.Embedding
