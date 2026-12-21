@@ -124,14 +124,6 @@ theorem kernelCharacter_eq_one_iff {σ : AbsoluteGaloisGroup K} :
   rw [kernelCharacter, cyclicActionCharacter_eq_one_iff, Subtype.forall]
   simp [Subtype.ext_iff]
 
-include hCp in
-/-- **`C` has a nonzero point**, since it has prime order `p`. -/
-theorem exists_mem_ne_zero_of_natCard_eq : ∃ P ∈ C, P ≠ 0 := by
-  have : Finite C := Nat.finite_of_card_ne_zero (by rw [hCp]; exact hp'.out.ne_zero)
-  have : Nontrivial C := Finite.one_lt_card_iff_nontrivial.1 (by rw [hCp]; exact hp'.out.one_lt)
-  obtain ⟨⟨P, hP⟩, hP0⟩ := exists_ne (0 : C)
-  exact ⟨P, hP, fun h ↦ hP0 (Subtype.ext h)⟩
-
 /-- **The kernel character is trivial exactly when `C` has a nonzero rational point**: `φ_C = 1`
 if and only if `C` contains the image of a point `T ≠ O` of `E(K)[p]`. Since `C` has prime order,
 such a point generates it. -/
@@ -141,7 +133,8 @@ theorem kernelCharacter_eq_one_iff_exists_baseTorsionCoeff_mem [DecidableEq K] :
   constructor
   · intro h
     -- A nonzero point of `C`, fixed by every `σ`, is rational.
-    obtain ⟨P, hP, hP0⟩ := W.exists_mem_ne_zero_of_natCard_eq C hCp
+    obtain ⟨P, hP, hP0⟩ := C.bot_or_exists_ne_zero.resolve_left fun h ↦
+      hp'.out.ne_one (by simpa [h] using hCp.symm)
     obtain ⟨T, hT⟩ := W.exists_baseTorsionCoeff_eq_of_forall_smul_eq fun σ ↦
       (W.kernelCharacter_eq_one_iff C hC hCp).1 (by rw [h, one_apply]) P hP
     refine ⟨T, fun hT0 ↦ hP0 ?_, hT ▸ hP⟩
@@ -256,7 +249,8 @@ theorem smul_kummerCoeff_eq_kernelCharacter_mul_quotientCharacter_nsmul
       ZMod p).val • x := by
   have := isAddCyclic_of_prime_card hCp
   -- A nonzero point `P` of `C` and a point `Q` outside `C`.
-  obtain ⟨P, hP, hP0⟩ := W.exists_mem_ne_zero_of_natCard_eq C hCp
+  obtain ⟨P, hP, hP0⟩ := C.bot_or_exists_ne_zero.resolve_left fun h ↦
+    hp'.out.ne_one (by simpa [h] using hCp.symm)
   obtain ⟨Q, hQ⟩ := W.exists_notMem_of_natCard_eq C hp hCp
   set a := ((W.kernelCharacter C hC hCp σ : (ZMod p)ˣ) : ZMod p).val
   set b := ((W.quotientCharacter C hC hp hCp σ : (ZMod p)ˣ) : ZMod p).val
