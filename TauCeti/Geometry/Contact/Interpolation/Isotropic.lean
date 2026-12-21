@@ -14,6 +14,7 @@ import TauCeti.Geometry.Contact.Reeb
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartialDiffeomorph
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.RestPoint.Linearization
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
@@ -274,29 +275,24 @@ private theorem exists_trans_grayPartialDiffeomorph (i : SmoothEmbedding J I ∞
           (f q 1 / f q 0) • α₀.val (i q)) ∧
       ∀ q, ∀ v ∈ RoughForm.ker α₀.val (i q), mfderiv I I φ (i q) v = v := by
   subst h₀
-  have hK (q : Q) := (ne_zero_and_kerDistribution_eq_of_forall_apply_eq_smul hc (hx q)).2
   have hY₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, α.grayVectorField p.1 p.2⟩ : TangentBundle I M)) :=
     (contMDiff_grayVectorField hc).of_le (by simp)
   have hz (q : Q) := grayVectorField_eq_zero_of_forall_apply_eq_smul hc (hx q)
+  have hΘe := grayPartialDiffeomorph_eq_timeDependentFlowPartialDiffeomorph hc 0 1
   set Θ := grayPartialDiffeomorph hc 0 1
   have hΘ : ⇑Θ = timeDependentFlowOf α.grayVectorField 0 1 := coe_grayPartialDiffeomorph hc 0 1
-  have hΘs (q : Q) : i q ∈ Θ.source := mem_grayPartialDiffeomorph_source hc (hK q) 0 1
-  have hΘfix (q : Q) : Θ (i q) = i q := grayPartialDiffeomorph_apply_eq_self hc (hK q) 0 1
-  have hsrc (q : Q) : i q ∈ (Γ.trans Θ).source := by
-    rw [PartialDiffeomorph.trans_source]
-    exact ⟨hΓs (mem_range_self q), by rw [mem_preimage, hΓfix]; exact hΘs q⟩
+  have hsrc (q : Q) : i q ∈ (Γ.trans Θ).source :=
+    hΘe ▸ mem_trans_timeDependentFlowPartialDiffeomorph_source_of_forall_eq_zero le_top
+      (contMDiff_grayVectorField hc) (hΓs (mem_range_self q)) (hΓfix q) (hz q) 0 1
   refine ⟨Γ.trans Θ, ?_, ?_, fun q ↦ ?_, fun x hx ↦ ?_, fun q ↦ ?_, fun q v hv ↦ ?_⟩
   · rintro _ ⟨q, rfl⟩
     exact hsrc q
   · rintro _ ⟨q, rfl⟩
-    rw [PartialDiffeomorph.trans_target]
-    have hsymm : Θ.symm (i q) = i q := by
-      conv_lhs => rw [← hΘfix q]
-      exact Θ.left_inv (hΘs q)
-    exact ⟨mem_grayPartialDiffeomorph_target hc (hK q) 0 1,
-      by rw [mem_preimage, hsymm]; exact hΓt (mem_range_self q)⟩
-  · rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hΓfix, hΘfix]
+    exact hΘe ▸ mem_trans_timeDependentFlowPartialDiffeomorph_target_of_forall_eq_zero le_top
+      (contMDiff_grayVectorField hc) (hΓt (mem_range_self q)) (hz q) 0 1
+  · exact hΘe ▸ trans_timeDependentFlowPartialDiffeomorph_apply_eq_self_of_forall_eq_zero le_top
+      (contMDiff_grayVectorField hc) (hΓfix q) (hz q) 0 1
   · obtain ⟨g, hg, hΓx⟩ := hΓ x ((PartialDiffeomorph.trans_source Γ Θ ▸ hx).1)
     obtain ⟨e, he, hΘx⟩ : ∃ e : ℝ, 0 < e ∧ TauCeti.mpullback I I Θ
         (mpullback (Prod.mk 1) (contMDiff_const.prodMk contMDiff_id) α).val (Γ x) =
@@ -311,16 +307,14 @@ private theorem exists_trans_grayPartialDiffeomorph (i : SmoothEmbedding J I ∞
     rw [Γ.mpullback_trans_apply_eq_smul Θ (by simp) (hsrc q) hΘq, hΓi]
   · -- At `i q`, the differential of `Γ.trans Θ` is `dφ_{0,1} ∘ dφ_{1,0} = dφ_{1,1} = 1` on
     -- `ker α₀`.
-    rw [PartialDiffeomorph.mfderiv_trans Γ Θ (by simp) (hsrc q)]
+    have hd : mfderiv I I (Γ.trans Θ) (i q) v = mfderiv I I
+        (timeDependentFlowOf α.grayVectorField 0 1) (i q) (mfderiv I I Γ (i q) v) :=
+      hΘe ▸ mfderiv_trans_timeDependentFlowPartialDiffeomorph_apply_of_forall_eq_zero le_top
+        (contMDiff_grayVectorField hc) (hΓs (mem_range_self q)) (hΓfix q) (hz q) 0 1 v
+    rw [hd, hΓd q v hv]
     have h := mfderiv_timeDependentFlowOf_eq_comp_of_forall_eq_zero hY₁ (hz q) 1 0 1
     rw [mfderiv_timeDependentFlowOf_self] at h
-    have hΘd (y : M) (hy : y = i q) (w : TangentSpace I y) :
-        mfderiv I I Θ y w = mfderiv I I (timeDependentFlowOf α.grayVectorField 0 1) (i q) w := by
-      subst hy
-      rw [hΘ]
-    exact (hΘd _ (hΓfix q) _).trans ((congrArg
-      (mfderiv I I (timeDependentFlowOf α.grayVectorField 0 1) (i q)) (hΓd q v hv)).trans
-        (congrArg (fun T ↦ T v) h).symm)
+    exact (congrArg (fun T ↦ T v) h).symm
 
 end Correction
 

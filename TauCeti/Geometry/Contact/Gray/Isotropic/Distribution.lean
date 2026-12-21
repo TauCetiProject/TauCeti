@@ -11,6 +11,7 @@ import TauCeti.Geometry.Contact.Flat
 import TauCeti.Geometry.Contact.Gray.Stationary
 import TauCeti.Geometry.Contact.Levi
 import TauCeti.Geometry.Contact.Reeb
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.RestPoint.Linearization
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -457,15 +458,21 @@ private theorem exists_trans_grayPartialDiffeomorph {Γ : PartialDiffeomorph I I
       (∀ x ∈ φ.source, (ξ 0 x).map (mfderiv I I φ x).toLinearMap = ξ 1 (φ x)) ∧
       (∀ q v, (ξ 0 (i q)).mkQ (mfderiv I I φ (i q) v) = (ξ 0 (i q)).mkQ v) ∧
       ∀ q, ∀ v ∈ ξ 0 (i q), mfderiv I I φ (i q) v = v := by
-  have hK (q : Q) := eq_of_forall_apply_eq_smul (hqU q) (hα q) (hx q)
+  have hz (q : Q) :=
+    distributionGrayVectorField_eq_zero_of_forall_apply_eq_smul (hqU q) (hα q) (hx q) hξ
+  have hΘ := hξ.grayPartialDiffeomorph_eq_timeDependentFlowPartialDiffeomorph 0 1
   set Θ := hξ.grayPartialDiffeomorph 0 1
-  have hΘs (q : Q) : i q ∈ Θ.source := hξ.mem_grayPartialDiffeomorph_source (hK q) 0 1
-  have hΘfix (q : Q) : Θ (i q) = i q := hξ.grayPartialDiffeomorph_apply_eq_self (hK q) 0 1
-  -- At `i q`, the differential of `Θ` is that of `φ_{0,1}`, which preserves `α_0`.
-  have hΘd (q : Q) (y : M) (hy : y = i q) (w : TangentSpace I y) : mfderiv I I Θ y w =
-      mfderiv I I (timeDependentFlowOf (distributionGrayVectorField ξ) 0 1) (i q) w := by
-    subst hy
-    rw [hξ.coe_grayPartialDiffeomorph]
+  have hsrc (q : Q) : i q ∈ (Γ.trans Θ).source :=
+    hΘ ▸ mem_trans_timeDependentFlowPartialDiffeomorph_source_of_forall_eq_zero le_top
+      hξ.contMDiff_distributionGrayVectorField (hΓs (mem_range_self q)) (hΓfix q) (hz q) 0 1
+  -- At `i q`, the differential of `Γ.trans Θ` is `dφ_{0,1} ∘ dΓ`.
+  have hΓΘd (q : Q) (v : TangentSpace I (i q)) : mfderiv I I (Γ.trans Θ) (i q) v =
+      mfderiv I I (timeDependentFlowOf (distributionGrayVectorField ξ) 0 1) (i q)
+        (mfderiv I I Γ (i q) v) :=
+    hΘ ▸ mfderiv_trans_timeDependentFlowPartialDiffeomorph_apply_of_forall_eq_zero le_top
+      hξ.contMDiff_distributionGrayVectorField (hΓs (mem_range_self q)) (hΓfix q) (hz q) 0 1 v
+  -- The differential of `φ_{0,1}` at `i q` preserves `α_0`, so it induces the identity on the
+  -- contact line.
   have hΘline (q : Q) (w : TangentSpace I (i q)) : (ξ 0 (i q)).mkQ
       (mfderiv I I (timeDependentFlowOf (distributionGrayVectorField ξ) 0 1) (i q) w) =
         (ξ 0 (i q)).mkQ w := by
@@ -473,36 +480,27 @@ private theorem exists_trans_grayPartialDiffeomorph {Γ : PartialDiffeomorph I I
     rw [← (hα q 0 (i q) (hqU q)).2, SmoothForm.mem_kerDistribution]
     exact (ContinuousAlternatingMap.map_vecCons_sub _ _ _ ![]).trans (sub_eq_zero.2
       ((apply_mfderiv_and_mextDeriv_mfderiv (hqU q) (hα q) (hx q) hξ (hU q) (hd q) 0 1).1 w))
-  have hsrc (q : Q) : i q ∈ (Γ.trans Θ).source := by
-    rw [PartialDiffeomorph.trans_source]
-    exact ⟨hΓs (mem_range_self q), by rw [mem_preimage, hΓfix]; exact hΘs q⟩
   refine ⟨Γ.trans Θ, ?_, ?_, fun q ↦ ?_, fun x hx ↦ ?_, fun q v ↦ ?_, fun q v hv ↦ ?_⟩
   · rintro _ ⟨q, rfl⟩
     exact hsrc q
   · rintro _ ⟨q, rfl⟩
-    rw [PartialDiffeomorph.trans_target]
-    have hsymm : Θ.symm (i q) = i q := by
-      conv_lhs => rw [← hΘfix q]
-      exact Θ.left_inv (hΘs q)
-    exact ⟨hξ.mem_grayPartialDiffeomorph_target (hK q) 0 1,
-      by rw [mem_preimage, hsymm]; exact hΓt (mem_range_self q)⟩
-  · rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hΓfix, hΘfix]
+    exact hΘ ▸ mem_trans_timeDependentFlowPartialDiffeomorph_target_of_forall_eq_zero le_top
+      hξ.contMDiff_distributionGrayVectorField (hΓt (mem_range_self q)) (hz q) 0 1
+  · exact hΘ ▸ trans_timeDependentFlowPartialDiffeomorph_apply_eq_self_of_forall_eq_zero le_top
+      hξ.contMDiff_distributionGrayVectorField (hΓfix q) (hz q) 0 1
   · have hx' := (PartialDiffeomorph.trans_source Γ Θ ▸ hx)
     rw [PartialDiffeomorph.mfderiv_trans Γ Θ (by simp) hx]
     exact (Submodule.map_comp _ _ _).trans
       ((congrArg (Submodule.map (mfderiv I I Θ (Γ x)).toLinearMap) (hΓmap x hx'.1)).trans
         (hξ.map_mfderiv_grayPartialDiffeomorph hx'.2))
-  · rw [PartialDiffeomorph.mfderiv_trans Γ Θ (by simp) (hsrc q)]
-    exact (congrArg (ξ 0 (i q)).mkQ (hΘd q _ (hΓfix q) _)).trans ((hΘline q _).trans (hΓline q v))
+  · rw [hΓΘd q v]
+    exact (hΘline q _).trans (hΓline q v)
   · -- At `i q`, the differential of `Γ.trans Θ` is `dφ_{0,1} ∘ dφ_{1,0} = dφ_{1,1} = 1` on `ξ_0`.
-    rw [PartialDiffeomorph.mfderiv_trans Γ Θ (by simp) (hsrc q)]
+    rw [hΓΘd q v, hΓd q v hv]
     have h := mfderiv_timeDependentFlowOf_eq_comp_of_forall_eq_zero
-      (hξ.contMDiff_distributionGrayVectorField.of_le (by simp))
-      (distributionGrayVectorField_eq_zero_of_forall_apply_eq_smul (hqU q) (hα q) (hx q) hξ) 1 0 1
+      (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)) (hz q) 1 0 1
     rw [mfderiv_timeDependentFlowOf_self] at h
-    exact (hΘd q _ (hΓfix q) _).trans ((congrArg
-      (mfderiv I I (timeDependentFlowOf (distributionGrayVectorField ξ) 0 1) (i q))
-        (hΓd q v hv)).trans (congrArg (fun T ↦ T v) h).symm)
+    exact (congrArg (fun T ↦ T v) h).symm
 
 end Correction
 

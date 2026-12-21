@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
@@ -24,6 +25,10 @@ Consequently, every time map of a time-dependent flow
 and the differential `dφ_{s, t}` is injective wherever the flow is defined
 (`TauCeti.injective_mfderiv_timeDependentFlowOf`).
 
+A partial diffeomorphism `Γ` followed by a time map `φ_{s, t}` keeps every point that `Γ` fixes and
+at which the field vanishes at all times in its source and target, fixes it, and has differential
+`dφ_{s, t} ∘ dΓ` there. This is the composite step of the corrected Gray isotopies.
+
 ## Main definitions
 
 * `TauCeti.timeDependentFlowPartialDiffeomorph`: the time map from `s` to `t` as a partial
@@ -37,6 +42,10 @@ and the differential `dφ_{s, t}` is injective wherever the flow is defined
   field, complete or not, is a local diffeomorphism wherever it is defined.
 * `TauCeti.injective_mfderiv_timeDependentFlowOf`: the derivative of the time map is injective
   wherever the flow is defined, with no completeness assumption on the field.
+* `TauCeti.mfderiv_trans_timeDependentFlowPartialDiffeomorph_apply_of_forall_eq_zero`: at a
+  rest point of the field fixed by `Γ`, the differential of `Γ` followed by `φ_{s, t}` is
+  `dφ_{s, t} ∘ dΓ`; the companion lemmas place the point in the source and the target of the
+  composite and show that it is fixed.
 * `TauCeti.exists_eventuallyEq_timeDependentFlowOf_of_forall_eq`: the time maps from a time `s`
   of a family of flows whose trajectories agree once they meet glue to a `C^n` map on
   `J × ⋃ i, W i` whose time maps are injective local diffeomorphisms.
@@ -147,6 +156,65 @@ theorem isLocalDiffeomorphAt_flowOf {v : (x : M) → TangentSpace I x}
     (timeDependentFlowOf_const_eq_flowOf_of_mem hv1 (s := 0) (by simpa using hx)).1
     ).congr_of_eventuallyEq
     (eventually_flowOf_eventuallyEq_timeDependentFlowOf_of_mem hv1 hx).self_of_nhds
+
+/-! ### Following a partial diffeomorphism by a time map at a rest point -/
+
+variable {Γ : PartialDiffeomorph I I M M n} {x : M}
+
+include hn hX in
+/-- A point of the source of a partial diffeomorphism `Γ`, fixed by `Γ`, at which `X` vanishes at
+all times lies in the source of `Γ` followed by the time map `φ_{s,t}`. -/
+theorem mem_trans_timeDependentFlowPartialDiffeomorph_source_of_forall_eq_zero
+    (hs : x ∈ Γ.source) (hfix : Γ x = x) (hx : ∀ u, X u x = 0) (s t : ℝ) :
+    x ∈ (Γ.trans (timeDependentFlowPartialDiffeomorph hn hX s t)).source := by
+  rw [PartialDiffeomorph.trans_source]
+  exact ⟨hs, by
+    rw [Set.mem_preimage, hfix]; exact mem_timeDependentFlowDomain_of_forall_eq_zero hx s t⟩
+
+include hn hX in
+/-- A point of the target of a partial diffeomorphism `Γ` at which `X` vanishes at all times lies
+in the target of `Γ` followed by the time map `φ_{s,t}`. -/
+theorem mem_trans_timeDependentFlowPartialDiffeomorph_target_of_forall_eq_zero
+    (ht : x ∈ Γ.target) (hx : ∀ u, X u x = 0) (s t : ℝ) :
+    x ∈ (Γ.trans (timeDependentFlowPartialDiffeomorph hn hX s t)).target := by
+  have hsymm : (timeDependentFlowPartialDiffeomorph hn hX s t).symm x = x :=
+    (timeDependentFlowPartialDiffeomorph_symm_apply hn hX s t x).trans
+      (timeDependentFlowOf_eq_self_of_forall_eq_zero (hX.of_le (by exact_mod_cast hn)) hx t s)
+  rw [PartialDiffeomorph.trans_target]
+  exact ⟨mem_timeDependentFlowDomain_of_forall_eq_zero hx t s, by
+    rw [Set.mem_preimage, hsymm]; exact ht⟩
+
+include hn hX in
+/-- A partial diffeomorphism `Γ` followed by the time map `φ_{s,t}` fixes every point which `Γ`
+fixes and at which `X` vanishes at all times. -/
+theorem trans_timeDependentFlowPartialDiffeomorph_apply_eq_self_of_forall_eq_zero
+    (hfix : Γ x = x) (hx : ∀ u, X u x = 0) (s t : ℝ) :
+    Γ.trans (timeDependentFlowPartialDiffeomorph hn hX s t) x = x := by
+  rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hfix,
+    timeDependentFlowPartialDiffeomorph_apply]
+  exact timeDependentFlowOf_eq_self_of_forall_eq_zero (hX.of_le (by exact_mod_cast hn)) hx s t
+
+include hn hX in
+/-- **The chain rule at a fixed rest point.** At a point `x` of the source of a partial
+diffeomorphism `Γ`, fixed by `Γ`, at which `X` vanishes at all times, the differential of `Γ`
+followed by the time map `φ_{s,t}` is `dφ_{s,t}(x) ∘ dΓ(x)`, an operator on the single tangent
+space `T_x M`. -/
+theorem mfderiv_trans_timeDependentFlowPartialDiffeomorph_apply_of_forall_eq_zero
+    (hs : x ∈ Γ.source) (hfix : Γ x = x) (hx : ∀ u, X u x = 0) (s t : ℝ)
+    (v : TangentSpace I x) :
+    mfderiv I I (Γ.trans (timeDependentFlowPartialDiffeomorph hn hX s t)) x v =
+      mfderiv I I (timeDependentFlowOf X s t) x (mfderiv I I Γ x v) := by
+  have hn' : (n : WithTop ℕ∞) ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
+  rw [PartialDiffeomorph.mfderiv_trans _ _ hn'
+    (mem_trans_timeDependentFlowPartialDiffeomorph_source_of_forall_eq_zero hn hX hs hfix hx s t)]
+  -- `dφ_{s,t}` is taken at `Γ x`, which is `x`.
+  have h (y : M) (hy : y = x) (w : TangentSpace I y) :
+      mfderiv I I (timeDependentFlowPartialDiffeomorph hn hX s t) y w =
+        mfderiv I I (timeDependentFlowOf X s t) x w := by
+    subst hy
+    rw [show ⇑(timeDependentFlowPartialDiffeomorph hn hX s t) = timeDependentFlowOf X s t from
+      funext (timeDependentFlowPartialDiffeomorph_apply hn hX s t)]
+  exact h _ hfix _
 
 end PartialDiffeomorph
 

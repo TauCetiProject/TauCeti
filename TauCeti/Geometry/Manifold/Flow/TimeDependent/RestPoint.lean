@@ -41,13 +41,6 @@ fixed submanifold: a Moser vector field built from a primitive with zero first j
 submanifold has zero first jet there, so its time-one map has differential the identity at every
 point of the submanifold. No completeness of the flow is needed.
 
-The linearized flow can also be undone by a linear equation: for a projection `P` whose range the
-differentials `dφ_{1,τ}(p)` preserve, the time-reversed linearization `-L_{1-u}` precomposed with
-`P` generates a linear equation with a solution agreeing on the range of `P` with the inverse
-linearized flow `dφ_{1,0}(p)`
-(`TauCeti.exists_hasDerivAt_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero`). This is how the
-corrections of Gray's isotopy along an isotropic submanifold are built.
-
 The proof reads the flow from time `t` in the chart at `p`. It is a jointly `C²` family of maps
 `Ψ(u, z)` with `Ψ(t, ·) = id`, whose velocity at `u = t` is `V_t`; the symmetry of its second
 derivative exchanges the time derivative of the spatial derivative `D_z Ψ(u, ·)` with the spatial
@@ -55,6 +48,13 @@ derivative `DV_t` of the velocity, giving `(dφ_{t,u}(p))' = L_t` at `u = t`
 (`TauCeti.hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero`), the time-dependent
 counterpart of `TauCeti.hasDerivAt_mfderiv_flowOf_of_eq_zero`. The two-time composition law
 `dφ_{s,u}(p) = dφ_{t,u}(p) ∘ dφ_{s,t}(p)` then gives the equation at every time.
+
+The linearized flow can also be undone by a linear equation: for a projection `P` whose range the
+differentials `dφ_{1,τ}(p)` preserve, the time-reversed linearization `-L_{1-u}` precomposed with
+`P` generates a linear equation with a solution agreeing on the range of `P` with the inverse
+linearized flow `dφ_{1,0}(p)`
+(`TauCeti.exists_hasDerivAt_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero`). This is how the
+corrections of Gray's isotopy along an isotropic submanifold are built.
 
 ## Main results
 
@@ -261,7 +261,7 @@ theorem apply_fderiv_mpullbackWithin_add_eq_zero_of_forall_eq_zero {F : Type*}
 /-- **The inverse linearized flow solves the time-reversed linear equation on an invariant range.**
 Let `X` be a jointly `C²` time-dependent vector field vanishing at `x` at all times, and let `P` be
 a projection of `T_x M` whose range is preserved by the differentials `dφ_{1,τ}(x)` of the flow.
-Then there is a solution of `A' = L A`, `A(0) = 1`, for the generator `L u = -L_{1-u}(x) ∘ P`,
+Then there is a solution of `A' = K A`, `A(0) = 1`, for the generator `K u = -L_{1-u}(x) ∘ P`,
 where `L_τ(x)` is the linearization of `X_τ` at `x`, which agrees on the range of `P` with the
 differential `dφ_{1,0}(x)`. -/
 theorem exists_hasDerivAt_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero

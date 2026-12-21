@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.Gray.Distribution
+public import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Opens
 import TauCeti.Geometry.Contact.Gray.Stationary
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
 
 /-!
@@ -254,6 +254,13 @@ from which the flow is defined up to time `t`. -/
 def grayPartialDiffeomorph (s t : ℝ) : PartialDiffeomorph I I M M ∞ :=
   timeDependentFlowPartialDiffeomorph le_top hξ.contMDiff_distributionGrayVectorField s t
 
+/-- Gray's partial isotopy is the time map of the Gray vector field as a partial
+diffeomorphism. -/
+theorem grayPartialDiffeomorph_eq_timeDependentFlowPartialDiffeomorph (s t : ℝ) :
+    hξ.grayPartialDiffeomorph s t =
+      timeDependentFlowPartialDiffeomorph le_top hξ.contMDiff_distributionGrayVectorField s t :=
+  (rfl)
+
 /-- Gray's partial isotopy is the time-dependent flow of the Gray vector field. -/
 @[simp]
 theorem grayPartialDiffeomorph_apply (s t : ℝ) (x : M) :
@@ -331,10 +338,10 @@ theorem grayPartialDiffeomorph_apply_eq_self {x : M} (hx : ∀ u, ξ u x = ξ 0 
     (hξ.contMDiff_distributionGrayVectorField.of_le (by simp))
     (hξ.distributionGrayVectorField_eq_zero_of_forall_eq hx) s t
 
-/-- **The Gray flow of a family of contact structures is that of a local defining family.** On an
-open set `U` on which `α` is a local defining family of `ξ` at all times, the differential at a
-point `y` of `U` of the flow of the Gray vector field of `ξ` is that of the flow of the Gray vector
-field of `α`, provided the latter is defined at `y` between the two times. -/
+/-- **The differential of the Gray flow of a family of contact structures is that of a local
+defining family.** On an open set `U` on which `α` is a local defining family of `ξ` at all times,
+the differential at a point `y` of `U` of the flow of the Gray vector field of `ξ` is that of the
+flow of the Gray vector field of `α`, provided the latter is defined at `y` between two times. -/
 theorem mfderiv_timeDependentFlowOf_eq_of_isLocalContactFormFamily {U : Opens M}
     {α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1} (hα : ∀ t, IsLocalContactFormFamily ξ U α t)
     {y : U} {s t : ℝ}
