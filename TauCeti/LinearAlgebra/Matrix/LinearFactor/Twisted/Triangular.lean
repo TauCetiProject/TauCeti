@@ -13,8 +13,10 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 # Triangular discrete Schlesinger steps
 
 The total forward and backward steps preserve block triangularity. For an injective ranking,
-disjointness of diagonal entries within each side of the window, and across the split after
-scaling the right side by the inverse of the twist scalar, suffice for admissibility.
+admissibility uses the cut in the original tuple at `i` for the forward step and at `i + 1` for
+the backward step. The suffix forms the left part of the twisted window and its diagonal entries
+are scaled by `q⁻¹`. Diagonal separation within each part and across the split after scaling
+suffices for admissibility.
 -/
 
 public section
@@ -33,12 +35,12 @@ variable {R : Type*} [CommRing R]
 theorem blockTriangular_twistMatrix {α : Type*} [LinearOrder α] {r : n → α} {q : Rˣ}
     {L : (Matrix n n R)ˣ} {X : Matrix n n R} (hL : (L : Matrix n n R).BlockTriangular r)
     (hX : X.BlockTriangular r) : (twistMatrix q L X).BlockTriangular r := by
-  have hLinv := mem_blockTriangularGroup_iff.mp
-    ((blockTriangularGroup R r).inv_mem (mem_blockTriangularGroup_iff.mpr hL))
-  rw [twistMatrix_def]
-  exact ((hL.mul hX).mul hLinv).smul (q : R)
+  have hconj := (RingHom.id R).blockTriangular_map_conj (d := L)
+    (mem_blockTriangularGroup_iff.mpr hL) hX
+  simpa only [twistMatrix_def, RingHom.coe_id, Matrix.map_id] using hconj.smul (q : R)
 
-/-- For an injective ranking, a twist of a block triangular matrix scales its diagonal by `q`. -/
+/-- When `L` and `X` are block triangular for the same injective ranking, the twist of `X`
+by `L` scales its diagonal by `q`. -/
 theorem twistMatrix_diag_of_blockTriangular {α : Type*} [LinearOrder α] {r : n → α}
     (hr : Function.Injective r) {q : Rˣ} {L : (Matrix n n R)ˣ} {X : Matrix n n R}
     (hL : (L : Matrix n n R).BlockTriangular r)
@@ -47,10 +49,11 @@ theorem twistMatrix_diag_of_blockTriangular {α : Type*} [LinearOrder α] {r : n
     ((blockTriangularGroup R r).inv_mem (mem_blockTriangularGroup_iff.mpr hL))
   have h1 := congrFun (BlockTriangular.diag_mul hr (hL.mul hX) hLinv) i
   have h2 := congrFun (BlockTriangular.diag_mul hr hL hX) i
-  have hinv := congrFun (BlockTriangular.diag_mul hr hL hLinv) i
-  simp only [Pi.mul_apply, diag_apply] at h1 h2 hinv
-  rw [Units.mul_inv, one_apply_eq] at hinv
-  rw [twistMatrix_def, Matrix.smul_apply, smul_eq_mul, h1, h2, mul_right_comm, ← hinv, one_mul]
+  have hinv : (L : Matrix n n R) i i * (↑L⁻¹ : Matrix n n R) i i = 1 := by
+    simpa only [Pi.mul_apply, diag_apply, Pi.one_apply, Matrix.coe_units_inv, mul_comm] using
+      congrFun (hL.diag_inv_mul_diag hr ((Matrix.isUnit_iff_isUnit_det _).mp L.isUnit)) i
+  simp only [Pi.mul_apply, diag_apply] at h1 h2
+  rw [twistMatrix_def, Matrix.smul_apply, smul_eq_mul, h1, h2, mul_right_comm, hinv, one_mul]
 
 variable {d : ℕ} [NeZero d]
 
@@ -116,7 +119,8 @@ end Twist
 
 variable {K : Type*} [Field K] {d : ℕ} [NeZero d]
 
-/-- Under `BlockTriangular r` and diagonal separation, `CanSchlesingerStep` holds. -/
+/-- The forward step is admissible under a common block triangular form with an injective
+ranking and diagonal separation at the cut `i`. -/
 theorem canSchlesingerStep_of_blockTriangular {α : Type*} [LinearOrder α] {r : n → α}
     (hr : Function.Injective r) {q : Kˣ} {L : (Matrix n n K)ˣ} {i : Fin d}
     {C : Fin d → Matrix n n K} (hL : (L : Matrix n n K).BlockTriangular r)
@@ -138,7 +142,8 @@ theorem blockTriangular_schlesingerStep {α : Type*} [LinearOrder α] {r : n →
   rw [twistedWindow_schlesingerStep]
   exact List.blockTriangular_wordFactorSwap _ (blockTriangular_twistedWindow hL hX)
 
-/-- `CanSchlesingerStepInv` holds under `BlockTriangular r` and diagonal separation. -/
+/-- The backward step is admissible under a common block triangular form with an injective
+ranking and diagonal separation at the cut `i + 1`. -/
 theorem canSchlesingerStepInv_of_blockTriangular {α : Type*} [LinearOrder α] {r : n → α}
     (hr : Function.Injective r) {q : Kˣ} {L : (Matrix n n K)ˣ} {i : Fin d}
     {C : Fin d → Matrix n n K} (hL : (L : Matrix n n K).BlockTriangular r)

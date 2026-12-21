@@ -53,14 +53,6 @@ theorem twistedWindow_units_conj (G : (Matrix n n R)ˣ) (q : Rˣ) (L : (Matrix n
   funext r
   simpa only [twistedWindow_apply] using twistedSeq_units_conj G q L X (a + r)
 
-/-- Undoing a full window commutes with simultaneous conjugation. -/
-theorem untwistWindow_units_conj (G : (Matrix n n R)ˣ) (q : Rˣ) (L : (Matrix n n R)ˣ)
-    (a : ℤ) (X : Fin d → Matrix n n R) :
-    (fun i ↦ (G : Matrix n n R) * q.untwistWindow L a X i * (↑G⁻¹ : Matrix n n R)) =
-      q.untwistWindow (G * L * G⁻¹) a
-        (fun r ↦ (G : Matrix n n R) * X r * (↑G⁻¹ : Matrix n n R)) := by
-  simpa only [untwistWindow_def] using twistedWindow_units_conj G q L X (-a) d
-
 end Windows
 
 section Steps
