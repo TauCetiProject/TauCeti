@@ -14,8 +14,11 @@ import TauCeti.Data.Int.MulPred
 # Square-discriminant quadratic orders
 
 For a nonzero integer `s`, the canonical order of discriminant `s²` is isomorphic to
-`{(x, y) : ℤ × ℤ | s ∣ x - y}`. The isomorphism agrees with the rational splitting
-at the two roots `s` and `-s`, so it identifies the actual embedded orders.
+`{(x, y) : ℤ × ℤ | s ∣ x - y}`. On rational coordinates the isomorphism evaluates at the
+roots `s` and `-s` (`re ± s·im`), agreeing with any unital additive map sending `ω` to
+`(s, -s)`. Consequently, any injective `ℤ`-algebra map `QuadraticAlgebra ℚ (s²) 0 →ₐ[ℤ] ℚ × ℚ`
+(in particular Mathlib's `QuadraticAlgebra.algEquivProdOfDiscrSq`) identifies the embedded
+canonical order with the embedded congruence product order.
 
 This transfers the congruence product order's unit count to the canonical order.
 At discriminant one the order is the full integer product, with four units.
