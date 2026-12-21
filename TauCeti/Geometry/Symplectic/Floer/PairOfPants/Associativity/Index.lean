@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ConleyZehnder
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Index
 import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
-# The index along the associativity family with the quadratic model ends
+# The index along the associativity family
 
 The associativity of the pair-of-pants product compares the two compositions `(x₁ x₂) x₃` and
 `x₁ (x₂ x₃)` through the one-parameter family of Floer data
@@ -19,8 +20,9 @@ moving input ends, with centers `c_τ = TauCeti.Floer.associativityCenter` and s
 `TauCeti.Floer.associativityScale` of plumbing factor `e^{-2πL} / 4`. The index of the linearized
 Floer operator along a member of the family depends only on the end data
 (`index_floerConformalSobolevOperator_associativityPerturbation_eq_of_movingEnds_data`, in the
-namespace `TauCeti.SymplecticForm`, like the results below). This file computes it for the
-quadratic model ends.
+namespace `TauCeti.SymplecticForm`, like the results below). This file computes it, first for the
+quadratic model ends and then for general nondegenerate end orbits in terms of their
+Conley–Zehnder indices.
 
 Let `F` be a finite-dimensional complex inner product space with the symplectic form
 `ω = Im ⟪·, ·⟫` (`TauCeti.imInnerSymplecticForm`), and put on the input end `i` the Hamiltonian
@@ -35,6 +37,19 @@ the linearized operator of `K_τ` has index `0`, for every member `τ` and neck 
 this is the index of the quadratic model on spheres with moving input ends
 (`index_floerConformalSobolevOperator_eq_zero_of_movingEnds_div_two_mul_norm_sq`).
 
+For general end data, let `y i` be nondegenerate one-periodic orbits of the input Hamiltonians
+`H i` and `y_∞` one of the end Hamiltonian `t ↦ -Hout(-t)` of the output end. Along a map `u` whose
+ends are these orbits beyond some height, with the complex structure `i`, the operator of every
+member of the family is Fredholm of index
+
+`ind D_u = CZ(H 0, y 0) + CZ(H 1, y 1) + CZ(H 2, y 2) + CZ(-Hout(-·), y_∞) - 2n`
+
+(`isFredholm_floerConformalSobolevOperator_associativityPerturbation_and_index_eq_sum`), the index
+formula on spheres with moving input ends
+(`isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds`)
+for three input ends. In particular the index does not depend on the member `τ`, and it vanishes
+exactly when `CZ(y 0) + CZ(y 1) + CZ(y 2) + CZ(y_∞) = 2n`.
+
 ## References
 
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
@@ -47,7 +62,7 @@ public section
 noncomputable section
 
 open Complex Real Function Set Filter
-open scoped Topology
+open scoped Topology NNReal Manifold
 open TauCeti.Complex (realChart)
 
 namespace TauCeti.SymplecticForm
@@ -118,5 +133,90 @@ theorem index_floerConformalSobolevOperator_associativityPerturbation_eq_zero_of
       (fun _ _ ↦ rfl) i (by linarith))
     (fun _ hζ ↦ associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_eq
       (by linarith) (fun _ ↦ rfl) (by linarith))
+
+/-- **The index along the associativity family.** Let `F` be a finite-dimensional complex inner
+product space of complex dimension `n`, with the symplectic form `ω = Im ⟪·, ·⟫`, and let the
+associativity family `K_τ = TauCeti.Floer.associativityPerturbation H Hout G G' L τ` have `C³`
+period-one input Hamiltonians `H i` and output Hamiltonian `Hout`, jointly `C²` period-one neck
+Hamiltonians `G`, `G'` and neck length `L > 4`. Let `y i` be a nondegenerate one-periodic orbit of
+`H i` and `y_∞` one of the end Hamiltonian `t ↦ -Hout(-t)` of the output end, with globally
+Lipschitz vector fields. Let `u` be `C¹` off the centers `c_τ` and, beyond a height `R` on every
+end, equal to its orbit. Then the realization `D_u : W^{1,2}_0 → L²` of the linearized Floer
+operator of `K_τ` with the complex structure `i` along `u`, for the weight
+`TauCeti.Floer.movingEndsWeight c_τ`, is Fredholm of index
+`CZ(H 0, y 0) + CZ(H 1, y 1) + CZ(H 2, y 2) + CZ(-Hout(-·), y_∞) - 2n`. -/
+theorem isFredholm_floerConformalSobolevOperator_associativityPerturbation_and_index_eq_sum
+    {H : Fin 3 → ℝ → F → ℝ} (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 3 (uncurry (H i)))
+    {Λ : Fin 3 → ℝ≥0}
+    (hX : ∀ i, LipschitzWith (Λ i) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
+      (H i)))
+    {y : Fin 3 → ℝ → F}
+    (hy : ∀ i t, HasDerivAt (y i) ((imInnerSymplecticForm F).hamiltonianVectorField (H i t)
+      (y i t)) t)
+    (hyp : ∀ i, Periodic (y i) 1)
+    (hnd : ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (H i) (hX i) 0 1) (y i 0))
+    {Hout : ℝ → F → ℝ} (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 3 (uncurry Hout))
+    {Λout : ℝ≥0}
+    (hXout : LipschitzWith Λout
+      ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension fun t y ↦ -Hout (-t) y))
+    {yout : ℝ → F}
+    (hyout : ∀ t, HasDerivAt yout
+      ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -Hout (-t) y) (yout t)) t)
+    (hyoutp : Periodic yout 1)
+    (hndout : IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1)
+        (yout 0))
+    {G G' : ℝ → F → ℝ} (hG : Periodic G 1) (hGs : ContDiff ℝ 2 (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContDiff ℝ 2 (uncurry G')) {L : ℝ} (hL : 4 < L) (τ : ℝ)
+    {u : ℝ × ℝ → F}
+    (hu : ContDiffOn ℝ 1 u
+      {z | ∀ i, equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
+    {R : ℝ}
+    (hur : ∀ i (ζ : ℝ × ℝ), R < ζ.1 →
+      u (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
+        associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) ζ) =
+        y i ζ.2)
+    (hurout : ∀ ζ : ℝ × ℝ, R < ζ.1 → u (positiveEndChart inf ζ) = yout ζ.2) :
+    ((imInnerSymplecticForm F).floerConformalSobolevOperator
+      {z | ∀ i, equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
+      (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x I)
+      u).IsFredholm ∧
+    (((imInnerSymplecticForm F).floerConformalSobolevOperator
+      {z | ∀ i, equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
+      (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x I)
+      u).index : ℝ) =
+      ∑ i, (imInnerSymplecticForm F).orbitConleyZehnderIndex ((hHs i).of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hy i t).continuousAt) +
+        (imInnerSymplecticForm F).orbitConleyZehnderIndex (H := fun t y ↦ -Hout (-t) y)
+          (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt) -
+        2 * Module.finrank ℂ F := by
+  obtain ⟨ha, hsep, hout⟩ :=
+    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) (by linarith) τ
+  have hHs₂ (i : Fin 3) : ContDiff ℝ 2 (uncurry (H i)) := (hHs i).of_le (by norm_num)
+  have hK (v : ℂ) {z : ℝ × ℝ} (hz : ∀ i, equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) :=
+    contDiffAt_uncurry_associativityPerturbation (n := 2) hH hHs₂ hHout (hHouts.of_le (by norm_num))
+      hG hGs hG' hG's hL hz (u z) v
+  -- Beyond the height `max R 1` on every end the family is the datum of the moving input ends.
+  have h :=
+    isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds
+    ha hsep hout hH hHs hX hy hyp hnd hHout hHouts hXout hyout hyoutp hndout hu (R := max R 1)
+    (fun i ζ hζ ↦ hur i ζ ((le_max_left R 1).trans_lt hζ))
+    (fun ζ hζ ↦ hurout ζ ((le_max_left R 1).trans_lt hζ)) (fun _ hz ↦ hK 1 hz)
+    (fun _ hz ↦ hK I hz)
+    (fun i _ hζ ↦ associativityPerturbation_realChart_apply_one_eq_and_apply_I_eq (by linarith) hH
+      i (by linarith [le_max_right R 1]))
+    (fun _ hζ ↦ associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_eq
+      (by linarith) hHout (by linarith [le_max_right R 1]))
+  rw [Fintype.card_fin] at h
+  exact ⟨h.1, h.2.trans (by norm_num)⟩
 
 end TauCeti.SymplecticForm
