@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Analysis.ODE.CenterEquation.TailWeight
 public import Mathlib.Analysis.Normed.Algebra.Exponential
--- Private: the subexponential growth criterion and the weighted Green-integral estimates are used
--- only inside the proofs below.
+-- Private: the weighted Green-integral estimates are used only inside the proofs below.
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import TauCeti.Analysis.Calculus.Deriv.LogGrowth
 import TauCeti.Analysis.ODE.GreenIntegral.Weighted
 
 /-!
@@ -51,8 +49,6 @@ the dichotomy, the Green integral of the dichotomy is bounded in the weighted no
 
 ## Main results
 
-* `TauCeti.exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul`: the square root of the tail
-  weight grows subexponentially.
 * `TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_le_of_dichotomy`: the
   transverse estimate in the weights of a degenerate end.
 
@@ -72,21 +68,6 @@ open scoped NNReal ENNReal
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {γ : ℝ → E} {c a : ℝ}
-
-/-- **The square root of the tail weight grows subexponentially.** If `γ` is `C¹` and does not
-vanish on `[a, ∞)`, `c > 0`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then for every
-`β > 0` there is `C` with `σ^{1/2}(t) ≤ C exp (β |t - s|) σ^{1/2}(s)` for all `t`, `s`. -/
-theorem exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul (hγ : ContDiff ℝ 1 γ)
-    (hne : ∀ s ≥ a, γ s ≠ 0) (hc : 0 < c) (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
-    (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) {β : ℝ} (hβ : 0 < β) :
-    ∃ C, ∀ t s, √(tailWeight γ c a t) ≤ C * Real.exp (β * |t - s|) * √(tailWeight γ c a s) := by
-  have hpos (s : ℝ) : 0 < √(tailWeight γ c a s) :=
-    Real.sqrt_pos.2 (tailWeight_pos hc (fun s hs ↦ hne s hs.le) s)
-  exact exists_forall_le_mul_exp_mul_abs_sub_mul
-    (((contDiff_tailWeight hγ hne).sqrt fun s ↦ (Real.sqrt_pos.1 (hpos s)).ne').differentiable
-      one_ne_zero) hpos
-    (tendsto_deriv_sqrt_tailWeight_div_sqrt_cocompact
-      (Eventually.of_forall fun s ↦ hγ.differentiable one_ne_zero s) hfold hfold') hβ
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
   {A P : X →L[ℝ] X} {K α : ℝ≥0} {p : ℝ≥0∞}

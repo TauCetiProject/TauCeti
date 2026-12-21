@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.Theta
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
@@ -19,6 +20,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.Deriv.LogGrowth
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.MeasureTheory.Integral.Asymptotics
 
@@ -69,7 +71,8 @@ This file constructs that weight and proves its basic estimates. The **tail weig
   (`TauCeti.exists_forall_abs_deriv_sqrt_tailWeight_le`), since `σ` is constant on `(-∞, a]`.
   In fact the logarithmic derivative `(σ^{1/2})' / σ^{1/2}` tends to `0` at both ends
   (`TauCeti.tendsto_deriv_sqrt_tailWeight_div_sqrt_cocompact`), so `σ^{1/2}` grows
-  subexponentially.
+  subexponentially: for every `β > 0`, `σ^{1/2}(t) ≤ C exp (β |t - s|) σ^{1/2}(s)`
+  (`TauCeti.exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul`).
   On a far tail `(s₀, ∞)`, where `γ` is differentiable
   and nonzero and the bounds hold with `s₀ ≥ 1`, the product rule
   `(σ^{1/2} ξ)' = σ^{1/2} ξ' + (σ^{1/2})' ξ` for a locally absolutely continuous `ξ`, together
@@ -494,6 +497,21 @@ theorem tendsto_deriv_sqrt_tailWeight_div_sqrt_cocompact
       (eventually_ne_zero_of_inv_sq_isBigO hfold)] with s hs
     rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (Real.sqrt_nonneg _)]
     exact div_le_of_le_mul₀ (Real.sqrt_nonneg _) (by positivity) hs
+
+/-- **The square root of the tail weight grows subexponentially.** If `γ` is `C¹` and does not
+vanish on `[a, ∞)`, `c > 0`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then for every
+`β > 0` there is `C` with `σ^{1/2}(t) ≤ C exp (β |t - s|) σ^{1/2}(s)` for all `t`, `s`. -/
+theorem exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul (hγ : ContDiff ℝ 1 γ)
+    (hne : ∀ s ≥ a, γ s ≠ 0) (hc : 0 < c) (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
+    (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) {β : ℝ} (hβ : 0 < β) :
+    ∃ C, ∀ t s, √(tailWeight γ c a t) ≤ C * Real.exp (β * |t - s|) * √(tailWeight γ c a s) := by
+  have hpos (s : ℝ) : 0 < √(tailWeight γ c a s) :=
+    Real.sqrt_pos.2 (tailWeight_pos hc (fun s hs ↦ hne s hs.le) s)
+  exact exists_forall_le_mul_exp_mul_abs_sub_mul
+    (((contDiff_tailWeight hγ hne).sqrt fun s ↦ (Real.sqrt_pos.1 (hpos s)).ne').differentiable
+      one_ne_zero) hpos
+    (tendsto_deriv_sqrt_tailWeight_div_sqrt_cocompact
+      (Eventually.of_forall fun s ↦ hγ.differentiable one_ne_zero s) hfold hfold') hβ
 
 /-- **The square root of the tail weight varies slowly.** If `γ` is `C¹` and does not vanish on
 `[a, ∞)`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then `|(σ^{1/2})'| ≤ K σ^{1/2}` on the
