@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousMap.Units
 public import TauCeti.Analysis.Normed.Algebra.Basic
+public import TauCeti.Algebra.Algebra.Unipotent
 
 /-!
 # Banach-algebra exponentials as units
@@ -164,6 +165,11 @@ theorem expUnit_one_div_smul_pow (x : R) {n : ℕ} (hn : 0 < n) :
     expUnit ((1 / (n : ℝ)) • x) ^ n = expUnit x := by
   rw [← expUnit_natCast_smul, smul_smul, mul_one_div_cancel (Nat.cast_ne_zero.mpr hn.ne'),
     one_smul]
+
+/-- The exponential takes linear conjugation to conjugation in the unit group. -/
+theorem expUnit_conjLinear (a : Rˣ) (v : R) :
+    expUnit (Units.conjLinear ℝ a v) = a * expUnit v * a⁻¹ := by
+  rw [Units.conjLinear_apply, Units.inv_eq_val_inv, expUnit_units_conj]
 
 end Real
 

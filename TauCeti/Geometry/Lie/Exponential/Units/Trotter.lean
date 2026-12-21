@@ -26,7 +26,8 @@ namespace TauCeti
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
 
-theorem tendsto_expUnit_smul_mul_pow (x y : A) :
+/-- The `n`-th power of `expUnit (x/n) * expUnit (y/n)` tends to `expUnit (x + y)`. -/
+theorem tendsto_expUnit_smul_mul_expUnit_smul_pow (x y : A) :
     Tendsto (fun n : ℕ ↦ (TauCeti.expUnit ((1 / (n : ℝ)) • x) *
       TauCeti.expUnit ((1 / (n : ℝ)) • y)) ^ n) atTop (𝓝 (TauCeti.expUnit (x + y))) := by
   have := FiniteDimensional.completeSpace ℝ A

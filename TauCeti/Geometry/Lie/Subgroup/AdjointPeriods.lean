@@ -35,16 +35,15 @@ variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ
 
 /-- An element of a subgroup normalized by a flow acts trivially on
 the generator modulo the subgroup tangent space. -/
-theorem conjLinear_sub_mem_of_normalized (N : Subgroup Rˣ) (hN : IsClosed (N : Set Rˣ))
+theorem conjLinear_sub_mem_of_normalizer (N : Subgroup Rˣ) (hN : IsClosed (N : Set Rˣ))
     (hv : ∀ t : ℝ, expUnit (t • v) ∈ Subgroup.normalizer (N : Set Rˣ))
     {a : Rˣ} (ha : a ∈ N) : Units.conjLinear ℝ a v - v ∈ N.linearLieSubalgebra := by
   rw [mem_linearLieSubalgebra_iff hN, mem_linearLieAlgebra_iff]
   intro t
   rw [smul_sub, sub_eq_add_neg]
-  apply hN.mem_of_tendsto (tendsto_expUnit_smul_mul_pow _ _)
+  apply hN.mem_of_tendsto (tendsto_expUnit_smul_mul_expUnit_smul_pow _ _)
   refine Eventually.of_forall fun n ↦ N.pow_mem ?_ _
-  rw [smul_neg, expUnit_neg, ← map_smul, ← map_smul, Units.conjLinear_apply,
-    Units.inv_eq_val_inv, expUnit_units_conj, smul_smul]
+  rw [smul_neg, expUnit_neg, smul_smul, smul_smul, ← map_smul, expUnit_conjLinear]
   simpa only [mul_assoc] using
     N.mul_mem ha ((Subgroup.mem_normalizer_iff.mp (hv (1 / (n : ℝ) * t)) _).mp (N.inv_mem ha))
 
@@ -59,14 +58,14 @@ of a sum agrees with the product of exponentials modulo the second subgroup. -/
 theorem expUnit_add_mul_inv_mul_mem (hv : v ∈ C.linearLieSubalgebra)
     (hw : w ∈ C.linearLieSubalgebra) :
     expUnit (v + w) * (expUnit v * expUnit w)⁻¹ ∈ N := by
-  apply hN.mem_of_tendsto ((tendsto_expUnit_smul_mul_pow v w).mul_const _)
+  apply hN.mem_of_tendsto ((tendsto_expUnit_smul_mul_expUnit_smul_pow v w).mul_const _)
   filter_upwards [eventually_gt_atTop 0] with n hn'
   have hw' := C.expUnit_smul_mem_of_mem_linearLieSubalgebra hC hw (1 / n)
   have hv' := C.expUnit_smul_mem_of_mem_linearLieSubalgebra hC hv (1 / n)
   have h₂ := C.linearLieSubalgebra.smul_mem (1 / (n : ℝ)) hv
   have h₃ := N.expUnit_add_mul_inv_mem_of_normalizer hN (ht _ hw' _ h₂)
     (fun t ↦ hn (C.expUnit_smul_mem_of_mem_linearLieSubalgebra hC h₂ t))
-  rw [sub_add_cancel, Units.conjLinear_apply, Units.inv_eq_val_inv, expUnit_units_conj] at h₃
+  rw [sub_add_cancel, expUnit_conjLinear] at h₃
   have h := N.mul_pow_mul_inv_mem_of_commute_mod (hn hv') (hn hw')
     (by simpa only [mul_inv_rev, mul_assoc] using h₃) n
   rwa [expUnit_one_div_smul_pow v hn', expUnit_one_div_smul_pow w hn'] at h

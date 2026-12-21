@@ -15,6 +15,11 @@ import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 /-!
 # Normalizer membership and normality tested on generators
 
+The normalizer also permits calculations modulo the subgroup.
+Congruences are stable under products and powers. If two elements commute
+modulo the subgroup, the power of their product agrees with the product
+of their powers modulo the subgroup.
+
 Two criteria for a subgroup to be normal, each read off from a generating set.
 
 A subgroup is normal as soon as its normalizer is everything, and the normalizer contains both the

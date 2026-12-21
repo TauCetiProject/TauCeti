@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.LinearTangent.Conjugation
-public import TauCeti.Topology.Algebra.MulAction.OrbitInclusion
+public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
+public import TauCeti.Topology.Algebra.MulAction.Orbit.Inclusion
 
 /-!
 # Subgroup equality from orbit inclusion and tangent dimension
@@ -33,4 +33,4 @@ theorem Topology.IsClosedEmbedding.eq_of_orbit_subset_of_finrank_le
     (hK : IsClosed (K : Set G)) [ConnectedSpace K]
     (h : MulAction.orbit H x ⊆ MulAction.orbit K x)
     (hd : finrank ℝ (linearTangent ρ K) ≤ finrank ℝ (linearTangent ρ H)) : H = K :=
-  hρ.eq_of_linearTangent_finrank_le hH hK (le_of_orbit_subset H hK h) hd
+  hρ.eq_of_le_of_finrank_linearTangent_le hH hK (le_of_orbit_subset H hK h) hd

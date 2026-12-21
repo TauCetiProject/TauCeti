@@ -66,7 +66,7 @@ theorem _root_.Topology.IsClosedEmbedding.le_of_linearTangent_le
         (h (mem_linearTangent_iff_mem_linearLieSubalgebra.mpr hz))))
 
 /-- Two nested connected closed subgroups of the same dimension coincide. -/
-theorem _root_.Topology.IsClosedEmbedding.eq_of_linearTangent_finrank_le
+theorem _root_.Topology.IsClosedEmbedding.eq_of_le_of_finrank_linearTangent_le
     (hH : IsClosed (H : Set G))
     (hK : IsClosed (K : Set G)) [ConnectedSpace K] (h : H ≤ K)
     (hd : finrank ℝ (linearTangent ρ K) ≤ finrank ℝ (linearTangent ρ H)) : H = K := by

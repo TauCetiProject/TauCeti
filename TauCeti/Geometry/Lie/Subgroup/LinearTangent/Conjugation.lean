@@ -39,18 +39,18 @@ theorem linearTangent_map_conj (H : Subgroup G) (ρ : G →* Rˣ) (g : G) :
   rw [linearTangent_def, map_map, hm, ← map_map, linearTangent_def,
     linearLieSubalgebra_eq_map, lieSubalgebraOfSubgroup_map_conj,
     linearLieSubalgebra_eq_map]
-  ext x
-  simp only [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map, Submodule.mem_map,
-    LieEquiv.coe_toLieHom, unitsLieAlgebraLieEquiv_apply]
-  constructor
-  · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩
-    refine ⟨_, ⟨z, hz, rfl⟩, ?_⟩
-    rw [Units.conjLinear_apply, Units.inv_eq_val_inv]
-    exact (unitsLieAlgebraEquiv_Ad (ρ g) z).symm
-  · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩
-    refine ⟨_, ⟨z, hz, rfl⟩, ?_⟩
-    rw [Units.conjLinear_apply, Units.inv_eq_val_inv]
-    exact unitsLieAlgebraEquiv_Ad (ρ g) z
+  let e := (unitsLieAlgebraLieEquiv (R := R)).toLieHom.toLinearMap
+  let a := (Ad (I := 𝓘(ℝ, R)) (ρ g)).toLieHom.toLinearMap
+  let V := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, R)) (H.map ρ)).toSubmodule
+  have he : e.comp a = (Units.conjLinear ℝ (ρ g)).comp e := by
+    apply LinearMap.ext
+    intro z
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, Units.conjLinear_apply, Units.inv_eq_val_inv]
+    change unitsLieAlgebraLieEquiv (Ad (I := 𝓘(ℝ, R)) (ρ g) z) =
+      (ρ g).val * unitsLieAlgebraLieEquiv z * ↑(ρ g)⁻¹
+    rw [unitsLieAlgebraLieEquiv_apply, unitsLieAlgebraLieEquiv_apply, unitsLieAlgebraEquiv_Ad]
+  change (V.map a).map e = (V.map e).map (Units.conjLinear ℝ (ρ g))
+  rw [← Submodule.map_comp, ← Submodule.map_comp, he]
 
 /-- A conjugation into another subgroup takes tangent vectors into its tangent space. -/
 theorem conjLinear_mem_linearTangent (H : Subgroup G) (g : G)

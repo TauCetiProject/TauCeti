@@ -11,12 +11,12 @@ import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.LinearAlgebra.Submodule.InfSup
 
 /-!
-# A local product with a normal subgroup
+# A local product of closed subgroups
 
-If two closed subgroups supply all Lie directions and the first one is
-normal, their product covers a neighborhood. The Trotter product formula
-keeps the first factor in the normal subgroup after the second factor has
-been removed.
+Suppose `C` normalizes `N` and the Lie algebra of `H` lies in the sum of
+the Lie algebras of `N` and `C`. Near the identity, each element of `H`
+is the product of a small element of `N` and a small element of `C`.
+The second factor can be chosen continuously at the identity.
 -/
 
 public section
@@ -39,14 +39,14 @@ theorem expUnit_add_mul_inv_mem_of_normalizer (N : Subgroup Aˣ) (hN : IsClosed 
     (hy : ∀ t : ℝ, TauCeti.expUnit (t • y) ∈ normalizer (N : Set Aˣ)) :
     TauCeti.expUnit (x + y) * (TauCeti.expUnit y)⁻¹ ∈ N := by
   have := FiniteDimensional.completeSpace ℝ A
-  apply hN.mem_of_tendsto ((TauCeti.tendsto_expUnit_smul_mul_pow x y).mul_const _)
+  apply hN.mem_of_tendsto ((TauCeti.tendsto_expUnit_smul_mul_expUnit_smul_pow x y).mul_const _)
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hm := N.mul_pow_mul_inv_mem_of_normalizer
     (N.expUnit_smul_mem_of_mem_linearLieSubalgebra hN hx (1 / n)) (hy (1 / n)) n
   rwa [TauCeti.expUnit_one_div_smul_pow y hn] at hm
 
 /-- A choice of the second factor that is continuous at the identity in a product
-of two closed subgroups with the first one normal. -/
+of closed subgroups `N` and `C`. The second subgroup normalizes the first. -/
 theorem exists_local_factor_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H : Set Aˣ))
     (hN : IsClosed (N : Set Aˣ)) (hC : IsClosed (C : Set Aˣ))
     (hn : C ≤ Subgroup.normalizer (N : Set Aˣ))
@@ -80,5 +80,22 @@ theorem exists_local_factor_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H :
     apply Units.ext
     rw [TauCeti.expUnit_coe, he]
   rwa [sub_add_cancel, he'] at hm
+
+/-- If `C` normalizes `N` and their Lie algebras span the directions of `H`,
+each element of `H` near the identity factors into small elements of `N` and `C`. -/
+theorem eventually_exists_mul_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H : Set Aˣ))
+    (hN : IsClosed (N : Set Aˣ)) (hC : IsClosed (C : Set Aˣ))
+    (hn : C ≤ Subgroup.normalizer (N : Set Aˣ))
+    (hle : H.linearLieSubalgebra.toSubmodule ≤
+      N.linearLieSubalgebra.toSubmodule ⊔ C.linearLieSubalgebra.toSubmodule)
+    {B : Set Aˣ} (hb : B ∈ 𝓝 1) :
+    ∀ᶠ g in 𝓝[(H : Set Aˣ)] 1, ∃ n ∈ N, ∃ c ∈ C, n ∈ B ∧ c ∈ B ∧ g = n * c := by
+  obtain ⟨f, hf, h1, hc, he⟩ := exists_local_factor_of_normalizer H hH hN hC hn hle
+  have ht : Tendsto f (𝓝[(H : Set Aˣ)] 1) (𝓝 1) := by
+    simpa only [h1] using hf.tendsto.mono_left (nhdsWithin_le_nhds (s := (H : Set Aˣ)))
+  have ht' : Tendsto (fun g ↦ g * (f g)⁻¹) (𝓝[(H : Set Aˣ)] 1) (𝓝 1) := by
+    simpa using (show Tendsto id (𝓝[(H : Set Aˣ)] 1) (𝓝 1) from nhdsWithin_le_nhds).mul ht.inv
+  filter_upwards [he, ht hb, ht' hb] with g hg hc' hn'
+  exact ⟨_, hg, _, hc g, hn', hc', (inv_mul_cancel_right _ _).symm⟩
 
 end Subgroup

@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Delsarte
 public import TauCeti.Combinatorics.AssociationScheme.Idempotents
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.FieldSimp
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt
 
 /-!
 # The eigenmatrices of an association scheme
@@ -128,6 +129,31 @@ theorem adjMat_mul_eq_eigenmatrix_smul {rel : X → X → Fin (d + 1)} (h : IsAs
     (j i : Fin (d + 1)) : adjMat rel j * E i = eigenmatrix rel E i j • E i := by
   rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE j).1, Finset.sum_mul]
   simp [hE.complete.toOrthogonalIdempotents.mul_eq]
+
+/-- The absolute value of each eigenvalue `P_ij` is at most the valency of `A_j`. -/
+theorem abs_eigenmatrix_apply_le_valency {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
+    (i j : Fin (d + 1)) : |eigenmatrix rel E i j| ≤ valency rel j := by
+  obtain ⟨y, _, hyy⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hE.trace_ne_zero i)
+  have hz : (fun x ↦ E i x y) ≠ 0 := by
+    intro hz
+    exact hyy (congrFun hz y)
+  have hAz : adjMat rel j *ᵥ (fun x ↦ E i x y) =
+      eigenmatrix rel E i j • (fun x ↦ E i x y) := by
+    funext x
+    simpa only [Matrix.mul_apply, Matrix.mulVec, dotProduct, Matrix.smul_apply, Pi.smul_apply]
+      using congrArg (fun M : Matrix X X ℝ ↦ M x y)
+        (adjMat_mul_eq_eigenmatrix_smul h hE j i)
+  rw [← Real.norm_eq_abs]
+  refine Matrix.norm_le_of_norm_le_of_mulVec_le_smul (adjMat rel j)
+    (B := adjMat rel j) (v := 1) ?_ (fun _ ↦ zero_lt_one) ?_ hz hAz
+  · intro x y
+    rw [Real.norm_of_nonneg]
+    rw [adjMat_apply]
+    exact ite_nonneg zero_le_one le_rfl
+  · intro x
+    rw [Matrix.mulVec, dotProduct_one, h.sum_adjMat_apply_eq_valency]
+    simp
 
 /-- The eigenvalue property characterises the entries of the first eigenmatrix:
 `A_j E_i = c • E_i` if and only if `c = P_ij`. -/
