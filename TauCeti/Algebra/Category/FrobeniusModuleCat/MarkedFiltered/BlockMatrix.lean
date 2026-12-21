@@ -14,7 +14,6 @@ import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Order.Fin.Basic
 
-import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -47,7 +46,7 @@ section BlockMatrix
 variable {S : Type u} [CommRing S] {τ : S →+* S} {n : ℕ}
   {α : Fin n → Type u} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)]
 
-open BlockTriangularGroup Fin
+open BlockTriangularGroup
 
 variable (P : Fin n → FrobeniusModuleCat τ) (b : ∀ i, Module.Basis (α i) S (P i).carrier)
 
@@ -155,15 +154,6 @@ private theorem leadingStep_proj_comm (A : Matrix (Σ i : Fin n, α i) (Σ i : F
   · rw [systemMatrix_ofSystemMatrix, coe_leadingBlock, hG]
     exact hA.submatrix_last_eq_mul_submatrix_one i _ hdiag
 
-private theorem shortExact_of_map_forget (L : ShortComplex (FrobeniusModuleCat τ))
-    (h : (L.map (forget τ)).ShortExact) : L.ShortExact := by
-  -- The forgetful functor reflects the two universal properties even without
-  -- an abelian structure on Frobenius modules.
-  have hp := IsKernelCokernelPair.of_map (forget τ)
-    (IsKernelCokernelPair.of_shortExact h)
-  have := hp.hasHomology
-  exact hp.shortExact
-
 private theorem leadingStep_shortExact (G : blockTriangularGroup S (@Sigma.fst (Fin n) α))
     (i : Fin n) (f : leadingStep (τ := τ) G i.castSucc ⟶ leadingStep (τ := τ) G i.succ)
     (g : leadingStep (τ := τ) G i.succ ⟶ P i) (hfg : f ≫ g = 0)
@@ -263,11 +253,11 @@ theorem MarkedFilteredModule.ofBlockTriangular_proj
     (b i).repr (((MarkedFilteredModule.ofBlockTriangular P b A hA hdiag).proj i).hom.f v) a =
       v ⟨⟨i, a⟩, Nat.lt_succ_self i.val⟩ := by
   rw [ofBlockTriangular_proj]
-  change (b i).repr ((lastBlockLinearMap P b i) v) a = _
+  -- The carrier of the leading step unfolds to the coordinate module.
+  erw [ModuleCat.ofHom_apply (lastBlockLinearMap P b i) v]
   rw [lastBlockLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply, LinearMap.funLeft_apply]
-  -- `LeadingIdx.last` embeds the given index with label `i`.
-  rfl
+  exact congrArg v (Function.Embedding.codRestrict_apply _ (Function.Embedding.sigmaMk i) _ a)
 
 /-- The filtration inclusion transports a vector supported on a single coordinate to the
 same coordinate in the next leading block. -/
@@ -389,6 +379,22 @@ private lemma blockUnitriangular_of_leading_comm
   simp only [Matrix.submatrix_submatrix, hl, Matrix.submatrix_id_id] at hr
   exact hr
 
+omit [∀ i, DecidableEq (α i)] in
+private theorem submatrix_map_mul_of_gauge
+    {A₁ A₂ G : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
+    (hA₁ : A₁.BlockTriangular Sigma.fst) (hG : G.BlockTriangular Sigma.fst)
+    (hgauge : G.map τ * A₁ = A₂ * G) (k : Fin (n + 1)) :
+    let v : LeadingIdx α k → Σ i : Fin n, α i := Subtype.val
+    (G.submatrix v v).map τ * A₁.submatrix v v = A₂.submatrix v v * G.submatrix v v := by
+  dsimp only
+  have hdn : ∀ ⦃i j : Σ r : Fin n, α r⦄, j.fst ≤ i.fst → i.fst.val < k.val →
+      j.fst.val < k.val := fun _ _ hji hi ↦ lt_of_le_of_lt hji hi
+  have h₁ := hA₁.toSquareBlockProp_mul hdn (G.map τ)
+  have h₂ := hG.toSquareBlockProp_mul hdn A₂
+  rw [hgauge] at h₁
+  simp only [Matrix.toBlock_def, Matrix.submatrix_map] at h₁ h₂
+  exact h₁.symm.trans h₂
+
 private def homOfBlockUnitriangular
     {A₁ A₂ : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
     (hA₁ : A₁.BlockTriangular Sigma.fst)
@@ -408,12 +414,7 @@ private def homOfBlockUnitriangular
       ⟨G.submatrix Subtype.val Subtype.val, by
         rw [MarkedFilteredModule.ofBlockTriangular_step_systemMatrix,
           MarkedFilteredModule.ofBlockTriangular_step_systemMatrix]
-        have hdn : ∀ ⦃i j : Σ r : Fin n, α r⦄, j.fst ≤ i.fst → i.fst.val < k.val →
-            j.fst.val < k.val := fun _ _ hji hi ↦ lt_of_le_of_lt hji hi
-        have h₁ := hA₁.toSquareBlockProp_mul hdn (G.map τ)
-        have h₂ := hG.blockTriangular.toSquareBlockProp_mul hdn A₂
-        rw [hgauge] at h₁
-        simpa only [Matrix.toBlock_def, Matrix.submatrix_map] using h₁.symm.trans h₂⟩
+        exact submatrix_map_mul_of_gauge hA₁ hG.blockTriangular hgauge k⟩
   let hstep (k : Fin (n + 1)) (v : LeadingIdx α k → S) :
       (stepMap k).hom.f v = (G.submatrix Subtype.val Subtype.val) *ᵥ v := by
     -- Expose the linear map underlying the ModuleCat coercion before evaluating the inverse.

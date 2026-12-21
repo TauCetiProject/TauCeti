@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.ShortExact
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
+import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
 
 /-!
@@ -102,6 +103,16 @@ theorem shortExact_map_extendScalars_iff
     ModuleCat.preservesFiniteLimits_extendScalars_of_flat hf.flat
   have : (extendScalars f h).Faithful := faithful_extendScalars_of_faithfullyFlat f h hf
   exact CategoryTheory.ShortExact.shortExact_map_iff (extendScalars f h)
+
+/-- A short complex of Frobenius modules is short exact if its underlying module complex is. -/
+theorem shortExact_of_map_forget (L : ShortComplex (FrobeniusModuleCat σ))
+    (h : (L.map (forget σ)).ShortExact) : L.ShortExact := by
+  -- The forgetful functor reflects the two universal properties even without
+  -- an abelian structure on Frobenius modules.
+  have hp := IsKernelCokernelPair.of_map (forget σ)
+    (IsKernelCokernelPair.of_shortExact h)
+  have := hp.hasHomology
+  exact hp.shortExact
 
 /-- Scalar extension preserves a short exact sequence of linearized Frobenius modules whose
 quotient term is projective over the base ring, because the underlying module sequence splits. -/

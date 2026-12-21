@@ -25,7 +25,7 @@ public section
 
 open Matrix
 
-namespace Fin
+namespace TauCeti
 
 section FinLeadingIdx
 
@@ -199,7 +199,13 @@ theorem _root_.Matrix.BlockTriangular.submatrix_mulVec_extendByZero_old
       (1 : Matrix (LeadingIdx α i.succ) (LeadingIdx α i.succ) S).submatrix id
         (LeadingIdx.old i) *ᵥ w = Function.ExtendByZero.linearMap S S (LeadingIdx.old i) w := by
     rw [← Matrix.mulVec_extend_zero (LeadingIdx.old i).injective, Matrix.one_mulVec]
-    rfl
+    funext p
+    by_cases hp : p ∈ Set.range (LeadingIdx.old i)
+    · obtain ⟨q, rfl⟩ := hp
+      rw [(LeadingIdx.old i).injective.extend_apply,
+        Function.ExtendByZero.linearMap_apply_of_injective S (LeadingIdx.old i).injective]
+    · rw [Function.ExtendByZero.linearMap_apply_of_notMem_range S w hp,
+        Function.extend_apply' _ _ _ hp, Pi.zero_apply]
   have hv := congrArg (fun A ↦ A *ᵥ v) he
   simpa only [← Matrix.mulVec_mulVec, hJ] using hv
 
@@ -223,4 +229,4 @@ theorem _root_.Matrix.BlockUnitriangular.submatrix_mulVec_last
 
 end SuccessiveBlocks
 
-end Fin
+end TauCeti

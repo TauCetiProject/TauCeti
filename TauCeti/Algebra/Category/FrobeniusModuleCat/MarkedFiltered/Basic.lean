@@ -556,9 +556,9 @@ theorem stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
   have hdesc : e.hom ≫ ModuleCat.ofHom ((M.incl i).hom.f.hom.coprod s.hom) =
       biprod.desc (M.incl i).hom.f s := ModuleCat.biprodIsoProd_hom_comp_ofHom_coprod _ _
   rw [hinv, ← hdesc, Iso.inv_hom_id_assoc]
-  change (ModuleCat.ofHom ((M.incl i).hom.f.hom.coprod s.hom)).hom (x, y) =
-    (M.incl i).hom.f x + s y
-  rw [ModuleCat.hom_ofHom, LinearMap.coprod_apply]
+  rw [ModuleCat.ofHom_apply, LinearMap.coprod_apply]
+  -- The local section `s` is the projective splitting section in the statement.
+  rfl
 
 /-- The second coordinate of the product comparison is the filtration projection. -/
 @[simp] theorem stepCarrierIsoProd_hom_apply_snd (M : MarkedFilteredModule P) (i : Fin n)
