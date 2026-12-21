@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Coordinate
+import TauCeti.Analysis.Normed.Lp.PiLp.Expansion
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -52,6 +54,8 @@ inside the ball carry no data. The size of the derivatives is measured by the op
 
 * `TauCeti.norm_mfderiv_sq_eq_sum_pullbackMetricCoeff`: the squared length `‖dφ_x v‖²` is the
   quadratic form `Σᵢⱼ g_ij(x) vᵢ vⱼ` of the pulled-back metric coefficients.
+* `TauCeti.pullbackMetricCoeff_comp_of_differentiableAt`: reparametrizing by a differentiable map
+  `ψ` pulls back the metric coefficients via `TauCeti.coordinatePullback`.
 * `TauCeti.pullbackMetricCoeff_comp_continuousLinearMap`: precomposing with a continuous linear
   map `L` of `ℝⁿ` with matrix `aₖᵢ` turns the coefficients into `Σₖₗ aₖᵢ gₖₗ(L x) aₗⱼ`.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.isOpen_image_of_subset`: an end maps open subsets of the
@@ -152,6 +156,48 @@ theorem norm_mfderiv_sq_eq_sum_pullbackMetricCoeff (φ : EuclideanSpace ℝ (Fin
   simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
+/-- Reparametrizing by a differentiable map `ψ` pulls back the metric coefficients by its
+coordinate derivative. -/
+theorem pullbackMetricCoeff_comp_of_differentiableAt {m : ℕ}
+    {φ : EuclideanSpace ℝ (Fin n) → M}
+    {ψ : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin m)}
+    (hφ : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x))
+    (hψ : DifferentiableAt ℝ ψ x) :
+    pullbackMetricCoeff I (φ ∘ ψ) x = coordinatePullback ψ (pullbackMetricCoeff I φ) x := by
+  have hvec (p : Fin m) :
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) I (φ ∘ ψ) x (EuclideanSpace.basisFun (Fin m) ℝ p) =
+        ∑ k, fderiv ℝ ψ x (EuclideanSpace.single p 1) k •
+          mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)
+            (EuclideanSpace.basisFun (Fin n) ℝ k) := by
+    have hcomp : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) I (φ ∘ ψ) x
+        (EuclideanSpace.basisFun (Fin m) ℝ p) =
+        mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)
+          (fderiv ℝ ψ x (EuclideanSpace.single p 1)) :=
+      (mfderiv_comp_apply x hφ hψ.mdifferentiableAt
+        (EuclideanSpace.basisFun (Fin m) ℝ p)).trans <|
+        congrArg _ <| (hψ.hasFDerivAt.mfderiv_apply
+          (EuclideanSpace.basisFun (Fin m) ℝ p)).trans <|
+          (NormedSpace.fromTangentSpace_symm_apply _ _).trans <|
+            congrArg (fderiv ℝ ψ x) <|
+              (NormedSpace.fromTangentSpace_apply x
+                (EuclideanSpace.basisFun (Fin m) ℝ p)).trans
+                (EuclideanSpace.basisFun_apply (Fin m) ℝ p)
+    have hexp := ((mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x)).comp
+      (NormedSpace.fromTangentSpace (ψ x)).symm.toContinuousLinearMap
+        ).toLinearMap.apply_eq_sum_smul_piLpSingle (fderiv ℝ ψ x (EuclideanSpace.single p 1))
+    rw [hcomp]
+    simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe, NormedSpace.fromTangentSpace_symm_apply,
+      EuclideanSpace.basisFun_apply] using hexp
+  ext i j
+  rw [pullbackMetricCoeff_apply,
+    coordinatePullback_apply ψ (pullbackMetricCoeff I φ) x i j, hvec i, hvec j, sum_inner]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [inner_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [real_inner_smul_left, real_inner_smul_right, ← pullbackMetricCoeff_apply]
+  ring
+
 /-- Composing with a local Riemannian isometry does not change the pulled-back metric
 coefficients at a point where the parametrization is differentiable. -/
 theorem pullbackMetricCoeff_comp {f : M → N} (hf : IsLocalRiemannianIsometry I J f)
@@ -173,23 +219,9 @@ theorem pullbackMetricCoeff_comp_continuousLinearMap
     pullbackMetricCoeff I (φ ∘ L) x i j = ∑ k, ∑ l,
       L (EuclideanSpace.single i 1) k * pullbackMetricCoeff I φ (L x) k l *
         L (EuclideanSpace.single j 1) l := by
-  have hv (v : EuclideanSpace ℝ (Fin n)) : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (φ ∘ L) x v =
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x) (L v) := by
-    rw [(hφ.hasMFDerivAt.comp x L.hasMFDerivAt).mfderiv]
-    -- The derivative of `φ ∘ L` is `dφ ∘ L`, with `L` read as a map of tangent spaces. The tangent
-    -- spaces of `ℝⁿ` are `ℝⁿ` only after unfolding `TangentSpace`, which `comp_apply` cannot do, so
-    -- `rfl` evaluates the composite, as in Mathlib's `mfderiv_comp_apply`.
-    rfl
-  -- Expand `dφ (L v)` in the partial derivatives `dφ eₖ`.
-  have hL (v : EuclideanSpace ℝ (Fin n)) : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x) (L v) =
-      ∑ k, L v k • mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x)
-        (EuclideanSpace.basisFun (Fin n) ℝ k) := by
-    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr (L v)]
-    exact (map_sum _ _ _).trans (Finset.sum_congr rfl fun k _ ↦ map_smul _ _ _)
-  rw [pullbackMetricCoeff_apply, hv, hv, hL, hL]
-  simp only [sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right,
-    pullbackMetricCoeff_apply, EuclideanSpace.basisFun_apply]
-  rw [Finset.sum_comm]
+  have h := congrFun (congrFun
+    (pullbackMetricCoeff_comp_of_differentiableAt hφ L.differentiableAt) i) j
+  rw [h, L.coordinatePullback_apply (pullbackMetricCoeff I φ) x i j]
   exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
 
 /-- The pulled-back metric coefficients at `x` only depend on the parametrization near `x`. -/

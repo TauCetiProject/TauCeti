@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.Normed.Lp.PiLp.Expansion
 
 /-!
 # Quadratic forms of real matrices on Euclidean space
@@ -23,7 +24,9 @@ not (`Matrix.mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec`). These fo
 centering identities for finite samples and Gaussian likelihood calculations. It also defines
 `Matrix.variance A x = ⟪x, A² x⟫ - ⟪x, A x⟫²` (`Matrix.variance_def`), the variance of the
 observable `A` in the state `x`: a purely algebraic expression, which reads as a quantum variance
-when `x` is a unit vector and `A` is Hermitian.
+when `x` is a unit vector and `A` is Hermitian, and gives the bilinear-form pullback identity
+`Matrix.inner_toEuclideanLin_eq_of_pullback` relating `⟪M₁ u, v⟫` to `⟪M₂ (L u), L v⟫` for a
+matrix `M₁` obtained by pulling back `M₂` along a linear map `L`.
 
 ## References
 
@@ -157,5 +160,24 @@ theorem mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec {A : Matrix d d 
   refine (toEuclideanCLM (𝕜 := ℝ) A).mul_norm_le_norm_apply_of_coercive (fun z ↦ ?_) v
   simpa [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.norm_sq_eq, dotProduct, mul_comm,
     ← pow_two] using h z.ofLp
+
+omit [Fintype d] [DecidableEq d] in
+/-- If `M₁ i j = ∑ k, ∑ l, M₂ k l * L (eᵢ) k * L (eⱼ) l` for a linear map `L`, then
+`⟪M₁ u, v⟫ = ⟪M₂ (L u), L v⟫` for all vectors `u, v : EuclideanSpace ℝ m`. -/
+theorem inner_toEuclideanLin_eq_of_pullback {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] (M₁ : Matrix m m ℝ) {M₂ : Matrix n n ℝ}
+    {L : EuclideanSpace ℝ m →ₗ[ℝ] EuclideanSpace ℝ n}
+    (h : ∀ i j, M₁ i j =
+      ∑ k, ∑ l, M₂ k l * L (EuclideanSpace.single i 1) k * L (EuclideanSpace.single j 1) l)
+    (u v : EuclideanSpace ℝ m) :
+    ⟪toEuclideanLin M₁ u, v⟫_ℝ = ⟪toEuclideanLin M₂ (L u), L v⟫_ℝ := by
+  rw [real_inner_comm, real_inner_comm (L v) _, ← coe_toEuclideanCLM_eq_toEuclideanLin,
+    ← coe_toEuclideanCLM_eq_toEuclideanLin, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.coe_coe, inner_toEuclideanCLM, inner_toEuclideanCLM]
+  simp only [dotProduct, mulVec, Finset.mul_sum]
+  have hsum := L.sum_mul_apply_mul_apply M₂ v u
+  simp_rw [← h] at hsum
+  refine (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_).trans
+    (hsum.symm.trans (Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_)) <;> ring
 
 end Matrix
