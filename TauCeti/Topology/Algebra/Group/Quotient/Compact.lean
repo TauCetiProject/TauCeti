@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
-public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
@@ -75,17 +75,7 @@ end QuotientGroup
 
 namespace Subgroup
 
-variable {G : Type*} [Group G] [TopologicalSpace G]
-
-/-- The isomorphism `W ⧸ V.subgroupOf W ≃* W.map (mk' V)` is continuous for the quotient topology
-on the source and the subspace topology on the target. -/
-theorem continuous_quotientSubgroupOfMulEquivMap (V W : Subgroup G) [V.Normal] :
-    Continuous (quotientSubgroupOfMulEquivMap V W) :=
-  (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr <| continuous_induced_rng.2 <|
-    (QuotientGroup.continuous_mk.comp continuous_subtypeVal).congr fun w ↦
-      (coe_quotientSubgroupOfMulEquivMap_mk V W w).symm
-
-variable [IsTopologicalGroup G]
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- For a closed normal subgroup `V` and a compact subgroup `W` of a topological group `G`, the
 quotient `W ⧸ V.subgroupOf W` is isomorphic, as a topological group, to the image `W.map (mk' V)`
