@@ -334,6 +334,7 @@ theorem fingerMirrorSolidTorusGenerator_point (k : Fin 2) (j : Fin 1) :
   (rfl)
 
 /-- The generators at the new points occupy the arc `1`. -/
+@[simp]
 theorem occupied_fingerMirrorSolidTorusGenerator (k : Fin 2) :
     fingerMirrorSolidTorus.occupied (fingerMirrorSolidTorusGenerator k) = {1} := by
   ext a
@@ -402,9 +403,7 @@ finger move, `TauCeti.BorderedHeegaardRegionSystem.fingerMirrorSolidTorus`, glue
 `TauCeti.BorderedHeegaardRegionSystem.solidTorus`. Its `β`-circles are the meridians of the two
 solid tori; the first meets the `α`-circle `0` once and the `α`-circle `1` in the two new points,
 the second meets only the `α`-circle `0`. -/
--- The body is exposed, as that of `glue` is, so that statements about the generators of this
--- diagram can be read through the glued intersection data.
-@[expose] def glueFingerMirrorSolidTorus :
+def glueFingerMirrorSolidTorus :
     HeegaardRegionSystem (1 + 1) ((Unit ⊕ Fin 2) ⊕ Unit)
       (GlueRegion fingerMirrorSolidTorus solidTorus) Unit :=
   glue fingerMirrorSolidTorus solidTorus (Equiv.emptySum _ _)
@@ -435,14 +434,14 @@ theorem glueFingerMirrorSolidTorus_basepoint (z : Unit) :
 
 /-- The region `0` of `solidTorus`, beside the intervals `0`, `1` and `4` of its boundary, is
 joined to the region of the basepoint of `fingerMirrorSolidTorus`. -/
-theorem glueRegionRight_solidTorus_zero :
+theorem glueRegionRight_fingerMirrorSolidTorus_solidTorus_zero :
     glueRegionRight fingerMirrorSolidTorus solidTorus 0 = glueRegionLeft _ _ (.inl 0) := by
   simpa [fingerMirrorSolidTorus_borderRegion, solidTorus_borderRegion] using
     (glueRegionLeft_borderRegion fingerMirrorSolidTorus solidTorus 0).symm
 
 /-- The region `1` of `solidTorus`, beside the intervals `2` and `3` of its boundary, is joined to
 the rest `Sum.inl 1` of the old region `1` of the mirror solid torus, beside the interval `1`. -/
-theorem glueRegionRight_solidTorus_one :
+theorem glueRegionRight_fingerMirrorSolidTorus_solidTorus_one :
     glueRegionRight fingerMirrorSolidTorus solidTorus 1 = glueRegionLeft _ _ (.inl 1) := by
   simpa [fingerMirrorSolidTorus_borderRegion, solidTorus_borderRegion] using
     (glueRegionLeft_borderRegion fingerMirrorSolidTorus solidTorus 1).symm
@@ -453,9 +452,19 @@ private theorem eq_of_forall_apply_glueRegionLeft_eq {γ : Type*}
     {f f' : GlueRegion fingerMirrorSolidTorus solidTorus → γ}
     (h : ∀ r, f (glueRegionLeft _ _ r) = f' (glueRegionLeft _ _ r)) : f = f' :=
   funext_glueRegion _ _ h <| Fin.forall_fin_two.2
-    ⟨by rw [glueRegionRight_solidTorus_zero, h], by rw [glueRegionRight_solidTorus_one, h]⟩
+    ⟨by rw [glueRegionRight_fingerMirrorSolidTorus_solidTorus_zero, h],
+      by rw [glueRegionRight_fingerMirrorSolidTorus_solidTorus_one, h]⟩
 
 /-! ### Generators -/
+
+/-- The generators of the glued diagram are the pairs of a generator of `fingerMirrorSolidTorus`
+and one of `solidTorus` with complementary occupancies
+(`TauCeti.BorderedHeegaardIntersectionSystem.glueGeneratorEquiv`). -/
+def glueFingerMirrorSolidTorusGeneratorEquiv :
+    glueFingerMirrorSolidTorus.Generator ≃
+      {x : fingerMirrorSolidTorus.Generator × solidTorus.Generator //
+        fingerMirrorSolidTorus.occupied x.1 = (solidTorus.occupied x.2)ᶜ} :=
+  BorderedHeegaardIntersectionSystem.glueGeneratorEquiv (Equiv.emptySum _ _)
 
 /-- The generator of `fingerMirrorSolidTorus` at a new point and that of `solidTorus` have
 complementary occupancies `{1}` and `{0}`. -/
@@ -477,29 +486,35 @@ private def fingerMirrorSolidTorusGeneratorPair (k : Fin 2) :
 /-- The generator `k` of the glued diagram: the pair of the generator of `fingerMirrorSolidTorus`
 at the new point `Sum.inr k` and the generator of `solidTorus`. -/
 def glueFingerMirrorSolidTorusGenerator (k : Fin 2) : glueFingerMirrorSolidTorus.Generator :=
-  (BorderedHeegaardIntersectionSystem.glueGeneratorEquiv (Equiv.emptySum _ _)).symm
-    (fingerMirrorSolidTorusGeneratorPair k)
+  glueFingerMirrorSolidTorusGeneratorEquiv.symm (fingerMirrorSolidTorusGeneratorPair k)
+
+/-- The generator `k` of the glued diagram is the pair of the generator of `fingerMirrorSolidTorus`
+at the new point `Sum.inr k` and the generator of `solidTorus`. -/
+@[simp]
+theorem glueFingerMirrorSolidTorusGeneratorEquiv_glueFingerMirrorSolidTorusGenerator
+    (k : Fin 2) :
+    (glueFingerMirrorSolidTorusGeneratorEquiv (glueFingerMirrorSolidTorusGenerator k) :
+      fingerMirrorSolidTorus.Generator × solidTorus.Generator) =
+      (fingerMirrorSolidTorusGenerator k, default) := by
+  rw [glueFingerMirrorSolidTorusGenerator, Equiv.apply_symm_apply]
+  rfl
 
 /-- The generator of `fingerMirrorSolidTorus` cut out of the generator `k` of the glued diagram is
 the one at the new point `Sum.inr k`. -/
-@[simp]
-theorem glueLeft_glueFingerMirrorSolidTorusGenerator (k : Fin 2) :
+private theorem glueLeft_glueFingerMirrorSolidTorusGenerator (k : Fin 2) :
     BorderedHeegaardIntersectionSystem.glueLeft (Equiv.emptySum _ _)
-      (glueFingerMirrorSolidTorusGenerator k) = fingerMirrorSolidTorusGenerator k := by
-  have h := BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv
+      (glueFingerMirrorSolidTorusGenerator k) = fingerMirrorSolidTorusGenerator k :=
+  (congrArg Prod.fst (BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv
     (H₁ := fingerMirrorSolidTorus.toBorderedHeegaardIntersectionSystem)
-    (H₂ := solidTorus.toBorderedHeegaardIntersectionSystem)
-    (Equiv.emptySum (Empty ⊕ Empty) (Fin (1 + 1))) (glueFingerMirrorSolidTorusGenerator k)
-  rw [glueFingerMirrorSolidTorusGenerator, Equiv.apply_symm_apply] at h
-  exact (congrArg Prod.fst h).symm
+    (H₂ := solidTorus.toBorderedHeegaardIntersectionSystem) _
+    (glueFingerMirrorSolidTorusGenerator k))).symm.trans <| congrArg Prod.fst
+      (glueFingerMirrorSolidTorusGeneratorEquiv_glueFingerMirrorSolidTorusGenerator k)
 
 /-- **Every generator of the glued diagram is one of the two**: the generator of `solidTorus`
 occupies the arc `0`, so the point of the first piece lies on the arc `1`. -/
 theorem exists_eq_glueFingerMirrorSolidTorusGenerator (x : glueFingerMirrorSolidTorus.Generator) :
     ∃ k, x = glueFingerMirrorSolidTorusGenerator k := by
-  set E := BorderedHeegaardIntersectionSystem.glueGeneratorEquiv
-    (H₁ := fingerMirrorSolidTorus.toBorderedHeegaardIntersectionSystem)
-    (H₂ := solidTorus.toBorderedHeegaardIntersectionSystem) (Equiv.emptySum _ _)
+  set E := glueFingerMirrorSolidTorusGeneratorEquiv
   have hx := (E x).property
   obtain ⟨k, hk⟩ : ∃ k, (E x).val.fst = fingerMirrorSolidTorusGenerator k := by
     rcases h : (E x).val.fst.point 0 with u | k
@@ -517,8 +532,7 @@ theorem exists_eq_glueFingerMirrorSolidTorusGenerator (x : glueFingerMirrorSolid
 `fingerMirrorSolidTorus`. -/
 theorem glueFingerMirrorSolidTorusGenerator_injective :
     Function.Injective glueFingerMirrorSolidTorusGenerator := fun a b h ↦ by
-  simpa using congrArg (fun x ↦ (BorderedHeegaardIntersectionSystem.glueLeft
-    (Equiv.emptySum _ _) x).point 0) h
+  simpa using congrArg (fun x ↦ (glueFingerMirrorSolidTorusGeneratorEquiv x).val.fst.point 0) h
 
 /-- **The glued diagram has two generators**, as `\widehat{HF}(S¹ × S²)` has rank two. -/
 theorem card_generator_glueFingerMirrorSolidTorus :
@@ -665,12 +679,12 @@ theorem eq_zero_or_eq_glueFingerMirrorSolidTorusTip_or_eq_glueFingerMirrorSolidT
       (h₅ : D (glueRegionLeft _ _ (.inr 1)) = f (glueRegionLeft _ _ (.inr 1))) : D = f :=
     eq_of_forall_apply_glueRegionLeft_eq (Sum.forall.2 ⟨Fin.forall_fin_two.2 ⟨by rw [hA, hf₀], h₄⟩,
       Fin.forall_fin_two.2 ⟨by rw [h₁, hf₁, h₄], h₅⟩⟩)
-  obtain rfl | rfl : a = 0 ∨ a = 1 := by omega
-  all_goals obtain rfl | rfl : b = 0 ∨ b = 1 := by omega
+  obtain rfl | hab := eq_or_ne a b
   · have : 2 * D (glueRegionLeft _ _ (.inl 0)) - D (glueRegionLeft _ _ (.inr 1)) -
         D (glueRegionLeft _ _ (.inl 1)) = 0 := by simpa using h₃
     exact .inl ⟨rfl, key 0 rfl rfl (by simp only [Pi.zero_apply]; omega)
       (by simp only [Pi.zero_apply]; omega)⟩
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : a = 0 ∧ b = 1 ∨ a = 1 ∧ b = 0 := by omega
   · have : 2 * D (glueRegionLeft _ _ (.inl 0)) - D (glueRegionLeft _ _ (.inr 1)) -
         D (glueRegionLeft _ _ (.inl 1)) = 1 := by simpa using h₃
     omega
@@ -681,10 +695,6 @@ theorem eq_zero_or_eq_glueFingerMirrorSolidTorusTip_or_eq_glueFingerMirrorSolidT
       with h | h
     · exact .inl (key _ (by simp) (by simp) (by simp [h]) (by simp; omega))
     · exact .inr (key _ (by simp) (by simp) (by simp [h]) (by simp; omega))
-  · have : 2 * D (glueRegionLeft _ _ (.inl 0)) - D (glueRegionLeft _ _ (.inr 1)) -
-        D (glueRegionLeft _ _ (.inl 1)) = 0 := by simpa using h₃
-    exact .inl ⟨rfl, key 0 rfl rfl (by simp only [Pi.zero_apply]; omega)
-      (by simp only [Pi.zero_apply]; omega)⟩
 
 /-- **The two counted domains from the generator `1` to the generator `0`** are the tip and the
 other bigon. -/
@@ -744,8 +754,8 @@ theorem hatDifferential_glueFingerMirrorSolidTorus :
   obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : a = 0 ∧ b = 1 ∨ a = 1 ∧ b = 0 := by omega
   · simp [hatDomains_glueFingerMirrorSolidTorus_zero_one]
   · rw [hatDomains_glueFingerMirrorSolidTorus_one_zero,
-      Set.ncard_pair glueFingerMirrorSolidTorusTip_ne_glueFingerMirrorSolidTorusBigon]
-    rfl
+      Set.ncard_pair glueFingerMirrorSolidTorusTip_ne_glueFingerMirrorSolidTorusBigon,
+      ZMod.natCast_self]
 
 /-- The hat differential of the glued diagram squares to zero, since it vanishes. -/
 theorem hatDifferential_glueFingerMirrorSolidTorus_comp_self_eq_zero :
