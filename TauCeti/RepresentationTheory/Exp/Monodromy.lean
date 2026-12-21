@@ -16,9 +16,11 @@ import Mathlib.Tactic.LinearCombination
 
 Let `ρ` be a representation of a topological group `W` on a module `V` over `E`, and let `τ : W → E`
 be a function. The representation has *exponential monodromy* `N` for `τ` if `N` is a nilpotent
-endomorphism and `ρ w = exp (τ w • N)` on an open subgroup of `W`. By Grothendieck's monodromy
-theorem, this holds for the `ℓ`-adic representations of the inertia group of a local field, where
-`τ` is the tame character.
+endomorphism and `ρ w = exp (τ w • N)` on an open subgroup of `W`. By Grothendieck's `ℓ`-adic
+monodromy theorem, for `ℓ` different from the residue characteristic, every finite-dimensional
+continuous `ℓ`-adic representation of the Galois (or Weil) group of a local field, restricted to
+inertia, has exponential monodromy for the tame character. This file does not use or prove that
+theorem.
 
 If `τ` takes a unit as value on each open subgroup, then the operator `N` is natural: a linear map
 which intertwines two representations intertwines the operators. This holds also along a

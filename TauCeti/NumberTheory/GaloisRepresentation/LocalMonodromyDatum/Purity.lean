@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Basic
 public import TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
-public import TauCeti.RepresentationTheory.ExpMonodromy
+public import TauCeti.RepresentationTheory.Exp.Monodromy
 public import TauCeti.RingTheory.Nilpotent.Log
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 

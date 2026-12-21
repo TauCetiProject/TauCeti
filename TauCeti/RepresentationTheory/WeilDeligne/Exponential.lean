@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.WeilDeligne.Basic
-public import TauCeti.RepresentationTheory.ExpMonodromy
+public import TauCeti.RepresentationTheory.Exp.Monodromy
 import TauCeti.LinearAlgebra.End.Log
 import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.RepresentationTheory.ExpTwist
+import TauCeti.RepresentationTheory.Exp.Twist
 
 /-!
 # Weil–Deligne parameters and representations with exponential inertia action

@@ -236,11 +236,12 @@ theorem comp_log_eq_log_comp {R M M' : Type*} [Semiring R] [AddCommGroup M] [Mod
   exact LinearMap.ext (map_locallyUnipotentLog (u := a) ha.exists_pow_apply_eq_zero
     hb.exists_pow_apply_eq_zero f (LinearMap.congr_fun h))
 
-/-- The logarithm undoes the exponential of a nilpotent endomorphism. The coefficient semiring needs
-no rational scalars: `IsNilpotent.log_exp` applies to the rational algebra of the endomorphisms. -/
+/-- The logarithm undoes the exponential of a nilpotent endomorphism. The coefficient semiring `R`
+needs no rational scalars; only `M` is a `ℚ`-module. -/
 @[simp]
 theorem log_exp {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] [Module ℚ M]
     {N : Module.End R M} (hN : IsNilpotent N) : IsNilpotent.log (IsNilpotent.exp N) = N := by
+  -- `IsNilpotent.log_exp` applies to the rational algebra of the endomorphisms.
   let : Algebra ℚ (Module.End R M) := Algebra.ofModule smul_mul_assoc mul_smul_comm
   exact IsNilpotent.log_exp hN
 
