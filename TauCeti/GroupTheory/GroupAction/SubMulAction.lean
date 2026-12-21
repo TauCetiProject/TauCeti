@@ -41,7 +41,7 @@ elements of a monoid on which a group acts by automorphisms, and the nonzero ele
 additive monoid on which a group acts by additive automorphisms; for the units of a monoid the
 latter is `Units.nonZeroSubMul` (`SubMulAction.complFixedPoint_units_zero`).
 The set of all fixed points is itself invariant: `SubMulAction.fixedPoints`, with underlying set
-`MulAction.fixedPoints M α`, on which the action is trivial (`SubMulAction.smul_fixedPoints`).
+`MulAction.fixedPoints M α`, on which the action is trivial (`SubMulAction.fixedPoints.smul`).
 Mathlib has no membership or coercion lemma for `Units.nonZeroSubMul R M`: they are
 `Units.mem_nonZeroSubMul` and `Units.coe_nonZeroSubMul` here, and its cardinality is
 `Nat.card M - 1` (`Units.natCard_nonZeroSubMul`).
@@ -249,10 +249,10 @@ section FixedPoints
 variable (M α : Type*) [Monoid M] [MulAction M α]
 
 /-- The points fixed by the whole acting monoid, `MulAction.fixedPoints M α`, as an invariant
-subset. The action of `M` on it is trivial (`SubMulAction.smul_fixedPoints`). -/
+subset. The action of `M` on it is trivial (`SubMulAction.fixedPoints.smul`). -/
 @[to_additive /-- The points fixed by the whole acting additive monoid,
 `AddAction.fixedPoints M α`, as an invariant subset. The action of `M` on it is trivial
-(`SubAddAction.vadd_fixedPoints`). -/]
+(`SubAddAction.fixedPoints.vadd`). -/]
 def fixedPoints : SubMulAction M α where
   carrier := MulAction.fixedPoints M α
   smul_mem' m _ ha := by rwa [ha m]
@@ -269,7 +269,7 @@ theorem mem_fixedPoints {a : α} : a ∈ fixedPoints M α ↔ ∀ m : M, m • a
 
 /-- The action on the fixed points is trivial. -/
 @[to_additive (attr := simp) /-- The action on the fixed points is trivial. -/]
-theorem smul_fixedPoints (m : M) (a : fixedPoints M α) : m • a = a :=
+theorem fixedPoints.smul (m : M) (a : fixedPoints M α) : m • a = a :=
   Subtype.ext (a.property m)
 
 end FixedPoints

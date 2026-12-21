@@ -23,8 +23,9 @@ inclusion `N^T → N` induces the restriction
 This file proves the localization theorem of Atiyah–Bott and Quillen for `ρ`: there are finitely
 many nonzero weights `a¹, …, aʳ ∈ ℤ^ι`, independent of `n`, whose product
 `e = ∏ⱼ (∑ᵢ aʲᵢ pᵢ^* c)` in the integral cohomology ring of `(CPⁿ)^ι` kills the kernel and the
-cokernel of `ρ` (`exists_forall_ne_zero_mul_eq_zero_and_exists_eq_fst_mul_of_contMDiffSMul`, in the
-namespace `TauCeti.ComplexProjectiveSpace`):
+cokernel of `ρ`. This is
+`exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul_of_contMDiffSMul`
+in the namespace `TauCeti.ComplexProjectiveSpace`:
 
 * if `ρ y = 0`, then `π^* e * y = 0`, for the projection `π : ETₙ ×_T N → (CPⁿ)^ι`;
 * every class `z` of `(CPⁿ)^ι × N^T` has `pr₁^* e * z` in the image of `ρ`.
@@ -48,9 +49,9 @@ into the other.
 
 ## Main results
 
-* `exists_forall_ne_zero_mul_eq_zero_and_exists_eq_fst_mul_of_contMDiffSMul`, in the namespace
-  `TauCeti.ComplexProjectiveSpace`: the localization theorem at the finite Borel stages for a
-  smooth torus action on a compact manifold, relative to its fixed locus.
+* The localization theorem at the finite Borel stages for a smooth torus action on a compact
+  manifold, relative to its fixed locus, in the namespace `TauCeti.ComplexProjectiveSpace`:
+`exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul_of_contMDiffSMul`.
 
 ## References
 
@@ -96,13 +97,14 @@ by `e`:
 The weights do not depend on `n`. The continuity of the action follows from its smoothness
 (`ContMDiffSMul.continuousSMul`); it is a separate instance argument because the Borel
 constructions in the statement are formed from it. -/
-theorem exists_forall_ne_zero_mul_eq_zero_and_exists_eq_fst_mul_of_contMDiffSMul :
-    ∃ l : List (ι → ℤ), (∀ a ∈ l, a ≠ 0) ∧ ∀ n : ℕ,
+theorem
+  exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul_of_contMDiffSMul
+    : ∃ l : List (ι → ℤ), (∀ a ∈ l, a ≠ 0) ∧ ∀ n : ℕ,
       (∀ y, TopCat.singularCohomologyAlgHom (k := ℤ)
           (TopCat.ofHom ⟨totalSpaceMap (P := MapFiber (torusModelProj ι n))
               (SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N).subtype ∘
               (prodHomeomorphOfTrivial (G := ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n))
-                (SubMulAction.smul_fixedPoints (M := ι → sphere (0 : ℂ) 1) (α := N))).symm,
+                (SubMulAction.fixedPoints.smul (M := ι → sphere (0 : ℂ) 1) (α := N))).symm,
             (by exact (continuous_totalSpaceMap _ continuous_subtypeVal).comp
                   (Homeomorph.continuous _))⟩) y = 0 →
         TopCat.singularCohomologyAlgHom
@@ -116,7 +118,7 @@ theorem exists_forall_ne_zero_mul_eq_zero_and_exists_eq_fst_mul_of_contMDiffSMul
           (TopCat.ofHom ⟨totalSpaceMap (P := MapFiber (torusModelProj ι n))
               (SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N).subtype ∘
               (prodHomeomorphOfTrivial (G := ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n))
-                (SubMulAction.smul_fixedPoints (M := ι → sphere (0 : ℂ) 1) (α := N))).symm,
+                (SubMulAction.fixedPoints.smul (M := ι → sphere (0 : ℂ) 1) (α := N))).symm,
             (by exact (continuous_totalSpaceMap _ continuous_subtypeVal).comp
                   (Homeomorph.continuous _))⟩) y =
           TopCat.singularCohomologyAlgHom
@@ -130,8 +132,7 @@ theorem exists_forall_ne_zero_mul_eq_zero_and_exists_eq_fst_mul_of_contMDiffSMul
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology N := ChartedSpace.secondCountable_of_sigmaCompact H N
   set F := SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N
-  -- An invariant open neighbourhood `W` of the fixed locus with an equivariant deformation
-  -- retraction onto it, from the normal exponential of an invariant metric.
+  -- An invariant open neighbourhood `W` of `N^T`, retracting onto it by an equivariant deformation.
   obtain ⟨W, hWo, -, hWK, hFW, r, hr, Γ, hΓ⟩ :=
     exists_deformation_fixedPoints_subset_of_compactSpace I IK (K := ι → sphere (0 : ℂ) 1)
       (O := Set.univ (α := N)) isOpen_univ (Set.subset_univ _)
@@ -143,22 +144,40 @@ theorem exists_forall_ne_zero_mul_eq_zero_and_exists_eq_fst_mul_of_contMDiffSMul
   let i : F →[ι → sphere (0 : ℂ) 1] V :=
     { toFun x := ⟨x, hFW (hF x)⟩
       map_smul' t x := by
-        rw [SubMulAction.smul_fixedPoints]
+        rw [SubMulAction.fixedPoints.smul]
         exact Subtype.ext (SubMulAction.mem_fixedPoints.1 x.property t).symm }
   have hr0 (w : W) : (r w : N) = Γ (0, w) := by
-    rw [Γ.apply_zero]
-    rfl
+    rw [Γ.apply_zero, ContinuousMap.comp_apply, ContinuousMap.inclusion_apply_coe]
   let r' : V →[ι → sphere (0 : ℂ) 1] F :=
     { toFun w := ⟨r w, SubMulAction.mem_fixedPoints.2 (MulAction.mem_fixedPoints.1 (r w).property)⟩
       map_smul' t w := by
-        rw [SubMulAction.smul_fixedPoints]
+        rw [SubMulAction.fixedPoints.smul]
         refine Subtype.ext ((hr0 _).trans ((hΓ 0 t w ((hWK t w).2 w.property)).trans ?_))
         rw [← hr0]
         exact MulAction.mem_fixedPoints.1 (r w).property t }
-  have hri (x : F) : (r ⟨x, hFW (hF x)⟩ : N) = x := congrArg Subtype.val (hr ⟨x, hF x⟩)
-  exact exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul V hWo
-    (fun v hv ↦ hFW hv) SubMulAction.smul_fixedPoints i r' (continuous_subtypeVal.subtype_mk _)
-    ((continuous_subtypeVal.comp r.continuous).subtype_mk _) (fun x ↦ Subtype.ext (hri x))
-    (Γ.toHomotopy.cast (ContinuousMap.ext fun _ ↦ rfl) rfl) fun s t w ↦ Subtype.ext (hΓ s t w _)
+  -- On underlying points of `N`, `i` is the identity and `r'` is `r`, by definition.
+  have hi (x : F) : (i x : N) = x := rfl
+  have hr' (w : V) : (r' w : N) = r w := rfl
+  have hic : Continuous i := continuous_subtypeVal.subtype_mk _
+  have hr'c : Continuous r' := (continuous_subtypeVal.comp r.continuous).subtype_mk _
+  have hiV : V.subtype.comp i = F.subtype := MulActionHom.ext fun x ↦ hi x
+  have hir : (ContinuousMap.inclusion hFW).comp r = (⟨i ∘ r', hic.comp hr'c⟩ : C(V, V)) :=
+    ContinuousMap.ext fun w ↦ Subtype.ext <| by
+      simp only [ContinuousMap.comp_apply, ContinuousMap.inclusion_apply_coe,
+        ContinuousMap.coe_mk, Function.comp_apply, hi, hr']
+  have hri (x : F) : r' (i x) = x :=
+    Subtype.ext ((hr' _).trans (congrArg Subtype.val (hr ⟨x, hF x⟩)))
+  -- The deformation `Γ`, read on `V`, joins `i ∘ r'` to the identity and commutes with the action.
+  let Γ' : Homotopy (⟨i ∘ r', hic.comp hr'c⟩ : C(V, V)) (ContinuousMap.id V) :=
+    Γ.toHomotopy.cast hir rfl
+  have hΓ' (p : unitInterval × V) : (Γ' p : N) = Γ p :=
+    congrArg Subtype.val (ContinuousMap.Homotopy.cast_apply _ hir rfl p)
+  have hΓV (s : unitInterval) (t : ι → sphere (0 : ℂ) 1) (w : V) :
+      Γ' (s, t • w) = t • Γ' (s, w) :=
+    Subtype.ext <| by rw [SubMulAction.val_smul, hΓ', hΓ']; exact hΓ s t w _
+  -- The result is stated with `V.subtype.comp i`, which is the inclusion `F.subtype`.
+  simpa only [hiV] using
+    exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul V hWo
+      (fun v hv ↦ hFW hv) SubMulAction.fixedPoints.smul i r' hic hr'c hri Γ' hΓV
 
 end TauCeti.ComplexProjectiveSpace
