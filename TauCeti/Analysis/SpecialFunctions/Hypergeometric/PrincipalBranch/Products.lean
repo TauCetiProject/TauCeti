@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
-import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Products
 
 /-!
@@ -77,23 +76,23 @@ theorem gaussHypergeometric_product_15_16_4 {a b c z : ℂ} (hc : ∀ n : ℤ, c
       a * b * (a - c) * (b - c) / (c ^ 2 * (1 - c ^ 2)) * z ^ 2 *
         gaussHypergeometric (1 + a) (1 + b) (2 + c) z *
           gaussHypergeometric (1 - a) (1 - b) (2 - c) z = 1 := by
-  have hF (a b c : ℂ) : AnalyticOnNhd ℂ (gaussHypergeometric a b c) {w | 1 - w ∈ slitPlane} := by
-    simpa only [← gaussHypergeometric_def] using
-      (analyticOnNhd_const (v := Gamma c)).mul (analyticOnNhd_regularizedGaussHypergeometric a b c)
-  refine eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
-    (((hF a b c).mul (hF (-a) (-b) (-c))).add
-      (((analyticOnNhd_const.mul (analyticOnNhd_id.pow 2)).mul (hF (1 + a) (1 + b) (2 + c))).mul
-        (hF (1 - a) (1 - b) (2 - c)))) analyticOnNhd_const (fun w hw => ?_) hz
-  have hw : ‖w‖ < 1 := mem_ball_zero_iff.mp hw
-  have h₁ (k : ℕ) : c ≠ -k := by simpa using hc (-k)
-  have h₂ (k : ℕ) : -c ≠ -k := fun h => hc k (by linear_combination -h)
-  have h₃ (k : ℕ) : 2 + c ≠ -k := fun h => hc (-(k + 2 : ℕ)) (by push_cast; linear_combination h)
-  have h₄ (k : ℕ) : 2 - c ≠ -k := fun h => hc (k + 2 : ℕ) (by push_cast; linear_combination -h)
-  simpa [gaussHypergeometric_eq_ordinaryHypergeometric _ _ h₁ hw,
-    gaussHypergeometric_eq_ordinaryHypergeometric _ _ h₂ hw,
-    gaussHypergeometric_eq_ordinaryHypergeometric _ _ h₃ hw,
-    gaussHypergeometric_eq_ordinaryHypergeometric _ _ h₄ hw] using
-    ordinaryHypergeometric_mul_neg_add_eq_one (a := a) (b := b) hc hw
+  have hp (k : ℕ) : c ≠ -k := by simpa using hc (-k)
+  have hm (k : ℕ) : -c ≠ -k := fun h => hc k (by linear_combination -h)
+  have hΓ {x : ℂ} (hx : ∀ k : ℕ, x ≠ -k) : Gamma (2 + x) = (x + 1) * (x * Gamma x) := by
+    rw [show 2 + x = x + 1 + 1 by ring, Gamma_add_one _ (by simpa using sub_ne_zero.mpr (hx 1)),
+      Gamma_add_one _ (by simpa using hx 0)]
+  have hc₀ : c ≠ 0 := by simpa using hc 0
+  have hc₂ : 1 - c ^ 2 ≠ 0 := by
+    rw [sub_ne_zero, ne_comm, sq_ne_one_iff]
+    exact ⟨by simpa using hc 1, by simpa using hc (-1)⟩
+  have h := congrArg (Gamma c * Gamma (-c) * ·)
+    (regularizedGaussHypergeometric_mul_neg_sub_eq_inv_Gamma_mul a b c hz)
+  rw [mul_inv_cancel₀ (mul_ne_zero (Gamma_ne_zero hp) (Gamma_ne_zero hm))] at h
+  have hΓm : Gamma (2 - c) = (-c + 1) * (-c * Gamma (-c)) := hΓ hm
+  simp only [gaussHypergeometric_def, hΓ hp, hΓm]
+  refine Eq.trans ?_ h
+  field_simp
+  ring
 
 /-- The regularized form of **Elliott's generalized Legendre relation** (DLMF 15.16.5) on the plane
 cut along `(-∞, 0]` and `[1, ∞)`, for all complex `lam`, `mu`, `nu` (DLMF's `λ`, `μ`, `ν`). -/
@@ -106,11 +105,6 @@ theorem regularizedGaussHypergeometric_legendreRelation (lam mu nu : ℂ) {z : �
       regularizedGaussHypergeometric (1 / 2 + lam) (1 / 2 - nu) (1 + lam + mu) z *
         regularizedGaussHypergeometric (1 / 2 - lam) (1 / 2 + nu) (1 + nu + mu) (1 - z) =
       (Gamma (lam + mu + nu + 3 / 2) * Gamma (1 / 2 + mu))⁻¹ := by
-  have hU : IsPreconnected (slitPlane ∩ {w : ℂ | 1 - w ∈ slitPlane}) :=
-    ((starConvex_ofReal_slitPlane one_half_pos).inter
-      (starConvex_ofReal_setOf_one_sub_mem_slitPlane one_half_lt_one)).isPathConnected
-        ⟨by norm_num [mem_slitPlane_iff], by norm_num [mem_slitPlane_iff]⟩
-      |>.isConnected.isPreconnected
   have hF (a b c : ℂ) : AnalyticOnNhd ℂ (regularizedGaussHypergeometric a b c)
       (slitPlane ∩ {w : ℂ | 1 - w ∈ slitPlane}) :=
     (analyticOnNhd_regularizedGaussHypergeometric a b c).mono inter_subset_right
@@ -118,18 +112,14 @@ theorem regularizedGaussHypergeometric_legendreRelation (lam mu nu : ℂ) {z : �
       (slitPlane ∩ {w : ℂ | 1 - w ∈ slitPlane}) :=
     (analyticOnNhd_regularizedGaussHypergeometric a b c).comp
       (analyticOnNhd_const.sub analyticOnNhd_id) fun w hw => by simpa using hw.1
-  -- the two series converge on a neighborhood of `1 / 2`
-  have h₀ : (1 / 2 : ℂ) ∈ ball 0 1 ∩ ball 1 1 := by norm_num [dist_eq_norm]
-  refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
+  refine eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball
     ((((hF (1 / 2 + lam) (-1 / 2 - nu) (1 + lam + mu)).mul
         (hG (1 / 2 - lam) (1 / 2 + nu) (1 + nu + mu))).add
       ((hF (1 / 2 + lam) (1 / 2 - nu) (1 + lam + mu)).mul
         (hG (-1 / 2 - lam) (1 / 2 + nu) (1 + nu + mu)))).sub
       ((hF (1 / 2 + lam) (1 / 2 - nu) (1 + lam + mu)).mul
-        (hG (1 / 2 - lam) (1 / 2 + nu) (1 + nu + mu)))) analyticOnNhd_const hU
-    (z₀ := 1 / 2) ⟨by norm_num [mem_slitPlane_iff], by norm_num [mem_slitPlane_iff]⟩
-    (Filter.eventually_of_mem ((isOpen_ball.inter isOpen_ball).mem_nhds h₀) fun w hw => ?_)
-    ⟨hz₀, hz₁⟩
+        (hG (1 / 2 - lam) (1 / 2 + nu) (1 + nu + mu)))) analyticOnNhd_const
+    (fun w hw => ?_) ⟨hz₀, hz₁⟩
   have hw₀ : ‖w‖ < 1 := mem_ball_zero_iff.mp hw.1
   have hw₁ : ‖1 - w‖ < 1 := by simpa [dist_eq_norm'] using hw.2
   simpa [regularizedGaussHypergeometric_eq_regularizedGaussHGFun, hw₀, hw₁] using
