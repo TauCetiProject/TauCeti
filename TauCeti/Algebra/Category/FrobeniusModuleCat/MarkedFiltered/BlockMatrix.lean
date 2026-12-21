@@ -17,13 +17,17 @@ public import TauCeti.Order.Fin.Basic
 /-!
 # Block-matrix models for marked filtered Frobenius modules
 
-When each graded piece `P i` carries a finite basis `b i` indexed by `α i` over a commutative
-ring `S` with a shift, marked filtered modules with graded tuple `P` correspond to block upper
-triangular matrices over `Σ i, α i` whose diagonal blocks are the system matrices of `P i`
-(`MarkedFilteredModule.ofBlockTriangular`, `MarkedFilteredModule.exists_iso_ofBlockTriangular`),
-modulo block upper unitriangular gauge equivalence
+Fix a commutative ring `S` with shift `τ` and a finite basis `b i` indexed by `α i` for each
+graded piece `P i`. A block upper triangular matrix over `Σ i, α i` with diagonal blocks given
+by the system matrices of `P i` defines a marked filtered module
+(`MarkedFilteredModule.ofBlockTriangular`). Two such models are isomorphic exactly when they
+are related by block upper unitriangular gauge equivalence
 (`MarkedFilteredModule.nonempty_iso_ofBlockTriangular_iff`). The correspondence on individual
 morphisms is `MarkedFilteredModule.homEquivGauge`.
+
+If scalar extension along `τ` preserves finite limits, every marked filtered module with
+graded tuple `P` is isomorphic to such a model
+(`MarkedFilteredModule.exists_iso_ofBlockTriangular`).
 
 ## References
 
@@ -723,8 +727,9 @@ private lemma extendLeadingBasis_proj (M : MarkedFilteredModule P) (i : Fin n)
   rw [M.stepCarrierIsoProd_inv_apply, map_zero, zero_add, M.proj_apply_stepCarrierSection]
 
 omit [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] in
-/-- A marked filtered module with bases on the graded pieces admits leading bases compatible
-with the filtration inclusions and projections. -/
+/-- If scalar extension along `τ` preserves finite limits, a marked filtered module with
+bases on the graded pieces admits leading bases compatible with the filtration inclusions
+and projections. -/
 theorem MarkedFilteredModule.exists_compatible_leadingBases (M : MarkedFilteredModule P) :
     ∃ (e : ∀ k : Fin (n + 1), Module.Basis (LeadingIdx α k) S (M.step k).carrier),
       (∀ (i : Fin n) (p : LeadingIdx α i.castSucc),
@@ -794,8 +799,9 @@ theorem MarkedFilteredModule.blockTriangular_of_compatible_leadingBases (M : Mar
     exact (hstep_mat i.succ (LeadingIdx.last i a₁) (LeadingIdx.last i a₂)).symm.trans
       (congrFun (congrFun h a₁) a₂)
 
-/-- Every marked filtered module with finite free graded pieces and chosen finite bases is
-isomorphic to a block upper triangular model. -/
+/-- If scalar extension along `τ` preserves finite limits, every marked filtered module
+with finite free graded pieces and chosen finite bases is isomorphic to a block upper triangular
+model. -/
 theorem MarkedFilteredModule.exists_iso_ofBlockTriangular (M : MarkedFilteredModule P) :
     ∃ (A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S) (hA : A.BlockTriangular Sigma.fst)
       (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂),
