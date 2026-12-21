@@ -67,6 +67,13 @@ theorem _root_.Submonoid.map_symm_eq_iff_map_eq {T : Γ ≃* Γ'} :
   · exact Submonoid.map_comap_eq_of_surjective T.surjective Q
   · exact Submonoid.comap_map_eq_of_injective T.injective P
 
+/-- Mapping a submonoid by the inverse equivalence gives the same inclusion as mapping the
+other submonoid by the forward equivalence. -/
+@[to_additive]
+theorem _root_.Submonoid.map_symm_le_iff_le_map {T : Γ ≃* Γ'} :
+    Q.map T.symm ≤ P ↔ Q ≤ P.map T := by
+  rw [Submonoid.map_le_iff_le_comap, Submonoid.comap_equiv_eq_map_symm, MulEquiv.symm_symm]
+
 /-- An intertwining identity on a submonoid reverses on its image. -/
 @[to_additive]
 theorem apply_symm_eq_symm_apply_of_le_map (T : Γ ≃* Γ') (S : Λ ≃ Λ')
