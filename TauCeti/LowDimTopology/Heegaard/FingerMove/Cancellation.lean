@@ -131,14 +131,16 @@ theorem fingerMoveTipGenerator_eq_self (hg : g ∈ H.fingerMoveTipGenerators hP 
     simpa using hg.symm
   · simp [hi]
 
-/-- The generators using the second new point and those using the first are disjoint. -/
+/-- For distinct `k ≠ l`, the generators using `Sum.inr k` and those using `Sum.inr l` are
+disjoint. -/
 theorem disjoint_fingerMoveTipGenerators {k l : Fin 2} (hkl : k ≠ l) :
     Disjoint (H.fingerMoveTipGenerators hP k) (H.fingerMoveTipGenerators hP l) :=
   Set.disjoint_left.mpr fun _ hk hl => hkl (Sum.inr_injective (hk.symm.trans hl))
 
 variable (H hP) in
 /-- **Exchanging the new point.** The generators using the new point `Sum.inr k` correspond to
-those using `Sum.inr l`, by using the other new point on the `α`-curve of the finger. -/
+those using `Sum.inr l`, by replacing the point on the `α`-curve of the finger with `Sum.inr l`.
+For `k ≠ l` this exchanges the two new points; for `k = l` it is the identity. -/
 def fingerMoveTipEquiv (k l : Fin 2) :
     H.fingerMoveTipGenerators hP k ≃ H.fingerMoveTipGenerators hP l where
   toFun g := ⟨H.fingerMoveTipGenerator hP g
@@ -221,7 +223,7 @@ private theorem TipPrecedes.trans {g g' g'' : (H.fingerMove hP).Generator}
   · rw [hc]
     exact add_nonneg h0 h0'
   · rw [hc] at h
-    exact le_antisymm (eq_neg_of_add_eq_zero_left h ▸ neg_nonpos.mpr h0') h0
+    exact ((add_eq_zero_iff_of_nonneg_left h0 h0').mp h).1
 
 private theorem WeaklyAdmissible.not_tipPrecedes_self (hW : H.WeaklyAdmissible)
     (g : (H.fingerMove hP).Generator) : ¬TipPrecedes g g := by
@@ -263,8 +265,8 @@ private theorem tipPrecedes_of_hatCoefficient_ne_zero (χ' : Region ⊕ Fin 2 �
   have hinl : (D + -T) ∘ Sum.inl = D ∘ Sum.inl := by
     ext r
     simp [T]
-  refine ⟨D + -T, hE, fun z => by simpa [T] using hz z, hinl ▸ fun r => hD0 (Sum.inl r),
-    fun h0 => hgg' (Subtype.ext ?_)⟩
+  refine ⟨D + -T, hE, fun z => by simpa [T] using hz z,
+    by rw [hinl]; exact fun r => hD0 (Sum.inl r), fun h0 => hgg' (Subtype.ext ?_)⟩
   -- A domain between two generators using the same new point is the transport of its
   -- restriction to the old regions, here zero.
   have hE' : (H.fingerMove hP).IsDomainBetween
@@ -280,8 +282,7 @@ variable (hP) in
 /-- **The pairs of new generators can be cancelled.** When the original diagram is weakly
 admissible, the block of the hat differential of the diagram after a finger move, from the chains
 on the generators using the second new point to the coefficients on those using the first, is
-bijective: it is unitriangular for the order in which `g` precedes `g'` when a domain from `g` to
-`g'` avoiding the basepoints is nonnegative and nonzero on the old regions. -/
+bijective. -/
 theorem WeaklyAdmissible.bijective_blockEliminationPivot_fingerMove (hW : H.WeaklyAdmissible)
     (χ : Region → ℤ) (e : ℤ) :
     Function.Bijective (((H.fingerMove hP).hatDifferential
