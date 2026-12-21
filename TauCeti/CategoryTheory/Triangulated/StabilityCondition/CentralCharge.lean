@@ -183,7 +183,7 @@ theorem norm_le_mul_inv_mul_norm_of_norm_sub_le {V : Type*} [SeminormedAddCommGr
   set a' := W'.toIntLinearMap.liftBaseChange ℝ x
   have h₃ : ‖a‖ ≤ ‖a'‖ + ‖a' - a‖ := by
     simpa [norm_sub_rev] using norm_le_norm_add_norm_sub' a a'
-  rw [mul_right_comm, ← div_eq_mul_inv, le_div_iff₀ (by linarith)]
+  rw [mul_right_comm, ← div_eq_mul_inv, le_div_iff₀ (sub_pos.2 hKε)]
   rcases le_or_gt 0 K with hK | hK
   · nlinarith [mul_le_mul_of_nonneg_left h₃ hK, mul_le_mul_of_nonneg_left h₂ hK]
   · -- For `K < 0` the bound forces `‖L x‖ = 0` and `W_ℝ x = 0`, hence `W'_ℝ x = 0`.

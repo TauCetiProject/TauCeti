@@ -7,19 +7,19 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.SupportProperty
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.WeakPreStability
-import Mathlib.RingTheory.Flat.TorsionFree
+public import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
 # The support property of weak pre-stability conditions
 
 Let `C` be an essentially small pretriangulated category and `v : K₀(C) →+ Λ` a class map to an
 additive commutative group `Λ`. Write `Λ_ℝ = ℝ ⊗[ℤ] Λ` and, for a weak pre-stability condition `σ`
-with central charge `Z : Λ →+ ℂ`, write `Z_ℝ = σ.realCharge : Λ_ℝ →ₗ[ℝ] ℂ` for the real-linear
-extension of `Z`. The weak pre-stability condition `σ` has the *support property* with respect to a
-quadratic form `Q` on `Λ_ℝ` (BLMNPS, §14.1, after Lemma 14.8, as in Definition 12.2) when `Q` is
-negative definite on the kernel of `Z_ℝ` and `Q (1 ⊗ v[E]) ≥ 0` for every object `E` of every
-slice, those of central charge zero included. A *weak stability condition* is a weak pre-stability
-condition with the support property for some quadratic form.
+with central charge `Z : Λ →+ ℂ`, write `Z_ℝ = Z.toIntLinearMap.liftBaseChange ℝ : Λ_ℝ →ₗ[ℝ] ℂ` for
+the real-linear extension of `Z`. The weak pre-stability condition `σ` has the *support property*
+with respect to a quadratic form `Q` on `Λ_ℝ` (BLMNPS, §14.1, after Lemma 14.8, as in
+Definition 12.2) when `Q` is negative definite on the kernel of `Z_ℝ` and `Q (1 ⊗ v[E]) ≥ 0` for
+every object `E` of every slice, those of central charge zero included. A *weak stability
+condition* is a weak pre-stability condition with the support property for some quadratic form.
 
 Since the objects of central charge zero count, the support property forces their classes to
 vanish: for such an object `E` of a slice, `1 ⊗ v[E]` lies in the kernel of `Z_ℝ`, where `Q` is
@@ -41,8 +41,6 @@ zero-charge part contains only zero objects
 
 ## Main definitions
 
-* `TauCeti.WeakPreStabilityCondition.realCharge σ`: the real-linear extension `Z_ℝ` of the central
-  charge.
 * `TauCeti.WeakPreStabilityCondition.SupportProperty σ Q`: the support property of `σ` with respect
   to the quadratic form `Q`.
 * `TauCeti.WeakStabilityCondition v`: the weak stability conditions with respect to `v`.
@@ -56,7 +54,7 @@ zero-charge part contains only zero objects
   slice with central charge zero has `1 ⊗ v[E] = 0` in `Λ_ℝ`.
 * `TauCeti.WeakStabilityCondition.one_tmul_eq_zero_of_zeroCharge`,
   `TauCeti.WeakStabilityCondition.eq_zero_of_zeroCharge`: the classes of the objects of `A⁰(σ)`
-  vanish in `Λ_ℝ`, and in `Λ` when `Λ` is torsion-free.
+  vanish in `Λ_ℝ`, and in `Λ` when `Λ` is flat over `ℤ`, that is torsion-free.
 * `TauCeti.WeakPreStabilityCondition.exists_supportProperty_iff_exists_norm_le`: the support
   property in its norm form.
 * `TauCeti.PreStabilityCondition.supportProperty_toWeakPreStabilityCondition_iff`,
@@ -70,9 +68,10 @@ zero-charge part contains only zero objects
 The support property is a structure with two fields, `σ.Z ∈ negDefKernelCharges Q` and the
 nonnegativity of `Q` on the classes of the objects of the slices, exactly as
 `TauCeti.PreStabilityCondition.SupportProperty`; the two notions differ only in the weak
-pre-stability conditions they apply to. Torsion-freeness of `Λ` is `Module.IsTorsionFree ℤ Λ`,
-which instance search derives from `Module.Free ℤ Λ` and from `HasUniqueDiv Λ`. Over `ℤ` it is
-flatness, which makes `x ↦ 1 ⊗ x` injective (`Module.Flat.tensorProduct_mk_injective`).
+pre-stability conditions they apply to. The statement in `Λ` assumes `Module.Flat ℤ Λ`, which makes
+`x ↦ 1 ⊗ x` injective (`Module.Flat.tensorProduct_mk_injective`). Over `ℤ` flatness is
+torsion-freeness, and instance search derives it from `Module.Free ℤ Λ` and from
+`Module.IsTorsionFree ℤ Λ`.
 
 ## References
 
@@ -109,17 +108,6 @@ namespace WeakPreStabilityCondition
 
 variable {v : TriangulatedK0.{w} C →+ Λ} (σ : WeakPreStabilityCondition v)
 
-/-- The real-linear extension `Z_ℝ : ℝ ⊗[ℤ] Λ →ₗ[ℝ] ℂ` of the central charge `Z : Λ →+ ℂ` of a
-weak pre-stability condition. -/
-noncomputable def realCharge : ℝ ⊗[ℤ] Λ →ₗ[ℝ] ℂ :=
-  σ.Z.toIntLinearMap.liftBaseChange ℝ
-
-theorem realCharge_def : σ.realCharge = σ.Z.toIntLinearMap.liftBaseChange ℝ := (rfl)
-
-@[simp]
-theorem realCharge_tmul (r : ℝ) (x : Λ) : σ.realCharge (r ⊗ₜ x) = r • σ.Z x := by
-  simp [realCharge_def]
-
 /-- The support property of a weak pre-stability condition `σ` with respect to a quadratic form
 `Q` on `ℝ ⊗[ℤ] Λ` (BLMNPS, §14.1, after Lemma 14.8, as in Definition 12.2): `Q` is negative
 definite on the kernel of the real-linear extension `Z_ℝ` of the central charge, and
@@ -134,12 +122,13 @@ structure SupportProperty (Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)) : Prop where
 
 variable {σ}
 
-/-- The support property of `σ` with respect to `Q` in terms of `Z_ℝ = σ.realCharge`: `Q x < 0` for
-every nonzero `x` with `Z_ℝ x = 0`, and `Q (1 ⊗ v[E]) ≥ 0` for every object `E` of every slice. -/
+/-- The support property of `σ` with respect to `Q` in terms of the real-linear extension `Z_ℝ` of
+the central charge: `Q x < 0` for every nonzero `x` with `Z_ℝ x = 0`, and `Q (1 ⊗ v[E]) ≥ 0` for
+every object `E` of every slice. -/
 theorem supportProperty_iff {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)} :
-    σ.SupportProperty Q ↔ (∀ x, σ.realCharge x = 0 → x ≠ 0 → Q x < 0) ∧
+    σ.SupportProperty Q ↔ (∀ x, σ.Z.toIntLinearMap.liftBaseChange ℝ x = 0 → x ≠ 0 → Q x < 0) ∧
       ∀ {φ : ℝ} {E : C}, σ.slicing.P φ E → 0 ≤ Q ((1 : ℝ) ⊗ₜ v (TriangulatedK0.of E)) := by
-  rw [realCharge_def, ← mem_negDefKernelCharges]
+  rw [← mem_negDefKernelCharges]
   exact ⟨fun h ↦ ⟨h.Z_mem_negDefKernelCharges, h.nonneg_of_mem⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- **Objects of central charge zero have class zero in `ℝ ⊗[ℤ] Λ`** (BLMNPS, Remark 14.9). Under
@@ -172,18 +161,6 @@ theorem exists_supportProperty_iff_exists_norm_le [FiniteDimensional ℝ (ℝ �
     obtain ⟨Q, hQ, hQ'⟩ := h.2 ⟨K, hK, fun _ _ hE ↦ hK' hE⟩
     exact ⟨Q, hQ, fun hE ↦ hQ' _ hE⟩
 
-/-- A weak pre-stability condition whose zero-charge part `A⁰(σ)` contains only zero objects has
-the support property with respect to `Q` exactly when the pre-stability condition
-`σ.toPreStabilityCondition h` has it. -/
-@[simp]
-theorem supportProperty_toPreStabilityCondition_iff (h : ∀ E, σ.zeroCharge E → IsZero E)
-    {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)} :
-    (σ.toPreStabilityCondition h).SupportProperty Q ↔ σ.SupportProperty Q :=
-  ⟨fun hQ ↦ ⟨by simpa using hQ.Z_mem_negDefKernelCharges,
-      fun {φ _} hE ↦ hQ.nonneg_of_mem (φ := φ) (by simpa using hE)⟩,
-    fun hQ ↦ ⟨by simpa using hQ.Z_mem_negDefKernelCharges,
-      fun {φ _} hE ↦ hQ.nonneg_of_mem (φ := φ) (by simpa using hE)⟩⟩
-
 end WeakPreStabilityCondition
 
 /-- A pre-stability condition has the support property with respect to `Q` as a weak pre-stability
@@ -192,11 +169,20 @@ condition exactly when it has it as a pre-stability condition. -/
 theorem PreStabilityCondition.supportProperty_toWeakPreStabilityCondition_iff
     {v : TriangulatedK0.{w} C →+ Λ} (σ : PreStabilityCondition v)
     {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)} :
-    σ.toWeakPreStabilityCondition.SupportProperty Q ↔ σ.SupportProperty Q :=
-  ⟨fun hQ ↦ ⟨by simpa using hQ.Z_mem_negDefKernelCharges,
-      fun {φ _} hE ↦ hQ.nonneg_of_mem (φ := φ) (by simpa using hE)⟩,
-    fun hQ ↦ ⟨by simpa using hQ.Z_mem_negDefKernelCharges,
-      fun {φ _} hE ↦ hQ.nonneg_of_mem (φ := φ) (by simpa using hE)⟩⟩
+    σ.toWeakPreStabilityCondition.SupportProperty Q ↔ σ.SupportProperty Q := by
+  simp [WeakPreStabilityCondition.supportProperty_iff, supportProperty_iff, realCharge_def]
+
+/-- A weak pre-stability condition whose zero-charge part `A⁰(σ)` contains only zero objects has
+the support property with respect to `Q` exactly when the pre-stability condition
+`σ.toPreStabilityCondition h` has it. -/
+@[simp]
+theorem WeakPreStabilityCondition.supportProperty_toPreStabilityCondition_iff
+    {v : TriangulatedK0.{w} C →+ Λ} {σ : WeakPreStabilityCondition v}
+    (h : ∀ E, σ.zeroCharge E → IsZero E) {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)} :
+    (σ.toPreStabilityCondition h).SupportProperty Q ↔ σ.SupportProperty Q := by
+  -- `σ` is the weak pre-stability condition of `σ.toPreStabilityCondition h`.
+  have hσ : (σ.toPreStabilityCondition h).toWeakPreStabilityCondition = σ := by ext <;> simp
+  rw [← PreStabilityCondition.supportProperty_toWeakPreStabilityCondition_iff, hσ]
 
 variable (v : TriangulatedK0.{w} C →+ Λ) in
 /-- A weak stability condition with respect to the class map `v : K₀(C) →+ Λ` (BLMNPS, §14.1, after
@@ -220,10 +206,10 @@ theorem one_tmul_eq_zero_of_zeroCharge (hE : σ.zeroCharge E) :
   σ.exists_supportProperty.elim fun _ hQ ↦
     hQ.one_tmul_eq_zero_of_mem (σ.zeroCharge_def.1 hE).1 (σ.zeroCharge_def.1 hE).2
 
-/-- **The zero-charge part has class zero** (BLMNPS, Remark 14.9): for `Λ` torsion-free, for
-instance free, every object `E` of the zero-charge part `A⁰(σ)` of a weak stability condition has
-`v[E] = 0`. -/
-theorem eq_zero_of_zeroCharge [Module.IsTorsionFree ℤ Λ] (hE : σ.zeroCharge E) :
+/-- **The zero-charge part has class zero** (BLMNPS, Remark 14.9): for `Λ` flat over `ℤ`, that is
+torsion-free, for instance free, every object `E` of the zero-charge part `A⁰(σ)` of a weak
+stability condition has `v[E] = 0`. -/
+theorem eq_zero_of_zeroCharge [Module.Flat ℤ Λ] (hE : σ.zeroCharge E) :
     v (TriangulatedK0.of E) = 0 :=
   (injective_iff_map_eq_zero _).1 (Module.Flat.tensorProduct_mk_injective ℤ Λ ℝ) _
     (σ.one_tmul_eq_zero_of_zeroCharge hE)
