@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.RatFunc.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.ExtendScalars
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.PurelyTranscendental
 
@@ -27,9 +28,13 @@ polynomial `QuadraticMap.toMvPolynomial`.
 * `QuadraticForm.anisotropic_extendScalars_mvPolynomial_iff`,
   `QuadraticForm.anisotropic_extendScalars_polynomial_iff`: `Q` is anisotropic over the
   polynomial rings `K[T]`, in any set of variables, and `K[t]` exactly when it is anisotropic.
+* `QuadraticForm.anisotropic_extendScalars_isFractionRing_mvPolynomial_iff`,
+  `QuadraticForm.anisotropic_extendScalars_isFractionRing_polynomial_iff`: the same over the total
+  rings of fractions `K(T)` of `K[T]` and `K(t)` of `K[t]` (the rational function fields when `K`
+  is a domain), in any model.
 * `QuadraticForm.anisotropic_extendScalars_fractionRing_mvPolynomial_iff`,
-  `QuadraticForm.anisotropic_extendScalars_ratFunc_iff`: the same over the rational function
-  fields `K(T)` and `K(t)`.
+  `QuadraticForm.anisotropic_extendScalars_ratFunc_iff`: the simp forms for the models
+  `FractionRing (MvPolynomial σ K)` and, for a domain `K`, the field `RatFunc K`.
 
 ## References
 
@@ -54,7 +59,7 @@ anisotropic over `K` (Elman--Karpenko--Merkurjev, Lemma 7.15). -/
 @[simp]
 theorem anisotropic_extendScalars_mvPolynomial_iff {σ : Type*} :
     (extendScalars (MvPolynomial σ K) Q).Anisotropic ↔ Q.Anisotropic := by
-  rw [← anisotropic_toMvPolynomial_iff, toMvPolynomial_extendScalars,
+  rw [anisotropic_extendScalars_iff_map_toMvPolynomial,
     Q.toMvPolynomial_isHomogeneous.anisotropic_map_algebraMap_mvPolynomial_iff,
     anisotropic_toMvPolynomial_iff]
 
@@ -63,29 +68,45 @@ theorem anisotropic_extendScalars_mvPolynomial_iff {σ : Type*} :
 @[simp]
 theorem anisotropic_extendScalars_polynomial_iff :
     (extendScalars K[X] Q).Anisotropic ↔ Q.Anisotropic := by
-  rw [← anisotropic_toMvPolynomial_iff, toMvPolynomial_extendScalars,
+  rw [anisotropic_extendScalars_iff_map_toMvPolynomial,
     Q.toMvPolynomial_isHomogeneous.anisotropic_map_algebraMap_polynomial_iff,
     anisotropic_toMvPolynomial_iff]
 
 /-- **Anisotropic forms stay anisotropic over purely transcendental extensions**
 (Elman--Karpenko--Merkurjev, Lemma 7.15): a quadratic form `Q` over a commutative ring `K` is
-anisotropic over the rational function field `K(T)`, the total ring of fractions of `K[T]`, in any
-set `σ` of variables, exactly when it is anisotropic over `K`. -/
-@[simp]
-theorem anisotropic_extendScalars_fractionRing_mvPolynomial_iff {σ : Type*} :
-    (extendScalars (FractionRing (MvPolynomial σ K)) Q).Anisotropic ↔ Q.Anisotropic := by
-  rw [← anisotropic_toMvPolynomial_iff, toMvPolynomial_extendScalars,
-    Q.toMvPolynomial_isHomogeneous.anisotropic_map_algebraMap_fractionRing_mvPolynomial_iff,
+anisotropic over the total ring of fractions `L = K(T)` of `K[T]` (the rational function field when
+`K` is a domain), in any set `σ` of variables, exactly when it is anisotropic over `K`. -/
+theorem anisotropic_extendScalars_isFractionRing_mvPolynomial_iff (σ L : Type*) [CommRing L]
+    [Algebra K L] [Algebra (MvPolynomial σ K) L] [IsScalarTower K (MvPolynomial σ K) L]
+    [IsFractionRing (MvPolynomial σ K) L] :
+    (extendScalars L Q).Anisotropic ↔ Q.Anisotropic := by
+  rw [anisotropic_extendScalars_iff_map_toMvPolynomial,
+    Q.toMvPolynomial_isHomogeneous.anisotropic_map_algebraMap_isFractionRing_mvPolynomial_iff σ L,
     anisotropic_toMvPolynomial_iff]
 
-/-- **Anisotropic forms stay anisotropic over a rational function field**
-(Elman--Karpenko--Merkurjev, Lemma 7.15): a quadratic form `Q` over a domain `K` is anisotropic
-over `K(t)` exactly when it is anisotropic over `K`. -/
+/-- **Anisotropic forms stay anisotropic over a rational function field in one variable**
+(Elman--Karpenko--Merkurjev, Lemma 7.15): a quadratic form `Q` is anisotropic over the total ring
+of fractions `L = K(t)` of `K[t]` (the rational function field when `K` is a domain) exactly when
+it is anisotropic over `K`. -/
+theorem anisotropic_extendScalars_isFractionRing_polynomial_iff (L : Type*) [CommRing L]
+    [Algebra K L] [Algebra K[X] L] [IsScalarTower K K[X] L] [IsFractionRing K[X] L] :
+    (extendScalars L Q).Anisotropic ↔ Q.Anisotropic := by
+  rw [anisotropic_extendScalars_iff_map_toMvPolynomial,
+    Q.toMvPolynomial_isHomogeneous.anisotropic_map_algebraMap_isFractionRing_polynomial_iff L,
+    anisotropic_toMvPolynomial_iff]
+
+/-- The simp form of `anisotropic_extendScalars_isFractionRing_mvPolynomial_iff` for the model
+`FractionRing (MvPolynomial σ K)` of `K(T)`. -/
+@[simp]
+theorem anisotropic_extendScalars_fractionRing_mvPolynomial_iff {σ : Type*} :
+    (extendScalars (FractionRing (MvPolynomial σ K)) Q).Anisotropic ↔ Q.Anisotropic :=
+  anisotropic_extendScalars_isFractionRing_mvPolynomial_iff σ _
+
+/-- The simp form of `anisotropic_extendScalars_isFractionRing_polynomial_iff` for the field
+`RatFunc K` of rational functions over a domain `K`. -/
 @[simp]
 theorem anisotropic_extendScalars_ratFunc_iff [IsDomain K] :
-    (extendScalars (RatFunc K) Q).Anisotropic ↔ Q.Anisotropic := by
-  rw [← anisotropic_toMvPolynomial_iff, toMvPolynomial_extendScalars,
-    Q.toMvPolynomial_isHomogeneous.anisotropic_map_algebraMap_ratFunc_iff,
-    anisotropic_toMvPolynomial_iff]
+    (extendScalars (RatFunc K) Q).Anisotropic ↔ Q.Anisotropic :=
+  anisotropic_extendScalars_isFractionRing_polynomial_iff _
 
 end QuadraticForm
