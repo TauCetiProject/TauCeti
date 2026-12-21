@@ -6,12 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Group.WordMetric.Basic
-public import Mathlib.GroupTheory.Index
-public import Mathlib.GroupTheory.Finiteness
 import Mathlib.Data.Fintype.Order
-import Mathlib.Algebra.BigOperators.Group.List.Basic
-import Mathlib.Algebra.Order.Floor.Semiring
-import Mathlib.Algebra.Group.Subgroup.Finite
 
 /-!
 # Quasiconvex subgroups for a generating family
@@ -66,20 +61,6 @@ theorem IsQuasiconvex.nonneg (hH : P.IsQuasiconvex H K) : 0 ≤ K := by
   obtain ⟨h, _, hd⟩ := hH.exists_wordLength_le he (by simp) 0
   exact (Nat.cast_nonneg _).trans hd
 
-/-- The whole group is quasiconvex with constant zero. -/
-theorem isQuasiconvex_top : P.IsQuasiconvex ⊤ 0 := by
-  intro l _ _ k
-  exact ⟨P.wordProd (l.take k), Subgroup.mem_top _, by simp⟩
-
-/-- The trivial subgroup is quasiconvex with constant zero. -/
-theorem isQuasiconvex_bot : P.IsQuasiconvex ⊥ 0 := by
-  intro l hl hm k
-  have hp : P.wordProd l = 1 := Subgroup.mem_bot.mp hm
-  have hlen : l.length = 0 := by simpa [hp] using hl.eq.symm
-  have he : l = [] := List.length_eq_zero_iff.mp hlen
-  subst l
-  exact ⟨1, Subgroup.one_mem _, by simp⟩
-
 /-- A subgroup whose elements have uniformly bounded word length is quasiconvex
 with the same bound. -/
 theorem isQuasiconvex_of_wordLength_le
@@ -108,19 +89,15 @@ theorem isQuasiconvex_of_exists_wordLength_le
     P.IsQuasiconvex H K :=
   fun l _ _ k ↦ h (P.wordProd (l.take k))
 
-/-- For a finite-index subgroup every element lies within a uniformly bounded word distance
-of the subgroup. The bound uses representatives of the left cosets of the inverses. -/
-theorem exists_wordLength_le_of_finiteIndex (P : Group.Generators G ι) (H : Subgroup G)
-    [H.FiniteIndex] (g : G) :
-    ∃ h ∈ H, P.wordLength (g⁻¹ * h) ≤ ⨆ q : G ⧸ H, P.wordLength q.out := by
-  let q : G ⧸ H := QuotientGroup.mk g⁻¹
-  have hm : g * q.out ∈ H := by
-    have he : (g⁻¹)⁻¹ * q.out ∈ H := by
-      exact QuotientGroup.eq.mp (QuotientGroup.out_eq' q).symm
-    simpa only [inv_inv] using he
-  refine ⟨g * q.out, hm, ?_⟩
-  simpa only [inv_mul_cancel_left] using
-    (Finite.le_ciSup (fun r : G ⧸ H ↦ P.wordLength r.out) q)
+/-- The whole group is quasiconvex with constant zero. -/
+@[simp]
+theorem isQuasiconvex_top : P.IsQuasiconvex ⊤ 0 :=
+  isQuasiconvex_of_exists_wordLength_le fun g ↦ ⟨g, Subgroup.mem_top _, by simp⟩
+
+/-- The trivial subgroup is quasiconvex with constant zero. -/
+@[simp]
+theorem isQuasiconvex_bot : P.IsQuasiconvex ⊥ 0 :=
+  isQuasiconvex_of_wordLength_le fun g hg ↦ by simp [Subgroup.mem_bot.mp hg]
 
 /-- Every finite-index subgroup is quasiconvex, with no finiteness assumption on the
 generating family. -/
@@ -130,17 +107,6 @@ theorem isQuasiconvex_of_finiteIndex [H.FiniteIndex] :
   intro g
   obtain ⟨h, hh, hd⟩ := P.exists_wordLength_le_of_finiteIndex H g
   exact ⟨h, hh, by exact_mod_cast hd⟩
-
-/-- Distances between successive prefix products of any word are at most one. -/
-theorem wordLength_inv_wordProd_take_mul_wordProd_take_succ (P : Group.Generators G ι)
-    (l : List (ι × Bool)) (k : ℕ) :
-    P.wordLength ((P.wordProd (l.take k))⁻¹ * P.wordProd (l.take (k + 1))) ≤ 1 := by
-  rw [List.take_add_one]
-  by_cases hk : k < l.length
-  · simp only [List.getElem?_eq_getElem hk, Option.toList_some, wordProd_append,
-      inv_mul_cancel_left]
-    exact P.wordLength_wordProd_le [l[k]]
-  · simp [List.getElem?_eq_none (Nat.le_of_not_gt hk)]
 
 /-- A quasiconvex subgroup has a short factorization of each element into subgroup elements
 of bounded length. In particular the bound on the number of factors is the original word
@@ -176,16 +142,14 @@ theorem IsQuasiconvex.exists_prod_eq (hH : P.IsQuasiconvex H K) {h : G} (hh : h 
     refine ⟨H.mul_mem (H.inv_mem (hbH k)) (hbH (k + 1)), ?_⟩
     have hstep : (P.wordLength ((p k)⁻¹ * p (k + 1)) : ℝ) ≤ 1 := by
       exact_mod_cast P.wordLength_inv_wordProd_take_mul_wordProd_take_succ l k
-    have he : (b k)⁻¹ * b (k + 1) =
-        ((p k)⁻¹ * b k)⁻¹ * ((p k)⁻¹ * p (k + 1)) * ((p (k + 1))⁻¹ * b (k + 1)) := by
-      group
-    rw [he]
-    have hle₁ := P.wordLength_mul_le (((p k)⁻¹ * b k)⁻¹) ((p k)⁻¹ * p (k + 1))
-    have hle₂ := P.wordLength_mul_le
-      (((p k)⁻¹ * b k)⁻¹ * ((p k)⁻¹ * p (k + 1))) ((p (k + 1))⁻¹ * b (k + 1))
-    simp only [wordLength_inv] at hle₁
-    exact (Nat.cast_le.mpr (hle₂.trans (Nat.add_le_add_right hle₁ _))).trans
-      (by push_cast; linarith [hb k, hb (k + 1)])
+    let := P.normedGroup
+    have hdist := dist_triangle4_left (p k) (p (k + 1)) (b k) (b (k + 1))
+    -- The induced word metric evaluates to the length of the left difference.
+    change (P.wordLength ((b k)⁻¹ * b (k + 1)) : ℝ) ≤
+      (P.wordLength ((p k)⁻¹ * p (k + 1)) : ℝ) +
+      ((P.wordLength ((p k)⁻¹ * b k) : ℝ) +
+        (P.wordLength ((p (k + 1))⁻¹ * b (k + 1)) : ℝ)) at hdist
+    exact hdist.trans (by linarith [hb k, hb (k + 1)])
   · simpa only [div_eq_mul_inv, inv_inv, hstart, hend, inv_one, one_mul] using
       List.prod_range_div' l.length (fun k ↦ (b k)⁻¹)
   · simp [hl.eq]
