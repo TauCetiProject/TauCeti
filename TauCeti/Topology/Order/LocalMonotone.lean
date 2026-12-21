@@ -233,28 +233,27 @@ theorem monotoneOn_Icc_of_eventually_le [ConditionallyCompleteLinearOrder α] [T
     (hr : ∀ x ∈ Ico a b, ∀ᶠ y in 𝓝[>] x, f x ≤ f y)
     (hl : ∀ x ∈ Ioc a b, ∀ᶠ y in 𝓝[<] x, f y ≤ f x) : MonotoneOn f (Icc a b) := by
   intro x hx y hy hxy
-  -- Let `c` be the least upper bound of the points `t ∈ [x, y]` with `f x ≤ f t`.
-  have hxB : x ∈ {t ∈ Icc x y | f x ≤ f t} := ⟨left_mem_Icc.2 hxy, le_rfl⟩
-  obtain ⟨c, hc⟩ : ∃ c, IsLUB {t ∈ Icc x y | f x ≤ f t} c :=
-    ⟨_, isLUB_csSup ⟨x, hxB⟩ ⟨y, fun t ht ↦ ht.1.2⟩⟩
-  have hxc : x ≤ c := hc.1 hxB
-  have hcy : c ≤ y := hc.2 fun t ht ↦ ht.1.2
-  -- The bound is attained, by the left-hand condition at `c`.
-  have hcB : f x ≤ f c := by
-    rcases hxc.eq_or_lt with rfl | hxc'
-    · exact le_rfl
+  -- Continuous induction on `s = {t | f x ≤ f t}` from `x` to `y`.
+  refine mem_of_csSup_mem_of_forall_exists_gt (s := {t | f x ≤ f t}) ?_ le_rfl hxy ?_
+  · -- The supremum `c` of `s ∩ [x, y]` lies in `s`, by the left-hand condition at `c`.
+    have hxB : x ∈ {t | f x ≤ f t} ∩ Icc x y := ⟨le_rfl, left_mem_Icc.2 hxy⟩
+    have hc := isLUB_csSup ⟨x, hxB⟩ ⟨y, fun t ht ↦ ht.2.2⟩
+    set c := sSup ({t | f x ≤ f t} ∩ Icc x y)
+    have hxc : x ≤ c := hc.1 hxB
+    have hcy : c ≤ y := hc.2 fun t ht ↦ ht.2.2
+    rcases hxc.eq_or_lt with hxc' | hxc'
+    · exact hxc' ▸ le_rfl
     obtain ⟨l, hlc, hlB⟩ := (mem_nhdsLT_iff_exists_Ioo_subset' hxc').1
       (hl c ⟨hx.1.trans_lt hxc', hcy.trans hy.2⟩)
     obtain ⟨t, htB, hlt, htc⟩ := hc.exists_between hlc
-    rcases htc.eq_or_lt with rfl | htc
-    · exact htB.2
-    · exact htB.2.trans (hlB ⟨hlt, htc⟩)
-  -- The bound is `y`, by the right-hand condition at `c`.
-  obtain rfl : c = y := hcy.eq_or_lt.resolve_right fun hcy' ↦ by
-    have := nhdsGT_neBot_of_exists_gt ⟨y, hcy'⟩
-    obtain ⟨u, hcu, hu⟩ :=
-      ((hr c ⟨hx.1.trans hxc, hcy'.trans_le hy.2⟩).and (Ioo_mem_nhdsGT hcy')).exists
-    exact hu.1.not_ge (hc.1 ⟨⟨hxc.trans hu.1.le, hu.2.le⟩, hcB.trans hcu⟩)
-  exact hcB
+    rcases htc.eq_or_lt with htc | htc
+    · exact htc ▸ htB.1
+    · exact htB.1.trans (hlB ⟨hlt, htc⟩)
+  · -- Every point of `s ∩ [x, y)` is followed by a point of `s`, by the right-hand condition.
+    rintro t ⟨hxt, htx, hty⟩
+    have := nhdsGT_neBot_of_exists_gt ⟨y, hty⟩
+    obtain ⟨u, htu, hu⟩ :=
+      ((hr t ⟨hx.1.trans htx, hty.trans_le hy.2⟩).and (Ioc_mem_nhdsGT hty)).exists
+    exact ⟨u, hxt.trans htu, hu⟩
 
 end TauCeti

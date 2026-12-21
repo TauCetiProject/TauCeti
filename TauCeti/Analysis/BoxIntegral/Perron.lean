@@ -22,6 +22,10 @@ over minor functions, both in `EReal`, so that they are `⊤` and `⊥` when the
 minor function. The function `f` has Perron integral `y` (`TauCeti.HasPerronIntegral`) when both
 equal `y`.
 
+The Perron integral is unoriented and is only meaningful for `a ≤ b`. When `b < a` the conditions
+on `[a, b)` and `(a, b]` are vacuous, so every function is a major and a minor function, the upper
+Perron integral is `⊥`, the lower one is `⊤`, and `f` has no Perron integral.
+
 ## Main results
 
 * `TauCeti.IsPerronMajor.add`, `TauCeti.isPerronMajor_neg_iff`: major functions add, and `m` is a
@@ -139,14 +143,38 @@ theorem IsPerronMajor.sub_le_sub (hM : IsPerronMajor f M a b) (hm : IsPerronMino
   linarith
 
 /-- The *upper Perron integral* of `f` on `[a, b]`: the infimum of `M b - M a` over the major
-functions `M` of `f` on `[a, b]`, in `EReal`. It is `⊤` when `f` has no major function. -/
+functions `M` of `f` on `[a, b]`, in `EReal`. It is `⊤` when `f` has no major function, and `⊥`
+when `b < a`, since then every function is a major function. -/
 noncomputable def perronUpper (f : ℝ → ℝ) (a b : ℝ) : EReal :=
   ⨅ (M : ℝ → ℝ) (_ : IsPerronMajor f M a b), ((M b - M a : ℝ) : EReal)
 
 /-- The *lower Perron integral* of `f` on `[a, b]`: the supremum of `m b - m a` over the minor
-functions `m` of `f` on `[a, b]`, in `EReal`. It is `⊥` when `f` has no minor function. -/
+functions `m` of `f` on `[a, b]`, in `EReal`. It is `⊥` when `f` has no minor function, and `⊤`
+when `b < a`, since then every function is a minor function. -/
 noncomputable def perronLower (f : ℝ → ℝ) (a b : ℝ) : EReal :=
   ⨆ (m : ℝ → ℝ) (_ : IsPerronMinor f m a b), ((m b - m a : ℝ) : EReal)
+
+/-- The upper Perron integral is the infimum of the increments of the major functions. -/
+theorem perronUpper_def :
+    perronUpper f a b = ⨅ (M : ℝ → ℝ) (_ : IsPerronMajor f M a b), ((M b - M a : ℝ) : EReal) :=
+  (rfl)
+
+/-- The lower Perron integral is the supremum of the increments of the minor functions. -/
+theorem perronLower_def :
+    perronLower f a b = ⨆ (m : ℝ → ℝ) (_ : IsPerronMinor f m a b), ((m b - m a : ℝ) : EReal) :=
+  (rfl)
+
+/-- The upper Perron integral is below `z` exactly when some major function has increment below
+`z`. -/
+theorem perronUpper_lt_iff {z : EReal} :
+    perronUpper f a b < z ↔ ∃ M, IsPerronMajor f M a b ∧ ((M b - M a : ℝ) : EReal) < z := by
+  simp only [perronUpper_def, iInf_lt_iff, exists_prop]
+
+/-- The lower Perron integral is above `z` exactly when some minor function has increment above
+`z`. -/
+theorem lt_perronLower_iff {z : EReal} :
+    z < perronLower f a b ↔ ∃ m, IsPerronMinor f m a b ∧ z < ((m b - m a : ℝ) : EReal) := by
+  simp only [perronLower_def, lt_iSup_iff, exists_prop]
 
 /-- A lower bound for the upper Perron integral is a lower bound for the increment of every
 major function. -/
@@ -198,7 +226,8 @@ theorem perronLower_le_perronUpper (hab : a ≤ b) : perronLower f a b ≤ perro
     EReal.coe_le_coe_iff.2 (hM.sub_le_sub hm hab)
 
 /-- `f` has *Perron integral* `y` on `[a, b]`: its upper and lower Perron integrals both equal
-`y`. -/
+`y`. The integral is unoriented and only meaningful for `a ≤ b`: when `b < a` the upper Perron
+integral is `⊥`, so `HasPerronIntegral f a b y` holds for no `y`. -/
 structure HasPerronIntegral (f : ℝ → ℝ) (a b y : ℝ) : Prop where
   /-- The upper Perron integral is `y`. -/
   perronUpper_eq : perronUpper f a b = y
