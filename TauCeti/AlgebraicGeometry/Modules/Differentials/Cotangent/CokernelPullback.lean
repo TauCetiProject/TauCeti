@@ -36,7 +36,7 @@ hypothesis is needed.
 This complements `cotangentCokernelBaseChangeIso`, which changes the base ring `R → S` (and so
 compares with `cotangentMap S f'`). Here the base ring `R` is fixed and the base `Y` changes
 arbitrarily. The restriction of the base change to the fiber of `f` over an `R`-point is in
-`TauCeti.AlgebraicGeometry.Modules.Differentials.Fiber`.
+`TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Fiber`.
 
 ## Main declarations
 
