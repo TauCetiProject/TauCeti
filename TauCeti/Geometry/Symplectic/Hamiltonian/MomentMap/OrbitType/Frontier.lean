@@ -577,7 +577,7 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
     exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj_of_isEmbedding hf hfK hσK hμ
       hσc hσ hμM hnd hνp hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
       (Module.finBasis ℝ (GroupLieAlgebra I G)) (.of_subsingleton _)
-  rw [Representation.range_orbitMap_of_forall hν] at hUcl
+  rw [Representation.range_orbitMap_eq_singleton_of_forall hν] at hUcl
   -- The singleton `{ν}` lives in `Module.Dual`, through another `Semiring ℝ` instance path than
   -- `μ x`, so `simp` does not rewrite `μ x ∈ {ν}`; apply `Set.mem_singleton_iff` directly.
   refine ⟨U, hU, hpU, hUG, fun x₀ hx₀ h₀ x hx hxp hg ↦ closure_mono ?_

@@ -210,7 +210,8 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
     h.exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj_of_isEmbedding hσc hσ hσG
       (p := p) (.of_subsingleton _)
   exact ⟨U, hU, hpU, hUG, by
-    simpa only [Representation.range_orbitMap_of_forall hν, mem_singleton_iff] using hUcl⟩
+    simpa only [Representation.range_orbitMap_eq_singleton_of_forall hν, mem_singleton_iff] using
+      hUcl⟩
 
 /-- **The frontier condition for the orbit-type pieces of a level.** Let `G` act smoothly and
 properly on `M`, preserving a closed nondegenerate two-form `σ`, with coadjoint-equivariant moment
