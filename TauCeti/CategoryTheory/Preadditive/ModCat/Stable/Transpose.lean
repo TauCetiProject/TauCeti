@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Dual
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Transpose
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Stable
 
 /-!
@@ -31,6 +31,10 @@ hypothesis on `C`. The transpose is the first argument of `Tor₁` in the Auslan
 
 * `TauCeti.ModCat.ofPresentationFunctor_map_projDualArrow_map_eq_zero_iff`: a morphism of
   presentations vanishes stably exactly when its dual does.
+* `TauCeti.ModCat.projectiveStableFunctor_map_transposeMap_eq_iff`: the map of transposes
+  `Tr a : Tr f ⟶ Tr g` induced by a morphism of presentations `a : g ⟶ f`
+  (`TauCeti.ModCat.transposeMap`) has the same projective stable class as `Tr b` exactly when
+  the induced maps of cokernels do.
 * `TauCeti.ModCat.exists_stableTransposeEquivalence`: the transpose duality as one equivalence
   with these values.
 
@@ -91,6 +95,30 @@ theorem ofPresentationFunctor_map_projDualArrow_map_eq_zero_iff
           (projDualFunctor C).map f.unop.hom.op ≫ (projDualFunctor C).map a.unop.left.op := by
       simp only [← Functor.map_comp, ← op_comp, Category.assoc, hs, hw]
     exact h
+
+/-- **The transpose of a stable map is well defined.** Let `a b : g ⟶ f` be morphisms of
+presentations inducing `u u' : coker g ⟶ coker f`. Then `Tr a` and `Tr b` have the same class in
+the projective stable category exactly when `u` and `u'` do. -/
+theorem projectiveStableFunctor_map_transposeMap_eq_iff
+    {f g : Arrow (proj C).FullSubcategory} {a b : g ⟶ f}
+    {u u' : cokernel g.hom.hom ⟶ cokernel f.hom.hom}
+    (hu : cokernel.π g.hom.hom ≫ u = a.right.hom ≫ cokernel.π f.hom.hom)
+    (hu' : cokernel.π g.hom.hom ≫ u' = b.right.hom ≫ cokernel.π f.hom.hom) :
+    (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor.map (transposeMap a) =
+        (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor.map (transposeMap b) ↔
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map u =
+        (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map u' := by
+  obtain rfl : u = (ofFinitelyPresented C).map ((presentationCokernel C).map a) :=
+    coequalizer.hom_ext (hu.trans (π_presentationCokernel_map a).symm)
+  obtain rfl : u' = (ofFinitelyPresented C).map ((presentationCokernel C).map b) :=
+    coequalizer.hom_ext (hu'.trans (π_presentationCokernel_map b).symm)
+  have h := ofPresentationFunctor_map_projDualArrow_map_eq_zero_iff (a - b).op
+  rw [op_sub, Functor.map_sub, Functor.map_sub, sub_eq_zero, unop_sub, Functor.map_sub,
+    sub_eq_zero] at h
+  rw [StableFP.ofPresentationFunctor_eq, StableFP.ofPresentationFunctor_eq, Functor.comp_map,
+    Functor.comp_map, Functor.comp_map, Functor.comp_map, stableFPFunctor_map_eq_iff,
+    stableFPFunctor_map_eq_iff] at h
+  rwa [transposeMap_def, transposeMap_def]
 
 /-- The cokernel of the dual presentation and the cokernel of the presentation have the same
 stably vanishing morphisms of presentations. -/
