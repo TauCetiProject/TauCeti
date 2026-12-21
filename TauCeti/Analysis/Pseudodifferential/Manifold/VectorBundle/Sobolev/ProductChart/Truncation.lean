@@ -49,8 +49,10 @@ be the inclusion (`TauCeti.sectionChartSobolevToLpSection`). This file shows tha
 form domain of the operator with eigenvalues `λᵢ² + μⱼ²` in `B`.
 
 When `Π_R` keeps finitely many basis vectors, for instance when `λ` and `μ` are the discrete
-spectra of elliptic operators, and `S` sends each of them to the class of a smooth section, then
-`S ∘ Π_R` is given on smooth sections by an operator of order `-∞` on `M × N`
+spectra of elliptic operators, the Hermitian metrics of `E` and `E₂` are smooth, every kept `bᵢ`
+and `b₂ⱼ` is the class of a smooth section (as for eigensections of elliptic operators), and `S`
+sends each kept `bᵢ ⊠ b₂ⱼ` to the class of a smooth section, then `S ∘ Π_R` is given on smooth
+sections by an operator of order `-∞` on `M × N`
 (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_prod`).
 So bounded operators such as the amplifications `S ⊗ 1` of smoothing remainders are approximated
 in the operator norm from `H^r(M × N)` by truncations that act on smooth sections as operators of
