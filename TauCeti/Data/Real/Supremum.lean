@@ -9,11 +9,16 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
-# Uniform perturbations of real suprema
+# Real suprema
 
-A uniform pointwise bound on the difference of two functions bounds the difference of their
-suprema even when the domain is empty or the functions are unbounded above. The bound can be
-expressed using either one-sided differences or their absolute value.
+This file collects elementary lemmas about suprema of sets of real numbers:
+
+* `Real.abs_sSup_image_sub_sSup_image_le` and `Real.abs_sSup_image_sub_sSup_image_le_of_abs_le`:
+  a uniform pointwise bound on the difference of two functions bounds the difference of their
+  suprema even when the domain is empty or the functions are unbounded above.
+* `Real.exists_lt_and_forall_mul_le`: stopping-radius selection via supremum — if `c < f r` for
+  some `r ∈ (0, a]` while `f ≤ c` on `(a, b]`, then for any `k > 1` some `r ∈ (0, a]` with
+  `c < f r` satisfies `f r' ≤ c` for all `r' ∈ [k * r, b]`.
 -/
 
 public section
@@ -51,5 +56,27 @@ theorem abs_sSup_image_sub_sSup_image_le_of_abs_le {W : Type*} {U : Set W} {F G 
     exact sub_le_iff_le_add'.1 (abs_sub_le_iff.1 (h u hu)).1
   · intro u hu
     exact sub_le_iff_le_add'.1 (abs_sub_le_iff.1 (h u hu)).2
+
+/-- **Stopping-radius selection via supremum.** Suppose `1 < k`, `c < f r` for some `0 < r ≤ a`,
+and `f r ≤ c` for every `a < r ≤ b`. Then some `0 < r ≤ a` with `c < f r` satisfies `f r' ≤ c`
+for every `k * r ≤ r' ≤ b`: take `r` above `(sSup S) / k` where
+`S = {r | 0 < r ∧ r ≤ a ∧ c < f r}`. -/
+theorem exists_lt_and_forall_mul_le {γ : Type*} [LinearOrder γ] {f : ℝ → γ} {c : γ}
+    {a b k : ℝ} (hk : 1 < k) (hne : ∃ r, 0 < r ∧ r ≤ a ∧ c < f r)
+    (hlarge : ∀ r, a < r → r ≤ b → f r ≤ c) :
+    ∃ r, (0 < r ∧ r ≤ a ∧ c < f r) ∧ ∀ r', k * r ≤ r' → r' ≤ b → f r' ≤ c := by
+  set S := {r | 0 < r ∧ r ≤ a ∧ c < f r}
+  have hS : S.Nonempty := hne
+  have hbdd : BddAbove S := ⟨a, fun r hr ↦ hr.2.1⟩
+  have hσ : 0 < sSup S := hS.some_mem.1.trans_le (le_csSup hbdd hS.some_mem)
+  obtain ⟨r, hrS, hr⟩ := exists_lt_of_lt_csSup hS (div_lt_self hσ hk)
+  have hmax : ∀ r' ∈ S, r' < k * r := fun r' hr' ↦
+    (le_csSup hbdd hr').trans_lt ((div_lt_iff₀' (zero_lt_one.trans hk)).1 hr)
+  refine ⟨r, hrS, fun r' h1 h2 ↦ ?_⟩
+  rcases le_or_gt r' a with h3 | h3
+  · by_contra hcon
+    exact (not_lt.2 h1)
+      (hmax r' ⟨(mul_pos (zero_lt_one.trans hk) hrS.1).trans_le h1, h3, not_le.1 hcon⟩)
+  · exact hlarge r' h3 h2
 
 end Real

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.MeasureTheory.Measure.Doubling
+import TauCeti.Data.Real.Supremum
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
@@ -91,20 +92,19 @@ theorem exists_radius_setLAverage_gt_and_four_mul_le (hD : IsDoubling μ D) {f :
     ∃ r : ℝ, 0 < r ∧ r < r₀ / 4 ∧
       β < ⨍⁻ z in ball y r, ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ ∧
       ⨍⁻ z in ball y (4 * r), ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ ≤ β := by
-  set S := {r ∈ Ioc 0 (2 * r₀) | β < ⨍⁻ z in ball y r, ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ}
-  have hSub : ∀ r ∈ S, r < r₀ / 4 := fun r hr ↦ by
-    by_contra! hge
-    exact (hr.2.trans_le
-      (setLAverage_enorm_sub_setAverage_ball_le_of_radius_ge hD hfM hy hge hr.1.2)).not_ge hβ
-  have hSbdd : BddAbove S := ⟨r₀ / 4, fun r hr ↦ (hSub r hr).le⟩
-  have hρpos : 0 < sSup S := by
-    obtain ⟨r, hr⟩ := hSne
-    exact hr.1.1.trans_le (le_csSup hSbdd hr)
-  obtain ⟨r, hrS, hrr⟩ := exists_lt_of_lt_csSup hSne (half_lt_self hρpos)
-  refine ⟨r, hrS.1.1, hSub r hrS, hrS.2, ?_⟩
-  by_contra! hgt
-  have h4le : 4 * r ≤ sSup S :=
-    le_csSup hSbdd ⟨⟨by linarith [hrS.1.1], by linarith [hrS.1.1, hSub r hrS]⟩, hgt⟩
-  linarith
+  have hge : ∀ r, r₀ / 4 ≤ r → r ≤ 2 * r₀ →
+      ⨍⁻ z in ball y r, ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ ≤ β := fun r hr1 hr2 ↦
+    (setLAverage_enorm_sub_setAverage_ball_le_of_radius_ge hD hfM hy hr1 hr2).trans hβ
+  have hne : ∃ r, 0 < r ∧ r ≤ r₀ / 4 ∧
+      β < ⨍⁻ z in ball y r, ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ := by
+    obtain ⟨r, ⟨hr0, hr2⟩, hgt⟩ := hSne
+    refine ⟨r, hr0, ?_, hgt⟩
+    by_contra! hlt
+    exact hgt.not_ge (hge r hlt.le hr2)
+  obtain ⟨r, ⟨hr0, hrle, hgt⟩, hstop⟩ :=
+    Real.exists_lt_and_forall_mul_le one_lt_two hne (fun r hr1 hr2 ↦ hge r hr1.le hr2)
+  have hrlt : r < r₀ / 4 := hrle.lt_of_ne fun h ↦
+    hgt.not_ge (hge r h.ge (by linarith))
+  exact ⟨r, hr0, hrlt, hgt, hstop (4 * r) (by linarith) (by linarith)⟩
 
 end TauCeti
