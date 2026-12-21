@@ -27,7 +27,8 @@ variable {N : ℕ} [NeZero N] {k : ℤ} {p : NewformLabelPrefix}
 
 /-- If trace vectors increase strictly and the degrees sum to the dimension, the list
 has exactly one entry per orbit and its zero-based positions are the orbit indices. -/
-theorem orbitIndex_eq_of_strictMono_traceVector {m : ℕ} (f : Fin m → p.newforms N k)
+theorem eq_card_traceVectors_and_orbitIndex_eq_of_strictMono_traceVector
+    {m : ℕ} (f : Fin m → p.newforms N k)
     (hs : StrictMono fun i ↦ (f i : Newform N k).traceVector)
     (hd : ∑ i, finrank ℚ (CoefficientField (f i : Newform N k)) = finrank ℂ (p.newspace N k)) :
     m = (p.traceVectors N k).card ∧ ∀ i, (f i : Newform N k).orbitIndex = i.val := by
