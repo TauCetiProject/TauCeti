@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullbac
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
 public import TauCeti.Topology.FiberBundle.Principal.Equiv
 public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Topology.Algebra.ConstMulAction.ComponentStabilizer
@@ -78,7 +79,8 @@ tensorial (`TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_gaugeMap`): `Φ_
 identity of `B`, so it maps vertical vectors to vertical vectors, and it commutes with the right
 action. This gives the linear map `TauCeti.PrincipalBundle.gaugePullback u`, again a right action,
 and a linear automorphism `TauCeti.PrincipalBundle.gaugePullbackEquiv u` with inverse the pullback
-by `u⁻¹`.
+by `u⁻¹`. Since `π ∘ Φ_u = π`, it commutes with products by forms on the base,
+`Φ_u^* ((π^* c) ξ) = (π^* c) Φ_u^* ξ` (`TauCeti.PrincipalBundle.gaugePullback_baseFormSMul`).
 
 This is the pullback action, a right action. Applied to `u⁻¹`, these formulas describe the left
 action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matrix group is
@@ -880,6 +882,25 @@ theorem gaugePullbackEquiv_symm_apply (u : gaugeGroup G P IB IG)
     (η : adTensorialForms G P IB IG k) :
     (gaugePullbackEquiv u).symm η = gaugePullback u⁻¹ η :=
   (rfl)
+
+/-- **Gauge transformations commute with products by forms on the base**:
+`Φ_u^* ((π^* c) ξ) = (π^* c) Φ_u^* ξ`, since `π ∘ Φ_u = π`. -/
+theorem gaugePullback_baseFormSMul (u : gaugeGroup G P IB IG) {l : ℕ} (c : SmoothForm IB B ℝ l)
+    (ξ : adTensorialForms G P IB IG 0) :
+    gaugePullback u (baseFormSMul c ξ) = baseFormSMul c (gaugePullback u ξ) := by
+  refine Subtype.ext ?_
+  rw [coe_gaugePullback, coe_baseFormSMul, coe_baseFormSMul, coe_gaugePullback]
+  -- The degree `l + 0` of the paired wedge is the degree `l` of the forms.
+  refine (SmoothForm.mpullback_wedgeWith (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] EG →L[ℝ] EG)
+    (gaugeMap (u : ManifoldTotalSpace G P → G))
+    (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property))
+    (SmoothForm.mpullback (ManifoldTotalSpace.proj G P)
+      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) c)
+    (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)).trans ?_
+  rw [SmoothForm.mpullback_mpullback]
+  congr 2
+  exact SmoothForm.mpullback_congr (I := IB.prod IG) (I' := IB) _ _
+    (funext (proj_gaugeMap (u : ManifoldTotalSpace G P → G))) c
 
 end Connection
 
