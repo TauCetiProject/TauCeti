@@ -140,10 +140,6 @@ theorem IsClassDL.uniformIntegrable_martingalePart [IsFiniteMeasure μ]
   have hN : UniformIntegrable (fun i ↦ X (g i (N i))) 1 μ := by
     simpa [Function.comp_def, stoppedValue_const] using
       (hD.uniformIntegrable T).comp fun i ↦ BoundedStoppingTime.const (hgN i)
-  refine ⟨hN.unifIntegrable.sub hA.unifIntegrable, ?_⟩
-  refine (iSup_le fun i ↦ (eLpNorm_sub_le le_rfl).trans (add_le_add
-    (le_iSup (fun i ↦ eLpNorm (X (g i (N i))) 1 μ) i) (le_iSup (fun i ↦ eLpNorm
-      (predictablePart (fun k ↦ X (g i k)) (ℱ.comp (hg i)) μ (N i)) 1 μ) i))).trans_lt
-    (ENNReal.add_lt_top.2 ⟨hN.iSup_eLpNorm_lt, hA.iSup_eLpNorm_lt⟩)
+  simpa only [martingalePart, ← Pi.sub_def] using hN.sub hA
 
 end TauCeti

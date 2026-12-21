@@ -64,7 +64,9 @@ with the same filtration and values
 The following results need only a preordered time index. Sampling along a monotone time map
 preserves martingales, supermartingales, and submartingales with respect to the sampled
 filtration (`MeasureTheory.Martingale.comp`, `MeasureTheory.Supermartingale.comp`, and
-`MeasureTheory.Submartingale.comp`). The norm of a Banach-valued
+`MeasureTheory.Submartingale.comp`); almost surely, the conditional increments of a submartingale
+along a monotone sequence of times are all nonnegative
+(`MeasureTheory.Submartingale.ae_forall_condExp_sub_nonneg`). The norm of a Banach-valued
 martingale is a submartingale (`MeasureTheory.Martingale.norm`), a continuous linear map between
 Banach spaces sends martingales to martingales (`ContinuousLinearMap.martingale_comp`), and raising
 an almost everywhere nonnegative real submartingale — in particular the norm of a Banach-valued
@@ -171,6 +173,13 @@ theorem Submartingale.comp [LE E] (hX : Submartingale X ℱ μ) (hτ : Monotone 
     Submartingale (fun n ↦ X (τ n)) (ℱ.comp hτ) μ := by
   refine ⟨hX.stronglyAdapted.comp hτ, fun {i j} hij ↦ ?_, fun i ↦ hX.integrable (τ i)⟩
   simpa only [Filtration.comp_apply] using hX.ae_le_condExp (hτ hij)
+
+/-- Almost surely, all the conditional increments of a submartingale along a monotone sequence of
+times are nonnegative. -/
+theorem Submartingale.ae_forall_condExp_sub_nonneg [CompleteSpace E] [PartialOrder E]
+    [IsOrderedAddMonoid E] (hX : Submartingale X ℱ μ) {g : ℕ → ι} (hg : Monotone g) :
+    ∀ᵐ ω ∂μ, ∀ k, 0 ≤ μ[X (g (k + 1)) - X (g k) | ℱ (g k)] ω :=
+  ae_all_iff.2 fun k ↦ hX.condExp_sub_nonneg (hg k.le_succ)
 
 end Sampling
 

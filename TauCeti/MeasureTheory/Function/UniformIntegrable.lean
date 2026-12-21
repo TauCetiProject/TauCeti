@@ -56,6 +56,7 @@ convergent sequence of their finite `Lᵖ` norms is bounded, and this bound upgr
   integrable supremum of its `p`-th powers of norms is uniformly integrable with a uniform
   `Lᵖ` bound;
 * `MeasureTheory.UniformIntegrable.comp` — uniform integrability passes to reindexed families;
+* `MeasureTheory.UniformIntegrable.sub` — uniform integrability passes to differences of families;
 * `TauCeti.uniformIntegrable_of_setIntegral_le` — over a finite measure, a family of
   nonnegative integrable real functions with uniformly small upper-tail integrals is uniformly
   integrable;
@@ -108,6 +109,18 @@ protected theorem MeasureTheory.UniformIntegrable.comp {α β ι ι' : Type*} [M
     (hf : UniformIntegrable f p μ) : UniformIntegrable (f ∘ g) p μ :=
   ⟨hf.unifIntegrable.comp g,
     (iSup_comp_le (fun i ↦ eLpNorm (f i) p μ) g).trans_lt hf.iSup_eLpNorm_lt⟩
+
+/-- Uniform integrability, including a uniform `Lᵖ` bound, passes to differences of families. -/
+protected theorem MeasureTheory.UniformIntegrable.sub {α β ι : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞} {f g : ι → α → β}
+    (hf : UniformIntegrable f p μ) (hg : UniformIntegrable g p μ) :
+    UniformIntegrable (f - g) p μ := by
+  refine ⟨hf.unifIntegrable.sub hg.unifIntegrable, (iSup_le fun i ↦ ?_).trans_lt
+    (ENNReal.mul_lt_top (ENNReal.LpAddConst_lt_top p)
+      (ENNReal.add_lt_top.2 ⟨hf.iSup_eLpNorm_lt, hg.iSup_eLpNorm_lt⟩))⟩
+  refine (eLpNorm_sub_le' p).trans ?_
+  gcongr
+  exacts [le_iSup (fun i ↦ eLpNorm (f i) p μ) i, le_iSup (fun i ↦ eLpNorm (g i) p μ) i]
 
 /-- A family dominated almost everywhere in norm by one `Lᵖ` function is uniformly integrable
 in `Lᵖ`, including a uniform bound on its `Lᵖ` norms, for `1 ≤ p < ∞`. -/
