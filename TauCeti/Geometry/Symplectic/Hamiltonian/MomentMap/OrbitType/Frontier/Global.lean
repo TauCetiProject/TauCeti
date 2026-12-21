@@ -156,13 +156,9 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj_of_isEmbed
   -- The orbit map read in the coordinates of a basis `b` of `𝔤` is still an embedding.
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   have hOb : IsEmbedding fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer (μ p) ↦
-      fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap (μ p) o (b i) := by
-    have hc : (fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer (μ p) ↦
-        fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap (μ p) o (b i)) =
-          ModuleTopology.equivFunHomeomorph b.dualBasis ∘
-            (Lie.coadjointRepresentation ℝ I G).orbitMap (μ p) :=
-      funext fun o ↦ funext fun i ↦ by simp
-    exact hc ▸ (ModuleTopology.equivFunHomeomorph b.dualBasis).isEmbedding.comp hO
+      fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap (μ p) o (b i) :=
+    Module.Dual.equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation b (μ p) ▸
+      (ModuleTopology.equivFunHomeomorph b.dualBasis).isEmbedding.comp hO
   -- The normal form is taken at the value `ν = μ(p)`, read as a continuous linear form on `𝔤`;
   -- its underlying linear form is `μ(p)` by definition, which `rfl` and `exact` use.
   exact CotangentBundle.exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj_of_isEmbedding
@@ -210,15 +206,11 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
   -- The coadjoint orbit of `μ(p)` is the point `μ(p)`, and its orbit map is an embedding.
   have : Subsingleton (G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer (μ p)) :=
     Representation.subsingleton_quotient_stabilizer_of_forall hν
-  have hO (α : Module.Dual ℝ (GroupLieAlgebra I G)) :
-      α ∈ range ((Lie.coadjointRepresentation ℝ I G).orbitMap (μ p)) ↔ α = μ p := by
-    refine ⟨fun ⟨o, ho⟩ ↦ ho ▸ Representation.orbitMap_eq_self_of_forall hν o, fun hα ↦
-      ⟨((1 : G) : G ⧸ _), (Representation.orbitMap_eq_self_of_forall hν _).trans hα.symm⟩⟩
   obtain ⟨U, hU, hpU, hUG, hUcl⟩ :=
     h.exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj_of_isEmbedding hσc hσ hσG
       (p := p) (.of_subsingleton _)
-  refine ⟨U, hU, hpU, hUG, fun x₀ hx₀ hx₀ν x hx hxν hxp ↦ ?_⟩
-  simpa only [hO] using hUcl x₀ hx₀ ((hO _).2 hx₀ν) x hx ((hO _).2 hxν) hxp
+  exact ⟨U, hU, hpU, hUG, by
+    simpa only [Representation.range_orbitMap_of_forall hν, mem_singleton_iff] using hUcl⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] [FiniteDimensional ℝ EM]
   [IM.Boundaryless] [IsManifold IM ∞ M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M] in
@@ -305,14 +297,7 @@ theorem connectedComponentIn_subset_closure_setOf_stabilizer_eq_map_conj_of_isLo
   connectedComponentIn_subset_closure_of_forall_exists_isOpen (fun z hz ↦ by
     -- The coadjoint orbit of `μ(z) = Ad*_g c` is `O`, so its orbit map is an embedding, and the
     -- frontier condition holds near the orbit of `z`.
-    have hzO : range ((Lie.coadjointRepresentation ℝ I G).orbitMap (μ z)) =
-        range ((Lie.coadjointRepresentation ℝ I G).orbitMap c) := by
-      obtain ⟨o, ho⟩ := hz
-      induction o using QuotientGroup.induction_on with | H g =>
-      rw [← ho, Representation.orbitMap_mk, Representation.range_orbitMap,
-        Representation.range_orbitMap, ← (Equiv.mulRight g).surjective.range_comp
-          fun k ↦ Lie.coadjointRepresentation ℝ I G k c]
-      simp only [Function.comp_def, Equiv.coe_mulRight, map_mul, mul_apply_eq_comp]
+    have hzO := Representation.range_orbitMap_eq_of_mem_range hz
     obtain ⟨U, hU, hzU, -, hUcl⟩ :=
       h.exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj_of_isEmbedding hσc hσ hσG
         (p := z) ((Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff _).2
