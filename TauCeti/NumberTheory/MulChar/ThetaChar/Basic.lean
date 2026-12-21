@@ -137,9 +137,10 @@ theorem thetaChar_compLocalHom {S F : Type*} [CommMonoid S] [FunLike F S K]
     (T.compLocalHom f).thetaChar n x = (T.thetaChar n (f x)).compLocalHom f := by
   ext y
   rw [compLocalHom_apply, thetaChar_def, thetaChar_def, thetaExponent_compLocalHom]
-  simpa only [MulHom.coe_id, id_eq] using
-    MulChar.map_pow_apply_of_map_apply (f := MulHom.id ℂ) (χ := T.compLocalHom f)
-      (by simpa only [MulHom.coe_id, id_eq] using T.compLocalHom_apply f (y : S)) _
+  have h := MulChar.map_pow_apply_of_map_apply (f := MulHom.id ℂ) (χ := T.compLocalHom f)
+    (χ' := T) (a := (y : S)) (b := f (y : S))
+    (by rw [MulHom.id_apply]; exact T.compLocalHom_apply f (y : S)) (T.thetaExponent n (f x))
+  rwa [MulHom.id_apply] at h
 
 /-- Core symmetry for `MulChar.thetaChar`: if `x ^ n = 1`, `N = n * m ≠ 0`, and
 `T z = exp (2πi / N) ^ a`, then `T.thetaChar n x (z ^ m) = (T ^ a) x`. -/
