@@ -11,9 +11,8 @@ public import Mathlib.Topology.Homotopy.Basic
 
 import TauCeti.Geometry.Manifold.Riemannian.Invariant
 import TauCeti.Geometry.Manifold.TubularNeighborhood.DeformationRetract
-import TauCeti.Geometry.Manifold.VectorBundle.FiberScaling
 import TauCeti.Topology.ContinuousMap.Glue.DisjointOpen
-import TauCeti.Topology.Separation.Regular
+import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # The fixed set is an equivariant deformation retract of an invariant neighbourhood
@@ -44,8 +43,8 @@ cohomology rests; the comparison of `N` with `W` comes from the nonzero weights.
   `N^K_d` of the fixed points at which the fixed tangent subspace has dimension `d`
   (`TauCeti.fixedPointsOfFinrank`), each an embedded submanifold
   (`TauCeti.exists_isSmoothEmbedding_fixedPointsOfFinrank`). Since `N` is normal, these closed sets
-  have pairwise disjoint open neighbourhoods
-  (`TauCeti.Topology.exists_isOpen_superset_pairwise_disjoint`), which contain invariant tubes
+  have pairwise disjoint open neighbourhoods (`Pairwise.exists_mem_filter_basis_of_disjoint` applied
+  to their neighbourhood filters, `disjoint_nhdsSet_nhdsSet`), which contain invariant tubes
   around them with equivariant deformations. These glue to a deformation of the union of the tubes
   (`TauCeti.exists_continuousMap_prod_iUnion`).
 
@@ -179,9 +178,8 @@ private theorem exists_isEquivariantDeformation_of_nonempty [Nonempty M]
   have T : IsTubularNeighborhood f Φ.source φ :=
     ⟨Φ.open_source, hzero, hstar, Φ.toOpenPartialHomeomorph.isOpenEmbedding_restrict,
       f.isEmbedding, hΦzero,
-      (continuous_vectorBundleFiberScaling.comp
-        ((continuous_subtypeVal.comp continuous_snd).prodMk continuous_fst)).congr
-        fun p ↦ vectorBundleFiberScaling_apply _ _⟩
+      (continuous_subtypeVal.comp continuous_fst).smul_totalSpace
+        (continuous_subtypeVal.comp continuous_snd)⟩
   have hrange : range φ = Φ.target := (range_domRestrict _ _).trans Φ.image_source_eq_target
   -- The deformation of the tube is the fibre scaling of the normal bundle, read through `Φ`.
   let Γ : C(unitInterval × range φ, N) := ⟨fun p ↦ T.deformation p, by fun_prop⟩
@@ -306,13 +304,15 @@ theorem exists_deformation_fixedPoints_subset
   -- Since `N` is normal, the `F d` have pairwise disjoint open neighbourhoods `U d`.
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace H N
-  obtain ⟨U, hUo, hFU, hUd⟩ := Topology.exists_isOpen_superset_pairwise_disjoint (L := F)
-    (fun d ↦ isClosed_fixedPointsOfFinrank hK d)
-    ((pairwise_disjoint_fixedPointsOfFinrank I K N).comp_of_injective Fin.val_injective)
+  have hFd : Pairwise (Disjoint on fun d ↦ 𝓝ˢ (F d)) := fun d d' hdd' ↦
+    disjoint_nhdsSet_nhdsSet (isClosed_fixedPointsOfFinrank hK d)
+      (isClosed_fixedPointsOfFinrank hK d')
+      ((pairwise_disjoint_fixedPointsOfFinrank I K N).comp_of_injective Fin.val_injective hdd')
+  obtain ⟨U, hU, hUd⟩ := hFd.exists_mem_filter_basis_of_disjoint fun d ↦ hasBasis_nhdsSet (F d)
   -- Each `F d` has an equivariant tube inside `O ∩ U d`; these tubes are pairwise disjoint.
   choose W hWo hFW hWU hWK Γ hΓ using fun d : Fin (Module.finrank ℝ E + 1) ↦
-    exists_isEquivariantDeformation_fixedPointsOfFinrank hK d ((hO.inter (hUo d)))
-      fun y hy ↦ ⟨hFO (fixedPointsOfFinrank_subset_fixedPoints _ hy), hFU d hy⟩
+    exists_isEquivariantDeformation_fixedPointsOfFinrank hK d (hO.inter (hU d).1)
+      fun y hy ↦ ⟨hFO (fixedPointsOfFinrank_subset_fixedPoints _ hy), (hU d).2 hy⟩
   have hWd : Pairwise (Disjoint on W) := fun d d' hdd' ↦
     (hUd hdd').mono (fun y hy ↦ (hWU d hy).2) fun y hy ↦ (hWU d' hy).2
   -- The deformations glue on the union of the tubes.

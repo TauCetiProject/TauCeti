@@ -20,16 +20,12 @@ the partial limits in the first variable (`Filter.Tendsto.tendsto_of_forall_tend
 
 In a normal space, an open set containing the intersection of finitely many closed sets contains
 the intersection of some open neighbourhoods of them
-(`TauCeti.Topology.exists_isOpen_subset_iInter_subset`), and finitely many pairwise disjoint closed
-sets have pairwise disjoint open neighbourhoods
-(`TauCeti.Topology.exists_isOpen_superset_pairwise_disjoint`): separate each set `L j` from the
-union of the others by open sets `A j ⊇ L j` and `B j`; then the sets `A j ∩ ⋂_{j' ≠ j} B j'` are
-the neighbourhoods, since for `j ≠ j'` the first lies in `A j` and the second in `B j`.
+(`TauCeti.Topology.exists_isOpen_subset_iInter_subset`).
 -/
 
 public section
 
-open Filter Function Set Topology
+open Filter Topology
 
 namespace Filter.Tendsto
 
@@ -71,22 +67,5 @@ theorem exists_isOpen_subset_iInter_subset [NormalSpace X] {J : Type*} [Finite J
   obtain ⟨t, ht, rfl⟩ := (Filter.mem_iInf_of_finite _).1 hmem
   choose O hO hLO hOt using fun j ↦ mem_nhdsSet_iff_exists.1 (ht j)
   exact ⟨O, hO, hLO, Set.iInter_mono hOt⟩
-
-/-- **Disjoint neighbourhoods of finitely many closed sets.** In a normal space, finitely many
-pairwise disjoint closed sets have pairwise disjoint open neighbourhoods. -/
-theorem exists_isOpen_superset_pairwise_disjoint [NormalSpace X] {J : Type*} [Finite J]
-    {L : J → Set X} (hL : ∀ j, IsClosed (L j)) (hd : Pairwise (Disjoint on L)) :
-    ∃ O : J → Set X, (∀ j, IsOpen (O j)) ∧ (∀ j, L j ⊆ O j) ∧ Pairwise (Disjoint on O) := by
-  -- Separate each `L j` from the union of the others.
-  have hsep (j : J) : ∃ A B : Set X, IsOpen A ∧ IsOpen B ∧ L j ⊆ A ∧
-      (⋃ j' ∈ ({j}ᶜ : Set J), L j') ⊆ B ∧ Disjoint A B :=
-    normal_separation (hL j) ((Set.toFinite _).isClosed_biUnion fun j' _ ↦ hL j')
-      (disjoint_iUnion₂_right.2 fun _ hj' ↦ hd (Ne.symm hj'))
-  choose A B hA hB hLA hLB hAB using hsep
-  refine ⟨fun j ↦ A j ∩ ⋂ j' ∈ ({j}ᶜ : Set J), B j',
-    fun j ↦ (hA j).inter ((Set.toFinite _).isOpen_biInter fun j' _ ↦ hB j'),
-    fun j x hx ↦ ⟨hLA j hx, mem_iInter₂.2 fun j' hj' ↦ hLB j' (mem_biUnion (Ne.symm hj') hx)⟩,
-    fun j j' hjj' ↦ ?_⟩
-  exact (hAB j).mono (fun x hx ↦ hx.1) fun x hx ↦ mem_iInter₂.1 hx.2 j hjj'
 
 end TauCeti.Topology
