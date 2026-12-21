@@ -47,6 +47,9 @@ convergent sequence of their finite `Lᵖ` norms is bounded, and this bound upgr
   also gives a uniform `Lᵖ` bound;
 * `MeasureTheory.UniformIntegrable.ae_mono` — uniform integrability, including a uniform `Lᵖ`
   bound, passes to a family dominated almost everywhere in norm, even with a different codomain;
+* `MeasureTheory.UniformIntegrable.eventually_forall_eLpNorm_sub_indicator_le` — truncating the
+  members of a uniformly integrable family at a large level `R` changes them little in `Lᵖ`,
+  uniformly over the family;
 * `MeasureTheory.MemLp.uniformIntegrable_of_eNorm_le` — a family dominated almost everywhere
   in norm by one `Lᵖ` function is uniformly integrable, with a uniform `Lᵖ` bound;
 * `TauCeti.uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top` — domination of `p`-th powers
@@ -85,6 +88,23 @@ public section
 
 open Filter MeasureTheory Set Topology
 open scoped ENNReal NNReal
+
+/-- The errors of the truncations `f i 1_{‖f i‖ ≤ R}` of a uniformly integrable family are small in
+`Lᵖ` for large `R`, uniformly over the family. -/
+theorem MeasureTheory.UniformIntegrable.eventually_forall_eLpNorm_sub_indicator_le
+    {α β ι : Type*} [MeasurableSpace α] [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞}
+    {f : ι → α → β} (hf : UniformIntegrable f p μ) (hp : p ≠ 0) (hp_top : p ≠ ∞) {ε : ℝ≥0∞}
+    (hε : 0 < ε) :
+    ∀ᶠ R : ℝ in atTop, ∀ i, eLpNorm (f i - {x | ‖f i x‖ ≤ R}.indicator (f i)) p μ ≤ ε := by
+  obtain ⟨C, hC⟩ := hf.spec hp hp_top hε
+  filter_upwards [eventually_ge_atTop (C : ℝ)] with R hR i
+  have hfi := hf.aestronglyMeasurable i
+  refine (eLpNorm_mono (hfi.sub (hfi.indicator₀
+    (nullMeasurableSet_le hfi.norm.aemeasurable aemeasurable_const))) fun x ↦ ?_).trans (hC i)
+  by_cases h : ‖f i x‖ ≤ R
+  · simp [h]
+  · have hCx : C ≤ ‖f i x‖₊ := hR.trans (not_le.1 h).le
+    simp [h, hCx]
 
 /-- Uniform integrability, including a uniform `Lᵖ` bound, passes to an almost everywhere
 norm-dominated family. The two families may take values in different normed groups. -/
