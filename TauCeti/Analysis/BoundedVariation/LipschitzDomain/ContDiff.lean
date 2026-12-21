@@ -70,7 +70,7 @@ point `x` is an essential boundary point of `s`
 
 public section
 
-open MeasureTheory Metric Module Set Filter TopologicalSpace InnerProductSpace
+open MeasureTheory Metric Module Set Filter TopologicalSpace
 open scoped ENNReal Topology Gradient
 
 namespace TauCeti
@@ -85,9 +85,7 @@ private theorem continuousAt_graphNormal (hγ : ContDiffAt ℝ 1 γ (e x).snd) :
     ContinuousAt (fun z => e.linearIsometryEquiv.symm
       ((√(1 + ‖∇ γ (e z).snd‖ ^ 2))⁻¹ • WithLp.toLp 2 ((-1 : ℝ), ∇ γ (e z).snd))) x := by
   have hsnd : Continuous fun z => (e z).snd := (WithLp.continuous_snd _ _ _).comp e.continuous
-  have hg0 : ContinuousAt (∇ γ) (e x).snd := by
-    rw [gradient_eq_toDual_symm_comp_fderiv]
-    exact (toDual ℝ E).symm.continuous.continuousAt.comp (hγ.continuousAt_fderiv one_ne_zero)
+  have hg0 : ContinuousAt (∇ γ) (e x).snd := (hγ.gradient_right (m := 0) (by simp)).continuousAt
   have hg : ContinuousAt (fun z => ∇ γ (e z).snd) x := hg0.comp_of_eq hsnd.continuousAt rfl
   have hc : ContinuousAt (fun z => (√(1 + ‖∇ γ (e z).snd‖ ^ 2))⁻¹) x :=
     (Real.continuous_sqrt.continuousAt.comp (continuousAt_const.add (hg.norm.pow 2))).inv₀

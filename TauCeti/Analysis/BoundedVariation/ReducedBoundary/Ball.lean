@@ -9,10 +9,9 @@ public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.BoundedVariation.ReducedBoundary.ContinuousNormal
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Covering.EssentialBoundary.LevelSet
+import TauCeti.MeasureTheory.Covering.EssentialBoundary.Ball
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -34,9 +33,8 @@ the reduced boundary.
   the perimeter `|Dχ|(E)` (`TauCeti.perimeter_ball_eq_ofReal_div_mul`). On the sphere `φ` is the
   unit vector `(x - c) / r`, so `1 - ⟪φ, ν⟫ ≥ 0` there and integrates to zero: `ν = (x - c) / r`
   at `|Dχ|`-almost every point.
-* *Every point of the sphere.* The ball is the superlevel set `{y | -r ^ 2 < -‖y - c‖ ^ 2}`,
-  and `y ↦ -‖y - c‖ ^ 2` has nonzero derivative at every point `x` of the sphere, so `x` is an
-  essential boundary point of the ball. The normal agrees `|Dχ|`-almost everywhere with the
+* *Every point of the sphere.* Every point `x` of the sphere is an essential boundary point of
+  the ball (`TauCeti.essentialBoundary_ball`). The normal agrees `|Dχ|`-almost everywhere with the
   continuous field `(y - c) / r`, so `x` is in the reduced boundary with normal `(x - c) / r`
   (`TauCeti.mem_reducedBoundary_and_outerNormal_eq_of_continuousAt`).
 
@@ -169,23 +167,6 @@ private theorem ae_outerNormal_ball_eq (hr : 0 < r) :
   rwa [norm_inv_smul_sub_eq_one hr hys.2, norm_outerNormal hys.1, one_smul, one_smul,
     eq_comm] at h2
 
-/-- Every point `x` of the sphere is an essential boundary point of the ball: the ball is the
-superlevel set `{y | -‖x - c‖ ^ 2 < -‖y - c‖ ^ 2}` of a function with nonzero derivative at `x`. -/
-private theorem mem_essentialBoundary_ball (hr : 0 < r) (hx : x ∈ sphere c r) :
-    x ∈ essentialBoundary μ (ball c r) := by
-  have hd : HasFDerivAt (fun y => -‖y - c‖ ^ 2) (-(2 • (innerSL ℝ (x - c)).comp
-      (ContinuousLinearMap.id ℝ E))) x := ((hasFDerivAt_sub_const c).norm_sq).neg
-  have hxc : x - c ≠ 0 := sub_ne_zero.2 (ne_of_mem_sphere hx hr.ne')
-  have hball : {y | -‖x - c‖ ^ 2 < -‖y - c‖ ^ 2} = ball c r := by
-    ext y
-    rw [mem_ofPred_eq, neg_lt_neg_iff, ← dist_eq_norm, ← dist_eq_norm, mem_sphere.1 hx,
-      mem_ball, sq_lt_sq₀ dist_nonneg hr.le]
-  rw [← hball]
-  refine hd.mem_essentialBoundary_setOf_lt fun h => hxc ?_
-  refine inner_self_eq_zero (𝕜 := ℝ).1 ?_
-  rw [inner_sub_left]
-  simpa using congrArg (fun L : E →L[ℝ] ℝ => L (x - c)) h
-
 /-- Every point `x` of the sphere is in the reduced boundary of the ball, with outer normal
 `(x - c) / r`: the normal is `(y - c) / r` at `|Dχ|`-almost every point, a field continuous at
 `x`. -/
@@ -194,7 +175,7 @@ private theorem mem_reducedBoundary_ball_and_outerNormal_eq (hr : 0 < r) (hx : x
   mem_reducedBoundary_and_outerNormal_eq_of_continuousAt (N := fun y => r⁻¹ • (y - c))
     (locallyIntegrableOn_indicator_const measurableSet_ball.nullMeasurableSet 1)
     forall_isCompact_exists_totalVariationOn_indicator_ball_ne_top (by simp)
-    (mem_essentialBoundary_ball hr hx)
+    (by rwa [essentialBoundary_ball hr.ne'])
     (by fun_prop : Continuous fun y : E => r⁻¹ • (y - c)).continuousAt
     ⟨univ, univ_mem, (ae_outerNormal_ball_eq hr).mono fun _ h _ => h⟩
 
