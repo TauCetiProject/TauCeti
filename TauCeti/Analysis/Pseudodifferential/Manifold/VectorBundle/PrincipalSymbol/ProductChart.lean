@@ -954,7 +954,7 @@ attribute [local instance] prodEuclideanChartedSpace
 
 variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
   [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace n') N]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [IsManifold 𝓘(ℝ, CoordinateSpace n') ∞ N]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) 1 M] [IsManifold 𝓘(ℝ, CoordinateSpace n') 1 N]
 
 /-- **At a nonzero covector, one of the conic cutoffs of the product-chart approximations is
 positive on a nonzero component.** Let `eᵢ` be charts of `M`, `e'ⱼ` charts of `N`, and `uᵢⱼ`,
@@ -974,8 +974,8 @@ weights `uᵢⱼ` and `vᵢⱼ`, then at every nonzero `ζ`, either `ξ ≠ 0` a
 theorem prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and_sum_sum_pos
     {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
     {e' : κ → OpenPartialHomeomorph N (CoordinateSpace n')}
-    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
+    (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') 1 N)
     (χ : ConicCutoff) {ε : ℝ} (hε : ε ≠ 0) (hε₁ : |ε| ≤ 1) {u v : ι → κ → ℝ}
     (hu : ∀ i j, 0 ≤ u i j) (hv : ∀ i j, 0 ≤ v i j) {p : M × N}
     (hp : ∃ i j, 0 < u i j ∧ 0 < v i j ∧ p.1 ∈ (e i).source ∧ p.2 ∈ (e' j).source)
@@ -1013,11 +1013,9 @@ theorem prodCotangentFst_ne_zero_and_sum_sum_pos_or_prodCotangentSnd_ne_zero_and
     obtain ⟨h₁, h₂⟩ := Prod.mk_eq_zero.1 h
     refine hζ (prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff.1 ⟨?_, ?_⟩)
     · by_contra hξ
-      exact toDual_symm_comp_inverse_mvfderiv_ne_zero
-        (IsManifold.maximalAtlas_subset_of_le (by simp) (he i)) hx hξ h₁
+      exact toDual_symm_comp_inverse_mvfderiv_ne_zero (he i) hx hξ h₁
     · by_contra hη
-      exact toDual_symm_comp_inverse_mvfderiv_ne_zero
-        (IsManifold.maximalAtlas_subset_of_le (by simp) (he' j)) hy hη h₂
+      exact toDual_symm_comp_inverse_mvfderiv_ne_zero (he' j) hy hη h₂
   rcases ne_zero_and_one_half_le_norm_fst_sq_div_or hne with ⟨h0, h⟩ | ⟨h0, h⟩
   · refine .inl ⟨fun hξ ↦ h0 (by simp [ξ', hξ]), ?_⟩
     refine sum_sum_pos (i₀ := i) (j₀ := j) (fun i j ↦ mul_nonneg (hu i j) (χ.nonneg _)) ?_
