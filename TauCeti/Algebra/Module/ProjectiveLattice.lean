@@ -69,6 +69,8 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
 * `TauCeti.ProjectiveLattice.exists_smul_mem`: commensurability of lattices over a localization.
 * `TauCeti.ProjectiveLattice.baseChange` and `TauCeti.ProjectiveLattice.baseChangeEquiv`: base
   change of lattices along `B → B'`, and its identification with `B' ⊗[B] Λ`.
+* `TauCeti.ProjectiveLattice.toSubmodule_baseChange_baseChange`: two successive base changes
+  are spanned by the image under the composite map.
 * `TauCeti.ProjectiveLattice.baseChange_standard`: base change preserves the standard lattice.
 * `TauCeti.ProjectiveLattice.baseChange_map` and `TauCeti.ProjectiveLattice.baseChange_GL_smul`:
   base change commutes with compatible linear equivalences, such as the action of the general
@@ -472,6 +474,30 @@ theorem baseChange_map {f : V →ₗ[K] V'} (hf : IsBaseChange K' f) {g : W →�
   simp [e.surjective.exists, he]
 
 end Map
+
+section Comp
+
+variable {B'' K'' V'' : Type*} [CommRing B''] [CommRing K''] [Algebra B'' K'']
+variable [AddCommGroup V''] [Module B'' V''] [Module K'' V''] [IsScalarTower B'' K'' V'']
+variable [Algebra B' B''] [Algebra K' K''] [Algebra B' K''] [IsScalarTower B' K' K'']
+  [IsScalarTower B' B'' K'']
+variable [Module B' V''] [Module K' V''] [IsScalarTower K' K'' V''] [IsScalarTower B' K' V'']
+  [IsScalarTower B' B'' V''] [IsScalarTower B' K'' V'']
+variable (S' : Submonoid B') [IsLocalization S' K']
+  [IsLocalization (Algebra.algebraMapSubmonoid B'' S') K''] [FaithfulSMul B'' K'']
+
+/-- Two successive lattice base changes are spanned over the final ring by the image of the
+original lattice under the composite of the two ambient module maps. -/
+theorem toSubmodule_baseChange_baseChange {f : V →ₗ[K] V'} (hf : IsBaseChange K' f)
+    {g : V' →ₗ[K'] V''} (hg : IsBaseChange K'' g) (Λ : ProjectiveLattice B K V) :
+    ((Λ.baseChange B' S hf).baseChange B'' S' hg).toSubmodule =
+      Submodule.span B'' ((g ∘ f) '' Λ) := by
+  simp only [← coe_toSubmodule, toSubmodule_baseChange]
+  rw [← LinearMap.coe_restrictScalars B' g, ← Submodule.map_coe, Submodule.map_span,
+    Submodule.span_span_of_tower, Set.image_image]
+  rfl
+
+end Comp
 
 end BaseChange
 

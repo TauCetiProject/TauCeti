@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Bounded
 public import TauCeti.RingTheory.HahnSeries.Map
+public import TauCeti.RingTheory.LaurentSeries.BaseChange
 
 /-!
 # Base change of bounded Laurent lattices
@@ -239,27 +240,9 @@ open TauCeti.LaurentSeries
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
-/-- Power-series scalars extend by applying the map of coefficient rings. -/
-local instance : Algebra R⟦X⟧ A⟦X⟧ :=
-  (PowerSeries.map (algebraMap R A)).toAlgebra
-
-/-- Laurent-series scalars extend coefficientwise. -/
-local instance : Algebra R⸨X⸩ A⸨X⸩ := coefficientAlgebra ℤ R A
-
-local instance : IsScalarTower R⟦X⟧ R⸨X⸩ A⸨X⸩ :=
-  IsScalarTower.of_algebraMap_eq' (by
-    apply RingHom.ext
-    intro p
-    simpa only [HahnSeries.algebraMap_apply', RingHom.algebraMap_toAlgebra,
-      algebraMap_coefficientAlgebra, RingHom.comp_apply, HahnSeries.mapRingHom_apply,
-      Algebra.algebraMap_self_apply] using
-      (HahnSeries.map_ofPowerSeries (Γ := ℤ) (algebraMap R A) p).symm)
-
-local instance : IsLocalization
-    (Algebra.algebraMapSubmonoid A⟦X⟧ (Submonoid.powers (PowerSeries.X : R⟦X⟧))) A⸨X⸩ := by
-  simpa only [Algebra.algebraMapSubmonoid, Submonoid.map_powers,
-    RingHom.algebraMap_toAlgebra, PowerSeries.map_X] using
-    (inferInstance : IsLocalization.Away (PowerSeries.X : A⟦X⟧) A⸨X⸩)
+attribute [local instance] HahnSeries.coefficientAlgebra
+  TauCeti.LaurentSeries.isScalarTower_powerSeries_baseChange
+  TauCeti.LaurentSeries.isLocalization_algebraMapSubmonoid_powers_X
 
 variable {ι : Type*} [Finite ι] {N : ℕ}
 

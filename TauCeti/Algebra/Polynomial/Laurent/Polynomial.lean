@@ -167,20 +167,28 @@ attribute [local instance] Polynomial.algebra AddMonoidAlgebra.algebraAddMonoidA
 local instance (priority := low) algebraPolynomialBaseChange : Algebra R[X] A[T;T⁻¹] :=
   (Polynomial.toLaurent.comp (Polynomial.mapRingHom (algebraMap R A))).toAlgebra
 
+/-- The base-change algebra map extends the coefficients and includes the resulting polynomial
+into Laurent polynomials. -/
+@[simp]
+theorem algebraMap_polynomialBaseChange (p : R[X]) :
+    algebraMap R[X] A[T;T⁻¹] p = toLaurent (Polynomial.mapRingHom (algebraMap R A) p) :=
+  (rfl)
+
 /-- Extending coefficients and then inverting the variable defines the scalar tower. -/
 local instance isScalarTower_polynomial_baseChange : IsScalarTower R[X] A[X] A[T;T⁻¹] :=
   IsScalarTower.of_algebraMap_eq' (by
     apply RingHom.ext
     intro p
-    simp only [RingHom.algebraMap_toAlgebra, RingHom.comp_apply])
+    simp only [algebraMap_polynomialBaseChange, RingHom.comp_apply, Polynomial.algebraMap_def,
+      LaurentPolynomial.algebraMap_eq_toLaurent])
 
 /-- Inverting the variable and then extending coefficients gives the same scalar map. -/
 local instance isScalarTower_laurentPolynomial_baseChange : IsScalarTower R[X] R[T;T⁻¹] A[T;T⁻¹] :=
   IsScalarTower.of_algebraMap_eq' (by
     apply RingHom.ext
     intro p
-    simpa only [RingHom.algebraMap_toAlgebra, LaurentPolynomial.algebraMap_eq_toLaurent,
-      AddMonoidAlgebra.algebraMap_def]
+    simpa only [algebraMap_polynomialBaseChange, RingHom.comp_apply,
+      LaurentPolynomial.algebraMap_eq_toLaurent, AddMonoidAlgebra.algebraMap_def]
       using DFunLike.congr_fun (LaurentPolynomial.toLaurent_comp_mapRingHom (algebraMap R A)) p)
 
 /-- After coefficient extension, Laurent polynomials are the localization at the image of

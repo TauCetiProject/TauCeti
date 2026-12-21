@@ -139,10 +139,9 @@ section BaseChange
 variable {A B : Type u} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] [Algebra A B]
   [IsScalarTower R A B]
 
-attribute [local instance] ProjectiveLattice.instAlgebraPowerSeries
-  ProjectiveLattice.instAlgebraLaurentSeries
-  ProjectiveLattice.instIsScalarTowerPowerSeriesLaurentSeries
-  ProjectiveLattice.instIsLocalizationPowerSeriesAlgebraMapSubmonoidPowersXLaurentSeries
+attribute [local instance] HahnSeries.coefficientAlgebra
+  TauCeti.LaurentSeries.isScalarTower_powerSeries_baseChange
+  TauCeti.LaurentSeries.isLocalization_algebraMapSubmonoid_powers_X
 
 /-- **Naturality of the chart points.** The point of the base change of a lattice along `A → B`
 is the composite of the point of the lattice with `Spec B ⟶ Spec A`. -/

@@ -55,9 +55,9 @@ open Matrix
 
 namespace TauCeti.ProjectiveLattice
 
-attribute [local instance] instAlgebraPowerSeries instAlgebraLaurentSeries
-  instIsScalarTowerPowerSeriesLaurentSeries
-  instIsLocalizationPowerSeriesAlgebraMapSubmonoidPowersXLaurentSeries
+attribute [local instance] HahnSeries.coefficientAlgebra
+  TauCeti.LaurentSeries.isScalarTower_powerSeries_baseChange
+  TauCeti.LaurentSeries.isLocalization_algebraMapSubmonoid_powers_X
 
 variable {A : Type*} [CommRing A] {ι : Type*}
 

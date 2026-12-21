@@ -59,10 +59,9 @@ universe u w w'
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-attribute [local instance] TauCeti.ProjectiveLattice.instAlgebraPowerSeries
-  TauCeti.ProjectiveLattice.instAlgebraLaurentSeries
-  TauCeti.ProjectiveLattice.instIsScalarTowerPowerSeriesLaurentSeries
-  TauCeti.ProjectiveLattice.instIsLocalizationPowerSeriesAlgebraMapSubmonoidPowersXLaurentSeries
+attribute [local instance] HahnSeries.coefficientAlgebra
+  TauCeti.LaurentSeries.isScalarTower_powerSeries_baseChange
+  TauCeti.LaurentSeries.isLocalization_algebraMapSubmonoid_powers_X
 
 namespace TauCeti.GeneralLinear
 
