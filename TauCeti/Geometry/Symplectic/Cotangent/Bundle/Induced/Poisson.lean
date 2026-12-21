@@ -187,9 +187,9 @@ variable [I.Boundaryless] [IsClosed (K : Set G)] [ContMDiffSMul 𝓘(ℝ, F) I �
     (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) k) (localModelForm 𝔪 ωV) =
       localModelForm 𝔪 ωV}
 
-/-- **The equation `τ(X, ·) = dH` on a lift of `X`.** Let `H` be a `G`-invariant function on `Y`
-differentiable at `[1, 0, v]`, with `μ_V(v) = 0` and `τ` nondegenerate at `[1, 0, v]`, and let
-`(ξ, b, u)` at `(1, 0, v)` map to the Hamiltonian vector field of `H` at `[1, 0, v]`. Then the
+/-- **The equation `τ(X, ·) = dH` on a lift of `X`.** Let `H` be a `G`-invariant function on `Y`,
+let `μ_V(v) = 0` with `τ` nondegenerate at `[1, 0, v]`, and let `(ξ, b, u)` at `(1, 0, v)` map to
+the Hamiltonian vector field of `H` at `[1, 0, v]`. Then the
 derivative of the fibre map at `(0, v)` on `(b, u)` is `ν ∘ ad_ξ`, and the derivative of
 `n ↦ H [1, n]` at `(0, v)` on `(0, w)` is `ω_V(u + (R ξ)_V v, w)`. -/
 private theorem mvfderiv_eq_of_mfderiv_eq_hamiltonianVectorField
@@ -201,27 +201,25 @@ private theorem mvfderiv_eq_of_mfderiv_eq_hamiltonianVectorField
       𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
     haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
       (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
-    MDifferentiableAt 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) 𝓘(ℝ) H
-        (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)) →
-      ((balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).bilinFormAt
-        (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v))).Nondegenerate →
-      mfderiv (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
-          𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
-          (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × (StrongDual ℝ 𝔪 × V))))
-          (K.toRightTranslation 1, ((0 : StrongDual ℝ 𝔪), v)) (ξ, b, u) =
-        (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).hamiltonianVectorField
-          H (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)) →
-      (∀ ζ : GroupLieAlgebra I G, mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (localModelMap ωV ν P R)
-          ((0 : StrongDual ℝ 𝔪), v) (b, u) ζ = ν (⁅ξ, ζ⁆ : GroupLieAlgebra I G)) ∧
-        ∀ w : V, mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V)
-          (fun n ↦ H (BalancedProduct.mk K (K.toRightTranslation 1) n))
-          ((0 : StrongDual ℝ 𝔪), v) ((0 : StrongDual ℝ 𝔪), w) =
-            ωV (u + fundamentalLinearMap 𝓘(ℝ, F) K V (R ξ) v) w := by
+    ((balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).bilinFormAt
+      (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v))).Nondegenerate →
+    mfderiv (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+        𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
+        (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × (StrongDual ℝ 𝔪 × V))))
+        (K.toRightTranslation 1, ((0 : StrongDual ℝ 𝔪), v)) (ξ, b, u) =
+      (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).hamiltonianVectorField
+        H (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)) →
+    (∀ ζ : GroupLieAlgebra I G, mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (localModelMap ωV ν P R)
+        ((0 : StrongDual ℝ 𝔪), v) (b, u) ζ = ν (⁅ξ, ζ⁆ : GroupLieAlgebra I G)) ∧
+      ∀ w : V, mvfderiv 𝓘(ℝ, StrongDual ℝ 𝔪 × V)
+        (fun n ↦ H (BalancedProduct.mk K (K.toRightTranslation 1) n))
+        ((0 : StrongDual ℝ 𝔪), v) ((0 : StrongDual ℝ 𝔪), w) =
+          ωV (u + fundamentalLinearMap 𝓘(ℝ, F) K V (R ξ) v) w := by
   let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
   have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
     (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
-  intro hd hnd hw₀
+  intro hnd hw₀
   have hω (k : K) : ∀ u w : V, ωV (k • u) (k • w) = ωV u w :=
     (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
   have hfn : localModelMap ωV ν P R ((0 : StrongDual ℝ 𝔪), v) = ν := by
@@ -241,7 +239,7 @@ private theorem mvfderiv_eq_of_mfderiv_eq_hamiltonianVectorField
       (hμ := hμ) ((0 : StrongDual ℝ 𝔪), v) (ξ, b, u) (ζ, a, w)
     rw [hw₀, SmoothTwoForm.eval₂_hamiltonianVectorField_of_isInvertible hinv,
       BalancedProduct.mvfderiv_mfderiv_quotientMk_of_smul_invariant (I := I)
-        (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) hH _ hd (ζ, a, w), hfn,
+        (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) hH _ (ζ, a, w), hfn,
       eval₂_localModelForm ωV ((0 : StrongDual ℝ 𝔪), v) (b, u) (a, w),
       mvfderiv_localModelMap_apply ωV ν P R (fun k ↦ hω k) ((0 : StrongDual ℝ 𝔪), v) (a, w) ξ]
       at h
@@ -336,7 +334,7 @@ theorem poissonBracket_balancedProductInducedForm_mk_one_zero
       (F := F)).surjective_mfderiv (by simp) (K.toRightTranslation 1, ((0 : StrongDual ℝ 𝔪), v))
     ((balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).hamiltonianVectorField
       H₂ (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)))
-  obtain ⟨hdf, hdh⟩ := mvfderiv_eq_of_mfderiv_eq_hamiltonianVectorField hH₂ hv ξ b u hd₂ hnd hw₀
+  obtain ⟨hdf, hdh⟩ := mvfderiv_eq_of_mfderiv_eq_hamiltonianVectorField hH₂ hv ξ b u hnd hw₀
   -- The `𝔪*`-component vanishes, and `u + (R ξ)_V v` is the Hamiltonian vector field of `H₂ ∘ ι`.
   obtain rfl := eq_zero_of_mvfderiv_localModelMap_eq hfK hμ
     (fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)) hj hjν hdf
@@ -354,7 +352,7 @@ theorem poissonBracket_balancedProductInducedForm_mk_one_zero
         ((hdh w).symm.trans (hslice hh₂ w))
   rw [SmoothTwoForm.poissonBracket_eq_mvfderiv, SmoothTwoForm.poissonBracket_eq_mvfderiv, ← hw₀, hX]
   refine (BalancedProduct.mvfderiv_mfderiv_quotientMk_of_smul_invariant (I := I)
-    (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) hH₁ _ hd₁ _).trans ?_
+    (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F) hH₁ _ _).trans ?_
   -- `(R ξ)_V v` is tangent to the `K`-orbit of `v`, along which `H₁ ∘ ι` is constant.
   refine (hslice hh₁ u).trans ((add_zero _).symm.trans ?_)
   rw [← mvfderiv_mk_zero_fundamentalLinearMap_eq_zero hH₁ (R ξ) hd₁]
