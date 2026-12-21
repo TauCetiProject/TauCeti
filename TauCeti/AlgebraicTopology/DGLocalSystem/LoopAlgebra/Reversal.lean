@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Reverse
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
 # Reversal of loops on the chain algebra of the Moore loop space
@@ -210,10 +211,8 @@ theorem loopChainAugmentation_unop_loopChainReversal (a : loopChainAlgebra B b R
       loopChainAugmentation B b R a := by
   rw [← augmentation_loopChainToGroupAlgebra, loopChainToGroupAlgebra_unop_loopChainReversal,
     ← augmentation_loopChainToGroupAlgebra]
-  induction loopChainToGroupAlgebra B b R a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | single g r => simp
+  simp only [← MonoidAlgebra.counitAlgHom_toRingHom, RingHom.coe_coe,
+    Bialgebra.counitAlgHom_apply, HopfAlgebra.counit_antipode]
 
 end DegreeZero
 
