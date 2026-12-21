@@ -31,7 +31,7 @@ variable (F : QuasicoherentSheaf S) {U : S.Opens} (hU : IsAffineOpen U)
 
 /-- The projective spectrum of the symmetric algebra of sections agrees with that of the
 graded algebra of sections over an affine open. -/
-@[expose] def sectionsProjIso :
+def sectionsProjIso :
     Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, U)
       ((Scheme.Modules.sectionsFunctor U).obj F.obj)) ≅
       Proj (((gradedSymmetricAlgebra S).obj F).obj.gradedSectionsGrading U) :=
@@ -40,6 +40,22 @@ graded algebra of sections over an affine open. -/
     (gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse F hU)
     (gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse F hU)).symm
 
+/-- The forward map is induced by the inverse map on graded sections. -/
+theorem sectionsProjIso_hom :
+    (sectionsProjIso F hU).hom =
+      Proj.map (gradedSymmetricAlgebraSectionsGradedHomInv F hU)
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+          (gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse F hU).surjective) :=
+  Proj.mapIso_inv _ _ _ _
+
+/-- The inverse chart map is induced by the graded sections comparison. -/
+theorem sectionsProjIso_inv :
+    (sectionsProjIso F hU).inv =
+      Proj.map (gradedSymmetricAlgebraSectionsGradedHom F hU)
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+          (gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse F hU).surjective) :=
+  Proj.mapIso_hom _ _ _ _
+
 /-- The comparison respects the projection to the spectrum of the coefficient ring. -/
 @[reassoc (attr := simp)]
 theorem sectionsProjIso_hom_toSpecCoeff :
@@ -47,7 +63,7 @@ theorem sectionsProjIso_hom_toSpecCoeff :
         Proj.toSpecCoeff (((gradedSymmetricAlgebra S).obj F).obj.gradedSectionsGrading U) =
       Proj.toSpecCoeff (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, U)
         ((Scheme.Modules.sectionsFunctor U).obj F.obj)) := by
-  rw [← Iso.eq_inv_comp, sectionsProjIso, Iso.symm_inv, Proj.mapIso_hom,
+  rw [← Iso.eq_inv_comp, sectionsProjIso_inv,
     Proj.map_toSpecCoeff _ _ _ (gradedSymmetricAlgebraSectionsGradedHom_algebraMap F hU)]
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

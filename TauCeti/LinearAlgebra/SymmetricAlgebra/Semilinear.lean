@@ -198,6 +198,18 @@ theorem _root_.LinearMap.symmetricAlgebraGradedMap_gradedZeroRingHom_comp_algebr
     LinearMap.symmetricAlgebraGradedMap_apply]
   exact mapₛₗ_algebraMap f x
 
+/-- Passing to the graded symmetric algebra respects compatible semilinear composites. -/
+theorem _root_.LinearMap.symmetricAlgebraGradedMap_comp
+    {T P : Type*} [CommSemiring T] [AddCommMonoid P] [Module T P]
+    {ψ : S →+* T} {χ : R →+* T}
+    (f : M →ₛₗ[φ] N) (g : N →ₛₗ[ψ] P) (h : M →ₛₗ[χ] P)
+    (hχ : ∀ r, ψ (φ r) = χ r) (hh : ∀ m, g (f m) = h m) :
+    g.symmetricAlgebraGradedMap.comp f.symmetricAlgebraGradedMap =
+      h.symmetricAlgebraGradedMap := by
+  apply GradedRingHom.ext
+  intro x
+  exact DFunLike.congr_fun (_root_.SymmetricAlgebra.mapₛₗ_comp_mapₛₗ f g h hχ hh) x
+
 /-- The graded map of the inverse undoes the graded map of the semilinear equivalence. -/
 theorem _root_.LinearEquiv.symmetricAlgebraGradedMap_symm_leftInverse {ψ : S →+* R}
     [RingHomInvPair φ ψ] [RingHomInvPair ψ φ]
