@@ -55,6 +55,8 @@ whose cones are acyclic.
   square is an isomorphism in each degree where the vertical maps are.
 * `CochainComplex.mappingCone.map_sub` and `CochainComplex.mappingCone.map_zsmul`: the map of
   mapping cones is additive in the commutative square.
+* `CochainComplex.mappingCone.map_comp_map_id_id`: maps of mapping cones induced by commutative
+  squares commute with the identifications of mapping cones of equal maps.
 * `CochainComplex.mappingCone.mapHomotopy`: homotopies of the vertical maps of a commutative
   square, compatible with its horizontal maps, induce a homotopy of the maps of mapping cones.
 * `CategoryTheory.ShortComplex.Splitting.mappingConeGHomotopyEquiv`: for a short complex of
@@ -74,6 +76,8 @@ commutation isomorphism at `X` is the map of mapping cones induced by those of `
 followed by the inverse of `shiftIso`. For instance, the homotopy limit `Cone(δ)[-1]` of a
 complex of towers of modules is built from such a functor.
 
+* `CochainComplex.mappingCone.shiftFunctor_map_inr_comp_shiftIso_hom`: `shiftIso` is compatible
+  with the right inclusions.
 * `CochainComplex.mappingCone.shiftIso_hom_naturality`,
   `CochainComplex.mappingCone.shiftFunctorZero_inv_app_shiftIso_hom` and
   `CochainComplex.mappingCone.shiftFunctorAdd_inv_app_shiftIso_hom`: naturality and coherence
@@ -501,6 +505,15 @@ lemma shiftIso_inv_f_fst_v (n p q : ℤ) (hpq : p + 1 = q) :
   rw [← cancel_epi ((shiftIso f n).hom.f p)]
   simp [← HomologicalComplex.comp_f_assoc, smul_smul]
 
+/-- The shift of the right inclusion of a mapping cone, followed by `shiftIso`, is the right
+inclusion of the mapping cone of the shifted map. -/
+@[reassoc (attr := simp)]
+lemma shiftFunctor_map_inr_comp_shiftIso_hom (n : ℤ) :
+    (inr f)⟦n⟧' ≫ (shiftIso f n).hom = inr (f⟦n⟧') := by
+  ext p
+  rw [ext_to_iff _ p (p + 1) rfl]
+  constructor <;> simp
+
 /-- `shiftIso` is natural in commutative squares. -/
 @[reassoc]
 lemma shiftIso_hom_naturality (n : ℤ) :
@@ -664,18 +677,28 @@ lemma isIso_map_f (p q : ℤ) (hpq : p + 1 = q) [IsIso (a.f q)] [IsIso (b.f p)] 
 
 /-- The map of mapping cones is additive in the commutative square: the difference of two
 squares between the same horizontal maps induces the difference of their maps. -/
-lemma map_sub (a' : K₁ ⟶ K₂) (b' : L₁ ⟶ L₂) (comm' : φ₁ ≫ b' = a' ≫ φ₂) :
+protected lemma map_sub (a' : K₁ ⟶ K₂) (b' : L₁ ⟶ L₂) (comm' : φ₁ ≫ b' = a' ≫ φ₂) :
     map φ₁ φ₂ (a - a') (b - b') (by rw [Preadditive.comp_sub, Preadditive.sub_comp, comm, comm'])
       = map φ₁ φ₂ a b comm - map φ₁ φ₂ a' b' comm' := by
   ext n
   apply ext_from φ₁ (n + 1) n rfl <;> simp [Preadditive.comp_sub]
 
 /-- The map of mapping cones commutes with integer multiples of the commutative square. -/
-lemma map_zsmul (m : ℤ) :
+protected lemma map_zsmul (m : ℤ) :
     map φ₁ φ₂ (m • a) (m • b) (by rw [Preadditive.comp_zsmul, Preadditive.zsmul_comp, comm])
       = m • map φ₁ φ₂ a b comm := by
   ext n
   apply ext_from φ₁ (n + 1) n rfl <;> simp
+
+/-- The map of mapping cones induced by a commutative square commutes with the identifications,
+induced by identity maps, of the mapping cones of equal horizontal maps. -/
+@[reassoc]
+lemma map_comp_map_id_id (ψ₁ : K₁ ⟶ L₁) (ψ₂ : K₂ ⟶ L₂) (comm' : ψ₁ ≫ b = a ≫ ψ₂)
+    (e₁ : φ₁ ≫ 𝟙 L₁ = 𝟙 K₁ ≫ ψ₁) (e₂ : φ₂ ≫ 𝟙 L₂ = 𝟙 K₂ ≫ ψ₂) :
+    map φ₁ φ₂ a b comm ≫ map φ₂ ψ₂ (𝟙 K₂) (𝟙 L₂) e₂ =
+      map φ₁ ψ₁ (𝟙 K₁) (𝟙 L₁) e₁ ≫ map ψ₁ ψ₂ a b comm' := by
+  rw [← map_comp, ← map_comp]
+  congr 1 <;> simp
 
 end Map
 
