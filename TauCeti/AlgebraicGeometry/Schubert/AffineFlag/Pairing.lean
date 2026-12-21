@@ -27,7 +27,7 @@ The equations are the pairing loci `Module.Grassmannian.pairingLocus`, the ideal
 values of `ω_A` on pairs of vectors of the two points. Their formation commutes with base change
 (`Module.Grassmannian.pairingLocus_map`), so they glue to an ideal sheaf on the transition scheme.
 The morphism forgetting the pairing conditions is a closed immersion into the transition scheme
-(`TauCeti.AlgebraicGeometry.pairingSchemeForget`).
+(`TauCeti.AlgebraicGeometry.pairingSchemeι`).
 
 This is the shape of the lattice-chain models of Rapoport and Zink for symplectic similitude
 groups: after choosing bases of the lattices of a self-dual periodic lattice chain, the transitions
@@ -41,7 +41,7 @@ each other under the perfect pairing `Λ × Λ^∨ → R`.
   by the pairing conditions.
 * `TauCeti.AlgebraicGeometry.pairingScheme`: the closed subscheme of the transition scheme over
   which the pairing conditions hold.
-* `TauCeti.AlgebraicGeometry.pairingSchemeForget`: its closed immersion into the transition scheme.
+* `TauCeti.AlgebraicGeometry.pairingSchemeι`: its closed immersion into the transition scheme.
 * `TauCeti.AlgebraicGeometry.pairingSchemeπ`: the projection to the Grassmannian of a step.
 
 ## Main results
@@ -49,7 +49,7 @@ each other under the perfect pairing `Λ × Λ^∨ → R`.
 * `TauCeti.AlgebraicGeometry.pairingSchemeHomEquiv`: affine points of the pairing scheme are the
   families of Grassmannian points compatible with every transition and orthogonal for every
   pairing condition.
-* `TauCeti.AlgebraicGeometry.transitionSchemeHomEquiv_comp_pairingSchemeForget`: forgetting the
+* `TauCeti.AlgebraicGeometry.transitionSchemeHomEquiv_comp_pairingSchemeι`: forgetting the
   pairing conditions keeps the family of points.
 * `TauCeti.AlgebraicGeometry.pairingScheme_hom_ext`: a morphism into the pairing scheme is
   determined by its structure map and its projections to the Grassmannians.
@@ -120,29 +120,29 @@ noncomputable def pairingScheme : Over (Spec (.of R)) :=
 
 /-- The closed immersion of the pairing scheme into the transition scheme, forgetting the pairing
 conditions. -/
-noncomputable def pairingSchemeForget :
+noncomputable def pairingSchemeι :
     pairingScheme R M q s t α u v ω ⟶ transitionScheme R M q s t α :=
   Over.homMk (pairingIncidence R M q s t α u v ω).subschemeι rfl
 
 /-- The ideal of the closed immersion of the pairing scheme is the pairing incidence. -/
-theorem ker_pairingSchemeForget :
-    (pairingSchemeForget R M q s t α u v ω).left.ker = pairingIncidence R M q s t α u v ω :=
+theorem ker_pairingSchemeι :
+    (pairingSchemeι R M q s t α u v ω).left.ker = pairingIncidence R M q s t α u v ω :=
   Scheme.IdealSheafData.ker_subschemeι _
 
 /-- Forgetting the pairing conditions is a closed immersion into the transition scheme. -/
-instance : IsClosedImmersion (pairingSchemeForget R M q s t α u v ω).left :=
+instance : IsClosedImmersion (pairingSchemeι R M q s t α u v ω).left :=
   inferInstanceAs (IsClosedImmersion (pairingIncidence R M q s t α u v ω).subschemeι)
 
 /-- The morphism remembering the `i`th Grassmannian point of a family in the pairing scheme. -/
 noncomputable def pairingSchemeπ (i : Fin n) :
     (pairingScheme R M q s t α u v ω).left ⟶ Module.Grassmannian.scheme R M (q i) :=
-  (pairingSchemeForget R M q s t α u v ω).left ≫ transitionSchemeπ R M q s t α i
+  (pairingSchemeι R M q s t α u v ω).left ≫ transitionSchemeπ R M q s t α i
 
 /-- The projection is the corresponding projection of the transition scheme after forgetting the
 pairing conditions. -/
 @[reassoc (attr := simp)]
-theorem pairingSchemeForget_comp_transitionSchemeπ (i : Fin n) :
-    (pairingSchemeForget R M q s t α u v ω).left ≫ transitionSchemeπ R M q s t α i =
+theorem pairingSchemeι_comp_transitionSchemeπ (i : Fin n) :
+    (pairingSchemeι R M q s t α u v ω).left ≫ transitionSchemeπ R M q s t α i =
       pairingSchemeπ R M q s t α u v ω i :=
   (rfl)
 
@@ -172,10 +172,10 @@ theorem pairingScheme_hom_ext {T : Scheme} {f g : T ⟶ (pairingScheme R M q s t
       g ≫ (pairingScheme R M q s t α u v ω).hom)
     (hπ : ∀ i, f ≫ pairingSchemeπ R M q s t α u v ω i = g ≫ pairingSchemeπ R M q s t α u v ω i) :
     f = g := by
-  apply (cancel_mono (pairingSchemeForget R M q s t α u v ω).left).1
+  apply (cancel_mono (pairingSchemeι R M q s t α u v ω).left).1
   refine transitionScheme_hom_ext ?_ fun i ↦ ?_
   · simpa only [Category.assoc, Over.w] using hbase
-  · simpa only [Category.assoc, pairingSchemeForget_comp_transitionSchemeπ] using hπ i
+  · simpa only [Category.assoc, pairingSchemeι_comp_transitionSchemeπ] using hπ i
 
 /-- Affine points of the pairing scheme are the affine points of the transition scheme whose
 pairing ideal vanishes. -/
@@ -192,7 +192,7 @@ private noncomputable abbrev pairingSchemePointEquiv :
 private theorem homMk_pairingSchemePointEquiv
     (g : affineOver A ⟶ pairingScheme R M q s t α u v ω) :
     Over.homMk (pairingSchemePointEquiv g).val.val (pairingSchemePointEquiv g).val.property =
-      g ≫ pairingSchemeForget R M q s t α u v ω :=
+      g ≫ pairingSchemeι R M q s t α u v ω :=
   Over.OverMorphism.ext <|
     (transitionScheme R M q s t α).hom.coe_coe_idealSheafOfAffinePointsSubschemeHomEquiv_apply
       (fun g ↦ pairingPointIdeal u v ω (Over.homMk g.val g.property))
@@ -203,7 +203,7 @@ private theorem pairingSchemePointEquiv_symm_comp
           g ≫ (transitionScheme R M q s t α).hom =
             Spec.map (CommRingCat.ofHom (algebraMap R A))} //
         pairingPointIdeal u v ω (Over.homMk g.val g.property) = ⊥}) :
-    pairingSchemePointEquiv.symm g ≫ pairingSchemeForget R M q s t α u v ω =
+    pairingSchemePointEquiv.symm g ≫ pairingSchemeι R M q s t α u v ω =
       Over.homMk g.val.val g.val.property :=
   Over.OverMorphism.ext <|
     Scheme.Hom.idealSheafOfAffinePointsSubschemeHomEquiv_symm_apply_left_comp
@@ -221,7 +221,7 @@ noncomputable def pairingSchemeHomEquiv :
         (∀ a, (N (s a)).toSubmodule.map ((α a).baseChange A) ≤ (N (t a)).toSubmodule) ∧
           ∀ b, ∀ x ∈ (N (u b)).toSubmodule, ∀ y ∈ (N (v b)).toSubmodule,
             (ω b).baseChange A x y = 0} where
-  toFun g := ⟨(transitionSchemeHomEquiv (g ≫ pairingSchemeForget R M q s t α u v ω)).val,
+  toFun g := ⟨(transitionSchemeHomEquiv (g ≫ pairingSchemeι R M q s t α u v ω)).val,
     (transitionSchemeHomEquiv _).property, (pairingPointIdeal_eq_bot_iff _).1 <| by
       rw [← homMk_pairingSchemePointEquiv g]
       exact (pairingSchemePointEquiv g).property⟩
@@ -239,13 +239,13 @@ noncomputable def pairingSchemeHomEquiv :
     simp only [pairingSchemePointEquiv_symm_comp, Over.homMk_eta, Equiv.apply_symm_apply]
 
 /-- **Forgetting the pairing conditions keeps the family of points.** The family classified by an
-affine point of the pairing scheme, followed by `pairingSchemeForget`, is the family classified by
+affine point of the pairing scheme, followed by `pairingSchemeι`, is the family classified by
 the point itself. -/
 @[simp]
-theorem transitionSchemeHomEquiv_comp_pairingSchemeForget
+theorem transitionSchemeHomEquiv_comp_pairingSchemeι
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
       pairingScheme R M q s t α u v ω) :
-    (transitionSchemeHomEquiv (g ≫ pairingSchemeForget R M q s t α u v ω)).val =
+    (transitionSchemeHomEquiv (g ≫ pairingSchemeι R M q s t α u v ω)).val =
       (pairingSchemeHomEquiv g).val :=
   (rfl)
 
@@ -257,9 +257,9 @@ theorem toSchemeHom_pairingSchemeHomEquiv_apply
       pairingScheme R M q s t α u v ω) (i : Fin n) :
     toSchemeHom ((pairingSchemeHomEquiv g).val i) =
       g.left ≫ pairingSchemeπ R M q s t α u v ω i := by
-  rw [← transitionSchemeHomEquiv_comp_pairingSchemeForget,
+  rw [← transitionSchemeHomEquiv_comp_pairingSchemeι,
     toSchemeHom_transitionSchemeHomEquiv_apply, Over.comp_left, Category.assoc,
-    pairingSchemeForget_comp_transitionSchemeπ]
+    pairingSchemeι_comp_transitionSchemeπ]
 
 /-- The morphism to the pairing scheme associated to a family classifies each of its Grassmannian
 points under the corresponding projection. -/

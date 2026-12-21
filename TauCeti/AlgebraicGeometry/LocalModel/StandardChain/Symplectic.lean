@@ -33,7 +33,7 @@ incidence scheme of the chain, of quotient rank `m`, cut out by the annihilator 
 `Q`, which in the coordinates above says that the summand of `Λ_{a i}` and the summand of its dual
 lattice annihilate each other. It is the pairing scheme
 (`TauCeti.AlgebraicGeometry.pairingScheme`) of these conditions, so the morphism forgetting them,
-`TauCeti.AlgebraicGeometry.pairingSchemeForget`, is a closed immersion into the incidence scheme of
+`TauCeti.AlgebraicGeometry.pairingSchemeι`, is a closed immersion into the incidence scheme of
 the chain. When `O` is a discrete valuation ring and the chain is self-dual, this is the local
 model of Rapoport and Zink of `GSp_{2m}` for the lattice chain and its minuscule cocharacter. Its
 flatness is not treated here.
