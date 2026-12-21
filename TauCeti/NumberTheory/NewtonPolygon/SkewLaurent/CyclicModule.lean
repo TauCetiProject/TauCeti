@@ -85,12 +85,14 @@ theorem mem_span_singleton_of_mul_mem_span_singleton_of_newtonFace
   have := subsingleton_linearMap_quotient_span_of_disjoint_newtonSlopes hv
     (ne_zero_of_newtonFace_eq_singleton hAf) hd
   let e := Submodule.quotSpanSingletonLinearMapEquivKer ℕ (D ⧸ Ideal.span {R}) A
-  have hk : A • (Submodule.Quotient.mk U : D ⧸ Ideal.span {R}) = 0 := by
-    rw [← Submodule.Quotient.mk_smul, smul_eq_mul, Submodule.Quotient.mk_eq_zero]
+  have hk : DistribSMul.toLinearMap ℕ (D ⧸ Ideal.span {R}) A (Submodule.Quotient.mk U) = 0 := by
+    rw [DistribSMul.toLinearMap_apply, ← Submodule.Quotient.mk_smul, smul_eq_mul,
+      Submodule.Quotient.mk_eq_zero]
     exact h
   have he := e.surjective.subsingleton
-  exact (Submodule.Quotient.mk_eq_zero _).mp
-    (congrArg Subtype.val (he.elim ⟨_, LinearMap.mem_ker.mpr hk⟩ 0))
+  apply (Submodule.Quotient.mk_eq_zero _).mp
+  simpa only [ZeroMemClass.coe_zero] using
+    congrArg Subtype.val (he.elim ⟨_, LinearMap.mem_ker.mpr hk⟩ 0)
 
 /-- For a threshold factorization `A * R = P` with `A` of constant coefficient nonzero and no
 negative terms, and `R` with top coefficient at `d`, the support width of `R` is `d` minus the
