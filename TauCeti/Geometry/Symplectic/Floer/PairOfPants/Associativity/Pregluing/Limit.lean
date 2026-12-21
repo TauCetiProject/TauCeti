@@ -649,16 +649,15 @@ theorem exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_pregl
       hxp hxpper hxpK hy hyper hyK (hu.of_le one_le_two) (hv.of_le one_le_two) hvp hκ₀ hux huy
       hvx hvxp hR hw hwF hwK hAwxp hAwy hwu hdwu hwv hdwv p hpt
   -- The convergence of `u` and `v` splits into that of the values and of the derivatives.
-  have hval {a b c : ℝ} (h : a + b ≤ c) (hb : 0 ≤ b) : a ≤ c := by linarith
-  have hder {a b c : ℝ} (h : a + b ≤ c) (ha : 0 ≤ a) : b ≤ c := by linarith
   exact
     exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_associativity
       ω hL τ hHout (hHouts.of_le (by norm_num)) hJec
       (fun ζ hζ ↦ by simpa only [movingEndChart_none] using hJeq none ζ hζ) hx hxper hu huF hv
-      hvp hvF hκ₀ (hux.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _))
-      (hux.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _))
-      (hvx.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _))
-      (hvx.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _))
+      hvp hvF hκ₀
+      (hux.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _))
+      (hux.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _))
+      (hvx.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _))
+      (hvx.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _))
       huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hGd hG'K hG'L hKs hKt hQ hR
       (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim
 
@@ -852,8 +851,6 @@ theorem exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_pregl
   have hmem {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) : positiveEndChart inf ζ ∈ {z : ℝ × ℝ | ∀ i,
       Complex.equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} :=
     fun i ↦ equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ hζ i
-  have hval {a b c : ℝ} (h : a + b ≤ c) (hb : 0 ≤ b) : a ≤ c := by linarith
-  have hder {a b c : ℝ} (h : a + b ≤ c) (ha : 0 ≤ a) : b ≤ c := by linarith
   -- The regular pieces give uniformly bounded right inverses along the pre-glued maps.
   obtain ⟨C₁, hQ⟩ :=
     exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_associativity ω
@@ -866,10 +863,11 @@ theorem exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_pregl
       (fun ζ hζ ↦ (ω.floerOperator_eq_zero_iff J _ _ u _).1
         (huF _ (hmem ((le_max_right _ _).trans hζ))))
       (hv.of_le one_le_two) hvp hvF hvBv hκ₀
-      (hux.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _))
-      (hux.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _))
-      (hvx.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _))
-      (hvx.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _)) hM hp.le hpt hQu hQv
+      (hux.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _))
+      (hux.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _))
+      (hvx.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _))
+      (hvx.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _))
+      hM hp.le hpt hQu hQv
   exact ⟨C₁,
     exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto ω τ hH
       hHs hHout hHouts hW hJe hJeper hK hKW hJet hX hXout hnd hndout hJeq hx hxper hxK hxp hxpper
