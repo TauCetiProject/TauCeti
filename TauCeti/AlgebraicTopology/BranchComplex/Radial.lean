@@ -187,7 +187,7 @@ theorem posHomeomorph_apply (p : B.DualComplex × Set.Ioi (0 : ℝ≥0)) :
 
 /-- The inverse radial homeomorphism recovers the simplex point and its positive radius. -/
 @[simp]
-theorem posHomeomorph_symm_mk (q : B.DualComplex) {r : ℝ≥0}
+theorem posHomeomorph_symm_smul_toConeComplex (q : B.DualComplex) {r : ℝ≥0}
     (h : (r • q.toConeComplex).totalWeight ≠ 0) :
     (posHomeomorph B).symm ⟨r • q.toConeComplex, h⟩ =
       (q, ⟨r, Set.mem_Ioi.mpr (pos_iff_ne_zero.mpr
@@ -240,7 +240,8 @@ theorem unitWeightHomeomorph_apply (q : B.DualComplex) :
 
 /-- The inverse unit-weight homeomorphism recovers a point of the dual complex. -/
 @[simp]
-theorem unitWeightHomeomorph_symm_mk (q : B.DualComplex) (h : q.toConeComplex.totalWeight = 1) :
+theorem unitWeightHomeomorph_symm_toConeComplex (q : B.DualComplex)
+    (h : q.toConeComplex.totalWeight = 1) :
     (unitWeightHomeomorph B).symm ⟨q.toConeComplex, h⟩ = q :=
   (unitWeightHomeomorph B).symm_apply_eq.mpr (Subtype.ext (unitWeightHomeomorph_apply q).symm)
 
