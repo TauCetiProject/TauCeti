@@ -229,12 +229,12 @@ theorem exists_mem_forall_eq_mul_imp_mem_sIntegralUnits {S : Set (HeightOneSpect
       m u ∈ integralFiniteIdeles R K :=
     mem_integralFiniteIdeles.2 (mulIndicator_mem_integralAdeles.2 fun v hv ↦
       mem_sIntegralAdeles.1 hu v hv)
-  let I (u : Q) : Ideal R := toIntegralIdeal ⟨m u, h_mem (h_int u u.2)⟩
+  let I (u : Q) : Ideal R := toIntegralIdeal ⟨m u, h_mem (h_int u u.property)⟩
   have : Nonempty Q := hQ.to_subtype
   -- choose `u` with ideal minimal for proper divisibility
   obtain ⟨-, ⟨u, rfl⟩, hu⟩ := (wellFounded_dvdNotUnit (α := Ideal R)).has_min (Set.range I)
     (Set.range_nonempty I)
-  refine ⟨u, u.2, fun u' hu' n hn h ↦ ?_⟩
+  refine ⟨u, u.property, fun u' hu' n hn h ↦ ?_⟩
   have hI : I u = I ⟨u', hu'⟩ * toIntegralIdeal ⟨m n, h_mem hn⟩ := by
     simp only [I, ← Submonoid.coe_mul, ← map_mul, Submonoid.mk_mul_mk, h]
   -- by minimality the ideal of `n` is trivial

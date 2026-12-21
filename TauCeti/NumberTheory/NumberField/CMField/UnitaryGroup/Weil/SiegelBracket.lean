@@ -76,7 +76,8 @@ theorem scaleIdele_smul_siegelBracket (T : Matrix p p E) (γ : Matrix p q 𝔸�
   rw [siegelBracket_def, smul_smul, Units.mul_inv, one_smul]
 
 /-- **Change of basis**: `T[γ r] = r* T[γ] r`. -/
-theorem siegelBracket_mul [Fintype q] (T : Matrix p p E) (γ : Matrix p q 𝔸ᶠ[E]) (x : Matrix q r 𝔸ᶠ[E]) :
+theorem siegelBracket_mul [Fintype q] (T : Matrix p p E) (γ : Matrix p q 𝔸ᶠ[E])
+    (x : Matrix q r 𝔸ᶠ[E]) :
     W.siegelBracket T (γ * x) = xᴴ * W.siegelBracket T γ * x := by
   simp only [siegelBracket_def, conjTranspose_mul, Matrix.mul_smul, Matrix.smul_mul,
     ← Matrix.mul_assoc]
