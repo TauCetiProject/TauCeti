@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 public import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Trace.Projection
-import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Tilt Caccioppoli inequality for stationary Euclidean varifolds
@@ -186,7 +185,8 @@ theorem IsStationary.integral_sq_mul_trace_mul_starProjection_orthogonal_le
         ∑ i, ‖(P : E →L[ℝ] E) (b i : E)‖ ^ 2 := by
     obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range P.property
     rw [hP]
-    exact Submodule.re_trace_starProjection_mul_starProjection_eq_sum _ Sᗮ b
+    simpa only [RCLike.re_to_real] using
+      Submodule.re_trace_starProjection_mul_starProjection_eq_sum _ Sᗮ b
   simp_rw [htrace, hheight, Finset.mul_sum, Finset.sum_mul]
   rw [integral_finsetSum _ (fun i _ ↦ integrable_sq_cutoff_mul χ
       (continuous_sq_projected_normal (b i : E))),

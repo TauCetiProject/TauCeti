@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
-public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.Topology.MetricSpace.Holder
 -- Private: the derivative sum and scalar rules, the symmetry of second derivatives, the norm of
@@ -17,6 +16,8 @@ public import TauCeti.Topology.MetricSpace.Holder
 -- bounds and the `Lᵖ` postcomposition bounds are used only inside the proofs below.
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Complex.Inner
+-- Private: the inner product of a projection with a vector of the subspace is used in one proof.
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -788,11 +789,8 @@ theorem abs_fderiv_apply_starProjection_le {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] (S : Submodule ℝ E) [S.HasOrthogonalProjection]
     (f : E → ℝ) (x v : E) :
     |fderiv ℝ f x (S.starProjection v)| ≤ ‖S.starProjection (∇ f x)‖ * ‖S.starProjection v‖ := by
-  have hinner : ⟪∇ f x, S.starProjection v⟫_ℝ =
-      ⟪S.starProjection (∇ f x), S.starProjection v⟫_ℝ := by
-    rw [S.inner_starProjection_left_eq_right,
-      S.starProjection_eq_self_iff.mpr (S.starProjection_apply_mem v)]
-  rw [← inner_gradient_left, hinner]
+  rw [← inner_gradient_left,
+    ← inner_starProjection_left_of_mem (S.starProjection_apply_mem v) (∇ f x)]
   exact abs_real_inner_le_norm _ _
 
 end Submodule
