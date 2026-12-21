@@ -46,7 +46,7 @@ orientation is the one the face relation asks for along the faces `L(x, z) × Ū
 
 **The side of a point.** On the line `V` of coordinates of negative weight of a Morse chart at `x`
 in which `X` is linear, choose a vector `v` giving the orientation `𝔬`. The following facts about
-the side are proved in `TauCeti.Geometry.Manifold.Morse.Boundary.SignedAugmentation`. At a point
+the side are proved in `TauCeti.Geometry.Manifold.Morse.Stable.OneDimensional`. At a point
 `y ≠ x` of `W^u(x)` the unstable frame sends `v` to a nonzero multiple of the velocity `X y`, so
 the derivative of `f` along it does not vanish
 (`IsAdaptedPseudoGradient.mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one`). Its sign,
@@ -55,8 +55,9 @@ the side of `y`, is locally constant along `W^u(x)`
 side lie on one trajectory (`IsAdaptedPseudoGradient.mem_orbit_of_sign_mvfderiv_unstableFrame_eq`).
 The sign of a trajectory into a critical point `z` of index `0`, measured against the positive
 orientation of the point `W^u(z)`, is the sign of `𝔬` relative to the basis `v` times the side of
-its points (`IsAdaptedPseudoGradient.trajectorySign_eq_signBasis_mul_sign`); as `v` gives the
-orientation `𝔬`, it is the side.
+its points (`IsAdaptedPseudoGradient.trajectorySign_eq_signBasis_mul_sign`, proved in
+`TauCeti.Geometry.Manifold.Morse.Boundary.SignedAugmentation`); as `v` gives the orientation `𝔬`,
+it is the side.
 
 **A coordinate on the arc.** Read every half-trajectory on a level `c j₀` above the ends of the two
 trajectories, and give it the drop `f (end) - f x` of `f` along it, with the side of its record on
