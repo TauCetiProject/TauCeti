@@ -203,14 +203,9 @@ theorem isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected
   -- Over the affine open `U ≅ Spec Γ(S, U)`, apply the affine case to `f⁻¹ U`.
   let W := f ⁻¹ᵁ U
   let A := Γ(S, U)
-  let : W.toScheme.Over (Spec (.of A)) := ⟨f.resLE U W le_rfl ≫ hU.isoSpec.hom⟩
-  -- `W ⟶ Spec A` is the restriction `f ∣_ U` followed by an isomorphism.
+  let := f.preimageOverAffineOpen hU
   have hP (P : MorphismProperty Scheme.{u}) [P.RespectsIso] (h : P (f ∣_ U)) :
-      P (W.toScheme ↘ Spec (.of A)) := by
-    -- The structure morphism of the local `Over` instance is this composite by definition.
-    change P (f.resLE U W le_rfl ≫ hU.isoSpec.hom)
-    rw [resLE_eq_morphismRestrict f, P.cancel_right_of_respectsIso]
-    exact h
+      P (W.toScheme ↘ Spec (.of A)) := f.property_preimageOverAffineOpen hU P h
   have : IsProper (W.toScheme ↘ Spec (.of A)) := hP @IsProper inferInstance
   have : Flat (W.toScheme ↘ Spec (.of A)) := hP @Flat inferInstance
   -- Instance search does not find `RespectsIso` from stability under base change for these two.

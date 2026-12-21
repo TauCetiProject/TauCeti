@@ -48,8 +48,8 @@ The results are in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`.
   of `(y₁, y₂)` is a quasi-isomorphism, over every commutative ring. This is
   Barraud–Damian–Humilière–Oancea's fibration theorem `H_*(B; C_*(F')) ≅ H_*(E)` over the product
   of the two bases, from the algebraic statement on each factor. Over a torus, a product of
-  circles, it reduces the fibration theorem to that statement for the circle, which is not proved
-  here.
+  circles, it reduces the fibration theorem to that statement for the circle, which holds; the two
+  are put together in `TauCeti.Geometry.Manifold.Morse.DG.Aspherical.Torus`.
 
 ## Main results
 
