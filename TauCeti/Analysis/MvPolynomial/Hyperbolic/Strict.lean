@@ -158,11 +158,8 @@ private noncomputable abbrev restrict (P : MvPolynomial ι ℂ) (θ η : ι → 
 
 private theorem eval_restrict (P : MvPolynomial ι ℂ) (θ η : ι → ℝ) (z : ℂ) :
     (restrict P θ η).eval z =
-      eval (fun i ↦ (η i : ℂ) + z * θ i) (homogeneousComponent P.totalDegree P) := by
-  rw [eval_aeval_C_add_C_mul_X]
-  refine congrArg (fun x ↦ eval x _) ?_
-  funext i
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      eval (fun i ↦ (η i : ℂ) + z * θ i) (homogeneousComponent P.totalDegree P) :=
+  eval_aeval_ofReal_add_mul_X _ η θ z
 
 private theorem natDegree_restrict (hP : IsStrictlyHyperbolicWrt P θ) (η : ι → ℝ) :
     (restrict P θ η).natDegree = P.totalDegree :=
@@ -319,8 +316,8 @@ theorem exists_pos_mul_abs_mul_pow_le_norm_eval (hP : IsStrictlyHyperbolicWrt P 
   set η := ρ⁻¹ • ξ
   set σ := ρ⁻¹ * τ
   have hy : max ‖η‖ |σ| = 1 := by
-    rw [norm_smul, abs_mul, Real.norm_eq_abs, abs_inv, abs_of_pos hρ, ← mul_max_of_nonneg _ _
-      (inv_nonneg.2 hρ.le), hρdef, inv_mul_cancel₀ hρ.ne']
+    simp only [η, σ, norm_smul, Real.norm_eq_abs, abs_mul, abs_inv, abs_of_pos hρ]
+    rw [← mul_max_of_nonneg _ _ (inv_nonneg.2 hρ.le), hρdef, inv_mul_cancel₀ hρ.ne']
   have hσ : |σ| ≤ 1 := hy ▸ le_max_right _ _
   have hmin' : Φ y₀ ≤ Φ (η, σ) := hmin (by simpa [Prod.norm_def] using hy)
   have hkey := hP.abs_mul_le η hσ
@@ -337,13 +334,15 @@ theorem exists_pos_mul_abs_mul_pow_le_norm_eval (hP : IsStrictlyHyperbolicWrt P 
     rw [abs_mul, abs_inv, abs_of_pos hρ, mul_inv_cancel_left₀ hρ.ne']
   have hm' : ρ ^ P.totalDegree = ρ * ρ ^ (P.totalDegree - 1) := by
     rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hm)]
-  rw [hσρ, hm', div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-  calc Φ y₀ * (ρ * |σ|) * ρ ^ (P.totalDegree - 1) =
-        ρ * ρ ^ (P.totalDegree - 1) * (|σ| * Φ y₀) := by ring
-    _ ≤ ρ * ρ ^ (P.totalDegree - 1) * (|σ| * Φ (η, σ)) := by gcongr
+  calc Φ y₀ / (P.totalDegree + 2) * |τ| * ρ ^ (P.totalDegree - 1) =
+        ρ * ρ ^ (P.totalDegree - 1) * (|σ| * Φ y₀) / (P.totalDegree + 2) := by
+          rw [hσρ]; ring
+    _ ≤ ρ * ρ ^ (P.totalDegree - 1) * (|σ| * Φ (η, σ)) / (P.totalDegree + 2) := by gcongr
     _ ≤ ρ * ρ ^ (P.totalDegree - 1) *
-        ((P.totalDegree + 2) * ‖(restrict P θ η).eval (σ * I)‖) := by gcongr
-    _ = _ := by ring
+        ((P.totalDegree + 2) * ‖(restrict P θ η).eval (σ * I)‖) / (P.totalDegree + 2) := by
+          gcongr
+    _ = ρ ^ P.totalDegree * ‖(restrict P θ η).eval (σ * I)‖ := by
+          rw [hm']; field_simp
 
 /-- `‖ξ + iτθ‖ ≤ max(‖ξ‖, |τ|) (1 + ‖θ‖)` for the sup norms. -/
 private theorem norm_add_mul_I_mul_le (ξ θ : ι → ℝ) (τ : ℝ) :
