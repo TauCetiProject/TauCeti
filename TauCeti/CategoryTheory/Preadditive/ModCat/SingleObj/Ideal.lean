@@ -86,9 +86,11 @@ private theorem yonedaSingleObj_hom_app (K : Ideal A) (X : (SingleObj Aᵐᵒᵖ
   exact moduleCatEquivModCatSelfIso_hom_hom_app_hom_apply (A := A) X (k : A)
 
 /-- An arrow `f : Y ⟶ op ∗` of the opposite category lies in the right ideal `I` exactly when
-`f.unop`, as an element of `A`, does. Like the comparison lemmas above, this is a `simp↓` lemma:
-`simp` would otherwise first rewrite the type of `f` inside the membership statement, after which
-the lemma no longer matches. -/
+`f.unop`, as an element of `A`, does. Like the comparison lemmas
+`moduleCatMulOppositeEquivModCatOpRegularIso_hom_hom_app_hom_apply` and its siblings in
+`TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic`, this is a `simp↓` lemma: `simp` would
+otherwise first rewrite the type of `f` inside the membership statement, after which the lemma no
+longer matches. -/
 @[simp↓]
 theorem mem_yonedaSingleObjOp_iff (I : Submodule Aᵐᵒᵖ A) {Y : (SingleObj Aᵐᵒᵖ)ᵒᵖ}
     (f : Y ⟶ op (SingleObj.star Aᵐᵒᵖ)) :
