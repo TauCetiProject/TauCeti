@@ -55,6 +55,18 @@ These are the integral comparisons `PD(c₁(E)) = Σ mᵢ [Cᵢ]` and `c₁(E) =
 Taubes's analysis of Seiberg–Witten limits asks of the line `E` and the limit curve, for a section
 whose zeros lie on the framed cores.
 
+**Sections vanishing near the cores.** The same formulas hold when the tubes have pairwise disjoint
+images and `s` vanishes nowhere off the closed tubes `τ i (S i × closedBall 0 r)` of a radius
+`r < 1`, rather than off the cores
+(`TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse_of_closedBall`,
+`TauCeti.lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_closedBall`). The relative
+Euler class of `s` then lies in `H²(Y, Y ∖ N; ℤ)` for the union `N` of the closed tubes, and it
+still has the winding numbers of `s` as its charges on the normal discs. Since every compact subset
+of the open unit disc of `ℂ` lies in a closed disc of radius less than `1`, this covers every
+section vanishing nowhere off the subtubes `τ i (S i × K)` of a compact `K ⊆ B(0, 1)`. These are
+the sections met in practice: the framing sections of Seiberg–Witten solutions at large parameter
+vanish near the limit curve, not on it.
+
 ## Main results
 
 * `TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse`:
@@ -63,6 +75,9 @@ whose zeros lie on the framed cores.
   `[Y] ⌢ c₁(E) = ∑ i, wᵢ • (f i)_*[S i]`.
 * `TauCeti.lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_sectionZeroCharge_eq`:
   `c₁(E) = c₁(𝒪(Σ mᵢ Cᵢ))` when the winding numbers are the natural numbers `mᵢ`.
+* `TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse_of_closedBall`,
+  `TauCeti.lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_closedBall`: the same for
+  a section vanishing nowhere off closed tubes about the cores.
 
 ## References
 
@@ -231,6 +246,56 @@ theorem lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_sectionZer
     (hd hij).mono_right (h j).range_subset_range
   rw [lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse hs h hd' hs₀ hθ x,
     lineFirstChernClass_tubeDivisorCore h hd hZ m θ hθ]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [hm i, natCast_zsmul]
+
+/-- **The first Chern class of a line from the winding numbers of a section vanishing near framed
+cores.** Let `τ i` be finitely many framed tubes around compact path-connected cores in a Hausdorff
+space, with pairwise disjoint images, and let `s` vanish nowhere off the closed tubes
+`τ i (S i × closedBall 0 r)` of a radius `0 ≤ r < 1`. Let `θ` be a class of `(ℂ⁺, ℂ⁺ ∖ 0)`
+restricting to the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation. Then
+`c₁(E) = ∑ i, wᵢ • c_(τ i)^* θ`, where `wᵢ` is the zero charge of `s` on a normal disc of `τ i`, at
+any point `x i`, and `c_(τ i)` is the Pontryagin–Thom collapse `Y → ℂ⁺` of `τ i`. -/
+theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse_of_closedBall
+    (h : ∀ i, IsFramedTube (f i) (τ i)) (hd : Pairwise (Disjoint on fun i ↦ range (τ i)))
+    {r : ℝ} (hr : 0 ≤ r) (hr₁ : r < 1)
+    (hs₀ : ∀ y ∉ ⋃ i, τ i '' (Prod.snd ⁻¹' Metric.closedBall 0 r), s y ≠ 0)
+    {θ : (onePointThomPair ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
+    (hθ : TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 θ =
+      Complex.orientation.localCohomologyClass Complex.finrank_real_complex) (x : ∀ i, S i) :
+    lineFirstChernClass ℂ E (finrank_self ℂ) =
+      ∑ i, (⟨_, hs⟩ : C(Y, TotalSpace ℂ E)).sectionZeroCharge ((h i).normalDisc (x i)) •
+        TopCat.singularCohomologyMap
+          (TopCat.ofHom (pontryaginThomCollapseMap (h i).isOpenEmbedding)) 2
+          ((onePointThomPair ℂ).singularCohomologyπ _ ℤ _ 2 θ) := by
+  rw [lineFirstChernClass_def, complexEulerClass_def]
+  refine (VectorBundleOrientation.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero _ _ hs
+    hs₀).trans ((singularCohomologyπ_eq_sum_relativeCharge_normalDisc_smul_of_closedBall h hd hr
+      hr₁ hθ _ x).trans (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_))
+  exact (ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero _ hs₀ _).symm
+
+omit [Fintype ι] in
+/-- **A complex line whose section winds `mᵢ` times around framed cores, vanishing only near them,
+has the first Chern class of `𝒪(Σ mᵢ Cᵢ)`.** Let `τ i` be finitely many framed tubes around
+compact path-connected cores in a Hausdorff space, with pairwise disjoint images, and let `s`
+vanish nowhere off the closed tubes `τ i (S i × closedBall 0 r)` of a radius `0 ≤ r < 1`. If the
+zero charge of `s` on a normal disc of each `τ i` is the natural number `m i`, then
+`c₁(E) = c₁(𝒪(Σ mᵢ Cᵢ))` in `H²(Y; ℤ)`, torsion included, for the divisor line `𝒪(Σ mᵢ Cᵢ)` of
+the cores (`TauCeti.tubeDivisorCore`). -/
+theorem lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore_of_closedBall [Finite ι]
+    (h : ∀ i, IsFramedTube (f i) (τ i)) (hd : Pairwise (Disjoint on fun i ↦ range (τ i)))
+    (hZ : IsClosed (⋃ i, range (f i))) {r : ℝ} (hr : 0 ≤ r) (hr₁ : r < 1)
+    (hs₀ : ∀ y ∉ ⋃ i, τ i '' (Prod.snd ⁻¹' Metric.closedBall 0 r), s y ≠ 0) (m : ι → ℕ)
+    (x : ∀ i, S i)
+    (hm : ∀ i, (⟨_, hs⟩ : C(Y, TotalSpace ℂ E)).sectionZeroCharge ((h i).normalDisc (x i)) = m i) :
+    lineFirstChernClass ℂ E (finrank_self ℂ) =
+      lineFirstChernClass ℂ (tubeDivisorCore h hd hZ m).Fiber (finrank_self ℂ) := by
+  have := Fintype.ofFinite ι
+  obtain ⟨θ, hθ⟩ := exists_singularCohomologyMap_onePointThomPairIncl_eq
+    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (N := ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ
+    (Complex.orientation.localCohomologyClass Complex.finrank_real_complex)
+  rw [lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse_of_closedBall hs h hd
+      hr hr₁ hs₀ hθ x, lineFirstChernClass_tubeDivisorCore h hd hZ m θ hθ]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [hm i, natCast_zsmul]
 
 end TauCeti
