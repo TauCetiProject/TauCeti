@@ -6,6 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.ProductChart
+public import TauCeti.Geometry.Manifold.VectorBundle.EuclideanProd
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
+public import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor.ContMDiff
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
+import TauCeti.Geometry.Manifold.Measure.SmoothDensity.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.ExternalTensor
 
 /-!
@@ -43,9 +50,25 @@ and it extends by density
 fixed `ε` suffices; the estimate as `ε → 0` is the comparison of `P ⊗ 1` with its classical
 approximations.
 
-For `m = r = q = 1` and an elliptic `P` of order `1`, `P ⊗ 1` is the chart part of the entry of
-the operator `D_P ⊗ 1 + Γ ⊗ D_Q` of Atiyah and Singer acting from `H¹(M × N)` to `L²(M × N)`, the
-operator whose classical approximations `D_ε` are compared with it in the product index theorem.
+**Classical operators.** A classical operator `P` of order `m ≥ 0` is the sum of its chart terms
+and of an operator `S` of order `-∞`, which is not a sum of chart terms. For Hermitian bundles and
+finite measures `μ` on `M` and `ν` on `N` with smooth positive densities, `S` is bounded on
+`L²(E₀, μ)` (`TauCeti.exists_continuousLinearMap_apply_toLp_eq_toLp`), so its amplification
+`S ⊗ 1` acts on `L²(E₀, μ) ⊗̂ L²(F, ν)`, which is `L²(E₀ ⊠ F, μ ⊗ ν)`
+(`TauCeti.LpSection.completedTensorProdEquiv`). Adding the chart terms, read in
+`H⁰(M × N) = L²(M × N)`, gives for every `r ≥ m` a continuous linear map
+
+`P ⊗ 1 : H^r(M × N; E₀ ⊠ F) → L²(E₁ ⊠ F, μ ⊗ ν)`
+
+sending `s ⊠ u` to the class of `P s ⊠ u` (`TauCeti.exists_continuousLinearMap_toLp_eq_apply_tmul`),
+and likewise `1 ⊗ Q` for a classical operator `Q` on `N`
+(`TauCeti.exists_continuousLinearMap_toLp_eq_tmul_apply`).
+
+For `m = r = 1` and elliptic `P` and `Q` of order `1`, these are the operators by which the entries
+`P ⊗ 1`, `-(1 ⊗ Q†)`, `1 ⊗ Q` and `P† ⊗ 1` of the even-to-odd part of the operator
+`D_P ⊗ 1 + Γ ⊗ D_Q` of Atiyah and Singer act on pure tensors of smooth sections, from `H¹(M × N)`
+to `L²(M × N)`. It is this operator whose classical approximations `D_ε` are compared with it in the
+product index theorem.
 
 ## References
 
@@ -400,5 +423,501 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_sum_sectio
         (by simpa only [LinearMap.id_apply] using hσ')
 
 end Snd
+
+/-! ### The amplifications of classical operators, from `H^r(M × N)` to `L²(M × N)` -/
+
+section L2
+
+/- The fibres of the external tensor products below carry their Hermitian inner products
+(`TauCeti.ExternalTensor.instInnerProductSpace`), and their real structure is the restriction of
+scalars `NormedSpace.toModule`, as in `ContMDiffSection.toLp_eq_prodTmul`. The chart terms above are
+stated for the real structure `Module.complexToReal`, which agrees with it only up to unfolding;
+the proofs pass between the two through local instances. -/
+
+variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace n') N]
+  [T2Space M] [CompactSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [T2Space N] [CompactSpace N] [IsManifold 𝓘(ℝ, CoordinateSpace n') ∞ N]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
+  [IsFiniteMeasure μ] [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N]
+  {ν : Measure N} [IsFiniteMeasure ν]
+  {V₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀]
+  {E₀ : M → Type*} [TopologicalSpace (TotalSpace V₀ E₀)] [∀ x, NormedAddCommGroup (E₀ x)]
+  [∀ x, InnerProductSpace ℂ (E₀ x)] [∀ x, FiniteDimensional ℂ (E₀ x)] [FiberBundle V₀ E₀]
+  [VectorBundle ℝ V₀ E₀] [VectorBundle ℂ V₀ E₀]
+  [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V₀ E₀]
+  {V₁ : Type*} [NormedAddCommGroup V₁] [NormedSpace ℂ V₁] [FiniteDimensional ℂ V₁]
+  {E₁ : M → Type*} [TopologicalSpace (TotalSpace V₁ E₁)] [∀ x, NormedAddCommGroup (E₁ x)]
+  [∀ x, InnerProductSpace ℂ (E₁ x)] [∀ x, FiniteDimensional ℂ (E₁ x)] [FiberBundle V₁ E₁]
+  [VectorBundle ℝ V₁ E₁] [VectorBundle ℂ V₁ E₁]
+  [ContMDiffVectorBundle ∞ V₁ E₁ 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V₁ E₁]
+  {G₀ : Type*} [NormedAddCommGroup G₀] [NormedSpace ℂ G₀] [FiniteDimensional ℂ G₀]
+  {F₀ : N → Type*} [TopologicalSpace (TotalSpace G₀ F₀)] [∀ y, NormedAddCommGroup (F₀ y)]
+  [∀ y, InnerProductSpace ℂ (F₀ y)] [∀ y, FiniteDimensional ℂ (F₀ y)] [FiberBundle G₀ F₀]
+  [VectorBundle ℝ G₀ F₀] [VectorBundle ℂ G₀ F₀]
+  [ContMDiffVectorBundle ∞ G₀ F₀ 𝓘(ℝ, CoordinateSpace n')] [ContinuousFiberNorm G₀ F₀]
+  {G₁ : Type*} [NormedAddCommGroup G₁] [NormedSpace ℂ G₁] [FiniteDimensional ℂ G₁]
+  {F₁ : N → Type*} [TopologicalSpace (TotalSpace G₁ F₁)] [∀ y, NormedAddCommGroup (F₁ y)]
+  [∀ y, InnerProductSpace ℂ (F₁ y)] [∀ y, FiniteDimensional ℂ (F₁ y)] [FiberBundle G₁ F₁]
+  [VectorBundle ℝ G₁ F₁] [VectorBundle ℂ G₁ F₁]
+  [ContMDiffVectorBundle ∞ G₁ F₁ 𝓘(ℝ, CoordinateSpace n')] [ContinuousFiberNorm G₁ F₁]
+  {κ₀ ι₀ : Type*} [Fintype κ₀] [Fintype ι₀]
+  {c₀ : κ₀ → OpenPartialHomeomorph (M × N) (CoordinateSpace (n + n'))}
+  {hc₀ : ∀ k, c₀ k ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace (n + n')) ∞ (M × N)}
+  {ψ₀ : ∀ k, 𝓓(⟨(c₀ k).target, (c₀ k).open_target⟩, ℝ)}
+  {T₀ : κ₀ → Trivialization (ProjectiveTensor ℂ V₀ G₀) (π _ (ExternalTensor ℂ E₀ F₀))}
+  [∀ k, MemTrivializationAtlas (T₀ k)]
+  {ρ₀ : κ₀ → C^∞⟮𝓘(ℝ, CoordinateSpace (n + n')), M × N; ℝ⟯}
+  {hρ₀ : ∀ k, tsupport (ρ₀ k) ⊆ (T₀ k).baseSet}
+  {b₀ : Module.Basis ι₀ ℂ (ProjectiveTensor ℂ V₀ G₀)}
+
+omit [ContinuousFiberNorm V₀ E₀] in
+/-- The chart terms `∑ᵢ Op_{eᵢ}(aᵢ)` of an operator `Γ(E₀) → Γ(E₁)` amplified to
+`H^r(M × N; E₀ ⊠ F₀) → L²(E₁ ⊠ F₀, μ ⊗ ν)`: the map of
+`TauCeti.exists_continuousLinearMap_toSectionChartSobolevSpace_eq_sum_sectionChartQuantization_tmul`
+into `H⁰`, read in `L²`. -/
+private theorem exists_continuousLinearMap_toLp_eq_sum_sectionChartQuantization_tmul
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hν : HasSmoothPositiveDensity (CoordinateSpace n') ν) {m r : ℝ} (hm : 0 ≤ m) (hmr : m ≤ r)
+    {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t₀ : ι → Trivialization V₀ (π V₀ E₀)} [∀ i, MemTrivializationAtlas (t₀ i)]
+    {t₁ : ι → Trivialization V₁ (π V₁ E₁)} [∀ i, MemTrivializationAtlas (t₁ i)]
+    (hE₀ : ∀ i, (e i).source ⊆ (t₀ i).baseSet) (hE₁ : ∀ i, (e i).source ⊆ (t₁ i).baseSet)
+    (φ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (a : ι → ClassicalSymbol n V₀ V₁ m)
+    (hψ₀ : ∀ p, ∑ k, (c₀ k).cutoffPullback (hc₀ k) (ψ₀ k) 1 p = 1)
+    (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ NormedSpace.toModule
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₁ F₀ p) := fun _ ↦ NormedSpace.toModule
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∃ T : sectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r →L[ℂ]
+        LpSection ℂ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀) 2 (μ.prod ν),
+      ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₀, ExternalTensor ℂ E₀ F₀⟯)
+        (σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G₀,
+          ExternalTensor ℂ E₁ F₀⟯)
+        (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯),
+        (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F₀ p)) →
+        (∀ p, σ' p = ((∑ i, (e i).sectionChartQuantization (he i) (t₀ i) (t₁ i) (φ i) (ψ i)
+          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE₁ i))
+          (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE₀ i)) (a i)) s p.1 ⊗ₜ[ℂ]
+          u p.2 : ExternalTensor ℂ E₁ F₀ p)) →
+        T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
+          ContMDiffSection.toLp 2 (μ.prod ν) σ' := by
+  let : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ NormedSpace.toModule
+  let : ∀ p, Module ℝ (ExternalTensor ℂ E₁ F₀ p) := fun _ ↦ NormedSpace.toModule
+  let : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  let : VectorBundle ℝ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+      𝓘(ℝ, CoordinateSpace (n + n')) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀)
+      𝓘(ℝ, CoordinateSpace (n + n')) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
+  -- Chart data of `E₁ ⊠ F₀` over `M × N`, through which `H⁰` is `L²`.
+  obtain ⟨K, c₁, ψ₁, ρ₁, hψ₁, hρ₁, hρψ₁⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace (n + n'))
+      (M := M × N) (F := ProjectiveTensor ℂ V₁ G₀) (V := ExternalTensor ℂ E₁ F₀)
+  -- The chart terms are stated for the real structure `Module.complexToReal` of the fibres.
+  obtain ⟨T₁, hT₁⟩ :=
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ Module.complexToReal _
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₁ F₀ p) := fun _ ↦ Module.complexToReal _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    exists_continuousLinearMap_toSectionChartSobolevSpace_eq_sum_sectionChartQuantization_tmul
+      (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀)
+      (hc₁ := fun i ↦ IsManifold.chart_mem_maximalAtlas (c₁ i)) (ψ₁ := ψ₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁)
+      (b₁ := Module.finBasis ℂ (ProjectiveTensor ℂ V₁ G₀)) (F := F₀) hm he hE₀ hE₁ φ ψ a hψ₀
+      hρψ₀ (q := 0) (r := r) (by linarith)
+  refine ⟨(sectionChartSobolevSpaceZeroEquivLpSection (μ.prod ν) _ ψ₁ _ ρ₁ hρ₁ _ (hμ.prod hν) hψ₁
+    hρψ₁).toContinuousLinearMap ∘L T₁, fun σ σ' s u hσ hσ' ↦ ?_⟩
+  rw [ContinuousLinearMap.comp_apply, hT₁ σ σ' s u hσ hσ']
+  exact sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace _ _ _ _ _ _
+    (hμ.prod hν) hψ₁ hρψ₁ σ'
+
+omit [ContinuousFiberNorm V₀ E₀] in
+/-- **`P ⊗ 1` up to the amplification of an operator of order `-∞`.** A classical operator
+`P : Γ(E₀) → Γ(E₁)` of order `m ≥ 0` differs by an operator `S` of order `-∞` from the sum of its
+chart terms, so `P - S` amplified to `M × N` acts from `H^r(M × N; E₀ ⊠ F₀)` to
+`L²(E₁ ⊠ F₀, μ ⊗ ν)`. -/
+private theorem exists_continuousLinearMap_toLp_eq_sub_apply_tmul
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hν : HasSmoothPositiveDensity (CoordinateSpace n') ν) {m r : ℝ} (hm : 0 ≤ m) (hmr : m ≤ r)
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁, E₁⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hψ₀ : ∀ p, ∑ k, (c₀ k).cutoffPullback (hc₀ k) (ψ₀ k) 1 p = 1)
+    (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ NormedSpace.toModule
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₁ F₀ p) := fun _ ↦ NormedSpace.toModule
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∃ S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁, E₁⟯,
+      S ∈ sectionSmoothingPseudodifferentialOperators ∧
+      ∃ T : sectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r →L[ℂ]
+        LpSection ℂ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀) 2 (μ.prod ν),
+      ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₀, ExternalTensor ℂ E₀ F₀⟯)
+        (σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G₀,
+          ExternalTensor ℂ E₁ F₀⟯)
+        (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯),
+        (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F₀ p)) →
+        (∀ p, σ' p = ((P - S) s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₁ F₀ p)) →
+        T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
+          ContMDiffSection.toLp 2 (μ.prod ν) σ' := by
+  -- `P - S` is the sum of the chart terms `Op_{eₓ}(aₓ)`, `x ∈ X`.
+  obtain ⟨X, e, he, hE₀, hE₁, φ, ψ, ρ, -, -, hdec⟩ :=
+    exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
+      (n := n) (M := M) (V := V₀) (E := E₀) (W := V₁) (F := E₁)
+  obtain ⟨a, hS, -⟩ := hdec m P hP
+  obtain ⟨T, hT⟩ := exists_continuousLinearMap_toLp_eq_sum_sectionChartQuantization_tmul
+    (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀) (F₀ := F₀) hμ hν hm hmr
+    (ι := X) (fun x ↦ he x) (fun x ↦ hE₀ x) (fun x ↦ hE₁ x) (fun x ↦ φ x) (fun x ↦ ψ x)
+    (fun x ↦ a x) hψ₀ hρψ₀
+  refine ⟨_, hS, T, fun σ σ' s u hσ hσ' ↦ hT σ σ' s u hσ fun p ↦ ?_⟩
+  rw [hσ', sub_sub_cancel, Finset.sum_coe_sort X fun x ↦ (e x).sectionChartQuantization (he x)
+    (trivializationAt V₀ E₀ x) (trivializationAt V₁ E₁ x) (φ x) (ψ x)
+    (((e x).symm_image_tsupport_subset_source (φ x)).trans (hE₁ x))
+    (((e x).symm_image_tsupport_subset_source (ψ x)).trans (hE₀ x)) (a x)]
+
+/-- **The amplification `P ⊗ 1` of a classical operator, from `H^r` to `L²` of `M × N`.** Let
+`M` and `N` be compact manifolds modelled on `ℝⁿ` and `ℝⁿ'`, charted together on `ℝⁿ⁺ⁿ'` by the
+product charts, with finite measures `μ` and `ν` having smooth positive densities, and let `E₀`,
+`E₁` be Hermitian bundles over `M` and `F₀` one over `N`. Let `P : Γ(E₀) → Γ(E₁)` be a classical
+pseudodifferential operator of order `m ≥ 0`, and `r ≥ m`. Read the sections of `E₀ ⊠ F₀` with
+chart and frame data of `M × N` whose cutoffs add up to `1` and whose frame cutoffs are `1` over
+them. Then there is a continuous linear map
+
+`P ⊗ 1 : H^r(M × N; E₀ ⊠ F₀) → L²(E₁ ⊠ F₀, μ ⊗ ν)`
+
+sending every pure tensor `s ⊠ u` of smooth sections to the class of `P s ⊠ u`. It is unique
+(`TauCeti.ext_toSectionChartSobolevSpace_of_forall_eq_tmul`).
+
+`P` is a sum `∑ᵢ Op_{eᵢ}(aᵢ)` of chart quantizations up to an operator `S` of order `-∞`
+(`TauCeti.exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`).
+The chart terms act from `H^r(M × N)` to `H⁰(M × N) = L²` (in the namespace `TauCeti`,
+`exists_continuousLinearMap_toSectionChartSobolevSpace_eq_sum_sectionChartQuantization_tmul`),
+and `S` is bounded on `L²(E₀, μ)` (`TauCeti.exists_continuousLinearMap_apply_toLp_eq_toLp`), so
+its amplification `S ⊗ 1` acts on `L²(E₀, μ) ⊗̂ L²(F₀, ν) = L²(E₀ ⊠ F₀, μ ⊗ ν)`
+(`TauCeti.LpSection.completedTensorProdEquiv`), which contains `H^r(M × N; E₀ ⊠ F₀)`. -/
+theorem exists_continuousLinearMap_toLp_eq_apply_tmul
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hν : HasSmoothPositiveDensity (CoordinateSpace n') ν) {m r : ℝ} (hm : 0 ≤ m) (hmr : m ≤ r)
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁, E₁⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hψ₀ : ∀ p, ∑ k, (c₀ k).cutoffPullback (hc₀ k) (ψ₀ k) 1 p = 1)
+    (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ NormedSpace.toModule
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₁ F₀ p) := fun _ ↦ NormedSpace.toModule
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∃ T : sectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r →L[ℂ]
+        LpSection ℂ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀) 2 (μ.prod ν),
+      ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₀, ExternalTensor ℂ E₀ F₀⟯)
+        (σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G₀,
+          ExternalTensor ℂ E₁ F₀⟯)
+        (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯),
+        (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F₀ p)) →
+        (∀ p, σ' p = (P s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₁ F₀ p)) →
+        T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
+          ContMDiffSection.toLp 2 (μ.prod ν) σ' := by
+  let : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ NormedSpace.toModule
+  let : ∀ p, Module ℝ (ExternalTensor ℂ E₁ F₀ p) := fun _ ↦ NormedSpace.toModule
+  let : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  let : VectorBundle ℝ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+      𝓘(ℝ, CoordinateSpace (n + n')) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ G₀) (ExternalTensor ℂ E₁ F₀)
+      𝓘(ℝ, CoordinateSpace (n + n')) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
+  obtain ⟨S, hS, T₁, hT₁⟩ := exists_continuousLinearMap_toLp_eq_sub_apply_tmul
+    (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀) (F₀ := F₀) hμ hν hm hmr
+    hP hψ₀ hρψ₀
+  obtain ⟨A, hA⟩ := exists_continuousLinearMap_apply_toLp_eq_toLp (μ := μ) hμ le_rfl
+    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0
+      hS)
+  -- `T = (P - S) ⊗ 1 + U (A ⊗ 1) U⁻¹`, with `A` the extension of `S` to `L²` and `U` the
+  -- identification of `L²` of an external tensor product with the completed tensor product.
+  refine ⟨T₁ + (LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₁) (V := E₁) (G := G₀)
+      (W := F₀) (μ := μ) (ν := ν)).toContinuousLinearEquiv.toContinuousLinearMap ∘L
+      A.rTensorCompletion (LpSection ℂ G₀ F₀ 2 ν) ∘L
+      (LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₀) (V := E₀) (G := G₀) (W := F₀)
+        (μ := μ) (ν := ν)).symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L
+      sectionChartSobolevToLpSection (μ.prod ν) hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ (hμ.prod hν) hψ₀ hρψ₀
+        (hm.trans hmr), fun σ σ' s u hσ hσ' ↦ ?_⟩
+  -- The two terms send `s ⊠ u` to `[(P - S) s ⊠ u]` and `[S s ⊠ u]`.
+  rw [_root_.add_apply, hT₁ σ (((P - S) s).externalTensorComplex u).prodEuclideanChartedSpace s u hσ
+      fun _ ↦ by simp,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    sectionChartSobolevToLpSection_toSectionChartSobolevSpace,
+    ContMDiffSection.toLp_eq_prodTmul s u σ hσ, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    LpSection.completedTensorProdEquiv_symm_prodTmul, ContinuousLinearMap.rTensorCompletion_tmul,
+    LpSection.completedTensorProdEquiv_coe_tmul, hA,
+    ContMDiffSection.toLp_eq_prodTmul ((P - S) s) u _ fun _ ↦ by simp,
+    ← LpSection.prodTmul_add_left, ← map_add, LinearMap.sub_apply, sub_add_cancel,
+    ContMDiffSection.toLp_eq_prodTmul (P s) u σ' hσ']
+
+omit [ContinuousFiberNorm G₀ F₀] in
+/-- The chart terms `∑ᵢ Op_{e'ᵢ}(bᵢ)` of an operator `Γ(F₀) → Γ(F₁)` amplified to
+`H^r(M × N; E₀ ⊠ F₀) → L²(E₀ ⊠ F₁, μ ⊗ ν)`: the map of
+`TauCeti.exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_sum_sectionChartQuantization`
+into `H⁰`, read in `L²`. -/
+private theorem exists_continuousLinearMap_toLp_eq_tmul_sum_sectionChartQuantization
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hν : HasSmoothPositiveDensity (CoordinateSpace n') ν) {m r : ℝ} (hm : 0 ≤ m) (hmr : m ≤ r)
+    {ι : Type*} [Fintype ι] {e' : ι → OpenPartialHomeomorph N (CoordinateSpace n')}
+    (he' : ∀ i, e' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
+    {τ₀ : ι → Trivialization G₀ (π G₀ F₀)} [∀ i, MemTrivializationAtlas (τ₀ i)]
+    {τ₁ : ι → Trivialization G₁ (π G₁ F₁)} [∀ i, MemTrivializationAtlas (τ₁ i)]
+    (hτ₀ : ∀ i, (e' i).source ⊆ (τ₀ i).baseSet) (hτ₁ : ∀ i, (e' i).source ⊆ (τ₁ i).baseSet)
+    (φ ψ : ∀ i, 𝓓(⟨(e' i).target, (e' i).open_target⟩, ℝ)) (b : ι → ClassicalSymbol n' G₀ G₁ m)
+    (hψ₀ : ∀ p, ∑ k, (c₀ k).cutoffPullback (hc₀ k) (ψ₀ k) 1 p = 1)
+    (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ NormedSpace.toModule
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₁ p) := fun _ ↦ NormedSpace.toModule
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∃ T : sectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r →L[ℂ]
+        LpSection ℂ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁) 2 (μ.prod ν),
+      ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₀, ExternalTensor ℂ E₀ F₀⟯)
+        (σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₁,
+          ExternalTensor ℂ E₀ F₁⟯)
+        (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯),
+        (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F₀ p)) →
+        (∀ p, σ' p = (s p.1 ⊗ₜ[ℂ] (∑ i, (e' i).sectionChartQuantization (he' i) (τ₀ i) (τ₁ i)
+          (φ i) (ψ i) (((e' i).symm_image_tsupport_subset_source (φ i)).trans (hτ₁ i))
+          (((e' i).symm_image_tsupport_subset_source (ψ i)).trans (hτ₀ i)) (b i)) u p.2 :
+          ExternalTensor ℂ E₀ F₁ p)) →
+        T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
+          ContMDiffSection.toLp 2 (μ.prod ν) σ' := by
+  let : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ NormedSpace.toModule
+  let : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₁ p) := fun _ ↦ NormedSpace.toModule
+  let : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  let : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+      𝓘(ℝ, CoordinateSpace (n + n')) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁)
+      𝓘(ℝ, CoordinateSpace (n + n')) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
+  -- Chart data of `E₀ ⊠ F₁` over `M × N`, through which `H⁰` is `L²`.
+  obtain ⟨K, c₁, ψ₁, ρ₁, hψ₁, hρ₁, hρψ₁⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace (n + n'))
+      (M := M × N) (F := ProjectiveTensor ℂ V₀ G₁) (V := ExternalTensor ℂ E₀ F₁)
+  -- The chart terms are stated for the real structure `Module.complexToReal` of the fibres.
+  obtain ⟨T₁, hT₁⟩ :=
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ Module.complexToReal _
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₁ p) := fun _ ↦ Module.complexToReal _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_sum_sectionChartQuantization
+      (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀)
+      (hc₁ := fun i ↦ IsManifold.chart_mem_maximalAtlas (c₁ i)) (ψ₁ := ψ₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁)
+      (b₁ := Module.finBasis ℂ (ProjectiveTensor ℂ V₀ G₁)) (E := E₀) hm he' hτ₀ hτ₁ φ ψ b hψ₀
+      hρψ₀ (q := 0) (r := r) (by linarith)
+  refine ⟨(sectionChartSobolevSpaceZeroEquivLpSection (μ.prod ν) _ ψ₁ _ ρ₁ hρ₁ _ (hμ.prod hν) hψ₁
+    hρψ₁).toContinuousLinearMap ∘L T₁, fun σ σ' s u hσ hσ' ↦ ?_⟩
+  rw [ContinuousLinearMap.comp_apply, hT₁ σ σ' s u hσ hσ']
+  exact sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace _ _ _ _ _ _
+    (hμ.prod hν) hψ₁ hρψ₁ σ'
+
+omit [ContinuousFiberNorm G₀ F₀] in
+/-- **`1 ⊗ Q` up to the amplification of an operator of order `-∞`.** A classical operator
+`Q : Γ(F₀) → Γ(F₁)` of order `m ≥ 0` differs by an operator `S` of order `-∞` from the sum of its
+chart terms, so `Q - S` amplified to `M × N` acts from `H^r(M × N; E₀ ⊠ F₀)` to
+`L²(E₀ ⊠ F₁, μ ⊗ ν)`. -/
+private theorem exists_continuousLinearMap_toLp_eq_tmul_sub_apply
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hν : HasSmoothPositiveDensity (CoordinateSpace n') ν) {m r : ℝ} (hm : 0 ≤ m) (hmr : m ≤ r)
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₁, F₁⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hψ₀ : ∀ p, ∑ k, (c₀ k).cutoffPullback (hc₀ k) (ψ₀ k) 1 p = 1)
+    (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ NormedSpace.toModule
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₁ p) := fun _ ↦ NormedSpace.toModule
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∃ S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₁, F₁⟯,
+      S ∈ sectionSmoothingPseudodifferentialOperators ∧
+      ∃ T : sectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r →L[ℂ]
+        LpSection ℂ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁) 2 (μ.prod ν),
+      ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₀, ExternalTensor ℂ E₀ F₀⟯)
+        (σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₁,
+          ExternalTensor ℂ E₀ F₁⟯)
+        (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯),
+        (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F₀ p)) →
+        (∀ p, σ' p = (s p.1 ⊗ₜ[ℂ] (Q - S) u p.2 : ExternalTensor ℂ E₀ F₁ p)) →
+        T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
+          ContMDiffSection.toLp 2 (μ.prod ν) σ' := by
+  -- `Q - S` is the sum of the chart terms `Op_{eₓ}(bₓ)`, `x ∈ X`.
+  obtain ⟨X, e, he, hF₀, hF₁, φ, ψ, ρ, -, -, hdec⟩ :=
+    exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
+      (n := n') (M := N) (V := G₀) (E := F₀) (W := G₁) (F := F₁)
+  obtain ⟨b, hS, -⟩ := hdec m Q hQ
+  obtain ⟨T, hT⟩ := exists_continuousLinearMap_toLp_eq_tmul_sum_sectionChartQuantization
+    (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀) (E₀ := E₀) hμ hν hm hmr
+    (ι := X) (fun x ↦ he x) (fun x ↦ hF₀ x) (fun x ↦ hF₁ x) (fun x ↦ φ x) (fun x ↦ ψ x)
+    (fun x ↦ b x) hψ₀ hρψ₀
+  refine ⟨_, hS, T, fun σ σ' s u hσ hσ' ↦ hT σ σ' s u hσ fun p ↦ ?_⟩
+  rw [hσ', sub_sub_cancel, Finset.sum_coe_sort X fun x ↦ (e x).sectionChartQuantization (he x)
+    (trivializationAt G₀ F₀ x) (trivializationAt G₁ F₁ x) (φ x) (ψ x)
+    (((e x).symm_image_tsupport_subset_source (φ x)).trans (hF₁ x))
+    (((e x).symm_image_tsupport_subset_source (ψ x)).trans (hF₀ x)) (b x)]
+
+/-- **The amplification `1 ⊗ Q` of a classical operator, from `H^r` to `L²` of `M × N`.** Let
+`M` and `N` be compact manifolds modelled on `ℝⁿ` and `ℝⁿ'`, charted together on `ℝⁿ⁺ⁿ'` by the
+product charts, with finite measures `μ` and `ν` having smooth positive densities, and let `E₀` be
+a Hermitian bundle over `M` and `F₀`, `F₁` Hermitian bundles over `N`. Let `Q : Γ(F₀) → Γ(F₁)` be a
+classical pseudodifferential operator of order `m ≥ 0`, and `r ≥ m`. Read the sections of
+`E₀ ⊠ F₀` with chart and frame data of `M × N` whose cutoffs add up to `1` and whose frame cutoffs
+are `1` over them. Then there is a continuous linear map
+
+`1 ⊗ Q : H^r(M × N; E₀ ⊠ F₀) → L²(E₀ ⊠ F₁, μ ⊗ ν)`
+
+sending every pure tensor `s ⊠ u` of smooth sections to the class of `s ⊠ Q u`. It is unique
+(`TauCeti.ext_toSectionChartSobolevSpace_of_forall_eq_tmul`). As for
+`TauCeti.exists_continuousLinearMap_toLp_eq_apply_tmul`, it is the sum of the amplified chart
+terms of `Q` (in the namespace `TauCeti`,
+`exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_sum_sectionChartQuantization`) and
+of the amplification `1 ⊗ S` of the remainder `S` of order `-∞` of `Q`, which is bounded on
+`L²(E₀, μ) ⊗̂ L²(F₀, ν) = L²(E₀ ⊠ F₀, μ ⊗ ν)`. -/
+theorem exists_continuousLinearMap_toLp_eq_tmul_apply
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hν : HasSmoothPositiveDensity (CoordinateSpace n') ν) {m r : ℝ} (hm : 0 ≤ m) (hmr : m ≤ r)
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₁, F₁⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hψ₀ : ∀ p, ∑ k, (c₀ k).cutoffPullback (hc₀ k) (ψ₀ k) 1 p = 1)
+    (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ NormedSpace.toModule
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₁ p) := fun _ ↦ NormedSpace.toModule
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁)
+        𝓘(ℝ, CoordinateSpace (n + n')) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∃ T : sectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r →L[ℂ]
+        LpSection ℂ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁) 2 (μ.prod ν),
+      ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₀, ExternalTensor ℂ E₀ F₀⟯)
+        (σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G₁,
+          ExternalTensor ℂ E₀ F₁⟯)
+        (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯),
+        (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F₀ p)) →
+        (∀ p, σ' p = (s p.1 ⊗ₜ[ℂ] Q u p.2 : ExternalTensor ℂ E₀ F₁ p)) →
+        T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
+          ContMDiffSection.toLp 2 (μ.prod ν) σ' := by
+  let : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ NormedSpace.toModule
+  let : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₁ p) := fun _ ↦ NormedSpace.toModule
+  let : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  let : VectorBundle ℝ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₀) (ExternalTensor ℂ E₀ F₀)
+      𝓘(ℝ, CoordinateSpace (n + n')) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G₁) (ExternalTensor ℂ E₀ F₁)
+      𝓘(ℝ, CoordinateSpace (n + n')) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
+  obtain ⟨S, hS, T₁, hT₁⟩ := exists_continuousLinearMap_toLp_eq_tmul_sub_apply
+    (hc₀ := hc₀) (ψ₀ := ψ₀) (T₀ := T₀) (ρ₀ := ρ₀) (hρ₀ := hρ₀) (b₀ := b₀) (E₀ := E₀) hμ hν hm hmr
+    hQ hψ₀ hρψ₀
+  obtain ⟨A, hA⟩ := exists_continuousLinearMap_apply_toLp_eq_toLp (μ := ν) hν le_rfl
+    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0
+      hS)
+  -- `T = 1 ⊗ (Q - S) + U (1 ⊗ A) U⁻¹`, with `A` the extension of `S` to `L²` and `U` the
+  -- identification of `L²` of an external tensor product with the completed tensor product.
+  refine ⟨T₁ + (LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₀) (V := E₀) (G := G₁)
+      (W := F₁) (μ := μ) (ν := ν)).toContinuousLinearEquiv.toContinuousLinearMap ∘L
+      A.lTensorCompletion (LpSection ℂ V₀ E₀ 2 μ) ∘L
+      (LpSection.completedTensorProdEquiv (𝕜 := ℂ) (F := V₀) (V := E₀) (G := G₀) (W := F₀)
+        (μ := μ) (ν := ν)).symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L
+      sectionChartSobolevToLpSection (μ.prod ν) hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ (hμ.prod hν) hψ₀ hρψ₀
+        (hm.trans hmr), fun σ σ' s u hσ hσ' ↦ ?_⟩
+  -- The two terms send `s ⊠ u` to `[s ⊠ (Q - S) u]` and `[s ⊠ S u]`.
+  rw [_root_.add_apply, hT₁ σ (s.externalTensorComplex ((Q - S) u)).prodEuclideanChartedSpace s u hσ
+      fun _ ↦ by simp,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    sectionChartSobolevToLpSection_toSectionChartSobolevSpace,
+    ContMDiffSection.toLp_eq_prodTmul s u σ hσ, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    LpSection.completedTensorProdEquiv_symm_prodTmul, ContinuousLinearMap.lTensorCompletion_tmul,
+    LpSection.completedTensorProdEquiv_coe_tmul, hA,
+    ContMDiffSection.toLp_eq_prodTmul s ((Q - S) u) _ fun _ ↦ by simp,
+    ← LpSection.prodTmul_add_right, ← map_add, LinearMap.sub_apply, sub_add_cancel,
+    ContMDiffSection.toLp_eq_prodTmul s (Q u) σ' hσ']
+
+end L2
 
 end TauCeti

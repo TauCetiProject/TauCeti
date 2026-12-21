@@ -90,6 +90,9 @@ extension of `P` applied to `f`. On smooth sections it is `P`
   formally self-adjoint elliptic `P` when the Hermitian metric is smooth
   (`TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization`), whose
   realization therefore has a Hilbert basis of eigenvectors with real eigenvalues.
+* **Nonpositive order.** An operator of order `m ≤ 0` extends to a bounded operator
+  `L²(E, μ) → L²(F, μ)` (`TauCeti.exists_continuousLinearMap_apply_toLp_eq_toLp`), such as the
+  smoothing remainders of the chart decompositions of operators.
 
 This is the bundle form of `TauCeti.chartSobolevRealization`, for operators on functions. Its
 self-adjoint realizations are the closed operators on `L²` through which the spectral theory and
@@ -139,6 +142,8 @@ the Laplacians of elliptic complexes, are developed.
 * `TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization`: a
   formally self-adjoint elliptic operator of positive order has compact resolvent when the
   Hermitian metric is smooth.
+* `TauCeti.exists_continuousLinearMap_apply_toLp_eq_toLp`: operators of nonpositive order are
+  bounded on `L²`.
 
 ## References
 
@@ -949,5 +954,43 @@ theorem IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealiz
       hPP).I_mem_continuousResolventSet⟩
 
 end CompactResolvent
+
+/-! ### Operators of nonpositive order -/
+
+section NonposOrder
+
+include hμ in
+/-- **Operators of nonpositive order are bounded on `L²`.** On a compact manifold modelled on
+`ℝⁿ`, with a finite measure `μ` that has a smooth positive density, a classical pseudodifferential
+operator `P : Γ(E) → Γ(F)` of order `m ≤ 0` extends to a bounded operator
+`L²(E, μ) → L²(F, μ)` sending the class of every smooth section `u` to the class of `P u`. It is
+the extension `H⁰(M; E) → H⁰(M; F)` of `P` read through `H⁰ = L²` for any chart and frame data. The
+extension is unique, since smooth sections are dense in `L²(E, μ)`
+(`ContMDiffSection.denseRange_toLp`). -/
+theorem exists_continuousLinearMap_apply_toLp_eq_toLp {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} (hm : m ≤ 0)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    ∃ A : LpSection ℂ V E 2 μ →L[ℂ] LpSection ℂ W F 2 μ,
+      ∀ u, A (ContMDiffSection.toLp 2 μ u) = ContMDiffSection.toLp 2 μ (P u) := by
+  -- Chart and frame data of `E` and of `F` whose chart cutoffs add up to `1`.
+  obtain ⟨N₀, c₀, ψ₀, ρ₀, hψ₀, hρ₀, hρψ₀⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
+  obtain ⟨N₁, c₁, ψ₁, ρ₁, hψ₁, hρ₁, hρψ₁⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
+  let Z₀ := sectionChartSobolevSpaceZeroEquivLpSection μ
+    (fun i ↦ IsManifold.chart_mem_maximalAtlas (c₀ i)) ψ₀ (fun i ↦ trivializationAt V E (c₀ i)) ρ₀
+    hρ₀ (Module.finBasis ℂ V) hμ hψ₀ hρψ₀
+  let Z₁ := sectionChartSobolevSpaceZeroEquivLpSection μ
+    (fun i ↦ IsManifold.chart_mem_maximalAtlas (c₁ i)) ψ₁ (fun i ↦ trivializationAt W F (c₁ i)) ρ₁
+    hρ₁ (Module.finBasis ℂ W) hμ hψ₁ hρψ₁
+  refine ⟨Z₁.toContinuousLinearMap ∘L
+    sectionChartSobolevExtension _ _ _ _ _ _ _ _ _ _ _ _ P 0 0 ∘L Z₀.symm.toContinuousLinearMap,
+    fun u ↦ ?_⟩
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, Z₀, Z₁,
+    sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp]
+  rw [sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ₀ hρψ₀ (by linarith),
+    sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace]
+
+end NonposOrder
 
 end TauCeti
