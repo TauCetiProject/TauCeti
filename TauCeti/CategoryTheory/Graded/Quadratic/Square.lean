@@ -15,6 +15,8 @@ For the degree-one spaces `V i j` of a graded linear quiver, the square from `i`
 is the direct sum of `V x j ⊗ V i x` over the middle vertex `x`. We write the last
 arrow first, as in the composable words of a graded linear quiver. The construction
 also works for any family of modules, independently of identities or higher weights.
+The order agrees with the multiplication in Mazorchuk–Ovsienko–Stroppel,
+*Quadratic duals, Koszul dual functors, and applications*, §4.1.
 
 Composition in degree two induces a map out of this sum. Quadratic relations form
 its kernel on the **whole** sum, allowing cancellation between different paths.
@@ -121,7 +123,7 @@ theorem liftEquiv_apply (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) :
   simp
 
 @[simp]
-theorem _root_.LinearMap.quadraticLiftEquiv_symm_apply (f : Square R V i j →ₗ[R] P)
+theorem liftEquiv_symm_apply (f : Square R V i j →ₗ[R] P)
     (x : ι) (a : V x j) (b : V i x) :
     liftEquiv.symm f x a b = f (path R x a b) := by
   rw [← lift_path, ← liftEquiv_apply, LinearEquiv.apply_symm_apply]

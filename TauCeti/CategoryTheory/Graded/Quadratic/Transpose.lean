@@ -10,9 +10,10 @@ public import TauCeti.CategoryTheory.Graded.Quadratic.Orthogonal
 /-!
 # Transposed multiplication and the dual relations
 
-Given degree-two multiplication, transpose it into the reversed square using
-the ordered pairing. Its image consists precisely of the dual relations
-when the multiplication cokernel is projective, in particular over a field.
+With finite projective last arrows `V x j` and finite middle support, the ordered pairing
+lets us transpose degree-two multiplication into the reversed square. If the multiplication
+cokernel is also projective, the image of the transpose consists precisely of the dual
+relations. Over a field projectivity is automatic, but both finiteness assumptions remain.
 The kernel detects the part of degree two missed by products of arrows. In particular
 one can read off generation in degree two without assuming quadraticity.
 -/

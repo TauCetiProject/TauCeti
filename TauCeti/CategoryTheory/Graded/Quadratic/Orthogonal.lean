@@ -23,6 +23,14 @@ several middle vertices.
 
 Double orthogonality is expressed using the evaluation map on both arrows.
 In particular there is no identification of a vector space with its bidual by definition.
+
+## References
+
+* Mazorchuk, Ovsienko and Stroppel, *Quadratic duals, Koszul dual functors, and applications*,
+  §2, Definition 1 for the finiteness conditions and §4.1, equation (4.1) for the
+  arrow-reversing pairing used here.
+* Beilinson, Ginzburg and Soergel, *Koszul duality patterns in representation theory*,
+  Definition 2.8.1 for the presentation by orthogonal relations.
 -/
 
 public section
@@ -142,8 +150,9 @@ that extension by a reversed tensor. -/
 theorem quadraticRestrictDual_surjective : Function.Surjective (quadraticRestrictDual L) :=
   dualRestrict_surjective_of_projective_quotient.comp (pairing_surjective h)
 
-/-- For a projective relation quotient, the dual presentation in degree two
-is the scalar dual of the relations. Over a field the quotient is always projective. -/
+/-- With finite projective last arrows `V x j`, finite middle support and a projective
+relation quotient, the dual presentation in degree two is the scalar dual of the relations.
+Over a field projectivity is automatic, but both finiteness assumptions remain. -/
 def quadraticQuotientEquiv :
     (Square R (reverseDual R V) j i ⧸ quadraticOrthogonal L) ≃ₗ[R] Dual R L :=
   quadraticQuotientEquivOfSurjective L (quadraticRestrictDual_surjective L h)

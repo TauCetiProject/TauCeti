@@ -14,7 +14,9 @@ public import TauCeti.LinearAlgebra.TensorProduct.Dual
 
 Reversing the arrows reverses the order of the tensor factors. The functional
 on the last arrow of the original path is the second factor of the dual path.
-Only paths through the same vertex pair nontrivially.
+Only paths through the same vertex pair nontrivially. This order follows
+Mazorchuk–Ovsienko–Stroppel, *Quadratic duals, Koszul dual functors, and applications*,
+§4.1, equation (4.1).
 
 Freeness of the duals of the first arrows suffices for injectivity, even for arbitrary
 vector spaces. For bijectivity of each block, only the last arrows need be finite projective.

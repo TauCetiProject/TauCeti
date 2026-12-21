@@ -13,7 +13,7 @@ public import Mathlib.Algebra.DirectSum.Module
 A family of pairings defines a pairing of direct sums even with infinite support.
 Injectivity on each summand gives injectivity on the sum. Surjectivity needs a
 support condition since the dual of a direct sum is a product. Surjectivity on each
-summand suffices when only finitely many target modules are nontrivial.
+summand suffices when only finitely many of the paired modules `M i` are nontrivial.
 -/
 
 public section
@@ -83,8 +83,8 @@ theorem mem_range_pairing_iff [DecidableEq ι] (f : Dual R (⨁ i, M i)) :
     · have hzero : f ∘ₗ lof R ι M i = 0 := by simpa using hi
       simp only [z, DirectSum.mk_apply_of_notMem hi, map_zero, hzero]
 
-/-- Surjectivity on each summand gives surjectivity on the sum when the family of
-nontrivial modules on the functional side has finite support. -/
+/-- Surjectivity on each summand gives surjectivity on the sum when only finitely
+many of the paired modules `M i` are nontrivial. -/
 theorem pairing_surjective (hp : ∀ i, Function.Surjective (p i))
     (hs : {i | Nontrivial (M i)}.Finite) : Function.Surjective (pairing p) := by
   classical
