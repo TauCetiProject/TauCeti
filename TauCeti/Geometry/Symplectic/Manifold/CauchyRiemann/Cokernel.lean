@@ -50,8 +50,8 @@ structures of a two-form `σ` on `N` preserved by `J`: those `Y` which are moreo
 be nondegenerate and tame `J` there
 (`TauCeti.SmoothTwoForm.IsNondegenerate.`
 `eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero`), and for a simple
-closed curve that `σ` tame `J` everywhere
-(`TauCeti.SmoothTwoForm.Tames.`
+closed curve that `J` be `σ`-compatible
+(`TauCeti.SmoothTwoForm.Compatible.`
 `eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`). Some compatible
 variation still sends any nonzero vector to any vector at a point where `J` is `σ`-compatible
 (`TauCeti.SymplecticForm.Compatible.exists_mem_compatibleTangentSpace_apply_eq`), and such a value
@@ -90,7 +90,7 @@ near the injective point gives a positive pairing
   somewhere injective closed curve, it vanishes everywhere.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.`
   `eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero` and
-  `TauCeti.SmoothTwoForm.Tames.`
+  `TauCeti.SmoothTwoForm.Compatible.`
   `eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`: the same for
   one-forms orthogonal only to the variations tangent to the `σ`-compatible structures.
 
@@ -560,17 +560,17 @@ theorem
   exact hYpos.ne' (h Y hYc hYW hYJ)
 
 /-- **A `(0,1)`-form orthogonal to all compatible variations of `J` vanishes** (McDuff–Salamon,
-the proof of Proposition 3.2.1, for compatible structures). Let `σ` be a two-form on `N` preserved
-by `J` and taming it, so that `J` is `σ`-compatible. Under the hypotheses of
+the proof of Proposition 3.2.1, for compatible structures). Let `J` be compatible with a two-form
+`σ` on `N`: `σ` is preserved by `J` and tames it. Under the hypotheses of
 `TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`, a
 continuous `(0,1)`-form `η` which is `L²`-orthogonal to the variation forms `½ Y(f) ∘ df ∘ j` of
 the compactly supported smooth variations `Y` of `J` tangent to the `σ`-compatible structures
 (anticommuting with `J` and skew-adjoint for `σ` at every point) vanishes. -/
-theorem Tames.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero
+theorem Compatible.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero
     [I.Boundaryless] [CompactSpace S] [ConnectedSpace S] [T2Space S] [MeasurableSpace S]
     [OpensMeasurableSpace S]
     {μ : Measure S} [μ.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ]
-    (hσJ : σ.Tames J) (hJσ : σ.Invariant J)
+    (hσJ : σ.Compatible J)
     (hj : ∀ z (u v : TangentSpace 𝓘(ℝ, ℂ) z),
       ⟪ofComplexManifold ℂ S z u, ofComplexManifold ℂ S z v⟫ = ⟪u, v⟫)
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
@@ -588,7 +588,8 @@ theorem Tames.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtI
     η = 0 :=
   eq_zero_of_forall_comap_nhds_le hf hfi hη fun z hinj hdf ↦
     IsNondegenerate.eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero
-      (μ := μ) hσJ.isNondegenerate hJσ hj (hσJ.isNondegenerate.tames_iff.1 hσJ (f z))
+      (μ := μ) hσJ.isNondegenerate hσJ.invariant hj
+      (hσJ.isNondegenerate.tames_iff.1 hσJ.tames (f z))
       (Eventually.of_forall hf.isPseudoholomorphicAt)
       (Eventually.of_forall fun _ ↦ hη.continuousAt) (Eventually.of_forall hη01) hinj hdf univ_mem
       fun Y hYc _ hYJ ↦ h Y hYc hYJ

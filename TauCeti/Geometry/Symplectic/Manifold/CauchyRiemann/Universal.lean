@@ -34,14 +34,16 @@ range of `D_f` and the variation forms of the smooth compactly supported variati
 This is the surjectivity on which the Sard–Smale construction of regular almost complex structures
 rests.
 
-The same holds for compatible almost complex structures. If a two-form `σ` on `N` is preserved by
-`J` and tames it, the variations of `J` among the `σ`-compatible structures are the `Y` which
-moreover are skew-adjoint for `σ`. The variation forms of the compactly supported ones
-(`TauCeti.compatibleStructureVariations`, a subset of `TauCeti.structureVariations`) still span,
-together with the range of `D_f`, every `Lᵖ` `(0,1)`-form
+The same holds for compatible almost complex structures. If `J` is compatible with a two-form `σ`
+on `N` (`σ` is preserved by `J` and tames it), the variations of `J` among the `σ`-compatible
+structures are the `Y` which moreover are skew-adjoint for `σ`. The variation forms of the
+compactly supported ones (`TauCeti.compatibleStructureVariations`, a subset of
+`TauCeti.structureVariations`) still span, together with the range of `D_f`, every `Lᵖ`
+`(0,1)`-form
 (`TauCeti.`
 `range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_eq_top`),
-so the Sard–Smale construction can be carried out inside the `σ`-compatible structures.
+which is the surjectivity on which the Sard–Smale construction of regular `σ`-compatible almost
+complex structures rests.
 
 The metrics are those of the duality theory of real Cauchy–Riemann operators: a smooth metric on
 `TS` for which the complex structure of `S` is orthogonal, the Riemannian volume, and on
@@ -74,8 +76,8 @@ localized near the image point detects `η`.
   for a somewhere injective closed curve, the universal linearized operator is onto.
 * `TauCeti.`
   `range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_eq_top`:
-  it is still onto with the variations tangent to the compatible structures of a taming
-  `J`-invariant two-form.
+  it is still onto with the variations tangent to the compatible structures of a two-form with
+  which `J` is compatible.
 * `TauCeti.span_structureVariations_eq_bot_of_mfderiv_eq_zero`: where `df = 0` everywhere, the
   variations of `J` span nothing, so no surjectivity is gained from them. A constant map is the
   case `TauCeti.span_structureVariations_const_eq_bot`.
@@ -372,7 +374,7 @@ theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariati
 
 /-- **The universal linearized operator of a simple closed curve is onto with compatible
 variations** (McDuff–Salamon, Proposition 3.2.1, for compatible almost complex structures). Let
-`σ` be a two-form on `N` that is preserved by `J` and tames it, so that `J` is `σ`-compatible.
+`J` be compatible with a two-form `σ` on `N`: `σ` is preserved by `J` and tames it.
 Under the hypotheses of
 `TauCeti.range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariations_eq_top`, the
 range of the Sobolev realization `D_f : W^{1,p} → Lᵖ` and the variation forms `½ Y(f) ∘ df ∘ j`
@@ -381,7 +383,7 @@ of the smooth compactly supported variations `Y` of `J` tangent to the `σ`-comp
 surjectivity on which the Sard–Smale construction of regular `σ`-compatible almost complex
 structures rests. -/
 theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_eq_top
-    (hσJ : σ.Tames J) (hJσ : σ.Invariant J) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hσJ : σ.Compatible J) (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hj : ∀ z (u v : TangentSpace 𝓘(ℝ, ℂ) z),
       ⟪ofComplexManifold ℂ S z u, ofComplexManifold ℂ S z v⟫ = ⟪u, v⟫)
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
@@ -403,7 +405,7 @@ theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStruct
         (J.almostComplexStructureAt x))
     (fun _ hY x ↦ SymplecticForm.compatibleTangentSpace_le_tangentSpace (hY x))
     (fun _ hYc hYJ ↦ mk_mem_compatibleStructureVariations hYc hYJ _) fun _ hη hη01 hηT ↦
-      hσJ.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero hJσ hj hf
-        hfi hη hη01 hηT
+      hσJ.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero hj hf hfi
+        hη hη01 hηT
 
 end TauCeti
