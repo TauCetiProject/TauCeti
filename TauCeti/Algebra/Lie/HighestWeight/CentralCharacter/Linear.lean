@@ -182,13 +182,9 @@ theorem map_cartanEquivDual_linearInvariants :
       (IsKilling.rootSystem H).weylGroupRootRep.symmetricAlgebraInvariants := by
   rw [linearInvariants_eq_symmetricAlgebraInvariants]
   -- the opposite of `w` acts on `H` as `w⁻¹` acts on the weights
-  let f :=
-    ((MulEquiv.inv' (IsKilling.rootSystem H).weylGroup).trans (Subgroup.mopMulEquivOp _)).symm
-  refine Representation.map_symmetricAlgebraInvariants_of_surjective f.toMonoidHom f.surjective _
-    fun g h ↦ ?_
-  obtain ⟨w, rfl⟩ := (Subgroup.equivOp _).surjective g
-  rw [RootPairing.weylGroupCorootRep_equivOp_apply, cartanEquivDual_coweightEquiv]
-  rfl
+  refine Representation.map_symmetricAlgebraInvariants_of_equivOp _ fun w h ↦ ?_
+  rw [RootPairing.weylGroupCorootRep_equivOp_apply, cartanEquivDual_coweightEquiv,
+    RootPairing.weylGroupRootRep_apply]
 
 /-! ### From dot-invariants to Weyl invariants -/
 

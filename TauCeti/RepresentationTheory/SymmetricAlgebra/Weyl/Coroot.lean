@@ -86,13 +86,9 @@ theorem toPerfPair_flip_weylGroupCorootRep (w : P.weylGroup) (y : N) :
 theorem map_symmetricAlgebraInvariants_weylGroupCorootRep :
     P.weylGroupCorootRep.symmetricAlgebraInvariants.map
         (SymmetricAlgebra.map R (P.toLinearMap.flip.toPerfPair : N →ₗ[R] Dual R M)) =
-      P.weylGroupRootRep.dual.symmetricAlgebraInvariants := by
+      P.weylGroupRootRep.dual.symmetricAlgebraInvariants :=
   -- the opposite of `w` acts on `N` as `w⁻¹` acts on `M*`
-  let f := ((MulEquiv.inv' P.weylGroup).trans (Subgroup.mopMulEquivOp _)).symm
-  refine Representation.map_symmetricAlgebraInvariants_of_surjective f.toMonoidHom f.surjective _
-    fun g y ↦ ?_
-  obtain ⟨w, rfl⟩ := (Subgroup.equivOp _).surjective g
-  exact P.toPerfPair_flip_weylGroupCorootRep w y
+  Representation.map_symmetricAlgebraInvariants_of_equivOp _ P.toPerfPair_flip_weylGroupCorootRep
 
 /-- **A polynomial on `M` is Weyl invariant exactly when the corresponding element of `Sym N` is a
 coroot invariant**, under the identification `N ≃ M*` of the perfect pairing. -/
