@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Spectrum
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Ricci
 
@@ -224,17 +225,6 @@ theorem curvatureScale_eq_rpow_scalarCurvature (hd : finrank ℝ E = 3)
   g.curvatureScale_eq_rpow_scalarCurvature_of_le x
     (g.curvatureScaleConstant_mul_riemannCurvatureNorm_le_scalarCurvature x hd hsec)
 
-/-- For `0 < c`, `(c⁻¹ m)^(-1/2) = √c m^(-1/2)` in `ENNReal`, with `0⁻¹ = ∞`. -/
-private theorem inv_ofReal_inv_mul_rpow_inv_two {c : ℝ} (hc : 0 < c) (m : ℝ) :
-    (ENNReal.ofReal (c⁻¹ * m))⁻¹ ^ (2⁻¹ : ℝ) =
-      ENNReal.ofReal (Real.sqrt c) * (ENNReal.ofReal m)⁻¹ ^ (2⁻¹ : ℝ) := by
-  rw [ENNReal.ofReal_mul (inv_nonneg.2 hc.le),
-    ENNReal.mul_inv (Or.inl (ENNReal.ofReal_pos.2 (inv_pos.2 hc)).ne')
-      (Or.inl ENNReal.ofReal_ne_top),
-    ← ENNReal.ofReal_inv_of_pos (inv_pos.2 hc), inv_inv,
-    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
-    ENNReal.ofReal_rpow_of_nonneg hc.le (by norm_num), Real.sqrt_eq_rpow, one_div]
-
 /-- **Scaling of the curvature scale.** Multiplying a metric by a constant `c > 0` multiplies its
 curvature scale by `√c`; parabolic rescaling by `λ` multiplies `ρ` by `λ`. -/
 @[simp]
@@ -248,7 +238,7 @@ theorem curvatureScale_rescale_const {c : ℝ} (hc : 0 < c) :
       c⁻¹ * m := by
     rw [scalarCurvature_rescale_const, riemannCurvatureNorm_rescale_const, mul_left_comm,
       mul_max_of_nonneg _ _ (inv_nonneg.2 hc.le)]
-  rw [curvatureScale_eq, curvatureScale_eq, hmax, inv_ofReal_inv_mul_rpow_inv_two hc]
+  rw [curvatureScale_eq, curvatureScale_eq, hmax, ENNReal.ofReal_inv_mul_inv_rpow_inv_two hc]
 
 /-- **Invariance of the curvature scale under local isometries.** For a smooth map `f` whose
 differential is invertible at every point, the curvature scale of `f^* g` at `x` is the curvature
