@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.ConstantTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.CenterCoeff
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RankOneMap
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Bound
@@ -53,6 +55,10 @@ modulo its centre and its rational points.
   radical are continuous and bounded by `‖θ₀‖ ‖f[x_T⁻¹ ξ]‖`.
 * `TauCeti.IsotropicSplitting.hasSum_radicalThetaTerm`: the constant term of the theta kernel at
   `1` is `∑_ξ CT_ξ(f)`.
+* `quotientMean_centerCoeff_zero_thetaIntegral_eq_integral_tsum_radicalThetaTerm`, in
+  `TauCeti.IsotropicSplitting`: for a target-bounded datum `f` and a finite measure `ν`, the
+  constant term at `g` of the theta integral `k ↦ ∫ θ(ω_{a,b}(k, h) f) dν(h)` is
+  `∫ ∑_ξ CT_ξ(ω_{a,b}(g, h) f) dν(h)`.
 
 The proof combines the Gram-fibre expansion of the Fourier coefficients of the kernel along the
 centre (`TauCeti.IsotropicSplitting.centerCoeff_pairWeilRep_eq_tsum`), the trivial Heisenberg
@@ -72,15 +78,19 @@ unitary groups, C. Wu, *Irreducibility of theta lifting for unitary groups*, J. 
 
 ## Attribution
 
-Ported from `New.Exchange.constTermAt`, `New.Exchange.constTermAt_eq_integral` and
-`New.Exchange.hasSum_constTermAt` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of
+Ported from `New.Exchange.constTermAt`, `New.Exchange.constTermAt_eq_integral`,
+`New.Exchange.hasSum_constTermAt` and `New.Exchange.integral_thetaIntegral_lineRadical` in
+`src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of
 leanprover-community/riemann-hypothesis at `bc0e48a9c6`
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
 https://github.com/lsernau/grh-lean). There the splitting is along one line, the mean over the
 radical is an integral against the product of the quotient measures, and the vanishing of the
 terms of anisotropic vectors comes from the mean of a character over the centre; here `p` is any
 finite type, the means are the iterated means over the two compact quotients, and the mean over
-the centre is the Fourier coefficient at `0` (`TauCeti.IsotropicSplitting.centerCoeff`).
+the centre is the Fourier coefficient at `0` (`TauCeti.IsotropicSplitting.centerCoeff`). For the
+theta integral, the measure on the second group is any finite measure, and the exchange of the
+means with the integral is `TauCeti.IsotropicSplitting.quotientMean_centerCoeff_zero_thetaIntegral`,
+for any theta kernel.
 -/
 
 public section
@@ -369,6 +379,35 @@ theorem hasSum_radicalThetaTerm (f : W.spaceOfData (pairSigns s' s)) :
     (fun ξ ↦ h_le ξ) (h_summable.subtype (· ∈ S))
   simp only [h_inner, radicalThetaTerm_def]
   exact hasSum_subtype_iff_indicator.mp h_int
+
+include hθ hθ₀ in
+/-- **The constant term of the theta integral.** Let `f` be target-bounded for the theta kernel of
+the pair: `|θ(ω_{a,b}(k, h) f)| ≤ m(k)` for all `k ∈ G(s)` and `h ∈ G(s′)`, with `m` of moderate
+growth. Then for every finite measure `ν` on `G(s′)` and every `g ∈ G(s)`, the constant term at
+`g` along `D` of the theta integral `I(f)(k) = ∫ θ(ω_{a,b}(k, h) f) dν(h)`, that is the mean over
+`c ∈ M_{n₀ × p}(𝔸) / M_{n₀ × p}(E)` of its Fourier coefficient at `0` along the centre at
+`n(x₀⁻¹ c, 0) g`, is `∫ ∑_ξ CT_ξ(ω_{a,b}(g, h) f) dν(h)`. The hypotheses on `θ`, `θ₀` and `μ` are
+those of `TauCeti.IsotropicSplitting.hasSum_radicalThetaTerm`. -/
+theorem quotientMean_centerCoeff_zero_thetaIntegral_eq_integral_tsum_radicalThetaTerm
+    [MeasurableSpace (adelicUnitaryGroup E s')] [OpensMeasurableSpace (adelicUnitaryGroup E s')]
+    (ν : Measure (adelicUnitaryGroup E s')) [IsFiniteMeasure ν] {f : W.spaceOfData (pairSigns s' s)}
+    (hf : (W.pairThetaKernel a b h₄ h₇ hθ).IsTargetBounded f) (g : adelicUnitaryGroup E s) :
+    (principalMatrixProdSubgroup E n₀ p).quotientMean (fun c ↦
+        D.centerCoeff 0 ((W.pairThetaKernel a b h₄ h₇ hθ).thetaIntegral ν f)
+          (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j
+            (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.1,
+              ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0 * g)) =
+      ∫ h, ∑' ξ, D.radicalThetaTerm T W μ θ θ₀ a b h₄ h₇ ξ
+        (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) ∂ν := by
+  simp only [coe_units_inv]
+  rw [D.quotientMean_centerCoeff_zero_thetaIntegral (j := Units.mk0 W.j W.j_ne_zero) W.star_j ν
+    hf g]
+  refine integral_congr_ae (.of_forall fun h ↦ ?_)
+  dsimp only
+  -- The kernel of `f` at `(k g, h)` is the kernel of `ω_{a,b}(g, h) f` at `(k, 1)`.
+  rw [(D.hasSum_radicalThetaTerm T W μ a b h₄ h₇ hθ hθ₀ _).tsum_eq]
+  simp only [centerCoeff_zero, WeilData.pairThetaKernel_omega, WeilData.pairThetaKernel_theta,
+    coe_units_inv, ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul, mul_assoc]
 
 end Center
 
