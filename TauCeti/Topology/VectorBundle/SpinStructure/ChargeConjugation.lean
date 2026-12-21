@@ -324,13 +324,13 @@ theorem determinantLineChargeConjEquiv_mk (s : SpinCStructure F V n) {x : X} (p 
 
 /-- **The comparison of determinant lines at `[p, 1]`**: `[[p, 1], w] ↦ [p, conj w]`. -/
 @[simp]
-theorem determinantLineChargeConjEquiv_inl (s : SpinCStructure F V n) {x : X} (p : s.P x)
-    (w : DeterminantModel n) :
-    s.determinantLineChargeConjEquiv x
-        (AssociatedBundle.mk (P := Extend s.P χ hχ) SpinC (Extend.inl χ hχ p) w) =
+theorem determinantLineChargeConjEquiv_mk_chargeConjInl (s : SpinCStructure F V n) {x : X}
+    (p : s.P x) (w : DeterminantModel n) :
+    s.determinantLineChargeConjEquiv x (AssociatedBundle.mk SpinC (s.chargeConjInl x p) w) =
       AssociatedBundle.mk SpinC p
         (DeterminantModel.toComplex.symm (starRingEnd ℂ (DeterminantModel.toComplex w))) := by
-  rw [Extend.inl_def, determinantLineChargeConjEquiv_mk, map_one, Circle.coe_one, one_mul]
+  rw [chargeConjInl_def, Extend.inl_def]
+  exact (s.determinantLineChargeConjEquiv_mk p 1 w).trans (by rw [map_one, Circle.coe_one, one_mul])
 
 /-- **The comparison of determinant lines is continuous** on total spaces. -/
 theorem continuous_determinantLineChargeConjEquiv (s : SpinCStructure F V n) :
@@ -347,6 +347,16 @@ theorem chargeConjChargeConjEquiv_toEquiv_inl_inl (s : SpinCStructure F V n) (x 
   rw [Extend.inl_def, Extend.inl_def, chargeConjChargeConjEquiv_toEquiv_mk, map_one, mul_one,
     op_one, one_smul]
 
+/-- The equivalence `s.chargeConj.chargeConj ≃ s` sends `[[p, 1], 1]` to `p`, stated with the
+canonical maps `TauCeti.SpinCStructure.chargeConjInl`. -/
+@[simp]
+theorem chargeConjChargeConjEquiv_toEquiv_chargeConjInl_chargeConjInl (s : SpinCStructure F V n)
+    (x : X) (p : s.P x) :
+    (chargeConjChargeConjEquiv s).toEquiv x (s.chargeConj.chargeConjInl x (s.chargeConjInl x p)) =
+      p := by
+  -- `chargeConjInl` is `Extend.inl χ hχ` (`chargeConjInl_def`).
+  exact s.chargeConjChargeConjEquiv_toEquiv_inl_inl x p
+
 /-- **Charge conjugation of determinant lines is involutive**: conjugating twice,
 `L(s.chargeConj.chargeConj) ≃ L(s.chargeConj) ≃ L(s)`, is the identification of determinant lines
 induced by the equivalence `s.chargeConj.chargeConj ≃ s`
@@ -359,15 +369,12 @@ theorem determinantLineChargeConjEquiv_determinantLineChargeConjEquiv (s : SpinC
   -- Read `z` in the frame `[[p₀, 1], 1]`.
   set p₀ := Classical.arbitrary (s.P x)
   obtain ⟨w, rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC) (F := DeterminantModel n)
-    (P := s.chargeConj.chargeConj.P) (Extend.inl χ hχ (Extend.inl χ hχ p₀))).2 z
-  -- `s.chargeConj.chargeConj.P` unfolds to the double extension, on which the frame formulas are
-  -- stated.
-  refine ((congrArg (s.determinantLineChargeConjEquiv x)
-    (s.chargeConj.determinantLineChargeConjEquiv_inl (Extend.inl χ hχ p₀) w)).trans
-      ((s.determinantLineChargeConjEquiv_inl p₀ _).trans ?_)).trans
-    (PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk _ _ w).symm
-  rw [chargeConjChargeConjEquiv_toEquiv_inl_inl, LinearIsometryEquiv.apply_symm_apply,
-    Complex.conj_conj, LinearIsometryEquiv.symm_apply_apply]
+    (P := s.chargeConj.chargeConj.P) (s.chargeConj.chargeConjInl x (s.chargeConjInl x p₀))).2 z
+  rw [determinantLineChargeConjEquiv_mk_chargeConjInl,
+    determinantLineChargeConjEquiv_mk_chargeConjInl,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    chargeConjChargeConjEquiv_toEquiv_chargeConjInl_chargeConjInl,
+    LinearIsometryEquiv.apply_symm_apply, Complex.conj_conj, LinearIsometryEquiv.symm_apply_apply]
 
 end SpinCStructure
 
@@ -576,9 +583,8 @@ theorem chargeConjChargeConjEquiv_halfSpinorBundleChargeConjEquiv_mk (s : SpinCS
         (Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε ψ)) := by
   rw [halfSpinorBundleChargeConjEquiv_mk,
     s.chargeConj.halfSpinorBundleChargeConjEquiv_mk o hQV b hρ' hρ'' j' hj' hε'
-      (s.chargeConjInl x p), chargeConjInl_def, chargeConjInl_def]
-  exact (PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk _ _ _).trans
-    (congrArg (AssociatedBundle.mk SpinC₄ · _) (s.chargeConjChargeConjEquiv_toEquiv_inl_inl x p))
+      (s.chargeConjInl x p), PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    chargeConjChargeConjEquiv_toEquiv_chargeConjInl_chargeConjInl]
 
 /-- **Charge conjugation of spinors is involutive modulo the central gauge group.** If
 `j' ∘ j = -1`, as for the quaternionic structure `j` of the spinors, where `j' = j` and `j² = -1`,
