@@ -18,9 +18,10 @@ Let `K` be a field whose involution is not the identity, `A` a hermitian matrix 
 `D = (k, l, ι)` an isotropic splitting of `A` along `p` (`TauCeti.IsotropicSplitting`). By Witt's
 theorem, the unitary group `U(A)` acts transitively on the totally isotropic frames of rank `|p|`:
 the `n × p` matrices `X` with linearly independent columns and `Xᴴ A X = 0` are exactly the
-`g k`, `g ∈ U(A)`. For a splitting along one line (`p = Unit`) this says that the lines of `K^n`
-spanned by a nonzero isotropic vector form one `U(A)`-orbit, that of the line of `k`. For any `p`
-the stabiliser of the span of `k` is the parabolic subgroup `P` of `D`. Together these identify the
+`g k`, `g ∈ U(A)`. Hence the spans of these frames form one `U(A)`-orbit, that of the span of
+`k`; for a splitting along one line (`p = Unit`) this says that the lines of `K^n` spanned by a
+nonzero isotropic vector form one `U(A)`-orbit, that of the line of `k`. For any `p` the
+stabiliser of the span of `k` is the parabolic subgroup `P` of `D`. Together these identify the
 set of isotropic lines with `U(A)/P`, so that a sum over isotropic lines, such as the one met in
 unfolding the constant term of a theta integral, becomes a sum over `P \ U(A)`.
 
@@ -30,6 +31,8 @@ unfolding the constant term of a theta integral, becomes a sum over `P \ U(A)`.
   `g⁻¹ k` for some `g ∈ U(A)`, that is `g X = k`.
 * `TauCeti.IsotropicSplitting.orbit_k`: the `U(A)`-orbit of `k` is the set of totally isotropic
   frames of rank `|p|`.
+* `TauCeti.IsotropicSplitting.orbit_range_mulVecLin_k`: the `U(A)`-orbit of the span of the
+  columns of `k` is the set of spans of totally isotropic frames of rank `|p|`.
 * `TauCeti.IsotropicSplitting.orbit_kLine`: for `p = Unit`, the `U(A)`-orbit of the line of `k`
   (`TauCeti.IsotropicSplitting.kLine`) is the set of lines spanned by a nonzero isotropic vector.
 * `TauCeti.IsotropicSplitting.stabilizer_range_mulVecLin_k`: the stabiliser of the span of `k` is
@@ -105,19 +108,43 @@ theorem orbit_k (hσ : ∃ z : K, star z ≠ z) :
     simp only [Subgroup.smul_def, GeneralLinearGroup.smul_def, ← hg, InvMemClass.coe_inv,
       ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
 
+omit [DecidableEq p] in
+/-- An element `g` of the unitary group maps the span of the columns of `X` to the span of the
+columns of `g X`. -/
+private theorem smul_range_mulVecLin (g : unitaryGroupOf A) (X : Matrix n p K) :
+    g • LinearMap.range X.mulVecLin =
+      LinearMap.range (((g : GL n K) : Matrix n n K) * X).mulVecLin := by
+  ext x
+  simp [Submodule.mem_smul_pointwise_iff_exists, Subgroup.smul_def, Units.smul_def,
+    mulVec_mulVec]
+
+/-- **The totally isotropic subspaces spanned by frames of rank `|p|` form one orbit.** Over a
+field whose involution is not the identity, the orbit of the span of the columns of `k` under the
+unitary group `U(A)` is the set of spans of the columns of the `n × p` matrices `X` with linearly
+independent columns and `Xᴴ A X = 0`. -/
+theorem orbit_range_mulVecLin_k (hσ : ∃ z : K, star z ≠ z) :
+    orbit (unitaryGroupOf A) (LinearMap.range D.k.mulVecLin) =
+      {W | ∃ X : Matrix n p K, Function.Injective X.mulVec ∧ Xᴴ * A * X = 0 ∧
+        W = LinearMap.range X.mulVecLin} := by
+  ext W
+  constructor
+  · rintro ⟨g, rfl⟩
+    have h : g • D.k ∈ orbit (unitaryGroupOf A) D.k := mem_orbit _ _
+    rw [D.orbit_k hσ] at h
+    exact ⟨g • D.k, h.1, h.2, smul_range_mulVecLin g D.k⟩
+  · rintro ⟨X, hX, hXX, rfl⟩
+    obtain ⟨g, rfl⟩ : X ∈ orbit (unitaryGroupOf A) D.k := by
+      rw [D.orbit_k hσ]
+      exact ⟨hX, hXX⟩
+    exact ⟨g, smul_range_mulVecLin g D.k⟩
+
 /-- **The stabiliser of the span of `k` is the parabolic subgroup.** An element `g` of the unitary
 group maps the span of the columns of `k` to itself exactly when `g k = k a` for some
 `a ∈ GL_p(K)`. -/
 theorem stabilizer_range_mulVecLin_k :
     stabilizer (unitaryGroupOf A) (LinearMap.range D.k.mulVecLin) = D.parabolic := by
   ext g
-  -- `g` maps the span of the columns of `k` to the span of the columns of `g k`.
-  have hrange : g • LinearMap.range D.k.mulVecLin =
-      LinearMap.range (((g : GL n K) : Matrix n n K) * D.k).mulVecLin := by
-    ext x
-    simp [Submodule.mem_smul_pointwise_iff_exists, Subgroup.smul_def, Units.smul_def,
-      mulVec_mulVec]
-  rw [mem_stabilizer_iff, hrange, mem_parabolic_iff]
+  rw [mem_stabilizer_iff, smul_range_mulVecLin, mem_parabolic_iff]
   constructor
   · intro h
     obtain ⟨a, ha⟩ := exists_mul_GL_eq_of_range_le (D.mulVec_mul_k_injective g) h.le
@@ -167,30 +194,20 @@ vector `v` with `v* A v = 0`. -/
 theorem orbit_kLine (hσ : ∃ z : K, star z ≠ z) :
     orbit (unitaryGroupOf A) D.kLine =
       {L | ∃ v : n → K, v ≠ 0 ∧ star v ⬝ᵥ A *ᵥ v = 0 ∧ L = K ∙ v} := by
+  rw [show D.kLine = LinearMap.range D.k.mulVecLin by
+    rw [range_mulVecLin, Set.range_unique, kLine_def], D.orbit_range_mulVecLin_k hσ]
   ext L
   constructor
-  · rintro ⟨g, rfl⟩
-    -- The column of the frame `g k` in the orbit of `k` spans `g • kLine`.
-    have h_mem : g • D.k ∈ orbit (unitaryGroupOf A) D.k := mem_orbit _ _
-    rw [D.orbit_k hσ] at h_mem
-    have h_col : replicateCol Unit (((g : GL n K) : Matrix n n K) *ᵥ D.k.col ()) = g • D.k := by
-      -- `replicateCol Unit (k.col ())` is `k`, as `Unit` has one element.
-      rw [replicateCol_mulVec, Subgroup.smul_def, GeneralLinearGroup.smul_def]
-      rfl
-    obtain ⟨hinj, hiso⟩ := h_mem
-    rw [← h_col, conjTranspose_replicateCol_mul_mul_replicateCol, smul_eq_zero] at hiso
-    rw [← h_col, mulVec_injective_iff, linearIndependent_unique_iff] at hinj
-    refine ⟨((g : GL n K) : Matrix n n K) *ᵥ D.k.col (), hinj, hiso.resolve_right one_ne_zero, ?_⟩
-    dsimp only
-    rw [kLine_def, Subgroup.smul_def, Units.smul_def, Submodule.smul_span_singleton,
-      smul_eq_mulVec]
+  · rintro ⟨X, hX, hXX, rfl⟩
+    -- An `n × Unit` matrix is the column of its only column.
+    obtain ⟨v, rfl⟩ : ∃ v, replicateCol Unit v = X := ⟨X.col (), rfl⟩
+    rw [mulVec_injective_iff, linearIndependent_unique_iff] at hX
+    rw [conjTranspose_replicateCol_mul_mul_replicateCol, smul_eq_zero] at hXX
+    exact ⟨v, hX, hXX.resolve_right one_ne_zero, by rw [range_mulVecLin, Set.range_unique]; rfl⟩
   · rintro ⟨v, hv, hvv, rfl⟩
-    obtain ⟨g, hg⟩ := D.exists_mulVec_eq_k_col hσ hv hvv
-    refine ⟨g⁻¹, ?_⟩
-    dsimp only
-    rw [kLine_def, ← hg, Subgroup.smul_def, Units.smul_def, Submodule.smul_span_singleton,
-      smul_eq_mulVec, mulVec_mulVec]
-    simp [InvMemClass.coe_inv]
+    exact ⟨replicateCol Unit v, mulVec_injective_iff.2 <| linearIndependent_unique_iff.2 hv,
+      by rw [conjTranspose_replicateCol_mul_mul_replicateCol, hvv, zero_smul],
+      by rw [range_mulVecLin, Set.range_unique]; rfl⟩
 
 /-- **The stabiliser of the line of `k` is the parabolic subgroup.** An element `g` of the unitary
 group maps the line of `k` to itself exactly when `g k = k a` for a unit `a`. -/
