@@ -23,6 +23,7 @@ inverse, used in the Bessel representations of DLMF §9.6.
 * `Real.hasDerivAt_airyZeta`, `Real.differentiable_airyZeta`, `Real.continuous_airyZeta`:
   `ζ′ = √x`, so `ζ` is differentiable and continuous.
 * `Real.tendsto_airyZeta_atTop`: `ζ → ∞` as `x → ∞`.
+* `Real.le_airyZeta_add_third`: `x ≤ ζ(x) + 1/3`.
 * `Real.ofReal_airyZeta`, `Real.airyZeta_rpow_two_thirds`: the complex cast and real inverse.
 * `TauCeti.two_thirds_mul_cpow_three_halves_sq_div_four`: square of the complex coordinate.
 * `TauCeti.two_thirds_mul_cpow_three_halves_div_two_cpow`: principal powers of the half coordinate.
@@ -90,6 +91,17 @@ theorem _root_.Real.continuous_airyZeta : Continuous Real.airyZeta :=
 /-- `ζ → ∞` as `x → ∞`. -/
 theorem _root_.Real.tendsto_airyZeta_atTop : Tendsto Real.airyZeta atTop atTop :=
   (tendsto_rpow_atTop (by norm_num)).const_mul_atTop (by norm_num)
+
+/-- `x ≤ ζ(x) + 1/3` for every real `x`, with equality at `x = 1`. -/
+theorem _root_.Real.le_airyZeta_add_third (x : ℝ) : x ≤ Real.airyZeta x + 1 / 3 := by
+  rcases le_or_gt 0 x with hx | hx
+  · have h : x ^ (3 / 2 : ℝ) = √x ^ 3 := by
+      rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast hx]
+      norm_num
+    rw [Real.airyZeta_def, h]
+    nlinarith [Real.sq_sqrt hx, mul_nonneg (sq_nonneg (√x - 1))
+      (by positivity : 0 ≤ 2 * √x + 1)]
+  · linarith [Real.airyZeta_nonneg x]
 
 /-- The real Airy coordinate agrees with its principal complex expression on `[0, ∞)`. -/
 @[norm_cast]

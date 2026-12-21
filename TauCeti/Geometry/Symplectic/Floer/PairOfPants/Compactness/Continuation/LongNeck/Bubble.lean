@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Energy
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.Sphere
 import TauCeti.Geometry.Symplectic.Floer.Chart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Shift
 import TauCeti.Topology.MetricSpace.SeparatedBalls
@@ -50,15 +51,27 @@ continuation family at a fixed point of the pair of pants. On the truncation `S_
 solutions solve the equation of the pair-of-pants data of `G` once every neck is at `T` or beyond,
 that structure is the one of the family with every neck at `T`.
 
+When `σ` is closed and `M` Hausdorff, each bubble extends, by the removal of its singularity at
+infinity, to a smooth map of the Riemann sphere, pseudoholomorphic for the frozen structure, whose
+class in `π₂(M)` has symplectic area between the quantum and the mass lost at its bubbling point
+(`exists_pos_forall_exists_sphereIntegral_mem_Icc_pantsContinuation_longNeck`, in the same
+namespace, from
+`IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le` in
+`TauCeti.SmoothTwoForm`).
+
 ## Main results
 
 * `exists_pos_forall_exists_rescale_lintegral_eval₂_le_pantsContinuation_longNeck`, in the
   namespace `TauCeti.SmoothTwoForm.Compatible`: the conclusions of the energy theorem at the
   long-neck end, and a bubble at every bubbling point of the pair of pants and of the three necks.
+* `exists_pos_forall_exists_sphereIntegral_mem_Icc_pantsContinuation_longNeck`, in the same
+  namespace: for closed `σ`, a pseudoholomorphic sphere at every such bubbling point, whose class
+  has area between the quantum and the mass.
 
-The bubbles are planes; extending them to spheres of `M` and iterating to sphere trees, and the
+The bubble trees at these bubbling points are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Bubble.Tree`. The
 Floer cylinders of the inner Hamiltonians that break off between the truncation and the translated
-windows, are not treated here.
+windows are not treated here.
 
 ## References
 
@@ -73,7 +86,7 @@ public section
 
 open Bundle Complex Filter Function MeasureTheory Metric Set Topology
 open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
-open scoped Manifold
+open scoped Manifold TauCeti.ComplexManifold
 open TauCeti.Complex (realChart)
 
 namespace TauCeti.SmoothTwoForm.Compatible
@@ -82,7 +95,8 @@ open Floer
 
 variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace X] {I : ModelWithCorners ℝ E X} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace X M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [ChartedSpace X M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
   {G H : Puncture → ℝ → M → ℝ} {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   {e : M → F}
 
@@ -144,34 +158,20 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_continuati
         ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ σ (w y)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal m := by
-  classical
   have hω := h₀.isNondegenerate
   have : T2Space M := .of_injective_continuous he_inj
     (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
-  -- The structures of the family with every neck at `c₀`, extended by `J₀` off `S`.
-  let Jf : ℝ × ℝ → SmoothAlmostComplexStructure I M := fun z ↦
-    if hz : z ∈ thricePuncturedSphereReal then
-      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
-        ⟨equivRealProdCLM.symm z, hz⟩
-    else J₀
-  have hJf (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-      Jf z = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
-        ⟨equivRealProdCLM.symm z, hz⟩ :=
-    dite_eq_left hz
+  -- The structures of the family with every neck at `c₀`, extended off `S`.
+  obtain ⟨Jf, hJf, hJfC, hJft, hJfσ⟩ :=
+    h₀.exists_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s fun _ ↦ c₀
   obtain ⟨ν, hν, hbub⟩ :=
     hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_ofReal_of_tendsto (U := U)
       (J := fun z ↦ (Jf z).almostComplexStructureAt) isCompact_univ (fun x _ ↦ he x)
       he_inj.injOn
-      (fun x _ ↦ ((h₀.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex
-        J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s (fun _ ↦ c₀) hJf x).mono
-          (prod_mono hUS subset_rfl)).of_le one_le_two)
+      (fun x _ ↦ ((hJfC x).mono (prod_mono hUS subset_rfl)).of_le one_le_two)
       (fun x _ ↦ hXs x) (fun x _ ↦ hXt x)
-      (fun z hz x ↦ hω.tames_iff.1 (by
-        rw [hJf z (hUS hz)]
-        exact h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) x)
-      hκ (fun z hz x _ v ↦ by
-        simpa only [hJf z (hUS hz), IsNondegenerate.symplecticFormAt_apply,
-          SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hJc z hz x v)
+      (fun z hz x ↦ hω.tames_iff.1 (hJft z (hUS hz)) x)
+      hκ (fun z hz x _ v ↦ (hJc z hz x v).trans_eq (hJfσ z (hUS hz) x v).symm)
       (fun z hz x _ ↦ hLs z hz x) (fun z hz x _ ↦ hLt z hz x)
       (fun z _ ↦ ⟨Jf z, (Jf z).almostComplexStructureAt_apply⟩)
   refine ⟨ν, hν, fun z₀ hz₀ Ω u v δ m r hΩ hΩU hz₀Ω hδ hr hu hfl hconc hv hm ↦ ?_⟩
@@ -405,14 +405,13 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_neck (h₀
   refine hbub hz₀ hΩ hΩD hz₀Ω hδ hr
     (fun k ↦ (hu k).comp (q.contDiff_realChart_endShift _).contMDiff.contMDiffOn
       fun w hw ↦ hχS k (hΩD hw))
-    (fun n y hy hyΩ ↦ ?_) hconc hv hm
-  have h := hfl n _ (hχS n (hΩD hyΩ))
-  rw [pairOfPantsContinuationAlmostComplex_realChart_endShift h₀ J₁ J₂ hJ₁ hJ₂ (hLc n)
-    (hDq y (hΩD hyΩ)) hy] at h
-  exact σ.isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuation hG hH
-    hGs1 hHs1 (hLc n) (hDq y (hΩD hyΩ)) (((hu n).contMDiffAt
-      (isOpen_thricePuncturedSphereReal.mem_nhds (hχS n (hΩD hyΩ)))).mdifferentiableAt
-        (by simp)) h
+    (fun n y hy hyΩ ↦
+      isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuationAlmostComplex h₀
+        J₁ J₂ hJ₁ hJ₂ hG hH hGs1 hHs1 (hLc n) (hDq y (hΩD hyΩ)) hy (hχS n (hΩD hyΩ))
+        (((hu n).contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
+          (hχS n (hΩD hyΩ)))).mdifferentiableAt
+          (by simp)) (hfl n _ (hχS n (hΩD hyΩ))))
+    hconc hv hm
 
 section LongNeckBubble
 
@@ -652,6 +651,193 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_pantsContinuation_
       (hΩ' q) (Z' q).finite_toSet (hZ' hz)
     exact hbub' q hzS (hΩ' q) (hΩ'D q) (hZ' hz) hδ hr (fun k ↦ hLc (φ k) q) (fun k ↦ hu (φ k))
       (fun k ↦ hfl (φ k)) (hconc' z hz) (hvint'.mono_set hrZ) (hm' z hz)
+
+/-- **A pseudoholomorphic sphere at every bubbling point at the long-neck end of the pair-of-pants
+continuation family.** Under the hypotheses of
+`exists_pos_forall_exists_rescale_lintegral_eval₂_le_pantsContinuation_longNeck`, and if moreover
+`σ` is closed and `M` Hausdorff, the conclusions of that theorem hold with each bubble replaced by a
+sphere:
+
+* every `z ∈ Z` carries a smooth map `b` of the Riemann sphere, pseudoholomorphic for the
+  pair-of-pants structure of `J₁` frozen at `z`, to which the solutions rescaled at points
+  `cₙ → z` by factors `εₙ → 0` converge locally uniformly through `e` on the plane, read in the
+  real coordinates `y = (Re ζ, Im ζ)`; the symplectic area `σ(B)` of its class `B = b_*[S²]` in
+  `π₂(M, b ∞)` lies between the quantum `ν z` and the mass `m z` lost at `z`;
+* for each end `q`, every `z ∈ Z'_q` carries such a sphere for the translated maps
+  `u_{φ n} ∘ χ_{q, φ n}`, pseudoholomorphic for the structure of the family with every neck at `c`
+  frozen at `z`, whose class has area between `ν'_q z` and `m'_q z`.
+
+In particular every sphere bubbling off at this end has a class of positive area. -/
+theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_pantsContinuation_longNeck [T2Space M]
+    (hσc : σ.IsClosed) :
+    ∃ δ > 0, ∃ (ν : ℝ × ℝ → ℝ) (ν' : Puncture → ℝ × ℝ → ℝ), (∀ z, 0 < ν z) ∧
+      (∀ q z, 0 < ν' q z) ∧ ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃Ω' : Puncture → Set (ℝ × ℝ)⦄ ⦃L : ℕ → Puncture → ℝ⦄
+      ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃x : ℕ → Puncture → ℝ → M⦄ ⦃A : ℝ⦄, IsOpen Ω → Ω ⊆ D₀ →
+      (∀ q, IsOpen (Ω' q)) → (∀ q, Ω' q ⊆ D q) → (∀ k q, T ≤ L k q) → (∀ k q, c ≤ L k q) →
+      (∀ k q, T < L k q - c + 2) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) thricePuncturedSphereReal) →
+      (∀ k z (hz : z ∈ thricePuncturedSphereReal),
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (L k)
+            ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u k z))
+          (σ.perturbedMFDeriv
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
+              Complex.I)
+            (u k) z).toLinearMap) →
+      (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
+        (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
+      (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
+      (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
+      ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (Z' : Puncture → Finset (ℝ × ℝ)) (v : ℝ × ℝ → M)
+        (v' : Puncture → ℝ × ℝ → M) (m : ℝ × ℝ → ℝ) (m' : Puncture → ℝ × ℝ → ℝ), StrictMono φ ∧
+        ↑Z ⊆ Ω ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, σ.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+          (u (φ n)) y) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (Ω \ ↑Z) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
+        (∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
+        (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
+          (fderiv ℝ (extChartAt I α ∘ v)) atTop ((Ω \ ↑Z) ∩ v ⁻¹' (extChartAt I α).source)) ∧
+        (∀ y (hy : y ∈ thricePuncturedSphereReal), y ∈ Ω \ ↑Z →
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+            ((h₀.pairOfPantsAlmostComplex J₁ hJ₁
+              ⟨equivRealProdCLM.symm y, hy⟩).almostComplexStructureAt (v y))
+            (σ.perturbedMFDeriv
+              (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+              v y).toLinearMap) ∧
+        IntegrableOn (σ.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v)
+          (Ω \ ↑Z) ∧
+        (∀ z ∈ Z, δ ≤ m z) ∧
+        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+            (u (φ n)) y) atTop
+          (𝓝 (m z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v y))) ∧
+        (∀ q, ↑(Z' q) ⊆ Ω' q ∧
+          (∀ z ∈ Z' q, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω' q, σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x Complex.I)
+            (u (φ n) ∘ realChart (q.endShift (L (φ n) q - c))) y) ∧
+          ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v' q) (Ω' q \ ↑(Z' q)) ∧
+          TendstoLocallyUniformlyOn
+            (fun n ↦ e ∘ (u (φ n) ∘ realChart (q.endShift (L (φ n) q - c)))) (e ∘ v' q) atTop
+            (Ω' q \ ↑(Z' q)) ∧
+          (∀ z ∈ Ω' q \ ↑(Z' q),
+            Tendsto (fun n ↦ (u (φ n) ∘ realChart (q.endShift (L (φ n) q - c))) z) atTop
+              (𝓝 (v' q z))) ∧
+          (∀ α, TendstoLocallyUniformlyOn
+            (fun n ↦ fderiv ℝ (extChartAt I α ∘ (u (φ n) ∘ realChart (q.endShift (L (φ n) q - c)))))
+            (fderiv ℝ (extChartAt I α ∘ v' q)) atTop
+            ((Ω' q \ ↑(Z' q)) ∩ v' q ⁻¹' (extChartAt I α).source)) ∧
+          (∀ y (hy : y ∈ thricePuncturedSphereReal), y ∈ Ω' q \ ↑(Z' q) →
+            IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+              ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c)
+                ⟨equivRealProdCLM.symm y, hy⟩).almostComplexStructureAt (v' q y))
+              (σ.perturbedMFDeriv
+                (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+                  (equivRealProdCLM.symm z) x 1)
+                (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+                  (equivRealProdCLM.symm z) x Complex.I)
+                (v' q) y).toLinearMap) ∧
+          IntegrableOn (σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x Complex.I) (v' q))
+            (Ω' q \ ↑(Z' q)) ∧
+          (∀ z ∈ Z' q, δ ≤ m' q z) ∧
+          ∀ z ∈ Z' q, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, σ.floerEnergyDensity
+              (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+                (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+                (equivRealProdCLM.symm z) x Complex.I)
+              (u (φ n) ∘ realChart (q.endShift (L (φ n) q - c))) y) atTop
+            (𝓝 (m' q z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity
+              (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+                (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+                (equivRealProdCLM.symm z) x Complex.I)
+              (v' q) y))) ∧
+        (∫ y in Ω \ ↑Z, σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v y) +
+          ∑ z ∈ Z, m z +
+          ∑ q, ((∫ y in Ω' q \ ↑(Z' q), σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x Complex.I)
+            (v' q) y) + ∑ z ∈ Z' q, m' q z) ≤ A + ∑ q, (B q + Δ q) ∧
+        (∀ z (hz : z ∈ thricePuncturedSphereReal), z ∈ Z →
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
+          (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
+          TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y)))
+            (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+            (h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz⟩) b ∧
+          sphereIntegral σ.val (b OnePoint.infty)
+            (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈ Icc (ν z) (m z)) ∧
+        ∀ q z (hz : z ∈ thricePuncturedSphereReal), z ∈ Z' q →
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
+          (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
+          TendstoLocallyUniformly (fun n y ↦ e ((u (φ (ψ n)) ∘
+            realChart (q.endShift (L (φ (ψ n)) q - c))) (c' n + ε n • y)))
+            (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+            (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c)
+              ⟨equivRealProdCLM.symm z, hz⟩) b ∧
+          sphereIntegral σ.val (b OnePoint.infty)
+            (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈
+              Icc (ν' q z) (m' q z) := by
+  have hσ := h₀.isNondegenerate
+  obtain ⟨δ, hδ, ν, ν', hν, hν', h⟩ :=
+    exists_pos_forall_exists_rescale_lintegral_eval₂_le_pantsContinuation_longNeck h₀ J₁ J₂ hJ₁
+      hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs hGB hHB hΔ T c hD₀ hD₀T hD hDq he he_inj hκ hJcT hLsT
+      hLtT hJc hLs hLt
+  refine ⟨δ, hδ, ν, ν', hν, hν',
+    fun Ω Ω' L u x A hΩ hΩD hΩ' hΩ'D hLT hLc hTc hu hfl hx harea htop ↦ ?_⟩
+  obtain ⟨φ, Z, Z', v, v', m, m', hφ, hZ, hconc, hvC, hv, hvp, hvd, hvfl, hvint, hδm, hm, hneck,
+    hsum, hbub, hbub'⟩ := h hΩ hΩD hΩ' hΩ'D hLT hLc hTc hu hfl hx harea htop
+  refine ⟨φ, Z, Z', v, v', m, m', hφ, hZ, hconc, hvC, hv, hvp, hvd, hvfl, hvint, hδm, hm, hneck,
+    hsum, fun z hzS hz ↦ ?_, fun q z hzS hz ↦ ?_⟩
+  -- Each bubble is holomorphic for a frozen structure of the family, smooth and uniformly tamed by
+  -- `σ`.
+  · exact hσ.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le hσc
+      (fun x ↦ hσ.tames_iff.1 (h₀.tames_pairOfPantsAlmostComplex J₁ hJ₁ _) x)
+      (h₀.pairOfPantsAlmostComplex J₁ hJ₁ _).almostComplexStructureAt_apply he he_inj hκ
+      (fun x w ↦ by
+        simpa only [IsNondegenerate.symplecticFormAt_apply,
+          SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using
+          hJcT z (hΩD (hZ hz)) x w)
+      (hν z) (u := fun n ↦ u (φ n)) (k := (⊤ : ℕ∞)) (by simp) (hbub z hzS hz)
+  · exact hσ.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le hσc
+      (fun x ↦ hσ.tames_iff.1
+        (h₀.tames_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c) _) x)
+      (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c)
+        _).almostComplexStructureAt_apply he he_inj hκ
+      (fun x w ↦ by
+        simpa only [IsNondegenerate.symplecticFormAt_apply,
+          SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using
+          hJc q z (hΩ'D q ((hneck q).1 hz)) x w)
+      (hν' q z) (u := fun n ↦ u (φ n) ∘ realChart (q.endShift (L (φ n) q - c)))
+      (k := (⊤ : ℕ∞)) (by simp) (hbub' q z hzS hz)
 
 end LongNeckBubble
 

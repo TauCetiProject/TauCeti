@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Basic
 
 import TauCeti.Algebra.Order.Field.HalfInteger
 import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.CosetNorm
-import TauCeti.Data.Int.SumSquares
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Shortest vectors in the discriminant cosets of `Dₙ`
@@ -73,31 +73,16 @@ private theorem exists_int_of_sub_checkerboardVector_mem [NeZero n] {x : Fin n �
   push_cast
   split_ifs at this ⊢ <;> linarith
 
-/-- A norm-one vector of the vector coset is `±eᵢ`: one integral coordinate is nonzero, so it
-has square one and all other coordinates vanish. -/
-private theorem exists_eq_single_of_form_self_eq_one [NeZero n] {x : Fin n → ℚ}
-    (hx : x - checkerboardVector n ∈ checkerboardCarrier n)
-    (hnorm : (checkerboardLattice n).form x x = 1) :
-    ∃ i, x = Pi.single i 1 ∨ x = -Pi.single i 1 := by
-  obtain ⟨z, hz⟩ := exists_int_of_sub_checkerboardVector_mem hx
-  have hsum : ∑ j, z j ^ 2 = 1 := by
-    rw [checkerboardLattice_form_apply] at hnorm
-    have : ((∑ j, z j ^ 2 : ℤ) : ℚ) = 1 := by
-      push_cast
-      rw [← hnorm]
-      exact Finset.sum_congr rfl fun j _ ↦ by rw [hz j, sq]
-    exact_mod_cast this
-  obtain ⟨i, h | h⟩ := sum_sq_eq_one_iff.mp hsum <;>
-    refine ⟨i, ?_⟩ <;> [left; right] <;> funext j <;> rw [hz j, h] <;>
-    rcases eq_or_ne j i with rfl | hj <;> simp [*]
-
 /-- **The minimal vectors of the vector coset.**  A vector `x` with `x - v ∈ Dₙ` has norm one
 exactly when it is one of the `2n` vectors `±eᵢ`. -/
 theorem sub_checkerboardVector_mem_and_form_self_eq_one_iff [NeZero n] (x : Fin n → ℚ) :
     x - checkerboardVector n ∈ checkerboardCarrier n ∧ (checkerboardLattice n).form x x = 1 ↔
       ∃ i, x = Pi.single i 1 ∨ x = -Pi.single i 1 := by
   constructor
-  · exact fun ⟨hx, hnorm⟩ ↦ exists_eq_single_of_form_self_eq_one hx hnorm
+  · rintro ⟨hx, hnorm⟩
+    obtain ⟨z, hz⟩ := exists_int_of_sub_checkerboardVector_mem hx
+    rw [checkerboardLattice_form_apply, ← dotProduct] at hnorm
+    exact exists_eq_single_or_eq_neg_single_of_dotProduct_self_eq_one (fun i ↦ ⟨z i, hz i⟩) hnorm
   · rintro ⟨i, hx | hx⟩ <;> subst hx
     · refine ⟨mem_checkerboardCarrier_of_even_sum
         (fun j ↦ (if j = i then 1 else 0) - if j = ⊤ then 1 else 0)

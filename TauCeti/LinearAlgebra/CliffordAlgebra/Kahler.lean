@@ -267,7 +267,7 @@ theorem ι_apply_apply_of_bivectorExterior_apply {ψ : W}
   let := J.complexModule
   rw [ι_apply_of_bivectorExterior_apply hQ h₀ h₂ hψ (J v),
     ι_apply_of_bivectorExterior_apply hQ h₀ h₂ hψ v, ← J.complexModule_I_smul v, map_smul]
-  simp only [Finsupp.smul_apply, smul_eq_mul, smul_add, smul_smul]
+  simp only [smul_apply, smul_eq_mul, smul_add, smul_smul]
 
 include hQ h₀ h₂ in
 /-- Clifford multiplication by the frame on `c(e₀) ψ`, for a `-2i`-eigenvector `ψ` of `c₂(ω)`:

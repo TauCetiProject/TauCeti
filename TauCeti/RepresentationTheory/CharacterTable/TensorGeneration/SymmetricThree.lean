@@ -148,7 +148,7 @@ theorem finrank_hom_trivial_tensorPower_standardRepresentation_fin_three (n : â„
         (FDRep.of (standardRepresentation k (Fin 3))).tensorPower n) : k) =
       (2 ^ n + 3 * 0 ^ n + 2 * (-1) ^ n) / 6 := by
   rw [FDRep.finrank_hom_tensorPower_standardRepresentation_fin_three]
-  simp only [FDRep.char_ofLinearCharacter, MonoidHom.one_apply, Units.val_one]
+  simp only [FDRep.char_ofLinearCharacter, one_apply, Units.val_one]
   ring
 
 /-- **The dimension of `Hom(sgn, U^âŠ—n)`**, for `sgn` the sign representation and `U` the standard

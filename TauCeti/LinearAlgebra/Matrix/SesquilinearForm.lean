@@ -14,6 +14,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Algebra.Star.Pi
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
@@ -53,7 +54,8 @@ an exterior algebra.
 
 More generally, for a ring endomorphism `σ` and a Gram matrix `Q`, write
 `B(x, y) = σ(x)ᵀ Q y` for the coordinate form `(σ ∘ x) ⬝ᵥ (Q *ᵥ y)`, the value of
-`Matrix.toLinearMapₛₗ₂' R σ (RingHom.id R) Q` (`Matrix.toLinearMapₛₗ₂'_apply'`); its Gram matrix
+`Matrix.toLinearMapₛₗ₂' R σ (RingHom.id R) Q` (`Matrix.toLinearMapₛₗ₂'_apply'`; for the bilinear
+form of a `2 × 2` matrix, `Matrix.toLinearMap₂'_apply_fin_two`); its Gram matrix
 in the standard basis is `Q` (`LinearMap.toMatrix₂_basisFun_toLinearMapₛₗ₂'`). A nonzero value
 `B(x, y) ≠ 0` (in particular `B(x, y) = 1` over a nontrivial semiring) forces `x ≠ 0` and `y ≠ 0`
 (`Matrix.left_ne_zero_of_comp_dotProduct_mulVec_ne_zero`,
@@ -923,6 +925,22 @@ theorem toLinearMapₛₗ₂'_apply' (σ : R →+* R) (Q : Matrix n n R) (x y : 
   simp only [toLinearMapₛₗ₂'_apply, dotProduct, mulVec, Finset.mul_sum, RingHom.id_apply,
     smul_eq_mul, Function.comp_apply]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- **The hermitian form of a matrix in coordinates**: the sesquilinear form of `A` for the star
+involution is `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. It is stated for `toLinearMap₂'Aux`, which is
+`toLinearMapₛₗ₂'` without the `DecidableEq` assumption. -/
+@[simp]
+theorem toLinearMap₂'Aux_star_apply {S m : Type*} [CommSemiring S] [StarRing S] [Fintype m]
+    (A : Matrix m m S) (x y : m → S) :
+    toLinearMap₂'Aux (S₁ := S) (starRingEnd S) (RingHom.id S) A x y = star x ⬝ᵥ A *ᵥ y := by
+  classical
+  rw [toLinearMapₛₗ₂'_aux_eq (R := S), toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star]
+
+/-- **The bilinear form of a `2 × 2` matrix in coordinates**:
+`toLinearMap₂' R !![a, b; c, d] x y = x₀ (a y₀ + b y₁) + x₁ (c y₀ + d y₁)`. -/
+theorem toLinearMap₂'_apply_fin_two (a b c d : R) (x y : Fin 2 → R) :
+    toLinearMap₂' R !![a, b; c, d] x y = x 0 * (a * y 0 + b * y 1) + x 1 * (c * y 0 + d * y 1) := by
+  simp [toLinearMap₂'_apply', dotProduct, mulVec, Fin.sum_univ_two]
 
 /-- **The Gram matrix of the sesquilinear form of a matrix**: in the standard bases of `n → R` and
 `m → R`, the matrix of `toLinearMapₛₗ₂' R σ₁ σ₂ M` is `M`. -/

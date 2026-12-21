@@ -1,0 +1,69 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Lie.Subgroup.Units
+public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
+
+/-!
+# Exponential coordinates for a unipotent subgroup
+
+Near the identity, a closed subgroup of the units of a finite-dimensional
+algebra consists of exponentials of its Lie algebra. If the subgroup is
+unipotent, these generators are nilpotent. The finite logarithm therefore
+recovers each generator.
+-/
+
+public section
+
+open Filter Set Topology
+
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
+namespace Subgroup
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] {K : Subgroup Rˣ}
+
+local instance [FiniteDimensional ℝ R] : CompleteSpace R :=
+  FiniteDimensional.completeSpace ℝ R
+
+/-- Every element of the linear Lie algebra of a unipotent subgroup is
+nilpotent. -/
+theorem isNilpotent_of_mem_linearLieAlgebra [CompleteSpace R]
+    (hn : ∀ u ∈ K, IsNilpotent (u.val - 1)) {X : R} (hX : X ∈ K.linearLieAlgebra) :
+    IsNilpotent X := by
+  have ht : Tendsto (fun t : ℝ ↦ t • X) (𝓝 0) (𝓝 0) := tendsto_id.zero_smul_const X
+  obtain ⟨t, ht', ht⟩ := (ht.eventually (NormedSpace.eventually_log_exp R)).exists_gt
+  have h := hn _ (Subgroup.mem_linearLieAlgebra_iff.mp hX t)
+  rw [TauCeti.expUnit_coe] at h
+  rw [h.normedSpace_log_eq_log] at ht
+  have h' := h.isNilpotent_log.smul t⁻¹
+  rwa [ht, inv_smul_smul₀ ht'.ne'] at h'
+
+/-- On a closed unipotent subgroup the finite logarithm takes values
+in the linear Lie algebra near the identity. -/
+theorem eventually_log_mem_linearLieAlgebra [FiniteDimensional ℝ R] (K : Subgroup Rˣ)
+    (hK : IsClosed (K : Set Rˣ))
+    (hn : ∀ u ∈ K, IsNilpotent (u.val - 1)) :
+    ∀ᶠ u : K in 𝓝 1, IsNilpotent.log u.val.val ∈ K.linearLieAlgebra := by
+  filter_upwards [K.eventually_exists_expUnit_of_isClosed hK] with u hu
+  obtain ⟨X, hx, he⟩ := hu
+  have h := isNilpotent_of_mem_linearLieAlgebra hn hx
+  rwa [← he, TauCeti.expUnit_coe, h.normedSpace_exp_eq_exp, h.log_exp]
+
+/-- A unipotent element whose finite logarithm lies in the linear Lie
+algebra belongs to the subgroup. -/
+theorem mem_of_log_mem_linearLieAlgebra [CompleteSpace R] (K : Subgroup Rˣ)
+    {u : Rˣ} (hu : IsNilpotent (u.val - 1))
+    (h : IsNilpotent.log u.val ∈ K.linearLieAlgebra) : u ∈ K := by
+  have he : TauCeti.expUnit (IsNilpotent.log u.val) = u := by
+    apply Units.ext
+    rw [TauCeti.expUnit_coe, hu.isNilpotent_log.normedSpace_exp_eq_exp, hu.exp_log]
+  have hm := Subgroup.mem_linearLieAlgebra_iff.mp h 1
+  rwa [one_smul, he] at hm
+
+end Subgroup

@@ -13,6 +13,8 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Examples
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+import TauCeti.LinearAlgebra.Dual.Basic
+
 
 /-!
 # Unimodular integral lattices
@@ -28,6 +30,9 @@ determinant.  The proof uses Mathlib's determinant/index formula for a full-rank
 than reproving Smith normal form.
 
 ## Main declarations
+
+* `IsUnimodular.integralForm_compl₂_surjective`: every form on a primitive submodule of a
+  unimodular lattice is induced by pairing with an element of the lattice.
 
 * `TauCeti.IntegralLattice.IsUnimodular`: equality of the carrier and dual carrier.
 * `TauCeti.IntegralLattice.natCard_discriminantGroup`: the formula
@@ -248,6 +253,16 @@ end DeterminantCriteria
 /-- The hyperbolic plane is unimodular. -/
 theorem isUnimodular_hyperbolicPlane : hyperbolicPlane.IsUnimodular :=
   hyperbolicPlane.isUnimodular_iff_discriminant_eq_one.mpr hyperbolicPlane_discriminant
+
+/-- On a unimodular lattice every linear form on a primitive submodule extends by pairing
+with a vector of the ambient lattice. -/
+theorem IsUnimodular.integralForm_compl₂_surjective {W : Type*} [AddCommGroup W]
+    [Module ℚ W] {E' : IntegralLattice W} (hE' : E'.IsUnimodular) (S : Submodule ℤ E')
+    (hsat : Module.IsTorsionFree ℤ (E' ⧸ S)) :
+    Function.Surjective (E'.integralForm.compl₂ S.subtype) := by
+  exact (Submodule.dualRestrict_surjective_of_isComplemented
+    ((Submodule.exists_isCompl_iff_isTorsionFree_quotient S).mpr hsat)).comp
+      hE'.isPerfPair_integralForm.bijective_left.2
 
 end IntegralLattice
 

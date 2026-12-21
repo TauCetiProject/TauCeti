@@ -10,12 +10,14 @@ public import TauCeti.RingTheory.Henselian.Integral
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.Nagata
 import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Localization.Module
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
+import TauCeti.RingTheory.Flat.ResidueBasis
 
 /-!
 # Integral closures of henselian and complete discrete valuation rings
@@ -138,16 +140,13 @@ private theorem rank_residueField_tensorProduct_le [FiniteDimensional K L] :
     Module.rank (ResidueField A) (ResidueField A ⊗[A] B) ≤ Module.finrank K L := by
   have : Module.IsTorsionFree A L := .trans_faithfulSMul A K L
   have : Module.IsTorsionFree A B := IsIntegralClosure.isTorsionFree A L
-  apply rank_le
-  intro s hs
-  choose v hv using fun i : s ↦
-    TensorProduct.mk_surjective A B (ResidueField A) residue_surjective (i : ResidueField A ⊗[A] B)
-  have hvA : LinearIndependent A v :=
-    Module.IsLocalRing.linearIndependent_of_flat v (by convert hs using 1; ext i; exact hv i)
-  have hvL : LinearIndependent A (algebraMap B L ∘ v) :=
-    hvA.map' (IsScalarTower.toAlgHom A B L).toLinearMap
-      (LinearMap.ker_eq_bot.mpr (IsIntegralClosure.algebraMap_injective B A L))
-  simpa using ((LinearIndependent.iff_fractionRing A K).mp hvL).fintype_card_le_finrank
+  -- `B ⊆ L` gives `rank_A B ≤ rank_A L = [L : K]`; `B` is flat, being torsion-free over a DVR.
+  have hBL := LinearMap.lift_rank_le_of_injective (IsScalarTower.toAlgHom A B L).toLinearMap
+    (IsIntegralClosure.algebraMap_injective B A L)
+  rw [← IsFractionRing.rank_right_eq A K L, ← Module.finrank_eq_rank K L, Cardinal.lift_natCast,
+    Cardinal.lift_le_natCast_iff] at hBL
+  exact (Module.Flat.rank_baseChange_residueField_le (M := B)).trans
+    (Cardinal.lift_le_natCast_iff.mpr hBL)
 
 /-- **The integral closure of a complete DVR is finite.** Let `A` be a complete DVR with fraction
 field `K` and `L` a finite extension of `K`. The integral closure of `A` in `L`, in any model `B`,

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Power
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
@@ -140,7 +140,7 @@ private theorem chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_
   rw [chartSobolevQuantization_toChartSobolevSpace he θ φ hφ,
     chartSobolevQuantization_toChartSobolevSpace he θ ψ hφ,
     chartSobolevExtension_toChartSobolevSpace_of_mem hP hφ (by norm_num)]
-  simp only [LinearMap.rangeClosureMap_toRangeClosure]
+  simp only [patchedSymbolQuantization_apply, LinearMap.rangeClosureMap_toRangeClosure]
   rw [← map_smul, ← map_sub, h u, map_add]
 
 open ParameterSymbol in
@@ -318,8 +318,6 @@ theorem exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantizati
                   ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _))) -
               chartSobolevToLp μ he φ hμ hφ (by positivity) ∘L S := by
   set P := ContMDiffMap.complexifyLinearMap D.val
-  have hP : P ∈ classicalPseudodifferentialOperators 2 :=
-    complexifyLinearMap_mem_classicalPseudodifferentialOperators D.property
   have hPe : IsClassicalElliptic 2 P := by
     exact_mod_cast (isClassicalElliptic_complexifyLinearMap_iff D.property).2 fun x ξ hξ ↦
       (hD x ξ hξ).ne
@@ -342,9 +340,9 @@ theorem exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantizati
   obtain ⟨Q, hQ, T, hT, hQdef, hTb, hcont, hid⟩ := hR hN
   refine ⟨Q, hQ, hQdef, ?_⟩
   obtain ⟨C, hC⟩ := hTb 0
-  exact hPe.exists_negPow_eq_integral_sub_of_sub_smul_eq_add hA h hpos hP hker s hσ hσ1
-    (by norm_num : (2 : ℝ) ≤ 0 - (0 + -2)) (by norm_num)
-    (by norm_num : (0 - -1 : ℝ) ≤ 0 - (0 + -2)) (by norm_num) (by linarith)
+  exact hPe.exists_negPow_eq_integral_sub_of_sub_smul_eq_add hA h hpos hker s hσ hσ1
+    (by norm_num : (2 : ℝ) ≤ 0 - (0 + -2))
+    (by norm_num : (0 - -1 : ℝ) ≤ 0 - (0 + -2)) (by linarith)
     (fun t ht ↦ hΛ t ht.le) (G := fun z ↦ chartSobolevQuantization he φ θ φ (Q z) (hQ z) 0)
     (V := fun z ↦ chartSobolevQuantization he φ θ ψ (T z) (hT z) 0) (hid 0) hC (hcont 0)
 

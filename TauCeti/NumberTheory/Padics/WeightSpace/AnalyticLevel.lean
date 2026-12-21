@@ -101,14 +101,6 @@ private theorem coe_unitsPrincipalLogEquiv_symm_pow_mul (j : ℕ) (s : ℤ_[p]) 
   rw [coe_unitsPrincipalLogEquiv_symm_apply, toAdd_ofAdd, pow_add, mul_assoc]
   simp
 
-/-- The principal part of `κ` at depth `j`, `s ↦ κ(exp (q pʲ s))`, takes the value
-`κ(γ ^ (p ^ j)) = (1 + T_κ) ^ (p ^ j)` at `1`. -/
-private theorem principalChar_pow_mul_one {R : Type*} [Ring R] [TopologicalSpace R]
-    (κ : WeightSpace p R) (j : ℕ) :
-    κ.principalChar ((p : ℤ_[p]) ^ j * 1) = κ (padicUnitsGenerator p ^ p ^ j) := by
-  rw [mul_one, apply_padicUnitsGenerator_pow, ← principalChar_one_eq_one_add_coord,
-    ← AddChar.map_nsmul_eq_pow, nsmul_one, Nat.cast_pow]
-
 variable {K : Type*} [NormedRing K] [Algebra ℤ_[p] K] [IsBoundedSMul ℤ_[p] K]
   [IsUltrametricDist K] [CompleteSpace K]
   (S : Type*) [Semiring S] [Module S K] [ContinuousConstSMul S K] [SMulCommClass ℤ_[p] S K]
@@ -282,17 +274,7 @@ theorem exists_eval_eq_weight_iff (h : ℕ) (κ : WeightSpace p K) :
     (∃ f : AnalyticStage p (h + padicUnitsDepth p) K,
         ∀ x : ℤ_[p]ˣ, AnalyticStage.eval S f x = κ x) ↔
       ‖κ.coord‖ < amiceRadius p h := by
-  -- The principal part at depth `h` is the binomial character of `κ(γ ^ (p ^ h)) - 1`.
-  let ψ : AddChar ℤ_[p] K :=
-    κ.principalChar.compAddMonoidHom (AddMonoidHom.mulLeft ((p : ℤ_[p]) ^ h))
-  have hψ : Continuous ψ := κ.continuous_principalChar.comp (continuous_const_mul _)
-  have hr := AddChar.tendsto_eval_one_sub_pow hψ
-  have hψ1 : ψ 1 = κ (padicUnitsGenerator p ^ p ^ h) := by
-    simpa only [ψ, AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_mulLeft] using
-      principalChar_pow_mul_one κ h
-  -- `ψ` is the character of `ℤ_p` with value `1 + (ψ 1 - 1)` at `1`.
-  have hψeq : ψ = PadicInt.addChar_of_value_at_one (ψ 1 - 1) hr :=
-    PadicInt.eq_addChar_of_value_at_one hr hψ (add_sub_cancel _ _).symm
+  have hr := κ.tendsto_apply_padicUnitsGenerator_pow_sub_one_pow h
   calc
     -- Pass to the principal part at depth `h` by the change of variable on the unit discs,
     -- after writing the stage level `h + k` as `k + h`, the form used by the helper.
@@ -300,13 +282,13 @@ theorem exists_eval_eq_weight_iff (h : ℕ) (κ : WeightSpace p K) :
           AnalyticStage.eval S g s = κ.principalChar ((p : ℤ_[p]) ^ h * s) := by
       rw [Nat.add_comm h]
       exact exists_eval_eq_iff_exists_eval_eq_principalChar_mul S κ h
-    _ ↔ ∃ g : AnalyticStage p 0 K,
-          ⇑(AnalyticStage.eval S g) = PadicInt.addChar_of_value_at_one (ψ 1 - 1) hr := by
-      rw [← hψeq]
-      simp [funext_iff, ψ]
+    -- The principal part at depth `h` is the binomial character of `κ(γ ^ (p ^ h)) - 1`.
+    _ ↔ ∃ g : AnalyticStage p 0 K, ⇑(AnalyticStage.eval S g) =
+          PadicInt.addChar_of_value_at_one ((κ (padicUnitsGenerator p ^ p ^ h) : K) - 1) hr := by
+      simp only [funext_iff, principalChar_pow_mul_eq_addChar_of_value_at_one]
     -- Amice's criterion at level `0`.
-    _ ↔ ‖(κ (padicUnitsGenerator p ^ p ^ h) : K) - 1‖ < amiceRadius p 0 := by
-      rw [AnalyticStage.exists_eval_eq_addChar_iff S hr, hψ1]
+    _ ↔ ‖(κ (padicUnitsGenerator p ^ p ^ h) : K) - 1‖ < amiceRadius p 0 :=
+      AnalyticStage.exists_eval_eq_addChar_iff S hr
     _ ↔ ‖κ.coord‖ < amiceRadius p h := norm_apply_padicUnitsGenerator_pow_sub_one_lt_iff κ h
 
 /-- **Every weight is analytic on the cosets of `1 + p ^ (h + k) ℤ_p` for all large `h`**, where

@@ -297,19 +297,6 @@ private theorem sectionCutoffPushforwardSchwartz_chartCutoffSection_apply_trans
   rw [hχ', one_smul]
   simp only [mul_smul, ← Complex.coe_smul, map_smul, smul_comm (τ y : ℂ)]
 
-omit hE in
-/-- The reading `ψ · t(s ∘ e⁻¹)` of the section `s = t₂⁻¹ ((τ u) ∘ e')` vanishes off the target of
-the transition map `κ = e ∘ e'⁻¹`. -/
-private theorem sectionCutoffPushforwardSchwartz_chartCutoffSection_eq_zero
-    (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (hψ : e.symm '' tsupport ψ ⊆ t.baseSet)
-    (τ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) (u : 𝓢(CoordinateSpace n, V)) {z : CoordinateSpace n}
-    (hz : z ∉ (e'.symm.trans e).target) :
-    e.sectionCutoffPushforwardSchwartz he t ψ hψ (t₂.chartCutoffSection he' hE₂ τ u) z = 0 := by
-  rw [sectionCutoffPushforwardSchwartz_apply]
-  by_cases hzt : z ∈ e.target
-  · rw [t₂.chartCutoffSection_apply_of_notMem he' hE₂ _ _ fun h ↦ hz ⟨hzt, h⟩, map_zero, smul_zero]
-  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hzt (ψ.tsupport_subset h), zero_smul]
-
 omit hE₂ in
 include hF hF₂ in
 /-- The cut-off transition `H(y) = χ(y) t₂' t'⁻¹` changes the frame of the output of the chart
@@ -421,7 +408,7 @@ theorem exists_isAsymptoticSum_quantizeSchwartzValue_eq_sectionChartQuantization
     rw [hv₀]
     exact sectionCutoffPushforwardSchwartz_chartCutoffSection_apply_trans he he' hE hE₂ ψ hχ'τ u hy
   rw [Symbol.quantizeSchwartzValue_frameChange hH hG hGc u v₀ hv₀, ← hop v₀ _ hvκ (fun z hz ↦
-    sectionCutoffPushforwardSchwartz_chartCutoffSection_eq_zero he he' hE₂ ψ _ τ u hz) y]
+    sectionCutoffPushforwardSchwartz_chartCutoffSection_eq_zero_of_baseSet he he' _ hE₂ τ u hz) y]
   exact cutoffCoordChange_smul_quantizeSchwartzValue_eq he he' hE hF hF₂ φ ψ a hχρ _ y
 
 end OpenPartialHomeomorph

@@ -129,7 +129,7 @@ theorem fullyBlockedDifferentialOnGenerator_unknot_one_eq_zero {x : GridState 3}
     (hx : x ≠ GridState.subdiagonal 3) :
     (unknot 1).fullyBlockedDifferentialOnGenerator x = 0 := by
   ext y
-  rw [fullyBlockedDifferentialOnGenerator_apply, Finsupp.coe_zero, Pi.zero_apply,
+  rw [fullyBlockedDifferentialOnGenerator_apply, FunLike.coe_zero, Pi.zero_apply,
     fullyBlockedRectangleCount_def, fullyBlockedRectangles_unknot_one_eq_empty
       fun h => hx h.1]
   simp
@@ -153,10 +153,10 @@ theorem fullyBlockedDifferentialOnGenerator_unknot_one_subdiagonal :
           ∃ l : Fin 3, y = (GridState.subdiagonal 3).swapColumns l (l + 1)) := by
     by_cases hy : ∃ l : Fin 3, y = (GridState.subdiagonal 3).swapColumns l (l + 1)
     · obtain ⟨l, rfl⟩ := hy
-      simp [Finset.sum_apply, Finsupp.single_apply, hinj.eq_iff]
+      simp [Finsupp.single_apply, hinj.eq_iff]
     · have hne : ∀ l : Fin 3, (GridState.subdiagonal 3).swapColumns l (l + 1) ≠ y :=
         fun l h => hy ⟨l, h.symm⟩
-      simp [Finset.sum_apply, hne, hy]
+      simp [hne, hy]
   rw [fullyBlockedDifferentialOnGenerator_apply,
     fullyBlockedRectangleCount_unknot_one_eq_one_iff]
   simpa using hsum.symm

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 public import TauCeti.NumberTheory.LSeries.Quadratic.Pair.Basic
 public import TauCeti.Analysis.Contour.Residue.Basic
@@ -49,11 +50,6 @@ variable (χ : DirichletCharacter ℂ M) (ψ : DirichletCharacter ℂ N)
 private theorem tendsto_LFunction_nhdsNE_one (hχ : χ ≠ 1) :
     Tendsto χ.LFunction (𝓝[≠] 1) (𝓝 (χ.LFunction 1)) :=
   (differentiable_LFunction hχ).continuous.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-
-private theorem tendsto_ofReal_nhdsGT_one_nhdsNE :
-    Tendsto (fun x : ℝ ↦ (x : ℂ)) (𝓝[>] 1) (𝓝[≠] 1) :=
-  continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin
-    (fun x hx ↦ by simpa using hx.ne')
 
 private theorem pair_simple_factorization :
     (fun s ↦ riemannZeta s * χ.LFunction s * ψ.LFunction s * (χ.mul ψ).LFunction s)
@@ -207,7 +203,7 @@ theorem tendsto_sub_one_mul_LSeries_zetaMulPairCoeffs (hχ : χ ≠ 1) (hψ : ψ
     Tendsto (fun x : ℝ ↦ ((x : ℂ) - 1) * LSeries (χ.zetaMulPairCoeffs ψ) x)
       (𝓝[>] 1) (𝓝 (χ.LFunction 1 * ψ.LFunction 1 * (χ.mul ψ).LFunction 1)) := by
   apply ((tendsto_sub_one_mul_pair_of_mul_ne_one χ ψ hχ hψ hχψ).comp
-    tendsto_ofReal_nhdsGT_one_nhdsNE).congr'
+    (Complex.tendsto_ofReal_nhdsGT_nhdsNE 1)).congr'
   filter_upwards [self_mem_nhdsWithin] with x hx
   rw [(LSeriesHasSum_zetaMulPairCoeffs χ ψ (by simpa using hx)).LSeries_eq,
     Function.comp_apply]
@@ -220,7 +216,7 @@ theorem tendsto_sub_one_sq_mul_LSeries_zetaMulPairCoeffs (hχ : χ ≠ 1) (hψ :
       (𝓝[>] 1) (𝓝 (χ.LFunction 1 * ψ.LFunction 1 *
         ∏ p ∈ (Nat.lcm M N).primeFactors, (1 - (p : ℂ)⁻¹))) := by
   apply ((tendsto_sub_one_sq_mul_pair_of_mul_eq_one χ ψ hχ hψ hχψ).comp
-    tendsto_ofReal_nhdsGT_one_nhdsNE).congr'
+    (Complex.tendsto_ofReal_nhdsGT_nhdsNE 1)).congr'
   filter_upwards [self_mem_nhdsWithin] with x hx
   rw [(LSeriesHasSum_zetaMulPairCoeffs χ ψ (by simpa using hx)).LSeries_eq,
     Function.comp_apply]

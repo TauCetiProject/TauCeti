@@ -83,13 +83,15 @@ theorem postcomp [IsTopologicalSemiring 𝕜] (hj : IsClassifyingCoordinates �
     IsClassifyingCoordinates 𝕜 F E (fun x ↦ φ.comp (j x)) where
   continuous_coord m := continuous_iff_continuousAt.2 fun p₀ ↦ by
     obtain ⟨N, hN⟩ := hj.locally_supported p₀.proj
-    have hlin : Continuous ((lapply (R := 𝕜) (M := 𝕜) m).comp (φ.comp (coordinateInclusion N))) :=
+    have hlin : Continuous ((FunLike.evalLinearMap 𝕜 (_ →₀ 𝕜) m).comp (φ.comp (coordinateInclusion
+        N))) :=
       LinearMap.continuous_on_pi _
     refine (hlin.comp (continuous_pi fun r : Fin N ↦
       hj.continuous_coord r.val)).continuousAt.congr_of_eventuallyEq ?_
     filter_upwards [hπ.continuousAt.preimage_mem_nhds hN] with q hq
-    dsimp only [comp_def, LinearMap.comp_apply, lapply_apply]
+    dsimp only [comp_def, LinearMap.comp_apply, FunLike.evalLinearMap_apply]
     rw [coordinateInclusion_of_support_subset_range (hq q.snd)]
+    rfl
   locally_supported x :=
     let ⟨N, hN⟩ := hj.locally_supported x; let ⟨M, hM⟩ := exists_support_map_subset_range φ N
     ⟨M, hN.mono fun y hy v ↦ hM (j y v) (hy v)⟩

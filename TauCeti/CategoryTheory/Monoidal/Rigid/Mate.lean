@@ -44,6 +44,8 @@ morphism.
   after evaluation, and `CategoryTheory.ExactPairing.leftHom_ext` and
   `CategoryTheory.ExactPairing.rightDualHom_ext`: morphisms out of the left or the right member
   of an exact pairing agree once they agree after coevaluation;
+* `CategoryTheory.ExactPairing.tensor_evaluation_eq_comp`: the evaluation of a tensor product
+  pairing, written out as a composite;
 * `CategoryTheory.leftAdjointMate_rightAdjointMate` and
   `CategoryTheory.rightAdjointMate_leftAdjointMate`: taking the opposite-handed mate recovers the
   original morphism, so `CategoryTheory.rightAdjointMate_injective`;
@@ -90,7 +92,8 @@ morphism.
   inverse comparison between two duals is the comparison between the two opposite-handed duals;
 * `CategoryTheory.ExactPairing.rightDualIso_trans`,
   `CategoryTheory.ExactPairing.rightDualIso_tensor` and
-  `CategoryTheory.ExactPairing.rightDualIso_exactPairingCongrRight`: comparisons between right
+  `CategoryTheory.ExactPairing.rightDualIso_exactPairingCongrRight` and
+  `CategoryTheory.ExactPairing.rightDualIso_exactPairingCongrLeft`: comparisons between right
   duals compose, are reversed tensor products on tensor product pairings, and absorb the transport
   of a pairing along an isomorphism, with the left dual analogues
   `CategoryTheory.ExactPairing.leftDualIso_trans`, `CategoryTheory.ExactPairing.leftDualIso_tensor`
@@ -142,6 +145,14 @@ agree after the coevaluation of the pairing. -/
 theorem rightDualHom_ext {X Y A : C} [ExactPairing X Y] {f g : Y ⟶ A}
     (h : η_ X Y ≫ X ◁ f = η_ X Y ≫ X ◁ g) : f = g := by
   simpa using congrArg (tensorLeftHomEquiv (𝟙_ C) X Y A).symm h
+
+/-- The evaluation of the tensor product pairing of `(X₁, Y₁)` and `(X₂, Y₂)`, written out as a
+composite: associators, the evaluation of `(X₁, Y₁)` whiskered on both sides, a left unitor, and
+the evaluation of `(X₂, Y₂)`. -/
+theorem tensor_evaluation_eq_comp {X₁ X₂ Y₁ Y₂ : C} [ExactPairing X₁ Y₁] [ExactPairing X₂ Y₂] :
+    ε_ (X₁ ⊗ X₂) (Y₂ ⊗ Y₁) = (α_ _ _ _).hom ≫ Y₂ ◁ (α_ _ _ _).inv ≫
+      Y₂ ◁ ε_ X₁ Y₁ ▷ X₂ ≫ Y₂ ◁ (λ_ X₂).hom ≫ ε_ X₂ Y₂ := by
+  simp [tensor_evaluation, monoidalComp]
 
 /-- The right adjoint mate `Y' ⟶ X'` of `f : X ⟶ Y`, with respect to explicitly given exact
 pairings `(X, X')` and `(Y, Y')`: Mathlib's `CategoryTheory.rightAdjointMate` with the given
@@ -539,6 +550,38 @@ theorem rightMate_leftDualIso_inv {X₁ X₂ Y Z : C} (p₁ : ExactPairing X₁ 
     rightMate p₂ q (leftDualIso p₁ p₂).inv = (rightDualIso q p₁).hom := by
   rw [leftDualIso_inv, ← leftDualIso_hom, rightMate_leftDualIso_hom, ← rightDualIso_hom]
 
+end CategoryTheory.ExactPairing
+
+namespace CategoryTheory
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
+/-- An isomorphism `X ≅ Y` induces an isomorphism `Yᘁ ≅ Xᘁ` of right duals, whose components are
+the right adjoint mates of those of `X ≅ Y`. -/
+def Iso.rightAdjointMate {X Y : C} [HasRightDual X] [HasRightDual Y] (e : X ≅ Y) : Yᘁ ≅ Xᘁ where
+  hom := e.homᘁ
+  inv := e.invᘁ
+  hom_inv_id := by rw [← comp_rightAdjointMate, e.inv_hom_id, rightAdjointMate_id]
+  inv_hom_id := by rw [← comp_rightAdjointMate, e.hom_inv_id, rightAdjointMate_id]
+
+/-- The component of `Iso.rightAdjointMate e` is the right adjoint mate of that of `e`. -/
+@[simp]
+theorem Iso.rightAdjointMate_hom {X Y : C} [HasRightDual X] [HasRightDual Y] (e : X ≅ Y) :
+    e.rightAdjointMate.hom = e.homᘁ :=
+  (rfl)
+
+/-- The inverse of `Iso.rightAdjointMate e` is the right adjoint mate of the inverse of `e`. -/
+@[simp]
+theorem Iso.rightAdjointMate_inv {X Y : C} [HasRightDual X] [HasRightDual Y] (e : X ≅ Y) :
+    e.rightAdjointMate.inv = e.invᘁ :=
+  (rfl)
+
+end CategoryTheory
+
+namespace CategoryTheory.ExactPairing
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
 /-! ### Calculus of the comparisons between duals -/
 
 /-- The comparisons between three right duals of `X` compose. -/
@@ -590,6 +633,22 @@ theorem rightDualIso_exactPairingCongrRight {X Y₁ Y₂ Y₂' : C} (p : ExactPa
   rw [rightDualIso_hom_whiskerRight_evaluation, Iso.trans_hom, Iso.symm_hom,
     TauCeti.exactPairingCongrRight_evaluation]
   simp [rightDualIso_hom_whiskerRight_evaluation]
+
+/-- Transporting the left member of an exact pairing transports its right-dual comparison by the
+mate. -/
+@[simp]
+theorem rightDualIso_exactPairingCongrLeft {X X' Y : C} [HasRightDual X] [HasRightDual X']
+    (p : ExactPairing X' Y) (i : X ≅ X') :
+    rightDualIso (@exactPairingCongrLeft C _ _ X X' Y p i) HasRightDual.exact =
+      rightDualIso p HasRightDual.exact ≪≫ i.rightAdjointMate := by
+  refine Iso.ext (ExactPairing.rightHom_ext (X := X) ?_)
+  rw [ExactPairing.rightDualIso_hom_whiskerRight_evaluation, Iso.trans_hom,
+    Iso.rightAdjointMate_hom, comp_whiskerRight, Category.assoc,
+    rightAdjointMate_comp_evaluation, ← whisker_exchange_assoc,
+    ExactPairing.rightDualIso_hom_whiskerRight_evaluation]
+  -- The remaining evaluation is the defining evaluation of exactPairingCongrLeft.
+  rfl
+
 
 /-- Comparing a left dual of `Y` with a pairing transported along `i : X₂ ≅ X₂'` goes through
 the comparison with the untransported pairing, followed by the inverse of `i`. -/
@@ -660,26 +719,6 @@ theorem rightAdjointMate_leftAdjointMate {X Y : C} [HasLeftDual X] [HasLeftDual 
 theorem rightAdjointMate_injective {X Y : C} [HasRightDual X] [HasRightDual Y] :
     Function.Injective (rightAdjointMate : (X ⟶ Y) → (Yᘁ ⟶ Xᘁ)) :=
   Function.LeftInverse.injective leftAdjointMate_rightAdjointMate
-
-/-- An isomorphism `X ≅ Y` induces an isomorphism `Yᘁ ≅ Xᘁ` of right duals, whose components are
-the right adjoint mates of those of `X ≅ Y`. -/
-def Iso.rightAdjointMate {X Y : C} [HasRightDual X] [HasRightDual Y] (e : X ≅ Y) : Yᘁ ≅ Xᘁ where
-  hom := e.homᘁ
-  inv := e.invᘁ
-  hom_inv_id := by rw [← comp_rightAdjointMate, e.inv_hom_id, rightAdjointMate_id]
-  inv_hom_id := by rw [← comp_rightAdjointMate, e.hom_inv_id, rightAdjointMate_id]
-
-/-- The component of `Iso.rightAdjointMate e` is the right adjoint mate of that of `e`. -/
-@[simp]
-theorem Iso.rightAdjointMate_hom {X Y : C} [HasRightDual X] [HasRightDual Y] (e : X ≅ Y) :
-    e.rightAdjointMate.hom = e.homᘁ :=
-  (rfl)
-
-/-- The inverse of `Iso.rightAdjointMate e` is the right adjoint mate of the inverse of `e`. -/
-@[simp]
-theorem Iso.rightAdjointMate_inv {X Y : C} [HasRightDual X] [HasRightDual Y] (e : X ≅ Y) :
-    e.rightAdjointMate.inv = e.invᘁ :=
-  (rfl)
 
 /-- An isomorphism `a : X ≅ Y`, applied to `X` and through the mate of its inverse to `Xᘁ`, carries
 the evaluation of `(Y, Yᘁ)` back to the evaluation of `(X, Xᘁ)`. -/

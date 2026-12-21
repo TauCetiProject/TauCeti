@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Basic.Denumerable
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Fintype.Option
 import Mathlib.SetTheory.Cardinal.Arithmetic
 import Mathlib.SetTheory.Cardinal.NatCard
@@ -51,8 +52,13 @@ ring.
 
 ## Main results
 
+* `Function.Embedding.nonempty_of_enatCard_le`: an extended cardinality bound gives an
+  embedding when the target is finite.
+* `ENat.card_bool`: the extended cardinality of `Bool` is two.
 * `ENat.card_subtype_natCast_lt`: the naturals strictly below `k : ℕ∞` have extended
   cardinality `k`.
+* `ENat.subsingleton_subtype_of_card_le_two`: excluding one of at most two elements leaves
+  at most one element.
 * `Finite.eq_or_eq_of_card_le_two`: two distinct elements exhaust a finite type of
   cardinality at most two.
 * `Fintype.sum_eq_add_of_natCard_le_two`: so a sum over such a type is the sum of the values at
@@ -60,6 +66,8 @@ ring.
 
 * `TauCeti.natCard_fun_le`: `Nat.card (α → β) ≤ Nat.card β ^ Nat.card α` for arbitrary types,
   extending Mathlib's `Nat.card_fun` beyond a finite domain.
+* `TauCeti.natCard_apply_eq`: for a finite type `ι` and `i : ι`, the functions `w : ι → k` with a
+  prescribed value `w i = x` number `Nat.card k ^ (Fintype.card ι - 1)`, for arbitrary `k`.
 * `Nat.card_pi_eq_prod_of_card_eq_one`: `Nat.card (∀ i, X i) = ∏ i ∈ s, Nat.card (X i)` when every
   factor outside `s` has cardinality one.
 * `Nat.card_sigma_eq_finsum`: `Nat.card (Σ i, β i) = ∑ᶠ i, Nat.card (β i)` for finite fibres, where
@@ -82,6 +90,8 @@ ring.
 * `TauCeti.finite_of_natCard_eq_pow` and `TauCeti.one_lt_of_natCard_eq_pow`: a type `α` with
   `Nat.card α = q ^ k` for some `q ≠ 0` is finite, and if it is nontrivial then `1 < q`. Neither
   assumes `[Finite α]`.
+* `Nat.card_lt_card_of_injective_of_notMem`: an injective map into a finite type that misses a
+  point has a domain of smaller cardinality.
 * `Nat.Coprime.subsingleton_of_infinite`: if `Nat.card α` and `Nat.card β` are coprime and `α` is
   infinite, then `β` is a subsingleton.
 * `Fintype.natCard_subtype_lt`: the strictly increasing pairs of a finite linear order `α` are
@@ -90,6 +100,19 @@ ring.
 -/
 
 public section
+
+theorem ENat.card_bool : ENat.card Bool = 2 := by
+  simp [ENat.card_eq_coe_fintype_card]
+
+/-- A bound on extended cardinalities gives an embedding into a finite type. -/
+theorem Function.Embedding.nonempty_of_enatCard_le {α β : Type*} [Finite β]
+    (h : ENat.card α ≤ ENat.card β) : Nonempty (α ↪ β) := by
+  have : Finite α := ENat.card_lt_top.mp (h.trans_lt ENat.card_lt_top_of_finite)
+  let := Fintype.ofFinite α
+  let := Fintype.ofFinite β
+  apply Function.Embedding.nonempty_of_card_le
+  rwa [ENat.card_eq_coe_fintype_card, ENat.card_eq_coe_fintype_card,
+    ENat.natCast_le_natCast] at h
 
 namespace Nat
 
@@ -160,6 +183,17 @@ theorem card_range_eq_card_range_of_comp_eq {α β γ δ : Type*} {f : α → β
     Nat.card (Set.range f) = Nat.card (Set.range f') := by
   rw [← he.range_comp f', ← h, Set.range_comp, Nat.card_image_of_injOn he']
 
+/-- An injective map from `α` to a finite type `β` that misses a point of `β` shows that `α` has
+fewer elements than `β`. This is the `Nat.card` form of `Fintype.card_lt_of_injective_of_notMem`.
+For instance, injective nonzero points in a finite field with `q` elements exist for at most
+`q - 1` indices. -/
+theorem card_lt_card_of_injective_of_notMem {α β : Type*} [Finite β] (f : α → β)
+    (hf : Function.Injective f) {b : β} (hb : b ∉ Set.range f) : Nat.card α < Nat.card β := by
+  have : Finite α := .of_injective f hf
+  have := Fintype.ofFinite α
+  have := Fintype.ofFinite β
+  simpa only [Fintype.card_eq_nat_card] using Fintype.card_lt_of_injective_of_notMem f hf hb
+
 /-- If the cardinalities of `α` and `β` are coprime and `α` is infinite, then `β` is a
 subsingleton. -/
 theorem Coprime.subsingleton_of_infinite {α β : Type*} [Infinite α]
@@ -191,6 +225,18 @@ theorem natCard_fun_le {α β : Type*} : Nat.card (α → β) ≤ Nat.card β ^ 
     · exact Finite.card_le_one_iff_subsingleton.mpr inferInstance
     · rw [Nat.card_eq_zero_of_infinite]
       exact Nat.zero_le _
+
+/-- **The affine slice `w i = x`** of `ι → k` has `|k|^{|ι| - 1}` elements: a vector in it is
+determined by its coordinates off `i`. As an identity of `Nat.card`s it holds for every `k`. -/
+theorem natCard_apply_eq {ι k : Type*} [Fintype ι] (i : ι) (x : k) :
+    Nat.card {w : ι → k // w i = x} = Nat.card k ^ (Fintype.card ι - 1) := by
+  classical
+  rw [Nat.card_congr ((Equiv.funSplitAt i k).subtypeEquiv (p := fun w ↦ w i = x)
+      (q := fun p ↦ p.fst = x) fun _ ↦ Iff.rfl),
+    Nat.card_congr (Equiv.prodSubtypeFstEquivSubtypeProd (p := fun y : k ↦ y = x)),
+    Nat.card_prod, Nat.card_unique, one_mul, Nat.card_fun,
+    Nat.card_eq_fintype_card (α := {j // j ≠ i}), Fintype.card_subtype_compl,
+    Fintype.card_subtype_eq]
 
 /-- The extended cardinality of the natural numbers strictly below `k` is `k`. -/
 theorem _root_.ENat.card_subtype_natCast_lt (k : ℕ∞) :
@@ -265,6 +311,19 @@ theorem isUnit_natCard_pi_iff {ι : Type*} [Finite ι] {X : ι → Type*} {R : T
   rw [Nat.card_pi, Nat.cast_prod, IsUnit.prod_univ_iff]
 
 end TauCeti
+
+namespace ENat
+
+/-- Excluding one element from a type of cardinality at most two leaves at most one choice. -/
+theorem subsingleton_subtype_of_card_le_two {α : Type*} {P : α → Prop}
+    (h : card α ≤ 2) (a : α) (ha : ¬ P a) : Subsingleton {b // P b} := by
+  have : Finite α := card_lt_top.mp (h.trans_lt (natCast_lt_top 2))
+  rw [card_eq_coe_natCard] at h
+  have hcard : Nat.card α ≤ 2 := natCast_le_natCast.mp h
+  exact Finite.card_le_one_iff_subsingleton.mp (Nat.le_of_lt_succ
+    ((Finite.card_subtype_lt ha).trans_le hcard))
+
+end ENat
 
 namespace Finite
 

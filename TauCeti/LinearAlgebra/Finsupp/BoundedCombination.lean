@@ -116,7 +116,7 @@ theorem add (hr : HasBoundedCoeffs S ν A d B r) (hr' : HasBoundedCoeffs S ν A 
     · exact hr.support_subset h
     · exact hr'.support_subset h
   mul_mem x := by
-    rw [Finsupp.add_apply, mul_add]
+    rw [add_apply, mul_add]
     exact S.add_mem (hr.mul_mem x) (hr'.mul_mem x)
   sum_le i :=
     (Finsupp.sum_add_index_le (fun _ ↦ map_zero (ν i))
@@ -280,7 +280,7 @@ theorem isBoundedCombination_one_iff_mem_span [IsEmpty ι] {S : Subring R}
     obtain ⟨r, hr, rfl⟩ := hx B
     refine ⟨(c : R) • r, ⟨fun y hy ↦ hr.support_subset (Finsupp.support_smul hy), fun y ↦ ?_,
       isEmptyElim⟩, ?_⟩
-    · rw [Finsupp.smul_apply, smul_eq_mul, one_mul]
+    · rw [smul_apply, smul_eq_mul, one_mul]
       exact S.mul_mem c.property (by simpa using hr.mul_mem y)
     · rw [Subring.smul_def, map_smul]
 

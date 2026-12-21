@@ -155,19 +155,28 @@ theorem IsPoissonRandomMeasure.ae_natCast_natFloor_eq (h : IsPoissonRandomMeasur
   filter_upwards [h.ae_exists_eq_natCast hA hfin] with ω ⟨n, hn⟩
   simp [hn]
 
+/-- A measurable function `g` of the count on a measurable set of finite intensity has as law the
+Poisson law pushed forward by `g ∘ Nat.cast`. -/
+theorem IsPoissonRandomMeasure.hasLaw_comp (h : IsPoissonRandomMeasure P N Λ)
+    {A : Set X} (hA : MeasurableSet A) (hfin : Λ A < ∞) {g : ℝ≥0∞ → Y} (hg : Measurable g) :
+    HasLaw (fun ω ↦ g (N ω A)) ((poissonMeasure (Λ A).toNNReal).map (g ∘ Nat.cast)) P := by
+  have hp := (hasLaw_map (P := (poissonMeasure (Λ A).toNNReal).map
+    (Nat.cast : ℕ → ℝ≥0∞)) hg.aemeasurable).comp (h.hasLaw hA hfin)
+  rwa [Measure.map_map hg Measurable.of_discrete] at hp
+
 /-- The natural-valued count on any measurable set of finite intensity has Poisson law. -/
 theorem IsPoissonRandomMeasure.hasLaw_natFloor (h : IsPoissonRandomMeasure P N Λ)
     {A : Set X} (hA : MeasurableSet A) (hfin : Λ A < ∞) :
     HasLaw (fun ω ↦ ⌊(N ω A).toNNReal⌋₊) (poissonMeasure (Λ A).toNNReal) P := by
-  have hc := h.hasLaw hA hfin
-  have hm : Measurable (fun x : ℝ≥0∞ ↦ ⌊x.toNNReal⌋₊) := by fun_prop
-  have hp := (hasLaw_map (P := (poissonMeasure (Λ A).toNNReal).map
-    (Nat.cast : ℕ → ℝ≥0∞)) hm.aemeasurable).comp hc
-  have hmap : ((poissonMeasure (Λ A).toNNReal).map (Nat.cast : ℕ → ℝ≥0∞)).map
-      (fun x ↦ ⌊x.toNNReal⌋₊) = poissonMeasure (Λ A).toNNReal := by
-    rw [Measure.map_map hm Measurable.of_discrete]
-    simp [Function.comp_def]
-  simpa only [hmap, Function.comp_def] using hp
+  simpa [Function.comp_def] using h.hasLaw_comp hA hfin (by fun_prop : Measurable
+    fun x : ℝ≥0∞ ↦ ⌊x.toNNReal⌋₊)
+
+/-- The real count of a Poisson random measure on a measurable set of finite intensity has the
+real-valued Poisson law of mean the intensity of the set. -/
+theorem IsPoissonRandomMeasure.hasLaw_toReal (h : IsPoissonRandomMeasure P N Λ)
+    {A : Set X} (hA : MeasurableSet A) (hfin : Λ A < ∞) :
+    HasLaw (fun ω ↦ (N ω A).toReal) Po(ℝ, (Λ A).toNNReal) P := by
+  simpa [Function.comp_def] using h.hasLaw_comp hA hfin ENNReal.measurable_toReal
 
 /-- A count on a measurable set of infinite intensity is almost surely infinite. -/
 theorem IsPoissonRandomMeasure.ae_eq_top (h : IsPoissonRandomMeasure P N Λ)

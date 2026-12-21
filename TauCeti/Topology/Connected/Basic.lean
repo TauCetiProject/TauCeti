@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Separation.Hausdorff
+public import Mathlib.Topology.Separation.Regular
 
 import Mathlib.Topology.Connected.Clopen
 import Mathlib.Topology.LocalAtTarget
@@ -43,6 +44,8 @@ chooses one of its points.
 
 An open set is not preconnected exactly when it is the union of two disjoint nonempty open sets
 (`IsOpen.not_isPreconnected_iff`), as for clopen sets in Mathlib.
+In a normal space two disjoint open sets can cover a closed set that fails to be preconnected
+while each meeting it (`IsClosed.exists_isOpen_disjoint_of_not_isPreconnected`).
 
 For `f` continuously mapping a preconnected set `s` into `u`, with `x ∈ s` and
 `t ∈ closure s` at which `f` is continuous within `s`, `f t` lies in the closure of
@@ -80,7 +83,9 @@ open sets `{x}ᶜ` and a neighbourhood of `x` meeting `s` only at `x`, whose int
 A closed subset can be deleted from a preconnected set when it has an open neighborhood
 inside the set with preconnected remainder (`IsPreconnected.sdiff_of_isPreconnected_sdiff`).
 The finite-family form permits overlapping neighborhoods provided each avoids the other deleted
-sets (`IsPreconnected.sdiff_biUnion_of_isPreconnected_sdiff`).
+sets (`IsPreconnected.sdiff_biUnion_of_isPreconnected_sdiff`). Similarly, a dense subset `S` of a
+preconnected set `D` is preconnected when every point of `D \ S` has a neighbourhood meeting `S` in
+a preconnected set (`IsPreconnected.of_subset_closure_of_isPreconnected_inter`).
 
 ## Attribution
 
@@ -268,6 +273,21 @@ theorem IsOpen.not_isPreconnected_iff {s : Set α} (hs : IsOpen s) :
   · rintro ⟨a, b, ha, hb, ⟨x, hx⟩, ⟨y, hy⟩, hab, rfl⟩ h
     obtain ⟨z, -, hza, hzb⟩ := h a b ha hb subset_rfl ⟨x, Or.inl hx, hx⟩ ⟨y, Or.inr hy, hy⟩
     exact disjoint_left.1 hab hza hzb
+
+/-- In a normal space a closed set that is not preconnected admits a cover by two disjoint
+open sets, each meeting it. -/
+theorem IsClosed.exists_isOpen_disjoint_of_not_isPreconnected [NormalSpace α] {s : Set α}
+    (hs : IsClosed s) (h : ¬IsPreconnected s) :
+    ∃ U V : Set α, IsOpen U ∧ IsOpen V ∧ Disjoint U V ∧ s ⊆ U ∪ V ∧
+      (s ∩ U).Nonempty ∧ (s ∩ V).Nonempty := by
+  simp only [isPreconnected_iff_subset_of_fully_disjoint_closed hs, not_forall, not_or,
+    exists_prop] at h
+  obtain ⟨u, v, hu, hv, hsuv, huv, hsu, hsv⟩ := h
+  obtain ⟨U, V, hU, hV, huU, hvV, hUV⟩ := normal_separation hu hv huv
+  obtain ⟨x, hxs, hxv⟩ := not_subset.1 hsv
+  obtain ⟨y, hys, hyu⟩ := not_subset.1 hsu
+  exact ⟨U, V, hU, hV, hUV, hsuv.trans (union_subset_union huU hvV),
+    ⟨x, hxs, huU ((hsuv hxs).resolve_right hxv)⟩, ⟨y, hys, hvV ((hsuv hys).resolve_left hyu)⟩⟩
 
 namespace TauCeti
 
@@ -518,5 +538,32 @@ theorem sdiff_biUnion_of_isPreconnected_sdiff {ι : Type*} (hS : IsPreconnected 
     simpa only [Finset.set_biUnion_insert, sdiff_sdiff, union_comm] using
       hs.sdiff_of_isPreconnected_sdiff (hK a (by simp)) (hV a (by simp))
         (hKV a (by simp)) hVa (hc a (by simp))
+
+/-- A dense subset `S` of a preconnected set `D` is preconnected if every point of `D \ S` has a
+neighbourhood meeting `S` in a preconnected set. -/
+theorem of_subset_closure_of_isPreconnected_inter {D : Set X} (hD : IsPreconnected D)
+    (hSD : S ⊆ D) (hDS : D ⊆ closure S)
+    (hloc : ∀ x ∈ D \ S, ∃ U ∈ 𝓝 x, IsPreconnected (U ∩ S)) :
+    IsPreconnected S := by
+  intro u v hu hv hcover hsu hsv
+  have hclosed : D ⊆ closure (S ∩ u) ∪ closure (S ∩ v) := by
+    rw [← closure_union, ← inter_union_distrib_left, inter_eq_left.mpr hcover]
+    exact hDS
+  obtain ⟨x, hxD, hxu, hxv⟩ := isPreconnected_closed_iff.mp hD (closure (S ∩ u)) (closure (S ∩ v))
+    isClosed_closure isClosed_closure hclosed
+    (let ⟨y, hyS, hyu⟩ := hsu; ⟨y, hSD hyS, subset_closure ⟨hyS, hyu⟩⟩)
+    (let ⟨y, hyS, hyv⟩ := hsv; ⟨y, hSD hyS, subset_closure ⟨hyS, hyv⟩⟩)
+  by_cases hxS : x ∈ S
+  · rcases hcover hxS with hxu' | hxv'
+    · obtain ⟨y, hyu, hyS, hyv⟩ := mem_closure_iff_nhds.mp hxv u (hu.mem_nhds hxu')
+      exact ⟨y, hyS, hyu, hyv⟩
+    · obtain ⟨y, hyv, hyS, hyu⟩ := mem_closure_iff_nhds.mp hxu v (hv.mem_nhds hxv')
+      exact ⟨y, hyS, hyu, hyv⟩
+  · obtain ⟨U, hU, hconn⟩ := hloc x ⟨hxD, hxS⟩
+    obtain ⟨y, hyU, hyS, hyu⟩ := mem_closure_iff_nhds.mp hxu U hU
+    obtain ⟨z, hzU, hzS, hzv⟩ := mem_closure_iff_nhds.mp hxv U hU
+    obtain ⟨w, hw, hwuv⟩ :=
+      hconn u v hu hv (inter_subset_right.trans hcover) ⟨y, ⟨hyU, hyS⟩, hyu⟩ ⟨z, ⟨hzU, hzS⟩, hzv⟩
+    exact ⟨w, hw.2, hwuv⟩
 
 end IsPreconnected

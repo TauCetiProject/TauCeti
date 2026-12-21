@@ -8,7 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Pullback
-import TauCeti.AlgebraicGeometry.LineBundle.FinitePullback
+import TauCeti.AlgebraicGeometry.GroupScheme.Multiplication.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.Finite.Pullback
 import TauCeti.Data.Int.MulPred
 
 /-!
@@ -101,10 +102,6 @@ cube.** If the structure morphism of `G` is proper and `G` carries an ample clas
 cube class, then the `n`-th power map `[n] = 𝟙 G ^ n` is finite for every `n ≠ 0`. -/
 theorem isFinite_zpow_id_left_of_isAmple [IsProper G.hom] (hample : c.IsAmple)
     (hc : cubeClass c = 1) {n : ℤ} (hn : n ≠ 0) : IsFinite (𝟙 G ^ n).left := by
-  have : IsProper ((𝟙 G ^ n).left ≫ G.hom) := by
-    rw [Over.w]
-    infer_instance
-  have : IsProper (𝟙 G ^ n).left := IsProper.of_comp _ G.hom
   -- `[n]` fixes the constant map `1`, so twisting `c` by a power of `1^* c` cancels the factor
   -- `(1^* c) ^ (1 - n²)` of `[n]^* c`.
   have hfix : pullback (𝟙 G ^ n).left (pullback (1 : G ⟶ G).left c) = pullback (1 : G ⟶ G).left c :=

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Permutation
-public import TauCeti.Data.Nat.BitReverse
+public import TauCeti.Data.Nat.Bit.Reverse
 public import TauCeti.Data.ZMod.AddMulEquiv
 
 /-!

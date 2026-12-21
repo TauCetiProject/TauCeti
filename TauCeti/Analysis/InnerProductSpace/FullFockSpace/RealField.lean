@@ -104,7 +104,7 @@ theorem realField_smul (r : ℝ) (h : H) : realField (r • h) = r • realField
   rw [realField_def, map_smul, ← Complex.coe_smul,
     field_smul_of_isSelfAdjoint (by simp [IsSelfAdjoint]), ← realField_def]
   ext x n
-  simp only [smul_apply, lp.coeFn_smul, Pi.smul_apply]
+  simp only [smul_apply]
   exact Complex.coe_smul r (realField h x n)
 
 /-- Each real field operator `realField h` has exact operator norm `2 * ‖h‖`. -/

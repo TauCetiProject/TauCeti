@@ -64,27 +64,27 @@ theorem StronglyAdapted.locally_martingale_of_le (hX : StronglyAdapted ℱ X)
     hc.mono fun ω hω ↦ hω.sub continuous_const
   obtain ⟨η, hη, hcount, _, hbound⟩ :=
     hY.exists_isLocalizingSequence_countable_range_level hcY
-  let Z (n : ℕ) := MeasureTheory.stoppedProcess
-    (fun t ↦ {ω | 0 < η n ω}.indicator (Y t)) (η n)
+  let Z (n : ℕ) := stopIndicator (η n) Y
   have hZF (n : ℕ) : StronglyAdapted ℱ (Z n) := by
-    simp only [Z, stoppedProcess_indicator_comm']
     intro t
+    simp only [Z, stopIndicator_eq_indicator]
     exact ((hY.stoppedProcess_of_countable_range (hη.isStoppingTime n) (hcount n)) t).indicator
-      (ℱ.mono bot_le _ ((hη.isStoppingTime n).measurableSet_gt 0))
+      (ℱ.mono bot_le _ (by
+        simpa only [WithTop.coe_bot] using (hη.isStoppingTime n).measurableSet_gt ⊥))
   have hZbound (n : ℕ) : ∀ᵐ ω ∂P, ∀ t, ‖Z n t ω‖ ≤ (n : ℝ) + 1 := by
     filter_upwards [hbound] with ω hω t
-    simp only [Z, stoppedProcess_indicator_comm', Set.indicator_apply]
+    simp only [Z, stopIndicator_eq_indicator, Set.indicator_apply]
     split_ifs
     · simpa only [Y, sub_self, sub_zero] using (hω n).2 t
     · simp only [norm_zero]
       positivity
-  refine ⟨η, hη, fun n ↦ ?_⟩
+  refine locally_iff_stopIndicator.mpr ⟨η, hη, fun n ↦ ?_⟩
   -- Upgrade in the larger filtration, then restrict the martingale test events.
   have hηG := (hη.isStoppingTime n).mono_filtration hFG
   have hZG : StronglyAdapted 𝒢 (Z n) := fun t ↦ (hZF n t).mono (hFG t)
   have hm : Martingale (Z n) 𝒢 P :=
     hZG.martingale_of_locally_martingale_of_bounded
-      (hlocal.martingale_sub_initialValue.martingale_stoppedProcess_indicator_of_countable_range
+      (hlocal.martingale_sub_initialValue.martingale_stopIndicator_of_countable_range
         hηG (hcount n))
       (fun _ ↦ ⟨(n : ℝ) + 1, (hZbound n).mono fun ω hω t _ ↦ hω t⟩)
   exact ((hZF n).martingale_iff_setIntegral_eq (fun t ↦ hm.integrable t)).2

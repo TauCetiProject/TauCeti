@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
+public import Mathlib.Algebra.Ring.Action.ConjAct
 public import Mathlib.Algebra.Star.SelfAdjoint
+public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Basic.Real.Star
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
@@ -30,7 +32,11 @@ the quadratic form `x ↦ t (s * x * star x)` is positive definite. When `t` is 
 `t (x * y) = t (y * x)`, left multiplication by a self-adjoint `s` is self-adjoint for the
 bilinear form `B x y = t (x * star y)`, which need not be symmetric; Rosati-positivity says that
 `B (s * x) x > 0` for every `x ≠ 0`. Rosati-positive elements form a convex cone
-(`TauCeti.IsRosatiPositive.add`, `TauCeti.IsRosatiPositive.smul`).
+(`TauCeti.IsRosatiPositive.add`, `TauCeti.IsRosatiPositive.smul`). For the sum of functionals on
+the factors of a product, Rosati-positivity is checked factorwise
+(`TauCeti.isRosatiPositive_prod_iff`, `TauCeti.isRosatiPositive_pi_iff`), and the sum of cyclic,
+respectively positive, functionals on the factors of a finite product is again cyclic, respectively
+positive (`TauCeti.sum_comp_proj_mul_comm`, `TauCeti.sum_comp_proj_mul_star_pos`).
 
 The spectral theory needed here is algebraic, and is developed in
 `TauCeti.Algebra.Star.SelfAdjoint.Minpoly`: a real polynomial vanishes at a self-adjoint element
@@ -48,6 +54,12 @@ roots are positive (`TauCeti.isRosatiPositive_iff_isSelfAdjoint_and_forall_mem_r
   `s`; so both commute with every element commuting with `s`, and `r` is the only Rosati-positive
   square root.
 * `TauCeti.IsRosatiPositive.eq_of_mul_self_eq_mul_self`: Rosati-positive square roots are unique.
+* `StarAlgEquiv.isRosatiPositive_map_iff`: for cyclic positive functionals, Rosati-positivity of
+  elements integral over `ℝ` is preserved and reflected by `⋆`-algebra equivalences, and does not
+  depend on the functional.
+* `TauCeti.IsRosatiPositive.exists_starAlgEquiv`: an algebra equivalence carrying an involution to
+  the involution `y ↦ g * star y * g⁻¹` twisted by a Rosati-positive unit `g` becomes a
+  `⋆`-algebra equivalence after conjugation by the square root of `g`.
 
 ## References
 
@@ -92,7 +104,74 @@ theorem smul [Star E] [StarModule ℝ E] [IsScalarTower ℝ E E] {c : ℝ} (hc :
   ⟨(IsSelfAdjoint.all c).smul hs.isSelfAdjoint, fun x hx ↦ by
     simpa only [smul_mul_assoc, map_smul, smul_eq_mul] using mul_pos hc (hs.pos x hx)⟩
 
+/-- The quadratic form `x ↦ t (s * x * star x)` of a Rosati-positive element is nonnegative. -/
+theorem nonneg [Star E] {s : E} (hs : IsRosatiPositive t s) (x : E) :
+    0 ≤ t (s * x * star x) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · exact (hs.pos x hx).le
+
 end IsRosatiPositive
+
+/-- **Rosati-positivity in a product.** For the sum `t.coprod t₂` of functionals on the factors of
+`E × B`, an element is Rosati-positive exactly when each of its components is. -/
+@[simp]
+theorem isRosatiPositive_prod_iff [NonUnitalNonAssocSemiring E] [Module ℝ E] [Star E]
+    {B : Type*} [NonUnitalNonAssocSemiring B] [Module ℝ B] [Star B] {t : E →ₗ[ℝ] ℝ}
+    {t₂ : B →ₗ[ℝ] ℝ} {s : E × B} :
+    IsRosatiPositive (t.coprod t₂) s ↔ IsRosatiPositive t s.1 ∧ IsRosatiPositive t₂ s.2 := by
+  refine ⟨fun h ↦ ⟨⟨congrArg Prod.fst h.isSelfAdjoint.star_eq, fun x hx ↦ ?_⟩,
+      ⟨congrArg Prod.snd h.isSelfAdjoint.star_eq, fun x hx ↦ ?_⟩⟩,
+    fun ⟨h₁, h₂⟩ ↦ ⟨Prod.ext h₁.isSelfAdjoint.star_eq h₂.isSelfAdjoint.star_eq, fun x hx ↦ ?_⟩⟩
+  · simpa using h.pos (x, 0) (by simpa using hx)
+  · simpa using h.pos (0, x) (by simpa using hx)
+  · simp only [LinearMap.coprod_apply, Prod.fst_mul, Prod.snd_mul, Prod.fst_star, Prod.snd_star]
+    rcases eq_or_ne x.1 0 with h0 | h0
+    · exact add_pos_of_nonneg_of_pos (h₁.nonneg _) (h₂.pos _ fun h' ↦ hx (Prod.ext h0 h'))
+    · exact add_pos_of_pos_of_nonneg (h₁.pos _ h0) (h₂.nonneg _)
+
+/-- **Rosati-positivity in a finite product.** For the sum `∑ i, t i ∘ₗ LinearMap.proj i` of
+functionals on the factors of `∀ i, A i`, an element is Rosati-positive exactly when each of its
+components is. -/
+@[simp]
+theorem isRosatiPositive_pi_iff {ι : Type*} [Fintype ι] {A : ι → Type*}
+    [∀ i, NonUnitalNonAssocSemiring (A i)] [∀ i, Module ℝ (A i)] [∀ i, Star (A i)]
+    {t : ∀ i, A i →ₗ[ℝ] ℝ} {s : ∀ i, A i} :
+    IsRosatiPositive (∑ i, t i ∘ₗ LinearMap.proj i) s ↔ ∀ i, IsRosatiPositive (t i) (s i) := by
+  classical
+  have key (x : ∀ i, A i) : (∑ i, t i ∘ₗ LinearMap.proj i) (s * x * star x) =
+      ∑ i, t i (s i * x i * star (x i)) := by
+    simp
+  refine ⟨fun h i ↦ ⟨Pi.isSelfAdjoint.mp h.isSelfAdjoint i, fun x hx ↦ ?_⟩,
+    fun h ↦ ⟨Pi.isSelfAdjoint.mpr fun i ↦ (h i).isSelfAdjoint, fun x hx ↦ ?_⟩⟩
+  · have := h.pos (Pi.single i x) (by simpa using hx)
+    rwa [key, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp),
+      Pi.single_eq_same] at this
+  · obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
+    rw [key]
+    exact Finset.sum_pos' (fun j _ ↦ (h j).nonneg _) ⟨i, Finset.mem_univ _, (h i).pos _ hi⟩
+
+/-- **Cyclicity in a finite product.** If every functional `t i` on the factor `A i` is cyclic, then
+so is their sum `∑ i, t i ∘ₗ LinearMap.proj i` on `∀ i, A i`. -/
+theorem sum_comp_proj_mul_comm {ι : Type*} [Fintype ι] {A : ι → Type*}
+    [∀ i, NonUnitalNonAssocSemiring (A i)] [∀ i, Module ℝ (A i)] {t : ∀ i, A i →ₗ[ℝ] ℝ}
+    (hcyc : ∀ i (a b : A i), t i (a * b) = t i (b * a)) (x y : ∀ i, A i) :
+    (∑ i, t i ∘ₗ LinearMap.proj i) (x * y) = (∑ i, t i ∘ₗ LinearMap.proj i) (y * x) := by
+  simpa using Finset.sum_congr rfl fun i _ ↦ hcyc i (x i) (y i)
+
+/-- **Positivity in a finite product.** If every functional `t i` on the factor `A i` satisfies
+`0 < t i (a * star a)` for `a ≠ 0`, then so does their sum `∑ i, t i ∘ₗ LinearMap.proj i` on
+`∀ i, A i`. -/
+theorem sum_comp_proj_mul_star_pos {ι : Type*} [Fintype ι] {A : ι → Type*}
+    [∀ i, NonUnitalNonAssocSemiring (A i)] [∀ i, Module ℝ (A i)] [∀ i, Star (A i)]
+    {t : ∀ i, A i →ₗ[ℝ] ℝ} (hpos : ∀ i (a : A i), a ≠ 0 → 0 < t i (a * star a))
+    (x : ∀ i, A i) (hx : x ≠ 0) : 0 < (∑ i, t i ∘ₗ LinearMap.proj i) (x * star x) := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
+  have hnonneg (j : ι) : 0 ≤ t j (x j * star (x j)) := by
+    rcases eq_or_ne (x j) 0 with h | h
+    · simp [h]
+    · exact (hpos j _ h).le
+  simpa using Finset.sum_pos' (fun j _ ↦ hnonneg j) ⟨i, Finset.mem_univ _, hpos i _ hi⟩
 
 end TauCeti
 
@@ -227,6 +306,24 @@ theorem isRosatiPositive_iff_isSelfAdjoint_and_forall_mem_roots_pos
     rw [eval_mul, hp μ hμ, Real.mul_self_sqrt (hroots μ hμ).le]
   exact hsq ▸ (ha.aeval p).isRosatiPositive_mul_self hcyc hpos ⟨⟨_, _, h1, h2⟩, rfl⟩
 
+/-- **Rosati-positivity is intrinsic.** Let `t` and `t'` be cyclic positive functionals on real
+algebras with involution `E` and `F`. A `⋆`-algebra equivalence `f : E ≃⋆ₐ[ℝ] F` preserves and
+reflects Rosati-positivity of elements integral over `ℝ`. For `f` the identity, this says that
+Rosati-positivity does not depend on the choice of cyclic positive functional. -/
+theorem _root_.StarAlgEquiv.isRosatiPositive_map_iff {F : Type*} [Ring F] [Algebra ℝ F]
+    [StarRing F] [StarModule ℝ F] (f : E ≃⋆ₐ[ℝ] F) {t' : F →ₗ[ℝ] ℝ}
+    (hcyc : ∀ x y : E, t (x * y) = t (y * x)) (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x))
+    (hcyc' : ∀ x y : F, t' (x * y) = t' (y * x)) (hpos' : ∀ x : F, x ≠ 0 → 0 < t' (x * star x))
+    {a : E} (ha : IsIntegral ℝ a) :
+    IsRosatiPositive t' (f a) ↔ IsRosatiPositive t a := by
+  -- Both sides are self-adjointness together with positivity of the roots of the minimal
+  -- polynomial, and `f` preserves and reflects both.
+  have hsa : IsSelfAdjoint (f a) ↔ IsSelfAdjoint a := by
+    simp only [isSelfAdjoint_iff, ← map_star, EquivLike.apply_eq_iff_eq]
+  have hmin : minpoly ℝ (f a) = minpoly ℝ a := minpoly.algEquiv_eq f.toAlgEquiv a
+  rw [isRosatiPositive_iff_isSelfAdjoint_and_forall_mem_roots_pos hcyc' hpos' (ha.map f),
+    isRosatiPositive_iff_isSelfAdjoint_and_forall_mem_roots_pos hcyc hpos ha, hsa, hmin]
+
 namespace IsRosatiPositive
 
 /-- **Internal positive square roots.** For a cyclic positive functional on a real algebra with
@@ -262,6 +359,30 @@ theorem exists_sqrt (hcyc : ∀ x y : E, t (x * y) = t (y * x))
   · exact Algebra.commute_of_mem_adjoin_singleton_of_commute hmem hx
   · exact Algebra.commute_of_mem_adjoin_singleton_of_commute hmem' hx
   · exact eq_of_mul_self_eq_mul_self hpos hr' hr (h ▸ hsi) (h.trans hrr.symm)
+
+/-- **Untwisting an involution.** For a cyclic positive functional `t` on a real algebra `E` with
+involution, let `g` be a Rosati-positive unit of `E` integral over `ℝ`, and let `e : F ≃ₐ[ℝ] E`
+carry the involution of `F` to the involution `y ↦ g * star y * g⁻¹` of `E`. Conjugating `e` by
+the Rosati-positive square root `u` of `g` gives a `⋆`-algebra equivalence `F ≃⋆ₐ[ℝ] E`, sending
+`x` to `u⁻¹ * e x * u`. -/
+theorem exists_starAlgEquiv {F : Type*} [Semiring F] [Algebra ℝ F] [Star F]
+    (hcyc : ∀ x y : E, t (x * y) = t (y * x)) (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x))
+    {g : Eˣ} (hg : IsRosatiPositive t (g : E)) (hgi : IsIntegral ℝ (g : E)) (e : F ≃ₐ[ℝ] E)
+    (he : ∀ x, e (star x) = g * star (e x) * ↑g⁻¹) :
+    ∃ (f : F ≃⋆ₐ[ℝ] E) (u : Eˣ), IsRosatiPositive t (u : E) ∧ (u : E) * u = g ∧
+      ∀ x, f x = ↑u⁻¹ * e x * u := by
+  obtain ⟨u, hu, huu, -⟩ := hg.exists_sqrt hcyc hpos hgi
+  have hg' : g = u * u := Units.ext huu.symm
+  -- `u` is self-adjoint, hence so is its inverse.
+  have hstar : star u = u := Units.ext hu.isSelfAdjoint.star_eq
+  have hstar_inv : star (↑u⁻¹ : E) = ↑u⁻¹ := by rw [← Units.coe_star_inv, hstar]
+  let c : E ≃ₐ[ℝ] E := MulSemiringAction.toAlgEquiv ℝ E (ConjAct.toConjAct u⁻¹)
+  have hc (y : E) : c y = ↑u⁻¹ * y * u := by
+    simp [c, ConjAct.units_smul_def]
+  refine ⟨.ofAlgEquiv (e.trans c) fun x ↦ ?_, u, hu, huu, fun x ↦ hc (e x)⟩
+  simp only [AlgEquiv.trans_apply, hc, he, hg', star_mul, hstar_inv, hu.isSelfAdjoint.star_eq,
+    mul_inv_rev, Units.val_mul, mul_assoc, Units.inv_mul_cancel_left]
+  simp [← mul_assoc]
 
 end IsRosatiPositive
 

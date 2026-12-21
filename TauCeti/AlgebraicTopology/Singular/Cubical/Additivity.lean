@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import TauCeti.AlgebraicTopology.Singular.Cubical.ChainComplex
 public import TauCeti.Topology.ContinuousMap.CodRestrict
+import TauCeti.Algebra.Category.ModuleCat.AB
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+import TauCeti.Algebra.Homology.ShortComplex.Colimit
 
 /-!
 # Additivity of normalized cubical chains along path components
@@ -27,11 +30,22 @@ For the fibres of a map over the path components of its base, this splits the ch
 space into the chains over the components, which is how a statement about a path-connected base
 extends to an arbitrary base.
 
+For the same reason a directed family of unions of path components `S j` covering `X` exhausts the
+homology of `X`, although it need not absorb the compact subsets of `X`: every cube lies in some
+`S j`, so every chain, and every homology class, comes from a single `S j`
+(`TauCeti.exists_homologyMap_normalizedCubicalChainComplex_map_subtypeVal_eq`).
+
 ## Main results
 
 * `TauCeti.isColimitCofanNormalizedCubicalChain`: in each dimension, the normalized cubical chains
   of `X` are the coproduct of those of the pieces `κ ⁻¹' {i}`.
 * `TauCeti.isColimitCofanNormalizedCubicalChainComplex`: the same for the chain complexes.
+* `TauCeti.isSplitMono_normalizedCubicalChainComplex_map_subtypeVal` and
+  `TauCeti.mono_homologyMap_normalizedCubicalChainComplex_map_subtypeVal`: the chains, and the
+  homology, of a union of path components are a direct summand of those of `X`.
+* `TauCeti.exists_homologyMap_normalizedCubicalChainComplex_map_subtypeVal_eq`: when `X` is the
+  directed union of unions of path components `S j`, every homology class of `X` comes from some
+  `S j`.
 
 ## References
 
@@ -124,5 +138,128 @@ def isColimitCofanNormalizedCubicalChainComplex (R : Type u) [Ring R]
   HomologicalComplex.isColimitOfEval _ _ fun n ↦
     (isColimitMapCoconeCofanMkEquiv (HomologicalComplex.eval _ _ n) _ _).symm
       (isColimitCofanNormalizedCubicalChain R hκ n)
+
+/-- **The chains on a union of path components split off.** Let `S` be a union of path components
+of `X`. The push-forward of normalized cubical chains along the inclusion of `S` is a split
+monomorphism of chain complexes: the chains of `X` are the direct sum of the chains of `S` and of
+the chains of its complement (`TauCeti.isColimitCofanNormalizedCubicalChainComplex`). -/
+theorem isSplitMono_normalizedCubicalChainComplex_map_subtypeVal (R : Type u) [Ring R]
+    {S : Set X} (hS : ∀ ⦃x y : X⦄, Joined x y → x ∈ S → y ∈ S) :
+    IsSplitMono ((normalizedCubicalChainComplex R).map
+      (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, X)))) := by
+  classical
+  -- `S` is the piece at `true` of its indicator, which is constant along paths.
+  let κ : X → Bool := fun x ↦ decide (x ∈ S)
+  have hc := isColimitCofanNormalizedCubicalChainComplex R (κ := κ) fun _ _ h ↦
+    Bool.eq_iff_iff.2 (by simp only [κ, decide_eq_true_iff]; exact ⟨hS h, hS h.symm⟩)
+  have hSκ : S = κ ⁻¹' {true} := by ext; simp [κ]
+  -- The projection onto the piece at `true` is the identity there and zero on the complement.
+  let s : Cofan fun i ↦ (normalizedCubicalChainComplex R).obj (TopCat.of (κ ⁻¹' {i} : Set X)) :=
+    Cofan.mk _ fun i ↦ Bool.rec (motive := fun i ↦
+      (normalizedCubicalChainComplex R).obj (TopCat.of (κ ⁻¹' {i} : Set X)) ⟶
+        (normalizedCubicalChainComplex R).obj (TopCat.of (κ ⁻¹' {true} : Set X))) 0 (𝟙 _) i
+  have hr : (normalizedCubicalChainComplex R).map
+      (TopCat.ofHom (ContinuousMap.subtypeVal (κ ⁻¹' {true}))) ≫ hc.desc s = 𝟙 _ :=
+    hc.fac s ⟨true⟩
+  -- The inclusion of `S` is its identification with that piece, followed by the inclusion of the
+  -- piece.
+  let e : TopCat.of S ≅ TopCat.of (κ ⁻¹' {true} : Set X) :=
+    TopCat.isoOfHomeo (Homeomorph.setCongr hSκ)
+  have hfac : (normalizedCubicalChainComplex R).map
+        (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, X))) =
+      (normalizedCubicalChainComplex R).map e.hom ≫ (normalizedCubicalChainComplex R).map
+        (TopCat.ofHom (ContinuousMap.subtypeVal (κ ⁻¹' {true}))) := by
+    -- Both inclusions send a point to itself.
+    rw [← Functor.map_comp]
+    exact congrArg _ (TopCat.hom_ext (ContinuousMap.ext fun _ ↦ rfl))
+  rw [hfac]
+  exact IsSplitMono.mk' ⟨hc.desc s ≫ (normalizedCubicalChainComplex R).map e.inv, by
+    rw [Category.assoc, reassoc_of% hr, ← Functor.map_comp, e.hom_inv_id,
+      CategoryTheory.Functor.map_id]⟩
+
+/-- **The homology of a union of path components injects.** Let `S` be a union of path components
+of `X`. The map `Hₙ(S) → Hₙ(X)` induced by the inclusion is injective, since `Hₙ(S)` is a direct
+summand of `Hₙ(X)`. -/
+theorem mono_homologyMap_normalizedCubicalChainComplex_map_subtypeVal (R : Type u) [Ring R]
+    {S : Set X} (hS : ∀ ⦃x y : X⦄, Joined x y → x ∈ S → y ∈ S) (n : ℕ) :
+    Mono (HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
+      (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, X)))) n) :=
+  have := isSplitMono_normalizedCubicalChainComplex_map_subtypeVal R hS
+  inferInstanceAs (Mono ((HomologicalComplex.homologyFunctor _ _ n).map
+    ((normalizedCubicalChainComplex R).map
+      (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, X))))))
+
+section DirectedUnion
+
+variable (R : Type u) [Ring R] {J : Type} [Preorder J] [IsDirectedOrder J] [Nonempty J]
+  {S : J → Set X} (hS : Monotone S) (hjoined : ∀ j ⦃x y : X⦄, Joined x y → x ∈ S j → y ∈ S j)
+  (hcover : ∀ x, ∃ j, x ∈ S j)
+
+include hS hjoined hcover in
+/-- Every normalized cubical chain of a directed union of unions of path components comes from one
+member: each cube lies in the member containing one of its points, since a cube is path
+connected. -/
+private theorem exists_mem_range_map_subtypeVal {n : ℕ} (x : NormalizedCubicalChain X R n) :
+    ∃ j, x ∈ LinearMap.range (NormalizedCubicalChain.map R (ContinuousMap.subtypeVal (S j)) n) := by
+  -- The ranges increase along the family.
+  have hmono {i j : J} (hij : i ≤ j) :
+      LinearMap.range (NormalizedCubicalChain.map R (ContinuousMap.subtypeVal (S i)) n) ≤
+        LinearMap.range (NormalizedCubicalChain.map R (ContinuousMap.subtypeVal (S j)) n) := by
+    rw [← ContinuousMap.subtypeVal_comp_inclusion (hS hij), NormalizedCubicalChain.map_comp,
+      LinearMap.range_comp]
+    exact LinearMap.map_le_range
+  induction x using NormalizedCubicalChain.induction_on with
+  | zero => exact ⟨Classical.arbitrary J, zero_mem _⟩
+  | add a b ha hb =>
+    obtain ⟨i, hi⟩ := ha
+    obtain ⟨j, hj⟩ := hb
+    obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
+    exact ⟨k, add_mem (hmono hik hi) (hmono hjk hj)⟩
+  | smul r a ha =>
+    obtain ⟨i, hi⟩ := ha
+    exact ⟨i, Submodule.smul_mem _ r hi⟩
+  | ofCube c =>
+    obtain ⟨j, hj⟩ := hcover (c 0)
+    refine ⟨j, NormalizedCubicalChain.ofCube_mem_range_map R Topology.IsInducing.subtypeVal ?_⟩
+    rintro _ ⟨t, rfl⟩
+    exact ⟨⟨c t, hjoined j ((PathConnectedSpace.joined 0 t).map c.continuous) hj⟩, rfl⟩
+
+include hS hjoined hcover in
+/-- **Homology of a directed union of unions of path components.** Let `S j` be a monotone family,
+over a directed index, of unions of path components of `X` covering `X`. Every class of the
+cubical homology `Hₙ(X)` comes from some `Hₙ(S j)`. The `S j` need be neither open nor closed, and
+need not absorb the compact subsets of `X`: a cube is path connected, so it lies in a member as
+soon as one of its points does. -/
+theorem exists_homologyMap_normalizedCubicalChainComplex_map_subtypeVal_eq (n : ℕ)
+    (z : ((normalizedCubicalChainComplex R).obj (TopCat.of X)).homology n) :
+    ∃ (j : J) (w : ((normalizedCubicalChainComplex R).obj (TopCat.of (S j))).homology n),
+      HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
+        (TopCat.ofHom (ContinuousMap.subtypeVal (S j)))) n w = z := by
+  -- The members and their inclusions into `X` form a cocone of spaces.
+  let F : J ⥤ TopCat.{u} :=
+    { obj j := TopCat.of (S j)
+      map f := TopCat.ofHom (ContinuousMap.inclusion (hS f.le)) }
+  let c : Cocone F :=
+    { pt := TopCat.of X
+      ι := { app j := TopCat.ofHom (ContinuousMap.subtypeVal (S j)) } }
+  -- Its cubical chain complexes form a colimit cocone, degreewise a directed union of submodules.
+  have hc : IsColimit ((normalizedCubicalChainComplex R).mapCocone c) :=
+    HomologicalComplex.isColimitOfEval _ _ fun k ↦
+      TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero _
+        (fun x ↦ by
+          obtain ⟨j, y, hy⟩ := exists_mem_range_map_subtypeVal R hS hjoined hcover x
+          exact ⟨j, y, hy⟩)
+        fun i x hx ↦ by
+          obtain rfl : x = 0 := NormalizedCubicalChain.map_injective R _ Subtype.val_injective k
+            (hx.trans (map_zero _).symm)
+          exact ⟨i, le_rfl, map_zero _⟩
+  -- Homology commutes with this filtered colimit, so every class comes from a member.
+  have : PreservesFilteredColimitsOfSize.{0, 0} (forget (ModuleCat.{u} R)) :=
+    preservesSmallestFilteredColimits_of_preservesFilteredColimits _
+  obtain ⟨j, w, hw⟩ := Concrete.isColimit_exists_rep _
+    (isColimitOfPreserves (HomologicalComplex.homologyFunctor _ _ n) hc) z
+  exact ⟨j, w, hw⟩
+
+end DirectedUnion
 
 end TauCeti

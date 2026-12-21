@@ -195,7 +195,7 @@ theorem facetTorusHom_coe (t : ι → ℝ) :
 /-- The homomorphism `facetTorusHom` is continuous. -/
 theorem continuous_facetTorusHom [TopologicalSpace V] [IsTopologicalAddGroup V]
     [ContinuousSMul ℝ V] : Continuous (facetTorusHom i u p) := by
-  simp only [facetTorusHom, AddMonoidHom.coe_finsetSum, Finset.sum_fn]
+  simp only [facetTorusHom, FunLike.coe_sum, Finset.sum_fn]
   refine continuous_finsetSum _ fun j _ ↦ ?_
   rw [AddMonoidHom.coe_comp]
   refine Continuous.comp ?_ (continuous_apply j)
@@ -305,12 +305,12 @@ theorem mem_ker_facetTorusHom_iff_of_basis (hi : IsIntegralLattice i) {κ : Type
   constructor
   · rintro ⟨n, hn⟩ k
     refine ⟨b.repr n k, ?_⟩
-    rw [← hx, ← hn, map_smul, Finsupp.smul_apply, hrepr]
+    rw [← hx, ← hn, map_smul, smul_apply, hrepr]
     simp [zsmul_eq_mul, mul_comm]
   · intro h
     choose m hm using h
     refine ⟨∑ k, m k • b k, B.ext_elem fun k ↦ ?_⟩
-    rw [hx, ← hm, map_smul, Finsupp.smul_apply, hrepr, b.repr_sum_self]
+    rw [hx, ← hm, map_smul, smul_apply, hrepr, b.repr_sum_self]
     simp [zsmul_eq_mul, mul_comm]
 
 /-- **The kernel torus meets a coordinate subtorus of a lattice basis trivially.** Suppose that
@@ -324,7 +324,8 @@ theorem eq_zero_of_mem_ker_facetTorusHom (hi : IsIntegralLattice i) {s : Set ι}
   funext j
   by_cases hj : j ∈ s
   · -- In the basis `b` of normals indexed by `s`, the `j`-th coordinate equation reads `θ j = 0`.
-    exact (b.sum_repr_smul_eq_of_forall_notMem hb hθs ⟨j, hj⟩).symm.trans (hθ ⟨j, hj⟩)
+    exact (b.sum_repr_smul_eq_of_forall_notMem Finset.univ (fun j _ ↦ hb j)
+      (fun j _ ↦ hθs j) (Finset.mem_univ _)).symm.trans (hθ ⟨j, hj⟩)
   · exact hθs j hj
 
 /-- If the only element of the kernel of `(ℝ / pℤ)^ι → V / p i(N)` supported on `s` is zero, then
@@ -969,9 +970,9 @@ extension by zero of `φ : (ℝ / pℤ)^A` back to `φ`. -/
 theorem vertexTorusHom_extend (φ : activeSet (facetPairing i u) c x → AddCircle p) :
     hx.vertexTorusHom p (Function.extend Subtype.val φ 0) = φ := by
   ext k
-  rw [vertexTorusHom_apply, hx.basis.sum_repr_smul_eq_of_forall_notMem hx.basis_apply
-    (fun j hj ↦ by rw [Function.extend_val_apply' hj, Pi.zero_apply]),
-    Subtype.val_injective.extend_apply]
+  rw [vertexTorusHom_apply, hx.basis.sum_repr_smul_eq_of_forall_notMem Finset.univ
+    (fun j _ ↦ hx.basis_apply j) (fun j _ hj ↦ by rw [Function.extend_val_apply' hj, Pi.zero_apply])
+    (Finset.mem_univ _), Subtype.val_injective.extend_apply]
 
 variable (p) in
 /-- **The residual torus at a smooth vertex.** The homomorphism `vertexTorusHom` identifies the

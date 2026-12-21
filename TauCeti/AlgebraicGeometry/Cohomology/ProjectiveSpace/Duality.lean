@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Basis
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TopDual
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.MulSection
 import all TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
 import all TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.LaurentCech
+import all TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TopDual
 
 /-!
 # Duality for the top cohomology of the twisting sheaves on projective space
@@ -21,31 +23,45 @@ section `r / 1` of `𝒪(j)` gives, for all `m`, `j` and `q`, an `R`-bilinear ma
 `A_j × Hᵠ(𝒪(m)) → Hᵠ(𝒪(m + j))`
 (`TauCeti.SymmetricAlgebra.cohomologyMul`).
 
-In the top degree `q = n + 1` and for `m + j = -n - 2` this pairing is perfect
-(`Module.Basis.bijective_cohomologyMul_flip`): it identifies `H^{n+1}(𝒪(m))` with the `R`-linear
-maps `A_j → H^{n+1}(𝒪(-n - 2))` (`Module.Basis.cohomologyTopLinearEquivLinearMap`), and
-`H^{n+1}(𝒪(-n - 2))` is free of rank one
-(`Module.Basis.nonempty_linearEquiv_cohomology_top_twistingSheaf_neg_card`). This is the duality
-of Hartshorne, Theorem III.5.1(d), and identifies the top cohomology with the dual of the forms
-canonically up to the choice of a generator of `H^{n+1}(𝒪(-n - 2))`.
+Ordering the coordinates by `e : κ ≃ Fin (n + 2)` singles out a basis of the top cohomology
+`H^{n+1}(𝒪(m))`, indexed by the Laurent monomials `xᵉ` of degree `m` all of whose exponents are
+negative (`Module.Basis.cohomologyTopBasis`, in
+`TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology`). Multiplication by a
+monomial `xᵈ` shifts this basis: the coefficient of `xᵖ` in `xᵈ · x` is the coefficient of
+`x^{p - d}` in `x`
+(`Module.Basis.cohomologyTopBasis_repr_cohomologyMul`). In degree `-n - 2` the only such
+Laurent monomial is `x₀⁻¹ ⋯ x_{n+1}⁻¹`, and its coefficient is an isomorphism
+`H^{n+1}(𝒪(-n - 2)) ≃ₗ[R] R`, the trace (`Module.Basis.cohomologyTopTrace`, in
+`TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TopDual`).
 
-The proof computes multiplication by a monomial `xᵈ` in the Čech description of the top cohomology
-used for `Module.Basis.nonempty_linearEquiv_cohomology_top_twistingSheaf`: on the Laurent
-polynomials over the standard charts it adds `d` to the exponents, so in the basis of Laurent
-monomials `xᵉ` with all exponents negative it sends `xᵉ` to `x^{e + d}` when all exponents of
-`e + d` are still negative and to zero otherwise. In degree `-n - 2` the only such monomial is
-`x^{(-1, …, -1)}`, so `xᵈ` pairs the Laurent monomial `xᵉ` with `1` exactly when `e = -1 - d`, and
-the pairing matrix in the monomial bases is the identity.
+In the top degree `q = n + 1` and for `m + j = -n - 2` the pairing `(r, x) ↦ tr(r · x)` is
+perfect: it identifies `H^{n+1}(𝒪(m))` with the dual `A_j^∨` of the forms
+(`Module.Basis.cohomologyTopLinearEquivDual`), sending the Laurent monomial `xᵉ` to the
+coordinate function of the monomial `x^{-1 - e}`, so the pairing matrix in the monomial bases is
+the identity. Equivalently, multiplication identifies `H^{n+1}(𝒪(m))` with the `R`-linear maps
+`A_j → H^{n+1}(𝒪(-n - 2))` (`Module.Basis.bijective_cohomologyMul_flip`,
+`Module.Basis.cohomologyTopLinearEquivLinearMap`). This is the duality of Hartshorne, Theorem
+III.5.1(d), and of Stacks, Lemma 30.8.1 (01XT).
+
+The coefficients come from the Čech description of the top cohomology for the standard cover by
+the charts `D₊(xᵢ)` used for `Module.Basis.nonempty_linearEquiv_cohomology_top_twistingSheaf`: on
+the Laurent polynomials over the charts, multiplication by `xᵈ` adds `d` to the exponents.
 
 ## Main definitions
 
 * `TauCeti.SymmetricAlgebra.cohomologyMul`: the `R`-bilinear multiplication
   `A_j × Hᵠ(𝒪(m)) → Hᵠ(𝒪(m + j))` on `Proj (Sym M)`.
+* `Module.Basis.cohomologyTopLinearEquivDual`: for `j = -m - n - 2`, the isomorphism
+  `H^{n+1}(𝒪(m)) ≃ₗ[R] A_j^∨` sending `x` to `r ↦ tr(r · x)`.
 * `Module.Basis.cohomologyTopLinearEquivLinearMap`: for `j = -m - n - 2`, the isomorphism
   `H^{n+1}(𝒪(m)) ≃ₗ[R] (A_j →ₗ[R] H^{n+1}(𝒪(m + j)))` on `ℙ^{n+1}_R`.
 
 ## Main results
 
+* `Module.Basis.cohomologyTopBasis_repr_cohomologyMul`: multiplication by a monomial shifts the
+  Laurent monomial basis.
+* `Module.Basis.cohomologyTopLinearEquivDual_cohomologyTopBasis`: the duality sends the Laurent
+  monomial basis to the basis dual to the monomial basis of the forms.
 * `Module.Basis.bijective_cohomologyMul_flip`: the top cohomology pairing is perfect.
 * `TauCeti.SymmetricAlgebra.cohomologyMul_one`: multiplication by the constant form `1`.
 * `TauCeti.SymmetricAlgebra.cohomologyMul_mul`: compatibility with products of forms.
@@ -106,25 +122,6 @@ private lemma mem_negativeExponents_of_addExponent {m : ℤ} {j : ℕ} {d : κ �
     simp only [addExponent] at this
     omega
 
-/-- The only Laurent monomial of degree `-card κ` with all exponents negative is
-`∏ᵢ xᵢ⁻¹`. -/
-private lemma eq_neg_one_of_mem_negativeExponents {m : ℤ} (hm : m = -Fintype.card κ)
-    {e : κ → ℤ} (he : e ∈ negativeExponents κ m) (i : κ) : e i = -1 := by
-  obtain ⟨hsum, hneg⟩ := mem_negativeExponents.1 he
-  have h : ∑ i, (e i + 1) = 0 := by
-    rw [Finset.sum_add_distrib, hsum, hm]
-    simp
-  have := (Finset.sum_eq_zero_iff_of_nonpos fun i _ ↦ by have := hneg i; omega).1 h i
-    (Finset.mem_univ i)
-  omega
-
-/-- There is at most one Laurent monomial of degree `-card κ` with all exponents negative. -/
-private lemma subsingleton_negativeExponents {m : ℤ} (hm : m = -Fintype.card κ) :
-    Subsingleton (negativeExponents κ m) :=
-  ⟨fun e e' ↦ Subtype.ext (funext fun i ↦
-    (eq_neg_one_of_mem_negativeExponents hm e.property i).trans
-      (eq_neg_one_of_mem_negativeExponents hm e'.property i).symm)⟩
-
 end Shift
 
 section LaurentShift
@@ -184,7 +181,7 @@ private lemma mul_chartSectionHom {S : Finset κ} {e : κ → ℤ} (he : e ∈ c
       numeratorExponent (addExponent d e) S (exponentBound e) := by
     ext i
     refine Nat.cast_injective (R := ℤ) ?_
-    rw [Finsupp.coe_add, Pi.add_apply, Nat.cast_add,
+    rw [FunLike.coe_add, Pi.add_apply, Nat.cast_add,
       coe_numeratorExponent he.2 (fun i _ ↦ le_exponentBound e i),
       coe_numeratorExponent (addExponent_mem_chartExponents he rfl).2 hj]
     simp only [addExponent]
@@ -300,12 +297,10 @@ def cohomologyMul (m : ℤ) (j q : ℕ) :
   map_add' r r' := by
     rw [map_add, Proj.twistingSheaf.mulSection_add, Scheme.Modules.cohomologyMapBaseLinear_add]
   map_smul' c r := by
-    refine LinearMap.ext fun x ↦ ?_
     rw [toTwistingSheaf_top_smul, Scheme.Modules.base_smul_globalSections,
       Proj.twistingSheaf.mulSection_smul, Scheme.Modules.cohomologyMapBaseLinear_comp,
-      LinearMap.comp_apply, RingHom.id_apply, LinearMap.smul_apply,
-      Scheme.Modules.base_smul_cohomology, Scheme.Modules.cohomology_smul,
-      Scheme.Modules.cohomologyMapBaseLinear_apply]
+      Scheme.Modules.cohomologyMapBaseLinear_globalSectionsSmul_base, LinearMap.smul_comp,
+      LinearMap.id_comp, RingHom.id_apply]
 
 /-- `cohomologyMul m j q r` is the map on cohomology induced by multiplication by `r / 1`. -/
 @[simp]
@@ -388,52 +383,17 @@ private lemma cohomologyTopLinearEquivAux_mulMonomial
     ← cohomologyIsoHomologyLaurentCech_hom_mulMonomial]
   exact cohomologyTopLinearEquivAux_apply b e (m + j) _
 
-omit [DecidableEq κ] in
-include b e in
-/-- The top cohomology pairing for an index type in the universe of the ring: in coordinates it
-pairs the Laurent monomial `xᵉ` with the monomial `x^{-1 - e}`. -/
-private theorem bijective_cohomologyMul_flip_aux (hj : (j : ℤ) = -m - Fintype.card κ) :
-    Function.Bijective (cohomologyMul (R := R) (M := M) m j (n + 1)).flip := by
-  classical
-  have hm : m + j = -(Fintype.card κ : ℤ) := by omega
-  have := subsingleton_negativeExponents (κ := κ) hm
-  let p₀ : negativeExponents κ (m + j) :=
-    ⟨fun _ ↦ -1, mem_negativeExponents.2 ⟨by simp [hm], fun _ ↦ by omega⟩⟩
-  let B := b.symmetricAlgebraHomogeneous j
-  let ε : R ≃ₗ[R] Cohomology (Proj.twistingSheaf 𝒜 (m + j)) (n + 1) :=
-    (Finsupp.uniqueLinearEquiv R R p₀).symm ≪≫ₗ
-      (cohomologyTopLinearEquivAux b (m + j) e).symm
-  let L := cohomologyTopLinearEquivAux b m e ≪≫ₗ
-    Finsupp.domLCongr (negativeExponentsEquivSym κ hj) ≪≫ₗ
-    Finsupp.linearEquivFunOnFinite R R (Sym κ j) ≪≫ₗ LinearEquiv.piCongrRight (fun _ ↦ ε) ≪≫ₗ
-    B.constr R
-  suffices h : (cohomologyMul m j (n + 1)).flip = L.toLinearMap by
-    rw [h]
-    exact L.bijective
-  refine LinearMap.ext fun x ↦ B.ext fun s ↦ ?_
-  -- the monomial basis vector indexed by `s` is the monomial `xᵈ` of its multiplicities
-  let d := (Sym.equivFinsuppDegree κ j s).val
-  have hd : d.degree = j := (Sym.equivFinsuppDegree κ j s).property
-  have hBs : B s = monomialForm b d hd :=
-    Subtype.ext ((_root_.SymmetricAlgebra.equivMvPolynomial b).injective (by
-      rw [equivMvPolynomial_symmetricAlgebraHomogeneous_apply,
-        b.equivMvPolynomial_symmetricAlgebra_apply]))
-  rw [LinearMap.flip_apply, cohomologyMul_apply_apply]
-  simp only [L, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, Module.Basis.constr_basis,
-    LinearEquiv.piCongrRight_apply, Finsupp.linearEquivFunOnFinite_apply,
-    Finsupp.domLCongr_apply, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply]
-  rw [hBs]
-  apply (cohomologyTopLinearEquivAux b (m + j) e).injective
-  rw [cohomologyTopLinearEquivAux_mulMonomial b m hd e x]
-  simp only [ε, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
-  ext p
-  rw [Finsupp.uniqueLinearEquiv_symm_apply_apply, negShift_apply m hd]
-  congr 1
-  refine Subtype.ext (funext fun i ↦ ?_)
-  -- the exponent built by `negShift_apply` is `p - d`, given as a function under a subtype
-  change p.val i - (d i : ℤ) = _
-  rw [negativeExponentsEquivSym_symm_apply_coe, eq_neg_one_of_mem_negativeExponents hm p.property]
-  simp only [d, Sym.coe_equivFinsuppDegree_apply, Multiset.toFinsupp_apply]
+/-- In the description of the top cohomology by Laurent monomials with all exponents negative, the
+coefficient of `xᵖ` in the product of a class with `xᵈ` is the coefficient of `x^{p - d}` in the
+class. -/
+private lemma cohomologyTopLinearEquivAux_cohomologyMul
+    (x : Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1)) {p : negativeExponents κ (m + j)}
+    {q : negativeExponents κ m} (hpq : ∀ i, p.val i = q.val i + d i) :
+    cohomologyTopLinearEquivAux b (m + j) e (cohomologyMul m j (n + 1) (monomialForm b d hd) x) p =
+      cohomologyTopLinearEquivAux b m e x q := by
+  rw [cohomologyMul_apply_apply, cohomologyTopLinearEquivAux_mulMonomial b m hd e x,
+    negShift_apply m hd]
+  exact congrArg _ (Subtype.ext (funext fun i ↦ by simp [hpq]))
 
 end TopComparison
 
@@ -442,12 +402,111 @@ end TauCeti.SymmetricAlgebra
 namespace Module.Basis
 
 open _root_.AlgebraicGeometry
-open TauCeti.SymmetricAlgebra (cohomologyMul)
+open TauCeti.SymmetricAlgebra (cohomologyMul negativeExponents negativeExponentsEquivSym)
 
-variable {R M : Type u} [CommRing R] [AddCommMonoid M] [Module R M]
+variable {R M : Type u} [CommRing R] [AddCommMonoid M] [Module R M] {κ : Type*} [Fintype κ]
+  (b : Module.Basis κ R M) {n : ℕ} (e : κ ≃ Fin (n + 2))
 
 local notation "𝒜" => TauCeti.SymmetricAlgebra.homogeneousSubmodule R M
 
+/-! ### Multiplication in the Laurent monomial basis of the top cohomology -/
+
+/-- **Multiplication by a monomial shifts the Laurent monomial basis of the top cohomology.** On
+projective space of dimension `n + 1`, the coefficient of the Laurent monomial `xᵖ` in the product
+of a class `x ∈ H^{n+1}(𝒪(m))` with the monomial `xᵈ` of degree `j` is the coefficient of
+`x^{p - d}` in `x`. Since `d ≥ 0`, the exponent `p - d` is again negative, so this describes the
+product completely. -/
+theorem cohomologyTopBasis_repr_cohomologyMul {m : ℤ} {j : ℕ} {d : κ →₀ ℕ} (hd : d.degree = j)
+    (x : Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1)) {p : negativeExponents κ (m + j)}
+    {q : negativeExponents κ m} (hpq : ∀ i, p.val i = q.val i + d i) :
+    (b.cohomologyTopBasis e (m + j)).repr (cohomologyMul m j (n + 1)
+        ⟨b.symmetricAlgebra d, hd ▸ b.symmetricAlgebra_mem_homogeneousSubmodule d⟩ x) p =
+      (b.cohomologyTopBasis e m).repr x q := by
+  set ε := e.trans Equiv.ulift.symm
+  have hd' : (Finsupp.equivMapDomain ε d).degree = j := by
+    rw [← hd, Finsupp.degree_eq_sum, Finsupp.degree_eq_sum]
+    simpa only [Finsupp.equivMapDomain_apply] using Equiv.sum_comp ε.symm d
+  have hform : (⟨b.symmetricAlgebra d, hd ▸ b.symmetricAlgebra_mem_homogeneousSubmodule d⟩ : 𝒜 j) =
+      TauCeti.SymmetricAlgebra.monomialForm (b.reindex ε) (Finsupp.equivMapDomain ε d) hd' :=
+    Subtype.ext (by
+      simp [symmetricAlgebra_reindex, Finsupp.equivCongrLeft_symm, ← Finsupp.equivMapDomain_trans])
+  rw [cohomologyTopBasis_repr_apply, cohomologyTopBasis_repr_apply, hform]
+  exact TauCeti.SymmetricAlgebra.cohomologyTopLinearEquivAux_cohomologyMul _ m hd' Equiv.ulift x
+    fun i ↦ by simp [hpq, ε]
+
+/-! ### The duality with the forms -/
+
+/-- The trace of the product of the Laurent monomial `xᵖ` of degree `m` with the monomial of
+degree `j = -m - (n + 2)` indexed by `s` is `1` if `s` is `x^{-1 - p}`, and `0` otherwise. -/
+private lemma cohomologyTopTrace_cohomologyMul_cohomologyTopBasis [DecidableEq κ] {m : ℤ} {j : ℕ}
+    (hj : (j : ℤ) = -m - Fintype.card κ) (p : negativeExponents κ m) (s : Sym κ j) :
+    b.cohomologyTopTrace e (by omega) (cohomologyMul m j (n + 1)
+        (b.symmetricAlgebraHomogeneous j s) (b.cohomologyTopBasis e m p)) =
+      (b.symmetricAlgebraHomogeneous j).dualBasis (negativeExponentsEquivSym κ hj p)
+        (b.symmetricAlgebraHomogeneous j s) := by
+  -- the monomial basis vector indexed by `s` is the monomial `xᵈ` of its multiplicities
+  let d := (Sym.equivFinsuppDegree κ j s).val
+  have hd : d.degree = j := (Sym.equivFinsuppDegree κ j s).property
+  have hs : b.symmetricAlgebraHomogeneous j s =
+      ⟨b.symmetricAlgebra d, hd ▸ b.symmetricAlgebra_mem_homogeneousSubmodule d⟩ :=
+    Subtype.ext ((_root_.SymmetricAlgebra.equivMvPolynomial b).injective (by
+      rw [TauCeti.SymmetricAlgebra.equivMvPolynomial_symmetricAlgebraHomogeneous_apply,
+        b.equivMvPolynomial_symmetricAlgebra_apply]))
+  rw [dualBasis_apply_self, cohomologyTopTrace_apply b e (by omega) _ (negOneExponent (by omega)),
+    hs, b.cohomologyTopBasis_repr_cohomologyMul e hd _
+      (q := (negativeExponentsEquivSym κ hj).symm s) fun i ↦ ?_, repr_self, Finsupp.single_apply]
+  · simp only [Equiv.eq_symm_apply, eq_comm]
+  · simp [negOneExponent, d]
+
+/-- The top cohomology pairing with values in `R` is perfect: it identifies the Laurent monomial
+basis of `H^{n+1}(𝒪(m))` with the basis dual to the monomial basis of the forms. -/
+private theorem bijective_cohomologyMul_flip_compr₂_cohomologyTopTrace {m : ℤ} {j : ℕ}
+    (hj : (j : ℤ) = -m - Fintype.card κ) :
+    Function.Bijective ((cohomologyMul (R := R) (M := M) m j (n + 1)).flip.compr₂
+      (b.cohomologyTopTrace e (by omega)).toLinearMap) := by
+  classical
+  let B := b.symmetricAlgebraHomogeneous j
+  suffices h : (cohomologyMul (R := R) (M := M) m j (n + 1)).flip.compr₂
+      (b.cohomologyTopTrace e (by omega)).toLinearMap =
+      ((b.cohomologyTopBasis e m).equiv B.dualBasis (negativeExponentsEquivSym κ hj)).toLinearMap by
+    rw [h]
+    exact LinearEquiv.bijective _
+  refine (b.cohomologyTopBasis e m).ext fun p ↦ B.ext fun s ↦ ?_
+  rw [LinearEquiv.coe_toLinearMap, equiv_apply, LinearMap.compr₂_apply, LinearMap.flip_apply,
+    LinearEquiv.coe_toLinearMap]
+  exact b.cohomologyTopTrace_cohomologyMul_cohomologyTopBasis e hj p s
+
+/-- **Duality for the top cohomology of projective space, with values in the base ring.** Let `M`
+be a free `R`-module with a basis indexed by `κ` and ordered by `e : κ ≃ Fin (n + 2)`, so that
+`Proj (Sym M)` is projective space of dimension `n + 1` over `R`, and let `j : ℕ` with
+`j = -m - (n + 2)`. Sending a class `x` to the linear form `r ↦ tr(r · x)` on the forms `A_j` of
+degree `j` is an isomorphism `H^{n+1}(𝒪(m)) ≃ₗ[R] (A_j)^∨`, over any commutative ring `R`
+(Hartshorne, Theorem III.5.1(d); Stacks, Lemma 30.8.1 (01XT)). Here `tr` is the trace
+`H^{n+1}(𝒪(-n - 2)) ≃ₗ[R] R` of `Module.Basis.cohomologyTopTrace`. -/
+def cohomologyTopLinearEquivDual {m : ℤ} {j : ℕ} (hj : (j : ℤ) = -m - Fintype.card κ) :
+    Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1) ≃ₗ[R] Module.Dual R (𝒜 j) :=
+  LinearEquiv.ofBijective _ (b.bijective_cohomologyMul_flip_compr₂_cohomologyTopTrace e hj)
+
+@[simp]
+theorem cohomologyTopLinearEquivDual_apply_apply {m : ℤ} {j : ℕ}
+    (hj : (j : ℤ) = -m - Fintype.card κ) (x : Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1))
+    (r : 𝒜 j) :
+    b.cohomologyTopLinearEquivDual e hj x r =
+      b.cohomologyTopTrace e (by omega) (cohomologyMul m j (n + 1) r x) :=
+  (rfl)
+
+/-- The duality `Module.Basis.cohomologyTopLinearEquivDual` sends the Laurent monomial `xᵖ` to the
+coordinate function of the monomial `x^{-1 - p}` in the monomial basis of the forms. -/
+@[simp]
+theorem cohomologyTopLinearEquivDual_cohomologyTopBasis [DecidableEq κ] {m : ℤ} {j : ℕ}
+    (hj : (j : ℤ) = -m - Fintype.card κ) (p : negativeExponents κ m) :
+    b.cohomologyTopLinearEquivDual e hj (b.cohomologyTopBasis e m p) =
+      (b.symmetricAlgebraHomogeneous j).dualBasis (negativeExponentsEquivSym κ hj p) :=
+  (b.symmetricAlgebraHomogeneous j).ext fun s ↦ by
+    rw [cohomologyTopLinearEquivDual_apply_apply,
+      cohomologyTopTrace_cohomologyMul_cohomologyTopBasis]
+
+include b in
 /-- **The top cohomology of projective space is dual to the forms.** Let `M` be a free `R`-module
 with a basis indexed by `κ` of cardinality `n + 2`, so that `Proj (Sym M)` is projective space of
 dimension `n + 1` over `R`, and let `j : ℕ` with `j = -m - (n + 2)`. Multiplication by forms of
@@ -455,28 +514,28 @@ degree `j` identifies `H^{n+1}(𝒪(m))` with the `R`-linear maps from the forms
 to `H^{n+1}(𝒪(m + j)) = H^{n+1}(𝒪(-n - 2))`, which is free of rank one: the pairing
 `A_j × H^{n+1}(𝒪(m)) → H^{n+1}(𝒪(-n - 2))` is perfect, over any commutative ring `R`
 (Hartshorne, Theorem III.5.1(d)). -/
-theorem bijective_cohomologyMul_flip {κ : Type*} [Fintype κ] (b : Module.Basis κ R M)
-    {n j : ℕ} (hn : Fintype.card κ = n + 2) {m : ℤ} (hj : (j : ℤ) = -m - Fintype.card κ) :
+theorem bijective_cohomologyMul_flip {j : ℕ} (hn : Fintype.card κ = n + 2) {m : ℤ}
+    (hj : (j : ℤ) = -m - Fintype.card κ) :
     Function.Bijective (cohomologyMul (R := R) (M := M) m j (n + 1)).flip := by
-  classical
-  -- reindexing by `ULift (Fin n)` puts the index type in the universe of the ring
-  let e₀ : κ ≃ ULift.{u} (Fin (Fintype.card κ)) := (Fintype.equivFin κ).trans Equiv.ulift.symm
-  exact TauCeti.SymmetricAlgebra.bijective_cohomologyMul_flip_aux (b.reindex e₀) m
-    (Equiv.ulift.trans (finCongr hn)) (by simpa using hj)
+  let e := Fintype.equivFinOfCardEq hn
+  let tr := b.cohomologyTopTrace e (by omega : m + j = -Fintype.card κ)
+  simpa only [← LinearMap.compr₂_comp, tr, LinearEquiv.symm_comp, LinearMap.compr₂_id] using
+    LinearMap.bijective_compr₂_of_equiv _ tr.symm
+      (b.bijective_cohomologyMul_flip_compr₂_cohomologyTopTrace e hj)
 
+include b in
 /-- **Duality for the top cohomology of projective space**, as an `R`-linear isomorphism
 `H^{n+1}(𝒪(m)) ≃ₗ[R] (A_j →ₗ[R] H^{n+1}(𝒪(m + j)))` for `j = -m - (n + 2)`, sending a class `x`
 to `r ↦ cohomologyMul m j (n + 1) r x`; see `Module.Basis.bijective_cohomologyMul_flip`. -/
-def cohomologyTopLinearEquivLinearMap {κ : Type*} [Fintype κ] (b : Module.Basis κ R M)
-    {n j : ℕ} (hn : Fintype.card κ = n + 2) {m : ℤ} (hj : (j : ℤ) = -m - Fintype.card κ) :
+def cohomologyTopLinearEquivLinearMap {j : ℕ} (hn : Fintype.card κ = n + 2) {m : ℤ}
+    (hj : (j : ℤ) = -m - Fintype.card κ) :
     Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1) ≃ₗ[R]
       (𝒜 j →ₗ[R] Cohomology (Proj.twistingSheaf 𝒜 (m + j)) (n + 1)) :=
   LinearEquiv.ofBijective _ (b.bijective_cohomologyMul_flip hn hj)
 
 @[simp]
-theorem cohomologyTopLinearEquivLinearMap_apply_apply {κ : Type*} [Fintype κ]
-    (b : Module.Basis κ R M) {n j : ℕ} (hn : Fintype.card κ = n + 2) {m : ℤ}
-    (hj : (j : ℤ) = -m - Fintype.card κ) (x : Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1))
+theorem cohomologyTopLinearEquivLinearMap_apply_apply {j : ℕ} (hn : Fintype.card κ = n + 2)
+    {m : ℤ} (hj : (j : ℤ) = -m - Fintype.card κ) (x : Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1))
     (r : 𝒜 j) : b.cohomologyTopLinearEquivLinearMap hn hj x r = cohomologyMul m j (n + 1) r x :=
   (rfl)
 

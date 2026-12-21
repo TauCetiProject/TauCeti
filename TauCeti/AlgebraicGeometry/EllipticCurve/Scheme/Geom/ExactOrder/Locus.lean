@@ -8,12 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Subgroup
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction
+public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
-import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 
 /-!
@@ -158,22 +157,7 @@ theorem isOfExactOrder_pointsPullback_iff (hg : IsPullback g E'.structureMap E.s
     E'.IsOfExactOrder (pointsPullback hg h0 P) N ↔
       E.subgroupLocus (E.multiplesDivisor P N) ≤ f.ker := by
   rw [subgroupLocus_le_ker_iff _ hg h0]
-  -- The divisor cannot be rewritten in place, since the types in `IsOfExactOrder` depend on it.
-  have key (D' : E'.carrier.IdealSheafData) (hD' : D' = E'.multiplesDivisor
-      (pointsPullback hg h0 P) N) : E'.IsOfExactOrder (pointsPullback hg h0 P) N ↔
-      ∃ _ : GrpObj (Over.mk (D'.subschemeι ≫ E'.structureMap)),
-        IsMonHom (Over.homMk D'.subschemeι :
-          Over.mk (D'.subschemeι ≫ E'.structureMap) ⟶ Over.mk E'.structureMap) := by
-    -- `IsOfExactOrder` is not exposed outside its module, so it is unfolded through its
-    -- characterisation `isOfExactOrder_iff`, rather than by `Iff.rfl`.
-    let i' : Over.mk (D'.subschemeι ≫ E'.structureMap) ⟶ Over.mk E'.structureMap :=
-      Over.homMk D'.subschemeι
-    have : IsClosedImmersion i'.left := inferInstanceAs (IsClosedImmersion D'.subschemeι)
-    have hi' : i'.left.ker = D' := ker_subschemeι _
-    rw [isOfExactOrder_iff, GroupScheme.exists_grpObj_isMonHom_iff_ker_le i', hi', one_left]
-    subst hD'
-    rfl
-  exact key _ (multiplesDivisor_pointsPullback hg h0 P N).symm
+  exact isOfExactOrder_iff_of_multiplesDivisor_eq (multiplesDivisor_pointsPullback hg h0 P N)
 
 /-- A point has exact order `N` exactly when the subgroup locus of the divisor `[P] + ⋯ + [NP]` is
 all of `S`. -/

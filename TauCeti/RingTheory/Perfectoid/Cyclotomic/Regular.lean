@@ -152,6 +152,15 @@ section RegularPairs
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [IsDomain A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (Ideal.span {(p : A)}) A]
 
+/-- In the tilt of a domain, `ξ` is regular modulo `p` if the inverse Frobenius
+of `ε` does not untilt to one. -/
+theorem isSMulRegular_xi_of_untilt_ne_one (ε : PreTilt A p)
+    (hε : untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1) :
+    IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
+      (xi p ε) :=
+  isSMulRegular_xi p ε (mem_nonZeroDivisors_of_ne_zero
+    (sub_ne_zero.mpr fun h ↦ hε (by rw [h, map_one])))
+
 /-- **The regular pair `(p, μ)`.** -/
 theorem isRegular_natCast_mu (ε : PreTilt A p)
     (hε : IsPrimitiveRoot

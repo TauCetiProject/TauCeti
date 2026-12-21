@@ -44,6 +44,8 @@ unitary group, Mathlib's `Matrix.blockDiagonal` reindexed from `ι × T` to `T �
 ## Main results
 
 * `TauCeti.Fock.boxProd_polyVector`: `v_P ⊗ v_Q = v_{PQ}`.
+* `TauCeti.Fock.integral_gaussian_smul_eq_integral_integral`: a Gaussian integral splits into
+  iterated Gaussian integrals along a splitting of the coordinates.
 * `TauCeti.Fock.norm_piTensor`, `TauCeti.Fock.innerSL_piTensor`,
   `TauCeti.Fock.piTensor_polyVector`: `‖⊗ v_τ‖ = ∏ ‖v_τ‖`, `⟨⊗ v_τ, ⊗ w_τ⟩ = ∏ ⟨v_τ, w_τ⟩` and
   `⊗ v_{P_τ} = v_{∏ P_τ}`.
@@ -60,6 +62,12 @@ PBC), file `src/Lib/Weil/Fock/Basic.lean` (`New.Fock.realCoordSum`, `New.Fock.re
 identity of product measures is replaced by the integral identity
 `TauCeti.Fock.integral_prod_block`, built on `TauCeti.measurePreserving_curry`, and its
 `blockMatrix` by Mathlib's `Matrix.blockDiagonal` reindexed along `Equiv.prodComm`.
+
+`integral_gaussian_smul_eq_integral_integral` is the splitting step of
+`New.Space.Splitting.IsAdapted.map_projReal_eq_integral_frameAt` in
+`src/Lib/Weil/MixedModel/RealTheta.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public noncomputable section
@@ -171,6 +179,26 @@ theorem boxProd_polyVector (P : MvPolynomial ι₁ ℂ) (Q : MvPolynomial ι₂ 
     eval_rename, h₁, h₂, ← coordSum_equiv he, (coordSum he).vacuum_equiv x]
   ring
 
+omit [DecidableEq ι] [DecidableEq ι₁] [DecidableEq ι₂] in
+variable (e) in
+/-- A Gaussian integral splits along a splitting `e : ι₁ ⊕ ι₂ ≃ ι` of the coordinates into
+iterated Gaussian integrals: `∫ e(y) G(y) dμ(y) = ∫ ∫ e(y₁) e(y₂) G(y₁, y₂) dμ(y₂) dμ(y₁)`, when
+`e · G` is integrable. -/
+theorem integral_gaussian_smul_eq_integral_integral {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℂ Y] {G : (ι → ℂ) → Y} (hG : Integrable (fun y ↦ gaussian ι y • G y) (measure ι)) :
+    ∫ y, gaussian ι y • G y ∂measure ι =
+      ∫ y₁, ∫ y₂, (gaussian ι₁ y₁ * gaussian ι₂ y₂) • G (coordSumEquiv ι₁ ι₂ e (y₁, y₂))
+        ∂measure ι₂ ∂measure ι₁ := by
+  classical
+  have he : (1 : ι → ℤˣ) ∘ e = Sum.elim (1 : ι₁ → ℤˣ) (1 : ι₂ → ℤˣ) := by
+    ext (j | j) <;> simp
+  rw [(coordSum he).integral_eq_integral_prod (μ₁ := measure ι₁) (μ₂ := measure ι₂),
+    integral_prod]
+  · simp only [coordSum_equiv, gaussian_coordSumEquiv]
+  · exact ((coordSum he).measurePreserving_equiv (μ := measure ι) (μ₁ := measure ι₁)
+      (μ₂ := measure ι₂)).integrable_comp_emb
+        (coordSum he).equiv.toMeasurableEquiv.measurableEmbedding |>.2 hG
+
 end Splitting
 
 /-! ### Products over a finite set -/
@@ -179,6 +207,20 @@ section Product
 
 /-- The signs `(τ, i) ↦ ε i` on `T × ι`. -/
 abbrev blockSign (S : Type*) (ε : ι → ℤˣ) : S × ι → ℤˣ := fun p ↦ ε p.2
+
+omit [Fintype ι] [DecidableEq ι] in
+variable (S : Type*) in
+/-- The block signs of the positive signs are positive. -/
+@[simp]
+theorem blockSign_one : blockSign S (1 : ι → ℤˣ) = 1 :=
+  (rfl)
+
+omit [Fintype ι] [DecidableEq ι] in
+variable (S : Type*) in
+/-- The block signs of the negated signs are the negated block signs. -/
+@[simp]
+theorem blockSign_neg (ε : ι → ℤˣ) : blockSign S (-ε) = -blockSign S ε :=
+  (rfl)
 
 section BlockSplit
 

@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.Distributions.OrderStatistic.Ranks
 import TauCeti.Probability.Distributions.Relations
 
 /-!
@@ -46,6 +47,12 @@ expected maximum without absolute values: it is at least `1 / √π` for two or 
 `√(log m) / 110` (`TauCeti.Probability.sqrt_log_card_div_le_integral_sup'_stdGaussian`). The latter
 combines `√(log m) / 32 ≤ 𝔼 max_j |g_j|` with `𝔼 max_j |g_j| ≤ 2 𝔼 max_j g_j + 𝔼 |g_1|`, which
 holds because `max_j (-g_j)` has the same law as `max_j g_j`.
+
+The location of the maximum is uniform: each coordinate of the standard Gaussian on
+`EuclideanSpace ℝ ι` is the strict maximum with probability `1 / m`
+(`TauCeti.Probability.measureReal_stdGaussian_forall_ne_lt`), because the coordinates are an
+i.i.d. sample with null singletons, for which this holds by
+`MeasureTheory.Measure.measureReal_pi_forall_ne_lt`.
 
 ## References
 
@@ -146,12 +153,6 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Under the standard Gaussian, the maximum of the coordinates is integrable. -/
-private theorem integrable_sup'_stdGaussian [Nonempty ι] :
-    Integrable (fun x : EuclideanSpace ℝ ι ↦ Finset.univ.sup' Finset.univ_nonempty fun i ↦ x i)
-      (stdGaussian (EuclideanSpace ℝ ι)) :=
-  integrable_finset_sup' _ fun i _ ↦ IsGaussian.integrable_id.eval_piLp i
-
 /-- The expected maximum of the coordinates is at least the mean of one coordinate, `0`. -/
 private theorem integral_sup'_stdGaussian_nonneg [Nonempty ι] :
     0 ≤ ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ x i)
@@ -162,8 +163,8 @@ private theorem integral_sup'_stdGaussian_nonneg [Nonempty ι] :
   have h := integral_eval_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1 i
   rw [multivariateGaussian_zero_one, PiLp.zero_apply] at h
   rw [← h]
-  exact integral_mono (IsGaussian.integrable_id.eval_piLp i) integrable_sup'_stdGaussian
-    fun x ↦ Finset.le_sup' (fun j ↦ x j) (Finset.mem_univ i)
+  exact integral_mono (IsGaussian.integrable_id.eval_piLp i)
+    IsGaussian.integrable_id.sup'_eval_piLp fun x ↦ Finset.le_sup' (fun j ↦ x j) (Finset.mem_univ i)
 
 /-- Under the standard Gaussian, the expected maximum of the absolute values of the coordinates is
 at most twice the expected maximum of the coordinates plus `E |g| = √(2 / π)`. -/
@@ -177,7 +178,7 @@ private theorem integral_sup'_abs_le_stdGaussian [Nonempty ι] :
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   let M (x : EuclideanSpace ℝ ι) := Finset.univ.sup' Finset.univ_nonempty fun i ↦ x i
   let N (x : EuclideanSpace ℝ ι) := Finset.univ.sup' Finset.univ_nonempty fun i ↦ -x i
-  have hM : Integrable M μ := integrable_sup'_stdGaussian
+  have hM : Integrable M μ := IsGaussian.integrable_id.sup'_eval_piLp
   have hN : Integrable N μ :=
     integrable_finset_sup' _ fun i _ ↦ (IsGaussian.integrable_id.eval_piLp (f := id) i).neg
   have hA : Integrable (fun x : EuclideanSpace ℝ ι ↦ |x i₀|) μ :=
@@ -249,7 +250,7 @@ theorem inv_sqrt_pi_le_integral_sup'_stdGaussian [Nontrivial ι] :
       2 * ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun k ↦ x k) ∂μ := by
     rw [← hsum, ← integral_const_mul]
     exact integral_mono ((hi.add hj).add hd)
-      (integrable_sup'_stdGaussian.const_mul 2) hpt
+      (IsGaussian.integrable_id.sup'_eval_piLp.const_mul 2) hpt
   linarith
 
 /-- **The expected maximum of independent standard Gaussians.** For `n ≥ 1` coordinates, the
@@ -286,5 +287,25 @@ theorem sqrt_log_card_div_le_integral_sup'_stdGaussian [Nonempty ι] :
     calc √2 * (√π)⁻¹ ≤ √2 * M := mul_le_mul_of_nonneg_left hpi (sqrt_nonneg 2)
       _ ≤ 23 / 16 * M := mul_le_mul_of_nonneg_right hsqrt2 hM
   linarith
+
+
+/-- **Each coordinate is the strict maximum with equal probability.** For a standard Gaussian
+vector indexed by a finite type `ι`, the coordinate `j` exceeds every other coordinate with
+probability `1 / card ι`. -/
+theorem measureReal_stdGaussian_forall_ne_lt (j : ι) :
+    (stdGaussian (EuclideanSpace ℝ ι)).real {z | ∀ i ≠ j, z i < z j} =
+      (Fintype.card ι : ℝ)⁻¹ := by
+  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  let S := {y : ι → ℝ | ∀ i ≠ j, y i < y j}
+  have hS : MeasurableSet S := by
+    simp only [S, ofPred_forall]
+    exact .iInter fun i ↦ .iInter fun _ ↦ measurableSet_lt (by fun_prop) (by fun_prop)
+  -- The event is the preimage of `S` under `WithLp.ofLp`, since `z i` is `WithLp.ofLp z i`;
+  -- read the standard Gaussian as the product of its coordinate laws.
+  have hpre : {z : EuclideanSpace ℝ ι | ∀ i ≠ j, z i < z j} = WithLp.ofLp ⁻¹' S := rfl
+  rw [hpre, ← map_pi_eq_stdGaussian,
+    map_measureReal_apply (by fun_prop) (hS.preimage (by fun_prop)),
+    Function.LeftInverse.preimage_preimage (WithLp.ofLp_toLp (p := 2)) S]
+  exact (gaussianReal 0 1).measureReal_pi_forall_ne_lt j
 
 end TauCeti.Probability
