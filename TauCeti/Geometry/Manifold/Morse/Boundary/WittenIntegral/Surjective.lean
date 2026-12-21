@@ -113,10 +113,7 @@ private theorem exists_isOpen_forall_flow_notMem (h : hX.IsMorseSmale)
     · exact hxcrit (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.val.property)
     · exact hxcrit (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.val.property)
     · obtain ⟨s, hs⟩ := (hX.flow.mem_orbit_iff).1 hs
-      have hne : p.val.val ≠ q.val.val := fun he ↦ by
-        have := hpq p q
-        rw [Subtype.ext he] at this
-        omega
+      have hne : p.val.val ≠ q.val.val := ne_of_manifoldMorseIndex_eq_add_one (hpq p q)
       have heq : hX.flow s y = hX.flow 0 x := by rw [Flow.map_zero_apply]; exact hs
       exact hy.2 (hX.eq_of_flow_eq_flow hne hy.1 hx heq).2.2
   · exact mem_iUnion₂_of_mem (i := p) (j := q) <| mem_biUnion (x := y) ⟨hy, hyx⟩ <|
@@ -186,10 +183,8 @@ private theorem exists_wittenIntegralOne_single (h : hX.IsMorseSmale) (t : ℝ)
     hf (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.val.property) p.property
   set q₀ : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0} :=
     ⟨⟨b 0, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hb 0).1⟩, (hb 0).2⟩
-  have hpq₀ : p.val.val ≠ b 0 := fun he ↦ by
-    have := p.property
-    rw [show p.val = q₀.val from Subtype.ext he, q₀.property] at this
-    exact zero_ne_one this
+  have hpq₀ : p.val.val ≠ b 0 :=
+    ne_of_manifoldMorseIndex_eq_add_one (by rw [p.property, q₀.property])
   have hx : w 0 ∈ hX.morseTrajectorySlice p.val.val q₀.val.val := by
     rw [hslice _ hpq₀]
     exact mem_image_of_mem w rfl
