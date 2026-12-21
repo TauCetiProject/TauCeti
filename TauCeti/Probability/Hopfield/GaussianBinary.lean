@@ -89,15 +89,8 @@ theorem gaussBinaryWeight_eq_mul_prod_gaussianPDFReal {β : ℝ} (hβ : 0 ≤ β
     gaussBinaryWeight ξ β x z =
       (2 * π) ^ ((Fintype.card κ : ℝ) / 2) * exp (β * Fintype.card ι * ‖overlap ξ x‖ ^ 2 / 2) *
         ∏ μ, gaussianPDFReal (hiddenMean ξ β x μ) 1 (z μ) := by
-  have hd := Probability.prod_gaussianPDFReal_zero_one κ (fun μ ↦ z μ - hiddenMean ξ β x μ)
-  simp only [gaussianPDFReal_sub, zero_add] at hd
-  -- Cancel the Gaussian normalisation before comparing the two quadratic exponents.
-  rw [hd, mul_mul_mul_comm, ← Real.rpow_add (by positivity)]
-  simp only [neg_div, add_neg_cancel, Real.rpow_zero, one_mul]
-  rw [← exp_add, gaussBinaryWeight_def, ← sum_sq_hiddenMean ξ hβ]
-  congr 1
-  simp only [sub_sq, mul_assoc, sum_add_distrib, sum_sub_distrib, ← mul_sum]
-  ring
+  rw [gaussBinaryWeight_def, Probability.exp_neg_sum_sq_div_two_add_sum_mul_eq,
+    sum_sq_hiddenMean ξ hβ]
 
 /-- Given the visible configuration, the hidden coordinates are independent normal variables
 of variance one, centred at `hiddenMean`. -/
