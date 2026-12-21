@@ -24,7 +24,7 @@ universe u v y
 
 namespace TauCeti
 
-namespace CommHopfAlgCat.IsShortExact
+namespace CommHopfAlgCat
 
 variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R} {p : Q ⟶ G} {i : G ⟶ N}
 
@@ -38,6 +38,8 @@ theorem sectionProductAlgHom_toLinearMap (i : G ⟶ N) (s : G →ₐ[R] Q) :
     TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_eq_coe i.hom.toAlgHom,
     BialgHom.toAlgHom_toLinearMap, BialgHom.toCoalgHom_toLinearMap]
 
+namespace IsShortExact
+
 /-- Induction preserves epimorphisms for a flat group with a section of the quotient map. This
 holds for a split extension, and for a short exact sequence with finite constant quotient
 and a chosen lift of each quotient element over the base. -/
@@ -48,6 +50,8 @@ theorem preservesEpimorphisms_inducedFunctor [Module.Flat R G]
   rw [← sectionProductAlgHom_toLinearMap, AlgHom.coe_toLinearMap]
   exact h.sectionProductAlgHom_bijective s hs
 
-end CommHopfAlgCat.IsShortExact
+end IsShortExact
+
+end CommHopfAlgCat
 
 end TauCeti

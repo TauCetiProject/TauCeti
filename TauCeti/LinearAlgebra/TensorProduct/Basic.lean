@@ -869,28 +869,3 @@ theorem lTensor_sum {R P Q M ι : Type*} [CommSemiring R] [AddCommMonoid P] [Add
   simp only [← coe_lTensorHom, map_sum]
 
 end LinearMap
-
-open scoped TensorProduct
-
-namespace LinearMap
-
-section
-
-variable {R C D V : Type*} [CommSemiring R]
-variable [AddCommMonoid C] [Module R C] [AddCommMonoid D] [Module R D]
-variable [AddCommMonoid V] [Module R V]
-
-/-- Applying a map to the last factor commutes with the inverse associator. -/
-theorem lTensor_assoc_symm {M : Type*} [AddCommMonoid M] [Module R M] (B : M →ₗ[R] D ⊗[R] C)
-    {X : Type*} [AddCommMonoid X] [Module R X]
-    (φ : C →ₗ[R] X) (t : V ⊗[R] M) :
-    φ.lTensor (V ⊗[R] D) ((TensorProduct.assoc R V D C).symm (B.lTensor V t)) =
-      (TensorProduct.assoc R V D X).symm ((φ.lTensor D ∘ₗ B).lTensor V t) := by
-  rw [LinearMap.lTensor_comp_apply]
-  simpa only [LinearMap.lTensor_def, TensorProduct.map_id] using
-    TensorProduct.map_map_assoc_symm (LinearMap.id : V →ₗ[R] V)
-      (LinearMap.id : D →ₗ[R] D) φ (B.lTensor V t)
-
-end
-
-end LinearMap

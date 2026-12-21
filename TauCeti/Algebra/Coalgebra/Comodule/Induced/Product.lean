@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Hom
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
@@ -40,8 +39,68 @@ it also preserves limits, giving exactness.
 
 public section
 
-open CategoryTheory
 open scoped TensorProduct
+
+namespace CoalgHom
+
+section
+
+variable {R C D W : Type*} [CommSemiring R]
+variable [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
+variable [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
+variable [AddCommMonoid W] [Module R W]
+
+/-- The map `(f ⊗ g) ∘ Δ : C → D ⊗ W`, `c ↦ ∑ f c₁ ⊗ g c₂`, for a morphism of coalgebras
+`f : C → D` and a linear map `g : C → W`. -/
+noncomputable def mapComul (f : C →ₗc[R] D) (g : C →ₗ[R] W) : C →ₗ[R] D ⊗[R] W :=
+  TensorProduct.map (f : C →ₗ[R] D) g ∘ₗ Coalgebra.comul
+
+/-- The linear map defining the product coordinates. -/
+theorem mapComul_def (f : C →ₗc[R] D) (g : C →ₗ[R] W) :
+    mapComul f g = TensorProduct.map (f : C →ₗ[R] D) g ∘ₗ Coalgebra.comul := (rfl)
+
+/-- The value of `(f ⊗ g) ∘ Δ`. -/
+theorem mapComul_apply (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
+    mapComul f g c = TensorProduct.map (f : C →ₗ[R] D) g (Coalgebra.comul (R := R) c) :=
+  (rfl)
+
+/-- The map `(f ⊗ g) ∘ Δ` commutes with the two coaction maps. When `D` is a
+coalgebra, this makes it a morphism of left `D`-comodules. -/
+theorem lTensor_mapComul {C : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+    (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
+    (mapComul f g).lTensor D ((f : C →ₗ[R] D).rTensor C (Coalgebra.comul c)) =
+      TensorProduct.assoc R D D W
+        ((Coalgebra.comul (R := R) (A := D)).rTensor W (mapComul f g c)) := by
+  have h := TauCeti.Comodule.lTensor_map_comp_comul_rTensor_coact
+    (C := C) (f : C →ₗ[R] D) (f : C →ₗ[R] D) g c
+  rw [TauCeti.Comodule.instSelf_coact, CoalgHomClass.map_comp_comul,
+    LinearMap.rTensor_comp_apply, ← LinearMap.comp_apply (g := g.lTensor C),
+    LinearMap.rTensor_comp_lTensor] at h
+  exact h
+
+end
+
+section
+
+variable {R C D W : Type*} [CommSemiring R]
+variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
+variable [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
+variable [AddCommMonoid W] [Module R W]
+
+/-- The counit of `D` recovers `g` from `(f ⊗ g) ∘ Δ`. -/
+@[simp]
+theorem lid_rTensor_counit_mapComul (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
+    TensorProduct.lid R W ((Coalgebra.counit (R := R) (A := D)).rTensor W (mapComul f g c)) =
+      g c := by
+  rw [mapComul_apply, LinearMap.rTensor_map, CoalgHomClass.counit_comp,
+    ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul]
+  simp
+
+end
+
+end CoalgHom
+
+open CategoryTheory
 
 namespace TauCeti
 
@@ -71,7 +130,10 @@ private theorem lTensor_mapComul_of_mem {t : V ⊗[R] C} (ht : t ∈ induced f V
     (mapComul f g).lTensor V t = TensorProduct.assoc R V D W
       ((coact (R := R) (C := D) (M := V)).rTensor W (g.lTensor V t)) := by
   have h := congrArg (g.lTensor (V ⊗[R] D)) ((mem_induced_iff f).mp ht)
-  rw [LinearMap.lTensor_assoc_symm, LinearMap.lTensor_rTensor_comm] at h
+  rw [LinearMap.lTensor_rTensor_comm, LinearMap.lTensor_tensor] at h
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply] at h
+  rw [← LinearMap.lTensor_comp_apply] at h
   rw [h, LinearEquiv.apply_symm_apply]
   refine congrArg (fun e : C →ₗ[R] D ⊗[R] W ↦ e.lTensor V t) ?_
   rw [← LinearMap.comp_assoc, LinearMap.lTensor_comp_rTensor, mapComul_def]
@@ -83,8 +145,10 @@ private theorem mem_induced_of_lTensor_mapComul (hg : Function.Bijective (mapCom
     t ∈ induced f V := by
   rw [mem_induced_iff]
   apply (bijective_lTensor_mapComul hg (V ⊗[R] D)).injective
-  rw [LinearMap.lTensor_assoc_symm, LinearMap.lTensor_rTensor_comm, ht,
-    TensorProduct.rTensor_coact_assoc, ← ht, ← LinearMap.lTensor_comp_apply]
+  rw [LinearMap.lTensor_rTensor_comm, LinearMap.lTensor_tensor]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+  rw [← LinearMap.lTensor_comp_apply, ht, TensorProduct.rTensor_coact_assoc, ← ht,
+    ← LinearMap.lTensor_comp_apply]
   refine congrArg (fun e : C →ₗ[R] D ⊗[R] (D ⊗[R] W) ↦
     (TensorProduct.assoc R V D (D ⊗[R] W)).symm (e.lTensor V t)) ?_
   exact LinearMap.ext fun c ↦ (lTensor_mapComul f g c).symm

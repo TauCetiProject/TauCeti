@@ -458,17 +458,12 @@ theorem rTensor_coact_assoc (x : V ⊗[R] W) :
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul v w =>
-    have move (t : V ⊗[R] D) :
-        (coact (R := R) (C := D) (M := V)).rTensor (D ⊗[R] W)
-          (TensorProduct.assoc R V D W (t ⊗ₜ[R] w)) =
-          TensorProduct.assoc R (V ⊗[R] D) D W
-            ((coact (R := R) (C := D) (M := V)).rTensor D t ⊗ₜ[R] w) := by
-      simpa only [LinearMap.rTensor_def, TensorProduct.map_id, TensorProduct.map_tmul,
-        LinearMap.id_apply] using TensorProduct.map_map_assoc
-          (coact (R := R) (C := D) (M := V)) (LinearMap.id : D →ₗ[R] D)
-          (LinearMap.id : W →ₗ[R] W) (t ⊗ₜ[R] w)
-    -- Naturality moves the coaction through the associator. Apply coassociativity on V.
-    rw [LinearMap.rTensor_tmul, move, ← coassoc_symm_apply]
+    -- Naturality moves the coaction through the associator (`LinearMap.rTensor_tensor`).
+    -- Apply coassociativity on V.
+    rw [LinearMap.rTensor_tmul, LinearMap.rTensor_tensor]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+      LinearMap.rTensor_tmul]
+    rw [← coassoc_symm_apply]
     -- The pentagon identity reassociates the result with W on the right.
     rw [TensorProduct.assoc_tensor, LinearMap.lTensor_comp_apply]
     simp only [LinearEquiv.trans_apply, LinearEquiv.rTensor_tmul,
