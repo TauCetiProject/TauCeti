@@ -174,7 +174,9 @@ private def crossingPolynomialFamilyMap :
       invariantPolynomialFamilies I (Fin n) k] QuiverHeckeAlgebra P n :=
   let φ : ((Fin n → I) → MvPolynomial (Fin n) k) →ₐ[
       invariantPolynomialFamilies I (Fin n) k] QuiverHeckeAlgebra P n :=
-    { (polynomialFamilyMap P n).toRingHom with commutes' := fun _ => rfl }
+    { (polynomialFamilyMap P n).toRingHom with
+      commutes' := fun f => by
+        simp [algebraMap_invariantPolynomialFamilies_apply, Subalgebra.algebraMap_apply] }
   LinearMap.lsum (invariantPolynomialFamilies I (Fin n) k) _
     (invariantPolynomialFamilies I (Fin n) k) fun w =>
       LinearMap.mulLeft _ ((ω w).map psi).prod ∘ₗ φ.toLinearMap
