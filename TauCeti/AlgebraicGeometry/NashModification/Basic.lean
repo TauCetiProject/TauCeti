@@ -28,7 +28,9 @@ point by the limits of the tangent spaces at nearby smooth points.
 
 Over `U` the Grassmannian of the finite locally free sheaf `F|_U` of rank `r` is `U` itself, so
 `σ_U` is the only morphism `U ⟶ G(r, F)` over the inclusion of `U`
-(`AlgebraicGeometry.Scheme.Modules.eq_nashModificationSection`). Consequently `π_N` is an
+(`AlgebraicGeometry.Scheme.Modules.eq_nashModificationSection`); more generally, every morphism
+to `G(r, F)` over a morphism `j` to `U` is `j ≫ σ_U`
+(`AlgebraicGeometry.Scheme.Modules.eq_comp_nashModificationSection`). Consequently `π_N` is an
 isomorphism over `U` (`AlgebraicGeometry.Scheme.Modules.nashModificationRestrictIso`), with no
 hypothesis on `X`. When `U` is reduced, the Nash modification is reduced and its support is the
 closure of `σ_U(U)`, by the general `AlgebraicGeometry.Scheme.Hom.isReduced_image` and
@@ -37,7 +39,8 @@ it, and it does not change when `U` is replaced by a smaller open that is still 
 (`AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_of_le`, which needs only that the
 smaller open is scheme-theoretically dense). When `F` is of finite type,
 `π_N` is proper. If `F` is finite locally free of rank `r` on all of `X`, then `π_N` is an
-isomorphism for `U = X`, and for every dense `U` when `X` is reduced.
+isomorphism for `U = X`, more generally for every scheme-theoretically dense `U`, and so for every
+dense `U` when `X` is reduced.
 
 ## Main definitions
 
@@ -53,7 +56,10 @@ isomorphism for `U = X`, and for every dense `U` when `X` is reduced.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.eq_nashModificationSection`: uniqueness of `σ_U`.
+* `AlgebraicGeometry.Scheme.Modules.eq_comp_nashModificationSection`: uniqueness of `σ_U`; every
+  morphism to `G(r, F)` over a morphism `j` to `U` is `j ≫ σ_U`.
+* `AlgebraicGeometry.Scheme.Modules.eq_nashModificationSection`: `σ_U` is the only morphism
+  `U ⟶ G(r, F)` over the inclusion of `U`.
 * `AlgebraicGeometry.Scheme.Modules.isProper_nashModificationToBase`: `π_N` is proper when `F` is
   of finite type.
 * `AlgebraicGeometry.Scheme.Modules.dense_preimage_nashModificationToBase`: for reduced `U`, the
@@ -61,6 +67,8 @@ isomorphism for `U = X`, and for every dense `U` when `X` is reduced.
 * `AlgebraicGeometry.Scheme.Modules.ker_nashModificationSection_of_le`: independence of the open.
 * `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_of_eq_top`: if `F` is finite
   locally free of rank `r` on `X`, the Nash modification along `U = X` is `X`.
+* `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_of_isSchemeTheoreticallyDominant`:
+  the same along every scheme-theoretically dense open `U`.
 * `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationToBase_of_dense`: if moreover `X` is
   reduced, the Nash modification along every dense open `U` is `X`.
 
@@ -101,20 +109,20 @@ theorem nashModificationSection_toBase :
     nashModificationSection F r U hF hr ≫ grassmannianToBase F r = U.ι :=
   Scheme.Modules.Hom.grassmannianClassifyingHom_toBase _ _
 
-include hF hr in
-/-- Two morphisms to `G(r, F)` lying over the same morphism `T ⟶ U ⟶ X` are equal: over `U`, the
-Grassmannian of the finite locally free sheaf `F|_U` of rank `r` is `U`. -/
-private theorem nashModification_hom_ext {T : Scheme.{u}} {a b : T ⟶ grassmannian F r} (j : T ⟶ U)
-    (ha : a ≫ grassmannianToBase F r = j ≫ U.ι) (hb : b ≫ grassmannianToBase F r = j ≫ U.ι) :
-    a = b :=
+/-- **Uniqueness of `σ_U`.** A morphism `T ⟶ G(r, F)` lying over a morphism `j : T ⟶ U` followed
+by the inclusion of `U` factors as `j ≫ σ_U`: over `U`, the Grassmannian of the finite locally free
+sheaf `F|_U` of rank `r` is `U`. -/
+theorem eq_comp_nashModificationSection {T : Scheme.{u}} (j : T ⟶ U)
+    (f : T ⟶ grassmannian F r) (hf : f ≫ grassmannianToBase F r = j ≫ U.ι) :
+    f = j ≫ nashModificationSection F r U hF hr :=
   have := FiniteLocallyFreeSheaf.isIso_grassmannianToBase_of_rank_eq ⟨_, hF⟩ hr
-  grassmannian_hom_ext_of_mono F r U.ι j ha hb
+  grassmannian_hom_ext_of_mono F r U.ι j hf (by simp)
 
-/-- **Uniqueness of `σ_U`.** Every morphism `U ⟶ G(r, F)` over the inclusion of `U` is the
-morphism classifying the identity quotient of `F|_U`. -/
+/-- Every morphism `U ⟶ G(r, F)` over the inclusion of `U` is the morphism `σ_U` classifying the
+identity quotient of `F|_U`. -/
 theorem eq_nashModificationSection (f : U.toScheme ⟶ grassmannian F r)
-    (hf : f ≫ grassmannianToBase F r = U.ι) : f = nashModificationSection F r U hF hr :=
-  nashModification_hom_ext F r U hF hr (𝟙 _) (by simpa using hf) (by simp)
+    (hf : f ≫ grassmannianToBase F r = U.ι) : f = nashModificationSection F r U hF hr := by
+  simpa using eq_comp_nashModificationSection F r U hF hr (𝟙 _) f (by simpa using hf)
 
 /-- For opens `U' ≤ U` over which `F` is finite locally free of rank `r`, the morphism `σ_{U'}`
 is the restriction of `σ_U`. -/
@@ -192,10 +200,11 @@ def nashModificationRestrictIso :
   hom_inv_id := by
     rw [← cancel_mono ((nashModificationToBase F r U hF hr ⁻¹ᵁ U).ι ≫
       nashModificationι F r U hF hr), Category.assoc, IsOpenImmersion.lift_fac_assoc,
-      Category.id_comp]
-    refine nashModification_hom_ext F r U hF hr (nashModificationToBase F r U hF hr ∣_ U) ?_ ?_
-    · simp
-    · rw [Category.assoc, nashModificationι_grassmannianToBase, morphismRestrict_ι]
+      Category.id_comp, eq_comp_nashModificationSection F r U hF hr
+        (nashModificationToBase F r U hF hr ∣_ U)
+        ((nashModificationToBase F r U hF hr ⁻¹ᵁ U).ι ≫ nashModificationι F r U hF hr)
+        (by rw [Category.assoc, nashModificationι_grassmannianToBase, morphismRestrict_ι])]
+    simp
   inv_hom_id := by
     rw [← cancel_mono U.ι, Category.assoc, morphismRestrict_ι, IsOpenImmersion.lift_fac_assoc,
       toNashModification_nashModificationToBase, Category.id_comp]
@@ -250,16 +259,16 @@ theorem ker_nashModificationSection_of_le {U' : X.Opens} (hle : U' ≤ U)
   rw [← homOfLE_nashModificationSection F r U hF hr hle hF' hr',
     Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant]
 
-/-- **Trivial case.** If `X` is reduced and `F` is finite locally free of constant rank `r` on all
-of `X`, the projection of the Nash modification along any dense open `U` is an isomorphism. -/
-theorem isIso_nashModificationToBase_of_dense [IsReduced X]
+/-- **Trivial case.** If `F` is finite locally free of constant rank `r` on all of `X`, the
+projection of the Nash modification along any scheme-theoretically dense open `U` is an
+isomorphism. -/
+theorem isIso_nashModificationToBase_of_isSchemeTheoreticallyDominant
+    [IsSchemeTheoreticallyDominant (X.homOfLE (le_top : U ≤ ⊤))]
     (hFX : Scheme.Modules.isFiniteLocallyFree (⊤ : X.Opens)
       ((Scheme.Modules.pullback (⊤ : X.Opens).ι).obj F))
     (hrX : ∀ x, FiniteLocallyFreeSheaf.rank
-      ⟨(Scheme.Modules.pullback (⊤ : X.Opens).ι).obj F, hFX⟩ x = r)
-    (hU : Dense (U : Set X)) :
+      ⟨(Scheme.Modules.pullback (⊤ : X.Opens).ι).obj F, hFX⟩ x = r) :
     IsIso (nashModificationToBase F r U hF hr) := by
-  have := Opens.isSchemeTheoreticallyDominant_homOfLE (by simp [hU.closure_eq]) (le_top : U ≤ ⊤)
   have hker : (nashModificationι F r ⊤ hFX hrX).ker = (nashModificationι F r U hF hr).ker := by
     rw [Scheme.IdealSheafData.ker_subschemeι, Scheme.IdealSheafData.ker_subschemeι,
       ker_nashModificationSection_of_le F r ⊤ hFX hrX le_top hF hr]
@@ -268,6 +277,18 @@ theorem isIso_nashModificationToBase_of_dense [IsReduced X]
   rw [nashModificationToBase_def, ← IsClosedImmersion.lift_fac _ _ hker.le, Category.assoc,
     nashModificationι_grassmannianToBase]
   infer_instance
+
+/-- **Trivial case.** If `X` is reduced and `F` is finite locally free of constant rank `r` on all
+of `X`, the projection of the Nash modification along any dense open `U` is an isomorphism. -/
+theorem isIso_nashModificationToBase_of_dense [IsReduced X]
+    (hFX : Scheme.Modules.isFiniteLocallyFree (⊤ : X.Opens)
+      ((Scheme.Modules.pullback (⊤ : X.Opens).ι).obj F))
+    (hrX : ∀ x, FiniteLocallyFreeSheaf.rank
+      ⟨(Scheme.Modules.pullback (⊤ : X.Opens).ι).obj F, hFX⟩ x = r)
+    (hU : Dense (U : Set X)) :
+    IsIso (nashModificationToBase F r U hF hr) :=
+  have := Opens.isSchemeTheoreticallyDominant_homOfLE (by simp [hU.closure_eq]) (le_top : U ≤ ⊤)
+  isIso_nashModificationToBase_of_isSchemeTheoreticallyDominant F r U hF hr hFX hrX
 
 end
 
