@@ -19,8 +19,8 @@ field of characteristic zero. The seminormal matrices are rational, so the chara
 over `ℚ`, where the seminormal block is the Specht module
 (`TauCeti.TypeAHeckeAlgebra.spechtEquivSeminormalBlock`). Together with
 `TauCeti.TypeAHeckeAlgebra.finrank_range_seminormalCentralIdempotent_of_character_eq_sum`, this
-computes the dimensions of the images of the central Young idempotents on modules described by
-symmetric-group characters.
+computes the dimensions of the images of the central Young idempotents on finite-dimensional
+modules whose characters are multiplicity-free sums of Specht characters.
 
 ## Main results
 

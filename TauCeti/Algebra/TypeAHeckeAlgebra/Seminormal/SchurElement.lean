@@ -44,8 +44,8 @@ At a group-algebra parameter `q = q⁻¹`, comparing the canonical trace with th
 regular representation gives `c_μ = n! / f^μ`. So `z_μ = (f^μ / n!) ∑_w χ^μ(w⁻¹) w`, the
 classical formula for the central idempotents of the group algebra of the symmetric group.
 In characteristic zero the rank of an idempotent is its trace, so on a finite-dimensional module
-whose character is a sum of seminormal block characters the image of `z_Λ` has dimension `f^Λ`
-or `0`.
+whose character is a multiplicity-free sum of seminormal block characters, the sum of `χ^μ` over
+a set of shapes `μ`, the image of `z_Λ` has dimension `f^Λ` or `0`.
 
 ## Main definitions
 
