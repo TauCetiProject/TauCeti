@@ -46,7 +46,7 @@ def toModuleHom (f : (pullback j).obj E ⟶ (pullback j).obj F) :
   eqToHom (pullback_obj_obj j E).symm ≫ f.hom ≫ eqToHom (pullback_obj_obj j F)
 
 /-- Morphisms between pullbacks agree if their underlying module morphisms agree. -/
-theorem openHom_ext {f g : (pullback j).obj E ⟶ (pullback j).obj F}
+theorem hom_ext_of_toModuleHom_eq {f g : (pullback j).obj E ⟶ (pullback j).obj F}
     (h : toModuleHom f = toModuleHom g) : f = g := ObjectProperty.hom_ext _ <| by
   simpa [toModuleHom] using congrArg (fun k ↦ eqToHom (pullback_obj_obj j E)
     ≫ k ≫ eqToHom (pullback_obj_obj j F).symm) h
@@ -101,23 +101,38 @@ theorem toModuleHom_restrictOpenHom (h : V ≤ U)
     Functor.map_comp, eqToHom_map, eqToHom_trans]
 
 @[simp] lemma restrictOpenHom_rfl (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
-    restrictOpenHom le_rfl f = f := openHom_ext <| (toModuleHom_restrictOpenHom le_rfl f).trans <|
+    restrictOpenHom le_rfl f = f :=
+  hom_ext_of_toModuleHom_eq <| (toModuleHom_restrictOpenHom le_rfl f).trans <|
   Scheme.Modules.pullbackComp_conjugate_id (ι U) (X.homOfLE le_rfl)
     (Scheme.homOfLE_rfl X U) (X.homOfLE_ι le_rfl) (toModuleHom f)
-lemma restrictOpenHom_trans {W : X.Opens} (h₁ : V ≤ U) (h₂ : W ≤ V)
+@[simp] lemma restrictOpenHom_trans {W : X.Opens} (h₁ : V ≤ U) (h₂ : W ≤ V)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
-    restrictOpenHom h₂ (restrictOpenHom h₁ f) = restrictOpenHom (h₂.trans h₁) f := openHom_ext <| by
+    restrictOpenHom h₂ (restrictOpenHom h₁ f) = restrictOpenHom (h₂.trans h₁) f :=
+  hom_ext_of_toModuleHom_eq <| by
   rw [toModuleHom_restrictOpenHom, toModuleHom_restrictOpenHom, toModuleHom_restrictOpenHom]
   exact Scheme.Modules.pullbackComp_conjugate_comp (ι U) (ι V) (ι W) (X.homOfLE h₁) (X.homOfLE h₂)
     (X.homOfLE (h₂.trans h₁)) (X.homOfLE_ι h₁) (X.homOfLE_ι h₂) (X.homOfLE_homOfLE h₂ h₁)
     (X.homOfLE_ι (h₂.trans h₁)) (toModuleHom f)
 @[simp] lemma restrictOpenHom_id (h : V ≤ U) (E : FiniteLocallyFreeSheaf X) :
     restrictOpenHom h (𝟙 ((pullback (ι U)).obj E)) = 𝟙 _ := by simp [restrictOpenHom]
-lemma restrictOpenHom_comp (h : V ≤ U) {G : FiniteLocallyFreeSheaf X}
+@[simp] lemma restrictOpenHom_comp (h : V ≤ U) {G : FiniteLocallyFreeSheaf X}
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F)
     (g : (pullback (ι U)).obj F ⟶ (pullback (ι U)).obj G) :
     restrictOpenHom h (f ≫ g) = restrictOpenHom h f ≫ restrictOpenHom h g := by
   simp [restrictOpenHom]
+
+instance (h : V ≤ U)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) [IsIso f] :
+    IsIso (restrictOpenHom h f) :=
+  ⟨restrictOpenHom h (inv f), by rw [← restrictOpenHom_comp, IsIso.hom_inv_id, restrictOpenHom_id],
+    by rw [← restrictOpenHom_comp, IsIso.inv_hom_id, restrictOpenHom_id]⟩
+
+@[simp] lemma restrictOpenHom_inv (h : V ≤ U)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) [IsIso f] :
+    restrictOpenHom h (inv f) = inv (restrictOpenHom h f) := by
+  apply IsIso.eq_inv_of_hom_inv_id
+  rw [← restrictOpenHom_comp, IsIso.hom_inv_id, restrictOpenHom_id]
+
 @[simp] lemma restrictOpenHom_map (h : V ≤ U) (f : E ⟶ F) :
     restrictOpenHom h ((pullback (ι U)).map f) = (pullback (ι V)).map f := by
   let c := (eqToIso (congrArg (fun k ↦ pullback k) (X.homOfLE_ι h))).symm ≪≫
@@ -172,18 +187,32 @@ theorem toModuleHom_pullbackOpenHom (hle : V ≤ g ⁻¹ᵁ U)
 
 @[simp] lemma pullbackOpenHom_id (hle : V ≤ g ⁻¹ᵁ U) (E : FiniteLocallyFreeSheaf X) :
     pullbackOpenHom g hle (𝟙 ((pullback (ι U)).obj E)) = 𝟙 _ := by simp [pullbackOpenHom]
-lemma pullbackOpenHom_comp (hle : V ≤ g ⁻¹ᵁ U) {G : FiniteLocallyFreeSheaf X}
+@[simp] lemma pullbackOpenHom_comp (hle : V ≤ g ⁻¹ᵁ U) {G : FiniteLocallyFreeSheaf X}
     (f₁ : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F)
     (f₂ : (pullback (ι U)).obj F ⟶ (pullback (ι U)).obj G) :
     pullbackOpenHom g hle (f₁ ≫ f₂) = pullbackOpenHom g hle f₁ ≫ pullbackOpenHom g hle f₂ := by
   simp [pullbackOpenHom]
+
+instance (hle : V ≤ g ⁻¹ᵁ U)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) [IsIso f] :
+    IsIso (pullbackOpenHom g hle f) :=
+  ⟨pullbackOpenHom g hle (inv f),
+    by rw [← pullbackOpenHom_comp, IsIso.hom_inv_id, pullbackOpenHom_id],
+    by rw [← pullbackOpenHom_comp, IsIso.inv_hom_id, pullbackOpenHom_id]⟩
+
+@[simp] lemma pullbackOpenHom_inv (hle : V ≤ g ⁻¹ᵁ U)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) [IsIso f] :
+    pullbackOpenHom g hle (inv f) = inv (pullbackOpenHom g hle f) := by
+  apply IsIso.eq_inv_of_hom_inv_id
+  rw [← pullbackOpenHom_comp, IsIso.hom_inv_id, pullbackOpenHom_id]
+
 @[simp] lemma pullbackOpenHom_map (hle : V ≤ g ⁻¹ᵁ U) (f : E ⟶ F) :
     pullbackOpenHom g hle ((pullback (ι U)).map f) = (pullback (ι V)).map ((pullback g).map f) := by
   exact NatIso.naturality_2 (pullbackCompIsoOfCommSq ⟨Scheme.Hom.resLE_comp_ι g hle⟩).symm f
-lemma restrictOpenHom_pullbackOpenHom {V' : X'.Opens} (hV : V' ≤ V) (hle : V ≤ g ⁻¹ᵁ U)
+@[simp] lemma restrictOpenHom_pullbackOpenHom {V' : X'.Opens} (hV : V' ≤ V) (hle : V ≤ g ⁻¹ᵁ U)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     restrictOpenHom hV (pullbackOpenHom g hle f) = pullbackOpenHom g (hV.trans hle) f :=
-  openHom_ext <| by
+  hom_ext_of_toModuleHom_eq <| by
     rw [toModuleHom_restrictOpenHom, toModuleHom_pullbackOpenHom, toModuleHom_pullbackOpenHom]
     have hnat_l := (Scheme.Modules.pullbackComp (X'.homOfLE hV) (ι V)).inv.naturality
       (eqToHom (pullback_obj_obj g E))
@@ -201,10 +230,11 @@ lemma restrictOpenHom_pullbackOpenHom {V' : X'.Opens} (hV : V' ≤ V) (hle : V �
     simp only [← Functor.map_comp_assoc]
     rw [reassoc_of% hcore]
     simp only [Functor.map_comp, eqToHom_map, Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
-lemma pullbackOpenHom_restrictOpenHom {U' : X.Opens} (hU : U' ≤ U) (hle' : V ≤ g ⁻¹ᵁ U')
+@[simp] lemma pullbackOpenHom_restrictOpenHom {U' : X.Opens} (hU : U' ≤ U) (hle' : V ≤ g ⁻¹ᵁ U')
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     pullbackOpenHom g hle' (restrictOpenHom hU f) =
-      pullbackOpenHom g (hle'.trans (Set.preimage_mono hU)) f := openHom_ext <| by
+      pullbackOpenHom g (hle'.trans (Set.preimage_mono hU)) f :=
+  hom_ext_of_toModuleHom_eq <| by
   rw [toModuleHom_pullbackOpenHom, toModuleHom_restrictOpenHom, toModuleHom_pullbackOpenHom]
   have hcore := Scheme.Modules.pullbackCompIsoOfCommSq_conjugate_paste g
     (X.homOfLE_ι hU) (X'.homOfLE_ι (le_refl V))
@@ -217,32 +247,33 @@ lemma pullbackOpenHom_restrictOpenHom {U' : X.Opens} (hU : U' ≤ U) (hle' : V �
 
 end PullbackHom
 
-/-- Pullback of morphisms on opens commutes with equivariant shifts `h ≫ σ = σ' ≫ h`. -/
-lemma pullbackOpenHom_equivariant {X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
-    (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) {Uσ : X.Opens} {V Vσ' : X'.Opens}
-    (hUσ : Uσ ≤ σ ⁻¹ᵁ U) (hV : V ≤ h ⁻¹ᵁ U) (hVσ' : Vσ' ≤ σ' ⁻¹ᵁ V) (hVh : Vσ' ≤ h ⁻¹ᵁ Uσ)
+/-- Iterated pullback on opens commutes with the comparison for a square of schemes. -/
+lemma pullbackOpenHom_pullbackOpenHom_of_commSq {Y Z W : Scheme.{u}}
+    {p : Y ⟶ X} {q : W ⟶ Y} {r : Z ⟶ X} {s : W ⟶ Z} (sq : CommSq s q r p)
+    {U' : Z.Opens} {V : Y.Opens} {V' : W.Opens}
+    (hr : U' ≤ r ⁻¹ᵁ U) (hp : V ≤ p ⁻¹ᵁ U) (hq : V' ≤ q ⁻¹ᵁ V) (hs : V' ≤ s ⁻¹ᵁ U')
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
-    pullbackOpenHom σ' hVσ' (pullbackOpenHom h hV f) =
-      (pullback (ι Vσ')).map ((pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).hom.app E) ≫
-        pullbackOpenHom h hVh (pullbackOpenHom σ hUσ f) ≫
-        (pullback (ι Vσ')).map ((pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app F) := by
-  let sqV : CommSq (σ'.resLE V Vσ' hVσ') (ι Vσ') (ι V) σ' := ⟨Scheme.Hom.resLE_comp_ι σ' hVσ'⟩
-  let sqHσ : CommSq (h.resLE Uσ Vσ' hVh) (ι Vσ') (ι Uσ) h := ⟨Scheme.Hom.resLE_comp_ι h hVh⟩
-  apply openHom_ext
+    pullbackOpenHom q hq (pullbackOpenHom p hp f) =
+      (pullback (ι V')).map ((pullbackCompIsoOfCommSq sq.flip).hom.app E) ≫
+        pullbackOpenHom s hs (pullbackOpenHom r hr f) ≫
+        (pullback (ι V')).map ((pullbackCompIsoOfCommSq sq.flip).inv.app F) := by
+  let sqV : CommSq (q.resLE V V' hq) (ι V') (ι V) q := ⟨Scheme.Hom.resLE_comp_ι q hq⟩
+  let sqS : CommSq (s.resLE U' V' hs) (ι V') (ι U') s := ⟨Scheme.Hom.resLE_comp_ι s hs⟩
+  apply hom_ext_of_toModuleHom_eq
   simp only [toModuleHom_pullbackOpenHom, toModuleHom_comp, toModuleHom_map]
   have hL := (Scheme.Modules.pullbackCompIsoOfCommSq sqV).inv.naturality
-    (eqToHom (pullback_obj_obj h E))
+    (eqToHom (pullback_obj_obj p E))
   have hR := (Scheme.Modules.pullbackCompIsoOfCommSq sqV).hom.naturality
-    (eqToHom (pullback_obj_obj h F).symm)
-  have hL' := (Scheme.Modules.pullbackCompIsoOfCommSq sqHσ).inv.naturality
-    (eqToHom (pullback_obj_obj σ E))
-  have hR' := (Scheme.Modules.pullbackCompIsoOfCommSq sqHσ).hom.naturality
-    (eqToHom (pullback_obj_obj σ F).symm)
+    (eqToHom (pullback_obj_obj p F).symm)
+  have hL' := (Scheme.Modules.pullbackCompIsoOfCommSq sqS).inv.naturality
+    (eqToHom (pullback_obj_obj r E))
+  have hR' := (Scheme.Modules.pullbackCompIsoOfCommSq sqS).hom.naturality
+    (eqToHom (pullback_obj_obj r F).symm)
   dsimp only [Functor.comp_obj, Functor.comp_map] at hL hR hL' hR'
   simp only [pullbackCompIsoOfCommSq_hom_app_hom, pullbackCompIsoOfCommSq_inv_app_hom,
     Functor.map_comp, Category.assoc]
   rw [← reassoc_of% hL, reassoc_of% hR, ← reassoc_of% hL', reassoc_of% hR']
-  have hcube := pullbackCompIsoOfCommSq_conjugate_cube h hcomm hUσ hV hVσ' hVh (toModuleHom f)
+  have hcube := pullbackCompIsoOfCommSq_conjugate_cube sq hr hp hq hs (toModuleHom f)
   simp only [Functor.map_comp, Category.assoc] at hcube
   rw [reassoc_of% hcube]
   simp only [eqToHom_map, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl, Category.id_comp]

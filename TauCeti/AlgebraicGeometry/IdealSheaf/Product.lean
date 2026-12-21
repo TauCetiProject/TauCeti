@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 
 /-!
 # Finite products of ideal sheaves
@@ -54,15 +53,15 @@ theorem compl_support_mul {X : Scheme} (I J : X.IdealSheafData) :
   ext1
   simp
 
-/-- The complement of the support of `K * K.comap σ` lies in the complement for `K`. -/
-theorem compl_mul_comap_le_left {X : Scheme} {σ : X ⟶ X} (K : X.IdealSheafData) :
-    (K * K.comap σ).support.compl ≤ K.support.compl :=
-  (compl_support_mul K (K.comap σ)).le.trans inf_le_left
-/-- The complement of the support of `K * K.comap σ` lies in the inverse image under `σ`
-of the complement for `K`. -/
-theorem compl_mul_comap_le_preimage {X : Scheme} {σ : X ⟶ X} (K : X.IdealSheafData) :
-    (K * K.comap σ).support.compl ≤ σ ⁻¹ᵁ K.support.compl :=
-  ((compl_support_mul K (K.comap σ)).le.trans inf_le_right).trans (K.compl_support_comap σ).le
+/-- The nonvanishing locus of a product lies in that of its first factor. -/
+theorem compl_support_mul_le_left {X : Scheme} (I J : X.IdealSheafData) :
+    (I * J).support.compl ≤ I.support.compl :=
+  (compl_support_mul I J).le.trans inf_le_left
+
+/-- The nonvanishing locus of a product lies in that of its second factor. -/
+theorem compl_support_mul_le_right {X : Scheme} (I J : X.IdealSheafData) :
+    (I * J).support.compl ≤ J.support.compl :=
+  (compl_support_mul I J).le.trans inf_le_right
 
 /-- Two ideal sheaves generate the unit ideal sheaf together if and only if their supports are
 disjoint. -/

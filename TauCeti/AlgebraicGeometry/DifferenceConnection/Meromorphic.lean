@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Sum
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
+import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
@@ -44,8 +45,8 @@ namespace TauCeti.AlgebraicGeometry
 open _root_.AlgebraicGeometry
 open Scheme.Opens (ι)
 open Scheme.IdealSheafData
-  (compl_support_mul compl_support_comap comap_mul compl_mul_comap_le_left
-    compl_mul_comap_le_preimage)
+  (compl_support_mul compl_support_comap comap_mul compl_support_mul_le_left
+    compl_support_mul_le_right)
 
 universe u
 
@@ -53,33 +54,45 @@ noncomputable section
 
 open FiniteLocallyFreeSheaf
 
+/-- The complement of the support of `K * K.comap σ` lies in the inverse image under `σ`
+of the complement for `K`. -/
+theorem compl_support_mul_comap_le_preimage {X : Scheme} {σ : X ⟶ X} (K : X.IdealSheafData) :
+    (K * K.comap σ).support.compl ≤ σ ⁻¹ᵁ K.support.compl :=
+  (compl_support_mul_le_right K (K.comap σ)).trans (K.compl_support_comap σ).le
+
 namespace RelativeDifferenceConnection
 
 /-! ### Allowed classes of pole divisors -/
 
 /-- A class of allowed pole divisors on `(X, σ)`: effective Cartier divisors containing `⊤`,
 closed under addition (`I * J`), and closed under pullback along `σ`. -/
-@[ext] structure PoleClass {X : Scheme.{u}} (σ : X ⟶ X) where
+structure PoleClass {X : Scheme.{u}} (σ : X ⟶ X) where
   /-- Membership predicate on ideal sheaves of `X`. -/
-  mem : X.IdealSheafData → Prop
+  carrier : Set X.IdealSheafData
   /-- Every allowed pole divisor is effective Cartier. -/
-  isEffectiveCartier : ∀ {I : X.IdealSheafData}, mem I → I.IsEffectiveCartier
+  isEffectiveCartier : ∀ {I : X.IdealSheafData}, I ∈ carrier → I.IsEffectiveCartier
   /-- The empty divisor is allowed. -/
-  top_mem' : mem ⊤
+  top_mem' : ⊤ ∈ carrier
   /-- Sums (products of ideal sheaves) of allowed divisors are allowed. -/
-  mul_mem : ∀ {I J : X.IdealSheafData}, mem I → mem J → mem (I * J)
+  mul_mem : ∀ {I J : X.IdealSheafData}, I ∈ carrier → J ∈ carrier → (I * J) ∈ carrier
   /-- Pullback along `σ` preserves allowed divisors. -/
-  comap_mem : ∀ {I : X.IdealSheafData}, mem I → mem (I.comap σ)
+  comap_mem : ∀ {I : X.IdealSheafData}, I ∈ carrier → (I.comap σ) ∈ carrier
 
 namespace PoleClass
 
 variable {X : Scheme.{u}} {σ : X ⟶ X}
 
-instance : Membership X.IdealSheafData (PoleClass σ) := ⟨fun 𝒟 I ↦ 𝒟.mem I⟩
+instance : SetLike (PoleClass σ) X.IdealSheafData where
+  coe := PoleClass.carrier
+  coe_injective := by rintro ⟨a, _, _, _, _⟩ ⟨b, _, _, _, _⟩ h; cases h; rfl
+
+@[ext] theorem ext {𝒟 𝒟' : PoleClass σ} (h : ∀ I, I ∈ 𝒟 ↔ I ∈ 𝒟') : 𝒟 = 𝒟' :=
+  SetLike.ext h
+
 @[simp] lemma top_mem (𝒟 : PoleClass σ) : (⊤ : X.IdealSheafData) ∈ 𝒟 := 𝒟.top_mem'
 /-- The class of all effective Cartier divisors on `X`, for a flat endomorphism `σ`. -/
 def effectiveCartier (σ : X ⟶ X) [Flat σ] : PoleClass σ where
-  mem := Scheme.IdealSheafData.IsEffectiveCartier
+  carrier := {I | I.IsEffectiveCartier}
   isEffectiveCartier h := h
   top_mem' := Scheme.IdealSheafData.isEffectiveCartier_top X
   mul_mem := TauCeti.isEffectiveCartier_mul
@@ -89,7 +102,7 @@ def effectiveCartier (σ : X ⟶ X) [Flat σ] : PoleClass σ where
 /-- The class of all effective Cartier divisors relative to `S`, for a flat `S`-endomorphism `σ`. -/
 def relativeEffectiveCartier {S : Scheme.{u}} (f : X ⟶ S) (σ : X ⟶ X) [Flat σ]
     (hσ : σ ≫ f = f) : PoleClass σ where
-  mem I := I.IsRelativeEffectiveCartier f
+  carrier := {I | I.IsRelativeEffectiveCartier f}
   isEffectiveCartier h := h.isEffectiveCartier
   top_mem' := Scheme.IdealSheafData.isRelativeEffectiveCartier_top f
   mul_mem := TauCeti.isRelativeEffectiveCartier_mul
@@ -113,7 +126,7 @@ def relativeOnPullback {B S X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (σ : X 
 
 /-- Arbitrary base change preserves relative effective Cartier pole divisors, with no flatness
 hypothesis on `g : S' ⟶ S` or `f : X ⟶ B`. -/
-lemma relativeEffectiveCartier_comap_mem {B S S' X : Scheme.{u}}
+lemma comap_mapSnd_mem_relativeOnPullback {B S S' X : Scheme.{u}}
     (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S) (σ : X ⟶ X) [Flat σ] (hσ : σ ≫ f = f)
     {I : (Limits.pullback f s).IdealSheafData} (hI : I ∈ relativeOnPullback f s σ hσ) :
     I.comap (Limits.pullback.mapSnd f s (g ≫ s) g rfl) ∈ relativeOnPullback f (g ≫ s) σ hσ := by
@@ -156,10 +169,12 @@ structure HomRep (E F : Meromorphic 𝒟) where
     (FiniteLocallyFreeSheaf.pullback (ι bound.support.compl)).obj F.conn.sheaf
   /-- Horizontality after restricting to `X ∖ V(bound * bound.comap σ)`. -/
   horizontal :
-    restrictOpenHom ((compl_mul_comap_le_left (σ := σ) bound).trans le_src) E.conn.iso.hom ≫
-        pullbackOpenHom σ (compl_mul_comap_le_preimage bound) hom =
-      restrictOpenHom (compl_mul_comap_le_left (σ := σ) bound) hom ≫
-        restrictOpenHom ((compl_mul_comap_le_left (σ := σ) bound).trans le_tgt) F.conn.iso.hom
+    restrictOpenHom ((compl_support_mul_le_left bound (bound.comap σ)).trans le_src)
+        E.conn.iso.hom ≫
+        pullbackOpenHom σ (compl_support_mul_comap_le_preimage bound) hom =
+      restrictOpenHom (compl_support_mul_le_left bound (bound.comap σ)) hom ≫
+        restrictOpenHom ((compl_support_mul_le_left bound (bound.comap σ)).trans le_tgt)
+          F.conn.iso.hom
 
 /-- Restrict a representative to a larger allowed pole divisor. -/
 -- The bound must reduce in the type of the representative's morphism.
@@ -187,8 +202,8 @@ def HomRep.restrict {E F : Meromorphic 𝒟} (r : HomRep E F) {K : X.IdealSheafD
 /-- Two representatives define the same meromorphic morphism when they agree on the complement of
 `r₁.bound * r₂.bound`. -/
 def HomRep.Rel {E F : Meromorphic 𝒟} (r₁ r₂ : HomRep E F) : Prop :=
-  restrictOpenHom ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_left) r₁.hom =
-    restrictOpenHom ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_right) r₂.hom
+  restrictOpenHom (compl_support_mul_le_left r₁.bound r₂.bound) r₁.hom =
+    restrictOpenHom (compl_support_mul_le_right r₁.bound r₂.bound) r₂.hom
 
 lemma HomRep.rel_iff_exists {E F : Meromorphic 𝒟} (r₁ r₂ : HomRep E F) :
     r₁.Rel r₂ ↔ ∃ (K : X.IdealSheafData) (_ : K ∈ 𝒟)
@@ -196,13 +211,13 @@ lemma HomRep.rel_iff_exists {E F : Meromorphic 𝒟} (r₁ r₂ : HomRep E F) :
       (h₂ : K.support.compl ≤ r₂.bound.support.compl),
       restrictOpenHom h₁ r₁.hom = restrictOpenHom h₂ r₂.hom := by
   refine ⟨fun h ↦ ⟨r₁.bound * r₂.bound, 𝒟.mul_mem r₁.bound_mem r₂.bound_mem,
-    (compl_support_mul _ _).le.trans inf_le_left,
-    (compl_support_mul _ _).le.trans inf_le_right, h⟩, ?_⟩
+    compl_support_mul_le_left _ _,
+    compl_support_mul_le_right _ _, h⟩, ?_⟩
   rintro ⟨K, hK, h₁, h₂, hEq⟩
   let L := K * (r₁.bound * r₂.bound)
-  have hLK : L.support.compl ≤ K.support.compl := (compl_support_mul _ _).le.trans inf_le_left
+  have hLK : L.support.compl ≤ K.support.compl := compl_support_mul_le_left _ _
   have hL12 : L.support.compl ≤ (r₁.bound * r₂.bound).support.compl :=
-    (compl_support_mul _ _).le.trans inf_le_right
+    compl_support_mul_le_right _ _
   refine restrictOpenHom_injective_of_isEffectiveCartier hL12
     (𝒟.isEffectiveCartier (𝒟.mul_mem hK (𝒟.mul_mem r₁.bound_mem r₂.bound_mem))) ?_
   rw [restrictOpenHom_trans, restrictOpenHom_trans,
@@ -219,9 +234,9 @@ instance HomRep.setoid (E F : Meromorphic 𝒟) : Setoid (HomRep E F) where
         obtain ⟨K₁, hK₁, a₁, a₂, e₁⟩ := (HomRep.rel_iff_exists r₁ r₂).mp h₁₂
         obtain ⟨K₂, hK₂, b₂, b₃, e₂⟩ := (HomRep.rel_iff_exists r₂ r₃).mp h₂₃
         have hL1 : (K₁ * K₂).support.compl ≤ K₁.support.compl :=
-          (compl_support_mul K₁ K₂).le.trans inf_le_left
+          compl_support_mul_le_left K₁ K₂
         have hL2 : (K₁ * K₂).support.compl ≤ K₂.support.compl :=
-          (compl_support_mul K₁ K₂).le.trans inf_le_right
+          compl_support_mul_le_right K₁ K₂
         refine (HomRep.rel_iff_exists r₁ r₃).mpr
           ⟨K₁ * K₂, 𝒟.mul_mem hK₁ hK₂, hL1.trans a₁, hL2.trans b₃, ?_⟩
         rw [← restrictOpenHom_trans a₁ hL1, e₁, restrictOpenHom_trans,
@@ -242,14 +257,14 @@ instance HomRep.setoid (E F : Meromorphic 𝒟) : Setoid (HomRep E F) where
 @[expose]
 def HomRep.comp {E F G : Meromorphic 𝒟} (r₁ : HomRep E F) (r₂ : HomRep F G) : HomRep E G where
   bound := r₁.bound * r₂.bound; bound_mem := 𝒟.mul_mem r₁.bound_mem r₂.bound_mem
-  le_src := ((compl_support_mul _ _).le.trans inf_le_left).trans r₁.le_src
-  le_tgt := ((compl_support_mul _ _).le.trans inf_le_right).trans r₂.le_tgt
-  hom := restrictOpenHom ((compl_support_mul _ _).le.trans inf_le_left) r₁.hom ≫
-    restrictOpenHom ((compl_support_mul _ _).le.trans inf_le_right) r₂.hom
+  le_src := (compl_support_mul_le_left _ _).trans r₁.le_src
+  le_tgt := (compl_support_mul_le_right _ _).trans r₂.le_tgt
+  hom := restrictOpenHom (compl_support_mul_le_left _ _) r₁.hom ≫
+    restrictOpenHom (compl_support_mul_le_right _ _) r₂.hom
   horizontal := by
     have hK := 𝒟.mul_mem r₁.bound_mem r₂.bound_mem
-    have e₁ := (r₁.restrict hK ((compl_support_mul _ _).le.trans inf_le_left)).horizontal
-    have e₂ := (r₂.restrict hK ((compl_support_mul _ _).le.trans inf_le_right)).horizontal
+    have e₁ := (r₁.restrict hK (compl_support_mul_le_left _ _)).horizontal
+    have e₂ := (r₂.restrict hK (compl_support_mul_le_right _ _)).horizontal
     dsimp only [HomRep.restrict] at e₁ e₂
     simp only [pullbackOpenHom_comp, restrictOpenHom_comp]
     erw [← Category.assoc, e₁, Category.assoc, e₂, Category.assoc]
@@ -260,8 +275,8 @@ def HomRep.comp {E F G : Meromorphic 𝒟} (r₁ : HomRep E F) (r₂ : HomRep F 
 
 @[simp] theorem HomRep.comp_hom {E F G : Meromorphic 𝒟} (r₁ : HomRep E F) (r₂ : HomRep F G) :
     (r₁.comp r₂).hom =
-      restrictOpenHom ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_left) r₁.hom ≫
-        restrictOpenHom ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_right) r₂.hom :=
+      restrictOpenHom (compl_support_mul_le_left r₁.bound r₂.bound) r₁.hom ≫
+        restrictOpenHom (compl_support_mul_le_right r₁.bound r₂.bound) r₂.hom :=
   (rfl)
 
 /-- Composition of representatives respects `HomRep.Rel`. -/
@@ -271,9 +286,9 @@ lemma HomRep.Rel.comp {E F G : Meromorphic 𝒟}
   obtain ⟨K₁, hK₁, a₁, b₁, e₁⟩ := (HomRep.rel_iff_exists r₁ s₁).mp h₁
   obtain ⟨K₂, hK₂, a₂, b₂, e₂⟩ := (HomRep.rel_iff_exists r₂ s₂).mp h₂
   have hL1 : (K₁ * K₂).support.compl ≤ K₁.support.compl :=
-    (compl_support_mul K₁ K₂).le.trans inf_le_left
+    compl_support_mul_le_left K₁ K₂
   have hL2 : (K₁ * K₂).support.compl ≤ K₂.support.compl :=
-    (compl_support_mul K₁ K₂).le.trans inf_le_right
+    compl_support_mul_le_right K₁ K₂
   have ha : (K₁ * K₂).support.compl ≤ (r₁.bound * r₂.bound).support.compl := by
     simpa only [compl_support_mul] using inf_le_inf a₁ a₂
   have hb : (K₁ * K₂).support.compl ≤ (s₁.bound * s₂.bound).support.compl := by
@@ -290,11 +305,11 @@ instance : Category (Meromorphic 𝒟) where
     Quotient.sound (h₁.comp h₂)
   id_comp {E F} f := Quotient.inductionOn f fun r ↦ Quotient.sound <| by
     refine (HomRep.rel_iff_exists _ _).mpr ⟨E.pole * r.bound, 𝒟.mul_mem E.pole_mem r.bound_mem,
-      le_rfl, (compl_support_mul E.pole r.bound).le.trans inf_le_right, ?_⟩
+      le_rfl, compl_support_mul_le_right E.pole r.bound, ?_⟩
     simp only [HomRep.comp, HomRep.id, restrictOpenHom_id, Category.id_comp, restrictOpenHom_trans]
   comp_id {E F} f := Quotient.inductionOn f fun r ↦ Quotient.sound <| by
     refine (HomRep.rel_iff_exists _ _).mpr ⟨r.bound * F.pole, 𝒟.mul_mem r.bound_mem F.pole_mem,
-      le_rfl, (compl_support_mul r.bound F.pole).le.trans inf_le_left, ?_⟩
+      le_rfl, compl_support_mul_le_left r.bound F.pole, ?_⟩
     simp only [HomRep.comp, HomRep.id, restrictOpenHom_id, Category.comp_id, restrictOpenHom_trans]
   assoc f g h := Quotient.inductionOn₃ f g h fun r₁ r₂ r₃ ↦ Quotient.sound <| by
     have hle : (r₁.bound * r₂.bound * r₃.bound).support.compl ≤
@@ -306,6 +321,15 @@ instance : Category (Meromorphic 𝒟) where
       Category.assoc]
 /-- Construct a meromorphic morphism from a representative. -/
 def mkHom {E F : Meromorphic 𝒟} (r : HomRep E F) : E ⟶ F := Quotient.mk _ r
+/-- Define a function on meromorphic morphisms by a compatible function on representatives. -/
+def liftHom {E F : Meromorphic 𝒟} {α : Sort*} (φ : HomRep E F → α)
+    (hφ : ∀ r s, r.Rel s → φ r = φ s) : (E ⟶ F) → α :=
+  Quotient.lift φ hφ
+
+@[simp] theorem liftHom_mkHom {E F : Meromorphic 𝒟} {α : Sort*} (φ : HomRep E F → α)
+    (hφ : ∀ r s, r.Rel s → φ r = φ s) (r : HomRep E F) :
+    liftHom φ hφ (mkHom r) = φ r := (rfl)
+
 /-- Every meromorphic morphism is the class of a representative. -/
 theorem mkHom_surjective {E F : Meromorphic 𝒟} :
     Function.Surjective (mkHom (E := E) (F := F)) :=
@@ -332,7 +356,7 @@ divisor. -/
   bound := I; bound_mem := hI; le_src := le_rfl; le_tgt := le_rfl
   hom := (FiniteLocallyFreeSheaf.pullback (ι I.support.compl)).map f.hom.hom
   horizontal := by
-    have h := congrArg (restrictOpenHom (compl_mul_comap_le_left (σ := σ) I)) (comm f)
+    have h := congrArg (restrictOpenHom (compl_support_mul_le_left I (I.comap σ))) (comm f)
     simpa only [restrictOpenHom_comp, pullbackOpenHom_map, restrictOpenHom_map] using h
 
 @[simp] theorem HomRep.ofRegular_bound {I : X.IdealSheafData} (hI : I ∈ 𝒟)
@@ -342,6 +366,13 @@ divisor. -/
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
     (ofRegular hI f).hom = (FiniteLocallyFreeSheaf.pullback (ι I.support.compl)).map f.hom.hom :=
   (rfl)
+
+theorem HomRep.restrictOpenHom_ofRegular_hom {I : X.IdealSheafData} (hI : I ∈ 𝒟)
+    {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) {V : X.Opens}
+    (h : V ≤ I.support.compl) :
+    restrictOpenHom h (ofRegular hI f).hom =
+      (FiniteLocallyFreeSheaf.pullback (ι V)).map f.hom.hom :=
+  restrictOpenHom_map h f.hom.hom
 
 /-- Retain a regular connection and its pole divisor, and send each regular morphism to its
 meromorphic class. -/
@@ -354,10 +385,9 @@ def toMeromorphic (𝒟 : PoleClass σ) (I : X.IdealSheafData) (hI : I ∈ 𝒟)
   map_id E := by simp [id_eq_mkHom, HomRep.id, HomRep.ofRegular]
   map_comp f g := by
     rw [comp_mkHom, mkHom_eq_iff, HomRep.rel_iff_exists]
-    refine ⟨I * I, 𝒟.mul_mem hI hI, (compl_support_mul I I).le.trans inf_le_left, le_rfl, ?_⟩
+    refine ⟨I * I, 𝒟.mul_mem hI hI, compl_support_mul_le_left I I, le_rfl, ?_⟩
     dsimp only [HomRep.comp, HomRep.ofRegular]
     simp only [restrictOpenHom_map, ← Functor.map_comp]
-    erw [restrictOpenHom_map]
     rfl
 
 @[simp] theorem toMeromorphic_map {I : X.IdealSheafData} (hI : I ∈ 𝒟)
@@ -391,24 +421,10 @@ def HomRep.inv {E F : Meromorphic 𝒟} (r : HomRep E F) [IsIso r.hom] : HomRep 
   bound := r.bound; bound_mem := r.bound_mem; le_src := r.le_tgt; le_tgt := r.le_src
   hom := CategoryTheory.inv r.hom
   horizontal := by
-    have : IsIso (restrictOpenHom (compl_mul_comap_le_left (σ := σ) r.bound) r.hom) := by
-      rw [restrictOpenHom_def]; infer_instance
-    have : IsIso (pullbackOpenHom σ (compl_mul_comap_le_preimage r.bound) r.hom) := by
-      rw [pullbackOpenHom_def]; infer_instance
-    have hres : restrictOpenHom (compl_mul_comap_le_left (σ := σ) r.bound)
-        (CategoryTheory.inv r.hom) =
-        CategoryTheory.inv (restrictOpenHom (compl_mul_comap_le_left (σ := σ) r.bound) r.hom) :=
-      IsIso.eq_inv_of_hom_inv_id
-        (by rw [← restrictOpenHom_comp, IsIso.hom_inv_id, restrictOpenHom_id])
-    have hpb : pullbackOpenHom σ (compl_mul_comap_le_preimage r.bound)
-        (CategoryTheory.inv r.hom) =
-        CategoryTheory.inv (pullbackOpenHom σ (compl_mul_comap_le_preimage r.bound) r.hom) :=
-      IsIso.eq_inv_of_hom_inv_id
-        (by rw [← pullbackOpenHom_comp, IsIso.hom_inv_id, pullbackOpenHom_id])
-    rw [hres, hpb]
+    rw [restrictOpenHom_inv, pullbackOpenHom_inv]
     exact (CommSq.vert_inv
-      (g := asIso (restrictOpenHom (compl_mul_comap_le_left (σ := σ) r.bound) r.hom))
-      (h := asIso (pullbackOpenHom σ (compl_mul_comap_le_preimage r.bound) r.hom))
+      (g := asIso (restrictOpenHom (compl_support_mul_le_left r.bound (r.bound.comap σ)) r.hom))
+      (h := asIso (pullbackOpenHom σ (compl_support_mul_comap_le_preimage r.bound) r.hom))
       (CommSq.mk r.horizontal)).w
 
 @[simp] lemma HomRep.inv_bound {E F : Meromorphic 𝒟} (r : HomRep E F) [IsIso r.hom] :
@@ -455,7 +471,8 @@ theorem isIso_mkHom_iff {E F : Meromorphic 𝒟} (r : HomRep E F) :
     IsIso (mkHom r) ↔ ∃ (K : X.IdealSheafData) (_ : K ∈ 𝒟)
       (hK : K.support.compl ≤ r.bound.support.compl), IsIso (restrictOpenHom hK r.hom) := by
   refine ⟨fun _ ↦ ?_, fun ⟨K, hK, hle, hIso⟩ ↦ by
-    rw [← mkHom_restrict r hK hle]; have : IsIso (r.restrict hK hle).hom := hIso
+    rw [← mkHom_restrict r hK hle]
+    have : IsIso (r.restrict hK hle).hom := by rw [HomRep.restrict_hom]; exact hIso
     exact (isoOfRep (r.restrict hK hle)).isIso_hom⟩
   obtain ⟨s, hs⟩ := mkHom_surjective (CategoryTheory.inv (mkHom r))
   obtain ⟨K₁, hK₁, a₁, w₁, e₁⟩ := (HomRep.rel_iff_exists _ _).mp
@@ -463,31 +480,47 @@ theorem isIso_mkHom_iff {E F : Meromorphic 𝒟} (r : HomRep E F) :
   obtain ⟨K₂, hK₂, a₂, w₂, e₂⟩ := (HomRep.rel_iff_exists _ _).mp
     ((mkHom_eq_iff _ _).mp (show mkHom (s.comp r) = 𝟙 F by rw [← comp_mkHom, hs, IsIso.inv_hom_id]))
   dsimp only [HomRep.comp, HomRep.id] at a₁ w₁ e₁ a₂ w₂ e₂
-  have hL1 := (compl_support_mul K₁ K₂).le.trans inf_le_left
-  have hL2 := (compl_support_mul K₁ K₂).le.trans inf_le_right
+  have hL1 := compl_support_mul_le_left K₁ K₂
+  have hL2 := compl_support_mul_le_right K₁ K₂
   refine ⟨K₁ * K₂, 𝒟.mul_mem hK₁ hK₂,
-    hL1.trans (a₁.trans ((compl_support_mul _ _).le.trans inf_le_left)),
-    ⟨restrictOpenHom (hL1.trans (a₁.trans ((compl_support_mul _ _).le.trans inf_le_right))) s.hom,
+    hL1.trans (a₁.trans (compl_support_mul_le_left _ _)),
+    ⟨restrictOpenHom (hL1.trans (a₁.trans (compl_support_mul_le_right _ _))) s.hom,
       ?_, ?_⟩⟩
   · simpa only [restrictOpenHom_trans, restrictOpenHom_comp, restrictOpenHom_id] using
       congrArg (restrictOpenHom hL1) e₁
   · simpa only [restrictOpenHom_trans, restrictOpenHom_comp, restrictOpenHom_id] using
       congrArg (restrictOpenHom hL2) e₂
+/-- The identity on the smaller open represents the comparison with the original connection. -/
+@[expose] def HomRep.enlarge {I' I : X.IdealSheafData} (hI : I ∈ 𝒟) (hI' : I' ∈ 𝒟)
+    (h : I'.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ I) :
+    HomRep (⟨I', hI', (RelativeDifferenceConnection.enlarge σ h).obj E⟩ : Meromorphic 𝒟)
+      ⟨I, hI, E⟩ where
+  bound := I'
+  bound_mem := hI'
+  le_src := le_rfl
+  le_tgt := h
+  hom := 𝟙 _
+  horizontal := by
+    dsimp only [RelativeDifferenceConnection.enlarge, RelativeDifferenceConnection.mk_sheaf]
+    rw [pullbackOpenHom_id, restrictOpenHom_id, Category.comp_id, Category.id_comp,
+      RelativeDifferenceConnection.mk_iso, enlargeIso_hom_eq_restrictOpenHom,
+      restrictOpenHom_trans]
+
+@[simp] theorem HomRep.enlarge_bound {I' I : X.IdealSheafData} (hI : I ∈ 𝒟) (hI' : I' ∈ 𝒟)
+    (h : I'.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ I) :
+    (enlarge hI hI' h E).bound = I' := (rfl)
+
+@[simp] theorem HomRep.enlarge_hom {I' I : X.IdealSheafData} (hI : I ∈ 𝒟) (hI' : I' ∈ 𝒟)
+    (h : I'.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ I) :
+    (enlarge hI hI' h E).hom = 𝟙 _ := (rfl)
+
 /-- Enlarging the pole divisor commutes with `toMeromorphic` up to canonical natural
 isomorphism. -/
 def enlargeToMeromorphicIso {I' I : X.IdealSheafData} (hI : I ∈ 𝒟) (hI' : I' ∈ 𝒟)
     (h : I'.support.compl ≤ I.support.compl) :
     enlarge σ h ⋙ toMeromorphic 𝒟 I' hI' ≅ toMeromorphic 𝒟 I hI := NatIso.ofComponents
-  (fun E ↦
-    let r : HomRep ⟨I', hI', (enlarge σ h).obj E⟩ ⟨I, hI, E⟩ :=
-      { bound := I', bound_mem := hI', le_src := le_rfl, le_tgt := h, hom := 𝟙 _
-        horizontal := by
-          dsimp only [enlarge, RelativeDifferenceConnection.mk_sheaf]
-          rw [pullbackOpenHom_id, restrictOpenHom_id, Category.comp_id, Category.id_comp,
-            RelativeDifferenceConnection.mk_iso, enlargeIso_hom_eq_restrictOpenHom,
-            restrictOpenHom_trans] }
-    @isoOfRep X σ 𝒟 _ _ r (by
-      dsimp only [r, enlarge, RelativeDifferenceConnection.mk_sheaf]; exact IsIso.id _))
+  (fun E ↦ @isoOfRep X σ 𝒟 _ _ (HomRep.enlarge hI hI' h E)
+    (by rw [HomRep.enlarge_hom]; exact IsIso.id _))
   (fun f ↦ by
     dsimp only [Functor.comp_obj, Functor.comp_map, toMeromorphic]
     -- The naturality square uses classes of the two regular representatives and the comparison.
@@ -498,17 +531,23 @@ def enlargeToMeromorphicIso {I' I : X.IdealSheafData} (hI : I ∈ 𝒟) (hI' : I
     have hle₂ : I'.support.compl ≤ (I' * I).support.compl := by
       simp only [compl_support_mul, le_inf_iff]; exact ⟨le_rfl, h⟩
     refine ⟨I', hI', hle₁, hle₂, ?_⟩
-    dsimp only [HomRep.comp, HomRep.ofRegular, enlarge, RelativeDifferenceConnection.mk_sheaf]
+    dsimp only [HomRep.comp, HomRep.ofRegular, HomRep.enlarge, enlarge,
+      RelativeDifferenceConnection.mk_sheaf]
     simp only [restrictOpenHom_id, Category.comp_id, Category.id_comp, restrictOpenHom_map,
       homMk_hom_hom]
-    erw [restrictOpenHom_map, restrictOpenHom_map])
+    rw [restrictOpenHom_map hle₁, restrictOpenHom_map hle₂])
+
+@[simp] theorem enlargeToMeromorphicIso_hom_app {I' I : X.IdealSheafData}
+    (hI : I ∈ 𝒟) (hI' : I' ∈ 𝒟) (h : I'.support.compl ≤ I.support.compl)
+    (E : RelativeDifferenceConnection σ I) :
+    (enlargeToMeromorphicIso hI hI' h).hom.app E = mkHom (HomRep.enlarge hI hI' h E) := (rfl)
 
 /-- Every meromorphic isomorphism has an invertible representative on an allowed open. -/
 theorem exists_isoOfRep_eq {E F : Meromorphic 𝒟} (e : E ≅ F) :
     ∃ (r : HomRep E F) (_ : IsIso r.hom), isoOfRep r = e := by
   obtain ⟨r, hr⟩ := mkHom_surjective e.hom
   obtain ⟨K, hK, hle, hIso⟩ := (isIso_mkHom_iff r).mp (by rw [hr]; infer_instance)
-  have : IsIso (r.restrict hK hle).hom := hIso
+  have : IsIso (r.restrict hK hle).hom := by rw [HomRep.restrict_hom]; exact hIso
   exact ⟨r.restrict hK hle, this, Iso.ext (by rw [isoOfRep_hom, mkHom_restrict, hr])⟩
 
 /-! ### Subsheaf criteria for regular extensions and isomorphisms -/
@@ -535,6 +574,7 @@ theorem exists_regularHom_iff_image_range_subset {I : X.IdealSheafData} (hI : I 
   trans (∃ f₀ : E.sheaf.obj ⟶ F.sheaf.obj, f₀ ≫ uF = g)
   swap
   · exact (Scheme.Modules.exists_comp_eq_iff_range_subset uF g).trans <| forall_congr' fun W ↦ by
+      -- Pushforward acts on sections by the same component on the inverse image.
       dsimp only [g, toMeromorphic]; rw [← Set.range_comp]; rfl
   let adj := Scheme.Modules.pullbackPushforwardAdjunction j
   have htransport (f₀ : E.sheaf.obj ⟶ F.sheaf.obj) :
@@ -544,21 +584,19 @@ theorem exists_regularHom_iff_image_range_subset {I : X.IdealSheafData} (hI : I 
       Category.id_comp] at h
     exact h
   refine ⟨fun ⟨f, hf⟩ ↦ ?_, fun ⟨f₀, hf₀⟩ ↦ ?_⟩
-  · obtain ⟨K, hK, _, h₂, hEq⟩ := (HomRep.rel_iff_exists _ _).mp ((mkHom_eq_iff _ _).mp hf)
+  · obtain ⟨K, hK, h₁, h₂, hEq⟩ := (HomRep.rel_iff_exists _ _).mp ((mkHom_eq_iff _ _).mp hf)
     have heq : (FiniteLocallyFreeSheaf.pullback j).map f.hom.hom = r.hom :=
       restrictOpenHom_injective_of_isEffectiveCartier h₂ (𝒟.isEffectiveCartier hK)
         (by
           rw [restrictOpenHom_map]
-          dsimp only [HomRep.ofRegular] at hEq
-          erw [restrictOpenHom_map] at hEq
-          exact hEq)
+          exact (HomRep.restrictOpenHom_ofRegular_hom hI f h₁).symm.trans hEq)
     exact ⟨f.hom.hom.hom, (htransport _).mp
       ((toModuleHom_map f.hom.hom).symm.trans (congrArg toModuleHom heq))⟩
   · let f₁ : E.sheaf ⟶ F.sheaf := ObjectProperty.homMk f₀
     have hmap : (FiniteLocallyFreeSheaf.pullback j).map f₁ = r.hom :=
-      openHom_ext <| (toModuleHom_map f₁).trans ((htransport f₀).mpr hf₀)
+      hom_ext_of_toModuleHom_eq <| (toModuleHom_map f₁).trans ((htransport f₀).mpr hf₀)
     have hle : (r.bound * r.bound.comap σ).support.compl ≤ I.support.compl :=
-      (compl_mul_comap_le_left (σ := σ) r.bound).trans r.le_src
+      (compl_support_mul_le_left r.bound (r.bound.comap σ)).trans r.le_src
     have := pullback_homOfLE_faithful_of_isEffectiveCartier hle
       (𝒟.isEffectiveCartier (𝒟.mul_mem r.bound_mem (𝒟.comap_mem r.bound_mem)))
     have hhor := (FiniteLocallyFreeSheaf.pullback (X.homOfLE hle)).map_injective <|
@@ -570,8 +608,8 @@ theorem exists_regularHom_iff_image_range_subset {I : X.IdealSheafData} (hI : I 
       simpa only [toMeromorphic_obj_pole] using r.le_src
     exact ⟨homMk f₁ hhor, (mkHom_eq_iff _ _).mpr <| (HomRep.rel_iff_exists _ _).mpr
       ⟨r.bound, r.bound_mem, hsrc, le_rfl, by
-        dsimp only [HomRep.ofRegular]
-        erw [restrictOpenHom_map, restrictOpenHom_rfl]
+        rw [restrictOpenHom_rfl]
+        refine (HomRep.restrictOpenHom_ofRegular_hom hI (homMk f₁ hhor) hsrc).trans ?_
         exact hmap⟩⟩
 
 /-- An invertible meromorphic morphism extends to a regular isomorphism iff on every open it maps
@@ -656,18 +694,21 @@ variable {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
       exact le_rfl
     have hpb := congrArg (pullbackOpenHom h hle) r.horizontal
     rw [pullbackOpenHom_comp, pullbackOpenHom_comp] at hpb
-    have heq := pullbackOpenHom_equivariant h hcomm (compl_mul_comap_le_preimage r.bound)
-      (r.bound.compl_support_comap h).le (compl_mul_comap_le_preimage _) hle r.hom
+    have heq := pullbackOpenHom_pullbackOpenHom_of_commSq (CommSq.mk hcomm)
+      (compl_support_mul_comap_le_preimage r.bound)
+      (r.bound.compl_support_comap h).le (compl_support_mul_comap_le_preimage _) hle r.hom
     dsimp only [RelativeDifferenceConnection.pullback, RelativeDifferenceConnection.mk_sheaf]
     rw [heq]
     have hpb' := congrArg
       (· ≫ (FiniteLocallyFreeSheaf.pullback _).map
         ((FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app F.conn.sheaf)) hpb
-    simpa only [RelativeDifferenceConnection.mk_iso,
+    rw [RelativeDifferenceConnection.mk_iso, RelativeDifferenceConnection.mk_iso,
       pullbackIso_hom_eq_pullbackOpenHom h hcomm E.pole E.conn,
-      pullbackIso_hom_eq_pullbackOpenHom h hcomm F.pole F.conn, restrictOpenHom_comp,
+      pullbackIso_hom_eq_pullbackOpenHom h hcomm F.pole F.conn]
+    simp only [restrictOpenHom_comp,
       restrictOpenHom_pullbackOpenHom, pullbackOpenHom_restrictOpenHom, restrictOpenHom_map,
-      Category.assoc, ← Functor.map_comp_assoc, Iso.inv_hom_id_app, Functor.comp_obj,
+      Category.assoc] at hpb' ⊢
+    simpa only [← Functor.map_comp_assoc, Iso.inv_hom_id_app, Functor.comp_obj,
       CategoryTheory.Functor.map_id, Category.id_comp] using hpb'
 
 @[simp] theorem HomRep.pullback_bound (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
@@ -750,12 +791,18 @@ def toMeromorphicPullbackIso (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h)
 
 /-- Base change of meromorphic relative difference connections along an arbitrary morphism of
 bases `g : S' ⟶ S` for relative effective Cartier pole divisors. -/
-abbrev baseChange {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
+def baseChange {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
     (σ : X ⟶ X) [Flat σ] (hσ : σ ≫ f = f) :
     Meromorphic (PoleClass.relativeOnPullback f s σ hσ) ⥤
       Meromorphic (PoleClass.relativeOnPullback f (g ≫ s) σ hσ) :=
   pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl) (by ext <;> simp)
-    (PoleClass.relativeEffectiveCartier_comap_mem f s g σ hσ)
+    (PoleClass.comap_mapSnd_mem_relativeOnPullback f s g σ hσ)
+
+theorem baseChange_eq_pullback {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
+    (σ : X ⟶ X) [Flat σ] (hσ : σ ≫ f = f) :
+    baseChange f s g σ hσ =
+    pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl) (by ext <;> simp)
+    (PoleClass.comap_mapSnd_mem_relativeOnPullback f s g σ hσ) := (rfl)
 
 end Pullback
 

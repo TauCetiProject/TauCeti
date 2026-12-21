@@ -20,6 +20,8 @@ Morphisms into a finite locally free sheaf are determined by pullback along a qu
 scheme-theoretically dominant morphism. In particular, pullback of finite locally free
 sheaves along such a morphism is faithful. This applies to restriction from an open
 containing the complement of an effective Cartier divisor to that complement.
+For such a quasi-compact, scheme-theoretically dominant morphism `j`, the adjunction unit
+`M ⟶ j_* j^* M` is mono for every finite locally free module `M`.
 -/
 
 public section

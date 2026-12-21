@@ -26,6 +26,8 @@ using sections over the members of a basis.
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.exists_comp_eq_iff_range_subset`: a morphism factors through
+  a monomorphism exactly when its range on each open lies in the range of the monomorphism.
 * `TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf`, the functor sending an `𝒪_X`-module to its
   underlying sheaf of abelian groups, with instances saying that it is additive and preserves
   finite limits and finite colimits;
