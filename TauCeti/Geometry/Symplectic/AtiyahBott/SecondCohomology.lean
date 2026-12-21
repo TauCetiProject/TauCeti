@@ -48,11 +48,11 @@ invariant under gauge transformations
   the duality `H²_A ≃ (H⁰_A)*` of the deformation complex. For `U(1)` both sides are lines
   (`TauCeti.PrincipalBundle.finrank_adCohomologyTwo_circle`).
 
-For a flat connection the pairing is injective for every structure group, which is twisted
-Poincaré duality in top degree for the local system `ad P`
-(`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`). Twisted Poincaré duality only
-needs the connection that `A` induces on `ad P` to be flat; injectivity under that weaker
-hypothesis, for instance at a nonzero central constant-curvature level, is not proved here.
+When the curvature of `A` takes values fixed by the adjoint action, for instance for a flat
+connection or at a central constant-curvature level, the connection that `A` induces on `ad P` is
+flat and the pairing is injective for every structure group, which is twisted Poincaré duality in
+top degree for the local system `ad P`
+(`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`).
 
 ## Main definitions
 

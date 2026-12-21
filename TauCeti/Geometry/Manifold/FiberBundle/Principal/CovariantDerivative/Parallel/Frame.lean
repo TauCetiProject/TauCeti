@@ -52,8 +52,9 @@ which is flat near that point and not everywhere.
   (`TauCeti.PrincipalBundle.IsConnectionForm.adCovariantExtDeriv_baseFormSMul`).
 
 Over a surface these frames and products reduce the duality between the second cohomology of the
-deformation complex of a flat connection and its parallel sections to the top-degree duality of
-real forms, in `TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`.
+deformation complex of a connection with central curvature and its parallel sections to the
+top-degree duality of real forms, in
+`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`.
 
 ## Main results
 
