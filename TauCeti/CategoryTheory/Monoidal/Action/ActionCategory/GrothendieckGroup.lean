@@ -247,9 +247,13 @@ lemma kGroupZeroEquiv_symm_locClass (x : Loc S S) :
 
 /-- The base point of `K₀(S)`, the class of the constant map at the base point of `K(S)`,
 corresponds to `1`. -/
-lemma kGroupZeroEquiv_mk_const : kGroupZeroEquiv S ⟦GenLoop.const⟧ = 1 :=
-  -- `pi0EquivZerothHomotopy` sends `⟦GenLoop.const⟧` to the path component of the base point.
-  kTheorySpaceZerothHomotopyEquiv_mk_unitVertex
+@[simp]
+lemma kGroupZeroEquiv_mk_const : kGroupZeroEquiv S ⟦GenLoop.const⟧ = 1 := by
+  -- `KGroup S 0` unfolds to the homotopy group indexed by `Fin 0` at the base point.
+  change kTheorySpaceZerothHomotopyEquiv S (HomotopyGroup.pi0EquivZerothHomotopy
+    (⟦GenLoop.const⟧ : HomotopyGroup (Fin 0) (kTheorySpace S) (unitVertex S))) = 1
+  rw [HomotopyGroup.pi0EquivZerothHomotopy_mk, GenLoop.const_apply,
+    kTheorySpaceZerothHomotopyEquiv_mk_unitVertex]
 
 end Groupoid
 
