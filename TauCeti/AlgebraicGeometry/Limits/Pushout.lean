@@ -265,27 +265,11 @@ theorem isPullback_appTop (h : IsPushout i j f g) :
     IsPullback f.appTop g.appTop i.appTop j.appTop :=
   (Scheme.Γ.map_isPullback h.op).flip
 
-/-- Two global sections on `Z` with equal pullbacks to `X` and `Y` are equal. -/
-theorem appTop_ext (h : IsPushout i j f g) {r₁ r₂ : Γ(Z, ⊤)}
-    (hX : f.appTop r₁ = f.appTop r₂) (hY : g.appTop r₁ = g.appTop r₂) : r₁ = r₂ :=
-  Types.ext_of_isPullback ((forget CommRingCat).map_isPullback h.isPullback_appTop) hX hY
-
-/-- Compatible global sections on `X` and `Y` glue uniquely to a global section on `Z`. -/
-theorem existsUnique_section_top (h : IsPushout i j f g) (x : Γ(X, ⊤)) (y : Γ(Y, ⊤))
-    (hxy : i.appTop x = j.appTop y) :
-    ∃! r : Γ(Z, ⊤), f.appTop r = x ∧ g.appTop r = y :=
-  h.isPullback_appTop.existsUnique_of_isPullback_commRingCat x y hxy
-
-/-- Compatible global units on `X` and `Y` glue uniquely to a global unit on `Z`. -/
-theorem existsUnique_unit_top (h : IsPushout i j f g) (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ)
-    (hxy : i.appTop x.val = j.appTop y.val) :
-    ∃! r : Γ(Z, ⊤)ˣ, f.appTop r.val = x.val ∧ g.appTop r.val = y.val :=
-  h.isPullback_appTop.existsUnique_unit_of_isPullback_commRingCat x y hxy
-
 /-- The pullback map `Γ(Z, ⊤)ˣ → Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ` is injective. -/
 theorem unitsPullbackProdHom_injective (h : IsPushout i j f g) :
     Function.Injective (unitsPullbackProdHom f g) := fun _ _ hu ↦
-  Units.ext (h.appTop_ext (congrArg (fun p ↦ p.1.val) hu) (congrArg (fun p ↦ p.2.val) hu))
+  Units.ext (Types.ext_of_isPullback ((forget CommRingCat).map_isPullback h.isPullback_appTop)
+    (congrArg (fun p ↦ p.1.val) hu) (congrArg (fun p ↦ p.2.val) hu))
 
 /-- A pair of global units on `X` and `Y` descends to `Z` if and only if they agree on `W`. -/
 theorem mem_range_unitsPullbackProdHom_iff (h : IsPushout i j f g)
@@ -298,8 +282,15 @@ theorem mem_range_unitsPullbackProdHom_iff (h : IsPushout i j f g)
     exact ConcreteCategory.congr_hom h.isPullback_appTop.w u.val
   · intro hp
     rw [unitsDiffHom_apply, mul_inv_eq_one] at hp
-    obtain ⟨u, ⟨huX, huY⟩, -⟩ := h.existsUnique_unit_top p.1 p.2 (congrArg Units.val hp)
+    obtain ⟨u, ⟨huX, huY⟩, -⟩ :=
+      h.isPullback_appTop.existsUnique_unit p.1 p.2 (congrArg Units.val hp)
     exact ⟨u, Prod.ext (Units.ext huX) (Units.ext huY)⟩
+
+/-- The pullback and difference maps give an exact sequence of global units. -/
+theorem range_unitsPullbackProdHom_eq_ker (h : IsPushout i j f g) :
+    (unitsPullbackProdHom f g).range = (unitsDiffHom i j).ker := by
+  ext p
+  exact h.mem_range_unitsPullbackProdHom_iff p
 
 end CategoryTheory.IsPushout
 

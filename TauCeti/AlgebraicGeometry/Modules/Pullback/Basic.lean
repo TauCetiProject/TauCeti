@@ -25,11 +25,8 @@ import TauCeti.AlgebraicGeometry.Restrict
 /-!
 # Pullback and restriction of modules on schemes
 
-Mathlib packages pullback of modules along scheme morphisms as a pseudofunctor
-(`AlgebraicGeometry.Scheme.Modules.pseudofunctor`), whose coherence conditions are equations of
-natural transformations. This file records them on components, in the forms used to compare
-iterated pullbacks of a single module, and shows that pullback preserves the structure sheaf
-`𝒪` compatibly with identities and composition.
+The pullback pseudofunctor satisfies coherence laws on components and preserves the
+structure sheaf compatibly with identities and composition.
 
 For a scheme morphism `f : X ⟶ Y` and an open `V ⊆ Y`, restricting the pullback `f^* M` to an
 open `W ⊆ f⁻¹ V` agrees with pulling back the restriction `M|_V` along `f.resLE V W e`. This
@@ -50,19 +47,22 @@ compatible with symmetry (`pullback_map_braiding_hom_comp_δ`). These structures
 with composition: the composition isomorphism of pullbacks carries the comparison maps of
 `(f ≫ g)^*` to the composites of those of `g^*` and `f^*`.
 
-Pullback along any scheme morphism preserves quasi-coherence, finite type, finite presentation
-and local freeness of modules. Local generators and presentations on an open cover pull back to
-local data on the preimage cover.
+Pullback preserves quasi-coherence, finite type, finite presentation and local freeness.
 
 ## Main declarations
 
-* `pullbackCompIsoOfCommSq` compares pullbacks around squares in `CommSq.IsCompatibleGluing`.
-* `pullbackCompIsoId` identifies the composite pullback along a section with the identity.
-* `Scheme.Hom.pullbackIsoPushforwardInv` compares pullback and inverse direct image.
-* `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforward_map_pullbackComp_inv_app`: the unit of
+* `pseudofunctor_associativity_app`, `pseudofunctor_left_unitality_app` and
+  `pseudofunctor_right_unitality_app` express the coherence laws on components.
+* `pullbackCompIsoOfCommSq` respects pasting via
+  `pullbackCompIsoOfCommSq_vert_comp_hom_app` and `pullbackCompIsoOfCommSq_horiz_comp_hom_app`
+  and cubes via `pullbackCompIsoOfCommSq_cube_comm`.
+* `CommSq.IsCompatibleGluing` expresses agreement of the two pullbacks with a gluing map.
+* `pullbackCompIsoId` and `pullbackCompIsoId_inv_app_comp_pullback_map_eq` handle sections.
+* `Scheme.Hom.pullbackIsoPushforwardInv` and `isEquivalence_pullback` handle isomorphisms.
+* `unit_comp_pushforward_map_pullbackComp_inv_app`: the unit of
   `(f ≫ g)^* ⊣ (f ≫ g)_*` through the units of `g` and `f`, and
   `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardCongr_hom_app_pushforwardId_hom_app` the
-  unit along a morphism equal to the identity;
+  unit for an identity;
 * `pullbackPushforwardAdjunction_homEquiv_symm_homEquiv_symm_of_comm`: transposing along `r` and
   then along `t` across a commutative square `t ≫ r = l ≫ b`;
 * `AlgebraicGeometry.Scheme.Modules.pushforwardToPullback`: for a section `s` of `p`, the morphism
@@ -592,7 +592,8 @@ lemma conjugateEquiv_pullbackCongr_inv {f g : X ⟶ Y} (h : f = g) :
   intro U
   simp
 
-variable {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z} in
+section
+variable {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
 /-- An isomorphism `L_X ≅ f^* L` and `L_Y ≅ g^* L` is compatible with a gluing isomorphism
 `φ : i^* L_X ≅ j^* L_Y` around a commutative square `i ≫ f = j ≫ g`. -/
 def _root_.CategoryTheory.CommSq.IsCompatibleGluing (sq : CommSq i j f g)
@@ -601,13 +602,13 @@ def _root_.CategoryTheory.CommSq.IsCompatibleGluing (sq : CommSq i j f g)
   (pullback i).map eX.hom ≫ (pullbackCompIsoOfCommSq sq).hom.app L =
     φ.hom ≫ (pullback j).map eY.hom
 
-variable {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z} in
 theorem _root_.CategoryTheory.CommSq.isCompatibleGluing_iff (sq : CommSq i j f g)
     {L_X : X.Modules} {L_Y : Y.Modules} (φ : (pullback i).obj L_X ≅ (pullback j).obj L_Y)
     (L : Z.Modules) (eX : L_X ≅ (pullback f).obj L) (eY : L_Y ≅ (pullback g).obj L) :
     sq.IsCompatibleGluing φ L eX eY ↔
       (pullback i).map eX.hom ≫ (pullbackCompIsoOfCommSq sq).hom.app L =
         φ.hom ≫ (pullback j).map eY.hom := Iff.rfl
+end
 
 end Coherence
 

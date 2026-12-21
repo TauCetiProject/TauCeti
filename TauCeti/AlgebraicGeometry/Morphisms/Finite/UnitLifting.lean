@@ -63,9 +63,14 @@ theorem exists_open_mem_unit_lift [IsFinite f] [IsClosedImmersion i]
   have hnatW (x : Γ(X, f ⁻¹ᵁ U₀)) : ρW (i.app (f ⁻¹ᵁ U₀) x) = i.app (f ⁻¹ᵁ V) (ρX x) :=
     congrArg (fun k : Γ(X, f ⁻¹ᵁ U₀) ⟶ Γ(W, i ⁻¹ᵁ f ⁻¹ᵁ V) ↦ k x)
       (i.naturality (homOfLE (f.preimage_mono (Z.basicOpen_le s.val))).op).symm
-  have hliftV : i.app (f ⁻¹ᵁ V) (ρX a) = ρW u₀.val * i.app (f ⁻¹ᵁ V) (ρX (f.app U₀ s₁.val)) :=
-    hu₃W.mul_left_cancel (by simpa only [map_mul, hnatW, hφ, Algebra.algebraMap_eq_smul_one,
-      RingHom.algebraMap_toAlgebra, CommRingCat.comp_apply] using congrArg ρW hlift)
+  have hlift₀ : i.app (f ⁻¹ᵁ U₀) (f.app U₀ s₃.val) * i.app (f ⁻¹ᵁ U₀) a =
+      i.app (f ⁻¹ᵁ U₀) (f.app U₀ s₃.val) * (u₀.val * i.app (f ⁻¹ᵁ U₀) (f.app U₀ s₁.val)) := by
+    rw [← hφ a]
+    exact hlift
+  have hliftV : i.app (f ⁻¹ᵁ V) (ρX a) = ρW u₀.val * i.app (f ⁻¹ᵁ V) (ρX (f.app U₀ s₁.val)) := by
+    have h := congrArg ρW hlift₀
+    rw [map_mul, map_mul, map_mul, hnatW, hnatW, hnatW] at h
+    exact hu₃W.mul_left_cancel h
   refine ⟨V, (Z.basicOpen_le s.val).trans hU₀U,
     (hU₀.mem_basicOpen_iff_notMem_primeIdealOf ⟨z, hz₀⟩ s.val).mpr s.property,
     ha_unit.unit * hu₁.unit⁻¹, ?_⟩

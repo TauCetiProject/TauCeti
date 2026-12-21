@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle.Comparison
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 
@@ -19,7 +20,7 @@ Let `W → X`, `W → Y`, `X → Z` and `Y → Z` form a commutative square of s
 the induced rings of sections form a pullback on each open of `Z`. In particular, geometric
 pushouts satisfy this condition. Two invertible sheaves on `Z` whose pullbacks to `X` and `Y`
 are identified compatibly with the gluing on `W` are isomorphic
-(`CategoryTheory.CommSq.nonempty_iso_of_pullback_compatible`).
+(`CategoryTheory.CommSq.nonempty_iso_of_isCompatibleGluing`).
 
 Global units exactness for scheme pushouts is proved in
 `TauCeti.AlgebraicGeometry.Limits.Pushout`. Local unit lifting along a closed immersion over a
@@ -48,8 +49,66 @@ section GluingUniqueness
 
 variable {W X Y Z : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
 
-/-- Compatibility of the chart units extracted in `nonempty_iso_of_pullback_compatible`. -/
-private lemma units_agree_of_pullback_compatible {κ : Type*} {U : κ → Z.Opens}
+/-- Diagram chase comparing the pulled-back endomorphisms around the restricted square. -/
+private lemma pullbackCompIsoOfCommSq_restrict_comp_eq
+    (h : CommSq i j f g) {L₁ L₂ : Z.Modules}
+    (αX : (pullback f).obj L₁ ≅ (pullback f).obj L₂)
+    (αY : (pullback g).obj L₁ ≅ (pullback g).obj L₂)
+    (hα : (pullback i).map αX.hom ≫ (pullbackCompIsoOfCommSq h).hom.app L₂ =
+      (pullbackCompIsoOfCommSq h).hom.app L₁ ≫ (pullback j).map αY.hom)
+    (V : Z.Opens) (σ : (pullback V.ι).obj L₁ ≅ (pullback V.ι).obj L₂) :
+    (pullback (i ∣_ f ⁻¹ᵁ V)).map
+        ((pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι f V))).hom.app L₂ ≫
+      (pullback (f ⁻¹ᵁ V).ι).map αX.inv ≫
+      (pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι f V))).inv.app L₁ ≫
+      (pullback (f ∣_ V)).map σ.hom) ≫
+        (pullbackCompIsoOfCommSq (h.restrict V)).hom.app ((pullback V.ι).obj L₂) =
+      (pullbackCompIsoOfCommSq (h.restrict V)).hom.app ((pullback V.ι).obj L₂) ≫
+        (pullback (j.resLE (g ⁻¹ᵁ V) (i ⁻¹ᵁ f ⁻¹ᵁ V)
+          (h.preimage_preimage_eq V).le)).map
+        ((pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι g V))).hom.app L₂ ≫
+      (pullback (g ⁻¹ᵁ V).ι).map αY.inv ≫
+      (pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι g V))).inv.app L₁ ≫
+      (pullback (g ∣_ V)).map σ.hom) := by
+  let jU := j.resLE (g ⁻¹ᵁ V) (i ⁻¹ᵁ f ⁻¹ᵁ V) (h.preimage_preimage_eq V).le
+  let sqF := CommSq.mk (morphismRestrict_ι f V).symm
+  let sqG := CommSq.mk (morphismRestrict_ι g V).symm
+  let sqI := CommSq.mk (morphismRestrict_ι i (f ⁻¹ᵁ V)).symm
+  let sqJ := CommSq.mk (Scheme.Hom.resLE_comp_ι j (h.preimage_preimage_eq V).le).symm
+  have hαinv : (pullback i).map αX.inv ≫ (pullbackCompIsoOfCommSq h).hom.app L₁ =
+      (pullbackCompIsoOfCommSq h).hom.app L₂ ≫ (pullback j).map αY.inv := by
+    exact (CommSq.horiz_inv (f := (pullback i).mapIso αX)
+      (i := (pullback j).mapIso αY) ⟨hα⟩).w
+  -- Compare the two paths around the restriction cube for each bundle.
+  have hc₁ := pullbackCompIsoOfCommSq_cube_comm h (h.restrict V)
+    sqF sqG sqI sqJ L₁
+  have hc₂ := reassoc_of% (pullbackCompIsoOfCommSq_cube_comm h
+    (h.restrict V) sqF sqG sqI sqJ L₂)
+  have hnatσ := (pullbackCompIsoOfCommSq (h.restrict V)).hom.naturality σ.hom
+  have hnatX := reassoc_of% ((pullbackCompIsoOfCommSq sqI).inv.naturality αX.inv)
+  have hnatY := (pullbackCompIsoOfCommSq sqJ).hom.naturality αY.inv
+  simp only [Functor.comp_map] at hnatσ hnatX hnatY
+  rw [← pullbackCompIsoOfCommSq_inv_app_eq_flip sqF L₂,
+    pullbackCompIsoOfCommSq_inv_app_eq_flip sqF.flip L₁,
+    ← pullbackCompIsoOfCommSq_inv_app_eq_flip sqG L₂,
+    pullbackCompIsoOfCommSq_inv_app_eq_flip sqG.flip L₁,
+    show sqF.flip.flip = sqF from rfl, show sqG.flip.flip = sqG from rfl]
+  simp only [Functor.map_comp, Category.assoc]
+  -- Move the chart isomorphism across the square and cancel it.
+  rw [hnatσ, ← cancel_mono ((pullback jU).map ((pullback (g ∣_ V)).map σ.inv)),
+    ← cancel_mono ((pullback jU).map ((pullbackCompIsoOfCommSq sqG).inv.app L₁))]
+  simp only [Category.assoc, jU]
+  have hσ := Iso.hom_inv_id_map_assoc σ (pullback (g ∣_ V) ⋙ pullback jU)
+    ((pullback jU).map ((pullbackCompIsoOfCommSq sqG).inv.app L₁))
+  dsimp only [Functor.comp_map, Functor.comp_obj, jU] at hσ
+  rw [hσ, Iso.hom_inv_id_app_map]
+  dsimp only [Functor.comp_obj]
+  -- Apply cube coherence, then transport the inverse compatibility along i and j.
+  rw [Category.comp_id, hc₁, hc₂, Iso.hom_inv_id_app_map_assoc, hnatX,
+    ← Functor.map_comp_assoc, hαinv, Functor.map_comp_assoc, hnatY]
+
+/-- Compatibility of the chart units extracted in `nonempty_iso_of_isCompatibleGluing`. -/
+private lemma units_agree_of_isCompatibleGluing {κ : Type*} {U : κ → Z.Opens}
     (h : CommSq i j f g) {L₁ L₂ : Z.Modules} [SheafOfModules.isInvertible Z L₂]
     (αX : (pullback f).obj L₁ ≅ (pullback f).obj L₂)
     (αY : (pullback g).obj L₁ ≅ (pullback g).obj L₂)
@@ -71,8 +130,10 @@ private lemma units_agree_of_pullback_compatible {κ : Type*} {U : κ → Z.Open
       (j.resLE (g ⁻¹ᵁ U a) (i ⁻¹ᵁ f ⁻¹ᵁ U a) (h.preimage_preimage_eq (U a)).le).appTop
         uY.val := by
   let jU := j.resLE (g ⁻¹ᵁ U a) (i ⁻¹ᵁ f ⁻¹ᵁ U a) (h.preimage_preimage_eq (U a)).le
-  have hcomp_eq := pullbackCompIsoOfCommSq_restrict_comp_eq h αX αY hα a σ huX huY
-  rw [pullback_map_globalSectionsSmul, pullback_map_globalSectionsSmul,
+  have hcomp_eq := pullbackCompIsoOfCommSq_restrict_comp_eq h αX αY hα (U a) σ
+  rw [← huX, ← huY] at hcomp_eq
+  -- The restricted source of the first map reduces to the preimage along the composite.
+  erw [pullback_map_globalSectionsSmul, pullback_map_globalSectionsSmul,
     globalSectionsSmul_naturality] at hcomp_eq
   have : SheafOfModules.isInvertible (i ⁻¹ᵁ f ⁻¹ᵁ U a).toScheme
       ((pullback jU).obj ((pullback (g ∣_ U a)).obj ((pullback (U a).ι).obj L₂))) :=
@@ -86,7 +147,7 @@ private lemma units_agree_of_pullback_compatible {κ : Type*} {U : κ → Z.Open
 
 /-- Units on `Z` whose restrictions to `X` and `Y` satisfy the pulled-back cocycle overlap
 equations satisfy the cocycle overlap equation on `Z`. -/
-private lemma cocycle_overlap_of_pullback {κ : Type u} {U : κ → Z.Opens}
+private lemma cocycle_overlap_of_pullback {κ : Type*} {U : κ → Z.Opens}
     (h : CommSq i j f g)
     (hp : ∀ V : Z.Opens, IsPullback (f ∣_ V).appTop (g ∣_ V).appTop (i ∣_ f ⁻¹ᵁ V).appTop
       (j.resLE (g ⁻¹ᵁ V) (i ⁻¹ᵁ f ⁻¹ᵁ V) (h.preimage_preimage_eq V).le).appTop)
@@ -132,7 +193,7 @@ private lemma compatibleGluing_comparison (h : CommSq i j f g)
 
 /-- **Uniqueness of glued line bundles.** Two invertible sheaves on `Z` whose pullbacks to `X`
 and `Y` are identified with `(L_X, L_Y)` compatibly with `φ` on `W` are isomorphic. -/
-theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_compatible
+theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_isCompatibleGluing
     (h : CommSq i j f g)
     (hp : ∀ V : Z.Opens, IsPullback (f ∣_ V).appTop (g ∣_ V).appTop (i ∣_ f ⁻¹ᵁ V).appTop
       (j.resLE (g ⁻¹ᵁ V) (i ⁻¹ᵁ f ⁻¹ᵁ V) (h.preimage_preimage_eq V).le).appTop)
@@ -171,11 +232,11 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_compatible
   have hagree (z : Z) : (i ∣_ f ⁻¹ᵁ U z).appTop (uX z).val =
       (j.resLE (g ⁻¹ᵁ U z) (i ⁻¹ᵁ f ⁻¹ᵁ U z) (h.preimage_preimage_eq (U z)).le).appTop
         (uY z).val :=
-    units_agree_of_pullback_compatible h αX αY hα z ((ObjectProperty.ι _).mapIso (σQ z))
+    units_agree_of_isCompatibleGluing h αX αY hα z ((ObjectProperty.ι _).mapIso (σQ z))
       ((huX z).trans (descentDataComparisonIso_hom_app f αX σQ z))
       ((huY z).trans (descentDataComparisonIso_hom_app g αY σQ z))
   choose uZ huZ_spec _ using fun z ↦
-    (hp (U z)).existsUnique_unit_of_isPullback_commRingCat (uX z) (uY z) (hagree z)
+    (hp (U z)).existsUnique_unit (uX z) (uY z) (hagree z)
   let ψZ : D₂ ⟶ c.twist D₂ := c.smulToTwistHom D₂ (fun z ↦ (uZ z).val)
       (cocycle_overlap_of_pullback h hp c huZ_spec hovX hovY)
   have _ (z : Z) : IsIso (ψZ.hom z) := by
@@ -187,6 +248,20 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_compatible
     ((qcohPseudofunctor.fullyFaithfulToDescentData fZ
       (Scheme.ofArrows_opens_mem_fpqcTopology U hcov)).preimageIso
         (UnitCocycle.isoTwistOfIso D₁ D₂ σQ hinv ≪≫ eD₂.symm))⟩
+
+/-- Compatible gluings of two invertible sheaves on a geometric pushout are isomorphic. -/
+theorem IsGeometricPushout.nonempty_iso_of_isCompatibleGluing
+    (h : IsGeometricPushout i j f g)
+    {L_X : X.Modules} {L_Y : Y.Modules}
+    (φ : (pullback i).obj L_X ≅ (pullback j).obj L_Y)
+    {L₁ L₂ : Z.Modules} [SheafOfModules.isInvertible Z L₁] [SheafOfModules.isInvertible Z L₂]
+    {eX₁ : L_X ≅ (pullback f).obj L₁} {eY₁ : L_Y ≅ (pullback g).obj L₁}
+    {eX₂ : L_X ≅ (pullback f).obj L₂} {eY₂ : L_Y ≅ (pullback g).obj L₂}
+    (h₁ : h.toCommSq.IsCompatibleGluing φ L₁ eX₁ eY₁)
+    (h₂ : h.toCommSq.IsCompatibleGluing φ L₂ eX₂ eY₂) :
+    Nonempty (L₁ ≅ L₂) :=
+  h.toCommSq.nonempty_iso_of_isCompatibleGluing
+    (fun V ↦ (h.restrict V).isPushout.isPullback_appTop) φ h₁ h₂
 
 end GluingUniqueness
 

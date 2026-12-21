@@ -932,6 +932,14 @@ theorem Scheme.Hom.mem_range_preimage_ι {U : Y.Opens} {x : X} :
     x ∈ Set.range (f ⁻¹ᵁ U).ι.base ↔ f x ∈ Set.range U.ι.base := by
   simp only [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage]
 
+/-- Pullback along a restricted morphism commutes with restriction of global sections. -/
+lemma appTop_morphismRestrict_homOfLE_apply {Z S : Scheme.{u}} (q : S ⟶ Z)
+    {U V : Z.Opens} (h : U ≤ V) (x : Γ(V.toScheme, ⊤)) :
+    (q ∣_ U).appTop ((Z.homOfLE h).appTop x) =
+      (S.homOfLE (q.preimage_mono h)).appTop ((q ∣_ V).appTop x) := by
+  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
+    morphismRestrict_homOfLE q U V h, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
+
 end AlgebraicGeometry
 
 namespace CategoryTheory

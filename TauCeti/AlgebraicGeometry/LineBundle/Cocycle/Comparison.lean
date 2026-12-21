@@ -29,7 +29,7 @@ open _root_.AlgebraicGeometry.Scheme.Modules Descent
 variable {Z : Scheme.{u}}
 
 /-- Each chart of the descent data of an invertible sheaf is invertible. -/
-lemma isInvertible_descentData_chart {κ : Type u} {U : κ → Z.Opens}
+lemma isInvertible_descentData_chart {κ : Type*} {U : κ → Z.Opens}
     (L : Z.Modules) [SheafOfModules.isInvertible Z L] (a : κ) :
     SheafOfModules.isInvertible (U a).toScheme
       (((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
@@ -38,7 +38,7 @@ lemma isInvertible_descentData_chart {κ : Type u} {U : κ → Z.Opens}
 
 /-- An isomorphism between the pullbacks of two invertible sheaves induces a comparison
 isomorphism from the pulled-back descent data to its cocycle twist. -/
-def descentDataComparisonIso {κ : Type u} {U : κ → Z.Opens}
+def descentDataComparisonIso {κ : Type*} {U : κ → Z.Opens}
     {S : Scheme.{u}} (q : S ⟶ Z) {L₁ L₂ : Z.Modules}
     [SheafOfModules.isInvertible Z L₁] [SheafOfModules.isInvertible Z L₂]
     (α : (pullback q).obj L₁ ≅ (pullback q).obj L₂)
@@ -77,7 +77,7 @@ def descentDataComparisonIso {κ : Type u} {U : κ → Z.Opens}
       (f := fZ) (f' := fS) (α := id) (p' := fun a ↦ q ∣_ U a) w D₂
 
 /-- Component formula for `descentDataComparisonIso`. -/
-lemma descentDataComparisonIso_hom_app {κ : Type u} {U : κ → Z.Opens}
+lemma descentDataComparisonIso_hom_app {κ : Type*} {U : κ → Z.Opens}
     {S : Scheme.{u}} (q : S ⟶ Z) {L₁ L₂ : Z.Modules}
     [SheafOfModules.isInvertible Z L₁] [SheafOfModules.isInvertible Z L₂]
     (α : (pullback q).obj L₁ ≅ (pullback q).obj L₂)
@@ -105,17 +105,11 @@ lemma descentDataComparisonIso_hom_app {κ : Type u} {U : κ → Z.Opens}
     (isInvertible_descentData_chart L₂) a
   simp only [descentDataComparisonIso, Iso.trans_hom, Iso.symm_hom,
     Pseudofunctor.DescentData.comp_hom, UnitCocycle.pullFunctorObjTwistIso_hom_hom]
-  exact congrArg₂ (· ≫ ·) h1 (congrArg₂ (· ≫ ·) rfl
-    (congrArg₂ (· ≫ ·) h2
-      ((congrArg InducedCategory.Hom.hom (Category.comp_id _)).trans
-        (congrArg (fun k ↦ (pullback (q ∣_ U a)).map k.hom) h3))))
-
-private lemma appTop_morphismRestrict_homOfLE_apply {S : Scheme.{u}} (q : S ⟶ Z)
-    {U V : Z.Opens} (h : U ≤ V) (x : Γ(V.toScheme, ⊤)) :
-    (q ∣_ U).appTop ((Z.homOfLE h).appTop x) =
-      (S.homOfLE (q.preimage_mono h)).appTop ((q ∣_ V).appTop x) := by
-  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
-    morphismRestrict_homOfLE q U V h, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
+  -- The underlying modules of Q₁ and Q₂ reduce to L₁ and L₂ through the inclusion functor.
+  erw [← h1, ← h2]
+  refine congrArg₂ (· ≫ ·) rfl (congrArg₂ (· ≫ ·) rfl (congrArg₂ (· ≫ ·) rfl ?_))
+  exact (congrArg InducedCategory.Hom.hom (Category.comp_id _)).trans
+    (congrArg (fun k ↦ (pullback (q ∣_ U a)).map k.hom) h3)
 
 /-- A transition equation for pullbacks of chart units gives the corresponding equation after
 restricting the original chart units and cocycle to the pulled-back intersection. -/

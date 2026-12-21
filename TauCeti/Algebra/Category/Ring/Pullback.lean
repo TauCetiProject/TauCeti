@@ -137,22 +137,14 @@ end CommRingCat
 
 namespace CategoryTheory.IsPullback
 
-/-- Extracting the unique element of a pullback square of commutative rings. -/
-theorem existsUnique_of_isPullback_commRingCat {A B C D : CommRingCat.{u}}
-    {f : A ⟶ B} {g : A ⟶ C} {p : B ⟶ D} {q : C ⟶ D} (hp : IsPullback f g p q)
-    (x : B) (y : C) (hxy : p x = q y) :
-    ∃! r : A, f r = x ∧ g r = y := by
-  have H := (forget CommRingCat.{u}).map_isPullback hp
-  obtain ⟨r, hr, hs⟩ := Types.exists_of_isPullback H x y hxy
-  exact ⟨r, ⟨hr, hs⟩, fun s h ↦ Types.ext_of_isPullback H (h.1.trans hr.symm) (h.2.trans hs.symm)⟩
-
 /-- Extracting the unique unit of a pullback square of commutative rings. -/
-theorem existsUnique_unit_of_isPullback_commRingCat {A B C D : CommRingCat.{u}}
+theorem existsUnique_unit {A B C D : CommRingCat.{u}}
     {f : A ⟶ B} {g : A ⟶ C} {p : B ⟶ D} {q : C ⟶ D} (hp : IsPullback f g p q)
     (x : Bˣ) (y : Cˣ) (hxy : p x.val = q y.val) :
     ∃! r : Aˣ, f r.val = x.val ∧ g r.val = y.val := by
   let F := forget₂ CommRingCat.{u} CommMonCat ⋙ CommMonCat.units ⋙ forget CommGrpCat
   have H := F.map_isPullback hp
+  -- The composite forgetful functor acts on units by applying the ring map to their values.
   obtain ⟨r, hr, hs⟩ := Types.exists_of_isPullback H x y (Units.ext hxy)
   refine ⟨r, ⟨congrArg Units.val hr, congrArg Units.val hs⟩, fun s h ↦ ?_⟩
   exact Types.ext_of_isPullback H ((Units.ext h.1).trans hr.symm) ((Units.ext h.2).trans hs.symm)

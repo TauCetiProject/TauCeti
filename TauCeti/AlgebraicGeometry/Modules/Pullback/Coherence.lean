@@ -113,66 +113,6 @@ theorem pullbackCompIsoOfCommSq_conjugate_paste {X X' : Scheme.{u}} (h : X' ⟶ 
   dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
   rw [reassoc_of% hnat]
 
-variable {W X Y Z : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z} in
-/-- Diagram chase comparing the pulled-back endomorphisms around the restricted square. -/
-lemma pullbackCompIsoOfCommSq_restrict_comp_eq {κ : Type*} {U : κ → Z.Opens}
-    (h : CommSq i j f g) {L₁ L₂ : Z.Modules}
-    (αX : (pullback f).obj L₁ ≅ (pullback f).obj L₂)
-    (αY : (pullback g).obj L₁ ≅ (pullback g).obj L₂)
-    (hα : (pullback i).map αX.hom ≫ (pullbackCompIsoOfCommSq h).hom.app L₂ =
-      (pullbackCompIsoOfCommSq h).hom.app L₁ ≫ (pullback j).map αY.hom)
-    (a : κ) (σ : (pullback (U a).ι).obj L₁ ≅ (pullback (U a).ι).obj L₂)
-    {φX : (pullback (f ∣_ U a)).obj ((pullback (U a).ι).obj L₂) ⟶
-      (pullback (f ∣_ U a)).obj ((pullback (U a).ι).obj L₂)}
-    {φY : (pullback (g ∣_ U a)).obj ((pullback (U a).ι).obj L₂) ⟶
-      (pullback (g ∣_ U a)).obj ((pullback (U a).ι).obj L₂)}
-    (hφX : φX = (pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι f (U a)))).hom.app L₂ ≫
-      (pullback (f ⁻¹ᵁ U a).ι).map αX.inv ≫
-      (pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι f (U a)))).inv.app L₁ ≫
-      (pullback (f ∣_ U a)).map σ.hom)
-    (hφY : φY = (pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι g (U a)))).hom.app L₂ ≫
-      (pullback (g ⁻¹ᵁ U a).ι).map αY.inv ≫
-      (pullbackCompIsoOfCommSq (CommSq.mk (morphismRestrict_ι g (U a)))).inv.app L₁ ≫
-      (pullback (g ∣_ U a)).map σ.hom) :
-    (pullback (i ∣_ f ⁻¹ᵁ U a)).map φX ≫
-        (pullbackCompIsoOfCommSq (h.restrict (U a))).hom.app ((pullback (U a).ι).obj L₂) =
-      (pullbackCompIsoOfCommSq (h.restrict (U a))).hom.app ((pullback (U a).ι).obj L₂) ≫
-        (pullback (j.resLE (g ⁻¹ᵁ U a) (i ⁻¹ᵁ f ⁻¹ᵁ U a)
-          (h.preimage_preimage_eq (U a)).le)).map φY := by
-  let jU := j.resLE (g ⁻¹ᵁ U a) (i ⁻¹ᵁ f ⁻¹ᵁ U a) (h.preimage_preimage_eq (U a)).le
-  let sqF := CommSq.mk (morphismRestrict_ι f (U a)).symm
-  let sqG := CommSq.mk (morphismRestrict_ι g (U a)).symm
-  let sqI := CommSq.mk (morphismRestrict_ι i (f ⁻¹ᵁ U a)).symm
-  let sqJ := CommSq.mk (Scheme.Hom.resLE_comp_ι j (h.preimage_preimage_eq (U a)).le).symm
-  have hαinv : (pullback i).map αX.inv ≫ (pullbackCompIsoOfCommSq h).hom.app L₁ =
-      (pullbackCompIsoOfCommSq h).hom.app L₂ ≫ (pullback j).map αY.inv := by
-    exact (CommSq.horiz_inv (f := (pullback i).mapIso αX)
-      (i := (pullback j).mapIso αY) ⟨hα⟩).w
-  have hc₁ := pullbackCompIsoOfCommSq_cube_comm h (h.restrict (U a))
-    sqF sqG sqI sqJ L₁
-  have hc₂ := reassoc_of% (pullbackCompIsoOfCommSq_cube_comm h
-    (h.restrict (U a)) sqF sqG sqI sqJ L₂)
-  have hnatσ := (pullbackCompIsoOfCommSq (h.restrict (U a))).hom.naturality σ.hom
-  have hnatX := reassoc_of% ((pullbackCompIsoOfCommSq sqI).inv.naturality αX.inv)
-  have hnatY := (pullbackCompIsoOfCommSq sqJ).hom.naturality αY.inv
-  simp only [Functor.comp_map] at hnatσ hnatX hnatY
-  rw [hφX, hφY, ← pullbackCompIsoOfCommSq_inv_app_eq_flip sqF L₂,
-    pullbackCompIsoOfCommSq_inv_app_eq_flip sqF.flip L₁,
-    ← pullbackCompIsoOfCommSq_inv_app_eq_flip sqG L₂,
-    pullbackCompIsoOfCommSq_inv_app_eq_flip sqG.flip L₁,
-    show sqF.flip.flip = sqF from rfl, show sqG.flip.flip = sqG from rfl]
-  simp only [Functor.map_comp, Category.assoc]
-  rw [hnatσ, ← cancel_mono ((pullback jU).map ((pullback (g ∣_ U a)).map σ.inv)),
-    ← cancel_mono ((pullback jU).map ((pullbackCompIsoOfCommSq sqG).inv.app L₁))]
-  simp only [Category.assoc, jU]
-  have hσ := Iso.hom_inv_id_map_assoc σ (pullback (g ∣_ U a) ⋙ pullback jU)
-    ((pullback jU).map ((pullbackCompIsoOfCommSq sqG).inv.app L₁))
-  dsimp only [Functor.comp_map, Functor.comp_obj, jU] at hσ
-  rw [hσ, Iso.hom_inv_id_app_map]
-  dsimp only [Functor.comp_obj]
-  rw [Category.comp_id, hc₁, hc₂, Iso.hom_inv_id_app_map_assoc, hnatX,
-    ← Functor.map_comp_assoc, hαinv, Functor.map_comp_assoc, hnatY]
-
 /-- Transport along a section reduces to conjugation by the identity comparison. -/
 theorem pullbackCompIsoOfCommSq_conjugate_section {X : Scheme.{u}} :
     ∀ {U₀ V₀ : Scheme.{u}} {u : U₀ ⟶ X} {v : V₀ ⟶ X} {j₀ : U₀ ⟶ V₀} {i₀ : V₀ ⟶ U₀}

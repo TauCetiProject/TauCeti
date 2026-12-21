@@ -614,6 +614,7 @@ lemma pull_valInf_eq_appTop {Z : Scheme.{u}} {κ : Type*} {U : κ → Z.Opens}
   rw [← val_homOfLE_inf, pull_val, ← val_homOfLE_inf, appTop_val]
   simp only [morphismRestrict_homOfLE q (U a ⊓ U b) (U a) inf_le_left,
     morphismRestrict_homOfLE q (U a ⊓ U b) (U b) inf_le_right]
+  -- Preimage of the intersection is definitionally the intersection of the preimages.
   rfl
 
 /-- An isomorphism from invertible descent data to a cocycle twist gives chart units
