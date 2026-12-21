@@ -14,8 +14,10 @@ In `TauCeti.NonatomicGame.pigou ℓ`, a unit of demand can take either a link of
 latency `1` or a link of latency `ℓ x` at load `x`. Each route uses just one link, so
 `TauCeti.NonatomicGame.routeLatency_pigou` evaluates its latency at the flow on that route.
 The flow `(u, v)` costs `u + v * ℓ v` by `TauCeti.NonatomicGame.totalLatency_pigou`.
+`TauCeti.NonatomicGame.isFeasible_pigou_iff` and `TauCeti.NonatomicGame.isWardrop_pigou_iff`
+characterize feasibility and equilibrium in terms of the two route flows.
 Sending all demand along the second link is a Wardrop equilibrium exactly when `ℓ 1 ≤ 1`
-(`TauCeti.NonatomicGame.isWardrop_pigou_iff`).
+(`TauCeti.NonatomicGame.isWardrop_pigou_zero_one_iff`).
 
 For `ℓ = id`, the flow `(0, 1)` is therefore a Wardrop equilibrium
 (`TauCeti.NonatomicGame.isWardrop_pigou`). The total latency is `1` at this equilibrium
@@ -73,21 +75,35 @@ theorem routeLatency_pigou (f : Unit → Fin 2 → ℝ) (k : Unit) (p : Fin 2) :
     (pigou ℓ).routeLatency f k p = (pigou ℓ).latency p (f () p) := by
   simp [routeLatency_def]
 
+/-- A flow in Pigou's network is feasible exactly when the two route flows are nonnegative
+and sum to one. -/
+@[simp]
+theorem isFeasible_pigou_iff (f : Unit → Fin 2 → ℝ) :
+    (pigou ℓ).IsFeasible f ↔ 0 ≤ f () 0 ∧ 0 ≤ f () 1 ∧ f () 0 + f () 1 = 1 := by
+  simp [isFeasible_iff, Unique.forall_iff, Fin.forall_fin_two, Fin.sum_univ_two, and_assoc]
+
 /-- An equal split meets the unit demand in Pigou's network. -/
-@[simp↓]
 theorem isFeasible_pigou_half : (pigou ℓ).IsFeasible (fun _ _ ↦ 1 / 2) := by
-  norm_num [isFeasible_iff, Fin.sum_univ_two]
+  norm_num
+
+/-- A flow in Pigou's network is a Wardrop equilibrium exactly when it is feasible
+and each link carrying positive flow costs at most as much per unit as the other. -/
+@[simp]
+theorem isWardrop_pigou_iff (f : Unit → Fin 2 → ℝ) :
+    (pigou ℓ).IsWardrop f ↔ (pigou ℓ).IsFeasible f ∧
+      (0 < f () 0 → 1 ≤ ℓ (f () 1)) ∧ (0 < f () 1 → ℓ (f () 1) ≤ 1) := by
+  simp [isWardrop_iff, Unique.forall_iff, Fin.forall_fin_two]
 
 /-- Sending all demand along the second link is a Wardrop equilibrium exactly when its
 latency at unit load is at most the cost of the first link. -/
-@[simp]
-theorem isWardrop_pigou_iff : (pigou ℓ).IsWardrop (fun _ ↦ ![0, 1]) ↔ ℓ 1 ≤ 1 := by
-  simp [isWardrop_iff, isFeasible_iff, Fin.forall_fin_two, Fin.sum_univ_two]
+theorem isWardrop_pigou_zero_one_iff :
+    (pigou ℓ).IsWardrop (fun _ ↦ ![0, 1]) ↔ ℓ 1 ≤ 1 := by
+  simp
 
 /-- When the second link's latency equals its load, sending the entire demand along it
 is a Wardrop equilibrium. -/
-theorem isWardrop_pigou : (pigou id).IsWardrop (fun _ ↦ ![0, 1]) := by
-  simp
+theorem isWardrop_pigou : (pigou id).IsWardrop (fun _ ↦ ![0, 1]) :=
+  (isWardrop_pigou_zero_one_iff id).mpr le_rfl
 
 /-- The total latency of a flow `(u, v)` in `pigou ℓ` is `u + v * ℓ v`. -/
 @[simp]
