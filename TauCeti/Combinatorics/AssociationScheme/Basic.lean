@@ -52,6 +52,8 @@ on a scheme they are the common values of the literature (`IsAssocScheme.valency
 * `IsAssocScheme.intersectionNumber_apply_zero`, `IsAssocScheme.intersectionNumber_zero_left`,
   `IsAssocScheme.intersectionNumber_comm`, `IsAssocScheme.intersectionNumber_mul_valency`:
   `p^0_ij = δ_ij v_j`, `p^k_0j = δ_jk`, `p^k_ij = p^k_ji` and `p^k_ij v_k = p^j_ik v_j`.
+* `TauCeti.sum_sum_apply_eq_sum_mul_valency`: summing a class function over `X × X` groups the
+  pairs by their relation class: `∑ z, ∑ x, g (rel x z) = ∑ l, |X| v_l g l`.
 * `TauCeti.isAssocScheme_ite_eq`: equality and inequality form a scheme with one class on any
   type with at least two points.
 
@@ -244,6 +246,19 @@ theorem card_mul_valency (i : Fin (d + 1)) :
   · simp
   · rw [valency, mul_div_cancel₀]
     exact_mod_cast Fintype.card_ne_zero
+
+/-- Summing a class function over `X × X` groups the pairs by their relation class: class `l`
+occurs `|X| v_l` times. -/
+theorem sum_sum_apply_eq_sum_mul_valency (g : Fin (d + 1) → ℝ) :
+    (∑ z : X, ∑ x : X, g (rel x z)) =
+      ∑ l : Fin (d + 1), (Fintype.card X : ℝ) * valency rel l * g l := by
+  have hprod : (∑ z : X, ∑ x : X, g (rel x z)) = ∑ p : X × X, g (rel p.1 p.2) := by
+    rw [Fintype.sum_prod_type]
+    exact Finset.sum_comm
+  rw [hprod, ← Finset.sum_fiberwise' (Finset.univ : Finset (X × X))
+    (fun p : X × X => rel p.1 p.2) g]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  rw [Finset.sum_const, nsmul_eq_mul, ← card_mul_valency]
 
 /-- Counting the pairs in class `k`. -/
 private theorem card_pairs_eq_sum (k : Fin (d + 1)) :

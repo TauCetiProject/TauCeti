@@ -36,6 +36,8 @@ The intersection matrix `L_i`, with entries `p^k_(i,j)`, is defined in
   relations `∑_i m_i P_ij P_ik = |X| v_j δ_jk`, with the multiplicities `m_i = tr E_i`.
 * `TauCeti.sum_valency_mul_dualEigenmatrix_mul_dualEigenmatrix`: the weighted orthogonality
   `∑_l v_l Q_(li) Q_(lj) = |X| m_j δ_(ij)` of the columns of the dual eigenmatrix.
+* `TauCeti.sum_dualEigenmatrix`: the row sums `∑ i, Q_(li)` of the dual eigenmatrix are `|X|`
+  for `l = 0` and `0` otherwise.
 * `TauCeti.charpoly_intersectionMatrix`: the characteristic polynomial of `L_j` is
   `∏_i (X - P_ij)`.
 
@@ -316,6 +318,20 @@ theorem sum_valency_mul_dualEigenmatrix_mul_dualEigenmatrix {rel : X → X → F
   by_cases hij : i = j
   · subst hij; simp [mul_comm]
   · simp [hij]
+
+/-- The row sums of the dual eigenmatrix: `∑ i, Q_(li)` is `|X|` for `l = 0` and `0`
+otherwise. -/
+theorem sum_dualEigenmatrix {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E) (l : Fin (d + 1)) :
+    (∑ i, dualEigenmatrix rel E l i) = if l = 0 then (Fintype.card X : ℝ) else 0 := by
+  have hQP := dualEigenmatrix_mul_eigenmatrix_eq_card_smul_one h hE
+  have h2 := congrFun (congrFun hQP l) 0
+  simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at h2
+  have : ∀ i, dualEigenmatrix rel E l i = dualEigenmatrix rel E l i * eigenmatrix rel E i 0 := by
+    intro i
+    rw [eigenmatrix_apply_zero_right h hE i, mul_one]
+  rw [Finset.sum_congr rfl fun i _ => this i, h2]
+  by_cases hl : l = 0 <;> simp [hl]
 
 /-- The eigenmatrices satisfy the inverse identities `P Q = Q P = |X| I` and the weighted
 orthogonality formula `∑_i m_i P_ij P_ik = |X| v_j δ_jk`, where `m_i = tr E_i`. -/

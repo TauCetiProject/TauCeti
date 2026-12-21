@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Combinatorics.AssociationScheme.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Idempotents
 import TauCeti.LinearAlgebra.Matrix.Averaging
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
@@ -57,6 +58,8 @@ a permutation of `E_1, …, E_d` (`TauCeti.IsPrimitiveIdempotents.exists_perm_eq
   its members are symmetric and positive semidefinite.
 * `TauCeti.IsPrimitiveIdempotents.trace_apply_zero`, `TauCeti.IsPrimitiveIdempotents.sum_trace`:
   the multiplicities `m_i = tr E_i` satisfy `m_0 = 1` and `∑ i, m_i = |X|`.
+* `TauCeti.IsPrimitiveIdempotents.eq_sum_trace_div_trace_smul`: every matrix `M` of the
+  Bose–Mesner algebra expands as `M = ∑ k, (tr (M E k) / tr E k) • E k`.
 * `TauCeti.IsPrimitiveIdempotents.exists_mulVec_eq_self_ne_zero`: a nonzero idempotent `E k` has
   a nonzero vector in its range.
 
@@ -143,6 +146,23 @@ theorem exists_mulVec_eq_self_ne_zero (hE : IsPrimitiveIdempotents rel E) (k : F
 theorem trace_ne_zero (hE : IsPrimitiveIdempotents rel E)
     (i : Fin (d + 1)) : (E i).trace ≠ 0 :=
   fun htr => hE.ne_zero i ((Matrix.IsIdempotentElem.trace_eq_zero_iff (hE.complete.idem i)).1 htr)
+
+/-- Every matrix of the Bose–Mesner algebra expands in the primitive idempotent basis, with
+coefficient `tr (M E k) / tr E k` on `E k`. -/
+theorem eq_sum_trace_div_trace_smul (hE : IsPrimitiveIdempotents rel E)
+    {M : Matrix X X ℝ} (hM : M ∈ bmAlgebra rel) :
+    M = ∑ k, ((M * E k).trace / (E k).trace) • E k := by
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1
+    (by rw [hE.span_eq_bmAlgebra]; exact hM)
+  have hMsum : M = ∑ k, c k • E k := by rw [← hc]
+  conv_lhs => rw [hMsum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  congr 1
+  have hmul : (∑ l, c l • E l) * E k = c k • E k :=
+    sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero (s := Finset.univ)
+      (fun a _ b _ hab => hE.complete.ortho hab) (hE.complete.idem k) c (Finset.mem_univ k)
+  rw [hMsum, hmul, Matrix.trace_smul, smul_eq_mul,
+    mul_div_cancel_right₀ _ (hE.trace_ne_zero k)]
 
 /-- The multiplicity of the idempotent `E 0 = J / |X|` is `1`. -/
 theorem trace_apply_zero (hE : IsPrimitiveIdempotents rel E) : (E 0).trace = 1 := by
