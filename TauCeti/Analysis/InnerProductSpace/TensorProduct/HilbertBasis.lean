@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Diagonal
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
 public import TauCeti.Order.Northcott.Prod
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Order.Northcott.Comparison
 
 /-!

@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FiniteRank.ExternalTensor
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FiniteRank
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
+public import TauCeti.Geometry.Manifold.Measure.SmoothDensity.Prod
+public import TauCeti.Geometry.Manifold.VectorBundle.EuclideanProd
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
+public import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor.ContMDiff
 import TauCeti.Analysis.Normed.Operator.Compact.Compression
-import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor.ContMDiff
 
 /-!
 # Operators of order `-∞` approximating bounded operators from `H^r` to `L²`
