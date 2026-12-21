@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 public import TauCeti.MeasureTheory.Measure.Carleson.Basic
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
-import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
@@ -30,12 +29,10 @@ measure if and only if the Poisson extension `f ↦ P_t * f` is bounded from `L^
 
 ## Main declarations
 
-* `TauCeti.Carleson.isDoubling_addHaar`: every additive Haar measure on a finite-dimensional real
-  normed
-  space is doubling with constant `2 ^ finrank ℝ E`.
 * `TauCeti.Carleson.poissonKernel`: the normalized Euclidean Poisson kernel
   `P_t(x) = c_n t (t² + ‖x‖²)^{-(n+1)/2}` with `∫ P_t = 1` for `t > 0`.
-* `TauCeti.Carleson.poissonExtension`: the Poisson extension `(y, t) ↦ ∫ z, P_t(y - z) • f z`.
+* `TauCeti.Carleson.poissonExtension`: the Poisson extension `(y, t) ↦ ∫ z, P_t(y - z) • f z`,
+  with strong measurability `TauCeti.Carleson.stronglyMeasurable_poissonExtension`.
 * `TauCeti.Carleson.nontangentialMaximal_poissonExtension_le`: the pointwise bound
   `N(P_t * f) x ≤ 2 ^ (n + 1) * M_u f x`.
 * `TauCeti.Carleson.lintegral_enorm_poissonExtension_rpow_le`: Carleson's `L^p` embedding for the
@@ -60,28 +57,17 @@ namespace TauCeti.Carleson
 open MeasureTheory Metric Set Module
 open scoped ENNReal NNReal
 
-/-- Every additive Haar measure on a finite-dimensional real normed space is doubling with
-constant `2 ^ finrank ℝ E`. -/
-theorem isDoubling_addHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (μ : Measure E) [μ.IsAddHaarMeasure] :
-    IsDoubling μ (2 ^ finrank ℝ E) := by
+private theorem isDoubling_volume_euclideanSpace (n : ℕ) :
+    IsDoubling (volume : Measure (EuclideanSpace ℝ (Fin n))) (2 ^ n) := by
   rw [isDoubling_iff]
   intro x r
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 hr, ball_eq_empty.2 (by linarith : 2 * r ≤ 0)]
-  · rcases subsingleton_or_nontrivial E with hsub | hnt
-    · have h1 : ball x (2 * r) = univ := eq_univ_of_forall fun y => by
-        simp [Subsingleton.elim y x, hr]
-      have h2 : ball x r = univ := eq_univ_of_forall fun y => by
-        simp [Subsingleton.elim y x, hr]
-      rw [h1, h2, finrank_zero_of_subsingleton]
-      simp
-    · rw [Measure.addHaar_ball μ (x := x) (r := 2 * r) (by positivity),
-        Measure.addHaar_ball μ (x := x) (r := r) hr.le]
-      rw [mul_pow, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by norm_num),
-        ENNReal.ofReal_ofNat, mul_assoc]
-      simp
+  · rw [Measure.addHaar_ball_of_pos volume (x := x) (r := 2 * r) (by positivity),
+      Measure.addHaar_ball_of_pos volume (x := x) (r := r) hr, finrank_euclideanSpace_fin,
+      mul_pow, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by norm_num),
+      ENNReal.ofReal_ofNat, mul_assoc]
+    simp
 
 section PoissonKernel
 
@@ -259,10 +245,34 @@ theorem poissonExtension_def (f : EuclideanSpace ℝ (Fin n) → F)
     poissonExtension f q =
       ∫ z : EuclideanSpace ℝ (Fin n), poissonKernel q.2 (q.1 - z) • f z := (rfl)
 
+/-- The Poisson extension of the zero function is zero. -/
 @[simp]
 theorem poissonExtension_zero (q : EuclideanSpace ℝ (Fin n) × ℝ) :
     poissonExtension (0 : EuclideanSpace ℝ (Fin n) → F) q = 0 := by
   simp [poissonExtension_def]
+
+/-- The Poisson extension of any a.e.-strongly-measurable function is strongly measurable. -/
+theorem stronglyMeasurable_poissonExtension
+    {f : EuclideanSpace ℝ (Fin n) → F} (hf : AEStronglyMeasurable f volume) :
+    StronglyMeasurable (poissonExtension f) := by
+  -- Swap `f` for its strongly measurable representative; the Bochner integral is unchanged.
+  have hEq : poissonExtension f = poissonExtension (hf.mk f) := by
+    ext q
+    exact integral_congr_ae (hf.ae_eq_mk.mono fun z hz => by dsimp only; rw [hz])
+  rw [hEq]
+  unfold poissonExtension
+  refine StronglyMeasurable.integral_prod_right ?_
+  have h1 : Measurable (fun p : (EuclideanSpace ℝ (Fin n) × ℝ) ×
+      EuclideanSpace ℝ (Fin n) => poissonKernel p.1.2 (p.1.1 - p.2)) := by
+    unfold poissonKernel
+    fun_prop
+  exact h1.stronglyMeasurable.smul (hf.stronglyMeasurable_mk.comp_measurable measurable_snd)
+
+/-- The Poisson extension of any a.e.-strongly-measurable function is Borel measurable. -/
+theorem measurable_poissonExtension [MeasurableSpace F] [BorelSpace F]
+    {f : EuclideanSpace ℝ (Fin n) → F} (hf : AEStronglyMeasurable f volume) :
+    Measurable (poissonExtension f) :=
+  (stronglyMeasurable_poissonExtension hf).measurable
 
 private theorem antitoneOn_poissonRadial {t : ℝ} (ht : 0 < t) :
     AntitoneOn (fun s : ℝ =>
@@ -330,24 +340,22 @@ theorem nontangentialMaximal_poissonExtension_le
         gcongr; exact maximalFunction_le_uncenteredMaximalFunction volume f x
 
 /-- **Carleson's `L^p` Poisson embedding (forward direction).** For `1 < p < ∞`, if `ν` is
-supported on `{q | 0 < q.2}`, then for every `f` with `‖f ·‖ₑ` a.e. measurable and
-`‖poissonExtension f ·‖ₑ` a.e. measurable under `ν`,
+supported on `{q | 0 < q.2}`, then for every a.e. strongly measurable `f`,
 `∫⁻ q, ‖poissonExtension f q‖ₑ ^ p ∂ν ≤ C(n, p) * ‖ν‖_C * ∫⁻ x, ‖f x‖ₑ ^ p`. -/
 theorem lintegral_enorm_poissonExtension_rpow_le
     {ν : Measure (EuclideanSpace ℝ (Fin n) × ℝ)} (hν : ν {q | q.2 ≤ 0} = 0)
     {f : EuclideanSpace ℝ (Fin n) → F} (hf : AEStronglyMeasurable f volume)
-    (hPf : AEMeasurable (fun q => ‖poissonExtension f q‖ₑ) ν)
     {p : ℝ} (hp : 1 < p) :
     ∫⁻ q, ‖poissonExtension f q‖ₑ ^ p ∂ν ≤
       ((2 : ℝ≥0∞) ^ (2 * n) * (2 : ℝ≥0∞) ^ ((n + 1 : ℝ) * p) *
         ENNReal.ofReal (((2 : ℝ) ^ n) ^ (2 / p) * (p / (p - 1))) ^ p) *
         carlesonNorm ν volume * ∫⁻ x, ‖f x‖ₑ ^ p := by
+  -- Apply Carleson's embedding to `poissonExtension f`, then bound `N(Pf)` by `M_u f`.
   have hp0 : 0 < p := by linarith
-  have hD : IsDoubling (volume : Measure (EuclideanSpace ℝ (Fin n))) (2 ^ n) := by
-    simpa [finrank_euclideanSpace_fin] using
-      isDoubling_addHaar (volume : Measure (EuclideanSpace ℝ (Fin n)))
+  have hD : IsDoubling (volume : Measure (EuclideanSpace ℝ (Fin n))) (2 ^ n) :=
+    isDoubling_volume_euclideanSpace n
   have hcar := lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_nontangentialMaximal_rpow
-    hD hν hPf hp0
+    hD hν (stronglyMeasurable_poissonExtension hf).eNorm.aemeasurable hp0.le
   have hstrong := eLpNorm_uncenteredMaximalFunction_le_of_isDoubling hD f
     (p := ENNReal.ofReal p) (by simpa using (ENNReal.ofReal_lt_ofReal_iff hp0).2 hp)
     ENNReal.ofReal_ne_top
@@ -487,9 +495,9 @@ theorem carlesonNorm_le_of_poissonExtension_bound
   refine carlesonNorm_le_iff.2 fun x₀ r => ?_
   rcases le_or_gt r 0 with hr | hr
   · simp [carlesonBox_eq_empty_of_nonpos hr]
-  have hD : IsDoubling (volume : Measure (EuclideanSpace ℝ (Fin n))) (2 ^ n) := by
-    simpa [finrank_euclideanSpace_fin] using
-      isDoubling_addHaar (volume : Measure (EuclideanSpace ℝ (Fin n)))
+  -- Test the assumed `L^p` bound on `1_{B(x₀, 2r)}` using the lower bound on `S(B(x₀, r))`.
+  have hD : IsDoubling (volume : Measure (EuclideanSpace ℝ (Fin n))) (2 ^ n) :=
+    isDoubling_volume_euclideanSpace n
   have hvol_pos : volume (ball x₀ r) ≠ 0 := (measure_ball_pos volume x₀ hr).ne'
   have hvol_top : volume (ball x₀ r) ≠ ∞ := hD.measure_ball_ne_top x₀ r
   have hbox : ENNReal.ofReal c₀ ^ p * ν (carlesonBox x₀ r) ≤
@@ -535,11 +543,11 @@ theorem isCarlesonMeasure_iff_poissonExtension
     IsCarlesonMeasure ν volume ↔
       ∃ C : ℝ≥0, ∀ f : EuclideanSpace ℝ (Fin n) → ℝ,
         MemLp f (ENNReal.ofReal p) volume →
-        AEMeasurable (fun q => ‖poissonExtension f q‖ₑ) ν →
         ∫⁻ q, ‖poissonExtension f q‖ₑ ^ p ∂ν ≤ (C : ℝ≥0∞) * ∫⁻ x, ‖f x‖ₑ ^ p := by
   have hp0 : 0 < p := by linarith
   constructor
-  · intro hcar
+  · -- Forward direction: `lintegral_enorm_poissonExtension_rpow_le` gives a finite constant.
+    intro hcar
     set K : ℝ≥0∞ :=
       ((2 : ℝ≥0∞) ^ (2 * n) * (2 : ℝ≥0∞) ^ ((n + 1 : ℝ) * p) *
         ENNReal.ofReal (((2 : ℝ) ^ n) ^ (2 / p) * (p / (p - 1))) ^ p) *
@@ -549,10 +557,11 @@ theorem isCarlesonMeasure_iff_poissonExtension
       refine ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.ofNat_ne_top) ?_) ?_
       · exact ENNReal.rpow_ne_top_of_nonneg (by positivity) ENNReal.ofNat_ne_top
       · exact ENNReal.rpow_ne_top_of_nonneg hp0.le ENNReal.ofReal_ne_top
-    refine ⟨K.toNNReal, fun f hf hPf => ?_⟩
+    refine ⟨K.toNNReal, fun f hf => ?_⟩
     rw [ENNReal.coe_toNNReal hK_top]
-    exact lintegral_enorm_poissonExtension_rpow_le hν hf.aestronglyMeasurable hPf hp
-  · rintro ⟨C, hC⟩
+    exact lintegral_enorm_poissonExtension_rpow_le hν hf.aestronglyMeasurable hp
+  · -- Converse direction: test on indicators `1_{B(x₀, 2r)}`.
+    rintro ⟨C, hC⟩
     have hbound : ∀ (x₀ : EuclideanSpace ℝ (Fin n)) (r : ℝ), 0 < r →
         ∫⁻ q, ‖poissonExtension ((ball x₀ (2 * r)).indicator (fun _ => (1 : ℝ))) q‖ₑ ^ p ∂ν ≤
           (C : ℝ≥0∞) * ∫⁻ x, ‖(ball x₀ (2 * r)).indicator (fun _ => (1 : ℝ)) x‖ₑ ^ p := by
@@ -562,23 +571,7 @@ theorem isCarlesonMeasure_iff_poissonExtension
         memLp_indicator_const (ENNReal.ofReal p)
           (measurableSet_ball (x := x₀) (ε := 2 * r)).nullMeasurableSet (1 : ℝ)
           (Or.inr measure_ball_lt_top.ne)
-      have hPf : AEMeasurable (fun q =>
-          ‖poissonExtension ((ball x₀ (2 * r)).indicator (fun _ => (1 : ℝ))) q‖ₑ) ν := by
-        have hmeas : Measurable (fun q : EuclideanSpace ℝ (Fin n) × ℝ =>
-            poissonExtension ((ball x₀ (2 * r)).indicator (fun _ => (1 : ℝ))) q) := by
-          unfold poissonExtension
-          refine (StronglyMeasurable.integral_prod_right ?_).measurable
-          have h1 : Measurable (fun p : (EuclideanSpace ℝ (Fin n) × ℝ) ×
-              EuclideanSpace ℝ (Fin n) => poissonKernel p.1.2 (p.1.1 - p.2)) := by
-            unfold poissonKernel
-            fun_prop
-          have h2 : Measurable (fun p : (EuclideanSpace ℝ (Fin n) × ℝ) ×
-              EuclideanSpace ℝ (Fin n) =>
-              (ball x₀ (2 * r)).indicator (fun _ => (1 : ℝ)) p.2) :=
-            (measurable_const.indicator measurableSet_ball).comp measurable_snd
-          exact (h1.smul h2).stronglyMeasurable
-        exact hmeas.eNorm.aemeasurable
-      exact hC _ hmem hPf
+      exact hC _ hmem
     rw [isCarlesonMeasure_iff]
     have hle := carlesonNorm_le_of_poissonExtension_bound hp0 hbound
     refine hle.trans_lt ?_

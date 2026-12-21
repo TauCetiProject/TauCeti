@@ -49,8 +49,7 @@ The **Carleson norm** of `ν` with respect to `μ` is
   `∫⁻ p, ‖F p‖ₑ ∂ν ≤ D² ‖ν‖_C ∫⁻ x, N F(x) ∂μ`,
   for any `ν` supported on `{p | 0 < p.2}` and any `F` with `‖F ·‖ₑ` a.e. measurable.
 * `TauCeti.Carleson.lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_nontangentialMaximal_rpow`:
-  the
-  `L^p` form of Carleson's embedding for every exponent `0 < r`.
+  the `L^p` form of Carleson's embedding for every exponent `0 ≤ r`.
 * `TauCeti.Carleson.carlesonNorm_prod_dirac` and
   `TauCeti.Carleson.carlesonNorm_prod_volume_Ioo_le`: the
   canonical examples `μ ⊗ δ_{t₀}` (norm `1`) and `μ ⊗ (volume|_{ (0, 1) })` (norm at most `1`).
@@ -83,11 +82,13 @@ def carlesonBox (x : X) (r : ℝ) : Set (X × ℝ) :=
 theorem carlesonBox_def (x : X) (r : ℝ) :
     carlesonBox x r = ball x r ×ˢ Ioo 0 r := (rfl)
 
+/-- Membership characterization for `TauCeti.Carleson.carlesonBox`. -/
 @[simp]
 theorem mem_carlesonBox {x : X} {r : ℝ} {p : X × ℝ} :
     p ∈ carlesonBox x r ↔ dist p.1 x < r ∧ 0 < p.2 ∧ p.2 < r := by
   simp [carlesonBox_def, mem_prod, mem_ball, mem_Ioo]
 
+/-- A Carleson box of nonpositive radius is empty. -/
 @[simp]
 theorem carlesonBox_eq_empty_of_nonpos {x : X} {r : ℝ} (hr : r ≤ 0) :
     carlesonBox x r = ∅ := by
@@ -116,6 +117,7 @@ def nontangentialCone (x : X) : Set (X × ℝ) :=
 theorem nontangentialCone_def (x : X) :
     nontangentialCone x = {p : X × ℝ | dist p.1 x < p.2} := (rfl)
 
+/-- Membership characterization for `TauCeti.Carleson.nontangentialCone`. -/
 @[simp]
 theorem mem_nontangentialCone {x : X} {p : X × ℝ} :
     p ∈ nontangentialCone x ↔ dist p.1 x < p.2 := Iff.rfl
@@ -147,10 +149,12 @@ def tent (O : Set X) : Set (X × ℝ) :=
 theorem tent_def (O : Set X) :
     tent O = {p : X × ℝ | 0 < p.2 ∧ ball p.1 p.2 ⊆ O} := (rfl)
 
+/-- Membership characterization for `TauCeti.Carleson.tent`. -/
 @[simp]
 theorem mem_tent {O : Set X} {p : X × ℝ} :
     p ∈ tent O ↔ 0 < p.2 ∧ ball p.1 p.2 ⊆ O := Iff.rfl
 
+/-- The tent over the empty set is empty. -/
 @[simp]
 theorem tent_empty : tent (∅ : Set X) = ∅ := by
   ext p
@@ -158,6 +162,7 @@ theorem tent_empty : tent (∅ : Set X) = ∅ := by
   intro hp hball
   exact (nonempty_ball.2 hp).ne_empty hball
 
+/-- The tent over `univ` is the open upper half-space `univ ×ˢ Ioi 0`. -/
 @[simp]
 theorem tent_univ : tent (univ : Set X) = univ ×ˢ Ioi 0 := by
   ext p
@@ -226,6 +231,7 @@ theorem lt_nontangentialMaximal_iff {F : X × ℝ → E} {x : X} {c : ℝ≥0∞
     c < nontangentialMaximal F x ↔ ∃ p ∈ nontangentialCone x, c < ‖F p‖ₑ := by
   simp [nontangentialMaximal_def, lt_iSup_iff]
 
+/-- The nontangential maximal function of the zero function is zero. -/
 @[simp]
 theorem nontangentialMaximal_zero {E' : Type*} [SeminormedAddCommGroup E'] (x : X) :
     nontangentialMaximal (0 : X × ℝ → E') x = 0 := by
@@ -300,6 +306,7 @@ theorem measure_carlesonBox_le_carlesonNorm_mul (ν : Measure (X × ℝ)) (μ : 
     ν (carlesonBox x r) ≤ carlesonNorm ν μ * μ (ball x r) :=
   (ENNReal.div_le_iff hpos hfin).1 (div_measure_ball_le_carlesonNorm ν μ x r)
 
+/-- The Carleson norm of the zero measure is zero. -/
 @[simp]
 theorem carlesonNorm_zero (μ : Measure X) : carlesonNorm (0 : Measure (X × ℝ)) μ = 0 := by
   simp [carlesonNorm_def]
@@ -341,6 +348,7 @@ theorem IsCarlesonMeasure.carlesonNorm_ne_top {ν : Measure (X × ℝ)} {μ : Me
   hν.ne
 
 /-- The zero measure is a Carleson measure. -/
+@[simp]
 theorem isCarlesonMeasure_zero (μ : Measure X) :
     IsCarlesonMeasure (0 : Measure (X × ℝ)) μ := by
   simp [IsCarlesonMeasure]
@@ -466,12 +474,12 @@ theorem lintegral_enorm_le_carlesonNorm_mul_lintegral_nontangentialMaximal
           fun _ _ h => measure_mono fun _ hx => (ENNReal.ofReal_le_ofReal h).trans hx
         rw [lintegral_const_mul _ hant.measurable]
 
-/-- **`L^p` Carleson embedding.** For any exponent `0 < r`,
+/-- **`L^p` Carleson embedding.** For any exponent `0 ≤ r`,
 `∫⁻ p, ‖F p‖ₑ ^ r ∂ν ≤ D² ‖ν‖_C ∫⁻ x, (N F(x)) ^ r ∂μ`. -/
 theorem lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_nontangentialMaximal_rpow
     {E : Type*} [ENorm E] [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
     (hD : IsDoubling μ D) {ν : Measure (X × ℝ)} (hν : ν {p : X × ℝ | p.2 ≤ 0} = 0)
-    {F : X × ℝ → E} (hF : AEMeasurable (fun p => ‖F p‖ₑ) ν) {r : ℝ} (hr : 0 < r) :
+    {F : X × ℝ → E} (hF : AEMeasurable (fun p => ‖F p‖ₑ) ν) {r : ℝ} (hr : 0 ≤ r) :
     ∫⁻ p, ‖F p‖ₑ ^ r ∂ν ≤
       (D : ℝ≥0∞) ^ 2 * carlesonNorm ν μ * ∫⁻ x, nontangentialMaximal F x ^ r ∂μ := by
   have h1 := lintegral_enorm_le_carlesonNorm_mul_lintegral_nontangentialMaximal hD hν
@@ -479,7 +487,7 @@ theorem lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_nontangentialMaximal_
   refine h1.trans ?_
   gcongr with x
   refine nontangentialMaximal_le_iff.2 fun p hp => ?_
-  simpa using ENNReal.rpow_le_rpow (enorm_le_nontangentialMaximal F hp) hr.le
+  simpa using ENNReal.rpow_le_rpow (enorm_le_nontangentialMaximal F hp) hr
 
 end TentAndEmbedding
 
@@ -493,10 +501,7 @@ theorem carlesonNorm_prod_dirac_le (t₀ : ℝ) :
     carlesonNorm (μ.prod (Measure.dirac t₀)) μ ≤ 1 := by
   refine carlesonNorm_le_iff.2 fun x r => ?_
   rw [carlesonBox_def, Measure.prod_prod]
-  have hdir : Measure.dirac t₀ (Ioo 0 r) ≤ 1 := by
-    by_cases h : t₀ ∈ Ioo 0 r
-    · simp [Measure.dirac_apply' _ measurableSet_Ioo, h]
-    · simp [Measure.dirac_apply' _ measurableSet_Ioo, h]
+  have hdir : Measure.dirac t₀ (Ioo 0 r) ≤ 1 := prob_le_one
   calc μ (ball x r) * Measure.dirac t₀ (Ioo 0 r) / μ (ball x r)
       ≤ μ (ball x r) * 1 / μ (ball x r) := by gcongr
     _ = μ (ball x r) / μ (ball x r) := by rw [mul_one]

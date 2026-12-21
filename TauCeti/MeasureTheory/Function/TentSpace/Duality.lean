@@ -16,11 +16,14 @@ import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling.Basic
 /-!
 # Tent space `T¹₂`–`T^∞₂` duality
 
-This file proves the Coifman–Meyer–Stein `T¹₂`–`T^∞₂` pairing inequality on spaces of
-homogeneous type:
+This file proves the Coifman–Meyer–Stein `T¹₂`–`T^∞₂` pairing inequality on a space of
+homogeneous type `(X, d, μ)` equipped with a locally finite, open-positive doubling measure `μ`
+with doubling constant `D` (`TauCeti.IsDoubling μ D`):
 
 * `TauCeti.Carleson.lintegral_enorm_mul_le_lintegral_lusinAreaFunctional_mul_carlesonNorm`:
   `∫⁻ p, ‖F p‖ₑ * ‖G p‖ₑ ∂tentMeasure μ ≤ 16 D³ (∫ A(F) dμ) * ‖μ_G‖_C^(1/2)`.
+* `TauCeti.Carleson.MemTentOne.lintegral_enorm_mul_lt_top`: bundled corollary showing that the
+  pairing of any `F ∈ T¹₂` and `G ∈ T^∞₂` is finite.
 
 ## References
 
@@ -28,7 +31,7 @@ homogeneous type:
   harmonic analysis*, J. Funct. Anal. 62 (1985), 304–335.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Metric Set Filter Topology
 open scoped ENNReal NNReal
@@ -39,11 +42,6 @@ section Duality
 
 variable {X E₁ E₂ : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [ENorm E₁] [ENorm E₂] {μ : Measure X} {D : ℝ≥0}
-
-omit [PseudoMetricSpace X] [OpensMeasurableSpace X] in
-private theorem sFinite_tentMeasure_duality [SFinite μ] : SFinite (tentMeasure μ) := by
-  rw [tentMeasure_def]
-  infer_instance
 
 private theorem two_zpow_eq_ofReal (k : ℤ) :
     (2 : ℝ≥0∞) ^ k = ENNReal.ofReal ((2 : ℝ) ^ k) := by
@@ -194,13 +192,13 @@ private theorem measure_ball_le_two_mul_diff_of_not_mem_tent
 private theorem setLIntegral_sq_le_two_mul_setLIntegral_lusinAreaFunctional_sq
     [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D)
     {F : X × ℝ → E₁} (hF : AEMeasurable (fun p => ‖F p‖ₑ) (tentMeasure μ))
-    {S : Set (X × ℝ)} (hS : MeasurableSet S) {E : Set X} (_hE : MeasurableSet E)
+    {S : Set (X × ℝ)} (hS : MeasurableSet S) {E : Set X}
     (hdens : ∀ p ∈ S, 0 < p.2 → μ (ball p.1 p.2) ≤ 2 * μ (ball p.1 p.2 ∩ E)) :
     ∫⁻ p in S, ‖F p‖ₑ ^ 2 ∂tentMeasure μ ≤
       2 * ∫⁻ x in E, lusinAreaFunctional μ F x ^ 2 ∂μ := by
+  -- Use the density hypothesis `μ(B) ≤ 2 μ(B ∩ E)` pointwise and swap the integrals by Tonelli.
   have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
   have : SFinite μ := inferInstance
-  have : SFinite (tentMeasure μ) := sFinite_tentMeasure_duality
   obtain ⟨g, hg_meas, hFg⟩ := hF
   have hopen : IsOpen {q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2} :=
     isOpen_lt ((continuous_fst.comp continuous_snd).dist continuous_fst)
@@ -261,8 +259,7 @@ private theorem tentSpace_duality_layer_F_bound {X E₁ : Type*} [PseudoMetricSp
   have hΩ_meas : ∀ j : ℤ, MeasurableSet (Ω j) := fun j =>
     measurableSet_lt measurable_const (measurable_uncenteredMaximalFunction μ _)
   have h1 := setLIntegral_sq_le_two_mul_setLIntegral_lusinAreaFunctional_sq hD hF
-    ((measurableSet_tent (Ω k)).diff (measurableSet_tent (Ω (k + 1))))
-    ((hΩ_meas k).diff (hO_meas (k + 1))) (fun p hp hpos => by
+    ((measurableSet_tent (Ω k)).diff (measurableSet_tent (Ω (k + 1)))) (fun p hp hpos => by
       have hball_sub : ball p.1 p.2 ⊆ Ω k := (mem_tent.1 hp.1).2
       have hEq : ball p.1 p.2 ∩ (Ω k \ O (k + 1)) = ball p.1 p.2 \ O (k + 1) := by
         ext x; simp only [mem_inter_iff, Set.mem_sdiff]
@@ -444,12 +441,13 @@ private theorem tentSpace_duality_compl_iUnion_zero {X E₁ E₂ : Type*} [Pseud
       rw [two_zpow_eq_ofReal, two_zpow_eq_ofReal]
       exact ENNReal.ofReal_le_ofReal (zpow_le_zpow_right₀ one_le_two hk)
     exact h2.trans_lt hx
+  -- On `(⋃ k, T k)ᶜ`, `A(F) = 0` on at least half of every ball `B(p.1, p.2)`, forcing `F = 0`.
   let Z : Set X := {x : X | lusinAreaFunctional μ F x = 0}
   have hZ_meas : MeasurableSet Z :=
     measurableSet_eq_fun (measurable_lusinAreaFunctional hF) measurable_const
   have hF_compl : ∫⁻ p in (⋃ k : ℤ, T k)ᶜ, ‖F p‖ₑ ^ 2 ∂tentMeasure μ = 0 := by
     have h1 := setLIntegral_sq_le_two_mul_setLIntegral_lusinAreaFunctional_sq hD hF
-      (MeasurableSet.iUnion hT_meas).compl hZ_meas (fun p hp hpos => by
+      (MeasurableSet.iUnion hT_meas).compl (fun p hp hpos => by
         have hdec : Antitone fun n : ℕ => ball p.1 p.2 \ O (-(n : ℤ)) := fun m n hmn =>
           sdiff_subset_sdiff_right (hO_anti (by omega))
         have htend : Tendsto (fun n : ℕ => μ (ball p.1 p.2 \ O (-(n : ℤ)))) atTop
@@ -609,6 +607,7 @@ private theorem lintegral_enorm_mul_le_of_finite
     ∫⁻ p, ‖F p‖ₑ * ‖G p‖ₑ ∂tentMeasure μ ≤
       16 * (D : ℝ≥0∞) ^ 3 * (∫⁻ x, lusinAreaFunctional μ F x ∂μ) *
         carlesonNorm (tentL2Measure μ G) μ ^ (1 / 2 : ℝ) := by
+  -- Decompose `X × ℝ` into stopping-time layers `R_k = T(Ω_k) \ T(Ω_{k+1})` plus two null pieces.
   let O : ℤ → Set X := fun k => {x : X | (2 : ℝ≥0∞) ^ k < lusinAreaFunctional μ F x}
   let Ω : ℤ → Set X := fun k =>
     {x : X | (1 / 2 : ℝ≥0∞) <
@@ -688,6 +687,23 @@ theorem lintegral_enorm_mul_le_lintegral_lusinAreaFunctional_mul_carlesonNorm
       ENNReal.top_mul (ENNReal.rpow_pos (pos_iff_ne_zero.2 hG0) hGtop).ne']
     exact le_top
   exact lintegral_enorm_mul_le_of_finite hD hF hG hGtop hFtop
+
+/-- Bundled `T¹₂`–`T^∞₂` pairing: if `F ∈ T¹₂` and `G ∈ T^∞₂`, then `‖F ·‖ₑ * ‖G ·‖ₑ` has
+finite integral against `tentMeasure μ`. -/
+theorem MemTentOne.lintegral_enorm_mul_lt_top
+    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D)
+    {F : X × ℝ → E₁} {G : X × ℝ → E₂}
+    (hF : MemTentOne μ F) (hG : MemTentInfty μ G) :
+    ∫⁻ p, ‖F p‖ₑ * ‖G p‖ₑ ∂tentMeasure μ < ∞ := by
+  obtain ⟨hF_meas, hF_lt⟩ := memTentOne_iff.1 hF
+  obtain ⟨hG_meas, hG_car⟩ := memTentInfty_iff.1 hG
+  exact (lintegral_enorm_mul_le_lintegral_lusinAreaFunctional_mul_carlesonNorm
+      hD hF_meas hG_meas).trans_lt <|
+    ENNReal.mul_lt_top
+      (ENNReal.mul_lt_top
+        (ENNReal.mul_lt_top (by norm_num) (ENNReal.pow_lt_top ENNReal.coe_lt_top))
+        hF_lt)
+      (ENNReal.rpow_lt_top_of_nonneg (by norm_num) hG_car.carlesonNorm_ne_top)
 
 end Duality
 

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Measure.Carleson.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
@@ -48,11 +47,14 @@ For `F : X × ℝ → E`:
   `∫⁻ x, A(F)(x)² ∂μ = ∫⁻ p, ‖F p‖ₑ² ∂(tentMeasure μ)`.
 * `TauCeti.Carleson.iSup_carlesonFunctional_eq_carlesonNorm_rpow`:
   `sup_x C(F)(x) = ‖tentL2Measure μ F‖_C^(1/2)`.
-* `TauCeti.Carleson.IsTentAtom.lintegral_lusinAreaFunctional_le`: every `T¹₂`-atom satisfies
-  `∫⁻ x, A(α)(x) ∂μ ≤ D^(1/2)`.
-* `TauCeti.Carleson.lintegral_enorm_mul_le_lintegral_lusinAreaFunctional_mul_carlesonNorm`:
-  **Coifman–Meyer–Stein `T¹₂`–`T^∞₂` duality** (1985),
-  `∫⁻ p, ‖F p‖ₑ * ‖G p‖ₑ ∂(tentMeasure μ) ≤ 16 D³ (∫⁻ x, A(F)(x) ∂μ) ‖tentL2Measure μ G‖_C^(1/2)`.
+* `TauCeti.Carleson.IsTentAtom.lintegral_lusinAreaFunctional_le` and
+  `TauCeti.Carleson.IsTentAtom.memTentOne`: every `T¹₂`-atom satisfies
+  `∫⁻ x, A(α)(x) ∂μ ≤ D^(1/2)` and therefore belongs to `T¹₂`.
+* `TauCeti.Carleson.memTentInfty_indicator_strip`: constant functions supported on the strip
+  `X × (1, 2)` belong to `T^∞₂`.
+
+The Coifman–Meyer–Stein `T¹₂`–`T^∞₂` duality inequality is proved in
+`TauCeti.MeasureTheory.Function.TentSpace.Duality`.
 
 ## References
 
@@ -160,6 +162,7 @@ theorem tentL2Measure_def (μ : Measure X) (F : X × ℝ → E) :
     tentL2Measure μ F = (tentMeasure μ).withDensity (fun p => ‖F p‖ₑ ^ 2) := (rfl)
 
 omit [PseudoMetricSpace X] in
+/-- The square-function measure of the zero function is zero. -/
 @[simp]
 theorem tentL2Measure_zero {E' : Type*} [SeminormedAddCommGroup E'] (μ : Measure X) :
     tentL2Measure μ (0 : X × ℝ → E') = 0 := by
@@ -183,6 +186,7 @@ theorem lusinAreaFunctional_sq (μ : Measure X) (F : X × ℝ → E) (x : X) :
   rw [lusinAreaFunctional_def, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
   norm_num
 
+/-- The Lusin area functional of the zero function is zero. -/
 @[simp]
 theorem lusinAreaFunctional_zero {E' : Type*} [SeminormedAddCommGroup E'] (μ : Measure X) (x : X) :
     lusinAreaFunctional μ (0 : X × ℝ → E') x = 0 := by
@@ -200,6 +204,7 @@ theorem carlesonFunctional_def (μ : Measure X) (F : X × ℝ → E) (x : X) :
       ⨆ (c : X) (r : ℝ) (_ : x ∈ ball c r),
         (tentL2Measure μ F (carlesonBox c r) / μ (ball c r)) ^ (1 / 2 : ℝ) := (rfl)
 
+/-- The Carleson functional of the zero function is zero. -/
 @[simp]
 theorem carlesonFunctional_zero {E' : Type*} [SeminormedAddCommGroup E'] (μ : Measure X) (x : X) :
     carlesonFunctional μ (0 : X × ℝ → E') x = 0 := by
@@ -300,7 +305,7 @@ variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurabl
   [ENorm E] {μ : Measure X} {D : ℝ≥0}
 
 omit [PseudoMetricSpace X] [OpensMeasurableSpace X] in
-private theorem sFinite_tentMeasure [SFinite μ] : SFinite (tentMeasure μ) := by
+instance [SFinite μ] : SFinite (tentMeasure μ) := by
   rw [tentMeasure_def]
   infer_instance
 
@@ -308,7 +313,6 @@ private theorem sFinite_tentMeasure [SFinite μ] : SFinite (tentMeasure μ) := b
 theorem measurable_lusinAreaFunctional [SFinite μ] [SecondCountableTopology X]
     {F : X × ℝ → E} (hF : AEMeasurable (fun p => ‖F p‖ₑ) (tentMeasure μ)) :
     Measurable (lusinAreaFunctional μ F) := by
-  have : SFinite (tentMeasure μ) := sFinite_tentMeasure
   have hopen : IsOpen {q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2} :=
     isOpen_lt ((continuous_fst.comp continuous_snd).dist continuous_fst)
       (continuous_snd.comp continuous_snd)
@@ -336,9 +340,9 @@ theorem lintegral_lusinAreaFunctional_sq [IsLocallyFiniteMeasure μ] [μ.IsOpenP
     (hD : IsDoubling μ D) {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) (tentMeasure μ)) :
     ∫⁻ x, lusinAreaFunctional μ F x ^ 2 ∂μ = ∫⁻ p, ‖F p‖ₑ ^ 2 ∂tentMeasure μ := by
+  -- Apply Tonelli's theorem to swap the `x`-integral with the `(y, t)`-integral over `Γ(x)`.
   have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
   have : SFinite μ := inferInstance
-  have : SFinite (tentMeasure μ) := sFinite_tentMeasure
   have hopen : IsOpen {q : X × (X × ℝ) | dist q.2.1 q.1 < q.2.2} :=
     isOpen_lt ((continuous_fst.comp continuous_snd).dist continuous_fst)
       (continuous_snd.comp continuous_snd)
@@ -442,6 +446,65 @@ theorem IsTentAtom.lintegral_lusinAreaFunctional_le {E' : Type*} [SeminormedAddC
         rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
           ENNReal.inv_mul_cancel (measure_ball_pos μ c hr).ne' (hD.measure_ball_ne_top c r),
           ENNReal.one_rpow, mul_one]
+
+/-- Every `T¹₂`-atom belongs to the tent space `T¹₂`. -/
+theorem IsTentAtom.memTentOne {E' : Type*} [SeminormedAddCommGroup E']
+    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D)
+    {α : X × ℝ → E'} (hα : IsTentAtom μ α) :
+    MemTentOne μ α :=
+  ⟨hα.1, (hα.lintegral_lusinAreaFunctional_le hD).trans_lt
+    (ENNReal.rpow_lt_top_of_nonneg (by norm_num) ENNReal.coe_ne_top)⟩
+
+/-- A constant function supported on the horizontal strip `X × (1, 2)` belongs to `T^∞₂`. -/
+theorem memTentInfty_indicator_strip {E' : Type*} [SeminormedAddCommGroup E']
+    (μ : Measure X) (c : E') :
+    MemTentInfty μ (((univ : Set X) ×ˢ Ioo (1 : ℝ) 2).indicator (fun _ => c)) := by
+  set S : Set (X × ℝ) := (univ : Set X) ×ˢ Ioo (1 : ℝ) 2
+  have hS : MeasurableSet S := MeasurableSet.univ.prod measurableSet_Ioo
+  have hmeas : Measurable (fun p => ‖S.indicator (fun _ => c) p‖ₑ) := by
+    have hEq : (fun p => ‖S.indicator (fun _ => c) p‖ₑ) = S.indicator (fun _ => ‖c‖ₑ) := by
+      ext p; by_cases hp : p ∈ S <;> simp [hp]
+    rw [hEq]
+    exact measurable_const.indicator hS
+  refine ⟨hmeas.aemeasurable, ?_⟩
+  rw [isCarlesonMeasure_iff]
+  refine (carlesonNorm_le_iff.2 fun x r => ?_).trans_lt
+    (ENNReal.pow_lt_top (n := 2) (eNorm_lt_top (x := c)))
+  rw [tentL2Measure_def, withDensity_apply _ (measurableSet_carlesonBox x r)]
+  have hle : ∫⁻ p in carlesonBox x r, ‖S.indicator (fun _ => c) p‖ₑ ^ 2 ∂tentMeasure μ ≤
+      ‖c‖ₑ ^ 2 * μ (ball x r) := by
+    have hpt : ∀ p, ‖S.indicator (fun _ => c) p‖ₑ ^ 2 ≤ S.indicator (fun _ => ‖c‖ₑ ^ 2) p := by
+      intro p; by_cases hp : p ∈ S <;> simp [hp]
+    calc ∫⁻ p in carlesonBox x r, ‖S.indicator (fun _ => c) p‖ₑ ^ 2 ∂tentMeasure μ
+        ≤ ∫⁻ p in carlesonBox x r, S.indicator (fun _ => ‖c‖ₑ ^ 2) p ∂tentMeasure μ :=
+          lintegral_mono hpt
+      _ = ‖c‖ₑ ^ 2 * tentMeasure μ (carlesonBox x r ∩ S) := by
+          rw [lintegral_indicator hS, Measure.restrict_restrict hS, setLIntegral_const,
+            inter_comm]
+      _ ≤ ‖c‖ₑ ^ 2 * tentMeasure μ (ball x r ×ˢ Ioo (1 : ℝ) 2) := by
+          gcongr; exact fun p hp => ⟨(mem_carlesonBox.1 hp.1).1, hp.2.2⟩
+      _ ≤ ‖c‖ₑ ^ 2 * μ (ball x r) := by
+          gcongr
+          rw [tentMeasure_def, Measure.prod_prod, withDensity_apply _ measurableSet_Ioo]
+          calc μ (ball x r) * ∫⁻ t in Ioo (1 : ℝ) 2, (ENNReal.ofReal t)⁻¹
+                ∂volume.restrict (Ioi (0 : ℝ))
+              ≤ μ (ball x r) * ∫⁻ _ in Ioo (1 : ℝ) 2, (1 : ℝ≥0∞)
+                ∂volume.restrict (Ioi (0 : ℝ)) := by
+                refine mul_le_mul_right (setLIntegral_mono' measurableSet_Ioo fun t ht => ?_) _
+                exact ENNReal.inv_le_one.2 (ENNReal.one_le_ofReal.2 ht.1.le)
+            _ = μ (ball x r) * volume (Ioo (1 : ℝ) 2 ∩ Ioi (0 : ℝ)) := by
+                rw [setLIntegral_const, one_mul, Measure.restrict_apply measurableSet_Ioo]
+            _ ≤ μ (ball x r) * 1 := by
+                gcongr
+                calc volume (Ioo (1 : ℝ) 2 ∩ Ioi (0 : ℝ))
+                    ≤ volume (Ioo (1 : ℝ) 2) := measure_mono inter_subset_left
+                  _ = 1 := by norm_num [Real.volume_Ioo]
+            _ = μ (ball x r) := mul_one _
+  calc (∫⁻ p in carlesonBox x r, ‖S.indicator (fun _ => c) p‖ₑ ^ 2 ∂tentMeasure μ) / μ (ball x r)
+      ≤ ‖c‖ₑ ^ 2 * μ (ball x r) / μ (ball x r) := ENNReal.div_le_div_right hle _
+    _ = ‖c‖ₑ ^ 2 * (μ (ball x r) / μ (ball x r)) := by rw [mul_div_assoc]
+    _ ≤ ‖c‖ₑ ^ 2 * 1 := by gcongr; exact ENNReal.div_self_le_one
+    _ = ‖c‖ₑ ^ 2 := mul_one _
 
 end IsometryAndAtoms
 
