@@ -363,10 +363,8 @@ theorem genus_compactifiedQuotient_Gamma0_four :
     rw [Nat.card_eq_fintype_card]
     decide
   have hc : ∑ g ∈ Nat.divisors 4, Nat.totient (Nat.gcd g (4 / g)) = 3 := by decide
-  have hi : (Gamma0 4).index = 6 := by
-    simpa using Gamma0_prime_power_index 2 Nat.prime_two 2 two_pos
   have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add 4
-  rw [h2, h3, hc, hi] at h
+  rw [h2, h3, hc, Gamma0_four_index] at h
   omega
 
 /-- **The prime levels of genus zero.** For a prime `p`, the curve `X₀(p)` has genus `0` exactly
