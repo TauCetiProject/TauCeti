@@ -41,12 +41,12 @@ where the chart quantizations are localized by cutoffs equal to `1` on the suppo
 `∑ᵢ ρᵢ P (1 - χᵢ)`, which has order `-∞` by pseudolocality
 (`TauCeti.smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators`). When the `ρᵢ` add up
 to `1`, this says that `P` is its own patched quantization modulo order `-∞`
-(`TauCeti.sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`). The
-identity `Op_{eᵢ}(aᵢ) = ρᵢ P χᵢ` also gives the chart term the principal symbol `ρᵢ σ_m(P)`, with
-`ρᵢ` read on `M`, since `χᵢ` is `1` where `ρᵢ` does not vanish
-(`OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_eq_smul`). In
+(`TauCeti.sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`). In
 particular two patchings of `P` from its chart symbols, over different atlases, partitions of unity
-and cutoffs, differ by an operator of order `-∞`.
+and cutoffs, differ by an operator of order `-∞`. The identity `Op_{eᵢ}(aᵢ) = ρᵢ P χᵢ` also gives
+the chart term the principal symbol `ρᵢ σ_m(P)`, with `ρᵢ` read on `M`, since `χᵢ` is `1` where
+`ρᵢ` does not vanish
+(`OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization_eq_smul`).
 
 On a compact manifold such data exist once and for all: finitely many charts, each with its source
 inside the base sets of the preferred trivializations of `E` and `F` at a point, cutoffs in them,
