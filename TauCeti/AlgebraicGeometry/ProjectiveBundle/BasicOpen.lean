@@ -17,10 +17,14 @@ Let `E` be a quasi-coherent module on a scheme `S` and `π : P(E) ⟶ S` its pro
 section `e` of `E` over an open `U` of `S` gives the *tautological section*
 `τ(e) ∈ Γ(𝒪(1), π⁻¹ U)`, the image of the pullback of `e` under the tautological quotient
 `π^* E ⟶ 𝒪(1)` (`ProjectiveBundles.projectiveBundle.tautologicalSection`). Its nonvanishing locus is
-the *standard open* `D₊(e) ⊆ π⁻¹ U` (`ProjectiveBundles.projectiveBundle.basicOpen`).
+the *standard open* `D₊(e) ⊆ π⁻¹ U` (`ProjectiveBundles.projectiveBundle.basicOpen`). Both are
+compatible with restricting `e` to a smaller open
+(`ProjectiveBundles.projectiveBundle.tautologicalSection_res`,
+`ProjectiveBundles.projectiveBundle.basicOpen_res`).
 
 Over an affine open `U`, the preimage `π⁻¹ U` is the chart `Proj (Sym Γ(E, U))`, on which `τ(e)` is
-the section `e / 1` of `𝒪(1)`. Hence `D₊(e)` is the image of the standard open `D₊(e)` of that
+the section `e / 1` of `𝒪(1)` (`ProjectiveBundles.projectiveBundle.π_app_tautologicalSection`).
+Hence `D₊(e)` is the image of the standard open `D₊(e)` of that
 chart (`ProjectiveBundles.projectiveBundle.basicOpen_eq_image`). In particular it is affine
 (`ProjectiveBundles.projectiveBundle.isAffineOpen_basicOpen`), and these opens cover `P(E)`
 (`ProjectiveBundles.projectiveBundle.iSup_basicOpen_eq_top`), because `Sym Γ(E, U)` is generated in
@@ -74,6 +78,38 @@ theorem basicOpen_def (U : S.Opens) (e : Γ(E, U)) :
 theorem basicOpen_le (U : S.Opens) (e : Γ(E, U)) : basicOpen S E U e ≤ projection S E ⁻¹ᵁ U :=
   Scheme.Modules.nonvanishingLocus_le _
 
+/-- **Tautological sections restrict.** Restricting `τ(e)` from `π⁻¹ U` to `π⁻¹ U'`, for
+`U' ≤ U`, gives the tautological section of the restriction of `e` to `U'`. -/
+theorem tautologicalSection_res {U U' : S.Opens} (h : U' ≤ U) (e : Γ(E, U)) :
+    (twistingSheaf S E 1).obj.presheaf.map (homOfLE ((projection S E).preimage_mono h)).op
+        (tautologicalSection S E U e) =
+      tautologicalSection S E U' (E.presheaf.map (homOfLE h).op e) := by
+  rw [tautologicalSection_def, tautologicalSection_def, ← Scheme.Modules.Hom.naturality_apply]
+  exact congrArg ((universalQuotient S E).app _)
+    (Scheme.Hom.pullbackSections_restrict _ _ _ (homOfLE h) e)
+
+/-- **Standard opens restrict.** The standard open of the restriction of `e` to `U' ≤ U` is the
+part of `D₊(e)` lying over `U'`. -/
+theorem basicOpen_res {U U' : S.Opens} (h : U' ≤ U) (e : Γ(E, U)) :
+    basicOpen S E U' (E.presheaf.map (homOfLE h).op e) =
+      projection S E ⁻¹ᵁ U' ⊓ basicOpen S E U e := by
+  rw [basicOpen_def, ← tautologicalSection_res, Scheme.Modules.nonvanishingLocus_map,
+    basicOpen_def]
+
+/-- **The tautological section is `e / 1` on the chart.** Over an affine open `U` of `S`, the
+tautological section `τ(e)` corresponds, on the chart `Proj (Sym Γ(E, U))`, to the section `e / 1`
+of its twisting sheaf `𝒪(1)` given by the image of `e` in degree one. -/
+theorem π_app_tautologicalSection (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) :
+    (((symAlg S E).relativeProjTwistingSheafGlueData 1).π U).app _
+        (tautologicalSection S E U.toOpens e) =
+      Proj.toTwistingSheaf _ Nat.cast_one
+        (colimit.ι (symAlg S E).relativeProjGluingData.functor U ⁻¹ᵁ
+          (projection S E ⁻¹ᵁ U.toOpens))
+        (chartDegreeOne S E U e) := by
+  have h := π_app_universalQuotient_app_pullbackSectionsLE S E U e
+    (le_refl (projection S E ⁻¹ᵁ U.toOpens))
+  rwa [Scheme.Hom.pullbackSectionsLE_self] at h
+
 /-- **Standard opens are standard opens of the charts.** Over an affine open `U` of `S`, the
 standard open `D₊(e)` of `P(E)` is the image, under the chart `Proj (Sym Γ(E, U)) ⟶ P(E)`, of the
 standard open of the image of `e` in degree one. -/
@@ -111,11 +147,8 @@ theorem basicOpen_eq_image (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) :
         (congrArg (fun φ : (twistingSheaf S E 1).obj ⟶ (Scheme.Modules.pushforward ι).obj N ↦
           φ.app (projection S E ⁻¹ᵁ U.toOpens) (tautologicalSection S E U.toOpens e))
           (Equiv.apply_symm_apply _ _))
-    have h₂ := π_app_universalQuotient_app_pullbackSectionsLE S E U e
-      (le_refl (projection S E ⁻¹ᵁ U.toOpens))
-    rw [Scheme.Hom.pullbackSectionsLE_self] at h₂
     -- `τ(e)` is `e / 1` on the chart, the restriction of the global section `e / 1`
-    rw [h₁, tautologicalSection_def, h₂]
+    rw [h₁, π_app_tautologicalSection]
     refine (congrArg N.nonvanishingLocus
       (Proj.res_toTwistingSheaf _ (homOfLE le_top) _).symm).trans ?_
     rw [Scheme.Modules.nonvanishingLocus_map]

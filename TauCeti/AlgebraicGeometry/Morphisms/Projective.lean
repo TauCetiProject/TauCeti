@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
@@ -82,8 +83,7 @@ theorem of_isImmersion (f : X ⟶ S) [UniversallyClosed f] (F : QuasicoherentShe
     (hi : i ≫ projection S F.obj = f) : IsProjective f := by
   subst hi
   have : IsSeparated (projection S F.obj) := isSeparated_projection F.obj
-  have : UniversallyClosed i := .of_comp_of_isSeparated i (projection S F.obj)
-  exact ⟨⟨F, inferInstance, i, .of_isPreimmersion i i.isClosedMap.isClosed_range, rfl⟩⟩
+  exact ⟨⟨F, inferInstance, i, .of_comp_of_isSeparated i (projection S F.obj), rfl⟩⟩
 
 /-- Every projective morphism is proper. -/
 instance isProper (f : X ⟶ S) [IsProjective f] : IsProper f := by
