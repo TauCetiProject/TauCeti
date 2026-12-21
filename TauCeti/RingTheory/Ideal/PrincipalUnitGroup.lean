@@ -63,8 +63,8 @@ so `1 + I` is an iterated extension of additive groups.
 
 ## Main results
 
-* `Ideal.pow_sub_pow_mem_iff_of_sub_mem_jacobson`: a unit exponent reflects congruences
-  near a unit modulo the Jacobson radical. This gives `Ideal.pow_injective_principalUnitGroup`.
+* `Ideal.pow_injective_principalUnitGroup`: a unit exponent acts injectively on principal units
+  for ideals contained in the Jacobson radical.
 * `Ideal.principalUnitGroup_ker`: the principal unit group of the kernel of a ring homomorphism
   is the kernel of the induced map on units.
 * `Ideal.normal_principalUnitGroup`: the principal unit group of a two-sided ideal is normal.
@@ -344,14 +344,6 @@ end Ideal
 namespace Ideal
 
 variable {R : Type*} [CommRing R] {I : Ideal R} {n : ℕ}
-
-/-- If `x` agrees with a unit `y` modulo the Jacobson radical, a unit exponent
-preserves and reflects their congruence modulo any ideal. -/
-theorem pow_sub_pow_mem_iff_of_sub_mem_jacobson (J : Ideal R) (hn : IsUnit (n : R))
-    {x y : R} (hxy : x - y ∈ Ring.jacobson R) (hy : IsUnit y) :
-    x ^ n - y ^ n ∈ J ↔ x - y ∈ J := by
-  simpa using (Polynomial.X ^ n).eval_sub_eval_mem_iff_sub_mem (K := J) hxy
-    (by simpa [Polynomial.derivative_X_pow] using hn.mul (hy.pow (n - 1)))
 
 /-- Raising principal units to a unit exponent is injective even without Henselianity. -/
 theorem pow_injective_principalUnitGroup (hI : I ≤ Ring.jacobson R) (hn : IsUnit (n : R)) :

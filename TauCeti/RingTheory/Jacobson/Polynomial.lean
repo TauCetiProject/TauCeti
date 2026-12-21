@@ -32,6 +32,8 @@ is a unit multiple of `b - a`, and therefore lies in an ideal `K` exactly when `
   the Jacobson radical detects unit constant coefficients when the scalar map is local.
 * `Polynomial.eval_sub_eval_mem_iff_sub_mem`: if `b - a` lies in the Jacobson radical and `f'(a)`
   is a unit, then `f(b) - f(a) ∈ K ↔ b - a ∈ K` for every ideal `K`.
+* `Ideal.pow_sub_pow_mem_iff_of_sub_mem_jacobson`: a unit exponent reflects congruences
+  near a unit modulo the Jacobson radical.
 -/
 
 public section
@@ -78,3 +80,12 @@ theorem eval_sub_eval_mem_iff_sub_mem {R : Type*} [CommRing R] (f : R[X]) {K : I
   rw [hfac, K.mul_unit_mem_iff_mem hq]
 
 end Polynomial
+
+/-- If `x` agrees with a unit `y` modulo the Jacobson radical, a unit exponent
+preserves and reflects their congruence modulo any ideal. -/
+theorem Ideal.pow_sub_pow_mem_iff_of_sub_mem_jacobson {R : Type*} [CommRing R] {n : ℕ}
+    (J : Ideal R) (hn : IsUnit (n : R))
+    {x y : R} (hxy : x - y ∈ Ring.jacobson R) (hy : IsUnit y) :
+    x ^ n - y ^ n ∈ J ↔ x - y ∈ J := by
+  simpa using (Polynomial.X ^ n).eval_sub_eval_mem_iff_sub_mem (K := J) hxy
+    (by simpa [Polynomial.derivative_X_pow] using hn.mul (hy.pow (n - 1)))
