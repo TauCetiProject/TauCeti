@@ -9,19 +9,23 @@ public import TauCeti.Algebra.Group.Action.Quotient
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic.Basic
 
 /-!
-# Procyclic cohomology with a nontrivial scalar quotient
+# Vanishing of procyclic H¹ via an equivariant quotient
 
-For a surjective equivariant quotient of two coefficient groups, invertibility of a
-generator-minus-identity on the kernel and quotient implies invertibility on the full
-coefficient group. For a scalar on the quotient whose difference with one is a unit, the existing
-`TauCeti.bijective_smul_sub_of_smul_eq` gives the quotient invertibility. In a topologically
-cyclic group, surjectivity of the difference on the full coefficients gives vanishing of first
-continuous cohomology. For degree zero, the injective quotient criterion can instead be used
-with `TauCeti.ContCohomology.H0_eq_bot_of_injective_smul_sub`.
+For a topologically cyclic group and a surjective equivariant map of coefficient groups,
+first continuous cohomology vanishes if the generator difference is surjective on the quotient
+and its image on the full coefficients contains the kernel.
 
-This is the nontrivial-twist half of the split normalized-trace reduction in Tate's cyclotomic
-Banach calculation. The statements also apply to equivariant quotient maps without a chosen
-equivariant section.
+In `TauCeti.Algebra.Group.Action.Quotient`, `TauCeti.bijective_smul_sub_of_quotient` establishes
+bijectivity of the generator difference from bijectivity on the kernel and quotient.
+In `TauCeti.Algebra.Group.Action.ScalarAction`, `TauCeti.bijective_smul_sub_of_smul_eq` gives
+quotient bijectivity when the generator acts by a scalar whose difference with one is a unit.
+For degree zero, the injective quotient criterion can be combined with
+`TauCeti.ContCohomology.H0_eq_bot_of_injective_smul_sub` in
+`TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree`.
+
+The H¹ criterion applies to the nontrivial-twist case of the split normalized-trace reduction
+in Tate's cyclotomic Banach calculation. It also applies to equivariant quotient maps without
+a chosen equivariant section.
 
 ## References
 
