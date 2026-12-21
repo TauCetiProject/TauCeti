@@ -423,6 +423,7 @@ private noncomputable def regularChartLogEquivData (hσ : IsRegularCone i σ) (p
       ∀ z, (e z : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) =
         torusLogMap R N p (AlgebraTensorModule.rTensor ℤ (⋀[ℤ]^p (N →+ ℤ))
           (chartToTorus R hi σ).toLinearMap z)} := by classical
+  -- Choose a lattice basis extending the primitive ray generators.
   have _ : Finite (ToricRay σ) := ToricRay.finite_of_fg hσ.fg
   let _ : Fintype (ToricRay σ) := Fintype.ofFinite _
   let l := hσ.exists_basis_sum.choose
@@ -433,6 +434,7 @@ private noncomputable def regularChartLogEquivData (hσ : IsRegularCone i σ) (p
   let A := affineChartRing R hi σ; let T := AddMonoidAlgebra R (N →+ ℤ)
   let x := fun k ↦ regularChartCoord R hi hσ.toIsToricCone hb eRay (MvPolynomial.X k)
   let s := boundaryIndexSet r l
+  -- Étale base change identifies the polynomial differentials with a basis on the chart.
   let _ := chartToTorusAlgebra R hi σ
   have _ : IsScalarTower R A T := chartToTorusIsScalarTower R hi σ
   let _ := (regularChartCoord R hi hσ.toIsToricCone hb eRay).toRingHom.toAlgebra
@@ -446,6 +448,7 @@ private noncomputable def regularChartLogEquivData (hσ : IsRegularCone i σ) (p
     simp only [bΩ, TauCeti.kaehlerBasisOfFormallyEtale_apply,
       KaehlerDifferential.mvPolynomialBasis_apply, x]
     exact (KaehlerDifferential.map_D R R (MvPolynomial (Fin (r + l)) R) A (MvPolynomial.X k)).symm
+  -- The product of boundary coordinates defines the boundary and localizes to the torus.
   have hp : ∏ k ∈ s, x k = regularChartCoord R hi hσ.toIsToricCone hb eRay
       (∏ j : Fin r, MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j)) := by
     simp [s, boundaryIndexSet, x, map_prod]
@@ -456,16 +459,12 @@ private noncomputable def regularChartLogEquivData (hσ : IsRegularCone i σ) (p
   have _ : IsLocalization.Away (∏ k ∈ s, x k) T := by
     rw [hp]
     exact isLocalization_away_regularChartCoord_prod_X_castLE R hi hσ.toIsToricCone hb eRay
-  have hr : ∀ k ∈ s, x k ∈ nonZeroDivisors A := fun _ hk ↦ by
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hk
-    simp only [x, Fin.coe_castLEEmb]
-    rw [regularChartCoord_X_castLE, ← MulEquivClass.map_nonZeroDivisors
-      (regularChartRingEquiv R hi hσ.toIsToricCone hb).symm.toRingEquiv]
-    exact ⟨_, boundaryCoordinate_def (R := R) (Q := Fin l →₀ ℤ) (eRay j) ▸
-      TauCeti.AddMonoidAlgebra.single_mem_nonZeroDivisors_iff.mpr (one_mem _), rfl⟩
+  have hr : ∀ k ∈ s, x k ∈ nonZeroDivisors A := fun _ hk ↦
+    regularChartCoord_X_mem_nonZeroDivisors R hi hσ.toIsToricCone hb eRay hk
   have hc : ∀ k ∈ s, ∀ t ⊆ s, k ∉ t → ∀ y, x k ∣ (∏ j ∈ t, x j) * y → x k ∣ y :=
     fun _ hk _ ht hkt _ h ↦
       regularChartCoord_X_dvd_of_dvd_prod_mul R hi hσ.toIsToricCone hb eRay hk ht hkt h
+  -- Identify the chart logarithmic forms with the corresponding torus forms.
   obtain ⟨eAll, heAll⟩ :=
     regularChart_logFormsEquiv_of_basis hσ.toIsToricCone hb eRay s bΩ hs_D hr hc rfl
       ((algebraMap_eq_chartToTorus R hi σ).trans (AlgHom.toRingHom_eq_coe _)) p

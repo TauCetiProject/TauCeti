@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.RayIdeal
 public import TauCeti.Geometry.Toric.Algebraic.Boundary
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Regular
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.RingHom.Etale
 
@@ -381,6 +382,17 @@ theorem isLocalization_away_regularChartCoord_prod_X_castLE :
 /-- The indices of the boundary coordinates in a regular chart. -/
 abbrev boundaryIndexSet (r l : ℕ) : Finset (Fin (r + l)) :=
   Finset.univ.map (Fin.castLEEmb (Nat.le_add_right r l))
+
+/-- Each boundary coordinate in a regular chart is a non-zero divisor. -/
+theorem regularChartCoord_X_mem_nonZeroDivisors {k : Fin (r + l)} (hk : k ∈ boundaryIndexSet r l) :
+    regularChartCoord R hi hσ hb e (MvPolynomial.X k) ∈
+      nonZeroDivisors (affineChartRing R hi σ) := by
+  obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hk
+  simp only [Fin.coe_castLEEmb]
+  rw [regularChartCoord_X_castLE, ← MulEquivClass.map_nonZeroDivisors
+    (regularChartRingEquiv R hi hσ hb).symm.toRingEquiv]
+  exact ⟨_, boundaryCoordinate_def (R := R) (Q := Fin l →₀ ℤ) (e j) ▸
+    TauCeti.AddMonoidAlgebra.single_mem_nonZeroDivisors_iff.mpr (one_mem _), rfl⟩
 
 /-- A boundary coordinate dividing a product of other boundary coordinates times a chart
 function divides the chart function. -/
