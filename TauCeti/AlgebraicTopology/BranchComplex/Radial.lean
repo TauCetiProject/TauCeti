@@ -196,6 +196,17 @@ def posHomeomorph (B : BranchComplex.{u}) :
 theorem posHomeomorph_apply (p : B.DualComplex × Set.Ioi (0 : ℝ≥0)) :
     (posHomeomorph B p).val = p.2.val • p.1.toConeComplex := (rfl)
 
+/-- The inverse radial homeomorphism recovers the simplex point and its positive radius. -/
+@[simp]
+theorem posHomeomorph_symm_mk (q : B.DualComplex) {r : ℝ≥0}
+    (h : (r • q.toConeComplex).totalWeight ≠ 0) :
+    (posHomeomorph B).symm ⟨r • q.toConeComplex, h⟩ =
+      (q, ⟨r, Set.mem_Ioi.mpr (pos_iff_ne_zero.mpr
+        (by simpa only [totalWeight_smul_toConeComplex] using h))⟩) := by
+  apply (posHomeomorph B).symm_apply_eq.mpr
+  apply Subtype.ext
+  rw [posHomeomorph_apply]
+
 /-- The radial coordinate recovers the sum of the weights. -/
 @[simp]
 theorem posHomeomorph_symm_snd (x : {x : B.ConeComplex // x.totalWeight ≠ 0}) :
@@ -239,6 +250,12 @@ def unitWeightHomeomorph (B : BranchComplex.{u}) :
 @[simp]
 theorem unitWeightHomeomorph_apply (q : B.DualComplex) :
     (unitWeightHomeomorph B q).val = q.toConeComplex := (rfl)
+
+/-- The inverse unit-weight homeomorphism recovers a point of the dual complex. -/
+@[simp]
+theorem unitWeightHomeomorph_symm_mk (q : B.DualComplex) (h : q.toConeComplex.totalWeight = 1) :
+    (unitWeightHomeomorph B).symm ⟨q.toConeComplex, h⟩ = q :=
+  (unitWeightHomeomorph B).symm_apply_eq.mpr (Subtype.ext (unitWeightHomeomorph_apply q).symm)
 
 @[simp]
 theorem toConeComplex_unitWeightHomeomorph_symm
@@ -311,7 +328,7 @@ theorem coneHomeomorph_symm_toConeComplex (q : B.DualComplex) :
   simpa only [one_smul] using (coneHomeomorph_symm_smul_toConeComplex q 1)
 
 @[simp]
-theorem coneHomeomorph_symm_mk_zero :
+theorem coneHomeomorph_symm_mk_default :
     (coneHomeomorph B).symm (mk (n := 0) default Fin.elim0) = OpenCone.apex _ :=
   (coneHomeomorph B).symm_apply_eq.mpr coneHomeomorph_apex.symm
 
