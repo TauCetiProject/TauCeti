@@ -11,6 +11,7 @@ public import Mathlib.Topology.Order.LocalExtr
 import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Local minima of the maximum of two functions
@@ -108,8 +109,9 @@ theorem IsLocalMin.eq_neg_of_max_hasFDerivAt_bilin
     (lt_or_gt_of_ne huu).elim (⟨u, ·⟩) fun h ↦ ⟨-u, by simpa using h⟩
   -- Every vector in `ker (B u)` lies in `ker (B v)`, otherwise `u₀ + t • y` makes both
   -- derivatives negative.
-  have hker : ∀ y, B u y = 0 → B v y = 0 := by
+  have hker : LinearMap.ker (B u).toLinearMap ≤ LinearMap.ker (B v).toLinearMap := by
     intro y huy
+    simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at huy ⊢
     by_contra hvy
     let t : ℝ := -(B v u₀ + 1) / B v y
     have h1 : B u (u₀ + t • y) < 0 := by simp [huy, hu₀]
@@ -117,14 +119,11 @@ theorem IsLocalMin.eq_neg_of_max_hasFDerivAt_bilin
       simp only [map_add, map_smul, smul_eq_mul, t, div_mul_cancel₀ _ hvy]
       linarith
     exact not_lt_of_ge (hmax (u₀ + t • y)) (max_lt h1 h2)
-  set c : ℝ := B v u / B u u
+  obtain ⟨c, hcBv⟩ := Submodule.mem_span_singleton.mp
+    (Module.Dual.mem_span_singleton_of_ker_le_ker hker)
   have hBv : B v = c • B u := by
     ext w
-    have hy : B u (w - (B u w / B u u) • u) = 0 := by simp [div_mul_cancel₀ _ huu]
-    have h0 := hker _ hy
-    simp only [map_sub, map_smul, smul_eq_mul, sub_eq_zero] at h0
-    simp only [smul_apply, smul_eq_mul, c, h0]
-    ring
+    simpa using (LinearMap.congr_fun hcBv w).symm
   have hc_nonpos : c ≤ 0 := by
     have hvu₀ : 0 ≤ c * B u u₀ := by
       have := hmax u₀
