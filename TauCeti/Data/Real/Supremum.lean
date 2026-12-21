@@ -9,11 +9,15 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
-# Uniform perturbations of real suprema
+# Uniform perturbations and contraction bounds for real suprema
 
 A uniform pointwise bound on the difference of two functions bounds the difference of their
 suprema even when the domain is empty or the functions are unbounded above. The bound can be
 expressed using either one-sided differences or their absolute value.
+
+We also record a contraction criterion for upper bounds: a real-valued function bounded above is
+at most `c ≥ 0` if every nonnegative upper bound `M` can be improved pointwise to either `θ * M`
+(for a fixed `θ < 1`) or `c`.
 -/
 
 public section
@@ -51,5 +55,30 @@ theorem abs_sSup_image_sub_sSup_image_le_of_abs_le {W : Type*} {U : Set W} {F G 
     exact sub_le_iff_le_add'.1 (abs_sub_le_iff.1 (h u hu)).1
   · intro u hu
     exact sub_le_iff_le_add'.1 (abs_sub_le_iff.1 (h u hu)).2
+
+/-- Contraction criterion for upper bounds: if `f : X → ℝ` is bounded above, `θ < 1`, `0 ≤ c`,
+and for every nonnegative upper bound `M` of `f` each value `f x` is at most `θ * M` or at most
+`c`, then `f x ≤ c` for all `x`.
+
+Adapted from `New.le_of_halving` in `grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem le_of_contraction {X : Sort*} {f : X → ℝ} {θ c : ℝ} (hB : BddAbove (Set.range f))
+    (hθ : θ < 1) (hc : 0 ≤ c)
+    (hcontr : ∀ M ≥ (0 : ℝ), (∀ x : X, f x ≤ M) → ∀ x : X, f x ≤ θ * M ∨ f x ≤ c) (x : X) :
+    f x ≤ c := by
+  set s : ℝ := max (sSup (Set.range f)) 0
+  have hs0 : 0 ≤ s := le_max_right _ _
+  have hfs : ∀ y : X, f y ≤ s := fun y ↦ (le_csSup hB ⟨y, rfl⟩).trans (le_max_left _ _)
+  have hsup : sSup (Set.range f) ≤ max (θ * s) c :=
+    Real.sSup_le (by rintro _ ⟨y, rfl⟩; exact le_max_iff.mpr (hcontr s hs0 hfs y))
+      (le_max_of_le_right hc)
+  have hs : s ≤ max (θ * s) c := max_le hsup (hc.trans (le_max_right _ _))
+  have hsc : s ≤ c := by
+    rcases le_max_iff.mp hs with hle | hle
+    · have : s ≤ 0 := by nlinarith
+      linarith
+    · exact hle
+  exact (hfs x).trans hsc
 
 end Real
