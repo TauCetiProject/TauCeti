@@ -55,7 +55,8 @@ So `Δ` is a chain map, `Δ ∘ ∂₀ = (∂₁ ⊗ 1 + ε₁ ⊗ ∂₂) ∘ �
 
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff`). The
 geometric half, that the broken Y-flow lines are the oriented ends of the compactified
-one-dimensional spaces of Y-flow lines so that these sums vanish, is not proved here.
+one-dimensional spaces of Y-flow lines so that these sums vanish, is proved in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.ChainMap`.
 
 **The integral cup product.** For the integral cup product
 `a ∪ b = (a ⊗ b) ∘ Δ` (`TauCeti.IsAdaptedPseudoGradient.signedMorseCupProduct`) and the coboundary
@@ -546,7 +547,7 @@ theorem signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff :
   refine (signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalDefect hf₀ hf₁
     hf₂).trans (forall₃_congr fun p q r ↦ ?_)
   rw [← finsuppTensorFinsupp'_signedMorseDiagonalMap_signedMorseBoundary_single_apply_sub hf₀ hf₁
-      hf₂, LinearMap.add_apply, map_add, Finsupp.add_apply,
+      hf₂, LinearMap.add_apply, map_add, add_apply,
     finsuppTensorFinsupp'_signedMorseDiagonalMap_signedMorseBoundary_single_apply h₀ hf₀ hf₁ hf₂ hS,
     finsuppTensorFinsupp'_rTensor_signedMorseBoundary_signedMorseDiagonalMap_single_apply h₁ hf₁ hf₂
       hS,

@@ -644,11 +644,13 @@ theorem gluedStabilizer_zero (R : ℝ) :
       0 := by
   ext <;> simp
 
-/-- The sections of the zero stabilizer vanish, so it satisfies every support condition. -/
+/-- The sections of the zero stabilizer vanish, so it satisfies every support condition. This
+holds for any measure `μ` on `ℝ × ℝ`, such as `stripMeasure` or the restriction of the Lebesgue
+measure to a domain of the plane. -/
 theorem ae_zero_apply_eq_zero {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
-    {P : ℝ × ℝ → Prop} (σ : U) :
-    ∀ᵐ z ∂stripMeasure, P z → (0 : U →L[ℝ] Lp W p stripMeasure) σ z = 0 :=
-  (Lp.coeFn_zero W p stripMeasure).mono fun z hz _ ↦ by
+    {μ : Measure (ℝ × ℝ)} {P : ℝ × ℝ → Prop} (σ : U) :
+    ∀ᵐ z ∂μ, P z → (0 : U →L[ℝ] Lp W p μ) σ z = 0 :=
+  (Lp.coeFn_zero W p μ).mono fun z hz _ ↦ by
     rw [zero_apply]; exact hz
 
 /-- **Dropping zero stabilizers.** If `A` stabilized by the glued stabilizer of the zero

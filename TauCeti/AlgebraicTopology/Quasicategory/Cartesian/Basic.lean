@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
 public import TauCeti.AlgebraicTopology.Quasicategory.InnerFibration
-public import TauCeti.AlgebraicTopology.SimplicialSet.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 
 /-!
 # Cartesian edges and Cartesian fibrations
@@ -110,6 +110,15 @@ lemma IsCartesian.of_isPullback {X' S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S
   rw [isCartesian_iff, map_edge, ← yonedaEquiv_symm_comp] at hf
   exact (monomorphisms SSet.{u}).rlp.of_isPullback
     (slice.isPullback_restrictionMap sq (stdSimplex.δ 0) (yonedaEquiv.symm f.edge)) hf
+
+/-- An isomorphism of maps of simplicial sets preserves and reflects Cartesian edges. -/
+lemma isCartesian_map_iff_of_iso {X' S' : SSet.{u}} {p : X ⟶ S} {p' : X' ⟶ S'}
+    {i : X ≅ X'} {j : S ≅ S'} (sq : CommSq i.hom p p' j.hom) (f : Edge x y) :
+    (f.map i.hom).IsCartesian p' ↔ f.IsCartesian p := by
+  refine ⟨IsCartesian.of_isPullback (IsPullback.of_horiz_isIso sq) (f := f), fun hf ↦ ?_⟩
+  apply IsCartesian.of_isPullback (IsPullback.of_horiz_isIso sq.horiz_inv)
+  apply hf.of_edge_eq
+  simp [map_edge]
 
 /-- If `f` is `p`-Cartesian and its image `p f` is `r`-Cartesian, then `f` is `p ≫ r`-Cartesian:
 the restriction map for `p ≫ r` is the restriction map for `p` followed by a base change of the

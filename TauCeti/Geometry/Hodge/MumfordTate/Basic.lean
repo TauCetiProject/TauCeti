@@ -151,7 +151,7 @@ theorem splitCoordinateMatrix_mulVec_of_mem {p : ℤ} {v : W} (hv : v ∈ hs.pie
   simp_rw [hp']
   by_cases hmem : p ∈ hs.hodgeSupport
   · rw [Finset.sum_eq_single p (fun p' _ hp'p ↦ by
-      rw [hs.proj_apply_eq_zero_of_mem_of_ne hv (Ne.symm hp'p), map_zero, Finsupp.zero_apply,
+      rw [hs.proj_apply_eq_zero_of_mem_of_ne hv (Ne.symm hp'p), map_zero, zero_apply,
         MonoidAlgebra.single_zero]) (fun h ↦ absurd hmem h), hs.proj_apply_of_mem hv]
   · have hv0 : v = 0 := by
       have hbot : hs.piece p = ⊥ := by simpa [mem_hodgeSupport] using hmem
@@ -306,7 +306,7 @@ theorem realCoordinateBialgHom_genericMatrix (he : ∀ i, ω.toEquiv (e i) = e i
     LinearMap.toMatrix_apply]
   conv_rhs => rw [← hs.sum_proj_hodgeSupport (e j)]
   simp only [map_sum, hs.complexDeligneAction_apply_of_mem g (hs.proj_mem _ _), map_smul,
-    Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+    sum_apply, smul_apply, smul_eq_mul]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [h2, map_smul, map_smul, liftEquiv_splittingBialgEquiv_symm_single, smul_eq_mul, mul_comm]
 

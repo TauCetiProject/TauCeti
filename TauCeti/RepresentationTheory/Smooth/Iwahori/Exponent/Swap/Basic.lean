@@ -83,7 +83,7 @@ theorem IsExponent.map_apply_permutationGL_swap_smoothAverage_ne_zero
       (fun r ↦ transvectionUnit_apply_permutationGL_inv_eq ρ hx hab.ne
         (.inr ⟨𝒪.valuation_le_one r, hlt⟩))]
   · have hdiag (u : Kˣ) (hu : Valued.v (u : K) = 1) :
-        ℓ (ρ (TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u))
+        ℓ (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u))
           (ρ (TauCeti.permutationGL (σ * Equiv.swap a b)⁻¹) x)) = 0 := by
       have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
       have hunit (i : m) : Valued.v (((Pi.mulSingle (M := fun _ : m ↦ Kˣ) a (-u⁻¹) *

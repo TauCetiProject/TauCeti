@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.PiTensorProduct.TwoStrand
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
-public import TauCeti.LinearAlgebra.TensorPower.Symmetric
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Symmetric
 public import TauCeti.LinearAlgebra.Trace.Exact
 
@@ -274,7 +274,7 @@ namespace exteriorPower
 
 /-- Antisymmetrizing a pure exterior square is the difference of its two tensor orders. -/
 @[simp high]
-theorem toTensorPower_ιMulti_two {R : Type} {M : Type*}
+theorem toTensorPower_ιMulti_two {R : Type*} {M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] (f : Fin 2 → M) :
     toTensorPower R M 2 (ιMulti R 2 f) =
       PiTensorProduct.tprod R f -
@@ -738,7 +738,7 @@ private theorem tensorSquareToSymmetricExterior_comp : (tensorSquareToSymmetricE
     SymmetricPower.mk_comp_exteriorPower_toTensorSquare,
     exteriorPower.lift_ιMulti_comp_toTensorSquare]
   rw [← LinearMap.fst_eq_coprod, ← LinearMap.snd_eq_coprod,
-    LinearMap.pair_fst_snd]
+    LinearMap.prod_fst_snd]
 
 /-- The tensor square is naturally the direct sum of its symmetric and exterior squares when
 `2` is invertible. The forward map sends a tensor to its symmetric quotient and exterior

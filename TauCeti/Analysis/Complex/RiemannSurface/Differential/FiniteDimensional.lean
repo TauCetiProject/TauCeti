@@ -126,15 +126,6 @@ instance finiteDimensional_holomorphicOneForms [CompactSpace X] :
       (OneForm.meromorphicAt_of_mem_holomorphicOneForms ω.property)
       (hω₀ (Classical.arbitrary X)) (congrArg Subtype.val heq)
 
-/-- The global section space of the native holomorphic differential sheaf is finite-dimensional.
-This is the `H⁰(Ω)` space appearing in Serre duality. -/
-instance finiteDimensional_differentialSheaf_zero_globalSections [CompactSpace X] :
-    FiniteDimensional ℂ ((differentialSheaf (0 : AlgebraicGeometry.WeilDivisor X)).obj.obj
-      (Opposite.op ⊤)) :=
-  Module.Finite.equiv
-    ((differentialSheafSectionsEquiv (0 : AlgebraicGeometry.WeilDivisor X) ⊤).trans
-      (differentialSectionsZeroEquiv (X := X))).symm
-
 /-- **Finite-dimensionality of `H⁰(X, Ω_D)`.** On a compact connected Riemann surface the global
 sections of `Ω_D` form a finite-dimensional complex vector space, for every divisor `D`. No
 nonzero meromorphic `1`-form is assumed to exist: if there is a nonzero section `θ`, it serves as

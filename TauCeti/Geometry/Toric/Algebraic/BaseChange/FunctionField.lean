@@ -61,8 +61,9 @@ public section
 
 open AlgebraicGeometry CategoryTheory Multiplicative
 open TauCeti.AlgebraicGeometry (CodimensionOnePoint)
-open TauCeti.AlgebraicGeometry.Scheme (ord_functionFieldMap
-  exists_unit_germToFunctionField_eq_of_ord_eq_zero_of_isIntegrallyClosed)
+open Scheme.Hom (ord_functionFieldMap_of_isIso_stalkMap)
+open TauCeti.AlgebraicGeometry.Scheme
+  (exists_unit_germToFunctionField_eq_of_ord_eq_zero_of_isIntegrallyClosed)
 
 namespace TauCeti.Toric.Fan
 
@@ -139,22 +140,6 @@ theorem functionFieldCharacter_injective : Function.Injective (Φ.functionFieldC
 
 variable [IsNoetherianRing R]
 
-/-- A rational function whose pullback to the torus is a unit of its coordinate ring has order
-zero at every point of the torus. -/
-private theorem ord_eq_zero_of_functionFieldMap_eq_algebraMap
-    (h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.cones) {f : (Φ.finiteFanScheme R).functionField}
-    {u : affineChartRing R Φ.lattice ⊥} (hu : IsUnit u)
-    (hf : (Φ.affineChartι R ⟨⊥, h₀⟩).functionFieldMap f =
-      algebraMap (affineChartRing R Φ.lattice ⊥) (affineChart R Φ.lattice ⊥).functionField u)
-    {x : Φ.finiteFanScheme R} (hx : x ∈ Set.range (Φ.affineChartι R ⟨⊥, h₀⟩)) :
-    (Φ.finiteFanScheme R).ord f x = 0 := by
-  have := isLocallyNoetherian_of_isOpenImmersion (Φ.affineChartι R ⟨⊥, h₀⟩)
-  obtain ⟨y, rfl⟩ := hx
-  rw [← ord_functionFieldMap, hf,
-    ← germToFunctionField_ΓSpecIso_inv]
-  exact Scheme.ord_of_isUnit
-    (hu.map (Scheme.ΓSpecIso (.of (affineChartRing R Φ.lattice ⊥))).inv.hom) (x := y) trivial
-
 /-- A unit of `R` times a rational character has order zero at every point of the torus. -/
 theorem ord_algebraMap_mul_functionFieldCharacter (h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.cones)
     (c : Rˣ) (m : N →+ ℤ) {x : Φ.finiteFanScheme R}
@@ -164,7 +149,7 @@ theorem ord_algebraMap_mul_functionFieldCharacter (h₀ : (⊥ : PointedCone ℝ
   have hm : IsUnit (AddMonoidAlgebra.single ((denseTorusDualEquiv Φ.lattice).symm m) (1 : R)) :=
     (Group.isUnit (ofAdd m)).map <| (AddMonoidAlgebra.of R _).comp
       (denseTorusDualEquiv Φ.lattice).symm.toMultiplicative.toMonoidHom
-  refine Φ.ord_eq_zero_of_functionFieldMap_eq_algebraMap R h₀
+  refine (Φ.affineChartι R ⟨⊥, h₀⟩).ord_eq_zero_of_functionFieldMap_eq_algebraMap
     ((c.isUnit.map (algebraMap R _)).mul hm) ?_ hx
   rw [map_mul, Scheme.Hom.functionFieldMap_algebraMap,
     functionFieldMap_affineChartι_bot_functionFieldCharacter, map_mul,
@@ -195,7 +180,7 @@ theorem exists_eq_algebraMap_mul_functionFieldCharacter [IsIntegrallyClosed R]
       (X := affineChart R Φ.lattice ⊥) (U := ⊤)
       (f := Units.map j.functionFieldMap.hom.toMonoidHom f) (fun y _ ↦ inferInstance) (fun y _ ↦ by
         rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-          ord_functionFieldMap]
+          ord_functionFieldMap_of_isIso_stalkMap]
         have hy := hf (CodimensionOnePoint.mapOfIsOpenImmersion j y)
           ⟨y, (CodimensionOnePoint.coe_mapOfIsOpenImmersion j y).symm⟩
         rwa [CodimensionOnePoint.coe_mapOfIsOpenImmersion] at hy)

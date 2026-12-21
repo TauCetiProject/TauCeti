@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
+public import Mathlib.MeasureTheory.Measure.AEMeasurable
 public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -21,13 +21,17 @@ theorem applies there. No separation or measurability assumptions on the space a
 compact sets are replaced by their measurable envelopes.
 
 The file also reduces almost-everywhere statements for an s-finite measure to its finite summands
-`sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`.
+`sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`, and
+shows that s-finiteness, unlike σ-finiteness, passes to the trim of a measure to a sub-σ-algebra.
 
 For a σ-finite measure, there is a measurable map with σ-finite pushforward whose coordinates
 agree almost everywhere with the corresponding functions, separately for each index. The
 construction uses a natural-number coordinate from a finite-measure exhaustion.
 
 ## Main results
+
+* `MeasureTheory.Measure.exists_ae_subset_biUnion_countable_of_nullMeasurableSet` gives a countable
+  subfamily that covers each null measurable set in the family almost everywhere.
 
 * `Measure.exists_sigmaFinite_map_coordinate_factorization`: a measurable map with σ-finite
   pushforward and coordinatewise almost-everywhere agreement with a given family of functions.
@@ -43,6 +47,7 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
   value on every set are σ-finite together.
 * `Measure.sigmaFinite_completion_restrict_iff`: the completion of a measure has σ-finite
   restriction to a set exactly when the measure does.
+* `sfinite_trim`: the trim of an s-finite measure to a sub-σ-algebra is s-finite.
 * `Measure.ae_iff_forall_ae_sfiniteSeq`: a property holds almost everywhere for an s-finite measure
   if and only if it does for each finite summand `sfiniteSeq μ n`.
 * `TauCeti.ae_eq_of_forall_measure_inter_eq`: for a σ-finite measure, null measurable sets with the
@@ -150,6 +155,14 @@ theorem MeasureTheory.Measure.sigmaFinite_completion_restrict_iff {α : Type*}
     SigmaFinite (μ.completion.restrict s) ↔ SigmaFinite (μ.restrict s) :=
   sigmaFinite_iff_of_forall_apply_eq (μ.completion_restrict_apply s)
 
+/-- The trim of an s-finite measure to a sub-σ-algebra is s-finite: it is the pushforward along
+the identity, and pushforwards of s-finite measures are s-finite. A trim of a σ-finite measure need
+not be σ-finite. -/
+instance MeasureTheory.sfinite_trim {α : Type*} {m m0 : MeasurableSpace α}
+    {μ : Measure[m0] α} [SFinite μ] (hm : m ≤ m0) : SFinite (μ.trim hm) := by
+  rw [trim_eq_map]
+  infer_instance
+
 /-- A property holds almost everywhere for an s-finite measure if and only if it holds almost
 everywhere for each of its finite summands `sfiniteSeq μ n`. -/
 theorem MeasureTheory.Measure.ae_iff_forall_ae_sfiniteSeq {α : Type*} [MeasurableSpace α]
@@ -209,7 +222,7 @@ theorem measure_eq_zero_or_top_of_subset {α : Type*} [MeasurableSpace α] {μ :
 
 /-- A measurable set all of whose measurable subsets have measure zero or infinity meets every set
 on which the measure restricts to a σ-finite measure in a null set. -/
-theorem measure_inter_eq_zero_of_forall_measure_eq_zero_or_top {α : Type*} [MeasurableSpace α]
+theorem measure_inter_eq_zero_of_forall_measure_eq_zero_or_top {α : Type*} {mα : MeasurableSpace α}
     {μ : Measure α} {S₀ t : Set α} (hS₀ : MeasurableSet S₀)
     (h₀ : ∀ u ⊆ S₀, MeasurableSet u → μ u = 0 ∨ μ u = ∞) [SigmaFinite (μ.restrict t)] :
     μ (S₀ ∩ t) = 0 := by
@@ -230,3 +243,32 @@ theorem measure_inter_eq_zero_of_forall_measure_eq_zero_or_top {α : Type*} [Mea
       (inter_subset_left.trans inter_subset_left)).resolve_right hlt.ne
 
 end TauCeti
+
+open Set Filter
+
+namespace MeasureTheory
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [SFinite μ]
+
+variable (μ) in
+/-- This extends Mathlib's `Measure.exists_ae_subset_biUnion_countable` to null measurable
+sets. For an s-finite measure, a countable subfamily of null measurable sets covers
+each member almost everywhere. The null set can depend on the member. -/
+theorem Measure.exists_ae_subset_biUnion_countable_of_nullMeasurableSet {ι : Type*}
+    (s : ι → Set X)
+    (hs : ∀ i, NullMeasurableSet (s i) μ) :
+    ∃ t : Set ι, t.Countable ∧ ∀ i, s i ≤ᵐ[μ] ⋃ j ∈ t, s j := by
+  let f (i : ι) := toMeasurable μ (s i)
+  obtain ⟨D, hD, hc, h⟩ := Measure.exists_ae_subset_biUnion_countable μ
+    (C := range f) (by rintro _ ⟨i, rfl⟩; exact measurableSet_toMeasurable _ _)
+  obtain ⟨t, rfl, ht⟩ := exists_image_eq_injOn_of_subset_range hD
+  have htc := countable_of_injective_of_countable_image ht hc
+  have he (i : ι) : f i =ᵐ[μ] s i := (hs i).toMeasurable_ae_eq
+  refine ⟨t, htc, fun i ↦ ?_⟩
+  have hi := h (f i) (mem_range_self i)
+  rw [sUnion_image] at hi
+  have hU := ae_eq_set_biUnion htc fun j _ ↦ he j
+  filter_upwards [hi, hU.mem_iff] with x hx hxU hxi
+  exact hxU.mp (hx (subset_toMeasurable μ _ hxi))
+
+end MeasureTheory

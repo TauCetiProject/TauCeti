@@ -17,7 +17,8 @@ coefficient homomorphism. The lemmas `LaurentPolynomial.mapAlgHom_C` and
 `LaurentPolynomial.mapAlgHom_T` record these identities for algebra homomorphisms, and
 `LaurentPolynomial.mapRingHom_C` and `LaurentPolynomial.mapRingHom_T` for ring homomorphisms;
 ring homomorphisms also commute with the inversion `T ↦ T⁻¹`
-(`LaurentPolynomial.mapRingHom_invert`).
+(`LaurentPolynomial.mapRingHom_invert`), and the inversion negates `T 1 - T (-1)`
+(`LaurentPolynomial.invert_T_one_sub_T_neg_one`).
 
 Mathlib's `LaurentPolynomial.eval₂` substitutes a unit of a *commutative* semiring into a Laurent
 polynomial.  The Laurent coefficient ring of graded `K`-theory has to act on abelian groups, so it
@@ -40,12 +41,16 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
 
 * `TauCeti.laurentEval`: evaluation of a Laurent polynomial at a unit of an `R`-algebra.
 * `TauCeti.laurentEvalEquiv`: the units of `A` are the `R`-algebra maps `R[T;T⁻¹] →ₐ[R] A`.
+* `TauCeti.separatedLaurentEquiv`: the `R`-algebra equivalence identifying
+  `A[T;T⁻¹][T;T⁻¹]` with `MonoidAlgebra A (Multiplicative (ℤ × ℤ))`.
 * `LaurentPolynomial.genericUnit`: the Laurent variable as a unit, with its value, inverse,
   integer powers, and behavior under Laurent algebra maps.
 * `TauCeti.laurentTAut`: the action of `T` as an additive automorphism under a
   `DistribMulAction (LaurentPolynomial R) N`; Laurent modules are a specialization.
 * `LaurentPolynomial.rescale`: the rescaling `T ↦ c T` by a unit `c` of the coefficients; it
   multiplies the coefficient of `Tⁿ` by `cⁿ` (`LaurentPolynomial.coeff_rescale`).
+* `LaurentPolynomial.comulRingHom`: the comultiplication `u(s) ↦ u(t s)` from `A[s;s⁻¹]` to
+  `A[t;t⁻¹][s;s⁻¹]`, the iterated-Laurent form of the bialgebra comultiplication.
 
 ## Main results
 
@@ -132,6 +137,11 @@ theorem mapRingHom_invert {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A
     AddMonoidAlgebra.mapRingHom ℤ f (invert p) = invert (AddMonoidAlgebra.mapRingHom ℤ f p) :=
   LaurentPolynomial.ext_iff.mpr fun n ↦ by simp [invert_apply, AddMonoidAlgebra.coeff_mapRingHom]
 
+/-- The inversion `T n ↦ T (-n)` negates the normalized Hecke parameter `v - v⁻¹`. -/
+theorem invert_T_one_sub_T_neg_one {R : Type*} [CommRing R] :
+    (invert (R := R) : R[T;T⁻¹] →+* R[T;T⁻¹]) (T 1 - T (-1)) = -(T 1 - T (-1)) := by
+  simp
+
 /-- The Laurent monomial of a finite sum of exponents is the product of the monomials. -/
 theorem T_sum {ι : Type*} (s : Finset ι) (f : ι → ℤ) :
     (T (∑ i ∈ s, f i) : LaurentPolynomial R) = ∏ i ∈ s, T (f i) := by
@@ -143,7 +153,7 @@ theorem T_sub_T_ne_zero {R : Type*} [Ring R] [Nontrivial R] {m n : ℤ} (h : m �
     (T m - T n : R[T;T⁻¹]) ≠ 0 := by
   intro hzero
   have hc := congrArg (fun p : R[T;T⁻¹] => p.coeff m) hzero
-  simp [AddMonoidAlgebra.coeff_sub, h.symm] at hc
+  simp [AddMonoidAlgebra.coeff_sub, h] at hc
 
 /-- Multiplying by `Tⁿ` and by `T⁻ⁿ` cancel. -/
 theorem T_mul_mul_T_neg {R : Type*} [Semiring R] (n : ℤ) (f : R[T;T⁻¹]) :
@@ -460,6 +470,69 @@ lemma laurentTAut_symm_apply (x : N) :
 
 end TAut
 
+section SeparatedLaurent
+
+variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- **Two-variable Laurent polynomials as the group algebra of `ℤ × ℤ`.** Iterated Laurent
+polynomials `A[T;T⁻¹][T;T⁻¹]` are `R`-algebra isomorphic to
+`MonoidAlgebra A (Multiplicative (ℤ × ℤ))`, sending the outer variable to the first coordinate
+and the inner variable to the second. -/
+noncomputable def separatedLaurentEquiv :
+    LaurentPolynomial (LaurentPolynomial A) ≃ₐ[R] MonoidAlgebra A (Multiplicative (ℤ × ℤ)) :=
+  (AddMonoidAlgebra.curryAlgEquiv (M := ℤ) (N := ℤ) R).symm.trans
+    (AddMonoidAlgebra.toMultiplicativeAlgEquiv R A (ℤ × ℤ))
+
+variable {R A}
+
+/-- The two-variable Laurent equivalence sends nested singletons to the product-exponent
+monomial.
+
+Not `@[simp]`: Mathlib's `LaurentPolynomial.single_eq_C_mul_T` rewrites `AddMonoidAlgebra.single`
+on `LaurentPolynomial` to `C _ * T _`, so the `simp`-normal forms are `separatedLaurentEquiv_T`,
+`separatedLaurentEquiv_C_T`, and `separatedLaurentEquiv_C_C`. -/
+theorem separatedLaurentEquiv_single (m n : ℤ) (a : A) :
+    separatedLaurentEquiv R A (AddMonoidAlgebra.single m (AddMonoidAlgebra.single n a)) =
+      MonoidAlgebra.single (Multiplicative.ofAdd (m, n)) a := by
+  simp only [separatedLaurentEquiv, AlgEquiv.trans_apply,
+    AddMonoidAlgebra.curryAlgEquiv_symm_single, AddMonoidAlgebra.toMultiplicativeAlgEquiv_single]
+
+/-- The two-variable Laurent equivalence sends an outer Laurent monomial `T m` to `(m, 0)`. -/
+@[simp]
+theorem separatedLaurentEquiv_T (m : ℤ) :
+    separatedLaurentEquiv R A (T m) =
+      MonoidAlgebra.single (Multiplicative.ofAdd (m, (0 : ℤ))) (1 : A) := by
+  simpa only [LaurentPolynomial.T, AddMonoidAlgebra.one_def] using
+    separatedLaurentEquiv_single (R := R) m 0 (1 : A)
+
+/-- The two-variable Laurent equivalence sends an inner Laurent monomial `C (T n)` to `(0, n)`. -/
+@[simp]
+theorem separatedLaurentEquiv_C_T (n : ℤ) :
+    separatedLaurentEquiv R A (C (T n)) =
+      MonoidAlgebra.single (Multiplicative.ofAdd ((0 : ℤ), n)) (1 : A) := by
+  simpa only [← LaurentPolynomial.single_eq_C, LaurentPolynomial.T] using
+    separatedLaurentEquiv_single (R := R) 0 n (1 : A)
+
+/-- The two-variable Laurent equivalence sends a nested constant `C (C a)` to the identity
+monomial. -/
+@[simp]
+theorem separatedLaurentEquiv_C_C (a : A) :
+    separatedLaurentEquiv R A (C (C a)) = MonoidAlgebra.single 1 a := by
+  simpa only [← LaurentPolynomial.single_eq_C, Prod.mk_zero_zero, ofAdd_zero] using
+    separatedLaurentEquiv_single (R := R) 0 0 a
+
+/-- The inverse two-variable Laurent equivalence sends a product-exponent singleton to the
+corresponding iterated Laurent monomial. -/
+@[simp]
+theorem separatedLaurentEquiv_symm_single (m n : ℤ) (a : A) :
+    (separatedLaurentEquiv R A).symm (MonoidAlgebra.single (Multiplicative.ofAdd (m, n)) a) =
+      C (C a) * C (T n) * T m := by
+  apply (separatedLaurentEquiv R A).injective
+  rw [AlgEquiv.apply_symm_apply, ← map_mul, ← LaurentPolynomial.single_eq_C_mul_T,
+    ← LaurentPolynomial.single_eq_C_mul_T, separatedLaurentEquiv_single]
+
+end SeparatedLaurent
+
 end TauCeti
 
 namespace LaurentPolynomial
@@ -511,6 +584,12 @@ theorem units_map_mapRingHom_genericUnit {B : Type*} [Semiring B] (f : A →+* B
 
 end GenericUnit
 
+/-- Evaluating at a unit `x` sends the generic unit to `x`. -/
+@[simp]
+theorem units_map_eval₂_genericUnit {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B)
+    (x : Bˣ) : Units.map (eval₂ f x : A[T;T⁻¹] →* B) (genericUnit A) = x :=
+  Units.ext <| by simp [eval₂_T]
+
 variable (A : Type*) [CommSemiring A]
 
 /-- Mapping the generic unit along a Laurent-polynomial algebra map gives the unit represented
@@ -560,12 +639,42 @@ theorem rescale_one : rescale A 1 = AlgHom.id A A[T;T⁻¹] :=
 theorem coeff_rescale (c : Aˣ) (p : A[T;T⁻¹]) (n : ℤ) :
     (rescale A c p).coeff n = ((c ^ n : Aˣ) : A) * p.coeff n := by
   induction p using LaurentPolynomial.induction_on' with
-  | add p r hp hr => simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hr,
+  | add p r hp hr => simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hr,
       mul_add]
   | C_mul_T m a =>
     rw [map_mul, rescale_C, rescale_T, ← mul_assoc, ← map_mul]
     simp only [← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
     split_ifs with h <;> simp [h, mul_comm]
+
+variable (A) in
+/-- The comultiplication `u(s) ↦ u(t s)` of the Laurent ring, from `A[s;s⁻¹]` to
+`A[t;t⁻¹][s;s⁻¹]` with `t` the inner and `s` the outer variable: it sends `a Tⁿ` to
+`(a Tⁿ) Tⁿ` (`LaurentPolynomial.comulRingHom_C` and `LaurentPolynomial.comulRingHom_T`). -/
+noncomputable def comulRingHom : A[T;T⁻¹] →+* A[T;T⁻¹][T;T⁻¹] :=
+  (rescale A[T;T⁻¹] (genericUnit A)).toRingHom.comp (AddMonoidAlgebra.mapRingHom ℤ C)
+
+/-- The comultiplication maps the coefficients into the inner Laurent ring and then rescales the
+outer variable by the inner one. -/
+theorem comulRingHom_apply (u : A[T;T⁻¹]) :
+    comulRingHom A u = rescale A[T;T⁻¹] (genericUnit A) (AddMonoidAlgebra.mapRingHom ℤ C u) :=
+  (rfl)
+
+/-- The comultiplication sends a constant `a` to the constant `C a` of the outer ring. -/
+@[simp]
+theorem comulRingHom_C (a : A) : comulRingHom A (C a) = C (C a) := by
+  rw [comulRingHom_apply, mapRingHom_C, rescale_C]
+
+/-- The comultiplication sends `Tⁿ` to `Tⁿ Tⁿ`, inner variable first. -/
+@[simp]
+theorem comulRingHom_T (n : ℤ) : comulRingHom A (T n) = C (T n) * T n := by
+  rw [comulRingHom_apply, mapRingHom_T, rescale_T, genericUnit_zpow_val]
+
+/-- The coefficient of `sᵉ` in `u(t s)` is `uₑ tᵉ`. -/
+@[simp]
+theorem coeff_comulRingHom (u : A[T;T⁻¹]) (e : ℤ) :
+    (comulRingHom A u).coeff e = C (u.coeff e) * T e := by
+  rw [comulRingHom_apply, coeff_rescale, genericUnit_zpow_val, AddMonoidAlgebra.coeff_mapRingHom,
+    mul_comm]
 
 /-- If `x` commutes with a unit `u` up to the scalar `c`, that is `x u = c u x`, then moving `x`
 past the evaluation of a Laurent polynomial `p` at `u` rescales `p` by `c`. -/

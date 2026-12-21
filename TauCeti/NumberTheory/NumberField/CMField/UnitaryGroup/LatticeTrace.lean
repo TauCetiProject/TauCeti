@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.RingTheory.Trace.RingHom
 
 /-!

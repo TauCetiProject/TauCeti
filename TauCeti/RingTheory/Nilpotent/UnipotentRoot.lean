@@ -6,9 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Nilpotent.Log
+import Mathlib.Algebra.Group.Submonoid.Units
+import Mathlib.Dynamics.Newton
+import TauCeti.Algebra.Algebra.NatCast
 
 /-!
-# Roots of unipotent units
+# Roots of unipotent elements
+
+For a natural number `r` invertible in any ring, Newton's method in singly generated
+subalgebras over the centre gives a unique unipotent `r`-th root
+(`IsUnit.existsUnique_isNilpotent_sub_one_and_pow_eq`).
+
+## Integral powers in rational algebras
 
 Let `A` be an associative, possibly noncommutative, rational algebra. A unit `u` of `A` is
 *unipotent* if `u - 1` is nilpotent. The finite exponential and logarithm are mutually inverse
@@ -92,3 +101,50 @@ theorem commute_of_commute_zpow_of_isNilpotent_sub_one {u v : Aˣ}
   exact (commute_iff_eq _ _).mpr (by simpa [w, mul_assoc] using congrArg (· * v) heq)
 
 end Units
+
+open scoped IsMulCommutative
+open Polynomial
+
+namespace IsUnit
+
+variable {r : ℕ}
+
+/-- For invertible `r`, a unipotent element has a unique unipotent `r`-th root. -/
+private theorem existsUnique_root_of_comm {S : Type*} [CommRing S] (hr : IsUnit (r : S)) {u : S}
+    (hu : IsNilpotent (u - 1)) : ∃! v : S, IsNilpotent (v - 1) ∧ v ^ r = u := by
+  have h := Polynomial.existsUnique_nilpotent_sub_and_aeval_eq_zero (R := S) (S := S)
+    (P := X ^ r - C u) (x := 1) (by simpa [← isNilpotent_neg_iff (x := u - 1)] using hu)
+    (by simpa [derivative_X_pow] using hr)
+  simpa [← isNilpotent_neg_iff (x := _ - (1 : S)), sub_eq_zero] using h
+
+/-- A unipotent element has a unique unipotent `r`-th root when `r` is a unit.
+The ring need not be commutative. -/
+theorem existsUnique_isNilpotent_sub_one_and_pow_eq {E : Type*} [Ring E] (hr : IsUnit (r : E))
+    {u : E} (hu : IsNilpotent (u - 1)) : ∃! v : E, IsNilpotent (v - 1) ∧ v ^ r = u := by
+  let K := Subring.center E
+  have hc : IsUnit (r : K) := by
+    have hm : (hr.unit : E) ∈ Set.center E := by
+      rw [hr.unit_spec]
+      exact Set.natCast_mem_center E r
+    exact ⟨K.toSubmonoid.unitsEquivUnitsType ⟨hr.unit, hm, Set.units_inv_mem_center hm⟩,
+      Subtype.ext hr.unit_spec⟩
+  -- In the commutative algebra that `w` generates, each such element `u` has a unique root.
+  have key (w : E) (u : Algebra.adjoin K {w}) (hu : IsNilpotent ((u : E) - 1)) :
+      ∃! v : Algebra.adjoin K {w}, IsNilpotent ((v : E) - 1) ∧ v ^ r = u := by
+    have hval (v : Algebra.adjoin K {w}) : IsNilpotent ((v : E) - 1) ↔ IsNilpotent (v - 1) :=
+      IsNilpotent.map_iff (f := (Algebra.adjoin K {w}).val) Subtype.val_injective (r := v - 1)
+    have hr' : IsUnit (r : Algebra.adjoin K {w}) := hc.natCast_of_algebra
+    simp only [hval] at hu ⊢
+    exact existsUnique_root_of_comm (S := Algebra.adjoin K {w}) hr' hu
+  obtain ⟨v, ⟨hv, hvu⟩, -⟩ := key u ⟨u, Algebra.self_mem_adjoin_singleton K u⟩ hu
+  replace hvu : (v : E) ^ r = u := congrArg Subtype.val hvu
+  refine ⟨v, ⟨hv, hvu⟩, fun w ⟨hw, hwu⟩ ↦ ?_⟩
+  -- Both `w` and `v` are in the algebra that `w` generates.
+  let w' : Algebra.adjoin K {w} := ⟨w, Algebra.self_mem_adjoin_singleton K w⟩
+  have hle : Algebra.adjoin K {u} ≤ Algebra.adjoin K {w} :=
+    Algebra.adjoin_singleton_le (hwu ▸ pow_mem w'.property r)
+  have h := (key w (w' ^ r) (by simpa [w', hwu] using hu)).unique (y₁ := w')
+    (y₂ := ⟨v, hle v.property⟩) ⟨hw, rfl⟩ ⟨hv, Subtype.ext (hvu.trans hwu.symm)⟩
+  exact congrArg Subtype.val h
+
+end IsUnit

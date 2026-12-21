@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # Decreasing filtrations by two-sided ideals
@@ -68,6 +69,15 @@ theorem toSubmodule_zero (R : Type*) [Semiring R] [Module R A] [IsScalarTower R 
   ext
   simp
 
+/-- The terms of a filtration, regarded as submodules over the scalar ring, form a graded monoid:
+`1` lies in the term of order zero, and multiplication adds filtration orders. -/
+instance (R : Type*) [Semiring R] [Module R A] [IsScalarTower R A A] :
+    SetLike.GradedMonoid (F.toSubmodule R) where
+  one_mem := by simp
+  mul_mem _ _ _ _ ha hb := by
+    rw [toSubmodule_apply, Submodule.restrictScalars_mem] at ha hb ⊢
+    exact F.mul_mem ha hb
+
 /-- Powers of the first filtration ideal lie in the corresponding filtration ideals. -/
 theorem ideal_one_pow_le (k : ℕ) : F.ideal 1 ^ k ≤ F.ideal k := by
   induction k with
@@ -107,6 +117,19 @@ instance instIsRingFiltration :
   is_sup B j h := h (OrderDual.toDual (j.ofDual + 1)) (Nat.lt_succ_self _)
   one_mem := by simp
   mul_mem := fun {_ _ _ _} hx hy => F.mul_mem hx hy
+
+section Ring
+
+variable {A : Type*} [Ring A] (F : AlgFiltration A)
+
+/-- In the quotient by the order-`k` ideal, an element of filtration order at least one has
+vanishing `k`-th power. -/
+theorem mk_pow_eq_zero_of_mem_ideal_one {x : A} (hx : x ∈ F.ideal 1) (k : ℕ) :
+    Ideal.Quotient.mk (F.ideal k) x ^ k = 0 := by
+  rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+  exact F.ideal_one_pow_le k (Ideal.pow_mem_pow hx k)
+
+end Ring
 
 end AlgFiltration
 end TauCeti

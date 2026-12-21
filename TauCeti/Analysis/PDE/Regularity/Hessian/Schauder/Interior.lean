@@ -118,8 +118,9 @@ private theorem cutoff_mul_data {ζ u : E → ℝ} {x₀ : E} {R : ℝ} {α Z N 
     hB htU hζs' hu hN0 hdu' hd2u hHu hdu hVe i j
   have hsupp : Function.support (iteratedFDeriv ℝ 2 (ζ * u)) ⊆ closedBall x₀ R :=
     (support_iteratedFDeriv_subset 2).trans (tsupport_mul_subset_left.trans (hζs.trans hsR))
-  refine ⟨hw, (holderOnWith_univ.1 (.of_apply_orthonormalBasis (EuclideanSpace.basisFun _ ℝ)
-    fun i j => by simpa [iteratedFDeriv_two_apply] using (hWH i j).1)).memHolder,
+  refine ⟨hw, (holderOnWith_univ.1
+    (.of_apply_orthonormalBasis (fun _ => EuclideanSpace.basisFun _ ℝ) fun w => by
+      simpa [iteratedFDeriv_two_apply] using (hWH (w 0) (w 1)).1)).memHolder,
     holderOnWith_univ.1 ((holderOnWith_sum_smul_fderiv_fderiv_cutoff_mul isOpen_ball hζ hZ0 hZ1
       hZ2 hB htU hζs' hu hN0 hdu' hd2u hHu hdu (fun i j => (hL i j).mono hsR)
       (fun x hx => hM x (hsR hx)) hK).mono_const (le_of_eq (by ring))), hsupp, ?_⟩

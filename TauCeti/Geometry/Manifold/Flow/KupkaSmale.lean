@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.ReturnDerivative
+public import TauCeti.Geometry.Manifold.Flow.Return.Derivative
 public import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
@@ -190,7 +190,8 @@ private theorem fderiv_chartOrbitEquation_add {w : Λ} {t : ℝ} {x : M}
       (φ ∘ fun q : ℝ × E ↦ flowOf (V w) q.1 (φ.symm q.2)) (t, φ x) L :=
     hφx.hasMFDerivAt.comp (t, φ x) hG.hasMFDerivAt
   rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
-  replace h := (hasMFDerivAt_iff_hasFDerivAt (E := ℝ × E) (E' := E)).1 h
+  replace h : HasFDerivAt (φ ∘ fun q : ℝ × E ↦ flowOf (V w) q.1 (φ.symm q.2)) L (t, φ x) :=
+    (hasMFDerivAt_iff_hasFDerivAt (E := ℝ × E) (E' := E)).1 h
   have hf := HasFDerivAt.comp (f := fun e : ℝ × E ↦ (e, w)) (t, φ x)
     ((contDiffAt_chartOrbitEquation hV hx hdom (by rwa [hfx])).differentiableAt
       (by simp)).hasFDerivAt

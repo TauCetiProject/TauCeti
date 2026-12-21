@@ -10,15 +10,21 @@ public import Mathlib.Algebra.Ring.Int.Units
 public import Mathlib.Data.Set.Card
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
-# Finite sums of integer units
+# Finite sums of integers
 
 A finite sum of integer units over a finset is the number of terms equal to `1` minus the number of
 terms equal to `-1` (`Int.sum_units_eq_card_filter_sub_card_filter`), and equally the cardinality of
 the finset minus twice the number of terms equal to `-1`
 (`Int.sum_units_eq_card_sub_two_mul_card_filter`). Over a finite type, the `finsum` form expresses
-this as the difference of set cardinalities (`Int.finsum_units_eq_ncard_sub_ncard`).
+this as the difference of set cardinalities (`Int.finsum_units_eq_ncard_sub_ncard`). Every finset
+carries signs `±1` whose sum is the parity of its cardinality
+(`Finset.exists_sum_units_eq_card_mod_two`).
+
+The natural-number truncation `Int.toNat` of a finite sum of nonnegative integers is the sum of the
+truncations (`Int.toNat_sum_of_nonneg`).
 -/
 
 public section
@@ -52,5 +58,27 @@ theorem sum_units_eq_card_sub_two_mul_card_filter {ι : Type*} (t : Finset ι) (
   rw [Finset.sum_congr rfl fun i _ ↦ h i, Finset.sum_sub_distrib, ← Finset.mul_sum,
     Finset.sum_boole]
   simp
+
+/-- Every finite set carries a sign function whose sum over the set is the parity of its
+cardinality. -/
+theorem _root_.Finset.exists_sum_units_eq_card_mod_two {α : Type*} (s : Finset α) :
+    ∃ ε : α → ℤˣ, ∑ a ∈ s, (ε a : ℤ) = (s.card % 2 : ℕ) := by
+  classical
+  obtain ⟨t, hts, ht⟩ := Finset.exists_subset_card_eq (Nat.div_le_self s.card 2)
+  refine ⟨fun a ↦ if a ∈ t then -1 else 1, ?_⟩
+  have hfilter : (s.filter fun a ↦ (if a ∈ t then -1 else 1 : ℤˣ) = -1) = t := by
+    ext a
+    by_cases ha : a ∈ t
+    · simp [ha, hts ha]
+    · simp [ha, Units.ext_iff]
+  rw [sum_units_eq_card_sub_two_mul_card_filter, hfilter, ht]
+  omega
+
+/-- The natural-number truncation of a finite sum of nonnegative integers is the sum of the
+truncations. -/
+theorem toNat_sum_of_nonneg {ι : Type*} {s : Finset ι} {f : ι → ℤ} (hf : ∀ i ∈ s, 0 ≤ f i) :
+    (∑ i ∈ s, f i).toNat = ∑ i ∈ s, (f i).toNat := by
+  rw [← Int.ofNat_inj, Int.toNat_of_nonneg (Finset.sum_nonneg hf), Nat.cast_sum]
+  exact Finset.sum_congr rfl fun i hi ↦ (Int.toNat_of_nonneg (hf i hi)).symm
 
 end Int

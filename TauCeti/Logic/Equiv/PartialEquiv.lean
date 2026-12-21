@@ -41,6 +41,7 @@ the second coordinate is constant.
   `f x`.
 * `PartialEquiv.symm_map_of_intertwines`: if `e` intertwines a self-map `f` of its source with a
   map `A`, then `A` preserves the target and `e.symm` intertwines `A` with `f`.
+* `PartialEquiv.eqOn_symm_invFunOn`: on the target, `e.symm` is `Function.invFunOn e e.source`.
 * `PartialEquiv.subset_trans_symm_source`, `PartialEquiv.trans_symm_apply_eq_self` and
   `PartialEquiv.apply_trans_symm_apply`: if `e₁` and `e₂` agree on a subset `S` of both sources,
   the comparison `θ = e₂⁻¹ ∘ e₁` is defined on `S`, fixes its points, and satisfies `e₂ ∘ θ = e₁`
@@ -143,6 +144,13 @@ theorem symm_map_of_intertwines (e : PartialEquiv α β) {f : α → α} {A : β
   rw [e.right_inv hz] at hfe
   rw [← hfe]
   exact ⟨e.map_source hfs, e.left_inv hfs⟩
+
+/-- On its target, the inverse of a partial equivalence is the inverse `Function.invFunOn` of the
+map on its source. -/
+theorem eqOn_symm_invFunOn [Nonempty α] (e : PartialEquiv α β) :
+    Set.EqOn e.symm (Function.invFunOn e e.source) e.target := fun _ hy ↦
+  e.injOn (e.map_target hy) (Function.invFunOn_mem ⟨_, e.map_target hy, e.right_inv hy⟩)
+    ((e.right_inv hy).trans (Function.invFunOn_eq ⟨_, e.map_target hy, e.right_inv hy⟩).symm)
 
 /-! ### Comparing two partial equivalences which agree at a point -/
 

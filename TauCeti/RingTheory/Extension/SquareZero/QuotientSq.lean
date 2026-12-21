@@ -44,7 +44,7 @@ variable {A : Type u} {R : Type w} {B : Type v} [CommRing A] [CommRing R] [CommR
 section Principal
 
 variable (θ : R →ₐ[A] B) (hθ : Function.Surjective θ) {ξ τ : R}
-  (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : IsRegular ξ) (hτ : IsUnit (θ τ))
+  (hker : RingHom.ker (θ : R →+* B) = Ideal.span {ξ}) (hξ : IsRegular ξ) (hτ : IsUnit (θ τ))
 
 /-- If `θ : R →ₐ[A] B` is surjective with `ker θ = (ξ)` for a regular `ξ` and `IsUnit (θ τ)`,
 then `R ⧸ (ker θ)²` is a square-zero extension of `B` by `B` over `A` via `ξ * τ`. -/

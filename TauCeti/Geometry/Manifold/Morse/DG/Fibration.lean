@@ -277,13 +277,12 @@ private theorem cubicalChainModuleAugmentation_evaluatedChain_eq_zero_of_lt
     (hΓ : IsUnit (NormalizedCubicalChain.augment _ R (Γ.chain q 0))) :
     cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R
       (Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K x) = 0 := by
-  have hmem (z : criticalPoints 𝓘(ℝ, E) f) :=
-    (mem_trivialGrading_iff R R).1 (cubicalChainModuleAugmentation_mem (Γ.evaluatedChain_mem
-      (e := hX.morseCellEvaluation h hf hc hdense hθ) (K := K) z))
-  rcases hmem x with hx | hx
+  have hev (z : criticalPoints 𝓘(ℝ, E) f) :=
+    Γ.evaluatedChain_mem (e := hX.morseCellEvaluation h hf hc hdense hθ) (K := K) z
+  rcases (mem_trivialGrading_iff R R).1 (cubicalChainModuleAugmentation_mem (hev x)) with hx | hx
   · -- If `ind x = 0`, then `ind q < 0`, the augmentation at `q` vanishes, and the ring is trivial
     -- since it is a unit.
-    have hq := (hmem q).resolve_left (by omega)
+    have hq := cubicalChainModuleAugmentation_eq_zero_of_mem (by omega) (hev q)
     rw [CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain] at hq
     rw [hq, isUnit_zero_iff] at hΓ
     have : Subsingleton R := subsingleton_of_zero_eq_one hΓ
@@ -377,13 +376,13 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_a
     hX.bimoduleOf_symm_linearCombination_evaluatedChain_of_lt h hf hc hdense hθ K Γ hq hΓ v
   -- The cycle `1 ⊗ q`.
   have hs : D (Finsupp.single q 1) = 0 := DFunLike.coe_injective <| by
-    rw [hD, Finsupp.single_eq_pi_single,
+    rw [hD, Finsupp.coe_single,
       TwistingCocycle.twistedDifferential_single_one_of_forall_le (m := m)
         (loopChain_isDGAlgebra Y y₀ R) (fun z ↦ by
           rcases eq_or_ne z q with rfl | hz
           · exact le_rfl
           · exact (hq z hz).le),
-      Finsupp.coe_zero]
+      FunLike.coe_zero]
   refine exists_differential_eq_and_add_eq_of_augmentation (dM := D)
     (dN := (loopChainAugmentation Y y₀ R).bimoduleDifferential) (f := g)
     (εM := εe.toLinearMap ∘ₗ g) (εN := εe.toLinearMap) (fun v ↦ ?_) (fun _ ↦ rfl)
@@ -398,7 +397,7 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_a
       Finsupp.single_eq_same, map_one, one_mul, smul_eq_mul, IsUnit.val_inv_mul]
   · -- A cycle whose augmentation vanishes at `q` is a boundary.
     rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hεg, hΓ.mul_left_eq_zero] at hεv
-    obtain ⟨v', hv'⟩ := hres _ (by rw [← hD, hv, Finsupp.coe_zero]) hεv
+    obtain ⟨v', hv'⟩ := hres _ (by rw [← hD, hv, FunLike.coe_zero]) hεv
     refine ⟨(Finsupp.linearEquivFunOnFinite R A _).symm v', DFunLike.coe_injective ?_⟩
     rw [hD, Finsupp.linearEquivFunOnFinite_symm_apply, hv']
   · rw [hd, LinearMap.zero_apply]

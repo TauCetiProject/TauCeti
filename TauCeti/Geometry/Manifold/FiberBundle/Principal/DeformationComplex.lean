@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
+import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Bianchi
 
 /-!
 # The deformation complex of a flat connection
@@ -165,6 +166,15 @@ theorem gaugePullback_adCovariantExtDeriv (hA : IsConnectionForm A) (u : gaugeGr
   Subtype.ext <| by
     rw [coe_gaugePullback, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv, coe_gaugePullback]
     exact mpullback_gaugeCovariantExtDeriv β _ _ A b
+
+omit [IB.Boundaryless] in
+/-- A gauge transformation maps a parallel section of the adjoint bundle for `A` to a parallel one
+for `Φ_u^* A`: if `d_A ξ = 0`, then `d_(Φ_u^* A) (Φ_u^* ξ) = Φ_u^* (d_A ξ) = 0`. -/
+theorem gaugePullback_mem_ker_adCovariantDeriv (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG) {ξ : adTensorialForms G P IB IG 0}
+    (hξ : ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA)) :
+    gaugePullback u ξ ∈ LinearMap.ker (adCovariantDeriv hβ (hA.mpullback_gaugeMap u.property)) := by
+  rw [LinearMap.mem_ker, ← gaugePullback_adCovariantDeriv hβ hA, LinearMap.mem_ker.1 hξ, map_zero]
 
 /-- A gauge transformation maps a closed tensorial one-form for `A` to a closed one for
 `Φ_u^* A`: if `d_A b = 0`, then `d_(Φ_u^* A) (Φ_u^* b) = Φ_u^* (d_A b) = 0`. -/

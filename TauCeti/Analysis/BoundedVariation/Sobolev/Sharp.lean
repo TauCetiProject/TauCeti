@@ -52,7 +52,7 @@ The proof clips an extremal `u` to `f = max 0 (min u τ)` for a level `τ > 0` a
 the remainder `g = u - f`. Variation is additive over this split
 (`TauCeti.totalVariationOn_sub_max_min_const_add_max_min_const`), while the `Lᵖ` norm is
 subadditive, so Minkowski's inequality `‖f + g‖ₚ ≤ ‖f‖ₚ + ‖g‖ₚ` is an equality. Since `Lᵖ` is
-strictly convex for `1 < p < ∞` (`MeasureTheory.Lp.strictConvexSpace`), `f` and `g` are
+strictly convex for `1 < p < ∞`, `f` and `g` are then (`MeasureTheory.eLpNorm_add_eq_add_iff`)
 proportional when neither vanishes. As `g = 0` where `u ≤ τ` while `f > 0` where `u > 0`, this
 forces `u` to take a single positive value where it is positive; applying the argument to `-u`
 treats negative values.
@@ -180,7 +180,7 @@ theorem MemBV.memLp_of_holderConjugate (hu : MemBV volume ⊤ u)
     (hp : NNReal.HolderConjugate (finrank ℝ E) p) : MemLp u p volume := by
   obtain ⟨hint, hvar⟩ := memBV_iff.mp hu
   have hint' : Integrable u := by simpa using hint
-  apply memLp_iff.mpr
+  apply (memLp_iff_eLpNorm_of_ne_zero (ENNReal.coe_ne_zero.2 hp.symm.pos.ne')).mpr
   refine (eLpNorm_le_inv_mul_totalVariationOn hint' hp).trans_lt ?_
   apply ENNReal.mul_lt_top _ hvar
   exact ENNReal.inv_lt_top.mpr (pos_iff_ne_zero.mpr (ofReal_sharpSobolevConst_ne_zero hp))
@@ -231,31 +231,14 @@ private theorem ae_eq_zero_or_ae_eq_zero_or_exists_of_mul_eLpNorm_eq_totalVariat
     eLpNorm_ne_top_of_mul_eLpNorm_eq_totalVariationOn hp heq hfin
   have hfp : eLpNorm f p volume ≠ ∞ := ne_top_of_le_ne_top hfg (hsum ▸ le_self_add)
   have hgp : eLpNorm g p volume ≠ ∞ := ne_top_of_le_ne_top hfg (hsum ▸ le_add_self)
-  have hfm : MemLp f p volume := memLp_iff.2 hfp.lt_top
-  have hgm : MemLp g p volume := memLp_iff.2 hgp.lt_top
-  -- Strict convexity of `Lᵖ` makes `f` and `g` lie on a common ray.
-  have : Fact (1 ≤ (p : ℝ≥0∞)) := ⟨hp1.le⟩
-  have := Lp.strictConvexSpace (E := ℝ) (μ := (volume : Measure E)) hp1 ENNReal.coe_ne_top
-  have hray : SameRay ℝ (hfm.toLp f) (hgm.toLp g) := by
-    rw [sameRay_iff_norm_add, ← MemLp.toLp_add, Lp.norm_toLp, Lp.norm_toLp, Lp.norm_toLp, ← hsum,
-      ENNReal.toReal_add hfp hgp]
-  rcases hray with h | h | ⟨r₁, r₂, hr₁, hr₂, h⟩
-  · left
-    have hcoe := hfm.coeFn_toLp
-    rw [h] at hcoe
-    exact hcoe.symm.trans (Lp.coeFn_zero _ _ _)
-  · right; left
-    have hcoe := hgm.coeFn_toLp
-    rw [h] at hcoe
-    exact hcoe.symm.trans (Lp.coeFn_zero _ _ _)
-  · right; right
-    refine ⟨r₂ / r₁, div_pos hr₂ hr₁, ?_⟩
-    have h₁ := Lp.coeFn_smul r₁ (hfm.toLp f)
-    have h₂ := Lp.coeFn_smul r₂ (hgm.toLp g)
-    rw [h] at h₁
-    filter_upwards [h₁, h₂, hfm.coeFn_toLp, hgm.coeFn_toLp] with x hx₁ hx₂ hxf hxg
-    simp only [Pi.smul_apply, smul_eq_mul, hxf, hxg] at hx₁ hx₂ ⊢
-    rw [div_mul_eq_mul_div, eq_div_iff hr₁.ne', mul_comm, ← hx₁, hx₂]
+  have hp0 : (p : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hp.symm.pos.ne'
+  have hfm : MemLp f p volume := (memLp_iff_eLpNorm_of_ne_zero hp0).2 hfp.lt_top
+  have hgm : MemLp g p volume := (memLp_iff_eLpNorm_of_ne_zero hp0).2 hgp.lt_top
+  by_cases hf0 : f =ᵐ[volume] 0
+  · exact .inl hf0
+  by_cases hg0 : g =ᵐ[volume] 0
+  · exact .inr (.inl hg0)
+  exact .inr (.inr ((eLpNorm_add_eq_add_iff hp1 ENNReal.coe_ne_top hfm hgm hf0 hg0).1 hsum.symm))
 
 /-- An extremal function of the sharp BV Sobolev bound with a positive superlevel set of positive
 volume is a.e. a constant multiple of the indicator of its positivity set. -/

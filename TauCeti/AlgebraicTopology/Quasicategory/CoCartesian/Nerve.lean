@@ -12,7 +12,9 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
 import Mathlib.AlgebraicTopology.SimplicialSet.Coskeletal
 import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
+import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
+import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 import TauCeti.CategoryTheory.ComposableArrows.Basic
 import TauCeti.CategoryTheory.FiberedCategory.HomLift
 
@@ -51,6 +53,9 @@ provides the factorization over any prescribed base arrow, and `Λ[3, 0]` makes 
   is coCartesian for the map of nerves is strongly coCartesian for the functor.
 * `CategoryTheory.nerve.coCartesianFibration_nerveMap_iff`: the map of nerves is a coCartesian
   fibration exactly when the morphisms of the base have strongly coCartesian lifts.
+* `CategoryTheory.nerve.exists_isCoCartesian_lift_edgeMk` and
+  `CategoryTheory.nerve.exists_isCoCartesian_edgeMk_comp`: for a map `q : Y ⟶ N(C)`, coCartesian
+  lifts of the edges of morphisms of `C`, and their composites over composite morphisms.
 
 ## References
 
@@ -267,5 +272,34 @@ theorem coCartesianFibration_nerveMap_iff : CoCartesianFibration (nerveMap F) �
     exact ⟨y, φ, isStronglyCocartesian_of_isCoCartesian_edgeMk F f φ hg⟩
   · obtain ⟨b, φ, _⟩ := h (x := nerveEquiv x) (homEquiv e)
     exact exists_isCoCartesian_lift_of_isStronglyCocartesian F e φ
+
+/-! ### CoCartesian lifts over the edges of a nerve -/
+
+section Lift
+
+variable {C : Type u} [Category.{v} C] {Y : SSet.{max u v}} {q : Y ⟶ nerve C}
+
+/-- A vertex over the vertex of `a` has a `q`-coCartesian edge over the edge of every morphism
+`φ : a ⟶ b`, when `q : Y ⟶ N(C)` is a coCartesian fibration. -/
+lemma exists_isCoCartesian_lift_edgeMk [CoCartesianFibration q] {y : Y _⦋0⦌} {a b : C}
+    (hy : q.app _ y = nerveEquiv.symm a) (φ : a ⟶ b) :
+    ∃ (z : Y _⦋0⦌) (f : Edge y z), f.IsCoCartesian q ∧
+      (f.map q).edge = (edgeMk φ).edge ∧ q.app _ z = nerveEquiv.symm b := by
+  obtain ⟨z, f, hf, he⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := q) (x := y)
+    ((edgeMk φ).ofEq hy.symm rfl)
+  exact ⟨z, f, hf, he, (f.map q).tgt_eq.symm.trans (by rw [he]; exact (edgeMk φ).tgt_eq)⟩
+
+/-- Two composable `q`-coCartesian edges over the edges of `φ` and `ψ` compose to a
+`q`-coCartesian edge over the edge of `φ ≫ ψ`, when `q : Y ⟶ N(C)` is an inner fibration. -/
+lemma exists_isCoCartesian_edgeMk_comp [InnerFibration q] {y v z : Y _⦋0⦌} {f : Edge y v}
+    {g : Edge v z} (hf : f.IsCoCartesian q) (hg : g.IsCoCartesian q) {a b c : C}
+    {φ : a ⟶ b} {ψ : b ⟶ c} (hφ : (f.map q).edge = (edgeMk φ).edge)
+    (hψ : (g.map q).edge = (edgeMk ψ).edge) :
+    ∃ h : Edge y z, h.IsCoCartesian q ∧ (h.map q).edge = (edgeMk (φ ≫ ψ)).edge := by
+  have := quasicategory_of_innerFibration q
+  obtain ⟨h, ⟨c⟩⟩ := Edge.exists_compStruct f g
+  exact ⟨h, hf.of_compStruct hg c, edge_eq_edgeMk_comp_of_compStruct (c.map q) hφ hψ⟩
+
+end Lift
 
 end CategoryTheory.nerve

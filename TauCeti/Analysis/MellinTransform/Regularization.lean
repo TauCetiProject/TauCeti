@@ -478,7 +478,7 @@ private theorem exists_norm_sub_sum_le_rpow_Ioc (hh : ContinuousOn h (Ioi 0))
         (· ^ (-((k : ℝ) + β))) := by
       simpa only [neg_re, add_re, natCast_re, ofReal_re] using
         (isBigO_smul_const_self (fun u : ℝ ↦ (u : ℂ) ^ (-((k : ℂ) + β))) (b k)
-          fun r ↦ norm_smul_le r (b k)).trans (isBigO_ofReal_cpow_rpow hpos _)
+          fun r ↦ norm_smul_le r (b k)).trans (isTheta_ofReal_cpow_rpow hpos _).isBigO
     exact hbk.nhdsGT_zero_rpow_of_le (neg_le_neg hk)
   obtain ⟨C, hC, hw⟩ := (hH0.isBigO_principal_Ioc_of_continuousOn
     ((hh.sub (continuousOn_sum_cpow_smul _ b n)).mono Ioc_subset_Ioi_self)
@@ -524,7 +524,8 @@ private theorem integrableOn_rpow_mul_norm_sub_sum (hf : LocallyIntegrableOn f (
       (locallyIntegrableOn_cpow_smul (locallyIntegrableOn_const (a j)) _)
       (by simpa only [sub_re, add_re, natCast_re, ofReal_re, one_re, neg_sub] using
         (isBigO_smul_const_self (fun u : ℝ ↦ (u : ℂ) ^ ((j : ℂ) + α - 1)) (a j)
-          fun r ↦ norm_smul_le r (a j)).trans (isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) _))
+          fun r ↦ norm_smul_le r (a j)).trans
+            (isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) _).isBigO)
       (by simp only [sub_re, one_re, add_re, natCast_re, ofReal_re]; linarith)
   have h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (1 - ((n : ℂ) + β) - 1) • F t) (Icc δ 1) :=
     (locallyIntegrableOn_cpow_smul (hf.sub (locallyIntegrableOn_sum_cpow_smul _ a n)) _)

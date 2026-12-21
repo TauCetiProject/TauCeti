@@ -19,7 +19,8 @@ satisfies `P.relative F` once every base change `hf.snd g` along `g : F.obj a �
 This file weakens the hypothesis when `P` descends along `Q`: it suffices that each such base
 change satisfies `P` after a further base change along a morphism satisfying `Q`. It also shows
 that a relatively representable monomorphism is relatively a monomorphism, computes the base
-changes of a relatively representable diagonal `X ⟶ X ⨯ X`, and shows that the kernel pair
+changes of a relatively representable diagonal `X ⟶ X ⨯ X`, deduces that the relative diagonals
+`X ⟶ X ×_Y X` are then relatively representable, and shows that the kernel pair
 `U ×_Y U` of a relatively representable `f : F.obj U ⟶ Y` is an internal equivalence relation on
 `U`, the diagonal when `f` is a monomorphism. Finally, relative representability is unchanged
 when the target is replaced through an equivalence `e : D ≌ D'` and `F` by a functor `F'` with
@@ -36,6 +37,8 @@ when the target is replaced through an equivalence `e : D ≌ D'` and `F` by a f
   relatively representable, `b : F.obj V ⟶ X`, and `G : F.obj T ⟶ X ⨯ X` with components
   `F.map u ≫ a` and `F.map v ≫ b`, the base change of the diagonal of `X` along `G` is the base
   change of `(fst, snd) : U ×_X V ⟶ U ⨯ V` along `(u, v) : T ⟶ U ⨯ V`.
+* `CategoryTheory.Functor.relativelyRepresentable.pullback_diagonal`: if the diagonal of `X` is
+  relatively representable, so is the relative diagonal `X ⟶ X ×_Y X` of every `g : X ⟶ Y`.
 * `CategoryTheory.Functor.relativelyRepresentable.ofPairHom_iff`: for `f : F.obj U ⟶ Y`
   relatively representable, the kernel pair `U ×_Y U` relates `u` to `v` exactly when
   `F.map u ≫ f = F.map v ≫ f`.
@@ -50,6 +53,12 @@ when the target is replaced through an equivalence `e : D ≌ D'` and `F` by a f
 * `CategoryTheory.Functor.relativelyRepresentable.yoneda_iff_isRepresentable`: when `C` has
   pullbacks, a morphism of presheaves into `yoneda.obj A` is relatively representable iff its source
   is representable; `isTerminal_from_iff_isRepresentable` is the case of a terminal target.
+* `CategoryTheory.Functor.relativelyRepresentable.isRepresentable_of_isPullback`: a base change of
+  a relatively representable morphism along a morphism from a representable presheaf has
+  representable source.
+* `CategoryTheory.Functor.relativelyRepresentable.of_isRepresentable`: when `C` has pullbacks,
+  every morphism between representable presheaves is relatively representable. Hence a pullback
+  of representable presheaves over a representable presheaf is representable.
 -/
 
 public section
@@ -112,6 +121,16 @@ theorem map_diag_snd_comp_eq (hu : G ≫ prod.fst = F.map u ≫ a)
   simp only [Category.assoc, Limits.diag, prod.lift_fst, prod.lift_snd, Category.comp_id, hu,
     hv] at e₁ e₂
   simpa using e₁.symm.trans e₂
+
+include hX in
+/-- If the diagonal `X ⟶ X ⨯ X` is relatively representable, so is the relative diagonal
+`X ⟶ X ×_Y X` of every morphism `g : X ⟶ Y`: it is the base change of the diagonal of `X` along
+the monomorphism `X ×_Y X ⟶ X ⨯ X`. Adapted from David Roe's
+[Tau Ceti PR #48078](https://github.com/TauCetiProject/TauCeti/pull/48078). -/
+theorem pullback_diagonal {Y : D} (g : X ⟶ Y) [HasPullback g g] :
+    F.relativelyRepresentable (pullback.diagonal g) :=
+  MorphismProperty.of_isPullback (IsPullback.of_horiz_isIso_mono (fst := 𝟙 X)
+    (g := prod.lift (pullback.fst g g) (pullback.snd g g)) ⟨by ext <;> simp⟩) hX
 
 /-- Let `a : F.obj U ⟶ X` be relatively representable, `b : F.obj V ⟶ X`, and let
 `G : F.obj T ⟶ X ⨯ X` have components `F.map u ≫ a` and `F.map v ≫ b`. Then the base change of the
@@ -255,6 +274,25 @@ lemma isTerminal_from_iff_isRepresentable {t : C} (ht : IsTerminal t) {T : Cᵒ�
   rw [← yoneda_iff_isRepresentable (ht'.from G),
     ← ht'.hom_ext (hT.from G ≫ (hT.uniqueUpToIso ht').hom) (ht'.from G)]
   exact ((yoneda.relativelyRepresentable).cancel_right_of_respectsIso (hT.from G) _).symm
+
+/-- When `C` has pullbacks, every morphism between representable presheaves is relatively
+representable. -/
+lemma of_isRepresentable {F G : Cᵒᵖ ⥤ Type v₁} (α : F ⟶ G) [F.IsRepresentable]
+    [G.IsRepresentable] : yoneda.relativelyRepresentable α :=
+  ((yoneda.relativelyRepresentable).cancel_right_of_respectsIso α G.reprW.inv).1 <|
+    (yoneda_iff_isRepresentable _).2 inferInstance
+
+omit [HasPullbacks C] in
+/-- A base change of a relatively representable morphism of presheaves along a morphism from a
+representable presheaf has representable source. -/
+lemma isRepresentable_of_isPullback {P F G H : Cᵒᵖ ⥤ Type v₁} {fst : P ⟶ F} {snd : P ⟶ G}
+    {f : F ⟶ H} {g : G ⟶ H} (h : IsPullback fst snd f g) (hf : yoneda.relativelyRepresentable f)
+    [G.IsRepresentable] : P.IsRepresentable := by
+  obtain ⟨b, snd', fst', h'⟩ := hf (G.reprW.hom ≫ g)
+  have h₂ : IsPullback fst (snd ≫ G.reprW.inv) f (G.reprW.hom ≫ g) :=
+    h.of_iso (Iso.refl _) (Iso.refl _) G.reprW.symm (Iso.refl _) (by simp) (by simp) (by simp)
+      (by simp)
+  exact .mk' (h'.isoIsPullback _ _ h₂)
 
 end Functor.relativelyRepresentable
 

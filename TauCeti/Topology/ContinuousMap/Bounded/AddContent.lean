@@ -51,6 +51,9 @@ that also applies without discreteness. The finite sums are
 * `PositiveLinearMap.forall_apply_compContinuous_smul_iff_toAddContent_smul`: for a group action,
   a positive functional is invariant under translation of functions exactly when its content is
   invariant under translation of sets.
+* `PositiveLinearMap.map_eq_zero_of_finite_support_of_indicator_singleton_eq`: on an infinite
+  discrete space, a positive functional taking the same value at the characteristic functions of
+  all points vanishes on finitely supported functions.
 
 ## References
 
@@ -129,6 +132,49 @@ theorem toAddContent_nonneg {X : Type*} [TopologicalSpace X] [DiscreteTopology X
   m.map_nonneg (BoundedContinuousFunction.indicator_nonneg _ _)
 
 variable {X : Type*} [TopologicalSpace X] [DiscreteTopology X]
+
+/-- A positive functional on the bounded functions on an infinite discrete space which takes the
+same value at the characteristic functions of all points vanishes on finitely supported
+functions. -/
+theorem map_eq_zero_of_finite_support_of_indicator_singleton_eq [Infinite X]
+    (m : (X →ᵇ ℝ) →ₚ[ℝ] ℝ) (x₀ : X)
+    (hm : ∀ x, m (.indicator {x} (isClopen_discrete _)) =
+      m (.indicator {x₀} (isClopen_discrete _)))
+    {f : X →ᵇ ℝ} (hf : (Function.support f).Finite) : m f = 0 := by
+  set c := m (.indicator {x₀} (isClopen_discrete _))
+  -- `N` distinct points have characteristic functions summing to at most `1`, so `N c ≤ m 1`.
+  have hle (N : ℕ) : N * c ≤ m 1 := by
+    obtain ⟨s, hs⟩ := Infinite.exists_subset_card_eq X N
+    have hpt (y : X) :
+        (∑ x ∈ s, BoundedContinuousFunction.indicator {x} (isClopen_discrete _)) y ≤
+          (1 : X →ᵇ ℝ) y := by
+      classical
+      simp only [FunLike.coe_sum, Finset.sum_apply, BoundedContinuousFunction.indicator_apply,
+        Set.indicator_apply, Set.mem_singleton_iff, Pi.one_apply, Finset.sum_ite_eq]
+      split_ifs <;> simp
+    -- The order on bounded functions is, by definition, the pointwise order.
+    have hsum : ∑ x ∈ s, BoundedContinuousFunction.indicator {x} (isClopen_discrete _) ≤ 1 :=
+      hpt
+    calc (N : ℝ) * c = ∑ x ∈ s, m (.indicator {x} (isClopen_discrete _)) := by simp [hm, hs]
+      _ = m (∑ x ∈ s, .indicator {x} (isClopen_discrete _)) := (map_sum m _ s).symm
+      _ ≤ m 1 := OrderHomClass.mono m hsum
+  have hc : c = 0 := by
+    refine le_antisymm (le_of_forall_pos_le_add fun ε hε => ?_)
+      (m.map_nonneg (BoundedContinuousFunction.indicator_nonneg _ _))
+    obtain ⟨N, hN⟩ := exists_nat_gt (m 1 / ε)
+    have h₁ : m 1 < N * ε := (div_lt_iff₀ hε).1 hN
+    nlinarith [hle N, (Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
+  -- A finitely supported function is a finite combination of characteristic functions of points.
+  have hfsum : f = ∑ x ∈ hf.toFinset, f x • .indicator {x} (isClopen_discrete _) := by
+    classical
+    ext y
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+      BoundedContinuousFunction.indicator_apply, Set.indicator_apply, Set.mem_singleton_iff,
+      Pi.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
+      Set.Finite.mem_toFinset, Function.mem_support]
+    grind
+  rw [hfsum, map_sum]
+  simp [map_smul, hm, hc]
 
 section ofAddContent
 

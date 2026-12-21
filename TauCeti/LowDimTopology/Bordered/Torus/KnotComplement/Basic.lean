@@ -62,10 +62,9 @@ defined by holomorphic curves is not part of this file.
   arrows, a change of basis between the two bases and an integer parameter `τ`, of the shape of a
   knot Floer complex in simplified bases.
 * `TauCeti.SimplifiedKnotComplex.typeD`: the type `D` structure with framing `n` built from these
-  data, on the generators `TauCeti.SimplifiedKnotComplex.Gen`.
+  data, on the generators `TauCeti.SimplifiedKnotComplex.Gen`, the basis of the knot complex
+  together with the generators `TauCeti.SimplifiedKnotComplex.ChainGen` of the chains.
 * `TauCeti.SimplifiedKnotComplex.unknot`: the data of the knot Floer complex of the unknot.
-* `TauCeti.SimplifiedKnotComplex.rightHandedTrefoil`: the data of the knot Floer complex of the
-  right-handed trefoil.
 
 ## Main results
 
@@ -146,11 +145,17 @@ namespace SimplifiedKnotComplex
 variable {R : Type*} [CommRing R] {G V H : Type*} [Fintype G] [DecidableEq G] [Fintype V]
   [DecidableEq V] [Fintype H] [DecidableEq H] (C : SimplifiedKnotComplex R G V H) (n : ℤ)
 
+/-- The generators of the chains of the type `D` structure of the complement with framing `n`,
+those at the idempotent `ι₁`: the chains `κ₀, …, κ_{ℓ-1}` of the vertical arrows and
+`λ₀, …, λ_{ℓ-1}` of the horizontal arrows, and the unstable chain `μ₀, …, μ_{m-1}`,
+`m = |n - 2τ|`. -/
+abbrev ChainGen : Type _ :=
+  (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕ Fin (n - 2 * C.tau).natAbs
+
 /-- The generators of the type `D` structure of the complement with framing `n`: the basis `ξ` of
-the knot complex, the chains `κ₀, …, κ_{ℓ-1}` of the vertical arrows and `λ₀, …, λ_{ℓ-1}` of the
-horizontal arrows, and the unstable chain `μ₀, …, μ_{m-1}`, `m = |n - 2τ|`. -/
+the knot complex, at the idempotent `ι₀`, and the generators `C.ChainGen n` of the chains. -/
 abbrev Gen : Type _ :=
-  G ⊕ (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕ Fin (n - 2 * C.tau).natAbs
+  G ⊕ C.ChainGen n
 
 /-- The coefficients of `ρ₁`. -/
 private def mat₁ : Matrix (C.Gen n) (C.Gen n) R := Matrix.of fun
@@ -319,8 +324,7 @@ theorem typeD_idem_inl (a : G) :
   (rfl)
 
 @[simp]
-theorem typeD_idem_inr (x : (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕
-    Fin (n - 2 * C.tau).natAbs) :
+theorem typeD_idem_inr (x : C.ChainGen n) :
     (C.typeD n).idem (.inr x) = Set.rangeFactorization genusOne.pair 1 :=
   (rfl)
 
@@ -680,69 +684,6 @@ theorem not_isBounded_typeD_unknot [Nontrivial R] (n : ℕ) :
     (fun i _ ↦ coeff_unknotCycle_eq_zero n i) fun _ ↦
       tprod_ne_zero_of_forall_eq_oneStrandChord _ _ fun t ↦ by
         simpa using exists_coeff_unknotCycle_eq_oneStrandChord n t
-
-/-! ### The right-handed trefoil -/
-
-variable (R) in
-/-- **The right-handed trefoil**: the arrow data of its knot Floer complex `CFK⁻(T_{2,3})`, with
-generators `a = ξ 0`, `b = ξ 1` and `c = ξ 2` of Alexander gradings `1`, `0` and `-1` and
-differential `∂ b = U a + c`. The basis is both vertically and horizontally simplified: the
-vertical arrow `b → c` and the horizontal arrow `b → a` have length `1`, `ξ₀ = a`, `η₀ = c`, and
-`τ = 1`, the invariant `τ` of the right-handed trefoil. -/
-def rightHandedTrefoil : SimplifiedKnotComplex R (Fin 3) Unit Unit where
-  basisChange := 1
-  vertSource _ := 1
-  vertTarget _ := 2
-  vertLength _ := 1
-  horizSource _ := 1
-  horizTarget _ := 0
-  horizLength _ := 1
-  vertUnpaired := 0
-  horizUnpaired := 2
-  tau := 1
-  horizTarget_ne_horizSource _ _ := by decide
-  horizSource_ne_horizUnpaired _ := by decide
-  horizTarget_ne_horizUnpaired _ := by decide
-
-@[simp]
-theorem rightHandedTrefoil_basisChange : (rightHandedTrefoil R).basisChange = 1 :=
-  (rfl)
-
-@[simp]
-theorem rightHandedTrefoil_tau : (rightHandedTrefoil R).tau = 1 :=
-  (rfl)
-
-@[simp]
-theorem rightHandedTrefoil_vertSource (u : Unit) : (rightHandedTrefoil R).vertSource u = 1 :=
-  (rfl)
-
-@[simp]
-theorem rightHandedTrefoil_vertTarget (u : Unit) : (rightHandedTrefoil R).vertTarget u = 2 :=
-  (rfl)
-
-@[simp]
-theorem rightHandedTrefoil_vertLength (u : Unit) : (rightHandedTrefoil R).vertLength u = 1 :=
-  (rfl)
-
-@[simp]
-theorem rightHandedTrefoil_horizSource (u : Unit) : (rightHandedTrefoil R).horizSource u = 1 :=
-  (rfl)
-
-@[simp]
-theorem rightHandedTrefoil_horizTarget (u : Unit) : (rightHandedTrefoil R).horizTarget u = 0 :=
-  (rfl)
-
-@[simp]
-theorem rightHandedTrefoil_horizLength (u : Unit) : (rightHandedTrefoil R).horizLength u = 1 :=
-  (rfl)
-
-@[simp]
-theorem rightHandedTrefoil_vertUnpaired : (rightHandedTrefoil R).vertUnpaired = 0 :=
-  (rfl)
-
-@[simp]
-theorem rightHandedTrefoil_horizUnpaired : (rightHandedTrefoil R).horizUnpaired = 2 :=
-  (rfl)
 
 end SimplifiedKnotComplex
 

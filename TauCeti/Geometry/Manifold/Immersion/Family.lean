@@ -81,6 +81,15 @@ theorem ContMDiffAt.eventually_injective_mfderiv_of_injective {f : M → N}
     (ContMDiffAt.eventually_injective_mfderiv (IP := I) (F := fun _ ↦ f)
       (hf.comp (x, x) contMDiffAt_snd) hn hinj)
 
+/-- The injective-differential locus of a `Cⁿ` map on an open set is open, for `1 ≤ n`. -/
+theorem ContMDiffOn.isOpen_injective_mfderiv {s : Set M} {f : M → N}
+    (hf : ContMDiffOn I J n f s) (hs : IsOpen s) (hn : 1 ≤ n) :
+    IsOpen {x | x ∈ s ∧ Injective (mfderiv I J f x)} := by
+  rw [isOpen_iff_eventually]
+  rintro x ⟨hx, hi⟩
+  have hmem : ∀ᶠ y in 𝓝 x, y ∈ s := hs.mem_nhds hx
+  exact hmem.and ((hf.contMDiffAt hmem).eventually_injective_mfderiv_of_injective hn hi)
+
 namespace TauCeti
 
 /-- For a source with finite-dimensional model space, injectivity of the source differentials

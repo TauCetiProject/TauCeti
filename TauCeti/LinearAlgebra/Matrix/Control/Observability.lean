@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -43,10 +44,22 @@ is controllable.
   `(ctrbMatrix Aᵀ Cᵀ).vecMulLinear` is the unobservable subspace of `(A, C)`.
 * `Matrix.isObservable_iff_free_outputs_eq_zero`: observability is equivalent to the only state
   whose free output vanishes at every time being zero.
+* `RingHom.isObservable_map_iff`: extending scalars from a field to a nontrivial commutative
+  algebra preserves and reflects observability, even for infinite output families.
 * `Matrix.isObservable_iff_injective`: over a commutative ring, `(A, C)` is observable if and only
   if the first `Fintype.card n` free outputs determine the initial state.
 * `Matrix.isObservable_iff_isControllable_transpose`: over a field, `(A, C)` is observable if and
   only if `(Aᵀ, Cᵀ)` is controllable.
+* `Matrix.isControllable_iff_forall_vecMul_pow_mul_eq_zero`: over a field, `(A, B)` is
+  controllable if and only if no nonzero row vector annihilates every `A ^ k * B`.
+* `Matrix.IsControllable.isObservable_transpose`: controllability implies observability of the
+  transposed pair over any commutative semiring.
+* `Matrix.IsObservable.det_ne_zero_of_lyapunov` and `Matrix.IsControllable.det_ne_zero_of_lyapunov`:
+  over a linearly ordered commutative ring, a symmetric solution of either Lyapunov equation
+  has nonzero determinant if the corresponding pair is observable or controllable, respectively.
+* `Matrix.IsObservable.isUnit_of_lyapunov` and `Matrix.IsControllable.isUnit_of_lyapunov`:
+  over a linearly ordered field, these solutions and their controllability counterparts are
+  invertible under the respective observability and controllability assumptions.
 
 ## References
 
@@ -173,7 +186,61 @@ theorem ker_vecMulLinear_transpose_ctrbMatrix (A : Matrix n n R) (C : Matrix p n
   simp only [LinearMap.mem_ker, mulVecLin_apply, Submodule.mem_iInf, funext_iff, Prod.forall,
     Pi.zero_apply, transpose_ctrbMatrix_mulVec]
 
+/-- Over a commutative semiring, the transpose of a controllable pair is observable.
+A state invisible to the transposed system annihilates every reachable state. -/
+theorem IsControllable.isObservable_transpose {m : Type*} [Fintype m] {B : Matrix n m R}
+    (hc : IsControllable A B) : IsObservable Aᵀ Bᵀ := by
+  refine isObservable_iff_free_outputs_eq_zero.mpr fun x hx => dotProduct_eq_zero x fun y => ?_
+  have hy : y ∈ reachableSubspace A B := by
+    rw [(isControllable_iff A B).mp hc]
+    exact Submodule.mem_top
+  rw [reachableSubspace_def] at hy
+  refine Submodule.iSup_induction (fun k : ℕ => LinearMap.range (A ^ k * B).mulVecLin)
+    (motive := fun z => x ⬝ᵥ z = 0) hy (fun k z hz => ?_) (dotProduct_zero _)
+    (fun _ _ h₁ h₂ => by rw [dotProduct_add, h₁, h₂, add_zero])
+  obtain ⟨v, rfl⟩ := hz
+  rw [mulVecLin_apply, dotProduct_mulVec, ← mulVec_transpose, transpose_mul, transpose_pow,
+    hx, zero_dotProduct]
+
 end CommSemiring
+
+/-- Extending scalars from a field to a nontrivial commutative algebra preserves and reflects
+observability, even with infinitely many outputs. -/
+theorem _root_.RingHom.isObservable_map_iff [Field K] {L : Type*}
+    [CommSemiring L] [Nontrivial L]
+    (f : K →+* L) {A : Matrix n n K} {C : Matrix p n K} :
+    IsObservable (A.map f) (C.map f) ↔ IsObservable A C := by
+  rw [isObservable_iff_free_outputs_eq_zero, isObservable_iff_free_outputs_eq_zero]
+  simp only [← Matrix.map_pow, ← Matrix.map_mul]
+  constructor
+  · intro h x hx
+    have hz : f ∘ x = 0 := by
+      apply h
+      intro k
+      funext i
+      rw [← RingHom.map_mulVec, hx]
+      exact map_zero f
+    funext j
+    exact f.injective ((congrFun hz j).trans (map_zero f).symm)
+  · intro h x hx
+    -- Via f, L is a K-vector space. To infer projectivity for dual separation, we need
+    -- its additive group: keep the semiring addition and take -x = (-1 : K) • x.
+    let _ := f.toAlgebra
+    let _ : AddCommGroup L := Module.addCommMonoidToAddCommGroup K
+    funext j
+    -- Linear functionals separate points of L and recover the free outputs over K.
+    apply (Module.forall_dual_apply_eq_zero_iff K (x j)).mp
+    intro φ
+    have hmul (a : K) (b : L) : φ (f a * b) = a * φ b := by
+      simpa only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.id_apply] using
+        φ.map_smul a b
+    have hz : φ ∘ x = 0 := by
+      apply h
+      intro k
+      funext i
+      simpa only [mulVec, dotProduct, Matrix.map_apply, Function.comp_apply, map_sum, hmul,
+        Pi.zero_apply, map_zero] using congrArg φ (congrFun (hx k) i)
+    exact congrFun hz j
 
 section CommRing
 
@@ -189,6 +256,39 @@ theorem isObservable_iff_injective :
     LinearMap.ker_eq_bot]
   rfl
 
+/-- Over a linearly ordered commutative ring, a symmetric solution of the observability
+Lyapunov equation for an observable pair has nonzero determinant. Its kernel is invariant
+under `A` and contained in the kernel of `C`. -/
+theorem IsObservable.det_ne_zero_of_lyapunov [LinearOrder R] [IsStrictOrderedRing R] [Fintype p]
+    {A Q : Matrix n n R} {C : Matrix p n R} (ho : IsObservable A C)
+    (hs : Q.IsSymm) (hQ : Aᵀ * Q + Q * A + Cᵀ * C = 0) : Q.det ≠ 0 := by
+  have step (z : n → R) (hz : z ∈ LinearMap.ker Q.mulVecLin) :
+      C *ᵥ z = 0 ∧ A *ᵥ z ∈ LinearMap.ker Q.mulVecLin := by
+    simp only [LinearMap.mem_ker, mulVecLin_apply] at hz ⊢
+    have eq := congrArg (fun M => M *ᵥ z) hQ
+    simp only [add_mulVec, ← mulVec_mulVec, hz, mulVec_zero, zero_add, zero_mulVec] at eq
+    have hsq := congrArg (dotProduct z) eq
+    rw [dotProduct_add, hs.dotProduct_mulVec_comm, hz, dotProduct_zero, zero_add,
+      dotProduct_transpose_mulVec, dotProduct_zero] at hsq
+    have hC := dotProduct_self_eq_zero.mp hsq
+    exact ⟨hC, by simpa only [hC, mulVec_zero, add_zero] using eq⟩
+  have hker : LinearMap.ker Q.mulVecLin ≤ unobservableSubspace A C :=
+    le_unobservableSubspace (fun z hz => (step z hz).1) (fun z hz => (step z hz).2)
+  rw [isObservable_iff] at ho
+  rw [ho, le_bot_iff, ker_mulVecLin_eq_bot_iff] at hker
+  intro hdet
+  obtain ⟨z, hz, h⟩ := exists_mulVec_eq_zero_iff.mpr hdet
+  exact hz (hker z h)
+
+/-- Over a linearly ordered commutative ring, a symmetric solution of the controllability
+Lyapunov equation for a controllable pair has nonzero determinant. -/
+theorem IsControllable.det_ne_zero_of_lyapunov [LinearOrder R] [IsStrictOrderedRing R]
+    {m : Type*} [Fintype m] {A : Matrix n n R} {B : Matrix n m R}
+    (hc : IsControllable A B) {P : Matrix n n R}
+    (hs : P.IsSymm) (hP : A * P + P * Aᵀ + B * Bᵀ = 0) : P.det ≠ 0 :=
+  hc.isObservable_transpose.det_ne_zero_of_lyapunov hs
+    (by simpa only [transpose_transpose] using hP)
+
 end CommRing
 
 section Field
@@ -202,6 +302,30 @@ theorem isObservable_iff_isControllable_transpose :
     LinearMap.ker_eq_bot, isControllable_iff_rank_ctrbMatrix, ← rank_transpose (ctrbMatrix Aᵀ Cᵀ),
     rank_eq_card_iff_mulVec_injective]
   rfl
+
+/-- `(A, B)` is controllable if and only if the only row vector annihilating every `A ^ k * B` is
+zero; this is observability of the dual pair `(Aᵀ, Bᵀ)`. -/
+theorem isControllable_iff_forall_vecMul_pow_mul_eq_zero {m : Type*} [Fintype m]
+    (B : Matrix n m K) :
+    IsControllable A B ↔ ∀ w : n → K, (∀ k : ℕ, w ᵥ* (A ^ k * B) = 0) → w = 0 := by
+  rw [← transpose_transpose A, ← transpose_transpose B,
+    ← isObservable_iff_isControllable_transpose, isObservable_iff_free_outputs_eq_zero]
+  simp only [← transpose_pow, ← transpose_mul, mulVec_transpose, transpose_transpose]
+
+/-- Over a linearly ordered field, every symmetric solution of the observability Lyapunov
+equation for an observable pair is invertible. No definiteness or stability is required. -/
+theorem IsObservable.isUnit_of_lyapunov [LinearOrder K] [IsStrictOrderedRing K]
+    {A Q : Matrix n n K} {C : Matrix p n K} (ho : IsObservable A C)
+    (hs : Q.IsSymm) (hQ : Aᵀ * Q + Q * A + Cᵀ * C = 0) : IsUnit Q :=
+  (isUnit_iff_isUnit_det Q).mpr (isUnit_iff_ne_zero.mpr (ho.det_ne_zero_of_lyapunov hs hQ))
+
+/-- Over a linearly ordered field, every symmetric solution of the controllability Lyapunov
+equation for a controllable pair is invertible. No definiteness or stability is required. -/
+theorem IsControllable.isUnit_of_lyapunov [LinearOrder K] [IsStrictOrderedRing K]
+    {m : Type*} [Fintype m] {A : Matrix n n K} {B : Matrix n m K}
+    (hc : IsControllable A B) {P : Matrix n n K}
+    (hs : P.IsSymm) (hP : A * P + P * Aᵀ + B * Bᵀ = 0) : IsUnit P :=
+  (isUnit_iff_isUnit_det P).mpr (isUnit_iff_ne_zero.mpr (hc.det_ne_zero_of_lyapunov hs hP))
 
 end Field
 

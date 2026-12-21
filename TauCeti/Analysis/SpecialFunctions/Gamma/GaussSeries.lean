@@ -13,7 +13,8 @@ public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Complex.LocallyUniformLimit
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -48,8 +49,12 @@ show that the increments `ψ(x + c) - ψ(x)` with `c ≥ 0` decrease in `x > 0`
 (`Real.antitoneOn_digamma_add_sub_digamma`). Hence `ψ(x + 1) - ψ(x + a)`, for `a ≤ 1`, decreases
 in both `x` and `a` (`Real.digamma_add_one_sub_digamma_add_le`). At `x = k`, the quantity
 `2 (ψ(k + 1) - ψ(k + a))` is the digamma part of the `k`-th coefficient in the logarithmic
-connection formula for `₂F₁(a, a; 2a; z)` near `z = 1` (DLMF 15.8.10). The last lemma bounds
+connection formula for `₂F₁(a, a; 2a; z)` near `z = 1` (DLMF 15.8.10). That lemma bounds
 `ψ(k + 1) - ψ(k + a)` from above uniformly in `k ≥ 1` and `a ≥ a₀`, for any fixed `a₀ ∈ (0, 1]`.
+For `x ≥ 1` and `a ∈ [0, 1]` the difference lies in `[0, ψ(2) - ψ(1)] = [0, 1]`
+(`Real.abs_digamma_add_one_sub_digamma_add_le`).
+Since `ψ′` is positive and decreasing, digamma is Lipschitz on `[c, ∞)` with constant `ψ′(c)`
+(`Real.abs_digamma_sub_digamma_le`), which controls the same coefficient as `a` varies.
 
 Integrating the geometric series `(x - 1)⁻¹ = ∑ₙ x ^ (-(n + 1))` against `x⁻¹ - x ^ (-s)` over
 `1 < x` termwise turns Gauss' series into Gauss' integral
@@ -347,7 +352,8 @@ theorem hasSum_deriv_digamma {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
 private theorem tendsto_log_add_natCast_sub_log (s : ℂ) :
     Tendsto (fun N : ℕ ↦ Complex.log (s + N) - Complex.log (((N : ℝ) + 2 : ℝ) : ℂ))
       atTop (𝓝 0) := by
-  refine ((Complex.tendsto_log_ofReal_add_sub_log_ofReal (s - 2)).comp
+  refine (((Complex.tendsto_log_add_sub_log (s - 2) Real.pi_pos).comp
+    (Complex.tendsto_ofReal_atTop_cobounded_sector le_rfl)).comp
     (tendsto_atTop_add_const_right atTop 2 tendsto_natCast_atTop_atTop)).congr fun N ↦ ?_
   simp only [Function.comp_apply]
   congr 2
@@ -527,11 +533,11 @@ theorem antitoneOn_digamma_add_sub_digamma {c : ℝ} (hc : 0 ≤ c) :
     AntitoneOn (fun x ↦ digamma (x + c) - digamma x) (Ioi 0) := by
   intro x hx x' hx' hxx'
   rw [mem_Ioi] at hx hx'
-  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
   refine hasSum_le (fun n ↦ ?_)
-    (hasSum_digamma_sub_digamma (hreg (by linarith : 0 < x' + c)) (hreg hx'))
-    (hasSum_digamma_sub_digamma (hreg (by linarith : 0 < x + c)) (hreg hx))
+    (hasSum_digamma_sub_digamma
+      (ne_neg_natCast_of_pos (by linarith : 0 < x' + c)) (ne_neg_natCast_of_pos hx'))
+    (hasSum_digamma_sub_digamma
+      (ne_neg_natCast_of_pos (by linarith : 0 < x + c)) (ne_neg_natCast_of_pos hx))
   -- Each term is `1 / t - 1 / (t + c) = c / (t (t + c))` with `t = x + n`, antitone in `t`.
   have e {t : ℝ} (ht : 0 < t) : 1 / t - 1 / (t + c) = c / (t * (t + c)) := by
     field_simp
@@ -554,6 +560,19 @@ theorem digamma_add_one_sub_digamma_add_le {x x' a a' : ℝ} (hxa : 0 < x + a) (
   simp only [add_add_sub_cancel] at h₂
   linarith
 
+/-- For `1 ≤ x` and `0 ≤ a ≤ 1`, the digamma difference satisfies `|ψ(x + 1) - ψ(x + a)| ≤ 1`; in
+fact `0 ≤ ψ(x + 1) - ψ(x + a) ≤ ψ(2) - ψ(1) = 1`. -/
+theorem abs_digamma_add_one_sub_digamma_add_le {a x : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1)
+    (hx : 1 ≤ x) : |digamma (x + 1) - digamma (x + a)| ≤ 1 := by
+  have hmono : digamma (x + a) ≤ digamma (x + 1) :=
+    monotoneOn_digamma (mem_Ioi.2 (by linarith)) (mem_Ioi.2 (by linarith)) (by linarith)
+  -- At `(x, a) = (1, 0)` the difference is `ψ(2) - ψ(1) = 1`.
+  have hle : digamma (x + 1) - digamma (x + a) ≤ digamma (1 + 1) - digamma (1 + 0) :=
+    digamma_add_one_sub_digamma_add_le (by norm_num) (by norm_num) hx ha₀
+  have h2 : digamma (1 + 1) = digamma (1 + 0) + 1 := by
+    rw [add_zero, digamma_apply_add_one (ne_neg_natCast_of_pos one_pos), div_one]
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
 /-- Gauss' series for the derivative of real digamma: `ψ′(x) = ∑ₙ 1 / (x + n)²` at every regular
 real point `x`. -/
 theorem hasSum_deriv_digamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
@@ -571,9 +590,50 @@ theorem hasSum_deriv_digamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
 theorem antitoneOn_deriv_digamma : AntitoneOn (deriv digamma) (Ioi 0) := by
   intro x hx y hy hxy
   rw [mem_Ioi] at hx hy
-  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
-  refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (hreg hy)) (hasSum_deriv_digamma (hreg hx))
+  refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (ne_neg_natCast_of_pos hy))
+    (hasSum_deriv_digamma (ne_neg_natCast_of_pos hx))
   gcongr
+
+/-- Real digamma is Lipschitz on `[c, ∞)`, for `c > 0`, with constant `ψ′(c)`:
+`|ψ(x) - ψ(y)| ≤ ψ′(c) |x - y|` whenever `c ≤ x` and `c ≤ y`. -/
+theorem abs_digamma_sub_digamma_le {c x y : ℝ} (hc : 0 < c) (hx : c ≤ x) (hy : c ≤ y) :
+    |digamma x - digamma y| ≤ deriv digamma c * |x - y| := by
+  have h := Convex.norm_image_sub_le_of_norm_deriv_le (f := digamma) (s := Ici c)
+    (fun z hz ↦ differentiableAt_digamma (ne_neg_natCast_of_pos (hc.trans_le hz)))
+    (fun z hz ↦ by
+      rw [norm_of_nonneg (deriv_digamma_pos (ne_neg_natCast_of_pos (hc.trans_le hz))).le]
+      exact antitoneOn_deriv_digamma hc (hc.trans_le hz) hz)
+    (convex_Ici c) hy hx
+  simpa only [norm_eq_abs] using h
+
+/-- On the positive real axis, the derivative of digamma satisfies `ψ′(x + 1) ≤ 1/x`. -/
+theorem deriv_digamma_add_one_le {x : ℝ} (hx : 0 < x) :
+    deriv digamma (x + 1) ≤ 1 / x := by
+  rw [← (hasSum_deriv_digamma (ne_neg_natCast_of_pos (by linarith : 0 < x + 1))).tsum_eq]
+  refine Real.tsum_le_of_sum_range_le (fun n ↦ by positivity) fun N ↦ ?_
+  have htel := Finset.sum_range_sub' (fun n : ℕ ↦ 1 / (x + n)) N
+  have hle (n : ℕ) : 1 / (x + 1 + n) ^ 2 ≤
+      1 / (x + n) - 1 / (x + ((n + 1 : ℕ) : ℝ)) := by
+    have hdiff : 1 / (x + n) - 1 / (x + ((n + 1 : ℕ) : ℝ)) =
+        1 / ((x + n) * (x + 1 + n)) := by
+      push_cast
+      field_simp
+      ring
+    rw [hdiff]
+    exact one_div_le_one_div_of_le (by positivity) (by nlinarith)
+  refine (Finset.sum_le_sum fun n _ ↦ hle n).trans ?_
+  rw [htel, Nat.cast_zero, add_zero]
+  have : (0 : ℝ) ≤ 1 / (x + N) := by positivity
+  linarith
+
+/-- The derivative of real digamma tends to zero at positive infinity. -/
+theorem tendsto_deriv_digamma_atTop : Tendsto (deriv digamma) atTop (𝓝 0) := by
+  refine squeeze_zero' ?_ ?_
+    (tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right atTop (-1) tendsto_id))
+  · filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
+    exact (deriv_digamma_pos (ne_neg_natCast_of_pos (zero_lt_one.trans hx))).le
+  · filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
+    simpa only [Function.comp_apply, id_eq, ← sub_eq_add_neg, sub_add_cancel, one_div] using
+      deriv_digamma_add_one_le (sub_pos.mpr hx)
 
 end Real

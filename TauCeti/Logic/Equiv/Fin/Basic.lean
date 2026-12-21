@@ -10,15 +10,17 @@ public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Tactic.Ring
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Equivalences for finite indices and consecutive blocks of natural numbers
 
 The equivalence omitting the last finite index embeds preceding indices by `Fin.castSucc`.
 The quotient-remainder equivalence identifies a natural number with a block number and a
-position inside that block. This file records the induced block permutations and compatibility
-of nested blocks with the finite-product indexing equivalence.
+position inside that block; `Nat.piDivModEquiv` does this for each entry of a tuple.
+This file records the induced block permutations and compatibility of nested blocks with the
+finite-product indexing equivalence. It also computes the inverse casts along `Nat.mul_assoc`,
+`Nat.one_mul` and `Nat.mul_one` in product coordinates.
 It also concatenates two finite blocks with the second block read in reverse order, and splits
 the first pair off a doubly indexed family listed pair by pair through `finProdFinEquiv`, and
 splits `Fin n` as `Fin (n - r) ⊕ Fin r` with the initial block of `r` indices moved to the end. The
@@ -35,9 +37,13 @@ anticyclic functions.
 `TauCeti.finProdFinTwoEquiv` identifies `Fin (2 ^ n) × Fin 2` with `Fin (2 ^ (n + 1))`.
 `TauCeti.homotopyIndexEquiv` splits `Fin (n + 1) × Fin (n + 2)` into off-diagonal, diagonal, and
 superdiagonal pairs.
+`TauCeti.iterateProd` iterates maps `G k × α → G (k + 1)` to `G 0 × (Fin k → α) → G k`, appending
+one entry of the tuple at each step, and `TauCeti.iterateProdEquiv` does the same for equivalences.
 `Fin.option_elim'_comp_finSuccEquiv` recovers a tuple from its first entry and tail.
 `Fin.divNat_finProdFinEquiv` reads back the first component of `finProdFinEquiv (a, b)` with
-`Fin.divNat`.
+`Fin.divNat`. Exchanging the two blocks of `Fin (m + n)` by `finAddFlip` and back is the identity
+(`TauCeti.finAddFlip_symm`), so for blocks of the same size `finAddFlip` is an involution
+(`TauCeti.finAddFlip_inv`).
 -/
 
 public section
@@ -58,7 +64,50 @@ theorem Fin.divNat_finProdFinEquiv {m n : ℕ} (a : Fin m) (b : Fin n) :
   simpa only [finProdFinEquiv_symm_apply] using
     congrArg Prod.fst (finProdFinEquiv.symm_apply_apply (a, b))
 
+namespace Fin
+
+/-- The inverse associativity cast takes a right-grouped triple to left-grouped coordinates. -/
+@[simp] theorem cast_mul_assoc_symm_finProdFinEquiv {m n l : ℕ} (a : Fin m) (b : Fin n)
+    (c : Fin l) :
+    Fin.cast (Nat.mul_assoc m n l).symm (finProdFinEquiv (a, finProdFinEquiv (b, c))) =
+      finProdFinEquiv (finProdFinEquiv (a, b), c) := by
+  ext
+  simp only [Fin.val_cast, finProdFinEquiv_apply_val]
+  ring
+
+/-- The inverse left unit cast inserts the unique coordinate of `Fin 1` on the left. -/
+@[simp] theorem cast_one_mul_symm {n : ℕ} (a : Fin n) :
+    Fin.cast (Nat.one_mul n).symm a = finProdFinEquiv ((0 : Fin 1), a) := by
+  ext
+  simp [finProdFinEquiv_apply_val]
+
+/-- The inverse right unit cast inserts the unique coordinate of `Fin 1` on the right. -/
+@[simp] theorem cast_mul_one_symm {n : ℕ} (a : Fin n) :
+    Fin.cast (Nat.mul_one n).symm a = finProdFinEquiv (a, (0 : Fin 1)) := by
+  ext
+  simp [finProdFinEquiv_apply_val]
+
+end Fin
+
 namespace TauCeti
+
+/-- Exchanging the two blocks back undoes the block exchange `finAddFlip`. -/
+@[simp]
+theorem finAddFlip_symm {m n : ℕ} : (finAddFlip : Fin (m + n) ≃ Fin (n + m)).symm = finAddFlip := by
+  refine Equiv.ext fun x ↦ (Equiv.symm_apply_eq _).mpr ?_
+  induction x using Fin.addCases <;> simp
+
+/-- For two blocks of the same size, the block exchange `finAddFlip` is an involution. -/
+@[simp]
+theorem finAddFlip_inv {n : ℕ} : (finAddFlip : Equiv.Perm (Fin (n + n)))⁻¹ = finAddFlip :=
+  finAddFlip_symm
+
+/-- The inverse of reversal followed by transport is reversal followed by transport back. -/
+theorem revPerm_trans_finCongr_symm {m n : ℕ} (h : m = n) :
+    (Fin.revPerm.trans (finCongr h)).symm = Fin.revPerm.trans (finCongr h.symm) := by
+  ext j
+  simp only [Equiv.symm_trans_apply, Equiv.trans_apply, Fin.revPerm_symm, Fin.revPerm_apply,
+    finCongr_symm_apply, finCongr_apply, Fin.cast_rev]
 
 /-- Omitting the last index embeds each preceding index by `Fin.castSucc`. -/
 @[simp]
@@ -179,9 +228,7 @@ theorem apply_comp_finCycle {α β : Type*} {n : ℕ} {a : (Fin (n + 1) → α) 
     (r : Fin (n + 1)) (w : Fin (n + 1) → α) :
     a (w ∘ finCycle r) = f^[r.val] (a w) := by
   have h1 (v : Fin (n + 1) → α) : a (v ∘ finRotate (n + 1)) = f (a v) := by
-    have hv : v ∘ finRotate (n + 1) = Fin.snoc (Fin.tail v) (v 0) :=
-      funext fun i ↦ by rw [Function.comp_apply, Fin.snoc_eq_cons_rotate, Fin.cons_self_tail]
-    rw [hv, hrot, Fin.cons_self_tail]
+    rw [Fin.comp_finRotate_eq_snoc, hrot, Fin.cons_self_tail]
   have hiter : ∀ (m : ℕ) (v : Fin (n + 1) → α), a (v ∘ (finRotate (n + 1))^[m]) = f^[m] (a v) := by
     intro m
     induction m with
@@ -296,7 +343,83 @@ theorem finProdFinTwoEquiv_symm_apply_snd_val (n : ℕ) (i : Fin (2 ^ (n + 1))) 
     (((finProdFinTwoEquiv n).symm i).2 : ℕ) = i % 2 := by
   simp [finProdFinTwoEquiv, Fin.modNat]
 
+/-- Iterating maps `G k × α → G (k + 1)`: an element of `G 0` and a tuple `Fin k → α` give an
+element of `G k`, the step `f k` appending the last entry of the tuple. -/
+def iterateProd {G : ℕ → Type*} {α : Type*} (f : ∀ k, G k × α → G (k + 1)) :
+    ∀ k, G 0 × (Fin k → α) → G k
+  | 0, c => c.1
+  | k + 1, c => f k (iterateProd f k (c.1, Fin.init c.2), c.2 (Fin.last k))
+
+/-- With no step, `iterateProd` forgets the empty tuple. -/
+@[simp]
+theorem iterateProd_zero {G : ℕ → Type*} {α : Type*} (f : ∀ k, G k × α → G (k + 1))
+    (c : G 0 × (Fin 0 → α)) : iterateProd f 0 c = c.1 :=
+  (rfl)
+
+/-- The last step of `iterateProd` applies `f k` to the image of the initial part of the tuple and
+its last entry. -/
+@[simp]
+theorem iterateProd_succ {G : ℕ → Type*} {α : Type*} (f : ∀ k, G k × α → G (k + 1)) (k : ℕ)
+    (c : G 0 × (Fin (k + 1) → α)) :
+    iterateProd f (k + 1) c = f k (iterateProd f k (c.1, Fin.init c.2), c.2 (Fin.last k)) :=
+  (rfl)
+
+/-- Iterating equivalences `G k × α ≃ G (k + 1)`: an element of `G k` is an element of `G 0`
+together with a tuple `Fin k → α`, the step `e k` appending the last entry of the tuple
+(`Fin.snocEquiv`). As a function it is `TauCeti.iterateProd` (`TauCeti.iterateProdEquiv_apply`). -/
+def iterateProdEquiv {G : ℕ → Type*} {α : Type*} (e : ∀ k, G k × α ≃ G (k + 1)) :
+    ∀ k, G 0 × (Fin k → α) ≃ G k
+  | 0 => Equiv.prodUnique _ _
+  | k + 1 => ((Equiv.prodCongr (Equiv.refl _)
+      ((Fin.snocEquiv fun _ => α).symm.trans (Equiv.prodComm _ _))).trans
+    ((Equiv.prodAssoc _ _ _).symm.trans
+      (Equiv.prodCongr (iterateProdEquiv e k) (Equiv.refl _)))).trans (e k)
+
+/-- The iterated equivalence is `TauCeti.iterateProd` of its steps. -/
+@[simp]
+theorem iterateProdEquiv_apply {G : ℕ → Type*} {α : Type*} (e : ∀ k, G k × α ≃ G (k + 1)) :
+    ∀ k (c : G 0 × (Fin k → α)), iterateProdEquiv e k c = iterateProd (fun k c => e k c) k c
+  | 0, _ => rfl
+  | k + 1, c => by
+    rw [iterateProd_succ, ← iterateProdEquiv_apply e k]
+    simp [iterateProdEquiv]
+
+/-- If each step `e k` agrees with a function `f k`, the iterated equivalence is
+`TauCeti.iterateProd f`. -/
+theorem iterateProdEquiv_apply_of_eq {G : ℕ → Type*} {α : Type*} {e : ∀ k, G k × α ≃ G (k + 1)}
+    {f : ∀ k, G k × α → G (k + 1)} (h : ∀ k c, e k c = f k c) (k : ℕ)
+    (c : G 0 × (Fin k → α)) : iterateProdEquiv e k c = iterateProd f k c :=
+  (iterateProdEquiv_apply e k c).trans (congrArg (iterateProd · k c) (funext₂ h))
+
+/-- The inverse of the last step of the iterated equivalence applies `(e k).symm` and appends the
+new entry to the tuple read off from the first component. -/
+@[simp]
+theorem iterateProdEquiv_succ_symm_apply {G : ℕ → Type*} {α : Type*}
+    (e : ∀ k, G k × α ≃ G (k + 1)) (k : ℕ) (y : G (k + 1)) :
+    (iterateProdEquiv e (k + 1)).symm y =
+      (((iterateProdEquiv e k).symm ((e k).symm y).1).1,
+        Fin.snoc ((iterateProdEquiv e k).symm ((e k).symm y).1).2 ((e k).symm y).2) := by
+  rw [Equiv.symm_apply_eq, iterateProdEquiv_apply, iterateProd_succ, ← iterateProdEquiv_apply]
+  simp
+
 end TauCeti
+
+/-- The quotient-remainder equivalence for tuples: a tuple `n` of natural numbers corresponds to the
+tuple of the quotients `n i / m` and the tuple of the remainders `n i % m`. -/
+def Nat.piDivModEquiv (ι : Type*) (m : ℕ) [NeZero m] : (ι → ℕ) ≃ (ι → ℕ) × (ι → Fin m) :=
+  ((Equiv.refl ι).arrowCongr (Nat.divModEquiv m)).trans
+    (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ ℕ) fun _ ↦ Fin m)
+
+open Fin.NatCast in
+@[simp]
+theorem Nat.piDivModEquiv_apply {ι : Type*} (m : ℕ) [NeZero m] (n : ι → ℕ) :
+    Nat.piDivModEquiv ι m n = (fun i ↦ n i / m, fun i ↦ (n i : Fin m)) :=
+  (rfl)
+
+@[simp]
+theorem Nat.piDivModEquiv_symm_apply {ι : Type*} (m : ℕ) [NeZero m] (p : (ι → ℕ) × (ι → Fin m)) :
+    (Nat.piDivModEquiv ι m).symm p = fun i ↦ p.1 i * m + p.2 i :=
+  (rfl)
 
 /-- The permutation of path coordinates that permutes the consecutive blocks of width `m` by `τ`
 and preserves the position inside each block. -/

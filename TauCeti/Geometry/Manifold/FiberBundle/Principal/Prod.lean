@@ -114,19 +114,17 @@ variable [Group G] [Group H] [∀ b, MulAction Gᵐᵒᵖ (P b)] [∀ b, MulActi
 `(p · g, q · h) ↦ p · g`. -/
 theorem fiberwiseMap_fst_op_smul (g : G × H) (z : ManifoldTotalSpace (G × H) (FiberProd P Q)) :
     fiberwiseMap (F := G × H) (F' := G) (fun b (z : FiberProd P Q b) ↦ z.fst) (op g • z) =
-      op g.1 • fiberwiseMap (F := G × H) (F' := G) (fun b (z : FiberProd P Q b) ↦ z.fst) z := by
-  obtain ⟨z, rfl⟩ := (ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)).surjective z
-  simp only [ManifoldTotalSpace.smul_homeomorph, ManifoldTotalSpace.fiberwiseMap_homeomorph,
-    fst_smul, unop_op]
+      op g.1 • fiberwiseMap (F := G × H) (F' := G) (fun b (z : FiberProd P Q b) ↦ z.fst) z :=
+  ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : (G × H)ᵐᵒᵖ ↦ op (unop a).1)
+    (fun _ _ _ ↦ fst_smul _ _) (op g) z
 
 /-- The projection `(p, q) ↦ q` is equivariant along the projection `G × H → H`:
 `(p · g, q · h) ↦ q · h`. -/
 theorem fiberwiseMap_snd_op_smul (g : G × H) (z : ManifoldTotalSpace (G × H) (FiberProd P Q)) :
     fiberwiseMap (F := G × H) (F' := H) (fun b (z : FiberProd P Q b) ↦ z.snd) (op g • z) =
-      op g.2 • fiberwiseMap (F := G × H) (F' := H) (fun b (z : FiberProd P Q b) ↦ z.snd) z := by
-  obtain ⟨z, rfl⟩ := (ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)).surjective z
-  simp only [ManifoldTotalSpace.smul_homeomorph, ManifoldTotalSpace.fiberwiseMap_homeomorph,
-    snd_smul, unop_op]
+      op g.2 • fiberwiseMap (F := G × H) (F' := H) (fun b (z : FiberProd P Q b) ↦ z.snd) z :=
+  ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : (G × H)ᵐᵒᵖ ↦ op (unop a).2)
+    (fun _ _ _ ↦ snd_smul _ _) (op g) z
 
 /-- **Equivariance of a pair of maps into the fibre product.** If `φ : R → P` is equivariant along
 `ρ : K →* G` and `ψ : R → Q` along `χ : K →* H`, then `r ↦ (φ r, ψ r)` is equivariant along
@@ -139,9 +137,10 @@ theorem fiberwiseMap_mk_op_smul {K : Type*} [Group K] {R : B → Type*}
     (x : ManifoldTotalSpace K R) :
     fiberwiseMap (F := K) (F' := G × H) (fun b (r : R b) ↦ mk (φ b r) (ψ b r)) (op k • x) =
       op (ρ.prod χ k) •
-        fiberwiseMap (F := K) (F' := G × H) (fun b (r : R b) ↦ mk (φ b r) (ψ b r)) x := by
-  obtain ⟨z, rfl⟩ := (ManifoldTotalSpace.homeomorph K R).surjective x
-  simp only [ManifoldTotalSpace.smul_homeomorph, ManifoldTotalSpace.fiberwiseMap_homeomorph,
-    hφ, hψ, MonoidHom.prod_apply, op_smul_mk]
+        fiberwiseMap (F := K) (F' := G × H) (fun b (r : R b) ↦ mk (φ b r) (ψ b r)) x :=
+  ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : Kᵐᵒᵖ ↦ op (ρ.prod χ (unop a)))
+    (fun _ _ a ↦ by
+      induction a using MulOpposite.rec'
+      simp only [hφ, hψ, unop_op, MonoidHom.prod_apply, op_smul_mk]) (op k) x
 
 end TauCeti.PrincipalBundle.FiberProd

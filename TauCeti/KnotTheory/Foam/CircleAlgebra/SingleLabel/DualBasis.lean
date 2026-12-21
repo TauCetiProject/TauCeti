@@ -147,7 +147,6 @@ scaled by the inverse sphere-normalization unit. -/
     (A := CircleAlgebra R N 1), Module.Basis.repr_self]
   simp only [singleLabelBasis_apply, singleLabelSphereTrace_signed_complement_mul_pow,
     Finsupp.single_apply]
-  split_ifs <;> simp_all
 
 open scoped TensorProduct
 

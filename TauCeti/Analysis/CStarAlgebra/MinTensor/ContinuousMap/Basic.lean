@@ -143,7 +143,7 @@ private theorem norm_apply_tmul_one_mul_sub_le [NonUnitalCStarAlgebra D]
   have h : Ψ ((φ ⊗ₜ 1) * ∑ p ∈ S, p.1 ⊗ₜ p.2) -
       Ψ (φ ⊗ₜ continuousMapSMulTensorHom X B (∑ p ∈ S, p.1 ⊗ₜ p.2) x) =
       ∑ p ∈ S, Ψ ((φ * p.1 - p.1 x • φ) ⊗ₜ p.2) := by
-    rw [Finset.mul_sum, map_sum, map_sum, ContinuousMap.coe_sum, Finset.sum_apply, tmul_sum,
+    rw [Finset.mul_sum, map_sum, map_sum, FunLike.coe_sum, Finset.sum_apply, tmul_sum,
       map_sum, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, continuousMapSMulTensorHom_tmul_apply,
@@ -153,7 +153,7 @@ private theorem norm_apply_tmul_one_mul_sub_le [NonUnitalCStarAlgebra D]
   refine (Ψ.norm_apply_tmul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
   refine (ContinuousMap.norm_le _ hδ).2 fun x' ↦ ?_
   have : (φ * p.1 - p.1 x • φ) x' = φ x' * (p.1 x' - p.1 x) := by
-    simp only [ContinuousMap.sub_apply, ContinuousMap.mul_apply, ContinuousMap.smul_apply,
+    simp only [sub_apply, mul_apply, smul_apply,
       smul_eq_mul]
     ring
   rw [this, norm_mul]
@@ -213,8 +213,8 @@ private theorem apply_pow_eq_sum {E : Type*} [CStarAlgebra E] (Ψ : C(X, ℂ) �
   have hsum : ∑ i, ContinuousMap.realToRCLike ℂ (ρ i) = 1 := by
     have h : ∑ i, ρ i = 1 := by
       ext x'
-      rw [ContinuousMap.coe_sum, Finset.sum_apply, ← finsum_eq_sum_of_fintype,
-        ρ.sum_eq_one (Set.mem_univ x'), ContinuousMap.one_apply]
+      rw [FunLike.coe_sum, Finset.sum_apply, ← finsum_eq_sum_of_fintype,
+        ρ.sum_eq_one (Set.mem_univ x'), one_apply]
     rw [← map_one (ContinuousMap.realToRCLikeStarAlgHom X ℂ), ← h, map_sum]
     simp only [ContinuousMap.realToRCLikeStarAlgHom_apply]
   have h1 : Ψ z ^ (n + 1) = Ψ (1 ⊗ₜ 1) * Ψ z ^ (n + 1) := by

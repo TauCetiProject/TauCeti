@@ -43,6 +43,8 @@ root system is reduced and irreducible, and in particular show it does not depen
   root**, `θ - α ∈ Q⁺`.
 * `RootPairing.Base.forall_root_sub_mem_posRootCone_iff`: the highest root is the only root
   lying above every root.
+* `RootPairing.Base.highestRoot_eq_of_support_eq_singleton`: in rank one the highest root is the
+  simple root.
 * `RootPairing.Base.height_lt_height_highestRoot`: every other root has strictly smaller height.
 * `RootPairing.Base.indexEquiv_highestRoot`: an automorphism of the root system permuting the
   simple roots fixes the highest root.
@@ -58,6 +60,9 @@ root system is reduced and irreducible, and in particular show it does not depen
   `-1`, `0` or `1`.
 * `RootPairing.root'_le_root'_highestRoot`: at a point of the coweight space where every simple
   root is nonnegative, the highest root takes the largest value of all roots.
+* `RootPairing.Base.mul_coroot'_le_mul_coroot'_highestRoot`: for weights `d` with `d_β β^∨ = ψ(β)`
+  for a linear map `ψ`, `d_θ ⟨y, θ^∨⟩` is the largest of the `d_β ⟨y, β^∨⟩` at a weight `y` where
+  the simple coroots are nonnegative.
 
 Two general facts about a positive root `α` to which no simple root can be added lie behind
 these: such a root is dominant
@@ -130,6 +135,27 @@ theorem root_highestRoot_add_root_notMem {k : ι} (hk : k ∈ b.support) :
   have h := b.height_le_height_highestRoot m
   rw [b.height_add hm, height_one_of_mem_support hk] at h
   omega
+
+open TauCeti in
+variable {b} in
+/-- **In rank one the highest root is the simple root**: a positive root is a natural multiple of
+the simple root `α`, hence `α` itself since the root system is reduced. -/
+theorem highestRoot_eq_of_support_eq_singleton [P.IsReduced] {i : ι} (h : b.support = {i}) :
+    b.highestRoot = i := by
+  have hi : i ∈ posRoots P b :=
+    (mem_posRoots P b i).mpr (b.isPos_of_mem_support (h ▸ Finset.mem_singleton_self i))
+  obtain ⟨f, -, hf⟩ :=
+    exists_root_eq_sum_nat_of_mem_posRoots P b ((mem_posRoots P b _).mpr b.isPos_highestRoot)
+  rw [h, Finset.sum_singleton] at hf
+  by_contra hne
+  -- `θ ≠ -α`, since `θ` is positive and `-α` negative.
+  have hneg : P.root b.highestRoot ≠ -P.root i := fun heq ↦ by
+    have hθ : b.highestRoot = P.reflectionPerm i i := P.root.injective (by simp [heq])
+    exact reflectionPerm_self_notMem_posRoots P b hi
+      (hθ ▸ (mem_posRoots P b _).mpr b.isPos_highestRoot)
+  obtain ⟨h1, -⟩ := LinearIndependent.pair_iff.mp (IsReduced.linearIndependent P hne hneg) 1
+    (-(f i : R)) (by rw [hf, one_smul, neg_smul, Nat.cast_smul_eq_nsmul, add_neg_cancel])
+  exact one_ne_zero h1
 
 end HighestRoot
 
@@ -328,6 +354,25 @@ theorem _root_.RootPairing.root'_le_root'_highestRoot [Preorder R] [IsOrderedAdd
   have h := RootPairing.toLinearMap_apply_nonneg_of_mem_posRootCone hx
     (b.root_highestRoot_sub_mem_posRootCone j)
   rwa [map_sub, LinearMap.sub_apply, sub_nonneg] at h
+
+/-- **The symmetrized highest-root bound**: if `ψ` sends each root `β` to `d_β β^∨` and the `dᵢ`
+of the simple roots are nonnegative, then at a weight `y` where every simple coroot is
+nonnegative, `d_β ⟨y, β^∨⟩ ≤ d_θ ⟨y, θ^∨⟩` for every root `β`, since `θ - β` is a natural
+combination of the simple roots. -/
+theorem mul_coroot'_le_mul_coroot'_highestRoot [PartialOrder R] [IsOrderedRing R] {d : ι → R}
+    {ψ : M →ₗ[R] N} (hψ : ∀ i, ψ (P.root i) = d i • P.coroot i)
+    (hd : ∀ i ∈ b.support, 0 ≤ d i) {y : M} (hy : ∀ i ∈ b.support, 0 ≤ P.coroot' i y) (j : ι) :
+    d j * P.coroot' j y ≤ d b.highestRoot * P.coroot' b.highestRoot y := by
+  -- `g = ⟨y, ψ ·⟩` takes the value `d_β ⟨y, β^∨⟩` at `β` and is nonnegative on the simple roots
+  let g : M →ₗ[R] R := (P.toLinearMap y).comp ψ
+  have hg : ∀ i, g (P.root i) = d i * P.coroot' i y := fun i ↦ by simp [g, hψ, coroot']
+  obtain ⟨f, hf⟩ := (TauCeti.mem_posRootCone P b).mp (b.root_highestRoot_sub_mem_posRootCone j)
+  have hnn : 0 ≤ g (P.root b.highestRoot - P.root j) := by
+    rw [hf, map_sum]
+    refine Finset.sum_nonneg fun i hi ↦ ?_
+    rw [map_nsmul, hg]
+    exact nsmul_nonneg (mul_nonneg (hd i hi) (hy i hi)) _
+  rwa [map_sub, hg, hg, sub_nonneg] at hnn
 
 /-- **The highest root is long**: for every root-positive form, no root is longer than the
 highest root. -/

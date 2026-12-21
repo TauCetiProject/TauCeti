@@ -23,7 +23,8 @@ algebra `TauCeti.holomorphicGerms K` with the inductive-limit topology
 Every bounded holomorphic function on an open neighbourhood `U` of `K` has a germ along `K`
 (`TauCeti.HolomorphicGermSpace.ofBounded`), and `A[K]` carries the finest locally convex topology
 making all these maps `H^∞(U) → A[K]` continuous. This topology is canonical: it involves no choice
-of neighbourhoods.
+of neighbourhoods. For `K ⊆ L`, restriction of germs is a continuous linear map `A[L] → A[K]`
+(`TauCeti.HolomorphicGermSpace.restrict`).
 
 A sequence of open neighbourhoods `U n` of `K` is a *stage sequence*
 (`TauCeti.IsGermStageSequence`) when each `closure (U (n + 1))` is compact and contained in `U n`,
@@ -270,6 +271,84 @@ theorem ofBounded_injective {U : Opens V} (h : K ⊆ U)
     refine Subtype.ext (BoundedContinuousFunction.ext fun z => ?_)
     rw [BoundedHolomorphicFunctions.restrict_apply, ← extend_apply]
     simpa using hfW z z.property.2
+
+section Restrict
+
+variable {L : Set V}
+
+/-- **Restriction of germs** `A[L] → A[K]` along `K ⊆ L`: the germ along `K` of a function
+holomorphic near `L`. It is continuous for the inductive-limit topologies, since it sends the germ
+along `L` of a bounded holomorphic function on `U ⊇ L` to its germ along `K`
+(`TauCeti.HolomorphicGermSpace.restrict_ofBounded`). -/
+def restrict (h : K ⊆ L) : HolomorphicGermSpace L →L[ℂ] HolomorphicGermSpace K where
+  toLinearMap := equivHolomorphicGerms.symm.toLinearMap ∘ₗ
+    (holomorphicGerms.restrict h).toLinearMap ∘ₗ equivHolomorphicGerms.toLinearMap
+  cont := by
+    refine (continuous_iff_continuous_comp_ofBounded _).2 fun U hU => ?_
+    convert (ofBounded (h.trans hU)).continuous using 1
+    ext f : 1
+    simp [ofBounded_apply]
+
+/-- Under the algebra identification, restriction of germs is `TauCeti.holomorphicGerms.restrict`.
+-/
+@[simp]
+theorem equivHolomorphicGerms_restrict (h : K ⊆ L) (g : HolomorphicGermSpace L) :
+    equivHolomorphicGerms (restrict h g) = holomorphicGerms.restrict h (equivHolomorphicGerms g) :=
+  (rfl)
+
+/-- Restriction sends the germ along `L` of a bounded holomorphic function to its germ along `K`. -/
+@[simp]
+theorem restrict_ofBounded (h : K ⊆ L) {U : Opens V} (hL : L ⊆ U)
+    (f : boundedHolomorphicFunctions ℂ U) :
+    restrict h (ofBounded hL f) = ofBounded (h.trans hL) f := by
+  rw [ofBounded_apply, ofBounded_apply, ← AlgEquiv.symm_apply_apply equivHolomorphicGerms
+    (restrict h _), equivHolomorphicGerms_restrict, AlgEquiv.apply_symm_apply,
+    holomorphicGerms.restrict_ofFun]
+
+/-- Restriction of germs preserves the germ of the constant function `1`. -/
+@[simp]
+theorem restrict_one (h : K ⊆ L) : restrict h (1 : HolomorphicGermSpace L) = 1 :=
+  equivHolomorphicGerms.injective <| by
+    rw [equivHolomorphicGerms_restrict, map_one, map_one, map_one]
+
+/-- Restriction of germs is multiplicative. -/
+@[simp]
+theorem restrict_mul (h : K ⊆ L) (g g' : HolomorphicGermSpace L) :
+    restrict h (g * g') = restrict h g * restrict h g' :=
+  equivHolomorphicGerms.injective <| by
+    rw [equivHolomorphicGerms_restrict, map_mul, map_mul, map_mul, equivHolomorphicGerms_restrict,
+      equivHolomorphicGerms_restrict]
+
+/-- If `f` represents a germ along `L`, it also represents the restricted germ along `K`. -/
+theorem toGerm_restrict_of_toGerm_eq (h : K ⊆ L) {g : HolomorphicGermSpace L} {f : V → ℂ}
+    (hfg : toGerm g = f) : toGerm (restrict h g) = f := by
+  obtain ⟨f', hf', hg⟩ := holomorphicGerms.exists_ofFun_eq (equivHolomorphicGerms g)
+  rw [← coe_equivHolomorphicGerms, equivHolomorphicGerms_restrict, ← hg,
+    holomorphicGerms.restrict_ofFun, holomorphicGerms.coe_ofFun, Germ.coe_eq]
+  rw [← coe_equivHolomorphicGerms, ← hg, holomorphicGerms.coe_ofFun, Germ.coe_eq] at hfg
+  exact hfg.filter_mono (nhdsSet_mono h)
+
+@[simp]
+theorem restrict_refl : restrict (subset_refl K) = ContinuousLinearMap.id ℂ _ := by
+  ext g : 1
+  refine equivHolomorphicGerms.injective ?_
+  rw [equivHolomorphicGerms_restrict, holomorphicGerms.restrict_refl, AlgHom.id_apply,
+    ContinuousLinearMap.id_apply]
+
+/-- Successive restrictions of germs are restriction along the composite inclusion. -/
+@[simp]
+theorem restrict_restrict {M : Set V} (hKL : K ⊆ L) (hLM : L ⊆ M) (g : HolomorphicGermSpace M) :
+    restrict hKL (restrict hLM g) = restrict (hKL.trans hLM) g := by
+  refine equivHolomorphicGerms.injective ?_
+  simp only [equivHolomorphicGerms_restrict]
+  exact DFunLike.congr_fun (holomorphicGerms.restrict_comp_restrict hKL hLM) _
+
+@[simp]
+theorem restrict_comp_restrict {M : Set V} (hKL : K ⊆ L) (hLM : L ⊆ M) :
+    (restrict hKL).comp (restrict hLM) = restrict (hKL.trans hLM) :=
+  ContinuousLinearMap.ext (restrict_restrict hKL hLM)
+
+end Restrict
 
 section Jet
 

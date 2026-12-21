@@ -32,6 +32,9 @@ and scaling API used when the kernel is integrated against a source to form a Ne
 
 * `TauCeti.planarNewtonianKernel`: the logarithmic kernel for `-Δ` on `ℂ`.
 * `TauCeti.measurable_planarNewtonianKernel`: `G` is measurable.
+* `TauCeti.planarNewtonianKernel_nonneg_iff`: `G` is nonnegative exactly on the closed unit disk.
+* `TauCeti.planarNewtonianKernel_smul`: scaling the argument by `r ≠ 0` shifts `G` by
+  `-(2π)⁻¹ log r`.
 * `TauCeti.harmonicAt_planarNewtonianKernel`: harmonicity away from the origin.
 * `TauCeti.harmonicAt_planarNewtonianKernel_sub`: harmonicity of a kernel with pole `a`.
 * `AnalyticAt.harmonicAt_planarNewtonianKernel`: harmonicity of `G ∘ f` for analytic `f` off the
@@ -68,6 +71,12 @@ theorem planarNewtonianKernel_def (z : ℂ) :
     planarNewtonianKernel z = -(2 * Real.pi)⁻¹ * Real.log ‖z‖ := by
   rw [planarNewtonianKernel]
 
+/-- At a real point the planar Newtonian kernel is `-(2π)⁻¹ log r`; the logarithm sees only `|r|`
+(`Real.log_abs`). -/
+theorem planarNewtonianKernel_ofReal (r : ℝ) :
+    planarNewtonianKernel r = -(2 * Real.pi)⁻¹ * Real.log r := by
+  rw [planarNewtonianKernel_def, Complex.norm_real, Real.norm_eq_abs, Real.log_abs]
+
 /-- The planar Newtonian kernel is measurable. -/
 @[fun_prop]
 theorem measurable_planarNewtonianKernel : Measurable planarNewtonianKernel := by
@@ -94,6 +103,13 @@ theorem norm_planarNewtonianKernel (z : ℂ) :
   rw [planarNewtonianKernel_def, Real.norm_eq_abs, abs_mul, abs_neg, abs_inv,
     abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)]
 
+/-- The planar Newtonian kernel is nonnegative exactly on the closed unit disk: the negative
+factor `-(2π)⁻¹` flips the sign of `log ‖z‖`. -/
+theorem planarNewtonianKernel_nonneg_iff {z : ℂ} : 0 ≤ planarNewtonianKernel z ↔ ‖z‖ ≤ 1 := by
+  have hc : 0 < (2 * Real.pi)⁻¹ := by positivity
+  rw [planarNewtonianKernel_def, neg_mul, ← mul_neg, mul_nonneg_iff_of_pos_left hc, neg_nonneg,
+    Real.log_nonpos_iff (norm_nonneg z)]
+
 /-- The planar Newtonian kernel is invariant under multiplication by a unit complex number. -/
 theorem planarNewtonianKernel_unit_mul {u z : ℂ} (hu : ‖u‖ = 1) :
     planarNewtonianKernel (u * z) = planarNewtonianKernel z := by
@@ -104,6 +120,14 @@ theorem planarNewtonianKernel_mul {z w : ℂ} (hz : z ≠ 0) (hw : w ≠ 0) :
     planarNewtonianKernel (z * w) = planarNewtonianKernel z + planarNewtonianKernel w := by
   rw [planarNewtonianKernel, planarNewtonianKernel, planarNewtonianKernel, norm_mul,
     Real.log_mul (norm_ne_zero_iff.mpr hz) (norm_ne_zero_iff.mpr hw)]
+  ring
+
+/-- **Scaling the planar Newtonian kernel.** For a nonzero real factor `r` and `z ≠ 0`,
+`G(r • z) = G(z) - (2π)⁻¹ log r`; the logarithm sees only `|r|` (`Real.log_abs`). -/
+theorem planarNewtonianKernel_smul {r : ℝ} {z : ℂ} (hr : r ≠ 0) (hz : z ≠ 0) :
+    planarNewtonianKernel (r • z) = planarNewtonianKernel z - (2 * Real.pi)⁻¹ * Real.log r := by
+  rw [planarNewtonianKernel_def, planarNewtonianKernel_def, norm_smul, Real.norm_eq_abs,
+    Real.log_mul (abs_ne_zero.2 hr) (norm_ne_zero_iff.2 hz), Real.log_abs]
   ring
 
 /-- The kernel with pole `a` is symmetric in its two spatial arguments. -/

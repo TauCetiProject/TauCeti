@@ -50,6 +50,7 @@ entries in transposed positions have opposite signs.
 ## Main results
 
 * `Matrix.IsSkewSymmetrizer.apply_self`: a skew-symmetrizable matrix has zero diagonal.
+* `Matrix.IsSkewSymmetrizer.ne_of_apply_ne_zero`: nonzero entries lie off the diagonal.
 * `Matrix.IsSkewSymmetrizer.apply_pos_iff`, `Matrix.IsSkewSymmetrizer.apply_eq_zero_iff`: entries
   in transposed positions have opposite signs.
 * `Matrix.IsSkewSymmetrizer.mul_posPart`, `Matrix.IsSkewSymmetrizer.mul_negPart`: a
@@ -134,6 +135,13 @@ variable [Ring R] [PartialOrder R] [NoZeroDivisors R] {B : Matrix K K R} {s : K 
 theorem apply_self [IsAddTorsionFree R] (h : B.IsSkewSymmetrizer s) (i : K) : B i i = 0 :=
   (mul_eq_zero.mp (self_eq_neg.mp (h.mul_apply i i))).resolve_left (h.pos i).ne'
 
+/-- A nonzero entry of a skew-symmetrizable matrix over an additively torsion-free ring lies off
+the diagonal. -/
+theorem ne_of_apply_ne_zero [IsAddTorsionFree R] (h : B.IsSkewSymmetrizer s) {i j : K}
+    (hB : B i j ≠ 0) : i ≠ j := by
+  rintro rfl
+  exact hB (h.apply_self i)
+
 /-- In a skew-symmetrizable matrix, an entry vanishes exactly when the entry in the transposed
 position does. -/
 theorem apply_eq_zero_iff (h : B.IsSkewSymmetrizer s) {i j : K} : B i j = 0 ↔ B j i = 0 := by
@@ -168,6 +176,39 @@ theorem mul_negPart (h : B.IsSkewSymmetrizer s) (i j : K) :
 end Order
 
 end IsSkewSymmetrizer
+
+section SkewSymmetrizable
+
+variable [Ring R] [PartialOrder R]
+
+/-- A matrix is skew-symmetrizable if it admits a positive skew-symmetrizer. -/
+def IsSkewSymmetrizable {K : Type*} (B : Matrix K K R) : Prop :=
+  ∃ s, B.IsSkewSymmetrizer s
+
+/-- Skew-symmetrizability is equivalent to the existence of a positive symmetrizer. -/
+theorem isSkewSymmetrizable_iff {K : Type*} {B : Matrix K K R} :
+    B.IsSkewSymmetrizable ↔ ∃ s, B.IsSkewSymmetrizer s := Iff.rfl
+
+theorem IsSkewSymmetrizer.isSkewSymmetrizable {K : Type*} {B : Matrix K K R}
+    {s : K → R} (h : B.IsSkewSymmetrizer s) : B.IsSkewSymmetrizable := ⟨s, h⟩
+
+/-- Negation preserves skew-symmetrizability. -/
+protected theorem IsSkewSymmetrizable.neg {K : Type*} {B : Matrix K K R}
+    (h : B.IsSkewSymmetrizable) : (-B).IsSkewSymmetrizable :=
+  (isSkewSymmetrizable_iff.mp h).choose_spec.neg.isSkewSymmetrizable
+
+/-- A block diagonal sum of skew-symmetrizable matrices is skew-symmetrizable. -/
+protected theorem IsSkewSymmetrizable.fromBlocks {K₁ K₂ : Type*}
+    {B₁ : Matrix K₁ K₁ R} {B₂ : Matrix K₂ K₂ R} (h₁ : B₁.IsSkewSymmetrizable)
+    (h₂ : B₂.IsSkewSymmetrizable) : (Matrix.fromBlocks B₁ 0 0 B₂).IsSkewSymmetrizable :=
+  ((isSkewSymmetrizable_iff.mp h₁).choose_spec.fromBlocks
+    (isSkewSymmetrizable_iff.mp h₂).choose_spec).isSkewSymmetrizable
+
+protected theorem IsSkewSymmetrizable.submatrix {K K' : Type*} {B : Matrix K K R}
+    (h : B.IsSkewSymmetrizable) (e : K' → K) : (B.submatrix e e).IsSkewSymmetrizable :=
+  ((isSkewSymmetrizable_iff.mp h).choose_spec.submatrix e).isSkewSymmetrizable
+
+end SkewSymmetrizable
 
 /-- The matrix with rows `(0, 1)` and `(-2, 0)` is not skew-symmetric, but it is
 skew-symmetrizable: the family `(2, 1)` is a skew-symmetrizer. -/
@@ -213,6 +254,11 @@ theorem symmetrizer_mul_matrix (i j : K) :
 @[simp]
 theorem matrix_row_self (k : K) : B.matrix (row k) k = 0 :=
   B.isSkewSymmetrizer.apply_self k
+
+/-- A nonzero entry in the principal block occurs at distinct mutable indices. -/
+theorem ne_of_matrix_row_ne_zero {i j : K} (h : B.matrix (row i) j ≠ 0) : i ≠ j := by
+  rintro rfl
+  exact h (B.matrix_row_self i)
 
 /-- Restrict and relabel the rows and columns of an exchange matrix along maps `f` and `g` that
 are compatible with the mutable embeddings.

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Green
 import TauCeti.Geometry.Manifold.DeRham.Harmonic.DegreeZero
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 
 /-!
 # The harmonic projection, Green operator and primitive selector in the top degree
@@ -50,6 +51,16 @@ The Green operators of the two top degrees commute with `d` and `d*`:
 `G (dα) = d (G α)` and `G (d*β) = d* (G β)` (`TauCeti.greenOperatorTop_mextDerivₗ`,
 `TauCeti.greenOperator_codifferential_eq_codifferential_greenOperatorTop`).
 
+**The `L²` classes.** The `L²` realization of `Δ = dd*` on top forms is `(d*_w)† d*_w`, for the
+weak codifferential `d*_w` (`TauCeti.L2Form.weakCodifferential`), and its kernel consists of the
+weakly coclosed forms. A smooth top form is weakly coclosed exactly when it is harmonic
+(`TauCeti.toL2Form_mem_ker_weakCodifferential_iff_mem_harmonicForms`), and exact forms are
+orthogonal to the weakly coclosed forms. So the `L²` class of `H φ` is the orthogonal projection of
+the class of `φ` onto the weakly coclosed forms (`TauCeti.toL2Form_harmonicProjectionTop`), and the
+class of `G φ` is orthogonal to them and is sent by `(d*_w)† d*_w` to the class of `φ - H φ`
+(`TauCeti.toL2Form_greenOperatorTop_mem_orthogonal_ker_weakCodifferential`,
+`TauCeti.toL2Form_greenOperatorTop_mem_graph_adjointComp_weakCodifferential`).
+
 ## Main definitions
 
 * `TauCeti.harmonicProjectionTop`: the harmonic projection of top forms.
@@ -65,6 +76,8 @@ The Green operators of the two top degrees commute with `d` and `d*`:
 * `TauCeti.integralTopForm_inner_sub_harmonicProjectionTop_eq_zero`: `φ - H φ` is orthogonal to
   the harmonic forms.
 * `TauCeti.integralTopForm_harmonicProjectionTop`: `∫_M H φ = ∫_M φ`.
+* `TauCeti.coe_harmonicProjectionTop_eq_smul`: on a connected manifold,
+  `H φ = (∫_M φ / ∫_M vol) vol`.
 * `TauCeti.range_hodgeLaplacian_eq_ker_harmonicProjectionTop`: the Poisson equation `Δβ = φ` is
   solvable exactly when `φ` is exact.
 * `TauCeti.hodgeLaplacian_greenOperatorTop`, `TauCeti.harmonicProjectionTop_greenOperatorTop`,
@@ -75,6 +88,11 @@ The Green operators of the two top degrees commute with `d` and `d*`:
   `d (S η) = η` for exact `η`.
 * `TauCeti.primitiveSelectorTop_eq_of_mem_coexactForms`: `S η` is the unique coexact primitive of
   an exact form `η`.
+* `TauCeti.toL2Form_harmonicProjectionTop`: the `L²` class of `H φ` is the orthogonal projection
+  of the class of `φ` onto the weakly coclosed forms.
+* `TauCeti.toL2Form_greenOperatorTop_mem_orthogonal_ker_weakCodifferential`,
+  `TauCeti.toL2Form_greenOperatorTop_mem_graph_adjointComp_weakCodifferential`: the `L²` class of
+  `G φ` is the `L²` solution of `Δ w = φ - H φ` orthogonal to the harmonic top forms.
 
 ## References
 
@@ -480,5 +498,117 @@ theorem primitiveSelectorTop_eq_of_mem_coexactForms (hk' : k + (0 + 1) = m)
   rw [mem_closedForms_iff_mextDerivₗ_eq_zero, map_sub,
     mextDerivₗ_primitiveSelectorTop_of_mem_exactForms o hk ((exactForms_succ _ k).ge ⟨β, hdβ⟩), hdβ,
     sub_self]
+
+/-! ### The `L²` classes of the harmonic projection and the Green operator -/
+
+section L2
+
+variable [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
+
+/-- The `L²` space of forms needs only a continuous metric. -/
+local instance instIsContinuousRiemannianBundleTangentSpaceTopDegree :
+    IsContinuousRiemannianBundle (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := CoordinateSpace n)
+    (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
+
+/-- **The `L²` harmonic top forms are the smooth harmonic top forms**: the `L²` class of a smooth
+top form is weakly coclosed exactly when the form is harmonic. -/
+theorem toL2Form_mem_ker_weakCodifferential_iff_mem_harmonicForms
+    (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) φ) ∈
+      (L2Form.weakCodifferential 𝓘(ℝ, CoordinateSpace n) M k).ker ↔ φ ∈ harmonicForms o hk := by
+  have hd : mextDerivₗ 𝓘(ℝ, CoordinateSpace n) (k + 1) φ = 0 :=
+    (mem_closedForms_iff_mextDerivₗ_eq_zero _ _).1 (mem_closedForms_top o hk.ge φ)
+  rw [L2Form.toL2Form_mem_ker_weakCodifferential_iff o hk, mem_harmonicForms_add_one_iff o hk,
+    Subtype.ext_iff, compactlySupportedForms.coe_codifferential,
+    compactlySupportedForms.coe_ofCompactSpace, ZeroMemClass.coe_zero]
+  exact (and_iff_right hd).symm
+
+/-- **The harmonic projection is the orthogonal projection onto the `L²` harmonic top forms**: the
+`L²` class of `H φ` is the orthogonal projection of the class of `φ` onto the weakly coclosed
+forms, the kernel of the Hodge Laplacian `(d*_w)† d*_w` on `L²` top forms
+(`TauCeti.L2Form.ker_adjointComp_weakCodifferential`). -/
+theorem toL2Form_harmonicProjectionTop (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (harmonicProjectionTop o hk φ)) =
+      (L2Form.weakCodifferential 𝓘(ℝ, CoordinateSpace n) M k).ker.starProjection
+        (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) φ)) := by
+  refine (Submodule.eq_starProjection_of_mem_orthogonal
+    ((toL2Form_mem_ker_weakCodifferential_iff_mem_harmonicForms o hk _).2 (Submodule.coe_mem _))
+    ?_).symm
+  rw [← compactlySupportedForms.toL2Form_ofCompactSpace_sub]
+  exact toL2Form_mem_orthogonal_ker_weakCodifferential_of_mem_exactForms
+    (sub_harmonicProjectionTop_mem_exactForms o hk φ)
+
+/-- **The `L²` class of `G φ` is orthogonal to the `L²` harmonic top forms**, since `G φ` has zero
+harmonic projection, so it is exact. -/
+theorem toL2Form_greenOperatorTop_mem_orthogonal_ker_weakCodifferential
+    (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (greenOperatorTop o hk φ)) ∈
+      (L2Form.weakCodifferential 𝓘(ℝ, CoordinateSpace n) M k).kerᗮ :=
+  toL2Form_mem_orthogonal_ker_weakCodifferential_of_mem_exactForms
+    ((harmonicProjectionTop_eq_zero_iff o hk).1 (harmonicProjectionTop_greenOperatorTop o hk φ))
+
+/-- **The `L²` Hodge Laplacian of the class of `G φ` is the class of `φ - H φ`.** The `L²` class of
+`G φ` lies in the domain of the Hodge Laplacian `(d*_w)† d*_w` on `L²` top forms, which sends it
+to the class of `φ` minus the class of its harmonic projection. -/
+theorem toL2Form_greenOperatorTop_mem_graph_adjointComp_weakCodifferential
+    (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (greenOperatorTop o hk φ)),
+      compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) φ) -
+        compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+            (harmonicProjectionTop o hk φ))) ∈
+      (L2Form.weakCodifferential 𝓘(ℝ, CoordinateSpace n) M k).adjointComp.graph := by
+  have hΔ : compactlySupportedForms.hodgeLaplacian o hk
+      (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (greenOperatorTop o hk φ)) =
+      compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (φ - harmonicProjectionTop o hk φ) :=
+    Subtype.ext (by simp)
+  rw [← compactlySupportedForms.toL2Form_ofCompactSpace_sub, ← hΔ]
+  exact L2Form.toL2Form_mem_graph_adjointComp_weakCodifferential_top o hk _
+
+end L2
+
+/-! ### Connected manifolds -/
+
+section Connected
+
+variable [PreconnectedSpace M]
+
+/-- **The harmonic projection on a connected manifold is the mean value times the volume form**:
+`H φ = (∫_M φ / ∫_M vol) vol`. The harmonic top forms of a connected manifold are the constant
+multiples of the volume form, and `H` preserves integrals. -/
+theorem coe_harmonicProjectionTop_eq_smul
+    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (k + 1)))
+    (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    (harmonicProjectionTop o rfl φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)).val =
+      (integralTopForm o φ.val / integralTopForm o (riemannianVolumeForm o)) •
+        riemannianVolumeForm o := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · exact funext fun x ↦ isEmptyElim x
+  obtain ⟨c, hc⟩ := (mem_harmonicForms_top_iff_of_preconnectedSpace o rfl _).1
+    (harmonicProjectionTop o rfl φ).property
+  have h := integralTopForm_harmonicProjectionTop o φ
+  rw [hc, integralTopForm_smul] at h
+  -- A smooth metric is continuous, which is what the positivity of the volume asks for.
+  have : IsContinuousRiemannianBundle (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+  rw [hc, ← h, mul_div_cancel_right₀ _ (integralTopForm_riemannianVolumeForm_pos o).ne']
+
+end Connected
 
 end TauCeti

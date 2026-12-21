@@ -45,7 +45,8 @@ theorem integral_sq_average_sub {e : ι → Ω → ℝ} {q : Ω → ℝ} {c : �
       ∫ ω, (e i ω - q ω) * (e j ω - q ω) ∂μ = if i = j then c else 0) :
     ∫ ω, ((s.card : ℝ)⁻¹ * (∑ i ∈ s, e i ω) - q ω) ^ 2 ∂μ = (s.card : ℝ)⁻¹ * c := by
   classical
-  simp_rw [average_sub_sq_eq_sum_sum hs]
+  have hcard : (s.card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hs.card_ne_zero
+  simp_rw [s.inv_card_mul_sum_sub_sq hcard]
   rw [integral_const_mul,
     integral_finsetSum _ fun i hi ↦ integrable_finsetSum _ fun j hj ↦ hint i hi j hj]
   have hrow : ∀ i ∈ s,
@@ -55,7 +56,6 @@ theorem integral_sq_average_sub {e : ι → Ω → ℝ} {q : Ω → ℝ} {c : �
     rw [Finset.sum_congr rfl fun j hj ↦ hcov i hi j hj]
     simp [hi]
   rw [Finset.sum_congr rfl hrow, Finset.sum_const, nsmul_eq_mul]
-  have hcard : (s.card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hs.card_ne_zero
   field_simp
 
 end TauCeti

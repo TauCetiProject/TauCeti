@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Unimodular
+import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
@@ -33,6 +34,9 @@ semi-simplicial identities (`TauCeti.frameFace_comp_frameFace`).
 
 * `TauCeti.submatrix_one_mem_unimodularFrames`: the standard frame of an injective `f : k → n`
   is a frame.
+* `TauCeti.mul_units_mem_unimodularFrames`: frames are stable under changes of column basis.
+* `TauCeti.isEmpty_unimodularFrames_of_card_lt`: over a nontrivial commutative ring, no frame has
+  more columns than rows.
 * `TauCeti.mem_unimodularFrames_iff_isUnimodular`: the frames with one column are the unimodular
   vectors.
 * `TauCeti.of_vecCons_mem_unimodularFrames_iff`: a vector `v` prepends to a frame `A` as a frame
@@ -111,6 +115,14 @@ theorem of_vecCons_mem_unimodularFrames_iff {p : ℕ} {A : Matrix n (Fin p) R} {
       congrFun₂ hC 0 c.succ
   · simpa [Matrix.mul_apply, dotProduct] using congrFun₂ hC 0 0
 
+/-- Frames are stable under right multiplication by the general linear group of the columns. -/
+theorem mul_units_mem_unimodularFrames [Fintype k] {A : Matrix n k R}
+    (hA : A ∈ unimodularFrames R n k) (u : GL k R) :
+    A * (u : Matrix k k R) ∈ unimodularFrames R n k := by
+  obtain ⟨B, hB⟩ := mem_unimodularFrames_iff.mp hA
+  exact mem_unimodularFrames_iff.mpr ⟨((u⁻¹ : GL k R) : Matrix k k R) * B, by
+    simp [Matrix.mul_assoc, ← Matrix.mul_assoc B, hB]⟩
+
 variable [DecidableEq n]
 
 /-- The standard frame `(e_(f a))_a` of an injective `f : k → n`, the columns `f` of the identity
@@ -152,6 +164,16 @@ theorem mem_unimodularFrames_iff_injective_mulVecLin
 
 variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
   {k : Type*} [DecidableEq k]
+
+omit [DecidableEq n] in
+/-- Over a nontrivial commutative ring there are no unimodular frames with more columns than rows:
+a left inverse `B * A = 1` of an `n × k` matrix forces `card k ≤ card n`. -/
+theorem isEmpty_unimodularFrames_of_card_lt [Nontrivial R] [Fintype k]
+    (h : Fintype.card n < Fintype.card k) : IsEmpty (unimodularFrames R n k) :=
+  ⟨fun ⟨A, B, hB⟩ ↦ by
+    have hrank := B.rank_mul_le_left A
+    rw [hB, rank_one] at hrank
+    exact h.not_ge (hrank.trans B.rank_le_card_width)⟩
 
 /-- Frames are stable under the action of the general linear group. -/
 theorem smul_mem_unimodularFrames (g : GL n R) {A : Matrix n k R}

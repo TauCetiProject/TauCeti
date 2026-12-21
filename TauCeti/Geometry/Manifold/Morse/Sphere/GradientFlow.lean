@@ -16,7 +16,6 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Manifold.Flow.Complete
-import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.Morse.Sphere.Degenerate
 import TauCeti.Geometry.Manifold.Morse.Trajectory
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Distance
@@ -156,7 +155,7 @@ north pole converges to the south pole. -/
 theorem tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight (hx : x ≠ v) :
     Tendsto (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x) atTop (𝓝 (-v)) := by
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  have hcont := (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
+  have hcont := continuous_sphereHeight v
   obtain ⟨p, hp, hconv⟩ :=
     (isMorse_sphereHeight (n := n) v).exists_tendsto_maximalIntegralCurve_neg_mgradient
       hcont.isProperMap (isCompact_range hcont).bddBelow x
@@ -508,10 +507,9 @@ private theorem flowOf_neg_mgradient_sphereHeight_flowOf_neg (t : ℝ) (y : sphe
 /-- The poles are rest points of the negative gradient flow of the height function. -/
 private theorem flowOf_neg_mgradient_sphereHeight_eq_self (hx : x = v ∨ x = -v) (t : ℝ) :
     flowOf (-mgradient (𝓡 n) (sphereHeight v)) t x = x := by
-  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  exact flowOf_eq_self_of_eq_zero
-    (contMDiff_neg_mgradient_one (contMDiff_sphereHeight (n := n) v))
-    (neg_mgradient_eq_zero_of_mem_criticalPoints (by rwa [criticalPoints_sphereHeight])) t
+  rw [flowOf_apply]
+  exact maximalIntegralCurve_neg_mgradient_eq_self (contMDiff_sphereHeight (n := n) v)
+    (mem_criticalPoints_sphereHeight_iff.mpr hx) t
 
 /-- **The height along a trajectory, for the round metric.** If `x` is neither pole, then at every
 time `t` the trajectory of `-grad h` through `x` has height `tanh (artanh (h x) - t)`: along it,

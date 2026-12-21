@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.AssociativityPath
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 
 /-!
@@ -47,7 +48,15 @@ stated, and `N`, `N'` are the neck data of the two compositions
   `H_i(t)` and `Hout(t)` times the angular forms of the ends `0` and `∞`, read through the affine
   maps `w ↦ c_i + a_i w` of the input ends and the identity `w ↦ 0 + 1 w` of the output end
   (`TauCeti.Floer.associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm`,
-  `TauCeti.Floer.associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf`);
+  `TauCeti.Floer.associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf`),
+  so beyond the height `2` of the output end the family is the pair-of-pants datum whose only
+  nonzero Hamiltonian is the output Hamiltonian `Hout`
+  (`TauCeti.Floer.associativityPerturbation_eq_pairOfPantsPerturbation_single_inf`, and
+  `TauCeti.Floer.associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation` in
+  the positive end chart `φ'_∞`, componentwise
+  `TauCeti.Floer.associativityPerturbation_components_positiveEndChart_inf`), whose end
+  Hamiltonian there is `H'(t, y) = -Hout(-t, y)`
+  (by the general `TauCeti.Floer.positiveEndHamiltonian_single_inf` of the end charts);
   there the neck data vanish, and the family is the datum `Σ_τ` of the moving input ends on the
   part `s > 0` of every input end and the part `s ≤ -1` of the output end
   (`associativityPerturbation_add_mul_cylindricalEndLift_eq_puncturedSpherePerturbation`,
@@ -61,7 +70,9 @@ stated, and `N`, `N'` are the neck data of the two compositions
   `TauCeti.Floer.associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_eq`.
   That analysis also asks of the configuration at `τ` nonzero scales, disjoint input discs and
   input discs inside the disc of radius `2 e^{2π}`, which hold for `L ≥ 0`
-  (`TauCeti.Floer.associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`);
+  (`TauCeti.Floer.associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`),
+  and beyond the height `0` the output end chart misses the moving punctures
+  (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter`);
 * for `L > 4` it is `C^n` jointly in the neck length `L`, `τ`, the domain point and the target
   point, away from the three moving input punctures
   (`TauCeti.Floer.contMDiffAt_associativityPerturbation`, with
@@ -196,6 +207,22 @@ theorem associativityPerturbation_of_two_le (hL : 0 ≤ L) (hτ : 2 ≤ τ)
   rw [associativityPerturbation_of_one_le hL (by linarith),
     smoothTransition.one_of_one_le (by linarith), one_smul, update_eq_self, ← hab,
     update_eq_self]
+
+/-- **For `τ ≤ 1` the family does not depend on the intermediate Hamiltonian of `x₁ (x₂ x₃)`**,
+whose neck datum is switched off there. -/
+theorem associativityPerturbation_congr_right_of_le_one (hτ : τ ≤ 1) (G'₁ G'₂ : ℝ → M → ℝ) :
+    associativityPerturbation H Hout G G'₁ L τ = associativityPerturbation H Hout G G'₂ L τ := by
+  funext w x
+  rw [associativityPerturbation_def, associativityPerturbation_def,
+    smoothTransition.zero_of_nonpos (by linarith : τ - 1 ≤ 0), zero_smul, zero_smul]
+
+/-- **For `τ ≥ 0` the family does not depend on the intermediate Hamiltonian of `(x₁ x₂) x₃`**,
+whose neck datum is switched off there. -/
+theorem associativityPerturbation_congr_left_of_nonneg (hτ : 0 ≤ τ) (G₁ G₂ : ℝ → M → ℝ) :
+    associativityPerturbation H Hout G₁ G' L τ = associativityPerturbation H Hout G₂ G' L τ := by
+  funext w x
+  rw [associativityPerturbation_def, associativityPerturbation_def,
+    smoothTransition.zero_of_nonpos (by linarith : -τ ≤ 0), zero_smul, zero_smul]
 
 /-- The inputs of `(x₁ x₂) x₃` are the inputs of its two pairs of pants other than the neck. -/
 private theorem vecCons_leftInserted_leftReceiving (H : Fin 3 → ℝ → M → ℝ) (Hout G : ℝ → M → ℝ) :
@@ -374,12 +401,9 @@ theorem associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm (hL : 
           associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * w) y).comp
         (ContinuousLinearMap.mul ℝ ℂ (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i)) =
       H i (zero.endCoord w).im y • zero.endAngularForm w :=
-  comp_mul_eq_smul_endAngularForm
-    (fun z x v hz ↦ associativityPerturbation_cylindricalEndLift_of_two_le hL τ hH
-      (by simpa using hz) x v)
-    (fun hw0 ↦ by
-      rw [hw0, re_endCoord_endCenter, mul_zero] at hw
-      linarith) hw y
+  comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_zero
+    (fun _ x v hz ↦ associativityPerturbation_cylindricalEndLift_of_two_le hL τ hH hz x v)
+    two_pos le_rfl hw y
 
 /-- **The associativity family on the output end, in angular form.** For `L > 2` and every `τ`,
 at a point `w` beyond the height `2` of the end `∞`, the datum `K_τ(0 + 1 w) ∘ (1 ·)`, read through
@@ -391,14 +415,54 @@ theorem associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularFo
     (associativityPerturbation H Hout G G' L τ (0 + 1 * w) y).comp
         (ContinuousLinearMap.mul ℝ ℂ 1) =
       Hout (inf.endCoord w).im y • inf.endAngularForm w :=
-  comp_mul_eq_smul_endAngularForm
-    (fun z x v hz ↦ by
-      rw [endSign_inf, neg_one_mul] at hz
-      simpa using associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout
-        (by linarith) x v)
-    (fun hw0 ↦ by
-      rw [hw0, re_endCoord_endCenter, mul_zero] at hw
-      linarith) hw y
+  comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_inf
+    (fun _ x v hz ↦
+      associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout hz x v)
+    two_pos le_rfl hw y
+
+/-- **On the output end the family is a pair-of-pants datum.** For `L > 2` and every `τ`, at a
+point `w` beyond the height `2` of the end `∞`, the associativity family is the pair-of-pants datum
+whose only nonzero Hamiltonian is the output Hamiltonian `Hout`, at the end `∞`: both are
+`Hout(t(w))` times the angular form of the end `∞` there. -/
+theorem associativityPerturbation_eq_pairOfPantsPerturbation_single_inf (hL : 2 < L) (τ : ℝ)
+    (hHout : Periodic Hout 1) {w : ℂ} (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) :
+    associativityPerturbation H Hout G G' L τ w =
+      pairOfPantsPerturbation (Pi.single inf Hout) w := by
+  funext y
+  rw [pairOfPantsPerturbation_eq_smul_endAngularForm hw, Pi.single_eq_same,
+    ← associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf (H := H)
+      (G := G) (G' := G') hL τ hHout hw y]
+  ext v
+  simp
+
+/-- Beyond the height `2` of the output end, read in the positive end chart `φ'_∞`, the
+associativity family is the pair-of-pants datum whose only nonzero Hamiltonian is the output
+Hamiltonian `Hout`, the form of the end agreement consumed by the gluing at the output end. -/
+theorem associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation (hL : 2 < L)
+    (τ : ℝ) (hHout : Periodic Hout 1) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    associativityPerturbation H Hout G G' L τ
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) =
+      pairOfPantsPerturbation (Pi.single inf Hout)
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) := by
+  refine associativityPerturbation_eq_pairOfPantsPerturbation_single_inf hL τ hHout ?_
+  rwa [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+
+/-- Beyond the height `2` of the output end, read in the positive end chart `φ'_∞`, the components
+of the associativity family in the directions `1` and `i` are those of the pair-of-pants datum
+whose only nonzero Hamiltonian is the output Hamiltonian `Hout`, the end form of the theorems on
+spheres with moving input ends. -/
+theorem associativityPerturbation_components_positiveEndChart_inf (hL : 2 < L) (τ : ℝ)
+    (hHout : Periodic Hout 1) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    (fun y ↦ associativityPerturbation H Hout G G' L τ
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) =
+      (fun y ↦ pairOfPantsPerturbation (Pi.single inf Hout)
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
+    (fun y ↦ associativityPerturbation H Hout G G' L τ
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I) =
+      fun y ↦ pairOfPantsPerturbation (Pi.single inf Hout)
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I := by
+  simp only [associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation (H := H)
+    (G := G) (G' := G') hL τ hHout hζ, and_self]
 
 /-- **On the input ends the family is the datum of the moving input ends.** For `L > 2` and every
 `τ`, on the part `s > 0` of the input end `i` of the configuration at `τ`, the family is the datum
@@ -531,6 +595,17 @@ theorem associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_
         (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I := by
   rw [associativityPerturbation_positiveEndChart_inf_eq hL hHout hζ]
   exact ⟨rfl, rfl⟩
+
+/-- **The output end misses the moving punctures.** Beyond the height `0` of the output end, the
+positive end chart `φ'_∞` lies in the region `|w| ≥ 2`, so it avoids every center of the
+associativity configuration at `τ` with plumbing factor `e^{-2πL} / 4`, for `L ≥ 0`: these centers
+satisfy `|c j| ≤ 3 / 2`. -/
+theorem equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (hL : 0 ≤ L)
+    (τ : ℝ) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) (j : Fin 3) :
+    Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j :=
+  equivRealProdCLM_symm_positiveEndChart_inf_ne_of_norm_lt_two
+    (by linarith [norm_associativityCenter_le_of_nonneg hL τ j]) hζ
 
 /-! ### Smoothness -/
 
@@ -761,7 +836,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer MeasureTheory
 
 variable {E E' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace E']
-  {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold I (⊤ : ℕ∞) M]
   {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ} {L : ℝ}
 
 /-- The two copies of a neck Hamiltonian scaled by `β ∈ [0, 1]` are absorbed into twice any

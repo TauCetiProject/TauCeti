@@ -1,0 +1,156 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import TauCeti.Analysis.Convex.SupportFunction
+import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
+import TauCeti.Probability.Distributions.Chi.Gaussian
+import TauCeti.Probability.Distributions.Gaussian.Projection
+import TauCeti.Probability.Moments.SubGaussian.Maximum
+import TauCeti.Probability.Moments.SubGaussian.Gaussian.Multivariate
+
+/-!
+# Gaussian widths
+
+The *Gaussian width* of a bounded set `K` in a finite-dimensional real inner product space `E` is
+`w(K) = E sup_{u ∈ K} ⟪g, u⟫` for a standard Gaussian vector `g` of `E`
+(`Set.gaussianWidth`). The supremum is over the subtype `K`. It is used for
+nonempty sets in the unit sphere or ball, where it is bounded; for empty `K` the width is `0`.
+
+The mean `a(k) = E ‖g‖` of the chi law with `k ≥ 1` degrees of freedom lies strictly between
+`√(k - 1)` and `√k` (`TauCeti.Probability.integral_norm_stdGaussian_mem_Ioo`, in
+`TauCeti.Probability.Distributions.Chi.Gaussian`).
+
+For a subspace `L`, the supremum of `⟪g, u⟫` over the unit sphere of `L` is the length of the
+orthogonal projection of `g` onto `L` (`Submodule.iSup_inner_inter_sphere`), a standard Gaussian
+vector of `L`, so the width is `a(dim L)`. For a finite set in the closed ball of radius `R`,
+`g` is a sub-Gaussian vector with variance proxy `1`
+(`ProbabilityTheory.HasLaw.isSubgaussianVector_stdGaussian`), so each `⟪g, u⟫` is centred with
+variance proxy `‖u‖² ≤ R²`, and the maximal inequality for sub-Gaussian variables
+(`TauCeti.integral_sup'_le_of_hasSubgaussianMGF`), which needs no independence, bounds the width
+by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`.
+
+## Main results
+
+* `Set.gaussianWidth`: the Gaussian width.
+* `Set.gaussianWidth_empty`, `Set.gaussianWidth_singleton`: the empty set and a singleton have
+  width `0`.
+* `Set.gaussianWidth_convexHull`, `Set.gaussianWidth_closure`: the width does not change under
+  convex hull and closure.
+* `Submodule.gaussianWidth_inter_sphere`: the width of the unit sphere of a subspace.
+* `Finset.gaussianWidth_le_mul_sqrt_two_log_card`: the width of a finite set in the closed ball
+  of radius `R` is at most `R √(2 log #K)`; in the unit ball
+  (`Finset.gaussianWidth_le_sqrt_two_log_card`) it is at most `√(2 log #K)`.
+
+## References
+
+* P.-G. Martinsson and J. A. Tropp, Randomized numerical linear algebra: foundations and
+  algorithms, *Acta Numerica* 29 (2020), 403–572, §8.4, pp. 448–449, (8.3), p. 449.
+* S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
+  2013, (9.26), p. 285, and Proposition 8.1, (8.1) and (8.2), p. 202.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory Real Module TauCeti TauCeti.Probability
+open scoped RealInnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+namespace Set
+
+/-- The *Gaussian width* `w(K) = E sup_{u ∈ K} ⟪g, u⟫` of a bounded set `K`, for `g` a standard
+Gaussian vector of `E`. The empty set has width zero. For unbounded `K`, the real support function
+returns zero in directions with infinite supremum, and the integral returns zero for a
+nonintegrable integrand. The resulting value does not represent the Gaussian width. -/
+def gaussianWidth (K : Set E) : ℝ :=
+  ∫ g, K.realSupportFunction g ∂stdGaussian E
+
+omit [BorelSpace E] in
+/-- Gaussian width is the expected support function evaluated at a standard Gaussian vector. -/
+theorem gaussianWidth_eq_integral_realSupportFunction (K : Set E) :
+    K.gaussianWidth = ∫ g, K.realSupportFunction g ∂stdGaussian E := (rfl)
+
+omit [BorelSpace E] in
+/-- Gaussian width as the expected supremum of inner products. -/
+theorem gaussianWidth_def (K : Set E) :
+    K.gaussianWidth = ∫ g, ⨆ u : K, ⟪g, (u : E)⟫ ∂stdGaussian E := by
+  rw [gaussianWidth_eq_integral_realSupportFunction]
+  refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
+  rw [realSupportFunction_eq_sSup, sSup_image']
+  simp_rw [real_inner_comm g]
+
+omit [BorelSpace E] in
+/-- The Gaussian width of the empty set is `0`. -/
+@[simp]
+theorem gaussianWidth_empty : gaussianWidth (∅ : Set E) = 0 := by
+  simp [gaussianWidth_eq_integral_realSupportFunction]
+
+/-- A singleton has Gaussian width `0`: the integrand `⟪x, g⟫` is a centred Gaussian. -/
+@[simp]
+theorem gaussianWidth_singleton (x : E) : ({x} : Set E).gaussianWidth = 0 := by
+  simpa [gaussianWidth_eq_integral_realSupportFunction] using
+    integral_strongDual_stdGaussian (innerSL ℝ x)
+
+omit [BorelSpace E] in
+/-- Taking the convex hull of a set does not change its Gaussian width. -/
+@[simp]
+theorem gaussianWidth_convexHull (K : Set E) :
+    (convexHull ℝ K).gaussianWidth = K.gaussianWidth := by
+  simp only [gaussianWidth_eq_integral_realSupportFunction, realSupportFunction_convexHull]
+
+omit [BorelSpace E] in
+/-- Taking the closure of a set does not change its Gaussian width. -/
+@[simp]
+theorem gaussianWidth_closure (K : Set E) : (closure K).gaussianWidth = K.gaussianWidth := by
+  simp only [gaussianWidth_eq_integral_realSupportFunction, realSupportFunction_closure]
+
+end Set
+
+/-- **The width of a subspace sphere.** The Gaussian width of the unit sphere of a subspace `L` is
+the mean norm of a standard Gaussian vector in dimension `dim L`. -/
+theorem Submodule.gaussianWidth_inter_sphere (L : Submodule ℝ E) :
+    ((L : Set E) ∩ Metric.sphere 0 1).gaussianWidth =
+      ∫ g, ‖g‖ ∂stdGaussian (EuclideanSpace ℝ (Fin (finrank ℝ L))) := by
+  rw [Set.gaussianWidth_def]
+  simp only [L.iSup_inner_inter_sphere]
+  rw [← integral_map (φ := L.orthogonalProjectionOnto) (f := fun x : L ↦ ‖x‖) (by fun_prop)
+      (by fun_prop), L.map_orthogonalProjectionOnto_stdGaussian, integral_norm_stdGaussian,
+    integral_norm_stdGaussian, finrank_euclideanSpace_fin]
+
+/-- **The width of a finite set.** A finite set in the closed ball of radius `R` has Gaussian
+width at most `R √(2 log #K)`. -/
+theorem Finset.gaussianWidth_le_mul_sqrt_two_log_card (K : Finset E) {R : ℝ}
+    (hR : ∀ u ∈ K, ‖u‖ ≤ R) :
+    (K : Set E).gaussianWidth ≤ R * √(2 * Real.log K.card) := by
+  rcases K.eq_empty_or_nonempty with rfl | hK
+  · simp
+  have hR₀ : 0 ≤ R := (norm_nonneg _).trans (hR _ hK.choose_spec)
+  have hsup (g : E) : (K : Set E).realSupportFunction g = K.sup' hK fun u ↦ ⟪u, g⟫ := by
+    rw [Set.realSupportFunction_eq_sSup, Finset.sup'_eq_csSup_image]
+  simp only [Set.gaussianWidth_eq_integral_realSupportFunction, hsup]
+  have hg := (HasLaw.id (μ := stdGaussian E)).isSubgaussianVector_stdGaussian
+  -- Each coordinate `⟪u, g⟫` is sub-Gaussian with variance proxy `R²`.
+  set c : NNReal := ⟨R ^ 2, sq_nonneg R⟩
+  have hc : (c : ℝ) = R ^ 2 := NNReal.coe_mk _ _
+  have hsub (u : E) (hu : u ∈ K) : HasSubgaussianMGF (fun g ↦ ⟪u, g⟫) c (stdGaussian E) := by
+    refine (hg.hasSubgaussianMGF_inner u).mono ?_
+    rw [one_mul, ← NNReal.coe_le_coe, NNReal.coe_pow, coe_nnNorm, hc]
+    exact pow_le_pow_left₀ (norm_nonneg u) (hR u hu) 2
+  refine (integral_sup'_le_of_hasSubgaussianMGF hK hsub).trans_eq ?_
+  rw [hc, show 2 * R ^ 2 * Real.log K.card = R ^ 2 * (2 * Real.log K.card) by ring,
+    Real.sqrt_mul (sq_nonneg R), Real.sqrt_sq hR₀]
+
+/-- **The width of a finite set in the unit ball.** A finite set in the unit ball has Gaussian
+width at most `√(2 log #K)`, the case `R = 1` of
+`Finset.gaussianWidth_le_mul_sqrt_two_log_card`. -/
+theorem Finset.gaussianWidth_le_sqrt_two_log_card (K : Finset E) (hK₁ : ∀ u ∈ K, ‖u‖ ≤ 1) :
+    (K : Set E).gaussianWidth ≤ √(2 * Real.log K.card) :=
+  (K.gaussianWidth_le_mul_sqrt_two_log_card hK₁).trans_eq (one_mul _)

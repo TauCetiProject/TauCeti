@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
@@ -39,15 +40,19 @@ bounds for elements of `Lᵖ` spaces are `MeasureTheory.Lp.norm_le_norm_rpow_mul
 pass from extended `Lᵖ` norms to norms of `Lᵖ` elements by
 `MeasureTheory.Lp.norm_le_norm_rpow_mul_norm_rpow_of_eLpNorm_le`. Since the exponent `1 - θ` is
 positive for `θ < 1`, smallness in `L^{p₀}` and boundedness in `L^{p₁}` give smallness in `Lᵖ`;
-this is how compactness into `L^{p₀}` passes to the intermediate exponents.
+this is how compactness into `L^{p₀}` passes to the intermediate exponents. In particular,
+a family bounded in one endpoint space and converging to zero in the other converges
+to zero at every interior interpolation exponent
+(`MeasureTheory.tendsto_eLpNorm_of_eventually_le_of_tendsto_eLpNorm`).
 
 A cruder bound needs no interpolation parameter: `‖f‖_p ≤ max (‖f‖_{p₀}, ‖f‖_{p₁})`
 (`MeasureTheory.eLpNorm_le_max_of_le_of_le`), from logarithmic convexity since
 `‖f‖_{p₀} ^ (1 - θ) ‖f‖_{p₁} ^ θ` is at most the maximum.
 
-Dually, `Lᵖ ⊆ L^{p₀} + L^{p₁}` for `p₀ ≤ p ≤ p₁`: every `f ∈ Lᵖ` is almost everywhere a sum `g + h`
-with `‖g‖_{p₀} ≤ ‖f‖_p` and `‖h‖_{p₁} ≤ ‖f‖_p` (`MeasureTheory.MemLp.exists_add_ae_eq_of_le_of_le`,
-and `MeasureTheory.Lp.exists_add_ae_eq_of_le_of_le` for elements of `Lᵖ`, or
+Dually, `Lᵖ ⊆ L^{p₀} + L^{p₁}` for `0 < p₀ ≤ p ≤ p₁`: every `f ∈ Lᵖ` is almost everywhere a sum
+`g + h` with `‖g‖_{p₀} ≤ ‖f‖_p` and `‖h‖_{p₁} ≤ ‖f‖_p`
+(`MeasureTheory.MemLp.exists_add_ae_eq_of_le_of_le`, and
+`MeasureTheory.Lp.exists_add_ae_eq_of_le_of_le` for elements of `Lᵖ`, or
 `MeasureTheory.Lp.exists_add_ae_eq_of_mem_uIcc` for `p` between `p₀` and `p₁` in either order).
 The part of `f` where `‖f‖` exceeds `‖f‖_p` and the part where it does not are such a pair
 (`MeasureTheory.eLpNorm_indicator_eLpNorm_lt_enorm_le`,
@@ -67,6 +72,7 @@ lies in `Lˢ` when that integral is finite
 
 public section
 
+open Filter
 open scoped ENNReal NNReal
 
 namespace MeasureTheory
@@ -82,7 +88,8 @@ theorem MemLp.of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hf₀ : Me
   · rwa [top_le_iff.1 h₁] at hf₁
   have hp0 : p ≠ 0 := (hp₀.bot_lt.trans_le h₀).ne'
   have hmeas := hf₀.aestronglyMeasurable
-  refine (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hmeas).2 ?_
+  refine (memLp_iff_eLpNorm_of_ne_zero hp0).2
+    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hmeas).2 ?_)
   have hI₀ := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp₀ (ne_top_of_le_ne_top hp h₀)
     hf₀.eLpNorm_lt_top
   have hle : p₀.toReal ≤ p.toReal := ENNReal.toReal_mono hp h₀
@@ -224,31 +231,33 @@ finite. -/
 theorem memLp_indicator_of_setLIntegral_rpow_ne_top {f : α → E} (hf : AEStronglyMeasurable f μ)
     {s : ℝ≥0∞} (hs0 : s ≠ 0) (hs : s ≠ ∞) {S : Set α} (hS : NullMeasurableSet S μ)
     (hfin : ∫⁻ x in S, ‖f x‖ₑ ^ s.toReal ∂μ ≠ ∞) : MemLp (S.indicator f) s μ := by
-  rw [MemLp, eLpNorm_indicator_eq_setLIntegral_rpow hf hs0 hs hS]
+  rw [memLp_iff_eLpNorm_of_ne_zero hs0, eLpNorm_indicator_eq_setLIntegral_rpow hf hs0 hs hS]
   exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin
 
 /-- A function in `Lᵖ` is the sum of a function in `L^{p₀}` and a function in `L^{p₁}` for every
-`p₀ ≤ p ≤ p₁`, each of norm at most `‖f‖_p`. This is the inclusion `Lᵖ ⊆ L^{p₀} + L^{p₁}`. -/
+`0 < p₀ ≤ p ≤ p₁`, each of norm at most `‖f‖_p`. This is the inclusion `Lᵖ ⊆ L^{p₀} + L^{p₁}`. -/
 theorem MemLp.exists_add_ae_eq_of_le_of_le {f : α → E} {p₀ p p₁ : ℝ≥0∞} (hf : MemLp f p μ)
-    (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
+    (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
     ∃ g h : α → E, MemLp g p₀ μ ∧ eLpNorm g p₀ μ ≤ eLpNorm f p μ ∧
       MemLp h p₁ μ ∧ eLpNorm h p₁ μ ≤ eLpNorm f p μ ∧ g + h =ᵐ[μ] f := by
   -- Split `f` at the level `‖f‖_p`.
   have hf' := hf.aestronglyMeasurable
   have hg := eLpNorm_indicator_eLpNorm_lt_enorm_le hf' h₀
   have hh := eLpNorm_indicator_enorm_le_eLpNorm_le hf' h₁
-  refine ⟨_, _, hg.trans_lt hf.eLpNorm_lt_top, hg, hh.trans_lt hf.eLpNorm_lt_top, hh,
+  have hp₁ : p₁ ≠ 0 := (hp₀.bot_lt.trans_le (h₀.trans h₁)).ne'
+  refine ⟨_, _, (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hg.trans_lt hf.eLpNorm_lt_top), hg,
+    (memLp_iff_eLpNorm_of_ne_zero hp₁).2 (hh.trans_lt hf.eLpNorm_lt_top), hh,
     Filter.Eventually.of_forall fun x => ?_⟩
   by_cases hx : eLpNorm f p μ < ‖f x‖ₑ
   · simp [hx, not_le.2 hx]
   · simp [hx, not_lt.1 hx]
 
 /-- An element of `Lᵖ` is the sum of an element of `L^{p₀}` and an element of `L^{p₁}` for every
-`p₀ ≤ p ≤ p₁`, each of norm at most `‖f‖_p`. -/
-theorem Lp.exists_add_ae_eq_of_le_of_le {p₀ p p₁ : ℝ≥0∞} (f : Lp E p μ) (h₀ : p₀ ≤ p)
-    (h₁ : p ≤ p₁) :
+`0 < p₀ ≤ p ≤ p₁`, each of norm at most `‖f‖_p`. -/
+theorem Lp.exists_add_ae_eq_of_le_of_le {p₀ p p₁ : ℝ≥0∞} (f : Lp E p μ) (hp₀ : p₀ ≠ 0)
+    (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
     ∃ (g : Lp E p₀ μ) (h : Lp E p₁ μ), ⇑g + ⇑h =ᵐ[μ] f ∧ ‖g‖ ≤ ‖f‖ ∧ ‖h‖ ≤ ‖f‖ := by
-  obtain ⟨g, h, hg, hgf, hh, hhf, hgh⟩ := (Lp.memLp f).exists_add_ae_eq_of_le_of_le h₀ h₁
+  obtain ⟨g, h, hg, hgf, hh, hhf, hgh⟩ := (Lp.memLp f).exists_add_ae_eq_of_le_of_le hp₀ h₀ h₁
   refine ⟨hg.toLp g, hh.toLp h, ?_, ?_, ?_⟩
   · filter_upwards [hg.coeFn_toLp, hh.coeFn_toLp, hgh] with a ha hb hab
     rw [Pi.add_apply, ha, hb]
@@ -259,13 +268,13 @@ theorem Lp.exists_add_ae_eq_of_le_of_le {p₀ p p₁ : ℝ≥0∞} (f : Lp E p �
     exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) hhf
 
 /-- An element of `Lᵖ` is the sum of an element of `L^{p₀}` and an element of `L^{p₁}` whenever
-`p` lies between `p₀` and `p₁`, in either order, each of norm at most `‖f‖_p`. -/
-theorem Lp.exists_add_ae_eq_of_mem_uIcc {p₀ p p₁ : ℝ≥0∞} (f : Lp E p μ)
-    (hp : p ∈ Set.uIcc p₀ p₁) :
+`p` lies between nonzero `p₀` and `p₁`, in either order, each of norm at most `‖f‖_p`. -/
+theorem Lp.exists_add_ae_eq_of_mem_uIcc {p₀ p p₁ : ℝ≥0∞} (f : Lp E p μ) (hp₀ : p₀ ≠ 0)
+    (hp₁ : p₁ ≠ 0) (hp : p ∈ Set.uIcc p₀ p₁) :
     ∃ (g : Lp E p₀ μ) (h : Lp E p₁ μ), ⇑g + ⇑h =ᵐ[μ] f ∧ ‖g‖ ≤ ‖f‖ ∧ ‖h‖ ≤ ‖f‖ := by
   rcases Set.mem_uIcc.1 hp with ⟨h₀, h₁⟩ | ⟨h₁, h₀⟩
-  · exact Lp.exists_add_ae_eq_of_le_of_le f h₀ h₁
-  · obtain ⟨h, g, hhg, hh, hg⟩ := Lp.exists_add_ae_eq_of_le_of_le f h₁ h₀
+  · exact Lp.exists_add_ae_eq_of_le_of_le f hp₀ h₀ h₁
+  · obtain ⟨h, g, hhg, hh, hg⟩ := Lp.exists_add_ae_eq_of_le_of_le f hp₁ h₁ h₀
     exact ⟨g, h, by rwa [add_comm], hg, hh⟩
 
 end Split
@@ -360,6 +369,23 @@ theorem eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow {f : α → ε} {p₀ p₁ p : 
   refine eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le hθ hp hf hf hf
     (ae_of_all _ fun x ↦ ?_)
   rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hθ.2) hθ.1, sub_add_cancel, ENNReal.rpow_one]
+
+/-- A uniformly bounded family in one endpoint space which tends to zero in the other
+endpoint space tends to zero at every interpolation parameter strictly above zero.
+No finiteness assumption on the measure or the endpoint exponents is needed. -/
+theorem tendsto_eLpNorm_of_eventually_le_of_tendsto_eLpNorm {ι : Type*} {l : Filter ι}
+    {f : ι → α → ε} {p₀ p₁ p : ℝ≥0∞} {θ : ℝ} (hθ : θ ∈ Set.Ioc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    {C : ℝ≥0∞} (hC : C ≠ ∞) (hb : ∀ᶠ i in l, eLpNorm (f i) p₀ μ ≤ C)
+    (ht : Filter.Tendsto (fun i ↦ eLpNorm (f i) p₁ μ) l (nhds 0)) :
+    Filter.Tendsto (fun i ↦ eLpNorm (f i) p μ) l (nhds 0) := by
+  have hfin : C ^ (1 - θ) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by linarith [hθ.2]) hC
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    ((ENNReal.tendsto_const_mul_rpow_nhds_zero_of_pos hfin hθ.1).comp ht)
+    (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hb] with i hi
+  exact (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow ⟨hθ.1.le, hθ.2⟩ hp).trans
+    (mul_le_mul' (ENNReal.rpow_le_rpow hi (by linarith [hθ.2])) le_rfl)
 
 /-- The `Lᵖ` norm at an intermediate exponent `p₀ ≤ p ≤ p₁`, with `p₀ ≠ 0`, is at most the
 larger of the `L^{p₀}` and `L^{p₁}` norms: `‖f‖_p ≤ max (‖f‖_{p₀}, ‖f‖_{p₁})`. This is the

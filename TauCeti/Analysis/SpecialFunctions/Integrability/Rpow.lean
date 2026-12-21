@@ -36,7 +36,8 @@ if and only if `-1 < s`. On an upper ray `(a, ∞)`,
 
 At infinity, the inverse natural power `t ↦ t⁻¹ ^ k` is integrable on `(c, ∞)` for `0 < c` and
 `2 ≤ k` (`TauCeti.integrableOn_Ioi_inv_pow`), the natural-power form of Mathlib's
-`integrableOn_Ioi_rpow_of_lt`.
+`integrableOn_Ioi_rpow_of_lt`. At the origin it is not integrable for `1 ≤ k`: its integral over
+`(0, c)` is infinite (`TauCeti.lintegral_Ioo_inv_pow_eq_top`).
 
 On bounded intervals, the even power `x ↦ |x| ^ p` is interval integrable for every `p > -1`
 (`TauCeti.intervalIntegrable_abs_rpow`), the two-sided form of Mathlib's
@@ -63,7 +64,9 @@ theorem memLp_rpow_restrict_Ioo_iff {s c : ℝ} {p : ENNReal} (hc : 0 < c) (hp :
   have hmeas : AEStronglyMeasurable (fun t : ℝ => t ^ s) (volume.restrict (Ioo 0 c)) :=
     (by fun_prop : Measurable fun t : ℝ => t ^ s).aestronglyMeasurable
   rcases eq_or_ne p 0 with rfl | hp0
-  · simpa using memLp_zero_iff_aestronglyMeasurable.2 hmeas
+  · simp only [ENNReal.toReal_zero, mul_zero, neg_lt_zero, zero_lt_one, iff_true]
+    refine memLp_zero_iff.2 ⟨hmeas, (measure_mono (subset_univ _)).trans_lt ?_⟩
+    simp
   rw [← integrable_norm_rpow_iff hmeas hp0 hp, ← intervalIntegral.integrableOn_Ioo_rpow_iff hc]
   refine integrableOn_congr_fun (fun t ht => ?_) measurableSet_Ioo
   rw [Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _), ← Real.rpow_mul ht.1.le]
@@ -116,6 +119,23 @@ theorem integrableOn_Ioi_inv_pow {k : ℕ} {c : ℝ} (hk : 2 ≤ k) (hc : 0 < c)
   · have : (2 : ℝ) ≤ k := by exact_mod_cast hk
     linarith
   · simp only [Real.rpow_neg (hc.trans ht).le, Real.rpow_natCast, inv_pow]
+
+/-- On `(0, c)` with `0 < c`, the inverse power `t ↦ t⁻¹ ^ k` has infinite integral for `1 ≤ k`. -/
+theorem lintegral_Ioo_inv_pow_eq_top {k : ℕ} {c : ℝ} (hk : 1 ≤ k) (hc : 0 < c) :
+    ∫⁻ t in Ioo 0 c, ENNReal.ofReal (t⁻¹ ^ k) = ⊤ := by
+  by_contra h
+  have hnonneg : 0 ≤ᵐ[volume.restrict (Ioo 0 c)] fun t : ℝ ↦ t⁻¹ ^ k := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+    exact pow_nonneg (inv_nonneg.2 ht.1.le) k
+  have hint : IntegrableOn (fun t : ℝ ↦ t⁻¹ ^ k) (Ioo 0 c) :=
+    ⟨(measurable_inv.pow_const k).aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal hnonneg).2 (lt_top_iff_ne_top.2 h)⟩
+  have hrpow : IntegrableOn (fun t : ℝ ↦ t ^ (-(k : ℝ))) (Ioo 0 c) :=
+    hint.congr_fun (fun t ht ↦ by
+      simp only [Real.rpow_neg ht.1.le, Real.rpow_natCast, inv_pow]) measurableSet_Ioo
+  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  have := (intervalIntegral.integrableOn_Ioo_rpow_iff hc).1 hrpow
+  linarith
 
 /-- The fractional part `{t} ∈ [0, 1)` weighted by `t^p` is integrable on `(a, ∞)` for `a > 0`
 and `p < -1`. -/

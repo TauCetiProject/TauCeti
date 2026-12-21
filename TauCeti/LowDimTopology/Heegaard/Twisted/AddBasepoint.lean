@@ -168,6 +168,13 @@ theorem addBasepointTwistedRingHom_single (Q : H.periodicDomains) (a : ZMod 2) :
       single (Multiplicative.ofAdd (H.addBasepointPeriodicDomainsEquiv r₀ (Q, 0))) a := by
   simp [addBasepointTwistedRingHom]
 
+/-- The ring map commutes with the augmentations `t^Q ↦ 1`. -/
+@[simp]
+theorem augmentation_addBasepointTwistedRingHom
+    (a : MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
+    augmentation (ZMod 2) _ (H.addBasepointTwistedRingHom r₀ a) = augmentation (ZMod 2) _ a :=
+  RingHom.congr_fun (augmentation_comp_mapDomainRingHom (ZMod 2) _) a
+
 end Ring
 
 namespace ReferenceDomains
@@ -444,6 +451,13 @@ theorem addBasepointTwistedRetraction_addBasepointTwistedRingHom
   RingHom.congr_fun (TauCeti.MonoidAlgebra.mapDomainRingHom_fst_comp_symm_comp_inl (ZMod 2)
     (H.addBasepointPeriodicDomainsEquiv r₀)) a
 
+/-- The retraction commutes with the augmentations `t^Q ↦ 1`. -/
+@[simp]
+theorem augmentation_addBasepointTwistedRetraction
+    (a : MonoidAlgebra (ZMod 2) (Multiplicative (H.addBasepoint r₀).periodicDomains)) :
+    augmentation (ZMod 2) _ (H.addBasepointTwistedRetraction r₀ a) = augmentation (ZMod 2) _ a :=
+  RingHom.congr_fun (augmentation_comp_mapDomainRingHom (ZMod 2) _) a
+
 /-- The retraction kills the Koszul coefficient `1 + t`: it sends `t` to `1`, and `1 + 1 = 0`. -/
 @[simp]
 theorem addBasepointTwistedRetraction_one_add_single :
@@ -462,18 +476,6 @@ theorem ker_addBasepointTwistedRetraction :
     ZModModule.sub_eq_add, add_comm (single _ _)]
 
 end Retraction
-
-/-- Two chains of the diagram with an added basepoint are equal if they agree at the generators
-`(y, 0)` and at the generators `(y, 1)`. -/
-private theorem ext_addBasepointGenerator {M : Type*} [Zero M]
-    {c c' : (H.addBasepoint r₀).Generator →₀ M}
-    (h0 : ∀ y, c (H.addBasepointGenerator r₀ y 0) = c' (H.addBasepointGenerator r₀ y 0))
-    (h1 : ∀ y, c (H.addBasepointGenerator r₀ y 1) = c' (H.addBasepointGenerator r₀ y 1)) :
-    c = c' := by
-  refine Finsupp.ext fun g => ?_
-  obtain ⟨⟨y, k⟩, rfl⟩ := H.addBasepointGenerator_surjective r₀ g
-  obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
-  exacts [h0 y, h1 y]
 
 section Homology
 
@@ -560,7 +562,7 @@ theorem twistedHatDifferential_addBasepoint_comp_self_eq_zero
         0 := by
   have hA := H.sum_sum_mul_addBasepointTwistedRingHom_eq_zero (r₀ := r₀) hd
   refine LinearMap.ext fun c => H.ext_addBasepointGenerator r₀ (fun y => ?_) fun y => ?_ <;>
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply, Finsupp.zero_apply,
+    simp only [LinearMap.comp_apply, LinearMap.zero_apply, zero_apply,
       twistedHatDifferential_addBasepoint_apply_zero H hr₀ h₀,
       twistedHatDifferential_addBasepoint_apply_one H hr₀ h₀]
   · exact hA _ y
@@ -619,7 +621,7 @@ private theorem homologyMap_addBasepointTwistedProjection_injective
     refine (IsRegular.of_ne_zero' hu).right ?_
     dsimp only
     have h1 := congr($hc (H.addBasepointGenerator r₀ y 1))
-    simp only [twistedHatDifferential_addBasepoint_apply_one H hr₀ h₀, Finsupp.coe_zero,
+    simp only [twistedHatDifferential_addBasepoint_apply_one H hr₀ h₀, FunLike.coe_zero,
       Pi.zero_apply] at h1
     have hc1 (x : H.Generator) : c (H.addBasepointGenerator r₀ x 1) = v x * u +
         ∑ z, H.addBasepointTwistedRingHom r₀ (w z) *
@@ -651,8 +653,8 @@ private theorem homologyMap_addBasepointTwistedProjection_surjective
     · simp [twistedHatDifferential_addBasepoint_apply_zero H hr₀ h₀]
     · simp only [twistedHatDifferential_addBasepoint_apply_one H hr₀ h₀,
         addBasepointChainProdEquiv_symm_apply_one, addBasepointChainProdEquiv_symm_apply_zero,
-        Finsupp.coe_equivFunOnFinite_symm, Finsupp.coe_zero, Pi.zero_apply, zero_mul, add_zero]
-      simp_rw [← map_mul, ← map_sum, ← twistedHatDifferential_apply_eq_sum, hz, Finsupp.coe_zero,
+        Finsupp.coe_equivFunOnFinite_symm, FunLike.coe_zero, Pi.zero_apply, zero_mul, add_zero]
+      simp_rw [← map_mul, ← map_sum, ← twistedHatDifferential_apply_eq_sum, hz, FunLike.coe_zero,
         Pi.zero_apply, map_zero]
   · convert (LinearMap.range (H.twistedHatDifferential r χ)).zero_mem
     rw [sub_eq_zero]

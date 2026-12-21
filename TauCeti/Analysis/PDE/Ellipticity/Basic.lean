@@ -33,10 +33,18 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
 * `TauCeti.PDE.ellipticCLMSet`: the operators on Euclidean space elliptic with given constants,
   a closed convex set (`TauCeti.PDE.convex_ellipticCLMSet`, `TauCeti.PDE.isClosed_ellipticCLMSet`)
   with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`, monotone in the constants
-  (`TauCeti.PDE.ellipticCLMSet_mono`); `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
+  (`TauCeti.PDE.ellipticCLMSet_mono`) and scaling with a nonnegative factor
+  (`TauCeti.PDE.smul_mem_ellipticCLMSet`); `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
   its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
   `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
+* `TauCeti.PDE.one_mul_norm_sq_le_toQuadraticForm'_inv_smul`: dividing a matrix elliptic with
+  constant `λ > 0` by `λ` gives a matrix elliptic with constant `1`.
+* `TauCeti.PDE.inv_smul_principal_of_le_mul`: dividing a field of operators bounded by `K λ`
+  and elliptic with constant `λ` by `λ` gives one bounded by `K` and elliptic with constant `1`;
+  `TauCeti.PDE.inv_smul_principal_const_of_le_mul` is the same for a single operator.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
+* `TauCeti.PDE.UniformlyEllipticOn.inv_smul_of_le_mul`: dividing the coefficient field by `λ`
+  normalizes the ellipticity constants to `1` and `Λ / λ`.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_set`: restriction to a smaller domain preserves the
   predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.congr`: replace a coefficient field by one that agrees
@@ -49,6 +57,8 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   boundedness of the bilinear form attached to a uniformly elliptic coefficient field.
 * `TauCeti.PDE.UniformlyEllipticOn.isBounded_image_matrixBilinearForm`: these bilinear forms
   are bounded uniformly over the domain.
+* `TauCeti.PDE.UniformlyEllipticOn.le_sum_sum_inner_mul_inner_smul`: the coefficient
+  `⟪e, a e⟫` of a purely directional second derivative `∂_e ∂_e u` is at least `λ ‖e‖²`.
 * `TauCeti.PDE.UniformlyEllipticOn.pow_card_le_det`: a symmetric uniformly elliptic coefficient
   matrix has determinant at least `λⁿ`.
 * `TauCeti.PDE.norm_inv_matrixBilinearForm_self_le`: the reciprocal of `a(x)(w, w)` is bounded
@@ -111,6 +121,15 @@ lemma uniformlyEllipticOn_iff :
             ∀ η ξ : EuclideanSpace ℝ n, |η ⬝ᵥ (a x *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖ :=
   Iff.rfl
 
+/-- Dividing a matrix `A` with `l ‖ξ‖² ≤ ξᵀ A ξ`, for `l > 0`, by `l` gives a matrix that is
+elliptic with constant `1`. -/
+theorem one_mul_norm_sq_le_toQuadraticForm'_inv_smul {A : Matrix n n ℝ} {l : ℝ}
+    (hl : 0 < l) (hA : ∀ ξ : EuclideanSpace ℝ n, l * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
+    (ξ : EuclideanSpace ℝ n) : 1 * ‖ξ‖ ^ 2 ≤ (l⁻¹ • A).toQuadraticForm' ξ := by
+  rw [toQuadraticForm'_apply, smul_mulVec, dotProduct_smul, smul_eq_mul,
+    ← toQuadraticForm'_apply, one_mul, le_inv_mul_iff₀ hl]
+  exact hA ξ
+
 section EllipticOperators
 
 open scoped InnerProductSpace
@@ -139,6 +158,18 @@ theorem ellipticCLMSet_mono {lam lam' Lam Lam' : ℝ} (hlam : lam' ≤ lam) (hLa
     exact mem_ellipticCLMSet_iff.2
       ⟨fun ξ => (mul_le_mul_of_nonneg_right hlam (sq_nonneg ‖ξ‖)).trans (h₁ ξ),
         fun η ξ => (h₂ η ξ).trans (by gcongr)⟩
+
+omit [DecidableEq n] in
+/-- Scaling an operator in `ellipticCLMSet λ Λ` by `t ≥ 0` scales both constants by `t`. -/
+theorem smul_mem_ellipticCLMSet {lam Lam t : ℝ} (ht : 0 ≤ t)
+    {M : EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ n} (hM : M ∈ ellipticCLMSet lam Lam) :
+    t • M ∈ ellipticCLMSet (t * lam) (t * Lam) := by
+  obtain ⟨h₁, h₂⟩ := mem_ellipticCLMSet_iff.1 hM
+  refine mem_ellipticCLMSet_iff.2 ⟨fun ξ => ?_, fun η ξ => ?_⟩
+  · rw [smul_apply, inner_smul_right, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (h₁ ξ) ht
+  · rw [smul_apply, inner_smul_right, abs_mul, abs_of_nonneg ht]
+    nlinarith [mul_le_mul_of_nonneg_left (h₂ η ξ) ht]
 
 omit [DecidableEq n] in
 /-- An operator on a nonzero Euclidean space in `ellipticCLMSet λ Λ` has `λ ≤ Λ`. -/
@@ -190,6 +221,32 @@ theorem uniformlyEllipticOn_of_forall_toEuclideanCLM_mem {s : Set X} {a : X → 
     UniformlyEllipticOn s a lam Lam :=
   uniformlyEllipticOn_iff.2
     ⟨hlam, hle, fun x hx => (toEuclideanCLM_mem_ellipticCLMSet_iff _).1 (h x hx)⟩
+
+/-- **Normalizing the principal part.** Dividing a field `A` of operators on a real inner product
+space by `λ > 0` turns the bound `‖A‖ ≤ K λ` on `S` and the ellipticity constant `λ` on `W` into
+the bound `K` and the ellipticity constant `1`. -/
+theorem inv_smul_principal_of_le_mul {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    {lam : ℝ} (hlam : 0 < lam) {K : ℝ} {A : X → F →L[ℝ] F} {S W : Set X}
+    (hAΛ : ∀ y ∈ S, ‖A y‖ ≤ K * lam) (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) :
+    (∀ y ∈ S, ‖(lam⁻¹ • A) y‖ ≤ K) ∧
+      ∀ y ∈ W, ∀ ξ, 1 * ‖ξ‖ ^ 2 ≤ ⟪(lam⁻¹ • A) y ξ, ξ⟫_ℝ := by
+  refine ⟨fun y hy => ?_, fun y hy ξ => ?_⟩
+  · rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg (inv_pos.2 hlam).le, inv_mul_le_iff₀ hlam]
+    exact (hAΛ y hy).trans_eq (mul_comm _ _)
+  · rw [Pi.smul_apply, smul_apply, real_inner_smul_left, one_mul,
+      le_inv_mul_iff₀ hlam]
+    exact hell y hy ξ
+
+/-- **Normalizing a constant principal part.** Dividing an operator `A` on a real inner product
+space by `λ > 0` turns the bound `‖A‖ ≤ K λ` and the ellipticity constant `λ` into the bound `K`
+and the ellipticity constant `1`. -/
+theorem inv_smul_principal_const_of_le_mul {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {lam : ℝ} (hlam : 0 < lam) {K : ℝ} {A : F →L[ℝ] F}
+    (hAΛ : ‖A‖ ≤ K * lam) (hell : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A ξ, ξ⟫_ℝ) :
+    ‖lam⁻¹ • A‖ ≤ K ∧ ∀ ξ, 1 * ‖ξ‖ ^ 2 ≤ ⟪(lam⁻¹ • A) ξ, ξ⟫_ℝ :=
+  have h := inv_smul_principal_of_le_mul (X := Unit) (S := Set.univ) (W := Set.univ)
+    (A := fun _ => A) hlam (fun _ _ => hAΛ) (fun _ _ => hell)
+  ⟨h.1 () trivial, h.2 () trivial⟩
 
 end EllipticOperators
 
@@ -281,6 +338,14 @@ lemma const_smul (h : UniformlyEllipticOn Ω a lam Lam) {c : ℝ} (hc : 0 < c) :
       mul_assoc, mul_assoc]
     exact mul_le_mul_of_nonneg_left (by simpa only [mul_assoc] using h.upper_bound hx η ξ) hc.le
 
+/-- Dividing the coefficient field by its lower ellipticity constant `λ` normalizes the
+ellipticity constants to `1` and `ratio`, for any bound `Λ ≤ ratio · λ`. -/
+lemma inv_smul_of_le_mul (h : UniformlyEllipticOn Ω a lam Lam) {ratio : ℝ}
+    (hratio : Lam ≤ ratio * lam) : UniformlyEllipticOn Ω (lam⁻¹ • a) 1 ratio := by
+  have hell := h.const_smul (inv_pos.2 h.pos)
+  rw [inv_mul_cancel₀ h.pos.ne'] at hell
+  exact hell.mono_constants one_pos le_rfl ((inv_mul_le_iff₀ h.pos).2 (by linarith))
+
 /-- A constructor when the side conditions and pointwise quadratic-form bounds are already
 available separately. -/
 lemma of_bounds (hlam : 0 < lam) (hlamLam : lam ≤ Lam)
@@ -354,6 +419,22 @@ lemma abs_apply_le (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω
     |a x i j| ≤ Lam := by
   simpa [dotProduct, Matrix.mulVec, Pi.single_apply] using
     h.upper_bound hx (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
+
+open scoped InnerProductSpace in
+/-- **The coefficient of a purely directional second derivative.** For every vector `e`, the
+coefficient `∑ᵢⱼ eᵢ eⱼ aⁱʲ = ⟪e, a e⟫` of `∂_e ∂_e u` in `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu` is at least `λ ‖e‖²` on
+`Ω`. -/
+lemma le_sum_sum_inner_mul_inner_smul (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω)
+    (e : EuclideanSpace ℝ n) :
+    lam * ‖e‖ ^ 2 ≤ ∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun n ℝ i⟫_ℝ *
+      ⟪e, EuclideanSpace.basisFun n ℝ j⟫_ℝ) • a x i j := by
+  have hrho : ∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun n ℝ i⟫_ℝ *
+      ⟪e, EuclideanSpace.basisFun n ℝ j⟫_ℝ) • a x i j = matrixBilinearForm (a x) e e := by
+    rw [matrixBilinearForm_apply_eq_sum]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    rw [EuclideanSpace.inner_basisFun_real, EuclideanSpace.inner_basisFun_real, smul_eq_mul]
+  rw [hrho, matrixBilinearForm_self]
+  exact h.lower_bound hx e
 
 /-- A symmetric uniformly elliptic coefficient matrix is positive definite. -/
 lemma posDef (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω) (hsymm : (a x).IsSymm) :

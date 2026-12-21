@@ -155,8 +155,7 @@ private theorem sum_kept_riesz_eq [Finite G] (f : (ZMod N)ˣ →* G) (hf : Funct
       obtain ⟨n, hn⟩ := PrimitiveDirichletCharacter.mem_cyclicFamily_iff_exists_zpow.mp hη'
       have hcomp : (ψ ^ n).comp f = (ψ.comp f) ^ n := MonoidHom.ext fun g ↦ by simp
       have he : F (ψ ^ n) = η := by
-        simpa only [F, ← PrimitiveDirichletCharacter.of_zpow,
-          ← MulChar.ofUnitHom_zpow, ← hcomp] using hn
+        simpa only [F, PrimitiveDirichletCharacter.of_zpow, hcomp, MulChar.ofUnitHom_zpow] using hn
       exact mem_image.mpr ⟨ψ ^ n, mem_filter.mpr ⟨mem_univ _, Subgroup.zpow_mem_zpowers _ _⟩, he⟩
   have hinj : Function.Injective F := PrimitiveDirichletCharacter.of_injective.comp
     (MulChar.ofUnitHom_comp_injective hf)
@@ -193,7 +192,7 @@ private theorem exists_top_characters [Finite G] (f : (ZMod N)ˣ →* G) (hf : F
     obtain ⟨t, ht⟩ := hdetect g
     obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp (mem_filter.mp hχ).2
     have ht₁ := (hL _ (hKI hχ) t).symm.trans (DFunLike.congr_fun he _)
-    exact Units.ext (by simpa only [zpow_apply, ht, one_apply, Units.val_one] using ht₁)
+    exact Units.ext (by simpa only [pow_apply, ht, one_apply, Units.val_one] using ht₁)
   · intro he
     apply MonoidHom.ext
     intro y

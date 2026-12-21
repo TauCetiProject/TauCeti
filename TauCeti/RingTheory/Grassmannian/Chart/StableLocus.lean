@@ -86,8 +86,8 @@ theorem stableLocus_chartBasisEquiv_symm_eq_bot_iff_sq_eq_zero (Φ : Matrix (Fin
     rintro ⟨c, hc⟩
     have h₁ := congrArg (fun x ↦ B.repr x (.inl 0)) hc
     have h₂ := congrArg (fun x ↦ B.repr x (.inr 0)) hc
-    simp only [hv, smul_sub, map_sub, map_smul, map_neg, Basis.repr_self, Finsupp.sub_apply,
-      Finsupp.smul_apply, Finsupp.neg_apply, Finsupp.single_eq_same, ne_eq, reduceCtorEq,
+    simp only [hv, smul_sub, map_sub, map_smul, map_neg, Basis.repr_self, sub_apply,
+      smul_apply, neg_apply, Finsupp.single_eq_same, ne_eq, reduceCtorEq,
       not_false_eq_true, Finsupp.single_eq_of_ne, smul_eq_mul, mul_one, mul_zero, sub_zero,
       zero_sub, neg_zero] at h₁ h₂
     rw [h₁] at h₂
@@ -134,7 +134,8 @@ theorem mem_chart_of_stableLocus_eq_bot {N : G(1, A ⊗[R] M; A)} (hN : N.stable
   -- the chart locus
   have hK := mem_chart_of_stableLocus_eq_bot_of_field b ht₂
     (stableLocus_map_eq_bot hN (Ideal.Quotient.mkₐ R m))
-  have hbot : (chartLocus N fun j ↦ (1 : A) ⊗ₜ[R] b (.inr j)).map (Ideal.Quotient.mkₐ R m) = ⊥ :=
+  have hbot : (chartLocus N fun j ↦ (1 : A) ⊗ₜ[R] b (.inr j)).map
+      (Ideal.Quotient.mkₐ R m : A →+* A ⧸ m) = ⊥ :=
     le_bot_iff.1 <| Ideal.map_le_iff_le_comap.2 fun x hx ↦ by
       simpa [Ideal.Quotient.eq_zero_iff_mem] using hle hx
   rw [map_mem_chart_iff, hbot] at hK

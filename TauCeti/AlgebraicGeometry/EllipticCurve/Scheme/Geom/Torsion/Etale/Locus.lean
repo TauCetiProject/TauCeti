@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Etale
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.RelativeFrobenius.Supersingular
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Rank
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Unramified
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
 
@@ -22,8 +20,9 @@ Let `E` be an elliptic curve over a scheme `S` and `n` a nonzero integer. The `n
 finite locally free of rank `n²` over `S`. This file proves that it is étale over `S` exactly when
 `n` is invertible in every residue field of `S` (Katz–Mazur 2.3.1).
 
-Where `n` is invertible, `E[n]` is flat and locally of finite presentation over `S`, and formally
-unramified (`EllipticCurveGeom.formallyUnramified_torsion_hom`), so it is étale. Over a residue
+The invertible direction of `etale_torsion_hom_iff` uses
+`EllipticCurveGeom.etale_torsion_hom_of_forall_intCast_ne_zero` from `Torsion/Etale/Basic`.
+Over a residue
 field of characteristic `p` dividing `n`, an elliptic curve has fewer than `n²` points of order
 dividing `n`, even over an algebraically closed field: it has at most `p` points of order dividing
 `p` (Silverman III.6.4). A finite étale scheme over a separably closed field has as many rational
@@ -35,9 +34,6 @@ of `E[n]` to an algebraic closure of that residue field, of rank `n²`, is not �
 
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.natCard_torsion_lt`: over a field in which the
   nonzero integer `n` vanishes, `E[n]` has fewer than `n²` points with values in the field.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.etale_torsion_hom_of_forall_intCast_ne_zero`: if
-  `n` is invertible in every residue field of `S`, then `E[n]` is étale over `S`; it is finite
-  over `S`, so it is finite étale.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.etale_subscheme_of_ker_torsionι_le`: a flat,
   locally finitely presented closed subscheme of `E` contained in `E[n]` is étale over `S`
   where `n` is invertible.
@@ -81,23 +77,6 @@ theorem natCard_torsion_lt {n : ℤ} (hn : n ≠ 0) (hnK : (n : K) = 0) :
 end Field
 
 variable {S : Scheme.{u}} (E : EllipticCurveGeom S)
-
-/-- **The `n`-torsion of an elliptic curve is étale where `n` is invertible** (Katz–Mazur 2.3.1).
-For an elliptic curve `E` over a scheme `S` and an integer `n` invertible in every residue field of
-`S`, the `n`-torsion `E[n]` is étale over `S`. It is also finite over `S`
-(`EllipticCurveGeom.isFinite_torsion_hom`), so `E[n]` is finite étale over `S`. -/
-theorem etale_torsion_hom_of_forall_intCast_ne_zero {n : ℤ}
-    (hn : ∀ s : S, (n : S.residueField s) ≠ 0) : Etale (E.torsion n).X.hom := by
-  rcases isEmpty_or_nonempty S with hS | ⟨⟨s⟩⟩
-  · have : IsEmpty (E.torsion n).X.left :=
-      ⟨fun x ↦ isEmptyElim ((E.torsion n).X.hom x)⟩
-    infer_instance
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    exact hn s Int.cast_zero
-  have := E.flat_torsion_hom hn0
-  have := E.formallyUnramified_torsion_hom hn
-  exact Etale.of_formallyUnramified_of_flat _
 
 /-- A flat, locally finitely presented closed subscheme of `E` contained in `E[n]` is étale
 over the base when `n` is invertible in every residue field. Containment is expressed as the

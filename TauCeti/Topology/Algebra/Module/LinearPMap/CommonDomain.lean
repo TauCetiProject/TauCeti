@@ -40,10 +40,10 @@ inner product space are in `TauCeti.Analysis.InnerProductSpace.LinearPMap.Common
 * **Resolvent.** If `c • ι - A : D → H` is invertible, `c` is a resolvent point with resolvent
   `ι ∘ (c • ι - A)⁻¹` (`ContinuousLinearMap.resolvent_domainOperator`), and at a resolvent point
   the shift `c • ι - A` is bijective
-  (`ContinuousLinearMap.bijective_smul_sub_of_mem_resolventSet`). If moreover `ι` is a compact
-  operator, the partial operator has compact resolvent
+  (`ContinuousLinearMap.bijective_smul_sub_of_mem_continuousResolventSet`). If moreover `ι` is a
+  compact operator, the partial operator has compact resolvent
   (`ContinuousLinearMap.hasCompactResolvent_domainOperator`). If `A` is invertible, `0` is a
-  resolvent point (`ContinuousLinearMap.mem_resolventSet_domainOperator_of_isInvertible`).
+  resolvent point (`ContinuousLinearMap.mem_continuousResolventSet_domainOperator_of_isInvertible`).
 
 ## References
 
@@ -148,14 +148,14 @@ theorem isResolventAt_domainOperator (h : (c • ι - A).IsInvertible) :
 
 /-- If `c • ι - A` is invertible, then `c` is a resolvent point of
 `LinearMap.domainOperator ι A hι`. -/
-theorem mem_resolventSet_domainOperator (h : (c • ι - A).IsInvertible) :
-    c ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet :=
-  (isResolventAt_domainOperator h).mem_resolventSet
+theorem mem_continuousResolventSet_domainOperator (h : (c • ι - A).IsInvertible) :
+    c ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).continuousResolventSet :=
+  (isResolventAt_domainOperator h).mem_continuousResolventSet
 
 /-- If `A` is invertible, then `0` is a resolvent point of `LinearMap.domainOperator ι A hι`. -/
-theorem mem_resolventSet_domainOperator_of_isInvertible (h : A.IsInvertible) :
-    0 ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet :=
-  mem_resolventSet_domainOperator (by rwa [zero_smul, zero_sub, isInvertible_neg_iff])
+theorem mem_continuousResolventSet_domainOperator_of_isInvertible (h : A.IsInvertible) :
+    0 ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).continuousResolventSet :=
+  mem_continuousResolventSet_domainOperator (by rwa [zero_smul, zero_sub, isInvertible_neg_iff])
 
 /-- If `c • ι - A` is invertible, the resolvent of `LinearMap.domainOperator ι A hι` at `c` is
 `ι ∘ (c • ι - A)⁻¹`. -/
@@ -178,10 +178,10 @@ theorem bijective_smul_sub_domainOperator_iff :
 
 /-- At a resolvent point `c` of `LinearMap.domainOperator ι A hι`, the shift
 `c • ι - A : D → H` is bijective. -/
-theorem bijective_smul_sub_of_mem_resolventSet
-    (h : c ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet) :
+theorem bijective_smul_sub_of_mem_continuousResolventSet
+    (h : c ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).continuousResolventSet) :
     Bijective (c • ι - A) := by
-  obtain ⟨R, hR⟩ := LinearPMap.mem_resolventSet_iff.1 h
+  obtain ⟨R, hR⟩ := LinearPMap.mem_continuousResolventSet_iff.1 h
   exact bijective_smul_sub_domainOperator_iff.1 hR.smul_sub_bijective
 
 /-- If `ι` is a compact operator and `c • ι - A` is invertible for some `c`, then
@@ -189,7 +189,7 @@ theorem bijective_smul_sub_of_mem_resolventSet
 theorem hasCompactResolvent_domainOperator (hcpt : IsCompactOperator ι)
     (h : (c • ι - A).IsInvertible) :
     (ι.toLinearMap.domainOperator A.toLinearMap hι).HasCompactResolvent :=
-  .of_isCompactOperator_resolvent (mem_resolventSet_domainOperator h) <| by
+  .of_isCompactOperator_resolvent (mem_continuousResolventSet_domainOperator h) <| by
     rw [resolvent_domainOperator h]
     exact hcpt.comp_clm _
 

@@ -29,6 +29,9 @@ a real normed space satisfies `‖r • x‖ ≤ C * ‖r‖ * ‖x‖` for some
 For a Hausdorff real topological vector space with separately continuous ring multiplication,
 `map_real_smul` gives scalar compatibility in both slots:
 `NonUnitalNonAssocRing.isScalarTower_real` and `NonUnitalNonAssocRing.smulCommClass_real`.
+Likewise, a monoid acting on a Hausdorff real topological vector space by continuous additive maps
+acts by real-linear maps, so its action commutes with real scalars
+(`ContinuousConstSMul.smulCommClass_real`).
 -/
 
 public section
@@ -76,3 +79,14 @@ theorem smulCommClass_real : SMulCommClass ℝ A A := by
   exact (map_real_smul (AddMonoidHom.mulLeft a) (continuous_const_mul a) r b).symm
 
 end NonUnitalNonAssocRing
+
+namespace ContinuousConstSMul
+
+/-- A monoid acting on a Hausdorff real topological vector space by continuous additive maps acts by
+real-linear maps: its action commutes with real scalars. -/
+theorem smulCommClass_real (M F : Type*) [Monoid M] [AddCommGroup F] [TopologicalSpace F]
+    [Module ℝ F] [ContinuousSMul ℝ F] [T2Space F] [DistribMulAction M F] [ContinuousConstSMul M F] :
+    SMulCommClass M ℝ F :=
+  ⟨fun m r x ↦ map_real_smul (DistribSMul.toAddMonoidHom F m) (continuous_const_smul m) r x⟩
+
+end ContinuousConstSMul

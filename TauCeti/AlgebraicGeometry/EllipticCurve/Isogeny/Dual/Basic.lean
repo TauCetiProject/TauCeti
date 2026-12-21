@@ -50,6 +50,11 @@ The identity `φ ∘ φ̂ = [deg φ]` needs `φ ∘ [n] = [n] ∘ φ`
 (`TauCeti.Isogeny.comp_mulByIntIsogenyOfNeZero`). Precomposing with `φ` is injective, so it cancels
 from `φ ∘ φ̂ ∘ φ = φ ∘ [deg φ] = [deg φ] ∘ φ`.
 
+The same argument compares two isogenies `φ` and `ψ` of equal degree. If isogenies `i` and `j`
+satisfy `i ∘ φ̂ = ψ̂ ∘ j`, then precomposing either `j ∘ φ` or `ψ ∘ i` with `φ̂` gives
+`[deg φ] ∘ j`. Cancelling `φ̂` gives `j ∘ φ = ψ ∘ i`. Conversely, apply this argument to `φ̂` and
+`ψ̂`, which have the same degree and whose duals are `φ` and `ψ`.
+
 The dual extends to the additive group of morphisms by `0̂ = 0` (`TauCeti.Isogeny.Hom.dual`), the
 form in which it is additive and the degree is a quadratic form.
 
@@ -73,6 +78,8 @@ form in which it is additive and the degree is a quadratic form.
   `φ̂ (φ P) = deg φ • P` and `φ (φ̂ Q) = deg φ • Q`.
 * `TauCeti.Isogeny.dual_comp_dual`: `(ψ ∘ φ)^ = φ̂ ∘ ψ̂`.
 * `TauCeti.Isogeny.dual_dual`: `φ̂̂ = φ`.
+* `TauCeti.Isogeny.comp_dual_eq_dual_comp_iff`: for horizontal isogenies `φ` and `ψ` of equal degree
+  and vertical isogenies `i` and `j`, `i ∘ φ̂ = ψ̂ ∘ j` if and only if `j ∘ φ = ψ ∘ i`.
 * `TauCeti.Isogeny.dual_mulByIntIsogeny`: `[n]` is self-dual.
 * `TauCeti.Isogeny.dual_map`: the dual of the base change is the base change of the dual.
 * `TauCeti.Isogeny.Hom.dual_comp_self`, `TauCeti.Isogeny.Hom.dual_dual` and
@@ -181,6 +188,32 @@ theorem pointMap_pointMap_dual [DecidableEq F] (Q : W₂.Point) :
 theorem dual_dual : φ.dual.dual = φ :=
   ((eq_dual_iff_comp_eq φ.dual).mpr <| by
     rw [comp_dual, mulByIntIsogeny_inj, degree_dual]).symm
+
+section Comparison
+
+variable {W₃ W₄ : WeierstrassCurve.Affine F} [W₃.IsElliptic] [W₄.IsElliptic]
+
+/-- For isogenies `φ` and `ψ` of equal degree, `i ∘ φ̂ = ψ̂ ∘ j` if and only if `j ∘ φ = ψ ∘ i`.
+The vertical isogenies `i` and `j` need not be isomorphisms. -/
+theorem comp_dual_eq_dual_comp_iff {ψ : Isogeny W₃ W₄} (hd : ψ.degree = φ.degree)
+    {i : Isogeny W₁ W₃} {j : Isogeny W₂ W₄} :
+    i.comp φ.dual = ψ.dual.comp j ↔ j.comp φ = ψ.comp i := by
+  have forward {A B C D : WeierstrassCurve.Affine F}
+      [A.IsElliptic] [B.IsElliptic] [C.IsElliptic] [D.IsElliptic]
+      (f : Isogeny A B) (g : Isogeny C D) (hdeg : g.degree = f.degree)
+      {u : Isogeny A C} {v : Isogeny B D} (h : u.comp f.dual = g.dual.comp v) :
+      v.comp f = g.comp u := by
+    apply comp_right_injective f.dual
+    calc
+      (v.comp f).comp f.dual = v.comp (f.comp f.dual) := comp_assoc ..
+      _ = (g.comp g.dual).comp v := by
+        simp only [comp_dual, comp_mulByIntIsogenyOfNeZero, hdeg]
+      _ = (g.comp u).comp f.dual := by simp only [comp_assoc, h]
+  refine ⟨forward φ ψ hd, fun h ↦ forward φ.dual ψ.dual ?_ ?_⟩
+  · simpa only [degree_dual] using hd
+  · simpa only [dual_dual] using h
+
+end Comparison
 
 variable {W₃ : WeierstrassCurve.Affine F} [W₃.IsElliptic] (ψ : Isogeny W₂ W₃)
 

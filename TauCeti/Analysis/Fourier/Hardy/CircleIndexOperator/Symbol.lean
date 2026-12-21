@@ -228,7 +228,7 @@ theorem fourierBasis_projection_Ioi_eq_diagonal_circleHardyProjectionSample
   have h := memℓp_circleHardyProjectionSample ρ
   rw [circleHardyProjectionSample_eq_indicator] at h
   rw [HilbertBasis.projection_eq_diagonal _ _ h]
-  exact congrArg _ (Subtype.ext (circleHardyProjectionSample_eq_indicator ρ).symm)
+  exact congrArg _ (lp.ext (circleHardyProjectionSample_eq_indicator ρ).symm)
 
 /-- At angular frequency `2πn` the full index symbol sends the character of index `n` to
 the next character for `n > 0` and fixes it for `n ≤ 0`. -/

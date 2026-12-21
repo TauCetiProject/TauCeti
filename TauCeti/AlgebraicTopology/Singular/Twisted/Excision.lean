@@ -39,7 +39,12 @@ So relative homology modulo the complement of a set `K` only sees the coefficien
 the restrictions of `L` and `L'` to an open neighbourhood `U` of the closure of `K` are identified,
 then `Hₘ(X, X ∖ K; L) ≅ Hₘ(X, X ∖ K; L')` (`TopPair.twistedHomologyComplIsoOfRestrictIso`). When
 the identification is the restriction of one on all of `X`, this is the change of coefficients
-(`TopPair.twistedHomologyComplIsoOfRestrictIso_hom_of_iso`).
+(`TopPair.twistedHomologyComplIsoOfRestrictIso_hom_of_iso`). It sends a composite of
+identifications to the composite of the isomorphisms
+(`TopPair.twistedHomologyComplIsoOfRestrictIso_trans`), and it does not depend on the
+neighbourhood: for an open `U' ⊆ U` still containing the closure of `K`, an identification on `U'`
+which agrees with `e` on every fibre induces the same isomorphism
+(`TopPair.twistedHomologyComplIsoOfRestrictIso_eq_of_subset`).
 
 The proof uses two facts about the relative twisted chains of an arbitrary pair, from
 `TauCeti.AlgebraicTopology.Singular.Twisted.Small.Relative`. An ambient chain vanishes in relative
@@ -378,6 +383,119 @@ lemma twistedHomologyComplIsoOfRestrictIso_hom_of_iso (hU : IsOpen U) (hKU : clo
   -- excision inclusion with the inclusion of `U`, is the pullback of `φ` along the excision map;
   -- `congr` sees this.
   congr 2
+
+/-- **Changing the coefficients near a set respects composites.** The isomorphism induced by a
+composite `e ≪≫ e'` of identifications on `U` is the composite of the isomorphisms induced by `e`
+and by `e'`. -/
+lemma twistedHomologyComplIsoOfRestrictIso_trans
+    {L'' : LocalCoefficientSystem.{u, v, max v w} R X} (hU : IsOpen U) (hKU : closure K ⊆ U)
+    (e : (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L ≅
+      (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L')
+    (e' : (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L' ≅
+      (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L'')
+    (m : ℕ) :
+    twistedHomologyComplIsoOfRestrictIso hU hKU (e ≪≫ e') m =
+      twistedHomologyComplIsoOfRestrictIso hU hKU e m ≪≫
+        twistedHomologyComplIsoOfRestrictIso hU hKU e' m := by
+  have := isIso_twistedHomologyMap_excisionMap_of_closure_subset L hU hKU m
+  ext : 1
+  rw [Iso.trans_hom, ← cancel_epi (twistedHomologyMap (excisionMap U Kᶜ) L m),
+    twistedHomologyMap_excisionMap_comp_twistedHomologyComplIsoOfRestrictIso_hom,
+    twistedHomologyMap_excisionMap_comp_twistedHomologyComplIsoOfRestrictIso_hom_assoc,
+    twistedHomologyMap_excisionMap_comp_twistedHomologyComplIsoOfRestrictIso_hom,
+    ← twistedHomologyCoefficientMap_comp_assoc]
+  congr 2
+
+variable (K) in
+/-- The inclusion `(U', U' ∖ K) ⟶ (U, U ∖ K)` for `U' ⊆ U`, written out so that its ambient
+component is the inclusion `U' → U` up to unfolding, as the fibres of pulled-back systems
+require. -/
+private def interPairInclusion {U' : Set X} (hUU : U' ⊆ U) : interPair U' Kᶜ ⟶ interPair U Kᶜ :=
+  ofHom (TopCat.ofHom ⟨Set.inclusion hUU, continuous_inclusion hUU⟩)
+    (TopCat.ofHom ⟨fun z ↦ ⟨Set.inclusion hUU z.val, z.property⟩, by fun_prop⟩) (by ext; rfl)
+
+variable (K) in
+private lemma interPairInclusion_comp_excisionMap {U' : Set X} (hUU : U' ⊆ U) :
+    interPairInclusion K hUU ≫ excisionMap U Kᶜ = excisionMap U' Kᶜ := by
+  ext : 2 <;> rfl
+
+/-- On `(U', U' ∖ K)`, changing the coefficients along `e'` is changing them along the pullback of
+`e` by the inclusion into `(U, U ∖ K)`, when `e` and `e'` agree on every fibre. -/
+private lemma twistedHomologyCoefficientMap_interPairInclusion {U' : Set X} (hUU : U' ⊆ U)
+    (e : (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L ≅
+      (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L')
+    (e' : (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U', X))).obj L ≅
+      (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U', X))).obj L')
+    (he : ∀ y : TopCat.of U', e'.hom.app (FundamentalGroupoid.mk y) =
+      e.hom.app (FundamentalGroupoid.mk ⟨y.val, hUU y.property⟩))
+    (m : ℕ) :
+    (interPair U' Kᶜ).twistedHomologyCoefficientMap
+        ((fstPullbackCompIso (interPairInclusion K hUU) (excisionMap U Kᶜ) L).inv ≫
+          eqToHom (congrArg (fun h ↦ (LocalCoefficientSystem.pullback (Hom.fst h).hom).obj L)
+            (interPairInclusion_comp_excisionMap K hUU))) m ≫
+      (interPair U' Kᶜ).twistedHomologyCoefficientMap
+        (eqToHom (pullback_obj_fst_excisionMap U' Kᶜ L) ≫ e'.hom ≫
+          eqToHom (pullback_obj_fst_excisionMap U' Kᶜ L').symm) m =
+    (interPair U' Kᶜ).twistedHomologyCoefficientMap
+        ((LocalCoefficientSystem.pullback (Hom.fst (interPairInclusion K hUU)).hom).map
+          (eqToHom (pullback_obj_fst_excisionMap U Kᶜ L) ≫ e.hom ≫
+            eqToHom (pullback_obj_fst_excisionMap U Kᶜ L').symm)) m ≫
+      (interPair U' Kᶜ).twistedHomologyCoefficientMap
+        ((fstPullbackCompIso (interPairInclusion K hUU) (excisionMap U Kᶜ) L').inv ≫
+          eqToHom (congrArg (fun h ↦ (LocalCoefficientSystem.pullback (Hom.fst h).hom).obj L')
+            (interPairInclusion_comp_excisionMap K hUU))) m := by
+  rw [← twistedHomologyCoefficientMap_comp, ← twistedHomologyCoefficientMap_comp]
+  congr 1
+  ext y : 2
+  simp only [NatTrans.comp_app, eqToHom_app]
+  -- As in `twistedHomologyMap_excisionMap_comp_twistedHomologyComplIsoOfRestrictIso_hom`, the
+  -- ambient spaces here are `U'`, `U` and `X` only up to unfolding `TopPair.interPair` and
+  -- `TopPair.ofSubset`. So the goal is not type-correct at the transparency used by `rw` and
+  -- `simp`, and the components are rewritten with `erw`. Then both sides are `e.hom` at the image
+  -- of `y` between `eqToHom`s and identities of definitionally equal fibres, identified by `rfl`.
+  erw [he, fstPullbackCompIso_inv_app, fstPullbackCompIso_inv_app]
+  rfl
+
+/-- **Changing the coefficients near a set does not depend on the neighbourhood.** Let `U' ⊆ U` be
+open with the closure of `K` in `U'`, let `e` identify `L` and `L'` on `U`, and let `e'` identify
+them on `U'` with the same component as `e` at every point of `U'`. Then `e` and `e'` induce the
+same isomorphism `Hₘ(X, X ∖ K; L) ≅ Hₘ(X, X ∖ K; L')`. -/
+lemma twistedHomologyComplIsoOfRestrictIso_eq_of_subset {U' : Set X} (hU : IsOpen U)
+    (hU' : IsOpen U') (hUU : U' ⊆ U) (hKU' : closure K ⊆ U')
+    (e : (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L ≅
+      (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj L')
+    (e' : (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U', X))).obj L ≅
+      (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U', X))).obj L')
+    (he : ∀ y : TopCat.of U', e'.hom.app (FundamentalGroupoid.mk y) =
+      e.hom.app (FundamentalGroupoid.mk ⟨y.val, hUU y.property⟩))
+    (m : ℕ) :
+    twistedHomologyComplIsoOfRestrictIso hU' hKU' e' m =
+      twistedHomologyComplIsoOfRestrictIso hU (hKU'.trans hUU) e m := by
+  let f := interPairInclusion K hUU
+  have hfac := interPairInclusion_comp_excisionMap K hUU
+  have h₁ := twistedHomologyMap_comp_of_comp_eq f (excisionMap U Kᶜ) (K := L) hfac m
+  have h₁' := twistedHomologyMap_comp_of_comp_eq f (excisionMap U Kᶜ) (K := L') hfac m
+  have hU'sq := twistedHomologyMap_excisionMap_comp_twistedHomologyComplIsoOfRestrictIso_hom
+    hU' hKU' e' m
+  have hUsq := twistedHomologyMap_excisionMap_comp_twistedHomologyComplIsoOfRestrictIso_hom
+    hU (hKU'.trans hUU) e m
+  have hnat := twistedHomologyMap_naturality f
+    ((LocalCoefficientSystem.pullback (Hom.fst (excisionMap U Kᶜ)).hom).obj L)
+    (eqToHom (pullback_obj_fst_excisionMap U Kᶜ L) ≫ e.hom ≫
+      eqToHom (pullback_obj_fst_excisionMap U Kᶜ L').symm) m
+  have hcoeff := twistedHomologyCoefficientMap_interPairInclusion (K := K) hUU e e' he m
+  have := isIso_twistedHomologyMap_excisionMap_of_closure_subset L hU' hKU' m
+  ext : 1
+  rw [← cancel_epi (twistedHomologyMap (excisionMap U' Kᶜ) L m)]
+  refine hU'sq.trans ?_
+  rw [← cancel_epi ((interPair U' Kᶜ).twistedHomologyCoefficientMap
+      ((fstPullbackCompIso f (excisionMap U Kᶜ) L).inv ≫ eqToHom (congrArg (fun h ↦
+        (LocalCoefficientSystem.pullback (Hom.fst h).hom).obj L) hfac)) m)]
+  -- Paste the squares: the coefficient changes on `(U', U' ∖ K)` (`hcoeff`), the factorization
+  -- of the excision inclusion of `U'` through that of `U` for `L'` (`h₁'`), naturality of the
+  -- change of coefficients along `f` (`hnat`), the defining square on `U` (`hUsq`), and the
+  -- factorization for `L` (`h₁`).
+  rw [reassoc_of% hcoeff, ← h₁', ← reassoc_of% hnat, ← hUsq, reassoc_of% h₁]
 
 end RestrictIso
 

@@ -40,6 +40,9 @@ of `(·) ^ (2 - k)` has to be chosen.
   the normalized operators multiply the way the raw ones do.
 * `TauCeti.atkinLehnerNormalizer_one`: at `Q = 1` it is `1`.
 * `TauCeti.atkinLehnerNormalizer_weight_two`: in weight `2` it is `1`.
+* `TauCeti.atkinLehnerNormalizer_two_mul`: in even weight `2 m` it is `Q ^ (1 - m)`.
+* `TauCeti.atkinLehnerNormalizer_mul_zpow_sub_one`: in even weight `k` it turns `Q ^ (k - 1)`
+  into `Q ^ (k / 2)`.
 * `TauCeti.conj_atkinLehnerNormalizer`: it is real, so complex conjugation fixes it; this is what
   lets the normalized operators be Petersson-unitary.
 
@@ -111,6 +114,24 @@ there: in weight `2` the raw Atkin–Lehner operator is already an involution. -
 @[simp]
 theorem atkinLehnerNormalizer_weight_two (Q : ℕ) : atkinLehnerNormalizer Q 2 = 1 := by
   simp [atkinLehnerNormalizer_def]
+
+/-- **In even weight `2 m` the normalizer is `Q ^ (1 - m)`**: the square root disappears, since
+`(√Q) ^ (2 - 2 m) = ((√Q) ^ 2) ^ (1 - m)`. -/
+theorem atkinLehnerNormalizer_two_mul (Q : ℕ) (m : ℤ) :
+    atkinLehnerNormalizer Q (2 * m) = (Q : ℂ) ^ (1 - m) := by
+  rw [atkinLehnerNormalizer_def, natCast_eq_ofReal_sqrt_zpow_two Q, ← zpow_mul]
+  congr 1
+  ring
+
+/-- **In even weight `k` the normalizer turns `Q ^ (k - 1)` into `Q ^ (k / 2)`**:
+`Q ^ (1 - k / 2) · Q ^ (k - 1) = Q ^ (k / 2)`, as in `atkinLehnerNormalizer_two_mul`. A raw
+Fricke image carrying the factor `Q ^ (k - 1)` thus carries `Q ^ (k / 2)` once normalized. -/
+theorem atkinLehnerNormalizer_mul_zpow_sub_one (hQ : Q ≠ 0) {k : ℤ} (hk : Even k) :
+    atkinLehnerNormalizer Q k * (Q : ℂ) ^ (k - 1) = (Q : ℂ) ^ (k / 2) := by
+  obtain ⟨m, rfl⟩ := hk
+  rw [← two_mul, atkinLehnerNormalizer_two_mul, ← zpow_add₀ (Nat.cast_ne_zero.mpr hQ)]
+  congr 1
+  omega
 
 /-- **The normalizer is real**: it is a power of the real number `√Q`, so complex conjugation
 fixes it. The Petersson product is conjugate-linear in one argument, so this is what makes the

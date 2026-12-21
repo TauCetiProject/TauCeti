@@ -37,12 +37,12 @@ namespace TauCeti
 transvection `p ↦ p + p.2 • (c, 0)`. -/
 def stripShear (c : ℝ) : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ :=
   (LinearEquiv.transvection (f := LinearMap.snd ℝ ℝ ℝ) (v := (c, (0 : ℝ)))
-    (LinearMap.snd_apply _)).toContinuousLinearEquiv
+    (LinearMap.snd_apply _ _ _ _)).toContinuousLinearEquiv
 
 /-- The shear with twist `c` is Mathlib's transvection `p ↦ p + p.2 • (c, 0)`. -/
 theorem toLinearEquiv_stripShear (c : ℝ) :
     (stripShear c).toLinearEquiv = LinearEquiv.transvection (f := LinearMap.snd ℝ ℝ ℝ)
-      (v := (c, (0 : ℝ))) (LinearMap.snd_apply _) :=
+      (v := (c, (0 : ℝ))) (LinearMap.snd_apply _ _ _ _) :=
   LinearEquiv.toLinearEquiv_toContinuousLinearEquiv _
 
 @[simp]
@@ -53,7 +53,7 @@ theorem stripShear_apply (c : ℝ) (p : ℝ × ℝ) : stripShear c p = (p.1 + c 
 theorem stripShear_symm (c : ℝ) : (stripShear c).symm = stripShear (-c) := by
   apply ContinuousLinearEquiv.toLinearEquiv_injective
   rw [ContinuousLinearEquiv.toLinearEquiv_symm, toLinearEquiv_stripShear, toLinearEquiv_stripShear,
-    LinearEquiv.transvection.symm_eq (LinearMap.snd_apply _) (by simp)]
+    LinearEquiv.transvection.symm_eq (LinearMap.snd_apply _ _ _ _) (by simp)]
   simp_rw [Prod.neg_mk, neg_zero]
 
 @[simp]
@@ -67,8 +67,9 @@ theorem stripShear_trans_stripShear (a b : ℝ) :
     (stripShear a).trans (stripShear b) = stripShear (a + b) := by
   apply ContinuousLinearEquiv.toLinearEquiv_injective
   rw [ContinuousLinearEquiv.trans_toLinearEquiv, toLinearEquiv_stripShear, toLinearEquiv_stripShear,
-    toLinearEquiv_stripShear, LinearEquiv.transvection.trans_of_left_eq (LinearMap.snd_apply _)
-    (LinearMap.snd_apply _) (by simp)]
+    toLinearEquiv_stripShear,
+    LinearEquiv.transvection.trans_of_left_eq (LinearMap.snd_apply _ _ _ _)
+    (LinearMap.snd_apply _ _ _ _) (by simp)]
   simp_rw [Prod.mk_add_mk, add_zero, add_comm b a]
 
 @[simp]

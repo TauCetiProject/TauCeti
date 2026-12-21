@@ -35,12 +35,17 @@ unitary group, Mathlib's `Matrix.blockDiagonal` reindexed from `ι × T` to `T �
 
 * `TauCeti.Fock.coordSum`, `TauCeti.Fock.boxProd`: the splitting of the coordinates as an orthogonal
   sum, and the external product along it.
+* `TauCeti.Fock.blockSplitEquiv`: the splitting `S × ι₁ ⊔ S × ι₂ ≃ S × ι` of the block
+  coordinates induced by a splitting of the coordinates.
 * `TauCeti.Fock.piTensor`: the external product `⊗_τ v_τ` of a finite family.
-* `TauCeti.Fock.blockDiagonalHom`: the block diagonal embedding `U(ε)^T → U(ε ∘ pr₂)`.
+* `TauCeti.Fock.blockDiagonalHom`, `continuous_blockDiagonalHom`: the block diagonal embedding
+  `U(ε)^T → U(ε ∘ pr₂)`, continuous.
 
 ## Main results
 
 * `TauCeti.Fock.boxProd_polyVector`: `v_P ⊗ v_Q = v_{PQ}`.
+* `TauCeti.Fock.integral_gaussian_smul_eq_integral_integral`: a Gaussian integral splits into
+  iterated Gaussian integrals along a splitting of the coordinates.
 * `TauCeti.Fock.norm_piTensor`, `TauCeti.Fock.innerSL_piTensor`,
   `TauCeti.Fock.piTensor_polyVector`: `‖⊗ v_τ‖ = ∏ ‖v_τ‖`, `⟨⊗ v_τ, ⊗ w_τ⟩ = ∏ ⟨v_τ, w_τ⟩` and
   `⊗ v_{P_τ} = v_{∏ P_τ}`.
@@ -57,6 +62,12 @@ PBC), file `src/Lib/Weil/Fock/Basic.lean` (`New.Fock.realCoordSum`, `New.Fock.re
 identity of product measures is replaced by the integral identity
 `TauCeti.Fock.integral_prod_block`, built on `TauCeti.measurePreserving_curry`, and its
 `blockMatrix` by Mathlib's `Matrix.blockDiagonal` reindexed along `Equiv.prodComm`.
+
+`integral_gaussian_smul_eq_integral_integral` is the splitting step of
+`New.Space.Splitting.IsAdapted.map_projReal_eq_integral_frameAt` in
+`src/Lib/Weil/MixedModel/RealTheta.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public noncomputable section
@@ -94,6 +105,17 @@ private theorem sum_coordSumEquiv (e : ι₁ ⊕ ι₂ ≃ ι) (f : ι → ℂ) 
     ∑ i, f i = ∑ j, f (e (Sum.inl j)) + ∑ j, f (e (Sum.inr j)) := by
   rw [← e.sum_comp, Fintype.sum_sum_type]
 
+omit [DecidableEq ι] [DecidableEq ι₁] [DecidableEq ι₂] in
+/-- The Gaussian splits along a splitting of the coordinates: the Gaussian of
+`coordSumEquiv e x` is the product of the Gaussians of the two parts of `x`. -/
+theorem gaussian_coordSumEquiv (e : ι₁ ⊕ ι₂ ≃ ι) (x : (ι₁ → ℂ) × (ι₂ → ℂ)) :
+    gaussian ι (coordSumEquiv ι₁ ι₂ e x) = gaussian ι₁ x.1 * gaussian ι₂ x.2 := by
+  simp only [gaussian_apply, ← Complex.exp_add]
+  congr 1
+  rw [sum_coordSumEquiv e]
+  simp only [coordSumEquiv_apply, Sum.elim_inl, Sum.elim_inr]
+  ring
+
 variable {e : ι₁ ⊕ ι₂ ≃ ι}
 
 omit [Fintype ι] [DecidableEq ι] [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂] in
@@ -126,12 +148,7 @@ def coordSum (he : ε ∘ e = Sum.elim ε₁ ε₂) :
     rw [sum_coordSumEquiv e, sum_coordSumEquiv e]
     simp only [coordSumEquiv_apply, Sum.elim_inl, Sum.elim_inr, h₁, h₂]
     ring
-  vacuum_equiv x := by
-    simp only [gaussian_apply, ← Complex.exp_add]
-    congr 1
-    rw [sum_coordSumEquiv e]
-    simp only [coordSumEquiv_apply, Sum.elim_inl, Sum.elim_inr]
-    ring
+  vacuum_equiv := gaussian_coordSumEquiv e
 
 variable (he : ε ∘ e = Sum.elim ε₁ ε₂)
 
@@ -162,6 +179,26 @@ theorem boxProd_polyVector (P : MvPolynomial ι₁ ℂ) (Q : MvPolynomial ι₂ 
     eval_rename, h₁, h₂, ← coordSum_equiv he, (coordSum he).vacuum_equiv x]
   ring
 
+omit [DecidableEq ι] [DecidableEq ι₁] [DecidableEq ι₂] in
+variable (e) in
+/-- A Gaussian integral splits along a splitting `e : ι₁ ⊕ ι₂ ≃ ι` of the coordinates into
+iterated Gaussian integrals: `∫ e(y) G(y) dμ(y) = ∫ ∫ e(y₁) e(y₂) G(y₁, y₂) dμ(y₂) dμ(y₁)`, when
+`e · G` is integrable. -/
+theorem integral_gaussian_smul_eq_integral_integral {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℂ Y] {G : (ι → ℂ) → Y} (hG : Integrable (fun y ↦ gaussian ι y • G y) (measure ι)) :
+    ∫ y, gaussian ι y • G y ∂measure ι =
+      ∫ y₁, ∫ y₂, (gaussian ι₁ y₁ * gaussian ι₂ y₂) • G (coordSumEquiv ι₁ ι₂ e (y₁, y₂))
+        ∂measure ι₂ ∂measure ι₁ := by
+  classical
+  have he : (1 : ι → ℤˣ) ∘ e = Sum.elim (1 : ι₁ → ℤˣ) (1 : ι₂ → ℤˣ) := by
+    ext (j | j) <;> simp
+  rw [(coordSum he).integral_eq_integral_prod (μ₁ := measure ι₁) (μ₂ := measure ι₂),
+    integral_prod]
+  · simp only [coordSum_equiv, gaussian_coordSumEquiv]
+  · exact ((coordSum he).measurePreserving_equiv (μ := measure ι) (μ₁ := measure ι₁)
+      (μ₂ := measure ι₂)).integrable_comp_emb
+        (coordSum he).equiv.toMeasurableEquiv.measurableEmbedding |>.2 hG
+
 end Splitting
 
 /-! ### Products over a finite set -/
@@ -170,6 +207,43 @@ section Product
 
 /-- The signs `(τ, i) ↦ ε i` on `T × ι`. -/
 abbrev blockSign (S : Type*) (ε : ι → ℤˣ) : S × ι → ℤˣ := fun p ↦ ε p.2
+
+omit [Fintype ι] [DecidableEq ι] in
+variable (S : Type*) in
+/-- The block signs of the positive signs are positive. -/
+@[simp]
+theorem blockSign_one : blockSign S (1 : ι → ℤˣ) = 1 :=
+  (rfl)
+
+section BlockSplit
+
+variable (S : Type*) {ι₁ ι₂ : Type*} (e : ι₁ ⊕ ι₂ ≃ ι)
+
+/-- The splitting `S × ι₁ ⊔ S × ι₂ ≃ S × ι` of the block coordinates induced by a splitting
+`e : ι₁ ⊕ ι₂ ≃ ι` of the coordinates. -/
+def blockSplitEquiv : (S × ι₁) ⊕ (S × ι₂) ≃ S × ι :=
+  (Equiv.prodSumDistrib S ι₁ ι₂).symm.trans ((Equiv.refl S).prodCongr e)
+
+omit [Fintype ι] [DecidableEq ι] in
+@[simp]
+theorem blockSplitEquiv_inl (p : S × ι₁) : blockSplitEquiv S e (.inl p) = (p.1, e (.inl p.2)) :=
+  (rfl)
+
+omit [Fintype ι] [DecidableEq ι] in
+@[simp]
+theorem blockSplitEquiv_inr (p : S × ι₂) : blockSplitEquiv S e (.inr p) = (p.1, e (.inr p.2)) :=
+  (rfl)
+
+omit [Fintype ι] [DecidableEq ι] in
+variable {e} in
+/-- The induced splitting of the block coordinates carries the signs `(τ, i) ↦ ε i` to those of
+`ε₁` followed by those of `ε₂`. -/
+theorem blockSign_comp_blockSplitEquiv {ε₁ : ι₁ → ℤˣ} {ε₂ : ι₂ → ℤˣ}
+    (he : ε ∘ e = Sum.elim ε₁ ε₂) :
+    blockSign S ε ∘ blockSplitEquiv S e = Sum.elim (blockSign S ε₁) (blockSign S ε₂) :=
+  funext fun p ↦ by rcases p with p | p <;> exact congrFun he _
+
+end BlockSplit
 
 variable {T : Type*} [Fintype T] [DecidableEq T]
 
@@ -352,6 +426,15 @@ theorem val_blockDiagonalHom (u : T → unitaryGroup ε) :
       reindex (Equiv.prodComm ι T) (Equiv.prodComm ι T)
         (blockDiagonal fun τ ↦ ((u τ : GL ι ℂ) : Matrix ι ι ℂ)) :=
   unitaryGroupOf.val_ofMatrix _ _ _
+
+variable (T) in
+/-- The block diagonal embedding is continuous. -/
+@[fun_prop]
+theorem continuous_blockDiagonalHom : Continuous (blockDiagonalHom (ε := ε) T) := by
+  refine (unitaryGroupOf.isClosedEmbedding_val isUnit_signMatrix).continuous_iff.mpr ?_
+  simp only [Function.comp_def, val_blockDiagonalHom]
+  exact (continuous_pi fun τ ↦ (Units.continuous_val.comp continuous_subtypeVal).comp
+    (continuous_apply τ)).matrix_blockDiagonal.matrix_reindex _ _
 
 /-- A block diagonal element acts block by block. -/
 theorem blockDiagonalHom_smul_apply (u : T → unitaryGroup ε) (y : T × ι → ℂ) (τ : T) :

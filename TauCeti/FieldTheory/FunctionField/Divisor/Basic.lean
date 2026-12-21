@@ -77,6 +77,15 @@ lemma degree_eq_sum_support (D : Divisor k F) :
     degree D = ∑ P ∈ D.support, D P * P.degree := by
   rw [degree_apply, Finsupp.sum]
 
+/-- The degree is `Σ_P D(P) deg(P)`, the sum over all places, of which only the finitely many in
+the support of `D` contribute. -/
+lemma degree_eq_finsum (D : Divisor k F) :
+    degree D = ∑ᶠ P : Place k F, D.coeff P * P.degree := by
+  rw [degree_eq_sum_support, finsum_eq_sum_of_support_subset (s := D.support) _
+    fun P hP ↦ Finset.mem_coe.2 (Finsupp.mem_support_iff.2 ?_)]
+  · simp only [WeilDivisor.coeff_eq_apply]
+  · simpa only [WeilDivisor.coeff_eq_apply] using left_ne_zero_of_mul (Function.mem_support.1 hP)
+
 @[simp]
 lemma degree_zero : degree (0 : Divisor k F) = 0 :=
   map_zero degree

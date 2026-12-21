@@ -222,6 +222,14 @@ def homLinearIsometryEquiv : (X ⟶ Y) ≃ₗᵢ[ℂ] AdjointableMap A X Y where
 @[simp] theorem homLinearIsometryEquiv_symm_apply (f : AdjointableMap A X Y) :
     homLinearIsometryEquiv.symm f = ofHom f := (rfl)
 
+/-- Passing to the underlying adjointable map is continuous. -/
+@[fun_prop] theorem continuous_hom : Continuous (Hom.hom : (X ⟶ Y) → AdjointableMap A X Y) :=
+  (homLinearIsometryEquiv (X := X) (Y := Y)).continuous
+
+/-- Bundling an adjointable map as a morphism is continuous. -/
+@[fun_prop] theorem continuous_ofHom : Continuous (ofHom : AdjointableMap A X Y → (X ⟶ Y)) :=
+  (homLinearIsometryEquiv (X := X) (Y := Y)).symm.continuous
+
 @[expose] section
 
 /-- The operator norms on a Hom space satisfy the normed-space axioms. -/

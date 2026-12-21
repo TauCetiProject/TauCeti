@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.MassFormula.Main
 public import TauCeti.NumberTheory.LocalField.Unramified.IntermediateField
 import Mathlib.Data.Set.Card.Arithmetic
+import Mathlib.FieldTheory.Relrank
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.NumberTheory.LocalField.Discriminant.Tower
@@ -42,6 +43,13 @@ degree `f` are as many as the members of `σ_F(e)` for any unramified extension 
   intermediate field of `SeparableClosure K / F` to `SeparableClosure F` lands in `σ_F(e)`
   precisely when its restriction of scalars to `K` has degree `[F : K] * e` and residue degree
   `f(F / K)`.
+* `TauCeti.discriminantExponent_restrictScalars`: over a finite extension `F / K`, the tower law
+  `d(E / K) = [E : F] · d(F / K) + f(F / K) · d(E / F)` for an intermediate field `E` of
+  `SeparableClosure K / F`, with `d(E / F)` read in the separable closure of `F`.
+  `TauCeti.discriminantExponent_restrictScalars_map` is the same law for the image in
+  `SeparableClosure K` of an intermediate field of the separable closure of `F`.
+* `IntermediateField.finrank_mul_discriminantExponent_le_of_le`: for subextensions `L ≤ M`,
+  `[M : K] · d(L / K) ≤ [L : K] · d(M / K)`, a consequence of the tower law.
 * `TauCeti.one_div_natCard_residueField_pow_discriminantExponent_restrictScalars`: the discriminant
   weight `q ^ (-d)` over `K` factors into the wild-exponent weight `(q ^ f) ^ (-c)` over `F` times
   `q ^ (-f(e - 1))`.
@@ -83,11 +91,13 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 /-! ### Transport from `SeparableClosure K` to the separable closure of a finite base
 
-Throughout, `F` is a finite extension of `K` with an embedding into `SeparableClosure K` (assumed
-unramified over `K` once discriminants enter), and `Φ` identifies the separable closure of `F` with
-`SeparableClosure K` over `F`. An intermediate field `E` of `SeparableClosure K / F` is then read
-over `K` as `E.restrictScalars K`, and over `F` inside the separable closure of `F` as its image
-under `Φ.symm`. -/
+Throughout, `F` is a finite extension of `K` with an embedding into `SeparableClosure K`, and `Φ`
+identifies the separable closure of `F` with `SeparableClosure K` over `F`. The tower law for
+discriminant exponents holds over any such `F`; `F` is assumed unramified over `K` only from the
+weight factorization `one_div_natCard_residueField_pow_discriminantExponent_restrictScalars` on.
+An intermediate field `E` of `SeparableClosure K / F` is then read over `K` as
+`E.restrictScalars K`, and over `F` inside the separable closure of `F` as its image under
+`Φ.symm`. -/
 
 section Transport
 
@@ -178,21 +188,32 @@ private def subtypeEquivTotallyRamifiedOfDegree (e : ℕ) :
       rw [OrderIso.coe_toEquiv, OrderIso.trans_apply, orderIsoMapComap_apply,
         map_mem_totallyRamifiedOfDegree_iff F Φ _ e, restrictScalars_restrictScalarsOrderIso_symm])
 
-variable [IsUnramified K F]
-
-/-- Over an unramified base `F`, the discriminant exponent of `E.restrictScalars K` over `K` is
-`f(F / K)` times that of the transported intermediate field over `F`, since `d(F / K) = 0` in the
-tower law for discriminants. -/
-private theorem discriminantExponent_restrictScalars
-    (hE : Module.Finite F (E.map Φ.symm.toAlgHom)) :
+/-- **The discriminant tower law over a finite base, read inside `SeparableClosure K`**: over a
+finite extension `F / K`, the discriminant exponent of `E.restrictScalars K` over `K` is
+`[E : F] · d(F / K) + f(F / K) · d(E / F)`, where `d(E / F)` is the discriminant exponent of the
+transported intermediate field of the separable closure of `F`. -/
+theorem discriminantExponent_restrictScalars :
+    letI : Algebra.IsSeparable K F :=
+      Algebra.isSeparable_tower_bot_of_isSeparable K F (SeparableClosure K)
     (E.restrictScalars K).discriminantExponent =
-      inertiaDegree K F * (E.map Φ.symm.toAlgHom).discriminantExponent := by
-  let e₁ := restrictScalarsAlgEquiv K E
+      Module.finrank F (E.map Φ.symm.toAlgHom) * discriminantExponent K F +
+        inertiaDegree K F * (E.map Φ.symm.toAlgHom).discriminantExponent := by
   let e₂ : E ≃ₐ[F] E.map Φ.symm.toAlgHom := intermediateFieldMap Φ.symm E
+  by_cases hE : ¬Module.Finite F (E.map Φ.symm.toAlgHom)
+  · -- An infinite `E / F` is infinite over `K`, and every term is the junk value `0`.
+    have hK : ¬Module.Finite K (E.restrictScalars K) := fun _ ↦ hE <| by
+      have : Module.Finite K E := Module.Finite.equiv (restrictScalarsAlgEquiv K E).toLinearEquiv
+      have : Module.Finite F E := Module.Finite.of_restrictScalars_finite K F E
+      exact Module.Finite.equiv e₂.toLinearEquiv
+    rw [IntermediateField.discriminantExponent_of_not_finite hK,
+      IntermediateField.discriminantExponent_of_not_finite hE, Module.finrank_of_not_finite hE]
+    simp
+  rw [not_not] at hE
   have : Module.Finite K F := finite_of_valuativeExtension K F
   have : Module.Finite F E := Module.Finite.equiv e₂.symm.toLinearEquiv
   have : Module.Finite K E := Module.Finite.trans F E
-  have : Module.Finite K (E.restrictScalars K) := Module.Finite.equiv e₁.symm.toLinearEquiv
+  have : Module.Finite K (E.restrictScalars K) :=
+    Module.Finite.equiv (restrictScalarsAlgEquiv K E).symm.toLinearEquiv
   rw [IntermediateField.discriminantExponent_eq, IntermediateField.discriminantExponent_eq]
   -- The local-field structures: `E.restrictScalars K` over `K`, the transported field over `F`,
   -- and `E` itself over `F`, which is also an extension of `K` through `F`.
@@ -205,7 +226,8 @@ private theorem discriminantExponent_restrictScalars
   let _ := finiteIntermediateFieldTopology F (SeparableClosure F) (E.map Φ.symm.toAlgHom)
   have := finiteIntermediateField_isNonarchimedeanLocalField F (SeparableClosure F)
     (E.map Φ.symm.toAlgHom)
-  have := finiteIntermediateField_valuativeExtension F (SeparableClosure F) (E.map Φ.symm.toAlgHom)
+  have := finiteIntermediateField_valuativeExtension F (SeparableClosure F)
+    (E.map Φ.symm.toAlgHom)
   let _ := finiteIntermediateFieldValuativeRel F (SeparableClosure K) E
   let _ := finiteIntermediateFieldTopology F (SeparableClosure K) E
   have := finiteIntermediateField_isNonarchimedeanLocalField F (SeparableClosure K) E
@@ -219,10 +241,37 @@ private theorem discriminantExponent_restrictScalars
     Algebra.isSeparable_tower_top_of_isSeparable K F (SeparableClosure K)
   have : Algebra.IsSeparable F E :=
     Algebra.isSeparable_tower_bot_of_isSeparable F E (SeparableClosure K)
-  rw [TauCeti.discriminantExponent_eq_of_algEquiv K _ E e₁]
-  convert TauCeti.discriminantExponent_tower K F E using 1
-  rw [(discriminantExponent_eq_zero_iff K F).2 ‹_›, mul_zero, zero_add,
-    TauCeti.discriminantExponent_eq_of_algEquiv F E _ e₂]
+  rw [TauCeti.discriminantExponent_eq_of_algEquiv K _ E (restrictScalarsAlgEquiv K E),
+    ← TauCeti.discriminantExponent_eq_of_algEquiv F E _ e₂, ← e₂.toLinearEquiv.finrank_eq]
+  exact TauCeti.discriminantExponent_tower K F E
+
+/-- The discriminant tower law over a finite base `F / K`, for the image `T.map Φ` in
+`SeparableClosure K` of an intermediate field `T` of the separable closure of `F`:
+`d(T / K) = [T : F] · d(F / K) + f(F / K) · d(T / F)`. -/
+theorem discriminantExponent_restrictScalars_map (T : IntermediateField F (SeparableClosure F)) :
+    letI : Algebra.IsSeparable K F :=
+      Algebra.isSeparable_tower_bot_of_isSeparable K F (SeparableClosure K)
+    ((T.map Φ.toAlgHom).restrictScalars K).discriminantExponent =
+      Module.finrank F T * discriminantExponent K F +
+        inertiaDegree K F * T.discriminantExponent := by
+  have hT : (T.map Φ.toAlgHom).map Φ.symm.toAlgHom = T := by
+    rw [IntermediateField.map_map, Φ.symm_comp, IntermediateField.map_id]
+  have h := discriminantExponent_restrictScalars F Φ (T.map Φ.toAlgHom)
+  rwa [hT] at h
+
+/-- Over a finite extension `F / K`, an intermediate field `E` of `SeparableClosure K / F` has
+`[E : F] · d(F / K) ≤ d(E / K)`, by the tower law. -/
+private theorem finrank_mul_discriminantExponent_le_restrictScalars :
+    letI : Algebra.IsSeparable K F :=
+      Algebra.isSeparable_tower_bot_of_isSeparable K F (SeparableClosure K)
+    Module.finrank F E * discriminantExponent K F ≤ (E.restrictScalars K).discriminantExponent := by
+  have := isSepClosure_tower_top K F (SeparableClosure K)
+  let Ψ := IsSepClosure.equiv F (SeparableClosure F) (SeparableClosure K)
+  rw [discriminantExponent_restrictScalars F Ψ E,
+    ← (intermediateFieldMap Ψ.symm E).toLinearEquiv.finrank_eq]
+  exact Nat.le_add_right _ _
+
+variable [IsUnramified K F]
 
 /-- For `E` whose transport lies in `σ_F(e)`, the weight `q ^ (-d)` of `E.restrictScalars K`
 splits as `(q ^ f) ^ (-c) · q ^ (-f(e - 1))`, where `f = f(F / K)`, `q ^ f` is the residue
@@ -238,7 +287,9 @@ theorem one_div_natCard_residueField_pow_discriminantExponent_restrictScalars {e
     simp at hE
   have hc := IntermediateField.wildExponent_add_eq_discriminantExponent_add_one hE
   have hd := discriminantExponent_restrictScalars F Φ E
-    (mem_totallyRamifiedOfDegree_iff.1 hE).2.finite
+  have : Algebra.IsSeparable K F :=
+    Algebra.isSeparable_tower_bot_of_isSeparable K F (SeparableClosure K)
+  rw [(discriminantExponent_eq_zero_iff K F).2 ‹_›, mul_zero, zero_add] at hd
   have hdc : (E.map Φ.symm.toAlgHom).discriminantExponent =
       (E.map Φ.symm.toAlgHom).wildExponent + (e - 1) := by
     omega
@@ -278,6 +329,29 @@ private theorem tsum_one_div_natCard_residueField_pow_discriminantExponent_eq (e
     _ = _ := by rw [tsum_one_div_natCard_residueField_pow_wildExponent, mul_one_div]
 
 end Transport
+
+/-- **Discriminant exponents in a tower grow at least with the degree**: for subextensions
+`L ≤ M` of `SeparableClosure K`, `[M : K] · d(L / K) ≤ [L : K] · d(M / K)`. For finite `M` this
+is `[M : L] · d(L / K) ≤ d(M / K)`, read off the tower law
+`d(M / K) = [M : L] · d(L / K) + f(L / K) · d(M / L)`; for infinite `M` both sides are zero. -/
+theorem _root_.IntermediateField.finrank_mul_discriminantExponent_le_of_le
+    {L M : IntermediateField K (SeparableClosure K)} (h : L ≤ M) :
+    Module.finrank K M * L.discriminantExponent ≤
+      Module.finrank K L * M.discriminantExponent := by
+  by_cases hM : Module.Finite K M
+  swap
+  · simp [Module.finrank_of_not_finite hM]
+  have : Module.Finite K L :=
+    Module.Finite.of_injective (IntermediateField.inclusion h).toLinearMap
+      (IntermediateField.inclusion h).injective
+  let := finiteIntermediateFieldValuativeRel K (SeparableClosure K) L
+  let := finiteIntermediateFieldTopology K (SeparableClosure K) L
+  have := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K) L
+  have := finiteIntermediateField_valuativeExtension K (SeparableClosure K) L
+  have hd := finrank_mul_discriminantExponent_le_restrictScalars L (extendScalars h)
+  rw [extendScalars_restrictScalars, ← relfinrank_eq_finrank_of_le h] at hd
+  rw [← finrank_bot_mul_relfinrank h, IntermediateField.discriminantExponent_eq L, mul_assoc]
+  exact Nat.mul_le_mul_left _ hd
 
 /-- The subextensions of degree `f * e` and residue degree `f ≥ 1` are those of the same degree
 and residue degree that contain the unramified extension of degree `f`. -/

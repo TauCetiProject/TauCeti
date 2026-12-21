@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Homology
 public import TauCeti.LowDimTopology.Heegaard.Twisted.ConnectedSum.Basic
+import TauCeti.Algebra.MonoidAlgebra.Exactness.Pi
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -38,7 +39,7 @@ each connected sum tensors the twisted hat complex with the Koszul complex of `1
 `TauCeti.HeegaardRegionSystem.homologyMap_sumCircleTimesSphereTwistedProjection_bijective` this does
 not change the twisted homology. The hypotheses of that comparison are inherited by the connected
 sum: `r₀` keeps a basepoint
-(`TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphereRegion_mem_range_basepoint`), and the
+(`TauCeti.HeegaardRegionSystem.inl_mem_range_basepoint_iterateSumCircleTimesSphere`), and the
 sum stays nice (`TauCeti.HeegaardRegionSystem.isNice_iterateSumCircleTimesSphere_iff`) and weakly
 admissible (`TauCeti.HeegaardRegionSystem.weaklyAdmissible_iterateSumCircleTimesSphere_iff`). So
 the comparison iterates. Suppose that `r₀` contains a basepoint, that the original diagram is nice
@@ -121,7 +122,7 @@ noncomputable def iterateSumCircleTimesSpherePeriodicDomainsEquiv :
       ((AddEquiv.prodCongr (iterateSumCircleTimesSpherePeriodicDomainsEquiv k)
         (AddEquiv.refl ℤ)).trans
         ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSpherePeriodicDomainsEquiv
-          (iterateSumCircleTimesSphereRegion r₀ k)))
+          (IteratedSum.inl r₀ k)))
 
 /-- The periodic domains of the `0`-fold connected sum are those of the original diagram. -/
 @[simp]
@@ -137,14 +138,14 @@ theorem iterateSumCircleTimesSpherePeriodicDomainsEquiv_succ_apply (k : ℕ)
     (c : H.periodicDomains × (Fin (k + 1) → ℤ)) :
     H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ (k + 1) c =
       (H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSpherePeriodicDomainsEquiv
-        (iterateSumCircleTimesSphereRegion r₀ k)
+        (IteratedSum.inl r₀ k)
         (H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ k (c.1, Fin.init c.2),
           c.2 (Fin.last k)) := by
   -- Unfold one step of the recursion; the result lands in the periodic domains of the connected sum
   -- of the `k`-fold sum, which are those of the `(k + 1)`-fold sum only up to unfolding.
   have h : H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ (k + 1) c =
       (H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSpherePeriodicDomainsEquiv
-        (iterateSumCircleTimesSphereRegion r₀ k)
+        (IteratedSum.inl r₀ k)
         (AddEquiv.prodCongr (H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ k)
           (AddEquiv.refl ℤ) (AddEquiv.prodAssoc.symm (AddEquiv.prodCongr (AddEquiv.refl _)
             (LinearEquiv.piFinSnoc ℤ fun _ => ℤ).toAddEquiv c))) :=
@@ -161,7 +162,7 @@ theorem iterateSumCircleTimesSpherePeriodicDomainsEquiv_succ_symm_apply_fst (k :
     ((H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ (k + 1)).symm P).1 =
       ((H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ k).symm
         (((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSpherePeriodicDomainsEquiv
-          (iterateSumCircleTimesSphereRegion r₀ k)).symm P).1).1 := by
+          (IteratedSum.inl r₀ k)).symm P).1).1 := by
   obtain ⟨c, rfl⟩ := (H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ (k + 1)).surjective P
   rw [AddEquiv.symm_apply_apply, iterateSumCircleTimesSpherePeriodicDomainsEquiv_succ_apply,
     AddEquiv.symm_apply_apply, AddEquiv.symm_apply_apply]
@@ -185,7 +186,7 @@ noncomputable def iterateSumCircleTimesSphereTwistedRetraction :
   | 0 => RingHom.id _
   | k + 1 => (iterateSumCircleTimesSphereTwistedRetraction k).comp
       ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedRetraction
-        (iterateSumCircleTimesSphereRegion r₀ k))
+        (IteratedSum.inl r₀ k))
 
 /-- The retraction of the `0`-fold connected sum is the identity. -/
 theorem iterateSumCircleTimesSphereTwistedRetraction_zero :
@@ -198,7 +199,7 @@ theorem iterateSumCircleTimesSphereTwistedRetraction_succ (k : ℕ) :
     H.iterateSumCircleTimesSphereTwistedRetraction r₀ (k + 1) =
       (H.iterateSumCircleTimesSphereTwistedRetraction r₀ k).comp
         ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedRetraction
-          (iterateSumCircleTimesSphereRegion r₀ k)) :=
+          (IteratedSum.inl r₀ k)) :=
   (rfl)
 
 /-- The retraction of the `(k + 1)`-fold connected sum applied to `a` is that of the `k`-fold one
@@ -209,7 +210,7 @@ theorem iterateSumCircleTimesSphereTwistedRetraction_succ_apply (k : ℕ)
     H.iterateSumCircleTimesSphereTwistedRetraction r₀ (k + 1) a =
       H.iterateSumCircleTimesSphereTwistedRetraction r₀ k
         ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedRetraction
-          (iterateSumCircleTimesSphereRegion r₀ k) a) :=
+          (IteratedSum.inl r₀ k) a) :=
   (rfl)
 
 /-- The retraction of the `0`-fold connected sum is the identity. -/
@@ -239,7 +240,7 @@ theorem iterateSumCircleTimesSphereTwistedRetraction_single :
       iterateSumCircleTimesSpherePeriodicDomainsEquiv_succ_symm_apply_fst]
     exact (congrArg _
       ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedRetraction_single
-        (iterateSumCircleTimesSphereRegion r₀ k) P a)).trans
+        (IteratedSum.inl r₀ k) P a)).trans
         (iterateSumCircleTimesSphereTwistedRetraction_single k _ a)
 
 /-- **The retraction forgets the sphere classes.** It sends the monomial of the periodic domain
@@ -274,7 +275,7 @@ noncomputable def iterateSumCircleTimesSphereRingHom :
       MonoidAlgebra (ZMod 2) (Multiplicative (H.iterateSumCircleTimesSphere r₀ k).periodicDomains)
   | 0 => RingHom.id _
   | k + 1 => ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereRingHom
-      (iterateSumCircleTimesSphereRegion r₀ k)).comp (iterateSumCircleTimesSphereRingHom k)
+      (IteratedSum.inl r₀ k)).comp (iterateSumCircleTimesSphereRingHom k)
 
 /-- The map of group rings of the `0`-fold connected sum is the identity. -/
 @[simp]
@@ -289,7 +290,7 @@ theorem iterateSumCircleTimesSphereRingHom_succ_apply (k : ℕ)
     (a : MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
     H.iterateSumCircleTimesSphereRingHom r₀ (k + 1) a =
       (H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereRingHom
-        (iterateSumCircleTimesSphereRegion r₀ k) (H.iterateSumCircleTimesSphereRingHom r₀ k a) :=
+        (IteratedSum.inl r₀ k) (H.iterateSumCircleTimesSphereRingHom r₀ k a) :=
   (rfl)
 
 /-- The map of group rings sends the monomial `t^Q` to the monomial of the periodic domain attached
@@ -326,82 +327,20 @@ theorem iterateSumCircleTimesSphereTwistedRetraction_iterateSumCircleTimesSphere
       sumCircleTimesSphereTwistedRetraction_sumCircleTimesSphereRingHom,
       iterateSumCircleTimesSphereTwistedRetraction_iterateSumCircleTimesSphereRingHom k]
 
-/-- The generators `1 + tᵢ` of the kernel for the `(k + 1)`-fold connected sum are the images of
-those for the `k`-fold sum under the map of group rings of the last sum, together with the
-generator `1 + t` of the last sum. -/
-private theorem range_one_add_single_iterateSumCircleTimesSphere_succ (k : ℕ) :
-    (Set.range fun i : Fin (k + 1) => 1 + single (Multiplicative.ofAdd
-        (H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ (k + 1) (0, Pi.single i 1)))
-          (1 : ZMod 2)) =
-      insert (1 + single (Multiplicative.ofAdd
-          ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSpherePeriodicDomainsEquiv
-            (iterateSumCircleTimesSphereRegion r₀ k) (0, 1))) (1 : ZMod 2))
-        ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereRingHom
-            (iterateSumCircleTimesSphereRegion r₀ k) ''
-          Set.range fun i : Fin k => 1 + single (Multiplicative.ofAdd
-            (H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ k (0, Pi.single i 1)))
-              (1 : ZMod 2)) := by
-  rw [← Set.range_comp, ← Fin.range_snoc]
-  refine congrArg Set.range (funext fun i => Fin.lastCases ?_ (fun i => ?_) i)
-  · -- The last basis vector restricts to `0` on the first `k` sums.
-    have hinit : Fin.init (Pi.single (Fin.last k) 1 : Fin (k + 1) → ℤ) = 0 :=
-      funext fun j => Pi.single_eq_of_ne (Fin.castSucc_ne_last j) _
-    rw [Fin.snoc_last, iterateSumCircleTimesSpherePeriodicDomainsEquiv_succ_apply, hinit]
-    dsimp only
-    rw [Pi.single_eq_same, Prod.mk_zero_zero, map_zero]
-    -- Both sides are `1 + t` for the sphere class of the last sum, read in the group rings of
-    -- the periodic domains of the `(k + 1)`-fold sum and of the connected sum of the `k`-fold
-    -- one, which are the same by definition.
-    rfl
-  · -- The `i`-th basis vector of `ℤᵏ⁺¹` restricts to that of `ℤᵏ` and vanishes on the last sum.
-    have hinit : Fin.init (Pi.single i.castSucc 1 : Fin (k + 1) → ℤ) = Pi.single i 1 :=
-      funext fun j => by simp only [Fin.init, Pi.single_apply, Fin.castSucc_inj]
-    rw [Fin.snoc_castSucc, comp_apply, map_add, map_one, sumCircleTimesSphereRingHom_single,
-      iterateSumCircleTimesSpherePeriodicDomainsEquiv_succ_apply, hinit]
-    dsimp only
-    rw [Pi.single_eq_of_ne (Fin.castSucc_ne_last i).symm]
-    -- The two sides agree up to unfolding the `(k + 1)`-fold sum, as in the last case.
-    rfl
-
 /-- **The kernel of the retraction is generated by the `1 + tᵢ`**, where `tᵢ` is the monomial of
 the sphere class of the `i`-th sum. Setting every `tᵢ = 1` identifies the group ring of the
 periodic domains of the `k`-fold connected sum with `S¹ × S²`, modulo the `1 + tᵢ`, with the group
 ring of the periodic domains of the original diagram. -/
-theorem ker_iterateSumCircleTimesSphereTwistedRetraction :
-    ∀ k, RingHom.ker (H.iterateSumCircleTimesSphereTwistedRetraction r₀ k) =
+theorem ker_iterateSumCircleTimesSphereTwistedRetraction (k : ℕ) :
+    RingHom.ker (H.iterateSumCircleTimesSphereTwistedRetraction r₀ k) =
       Ideal.span (Set.range fun i : Fin k => 1 + single (Multiplicative.ofAdd
-        (H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ k (0, Pi.single i 1))) (1 : ZMod 2))
-  | 0 => by
-    rw [Set.range_eq_empty, Ideal.span_empty, iterateSumCircleTimesSphereTwistedRetraction_zero]
-    exact (RingHom.injective_iff_ker_eq_bot _).mp injective_id
-  | k + 1 => by
-    -- The retraction of the `(k + 1)`-fold sum is `ε_k ∘ ε` for the retraction `ε` of the last
-    -- sum, which is surjective with section `ι`. So its kernel is the preimage under `ε` of the
-    -- kernel of `ε_k`, which is generated by `ι` of the generators of the kernel of `ε_k` and by
-    -- the generator `1 + t` of the kernel of `ε`.
-    set ε := (H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedRetraction
-      (iterateSumCircleTimesSphereRegion r₀ k)
-    set ι := (H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereRingHom
-      (iterateSumCircleTimesSphereRegion r₀ k)
-    have hει : ε.comp ι = RingHom.id _ := RingHom.ext fun a =>
-      sumCircleTimesSphereTwistedRetraction_sumCircleTimesSphereRingHom _ _ a
-    have hε : Surjective ε := fun a => ⟨ι a, RingHom.congr_fun hει a⟩
-    set S := Set.range fun i : Fin k => 1 + single (Multiplicative.ofAdd
-      (H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ k (0, Pi.single i 1))) (1 : ZMod 2)
-    have hS : Ideal.span S = ((Ideal.span S).map ι).map ε := by
-      rw [Ideal.map_map, hει, Ideal.map_id]
-    set x := 1 + single (Multiplicative.ofAdd
-      ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSpherePeriodicDomainsEquiv
-        (iterateSumCircleTimesSphereRegion r₀ k) (0, 1))) (1 : ZMod 2)
-    have hker : RingHom.ker ((H.iterateSumCircleTimesSphereTwistedRetraction r₀ k).comp ε) =
-        Ideal.span (insert x (ι '' S)) := by
-      rw [← RingHom.comap_ker, ker_iterateSumCircleTimesSphereTwistedRetraction k, hS,
-        Ideal.comap_map_of_surjective _ hε, ← RingHom.ker_eq_comap_bot,
-        ker_sumCircleTimesSphereTwistedRetraction, Ideal.map_span, ← Ideal.span_union,
-        Set.union_singleton]
-    rw [range_one_add_single_iterateSumCircleTimesSphere_succ]
-    -- The retraction of the `(k + 1)`-fold sum is `ε_k ∘ ε` by definition.
-    exact hker
+        (H.iterateSumCircleTimesSpherePeriodicDomainsEquiv r₀ k (0, Pi.single i 1)))
+          (1 : ZMod 2)) := by
+  -- The retraction is induced by the projection `(Q, a) ↦ Q` along the identification of the
+  -- periodic domains with `Π × ℤᵏ`, whose kernel is generated by the `tᵢ - 1 = 1 + tᵢ`.
+  rw [TauCeti.MonoidAlgebra.ker_eq_span_pi_of_map_single _ _ _
+      (H.iterateSumCircleTimesSphereTwistedRetraction_single r₀ k)]
+  simp only [ZModModule.sub_eq_add, add_comm (single _ _)]
 
 end Retraction
 
@@ -416,7 +355,7 @@ noncomputable def ReferenceDomains.iterateSumCircleTimesSphere (r : H.ReferenceD
     (r₀ : Region) : ∀ k, (H.iterateSumCircleTimesSphere r₀ k).ReferenceDomains
   | 0 => r
   | k + 1 => (ReferenceDomains.iterateSumCircleTimesSphere r r₀ k).sumCircleTimesSphere
-      (iterateSumCircleTimesSphereRegion r₀ k)
+      (IteratedSum.inl r₀ k)
 
 variable (r : H.ReferenceDomains) (r₀ : Region)
 
@@ -431,7 +370,7 @@ sum of the `k`-fold one by its reference domains. -/
 theorem ReferenceDomains.iterateSumCircleTimesSphere_succ (k : ℕ) :
     r.iterateSumCircleTimesSphere r₀ (k + 1) =
       (r.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphere
-        (iterateSumCircleTimesSphereRegion r₀ k) :=
+        (IteratedSum.inl r₀ k) :=
   (rfl)
 
 /-- The reference generator of `(x, ε)` is `(x₀, p, …, p)` for the reference generator `x₀` of
@@ -509,14 +448,14 @@ theorem iterateSumCircleTimesSphereTwistedProjection_succ_apply (k : ℕ)
     H.iterateSumCircleTimesSphereTwistedProjection r₀ (k + 1) c =
       H.iterateSumCircleTimesSphereTwistedProjection r₀ k
         ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedProjection
-          (iterateSumCircleTimesSphereRegion r₀ k) c) := by
+          (IteratedSum.inl r₀ k) c) := by
   refine Finsupp.ext fun y => ?_
   rw [iterateSumCircleTimesSphereTwistedProjection_apply,
     iterateSumCircleTimesSphereTwistedProjection_apply,
     iterateSumCircleTimesSphereTwistedRetraction_succ_apply,
     iterateSumCircleTimesSphereGenerator_succ]
   exact congrArg _ ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedProjection_apply
-    (iterateSumCircleTimesSphereRegion r₀ k) c _).symm
+    (IteratedSum.inl r₀ k) c _).symm
 
 variable [DecidableEq Region] [Fintype Region] {χ : Region → ℤ} (r : H.ReferenceDomains)
   {r₀} (hr₀ : r₀ ∈ Set.range H.basepoint) (hN : H.IsNice χ) (hW : H.WeaklyAdmissible)
@@ -539,13 +478,13 @@ theorem iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential
     have hstep := LinearMap.congr_fun
       (sumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential
         (H.iterateSumCircleTimesSphere r₀ k) (r.iterateSumCircleTimesSphere r₀ k)
-        (H.iterateSumCircleTimesSphereRegion_mem_range_basepoint hr₀ k)
+        (H.inl_mem_range_basepoint_iterateSumCircleTimesSphere hr₀ k)
         ((isNice_iterateSumCircleTimesSphere_iff hr₀ k).mpr hN)
         ((H.weaklyAdmissible_iterateSumCircleTimesSphere_iff r₀ k).mpr hW)) c
     have hk := LinearMap.congr_fun
       (iterateSumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential k)
       ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedProjection
-        (iterateSumCircleTimesSphereRegion r₀ k) c)
+        (IteratedSum.inl r₀ k) c)
     simp only [LinearMap.comp_apply] at hstep hk ⊢
     rw [iterateSumCircleTimesSphereTwistedProjection_succ_apply,
       iterateSumCircleTimesSphereTwistedProjection_succ_apply, ← hk,
@@ -569,7 +508,7 @@ theorem twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero
     rw [iterateSumCircleTimesSphereEuler_succ, ReferenceDomains.iterateSumCircleTimesSphere_succ]
     exact twistedHatDifferential_sumCircleTimesSphere_comp_self_eq_zero
       (H.iterateSumCircleTimesSphere r₀ k) (r.iterateSumCircleTimesSphere r₀ k)
-      (H.iterateSumCircleTimesSphereRegion_mem_range_basepoint hr₀ k)
+      (H.inl_mem_range_basepoint_iterateSumCircleTimesSphere hr₀ k)
       ((isNice_iterateSumCircleTimesSphere_iff hr₀ k).mpr hN)
       ((H.weaklyAdmissible_iterateSumCircleTimesSphere_iff r₀ k).mpr hW)
       (twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero hd k)
@@ -606,7 +545,7 @@ private theorem homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijecti
     intro hdk hfk
     have hd' := H.twistedHatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero r hr₀ hN hW
       hd k
-    have hr := H.iterateSumCircleTimesSphereRegion_mem_range_basepoint hr₀ k
+    have hr := H.inl_mem_range_basepoint_iterateSumCircleTimesSphere hr₀ k
     have hNk := (isNice_iterateSumCircleTimesSphere_iff hr₀ k).mpr hN
     have hWk := (H.weaklyAdmissible_iterateSumCircleTimesSphere_iff r₀ k).mpr hW
     -- The projection of the `(k + 1)`-fold sum factors through the projection of the last sum,
@@ -618,21 +557,21 @@ private theorem homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijecti
             k)) ∘
         ⇑(LinearMap.homologyMap
           ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedProjection
-            (iterateSumCircleTimesSphereRegion r₀ k))
+            (IteratedSum.inl r₀ k))
           (twistedHatDifferential_sumCircleTimesSphere_comp_self_eq_zero _ _ hr hNk hWk hd') hd'
           (sumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential _ _ hr hNk hWk)) := by
       -- The composite of the projections is that of the `(k + 1)`-fold sum, read on the connected
       -- sum of the `k`-fold one over the composite retraction, which agree by definition.
       let _ : RingHomCompTriple
           ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedRetraction
-            (iterateSumCircleTimesSphereRegion r₀ k))
+            (IteratedSum.inl r₀ k))
           (H.iterateSumCircleTimesSphereTwistedRetraction r₀ k)
           ((H.iterateSumCircleTimesSphereTwistedRetraction r₀ k).comp
             ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedRetraction
-              (iterateSumCircleTimesSphereRegion r₀ k))) := ⟨rfl⟩
+              (IteratedSum.inl r₀ k))) := ⟨rfl⟩
       have hgf : H.iterateSumCircleTimesSphereTwistedProjection r₀ k ∘ₛₗ
           (H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedProjection
-            (iterateSumCircleTimesSphereRegion r₀ k) =
+            (IteratedSum.inl r₀ k) =
           H.iterateSumCircleTimesSphereTwistedProjection r₀ (k + 1) :=
         LinearMap.ext fun c =>
           (H.iterateSumCircleTimesSphereTwistedProjection_succ_apply r₀ k c).symm

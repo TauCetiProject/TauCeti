@@ -24,7 +24,8 @@ source, `a.left = p x`, so it is a map on the fibre product `Quiver.Total C ×_{
 
 For a group `G` with an action on `X`, read as a category with one object, this is the action of
 `G` (`TauCeti.GroupoidAction.instSingleObj`), and every category acts on the target map of its
-total arrows by composition (`TauCeti.GroupoidAction.instTotalRight`).
+total arrows by composition (`TauCeti.GroupoidAction.instTotalRight`). A groupoid also acts on
+the source map, an arrow `k` sending `a` to `k⁻¹ ≫ a` (`TauCeti.GroupoidAction.instTotalLeft`).
 
 An arrow `f : m ⟶ n` carries the fibre of `p` over `m` to the fibre over `n`
 (`TauCeti.GroupoidAction.fiberMap`), functorially, so an action is a functor `C ⥤ Type` sending
@@ -244,6 +245,13 @@ theorem act_eq_act_iff (a : Quiver.Total C) [IsIso a.hom] {x y : X} (hx : a.left
 
 /-! ### The action of the isotropy groups on the fibres -/
 
+/-- Acting by the product `g * h` of two isotropy arrows is acting by `h` and then by `g`. -/
+theorem act_arrow_mul {ξ : C} (g h : Isotropy C ξ) (x : X) (hx : (g * h).arrow.left = p x)
+    (hx' : h.arrow.left = p x) (hx'' : g.arrow.left = p (act h.arrow x hx')) :
+    act (g * h).arrow x hx = act g.arrow (act h.arrow x hx') hx'' :=
+  (act_congr (Isotropy.arrow_mul g h) rfl _ ((Quiver.Total.comp_left _ _ _).trans hx')).trans
+    (act_comp _ _ _ _ _)
+
 /-- The isotropy group `Isotropy C ξ`, the arrows `ξ ⟶ ξ` with product `g * h = h ≫ g`, acts on
 the fibre of `p` over `ξ` by restricting the action. The product law makes this an ordinary left
 action: `(g * h) • x = g • (h • x)`. -/
@@ -252,9 +260,7 @@ instance instMulActionIsotropy (ξ : C) : MulAction (Isotropy C ξ) {x : X // p 
   one_smul x := by
     obtain ⟨x, rfl⟩ := x
     exact Subtype.ext (act_unit x)
-  mul_smul g h x := Subtype.ext <| (act_congr (Isotropy.arrow_mul g h) rfl _
-    ((Quiver.Total.comp_left _ _ _).trans (h.left_eq.trans x.property.symm))).trans
-    (act_comp _ _ _ _ _)
+  mul_smul g h x := Subtype.ext <| act_arrow_mul g h x.val _ _ _
 
 /-- The isotropy group acts on the fibre through the action of its arrows. -/
 @[simp]
@@ -774,6 +780,36 @@ theorem smul_totalRight_eq_self_iff [IsGroupoid C] {ξ : C} (g : Isotropy C ξ)
   exact Isotropy.arrow_one.symm
 
 end TotalRight
+
+section TotalLeft
+
+variable (C) [IsGroupoid C]
+
+/-- **A groupoid acts on the sources of its arrows** by composing before them with the inverse:
+the arrow `k` sends an arrow `a` with source `k.left` to `k⁻¹ ≫ a`, whose source is `k.right`. As
+a right action of `C` on the source map this is `a · k = k ≫ a`. -/
+instance instTotalLeft : GroupoidAction C (Quiver.Total.left : Quiver.Total C → C) where
+  act k a h := (⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h
+  p_act _ _ _ := Quiver.Total.comp_left _ _ _
+  act_unit a :=
+    (Quiver.Total.comp_congr (a' := ⟨a.left, a.left, 𝟙 a.left⟩) (by simp) rfl _ rfl).trans
+      (Quiver.Total.unit_comp a)
+  act_comp k k' a hk hkk' :=
+    -- `(k ≫ k')⁻¹ ≫ a = k'⁻¹ ≫ (k⁻¹ ≫ a)`.
+    (Quiver.Total.comp_congr (Quiver.Total.inv_comp k k' hkk') rfl _
+      ((Quiver.Total.comp_right _ _ _).trans hk)).trans (Quiver.Total.comp_assoc _ _ _ _ _ _ _)
+
+variable {C}
+
+/-- In the action on the source map, an arrow `k` acts by composition before it with its
+inverse. -/
+@[simp]
+theorem act_totalLeft (k a : Quiver.Total C) (h : k.left = a.left) :
+    act (p := (Quiver.Total.left : Quiver.Total C → C)) k a h =
+      (⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h :=
+  (rfl)
+
+end TotalLeft
 
 section Id
 

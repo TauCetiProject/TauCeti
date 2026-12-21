@@ -47,6 +47,14 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
 abbrev cohomologyTower (X : ℕᵒᵖ ⥤ TopRep.{v} R G) (n : ℕ) : ModuleTower.{v} R :=
   X ⋙ continuousCohomologyFunctor R G n ⋙ forget₂ (TopModuleCat R) (ModuleCat R)
 
+/-- A cohomology transition is induced by the corresponding coefficient transition. -/
+theorem cohomologyTower_transition_apply (X : ℕᵒᵖ ⥤ TopRep.{v} R G) (n i : ℕ)
+    (x : continuousCohomology n (X.obj (op (i + 1)))) :
+    (cohomologyTower X n).transition i x = coeffMap (X.map (homOfLE (Nat.le_succ i)).op) n x := by
+  rw [ModuleTower.transition_def]
+  -- Forgetting the topology preserves the underlying function of the coefficient map.
+  rfl
+
 /-- The tower of homogeneous continuous cochain complexes with topology forgotten. -/
 abbrev cochainTower (X : ℕᵒᵖ ⥤ TopRep.{v} R G) : ComplexTower.{v} R (.up ℕ) :=
   X ⋙ continuousCochainsFunctor R G ⋙
@@ -140,17 +148,43 @@ theorem cohomologyToLim_apply (n i : ℕ) (x : continuousCohomology n (limit X))
     ComplexTower.coe_homologyToLim_apply]
   exact limitCohomologyEquiv_homologyMap_limComplexπ X n i x
 
+/-- Surjective discrete coefficient transitions with jointly continuous actions induce
+surjective transitions on the tower of homogeneous cochains. -/
+theorem cochainTower_transition_surjective
+    [∀ i, DiscreteTopology (X.obj i).V]
+    (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
+    (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
+    (n i : ℕ) : Function.Surjective (((cochainTower X).term n).transition i) := by
+  rw [ModuleTower.transition_def]
+  exact continuousCochainsFunctor_map_f_surjective_of_discrete _ (hπ i) (hX _) n
+
 /-- Surjective discrete transitions and jointly continuous actions give surjective difference
 maps on the tower of cochains, in every degree. -/
 theorem cochainTower_shift_surjective
     [∀ i, DiscreteTopology (X.obj i).V]
     (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
     (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
-    (n : ℕ) : Function.Surjective ((cochainTower X).term n).shift := by
-  apply ModuleTower.shift_surjective
-  intro i
-  rw [ModuleTower.transition_def]
-  exact continuousCochainsFunctor_map_f_surjective_of_discrete _ (hπ i) (hX _) n
+    (n : ℕ) : Function.Surjective ((cochainTower X).term n).shift :=
+  ((cochainTower X).term n).shift_surjective (cochainTower_transition_surjective X hX hπ n)
+
+/-- Every coefficient projection from a surjective tower of discrete representations induces
+a surjection on homogeneous cochains, in each degree. -/
+theorem continuousCochainsFunctor_map_limitπ_f_surjective
+    [∀ i, DiscreteTopology (X.obj i).V]
+    (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
+    (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
+    (m n : ℕ) :
+    Function.Surjective (((continuousCochainsFunctor R G).map (limit.π X (op m))).f n).hom := by
+  let T := (cochainTower X).term n
+  intro x
+  obtain ⟨y, hy⟩ := T.limπ_surjective (cochainTower_transition_surjective X hX hπ n) m x
+  obtain ⟨z, hz⟩ := ((HomologicalComplex.eval _ _ n).mapIso
+    (cochainLimitIso X)).toLinearEquiv.surjective y
+  refine ⟨z, ?_⟩
+  have h := congrArg (fun f ↦ (f.f n).hom z) (cochainLimitIso_hom_comp_π X m)
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp,
+    ComplexTower.limComplexπ_f_hom] at h
+  exact h.symm.trans (congrArg (T.limπ m) hz |>.trans hy)
 
 variable (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
   (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
@@ -181,6 +215,21 @@ theorem exact_limOneToCohomology_cohomologyToLim (n : ℕ) :
     LinearEquiv.postcomp_exact_iff_exact, LinearEquiv.conj_symm_exact_iff_exact]
   exact (cochainTower X).exact_limOneToHomology_homologyToLim
     (cochainTower_shift_surjective X hX hπ) rfl
+
+include hX hπ in
+/-- A nonzero derived limit in degree `n` gives a nonzero class in degree `n + 1`
+with limit coefficients that vanishes at every level. -/
+theorem exists_ne_zero_coeffMap_eq_zero_of_nontrivial_limOne (n : ℕ)
+    [Nontrivial (cohomologyTower X n).limOne] :
+    ∃ c : continuousCohomology (n + 1) (limit X), c ≠ 0 ∧
+      ∀ i : ℕ, coeffMap (limit.π X (op i)) (n + 1) c = 0 := by
+  obtain ⟨y, hy⟩ := exists_ne (0 : (cohomologyTower X n).limOne)
+  refine ⟨limOneToCohomology X hX hπ n y, ?_, fun i ↦ ?_⟩
+  · exact fun h ↦ hy (limOneToCohomology_injective X hX hπ n
+      (h.trans (_root_.map_zero _).symm))
+  · have h := (exact_limOneToCohomology_cohomologyToLim X hX hπ n).apply_apply_eq_zero y
+    rw [← cohomologyToLim_apply]
+    exact congrArg (fun z ↦ z.val i) h
 
 include hX hπ in
 /-- The projection to the limit of continuous cohomology is surjective. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.GeneralizedPareto.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -309,15 +309,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with generalized Pareto law has a density. -/
 theorem hasPDF_of_hasLaw_generalizedParetoMeasure
     (hX : HasLaw X (generalizedParetoMeasure s ξ) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_generalizedParetoPDF s ξ).aemeasurable
-    (by rwa [generalizedParetoMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [generalizedParetoMeasure_eq_withDensity] at hX)
+    (measurable_generalizedParetoPDF s ξ).aemeasurable
 
 /-- The canonical density of a variable with generalized Pareto law is its named density. -/
 theorem pdf_eq_generalizedParetoPDF_of_hasLaw_generalizedParetoMeasure
     (hX : HasLaw X (generalizedParetoMeasure s ξ) P) :
     pdf X P volume =ᵐ[volume] generalizedParetoPDF s ξ :=
-  pdf_eq_of_hasLaw_withDensity (measurable_generalizedParetoPDF s ξ).aemeasurable
-    (by rwa [generalizedParetoMeasure_eq_withDensity] at hX)
+  HasLaw.pdf_eq (by rwa [generalizedParetoMeasure_eq_withDensity] at hX)
+    (measurable_generalizedParetoPDF s ξ).aemeasurable
 
 /-- The Radon–Nikodym derivative of a generalized Pareto law is its named density. -/
 theorem rnDeriv_generalizedParetoMeasure (s ξ : ℝ) :

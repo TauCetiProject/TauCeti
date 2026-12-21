@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.FisherInformation.Basic
+public import TauCeti.InformationTheory.FisherInformation.Relative
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
@@ -111,7 +111,7 @@ theorem locationFisherInformation_smoothedDensity_multivariateGaussian (m : Eucl
   rw [locationFisherInformation_smoothedDensity_eq_lintegral_conv hs,
     multivariateGaussian_conv_multivariateGaussian _ _ hS
       (Matrix.PosSemidef.one.smul (sq_nonneg s)), add_zero]
-  simp_rw [noisyScore_multivariateGaussian m hS hs, eNorm_neg]
+  simp_rw [noisyScore_multivariateGaussian m hS hs, one_pow, one_smul, eNorm_neg]
   rw [hscore, lintegral_ofReal_norm_sub_sq_multivariateGaussian hS'.inv.posSemidef]
 
 /-- **The Fisher information of a Gaussian observation of a point.** For `μ₀ = δ_{x₀}` the

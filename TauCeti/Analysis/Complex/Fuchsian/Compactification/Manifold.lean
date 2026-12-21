@@ -10,6 +10,9 @@ public import TauCeti.Analysis.Complex.Fuchsian.CoarseQuotient
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Extension
 public import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity
 import Mathlib.Analysis.Complex.RemovableSingularity
+import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Analysis.Complex.Fuchsian.Ramification
+import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
 
 /-!
 # The compactified quotient of a Fuchsian group is a Riemann surface
@@ -204,8 +207,8 @@ private theorem differentiableAt_cuspChart_symm_trans_of_ne_zero (D : Γ.CuspDat
     exact hu1.trans (cuspRadius_lt_one D (D.width_pos.trans_le hA))
   -- The second chart, pulled back to the upper half-plane: invariant under the cusp stabilizer.
   set f : ℍ → ℂ := fun τ ↦ c' (ofQuotient (Quotient.mk _ τ)) with hf
-  have hfinv : ∀ (g : stabilizer Γ D.cusp) (τ : ℍ), f (g • τ) = f τ := fun g τ ↦
-    congrArg (c' ∘ ofQuotient) (Quotient.sound (orbitRel_apply.mpr (mem_orbit τ (g : Γ))))
+  have hfinv : ∀ (g : stabilizer Γ D.cusp) (τ : ℍ), f (g • τ) = f τ := fun g ↦
+    apply_smul_of_forall_eq (fun _ ↦ rfl) (g : Γ)
   have hper := periodic_comp_ofComplex_inv_smul D f hfinv
   -- On the punctured disc, the transition map is Mathlib's cusp function of the scaled pullback.
   have heq : ⇑((cuspChart D hA).symm ≫ₕ c') =ᶠ[𝓝 u]
@@ -318,4 +321,57 @@ theorem localMultiplicity_ofQuotient {Y : Type*} [TopologicalSpace Y] [ChartedSp
     ofQuotientChart_ofQuotient]
   simp only [ofQuotientChart_symm_apply, Function.comp_apply]
 
+/-- The local multiplicity of the projection `ℍ → X(Γ)` at `τ` is the order of the stabilizer of
+`τ`. -/
+theorem localMultiplicity_ofQuotient_quotientMk (τ : ℍ) :
+    localMultiplicity (fun σ : ℍ ↦
+      (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient)) τ =
+        Nat.card (stabilizer Γ τ) := by
+  have h := Γ.localMultiplicity_comp_quotientMk (F := (ofQuotient : orbitRel.Quotient Γ ℍ →
+    Γ.CompactifiedQuotient)) (z := τ) (.of_forall fun p ↦ mdifferentiable_ofQuotient p)
+  have h1 := localMultiplicity_ofQuotient (id : Γ.CompactifiedQuotient → Γ.CompactifiedQuotient)
+    (Quotient.mk _ τ)
+  rw [localMultiplicity_id, Function.id_comp] at h1
+  rw [← h1, mul_one] at h
+  exact h
+
 end TauCeti.Subgroup.CompactifiedQuotient
+
+open Subgroup.CompactifiedQuotient TauCeti.RiemannSurface
+
+/-- The projection from the upper half-plane to the compactified quotient is holomorphic. -/
+theorem Subgroup.mdifferentiable_ofQuotient_comp_quotientMk
+    (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ] :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)) :=
+  (mdifferentiable_ofQuotient (Γ := Γ)).comp (mdifferentiable_quotientMk Γ)
+
+/-- The projection from the upper half-plane to the compactified quotient is analytic. -/
+theorem Subgroup.contMDiff_ofQuotient_comp_quotientMk
+    (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ] :
+    ContMDiff 𝓘(ℂ) 𝓘(ℂ) ω (ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)) :=
+  Γ.mdifferentiable_ofQuotient_comp_quotientMk.contMDiff
+
+namespace Subgroup.CompactifiedQuotient
+
+variable {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {F : Γ.CompactifiedQuotient → E}
+
+/-- For a germ holomorphic at the image of `τ`, the order of its pullback is its analytic
+order times the cardinality of the stabilizer of `τ` in `Γ`. -/
+theorem analyticOrderAt_comp_ofQuotient_quotientMk_comp_chartAt_symm (τ : ℍ)
+    (hF : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ, E) ω F (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) :
+    analyticOrderAt ((F ∘ (ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ))) ∘ (chartAt ℂ τ).symm)
+        (chartAt ℂ τ τ) =
+      analyticOrderAt (F ∘ (chartAt ℂ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))).symm)
+        (chartAt ℂ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))
+          (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) * Nat.card (stabilizer Γ τ) := by
+  let p := ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)
+  have he : localMultiplicity p τ = Nat.card (stabilizer Γ τ) :=
+    TauCeti.Subgroup.CompactifiedQuotient.localMultiplicity_ofQuotient_quotientMk τ
+  have hnc : ¬ EventuallyConst p (𝓝 τ) := fun hc ↦ (card_stabilizer_pos Γ τ).ne'
+    (he.symm.trans (localMultiplicity_eq_zero_of_eventuallyConst hc))
+  rw [← he]
+  exact analyticOrderAt_comp_chartAt_symm hF
+    Γ.contMDiff_ofQuotient_comp_quotientMk.contMDiffAt hnc
+
+end Subgroup.CompactifiedQuotient
