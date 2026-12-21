@@ -55,9 +55,7 @@ variable {R A B : Type u} [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra 
 private theorem nativeCochainComplex_X_eq (hA : IsDGAlgebra 𝒜 dA) :
     (nativeCochainComplex hA).X = (InternalGrading.ofDecomposition 𝒜).toGradedObject := by
   funext p
-  -- Unfold the thin native-complex wrapper to compare its homogeneous component.
-  change (nativeCochainComplex hA).X p =
-    ModuleCat.of R ((InternalGrading.ofDecomposition 𝒜).piece p)
+  dsimp only [InternalGrading.toGradedObject]
   rw [InternalGrading.ofDecomposition_piece 𝒜]
   exact gradedCochainComplex_X p
 
@@ -165,21 +163,7 @@ private theorem degreeIso_comm (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ 
     (show (ComplexShape.up ℤ).Rel q (q + 1) from rfl)
     (show (p + 1) + q = n + 1 from by omega)
     (show p + (q + 1) = n + 1 from by omega)]
-  simp only [Units.smul_def, map_add, map_zsmul]
-  -- Reassociate the two summand inclusions before applying the degreewise evaluation lemma.
-  change
-    (gradedCochainComplexXEquiv (n + 1)
-      ((degreeIso hA hB (n + 1)).hom
-        ((HomologicalComplex.ιTensorObj
-          (nativeCochainComplex hA) (nativeCochainComplex hB) (p + 1) q (n + 1)
-          (by omega)).hom (((nativeCochainComplex hA).d p (p + 1)).hom a ⊗ₜ[R] b))) : 𝒜 ᵍ⊗[R] ℬ) +
-    ((ComplexShape.up ℤ).ε p : ℤ) •
-      (gradedCochainComplexXEquiv (n + 1)
-        ((degreeIso hA hB (n + 1)).hom
-          ((HomologicalComplex.ιTensorObj
-            (nativeCochainComplex hA) (nativeCochainComplex hB) p (q + 1) (n + 1)
-            (by omega)).hom
-              (a ⊗ₜ[R] ((nativeCochainComplex hB).d q (q + 1)).hom b))) : 𝒜 ᵍ⊗[R] ℬ) = _
+  simp only [Units.smul_def, map_add, map_zsmul, Submodule.coe_add, Submodule.coe_smul_of_tower]
   rw [degreeIso_hom_tmul, degreeIso_hom_tmul, gradedCochainComplexXEquiv_d,
     gradedCochainComplexXEquiv_d]
   rw [ComplexShape.ε_up_ℤ]
@@ -231,24 +215,11 @@ theorem _root_.TauCeti.dgTensorNativeCochainIso_natural {hA : IsDGAlgebra 𝒜 d
   intro p q hpq a b
   apply (gradedCochainComplexXEquiv n).injective
   apply Subtype.ext
-  -- Unwrap categorical composition to the elementwise equality characterized below.
-  change
-    (gradedCochainComplexXEquiv n
-      ((degreeIso hC hD n).hom
-        ((HomologicalComplex.tensorHom (nativeCochainMap f) (nativeCochainMap g)).f n
-          ((HomologicalComplex.ιTensorObj
-            (nativeCochainComplex hA) (nativeCochainComplex hB) p q n hpq).hom
-            (a ⊗ₜ[R] b)))) : 𝒞 ᵍ⊗[R] 𝒟) =
-    (gradedCochainComplexXEquiv n
-      ((nativeCochainMap (dgTensorMap f g)).f n
-        ((degreeIso hA hB n).hom
-          ((HomologicalComplex.ιTensorObj
-            (nativeCochainComplex hA) (nativeCochainComplex hB) p q n hpq).hom
-            (a ⊗ₜ[R] b)))) : 𝒞 ᵍ⊗[R] 𝒟)
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    dgTensorNativeCochainIso_hom_f]
   rw [HomologicalComplex.ι_tensorHom_apply, degreeIso_hom_tmul,
     nativeCochainMap_f_apply, nativeCochainMap_f_apply, nativeCochainMap_f_apply,
     degreeIso_hom_tmul, dgTensorMap_tmul]
-  -- Both sides now coerce the same graded pure tensor.
 
 section UniverseBridge
 universe uR uA uB uLift

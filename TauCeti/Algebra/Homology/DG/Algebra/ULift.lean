@@ -148,19 +148,13 @@ private theorem restrictScalars_d_down {𝓜 : ℤ → Submodule S M} [GradedAlg
       dM ((ModuleCat.restrictScalars
         (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom).map
           (eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} p)) x).down.val := by
-  let F := ModuleCat.restrictScalars
-    (ULift.ringEquiv : ULift.{max uR uA uLift} S ≃+* S).toRingHom
-  let E := F.mapIso (eqToIso (h.toCochainComplex_X.{uR, uA, max uR uLift} p))
-  let y := E.hom x
-  have hx : E.inv y = x := ModuleCat.inv_hom_apply E x
-  have key := h.toCochainComplex_d_apply.{uR, uA, max uR uLift} p y.down
-  rw [← hx]
-  -- Name the mapped term through `E` so the public `toCochainComplex_d_apply` lemma matches.
-  change (F.map (eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} (p + 1)))
-    (F.map (h.toCochainComplex.{uR, uA, max uR uLift}.d p (p + 1)) (E.inv y))).down.val =
-      dM (E.hom (E.inv y)).down.val
-  rw [ModuleCat.hom_inv_apply]
-  exact key
+  simp only [ModuleCat.restrictScalars.map_apply]
+  have hx : eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} p).symm
+      (ULift.up (eqToHom (h.toCochainComplex_X.{uR, uA, max uR uLift} p) x).down) = x := by
+    simpa only [ULift.up_down, eqToIso.hom, eqToIso.inv] using
+      ModuleCat.inv_hom_apply (eqToIso (h.toCochainComplex_X.{uR, uA, max uR uLift} p)) x
+  nth_rewrite 1 [← hx]
+  exact h.toCochainComplex_d_apply p _
 
 /-- The degreewise carrier lift comparison commutes with differentials. -/
 private theorem uliftDegreeIso_comm {𝓜 : ℤ → Submodule S M} [GradedAlgebra 𝓜]
@@ -246,11 +240,7 @@ noncomputable def ulift (f : DGAlgHom hM hN) :
   map_d' := by
     intro x
     apply ULift.ext
-    -- The map being defined applies `AlgHom.ulift` of `f`; name it so its evaluation lemma applies.
-    change (dN.ulift (AlgHom.ulift.{uLift, uLift, uLift} f.toGradedAlgHom.toAlgHom x)).down =
-      (AlgHom.ulift.{uLift, uLift, uLift} f.toGradedAlgHom.toAlgHom (dM.ulift x)).down
-    rw [LinearMap.down_ulift_apply, AlgHom.down_ulift_apply, AlgHom.down_ulift_apply,
-      LinearMap.down_ulift_apply]
+    simp only [← GradedAlgHom.coe_toAlgHom, LinearMap.down_ulift_apply, AlgHom.down_ulift_apply]
     exact f.map_d x.down
 
 /-- The transported DG map evaluates to the original map after lowering. -/
@@ -288,19 +278,13 @@ private theorem restrictScalars_toCochainMap_f_down (f : DGAlgHom hM hN) (p : �
       f ((ModuleCat.restrictScalars
         (ULift.ringEquiv : ULift.{max uR uA uB uLift} S ≃+* S).toRingHom).map
           (eqToHom (hM.toCochainComplex_X.{uR, uA, max uB uR uLift} p)) x).down.val := by
-  let F := ModuleCat.restrictScalars
-    (ULift.ringEquiv : ULift.{max uR uA uB uLift} S ≃+* S).toRingHom
-  let E := F.mapIso (eqToIso (hM.toCochainComplex_X.{uR, uA, max uB uR uLift} p))
-  let y := E.hom x
-  have hx : E.inv y = x := ModuleCat.inv_hom_apply E x
-  have key := f.toCochainMap_f_apply.{uR, uA, uB, max uR uLift} p y.down
-  rw [← hx]
-  -- Name the mapped term through `E` so the public `toCochainMap_f_apply` lemma matches.
-  change (F.map (eqToHom (hN.toCochainComplex_X.{uR, uB, max uA uR uLift} p))
-    (F.map (f.toCochainMap.{uR, uA, uB, max uR uLift}.f p) (E.inv y))).down.val =
-      f (E.hom (E.inv y)).down.val
-  rw [ModuleCat.hom_inv_apply]
-  exact key
+  simp only [ModuleCat.restrictScalars.map_apply]
+  have hx : eqToHom (hM.toCochainComplex_X.{uR, uA, max uB uR uLift} p).symm
+      (ULift.up (eqToHom (hM.toCochainComplex_X.{uR, uA, max uB uR uLift} p) x).down) = x := by
+    simpa only [ULift.up_down, eqToIso.hom, eqToIso.inv] using
+      ModuleCat.inv_hom_apply (eqToIso (hM.toCochainComplex_X.{uR, uA, max uB uR uLift} p)) x
+  nth_rewrite 1 [← hx]
+  exact f.toCochainMap_f_apply p _
 
 /-- The degreewise carrier lift comparison is natural for DG maps. -/
 private theorem uliftDegreeIso_natural (f : DGAlgHom hM hN) (p : ℤ) :
