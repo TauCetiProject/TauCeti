@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Duality
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Level
 public import TauCeti.Geometry.Symplectic.AtiyahBott.PrincipalBundle
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegenerate
 
 /-!
 # The central level of the Atiyah–Bott momentum map
@@ -40,11 +42,19 @@ curvature class to vanish, by the top-degree duality of `𝔷_P`
 (`adCenterCurvatureClass_eq_zero_iff_forall_atiyahBottMoment_apply_eq_zero` in
 `TauCeti.PrincipalBundle`).
 
-The choice of the harmonic representative of the central class, which needs a metric on `Σ`, is
-not made here.
+For a volume form `vol` on `Σ`, the harmonic representative of the central curvature is a form
+`vol ξ = (π^* vol) ξ` in the central-curvature level, for a parallel section `ξ` of `𝔷_P`; there is
+at most one, and it is gauge invariant
+(`TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Harmonic`). Its section
+represents the momentum map on `H⁰(Σ; 𝔷_P)` for the `L²` pairing of sections:
+`⟨μ(A), ξ'⟩ = ∫_Σ κ(ξ, ξ') vol`
+(`TauCeti.PrincipalBundle.atiyahBottMoment_apply_eq_of_baseFormSMul_mem_adCenterCurvatureLevel`).
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.atiyahBottMoment_apply_eq_of_baseFormSMul_mem_adCenterCurvatureLevel`:
+  the harmonic representative of the central curvature represents the momentum map on
+  `H⁰(Σ; 𝔷_P)`.
 * `TauCeti.PrincipalBundle.atiyahBottMoment_apply_eq_of_mem_adCenterClosedForms`: on
   `H⁰(Σ; 𝔷_P)` the Atiyah–Bott momentum map does not depend on the connection.
 * `TauCeti.PrincipalBundle.atiyahBottMoment_apply_eq_zero_of_gaugeCurvature_eq_zero`: if `P`
@@ -69,6 +79,7 @@ noncomputable section
 
 open Bundle Function Manifold
 open scoped ContDiff Manifold
+open TauCeti.ManifoldTotalSpace (proj)
 
 namespace TauCeti.PrincipalBundle
 
@@ -104,6 +115,26 @@ theorem integralTopFormₗ_adPairing_eq_atiyahBottMoment_of_mem_adCenterCurvatur
   rw [map_sub, LinearMap.sub_apply, map_sub, adPairing_adCenterProjection_left _ hp,
     adPairing_adCenterProjection_left _ hp, sub_eq_zero] at h
   rw [h, atiyahBottMoment_apply, SmoothForm.integralTopFormₗ_apply]
+
+/-- **The harmonic representative of the central curvature represents the momentum map on
+`H⁰(Σ; 𝔷_P)`**: if `vol ξ = (π^* vol) ξ` lies in the central-curvature level, for a top form `vol`
+on `Σ` and a section `ξ` of `ad P`, then `⟨μ(A), ξ'⟩ = ∫_Σ κ(ξ, ξ') vol` for every parallel
+section `ξ'` of `𝔷_P`. For a volume form `vol` and a parallel section `ξ` of `𝔷_P`, such a `ξ` is
+unique (`TauCeti.PrincipalBundle.eq_of_baseFormSMul_mem_adCenterCurvatureLevel`). -/
+theorem atiyahBottMoment_apply_eq_of_baseFormSMul_mem_adCenterCurvatureLevel
+    (hA : IsConnectionForm A) {vol : SmoothForm IB B ℝ 2} {ξ : adTensorialForms G P IB IG 0}
+    (hξA : baseFormSMul vol ξ ∈ adCenterCurvatureLevel hβ hA) {ξ' : adTensorialForms G P IB IG 0}
+    (hξ' : ξ' ∈ adCenterClosedForms G P IB IG 0) :
+    atiyahBottMoment hκ o hβ hA ξ' =
+      integralTopForm o (fun b ↦ (adPairing κ hκ ξ ξ').val b 0 • vol.val b) := by
+  rw [← integralTopFormₗ_adPairing_eq_atiyahBottMoment_of_mem_adCenterCurvatureLevel hκ o hβ hA
+    hξA hξ', SmoothForm.integralTopFormₗ_apply]
+  congr 1
+  funext b
+  refine ContinuousAlternatingMap.ext fun w ↦ ?_
+  obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
+  rw [adPairing_baseFormSMul_left_apply, _root_.smul_apply, smul_eq_mul, adPairing_apply_zero_zero,
+    mul_comm]
 
 /-- **On `H⁰(Σ; 𝔷_P)` the Atiyah–Bott momentum map does not depend on the connection**:
 `⟨μ(A'), ξ⟩ = ⟨μ(A), ξ⟩` for any two connection forms and every parallel section `ξ` of `𝔷_P`. -/

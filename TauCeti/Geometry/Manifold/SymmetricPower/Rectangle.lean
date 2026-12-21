@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Pol
 import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.StripEnd
 import TauCeti.Data.Sym.Pair
+import TauCeti.Geometry.Manifold.SymmetricPower.ConstantCoordinates
 import TauCeti.Geometry.Manifold.SymmetricPower.Strip
 import TauCeti.Topology.JordanCurve.Separation
 import TauCeti.Topology.Maps.Proper.Frontier
@@ -80,6 +81,10 @@ is the double point `{b, b}`. The multiplicity of `u` at `p` does not enter.
   `Ω` differ by a real translation.
 * `TauCeti.exists_contMDiffOn_append_mapsTo_symPi_of_isJordanCurve_frontier`: the same disc with
   constant coordinates `s`, in `Sym ℂ (n + 2)`.
+* `TauCeti.exists_eqOn_add_append_of_basepointIntersectionNumber_eq_indicator`: two holomorphic
+  strips in `Sym ℂ (n + 2)` with ends `s.append a` and `s.append b`, boundary lines on the
+  products of all the `α`- and all the `β`-curves, the curves through `s` disjoint from those
+  through the sides, and domain `Ω` differ by a real translation.
 
 Which two sides of the rectangle carry the two boundary lines of the strip is settled for the
 double cover `u` in `TauCeti.exists_mapsTo_frontier_diff_setOf_im_eq_of_isJordanCurve_frontier`.
@@ -115,9 +120,13 @@ domain keeps `n` of its points at `s`. Its moving part is a holomorphic disc in 
 ends and domain of `v`, whose boundary points lie on the union of the `α`-curves, respectively of
 the `β`-curves, those through `s` included
 (`TauCeti.exists_eqOn_append_of_basepointIntersectionNumber_eq_indicator` with two moving
-points). That the moving part has the boundary conditions `Sym.pi Tα` and `Sym.pi Tβ` of `v`,
-which would make it a translate of `v` by the uniqueness above, and the surjectivity of the
-linearized operator at `v`, are not addressed here.
+points). When the `α`-curves through `s` are disjoint from those through the sides of the
+rectangle, as are the `β`-curves, and `s` has one point on each curve not through a side, the two
+moving points lie one on each curve through a side (`Sym.append_mem_pi_iff`). So the moving part
+has the boundary conditions `Sym.pi Tα` and `Sym.pi Tβ` of `v`, and by the uniqueness above two
+holomorphic discs in the class of the rectangle with constant coordinates differ by a real
+translation (`TauCeti.exists_eqOn_add_append_of_basepointIntersectionNumber_eq_indicator`). The
+surjectivity of the linearized operator at `v` is not addressed here.
 
 ## References
 
@@ -712,5 +721,96 @@ theorem exists_eqOn_add_sym_two_of_basepointIntersectionNumber_eq_indicator {Ω 
     (fun z hz => Ioo_subset_Icc_self hz) ?_⟩
   simp only [S, ← mem_preimage, ofPred_mem_eq]
   rw [closure_preimage_im, closure_Ioo zero_ne_one]
+
+/-! ### Uniqueness up to translation with constant coordinates -/
+
+/-- If `v = s.append w` on the closed strip and `v` maps the line `Im z = c` into
+`Sym.pi (Fin.append S T)`, where every `S i` is disjoint from every `T j` and `s ∈ Sym.pi S`, then
+`w` maps that line into `Sym.pi T`. -/
+private theorem mapsTo_symPi_of_eqOn_append {n k : ℕ} {s : Sym ℂ n} {S : Fin n → Set ℂ}
+    {T : Fin k → Set ℂ} (hST : ∀ i j, Disjoint (S i) (T j))
+    (hs : s ∈ Sym.pi S) {v : ℂ → Sym ℂ (n + k)} {w : ℂ → Sym ℂ k}
+    (hvw : EqOn v (fun t => s.append (w t)) {z | z.im ∈ Icc 0 1}) {c : ℝ} (hc : c ∈ Icc 0 1)
+    (hv : MapsTo v {z | z.im = c} (Sym.pi (Fin.append S T))) :
+    MapsTo w {z | z.im = c} (Sym.pi T) := fun z hz => by
+  have hzC : z ∈ {z : ℂ | z.im ∈ Icc 0 1} := by
+    simp only [mem_ofPred_eq] at hz ⊢
+    rw [hz]
+    exact hc
+  have hvz : v z = s.append (w z) := hvw hzC
+  rw [← Sym.append_mem_pi_iff hST hs, ← hvz]
+  exact hv hz
+
+/-- **The holomorphic disc of a rectangle with constant coordinates is unique up to
+translation.** Let `Ω` be a bounded, preconnected open set with `interior (closure Ω) = Ω`, such
+as a Jordan rectangle, and `s` an unordered `n`-tuple of points outside the closure of `Ω`, with
+one point on each of the sets `Sα i` and one on each of the sets `Sβ i`. Let `Tα` and `Tβ` be
+pairs of sets, such as the `α`- and `β`-curves along the sides of the rectangle, meeting on the
+frontier of `Ω` at finitely many points, the corners. Suppose that every `Sα i` is disjoint from
+every `Tα j` and every `Sβ i` from every `Tβ j`, and that the union of the families
+`Fin.append Sα Tα` and `Fin.append Sβ Tβ` of all the `α`- and all the `β`-curves has empty
+interior. Let `a` be an unordered pair of points of the closure of `Ω` and `b` an unordered pair
+with no point in common with `a`. Let `v₁` and `v₂` be strips in
+`Sym ℂ (n + 2)`, continuous on the closed strip `0 ≤ Im z ≤ 1` and holomorphic on the open strip,
+with lower line on `Sym.pi (Fin.append Sα Tα)`, upper line on `Sym.pi (Fin.append Sβ Tβ)`, and
+limits `s.append a` and `s.append b` at the negative and the positive end. If both meet the
+basepoint divisor `V_p` of each point `p ∉ s` with multiplicity `1` if `p ∈ Ω` and `0`
+otherwise, then they differ by a real translation on the closed strip.
+
+This applies to the disc of
+`TauCeti.exists_contMDiffOn_append_mapsTo_symPi_of_isJordanCurve_frontier` when its lower line
+lies on the `α`-curves and, in addition, `interior (closure Ω) = Ω`, the curves `Tα i` and `Tβ i`
+meet on the frontier of `Ω` at finitely many points, the points of `s` lie outside the closure of
+`Ω`, and the curves are as above: every
+holomorphic disc in its class, with its ends, boundary conditions and domain, is a translate of
+it. The discs are not assumed to keep `n` of their points at `s`. -/
+theorem exists_eqOn_add_append_of_basepointIntersectionNumber_eq_indicator {Ω : Set ℂ}
+    (hΩo : IsOpen Ω) (hΩc : IsPreconnected Ω) (hΩb : Bornology.IsBounded Ω)
+    (hΩ : interior (closure Ω) = Ω) {n : ℕ} {s : Sym ℂ n} (hsΩ : ∀ p ∈ s, p ∉ closure Ω)
+    {Sα Sβ : Fin n → Set ℂ} (hsα : s ∈ Sym.pi Sα) (hsβ : s ∈ Sym.pi Sβ)
+    {Tα Tβ : Fin 2 → Set ℂ} (hα : ∀ i j, Disjoint (Sα i) (Tα j))
+    (hβ : ∀ i j, Disjoint (Sβ i) (Tβ j))
+    (hT : interior ((⋃ i, Fin.append Sα Tα i) ∪ ⋃ i, Fin.append Sβ Tβ i) = ∅)
+    (hαβ : (frontier Ω ∩ (⋃ i, Tα i) ∩ ⋃ i, Tβ i).Finite) {a b : Sym ℂ 2}
+    (ha : ∀ p ∈ a, p ∈ closure Ω) (hab : ∀ p ∈ a, p ∉ b) {v₁ v₂ : ℂ → Sym ℂ (n + 2)}
+    (hv₁c : ContinuousOn v₁ {z | z.im ∈ Icc 0 1})
+    (hv₁d : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n + 2)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin (n + 2) → ℂ) v₁ {z | z.im ∈ Ioo 0 1})
+    (hv₁α : MapsTo v₁ {z | z.im = 0} (Sym.pi (Fin.append Sα Tα)))
+    (hv₁β : MapsTo v₁ {z | z.im = 1} (Sym.pi (Fin.append Sβ Tβ)))
+    (hv₁a : Tendsto v₁ (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (s.append a)))
+    (hv₁b : Tendsto v₁ (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (s.append b)))
+    (hv₁ : ∀ p ∉ s, basepointIntersectionNumber p v₁ {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p)
+    (hv₂c : ContinuousOn v₂ {z | z.im ∈ Icc 0 1})
+    (hv₂d : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n + 2)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin (n + 2) → ℂ) v₂ {z | z.im ∈ Ioo 0 1})
+    (hv₂α : MapsTo v₂ {z | z.im = 0} (Sym.pi (Fin.append Sα Tα)))
+    (hv₂β : MapsTo v₂ {z | z.im = 1} (Sym.pi (Fin.append Sβ Tβ)))
+    (hv₂a : Tendsto v₂ (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (s.append a)))
+    (hv₂b : Tendsto v₂ (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (s.append b)))
+    (hv₂ : ∀ p ∉ s, basepointIntersectionNumber p v₂ {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p) :
+    ∃ c : ℝ, EqOn v₁ (fun z => v₂ (z + c)) {z | z.im ∈ Icc 0 1} := by
+  -- Both discs keep `n` of their points at `s`; their moving parts `wᵢ` are discs in `Sym² ℂ`.
+  obtain ⟨w₁, hw₁c, hw₁d, -, -, hw₁a, hw₁b, hw₁, hvw₁⟩ :=
+    exists_eqOn_append_of_basepointIntersectionNumber_eq_indicator hsΩ hT hv₁c hv₁d hv₁α hv₁β ha
+      hv₁a hv₁b hv₁
+  obtain ⟨w₂, hw₂c, hw₂d, -, -, hw₂a, hw₂b, hw₂, hvw₂⟩ :=
+    exists_eqOn_append_of_basepointIntersectionNumber_eq_indicator hsΩ hT hv₂c hv₂d hv₂α hv₂β ha
+      hv₂a hv₂b hv₂
+  -- The curves through the sides of the rectangle are among all the curves.
+  have hT₂ : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅ := by
+    refine eq_empty_of_subset (interior_mono (union_subset_union ?_ ?_)) hT <;>
+      exact iUnion_subset fun i =>
+        (Fin.append_right _ _ i).symm.subset.trans (subset_iUnion _ (Fin.natAdd n i))
+  -- The moving parts differ by a real translation, and so do the discs.
+  obtain ⟨c, hc⟩ := exists_eqOn_add_sym_two_of_basepointIntersectionNumber_eq_indicator hΩo hΩc
+    hΩb hΩ hT₂ hαβ hab hw₁c hw₁d
+    (mapsTo_symPi_of_eqOn_append hα hsα hvw₁ ⟨le_rfl, zero_le_one⟩ hv₁α)
+    (mapsTo_symPi_of_eqOn_append hβ hsβ hvw₁ ⟨zero_le_one, le_rfl⟩ hv₁β) hw₁a hw₁b hw₁ hw₂c
+    hw₂d (mapsTo_symPi_of_eqOn_append hα hsα hvw₂ ⟨le_rfl, zero_le_one⟩ hv₂α)
+    (mapsTo_symPi_of_eqOn_append hβ hsβ hvw₂ ⟨zero_le_one, le_rfl⟩ hv₂β) hw₂a hw₂b hw₂
+  refine ⟨c, fun z hz => ?_⟩
+  have hz' : z + (c : ℂ) ∈ {z : ℂ | z.im ∈ Icc 0 1} := by simpa using hz
+  simp only [hvw₁ hz, hvw₂ hz', hc hz]
 
 end TauCeti
