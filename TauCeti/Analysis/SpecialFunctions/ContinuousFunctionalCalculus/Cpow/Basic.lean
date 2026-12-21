@@ -19,7 +19,8 @@ the power `x ↦ x ^ z` is continuous on the spectrum of a nonnegative `b`, incl
 powers.
 
 The complex powers extend the real powers (`CFC.cfc_cpow_ofReal_eq_rpow`) and the natural powers
-(`cfc_pow_id` after `cpow_natCast`), and satisfy `b ^ (z + w) = b ^ z b ^ w` for `Re z, Re w > 0`
+(`cfc_pow_id` after `cpow_natCast`), their adjoints are the powers at the conjugate exponent
+(`CFC.star_cfc_cpow`), and they satisfy `b ^ (z + w) = b ^ z b ^ w` for `Re z, Re w > 0`
 (`CFC.cfc_cpow_add`).
 -/
 
@@ -48,6 +49,18 @@ theorem cfc_cpow_ofReal_eq_rpow (hb : 0 ≤ b) (σ : ℝ) : cfc (fun x : ℂ ↦
   refine cfc_congr fun x hx ↦ ?_
   obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).spectrumRestricts.algebraMap_image ▸ hx
   rw [coe_algebraMap, ofReal_re, ofReal_cpow (spectrum_nonneg_of_nonneg hb hy)]
+
+/-- The adjoint of the complex power of a nonnegative element is its power at the conjugate
+exponent: `star (cfc (· ^ z) b) = cfc (· ^ conj z) b`. -/
+theorem star_cfc_cpow (hb : 0 ≤ b) (z : ℂ) :
+    star (cfc (fun x : ℂ ↦ x ^ z) b) = cfc (fun x : ℂ ↦ x ^ (starRingEnd ℂ z)) b := by
+  rw [← cfc_star]
+  refine cfc_congr fun x hx ↦ ?_
+  obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).spectrumRestricts.algebraMap_image ▸ hx
+  have harg : arg (y : ℂ) ≠ Real.pi := by
+    rw [arg_ofReal_of_nonneg (spectrum_nonneg_of_nonneg hb hy)]
+    exact Real.pi_ne_zero.symm
+  rw [coe_algebraMap, cpow_conj _ _ harg, conj_ofReal, RCLike.star_def]
 
 /-- **The semigroup law of the complex powers.** For a nonnegative element `b` and exponents with
 positive real parts, `cfc (· ^ (z + w)) b = cfc (· ^ z) b * cfc (· ^ w) b`. Taking `w` a positive
