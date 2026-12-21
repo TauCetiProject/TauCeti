@@ -44,6 +44,9 @@ sum to it (`TauCeti.NewformLabelPrefix.sum_natCard_orbit_eq_finrank_newspace`).
   the Galois orbits of the newforms with label prefix `p` sum to the dimension of the newspace, so
   orbits whose degrees reach it are all of them
   (`TauCeti.NewformLabelPrefix.eq_univ_of_sum_natCard_orbit_eq_finrank_newspace`).
+* `TauCeti.NewformLabelPrefix.bijective_mk_iff_sum_finrank_eq` shows that representatives of
+  distinct orbits cover all orbits exactly when their coefficient-field degrees sum to the
+  dimension of the newspace.
 
 ## References
 
@@ -179,5 +182,36 @@ theorem eq_univ_of_sum_natCard_orbit_eq_finrank_newspace {p : NewformLabelPrefix
     {S : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k))}
     (h : ∑ ω ∈ S, Nat.card ω.orbit = finrank ℂ (p.newspace N k)) : S = Finset.univ :=
   MulAction.eq_univ_of_sum_natCard_orbit_eq (h.trans (finrank_newspace p))
+
+/-- Representatives of distinct orbits exhaust the newspace precisely when their
+coefficient-field degrees add up to its dimension. -/
+theorem bijective_mk_iff_sum_finrank_eq {p : NewformLabelPrefix} {ι : Type*}
+    [Fintype ι] (f : ι → p.newforms N k)
+    (hf : Function.Injective (fun i ↦ (⟦f i⟧ :
+      MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k)))) :
+    Function.Bijective (fun i ↦ (⟦f i⟧ :
+      MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k))) ↔
+      ∑ i, finrank ℚ (CoefficientField (f i : Newform N k)) = finrank ℂ (p.newspace N k) := by
+  classical
+  let : Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k)) :=
+    Fintype.ofFinite _
+  let q : ι → MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k) :=
+    fun i ↦ ⟦f i⟧
+  have hsum : ∑ ω ∈ Finset.univ.image q, Nat.card ω.orbit =
+      ∑ i, finrank ℚ (CoefficientField (f i : Newform N k)) := by
+    rw [Finset.sum_image hf.injOn]
+    exact Finset.sum_congr rfl fun i _ ↦ natCard_orbit_newforms (f i)
+  rw [← hsum]
+  constructor
+  · intro h
+    rw [Finset.image_univ_of_surjective (show Function.Surjective q from h.2)]
+    exact p.sum_natCard_orbit_eq_finrank_newspace
+  · intro h
+    refine ⟨hf, fun ω ↦ ?_⟩
+    have hω : ω ∈ Finset.univ.image q := by
+      rw [eq_univ_of_sum_natCard_orbit_eq_finrank_newspace h]
+      exact Finset.mem_univ _
+    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hω
+    exact ⟨i, hi⟩
 
 end TauCeti.NewformLabelPrefix
