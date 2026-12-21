@@ -31,7 +31,16 @@ kernels is proved in `TauCeti.Geometry.Symplectic.Floer.Pregluing.Rotation`
 `TauCeti.SymplecticForm.bijective_endGluingKerMap_rotation_comp_floerJetCoeff`). This file treats a
 general field `c`, in the namespace `TauCeti.SymplecticForm`:
 
-* **The isomorphism** (`TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv`). For regular pieces,
+* **The isomorphism for any stabilizers**
+  (`TauCeti.SymplecticForm.rotationFloerCylinderEndGluingDetLineEquiv`). For finite-dimensional
+  stabilizers `ι₁` of `D_u` and `ι₂` of the rotated `D_v` making the stabilized operators onto,
+  and a right inverse `Q` of `D_w` stabilized by the glued stabilizer with a bijective gluing map,
+  it is the gluing isomorphism at the end of `Φ`
+  (`TauCeti.ConformalBandChart.endGluingDetLineEquiv`) after the identification
+  `det D_v ≃ det N` of `D_v` with its reading `N` in the chart
+  (`TauCeti.detLineJetOperatorCompEquiv`). It applies to pieces that are not regular.
+* **The isomorphism for regular pieces**
+  (`TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv`). For regular pieces,
   `D_u` and `D_v` onto, and a right inverse `Q` of the operator `D_w` along a glued map `w` such
   that the pregluing of the kernels followed by the projection `p ↦ p - Q (D_w p)` is a bijection
   `ker D_u × ker D_v ≃ ker D_w`, it is the isomorphism
@@ -41,8 +50,9 @@ general field `c`, in the namespace `TauCeti.SymplecticForm`:
   of the gluing of determinant lines at the end of `Φ`
   (`TauCeti.ConformalBandChart.endGluingDetLineEquiv`) for the zero stabilizers on `Unit` and the
   right inverse `Q × 0`, after the identification `det D_v ≃ det N` of `D_v` with its reading `N`
-  in the chart (`TauCeti.detLineJetOperatorCompEquiv`). At an input end of a sphere with moving
-  input ends it is `TauCeti.SymplecticForm.movingEndsInputGluingDetLineEquiv`.
+  in the chart (`TauCeti.detLineJetOperatorCompEquiv`): the isomorphism for any stabilizers at the
+  zero stabilizers on `Unit`. At an input end of a sphere with moving input ends it is
+  `TauCeti.SymplecticForm.movingEndsInputGluingDetLineEquiv`.
 * **Its reading through the kernels**
   (`TauCeti.SymplecticForm.detLineEquivOfSurjective_rotationEndGluingDetLineEquiv`). Read through
   the determinant lines of the kernels, it sends `a ⊗ b` to the exterior product of `a` and `b`
@@ -58,6 +68,9 @@ general field `c`, in the namespace `TauCeti.SymplecticForm`:
 
 ## Main definitions
 
+* `TauCeti.SymplecticForm.rotationFloerCylinderEndGluingDetLineEquiv`: the gluing isomorphism
+  `det D ⊗ det D_v ≃ det D'` for any stabilizers at the end of a band chart, with `D_v` read
+  through a rotation by unit vectors.
 * `TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv`: the gluing isomorphism
   `det D_u ⊗ det D_v ≃ det D_w` for regular pieces at the end of a band chart, with `D_v` read
   through a rotation by unit vectors.
@@ -84,6 +97,125 @@ attribute [local instance] finiteDimensional_ker_coprod
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ}
+  {S₁ S₂ : Type*} [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [FiniteDimensional ℝ S₁]
+  [NormedAddCommGroup S₂] [NormedSpace ℝ S₂] [FiniteDimensional ℝ S₂]
+
+/-- **The determinant-line isomorphism of gluing a rotated Floer cylinder into the end of a band
+chart, for any stabilizers.** Let `D` and `D'` be the operators on `W^{1,2}_0(U)` of coefficient
+fields `M` and `M'` on a domain `U` with a band chart `B` at an end, and let `v` solve the Floer
+equation of a Hamiltonian `H_{(s, t)}` on the cylinder with the structures `J_t`, with linearized
+operator `D_v` and its reading `N` in the chart: `D_v` followed by the rotation of `J_t(v)` by a
+continuous field `c` of unit vectors. Let `D` and `N`, stabilized by finite-dimensional stabilizers
+`ι₁` and `ι₂`, be onto, and let the gluing map along a right inverse `Q` of `D'` stabilized by the
+glued stabilizer be bijective, for the pregluing along the transfer `Tr`. The gluing isomorphism at
+the end of `B` (`TauCeti.ConformalBandChart.endGluingDetLineEquiv`) after `det D_v ≃ det N`
+(`TauCeti.detLineJetOperatorCompEquiv`) on the second factor is the isomorphism
+
+`det D ⊗ det D_v ≃ det D'`.
+
+It applies to pieces that are not regular. Its case of the zero stabilizers on `Unit`, for onto
+`D_u` and `D_v`, is `TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv`; at an end of the pair
+of pants, where `c` is the unit tangent of the end model, the same construction is
+`TauCeti.SymplecticForm.floerCylinderEndGluingDetLineEquiv`. -/
+noncomputable def rotationFloerCylinderEndGluingDetLineEquiv (ω : SymplecticForm V)
+    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
+    {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {c : ℝ × ℝ → ℝ × ℝ} (hcc : Continuous c) (hc : ∀ ζ, (c ζ).1 ^ 2 + (c ζ).2 ^ 2 = 1)
+    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v) {Bv : ℝ}
+    (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
+    {M M' : ℝ × ℝ → V × V × V →L[ℝ] V}
+    {ι₁ : S₁ →L[ℝ] Lp V 2 (volume.restrict U)}
+    {ι₂ : S₂ →L[ℝ] Lp V 2 StripSobolev.stripMeasure}
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
+      ((Jq ζ.2 (v ζ)).rotation (c ζ)).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker]
+    {B : ConformalBandChart U} {Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ}
+    {R : ℝ} {Q : Lp V 2 (volume.restrict U) →L[ℝ] ConformalSobolev.H1 V U ρ × (S₁ × S₂)}
+    (hQ : Function.RightInverse Q (((jetOperator 2 (volume.restrict U) M').comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod (B.endGluedStabilizer ι₁ ι₂ R)))
+    (h₁ : Function.Surjective (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁))
+    (h₂ : Function.Surjective (((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
+      ((Jq ζ.2 (v ζ)).rotation (c ζ)).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
+    (h : Function.Bijective (B.endGluingKerMap Tr M
+      (fun ζ ↦ ((Jq ζ.2 (v ζ)).rotation (c ζ)).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          Hv v ζ)) hQ)) :
+    (((jetOperator 2 (volume.restrict U) M).comp (ConformalSobolev.H1 V U ρ).subtypeL :
+        ConformalSobolev.H1 V U ρ →L[ℝ] Lp V 2 (volume.restrict U)) :
+        ConformalSobolev.H1 V U ρ →ₗ[ℝ] Lp V 2 (volume.restrict U)).detLine ⊗[ℝ]
+      ((ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) Hv v :
+          CylinderSobolev.W1p V 2 →L[ℝ] Lp V 2 StripSobolev.stripMeasure) :
+          CylinderSobolev.W1p V 2 →ₗ[ℝ] Lp V 2 StripSobolev.stripMeasure).detLine ≃ₗ[ℝ]
+      (((jetOperator 2 (volume.restrict U) M').comp (ConformalSobolev.H1 V U ρ).subtypeL :
+        ConformalSobolev.H1 V U ρ →L[ℝ] Lp V 2 (volume.restrict U)) :
+        ConformalSobolev.H1 V U ρ →ₗ[ℝ] Lp V 2 (volume.restrict U)).detLine :=
+  have hRot := ω.memLp_rotation_and_floerJetCoeff hHv hJq hv hcc hc hvB
+  (TensorProduct.congr (LinearEquiv.refl ℝ _)
+    ((LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
+      (floerSobolevOperator_def ω 2 _ _ _ v))).trans
+      (detLineJetOperatorCompEquiv hRot.1 hRot.2.1 hRot.2.2
+        (.of_forall fun ζ ↦ (Jq ζ.2 (v ζ)).rotation_comp_rotation_neg (hc ζ))
+        (.of_forall fun ζ ↦ (Jq ζ.2 (v ζ)).rotation_neg_comp_rotation (hc ζ))
+        (CylinderSobolev.H1 V).subtypeL))).trans
+    (B.endGluingDetLineEquiv hQ h₁ h₂ h)
+
+/-- `TauCeti.SymplecticForm.rotationFloerCylinderEndGluingDetLineEquiv` is the gluing isomorphism
+at the end of the band chart (`TauCeti.ConformalBandChart.endGluingDetLineEquiv`) after the
+isomorphism `det D_v ≃ det N` along the rotation by `c` (`TauCeti.detLineJetOperatorCompEquiv`) on
+the second factor. -/
+theorem rotationFloerCylinderEndGluingDetLineEquiv_apply (ω : SymplecticForm V)
+    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
+    {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {c : ℝ × ℝ → ℝ × ℝ} (hcc : Continuous c) (hc : ∀ ζ, (c ζ).1 ^ 2 + (c ζ).2 ^ 2 = 1)
+    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v) {Bv : ℝ}
+    (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
+    {M M' : ℝ × ℝ → V × V × V →L[ℝ] V}
+    {ι₁ : S₁ →L[ℝ] Lp V 2 (volume.restrict U)}
+    {ι₂ : S₂ →L[ℝ] Lp V 2 StripSobolev.stripMeasure}
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
+      ((Jq ζ.2 (v ζ)).rotation (c ζ)).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker]
+    {B : ConformalBandChart U} {Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ}
+    {R : ℝ} {Q : Lp V 2 (volume.restrict U) →L[ℝ] ConformalSobolev.H1 V U ρ × (S₁ × S₂)}
+    (hQ : Function.RightInverse Q (((jetOperator 2 (volume.restrict U) M').comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod (B.endGluedStabilizer ι₁ ι₂ R)))
+    (h₁ : Function.Surjective (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁))
+    (h₂ : Function.Surjective (((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
+      ((Jq ζ.2 (v ζ)).rotation (c ζ)).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
+    (h : Function.Bijective (B.endGluingKerMap Tr M
+      (fun ζ ↦ ((Jq ζ.2 (v ζ)).rotation (c ζ)).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          Hv v ζ)) hQ)) (t) :
+    ω.rotationFloerCylinderEndGluingDetLineEquiv hHv hJq hcc hc hv hvB hQ h₁ h₂ h t =
+      B.endGluingDetLineEquiv hQ h₁ h₂ h
+        (TensorProduct.congr (LinearEquiv.refl ℝ _)
+          ((LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
+            (floerSobolevOperator_def ω 2 _ _ _ v))).trans
+            (detLineJetOperatorCompEquiv
+              (ω.memLp_rotation_and_floerJetCoeff hHv hJq hv hcc hc hvB).1
+              (ω.memLp_rotation_and_floerJetCoeff hHv hJq hv hcc hc hvB).2.1
+              (ω.memLp_rotation_and_floerJetCoeff hHv hJq hv hcc hc hvB).2.2
+              (.of_forall fun ζ ↦ (Jq ζ.2 (v ζ)).rotation_comp_rotation_neg (hc ζ))
+              (.of_forall fun ζ ↦ (Jq ζ.2 (v ζ)).rotation_neg_comp_rotation (hc ζ))
+              (CylinderSobolev.H1 V).subtypeL)) t) :=
+  (rfl)
 
 /-- **The determinant-line isomorphism of gluing a rotated Floer cylinder into the end of a band
 chart.** Let `D_u` be the linearized operator on a domain `U` with weight `ρ` of a map `u`, and
@@ -107,7 +239,9 @@ of the gluing of a cylinder into the end of `B` (`TauCeti.ConformalBandChart.end
 for the stabilizations by the zero maps on `Unit` and the right inverse `Q × 0`, after the
 identification `det D_v ≃ det N` of `D_v` with its reading `N` in the chart
 (`TauCeti.detLineJetOperatorCompEquiv`) on the second factor, between the identifications of
-`det D_u` and `det D_w` with the determinant lines of the operators of their coefficient fields. -/
+`det D_u` and `det D_w` with the determinant lines of the operators of their coefficient fields.
+So it is the case of the zero stabilizers on `Unit` of
+`TauCeti.SymplecticForm.rotationFloerCylinderEndGluingDetLineEquiv`. -/
 noncomputable def rotationEndGluingDetLineEquiv (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ}
     (hHv : ContDiff ℝ 2 (uncurry Hv)) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -148,20 +282,15 @@ noncomputable def rotationEndGluingDetLineEquiv (ω : SymplecticForm V) {Hv : �
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w :
           ConformalSobolev.H1 V U ρ →L[ℝ] Lp V 2 (volume.restrict U)) :
           ConformalSobolev.H1 V U ρ →ₗ[ℝ] Lp V 2 (volume.restrict U)).detLine :=
-  have hRot := ω.memLp_rotation_and_floerJetCoeff hHv hJq hv hcc hc hvB
   have := ω.finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff hHv hJq hv hcc hc hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff U
     ρ ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   (TensorProduct.congr
       (LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
         (floerConformalSobolevOperator_def (U := U) (ρ := ρ) ω _ Ks Kt u)))
-      ((LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
-        (floerSobolevOperator_def ω 2 _ _ _ v))).trans
-        (detLineJetOperatorCompEquiv hRot.1 hRot.2.1 hRot.2.2
-          (.of_forall fun ζ ↦ (Jq ζ.2 (v ζ)).rotation_comp_rotation_neg (hc ζ))
-          (.of_forall fun ζ ↦ (Jq ζ.2 (v ζ)).rotation_neg_comp_rotation (hc ζ))
-          (CylinderSobolev.H1 V).subtypeL))).trans
-    ((B.endGluingDetLineEquiv (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω B R hQ)
+      (LinearEquiv.refl ℝ _)).trans
+    ((ω.rotationFloerCylinderEndGluingDetLineEquiv hHv hJq hcc hc hv hvB
+      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω B R hQ)
       (surjective_jetOperator_floerConformalJetCoeff_coprod_zero ω hDu)
       (ω.surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero hHv hJq hv hcc hc hvB hDv)
       (ω.bijective_endGluingKerMap_rotation_comp_floerJetCoeff B Tr hHv hJq hv hcc hc hvB R hQ
@@ -253,8 +382,14 @@ theorem rotationEndGluingDetLineEquiv_apply (ω : SymplecticForm V) {Hv : ℝ ×
             ((LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
               (floerSobolevOperator_def ω 2 _ _ _ v))).trans
               (detLineJetOperatorCompEquiv hG hG' hN hGG' hG'G (CylinderSobolev.H1 V).subtypeL))
-            t)) :=
-  (rfl)
+            t)) := by
+  -- The isomorphism is the stabilized one between the identification of `det D_u` and `det D_w`;
+  -- the two identifications on the factors of the tensor product combine into one.
+  delta rotationEndGluingDetLineEquiv
+  dsimp only
+  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    rotationFloerCylinderEndGluingDetLineEquiv_apply, TensorProduct.congr_congr,
+    LinearEquiv.trans_refl, LinearEquiv.refl_trans]
 
 /-- **Independence of the right inverse, from the stabilized gluing isomorphisms.** Under the
 hypotheses of `TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv` for two right inverses `Q` and

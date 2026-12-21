@@ -74,6 +74,18 @@ well defined, in the namespace `TauCeti.SymplecticForm`.
   at the input end `i`, applied to the coefficient fields of `D_u`, of the rotated cylinder piece
   and of `D_{w_R}`, which satisfy its hypotheses by
   `exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_movingEnds`.
+* **Pieces that are not regular**
+  (`eventually_exists_pos_rotationFloerCylinderEndGluingDetLineEquiv_apply_eq_smul_of_movingEnds`).
+  For finite-dimensional stabilizers of `D_u` and of the rotated cylinder piece, supported away
+  from the glued ends and making the stabilized operators onto, the gluing isomorphism at the end
+  of the band chart of the input end after `det D_v ≃ det N`
+  (`TauCeti.SymplecticForm.rotationFloerCylinderEndGluingDetLineEquiv`) is defined along every
+  stabilized right inverse of `D_{w_R}` of norm at most `C₁` for every large `R`, and for any two
+  choices of stabilizers and of such right inverses the isomorphisms differ by a positive factor.
+  This is the independence of the choices at an end of a sphere with moving input ends, in the
+  namespace `TauCeti.Floer`,
+  `exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabilizers_of_movingEnds`,
+  at the input end `i`.
 
 These are the counterparts at an input end of the statements at the output end in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.DetLine`. The target is a
@@ -90,7 +102,10 @@ symplectic vector space.
 In the namespace `TauCeti.SymplecticForm`:
 
 * `eventually_forall_exists_pos_movingEndsInputGluingDetLineEquiv_apply_eq_smul`: for long necks
-  the glued orientation at an input end does not depend on the right inverse.
+  the glued orientation of regular pieces at an input end does not depend on the right inverse.
+* `eventually_exists_pos_rotationFloerCylinderEndGluingDetLineEquiv_apply_eq_smul_of_movingEnds`:
+  for long necks the glued orientation at an input end, for pieces that need not be regular, does
+  not depend on the stabilizers nor on the right inverse.
 
 ## References
 
@@ -447,5 +462,230 @@ theorem eventually_forall_exists_pos_movingEndsInputGluingDetLineEquiv_apply_eq_
   rw [movingEndsInputGluingDetLineEquiv_apply (hA₁ := hA₁) (hA₂ := hA₂) (hb := hb'),
     movingEndsInputGluingDetLineEquiv_apply (hA₁ := hA₁) (hA₂ := hA₂) (hb := hb)]
   exact (congrArg _ (hct hA₁ hA₂ _)).trans (LinearEquiv.map_smul _ _ _)
+
+/-! ### Independence of the stabilizers and the right inverse along the pre-glued sphere -/
+
+section Stabilizer
+
+-- Stabilized kernels `(D₁.coprod D₂).ker` are finite-dimensional when `D₁.ker` and `Λ` are.
+attribute [local instance] finiteDimensional_ker_coprod
+
+/-- **For long necks the glued orientation along a sphere with moving input ends pre-glued at an
+input end does not depend on the choices.** Let the scales `a j` be nonzero and the discs
+`|w - c j| < |a j| / 2` pairwise disjoint and contained in the disc `|w| ≤ 2 exp (2π)`. Let
+`(J, K)`, `u`, `x` and `v` be as in
+`exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_movingEnds`: data
+on the sphere minus the centers which beyond the height `T₀ > 0` of the input end `i` read as the
+end datum `H(t) dt` with the structures `J_i(t)`, a map `u` solving the Floer equation there and
+converging exponentially to the orbit `x`, and a Floer cylinder `v` of the end datum breaking off
+there. Let `N` be `D_v` read in the chart of the input end, followed by the rotation of `J_i(t, v)`
+by the unit tangent `TauCeti.Floer.movingEndsInputUnitTangent (a i)`. Let `(ι₁, ι₂)` and
+`(ι₁', ι₂')` be two choices of finite-dimensional stabilizers of `D_u` and of `N`, supported away
+from the glued ends and making the stabilized operators onto with bounded right inverses; the
+pieces need not be regular. Then for every bound `C₁` and every large gluing parameter `R`, and
+any right inverses `Q` and `Q'` of norm at most `C₁` of `D_{w_R}`, for
+`w_R = preglueAffineEnd (c i) (a i) 0 x u v R`, stabilized by the glued stabilizers of the first
+and of the second choice, the gluing maps along `Q` and `Q'` are bijective, and the isomorphisms
+`det D_u ⊗ det D_v ≃ det D_{w_R}` that they induce
+(`TauCeti.SymplecticForm.rotationFloerCylinderEndGluingDetLineEquiv`, for the band chart of the
+input end `i` and the far-end transfer `TauCeti.Floer.movingEndFarTransfer`) differ by a positive
+factor. So over `ℝ` they transport an orientation of `det D_u ⊗ det D_v` to the same orientation
+of `det D_{w_R}`. This is the counterpart at an input end of
+`eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_apply_eq_smul_of_movingEnds` at the
+output end. -/
+theorem eventually_exists_pos_rotationFloerCylinderEndGluingDetLineEquiv_apply_eq_smul_of_movingEnds
+    {S₁ S₂ S₁' S₂' : Type*} [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [FiniteDimensional ℝ S₁]
+    [NormedAddCommGroup S₂] [NormedSpace ℝ S₂] [FiniteDimensional ℝ S₂]
+    [NormedAddCommGroup S₁'] [NormedSpace ℝ S₁'] [FiniteDimensional ℝ S₁']
+    [NormedAddCommGroup S₂'] [NormedSpace ℝ S₂'] [FiniteDimensional ℝ S₂']
+    (ω : SymplecticForm V) {c a : ι → ℂ} (ha : ∀ j, a j ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ j, ‖c j‖ + ‖a j‖ / 2 ≤ 2 * Real.exp (2 * Real.pi)) (i : ι)
+    {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ} (hT₀ : 0 < T₀)
+    (hKH : ∀ w y, T₀ ≤ zero.endSign * (zero.endCoord w).re →
+      (K (c i + a i * w) y).comp (ContinuousLinearMap.mul ℝ ℂ (a i)) =
+        H (zero.endCoord w).im y • zero.endAngularForm w)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H)) {Ji : ℝ → V → AlmostComplexStructure V}
+    (hJi : ContDiff ℝ 1 fun p : ℝ × V ↦ (Ji p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJ : ∀ z ∈ movingEndsDomain c, ∀ y, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (movingEndChart c a (some i) ζ) = Ji ζ.2)
+    (hKs : ∀ z ∈ movingEndsDomain c, ∀ y,
+      ContDiffAt ℝ 2 (uncurry fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1) (z, y))
+    (hKt : ∀ z ∈ movingEndsDomain c, ∀ y,
+      ContDiffAt ℝ 2 (uncurry fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) (z, y))
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u (movingEndsDomain c))
+    (hF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (movingEndChart c a (some i) ζ) (u (movingEndChart c a (some i) ζ)))
+      (ω.perturbedFDeriv (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+        (movingEndChart c a (some i) ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (movingEndChart c a (some i) (s, t)) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ movingEndChart c a (some i)) (s, t) -
+        (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s))
+    (hM : MemLp (ω.floerConformalJetCoeff (movingEndsWeight c)
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u) ∞
+        (volume.restrict (movingEndsDomain c)))
+    {ι₁ : S₁ →L[ℝ] Lp V 2 (volume.restrict (movingEndsDomain c))}
+    {ι₂ : S₂ →L[ℝ] Lp V 2 stripMeasure} {T : ℝ}
+    (hι₁ : ∀ σ, ∀ᵐ z ∂(volume.restrict (movingEndsDomain c)),
+      T < movingEndCoord c a (some i) z → ι₁ σ z = 0)
+    (hι₂ : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -T → ι₂ σ ζ = 0)
+    {Q₁ : Lp V 2 (volume.restrict (movingEndsDomain c)) →L[ℝ]
+      ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c) × S₁}
+    (hQ₁ : (((jetOperator 2 (volume.restrict (movingEndsDomain c))
+      (ω.floerConformalJetCoeff (movingEndsWeight c)
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u)).comp
+      (ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c)).subtypeL).coprod ι₁).comp
+        Q₁ = ContinuousLinearMap.id ℝ _)
+    {Q₂ : Lp V 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V × S₂}
+    (hQ₂ : (((jetOperator 2 stripMeasure fun ζ ↦
+        ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
+          (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)).comp
+          (CylinderSobolev.H1 V).subtypeL).coprod ι₂).comp Q₂ = ContinuousLinearMap.id ℝ _)
+    {ι₁' : S₁' →L[ℝ] Lp V 2 (volume.restrict (movingEndsDomain c))}
+    {ι₂' : S₂' →L[ℝ] Lp V 2 stripMeasure} {T' : ℝ}
+    (hι₁' : ∀ σ, ∀ᵐ z ∂(volume.restrict (movingEndsDomain c)),
+      T' < movingEndCoord c a (some i) z → ι₁' σ z = 0)
+    (hι₂' : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -T' → ι₂' σ ζ = 0)
+    {Q₁' : Lp V 2 (volume.restrict (movingEndsDomain c)) →L[ℝ]
+      ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c) × S₁'}
+    (hQ₁' : (((jetOperator 2 (volume.restrict (movingEndsDomain c))
+      (ω.floerConformalJetCoeff (movingEndsWeight c)
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u)).comp
+      (ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c)).subtypeL).coprod ι₁').comp
+        Q₁' = ContinuousLinearMap.id ℝ _)
+    {Q₂' : Lp V 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V × S₂'}
+    (hQ₂' : (((jetOperator 2 stripMeasure fun ζ ↦
+        ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
+          (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)).comp
+          (CylinderSobolev.H1 V).subtypeL).coprod ι₂').comp Q₂' = ContinuousLinearMap.id ℝ _)
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict (movingEndsDomain c))
+      (ω.floerConformalJetCoeff (movingEndsWeight c)
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u)).comp
+      (ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c)).subtypeL).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 stripMeasure fun ζ ↦
+        ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
+          (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)).comp
+          (CylinderSobolev.H1 V).subtypeL).ker]
+    (C₁ : ℝ) :
+    ∀ᶠ R in atTop, ∀ (Q : Lp V 2 (volume.restrict (movingEndsDomain c)) →L[ℝ]
+        ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c) × (S₁ × S₂))
+      (Q' : Lp V 2 (volume.restrict (movingEndsDomain c)) →L[ℝ]
+        ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c) × (S₁' × S₂'))
+      (hQ : Function.RightInverse Q (((jetOperator 2 (volume.restrict (movingEndsDomain c))
+          (ω.floerConformalJetCoeff (movingEndsWeight c)
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+            (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I)
+            (preglueAffineEnd (c i) (a i) zero x u v R))).comp
+          (ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c)).subtypeL).coprod
+            ((movingEndBandChart c a (some i) fun j _ ↦ ha j).endGluedStabilizer ι₁ ι₂ R)))
+      (hQ' : Function.RightInverse Q' (((jetOperator 2 (volume.restrict (movingEndsDomain c))
+          (ω.floerConformalJetCoeff (movingEndsWeight c)
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+            (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I)
+            (preglueAffineEnd (c i) (a i) zero x u v R))).comp
+          (ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c)).subtypeL).coprod
+            ((movingEndBandChart c a (some i) fun j _ ↦ ha j).endGluedStabilizer ι₁' ι₂' R))),
+      ‖Q‖ ≤ C₁ → ‖Q'‖ ≤ C₁ →
+        ∃ (h : Function.Bijective ((movingEndBandChart c a (some i) fun j _ ↦ ha j).endGluingKerMap
+            (movingEndFarTransfer ha hsep hout (some i))
+            (ω.floerConformalJetCoeff (movingEndsWeight c)
+              (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+              (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u)
+            (fun ζ ↦ ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
+              (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+                (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)) hQ))
+          (h' : Function.Bijective ((movingEndBandChart c a (some i) fun j _ ↦ ha j).endGluingKerMap
+            (movingEndFarTransfer ha hsep hout (some i))
+            (ω.floerConformalJetCoeff (movingEndsWeight c)
+              (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+              (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u)
+            (fun ζ ↦ ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
+              (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+                (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)) hQ'))
+          (c' : ℝ), 0 < c' ∧
+          ∀ (hA₁ : Function.Surjective (((jetOperator 2 (volume.restrict (movingEndsDomain c))
+              (ω.floerConformalJetCoeff (movingEndsWeight c)
+                (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+                (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+                (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u)).comp
+              (ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c)).subtypeL).coprod
+                ι₁))
+            (hA₂ : Function.Surjective (((jetOperator 2 stripMeasure fun ζ ↦
+              ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
+                (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+                  (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)).comp
+              (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
+            (hA₁' : Function.Surjective (((jetOperator 2 (volume.restrict (movingEndsDomain c))
+              (ω.floerConformalJetCoeff (movingEndsWeight c)
+                (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+                (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+                (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u)).comp
+              (ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c)).subtypeL).coprod
+                ι₁'))
+            (hA₂' : Function.Surjective (((jetOperator 2 stripMeasure fun ζ ↦
+              ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
+                (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+                  (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)).comp
+              (CylinderSobolev.H1 V).subtypeL).coprod ι₂')) t,
+            ω.rotationFloerCylinderEndGluingDetLineEquiv (hHs.uncurry_comp_snd (S := ℝ)) hJi
+                (continuous_movingEndsInputUnitTangent (a i))
+                (fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i)) hv hvB hQ' hA₁' hA₂' h' t =
+              c' • ω.rotationFloerCylinderEndGluingDetLineEquiv (hHs.uncurry_comp_snd (S := ℝ)) hJi
+                (continuous_movingEndsInputUnitTangent (a i))
+                (fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i)) hv hvB hQ hA₁ hA₂ h t := by
+  -- The structures `J_i(t)` have period one, as the chart of the input end does.
+  have hJip : Periodic Ji 1 := periodic_of_forall_comp_eq
+    (fun t ↦ movingEndChart_add_one _ _ _ T₀ t) fun t ↦ hJeq (T₀, t) le_rfl
+  -- The coefficient field of `D_{w_R}` is glued from those of `D_u` and of the rotated cylinder
+  -- piece at the input end `i`, so the independence of the choices at that end applies.
+  obtain ⟨hNm, hMG, hNG, B, hglued⟩ :=
+    exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_movingEnds ω ha
+      hsep i hT₀ hKH hH hHs hJi hJip hJ hJeq hKs hKt hx hxp hu hF hv hvp hvF hvB hκ hux hdux hvx
+      hdvx hM
+  obtain ⟨δ, hδ, R₀, hpos⟩ :=
+    exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabilizers_of_movingEnds
+      ha hsep hout (some i) hM hNm hMG hNG hι₁ hι₂ hι₁' hι₂' hQ₁ hQ₂ hQ₁' hQ₂' B C₁
+  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
+  intro Q Q' hQ hQ' hQC hQ'C
+  obtain ⟨h, h', c', hc', hct⟩ := hpos R hR _ hM' hM'B hcore hend Q Q' hQ hQ' hQC hQ'C
+  -- Both isomorphisms are the gluing isomorphisms at the end after the same isomorphism
+  -- `det D_v ≃ det N` on the second factor.
+  refine ⟨h, h', c', hc', fun hA₁ hA₂ hA₁' hA₂' t ↦ ?_⟩
+  rw [rotationFloerCylinderEndGluingDetLineEquiv_apply,
+    rotationFloerCylinderEndGluingDetLineEquiv_apply]
+  exact hct hA₁ hA₂ hA₁' hA₂' _
+
+end Stabilizer
 
 end TauCeti.SymplecticForm
