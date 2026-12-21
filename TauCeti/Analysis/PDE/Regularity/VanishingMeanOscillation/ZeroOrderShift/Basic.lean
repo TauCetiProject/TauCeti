@@ -372,6 +372,23 @@ private theorem add_le_mul_add_of_le {A K : ℝ≥0} {X U Gn Fn gn : ℝ≥0∞}
           exact le_add_self
     _ = _ := by rw [← mul_add]
 
+/-- The right side of the shifted estimate for the data `λ⁻¹ f`, `λ⁻¹ G` and the shift `λ⁻¹ κ` is
+`‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`: for `λ > 0`,
+
+`‖λ⁻¹ G‖_{Lᵖ} + (λ⁻¹ κ)^{-1/2} ‖λ⁻¹ f‖_{Lᵖ} = λ⁻¹ ‖G‖_{Lᵖ} + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`.
+
+This is the arithmetic that turns the shifted estimates at ellipticity constants `1, Λ / λ` into
+their forms normalized by `λ`. -/
+theorem eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {lam : ℝ} (hlam : 0 < lam) (G : α → E) (f : α → ℝ) :
+    eLpNorm (lam⁻¹ • G) p μ + ENNReal.ofReal (√(lam⁻¹ * κ))⁻¹ * eLpNorm (lam⁻¹ • f) p μ =
+      ENNReal.ofReal lam⁻¹ * eLpNorm G p μ + ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f p μ := by
+  rw [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
+    ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 (Real.sqrt_nonneg _))]
+  -- `(κ / λ)^{-1/2} λ⁻¹ = (κ λ)^{-1/2}`.
+  rw [← mul_inv, show κ * lam = lam⁻¹ * κ * lam ^ 2 by field_simp,
+    Real.sqrt_mul' _ (sq_nonneg lam), Real.sqrt_sq hlam.le]
+
 end Shift
 
 /-- **The zero-order bound** for the shifted equation on `ℝ^{n+1}`:
@@ -1023,50 +1040,6 @@ section Normalized
 
 /-! ### Normalizing the ellipticity constant -/
 
-/-- Multiplying the coefficients `a`, the shift `κ` and the data `f`, `G` of the weak equation
-`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` on `ℝ^{n+1}` by the same scalar `t` preserves its weak
-solutions. -/
-private theorem energyFormH1_smul_eq_of_shift
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {κ : ℝ}
-    {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    {φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ)} (t : ℝ)
-    (hu : energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-      ∫ x, f x * φ x ∂volume +
-        ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume) :
-    energyFormH1 (t • a) 0 (fun _ => t * κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-      ∫ x, (t • f) x * φ x ∂volume +
-        ∫ x, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume := by
-  have h := energyFormH1_smul_coefficients a 0 (fun _ => κ) t u
-    (W1p.ofTestFunctionₗ volume ⊤ 2 φ)
-  have hc : (t • fun _ : EuclideanSpace ℝ (Fin (n + 1)) => κ) = fun _ => t * κ :=
-    funext fun _ => by rw [Pi.smul_apply, smul_eq_mul]
-  rw [smul_zero, hc, hu] at h
-  rw [h]
-  simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
-    mul_add]
-
-/-- The right side of the shifted estimate for the data `λ⁻¹ f`, `λ⁻¹ G` and the shift `λ⁻¹ κ` is
-`‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`: for `λ > 0`,
-
-`‖λ⁻¹ G‖_{Lᵖ} + (λ⁻¹ κ)^{-1/2} ‖λ⁻¹ f‖_{Lᵖ} = λ⁻¹ ‖G‖_{Lᵖ} + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`.
-
-This is the arithmetic that turns the shifted estimates at ellipticity constants `1, Λ / λ` into
-their forms normalized by `λ`. -/
-theorem eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq {p : ℝ≥0∞} {lam κ : ℝ}
-    (hlam : 0 < lam) (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
-    (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) :
-    eLpNorm (lam⁻¹ • G) p volume + ENNReal.ofReal (√(lam⁻¹ * κ))⁻¹ *
-        eLpNorm (lam⁻¹ • f) p volume =
-      ENNReal.ofReal lam⁻¹ * eLpNorm G p volume +
-        ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f p volume := by
-  rw [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
-    ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 (Real.sqrt_nonneg _))]
-  -- `(κ / λ)^{-1/2} λ⁻¹ = (κ λ)^{-1/2}`.
-  rw [← mul_inv, show κ * lam = lam⁻¹ * κ * lam ^ 2 by field_simp,
-    Real.sqrt_mul' _ (sq_nonneg lam), Real.sqrt_sq hlam.le]
-
 /-- **The interior `W^{1,p}` estimate with a scalar datum, for coefficients of small mean
 oscillation, normalized by the ellipticity constant.** Let `2 < p < ∞` and fix `ratio`. There are
 constants `C` and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property.
@@ -1177,7 +1150,14 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
   have key := H hr₀ hκ' (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
     (forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le hratio hosc) u (lam⁻¹ • G)
     (lam⁻¹ • f) (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
-    (fun φ => energyFormH1_smul_eq_of_shift lam⁻¹ (hu φ)) hgrad
+    (fun φ => by
+      have h := energyFormH1_smul_coefficients_eq_of_eq (Omega := ⊤) (a := a) (c := fun _ => κ)
+        (G := G) (f := f) lam⁻¹
+        (by simpa only [Opens.coe_top, Measure.restrict_univ, add_comm] using hu φ)
+      simp only [smul_zero, Opens.coe_top, Measure.restrict_univ] at h
+      rw [show (lam⁻¹ • fun _ => κ) = fun _ : EuclideanSpace ℝ (Fin (n + 1)) => lam⁻¹ * κ from
+          funext fun _ => smul_eq_mul _ _] at h
+      exact h.trans (add_comm _ _)) hgrad
   rwa [eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq hlam, ← div_eq_inv_mul] at key
 
 /-- **Krylov's whole-space `W^{1,p}` theorem with a zero-order shift, for coefficients of small
@@ -1238,7 +1218,14 @@ theorem
       exact vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le)))
     u (lam⁻¹ • G) (lam⁻¹ • f) (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
     (hGp.const_smul lam⁻¹) (hfp.const_smul lam⁻¹)
-    (fun φ => energyFormH1_smul_eq_of_shift lam⁻¹ (hu φ))
+    (fun φ => by
+      have h := energyFormH1_smul_coefficients_eq_of_eq (Omega := ⊤) (a := a) (c := fun _ => κ)
+        (G := G) (f := f) lam⁻¹
+        (by simpa only [Opens.coe_top, Measure.restrict_univ, add_comm] using hu φ)
+      simp only [smul_zero, Opens.coe_top, Measure.restrict_univ] at h
+      rw [show (lam⁻¹ • fun _ => κ) = fun _ : EuclideanSpace ℝ (Fin (n + 1)) => lam⁻¹ * κ from
+          funext fun _ => smul_eq_mul _ _] at h
+      exact h.trans (add_comm _ _))
   rw [eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq hlam, ← div_eq_inv_mul] at key
   exact ⟨hgrad, hval, key⟩
 
