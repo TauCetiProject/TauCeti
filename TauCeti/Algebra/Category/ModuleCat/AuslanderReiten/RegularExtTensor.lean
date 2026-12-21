@@ -36,6 +36,8 @@ and hence the adjunction `Ext¹_A(X, -) ⊣ Hom_B(Ext¹_A(X, A), -)`
 `TauCeti.BalancedTensorProduct.bimodLeftHomAdjunction`. For `X = D A` and `B = A` acting through
 the right `A`-module structure of `D A`, over a hereditary Artin algebra the module `Ext¹_A(D A, M)`
 is isomorphic to the inverse Auslander--Reiten translate `τ⁻ M` for each finitely generated `M`
+(`ModuleCat.nonempty_linearEquiv_arInverseTranslate_ext_of_hereditary`), and hence
+`τ⁻ M ≅ Ext¹_A(D A, A) ⊗_A M`
 (`ModuleCat.nonempty_iso_arInverseTranslate_bimodLeftFunctor_obj_of_hereditary`).
 
 ## References
@@ -216,14 +218,16 @@ variable {S : ShortComplex (ModuleCat.{max u v} A)} (hS : S.ShortExact)
   {B : Type*} [Semiring B] (ρ : B →+* (End S.X₃)ᵐᵒᵖ)
 
 include hS in
-/-- Over any commutative ring `R` over which `A` is an algebra, the comparison formed over `ℤ`
-factors through the comparison `TauCeti.regularExtTensorHom` formed over `R`, after forgetting the
-action of `B` and changing the ground ring of the tensor product from `ℤ` to `R`. It is stated for a
-general `R`, used only for `R = ℤ`, so that the action of `R` on `M` through `A`
-(`ModuleCat.moduleOfAlgebra`) is kept apart from the canonical action of `ℤ`. -/
+/-- For any commutative ring `R` over which `A` is an algebra, the `B`-linear comparison
+`Ext¹_A(X, A) ⊗_A M → Ext¹_A(X, M)` of `TauCeti.sourceActionRegularExtTensorHom` is bijective. -/
 private theorem sourceActionRegularExtTensorHom_one_bijective_of_algebra (R : Type*) [CommRing R]
     [Algebra R A] (M : ModuleCat.{max u v} A) :
     Function.Bijective (sourceActionRegularExtTensorHom ρ M 1) := by
+  -- The comparison formed over `ℤ` factors through the comparison `TauCeti.regularExtTensorHom`
+  -- formed over `R`, after forgetting the action of `B` and changing the ground ring of the tensor
+  -- product from `ℤ` to `R`. The lemma is stated for a general `R`, used only for `R = ℤ`, so that
+  -- the action of `R` on `M` through `A` (`ModuleCat.moduleOfAlgebra`) is kept apart from the
+  -- canonical action of `ℤ`.
   -- `R` acts on Ext through the `R`-linear structure of `ModuleCat A`, and on `M` through `A`.
   let : Linear R (ModuleCat.{max u v} A) := ModuleCat.Algebra.instLinear
   let := ModuleCat.moduleOfAlgebra R M
