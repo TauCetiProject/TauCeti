@@ -12,6 +12,7 @@ import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChainRule
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
@@ -81,14 +82,6 @@ theorem hasWeakFDerivOn_comp_chart_transition
   · filter_upwards [ae_restrict_mem W.isOpen.measurableSet] with w hw
     exact chartTangentHom_comp_fderiv_transition hφ hφ' ψ du (hW hw)
 
-omit [ChartedSpace H M] in
-/-- If `v` maps the points of `W` into `ψ.source ∩ s`, then `ψ.extend I ∘ v` maps them into the
-part of the target of `ψ.extend I` over `s`. -/
-private theorem mapsTo_extend_comp {α : Type*} {ψ : OpenPartialHomeomorph M H} {s : Set M}
-    {v : α → M} {W : Set α} (hmaps : MapsTo v W (ψ.source ∩ s)) :
-    MapsTo (ψ.extend I ∘ v) W ((ψ.extend I).target ∩ (ψ.extend I).symm ⁻¹' s) :=
-  (ψ.extend I).image_source_inter_eq' s ▸ (mapsTo_image _ _).comp (ψ.extend_source (I := I) ▸ hmaps)
-
 /-- **Weak chain rule in charts.** Let `M` be boundaryless, `ψ` and `ψ'` charts of the `C¹`
 maximal atlases of `M` and `N`, and `f : M → N` a map that is `C¹` on an open set `t`. If the
 chart expression of `du` in charts `φ` of `X` and `ψ` is a weak derivative of the continuous
@@ -110,7 +103,8 @@ theorem hasWeakFDerivOn_extend_comp [I.Boundaryless] [CompleteSpace F']
   refine ((hW.contDiffOn_comp huc
     (ψ.isOpen_extend_target_inter_preimage
       (hf.continuousOn.isOpen_inter_preimage ht ψ'.open_source))
-    (ψ.contDiffOn_extend_comp hψ hψ' hf) (mapsTo_extend_comp hmaps)).congr_ae ?_).congr_ae_deriv ?_
+    (ψ.contDiffOn_extend_comp hψ hψ' hf)
+    (ψ.mapsTo_extend_comp hmaps)).congr_ae ?_).congr_ae_deriv ?_
   · filter_upwards [ae_restrict_mem W.isOpen.measurableSet] with w hw
     exact congrArg (ψ'.extend I' ∘ f) (ψ.extend_left_inv (I := I) (hmaps hw).1)
   · filter_upwards [ae_restrict_mem W.isOpen.measurableSet] with w hw
@@ -135,7 +129,7 @@ theorem memW1pLoc_extend_comp [I.Boundaryless] [CompleteSpace F']
   (hW.contDiffOn_comp huc
     (ψ.isOpen_extend_target_inter_preimage
       (hf.continuousOn.isOpen_inter_preimage ht ψ'.open_source))
-    (ψ.contDiffOn_extend_comp hψ hψ' hf) (mapsTo_extend_comp hmaps)).congr fun _ hw ↦
+    (ψ.contDiffOn_extend_comp hψ hψ' hf) (ψ.mapsTo_extend_comp hmaps)).congr fun _ hw ↦
     (congrArg (ψ'.extend I' ∘ f) (ψ.extend_left_inv (I := I) (hmaps hw).1)).symm
 
 end TauCeti
