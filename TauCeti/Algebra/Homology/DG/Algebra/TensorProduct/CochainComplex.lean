@@ -11,8 +11,7 @@ public import TauCeti.Algebra.Module.GradedModule.TensorProduct.GradedObject
 public import TauCeti.Algebra.Homology.ModuleCat.Tensor
 public import TauCeti.Algebra.Homology.Semisimple.Tensor
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
-public import Mathlib.Algebra.Field.ULift
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import TauCeti.LinearAlgebra.TensorProduct.ULift
 
 /-!
 # Cochain comparison for the signed DG tensor product
@@ -21,9 +20,9 @@ The graded comparison is promoted to a comparison of complexes using the signed 
 The comparison is natural for DG maps. A lift of both the scalar ring and the carriers permits
 factors in independent universes, using native restriction of scalars and tensor bifunctors.
 
-* tensorCochainIso: comparison with the tensor of the underlying complexes.
-* tensorCochainIso_hom_tmul: evaluation of the comparison on homogeneous pure tensors.
-* tensorCochainIso_natural: naturality of the comparison for a pair of DG algebra maps.
+* dgTensorCochainIso: comparison with the tensor of the underlying complexes.
+* dgTensorCochainIso_hom_tmul: evaluation of the comparison on homogeneous pure tensors.
+* dgTensorCochainIso_natural: naturality of the comparison for a pair of DG algebra maps.
 * quasiIso_toCochainMap_dgTensorMap: the tensor of two quasi-isomorphisms over a field is a
   quasi-isomorphism.
 
@@ -233,28 +232,6 @@ private theorem nativeTensorIso_natural {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlg
     degreeIso_hom_tmul, dgTensorMap_tmul]
   -- Both sides now coerce the same graded pure tensor.
 
-section TensorLower
-universe uS uM uN uLift
-variable {S : Type uS} {M : Type uM} {N : Type uN}
-  [CommSemiring S] [AddCommMonoid M] [AddCommMonoid N] [Module S M] [Module S N]
-
-/-- Mathlib's `ULift` tensor comparison, lowered and viewed over the lifted scalar ring. -/
-private noncomputable def tensorULiftLower :
-    ULift.{uLift} M ⊗[ULift.{uLift} S] ULift.{uLift} N ≃ₗ[ULift.{uLift} S] M ⊗[S] N :=
-  let e₁ : ULift.{uLift} M ⊗[ULift.{uLift} S] ULift.{uLift} N ≃ₗ[S] ULift.{uLift} (M ⊗[S] N) :=
-    (TensorProduct.AlgebraTensorModule.uliftEquiv S S M N).symm
-  (e₁.trans ULift.moduleEquiv).restrictScalars (ULift.{uLift} S)
-
-/-- The lowered `ULift` tensor comparison sends a pure tensor to the tensor of the lowered
-factors. -/
-private theorem tensorULiftLower_tmul (a : ULift.{uLift} M) (b : ULift.{uLift} N) :
-    tensorULiftLower.{uS, uM, uN, uLift} (S := S) (a ⊗ₜ[ULift.{uLift} S] b) =
-      a.down ⊗ₜ[S] b.down :=
-  TensorProduct.AlgebraTensorModule.down_uliftEquiv_symm_tmul.{uS, uS, uM, uN,
-    uLift, uLift, uLift, uLift} S S a b
-
-end TensorLower
-
 section UniverseBridge
 universe uR uA uB uLift
 variable {S : Type uR} {M : Type uA} {N : Type uB}
@@ -280,7 +257,7 @@ private noncomputable def gradedTensorLiftEquiv :
       ULift.{uLift} (𝓜 ᵍ⊗[S] 𝓝) :=
   (GradedTensorProduct.of (ULift.{uLift} S) (liftGrading.{uR, uA, uLift} 𝓜)
     (liftGrading.{uR, uB, uLift} 𝓝)).symm |>.trans
-    (tensorULiftLower (S := S) (M := M) (N := N)) |>.trans
+    (tensorProductULiftEquiv (S := S) (M := M) (N := N)) |>.trans
     (scalarGradedTensorOf.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)) |>.trans
     (ULift.moduleEquiv : ULift.{uLift} (𝓜 ᵍ⊗[S] 𝓝) ≃ₗ[ULift.{uLift} S] 𝓜 ᵍ⊗[S] 𝓝).symm
 
@@ -292,16 +269,16 @@ private noncomputable def gradedTensorLiftEquiv :
   rw [gradedTensorLiftEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     LinearEquiv.trans_apply (e₁₂ := (GradedTensorProduct.of (ULift.{uLift} S)
       (liftGrading.{uR, uA, uLift} 𝓜) (liftGrading.{uR, uB, uLift} 𝓝)).symm)
-      (e₂₃ := tensorULiftLower (S := S) (M := M) (N := N)),
+      (e₂₃ := tensorProductULiftEquiv (S := S) (M := M) (N := N)),
     GradedTensorProduct.tmul, GradedTensorProduct.of_symm_of]
-  -- Re-elaborate the pure tensor with the module instances `tensorULiftLower_tmul` is stated
+  -- Re-elaborate the pure tensor with the module instances `tensorProductULiftEquiv_tmul` is stated
   -- with; the term above carries the instance path of `GradedTensorProduct.of`'s domain, which
   -- is the same instance up to unfolding `ULift.algebra'`.
   change (ULift.moduleEquiv.symm
       (scalarGradedTensorOf.{uR, uA, uB, uLift} (𝓜 := 𝓜) (𝓝 := 𝓝)
-        (tensorULiftLower (S := S) (M := M) (N := N)
+        (tensorProductULiftEquiv (S := S) (M := M) (N := N)
           (a ⊗ₜ[ULift.{uLift} S] b)))).down = _
-  rw [tensorULiftLower_tmul]
+  rw [tensorProductULiftEquiv_tmul]
   simp [scalarGradedTensorOf, GradedTensorProduct.tmul]
 
 /-- The graded tensor lift comparison preserves total degree. -/
@@ -463,7 +440,7 @@ private theorem liftTensorCochainIso_natural (f : DGAlgHom hM hP) (g : DGAlgHom 
 
 /-- Comparison between the tensor of the cochain complexes and the graded DG tensor,
 viewed over a common lifted scalar ring. The factors may live in different universes. -/
-noncomputable def _root_.TauCeti.tensorCochainIso (hM : IsDGAlgebra 𝓜 dM)
+noncomputable def _root_.TauCeti.dgTensorCochainIso (hM : IsDGAlgebra 𝓜 dM)
     (hN : IsDGAlgebra 𝓝 dN) :
     let F := (ModuleCat.restrictScalars
       (ULift.ringEquiv : ULift.{max uR uA uB uLift} S ≃+* S).toRingHom).mapHomologicalComplex
@@ -483,7 +460,7 @@ noncomputable def _root_.TauCeti.tensorCochainIso (hM : IsDGAlgebra 𝓜 dM)
 
 /-- On a pure tensor in degrees `p` and `q`, the tensor/cochain comparison is the graded pure
 tensor of the underlying homogeneous elements. -/
-theorem _root_.TauCeti.tensorCochainIso_hom_tmul (hM : IsDGAlgebra 𝓜 dM)
+theorem _root_.TauCeti.dgTensorCochainIso_hom_tmul (hM : IsDGAlgebra 𝓜 dM)
     (hN : IsDGAlgebra 𝓝 dN) :
     let F := ModuleCat.restrictScalars
       (ULift.ringEquiv : ULift.{max uR uA uB uLift} S ≃+* S).toRingHom
@@ -494,7 +471,7 @@ theorem _root_.TauCeti.tensorCochainIso_hom_tmul (hM : IsDGAlgebra 𝓜 dM)
     ∀ {p q n : ℤ} (hpq : p + q = n) (a : KM.X p) (b : KN.X q),
       (F.map (eqToHom ((isDGAlgebra_gradedTensorGrading hM hN
         ).toCochainComplex_X.{uR, max uA uB, max uR uLift} n))
-          ((tensorCochainIso.{uR, uA, uB, uLift} hM hN).hom.f n
+          ((dgTensorCochainIso.{uR, uA, uB, uLift} hM hN).hom.f n
             ((HomologicalComplex.ιTensorObj KM KN p q n hpq).hom
               (a ⊗ₜ[ULift.{max uR uA uB uLift} S] b)))).down.val =
         ((F.map (eqToHom (hM.toCochainComplex_X.{uR, uA, max uR uB uLift} p)) a
@@ -503,7 +480,7 @@ theorem _root_.TauCeti.tensorCochainIso_hom_tmul (hM : IsDGAlgebra 𝓜 dM)
           ).down.val : 𝓜 ᵍ⊗[S] 𝓝) := by
   dsimp only []
   intro p q n hpq a b
-  unfold tensorCochainIso
+  unfold dgTensorCochainIso
   simp only [Iso.trans_hom, liftTensorCochainIso]
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [HomologicalComplex.ι_tensorHom_apply]
@@ -516,7 +493,7 @@ theorem _root_.TauCeti.tensorCochainIso_hom_tmul (hM : IsDGAlgebra 𝓜 dM)
   rw [liftCochainIso_hom_f, liftCochainIso_hom_f]
 
 /-- The tensor/cochain comparison is natural for a pair of DG algebra maps. -/
-theorem _root_.TauCeti.tensorCochainIso_natural (f : DGAlgHom hM hP)
+theorem _root_.TauCeti.dgTensorCochainIso_natural (f : DGAlgHom hM hP)
     (g : DGAlgHom hN hQ) :
     let F := (ModuleCat.restrictScalars
       (ULift.ringEquiv : ULift.{max uR uA uB uC uD uLift} S ≃+* S).toRingHom
@@ -524,10 +501,10 @@ theorem _root_.TauCeti.tensorCochainIso_natural (f : DGAlgHom hM hP)
     HomologicalComplex.tensorHom
         (F.map f.toCochainMap.{uR, uA, uC, max uR uB uD uLift})
         (F.map g.toCochainMap.{uR, uB, uD, max uR uA uC uLift}) ≫
-      (tensorCochainIso.{uR, uC, uD, max uA uB uLift} hP hQ).hom =
-    (tensorCochainIso.{uR, uA, uB, max uC uD uLift} hM hN).hom ≫
+      (dgTensorCochainIso.{uR, uC, uD, max uA uB uLift} hP hQ).hom =
+    (dgTensorCochainIso.{uR, uA, uB, max uC uD uLift} hM hN).hom ≫
       F.map (dgTensorMap f g).toCochainMap.{uR, max uA uB, max uC uD, max uR uLift} := by
-  unfold tensorCochainIso
+  unfold dgTensorCochainIso
   simp only [Iso.trans_hom, Category.assoc]
   rw [← Category.assoc, liftTensorCochainIso_natural]
   simp only [Category.assoc]
@@ -542,11 +519,13 @@ theorem _root_.TauCeti.tensorCochainIso_natural (f : DGAlgHom hM hP)
 
 universe vR vE vF vG vH vExtra
 
-/-- The signed tensor product preserves quasi-isomorphisms over a field, with independent
-carrier universes and no boundedness or finite-dimensionality assumption. -/
+/-- The signed tensor product preserves quasi-isomorphisms over a commutative semisimple ring (for
+instance a field), with independent carrier universes and no boundedness or finite-dimensionality
+assumption. -/
 theorem _root_.TauCeti.quasiIso_toCochainMap_dgTensorMap {k : Type vR} {E : Type vE}
     {F : Type vF}
-    {G : Type vG} {H : Type vH} [Field k] [Ring E] [Ring F] [Ring G] [Ring H]
+    {G : Type vG} {H : Type vH} [CommRing k] [IsSemisimpleRing k] [Ring E] [Ring F] [Ring G]
+    [Ring H]
     [Algebra k E] [Algebra k F] [Algebra k G] [Algebra k H]
     {ℰ : ℤ → Submodule k E} {ℱ : ℤ → Submodule k F}
     {𝒢 : ℤ → Submodule k G} {ℋ : ℤ → Submodule k H}
@@ -558,6 +537,8 @@ theorem _root_.TauCeti.quasiIso_toCochainMap_dgTensorMap {k : Type vR} {E : Type
     [QuasiIso f.toCochainMap.{vR, vE, vG, max vR vF vH vExtra}]
     [QuasiIso g.toCochainMap.{vR, vF, vH, max vR vE vG vExtra}] :
     QuasiIso (dgTensorMap f g).toCochainMap.{vR, max vE vF, max vG vH, max vR vExtra} := by
+  have : IsSemisimpleRing (ULift.{max vR vE vF vG vH vExtra} k) :=
+    (ULift.ringEquiv : ULift.{max vR vE vF vG vH vExtra} k ≃+* k).symm.isSemisimpleRing
   let F := ModuleCat.restrictScalars
     (ULift.ringEquiv : ULift.{max vR vE vF vG vH vExtra} k ≃+* k).toRingHom
   have hf : QuasiIso
@@ -575,10 +556,10 @@ theorem _root_.TauCeti.quasiIso_toCochainMap_dgTensorMap {k : Type vR} {E : Type
         g.toCochainMap.{vR, vF, vH, max vR vE vG vExtra})) :=
     CochainComplex.quasiIso_tensorHom_of_isSemisimpleRing _ _
   have hcomp : QuasiIso
-      ((tensorCochainIso.{vR, vE, vF, max vG vH vExtra} hE hF).hom ≫
+      ((dgTensorCochainIso.{vR, vE, vF, max vG vH vExtra} hE hF).hom ≫
         (F.mapHomologicalComplex (ComplexShape.up ℤ)).map
           (dgTensorMap f g).toCochainMap.{vR, max vE vF, max vG vH, max vR vExtra}) := by
-    rw [← tensorCochainIso_natural.{vR, vE, vF, vExtra, vG, vH} f g]
+    rw [← dgTensorCochainIso_natural.{vR, vE, vF, vExtra, vG, vH} f g]
     infer_instance
   have hrestricted : QuasiIso
       ((F.mapHomologicalComplex (ComplexShape.up ℤ)).map

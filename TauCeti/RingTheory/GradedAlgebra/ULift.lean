@@ -1,0 +1,67 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import TauCeti.Algebra.Module.GradedModule.ChangeScalars
+
+/-!
+# Universe lifts of graded algebras
+
+A grading `𝓜` of an `S`-algebra `M` transports to a grading of `ULift M` over `ULift S`: restrict
+the scalars of the internal grading along `ULift S → S` (`TauCeti.InternalGrading.restrictScalars`)
+and map it along `ULift.moduleEquiv`. Membership is membership of the lowered element.
+
+## Main definitions
+
+* `TauCeti.liftGrading`: the lifted grading, with its graded-algebra instance
+  `TauCeti.liftGradedAlgebra`.
+* `TauCeti.mem_liftGrading_iff`: membership in the lifted grading.
+-/
+
+public section
+
+namespace TauCeti
+
+universe uR uA uLift
+
+variable {S : Type uR} {M : Type uA} [CommRing S] [Ring M] [Algebra S M]
+
+attribute [local instance] ULift.algebra'
+
+/-- Transport a grading to the lifted carrier over the lifted scalars: restrict the scalars of
+its internal grading and map it along `ULift.moduleEquiv`. -/
+noncomputable abbrev liftGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜] :
+    ℤ → Submodule (ULift.{uLift} S) (ULift.{uLift} M) :=
+  (((InternalGrading.ofDecomposition 𝓜).restrictScalars (ULift.{uLift} S)).map
+    (ULift.moduleEquiv : ULift.{uLift} M ≃ₗ[ULift.{uLift} S] M).symm).piece
+
+/-- Membership in the lifted grading is membership of the underlying element. -/
+theorem mem_liftGrading_iff (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜]
+    (p : ℤ) (x : ULift.{uLift} M) :
+    x ∈ liftGrading.{uR, uA, uLift} 𝓜 p ↔ x.down ∈ 𝓜 p := by
+  rw [liftGrading, InternalGrading.mem_map_ulift_piece_iff,
+    InternalGrading.mem_restrictScalars_piece, InternalGrading.ofDecomposition_piece]
+
+/-- The lifted grading carries the transported graded algebra structure. -/
+noncomputable instance liftGradedAlgebra (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜] :
+    GradedAlgebra (liftGrading.{uR, uA, uLift} 𝓜) where
+  toDecomposition := by
+    -- `liftGrading` is the piece family of this mapped internal grading by definition.
+    change DirectSum.Decomposition
+      (((InternalGrading.ofDecomposition 𝓜).restrictScalars (ULift.{uLift} S)).map
+        (ULift.moduleEquiv : ULift.{uLift} M ≃ₗ[ULift.{uLift} S] M).symm).piece
+    infer_instance
+  one_mem := by
+    rw [mem_liftGrading_iff]
+    exact SetLike.GradedOne.one_mem (A := 𝓜)
+  mul_mem := by
+    intro i j a b ha hb
+    rw [mem_liftGrading_iff] at ha hb ⊢
+    exact SetLike.GradedMul.mul_mem ha hb
+
+end TauCeti

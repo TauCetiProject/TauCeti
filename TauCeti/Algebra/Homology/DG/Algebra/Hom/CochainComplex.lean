@@ -133,6 +133,23 @@ theorem nativeCochainMap_f_apply (f : DGAlgHom hA hB₀) (p : ℤ)
       f (gradedCochainComplexXEquiv p x) :=
   gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ _ _
 
+/-- The identity DG algebra morphism induces the identity native cochain map. -/
+@[simp]
+theorem nativeCochainMap_id (hA : IsDGAlgebra 𝒜 dA) :
+    nativeCochainMap (DGAlgHom.id hA) = 𝟙 hA.nativeCochainComplex :=
+  gradedCochainComplex_hom_ext fun p x ↦ by
+    simp only [nativeCochainMap_f_apply, DGAlgHom.id_apply, HomologicalComplex.id_f,
+      ModuleCat.hom_id, LinearMap.id_apply]
+
+/-- Composition of DG algebra morphisms induces composition of native cochain maps. -/
+theorem nativeCochainMap_comp {C₀ : Type uA} [Ring C₀] [Algebra R C₀]
+    {𝒞₀ : ℤ → Submodule R C₀} [GradedAlgebra 𝒞₀] {dC₀ : C₀ →ₗ[R] C₀}
+    {hC₀ : IsDGAlgebra 𝒞₀ dC₀} (g : DGAlgHom hB₀ hC₀) (f : DGAlgHom hA hB₀) :
+    nativeCochainMap (g.comp f) = nativeCochainMap f ≫ nativeCochainMap g :=
+  gradedCochainComplex_hom_ext fun p x ↦ by
+    simp only [nativeCochainMap_f_apply, DGAlgHom.comp_apply, HomologicalComplex.comp_f,
+      ModuleCat.hom_comp, LinearMap.comp_apply]
+
 end NativeCochainMap
 
 end DGAlgHom
