@@ -54,12 +54,14 @@ The forcing terms may be negative; a step with `η < 0` forces `f x = 0` and `f'
 * `TauCeti.inexactNewton_linear`: local q-linear convergence for small forcing terms.
 * `TauCeti.inexactNewton_superlinear`: local superlinear convergence for forcing terms tending to
   `0`.
-* `TauCeti.inexactNewton_weighted_error_le`: the error identity of one step in the weighted norm
+* `TauCeti.inexactNewton_weighted_error_le`: the error bound for one step in the weighted norm
   `‖f'(x⋆) ·‖`, valid at every point.
 * `TauCeti.inexactNewton_weighted_step_le`: near `x⋆`, a step with forcing term `η ≤ ηBar < t`
   contracts the weighted error `‖f'(x⋆)(x - x⋆)‖` by `t`.
-* `TauCeti.inexactNewton_weighted`: local convergence for any forcing bound `ηBar < 1`, with
-  the weighted error contracting by every `t > ηBar` at every step.
+* `TauCeti.inexactNewton_weighted`: for each forcing bound `ηBar < 1` and each `t > ηBar`,
+  there is a neighbourhood of `x⋆` such that every inexact Newton sequence starting there
+  with `η_k ≤ ηBar` converges to `x⋆`. At each step its weighted error is at most `t` times
+  the previous weighted error.
 * `TauCeti.inexactNewton_quadratic_step_le`: under a Lipschitz bound of `f'` at `x⋆`, a step with
   forcing term `η ≤ c ‖f x‖` has `‖x + s - x⋆‖ ≤ K ‖x - x⋆‖²`.
 * `TauCeti.inexactNewton_quadratic`: local quadratic convergence under a Lipschitz bound of `f'`
@@ -101,7 +103,7 @@ theorem isInexactNewtonSeq_iff {f : E → F} {f' : E → E →L[ℝ] F} {η : �
       ∀ k, ‖f (x k) + f' (x k) (x (k + 1) - x k)‖ ≤ η k * ‖f (x k)‖ :=
   Iff.rfl
 
-/-- **The error identity of an inexact Newton step in the weighted norm.** Let `f'(x⋆)` be
+/-- **The error bound for an inexact Newton step in the weighted norm.** Let `f'(x⋆)` be
 invertible, write `A = f'(x⋆)`, `m = ‖A⁻¹‖` and `θ = ‖A - f'(x)‖ m`. For every `x` and step `s`,
 `(1 - θ) ‖A (x + s - x⋆)‖ ≤ ‖f x + f'(x) s‖ + ‖f x - A (x - x⋆)‖ + θ ‖A (x - x⋆)‖`. -/
 theorem inexactNewton_weighted_error_le {f : E → F} {f' : E → E →L[ℝ] F} {xStar : E}
@@ -165,7 +167,7 @@ theorem inexactNewton_weighted_step_le {f : E → F} {f' : E → E →L[ℝ] F} 
   have he : ε * ‖x - xStar‖ ≤ ε * m * a := by rw [mul_assoc]; gcongr
   have ha0 : 0 ≤ a := norm_nonneg _
   have hθ0 : 0 ≤ ε * m := by positivity
-  -- with `θ₀ = ε m`: `(1 - θ₀) ‖A e₊‖ ≤ ηBar a + θ₀ (|ηBar| + 2) a` by the error identity
+  -- with `θ₀ = ε m`: `(1 - θ₀) ‖A e₊‖ ≤ ηBar a + θ₀ (|ηBar| + 2) a` by the error bound
   have h1 : (1 - ε * m) * ‖f' xStar (x + s - xStar)‖ ≤ ηBar * a + ε * m * (|ηBar| + 2) * a :=
     calc (1 - ε * m) * ‖f' xStar (x + s - xStar)‖
         ≤ (1 - ‖f' xStar - f' x‖ * m) * ‖f' xStar (x + s - xStar)‖ :=
