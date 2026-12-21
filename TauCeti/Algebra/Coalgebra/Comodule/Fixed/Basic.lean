@@ -91,26 +91,26 @@ theorem fixedSubcomodule_eq_top_iff :
     fun h ↦ Subcomodule.ext fun m ↦ by simp [h m]⟩
 
 /-- The difference between the coaction and the trivial coaction. -/
-noncomputable def defect (R C M : Type*) [CommRing R] [AddCommMonoid C] [Module R C]
+noncomputable def defect (R C M : Type*) [CommSemiring R] [AddCommMonoid C] [Module R C]
     [Coalgebra R C] [One C] [AddCommGroup M] [Module R M] [Comodule R C M] :
     M →ₗ[R] M ⊗[R] C :=
   coact (R := R) (C := C) (M := M) - (TensorProduct.mk R M C).flip 1
 
 /-- The defining linear maps of the coaction defect. -/
-theorem defect_def (R C M : Type*) [CommRing R] [AddCommMonoid C] [Module R C]
+theorem defect_def (R C M : Type*) [CommSemiring R] [AddCommMonoid C] [Module R C]
     [Coalgebra R C] [One C] [AddCommGroup M] [Module R M] [Comodule R C M] :
     defect R C M = coact (R := R) (C := C) (M := M) - (TensorProduct.mk R M C).flip 1 :=
   (rfl)
 
 /-- Evaluating the coaction defect on an element. -/
 @[simp]
-theorem defect_apply (R C M : Type*) [CommRing R] [AddCommMonoid C] [Module R C]
+theorem defect_apply (R C M : Type*) [CommSemiring R] [AddCommMonoid C] [Module R C]
     [Coalgebra R C] [One C] [AddCommGroup M] [Module R M] [Comodule R C M] (m : M) :
     defect R C M m = coact (R := R) (C := C) m - m ⊗ₜ[R] 1 := by
   rw [defect_def, LinearMap.sub_apply, LinearMap.flip_apply, TensorProduct.mk_apply]
 
 /-- The fixed vectors are the kernel of the difference from the trivial coaction. -/
-theorem ker_defect (R C M : Type*) [CommRing R] [AddCommMonoid C] [Module R C]
+theorem ker_defect (R C M : Type*) [CommSemiring R] [AddCommMonoid C] [Module R C]
     [Coalgebra R C] [One C] [AddCommGroup M] [Module R M] [Comodule R C M] :
     LinearMap.ker (defect R C M) = (fixedSubcomodule R C M).toSubmodule := by
   ext m
