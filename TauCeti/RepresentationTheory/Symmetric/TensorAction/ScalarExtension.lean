@@ -32,7 +32,7 @@ public section
 
 open scoped TensorProduct
 
-namespace TauCeti
+open TauCeti
 
 open MatrixMonoid SchurAlgebra
 open scoped TensorWord
@@ -41,6 +41,16 @@ variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
   {ι : Type*} {n : ℕ}
   {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N]
   (b : Module.Basis ι R M) (c : Module.Basis ι S N)
+
+/-- Evaluating an extended functional on a word monomial extends its matrix entry. -/
+@[simp]
+theorem TauCeti.SchurAlgebra.baseChangeAlgEquiv_tmul_apply_homogeneousWordMonomial
+    [Fintype ι] [DecidableEq ι] (s : S) (f : SchurAlgebra R ι n) (I J : Fin n → ι) :
+    baseChangeAlgEquiv R S ι n (s ⊗ₜ[R] f) (homogeneousWordMonomial S ι I J) =
+      s * algebraMap R S (f (homogeneousWordMonomial R ι I J)) := by
+  simp only [homogeneousWordMonomial_eq_basis, baseChangeAlgEquiv_tmul_apply_basis]
+
+namespace Module.Basis
 
 /-- The tensor-place centralizer commutes with arbitrary scalar extension.
 The chosen bases identify the letters before and after extension. -/
@@ -72,7 +82,7 @@ variable [Fintype ι] [DecidableEq ι]
 
 /-- Recovering a functional from a commuting operator commutes with scalar extension. -/
 @[simp]
-theorem SchurAlgebra.equivTensorCentralizer_symm_tensorCentralizerBaseChange
+theorem equivTensorCentralizer_symm_tensorCentralizerBaseChange
     (z : S ⊗[R] (Subalgebra.centralizer R
       (Set.range (PiTensorProduct.reindexRepresentation R M (Fin n)).asAlgebraHom))) :
     (equivTensorCentralizer S n c).symm (tensorCentralizerBaseChange b c (Fin n) z) =
@@ -83,15 +93,12 @@ theorem SchurAlgebra.equivTensorCentralizer_symm_tensorCentralizerBaseChange
   | tmul s φ =>
     apply ext_homogeneousWordMonomial
     intro I J
-    rw [equivTensorCentralizer_symm_apply, repr_tensorCentralizerBaseChange_tmul,
-      Algebra.TensorProduct.map_tmul, homogeneousWordMonomial_eq_basis,
-      baseChangeAlgEquiv_tmul_apply_basis, ← homogeneousWordMonomial_eq_basis]
     simp
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Extending a Schur action gives the action of the extended functional. -/
 @[simp]
-theorem SchurAlgebra.tensorCentralizerBaseChange_map_equivTensorCentralizer
+theorem tensorCentralizerBaseChange_map_equivTensorCentralizer
     (z : S ⊗[R] SchurAlgebra R ι n) :
     tensorCentralizerBaseChange b c (Fin n)
         (Algebra.TensorProduct.map (AlgHom.id S S) (equivTensorCentralizer R n b).toAlgHom z) =
@@ -103,7 +110,7 @@ theorem SchurAlgebra.tensorCentralizerBaseChange_map_equivTensorCentralizer
 
 /-- Scalar extension of an individual action, in the pure tensor normal form. -/
 @[simp]
-theorem SchurAlgebra.tensorCentralizerBaseChange_tmul_equivTensorCentralizer
+theorem tensorCentralizerBaseChange_tmul_equivTensorCentralizer
     (s : S) (f : SchurAlgebra R ι n) :
     tensorCentralizerBaseChange b c (Fin n) (s ⊗ₜ[R] equivTensorCentralizer R n b f) =
       equivTensorCentralizer S n c (baseChangeAlgEquiv R S ι n (s ⊗ₜ[R] f)) := by
@@ -121,6 +128,12 @@ theorem tensorCentralizerBaseChange_symm_equivTensorCentralizer_basis
   rw [AlgEquiv.symm_apply_eq]
   simp
 
+end Module.Basis
+
+namespace TauCeti
+
+open Module.Basis
+
 /-- In standard coordinates, the comparison restricts scalar extension of endomorphisms
 of tensor space to the commutant of place permutations. -/
 theorem tensorCentralizerBaseChange_tmul_val {d : ℕ} (s : S)
@@ -132,8 +145,6 @@ theorem tensorCentralizerBaseChange_tmul_val {d : ℕ} (s : S)
   apply (LinearMap.toMatrix (tensorPowerBasis S d n) (tensorPowerBasis S d n)).injective
   rw [toMatrix_tensorPowerEndBaseChange_tmul]
   ext I J
-  rw [Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, LinearMap.toMatrix_apply,
-    LinearMap.toMatrix_apply, tensorPowerBasis_def, tensorPowerBasis_def,
-    repr_tensorCentralizerBaseChange_tmul]
+  simp [LinearMap.toMatrix_apply, tensorPowerBasis_def]
 
 end TauCeti
