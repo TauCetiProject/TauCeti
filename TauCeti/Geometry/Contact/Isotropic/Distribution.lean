@@ -60,8 +60,8 @@ As the local data induce `c` on contact lines, so does `φ`, by the gluing princ
 image of `i` into that of `j`, as a lift of a map of conformal symplectic normal bundles does, `φ`
 can moreover be chosen so that `dφ_(i q) v - C q v` lies in the tangent image of `j` for every `v`
 in the Levi orthogonal of `i`
-(`exists_partialDiffeomorph_comp_eq_map_mfderiv_mfderiv_apply_eq_add_of_isHorizontalMap`, in the
-namespace `TauCeti.SmoothEmbedding`). So `φ` induces exactly the map
+(`exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_add_of_isHorizontalMap`,
+in the namespace `TauCeti.SmoothEmbedding`). So `φ` induces exactly the map
 `(T_q Q)^⊥ ⧸ di_q(T_q Q) → (T_q Q)^⊥' ⧸ dj_q(T_q Q)` given by `C` on conformal symplectic normal
 spaces, and not only a map homotopic to it, even when the contact lines are nontrivial along `Q`.
 For a closed isotropic embedding the gluing principle gives the germ the differential `B q` on the
@@ -76,9 +76,9 @@ Writing `s = v - di_q (P v)` for the normal part of `v` and `C (di_q (P v)) = dj
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap`:
   the isotropic neighbourhood theorem for contact structures, with possibly nontrivial contact
   lines, inducing the prescribed map of contact lines.
-* `exists_partialDiffeomorph_comp_eq_map_mfderiv_mfderiv_apply_eq_add_of_isHorizontalMap`, in the
-  namespace `TauCeti.SmoothEmbedding`: for a closed isotropic embedding, the germ can be chosen to
-  induce the map of conformal symplectic normal spaces given by `C` as well.
+* `exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_add_of_isHorizontalMap`,
+  in the namespace `TauCeti.SmoothEmbedding`: for a closed isotropic embedding, the germ can be
+  chosen to induce the map of conformal symplectic normal spaces given by `C` as well.
 
 ## References
 
@@ -408,8 +408,7 @@ private theorem exists_local_data_eq_on_leviOrthogonal [SecondCountableTopology 
   have hn : C q (i.normalPart gM q v) = C q v - mfderiv J K j q t' := by
     rw [i.normalPart_apply, map_sub, ht']
   refine ⟨i.tangentialPart gM q v - t' - j.tangentialPart gN q (C q (i.normalPart gM q v)), ?_⟩
-  change C q (i.normalPart gM q v) + mfderiv J K j q (i.tangentialPart gM q v) -
-    mfderiv J K j q (j.tangentialPart gN q (C q (i.normalPart gM q v))) = _
+  simp only [add_apply, sub_apply, ContinuousLinearMap.comp_apply]
   rw [hn]
   simp only [map_sub]
   abel
@@ -465,7 +464,7 @@ be chosen so that `dφ_(i q) v - C q v` lies in the tangent image of `j` for eve
 orthogonal of the tangent image of `i`: it induces on the conformal symplectic normal spaces exactly
 the map given by `C`, and not only a map homotopic to it. The contact lines may be nontrivial, even
 along `Q`, and neither `Q` nor `M` need be compact. -/
-theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_mfderiv_apply_eq_add_of_isHorizontalMap
+theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_add_of_isHorizontalMap
     [I.Boundaryless] [J.Boundaryless] [K.Boundaryless] [T2Space M] [SecondCountableTopology M]
     [T2Space N] [SecondCountableTopology N] [Nonempty Q] (hD : IsContactDistribution I ∞ D)
     (hD' : IsContactDistribution K ∞ D') (i : SmoothEmbedding J I ∞ Q M)
