@@ -41,10 +41,10 @@ exactly when it vanishes on the fundamental chain
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.mem_range_signedMorseCochainComplex_d_finrank_iff`):
 a coboundary vanishes on the cycle `[M]`, and conversely a cochain vanishing on `[M]` vanishes on
 every cycle of top degree, hence lies in the range of the dual of the boundary, the annihilator of
-its kernel (`LinearMap.range_dualMap_eq_dualAnnihilator_ker`). So evaluation on `[M]` identifies the
-Morse cohomology of top degree with `K`, the Morse-theoretic form of `H^n(M; K) = K`. Over a
-general commutative ring this last step would also need the Morse homology of degree `n - 1` to be
-torsion-free, which is not shown here.
+its kernel (`LinearMap.range_dualMap_eq_dualAnnihilator_ker`). So evaluation on `[M]` induces an
+injective map from the Morse cohomology of top degree to `K`, the kernel half of the Morse-theoretic
+form of `H^n(M; K) = K`. Over a general commutative ring this last step would also need the Morse
+homology of degree `n - 1` to be torsion-free, which is not shown here.
 
 ## Main results
 
@@ -241,45 +241,44 @@ theorem exists_eq_smul_signedMorseFundamentalChain {R : Type*} [CommRing R]
 
 /-! ### Cocycles of top degree -/
 
-/-- A linear form of top degree `n` vanishing on `[M]` vanishes on every cycle of top degree. -/
+/-- A linear form of top degree `n` vanishing on `[M]` vanishes on every cycle: its value on a cycle
+is its value on the part of index `n`, which is again a cycle of top degree, since the boundary of
+the other part has no component of index `n - 1`. -/
 private theorem signedMorseCochainExtension_eq_zero_of_signedMorseBoundary_eq_zero {K : Type*}
     [Field K] {n : ℕ} (hn : n = finrank ℝ E)
     {b : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] K}
     (hb : signedMorseCochainExtension f K n b (hX.signedMorseFundamentalChain 𝔬 oM hf K) = 0)
-    {z : criticalPoints 𝓘(ℝ, E) f →₀ K}
-    (hz : ∀ p : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f p ≠ n → z p = 0)
-    (hz₀ : hX.signedMorseBoundary 𝔬 hf K z = 0) :
+    {z : criticalPoints 𝓘(ℝ, E) f →₀ K} (hz₀ : hX.signedMorseBoundary 𝔬 hf K z = 0) :
     signedMorseCochainExtension f K n b z = 0 := by
-  obtain ⟨s, rfl⟩ := h.exists_eq_smul_signedMorseFundamentalChain hf 𝔬 oM (hn ▸ hz) hz₀
-  rw [map_smul, hb, smul_zero]
-
-/-- Over a field, a cochain of degree `m + 1 = dim M` vanishing on `[M]` is a coboundary. -/
-private theorem exists_comp_signedMorseBoundaryAt_eq {K : Type*} [Field K] {m : ℕ}
-    (hn : m + 1 = finrank ℝ E)
-    {b : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = m + 1} →₀ ℤ) →ₗ[ℤ] K}
-    (hb : signedMorseCochainExtension f K (m + 1) b
-      (hX.signedMorseFundamentalChain 𝔬 oM hf K) = 0) :
-    ∃ a, a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ m = b := by
-  -- `b` vanishes on the cycles of top degree with coefficients in `K`, so over the field `K` it
-  -- is a linear form composed with the boundary.
-  have hker : Finsupp.intLinearMapEquiv _ K K b ∈
-      (LinearMap.ker (hX.signedMorseBoundaryAt 𝔬 hf K m)).dualAnnihilator := by
-    rw [Submodule.mem_dualAnnihilator]
-    intro c hc
-    rw [← signedMorseCochainExtension_mapDomain]
-    refine h.signedMorseCochainExtension_eq_zero_of_signedMorseBoundary_eq_zero hf 𝔬 oM hn hb
-      (fun p hp ↦ Finsupp.mapDomain_of_notMem_range _ _ fun ⟨q, hq⟩ ↦ hp (hq ▸ q.property))
-      ?_
-    rw [← mapDomain_signedMorseBoundaryAt, LinearMap.mem_ker.1 hc, Finsupp.mapDomain_zero]
-  rw [← LinearMap.range_dualMap_eq_dualAnnihilator_ker] at hker
-  obtain ⟨aK, haK⟩ := hker
-  have hab : (Finsupp.intLinearMapEquiv _ K K).symm aK ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ m =
-      b := by
-    apply (Finsupp.intLinearMapEquiv _ K K).injective
-    refine LinearMap.ext fun c ↦ ?_
-    rw [← intLinearMapEquiv_signedMorseBoundaryAt, LinearEquiv.apply_symm_apply, ← haK,
-      LinearMap.dualMap_apply]
-  exact ⟨_, hab⟩
+  classical
+  let P (p : criticalPoints 𝓘(ℝ, E) f) : Prop := manifoldMorseIndex 𝓘(ℝ, E) f p = n
+  -- The boundary of a chain vanishes at `q` when the chain vanishes at index `ind q + 1`.
+  have key (c : criticalPoints 𝓘(ℝ, E) f →₀ K) (q : criticalPoints 𝓘(ℝ, E) f)
+      (hc : ∀ p : criticalPoints 𝓘(ℝ, E) f,
+        manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 → c p = 0) :
+      hX.signedMorseBoundary 𝔬 hf K c q = 0 := by
+    rw [signedMorseBoundary_apply]
+    refine Finset.sum_eq_zero fun p _ ↦ ?_
+    dsimp only
+    by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
+    · rw [hc p hp, zero_mul]
+    · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hp, Int.cast_zero, mul_zero]
+  have hzP : hX.signedMorseBoundary 𝔬 hf K (z.filter P) = 0 := by
+    ext q
+    by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q + 1 = n
+    · have hzq := congr($hz₀ q)
+      rw [← Finsupp.filter_add_filter_not z P, map_add, add_apply,
+        key (z.filter fun p ↦ ¬P p) q fun p hp ↦
+          Finsupp.filter_apply_neg _ _ fun h' ↦ h' (hp.trans hq),
+        add_zero] at hzq
+      exact hzq
+    · exact key _ q fun p hp ↦ Finsupp.filter_apply_neg _ _ fun h' ↦ hq (hp.symm.trans h')
+  have hsub : (z.filter P).subtypeDomain P = z.subtypeDomain P :=
+    Finsupp.ext fun p ↦ Finsupp.filter_apply_pos _ _ p.property
+  obtain ⟨s, hs⟩ := h.exists_eq_smul_signedMorseFundamentalChain hf 𝔬 oM
+    (fun p hp ↦ Finsupp.filter_apply_neg _ _ fun h' ↦ hp (h'.trans hn)) hzP
+  rw [signedMorseCochainExtension_apply, ← hsub, ← signedMorseCochainExtension_apply, hs,
+    map_smul, hb, smul_zero]
 
 /-- The criterion `mem_range_signedMorseCochainComplex_d_finrank_iff`, for a degree `n` equal to
 the dimension, so that the cases `n = 0` and `n = m + 1` can be told apart. -/
@@ -288,35 +287,23 @@ private theorem mem_range_signedMorseCochainComplex_d_iff_of_eq {K : Type*} [Fie
     (b : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] K) :
     b ∈ LinearMap.range ((h.signedMorseCochainComplex 𝔬 hf K).d (n - 1) n).hom ↔
       signedMorseCochainExtension f K n b (hX.signedMorseFundamentalChain 𝔬 oM hf K) = 0 := by
-  rcases n with _ | m
-  · -- There is no coboundary into degree `0`, and every chain of index `0` is a cycle.
-    have hd : (h.signedMorseCochainComplex 𝔬 hf K).d (0 - 1) 0 = 0 :=
-      (h.signedMorseCochainComplex 𝔬 hf K).shape _ _ (by simp)
-    constructor
-    · rintro ⟨a, rfl⟩
+  refine ⟨?_, fun hb ↦ ?_⟩
+  · rcases n with _ | m
+    · -- There is no coboundary into degree `0`.
+      have hd : (h.signedMorseCochainComplex 𝔬 hf K).d (0 - 1) 0 = 0 :=
+        (h.signedMorseCochainComplex 𝔬 hf K).shape _ _ (by simp)
+      rintro ⟨a, rfl⟩
       rw [hd]
       -- The zero morphism of the complex acts as the zero additive map, by definition of the terms
       -- of the complex (`signedMorseCochainComplex_X`).
       exact LinearMap.congr_fun (map_zero (signedMorseCochainExtension f K 0)) _
-    · intro hb
-      have hb0 : b = 0 := by
-        refine Finsupp.lhom_ext fun p k ↦ ?_
-        have hp := h.signedMorseCochainExtension_eq_zero_of_signedMorseBoundary_eq_zero hf 𝔬 oM
-          hn hb (z := Finsupp.single p.val 1)
-          (fun q hq ↦ Finsupp.single_eq_of_ne fun hqp ↦ hq (hqp ▸ p.property))
-          (signedMorseBoundary_single_eq_zero_of_morseIndex_eq_zero hf p.property 1)
-        rw [signedMorseCochainExtension_single_of_eq _ _ p.property, one_mul] at hp
-        rw [Finsupp.map_single_int, hp, smul_zero, LinearMap.zero_apply]
-      exact ⟨0, (map_zero _).trans hb0.symm⟩
-  · -- The coboundary into degree `m + 1` is the transpose of the boundary from index `m + 1`;
-    -- here `m + 1 - 1` reduces to `m`. The terms of the complex are the modules of additive maps
-    -- only by definition (`signedMorseCochainComplex_X`), so the computations below are stated for
-    -- additive maps and applied to the elements of the terms.
-    have hd : (h.signedMorseCochainComplex 𝔬 hf K).d (m + 1 - 1) (m + 1) =
-        (h.signedMorseCochainComplex 𝔬 hf K).d m (m + 1) := rfl
-    rw [hd]
-    constructor
-    · -- A coboundary `a ∘ ∂` vanishes on the cycle `[M]`.
+    · -- A coboundary `a ∘ ∂` vanishes on the cycle `[M]`; here `m + 1 - 1` reduces to `m`. The
+      -- terms of the complex are the modules of additive maps only by definition
+      -- (`signedMorseCochainComplex_X`), so the computation is stated for additive maps and
+      -- applied to the elements of the terms.
+      have hd : (h.signedMorseCochainComplex 𝔬 hf K).d (m + 1 - 1) (m + 1) =
+          (h.signedMorseCochainComplex 𝔬 hf K).d m (m + 1) := rfl
+      rw [hd]
       rintro ⟨a, rfl⟩
       have key (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = m} →₀ ℤ)
           →ₗ[ℤ] K) : signedMorseCochainExtension f K (m + 1)
@@ -326,17 +313,23 @@ private theorem mem_range_signedMorseCochainComplex_d_iff_of_eq {K : Type*} [Fie
           h.signedMorseBoundary_signedMorseFundamentalChain hf, map_zero]
       rw [h.signedMorseCochainComplex_d_apply m a]
       exact key a
-    · intro hb
-      obtain ⟨a, ha⟩ := h.exists_comp_signedMorseBoundaryAt_eq hf 𝔬 oM hn hb
-      refine ⟨a, ?_⟩
-      rw [h.signedMorseCochainComplex_d_apply]
-      exact ha
+  · -- The extension of `b` vanishes on the cycles, so over the field `K` it is `φ ∘ ∂`, whose
+    -- restriction to index `n` is a coboundary.
+    have hker : signedMorseCochainExtension f K n b ∈
+        (LinearMap.ker (hX.signedMorseBoundary 𝔬 hf K)).dualAnnihilator :=
+      (Submodule.mem_dualAnnihilator _).2 fun z hz ↦
+        h.signedMorseCochainExtension_eq_zero_of_signedMorseBoundary_eq_zero hf 𝔬 oM hn hb hz
+    rw [← LinearMap.range_dualMap_eq_dualAnnihilator_ker] at hker
+    obtain ⟨φ, hφ⟩ := hker
+    rw [← signedMorseCochainRestriction_signedMorseCochainExtension n b, ← hφ,
+      LinearMap.dualMap_apply']
+    exact h.signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range n φ
 
 /-- **Top-degree Morse cohomology is detected by the fundamental chain.** On a compact connected
 manifold oriented by `oM`, for a Morse–Smale pseudo-gradient adapted to a Morse function and
 orientation data, a Morse cochain `b` of top degree with values in a field `K` is a coboundary
-exactly when its value on the fundamental chain `[M]` vanishes. So evaluation on `[M]` identifies
-the Morse cohomology of top degree with `K`. -/
+exactly when its value on the fundamental chain `[M]` vanishes. So evaluation on `[M]` induces an
+injective map from the Morse cohomology of top degree to `K`. -/
 theorem mem_range_signedMorseCochainComplex_d_finrank_iff {K : Type*} [Field K]
     (b : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E} →₀ ℤ) →ₗ[ℤ]
       K) :
