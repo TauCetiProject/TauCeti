@@ -12,6 +12,7 @@ public import TauCeti.GroupTheory.Coset.Basic
 import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.Algebra.Regular.SMul
 
 /-!
 # Coset bases of group algebras
@@ -28,6 +29,8 @@ left-coset representatives of `p.range`, which represent its right cosets.
 * `TauCeti.MonoidAlgebra.bijective_mapDomain_add_mapDomain_mul_single`: when `p.range` has the
   two right cosets `p.range` and `p.range * g`, every element of `R[N]` is uniquely
   `p(a) + p(b) * g`.
+* `Subgroup.restrictSubgroup_finite_free`: `R[G]` is a finite free module over the group algebra
+  of a finite-index subgroup.
 * `Subgroup.restrictSubgroup_compHom_finite_projective` and
   `Subgroup.restrictSubgroup_compHom_isScalarTower_finite_projective`: restricting a finitely
   generated projective `R[G]`-module to the group algebra of a finite-index subgroup along the
@@ -146,6 +149,61 @@ theorem coeff_basisCosets_repr (p : M →* N) (hp : Function.Injective p) (x : R
         rw [← QuotientGroup.out_eq' q, ← QuotientGroup.out_eq' q']
         exact (QuotientGroup.eq.2 hmem).symm
       simp [Ne.symm hq, coeff_single, hne]
+
+/-- Extending exponents along an injective homomorphism of commutative groups preserves and
+reflects regularity. -/
+theorem _root_.MonoidAlgebra.isRegular_mapDomainRingHom_iff
+    {S G H : Type*} [CommSemiring S] [CommGroup G] [CommGroup H]
+    (p : G →* H) (hp : Function.Injective p)
+    {a : S[G]} : IsRegular (mapDomainRingHom S p a) ↔ IsRegular a := by
+  simp only [Commute.isRegular_iff (Commute.all _)]
+  refine ⟨fun h x y hxy ↦ ?_, fun h x y hxy ↦ ?_⟩
+  · apply mapDomain_injective hp
+    apply h
+    simpa only [map_mul, mapDomainRingHom_apply] using congrArg (mapDomainRingHom S p) hxy
+  · let _ := (mapDomainRingHom S p).toModule
+    let b := basisCosets S p hp
+    apply b.repr.injective
+    ext1 q
+    apply h
+    have hxy' : a • x = a • y := by
+      rw [RingHom.toModule_smul, RingHom.toModule_smul]
+      exact hxy
+    simpa only [LinearEquiv.map_smul, _root_.smul_apply, smul_eq_mul] using
+      congrArg (fun z ↦ b.repr z q) hxy'
+
+/-- Extending exponents along an injective homomorphism of additive commutative groups
+preserves and reflects regularity. -/
+theorem _root_.AddMonoidAlgebra.isRegular_mapDomainRingHom_iff
+    {S G H : Type*} [CommSemiring S] [AddCommGroup G] [AddCommGroup H]
+    (p : G →+ H) (hp : Function.Injective p) {a : AddMonoidAlgebra S G} :
+    IsRegular (AddMonoidAlgebra.mapDomainRingHom S p a) ↔ IsRegular a := by
+  let eG := AddMonoidAlgebra.toMultiplicativeAlgEquiv S S G
+  let eH := AddMonoidAlgebra.toMultiplicativeAlgEquiv S S H
+  have hcomm : eH.toAlgHom.comp (AddMonoidAlgebra.mapDomainAlgHom S S p) =
+      (mapDomainAlgHom S S p.toMultiplicative).comp eG.toAlgHom := by
+    ext g
+    simp [eG, eH]
+  have h (x : AddMonoidAlgebra S G) :
+      eH (AddMonoidAlgebra.mapDomainRingHom S p x) =
+        mapDomainRingHom S p.toMultiplicative (eG x) :=
+    DFunLike.congr_fun hcomm x
+  rw [← TauCeti.isRegular_map_iff eH, h,
+    _root_.MonoidAlgebra.isRegular_mapDomainRingHom_iff p.toMultiplicative hp,
+    TauCeti.isRegular_map_iff eG]
+
+/-- **Finiteness over the algebra of a finite-index subgroup.** For a subgroup `S` of finite
+index in `G`, `R[G]` is a finitely generated `R[S]`-module through
+`mapDomainRingHom R S.subtype`: the coset basis (`TauCeti.MonoidAlgebra.basisCosets`) exhibits
+it as a free module of finite rank. -/
+theorem _root_.Subgroup.mapDomainRingHom_moduleFinite_of_finiteIndex {R : Type*}
+    [Semiring R] {G : Type*} [Group G] (S : Subgroup G) [S.FiniteIndex] :
+    letI := (mapDomainRingHom R S.subtype).toModule
+    Module.Finite (MonoidAlgebra R ↥S) (MonoidAlgebra R G) := by
+  let := (mapDomainRingHom R S.subtype).toModule
+  have : Finite (G ⧸ S.subtype.range) := by
+    rw [Subgroup.range_subtype]; infer_instance
+  exact Module.Finite.of_basis (basisCosets R S.subtype S.subtype_injective)
 
 /-- Every coset `H g⁻¹` arising from the support of `f x`, for `x` in the `R[H]`-span of `s`,
 already appears in the finite set of cosets coming from the generators `m ∈ s`. -/
@@ -271,9 +329,34 @@ theorem bijective_mapDomain_add_mapDomain_mul_single (p : M →* N) (hp : Functi
 
 end TauCeti.MonoidAlgebra
 
+namespace MonoidHom
+
+/-- **Projectivity over the algebra of an injective group homomorphism.** For an injective
+homomorphism `p : M →* N` of groups, `R[N]` is a projective `R[M]`-module through
+`MonoidAlgebra.mapDomainRingHom R p`: the coset basis
+(`TauCeti.MonoidAlgebra.basisCosets`) exhibits it as a free module. -/
+theorem mapDomainRingHom_moduleProjective_of_injective {R : Type*} [Semiring R] {M N : Type*}
+    [Group M] [Group N] (p : M →* N) (hp : Function.Injective p) :
+    letI := (MonoidAlgebra.mapDomainRingHom R p).toModule
+    Module.Projective (MonoidAlgebra R M) (MonoidAlgebra R N) := by
+  let := (MonoidAlgebra.mapDomainRingHom R p).toModule
+  exact Module.Projective.of_basis (TauCeti.MonoidAlgebra.basisCosets R p hp)
+
+end MonoidHom
+
 namespace MonoidAlgebra
 
 variable {R : Type*} [Semiring R] {G : Type*} [Group G]
+
+/-- For a finite-index subgroup `C`, the group algebra `R[G]` is a finite free `R[C]`-module along
+the canonical `RingHom.toModule` action, with basis `TauCeti.MonoidAlgebra.basisCosets`, and this
+action makes `R[C]`, `R[G]`, `R[G]` a scalar tower. -/
+theorem _root_.Subgroup.restrictSubgroup_finite_free (C : Subgroup G) [C.FiniteIndex] :
+    letI : Module R[C] R[G] := (mapDomainRingHom R C.subtype).toModule
+    IsScalarTower R[C] R[G] R[G] ∧ Module.Finite R[C] R[G] ∧ Module.Free R[C] R[G] := by
+  let _ : Module R[C] R[G] := (mapDomainRingHom R C.subtype).toModule
+  exact ⟨⟨fun _ s t ↦ mul_assoc _ s t⟩, C.mapDomainRingHom_moduleFinite_of_finiteIndex,
+    .of_basis (TauCeti.MonoidAlgebra.basisCosets R C.subtype C.subtype_injective)⟩
 
 /-- Restricting a finitely generated projective `R[G]`-module `X` to the group algebra of a
 finite-index subgroup `C` along the canonical `RingHom.toModule` and `Module.compHom` actions
@@ -288,11 +371,7 @@ theorem _root_.Subgroup.restrictSubgroup_compHom_finite_projective (C : Subgroup
   let φ : R[C] →+* R[G] := mapDomainRingHom R C.subtype
   let _ : Module R[C] R[G] := φ.toModule
   let _ : Module R[C] X := Module.compHom X φ
-  have hAA : IsScalarTower R[C] R[G] R[G] := ⟨fun r s t ↦ mul_assoc (φ r) s t⟩
-  let b := TauCeti.MonoidAlgebra.basisCosets R C.subtype C.subtype_injective
-  have : Finite (G ⧸ C.subtype.range) := by rw [Subgroup.range_subtype]; infer_instance
-  have : Module.Free R[C] R[G] := .of_basis b
-  have : Module.Finite R[C] R[G] := .of_basis b
+  obtain ⟨hAA, _, _⟩ := C.restrictSubgroup_finite_free (R := R)
   have hAX : IsScalarTower R[C] R[G] X := ⟨fun r s x ↦ mul_smul (φ r) s x⟩
   exact ⟨hAA, hAX, .trans R[G] X, .trans R[C] R[G] X⟩
 

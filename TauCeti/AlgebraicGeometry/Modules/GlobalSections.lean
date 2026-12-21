@@ -332,6 +332,21 @@ lemma baseRingToStructurePresheaf_app_eq_appLE (U : X.Opens) :
   -- `app ⊤` followed by that restriction.
   rfl
 
+variable {X} in
+/-- The base-ring map on an open subscheme is obtained from the map on the image open. -/
+theorem baseRingToStructurePresheaf_ι_appLE (V : X.Opens) (A : V.toScheme.Opens) :
+    letI : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+    (V.toScheme.baseRingToStructurePresheaf R).app (op A) =
+      (X.baseRingToStructurePresheaf R).app (op (V.ι ''ᵁ A)) ≫
+        V.ι.appLE (V.ι ''ᵁ A) A (V.ι.preimage_image_eq A).ge := by
+  let : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+  exact (V.toScheme.baseRingToStructurePresheaf_app_eq_appLE R A).trans <|
+    ((Scheme.ΓSpecIso (.of R)).inv ≫=
+      (Scheme.Hom.appLE_comp_appLE V.ι (X ↘ Spec (.of R)) ⊤ (V.ι ''ᵁ A) A
+        le_top (V.ι.preimage_image_eq A).ge).symm).trans <|
+      (Category.assoc _ _ _).symm.trans
+        (congrArg (· ≫ _) (X.baseRingToStructurePresheaf_app_eq_appLE R (V.ι ''ᵁ A)).symm)
+
 /-- On the whole scheme, the base-ring map to sections is `baseRingToGlobalSections`. -/
 lemma baseRingToStructurePresheaf_app_top :
     (X.baseRingToStructurePresheaf R).app (op ⊤) =

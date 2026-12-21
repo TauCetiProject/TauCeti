@@ -48,8 +48,9 @@ open Matrix
 namespace TauCeti
 
 /-- `diag(1, -1)` is an involution of `GL₂(R)`. -/
-theorem diagGL_one_neg_one_sq {R : Type*} [Ring R] : diagGL ![(1 : Rˣ), -1] ^ 2 = 1 := by
-  rw [← map_pow, ← map_one diagGL]
+theorem diagGL_one_neg_one_sq {R : Type*} [Ring R] : GeneralLinearGroup.diagonal ![(1 : Rˣ),
+    -1] ^ 2 = 1 := by
+  rw [← map_pow, ← map_one GeneralLinearGroup.diagonal]
   congr 1
   ext i
   fin_cases i <;> simp
@@ -59,7 +60,7 @@ include hF
 
 /-- When `2 ≠ 0`, every involution of `GL₂(F)` is `1`, `-1` or conjugate to `diag(1, -1)`. -/
 theorem eq_one_or_eq_neg_one_or_isConj_diagGL_of_sq_eq_one {g : GL (Fin 2) F} (hg : g ^ 2 = 1) :
-    g = 1 ∨ g = -1 ∨ IsConj g (diagGL ![1, -1]) := by
+    g = 1 ∨ g = -1 ∨ IsConj g (GeneralLinearGroup.diagonal ![1, -1]) := by
   have hM : (g : Matrix (Fin 2) (Fin 2) F) * g = 1 := by
     rw [← Units.val_mul, ← sq, hg, Units.val_one]
   rcases det_eq_one_or_neg_one_of_mul_self_eq_one hM with hdet | hdet
@@ -79,10 +80,10 @@ homomorphisms sending the generator to `1`, to `-1` and to `diag(1, -1)`. -/
 theorem natCard_conjugacyClass_mzmod_two_GL_fin_two :
     Nat.card (MonoidHom.ConjugacyClass (Multiplicative (ZMod 2)) (GL (Fin 2) F)) = 3 := by
   have h1 := Units.ne_neg_self_of_two_ne_zero hF 1
-  let v : Fin 3 → GL (Fin 2) F := ![1, -1, diagGL ![1, -1]]
+  let v : Fin 3 → GL (Fin 2) F := ![1, -1, GeneralLinearGroup.diagonal ![1, -1]]
   have hv0 : v 0 = 1 := by simp [v]
   have hv1 : v 1 = -1 := by simp [v]
-  have hv2 : v 2 = diagGL ![1, -1] := by simp [v]
+  have hv2 : v 2 = GeneralLinearGroup.diagonal ![1, -1] := by simp [v]
   have hv : ∀ i, v i ^ 2 = 1 := by
     intro i
     fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, hv0, hv1, hv2,

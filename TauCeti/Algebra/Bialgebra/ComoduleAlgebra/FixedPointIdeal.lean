@@ -121,7 +121,7 @@ theorem sub_weightProj_one_mem_fixedPointIdeal (a : A) :
 /-- **An algebra map kills the fixed-point ideal exactly when it is a fixed point of the
 coaction**: pushing the coaction forward along it gives the trivial coaction `a ↦ f a ⊗ 1`. -/
 theorem fixedPointIdeal_le_ker_iff {B : Type x} [CommRing B] [Algebra R B] (f : A →ₐ[R] B) :
-    fixedPointIdeal R M A ≤ RingHom.ker f ↔
+    fixedPointIdeal R M A ≤ RingHom.ker (f : A →+* B) ↔
       ∀ a, Algebra.TensorProduct.map f (AlgHom.id R (MonoidAlgebra R M))
         (coact (R := R) (C := MonoidAlgebra R M) a) = f a ⊗ₜ[R] 1 := by
   classical
@@ -142,7 +142,7 @@ theorem fixedPointIdeal_le_ker_iff {B : Type x} [CommRing B] [Algebra R B] (f : 
     by_cases hm : m = 1
     · subst hm
       have hsub := h (sub_weightProj_one_mem_fixedPointIdeal a)
-      rw [RingHom.mem_ker, map_sub, sub_eq_zero] at hsub
+      rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero] at hsub
       simp [hsub]
     · rw [Finsupp.single_eq_of_ne hm, zero_smul]
       exact h (weightProj_mem_fixedPointIdeal hm a)
@@ -184,11 +184,11 @@ private theorem coeff_orbitMap (φ : A →ₐ[R] C) (a : A) (m : M) :
     (orbitMap φ a).coeff m = φ (weightProj R M A m a) := by
   simp only [orbitMap, AlgHom.comp_apply, coactAlgHom_apply, weightProj_apply]
   induction coact (R := R) (C := MonoidAlgebra R M) a using TensorProduct.inductionOn with
-  | add s t hs ht => simp only [map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply, hs, ht]
+  | add s t hs ht => simp only [map_add, MonoidAlgebra.coeff_add, add_apply, hs, ht]
   | tmul b p =>
     rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, AlgEquiv.coe_toAlgHom,
       AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.comm_tmul, MonoidAlgebra.tensorAlgEquiv_tmul,
-      MonoidAlgebra.coeff_smul, Finsupp.smul_apply, MonoidAlgebra.coeff_mapAlgHom,
+      MonoidAlgebra.coeff_smul, smul_apply, MonoidAlgebra.coeff_mapAlgHom,
       LinearMap.tensorComponent_tmul, monoidCoeff_apply, map_smul, Algebra.ofId_apply,
       smul_eq_mul, Algebra.smul_def, mul_comm]
 
@@ -238,11 +238,11 @@ instance formallySmooth_quotient_fixedPointIdeal [Algebra.FormallySmooth R A] :
       Ideal.Quotient.eq_zero_iff_mem.mpr (weightProj_mem_fixedPointIdeal (R := R) hm a), map_zero]
   -- Its weight-`1` component is a point of the fixed locus lifting the same point.
   let g := weightOneAlgHom hJ φ hφJ
-  have hg : fixedPointIdeal R M A ≤ RingHom.ker g := by
+  have hg : fixedPointIdeal R M A ≤ RingHom.ker (g : A →+* C) := by
     refine Ideal.span_le.mpr fun a ha ↦ ?_
     simp only [Set.mem_iUnion, Set.mem_compl_iff, Set.mem_singleton_iff, SetLike.mem_coe] at ha
     obtain ⟨m, hm, ha⟩ := ha
-    rw [SetLike.mem_coe, RingHom.mem_ker, weightOneAlgHom_apply,
+    rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, weightOneAlgHom_apply,
       weightProj_of_mem_of_ne (Ne.symm hm) ha, map_zero]
   refine ⟨Ideal.Quotient.liftₐ _ g fun a ha ↦ RingHom.mem_ker.mp (hg ha),
     Ideal.Quotient.algHom_ext R ?_⟩

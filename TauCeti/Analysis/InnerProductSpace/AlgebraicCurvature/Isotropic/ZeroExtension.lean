@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Isotropic.ComplexSectional
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 
 /-!
 # PIC2 as PIC of the zero extension

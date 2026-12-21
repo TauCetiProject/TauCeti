@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
 
@@ -27,6 +28,8 @@ function is of the form `a ⋆ 1_U` for some compact open subgroup `U`.
 ## Main definitions
 
 * `TauCeti.convIndicator R U hU`: the `R`-linear map `R[G] → C_c^∞(G, R)`, `a ↦ a ⋆ 1_U`.
+* `TauCeti.cosetIndicator R U hU`: the map of representations `R[G ⧸ U] → C_c^∞(G, R)` sending
+  the coset `gU` to its indicator `1_{gU}`.
 
 ## Main results
 
@@ -39,6 +42,10 @@ function is of the form `a ⋆ 1_U` for some compact open subgroup `U`.
   translate of `a ⋆ 1_U` by `b`, so `a ↦ a ⋆ 1_U` is a map of representations from `R[G]` to the
   translation representation `TauCeti.compactlySupportedRep`.
 * `TauCeti.convIndicator_mul_single_one_of_mem`: `(a k) ⋆ 1_U = a ⋆ 1_U` for `k ∈ U`.
+* `TauCeti.le_stabilizer_convIndicator_one`: `1_U` is invariant under left translation by `U`.
+* `TauCeti.cosetIndicator_apply`, `TauCeti.cosetIndicator_injective`: the value of the image of
+  `x ∈ R[G ⧸ U]` at `y` is the coefficient of `x` at `yU`, so `R[G ⧸ U]` embeds into the test
+  functions.
 * `TauCeti.mem_range_convIndicator_iff`: the test functions of the form `a ⋆ 1_U` are those
   invariant under right translation by `U`.
 * `TauCeti.exists_convIndicator_eq`: on a weakly locally compact nonarchimedean group, every test
@@ -109,8 +116,8 @@ theorem coe_convIndicator_single (b : G) (c : R) :
       (b • (U : Set G)).indicator fun _ ↦ c := by
   classical
   ext x
-  have h : (b : G ⧸ (U : Subgroup G)) = x ↔ x ∈ b • (U : Set G) := by
-    rw [Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul, QuotientGroup.eq, SetLike.mem_coe,
+  have h : (x : G ⧸ (U : Subgroup G)) = b ↔ x ∈ b • (U : Set G) := by
+    rw [eq_comm, Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul, QuotientGroup.eq, SetLike.mem_coe,
       OpenSubgroup.mem_toSubgroup]
   simp only [convIndicator_apply, coeff_single, Finsupp.mapDomain_single, Finsupp.single_apply,
     Set.indicator_apply, h]
@@ -144,7 +151,7 @@ theorem coe_convIndicator (a : R[G]) :
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a a' ha ha' =>
-    rw [map_add, Submodule.coe_add, LocallyConstant.coe_add, ha, ha', coeff_add,
+    rw [map_add, Submodule.coe_add, FunLike.coe_add, ha, ha', coeff_add,
       Finsupp.sum_add_index' (fun _ ↦ Set.indicator_zero' _) fun _ _ _ ↦ Set.indicator_add' _ _ _]
   | single b c =>
     rw [coe_convIndicator_single, coeff_single,
@@ -178,7 +185,7 @@ theorem convIndicator_single_mul (g : G) (c : R) (a : R[G]) :
     classical
     ext x
     -- Both sides are `c c'` at the points of `gbU` and `0` elsewhere.
-    simp only [single_mul_single, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply,
+    simp only [single_mul_single, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply,
       compactlySupportedRep_apply_coe, coe_convIndicator_single, Set.indicator_apply,
       Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul, mul_inv_rev, mul_assoc, mul_ite, mul_zero]
 
@@ -187,7 +194,7 @@ theorem convIndicator_single_mul (g : G) (c : R) (a : R[G]) :
 theorem convIndicator_single_mul_apply (g : G) (c : R) (a : R[G]) (x : G) :
     (convIndicator R U hU (single g c * a) : LocallyConstant G R) x =
       c * (convIndicator R U hU a : LocallyConstant G R) (g⁻¹ * x) := by
-  rw [convIndicator_single_mul, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply,
+  rw [convIndicator_single_mul, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply,
     compactlySupportedRep_apply_coe, smul_eq_mul, smul_eq_mul]
 
 /-- **Right multiplication by elements of `U` does not change the test function**: for `k ∈ U`,
@@ -218,6 +225,19 @@ theorem mem_range_convIndicator_iff {f : compactlySupported R G R} :
     refine ⟨ofCoeff a, compactlySupported.ext fun x ↦ ?_⟩
     rw [convIndicator_apply, ha, compactlySupportedRightInvariantEquiv_apply_mk]
 
+/-- Convolution with the indicator of `U ≤ K` vanishes outside `K` if the group-algebra
+input is supported on `K`. -/
+@[simp]
+theorem convIndicator_mapDomain_subtype_apply_of_notMem {K : Subgroup G}
+    (hUK : (U : Subgroup G) ≤ K) (a : R[K]) {x : G} (hx : x ∉ K) :
+    (convIndicator R U hU (mapDomain ((↑) : K → G) a) : LocallyConstant G R) x = 0 := by
+  classical
+  by_contra h
+  obtain ⟨y, hy, u, hu, rfl⟩ := Set.mem_mul.1 (support_convIndicator_subset _ h)
+  obtain ⟨k, _, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support (by
+    simpa only [coeff_mapDomain, Finset.mem_coe, ← Finsupp.mem_support_iff] using hy))
+  exact hx (K.mul_mem k.property (hUK hu))
+
 end Semiring
 
 section CommSemiring
@@ -235,6 +255,43 @@ theorem convIndicator_mul (b a : R[G]) :
   | add b b' hb hb' => rw [add_mul, map_add, hb, hb', map_add, LinearMap.add_apply]
   | single g c =>
     rw [convIndicator_single_mul, Representation.asAlgebraHom_single, LinearMap.smul_apply]
+
+/-- The indicator `1_U` of a compact open subgroup `U` is invariant under left translation by
+`U`. -/
+theorem le_stabilizer_convIndicator_one :
+    (U : Subgroup G) ≤ (compactlySupportedRep R G G R).stabilizer (convIndicator R U hU 1) :=
+  fun u hu ↦ Representation.mem_stabilizer.2 <| by
+    rw [← one_smul R (compactlySupportedRep R G G R u _), ← convIndicator_single_mul, mul_one,
+      ← one_mul (single u (1 : R)), convIndicator_mul_single_one_of_mem 1 hu]
+
+variable (R U hU) in
+/-- **The coset indicators**: the map of representations `R[G ⧸ U] → C_c^∞(G, R)` sending the
+coset `g U` to its indicator `1_{gU}`. -/
+def cosetIndicator :
+    Representation.IntertwiningMap (Representation.ofMulAction R G (G ⧸ (U : Subgroup G)))
+      (compactlySupportedRep R G G R) :=
+  (compactlySupportedRep R G G R).cosetLift U (convIndicator R U hU 1)
+    le_stabilizer_convIndicator_one
+
+/-- The value of the image of `x ∈ R[G ⧸ U]` at `y` is the coefficient of `x` at `y U`. -/
+@[simp]
+theorem cosetIndicator_apply (x : R[G ⧸ (U : Subgroup G)]) (y : G) :
+    (cosetIndicator R U hU x : LocallyConstant G R) y = x.coeff (y : G ⧸ (U : Subgroup G)) := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x x' hx hx' => simp [hx, hx']
+  | single q c =>
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    rw [cosetIndicator, Representation.cosetLift_single, ← convIndicator_single_mul, mul_one,
+      convIndicator_apply]
+    simp [Finsupp.mapDomain_single]
+
+/-- **`R[G ⧸ U]` embeds into the test functions**, the coset `g U` going to its indicator. -/
+theorem cosetIndicator_injective : Function.Injective (cosetIndicator R U hU) := by
+  intro x x' h
+  ext q
+  obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
+  rw [← cosetIndicator_apply (hU := hU), ← cosetIndicator_apply (hU := hU), h]
 
 end CommSemiring
 
@@ -277,9 +334,11 @@ theorem convIndicator_mapDomain_eq_indicator [Semiring R] [IsTopologicalGroup G]
   split_ifs with hx
   · apply Finset.sum_congr rfl
     intro b hb
-    simp only [Finsupp.single_apply, QuotientGroup.eq, hmem b hb, hx, and_true]
+    simp only [Finsupp.single_apply, eq_comm (a := (x : G ⧸ (K ⊓ M).toSubgroup)),
+      eq_comm (a := (x : G ⧸ K.toSubgroup)), QuotientGroup.eq, hmem b hb, hx, and_true]
   · apply Finset.sum_eq_zero
     intro b hb
-    simp only [Finsupp.single_apply, QuotientGroup.eq, hmem b hb, hx, and_false, ite_false]
+    simp only [Finsupp.single_apply, eq_comm (a := (x : G ⧸ (K ⊓ M).toSubgroup)),
+      QuotientGroup.eq, hmem b hb, hx, and_false, ite_false]
 
 end TauCeti

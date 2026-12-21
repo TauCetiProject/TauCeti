@@ -112,7 +112,7 @@ theorem coeff_restrictVars (d : σ →₀ ℕ) [Decidable (↑d.support ⊆ s)] 
   classical
   rw [restrictVars_eq_aeval_ite, aeval_ite_mem_eq, coeff_sum]
   simp only [apply_ite (fun q : MvPolynomial σ R ↦ q.coeff d), coeff_monomial]
-  rw [Finset.sum_eq_single d (fun e _ hed ↦ by simp [hed]) (fun hd ↦ by
+  rw [Finset.sum_eq_single d (fun e _ hed ↦ by simp [Ne.symm hed]) (fun hd ↦ by
     simp [notMem_support_iff.1 hd])]
   split_ifs <;> simp_all
 
@@ -164,7 +164,8 @@ theorem restrictVars_eq_zero_iff {p : MvPolynomial σ R} :
   classical
   have hker := span_X_image_eq_ker_aeval_ite_mem (R := R) sᶜ
   simp only [compl_compl] at hker
-  rw [← RingHom.mem_ker, restrictVars_eq_aeval_ite, ← hker, mem_ideal_span_X_image]
+  rw [restrictVars_eq_aeval_ite, ← RingHom.coe_coe, ← RingHom.mem_ker, ← hker,
+    mem_ideal_span_X_image]
   simp only [Set.not_subset, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_compl_iff]
   exact forall₂_congr fun d _ ↦ ⟨fun ⟨i, his, hi⟩ ↦ ⟨i, hi, his⟩, fun ⟨i, hi, his⟩ ↦ ⟨i, his, hi⟩⟩
 
@@ -207,7 +208,7 @@ theorem exists_forall_restrictVars_eq [Finite σ] {β : Type*} (A : β → Set �
   ext d
   have hcoeff : (∑ e ∈ T, monomial e (g e)).coeff d = g d := by
     rw [coeff_sum]
-    simp only [coeff_monomial, Finset.sum_ite_eq', ite_eq_left_iff]
+    simp only [coeff_monomial, Finset.sum_ite_eq, ite_eq_left_iff]
     exact fun hdT ↦ (not_imp_comm.1 (hT d) hdT).symm
   rw [coeff_restrictVars, hcoeff]
   split_ifs with hd

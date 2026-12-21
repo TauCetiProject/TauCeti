@@ -60,14 +60,6 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 
 /-! ### The Gram matrix of the Artin monomials -/
 
-/-- The sum of the staircase exponents is the sum of the first `n` natural numbers. -/
-private theorem sum_staircase :
-    ∑ i : Fin n, (n - (i.val + 1)) = ∑ i ∈ Finset.range n, i := by
-  rw [Fin.sum_univ_eq_sum_range (fun i ↦ n - (i + 1)) n, ← Finset.sum_range_reflect]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Finset.mem_range] at hi
-  omega
-
 /-- The exponent of `x^a x^{δ - b}` in the Gram matrix of the Artin monomials. -/
 private def gramExponent (a b : ArtinExponent n) (i : Fin n) : ℕ :=
   a i + (n - i.val - (b i + 1))

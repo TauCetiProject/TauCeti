@@ -26,14 +26,21 @@ separates the weight error from the kernel translation error. The convergence re
 any filter with a countable basis; the quantitative estimates need no topology on the shift group.
 
 A kernel `G x y` on a bounded set `s` that is dominated by a translation kernel, `|G x y| ≤
-|K (x - y)| + C` with `K` only locally integrable, still integrates against integrable weights:
-`(x, y) ↦ G x y * g y` is integrable on `s × s`
+|K (x - y)| + C` with `K` only locally integrable, has row integrals `∫_s |G(x, y)| dx` bounded
+uniformly in `y ∈ s` (`MeasureTheory.setLIntegral_enorm_le_of_abs_le`), so it
+still integrates against integrable weights: `(x, y) ↦ G x y * g y` is integrable on `s × s`
 (`MeasureTheory.LocallyIntegrable.integrable_uncurry_mul_of_abs_le`), and the integral operator
 `g ↦ ∫_s G(·, y) g(y) dy` is bounded on `L¹(s)`
 (`MeasureTheory.LocallyIntegrable.exists_eLpNorm_setIntegral_mul_le_of_abs_le`). Green kernels
 of bounded domains are dominated in this way by the fundamental solution, which is locally
-integrable but not integrable. For a symmetric kernel `G`, Fubini's theorem moves `G` from a
-bounded weight `ψ` supported in `s` onto `f`:
+integrable but not integrable. If such a kernel is also continuous in its second variable off the
+diagonal, its potentials `y ↦ ∫_s G x y g(x) dx` of bounded weights `g` are continuous
+(`MeasureTheory.LocallyIntegrable.continuousOn_setIntegral_mul_of_abs_le`): they are uniform
+limits of the potentials of the kernels clamped to `[-N, N]`. This is how a Green potential of a
+bounded density is continuous up to the boundary.
+
+For a symmetric kernel `G`, Fubini's theorem moves `G` from a bounded weight `ψ` supported in `s`
+onto `f`:
 `∫_s f(x) ∫ G(x, y) ψ(y) dy dx = ∫_s ψ(y) ∫_s G(y, x) f(x) dx dy`
 (`MeasureTheory.Integrable.setIntegral_mul_integral_mul_comm`).
 
@@ -260,7 +267,7 @@ end Integrable
 
 /-! ### Kernels dominated by a locally integrable translation kernel -/
 
-namespace LocallyIntegrable
+section DominatedKernel
 
 open Metric
 
@@ -268,9 +275,11 @@ variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [
   {μ : Measure E} [μ.IsAddRightInvariant] [IsFiniteMeasureOnCompacts μ] [NullSingletonClass μ]
 
 omit [ProperSpace E] [IsFiniteMeasureOnCompacts μ] in
-/-- The row integrals over a bounded set `s` of a kernel dominated by `|K (x - y)| + C` off the
-diagonal are bounded uniformly in `y ∈ s`. -/
-private theorem setLIntegral_enorm_le_of_abs_le {K : E → ℝ} {s : Set E} (hs : MeasurableSet s)
+/-- The row integrals over a set `s ⊆ closedBall 0 R` of a kernel dominated by `|K (x - y)| + C`
+off the diagonal are bounded, uniformly in `y ∈ s`, by
+`∫⁻ w in closedBall 0 (2 * R), ‖K w‖ₑ ∂μ + ‖C‖ₑ * μ s`. This bound is finite when `K` is locally
+integrable, `μ` is finite on compact sets and `μ s < ∞`. -/
+theorem setLIntegral_enorm_le_of_abs_le {K : E → ℝ} {s : Set E} (hs : MeasurableSet s)
     {R C : ℝ} (hsR : s ⊆ closedBall 0 R) {G : E → E → ℝ}
     (hG : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → |G x y| ≤ |K (x - y)| + C) {y : E} (hy : y ∈ s) :
     ∫⁻ x in s, ‖G x y‖ₑ ∂μ ≤ (∫⁻ w in closedBall 0 (2 * R), ‖K w‖ₑ ∂μ) + ‖C‖ₑ * μ s := by
@@ -297,6 +306,8 @@ private theorem setLIntegral_enorm_le_of_abs_le {K : E → ℝ} {s : Set E} (hs 
               setLIntegral_le_lintegral _ _
           _ = _ := by
             rw [lintegral_sub_right_eq_self _ y, lintegral_indicator measurableSet_closedBall]
+
+namespace LocallyIntegrable
 
 /-- **Integral operators with a locally integrable singularity on a bounded set.** Let `s` be a
 bounded measurable set and let the kernel `G` satisfy `|G x y| ≤ |K (x - y)| + C` at distinct
@@ -366,7 +377,150 @@ theorem exists_eLpNorm_setIntegral_mul_le_of_abs_le {K : E → ℝ} (hK : Locall
     _ = B * eLpNorm g 1 (μ.restrict s) := by
         simp [eLpNorm_eNorm _ hg]
 
+/-! ### Continuity of potentials of bounded weights -/
+
+omit [NormedAddCommGroup E] [BorelSpace E] [ProperSpace E] [μ.IsAddRightInvariant]
+  [IsFiniteMeasureOnCompacts μ] [NullSingletonClass μ] in
+/-- The clamped kernel `max (min (G x y) N) (-N)` against a weight bounded by `B` on `s` is
+a.e.-strongly measurable on `s` and bounded there by `N * B`. -/
+private theorem aestronglyMeasurable_max_min_mul_and_norm_le {s : Set E} (hs : MeasurableSet s)
+    {B : ℝ} {G : E → E → ℝ} {y : E} (hGm : AEStronglyMeasurable (fun x ↦ G x y) (μ.restrict s))
+    {g : E → ℝ} (hgm : AEStronglyMeasurable g (μ.restrict s)) (hgB : ∀ x ∈ s, ‖g x‖ ≤ B)
+    (N : ℕ) :
+    AEStronglyMeasurable (fun x ↦ max (min (G x y) N) (-N) * g x) (μ.restrict s) ∧
+      ∀ᵐ x ∂μ.restrict s, ‖max (min (G x y) N) (-N) * g x‖ ≤ N * B := by
+  refine ⟨((hGm.inf aestronglyMeasurable_const).sup aestronglyMeasurable_const).mul hgm, ?_⟩
+  have hN : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+  filter_upwards [ae_restrict_mem hs] with x hx
+  rw [norm_mul, Real.norm_eq_abs]
+  exact mul_le_mul (abs_le.2 ⟨le_max_right _ _, max_le (min_le_right _ _) (by linarith)⟩)
+    (hgB x hx) (norm_nonneg _) hN
+
+omit [BorelSpace E] [ProperSpace E] [μ.IsAddRightInvariant] [IsFiniteMeasureOnCompacts μ] in
+/-- The clamped kernels `max (min (G x y) N) (-N)` against a bounded weight give potentials that are
+continuous on `t`: the clamped kernel is bounded by `N`, and continuous in `y` away from `y = x`. -/
+private theorem continuousOn_setIntegral_max_min_mul {s t : Set E} (hs : MeasurableSet s)
+    [IsFiniteMeasure (μ.restrict s)] {B : ℝ} {G : E → E → ℝ}
+    (hGm : ∀ y ∈ t, AEStronglyMeasurable (fun x ↦ G x y) (μ.restrict s))
+    (hGc : ∀ x ∈ s, ∀ y ∈ t, x ≠ y → ContinuousWithinAt (G x) t y) {g : E → ℝ}
+    (hgm : AEStronglyMeasurable g (μ.restrict s)) (hgB : ∀ x ∈ s, ‖g x‖ ≤ B) (N : ℕ) :
+    ContinuousOn (fun y ↦ ∫ x in s, max (min (G x y) N) (-N) * g x ∂μ) t := by
+  intro y hy
+  refine continuousWithinAt_of_dominated (bound := fun _ ↦ N * B)
+    (eventually_mem_nhdsWithin.mono fun y' hy' ↦
+      (aestronglyMeasurable_max_min_mul_and_norm_le hs (hGm y' hy') hgm hgB N).1)
+    (eventually_mem_nhdsWithin.mono fun y' hy' ↦
+      (aestronglyMeasurable_max_min_mul_and_norm_le hs (hGm y' hy') hgm hgB N).2)
+    (integrable_const _) ?_
+  filter_upwards [ae_restrict_mem hs, ae_restrict_of_ae (ae_iff.2 (by simp) : ∀ᵐ x ∂μ, x ≠ y)]
+    with x hx hxy
+  exact (((hGc x hx y hy hxy).min continuousWithinAt_const).max
+    continuousWithinAt_const).mul continuousWithinAt_const
+
+omit [ProperSpace E] [IsFiniteMeasureOnCompacts μ] [NullSingletonClass μ] in
+/-- Clamping the kernel to `[-N, N]` changes its potential against a weight bounded by `B` by at
+most `B ∫ max (F - N) 0`, when `|G x y| ≤ F (x - y)` almost everywhere on `s`. -/
+private theorem dist_setIntegral_mul_setIntegral_max_min_mul_le {s : Set E}
+    (hs : MeasurableSet s) [IsFiniteMeasure (μ.restrict s)] {B : ℝ} (hB : 0 ≤ B)
+    {G : E → E → ℝ} {F : E → ℝ} (hF : Integrable F μ) {N : ℕ}
+    (hψ : Integrable (fun z ↦ max (F z - N) 0) μ) {y : E}
+    (hGm : AEStronglyMeasurable (fun x ↦ G x y) (μ.restrict s))
+    (hGF : ∀ᵐ x ∂μ.restrict s, |G x y| ≤ F (x - y)) {g : E → ℝ}
+    (hgm : AEStronglyMeasurable g (μ.restrict s)) (hgB : ∀ x ∈ s, ‖g x‖ ≤ B) :
+    dist (∫ x in s, G x y * g x ∂μ) (∫ x in s, max (min (G x y) N) (-N) * g x ∂μ) ≤
+      B * ∫ z, max (F z - N) 0 ∂μ := by
+  -- Clamping a real number `a` to `[-N, N]` moves it by at most `max (|a| - N) 0`.
+  have hclamp (a : ℝ) : |a - max (min a N) (-N)| ≤ max (|a| - N) 0 := by
+    have h₁ := le_max_left (|a| - N) 0
+    have h₂ := le_max_right (|a| - N) 0
+    have h₃ := le_abs_self a
+    have h₄ := neg_abs_le a
+    rw [abs_le]
+    rcases min_cases a N with ⟨hm, _⟩ | ⟨hm, _⟩ <;> rw [hm] <;>
+      rcases max_cases a (-N) with ⟨hM, _⟩ | ⟨hM, _⟩ <;>
+      rcases max_cases (N : ℝ) (-N) with ⟨hM', _⟩ | ⟨hM', _⟩ <;>
+      simp only [hM, hM'] <;> constructor <;> linarith
+  have hGi : Integrable (fun x ↦ G x y * g x) (μ.restrict s) := by
+    refine ((hF.comp_sub_right y).mul_const B).integrableOn.mono' (hGm.mul hgm) ?_
+    filter_upwards [hGF, ae_restrict_mem hs] with x h hx
+    rw [norm_mul, Real.norm_eq_abs]
+    exact mul_le_mul h (hgB x hx) (norm_nonneg _) ((abs_nonneg _).trans h)
+  have hTi : Integrable (fun x ↦ max (min (G x y) N) (-N) * g x) (μ.restrict s) :=
+    (integrable_const ((N : ℝ) * B)).mono'
+      (aestronglyMeasurable_max_min_mul_and_norm_le hs hGm hgm hgB N).1
+      (aestronglyMeasurable_max_min_mul_and_norm_le hs hGm hgm hgB N).2
+  rw [dist_eq_norm, ← integral_sub hGi hTi]
+  calc _ ≤ ∫ x in s, B * max (F (x - y) - N) 0 ∂μ := by
+        refine norm_integral_le_of_norm_le ((hψ.comp_sub_right y).const_mul B).integrableOn ?_
+        filter_upwards [hGF, ae_restrict_mem hs] with x h hx
+        rw [← sub_mul, norm_mul, Real.norm_eq_abs, mul_comm]
+        exact mul_le_mul (hgB x hx) ((hclamp _).trans (max_le_max (by linarith) le_rfl))
+          (abs_nonneg _) hB
+    _ ≤ ∫ x, B * max (F (x - y) - N) 0 ∂μ :=
+        setIntegral_le_integral ((hψ.comp_sub_right y).const_mul B)
+          (Eventually.of_forall fun x ↦ mul_nonneg hB (le_max_right _ _))
+    _ = B * ∫ z, max (F z - N) 0 ∂μ := by
+        rw [integral_const_mul, integral_sub_right_eq_self (fun z ↦ max (F z - N) 0) y]
+
+/-- **Potentials of a dominated kernel against bounded weights are continuous.** Let `s` be a
+bounded measurable set and `t` a bounded set. Let the kernel `G` satisfy
+`|G x y| ≤ |K (x - y)| + C` at points `x ∈ s`, `y ∈ t` with `x ≠ y`, where `K` is locally
+integrable, and let `G x` be continuous on `t` at every `y ≠ x`. Then for every bounded measurable
+weight `g` on `s` the potential `y ↦ ∫_s G x y g(x) dx` is continuous on `t`.
+
+The kernel need not be bounded, so the potential is the uniform limit on `t` of the potentials of
+the clamped kernels `max (min G N) (-N)`, which are continuous by dominated convergence. -/
+theorem continuousOn_setIntegral_mul_of_abs_le {K : E → ℝ} (hK : LocallyIntegrable K μ)
+    {s t : Set E} (hs : MeasurableSet s) (hsb : Bornology.IsBounded s)
+    (htb : Bornology.IsBounded t) {C B : ℝ} {G : E → E → ℝ}
+    (hGm : ∀ y ∈ t, AEStronglyMeasurable (fun x ↦ G x y) (μ.restrict s))
+    (hG : ∀ x ∈ s, ∀ y ∈ t, x ≠ y → |G x y| ≤ |K (x - y)| + C)
+    (hGc : ∀ x ∈ s, ∀ y ∈ t, x ≠ y → ContinuousWithinAt (G x) t y) {g : E → ℝ}
+    (hgm : AEStronglyMeasurable g (μ.restrict s)) (hgB : ∀ x ∈ s, ‖g x‖ ≤ B) :
+    ContinuousOn (fun y ↦ ∫ x in s, G x y * g x ∂μ) t := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hsb.measure_lt_top.ne
+  have hB : ∀ x ∈ s, ‖g x‖ ≤ |B| := fun x hx ↦ (hgB x hx).trans (le_abs_self B)
+  -- `F = |K| + |C|` on a ball containing every difference `x - y` dominates the kernel.
+  obtain ⟨R, hR⟩ := (hsb.union htb).subset_closedBall 0
+  set F : E → ℝ := (closedBall (0 : E) (2 * R)).indicator fun z ↦ |K z| + |C|
+  have hF : Integrable F μ := IntegrableOn.integrable_indicator
+    ((hK.integrableOn_isCompact (isCompact_closedBall _ _)).abs.add
+      (integrableOn_const (isCompact_closedBall _ _).measure_lt_top.ne)) measurableSet_closedBall
+  have hGF : ∀ y ∈ t, ∀ᵐ x ∂μ.restrict s, |G x y| ≤ F (x - y) := fun y hy ↦ by
+    filter_upwards [ae_restrict_mem hs, ae_restrict_of_ae (ae_iff.2 (by simp) : ∀ᵐ x ∂μ, x ≠ y)]
+      with x hx hxy
+    have hxR := mem_closedBall_zero_iff.1 (hR (Or.inl hx))
+    have hyR := mem_closedBall_zero_iff.1 (hR (Or.inr hy))
+    simp only [F, Set.indicator_of_mem (mem_closedBall_zero_iff.2
+      ((norm_sub_le x y).trans (by linarith)) : x - y ∈ closedBall (0 : E) (2 * R))]
+    linarith [hG x hx y hy hxy, le_abs_self C]
+  -- The tails `max (F - N) 0` are dominated by `|F|`, so their integrals tend to zero.
+  have hψm (N : ℕ) : AEStronglyMeasurable (fun z ↦ max (F z - N) 0) μ :=
+    (hF.aestronglyMeasurable.sub aestronglyMeasurable_const).sup aestronglyMeasurable_const
+  have hψle (N : ℕ) (z : E) : ‖max (F z - N) 0‖ ≤ |F z| := by
+    rw [Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
+    exact max_le (by linarith [le_abs_self (F z), (Nat.cast_nonneg N : (0 : ℝ) ≤ N)])
+      (abs_nonneg _)
+  have hlim : Tendsto (fun N : ℕ ↦ |B| * ∫ z, max (F z - N) 0 ∂μ) atTop (𝓝 0) := by
+    have h := tendsto_integral_of_dominated_convergence (fun z ↦ |F z|)
+      (F := fun (N : ℕ) z ↦ max (F z - N) 0) (f := fun _ ↦ 0) hψm hF.abs
+      (fun N ↦ Eventually.of_forall (hψle N))
+      (Eventually.of_forall fun z ↦ tendsto_const_nhds.congr' (by
+        filter_upwards [eventually_ge_atTop ⌈F z⌉₊] with N hN
+        exact (max_eq_right (sub_nonpos.2 ((Nat.le_ceil _).trans (Nat.cast_le.2 hN)))).symm))
+    simpa only [integral_zero, mul_zero] using h.const_mul |B|
+  refine TendstoUniformlyOn.continuousOn (p := atTop) ?_ (Frequently.of_forall
+    (continuousOn_setIntegral_max_min_mul hs hGm hGc hgm hB))
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  filter_upwards [(tendsto_order.1 hlim).2 ε hε] with N hN y hy
+  exact (dist_setIntegral_mul_setIntegral_max_min_mul_le hs (abs_nonneg B) hF
+    (hF.abs.mono' (hψm N) (Eventually.of_forall (hψle N))) (hGm y hy) (hGF y hy) hgm
+    hB).trans_lt hN
+
 end LocallyIntegrable
+
+end DominatedKernel
 
 /-! ### Symmetric kernels -/
 

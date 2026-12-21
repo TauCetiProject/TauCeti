@@ -14,8 +14,6 @@ import TauCeti.RingTheory.Dagger.FaithfullyFlat
 import TauCeti.RingTheory.Dagger.NoetherNormalization
 import TauCeti.RingTheory.Dagger.Noetherian
 import TauCeti.RingTheory.Dagger.Weierstrass
-import TauCeti.RingTheory.Ideal.KrullIntersection
-import TauCeti.RingTheory.Ideal.Quotient.Integral
 import TauCeti.RingTheory.RingHom.Flat
 
 /-!
@@ -29,11 +27,11 @@ file shows that `C` is *weakly complete*: for elements `x₁, …, xₙ ∈ C` w
 `K⟨X⟩† → C` are the same as families of elements of the unit ball of `|·|sup`, and no continuity
 needs to be imposed on them.
 
-*Uniqueness.* Two homomorphisms agreeing on the variables agree modulo every power `m ^ k` of a
-maximal ideal of `C`, since `C ⧸ m ^ k` is finite-dimensional over `K` and homomorphisms into it
-are determined by the variables (`TauCeti.Dagger.washnitzerAlgebra.algHom_ext_of_isIntegral`).
-Krull's intersection theorem (`Ideal.iInf_isMaximal_pow_eq_bot`) gives equality. This holds for
-every noetherian target whose residue fields at maximal ideals are integral over `K`.
+*Uniqueness.* Two homomorphisms agreeing on the variables are equal
+(`TauCeti.Dagger.washnitzerAlgebra.algHom_ext` in
+`TauCeti.RingTheory.Dagger.NoetherNormalization`), proved from the general noetherian case
+(`TauCeti.Dagger.washnitzerAlgebra.algHom_ext_of_forall_isMaximal_isIntegral`) and the
+finiteness of residue fields of dagger algebras.
 
 *Existence.* Choose a presentation `π : W_m ↠ C` with kernel `I`, and let `f ∈ C` with
 `|f|sup ≤ 1`.
@@ -63,9 +61,6 @@ Adjoining the elements one at a time and substituting variables
 
 ## Main results
 
-* `TauCeti.Dagger.washnitzerAlgebra.algHom_ext_of_isNoetherianRing`: homomorphisms from
-  `K⟨X⟩†` into a noetherian algebra whose residue fields are integral over `K` are determined by
-  the variables; `TauCeti.Dagger.washnitzerAlgebra.algHom_ext` is the case of a dagger algebra.
 * `TauCeti.Dagger.washnitzerAlgebra.supSeminorm_apply_X_le_one`: homomorphisms into a dagger
   algebra send the variables into the unit ball of `|·|sup`.
 * `TauCeti.Dagger.washnitzerAlgebra.exists_monic_eval₂_eq_zero_of_supSeminorm_le_one`: for a
@@ -87,41 +82,6 @@ namespace TauCeti.Dagger.washnitzerAlgebra
 
 open _root_.MvPowerSeries Polynomial
 
-section Ext
-
-variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
-  {σ : Type*} [Finite σ] {B : Type*} [CommRing B] [Algebra K B]
-
-/-- **Homomorphisms are determined by the variables.** Two `K`-algebra homomorphisms from the
-Monsky–Washnitzer algebra in finitely many variables into a noetherian `K`-algebra whose residue
-fields at maximal ideals are integral over `K` agree as soon as they agree on every variable. No
-continuity is assumed. -/
-theorem algHom_ext_of_isNoetherianRing [IsNoetherianRing B]
-    (hB : ∀ m : Ideal B, m.IsMaximal → Algebra.IsIntegral K (B ⧸ m))
-    {φ ψ : washnitzerAlgebra σ K →ₐ[K] B} (h : ∀ i, φ (X σ K i) = ψ (X σ K i)) : φ = ψ := by
-  ext f
-  -- By Krull's intersection theorem it suffices to compare the maps modulo every `m ^ k`.
-  rw [← sub_eq_zero, ← Ideal.mem_bot, ← Ideal.iInf_isMaximal_pow_eq_bot]
-  simp only [Ideal.mem_iInf]
-  intro m hm k _
-  -- Modulo `m ^ k` the two maps agree, since `B ⧸ m ^ k` is integral over `K`.
-  have := (hB m hm).quotient_pow k
-  have hk := algHom_ext_of_isIntegral (φ := (Ideal.Quotient.mkₐ K (m ^ k)).comp φ)
-    (ψ := (Ideal.Quotient.mkₐ K (m ^ k)).comp ψ) fun i ↦ by simp [h i]
-  rw [← Ideal.Quotient.eq]
-  simpa using AlgHom.congr_fun hk f
-
-/-- **Homomorphisms into a dagger algebra are determined by the variables.** -/
-@[ext]
-theorem algHom_ext [IsDaggerAlgebra K B] {φ ψ : washnitzerAlgebra σ K →ₐ[K] B}
-    (h : ∀ i, φ (X σ K i) = ψ (X σ K i)) : φ = ψ :=
-  have := IsDaggerAlgebra.isNoetherianRing (K := K) (A := B)
-  algHom_ext_of_isNoetherianRing (fun m _ ↦
-    have := IsDaggerAlgebra.finite_quotient_of_isMaximal K m
-    inferInstance) h
-
-end Ext
-
 section Lift
 
 variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
@@ -139,9 +99,10 @@ theorem supSeminorm_apply_X_le_one [IsDaggerAlgebra K C] {σ : Type*} [Finite σ
   -- The pullback of a classical point of `C` is a classical point of `W`, with the same values.
   let := Ideal.Quotient.field y.asIdeal
   have := IsDaggerAlgebra.finite_quotient_of_isMaximal K y.asIdeal
-  have hy : (y.asIdeal.comap φ).IsMaximal := by
+  have hy : (y.asIdeal.comap (φ : W σ →+* C)).IsMaximal := by
     have h := ((Ideal.Quotient.mkₐ K y.asIdeal).comp φ).ker_isMaximal_of_isAlgebraic
-    have hker : RingHom.ker ((Ideal.Quotient.mkₐ K y.asIdeal).comp φ) = y.asIdeal.comap φ := by
+    have hker : RingHom.ker ((Ideal.Quotient.mkₐ K y.asIdeal).comp φ : W σ →+* C ⧸ y.asIdeal) =
+        y.asIdeal.comap (φ : W σ →+* C) := by
       ext
       simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
     rwa [hker] at h
@@ -154,10 +115,11 @@ coefficients of Gauss norm at most `1`. -/
 private theorem exists_monic_eval_mem_map_toTate {n : ℕ} {π : W (Fin n) →ₐ[K] C}
     (hπ : Function.Surjective π) {g : W (Fin n)} (hg : supSeminorm K (π g) ≤ 1) :
     ∃ p : (T (Fin n))[X], p.Monic ∧
-      p.eval (toTate (Fin n) K g) ∈ (RingHom.ker π).map (toTate (Fin n) K) ∧
+      p.eval (toTate (Fin n) K g) ∈
+        (RingHom.ker (π : W (Fin n) →+* C)).map (toTate (Fin n) K : W (Fin n) →+* T (Fin n)) ∧
       ∀ i, ‖p.coeff i‖ ≤ 1 := by
   have := IsDaggerAlgebra.of_surjective_washnitzerAlgebra π hπ
-  set J := (RingHom.ker π).map (toTate (Fin n) K)
+  set J := (RingHom.ker (π : W (Fin n) →+* C)).map (toTate (Fin n) K : W (Fin n) →+* T (Fin n))
   have hB : IsAffinoidAlgebra K (T (Fin n) ⧸ J) := isAffinoidAlgebra_tate.quotient J
   -- The induced map `C → T_n ⧸ I T_n` pulls classical points back to classical points.
   let ι : C →ₐ[K] T (Fin n) ⧸ J :=
@@ -262,7 +224,7 @@ private theorem exists_pow_add_sum_mem_of_toTate {σ : Type*} [Finite σ] {I : I
   have hfy : ∑ i, toTate σ K (f i) * y i = 0 := by
     have hqx := congrArg (toTate σ K) hqg
     simp only [map_add, map_pow, map_sum, map_mul, map_zero] at hqx
-    simp only [Function.comp_apply, mul_comm (e _)] at he
+    simp only [Function.comp_apply, RingHom.coe_coe, mul_comm (e _)] at he
     simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, f, y, map_pow, mul_sub,
       mul_neg, Finset.sum_sub_distrib, Finset.sum_neg_distrib]
     linear_combination -hpx - he - hqx
@@ -317,7 +279,8 @@ theorem exists_monic_eval₂_eq_zero_of_supSeminorm_le_one {n : ℕ} {π : W (Fi
   refine ⟨Q, hQ, ?_, hQc⟩
   have h := eval₂_at_apply (p := Q) (π : W (Fin n) →+* C) g
   rw [RingHom.coe_coe] at h
-  rw [h, RingHom.mem_ker.mp hQI]
+  rw [h]
+  exact RingHom.mem_ker.mp hQI
 
 /-- **Adjoining a root of a small monic equation.** If `f ∈ C` is a root of a monic polynomial
 over `W`, acting through `ψ : W → C`, whose coefficients have Gauss norm at most `1`, then `ψ`

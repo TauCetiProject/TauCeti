@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
+public import Mathlib.CategoryTheory.ObjectProperty.Opposite
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+
+import TauCeti.Algebra.Homology.Ext.Opposite
 
 /-!
 # Ext-orthogonal subcategories of an abelian category
@@ -43,6 +46,8 @@ complete resolutions by projectives.
 
 * `CategoryTheory.ObjectProperty.isExtensionClosed_extLeftOrthogonal`: the orthogonal is closed
   under extensions.
+* `CategoryTheory.ObjectProperty.gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal`
+  relates the two positive orthogonals by a Galois connection with the opposite order.
 * `CategoryTheory.ObjectProperty.positiveExtLeftOrthogonal_kernel` and
   `CategoryTheory.ObjectProperty.positiveExtRightOrthogonal_cokernel` give the kernel and
   cokernel closure of the positive orthogonals.
@@ -60,7 +65,7 @@ public section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian TauCeti ZeroObject
 
-universe w v u
+universe w w' v u
 
 namespace CategoryTheory.ObjectProperty
 
@@ -166,6 +171,128 @@ degreewise right orthogonal in every positive degree. -/
 theorem positiveExtRightOrthogonal_iff {Y : C} :
     P.positiveExtRightOrthogonal Y ↔ ∀ n : ℕ, P.extRightOrthogonal (n + 1) Y := by
   simp only [positiveExtRightOrthogonal, iInf_apply, iInf_Prop_eq]
+
+/-- Objects satisfying `P` are left orthogonal to its positive `Ext`-right-orthogonal in
+every positive degree. -/
+theorem le_extLeftOrthogonal_positiveExtRightOrthogonal (n : ℕ) :
+    P ≤ P.positiveExtRightOrthogonal.extLeftOrthogonal (n + 1) := by
+  intro X hX
+  refine extLeftOrthogonal_iff.2 ?_
+  intro Y hY x
+  exact extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 hY n) hX x
+
+/-- Objects satisfying `P` are right orthogonal to its positive `Ext`-left-orthogonal in
+every positive degree. -/
+theorem le_extRightOrthogonal_positiveExtLeftOrthogonal (n : ℕ) :
+    P ≤ P.positiveExtLeftOrthogonal.extRightOrthogonal (n + 1) := by
+  intro Y hY
+  refine extRightOrthogonal_iff.2 ?_
+  intro X hX x
+  exact extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 hX n) hY x
+
+/-- An object property is contained in the positive `Ext`-left-orthogonal of its positive
+`Ext`-right-orthogonal. -/
+theorem le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal :
+    P ≤ P.positiveExtRightOrthogonal.positiveExtLeftOrthogonal :=
+  le_iInf P.le_extLeftOrthogonal_positiveExtRightOrthogonal
+
+/-- An object property is contained in the positive `Ext`-right-orthogonal of its positive
+`Ext`-left-orthogonal. -/
+theorem le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal :
+    P ≤ P.positiveExtLeftOrthogonal.positiveExtRightOrthogonal :=
+  le_iInf P.le_extRightOrthogonal_positiveExtLeftOrthogonal
+
+/-- The positive right and left Ext orthogonals form a Galois connection between object properties
+and their opposite order. -/
+theorem gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal :
+    GaloisConnection (OrderDual.toDual (α := ObjectProperty C) ∘ positiveExtRightOrthogonal.{w})
+      (positiveExtLeftOrthogonal.{w} ∘ OrderDual.ofDual) := by
+  intro P Q
+  simp only [Function.comp_apply, ← OrderDual.ofDual_le_ofDual, OrderDual.ofDual_toDual]
+  constructor
+  · intro h X hX
+    exact positiveExtLeftOrthogonal_iff.2 fun n ↦ extLeftOrthogonal_iff.2 fun Y hY e ↦
+      extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 (h Y hY) n) hX e
+  · intro h Y hY
+    exact positiveExtRightOrthogonal_iff.2 fun n ↦ extRightOrthogonal_iff.2 fun X hX e ↦
+      extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 (h X hX) n) hY e
+
+/-- A class is contained in the positive right orthogonal of another class exactly when
+the latter is contained in the positive left orthogonal of the former. -/
+theorem le_positiveExtRightOrthogonal_iff (Q : ObjectProperty C) :
+    Q ≤ P.positiveExtRightOrthogonal.{w} ↔ P ≤ Q.positiveExtLeftOrthogonal.{w} :=
+  OrderDual.toDual_le_toDual.symm.trans
+    (gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal P (OrderDual.toDual Q))
+
+section Opposite
+
+variable [HasExt.{w'} Cᵒᵖ]
+
+/-- Opposition exchanges the left and right Ext orthogonals in any fixed degree. -/
+theorem extLeftOrthogonal_op (n : ℕ) :
+    P.op.extLeftOrthogonal.{w'} n = (P.extRightOrthogonal.{w} n).op := by
+  ext M
+  rw [extLeftOrthogonal_iff, op_iff, extRightOrthogonal_iff]
+  symm
+  refine (Opposite.equivToOpposite (α := C)).forall_congr fun X ↦ ?_
+  rw [Opposite.equivToOpposite_coe, op_iff, Opposite.unop_op]
+  refine forall_congr' fun _ ↦ ?_
+  let e := Ext.opAddEquiv X M.unop n
+  exact e.toEquiv.forall_congr fun _ ↦ e.map_eq_zero_iff.symm
+
+/-- The positive left Ext orthogonal in the opposite category is the opposite of the
+positive right Ext orthogonal. -/
+theorem positiveExtLeftOrthogonal_op :
+    P.op.positiveExtLeftOrthogonal.{w'} = P.positiveExtRightOrthogonal.{w}.op := by
+  ext M
+  simp only [positiveExtLeftOrthogonal_iff, extLeftOrthogonal_op.{w, w'}, op_iff,
+    positiveExtRightOrthogonal_iff]
+
+/-- Opposing both classes reverses the direction of positive Ext orthogonality. -/
+theorem op_le_positiveExtLeftOrthogonal_iff (W : ObjectProperty C) :
+    W.op ≤ P.op.positiveExtLeftOrthogonal.{w'} ↔ W ≤ P.positiveExtRightOrthogonal.{w} := by
+  rw [positiveExtLeftOrthogonal_op.{w, w'}, op_monotone_iff]
+
+/-- The positive right Ext orthogonal in the opposite category is the opposite of the
+positive left Ext orthogonal. -/
+theorem positiveExtRightOrthogonal_op :
+    P.op.positiveExtRightOrthogonal.{w'} = P.positiveExtLeftOrthogonal.{w}.op := by
+  refine eq_of_forall_le_iff fun Q ↦ ?_
+  rw [← Q.op_unop, le_positiveExtRightOrthogonal_iff,
+    op_le_positiveExtLeftOrthogonal_iff.{w, w'}, op_monotone_iff,
+    le_positiveExtRightOrthogonal_iff]
+
+end Opposite
+
+/-- Enlarging an object property shrinks its positive right Ext orthogonal. -/
+theorem positiveExtRightOrthogonal_antitone :
+    Antitone (positiveExtRightOrthogonal.{w} (C := C)) :=
+  gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.monotone_l
+
+/-- Enlarging an object property shrinks its positive left Ext orthogonal. -/
+theorem positiveExtLeftOrthogonal_antitone :
+    Antitone (positiveExtLeftOrthogonal.{w} (C := C)) :=
+  gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.dual.monotone_l
+
+/-- The order on right perpendiculars is the reverse of the order on their left
+perpendiculars. In particular this compares tilting classes via their resolving classes. -/
+theorem positiveExtRightOrthogonal_le_positiveExtRightOrthogonal_iff (Q : ObjectProperty C) :
+    P.positiveExtRightOrthogonal.{w} ≤ Q.positiveExtRightOrthogonal ↔
+      Q.positiveExtRightOrthogonal.positiveExtLeftOrthogonal ≤
+        P.positiveExtRightOrthogonal.positiveExtLeftOrthogonal := by
+  refine ⟨fun h ↦ positiveExtLeftOrthogonal_antitone h, fun h ↦ ?_⟩
+  exact (le_positiveExtRightOrthogonal_iff _ _).2
+    (Q.le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal.trans h)
+
+/-- Inclusion of left perpendiculars is equivalent to reverse inclusion of their right
+perpendiculars, as in the cotilting correspondence. -/
+theorem positiveExtLeftOrthogonal_le_positiveExtLeftOrthogonal_iff (Q : ObjectProperty C) :
+    P.positiveExtLeftOrthogonal.{w} ≤ Q.positiveExtLeftOrthogonal ↔
+      Q.positiveExtLeftOrthogonal.positiveExtRightOrthogonal ≤
+        P.positiveExtLeftOrthogonal.positiveExtRightOrthogonal := by
+  refine ⟨fun h ↦ positiveExtRightOrthogonal_antitone h, fun h ↦ ?_⟩
+  exact (le_positiveExtRightOrthogonal_iff _ _).1
+    (Q.le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.trans h)
 
 /-- Degree-one right orthogonality implies vanishing in all positive degrees if every
 higher extension of an object satisfying `P` pulls back to zero along an epimorphism

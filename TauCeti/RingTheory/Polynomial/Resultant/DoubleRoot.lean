@@ -7,10 +7,16 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
+import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.Data.ZMod.Units
+import Mathlib.FieldTheory.Perfect
 import Mathlib.RingTheory.Int.Basic
 import Mathlib.Tactic.ComputeDegree
+import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
+import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.Algebra.Polynomial.PartialFractions
+import TauCeti.RingTheory.Polynomial.Monic.Squarefree
+import TauCeti.RingTheory.Polynomial.Resultant.CommonFactor
 
 /-!
 # The discriminant near a polynomial with a single double root
@@ -28,6 +34,14 @@ valuation exactly one if and only if `f(r)` does. This is the first-order behavi
 discriminant along the stratum of residue polynomials with a single double root, which enters the
 count of monic polynomials whose discriminant has valuation exactly one.
 
+Conversely, every monic integral polynomial whose discriminant has valuation exactly one at a prime
+`p` lies on this stratum: its reduction modulo `p` is `(X - r) ^ 2 g` with `g` squarefree and
+`g(r) ≠ 0`. Otherwise the reduction and its derivative share a monic factor of degree at least two
+(the square root of the repeated part, or `(X - r) ^ 2` at a triple root), and `p ^ 2` divides the
+discriminant by `Polynomial.Monic.pow_natDegree_dvd_discr_of_dvd_map`. Together these give, for an
+odd prime `p`, a criterion for the discriminant of a monic polynomial to have valuation exactly one,
+in terms of its reduction modulo `p` and the single value `f(r)` modulo `p ^ 2`.
+
 The congruence comes from an identity over an arbitrary commutative ring `R` containing an
 element `π` with `π ^ 2 = 0`, such as `p` in `ZMod (p ^ 2)`: if `g` is monic and `g(r)` is a
 unit, then
@@ -41,6 +55,17 @@ for every `h` for which the left-hand polynomial stays monic of degree `deg g + 
   integral polynomial congruent to `(X - r) ^ 2 * g` modulo `p`.
 * `Polynomial.sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul`: for an odd prime `p` and `g` with
   `p ∤ g(r)` and `p ∤ disc g`, `p ^ 2` divides `disc f` exactly when it divides `f(r)`.
+* `Polynomial.Monic.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr_of_not_sq_dvd_discr`: if a prime
+  `p` divides `disc f` exactly once, the reduction of `f` modulo `p` is `(X - r) ^ 2 g` with `g`
+  monic squarefree and `g(r) ≠ 0`.
+* `Polynomial.exists_lift_of_map_eq_X_sub_C_sq_mul`: a reduction `(X - r) ^ 2 g` with `g` monic
+  squarefree and `g(r) ≠ 0` lifts to `f ≡ (X - r.val) ^ 2 G (mod p)` with `G` monic,
+  `p ∤ G(r.val)` and `p ∤ disc G`.
+* `Polynomial.dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul`: for an odd prime `p`,
+  on that stratum `disc f` has valuation exactly one exactly when `p ^ 2 ∤ f(r)`.
+* `Polynomial.Monic.dvd_discr_and_not_sq_dvd_discr_iff`: for an odd prime `p`, `disc f` has
+  valuation exactly one if and only if `f ≡ (X - r) ^ 2 g (mod p)` with `p ∤ g(r)`, `p ∤ disc g`
+  and `p ^ 2 ∤ f(r)`.
 
 ## Implementation notes
 
@@ -208,5 +233,114 @@ theorem sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul {f g : ℤ[X]} {r : ℤ} {p :
   rw [Int.dvd_iff_emod_eq_zero, hmod, ← Int.dvd_iff_emod_eq_zero,
     show -4 * f.eval r * g.eval r ^ 3 * g.discr = f.eval r * (-4 * g.eval r ^ 3 * g.discr) by ring]
   exact hu.dvd_mul_right_iff
+
+/-- **Discriminants of valuation one have a single double root modulo `p`.** Let `f` be a monic
+integral polynomial and `p` a prime dividing its discriminant exactly once. Then the reduction of
+`f` modulo `p` is `(X - r) ^ 2 g` with `g` monic and squarefree and `g(r) ≠ 0`: it has exactly one
+repeated root, which is rational and double. Otherwise the reduction and its derivative share a
+monic factor of degree at least two, and `p ^ 2` divides the discriminant. -/
+theorem Monic.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr_of_not_sq_dvd_discr {f : ℤ[X]}
+    (hf : f.Monic) {p : ℕ} [Fact p.Prime] (hdvd : (p : ℤ) ∣ f.discr)
+    (hsq : ¬ (p : ℤ) ^ 2 ∣ f.discr) :
+    ∃ (r : ZMod p) (g : (ZMod p)[X]), g.Monic ∧ Squarefree g ∧ g.eval r ≠ 0 ∧
+      f.map (Int.castRingHom (ZMod p)) = (X - C r) ^ 2 * g := by
+  set F := f.map (Int.castRingHom (ZMod p))
+  -- A common monic factor of `F` and `F'` has degree at most one.
+  have hcommon {Φ : (ZMod p)[X]} (hΦ : Φ.Monic) (h₁ : Φ ∣ F) (h₂ : Φ ∣ derivative F) :
+      Φ.natDegree ≤ 1 := by
+    by_contra! h
+    exact hsq <| (pow_dvd_pow _ h).trans (hf.pow_natDegree_dvd_discr_of_dvd_map hΦ h₁ h₂)
+  have hF : ¬ Squarefree F := by
+    rw [← PerfectField.separable_iff_squarefree, hf.separable_map_zmod_iff_not_dvd_discr]
+    exact not_not.mpr hdvd
+  obtain ⟨e, g, he, hg, hgsq, hFeg⟩ := (show F.Monic from hf.map _).exists_sq_mul_squarefree
+  have he1 : e.natDegree = 1 := by
+    refine le_antisymm (hcommon he ⟨e * g, by rw [← hFeg]; ring⟩ ?_) ?_
+    · simpa using pow_sub_one_dvd_derivative_of_pow_dvd (n := 2) ⟨g, hFeg.symm⟩
+    · by_contra! h
+      rw [eq_one_of_monic_natDegree_zero he (by omega), one_pow, one_mul] at hFeg
+      exact hF (hFeg ▸ hgsq)
+  set r := -e.coeff 0
+  have her : e = X - C r := by rw [he.eq_X_add_C he1, map_neg, sub_neg_eq_add]
+  refine ⟨r, g, hg, hgsq, fun hgr ↦ ?_, by rw [← hFeg, her]⟩
+  -- A further root `r` of `g` would make `(X - r) ^ 2` a common factor of `F` and `F'`.
+  obtain ⟨g₁, rfl⟩ := dvd_iff_isRoot.mpr hgr
+  have h3 : (X - C r) ^ 3 ∣ F := ⟨g₁, by rw [← hFeg, her]; ring⟩
+  have := hcommon ((monic_X_sub_C r).pow 2) ((pow_dvd_pow _ (by norm_num)).trans h3)
+    (pow_sub_one_dvd_derivative_of_pow_dvd h3)
+  rw [(monic_X_sub_C r).natDegree_pow, natDegree_X_sub_C] at this
+  omega
+
+/-- **Lifting a single-double-root reduction.** Let `p` be a prime and `f` an integral polynomial
+whose reduction modulo `p` is `(X - r) ^ 2 g` with `g` monic squarefree and `g(r) ≠ 0`. Then
+`f ≡ (X - r.val) ^ 2 G (mod p)` for a monic integral lift `G` of `g`, and `p` divides neither
+`G(r.val)` nor `disc G`. -/
+theorem exists_lift_of_map_eq_X_sub_C_sq_mul {f : ℤ[X]} {p : ℕ} [Fact p.Prime] {r : ZMod p}
+    {g : (ZMod p)[X]} (hg : g.Monic) (hgs : Squarefree g) (hgr : g.eval r ≠ 0)
+    (hfg : f.map (Int.castRingHom (ZMod p)) = (X - C r) ^ 2 * g) :
+    ∃ G : ℤ[X], G.Monic ∧ G.map (Int.castRingHom (ZMod p)) = g ∧
+      C (p : ℤ) ∣ f - (X - C (r.val : ℤ)) ^ 2 * G ∧ ¬ (p : ℤ) ∣ G.eval (r.val : ℤ) ∧
+        ¬ (p : ℤ) ∣ G.discr := by
+  set φ := Int.castRingHom (ZMod p)
+  obtain ⟨G, hGφ, -, hG⟩ := lifts_and_natDegree_eq_and_monic
+    ((mem_lifts _).mpr (map_surjective φ ZMod.intCast_surjective g)) hg
+  have hrφ : φ (r.val : ℤ) = r := by simp [φ]
+  refine ⟨G, hG, hGφ, ?_, ?_, ?_⟩
+  · obtain ⟨D, hD⟩ := exists_C_mul_eq_sub_of_map_zmod_eq (G := f)
+      (G' := (X - C (r.val : ℤ)) ^ 2 * G) <| by
+      rw [hfg, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_sub, map_X, map_C, hrφ, hGφ]
+    exact ⟨D, hD.symm⟩
+  · rwa [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← eq_intCast φ, ← eval_map_apply, hGφ, hrφ]
+  · rw [← hG.separable_map_zmod_iff_not_dvd_discr, hGφ, PerfectField.separable_iff_squarefree]
+    exact hgs
+
+/-- **Valuation one along the single-double-root stratum, without a degree hypothesis.** Let `p`
+be an odd prime and `f`, `g` monic integral polynomials with `f ≡ (X - r) ^ 2 g (mod p)`, where
+`p` divides neither `g(r)` nor `disc g`. Then the discriminant of `f` has `p`-adic valuation
+exactly one if and only if `p ^ 2` does not divide `f(r)`. -/
+theorem dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul {f g : ℤ[X]} {r : ℤ}
+    {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hf : f.Monic) (hg : g.Monic)
+    (hfg : C (p : ℤ) ∣ f - (X - C r) ^ 2 * g) (hgr : ¬ (p : ℤ) ∣ g.eval r)
+    (hdg : ¬ (p : ℤ) ∣ g.discr) :
+    ((p : ℤ) ∣ f.discr ∧ ¬ (p : ℤ) ^ 2 ∣ f.discr) ↔ ¬ (p : ℤ) ^ 2 ∣ f.eval r := by
+  set φ := Int.castRingHom (ZMod p)
+  -- Reducing modulo `p`, the degrees of the monic `f` and `(X - r) ^ 2 g` agree.
+  have hdeg : f.natDegree = g.natDegree + 2 := by
+    have : Fact p.Prime := ⟨hp⟩
+    obtain ⟨D, hD⟩ := hfg
+    have hmap : f.map φ = ((X - C r) ^ 2 * g).map φ := by
+      rw [← sub_eq_zero, ← Polynomial.map_sub, hD]
+      simp [φ]
+    rw [← hf.natDegree_map φ, hmap, (((monic_X_sub_C r).pow 2).mul hg).natDegree_map,
+      hg.natDegree_X_sub_C_pow_mul]
+  have hsq := sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul hp hp2 hf hg hdeg hfg hgr hdg
+  refine ⟨fun h ↦ hsq.not.mp h.2, fun h ↦ ⟨?_, hsq.not.mpr h⟩⟩
+  -- `p` divides `f(r)`, hence `-4 f(r) g(r) ^ 3 disc g`, which is `disc f` modulo `p ^ 2`.
+  have hpZ : Prime (p : ℤ) := Int.prime_iff_natAbs_prime.mpr (by simpa using hp)
+  have hpr : (p : ℤ) ∣ f.eval r := by simpa using eval_dvd (x := r) hfg
+  have hmod := hf.discr_modEq_of_dvd_sub_X_sub_C_sq_mul hg hdeg hfg
+    (hpZ.coprime_iff_not_dvd.mpr hgr).symm
+  have h₁ := (dvd_pow_self (p : ℤ) two_ne_zero).trans hmod.dvd
+  have h₂ : (p : ℤ) ∣ -4 * f.eval r * g.eval r ^ 3 * g.discr :=
+    ((hpr.mul_left _).mul_right _).mul_right _
+  simpa using dvd_sub h₂ h₁
+
+/-- **Discriminants of valuation exactly one.** Let `p` be an odd prime and `f` a monic integral
+polynomial. The discriminant of `f` has `p`-adic valuation exactly one if and only if
+`f ≡ (X - r) ^ 2 g (mod p)` for a monic integral `g` and an integer `r` such that `p` divides
+neither `g(r)` nor `disc g`, while `p ^ 2` does not divide `f(r)`. -/
+theorem Monic.dvd_discr_and_not_sq_dvd_discr_iff {f : ℤ[X]} (hf : f.Monic) {p : ℕ}
+    (hp : p.Prime) (hp2 : p ≠ 2) :
+    ((p : ℤ) ∣ f.discr ∧ ¬ (p : ℤ) ^ 2 ∣ f.discr) ↔
+      ∃ (r : ℤ) (g : ℤ[X]), g.Monic ∧ C (p : ℤ) ∣ f - (X - C r) ^ 2 * g ∧
+        ¬ (p : ℤ) ∣ g.eval r ∧ ¬ (p : ℤ) ∣ g.discr ∧ ¬ (p : ℤ) ^ 2 ∣ f.eval r := by
+  have := Fact.mk hp
+  refine ⟨fun h ↦ ?_, fun ⟨r, g, hg, hfg, hgr, hgd, hfr⟩ ↦
+    (dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul hp hp2 hf hg hfg hgr hgd).mpr hfr⟩
+  obtain ⟨r, g', hg', hgsq, hgr, hfg⟩ :=
+    hf.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr_of_not_sq_dvd_discr h.1 h.2
+  obtain ⟨g, hg, -, hfg', hgr', hgd⟩ := exists_lift_of_map_eq_X_sub_C_sq_mul hg' hgsq hgr hfg
+  exact ⟨r.val, g, hg, hfg', hgr', hgd,
+    (dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul hp hp2 hf hg hfg' hgr' hgd).mp h⟩
 
 end Polynomial

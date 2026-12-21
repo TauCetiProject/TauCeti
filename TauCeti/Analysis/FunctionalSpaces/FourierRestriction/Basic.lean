@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -62,6 +63,8 @@ space, by Mathlib's `MeasureTheory.L2.innerProductSpace`.
 * `TauCeti.absolutelyContinuous_fourierRestrictionMeasure`: if `w ≠ 0` almost everywhere, the
   measure has the same null sets as `dτ dm`, so the elements of `X^{w,b}_h` are classes of
   functions modulo `dτ dm`.
+* `TauCeti.fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity`: the weight can be
+  moved into the frequency measure, so `X^{w,b}_h` over `m` is `X^{1,b}_h` over `w² m`.
 * `TauCeti.fourierRestrictionMeasure_mono`, `TauCeti.eLpNorm_fourierRestrictionMeasure_mono`: the
   norm increases with `|w|` and with `b`, so `X^{w,b}_h` decreases as `|w|` or `b` increases.
 * `TauCeti.eLpNorm_fourierRestrictionMeasure_le_rpow_mul_rpow`: **interpolation**, if
@@ -240,6 +243,42 @@ theorem absolutelyContinuous_fourierRestrictionMeasure {m : Measure Ξ} {h w : �
     (measurable_fourierRestrictionWeight hh hw b).aemeasurable
     (ae_fourierRestrictionWeight_pos h hw0 b)
 
+/-- **Moving the weight into the frequency measure.** The Fourier restriction measure of `w` over
+`m` is that of the constant weight `1` over `w² m`: both are
+`w(ξ)² ⟨τ - h(ξ)⟩^{2b} dτ dm(ξ)`. So `X^{w,b}_h` over `m` is `X^{1,b}_h` over `w² m`, and its
+companion space of functions of time is `L²(w² m)`. -/
+theorem fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity {m : Measure Ξ}
+    [SFinite m] {h w : Ξ → ℝ} (hh : Measurable h) (hw : Measurable w) (b : ℝ) :
+    fourierRestrictionMeasure m h w b =
+      fourierRestrictionMeasure (m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)) h 1 b := by
+  rw [fourierRestrictionMeasure_def, fourierRestrictionMeasure_def,
+    prod_withDensity_right (by fun_prop), ← withDensity_mul _ (by fun_prop) (by fun_prop)]
+  congr 1
+  funext ⟨τ, ξ⟩
+  simp [ENNReal.ofReal_mul (sq_nonneg _)]
+
+/-- The product of `dτ` with the weighted frequency measure `w² m` is absolutely continuous with
+respect to the Fourier restriction measure, whatever the zeros of `w` are. So a property of
+`(τ, ξ)` that holds almost everywhere for the Fourier restriction measure holds for almost every
+`(τ, ξ)` with respect to `dτ ⊗ w² m`. -/
+theorem volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure {m : Measure Ξ}
+    [SFinite m] {h w : Ξ → ℝ} (hh : Measurable h) (hw : Measurable w) (b : ℝ) :
+    volume.prod (m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)) ≪
+      fourierRestrictionMeasure m h w b := by
+  rw [fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity hh hw]
+  exact absolutelyContinuous_fourierRestrictionMeasure hh measurable_one
+    (.of_forall fun _ => one_ne_zero) b
+
+/-- A function that is almost everywhere strongly measurable for the Fourier restriction measure is
+almost everywhere strongly measurable for `dτ ⊗ w² m`
+(`TauCeti.volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure`). -/
+theorem aestronglyMeasurable_volume_prod_withDensity_of_fourierRestrictionMeasure
+    {m : Measure Ξ} [SFinite m] {h w : Ξ → ℝ} {b : ℝ} {E : Type*} [TopologicalSpace E]
+    (hh : Measurable h) (hw : Measurable w) {F : ℝ × Ξ → E}
+    (hF : AEStronglyMeasurable F (fourierRestrictionMeasure m h w b)) :
+    AEStronglyMeasurable F (volume.prod (m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2))) :=
+  hF.mono_ac (volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure hh hw b)
+
 /-! ### The norm -/
 
 /-- The `L²` norm for the Fourier restriction measure: its square is
@@ -266,9 +305,9 @@ theorem memLp_fourierRestrictionMeasure_iff {E : Type*} [NormedAddCommGroup E] {
           ∞ := by
   refine ⟨fun hF => ⟨hF.aestronglyMeasurable, ?_⟩, fun ⟨hF, hlt⟩ => ?_⟩
   · rw [← eLpNorm_fourierRestrictionMeasure_sq hh hw b hF.aestronglyMeasurable]
-    exact ENNReal.pow_lt_top hF
+    exact ENNReal.pow_lt_top hF.eLpNorm_lt_top
   · rw [← eLpNorm_fourierRestrictionMeasure_sq hh hw b hF, ENNReal.pow_lt_top_iff] at hlt
-    exact hlt.resolve_right two_ne_zero
+    exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (hlt.resolve_right two_ne_zero)
 
 /-! ### Monotonicity in the weight and in `b` -/
 
@@ -367,6 +406,14 @@ theorem norm_sq_eq {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ} {h w : Ξ
       ∂(volume.prod m)).toReal := by
   rw [Lp.norm_def, ← ENNReal.toReal_pow,
     eLpNorm_fourierRestrictionMeasure_sq hh hw b (Lp.aestronglyMeasurable F)]
+
+/-- An element of `X^{w,b}_h` is a.e.-strongly measurable for the unweighted measure
+`volume.prod m`, not only for the Fourier restriction measure: its representative is strongly
+measurable. -/
+theorem aestronglyMeasurable_volume_prod {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ}
+    {h w : Ξ → ℝ} {b : ℝ} (F : FourierRestrictionSpace E m h w b) :
+    AEStronglyMeasurable F (volume.prod m) :=
+  (Lp.stronglyMeasurable F).aestronglyMeasurable
 
 variable (𝕜 : Type*) {E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
   [IsBoundedSMul 𝕜 E] {m : Measure Ξ} [SFinite m] {h₁ h₂ w : Ξ → ℝ} {b : ℝ}
@@ -516,9 +563,7 @@ theorem eLpNorm_fourierRestrictionMeasure_comp_sub_le {E : Type*} [NormedAddComm
   have hTe : MeasurableEmbedding fun p : ℝ × Ξ => (p.1 + τ₀, p.2) :=
     (MeasurableEquiv.prodCongr (MeasurableEquiv.addRight τ₀) (MeasurableEquiv.refl Ξ))
       |>.measurableEmbedding
-  have hFτ : AEStronglyMeasurable (fun p : ℝ × Ξ => F (p.1 - τ₀, p.2)) (volume.prod m) := by
-    have hS := measurePreserving_add_comp_prod volume m (g := fun _ : Ξ => -τ₀) measurable_const
-    simpa [Function.comp_def, sub_eq_add_neg] using hF.comp_measurePreserving hS
+  have hFτ := hF.comp_sub_fst τ₀
   have hac := fourierRestrictionMeasure_absolutelyContinuous m h w b
   rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ofReal_two_rpow_mul_rpow_sq,
     eLpNorm_fourierRestrictionMeasure_sq hh hw b (hFτ.mono_ac hac),

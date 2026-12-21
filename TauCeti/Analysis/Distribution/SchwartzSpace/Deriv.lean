@@ -89,6 +89,17 @@ theorem lineDerivOp_postcompCLM (φ : 𝓢(V, F)) (L : F →L[𝕜] G) (v : V) :
   simpa only [lineDerivOp_apply_eq_fderiv, coe_postcompCLM, postcompCLM_apply,
     ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.comp_apply] using congr($h v)
 
+/-- Iterated directional differentiation commutes with a continuous linear map on the values of
+a Schwartz function. -/
+@[simp]
+theorem iteratedLineDerivOp_postcompCLM (φ : 𝓢(V, F)) (L : F →L[𝕜] G) {n : ℕ} (m : Fin n → V) :
+    ∂^{m} (φ.postcompCLM L) = (∂^{m} φ).postcompCLM L := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [LineDeriv.iteratedLineDerivOp_succ_left, ih, lineDerivOp_postcompCLM,
+      ← LineDeriv.iteratedLineDerivOp_succ_left]
+
 open Laplacian in
 /-- The Laplacian commutes with a continuous linear map on the values of a Schwartz
 function. -/
@@ -233,9 +244,10 @@ theorem lineDerivOp_bilinLeftCLM {E : Type*} [NormedAddCommGroup E] [NormedSpace
       bilinLeftCLM B (hg.fderiv_apply v) f + bilinLeftCLM B hg (∂_{v} f) := by
   ext x
   -- `B` is differentiated as a real-bilinear map.
-  have hB : ⇑(bilinLeftCLM B hg f) = fun y ↦ B.bilinearRestrictScalars ℝ (f y) (g y) := by
-    simp only [bilinLeftCLM_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply]
-  rw [lineDerivOp_apply_eq_fderiv, hB, (B.bilinearRestrictScalars ℝ).fderiv_of_bilinear
+  have hB : ⇑(bilinLeftCLM B hg f) = fun y ↦ B.bilinearRestrictScalars ℝ ℝ (f y) (g y) := by
+    simp only [bilinLeftCLM_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+        ContinuousLinearMap.coe_restrictScalars']
+  rw [lineDerivOp_apply_eq_fderiv, hB, (B.bilinearRestrictScalars ℝ ℝ).fderiv_of_bilinear
     f.differentiableAt (hg.1.differentiable (by simp) x)]
   simp [lineDerivOp_apply_eq_fderiv]
 

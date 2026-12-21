@@ -43,6 +43,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
   function fields; `Scheme.specMap_comp_fromSpecStalk_genericPoint_comp_over` is one direction.
 * `Scheme.Hom.functionFieldAlgHom`: conversely, the pullback of rational functions along a
   dominant morphism over the affine base is a `k`-algebra map of function fields.
+* `Scheme.Hom.functionFieldAlgEquiv`: when that pullback is an isomorphism, for instance along a
+  modification or an open immersion, it is a `k`-algebra isomorphism of function fields.
 * `Scheme.Hom.residueFieldMap_algebraMap`: the residue field maps of a morphism over the affine
   base are compatible with the base-ring algebra structures.
 * `Scheme.Hom.stalkMap_algebraMap`: the stalk maps of a morphism over the affine base are
@@ -538,6 +540,37 @@ theorem functionFieldAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z)
     (f ≫ g).functionFieldAlgHom k = (f.functionFieldAlgHom k).comp (g.functionFieldAlgHom k) := by
   ext
   simp
+
+/-- The pullback of rational functions `f^* : k(Y) ≃ k(X)` along a dominant morphism `f : X ⟶ Y`
+of integral schemes over `Spec k` inducing an isomorphism of function fields (for instance a
+modification, or an open immersion), as a `k`-algebra isomorphism. -/
+noncomputable def functionFieldAlgEquiv (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
+    [IsIso f.functionFieldMap] : Y.functionField ≃ₐ[k] X.functionField :=
+  AlgEquiv.ofCommutes f.functionFieldEquiv fun c ↦ by
+    rw [functionFieldEquiv_apply, functionFieldMap_algebraMap]
+
+/-- `f.functionFieldAlgEquiv k` applies the pullback of rational functions along `f`. -/
+@[simp]
+theorem functionFieldAlgEquiv_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
+    [IsIso f.functionFieldMap] (a : Y.functionField) :
+    f.functionFieldAlgEquiv k a = f.functionFieldMap a :=
+  f.functionFieldEquiv_apply a
+
+/-- The `k`-algebra homomorphism underlying `f.functionFieldAlgEquiv k` is
+`f.functionFieldAlgHom k`. -/
+@[simp]
+theorem functionFieldAlgEquiv_toAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
+    [IsIso f.functionFieldMap] :
+    (f.functionFieldAlgEquiv k : Y.functionField →ₐ[k] X.functionField) =
+      f.functionFieldAlgHom k :=
+  AlgHom.ext fun a ↦ f.functionFieldAlgEquiv_apply k a
+
+/-- The inverse of `f.functionFieldAlgEquiv k` applies the inverse of the pullback. -/
+@[simp]
+theorem functionFieldAlgEquiv_symm_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
+    [IsIso f.functionFieldMap] (a : X.functionField) :
+    (f.functionFieldAlgEquiv k).symm a = (inv f.functionFieldMap).hom a :=
+  f.functionFieldEquiv_symm_apply a
 
 end FunctionFieldMap
 

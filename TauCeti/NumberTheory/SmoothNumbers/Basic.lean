@@ -21,6 +21,9 @@ in the finite set `S`. This file describes these numbers through `p`-adic valuat
   and its denominator are `S`-factored;
 * `TauCeti.prod_pow_padicValNat_eq_self_of_mem_factoredNumbers`: if `S` consists of primes, an
   `S`-factored number is the product of the powers `p ^ v_p(n)` over `p ∈ S`;
+* `TauCeti.setOf_forall_mem_primeFactors_eq_factoredNumbers`: if only finitely many primes
+  satisfy a predicate `P`, the positive integers all of whose prime factors satisfy `P` are the
+  factored numbers over those primes;
 * `TauCeti.hasSum_rpow_neg_factoredNumbers`: for every real `σ > 0`, the powers `n ^ (-σ)` of the
   `S`-factored numbers sum to the finite Euler product `∏_{p ∈ S prime} (1 - p ^ (-σ))⁻¹`, with
   the reciprocal case `TauCeti.hasSum_inv_factoredNumbers` and the version
@@ -67,6 +70,17 @@ theorem prod_pow_padicValNat_eq_self_of_mem_factoredNumbers {S : Finset ℕ}
   rw [Finsupp.prod_of_support_subset _ (by simpa using hn.2) _ (fun _ _ ↦ pow_zero _)]
   exact Finset.prod_congr rfl fun p hp ↦ by
     rw [Nat.padicValNat_def, Nat.factorization_def n (hS p hp)]
+
+/-- If only finitely many primes satisfy `P`, the `a ≠ 0` all of whose prime factors satisfy `P`
+are the factored numbers over the finite set of those primes. -/
+theorem setOf_forall_mem_primeFactors_eq_factoredNumbers {P : ℕ → Prop}
+    (hP : {p : ℕ | p.Prime ∧ P p}.Finite) :
+    {a : ℕ | a ≠ 0 ∧ ∀ p ∈ a.primeFactors, P p} = Nat.factoredNumbers hP.toFinset := by
+  ext a
+  simp only [Set.mem_ofPred_eq, Nat.mem_factoredNumbers_iff_primeFactors_subset,
+    Finset.subset_iff, Set.Finite.mem_toFinset]
+  exact and_congr_right fun _ ↦ forall₂_congr fun p hp ↦
+    ⟨fun h ↦ ⟨Nat.prime_of_mem_primeFactors hp, h⟩, And.right⟩
 
 /-- For every real `σ > 0`, the powers `n ^ (-σ)` of the `S`-factored numbers sum to the finite
 Euler product `∏_{p ∈ S prime} (1 - p ^ (-σ))⁻¹`. No condition `σ > 1` is needed, since only the

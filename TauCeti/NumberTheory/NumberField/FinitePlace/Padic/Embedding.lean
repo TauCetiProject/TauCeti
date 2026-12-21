@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
+public import TauCeti.NumberTheory.NumberField.LocalGlobal.FinitePadicExtension
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Relative
 public import TauCeti.NumberTheory.Padics.AbsoluteValue
 
@@ -14,7 +15,10 @@ import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
+import TauCeti.NumberTheory.NumberField.PrimeIdeal
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Embeddings of a number field into a `p`-adic normed field
@@ -52,12 +56,16 @@ complete, and `σ` is continuous for the `v`-adic topology because its norm is a
 
 * `RingHom.padicPrime`: the prime of `𝓞 E` induced by `σ`.
 * `RingHom.adicCompletionExtension`: the continuous extension `E_v →+* F` of `σ`.
+* `RingHom.adicCompletionAlgHom`: the same extension as a homomorphism of `ℚ_p`-algebras, for the
+  `ℚ_p`-algebra structure `IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver` on
+  `E_v`.
 
 ## Main results
 
-* `RingHom.mem_padicPrime_iff`, `RingHom.natCast_p_mem_padicPrime`, `RingHom.liesOver_padicPrime`:
-  the prime of `σ` consists of the integers at which `σ` has norm less than `1`; it contains `p`
-  and lies over the prime of `𝓞 ℚ` corresponding to `p`.
+* `RingHom.mem_padicPrime_iff`, `RingHom.natCast_p_mem_padicPrime`, `RingHom.liesOver_padicPrime`,
+  `RingHom.liesOver_span_padicPrime`: the prime of `σ` consists of the integers at which `σ` has
+  norm less than `1`; it contains `p` and lies over the prime of `𝓞 ℚ` corresponding to `p` and
+  over the ideal `(p)` of `ℤ`.
 * `RingHom.place_eq_relativeAbsValue_padicPrime`, `RingHom.norm_pow_localDegree`,
   `RingHom.isEquiv_place_padicPrime`: the absolute value `x ↦ ‖σ x‖` is the local-degree root of
   the finite place of the prime of `σ`, in particular equivalent to it.
@@ -67,10 +75,14 @@ complete, and `σ` is continuous for the `v`-adic topology because its norm is a
   `RingHom.eq_adicCompletionExtension_of_continuous`: the extension to `E_v` is continuous, and it
   is the only continuous ring homomorphism `E_v →+* F` extending `σ`.
 * `RingHom.adicCompletionExtension_mem_adjoin`: its values lie in `ℚ_[p](σ E)`.
+* `RingHom.continuous_adicCompletionAlgHom`, `RingHom.adicCompletionAlgHom_algebraMap`: the
+  `ℚ_p`-algebra form of the extension is continuous and extends `σ`.
 * `RingHom.norm_adicCompletionExtension_pow_localDegree`,
   `RingHom.norm_adicCompletionExtension_le_iff`, `RingHom.norm_adicCompletionExtension_le_one_iff`,
   `RingHom.norm_adicCompletionExtension_eq_iff`: its norm is the local-degree root of the norm of
   `E_v`, so it compares norms as the valuation of `E_v` does.
+* `RingHom.asIdeal_padicPrime_comp`, `RingHom.padicPrime_comp_ringEquiv`: the prime of `σ ∘ g`,
+  for a field embedding (or isomorphism) `g`, is the contraction of the prime of `σ` along `g`.
 
 ## References
 
@@ -122,6 +134,11 @@ theorem natCast_p_mem_padicPrime : (p : 𝓞 E) ∈ (σ.padicPrime p).asIdeal :=
   rw [mem_padicPrime_iff, RingOfIntegers.coe_eq_algebraMap, map_natCast, map_natCast,
     TauCeti.norm_natCast_p]
   exact inv_lt_one_of_one_lt₀ (mod_cast (Fact.out : p.Prime).one_lt)
+
+/-- The prime of `σ` lies above the ideal `(p)` of `ℤ`. -/
+instance liesOver_span_padicPrime : (σ.padicPrime p).asIdeal.LiesOver (Ideal.span {(p : ℤ)}) :=
+  (TauCeti.NumberField.liesOver_span_natCast_iff Ideal.IsPrime.ne_top').mpr
+    (σ.natCast_p_mem_padicPrime p)
 
 /-- **The absolute value of a `p`-adic embedding.** The absolute value `x ↦ ‖σ x‖` is the finite
 place of the prime of `σ`, normalised on `ℚ`: its local-degree root over `ℚ`. -/
@@ -235,6 +252,38 @@ theorem continuous_adicCompletionExtension : Continuous (σ.adicCompletionExtens
     adicCompletion.continuous_toCompletion E _).congr
       fun x ↦ (adicCompletionExtension_apply σ p x).symm
 
+section AlgHom
+
+attribute [local instance] IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver
+
+/-- **The extension of a `p`-adic embedding to the completion, over `ℚ_p`.** The extension
+`RingHom.adicCompletionExtension` of `σ` to the completion `E_v` at the prime of `σ`, as a
+homomorphism of `ℚ_p`-algebras. -/
+noncomputable def adicCompletionAlgHom : (σ.padicPrime p).adicCompletion E →ₐ[ℚ_[p]] F where
+  toRingHom := σ.adicCompletionExtension p
+  commutes' r := DFunLike.congr_fun (RingHom.ext_padic_of_continuous
+    ((σ.adicCompletionExtension p).comp (algebraMap ℚ_[p] ((σ.padicPrime p).adicCompletion E)))
+    (algebraMap ℚ_[p] F) ((σ.continuous_adicCompletionExtension p).comp
+      (continuous_algebraMap ℚ_[p] _)) (continuous_algebraMap ℚ_[p] _)) r
+
+/-- `σ.adicCompletionAlgHom p` is the extension `σ.adicCompletionExtension p`. -/
+theorem coe_adicCompletionAlgHom : ⇑(σ.adicCompletionAlgHom p) = σ.adicCompletionExtension p := by
+  unfold adicCompletionAlgHom
+  rfl
+
+/-- `σ.adicCompletionAlgHom p` is continuous. -/
+theorem continuous_adicCompletionAlgHom : Continuous (σ.adicCompletionAlgHom p) :=
+  σ.continuous_adicCompletionExtension p
+
+/-- `σ.adicCompletionAlgHom p` extends `σ`. -/
+@[simp]
+theorem adicCompletionAlgHom_algebraMap (x : E) :
+    σ.adicCompletionAlgHom p (algebraMap E ((σ.padicPrime p).adicCompletion E) x) = σ x := by
+  rw [coe_adicCompletionAlgHom, HeightOneSpectrum.algebraMap_adicCompletion]
+  exact σ.adicCompletionExtension_coe p x
+
+end AlgHom
+
 /-- The extension of `σ` to the completion is the only continuous ring homomorphism `E_v →+* F`
 extending `σ`. -/
 theorem eq_adicCompletionExtension_of_continuous {f : (σ.padicPrime p).adicCompletion E →+* F}
@@ -294,5 +343,27 @@ theorem norm_apply_le_norm_apply_iff (x y : E) :
     ‖σ x‖ ≤ ‖σ y‖ ↔ (σ.padicPrime p).valuation E x ≤ (σ.padicPrime p).valuation E y := by
   simpa [valuedAdicCompletion_eq_valuation'] using
     σ.norm_adicCompletionExtension_le_iff p (x : (σ.padicPrime p).adicCompletion E) y
+
+/-! ### Primes of embeddings along field embeddings -/
+
+/-- **The prime of an embedding restricted along a field embedding.** For a ring homomorphism
+`g : E' →+* E` of number fields, the prime of `σ ∘ g` is the contraction of the prime of `σ` along
+`g` on rings of integers: `x ∈ v_{σ ∘ g}` exactly when `g x ∈ v_σ`. -/
+theorem asIdeal_padicPrime_comp {E' : Type*} [Field E'] [NumberField E'] (g : E' →+* E) :
+    ((σ.comp g).padicPrime p).asIdeal =
+      (σ.padicPrime p).asIdeal.comap (RingOfIntegers.mapRingHom g) := by
+  refine Ideal.ext fun x ↦ ?_
+  simp only [Ideal.mem_comap, mem_padicPrime_iff, RingOfIntegers.mapRingHom_apply,
+    RingHom.comp_apply]
+
+/-- **The prime of an embedding precomposed with a field isomorphism.** For a ring isomorphism
+`g : E' ≃+* E`, the prime of `σ ∘ g` is the pullback of the prime of `σ` along `g`; this is
+`asIdeal_padicPrime_comp` for `g`, bundled as an equivalence of height one primes. -/
+theorem padicPrime_comp_ringEquiv {E' : Type*} [Field E'] [NumberField E'] (g : E' ≃+* E) :
+    (σ.comp (g : E' →+* E)).padicPrime p =
+      (equivOfRingEquiv (RingOfIntegers.mapRingEquiv g)).symm (σ.padicPrime p) := by
+  refine HeightOneSpectrum.ext ?_
+  rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm, σ.asIdeal_padicPrime_comp p (g : E' →+* E)]
+  rw [← RingOfIntegers.mapRingEquiv_toRingHom]
 
 end RingHom

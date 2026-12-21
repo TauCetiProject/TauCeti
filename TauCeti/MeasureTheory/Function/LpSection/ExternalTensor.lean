@@ -62,7 +62,8 @@ The proof reads sections in frames.
 * `TauCeti.LpSection.eq_completedTensorProdEquiv_iff`: it is the only continuous linear map with
   these values on pure tensors.
 * `HilbertBasis.externalTensor`: the product Hilbert basis of `L²(V ⊠ W, μ ⊗ ν)`, whose vectors
-  are the pointwise tensors `prodTmul (b₁ i) (b₂ j)` (`HilbertBasis.externalTensor_apply`).
+  are the pointwise tensors `prodTmul (b₁ i) (b₂ j)` (`HilbertBasis.externalTensor_apply`), the
+  transport of `b₁ ⊗ b₂` along this unitary (`HilbertBasis.externalTensor_eq_mapₗᵢ`).
 
 ## References
 
@@ -421,6 +422,13 @@ def externalTensor (b₁ : HilbertBasis ι₁ 𝕜 (LpSection 𝕜 F V 2 μ))
     HilbertBasis (ι₁ × ι₂) 𝕜
       (LpSection 𝕜 (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) 2 (μ.prod ν)) :=
   (b₁.tensorProduct b₂).mapₗᵢ (LpSection.completedTensorProdEquiv)
+
+/-- The product Hilbert basis is the Hilbert basis `b₁ ⊗ b₂` of the completed tensor product,
+transported along the unitary `TauCeti.LpSection.completedTensorProdEquiv`. -/
+theorem externalTensor_eq_mapₗᵢ (b₁ : HilbertBasis ι₁ 𝕜 (LpSection 𝕜 F V 2 μ))
+    (b₂ : HilbertBasis ι₂ 𝕜 (LpSection 𝕜 G W 2 ν)) :
+    b₁.externalTensor b₂ = (b₁.tensorProduct b₂).mapₗᵢ LpSection.completedTensorProdEquiv :=
+  (rfl)
 
 /-- The vector of `HilbertBasis.externalTensor` at `(i, j)` is the pointwise tensor of the
 corresponding factor vectors. -/

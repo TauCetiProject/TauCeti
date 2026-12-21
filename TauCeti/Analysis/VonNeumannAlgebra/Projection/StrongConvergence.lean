@@ -117,7 +117,7 @@ private theorem exists_tendsto_star_mul_self_of_extends {ι : Type*} [Preorder �
       (∀ ξ, Tendsto (fun i => (star (v i) * v i) ξ) atTop (𝓝 ((Pinf : H →L[ℂ] H) ξ))) ∧
         ∀ i, v i * Pinf = v i := by
   let P : ι → M.Projection := fun i => ⟨star (v i) * v i, hv i, mul_mem (star_mem (hvM i)) (hvM i)⟩
-  have hPI := fun i => TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i)
+  have hPI := fun i => isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i)
   have hmono : Monotone P := fun i j hij => Projection.le_iff_mul_eq_right.2 <| by
     simpa only [P, Projection.coe_mk] using
       (hPI i).star_mul_self_mul_star_mul_self_of_mul_eq (hPI j) (hext hij)
@@ -140,8 +140,8 @@ theorem exists_partialIsometry_tendsto_of_extends {ι : Type*} [Preorder ι] [Is
     ∃ w ∈ M, IsStarProjection (star w * w) ∧ (∀ i, w * (star (v i) * v i) = v i) ∧
       ∀ ξ, Tendsto (fun i => v i ξ) atTop (𝓝 (w ξ)) := by
   have hvPI : ∀ i, (v i).IsPartialIsometry := fun i =>
-    ContinuousLinearMap.isPartialIsometry_iff_starMul.2
-      (TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i))
+    ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.2
+      (isStarPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i))
   obtain ⟨Pinf, hlim, hvP⟩ := exists_tendsto_star_mul_self_of_extends hvM hv hext
   choose y hy using ContinuousLinearMap.exists_tendsto_apply_of_extends hvPI
     (by simpa only [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.mul_def] using hext)

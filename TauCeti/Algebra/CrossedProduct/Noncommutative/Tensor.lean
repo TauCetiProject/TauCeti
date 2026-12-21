@@ -94,7 +94,7 @@ theorem subgroupTensorEquiv_smul_basis_tmul (q : G ⧸ H) (h : H) (d : D) (n : N
   ext r
   simp only [subgroupTensorEquiv_tmul_apply, rightSubgroupBasis_repr_smul_basis,
     Finsupp.single_apply]
-  split_ifs with hr <;> simp [hr]
+  split_ifs <;> simp
 
 /-- At finite subgroup index, extension of scalars preserves ground-ring finite generation. -/
 instance moduleFinite_subgroupTensor [H.FiniteIndex] [Module.Finite k N] :

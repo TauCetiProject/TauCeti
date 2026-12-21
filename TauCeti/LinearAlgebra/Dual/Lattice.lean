@@ -17,6 +17,9 @@ The integral dual of an `R`-submodule of a `K`-module consists of the `K`-linear
 functionals taking values in `R` on that submodule. This construction requires no
 bilinear form on the ambient module. For the span of a finite basis it is the span
 of the dual basis; in particular the dual of a free full lattice is a full lattice.
+An integral basis of a full lattice has a dual integral basis of its integral dual
+(`Module.Basis.dualLatticeOfIsFullLattice`). Over a principal ideal domain every full lattice
+is free, so its integral dual is again full.
 
 Precomposition carries integral duals contravariantly along lattice-preserving
 linear maps, and the integral dual of a homothetic image `c • N` is `c⁻¹` times the
@@ -141,6 +144,32 @@ theorem dualLattice_dualLattice_span (b : Basis ι K V) :
   ext i
   simp
 
+section IsFullLattice
+
+variable {N : Submodule R V} [N.IsFullLattice K]
+
+/-- The integral dual of a full lattice is spanned by the dual of the ambient basis extended from
+any lattice basis. -/
+theorem dualLattice_eq_span_range_dualBasis (b : Basis ι R N) :
+    N.dualLattice K = Submodule.span R (Set.range (b.extendOfIsFullLattice K).dualBasis) := by
+  rw [← (b.extendOfIsFullLattice K).dualLattice_span, b.span_range_extendOfIsFullLattice]
+
+variable [IsDomain R] [Nontrivial K] [IsTorsionFree R K]
+
+variable (K) in
+/-- The integral basis of the integral dual of a full lattice dual to a given lattice basis. -/
+noncomputable def dualLatticeOfIsFullLattice (b : Basis ι R N) : Basis ι R (N.dualLattice K) :=
+  ((b.extendOfIsFullLattice K).dualBasis.restrictScalars R).map
+    (LinearEquiv.ofEq _ _ b.dualLattice_eq_span_range_dualBasis.symm)
+
+@[simp]
+theorem dualLatticeOfIsFullLattice_apply (b : Basis ι R N) (i : ι) :
+    (b.dualLatticeOfIsFullLattice K i : Module.Dual K V) =
+      (b.extendOfIsFullLattice K).dualBasis i := by
+  simp [dualLatticeOfIsFullLattice]
+
+end IsFullLattice
+
 end Module.Basis
 
 namespace Submodule
@@ -156,8 +185,14 @@ instance isFullLattice_dualLattice (N : Submodule R V) [N.IsFullLattice K] [Modu
   classical
   have := IsLattice.finite K N
   let b := Module.Free.chooseBasis R N
-  rw [← b.span_range_extendOfIsFullLattice (K := K), (b.extendOfIsFullLattice K).dualLattice_span]
+  rw [b.dualLattice_eq_span_range_dualBasis]
   exact (b.extendOfIsFullLattice K).dualBasis.isFullLattice_span_range
+
+/-- Over a principal ideal domain, the integral dual of a full lattice is a full lattice. -/
+instance isFullLattice_dualLattice_of_isPrincipalIdealRing [IsDomain R] [IsPrincipalIdealRing R]
+    (N : Submodule R V) [N.IsFullLattice K] : (N.dualLattice K).IsFullLattice K :=
+  have := IsLattice.free K N
+  inferInstance
 
 omit [IsFractionRing R K] in
 /-- **Biduality for lattices.** Evaluation carries a free full lattice onto its double integral

@@ -18,11 +18,13 @@ import Mathlib.Topology.Instances.Sign
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
-# Convex combinations: sub-convex combinations and the centroid
+# Convex combinations: weighted-mean bounds, sub-convex combinations, centroids, and simplices
 
-This file collects facts on three topics about finite convex combinations in a vector space over a
-linearly ordered field: sub-convex combinations, the centroid, and the closed interiors of
-simplices given in an affine chart.
+This file collects facts on four topics about finite convex combinations in a vector space over a
+linearly ordered field: weighted-mean bounds for scalars, sub-convex combinations, the centroid,
+and the closed interiors of simplices given in an affine chart. The weighted-mean bounds
+`Finset.exists_le_sum_mul_of_sum_eq_one` and `Finset.exists_sum_mul_le_of_sum_eq_one` select a
+value on either side of a convex combination of scalars.
 
 A convex set containing `0` also contains every combination `∑ i, w i • z i` of its points with
 nonnegative weights of total at most `1`, the missing weight being put on `0`
@@ -34,6 +36,12 @@ soon as it contains each `(a i)⁻¹ • b i` for positive weights `a i`
 Minkowski's second theorem that places a cross-polytope spanned by vectors attaining the
 successive minima inside the body; its volume is `OrthonormalBasis.volume_weighted_crosspolytope`.
 
+In barycentric coordinates relative to an affine basis `b`, a convex set containing the points
+`b l`, `l ≠ j`, and a point `v` with negative `j`-th coordinate contains every point `y` with
+nonpositive `j`-th coordinate that is a convex combination of `v` and these basis points
+(`AffineBasis.mem_of_coord_nonpos`). This shows that a simplex sharing the facet opposite `b j`
+covers the points near that facet on its far side.
+
 Over a linearly ordered field there is no topology to speak of relative interiors, but the
 centroid of a nonempty finite set `s` still behaves like a relative interior point of the convex
 hull of `s`: for every point `p` of the affine span of `s`, the point slightly beyond the centroid
@@ -44,10 +52,14 @@ as used for cones of geometric simplicial complexes. It also shows that an affin
 the convex hull of a set is injective on its affine span
 (`AffineMap.injOn_affineSpan_iff_injOn_convexHull`), so it carries an affinely independent family
 to an affinely independent one as soon as it is injective on the convex hull of the family
-(`AffineIndependent.map_of_injOn_convexHull`). A map which agrees with an affine map on the convex
+(`AffineIndependent.map_of_injOn_convexHull`). The same holds for the image of an affinely
+independent set under any map injective on its convex hull and affine there
+(`AffineIndependent.image_of_injOn`). A map which agrees with an affine map on the convex
 hull of a set carries that hull onto the convex hull of the image (`Set.EqOn.image_convexHull`).
 These are what make the image of a simplex under a map affine on it, and injective on it, again a
-simplex.
+simplex. A convex set contains every convex combination whose points of nonzero weight lie in the
+set (`Convex.sum_mem_of_ne_zero`), and the average of finitely many of its points
+(`Convex.inv_card_smul_sum_mem`; `Convex.inv_smul_sum_range_mem` for points indexed by `t < T`).
 
 The closed interior of a simplex is the convex hull of its vertices
 (`Affine.Simplex.convexHull_eq_closedInterior`), so it is convex
@@ -74,6 +86,31 @@ public section
 
 open Finset
 open scoped Pointwise
+
+section WeightedMean
+
+variable {ι R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- Some value is at most its weighted mean when the nonnegative weights sum to one. -/
+theorem Finset.exists_le_sum_mul_of_sum_eq_one (s : Finset ι) {w : ι → R}
+    (hw₀ : ∀ i ∈ s, 0 ≤ w i) (hw : ∑ i ∈ s, w i = 1) (a : ι → R) :
+    ∃ i ∈ s, a i ≤ ∑ j ∈ s, w j * a j := by
+  have hpos : 0 < ∑ i ∈ s, w i := by
+    rw [hw]
+    exact one_pos
+  have h := inf_le_centerMass (f := a) hw₀ hpos
+  obtain ⟨i, hi, hai⟩ := exists_mem_eq_inf' (nonempty_of_sum_ne_zero hpos.ne') a
+  rw [hai, centerMass_eq_of_sum_1 _ _ hw] at h
+  exact ⟨i, hi, h⟩
+
+/-- Some value is at least its weighted mean when the nonnegative weights sum to one. -/
+theorem Finset.exists_sum_mul_le_of_sum_eq_one (s : Finset ι) {w : ι → R}
+    (hw₀ : ∀ i ∈ s, 0 ≤ w i) (hw : ∑ i ∈ s, w i = 1) (a : ι → R) :
+    ∃ i ∈ s, ∑ j ∈ s, w j * a j ≤ a i := by
+  obtain ⟨i, hi, hai⟩ := s.exists_le_sum_mul_of_sum_eq_one hw₀ hw (fun i ↦ -a i)
+  exact ⟨i, hi, by simpa only [mul_neg, sum_neg_distrib, neg_le_neg_iff] using hai⟩
+
+end WeightedMean
 
 section LinearBound
 
@@ -113,6 +150,31 @@ variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRin
 namespace Convex
 
 variable {s : Set E}
+
+/-- A convex set contains every convex combination whose points of nonzero weight lie in the set.
+Mathlib's `Convex.sum_mem` asks for all the points to lie in the set. -/
+theorem sum_mem_of_ne_zero (hs : Convex 𝕜 s) {t : Finset ι} {w : ι → 𝕜} {z : ι → E}
+    (hw₀ : ∀ i ∈ t, 0 ≤ w i) (hw₁ : ∑ i ∈ t, w i = 1) (hz : ∀ i ∈ t, w i ≠ 0 → z i ∈ s) :
+    ∑ i ∈ t, w i • z i ∈ s := by
+  classical
+  rw [← Finset.sum_filter_of_ne (p := (w · ≠ 0)) fun i _ hi h => hi (by rw [h, zero_smul])]
+  refine hs.sum_mem (fun i hi => hw₀ i (Finset.mem_filter.1 hi).1)
+    (by rw [Finset.sum_filter_ne_zero, hw₁]) fun i hi => ?_
+  exact hz i (Finset.mem_filter.1 hi).1 (Finset.mem_filter.1 hi).2
+
+/-- A convex set contains the average `(#t)⁻¹ • ∑ i ∈ t, z i` of finitely many of its points. -/
+theorem inv_card_smul_sum_mem (hs : Convex 𝕜 s) {t : Finset ι} {z : ι → E} (ht : t.Nonempty)
+    (hz : ∀ i ∈ t, z i ∈ s) : (t.card : 𝕜)⁻¹ • ∑ i ∈ t, z i ∈ s := by
+  rw [Finset.smul_sum]
+  refine hs.sum_mem (fun _ _ ↦ inv_nonneg.2 (Nat.cast_nonneg _)) ?_ hz
+  rw [Finset.sum_const, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 ht.card_ne_zero)]
+
+/-- A convex set contains the average `(T : 𝕜)⁻¹ • ∑ t ∈ range T, z t` of its points `z t` over
+the times `t < T`, for `T ≠ 0`. -/
+theorem inv_smul_sum_range_mem (hs : Convex 𝕜 s) {z : ℕ → E} {T : ℕ} (hT : T ≠ 0)
+    (hz : ∀ t < T, z t ∈ s) : (T : 𝕜)⁻¹ • ∑ t ∈ range T, z t ∈ s := by
+  simpa only [card_range] using
+    hs.inv_card_smul_sum_mem (nonempty_range_iff.2 hT) fun t ht ↦ hz t (mem_range.1 ht)
 
 /-- A convex set containing `0` contains every combination of its points with nonnegative
 weights of total at most `1`. -/
@@ -161,6 +223,58 @@ theorem weighted_crosspolytope_subset [Fintype ι] (hs : Convex 𝕜 s) (h₀ : 
   simpa [abs_mul, abs_of_pos (ha _)] using hx
 
 end Convex
+
+namespace AffineBasis
+
+/-- Let `b` be an affine basis, `s` a convex set containing a point `v` with negative `j`-th
+coordinate and the basis points other than `b j`, and `y` a point with nonpositive `j`-th
+coordinate. Writing `c` for the ratio of the `j`-th coordinates of `y` and `v`, the point `y` lies
+in `s` as soon as the weights `b.coord l y - c * b.coord l v`, `l ≠ j`, are nonnegative: `y` is
+then the convex combination of `v`, with weight `c`, and of the `b l`, `l ≠ j`, with these
+weights. -/
+theorem mem_of_coord_nonpos [Finite ι] (b : AffineBasis ι 𝕜 E) {s : Set E} (hs : Convex 𝕜 s)
+    {j : ι} {v y : E} (hv : v ∈ s) (hb : ∀ l, l ≠ j → b l ∈ s) (hfv : b.coord j v < 0)
+    (hfy : b.coord j y ≤ 0)
+    (hμ : ∀ l, l ≠ j → 0 ≤ b.coord l y - b.coord j y / b.coord j v * b.coord l v) : y ∈ s := by
+  classical
+  have := Fintype.ofFinite ι
+  set c := b.coord j y / b.coord j v
+  set μ : ι → 𝕜 := fun l => b.coord l y - c * b.coord l v
+  have hc : 0 ≤ c := div_nonneg_of_nonpos hfy hfv.le
+  have hμj : μ j = 0 := by
+    simp only [μ, c]
+    rw [div_mul_cancel₀ _ hfv.ne, sub_self]
+  have hsumμ : ∑ l, μ l = 1 - c := by
+    simp only [μ, Finset.sum_sub_distrib, ← Finset.mul_sum, b.sum_coord_apply_eq_one, mul_one]
+  have hcombμ : ∑ l, μ l • b l = y - c • v := by
+    simp only [μ, sub_smul, Finset.sum_sub_distrib, mul_smul, ← Finset.smul_sum,
+      b.linear_combination_coord_eq_self]
+  -- `y = c • v + ∑ μ_l • b l`, with `v` in place of the `j`-th basis point.
+  have hwt : ∀ l ∈ Finset.univ, 0 ≤ Function.update μ j c l := fun l _ => by
+    by_cases hl : l = j
+    · rw [hl, Function.update_self]
+      exact hc
+    · rw [Function.update_of_ne hl]
+      exact hμ l hl
+  have hz : ∀ l ∈ Finset.univ, Function.update (⇑b) j v l ∈ s := fun l _ => by
+    by_cases hl : l = j
+    · simpa [hl] using hv
+    · simpa [hl] using hb l hl
+  have hsum : ∑ l, Function.update μ j c l = 1 := by
+    simp [Finset.sum_update_of_mem, Finset.sum_sdiff_eq_sub, hμj, hsumμ]
+  have hcomb : ∑ l, Function.update μ j c l • Function.update (⇑b) j v l = y := by
+    have hfun : (fun l => Function.update μ j c l • Function.update (⇑b) j v l) =
+        Function.update (fun l => μ l • b l) j (c • v) := by
+      funext l
+      by_cases hl : l = j
+      · simp [hl]
+      · simp [hl]
+    rw [hfun]
+    simp [Finset.sum_update_of_mem, Finset.sum_sdiff_eq_sub, hμj, hcombμ]
+  rw [← hcomb]
+  exact hs.sum_mem hwt hsum hz
+
+end AffineBasis
 
 namespace Finset
 
@@ -297,6 +411,18 @@ theorem AffineIndependent.map_of_injOn_convexHull {F : Type*} [AddCommGroup F] [
   simp only [map_sum, map_smul, hlin, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hw,
     zero_smul, sub_zero]
   simpa using hfw
+
+/-- Let `s` be affinely independent, and let `f` be injective on the convex hull of `s` and agree
+with the affine map `A` there. Then the image `A '' s` is affinely independent. -/
+theorem AffineIndependent.image_of_injOn {F : Type*} [AddCommGroup F] [Module 𝕜 F] {f : E → F}
+    {s : Set E} (hs : AffineIndependent 𝕜 ((↑) : s → E)) {A : E →ᵃ[𝕜] F}
+    (hA : Set.EqOn f A (convexHull 𝕜 s)) (hf : Set.InjOn f (convexHull 𝕜 s)) :
+    AffineIndependent 𝕜 ((↑) : (A '' s) → F) := by
+  have hinj : Set.InjOn A (convexHull 𝕜 (Set.range ((↑) : s → E))) := by
+    rw [Subtype.range_coe]
+    exact hf.congr hA
+  have := (hs.map_of_injOn_convexHull A hinj).range
+  rwa [Set.range_comp, Subtype.range_coe] at this
 
 namespace Affine.Simplex
 

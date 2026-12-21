@@ -17,7 +17,8 @@ The middle term is obtained by pushing out the given presentation.
 
 A pair of maps on the endpoints of two short exact sequences extends to a map of
 sequences exactly when it respects their extension classes. In particular, equal
-extension classes give isomorphic sequences with the identity on both endpoints.
+extension classes give isomorphic sequences with the identity on both endpoints, and a short
+exact sequence has zero extension class exactly when its epimorphism has a section.
 
 This uses `TauCeti.homBoundary_surjective` to express a class as a boundary,
 and `ShortComplex.ShortExact.extClass_naturality` to identify the pushout class. In
@@ -114,5 +115,11 @@ theorem exists_iso_iff_extClass_comp_eq {T : ShortComplex C}
     have : IsIso φ.τ₂ := ShortComplex.isIso₂_of_shortExact_of_isIso₁₃ φ hS hT
     have : IsIso φ := ShortComplex.isIso_of_isIso φ
     exact ⟨asIso φ, h₁, h₃⟩
+
+/-- A short exact sequence has zero extension class if and only if its epimorphism has a section,
+that is, if and only if it splits. -/
+theorem extClass_eq_zero_iff_exists_section (hS : S.ShortExact) :
+    hS.extClass = 0 ↔ ∃ s : S.X₃ ⟶ S.X₂, s ≫ S.g = 𝟙 S.X₃ := by
+  rw [← hS.mk₀_comp_extClass_eq_zero_iff (𝟙 S.X₃), Ext.mk₀_id_comp]
 
 end CategoryTheory.ShortComplex.ShortExact

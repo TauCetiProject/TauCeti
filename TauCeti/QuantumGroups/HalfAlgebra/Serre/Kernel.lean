@@ -21,9 +21,9 @@ the quotient `H = T / I_S` (`TauCeti.HalfSerre`), both in
 The ideal `I_S` is stable under the diagonal scalings, and, provided `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for
 all `i ≠ j`, under every left and right skew derivative. This file descends them to `H` (through
 `TauCeti.HalfQuotient`), where the left and right ones commute, and shows that the surjection
-`H → f` onto the half quantum algebra intertwines them. Under the parameter hypotheses of the
-Serre presentation theorem (no `qᵢ` a root of unity), `I_S = J`, so that the surjection `H → f`
-is an isomorphism; that theorem is not proved here.
+`H → f` onto the half quantum algebra intertwines them. When every `qᵢ` is nonzero and has no
+positive power equal to one, `I_S = J`
+(`TauCeti.halfIdeal_eq_halfSerreIdeal`), so that the surjection `H → f` is an isomorphism.
 
 ## Main definitions
 
@@ -61,11 +61,11 @@ variable {D : CartanDatum I X Y} {q : K}
 variable (D q) in
 /-- The diagonal scaling `θⱼ ↦ cⱼ θⱼ` of the Serre half algebra, through which the torus acts. -/
 def halfSerreScale (c : I → K) : HalfSerre D q →ₐ[K] HalfSerre D q :=
-  HalfQuotient.scale _ (fun c _ hx => freeHalfScale_mem_halfSerreIdeal c hx) c
+  HalfQuotient.scale _ (fun c _ hx => diagScale_mem_halfSerreIdeal c hx) c
 
 @[simp]
 theorem halfSerreScale_halfSerreMk (c : I → K) (x : FreeAlgebra K I) :
-    halfSerreScale D q c (halfSerreMk D q x) = halfSerreMk D q (freeHalfScale c x) :=
+    halfSerreScale D q c (halfSerreMk D q x) = halfSerreMk D q (diagScale c x) :=
   HalfQuotient.scale_mk _ _ c x
 
 @[simp]

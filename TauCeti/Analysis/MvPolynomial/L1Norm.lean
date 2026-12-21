@@ -34,6 +34,8 @@ values. The one-variable counterpart is `Polynomial.l1Norm`.
 * `MvPolynomial.l1Norm_add_le`, `MvPolynomial.l1Norm_sub_le`, `MvPolynomial.l1Norm_sum_le` and
   `MvPolynomial.l1Norm_smul_le`: the length is subadditive, and scaling by `c` multiplies it by at
   most `‖c‖`.
+* `MvPolynomial.l1Norm_sum_C_mul_X_le`: a linear form `∑ k ∈ s, c k X (f k)` has length at most
+  `∑ k ∈ s, ‖c k‖`.
 * `MvPolynomial.l1Norm_neg`, `MvPolynomial.l1Norm_eq_zero_iff` and `MvPolynomial.l1Norm_map`:
   invariance under negation and norm-preserving coefficient maps, and vanishing exactly at `0`.
 * `MvPolynomial.l1Norm_mul_le`, `MvPolynomial.l1Norm_prod_le` and `MvPolynomial.l1Norm_pow_le`:
@@ -101,7 +103,7 @@ theorem l1Norm_eq_zero_iff {A : Type*} [NormedCommRing A] (p : MvPolynomial σ A
 /-- Negating a polynomial does not change its length. -/
 @[simp]
 theorem l1Norm_neg (p : MvPolynomial σ R) : (-p).l1Norm = p.l1Norm := by
-  simp only [l1Norm_def, support_neg, AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg, Pi.neg_apply,
+  simp only [l1Norm_def, support_neg, AddMonoidAlgebra.coeff_neg, FunLike.coe_neg, Pi.neg_apply,
     norm_neg]
 
 /-- A norm-preserving ring homomorphism preserves the length. -/
@@ -109,6 +111,14 @@ theorem l1Norm_map (p : MvPolynomial σ R) {S : Type*} [SeminormedCommRing S] (f
     (hf : ∀ x, ‖f x‖ = ‖x‖) : (p.map f).l1Norm = p.l1Norm := by
   rw [l1Norm_eq_sum_of_support_subset _ (support_map_subset f p), l1Norm_def]
   simp only [coeff_map, hf]
+
+/-- An injective renaming of the variables preserves the coefficient length. -/
+theorem l1Norm_rename_of_injective (p : MvPolynomial σ R) {f : σ → τ}
+    (hf : Function.Injective f) : (rename f p).l1Norm = p.l1Norm := by
+  classical
+  rw [l1Norm_def, l1Norm_def, support_rename_of_injective hf,
+    sum_image (Finsupp.mapDomain_injective hf).injOn]
+  simp only [coeff_rename_mapDomain _ hf]
 
 /-- The monomial `c X^m` has length `‖c‖`. -/
 @[simp]
@@ -153,6 +163,12 @@ theorem l1Norm_sum_le {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ R
   | insert a s ha ih =>
     rw [sum_insert ha, sum_insert ha]
     exact (l1Norm_add_le _ _).trans (add_le_add le_rfl ih)
+
+/-- A linear form `∑ k ∈ s, c k X (f k)` has length at most `∑ k ∈ s, ‖c k‖`. -/
+theorem l1Norm_sum_C_mul_X_le {ι : Type*} (s : Finset ι) (c : ι → R) (f : ι → σ) :
+    (∑ k ∈ s, C (c k) * X (f k) : MvPolynomial σ R).l1Norm ≤ ∑ k ∈ s, ‖c k‖ := by
+  refine (l1Norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
+  rw [C_mul_X_eq_monomial, l1Norm_monomial]
 
 /-- Multiplying a polynomial by a scalar `c` multiplies its length by at most `‖c‖`. -/
 theorem l1Norm_smul_le (c : R) (p : MvPolynomial σ R) : (c • p).l1Norm ≤ ‖c‖ * p.l1Norm := by

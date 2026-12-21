@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Boundary.MeanOscillation
 public import TauCeti.Analysis.PDE.Regularity.MeanOscillation
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
+import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 import TauCeti.Analysis.PDE.Regularity.Boundary.SharpFunctionMethod
 import TauCeti.Analysis.Sobolev.W1p.HyperplaneReflection
@@ -35,6 +36,12 @@ for every such `u` whose gradient lies in `Lᵖ`, with `C` and the threshold `δ
 `n`, `p`, `λ` and `Λ` (`TauCeti.PDE.exists_eLpNorm_gradient_le_of_setAverage_inter_le`). It is the
 boundary counterpart of the whole-space estimate
 `TauCeti.PDE.exists_eLpNorm_gradient_le_of_forall_energyFormH1_eq_of_setAverage_le`.
+
+Dividing `a` and `G` by `λ` does not change the solutions, turns the ellipticity constants of the
+frozen matrices into `1, Λ / λ` and a mean deviation `δ λ` into `δ`. So the estimate also holds with
+`C` and `δ` depending on `λ` and `Λ` only through a bound `ratio` for `Λ / λ`, once the mean
+deviation is measured as `⨍_{B ∩ H} ‖a - A‖ ≤ δ λ` and the datum enters as `‖G‖_{Lᵖ(H)} / λ`
+(`TauCeti.PDE.exists_eLpNorm_gradient_le_of_setAverage_inter_le_of_le_mul`).
 
 Asking instead for small mean oscillation of the coefficient reflected across the hyperplane
 (`TauCeti.PDE.reflectPrincipal`) would reduce the problem to the whole space. That hypothesis fails
@@ -346,6 +353,61 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le {p : ℝ≥0∞} (hp :
     _ = ((2 * C : ℝ≥0) : ℝ≥0∞) * eLpNorm G p (volume.restrict H) := by
       push_cast
       ring
+
+/-- **The `W^{1,p}` estimate up to a flat boundary for coefficients of small mean oscillation,
+normalized by the ellipticity constant.** Let `2 < p < ∞` and fix `ratio`. There are constants `C`
+and `δ > 0`, depending only on `n`, `p` and `ratio`, with the following property. Let
+`H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, and let `a` be a coefficient matrix, measurable on `H` and
+bounded by `Λ` there, of small mean oscillation relative to `λ` on the half-balls, where
+`Λ ≤ ratio · λ`: for every ball `B` centred in the closed half-space `{c₀ ≤ ⟪x, ν⟫}`, some constant
+matrix `A`, uniformly elliptic with constants `λ, Λ`, has `⨍_{B ∩ H} ‖a - A‖ ≤ δ λ`. Let
+`u ∈ H¹(ℝ^{n+1})` vanish off `H` and solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `H`, with
+`G ∈ Lᵖ(H)`, and let `∇u` lie in `Lᵖ`. Then
+
+`‖∇u‖_{Lᵖ} ≤ C ‖G‖_{Lᵖ(H)} / λ`.
+
+Compare `TauCeti.PDE.exists_eLpNorm_gradient_le_of_setAverage_inter_le`, whose constant and
+threshold depend on `λ` and `Λ` separately. -/
+theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le_of_le_mul {p : ℝ≥0∞} (hp : 2 < p)
+    (hp_top : p ≠ ∞) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {H : Opens E} {ν : E} {c₀ : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {lam Lam : ℝ},
+        ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+        AEStronglyMeasurable a (volume.restrict H) →
+        (∀ x ∈ H, ‖matrixBilinearForm (a x)‖ ≤ Lam) → Lam ≤ ratio * lam →
+        (∀ (c : E) (r : ℝ), c₀ ≤ ⟪c, ν⟫_ℝ → 0 < r →
+          ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+            UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
+              ⨍ x in ball c r ∩ H, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤
+                δ * lam) →
+        ∀ (u : W1p volume (⊤ : Opens E) 2) (G : E → E),
+          (∀ᵐ x, x ∉ H → W1p.value u x = 0) →
+          (∀ φ : 𝓓(H, ℝ), energyFormH1 a 0 0 (W1p.restrictL (le_top : H ≤ ⊤) u)
+              (W1p.ofTestFunctionₗ volume H 2 φ) = ∫ x in H, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
+          MemLp (W1p.gradient u : E → E) p volume → MemLp G p (volume.restrict H) →
+          eLpNorm (W1p.gradient u : E → E) p volume ≤
+            C * (ENNReal.ofReal lam⁻¹ * eLpNorm G p (volume.restrict H)) := by
+  obtain ⟨C, δ, hδ, h⟩ :=
+    exists_eLpNorm_gradient_le_of_setAverage_inter_le (n := n) hp hp_top 1 ratio
+  refine ⟨C, δ, hδ, fun {H ν c₀ a lam Lam} hν hH ham hbd hratio hosc u G hu0 hu hgp hGp => ?_⟩
+  -- `λ > 0`: a frozen matrix exists on a ball centred on the boundary hyperplane.
+  have hz : c₀ ≤ ⟪(c₀ / ‖ν‖ ^ 2) • ν, ν⟫_ℝ := by
+    rw [real_inner_smul_left, real_inner_self_eq_norm_sq,
+      div_mul_cancel₀ _ (pow_ne_zero 2 (norm_ne_zero_iff.2 hν))]
+  obtain ⟨A, hA, -⟩ := hosc _ 1 hz one_pos
+  have hlam := hA.pos
+  -- The estimate at the constants `1, ratio`, applied to `λ⁻¹ a` and `λ⁻¹ G`.
+  have key := h hν hH (ham.const_smul lam⁻¹)
+    (fun x hx => norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam ((hbd x hx).trans hratio))
+    (fun c r hc hr => (hosc c r hc hr).imp' (lam⁻¹ • ·) fun _ =>
+      uniformlyEllipticOn_inv_smul_and_setAverage_le_of_le_mul hratio)
+    u (lam⁻¹ • G) hu0
+    (fun φ => by
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu φ))
+    hgp (hGp.const_smul lam⁻¹)
+  rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
 
 end PDE
 

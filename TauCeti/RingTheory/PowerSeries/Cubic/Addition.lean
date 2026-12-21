@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import TauCeti.RingTheory.MvPowerSeries.Subst.Subring
+public import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Cubic.Basic
@@ -42,6 +44,8 @@ formal parameter `y`, over the ring of integers of `ℂ_p`.
   `(x(z₀), y(z₀))` and `(x(z₁), y(z₁))`.
 * `RingHom.exists_map_subst_eq_subst_add_of_cubic_series`: `y(z₀ + z₁) = G(y(z₀), y(z₁))` for a
   series `G` in two variables over the ring containing `a`.
+* `TauCeti.subst_add_mem_substSubring_of_cubic_series`: the same as membership of `y(z₀ + z₁)` in
+  the subring `𝒪⟦y(z₀), y(z₁)⟧` (`MvPowerSeries.substSubring`) for a subring `𝒪` containing `a`.
 
 ## Implementation notes
 
@@ -259,5 +263,27 @@ theorem _root_.RingHom.exists_map_subst_eq_subst_add_of_cubic_series {S : Type*}
   · simp [Φ]
   -- `Φ` maps `U⁻¹ * (1 - f(z₀) f(z₁)) = 1` to the condition on `u`
   · simpa [hU, hΦf] using congrArg Φ U.inv_mul
+
+/-- **The group law of the cubic is integral in `y`**, as a membership: let `𝒪` be a subring of
+`S` containing `a`, with `S` without additive torsion, and let `x, y` be series over `S` without
+constant term on the cubic `y² + axy = x³ + x` with `y' = 1 + 3x² - ay`. Then `y(z₀ + z₁)` lies in
+the subring `𝒪⟦y(z₀), y(z₁)⟧` of series in `y(z₀)` and `y(z₁)` with coefficients in `𝒪`.
+
+Ported from `New.CMLattice.translatedY_add_mem_multiSeriesRing` in
+`src/Lib/CM/Integrality/LogTheta.lean` of https://github.com/leanprover-community/riemann-hypothesis
+at `bc0e48a9c6`, stated there for the coordinates of a CM lattice over `ℂ_p`. -/
+theorem subst_add_mem_substSubring_of_cubic_series {S : Type*} [CommRing S] [IsAddTorsionFree S]
+    {𝒪 : Subring S} {a : S} (ha : a ∈ 𝒪) {x y : S⟦X⟧} (hx : constantCoeff x = 0)
+    (hy : constantCoeff y = 0) (h : y ^ 2 + C a * x * y = x ^ 3 + x)
+    (hd : derivative y = 1 + 3 * x ^ 2 - C a * y) :
+    y.subst (MvPowerSeries.X 0 + MvPowerSeries.X 1 : MvPowerSeries (Fin 2) S) ∈
+      MvPowerSeries.substSubring 𝒪 (fun i : Fin 2 ↦ y.subst (MvPowerSeries.X i))
+        (PowerSeries.hasSubst_subst_X hy) := by
+  obtain ⟨G, hG⟩ := 𝒪.subtype.exists_map_subst_eq_subst_add_of_cubic_series ⟨a, ha⟩ hx hy h hd
+  have hfam : (fun i : Fin 2 ↦ y.subst (MvPowerSeries.X i : MvPowerSeries (Fin 2) S)) =
+      ![y.subst (MvPowerSeries.X 0), y.subst (MvPowerSeries.X 1)] := by
+    funext i
+    fin_cases i <;> simp
+  exact MvPowerSeries.mem_substSubring_iff.2 ⟨G, by rw [hfam]; exact hG⟩
 
 end TauCeti

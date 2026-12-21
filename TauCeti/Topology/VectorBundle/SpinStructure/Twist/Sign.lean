@@ -45,9 +45,11 @@ This is the action of the double covers of the base on the Spin structures induc
 orientation of `V`. The stabilizer of every class is the class of the trivial double cover: the
 twist `s.twist L` is equivalent to `s` exactly when `L` has a global trivialization
 (`TauCeti.SpinStructure.nonempty_twist_equiv_self_iff`), because the kernel of `Spin(n) → SO(n)`
-is exactly `{±1}`. On paracompact Hausdorff bases the double covers are classified by
-`H¹(X; ℤ/2)`, and the action on equivalence classes of Spin structures is moreover transitive;
-these last statements are not proved here.
+is exactly `{±1}`. When the fibre norms are continuous, on the classes of Spin structures inducing
+a fixed orientation the action is moreover transitive
+(`TauCeti.SpinStructure.exists_twist_equiv_iff_fiberOrientation_eq`, in
+`TauCeti.Topology.VectorBundle.SpinStructure.Twist.Transitive`). On paracompact Hausdorff bases the
+double covers are classified by `H¹(X; ℤ/2)`; that classification is not proved here.
 
 ## Main definitions
 
@@ -142,27 +144,15 @@ noncomputable abbrev twistTrivialEquiv : (s.twist (Bundle.Trivial X C₂)).Equiv
 variable (L) in
 /-- **Twisting a Spin structure fixes it only by a trivial double cover**: the twist of a Spin
 structure `s` by a principal `ℤ/2`-bundle `L` is equivalent to `s` exactly when `L` is trivial,
-that is, has a global trivialization. This holds because the kernel of `Spin(n) → SO(n)` is
-exactly the central signs `{±1}`; it is the case `μ = realCliffordSpinMulSign n` of
-`TauCeti.OrthonormalFrameLift.nonempty_twist_equiv_self_iff`. -/
+that is, has a global trivialization. -/
 theorem nonempty_twist_equiv_self_iff :
     Nonempty ((s.twist L).Equiv s) ↔ Nonempty (GlobalTrivialization C₂ L) := by
-  have hι : (fun ε : C₂ ↦ realCliffordSpinMulSign n (1, ε)) =
-      (realCliffordSpinDoubleCoverZero n).inl :=
-    funext fun ε ↦ by rw [realCliffordSpinMulSign_apply, one_mul]
   refine OrthonormalFrameLift.nonempty_twist_equiv_self_iff s L (realCliffordSpinMulSign n)
     (continuous_realCliffordSpinMulSign n)
     (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc
-    (realCliffordSpinMulSign_comp_inl n) (fun g hg ↦ ?_) ?_
-  · have hg' : g ∈ (realCliffordSpinDoubleCoverZero n).inl.range := by
-      rw [(realCliffordSpinDoubleCoverZero n).range_inl_eq_ker_rightHom,
-        realCliffordSpinDoubleCoverZero_rightHom]
-      exact OneMemClass.coe_eq_one.1 hg
-    obtain ⟨ε, rfl⟩ := hg'
-    exact ⟨ε, congrFun hι ε⟩
-  · rw [hι]
-    exact (continuous_of_discreteTopology.isClosedEmbedding
-      (realCliffordSpinDoubleCoverZero n).inl_injective).isEmbedding
+    (realCliffordSpinMulSign_comp_inl n) (fun g hg ↦ ?_)
+    (isClosedEmbedding_realCliffordSpinMulSign_comp_inr n).isEmbedding
+  exact (range_realCliffordSpinMulSign_comp_inr_eq_ker n).ge hg
 
 /-! ### Twisting twice -/
 

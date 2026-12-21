@@ -31,7 +31,8 @@ finitely many `G`-orbits, the diagonal indicator is the unit, and
 `TauCeti.PermutationHecke.toIntertwiningMapAlgEquiv` identifies `Fun_G(S × S, A)` with the algebra
 `End_G(A[S])` of these intertwining maps.
 
-No measure is used, so the construction works over every coefficient ring.
+No measure is used, so the construction works over every coefficient ring. The underlying
+Hecke module and its diagonal-orbit indicators are defined over any semiring.
 
 ## Main declarations
 
@@ -64,7 +65,7 @@ open MulAction
 
 namespace TauCeti
 
-variable (G S : Type*) [Group G] [MulAction G S] (A : Type*) [CommRing A]
+variable (G S : Type*) [Group G] [MulAction G S] (A : Type*) [Semiring A]
 
 /-- The **permutation Hecke module** `Fun_G(S × S, A)`: functions `S × S → A` invariant under the
 diagonal action of `G` whose support is a finite union of `G`-orbits. -/
@@ -105,6 +106,8 @@ theorem apply_smul (h : permutationHeckeModule G S A) (g : G) (x y : S) :
   h.property.1 g (x, y)
 
 /-! ### Rows and columns -/
+
+variable {A : Type*} [CommRing A]
 
 section Finiteness
 
@@ -169,7 +172,7 @@ theorem toEnd_apply (h : permutationHeckeModule G S A) (f : S →₀ A) (t : S) 
   rw [finsum_eq_sum_of_support_subset _ fun s hs ↦ Finsupp.mem_support_iff.mpr
     (right_ne_zero_of_mul (Function.mem_support.mp hs))]
   conv_lhs => rw [← f.sum_single]
-  simp only [Finsupp.sum, map_sum, Finsupp.finsetSum_apply, toEnd_single]
+  simp only [Finsupp.sum, map_sum, sum_apply, toEnd_single]
   exact Finset.sum_congr rfl fun s _ ↦ mul_comm (f s) _
 
 variable (G S A) in
@@ -208,7 +211,7 @@ theorem toIntertwiningMap_single (h : permutationHeckeModule G S A) (s : S) (c :
   apply MonoidAlgebra.coeff_injective
   ext t
   simp +contextual [toEnd_single_eq, Finsupp.sum, MonoidAlgebra.coeff_sum,
-    Finsupp.finsetSum_apply, Finsupp.single_apply]
+    sum_apply, Finsupp.single_apply]
 
 variable (G S A) in
 /-- An element of `Fun_G(S × S, A)` is determined by its action on `A[S]`. -/

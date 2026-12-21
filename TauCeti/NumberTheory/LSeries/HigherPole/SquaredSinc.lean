@@ -62,6 +62,8 @@ controlled by boundary values of a Laplace transform on a compact segment only.
 * `tendsto_intervalIntegral_squaredSinc`, `tendsto_integral_squaredSinc_tail`: for `h > 0`, the
   mass of `[-h, h]` tends to `1` and the mass of `{v | h ≤ |v|}` tends to `0` as `λ → ∞`.
 * `integral_squaredSinc_tail_le`: the mass of `{v | a ≤ |v|}` is at most `2 / (π λ a)`.
+* `one_sub_le_intervalIntegral_squaredSinc`: the mass of `[-h, h]` is at least
+  `1 - 2 / (π λ h)`.
 * `fourier_triangle`: Mathlib's Fourier transform `𝓕` of the triangle `max 0 (1 - |y| / (2λ))` is
   `2π K_λ(2π ·)`.
 * `integral_exp_mul_I_mul_squaredSinc`: `∫ v, e^{i t v} K_λ(v) dv = max 0 (1 - |t| / (2λ))`.
@@ -216,22 +218,26 @@ theorem tendsto_intervalIntegral_squaredSinc (hh : 0 < h) :
   filter_upwards [eventually_gt_atTop 0] with ell hell
   exact (intervalIntegral_squaredSinc hell h).symm
 
-/-- **Tail concentration**: for `h > 0`, the mass of `K_λ` on `{v | h ≤ |v|}` tends to `0` as
-`λ → ∞`. -/
-theorem tendsto_integral_squaredSinc_tail (hh : 0 < h) :
-    Tendsto (fun ell ↦ ∫ v in {v | h ≤ |v|}, squaredSinc ell v) atTop (𝓝 0) := by
+/-- For `λ > 0` and `h > 0`, the masses of `{v | h ≤ |v|}` and of `[-h, h]` add up to `1`. -/
+private theorem integral_squaredSinc_tail_add_intervalIntegral (hell : 0 < ell) (hh : 0 < h) :
+    (∫ v in {v | h ≤ |v|}, squaredSinc ell v) + ∫ v in -h..h, squaredSinc ell v = 1 := by
   have hs : MeasurableSet {v : ℝ | h ≤ |v|} :=
     measurableSet_le measurable_const continuous_abs.measurable
   have hcompl : {v : ℝ | h ≤ |v|}ᶜ = Ioo (-h) h := by
     ext v
     simp [abs_lt]
+  rw [← squaredSinc_mass hell, ← integral_add_compl hs (integrable_squaredSinc ell), hcompl,
+    intervalIntegral.integral_of_le (by linarith), integral_Ioc_eq_integral_Ioo]
+
+/-- **Tail concentration**: for `h > 0`, the mass of `K_λ` on `{v | h ≤ |v|}` tends to `0` as
+`λ → ∞`. -/
+theorem tendsto_integral_squaredSinc_tail (hh : 0 < h) :
+    Tendsto (fun ell ↦ ∫ v in {v | h ≤ |v|}, squaredSinc ell v) atTop (𝓝 0) := by
   have hlim := (tendsto_intervalIntegral_squaredSinc hh).const_sub 1
   rw [sub_self] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with ell hell
-  rw [← squaredSinc_mass hell, ← integral_add_compl hs (integrable_squaredSinc ell), hcompl,
-    intervalIntegral.integral_of_le (by linarith), integral_Ioc_eq_integral_Ioo,
-    add_sub_cancel_right]
+  rw [← integral_squaredSinc_tail_add_intervalIntegral hell hh, add_sub_cancel_right]
 
 /-- **Quantitative tail bound**: for `λ ≥ 0` and `a > 0`, the mass of `K_λ` on `{v | a ≤ |v|}` is
 at most `2 / (π λ a)`. -/
@@ -269,6 +275,13 @@ theorem integral_squaredSinc_tail_le (hell : 0 ≤ ell) {a : ℝ} (ha : 0 < a) :
       rw [integral_const_mul, integral_Ioi_rpow_of_lt (by norm_num) ha,
         show (-2 : ℝ) + 1 = -1 by norm_num, rpow_neg_one]
       field_simp
+
+/-- **Quantitative concentration**: for `λ > 0` and `h > 0`, the mass of `K_λ` on `[-h, h]` is at
+least `1 - 2 / (π λ h)`. -/
+theorem one_sub_le_intervalIntegral_squaredSinc (hell : 0 < ell) (hh : 0 < h) :
+    1 - 2 / (π * ell * h) ≤ ∫ v in -h..h, squaredSinc ell v := by
+  have := integral_squaredSinc_tail_add_intervalIntegral hell hh
+  linarith [integral_squaredSinc_tail_le hell.le hh]
 
 /-! ### The triangle formula -/
 
@@ -406,5 +419,24 @@ theorem integral_exp_mul_I_mul_squaredSinc (hell : 0 < ell) (t : ℝ) :
   rw [hsub, Measure.integral_comp_mul_left g (2 * π), smul_smul,
     abs_of_pos (inv_pos.2 Real.two_pi_pos), mul_inv_cancel₀ Real.two_pi_pos.ne', one_smul] at hinv
   exact hinv
+
+/-- A cosine at or above the cutoff frequency has zero average against every translate
+of the squared-sinc kernel. -/
+theorem integral_cos_mul_squaredSinc_sub_eq_zero {ω : ℝ} (hell : 0 < ell)
+    (hω : 2 * ell ≤ |ω|) (T : ℝ) : ∫ t : ℝ, cos (ω * t) * squaredSinc ell (t - T) = 0 := by
+  -- Translating the kernel only contributes a constant phase to its Fourier transform.
+  have hi : Integrable (fun t : ℝ ↦
+      Complex.exp (↑(ω * (T + t)) * Complex.I) * (squaredSinc ell t : ℂ)) :=
+    (integrable_squaredSinc ell).ofReal.bdd_mul (c := 1) (by fun_prop)
+      (.of_forall fun t ↦ (Complex.norm_exp_ofReal_mul_I _).le)
+  have h := integral_re hi
+  simp only [RCLike.re_to_complex, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+    mul_zero, sub_zero, Complex.exp_ofReal_mul_I_re] at h
+  rw [← integral_add_left_eq_self _ T]
+  simp only [add_sub_cancel_left, h]
+  simp only [mul_add, Complex.ofReal_add, Complex.ofReal_mul, add_mul, Complex.exp_add,
+    mul_assoc (Complex.exp _), integral_const_mul, integral_exp_mul_I_mul_squaredSinc hell,
+    max_zero_one_sub_abs_div_eq_zero_of_le (by positivity) hω, Complex.ofReal_zero, mul_zero,
+    Complex.zero_re]
 
 end TauCeti.HigherPoleTauberian

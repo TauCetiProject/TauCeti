@@ -9,7 +9,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import TauCeti.Algebra.Algebra.CyclicQuotient
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Signless
 import Mathlib.Data.List.ChainOfFn
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 import TauCeti.RepresentationTheory.Quiver.PathAlgebra.OfArrows
 
@@ -150,11 +151,11 @@ variable {n : ℕ} (a : (Fin (n + 2) → G.Dart) → k)
 
 /-- The linear extension of `freeWeight a` to the monoid algebra of the free monoid. -/
 private noncomputable def wordFunctional : 𝒲 →ₗ[k] k :=
-  Finsupp.linearCombination k (freeWeight a) ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
+  (MonoidAlgebra.basis _ k).constr k (freeWeight a)
 
 private theorem wordFunctional_single (l : FreeMonoid G.Dart) (r : k) :
     wordFunctional a (MonoidAlgebra.single l r) = r * freeWeight a l := by
-  simp [wordFunctional]
+  rw [wordFunctional, MonoidAlgebra.basis_constr_single, smul_eq_mul]
 
 variable {a}
 

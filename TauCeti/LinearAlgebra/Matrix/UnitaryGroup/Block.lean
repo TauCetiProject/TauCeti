@@ -39,9 +39,9 @@ multiple of `e₀` (`Matrix.UnitaryGroup.mem_range_prodBlockSucc_iff`): the stab
 spanned by `e₀`.
 
 A partial isometry `v`, with `v v⋆ v = v`, dilates to the unitary block matrix
-`[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` (`TauCeti.IsPartialIsometry.fromBlocks_mem_unitary`), which
+`[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` (`IsStarPartialIsometry.fromBlocks_mem_unitary`), which
 conjugates `diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`
-(`TauCeti.IsPartialIsometry.fromBlocks_mul_fromBlocks_mul_star`). This computes the index map of
+(`IsStarPartialIsometry.fromBlocks_mul_fromBlocks_mul_star`). This computes the index map of
 `K`-theory on a unitary that lifts to a partial isometry.
 
 ## Main definitions
@@ -52,6 +52,8 @@ conjugates `diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`
   `Matrix.specialUnitaryGroup.fromBlocksOne` for the trivial star.
 * `Matrix.UnitaryGroup.sum`: the block-diagonal sum `diag(U, V)` of two unitary matrices, as a
   group morphism `U(n) × U(m) →* U(n + m)`.
+* `Matrix.UnitaryGroup.blockDiagonal`: the block-diagonal embedding `diag(U k)` of a family of
+  unitary matrices, as a group morphism `U(m)^o →* U(m × o)`.
 * `Matrix.UnitaryGroup.prodBlockSucc`: the embedding `(c, B) ↦ diag(c, B)` of `U(1) × U(m)` in
   `U(m + 1)`.
 
@@ -60,8 +62,10 @@ conjugates `diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`
 * `Matrix.fromBlocks_zero_zero_mem_unitary_iff`,
   `Matrix.reindex_fromBlocks_zero_zero_mem_unitary_iff`: `diag(A, B)`, possibly reindexed,
   is unitary exactly when both `A` and `B` are.
-* `TauCeti.IsPartialIsometry.fromBlocks_mem_unitary`,
-  `TauCeti.IsPartialIsometry.fromBlocks_mul_fromBlocks_mul_star`: the unitary dilation
+* `Matrix.blockDiagonal_mem_unitary_iff`: the block-diagonal matrix of a family of square blocks
+  is unitary exactly when every block is.
+* `IsStarPartialIsometry.fromBlocks_mem_unitary`,
+  `IsStarPartialIsometry.fromBlocks_mul_fromBlocks_mul_star`: the unitary dilation
   `[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` of a partial isometry `v` conjugates `diag(1, 0)` to
   `diag(vv⋆, 1 - v⋆v)`.
 * `Matrix.UnitaryGroup.mem_range_fromBlocksOne_iff`,
@@ -81,6 +85,23 @@ open Fin
 namespace Matrix
 
 section Unitary
+
+section Semiring
+
+variable {α : Type*} [Semiring α] [StarRing α]
+
+/-- The block-diagonal matrix `diag(M k)` of a family of square blocks is unitary exactly when
+every block `M k` is unitary. -/
+@[simp]
+theorem blockDiagonal_mem_unitary_iff {m o : Type*} [Fintype m] [DecidableEq m] [Fintype o]
+    [DecidableEq o] {M : o → Matrix m m α} :
+    blockDiagonal M ∈ unitary (Matrix (m × o) (m × o) α) ↔
+      ∀ k, M k ∈ unitary (Matrix m m α) := by
+  simp only [Unitary.mem_iff, star_eq_conjTranspose, blockDiagonal_conjTranspose,
+    ← blockDiagonal_mul, ← blockDiagonal_one, blockDiagonal_inj, funext_iff, Pi.one_apply,
+    forall_and]
+
+end Semiring
 
 section Ring
 
@@ -122,12 +143,12 @@ private theorem star_fromBlocks_one_sub (v : Matrix n n α) :
 
 /-- **The unitary dilation of a partial isometry.** For a partial isometry `v`, the block matrix
 `[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` is unitary. -/
-theorem _root_.TauCeti.IsPartialIsometry.fromBlocks_mem_unitary {v : Matrix n n α}
-    (hv : TauCeti.IsPartialIsometry v) :
+theorem _root_.IsStarPartialIsometry.fromBlocks_mem_unitary {v : Matrix n n α}
+    (hv : IsStarPartialIsometry v) :
     fromBlocks v (1 - v * star v) (1 - star v * v) (star v) ∈
       unitary (Matrix (n ⊕ n) (n ⊕ n) α) := by
   have h₁ : v * star v * v = v := hv.mul_star_mul_self
-  have h₂ : star v * v * star v = star v := by simpa using hv.star.mul_star_mul_self
+  have h₂ : star v * v * star v = star v := hv.star_mul_mul_star_self
   rw [Unitary.mem_iff, star_fromBlocks_one_sub, fromBlocks_multiply, fromBlocks_multiply,
     ← fromBlocks_one]
   simp only [mul_sub, sub_mul, mul_one, one_mul, ← mul_assoc, h₁, h₂, fromBlocks_inj]
@@ -135,13 +156,13 @@ theorem _root_.TauCeti.IsPartialIsometry.fromBlocks_mem_unitary {v : Matrix n n 
 
 /-- The unitary dilation `[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` of a partial isometry `v` conjugates
 `diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`. -/
-theorem _root_.TauCeti.IsPartialIsometry.fromBlocks_mul_fromBlocks_mul_star {v : Matrix n n α}
-    (hv : TauCeti.IsPartialIsometry v) :
+theorem _root_.IsStarPartialIsometry.fromBlocks_mul_fromBlocks_mul_star {v : Matrix n n α}
+    (hv : IsStarPartialIsometry v) :
     fromBlocks v (1 - v * star v) (1 - star v * v) (star v) * fromBlocks 1 0 0 0 *
         star (fromBlocks v (1 - v * star v) (1 - star v * v) (star v)) =
       fromBlocks (v * star v) 0 0 (1 - star v * v) := by
   have h₁ : v * star v * v = v := hv.mul_star_mul_self
-  have h₂ : star v * v * star v = star v := by simpa using hv.star.mul_star_mul_self
+  have h₂ : star v * v * star v = star v := hv.star_mul_mul_star_self
   rw [star_fromBlocks_one_sub, fromBlocks_multiply, fromBlocks_multiply]
   simp only [mul_sub, sub_mul, mul_one, one_mul, ← mul_assoc, h₁, h₂, Matrix.mul_zero,
     Matrix.zero_mul, add_zero, sub_self, sub_zero]
@@ -411,6 +432,29 @@ theorem mem_range_sum_iff {U : unitaryGroup (n ⊕ m) α} :
     rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
   obtain ⟨h₁, h₂⟩ := fromBlocks_zero_zero_mem_unitary_iff.1 (hU ▸ U.property)
   exact ⟨(⟨_, h₁⟩, ⟨_, h₂⟩), Subtype.ext hU.symm⟩
+
+variable {o : Type*} [Fintype o] [DecidableEq o]
+
+/-- The **block-diagonal embedding** `(U k)ₖ ↦ diag(U k)` of a family of unitary matrices, as a
+group morphism `U(m)^o →* U(m × o)`. -/
+def blockDiagonal : (o → unitaryGroup m α) →* unitaryGroup (m × o) α where
+  toFun U := ⟨Matrix.blockDiagonal fun k ↦ (U k : Matrix m m α),
+    blockDiagonal_mem_unitary_iff.2 fun k ↦ (U k).property⟩
+  map_one' := Subtype.ext blockDiagonal_one
+  map_mul' U V := Subtype.ext <| by simp [blockDiagonal_mul]
+
+/-- The value of the block-diagonal embedding is the block-diagonal matrix of the family. -/
+@[simp]
+theorem coe_blockDiagonal_apply (U : o → unitaryGroup m α) :
+    (blockDiagonal U : Matrix (m × o) (m × o) α) =
+      Matrix.blockDiagonal fun k ↦ (U k : Matrix m m α) :=
+  (rfl)
+
+/-- The block-diagonal embedding of unitary matrices is injective. -/
+theorem blockDiagonal_injective :
+    Function.Injective (blockDiagonal : (o → unitaryGroup m α) →* unitaryGroup (m × o) α) :=
+  fun U V h ↦ funext fun k ↦ Subtype.ext <| congrFun (blockDiagonal_inj.1 <| by
+    simpa only [coe_blockDiagonal_apply] using congrArg Subtype.val h) k
 
 end UnitaryGroup
 

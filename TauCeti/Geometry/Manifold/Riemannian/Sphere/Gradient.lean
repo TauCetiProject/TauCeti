@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
@@ -97,8 +97,9 @@ theorem mvfderiv_coe_mgradient_comp_coe_sphere [CompleteSpace E] {F : E → ℝ}
   let u : TangentSpace (𝓡 n) p := (sphereTangentEquiv p).symm ⟨_, ht⟩
   have hu : mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) p u =
       ∇ F p - inner ℝ (∇ F p) (p : E) • (p : E) := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← coe_sphereTangentEquiv_apply,
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ← coe_sphereTangentEquiv_apply,
       LinearIsometryEquiv.apply_symm_apply]
+    exact NormedSpace.fromTangentSpace_apply _ _
   have hgrad : Manifold.mgradient (𝓡 n) (F ∘ ((↑) : sphere (0 : E) 1 → E)) p = u := by
     refine (Manifold.eq_mgradient_iff.2 fun v ↦ ?_).symm
     rw [inner_tangentSpace_sphere, hu, mvfderiv_comp_coe_sphere hF, inner_sub_left,

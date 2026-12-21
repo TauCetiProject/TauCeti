@@ -32,12 +32,17 @@ The inequality is a statement about real vectors: for `z : ι → ℝ` with `z i
 
 ## Main results
 
+* `TauCeti.gaussianWeightBound N`: the root `φ⁻¹ (N - 1)` for `N ≥ 1`, and zero for `N = 0`.
+* `TauCeti.tendsto_gaussianWeightBound_sub_log_sub_log_log`: the expansion of this root as
+  `log N - log (log N) - 1 + o(1)`.
 * `TauCeti.sum_mul_exp_neg_le_mul_sum_exp_neg`: the unnormalized inequality
   `∑ j, z j * exp (-z j) ≤ c * ∑ j, exp (-z j)` for `z i = 0`.
 * `TauCeti.sum_exp_neg_div_mul_le`: the average of `z` under the weights `exp (-z j) / ∑ k, …`.
 * `TauCeti.sum_exp_neg_norm_sub_sq_div_mul_le`: the second-moment bound for points.
 * `TauCeti.isGreatest_range_sum_exp_neg_norm_sub_sq_div_mul`: its sharpness.
 * `TauCeti.sum_exp_neg_norm_sub_sq_div_mul_le_log_card`: the bound `log (card ι)`.
+* `TauCeti.nonneg_of_card_sub_one_le_mul_exp`: for nonempty `ι` the hypothesis
+  `card ι - 1 ≤ c * exp (c + 1)` forces `0 ≤ c`.
 
 ## References
 
@@ -48,11 +53,135 @@ The inequality is a statement about real vectors: for `z : ι → ℝ` with `z i
 
 public section
 
-open Real Finset
+open Real Finset Filter
+open scoped Topology
 
 namespace TauCeti
 
+/-- The parameter in the Gaussian second-moment bound for `N` tokens. Natural subtraction
+makes it zero for `N = 0` as well as `N = 1`. -/
+noncomputable def gaussianWeightBound (N : ℕ) : ℝ :=
+  Function.invFun (fun c : ℝ ↦ c * exp (c + 1)) ↑(N - 1)
+
+/-- The Gaussian bound solves the extremal equation, with `N - 1` taken in `ℕ`. -/
+@[simp]
+theorem gaussianWeightBound_mul_exp (N : ℕ) :
+    gaussianWeightBound N * exp (gaussianWeightBound N + 1) = ↑(N - 1) := by
+  rw [gaussianWeightBound.eq_def]
+  apply Function.invFun_eq (f := fun c : ℝ ↦ c * exp (c + 1))
+  let t : ℝ := ↑(N - 1)
+  have ht : 0 ≤ t := Nat.cast_nonneg _
+  have h : Continuous (fun c : ℝ ↦ c * exp (c + 1)) := by fun_prop
+  have hle : t ≤ t * exp (t + 1) := le_mul_of_one_le_right ht (one_le_exp (by positivity))
+  obtain ⟨c, -, hc⟩ := intermediate_value_Icc ht h.continuousOn ⟨by simpa using ht, hle⟩
+  exact ⟨c, hc⟩
+
+/-- For a positive token count the extremal equation holds with subtraction in `ℝ`.
+Use `Fintype.card_pos` for a nonempty token type in the sharpness theorem. -/
+theorem gaussianWeightBound_mul_exp_of_pos {N : ℕ} (hN : 0 < N) :
+    gaussianWeightBound N * exp (gaussianWeightBound N + 1) = (N : ℝ) - 1 := by
+  rw [gaussianWeightBound_mul_exp, Nat.cast_pred hN]
+
+/-- The Gaussian bound satisfies the real second-moment constraint even for zero tokens. -/
+theorem sub_one_le_gaussianWeightBound_mul_exp (N : ℕ) :
+    (N : ℝ) - 1 ≤ gaussianWeightBound N * exp (gaussianWeightBound N + 1) := by
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simp
+  · exact (gaussianWeightBound_mul_exp_of_pos hN).ge
+
+/-- The Gaussian bound is nonnegative for every token count. -/
+@[simp]
+theorem gaussianWeightBound_nonneg (N : ℕ) : 0 ≤ gaussianWeightBound N := by
+  rw [← mul_nonneg_iff_of_pos_right (exp_pos (gaussianWeightBound N + 1)),
+    gaussianWeightBound_mul_exp]
+  positivity
+
+/-- Admissibility in the Gaussian bound is equivalent to being at least the root.
+For `N > 0`, `Nat.cast_pred` converts the right side to the real inequality. -/
+theorem gaussianWeightBound_le_iff {N : ℕ} {c : ℝ} :
+    gaussianWeightBound N ≤ c ↔ (↑(N - 1) : ℝ) ≤ c * exp (c + 1) := by
+  have h := gaussianWeightBound_nonneg N
+  rw [← gaussianWeightBound_mul_exp]
+  constructor
+  · intro hle
+    exact mul_le_mul hle (by gcongr) (exp_pos _).le (h.trans hle)
+  · intro hle
+    have hc : 0 ≤ c := (mul_nonneg_iff_of_pos_right (exp_pos _)).1
+      ((mul_nonneg h (exp_pos _).le).trans hle)
+    by_contra! hlt
+    exact hle.not_gt (mul_lt_mul_of_nonneg hlt (by gcongr) hc (exp_pos _).le)
+
+/-- The extremal equation characterizes the Gaussian bound uniquely. -/
+theorem gaussianWeightBound_eq_iff {N : ℕ} {c : ℝ} :
+    gaussianWeightBound N = c ↔ c * exp (c + 1) = ↑(N - 1) := by
+  constructor
+  · rintro rfl
+    exact gaussianWeightBound_mul_exp N
+  · intro hc
+    refine le_antisymm (gaussianWeightBound_le_iff.2 hc.ge) (le_of_not_gt fun hlt ↦ ?_)
+    have h := mul_lt_mul_of_nonneg hlt (exp_lt_exp.2 (add_lt_add_left hlt 1))
+      (gaussianWeightBound_nonneg N) (exp_pos _).le
+    rw [gaussianWeightBound_mul_exp, hc] at h
+    exact h.false
+
+/-- The empty token sequence uses parameter zero. -/
+@[simp]
+theorem gaussianWeightBound_zero : gaussianWeightBound 0 = 0 := by
+  simp [gaussianWeightBound_eq_iff]
+
+/-- With one token the Gaussian second moment is bounded by zero. -/
+@[simp]
+theorem gaussianWeightBound_one : gaussianWeightBound 1 = 0 := by
+  simp [gaussianWeightBound_eq_iff]
+
+/-- The sharp Gaussian second-moment bound grows without bound with the token count. -/
+theorem tendsto_gaussianWeightBound_atTop : Tendsto gaussianWeightBound atTop atTop := by
+  have h : Tendsto (fun N : ℕ ↦ (↑(N - 1) : ℝ)) atTop atTop :=
+    tendsto_natCast_atTop_atTop.comp (tendsto_sub_atTop_nat 1)
+  refine tendsto_atTop.2 fun b ↦ ?_
+  filter_upwards [h.eventually (eventually_gt_atTop (b * exp (b + 1)))] with N hN
+  exact le_of_not_gt fun hlt ↦ hN.not_ge (gaussianWeightBound_le_iff.1 hlt.le)
+
+/-- The second-order expansion of the sharp Gaussian bound:
+`gaussianWeightBound N = log N - log (log N) - 1 + o(1)`. -/
+theorem tendsto_gaussianWeightBound_sub_log_sub_log_log :
+    Tendsto (fun N : ℕ ↦ gaussianWeightBound N - (log N - log (log N))) atTop (𝓝 (-1)) := by
+  have hc := tendsto_gaussianWeightBound_atTop
+  have hshift : Tendsto (fun N : ℕ ↦ log (N - 1 : ℝ) - log N) atTop (𝓝 0) := by
+    simpa only [Function.comp_def, sub_eq_add_neg] using
+      (tendsto_log_comp_add_sub_log (-1)).comp tendsto_natCast_atTop_atTop
+  -- Taking logs of the equation gives `log (N - 1) = log c + c + 1`.
+  have heq : ∀ᶠ N : ℕ in atTop,
+      log (N - 1 : ℝ) = log (gaussianWeightBound N) + (gaussianWeightBound N + 1) := by
+    filter_upwards [eventually_gt_atTop 0, hc.eventually (eventually_gt_atTop 0)] with N hN hpos
+    rw [← gaussianWeightBound_mul_exp_of_pos hN, log_mul hpos.ne' (exp_ne_zero _), log_exp]
+  -- First recover `log N / c → 1`, so the difference of their logs tends to zero.
+  have hratio : Tendsto (fun N : ℕ ↦ log N / gaussianWeightBound N) atTop (𝓝 1) := by
+    have hsmall := isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hc
+    have h := (hsmall.add ((hshift.const_sub 1).div_atTop hc)).const_add 1
+    rw [zero_add, add_zero] at h
+    refine h.congr' ?_
+    filter_upwards [heq, hc.eventually (eventually_gt_atTop 0)] with N hN hpos
+    simp only [Function.comp_apply, id_eq, hN]
+    field_simp
+    ring
+  have h := (hshift.add (hratio.log one_ne_zero)).sub_const 1
+  rw [log_one, zero_add, zero_sub] at h
+  refine h.congr' ?_
+  filter_upwards [heq, hc.eventually (eventually_gt_atTop 0), eventually_gt_atTop 1]
+    with N hN hpos hN1
+  have hlog : 0 < log N := log_pos (by exact_mod_cast hN1)
+  rw [log_div hlog.ne' hpos.ne', hN]
+  ring
+
 variable {ι : Type*} [Fintype ι]
+
+/-- For a nonempty index type, the hypothesis `card ι - 1 ≤ c * exp (c + 1)` of the second-moment
+bounds forces `0 ≤ c`. -/
+theorem nonneg_of_card_sub_one_le_mul_exp [Nonempty ι] {c : ℝ}
+    (hc : (Fintype.card ι : ℝ) - 1 ≤ c * exp (c + 1)) : 0 ≤ c := by
+  have h1 : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  exact (mul_nonneg_iff_of_pos_right (exp_pos _)).1 (by linarith)
 
 /-- For a real vector `z` vanishing at some index `i`, the sum `∑ j, z j * exp (-z j)` is at most
 `c` times the partition function `∑ j, exp (-z j)` whenever `card ι - 1 ≤ c * exp (c + 1)`. -/
@@ -118,10 +247,7 @@ theorem isGreatest_range_sum_exp_neg_norm_sub_sq_div_mul [SeminormedAddCommGroup
   swap
   · rintro _ ⟨y, rfl⟩
     exact sum_exp_neg_norm_sub_sq_div_mul_le y i hc.ge
-  have hN : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos (α := ι)
-  have hc0 : 0 ≤ c := by
-    by_contra! h
-    nlinarith [exp_pos (c + 1)]
+  have hc0 : 0 ≤ c := nonneg_of_card_sub_one_le_mul_exp hc.ge
   -- `(card ι - 1) * exp (-(c + 1)) = c`, the identity that makes the extremal configuration work.
   have hw : ((Fintype.card ι : ℝ) - 1) * exp (-(c + 1)) = c := by
     rw [← hc, mul_assoc, ← exp_add, add_neg_cancel, exp_zero, mul_one]

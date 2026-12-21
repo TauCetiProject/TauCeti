@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Algebra.Order.Floor
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -88,17 +89,11 @@ private lemma coeff_weight_nonneg (hP : ∀ n, 0 ≤ P n) (hQ : ∀ m, 0 ≤ Q m
     0 ≤ P m * Q m * ‖ψ m‖ :=
   mul_nonneg (mul_nonneg (hP m) (hQ m)) (norm_nonneg _)
 
-/-- The separable kernel bound applied to a vector: `‖K n m • y‖ ≤ P n * (Q m * ‖y‖)`. -/
-private lemma norm_kernel_smul_le (hK : ∀ n m, n < m → ‖K n m‖ ≤ P n * Q m) {n m : ℕ}
-    (hnm : n < m) (y : E) : ‖K n m • y‖ ≤ P n * (Q m * ‖y‖) := by
-  rw [norm_smul, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right (hK n m hnm) (norm_nonneg _)
-
 /-- The separable kernel bound applied to `ψ m • y`:
 `‖K n m • ψ m • y‖ ≤ P n * (Q m * ‖ψ m‖ * ‖y‖)`. -/
 private lemma norm_kernel_smul_smul_le (hK : ∀ n m, n < m → ‖K n m‖ ≤ P n * Q m) {n m : ℕ}
     (hnm : n < m) (y : E) : ‖K n m • ψ m • y‖ ≤ P n * (Q m * ‖ψ m‖ * ‖y‖) :=
-  (norm_kernel_smul_le hK hnm _).trans_eq (by rw [norm_smul, mul_assoc])
+  (norm_smul_le_of_norm_le_mul (hK n m hnm) _).trans_eq (by rw [norm_smul, mul_assoc])
 
 /-- One step of the iteration: if `‖x m‖ ≤ c * P m * Ψ m ^ k / k!` for every `m > n`, then
 `‖∑_{m > n} K n m • ψ m • x m‖ ≤ c * P n * Ψ n ^ (k + 1) / (k + 1)!`. -/
@@ -147,7 +142,7 @@ private lemma norm_picardTerm_le (hP : ∀ n, 0 ≤ P n) (hQ : ∀ m, 0 ≤ Q m)
   | zero =>
     simpa [picardTerm, mul_comm] using
       tsum_of_norm_bounded ((hJ.subtype (· ∈ Ioi n)).hasSum.mul_left (P n))
-        fun m : Ioi n ↦ norm_kernel_smul_le hK m.property (J m)
+        fun m : Ioi n ↦ norm_smul_le_of_norm_le_mul (hK n m m.property) (J m)
   | succ k ih =>
     rw [picardTerm, mul_div_assoc']
     refine norm_tsum_smul_smul_le hP hQ hK hψ
@@ -235,7 +230,7 @@ theorem summable_norm_discrete_volterra_of_isBigO (hP : ∀ n, 0 ≤ P n) (hQ : 
   rw [norm_norm]
   calc ‖K n m • (J m + ψ m • h m)‖
       ≤ P n * (Q m * (‖J m‖ + ‖ψ m‖ * (max C 0 * P m))) := by
-        refine (norm_kernel_smul_le hK m.property _).trans (mul_le_mul_of_nonneg_left
+        refine (norm_smul_le_of_norm_le_mul (hK n m m.property) _).trans (mul_le_mul_of_nonneg_left
           (mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans ?_) (hQ m)) (hP n))
         rw [norm_smul]
         gcongr
@@ -281,7 +276,7 @@ theorem exists_discrete_volterra_solution (hP : ∀ n, 0 ≤ P n) (hQ : ∀ m, 0
   -- split the series into its `J`-part and its `h`-part
   have hKJ : Summable fun m : Ioi n ↦ K n m • J m :=
     ((hJ.subtype (· ∈ Ioi n)).mul_left (P n)).of_norm_bounded fun m ↦
-      norm_kernel_smul_le hK m.property (J m)
+      norm_smul_le_of_norm_le_mul (hK n m m.property) (J m)
   have hsum := summable_discrete_volterra_of_isBigO hP hQ hK hJ hψ
     (isBigO_of_norm_le_discrete_volterra_bound hP hQ hJ hψ hh) n
   simp only [smul_add] at hsum ⊢

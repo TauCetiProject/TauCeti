@@ -1,0 +1,302 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.Digraph.Arborescence
+public import TauCeti.Combinatorics.Quiver.UnderlyingGraph
+public import TauCeti.Combinatorics.SimpleGraph.RootedForest
+public import Mathlib.Combinatorics.SimpleGraph.Metric
+import TauCeti.Combinatorics.SimpleGraph.Finite
+import TauCeti.Dynamics.ForwardOrbit
+
+/-!
+# Forgetting the directions of an arborescence
+
+The graph `TauCeti.parentGraph r p` has the unordered edges `{v, p v}` for `v ≠ r`.
+If `p` is an arborescence converging to `r`, this graph is a tree. Conversely, every tree
+has exactly one parent-function arborescence converging to a specified root whose arcs
+are edges of the tree. Thus forgetting directions gives a bijection between these
+arborescences and trees on the same vertex type.
+
+A function that vanishes at the root and increases by one along every parent arc measures the
+graph distance from the root, and the degree of a vertex counts its children together with its
+parent when it is not the root.
+
+The nonroot vertices also biject with the edges of the resulting tree. Consequently,
+the product of symmetric arc weights agrees with the product of the unordered edge
+weights. These correspondences explain the relation between directed and undirected
+weighted spanning-tree enumerations.
+
+## References
+
+* R. P. Stanley, *Topics in Algebraic Combinatorics*, draft of 1 February 2013,
+  Example 10.6, p. 194.
+-/
+
+public section
+
+namespace TauCeti
+
+variable {V : Type*} {r : V} {p q : V → V}
+
+/-- The undirected graph of the parent arcs away from the root. Loops are discarded. -/
+def parentGraph (r : V) (p : V → V) : SimpleGraph V :=
+  SimpleGraph.fromRel fun a b ↦ a ≠ r ∧ p a = b
+
+/-- An edge of the parent graph is a parent arc in either direction, with distinct ends. -/
+@[simp]
+theorem parentGraph_adj {a b : V} :
+    (parentGraph r p).Adj a b ↔ a ≠ b ∧ ((a ≠ r ∧ p a = b) ∨ (b ≠ r ∧ p b = a)) :=
+  SimpleGraph.fromRel_adj _ _ _
+
+/-- Every nonroot vertex of an arborescence is adjacent to its parent. -/
+theorem IsArborescence.adj_parentGraph (hp : IsArborescence r p) {v : V} (hv : v ≠ r) :
+    (parentGraph r p).Adj v (p v) :=
+  parentGraph_adj.mpr ⟨hp.ne_apply hv, .inl ⟨hv, rfl⟩⟩
+
+/-- Forgetting the directions of an arborescence gives a tree, even on an infinite vertex type. -/
+theorem IsArborescence.isTree_parentGraph (hp : IsArborescence r p) :
+    (parentGraph r p).IsTree := by
+  obtain ⟨d, hd⟩ := Function.exists_height_of_forall_exists_iterate_eq hp.exists_iterate_eq
+  let Q : _root_.Quiver V := ⟨fun a b ↦ PLift (a ≠ r ∧ p a = b)⟩
+  have hgraph : @Quiver.underlyingGraph V Q = parentGraph r p := by
+    ext a b
+    simp [Quiver.underlyingGraph_adj, parentGraph_adj, Quiver.Hom, Q]
+  refine ⟨(parentGraph r p).connected_iff_exists_forall_reachable.mpr ⟨r, fun v ↦ ?_⟩, ?_⟩
+  · exact ((SimpleGraph.reachable_iff_reflTransGen _ _).mpr
+      (hp.reflTransGen (fun _ hv ↦ hp.adj_parentGraph hv) v)).symm
+  · rw [← hgraph]
+    exact @Quiver.isAcyclic_underlyingGraph_of_lt V Q ℕ _ _ d
+      (fun _ _ e _ ↦ e.down.2 ▸ hd _ e.down.1)
+      (fun _ _ _ e f _ _ ↦ e.down.2.symm.trans f.down.2)
+
+/-- The unordered parent edges of an arborescence are indexed without repetition by its
+nonroot vertices. -/
+noncomputable def IsArborescence.parentEdgeEquiv (hp : IsArborescence r p) :
+    {v : V // v ≠ r} ≃ (parentGraph r p).edgeSet :=
+  Equiv.ofBijective (fun v ↦ ⟨s(v.val, p v.val), hp.adj_parentGraph v.property⟩) <| by
+    constructor
+    · intro a b h
+      rcases Sym2.eq_iff.mp (congrArg Subtype.val h) with h | h
+      · exact Subtype.ext h.1
+      · exact (hp.apply_apply_ne a.property ((congrArg p h.2).trans h.1.symm)).elim
+    · rintro ⟨e, he⟩
+      induction e using Sym2.ind with
+      | _ a b =>
+        rcases parentGraph_adj.mp he with ⟨_, ⟨ha, hab⟩ | ⟨hb, hba⟩⟩
+        · exact ⟨⟨a, ha⟩, Subtype.ext (by simp [hab])⟩
+        · exact ⟨⟨b, hb⟩, Subtype.ext (by simp [hba, Sym2.eq_swap])⟩
+
+/-- The edge corresponding to a nonroot vertex is its unordered parent arc. -/
+@[simp]
+theorem IsArborescence.parentEdgeEquiv_apply (hp : IsArborescence r p) (v : {v : V // v ≠ r}) :
+    (hp.parentEdgeEquiv v).val = s(v.val, p v.val) := (rfl)
+
+/-- **Distances to the root.** If `d` vanishes at `r` and increases by one along every parent
+arc `v → p v` with `v ≠ r`, then `d v` is the graph distance from `r` to `v` in the parent graph.
+Such a height function exists exactly when iterating `p` from every vertex reaches `r`, in
+particular for arborescences, and then `d v` counts the parent steps from `v` to `r`. -/
+theorem dist_parentGraph_root {d : V → ℕ} (hr : d r = 0)
+    (hd : ∀ v, v ≠ r → d v = d (p v) + 1) (v : V) :
+    (parentGraph r p).dist r v = d v := by
+  -- Along each edge the height changes by at most one, so every walk from `r` to `v` is at
+  -- least `d v` long; following parents gives a walk of exactly that length.
+  have hadj : ∀ {a b : V}, (parentGraph r p).Adj a b → d b ≤ d a + 1 := by
+    intro a b hab
+    rcases (parentGraph_adj.mp hab).2 with ⟨ha, rfl⟩ | ⟨hb, rfl⟩
+    · have := hd a ha
+      omega
+    · exact (hd b hb).le
+  have hlow : ∀ {a b : V} (w : (parentGraph r p).Walk a b), d b ≤ d a + w.length := by
+    intro a b w
+    induction w with
+    | nil => simp
+    | cons hab _ ih =>
+      have := hadj hab
+      rw [SimpleGraph.Walk.length_cons]
+      omega
+  have hwalk : ∀ (n : ℕ) (v : V), d v = n → ∃ w : (parentGraph r p).Walk v r, w.length = n := by
+    intro n
+    induction n with
+    | zero =>
+      intro v hv
+      obtain rfl : v = r := by
+        by_contra hvr
+        have := hd v hvr
+        omega
+      exact ⟨.nil, rfl⟩
+    | succ n ih =>
+      intro v hv
+      have hvr : v ≠ r := by
+        rintro rfl
+        omega
+      have hpv := hd v hvr
+      obtain ⟨w, hw⟩ := ih (p v) (by omega)
+      have hne : v ≠ p v := fun h ↦ by
+        rw [← h] at hpv
+        omega
+      exact ⟨.cons (parentGraph_adj.mpr ⟨hne, .inl ⟨hvr, rfl⟩⟩) w, by simp [hw]⟩
+  obtain ⟨w, hw⟩ := hwalk _ v rfl
+  obtain ⟨w', hw'⟩ := w.reverse.reachable.exists_walk_length_eq_dist
+  have hup := SimpleGraph.dist_le w.reverse
+  have := hlow w'
+  rw [SimpleGraph.Walk.length_reverse] at hup
+  omega
+
+/-- Among parent maps fixing the root, the graph of an arborescence determines the parent map.
+In fact, inclusion of the arborescence's graph already suffices. -/
+theorem IsArborescence.eq_of_parentGraph_le (hp : IsArborescence r p) (hq : q r = r)
+    (hle : parentGraph r p ≤ parentGraph r q) : p = q := by
+  obtain ⟨d, hd⟩ := Function.exists_height_of_forall_exists_iterate_eq hp.exists_iterate_eq
+  funext v
+  induction hv : d v using Nat.strong_induction_on generalizing v with
+  | ind n ih =>
+    by_cases hvr : v = r
+    · simp [hvr, hp.apply_root, hq]
+    · have hlt := hd v hvr
+      rcases (parentGraph_adj.mp (hle (hp.adj_parentGraph hvr))).2 with h | h
+      · exact h.2.symm
+      · have heq := ih (d (p v)) (by omega) (p v) rfl
+        exact (hp.apply_apply_ne hvr (heq.trans h.2)).elim
+
+/-- A tree has a unique arborescence converging to any chosen root and using its edges. -/
+theorem _root_.SimpleGraph.IsTree.existsUnique_isArborescence {G : SimpleGraph V}
+    (hG : G.IsTree) (r : V) :
+    ∃! p : V → V, IsArborescence r p ∧ parentGraph r p = G := by
+  obtain ⟨p, hp, hsub⟩ := exists_isArborescence_of_reflTransGen
+    (fun v ↦ (SimpleGraph.reachable_iff_reflTransGen _ _).mp (hG.connected v r))
+  have hle : parentGraph r p ≤ G := by
+    intro a b hab
+    rcases (parentGraph_adj.mp hab).2 with ⟨ha, rfl⟩ | ⟨hb, hba⟩
+    · exact hsub a ha
+    · exact hba ▸ (hsub b hb).symm
+  have heq : parentGraph r p = G :=
+    ((SimpleGraph.isTree_iff_maximal_isAcyclic.mp hp.isTree_parentGraph).2.eq_of_le
+      hG.isAcyclic hle)
+  refine ⟨p, ⟨hp, heq⟩, fun q ⟨hq, hqG⟩ ↦ ?_⟩
+  exact hq.eq_of_parentGraph_le hp.apply_root (by rw [heq, hqG])
+
+/-- Forgetting directions bijects arborescences rooted at `r` with undirected trees on `V`. -/
+noncomputable def arborescenceEquivTree (r : V) :
+    {p : V → V // IsArborescence r p} ≃ {G : SimpleGraph V // G.IsTree} :=
+  Equiv.ofBijective (fun p ↦ ⟨parentGraph r p.val, p.property.isTree_parentGraph⟩) <| by
+    constructor
+    · intro p q h
+      exact Subtype.ext (p.property.eq_of_parentGraph_le q.property.apply_root
+        (le_of_eq (congrArg Subtype.val h)))
+    · rintro ⟨G, hG⟩
+      obtain ⟨p, ⟨hp, hpG⟩, _⟩ := hG.existsUnique_isArborescence r
+      exact ⟨⟨p, hp⟩, Subtype.ext hpG⟩
+
+/-- The tree assigned to an arborescence consists of its unordered parent edges. -/
+@[simp]
+theorem arborescenceEquivTree_apply (r : V) (p : {p : V → V // IsArborescence r p}) :
+    (arborescenceEquivTree r p).val = parentGraph r p.val := (rfl)
+
+/-- Orienting a tree towards its root recovers precisely the original undirected graph. -/
+@[simp]
+theorem parentGraph_arborescenceEquivTree_symm (r : V)
+    (G : {G : SimpleGraph V // G.IsTree}) :
+    parentGraph r ((arborescenceEquivTree r).symm G).val = G.val :=
+  congrArg Subtype.val ((arborescenceEquivTree r).apply_symm_apply G)
+
+section Finite
+
+variable [Fintype V] [DecidableEq V]
+
+open Classical in
+/-- The finite form of the tree correspondence, using the edge-set representation of
+spanning trees of the complete graph. -/
+noncomputable def arborescenceEquivSpanningTree (r : V) :
+    {p : V → V // IsArborescence r p} ≃
+      {F : Finset (Sym2 V) // F ∈ (⊤ : SimpleGraph V).spanningTrees} :=
+  Equiv.ofBijective (fun p ↦ ⟨(parentGraph r p.val).edgeFinset,
+    p.property.isTree_parentGraph.edgeFinset_mem_spanningTrees le_top⟩) <| by
+    constructor
+    · intro p q h
+      apply (arborescenceEquivTree r).injective
+      exact Subtype.ext (SimpleGraph.edgeFinset_inj.mp (congrArg Subtype.val h))
+    · rintro ⟨F, hF⟩
+      obtain ⟨hsub, htree⟩ := SimpleGraph.mem_spanningTrees.mp hF
+      refine ⟨(arborescenceEquivTree r).symm ⟨_, htree⟩, Subtype.ext ?_⟩
+      dsimp only
+      rw [parentGraph_arborescenceEquivTree_symm]
+      apply Finset.coe_injective
+      rw [SimpleGraph.coe_edgeFinset, SimpleGraph.edgeSet_fromEdgeSet_of_subset]
+      exact fun e he ↦ SimpleGraph.mem_edgeFinset.mp (hsub he)
+
+open Classical in
+/-- The spanning tree assigned to an arborescence is its set of unordered parent edges. -/
+@[simp]
+theorem arborescenceEquivSpanningTree_apply (r : V)
+    (p : {p : V → V // IsArborescence r p}) :
+    (arborescenceEquivSpanningTree r p).val = (parentGraph r p.val).edgeFinset := (rfl)
+
+open Classical in
+/-- Orienting a spanning tree towards its root recovers its edge set. -/
+@[simp]
+theorem edgeFinset_parentGraph_arborescenceEquivSpanningTree_symm (r : V)
+    (F : {F : Finset (Sym2 V) // F ∈ (⊤ : SimpleGraph V).spanningTrees}) :
+    (parentGraph r ((arborescenceEquivSpanningTree r).symm F).val).edgeFinset = F.val :=
+  congrArg Subtype.val ((arborescenceEquivSpanningTree r).apply_symm_apply F)
+
+open Finset in
+/-- **Degrees in the parent graph.** A vertex of an arborescence is adjacent to its children,
+the vertices `u ≠ r` with `p u = v`, and, unless it is the root, to its parent. -/
+theorem IsArborescence.degree_parentGraph (hp : IsArborescence r p) (v : V)
+    [Fintype ((parentGraph r p).neighborSet v)] :
+    (parentGraph r p).degree v = #{u | u ≠ r ∧ p u = v} + if v = r then 0 else 1 := by
+  have hnbr : (parentGraph r p).neighborFinset v =
+      ({u | u ≠ r ∧ p u = v} : Finset V) ∪ if v = r then ∅ else {p v} := by
+    ext u
+    rw [SimpleGraph.mem_neighborFinset, parentGraph_adj, Finset.mem_union, Finset.mem_filter]
+    split_ifs with hv
+    · subst hv
+      simp only [Finset.mem_univ, true_and, Finset.notMem_empty, or_false]
+      refine ⟨?_, fun ⟨hu, hpu⟩ ↦ ⟨fun h ↦ hu h.symm, .inr ⟨hu, hpu⟩⟩⟩
+      rintro ⟨_, ⟨h, _⟩ | h⟩
+      · exact absurd rfl h
+      · exact h
+    · simp only [Finset.mem_univ, true_and, Finset.mem_singleton]
+      constructor
+      · rintro ⟨_, ⟨_, h⟩ | h⟩
+        · exact .inr h.symm
+        · exact .inl h
+      · rintro (⟨hu, hpu⟩ | rfl)
+        · exact ⟨fun h ↦ hp.ne_apply hu (h ▸ hpu.symm), .inr ⟨hu, hpu⟩⟩
+        · exact ⟨hp.ne_apply hv, .inl ⟨hv, rfl⟩⟩
+  rw [← SimpleGraph.card_neighborFinset_eq_degree, hnbr, Finset.card_union_of_disjoint]
+  · split_ifs <;> simp
+  · split_ifs with hv
+    · exact Finset.disjoint_empty_right _
+    · refine Finset.disjoint_singleton_right.mpr fun h ↦ ?_
+      exact hp.apply_apply_ne hv (Finset.mem_filter.mp h).2.2
+
+/-- The product of weights on the unordered edges of an arborescence's tree equals the
+product on its parent arcs. -/
+theorem IsArborescence.prod_edgeFinset_parentGraph {M : Type*} [CommMonoid M]
+    [Fintype (parentGraph r p).edgeSet] (hp : IsArborescence r p) (w : Sym2 V → M) :
+    ∏ e ∈ (parentGraph r p).edgeFinset, w e = ∏ v ∈ Finset.univ.erase r, w s(v, p v) := by
+  classical
+  calc
+    _ = ∏ e : (parentGraph r p).edgeSet, w e.val :=
+      Finset.prod_subtype _ (fun _ ↦ SimpleGraph.mem_edgeFinset) _
+    _ = ∏ v : {v : V // v ≠ r}, w s(v.val, p v.val) :=
+      (Fintype.prod_equiv hp.parentEdgeEquiv _ _ (by simp)).symm
+    _ = _ := (Finset.prod_subtype (Finset.univ.erase r) (by simp) (fun v ↦ w s(v, p v))).symm
+
+/-- Symmetric arc weights give the same product before and after forgetting directions. -/
+theorem IsArborescence.prod_symmetric_parentGraph {M : Type*} [CommMonoid M]
+    [Fintype (parentGraph r p).edgeSet] (hp : IsArborescence r p)
+    (w : V → V → M) (hw : ∀ a b, w a b = w b a) :
+    ∏ e ∈ (parentGraph r p).edgeFinset, Sym2.lift ⟨w, hw⟩ e =
+      ∏ v ∈ Finset.univ.erase r, w v (p v) := by
+  rw [hp.prod_edgeFinset_parentGraph]
+  simp
+
+end Finite
+
+end TauCeti

@@ -14,7 +14,7 @@ import TauCeti.RingTheory.QCalculus.FormalProduct
 import TauCeti.RingTheory.QCalculus.Jet
 
 public import TauCeti.RingTheory.QCalculus.FormalProgression
-import TauCeti.RingTheory.QCalculus.JacobiTripleProduct
+import TauCeti.RingTheory.QCalculus.Jacobi.TripleProduct
 
 /-!
 # Formal Rogers–Ramanujan identities

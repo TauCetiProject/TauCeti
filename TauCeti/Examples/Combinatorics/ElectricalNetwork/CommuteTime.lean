@@ -55,11 +55,21 @@ noncomputable def unitPath : ElectricalNetwork (Fin 3) where
   symm i j := by fin_cases i <;> fin_cases j <;> rfl
   nonneg i j := by fin_cases i <;> fin_cases j <;> norm_num
 
+/-- The conductances of the unit path. -/
+theorem unitPath_cond (i j : Fin 3) :
+    unitPath.cond i j = ![![0, 1, 0], ![1, 0, 1], ![0, 1, 0]] i j :=
+  (rfl)
+
 /-- The triangle on `0, 1, 2` with unit conductances. -/
 noncomputable def unitTriangle : ElectricalNetwork (Fin 3) where
   cond i j := ![![0, 1, 1], ![1, 0, 1], ![1, 1, 0]] i j
   symm i j := by fin_cases i <;> fin_cases j <;> rfl
   nonneg i j := by fin_cases i <;> fin_cases j <;> norm_num
+
+/-- The conductances of the unit triangle. -/
+theorem unitTriangle_cond (i j : Fin 3) :
+    unitTriangle.cond i j = ![![0, 1, 1], ![1, 0, 1], ![1, 1, 0]] i j :=
+  (rfl)
 
 /-- The lazy unit path: the unit path `0 — 1 — 2` with a loop of conductance `c x` at every
 vertex `x`, so that its walk is the lazy version `(I + P) / 2` of the walk `P` of the unit

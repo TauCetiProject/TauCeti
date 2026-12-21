@@ -43,7 +43,7 @@ itself a quotient covering map for any group.
   sends the class of `[q]` to the class of `[q · γ]`.
 * `TauCeti.UniversalCover.subgroupCover`: the same cover, bundled as a connected covering space.
 * `TauCeti.UniversalCover.subgroupCoverBasepointFiber`: its distinguished fibre point.
-* `TauCeti.UniversalCover.subgroupQuotientTopHomeomorph`: the cover associated to the whole
+* `TauCeti.UniversalCover.subgroupQuotientHomeomorphOfEqTop`: the cover associated to the whole
   fundamental group is `X` itself.
 
 ## References
@@ -246,20 +246,20 @@ theorem subgroupCoverFiberEquivSubgroupQuotient_apply_basepoint
   Equiv.apply_symm_apply _ _
 
 /-- **The cover associated to the whole fundamental group is `X` itself.** The comparison is the
-descended endpoint projection, so this cover is the trivial one-sheeted cover. -/
-def subgroupQuotientTopHomeomorph [LocallyPathConnectedSpace X] [PathConnectedSpace X]
-    [SemilocallySimplyConnectedSpace X] (x₀ : X) :
-    SubgroupQuotient x₀ (⊤ : Subgroup (FundamentalGroup X x₀)) ≃ₜ X :=
-  (Equiv.ofBijective (subgroupQuotientProj x₀ ⊤) ⟨subgroupQuotientProj_top_injective x₀,
-    subgroupQuotientProj_surjective x₀ ⊤⟩).toHomeomorphOfContinuousOpen
-      (continuous_subgroupQuotientProj x₀ ⊤)
-      (isCoveringMap_subgroupQuotientProj x₀ ⊤).isLocalHomeomorph.isOpenMap
+descended endpoint projection, so the cover associated to a subgroup equal to `⊤` is the trivial
+one-sheeted cover. -/
+def subgroupQuotientHomeomorphOfEqTop [LocallyPathConnectedSpace X] [PathConnectedSpace X]
+    [SemilocallySimplyConnectedSpace X] (x₀ : X) {H : Subgroup (FundamentalGroup X x₀)}
+    (hH : H = ⊤) : SubgroupQuotient x₀ H ≃ₜ X :=
+  (Equiv.ofBijective (subgroupQuotientProj x₀ H)
+    (subgroupQuotientProj_bijective_of_eq_top x₀ hH)).toHomeomorphOfContinuousOpen
+      (continuous_subgroupQuotientProj x₀ H)
+      (isCoveringMap_subgroupQuotientProj x₀ H).isLocalHomeomorph.isOpenMap
 
 @[simp]
-theorem coe_subgroupQuotientTopHomeomorph [LocallyPathConnectedSpace X] [PathConnectedSpace X]
-    [SemilocallySimplyConnectedSpace X] (x₀ : X) :
-    ⇑(subgroupQuotientTopHomeomorph x₀) =
-      subgroupQuotientProj x₀ (⊤ : Subgroup (FundamentalGroup X x₀)) :=
+theorem coe_subgroupQuotientHomeomorphOfEqTop [LocallyPathConnectedSpace X] [PathConnectedSpace X]
+    [SemilocallySimplyConnectedSpace X] (x₀ : X) {H : Subgroup (FundamentalGroup X x₀)}
+    (hH : H = ⊤) : ⇑(subgroupQuotientHomeomorphOfEqTop x₀ hH) = subgroupQuotientProj x₀ H :=
   (rfl)
 
 end TauCeti.UniversalCover

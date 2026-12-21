@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.Localization.Integer
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Algebra.Order.Star.Rat
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -33,15 +35,19 @@ exactly when its blocks are. So is the `1 × 1` criterion: such a matrix over a 
 star-ordered ring without zero divisors is positive definite exactly when its single entry is
 positive. So is the positive definiteness of `1 + A Aᴴ` over a star-ordered ring with a proper
 star, such as `ℝ`, and the positive definiteness of a two-block diagonal matrix
-`fromBlocks A 0 0 D` exactly when both diagonal blocks are positive definite. On at most two
+`fromBlocks A 0 0 D` exactly when both diagonal blocks are positive definite, and, over a field,
+the Schur complement criterion for positive definiteness of `fromBlocks A B Bᴴ D`. On at most two
 indices over a linearly ordered ring with trivial star, a symmetric matrix is positive definite if
 its diagonal entries and order-two principal minors are positive.
 
 ## Main results
 
 * `Matrix.PosDef.of_isEmpty`: a matrix on an empty index type is positive definite.
-* `Matrix.posDef_blockDiagonal_iff`: a block-diagonal matrix is positive definite exactly when
+* `Matrix.posDef_blockDiagonal'_iff`, `Matrix.posDef_blockDiagonal_iff`: a block-diagonal matrix
+  (with blocks of varying or uniform sizes) is positive definite exactly when
   its blocks are.
+* `Matrix.posDef_of_forall_fiber`: a matrix vanishing between distinct fibres of a map is positive
+  definite when its square block on every fibre is.
 * `Matrix.posDef_fin_one_iff`: a `1 × 1` matrix is positive definite exactly when its single
   entry is positive.
 * `Matrix.IsSymm.posDef_of_card_le_two`: positive diagonal entries and order-two principal
@@ -52,6 +58,10 @@ its diagonal entries and order-two principal minors are positive.
   definite simultaneously.
 * `Matrix.posDef_fromBlocks_zero₁₂_zero₂₁_iff`: a block diagonal matrix is positive definite
   exactly when both diagonal blocks are.
+* `Matrix.posDef_fromBlocks₂₂_iff`: over a field, a block matrix whose lower diagonal block is
+  positive definite is positive definite exactly when its Schur complement is.
+* `Matrix.posDef_submatrix_equiv`: reindexing along an equivalence preserves positive
+  definiteness.
 * `Matrix.IsHermitian.posDef_one_add_mul_self`: `1 + A²` is positive definite for Hermitian `A`
   over such a ring.
 * `Matrix.PosDef.one_of_star_mul_self_pos` and
@@ -144,6 +154,26 @@ theorem posDef_fromBlocks_zero₁₂_zero₂₁_iff {m n R : Type*} [Ring R] [Pa
   · exact add_pos_of_pos_of_nonneg (hA'.2 hl)
       ((hD.posSemidef.submatrix ((↑) : p.2 → n)).dotProduct_mulVec_nonneg _)
 
+/-- Over a field, a Hermitian block matrix `fromBlocks A B Bᴴ D` with `D` positive definite is
+positive definite exactly when the Schur complement `A - B * D⁻¹ * Bᴴ` is. This is the positive
+definite counterpart of `Matrix.PosDef.fromBlocks₂₂`. -/
+theorem posDef_fromBlocks₂₂_iff {m n 𝕜 : Type*} [Finite m] [Fintype n] [DecidableEq n]
+    [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜] [StarOrderedRing 𝕜] [IsProperStar 𝕜]
+    (A : Matrix m m 𝕜) (B : Matrix m n 𝕜) {D : Matrix n n 𝕜} (hD : D.PosDef) [Invertible D] :
+    (fromBlocks A B Bᴴ D).PosDef ↔ (A - B * D⁻¹ * Bᴴ).PosDef := by
+  classical
+  have := Fintype.ofFinite m
+  -- Over a field, positive definite means positive semidefinite with nonzero determinant.
+  simp only [posDef_iff_posSemidef_and_mulVec_injective, mulVec_injective_iff_isUnit,
+    isUnit_iff_isUnit_det, PosDef.fromBlocks₂₂ _ _ hD, det_fromBlocks₂₂, invOf_eq_nonsing_inv,
+    IsUnit.mul_iff, isUnit_det_of_invertible, true_and]
+
+/-- Reindexing a matrix along an equivalence does not change positive definiteness. -/
+@[simp]
+theorem posDef_submatrix_equiv {m n R : Type*} [Ring R] [PartialOrder R] [StarRing R]
+    {M : Matrix n n R} (e : m ≃ n) : (M.submatrix e e).PosDef ↔ M.PosDef :=
+  ⟨fun h ↦ by simpa using h.submatrix e.symm.injective, fun h ↦ h.submatrix e.injective⟩
+
 end Matrix
 
 namespace TauCeti
@@ -179,32 +209,77 @@ theorem _root_.Matrix.PosDef.of_isEmpty {R : Type*} [Ring R] [PartialOrder R] [S
   ⟨_root_.Matrix.ext fun i _ ↦ isEmptyElim i,
     fun _ hx ↦ (hx (Finsupp.ext fun i ↦ isEmptyElim i)).elim⟩
 
-/-- **A block-diagonal matrix is positive definite exactly when each of its blocks is.** -/
-theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [PartialOrder R]
-    [StarRing R] [IsOrderedAddMonoid R] [Finite m] [Finite o] [DecidableEq o]
-    {M : o → _root_.Matrix m m R} :
-    (_root_.Matrix.blockDiagonal M).PosDef ↔ ∀ k, (M k).PosDef := by
-  have := Fintype.ofFinite m
+/-- The finite case of `Matrix.posDef_blockDiagonal'_iff`, where the quadratic form of a
+block-diagonal matrix is the sum of the quadratic forms of its blocks. -/
+private theorem posDef_blockDiagonal'_of_finite {R o : Type*} {m : o → Type*} [Ring R]
+    [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R] [Finite o] [∀ k, Finite (m k)]
+    [DecidableEq o] {M : ∀ k, _root_.Matrix (m k) (m k) R} (hM : ∀ k, (M k).PosDef) :
+    (_root_.Matrix.blockDiagonal' M).PosDef := by
   have := Fintype.ofFinite o
-  refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
-  · have hk : (_root_.Matrix.blockDiagonal M).submatrix (·, k) (·, k) = M k := by
-      ext
-      simp [_root_.Matrix.blockDiagonal_apply]
-    exact hk ▸ h.submatrix fun _ _ h ↦ (Prod.ext_iff.1 h).1
-  -- The quadratic form is the sum of the quadratic forms of the blocks.
+  have (k : o) : Fintype (m k) := Fintype.ofFinite (m k)
   rw [_root_.Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨_root_.Matrix.isHermitian_blockDiagonal_iff.2 fun k ↦ (hM k).isHermitian,
+  refine ⟨_root_.Matrix.isHermitian_blockDiagonal'_iff.2 fun k ↦ (hM k).isHermitian,
     fun x hx ↦ ?_⟩
-  have hsum : star x ⬝ᵥ (_root_.Matrix.blockDiagonal M *ᵥ x) =
-      ∑ k, star (fun i ↦ x (i, k)) ⬝ᵥ (M k *ᵥ fun i ↦ x (i, k)) := by
-    simp only [dotProduct, Pi.star_apply, _root_.Matrix.mulVec,
-      _root_.Matrix.blockDiagonal_apply, ite_mul, zero_mul, Fintype.sum_prod_type,
-      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.mul_sum]
-    exact Finset.sum_comm
-  obtain ⟨⟨i, k⟩, hik⟩ := Function.ne_iff.1 hx
-  rw [hsum]
+  obtain ⟨⟨k, i⟩, hik⟩ := Function.ne_iff.1 hx
+  have hstar (l : o) : (fun i ↦ (star x) ⟨l, i⟩) = star fun i ↦ x ⟨l, i⟩ :=
+    funext fun i ↦ by simp only [Pi.star_apply]
+  rw [_root_.Matrix.dotProduct_blockDiagonal'_mulVec]
+  simp only [hstar]
   exact Finset.sum_pos' (fun l _ ↦ (hM l).posSemidef.dotProduct_mulVec_nonneg _)
     ⟨k, Finset.mem_univ _, (hM k).dotProduct_mulVec_pos (Function.ne_iff.2 ⟨i, hik⟩)⟩
+
+/-- **A block-diagonal matrix with blocks of varying sizes is positive definite exactly when each
+of its blocks is.** There may be infinitely many blocks, each of any size: positive definiteness
+is checked on the finitely many blocks met by each finite principal submatrix. -/
+@[simp]
+theorem _root_.Matrix.posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} [Ring R]
+    [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R] [DecidableEq o]
+    {M : ∀ k, _root_.Matrix (m k) (m k) R} :
+    (_root_.Matrix.blockDiagonal' M).PosDef ↔ ∀ k, (M k).PosDef := by
+  classical
+  refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
+  · have hk : (_root_.Matrix.blockDiagonal' M).submatrix (Sigma.mk k) (Sigma.mk k) = M k := by
+      ext i j
+      simp [_root_.Matrix.blockDiagonal'_apply]
+    exact hk ▸ h.submatrix sigma_mk_injective
+  -- Restrict to the blocks met by a finite set `s` of indices, and to the indices of `s` in each.
+  let κ (s : Finset (Σ k, m k)) : Type _ :=
+    Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn
+  let f (s : Finset (Σ k, m k)) : κ s → Σ k, m k := Sigma.map Subtype.val fun _ ↦ Subtype.val
+  have hf_inj (s : Finset (Σ k, m k)) : Function.Injective (f s) :=
+    Subtype.val_injective.sigma_map (fun _ ↦ Subtype.val_injective)
+  refine (_root_.Matrix.posDef_iff_submatrix_of_forall_finset f hf_inj fun s ↦
+    ⟨s, fun x hx ↦ ⟨⟨⟨x.1, Finset.mem_image_of_mem _ hx⟩, x.2, by simpa using hx⟩, rfl⟩⟩).2
+    fun s ↦ ?_
+  simp only [f, _root_.Matrix.submatrix_blockDiagonal'_sigmaMap M Subtype.val_injective]
+  exact posDef_blockDiagonal'_of_finite fun k ↦ (hM k.val).submatrix Subtype.val_injective
+
+/-- **A block-diagonal matrix is positive definite exactly when each of its blocks is.** -/
+@[simp]
+theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [PartialOrder R]
+    [StarRing R] [IsOrderedAddMonoid R] [DecidableEq o] {M : o → _root_.Matrix m m R} :
+    (_root_.Matrix.blockDiagonal M).PosDef ↔ ∀ k, (M k).PosDef := by
+  rw [← _root_.Matrix.blockDiagonal'_submatrix_eq_blockDiagonal,
+    ← _root_.Matrix.posDef_blockDiagonal'_iff]
+  let e : m × o ≃ Σ _ : o, m := (Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm
+  have he : ⇑e = Prod.toSigma ∘ Prod.swap := by
+    funext ⟨_, _⟩
+    rfl
+  rw [← he]
+  exact _root_.Matrix.posDef_submatrix_equiv e
+
+/-- **A matrix that is block diagonal along the fibres of a map is positive definite when each of
+its blocks is.** If `M i j = 0` whenever `b i ≠ b j`, and the square block of `M` on every fibre
+`{i // b i = c}` is positive definite, then so is `M`. -/
+theorem _root_.Matrix.posDef_of_forall_fiber {R m ι : Type*} [Ring R] [PartialOrder R]
+    [StarRing R] [IsOrderedAddMonoid R] {M : _root_.Matrix m m R} (b : m → ι)
+    (hM : ∀ i j, b i ≠ b j → M i j = 0)
+    (hpd : ∀ c, (M.submatrix (Subtype.val : {i // b i = c} → m) Subtype.val).PosDef) :
+    M.PosDef := by
+  classical
+  rw [← _root_.Matrix.reindex_blockDiagonal'_toSquareBlock M hM, _root_.Matrix.reindex_apply]
+  exact (_root_.Matrix.posDef_submatrix_equiv (Equiv.sigmaFiberEquiv b).symm).mpr
+    (_root_.Matrix.posDef_blockDiagonal'_iff.mpr hpd)
 
 /-- **`1 + A Aᴴ` is positive definite** for every matrix `A` over a star-ordered ring with a
 proper star, such as `ℝ` or `ℂ`: it is the identity plus the positive semidefinite `A Aᴴ`. -/

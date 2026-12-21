@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Group.AddSubgroup.PositiveWeights
 public import TauCeti.LowDimTopology.Heegaard.Domain
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.AddSubgroup.ZMultiplesOne
 
 /-!
 # Heegaard triple diagrams: triangle domains and weak admissibility
@@ -74,6 +75,8 @@ implies the spin^c-wise conditions of Ozsváth and Szabó.
   periodic domains of the three diagrams, and their sums.
 * `TauCeti.HeegaardTripleRegionSystem.WeaklyAdmissible`: every nonzero sum of doubly periodic
   domains has both positive and negative coefficients.
+* `TauCeti.HeegaardTripleRegionSystem.withBasepoints`: the same triple with other basepoints, for
+  instance only some of the basepoints of a knot triple.
 
 ## Main results
 
@@ -85,6 +88,10 @@ implies the spin^c-wise conditions of Ozsváth and Szabó.
 * `TauCeti.HeegaardTripleRegionSystem.IsTriangleDomain.sub_mem_triplyPeriodicDomains_iff`: the
   triangle domains with given corners and basepoint multiplicities form a coset of the triply
   periodic domains.
+* `IsTriangleDomain.sub_mem_doublyPeriodicDomains_of_triplyPeriodicDomains_le` and
+  `IsTriangleDomain.sub_mem_doublyPeriodicDomains_sup_zmultiples_one`, in the same namespace:
+  when every triply periodic domain is a sum of doubly periodic domains, the triangle domains with
+  given corners lie in one class, up to copies of the whole surface in a singly pointed triple.
 * `TauCeti.HeegaardTripleRegionSystem.IsAlphaBetaDomainBetween.add_isTriangleDomain`,
   `TauCeti.HeegaardTripleRegionSystem.IsBetaGammaDomainBetween.add_isTriangleDomain` and
   `TauCeti.HeegaardTripleRegionSystem.IsTriangleDomain.add_isAlphaGammaDomainBetween`:
@@ -595,13 +602,65 @@ theorem IsTriangleDomain.add_isAlphaGammaDomainBetween (hE : T.IsTriangleDomain 
     ext (p | p) <;> simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, Pi.sub_apply,
       Pi.neg_apply, Pi.zero_apply] <;> ring
 
+/-- Adding copies of the whole surface to a triangle domain gives a triangle domain with the same
+corners. -/
+theorem IsTriangleDomain.add_zsmul_one (hD : T.IsTriangleDomain x y w D) (k : ℤ) :
+    T.IsTriangleDomain x y w (D + k • 1) := by
+  simpa only [isTriangleDomain_iff, map_add, map_zsmul, alphaBoundary_one, betaBoundary_one,
+    gammaBoundary_one, smul_zero, map_zero, add_zero] using hD
+
 end Domain
+
+section WithBasepoints
+
+variable {B : Type*} (b : B → Region)
+
+/-- The same curves and regions with the basepoints replaced by basepoints indexed by `B` in the
+regions `b`. Generators and triangle domains do not involve the basepoints, so they are those of
+`T`. Forgetting some of the basepoints is the case `b = T.basepoint ∘ ι`; for a doubly pointed
+triple this passes from the knot triple to the triple pointed at `w` only. -/
+abbrev withBasepoints : HeegaardTripleRegionSystem n PointAB PointBC PointAC Region B :=
+  { T with basepoint := b }
+
+@[simp]
+theorem withBasepoints_basepoint : (T.withBasepoints b).basepoint = b :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_alphaBeta : (T.withBasepoints b).alphaBeta = T.alphaBeta :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_betaGamma : (T.withBasepoints b).betaGamma = T.betaGamma :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_alphaGamma : (T.withBasepoints b).alphaGamma = T.alphaGamma :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_basepoint_self : T.withBasepoints T.basepoint = T :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_withBasepoints {B' : Type*} (b' : B' → Region) :
+    (T.withBasepoints b).withBasepoints b' = T.withBasepoints b' :=
+  (rfl)
+
+variable {T b} in
+/-- Being a triangle domain does not involve the basepoints. -/
+theorem isTriangleDomain_withBasepoints {x : T.alphaBeta.Generator} {y : T.betaGamma.Generator}
+    {w : T.alphaGamma.Generator} {D : Region → ℤ} :
+    (T.withBasepoints b).IsTriangleDomain x y w D ↔ T.IsTriangleDomain x y w D :=
+  Iff.rfl
+
+end WithBasepoints
 
 section Periodic
 
 variable {T}
 variable {x : T.alphaBeta.Generator} {y : T.betaGamma.Generator} {w : T.alphaGamma.Generator}
-  {D D' P : Region → ℤ}
+  {D D' E P : Region → ℤ}
 
 variable (T) in
 /-- The triply periodic domains: the domains with multiplicity zero at every basepoint whose
@@ -807,6 +866,25 @@ theorem IsTriangleDomain.of_sub_mem_doublyPeriodicDomains (hD : T.IsTriangleDoma
     (h : D' - D ∈ T.doublyPeriodicDomains) :
     T.IsTriangleDomain x y w D' ∧ ∀ z, D' (T.basepoint z) = D (T.basepoint z) :=
   hD.sub_mem_triplyPeriodicDomains_iff.mp (doublyPeriodicDomains_le_triplyPeriodicDomains h)
+
+/-- When every triply periodic domain is a sum of doubly periodic domains, two triangle domains with
+the same corners and basepoint multiplicities differ by a sum of doubly periodic domains. -/
+theorem IsTriangleDomain.sub_mem_doublyPeriodicDomains_of_triplyPeriodicDomains_le
+    (hle : T.triplyPeriodicDomains ≤ T.doublyPeriodicDomains) (hD : T.IsTriangleDomain x y w D)
+    (hE : T.IsTriangleDomain x y w E) (hz : ∀ z, E (T.basepoint z) = D (T.basepoint z)) :
+    E - D ∈ T.doublyPeriodicDomains :=
+  hle (hD.sub_mem_triplyPeriodicDomains_iff.mpr ⟨hE, hz⟩)
+
+/-- In a singly pointed triple, a triangle domain `E` with the corners of a triangle domain `D`
+differs from it by a sum of doubly periodic domains and copies of the whole surface, when every
+triply periodic domain is a sum of doubly periodic domains: `E - k Σ` has the basepoint
+multiplicity of `D` for `k = n_z(E) - n_z(D)`. -/
+theorem IsTriangleDomain.sub_mem_doublyPeriodicDomains_sup_zmultiples_one [Subsingleton Basepoint]
+    (hle : T.triplyPeriodicDomains ≤ T.doublyPeriodicDomains) (hD : T.IsTriangleDomain x y w D)
+    (hE : T.IsTriangleDomain x y w E) :
+    E - D ∈ T.doublyPeriodicDomains ⊔ AddSubgroup.zmultiples 1 :=
+  sub_mem_sup_zmultiples_one T.basepoint (fun _ hD k => hD.add_zsmul_one k)
+    (fun _ _ hD hE => hD.sub_mem_doublyPeriodicDomains_of_triplyPeriodicDomains_le hle hE) hD hE
 
 end Periodic
 

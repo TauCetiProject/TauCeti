@@ -21,10 +21,8 @@ The classical symbol `TauCeti.ClassicalSymbol.ofDifferentialSymbol` of a differe
 `P u = ∑ i ∈ s, bᵢ(x) (∂^{vᵢ} u)(x)` on `ℝⁿ` with smooth coefficients quantizes to `P` itself on
 Schwartz functions (`TauCeti.ClassicalSymbol.quantizeSchwartzValue_ofDifferentialSymbol`). This
 file shows that its kernel is supported on the diagonal: `Op(a) u (x)` only depends on `u` near
-`x`, so the operator has propagation at most `ε` and kernel supported within distance `R` of the
-diagonal for all `ε, R > 0`
-(`TauCeti.ClassicalSymbol.hasPropagationLE_toSymbol_ofDifferentialSymbol`,
-`TauCeti.ClassicalSymbol.hasNearDiagonalKernel_toSymbol_ofDifferentialSymbol`). No bound on the
+`x`, so the operator has kernel supported within distance `R` of the diagonal for all `R > 0`
+(`TauCeti.ClassicalSymbol.hasNearDiagonalKernel_toSymbol_ofDifferentialSymbol`). No bound on the
 coefficients uniform in the position is needed. On test functions the properly supported operator
 is again `P` (`TauCeti.ClassicalSymbol.quantizeTestFunctionCLM_ofDifferentialSymbol_apply`).
 
@@ -73,28 +71,21 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace
   (v : ∀ i, Fin (k i) → CoordinateSpace n) (b : ι → CoordinateSpace n → V →L[ℂ] W)
   (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i)) (hk : ∀ i ∈ s, k i ≤ M)
 
-/-- **Differential operators have arbitrarily small propagation.** The quantization of the
-classical symbol of a differential operator has propagation at most `ε` for every `ε > 0`: the
-value of `Op(a) u` at `x` only depends on the derivatives of `u` at `x`. -/
-theorem hasPropagationLE_toSymbol_ofDifferentialSymbol {ε : ℝ} (hε : 0 < ε) :
-    (ofDifferentialSymbol M s v b hb hk).toSymbol.HasPropagationLE ε := by
-  refine Symbol.hasPropagationLE_iff.2 fun u x hu ↦ ?_
+/-- **The kernel of a differential operator is supported on the diagonal.** The quantization of
+the classical symbol of a differential operator has kernel supported within distance `R` of the
+diagonal for every `R > 0` (it has arbitrarily small propagation: the value of `Op(a) u` at `x`
+only depends on the derivatives of `u` at `x`), so it acts on all distributions
+(`TauCeti.Symbol.quantizeDistribution`). -/
+theorem hasNearDiagonalKernel_toSymbol_ofDifferentialSymbol {R : ℝ} (hR : 0 < R) :
+    (ofDifferentialSymbol M s v b hb hk).toSymbol.HasNearDiagonalKernel R := by
+  refine Symbol.hasNearDiagonalKernel_iff.2 fun u x hu ↦ ?_
   have h0 : (u : CoordinateSpace n → V) =ᶠ[𝓝 x] 0 :=
-    Filter.eventually_of_mem (Metric.ball_mem_nhds x hε) hu
+    Filter.eventually_of_mem (Metric.ball_mem_nhds x hR) hu
   rw [coefficient_toSymbol_ofDifferentialSymbol,
     quantizeSchwartzValue_differentialSymbol_eq_sum_iteratedFDeriv]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [(h0.iteratedFDeriv ℝ (k i)).eq_of_nhds]
   simp
-
-/-- **The kernel of a differential operator is supported on the diagonal.** The quantization of
-the classical symbol of a differential operator has kernel supported within distance `R` of the
-diagonal for every `R > 0`, so it acts on all distributions
-(`TauCeti.Symbol.quantizeDistribution`). -/
-theorem hasNearDiagonalKernel_toSymbol_ofDifferentialSymbol {R : ℝ} (hR : 0 < R) :
-    (ofDifferentialSymbol M s v b hb hk).toSymbol.HasNearDiagonalKernel R :=
-  Symbol.hasNearDiagonalKernel_iff.2 (Symbol.hasPropagationLE_iff.1
-    (hasPropagationLE_toSymbol_ofDifferentialSymbol M s v b hb hk hR))
 
 /-- **Differential operators on test functions.** On a test function `u`, the quantization of the
 classical symbol of a differential operator is the differential operator,
@@ -142,20 +133,21 @@ private theorem integral_inner_quantizeTestFunctionCLM_ofDifferentialSymbol
       hk).toSymbol.HasNearDiagonalKernel R) (u φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)) :
     ∫ x, inner ℂ (Symbol.quantizeTestFunctionCLM ha u x) (φ x) =
       ∫ x, inner ℂ (u x) ((∑ i ∈ t, (starRingEnd ℂ (c i) * (-1) ^ k i) •
-        ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ)) x) := by
+        ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM _ _ _ (g i) φ)) x) := by
   have hOp (x : CoordinateSpace n) : inner ℂ (Symbol.quantizeTestFunctionCLM ha u x) (φ x) =
       ∑ i ∈ t, starRingEnd ℂ (c i) *
-        innerPairing ((∂^{m i} u) x) (TestFunction.smulLeftCLM (hg i) φ x) := by
+        innerPairing ((∂^{m i} u) x) (TestFunction.smulLeftCLM _ _ _ (g i) φ x) := by
     rw [quantizeTestFunctionCLM_ofDifferentialSymbol_apply, sum_inner]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [smul_apply, ContinuousLinearMap.id_apply, innerPairing_apply,
-      TestFunction.smulLeftCLM_apply, RCLike.inner_apply', Complex.real_smul, smul_eq_mul]
+      TestFunction.smulLeftCLM_apply_apply (hg i), RCLike.inner_apply', Complex.real_smul,
+      smul_eq_mul]
     simp only [map_mul, Complex.conj_ofReal]
     ring
   have hψ (x : CoordinateSpace n) : inner ℂ (u x) ((∑ i ∈ t, (starRingEnd ℂ (c i) * (-1) ^ k i) •
-      ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ)) x) =
+      ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM _ _ _ (g i) φ)) x) =
         ∑ i ∈ t, (starRingEnd ℂ (c i) * (-1) ^ k i) *
-          innerPairing (u x) ((∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ)) x) := by
+          innerPairing (u x) ((∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM _ _ _ (g i) φ)) x) := by
     simp only [sum_apply, smul_apply, smul_eq_mul, innerPairing_apply, RCLike.inner_apply',
       Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -178,10 +170,10 @@ theorem adjointTestFunctionCLM_ofDifferentialSymbol (hg : ∀ i, ContDiff ℝ �
       hk).toSymbol.HasNearDiagonalKernel R) (φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)) :
     Symbol.adjointTestFunctionCLM ha φ =
       ∑ i ∈ t, (starRingEnd ℂ (c i) * (-1) ^ k i) •
-        ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ) := by
+        ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM _ _ _ (g i) φ) := by
   set A := Symbol.adjointTestFunctionCLM ha φ
   set ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ) := ∑ i ∈ t, (starRingEnd ℂ (c i) * (-1) ^ k i) •
-    ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ)
+    ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM _ _ _ (g i) φ)
   -- Both `A` and `ψ` are formal adjoints of `Op(a)` on `φ`, so they have the same integrals against
   -- every real test function `χ`.
   have hae : ∀ᵐ x, A x = ψ x := ae_eq_of_integral_contDiff_smul_eq
@@ -203,22 +195,22 @@ theorem quantizeDistribution_ofDifferentialSymbol (hg : ∀ i, ContDiff ℝ ∞ 
     (ha : (ofDifferentialSymbol M t m (fun i x ↦ (c i * g i x) • ContinuousLinearMap.id ℂ ℂ) hb
       hk).toSymbol.HasNearDiagonalKernel R) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
     Symbol.quantizeDistribution ha T =
-      ∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T) := by
+      ∑ i ∈ t, c i • Distribution.smulLeftCLM _ _ _ (g i) (∂^{m i} T) := by
   ext φ
   rw [Symbol.quantizeDistribution_apply, adjointTestFunctionCLM_ofDifferentialSymbol hg]
   -- The transpose `conj (Op(a)* φ)` of a real test function `φ` is real.
-  have hφ (i : ι) : ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i)
+  have hφ (i : ι) : ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM _ _ _ (g i)
       (TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM φ)) = TestFunction.postcompCLM (𝕜 := ℝ)
-        ofRealCLM (∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ)) := by
+        ofRealCLM (∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM _ _ _ (g i) φ)) := by
     rw [← TestFunction.iteratedLineDerivOp_postcompCLM]
     congr 1
     ext x
-    simp
+    simp [hg i]
   have htest : TestFunction.postcompCLM (𝕜 := ℝ) conjCLE.toContinuousLinearMap
       (∑ i ∈ t, (starRingEnd ℂ (c i) * (-1) ^ k i) • ∂^{m i ∘ Fin.rev}
-        (TestFunction.smulLeftCLM (hg i) (TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM φ))) =
+        (TestFunction.smulLeftCLM _ _ _ (g i) (TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM φ))) =
       ∑ i ∈ t, (c i * (-1) ^ k i) • TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM
-        (∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ)) := by
+        (∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM _ _ _ (g i) φ)) := by
     ext x
     simp [hφ, sum_apply]
   rw [htest]

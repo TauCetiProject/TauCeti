@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Algebra.Group.Subgroup.Normalizer
-public import TauCeti.GroupTheory.Commutator
+public import TauCeti.GroupTheory.Commutator.Basic
 public import TauCeti.GroupTheory.PLowerCentralSeries
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Characteristic
 public import TauCeti.Topology.Algebra.Group.Subgroup
@@ -693,7 +693,7 @@ theorem top_pLowerCentralSeries_multiplicative_zmod_pow_eq_bot (n : ℕ) :
     (⊤ : Subgroup (Multiplicative (ZMod (p ^ n)))).pLowerCentralSeries p n = ⊥ := by
   rw [Subgroup.top_pLowerCentralSeries_eq_range_powMonoidHom, MonoidHom.range_eq_bot_iff]
   refine MonoidHom.ext fun x ↦ ?_
-  rw [powMonoidHom_apply, MonoidHom.one_apply, ← ofAdd_toAdd x, ← ofAdd_nsmul, nsmul_eq_mul,
+  rw [powMonoidHom_apply, one_apply, ← ofAdd_toAdd x, ← ofAdd_nsmul, nsmul_eq_mul,
     ZMod.natCast_self, zero_mul, ofAdd_zero]
 
 variable {H : Type*} [Group H] [TopologicalSpace H] [DiscreteTopology H]

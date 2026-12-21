@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.RungeKutta.ImplicitEuler
+public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Euler
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
@@ -41,7 +41,7 @@ theorem isIntegralCurveOn_sq (κ : ℝ) (s : Set ℝ) :
 theorem lipschitzOnWith_protheroRobinson_sq (κ : ℝ) (s : Set ℝ) :
     LipschitzOnWith 2 (fun r ↦ protheroRobinson κ r (r ^ 2)) s := by
   refine (LipschitzWith.of_dist_le_mul fun x z ↦ ?_).lipschitzOnWith
-  simp [protheroRobinson, Real.dist_eq, ← mul_sub, abs_mul]
+  simp [protheroRobinson, Real.dist_eq]
 
 /-- For `κ ≤ 0` the Prothero–Robinson field is dissipative:
 `⟪f r u - f r v, u - v⟫ = κ (u - v)² ≤ 0`. -/

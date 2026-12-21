@@ -11,8 +11,8 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Instances.Matrix
 -- Non-public: used only inside proofs.
 import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.ContinuousMap.Algebra
 import TauCeti.RepresentationTheory.Semisimple.TraceForm
+import TauCeti.RepresentationTheory.Trace.Coefficient
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -87,13 +87,14 @@ theorem continuous_linearMap_apply_of_continuous_character_of_nondegenerate
     (hρ : ∀ f ∈ Submodule.span k (Set.range ρ), (∀ g, LinearMap.trace k V (f * ρ g) = 0) → f = 0)
     (hχ : Continuous ρ.character) (φ : Module.End k V →ₗ[k] k) :
     Continuous fun g ↦ φ (ρ g) := by
-  have : ContinuousNeg k := ContinuousNeg.of_continuousConstSMul k k
-  have : IsTopologicalAddGroup k := {}
-  -- Each translate of the character is continuous, and the carrier of `continuousSubmodule` is
-  -- by definition the set of continuous functions, so this is membership in that subspace.
-  have hU (h : G) : (fun g ↦ ρ.character (g * h)) ∈ continuousSubmodule G k k :=
-    (hχ.comp (continuous_const_smul (MulOpposite.op h))).congr fun g ↦ by simp [character]
-  exact dual_apply_mem_of_forall_character_mul_mem ρ hρ (continuousSubmodule G k k) hU φ
+  obtain ⟨c, hc⟩ := ρ.exists_forall_apply_eq_sum_character_of_nondegenerate hρ φ
+  simp only [hc, Finsupp.sum]
+  refine continuous_finsetSum _ fun h _ ↦ ?_
+  have hmul : Continuous (fun g : G ↦ g * h) := by
+    simpa only [op_smul_eq_mul] using
+      (continuous_const_smul (MulOpposite.op h) : Continuous (fun x : G ↦ MulOpposite.op h • x))
+  refine ((hχ.comp hmul).const_smul (c h)).congr fun g ↦ ?_
+  rw [Pi.smul_apply, Function.comp_apply, smul_eq_mul]
 
 /-- **The linear functionals of a semisimple representation are as continuous as its character.**
 Over a topological field of characteristic zero, if `ρ` is a finite-dimensional semisimple

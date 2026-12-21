@@ -40,7 +40,8 @@ has no negative powers of `U`, so it pairs to zero with every `b`, and the pairi
 (`TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_mk`). On the bases it pairs the class of
 `U⁻ᵏ⁻¹ x` with `Uᵏ x` and kills all other pairs of basis chains
 (`TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_mk_single_single`), and `U` is self-adjoint
-for it (`TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_X_smul`).
+for it (`TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_X_smul`), hence so is every power
+`U ^ k` (`TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_X_pow_smul`).
 
 * **Degrees.** With the negated grading on `-Y`, the class of `U⁻ᵏ⁻¹ x` has degree
   `-gr(x) + 2 k + 2`, and `Uᵏ x` has degree `gr(x) - 2 k`; their degrees add up to `2`. So the
@@ -72,7 +73,9 @@ domains, and `∂⁻ ∘ ∂⁻ = 0` is a hypothesis.
   `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_mk_single_T` and
   `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_mk_single_single`: the pairing on basis
   chains, which reads off coefficients.
-* `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_X_smul`: `U` is self-adjoint for the pairing.
+* `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_X_smul` and
+  `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_X_pow_smul`: `U` and its powers are
+  self-adjoint for the pairing.
 * `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_plusDifferential`: the plus differential of
   `-Y` is adjoint to the minus differential of `Y`.
 * `TauCeti.HeegaardRegionSystem.eq_zero_of_forall_swapPlusMinusPairing_eq_zero_left` and
@@ -182,7 +185,9 @@ theorem swapPlusMinusPairing_mk_single_single [DecidableEq H.Generator] (x y : H
   rw [swapPlusMinusPairing_mk_single_X_pow]
   by_cases hxy : x = y
   · subst hxy
-    simp [T_apply, eq_sub_iff_add_eq]
+    simp only [Finsupp.single_eq_same, Int.reduceNeg, T_apply, true_and]
+    congr 1
+    exact propext ⟨fun h => by omega, fun h => by omega⟩
   · simp [hxy, Finsupp.single_eq_of_ne (H.swapGeneratorEquiv.injective.ne hxy).symm]
 
 /-- **`U` is self-adjoint for the pairing**: `⟨U v, b⟩ = ⟨v, U b⟩`, the action of `U` on `CF⁺` of
@@ -194,9 +199,23 @@ theorem swapPlusMinusPairing_X_smul (v : (H.swap.Generator →₀ R[T;T⁻¹]) �
   induction v using Submodule.Quotient.induction_on with | H a => ?_
   rw [← Submodule.Quotient.mk_smul, swapPlusMinusPairing_mk, swapPlusMinusPairing_mk]
   refine Finset.sum_congr rfl fun x _ => ?_
-  simp only [Finsupp.smul_apply, Algebra.smul_def, map_mul, algebraMap_eq_toLaurent,
+  simp only [smul_apply, Algebra.smul_def, map_mul, algebraMap_eq_toLaurent,
     Algebra.algebraMap_self, RingHom.id_apply]
   rw [mul_left_comm, mul_assoc]
+
+/-- **`U ^ k` is self-adjoint for the pairing**: `⟨U ^ k v, b⟩ = ⟨v, U ^ k b⟩`. -/
+theorem swapPlusMinusPairing_X_pow_smul (k : ℕ)
+    (v : (H.swap.Generator →₀ R[T;T⁻¹]) ⧸ H.swap.minusLattice R) (b : H.Generator →₀ R[X]) :
+    H.swapPlusMinusPairing R ((X : R[X]) ^ k • v) b =
+      H.swapPlusMinusPairing R v ((X : R[X]) ^ k • b) := by
+  induction k generalizing b with
+  | zero => simp only [pow_zero, one_smul]
+  | succ k ih =>
+    calc H.swapPlusMinusPairing R ((X : R[X]) ^ (k + 1) • v) b
+        = H.swapPlusMinusPairing R ((X : R[X]) ^ k • v) ((X : R[X]) • b) := by
+          rw [pow_succ', mul_smul, swapPlusMinusPairing_X_smul]
+      _ = H.swapPlusMinusPairing R v ((X : R[X]) ^ (k + 1) • b) := by
+          rw [ih, pow_succ, mul_smul]
 
 /-! ### Nondegeneracy in each degree -/
 
@@ -270,7 +289,7 @@ theorem swapPlusMinusPairing_plusDifferential (χ : Region → ℤ)
   simp only [infinityDifferential_apply, minusDifferential_apply, minusCoefficient_swap_eq,
     Equiv.symm_apply_apply]
   simp only [Finsupp.sum_fintype, zero_mul, implies_true, map_sum, map_mul, Finset.sum_mul,
-    Finset.mul_sum, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+    Finset.mul_sum, AddMonoidAlgebra.coeff_sum, sum_apply]
   -- Index the generators of the diagram of `-Y` by those of `Y`, and exchange the two sums.
   refine (Finset.sum_congr rfl fun x _ => (Equiv.sum_comp H.swapGeneratorEquiv _).symm).trans ?_
   simp only [Equiv.symm_apply_apply]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
+public import TauCeti.Algebra.Homology.DG.Ungraded
 public import TauCeti.RingTheory.GradedAlgebra.TensorProduct
 
 import Mathlib.Tactic.LinearCombination
@@ -43,6 +44,9 @@ has degree one the second summand carries the twist `a ↦ (-1) ^ |a| a` on the 
   `GradedTensorProduct.comm` commutes with the tensor differential.
 * `TauCeti.dgTensorAlgHom_ext`: morphisms of differential graded algebras out of the tensor product
   are determined by their restrictions to the two factors.
+* `TauCeti.isDGAlgebra_ungradedTensorDifferential`: in characteristic two the Koszul sign is `1`,
+  and the ordinary tensor product `A ⊗[R] B`, graded by total degree, with the differential
+  `d_A ⊗ 1 + 1 ⊗ d_B`, is a differential graded algebra.
 
 Only the left factor of a pure tensor has to be homogeneous for the sign rule, and only the left
 factor of a product has to be homogeneous for the Leibniz rule, exactly as in the one-factor
@@ -105,6 +109,17 @@ theorem dgTensorDifferential_tmul_of_mem {p : ℤ} {a : A} (ha : a ∈ 𝒜 p) (
   congr 1
   rw [gradedTensor_smul_tmul, negOnePow_smul_eq_negOnePowCast_smul (R := R),
     negOnePowCast_eq_intCast, one_mul]
+
+/-- When `d_B` annihilates `1`, the differential of `a ᵍ⊗ₜ 1` is `d_A a ᵍ⊗ₜ 1`. -/
+theorem dgTensorDifferential_tmul_one (hB : dB 1 = 0) (a : A) :
+    dgTensorDifferential 𝒜 ℬ dA dB (a ᵍ⊗ₜ[R] (1 : B)) = dA a ᵍ⊗ₜ[R] (1 : B) := by
+  rw [dgTensorDifferential_tmul, hB, gradedTensor_tmul_zero, add_zero]
+
+/-- When `d_A` annihilates `1`, the differential of `1 ᵍ⊗ₜ b` is `1 ᵍ⊗ₜ d_B b`. -/
+theorem dgTensorDifferential_one_tmul (hA : dA 1 = 0) (b : B) :
+    dgTensorDifferential 𝒜 ℬ dA dB ((1 : A) ᵍ⊗ₜ[R] b) = (1 : A) ᵍ⊗ₜ[R] dB b := by
+  rw [dgTensorDifferential_tmul_of_mem (SetLike.one_mem_graded 𝒜), hA, gradedTensor_zero_tmul,
+    zero_add, Int.negOnePow_zero, one_smul]
 
 /-- The Koszul symmetry of the graded tensor product commutes with its differential whenever
 the two factor maps have degree one. -/
@@ -248,7 +263,7 @@ noncomputable def dgTensorIncludeLeft (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgeb
   toGradedAlgHom := gradedTensorIncludeLeft 𝒜 ℬ
   map_d' a := by
     simp only [gradedTensorIncludeLeft_apply]
-    rw [dgTensorDifferential_tmul, hB.map_one_eq_zero, gradedTensor_tmul_zero, add_zero]
+    exact dgTensorDifferential_tmul_one hB.map_one_eq_zero a
 
 @[simp]
 theorem dgTensorIncludeLeft_apply (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) (a : A) :
@@ -265,8 +280,7 @@ noncomputable def dgTensorIncludeRight (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlge
   toGradedAlgHom := gradedTensorIncludeRight 𝒜 ℬ
   map_d' b := by
     simp only [gradedTensorIncludeRight_apply]
-    rw [dgTensorDifferential_tmul_of_mem (SetLike.one_mem_graded 𝒜), hA.map_one_eq_zero,
-      gradedTensor_zero_tmul, zero_add, Int.negOnePow_zero, one_smul]
+    exact dgTensorDifferential_one_tmul hA.map_one_eq_zero b
 
 @[simp]
 theorem dgTensorIncludeRight_apply (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) (b : B) :
@@ -372,5 +386,35 @@ theorem dgTensorMap_comp {A'' B'' : Type*} [Ring A''] [Ring B''] [Algebra R A'']
     (DGAlgHom.ext fun _ ↦ by simp)
 
 end Map
+
+section CharTwo
+
+/-- **The unsigned tensor product of differential graded algebras in characteristic two.** Over a
+ring of characteristic two the Koszul signs disappear: the ordinary tensor product `A ⊗[R] B`, with
+its unsigned multiplication and the total-degree grading (`TauCeti.tensorProductGradedAlgebra`),
+is a differential graded algebra for the differential `d_A ⊗ 1 + 1 ⊗ d_B`
+(`TauCeti.ungradedTensorDifferential`). -/
+theorem isDGAlgebra_ungradedTensorDifferential [CharP R 2] (hA : IsDGAlgebra 𝒜 dA)
+    (hB : IsDGAlgebra ℬ dB) :
+    letI := tensorProductGradedAlgebra 𝒜 ℬ
+    IsDGAlgebra ((InternalGrading.ofDecomposition 𝒜).tensorProduct
+      (InternalGrading.ofDecomposition ℬ)).piece (ungradedTensorDifferential dA dB) := by
+  let _ := tensorProductGradedAlgebra 𝒜 ℬ
+  have hu := hA.toIsNonUnitalDGAlgebra.isUngradedDGAlgebra.tensorProduct
+    hB.toIsNonUnitalDGAlgebra.isUngradedDGAlgebra
+  refine ⟨fun {n x} hx ↦ ?_, hu.map_map, fun {p a} _ b ↦ ?_⟩
+  · refine InternalGrading.tensorProduct_piece_le _ _ (C := Submodule.comap
+      (ungradedTensorDifferential dA dB) (((InternalGrading.ofDecomposition 𝒜).tensorProduct
+        (InternalGrading.ofDecomposition ℬ)).piece (n + 1))) (fun p a ha b hb ↦ ?_) hx
+    rw [InternalGrading.ofDecomposition_piece] at ha hb
+    rw [Submodule.mem_comap, ungradedTensorDifferential_tmul]
+    refine add_mem ?_ ?_
+    · simpa only [show p + 1 + (n - p) = n + 1 by ring] using
+        InternalGrading.tmul_mem_tensorProduct_ofDecomposition 𝒜 ℬ (hA.map_mem ha) hb
+    · simpa only [show p + (n - p + 1) = n + 1 by ring] using
+        InternalGrading.tmul_mem_tensorProduct_ofDecomposition 𝒜 ℬ ha (hB.map_mem hb)
+  · rw [hu.map_mul, negOnePow_smul_eq_self_of_neg_one_eq_one (R := R) (CharTwo.neg_eq 1)]
+
+end CharTwo
 
 end TauCeti

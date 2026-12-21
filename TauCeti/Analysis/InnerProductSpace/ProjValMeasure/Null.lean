@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Additivity
 public import Mathlib.MeasureTheory.OuterMeasure.AE
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Null sets of a projection-valued measure
@@ -15,7 +17,8 @@ A projection-valued measure `P` has a diagonal scalar measure `P.diag ξ` for ea
 The filter `P.ae` records sets that are conull for *every* diagonal measure. A measurable set
 is null for this filter precisely when its spectral projection vanishes. Likewise, a vector is fixed
 by the spectral projection of a measurable set exactly when its diagonal measure does not charge
-the complement.
+the complement, and a subspace `U` contains a vector charged on `B` exactly when `P(B)` does not
+vanish on `U`.
 Consequently, vectors with mutually singular diagonal measures are spectrally orthogonal, and
 their diagonal measures add.
 
@@ -47,6 +50,21 @@ theorem proj_compl_eq_id_of_proj_eq_zero (P : ProjValMeasure X H)
     {B : Set X} (hB : MeasurableSet B) (hzero : P.proj B hB = 0) :
     P.proj Bᶜ hB.compl = ContinuousLinearMap.id ℂ H := by
   rw [P.proj_compl B hB, hzero, sub_zero]
+
+/-- The spectral projection of the whole space vanishes exactly when the Hilbert space is
+trivial, because that projection is the identity. -/
+theorem proj_univ_eq_zero_iff (P : ProjValMeasure X H) :
+    P.proj Set.univ MeasurableSet.univ = 0 ↔ Subsingleton H := by
+  constructor
+  · intro hzero
+    have hid : (ContinuousLinearMap.id ℂ H) = 0 := by
+      simpa only [P.proj_univ] using hzero
+    have hall : ∀ x : H, x = 0 := fun x => by
+      simpa using congrArg (fun C : H →L[ℂ] H => C x) hid
+    exact ⟨fun a b => by rw [hall a, hall b]⟩
+  · intro _
+    ext x
+    exact Subsingleton.elim _ _
 
 /-- The filter of sets conull for every diagonal measure of the PVM. -/
 noncomputable def ae (P : ProjValMeasure X H) : Filter X :=
@@ -100,6 +118,49 @@ theorem proj_eq_zero_iff_compl_mem_ae (P : ProjValMeasure X H)
     P.proj s hs = 0 ↔ sᶜ ∈ P.ae := by
   rw [P.proj_eq_zero_iff_forall_diag_apply_eq_zero s hs, P.compl_mem_ae_iff]
 
+/-- Two measurable sets with the same spectral projection differ only on a PVM-null set:
+everything in the first and not the second is PVM-null. -/
+private theorem compl_diff_mem_ae_of_proj_eq (P : ProjValMeasure X H) {A B : Set X}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (h : P.proj A hA = P.proj B hB) :
+    (A \ B)ᶜ ∈ P.ae := by
+  refine (P.proj_eq_zero_iff_compl_mem_ae _ (hA.diff hB)).mp ?_
+  rw [P.proj_congr (Set.sdiff_eq A B) (hA.diff hB) (hA.inter hB.compl),
+    ← P.proj_inter A Bᶜ hA hB.compl, h,
+    P.proj_mul_eq_zero_of_disjoint hB hB.compl disjoint_compl_right]
+
+/-- Splitting a measurable set along another one adds its projections. -/
+private theorem proj_eq_proj_inter_add_proj_sdiff (P : ProjValMeasure X H) {A B : Set X}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    P.proj A hA = P.proj (A ∩ B) (hA.inter hB) + P.proj (A \ B) (hA.diff hB) := by
+  rw [← P.proj_union (hA.inter hB) (hA.diff hB) (Set.disjoint_sdiff_right.mono_left
+    Set.inter_subset_right)]
+  exact P.proj_congr (Set.inter_union_sdiff A B).symm hA _
+
+/-- **Two measurable sets have the same spectral projection exactly when they agree
+PVM-almost everywhere.** -/
+theorem proj_eq_proj_iff_ae_eq (P : ProjValMeasure X H) {A B : Set X}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    P.proj A hA = P.proj B hB ↔ A =ᶠ[P.ae] B := by
+  constructor
+  · intro h
+    rw [Filter.eventuallyEqSet_iff]
+    filter_upwards [P.compl_diff_mem_ae_of_proj_eq hA hB h,
+      P.compl_diff_mem_ae_of_proj_eq hB hA h.symm] with x hx hx'
+    simp only [Set.mem_compl_iff, Set.mem_sdiff, not_and, not_not] at hx hx'
+    exact ⟨hx, hx'⟩
+  · intro h
+    have hnull : ∀ {C D : Set X} (hC : MeasurableSet C) (hD : MeasurableSet D),
+        C =ᶠ[P.ae] D → P.proj (C \ D) (hC.diff hD) = 0 := by
+      intro C D hC hD hCD
+      refine (P.proj_eq_zero_iff_compl_mem_ae _ (hC.diff hD)).mpr ?_
+      rw [Filter.eventuallyEqSet_iff] at hCD
+      filter_upwards [hCD] with x hx
+      simp only [Set.mem_compl_iff, Set.mem_sdiff, not_and, not_not]
+      exact hx.mp
+    rw [P.proj_eq_proj_inter_add_proj_sdiff hA hB, P.proj_eq_proj_inter_add_proj_sdiff hB hA,
+      hnull hA hB h, hnull hB hA h.symm, add_zero, add_zero]
+    exact P.proj_congr (Set.inter_comm A B) _ _
+
 /-- PVM-null measurable sets are downward closed. -/
 theorem proj_eq_zero_of_subset (P : ProjValMeasure X H)
     {s t : Set X} (hst : s ⊆ t) (hs : MeasurableSet s)
@@ -114,6 +175,67 @@ theorem proj_eq_zero_of_subset (P : ProjValMeasure X H)
 theorem diag_apply_eq_zero_iff (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
     (ξ : H) : P.diag ξ B = 0 ↔ P.proj B hB ξ = 0 := by
   rw [← P.enorm_sq_proj_apply _ hB, pow_eq_zero_iff two_ne_zero, eNorm_eq_zero]
+
+/-- Some vector of a subspace `U` is charged on `B` by its diagonal measure exactly when
+`P(B) Q ≠ 0` for the orthogonal projection `Q` onto `U`. -/
+theorem exists_mem_diag_pos_iff (P : ProjValMeasure X H) {U : Submodule ℂ H}
+    [U.HasOrthogonalProjection] {B : Set X} (hB : MeasurableSet B) :
+    (∃ f ∈ U, 0 < P.diag f B) ↔ P.proj B hB * U.starProjection ≠ 0 := by
+  simp [Submodule.mul_starProjection_eq_zero_iff, pos_iff_ne_zero, P.diag_apply_eq_zero_iff hB]
+
+/-- The diagonal measure of a vector in a family's closed linear span is dominated by
+its sum of diagonal measures, without countability or ambient totality assumptions. -/
+theorem absolutelyContinuous_diag_sum_of_mem_topologicalClosure_span {J : Type*}
+    (P : ProjValMeasure X H) (u : J → H) (x : H)
+    (hx : x ∈ (Submodule.span ℂ (Set.range u)).topologicalClosure) :
+    P.diag x ≪ Measure.sum (fun j => P.diag (u j)) := by
+  refine Measure.AbsolutelyContinuous.mk fun B hB hzero => ?_
+  have hfamily := (Measure.sum_apply_eq_zero' hB).1 hzero
+  have hmaps : Set.EqOn (P.proj B hB) (0 : H →L[ℂ] H) (Set.range u) := by
+    rintro _ ⟨j, rfl⟩
+    simpa only [zero_apply] using
+      (P.diag_apply_eq_zero_iff hB (u j)).1 (hfamily j)
+  have hx' : x ∈ closure (Submodule.span ℂ (Set.range u) : Set H) := by
+    rw [← Submodule.topologicalClosure_coe]
+    exact hx
+  apply (P.diag_apply_eq_zero_iff hB x).2
+  simpa only [zero_apply] using
+    ContinuousLinearMap.eqOn_closure_span hmaps hx'
+
+/-- Every diagonal measure is dominated by the sum of a densely spanning family's
+measures, even when the family is uncountable. -/
+theorem absolutelyContinuous_diag_sum_of_dense_span {J : Type*}
+    (P : ProjValMeasure X H) (u : J → H)
+    (htotal : (Submodule.span ℂ (Set.range u)).topologicalClosure = ⊤) (x : H) :
+    P.diag x ≪ Measure.sum (fun j => P.diag (u j)) := by
+  apply P.absolutelyContinuous_diag_sum_of_mem_topologicalClosure_span u x
+  rw [htotal]
+  exact Submodule.mem_top
+
+/-- A family with dense linear span detects every zero measurable spectral projection. -/
+theorem proj_eq_zero_iff_forall_diag_apply_eq_zero_of_dense_span {J : Type*}
+    (P : ProjValMeasure X H) (u : J → H)
+    (htotal : (Submodule.span ℂ (Set.range u)).topologicalClosure = ⊤)
+    {B : Set X} (hB : MeasurableSet B) :
+    P.proj B hB = 0 ↔ ∀ j, P.diag (u j) B = 0 := by
+  refine ⟨fun h j => (P.proj_eq_zero_iff_forall_diag_apply_eq_zero B hB).1 h (u j),
+    fun h => ?_⟩
+  apply (P.proj_eq_zero_iff_forall_diag_apply_eq_zero B hB).2
+  intro x
+  exact P.absolutelyContinuous_diag_sum_of_dense_span u htotal x
+    ((Measure.sum_apply_eq_zero' hB).2 h)
+
+/-- The sum of a countable densely spanning family's diagonal measures has exactly
+the PVM's almost-everywhere filter, including nonmeasurable failure sets. -/
+theorem ae_diag_sum_eq_ae_of_dense_span {J : Type*} [Countable J]
+    (P : ProjValMeasure X H) (u : J → H)
+    (htotal : (Submodule.span ℂ (Set.range u)).topologicalClosure = ⊤) :
+    MeasureTheory.ae (Measure.sum (fun j => P.diag (u j))) = P.ae := by
+  apply le_antisymm
+  · rw [Measure.ae_sum_eq]
+    exact iSup_le fun j => P.ae_diag_le_ae (u j)
+  · exact iSup_le fun x =>
+      (P.absolutelyContinuous_diag_sum_of_dense_span u htotal x).ae_le
 
 /-- A vector is fixed by the spectral projection of `B` iff its diagonal measure does not charge
 the complement of `B`. -/

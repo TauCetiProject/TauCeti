@@ -88,10 +88,9 @@ variable (R : Type u) [Ring R] [TopologicalSpace R]
 def resolutionFunctor (n : ℕ) :
     TopRep.{max v w} R G ⥤ TopRep.{max v w} R G where
   obj X := resolutionX X n
-  map f := _root_.ContinuousCohomology.resolutionMap (ContinuousMonoidHom.id G) f n
-  map_id X := _root_.ContinuousCohomology.resolutionMap_id X n
-  map_comp f g := _root_.ContinuousCohomology.resolutionMap_comp
-    (ContinuousMonoidHom.id G) (ContinuousMonoidHom.id G) f g n
+  map f := _root_.ContinuousCohomology.resolutionMap f n
+  map_id _ := _root_.ContinuousCohomology.resolutionMap_id n
+  map_comp f g := _root_.ContinuousCohomology.resolutionMap_comp f g n
 
 attribute [simp] resolutionFunctor_obj
 -- Let the generic functor laws simplify identities and composites first.
@@ -146,7 +145,7 @@ theorem homogeneousCochains.eq_d_zero_apply_of_d_eq_zero
   have hd : (d X 1).hom a.val = 0 :=
     (homogeneousCochains.d_apply X 0 a).symm.trans (congrArg Subtype.val ha)
   have h := congrArg (fun F : (resolutionX X 2).V ↦ F 1) hd
-  rw [hom_d_succ_apply_apply, ContinuousMap.zero_apply] at h
+  rw [hom_d_succ_apply_apply, zero_apply] at h
   exact sub_eq_zero.mp h
 
 /-- A homogeneous zero-cochain is determined by its value at `1`: `a g = g • a 1`, by invariance
@@ -170,7 +169,7 @@ theorem homogeneousCochains.d_zero_apply (a : (homogeneousCochains X).X 0) (g₀
       a.val g₁ - a.val g₀ := by
   rw [homogeneousCochains.d_apply]
   simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
-    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
+    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun,
     ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousLinearMap.coe_toContinuousMap,
     ContIntertwiningMap.toContinuousLinearMap_apply]
 
@@ -185,7 +184,7 @@ theorem homogeneousCochains.d_one_apply (a : (homogeneousCochains X).X 1) (g₀ 
       a.val g₁ g₂ - (a.val g₀ g₂ - a.val g₀ g₁) := by
   rw [homogeneousCochains.d_apply]
   simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
-    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
+    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, sub_apply,
     ContinuousMap.const_apply, ContinuousMap.comp_apply]
   rfl
 
@@ -210,7 +209,7 @@ theorem homogeneousCochains.d_two_apply (a : (homogeneousCochains X).X 2) (g₀ 
       a.val g₁ g₂ g₃ - (a.val g₀ g₂ g₃ - (a.val g₀ g₁ g₃ - a.val g₀ g₁ g₂)) := by
   rw [homogeneousCochains.d_apply]
   simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
-    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
+    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, sub_apply,
     ContinuousMap.const_apply, ContinuousMap.comp_apply]
   rfl
 
@@ -354,12 +353,12 @@ variable {k : Type u} [Ring k] [TopologicalSpace k]
   {X : TopRep.{max v w} k G} {Y : TopRep.{max v w} k H}
 
 /-- The map of a compatible pair carries the class of a homogeneous cocycle `a` to the class of
-its image under Mathlib's cochain map `ContinuousCohomology.cochainsMap φ f`. -/
+its image under Mathlib's cochain map `ContinuousCohomology.cochainsResMap φ f`. -/
 @[simp]
 theorem map_cochainClass (f : TopRep.res (φ : H →* G) X ⟶ Y) {n : ℕ}
     (a : (homogeneousCochains X).X n) (ha : ((homogeneousCochains X).d n (n + 1)).hom a = 0) :
-    _root_.ContinuousCohomology.map φ f n (X.cochainClass n a ha) =
-      Y.cochainClass n (((_root_.ContinuousCohomology.cochainsMap φ f).f n).hom a) (by
+    _root_.ContinuousCohomology.resMap φ f n (X.cochainClass n a ha) =
+      Y.cochainClass n (((_root_.ContinuousCohomology.cochainsResMap φ f).f n).hom a) (by
         rw [← ConcreteCategory.comp_apply, HomologicalComplex.Hom.comm,
           ConcreteCategory.comp_apply, ha, map_zero]) := by
   rw [cochainClass_def, cochainClass_def]

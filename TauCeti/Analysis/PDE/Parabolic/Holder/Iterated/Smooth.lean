@@ -36,7 +36,9 @@ The initial datum lies in `C_b^{k+2,α}` by `TauCeti.CkHolderSpace.exists_coe_eq
 the higher regularity theorem
 `TauCeti.ParabolicC2HolderSpace.exists_coe_eq_euclideanInitialDataCLE_symm_apply` applies. In
 particular, smooth coefficients, forcing and initial datum with bounded derivatives of every order
-give a solution in every finite-order space `C_{par,b}^{k+2+α}`.
+give a solution in every finite-order space `C_{par,b}^{k+2+α}`. The same holds for the
+terminal-value problem `∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u = f`, `u(·, T) = g`
+(`TauCeti.ParabolicC2HolderSpace.exists_coe_eq_euclideanTerminalDataCLE_symm_apply_of_contDiff`).
 
 ## Main declarations
 
@@ -45,6 +47,8 @@ give a solution in every finite-order space `C_{par,b}^{k+2+α}`.
   slab.
 * `TauCeti.ParabolicC2HolderSpace.exists_coe_eq_euclideanInitialDataCLE_symm_apply_of_contDiff`:
   the solution of the Cauchy problem with such data lies in `C_{par,b}^{k+2+α}`.
+* `TauCeti.ParabolicC2HolderSpace.exists_coe_eq_euclideanTerminalDataCLE_symm_apply_of_contDiff`:
+  the same for the solution of the terminal-value problem.
 
 ## The argument
 
@@ -260,6 +264,19 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {T : ℝ≥0} {hT : (0 : ℝ
   {ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
     lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ}
 
+omit [DecidableEq ι] in
+/-- A coefficient that is the restriction to the slab of a `C^{k+1}` map on `ℝⁿ × ℝ` with bounded
+derivatives through order `k + 1` lies in `C_{par,b}^{k+α}`. -/
+private theorem exists_coe_eq_of_eq_contDiff (hα : α ≤ 1) {k : ℕ}
+    {v : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (hv : ∃ V : EuclideanSpace ℝ ι × ℝ → ℝ, ContDiff ℝ (k + 1 : ℕ) V ∧
+      (∀ n ≤ k + 1, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n V z‖ ≤ C) ∧
+      ∀ p, v p = V (p.val.space, p.val.time)) :
+    ∃ W : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT, ⇑W = ⇑v := by
+  obtain ⟨V, hV, hVb, hvV⟩ := hv
+  obtain ⟨W, hW⟩ := ParabolicCkHolderSpace.exists_coe_eq_of_contDiff hα k hV hVb
+  exact ⟨W, hW.trans (funext fun p ↦ (hvV p).symm)⟩
+
 /-- **Data with bounded derivatives give solutions of every finite order.** Let `0 < α < 1`, let
 `aⁱʲ`, `bⁱ`, `c` be coefficients in `C_b^{α,α/2}(ℝⁿ × [0, T])` with `a` uniformly elliptic, and
 let `u` be the solution in `C_b^{2+α,1+α/2}` of `∂ₜu - aⁱʲ ∂ᵢ∂ⱼu - bⁱ ∂ᵢu - c u = f`,
@@ -288,19 +305,49 @@ theorem exists_coe_eq_euclideanInitialDataCLE_symm_apply_of_contDiff (hα₀ : 0
       (∀ n ≤ k + 3, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n G₀ x‖ ≤ C) ∧ ⇑g = G₀) :
     ∃ U : ParabolicCkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ hT,
       ⇑U = ⇑((euclideanInitialDataCLE hα₀ hα₁ hT a b c ha).symm (f, g)) := by
-  -- Each restriction of a map with bounded derivatives lies in `C_{par,b}^{k+α}`.
-  have hpar {v : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
-      (hv : ∃ V : EuclideanSpace ℝ ι × ℝ → ℝ, ContDiff ℝ (k + 1 : ℕ) V ∧
-        (∀ n ≤ k + 1, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n V z‖ ≤ C) ∧
-        ∀ p, v p = V (p.val.space, p.val.time)) :
-      ∃ W : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT, ⇑W = ⇑v := by
-    obtain ⟨V, hV, hVb, hvV⟩ := hv
-    obtain ⟨W, hW⟩ := ParabolicCkHolderSpace.exists_coe_eq_of_contDiff hα₁.le k hV hVb
-    exact ⟨W, hW.trans (funext fun p ↦ (hvV p).symm)⟩
   obtain ⟨G₀, hG₀, hG₀b, hgG₀⟩ := hgk
   obtain ⟨G, hG⟩ := CkHolderSpace.exists_coe_eq_of_contDiff hα₁.le (k + 2) hG₀ hG₀b
-  exact exists_coe_eq_euclideanInitialDataCLE_symm_apply hα₀ hα₁ k (fun i j ↦ hpar (hak i j))
-    (fun i ↦ hpar (hbk i)) (hpar hck) (hpar hfk) ⟨G, hG.trans hgG₀.symm⟩
+  exact exists_coe_eq_euclideanInitialDataCLE_symm_apply hα₀ hα₁ k
+    (fun i j ↦ exists_coe_eq_of_eq_contDiff hα₁.le (hak i j))
+    (fun i ↦ exists_coe_eq_of_eq_contDiff hα₁.le (hbk i))
+    (exists_coe_eq_of_eq_contDiff hα₁.le hck) (exists_coe_eq_of_eq_contDiff hα₁.le hfk)
+    ⟨G, hG.trans hgG₀.symm⟩
+
+/-- **Terminal data with bounded derivatives give solutions of every finite order.** Let
+`0 < α < 1`, let `aⁱʲ`, `bⁱ`, `c` be coefficients in `C_b^{α,α/2}(ℝⁿ × [0, T])` with `a`
+uniformly elliptic, and let `u` be the solution in `C_b^{2+α,1+α/2}` of
+`∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u = f`, `u(·, T) = g`. If the coefficients and the forcing are
+restrictions to the slab of `C^{k+1}` maps on `ℝⁿ × ℝ` with bounded derivatives through order
+`k + 1`, and the terminal datum is a `C^{k+3}` map with bounded derivatives through order `k + 3`,
+then `u` lies in `C_{par,b}^{k+2+α}`. Smooth data with bounded derivatives of every order satisfy
+these hypotheses for every `k`, so their solution lies in every space `C_{par,b}^{k+2+α}`. -/
+theorem exists_coe_eq_euclideanTerminalDataCLE_symm_apply_of_contDiff (hα₀ : 0 < α)
+    (hα₁ : α < 1) (k : ℕ)
+    (hak : ∀ i j, ∃ A : EuclideanSpace ℝ ι × ℝ → ℝ, ContDiff ℝ (k + 1 : ℕ) A ∧
+      (∀ n ≤ k + 1, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n A z‖ ≤ C) ∧
+      ∀ p, a i j p = A (p.val.space, p.val.time))
+    (hbk : ∀ i, ∃ B : EuclideanSpace ℝ ι × ℝ → ℝ, ContDiff ℝ (k + 1 : ℕ) B ∧
+      (∀ n ≤ k + 1, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n B z‖ ≤ C) ∧
+      ∀ p, b i p = B (p.val.space, p.val.time))
+    (hck : ∃ C₀ : EuclideanSpace ℝ ι × ℝ → ℝ, ContDiff ℝ (k + 1 : ℕ) C₀ ∧
+      (∀ n ≤ k + 1, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n C₀ z‖ ≤ C) ∧
+      ∀ p, c p = C₀ (p.val.space, p.val.time))
+    {f : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (hfk : ∃ F₀ : EuclideanSpace ℝ ι × ℝ → ℝ, ContDiff ℝ (k + 1 : ℕ) F₀ ∧
+      (∀ n ≤ k + 1, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n F₀ z‖ ≤ C) ∧
+      ∀ p, f p = F₀ (p.val.space, p.val.time))
+    {g : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ}
+    (hgk : ∃ G₀ : EuclideanSpace ℝ ι → ℝ, ContDiff ℝ (k + 3 : ℕ) G₀ ∧
+      (∀ n ≤ k + 3, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n G₀ x‖ ≤ C) ∧ ⇑g = G₀) :
+    ∃ U : ParabolicCkHolderSpace (k + 2) α (EuclideanSpace ℝ ι) ℝ hT,
+      ⇑U = ⇑((euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm (f, g)) := by
+  obtain ⟨G₀, hG₀, hG₀b, hgG₀⟩ := hgk
+  obtain ⟨G, hG⟩ := CkHolderSpace.exists_coe_eq_of_contDiff hα₁.le (k + 2) hG₀ hG₀b
+  exact exists_coe_eq_euclideanTerminalDataCLE_symm_apply hα₀ hα₁ k
+    (fun i j ↦ exists_coe_eq_of_eq_contDiff hα₁.le (hak i j))
+    (fun i ↦ exists_coe_eq_of_eq_contDiff hα₁.le (hbk i))
+    (exists_coe_eq_of_eq_contDiff hα₁.le hck) (exists_coe_eq_of_eq_contDiff hα₁.le hfk)
+    ⟨G, hG.trans hgG₀.symm⟩
 
 end ParabolicC2HolderSpace
 

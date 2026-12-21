@@ -164,9 +164,10 @@ theorem quotient_coarsen_eq_iff (hf : ∀ p : ι, (-1 : ℤˣ) ^ f p = (-1 : ℤ
 /-- **The Koszul relation ideal in `TensorAlgebra R V` is invariant under sign-preserving
 coarsening.** -/
 theorem ker_quotient_coarsen (hf : ∀ p : ι, (-1 : ℤˣ) ^ f p = (-1 : ℤˣ) ^ p) :
-    RingHom.ker (quotient (G.coarsen f)) = RingHom.ker (quotient G) := by
+    RingHom.ker (quotient (G.coarsen f) : TensorAlgebra R V →+* SignedSym (G.coarsen f)) =
+      RingHom.ker (quotient G : TensorAlgebra R V →+* SignedSym G) := by
   ext x
-  simp only [RingHom.mem_ker, ← coarsenEquiv_quotient G hf,
+  simp only [RingHom.mem_ker, RingHom.coe_coe, ← coarsenEquiv_quotient G hf,
     map_eq_zero_iff _ (coarsenEquiv G hf).injective]
 
 /-- `coarsenEquiv` preserves the canonical augmentation. -/
@@ -358,13 +359,12 @@ with extending the coarsened generator assignment directly on `SignedSym (G.coar
 theorem conj_coarsenEquiv_liftDerivation (hf : ∀ p : ι, (-1 : ℤˣ) ^ f p = (-1 : ℤˣ) ^ p)
     {δ : V →ₗ[R] SignedSym G} {k : ι}
     (hδ : LinearMap.IsHomogeneous δ G.piece (signedSymPiece G) k) (hk : (-1 : ℤˣ) ^ k = -1) :
-    (coarsenEquiv G hf).toLinearEquiv.conj (liftDerivation δ hδ hk) =
+    (coarsenEquiv G hf).toLinearEquiv.conj (liftDerivation δ hδ) =
       liftDerivation ((coarsenEquiv G hf).toLinearMap ∘ₗ δ)
-        (isHomogeneous_coarsenEquiv_comp G hf hδ) ((hf k).trans hk) := by
-  refine eq_liftDerivation _ _
-    (fun ha b ↦ conj_coarsenEquiv_mul_of_leibniz G hf (liftDerivation_mul hδ hk) ha b)
-    fun x ↦ ?_
-  simp
+        (isHomogeneous_coarsenEquiv_comp G hf hδ) := by
+  refine eq_liftDerivation _ (fun ha b ↦ ?_) fun x ↦ by simp
+  rw [uzpow_mul, hf k, hk]
+  exact conj_coarsenEquiv_mul_of_leibniz G hf (liftDerivation_mul_of_odd hδ hk) ha b
 
 end AddMonoidHom
 

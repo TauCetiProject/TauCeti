@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import TauCeti.Probability.Determinantal.Count
-public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite
+public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
 import Mathlib.Data.Nat.Factorial.SuperFactorial
+import TauCeti.Data.Nat.Factorial.SuperFactorial
 
 /-!
 # The Hermite ensemble at `β = 2` is determinantal
@@ -44,14 +45,17 @@ where `sf(n) = 1! 2! ⋯ n!` is the superfactorial.
   `TauCeti.Probability.integral_hermiteKernel_mul_hermiteEnsembleFunction`: the Hermite kernel is
   the kernel of the orthogonal projection onto the span of the `φₖ`, `k < n`.
 * `TauCeti.Probability.hermiteBetaPartition_two`: the partition function at `β = 2` is
-  `sf(n) (2π) ^ (n / 2) / n ^ (n² / 2)`.
+  `sf(n) (2π) ^ (n / 2) / n ^ (n² / 2)`; `TauCeti.Probability.log_hermiteBetaPartition_two` is its
+  logarithm.
 * `TauCeti.Probability.hermiteBetaPDFReal_two_eq_determinantalDensity` and
   `TauCeti.Probability.hermiteBetaPDFReal_two_eq_det_hermiteKernel`: the density at `β = 2` is
   the determinantal density of the functions `φₖ`, and `det [Kₙ(xᵢ, xⱼ)] / n!`.
 * `TauCeti.Probability.hermiteBetaEnsemble_two_eq_determinantalEnsemble`: the ensemble at
   `β = 2` is the determinantal ensemble of the functions `φₖ`.
-* `TauCeti.Probability.measureReal_hermiteBetaEnsemble_two_particleCount_eq_zero`: the
-  probability that no particle lies in `B` is `det (I - [∫_B φᵢ φⱼ])`.
+* `TauCeti.Probability.integral_pow_particleCount_hermiteBetaEnsemble_two` and
+  `TauCeti.Probability.measureReal_hermiteBetaEnsemble_two_particleCount_eq_zero`: the expectation
+  of `z ^ N(B)` for the number `N(B)` of particles in `B` is `det (I + (z - 1) [∫_B φᵢ φⱼ])`, and
+  the probability that no particle lies in `B` is `det (I - [∫_B φᵢ φⱼ])`.
 * `TauCeti.Probability.integral_hermiteKernel_self`: `∫ Kₙ(x, x) dx = n`.
 
 ## References
@@ -125,7 +129,7 @@ theorem integral_hermiteEnsembleFunction_mul_hermiteEnsembleFunction (hn : n ≠
 
 /-- Orthonormality of the first `n` dilated Hermite functions, in the form taken by the
 determinantal ensemble API. -/
-private theorem integral_hermiteEnsembleFunction_mul_star_hermiteEnsembleFunction (i j : Fin n) :
+theorem integral_hermiteEnsembleFunction_mul_star_hermiteEnsembleFunction (i j : Fin n) :
     ∫ x, hermiteEnsembleFunction n i x * star (hermiteEnsembleFunction n j x) =
       if i = j then 1 else 0 := by
   simp [integral_hermiteEnsembleFunction_mul_hermiteEnsembleFunction (Fin.pos i).ne', Fin.val_inj]
@@ -176,9 +180,8 @@ theorem integral_hermiteKernel_mul_hermiteEnsembleFunction {k : ℕ} (hk : k < n
 /-- The diagonal of the Hermite kernel integrates to the number of particles. -/
 theorem integral_hermiteKernel_self (n : ℕ) : ∫ x, hermiteKernel n x x = n := by
   simp_rw [hermiteKernel_def]
-  simpa using integral_finiteRankKernel_self
-    (fun k : Fin n ↦ memLp_two_hermiteEnsembleFunction n k)
-    fun i ↦ by simpa using integral_hermiteEnsembleFunction_mul_star_hermiteEnsembleFunction i i
+  simpa using integral_finiteRankKernel_self (μ := volume) fun i : Fin n ↦ by
+    simpa using integral_hermiteEnsembleFunction_mul_star_hermiteEnsembleFunction i i
 
 /-! ### The determinantal density -/
 
@@ -266,6 +269,21 @@ theorem hermiteBetaPartition_two (n : ℕ) :
   rw [integral_const_mul, ← volume_pi, ← hermiteBetaPartition_def] at h
   rw [eq_inv_of_mul_eq_one_right h, inv_div, mul_comm]
 
+/-- The logarithm of the partition function of the Hermite ensemble at `β = 2`:
+`log Z_n = log sf(n) + (n / 2) log (2π) - (n² / 2) log n`. -/
+theorem log_hermiteBetaPartition_two (n : ℕ) :
+    log (hermiteBetaPartition 2 n) =
+      log n.superFactorial + n * log (2 * π) / 2 - n ^ 2 * log n / 2 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [hermiteBetaPartition_two]
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hsf : (0 : ℝ) < n.superFactorial := by exact_mod_cast Nat.superFactorial_pos n
+  rw [hermiteBetaPartition_two, log_div (by positivity) (by positivity),
+    log_mul hsf.ne' (by positivity), Real.log_pow, Real.log_pow, log_sqrt (by positivity),
+    log_sqrt hn0.le]
+  push_cast
+  ring
+
 /-- **The Hermite density at `β = 2` is determinantal**: it is `det [φᵢ(xⱼ)]² / n!` for the
 orthonormal dilated Hermite functions `φₖ = TauCeti.Probability.hermiteEnsembleFunction n k`,
 `k < n`. -/
@@ -291,6 +309,19 @@ theorem hermiteBetaEnsemble_two_eq_determinantalEnsemble (n : ℕ) :
   congr 1
   funext x
   rw [hermiteBetaPDF_def, hermiteBetaPDFReal_two_eq_determinantalDensity]
+
+/-- **Count generating function of the Hermite ensemble at `β = 2`**: for real `z`, the
+expectation of `z ^ N(B)` for the number `N(B)` of particles in the window `B` is
+`det (I + (z - 1) [∫_B φᵢ φⱼ])`, a determinant of size `n`. -/
+theorem integral_pow_particleCount_hermiteBetaEnsemble_two (n : ℕ) {B : Set ℝ}
+    (hB : NullMeasurableSet B) (z : ℝ) :
+    ∫ x, z ^ particleCount x B ∂hermiteBetaEnsemble 2 n =
+      det (1 + (z - 1) • Matrix.of fun i j : Fin n ↦
+        ∫ x in B, hermiteEnsembleFunction n i x * hermiteEnsembleFunction n j x) := by
+  rw [hermiteBetaEnsemble_two_eq_determinantalEnsemble]
+  simpa using integral_pow_particleCount_determinantalEnsemble
+    (fun k : Fin n ↦ memLp_two_hermiteEnsembleFunction n k)
+    integral_hermiteEnsembleFunction_mul_star_hermiteEnsembleFunction hB z
 
 /-- **Gap probabilities of the Hermite ensemble at `β = 2`**: no particle lies in the window `B`
 with probability `det (I - [∫_B φᵢ φⱼ])`, a determinant of size `n`. -/

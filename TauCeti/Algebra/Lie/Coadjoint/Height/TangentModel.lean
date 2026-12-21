@@ -31,6 +31,15 @@ nullity `∑ {dim E_i | α_i(p) ≠ 0, α_i(X) = 0}`
 nonzero, it is nondegenerate exactly when `α_i(X) ≠ 0` for every plane with `α_i(p) ≠ 0`
 (`TauCeti.IsRootPlaneDecomposition.nondegenerate_liftHeightHessian_iff`).
 
+The map `u ↦ [∑ u_i]` from the product of the planes `E_i` with `α_i(p) ≠ 0` to `L ⧸ L_ν` is a
+linear isomorphism (`TauCeti.IsRootPlaneDecomposition.tangentModelEquiv`). In it the KKS form has
+no cross terms between distinct planes, `ω_ν(u, v) = ∑ α_i(p) B(J_i u_i, v_i)`
+(`TauCeti.IsRootPlaneDecomposition.kksForm_tangentModelEquiv`), and against the rotation
+`(sign(α_i(p)) J_i u_i)_i` it is `∑ |α_i(p)| B(u_i, u_i)`, positive for `u ≠ 0`
+(`TauCeti.IsRootPlaneDecomposition.kksForm_tangentModelEquiv_sign_smul`,
+`TauCeti.IsRootPlaneDecomposition.kksForm_tangentModelEquiv_sign_smul_pos`). Injectivity follows
+from that positivity, surjectivity from the dimension count.
+
 These are statements about the algebraic tangent model `L ⧸ L_ν` and its Hessian quadratic form;
 comparing them with the Hessian of the height on the orbit as a manifold needs a chart of the
 orbit whose differential is the quotient coordinate.
@@ -38,6 +47,8 @@ orbit whose differential is the quotient coordinate.
 ## Main definitions
 
 * `LinearMap.BilinForm.liftHeightHessian`: the height Hessian on the tangent model `L ⧸ L_ν`.
+* `TauCeti.IsRootPlaneDecomposition.tangentModelEquiv`: the identification of the product of the
+  planes `E_i` with `α_i(p) ≠ 0` with the tangent model `L ⧸ L_ν`.
 
 ## Main results
 
@@ -49,10 +60,13 @@ orbit whose differential is the quotient coordinate.
   `TauCeti.IsRootPlaneDecomposition.finrank_quotient_lieAnnihilator`: the stabilizer and the
   dimension of the orbit.
 * `TauCeti.IsRootPlaneDecomposition.mem_of_lie_eq_zero`: the centralizer of an element of `t` at
-  which no root vanishes is `t`.
+  which no root of a nonzero plane vanishes is `t`.
 * `TauCeti.IsRootPlaneDecomposition.finrank_radical_liftHeightHessian`,
   `TauCeti.IsRootPlaneDecomposition.nondegenerate_liftHeightHessian_iff`: nullity and
   nondegeneracy of the Hessian on the tangent model.
+* `TauCeti.IsRootPlaneDecomposition.kksForm_tangentModelEquiv`: the KKS form in the root planes.
+* `TauCeti.IsRootPlaneDecomposition.kksForm_tangentModelEquiv_sign_smul_pos`: the KKS form is
+  positive against the rotation `(sign(α_i(p)) J_i u_i)_i`.
 
 ## References
 
@@ -145,45 +159,66 @@ namespace IsRootPlaneDecomposition
 
 section Domain
 
-variable {R L ι : Type*} [CommRing R] [PartialOrder R] [IsDomain R] [LieRing L] [LieAlgebra R L]
-  [Fintype ι] {B : LinearMap.BilinForm R L} {t : Submodule R L} {α : ι → Dual R t}
+variable {R L ι : Type*} [CommRing R] [PartialOrder R] [LieRing L] [LieAlgebra R L]
+  {B : LinearMap.BilinForm R L} {t : Submodule R L} {α : ι → Dual R t}
   {E : ι → Submodule R L} {J : (i : ι) → Module.End R (E i)}
 
-omit [IsDomain R] in
 /-- The planes indexed by the complement of `s` span `L` together with `t` and the planes indexed
 by `s`. -/
-private theorem codisjoint_biSup_compl [DecidableEq ι] (hD : IsRootPlaneDecomposition B t α E J)
-    (s : Finset ι) : Codisjoint (t ⊔ ⨆ i ∈ s, E i) (⨆ i ∈ sᶜ, E i) := by
+private theorem codisjoint_biSup_compl [Fintype ι] [DecidableEq ι]
+    (hD : IsRootPlaneDecomposition B t α E J) (s : Finset ι) :
+    Codisjoint (t ⊔ ⨆ i ∈ s, E i) (⨆ i ∈ sᶜ, E i) := by
   have hsplit : ⨆ i, E i = (⨆ i ∈ s, E i) ⊔ ⨆ i ∈ sᶜ, E i := by
     rw [← Finset.iSup_union, Finset.union_compl]
     simp
   rw [codisjoint_iff, sup_assoc, ← hsplit, hD.sup_eq_top]
 
+variable [NoZeroDivisors R]
+
+/-- A sum of vectors in planes moved by `X` can commute with `X` only if it vanishes. -/
+private theorem eq_zero_of_mem_biSup_of_lie_eq_zero
+    (hD : IsRootPlaneDecomposition B t α E J) {s : Finset ι} {X : t}
+    (hX : ∀ i ∈ s, E i ≠ ⊥ → α i X ≠ 0) {v : L} (hv : v ∈ ⨆ i ∈ s, E i)
+    (h : ⁅v, (X : L)⁆ = 0) : v = 0 := by
+  obtain ⟨a, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E v).mp hv
+  rw [sum_lie] at h
+  have hzero := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero E).mp hD.iSupIndep s
+    (fun i ↦ ⁅(a i : L), (X : L)⁆) (fun i _ ↦ by
+      rw [(hD.isRootPlane i).lie_left]
+      exact neg_mem (Submodule.smul_mem _ _ (J i (a i)).property)) h
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  by_cases hE : E i = ⊥
+  · exact (Submodule.mem_bot R).mp (hE.le (a i).property)
+  have he := (hD.isRootPlane i).apply_lie_lie_self X (a i) (a i)
+  rw [hzero i hi, map_zero] at he
+  exact hD.eq_zero_of_apply_self_eq_zero (a i).property
+    ((mul_eq_zero.mp he.symm).resolve_left (pow_ne_zero _ (hX i hi hE)))
+
+/-- **The centralizer of a regular element.** Suppose no root of a nonzero plane vanishes
+at `X ∈ t`. Then every element commuting with `X` lies in `t`. The bracket with `X` preserves
+each plane, so independence of the planes forces each component to commute with `X` separately.
+The form need not be invariant or separating. -/
+theorem mem_of_lie_eq_zero (hD : IsRootPlaneDecomposition B t α E J)
+    {X : t} (hX : ∀ i, E i ≠ ⊥ → α i X ≠ 0) {q : L} (h : ⁅(X : L), q⁆ = 0) : q ∈ t := by
+  have hq : q ∈ t ⊔ ⨆ i, E i := hD.sup_eq_top.ge Submodule.mem_top
+  obtain ⟨H, hH, v, hv, rfl⟩ := Submodule.mem_sup.mp hq
+  obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.mp hv
+  rw [lie_add, hD.lie_eq_zero X.property hH, zero_add, ← lie_skew, neg_eq_zero] at h
+  rwa [hD.eq_zero_of_mem_biSup_of_lie_eq_zero (fun i _ ↦ hX i) hs h, add_zero]
+
+variable [Fintype ι]
+
 /-- The planes `E_i` with `α_i(p) ≠ 0` meet the stabilizer of `ν = B p` only in `0`, for a
 separating invariant form and `p ∈ t`. -/
-private theorem disjoint_biSup_lieAnnihilator [DecidableEq R] [DecidableEq ι]
+theorem disjoint_biSup_lieAnnihilator [DecidableEq R] [DecidableEq ι]
     (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L) (hsep : B.SeparatingLeft)
     (p : t) :
     Disjoint (⨆ i ∈ ({i | α i p = 0} : Finset ι)ᶜ, E i)
       (lieAnnihilator R L (B p)).toSubmodule := by
-  set s : Finset ι := {i | α i p = 0}
-  refine Submodule.disjoint_def.mpr fun x hxA hxN ↦ ?_
-  obtain ⟨μ, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E x).mp hxA
+  refine Submodule.disjoint_def.mpr fun x hxA hxN ↦
+    hD.eq_zero_of_mem_biSup_of_lie_eq_zero (X := p) (fun i hi _ ↦ by simpa using hi) hxA ?_
   rw [LieSubalgebra.mem_toSubmodule, hB.mem_lieAnnihilator_iff] at hxN
-  have hlie : ∑ i ∈ sᶜ, ⁅(μ i : L), (p : L)⁆ = 0 := by
-    rw [← sum_lie]
-    exact hsep _ fun y ↦ by rw [hxN, LinearMap.zero_apply]
-  -- Each bracket `⁅μ i, p⁆ = -α_i(p) J μ i` lies in `E i`, so independence kills each of them.
-  have hzero := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero E).mp hD.iSupIndep sᶜ
-    (fun i ↦ ⁅(μ i : L), (p : L)⁆) (fun i _ ↦ by
-      rw [(hD.isRootPlane i).lie_left]
-      exact neg_mem (Submodule.smul_mem _ _ (J i (μ i)).property)) hlie
-  refine Finset.sum_eq_zero fun i hi ↦ ?_
-  have hmem : (μ i : L) ∈ lieAnnihilator R L (B p) := by
-    rw [hB.mem_lieAnnihilator_iff, hzero i hi, map_zero]
-  rcases ((hD.isRootPlane i).mem_lieAnnihilator_iff hB hsep p (μ i)).mp hmem with h | h
-  · exact absurd h (by simpa [s] using hi)
-  · simp [h]
+  exact hsep _ fun y ↦ by rw [hxN, LinearMap.zero_apply]
 
 /-- **The stabilizer in a root-plane decomposition.** For a separating invariant form and
 `p ∈ t`, the stabilizer of `ν = B p` is `t` together with the root planes whose roots vanish at
@@ -204,21 +239,6 @@ theorem lieAnnihilator_eq [DecidableEq R] (hD : IsRootPlaneDecomposition B t α 
     _ = t ⊔ ⨆ i ∈ s, E i := by
         rw [sup_inf_assoc_of_le _ hle, (hD.disjoint_biSup_lieAnnihilator hB hsep p).eq_bot,
           sup_bot_eq]
-
-omit [Fintype ι] in
-/-- **The centralizer of a regular element.** For a separating invariant form and `X ∈ t` at
-which no root vanishes, every element of `L` commuting with `X` lies in `t`: the stabilizer of
-`B X` is `t` (`TauCeti.IsRootPlaneDecomposition.lieAnnihilator_eq`). -/
-theorem mem_of_lie_eq_zero [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) {X : t} (hX : ∀ i, α i X ≠ 0) {q : L}
-    (h : ⁅(X : L), q⁆ = 0) : q ∈ t := by
-  classical
-  have := Fintype.ofFinite ι
-  have hmem : q ∈ (lieAnnihilator R L (B X)).toSubmodule := by
-    rw [LieSubalgebra.mem_toSubmodule, hB.mem_lieAnnihilator_iff, ← lie_skew, h, neg_zero,
-      map_zero]
-  rw [hD.lieAnnihilator_eq hB hsep X] at hmem
-  simpa [hX] using hmem
 
 /-- The planes `E_i` with `α_i(p) ≠ 0` are a complement of the stabilizer of `ν = B p`, for a
 separating invariant form and `p ∈ t`. -/
@@ -294,6 +314,147 @@ theorem nondegenerate_liftHeightHessian_iff [Finite ι] (hD : IsRootPlaneDecompo
   simp [Submodule.finrank_eq_zero, hE]
 
 end LinearOrderedField
+
+/-! ### The tangent model as a sum of root planes -/
+
+section RootPlanes
+
+variable {K L ι : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [LieRing L]
+  [LieAlgebra K L] [Fintype ι]
+  {B : LinearMap.BilinForm K L} {t : Submodule K L} {α : ι → Dual K t} {E : ι → Submodule K L}
+  {J : (i : ι) → Module.End K (E i)}
+
+open scoped Classical in
+/-- The map `u ↦ [∑ u_i]` from the product of the planes `E_i` with `α_i(p) ≠ 0` to the tangent
+model `L ⧸ L_ν`, `ν = B p`. -/
+private noncomputable def toTangentModel (B : LinearMap.BilinForm K L) (α : ι → Dual K t)
+    (E : ι → Submodule K L) (p : t) :
+    ((i : {i // α i p ≠ 0}) → E i) →ₗ[K] L ⧸ (lieAnnihilator K L (B p)).toSubmodule :=
+  (lieAnnihilator K L (B p)).toSubmodule.mkQ ∘ₗ
+    LinearMap.lsum K (fun i : {i // α i p ≠ 0} ↦ E i) K fun i ↦ (E i).subtype
+
+omit [IsStrictOrderedRing K] in
+private theorem toTangentModel_apply (p : t) (u : (i : {i // α i p ≠ 0}) → E i) :
+    toTangentModel B α E p u = Submodule.Quotient.mk (∑ i, (u i : L)) := by
+  simp [toTangentModel, ← Submodule.mkQ_apply, map_sum]
+
+omit [IsStrictOrderedRing K] in
+private theorem toTangentModel_single [DecidableEq ι] (p : t) (i : {i // α i p ≠ 0}) (v : E i) :
+    toTangentModel B α E p (Pi.single i v) = Submodule.Quotient.mk (v : L) := by
+  rw [toTangentModel, LinearMap.comp_apply, Submodule.mkQ_apply]
+  -- `toTangentModel` builds `LinearMap.lsum` with the classical `DecidableEq`, but the linear map
+  -- `LinearMap.lsum` gives does not depend on that instance.
+  exact congrArg Submodule.Quotient.mk
+    (LinearMap.lsum_piSingle K (fun i : {i // α i p ≠ 0} ↦ E i) K (fun i ↦ (E i).subtype) i v)
+
+omit [IsStrictOrderedRing K] in
+/-- The KKS form in the planes: `ω_ν([∑ u_i], [∑ v_i]) = ∑ α_i(p) B(J_i u_i, v_i)`. Distinct planes
+are orthogonal, and on one plane the Kirillov form is `α_i(p) B(J_i ·, ·)`
+(`TauCeti.IsRootPlane.apply_lie`). -/
+private theorem kksForm_toTangentModel (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (p : t) (u v : (i : {i // α i p ≠ 0}) → E i) :
+    Module.Dual.kksForm (B p) (toTangentModel B α E p u) (toTangentModel B α E p v) =
+      ∑ i : {i // α i p ≠ 0}, α i p * B (J i (u i)) (v i) := by
+  rw [toTangentModel_apply, toTangentModel_apply, Module.Dual.kksForm_mk]
+  exact hD.apply_lie_sum_sum hB Subtype.val_injective p u v
+
+/-- The taming quantity in the planes: against the rotation `(sign(α_i(p)) J_i u_i)_i`, the KKS
+form is `∑ |α_i(p)| B(u_i, u_i)`. -/
+private theorem kksForm_toTangentModel_sign_smul (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (p : t) (u : (i : {i // α i p ≠ 0}) → E i) :
+    Module.Dual.kksForm (B p) (toTangentModel B α E p u)
+        (toTangentModel B α E p fun i ↦ (SignType.sign (α i p) : K) • J i (u i)) =
+      ∑ i : {i // α i p ≠ 0}, |α i p| * B (u i) (u i) := by
+  rw [hD.kksForm_toTangentModel hB]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Submodule.coe_smul, map_smul, smul_eq_mul, (hD.isRootPlane i).apply_map_map, ← mul_assoc,
+    self_mul_sign]
+
+/-- The taming quantity `∑ |α_i(p)| B(u_i, u_i)` is positive for `u ≠ 0`. -/
+private theorem sum_abs_mul_apply_pos (hD : IsRootPlaneDecomposition B t α E J) (p : t)
+    {u : (i : {i // α i p ≠ 0}) → E i} (hu : u ≠ 0) :
+    0 < ∑ i : {i // α i p ≠ 0}, |α i p| * B (u i) (u i) := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hu
+  refine Finset.sum_pos' (fun j _ ↦ mul_nonneg (abs_nonneg _) (hD.apply_self_nonneg (u j).property))
+    ⟨i, Finset.mem_univ _, mul_pos (abs_pos.mpr i.property) (hD.pos _ (u i).property ?_)⟩
+  exact fun h ↦ hi (Subtype.ext h)
+
+private theorem injective_toTangentModel (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (p : t) : Function.Injective (toTangentModel B α E p) := by
+  refine (injective_iff_map_eq_zero _).mpr fun u hu ↦ by_contra fun hu0 ↦ ?_
+  have h := hD.kksForm_toTangentModel_sign_smul hB p u
+  rw [hu, map_zero, LinearMap.zero_apply] at h
+  exact (hD.sum_abs_mul_apply_pos p hu0).ne h
+
+variable [FiniteDimensional K L]
+
+omit [Fintype ι] [IsStrictOrderedRing K] in
+private theorem finrank_pi_eq_finrank_quotient [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t) :
+    finrank K ((i : {i // α i p ≠ 0}) → E i) =
+      finrank K (L ⧸ (lieAnnihilator K L (B p)).toSubmodule) := by
+  classical
+  have := Fintype.ofFinite ι
+  rw [Module.finrank_pi_fintype, hD.finrank_quotient_lieAnnihilator hB hsep p]
+  exact (Finset.sum_subtype _ (fun i ↦ by simp) (fun i ↦ finrank K (E i))).symm
+
+/-- **The tangent model of the orbit through a torus point.** For a separating invariant form and
+`p ∈ t`, the map `u ↦ [∑ u_i]` is a linear isomorphism from the product of the planes `E_i` with
+`α_i(p) ≠ 0` onto the algebraic tangent model `L ⧸ L_ν` of the coadjoint orbit through `ν = B p`
+(`TauCeti.IsRootPlaneDecomposition.tangentModelEquiv_apply`). -/
+noncomputable def tangentModelEquiv (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t) :
+    ((i : {i // α i p ≠ 0}) → E i) ≃ₗ[K] L ⧸ (lieAnnihilator K L (B p)).toSubmodule :=
+  (toTangentModel B α E p).linearEquivOfInjective (hD.injective_toTangentModel hB p)
+    (hD.finrank_pi_eq_finrank_quotient hB hsep p)
+
+@[simp]
+theorem tangentModelEquiv_apply (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t)
+    (u : (i : {i // α i p ≠ 0}) → E i) :
+    hD.tangentModelEquiv hB hsep p u = Submodule.Quotient.mk (∑ i, (u i : L)) :=
+  toTangentModel_apply p u
+
+/-- A vector `v` of a plane `E_i` with `α_i(p) ≠ 0` is the image of the family that is `v` at `i`
+and zero elsewhere. -/
+theorem tangentModelEquiv_single [DecidableEq ι] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t) (i : {i // α i p ≠ 0})
+    (v : E i) :
+    hD.tangentModelEquiv hB hsep p (Pi.single i v) = Submodule.Quotient.mk (v : L) :=
+  toTangentModel_single p i v
+
+/-- **The KKS form in the root planes.** For a separating invariant form and `p ∈ t`, the KKS form
+of `ν = B p`, read through the identification of the tangent model with the planes moved by `p`,
+is `ω_ν(u, v) = ∑ α_i(p) B(J_i u_i, v_i)`. -/
+theorem kksForm_tangentModelEquiv (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t)
+    (u v : (i : {i // α i p ≠ 0}) → E i) :
+    Module.Dual.kksForm (B p) (hD.tangentModelEquiv hB hsep p u)
+        (hD.tangentModelEquiv hB hsep p v) =
+      ∑ i : {i // α i p ≠ 0}, α i p * B (J i (u i)) (v i) :=
+  hD.kksForm_toTangentModel hB p u v
+
+/-- **The KKS form against the chamber rotation.** For a separating invariant form and `p ∈ t`,
+rotating each plane `E_i` with `α_i(p) ≠ 0` by `sign(α_i(p)) J_i` turns the KKS form of `ν = B p`
+into `ω_ν(u, (sign(α_i(p)) J_i u_i)_i) = ∑ |α_i(p)| B(u_i, u_i)`. -/
+theorem kksForm_tangentModelEquiv_sign_smul (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t)
+    (u : (i : {i // α i p ≠ 0}) → E i) :
+    Module.Dual.kksForm (B p) (hD.tangentModelEquiv hB hsep p u)
+        (hD.tangentModelEquiv hB hsep p fun i ↦ (SignType.sign (α i p) : K) • J i (u i)) =
+      ∑ i : {i // α i p ≠ 0}, |α i p| * B (u i) (u i) :=
+  hD.kksForm_toTangentModel_sign_smul hB p u
+
+/-- **The KKS form is positive against the chamber rotation.** For a separating invariant form,
+`p ∈ t` and `u ≠ 0`, `ω_ν(u, (sign(α_i(p)) J_i u_i)_i) > 0`, `ν = B p`. -/
+theorem kksForm_tangentModelEquiv_sign_smul_pos (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t)
+    {u : (i : {i // α i p ≠ 0}) → E i} (hu : u ≠ 0) :
+    0 < Module.Dual.kksForm (B p) (hD.tangentModelEquiv hB hsep p u)
+      (hD.tangentModelEquiv hB hsep p fun i ↦ (SignType.sign (α i p) : K) • J i (u i)) :=
+  hD.kksForm_tangentModelEquiv_sign_smul hB hsep p u ▸ hD.sum_abs_mul_apply_pos p hu
+
+end RootPlanes
 
 end IsRootPlaneDecomposition
 

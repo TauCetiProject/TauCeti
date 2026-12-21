@@ -26,13 +26,19 @@ A strong (resp. braided) monoidal functor `F : D ⥤ C` whose values satisfy `P`
 (resp. braided) monoidal functor `P.lift F hF` into the full monoidal subcategory, with the
 comparison isomorphisms of `F` (`CategoryTheory.ObjectProperty.monoidalLift`,
 `CategoryTheory.ObjectProperty.braidedLift`).
+In particular, the restriction of a strong monoidal equivalence to monoidal full subcategories is
+strong monoidal (`CategoryTheory.Equivalence.congrFullSubcategoryFunctorMonoidal`).
 
 ## Main declarations
 
+* `CategoryTheory.Functor.isMonoidal_essImage`: the essential image of a monoidal functor is a
+  monoidal property;
 * `CategoryTheory.ObjectProperty.monFullSubcategoryEquivalence`: monoid objects in the full
   monoidal subcategory of `P` are monoid objects of `C` whose underlying object satisfies `P`;
 * `CategoryTheory.ObjectProperty.monoidalLift` and `CategoryTheory.ObjectProperty.braidedLift`:
   lifts of monoidal and braided functors into the full monoidal subcategory;
+* `CategoryTheory.Equivalence.congrFullSubcategoryFunctorMonoidal`: the restriction of a strong
+  monoidal equivalence to monoidal full subcategories is strong monoidal;
 * `CategoryTheory.ObjectProperty.ihom_ev_app_hom` and
   `CategoryTheory.ObjectProperty.ihom_coev_app_hom`: evaluation and coevaluation;
 * `CategoryTheory.ObjectProperty.pre_app_hom`: precomposition with a morphism of the
@@ -278,3 +284,51 @@ theorem pre_app_hom {X X' : P.FullSubcategory} (f : X ⟶ X') (Y : P.FullSubcate
   exact congrArg InducedCategory.Hom.hom (id_tensor_pre_app_comp_ev f Y)
 
 end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.Equivalence
+
+section congrFullSubcategory
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  {P : ObjectProperty C} {Q : ObjectProperty D} [P.IsMonoidal] [Q.IsMonoidal]
+  [Q.IsClosedUnderIsomorphisms] (e : C ≌ D) [e.functor.Monoidal]
+  (h : Q.inverseImage e.functor = P)
+
+/-- The restriction of a strong monoidal equivalence `e` to monoidal full subcategories is strong
+monoidal, with the comparison isomorphisms of `e.functor`. -/
+instance congrFullSubcategoryFunctorMonoidal : (e.congrFullSubcategory h).functor.Monoidal :=
+  Q.monoidalLift (P.ι ⋙ e.functor) _
+
+/-- The unit comparison of the restriction of `e` is that of `e.functor`. -/
+@[simp]
+lemma congrFullSubcategory_ε_hom :
+    (Functor.LaxMonoidal.ε (e.congrFullSubcategory h).functor).hom =
+      Functor.LaxMonoidal.ε e.functor := by
+  simp [congrFullSubcategory]
+
+/-- The tensor comparison of the restriction of `e` is that of `e.functor`. -/
+@[simp]
+lemma congrFullSubcategory_μ_hom (X Y : P.FullSubcategory) :
+    (Functor.LaxMonoidal.μ (e.congrFullSubcategory h).functor X Y).hom =
+      Functor.LaxMonoidal.μ e.functor X.obj Y.obj := by
+  simp [congrFullSubcategory]
+
+end congrFullSubcategory
+
+end CategoryTheory.Equivalence
+
+namespace CategoryTheory.Functor
+
+open MonoidalCategory
+
+/-- The essential image of a monoidal functor contains the unit and is closed under tensor
+products. -/
+instance isMonoidal_essImage {C D : Type*} [Category* C]
+    [Category* D] [MonoidalCategory C] [MonoidalCategory D] (F : C ⥤ D) [F.Monoidal] :
+    F.essImage.IsMonoidal where
+  prop_unit := ⟨𝟙_ C, ⟨(Functor.Monoidal.εIso F).symm⟩⟩
+  prop_tensor := by
+    rintro _ _ ⟨X, ⟨e⟩⟩ ⟨Y, ⟨e'⟩⟩
+    exact ⟨X ⊗ Y, ⟨(Functor.Monoidal.μIso F X Y).symm ≪≫ (e ⊗ᵢ e')⟩⟩
+
+end CategoryTheory.Functor

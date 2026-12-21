@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Degenerate
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.MorseBott
 import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.Torus.Stabilizer
-import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -324,7 +324,8 @@ theorem exists_isNondegenerateCriticalSubmanifold_orbit_criticalPoints [CompactS
     -- fixed tangent subspaces of `T_X`, which is therefore constant on the orbit.
     rintro _ ⟨⟨k, hk⟩, rfl⟩
     rw [stabilizer_continuousAdjointRepresentation_eq_centralizer_closedOneParameterSubgroup] at hk
-    exact (smul_mem_fixedPointsOfFinrank_iff (n := ∞) (by simp) hk).2
+    exact (smul_mem_fixedPointsOfFinrank_iff (n := ∞) (by simp)
+      (Subgroup.centralizer_le_normalizer _ hk)).2
       (mem_fixedPointsOfFinrank.2 ⟨hcrit ▸ hx, rfl⟩)
   · -- The orbit is open in the critical set, the fixed set of `T_X`.
     rwa [← hcrit]

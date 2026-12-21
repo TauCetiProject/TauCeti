@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 public import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.Order.Hom.Basic
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # Elementary symmetric polynomials
@@ -33,10 +35,15 @@ product in elementary symmetric polynomials.
   `Multiset.esymm_cons_zero_eq_snoc` lists `e₁, …, e_{n+1}` of `0 ::ₘ s` for `card s ≤ n`.
 * `Multiset.esymm_replicate_zero`: the positive-degree elementary symmetric functions of a
   multiset of zeros vanish, and `Multiset.esymm_replicate_one`: those of `n` ones are the
-  binomial coefficients `(n choose j)`.
+  binomial coefficients `(n choose j)`. More generally, `Multiset.esymm_eq_choose_count_one`:
+  those of a multiset of zeros and ones are `(c choose j)`, with `c` the number of ones.
 * `Multiset.esymm_one`: `e₁(s)` is the sum of `s`, and `Multiset.esymm_one_map_mul_product`:
   `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
-* `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, and
+* `MvPolynomial.esymm_eq_sum_strictMono`: over a linearly ordered alphabet, `e_n` is the sum of
+  the monomials of the strictly increasing words of length `n`.
+* `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, which is
+  therefore symmetric (`MvPolynomial.isSymmetric_prod_X`), so renaming by a permutation maps
+  its powers onto themselves (`MvPolynomial.map_renameEquiv_powers_prod_X`), and
   `MvPolynomial.esymm_eq_zero_of_card_lt`: `e_k(X₁, …, X_n)` vanishes for `k > n`.
 * `MvPolynomial.constantCoeff_esymm`: `e_k(X₁, …, X_n)` has constant coefficient zero for
   `k > 0`.
@@ -69,7 +76,8 @@ product in elementary symmetric polynomials.
 * `Multiset.esymm_map_mul_product`: `eₙ(s t)` is the coefficient of `uⁿ` in
   `∏_{y ∈ t} ∑ₖ eₖ(s) (y u)ᵏ`.
 * `TauCeti.prod_one_add_mul_eq_sum_esymm`: its evaluation at a family `μ`,
-  `∏ᵢ (1 + t μᵢ) = ∑ₖ eₖ(μ) tᵏ`.
+  `∏ᵢ (1 + t μᵢ) = ∑ₖ eₖ(μ) tᵏ`, and `TauCeti.prod_add_mul_eq_sum_esymm`: the homogeneous form
+  `∏ᵢ (a + b μᵢ) = ∑ₖ eₖ(μ) bᵏ aⁿ⁻ᵏ` in `n` variables.
 * `TauCeti.aeval_esymm_prod_eq_sum_finsuppAntidiag`: `eₙ` of the products `fᵢ gⱼ` is
   `∑_l ∏ⱼ gⱼ^{lⱼ} e_{lⱼ}(f)`, over the exponent vectors `l` of total degree `n`.
 * `TauCeti.mk_neg_one_pow_mul_esymm_eq_prod_one_sub_X`: its signed version
@@ -122,18 +130,35 @@ theorem Multiset.esymm_replicate_zero {R : Type*} [CommSemiring R] (n j : ℕ) :
   | zero => exact Multiset.esymm_of_card_lt (by simp)
   | succ n ih => rw [Multiset.replicate_succ, Multiset.esymm_cons_zero, ih]
 
+/-- The elementary symmetric functions of a multiset of zeros and ones are binomial
+coefficients: `eₙ(m) = (c choose n)`, where `c` is the number of ones in `m`. -/
+theorem Multiset.esymm_eq_choose_count_one {R : Type*} [CommSemiring R] [DecidableEq R]
+    {m : Multiset R} (h : ∀ a ∈ m, a = 0 ∨ a = 1) (n : ℕ) :
+    m.esymm n = ((m.count 1).choose n : R) := by
+  nontriviality R
+  induction m using Multiset.induction_on generalizing n with
+  | empty =>
+    cases n with
+    | zero => simp
+    | succ n => rw [Multiset.esymm_of_card_lt (by simp)]; simp
+  | cons a m ih =>
+    have ih' := ih fun b hb => h b (Multiset.mem_cons_of_mem hb)
+    cases n with
+    | zero => simp
+    | succ n =>
+      rcases h a (Multiset.mem_cons_self a m) with rfl | rfl
+      · rw [Multiset.esymm_cons_zero, ih', Multiset.count_cons_of_ne one_ne_zero]
+      · rw [Multiset.esymm_cons, ih', ih', one_mul, Multiset.count_cons_self,
+          Nat.choose_succ_succ', Nat.cast_add, add_comm]
+
 /-- The elementary symmetric functions of `n` ones are the binomial coefficients:
 `eⱼ(1, …, 1) = (n choose j)`. -/
 @[simp]
 theorem Multiset.esymm_replicate_one {R : Type*} [CommSemiring R] (n j : ℕ) :
     (Multiset.replicate n (1 : R)).esymm j = n.choose j := by
-  induction n generalizing j with
-  | zero => cases j <;> simp [Multiset.esymm, Multiset.powersetCard_zero_right]
-  | succ n ih =>
-    cases j with
-    | zero => simp
-    | succ j => rw [Multiset.replicate_succ, Multiset.esymm_cons, ih, ih, one_mul,
-        Nat.choose_succ_succ', Nat.cast_add, add_comm]
+  classical
+  rw [Multiset.esymm_eq_choose_count_one (fun _ ha ↦ .inr (Multiset.eq_of_mem_replicate ha)),
+    Multiset.count_replicate_self]
 
 /-- Adjoining a zero to a multiset `s` of at most `n` elements appends `0` to its elementary
 symmetric values: `e_{j+1}(0, s)` for `j < n + 1` is `e₁(s), …, eₙ(s), 0`. -/
@@ -211,7 +236,7 @@ theorem Multiset.esymm_eq_zero_of_le {R : Type*} [CommSemiring R] [PartialOrder 
     | cons a s ihs =>
       have hs' : ∀ b ∈ s, 0 ≤ b := fun b hb ↦ hs b (Multiset.mem_cons_of_mem hb)
       have ha : 0 ≤ a := hs a (Multiset.mem_cons_self a s)
-      rw [Multiset.esymm_cons, add_eq_zero_iff_of_nonneg (Multiset.esymm_nonneg hs' _)
+      rw [Multiset.esymm_cons, add_eq_zero_iff_of_nonneg_left (Multiset.esymm_nonneg hs' _)
         (mul_nonneg ha (Multiset.esymm_nonneg hs' _))] at ih
       rw [Multiset.esymm_cons, ihs hs' ih.1, ih.1, mul_zero, add_zero]
 
@@ -310,6 +335,36 @@ all the variables: `e_n(X₁, …, X_n) = X₁ ⋯ X_n`. -/
 theorem MvPolynomial.esymm_card (σ : Type*) [Fintype σ] (R : Type*) [CommSemiring R] :
     MvPolynomial.esymm σ R (Fintype.card σ) = ∏ i, MvPolynomial.X i := by
   rw [MvPolynomial.esymm, ← Finset.card_univ, Finset.powersetCard_self, Finset.sum_singleton]
+
+/-- The product of all the variables is a symmetric polynomial. -/
+theorem MvPolynomial.isSymmetric_prod_X (σ : Type*) [Fintype σ] (R : Type*) [CommSemiring R] :
+    (∏ i, MvPolynomial.X i : MvPolynomial σ R).IsSymmetric :=
+  MvPolynomial.esymm_card σ R ▸ MvPolynomial.esymm_isSymmetric σ R _
+
+/-- Renaming by a permutation maps the powers of the product of all the variables onto
+themselves. -/
+theorem MvPolynomial.map_renameEquiv_powers_prod_X {σ : Type*} [Fintype σ] (R : Type*)
+    [CommSemiring R] (e : Equiv.Perm σ) :
+    (Submonoid.powers (∏ i, MvPolynomial.X i : MvPolynomial σ R)).map
+        (MvPolynomial.renameEquiv R e) =
+      Submonoid.powers (∏ i, MvPolynomial.X i) := by
+  rw [Submonoid.map_powers, MvPolynomial.renameEquiv_apply, MvPolynomial.isSymmetric_prod_X σ R e]
+
+/-- **`e_n` as a sum over increasing words**: over a linearly ordered alphabet, `e_n` is the sum of
+the monomials `x_(f 0) ⋯ x_(f (n-1))` over the strictly increasing words `f : Fin n → σ`, which
+enumerate the `n`-element sets of letters in increasing order. -/
+theorem MvPolynomial.esymm_eq_sum_strictMono (σ : Type*) [Fintype σ] [LinearOrder σ] (R : Type*)
+    [CommSemiring R] (n : ℕ) [DecidablePred (StrictMono : (Fin n → σ) → Prop)] :
+    MvPolynomial.esymm σ R n = ∑ f : Fin n → σ with StrictMono f, ∏ i, MvPolynomial.X (f i) := by
+  classical
+  rw [MvPolynomial.esymm, Finset.sum_subtype _ (p := (· ∈ Set.powersetCard σ n))
+      (F := (inferInstance : Fintype (Set.powersetCard σ n)))
+      fun t => by rw [mem_powersetCard_univ, Set.powersetCard.mem_iff],
+    Finset.sum_subtype _ (p := StrictMono) fun f => by rw [mem_filter, and_iff_right (mem_univ f)],
+    ← OrderEmbedding.equivSubtypeStrictMono.sum_comp,
+    ← Set.powersetCard.ofFinEmbEquiv.symm.sum_comp]
+  simp only [OrderEmbedding.equivSubtypeStrictMono_apply_coe,
+    Set.powersetCard.prod_comp_ofFinEmbEquiv_symm]
 
 /-- The elementary symmetric polynomial `e_k` vanishes when `k` exceeds the number of variables. -/
 theorem MvPolynomial.esymm_eq_zero_of_card_lt {σ : Type*} [Fintype σ] {R : Type*}
@@ -539,6 +594,26 @@ theorem mk_multiset_esymm_eq_prod_one_add_X (w : σ → R) :
   rw [Multiset.mk_esymm_eq_prod_one_add_X, Multiset.map_map, Finset.prod_eq_multiset_prod]
   rfl
 
+/-- **The homogeneous evaluated generating function of the elementary symmetric polynomials**:
+for a finite family `μ` of elements of a commutative semiring and any `a`, `b`,
+`∏ᵢ (a + b μᵢ) = ∑_{k ≤ n} eₖ(μ) bᵏ aⁿ⁻ᵏ`, where `n = |σ|`. -/
+theorem prod_add_mul_eq_sum_esymm (μ : σ → R) (a b : R) :
+    ∏ i, (a + b * μ i) =
+      ∑ k ∈ Finset.range (Fintype.card σ + 1),
+        MvPolynomial.eval μ (MvPolynomial.esymm σ R k) * b ^ k * a ^ (Fintype.card σ - k) := by
+  classical
+  simp_rw [add_comm a]
+  rw [Finset.prod_add, ← Finset.sum_fiberwise_of_maps_to (g := Finset.card)
+    (t := Finset.range (Fintype.card σ + 1)) fun s _ ↦ by
+      simpa [Nat.lt_succ_iff] using Finset.card_le_univ s]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← Finset.powersetCard_eq_filter]
+  simp only [MvPolynomial.esymm, map_sum, map_prod, MvPolynomial.eval_X, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun s hs ↦ ?_
+  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.prod_const, Finset.card_univ_sdiff,
+    (Finset.mem_powersetCard.mp hs).2]
+  ring
+
 /-- **The evaluated generating function of the elementary symmetric polynomials**: for a finite
 family `μ` of elements of a commutative semiring and any `t`,
 `∏ᵢ (1 + t μᵢ) = ∑_{k ≤ |σ|} eₖ(μ) tᵏ`. -/
@@ -546,15 +621,7 @@ theorem prod_one_add_mul_eq_sum_esymm (μ : σ → R) (t : R) :
     ∏ i, (1 + t * μ i) =
       ∑ k ∈ Finset.range (Fintype.card σ + 1),
         MvPolynomial.eval μ (MvPolynomial.esymm σ R k) * t ^ k := by
-  classical
-  rw [Finset.prod_one_add, ← Finset.sum_fiberwise_of_maps_to (g := Finset.card)
-    (t := Finset.range (Fintype.card σ + 1)) fun s _ ↦ by
-      simpa [Nat.lt_succ_iff] using Finset.card_le_univ s]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← Finset.powersetCard_eq_filter]
-  simp only [MvPolynomial.esymm, map_sum, map_prod, MvPolynomial.eval_X, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun s hs ↦ ?_
-  rw [Finset.prod_mul_distrib, Finset.prod_const, (Finset.mem_powersetCard.mp hs).2, mul_comm]
+  simpa using prod_add_mul_eq_sum_esymm μ 1 t
 
 /-- **`eₙ` of the products `fᵢ gⱼ`, grouped by the second index**: substituting `fᵢ gⱼ` for the
 variable indexed by `(i, j)` in `eₙ` on the alphabet `σ × τ` gives `∑_l ∏ⱼ gⱼ^{lⱼ} e_{lⱼ}(f)`, the
@@ -778,5 +845,17 @@ theorem esymm_option_succ (R σ : Type*) [CommSemiring R] [Fintype σ] (k : ℕ)
   classical
   simp only [esymm_eq_multiset_esymm, ← Multiset.esymm_map (rename some)]
   simp [univ_option, Finset.insertNone, Multiset.esymm_cons, add_comm]
+
+open MvPolynomial in
+/-- The elementary-symmetric recursion after separating the last variable of `Fin (n + 1)`.
+The `castSucc` embedding retains the first `n` variables.
+This is the index transport of `esymm_option_succ` used by the last-strand tensor model. -/
+theorem esymm_fin_castSucc (R : Type*) [CommSemiring R] (n k : ℕ) :
+    esymm (Fin (n + 1)) R (k + 1) =
+      rename Fin.castSucc (esymm (Fin n) R (k + 1)) +
+        X (Fin.last n) * rename Fin.castSucc (esymm (Fin n) R k) := by
+  have h := congrArg (rename finSuccEquivLast.symm) (esymm_option_succ R (Fin n) k)
+  simpa only [rename_esymm, map_add, map_mul, rename_rename, rename_X,
+    Function.comp_def, finSuccEquivLast_symm_some, finSuccEquivLast_symm_none] using h
 
 end TauCeti

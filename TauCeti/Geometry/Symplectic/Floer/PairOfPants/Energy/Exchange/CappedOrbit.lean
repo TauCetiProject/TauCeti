@@ -110,7 +110,7 @@ theorem pairOfPantsGluedDisc_comp_exchangeMap {M : Type*} (D₀ D₁ u : ℝ × 
 section Manifold
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
 
 /-- **The asymptotic capped actions do not change under `Φ_c`.** For `|c| ≤ 1` and a map `u`
 which is `C¹` on `S`, the asymptotic capped action of a loop at an end of `S`, capped by a map `D`
@@ -164,7 +164,7 @@ open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
+  [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
   {H : Puncture → ℝ → M → ℝ} {c : ℝ}
 
 /-- **The energy identity of the input-exchange family at its capped asymptotic orbits.** Let
@@ -222,10 +222,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation_eq_asym
   rw [← himage] at hE hA
   have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hs hE
     fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu hw
-  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc hs hA
-    fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
-      ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-      (mdifferentiableAt_exchangeMap hc hu hw)
+  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu hs subset_rfl).1 hA
   -- The input caps end at the loops of `u ∘ Φ_c`, which are those of `u` near the inputs.
   have h₀v (t : ℝ) : D₀ (1, t) = (u ∘ exchangeMap c) (endChart zero (0, t)) := by
     rw [comp_apply, endChart_mk, exchangeMap_cylindricalEndLift c (by decide) le_rfl,

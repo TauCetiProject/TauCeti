@@ -11,6 +11,9 @@ public import TauCeti.Topology.Circle.Loop
 import Mathlib.Geometry.Manifold.SmoothApprox
 import Mathlib.Analysis.Complex.Tietze
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Contour.Winding.Number.Degree
 import TauCeti.Topology.Circle.Degree.Disc
 import TauCeti.Topology.Circle.Normalize
@@ -199,7 +202,7 @@ that, eventually along `l`, every boundary direction map
 `u ζ = αₖ(σ(z₀ + r ζ)) / |αₖ(σ(z₀ + r ζ))|` has degree `n`. -/
 theorem exists_int_eventually_degree_toBasedLoop_eq {ι E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι} [l.NeBot] {α : ι → E → ℂ}
+    {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι} {α : ι → E → ℂ}
     {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {σ : ℂ → E} {z₀ : ℂ} {r : ℝ} {U : Set E} (hr : 0 ≤ r)
     (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k)) (hχ : ContDiff ℝ 1 χ)
     (hχ₀ : χ =ᶠ[𝓝 0] 0) (hσ : ContinuousOn σ (Metric.sphere z₀ r)) (hU : IsOpen U)

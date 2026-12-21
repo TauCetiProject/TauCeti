@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.Data.Set.Lattice.Order
+import Mathlib.GroupTheory.Coset.Basic
 
 /-!
 # Ranges and equality loci of group homomorphisms
@@ -15,13 +16,18 @@ This file supplies the characteristic membership equation for the subgroup equal
 invariance of the range of a group homomorphism under precomposition with a surjection, the
 commutativity of the range as pairwise commutation of values, the compatibility of ranges and
 kernels with a commutative square, the range and kernel of the pointwise inverse of a homomorphism
-into a commutative group, the kernel of a pointwise product of homomorphisms, the kernel of a
+into a commutative group, the invariance of the kernel under postcomposition with an injective
+monoid homomorphism, the kernel of a pointwise product of homomorphisms, the kernel of a
 homomorphism into a product, the kernel of a homomorphism into `Multiplicative A` as an additive
 homomorphism, componentwise kernel subgroups `MonoidHom.kerOn` (with their lattice laws and
 invariance under compatible endomorphisms `MonoidHom.map_mem_kerOn_compl`), and the homomorphism
 between the ranges of two homomorphisms out of the same group when the first kernel lies in the
 second, an isomorphism when the kernels are equal (from the codomain of the first when it is
 surjective).
+For a commutative source group, if the integer power map is bijective on the kernel, an element
+with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a preimage.
+
+The kernel of an equivariant group homomorphism has twisted conjugation endomorphisms.
 
 ## Main results
 
@@ -31,16 +37,22 @@ surjective).
   carried into the range of the opposite side.
 * `MonoidHom.ker_le_comap_ker_of_comp_eq`: in a commutative square, the kernel of one side is
   carried into the kernel of the opposite side.
+* `MonoidHom.existsUnique_map_eq_and_zpow_eq_of_bijective_ker_zpow`: for a commutative source group,
+  bijectivity of powers on the kernel gives unique roots in the prescribed fibre.
 * `MonoidHom.forall_commute_iff_isMulCommutative_range`: the values of a homomorphism commute
   pairwise exactly when its range is commutative.
 * `MonoidHom.range_inv`, `MonoidHom.ker_inv`: the pointwise inverse `f⁻¹` has the same range and
   kernel as `f`.
+* `MonoidHom.ker_comp_of_injective_of_monoid`: postcomposing with an injective homomorphism of
+  monoids does not change the kernel.
 * `MonoidHom.ker_compl₂_compr₂_of_injective`, `AddMonoidHom.ker_compl₂_compr₂_of_injective`:
   postcomposing a bimultiplicative or biadditive pairing with an injective homomorphism on its
   target preserves the kernel of precomposition in the second slot.
 * `MonoidHom.mem_ker_compl₂_subtype_iff`, `AddMonoidHom.mem_ker_compl₂_subtype_iff`:
   membership in the kernel of a pairing restricted on its second slot to a subgroup is pointwise
   triviality against that subgroup.
+* `MonoidHom.mem_ker_zpowGroupHom`, `AddMonoidHom.mem_ker_zsmulAddGroupHom`: membership in the
+  kernel of an integer power map or of the multiplication by an integer.
 * `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
 * `MonoidHom.ker_pi`: the kernel of `MonoidHom.pi f` is the intersection of the kernels of the
   `f i`.
@@ -63,6 +75,26 @@ surjective).
 -/
 
 public section
+
+namespace MonoidHom
+
+variable {Γ H H' : Type*} [Monoid Γ] [Group H] [MulOneClass H']
+  {α : Γ →* MulAut H} {α' : Γ →* MulAut H'} (f : H →* H')
+
+/-- The endomorphism `x ↦ h * α γ x * h⁻¹` of the kernel of an equivariant homomorphism. -/
+def kerConj (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (γ : Γ) (h : H) : f.ker →* f.ker :=
+  ((MulAut.conj h * α γ).toMonoidHom.domRestrict f.ker).codRestrict f.ker fun x ↦ by
+    have hx : α γ x.val ∈ f.ker := by
+      rw [MonoidHom.mem_ker, hf, MonoidHom.mem_ker.mp x.property, map_one]
+    exact f.normal_ker.conj_mem _ hx h
+
+/-- The ambient value of the twisted kernel endomorphism. -/
+@[simp]
+theorem coe_kerConj_apply (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (γ : Γ) (h : H)
+    (x : f.ker) : (MonoidHom.kerConj f hf γ h x : H) = h * α γ x * h⁻¹ := by
+  simp [kerConj]
+
+end MonoidHom
 
 namespace MonoidHom
 
@@ -104,6 +136,28 @@ theorem ker_le_comap_ker_of_comp_eq {H G' H' : Type*} [MulOneClass H] [Group G']
     d.ker ≤ d'.ker.comap f₀ := fun a ha => by
   rw [Subgroup.mem_comap, mem_ker, ← comp_apply, ← h, comp_apply, mem_ker.mp ha, map_one]
 
+/-- For a commutative source group, if taking the `n`-th power is bijective on the kernel,
+an element over `x ^ n` has a unique `n`-th root over `x` whenever `x` has a preimage. -/
+@[to_additive
+  /-- For an additive commutative source group, if multiplication by `n` is bijective on the
+  kernel, an element over `n • x` has a unique solution over `x` whenever `x` has a preimage. -/]
+theorem existsUnique_map_eq_and_zpow_eq_of_bijective_ker_zpow {A B : Type*} [CommGroup A] [Group B]
+    (f : A →* B) {n : ℤ} (hn : Function.Bijective (fun x : f.ker ↦ x ^ n))
+    {x : B} {b y : A} (hb : f b = x) (hy : f y = x ^ n) :
+    ∃! z : A, f z = x ∧ z ^ n = y := by
+  subst x
+  let e := f.fiberEquivKer b
+  let y' : f ⁻¹' {f (b ^ n)} := ⟨y, by
+    simpa only [Set.mem_preimage, Set.mem_singleton_iff, map_zpow] using hy⟩
+  let k := f.fiberEquivKer (b ^ n) y'
+  let eSub := Equiv.subtypeSubtypeEquivSubtypeInter (fun z ↦ f z = f b) (fun z ↦ z ^ n = y)
+  apply eSub.existsUnique_subtype_congr.mp
+  refine (e.existsUnique_congr (p := fun z ↦ z.val ^ n = y) (q := fun z ↦ z ^ n = k) ?_).mpr
+    (hn.existsUnique k)
+  intro z
+  rw [← SetLike.coe_eq_coe]
+  simp only [e, k, y', fiberEquivKer_apply, Subgroup.coe_zpow, mul_zpow, inv_zpow, mul_right_inj]
+
 /-- The values of a group homomorphism commute pairwise exactly when its range is commutative. -/
 @[to_additive /-- The values of an additive group homomorphism commute pairwise exactly when its
 range is commutative. -/]
@@ -130,6 +184,17 @@ additive group has the same kernel. -/]
 theorem ker_inv {H : Type*} [CommGroup H] (f : G →* H) : f⁻¹.ker = f.ker := by
   ext x
   simp
+
+/-- Postcomposing a homomorphism out of a group with an injective homomorphism of monoids does not
+change the kernel. Unlike `MonoidHom.ker_comp_of_injective`, the middle monoid need not be a
+group. -/
+@[to_additive /-- Postcomposing a homomorphism out of an additive group with an injective
+homomorphism of additive monoids does not change the kernel. Unlike
+`AddMonoidHom.ker_comp_of_injective`, the middle additive monoid need not be an additive group. -/]
+theorem ker_comp_of_injective_of_monoid {N : Type*} [MulOneClass N] (f : G →* M) (g : M →* N)
+    (hg : Function.Injective g) : (g.comp f).ker = f.ker := by
+  ext x
+  simp [hg.eq_iff' (map_one g)]
 
 /-- Postcomposing a bimultiplicative pairing with an injective monoid homomorphism on its target
 preserves the kernel of precomposition in the second slot. -/
@@ -359,3 +424,11 @@ theorem sup_hom_ext {G M : Type*} [Group G] [Monoid M] (H K : Subgroup G)
   exact hxy ▸ hy
 
 end Subgroup
+
+/-- An element is in the kernel of the power map with exponent `k` exactly when its `k`-th power is
+one. -/
+@[to_additive /-- An element is in the kernel of the multiplication by the integer `k` exactly when
+its `k`-th multiple is zero. -/]
+theorem MonoidHom.mem_ker_zpowGroupHom {M : Type*} [CommGroup M] {k : ℤ} {x : M} :
+    x ∈ (zpowGroupHom (α := M) k).ker ↔ x ^ k = 1 := by
+  rw [MonoidHom.mem_ker, zpowGroupHom_apply]

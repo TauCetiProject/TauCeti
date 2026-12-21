@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.Transverse
 public import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Convex.Between
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Conormal
 import TauCeti.LinearAlgebra.AffineSpace.Span
 import Mathlib.Analysis.Convex.Caratheodory
@@ -98,10 +99,7 @@ theorem isWeaklyTransverse_of_isCompl (σ : OrientedCell h k) {v : Fin (k + 1) �
   refine ⟨hf, fun _ => ?_⟩
   apply (σ.isConormal.evalSign_ne_zero_iff
     (σ.finrank_quotient_direction.trans (Fintype.card_fin k).symm) _).mp
-  have he := Module.Ray.evalSign_rayOfNeZero σ.orientation.someVector_ne_zero
-    (fun j : Fin k => v j.succ - v 0)
-  rw [Module.Ray.someVector_ray] at he
-  rw [he, sign_ne_zero]
+  rw [Module.Ray.evalSign_eq_sign_someVector, sign_ne_zero]
   exact s.conormal_apply_ne_zero hc
     (Module.Ray.isConormal_iff.mp σ.isConormal) σ.orientation.someVector_ne_zero
 
@@ -195,8 +193,7 @@ theorem isWeaklyTransverse_pair_iff (σ : OrientedCell h 1) (a b : V) :
         ((segment ℝ a b ∩ σ.carrier).Nonempty →
           b - a ∉ (affineSpan ℝ σ.carrier).direction) := by
   rw [← (affineSpan ℝ σ.carrier).direction.ker_mkQ, LinearMap.mem_ker]
-  have hhull : convexHull ℝ (range ![a, b]) = segment ℝ a b := by
-    rw [Matrix.range_cons_cons_empty, convexHull_pair]
+  have hhull := convexHull_range_pair ℝ a b
   constructor
   · intro hv
     refine ⟨?_, fun hmeet => ?_⟩
@@ -455,10 +452,7 @@ theorem intersectionIndex_eq_zero_of_not_linearIndependent
     σ.intersectionIndex v = 0 := by
   rw [intersectionIndex]
   split_ifs
-  · have heval := Module.Ray.evalSign_rayOfNeZero σ.orientation.someVector_ne_zero
-      (fun j : Fin k => v j.succ - v 0)
-    rw [σ.orientation.someVector_ray] at heval
-    rw [heval, σ.orientation.someVector.map_linearDependent _ hdep]
+  · rw [Module.Ray.evalSign_eq_sign_someVector, σ.orientation.someVector.map_linearDependent _ hdep]
     simp
   · rfl
 
@@ -486,7 +480,7 @@ theorem intersectionIndex_pair (σ : OrientedCell h 1) (a b : V) :
     ext j
     fin_cases j
     rfl
-  rw [intersectionIndex, Matrix.range_cons_cons_empty, convexHull_pair, hframe]
+  rw [intersectionIndex, convexHull_range_pair, hframe]
 
 /-- Reversing the endpoints of a segment negates its intersection index,
 including for a stationary segment or one disjoint from the cell. -/

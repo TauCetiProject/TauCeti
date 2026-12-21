@@ -6,23 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Exponential
-import Mathlib.Analysis.Complex.Trigonometric
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
 /-!
 # Taylor remainders of the exponential on the imaginary axis
 
 For real `x`, the Taylor polynomial of degree `n - 1` approximates `exp (x * I)` to within
-`|x| ^ n / n !` (`TauCeti.norm_exp_ofReal_mul_I_sub_sum_le`). Unlike the bounds for a general
-complex argument, which need `‖x‖ ≤ 1`, this holds for every real `x`, because `exp (x * I)` stays
-on the unit circle. The two cases used to estimate a characteristic function near the origin are
+`|x| ^ n / n !` (`TauCeti.norm_exp_ofReal_mul_I_sub_sum_le`), by the Taylor bound on the closed
+left half-plane. The two cases used to estimate a characteristic function near the origin are
 spelled out for the second-order remainder: it is at most `|x| ^ 3 / 6`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_le_cube`) and at most `x ^ 2`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_le_sq`). The first is sharp as `x → 0`. The second has the
-right order of growth for large `|x|`, where the remainder is asymptotic to `x ^ 2 / 2`.
+right order of growth for large `|x|`, where the remainder is asymptotic to `x ^ 2 / 2`. In
+particular `(exp (t x I) - 1 - t x I) / x ^ 2 → -t ^ 2 / 2` as `x → 0`
+(`TauCeti.tendsto_exp_mul_I_sub_one_sub_div_sq`).
 
 For `|x| ≤ 1`, `exp (x * I)` also factors as `(1 + x * I) * exp (-x ^ 2 / 2)` up to `|x| ^ 3`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_one_add_mul_exp_le`), and that product has norm at most `1`
@@ -47,73 +45,12 @@ open Complex Finset Nat
 
 namespace TauCeti
 
-/-- The partial sums of the exponential series along the imaginary axis differentiate to `I`
-times the previous partial sum. -/
-private theorem hasDerivAt_sum_range_ofReal_mul_I_pow_div (n : ℕ) (t : ℝ) :
-    HasDerivAt (fun s : ℝ ↦ ∑ k ∈ range (n + 1), ((s : ℂ) * I) ^ k / (k ! : ℂ))
-      (I * ∑ k ∈ range n, ((t : ℂ) * I) ^ k / (k ! : ℂ)) t := by
-  have hI : HasDerivAt (fun s : ℝ ↦ (s : ℂ) * I) I t := by
-    simpa using ((hasDerivAt_id t).ofReal_comp).mul_const I
-  induction n with
-  | zero => simpa using hasDerivAt_const t (1 : ℂ)
-  | succ n ih =>
-    have hpow := (hI.pow (n + 1)).div_const ((n + 1) ! : ℂ)
-    convert ih.add hpow using 1
-    · ext s
-      rw [sum_range_succ _ (n + 1)]
-      rfl
-    · rw [sum_range_succ, mul_add, Nat.factorial_succ, Nat.add_sub_cancel]
-      push_cast
-      field_simp
-
-/-- The Taylor remainders of `exp (x * I)` are invariant under `x ↦ -x` in norm. -/
-private theorem norm_exp_ofReal_mul_I_sub_sum_neg (n : ℕ) (x : ℝ) :
-    ‖exp (↑(-x) * I) - ∑ k ∈ range n, (((-x : ℝ) : ℂ) * I) ^ k / (k ! : ℂ)‖ =
-      ‖exp (x * I) - ∑ k ∈ range n, ((x : ℂ) * I) ^ k / (k ! : ℂ)‖ := by
-  rw [← Complex.norm_conj (exp (x * I) - _)]
-  congr 1
-  have hc : (starRingEnd ℂ) ((x : ℂ) * I) = ((-x : ℝ) : ℂ) * I := by simp
-  simp only [map_sub, map_sum, map_div₀, map_pow, map_natCast, ← Complex.exp_conj, hc]
-
 /-- **Taylor bound for `exp (x * I)`.** For every real `x` and every `n`, the Taylor polynomial
 of degree `n - 1` approximates `exp (x * I)` to within `|x| ^ n / n !`. -/
 theorem norm_exp_ofReal_mul_I_sub_sum_le (n : ℕ) (x : ℝ) :
     ‖exp (x * I) - ∑ k ∈ range n, ((x : ℂ) * I) ^ k / (k ! : ℂ)‖ ≤ |x| ^ n / (n ! : ℝ) := by
-  -- reduce to `0 ≤ x` by conjugation, then induct on `n` with the fencing theorem
-  suffices h : ∀ n : ℕ, ∀ x : ℝ, 0 ≤ x →
-      ‖exp (x * I) - ∑ k ∈ range n, ((x : ℂ) * I) ^ k / (k ! : ℂ)‖ ≤ x ^ n / (n ! : ℝ) by
-    rcases le_total 0 x with hx | hx
-    · simpa [abs_of_nonneg hx] using h n x hx
-    · rw [abs_of_nonpos hx, ← norm_exp_ofReal_mul_I_sub_sum_neg]
-      exact h n (-x) (neg_nonneg.2 hx)
-  intro n
-  induction n with
-  | zero =>
-    intro x _
-    simp [Complex.norm_exp_ofReal_mul_I]
-  | succ n ih =>
-    intro x hx
-    have hderiv (t : ℝ) : HasDerivAt
-        (fun s : ℝ ↦ exp (s * I) - ∑ k ∈ range (n + 1), ((s : ℂ) * I) ^ k / (k ! : ℂ))
-        (I * (exp (t * I) - ∑ k ∈ range n, ((t : ℂ) * I) ^ k / (k ! : ℂ))) t := by
-      have hexp : HasDerivAt (fun s : ℝ ↦ exp (s * I)) (exp (t * I) * I) t := by
-        have hI : HasDerivAt (fun s : ℝ ↦ (s : ℂ) * I) I t := by
-          simpa using ((hasDerivAt_id t).ofReal_comp).mul_const I
-        exact hI.cexp
-      convert hexp.sub (hasDerivAt_sum_range_ofReal_mul_I_pow_div n t) using 1
-      ring
-    have hB (t : ℝ) :
-        HasDerivAt (fun s : ℝ ↦ s ^ (n + 1) / ((n + 1) ! : ℝ)) (t ^ n / (n ! : ℝ)) t := by
-      convert (hasDerivAt_pow (n + 1) t).div_const ((n + 1) ! : ℝ) using 1
-      rw [Nat.factorial_succ, Nat.add_sub_cancel]
-      push_cast
-      field_simp
-    refine image_norm_le_of_norm_deriv_right_le_deriv_boundary
-      (fun t _ ↦ (hderiv t).continuousAt.continuousWithinAt)
-      (fun t _ ↦ (hderiv t).hasDerivWithinAt) ?_ hB (fun t ht ↦ ?_) ⟨hx, le_rfl⟩
-    · simp [sum_range_succ']
-    · rw [norm_mul, Complex.norm_I, one_mul]
-      exact ih t ht.1
+  simpa only [norm_mul, norm_real, Real.norm_eq_abs, norm_I, mul_one] using
+    (((x : ℂ) * I).norm_exp_sub_sum_range_le_of_re_nonpos n (by simp))
 
 /-- The second-order Taylor remainder of `x ↦ exp (x * I)` is at most `|x| ^ 3 / 6`. -/
 theorem norm_exp_ofReal_mul_I_sub_le_cube (x : ℝ) :
@@ -143,6 +80,28 @@ theorem norm_exp_ofReal_mul_I_sub_le_sq (x : ℝ) :
   rw [h2]
   have : |x| ^ 2 / (2 ! : ℝ) = x ^ 2 / 2 := by simp [sq_abs, Nat.factorial]
   linarith
+
+/-- Near the origin, `exp (t x I) - 1 - t x I` is asymptotic to `-t ^ 2 x ^ 2 / 2`: divided by
+`x ^ 2`, it tends to `-t ^ 2 / 2`. -/
+theorem tendsto_exp_mul_I_sub_one_sub_div_sq (t : ℝ) :
+    Filter.Tendsto (fun x : ℝ ↦ (exp (t * x * I) - 1 - t * x * I) / (x ^ 2 : ℝ))
+      (nhdsWithin 0 {0}ᶜ) (nhds (-(t ^ 2 : ℝ) / 2 : ℂ)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
+    (((continuous_const.mul continuous_abs).tendsto' 0 0 (by simp)).mono_left
+      nhdsWithin_le_nhds (f := fun x : ℝ ↦ |t| ^ 3 / 6 * |x|))
+  filter_upwards [self_mem_nhdsWithin] with x (hx : x ≠ 0)
+  have hb := norm_exp_ofReal_mul_I_sub_le_cube (t * x)
+  have heq : (exp (t * x * I) - 1 - t * x * I) / (x ^ 2 : ℝ) - (-(t ^ 2 : ℝ) / 2 : ℂ) =
+      (exp ((t * x : ℝ) * I) - (1 + (t * x : ℝ) * I - ((t * x : ℝ) : ℂ) ^ 2 / 2)) /
+        (x ^ 2 : ℝ) := by
+    push_cast
+    field_simp
+    ring
+  rw [heq, norm_div, norm_real, Real.norm_of_nonneg (sq_nonneg x),
+    div_le_iff₀ (pow_pos (abs_pos.2 hx) 2 |>.trans_eq (sq_abs x))]
+  calc _ ≤ |t * x| ^ 3 / 6 := hb
+    _ = |t| ^ 3 / 6 * |x| * x ^ 2 := by rw [abs_mul, ← sq_abs x]; ring
 
 /-- The squared norm of `1 + x * I`, for real `x`, is `1 + x ^ 2`. -/
 theorem sq_norm_one_add_ofReal_mul_I (x : ℝ) : ‖1 + x * I‖ ^ 2 = 1 + x ^ 2 := by

@@ -59,7 +59,7 @@ private theorem weightedEvalTerm_mul_weightedEvalTerm (f g : MvPowerSeries (Fin 
     (α β : Fin k →₀ ℕ) :
     weightedEvalTerm φ b f α * weightedEvalTerm φ b g β
       = φ (MvPowerSeries.coeff α f * MvPowerSeries.coeff β g) * ∏ i, b i ^ (α + β) i := by
-  simp only [weightedEvalTerm_def, map_mul, Finsupp.add_apply, pow_add, Finset.prod_mul_distrib]
+  simp only [weightedEvalTerm_def, map_mul, add_apply, pow_add, Finset.prod_mul_distrib]
   ring
 
 end Term

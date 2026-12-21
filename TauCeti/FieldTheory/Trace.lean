@@ -5,10 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Lifts
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+public import Mathlib.FieldTheory.NormalizedTrace
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Discriminant
 public import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.Minpoly
+import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
+import TauCeti.RingTheory.NormTrace.BaseChange
+import TauCeti.LinearAlgebra.Trace.RestrictScalars
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
 /-!
@@ -31,10 +37,28 @@ This file collects reusable trace facts for field extensions.
   `x ∉ F`.
 * `TauCeti.Algebra.exists_trace_mul_ne_zero`: in a finite separable extension, a nonzero `x`
   has some `y` with `Tr (x * y) ≠ 0`.
+* `TauCeti.trace_adjoin_simple_of_minpoly_mem_lifts`: field trace commutes with the descent of a
+  simple extension when the minimal polynomial lifts to the smaller field.
+* `TauCeti.Algebra.normalizedTrace_eq_of_equiv_equiv`: normalized trace equivariance for commuting
+  field isomorphisms.
+* `IntermediateField.normalizedTrace_algEquiv_apply_of_map_le`: equivariance for automorphisms
+  preserving the target intermediate field.
+* `TauCeti.Algebra.normalizedTrace_normalizedTrace_of_le`: for intermediate fields `E ≤ F` of an
+  algebraic extension, the normalized trace to `E` factors through the normalized trace to `F`.
+* `TauCeti.Algebra.normalizedTrace_eq_self_of_mem`: the normalized trace to an intermediate field
+  `E` is the identity on `E`.
+* `TauCeti.Algebra.normalizedTrace_apply_eq_of_fix_intermediateField`: an automorphism fixing the
+  target intermediate field preserves its normalized trace.
+* `IntermediateField.normalizedTraceKer`: the trace-zero submodule in an intermediate field.
+* `IntermediateField.normalizedTraceKerSub`: the endomorphism `σ - 1` of an invariant trace kernel.
+* `IntermediateField.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_injective`: injectivity
+  of `σ - 1` on a finite-dimensional trace kernel implies surjectivity.
+* `IntermediateField.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finiteDimensional_cover`:
+  the same conclusion under a finite-dimensional invariant cover.
 
 ## Provenance
 
-Migrated from
+The trace and discriminant results used in quadratic basis computations were migrated from
 [kim-em/erdos-unit-distance](https://github.com/kim-em/erdos-unit-distance), the
 formalization of L. Alpöge's disproof of the uniform-constant Erdős unit-distance
 conjecture, where these trace facts supported square-root basis computations over number fields.
@@ -43,6 +67,54 @@ conjecture, where these trace facts supported square-root basis computations ove
 public section
 
 open Module Polynomial
+
+namespace TauCeti.Algebra
+
+open _root_.Algebra
+
+variable {K K' L L' : Type*} [Field K] [Field K'] [Field L] [Field L']
+  [Algebra K L] [Algebra K' L'] [CharZero K] [CharZero K']
+  [Algebra.IsIntegral K L] [Algebra.IsIntegral K' L']
+
+/-- The normalized trace is compatible with a pair of commuting field isomorphisms. -/
+theorem normalizedTrace_eq_of_equiv_equiv (f : K ≃+* K') (g : L ≃+* L')
+    (hcomp : (algebraMap K' L').comp f = (g : L →+* L').comp (algebraMap K L)) (x : L) :
+    normalizedTrace K' L' (g x) = f (normalizedTrace K L x) := by
+  rw [normalizedTrace_minpoly, normalizedTrace_minpoly, ← minpoly.map_eq_of_equiv_equiv hcomp,
+    Polynomial.natDegree_map_eq_of_injective f.injective, Polynomial.nextCoeff_map_eq]
+  simp [smul_eq_mul]
+
+end TauCeti.Algebra
+
+namespace IntermediateField
+
+open Algebra
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [CharZero K] [Algebra.IsAlgebraic K L]
+
+/-- The normalized trace to an algebraic intermediate field commutes with any automorphism
+mapping that field into itself, since its induced endomorphism is bijective. -/
+theorem normalizedTrace_algEquiv_apply_of_map_le (E : IntermediateField K L) (σ : L ≃ₐ[K] L)
+    (hE : E.map σ.toAlgHom ≤ E) (x : L) :
+    (normalizedTrace E L (σ x) : L) = σ (normalizedTrace E L x : L) := by
+  have hmem (y : E) : (σ.toAlgHom.comp E.val) y ∈ E.toSubalgebra :=
+    hE ((IntermediateField.map_mem_map E σ.toAlgHom).mpr y.property)
+  let g : E →ₐ[K] E := (σ.toAlgHom.comp E.val).codRestrict E.toSubalgebra hmem
+  let f : E ≃ₐ[K] E := AlgEquiv.ofBijective g (Algebra.IsAlgebraic.algHom_bijective g)
+  have hf (y : E) : (f y : L) = σ (y : L) := by
+    rw [AlgEquiv.ofBijective_apply]
+    have hg : (g y : L) = (σ.toAlgHom.comp E.val) y :=
+      AlgHom.coe_codRestrict _ _ hmem y
+    rw [hg, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, IntermediateField.coe_val]
+  have hcomp : (algebraMap E L).comp f.toRingEquiv =
+      (σ.toRingEquiv : L →+* L).comp (algebraMap E L) := by
+    ext y
+    simp only [RingHom.comp_apply, IntermediateField.algebraMap_apply, RingHom.coe_coe,
+      AlgEquiv.coe_toRingEquiv, hf]
+  have h := TauCeti.Algebra.normalizedTrace_eq_of_equiv_equiv f.toRingEquiv σ.toRingEquiv hcomp x
+  simpa only [AlgEquiv.coe_toRingEquiv, hf] using congrArg (fun y : E ↦ (y : L)) h
+
+end IntermediateField
 
 namespace TauCeti
 
@@ -133,9 +205,155 @@ theorem exists_trace_mul_ne_zero [FiniteDimensional F L] [Algebra.IsSeparable F 
   by_contra! h
   exact hx ((traceForm_nondegenerate F L).1 x fun y ↦ by simpa using h y)
 
+/-- For intermediate fields `E ≤ F` of an algebraic extension `Ω / k` in characteristic zero, the
+normalized trace from `Ω` to `E` factors through the normalized trace from `Ω` to `F`. -/
+theorem normalizedTrace_normalizedTrace_of_le {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
+    [CharZero k] [Algebra.IsIntegral k Ω] {E F : IntermediateField k Ω} (h : E ≤ F) (x : Ω) :
+    Algebra.normalizedTrace E Ω (Algebra.normalizedTrace F Ω x) =
+      Algebra.normalizedTrace E Ω x := by
+  let _ : Algebra E F := (IntermediateField.inclusion h).toAlgebra
+  have : IsScalarTower E F Ω := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsIntegral E F := Algebra.IsIntegral.tower_bot Ω
+  rw [← Algebra.normalizedTrace_trans_apply E F Ω x,
+    ← Algebra.normalizedTrace_algebraMap_apply E F Ω, IntermediateField.algebraMap_apply]
+
+/-- The normalized trace from an algebraic extension `Ω / k` in characteristic zero to an
+intermediate field `E` is the identity on `E`. -/
+theorem normalizedTrace_eq_self_of_mem {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
+    [CharZero k] [Algebra.IsIntegral k Ω] {E : IntermediateField k Ω} {x : Ω} (hx : x ∈ E) :
+    (Algebra.normalizedTrace E Ω x : Ω) = x := by
+  lift x to E using hx
+  rw [← IntermediateField.algebraMap_apply E x, Algebra.normalizedTrace_algebraMap_apply_eq_self,
+    IntermediateField.algebraMap_apply]
+
+/-- An automorphism fixing the target intermediate field preserves its normalized trace. -/
+theorem normalizedTrace_apply_eq_of_fix_intermediateField {K L : Type*} [Field K] [Field L]
+    [Algebra K L] [CharZero K] [Algebra.IsAlgebraic K L] (E : IntermediateField K L)
+    (σ : L ≃ₐ[K] L) (hfix : ∀ a : E, σ (a : L) = a) (x : L) :
+    _root_.Algebra.normalizedTrace E L (σ x) = _root_.Algebra.normalizedTrace E L x := by
+  let σ' : L →ₐ[E] L := { toRingHom := σ.toRingHom, commutes' := hfix }
+  exact _root_.Algebra.normalizedTrace_map E L σ' x
+
 end Algebra
 
+section SimpleBaseChange
+
+open _root_.IntermediateField
+open scoped IntermediateField TensorProduct
+
+variable {k F E : Type*} [Field k] [Field F] [Field E]
+  [Algebra k F] [Algebra F E] [Algebra k E] [IsScalarTower k F E]
+
+/-- Field trace commutes with the finite-stage descent of a primitive element. -/
+theorem trace_adjoin_simple_of_minpoly_mem_lifts {x : E}
+    (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) (b : k⟮x⟯) :
+    Algebra.trace F E (b : E) = algebraMap k F (Algebra.trace k k⟮x⟯ b) := by
+  by_cases hx : IsIntegral F x
+  · let e : F ⊗[k] k⟮x⟯ ≃ₐ[F] E := adjoinSimpleBaseChangeEquiv hx hgen h
+    calc
+      _ = Algebra.trace F E (e ((1 : F) ⊗ₜ[k] b)) := by
+        simp [e, adjoinSimpleBaseChangeEquiv_tmul]
+      _ = Algebra.trace F (F ⊗[k] k⟮x⟯) ((1 : F) ⊗ₜ[k] b) :=
+        Algebra.trace_eq_of_algEquiv (A := F) (B := F ⊗[k] k⟮x⟯) (C := E) e _
+      _ = _ := TauCeti.Algebra.trace_baseChange_tmul b
+  · have hxk : ¬ IsIntegral k x := fun h ↦ hx h.tower_top
+    have hnF : ¬ Module.Finite F E := fun _ ↦ hx (IsIntegral.of_finite F x)
+    have hnk : ¬ Module.Finite k k⟮x⟯ := fun _ ↦
+      hxk (by simpa using (IsIntegral.of_finite k (AdjoinSimple.gen k x)).map k⟮x⟯.val)
+    rw [TauCeti.Algebra.trace_eq_zero_of_not_finite hnF,
+      TauCeti.Algebra.trace_eq_zero_of_not_finite hnk]
+    simp
+
+end SimpleBaseChange
+
 end TauCeti
+
+namespace IntermediateField
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [CharZero K] [Algebra.IsAlgebraic K L]
+
+/-- The subspace of an intermediate field on which the normalized trace to another
+intermediate field vanishes. -/
+noncomputable def normalizedTraceKer (E F : IntermediateField K L) :
+    Submodule K L := F.toSubmodule ⊓ ((Algebra.normalizedTrace E L).restrictScalars K).ker
+
+/-- Membership means lying in the intermediate field with normalized trace zero. -/
+@[simp]
+theorem mem_normalizedTraceKer (E F : IntermediateField K L) {x : L} :
+    x ∈ E.normalizedTraceKer F ↔ x ∈ F ∧ Algebra.normalizedTrace E L x = 0 := by
+  simp [normalizedTraceKer, Submodule.mem_inf, LinearMap.mem_ker]
+
+/-- The difference of an automorphism and the identity on the invariant trace-zero subspace. -/
+noncomputable def normalizedTraceKerSub (E F : IntermediateField K L)
+    (σ : L ≃ₐ[K] L) (hfix : ∀ a : E, σ (a : L) = a) (hF : ∀ x ∈ F, σ x ∈ F) :
+    E.normalizedTraceKer F →ₗ[K] E.normalizedTraceKer F :=
+  ((σ.toLinearMap - LinearMap.id).comp
+    (E.normalizedTraceKer F).subtype).codRestrict
+    (E.normalizedTraceKer F) fun x ↦ by
+      have hx := (mem_normalizedTraceKer E F).mp x.property
+      simp only [mem_normalizedTraceKer, LinearMap.comp_apply, LinearMap.sub_apply,
+        LinearMap.id_apply, Submodule.subtype_apply, AlgEquiv.toLinearMap_apply]
+      refine ⟨F.sub_mem (hF x hx.1) hx.1, ?_⟩
+      rw [map_sub, TauCeti.Algebra.normalizedTrace_apply_eq_of_fix_intermediateField E σ hfix,
+        sub_self]
+
+/-- On underlying field elements the kernel endomorphism is the automorphism minus identity. -/
+@[simp]
+theorem coe_normalizedTraceKerSub_apply (E F : IntermediateField K L)
+    (σ : L ≃ₐ[K] L) (hfix : ∀ a : E, σ (a : L) = a) (hF : ∀ x ∈ F, σ x ∈ F)
+    (x : E.normalizedTraceKer F) :
+    (E.normalizedTraceKerSub F σ hfix hF x : L) = σ (x : L) - x := by
+  rfl
+
+/-- An injective difference on underlying vectors is injective on the normalized trace kernel. -/
+theorem normalizedTraceKerSub_injective (E F : IntermediateField K L)
+    (σ : L ≃ₐ[K] L) (hfix : ∀ a : E, σ (a : L) = a) (hF : ∀ x ∈ F, σ x ∈ F)
+    (hinj : ∀ x ∈ F, Algebra.normalizedTrace E L x = 0 → σ x - x = 0 → x = 0) :
+    Function.Injective (E.normalizedTraceKerSub F σ hfix hF) := by
+  rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+  intro x hx
+  have hm := (mem_normalizedTraceKer E F).mp x.property
+  have hzero := congrArg Subtype.val (LinearMap.mem_ker.mp hx)
+  apply Subtype.ext
+  exact hinj x hm.1 hm.2 (by simpa only [coe_normalizedTraceKerSub_apply,
+    Submodule.coe_zero] using hzero)
+
+/-- An injective difference on the trace kernel of a finite-dimensional invariant subfield
+is surjective on the same kernel. -/
+theorem exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_injective
+    (E F : IntermediateField K L) [FiniteDimensional K F] (σ : L ≃ₐ[K] L)
+    (hfix : ∀ a : E, σ (a : L) = a) (hF : ∀ x ∈ F, σ x ∈ F)
+    (hinj : ∀ x ∈ F, Algebra.normalizedTrace E L x = 0 → σ x - x = 0 → x = 0)
+    {x : L} (hx : x ∈ F) (h0 : Algebra.normalizedTrace E L x = 0) :
+    ∃ y ∈ F, Algebra.normalizedTrace E L y = 0 ∧ σ y - y = x := by
+  have hle : E.normalizedTraceKer F ≤ F.toSubmodule := inf_le_left
+  -- The coercions of F and F.toSubmodule to types give the same subtype of L.
+  have : FiniteDimensional K F.toSubmodule := ‹FiniteDimensional K F›
+  have : FiniteDimensional K (E.normalizedTraceKer F) :=
+    FiniteDimensional.of_injective (Submodule.inclusion hle) (Submodule.inclusion_injective hle)
+  obtain ⟨y, hy⟩ := LinearMap.injective_iff_surjective.mp
+    (E.normalizedTraceKerSub_injective F σ hfix hF hinj)
+    ⟨x, (E.mem_normalizedTraceKer F).mpr ⟨hx, h0⟩⟩
+  have hm := (E.mem_normalizedTraceKer F).mp y.property
+  exact ⟨y, hm.1, hm.2, by
+    simpa only [IntermediateField.coe_normalizedTraceKerSub_apply] using congrArg Subtype.val hy⟩
+
+/-- An injective difference on the trace kernel of a union of invariant finite-dimensional
+subfields is surjective on the kernel of that union. -/
+theorem exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finiteDimensional_cover {ι : Sort*}
+    (E F : IntermediateField K L) (σ : L ≃ₐ[K] L) (hfix : ∀ a : E, σ (a : L) = a)
+    (A : ι → IntermediateField K L) [∀ n, FiniteDimensional K (A n)]
+    (hAF : ∀ n, A n ≤ F) (hcover : ∀ x ∈ F, ∃ n, x ∈ A n)
+    (hA : ∀ n x, x ∈ A n → σ x ∈ A n)
+    (hinj : ∀ x ∈ F, Algebra.normalizedTrace E L x = 0 → σ x - x = 0 → x = 0)
+    {x : L} (hx : x ∈ F) (h0 : Algebra.normalizedTrace E L x = 0) :
+    ∃ y ∈ F, Algebra.normalizedTrace E L y = 0 ∧ σ y - y = x := by
+  obtain ⟨m, hm⟩ := hcover x hx
+  obtain ⟨y, hy, hy0, he⟩ := E.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_injective (A m)
+    σ hfix (hA m) (fun z hz ↦ hinj z (hAF m hz)) hm h0
+  exact ⟨y, hAF m hy, hy0, he⟩
+
+end IntermediateField
 
 namespace Module.Basis
 

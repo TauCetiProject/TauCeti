@@ -8,9 +8,8 @@ module
 public import Mathlib.GroupTheory.Index
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 public import Mathlib.RepresentationTheory.Character
-import Mathlib.LinearAlgebra.BilinearForm.Properties
 import TauCeti.LinearAlgebra.Trace.Nondegenerate
-import TauCeti.RepresentationTheory.Semisimple.TraceForm
+import TauCeti.RepresentationTheory.Trace.Coefficient
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -134,10 +133,10 @@ theorem sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible [Fintype ι]
     | mem _ hy => obtain ⟨g, rfl⟩ := hy; exact hf g
     | zero => simp
     | add a b _ _ ha hb => simp [mul_add, ha, hb]
-    | smul c a _ ha => simp [mul_smul_comm, ha]
+    | smul c a _ ha => simp [ha]
   have hcoeff (i : ι) (φ : Module.Dual k (Module.End k (V i))) :
       (fun g ↦ φ (ρ i g)) ∈ W :=
-    Representation.dual_apply_mem_of_forall_character_mul_mem (ρ i) (hnd i) W (hW i) φ
+    (ρ i).mem_of_character_mul_mem_of_nondegenerate (hnd i) (hW i) φ
   -- The matrix coefficient map `(φ i) ↦ (g ↦ ∑ i, φ i (ρ i g))` into `W` is injective.
   let c : (∀ i, Module.Dual k (Module.End k (V i))) →ₗ[k] W :=
     { toFun φ := ⟨fun g ↦ ∑ i, φ i (ρ i g), by

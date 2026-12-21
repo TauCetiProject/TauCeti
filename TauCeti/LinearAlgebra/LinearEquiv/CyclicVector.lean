@@ -45,7 +45,7 @@ private def iterateCharacter (σ : K ≃+* K) {n : ℕ} (f : Fin n → Fin n) :
 private theorem iterateCharacter_apply (σ : K ≃+* K) {n : ℕ} (f : Fin n → Fin n)
     (a : Fin n → K) :
     iterateCharacter σ f a = ∏ i : Fin n, (σ ^ (i : ℕ)) (a (f i)) := by
-  simp [iterateCharacter, MonoidHom.finsetProd_apply]
+  simp [iterateCharacter, prod_apply]
 
 private theorem iterateCharacter_update (σ : K ≃+* K) {n : ℕ} {f : Fin n → Fin n}
     (hf : Injective f) (i : Fin n) (a : K) :

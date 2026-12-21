@@ -10,12 +10,13 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
-# Linearity of `colim` and of flipped functors
+# Linearity of evaluation, of `colim` and of flipped functors
 
 For an `R`-linear category `C`, the functor category `J ⥤ C` is `R`-linear with the objectwise
-scalar action (`CategoryTheory.functorCategoryLinear`). This file records two consequences, the
-scalar counterparts of the additivity of `colim` and of `Functor.flip`:
+scalar action (`CategoryTheory.functorCategoryLinear`). This file records three consequences, the
+scalar counterparts of the additivity of evaluation, of `colim` and of `Functor.flip`:
 
+* `CategoryTheory.evaluation_obj_linear`: evaluation at an object is an `R`-linear functor;
 * `CategoryTheory.Limits.colim_linear`: taking colimits of shape `J` is an `R`-linear functor
   `(J ⥤ C) ⥤ C`, since a map out of a colimit is determined by its composites with the
   colimit insertions;
@@ -30,6 +31,11 @@ namespace CategoryTheory
 open Limits
 
 variable (R : Type*) [Semiring R]
+
+/-- Evaluation at an object is a linear functor on the category of functors. -/
+instance evaluation_obj_linear {J C : Type*} [Category* J] [Category* C] [Preadditive C]
+    [Linear R C] (j : J) : ((evaluation J C).obj j).Linear R where
+  map_smul _ _ := NatTrans.app_smul _ _ _
 
 /-- **`colim` is linear.** For an `R`-linear category `C` with colimits of shape `J`, taking the
 colimit is an `R`-linear functor `(J ⥤ C) ⥤ C`. -/

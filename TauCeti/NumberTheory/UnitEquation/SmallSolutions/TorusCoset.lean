@@ -53,7 +53,7 @@ theorem exists_subsum_eq_zero_of_coset_subset_unitEquation (hH : H ≠ ⊥)
   obtain ⟨t, ht, ht1⟩ := H.bot_or_exists_ne_one.resolve_left hH
   obtain ⟨j, hj⟩ := Function.ne_iff.mp ht1
   have hj' : χ j ≠ 1 := fun heq ↦ hj (Units.ext (by
-    simpa only [hχ, MonoidHom.one_apply, Pi.one_apply, Units.val_one] using
+    simpa only [hχ, one_apply, Pi.one_apply, Units.val_one] using
       DFunLike.congr_fun heq (⟨t, ht⟩ : H)))
   let c (i : ι) := a i * (x i : R)
   have hsum (u : H) : ∑ i, c i * χ i u = 1 := by
@@ -66,9 +66,9 @@ theorem exists_subsum_eq_zero_of_coset_subset_unitEquation (hH : H ≠ ⊥)
     rw [map_sum, Finsupp.linearCombination_single, one_smul]
     funext u
     simpa only [Finsupp.linearCombination_single, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul, MonoidHom.one_apply] using hsum u
+      smul_eq_mul, one_apply] using hsum u
   have hzero : ∑ i with χ i = χ j, c i = 0 := by
-    simpa [Finsupp.finsetSum_apply, Finsupp.single_apply, Ne.symm hj', sum_filter] using
+    simpa [sum_apply, Finsupp.single_apply, Ne.symm hj', sum_filter, @eq_comm _ (χ j)] using
       congrArg (fun l : (H →* R) →₀ R ↦ l (χ j)) hcoeff
   refine ⟨univ.filter (fun i ↦ χ i = χ j), ⟨j, by simp⟩, ?_⟩
   rintro _ ⟨u, hu, rfl⟩

@@ -26,13 +26,13 @@ namespace TauCeti.IsAlgClosed
 variable (k : Type*) [Field k] [IsAlgClosed k]
 
 /-- The unit group of an algebraically closed field is divisible. -/
-noncomputable instance unitsRootableByNat : RootableBy kˣ ℕ :=
-  unitsRootableByNatOfExistsPow fun _ hn a ↦
+instance unitsIsRootableByNat : IsRootableBy kˣ ℕ :=
+  isRootableBy_units_nat_of_exists_pow fun _ hn a ↦
     IsAlgClosed.exists_pow_nat_eq (a : k) (Nat.pos_of_ne_zero hn)
 
 variable {k} in
 /-- Every unit of an algebraically closed field is the square of a unit. -/
 theorem exists_sq_eq_units (r : kˣ) : ∃ s : kˣ, s ^ 2 = r :=
-  RootableBy.surjective_pow kˣ ℕ two_ne_zero r
+  IsRootableBy.surjective_pow kˣ ℕ two_ne_zero r
 
 end TauCeti.IsAlgClosed

@@ -23,6 +23,12 @@ so every word acts on them.
 On any total class, reachability from a seed agrees with the orbit of the word action
 (`IsTotal.reachable_iff`) and with `TauCeti.FoldReachable` (`IsTotal.reachable_iff_foldReachable`).
 This lets callers compare reachable seeds and their charts by following finite mutation words.
+Frozen coordinates are invariant along these words and quasi-commute with normalized monomials
+and coordinates of every reachable seed.
+
+Admitted words and reachability transport forward along injective ambient algebra homomorphisms
+and coefficient-system morphisms, and reachability lifts back along injective local ambient maps
+and coefficient-system morphisms (`reachable_map_iff`, `reachable_mapCoefficients_iff`).
 
 ## References
 
@@ -240,12 +246,38 @@ theorem Reachable.admissible_iff (h : s.Reachable t) : t.Admissible ↔ s.Admiss
   obtain ⟨_, hw⟩ := reachable_iff_exists_isMutationWord.mp h
   exact hw.admissible_iff
 
+/-- Reachable seeds agree on every monomial supported on frozen coordinates. -/
+theorem Reachable.monomial_eq_of_apply_eq_zero (h : s.Reachable t) {b : I →₀ ℤ}
+    (hb : ∀ k, b (row k) = 0) : t.chart.monomial b = s.chart.monomial b := by
+  obtain ⟨_, hw⟩ := reachable_iff_exists_isMutationWord.mp h
+  exact hw.monomial_eq_of_apply_eq_zero fun k _ ↦ hb k
+
 /-- Frozen coordinates are constant across the reachable seeds. -/
 theorem Reachable.frozen_coordinate_eq (h : s.Reachable t) {i : I} (hi : i ∉ Set.range row) :
     t.chart.monomial (Finsupp.single i 1) = s.chart.monomial (Finsupp.single i 1) := by
-  obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp h
-  exact hw.monomial_eq_of_apply_eq_zero fun k _ ↦
+  exact h.monomial_eq_of_apply_eq_zero fun k ↦
     Finsupp.single_eq_of_ne (fun he ↦ hi ⟨k, he⟩)
+
+/-- Every frozen monomial quasi-commutes with every normalized monomial of every reachable seed,
+using the alternating form of the target seed. -/
+theorem Reachable.frozen_monomial_mul_monomial_eq_smul_mul (h : s.Reachable t) {b : I →₀ ℤ}
+    (hb : ∀ k, b (row k) = 0) (a : I →₀ ℤ) :
+    (s.chart.monomial b : B) * (t.chart.monomial a : B) =
+      ((u ^ (2 * t.form b a) : Rˣ) : R) •
+        ((t.chart.monomial a : B) * (s.chart.monomial b : B)) := by
+  rw [← h.monomial_eq_of_apply_eq_zero hb]
+  exact t.chart.val_monomial_mul_monomial_eq_smul_mul t.isAlt b a
+
+/-- Conjugating any monomial of a reachable seed by a frozen monomial rescales it by
+`u ^ (2 * t.form b a)`. -/
+theorem Reachable.frozen_monomial_mul_monomial_mul_inv_eq_smul (h : s.Reachable t) {b : I →₀ ℤ}
+    (hb : ∀ k, b (row k) = 0) (a : I →₀ ℤ) :
+    (s.chart.monomial b : B) * (t.chart.monomial a : B) *
+        ((s.chart.monomial b)⁻¹ : Bˣ) =
+      ((u ^ (2 * t.form b a) : Rˣ) : R) •
+        (t.chart.monomial a : B) := by
+  rw [← h.monomial_eq_of_apply_eq_zero hb]
+  exact t.chart.val_monomial_mul_monomial_mul_inv_eq_smul t.isAlt _ _
 
 /-! ### Total classes -/
 
@@ -254,6 +286,14 @@ mutations stay in the class. -/
 structure IsTotal (S : Set (Seed c row u B)) : Prop where
   isUnit_exchangeElement : ∀ ⦃s⦄, s ∈ S → ∀ k, IsUnit (s.exchangeElement k)
   mem_of_isMutation : ∀ ⦃s t k⦄, s ∈ S → s.IsMutation k t → t ∈ S
+
+/-- In a zero-sum-free semifield, all seeds of any coefficient system form a total class. -/
+theorem isTotal_univ_of_subsingleton_addUnits {𝕂 R I K F : Type*} [CommMonoidWithZero 𝕂]
+    [CommSemiring R] [Fintype I] [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R}
+    {row : K ↪ I} {u : Rˣ} [Semifield F] [Subsingleton (AddUnits F)] [Algebra R F] :
+    IsTotal (Set.univ : Set (Seed c row u F)) where
+  isUnit_exchangeElement := fun {s} _ k ↦ s.isUnit_exchangeElement_of_subsingleton_addUnits k
+  mem_of_isMutation := fun {_ _ _} _ _ ↦ Set.mem_univ _
 
 namespace IsTotal
 
@@ -316,6 +356,11 @@ theorem mutationWord_append (s : S) (w w' : List K) :
     hS.mutationWord s (w ++ w') = hS.mutationWord (hS.mutationWord s w) w' := by
   rw [mutationWord_eq_foldl, mutationWord_eq_foldl, mutationWord_eq_foldl]
   exact List.foldl_append
+
+/-- Appending one direction to a word mutates its final seed in that direction. -/
+theorem isMutation_mutationWord_append_singleton (s : S) (w : List K) (k : K) :
+    (hS.mutationWord s w).val.IsMutation k (hS.mutationWord s (w ++ [k])).val := by
+  simpa using hS.isMutation_mutation (hS.mutationWord s w) k
 
 /-- Adjacent equal directions cancel in the total word action. -/
 theorem mutationWord_append_cons_cons_self (s : S) (w w' : List K) (k : K) :
@@ -438,6 +483,17 @@ theorem Reachable.lift (h : s.Reachable t) (f : Seed c row u B → Seed c' row' 
     (hf : ∀ s t, s.Step t → (f s).Step (f t)) : (f s).Reachable (f t) :=
   reachable_def.mpr ((reachable_def.mp h).lift f hf)
 
+/-- If a relation between seeds lifts every single mutation from the source side to a step on
+the target side, then it lifts reachability along the same path. -/
+theorem Reachable.exists_of_lift_isMutation {s' : Seed c' row' u' B'}
+    (h : s.Reachable t) (P : Seed c row u B → Seed c' row' u' B' → Prop) (hP : P s s')
+    (hstep : ∀ ⦃a b a' k⦄, P a a' → a.IsMutation k b → ∃ b', a'.Step b' ∧ P b b') :
+    ∃ t', s'.Reachable t' ∧ P t t' := by
+  refine h.induction_on ⟨s', .refl s', hP⟩ ?_
+  rintro a b k _ hab ⟨a', hsa', ha⟩
+  obtain ⟨b', hab', hb⟩ := hstep ha hab
+  exact ⟨b', hsa'.trans hab'.reachable, hb⟩
+
 end Map
 
 /-- Injective ambient algebra maps transport admitted words. -/
@@ -468,5 +524,35 @@ theorem Reachable.mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
   h.lift (fun s ↦ s.mapCoefficients f) fun _ _ hst ↦
     let ⟨_, hk⟩ := step_iff.mp hst
     (hk.mapCoefficients f).step
+
+/-- Under an injective local homomorphism, the reachable seeds of a mapped seed are the
+images of the reachable seeds of the source seed. -/
+theorem reachable_map_iff {B' : Type*} [Semiring B'] [Algebra R B'] (f : B →ₐ[R] B')
+    (hf : Function.Injective f) [IsLocalHom f] {v : Seed c row u B'} :
+    (s.map f hf).Reachable v ↔ ∃ t, t.map f hf = v ∧ s.Reachable t := by
+  constructor
+  · intro h
+    obtain ⟨t, ht, htv⟩ := h.exists_of_lift_isMutation (fun a' a ↦ a' = a.map f hf) rfl
+      fun _ _ _ _ ha hstep ↦
+        let ⟨b, hba, hb⟩ := (ha ▸ hstep).exists_of_map_of_isLocalHom
+        ⟨b, hb.step, hba.symm⟩
+    exact ⟨t, htv.symm, ht⟩
+  · rintro ⟨t, rfl, ht⟩
+    exact ht.map f hf
+
+/-- The seeds reachable from a coefficient-transported seed are exactly the transports of seeds
+reachable from the source seed. -/
+theorem reachable_mapCoefficients_iff {𝕂' : Type*} [CommMonoidWithZero 𝕂']
+    {c' : CoefficientSystem 𝕂' R} (g : c.Hom c') {v : Seed c' row u B} :
+    (s.mapCoefficients g).Reachable v ↔ ∃ t, t.mapCoefficients g = v ∧ s.Reachable t := by
+  constructor
+  · intro h
+    obtain ⟨t, ht, htv⟩ := h.exists_of_lift_isMutation (fun a' a ↦ a' = a.mapCoefficients g) rfl
+      fun _ _ _ _ ha hstep ↦
+        let ⟨b, hba, hb⟩ := (ha ▸ hstep).exists_of_mapCoefficients
+        ⟨b, hb.step, hba.symm⟩
+    exact ⟨t, htv.symm, ht⟩
+  · rintro ⟨t, rfl, ht⟩
+    exact ht.mapCoefficients g
 
 end TauCeti.Seed

@@ -129,8 +129,9 @@ private theorem enorm_setIntegral_isCompact_le (hh : LocallyIntegrable h ρ)
   have hcut (n : ℕ) : ∃ ψ : 𝓓(Ω, ℝ), (∀ x, 0 ≤ ψ x) ∧ (∀ x, ψ x ≤ 1) ∧ (∀ x ∈ K, ψ x = 1) ∧
       tsupport ψ ⊆ (↑) '' W n := by
     obtain ⟨ψ, h01, h1, hsupp⟩ := TestFunction.exists_cutoff_tsupport_subset
-      (hK.image continuous_subtypeVal) (Ω.isOpen.isOpenMap_subtypeVal _ (hWo n))
-      (image_mono (hKW n)) (Subtype.coe_image_subset _ _)
+      (hK.image continuous_subtypeVal)
+      ((Ω.isOpen.isOpenMap_subtypeVal _ (hWo n)).mem_nhdsSet.2 (image_mono (hKW n)))
+      (Subtype.coe_image_subset _ _)
     exact ⟨ψ, fun x => (h01 x).1, fun x => (h01 x).2,
       fun x hx => h1.self_of_nhdsSet x ⟨x, hx, rfl⟩, hsupp⟩
   choose ψ hψ0 hψ1 hψK hψW using hcut
@@ -318,7 +319,7 @@ theorem ae_enorm_le_of_forall_enorm_integral_apply_le {h : Ω → StrongDual ℝ
     rw [mul_comm]
     exact_mod_cast this
   rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]
-  exact (h x).opNorm_le_bound q.property hle
+  exact (h x).opNorm_le_bound q.val_nonneg hle
 
 end Dual
 
