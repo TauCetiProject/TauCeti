@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Normalization
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Functoriality of the relative normalization
@@ -164,18 +163,10 @@ theorem isIso_pullbackSnd_fromNormalization_of_isIso {X Y S : Scheme.{u}}
     [IsIso (pullback.snd f g).fromNormalization] :
     IsIso (pullback.snd f.fromNormalization g) := by
   let m := (pullback.snd f g).toNormalization ≫ f.normalizationPullback g
-  have hm : m = pullback.map f g f.fromNormalization g f.toNormalization
-      (𝟙 S) (𝟙 Y) (by simp) (by simp) := by
-    apply pullback.hom_ext
-    · simp only [m, Category.assoc, Hom.toNormalization_normalizationPullback_fst,
-        pullback.map, pullback.lift_fst]
-    · simp only [m, Category.assoc, Hom.normalizationPullback_snd,
-        Hom.toNormalization_fromNormalization, pullback.map, pullback.lift_snd, Category.comp_id]
   have sq : IsPullback (pullback.fst f g) m f.toNormalization
       (pullback.fst f.fromNormalization g) := by
-    rw [hm]
-    exact (IsPullback.pullback_map_fst (pX := f.fromNormalization) (pX' := f)
-      (iX := f.toNormalization) (by simp) (IsPullback.id_vert g)).flip
+    refine IsPullback.of_bot ?_ (by simp [m]) (IsPullback.of_hasPullback f.fromNormalization g)
+    simpa [m] using IsPullback.of_hasPullback f g
   have : IsSchemeTheoreticallyDominant m := IsSchemeTheoreticallyDominant.of_isPullback sq
   have := IsSchemeTheoreticallyDominant.of_comp (pullback.snd f g).toNormalization
     (f.normalizationPullback g)
