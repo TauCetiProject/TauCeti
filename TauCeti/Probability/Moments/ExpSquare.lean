@@ -43,6 +43,12 @@ all exponential square moments. This applies to convergent Rademacher series.
 * `MeasureTheory.AEStronglyMeasurable.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul`,
   `MeasureTheory.AEStronglyMeasurable.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul`: the
   exponential square bound for a random vector with hypercontractive moments.
+* `MeasureTheory.eventually_integrable_exp_mul_norm_sq_sub_of_tendsto_eLpNorm_sub`: on a measure
+  of total mass at most `1`, hypercontractive increments of an `L²`-convergent family give
+  eventual integrability of `exp (δ ‖S - f n‖²)` for every real `δ`.
+* `MeasureTheory.integrable_exp_mul_norm_sq_of_tendsto_eLpNorm_sub_of_bounded`: on a measure
+  of total mass at most `1`, the limit of such a family has every exponential square moment
+  when each approximant is essentially bounded.
 
 ## References
 
