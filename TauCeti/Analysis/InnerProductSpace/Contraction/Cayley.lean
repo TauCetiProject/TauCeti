@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Algebra.Ring.CayleyChart
+import Mathlib.Algebra.Polynomial.Homogenize
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-import Mathlib.Analysis.Normed.Operator.Banach
+import Mathlib.Analysis.Polynomial.Basic
+import Mathlib.Analysis.SpecificLimits.RCLike
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Contraction.DiscAlgebra
 
 /-!
@@ -51,7 +53,7 @@ public section
 
 namespace ContinuousLinearMap
 
-open Complex Filter Metric Polynomial Set TauCeti TauCeti.DiscAlgebra Topology
+open Asymptotics Complex Filter Metric Polynomial Set TauCeti TauCeti.DiscAlgebra Topology
 open scoped InnerProductSpace
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -96,46 +98,16 @@ theorem isUnit_smul_sub_of_re_pos {A : H →L[ℂ] H}
     (hA : ∀ x : H, (⟪A x, x⟫_ℂ).re ≤ 0) {z : ℂ} (hz : 0 < z.re) :
     IsUnit (z • (1 : H →L[ℂ] H) - A) := by
   set T : H →L[ℂ] H := z • (1 : H →L[ℂ] H) - A
-  have hbound : ∀ x : H, z.re * ‖x‖ ≤ ‖T x‖ := re_mul_norm_le_norm_smul_sub_apply hA z
-  -- Step 1: `T` is antilipschitz, hence injective with closed range.
-  set c₀ : NNReal := ⟨z.re⁻¹, inv_nonneg.mpr hz.le⟩
-  have hc₀ : (c₀ : ℝ) = z.re⁻¹ := rfl
-  have hanti : AntilipschitzWith c₀ T := by
-    refine AntilipschitzWith.of_le_mul_dist fun x y => ?_
-    rw [hc₀, dist_eq_norm, dist_eq_norm, ← map_sub, inv_mul_eq_div, le_div_iff₀' hz]
-    exact hbound (x - y)
-  have hinj : Function.Injective T := hanti.injective
-  have hclosed : IsClosed (LinearMap.range T.toLinearMap : Set H) :=
-    hanti.isClosed_range T.uniformContinuous
-  -- Step 2: `T† = conj z • 1 - A†` is also injective, so `(range T)ᗮ = ⊥` and `T` is surjective.
+  have hbound : ∀ x : H, ‖x‖ ≤ z.re⁻¹ * ‖T x‖ := fun x =>
+    (le_inv_mul_iff₀ hz).mpr (re_mul_norm_le_norm_smul_sub_apply hA z x)
   have hadj_inj : Function.Injective (adjoint T) := by
     have hadj_eq : adjoint T = starRingEnd ℂ z • (1 : H →L[ℂ] H) - adjoint A := by
       simp only [T, map_sub, map_smulₛₗ, one_def, adjoint_id]
-    intro x y hxy
-    have h0 : adjoint T (x - y) = 0 := by simp [map_sub, hxy]
-    have hle := re_mul_norm_le_norm_smul_sub_apply (re_inner_adjoint_nonpos hA) (starRingEnd ℂ z)
-      (x - y)
-    rw [← hadj_eq, h0, norm_zero, Complex.conj_re] at hle
-    have hnorm0 : ‖x - y‖ = 0 := le_antisymm (nonpos_of_mul_nonpos_right hle hz) (norm_nonneg _)
-    exact sub_eq_zero.mp (norm_eq_zero.mp hnorm0)
-  have horth : (LinearMap.range T.toLinearMap)ᗮ = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro y hy
-    have h0 : adjoint T y = 0 := by
-      have hinner : ⟪adjoint T y, adjoint T y⟫_ℂ = 0 := by
-        rw [adjoint_inner_right]
-        exact hy (T (adjoint T y)) ⟨adjoint T y, rfl⟩
-      exact inner_self_eq_zero.mp hinner
-    exact hadj_inj (by rw [h0, map_zero])
-  have htop : LinearMap.range T.toLinearMap = ⊤ := by
-    have : CompleteSpace (LinearMap.range T.toLinearMap) := hclosed.completeSpace_coe
-    rw [← Submodule.orthogonal_orthogonal (LinearMap.range T.toLinearMap), horth,
-      Submodule.bot_orthogonal_eq_top]
-  -- Step 3: Open mapping turns the bijective continuous linear map `T` into a unit.
-  let e : H ≃L[ℂ] H :=
-    ContinuousLinearEquiv.ofBijective T (LinearMap.ker_eq_bot.mpr hinj) htop
-  exact ⟨⟨T, e.symm.toContinuousLinearMap, by ext x; exact e.apply_symm_apply x,
-    by ext x; exact e.symm_apply_apply x⟩, rfl⟩
+    refine (injective_iff_map_eq_zero _).mpr fun x hx => ?_
+    have hle := re_mul_norm_le_norm_smul_sub_apply (re_inner_adjoint_nonpos hA) (starRingEnd ℂ z) x
+    rw [← hadj_eq, hx, norm_zero, Complex.conj_re] at hle
+    exact norm_eq_zero.mp (le_antisymm (nonpos_of_mul_nonpos_right hle hz) (norm_nonneg _))
+  exact (isUnit_and_norm_ringInverse_le_of_forall_norm_le (inv_nonneg.mpr hz.le) hbound hadj_inj).1
 
 /-- If `A` has nonpositive numerical range on a complex Hilbert space, then `1 - A` is
 invertible. -/
@@ -241,42 +213,37 @@ section RationalVonNeumann
 
 variable [CompleteSpace H]
 
-/-- Homogenized Cayley-transformed polynomial `∑_{k=0}^d p_k (X - 1)^k (X + 1)^{d - k}`. -/
+/-- Homogenized Cayley-transformed polynomial `p.homogenize d` evaluated at `(X - 1, X + 1)`. -/
 private noncomputable def cayleyPoly (d : ℕ) (p : ℂ[X]) : ℂ[X] :=
-  ∑ k ∈ Finset.range (d + 1),
-    Polynomial.C (p.coeff k) * (Polynomial.X - 1) ^ k * (Polynomial.X + 1) ^ (d - k)
+  MvPolynomial.aeval ![Polynomial.X - 1, Polynomial.X + 1] (p.homogenize d)
+
+private theorem eval_cayleyPoly_eq (d : ℕ) (p : ℂ[X]) (ζ : ℂ) :
+    (cayleyPoly d p).eval ζ = MvPolynomial.eval ![ζ - 1, ζ + 1] (p.homogenize d) := by
+  rw [cayleyPoly, ← Polynomial.coe_evalRingHom, MvPolynomial.aeval_def, MvPolynomial.hom_eval₂]
+  have hring : (Polynomial.evalRingHom ζ).comp (algebraMap ℂ ℂ[X]) = RingHom.id ℂ := by
+    ext; simp
+  have hvec : (fun i => Polynomial.evalRingHom ζ (![Polynomial.X - 1, Polynomial.X + 1] i)) =
+      ![ζ - 1, ζ + 1] := by
+    ext i; fin_cases i <;> simp
+  rw [hring, hvec, MvPolynomial.eval₂_id]
 
 private theorem eval_cayleyPoly_of_ne_neg_one {d : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ d)
     {ζ : ℂ} (hζ : ζ ≠ -1) :
     (cayleyPoly d p).eval ζ = (ζ + 1) ^ d * p.eval ((ζ - 1) / (ζ + 1)) := by
   have hζ1 : ζ + 1 ≠ 0 := by intro h; exact hζ (eq_neg_of_add_eq_zero_left h)
-  rw [cayleyPoly, ← Polynomial.coe_evalRingHom, map_sum,
-    Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hp), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hkd : k ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  simp only [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C,
-    Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_X,
-    Polynomial.eval_one]
-  rw [div_pow]
-  have hpow : (ζ + 1) ^ d = (ζ + 1) ^ k * (ζ + 1) ^ (d - k) := by
-    rw [← pow_add, add_tsub_cancel_of_le hkd]
-  rw [hpow]
-  field_simp [hζ1]
+  rw [eval_cayleyPoly_eq, Polynomial.eval_homogenize hp ![ζ - 1, ζ + 1] hζ1, mul_comm]
+  rfl
 
 private theorem eval_cayleyPoly_neg_one (d : ℕ) (p : ℂ[X]) :
     (cayleyPoly d p).eval (-1) = p.coeff d * (-2 : ℂ) ^ d := by
-  rw [cayleyPoly, ← Polynomial.coe_evalRingHom, map_sum]
-  rw [Finset.sum_eq_single d]
-  · simp only [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_X,
-      Polynomial.eval_one, tsub_self, pow_zero, mul_one]
+  rw [eval_cayleyPoly_eq, Polynomial.homogenize, map_sum,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_eq_single d]
+  · simp [MvPolynomial.eval_monomial, Finsupp.prod_fintype, Fin.prod_univ_two]
     norm_num
   · intro k hk hkd
     have hlt : k < d := lt_of_le_of_ne (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)) hkd
-    simp only [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_X,
-      Polynomial.eval_one]
-    rw [neg_add_cancel, zero_pow (Nat.sub_ne_zero_of_lt hlt), mul_zero]
+    simp [MvPolynomial.eval_monomial, Finsupp.prod_fintype, Fin.prod_univ_two,
+      zero_pow (Nat.sub_ne_zero_of_lt hlt)]
   · intro hd
     exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self d)) hd
 
@@ -293,54 +260,23 @@ private theorem re_cayley_div_nonpos {ζ : ℂ} (hζ : ζ ∈ closedBall (0 : �
   rw [← add_div, hnum]
   exact div_nonpos_of_nonpos_of_nonneg (by nlinarith [norm_nonneg ζ]) hden.le
 
-private theorem tendsto_finset_sum_complex {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℂ) (a : ι → ℂ)
-    (hf : ∀ i ∈ s, Tendsto (f i) atTop (𝓝 (a i))) :
-    Tendsto (fun t => ∑ i ∈ s, f i t) atTop (𝓝 (∑ i ∈ s, a i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i s hi ih =>
-    simpa [Finset.sum_insert hi] using
-      (hf i (Finset.mem_insert_self i s)).add (ih fun j hj => hf j (Finset.mem_insert_of_mem hj))
-
 private theorem tendsto_eval_div_pow_neg_real (r : ℂ[X]) :
     Tendsto (fun t : ℝ => r.eval (-(t : ℂ)) / (-(t : ℂ)) ^ r.natDegree)
       atTop (𝓝 r.leadingCoeff) := by
-  -- Expand `r(-t) / (-t)^d` as a sum of monomials whose lower-degree terms vanish as `t → ∞`.
-  have hsum : ∀ᶠ t : ℝ in atTop,
-      r.eval (-(t : ℂ)) / (-(t : ℂ)) ^ r.natDegree =
-        ∑ k ∈ Finset.range (r.natDegree + 1),
-          r.coeff k * (-(t : ℂ)) ^ k / (-(t : ℂ)) ^ r.natDegree := by
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with t _
-    rw [Polynomial.eval_eq_sum_range, Finset.sum_div]
-  rw [tendsto_congr' hsum]
-  have hfin : r.leadingCoeff = ∑ k ∈ Finset.range (r.natDegree + 1),
-      if k = r.natDegree then r.leadingCoeff else 0 := by simp
-  rw [hfin]
-  refine tendsto_finset_sum_complex _ _ _ fun k hk => ?_
-  have hkle : k ≤ r.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  by_cases hkeq : k = r.natDegree
-  · subst hkeq
-    simp only [↓reduceIte, Polynomial.leadingCoeff]
-    refine tendsto_const_nhds.congr' ?_
+  have heq : (fun z : ℂ => r.eval z / z ^ r.natDegree) ~[Bornology.cobounded ℂ]
+      fun z : ℂ => r.leadingCoeff * z ^ r.natDegree / z ^ r.natDegree :=
+    Polynomial.isEquivalent_cobounded_leading_monomial.div .refl
+  have hneg : Tendsto (fun t : ℝ => -(t : ℂ)) atTop (Bornology.cobounded ℂ) := by
+    simpa [Function.comp_def] using
+      (RCLike.tendsto_ofReal_atBot_cobounded ℂ).comp tendsto_neg_atTop_atBot
+  have heq' : (fun t : ℝ => r.eval (-(t : ℂ)) / (-(t : ℂ)) ^ r.natDegree) ~[atTop]
+      Function.const ℝ r.leadingCoeff := by
+    refine (heq.comp_tendsto hneg).trans (Filter.EventuallyEq.isEquivalent ?_)
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
     have hne : (-(t : ℂ)) ^ r.natDegree ≠ 0 :=
       pow_ne_zero _ (neg_ne_zero.mpr (Complex.ofReal_ne_zero.mpr ht.ne'))
-    exact (mul_div_cancel_right₀ _ hne).symm
-  · simp only [hkeq, ↓reduceIte]
-    have hklt : k < r.natDegree := lt_of_le_of_ne hkle hkeq
-    have htend : Tendsto (fun t : ℝ => ‖r.coeff k‖ * (t ^ (r.natDegree - k))⁻¹) atTop (𝓝 0) := by
-      simpa using tendsto_const_nhds.mul
-        ((tendsto_pow_atTop (α := ℝ) (Nat.sub_ne_zero_of_lt hklt)).inv_tendsto_atTop)
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    refine htend.congr' ?_
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-    rw [norm_div, norm_mul, norm_pow, norm_pow, norm_neg, Complex.norm_real,
-      Real.norm_of_nonneg ht.le]
-    have hpow : t ^ r.natDegree = t ^ k * t ^ (r.natDegree - k) := by
-      rw [← pow_add, add_tsub_cancel_of_le hkle]
-    rw [hpow]
-    field_simp [ht.ne']
+    exact mul_div_cancel_right₀ _ hne
+  exact heq'.tendsto_const
 
 private theorem natDegree_le_of_norm_div_bdd {p q : ℂ[X]} (hp : p ≠ 0)
     (hq : ∀ z : ℂ, z.re ≤ 0 → q.eval z ≠ 0) {c : ℝ}
@@ -407,36 +343,38 @@ private theorem aeval_cayleyPoly_eq {A : H →L[ℂ] H}
   have hcomm_inv : Commute (1 + V) (Ring.inverse (1 + V)) := by
     rw [Commute, SemiconjBy, Ring.mul_inverse_cancel _ hu, Ring.inverse_mul_cancel _ hu]
   have hcomm_inv_V : Commute (Ring.inverse (1 + V)) (V - 1) := by
-    rw [Commute, SemiconjBy]
     refine hu.mul_left_cancel (hu.mul_right_cancel ?_)
-    calc (1 + V) * (Ring.inverse (1 + V) * (V - 1)) * (1 + V)
-        = ((1 + V) * Ring.inverse (1 + V)) * ((V - 1) * (1 + V)) := by simp [mul_assoc]
-      _ = (V - 1) * (1 + V) := by rw [Ring.mul_inverse_cancel _ hu, one_mul]
-      _ = (1 + V) * (V - 1) := hcomm_V.eq.symm
-      _ = (1 + V) * (V - 1) * (Ring.inverse (1 + V) * (1 + V)) := by
-          rw [Ring.inverse_mul_cancel _ hu, mul_one]
-      _ = (1 + V) * ((V - 1) * Ring.inverse (1 + V)) * (1 + V) := by simp [mul_assoc]
-  -- Compare term by term in the degree-`d` expansion.
-  rw [cayleyPoly, map_sum, Polynomial.aeval_eq_sum_range' (Nat.lt_succ_of_le hp), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hkd : k ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  simp only [map_mul, map_pow, map_sub, map_add, Polynomial.aeval_C, Polynomial.aeval_X, map_one,
-    Algebra.smul_def]
-  rw [← mul_assoc ((1 + V) ^ d), (Algebra.commutes (p.coeff k) ((1 + V) ^ d)).symm, mul_assoc,
-    mul_assoc]
-  congr 1
-  have hV_add : V + 1 = 1 + V := add_comm V 1
-  rw [hV_add, hAeq, hcomm_inv_V.symm.mul_pow]
-  have hpow : (1 + V) ^ d = (1 + V) ^ (d - k) * (1 + V) ^ k := by
-    rw [← pow_add, tsub_add_cancel_of_le hkd]
-  calc (V - 1) ^ k * (1 + V) ^ (d - k)
-      = (1 + V) ^ (d - k) * (V - 1) ^ k := ((hcomm_V.pow_left (d - k)).pow_right k).symm
-    _ = (1 + V) ^ (d - k) * (((1 + V) ^ k * (Ring.inverse (1 + V)) ^ k) * (V - 1) ^ k) := by
-          have h1 : (1 + V) ^ k * (Ring.inverse (1 + V)) ^ k = 1 := by
-            rw [← hcomm_inv.mul_pow, Ring.mul_inverse_cancel _ hu, one_pow]
-          rw [h1, one_mul]
-    _ = (1 + V) ^ d * ((V - 1) ^ k * (Ring.inverse (1 + V)) ^ k) := by
-          rw [hpow, mul_assoc, mul_assoc, ((hcomm_inv_V.pow_left k).pow_right k).eq]
+    simp only [mul_assoc, Ring.inverse_mul_cancel _ hu, mul_one]
+    rw [← mul_assoc, Ring.mul_inverse_cancel _ hu, one_mul, hcomm_V.eq]
+  -- Induct on polynomials of degree `≤ d`.
+  refine Polynomial.induction_with_natDegree_le
+    (fun p => Polynomial.aeval (R := ℂ) V (cayleyPoly d p) =
+      ((1 : H →L[ℂ] H) + V) ^ d * Polynomial.aeval (R := ℂ) A p) d ?_ ?_ ?_ p hp
+  · simp [cayleyPoly]
+  · intro k a _ hkd
+    have hmon : cayleyPoly d (Polynomial.C a * Polynomial.X ^ k) =
+        Polynomial.C a * (Polynomial.X - 1) ^ k * (Polynomial.X + 1) ^ (d - k) := by
+      rw [Polynomial.C_mul_X_pow_eq_monomial, cayleyPoly, Polynomial.homogenize_monomial hkd,
+        MvPolynomial.aeval_monomial]
+      simp [Finsupp.prod_fintype, Fin.prod_univ_two, mul_assoc]
+    rw [hmon]
+    simp only [map_mul, map_pow, map_sub, map_add, Polynomial.aeval_C, Polynomial.aeval_X, map_one]
+    rw [← mul_assoc ((1 + V) ^ d), (Algebra.commutes a ((1 + V) ^ d)).symm, mul_assoc, mul_assoc]
+    congr 1
+    rw [add_comm V 1, hAeq, hcomm_inv_V.symm.mul_pow]
+    have h1 : (1 + V) ^ k * (Ring.inverse (1 + V)) ^ k = 1 := by
+      rw [← hcomm_inv.mul_pow, Ring.mul_inverse_cancel _ hu, one_pow]
+    have hpow : (1 + V) ^ d = (1 + V) ^ (d - k) * (1 + V) ^ k := by
+      rw [← pow_add, tsub_add_cancel_of_le hkd]
+    calc (V - 1) ^ k * (1 + V) ^ (d - k)
+        = (1 + V) ^ (d - k) * (V - 1) ^ k := ((hcomm_V.pow_left (d - k)).pow_right k).symm
+      _ = (1 + V) ^ (d - k) * (((1 + V) ^ k * (Ring.inverse (1 + V)) ^ k) * (V - 1) ^ k) := by
+            rw [h1, one_mul]
+      _ = (1 + V) ^ d * ((V - 1) ^ k * (Ring.inverse (1 + V)) ^ k) := by
+            rw [hpow, mul_assoc, mul_assoc, ((hcomm_inv_V.pow_left k).pow_right k).eq]
+  · intro p₁ p₂ _ _ hp₁ hp₂
+    simp only [cayleyPoly, Polynomial.homogenize_add, map_add, mul_add] at hp₁ hp₂ ⊢
+    rw [hp₁, hp₂]
 
 /-- If `g` is continuous on `closedBall 0 1` and `‖g ζ‖ ≤ c` for all `ζ ∈ closedBall 0 1` with
 `ζ ≠ -1`, then `‖g (-1)‖ ≤ c`. -/
@@ -444,28 +382,13 @@ private theorem norm_le_at_neg_one_of_continuousOn {g : ℂ → ℂ} {c : ℝ}
     (hg : ContinuousOn g (closedBall (0 : ℂ) 1))
     (hbound : ∀ ζ ∈ closedBall (0 : ℂ) 1, ζ ≠ -1 → ‖g ζ‖ ≤ c) :
     ‖g (-1)‖ ≤ c := by
-  set s : ℕ → ℂ := fun n => (-1 : ℂ) + ((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ)
-  have hs_lim : Tendsto s atTop (𝓝 (-1 : ℂ)) := by
-    have h0 : Tendsto (fun n : ℕ => (((n : ℝ) + 1)⁻¹ : ℝ)) atTop (𝓝 (0 : ℝ)) :=
-      tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-    simpa [s] using tendsto_const_nhds.add (Complex.continuous_ofReal.continuousAt.tendsto.comp h0)
-  have hs_mem : ∀ n, s n ∈ closedBall (0 : ℂ) 1 := fun n => by
-    rw [mem_closedBall, dist_zero_right]
-    have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-    have hinv : ((n : ℝ) + 1)⁻¹ ≤ 1 :=
-      inv_le_one_of_one_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n])
-    have heq : s n = (((-1 : ℝ) + ((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) := by simp [s]
-    rw [heq, Complex.norm_real, Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [inv_pos.mpr hn]
-  have hs_ne : ∀ n, s n ≠ -1 := fun n h => by
-    have h0 : ((n : ℝ) + 1)⁻¹ = 0 := Complex.ofReal_eq_zero.mp (by linear_combination h)
-    exact inv_ne_zero (by positivity : (n : ℝ) + 1 ≠ 0) h0
-  have hmem1 : (-1 : ℂ) ∈ closedBall (0 : ℂ) 1 := by simp
-  have hlim : Tendsto (fun n => ‖g (s n)‖) atTop (𝓝 ‖g (-1)‖) :=
-    ((hg.continuousWithinAt hmem1).tendsto.comp
-      (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hs_lim
-        (Eventually.of_forall hs_mem))).norm
-  exact le_of_tendsto hlim (Eventually.of_forall fun n => hbound (s n) (hs_mem n) (hs_ne n))
+  have hcl : (-1 : ℂ) ∈ closure (ball (0 : ℂ) 1) := by
+    rw [closure_ball (0 : ℂ) one_ne_zero]; simp
+  have : (𝓝[ball (0 : ℂ) 1] (-1 : ℂ)).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hcl
+  have hlim : Tendsto (fun w => ‖g w‖) (𝓝[ball (0 : ℂ) 1] (-1 : ℂ)) (𝓝 ‖g (-1)‖) :=
+    ((hg.continuousWithinAt (by simp)).mono ball_subset_closedBall).norm
+  refine le_of_tendsto hlim (eventually_nhdsWithin_of_forall fun w hw => ?_)
+  exact hbound w (ball_subset_closedBall hw) (by rintro rfl; simp at hw)
 
 /-- Given `p, q : ℂ[X]` with `p.natDegree ≤ q.natDegree`, `q` nonvanishing on `{z | z.re ≤ 0}`,
 and `‖p(z) / q(z)‖ ≤ c` there, the Cayley-transformed rational function `cayleyPoly d p /
@@ -559,7 +482,7 @@ theorem norm_aeval_mul_inverse_le_of_re_inner_nonpos
     rw [← hcancel, mul_assoc, Ring.mul_inverse_cancel _ (isUnit_aeval_of_eval_ne_zero hA q hq),
       mul_one]
   rw [← hG_eq]
-  exact norm_discAlgebraCalculus_le_of_forall_norm_le_one hV G hG_bound
+  exact norm_discAlgebraCalculus_le_of_forall_norm_le hV G hG_bound
 
 end RationalVonNeumann
 

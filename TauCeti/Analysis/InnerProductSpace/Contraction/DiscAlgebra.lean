@@ -128,7 +128,7 @@ theorem norm_discAlgebraCalculus_le {V : H →L[ℂ] H} (hV : ‖V‖ ≤ 1) (f 
 
 /-- **Von Neumann's inequality for the disc algebra, pointwise bound form.** If `‖extend f z‖ ≤ c`
 for all `z ∈ closedBall 0 1`, then `‖discAlgebraCalculus V hV f‖ ≤ c`. -/
-theorem norm_discAlgebraCalculus_le_of_forall_norm_le_one {V : H →L[ℂ] H} (hV : ‖V‖ ≤ 1)
+theorem norm_discAlgebraCalculus_le_of_forall_norm_le {V : H →L[ℂ] H} (hV : ‖V‖ ≤ 1)
     (f : discAlgebra 0 1) {c : ℝ} (hc : ∀ z ∈ closedBall (0 : ℂ) 1, ‖DiscAlgebra.extend f z‖ ≤ c) :
     ‖discAlgebraCalculus V hV f‖ ≤ c := by
   refine (norm_discAlgebraCalculus_le hV f).trans ?_
@@ -147,10 +147,7 @@ theorem discAlgebraCalculus_unique {V : H →L[ℂ] H} (hV : ‖V‖ ≤ 1)
     Φ = discAlgebraCalculus V hV := by
   refine AlgHom.ext fun f => (denseRange_aeval_coord 0 1).induction ?_ ?_ f
   · rintro _ ⟨p, rfl⟩
-    rw [discAlgebraCalculus_aeval_coord hV]
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq => simp [map_add, hp, hq]
-    | monomial n a => simp [Polynomial.aeval_monomial, hΦ_coord]
+    rw [discAlgebraCalculus_aeval_coord hV, ← Polynomial.aeval_algHom_apply, hΦ_coord]
   · exact isClosed_eq hΦ_cont (continuous_discAlgebraCalculus hV)
 
 end ContinuousLinearMap
