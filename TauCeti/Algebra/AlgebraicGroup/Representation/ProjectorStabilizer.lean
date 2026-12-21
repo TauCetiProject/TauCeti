@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.DefiningSubcomodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SubspaceStabilizer
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Pi
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
@@ -129,7 +128,7 @@ theorem exists_isIdempotentElem_stabilizerHopfIdeal_eq_pi (I : HopfIdeal k H)
   have hgen' : I.toIdeal ≤ Ideal.span (Set.range (Comodule.matrixCoefficientSumHom (C := H)
       (Module.finBasis k M)) ∩ (I : Set H)) :=
     hgen.trans <| Ideal.span_mono <| Set.inter_subset_inter_left _ fun c hc ↦
-      Comodule.matrixCoefficientSubmodule_le_range_matrixCoefficientSumHom _ hc
+      (Comodule.range_matrixCoefficientSumHom _).ge hc
   obtain ⟨p, hp, hpI⟩ := I.exists_isProj_stabilizerHopfIdeal_eq _ hgen' hred
   exact ⟨p, hp.isIdempotentElem, hpI⟩
 

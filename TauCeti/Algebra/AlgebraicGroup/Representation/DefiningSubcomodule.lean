@@ -112,8 +112,8 @@ theorem mem_comapSubcomodule (I : HopfIdeal k H)
     x ∈ I.comapSubcomodule Φ ↔ Φ x ∈ I := by
   let : Comodule k (H ⧸ I.toIdeal) M :=
     Comodule.Corestrict (CommHopfAlgCat.mkQuotient H I).hom.toCoalgHom
-  rw [← Subcomodule.mem_toSubmodule, comapSubcomodule_toSubmodule, mem_comapSubspace]
-  rfl
+  rw [← Subcomodule.mem_toSubmodule, comapSubcomodule_toSubmodule, mem_comapSubspace,
+    Comodule.Hom.coe_toLinearMap]
 
 end Comap
 

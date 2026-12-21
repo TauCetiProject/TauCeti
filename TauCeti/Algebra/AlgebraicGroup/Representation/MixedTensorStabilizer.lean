@@ -35,8 +35,9 @@ tensors of a reductive group, before the projector is itself read as a family of
 ## Main results
 
 * `TauCeti.HopfIdeal.exists_mixedTensor_isIdempotentElem_stabilizerHopfIdeal_eq`: for a faithful
-  `V`, a finite-dimensional `M` whose coefficients generate the defining ideal can be taken
-  inside the mixed tensors `TensorAlgebra k (V × Vᵛ)`.
+  `V` and a linearly reductive closed subgroup, the subgroup is the stabilizer, under
+  conjugation, of an idempotent endomorphism of `N ^ dim N` for some finite-dimensional
+  subcomodule `N` of the mixed tensors `TensorAlgebra k (V × Vᵛ)`.
 
 ## References
 

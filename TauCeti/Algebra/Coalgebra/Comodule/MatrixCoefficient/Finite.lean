@@ -66,8 +66,8 @@ theorem exists_finite_subcomodule_subset_matrixCoefficientSubmodule [Module.Proj
     intro u hu
     simp only [Set.mem_iUnion] at hu
     obtain ⟨c, hc, hu⟩ := hu
-    obtain ⟨p, hp⟩ := hTS c hc hu
-    exact ⟨p, hp⟩
+    obtain ⟨φ, m, hφm⟩ := (mem_matrixCoefficientSet_iff _).mp (hTS c hc hu)
+    exact ⟨(φ, m), hφm⟩
   choose! p hp using hTset
   -- A finite subcomodule containing all the vectors `m` carries all these coefficients.
   obtain ⟨N, hN, hUN⟩ := Subcomodule.exists_finite_subcomodule_of_setFinite (R := R) (C := C)

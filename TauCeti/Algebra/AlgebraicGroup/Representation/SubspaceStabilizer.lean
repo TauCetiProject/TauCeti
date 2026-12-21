@@ -103,8 +103,8 @@ theorem definingSubspace_eq_comapSubspace [Module.Flat k H] (I : HopfIdeal k H)
 on the closed subgroup. -/
 @[simp]
 theorem mem_definingSubspace (I : HopfIdeal k H) (V : Subcomodule k H H) (x : V) :
-    x ∈ I.definingSubspace V ↔ (x : H) ∈ I :=
-  I.mem_comapSubspace _ x
+    x ∈ I.definingSubspace V ↔ (x : H) ∈ I := by
+  rw [definingSubspace, mem_comapSubspace, SMulMemClass.coe_subtype]
 
 /-- Scalar extension of the defining subspace is the kernel of restriction to the subgroup. -/
 theorem baseChange_definingSubspace (I : HopfIdeal k H) (V : Subcomodule k H H)
