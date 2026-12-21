@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
-import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -36,8 +34,7 @@ used: for a merely smooth complex bundle the formula depends on the trivializati
 `M` (`TauCeti.isRealCauchyRiemannOperator_dbarSection`,
 `TauCeti.isComplexLinearOperator_dbarSection`). At a point where a section is real
 differentiable, `∂bar` vanishes there exactly when the section is complex differentiable there
-(`TauCeti.dbarSection_eq_zero_iff`); a holomorphic section is smooth as a section of the underlying
-real bundle (`MDifferentiable.contMDiff_section_real`), so `∂bar` vanishes on it. `∂bar` is smooth
+(`TauCeti.dbarSection_eq_zero_iff`). `∂bar` is smooth
 (`TauCeti.contMDiffCovariantDerivativeOn_dbarSection`). On sections real differentiable at `x`,
 it is the flat real Cauchy–Riemann operator of any local frame around `x`
 (`TauCeti.dbarSection_eq_frameCauchyRiemannOperator`). On the trivial bundle, for functions real
@@ -65,8 +62,6 @@ Theorem C.1.10).
   operator.
 * `TauCeti.dbarSection_eq_zero_iff`: at a point where a section is real differentiable, `∂bar`
   vanishes exactly when the section is complex differentiable at that point.
-* `MDifferentiable.contMDiff_section_real`: a holomorphic section is a smooth section of the
-  underlying real bundle.
 * `TauCeti.contMDiffCovariantDerivativeOn_dbarSection`: `∂bar` sends `C^(n + 1)` sections to `C^n`
   one-forms.
 
@@ -267,17 +262,6 @@ theorem contMDiffCovariantDerivativeOn_dbarSection [FiniteDimensional ℂ E] {n 
       (by simp)
   rw [dbarSection_eq_frameCauchyRiemannOperator (Module.finBasis ℝ F) _ hy hσy,
     Manifold.frameCauchyRiemannOperator_apply]
-
-omit [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] [∀ x, IsScalarTower ℝ ℂ (V x)]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℂ (V x)] in
-/-- **Holomorphic sections are smooth.** A section `σ` of a holomorphic vector bundle for which
-`x ↦ (x, σ x)` is holomorphic is `C^n`, for every `n`, as a section of the underlying real
-bundle. -/
-theorem _root_.MDifferentiable.contMDiff_section_real [FiniteDimensional ℂ E]
-    (hσ : MDifferentiable 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ)) {n : WithTop ℕ∞} :
-    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n (T% σ) := by
-  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
-    (MDifferentiable.contMDiff (n := n) hσ).restrictScalars ℝ
 
 end Bundle
 

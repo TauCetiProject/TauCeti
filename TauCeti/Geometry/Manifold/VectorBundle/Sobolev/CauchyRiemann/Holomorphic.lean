@@ -11,9 +11,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Regul
 /-!
 # The kernel of the Sobolev realization of `∂bar` on a holomorphic bundle
 
-Let `V` be a holomorphic vector bundle over a compact Riemann surface `M`, with
+Let `V` be a holomorphic vector bundle over a Riemann surface `M`, with
 finite-dimensional model fibre `F` and a finite bundle atlas `A`. Its Cauchy–Riemann operator
-`∂bar` (`TauCeti.dbarSection`) is a smooth real Cauchy–Riemann operator, so it has a realization
+`∂bar` (`TauCeti.dbarSection`) is a real Cauchy–Riemann operator, smooth by
+`TauCeti.contMDiffCovariantDerivativeOn_dbarSection`, so it has a realization
 `W^{1,p}(M, V) → Lᵖ(M, Λ^{0,1} ⊗ V)` (`TauCeti.IsRealCauchyRiemannOperator.sobolevL`). This file
 identifies its kernel, for `1 < p ≤ ∞`, with the holomorphic sections of `V`.
 
@@ -30,10 +31,6 @@ smooth over `ℝ` (`MDifferentiable.contMDiff_section_real`). So:
   (`TauCeti.exists_mdifferentiable_of_sobolevL_dbarSection_eq_zero`), and the Sobolev section of
   every holomorphic section lies in the kernel
   (`TauCeti.sobolevL_dbarSection_ofContMDiffSection_eq_zero`).
-
-In particular the kernel does not depend on the Hermitian data or the atlas used to define the
-Sobolev spaces: it is the finite-dimensional space `H⁰(M, V)` of holomorphic sections, which is
-how the Riemann–Roch index of `∂bar` is compared with a count of holomorphic sections.
 
 ## References
 
@@ -71,9 +68,7 @@ local instance instContMDiffVectorBundleRealSobolevDbar :
   ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
     (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℂ, ℂ))
 
-variable (A : FiniteBundleAtlas ℂ M F V)
-  (hDs : ContMDiffCovariantDerivativeOn F ∞ (dbarSection ℂ F (V := V)) univ)
-  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+variable (A : FiniteBundleAtlas ℂ M F V) {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **The kernel of `∂bar` consists of holomorphic sections.** For `1 < p ≤ ∞`, the Sobolev
 section of a `C¹` section `s` of a holomorphic bundle lies in the kernel of the realization
@@ -81,7 +76,8 @@ section of a `C¹` section `s` of a holomorphic bundle lies in the kernel of the
 theorem ofContMDiffSection_mem_ker_sobolevL_dbarSection_iff (hp : 1 < p)
     (s : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); F, V⟯) :
     SobolevSection.ofContMDiffSection A volume p 1 s ∈
-        (isRealCauchyRiemannOperator_dbarSection.sobolevL A hDs volume p).ker ↔
+        (isRealCauchyRiemannOperator_dbarSection.sobolevL A
+          (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl) volume p).ker ↔
       MDifferentiable 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) (T% (⇑s)) := by
   rw [IsRealCauchyRiemannOperator.ofContMDiffSection_mem_ker_sobolevL_iff A _ _ hp]
   exact forall_congr' fun x ↦
@@ -91,7 +87,8 @@ theorem ofContMDiffSection_mem_ker_sobolevL_dbarSection_iff (hp : 1 < p)
 section is in the kernel of the realization of `∂bar`, for every `1 ≤ p ≤ ∞`. -/
 theorem sobolevL_dbarSection_ofContMDiffSection_eq_zero {σ : Π x : M, V x}
     (hσ : MDifferentiable 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) (T% σ)) :
-    isRealCauchyRiemannOperator_dbarSection.sobolevL A hDs volume p
+    isRealCauchyRiemannOperator_dbarSection.sobolevL A
+        (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl) volume p
         (SobolevSection.ofContMDiffSection A volume p 1
           ⟨σ, MDifferentiable.contMDiff_section_real hσ⟩) = 0 :=
   IsRealCauchyRiemannOperator.sobolevL_ofContMDiffSection_eq_zero A _ _ fun x ↦
@@ -103,7 +100,8 @@ kernel of the realization `W^{1,p}(M, V) → Lᵖ(M, Λ^{0,1} ⊗ V)` of `∂bar
 a section `σ` for which `x ↦ (x, σ x)` is holomorphic. -/
 theorem exists_mdifferentiable_of_sobolevL_dbarSection_eq_zero (hp : 1 < p)
     {w : SobolevSection A volume p 1}
-    (hw : isRealCauchyRiemannOperator_dbarSection.sobolevL A hDs volume p w = 0) :
+    (hw : isRealCauchyRiemannOperator_dbarSection.sobolevL A
+      (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl) volume p w = 0) :
     ∃ (σ : Π x : M, V x) (hσ : MDifferentiable 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) (T% σ)),
       w = SobolevSection.ofContMDiffSection A volume p 1
         ⟨σ, MDifferentiable.contMDiff_section_real hσ⟩ := by

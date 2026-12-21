@@ -59,39 +59,34 @@ local instance instContMDiffVectorBundleRealOnePointTangentCauchyRiemann :
       ContMDiffVectorBundle ∞ ℂ (TangentSpace 𝓘(ℂ, ℂ) : OnePoint ℂ → Type) 𝓘(ℂ, ℂ))
 
 variable (A : FiniteBundleAtlas ℂ (OnePoint ℂ) ℂ (TangentSpace 𝓘(ℂ, ℂ) : OnePoint ℂ → Type))
-  (hDs : ContMDiffCovariantDerivativeOn ℂ ∞
-    (dbarSection ℂ ℂ (V := (TangentSpace 𝓘(ℂ, ℂ) : OnePoint ℂ → Type))) univ)
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- A holomorphic vector field on the Riemann sphere, as a `C¹` section of the underlying real
-tangent bundle. -/
-private def OnePoint.holomorphicVectorFieldsToContMDiffSection :
-    holomorphicVectorFields.restrictScalars ℝ →ₗ[ℝ]
-      Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ, (TangentSpace 𝓘(ℂ, ℂ) : OnePoint ℂ → Type)⟯ where
-  toFun X := ⟨X.val,
-    MDifferentiable.contMDiff_section_real (mem_holomorphicVectorFields.1 X.property)⟩
-  map_add' _ _ := ContMDiffSection.ext fun _ ↦ rfl
-  map_smul' _ _ := ContMDiffSection.ext fun _ ↦ rfl
+/-- For `1 < p ≤ ∞`, the holomorphic vector fields on the Riemann sphere are exactly the `C¹`
+sections of the underlying real tangent bundle whose Sobolev sections lie in the kernel of `∂bar`
+on `W^{1,p}(S², TS²)`. -/
+private def OnePoint.holomorphicVectorFieldsEquivComapKerSobolevL (hp : 1 < p) :
+    holomorphicVectorFields.restrictScalars ℝ ≃ₗ[ℝ]
+      ((isRealCauchyRiemannOperator_dbarSection.sobolevL A
+        (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl) volume p).ker).comap
+        (SobolevSection.ofContMDiffSection A volume p 1) where
+  toFun X := ⟨⟨X.val,
+      MDifferentiable.contMDiff_section_real (mem_holomorphicVectorFields.1 X.property)⟩,
+    sobolevL_dbarSection_ofContMDiffSection_eq_zero A (mem_holomorphicVectorFields.1 X.property)⟩
+  invFun t := ⟨t.val, mem_holomorphicVectorFields.2
+    ((ofContMDiffSection_mem_ker_sobolevL_dbarSection_iff A hp t.val).1 t.property)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
 
-/-- The holomorphic vector fields map into the kernel of `∂bar` on `W^{1,p}(S², TS²)`, by taking
-Sobolev sections. -/
-private def OnePoint.holomorphicVectorFieldsToKerSobolevL :
-    holomorphicVectorFields.restrictScalars ℝ →ₗ[ℝ]
-      (isRealCauchyRiemannOperator_dbarSection.sobolevL A hDs volume p).ker :=
-  ((SobolevSection.ofContMDiffSection A volume p 1).comp
-    OnePoint.holomorphicVectorFieldsToContMDiffSection).codRestrict _ fun X ↦
-      sobolevL_dbarSection_ofContMDiffSection_eq_zero A hDs
-        (mem_holomorphicVectorFields.1 X.property)
-
-private theorem OnePoint.bijective_holomorphicVectorFieldsToKerSobolevL (hp : 1 < p) :
-    Function.Bijective (OnePoint.holomorphicVectorFieldsToKerSobolevL A hDs (p := p)) := by
-  refine ⟨fun X Y h ↦ Subtype.ext ?_, fun w ↦ ?_⟩
-  · have h' := SobolevSection.ofContMDiffSection_injective A volume p 1 (congrArg Subtype.val h)
-    exact funext fun x ↦ congrArg (fun s : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ,
-      (TangentSpace 𝓘(ℂ, ℂ) : OnePoint ℂ → Type)⟯ ↦ s x) h'
-  · obtain ⟨σ, hσ, hw⟩ :=
-      exists_mdifferentiable_of_sobolevL_dbarSection_eq_zero A hDs hp w.property
-    exact ⟨⟨σ, mem_holomorphicVectorFields.2 hσ⟩, Subtype.ext hw.symm⟩
+/-- The inverse of `OnePoint.holomorphicVectorFieldsEquivComapKerSobolevL` reads a `C¹` section
+as a function `OnePoint ℂ → ℂ`. -/
+private theorem OnePoint.coe_holomorphicVectorFieldsEquivComapKerSobolevL_symm (hp : 1 < p)
+    (t : ((isRealCauchyRiemannOperator_dbarSection.sobolevL A
+        (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl) volume p).ker).comap
+        (SobolevSection.ofContMDiffSection A volume p 1)) :
+    ((holomorphicVectorFieldsEquivComapKerSobolevL A hp).symm t : OnePoint ℂ → ℂ) = t.val :=
+  (rfl)
 
 /-- **The kernel of `∂bar` on `TS²` is the space of holomorphic vector fields.** For `1 < p ≤ ∞`,
 the holomorphic vector fields `(a + b z + c z²) ∂_z` on the Riemann sphere are, through their
@@ -99,19 +94,21 @@ Sobolev sections, exactly the kernel of the realization
 `∂bar : W^{1,p}(S², TS²) → Lᵖ(S², Λ^{0,1} ⊗ TS²)`. -/
 def OnePoint.holomorphicVectorFieldsEquivKerSobolevL (hp : 1 < p) :
     holomorphicVectorFields.restrictScalars ℝ ≃ₗ[ℝ]
-      (isRealCauchyRiemannOperator_dbarSection.sobolevL A hDs volume p).ker :=
-  LinearEquiv.ofBijective _ (bijective_holomorphicVectorFieldsToKerSobolevL A hDs hp)
+      (isRealCauchyRiemannOperator_dbarSection.sobolevL A
+        (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl) volume p).ker :=
+  (holomorphicVectorFieldsEquivComapKerSobolevL A hp).trans
+    (IsRealCauchyRiemannOperator.kerSobolevLEquivComap A _ _ hp)
 
 /-- `OnePoint.holomorphicVectorFieldsEquivKerSobolevL` sends a holomorphic vector field to its
 Sobolev section. -/
 @[simp]
 theorem OnePoint.coe_holomorphicVectorFieldsEquivKerSobolevL_apply (hp : 1 < p)
     (X : holomorphicVectorFields.restrictScalars ℝ) :
-    (holomorphicVectorFieldsEquivKerSobolevL A hDs hp X : SobolevSection A volume p 1) =
+    (holomorphicVectorFieldsEquivKerSobolevL A hp X : SobolevSection A volume p 1) =
       SobolevSection.ofContMDiffSection A volume p 1
         ⟨X.val, MDifferentiable.contMDiff_section_real
           (mem_holomorphicVectorFields.1 X.property)⟩ :=
-  (rfl)
+  IsRealCauchyRiemannOperator.coe_kerSobolevLEquivComap_apply A _ _ hp _
 
 /-- The inverse of `OnePoint.holomorphicVectorFieldsEquivKerSobolevL` sends the Sobolev section of
 a `C¹` section `s` in the kernel back to `s`, read as a function `OnePoint ℂ → ℂ`. -/
@@ -119,26 +116,25 @@ a `C¹` section `s` in the kernel back to `s`, read as a function `OnePoint ℂ 
 theorem OnePoint.coe_holomorphicVectorFieldsEquivKerSobolevL_symm_ofContMDiffSection (hp : 1 < p)
     {s : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ, (TangentSpace 𝓘(ℂ, ℂ) : OnePoint ℂ → Type)⟯}
     (hs : SobolevSection.ofContMDiffSection A volume p 1 s ∈
-      (isRealCauchyRiemannOperator_dbarSection.sobolevL A hDs volume p).ker) :
-    ((holomorphicVectorFieldsEquivKerSobolevL A hDs hp).symm ⟨_, hs⟩ : OnePoint ℂ → ℂ) = s := by
-  obtain ⟨X, hX⟩ := (holomorphicVectorFieldsEquivKerSobolevL A hDs hp).surjective ⟨_, hs⟩
-  have h := congrArg Subtype.val hX
-  rw [coe_holomorphicVectorFieldsEquivKerSobolevL_apply] at h
-  have h' := SobolevSection.ofContMDiffSection_injective A volume p 1 h
-  rw [← hX, LinearEquiv.symm_apply_apply]
-  exact funext fun x ↦ congrArg (fun t : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ,
-    (TangentSpace 𝓘(ℂ, ℂ) : OnePoint ℂ → Type)⟯ ↦ t x) h'
+      (isRealCauchyRiemannOperator_dbarSection.sobolevL A
+        (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl) volume p).ker) :
+    ((holomorphicVectorFieldsEquivKerSobolevL A hp).symm ⟨_, hs⟩ : OnePoint ℂ → ℂ) = s := by
+  rw [holomorphicVectorFieldsEquivKerSobolevL, LinearEquiv.symm_trans_apply,
+    IsRealCauchyRiemannOperator.kerSobolevLEquivComap_symm_ofContMDiffSection,
+    coe_holomorphicVectorFieldsEquivComapKerSobolevL_symm]
 
 /-- **The index of `∂bar` on `TS²` is the dimension of the holomorphic vector fields.** For
 `1 < p < ∞`, the realization `∂bar : W^{1,p}(S², TS²) → Lᵖ(S², Λ^{0,1} ⊗ TS²)` is onto, so its
 index is the real dimension of its kernel, the space of holomorphic vector fields. -/
 theorem OnePoint.index_sobolevL_dbarSection_eq_finrank_holomorphicVectorFields (hp : 1 < p)
     (hp_top : p ≠ ⊤) :
-    (isRealCauchyRiemannOperator_dbarSection.sobolevL A hDs volume p).index =
+    (isRealCauchyRiemannOperator_dbarSection.sobolevL A
+      (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl) volume p).index =
       finrank ℝ holomorphicVectorFields := by
-  have hsurj := IsRealCauchyRiemannOperator.sobolevL_tangentSpace_surjective_of_eulerChar_pos A
-    isRealCauchyRiemannOperator_dbarSection hDs (by simp) hp hp_top
-  rw [ContinuousLinearMap.index_eq_finrank_sub,
-    LinearMap.finrank_quotient_range_eq_zero_of_surjective hsurj,
-    ← (holomorphicVectorFieldsEquivKerSobolevL A hDs hp).finrank_eq, Nat.cast_zero, sub_zero]
-  rfl
+  rw [ContinuousLinearMap.index_of_surjective
+    (isRealCauchyRiemannOperator_dbarSection.sobolevL A
+      (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl) volume p)
+    (IsRealCauchyRiemannOperator.sobolevL_tangentSpace_surjective_of_eulerChar_pos A _ _
+      (by simp) hp hp_top),
+    ← (holomorphicVectorFieldsEquivKerSobolevL A hp).finrank_eq,
+    ((Submodule.restrictScalarsEquiv ℝ ℂ _ holomorphicVectorFields).restrictScalars ℝ).finrank_eq]

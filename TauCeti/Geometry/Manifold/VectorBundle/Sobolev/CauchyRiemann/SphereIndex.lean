@@ -414,12 +414,10 @@ with `χ(M) = 2`, the kernel of the realization `D : W^{1,p}(M, TM) → Lᵖ(M, 
 dimension `6`: its index is `6` and its cokernel vanishes. -/
 theorem finrank_ker_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two (hχ : eulerChar M = 2)
     (hp : 1 < p) (hp_top : p ≠ ⊤) :
-    finrank ℝ (hD.sobolevL A hDs volume p).ker = 6 := by
-  have h := index_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two A hD hDs hχ hp hp_top
-  have hsurj := sobolevL_tangentSpace_surjective_of_eulerChar_pos A hD hDs (by omega) hp hp_top
-  rw [ContinuousLinearMap.index_eq_finrank_sub,
-    LinearMap.finrank_quotient_range_eq_zero_of_surjective hsurj] at h
-  omega
+    finrank ℝ (hD.sobolevL A hDs volume p).ker = 6 :=
+  (ContinuousLinearMap.finrank_ker_eq_iff_index_eq (hD.sobolevL A hDs volume p)
+    (sobolevL_tangentSpace_surjective_of_eulerChar_pos A hD hDs (by omega) hp hp_top)).2 <| by
+      exact_mod_cast index_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two A hD hDs hχ hp hp_top
 
 end Tangent
 
