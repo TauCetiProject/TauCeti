@@ -8,7 +8,10 @@ module
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Process.MarkovChain
+public import Mathlib.NumberTheory.FrobeniusNumber
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.NumberTheory.FrobeniusNumber
 
 /-!
 # The generation kernel of a Galton–Watson process
@@ -16,7 +19,8 @@ import TauCeti.Analysis.Normed.Ring.Basic
 An offspring law is a measure `ν` on `ℕ`: each individual of a generation independently has a
 number of children with law `ν`, and these children form the next generation. This file defines
 the mean `MeasureTheory.Measure.offspringMean ν` of an offspring law, taken in `[0, ∞]` as a lower
-integral so that it exists for every law, and the transition kernel
+integral so that it exists for every law, its span `MeasureTheory.Measure.offspringSpan ν`, the
+largest integer dividing every value it charges, and the transition kernel
 `MeasureTheory.Measure.gwKernel ν` of the number of individuals, which sends a generation of `n`
 individuals to the `n`-fold convolution power of `ν`. For a probability measure `ν` it is a Markov
 kernel, the kernel of the Galton–Watson branching process.
@@ -30,10 +34,22 @@ the moments and the extinction of the process.
 ## Main definitions
 
 * `MeasureTheory.Measure.offspringMean ν`: the mean `∑ k, k ν {k}` in `[0, ∞]`.
+* `MeasureTheory.Measure.offspringSpan ν`: the largest `d` dividing every `k` with `ν {k} ≠ 0`,
+  with the junk value `0` when `ν` charges no `k ≠ 0`.
 * `MeasureTheory.Measure.gwKernel ν`: the kernel `n ↦ ν.convolutionPower n` on `ℕ`.
 
 ## Main results
 
+* `MeasureTheory.Measure.offspringSpan_eq_setGcd`: the span is the `Nat.setGcd` of the charged
+  values.
+* `MeasureTheory.Measure.dvd_offspringSpan_iff`: `d` divides the span exactly when it divides every
+  charged value, so the span is the greatest common divisor of the charged values.
+* `MeasureTheory.Measure.eventually_dvd_offspringSpan`: the span is already determined by the
+  charged values up to a finite level.
+* `MeasureTheory.Measure.offspringMean_eq_zero_iff`: the mean is zero exactly when the law gives
+  zero mass to positive offspring.
+* `MeasureTheory.Measure.eq_dirac_zero_of_offspringMean_eq_zero`: a probability offspring law of
+  mean zero is the point mass at zero.
 * `MeasureTheory.Measure.gwKernel_one`: one individual has offspring with law `ν`.
 * `MeasureTheory.Measure.gwKernel_add`, `MeasureTheory.Measure.gwKernel_pow_apply_add`: the
   branching property, `κ (j + k) = κ j ∗ κ k` for the kernel `κ` and all its powers.
@@ -46,9 +62,15 @@ the moments and the extinction of the process.
   `j` and from `k`.
 * `MeasureTheory.Measure.pgf_gwKernel`: on `[-1, 1]`, the generating function of the offspring
   of `n` individuals is `f s ^ n`, where `f` is the generating function of `ν`.
+* `TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero`,
+  `TauCeti.Probability.iterate_pgf_zero_mem_Ico`,
+  `TauCeti.Probability.one_sub_iterate_pgf_zero_pos`: for an offspring law of nonzero mean,
+  `f s < 1` for `|s| < 1`, the iterates `f^[n] 0` lie in `[0, 1)`, and `1 - f^[n] 0` is positive.
 
 ## References
 
+* S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
+  condensation*, arXiv:1112.0510v1 (2011), (3.3), p. 7 (the span of an offspring law).
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press (2016),
   Section 5.1.
 * R. Durrett, *Probability: Theory and Examples*, fifth edition, Cambridge University Press
@@ -73,6 +95,12 @@ def offspringMean (ν : Measure ℕ) : ℝ≥0∞ :=
 
 theorem offspringMean_def (ν : Measure ℕ) : ν.offspringMean = ∫⁻ k, (k : ℝ≥0∞) ∂ν := (rfl)
 
+/-- The mean of an offspring law is zero exactly when the law gives zero mass to positive
+offspring. -/
+theorem offspringMean_eq_zero_iff : ν.offspringMean = 0 ↔ ν {0}ᶜ = 0 := by
+  rw [offspringMean_def, lintegral_eq_zero_iff (by fun_prop), measure_eq_zero_iff_ae_notMem]
+  constructor <;> intro h <;> filter_upwards [h] with k hk <;> simpa using hk
+
 /-- The mean of an offspring law is the sum of its masses weighted by the number of offspring. -/
 theorem offspringMean_eq_tsum (ν : Measure ℕ) : ν.offspringMean = ∑' k : ℕ, k * ν {k} := by
   rw [offspringMean_def, lintegral_countable']
@@ -82,11 +110,25 @@ theorem offspringMean_eq_tsum (ν : Measure ℕ) : ν.offspringMean = ∑' k : �
 theorem offspringMean_dirac (n : ℕ) : (dirac n).offspringMean = n := by
   rw [offspringMean_def, lintegral_dirac]
 
+/-- A probability offspring law of mean zero is the point mass at zero. -/
+theorem eq_dirac_zero_of_offspringMean_eq_zero [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean = 0) : ν = dirac 0 := by
+  apply Measure.eq_dirac_of_measure_singleton_eq_one
+  exact (prob_compl_eq_zero_iff (measurableSet_singleton 0)).1 (offspringMean_eq_zero_iff.1 hm)
+
 /-- When the number of offspring is integrable, the mean is its real integral. -/
 theorem offspringMean_eq_ofReal_integral (h : Integrable (fun k : ℕ => (k : ℝ)) ν) :
     ν.offspringMean = ENNReal.ofReal (∫ k, (k : ℝ) ∂ν) := by
   rw [offspringMean_def, ofReal_integral_eq_lintegral_ofReal h
     (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)]
+  simp
+
+/-- The real integral of the identity on `ℕ` is the real part of its lower integral in `[0, ∞]`.
+No integrability is needed: if the lower integral is infinite, both sides are the junk value `0`. -/
+theorem integral_natCast_eq_toReal_lintegral (ν : Measure ℕ) :
+    ∫ k, (k : ℝ) ∂ν = (∫⁻ k, (k : ℝ≥0∞) ∂ν).toReal := by
+  rw [integral_eq_lintegral_of_nonneg_ae (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)
+    (measurable_of_countable _).aestronglyMeasurable]
   simp
 
 /-- The mean of an offspring law is finite exactly when the number of offspring is integrable. -/
@@ -95,18 +137,69 @@ theorem offspringMean_lt_top_iff : ν.offspringMean < ∞ ↔ Integrable (fun k 
     (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)]
   simp [Measurable.aestronglyMeasurable (measurable_of_countable _)]
 
+/-- The span of an offspring law `ν` on `ℕ`: the largest `d` dividing every `k` with `ν {k} ≠ 0`.
+When `ν` charges no `k ≠ 0` (for instance `ν = δ₀`, or `ν = 0`), every `d` qualifies and the
+supremum takes the junk value `0`. For a law charging `0` and some `k ≠ 0` it is also the largest
+`d` dividing every difference of charged values; for other laws the two can differ (the law
+uniform on `{1, 3}` has span `1`, and its charged values differ by multiples of `2`). -/
+def offspringSpan (ν : Measure ℕ) : ℕ :=
+  sSup {d : ℕ | ∀ k : ℕ, ν {k} ≠ 0 → d ∣ k}
+
+theorem offspringSpan_def (ν : Measure ℕ) :
+    ν.offspringSpan = sSup {d : ℕ | ∀ k : ℕ, ν {k} ≠ 0 → d ∣ k} := (rfl)
+
+/-- The span of `ν` is the greatest common divisor `Nat.setGcd` of the values `ν` charges. -/
+theorem offspringSpan_eq_setGcd (ν : Measure ℕ) :
+    ν.offspringSpan = Nat.setGcd {k : ℕ | ν {k} ≠ 0} := by
+  rw [offspringSpan_def, Nat.setGcd_eq_sSup]
+  simp only [Set.mem_ofPred_eq]
+
+/-- A natural number divides the span of `ν` exactly when it divides every value charged by `ν`.
+No hypothesis is needed: when `ν` charges no `k ≠ 0`, both sides hold for every `d`. -/
+theorem dvd_offspringSpan_iff {d : ℕ} : d ∣ ν.offspringSpan ↔ ∀ k : ℕ, ν {k} ≠ 0 → d ∣ k := by
+  rw [offspringSpan_eq_setGcd, Nat.dvd_setGcd_iff]
+  simp only [Set.mem_ofPred_eq]
+
+/-- The span of `ν` divides every value charged by `ν`. -/
+theorem offspringSpan_dvd {k : ℕ} (hk : ν {k} ≠ 0) : ν.offspringSpan ∣ k := by
+  rw [offspringSpan_eq_setGcd]
+  exact Nat.setGcd_dvd_of_mem hk
+
+/-- The span of `ν` is `0` exactly when `ν` charges no `k ≠ 0`. -/
+theorem offspringSpan_eq_zero_iff : ν.offspringSpan = 0 ↔ ∀ k : ℕ, ν {k} ≠ 0 → k = 0 := by
+  simp only [offspringSpan_eq_setGcd, Nat.setGcd_eq_zero_iff, Set.subset_def,
+    Set.mem_ofPred_eq, Set.mem_singleton_iff]
+
+/-- The span of `ν` is positive when `ν` charges some `k ≠ 0`. -/
+theorem offspringSpan_pos {k : ℕ} (hk0 : k ≠ 0) (hk : ν {k} ≠ 0) : 0 < ν.offspringSpan :=
+  Nat.pos_of_dvd_of_pos (offspringSpan_dvd hk) (Nat.pos_of_ne_zero hk0)
+
+/-- The point mass at `n` has span `n`. -/
+@[simp]
+theorem offspringSpan_dirac (n : ℕ) : (dirac n).offspringSpan = n := by
+  apply Nat.dvd_antisymm
+  · exact offspringSpan_dvd (by simp)
+  · rw [dvd_offspringSpan_iff]
+    intro k hk
+    obtain rfl : n = k := by simpa using hk
+    exact dvd_rfl
+
+/-- The span of `ν` is already determined by the values `ν` charges up to some level: for all
+large `K`, every `e` dividing each charged `k ≤ K` divides the span. -/
+theorem eventually_dvd_offspringSpan :
+    ∀ᶠ K : ℕ in Filter.atTop, ∀ e : ℕ, (∀ k ≤ K, ν {k} ≠ 0 → e ∣ k) → e ∣ ν.offspringSpan := by
+  rw [offspringSpan_eq_setGcd]
+  filter_upwards [Nat.eventually_dvd_setGcd {k : ℕ | ν {k} ≠ 0}] with K hK e he
+  exact hK e fun k hk hkK ↦ he k hkK hk
+
 /-- A nonzero offspring mean makes the PGF strictly below one on `(-1, 1)`. -/
 theorem _root_.TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero [IsProbabilityMeasure ν]
     (hm : ν.offspringMean ≠ 0) {s : ℝ} (hs : |s| < 1) :
     pgf id ν s < 1 := by
   have hint : Integrable (fun k : ℕ ↦ s ^ k) ν :=
     integrable_pow_of_abs_le_one (μ := ν) (X := id) aemeasurable_id hs.le
-  have hmass : 0 < ν {k | k ≠ 0} := by
-    by_contra! h
-    have hae := measure_eq_zero_iff_ae_notMem.mp (nonpos_iff_eq_zero.mp h)
-    have heq : ∀ᵐ k : ℕ ∂ν, (k : ℝ≥0∞) = 0 := hae.mono fun k hk ↦ by simpa using hk
-    apply hm
-    rw [Measure.offspringMean_def, lintegral_congr_ae heq, lintegral_zero]
+  have hmass : 0 < ν {k | k ≠ 0} :=
+    pos_iff_ne_zero.2 (mt offspringMean_eq_zero_iff.2 hm)
   have hsNorm : ‖s‖ < 1 := by simpa only [Real.norm_eq_abs] using hs
   have hsBall : s ∈ Metric.closedBall (0 : ℝ) 1 := mem_closedBall_zero_iff.mpr hsNorm.le
   have hn : 0 ≤ (fun k : ℕ ↦ 1 - s ^ k) := fun k ↦
@@ -122,6 +215,23 @@ theorem _root_.TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero [IsProbab
   rw [integral_sub (integrable_const 1) hint, ← pgf_def, integral_const, probReal_univ,
     smul_eq_mul, one_mul] at h
   exact sub_pos.mp h
+
+/-- For an offspring law of nonzero mean, the iterates `f^[n] 0` of its generating function lie in
+`[0, 1)`. -/
+theorem _root_.TauCeti.Probability.iterate_pgf_zero_mem_Ico [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean ≠ 0) (n : ℕ) : (pgf id ν)^[n] 0 ∈ Set.Ico (0 : ℝ) 1 := by
+  refine ⟨(iterate_pgf_zero_mem_Icc ν n).1, ?_⟩
+  induction n with
+  | zero => exact zero_lt_one
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact pgf_lt_one_of_offspringMean_ne_zero hm
+      (abs_lt.mpr ⟨by linarith [(iterate_pgf_zero_mem_Icc ν n).1], ih⟩)
+
+/-- For an offspring law of nonzero mean, `1 - f^[n] 0` is positive. -/
+theorem _root_.TauCeti.Probability.one_sub_iterate_pgf_zero_pos [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean ≠ 0) (n : ℕ) : 0 < 1 - (pgf id ν)^[n] 0 :=
+  sub_pos.2 (iterate_pgf_zero_mem_Ico hm n).2
 
 /-- The generation kernel of the Galton–Watson process with offspring law `ν`: from a generation
 of `n` individuals, each of whom has offspring independently with law `ν`, the next generation has

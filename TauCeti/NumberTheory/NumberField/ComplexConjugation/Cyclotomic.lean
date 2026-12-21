@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 public import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Field.Basic
+import TauCeti.Analysis.Complex.Polynomial.Conjugation
+import TauCeti.NumberTheory.Cyclotomic.Aut
 
 /-!
 # Complex conjugation and the cyclotomic character
@@ -24,6 +27,9 @@ More generally, let `φ : L →+* ℂ` be an embedding of a field and `σ` an au
 of `L` has `|φ ζ| = 1`, so `σ ζ = ζ⁻¹`, and the `p`-adic cyclotomic character of `σ` is `-1`.
 Likewise, for a primitive `n`-th root of unity `ζ` with `n > 2`, the quadratic character `δ` of
 `L / k(ζ + ζ⁻¹)` (`TauCeti.IntermediateField.addInvCharacter`) is `-1` at `σ`, since `ζ⁻¹ ≠ ζ`.
+Conversely, if a complex embedding sends the coefficients of the minimal polynomial over `F` of a
+primitive `n`-th root of unity to real numbers, conjugation inverts that root of unity over `F`:
+some automorphism of an `n`-th cyclotomic extension of `F` inverts the `n`-th roots of unity.
 
 ## Main results
 
@@ -31,11 +37,15 @@ Likewise, for a primitive `n`-th root of unity `ζ` with `n > 2`, the quadratic 
   inverts every root of unity.
 * `IsPrimitiveRoot.autToPow_complexConjugationAt`: the cyclotomic exponent of the conjugation at
   a ramified infinite place is `-1`.
+* `IsPrimitiveRoot.exists_apply_eq_inv_of_star_coeff_minpoly`: real coefficients of the minimal
+  polynomial of a primitive root of unity give an automorphism inverting the roots of unity.
 * `IsPrimitiveRoot.addInvCharacter_apply_eq_neg_one_of_isConj`: for `n > 2`, complex conjugation
   has value `-1` under the quadratic character of `L / k(ζ + ζ⁻¹)`.
 * `TauCeti.cyclotomicCharacter_eq_neg_one_of_isConj`,
   `TauCeti.localCyclotomicCharacter_eq_neg_one_of_isConj`: complex conjugation has `p`-adic
   cyclotomic character `-1`.
+* `TauCeti.localModularCyclotomicCharacter_eq_neg_one_of_isConj`: complex conjugation has
+  cyclotomic character `-1` mod every `N`.
 
 ## Reference
 
@@ -71,16 +81,29 @@ variable {K L : Type*} [Field K] [Field L]
 primitive root of unity. -/
 theorem autToPow_complexConjugationAt (hζ : IsPrimitiveRoot ζ m)
     (w : InfinitePlace L) (hw : w.IsRamified K) :
-    hζ.autToPow K (complexConjugationAt K w hw) = -1 := by
-  have hinv : ζ ^ (m - 1) = ζ⁻¹ := by
-    apply eq_inv_of_mul_eq_one_left
-    rw [← pow_succ, Nat.sub_add_cancel (NeZero.pos m), hζ.pow_eq_one]
-  have hc : complexConjugationAt K w hw ζ = ζ ^ (m - 1) := by
-    rw [hinv, (isConj_complexConjugationAt K w hw).apply_eq_inv_of_pow_eq_one (NeZero.ne m)
-      hζ.pow_eq_one]
-  apply Units.ext
-  rw [hζ.coe_autToPow_eq_natCast_iff.2 hc, Nat.cast_sub (NeZero.pos m), ZMod.natCast_self]
-  simp
+    hζ.autToPow K (complexConjugationAt K w hw) = -1 :=
+  (hζ.autToPow_eq_neg_one_iff _).2
+    ((isConj_complexConjugationAt K w hw).apply_eq_inv_of_pow_eq_one (NeZero.ne m) hζ.pow_eq_one)
+
+/-- **Inversion from real coefficients.** Let `ζ` be a primitive `n`-th root of unity in an
+extension `E` of `F`, and `φ : E →+* ℂ` a ring homomorphism sending the coefficients of the minimal
+polynomial of `ζ` over `F` to real numbers. Then some automorphism of an `n`-th cyclotomic
+extension of `F` inverts the `n`-th roots of unity. -/
+theorem exists_apply_eq_inv_of_star_coeff_minpoly {n : ℕ} [NeZero n] {F E : Type*} [Field F]
+    [Field E] [Algebra F E] {ζ : E} (hζ : IsPrimitiveRoot ζ n) (φ : E →+* ℂ)
+    (hφ : ∀ i, star (φ (algebraMap F E ((minpoly F ζ).coeff i))) =
+      φ (algebraMap F E ((minpoly F ζ).coeff i)))
+    (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {n} F L] :
+    ∃ σ : Gal(L/F), ∀ x : L, x ^ n = 1 → σ x = x⁻¹ := by
+  -- The minimal polynomial of `ζ` also vanishes at `ζ⁻¹`, the conjugate of `ζ` under `φ`.
+  rw [hζ.exists_apply_eq_inv_iff_aeval_inv, ← Polynomial.eval_map_algebraMap]
+  refine (Polynomial.IsRoot.inv_of_norm_eq_one ?_ φ (fun i ↦ ?_) ?_).eq_zero
+  · rw [Polynomial.IsRoot.def, Polynomial.eval_map_algebraMap]
+    exact minpoly.aeval F _
+  · rw [Polynomial.coeff_map]
+    exact hφ i
+  · exact Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hζ.pow_eq_one, map_one])
+      (NeZero.ne n)
 
 end IsPrimitiveRoot
 
@@ -133,5 +156,17 @@ theorem localCyclotomicCharacter_eq_neg_one_of_isConj {F : Type*} [Field F]
   have : NeZero (p : AlgebraicClosure F) := ⟨Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero⟩
   rw [localCyclotomicCharacter_apply]
   exact cyclotomicCharacter_eq_neg_one_of_isConj p hσ
+
+/-- **Complex conjugation in `G_F` has cyclotomic character `-1` mod `N`.** For an embedding
+`ι : F^alg →+* ℂ` and its conjugation `σ ∈ G_F`, `χ_N(σ) = -1`. -/
+theorem localModularCyclotomicCharacter_eq_neg_one_of_isConj {F : Type*} [Field F] (N : ℕ)
+    [NeZero (N : F)] {ι : AlgebraicClosure F →+* ℂ} {σ : Field.absoluteGaloisGroup F}
+    (hσ : IsConj ι σ) :
+    localModularCyclotomicCharacter F N σ = -1 := by
+  have : NeZero N := .of_neZero_natCast F
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure F) N
+  rw [localModularCyclotomicCharacter_apply, ← hζ.autToPow_eq_modularCyclotomicCharacter N F σ]
+  exact (hζ.autToPow_eq_neg_one_iff _).2
+    (hσ.apply_eq_inv_of_pow_eq_one (NeZero.ne N) hζ.pow_eq_one)
 
 end TauCeti

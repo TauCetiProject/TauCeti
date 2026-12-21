@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Coset
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Algebra.Module.NatInt
+import TauCeti.GroupTheory.FiniteAbelian.SubgroupAverage
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Intertwining
@@ -51,6 +52,8 @@ subgroup in the two degrees where Tate cohomology is not ordinary group cohomolo
   intertwining maps commute with the relative norm, also of restricted representations.
 * `Representation.relNorm_apply_eq_self`: the relative norm carries `H`-fixed vectors to `G`-fixed
   vectors, over any semiring.
+* `Representation.relNorm_apply_eq_sum_of_bijective`: on `H`-fixed vectors the relative norm is
+  the sum over any transversal of `H`.
 * `Representation.relNorm_apply_of_forall_apply_eq`: on `G`-fixed vectors the relative norm is
   `[G : H] • ·`, over any semiring.
 * `Representation.relNorm_apply_eq_relIndex_nsmul_relNorm_apply`,
@@ -76,6 +79,9 @@ subgroup in the two degrees where Tate cohomology is not ordinary group cohomolo
   transfer commutes with a map of representations along a group isomorphism carrying `H` to `H'`.
 * `Representation.relTransfer_relTransfer_sub_relTransfer_mem`: modulo the augmentation submodule
   of `K` the relative transfer is transitive along a tower `K ≤ H ≤ G`.
+* `Representation.sum_inv_relNorm_apply`: finite Fourier inversion for representations `σ`, `τ`
+  of commutative groups commuting up to a bicharacter: conjugating the relative norm of `σ` by
+  `τ(b)` and summing over `b` recovers `[K_Q : N_Q]` times the vector.
 
 ## References
 
@@ -215,6 +221,16 @@ theorem relNorm_apply_eq_self {x : V} (hx : ∀ h : H, ρ h x = x) (g : G) :
   refine Fintype.sum_bijective (g • ·) (MulAction.bijective g) _ _ fun q => ?_
   rw [← _root_.mul_apply_eq_comp, ← map_mul]
   exact ρ.apply_eq_apply_of_quotientGroup_mk_eq hx (QuotientGroup.mk_out_smul g q).symm
+
+/-- **The relative norm of an `H`-fixed vector is computed by any transversal.** For a family `f`
+whose classes exhaust `G ⧸ H` bijectively, the relative norm of an `H`-fixed vector `x` is
+`∑ i, ρ (f i) x`. -/
+theorem relNorm_apply_eq_sum_of_bijective {ι : Type*} [Fintype ι] (f : ι → G)
+    (hf : Function.Bijective fun i ↦ ((f i : G) : G ⧸ H)) {x : V} (hx : ∀ h : H, ρ h x = x) :
+    relNorm ρ H x = ∑ i, ρ (f i) x := by
+  rw [relNorm_apply]
+  exact (Fintype.sum_equiv (Equiv.ofBijective _ hf) _ _ fun i ↦
+    ρ.apply_eq_apply_of_quotientGroup_mk_eq hx (QuotientGroup.out_eq' _).symm).symm
 
 /-- On `G`-fixed vectors the relative norm is multiplication by the index. -/
 theorem relNorm_apply_of_forall_apply_eq {x : V} (hx : ∀ g : G, ρ g x = x) :
@@ -449,5 +465,44 @@ theorem relTransfer_relTransfer_sub_relTransfer_mem {K : Subgroup G} (hKH : K �
 end Coinvariants
 
 end Ring
+
+/-! ### Finite Fourier inversion for operators commuting up to a bicharacter -/
+
+section Fourier
+
+variable {k E P Q : Type*} [Field k] [AddCommGroup E] [Module k E] [CommGroup P] [CommGroup Q]
+  {σ : Representation k P E} {τ : Representation k Q E} {c : P → Q →* k}
+  {KP NP : Subgroup P} {KQ NQ : Subgroup Q}
+  [Fintype (KP ⧸ NP.subgroupOf KP)] [Fintype (KQ ⧸ NQ.subgroupOf KQ)]
+
+/-- **Finite Fourier inversion.** Let `σ` and `τ` be representations of commutative groups `P` and
+`Q` on the same space with `σ(p) τ(q) = c (p, q) τ(q) σ(p)`. Let `N_P ≤ K_P` and `N_Q ≤ K_Q` be
+pairs of subgroups of finite index for which `c` is trivial on `N_P × K_Q` and on `K_P × N_Q`, and
+such that `N_P` is the subgroup of `K_P` orthogonal to `K_Q`. For `v` fixed by `σ(N_P)`,
+`∑_{b ∈ K_Q / N_Q} τ(b)⁻¹ ∑_{a ∈ K_P / N_P} σ(a) τ(b) v = [K_Q : N_Q] v`. -/
+theorem sum_inv_relNorm_apply
+    (hc : ∀ p q (ξ : E), σ p (τ q ξ) = c p q • τ q (σ p ξ))
+    (h₁ : ∀ p ∈ NP, ∀ q ∈ KQ, c p q = 1) (h₂ : ∀ p ∈ KP, ∀ q ∈ NQ, c p q = 1)
+    (h₃ : ∀ p ∈ KP, (∀ q ∈ KQ, c p q = 1) → p ∈ NP) {v : E} (hv : ∀ p ∈ NP, σ p v = v) :
+    ∑ b : KQ ⧸ NQ.subgroupOf KQ,
+        τ (b.out : Q)⁻¹ (relNorm (σ.comp KP.subtype) (NP.subgroupOf KP) (τ (b.out : Q) v)) =
+      Fintype.card (KQ ⧸ NQ.subgroupOf KQ) • v := by
+  classical
+  have hconj (p : P) (q : Q) : τ q⁻¹ (σ p (τ q v)) = c p q • σ p v := by
+    rw [hc, map_smul, inv_self_apply]
+  -- The trivial coset is the only one whose representative is orthogonal to `K_Q`.
+  have hone (a : KP ⧸ NP.subgroupOf KP) : (∀ q ∈ KQ, c (a.out : P) q = 1) ↔ a = 1 := by
+    conv_rhs => rw [← QuotientGroup.out_eq' a]
+    rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
+    exact ⟨h₃ _ a.out.property, fun h q hq ↦ h₁ _ h q hq⟩
+  simp_rw [relNorm_apply, map_sum, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
+    hconj]
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.sum_smul, MonoidHom.sum_quotient_subgroupOf_out _ (h₂ _ (Subtype.prop _)),
+    hone, ite_smul, zero_smul, Finset.sum_ite_eq' Finset.univ (1 : KP ⧸ NP.subgroupOf KP),
+    Finset.mem_univ, ite_true, Nat.cast_smul_eq_nsmul]
+  rw [hv _ (h₃ _ (Subtype.prop _) ((hone 1).2 rfl))]
+
+end Fourier
 
 end Representation

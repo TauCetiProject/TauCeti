@@ -56,7 +56,7 @@ theorem complexification_repr_apply (b : Basis ι ℝ X) (z : Complexification X
       rw [complexification]
       simpa using (Complexification.isBaseChange X).basis_repr_comp_apply b x i
   conv_lhs => rw [← re_add_I_smul_im z]
-  rw [map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+  rw [map_add, map_smul, add_apply, smul_apply, smul_eq_mul]
   exact congrArg₂ _ (h _) (congrArg _ (h _))
 
 theorem complexification_coord_apply (b : Basis ι ℝ X) (z : Complexification X) (i : ι) :

@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Basic.Complex.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Unitary
+import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
 
 /-!
 # Orthogonal `2 × 2` matrices
@@ -27,7 +31,10 @@ and the **sign** `ε(g) = det g = ±1` is an integer. The rotation `r_θ = exp(�
 ## Main definitions
 
 * `TauCeti.orthogonalPhase g`: the phase `z(g) = g₀₀ - i g₁₀` of `g ∈ O(2)`.
-* `TauCeti.orthogonalSign g`: `det g = ±1`, as an integer.
+* `TauCeti.orthogonalSign g`: `det g = ±1`, as an integer, and `TauCeti.orthogonalSignHom`, the
+  same sign as a homomorphism `O(2) →* ℤˣ`.
+* `TauCeti.orthogonalSignChar δ`: the character `g ↦ (det g) ^ δ` of `O(2)` with values in `ℂˣ`,
+  for `δ ∈ ZMod 2`.
 * `TauCeti.orthogonalRotation θ`: the rotation `r_θ = exp(θJ)`, of phase `e^{iθ}`.
 
 ## Main results
@@ -37,6 +44,17 @@ and the **sign** `ε(g) = det g = ±1` is an integer. The rotation `r_θ = exp(�
 * `Matrix.eq_of_mem_orthogonalGroup_fin_two_of_det_eq_one`,
   `Matrix.eq_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one`: the normal forms of rotations and
   reflections.
+* `Matrix.det_eq_one_of_mem_orthogonalGroup_of_commute_JFin_one` and
+  `Matrix.eq_one_or_eq_neg_one_of_commute_JFin_one_of_commute_orthogonalDiagonalReflection`:
+  a matrix of `O(2)` commuting with the quarter turn `TauCeti.JFin 1 R = !![0, -1; 1, 0]` is a
+  rotation, and one commuting moreover with the reflection `diag(1, -1)`
+  (`TauCeti.orthogonalDiagonalReflection R 1`) is `±1`. As
+  rotations commute (`Matrix.SpecialOrthogonalGroup.mul_comm_of_le_two`), the rotations form their
+  own centralizer in `O(2)`, and the centre of `O(2)` is `{1, -1}`.
+* `Matrix.GeneralLinearGroup.mem_center_unitarySubgroup_fin_two_iff`,
+  `Matrix.GeneralLinearGroup.nat_card_center_unitarySubgroup_fin_two`: the centre of the real
+  orthogonal group `O(2)`, read as the unitary subgroup of `GL₂(ℝ)`, is `{1, -1}`, a group with two
+  elements.
 * `TauCeti.orthogonalRotation_zero`, `TauCeti.orthogonalRotation_add`,
   `TauCeti.orthogonalRotation_inv`: the rotations form a one-parameter subgroup of `O(2)`.
 * `TauCeti.orthogonalPhase_mul`: `z(gh) = z(g) z(h) ^ (det g)`.
@@ -107,7 +125,94 @@ theorem eq_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one (hA : A ∈ orthogon
     rw [apply_one_one_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one hA hdet,
       apply_zero_one_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one hA hdet])
 
+/-- **An orthogonal `2 × 2` matrix commuting with the quarter turn is a rotation**: if `A` commutes
+with `TauCeti.JFin 1 R = !![0, -1; 1, 0]`, then `A = !![a, -b; b, a]`
+(`TauCeti.commute_JFin_one_iff`), whose determinant `a ^ 2 + b ^ 2` is the squared length of its
+first column, `1`. -/
+theorem det_eq_one_of_mem_orthogonalGroup_of_commute_JFin_one
+    (hA : A ∈ orthogonalGroup (Fin 2) R) (h : Commute A (TauCeti.JFin 1 R)) : A.det = 1 := by
+  obtain ⟨h₀₁, h₀₀⟩ := TauCeti.commute_JFin_one_iff.1 h
+  rw [det_fin_two, h₀₁, ← h₀₀]
+  linear_combination sq_add_sq_of_mem_orthogonalGroup_fin_two hA
+
+/-- **Only `±1` commute with the quarter turn and a reflection.** Over a commutative ring without
+zero divisors in which `2 ≠ 0`, an orthogonal `2 × 2` matrix commuting with the quarter turn
+`TauCeti.JFin 1 R = !![0, -1; 1, 0]` and with the reflection `diag(1, -1)` is `1` or `-1`: the
+first makes it a rotation `!![a, -b; b, a]`, the second forces `b = 0`
+(`TauCeti.commute_diagonal_cons_one_neg_one_iff`), and then `a ^ 2 = 1`. -/
+theorem eq_one_or_eq_neg_one_of_commute_JFin_one_of_commute_orthogonalDiagonalReflection
+    [NoZeroDivisors R] [NeZero (2 : R)] (hA : A ∈ orthogonalGroup (Fin 2) R)
+    (hJ : Commute A (TauCeti.JFin 1 R))
+    (hD : Commute A
+      (TauCeti.orthogonalDiagonalReflection R (1 : Fin 2) : Matrix (Fin 2) (Fin 2) R)) :
+    A = 1 ∨ A = -1 := by
+  obtain ⟨h₀₁, h₀₀⟩ := TauCeti.commute_JFin_one_iff.1 hJ
+  -- The reflection `diag(1, -1)` is the diagonal matrix `diag(1, -1, …, -1)` of size two.
+  have hdiag : (TauCeti.orthogonalDiagonalReflection R (1 : Fin 2) : Matrix (Fin 2) (Fin 2) R) =
+      diagonal (Fin.cons 1 fun _ ↦ -1) := by
+    rw [TauCeti.coe_orthogonalDiagonalReflection]
+    congr 1
+    ext i
+    fin_cases i <;> simp
+  have hb : A 1 0 = 0 :=
+    ((TauCeti.commute_diagonal_cons_one_neg_one_iff (IsRegular.of_ne_zero two_ne_zero)).1
+      (hdiag ▸ hD)).1 0
+  have hc : A 0 1 = 0 := by rw [h₀₁, hb, neg_zero]
+  have hsq : A 0 0 ^ 2 = 1 := by simpa [hb] using sq_add_sq_of_mem_orthogonalGroup_fin_two hA
+  refine (sq_eq_one_iff.1 hsq).imp (fun ha ↦ ?_) fun ha ↦ ?_ <;>
+    ext i j <;> fin_cases i <;> fin_cases j <;> simp [ha, hb, hc, ← h₀₀]
+
 end Matrix
+
+namespace Matrix.GeneralLinearGroup
+
+/-- **The centre of `O(2)` is `{1, -1}`**: a central element of the unitary subgroup of `GL₂(ℝ)`
+commutes with the quarter turn `TauCeti.JFin 1 ℝ` and with the reflection `diag(1, -1)`
+(`Matrix.eq_one_or_eq_neg_one_of_commute_JFin_one_of_commute_orthogonalDiagonalReflection`). -/
+theorem mem_center_unitarySubgroup_fin_two_iff {g : unitarySubgroup (GL (Fin 2) ℝ)} :
+    g ∈ Subgroup.center (unitarySubgroup (GL (Fin 2) ℝ)) ↔
+      ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = 1 ∨
+        ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = -1 := by
+  rw [Subgroup.mem_center_iff]
+  refine ⟨fun h ↦ ?_, fun hg k ↦
+    (Submonoid.commute_coe_coe.1 (Commute.units_val_iff.1 ?_)).eq⟩
+  · -- `g` commutes with the element of `O(2)` of each orthogonal matrix `A`.
+    have hA (A : Matrix (Fin 2) (Fin 2) ℝ) (hA : A ∈ orthogonalGroup (Fin 2) ℝ) :
+        Commute ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) A := by
+      simpa using Commute.units_val_iff.2
+        (Submonoid.commute_coe_coe.2 (h (unitarySubgroupUnitsEquiv.symm ⟨A, hA⟩)).symm)
+    exact eq_one_or_eq_neg_one_of_commute_JFin_one_of_commute_orthogonalDiagonalReflection
+      (mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property)
+      (hA _ (TauCeti.JFin_mem_orthogonalGroup 1 ℝ))
+      (hA _ (TauCeti.orthogonalDiagonalReflection ℝ (1 : Fin 2)).property)
+  · rcases hg with hg | hg <;> rw [hg]
+    · exact Commute.one_right _
+    · exact (Commute.one_right _).neg_right
+
+/-- **The centre of `O(2)` has two elements**, `1` and `-1`. -/
+theorem nat_card_center_unitarySubgroup_fin_two :
+    Nat.card (Subgroup.center (unitarySubgroup (GL (Fin 2) ℝ))) = 2 := by
+  have hneg : (-1 : Matrix (Fin 2) (Fin 2) ℝ) ∈ orthogonalGroup (Fin 2) ℝ := by
+    rw [mem_orthogonalGroup_iff]
+    simp
+  let m : Subgroup.center (unitarySubgroup (GL (Fin 2) ℝ)) :=
+    ⟨unitarySubgroupUnitsEquiv.symm ⟨-1, hneg⟩,
+      mem_center_unitarySubgroup_fin_two_iff.2 (Or.inr (by simp))⟩
+  refine Nat.card_eq_two_iff.2 ⟨1, m, fun h ↦ ?_, Set.eq_univ_of_forall fun c ↦ ?_⟩
+  · have h' := congrArg (fun c : Subgroup.center (unitarySubgroup (GL (Fin 2) ℝ)) ↦
+      (((c : unitarySubgroup (GL (Fin 2) ℝ)) : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 0 0) h
+    norm_num [m] at h'
+  · rcases mem_center_unitarySubgroup_fin_two_iff.1 c.property with hc | hc
+    · exact Or.inl (Subtype.ext (Subtype.ext (Units.ext hc)))
+    · exact Or.inr (Set.mem_singleton_iff.2 (Subtype.ext (Subtype.ext (Units.ext hc))))
+
+/-- The centre of `O(2)` is finite. In any Hausdorff group topology it is therefore discrete, as
+the Lie group `O(2)` requires of its centre. -/
+instance finite_center_unitarySubgroup_fin_two :
+    Finite (Subgroup.center (unitarySubgroup (GL (Fin 2) ℝ))) :=
+  Nat.finite_of_card_ne_zero (by rw [nat_card_center_unitarySubgroup_fin_two]; norm_num)
+
+end Matrix.GeneralLinearGroup
 
 noncomputable section
 
@@ -219,6 +324,30 @@ theorem orthogonalSign_mul (g h : orthogonalGroup (Fin 2) ℝ) :
 @[simp]
 theorem orthogonalSign_one : orthogonalSign 1 = 1 :=
   orthogonalSign_of_det_eq_one (by simp)
+
+/-- The sign `g ↦ det g = ±1` of `O(2)`, as a homomorphism to `ℤˣ`. -/
+def orthogonalSignHom : orthogonalGroup (Fin 2) ℝ →* ℤˣ where
+  toFun g := ⟨orthogonalSign g, orthogonalSign g, orthogonalSign_mul_self g,
+    orthogonalSign_mul_self g⟩
+  map_one' := Units.ext orthogonalSign_one
+  map_mul' g h := Units.ext (orthogonalSign_mul g h)
+
+/-- The value of `TauCeti.orthogonalSignHom` is the sign. -/
+@[simp]
+theorem coe_orthogonalSignHom (g : orthogonalGroup (Fin 2) ℝ) :
+    (orthogonalSignHom g : ℤ) = orthogonalSign g :=
+  (rfl)
+
+/-- The character `g ↦ (det g) ^ δ` of `O(2)`, with values `±1` in `ℂˣ`: trivial for `δ = 0`, the
+determinant for `δ = 1`. -/
+def orthogonalSignChar (δ : ZMod 2) : orthogonalGroup (Fin 2) ℝ →* ℂˣ :=
+  (Units.map (Int.castRingHom ℂ : ℤ →* ℂ)).comp orthogonalSignHom ^ δ.val
+
+/-- The value of `TauCeti.orthogonalSignChar δ` at `g` is `(det g) ^ δ`. -/
+@[simp]
+theorem coe_orthogonalSignChar_apply (δ : ZMod 2) (g : orthogonalGroup (Fin 2) ℝ) :
+    (orthogonalSignChar δ g : ℂ) = (orthogonalSign g : ℂ) ^ δ.val := by
+  simp [orthogonalSignChar]
 
 /-- The reflection `A = diag(1, -1)` has phase `1`. -/
 @[simp]

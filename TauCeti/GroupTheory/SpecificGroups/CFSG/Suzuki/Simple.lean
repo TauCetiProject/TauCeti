@@ -11,7 +11,7 @@ public import TauCeti.GroupTheory.TitsSystem.RankOne
 public import Mathlib.GroupTheory.Nilpotent
 
 import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # The Suzuki groups are simple

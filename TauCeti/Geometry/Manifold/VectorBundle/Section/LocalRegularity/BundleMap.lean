@@ -142,13 +142,13 @@ that over `B`, for every functional `T` on the bundle tests of `V₂`, the compo
 `Module.finBasis ℝ F₂`. -/
 private theorem exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap {y : E}
     (hy : y ∈ c.target) (v : F₁) :
-    ∃ (B : Opens E) (g : Fin (Module.finrank ℝ F₂) → E → ℝ) (hg : ∀ k, ContDiff ℝ ∞ (g k)),
+    ∃ (B : Opens E) (g : Fin (Module.finrank ℝ F₂) → E → ℝ), (∀ k, ContDiff ℝ ∞ (g k)) ∧
       y ∈ B ∧ B ≤ ⟨c.target, c.open_target⟩ ∧ ∀ T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ,
         (restrictCLM (t₁.chartComponent c hc hct₁
             (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
               ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) v) :
           𝓓'(B, ℂ)) =
-          ∑ k, Distribution.smulLeftCLM (hg k)
+          ∑ k, Distribution.smulLeftCLM _ _ ⊤ (g k)
             (restrictCLM (t₂.chartComponent c hc hct₂ T (Module.finBasis ℝ F₂ k))) := by
   set b := Module.finBasis ℝ F₂
   set G : E → F₂ := fun z ↦ (t₂ ⟨c.symm z, ϕ (c.symm z) (t₁.symm (c.symm z) v)⟩).2
@@ -168,13 +168,13 @@ private theorem exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinear
   have hBt : (⟨B, hBo⟩ : Opens E) ≤ ⟨c.target, c.open_target⟩ := fun z hz ↦ hBs (subset_closure hz)
   refine ⟨⟨B, hBo⟩, g, hg, singleton_subset_iff.1 hyB, hBt, fun T ↦ ?_⟩
   ext φ
-  simp only [restrictCLM_apply, chartComponent_apply, Distribution.smulLeftCLM_apply,
+  simp only [restrictCLM_apply, chartComponent_apply, Distribution.smulLeftCLM_apply_apply,
     _root_.sum_apply, localOperatorDualCLM_apply]
   rw [← Complex.ofReal_sum, ← map_sum, ← mapCLM_eq_localOperatorCLM]
   congr 2
   refine mapCLM_chartTestCLM (hϕ := hϕ) t₁ t₂ (hc := hc) (hct₁ := hct₁) (hct₂ := hct₂) b v _ _
     fun k z ↦ ?_
-  simp only [TestFunction.coe_monoCLM_of_le le_rfl hBt, TestFunction.smulLeftCLM_apply,
+  simp only [TestFunction.coe_monoCLM_of_le le_rfl hBt, TestFunction.smulLeftCLM_apply_apply (hg _),
     smul_eq_mul]
   by_cases hz : φ z = 0
   · simp [hz]
@@ -200,13 +200,13 @@ theorem exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMa
       (_ : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
       (hct₁ : c.source ⊆ (trivializationAt F₁ V₁ x).baseSet)
       (hct₂ : c.source ⊆ (trivializationAt F₂ V₂ x).baseSet), x ∈ c.source ∧ ∀ v : F₁,
-        ∃ (B : Opens E) (g : Fin (Module.finrank ℝ F₂) → E → ℝ) (hg : ∀ k, ContDiff ℝ ∞ (g k)),
+        ∃ (B : Opens E) (g : Fin (Module.finrank ℝ F₂) → E → ℝ), (∀ k, ContDiff ℝ ∞ (g k)) ∧
           c x ∈ B ∧ B ≤ ⟨c.target, c.open_target⟩ ∧ ∀ T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ,
             (restrictCLM ((trivializationAt F₁ V₁ x).chartComponent c hc hct₁
                 (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
                   ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) v) :
               𝓓'(B, ℂ)) =
-              ∑ k, Distribution.smulLeftCLM (hg k) (restrictCLM
+              ∑ k, Distribution.smulLeftCLM _ _ ⊤ (g k) (restrictCLM
                 ((trivializationAt F₂ V₂ x).chartComponent c hc hct₂ T
                   (Module.finBasis ℝ F₂ k))) := by
   obtain ⟨c, hc, hcs, hct, hx⟩ := exists_chart_source_subset (I := I) (n := ∞)

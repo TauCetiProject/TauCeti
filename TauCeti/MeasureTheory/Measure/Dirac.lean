@@ -56,6 +56,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 * `MeasureTheory.Measure.dirac_le_iff_one_le_apply_singleton` — a measure dominates a unit point
   mass exactly when it gives the point mass at least one.
 * `MeasureTheory.Measure.support_dirac` — the topological support of a Dirac measure.
+* `MeasureTheory.Measure.isCompact_support_dirac` — in an R₁ space, a Dirac measure has compact
+  support.
 * `MeasureTheory.Measure.mem_support_sum_smul_dirac`,
   `MeasureTheory.Measure.support_sum_smul_dirac_subset` — in a weighted sum of Dirac masses
   over any index type, a point of nonzero weight lies in the support, and the support lies in
@@ -79,6 +81,11 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   finite set is a convex combination of the Dirac measures at its points.
 * `TauCeti.isProbabilityMeasure_sum_smul_dirac` — conversely, a convex combination of Dirac
   measures is a probability measure.
+* `TauCeti.finsetSum_smul_dirac_apply` — such a combination `∑ i ∈ s, cᵢ δ_{xᵢ}` with `ℝ≥0`
+  weights gives a measurable set the total weight of the atoms it contains, with no measurable
+  singletons.
+* `TauCeti.finsetSum_smul_dirac_absolutelyContinuous` — such a combination is absolutely
+  continuous with respect to every measure giving each of its atoms nonzero mass.
 * `TauCeti.eq_smul_dirac_and_eq_smul_dirac_of_add_eq_dirac` — summands of a Dirac measure are
   supported at the same point.
 * `TauCeti.isProbabilityMeasure_natWeights`, `Finset.natWeights_compl_eq_zero` — the normalised
@@ -179,6 +186,12 @@ theorem support_dirac [TopologicalSpace X] [OpensMeasurableSpace X] (a : X) :
   refine forall_congr' fun U ↦ imp.swap.trans <| forall_congr' fun hU ↦
     imp_congr_right fun _ ↦ ?_
   rw [pos_iff_ne_zero, Ne, dirac_eq_zero_iff_notMem hU.measurableSet, not_not]
+
+/-- In an R₁ space, a Dirac measure has compact support. -/
+theorem isCompact_support_dirac [TopologicalSpace X] [R1Space X] [OpensMeasurableSpace X] (a : X) :
+    IsCompact (dirac a).support := by
+  rw [support_dirac]
+  exact isCompact_singleton.closure
 
 /-- A measure vanishing on every measurable set avoiding `x` is its total mass times the
 Dirac measure at `x`. No measurability assumption on `{x}` is needed. -/
@@ -397,6 +410,25 @@ theorem sum_smul_dirac_apply_ne_zero_of_mem {ι X : Type*} [MeasurableSpace X] {
         Finset.single_le_sum (f := fun i ↦ (w i • Measure.dirac (y i)) s)
           (fun _ _ ↦ bot_le) hjt
     _ = (∑ i ∈ t, w i • Measure.dirac (y i)) s := by rw [FunLike.coe_sum, Finset.sum_apply]
+
+/-- A finite nonnegative combination `∑ i ∈ s, cᵢ δ_{xᵢ}` of Dirac measures gives a measurable set
+`t` the total weight of the atoms in `t`. -/
+theorem finsetSum_smul_dirac_apply {ι X : Type*} [MeasurableSpace X] (s : Finset ι) (c : ι → ℝ≥0)
+    (x : ι → X) {t : Set X} (ht : MeasurableSet t) :
+    (∑ i ∈ s, c i • Measure.dirac (x i)) t = ∑ i ∈ s, (c i : ℝ≥0∞) * t.indicator 1 (x i) := by
+  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+    Measure.dirac_apply' _ ht, ENNReal.smul_def, smul_eq_mul]
+
+/-- A finite nonnegative combination `∑ i ∈ s, cᵢ δ_{xᵢ}` of Dirac measures at points of nonzero
+`μ`-mass is absolutely continuous with respect to `μ`. -/
+theorem finsetSum_smul_dirac_absolutelyContinuous {ι X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {s : Finset ι} (c : ι → ℝ≥0) {x : ι → X} (hx : ∀ i ∈ s, μ {x i} ≠ 0) :
+    (∑ i ∈ s, c i • Measure.dirac (x i)) ≪ μ := by
+  refine Measure.AbsolutelyContinuous.mk fun t ht hμt ↦ ?_
+  rw [finsetSum_smul_dirac_apply _ _ _ ht]
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  have hxi : x i ∉ t := fun h ↦ hx i hi (measure_mono_null (Set.singleton_subset_iff.2 h) hμt)
+  simp [hxi]
 
 /-- If a sum of measures is a Dirac mass, both summands are multiples of that Dirac mass. -/
 theorem eq_smul_dirac_and_eq_smul_dirac_of_add_eq_dirac {X : Type*} [MeasurableSpace X]

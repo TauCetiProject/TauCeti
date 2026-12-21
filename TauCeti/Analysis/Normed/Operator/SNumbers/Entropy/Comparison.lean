@@ -177,7 +177,7 @@ theorem exists_flag_of_lt_kolmogorovNumber {T : E →L[𝕜] F} {n : ℕ} {γ : 
       have hV : Module.rank 𝕜 V ≤ n := by
         refine (rank_span_le _).trans ?_
         rw [← range_comp]
-        refine lift_le_nat_iff.mp (mk_range_le_lift.trans ?_)
+        refine lift_le_natCast_iff.mp (mk_range_le_lift.trans ?_)
         simpa using Nat.lt_succ_iff.mp hm
       have hlt : γ < ‖V.mkQL ∘L T‖ :=
         hγ.trans_le (by exact_mod_cast T.kolmogorovNumber_le hV)
@@ -211,8 +211,9 @@ theorem exists_flag_of_lt_gelfandNumber {T : E →L[𝕜] F} {n : ℕ} {γ : ℝ
       have hMr : Module.rank 𝕜 (E ⧸ M) ≤ n := by
         have hrange : Module.rank 𝕜 (LinearMap.range (φ : E →ₗ[𝕜] Fin m → 𝕜)) ≤ n :=
           (Submodule.rank_le _).trans <| by simpa using Nat.lt_succ_iff.mp hm
-        exact lift_le_nat_iff.mp ((φ : E →ₗ[𝕜] Fin m → 𝕜).quotKerEquivRange.lift_rank_eq.trans_le
-          (lift_le_nat_iff.mpr hrange))
+        exact lift_le_natCast_iff.mp
+          ((φ : E →ₗ[𝕜] Fin m → 𝕜).quotKerEquivRange.lift_rank_eq.trans_le
+            (lift_le_natCast_iff.mpr hrange))
       have hlt : γ < ‖T ∘L M.subtypeL‖ :=
         hγ.trans_le (by exact_mod_cast le_gelfandNumber_iff.mp le_rfl M hMc hMr)
       -- A unit vector of `M` on which `T` exceeds `γ`, normed by a Hahn–Banach functional.

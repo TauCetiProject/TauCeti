@@ -281,28 +281,21 @@ unused vertex, even though their common ambient complex contains all vertices. -
 theorem StellarEquivalent.nonempty_homeomorph (h : StellarEquivalent K L) :
     Nonempty ({x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ K} ≃ₜ
       {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ L}) := by
-  have hle (P : PreAbstractSimplicialComplex ι) :
-      P ≤ (⊤ : AbstractSimplicialComplex ι).toPreAbstractSimplicialComplex :=
-    fun _ hτ => TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
-      (P.isRelLowerSet_faces.prop_of_mem hτ)
   refine h.induction_on (P := fun A B => Nonempty
       ({x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ A} ≃ₜ
         {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ B}))
     (fun P Q hPQ => ?_) (fun _ => ⟨Homeomorph.refl _⟩)
     (fun _ _ ⟨e⟩ => ⟨e.symm⟩) (fun _ _ _ ⟨e⟩ ⟨e'⟩ => ⟨e.trans e'⟩)
   obtain ⟨σ, v, hσ, hv, rfl⟩ := isStellarMove_iff.mp hPQ
-  obtain ⟨e, -⟩ := exists_homeomorph_stellarSubdivision hσ hv (hle P) (hle _)
+  obtain ⟨e, -⟩ := exists_homeomorph_stellarSubdivision hσ hv P.le_top
+    (PreAbstractSimplicialComplex.le_top _)
   exact ⟨e.symm⟩
 
 private noncomputable def topRelabelingHomeomorph {κ : Type*} [DecidableEq κ]
     (P : PreAbstractSimplicialComplex ι) (f : ι ↪ κ) :
     {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ P} ≃ₜ
       {y : Realization (⊤ : AbstractSimplicialComplex κ) // y.val.support ∈ P.map f} :=
-  P.relabelingHomeomorph f
-    (fun _ hτ => TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
-      (P.isRelLowerSet_faces.prop_of_mem hτ))
-    (fun _ hτ => TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
-      (P.map f |>.isRelLowerSet_faces.prop_of_mem hτ))
+  P.relabelingHomeomorph f P.le_top (P.map f).le_top
 
 /-- Intrinsic stellar equivalence gives homeomorphic weak polyhedra even when the two complexes
 use different vertex labels. The two relabelings in the definition are removed by the canonical

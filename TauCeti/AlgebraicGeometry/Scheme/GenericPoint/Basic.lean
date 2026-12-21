@@ -5,19 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-public import Mathlib.AlgebraicGeometry.Stalk
+public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 public import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 public import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
+import Mathlib.Topology.JacobsonSpace
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Generic points of schemes and the specialization order
+
+The generic stalk morphism and its open-set formulas are in
+`TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs`.
 
 The points of a scheme are ordered by specialization: `x ≤ y` when `y` generizes `x`. On an
 irreducible scheme the generic point generizes every point, so it is maximal for this order, and
@@ -26,6 +31,8 @@ point and generizes it, hence equals it because the underlying space of a scheme
 points of coheight zero are the maximal ones, this identifies the points of coheight zero of an
 irreducible scheme with its generic point. On an irreducible scheme of dimension at most one,
 every other point then has codimension exactly one.
+Every nondominant morphism from an irreducible scheme to an irreducible scheme of dimension
+at most one is constant at the image of the source generic point.
 
 On an integral scheme `X`, the morphism `Spec k(X) ⟶ X` from the spectrum of the function field
 to the generic point is quasi-compact, since `Spec k(X)` is a single point. Over a nonempty affine
@@ -40,8 +47,6 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem`: the generic point of an irreducible scheme
-  lies in every nonempty open subset;
 * `TauCeti.AlgebraicGeometry.Scheme.isMax_genericPoint`: the generic point of an irreducible
   scheme is maximal for the specialization order;
 * `TauCeti.AlgebraicGeometry.Scheme.eq_genericPoint_of_isMax`: a point of an irreducible scheme
@@ -55,6 +60,8 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
   than the generic point.
 * `TauCeti.AlgebraicGeometry.Scheme.isClosed_singleton_of_ne_genericPoint`: on an irreducible
   scheme of dimension at most one, every point other than the generic point is closed.
+* `AlgebraicGeometry.Scheme.Hom.apply_eq_of_not_isDominant`: a nondominant morphism from an
+  irreducible scheme to an irreducible scheme of dimension at most one is constant on points.
 * `TauCeti.AlgebraicGeometry.Scheme.surjective_of_isClosedImmersion`: on such a scheme, a closed
   immersion from an irreducible scheme with more than one point is surjective.
 * `TauCeti.AlgebraicGeometry.Scheme.isClosed_of_isLocallyClosed_of_genericPoint_notMem`: on a
@@ -68,14 +75,15 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
 * `TauCeti.AlgebraicGeometry.Scheme.subsingleton_of_genericPoint_notMem` and
   `TauCeti.AlgebraicGeometry.Scheme.subsingleton_preimage_of_genericPoint_notMem`: the sections
   over such an open, or over its preimage under any morphism, form the zero ring.
-* `TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_top`: the preimage under
-  `Spec 𝒪_{X,x} ⟶ X` of an open containing `x` is everything.
 * `TauCeti.AlgebraicGeometry.Scheme.quasiCompact_fromSpecStalk_genericPoint`: the generic point
   `Spec k(X) ⟶ X` of an integral scheme is quasi-compact.
 * `TauCeti.AlgebraicGeometry.Scheme.isFractionRing_app_fromSpecStalk_genericPoint`: on an integral
   scheme, the sections of `Spec k(X)` over the preimage of an affine open `U` form the
   localization of `Γ(X, U)` at its non-zero-divisors (`IsFractionRing`), a field when `U` is
   nonempty.
+* `AlgebraicGeometry.IsAffineOpen.valuationRing_localization`: on an integral scheme whose stalks
+  over a nonempty affine open `U` are valuation rings, the localizations of `Γ(X, U)` at primes
+  are valuation rings.
 * `TauCeti.AlgebraicGeometry.Scheme.algEquivAppPreimageSpecExtension`: on an integral scheme, for
   a field extension `L` of `k(X)`, the sections of `Spec L` over the preimage of a nonempty open `U`
   along `Spec L ⟶ Spec k(X) ⟶ X` are `L`, as a `Γ(X, U)`-algebra.
@@ -112,9 +120,17 @@ universe u
 
 variable {X : Scheme.{u}} [IrreducibleSpace X]
 
-/-- The generic point of an irreducible scheme lies in every nonempty open subset. -/
-theorem genericPoint_mem (U : X.Opens) [Nonempty U] : genericPoint X ∈ U :=
-  ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr (by simpa using ‹Nonempty U›)
+/-- In an irreducible Jacobson scheme with more than one point, every nonempty open subset contains
+a point other than the generic point: otherwise the generic point would be closed, hence the only
+point. -/
+theorem exists_mem_ne_genericPoint {X : Scheme.{u}} [IrreducibleSpace X] [JacobsonSpace X]
+    [Nontrivial X] {V : X.Opens} (hV : (V : Set X).Nonempty) : ∃ x ∈ V, x ≠ genericPoint X := by
+  obtain ⟨x, hxV, hx⟩ := nonempty_inter_closedPoints hV V.isOpen.isLocallyClosed
+  refine ⟨x, hxV, fun hxη ↦ not_subsingleton X ⟨fun y z ↦ ?_⟩⟩
+  have hy := (genericPoint_spec X).specializes (Set.mem_univ y)
+  have hz := (genericPoint_spec X).specializes (Set.mem_univ z)
+  rw [← hxη] at hy hz
+  exact (hy.mem_closed hx rfl).trans (hz.mem_closed hx rfl).symm
 
 /-- The generic point of an irreducible scheme is maximal for the specialization order: it
 generizes every point. -/
@@ -144,6 +160,18 @@ theorem eq_of_specializes_of_notMem {U : X.Opens} (hU : (U : Set X).Nonempty) {x
   obtain ⟨u, hu⟩ := hU
   exact hy (eq_genericPoint_of_isMax hmax ▸ (genericPoint_specializes u).mem_open U.isOpen hu)
 
+/-- If a nonempty open of an irreducible scheme contains all codimension-one points, then
+every point outside it has codimension at least two. -/
+theorem two_le_coheight_of_notMem {U : X.Opens} (hU : (U : Set X).Nonempty)
+    (h₁ : ∀ x : X, Order.coheight x = 1 → x ∈ U) {x : X} (hx : x ∉ U) :
+    2 ≤ Order.coheight x := by
+  obtain ⟨u, hu⟩ := hU
+  have h₀ : Order.coheight x ≠ 0 := fun h ↦
+    hx (eq_genericPoint_of_isMax (Order.coheight_eq_zero.mp h) ▸
+      (genericPoint_specializes u).mem_open U.isOpen hu)
+  by_contra! h
+  exact hx (h₁ x (le_antisymm (Order.le_of_lt_add_one h) (Order.one_le_iff_ne_zero.mpr h₀)))
+
 /-- On an irreducible scheme of dimension at most one, the points of codimension one are exactly
 the points other than the generic point. -/
 theorem coheight_eq_one_iff_ne_genericPoint
@@ -161,6 +189,18 @@ theorem isClosed_singleton_of_ne_genericPoint (hX : topologicalKrullDim X ≤ 1)
     exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim y).trans hX
   exact TauCeti.isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one hdim
     ((coheight_eq_one_iff_ne_genericPoint hX).mpr hz)
+
+/-- A nondominant morphism between irreducible schemes with target of dimension at most one
+sends every point to the image of the source generic point. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.apply_eq_of_not_isDominant
+    {Y : Scheme.{u}} [IrreducibleSpace Y] (f : X ⟶ Y) (hdim : topologicalKrullDim Y ≤ 1)
+    (hf : ¬ IsDominant f) (x : X) : f x = f (genericPoint X) := by
+  have hclosed : IsClosed {f (genericPoint X)} :=
+    Scheme.isClosed_singleton_of_ne_genericPoint hdim
+      (mt isDominant_iff_genericPoint_eq.mpr hf)
+  have hmem := specializes_iff_mem_closure.mp
+    (f.base.hom.map_specializes (genericPoint_specializes x))
+  rwa [hclosed.closure_eq, Set.mem_singleton_iff] at hmem
 
 /-- On an irreducible scheme of dimension at most one, a closed immersion from an irreducible
 scheme with more than one point is surjective. -/
@@ -222,13 +262,20 @@ theorem subsingleton_preimage_of_genericPoint_notMem {Z : Scheme.{u}} (φ : Z �
   rw [eq_bot_of_genericPoint_notMem h, Scheme.Hom.preimage_bot]
   infer_instance
 
-/-- The preimage under `Spec 𝒪_{X,x} ⟶ X` of an open containing `x` is all of `Spec 𝒪_{X,x}`: every
-point of `Spec 𝒪_{X,x}` specializes to the closed point, which lies over `x`. -/
-theorem fromSpecStalk_preimage_eq_top {X : Scheme.{u}} {x : X} {U : X.Opens} (hx : x ∈ U) :
-    X.fromSpecStalk x ⁻¹ᵁ U = ⊤ :=
-  top_le_iff.mp fun y _ ↦ (IsLocalRing.specializes_closedPoint y).mem_open
-    (X.fromSpecStalk x ⁻¹ᵁ U).isOpen
-    ((Scheme.Hom.mem_preimage _).mpr (by rwa [Scheme.fromSpecStalk_closedPoint]))
+open CategoryTheory in
+/-- Pulling a section over a nonempty open back to the spectrum of the generic stalk is the
+germ map followed by the identification of the stalk with the global sections of its spectrum. -/
+theorem _root_.AlgebraicGeometry.Scheme.fromSpecStalk_genericPoint_appLE (X : Scheme.{u})
+    [IrreducibleSpace X] (U : X.Opens) [Nonempty U] :
+    (X.fromSpecStalk (genericPoint X)).appLE U ⊤ (fromSpecStalk_preimage_eq_top
+        (genericPoint_mem U)).ge =
+      X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv := by
+  have hη : genericPoint X ∈ (𝟙 X : X ⟶ X) ⁻¹ᵁ U := genericPoint_mem U
+  have hpre : ⊤ ≤ (X.fromSpecStalk (genericPoint X) ≫ 𝟙 X) ⁻¹ᵁ U := by
+    rw [Category.comp_id, fromSpecStalk_preimage_eq_top (genericPoint_mem U)]
+  have h := (𝟙 X : X ⟶ X).fromSpecStalk_comp_appLE hη hpre
+  simp only [Category.comp_id, Scheme.Hom.id_app] at h
+  exact h.trans (Category.id_comp _)
 
 open CategoryTheory in
 /-- For an open `U` containing `x`, the restriction from the global sections of `Spec 𝒪_{X,x}` to
@@ -277,6 +324,23 @@ theorem isFractionRing_app_fromSpecStalk_genericPoint {X : Scheme.{u}} [IsIntegr
   exact IsLocalization.isLocalization_of_algEquiv _ <|
     AlgEquiv.ofBijective
       { toRingHom := ι.hom, commutes' := fun a ↦ (ConcreteCategory.congr_hom key a).symm } hι
+
+/-- On an integral scheme, if the stalks at the points of a nonempty affine open `U` are valuation
+rings, then the sections over `U` localize at each prime ideal to a valuation ring: the
+localization is the stalk at the corresponding point. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.valuationRing_localization {X : Scheme.{u}}
+    [IsIntegral X] {U : X.Opens} (hU : IsAffineOpen U)
+    (hX : ∀ x ∈ U, ValuationRing (X.presheaf.stalk x)) [Nonempty U] (P : Ideal Γ(X, U))
+    [P.IsPrime] : ValuationRing (Localization.AtPrime P) := by
+  let y : PrimeSpectrum Γ(X, U) := ⟨P, inferInstance⟩
+  have hy : hU.fromSpec y ∈ U := hU.fromSpec_mem y
+  let := TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨_, hy⟩
+  have : IsLocalization.AtPrime (X.presheaf.stalk (hU.fromSpec y)) P :=
+    hU.isLocalization_stalk' y hy
+  have := hX (hU.fromSpec y) hy
+  exact Function.Surjective.valuationRing (IsLocalization.algEquiv P.primeCompl
+    (X.presheaf.stalk (hU.fromSpec y)) (Localization.AtPrime P)).toRingHom
+    (AlgEquiv.surjective _)
 
 open CategoryTheory in
 /-- Let `L` be a field extension of the function field `k(X)` of an integral scheme `X`. Over a

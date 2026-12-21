@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Deformation
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
-import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Analysis.InnerProductSpace.BilinearForm.Spectrum
 
 /-!
 # The Böhm–Wilking discrepancy
@@ -265,12 +265,11 @@ theorem exists_boehmWilkingDiscrepancy_eq_sum_planeCurvature {r : FourTensor V}
   have ha0 : 0 ≤ a := by nlinarith
   obtain ⟨ha, hb0⟩ := boehmWilking_denominators_pos_of_two_mul_eq (by linarith) hb hab
   -- Diagonalize the Ricci endomorphism in an orthonormal basis `e`, with eigenvalues `ρ ≥ 0`.
-  have hT := hr.isSymmetric_ricciEndomorphism
+  have hT := isSymmetric_bilinFormToEnd_iff.mpr hr.isSymm_ricci
   set e := hT.eigenvectorBasis rfl
   set ρ := hT.eigenvalues rfl
-  have hric_e (i : Fin (Module.finrank ℝ V)) (x : V) : ricci r (e i) x = ρ i * ⟪e i, x⟫_ℝ := by
-    rw [← inner_ricciEndomorphism_left, hT.apply_eigenvectorBasis, real_inner_smul_left,
-      RCLike.ofReal_real_eq_id, id]
+  have hric_e (i : Fin (Module.finrank ℝ V)) (x : V) : ricci r (e i) x = ρ i * ⟪e i, x⟫_ℝ :=
+    hT.bilinForm_apply_eigenvectorBasis rfl i x
   have hρ (i) : 0 ≤ ρ i := by
     simpa [hric_e, real_inner_self_eq_norm_sq, e.orthonormal.1 i] using hric (e i)
   -- The trace-free Ricci endomorphism has eigenvalues `μ i = ρ i - Scal / n` in the same basis.

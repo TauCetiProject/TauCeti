@@ -9,10 +9,12 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.LinearAlgebra.TotallyReal.Basic
 public import TauCeti.LinearAlgebra.Complex.RealForm
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+import TauCeti.LinearAlgebra.TotallyReal.Finrank
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -33,6 +35,10 @@ conjugate-linear involution.
   `τ ↦ (τ i • w i)ᵢ` in `ι → ℂ` are complementary exactly when each pair `v i`, `w i` is
   real-linearly independent.
 * `TauCeti.isMaximalTotallyReal_span_one`: the real line `ℝ ⊆ ℂ` is maximal totally real.
+* `Complex.mem_span_one_iff`, `Complex.mem_map_lsmul_I_span_one_iff`,
+  `Complex.projection_span_one_apply`, `Complex.infDist_span_one`: the real line is `im = 0`, its
+  image under `i` is `re = 0`, the projection onto it along the imaginary axis is the real part,
+  and the distance to it is `|im|`.
 * `TauCeti.IsTotallyReal.linearIndependent_complex`: real-linearly independent vectors of a
   totally real subspace are complex-linearly independent.
 * `TauCeti.IsTotallyReal.rank_span_complex`, `TauCeti.IsTotallyReal.finrank_span_complex`: the
@@ -140,27 +146,55 @@ theorem isCompl_range_pi_smulRight_iff {v w : ι → ℂ} :
 complex number is uniquely `a + i b` with `a, b` real. -/
 theorem isMaximalTotallyReal_span_one :
     IsMaximalTotallyReal ((LinearMap.lsmul ℂ ℂ Complex.I).restrictScalars ℝ)
-      (Submodule.span ℝ {(1 : ℂ)}) := by
-  have hmap : (Submodule.span ℝ {(1 : ℂ)}).map
-      ((LinearMap.lsmul ℂ ℂ Complex.I).restrictScalars ℝ) = Submodule.span ℝ {Complex.I} := by
-    rw [Submodule.map_span, Set.image_singleton]
+      (Submodule.span ℝ {(1 : ℂ)}) :=
+  isMaximalTotallyReal_span_singleton (by ext; simp [← mul_assoc]) Complex.finrank_real_complex
+    one_ne_zero
+
+/-- A complex number lies on the real line `ℝ ∙ 1` exactly when its imaginary part vanishes. -/
+@[simp]
+theorem _root_.Complex.mem_span_one_iff {z : ℂ} : z ∈ Submodule.span ℝ {(1 : ℂ)} ↔ z.im = 0 := by
+  rw [Submodule.mem_span_singleton]
+  refine ⟨?_, fun h ↦ ⟨z.re, Complex.ext (by simp) (by simp [h])⟩⟩
+  rintro ⟨a, rfl⟩
+  simp
+
+/-- The image of the real line `ℝ ∙ 1` under multiplication by `i` is the imaginary axis. -/
+@[simp high]
+theorem _root_.Complex.mem_map_lsmul_I_span_one_iff {z : ℂ} :
+    z ∈ (Submodule.span ℝ {(1 : ℂ)}).map ((LinearMap.lsmul ℂ ℂ Complex.I).restrictScalars ℝ) ↔
+      z.re = 0 := by
+  rw [Submodule.mem_map]
+  refine ⟨?_, fun h ↦ ⟨z.im, Complex.mem_span_one_iff.2 (by simp),
+    Complex.ext (by simp [h]) (by simp)⟩⟩
+  rintro ⟨a, ha, rfl⟩
+  simp [Complex.mem_span_one_iff.1 ha]
+
+/-- The projection onto the real line `ℝ ∙ 1` along the imaginary axis is the real part. -/
+@[simp]
+theorem _root_.Complex.projection_span_one_apply (z : ℂ) :
+    (Submodule.span ℝ {(1 : ℂ)}).projection _ TauCeti.isMaximalTotallyReal_span_one.isCompl z =
+      z.re := by
+  have hre : (z.re : ℂ) ∈ Submodule.span ℝ {(1 : ℂ)} := Complex.mem_span_one_iff.2 (by simp)
+  have him : (z.im : ℂ) * Complex.I ∈
+      (Submodule.span ℝ {(1 : ℂ)}).map ((LinearMap.lsmul ℂ ℂ Complex.I).restrictScalars ℝ) :=
+    Complex.mem_map_lsmul_I_span_one_iff.2 (by simp)
+  conv_lhs => rw [← Complex.re_add_im z]
+  rw [map_add, Submodule.projection_apply_of_mem_left _ hre,
+    (Submodule.projection_apply_eq_zero_iff _).2 him, add_zero]
+
+/-- The distance from `z` to the real line `ℝ ∙ 1` is `|im z|`. -/
+theorem _root_.Complex.infDist_span_one (z : ℂ) :
+    Metric.infDist z (Submodule.span ℝ {(1 : ℂ)} : Set ℂ) = |z.im| := by
+  have hre : (z.re : ℂ) ∈ (Submodule.span ℝ {(1 : ℂ)} : Set ℂ) :=
+    Complex.mem_span_one_iff.2 (by simp)
+  refine le_antisymm ((Metric.infDist_le_dist_of_mem hre).trans_eq ?_)
+    ((Metric.le_infDist ⟨_, hre⟩).2 fun y hy ↦ ?_)
+  · have : z - z.re = z.im * Complex.I := Complex.ext (by simp) (by simp)
+    rw [dist_eq_norm, this]
     simp
-  rw [isMaximalTotallyReal_iff, hmap]
-  constructor
-  · rw [Submodule.disjoint_def]
-    intro z hz hz'
-    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hz
-    obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.1 hz'
-    have := congrArg Complex.re hb
-    simp only [Complex.real_smul, Complex.mul_re, Complex.ofReal_re, Complex.I_re, mul_zero,
-      Complex.ofReal_im, Complex.I_im, mul_one, sub_self] at this
-    simp [← this]
-  · rw [codisjoint_iff, eq_top_iff]
-    intro z _
-    refine Submodule.mem_sup.2 ⟨z.re • 1,
-      Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
-      z.im • Complex.I, Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _), ?_⟩
-    apply Complex.ext <;> simp
+  · have him : (z - y).im = z.im := by simp [Complex.mem_span_one_iff.1 hy]
+    rw [dist_eq_norm, ← him]
+    exact Complex.abs_im_le_norm _
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [Module ℂ E] [IsScalarTower ℝ ℂ E]
   {L : Submodule ℝ E}

@@ -28,8 +28,11 @@ natural parameter space (`TauCeti.convexOn_logPartition`), by Hölder's inequali
 `exp (a ⟪η, T x⟫) = (exp ⟪η, T x⟫) ^ a`. In a minimal family it is strictly midpoint convex
 (`TauCeti.IsMinimalExponentialFamily.logPartition_midpoint_lt`), by the equality case of the
 Cauchy–Schwarz inequality. For a real statistic, integrals under the law are reference integrals
-divided by the moment-generating function, and off the interior of the natural parameter space the
-family vanishes at parameters arbitrarily close by.
+divided by the moment-generating function. Off the natural parameter space the family is the zero
+measure (`TauCeti.exponentialFamilyMeasure_of_notMem`), and off its interior the family vanishes at
+parameters arbitrarily close by. Changing the natural parameter is an
+exponential tilt by the parameter difference (`TauCeti.exponentialFamilyMeasure_eq_tilted`), whose
+exponential is integrable (`TauCeti.integrable_exp_inner_sub_exponentialFamilyMeasure`).
 
 ## References
 
@@ -79,6 +82,17 @@ def exponentialFamilyMeasure (ν : Measure X) (T : X → E) (η : E) : Measure X
 theorem exponentialFamilyMeasure_def (ν : Measure X) (T : X → E) (η : E) :
     exponentialFamilyMeasure ν T η = ν.tilted (fun x ↦ ⟪η, T x⟫) := (rfl)
 
+/-- **Change of natural parameter.** The exponential family at any parameter `p` is the family at
+a parameter `p₁` of the natural parameter space tilted by `⟪p - p₁, T ·⟫`. -/
+theorem exponentialFamilyMeasure_eq_tilted {p₁ : E}
+    (hp₁ : p₁ ∈ naturalParameterSpace ν T) (p : E) :
+    exponentialFamilyMeasure ν T p =
+      (exponentialFamilyMeasure ν T p₁).tilted fun x ↦ ⟪p - p₁, T x⟫ := by
+  rw [exponentialFamilyMeasure_def, exponentialFamilyMeasure_def,
+    tilted_tilted (mem_naturalParameterSpace.1 hp₁)]
+  congr 1 with x
+  rw [Pi.add_apply, inner_sub_left, add_sub_cancel]
+
 /-- The integral of a real observable under an exponential-family measure is its weighted
 reference integral divided by the normalizing integral. -/
 theorem integral_exponentialFamilyMeasure_eq_div (g : X → ℝ) :
@@ -98,6 +112,16 @@ theorem integrable_exponentialFamilyMeasure_iff {F : Type*} [NormedAddCommGroup 
       Integrable (fun x ↦ exp ⟪η, T x⟫ • g x) ν := by
   rw [exponentialFamilyMeasure_def, integrable_tilted_iff (mem_naturalParameterSpace.mp hη)]
 
+/-- The likelihood ratio `exp ⟪p - p₀, T ·⟫` of two natural parameters is integrable under the
+law at `p₀`. -/
+theorem integrable_exp_inner_sub_exponentialFamilyMeasure {p₀ p : E}
+    (hp₀ : p₀ ∈ naturalParameterSpace ν T) (hp : p ∈ naturalParameterSpace ν T) :
+    Integrable (fun x ↦ exp ⟪p - p₀, T x⟫) (exponentialFamilyMeasure ν T p₀) := by
+  rw [integrable_exponentialFamilyMeasure_iff hp₀]
+  refine (mem_naturalParameterSpace.mp hp).congr (ae_of_all _ fun x ↦ ?_)
+  dsimp only
+  rw [smul_eq_mul, ← exp_add, ← inner_add_left, add_sub_cancel]
+
 /-- On the natural parameter space, an observable with values in a real normed space has
 vanishing Bochner integral under the exponential-family measure iff its product with the
 exponential weight has vanishing Bochner integral under the reference measure. This is
@@ -111,6 +135,11 @@ theorem integral_exponentialFamilyMeasure_eq_zero_iff {F : Type*} [NormedAddComm
 theorem exponentialFamilyMeasure_zero_measure (T : X → E) (η : E) :
     exponentialFamilyMeasure (0 : Measure X) T η = 0 := by
   rw [exponentialFamilyMeasure_def, tilted_zero_measure]
+
+/-- Off the natural parameter space the exponential-family measure is the zero measure. -/
+theorem exponentialFamilyMeasure_of_notMem (hη : η ∉ naturalParameterSpace ν T) :
+    exponentialFamilyMeasure ν T η = 0 := by
+  rw [exponentialFamilyMeasure_def, tilted_of_not_integrable (mem_naturalParameterSpace.not.1 hη)]
 
 /-- An exponential tilt is either a probability measure or the zero measure. -/
 instance isZeroOrProbabilityMeasure_exponentialFamilyMeasure :
@@ -167,6 +196,11 @@ theorem naturalParameterSpace_eq_integrableExpSet (T : X → ℝ) :
     naturalParameterSpace ν T = integrableExpSet T ν := by
   ext t
   simp [mem_naturalParameterSpace, integrableExpSet, mul_comm]
+
+/-- At a natural parameter `η` of a real statistic `T` the weight `exp (η T)` is integrable. -/
+theorem integrable_exp_mul_of_mem_naturalParameterSpace {T : X → ℝ} {η : ℝ}
+    (hη : η ∈ naturalParameterSpace ν T) : Integrable (fun x ↦ exp (η * T x)) ν := by
+  rwa [naturalParameterSpace_eq_integrableExpSet] at hη
 
 /-- For a real statistic the log partition function is Mathlib's cumulant-generating function. -/
 theorem logPartition_eq_cgf (T : X → ℝ) : logPartition ν T = cgf T ν := by

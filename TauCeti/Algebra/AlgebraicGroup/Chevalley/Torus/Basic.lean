@@ -91,6 +91,17 @@ theorem weightLatticeEmbedding_coordinateRoot (γ : Fin t.numRoots) :
 theorem weightLatticeEmbedding_injective : Function.Injective D.weightLatticeEmbedding :=
   Subtype.val_injective.comp D.weightLatticeBasis.equivFun.symm.injective
 
+/-- The coordinate roots of the simple roots are linearly independent in the chosen coordinates of
+`Λ(D)`, because the lattice inclusion carries them to the simple roots. -/
+theorem linearIndependent_coordinateRoot_simpleIndex :
+    LinearIndependent ℤ fun i => D.coordinateRoot (t.simpleIndex ht i) :=
+  LinearIndependent.of_comp D.weightLatticeEmbedding (by
+    simpa only [Function.comp_def, weightLatticeEmbedding_coordinateRoot] using
+      (t.simplyConnectedBase ht).linearIndepOn_root.comp
+        (fun i => ⟨t.simpleIndex ht i, by
+          rw [← support_rationalBase]; exact simpleIndex_mem_support i⟩)
+        (fun i j h => t.simpleIndex_injective ht (congrArg Subtype.val h)))
+
 variable (A : Type*) [CommRing A]
 
 /-- Restriction `Hom(P, Aˣ) → Hom(Λ(D), Aˣ)` in the chosen coordinates of the character lattice.
@@ -123,6 +134,14 @@ theorem torusCharacter_fullWeightTorusRestriction (s : Fin t.rank → Aˣ)
       torusCharacter s (μ : Fin t.rank → ℤ) := by
   simp [fullWeightTorusRestriction, torusCharacter_torusPointMap]
 
+/-- Restriction from the full weight lattice preserves the value of every root character. -/
+@[simp]
+theorem torusCharacter_fullWeightTorusRestriction_coordinateRoot (s : Fin t.rank → Aˣ)
+    (γ : Fin t.numRoots) :
+    torusCharacter (D.fullWeightTorusRestriction A s) (D.coordinateRoot γ) =
+      torusCharacter s ((t.simplyConnectedRootDatum ht).root γ) := by
+  rw [coordinateRoot_def, torusCharacter_fullWeightTorusRestriction]
+
 /-- The kernel of full-weight restriction is the group of characters that are trivial on `Λ(D)`;
 these are exactly the characters that factor through `P / Λ(D)`. -/
 theorem mem_ker_fullWeightTorusRestriction_iff (s : Fin t.rank → Aˣ) :
@@ -154,7 +173,7 @@ theorem kostantTorusMatrix_mem_fullWeight_range_iff (s : Fin t.rank → Aˣ) :
 
 /-- Divisible units let every character of `Λ(D)` extend to `P`, so full-weight restriction is
 surjective. In particular this applies to algebraically closed fields. -/
-theorem fullWeightTorusRestriction_surjective [RootableBy Aˣ ℕ] :
+theorem fullWeightTorusRestriction_surjective [IsRootableBy Aˣ ℕ] :
     Function.Surjective (D.fullWeightTorusRestriction A) :=
   torusPointMap_surjective_of_injective D.weightLatticeEmbedding_injective
 
@@ -170,7 +189,7 @@ theorem fullWeightTorusRestriction_surjective_of_weightLattice_eq_top
 
 /-- Over a ring with divisible units, the full-weight parametrization reaches every point of the
 actual torus of a Chevalley datum. No equality over general rings is asserted. -/
-theorem range_kostantTorusMatrix_weight_eq [RootableBy Aˣ ℕ] :
+theorem range_kostantTorusMatrix_weight_eq [IsRootableBy Aˣ ℕ] :
     (kostantTorusMatrix D.lattice D.basis D.weight (A := A)).range =
       (kostantTorusMatrix D.lattice D.basis D.coordinateWeight (A := A)).range := by
   simpa only [weightLatticeEmbedding_coordinateWeight] using

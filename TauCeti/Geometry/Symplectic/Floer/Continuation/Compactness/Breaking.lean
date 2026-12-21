@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 
 /-!
@@ -59,8 +60,12 @@ structures need to be regular; nothing is assumed of `J` between the ends beyond
 results are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 These are the first levels of the broken limit along the two ends. That consecutive levels meet is
-`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`; the selection of the heights of
-all levels with no loss of energy, and the bubbles at the points of `Z`, are not treated here.
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`; the bubbles at the points of
+`Z` are not treated here. The reductions of the two ends to Floer half-cylinders,
+`floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one` and
+`floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_comp_neg_Ici_zero`, also give the
+whole chain of levels along each end, with heights at which the energy concentrates, separated by
+windows of small energy (`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.BrokenLimit`).
 
 ## References
 
@@ -91,7 +96,7 @@ cylinder from `H₀` to `H₁` for structures tamed by `ω`, with integrable ene
 strip `ℝ × [0, 1)` and energy at most `E₀` there, solves the Floer equation for `H₁(t) dt` and
 `J(1, t)` on the half-cylinder `s ≥ 1`, with integrable energy density over the half-strip
 `[1, ∞) × [0, 1)` and energy at most `E₀` there. -/
-private theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one
+theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one
     (hω : ω.IsNondegenerate) (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
     (hJ₁ : ∀ s t, 1 ≤ s → J (s, t) = J (1, t)) {u : ℝ × ℝ → M} {E₀ : ℝ}
     (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
@@ -113,10 +118,8 @@ private theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_I
       (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) u) (Ici 1 ×ˢ Ico 0 1) :=
     fun z hz ↦ ω.floerEnergyDensity_congr_perturbation u rfl (hK z hz.1)
   have hm : MeasurableSet (Ici (1 : ℝ) ×ˢ Ico (0 : ℝ) 1) := measurableSet_Ici.prod measurableSet_Ico
-  refine ⟨fun z hz ↦ ?_, hint'.congr_fun hρ hm, (setIntegral_congr_fun hm hρ).symm.trans_le hE'⟩
-  have h := hfl z
-  rwa [ω.perturbedMFDeriv_congr_perturbation (Kt' := fun w ↦ H₁ w.2) u rfl (hK z hz),
-    show J z = J (1, z.2) from hJ₁ z.1 z.2 hz] at h
+  exact ⟨fun z hz ↦ ω.isComplexLinearMap_continuationHomotopy_of_one_le hJ₁ hz (hfl z),
+    hint'.congr_fun hρ hm, (setIntegral_congr_fun hm hρ).symm.trans_le hE'⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **A reflected continuation cylinder is a Floer half-cylinder of `-H₀(-t)` on `s ≥ 0`.** Let `u`
@@ -126,7 +129,7 @@ strip `ℝ × [0, 1)` and energy at most `E₀` there. Then the reflected map `w
 Floer equation for the reflected Hamiltonian `-H₀(-t)` and the structures `J(0, -t)` on the
 half-cylinder `s ≥ 0`, with integrable energy density over the half-strip `[0, ∞) × [0, 1)` and
 energy at most `E₀` there; it has period one in `t`. -/
-private theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_comp_neg_Ici_zero
+theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_comp_neg_Ici_zero
     (hω : ω.IsNondegenerate) (hH₀per : Periodic H₀ 1) (hH₁per : Periodic H₁ 1)
     (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
     (hJ₀ : ∀ s t, s ≤ 0 → J (s, t) = J (0, t)) {u : ℝ × ℝ → M} {E₀ : ℝ}
@@ -241,10 +244,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_co
         ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) v y ≤ E₀ := by
   obtain ⟨δ, hδ, h⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici hH₁
-      hH₁per (J := fun t ↦ J (1, t)) (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-        (J := fun z : ℝ × ℝ ↦ J (1, z.2)) (f := fun t ↦ ((0 : ℝ), t)) (hJ₁s α)
-        (contDiff_const.prodMk contDiff_id) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-      (fun t x ↦ hJt _ x) hJ₁per he he_inj
+      hH₁per (contDiffOn_almostComplexInChartAt_of_snd hJ₁s) (fun t x ↦ hJt _ x) hJ₁per he he_inj
   refine ⟨δ, hδ, fun u R E₀ hR hu hper hfl hint hE ↦ ?_⟩
   -- On `s ≥ 1` the cylinders are Floer half-cylinders of `H₁` and `J(1, t)`.
   have hend (k : ℕ) :=
@@ -308,10 +308,8 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_contin
             ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (x t)) := by
   obtain ⟨δ, hδ, h⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_Ici hH₁
-      hH₁per (J := fun t ↦ J (1, t)) (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-        (J := fun z : ℝ × ℝ ↦ J (1, z.2)) (f := fun t ↦ ((0 : ℝ), t)) (hJ₁s α)
-        (contDiff_const.prodMk contDiff_id) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-      (fun t x ↦ hJt _ x) hJ₁per he he_inj hde hnd
+      hH₁per (contDiffOn_almostComplexInChartAt_of_snd hJ₁s) (fun t x ↦ hJt _ x)
+      hJ₁per he he_inj hde hnd
   refine ⟨δ, hδ, fun u R E₀ hR hu hper hfl hint hE ↦ ?_⟩
   -- On `s ≥ 1` the cylinders are Floer half-cylinders of `H₁` and `J(1, t)`.
   have hend (k : ℕ) :=
@@ -377,14 +375,10 @@ theorem
           (univ ×ˢ Ico 0 1) ∧
         ∫ y in univ ×ˢ Ico 0 1,
           ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) v y ≤ E₀ := by
-  obtain ⟨δ, hδ, h⟩ :=
-    hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici
-      (H := fun t x ↦ -H₀ (-t) x) (J := fun t ↦ J (0, -t))
-      (hH₀.comp ((contDiff_neg.contMDiff (n := 3)).prodMap contMDiff_id)).neg
-      (hH₀per.comp_neg.comp Neg.neg) (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-        (J := fun z : ℝ × ℝ ↦ J (0, z.2)) (f := fun t ↦ ((0 : ℝ), -t)) (hJ₀s α)
-        (contDiff_const.prodMk contDiff_neg) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-      (fun t x ↦ hJt _ x) hJ₀per.comp_neg he he_inj
+  obtain ⟨hH₀', hH₀per', hJ₀s'⟩ :=
+    contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg hH₀ hH₀per hJ₀s
+  obtain ⟨δ, hδ, h⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici
+    hH₀' hH₀per' hJ₀s' (fun t x ↦ hJt _ x) hJ₀per.comp_neg he he_inj
   refine ⟨δ, hδ, fun u R E₀ hR hu hper hfl hint hE ↦ ?_⟩
   -- The reflected cylinders are Floer half-cylinders of `-H₀(-t)` and `J(0, -t)` on `s ≥ 0`.
   have hend (k : ℕ) :=
@@ -452,14 +446,10 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_neg_add_co
         ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H₀ (-t) y)) 1,
           TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atTop ∧
             ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (x t)) := by
-  obtain ⟨δ, hδ, h⟩ :=
-    hω.exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_Ici
-      (H := fun t x ↦ -H₀ (-t) x) (J := fun t ↦ J (0, -t))
-      (hH₀.comp ((contDiff_neg.contMDiff (n := 4)).prodMap contMDiff_id)).neg
-      (hH₀per.comp_neg.comp Neg.neg) (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-        (J := fun z : ℝ × ℝ ↦ J (0, z.2)) (f := fun t ↦ ((0 : ℝ), -t)) (hJ₀s α)
-        (contDiff_const.prodMk contDiff_neg) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-      (fun t x ↦ hJt _ x) hJ₀per.comp_neg he he_inj hde hnd
+  obtain ⟨hH₀', hH₀per', hJ₀s'⟩ :=
+    contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg hH₀ hH₀per hJ₀s
+  obtain ⟨δ, hδ, h⟩ := hω.exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_Ici
+    hH₀' hH₀per' hJ₀s' (fun t x ↦ hJt _ x) hJ₀per.comp_neg he he_inj hde hnd
   refine ⟨δ, hδ, fun u R E₀ hR hu hper hfl hint hE ↦ ?_⟩
   -- The reflected cylinders are Floer half-cylinders of `-H₀(-t)` and `J(0, -t)` on `s ≥ 0`.
   have hend (k : ℕ) :=

@@ -73,6 +73,9 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   `Matrix.principalMinorProd_mul_of_eq_one_of_ne_zero`: an invertible matrix equal to the
   identity on all nonzero-weight rows has `m_w(x) = 1`, and if it is also block triangular for `w`,
   left multiplication by `x` preserves `m_w`.
+* `Matrix.diagChar_add`, `Matrix.BlockTriangular.diagChar_mul`,
+  `Matrix.BlockTriangular.diagChar_inv`: additivity of `diagChar` in the weight and
+  multiplicativity / inversion on block-triangular matrices for an injective ranking.
 
 ## References
 
@@ -426,8 +429,23 @@ theorem BlockTriangular.diagChar_mul {α : Type*} [LinearOrder α] {b c : Matrix
     (ho : Function.Injective o) (w : ι → ℤ) :
     diagChar w (b * c) = diagChar w b * diagChar w c := by
   simp only [diagChar_def, ← Finset.prod_mul_distrib, ← mul_zpow]
-  exact Finset.prod_congr rfl fun i _ ↦ by rw [hb.mul_apply_self hc ho i]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  have hdiag := congrFun (hb.diag_mul ho hc) i
+  simp only [Pi.mul_apply, diag_apply] at hdiag
+  rw [hdiag]
 
 end DiagCharMul
+
+/-- The diagonal character sends the inverse of an invertible block-triangular matrix (for an
+injective ranking) to the inverse of its diagonal character. -/
+theorem BlockTriangular.diagChar_inv {α : Type*} [LinearOrder α] {b : Matrix ι ι K}
+    {o : ι → α} (hb : b.BlockTriangular o) (ho : Function.Injective o) (hb_det : b.det ≠ 0)
+    (w : ι → ℤ) :
+    diagChar w b⁻¹ = (diagChar w b)⁻¹ := by
+  have hunit : IsUnit b.det := isUnit_iff_ne_zero.2 hb_det
+  let _ : Invertible b := invertibleOfIsUnitDet b hunit
+  refine eq_inv_of_mul_eq_one_right ?_
+  rw [← hb.diagChar_mul (blockTriangular_inv_of_blockTriangular hb) ho,
+    mul_nonsing_inv b hunit, diagChar_one]
 
 end Matrix

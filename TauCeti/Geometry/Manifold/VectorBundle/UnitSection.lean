@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # A smooth unit section trivializes a real line bundle smoothly
@@ -30,8 +31,11 @@ inverse is that of the inner product of two smooth maps into the bundle
 The file also rescales sections to unit length. For a smooth section `α` and `a > 0` there is a
 smooth function `g` with `g = ‖α‖⁻¹` wherever `‖α‖² ≥ a`
 (`TauCeti.VectorBundle.exists_contMDiff_eq_inv_norm`), so `g • α` is a smooth section of unit
-length there. Near any point a smooth Riemannian bundle of positive rank has a smooth section of
-unit length (`TauCeti.VectorBundle.exists_contMDiff_section_norm_eq_one`).
+length there. In particular the normalization `‖α‖⁻¹ • α` agrees with a smooth section near every
+compact set on which `α` has no zero
+(`TauCeti.VectorBundle.exists_contMDiff_eqOn_inv_norm_smul_of_isCompact`). Near any point a
+smooth Riemannian bundle of positive rank has a smooth section of unit length
+(`TauCeti.VectorBundle.exists_contMDiff_section_norm_eq_one`).
 -/
 
 public section
@@ -150,23 +154,42 @@ theorem exists_contMDiff_eq_inv_norm {α : Π b, E b} (hα : CMDiff ∞ (T% α))
   dsimp only
   rw [unitScale_of_le (half_pos ha) (by linarith), Real.sqrt_sq (norm_nonneg _)]
 
+/-- **The normalization of a section is smooth near a compact set where it does not vanish.** For
+a smooth section `σ` of a smooth Riemannian bundle with no zero on a compact set `K`, some smooth
+section `u` equals `‖σ‖⁻¹ • σ` on an open set containing `K`, on which `σ` has no zero. -/
+theorem exists_contMDiff_eqOn_inv_norm_smul_of_isCompact {σ : Π b, E b} (hσ : CMDiff ∞ (T% σ))
+    {K : Set B} (hK : IsCompact K) (hK0 : ∀ x ∈ K, σ x ≠ 0) :
+    ∃ u : Π b, E b, CMDiff ∞ (T% u) ∧ ∃ W : Set B, IsOpen W ∧
+      K ⊆ W ∧ ∀ y ∈ W, σ y ≠ 0 ∧ u y = ‖σ y‖⁻¹ • σ y := by
+  have hn : Continuous fun y ↦ ‖σ y‖ ^ 2 :=
+    ((contMDiff_norm_sq_bundle IB ∞ F E).comp hσ).continuous
+  rcases K.eq_empty_or_nonempty with rfl | hKne
+  · exact ⟨σ, hσ, ∅, isOpen_empty, subset_rfl, fun _ h ↦ h.elim⟩
+  -- `‖σ‖²` has a positive minimum `m` on `K`; normalize `σ` where `‖σ‖² > m / 2`.
+  obtain ⟨x₀, hx₀, hmin⟩ := hK.exists_isMinOn hKne hn.continuousOn
+  have hm : 0 < ‖σ x₀‖ ^ 2 := by
+    have := hK0 x₀ hx₀
+    positivity
+  obtain ⟨g, hg, hgσ⟩ := exists_contMDiff_eq_inv_norm hσ (half_pos hm)
+  refine ⟨g • σ, hg.smul_section hσ, {y | ‖σ x₀‖ ^ 2 / 2 < ‖σ y‖ ^ 2},
+    isOpen_lt continuous_const hn, fun y hy ↦ ?_, fun y hy ↦ ⟨fun h ↦ ?_, ?_⟩⟩
+  · have := hmin hy
+    simp only [Set.mem_ofPred_eq] at this ⊢
+    linarith
+  · simp only [Set.mem_ofPred_eq, h, norm_zero] at hy
+    linarith
+  · rw [Pi.smul_apply', hgσ y (le_of_lt hy)]
+
 /-- **The normalization of a section is smooth near a point where it does not vanish.** For a
 smooth section `σ` of a smooth Riemannian bundle with `σ x ≠ 0`, some smooth section `u` equals
 `‖σ‖⁻¹ • σ` on an open neighbourhood of `x`, on which `σ` has no zero. -/
 theorem exists_contMDiff_eqOn_inv_norm_smul {σ : Π b, E b} (hσ : CMDiff ∞ (T% σ)) {x : B}
     (hx : σ x ≠ 0) : ∃ u : Π b, E b, CMDiff ∞ (T% u) ∧ ∃ N : Set B, IsOpen N ∧
       x ∈ N ∧ ∀ y ∈ N, σ y ≠ 0 ∧ u y = ‖σ y‖⁻¹ • σ y := by
-  have ha : 0 < ‖σ x‖ ^ 2 / 2 := by positivity
-  obtain ⟨g, hg, hgσ⟩ := exists_contMDiff_eq_inv_norm hσ ha
-  refine ⟨g • σ, hg.smul_section hσ, {y | ‖σ x‖ ^ 2 / 2 < ‖σ y‖ ^ 2},
-    isOpen_lt continuous_const
-      ((contMDiff_norm_sq_bundle IB ∞ F E).comp hσ).continuous, ?_, fun y hy ↦ ?_⟩
-  · simp only [Set.mem_ofPred_eq]
-    have : 0 < ‖σ x‖ ^ 2 := by positivity
-    linarith
-  · refine ⟨fun h ↦ ?_, by rw [Pi.smul_apply', hgσ y (le_of_lt hy)]⟩
-    simp only [Set.mem_ofPred_eq, h, norm_zero] at hy
-    linarith
+  obtain ⟨u, hu, N, hN, hxN, hNu⟩ :=
+    exists_contMDiff_eqOn_inv_norm_smul_of_isCompact hσ isCompact_singleton fun y hy ↦ by
+      rwa [Set.mem_singleton_iff.1 hy]
+  exact ⟨u, hu, N, hN, hxN rfl, hNu⟩
 
 /-- The normalization `‖σ‖⁻¹ • σ` of a smooth section of a smooth Riemannian bundle is smooth at
 every point where `σ` does not vanish. -/
@@ -189,5 +212,23 @@ theorem exists_contMDiff_section_norm_eq_one (hF : 0 < finrank ℝ F) (x : B) :
     exists_nhds_orthonormal_sections (I := IB) (n := ∞) (F := F) (V := E) x
   exact ⟨e ⟨0, hF⟩, (e ⟨0, hF⟩).contMDiff, N, hN, mem_of_mem_nhds hxN,
     fun y hy ↦ (he y hy).1.1 _⟩
+
+omit [FiniteDimensional ℝ F] in
+variable (IB F) in
+/-- **Local unit sections through a unit vector.** Every unit vector `v` of a fibre `E x` of a
+smooth Riemannian bundle is the value at `x` of a smooth section which has unit length on an open
+neighbourhood of `x`. -/
+theorem exists_contMDiff_section_eq_and_norm_eq_one {x : B} {v : E x} (hv : ‖v‖ = 1) :
+    ∃ u : Π b, E b, CMDiff ∞ (T% u) ∧ u x = v ∧
+      ∃ U : Set B, IsOpen U ∧ x ∈ U ∧ ∀ y ∈ U, ‖u y‖ = 1 := by
+  obtain ⟨s, hs, hsx⟩ := FiberBundle.exists_contMDiff_section_eq IB F ∞ v
+  have hs0 : s x ≠ 0 := by
+    rw [hsx, ← norm_ne_zero_iff, hv]
+    exact one_ne_zero
+  -- Normalize `s` near `x`, where it does not vanish.
+  obtain ⟨u, hu, N, hN, hxN, hNu⟩ := exists_contMDiff_eqOn_inv_norm_smul hs hs0
+  refine ⟨u, hu, by rw [(hNu x hxN).2, hsx, hv, inv_one, one_smul], N, hN, hxN, fun y hy ↦ ?_⟩
+  rw [(hNu y hy).2]
+  exact norm_smul_inv_norm (𝕜 := ℝ) (hNu y hy).1
 
 end TauCeti.VectorBundle

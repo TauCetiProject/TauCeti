@@ -8,8 +8,10 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.CutVertex
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Menger
+public import TauCeti.Combinatorics.SimpleGraph.Finite
 public import TauCeti.Data.ENat.Lattice
 import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.Combinatorics.SimpleGraph.Sum
 
 /-!
 # Vertex reachability and vertex connectivity of simple graphs
@@ -20,7 +22,10 @@ when they remain reachable after deleting any set of fewer than `k` vertices oth
 graph is `k`-vertex-connected, `G.IsVertexConnected k`, when it has at least `k + 1` vertices (more
 than `k` for finite `k`, infinitely many for `k = ⊤`) and any two vertices are
 `k`-vertex-reachable. Thus a single vertex is `0`- but not `1`-vertex-connected,
-and the complete graph on `n ≥ 1` vertices is `(n - 1)`- but not `n`-vertex-connected. The numerical
+and the complete graph on `n ≥ 1` vertices is `(n - 1)`- but not `n`-vertex-connected. The
+complete bipartite graph `K_(m, n)` has vertex connectivity `min m n`: deleting fewer vertices
+leaves a vertex on each side, to one of which every remaining vertex is adjacent, while deleting
+the smaller side leaves the larger one without edges. The numerical
 vertex connectivity `G.vertexConnectivity` is the supremum in `ℕ∞` of the natural thresholds at
 which `G` is vertex-connected; it is `0` on the empty vertex type and finite on a finite one.
 
@@ -77,6 +82,12 @@ ed., Graduate Texts in Mathematics 173, Springer, 2017, Section 1.4.
   most the number of vertices, where `κ` is the vertex connectivity.
 * `SimpleGraph.vertexConnectivity_top`: the complete graph has vertex connectivity
   `ENat.card V - 1`.
+* `SimpleGraph.vertexConnectivity_completeBipartiteGraph`: the complete bipartite graph on
+  `V ⊕ W` has vertex connectivity `min (ENat.card V) (ENat.card W)`.
+* `SimpleGraph.le_vertexConnectivity_iff_forall_le_card_vertexBoundary`: on a nonempty finite
+  vertex type, `k` is at most the vertex connectivity if and only if there are more than `k`
+  vertices and every nonempty vertex set with nonempty exterior `(F ∪ G.vertexBoundary F)ᶜ` has
+  at least `k` vertices in its vertex boundary.
 * `SimpleGraph.IsVertexConnected.isEdgeConnected`,
   `SimpleGraph.vertexConnectivity_le_edgeConnectivity`: **Whitney's inequality**: a
   `k`-vertex-connected graph is `k`-edge-connected, so vertex connectivity is at most edge
@@ -560,6 +571,77 @@ theorem vertexConnectivity_top : (⊤ : SimpleGraph V).vertexConnectivity = ENat
       (ENat.addLECancellable_of_ne_top ENat.one_ne_top).le_tsub_iff_right
         ((ENat.one_le_card_iff_nonempty V).2 ‹_›)]
 
+/-- A complete bipartite graph is not vertex-connected beyond the size of its first side: deleting
+that side leaves the second side without edges. -/
+private theorem le_card_left_of_isVertexConnected_completeBipartiteGraph {W : Type*} {k : ℕ}
+    (h : (completeBipartiteGraph V W).IsVertexConnected k) : (k : ℕ∞) ≤ ENat.card V := by
+  by_contra! hk
+  have hfin : Finite V := ENat.card_lt_top.1 (hk.trans_le le_top)
+  rw [ENat.card_eq_coe_natCard _, ENat.natCast_lt_natCast] at hk
+  have h' := (isVertexConnected_iff.1 (h.anti (Nat.cast_le.2 hk))).2
+    (s := Set.range Sum.inl) (by
+      rw [Sum.inl_injective.encard_range, ENat.card_eq_coe_natCard _]
+      exact_mod_cast Nat.lt_succ_self _)
+  have hbot : (completeBipartiteGraph V W).induce (Set.range Sum.inl)ᶜ = ⊥ := by
+    ext ⟨x | a, hx⟩ ⟨y | b, hy⟩
+    · exact (hx ⟨x, rfl⟩).elim
+    · exact (hx ⟨x, rfl⟩).elim
+    · exact (hy ⟨y, rfl⟩).elim
+    · simp
+  rw [hbot, preconnected_bot_iff_subsingleton] at h'
+  have hW : Subsingleton W :=
+    ⟨fun a b ↦ Sum.inr_injective (congrArg Subtype.val
+      (h'.elim (⟨.inr a, by simp⟩ : ↑(Set.range (Sum.inl : V → V ⊕ W))ᶜ) ⟨.inr b, by simp⟩))⟩
+  have hcard := (h.anti (Nat.cast_le.2 hk)).add_one_le_card
+  rw [ENat.card_sum, ENat.card_eq_coe_natCard V] at hcard
+  have : ENat.card W ≤ 1 := ENat.card_le_one
+  have := hcard.trans (add_le_add_right this _)
+  norm_cast at this
+  omega
+
+/-- A complete bipartite graph is `k`-vertex-connected for every positive `k` up to the sizes of
+both sides: deleting fewer than `k` vertices leaves a vertex on each side. -/
+private theorem isVertexConnected_completeBipartiteGraph_of_le {W : Type*} {k : ℕ}
+    (hk : k ≠ 0) (hV : (k : ℕ∞) ≤ ENat.card V) (hW : (k : ℕ∞) ≤ ENat.card W) :
+    (completeBipartiteGraph V W).IsVertexConnected k := by
+  refine isVertexConnected_iff.2 ⟨?_, fun s hs ↦ ?_⟩
+  · rw [ENat.card_sum]
+    exact add_le_add hV (le_trans (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk) hW)
+  · have hside {t : Set (V ⊕ W)} (ht : (k : ℕ∞) ≤ t.encard) : ∃ x ∈ t, x ∉ s := by
+      by_contra! hall
+      exact ((ht.trans (Set.encard_le_encard hall)).trans_lt hs).false
+    obtain ⟨_, ⟨a, rfl⟩, ha⟩ := hside (t := Set.range Sum.inl)
+      (by rwa [Sum.inl_injective.encard_range])
+    obtain ⟨_, ⟨b, rfl⟩, hb⟩ := hside (t := Set.range Sum.inr)
+      (by rwa [Sum.inr_injective.encard_range])
+    have hab : (completeBipartiteGraph V W).induce sᶜ |>.Adj ⟨_, ha⟩ ⟨_, hb⟩ := by simp
+    have hreach (x : ↑sᶜ) : ((completeBipartiteGraph V W).induce sᶜ).Reachable ⟨_, ha⟩ x := by
+      obtain ⟨x, hx⟩ := x
+      cases x with
+      | inl c =>
+        exact hab.reachable.trans (Adj.reachable (by simp))
+      | inr c => exact Adj.reachable (by simp)
+    exact fun x y ↦ (hreach x).symm.trans (hreach y)
+
+/-- The vertex connectivity of a complete bipartite graph is the size of its smaller side. -/
+@[simp]
+theorem vertexConnectivity_completeBipartiteGraph {W : Type*} :
+    (completeBipartiteGraph V W).vertexConnectivity = min (ENat.card V) (ENat.card W) := by
+  cases isEmpty_or_nonempty (V ⊕ W) with
+  | inl h =>
+    have : IsEmpty V := ⟨fun v ↦ h.false (.inl v)⟩
+    have : IsEmpty W := ⟨fun w ↦ h.false (.inr w)⟩
+    simp [(ENat.card_eq_zero_iff_empty V).2 ‹_›, (ENat.card_eq_zero_iff_empty W).2 ‹_›]
+  | inr h =>
+    refine ENat.eq_of_forall_natCast_le_iff fun k ↦ ?_
+    rw [← isVertexConnected_iff_le_vertexConnectivity, le_min_iff]
+    refine ⟨fun hk ↦ ⟨le_card_left_of_isVertexConnected_completeBipartiteGraph hk,
+      le_card_left_of_isVertexConnected_completeBipartiteGraph
+        (Iso.completeBipartiteGraphComm.isVertexConnected_iff.2 hk)⟩, fun ⟨hV, hW⟩ ↦ ?_⟩
+    rcases eq_or_ne k 0 with rfl | hk
+    · simpa using h
+    · exact isVertexConnected_completeBipartiteGraph_of_le hk hV hW
+
 /-! ### Menger's theorem -/
 
 /-- **Menger's theorem for vertex reachability.** Two vertices `s` and `t` of
@@ -676,7 +758,7 @@ private theorem reachable_deleteEdges_of_walk {F : Set (Sym2 V)} {S : Set V} {a 
     (p : G.Walk a b) (hp : ∀ x ∈ p.support, x ∉ S) (huv : s(u, v) ∈ p.edges → s(u, v) ∉ F) :
     (G.deleteEdges F).Reachable a b := by
   refine ⟨p.toDeleteEdges F fun e he heF ↦ ?_⟩
-  induction e with | h x y => ?_
+  induction e with | mk x y => ?_
   by_cases hne : s(x, y) = s(u, v)
   · exact huv (hne ▸ he) (hne ▸ heF)
   · rcases hS (p.adj_of_mem_edges he) heF hne with hx | hy
@@ -720,5 +802,54 @@ theorem IsVertexConnected.isEdgeConnected (h : G.IsVertexConnected k) : G.IsEdge
 connectivity. -/
 theorem vertexConnectivity_le_edgeConnectivity : G.vertexConnectivity ≤ G.edgeConnectivity :=
   iSup₂_le fun _ hk ↦ isEdgeConnected_iff_le_edgeConnectivity.1 hk.isEdgeConnected
+
+/-- On a nonempty finite vertex type, `k` is at most the vertex connectivity if and only if
+there are more than `k` vertices and every nonempty vertex set `F` with nonempty exterior
+`(F ∪ G.vertexBoundary F)ᶜ` has at least `k` vertices in its vertex boundary. -/
+theorem le_vertexConnectivity_iff_forall_le_card_vertexBoundary [Fintype V] [DecidableEq V]
+    [G.LocallyFinite] [Nonempty V] {k : ℕ} :
+    (k : ℕ∞) ≤ G.vertexConnectivity ↔
+      k + 1 ≤ Fintype.card V ∧
+        ∀ F : Finset V, F.Nonempty → (F ∪ G.vertexBoundary F)ᶜ.Nonempty →
+          k ≤ #(G.vertexBoundary F) := by
+  rw [← isVertexConnected_iff_le_vertexConnectivity]
+  constructor
+  · intro hvc
+    refine ⟨by have := hvc.1; rw [ENat.card_eq_coe_fintype_card] at this; exact_mod_cast this,
+      fun F ⟨u, hu⟩ ⟨z, hz⟩ ↦ ?_⟩
+    simp only [mem_compl, mem_union, not_or] at hz
+    by_contra! hlt
+    have hNcard : (G.vertexBoundary F : Set V).encard < k := by
+      rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hlt
+    obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.1 (hvc.2 u z) hNcard
+      (by simp [hu]) (by simp [hz.2])
+    obtain ⟨d, hd, hdF, hdF'⟩ := p.exists_boundary_dart (F : Set V) hu hz.1
+    exact hp d.snd (p.dart_snd_mem_support_of_mem_darts hd)
+      (mem_coe.2 (mem_vertexBoundary.2 ⟨hdF', d.fst, hdF, d.adj⟩))
+  · rintro ⟨hcard, hmin⟩
+    refine isVertexConnected_def.2
+      ⟨by rw [ENat.card_eq_coe_fintype_card]; exact_mod_cast hcard,
+        fun u v ↦ isVertexReachable_def.2 fun s hs hu hv ↦ ?_⟩
+    classical
+    by_contra hnr
+    let F : Finset V := {x | ∃ hx : x ∉ s, (G.induce sᶜ).Reachable ⟨u, hu⟩ ⟨x, hx⟩}
+    have hsub : G.vertexBoundary F ⊆ s.toFinset := by
+      intro y hy
+      obtain ⟨hyF, x, hxF, hxy⟩ := mem_vertexBoundary.1 hy
+      rw [Set.mem_toFinset]
+      by_contra hys
+      obtain ⟨_, hr⟩ : ∃ hx : x ∉ s, (G.induce sᶜ).Reachable ⟨u, hu⟩ ⟨x, hx⟩ := by
+        simpa [F] using hxF
+      exact hyF (by simp only [F, mem_filter, mem_univ, true_and]; exact
+        ⟨hys, hr.trans (Adj.reachable (by simpa using hxy))⟩)
+    have hvF : v ∉ F := fun h ↦ hnr (by
+      obtain ⟨_, hr⟩ : ∃ hx : v ∉ s, (G.induce sᶜ).Reachable ⟨u, hu⟩ ⟨v, hx⟩ := by simpa [F] using h
+      exact hr)
+    have h1 := hmin F ⟨u, by simp [F, hu]⟩
+      ⟨v, mem_compl.2 (mem_union.not.2
+        (not_or.2 ⟨hvF, fun hvN ↦ hv (Set.mem_toFinset.1 (hsub hvN))⟩))⟩
+    have h2 := card_le_card hsub
+    have h3 : #s.toFinset < k := by rw [Set.encard_eq_coe_toFinset_card] at hs; exact_mod_cast hs
+    omega
 
 end SimpleGraph

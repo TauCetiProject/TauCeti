@@ -312,8 +312,14 @@ private theorem exists_contDiffOn_ball (hh : ContDiff ℝ 1 h) (hk : ContDiff �
   -- On the ball `Ω` of radius `2` the solution solves Poisson's equation with `L²` data.
   obtain ⟨hvu, hF, hweak⟩ := memLp_and_forall_energyFormH1_eq hh.continuous hk.continuous hv hΩ hu
   -- De Giorgi's theorem makes `u` Hölder continuous on `B`, with an exponent `α / 2 < 1`.
-  obtain ⟨α, C, hα, hα1, -, hdg⟩ := exists_holderOnWith_preciseRepresentative_of_memLp
-    (ι := Fin 2) (mu := volume) (lam := 1) (Lam := 1) (r := 2) (by norm_num) (by norm_num)
+  obtain ⟨α₀, hα₀, hα₀1, hdg⟩ := exists_holderOnWith_preciseRepresentative_of_memLp
+    (ι := Fin 2) (mu := volume) (lam := 1) (Lam := 1)
+  -- In the plane the Morrey gain of `r = 2` is `2 - 2/2 = 1 ≥ α₀`.
+  obtain ⟨α, hα, hαα₀⟩ := exists_between hα₀
+  lift α to ℝ≥0 using hα.le
+  have hα1 : α ≤ 1 := NNReal.coe_le_one.1 (hαα₀.le.trans hα₀1)
+  obtain ⟨C, -, hdg⟩ := hdg (r := 2) (by norm_num) (by norm_num) (NNReal.coe_pos.1 hα) hαα₀
+    (by norm_num; exact_mod_cast hα1)
   have hthick : cthickening (1 / 2) (ball c 1) ⊆ (Ω : Set (EuclideanSpace ℝ (Fin 2))) := by
     rw [cthickening_ball (by norm_num) one_pos, hΩ]
     exact closedBall_subset_ball (by norm_num)
@@ -322,7 +328,7 @@ private theorem exists_contDiffOn_ball (hh : ContDiff ℝ 1 h) (hk : ContDiff �
   rw [hu] at hHα
   have hβ0 : 0 < α / 2 := half_pos hα
   have hβ1 : α / 2 < 1 := (half_lt_self hα).trans_le hα1
-  obtain ⟨Cβ, hHβ⟩ := HolderOnWith.exists_holderOnWith_of_le ⟨_, hHα⟩ (half_le_self α.property)
+  obtain ⟨Cβ, hHβ⟩ := HolderOnWith.exists_holderOnWith_of_le ⟨_, hHα⟩ (half_le_self α.val_nonneg)
     isBounded_ball
   have huM : ∀ x ∈ ball c 1, |u x| ≤ |u c| + Cβ := fun x hx => by
     have hd := hHβ.dist_le_mul_rpow_of_mem_ball hx

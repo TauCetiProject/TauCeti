@@ -42,6 +42,15 @@ theorem isHomogeneous_toLinearMap (φ : 𝒜 →ₐᵍ[R] ℬ) :
     simpa only [add_zero, AlgHom.toLinearMap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
       using φ.map_mem hx
 
+/-- A surjective graded algebra map carries a vanishing source piece to a vanishing target
+piece of the same degree. -/
+theorem piece_eq_bot_of_surjective (f : 𝒜 →ₐᵍ[R] ℬ) (hf : Function.Surjective f)
+    {p : ι} (hp : 𝒜 p = ⊥) : ℬ p = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
+  obtain ⟨a, rfl⟩ := hf x
+  have ha := (Submodule.eq_bot_iff _).mp hp _ (DirectSum.decompose 𝒜 a p).property
+  rw [← DirectSum.decompose_of_mem_same ℬ hx, ← map_directSumDecompose 𝒜, ha, map_zero]
+
 end AddMonoid
 
 variable [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra R B]

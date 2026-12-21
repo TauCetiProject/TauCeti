@@ -101,6 +101,11 @@ theorem algebraMap_asHom {R : Type w} [CommSemiring R] [Linear R C] (r : R) :
     (algebraMap R (End X) r).asHom = r • 𝟙 X := by
   rw [Algebra.algebraMap_eq_smul_one, smul_asHom, one_asHom]
 
+/-- A scalar maps to a unit precisely when it acts invertibly on the object. -/
+theorem isUnit_algebraMap_iff_isIso {R : Type w} [CommSemiring R] [Linear R C] (r : R) :
+    IsUnit (algebraMap R (End X) r) ↔ IsIso (r • 𝟙 X) := by
+  rw [isUnit_iff_isIso, algebraMap_asHom]
+
 /-- If the structure map `R → End X` is surjective, every endomorphism of `X` is a scalar
 multiple `r • 𝟙 X` of the identity. -/
 theorem exists_smul_id_eq_of_surjective {R : Type w} [CommSemiring R] [Linear R C]

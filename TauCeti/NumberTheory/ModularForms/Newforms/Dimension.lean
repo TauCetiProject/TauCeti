@@ -11,7 +11,9 @@ public import TauCeti.NumberTheory.Divisors
 public import TauCeti.NumberTheory.ModularForms.Newforms.DirectSum
 public import TauCeti.NumberTheory.ModularForms.TrivialNebentypus
 
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.NumberTheory.ModularForms.SturmBound
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Dimensions of newspaces by divisor-count Möbius inversion
@@ -39,6 +41,8 @@ dim S_k(N, 1)ⁿᵉʷ  = ∑_{M ∣ N} (μ * μ)(N / M) · dim S_k(Γ₀(M)).
 
 ## Main results
 
+* `TauCeti.finrank_cuspFormCharSpace_eq_add`: the dimension of `S_k(N, χ)` is the sum of those of
+  its old and new parts.
 * `TauCeti.finrank_cuspForm_Gamma1_eq_sum_card_divisors_mul`,
   `TauCeti.finrank_cuspFormCharSpace_eq_sum_dite_card_divisors_mul`,
   `TauCeti.finrank_cuspForm_Gamma0_eq_sum_card_divisors_mul`: the divisor-count dimension
@@ -49,6 +53,11 @@ dim S_k(N, 1)ⁿᵉʷ  = ∑_{M ∣ N} (μ * μ)(N / M) · dim S_k(Γ₀(M)).
   dimension formula for `S_k(N, χ)ⁿᵉʷ`.
 * `TauCeti.natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors`: the
   Möbius-inverted dimension formula for the trivial-nebentypus (`Γ₀(N)`) newspace.
+* `TauCeti.natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_prime_pow_add_two`: at level
+  `p^(n+2)` the trivial-character new dimension is the second difference of the full cusp
+  dimensions at levels `p^n`, `p^(n+1)` and `p^(n+2)`.
+* `TauCeti.card_newform_eq_newDimension`: the weight-two newforms of trivial character at level
+  `N` are counted by `newDimension N`.
 * `TauCeti.newDimension`: the dimension `g⁺(N)` of the weight-two trivial-nebentypus newspace,
   and `TauCeti.newDimension_eq_zero_of_index_lt_six`: it vanishes when `[SL(2, ℤ) : Γ₀(N)] < 6`,
   that is at the levels `1`, `2` and `3`.
@@ -70,6 +79,21 @@ open scoped MatrixGroups Moebius
 namespace TauCeti
 
 open _root_.CuspForm
+
+/-! ### The old and new parts of `S_k(N, χ)` -/
+
+/-- **The dimension of `S_k(N, χ)` is the sum of those of its old and new parts**:
+`dim S_k(N, χ) = dim S_k(N, χ)ᵒˡᵈ + dim S_k(N, χ)ⁿᵉʷ`, by the old/new decomposition of `S_k(N, χ)`
+(`TauCeti.sup_cuspFormsOld_cuspFormsNew_inf_cuspFormCharSpace`). -/
+theorem finrank_cuspFormCharSpace_eq_add {N : ℕ} [NeZero N] (k : ℤ) (χ : (ZMod N)ˣ →* ℂˣ) :
+    Module.finrank ℂ (cuspFormCharSpace k χ) =
+      Module.finrank ℂ ↥(cuspFormsOld N k ⊓ cuspFormCharSpace k χ) +
+        Module.finrank ℂ ↥(cuspFormsNew N k ⊓ cuspFormCharSpace k χ) := by
+  have h := Submodule.finrank_sup_add_finrank_inf_eq
+    (cuspFormsOld N k ⊓ cuspFormCharSpace k χ) (cuspFormsNew N k ⊓ cuspFormCharSpace k χ)
+  rwa [sup_cuspFormsOld_cuspFormsNew_inf_cuspFormCharSpace,
+    (disjoint_cuspFormsOld_cuspFormsNew_inf_cuspFormCharSpace N k χ).eq_bot, finrank_bot,
+    add_zero] at h
 
 /-! ### Forward divisor-count dimension convolutions -/
 
@@ -120,8 +144,7 @@ theorem finrank_cuspForm_Gamma0_eq_sum_card_divisors_mul {N : ℕ} [NeZero N] (k
     finrank_cuspFormCharSpace_eq_sum_dite_card_divisors_mul k (1 : (ZMod N)ˣ →* ℂˣ)]
   refine Finset.sum_congr rfl fun M _ ↦ ?_
   have hdvd : DirichletCharacter.conductor (MulChar.ofUnitHom (1 : (ZMod N)ˣ →* ℂˣ)) ∣ M.val := by
-    rw [DirichletCharacter.conductor_ofUnitHom_one]
-    exact one_dvd _
+    simp [DirichletCharacter.conductor_one]
   rw [dite_eq_left hdvd, DirichletCharacter.changeLevel_primitiveCharacter_ofUnitHom_one_toUnitHom]
 
 /-! ### Möbius-inverted newspace dimension formulas -/
@@ -261,10 +284,38 @@ theorem natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors {
   refine Finset.sum_congr rfl fun M hM ↦ ?_
   have : NeZero M := ⟨(Nat.pos_of_mem_divisors hM).ne'⟩
   have hdvd : DirichletCharacter.conductor (MulChar.ofUnitHom (1 : (ZMod N)ˣ →* ℂˣ)) ∣ M := by
-    rw [DirichletCharacter.conductor_ofUnitHom_one]
-    exact one_dvd M
+    simp [DirichletCharacter.conductor_one]
   rw [dite_eq_left hdvd, DirichletCharacter.changeLevel_primitiveCharacter_ofUnitHom_one_toUnitHom,
     (cuspFormCharSpaceOneEquiv M k).finrank_eq]
+
+/-- At a prime power of exponent at least two, the trivial-character new dimension is
+the second difference of the three consecutive full cusp dimensions. Only the quotients
+`1`, `p` and `p²` contribute to the divisor formula. -/
+theorem natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_prime_pow_add_two
+    {p : ℕ} (hp : p.Prime) (n : ℕ) (k : ℤ) :
+    letI : NeZero p := ⟨hp.ne_zero⟩
+    (Module.finrank ℂ ↥(cuspFormsNew (p ^ (n + 2)) k ⊓
+      cuspFormCharSpace k (1 : (ZMod (p ^ (n + 2)))ˣ →* ℂˣ)) : ℤ) =
+      (Module.finrank ℂ (CuspForm ((Gamma0 (p ^ (n + 2))).map (mapGL ℝ)) k) : ℤ) -
+      2 * Module.finrank ℂ (CuspForm ((Gamma0 (p ^ (n + 1))).map (mapGL ℝ)) k) +
+      Module.finrank ℂ (CuspForm ((Gamma0 (p ^ n)).map (mapGL ℝ)) k) := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  rw [natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors,
+    Nat.sum_divisors_prime_pow hp, Finset.sum_range_succ, Finset.sum_range_succ,
+    Finset.sum_range_succ]
+  have hzero : ∀ j < n, (μ * μ) (p ^ (n + 2) / p ^ j) = 0 := by
+    intro j hj
+    rw [Nat.pow_div (by omega : j ≤ n + 2) hp.pos, moebius_mul_moebius_apply_prime_pow hp]
+    split_ifs <;> omega
+  rw [Finset.sum_eq_zero fun j hj ↦ by
+    rw [hzero j (Finset.mem_range.mp hj), zero_mul]]
+  rw [Nat.pow_div (by omega : n ≤ n + 2) hp.pos,
+    Nat.pow_div (by omega : n + 1 ≤ n + 2) hp.pos,
+    Nat.pow_div (le_refl (n + 2)) hp.pos]
+  simp only [moebius_mul_moebius_apply_prime_pow hp, Nat.add_sub_cancel_left,
+    Nat.sub_self, show n + 2 - (n + 1) = 1 by omega]
+  norm_num
+  ring
 
 /-! ### The weight-two trivial-nebentypus newspace dimension -/
 
@@ -279,18 +330,23 @@ theorem newDimension_def (N : ℕ) [NeZero N] :
       Module.finrank ℂ ↥(cuspFormsNew N 2 ⊓ cuspFormCharSpace 2 (1 : (ZMod N)ˣ →* ℂˣ)) :=
   (rfl)
 
+open HeckeRing.GL2 in
+/-- The number of normalized weight-two newforms of trivial character at level `N` equals
+the dimension of the newspace on `Γ₀(N)`. -/
+theorem card_newform_eq_newDimension (N : ℕ) [NeZero N] :
+    Nat.card {f : Newform N 2 // f.χ = 1} = newDimension N := by
+  rw [← Newform.finrank_cuspFormsNew_comap_cuspFormCharSpace, Submodule.finrank_comap_subtype,
+    newDimension_def]
+
 /-- **No weight-two newforms at levels of index below six.** If `[SL(2, ℤ) : Γ₀(N)] < 6`, already
 the whole space `S₂(Γ₀(N))` vanishes by the Sturm bound, so `g⁺(N) = 0`. This covers the levels
 `N = 1, 2, 3`, of indices `1, 3, 4`. -/
 theorem newDimension_eq_zero_of_index_lt_six {N : ℕ} [NeZero N] (h : (Gamma0 N).index < 6) :
     newDimension N = 0 := by
-  rw [newDimension_def, Submodule.finrank_eq_zero, eq_bot_iff]
-  intro f hf
-  have hf0 : (⟨f, hf.2⟩ : cuspFormCharSpace 2 (1 : (ZMod N)ˣ →* ℂˣ)) = 0 :=
-    (cuspFormCharSpaceOneEquiv N 2).injective <| by
-      rw [_root_.map_zero]
-      exact CuspForm.eq_zero_of_mul_index_lt_twelve (by omega) _
-  exact (Submodule.mem_bot ℂ).mpr (congrArg Subtype.val hf0)
+  rw [newDimension_def]
+  refine Nat.eq_zero_of_le_zero ((Submodule.finrank_mono inf_le_right).trans_eq ?_)
+  rw [(cuspFormCharSpaceOneEquiv N 2).finrank_eq]
+  exact CuspForm.finrank_eq_zero_of_mul_index_lt_twelve (by omega)
 
 /-- There are no weight-two newforms of level one: `g⁺(1) = 0`. -/
 @[simp]

@@ -7,18 +7,24 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # Eigenvalues of linear automorphisms
 
-The eigenvalues of the inverse of a linear automorphism are the inverses of its eigenvalues, and
+The eigenvalues and generalized eigenspaces of the inverse of a linear automorphism are the
+inverses of its eigenvalues and the same generalized eigenspaces at the inverted scalar, and
 transport along a linear equivalence preserves eigenvalues.
 
 ## Main declarations
 
 * `LinearMap.GeneralLinearGroup.hasEigenvalue_inv_iff`: `μ` is an eigenvalue of `g⁻¹` exactly
   when `μ⁻¹` is an eigenvalue of `g`.
+* `LinearMap.GeneralLinearGroup.genEigenspace_inv`: the generalized `μ⁻¹`-eigenspace of `g⁻¹`
+  equals the generalized `μ`-eigenspace of `g`.
+* `LinearMap.GeneralLinearGroup.iSup_maxGenEigenspace_inv`: the span of the maximal generalized
+  eigenspaces of `g⁻¹` equals that of `g`.
 * `LinearMap.GeneralLinearGroup.hasEigenvalue_congrLinearEquiv_iff`: transport along a linear
   equivalence preserves eigenvalues.
 -/
@@ -57,10 +63,49 @@ theorem hasEigenvalue_inv_iff (g : GeneralLinearGroup K V) (μ : Kˣ) :
 theorem hasEigenvalue_congrLinearEquiv_iff (e : V ≃ₗ[K] W) (g : GeneralLinearGroup K V)
     (μ : K) :
     Module.End.HasEigenvalue (congrLinearEquiv e g : End K W) μ ↔
-      Module.End.HasEigenvalue (g : End K V) μ := by
-  rw [Module.End.hasEigenvalue_iff, Module.End.hasEigenvalue_iff,
-    TauCeti.eigenspace_eq_comap_of_intertwine (e := e) (g := (congrLinearEquiv e g : End K W))
-      (fun x ↦ by simp) μ, ne_eq, ne_eq, Submodule.comap_equiv_eq_map_symm,
-    Submodule.map_eq_bot_iff]
+      Module.End.HasEigenvalue (g : End K V) μ :=
+  (TauCeti.hasEigenvalue_iff_of_intertwine (e := e) (g := (congrLinearEquiv e g : End K W))
+    (fun x ↦ by simp) μ).symm
+
+/-- The generalized `μ⁻¹`-eigenspace of the inverse `g⁻¹` of a linear automorphism equals the
+generalized `μ`-eigenspace of `g`. -/
+theorem genEigenspace_inv (g : GeneralLinearGroup K V) (μ : K) (k : ℕ∞) :
+    Module.End.genEigenspace ((g⁻¹ : GeneralLinearGroup K V) : End K V) μ⁻¹ k =
+      Module.End.genEigenspace (g : End K V) μ k := by
+  suffices key : ∀ (g : GeneralLinearGroup K V) (μ : K),
+      Module.End.genEigenspace (g : End K V) μ k ≤
+        Module.End.genEigenspace ((g⁻¹ : GeneralLinearGroup K V) : End K V) μ⁻¹ k from
+    le_antisymm (by simpa using key g⁻¹ μ⁻¹) (key g μ)
+  intro g μ v hv
+  rcases eq_or_ne v 0 with rfl | hv₀
+  · exact zero_mem _
+  have hμ₀ : μ ≠ 0 := by
+    rintro rfl
+    have hbot := Module.End.maxGenEigenspace_zero_eq_bot_of_injective
+      (F := (g : End K V)) g.toLinearEquiv.injective
+    exact hv₀ ((Submodule.mem_bot K).mp
+      (hbot ▸ (Module.End.genEigenspace (g : End K V) 0).monotone le_top hv))
+  obtain ⟨l, hl, hv⟩ := Module.End.mem_genEigenspace.mp hv
+  refine Module.End.mem_genEigenspace.mpr ⟨l, hl, ?_⟩
+  set f : End K V := (g : End K V)
+  set f' : End K V := ((g⁻¹ : GeneralLinearGroup K V) : End K V)
+  have hfg : f' * f = 1 := by rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
+  have hgf : f * f' = 1 := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
+  have h1 : f' * (f - μ • 1) = 1 - μ • f' := by rw [mul_sub, hfg, mul_smul_comm, mul_one]
+  have h2 : (f - μ • 1) * f' = 1 - μ • f' := by rw [sub_mul, hgf, smul_mul_assoc, one_mul]
+  have hcomm : Commute ((-(μ⁻¹)) • f') (f - μ • 1) := by
+    rw [commute_iff_eq, smul_mul_assoc, mul_smul_comm, h1, h2]
+  have hfac : f' - μ⁻¹ • (1 : End K V) = ((-(μ⁻¹)) • f') * (f - μ • 1) := by
+    rw [smul_mul_assoc, h1, smul_sub, smul_smul, neg_mul, inv_mul_cancel₀ hμ₀]
+    module
+  rw [LinearMap.mem_ker] at hv ⊢
+  rw [hfac, hcomm.mul_pow, mul_apply_eq_comp, hv, map_zero]
+
+/-- The span of the maximal generalized eigenspaces of `g⁻¹` equals that of `g`. -/
+theorem iSup_maxGenEigenspace_inv (g : GeneralLinearGroup K V) :
+    ⨆ μ, Module.End.maxGenEigenspace ((g⁻¹ : GeneralLinearGroup K V) : End K V) μ =
+      ⨆ μ, Module.End.maxGenEigenspace (g : End K V) μ := by
+  rw [← (Equiv.inv K).iSup_comp]
+  simp [Module.End.maxGenEigenspace, genEigenspace_inv]
 
 end LinearMap.GeneralLinearGroup

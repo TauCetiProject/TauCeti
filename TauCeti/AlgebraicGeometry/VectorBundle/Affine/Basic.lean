@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Dual
 public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
@@ -161,13 +163,32 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_i
     Scheme.Modules.isFiniteLocallyFree X M ↔
       ∀ (U : X.Opens), IsAffineOpen U →
         Module.Finite Γ(X, U) Γ(M, U) ∧ Module.Projective Γ(X, U) Γ(M, U) := by
-  refine ⟨fun ⟨_, _⟩ U hU ↦ (Scheme.Modules.isFiniteLocallyFree_pullback_fromSpec_iff M hU).mp
-    ⟨Scheme.Modules.isLocallyFree_pullback hU.fromSpec M,
-      Scheme.Modules.isFinitePresentation_pullback hU.fromSpec M⟩, fun h ↦ ?_⟩
+  refine ⟨fun hM U hU ↦ (Scheme.Modules.isFiniteLocallyFree_pullback_fromSpec_iff M hU).mp
+    (Scheme.Modules.isFiniteLocallyFree_pullback hU.fromSpec hM), fun h ↦ ?_⟩
   exact M.isFiniteLocallyFree_of_finite_projective_sections (fun U : X.affineOpens ↦ U.val)
     (fun U ↦ U.property) (iSup_affineOpens_eq_top X) fun U ↦ h U.val U.property
 
 namespace FiniteLocallyFreeSheaf
+
+open _root_.AlgebraicGeometry.Scheme.Modules Opposite in
+/-- Sections of a finite locally free sheaf on an affine open of a scheme flat over
+`Spec R` form a flat `R`-module. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.flat_sectionsBase_of_isAffineOpen
+    (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+    [Flat (X ↘ Spec (.of R))] (M : X.Modules) [M.IsQuasicoherent]
+    (hM : Scheme.Modules.isFiniteLocallyFree X M) {W : X.Opens} (hW : IsAffineOpen W) :
+    Module.Flat R (((sectionsBasePresheafFunctor R).obj M).obj (op W)) := by
+  let : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W)).hom.toAlgebra
+  let : Module R Γ(M, W) := sectionsBaseModule R M W
+  have : IsScalarTower R Γ(X, W) Γ(M, W) := .of_compHom _ _ _
+  have := (M.isFiniteLocallyFree_iff_forall_isAffineOpen.mp hM W hW).2
+  have hFlat : (((X.baseRingToStructurePresheaf R).app (op W)).hom).Flat := by
+    rw [X.baseRingToStructurePresheaf_app_eq_appLE R, CommRingCat.hom_comp]
+    exact (RingHom.Flat.of_bijective
+      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).inv)).comp
+      ((X ↘ Spec (.of R)).flat_appLE (isAffineOpen_top _) hW le_top)
+  have : Module.Flat R Γ(X, W) := hFlat
+  exact Module.Flat.trans R Γ(X, W) Γ(M, W)
 
 -- The body is exposed because the dependent unit and counit component equations below only
 -- typecheck when the corresponding functor projections reduce.
@@ -196,6 +217,27 @@ def finiteProjectiveEquiv :
       fun f ↦ (Scheme.Modules.fromTildeΓNatTrans (R := R)).naturality f.hom)
   functor_unitIso_comp M :=
     ObjectProperty.hom_ext _ (tilde.adjunction.left_triangle_components M.obj)
+
+section
+
+variable (R)
+
+/-- Forgetting projectivity after applying the inverse affine equivalence gives the
+global sections functor on finite locally free sheaves. -/
+def finiteProjectiveEquivInverseCompιIso :
+    (finiteProjectiveEquiv R).inverse ⋙ (finiteProjectiveModules R).ι ≅
+      (Scheme.Modules.isFiniteLocallyFree (Spec R)).ι ⋙ moduleSpecΓFunctor :=
+  ObjectProperty.liftCompιIso (finiteProjectiveModules R)
+    ((Scheme.Modules.isFiniteLocallyFree (Spec R)).ι ⋙ moduleSpecΓFunctor)
+    (fun E ↦ finiteProjectiveModules_iff.mpr (finite_projective_moduleSpecΓ E))
+
+@[simp] lemma finiteProjectiveEquivInverseCompιIso_hom_app (E : FiniteLocallyFreeSheaf (Spec R)) :
+    (finiteProjectiveEquivInverseCompιIso R).hom.app E = 𝟙 (moduleSpecΓFunctor.obj E.obj) := (rfl)
+
+@[simp] lemma finiteProjectiveEquivInverseCompιIso_inv_app (E : FiniteLocallyFreeSheaf (Spec R)) :
+    (finiteProjectiveEquivInverseCompιIso R).inv.app E = 𝟙 (moduleSpecΓFunctor.obj E.obj) := (rfl)
+
+end
 
 /-- The counit of `finiteProjectiveEquiv` is the canonical isomorphism from the sheaf associated
 with the global sections of a finite locally free sheaf to the sheaf itself. -/

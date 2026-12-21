@@ -11,7 +11,7 @@ public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Geometry.Manifold.Immersion.Differential
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 
 /-!
 # Time shears of a cylinder

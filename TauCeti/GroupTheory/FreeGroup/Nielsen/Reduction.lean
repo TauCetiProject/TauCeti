@@ -123,7 +123,7 @@ private theorem entryLt_of_norm_lt {x y : FreeGroup α} (h : norm x < norm y) : 
   Prod.Lex.left _ _ h
 
 private theorem entryLt_inv_inv {x y : FreeGroup α} : EntryLt x⁻¹ y⁻¹ ↔ EntryLt x y := by
-  simp only [EntryLt, InvImage, halfKey, Prod.lex_def, norm_inv_eq, inv_inv]
+  simp only [EntryLt, InvImage, halfKey, Prod.lex_iff, norm_inv_eq, inv_inv]
   exact or_congr Iff.rfl (and_congr Iff.rfl (Prod.gameAdd_swap_swap_mk _ _ _ _ _ _))
 
 private theorem entryLt_cond {x y : FreeGroup α} (b : Bool) :
@@ -497,7 +497,7 @@ private theorem exists_of_tie {t : ι → FreeGroup α} {i j k : ι} {b c d : Bo
     (h₁ : 2 * cancelLength u v = norm v) (h₂ : 2 * cancelLength v w = norm v)
     (h₃ : 2 * cancelLength u v ≤ norm u) (h₄ : 2 * cancelLength v w ≤ norm w) :
     ∃ l x, Relation.ReflTransGen NielsenStep t (Function.update t l x) ∧ EntryLt x (t l) := by
-  have hself := two_mul_cancelLength_self_lt hv₁
+  have hself := two_mul_cancelLength_self_lt_iff.2 hv₁
   have hij : i ≠ j := by
     rintro rfl
     subst hu hv

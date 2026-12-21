@@ -9,6 +9,7 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Little
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.SchwartzSpace.Separable
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Topology.MetricSpace.Nonseparable
 
 /-!
 # Separability of the Besov spaces
@@ -125,7 +126,8 @@ private theorem exists_schwartzMap_rpow_mul_norm_toLp_eq_one [Nontrivial E] [Non
         φ.inhomogeneousLittlewoodPaley k ξ = if k = j + 1 then 1 else 0 := by
   choose g hg0 hg using exists_schwartzMap_ne_zero_inhomogeneousLittlewoodPaley_eq_ite (F := F) hφ
   have hgn (j : ℕ) : 0 < ‖(g j).toLp p‖ := by
-    refine norm_pos_iff.2 fun h ↦ hg0 j (SchwartzMap.injective_toLp p volume ?_)
+    have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+    refine norm_pos_iff.2 fun h ↦ hg0 j (SchwartzMap.injective_toLp hp0 volume ?_)
     simpa using h
   refine ⟨fun j ↦ (((2 : ℝ) ^ (s * (j + 1 : ℕ)))⁻¹ / ‖(g j).toLp p‖ : ℝ) • g j, fun j ↦ ?_,
     fun j k ξ hξ ↦ hg j k ξ fun h ↦ hξ (by simp [h])⟩
@@ -208,10 +210,12 @@ private theorem exists_block_eq_indicator {s : ℝ} {p : ℝ≥0∞} [Fact (1 �
   exact ⟨V, fun k ↦ (block_eq_of_toDistr_eq hV k).trans (hTblock k)⟩
 
 /-- **A uniformly separated family indexed by the subsets of `ℕ`.** If `φ.rOut < 2 φ.rIn`, there
-are elements `V_A ∈ B^s_{p,∞}`, `A ⊆ ℕ`, at mutual distance at least one. -/
-private theorem exists_pairwise_one_le_dist [Nontrivial E] [Nontrivial F]
+are elements `V_A ∈ B^s_{p,∞}`, `A ⊆ ℕ`, with `‖V_A - V_B‖ ≥ 1` whenever some `m` lies in `A` but
+not in `B`. -/
+private theorem exists_one_le_dist [Nontrivial E] [Nontrivial F]
     (hφ : φ.rOut < 2 * φ.rIn) (s : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    ∃ V : Set ℕ → BesovSpace F φ s p ∞, Pairwise fun A B ↦ 1 ≤ dist (V A) (V B) := by
+    ∃ V : Set ℕ → BesovSpace F φ s p ∞,
+      ∀ {A B : Set ℕ} {m : ℕ}, m ∈ A → m ∉ B → 1 ≤ dist (V A) (V B) := by
   obtain ⟨R, hRw, hR⟩ := exists_schwartzMap_rpow_mul_norm_toLp_eq_one (F := F) hφ s p
   choose V hV using exists_block_eq_indicator hRw hR
   -- Two different sets differ at some `m`, and there the block of index `m + 1` is `± Rₘ`.
@@ -220,12 +224,7 @@ private theorem exists_pairwise_one_le_dist [Nontrivial E] [Nontrivial F]
       simp [block_sub, hV, Set.indicator_of_mem hA, Set.indicator_of_notMem hB]
     rw [dist_eq_norm, ← hRw m, ← hblock]
     exact rpow_mul_norm_block_le (V A - V B) (m + 1)
-  refine ⟨V, fun A B hAB ↦ ?_⟩
-  obtain ⟨m, hm⟩ := not_forall.1 (Set.ext_iff.not.1 hAB)
-  by_cases hA : m ∈ A
-  · exact hsep hA fun hB ↦ hm (iff_of_true hA hB)
-  · rw [dist_comm]
-    exact hsep (by tauto) hA
+  exact ⟨V, hsep⟩
 
 /-- **The Besov space `B^s_{p,∞}` is not separable** on a nontrivial finite-dimensional space, with
 values in a nontrivial `F`, for every `s` and every `1 ≤ p ≤ ∞`; in particular the Hölder–Zygmund
@@ -239,15 +238,8 @@ theorem not_separableSpace [Nontrivial E] [Nontrivial F] (φ : ContDiffBump (0 :
   have : SeparableSpace (BesovSpace F φ₀ s p ∞) :=
     (bumpEquiv F φ φ₀ s p ∞).surjective.denseRange.separableSpace
       (bumpEquiv F φ φ₀ s p ∞).continuous
-  obtain ⟨V, hV⟩ := exists_pairwise_one_le_dist (F := F) (φ := φ₀) (by norm_num [φ₀]) s p
-  -- In a separable space, disjoint open balls are countably many; the subsets of `ℕ` are not.
-  have hdisj : Pairwise fun A B ↦ Disjoint (ball (V A) (1 / 2)) (ball (V B) (1 / 2)) :=
-    fun A B hAB ↦ ball_disjoint_ball (by linarith [hV hAB])
-  have : Countable (Set ℕ) :=
-    hdisj.countable_of_isOpen_disjoint (fun _ ↦ isOpen_ball)
-      fun A ↦ ⟨V A, mem_ball_self (by norm_num)⟩
-  obtain ⟨f, hf⟩ := exists_surjective_nat (Set ℕ)
-  exact Function.cantor_surjective f hf
+  obtain ⟨V, hV⟩ := exists_one_le_dist (F := F) (φ := φ₀) (by norm_num [φ₀]) s p
+  exact not_separableSpace_of_le_dist one_pos V hV this
 
 end NotSeparable
 

@@ -233,6 +233,11 @@ theorem exponent_pos_of_mem_support {𝔪 : Modulus K} {v : HeightOneSpectrum (�
     (hv : v ∈ 𝔪.support) : 0 < 𝔪.exponent v :=
   Nat.pos_of_ne_zero ((mem_support_iff_exponent_ne_zero 𝔪 v).mp hv)
 
+/-- A prime outside the support of a modulus has exponent `0`. -/
+theorem exponent_eq_zero_of_notMem_support {𝔪 : Modulus K} {v : HeightOneSpectrum (𝓞 K)}
+    (hv : v ∉ 𝔪.support) : 𝔪.exponent v = 0 :=
+  not_ne_iff.mp fun h ↦ hv ((mem_support_iff_exponent_ne_zero 𝔪 v).mpr h)
+
 /-- **The exponent is the exact multiplicity of the prime in the finite part**: `v ^ n` divides the
 finite part exactly when `n` is at most the exponent of `v`. -/
 theorem pow_dvd_finitePart_iff_le_exponent (𝔪 : Modulus K) (v : HeightOneSpectrum (𝓞 K))
@@ -414,6 +419,14 @@ theorem spanNat_infinitePart (n : ℕ) [NeZero n] : (spanNat K n).infinitePart =
 @[simp]
 theorem spanNat_one : spanNat K 1 = one K := by ext <;> simp
 
+/-- The exponent of a finite place `v` in the modulus `(n)` is the order of `n` at `v`:
+`v n = exp (-(spanNat K n).exponent v)`. -/
+theorem valuation_natCast_eq_exp_neg_exponent_spanNat (n : ℕ) [NeZero n]
+    (v : HeightOneSpectrum (𝓞 K)) :
+    v.valuation K (n : K) = WithZero.exp (-((spanNat K n).exponent v : ℤ)) := by
+  rw [← map_natCast (algebraMap (𝓞 K) K), v.valuation_of_algebraMap,
+    v.intValuation_if_neg (Nat.cast_ne_zero.mpr (NeZero.ne n)), exponent_def, spanNat_finitePart]
+
 /-- Divisibility of natural-number moduli `(m)` and `(n)` in `K` is `m ∣ n`. -/
 theorem spanNat_dvd_spanNat_iff {m n : ℕ} [NeZero m] [NeZero n] :
     spanNat K m ∣ spanNat K n ↔ m ∣ n := by
@@ -575,6 +588,11 @@ def unitsCongruenceSubgroup (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
 @[simp] theorem mem_unitsCongruenceSubgroup {𝔪 : Modulus K} {u : (𝓞 K)ˣ} :
     u ∈ unitsCongruenceSubgroup 𝔪 ↔
       IsCongrOne 𝔪 (Units.map (algebraMap (𝓞 K) K).toMonoidHom u) := Iff.rfl
+
+/-- **The units congruent to one decrease as the modulus grows.** -/
+theorem unitsCongruenceSubgroup_antitone {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫) :
+    unitsCongruenceSubgroup 𝔫 ≤ unitsCongruenceSubgroup 𝔪 :=
+  Subgroup.comap_mono (congruenceSubgroup_antitone h)
 
 /-- The roots of unity congruent to one modulo `𝔪`. -/
 def unitsCongruenceTorsion (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=

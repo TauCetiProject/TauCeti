@@ -200,18 +200,19 @@ private theorem fderiv_endCutoff_eq_zero_of_notMem_image {a b : ℝ} (ha : 0 < a
   exact hz ⟨ζ, ⟨⟨hs.1.le, hs.2.le⟩, hζ2⟩, rfl⟩
 
 /-- In the end lift, the inverse of the cylindrical weight is at most the Jacobian where `s ≥ 0`:
-`ρ⁻¹ = 1 + ‖z‖² ≤ 2 ‖z‖² ≤ (2π ‖z‖)² = det dφ`, since `‖z‖ ≥ 1` there. -/
+there `2π² ≤ ρ det dφ`
+(`two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift`) and `2π² ≥ 1`.
+-/
 private theorem inv_cylindricalWeight_le_det_fderiv_realChart_cylindricalEndLift {ζ : ℝ × ℝ}
     (hζ : 0 ≤ ζ.1) :
     (PSSPlane.cylindricalWeight (realChart positive.cylindricalEndLift ζ))⁻¹ ≤
       (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det := by
-  have hc : 1 ≤ ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ := by
-    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul]
-    exact Real.one_le_exp (mul_nonneg Real.two_pi_pos.le hζ)
-  set c := ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖
-  rw [inv_cylindricalWeight, det_fderiv_realChart_cylindricalEndLift positive ζ, mul_pow, mul_pow]
-  have hπ : (2 : ℝ) ≤ 2 ^ 2 * π ^ 2 := by nlinarith [Real.two_le_pi]
-  nlinarith [mul_le_mul_of_nonneg_right hπ (sq_nonneg c)]
+  have h := two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift positive
+    (ζ := ζ) (by rw [endSign_positive, one_mul]; exact hζ)
+  have hρ : 0 < cylindricalWeight (realChart positive.cylindricalEndLift ζ) :=
+    isWeight_cylindricalWeight.pos _ (Set.mem_univ _)
+  rw [inv_le_iff_one_le_mul₀' hρ]
+  nlinarith [Real.two_le_pi]
 
 /-! ### The adjoint on the two cut pieces -/
 

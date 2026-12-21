@@ -24,6 +24,10 @@ ensures that the entire scheme-valued point factors through that principal open.
 The same overlap argument gives `continuous_chartPoint_of_isLocalRing`: continuity on
 points for any morphism from an affine scheme over the base, not just an open immersion.
 This is what makes arbitrary scheme morphisms act continuously on points.
+On each chart, the points that lie in an open `U` are cut out by a unit condition on a
+coordinate, so they form an open set as soon as the units of the coefficient ring are open
+(`isOpen_setOf_apply_closedPoint_mem`); this needs neither continuous multiplication nor
+continuous inversion.
 
 ## References
 
@@ -81,6 +85,31 @@ private theorem exists_overlap_factorization [IsLocalRing R]
     (R := k) i (ℓ ≫ j) hrange
   refine ⟨b, ψ, ?_, hψ⟩
   exact IsLocalRing.notMem_maximalIdeal.mp <| (PrimeSpectrum.mem_basicOpen b q).1 hb
+
+/-- The points of an open `U` of a scheme form an open set for the point topology, when the units
+of `R` form an open set. -/
+theorem isOpen_setOf_apply_closedPoint_mem [TopologicalSpace R] [IsLocalRing R]
+    (hR : IsOpen {r : R | IsUnit r}) (U : X.Opens) :
+    IsOpen {x : Points (R := R) f | x.val (IsLocalRing.closedPoint R) ∈ U} := by
+  refine (isOpen_iff f _).2 fun A i hi _ ↦ isOpen_iff_forall_mem_open.2 fun a ha ↦ ?_
+  have hmem (a' : A →ₐ[k] R) :
+      a' ∈ chartPoint f A i hi ⁻¹' {x | x.val (IsLocalRing.closedPoint R) ∈ U} ↔
+        Spec.map (CommRingCat.ofHom a'.toRingHom) (IsLocalRing.closedPoint R) ∈ i ⁻¹ᵁ U := by
+    rw [Set.mem_preimage, Set.mem_ofPred_eq, chartPoint_val, Scheme.Hom.mem_preimage]
+    -- Apply the composite `Spec.map _ ≫ i` to the closed point in two steps. The closed point is
+    -- an element of `PrimeSpectrum R`, so `rw`/`simp` cannot use `Scheme.Hom.comp_apply` here.
+    exact Iff.of_eq (congrArg (· ∈ U) (Scheme.Hom.comp_apply _ i _))
+  -- A basic open `D (b)` of the chart around the point `a`, inside the preimage of `U`.
+  obtain ⟨b, hbU, hab⟩ := (isAffineOpen_top (Spec (.of A))).exists_basicOpen_le
+    ⟨_, (hmem a).1 ha⟩ trivial
+  have hb (a' : A →ₐ[k] R) : Spec.map (CommRingCat.ofHom a'.toRingHom)
+      (IsLocalRing.closedPoint R) ∈ (Spec (.of A)).basicOpen b ↔
+        IsUnit (a' ((Scheme.ΓSpecIso (.of A)).hom b)) := by
+    rw [Scheme.Hom.apply_closedPoint_mem_basicOpen_iff, Scheme.Hom.sectionValue_specMap]
+    exact and_iff_right trivial
+  exact ⟨{a' | IsUnit (a' ((Scheme.ΓSpecIso (.of A)).hom b))},
+    fun a' h ↦ (hmem a').2 (hbU ((hb a').2 h)), hR.preimage (PointTopology.continuous_eval _),
+    (hb a).1 hab⟩
 
 variable [TopologicalSpace R] [ContinuousMul R] [IsLocalRing R] [IsOpenUnits R]
 

@@ -20,7 +20,9 @@ import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -74,9 +76,14 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 
 ## Main results
 
+* `Matrix.cfc_sqrt_mul_cfc_mul_cfc_sqrt`, `Matrix.cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt` —
+  congruence by `A^(1/2)` or `A^(-1/2)` multiplies or divides the scalar function by the identity;
 * `Matrix.IsHermitian.cfc_mul_eq_mul_cfc` — `A * V = V * B` implies `cfc f A * V = V * cfc f B`;
 * `Matrix.cfc_transpose`, `Matrix.cfc_reindex` — the functional calculus commutes with
   transposition and with reindexing;
+* `Matrix.cfc_mul_mul_conjTranspose` — `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for an isometry `V`
+  and `f 0 = 0`;
+* `Matrix.cfc_diagonal_ofReal` — the functional calculus of a real diagonal matrix;
 * `Matrix.cfc_fromBlocks_zero₁₂_zero₂₁` — the functional calculus of a block diagonal Hermitian
   matrix is block diagonal, with the functional calculi of the blocks on the diagonal;
 * `Matrix.cfc_blockDiagonal` — the functional calculus of a block-diagonal Hermitian matrix acts
@@ -85,6 +92,9 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
   eigenvector of `A` with eigenvalue `μ`;
 * `Matrix.IsHermitian.toEuclideanLin_cfc` — the Euclidean operator of `cfc f A` is the symmetric
   functional calculus `LinearMap.IsSymmetric.cfc f` of `A.toEuclideanLin`;
+* `Matrix.IsHermitian.cfc_eq_sum_smul_mul_single_mul_star` — the expansion
+  `cfc f A = ∑ i, f (λ i) • (U * single i i 1 * star U)` over the rank-one eigenprojections, which
+  are positive semidefinite by `Matrix.posSemidef_mul_single_one_mul_conjTranspose`;
 * `Matrix.IsHermitian.sum_smul_cfc_indicator`: the spectral decomposition
   `A = ∑ c, c • cfc ({c}.indicator 1) A` over the eigenvalues `c` of `A`;
 * `Matrix.IsHermitian.toEuclideanLin_cfc_indicator` — the Euclidean operator of
@@ -93,6 +103,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.IsHermitian.trace_cfc`, `Matrix.IsHermitian.trace_cfc_eq_sum_eigenvalues₀`,
   `Matrix.IsHermitian.trace_cfc_mul_cfc` and `Matrix.IsHermitian.re_trace_cfc_mul_cfc` — the
   traces of `cfc f A` and of `cfc f A * cfc g B` in terms of eigenvalues and eigenvector overlaps;
+* `TauCeti.re_trace_sum_cfc_mul_cfc_nonneg` — scalar inequalities on pairs of spectral points
+  lift to nonnegative traces of sums of products of functional calculi;
 * `Matrix.IsHermitian.frobenius_norm_cfc_sq`,
   `Matrix.IsHermitian.frobenius_norm_cfc_sq_eq_sum_roots` and
   `Matrix.IsHermitian.frobenius_norm_cfc_eq_of_charpoly_eq` — the Frobenius norm of `cfc f A` in
@@ -101,6 +113,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
   Hermitian matrices;
 * `TauCeti.tendsto_matrix_cfc_fun` — pointwise convergence of functions gives convergence of
   their functional calculi at every matrix;
+* `TauCeti.tendsto_matrix_cfc_smul_nhds_one` — for `f` continuous at the nonzero eigenvalues of
+  `A`, `cfc f (c • A) → cfc f A` as `c → 1`;
 * `TauCeti.measurable_matrix_cfc` — for continuous `f`, `A ↦ cfc f A` is measurable;
 * `TauCeti.measurable_matrix_cfc_of_tendsto` — the same for pointwise limits of continuous `f`;
 * `TauCeti.measurable_matrix_cfc_indicator` — for closed `Ω`, the spectral projector
@@ -134,6 +148,25 @@ scalar function by the identity. -/
 theorem IsHermitian.cfc_mul (hA : A.IsHermitian) (f : ℝ → ℝ) :
     cfc f A * A = cfc (fun x ↦ f x * x) A :=
   (TauCeti.cfc_mul_id f A (A.finite_real_spectrum.continuousOn _) hA.isSelfAdjoint).symm
+
+/-- Congruence by `A^(1/2)` multiplies the scalar function by the identity:
+`A^(1/2) u(A) A^(1/2) = cfc (fun x ↦ x * u x) A` for `A` with spectrum in `[0, ∞)`. -/
+theorem cfc_sqrt_mul_cfc_mul_cfc_sqrt (hA : spectrum ℝ A ⊆ Set.Ici 0) (u : ℝ → ℝ) :
+    cfc Real.sqrt A * cfc u A * cfc Real.sqrt A = cfc (fun x ↦ x * u x) A := by
+  have hc (v : ℝ → ℝ) : ContinuousOn v (spectrum ℝ A) := A.finite_real_spectrum.continuousOn _
+  rw [← cfc_mul _ _ A (hc _) (hc _), ← cfc_mul _ _ A (hc _) (hc _)]
+  refine cfc_congr fun x hx ↦ ?_
+  rw [mul_comm, ← mul_assoc, Real.mul_self_sqrt (hA hx)]
+
+/-- Congruence by `A^(-1/2)` divides the scalar function by the identity:
+`A^(-1/2) u(A) A^(-1/2) = cfc (fun x ↦ u x / x) A` for `A` with spectrum in `[0, ∞)`. -/
+theorem cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt (hA : spectrum ℝ A ⊆ Set.Ici 0) (u : ℝ → ℝ) :
+    cfc (fun x ↦ (Real.sqrt x)⁻¹) A * cfc u A * cfc (fun x ↦ (Real.sqrt x)⁻¹) A =
+      cfc (fun x ↦ u x / x) A := by
+  have hc (v : ℝ → ℝ) : ContinuousOn v (spectrum ℝ A) := A.finite_real_spectrum.continuousOn _
+  rw [← cfc_mul _ _ A (hc _) (hc _), ← cfc_mul _ _ A (hc _) (hc _)]
+  refine cfc_congr fun x hx ↦ ?_
+  rw [mul_comm, ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (hA hx), div_eq_inv_mul]
 
 /-- **The functional calculus preserves intertwiners.** If a rectangular matrix `V` intertwines
 the Hermitian matrices `A` and `B`, that is `A * V = V * B`, then `cfc f A * V = V * cfc f B` for
@@ -230,6 +263,52 @@ theorem cfc_blockDiagonal {m o : Type*} [Fintype m] [DecidableEq m] [Fintype o] 
     (i, k') j
   rw [Matrix.mul_apply, Matrix.mul_apply] at h
   by_cases hk : k' = k <;> simpa [V, blockDiagonal_apply, hk] using h
+
+/-- **The functional calculus of an isometric conjugate.** For `V` with `Vᴴ * V = 1` and a real
+function `f` with `f 0 = 0`, `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for every square `X`. -/
+theorem cfc_mul_mul_conjTranspose {m : Type*} [Fintype m] [DecidableEq m] {X : Matrix m m 𝕜}
+    {V : Matrix n m 𝕜} (hV : Vᴴ * V = 1) {f : ℝ → ℝ} (hf : f 0 = 0) :
+    cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ := by
+  by_cases hX : X.IsHermitian
+  swap
+  · -- Then `V * X * Vᴴ` is not Hermitian either, and both sides are `0`.
+    have hX' := mul_mul_mul_mul_of_mul_eq_one hV X
+    have hVX : ¬IsSelfAdjoint (V * X * Vᴴ) := fun h ↦ hX <| by
+      simpa only [hX'] using isHermitian_conjTranspose_mul_mul V h.isHermitian
+    rw [cfc_apply_of_not_predicate X (mt IsSelfAdjoint.isHermitian hX),
+      cfc_apply_of_not_predicate _ hVX, Matrix.mul_zero, Matrix.zero_mul]
+  have hA : (V * X * Vᴴ).IsHermitian := isHermitian_mul_mul_conjTranspose V hX
+  have h1 : V * X * Vᴴ * V = V * X := by rw [Matrix.mul_assoc, hV, Matrix.mul_one]
+  have h2 : V * X * Vᴴ * (1 - V * Vᴴ) = (1 - V * Vᴴ) * (0 : Matrix n n 𝕜) := by
+    rw [Matrix.mul_zero, Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, h1, sub_self]
+  have hc1 := hA.cfc_mul_eq_mul_cfc hX h1 f
+  have hc2 := hA.cfc_mul_eq_mul_cfc isHermitian_zero h2 f
+  rw [cfc_apply_zero, hf, map_zero, Matrix.mul_zero] at hc2
+  calc cfc f (V * X * Vᴴ)
+        = cfc f (V * X * Vᴴ) * (V * Vᴴ) + cfc f (V * X * Vᴴ) * (1 - V * Vᴴ) := by
+        rw [← Matrix.mul_add, add_sub_cancel, Matrix.mul_one]
+    _ = V * cfc f X * Vᴴ := by rw [hc2, add_zero, ← Matrix.mul_assoc, hc1]
+
+/-- **The functional calculus of a real diagonal matrix** is the diagonal matrix of the values:
+`cfc f (diagonal d) = diagonal (f ∘ d)`. -/
+@[simp]
+theorem cfc_diagonal_ofReal (f : ℝ → ℝ) (d : n → ℝ) :
+    cfc f (diagonal fun i ↦ (d i : 𝕜)) = diagonal fun i ↦ (f (d i) : 𝕜) := by
+  have hD := isHermitian_diagonal_ofReal (𝕜 := 𝕜) d
+  ext i j
+  -- The `j`-th matrix unit intertwines `diagonal d` with the scalar `d j`.
+  have h : (diagonal fun i ↦ (d i : 𝕜)) * single j j 1 =
+      single j j 1 * algebraMap ℝ (Matrix n n 𝕜) (d j) := by
+    rw [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.mul_one]
+    ext a b
+    simp only [diagonal_mul, Matrix.smul_apply, single_apply]
+    split_ifs with h1 <;> simp_all [RCLike.real_smul_eq_coe_mul]
+  have key := hD.cfc_mul_eq_mul_cfc (IsSelfAdjoint.algebraMap _ (.all (d j))).isHermitian h f
+  rw [cfc_algebraMap] at key
+  have hij := congr_fun₂ key i j
+  rw [mul_single_apply_same, mul_one] at hij
+  rw [hij]
+  by_cases hi : i = j <;> simp [hi, Algebra.algebraMap_eq_smul_one]
 
 /-- For symmetric `C` and positive `ε`, `(C² + ε I)⁻¹ C` is the functional calculus of
 `x ↦ x / (x² + ε)` at `C`, including when `C` is singular. -/
@@ -351,6 +430,30 @@ theorem IsHermitian.cfc_apply (hA : A.IsHermitian) (f : ℝ → ℝ) (i j : n) :
   rw [hA.cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply, Matrix.mul_apply]
   simp [mul_diagonal]
 
+/-- **The spectral expansion of the functional calculus** of a Hermitian matrix: with
+`U = hA.eigenvectorUnitary` and `λ = hA.eigenvalues`,
+`cfc f A = ∑ i, f (λ i) • (U * single i i 1 * star U)`, a combination of the rank-one projections
+onto the eigenvectors of `A` (positive semidefinite by
+`Matrix.posSemidef_mul_single_one_mul_conjTranspose`). -/
+theorem IsHermitian.cfc_eq_sum_smul_mul_single_mul_star (hA : A.IsHermitian) (f : ℝ → ℝ) :
+    cfc f A = ∑ i, f (hA.eigenvalues i) • ((hA.eigenvectorUnitary : Matrix n n 𝕜) *
+      single i i 1 * star (hA.eigenvectorUnitary : Matrix n n 𝕜)) := by
+  rw [hA.cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply, ← sum_single_eq_diagonal,
+    Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Matrix.smul_mul, ← Matrix.mul_smul, smul_single]
+  simp [RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+
+omit [Fintype n] [DecidableEq n] in
+open scoped ComplexOrder in
+/-- For every rectangular matrix `U`, the matrix `U * single i i 1 * Uᴴ` is positive
+semidefinite. For the eigenvector unitary of a Hermitian matrix these are its rank-one
+eigenprojections. -/
+theorem posSemidef_mul_single_one_mul_conjTranspose {m : Type*} [Fintype m] [DecidableEq m]
+    (U : Matrix n m 𝕜) (i : m) : (U * single i i (1 : 𝕜) * Uᴴ).PosSemidef := by
+  rw [← diagonal_single]
+  exact (PosSemidef.diagonal (Pi.single_nonneg.2 zero_le_one)).mul_mul_conjTranspose_same U
+
 /-- The entries of `U⋆ V`, for the eigenvector unitaries `U` of `A` and `V` of `B`, are the inner
 products of the eigenvectors of `A` with those of `B`. -/
 theorem IsHermitian.star_eigenvectorUnitary_mul_eigenvectorUnitary_apply {B : Matrix n n 𝕜}
@@ -423,6 +526,34 @@ namespace TauCeti
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
+open Matrix
+open scoped InnerProductSpace
+
+/-- **The generalized Klein inequality.** If `∑ i ∈ s, fᵢ(a) gᵢ(h) ≥ 0` for all
+`a ∈ spectrum ℝ A` and `h ∈ spectrum ℝ B`, then `Tr (∑ i ∈ s, fᵢ(A) gᵢ(B)) ≥ 0`.
+If `A` or `B` is not Hermitian, the functional calculus of it is `0` by convention and the
+trace is `0`.
+
+See J. A. Tropp, *An Introduction to Matrix Concentration Inequalities*, Proposition 8.3.4
+(p. 182). -/
+theorem re_trace_sum_cfc_mul_cfc_nonneg {κ : Type*} {s : Finset κ} {f g : κ → ℝ → ℝ}
+    {A B : Matrix n n 𝕜}
+    (hfg : ∀ a ∈ spectrum ℝ A, ∀ h ∈ spectrum ℝ B, 0 ≤ ∑ i ∈ s, f i a * g i h) :
+    0 ≤ RCLike.re (∑ i ∈ s, cfc (f i) A * cfc (g i) B).trace := by
+  by_cases hA : A.IsHermitian
+  swap
+  · simp [cfc_apply_of_not_predicate A (mt isHermitian_iff_isSelfAdjoint.2 hA)]
+  by_cases hB : B.IsHermitian
+  swap
+  · simp [cfc_apply_of_not_predicate B (mt isHermitian_iff_isSelfAdjoint.2 hB)]
+  simp only [trace_sum, map_sum, hA.re_trace_cfc_mul_cfc hB]
+  rw [← Finset.sum_comm_cycle]
+  refine Finset.sum_nonneg fun j _ ↦ ?_
+  refine Finset.sum_nonneg fun k _ ↦ ?_
+  rw [← Finset.sum_mul]
+  exact mul_nonneg (hfg _ (hA.eigenvalues_mem_spectrum_real j) _
+    (hB.eigenvalues_mem_spectrum_real k)) (by positivity)
+
 /-- **Continuity of the Hermitian functional calculus.** For a continuous `f : ℝ → ℝ`, the map
 `A ↦ cfc f A` is continuous on the Hermitian matrices. -/
 theorem continuousOn_matrix_cfc {f : ℝ → ℝ} (hf : Continuous f) :
@@ -442,6 +573,14 @@ theorem tendsto_matrix_cfc_fun {ι : Type*} {l : Filter ι} {F : ι → ℝ → 
     (hFf : ∀ t, Tendsto (fun k ↦ F k t) l (𝓝 (f t))) (A : Matrix n n 𝕜) :
     Tendsto (fun k ↦ cfc (F k) A) l (𝓝 (cfc f A)) :=
   tendsto_cfc_fun_of_finite_spectrum Matrix.finite_real_spectrum fun t _ ↦ hFf t
+
+/-- If `f` is continuous at every nonzero real eigenvalue of a square matrix `A`, then
+`cfc f (c • A) → cfc f A` as `c → 1`. No continuity at `0` is needed, since scaling fixes the
+eigenvalue `0`. (For a non-Hermitian `A` both sides are the junk value `0` near `c = 1`.) -/
+theorem tendsto_matrix_cfc_smul_nhds_one {f : ℝ → ℝ} {A : Matrix n n 𝕜}
+    (hf : ∀ t ∈ spectrum ℝ A, t ≠ 0 → ContinuousAt f t) :
+    Tendsto (fun c : ℝ ↦ cfc f (c • A)) (𝓝 1) (𝓝 (cfc f A)) :=
+  tendsto_cfc_smul_nhds_one_of_finite_spectrum A.finite_real_spectrum hf
 
 /-- **Measurability of the Hermitian functional calculus.** For a continuous `f : ℝ → ℝ`, the
 map `A ↦ cfc f A` is Borel measurable on `Matrix n n 𝕜`. It is continuous on the closed set of

@@ -12,6 +12,9 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 public import TauCeti.CategoryTheory.Monoidal.Closed.Cartesian
 public import TauCeti.CategoryTheory.Monoidal.Closed.Curry
+public import TauCeti.CategoryTheory.Monoidal.Closed.InternalCurrying
+import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
+import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 
 /-!
 # Simplices of internal homs and functors over a base
@@ -45,11 +48,19 @@ it is a Kan complex. For `p = 𝟙 B` there is exactly one functor over `f`, and
 
 ## Main results
 
+* `SSet.ihomObj₀Equiv_ihomCurry_app`: the internal currying isomorphism
+  `Fun(K ⊗ C, E) ≅ Fun(C, Fun(K, E))` acts on vertices by currying.
 * `SSet.ihomOver.homEquiv`: maps `Z ⟶ Fun_B(K, E)` are the maps `K ⊗ Z ⟶ E` over `f`, and
   restriction `SSet.ihomOver.pre` along a map `L ⟶ K` restricts them (`homEquiv_comp_pre_coe`).
+* `SSet.ihomOver.isPullback_pre`: restriction `SSet.ihomOver.pre` along `i : L ⟶ K` is a base
+  change of the pullback-hom map of `i` and `p`, through `SSet.ihomOver.toPullbackObjObj`; hence
+  it is an inner fibration when `i` is a monomorphism and `p` an inner fibration
+  (`SSet.ihomOver.innerFibration_pre`).
 * `SSet.ihomOver.objEquiv`: the `n`-simplices of `Fun_B(K, E)` are the maps `K ⊗ Δ[n] ⟶ E`
   over `f`.
 * `SSet.ihomOver.obj₀Equiv`: the vertices of `Fun_B(K, E)` are the maps `K ⟶ E` over `f`.
+* `SSet.coherentSections.map_map_edge_obj₀Equiv`: a section of `p` carries each edge of the base
+  to an edge over it.
 * `SSet.ihomOver.quasicategory`, `SSet.ihomOver.kanComplex`: `Fun_B(K, E)` is a quasicategory
   when `p` is an inner fibration, and a Kan complex when `p` is a Kan fibration.
 * `SSet.ihomOver.isTerminalId`: over the identity of `B`, `Fun_B(K, B)` is terminal.
@@ -188,6 +199,34 @@ lemma ihomObj₀Equiv_app {Y : SSet.{u}} (b : Y ⟶ (ihom X).obj Z) (y : Y _⦋0
     ihomObj₀Equiv X Z (b.app _ y) = lift (𝟙 X) (const y) ≫ uncurry b := by
   rw [ihomObj₀Equiv_apply, uncurry_eq, lift_whiskerLeft_assoc, const_comp]
 
+/-- Evaluating a family of maps at two vertices agrees with evaluating its
+uncurried map at the corresponding pair of vertices. -/
+@[simp]
+lemma ihomObj₀Equiv_app_vertex {Y : SSet.{u}} (b : Y ⟶ (ihom X).obj Z)
+    (y : Y _⦋0⦌) (x : X _⦋0⦌) :
+    (ihomObj₀Equiv X Z (b.app _ y)).app _ x = (uncurry b).app _ (x, y) := by
+  rw [ihomObj₀Equiv_app, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  -- The cartesian pairing evaluates componentwise on vertices.
+  change (uncurry b).app _ (x, (const y : X ⟶ Y).app _ x) = _
+  simp
+
+/-- The internal currying isomorphism `Fun(K ⊗ C, E) ≅ Fun(C, Fun(K, E))` sends the vertex given by
+a map `g : K ⊗ C ⟶ E` to the vertex given by its curried form. -/
+lemma ihomObj₀Equiv_ihomCurry_app (K : SSet.{u}) {C E : SSet.{u}}
+    (v : ((ihom (K ⊗ C)).obj E) _⦋0⦌) :
+    ihomObj₀Equiv C ((ihom K).obj E) ((ihomCurry K C E).app _ v) =
+      curry (ihomObj₀Equiv (K ⊗ C) E v) := by
+  obtain ⟨g, rfl⟩ := (ihomObj₀Equiv _ E).symm.surjective v
+  -- Write both vertices as points `𝟙_ SSet ⟶ _` and compare the maps they correspond to.
+  rw [Equiv.apply_symm_apply, ihomObj₀Equiv_symm_eq_unitHomEquiv, ← unitHomEquiv_comp,
+    ihomObj₀Equiv_unitHomEquiv]
+  apply uncurry_injective
+  -- Uncurrying twice after `ihomCurryIso` undoes the associator, leaving the goal
+  -- `K ◁ (ρ_ C).inv ≫ (α_ K C (𝟙_ SSet)).inv ≫ uncurry (curry' g) = g`.
+  rw [uncurry_curry, uncurry', uncurry_natural_left, ← ihomCurryIso_hom,
+    uncurry_uncurry_comp_ihomCurryIso_hom]
+  simp [curry']
+
 /-- The vertex of `Fun(X, Z)` corresponding to a map `f : X ⟶ Z` is adjoint to
 `X ⊗ Δ[0] ⟶ X ⟶ Z`. -/
 lemma yonedaEquiv_symm_ihomObj₀Equiv_symm (f : X ⟶ Z) :
@@ -234,6 +273,14 @@ lemma yonedaEquiv_symm_δ_yonedaEquiv_curry (h : X ⊗ Δ[1] ⟶ Z) (i : Fin 2) 
     yonedaEquiv.symm (((ihom X).obj Z).δ i (yonedaEquiv (curry h))) =
       curry (X ◁ stdSimplex.δ i ≫ h) := by
   rw [← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply, curry_natural_left]
+
+/-- Restricting a constant family of maps to a face gives the constant family over that face. -/
+lemma δ_yonedaEquiv_curry_snd_comp_yonedaEquiv_symm (K : SSet.{u}) {n : ℕ}
+    (t : Z _⦋n + 1⦌) (i : Fin (n + 2)) :
+    ((ihom K).obj Z).δ i (yonedaEquiv (curry (snd K Δ[n + 1] ≫ yonedaEquiv.symm t))) =
+      yonedaEquiv (curry (snd K Δ[n] ≫ yonedaEquiv.symm (Z.δ i t))) := by
+  rw [← stdSimplex.yonedaEquiv_δ_comp, ← curry_natural_left, whiskerLeft_snd_assoc,
+    stdSimplex.δ_comp_yonedaEquiv_symm]
 
 /-- The mapping simplicial set `sHom A B` of `SSet` is the internal hom `(ihom A).obj B`. -/
 lemma sHom_eq_ihom (A B : SSet.{u}) : sHom A B = (ihom A).obj B :=
@@ -321,6 +368,11 @@ composite with `p` is the projection to `K` followed by `f` (`SSet.ihomOver.objE
 def ihomOver : ((ihom K).obj E).Subcomplex :=
   fiber ((ihom K).map p) ((ihomObj₀Equiv K B).symm f)
 
+/-- The relative mapping object is the fibre of postcomposition over the given diagram. -/
+lemma ihomOver_eq_fiber :
+    ihomOver p f = fiber ((ihom K).map p) ((ihomObj₀Equiv K B).symm f) :=
+  (rfl)
+
 /-- The simplicial set of sections of `p : E ⟶ B`: the functors from `B` to `E` over the identity
 of `B`. Its vertices are the sections of `p`, and its `n`-simplices are the maps
 `B ⊗ Δ[n] ⟶ E` over the projection to `B`. -/
@@ -399,44 +451,78 @@ lemma homEquiv_comp_pre_coe {Z L : SSet.{u}} (φ : Z ⟶ ihomOver p f) (i : L �
   rw [homEquiv_apply_coe, homEquiv_apply_coe, Category.assoc, pre_ι, ← Category.assoc,
     uncurry_pre_app]
 
-/-- Restricting relative functors along a monomorphism is an inner fibration when the
-map to the base is an inner fibration. -/
-instance innerFibration_pre {L : SSet.{u}} (i : L ⟶ K) [Mono i] [InnerFibration p] :
-    InnerFibration (pre (p := p) (f := f) i) := by
-  let sq := Functor.PullbackObjObj.ofHasPullback MonoidalClosed.internalHom i p
-  have hconst : (ihomOver p (i ≫ f)).ι ≫ (ihom L).map p =
-      const ((ihomObj₀Equiv K B).symm f) ≫ (MonoidalClosed.pre i).app B := by
-    rw [const_comp, pre_app_app_ihomObj₀Equiv_symm]
-    exact fiber.ι_comp _ _
-  let b := sq.isPullback.lift (ihomOver p (i ≫ f)).ι
-    (const ((ihomObj₀Equiv K B).symm f)) hconst
-  have hb₁ : b ≫ sq.fst = (ihomOver p (i ≫ f)).ι := sq.isPullback.lift_fst _ _ _
-  have hb₂ : b ≫ sq.snd = const ((ihomObj₀Equiv K B).symm f) :=
-    sq.isPullback.lift_snd _ _ _
-  -- Present the bifunctor projection using `ihom`, as in the relative inclusions.
+/-- The map from `Fun_B(L, E)` over `i ≫ f` to the pullback `sq.pt` of `Fun(L, E)` and
+`Fun(K, B)` over `Fun(L, B)` pairing the inclusion into `Fun(L, E)` with the constant map at the
+vertex `f` of `Fun(K, B)`. -/
+noncomputable def toPullbackObjObj {L : SSet.{u}} {i : L ⟶ K}
+    (sq : MonoidalClosed.internalHom.PullbackObjObj i p) :
+    (ihomOver p (i ≫ f) : SSet) ⟶ sq.pt :=
+  sq.isPullback.lift (ihomOver p (i ≫ f)).ι (const ((ihomObj₀Equiv K B).symm f)) (by
+    -- The square, with the bifunctor `internalHom` presented through `ihom` and `pre`.
+    have h : (ihomOver p (i ≫ f)).ι ≫ (ihom L).map p =
+        const ((ihomObj₀Equiv K B).symm f) ≫ (MonoidalClosed.pre i).app B := by
+      rw [const_comp, pre_app_app_ihomObj₀Equiv_symm]
+      exact fiber.ι_comp _ _
+    exact h)
+
+@[reassoc (attr := simp)]
+lemma toPullbackObjObj_fst {L : SSet.{u}} {i : L ⟶ K}
+    (sq : MonoidalClosed.internalHom.PullbackObjObj i p) :
+    toPullbackObjObj (f := f) sq ≫ sq.fst = (ihomOver p (i ≫ f)).ι :=
+  sq.isPullback.lift_fst _ _ _
+
+@[reassoc (attr := simp)]
+lemma toPullbackObjObj_snd {L : SSet.{u}} {i : L ⟶ K}
+    (sq : MonoidalClosed.internalHom.PullbackObjObj i p) :
+    toPullbackObjObj (f := f) sq ≫ sq.snd = const ((ihomObj₀Equiv K B).symm f) :=
+  sq.isPullback.lift_snd _ _ _
+
+/-- Restriction `pre i : Fun_B(K, E) ⟶ Fun_B(L, E)` is the base change of the pullback-hom map
+`Fun(K, E) ⟶ Fun(L, E) ×_{Fun(L, B)} Fun(K, B)` of `i` and `p` along `toPullbackObjObj`. -/
+lemma isPullback_pre {L : SSet.{u}} {i : L ⟶ K}
+    (sq : MonoidalClosed.internalHom.PullbackObjObj i p) :
+    IsPullback (ihomOver p f).ι (pre i) sq.π (toPullbackObjObj sq) := by
+  -- Present the projection `sq.π` of the bifunctor `internalHom` through `ihom`, so that its
+  -- composites with `sq.fst` and `sq.snd` match the maps `pre` and `fiber` are stated with.
   let π : (ihom K).obj E ⟶ sq.pt := sq.π
   have hπ₁ : π ≫ sq.fst = (MonoidalClosed.pre i).app E := sq.π_fst
   have hπ₂ : π ≫ sq.snd = (ihom K).map p := sq.π_snd
-  have hpb : IsPullback (ihomOver p f).ι (pre i) π b := by
-    refine IsPullback.mk' ?_ (fun _ _ _ h _ ↦ (cancel_mono _).1 h) ?_
-    · apply sq.hom_ext
-      · rw [Category.assoc, hπ₁, Category.assoc, hb₁]
-        exact (pre_ι i).symm
-      · rw [Category.assoc, hπ₂, Category.assoc, hb₂]
-        exact (fiber.ι_comp _ _).trans (comp_const _ _).symm
-    · intro T g a h
-      have hg : g ≫ (ihom K).map p = const ((ihomObj₀Equiv K B).symm f) := by
-        have hh := congrArg (fun k ↦ k ≫ sq.snd) h
-        rw [Category.assoc, hπ₂, Category.assoc, hb₂] at hh
-        exact hh.trans (comp_const _ _)
-      refine ⟨Subcomplex.lift g (by rw [ihomOver, range_le_fiber_iff]; exact hg),
-        Subcomplex.lift_ι _ _, ?_⟩
-      rw [← cancel_mono (ihomOver p (i ≫ f)).ι]
-      rw [Category.assoc, pre_ι, Subcomplex.lift_ι_assoc]
-      have hh := congrArg (fun k ↦ k ≫ sq.fst) h
-      rwa [Category.assoc, hπ₁, Category.assoc, hb₁] at hh
-  have : InnerFibration π := innerFibration_pullbackObjObjπ sq
-  exact ⟨innerFibrations.of_isPullback hpb (mem_innerFibrations π)⟩
+  change IsPullback _ _ π _
+  refine IsPullback.mk' ?_ (fun _ _ _ h _ ↦ (cancel_mono _).1 h) fun T g a h ↦ ?_
+  · apply sq.hom_ext
+    · rw [Category.assoc, hπ₁, Category.assoc, toPullbackObjObj_fst]
+      exact (pre_ι i).symm
+    · rw [Category.assoc, hπ₂, Category.assoc, toPullbackObjObj_snd]
+      exact (fiber.ι_comp _ _).trans (comp_const _ _).symm
+  · have hg : g ≫ (ihom K).map p = const ((ihomObj₀Equiv K B).symm f) := by
+      have hh := congrArg (· ≫ sq.snd) h
+      rw [Category.assoc, hπ₂, Category.assoc, toPullbackObjObj_snd] at hh
+      exact hh.trans (comp_const _ _)
+    refine ⟨Subcomplex.lift g (by rwa [ihomOver, range_le_fiber_iff]), Subcomplex.lift_ι _ _, ?_⟩
+    rw [← cancel_mono (ihomOver p (i ≫ f)).ι, Category.assoc, pre_ι, Subcomplex.lift_ι_assoc]
+    have hh := congrArg (· ≫ sq.fst) h
+    rwa [Category.assoc, hπ₁, Category.assoc, toPullbackObjObj_fst] at hh
+
+open MorphismProperty in
+/-- If every pushout-product of `i` with a monomorphism has the left lifting property
+against `p`, then restriction `pre i` over any diagram `f : K ⟶ B` has the right lifting
+property against all monomorphisms. -/
+lemma rlp_pre_of_pushoutObjObjι {L : SSet.{u}} {i : L ⟶ K}
+    (h : ∀ ⦃A B : SSet.{u}⦄ {j : A ⟶ B} [Mono j]
+      (t : (curriedTensor SSet).PushoutObjObj i j), HasLiftingProperty t.ι p) :
+    (monomorphisms SSet.{u}).rlp (pre (p := p) (f := f) i) := by
+  let sq := Functor.PullbackObjObj.ofHasPullback internalHom i p
+  refine (monomorphisms SSet.{u}).rlp.of_isPullback (isPullback_pre sq) ?_
+  intro A B j (_ : Mono j)
+  let t := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i j
+  exact (internalHomAdjunction₂.hasLiftingProperty_iff t sq).mp (h t)
+
+/-- Restricting relative functors along a monomorphism is an inner fibration when the
+map to the base is an inner fibration. -/
+instance innerFibration_pre {L : SSet.{u}} (i : L ⟶ K) [Mono i] [InnerFibration p] :
+    InnerFibration (pre (p := p) (f := f) i) :=
+  ⟨innerFibrations.of_isPullback (isPullback_pre (.ofHasPullback internalHom i p))
+    (innerFibration_pullbackObjObjπ _).mem⟩
 
 /-- **The relative simplex description of `Fun_B(K, E)`**: its `n`-simplices are the maps
 `K ⊗ Δ[n] ⟶ E` over `f`, that is, whose composite with `p` is the projection to `K` followed
@@ -493,6 +579,16 @@ lemma obj₀Equiv_pre_app_coe {L : SSet.{u}} (i : L ⟶ K) (v : (ihomOver p f : 
     congrArg (fun φ ↦ φ.app _ v) (pre_ι (p := p) i)
   rw [obj₀Equiv_apply_coe, obj₀Equiv_apply_coe, h, ← hg, pre_app_app_ihomObj₀Equiv_symm,
     Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+/-- If restriction along `i` is surjective on vertices over every diagram `f : K ⟶ B`,
+then `i` has the left lifting property against `p`. -/
+lemma hasLiftingProperty_of_surjective_pre {L : SSet.{u}} {i : L ⟶ K}
+    (h : ∀ f : K ⟶ B, Function.Surjective ((pre (p := p) (f := f) i).app (op ⦋0⦌))) :
+    HasLiftingProperty i p where
+  sq_hasLift {a b} sq := by
+    obtain ⟨x, hx⟩ := h b (obj₀Equiv.symm ⟨a, sq.w⟩)
+    refine ⟨⟨{ l := (obj₀Equiv x).val, fac_left := ?_, fac_right := (obj₀Equiv x).property }⟩⟩
+    rw [← obj₀Equiv_pre_app_coe, hx, Equiv.apply_symm_apply]
 
 /-- Restricting a relative simplex to a parameter vertex precomposes its corresponding map
 with the inclusion of that vertex, identifying `K ⊗ Δ[0]` with `K`. This formula rewrites
@@ -560,5 +656,11 @@ lemma fstIso_inv_ι (C : SSet.{u}) :
 end ihomOver
 
 end ihomOver
+
+/-- A section of `p` carries an edge `e` of `B` to an edge lying over `e`. -/
+lemma coherentSections.map_map_edge_obj₀Equiv {E B : SSet.{u}} {p : E ⟶ B}
+    (s : (coherentSections p : SSet) _⦋0⦌) {x y : B _⦋0⦌} (e : Edge x y) :
+    ((e.map (ihomOver.obj₀Equiv s).val).map p).edge = e.edge :=
+  (e.map_map_edge_of_comp_eq (ihomOver.obj₀Equiv s).property).trans (Edge.map_edge _ _)
 
 end SSet

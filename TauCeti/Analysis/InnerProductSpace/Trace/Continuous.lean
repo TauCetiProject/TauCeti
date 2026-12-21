@@ -27,8 +27,8 @@ the second Fréchet derivative (`TauCeti.laplacian_eq_traceL`).
   linear map.
 * `ContinuousLinearMap.traceL_apply_eq_metricTrace`: it is the metric trace
   `LinearMap.BilinMap.metricTrace` of the underlying bilinear map.
-* `ContinuousLinearMap.traceL_apply`: in the standard orthonormal basis it is the sum of the
-  diagonal values.
+* `ContinuousLinearMap.traceL_apply`, `ContinuousLinearMap.traceL_apply_eq_sum`: in the standard
+  orthonormal basis, or in any orthonormal basis, it is the sum of the diagonal values.
 * `ContinuousLinearMap.norm_traceL_apply_le`: `‖traceL H‖ ≤ dim E * ‖H‖`.
 * `ContinuousLinearMap.traceL_flip`, `ContinuousLinearMap.traceL_bilinearComp_linearIsometryEquiv`,
   `TauCeti.traceL_innerSL`: the trace is invariant under transposition and pullback along a linear
@@ -67,13 +67,19 @@ theorem _root_.ContinuousLinearMap.traceL_apply_eq_metricTrace (H : E →L[ℝ] 
     traceL H = LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ H) := by
   rw [traceL, LinearMap.mkContinuous_apply, LinearMap.comp_apply]
 
+/-- In any orthonormal basis `b`, the trace of a bilinear map is the sum of its diagonal values
+`∑ᵢ H bᵢ bᵢ`. -/
+theorem _root_.ContinuousLinearMap.traceL_apply_eq_sum {ι : Type*} [Fintype ι]
+    (H : E →L[ℝ] E →L[ℝ] F) (b : OrthonormalBasis ι ℝ E) :
+    traceL H = ∑ i, H (b i) (b i) := by
+  rw [H.traceL_apply_eq_metricTrace, LinearMap.BilinMap.metricTrace_eq_sum _ b]
+  simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
+
 /-- The trace of a bilinear map is the sum of its diagonal values on the standard orthonormal
 basis. -/
 theorem _root_.ContinuousLinearMap.traceL_apply (H : E →L[ℝ] E →L[ℝ] F) :
-    traceL H = ∑ i, H (stdOrthonormalBasis ℝ E i) (stdOrthonormalBasis ℝ E i) := by
-  rw [H.traceL_apply_eq_metricTrace,
-    LinearMap.BilinMap.metricTrace_eq_sum _ (stdOrthonormalBasis ℝ E)]
-  simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
+    traceL H = ∑ i, H (stdOrthonormalBasis ℝ E i) (stdOrthonormalBasis ℝ E i) :=
+  H.traceL_apply_eq_sum (stdOrthonormalBasis ℝ E)
 
 /-- The trace of a continuous bilinear map is bounded by the dimension of `E` times its norm:
 `‖traceL H‖ ≤ dim E * ‖H‖`. -/

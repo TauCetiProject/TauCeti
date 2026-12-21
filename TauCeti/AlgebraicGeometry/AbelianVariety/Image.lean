@@ -214,7 +214,7 @@ private def imageBaseChangeComparison (f : A ⟶ B) :
   let F := Over.pullback b
   let fL := Hom.baseChange f L
   let i := Hom.baseChange (imageι f) L
-  let hf := Over.Hom.imageOverCongr (baseChange_toOver A L) (baseChange_toOver B L)
+  let hf := Over.Hom.imageOver_congr (baseChange_toOver A L) (baseChange_toOver B L)
     (Hom.toOverHom_baseChange f L)
   let e : (image fL).toOver ≅ ((image f).baseChange L).toOver :=
     eqToIso ((image_toOver fL).trans hf.1) ≪≫
@@ -274,9 +274,6 @@ theorem surjective_of_ne_one_of_dim_eq_zero_or_isIso (f : A ⟶ B) (hf : f ≠ 1
   · have hq : toImage f = 1 := ((isZero_iff_dim_eq_zero (image f)).mpr hz).eq_of_tgt _ _
     exact (hf (by rw [← toImage_imageι f, hq, Hom.one_comp])).elim
   · rw [← toImage_imageι f, Hom.toSchemeHom_comp]
-    let e := asIso (imageι f)
-    have : IsIso (Hom.toSchemeHom (imageι f)) :=
-      isoToScheme_hom e ▸ inferInstanceAs (IsIso (isoToScheme e).hom)
     infer_instance
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

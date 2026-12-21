@@ -58,11 +58,17 @@ which is where the mean value inequality is applied.
 If `g` has derivative `g'` within `s` and `g'` is `α`-Hölder with constant `H` on `s`, then along
 a segment from `x` to `x + w` in `s` the first-order remainder is at most `H ‖w‖^(1 + α)`
 (`HolderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt`).
+
 For a map `g` whose derivative is `L`-Lipschitz on the whole space the remainder is bounded
 globally, with an explicit constant: `‖g (a + b) - g a - Dg(a) b‖ ≤ L ‖b‖²`
-(`LipschitzWith.norm_add_sub_sub_fderiv_le`, the case `α = 1`, `s = univ`). More generally, if
-`‖Dg(a + w) - Dg(a)‖ ≤ φ ‖w‖` for `‖w‖ ≤ ‖b‖` with `φ` monotone on `[0, ‖b‖]`, the remainder is at
-most `∫₀^‖b‖ φ` (`TauCeti.norm_add_sub_sub_fderiv_le_integral`). A `C²` map with
+(`LipschitzWith.norm_add_sub_sub_fderiv_le`, the case `α = 1`, `s = univ`), and between two points
+of a convex set on which the derivative is `L`-Lipschitz the remainder is at most `L ‖y - x‖²`
+(`LipschitzOnWith.norm_sub_sub_fderiv_le`). More generally, if
+`g` is differentiable on the closed ball of radius `‖b‖` about `a` and `‖Dg(a + w) - M‖ ≤ φ ‖w‖`
+for `‖w‖ ≤ ‖b‖`, with `M` continuous linear and `φ` monotone on `[0, ‖b‖]`, then
+`‖g (a + b) - g a - M b‖ ≤ ∫₀^‖b‖ φ` (`TauCeti.norm_add_sub_sub_le_integral`). The case
+`M = Dg(a)` bounds the remainder (`TauCeti.norm_add_sub_sub_fderiv_le_integral`), and `M = 0`
+bounds the increment `‖g (a + b) - g a‖`. A `C²` map with
 bounded second derivative has a Lipschitz derivative (`ContDiff.exists_lipschitzWith_fderiv`). If
 `g` is `C²` with `L`-Lipschitz second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is
 `L ‖b‖²`-Lipschitz, because the second derivative is symmetric
@@ -332,24 +338,34 @@ theorem HolderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt {s : Set E}
   rw [Real.rpow_add' (norm_nonneg w) (by positivity), Real.rpow_one, mul_comm (‖w‖)]
   simpa only [add_sub_cancel_left, mul_assoc] using hmvt
 
+/-- The first-order Taylor remainder between two points of a convex set `s`, of a map
+differentiable at every point of `s` whose derivative is `L`-Lipschitz on `s`, is at most
+`L ‖y - x‖²`. -/
+theorem LipschitzOnWith.norm_sub_sub_fderiv_le {s : Set E} (hL : LipschitzOnWith L (fderiv ℝ g) s)
+    (hg : ∀ y ∈ s, DifferentiableAt ℝ g y) (hs : Convex ℝ s) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
+    ‖g y - g x - fderiv ℝ g x (y - x)‖ ≤ L * ‖y - x‖ ^ 2 := by
+  have h := hL.holderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt
+    (fun z hz ↦ (hg z hz).hasFDerivAt.hasFDerivWithinAt) (x := x) (w := y - x)
+    (by rw [add_sub_cancel]; exact hs.segment_subset hx hy)
+  rwa [add_sub_cancel, NNReal.coe_one, one_add_one_eq_two, Real.rpow_two] at h
+
 /-- The first-order Taylor remainder of a map whose derivative is `L`-Lipschitz is at most
 `L ‖b‖²`. -/
 theorem LipschitzWith.norm_add_sub_sub_fderiv_le (hL : LipschitzWith L (fderiv ℝ g))
     (hg : Differentiable ℝ g) (a b : E) :
     ‖g (a + b) - g a - fderiv ℝ g a b‖ ≤ L * ‖b‖ * ‖b‖ := by
-  have h := (hL.holderWith.holderOnWith univ).norm_image_sub_sub_le_of_hasFDerivWithinAt
-    (fun y _ ↦ (hg y).hasFDerivAt.hasFDerivWithinAt) (subset_univ (segment ℝ a (a + b)))
-  rw [NNReal.coe_one, one_add_one_eq_two, Real.rpow_two, sq, ← mul_assoc] at h
-  exact h
+  simpa [sq, mul_assoc] using (hL.lipschitzOnWith (s := univ)).norm_sub_sub_fderiv_le
+    (fun y _ ↦ hg y) convex_univ (mem_univ a) (mem_univ (a + b))
 
-/-- **The linearization remainder under a modulus for the derivative.** Let `f` be differentiable
-at every point of the closed ball of radius `‖v‖` about `ω`, with
-`‖f'(ω + w) - f'(ω)‖ ≤ φ ‖w‖` for `‖w‖ ≤ ‖v‖` and `φ` monotone on `[0, ‖v‖]`. Then
-`‖f(ω + v) - f(ω) - f'(ω) v‖ ≤ ∫₀^‖v‖ φ`. -/
-theorem TauCeti.norm_add_sub_sub_fderiv_le_integral {f : E → F} (ω v : E) {φ : ℝ → ℝ}
+/-- **The remainder of an affine approximation under a modulus.** Let `f` be differentiable at
+every point of the closed ball of radius `‖v‖` about `ω`, let `L` be a continuous linear map with
+`‖f'(ω + w) - L‖ ≤ φ ‖w‖` for `‖w‖ ≤ ‖v‖`, and let `φ` be monotone on `[0, ‖v‖]`. Then
+`‖f(ω + v) - f(ω) - L v‖ ≤ ∫₀^‖v‖ φ`. For `L = 0` this bounds the increment
+`‖f(ω + v) - f(ω)‖`. -/
+theorem TauCeti.norm_add_sub_sub_le_integral {f : E → F} (ω v : E) (L : E →L[ℝ] F) {φ : ℝ → ℝ}
     (hf : ∀ w, ‖w‖ ≤ ‖v‖ → DifferentiableAt ℝ f (ω + w)) (hφ : MonotoneOn φ (Icc 0 ‖v‖))
-    (hφf : ∀ w, ‖w‖ ≤ ‖v‖ → ‖fderiv ℝ f (ω + w) - fderiv ℝ f ω‖ ≤ φ ‖w‖) :
-    ‖f (ω + v) - f ω - fderiv ℝ f ω v‖ ≤ ∫ t in (0 : ℝ)..‖v‖, φ t := by
+    (hφf : ∀ w, ‖w‖ ≤ ‖v‖ → ‖fderiv ℝ f (ω + w) - L‖ ≤ φ ‖w‖) :
+    ‖f (ω + v) - f ω - L v‖ ≤ ∫ t in (0 : ℝ)..‖v‖, φ t := by
   rcases eq_or_ne v 0 with rfl | hv₀
   · simp
   have hvpos : 0 < ‖v‖ := norm_pos_iff.mpr hv₀
@@ -360,20 +376,20 @@ theorem TauCeti.norm_add_sub_sub_fderiv_le_integral {f : E → F} (ω v : E) {φ
   have htu {t : ℝ} (ht : 0 ≤ t) : ‖t • u‖ = t := by
     rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg ht, hu, mul_one]
   -- The remainder along the segment and its derivative.
-  set R : ℝ → F := fun t ↦ f (ω + t • u) - fderiv ℝ f ω (t • u)
+  set R : ℝ → F := fun t ↦ f (ω + t • u) - L (t • u)
   have hR {t : ℝ} (ht : t ∈ Icc 0 ‖v‖) :
-      HasDerivAt R ((fderiv ℝ f (ω + t • u) - fderiv ℝ f ω) u) t := by
+      HasDerivAt R ((fderiv ℝ f (ω + t • u) - L) u) t := by
     have hl : HasDerivAt (fun s : ℝ ↦ s • u) u t := by
       simpa using (hasDerivAt_id t).smul_const u
     have h₁ := (hf (t • u) ((htu ht.1).trans_le ht.2)).hasFDerivAt.comp_hasDerivAt t
       (hl.const_add ω)
-    have h₂ := (fderiv ℝ f ω).hasFDerivAt.comp_hasDerivAt t hl
+    have h₂ := L.hasFDerivAt.comp_hasDerivAt t hl
     -- `R` is the difference of the two composites.
     exact (h₁.sub h₂).congr_deriv (by simp)
   have hbound : ∀ᵐ t, t ∈ Ioo 0 ‖v‖ → ‖deriv R t‖ ≤ φ t := Filter.Eventually.of_forall
     fun t ht ↦ by
       rw [(hR (Ioo_subset_Icc_self ht)).deriv]
-      calc _ ≤ ‖fderiv ℝ f (ω + t • u) - fderiv ℝ f ω‖ * ‖u‖ := ContinuousLinearMap.le_opNorm _ _
+      calc _ ≤ ‖fderiv ℝ f (ω + t • u) - L‖ * ‖u‖ := ContinuousLinearMap.le_opNorm _ _
         _ ≤ φ t := by
           simpa only [hu, mul_one, htu ht.1.le] using
             hφf (t • u) ((htu ht.1.le).trans_le ht.2.le)
@@ -383,6 +399,16 @@ theorem TauCeti.norm_add_sub_sub_fderiv_le_integral {f : E → F} (ω v : E) {φ
       (fun _ ht ↦ (hR (Ioo_subset_Icc_self ht)).differentiableAt.differentiableWithinAt) hbound
       (hφ.mono (uIcc_of_le hvpos.le).le).intervalIntegrable
   simpa only [R, hscale, zero_smul, add_zero, map_zero, sub_zero, sub_right_comm] using hlin
+
+/-- **The linearization remainder under a modulus for the derivative.** Let `f` be differentiable
+at every point of the closed ball of radius `‖v‖` about `ω`, with
+`‖f'(ω + w) - f'(ω)‖ ≤ φ ‖w‖` for `‖w‖ ≤ ‖v‖` and `φ` monotone on `[0, ‖v‖]`. Then
+`‖f(ω + v) - f(ω) - f'(ω) v‖ ≤ ∫₀^‖v‖ φ`. -/
+theorem TauCeti.norm_add_sub_sub_fderiv_le_integral {f : E → F} (ω v : E) {φ : ℝ → ℝ}
+    (hf : ∀ w, ‖w‖ ≤ ‖v‖ → DifferentiableAt ℝ f (ω + w)) (hφ : MonotoneOn φ (Icc 0 ‖v‖))
+    (hφf : ∀ w, ‖w‖ ≤ ‖v‖ → ‖fderiv ℝ f (ω + w) - fderiv ℝ f ω‖ ≤ φ ‖w‖) :
+    ‖f (ω + v) - f ω - fderiv ℝ f ω v‖ ≤ ∫ t in (0 : ℝ)..‖v‖, φ t :=
+  TauCeti.norm_add_sub_sub_le_integral ω v _ hf hφ hφf
 
 /-- A `C²` map whose second iterated derivative is bounded has a Lipschitz derivative. -/
 theorem ContDiff.exists_lipschitzWith_fderiv (hg : ContDiff ℝ 2 g)

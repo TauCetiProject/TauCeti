@@ -6,6 +6,8 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
+import Mathlib.AlgebraicGeometry.Pullbacks
 
 /-!
 # Open immersions: ranges, stalks, and sections
@@ -27,11 +29,40 @@ An open immersion out of an empty scheme has empty range
 Composing an open immersion with a further morphism gives an isomorphism exactly when the
 inclusion of its image gives an isomorphism with the same morphism
 (`AlgebraicGeometry.Scheme.Hom.isIso_opensRange_ι_comp_iff`).
+
+The range of a composite `g ≫ x` lies in the range of `x`
+(`AlgebraicGeometry.Scheme.Hom.range_comp_subset_range`).
+
+Changing the second factor of a fibre product by an open immersion induces an open immersion
+(`AlgebraicGeometry.isOpenImmersion_pullback_mapSnd`).
+
+For an open immersion `f : Y ⟶ X` of schemes over `S`, the morphisms `T ⟶ Y` over `S` are the
+morphisms `T ⟶ X` over `S` landing in the range of `f`
+(`TauCeti.AlgebraicGeometry.overHomEquivOfIsOpenImmersion`).
+
+An open `W` of `X` maps to `Y` by an open immersion whenever it is covered by the preimages of
+opens of `Y` over which `g : X ⟶ Y` restricts to an open immersion
+(`AlgebraicGeometry.Scheme.Hom.isOpenImmersion_ι_comp_of_le_iSup`).
+
+A monomorphism over a base is an open immersion when factoring through it is equivalent to
+having range in a fixed open subset (`CategoryTheory.Over.Hom.isOpenImmersion_of_factorsThrough`).
 -/
 
 public section
 
 open CategoryTheory Limits
+
+namespace AlgebraicGeometry
+
+/-- Changing the second factor of a fibre product by an open immersion gives an
+open immersion of the fibre products. -/
+instance isOpenImmersion_pullback_mapSnd {X Y S T : Scheme} (π : T ⟶ S) (f : Y ⟶ S)
+    (g : X ⟶ S) (i : X ⟶ Y) (hi : i ≫ f = g) [IsOpenImmersion i] :
+    IsOpenImmersion (pullback.mapSnd π f g i hi) := by
+  rw [pullback.mapSnd_def]
+  infer_instance
+
+end AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme
 
@@ -61,6 +92,17 @@ theorem Hom.app_eq_zero_iff {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
   -- both sides restrict along the inclusion `j ''ᵁ (j ⁻¹ᵁ W) ≤ W`, with different proofs
   rfl
 
+/-- The section isomorphisms of an open immersion commute with restriction of sections.
+Adapted from [jizhi-de-jichi's formalization](https://github.com/TauCetiProject/TauCeti/pull/46534).
+-/
+@[simp]
+theorem Hom.appIso_hom_naturality_apply {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
+    {U V : X.Opens} (i : V ⟶ U) (s : Γ(Y, f ''ᵁ U)) :
+    (f.appIso V).hom (Y.presheaf.map (f.opensFunctor.map i).op s) =
+      X.presheaf.map i.op ((f.appIso U).hom s) := by
+  simpa only [CommRingCat.comp_apply, Quiver.Hom.unop_op] using
+    congrArg (fun g : Γ(Y, f ''ᵁ U) ⟶ Γ(X, V) ↦ g s) (f.appIso_hom_naturality i.op)
+
 /-- An open immersion out of an empty scheme has empty range. -/
 @[simp]
 lemma Hom.opensRange_eq_bot_of_isEmpty {U X : Scheme.{u}} [IsEmpty U] (j : U ⟶ X)
@@ -74,4 +116,89 @@ theorem Hom.isIso_opensRange_ι_comp_iff {U X S : Scheme.{u}} (s : U ⟶ X)
     [IsOpenImmersion s] (f : X ⟶ S) : IsIso (s.opensRange.ι ≫ f) ↔ IsIso (s ≫ f) := by
   rw [← s.isoOpensRange_inv_comp, Category.assoc, isIso_comp_left_iff]
 
+/-- The range of a composite of scheme morphisms lies in the range of the second morphism. -/
+theorem Hom.range_comp_subset_range {T Y X : Scheme.{u}} (g : T ⟶ Y) (x : Y ⟶ X) :
+    Set.range (g ≫ x) ⊆ Set.range x := by
+  rw [Scheme.Hom.comp_base, TopCat.coe_comp]
+  exact Set.range_comp_subset_range _ _
+
+/-- If an open `W` of `X` is covered by the preimages of opens `U k` of `Y` over which
+`g : X ⟶ Y` restricts to an open immersion, then `W → X → Y` is an open immersion. -/
+theorem Hom.isOpenImmersion_ι_comp_of_le_iSup {X Y : Scheme.{u}} (g : X ⟶ Y) {ι : Type*}
+    (U : ι → Y.Opens) (W : X.Opens) (hW : W ≤ ⨆ k, g ⁻¹ᵁ U k)
+    (h : ∀ k, IsOpenImmersion (g ∣_ U k)) :
+    IsOpenImmersion (W.ι ≫ g) := by
+  apply IsZariskiLocalAtTarget.of_range_subset_iSup (P := @IsOpenImmersion) U
+  · rintro _ ⟨x, rfl⟩
+    obtain ⟨k, hk⟩ := TopologicalSpace.Opens.mem_iSup.mp (hW x.property)
+    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨k, hk⟩
+  · intro k
+    have := h k
+    have : IsOpenImmersion ((W.ι ∣_ (g ⁻¹ᵁ U k)) ≫ (g ∣_ U k)) := inferInstance
+    exact morphismRestrict_comp W.ι g (U k) ▸ this
+
 end AlgebraicGeometry.Scheme
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+/-- Morphisms over `S` into the source of an open immersion `f : Y ⟶ X` are the morphisms into `X`
+landing in its image. -/
+noncomputable def overHomEquivOfIsOpenImmersion
+    {S : Scheme.{u}} {T Y X : Over S} (f : Y ⟶ X) [IsOpenImmersion f.left] :
+    (T ⟶ Y) ≃ { x : T ⟶ X // Set.range x.left ⊆ Set.range f.left } where
+  toFun y := ⟨y ≫ f, Scheme.Hom.range_comp_subset_range y.left f.left⟩
+  invFun x := Over.homMk (IsOpenImmersion.lift f.left x.val.left x.property) (by
+    rw [← Over.w f, IsOpenImmersion.lift_fac_assoc]
+    exact Over.w x.val)
+  left_inv y := by
+    ext1
+    exact (IsOpenImmersion.lift_uniq f.left _ _ y.left rfl).symm
+  right_inv x := Subtype.ext (Over.OverMorphism.ext (IsOpenImmersion.lift_fac _ _ _))
+
+@[simp]
+theorem overHomEquivOfIsOpenImmersion_apply_coe
+    {S : Scheme.{u}} {T Y X : Over S} (f : Y ⟶ X) [IsOpenImmersion f.left] (y : T ⟶ Y) :
+    (overHomEquivOfIsOpenImmersion f y).val = y ≫ f :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+theorem overHomEquivOfIsOpenImmersion_symm_comp
+    {S : Scheme.{u}} {T Y X : Over S} (f : Y ⟶ X) [IsOpenImmersion f.left]
+    (x : { x : T ⟶ X // Set.range x.left ⊆ Set.range f.left }) :
+    (overHomEquivOfIsOpenImmersion f).symm x ≫ f = x.val :=
+  congrArg Subtype.val ((overHomEquivOfIsOpenImmersion f).apply_symm_apply x)
+
+end TauCeti.AlgebraicGeometry
+
+namespace CategoryTheory.Over
+
+open AlgebraicGeometry TauCeti.AlgebraicGeometry
+
+/-- A monomorphism over `S` is an open immersion if its factorization functor is given by
+the condition that the range lies in a fixed open `U` of the target. -/
+theorem Hom.isOpenImmersion_of_factorsThrough {S : Scheme.{u}} {A Y : Over S}
+    (ψ : A ⟶ Y) [Mono ψ] (U : Y.left.Opens)
+    (hfactor : ∀ {W : Over S} (a : W ⟶ Y),
+      (∃ c : W ⟶ A, c ≫ ψ = a) ↔ Set.range a.left ⊆ U) : IsOpenImmersion ψ.left := by
+  let Uo : Over S := Over.mk (U.ι ≫ Y.hom)
+  let ιU : Uo ⟶ Y := Over.homMk U.ι rfl
+  have hιU : Set.range ιU.left ⊆ U := U.range_ι.le
+  obtain ⟨c, hc⟩ := (hfactor ιU).mpr hιU
+  have hψU : Set.range ψ.left ⊆ Set.range U.ι := by
+    rw [U.range_ι]
+    exact (hfactor ψ).mp ⟨𝟙 _, Category.id_comp _⟩
+  have : IsOpenImmersion ιU.left := (inferInstance : IsOpenImmersion U.ι)
+  let d : A ⟶ Uo := (overHomEquivOfIsOpenImmersion ιU).symm ⟨ψ, hψU⟩
+  have hd : d ≫ ιU = ψ := overHomEquivOfIsOpenImmersion_symm_comp ιU ⟨ψ, hψU⟩
+  have hdc : d ≫ c = 𝟙 A := (cancel_mono ψ).1
+    (by rw [Category.assoc, hc, hd, Category.id_comp])
+  have hcd : c ≫ d = 𝟙 Uo := (cancel_mono ιU).1
+    (by rw [Category.assoc, hd, hc, Category.id_comp])
+  have : IsIso d := ⟨c, hdc, hcd⟩
+  have : IsIso d.left := (Over.forget _).map_isIso d
+  simp only [← hd, Over.comp_left, ιU, Over.homMk_left]
+  infer_instance
+
+end CategoryTheory.Over

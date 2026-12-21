@@ -47,7 +47,7 @@ space contains such a family, which gives coordinates on the space.
 * `Module.Dual.linearIndependent_iff_apply_basis`: a family of forms is linearly independent
   exactly when the family of its coefficient vectors with respect to a basis is.
 * `Module.Dual.eval_eq_applyₗ`: evaluation into the double dual is `LinearMap.applyₗ`.
-* `Module.Dual.linearIndependent_proj` and `Module.Dual.span_range_proj_eq_top`: the coordinate
+* `Module.Dual.linearIndependent_proj` and `Module.Dual.span_range_proj`: the coordinate
   projections on `ι → R` are linearly independent in the dual space, and span it when `ι` is
   finite.
 * `Module.Dual.apply_eq_mul_apply_of_nonneg`: over an ordered ring, if `f x = 1`, a functional `g`
@@ -104,6 +104,8 @@ space contains such a family, which gives coordinates on the space.
   ordered division ring, any two linear functionals are both nonpositive at some nonzero vector.
 * `Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot`: on a finite-dimensional space, a family
   of functionals with no common zero but `0` contains `finrank K V` members that form coordinates.
+* `Module.Dual.exists_eq_sum_smul_of_iInf_ker_le_ker`: on a finite-dimensional space, a functional
+  vanishing on the common kernel of a family of functionals is a finite combination of its members.
 * `Matrix.of_apply_eq_mul_transpose_toMatrix'_pi` and `Matrix.det_of_apply_eq_det_mul_det_pi`:
   evaluating linear forms `l` on `ι → R` against vectors `x` multiplies `Matrix.of x` on the right
   by `(LinearMap.toMatrix' (LinearMap.pi l))ᵀ`, so for `#ι` forms and `#ι` vectors its determinant
@@ -182,18 +184,26 @@ theorem linearIndependent_proj :
   refine linearIndependent_iff'ₛ.mpr fun s l₁ l₂ h j hj ↦ ?_
   simpa [hj, Pi.single_apply] using LinearMap.congr_fun h (Pi.single j (1 : R))
 
-/-- The coordinate projections on `ι → R` span the dual space when `ι` is finite. -/
-theorem span_range_proj_eq_top [Finite ι] :
-    Submodule.span R (Set.range fun i : ι ↦ (LinearMap.proj i : Dual R (ι → R))) = ⊤ := by
-  classical
-  have h : ⇑(Pi.basisFun R ι).dualBasis = fun i ↦ (LinearMap.proj i : Dual R (ι → R)) := by
-    ext i x
-    simp
-  exact h ▸ (Pi.basisFun R ι).dualBasis.span_eq
-
 end Proj
 
 end CommSemiring
+
+/-- Replacing a coordinate projection by a form that is nonzero on the corresponding standard
+basis vector gives a linearly independent family. -/
+theorem linearIndependent_update_proj {R ι : Type*} [CommRing R] [IsDomain R] [Finite ι]
+    [DecidableEq ι] (l : Dual R (ι → R)) (j : ι) (hl : l (Pi.single j 1) ≠ 0) :
+    LinearIndependent R (Function.update LinearMap.proj j l) := by
+  have := Fintype.ofFinite ι
+  let e := Pi.basisFun R ι
+  have hproj : ⇑e.dualBasis = LinearMap.proj := by
+    ext i x
+    simp [e]
+  have hcoeff : e.dualBasis.repr l j ≠ 0 := by
+    simpa only [e, Basis.dualBasis_repr, Pi.basisFun_apply] using hl
+  rw [← hproj]
+  exact e.dualBasis.linearIndependent.update j l
+    ⟨1, one_mem _, e.dualBasis.repr l, mem_nonZeroDivisors_iff_ne_zero.mpr hcoeff,
+      by rw [one_smul, Basis.linearCombination_repr]⟩
 
 section OrderedCommRing
 
@@ -375,6 +385,14 @@ theorem mul_apply_eq_mul_apply_of_ker_le_ker {f g : Dual K V}
   simp only [LinearMap.smul_apply, smul_eq_mul]
   ring
 
+/-- Two forms with nested kernels that are both positive on one vector have the same
+positive half-space. -/
+theorem pos_iff_of_ker_le_ker [LinearOrder K] [IsStrictOrderedRing K]
+    {f g : Dual K V} {r : V} (v : V) (hf : 0 < f r) (hg : 0 < g r)
+    (h : f.ker ≤ g.ker) : 0 < f v ↔ 0 < g v := by
+  rw [← mul_pos_iff_of_pos_left hg,
+    ← mul_apply_eq_mul_apply_of_ker_le_ker h r v, mul_pos_iff_of_pos_left hf]
+
 end Field
 
 /-- The coordinate forms span the dual of `R^ι`. -/
@@ -503,7 +521,7 @@ theorem forall_dual_apply_mem_iff {R M : Type*} [Semiring R] [AddCommMonoid M] [
     obtain ⟨s, hs⟩ := Module.Projective.out (R := R) (P := M)
     rw [← hs m, Finsupp.linearCombination_apply]
     exact Submodule.sum_mem _ fun x _ ↦
-      Submodule.smul_mem_smul (h (Finsupp.lapply x ∘ₗ s)) Submodule.mem_top
+      Submodule.smul_mem_smul (h (FunLike.evalLinearMap R (M →₀ R) x ∘ₗ s)) Submodule.mem_top
   · exact φ.apply_mem_of_mem_smul_top hm
 
 end Module
@@ -566,14 +584,14 @@ variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [DecidableEq �
 coordinate on the span of the family. -/
 theorem exists_dual_forall_apply_eq_ite {v : ι → V} (hv : LinearIndependent K v) :
     ∃ f : ι → Dual K V, ∀ i j, f i (v j) = if i = j then 1 else 0 := by
-  choose f hf using fun i ↦ LinearMap.exists_extend ((Finsupp.lapply i).comp hv.repr)
+  choose f hf using fun i ↦
+    LinearMap.exists_extend ((FunLike.evalLinearMap K (ι →₀ K) i).comp hv.repr)
   refine ⟨f, fun i j ↦ ?_⟩
   have hj : v j ∈ Submodule.span K (Set.range v) := Submodule.subset_span ⟨j, rfl⟩
   have := LinearMap.congr_fun (hf i) ⟨v j, hj⟩
   rw [LinearMap.comp_apply, Submodule.subtype_apply] at this
   rw [this, LinearMap.comp_apply, hv.repr_eq_single j _ rfl,
-    Finsupp.lapply_apply, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
+    FunLike.evalLinearMap_apply, Finsupp.single_apply]
 
 /-- On a finite-dimensional space, a linearly independent family of functionals has a
 **biorthogonal family of vectors**: `f i (v j)` is `1` for `i = j` and `0` otherwise. -/
@@ -722,6 +740,46 @@ theorem exists_bijective_pi_of_iInf_ker_eq_bot [FiniteDimensional K V] (L : ι �
       (hli.comp _ e.symm.injective).eq_zero_of_forall_apply_eq_zero (by simp) fun i ↦
         congrFun hx i
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by simp)).mp hinj⟩
+
+/-- **A finite separating subfamily.** If a linear map `P` has finite-dimensional kernel and a
+family `L` of functionals separates that kernel, then finitely many members of `L` already
+separate all of `V` together with `P`: there is a finite `s` such that two vectors with the same
+image under `P` and the same values under every `L i`, `i ∈ s`, are equal. The ambient space need
+not be finite-dimensional, and no cardinality assumption is made on the index type. -/
+theorem exists_finset_forall_eq_of_separating_ker {U : Type*} [AddCommGroup U] [Module K U]
+    (P : V →ₗ[K] U) [FiniteDimensional K (LinearMap.ker P)] (L : ι → Dual K V)
+    (hsep : ∀ x : V, P x = 0 → (∀ i, L i x = 0) → x = 0) :
+    ∃ s : Finset ι, ∀ F G : V, P F = P G → (∀ i ∈ s, L i F = L i G) → F = G := by
+  classical
+  set W := LinearMap.ker P with hW
+  let restrict : ι → Dual K W := fun i ↦ (L i).domRestrict W
+  have hker : ⨅ i, LinearMap.ker (restrict i) = ⊥ := by
+    refine le_antisymm (fun x hx ↦ ?_) bot_le
+    rw [Submodule.mem_bot]
+    refine Subtype.ext (hsep x x.property fun i ↦ ?_)
+    exact LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp hx i)
+  obtain ⟨c, hc⟩ := exists_bijective_pi_of_iInf_ker_eq_bot restrict hker
+  refine ⟨Finset.image c Finset.univ, fun F G hP hL ↦ ?_⟩
+  have hmem : F - G ∈ W := by simp [hW, hP]
+  have hpi : LinearMap.pi (restrict ∘ c) ⟨F - G, hmem⟩ = 0 := by
+    funext i
+    simp only [LinearMap.pi_apply, Function.comp_apply, restrict, LinearMap.domRestrict_apply,
+      Pi.zero_apply, map_sub]
+    rw [hL (c i) (Finset.mem_image_of_mem c (Finset.mem_univ i)), sub_self]
+  have hx0 : (⟨F - G, hmem⟩ : W) = 0 :=
+    hc.injective (by simpa only [map_zero] using hpi)
+  exact sub_eq_zero.mp (congrArg Subtype.val hx0)
+
+/-- **Functionals vanishing on a common kernel are finite combinations.** On a finite-dimensional
+space, a functional `f` vanishing wherever all members of a family `L` vanish is a finite linear
+combination `∑ j, c j • L (p j)` of members of the family. -/
+theorem exists_eq_sum_smul_of_iInf_ker_le_ker [FiniteDimensional K V] (L : ι → Dual K V)
+    {f : Dual K V} (h : ⨅ i, LinearMap.ker (L i) ≤ LinearMap.ker f) :
+    ∃ (n : ℕ) (p : Fin n → ι) (c : Fin n → K), f = ∑ j, c j • L (p j) := by
+  obtain ⟨n, c, g, hg⟩ :=
+    Submodule.mem_span_set'.1 (FiniteDimensional.mem_span_of_iInf_ker_le_ker h)
+  choose p hp using fun j ↦ (g j).property
+  exact ⟨n, p, c, by simp only [hp, hg]⟩
 
 /-- In a module of rank greater than one over a linearly ordered division ring, any two linear
 functionals admit a nonzero vector on which both are nonpositive. -/

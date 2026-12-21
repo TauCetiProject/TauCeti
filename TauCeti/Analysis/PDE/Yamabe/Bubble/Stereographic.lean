@@ -78,8 +78,13 @@ private theorem hasMFDerivAt_stereographic'_symm_smul_sub (v : sphere (0 : E) 1)
       ((mfderiv (𝓡 n) (𝓡 n) (stereographic' n v).symm ((2 / t) • (x - b))).comp
         ((2 / t) • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin n)))) := by
   have hA : HasMFDerivAt (𝓡 n) (𝓡 n) (fun y ↦ (2 / t) • (y - b)) x
-      ((2 / t) • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin n))) :=
-    (((hasFDerivAt_id x).sub_const b).const_smul (2 / t)).hasMFDerivAt
+      ((2 / t) • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin n))) := by
+    -- State the Fréchet derivative first: elaborating it against the manifold derivative's
+    -- expected type does not find the scalar-action instances of the model space.
+    have h : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin n) ↦ (2 / t) • (y - b))
+        ((2 / t) • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin n))) x :=
+      ((hasFDerivAt_id x).sub_const b).const_smul (2 / t)
+    exact h.hasMFDerivAt
   have hsymm : MDifferentiableAt (𝓡 n) (𝓡 n) (stereographic' n v).symm ((2 / t) • (x - b)) :=
     mdifferentiableAt_atlas_symm (e := stereographic' n v) (Exists.intro v rfl) (by simp)
   exact hsymm.hasMFDerivAt.comp x hA

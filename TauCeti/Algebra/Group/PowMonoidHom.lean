@@ -56,7 +56,10 @@ of `G`.
   `Gⁿ = G` iff `n` is prime to the order of `G`.
 * `TauCeti.range_powMonoidHom_gcd`, and its additive counterpart: the `d`-th powers of a
   commutative group with `y ^ n = 1` for all `y` are the `gcd(n, d)`-th powers.
+* `TauCeti.range_powMonoidHom_sup_range_powMonoidHom`, and its additive counterpart: in a
+  commutative group, the products of an `m`-th and an `n`-th power are the `gcd(m, n)`-th powers.
 * `TauCeti.square_eq_range_powMonoidHom`: `G²` is the range of the squaring homomorphism.
+* `TauCeti.quotient_square_sq_eq_one`: every element of `G ⧸ G²` has square `1`.
 * `MonoidHom.square_le_comap`: `G² ≤ (H²).comap f` for a homomorphism `f : G →* H`.
 * `MonoidHom.bijective_comp_of_ker_le_range_powMonoidHom`: precomposition with a surjection whose
   kernel lies in `Gᵏ` is a bijection on homomorphisms into a group of exponent dividing `k`.
@@ -158,6 +161,14 @@ theorem powMonoidHom_range_eq_top_iff_coprime {G : Type*} [CommGroup G] [Finite 
     obtain ⟨x, hx⟩ := h.pow_left_bijective.surjective g
     exact ⟨x, by rw [powMonoidHom_apply]; exact hx⟩
 
+/-- If `d ∣ n`, every `n`-th power is a `d`-th power. -/
+@[to_additive /-- If `d ∣ n`, every `n`-th multiple is a `d`-th multiple. -/]
+theorem range_powMonoidHom_le_of_dvd {G : Type*} [CommGroup G] {d n : ℕ} (h : d ∣ n) :
+    (powMonoidHom n : G →* G).range ≤ (powMonoidHom d : G →* G).range := by
+  rintro _ ⟨y, rfl⟩
+  refine ⟨y ^ (n / d), ?_⟩
+  rw [powMonoidHom_apply, powMonoidHom_apply, ← pow_mul, Nat.div_mul_cancel h]
+
 /-- In a commutative group all of whose elements satisfy `y ^ n = 1`, the `d`-th powers are
 exactly the `gcd(n, d)`-th powers. For a group of order `N` this applies with `n = N` (Mathlib's
 `pow_card_eq_one'`). -/
@@ -175,10 +186,24 @@ theorem range_powMonoidHom_gcd {G : Type*} [CommGroup G] {n : ℕ} (hn : ∀ y :
     simp only [powMonoidHom_apply, hb, ← zpow_natCast y (n.gcd d), Nat.gcd_eq_gcd_ab, zpow_add,
       ha, one_mul]
   -- Every `d`-th power is a `gcd(n, d)`-th power since `gcd(n, d)` divides `d`.
-  · rintro _ ⟨y, rfl⟩
-    refine ⟨y ^ (d / n.gcd d), ?_⟩
-    rw [powMonoidHom_apply, powMonoidHom_apply, ← pow_mul,
-      Nat.div_mul_cancel (Nat.gcd_dvd_right _ _)]
+  · exact range_powMonoidHom_le_of_dvd (Nat.gcd_dvd_right _ _)
+
+/-- **The products of an `m`-th and an `n`-th power are exactly the `gcd(m, n)`-th powers** in a
+commutative group: by Bézout's identity, `y ^ gcd(m, n) = (y ^ a) ^ m * (y ^ b) ^ n` for integers
+`a`, `b` with `gcd(m, n) = m * a + n * b`. -/
+@[to_additive /-- **The sums of an `m`-th and an `n`-th multiple are exactly the `gcd(m, n)`-th
+multiples** in an additive commutative group, by Bézout's identity. -/]
+theorem range_powMonoidHom_sup_range_powMonoidHom {G : Type*} [CommGroup G] (m n : ℕ) :
+    (powMonoidHom m : G →* G).range ⊔ (powMonoidHom n : G →* G).range =
+      (powMonoidHom (m.gcd n) : G →* G).range := by
+  refine le_antisymm (sup_le
+    (range_powMonoidHom_le_of_dvd (Nat.gcd_dvd_left m n))
+    (range_powMonoidHom_le_of_dvd (Nat.gcd_dvd_right m n))) ?_
+  rintro _ ⟨y, rfl⟩
+  have hy : y ^ m.gcd n = (y ^ m.gcdA n) ^ m * (y ^ m.gcdB n) ^ n := by
+    simp only [← zpow_natCast, Nat.gcd_eq_gcd_ab, zpow_add, ← zpow_mul, mul_comm]
+  rw [powMonoidHom_apply, hy]
+  exact Subgroup.mul_mem_sup ⟨_, rfl⟩ ⟨_, rfl⟩
 
 /-- In a commutative group, Mathlib's subgroup of squares agrees with the range of the
 squaring homomorphism. -/
@@ -186,6 +211,13 @@ theorem square_eq_range_powMonoidHom {G : Type*} [CommGroup G] :
     Subgroup.square G = (powMonoidHom 2 : G →* G).range := by
   ext g
   simp [isSquare_iff_exists_sq, eq_comm]
+
+/-- **`2` kills the square classes**: every element of `G ⧸ G²` has square `1`. -/
+@[simp]
+theorem quotient_square_sq_eq_one {G : Type*} [CommGroup G] (x : G ⧸ Subgroup.square G) :
+    x ^ 2 = 1 := by
+  induction x using QuotientGroup.induction_on with
+  | H g => rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]; exact ⟨g, sq g⟩
 
 /-- A monoid homomorphism of commutative groups carries squares to squares, so the subgroup of
 squares of the source lands inside the preimage of the subgroup of squares of the target. This is

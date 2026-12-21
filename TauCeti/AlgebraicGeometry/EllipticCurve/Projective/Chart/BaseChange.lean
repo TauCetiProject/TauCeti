@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
-public import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.RingTheory.TensorProduct.AlgEquiv
+import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
 /-!
 # Base change of the standard Weierstrass charts
@@ -22,8 +23,8 @@ These comparisons give the affine pieces of base change for the projective cubic
 Its functoriality laws are `TauCeti.chartRingMap_id`,
 `TauCeti.chartRingMap_comp_chartRingMap`, and `TauCeti.chartRingMap_chartRingMap`.
 
-The construction uses Mathlib's `Algebra.TensorProduct.tensorQuotientEquiv` and
-`MvPolynomial.algebraTensorAlgEquiv`.
+The construction specializes `MvPolynomial.isBaseChange_quotientMap_mapAlgHom` to the chart
+relations and uses `IsBaseChange.algEquiv`.
 
 ## References
 
@@ -77,46 +78,24 @@ section Algebra
 
 variable [Algebra R S]
 
-private theorem map_chartIdeal_tensor :
-    Ideal.span (Set.range ((W.map (algebraMap R S)).chartRelation i)) =
-      ((Ideal.span (Set.range (W.chartRelation i))).map
-        (Algebra.TensorProduct.includeRight (A := S) (R := R))).map
-          (↑(MvPolynomial.algebraTensorAlgEquiv (σ := Fin 3) R S) :
-            S ⊗[R] MvPolynomial (Fin 3) R →+* MvPolynomial (Fin 3) S) := by
-  simp only [Ideal.map_span, ← Set.range_comp, Function.comp_def,
-    Algebra.TensorProduct.includeRight_apply]
-  apply congrArg Ideal.span
-  apply congrArg Set.range
-  funext k
-  symm
-  exact (MvPolynomial.algebraTensorAlgEquiv_tmul (σ := Fin 3) (R := R) (A := S)
-    1 (W.chartRelation i k)).trans (by simp)
-
 /-- Arbitrary scalar extension commutes with the coordinate ring of each standard affine chart
 of the projective Weierstrass cubic. -/
 noncomputable def chartRingBaseChangeEquiv :
     S ⊗[R] W.ChartRing i ≃ₐ[S] (W.map (algebraMap R S)).ChartRing i :=
-  (Algebra.TensorProduct.tensorQuotientEquiv (R := R) S (MvPolynomial (Fin 3) R) S
-    (Ideal.span (Set.range (W.chartRelation i)))).trans
-      (Ideal.quotientEquivAlg _ _ (MvPolynomial.algebraTensorAlgEquiv R S)
-        (W.map_chartIdeal_tensor i))
-
-/-- The chart comparison sends `s ⊗ [p]` to `s • [map p]`. -/
-private theorem chartRingBaseChangeEquiv_tmul_mk (s : S) (p : MvPolynomial (Fin 3) R) :
-    W.chartRingBaseChangeEquiv i (s ⊗ₜ[R] Ideal.Quotient.mk _ p) =
-      s • Ideal.Quotient.mk _ (MvPolynomial.map (algebraMap R S) p) := by
-  rw [chartRingBaseChangeEquiv, AlgEquiv.trans_apply,
-    Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul, Ideal.quotientEquivAlg_mk,
-    MvPolynomial.algebraTensorAlgEquiv_tmul]
-  exact map_smul (Ideal.Quotient.mkₐ S _) s _
+  (MvPolynomial.isBaseChange_quotientMap_mapAlgHom
+    (Ideal.span (Set.range (W.chartRelation i)))
+    (Ideal.span (Set.range ((W.map (algebraMap R S)).chartRelation i)))
+    (W.map_span_chartRelation i (algebraMap R S)).symm).algEquiv
 
 /-- On pure tensors, the comparison uses the coefficient-extension map on chart rings. -/
 @[simp]
 theorem chartRingBaseChangeEquiv_tmul (s : S) (x : W.ChartRing i) :
     W.chartRingBaseChangeEquiv i (s ⊗ₜ[R] x) =
       s • W.chartRingMap i (algebraMap R S) x := by
+  rw [chartRingBaseChangeEquiv, IsBaseChange.algEquiv_tmul]
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-  simpa only [chartRingMap_mk] using W.chartRingBaseChangeEquiv_tmul_mk i s p
+  rw [Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk, mapAlgHom_apply, chartRingMap_mk,
+    Algebra.toRingHom_ofId]
 
 /-- The inverse comparison recovers the original chart element as `1 ⊗ x` from its
 coefficient extension. -/

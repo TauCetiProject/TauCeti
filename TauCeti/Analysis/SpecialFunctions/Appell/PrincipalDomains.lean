@@ -29,11 +29,15 @@ and proves their basic topology.
 * `Complex.isOpen_appellDomain1`, `Complex.starConvex_appellDomain1`,
   `Complex.isConnected_appellDomain1`: `appellDomain1` is open, star-shaped about `0` and
   connected.
-* `Complex.appellBidisc_subset_appellDomain1`: the bidisc `max(‖x‖, ‖y‖) < 1` lies in
-  `appellDomain1`.
+* `Complex.appellBidisc_subset_appellDomain1`, `Complex.appellSimplex_subset_appellDomain1`:
+  the bidisc `max(‖x‖, ‖y‖) < 1`, and hence the simplex `‖x‖ + ‖y‖ < 1`, lie in `appellDomain1`.
 * `Complex.isOpen_appellDomain2`, `Complex.starConvex_appellDomain2`,
   `Complex.isConnected_appellDomain2`: `appellDomain2` is open, star-shaped about `0` and
   connected.
+* `Complex.appellSimplex_subset_appellDomain2`: the simplex `‖x‖ + ‖y‖ < 1` lies in
+  `appellDomain2`.
+
+So each principal domain contains the simplex, on which all three series converge.
 
 ## References
 
@@ -90,6 +94,10 @@ theorem appellBidisc_subset_appellDomain1 : appellBidisc ⊆ appellDomain1 := fu
   rw [mem_appellBidisc] at hp
   exact ⟨one_sub_mem_slitPlane_of_norm_lt_one hp.1, one_sub_mem_slitPlane_of_norm_lt_one hp.2⟩
 
+/-- The simplex `‖x‖ + ‖y‖ < 1` lies in `appellDomain1`. -/
+theorem appellSimplex_subset_appellDomain1 : appellSimplex ⊆ appellDomain1 :=
+  appellSimplex_subset_appellBidisc.trans appellBidisc_subset_appellDomain1
+
 /-- The principal domain of Appell's `F₂`: the pairs `(x, y)` with `1 - u x - v y` off
 `(-∞, 0]` for all `u, v ∈ [0, 1]`. -/
 def appellDomain2 : Set (ℂ × ℂ) :=
@@ -133,5 +141,35 @@ theorem zero_mem_appellDomain2 : (0 : ℂ × ℂ) ∈ appellDomain2 := by
 /-- `appellDomain2` is connected. -/
 theorem isConnected_appellDomain2 : IsConnected appellDomain2 :=
   (starConvex_appellDomain2.isPathConnected zero_mem_appellDomain2).isConnected
+
+/-- The simplex `‖x‖ + ‖y‖ < 1` lies in `appellDomain2`: there
+`‖u x + v y‖ ≤ ‖x‖ + ‖y‖ < 1` for `u, v ∈ [0, 1]`. -/
+theorem appellSimplex_subset_appellDomain2 : appellSimplex ⊆ appellDomain2 := fun p hp => by
+  rw [mem_appellSimplex] at hp
+  rw [mem_appellDomain2]
+  intro u hu v hv
+  rw [sub_sub]
+  refine one_sub_mem_slitPlane_of_norm_lt_one ((norm_add_le _ _).trans_lt ?_)
+  have hu' : ‖(u : ℂ) * p.1‖ ≤ ‖p.1‖ := by
+    rw [norm_mul, norm_real, Real.norm_of_nonneg hu.1]
+    exact mul_le_of_le_one_left (norm_nonneg _) hu.2
+  have hv' : ‖(v : ℂ) * p.2‖ ≤ ‖p.2‖ := by
+    rw [norm_mul, norm_real, Real.norm_of_nonneg hv.1]
+    exact mul_le_of_le_one_left (norm_nonneg _) hv.2
+  linarith
+
+/-- `(9/10, 9/10)` lies in `appellDomain1` but not in `appellDomain2`, since
+`1 - 9/10 - 9/10 < 0`: the principal domain of `F₂` is smaller than that of `F₁` and `F₃`. -/
+example : ((9 / 10 : ℂ), (9 / 10 : ℂ)) ∈ appellDomain1 \ appellDomain2 := by
+  refine ⟨by norm_num [mem_slitPlane_iff], fun h => ?_⟩
+  have := h 1 ⟨zero_le_one, le_rfl⟩ 1 ⟨zero_le_one, le_rfl⟩
+  norm_num [mem_slitPlane_iff] at this
+
+/-- `(0, -2)` lies in both principal domains, outside the bidisc where the series of `F₁` and
+`F₃` converge. -/
+example : ((0 : ℂ), (-2 : ℂ)) ∈ (appellDomain1 ∩ appellDomain2) \ appellBidisc := by
+  refine ⟨⟨by norm_num [mem_slitPlane_iff], fun u _ v hv => ?_⟩, by norm_num⟩
+  have hv₀ : (0 : ℝ) < 1 + v * 2 := by linarith [hv.1]
+  simpa [mem_slitPlane_iff] using hv₀
 
 end Complex

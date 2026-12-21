@@ -86,7 +86,7 @@ theorem fixedPointIdealOfInduced_def :
 `fixedPointIdealOfInduced ρB ρC h` iff `homEquiv A B C T g` is `Γ`-equivariant. -/
 theorem fixedPointIdealOfInduced_le_ker_algHom_iff {T : Type*} [CommRing T] [Algebra A T]
     (g : WeilRestriction A B C →ₐ[A] T) :
-    fixedPointIdealOfInduced ρB ρC h ≤ RingHom.ker g ↔
+    fixedPointIdealOfInduced ρB ρC h ≤ RingHom.ker (g : WeilRestriction A B C →+* T) ↔
       ∀ (γ : Γ) (c : C), homEquiv A B C T g (ρC γ c) =
         Algebra.TensorProduct.rTensor T (ρB γ : B →ₐ[A] B) (homEquiv A B C T g c) := by
   let _ := mulSemiringActionOfInduced ρB ρC h
@@ -136,7 +136,7 @@ theorem fixedPointIdealOfInduced_eq_bot (hB : ρB = 1) (hC : ρC = 1) :
   rw [fixedPointIdealOfInduced_def, MulSemiringAction.fixedPointIdeal_eq_bot_iff]
   intro γ x
   rw [smul_mulSemiringActionOfInduced, inducedAction_eq_one ρB ρC h hB hC,
-    MonoidHom.one_apply, AlgEquiv.one_apply]
+    one_apply, AlgEquiv.one_apply]
 
 /-- **Trivial action equivalence.** When `ρB = 1` and `ρC = 1`, the fixed-point quotient is
 canonically isomorphic to `WeilRestriction A B C`. -/
@@ -211,7 +211,8 @@ def mapFixedPointQuotient (φ : C →ₐ[B] C') (hφ : ∀ (γ : Γ) (c : C), φ
       (WeilRestriction A B C' ⧸ fixedPointIdealOfInduced ρB ρC' h') :=
   Ideal.Quotient.liftₐ (fixedPointIdealOfInduced ρB ρC h)
     ((Ideal.Quotient.mkₐ A (fixedPointIdealOfInduced ρB ρC' h')).comp (map A B φ))
-    fun _ hx ↦ RingHom.mem_ker.mp <| (fixedPointIdealOfInduced_le_ker_algHom_iff ρB ρC h _).mpr
+    fun _ hx ↦ RingHom.mem_ker.mp <| (fixedPointIdealOfInduced_le_ker_algHom_iff ρB ρC h
+      ((Ideal.Quotient.mkₐ A (fixedPointIdealOfInduced ρB ρC' h')).comp (map A B φ))).mpr
       (fun γ c ↦ by
         have hmk := (fixedPointQuotientHomEquiv ρB ρC' h' _
           (AlgHom.id A (WeilRestriction A B C' ⧸ fixedPointIdealOfInduced ρB ρC' h'))).property γ

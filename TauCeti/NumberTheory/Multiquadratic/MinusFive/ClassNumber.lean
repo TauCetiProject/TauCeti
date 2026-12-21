@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import TauCeti.NumberTheory.Multiquadratic.MinusFive.Basic
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
+import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 import TauCeti.NumberTheory.NumberField.Quadratic.RamifiedPrimesClassGroup
 import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
@@ -52,15 +53,6 @@ open scoped NumberField
 namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
-
-omit [NumberField K] in
-/-- The generator of a presentation of `ℚ(√-5)` squares to `-5` in its ring of integers. -/
-private theorem gen_sq_eq_neg_five
-    (hmin : minpoly ℤ θ = X ^ 2 - C (-5 : ℤ)) :
-    θ ^ 2 = algebraMap ℤ (𝓞 K) (-5) := by
-  apply FaithfulSMul.algebraMap_injective (𝓞 K) K
-  rw [map_pow, ← IsScalarTower.algebraMap_apply ℤ (𝓞 K) K]
-  exact coe_gen_sq hmin
 
 /-- Every algebraic integer in `ℚ(√-5)` has integral coordinates `a + b√-5`. -/
 private theorem exists_eq_intCast_add_intCast_mul

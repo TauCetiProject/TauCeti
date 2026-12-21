@@ -12,7 +12,8 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 
 This file records how Mathlib's `Homeomorph.setCongr`, the homeomorphism between the subtypes of
 two equal sets, acts on points in both directions. It also identifies a subspace `t` of `X`
-contained in `s` with the subspace `Subtype.val ⁻¹' t` of `s`.
+contained in `s` with the subspace `Subtype.val ⁻¹' t` of `s`, and the fibre `f ⁻¹' {y}` of a map
+with the subtype `{x // f x = y}`.
 
 ## Main results
 
@@ -20,6 +21,8 @@ contained in `s` with the subspace `Subtype.val ⁻¹' t` of `s`.
 * `Homeomorph.setCongr_symm_apply`: its inverse also retypes a point without moving it.
 * `Homeomorph.Set.preimageVal`: for `t ⊆ s`, the subspace `Subtype.val ⁻¹' t` of `s` is
   homeomorphic to `t`.
+* `Homeomorph.Set.preimageSingleton`: the fibre `f ⁻¹' {y}` of a map from a topological space is
+  homeomorphic to the subtype `{x // f x = y}`.
 -/
 
 public section
@@ -62,6 +65,23 @@ theorem Set.preimageVal_apply {s t : Set X} (h : t ⊆ s) (x : (Subtype.val ⁻�
 @[simp]
 theorem Set.preimageVal_symm_apply {s t : Set X} (h : t ⊆ s) (x : t) :
     (Set.preimageVal h).symm x = ⟨⟨x.val, h x.property⟩, x.property⟩ :=
+  (rfl)
+
+/-- The fibre `f ⁻¹' {y}` of a map from a topological space, with its subspace topology, is
+homeomorphic to the subtype `{x // f x = y}`. -/
+def Set.preimageSingleton {Y : Type*} (f : X → Y) (y : Y) : (f ⁻¹' {y}) ≃ₜ {x // f x = y} :=
+  (Homeomorph.refl X).subtype fun _ ↦ Set.mem_singleton_iff
+
+/-- `Homeomorph.Set.preimageSingleton` does not move points. -/
+@[simp]
+theorem Set.preimageSingleton_apply_coe {Y : Type*} (f : X → Y) (y : Y) (x : f ⁻¹' {y}) :
+    (Set.preimageSingleton f y x : X) = x :=
+  (rfl)
+
+/-- The inverse of `Homeomorph.Set.preimageSingleton` does not move points. -/
+@[simp]
+theorem Set.preimageSingleton_symm_apply_coe {Y : Type*} (f : X → Y) (y : Y)
+    (x : {x // f x = y}) : ((Set.preimageSingleton f y).symm x : X) = x :=
   (rfl)
 
 end Homeomorph

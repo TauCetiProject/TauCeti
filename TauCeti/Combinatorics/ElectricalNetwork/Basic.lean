@@ -35,6 +35,7 @@ function alone, which is what the random walk and the voltage problem depend on.
   positive conductance; the network is connected when this graph is.
 * `TauCeti.ElectricalNetwork.edgeCond`: the conductance of an unordered pair of vertices.
 * `TauCeti.ElectricalNetwork.reweight`: scale conductances by factors on unordered pairs.
+* `SimpleGraph.unitNetwork`: the electrical network of a simple graph with unit conductances.
 
 ## Main results
 
@@ -42,6 +43,8 @@ function alone, which is what the random walk and the voltage problem depend on.
   no edge and no loop.
 * `TauCeti.ElectricalNetwork.weight_pos_of_preconnected`: on a preconnected, in particular on a
   connected, network with at least two vertices every weight is positive.
+* `SimpleGraph.graph_unitNetwork` and `SimpleGraph.weight_unitNetwork`: the graph of the unit
+  network of `G` is `G`, and the weight of a vertex is its degree.
 
 ## References
 
@@ -88,6 +91,23 @@ theorem graph_adj {x y : V} : N.graph.Adj x y ↔ x ≠ y ∧ 0 < N.cond x y := 
 /-- Adjacent vertices have positive conductance. -/
 theorem cond_pos_of_adj {x y : V} (h : N.graph.Adj x y) : 0 < N.cond x y :=
   (N.graph_adj.1 h).2
+
+/-- A vertex reaches every vertex to which it has positive conductance: itself, or a neighbour. -/
+theorem reachable_of_cond_pos {x y : V} (h : 0 < N.cond x y) : N.graph.Reachable x y := by
+  rcases eq_or_ne x y with rfl | hne
+  · rfl
+  · exact (N.graph_adj.2 ⟨hne, h⟩).reachable
+
+/-- Distinct nonadjacent vertices have conductance `0`. -/
+theorem cond_eq_zero_of_not_adj {x y : V} (hxy : x ≠ y) (h : ¬N.graph.Adj x y) :
+    N.cond x y = 0 :=
+  (N.nonneg x y).antisymm' (not_lt.1 fun hc => h (N.graph_adj.2 ⟨hxy, hc⟩))
+
+/-- Raising conductances keeps every edge: if each conductance of `N` is at most that of `N'`,
+the graph of `N` is a subgraph of the graph of `N'`. -/
+theorem graph_le_of_cond_le {N N' : ElectricalNetwork V} (h : ∀ x y, N.cond x y ≤ N'.cond x y) :
+    N.graph ≤ N'.graph := fun x y hxy =>
+  N'.graph_adj.2 ⟨(N.graph_adj.1 hxy).1, (N.graph_adj.1 hxy).2.trans_le (h x y)⟩
 
 /-- The conductance of an unordered pair of vertices. -/
 def edgeCond : Sym2 V → ℝ :=
@@ -206,3 +226,37 @@ theorem totalWeight_pos_of_adj {x y : V} (h : N.graph.Adj x y) : 0 < N.totalWeig
 end ElectricalNetwork
 
 end TauCeti
+
+namespace SimpleGraph
+
+variable {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-- The electrical network of a simple graph with unit conductances: the conductance between `x`
+and `y` is `1` when they are adjacent and `0` otherwise. -/
+def unitNetwork : TauCeti.ElectricalNetwork V where
+  cond x y := if G.Adj x y then 1 else 0
+  symm x y := by simp only [G.adj_comm]
+  nonneg x y := by split_ifs <;> norm_num
+
+/-- The conductance of the unit network is `1` on the edges of the graph and `0` elsewhere. -/
+@[simp]
+theorem unitNetwork_cond (x y : V) : G.unitNetwork.cond x y = if G.Adj x y then 1 else 0 := (rfl)
+
+/-- The graph of the unit network of `G` is `G`. -/
+@[simp]
+theorem graph_unitNetwork : G.unitNetwork.graph = G := by
+  ext x y
+  simp only [TauCeti.ElectricalNetwork.graph_adj, unitNetwork_cond]
+  split_ifs with h
+  · simp [h, h.ne]
+  · simp [h]
+
+variable [Fintype V]
+
+/-- The weight of a vertex in the unit network of `G` is its degree in `G`. -/
+@[simp]
+theorem weight_unitNetwork (x : V) : G.unitNetwork.weight x = G.degree x := by
+  simp [TauCeti.ElectricalNetwork.weight_def, sum_ite, sum_const,
+    ← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+
+end SimpleGraph

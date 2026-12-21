@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # The torus `ℝ / pℤ × ℝ / qℤ` as the quotient of `ℂ` by a rectangular lattice
@@ -131,10 +132,6 @@ instance : DiscreteTopology (rectangularLattice p q) :=
 
 instance : IsZLattice ℝ (rectangularLattice p q).toIntSubmodule :=
   inferInstanceAs (IsZLattice ℝ (rectangularPeriodPair p q).lattice)
-
-/-- The torus `ℂ ⧸ (pℤ + qiℤ)` is connected, as the image of `ℂ`. -/
-instance : ConnectedSpace (ℂ ⧸ rectangularLattice p q) :=
-  QuotientAddGroup.mk_surjective.connectedSpace continuous_quotient_mk'
 
 /-- A complex number lies in the lattice `pℤ + qiℤ` exactly when its real part vanishes in
 `ℝ / pℤ` and its imaginary part in `ℝ / qℤ`, that is, when they are integer multiples of `p` and

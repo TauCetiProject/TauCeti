@@ -31,8 +31,12 @@ nodes, as formulas for `|p(c)|`, `|p'(x i)|` and `|p'(x i) q(x i)|`, and bounds 
 the distances to the nodes.
 For the nodes `Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` and `p'(1)`, the
 values that give the order of `GL_n` over a field with `Q` elements.
-Mapping coefficients along a ring homomorphism maps the nodes of nodal and Lagrange basis
-polynomials, so interpolation at real nodes can be computed over `ℂ`. Over a field the
+For nodes `v 0, …, v n` symmetric about `0` the nodal polynomial is even or odd according to the
+parity of the number `n + 1` of nodes.
+Over a field a Lagrange basis polynomial vanishes exactly when another label names the same
+node, and adding its own label to the nodes does not change it. Mapping coefficients along a
+ring homomorphism maps the nodes of nodal and Lagrange basis polynomials, so interpolation at
+real nodes can be computed over `ℂ`. Over a field the
 interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z` satisfies
 `(X - z) q = 1 - p / p(z)`, which gives its interpolation error exactly.
 
@@ -63,6 +67,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `Lagrange.neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt`: the sign of the nodal polynomial
   above and below all the nodes; `Lagrange.abs_eval_nodal_of_forall_ge` is the second as a formula
   for `|p(c)|`, for `c` at or below all the nodes.
+* `Lagrange.eval_nodal_nonneg_of_forall_le`: in an ordered commutative ring, the nodal polynomial
+  is nonnegative at and above all the nodes.
 * `Lagrange.pow_card_le_abs_eval_nodal`, `Lagrange.abs_eval_nodal_le` and
   `Lagrange.pow_card_sub_one_le_abs_eval_derivative_nodal`: bounds for `p` and `p'` from the
   distances to the nodes.
@@ -76,10 +82,16 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `Lagrange.abs_eval_derivative_nodal_mul_eval_nodal_of_antitone` combines the first with the
   sign of a second nodal polynomial `q` whose nodes lie at or above `x i`, as a formula for
   `|p'(x i) q(x i)|`.
+* `Lagrange.basis_eq_zero_iff`: over a field, `basis s v i = 0` exactly when some `j ∈ s`,
+  `j ≠ i`, has `v j = v i`.
+* `Lagrange.basis_insert_self`: adding the label `i` to `s` leaves `basis s v i` unchanged.
 * `Lagrange.map_nodal` and `Lagrange.map_basis`: mapping coefficients along a ring homomorphism
   maps the nodes.
 * `Lagrange.eval_map_nodal` and `Lagrange.eval_map_basis`: with the nodes mapped, the value at
   the image of a point is the image of the value.
+* `Lagrange.eval_basis_id_self` and `Lagrange.eval_basis_id_of_ne`: `Lagrange.eval_basis_self`
+  and `Lagrange.eval_basis_of_ne` for nodes `s : Finset F` taken as themselves, stated at `μ`
+  rather than `id μ` so that they rewrite.
 * `Lagrange.X_sub_C_mul_interpolate_inv_sub`: for `v` injective on `s` and `z` not a node,
   `(X - C z) * interpolate s v (fun i ↦ (v i - z)⁻¹) = 1 - C (p(z))⁻¹ * p`.
 * `Lagrange.interpolate_pow_card`: for `v` injective on `s`,
@@ -90,10 +102,19 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
+* `Lagrange.eval_nodal_range_at_neg_of_symm`: for nodes `v 0, …, v n` symmetric about `0`
+  (`v (n - j) = -v j`), `p(-c) = (-1) ^ (n + 1) p(c)`.
 * `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and `Lagrange.sum_aeval_basis_mul_algebraMap_pow`:
   evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`, and its
   monomial specialization `∑ i ∈ s, aeval t (basis s x i) * algebraMap K A (x i) ^ j = t ^ j`
-  for `j < #s`.
+  for `j < #s`, and its coefficients `Lagrange.sum_coeff_basis_mul_pow`: the coefficients of the
+  Lagrange basis invert the Vandermonde matrix of the nodes, on both sides
+  (`Lagrange.sum_range_coeff_basis_mul_pow`).
+* `Lagrange.coeff_basis_card_sub_one` and `Lagrange.coeff_interpolate_card_sub_one`: the
+  coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight, and that of
+  the interpolant is `∑ i ∈ s, r i * nodalWeight s v i`; no injectivity of the nodes is needed.
+* `Lagrange.nodalWeight_univ_succ` and `Lagrange.nodalWeight_univ_castSucc`: the nodal weights of
+  nodes `x : Fin (n + 2) → F` in terms of those of `Fin.tail x` and of `Fin.init x`.
 
 ## References
 
@@ -306,6 +327,18 @@ theorem neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt (hc : ∀ i ∈ s, c < 
 
 end IsStrictOrderedRing
 
+section PartialOrder
+
+variable [PartialOrder K] [IsOrderedRing K]
+
+/-- At a point `c` at or above all the nodes, the nodal polynomial `∏ i ∈ s, (X - v i)` is
+nonnegative. -/
+theorem eval_nodal_nonneg_of_forall_le (hc : ∀ i ∈ s, v i ≤ c) : 0 ≤ (nodal s v).eval c := by
+  rw [eval_nodal]
+  exact prod_nonneg fun i hi ↦ sub_nonneg.2 (hc i hi)
+
+end PartialOrder
+
 section IsOrderedRing
 
 variable [LinearOrder K] [IsOrderedRing K]
@@ -405,6 +438,25 @@ theorem eval_derivative_nodal_range_pow_at_one (Q : R) (n : ℕ) :
 
 end PowNodes
 
+section Symmetric
+
+variable {R : Type*} [CommRing R]
+
+/-- For nodes `v 0, …, v n` symmetric about `0`, that is `v (n - j) = -v j`, the nodal polynomial
+`p = ∏_{0 ≤ j ≤ n} (X - v j)` satisfies `p(-c) = (-1) ^ (n + 1) p(c)`: it is even when the number
+`n + 1` of nodes is even and odd when it is odd. -/
+theorem eval_nodal_range_at_neg_of_symm {n : ℕ} {v : ℕ → R} (hv : ∀ j ≤ n, v (n - j) = -v j)
+    (c : R) :
+    (nodal (range (n + 1)) v).eval (-c) = (-1) ^ (n + 1) * (nodal (range (n + 1)) v).eval c := by
+  have hreflect : ∏ j ∈ range (n + 1), (c - v (n - j)) = ∏ j ∈ range (n + 1), (c - v j) := by
+    simpa using prod_range_reflect (fun j ↦ c - v j) (n + 1)
+  have hneg := prod_neg (s := range (n + 1)) fun j ↦ c - v (n - j)
+  rw [card_range] at hneg
+  rw [eval_nodal, eval_nodal, ← hreflect, ← hneg]
+  exact prod_congr rfl fun j hj ↦ by rw [hv j (Nat.lt_succ_iff.mp (mem_range.mp hj))]; ring
+
+end Symmetric
+
 section Map
 
 /-- Mapping a nodal polynomial along a ring homomorphism maps its nodes. -/
@@ -439,6 +491,51 @@ theorem eval_map_basis {ι : Type*} [DecidableEq ι] (s : Finset ι) (v : ι →
   rw [← map_basis, eval_map_apply]
 
 end Map
+
+section Basis
+
+variable {ι F : Type*} [Field F] [DecidableEq ι] {s : Finset ι} {v : ι → F} {i : ι}
+
+/-- A Lagrange basis polynomial `Lagrange.basis s v i` vanishes exactly when another label of `s`
+names the same point as `i`. -/
+theorem basis_eq_zero_iff : Lagrange.basis s v i = 0 ↔ ∃ j ∈ s, j ≠ i ∧ v j = v i := by
+  simp only [Lagrange.basis, Finset.prod_eq_zero_iff, mem_erase, basisDivisor_eq_zero_iff]
+  exact ⟨fun ⟨j, ⟨hji, hj⟩, h⟩ ↦ ⟨j, hj, hji, h.symm⟩, fun ⟨j, hj, hji, h⟩ ↦ ⟨j, ⟨hji, hj⟩, h.symm⟩⟩
+
+/-- Adding the label `i` to `s` does not change the Lagrange basis polynomial at `i`. -/
+@[simp]
+theorem basis_insert_self (s : Finset ι) (v : ι → F) (i : ι) :
+    Lagrange.basis (insert i s) v i = Lagrange.basis s v i := by
+  rw [Lagrange.basis, Lagrange.basis, erase_insert_eq_erase]
+
+end Basis
+
+section IdNodes
+
+variable {F : Type*} [Field F] [DecidableEq F] {s : Finset F} {μ ν : F}
+
+/-- The Lagrange basis polynomial of a node takes the value `1` there: `Lagrange.eval_basis_self`
+for the identity node map, stated at `μ` rather than `id μ` so that it rewrites. -/
+@[simp]
+theorem eval_basis_id_self (hμ : μ ∈ s) : (Lagrange.basis s id μ).eval μ = 1 :=
+  eval_basis_self (Set.injOn_id _) hμ
+
+/-- The Lagrange basis polynomial of a node vanishes at the other nodes: `Lagrange.eval_basis_of_ne`
+for the identity node map, stated at `ν` rather than `id ν` so that it rewrites. -/
+@[simp]
+theorem eval_basis_id_of_ne (h : μ ≠ ν) (hν : ν ∈ s) : (Lagrange.basis s id μ).eval ν = 0 :=
+  eval_basis_of_ne (v := id) h hν
+
+/-- The value of the Lagrange basis polynomial of `μ` at a node `ν`: `1` if `ν = μ` and `0`
+otherwise. -/
+theorem eval_basis_id_of_mem (hν : ν ∈ s) :
+    (Lagrange.basis s id μ).eval ν = if ν = μ then 1 else 0 := by
+  split_ifs with h
+  · subst h
+    exact eval_basis_id_self hν
+  · exact eval_basis_id_of_ne (Ne.symm h) hν
+
+end IdNodes
 
 section Interpolate
 
@@ -498,6 +595,15 @@ theorem sum_aeval_basis_mul_algebraMap_eval {ι K A : Type*} [DecidableEq ι] [F
   have h := congrArg (aeval t) (eq_interpolate hx hf).symm
   simpa [Lagrange.interpolate_apply, mul_comm] using h
 
+/-- At distinct nodes, each coefficient of a polynomial of degree less than the number
+of nodes is the weighted sum of its values. The weights are the corresponding coefficients
+of the Lagrange basis polynomials. -/
+theorem sum_coeff_basis_mul_eval {ι K : Type*} [DecidableEq ι] [Field K] {s : Finset ι}
+    {x : ι → K} (hx : Set.InjOn x s) {f : K[X]} (hf : f.degree < #s) (k : ℕ) :
+    ∑ i ∈ s, (Lagrange.basis s x i).coeff k * f.eval (x i) = f.coeff k := by
+  have h := congrArg (fun p : K[X] ↦ p.coeff k) (sum_aeval_basis_mul_algebraMap_eval hx hf X)
+  simpa only [aeval_X_left_apply, algebraMap_eq, finsetSum_coeff, coeff_mul_C] using h
+
 /-- Specializing `Lagrange.sum_aeval_basis_mul_algebraMap_eval` to `f = X ^ j` (`j < #s`):
 `∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (x i) ^ j = t ^ j`. -/
 theorem sum_aeval_basis_mul_algebraMap_pow {ι K A : Type*} [DecidableEq ι] [Field K]
@@ -508,6 +614,67 @@ theorem sum_aeval_basis_mul_algebraMap_pow {ι K A : Type*} [DecidableEq ι] [Fi
     hx (by simpa [degree_X_pow] using hj) t
   simpa [map_pow] using h
 
+/-- **The Lagrange coefficients invert the Vandermonde matrix.** For nodes distinct on `s` and
+`m < #s`, `∑ i ∈ s, (basis s x i).coeff n * x i ^ m` is `1` if `n = m` and `0` otherwise: these
+are the coefficients of `∑ i ∈ s, basis s x i * C (x i) ^ m = X ^ m`. -/
+theorem sum_coeff_basis_mul_pow {ι K : Type*} [DecidableEq ι] [Field K] {s : Finset ι}
+    {x : ι → K} (hx : Set.InjOn x s) {m : ℕ} (hm : m < #s) (n : ℕ) :
+    ∑ i ∈ s, (Lagrange.basis s x i).coeff n * x i ^ m = if n = m then 1 else 0 := by
+  simpa only [eval_pow, eval_X, coeff_X_pow] using
+    sum_coeff_basis_mul_eval hx (f := (X : K[X]) ^ m) (by simpa [degree_X_pow] using hm) n
+
+/-- **The Lagrange coefficients are a right inverse of the Vandermonde matrix.** For nodes
+distinct on `s` and `i, j ∈ s`, `∑_{n < #s} (basis s x j).coeff n * x i ^ n` is `1` if `i = j`
+and `0` otherwise: it is the value of `basis s x j` at `x i`. -/
+theorem sum_range_coeff_basis_mul_pow {ι K : Type*} [DecidableEq ι] [Field K] {s : Finset ι}
+    {x : ι → K} (hx : Set.InjOn x s) {i j : ι} (hi : i ∈ s) (hj : j ∈ s) :
+    ∑ n ∈ range #s, (Lagrange.basis s x j).coeff n * x i ^ n = if i = j then 1 else 0 := by
+  have hdeg : (Lagrange.basis s x j).natDegree < #s := by
+    rw [natDegree_basis hx hj]
+    exact Nat.sub_lt (card_pos.2 ⟨j, hj⟩) one_pos
+  rw [← eval_eq_sum_range' hdeg]
+  split_ifs with hij
+  · rw [hij, eval_basis_self hx hj]
+  · exact eval_basis_of_ne (Ne.symm hij) hi
+
 end Aeval
+
+section NodalWeight
+
+variable {ι F : Type*} [Field F] [DecidableEq ι] {s : Finset ι} {v : ι → F}
+
+/-- The coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight. For
+nodes that are not distinct both sides can vanish, and no injectivity is assumed. -/
+theorem coeff_basis_card_sub_one {i : ι} (hi : i ∈ s) :
+    (Lagrange.basis s v i).coeff (#s - 1) = nodalWeight s v i := by
+  rw [basis_eq_prod_sub_inv_mul_nodal_div hi, ← nodal_erase_eq_nodal_div hi, coeff_C_mul,
+    ← card_erase_of_mem hi, ← natDegree_nodal (s := s.erase i) (v := v),
+    nodal_monic.coeff_natDegree, mul_one]
+
+/-- The coefficient of `X ^ (#s - 1)` of the Lagrange interpolant is the sum of the values
+multiplied by the nodal weights. -/
+theorem coeff_interpolate_card_sub_one (r : ι → F) :
+    (interpolate s v r).coeff (#s - 1) = ∑ i ∈ s, r i * nodalWeight s v i := by
+  rw [interpolate_apply, finsetSum_coeff]
+  exact sum_congr rfl fun i hi ↦ by rw [coeff_C_mul, coeff_basis_card_sub_one hi]
+
+/-- The nodal weight of a node other than the first, in terms of the nodal weights of the nodes
+without the first. -/
+theorem nodalWeight_univ_succ {n : ℕ} (x : Fin (n + 2) → F) (i : Fin (n + 1)) :
+    nodalWeight univ x i.succ = (x i.succ - x 0)⁻¹ * nodalWeight univ (Fin.tail x) i := by
+  simp only [nodalWeight, ← filter_ne' univ, prod_filter]
+  rw [Fin.prod_univ_succ]
+  simp [Fin.tail, (Fin.succ_ne_zero i).symm]
+
+/-- The nodal weight of a node other than the last, in terms of the nodal weights of the nodes
+without the last. -/
+theorem nodalWeight_univ_castSucc {n : ℕ} (x : Fin (n + 2) → F) (i : Fin (n + 1)) :
+    nodalWeight univ x i.castSucc =
+      (x i.castSucc - x (Fin.last (n + 1)))⁻¹ * nodalWeight univ (Fin.init x) i := by
+  simp only [nodalWeight, ← filter_ne' univ, prod_filter]
+  rw [Fin.prod_univ_castSucc, mul_comm]
+  simp [Fin.init, (Fin.castSucc_lt_last i).ne']
+
+end NodalWeight
 
 end Lagrange

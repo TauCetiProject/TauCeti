@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.LinearAlgebra.Trace.RestrictScalars
 
 /-!
 # The absolute-trace Gauss sum and Arf invariant over a finite field of characteristic two
@@ -56,12 +57,14 @@ Over `k = ZMod 2` the trace is the identity, and this development specializes to
   symplectic-basis sum is independent of the symplectic basis.
 * `QuadraticMap.traceArf_eq_trace_sum_of_toMatrix_polarBilin_eq_J`: `Q.traceArf` is that trace in
   every symplectic basis.
+* `QuadraticMap.traceGaussSum_smul`: scaling by a nonzero scalar preserves the trace Gauss sum.
 * `QuadraticMap.traceGaussSum_eq_of_finrank_eq`, `QuadraticMap.traceArf_eq_of_traceGaussSum_eq`:
   `Q.traceGaussSum = (-1) ^ Q.traceArf.val * #k ^ m` in dimension `2 * m`, which determines
   `Q.traceArf`.
 * `QuadraticMap.IsometryEquiv.traceArf_eq`, `QuadraticMap.traceArf_prod`,
-  `QuadraticMap.traceArf_pi`, `TauCeti.traceArf_binaryQuadraticForm`: isometry invariance,
-  additivity on orthogonal sums, and the value on binary forms.
+  `QuadraticMap.traceArf_pi`, `TauCeti.traceArf_binaryQuadraticForm`,
+  `TauCeti.traceArf_pi_binaryQuadraticForm_zero`: isometry invariance, additivity on
+  orthogonal sums, the value on binary forms, and the value `0` on sums of hyperbolic planes.
 
 ## References
 
@@ -310,6 +313,18 @@ theorem traceArf_eq_trace_sum_of_toMatrix_polarBilin_eq_J [Finite k]
   exact Q.trace_sum_mul_eq_of_toMatrix_polarBilin_eq_J
     (Q.exists_basis_toMatrix_polarBilin_eq_J hnd).choose_spec.choose_spec hb
 
+/-- Over a finite field `k` of characteristic two, scaling a quadratic form by a nonzero scalar
+does not change its trace Gauss sum. -/
+@[simp]
+theorem traceGaussSum_smul [Finite k] [Fintype V] {c : k} (hc : c ≠ 0) (Q : QuadraticForm k V) :
+    (c • Q).traceGaussSum = Q.traceGaussSum := by
+  -- Write `c = d ^ 2`; then `(c • Q) v = Q (d • v)`, and `v ↦ d • v` is a bijection of `V`.
+  obtain ⟨d, rfl⟩ := isSquare_of_charTwo' c
+  have hd0 : d ≠ 0 := left_ne_zero_of_mul hc
+  rw [traceGaussSum_def, traceGaussSum_def]
+  refine Fintype.sum_bijective _ (LinearEquiv.smulOfNeZero k V d hd0).bijective _ _ fun v ↦ ?_
+  rw [LinearEquiv.smulOfNeZero_apply, QuadraticMap.map_smul, smul_apply]
+
 /-- **Gauss-sum formula for the absolute-trace Arf invariant.** For a quadratic form `Q` on a
 space `V` of dimension `2 * m` over a finite field `k` of characteristic two, with nondegenerate
 polar form, `Q.traceGaussSum = (-1) ^ Q.traceArf.val * #k ^ m`. -/
@@ -440,5 +455,18 @@ theorem traceArf_binaryQuadraticForm [Finite k] (a b : k) :
   let _ : Fintype k := Fintype.ofFinite k
   exact (binaryQuadraticForm k a b).traceArf_eq_of_traceGaussSum_eq
     (nondegenerate_polarBilin_binaryQuadraticForm a b) (m := 1) (by simp) (by simp)
+
+/-- Over a field `k` of characteristic two, an orthogonal sum of hyperbolic planes
+`binaryQuadraticForm k 0 0` has absolute-trace Arf invariant `0`. For an infinite `k` the
+absolute trace `Algebra.trace (ZMod 2) k` is zero. -/
+@[simp]
+theorem traceArf_pi_binaryQuadraticForm_zero {ι : Type*} [Fintype ι] :
+    (QuadraticMap.pi fun _ : ι ↦ binaryQuadraticForm k 0 0).traceArf = 0 := by
+  by_cases hk : Finite k
+  · rw [QuadraticMap.traceArf_pi fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm (0 : k) 0]
+    simp
+  · have h0 : Algebra.trace (ZMod 2) k = 0 :=
+      Algebra.trace_eq_zero_of_not_finite fun _ ↦ hk (Module.finite_of_finite (ZMod 2))
+    simp [QuadraticMap.traceArf, h0]
 
 end TauCeti

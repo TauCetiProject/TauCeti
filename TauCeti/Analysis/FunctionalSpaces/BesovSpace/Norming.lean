@@ -129,7 +129,7 @@ private theorem exists_norm_toBesovSpaceCLM_sum_le (s : ℝ) :
   have hu0 (j : ℕ) (hj : j ∉ t) : u j = 0 := by
     rw [hu, hg', ite_eq_right hj, map_zero, ← SchwartzMap.toLpCLM_apply (𝕜 := ℂ), map_zero]
   have hweight (j : ℕ) : 2 ^ (s * j) * ‖u j‖ ≤ (C₀ • w) j := by
-    rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     by_cases hj : j ∈ t
     · calc 2 ^ (s * j) * ‖u j‖ ≤ 2 ^ (s * j) * (C₀ * ‖(g j).toLp p‖) := by
             gcongr
@@ -186,7 +186,7 @@ private theorem norm_sum_mul_littlewoodPaleyBlock_apply_le {p q : ℝ≥0∞} [F
       _ ≤ y := by rw [h1, mul_one]; exact mul_le_of_le_one_right hy hx
   rw [heq]
   calc _ ≤ A * K * ‖(⟨fun j ↦ ‖c j‖, (lp.memℓp c).norm⟩ : lp (fun _ : ℕ ↦ ℝ) q)‖ :=
-        hpair t _ _ (fun j ↦ norm_nonneg _) fun j _ ↦ hw j
+        hpair t _ _ (fun j ↦ norm_nonneg (c j)) fun j _ ↦ hw j
     _ ≤ A * K * ‖c‖ := by
         refine mul_le_mul_of_nonneg_left ?_ hAK
         exact lp.norm_mono (x := ⟨fun j ↦ ‖c j‖, (lp.memℓp c).norm⟩) (y := c) hq0

@@ -124,6 +124,17 @@ theorem smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOpera
       classicalPseudodifferentialOperators m :=
   iInf_le _ m
 
+/-- An operator differing from a classical pseudodifferential operator of order `m` by an operator
+of order `-∞` is a classical pseudodifferential operator of order `m`. -/
+theorem mem_classicalPseudodifferentialOperators_of_sub_mem_smoothingPseudodifferentialOperators
+    {T Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {m : ℝ}
+    (hQ : Q ∈ classicalPseudodifferentialOperators m)
+    (h : T - Q ∈ smoothingPseudodifferentialOperators) :
+    T ∈ classicalPseudodifferentialOperators m := by
+  simpa using add_mem hQ
+    (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m h)
+
 /-- **Operators of order `-∞` in charts.** For any real `m`, an operator has order `-∞` exactly
 when it is properly supported and, for every chart `e` of the maximal atlas and all cutoffs `φ`,
 `ψ`, its chart compression is the quantization of a smoothing symbol of order `m`. -/

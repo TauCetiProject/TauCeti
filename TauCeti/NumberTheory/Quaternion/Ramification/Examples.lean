@@ -6,24 +6,46 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Quaternion.Ramification.Discriminant
+import Mathlib.Data.Nat.Squarefree
+import Mathlib.Tactic.NormNum.LegendreSymbol
+import Mathlib.Tactic.Simproc.Factors
 import TauCeti.NumberTheory.LocalField.Quaternion.Examples
+import TauCeti.NumberTheory.Quaternion.Definite
+import TauCeti.NumberTheory.Quaternion.Ramification.Prime
 
 /-!
 # Worked examples: the ramified places of a quaternion algebra
 
 This file checks the ramification predicates of `TauCeti.NumberTheory.Quaternion.Ramification.Basic`
-on two classical examples.
+on classical examples, together with the definiteness criteria of
+`TauCeti.NumberTheory.Quaternion.Definite`, and computes the discriminant `D` of a list of symbol
+algebras over `ℚ`: definite algebras of discriminant `2, 3, 5, 7, 11` and indefinite division
+algebras of discriminant `6, 10, 15`.
 
 **Hamilton's quaternions.** Over every number field, `ℍ[F,-1,-1]` is ramified at every real
 place, since `-1` is negative there. Over `ℚ` it is ramified at the prime `p` exactly when
 `p = 2`: the symbol `(-1, -1)_{ℚ_p}` is `+1` for odd `p` by Hensel's lemma and `-1` at `p = 2`.
 So `ℍ[ℚ,-1,-1]` is ramified at exactly one finite and one real place, and `1 + 1 = 2` is even, as
 the parity theorem `even_card_ramifiedFinitePlaces_add_card_ramifiedRealPlaces` demands. Its
-discriminant is `D = 2`, which here equals the ramification bound `2`.
+discriminant is `D = 2`, which here equals the ramification bound `2`. It is definite, and `D`
+has one prime factor, an odd number, as definiteness requires.
 
 **Split symbols.** `ℍ[F,1,b]` is isomorphic to `M₂(F)`, so it is ramified nowhere and its
 discriminant is the unit ideal. For `ℍ[ℚ,1,7]` the ramification bound is `14` while `D = 1`: the
-discriminant is not the radical of the bound.
+discriminant is not the radical of the bound. Over `ℚ` it is indefinite, and `D = 1` has no prime
+factors, so an indefinite algebra need not be a division algebra.
+
+**Computed discriminants.** For the other algebras, each prime `p` dividing the ramification
+bound `2 · num(a) · den(a) · num(b) · den(b)` is decided by Serre's closed formula for the Hilbert
+symbol over `ℚ_p`, in Legendre symbols for odd `p` and by the signs `(u - 1)/2` and `(u² - 1)/8`
+at `p = 2` (`TauCeti.NumberTheory.Quaternion.Ramification.Prime`), and
+`TauCeti.QuaternionAlgebra.discNat_eq_of_forall_dvd_ramificationBound` assembles `D`:
+
+* `ℍ[ℚ,-1,-3]`, `ℍ[ℚ,-2,-5]`, `ℍ[ℚ,-1,-7]` and `ℍ[ℚ,-1,-11]` have `D = 3, 5, 7, 11`;
+* `ℍ[ℚ,-1,-13]` has `D = 2`, not `13`: `-1` is a square modulo `13`, and `(-1, -13)_2 = -1`;
+* `ℍ[ℚ,3,-1]`, `ℍ[ℚ,-2,5]` and `ℍ[ℚ,-3,5]` are indefinite, with `D = 6, 10, 15`, each with an even
+  number of prime factors;
+* `ℍ[ℚ,5,5]` has `D = 1`, although its ramification bound is `50`.
 
 ## Main results
 
@@ -38,11 +60,23 @@ discriminant is not the radical of the bound.
   `TauCeti.QuaternionAlgebra.ramifiedRealPlaces_one_left`: `ℍ[F,1,b]` is ramified nowhere.
 * `TauCeti.QuaternionAlgebra.discIdeal_one_left`, `TauCeti.QuaternionAlgebra.discNat_one_left`:
   `ℍ[F,1,b]` has unit discriminant.
+* `TauCeti.QuaternionAlgebra.discNat_neg_one_neg_three`,
+  `TauCeti.QuaternionAlgebra.discNat_neg_two_neg_five`,
+  `TauCeti.QuaternionAlgebra.discNat_neg_one_neg_seven`,
+  `TauCeti.QuaternionAlgebra.discNat_neg_one_neg_eleven`,
+  `TauCeti.QuaternionAlgebra.discNat_neg_one_neg_thirteen`: the definite algebras `ℍ[ℚ,-1,-3]`,
+  `ℍ[ℚ,-2,-5]`, `ℍ[ℚ,-1,-7]`, `ℍ[ℚ,-1,-11]` and `ℍ[ℚ,-1,-13]` have `D = 3, 5, 7, 11, 2`.
+* `TauCeti.QuaternionAlgebra.discNat_three_neg_one`,
+  `TauCeti.QuaternionAlgebra.discNat_neg_two_five`,
+  `TauCeti.QuaternionAlgebra.discNat_neg_three_five`: the indefinite algebras `ℍ[ℚ,3,-1]`,
+  `ℍ[ℚ,-2,5]` and `ℍ[ℚ,-3,5]` have `D = 6, 10, 15`.
+* `TauCeti.QuaternionAlgebra.discNat_five_five`: `ℍ[ℚ,5,5]` has `D = 1`.
 
 ## References
 
 * J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288, Springer (2021),
   Chapter 14.
+* J.-P. Serre, *A Course in Arithmetic*, Chapter III, §1.2, Theorem 1.
 -/
 
 public section
@@ -100,10 +134,136 @@ theorem discNat_neg_one_neg_one : discNat (-1 : ℚˣ) (-1) = 2 := by
   rw [discNat_def, ramifiedFinitePlaces_neg_one_neg_one_rat, Finset.prod_singleton]
   exact Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm ⟨2, Nat.prime_two⟩
 
+/-- Hamilton's quaternions over `ℚ` are definite, and their discriminant `D = 2` has one prime
+factor. -/
+example : IsTotallyDefinite (-1 : ℚ) 0 (-1) ∧
+    (discNat (-1 : ℚˣ) (-1)).primeFactors.card = 1 := by
+  refine ⟨isTotallyDefinite_rat_iff.mpr (by norm_num), ?_⟩
+  rw [discNat_neg_one_neg_one, Nat.Prime.primeFactors Nat.prime_two, Finset.card_singleton]
+
 /-- The ramification bound of Hamilton's quaternions over `ℚ` is `2`, equal to their
 discriminant. -/
 example : ramificationBound (-1 : ℚˣ) (-1) = 2 := by
   norm_num [ramificationBound_def]
+
+/-- Reduces a goal `discNat a b = n`, for explicit `a`, `b` and `n`, to the primes `p` dividing the
+ramification bound `2 · num(a) · den(a) · num(b) · den(b)`: it checks that `n` is squarefree and
+divides the bound, applies `TauCeti.QuaternionAlgebra.discNat_eq_of_forall_dvd_ramificationBound`,
+and leaves the goal `p = p₁ ∨ … ∨ p = pₖ → (p ∣ n ↔ IsRamifiedAtPrime a b p)` over the prime
+factors `p₁, …, pₖ` of the bound. -/
+local macro "reduce_discNat_to_primes" : tactic => `(tactic| (
+  refine discNat_eq_of_forall_dvd_ramificationBound
+    (by norm_num [Nat.squarefree_iff_nodup_primeFactorsList]) (by norm_num [ramificationBound_def])
+    fun p hp _ ↦ ?_
+  norm_num [ramificationBound_def, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hp
+  revert hp))
+
+/-! ### Definite algebras of prime discriminant -/
+
+/-- The definite algebra `ℍ[ℚ,-1,-3]` has discriminant `D = 3`. -/
+theorem discNat_neg_one_neg_three : discNat (-1) (Units.mk0 (-3 : ℚ) (by norm_num)) = 3 := by
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
+  · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := -1) (n := -3) (by decide)
+      (by decide) (by norm_num) (by norm_num)]
+    decide
+  · rw [isRamifiedAtPrime_iff_of_ne_two (by decide) (α := 0) (β := 1) (m := -1) (n := -1)
+      (by decide) (by decide) (by norm_num) (by norm_num)]
+    norm_num
+
+/-- The definite algebra `ℍ[ℚ,-2,-5]` has discriminant `D = 5`. -/
+theorem discNat_neg_two_neg_five :
+    discNat (Units.mk0 (-2 : ℚ) (by norm_num)) (Units.mk0 (-5 : ℚ) (by norm_num)) = 5 := by
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
+  · rw [isRamifiedAtPrime_two_iff (α := 1) (β := 0) (m := -1) (n := -5) (by decide)
+      (by decide) (by norm_num) (by norm_num)]
+    decide
+  · rw [isRamifiedAtPrime_iff_of_ne_two (by decide) (α := 0) (β := 1) (m := -2) (n := -1)
+      (by decide) (by decide) (by norm_num) (by norm_num)]
+    norm_num
+
+/-- The definite algebra `ℍ[ℚ,-1,-7]` has discriminant `D = 7`. -/
+theorem discNat_neg_one_neg_seven : discNat (-1) (Units.mk0 (-7 : ℚ) (by norm_num)) = 7 := by
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
+  · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := -1) (n := -7) (by decide)
+      (by decide) (by norm_num) (by norm_num)]
+    decide
+  · rw [isRamifiedAtPrime_iff_of_ne_two (by decide) (α := 0) (β := 1) (m := -1) (n := -1)
+      (by decide) (by decide) (by norm_num) (by norm_num)]
+    norm_num
+
+/-- The definite algebra `ℍ[ℚ,-1,-11]` has discriminant `D = 11`. -/
+theorem discNat_neg_one_neg_eleven : discNat (-1) (Units.mk0 (-11 : ℚ) (by norm_num)) = 11 := by
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
+  · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := -1) (n := -11) (by decide)
+      (by decide) (by norm_num) (by norm_num)]
+    decide
+  · rw [isRamifiedAtPrime_iff_of_ne_two (by decide) (α := 0) (β := 1) (m := -1) (n := -1)
+      (by decide) (by decide) (by norm_num) (by norm_num)]
+    norm_num
+
+/-- The definite algebra `ℍ[ℚ,-1,-13]` has discriminant `D = 2`, not `13`: `-1` is a square
+modulo `13`, so the algebra is split at `13`, and it is ramified at `2` instead. -/
+theorem discNat_neg_one_neg_thirteen : discNat (-1) (Units.mk0 (-13 : ℚ) (by norm_num)) = 2 := by
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
+  · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := -1) (n := -13) (by decide)
+      (by decide) (by norm_num) (by norm_num)]
+    decide
+  · rw [isRamifiedAtPrime_iff_of_ne_two (by decide) (α := 0) (β := 1) (m := -1) (n := -1)
+      (by decide) (by decide) (by norm_num) (by norm_num)]
+    norm_num
+
+/-! ### Indefinite division algebras -/
+
+/-- The indefinite algebra `ℍ[ℚ,3,-1]` has discriminant `D = 6`. -/
+theorem discNat_three_neg_one : discNat (Units.mk0 (3 : ℚ) (by norm_num)) (-1) = 6 := by
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
+  · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := 3) (n := -1) (by decide)
+      (by decide) (by norm_num) (by norm_num)]
+    decide
+  · rw [isRamifiedAtPrime_iff_of_ne_two (by decide) (α := 1) (β := 0) (m := 1) (n := -1)
+      (by decide) (by decide) (by norm_num) (by norm_num)]
+    norm_num
+
+/-- The indefinite algebra `ℍ[ℚ,-2,5]` has discriminant `D = 10`. -/
+theorem discNat_neg_two_five :
+    discNat (Units.mk0 (-2 : ℚ) (by norm_num)) (Units.mk0 (5 : ℚ) (by norm_num)) = 10 := by
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
+  · rw [isRamifiedAtPrime_two_iff (α := 1) (β := 0) (m := -1) (n := 5) (by decide)
+      (by decide) (by norm_num) (by norm_num)]
+    decide
+  · rw [isRamifiedAtPrime_iff_of_ne_two (by decide) (α := 0) (β := 1) (m := -2) (n := 1)
+      (by decide) (by decide) (by norm_num) (by norm_num)]
+    norm_num
+
+/-- The indefinite algebra `ℍ[ℚ,-3,5]` has discriminant `D = 15`. -/
+theorem discNat_neg_three_five :
+    discNat (Units.mk0 (-3 : ℚ) (by norm_num)) (Units.mk0 (5 : ℚ) (by norm_num)) = 15 := by
+  reduce_discNat_to_primes
+  rintro (rfl | rfl | rfl)
+  · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := -3) (n := 5) (by decide)
+      (by decide) (by norm_num) (by norm_num)]
+    decide
+  · rw [isRamifiedAtPrime_iff_of_ne_two (by decide) (α := 1) (β := 0) (m := -1) (n := 5)
+      (by decide) (by decide) (by norm_num) (by norm_num)]
+    norm_num
+  · rw [isRamifiedAtPrime_iff_of_ne_two (by decide) (α := 0) (β := 1) (m := -3) (n := 1)
+      (by decide) (by decide) (by norm_num) (by norm_num)]
+    norm_num
+
+/-- The symbol algebra `ℍ[ℚ,3,-1]` is indefinite, and its discriminant `D = 6` has two prime
+factors, an even number. -/
+example : ¬IsTotallyDefinite (3 : ℚ) 0 (-1) ∧
+    (discNat (Units.mk0 (3 : ℚ) (by norm_num)) (-1)).primeFactors.card = 2 := by
+  refine ⟨by norm_num [isTotallyDefinite_rat_iff], ?_⟩
+  rw [discNat_three_neg_one]
+  simp [← Nat.toFinset_factors, Nat.primeFactorsList_ofNat]
 
 /-! ### Split symbols -/
 
@@ -133,5 +293,24 @@ example : ramificationBound 1 (Units.mk0 (7 : ℚ) (by norm_num)) = 14 ∧
     discNat 1 (Units.mk0 (7 : ℚ) (by norm_num)) = 1 := by
   refine ⟨?_, discNat_one_left _⟩
   norm_num [ramificationBound_def]
+
+/-- The algebra `ℍ[ℚ,5,5]` is unramified at every prime: its discriminant is `D = 1`, although
+its ramification bound is `50`. -/
+theorem discNat_five_five :
+    discNat (Units.mk0 (5 : ℚ) (by norm_num)) (Units.mk0 (5 : ℚ) (by norm_num)) = 1 := by
+  reduce_discNat_to_primes
+  rintro (rfl | rfl)
+  · rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := 5) (n := 5) (by decide)
+      (by decide) (by norm_num) (by norm_num)]
+    decide
+  · rw [isRamifiedAtPrime_iff_of_ne_two (by decide) (α := 1) (β := 1) (m := 1) (n := 1)
+      (by decide) (by decide) (by norm_num) (by norm_num)]
+    norm_num
+
+/-- The split symbol algebra `ℍ[ℚ,1,b]` is indefinite, and its discriminant `D = 1` has no prime
+factors. -/
+example (b : ℚˣ) : ¬IsTotallyDefinite (1 : ℚ) 0 b ∧ (discNat 1 b).primeFactors.card = 0 := by
+  refine ⟨fun h ↦ ?_, by rw [discNat_one_left, Nat.primeFactors_one, Finset.card_empty]⟩
+  exact (isTotallyDefinite_rat_iff.mp h).1.not_ge zero_le_one
 
 end TauCeti.QuaternionAlgebra

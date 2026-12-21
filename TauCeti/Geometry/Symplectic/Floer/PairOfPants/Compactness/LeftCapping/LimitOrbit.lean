@@ -72,7 +72,8 @@ limit `C³` on the end, where its finite energy bounds its derivative.
   along the subsequence of the energy theorem, for structures `C³` in the charts of `M` jointly in
   the parameter and the point, the limit converges along both whole ends. The end structures are
   then `C³` too, since they are the structures on one circle of each end
-  (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_endChart_add`).
+  (`contDiffOn_and_tames_and_periodic_cappedExchange`, which also gives that they are tamed and
+  of period one).
 
 The Floer cylinders breaking off between the solutions and their limit along the ends, and the
 bubbles at the points of `Z`, are not treated here.
@@ -100,7 +101,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {L : ℝ} {e : M → F}
 
 /-! ### The two ends of the capped family -/
@@ -237,6 +238,51 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_of_floer_
       hv (fun _ _ ↦ mem_univ _) hJe' hκ hJq hfloer hE
   simp only [endSign_inf, neg_one_mul] at h
   exact ⟨y, hy, h⟩
+
+omit [CompactSpace M] in
+/-- The end structures `J_1(t)` and `J_∞(t)` of a family `J_c` of structures over a window
+`C ⊆ [0, 1]` of parameters of the left capping family, equal beyond `T₀` to `J_1(t)` in the end
+chart of the input end at `1` and to `J_∞(t)` in the chart of the output end recentred at `c`, are
+those of `J_{c₁}`, for any `c₁ ∈ C`, along one circle of each end. So they are `C³` in the charts
+of `M`, both read over the strip and over the line, when the family is `C³` jointly in `(c, z)`
+near `C × S₁`, they are tamed by `ω` when the family is on `S₁`, and they have period one. -/
+theorem contDiffOn_and_tames_and_periodic_cappedExchange (hω : ω.IsNondegenerate)
+    {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {W : Set (ℝ × (ℝ × ℝ))} {C : Set ℝ} (hC₀₁ : C ⊆ Icc 0 1)
+    (hCW : C ×ˢ {z | equivRealProdCLM.symm z ≠ 1} ⊆ W)
+    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (uncurry J))
+      (W ×ˢ (extChartAt I α).target))
+    (hJt : ∀ c ∈ C, ∀ z, equivRealProdCLM.symm z ≠ 1 → ∀ x,
+      (hω.symplecticFormAt x).Tames (J c z x))
+    {T₀ : ℝ} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ c ∈ C, ∀ q, q ≠ .inf → ∀ s t x, T₀ ≤ s →
+      J c (endChart q (q.endSign * s, t)) x = Jq q t x)
+    (hJe' : ∀ c ∈ C, ∀ s t x, T₀ ≤ s → J c (endChart .inf (-s, t) + (c, 0)) x = Jq .inf t x)
+    {c₁ : ℝ} (hc₁ : c₁ ∈ C) (q : Puncture) (hq : q ≠ zero) :
+    (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq q z.2)
+      (univ ×ˢ (extChartAt I α).target)) ∧
+      (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (Jq q))
+        (univ ×ˢ (extChartAt I α).target)) ∧
+      (∀ t x, (hω.symplecticFormAt x).Tames (Jq q t x)) ∧ Periodic (Jq q) 1 := by
+  have hJ₁ (α : M) : ContDiffOn ℝ 3 (almostComplexInChartAt I α (J c₁))
+      ({z | equivRealProdCLM.symm z ≠ 1} ×ˢ (extChartAt I α).target) :=
+    contDiffOn_almostComplexInChartAt_of_uncurry (hJ α) fun w hw ↦ ⟨hCW ⟨hc₁, hw.1⟩, hw.2⟩
+  cases q
+  · exact absurd rfl hq
+  · -- The input end at `1`, read through the translation by `0`.
+    exact contDiffOn_and_tames_and_periodic_of_endChart_add hω hJ₁ (hJt c₁ hc₁) one 0
+      (le_max_left T₀ 0) (fun t ↦ by
+        rw [add_zero]
+        exact (mem_thricePuncturedSphereReal_iff.1
+          (endChart_mem_thricePuncturedSphereReal (by simp))).2)
+      (fun s t x hs ↦ by rw [add_zero]; exact hJe c₁ hc₁ one (by decide) s t x hs)
+  · -- The output end, read through the translation by `c₁`.
+    exact contDiffOn_and_tames_and_periodic_of_endChart_add hω hJ₁ (hJt c₁ hc₁) inf (c₁, 0)
+      (le_max_left T₀ 1) (fun t ↦ by
+        rw [endChart_eq_positiveEndChart]
+        exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one (hC₀₁ hc₁).1 (hC₀₁ hc₁).2
+          (one_pos.trans_le (le_max_right T₀ 1)))
+      (fun s t x hs ↦ by rw [endSign_inf, neg_one_mul]; exact hJe' c₁ hc₁ s t x hs)
 
 /-! ### Orbits at the ends of the limit -/
 
@@ -486,8 +532,6 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_cap
   -- Far out, the output end recentred at `c` lies in `S \ Z ⊆ S₁ \ Z`.
   obtain ⟨T₁, hT₁⟩ := exists_forall_positiveEndChart_inf_add_mem_sdiff c Z
   set T := max (max T₀ 2) T₁
-  have hpos (s t : ℝ) : positiveEndChart inf (s, t) = endChart inf (-s, -t) := by
-    rw [positiveEndChart_mk, endSign_inf, neg_one_mul, neg_one_mul]
   -- Beyond the height `2` the datum translated by `c` is `H_∞(t) dt`.
   have hKH : ∀ w x, T ≤ inf.endSign * (inf.endCoord w).re →
       (cappedExchangePerturbation H L c (c + 1 * w) x).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
@@ -509,7 +553,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_cap
         obtain ⟨hS, hZ⟩ := hT₁ ζ ((le_max_right _ T₁).trans_lt hζ)
         exact ⟨(mem_thricePuncturedSphereReal_iff.1 hS).2, hZ⟩)
       hv (fun s t x hs ↦ by
-        rw [hpos, realChart_ofReal_add_one_mul]
+        rw [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk]
         exact hJe s (-t) x (((le_max_left T₀ 2).trans (le_max_left _ T₁)).trans hs))
       hJqs (fun Q hQ hQc ↦ hJc Q hQc fun z hz ↦ (hQ hz).1) hfloer hE
   simp only [endSign_inf, neg_one_mul, realChart_ofReal_add_one_mul] at hconv hpt
@@ -636,26 +680,12 @@ theorem
   have hJc₀ : ∀ D, IsCompact D → (∀ z ∈ D, equivRealProdCLM.symm z ≠ 1) → ∃ κ > 0, ∀ z ∈ D,
       ∀ x w, κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J c₀ z x w) :=
     fun D hD hDS ↦ (hJc D hD hDS).imp fun κ hκ ↦ ⟨hκ.1, hκ.2 c₀ hc₀⟩
-  -- The structures `J_{c₀}` are `C³` in the charts of `M` over `S₁`, hence so are the end
-  -- structures, which are those of one circle of each end.
-  have hJ₀ (α : M) : ContDiffOn ℝ 3 (almostComplexInChartAt I α (J c₀))
-      ({z | equivRealProdCLM.symm z ≠ 1} ×ˢ (extChartAt I α).target) :=
-    contDiffOn_almostComplexInChartAt_of_uncurry (hJ α) fun w hw ↦ ⟨hCW ⟨hc₀, hw.1⟩, hw.2⟩
-  have hJe₁ : ∀ s t x, T₀ ≤ s → J c₀ (endChart one (one.endSign * s, t) + 0) x = Jq one t x :=
-    fun s t x hs ↦ by rw [add_zero]; exact hJe c₀ hc₀ one (by decide) s t x hs
-  have hJe₂ : ∀ s t x, T₀ ≤ s → J c₀ (endChart inf (inf.endSign * s, t) + (c₀, 0)) x =
-      Jq inf t x := fun s t x hs ↦ by
-    rw [endSign_inf, neg_one_mul]; exact hJe' c₀ hc₀ s t x hs
-  have hJq₁ := contDiffOn_almostComplexInChartAt_of_endChart_add hJ₀ one 0 (le_max_left T₀ 0)
-    (fun t ↦ by
-      rw [add_zero]
-      exact (mem_thricePuncturedSphereReal_iff.1
-        (endChart_mem_thricePuncturedSphereReal (by simp))).2) hJe₁
-  have hJq₂ := contDiffOn_almostComplexInChartAt_of_endChart_add hJ₀ inf (c₀, 0)
-    (le_max_left T₀ 1) (fun t ↦ by
-      rw [endChart_eq_positiveEndChart]
-      exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one (hC₀₁ hc₀).1 (hC₀₁ hc₀).2
-        (one_pos.trans_le (le_max_right T₀ 1))) hJe₂
+  -- The end structures are `C³` in the charts of `M`, since they are those of `J_{c₀}` along one
+  -- circle of each end.
+  have hJq₁ := (contDiffOn_and_tames_and_periodic_cappedExchange hω hC₀₁ hCW hJ hJt hJe hJe' hc₀
+    one (by decide)).1
+  have hJq₂ := (contDiffOn_and_tames_and_periodic_cappedExchange hω hC₀₁ hCW hJ hJt hJe hJe' hc₀
+    inf (by decide)).1
   refine ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE, ?_, ?_⟩
   · exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_one_atTop_cappedExchange

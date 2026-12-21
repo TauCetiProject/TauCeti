@@ -235,7 +235,7 @@ theorem card_filter_roots_lt_padicComplexAddValuation {f : ℂ_[p][X]} {q : ℚ}
   refine congrArg Multiset.card (Multiset.filter_congr fun α _ ↦ ?_)
   rw [PadicComplex.realValuation_eq_map_addValuation, ← Rat.cast_neg,
     ← WithTop.map_coe ((↑) : ℚ → ℝ) (-q), lt_iff_not_ge, lt_iff_not_ge,
-    WithTop.map_le_iff ((↑) : ℚ → ℝ) Rat.cast_le]
+    WithTop.map_le_map_iff ((↑) : ℚ → ℝ) Rat.cast_le]
 
 /-- At a rational slope `q : ℚ`, the right endpoint `u` of the finite face of slope `q` counts the
 roots `α` of `f : ℂ_[p][X]` with `-q ≤ PadicComplex.addValuation p α`. -/
@@ -246,7 +246,7 @@ theorem card_filter_roots_le_padicComplexAddValuation {f : ℂ_[p][X]} {q : ℚ}
     (fun _ ↦ (PadicComplex.realValuation p).top_iff.mp) (IsAlgClosed.splits f) hface]
   refine congrArg Multiset.card (Multiset.filter_congr fun α _ ↦ ?_)
   rw [PadicComplex.realValuation_eq_map_addValuation, ← Rat.cast_neg,
-    ← WithTop.map_coe ((↑) : ℚ → ℝ) (-q), WithTop.map_le_iff ((↑) : ℚ → ℝ) Rat.cast_le]
+    ← WithTop.map_coe ((↑) : ℚ → ℝ) (-q), WithTop.map_le_map_iff ((↑) : ℚ → ℝ) Rat.cast_le]
 
 /-- At a rational slope `q : ℚ`, the width `u - l` of the finite face of slope `q` counts the roots
 `α` of `f : ℂ_[p][X]` of rational valuation `PadicComplex.addValuation p α = -q`. -/

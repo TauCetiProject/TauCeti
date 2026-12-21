@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Continuous
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
+import TauCeti.Analysis.Convex.Monotone
 
 /-!
 # The `K`-functional of a compatible couple
@@ -24,7 +26,8 @@ We prove the basic properties of `K` from Bergh–Löfström, §3.1:
   `min 1 t * ‖u‖ ≤ K(t, u) ≤ max 1 t * ‖u‖`; it is `max 1 t`-Lipschitz
   (`lipschitzWith_kFunctional`);
 * for fixed `u`, `t ↦ K(t, u)` is nonnegative, monotone and concave on `[0, ∞)`, hence continuous
-  on `(0, ∞)` (`continuousOn_kFunctional`), and `K(t, u) ≤ max 1 (t / s) * K(s, u)` for `s > 0`;
+  on `(0, ∞)` (`continuousOn_kFunctional`) with `t ↦ K(t, u) / t` antitone on `(0, ∞)`
+  (`antitoneOn_kFunctional_div`), and `K(t, u) ≤ max 1 (t / s) * K(s, u)` for `s > 0`;
 * elements of `X₀`, `X₁` and the intersection satisfy `K(t, x₀) ≤ ‖x₀‖`, `K(t, x₁) ≤ t ‖x₁‖`
   and `K(t, x) ≤ min 1 t * ‖x‖`;
 * an additive map of sum spaces restricting to maps `X₀ → Y₀`, `X₁ → Y₁` bounded by `M₀ > 0`
@@ -33,6 +36,11 @@ We prove the basic properties of `K` from Bergh–Löfström, §3.1:
 * the couple `(a X₀, b X₁)` with rescaled endpoint norms has
   `K(t, u) = ‖a‖ K_{(X₀, X₁)}(t ‖b‖ / ‖a‖, u)` for `t ≥ 0` (`kFunctional_rescale`);
 * for the couple `(X, X)`, `K(t, u) = min 1 t * ‖u‖` (`kFunctional_refl`);
+* for every `c > 1`, every `u` has near-optimal decompositions `u = a₀(s) + a₁(s)` with
+  `‖a₀(s)‖ + s ‖a₁(s)‖ ≤ c K(s, u)` (`exists_decomposition_le_mul`), and such a decomposition
+  satisfies `t ‖a₁(s)‖ ≤ c K(t, u)` for `0 < t ≤ s` (`mul_norm_le_mul_kFunctional`);
+* in the exponential scale, `s ↦ log K(e ^ s, u)` is monotone with difference quotients at most
+  `1` (`monotone_log_kFunctional_exp`, `log_kFunctional_exp_le_add`);
 * every `x` in the intersection has a dyadic decomposition `x = ∑ⱼ uⱼ`, `j ∈ ℤ`, with
   `‖uⱼ‖_{X₀} ≤ 4 K(2 ^ j, x)` and `2 ^ j ‖uⱼ‖_{X₁} ≤ 6 K(2 ^ j, x)`
   (`CompatibleCouple.DyadicDecomposition`, `nonempty_dyadicDecomposition`).
@@ -63,7 +71,9 @@ def kFunctional (t : ℝ) (u : C.SumSpace) : ℝ :=
 
 variable {C} {s t : ℝ} {u v : C.SumSpace}
 
-private lemma nonempty_decomposition (u : C.SumSpace) :
+/-- Every element `u` of the sum space has a decomposition `u = x₀ + x₁`, so the infima over
+decompositions defining `K(t, u)` and similar functionals range over a nonempty type. -/
+lemma nonempty_decomposition (u : C.SumSpace) :
     Nonempty {x : X₀ × X₁ // C.fstToSum x.1 + C.sndToSum x.2 = u} :=
   let ⟨x₀, x₁, h⟩ := C.exists_fstToSum_add_sndToSum_eq u
   ⟨⟨(x₀, x₁), h⟩⟩
@@ -176,6 +186,12 @@ theorem kFunctional_le_max_mul (hs : 0 < s) (ht : 0 ≤ t) (u : C.SumSpace) :
     _ ≤ max 1 (t / s) * ‖x₀‖ + max 1 (t / s) * (s * ‖x₁‖) := by gcongr
     _ = max 1 (t / s) * (‖x₀‖ + s * ‖x₁‖) := by ring
 
+/-- For fixed `u`, `t ↦ K(t, u) / t` is antitone on `(0, ∞)`. -/
+theorem antitoneOn_kFunctional_div (u : C.SumSpace) :
+    AntitoneOn (fun t ↦ C.kFunctional t u / t) (Set.Ioi 0) :=
+  ((concaveOn_kFunctional u).subset Set.Ioi_subset_Ici_self (convex_Ioi 0)).antitoneOn_div_of_nonneg
+    fun _ ht ↦ kFunctional_nonneg ht.le
+
 /-- Changing the parameter from `s` to `t` multiplies `K` by at least `min 1 (t / s)`. -/
 theorem min_mul_kFunctional_le (hs : 0 < s) (ht : 0 ≤ t) (u : C.SumSpace) :
     min 1 (t / s) * C.kFunctional s u ≤ C.kFunctional t u := by
@@ -208,6 +224,33 @@ theorem kFunctional_eq_zero_iff [T1Space V] (ht : 0 < t) :
   rw [h] at h'
   have hu : ‖u‖ ≤ 0 := nonpos_of_mul_nonpos_right h' (lt_min zero_lt_one ht)
   exact norm_le_zero_iff.1 hu
+
+/-- For `t > 0`, `K(t, u)` is positive exactly when `u ≠ 0`. -/
+theorem kFunctional_pos_iff [T1Space V] (ht : 0 < t) :
+    0 < C.kFunctional t u ↔ u ≠ 0 :=
+  (kFunctional_nonneg ht.le).lt_iff_ne'.trans (kFunctional_eq_zero_iff ht).not
+
+/-- Exchanging the endpoints inverts the parameter of the `K`-functional: for `t > 0`,
+`K_{(X₁, X₀)}(t, u) = t K_{(X₀, X₁)}(t⁻¹, u)`. -/
+theorem kFunctional_swap [T1Space V] (ht : 0 < t) (u : C.SumSpace) :
+    C.swap.kFunctional t (C.sumSwap u) = t * C.kFunctional t⁻¹ u := by
+  -- decompositions of `u` in the two couples correspond by exchanging their components
+  have hdec (y₀ : X₁) (y₁ : X₀) :
+      C.swap.fstToSum y₀ + C.swap.sndToSum y₁ = C.sumSwap u ↔
+        C.fstToSum y₁ + C.sndToSum y₀ = u := by
+    rw [← C.sumSwap.injective.eq_iff, map_add, sumSwap_fstToSum, sumSwap_sndToSum, add_comm]
+  refine le_antisymm ?_ ?_
+  · rw [← div_le_iff₀' ht, div_eq_inv_mul]
+    refine (le_kFunctional_iff (inv_nonneg.2 ht.le)).2 fun x₀ x₁ hx ↦ ?_
+    calc t⁻¹ * C.swap.kFunctional t (C.sumSwap u) ≤ t⁻¹ * (‖x₁‖ + t * ‖x₀‖) :=
+          mul_le_mul_of_nonneg_left (kFunctional_le ht.le ((hdec x₁ x₀).2 hx))
+            (inv_nonneg.2 ht.le)
+      _ = ‖x₀‖ + t⁻¹ * ‖x₁‖ := by field_simp; ring
+  · refine (le_kFunctional_iff ht.le).2 fun y₀ y₁ hy ↦ ?_
+    calc t * C.kFunctional t⁻¹ u ≤ t * (‖y₁‖ + t⁻¹ * ‖y₀‖) :=
+          mul_le_mul_of_nonneg_left (kFunctional_le (inv_nonneg.2 ht.le) ((hdec y₀ y₁).1 hy))
+            ht.le
+      _ = ‖y₀‖ + t * ‖y₁‖ := by field_simp; ring
 
 /-- For `t ≥ 0`, `K(t, ·)` is subadditive: `K(t, u + v) ≤ K(t, u) + K(t, v)`. -/
 theorem kFunctional_add_le (ht : 0 ≤ t) (u v : C.SumSpace) :
@@ -271,6 +314,58 @@ which it is concave. -/
 theorem continuousOn_kFunctional (u : C.SumSpace) :
     ContinuousOn (C.kFunctional · u) (Set.Ioi 0) := by
   simpa using (concaveOn_kFunctional u).continuousOn_interior
+
+/-- For every `c > 1`, every `u` has, for each `s > 0`, a near-optimal decomposition
+`u = a₀(s) + a₁(s)` with `‖a₀(s)‖ + s ‖a₁(s)‖ ≤ c K(s, u)`. -/
+theorem exists_decomposition_le_mul [T1Space V] {c : ℝ} (hc : 1 < c) (u : C.SumSpace) :
+    ∃ (a₀ : ℝ → X₀) (a₁ : ℝ → X₁), (∀ s, 0 < s → C.fstToSum (a₀ s) + C.sndToSum (a₁ s) = u) ∧
+      ∀ s, 0 < s → ‖a₀ s‖ + s * ‖a₁ s‖ ≤ c * C.kFunctional s u := by
+  have (s : ℝ) (hs : 0 < s) :
+      ∃ x₀ x₁, C.fstToSum x₀ + C.sndToSum x₁ = u ∧ ‖x₀‖ + s * ‖x₁‖ ≤ c * C.kFunctional s u := by
+    rcases eq_or_ne u 0 with rfl | hu
+    · exact ⟨0, 0, by simp, by simp [kFunctional_zero hs.le]⟩
+    have hK : 0 < C.kFunctional s u :=
+      (kFunctional_nonneg hs.le).lt_of_ne' fun h => hu ((kFunctional_eq_zero_iff hs).1 h)
+    obtain ⟨x₀, x₁, h, hlt⟩ := (kFunctional_lt_iff hs.le).1 (lt_mul_left hK hc)
+    exact ⟨x₀, x₁, h, hlt.le⟩
+  choose! a₀ a₁ ha hle using this
+  exact ⟨a₀, a₁, ha, hle⟩
+
+/-- For a decomposition `u = x₀ + x₁` with `‖x₀‖ + s ‖x₁‖ ≤ c K(s, u)` and `c ≥ 0`,
+`t ‖x₁‖ ≤ c K(t, u)` for every `0 < t ≤ s`. -/
+theorem mul_norm_le_mul_kFunctional {c : ℝ} (hc : 0 ≤ c) (ht : 0 < t) (hts : t ≤ s)
+    {x₀ : X₀} {x₁ : X₁} (hx : ‖x₀‖ + s * ‖x₁‖ ≤ c * C.kFunctional s u) :
+    t * ‖x₁‖ ≤ c * C.kFunctional t u := by
+  have hs : 0 < s := ht.trans_le hts
+  -- `K(t, u) / t` is decreasing: `t K(s, u) ≤ s K(t, u)`
+  have hK := kFunctional_le_max_mul ht hs.le u
+  rw [max_eq_right ((one_le_div ht).2 hts), div_mul_eq_mul_div, le_div_iff₀ ht] at hK
+  refine le_of_mul_le_mul_left ?_ hs
+  nlinarith [mul_le_mul_of_nonneg_left hx ht.le, mul_nonneg ht.le (norm_nonneg x₀),
+    mul_le_mul_of_nonneg_left hK hc]
+
+/-- In the exponential scale, `s ↦ log K(e ^ s, u)` is monotone. -/
+theorem monotone_log_kFunctional_exp [T1Space V] (u : C.SumSpace) :
+    Monotone fun s ↦ Real.log (C.kFunctional (Real.exp s) u) := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp only [kFunctional_zero (Real.exp_pos _).le, Real.log_zero]
+    exact monotone_const
+  exact fun s s' h ↦ Real.log_le_log ((kFunctional_pos_iff (Real.exp_pos s)).2 hu)
+    (kFunctional_mono (Real.exp_pos s).le (Real.exp_le_exp.2 h) u)
+
+/-- In the exponential scale, `s ↦ log K(e ^ s, u)` has difference quotients at most `1`:
+`log K(e ^ t, u) ≤ log K(e ^ s, u) + (t - s)` for `s ≤ t`, since `K(t, u) / t` is decreasing. -/
+theorem log_kFunctional_exp_le_add [T1Space V] (hst : s ≤ t) (u : C.SumSpace) :
+    Real.log (C.kFunctional (Real.exp t) u) ≤
+      Real.log (C.kFunctional (Real.exp s) u) + (t - s) := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp only [kFunctional_zero (Real.exp_pos _).le, Real.log_zero, zero_add]
+    linarith
+  have hK (r : ℝ) : 0 < C.kFunctional (Real.exp r) u := (kFunctional_pos_iff (Real.exp_pos r)).2 hu
+  have h := kFunctional_le_max_mul (C := C) (Real.exp_pos s) (Real.exp_pos t).le u
+  rw [max_eq_right ((one_le_div (Real.exp_pos s)).2 (Real.exp_le_exp.2 hst)), ← Real.exp_sub] at h
+  have := Real.log_le_log (hK t) h
+  rwa [Real.log_mul (Real.exp_pos _).ne' (hK s).ne', Real.log_exp, add_comm] at this
 
 section Dyadic
 

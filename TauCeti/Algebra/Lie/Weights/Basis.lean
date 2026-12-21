@@ -63,7 +63,7 @@ theorem genWeightSpace_eq_weightSpace_of_weight_basis (χ : L → R) :
   obtain ⟨n, hn⟩ := hm x
   have hcoord (i : ι) : (μ i x - χ x) * b.repr m i = 0 := by
     have hz : (μ i x - χ x) ^ n * b.repr m i = 0 := by
-      rw [← hpow, hn, map_zero, Finsupp.zero_apply]
+      rw [← hpow, hn, map_zero, zero_apply]
     apply eq_zero_of_pow_eq_zero (n := n + 1)
     calc
       ((μ i x - χ x) * b.repr m i) ^ (n + 1) =
@@ -75,7 +75,7 @@ theorem genWeightSpace_eq_weightSpace_of_weight_basis (χ : L → R) :
   have hfm : f m = 0 := by
     apply b.repr.injective
     ext i
-    simpa only [pow_one, map_zero, Finsupp.zero_apply] using
+    simpa only [pow_one, map_zero, zero_apply] using
       (hpow 1 m i).trans (by simpa only [pow_one] using hcoord i)
   simpa [f, sub_eq_zero] using hfm
 
@@ -208,6 +208,6 @@ theorem coe_support_formalCharacter_of_weight_basis [Finite ι] :
   ext χ
   rw [b.formalCharacter_eq_sum_single_of_weight_basis hb]
   simp [AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
-    Finset.filter_eq_empty_iff]
+    Finset.filter_eq_empty_iff, eq_comm (a := χ)]
 
 end Module.Basis

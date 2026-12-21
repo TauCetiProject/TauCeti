@@ -89,6 +89,8 @@ lemma toDescentData_obj_hom_hom (M : (limit D).obj (.mk (op S))) ⦃Y : C⦄ (q 
       (((D.obj (.mk i)).toDescentData f).obj (M.obj i)).hom q f₁ f₂ hf₁ hf₂ := by
   simp only [DescentData.toDescentData_obj_hom, compIso_inv, compIso_hom,
     comp_hom', mapComp'_inv_app_hom, mapComp'_hom_app_hom]
+  -- Both sides compose the same morphisms and differ only in the implicit objects of `≫`: the
+  -- factors `i` of pullbacks of `M` in the pseudo-limit, by definition pullbacks of `M.obj i`.
   rfl
 
 /-- The projection of a morphism between canonical descent data. -/
@@ -109,6 +111,9 @@ private lemma homπ_hom {M N : (limit D).obj (.mk (op S))}
         (Φ.hom a).hom i ≫
           ((π D i).naturality (f a).op.toLoc).hom.toNatTrans.app N := by
     dsimp only [homπ]
+    -- `erw`: the comparison lemmas are stated for objects of `(limit D).obj (.mk (op S))`, but
+    -- after unfolding `homπ` the factor functors of `π D i` take objects of `Fiber D (op S)`; the
+    -- two types agree only after unfolding `limit`, so `rw` and `simp` find no instance.
     erw [DescentData.comp_hom, DescentData.comp_hom,
       StrongTrans.toDescentDataCompMapDescentDataIso_inv_app_hom,
       StrongTrans.toDescentDataCompMapDescentDataIso_hom_app_hom,
@@ -153,6 +158,18 @@ noncomputable def fullyFaithfulToDescentData
     apply Fiber.hom_ext
     intro i
     simpa only [homπ_toDescentData_map] using (hD i).preimage_map (φ.hom i)
+
+/-- The component in the factor `i` of the descended morphism is the descent in that factor of
+the projection of `Φ`, transported along the comparison isomorphisms of the projection. -/
+@[simp]
+lemma fullyFaithfulToDescentData_preimage_hom
+    (hD : ∀ i, ((D.obj (.mk i)).toDescentData f).FullyFaithful) {M N : (limit D).obj (.mk (op S))}
+    (Φ : ((limit D).toDescentData f).obj M ⟶ ((limit D).toDescentData f).obj N) (i : I) :
+    ((fullyFaithfulToDescentData hD).preimage Φ).hom i =
+      (hD i).preimage (((π D i).toDescentDataCompMapDescentDataIso f).inv.app M ≫
+        ((π D i).mapDescentData f).map Φ ≫
+          ((π D i).toDescentDataCompMapDescentDataIso f).hom.app N) :=
+  (rfl)
 
 section effectivity
 

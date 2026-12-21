@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
 /-!
 # Relations among the generators of `PSL(2, ℤ)`
@@ -39,6 +40,9 @@ and hence also its opposite group.
 * `TauCeti.ModularGroup.T_eq_transvection`, `TauCeti.ModularGroup.tPrime_eq_transvection`: `T`
   and `T′` are the elementary transvections `Matrix.SpecialLinearGroup.transvection` with
   parameter `1`.
+* `TauCeti.ModularGroup.map_T_eq_transvection`,
+  `TauCeti.ModularGroup.map_tPrime_eq_transvection`: so are their images in `SL(2, A)` under every
+  ring homomorphism `ℤ →+* A`.
 * `TauCeti.ModularGroup.coe_tPrime_sq`, `TauCeti.ModularGroup.tPrime_sq_eq`: the matrix
   `T′² = (1 0; 2 1)` and `T′² = S T⁻² S⁻¹`.
 * `TauCeti.ModularGroup.closure_T_tPrime`: `T` and `T′` generate `SL(2, ℤ)`.
@@ -47,6 +51,8 @@ and hence also its opposite group.
 * `TauCeti.ModularGroup.existsUnique_comp_eq_iff_exists_map_T_tPrime`: a homomorphism out of
   `SL(2, ℤ)` factors through a surjection `π` iff some homomorphism agrees with it on `π T` and
   `π T′`.
+* `TauCeti.ModularGroup.existsUnique_comp_eq_iff_exists_map_S_T`: the same for the generators `S`
+  and `T`.
 -/
 
 public section
@@ -171,6 +177,20 @@ theorem tPrime_eq_transvection :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.SpecialLinearGroup.transvection_coe]
 
+/-- The image of `T` in `SL(2, A)` under a ring homomorphism `ℤ →+* A` is the elementary
+transvection with parameter `1`. -/
+theorem map_T_eq_transvection {A : Type*} [CommRing A] (f : ℤ →+* A) :
+    SpecialLinearGroup.map f T =
+      Matrix.SpecialLinearGroup.transvection (zero_ne_one : (0 : Fin 2) ≠ 1) 1 := by
+  rw [T_eq_transvection, SpecialLinearGroup.map_transvection, map_one]
+
+/-- The image of `T′` in `SL(2, A)` under a ring homomorphism `ℤ →+* A` is the elementary
+transvection with parameter `1`. -/
+theorem map_tPrime_eq_transvection {A : Type*} [CommRing A] (f : ℤ →+* A) :
+    SpecialLinearGroup.map f tPrime =
+      Matrix.SpecialLinearGroup.transvection (one_ne_zero : (1 : Fin 2) ≠ 0) 1 := by
+  rw [tPrime_eq_transvection, SpecialLinearGroup.map_transvection, map_one]
+
 /-- The matrix of `T′² = (1 0; 2 1)`. -/
 theorem coe_tPrime_sq : ((tPrime ^ 2 : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 0; 2, 1] := by
   rw [SpecialLinearGroup.coe_pow, coe_tPrime]
@@ -205,6 +225,16 @@ theorem existsUnique_comp_eq_iff_exists_map_T_tPrime {H G : Type*} [Monoid H] [M
   refine ⟨fun ⟨φ, hφ, _⟩ ↦ ⟨φ, by simp [← hφ]⟩, fun ⟨φ, hT, hT'⟩ ↦ ⟨φ, ?_, fun ψ hψ ↦ ?_⟩⟩
   · exact hom_ext_T_tPrime hT hT'
   · exact (MonoidHom.cancel_right hπ).mp (hψ.trans (hom_ext_T_tPrime hT hT').symm)
+
+/-- **Factorization through the generators `S` and `T`.** For a surjective homomorphism
+`π : SL(2, ℤ) →* H`, a homomorphism `f` out of `SL(2, ℤ)` factors through `π`, necessarily
+uniquely, exactly when some homomorphism out of `H` agrees with `f` on `π S` and on `π T`. -/
+theorem existsUnique_comp_eq_iff_exists_map_S_T {H G : Type*} [Monoid H] [Monoid G]
+    {π : SL(2, ℤ) →* H} (hπ : Function.Surjective π) (f : SL(2, ℤ) →* G) :
+    (∃! φ : H →* G, φ.comp π = f) ↔ ∃ φ : H →* G, φ (π S) = f S ∧ φ (π T) = f T := by
+  refine ⟨fun ⟨φ, hφ, _⟩ ↦ ⟨φ, by simp [← hφ]⟩, fun ⟨φ, hS, hT⟩ ↦ ?_⟩
+  have hφ : φ.comp π = f := monoidHom_ext hS hT
+  exact ⟨φ, hφ, fun ψ hψ ↦ (MonoidHom.cancel_right hπ).mp (hψ.trans hφ.symm)⟩
 
 /-- In `PSL(2, ℤ)`, `U² * S = T′` for `U = T * S`; in `SL(2, ℤ)` the product is `-T′`. -/
 @[simp]

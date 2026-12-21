@@ -32,8 +32,15 @@ Equations*, Chapter 2, Section 2.2.
 * `TauCeti.planarGreenKernel_eq_zero_of_norm_eq_one`: vanishing on the unit circle.
 * `TauCeti.planarGreenKernel_comm`: symmetry in the pole and the point.
 * `TauCeti.measurable_planarGreenKernel`: joint measurability in the pole and the point.
+* `TauCeti.planarGreenKernel_le`: on the closed disk, `G(a, z) ≤ Φ(z - a) - Φ(2)`.
 * `TauCeti.abs_planarGreenKernel_le`: off the diagonal of the disk,
   `|G(a, z)| ≤ |Φ(z - a)| + |Φ(2)|`, so the Green kernel is as integrable as the Newtonian kernel.
+* `TauCeti.planarGreenKernel_zero_left`: with its pole at the centre, the Green kernel is `Φ`.
+* `TauCeti.planarGreenKernel_le_planarNewtonianKernel_sub_iff`: `G(a, z) ≤ Φ(z - a)` exactly
+  when `‖1 - conj a * z‖ ≤ 1`.
+* `TauCeti.planarNewtonianKernel_sub_lt_planarGreenKernel_neg`: for every pole `a ≠ 0` the
+  domination `G(a, z) ≤ Φ(z - a)` fails at `z = -a`, unlike the Green kernel of the unit ball of
+  `ℝⁿ` for `n ≥ 3`.
 -/
 
 public section
@@ -146,26 +153,65 @@ theorem planarGreenKernel_pos {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ < 1)
   rw [planarGreenKernel, planarNewtonianKernel_def, planarNewtonianKernel_def]
   nlinarith
 
-/-- **The planar Green kernel is dominated by the Newtonian kernel.** At distinct points of the
-unit disk, `|G(a, z)| ≤ |Φ(z - a)| + |Φ(2)|`. Indeed `G(a, z) > 0`
-(`TauCeti.planarGreenKernel_pos`), and `G(a, z) ≤ Φ(z - a) - Φ(2)` because
-`|1 - conj a * z| ≤ 2`. -/
-theorem abs_planarGreenKernel_le {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ < 1) (hza : z ≠ a) :
-    |planarGreenKernel a z| ≤ |planarNewtonianKernel (z - a)| + |planarNewtonianKernel 2| := by
-  have hne := one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hz.le ha
-  have hle : ‖1 - starRingEnd ℂ a * z‖ ≤ ‖(2 : ℂ)‖ := by
+/-- **The logarithmic bound on the planar Green kernel.** For `a` and `z` in the closed unit disk,
+`G(a, z) ≤ Φ(z - a) - Φ(2)`, because `‖1 - conj a * z‖ ≤ 2` (and `Φ(0) = 0 ≥ Φ(2)`). -/
+theorem planarGreenKernel_le {a z : ℂ} (ha : ‖a‖ ≤ 1) (hz : ‖z‖ ≤ 1) :
+    planarGreenKernel a z ≤ planarNewtonianKernel (z - a) - planarNewtonianKernel 2 := by
+  have hle : ‖1 - starRingEnd ℂ a * z‖ ≤ 2 := by
     calc ‖1 - starRingEnd ℂ a * z‖ ≤ ‖(1 : ℂ)‖ + ‖starRingEnd ℂ a * z‖ := norm_sub_le _ _
       _ = 1 + ‖a‖ * ‖z‖ := by simp
-      _ ≤ ‖(2 : ℂ)‖ := by
-        rw [Complex.norm_two]
-        nlinarith [norm_nonneg a, norm_nonneg z]
-  have hlog := Real.log_le_log (norm_pos_iff.2 hne) hle
+      _ ≤ 2 := by nlinarith [norm_nonneg a, norm_nonneg z]
+  have hlog : Real.log ‖1 - starRingEnd ℂ a * z‖ ≤ Real.log 2 := by
+    rcases (norm_nonneg (1 - starRingEnd ℂ a * z)).eq_or_lt with h0 | hpos
+    · rw [← h0, Real.log_zero]
+      exact Real.log_nonneg one_le_two
+    · exact Real.log_le_log hpos hle
   have hc : 0 < (2 * Real.pi)⁻¹ := inv_pos.mpr (mul_pos (by norm_num) Real.pi_pos)
-  have hΦ : planarNewtonianKernel 2 ≤ planarNewtonianKernel (1 - starRingEnd ℂ a * z) := by
-    rw [planarNewtonianKernel_def, planarNewtonianKernel_def]
-    nlinarith
-  rw [abs_of_pos (planarGreenKernel_pos ha hz hza), planarGreenKernel_def]
-  linarith [le_abs_self (planarNewtonianKernel (z - a)), neg_abs_le (planarNewtonianKernel 2)]
+  rw [planarGreenKernel_def, sub_le_sub_iff_left, planarNewtonianKernel_def,
+    planarNewtonianKernel_def, Complex.norm_two]
+  nlinarith
+
+/-- **The planar Green kernel is dominated by the Newtonian kernel.** At distinct points of the
+unit disk, `|G(a, z)| ≤ |Φ(z - a)| + |Φ(2)|`. Indeed `G(a, z) > 0`
+(`TauCeti.planarGreenKernel_pos`), and `G(a, z) ≤ Φ(z - a) - Φ(2)`
+(`TauCeti.planarGreenKernel_le`). -/
+theorem abs_planarGreenKernel_le {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ < 1) (hza : z ≠ a) :
+    |planarGreenKernel a z| ≤ |planarNewtonianKernel (z - a)| + |planarNewtonianKernel 2| := by
+  rw [abs_of_pos (planarGreenKernel_pos ha hz hza)]
+  linarith [planarGreenKernel_le ha.le hz.le, le_abs_self (planarNewtonianKernel (z - a)),
+    neg_abs_le (planarNewtonianKernel 2)]
+
+/-- With its pole at the centre, the planar Green kernel is the Newtonian kernel:
+`G(0, z) = Φ(z)`, since the reflected term `Φ(1)` vanishes. -/
+@[simp] theorem planarGreenKernel_zero_left (z : ℂ) :
+    planarGreenKernel 0 z = planarNewtonianKernel z := by
+  simp [planarGreenKernel_def, planarNewtonianKernel_def]
+
+/-- **When the planar Green kernel is dominated by the Newtonian kernel.** `G(a, z) ≤ Φ(z - a)`
+holds exactly when `‖1 - conj a * z‖ ≤ 1`, since `Φ(z - a) - G(a, z) = Φ(1 - conj a * z)` and
+`Φ` is nonnegative exactly on the closed unit disk. -/
+theorem planarGreenKernel_le_planarNewtonianKernel_sub_iff {a z : ℂ} :
+    planarGreenKernel a z ≤ planarNewtonianKernel (z - a) ↔
+      ‖1 - starRingEnd ℂ a * z‖ ≤ 1 := by
+  rw [planarGreenKernel_def, sub_le_self_iff, planarNewtonianKernel_nonneg_iff]
+
+/-- **The planar Green kernel is not dominated by the Newtonian kernel.** For every pole `a ≠ 0`,
+`Φ(-a - a) < G(a, -a)`: the reflected point gives `‖1 - conj a * (-a)‖ = 1 + ‖a‖² > 1`. So, unlike
+the Green kernel of the unit ball of `ℝⁿ` for `n ≥ 3`
+(`TauCeti.ballGreenKernel_le_newtonianKernel_sub`), the Green kernel of the unit disk satisfies
+`G(a, ·) ≤ Φ(· - a)` on the disk only for the pole `a = 0`
+(`TauCeti.planarGreenKernel_zero_left`). For `a` and `z` in the disk the domination holds up to
+the constant `-Φ(2)`: `G(a, z) ≤ Φ(z - a) - Φ(2)` (`TauCeti.planarGreenKernel_le`). -/
+theorem planarNewtonianKernel_sub_lt_planarGreenKernel_neg {a : ℂ} (ha : a ≠ 0) :
+    planarNewtonianKernel (-a - a) < planarGreenKernel a (-a) := by
+  rw [← not_le, planarGreenKernel_le_planarNewtonianKernel_sub_iff, not_le]
+  have h : 1 - starRingEnd ℂ a * -a = ((1 + ‖a‖ ^ 2 : ℝ) : ℂ) := by
+    rw [mul_neg, sub_neg_eq_add, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    push_cast
+    ring
+  rw [h, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  have := norm_pos_iff.2 ha
+  nlinarith
 
 /-- The planar Green kernel satisfies the homogeneous Dirichlet boundary condition on the unit
  circle. -/

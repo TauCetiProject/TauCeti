@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.Basic
+public import TauCeti.Geometry.Symplectic.JHolomorphic.PointConfigurationCount.Block
 
 /-!
 # The weighted configuration count over mutually compatible blocks of candidates
@@ -28,9 +28,9 @@ counts of the neighbourhoods without double counting.
   `N_{s ∪ t}(A) = ∑ᶠ B, N_s(B) N_t(A - B)`.
 
   Only finitely many classes `B` contribute
-  (`TauCeti.finite_setOf_configurationCount_ne_zero_and_ne_zero`). This is the cluster expansion
-  `TauCeti.configurationCount_union` for a cluster compatible with all other candidates, with the
-  term `B = 0` reinstated through `N_s(0) = 1`.
+  (`TauCeti.finite_setOf_configurationCount_ne_zero_and_ne_zero`). This is the case without
+  points of the convolution for the count through points over a block carrying no points,
+  `TauCeti.pointConfigurationCount_union_eq_finsum`.
 * **Generating series.** For a period `N`, positive on the candidates with finitely many below
   each cutoff, the generating series `∑_A Gr(A) e^A` of the counts
   (`TauCeti.configurationCountSeries`) over `s ∪ t` is the product of those over `s` and over `t`
@@ -112,18 +112,10 @@ theorem configurationCount_union_eq_finsum (hst : Disjoint s t)
     (hfin : {c ∈ s ∪ t | ω (cls c) ≤ ω A}.Finite) :
     configurationCount r cls w (s ∪ t) A =
       ∑ᶠ B, configurationCount r cls w s B * configurationCount r cls w t (A - B) := by
-  have hs : ∀ c ∈ s, 0 < ω (cls c) := fun c hc ↦ hpos c (Or.inl hc)
-  have hT := finite_setOf_configurationCount_ne_zero_and_ne_zero (r := r) (w := w) hs
-    (fun c hc ↦ (hpos c (Or.inr hc)).le) (hfin.subset fun c hc ↦ ⟨Or.inl hc.1, hc.2⟩)
-  have hsupp : Function.HasFiniteSupport fun B ↦
-      configurationCount r cls w s B * configurationCount r cls w t (A - B) :=
-    hT.subset fun B hB ↦ ⟨left_ne_zero_of_mul hB, right_ne_zero_of_mul hB⟩
-  -- The cluster expansion with `K = s` and `U = t`, and the term `B = 0` split off the sum.
-  rw [configurationCount_union hst subset_rfl
-      (fun k hk d hd ↦ ⟨fun _ ↦ hd, fun _ ↦ hcomp k hk d hd⟩)
-      (finite_compatibleConfigurations hpos hfin),
-    ← add_finsum_cond_ne (0 : H) hsupp, configurationCount_zero hs, sub_zero, one_mul]
-  simp only [Set.mem_ofPred_eq]
+  -- The count through no points, `P = Empty`.
+  simpa only [pointConfigurationCount_of_isEmpty] using
+    pointConfigurationCount_union_eq_finsum (P := Empty) (pts := fun _ ↦ ∅) (w := w) hst hcomp
+      (fun _ _ ↦ rfl) hpos hfin
 
 end Count
 

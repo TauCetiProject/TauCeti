@@ -189,7 +189,7 @@ theorem norm_strictlyPositiveApproximateUnit_lt_one (h : A) (n : ℕ) :
   have hlt : ‖strictlyPositiveApproximateUnit h n‖₊ < 1 := by
     refine nnNorm_cfcₙ_nnreal_lt fun t _ => ?_
     have hc : (0 : ℝ≥0) < ((n + 1 : ℕ) : ℝ≥0)⁻¹ := by positivity
-    have hden : (0 : ℝ≥0) < ((n + 1 : ℕ) : ℝ≥0)⁻¹ + t := add_pos_of_pos_of_nonneg hc t.property
+    have hden : (0 : ℝ≥0) < ((n + 1 : ℕ) : ℝ≥0)⁻¹ + t := add_pos_of_pos_of_nonneg hc t.val_nonneg
     rw [← div_eq_mul_inv, div_lt_one hden]
     exact lt_add_of_pos_left t hc
   exact_mod_cast hlt
@@ -254,7 +254,7 @@ private theorem sub_mul_strictlyPositiveApproximateUnit_eq {h : A} (hh : 0 ≤ h
       hg_cont.continuousOn (by simp)]
     conv_rhs => rw [← cfcₙ_id' ℝ≥0 h hh]
     refine cfcₙ_congr fun t _ => ?_
-    have hden : c + t ≠ 0 := (add_pos_of_pos_of_nonneg hc_pos t.property).ne'
+    have hden : c + t ≠ 0 := (add_pos_of_pos_of_nonneg hc_pos t.val_nonneg).ne'
     calc t * (t * (c + t)⁻¹) + t * (c * (c + t)⁻¹)
         = t * ((c + t) * (c + t)⁻¹) := by ring
       _ = t * 1 := by rw [mul_inv_cancel₀ hden]
@@ -270,7 +270,7 @@ theorem norm_sub_mul_strictlyPositiveApproximateUnit_le {h : A} (hh : 0 ≤ h) (
   rw [sub_mul_strictlyPositiveApproximateUnit_eq hh n]
   have hle : ‖cfcₙ (fun t : ℝ≥0 => t * (c * (c + t)⁻¹)) h‖₊ ≤ c := by
     refine nnNorm_cfcₙ_nnreal_le fun t _ => ?_
-    have hden : (0 : ℝ≥0) < c + t := add_pos_of_pos_of_nonneg hc_pos t.property
+    have hden : (0 : ℝ≥0) < c + t := add_pos_of_pos_of_nonneg hc_pos t.val_nonneg
     calc t * (c * (c + t)⁻¹) = c * (t / (c + t)) := by rw [div_eq_mul_inv]; ring
       _ ≤ c * 1 := by
           gcongr
@@ -445,7 +445,7 @@ private theorem dense_range_mul_left_of_forall_pos {h : A} (hh : 0 ≤ h)
     have hsub : Set.range (fun b : A => h * b) =
         ((LinearMap.mul ℂ A h).range.restrictScalars ℝ : Set A) := by
       ext x
-      simp [LinearMap.mem_range]
+      simp
     have hS_eq : S = closure ((LinearMap.mul ℂ A h).range.restrictScalars ℝ : Set A) := by
       simp [S, hsub]
     rw [hS_eq]

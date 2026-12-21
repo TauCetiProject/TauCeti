@@ -8,16 +8,20 @@ module
 public import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 public import TauCeti.RingTheory.PowerSeries.ComplexPower
 
+import Mathlib.Analysis.Complex.Asymptotics
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Asymptotics.Expansion.Poincare
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Topology.Algebra.Order.Group
 
 /-!
 # Principal complex powers and logarithms of asymptotic power series
 
 This file establishes the closure of complex asymptotic power series in a small variable `w → 0`
 under principal complex logarithms and principal complex powers when the constant coefficient lies
-in `Complex.slitPlane` (NIST DLMF §2.1(iii)).
+in `Complex.slitPlane` (NIST DLMF §2.1(iii)). It also turns an expansion
+`g(t) ∼ ∑ cₛ (t - a) ^ (s + κ)` in complex powers of `t - a` as `t → a+` into the asymptotic power
+series of `g(a + u) / u ^ κ` as `u → 0+`.
 
 ## Main results
 
@@ -25,6 +29,9 @@ in `Complex.slitPlane` (NIST DLMF §2.1(iii)).
   for `constantCoeff P ∈ Complex.slitPlane`.
 * `Asymptotics.hasAsymptoticExpansion_pow_cpow`: principal complex power `fun x => f x ^ r`
   using `P.formalCpow (Complex.log (constantCoeff P)) r`.
+* `Asymptotics.hasAsymptoticExpansion_div_cpow`, `Asymptotics.hasAsymptoticExpansion_div_rpow`:
+  an expansion `g(t) ∼ ∑ cₛ (t - a) ^ (s + κ)` as `t → a+` makes `g(a + u) / u ^ κ` an asymptotic
+  power series in `u` as `u → 0+`, for complex and for real data.
 
 ## References
 
@@ -126,5 +133,53 @@ theorem hasAsymptoticExpansion_pow_cpow {α : Type*} {l : Filter α} {w : α →
     right_ne_zero_of_mul (hfx ▸ hfne)
   conv_rhs => rw [hfx, Complex.cpow_def_of_ne_zero (hfx ▸ hfne), hx]
   rw [Complex.cpow_def_of_ne_zero h1ne, add_mul, Complex.exp_add, mul_comm ℓ r]
+
+/-! ### Expansions in powers of `t - a` at a right endpoint -/
+
+/-- An expansion `g(t) ∼ ∑ cₛ (t - a) ^ (s + κ)` as `t → a+` makes `g(a + u) / u ^ κ` an
+asymptotic power series in `u` as `u → 0+`. -/
+theorem hasAsymptoticExpansion_div_cpow {g : ℝ → ℂ} {a : ℝ} {c : ℕ → ℂ} {κ : ℂ}
+    (hg : ∀ N, (fun t => g t - ∑ s ∈ range N, c s * ((t - a : ℝ) : ℂ) ^ ((s : ℂ) + κ))
+      =O[𝓝[>] a] fun t => (t - a) ^ ((N : ℝ) + κ.re)) :
+    HasAsymptoticExpansion (𝓝[>] 0) (fun n (u : ℝ) => (u : ℂ) ^ n) (fun n => coeff n (mk c))
+      fun u => g (a + u) / (u : ℂ) ^ κ := by
+  refine .of_isBigO fun N => ?_
+  have hgN : (fun u : ℝ => g (a + u) - ∑ s ∈ range N, c s * (u : ℂ) ^ ((s : ℂ) + κ))
+      =O[𝓝[>] 0] fun u => u ^ ((N : ℝ) + κ.re) := by
+    simpa only [Function.comp_def, add_sub_cancel_left] using
+      (hg N).comp_tendsto (TauCeti.tendsto_const_add_nhdsGT_zero a)
+  have h1 : (fun u : ℝ => (u : ℂ) ^ (-κ)) =O[𝓝[>] 0] fun u => u ^ (-κ.re) := by
+    refine IsBigO.of_bound 1 ?_
+    filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
+    rw [Complex.norm_cpow_eq_rpow_re_of_pos hu, Real.norm_of_nonneg (Real.rpow_nonneg hu.le _),
+      one_mul, Complex.neg_re]
+  refine ((hgN.mul h1).trans (IsBigO.of_bound 1 ?_)).congr' ?_ EventuallyEq.rfl
+  · filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
+    rw [← Real.rpow_add hu, add_neg_cancel_right, Real.rpow_natCast, one_mul, norm_pow, norm_pow,
+      Complex.norm_real]
+  · filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
+    have hu0 : (u : ℂ) ≠ 0 := by exact_mod_cast hu.ne'
+    simp only [coeff_mk, smul_eq_mul, sub_mul, Finset.sum_mul, Complex.cpow_neg,
+      div_eq_mul_inv]
+    congr 1
+    refine sum_congr rfl fun s _ => ?_
+    rw [Complex.cpow_add _ _ hu0, Complex.cpow_natCast]
+    field_simp [Complex.cpow_ne_zero_iff, hu0]
+
+/-- The real form of `Asymptotics.hasAsymptoticExpansion_div_cpow`: an expansion
+`g(t) ∼ ∑ cₛ (t - a) ^ (s + κ)` as `t → a+` with real data makes `g(a + u) / u ^ κ` an asymptotic
+power series in `u` as `u → 0+`. -/
+theorem hasAsymptoticExpansion_div_rpow {g : ℝ → ℝ} {a : ℝ} {c : ℕ → ℝ} {κ : ℝ}
+    (hg : ∀ N, (fun t => g t - ∑ s ∈ range N, c s * (t - a) ^ ((s : ℝ) + κ))
+      =O[𝓝[>] a] fun t => (t - a) ^ ((N : ℝ) + κ)) :
+    HasAsymptoticExpansion (𝓝[>] 0) (fun n (u : ℝ) => (u : ℂ) ^ n)
+      (fun n => coeff n (mk fun s => (c s : ℂ))) fun u => ((g (a + u) / u ^ κ : ℝ) : ℂ) := by
+  refine (hasAsymptoticExpansion_div_cpow (g := fun t => (g t : ℂ)) (a := a) (κ := κ)
+    fun N => ?_).congr' ?_
+  · refine (Complex.isBigO_ofReal_left.2 (hg N)).congr' ?_ (by simp)
+    filter_upwards [self_mem_nhdsWithin] with t (ht : a < t)
+    simp [Complex.ofReal_cpow (sub_pos.2 ht).le]
+  · filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
+    simp [Complex.ofReal_cpow hu.le]
 
 end Asymptotics

@@ -63,10 +63,8 @@ theorem contMDiffVectorBundle [ContMDiffSMul IG 𝓘(𝕜, F) n G F]
   intro e e' he he' b hb
   apply TauCeti.contMDiffWithinAt_clm_apply.mpr
   intro v
-  have h := (ContMDiffFiberBundle.contMDiffOn_coordChange (IB := IB)
-    (IF := 𝓘(𝕜, F)) (n := n) e e').comp
-    (contMDiffOn_id.prodMk (contMDiffOn_const (c := v))) (fun _ hx ↦ ⟨hx, mem_univ _⟩)
-  exact (h.congr fun x hx ↦ e.coordChangeL_apply' e' hx v) b hb
+  exact ((ContMDiffFiberBundle.contMDiffOn_coordChange_apply (IB := IB) (IF := 𝓘(𝕜, F))
+    (n := n) e e' v).congr fun x hx ↦ e.coordChangeL_apply' e' hx v) b hb
 
 omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] [SMulCommClass G 𝕜 F] in
 /-- **The section of a fixed vector is smooth.** For a vector `v` of `F` fixed by `G`, the section

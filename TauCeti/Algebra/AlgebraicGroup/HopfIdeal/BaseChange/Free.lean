@@ -79,7 +79,7 @@ theorem baseChangeHopfIdeal_commonKernelHopfIdeal_le (f : ∀ i, H ⟶ N i) :
     RingHom.mem_ker.mp (commonKernelHopfIdeal_toIdeal_le_ker f i hh)
   have hz : (baseChangeMap (K := K) (f i)).hom ((1 : K) ⊗ₜ[k] h) = 0 := by
     rw [baseChangeMap_apply_tmul, hker, tmul_zero]
-  rw [Ideal.mem_comap, RingHom.mem_ker, Algebra.TensorProduct.includeRight_apply]
+  rw [Ideal.mem_comap, RingHom.mem_ker]
   exact hz
 
 end CommonKernel
@@ -135,7 +135,7 @@ private theorem counit_equivFinsuppOfBasisLeft (y : K ⊗[k] H) (j : κ) :
       b.repr (Coalgebra.counit (R := K) y) j := by
   induction y using TensorProduct.inductionOn with
   | tmul s h => simp [mul_comm]
-  | add y z hy hz => simp only [map_add, Finsupp.add_apply, hy, hz]
+  | add y z hy hz => simp only [map_add, add_apply, hy, hz]
 
 /-- Taking a coefficient commutes with the antipode. -/
 private theorem antipode_equivFinsuppOfBasisLeft (y : K ⊗[k] H) (j : κ) :
@@ -143,7 +143,7 @@ private theorem antipode_equivFinsuppOfBasisLeft (y : K ⊗[k] H) (j : κ) :
       equivFinsuppOfBasisLeft b (HopfAlgebra.antipode K y) j := by
   induction y using TensorProduct.inductionOn with
   | tmul s h => simp [TensorProduct.antipode_def]
-  | add y z hy hz => simp only [map_add, Finsupp.add_apply, hy, hz]
+  | add y z hy hz => simp only [map_add, add_apply, hy, hz]
 
 /-- A base-changed morphism acts as `LinearMap.lTensor` of the original one. -/
 private theorem hom_baseChangeMap_apply {L : _root_.CommHopfAlgCat.{v} k}
@@ -177,14 +177,15 @@ private theorem comul_mem_of_mem_coefficientSet (I : HopfIdeal K (baseChange (K 
   obtain ⟨y, hy, j, rfl⟩ := hx
   have hle : Ideal.leftTensorIdeal (R := K) (B := K ⊗[k] H) I.toIdeal ⊔
         Ideal.rightTensorIdeal (R := K) (A := K ⊗[k] H) I.toIdeal ≤
-      Ideal.comap (tensorSquareBaseChangeHom H) (RingHom.ker
-        (Algebra.TensorProduct.map (AlgHom.id K K) (Ideal.Quotient.mkₐ k
+      Ideal.comap (RingHomClass.toRingHom (tensorSquareBaseChangeHom H)) (RingHom.ker
+        (RingHomClass.toRingHom <| Algebra.TensorProduct.map (AlgHom.id K K) (Ideal.Quotient.mkₐ k
           (Ideal.leftTensorIdeal (R := k) (B := H) (Ideal.span (coefficientSet b I)) ⊔
             Ideal.rightTensorIdeal (R := k) (A := H)
               (Ideal.span (coefficientSet b I)))))) := by
     refine sup_le ((Ideal.leftTensorIdeal_le_iff _ _).2 fun a ha ↦ ?_)
       ((Ideal.rightTensorIdeal_le_iff _ _).2 fun a ha ↦ ?_) <;>
-      rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.mem_ker, map_mkₐ_eq_zero_iff b] <;> intro i
+      rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+        map_mkₐ_eq_zero_iff b] <;> intro i
     · rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Algebra.TensorProduct.includeLeft_apply,
         tensorSquareBaseChangeHom, Algebra.TensorProduct.lift_tmul, map_one, mul_one,
         AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor,
@@ -198,7 +199,8 @@ private theorem comul_mem_of_mem_coefficientSet (I : HopfIdeal K (baseChange (K 
       exact Ideal.mem_sup_right (Ideal.includeRight_mem_rightTensorIdeal k H
         (Ideal.subset_span (s := coefficientSet b I) ⟨a, HopfIdeal.mem_toIdeal.mp ha, i, rfl⟩))
   have hcomul := hle (I.comul_mem hy)
-  rw [Ideal.mem_comap, RingHom.mem_ker, map_mkₐ_eq_zero_iff b] at hcomul
+  rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+        map_mkₐ_eq_zero_iff b] at hcomul
   simpa only [tensorSquareBaseChangeHom_comul, AlgHom.coe_tensorProduct_map_id,
     LinearMap.baseChange_eq_lTensor, Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply,
     AlgHom.toLinearMap_apply, Bialgebra.comulAlgHom_apply] using hcomul j
@@ -212,7 +214,7 @@ noncomputable def _root_.Module.Basis.coefficientHopfIdeal
     (fun _ hx ↦ comul_mem_of_mem_coefficientSet b I hx)
     (by
       rintro _ ⟨z, hz, j, rfl⟩
-      rw [counit_equivFinsuppOfBasisLeft, I.counit_eq_zero hz, map_zero, Finsupp.zero_apply])
+      rw [counit_equivFinsuppOfBasisLeft, I.counit_eq_zero hz, map_zero, zero_apply])
     (by
       rintro _ ⟨z, hz, j, rfl⟩
       rw [antipode_equivFinsuppOfBasisLeft]

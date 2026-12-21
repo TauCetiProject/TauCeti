@@ -246,25 +246,68 @@ theorem seamedPath_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) (s t :
 theorem mem_pathComponent (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) : γ ∈ pathComponent γ₀ :=
   ⟨hu.seamedPath.symm⟩
 
+section OfMem
+
+variable {γ' : SeamedPath ψ}
+
+/-- The initial path of a reference cylinder to a path of the component of `γ₀` lies in that
+component. -/
+theorem mem_pathComponent_of_mem_pathComponent (hu : IsSmoothReferenceCylinder I ψ γ γ' u)
+    (hγ' : γ' ∈ pathComponent γ₀) : γ ∈ pathComponent γ₀ :=
+  (pathComponent_congr hγ').subset hu.mem_pathComponent
+
+/-- The path of seamed paths of a reference cylinder from `γ` to `γ'`, run backwards from `γ'` to
+`γ` inside the path component of `γ₀` containing `γ'`. -/
+def componentPathOfMem (hu : IsSmoothReferenceCylinder I ψ γ γ' u)
+    (hγ' : γ' ∈ pathComponent γ₀) :
+    Path (⟨γ', hγ'⟩ : pathComponent γ₀) ⟨γ, hu.mem_pathComponent_of_mem_pathComponent hγ'⟩ :=
+  (Path.subtypeHomeomorphOfPathComponentSubset (pathComponent_congr hγ').subset).symm
+    hu.seamedPath.symm
+
+/-- At time `s`, the backwards path of a reference cylinder inside the component of `γ₀` is
+`u (1 - s, ·)`. -/
+@[simp]
+theorem componentPathOfMem_apply (hu : IsSmoothReferenceCylinder I ψ γ γ' u)
+    (hγ' : γ' ∈ pathComponent γ₀) (s t : unitInterval) :
+    ((hu.componentPathOfMem hγ' s : SeamedPath ψ)).val t = u (1 - s, t) := by
+  rw [componentPathOfMem, Path.coe_subtypeHomeomorphOfPathComponentSubset_symm_apply,
+    Path.symm_apply, Function.comp_apply, seamedPath_apply, unitInterval.coe_symm_eq]
+
+/-- In the space of seamed paths, the backwards path of a reference cylinder inside the component
+of `γ₀` is its path of seamed paths, run backwards. -/
+@[simp]
+theorem map_componentPathOfMem (hu : IsSmoothReferenceCylinder I ψ γ γ' u)
+    (hγ' : γ' ∈ pathComponent γ₀) :
+    (hu.componentPathOfMem hγ').map continuous_subtypeVal = hu.seamedPath.symm :=
+  Path.map_subtypeVal_subtypeHomeomorphOfPathComponentSubset_symm _ _
+
+end OfMem
+
 /-- The path of seamed paths of a reference cylinder, run backwards from `γ₀` to `γ` inside the
 path component of `γ₀`. -/
 def componentPath (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
     Path (pathComponentSelf γ₀) (⟨γ, hu.mem_pathComponent⟩ : pathComponent γ₀) :=
-  (Path.subtypeHomeomorphOfPathComponentSubset subset_rfl).symm hu.seamedPath.symm
+  hu.componentPathOfMem (mem_pathComponent_self γ₀)
+
+/-- For a reference cylinder to `γ₀` itself, the backwards path inside the component of `γ₀` is
+`TauCeti.Floer.IsSmoothReferenceCylinder.componentPath`. -/
+@[simp]
+theorem componentPathOfMem_self (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
+    hu.componentPathOfMem (mem_pathComponent_self γ₀) = hu.componentPath :=
+  (rfl)
 
 /-- At time `s`, the backwards path of a reference cylinder is `u (1 - s, ·)`. -/
 @[simp]
 theorem componentPath_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) (s t : unitInterval) :
-    ((hu.componentPath s : SeamedPath ψ)).val t = u (1 - s, t) := by
-  rw [componentPath, Path.coe_subtypeHomeomorphOfPathComponentSubset_symm_apply, Path.symm_apply,
-    Function.comp_apply, seamedPath_apply, unitInterval.coe_symm_eq]
+    ((hu.componentPath s : SeamedPath ψ)).val t = u (1 - s, t) :=
+  hu.componentPathOfMem_apply _ s t
 
 /-- In the space of seamed paths, the backwards path of a reference cylinder is its path of seamed
 paths, run backwards. -/
 @[simp]
 theorem map_componentPath (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
     hu.componentPath.map continuous_subtypeVal = hu.seamedPath.symm :=
-  Path.map_subtypeVal_subtypeHomeomorphOfPathComponentSubset_symm _ _
+  hu.map_componentPathOfMem _
 
 /-- **The point of the universal cover of a reference cylinder**: the class of its path of seamed
 paths, run backwards from `γ₀` to `γ` in the path component of `γ₀`. -/
@@ -345,6 +388,23 @@ private theorem seamedPath_rectangleTrans (hu : IsSmoothReferenceCylinder I ψ �
     Path.coe_reparam, Function.comp_apply, Path.trans_apply]
   split_ifs <;> rw [seamedPath_apply]
 
+/-- **The backwards path of two glued reference cylinders.** Inside the path component of `γ₀`,
+the backwards path of the concatenation of a reference cylinder `u` from `γ` to `γ'` and a
+reference cylinder `w` from `γ'` to `γ''` is homotopic to the backwards path of `w`, followed by
+the backwards path of `u`. -/
+theorem mk_componentPathOfMem_rectangleTrans {γ'' : SeamedPath ψ}
+    (hu : IsSmoothReferenceCylinder I ψ γ γ' u) (hw : IsSmoothReferenceCylinder I ψ γ' γ'' w)
+    (hγ'' : γ'' ∈ pathComponent γ₀) :
+    Path.Homotopic.Quotient.mk ((hu.rectangleTrans hw).componentPathOfMem hγ'') =
+      Path.Homotopic.Quotient.mk ((hw.componentPathOfMem hγ'').trans
+        (hu.componentPathOfMem (hw.mem_pathComponent_of_mem_pathComponent hγ''))) := by
+  refine Path.Homotopic.Quotient.eq.2 (homotopic_pathComponent_of_map_subtypeVal_homotopic γ₀ ?_)
+  -- In the space of seamed paths both paths are the concatenation of the two paths of seamed
+  -- paths, run backwards, the first one reparametrized.
+  rw [Path.map_trans, map_componentPathOfMem, map_componentPathOfMem, map_componentPathOfMem,
+    ← Path.trans_symm, seamedPath_rectangleTrans hu hw]
+  exact ⟨(Path.Homotopy.reparam _ _ _ _ _).symm₂.symm⟩
+
 /-- **The point of two glued reference cylinders is a transport.** The point of the universal cover
 of the concatenation of a reference cylinder `u` from `γ` to `γ'` and a reference cylinder `w` from
 `γ'` to `γ₀` is the class of the path that runs from `γ₀` backwards through `w` to `γ'`, and then
@@ -354,22 +414,9 @@ theorem toUniversalCover_rectangleTrans (hu : IsSmoothReferenceCylinder I ψ γ 
     (hw : IsSmoothReferenceCylinder I ψ γ' γ₀ w) :
     (hu.rectangleTrans hw).toUniversalCover =
       UniversalCover.mk ⟨γ, (hu.rectangleTrans hw).mem_pathComponent⟩
-        (Path.Homotopic.Quotient.mk (hw.componentPath.trans
-          ((Path.subtypeHomeomorphOfPathComponentSubset
-            (pathComponent_congr hw.mem_pathComponent).subset).symm hu.seamedPath.symm))) := by
-  rw [toUniversalCover_def]
-  refine congrArg _ (Quotient.sound ?_)
-  refine homotopic_pathComponent_of_map_subtypeVal_homotopic γ₀ ?_
-  -- In the space of seamed paths both paths are the concatenation of the two paths of seamed
-  -- paths, run backwards, the first one reparametrized.
-  have hR : (hw.componentPath.trans ((Path.subtypeHomeomorphOfPathComponentSubset
-      (b := ⟨γ, (hu.rectangleTrans hw).mem_pathComponent⟩)
-      (pathComponent_congr hw.mem_pathComponent).subset).symm hu.seamedPath.symm)).map
-        continuous_subtypeVal = (hu.seamedPath.trans hw.seamedPath).symm := by
-    rw [Path.map_trans, Path.trans_symm, map_componentPath,
-      Path.map_subtypeVal_subtypeHomeomorphOfPathComponentSubset_symm]
-  rw [map_componentPath, hR, seamedPath_rectangleTrans hu hw]
-  exact ⟨(Path.Homotopy.reparam _ _ _ _ _).symm₂.symm⟩
+        (Path.Homotopic.Quotient.mk
+          (hw.componentPath.trans (hu.componentPathOfMem hw.mem_pathComponent))) :=
+  congrArg _ (mk_componentPathOfMem_rectangleTrans hu hw (mem_pathComponent_self γ₀))
 
 end Glue
 
@@ -404,6 +451,13 @@ theorem coe_toReferenceCylinderCover (hu : IsSmoothReferenceCylinder I ψ γ γ�
     (hu.toReferenceCylinderCover Iω Ic : ReferenceCylinderCover γ₀ Iω Ic) =
       Quotient.mk'' hu.toUniversalCover :=
   (rfl)
+
+/-- The point of the reference-cylinder cover of a reference cylinder is the image of the point of
+the fibre of the universal cover of that cylinder. -/
+theorem toReferenceCylinderCover_eq_fiberMk (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
+    hu.toReferenceCylinderCover Iω Ic =
+      ReferenceCylinderCover.fiberMk γ₀ Iω Ic ⟨hu.toUniversalCover, hu.proj_toUniversalCover⟩ :=
+  Subtype.ext <| by rw [coe_toReferenceCylinderCover, ReferenceCylinderCover.coe_fiberMk]
 
 section Fiber
 

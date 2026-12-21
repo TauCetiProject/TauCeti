@@ -460,6 +460,11 @@ noncomputable def rescale : Kˣ →* (RatFunc K ≃ₐ[K] RatFunc K) where
   map_mul' q r := algEquiv_ext (by
     simp [mobiusOf_def, AlgEquiv.mul_apply, ← algebraMap_eq_C, mul_left_comm, mul_assoc])
 
+/-- The inverse of the ring equivalence for scaling by `q` scales by `q⁻¹`. -/
+theorem rescale_toRingEquiv_symm (q : Kˣ) :
+    (rescale q).toRingEquiv.symm = (rescale q⁻¹).toRingEquiv := by
+  rw [map_inv, AlgEquiv.aut_inv, AlgEquiv.toRingEquiv_symm]
+
 /-- Rescaling sends the rational coordinate to `q X`. -/
 @[simp]
 theorem rescale_X (q : Kˣ) : rescale q X = C (q : K) * X := by
@@ -671,3 +676,24 @@ theorem branchPointAut_finRotate_symm_X : (branchPointAut K (finRotate 3)).symm 
 end BranchPoints
 
 end TauCeti.RatFunc
+
+namespace RatFunc
+
+open Equiv TauCeti.RatFunc
+
+variable {K : Type*} [Field K]
+
+/-- Passing to the reciprocal coordinate replaces the dilation factor by its inverse. -/
+@[simp]
+theorem branchPointAut_swap_zero_two_rescale (f : RatFunc K) (q : Kˣ) :
+    branchPointAut K (swap 0 2) (rescale q f) =
+      rescale q⁻¹ (branchPointAut K (swap 0 2) f) := by
+  have h : branchPointAut K (swap 0 2) * rescale q =
+      rescale q⁻¹ * branchPointAut K (swap 0 2) := by
+    apply algEquiv_ext
+    simp only [AlgEquiv.mul_apply, rescale_X, branchPointAut_swap_zero_two_X, map_mul, map_inv₀,
+      ← algebraMap_eq_C, AlgEquiv.commutes, Units.val_inv_eq_inv_val, mul_inv_rev, inv_inv,
+      mul_comm]
+  exact DFunLike.congr_fun h f
+
+end RatFunc

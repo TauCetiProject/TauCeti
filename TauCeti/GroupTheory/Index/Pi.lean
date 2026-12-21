@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.GroupTheory.Coset.Pi
 
 /-!
@@ -31,6 +32,10 @@ For the underlying coordinate-restriction coset equivalence `Set.quotientPiEquiv
   `(Subgroup.pi (s : Set ι) H).index = ∏ i ∈ s, (H i).index`.
 * `TauCeti.subgroup_index_pi_univ`, `TauCeti.addSubgroup_index_pi_univ`: for `[Fintype ι]`,
   `(Subgroup.pi Set.univ H).index = ∏ i, (H i).index`.
+* `TauCeti.subgroup_relIndex_pi_univ`, `TauCeti.addSubgroup_relIndex_pi_univ`: relative indices
+  of two coordinatewise subgroups also multiply over a finite product.
+* `Subgroup.relIndex_prod`, `AddSubgroup.relIndex_prod`: the same for a product of two groups,
+  `[K₁ × K₂ : H₁ × H₂] = [K₁ : H₁] [K₂ : H₂]`.
 
 ## Provenance
 
@@ -60,6 +65,22 @@ instance instFiniteIndexPi (I : Set ι) [Finite I] (H : ∀ i, Subgroup (G i))
   rw [hpi]
   exact finiteIndex_iInf fun i ↦ inferInstance
 
+/-- Relative indices of product subgroups multiply: `[K₁ × K₂ : H₁ × H₂] = [K₁ : H₁] [K₂ : H₂]`,
+with infinite index read as `0`. -/
+@[to_additive (attr := simp) relIndex_prod
+/-- Relative indices of product additive subgroups multiply:
+`[K₁ × K₂ : H₁ × H₂] = [K₁ : H₁] [K₂ : H₂]`, with infinite index read as `0`. -/]
+theorem relIndex_prod {G₁ G₂ : Type*} [Group G₁] [Group G₂] (H₁ K₁ : Subgroup G₁)
+    (H₂ K₂ : Subgroup G₂) :
+    (H₁.prod H₂).relIndex (K₁.prod K₂) = H₁.relIndex K₁ * H₂.relIndex K₂ := by
+  have h : (H₁.prod H₂).subgroupOf (K₁.prod K₂) =
+      ((H₁.subgroupOf K₁).prod (H₂.subgroupOf K₂)).comap (K₁.prodEquiv K₂).toMonoidHom := by
+    -- Both sides test the two coordinates of the same element; `prodEquiv` only splits it.
+    ext
+    exact Iff.rfl
+  rw [relIndex, h, index_comap_of_surjective _ (K₁.prodEquiv K₂).surjective, index_prod,
+    ← relIndex, ← relIndex]
+
 end Subgroup
 
 /-- The index of a product subgroup `Subgroup.pi (s : Set ι) H` constrained on a finite set `s` of
@@ -84,5 +105,15 @@ product of the indices `∏ i, (H i).index` (with infinite index read as `0`). -
 theorem subgroup_index_pi_univ [Fintype ι] (H : ∀ i, Subgroup (G i)) :
     (Subgroup.pi Set.univ H).index = ∏ i, (H i).index := by
   simpa only [Finset.coe_univ] using Finset.subgroup_index_pi Finset.univ H
+
+/-- Relative indices of coordinatewise subgroups multiply over a finite product. -/
+@[to_additive (attr := simp)
+/-- Relative indices of coordinatewise additive subgroups multiply over a finite
+product. -/]
+theorem subgroup_relIndex_pi_univ [Fintype ι] (H K : ∀ i, Subgroup (G i)) :
+    (Subgroup.pi Set.univ H).relIndex (Subgroup.pi Set.univ K) = ∏ i, (H i).relIndex (K i) := by
+  rw [Subgroup.relIndex, subgroup_pi_subgroupOf_pi,
+    Subgroup.index_comap_of_surjective _ (Subgroup.piEquiv K).surjective, subgroup_index_pi_univ]
+  simp only [Subgroup.relIndex]
 
 end TauCeti

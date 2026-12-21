@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Classification
-public import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Two affine opens covering a regular proper curve
@@ -22,6 +22,9 @@ The result is also stated directly for smooth proper connected curves of relativ
 dimension one. It requires neither a rational point nor a perfect base field. The cover is the
 geometric input for computing quasi-coherent cohomology by the two-open Mayer–Vietoris sequence;
 the intersection is affine because a proper curve is separated.
+For an affine base change `C ×ₖ Spec R`, the projection to the curve is affine, so its
+inverse images of the two opens give an affine cover of the family
+(`CategoryTheory.IsPullback.exists_two_affine_opens_of_curve_baseChange`).
 
 The construction uses `Scheme.isoTwoChartModel` and the two affine charts of `twoChartModel`.
 
@@ -65,12 +68,21 @@ theorem exists_two_affine_opens_of_smooth (X : Scheme.{u}) [X.Over (Spec (.of k)
     [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
     [ConnectedSpace X] :
     ∃ U V : X.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ U ⊔ V = ⊤ := by
+  have := IsCurveOver.of_smooth_of_connected k X
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have : ∀ x : X, IsRegularLocalRing (X.presheaf.stalk x) :=
-    isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
-  have : IsIntegral X := isIntegral_of_connected_of_isRegularLocalRing_stalk X
-  have := IsCurveOver.of_smooth k X
+  have := isDiscreteValuationRing_stalk_of_smooth k (X := X)
   exact X.exists_two_affine_opens (k := k)
+
+/-- An affine base change of a smooth proper connected curve is covered by two affine opens. -/
+theorem _root_.CategoryTheory.IsPullback.exists_two_affine_opens_of_curve_baseChange
+    {R : Type u} [CommRing R] [Algebra k R] {C X : Scheme.{u}}
+    [C.Over (Spec (.of k))] [X.Over (Spec (.of R))]
+    [IsProper (C ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (C ↘ Spec (.of k))]
+    [ConnectedSpace C] {g : X ⟶ C}
+    (hX : IsPullback g (X ↘ Spec (.of R)) (C ↘ Spec (.of k)) (Spec.algebraMap k R)) :
+    ∃ U V : X.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ U ⊔ V = ⊤ := by
+  have : IsAffineHom g := MorphismProperty.of_isPullback hX.flip
+    (isAffineHom_of_isAffine (Spec.algebraMap k R))
+  exact g.exists_two_affine_opens_of_isAffineHom (C.exists_two_affine_opens_of_smooth (k := k))
 
 end AlgebraicGeometry.Scheme

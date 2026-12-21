@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Probability.Kernel.CondDistrib
 public import Mathlib.Probability.Kernel.Posterior
-public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser
+public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.BayesUpdate
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import TauCeti.Analysis.InnerProductSpace.RankOne
+import TauCeti.MeasureTheory.Function.RankOne
 import TauCeti.Probability.Distributions.Gaussian.Isotropic
 import TauCeti.Probability.Kernel.Randomization
 
@@ -29,7 +29,7 @@ This file proves that this kernel is the Bayesian posterior of the Gaussian obse
 `gaussianKernel c (s ^ 2)` for the prior `μ₀`, and the conditional distribution of `X` given `Y`.
 No moment assumption on `μ₀` is needed. Conditional expectations given `Y` of integrable
 functions of `(Y, X)` are therefore integrals against it, and the mean of the posterior is the
-denoiser of `TauCeti.Probability.ScoreBasedDiffusion.Denoiser`. Combined with the pointwise
+denoiser of `TauCeti.Probability.ScoreBasedDiffusion.Denoiser.Basic`. Combined with the pointwise
 formulas there, this gives Tweedie's formula as an almost sure identity of conditional
 expectations:
 
@@ -64,7 +64,10 @@ The noise form writes the score of the law of `Y` as a conditional expectation o
 * `TauCeti.Probability.condExp_ae_eq_denoiser`: `E[X | Y] = m(Y)` for integrable `X`, with `m` the
   denoiser.
 * `TauCeti.Probability.tweedie_noise`: `E[Z | Y] = -s ∇ log p(Y)`.
+* `TauCeti.Probability.memLp_noisyScore`: `∇ log p(Y)` is square integrable.
 * `TauCeti.Probability.tweedie`: `E[X | Y] = c⁻¹ (Y + s² ∇ log p(Y))`.
+* `TauCeti.Probability.memLp_sub_denoiser`: the denoising error is square integrable for every
+  signal law when `c ≠ 0`.
 * `TauCeti.Probability.tweedie_covariance`: `E[W ⊗ W | Y] = (s² / c²) (1 + s² D(∇ log p)(Y))`.
 
 ## References
@@ -283,7 +286,22 @@ theorem tweedie_noise (hX : HasLaw X μ₀ P) (hZ : HasLaw Z (stdGaussian (Eucli
   dsimp only
   rw [gaussianPosterior_apply, integral_gaussianPosteriorMeasure]
   simp_rw [smul_comm _ s⁻¹]
-  rw [integral_smul, noisyScore_eq_integral hs, smul_smul (-s), hcoef, smul_comm]
+  rw [integral_smul, noisyScore_eq_integral, smul_smul (-s), hcoef, smul_comm]
+
+/-- **The score of the observation is square integrable.** If `X` has law `μ₀`, `Z` is a standard
+Gaussian vector independent of `X`, both are measurable and `s ≠ 0`, then `∇ log p(Y)` is square
+integrable, where `Y = c • X + s • Z` and `p` is the density of `Y`: by the noise form of Tweedie's
+formula it is `-s⁻¹ E[Z | Y]`. No moment assumption on `μ₀` is needed. -/
+theorem memLp_noisyScore (hX : HasLaw X μ₀ P)
+    (hZ : HasLaw Z (stdGaussian (EuclideanSpace ℝ ι)) P) (hXZ : X ⟂ᵢ[P] Z) (hXm : Measurable X)
+    (hZm : Measurable Z) (hs : s ≠ 0) :
+    MemLp (fun ω ↦ noisyScore μ₀ c s (c • X ω + s • Z ω)) 2 P := by
+  have := hZ.isProbabilityMeasure
+  refine (((hZ.memLp IsGaussian.memLp_two_id).condExp
+    (m := MeasurableSpace.comap (fun ω ↦ c • X ω + s • Z ω) inferInstance)
+    one_le_two).const_smul (-s⁻¹)).ae_eq ?_
+  filter_upwards [tweedie_noise (c := c) hX hZ hXZ hXm hZm hs] with ω hω
+  simp [hω, smul_smul, hs]
 
 /-- **Tweedie's formula.** If `X` is integrable with law `μ₀`, `Z` is a standard Gaussian vector
 independent of `X`, both are measurable, `c ≠ 0` and `s ≠ 0`, then the conditional expectation of
@@ -300,6 +318,27 @@ theorem tweedie (hX : HasLaw X μ₀ P) (hZ : HasLaw Z (stdGaussian (EuclideanSp
   dsimp only
   rw [noisyScore_eq_denoiser hs, smul_inv_smul₀ (pow_ne_zero 2 hs), add_sub_cancel,
     inv_smul_smul₀ hc]
+
+/-- For nonzero signal and noise levels, the error of the posterior mean is square integrable
+even when the signal itself has no first moment. -/
+theorem memLp_sub_denoiser (hX : HasLaw X μ₀ P)
+    (hZ : HasLaw Z (stdGaussian (EuclideanSpace ℝ ι)) P) (hXZ : X ⟂ᵢ[P] Z)
+    (hc : c ≠ 0) (hs : s ≠ 0) :
+    MemLp (fun ω ↦ X ω - denoiser μ₀ c s (c • X ω + s • Z ω)) 2 P := by
+  have := hZ.isProbabilityMeasure
+  have := hX.isProbabilityMeasure_iff.1 inferInstance
+  -- Only the conditional expectation used to bound the score needs measurable representatives.
+  have hXm := hX.aemeasurable.ae_eq_mk
+  have hZm := hZ.aemeasurable.ae_eq_mk
+  have hscore := memLp_noisyScore (c := c) (hX.congr hXm.symm) (hZ.congr hZm.symm)
+    (hXZ.congr hXm hZm) hX.aemeasurable.measurable_mk hZ.aemeasurable.measurable_mk hs
+  -- The denoising error is -(s / c) times the noise prediction error.
+  refine (((hZ.memLp IsGaussian.memLp_two_id).add
+    (hscore.const_smul s)).const_smul (-(s / c))).ae_eq ?_
+  filter_upwards [hXm, hZm] with ω hx hz
+  simp only [Pi.smul_apply, Pi.add_apply, ← hx, ← hz, noisyScore_eq_denoiser hs, smul_smul]
+  match_scalars <;> field_simp
+  ring
 
 /-- **Tweedie's formula, second order.** If `X` is integrable with law `μ₀`, `Z` is a standard
 Gaussian vector independent of `X`, both are measurable, `c ≠ 0` and `s ≠ 0`, then with
@@ -318,29 +357,9 @@ theorem tweedie_covariance (hX : HasLaw X μ₀ P)
         (1 + s ^ 2 • fderiv ℝ (noisyScore μ₀ c s) (c • X ω + s • Z ω)) := by
   have := hZ.isProbabilityMeasure
   have := hX.isProbabilityMeasure_iff.1 inferInstance
-  set Y := fun ω ↦ c • X ω + s • Z ω with hY
-  set W := fun ω ↦ X ω - denoiser μ₀ c s (Y ω) with hW
-  -- The error of the denoiser is `-(s / c)` times the error `Z + s ∇ log p(Y)` of predicting
-  -- the noise, which is square integrable by the noise form of Tweedie's formula.
-  have hWZ : W = fun ω ↦ (-(s / c)) • (Z ω + s • noisyScore μ₀ c s (Y ω)) := by
-    funext ω
-    rw [hW, hY]
-    dsimp only
-    rw [noisyScore_eq_denoiser hs, smul_smul s, show s * (s ^ 2)⁻¹ = s⁻¹ by field_simp]
-    match_scalars <;> field_simp
-    ring
-  have hscore : MemLp (fun ω ↦ s • noisyScore μ₀ c s (Y ω)) 2 P := by
-    refine ((hZ.memLp IsGaussian.memLp_two_id).condExp (m := MeasurableSpace.comap Y inferInstance)
-      one_le_two).neg.ae_eq ?_
-    filter_upwards [tweedie_noise hX hZ hXZ hXm hZm hs] with ω hω
-    rw [Pi.neg_apply, hω, neg_smul, neg_neg]
-  have hW2 : MemLp W 2 P := by
-    rw [hWZ]
-    exact ((hZ.memLp IsGaussian.memLp_two_id).add hscore).const_smul (-(s / c))
-  have hWW : Integrable (fun ω ↦ rankOne ℝ (W ω) (W ω)) P := by
-    refine ((memLp_two_iff_integrable_sq_norm hW2.aestronglyMeasurable).1 hW2).mono'
-      (by fun_prop) (.of_forall fun ω ↦ ?_)
-    rw [norm_rankOne, sq]
+  have hW := memLp_sub_denoiser hX hZ hXZ hc hs
+  have hWW := (hW.aestronglyMeasurable.integrable_rankOne_self_iff (𝕜 := ℝ)).2
+    (hW.integrable_norm_pow two_ne_zero)
   have h := condExp_ae_eq_integral_gaussianPosterior hX hZ hXZ hXm hZm hs
     (f := fun q ↦ rankOne ℝ (q.2 - denoiser μ₀ c s q.1) (q.2 - denoiser μ₀ c s q.1))
     (Measurable.stronglyMeasurable (by fun_prop)) hWW

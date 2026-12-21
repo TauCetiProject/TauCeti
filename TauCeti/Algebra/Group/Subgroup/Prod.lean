@@ -15,7 +15,9 @@ infima and suprema, and `H₁.prod H₂ = K₁.prod K₂` holds componentwise. M
 inclusions `MonoidHom.inl` and `MonoidHom.inr` produces `H.prod ⊥` and `⊥.prod K`, while pulling
 back along the inclusions or pushing forward along `MonoidHom.fst` and `MonoidHom.snd` recovers
 the factors. The ranges of the factor inclusions are `⊤.prod ⊥` and `⊥.prod ⊤`, the kernels of the
-opposite projections. All statements carry `@[to_additive]` for additive subgroups.
+opposite projections. The components of `Subgroup.prodEquiv` are the components of the pair.
+The kernel of the first coordinate of a product equivalence is equivalent to the second factor.
+All statements carry `@[to_additive]` for additive subgroups.
 -/
 
 public section
@@ -80,13 +82,6 @@ theorem prod_eq_prod_iff {H₁ K₁ : Subgroup G} {H₂ K₂ : Subgroup G'} :
   · rintro ⟨rfl, rfl⟩
     rfl
 
-/-- A product subgroup is the whole product group if and only if both factors are `⊤`. -/
-@[to_additive (attr := simp) prod_eq_top_iff /-- A product of additive subgroups is `⊤` if and only
-if both factors are `⊤`. -/]
-theorem prod_eq_top_iff {H : Subgroup G} {K : Subgroup G'} :
-    H.prod K = ⊤ ↔ H = ⊤ ∧ K = ⊤ := by
-  rw [← top_prod_top, prod_eq_prod_iff]
-
 /-- The intersection of two product subgroups is the product of their intersections. -/
 @[to_additive (attr := simp) prod_inf_prod /-- The intersection of two products of additive
 subgroups is the product of their intersections. -/]
@@ -114,6 +109,20 @@ theorem prod_sup_prod (H₁ K₁ : Subgroup G) (H₂ K₂ : Subgroup G') :
   simp only [← map_inl, ← map_inr, map_sup]
   ac_rfl
 
+/-- The first component of `Subgroup.prodEquiv` is the first component of the pair. -/
+@[to_additive (attr := simp) /-- The first component of `AddSubgroup.prodEquiv`. -/]
+theorem prodEquiv_apply_fst (H : Subgroup G) (K : Subgroup G') (p : H.prod K) :
+    (H.prodEquiv K p).1 = ⟨(p : G × G').1, (mem_prod.mp p.property).1⟩ :=
+  -- `prodEquiv` is built from `Equiv.Set.prod`, which splits the pair into its components.
+  (rfl)
+
+/-- The second component of `Subgroup.prodEquiv` is the second component of the pair. -/
+@[to_additive (attr := simp) /-- The second component of `AddSubgroup.prodEquiv`. -/]
+theorem prodEquiv_apply_snd (H : Subgroup G) (K : Subgroup G') (p : H.prod K) :
+    (H.prodEquiv K p).2 = ⟨(p : G × G').2, (mem_prod.mp p.property).2⟩ :=
+  -- By definition, as in `prodEquiv_apply_fst`.
+  (rfl)
+
 end Subgroup
 
 namespace MonoidHom
@@ -135,3 +144,41 @@ theorem range_inr : (inr G G').range = (⊥ : Subgroup G).prod ⊤ := by
   rw [range_eq_map, Subgroup.map_inr]
 
 end MonoidHom
+
+namespace MulEquiv
+
+variable {G A B : Type*} [Group G] [Group A] [Group B]
+
+/-- The kernel of the first coordinate of a product equivalence is the second factor. -/
+@[to_additive /-- The kernel of the first coordinate of an additive product equivalence is the
+second factor. -/]
+def kerFstEquivSnd (e : G ≃* A × B) {f : G →* A}
+    (hf : f = (MonoidHom.fst A B).comp (e : G →* A × B)) : f.ker ≃* B :=
+  (subgroupCongr (congrArg MonoidHom.ker hf)).trans
+    ((e.subgroupMap ((MonoidHom.fst A B).comp (e : G →* A × B)).ker).trans
+      ((subgroupCongr (by
+        rw [MonoidHom.ker_comp_mulEquiv, Subgroup.map_map,
+          toMonoidHom_comp_toMonoidHom_symm, Subgroup.map_id, MonoidHom.ker_fst])).trans
+        (((⊥ : Subgroup A).prodEquiv (⊤ : Subgroup B)).trans
+          (uniqueProd.trans Subgroup.topEquiv))))
+
+@[to_additive (attr := simp)]
+theorem kerFstEquivSnd_apply (e : G ≃* A × B) {f : G →* A}
+    (hf : f = (MonoidHom.fst A B).comp (e : G →* A × B)) (x : f.ker) :
+    e.kerFstEquivSnd hf x = (e x).2 := by
+  simp only [kerFstEquivSnd, trans_apply, Subgroup.topEquiv_apply, uniqueProd_apply,
+    Subgroup.prodEquiv_apply_snd, subgroupCongr_apply, coe_subgroupMap_apply]
+
+@[to_additive (attr := simp)]
+theorem coe_kerFstEquivSnd_symm_apply (e : G ≃* A × B) {f : G →* A}
+    (hf : f = (MonoidHom.fst A B).comp (e : G →* A × B)) (b : B) :
+    ((e.kerFstEquivSnd hf).symm b : G) = e.symm (1, b) := by
+  apply e.injective
+  rw [apply_symm_apply]
+  refine Prod.ext ?_ ?_
+  · simpa only [hf, MonoidHom.comp_apply, MonoidHom.fst_apply, ← toMonoidHom_eq_coe,
+      coe_toMonoidHom] using
+      MonoidHom.mem_ker.mp ((e.kerFstEquivSnd hf).symm b).property
+  · rw [← kerFstEquivSnd_apply e hf, apply_symm_apply]
+
+end MulEquiv

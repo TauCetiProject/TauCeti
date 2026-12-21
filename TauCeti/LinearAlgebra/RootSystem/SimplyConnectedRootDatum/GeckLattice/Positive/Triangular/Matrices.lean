@@ -170,7 +170,8 @@ theorem conj_geckTorusMatrix_eq_ordered (s : Fin t.rank → Aˣ) :
         (t.geckOrderedWeightBasis ht) (t.geckOrderedWeight ht) s := by
   rw [map_geckWeightOrderingMatrix, permutationGL_mul_mul_inv]
   ext r c
-  simp [Equiv.coe_reindexGL, geckTorusMatrix, kostantTorusMatrix_apply, diagGL_apply,
+  simp [Equiv.coe_reindexGL, geckTorusMatrix, kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply_apply,
     geckOrderedWeight, Matrix.submatrix_apply, Matrix.diagonal_apply]
 
 /-- The conjugated torus has the ordered weight characters on its diagonal. -/
@@ -181,7 +182,8 @@ theorem coe_conj_geckTorusMatrix_eq_diagonal (s : Fin t.rank → Aˣ) :
           Matrix.GeneralLinearGroup (Fin (t.geckDim ht)) A) :
       Matrix (Fin (t.geckDim ht)) (Fin (t.geckDim ht)) A) =
         Matrix.diagonal fun r => (torusCharacter s (t.geckOrderedWeight ht r) : A) := by
-  rw [conj_geckTorusMatrix_eq_ordered, kostantTorusMatrix_apply, diagGL_coe]
+  rw [conj_geckTorusMatrix_eq_ordered, kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply]
 
 /-- The Geck torus remains diagonal after the weight-ordering permutation. -/
 theorem isDiag_conj_geckTorusMatrix (s : Fin t.rank → Aˣ) :

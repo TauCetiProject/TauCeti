@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import Mathlib.RingTheory.Polynomial.Wronskian
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
@@ -32,9 +33,13 @@ formula `(d/dx)ⁿ (x² - 1)ⁿ = 2ⁿ n! Pₙ(x)` (`Polynomial.iterate_derivati
 * `Polynomial.shiftedLegendre_succ_succ`: Bonnet's recurrence for the shifted Legendre
   polynomials, `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`, from the three-term
   recurrence of the Jacobi polynomials.
+* `TauCeti.legP_succ_succ`: Bonnet's recurrence for the Legendre polynomials
+  `Pₙ(z) = P*ₙ((1 - z)/2)` at `z` in a field in which `2 ≠ 0`.
 * `TauCeti.shiftedLegendre_christoffelDarboux`: the weighted kernel identity for the shifted
   Legendre polynomials, evaluated in any commutative ring.
 * `TauCeti.shiftedLegendre_christoffelDarboux_confluent`: the diagonal identity in Wronskian form.
+* `Complex.ofReal_legP`: at a real argument the complex Legendre polynomial is the real
+  polynomial evaluation coerced to `ℂ`.
 
 ## References
 
@@ -109,9 +114,46 @@ theorem shiftedLegendre_succ_succ (n : ℕ) :
 
 end Polynomial
 
+namespace Complex
+
+open Polynomial
+
+/-- At a real argument the Legendre polynomial is the real polynomial evaluation. -/
+@[simp, norm_cast]
+theorem ofReal_legP (n : ℕ) (x : ℝ) :
+    ((((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) : ℝ) : ℂ) =
+      ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) := by
+  rw [show Int.castRingHom ℂ = ofRealHom.comp (Int.castRingHom ℝ) from RingHom.ext_int _ _,
+    ← Polynomial.map_map, show (1 - (x : ℂ)) / 2 = ofRealHom ((1 - x) / 2) by simp,
+    Polynomial.eval_map_apply, Complex.ofRealHom_eq_coe]
+
+end Complex
+
 namespace TauCeti
 
 open Polynomial
+
+/-- Bonnet's recurrence for shifted Legendre polynomials evaluated in any ring, not necessarily
+commutative. -/
+theorem shiftedLegendre_eval₂_succ_succ {R : Type*} [Ring R] (n : ℕ) (u : R) :
+    (n + 2 : R) * (shiftedLegendre (n + 2)).eval₂ (Int.castRingHom R) u =
+      (2 * n + 3) * (1 - 2 * u) * (shiftedLegendre (n + 1)).eval₂ (Int.castRingHom R) u -
+        (n + 1) * (shiftedLegendre n).eval₂ (Int.castRingHom R) u := by
+  have h := congrArg (eval₂RingHom' (Int.castRingHom R) u fun a => Int.cast_commute a u)
+    (shiftedLegendre_succ_succ n)
+  simp only [map_mul, map_sub, map_add, map_natCast, map_ofNat, map_one] at h
+  simpa only [eval₂RingHom'_apply, eval₂_X] using h
+
+/-- **Bonnet's recurrence** for the Legendre polynomials `Pₙ(z) = P*ₙ((1 - z)/2)` at `z` in a
+field in which `2 ≠ 0`: `(n + 2) Pₙ₊₂(z) = (2n + 3) z Pₙ₊₁(z) - (n + 1) Pₙ(z)`. -/
+theorem legP_succ_succ {K : Type*} [Field K] [NeZero (2 : K)] (n : ℕ) (z : K) :
+    ((n : K) + 2) * ((shiftedLegendre (n + 2)).map (Int.castRingHom K)).eval ((1 - z) / 2) =
+      (2 * n + 3) * z * ((shiftedLegendre (n + 1)).map (Int.castRingHom K)).eval ((1 - z) / 2) -
+        ((n : K) + 1) * ((shiftedLegendre n).map (Int.castRingHom K)).eval ((1 - z) / 2) := by
+  have h := shiftedLegendre_eval₂_succ_succ n ((1 - z) / 2)
+  -- the variable of the shifted polynomials is `(1 - z)/2`, so `1 - 2 ((1 - z)/2) = z`
+  rw [mul_div_cancel₀ (1 - z) (NeZero.ne (2 : K)), sub_sub_cancel] at h
+  simpa only [eval₂_eq_eval_map] using h
 
 /-- **The Christoffel–Darboux formula** for the shifted Legendre polynomials, evaluated in any
 commutative ring: with `P*ₖ` Mathlib's `shiftedLegendre k`,
@@ -132,9 +174,7 @@ theorem shiftedLegendre_christoffelDarboux {R : Type*} [CommRing R] (n : ℕ) (u
     cases k with
     | zero => simp [shiftedLegendre_one]; ring
     | succ k =>
-      have h := congrArg (Polynomial.eval₂RingHom (Int.castRingHom R) z)
-        (Polynomial.shiftedLegendre_succ_succ k)
-      simp at h
+      have h := shiftedLegendre_eval₂_succ_succ k z
       simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, Nat.add_assoc]
       linear_combination h
   have h := christoffelDarboux_of_recurrence

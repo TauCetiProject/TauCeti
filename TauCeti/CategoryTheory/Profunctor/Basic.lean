@@ -150,6 +150,18 @@ lemma whiskerLeft₂CompIso_hom_naturality {P Q : Profunctor.{w} E F'} (α : P �
   -- `whiskerLeft₂CompIso` is componentwise `id`, so both sides evaluate identically.
   rfl
 
+/-- Restricting a profunctor along identity functors gives back the same profunctor. -/
+@[simp]
+theorem whiskerLeft₂_id {C D : Type*} [Category* C] [Category* D] (P : Profunctor.{w} C D) :
+    P.whiskerLeft₂ (𝟭 C) (𝟭 D) = P := by
+  refine Functor.ext (fun X => Functor.ext (fun Y => rfl) fun Y Y' g => ?_)
+    fun X X' f => ?_
+  · simp only [whiskerLeft₂]
+    rfl
+  · ext Y
+    simp only [whiskerLeft₂]
+    rfl
+
 end WhiskerLeft₂
 
 section Vertical
@@ -225,6 +237,19 @@ lemma framedVComp_globular_left {P Q : Profunctor.{w} A B} {R : Profunctor.{w} C
   -- The identity-frame isomorphism and the transports act identically on components.
   rfl
 
+/-- An identity-framed cell becomes the identity after transport through isomorphisms
+when its composite with the output isomorphism is the input isomorphism. -/
+lemma framedVComp_iso_sandwich {P Q R : Profunctor.{w} A B}
+    (e : Q ≅ P) (f : R ≅ P) (α : Q ⟶ R.whiskerLeft₂ (𝟭 A) (𝟭 B))
+    (h : α ≫ whiskerLeft₂Map f.hom (𝟭 A) (𝟭 B) = e.hom ≫ framedId P) :
+    framedVComp
+        (framedVComp (e.inv ≫ Q.whiskerLeft₂IdIso.inv) α
+          (Functor.id_comp _) (Functor.id_comp _))
+        (f.hom ≫ P.whiskerLeft₂IdIso.inv) (Functor.id_comp _) (Functor.id_comp _) =
+      framedId P := by
+  rw [framedVComp_globular_left, framedVComp_globular_right, Category.assoc, h,
+    e.inv_hom_id_assoc]
+
 /-- The vertical identity is a left unit, with the output frames chosen to be those of the cell. -/
 @[simp]
 lemma framedId_framedVComp {P : Profunctor.{w} A B} {Q : Profunctor.{w} C D}
@@ -269,6 +294,18 @@ end CategoryTheory.Profunctor
 namespace CategoryTheory.Functor
 
 open Profunctor
+
+/-- The covariant profunctor of the identity functor is the identity profunctor. -/
+@[simp]
+theorem toProfunctor_id (C : Type*) [Category.{v} C] :
+    (𝟭 C).toProfunctor = Profunctor.id :=
+  whiskerLeft₂_id (Profunctor.id (C := C))
+
+/-- The contravariant profunctor of the identity functor is the identity profunctor. -/
+@[simp]
+theorem toProfunctorRev_id (C : Type*) [Category.{v} C] :
+    (𝟭 C).toProfunctorRev = Profunctor.id :=
+  whiskerLeft₂_id (Profunctor.id (C := C))
 
 /-- The unit cell of a functor `F : C ⥤ D` as a framed morphism
 `Profunctor.id (C := C) ⟶ (Profunctor.id (C := D)).whiskerLeft₂ F F`. -/

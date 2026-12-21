@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Ker
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.GroupTheory.GroupExtension.Splitting
 public import Mathlib.GroupTheory.GroupExtension.Basic
+public import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Crossed cocycles and sections of semidirect products
@@ -31,13 +33,21 @@ cocycle with values in the dual group `H^∨`.
 * `TauCeti.CrossedCocycle.toSplitting`: the splitting `γ ↦ (c γ, γ)` of `H ⋊[α] Γ`, with inverse
   `GroupExtension.Splitting.toCrossedCocycle`, and `TauCeti.CrossedCocycle.splittingEquiv`, the
   equivalence they define.
+* `TauCeti.CrossedCocycle.ofKer`: for a split surjection, the extension of an equivariant
+  homomorphism from the kernel to the crossed cocycle that is trivial on the chosen section.
 
 ## Main results
 
+* `TauCeti.CrossedCocycle.ext_of_closure_eq_top`: crossed cocycles are determined by their
+  values on a generating set.
+* `TauCeti.CrossedCocycle.forall_mem_normalClosure_iff`: for a set that acts trivially, a crossed
+  cocycle is trivial on its normal closure if and only if it is trivial on the set.
 * `TauCeti.CrossedCocycle.toSemidirectHom_smul` and `TauCeti.CrossedCocycle.toSplitting_smul`:
   gauge by `h` conjugates the lift by `SemidirectProduct.inl h`.
 * `TauCeti.CrossedCocycle.isConj_toSplitting_iff`: two splittings are conjugate exactly when the
   crossed cocycles are gauge equivalent.
+* `TauCeti.CrossedCocycle.eq_ofKer`: uniqueness of the extension that is trivial on the chosen
+  section.
 
 ## References
 
@@ -149,6 +159,31 @@ theorem toSemidirectHom_smul (h : H) (c : CrossedCocycle (β.comp η)) (γ : Γ)
 
 end SemidirectHom
 
+/-- Two crossed cocycles are equal if they agree on a set that generates the acting group. -/
+theorem ext_of_closure_eq_top {Γ : Type*} [Group Γ] {α : Γ →* MulAut H}
+    {S : Set Γ} (hS : Subgroup.closure S = ⊤) {c c' : CrossedCocycle α}
+    (h : ∀ s ∈ S, c s = c' s) : c = c' := by
+  apply toSemidirectHom_injective (β := α) (η := MonoidHom.id Γ)
+  apply MonoidHom.eq_of_eqOn_dense hS
+  intro s hs
+  apply SemidirectProduct.ext
+  · simpa only [left_toSemidirectHom] using h s hs
+  · simp only [right_toSemidirectHom]
+
+/-- **A crossed cocycle is trivial on a normal closure** if the generating set acts trivially and
+the cocycle has the value `1` at each element of the generating set. -/
+theorem forall_mem_normalClosure_iff {Γ : Type*} [Group Γ] {α : Γ →* MulAut H}
+    (c : CrossedCocycle α) {s : Set Γ} (hs : ∀ r ∈ s, α r = 1) :
+    (∀ γ ∈ Subgroup.normalClosure s, c γ = 1) ↔ ∀ r ∈ s, c r = 1 := by
+  refine ⟨fun h r hr ↦ h r (Subgroup.subset_normalClosure hr), fun h γ hγ ↦ ?_⟩
+  -- The set where `α` and `c` are trivial is the kernel of `γ ↦ (c γ, α γ)`, a normal subgroup.
+  let f := c.toSemidirectHom (β := MonoidHom.id (MulAut H)) (η := α)
+  have hf (δ : Γ) : (f δ).left = c δ := left_toSemidirectHom (β := MonoidHom.id _) c δ
+  have hle : Subgroup.normalClosure s ≤ f.ker := Subgroup.normalClosure_le_normal fun r hr ↦
+    MonoidHom.mem_ker.2 <| SemidirectProduct.ext ((hf r).trans (h r hr))
+      ((right_toSemidirectHom (β := MonoidHom.id _) c r).trans (hs r hr))
+  rw [← hf, MonoidHom.mem_ker.1 (hle hγ), SemidirectProduct.one_left]
+
 /-! ### Splittings of the semidirect product -/
 
 section Splitting
@@ -252,5 +287,66 @@ theorem isConj_toSplitting_iff {c c' : CrossedCocycle α} :
   refine exists_congr fun h ↦ ⟨fun hc ↦ ?_, fun hc ↦ ?_⟩
   · exact (toSplitting_injective (DFunLike.ext' hc)).symm
   · rw [← hc]
+
+end TauCeti.CrossedCocycle
+
+namespace TauCeti.CrossedCocycle
+
+/-! ### Extension from the kernel of a split surjection -/
+
+section OfKer
+
+variable {Γ G A : Type*} [Group Γ] [MulOneClass G] [Group A] {χ : G →* MulAut A} {p : Γ →* G}
+  {s : G →* Γ}
+
+/-- Let `s` be a section of a homomorphism `p : Γ → G`. Let `G` act on a group `A`, and let `t` be a
+homomorphism from the kernel of `p` to `A` that is equivariant for conjugation by the section. This
+is the crossed cocycle `γ ↦ t (γ * (s (p γ))⁻¹)`, which agrees with `t` on the kernel and is trivial
+on the section. -/
+def ofKer (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
+    (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n)) :
+    CrossedCocycle (χ.comp p) where
+  toFun γ := t ⟨γ * (s (p γ))⁻¹, p.mul_inv_section_mem_ker (DFunLike.congr_fun hs) γ⟩
+  map_mul' γ δ := by
+    rw [MonoidHom.comp_apply, ← ht, ← _root_.map_mul]
+    congr 1
+    ext
+    simp [mul_assoc]
+
+theorem ofKer_apply (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
+    (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n))
+    (γ : Γ) : ofKer hs t ht γ =
+      t ⟨γ * (s (p γ))⁻¹, p.mul_inv_section_mem_ker (DFunLike.congr_fun hs) γ⟩ :=
+  (rfl)
+
+@[simp]
+theorem ofKer_apply_coe (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
+    (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n))
+    (n : p.ker) : ofKer hs t ht n = t n := by
+  have hn : p n = 1 := p.mem_ker.mp n.property
+  simp [ofKer_apply, hn]
+
+@[simp]
+theorem ofKer_apply_section (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
+    (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n))
+    (g : G) : ofKer hs t ht (s g) = 1 := by
+  have hg : p (s g) = g := DFunLike.congr_fun hs g
+  rw [ofKer_apply]
+  refine (congrArg t (Subtype.ext ?_)).trans (_root_.map_one t)
+  simp [hg]
+
+/-- A crossed cocycle that is trivial on the section is determined by its restriction to the
+kernel. -/
+theorem eq_ofKer (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
+    (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n))
+    (τ : CrossedCocycle (χ.comp p)) (hτ : ∀ n : p.ker, τ n = t n) (hτs : ∀ g, τ (s g) = 1) :
+    τ = ofKer hs t ht := by
+  ext γ
+  have h := τ.apply_mul (γ * (s (p γ))⁻¹) (s (p γ))
+  rw [inv_mul_cancel_right, hτs, _root_.map_one, mul_one] at h
+  rw [ofKer_apply]
+  exact h.trans (hτ ⟨_, p.mul_inv_section_mem_ker (DFunLike.congr_fun hs) γ⟩)
+
+end OfKer
 
 end TauCeti.CrossedCocycle

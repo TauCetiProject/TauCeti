@@ -396,15 +396,12 @@ theorem rightDualTensorIso_hom_f (X Y : Center C) :
   -- Both sides are characterized by their composites with the evaluation of the tensor product
   -- pairing, and the evaluations of the centre are computed in `C`.
   refine ExactPairing.rightHom_ext (X := X.1 ⊗ Y.1) (Y := Y.1ᘁ ⊗ X.1ᘁ) ?_
-  -- Writing the evaluation of the tensor product pairing of the centre with explicit structure
-  -- morphisms lets the `Center.*_f` lemmas compute it in `C`.
-  have e : ε_ (X ⊗ Y) (Yᘁ ⊗ Xᘁ) = (α_ _ _ _).hom ≫ (Yᘁ : Center C) ◁ (α_ _ _ _).inv ≫
-      (Yᘁ : Center C) ◁ ε_ X Xᘁ ▷ Y ≫ (Yᘁ : Center C) ◁ (λ_ Y).hom ≫ ε_ Y Yᘁ := by
-    simp [ExactPairing.tensor_evaluation, monoidalComp]
   have h := congrArg Hom.f (TauCeti.rightDualTensorIso_hom_whiskerRight_evaluation X Y)
   refine Eq.trans ?_ (TauCeti.rightDualTensorIso_hom_whiskerRight_evaluation X.1 Y.1).symm
-  simp only [e, comp_f, whiskerRight_f, whiskerLeft_f, associator_hom_f, associator_inv_f,
-    leftUnitor_hom_f, evaluation_f] at h
+  -- Writing the evaluation of the tensor product pairing of the centre with explicit structure
+  -- morphisms lets the `Center.*_f` lemmas compute it in `C`.
+  simp only [ExactPairing.tensor_evaluation_eq_comp, comp_f, whiskerRight_f, whiskerLeft_f,
+    associator_hom_f, associator_inv_f, leftUnitor_hom_f, evaluation_f] at h
   rw [ExactPairing.tensor_evaluation]
   refine Eq.trans ?_ h
   monoidal

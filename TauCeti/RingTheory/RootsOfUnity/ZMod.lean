@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+public import Mathlib.Topology.Instances.AddCircle.Defs
+import TauCeti.Algebra.AddCircle
 import TauCeti.Data.ZMod.OrderOf
 
 /-!
@@ -40,6 +42,8 @@ their additive homomorphisms to `ZMod n`.
   `n`-th roots of unity.
 * `TauCeti.hasEnoughRootsOfUnity_multiplicative_zmod_exponent`: `Multiplicative (ZMod n)` has
   enough `e`-th roots of unity for the exponent `e` of any additive monoid killed by `n`.
+* `TauCeti.hasEnoughRootsOfUnity_multiplicative_pi_zmod_exponent`: enough `n`-th roots of
+  unity suffice for the exponent of any finite product of `ZMod n`.
 * `HasEnoughRootsOfUnity.two_of_two_lt`: above level two, enough roots of unity for the exponent
   of `(ℤ/n)ˣ` include the square roots of unity.
 * `HasEnoughRootsOfUnity.neZero_two_of_two_lt`: hence `2 ≠ 0` in such a domain.
@@ -47,6 +51,8 @@ their additive homomorphisms to `ZMod n`.
   root has `k` elements.
 * `IsPrimitiveRoot.zpowers_eq_of_isCyclic`: a primitive `k`-th root generates `μ_k` once `μ_k` is
   cyclic.
+* `IsPrimitiveRoot.mem_zmultiples_ofMul_of_isCyclic`: the same generation statement in
+  `Additive (μ_k)`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity`: `ℤ/k ≃+ Additive (μ_k)`, given a primitive `k`-th root
   and a cyclic `μ_k`.
 * `IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_intCast` and
@@ -55,6 +61,17 @@ their additive homomorphisms to `ZMod n`.
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
 * `IsPrimitiveRoot.pow_eq_pow_iff_natCast_eq`: for a primitive `k`-th root of unity `ζ` in a
   monoid (`k ≠ 0`), `ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k)`.
+* `IsPrimitiveRoot.zpow_eq_zpow_iff_intCast_eq`: the same for integer powers in a commutative
+  division monoid.
+* `IsPrimitiveRoot.zpow_eq_zpow_iff_ratAddCircle`: equivalently, `ζ ^ a = ζ ^ b` if and only if
+  `a / k = b / k` in `ℚ/ℤ`.
+* `IsPrimitiveRoot.exists_pow_eq_of_isUnit`: for `n ≠ 0`, every unit of `ZMod n` is a power of a
+  primitive root modulo `n`.
+* `IsPrimitiveRoot.coprime_of_natCast`: a primitive root `b` modulo `n ≠ 0` is prime to `n`.
+* `IsPrimitiveRoot.exists_pow_modEq_of_coprime`: every `c` prime to `n` is congruent to a power of
+  a primitive root modulo `n`.
+* `IsPrimitiveRoot.pow_totient_div_two_eq_neg_one`: for `n ≠ 0`, a primitive root `b` modulo `n`
+  satisfies `b ^ (φ(n) / 2) = -1`.
 
 ## Provenance
 
@@ -66,10 +83,11 @@ that it reads like `IsPrimitiveRoot.zmodEquivZPowers` which it extends; the base
 a field to any commutative monoid whose `k`-th roots of unity form a cyclic group, which is all
 `zpowers_eq_of_isCyclic` asks for; and the four characterising lemmas below — the equivalence and
 its inverse, each at an integer and at a natural exponent — are added, none of which the source
-has. The remaining declarations of this file — `natCard_rootsOfUnity_of_isCyclic`,
+has. The additive generation step is factored out as `mem_zmultiples_ofMul_of_isCyclic`.
+The remaining declarations of this file — `natCard_rootsOfUnity_of_isCyclic`,
 `zpowers_eq_of_isCyclic`, the `ZMod k`-module structure on `μ_k` written additively, the roots
-of unity of `Multiplicative (ZMod n)` and the square roots of unity attached to `(ℤ/n)ˣ` — have no
-counterpart in that source.
+of unity of `Multiplicative (ZMod n)`, the square roots of unity attached to `(ℤ/n)ˣ` and the
+primitive roots modulo `n` — have no counterpart in that source.
 -/
 
 public section
@@ -119,6 +137,16 @@ theorem hasEnoughRootsOfUnity_multiplicative_zmod_exponent {n : ℕ} [NeZero n] 
   HasEnoughRootsOfUnity.of_dvd _ <|
     Monoid.exponent_multiplicative (G := M) ▸ AddMonoid.exponent_dvd_of_forall_nsmul_eq_zero hM
 
+/-- Enough `n`-th roots of unity suffice for character orthogonality on any finite product
+of `ZMod n`, since the exponent of the product divides `n`. -/
+theorem hasEnoughRootsOfUnity_multiplicative_pi_zmod_exponent (M : Type*) [CommMonoid M]
+    (n : ℕ) [NeZero n] [HasEnoughRootsOfUnity M n] {ι : Type*} [Finite ι] :
+    HasEnoughRootsOfUnity M (Monoid.exponent (Multiplicative (ι → ZMod n))) := by
+  let := Fintype.ofFinite ι
+  exact HasEnoughRootsOfUnity.of_dvd M (n := n) (by
+    rw [Monoid.exponent_multiplicative, AddMonoid.exponent_pi]
+    exact Finset.lcm_dvd fun i _ ↦ by rw [ZMod.exponent])
+
 end TauCeti
 
 namespace HasEnoughRootsOfUnity
@@ -164,16 +192,21 @@ theorem zpowers_eq_of_isCyclic (h : IsPrimitiveRoot ζ k) :
   refine Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le_of_mem h.pow_eq_one) ?_
   rw [hcard, Nat.card_zpowers, h.eq_orderOf]
 
+/-- In a cyclic group of `k`-th roots of unity with `k ≠ 0`, written additively, every element
+is an integer multiple of any primitive `k`-th root. -/
+theorem mem_zmultiples_ofMul_of_isCyclic (h : IsPrimitiveRoot ζ k)
+    (x : Additive (rootsOfUnity k M)) :
+    x ∈ AddSubgroup.zmultiples (Additive.ofMul ⟨ζ, h.mem_rootsOfUnity⟩) := by
+  obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.1 (h.zpowers_eq_of_isCyclic.ge x.toMul.property)
+  refine AddSubgroup.mem_zmultiples_iff.2 ⟨i, Additive.toMul.injective (Subtype.ext ?_)⟩
+  rwa [toMul_zsmul, Subgroup.coe_zpow, toMul_ofMul]
+
 /-- **`ℤ/k` is the group of `k`-th roots of unity**, written additively, once a primitive `k`-th
 root of unity is chosen and `μ_k` is cyclic (as it is over a domain): that root then generates
 `μ_k`, which therefore has `k` elements, so `zmodAddEquivOfGenerator` applies to it. -/
 noncomputable def zmodEquivRootsOfUnity (h : IsPrimitiveRoot ζ k) :
     ZMod k ≃+ Additive (rootsOfUnity k M) :=
-  zmodAddEquivOfGenerator (g := Additive.ofMul ⟨ζ, h.mem_rootsOfUnity⟩)
-    (fun x => by
-      obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.1 (h.zpowers_eq_of_isCyclic.ge x.toMul.property)
-      refine ⟨i, Additive.toMul.injective (Subtype.ext ?_)⟩
-      rwa [toMul_zsmul, Subgroup.coe_zpow, toMul_ofMul])
+  zmodAddEquivOfGenerator h.mem_zmultiples_ofMul_of_isCyclic
     ((Nat.card_congr Additive.toMul).trans h.natCard_rootsOfUnity_of_isCyclic)
 
 /-- **The equivalence sends the class of an integer `i` to `ζ ^ i`**, which determines it on all
@@ -217,6 +250,80 @@ theorem pow_eq_pow_iff_natCast_eq {M : Type*} [CommMonoid M] {k : ℕ} {ζ : M}
     (hζ : IsPrimitiveRoot ζ k) (hk : k ≠ 0) (a b : ℕ) :
     ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k) := by
   rw [(hζ.isOfFinOrder hk).pow_eq_pow_iff_modEq, ← hζ.eq_orderOf, ZMod.natCast_eq_natCast_iff]
+
+/-- For a primitive `k`-th root of unity `ζ` in a commutative division monoid (`k ≠ 0`), integer
+powers satisfy `ζ ^ a = ζ ^ b` if and only if `(a : ZMod k) = (b : ZMod k)`. -/
+theorem zpow_eq_zpow_iff_intCast_eq {M : Type*} [DivisionCommMonoid M] {k : ℕ} {ζ : M}
+    (hζ : IsPrimitiveRoot ζ k) (hk : k ≠ 0) (a b : ℤ) :
+    ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k) := by
+  obtain ⟨u, rfl⟩ := hζ.isUnit hk
+  rw [← Units.val_zpow_eq_zpow_val, ← Units.val_zpow_eq_zpow_val, Units.val_inj,
+    zpow_eq_zpow_iff_modEq, ← (IsPrimitiveRoot.coe_units_iff.1 hζ).eq_orderOf,
+    ZMod.intCast_eq_intCast_iff]
+
+/-- For a primitive `k`-th root of unity `ζ` in a commutative division monoid (`k ≠ 0`), integer
+powers satisfy `ζ ^ a = ζ ^ b` if and only if `a / k = b / k` in `ℚ/ℤ`. -/
+theorem zpow_eq_zpow_iff_ratAddCircle {M : Type*} [DivisionCommMonoid M] {k : ℕ} {ζ : M}
+    (hζ : IsPrimitiveRoot ζ k) (hk : k ≠ 0) (a b : ℤ) :
+    ζ ^ a = ζ ^ b ↔ ((a / k : ℚ) : AddCircle (1 : ℚ)) = ((b / k : ℚ) : AddCircle (1 : ℚ)) := by
+  have : NeZero k := ⟨hk⟩
+  rw [hζ.zpow_eq_zpow_iff_intCast_eq hk, ← (ZMod.toRatAddCircle_injective k).eq_iff,
+    ZMod.toRatAddCircle_intCast, ZMod.toRatAddCircle_intCast]
+
+/-- **A primitive root modulo `n` generates the units of `ZMod n`.** If `n ≠ 0` and `b` is a
+primitive `φ(n)`-th root of unity in `ZMod n`, every unit `x` of `ZMod n` is a power `b ^ k`. -/
+theorem exists_pow_eq_of_isUnit {n : ℕ} [NeZero n] {b x : ZMod n}
+    (hb : IsPrimitiveRoot b n.totient) (hx : IsUnit x) : ∃ k : ℕ, b ^ k = x := by
+  have hu := hb.isUnit (Nat.totient_pos.2 (NeZero.pos n)).ne'
+  have htop : Subgroup.zpowers hu.unit = ⊤ :=
+    ZMod.zpowers_eq_top_of_orderOf_eq_totient <| by
+      rw [← orderOf_units, hu.unit_spec, ← hb.eq_orderOf]
+  obtain ⟨k, hk⟩ := mem_powers_iff_mem_zpowers.2 (htop ▸ Subgroup.mem_top hx.unit)
+  exact ⟨k, by simpa using congrArg Units.val hk⟩
+
+/-- A primitive root modulo `n ≠ 0` is prime to `n`: if the class of `b` is a primitive
+`φ(n)`-th root of unity in `ZMod n`, then `b` and `n` are coprime. -/
+theorem coprime_of_natCast {n b : ℕ} [NeZero n] (hb : IsPrimitiveRoot (b : ZMod n) n.totient) :
+    b.Coprime n :=
+  (ZMod.isUnit_iff_coprime b n).1 (hb.isUnit (Nat.totient_pos.2 (NeZero.pos n)).ne')
+
+/-- **A primitive root modulo `n` generates `(ℤ/n)ˣ`.** If the class of `b` is a primitive
+`φ(n)`-th root of unity in `ZMod n`, every `c` prime to `n` is congruent to a power of `b`
+modulo `n`. -/
+theorem exists_pow_modEq_of_coprime {n b c : ℕ} (hb : IsPrimitiveRoot (b : ZMod n) n.totient)
+    (hc : c.Coprime n) : ∃ k : ℕ, b ^ k ≡ c [MOD n] := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact ⟨0, by rw [(Nat.coprime_zero_right c).1 hc, pow_zero]⟩
+  have : NeZero n := ⟨hn⟩
+  obtain ⟨k, hk⟩ := exists_pow_eq_of_isUnit hb ((ZMod.isUnit_iff_coprime c n).2 hc)
+  exact ⟨k, (ZMod.natCast_eq_natCast_iff _ _ _).1 (by push_cast; exact hk)⟩
+
+/-- **Half the order of a primitive root modulo `n` gives `-1`.** If `n ≠ 0` and `b` is a
+primitive `φ(n)`-th root of unity in `ZMod n`, then `b ^ (φ(n) / 2) = -1`. For `n ≤ 2` this is the
+identity `1 = 1`, since then `-1 = 1` in `ZMod n` and `φ(n) / 2 = 0`. -/
+theorem pow_totient_div_two_eq_neg_one {n : ℕ} [NeZero n] {b : ZMod n}
+    (hb : IsPrimitiveRoot b n.totient) : b ^ (n.totient / 2) = -1 := by
+  rcases le_or_gt n 2 with hn | hn
+  · have := NeZero.pos n
+    have h0 : n.totient / 2 = 0 := by interval_cases n <;> simp
+    rw [h0, pow_zero]
+    interval_cases n <;> decide
+  -- For `2 < n` the unit `-1 ≠ 1` is a power `b ^ i` with `i < φ(n)`, and `b ^ (2 * i) = 1`
+  -- forces `2 * i = φ(n)`.
+  have : Fact (2 < n) := ⟨hn⟩
+  have hφ : 0 < n.totient := Nat.totient_pos.2 (NeZero.pos n)
+  obtain ⟨j, hj⟩ := exists_pow_eq_of_isUnit hb isUnit_one.neg
+  obtain ⟨i, hi, hbi⟩ : ∃ i < n.totient, b ^ i = -1 :=
+    ⟨j % n.totient, Nat.mod_lt _ hφ, by rw [hb.eq_orderOf, pow_mod_orderOf, hj]⟩
+  obtain ⟨m, hm⟩ := hb.dvd_of_pow_eq_one (2 * i) (by rw [pow_mul', hbi, neg_one_sq])
+  have hm2 : m < 2 := by
+    by_contra! h
+    have := Nat.mul_le_mul_left n.totient h
+    omega
+  obtain ⟨r, hr⟩ := Nat.totient_even hn
+  interval_cases m
+  · exact absurd (by rwa [show i = 0 by omega, pow_zero, eq_comm] at hbi) ZMod.neg_one_ne_one
+  · rwa [show n.totient / 2 = i by omega]
 
 end IsPrimitiveRoot
 

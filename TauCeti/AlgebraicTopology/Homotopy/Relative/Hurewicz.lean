@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Basic
+public import TauCeti.AlgebraicTopology.Homotopy.Relative.BasepointChange
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Exact
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Group
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
@@ -59,6 +60,8 @@ Hurewicz map, splits its relative Hurewicz class into those of `p` and `q`.
 * `TauCeti.RelHomotopyGroup.hurewicz_mul`, `TauCeti.RelHomotopyGroup.hurewiczHom`: the relative
   Hurewicz map is a homomorphism from `π_{n+2}(X, A, a₀)`, written additively, to the group of
   morphisms `R ⟶ Hₙ₊₂(X, A; R)`.
+* `TauCeti.RelHomotopyGroup.hurewicz_transport`: basepoint transport in the subspace preserves
+  the relative Hurewicz class.
 * `TauCeti.RelHomotopyGroup.hurewiczIntHom`: with integer coefficients, the relative Hurewicz
   homomorphism evaluated at `1`, `π_{n+2}(X, A, a₀) → Hₙ₊₂(X, A; ℤ)`.
 
@@ -175,9 +178,7 @@ theorem singularHomologyMap_toCubeBoundaryPairHom_eq {p q : RelGenLoop (Fin n) X
     (h : Homotopic p q) (k : ℕ) :
     TopPair.singularHomologyMap (toCubeBoundaryPairHom p) R k =
       TopPair.singularHomologyMap (toCubeBoundaryPairHom q) R k := by
-  obtain ⟨F⟩ := homotopic_iff.1 h
-  exact singularHomologyMap_cubeBoundaryPairHom_eq R
-    ⟨{ toHomotopy := F.toHomotopy, prop' := fun t ↦ mapsTo_prodBoundary (F.prop' t) }⟩ _ _ k
+  exact singularHomologyMap_cubeBoundaryPairHom_eq R h.homotopicWith _ _ k
 
 /-- Postcomposing a relative cube with a morphism of based pairs postcomposes its map of pairs. -/
 lemma toCubeBoundaryPairHom_map (f : X ⟶ Y) (p : RelGenLoop (Fin n) X) :
@@ -196,10 +197,21 @@ lemma hurewicz_def (p : RelGenLoop (Fin n) X) :
       TopPair.singularHomologyMap (toCubeBoundaryPairHom p) R (n + 1) :=
   (rfl)
 
+/-- Homotopies through maps of the same pair preserve the relative Hurewicz class,
+without any condition on the basepoint followed during the homotopy. -/
+theorem hurewicz_eq_of_homotopicWith {b : X.pair.snd}
+    {p : RelGenLoop (Fin n) X} {q : RelGenLoop (Fin n) ⟨X.pair, b⟩}
+    (h : (p : C(I × (I^(Fin n)), X.pair.fst)).HomotopicWith q
+      fun f ↦ Set.MapsTo f (Cube.prodBoundary (Fin n)) (Set.range X.pair.map)) :
+    hurewicz R p = hurewicz R q := by
+  have hmaps := singularHomologyMap_cubeBoundaryPairHom_eq R h
+    (mapsTo_comp_cubeSplitHomeomorph p) (mapsTo_comp_cubeSplitHomeomorph q) (n + 1)
+  rw [hurewicz_def, hurewicz_def, toCubeBoundaryPairHom_def, toCubeBoundaryPairHom_def, hmaps]
+
 /-- Homotopic relative cubes have the same relative Hurewicz class. -/
 theorem hurewicz_eq_of_homotopic {p q : RelGenLoop (Fin n) X} (h : Homotopic p q) :
     hurewicz R p = hurewicz R q := by
-  rw [hurewicz_def, hurewicz_def, singularHomologyMap_toCubeBoundaryPairHom_eq R h]
+  exact hurewicz_eq_of_homotopicWith R h.homotopicWith
 
 /-- **Naturality of the relative Hurewicz class**: for a morphism of based pairs `f`, the relative
 Hurewicz class of `f ∘ p` is the image of that of `p` under
@@ -461,5 +473,34 @@ theorem hurewicz_ofHomotopyGroup
         exact Category.assoc _ _ _
 
 end RelHomotopyGroup
+
+variable {n : ℕ} {X : BasedTopPair.{w}} {b : X.pair.snd}
+  {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
+
+/-- A homotopy along a subspace path preserves the relative Hurewicz class. -/
+theorem RelGenLoop.HomotopyAlong.hurewicz_eq {γ : Path X.basepoint b}
+    {p : RelGenLoop (Fin n) X} {q : RelGenLoop (Fin n) ⟨X.pair, b⟩}
+    (h : RelGenLoop.HomotopyAlong γ p q) :
+    RelGenLoop.hurewicz R p = RelGenLoop.hurewicz R q := by
+  exact RelGenLoop.hurewicz_eq_of_homotopicWith R h.homotopicWith
+
+/-- Transporting a relative cube along a subspace path preserves its Hurewicz class. -/
+@[simp]
+theorem RelGenLoop.hurewicz_transport (γ : Path X.basepoint b)
+    (p : RelGenLoop (Fin n) X) :
+    RelGenLoop.hurewicz R (RelGenLoop.transport γ p) = RelGenLoop.hurewicz R p :=
+  ((RelGenLoop.collarHomotopyAlong γ p).hurewicz_eq R).symm
+
+/-- Relative Hurewicz is unchanged by transporting a class along a path in the subspace. -/
+@[simp]
+theorem RelHomotopyGroup.hurewicz_transport (γ : Path X.basepoint b)
+    (a : RelHomotopyGroup (Fin n) X) :
+    RelHomotopyGroup.hurewicz R n (RelHomotopyGroup.transport γ a) =
+      RelHomotopyGroup.hurewicz R n a := by
+  obtain ⟨p, rfl⟩ := RelHomotopyGroup.mk_surjective a
+  rw [RelHomotopyGroup.transport_mk, RelHomotopyGroup.hurewicz_mk,
+    RelHomotopyGroup.hurewicz_mk]
+  exact RelGenLoop.hurewicz_transport R γ p
+
 
 end TauCeti

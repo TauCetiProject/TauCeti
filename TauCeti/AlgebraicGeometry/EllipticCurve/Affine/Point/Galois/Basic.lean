@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.Normal.Closure
+public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapEquiv
 
@@ -31,6 +32,8 @@ used in the Hasse-bound argument.
 
 * `WeierstrassCurve.pointGaloisAction`: the Galois action on points.
 * `WeierstrassCurve.torsionGaloisAction`: its restriction to `N`-torsion.
+* `WeierstrassCurve.Affine.Point.galoisRepresentation`: the Galois action on points read as a
+  representation over `ℤ`, for an extension `L/K` and a curve over a base ring of `K`.
 
 ## Main results
 
@@ -156,5 +159,28 @@ theorem Affine.Point.exists_finiteDimensional_normal_map_val_eq [Normal F K]
       ⟨⟨_, hEM (IntermediateField.subset_adjoin F _ (Set.mem_insert_of_mem _ rfl))⟩, rfl⟩⟩⟩
 
 end WeierstrassCurve
+
+namespace WeierstrassCurve.Affine.Point
+
+variable {R : Type*} [CommRing R] {W : WeierstrassCurve R} (K L : Type*) [Field K] [Field L]
+  [DecidableEq L] [Algebra R K] [Algebra R L] [Algebra K L] [IsScalarTower R K L]
+
+/-- **The Galois representation on points** of `W` over `L/K`: an automorphism `σ ∈ Gal(L/K)`
+acts on the group `W(L)`, viewed as a `ℤ`-module, by applying `σ` to the coordinates of the
+points. Its scalar extension `Representation.baseChange ℚ` is the action on the rational space
+`ℚ ⊗[ℤ] W(L)`. -/
+noncomputable def galoisRepresentation :
+    Representation ℤ Gal(L/K) (W⁄L).toAffine.Point where
+  toFun σ := (map (W' := W) σ.toAlgHom).toIntLinearMap
+  map_one' := LinearMap.ext (map_one_toAlgHom K L)
+  map_mul' σ τ := LinearMap.ext (map_toAlgHom_mul K L σ τ)
+
+/-- The Galois representation on points applies `σ` to the coordinates. -/
+@[simp]
+theorem galoisRepresentation_apply (σ : Gal(L/K)) (P : (W⁄L).toAffine.Point) :
+    galoisRepresentation K L σ P = map σ.toAlgHom P :=
+  (rfl)
+
+end WeierstrassCurve.Affine.Point
 
 end

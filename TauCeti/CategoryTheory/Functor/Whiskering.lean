@@ -12,6 +12,10 @@ public import Mathlib.CategoryTheory.Opposites
 
 We transfer equivalences given by precomposition to opposite functor categories using
 `Functor.leftOpRightOpEquiv`.
+
+We also record that whiskering on the right commutes with whiskering on the left on the nose
+(`CategoryTheory.Functor.whiskerRight_left'`): Mathlib's `CategoryTheory.Functor.whiskerRight_left`
+states this up to the associators of functor composition, whose components are identities.
 -/
 
 public section
@@ -43,5 +47,16 @@ theorem isEquivalence_whiskeringLeft_op (J : C ⥤ D)
     isEquivalence_of_iso restrictionIso.symm
   let := isEquivalence_of_comp_right restrictOp.op (leftOpRightOpEquiv C E).functor
   exact restrictOp.op.asEquivalence.unop.isEquivalence_functor
+
+/-- Whiskering on the right commutes with whiskering on the left:
+`whiskerRight (F.whiskerLeft α) K` is `F.whiskerLeft (whiskerRight α K)`. This is Mathlib's
+`CategoryTheory.Functor.whiskerRight_left` with its associators `(F ⋙ G) ⋙ K ≅ F ⋙ G ⋙ K`
+cancelled: their components are identities. -/
+theorem whiskerRight_left' {B : Type*} [Category* B] (F : B ⥤ C) {G H : C ⥤ D} (α : G ⟶ H)
+    (K : D ⥤ E) : whiskerRight (whiskerLeft F α) K = whiskerLeft F (whiskerRight α K) := by
+  rw [whiskerRight_left]
+  ext b : 2
+  rw [NatTrans.comp_app, NatTrans.comp_app, associator_hom_app, associator_inv_app,
+    Category.id_comp, Category.comp_id]
 
 end CategoryTheory.Functor

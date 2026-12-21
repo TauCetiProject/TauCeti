@@ -92,6 +92,14 @@ theorem nielsenMul_mem_elementaryNielsenSubgroup {a b : α} (hab : a ≠ b) (n :
   rw [nielsenMul_eq_zpow]
   exact Subgroup.zpow_mem _ (Subgroup.subset_closure (Or.inr ⟨a, b, hab, rfl⟩)) n
 
+/-- Left multiplications `x_a ↦ x_b ^ n x_a` belong to the elementary Nielsen subgroup. -/
+theorem nielsenMulLeft_mem_elementaryNielsenSubgroup {a b : α} (hab : a ≠ b) (n : ℤ) :
+    nielsenMulLeft a b hab n ∈ elementaryNielsenSubgroup α := by
+  have hτ := mul_mem (invertAut_mem_elementaryNielsenSubgroup (α := α) a)
+    (invertAut_mem_elementaryNielsenSubgroup b)
+  rw [nielsenMulLeft_eq_invertAut_mul_nielsenMul_mul_invertAut]
+  exact mul_mem (mul_mem hτ (nielsenMul_mem_elementaryNielsenSubgroup hab n)) hτ
+
 /-! ## Four generators -/
 
 section Fin
@@ -119,7 +127,7 @@ theorem permAut_mem_closure_nielsenGenerators (σ : Equiv.Perm (Fin (n + 2))) :
     permAut σ ∈ Subgroup.closure (nielsenGenerators n) := by
   have hσ : σ ∈ Subgroup.closure
       ({finRotate (n + 2), Equiv.swap 0 (finRotate (n + 2) 0)} : Set _) := by
-    rw [Equiv.Perm.closure_cycle_adjacent_swap isCycle_finRotate support_finRotate]
+    rw [Equiv.Perm.closure_cycle_adjacent_swap isCycle_finRotate supportFinset_finRotate]
     exact Subgroup.mem_top σ
   have hmap := Subgroup.mem_map_of_mem permAut hσ
   rw [MonoidHom.map_closure] at hmap

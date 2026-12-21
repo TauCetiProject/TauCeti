@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.ChartedSpace
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.ChartTransport
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
 public import TauCeti.Topology.OpenPartialHomeomorph.Basic
+import TauCeti.Algebra.Group.ULift
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 import TauCeti.Topology.OpenPartialHomeomorph.ClosedBall
 
@@ -35,6 +36,8 @@ compatibility with composition characterizes the transport
 ## Main definitions and results
 
 * `TauCeti.localHomology R S k`: the relative singular homology `Hₖ(M, M ∖ S)`.
+* `TauCeti.localHomologyPointClass_coefficient_naturality`: the class of a point in local homology
+  is natural in the coefficients.
 * `TauCeti.localHomologyRestriction`: for `S ⊆ T`, the map `Hₖ(M, M ∖ T) ⟶ Hₖ(M, M ∖ S)`
   induced by the identity of `M`.
 * `TauCeti.localHomologyFunctor`: the groups `Hₖ(M, M ∖ S)` with these restrictions, as a
@@ -47,11 +50,18 @@ compatibility with composition characterizes the transport
   forward from subsets avoiding `x`
   (`TauCeti.singularHomologyToLocalHomology_map_subtypeVal_eq_zero_of_notMem`). For `x ∈ S` it
   factors through the local homology along `S`
-  (`TauCeti.singularHomologyToLocalHomology_eq_localHomologyRestriction`).
+  (`TauCeti.singularHomologyToLocalHomology_eq_localHomologyRestriction`). It sends the class of a
+  point `y` to its point class (`TauCeti.singularHomologyToLocalHomology_singularHomology₀Section`).
+* `TauCeti.localHomologyPointClass_eq_zero_of_notMem`: the point class of a point outside `S`
+  vanishes in `H₀(M, M ∖ S)`.
 * `TauCeti.singularHomologyπ_compl_univ_bijective`: the quotient map `Hₖ(M) → Hₖ(M, M ∖ M)` is
   bijective.
+* `TauCeti.localHomologySingletonIso` identifies local homology in a specified top degree
+  with the coefficients via a chart.
 * `TauCeti.localHomologySingletonLinearEquiv`: with coefficients `N ≃ₗ[Λ] Λ`, the local homology
   `Hₙ(M, M ∖ {x}; N)` of an `n`-manifold is a copy of `Λ`.
+* `TauCeti.localHomologySingletonIntAddEquiv` gives an integer coordinate on integral local
+  homology in the top degree using a transported chart.
 * `TauCeti.localHomologyMap`: for a continuous map `j : M → N` with `j ⁻¹' T ⊆ S`, the map
   `Hₖ(M, M ∖ S) ⟶ Hₖ(N, N ∖ T)` induced by `j`. It is functorial, is the restriction map for `j`
   the identity, and is compatible with restriction on both sides. Restricted to a point of `T`
@@ -135,6 +145,33 @@ lemma localHomologyPointClass_def (S : Set M) (x : M) :
     localHomologyPointClass R S x = singularHomology₀Section R (X := TopCat.of M) x ≫
       (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyπ R 0 := by rfl
 
+variable {R} in
+/-- **The class of a point in local homology is natural in the coefficients**: the map induced by
+a morphism of coefficients `ψ` sends the class of `x` in `H₀(M, M ∖ S; R)` with coefficient `r` to
+its class in `H₀(M, M ∖ S; R')` with coefficient `ψ r`. -/
+@[reassoc, elementwise]
+theorem localHomologyPointClass_coefficient_naturality {R' : A} (ψ : R ⟶ R') (S : Set M) (x : M) :
+    localHomologyPointClass R S x ≫
+        (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ 0 =
+      ψ ≫ localHomologyPointClass R' S x := by
+  have h2 : (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyπ R 0 ≫
+      (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ 0 =
+      HomologicalComplex.homologyMap
+        (((SSet.chainComplexFunctor A).map ψ).app (TopCat.toSSet.obj (TopCat.of M))) 0 ≫
+        (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyπ R' 0 :=
+    (SSetPair.homologyπ_coefficient_naturality _ ψ 0).symm
+  have h3 : singularHomology₀Section R (x : TopCat.of M) ≫ HomologicalComplex.homologyMap
+        (((SSet.chainComplexFunctor A).map ψ).app (TopCat.toSSet.obj (TopCat.of M))) 0 =
+      ψ ≫ singularHomology₀Section R' (x : TopCat.of M) := by
+    rw [singularHomology₀Section_def, singularHomology₀Section_def]
+    exact SSet.ιHomology₀_coefficient_naturality ψ _ _
+  rw [localHomologyPointClass_def, localHomologyPointClass_def]
+  -- The section and the quotient map are typed on objects that agree only up to unfolding, so
+  -- the composites are reassociated by unification rather than by `rw`.
+  refine (Category.assoc _ _ _).trans ?_
+  refine (congrArg (_ ≫ ·) h2).trans ?_
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h3).trans (Category.assoc _ _ _))
+
 /-- The inverse of a rank-zero chart's homology coordinate is the actual relative point class. -/
 @[elementwise nosimp]
 lemma singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass
@@ -152,9 +189,16 @@ lemma singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPoint
       -- The point section uses the singular functor's object, whereas the projection uses
       -- simplicial homology; `erw` unfolds these equal presentations before reassociating.
       erw [Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-      rfl
     _ = _ := (singularHomology₀Section_comp_singularHomologyComplSingletonIsoOfChart_hom
       R φ hx).symm
+
+/-- The point class of a point outside `S` vanishes in the local homology along `S`: the point
+lies in the subspace `M ∖ S`. -/
+@[simp]
+lemma localHomologyPointClass_eq_zero_of_notMem {S : Set M} {y : M} (hy : y ∉ S) :
+    localHomologyPointClass R S y = 0 :=
+  (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomology₀Section_comp_singularHomologyπ R
+    ⟨y, hy⟩
 
 /-- The subspace `M ∖ M` of the pair `(M, M ∖ M)` is empty, so `Hₖ(M, M ∖ M)` is the singular
 homology of `M`. -/
@@ -242,6 +286,29 @@ theorem isIso_singularHomologyδ_ofSubset_compl {S T : Set M} (h : T ⊆ S) (k :
 
 end Restriction
 
+section Singleton
+
+variable {M E : Type w} [TopologicalSpace M] [T1Space M] [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [FiniteDimensional ℝ E] (φ : OpenPartialHomeomorph M E)
+  {x : M} (hx : x ∈ φ.source) {n : ℕ} (hn : Module.finrank ℝ E = n)
+
+/-- A chart of dimension `n` at `x` identifies `Hₙ(M, M ∖ {x}; R)` with `R`, including when
+`n = 0`. -/
+def localHomologySingletonIso : localHomology R {x} n ≅ R :=
+  eqToIso (congrArg (localHomology R {x}) hn.symm) ≪≫
+    singularHomologyComplSingletonFinrankIso R φ hx
+
+/-- The chart isomorphism in degree `n` first identifies the degree with the dimension of
+the model space, then applies the local homology computation in that chart. -/
+@[elementwise]
+lemma localHomologySingletonIso_hom :
+    (localHomologySingletonIso R φ hx hn).hom =
+      eqToHom (congrArg (localHomology R {x}) hn.symm) ≫
+        (singularHomologyComplSingletonFinrankIso R φ hx).hom :=
+  (rfl)
+
+end Singleton
+
 section SingularHomology
 
 variable {M : Type w} [TopologicalSpace M] {Λ : Type*} [Ring Λ] (N : ModuleCat.{w} Λ)
@@ -273,6 +340,30 @@ theorem singularHomologyToLocalHomology_eq_singularHomologyπ (x : M) {k : ℕ}
   exact congrArg (fun φ ↦ ModuleCat.Hom.hom φ μ)
     (TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id N
       (fun _ h ↦ absurd h (by simp)) k)
+
+/-- Changing the coefficients of a class of `Hₖ(M; N)` along `φ : N ⟶ N'` and taking its image in
+the local homology at `x` is taking the image first and changing the coefficients there. -/
+theorem singularHomologyToLocalHomology_singularHomologyFunctor_map {N' : ModuleCat.{w} Λ}
+    (φ : N ⟶ N') (x : M) {k : ℕ}
+    (z : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj
+      (TopCat.of M)) :
+    singularHomologyToLocalHomology N' x k
+        (((AlgebraicTopology.singularHomologyFunctor _ k).map φ).app _ z) =
+      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap φ k
+        (singularHomologyToLocalHomology N x k z) := by
+  refine (singularHomologyToLocalHomology_eq_singularHomologyπ N' x _).trans (Eq.trans ?_
+    (congrArg _ (singularHomologyToLocalHomology_eq_singularHomologyπ N x z).symm))
+  exact ConcreteCategory.congr_hom ((TopPair.toSSetPair.obj
+    (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M)))).homologyπ_coefficient_naturality φ k) z
+
+/-- The local image at `x` of the class of a point `y` is the point class of `y` in the local
+homology at `x`; it vanishes for `y ≠ x` (`TauCeti.localHomologyPointClass_eq_zero_of_notMem`). -/
+@[simp]
+theorem singularHomologyToLocalHomology_singularHomology₀Section (x y : M) (a : N) :
+    singularHomologyToLocalHomology N x 0 (singularHomology₀Section N (X := TopCat.of M) y a) =
+      localHomologyPointClass N {x} y a :=
+  (singularHomologyToLocalHomology_eq_singularHomologyπ N x _).trans
+    (localHomologyPointClass_def_apply N {x} y a).symm
 
 private lemma homologyMap_subtypeVal_comp_singularHomologyπ_eq_zero {K : Set M} {x : M}
     (hx : x ∉ K) (k : ℕ) :
@@ -318,13 +409,46 @@ theorem singularHomologyπ_compl_univ_bijective (k : ℕ) :
 
 /-- With coefficients `N ≃ₗ[Λ] Λ`, the local homology `Hₙ(M, M ∖ {x}; N)` of a manifold of
 dimension `n` at a point `x` is a copy of `Λ`, through the computation of local homology in the
-chart at `x` (`TauCeti.singularHomologyComplSingletonFinrankIso`). -/
+chart at `x` (`TauCeti.localHomologySingletonIso`). -/
 def localHomologySingletonLinearEquiv [T1Space M] {E : Type w} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {n : ℕ}
     (hn : Module.finrank ℝ E = n) (eN : N ≃ₗ[Λ] Λ) (x : M) :
     (localHomology N ({x} : Set M) n : ModuleCat.{w} Λ) ≃ₗ[Λ] Λ :=
-  ((hn ▸ singularHomologyComplSingletonFinrankIso N (chartAt E x) (mem_chart_source E x) :
-    localHomology N ({x} : Set M) n ≅ N).toLinearEquiv).trans eN
+  (localHomologySingletonIso N (chartAt E x) (mem_chart_source E x) hn).toLinearEquiv.trans eN
+
+/-- On a manifold of dimension `d`, the transported chart at `z` identifies
+`H_d(M, M ∖ {z}; ℤ)` with `ℤ`. The sign depends on both `chartAt E z` and the choice of
+`ContinuousLinearEquiv.ofFinrankEq` from `E` to `ULift (Fin d) → ℝ`. -/
+def localHomologySingletonIntAddEquiv [T1Space M] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {d : ℕ}
+    (hd : Module.finrank ℝ E = d) (z : M) :
+    (localHomology (ModuleCat.of (ULift.{w} ℤ) (ULift.{w} ℤ)) {z} d :
+      ModuleCat.{w} (ULift.{w} ℤ)) ≃+ ℤ :=
+  -- Transport the chart to the universe of M to apply localHomologySingletonLinearEquiv
+  -- with lifted integral coefficients.
+  let F := ULift.{w} (Fin d) → ℝ
+  letI : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [F, hd])
+  (localHomologySingletonLinearEquiv (ModuleCat.of (ULift.{w} ℤ) (ULift.{w} ℤ))
+    (E := F) (n := d) (by simp [F]) (LinearEquiv.refl _ _) z).toAddEquiv.trans AddEquiv.ulift
+
+open scoped Manifold in
+/-- The local integer coordinate is the value of the top-degree isomorphism for the
+composite of `chartAt E z` with the chosen linear change of coordinates. -/
+theorem localHomologySingletonIntAddEquiv_apply [T1Space M] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {d : ℕ}
+    (hd : Module.finrank ℝ E = d) (z : M)
+    (a : (localHomology (ModuleCat.of (ULift.{w} ℤ) (ULift.{w} ℤ)) {z} d :
+      ModuleCat.{w} (ULift.{w} ℤ))) :
+    let F := ULift.{w} (Fin d) → ℝ
+    have hF : Module.finrank ℝ F = d := by simp [F]
+    let e := ContinuousLinearEquiv.ofFinrankEq (hd.trans hF.symm)
+    let N := ModuleCat.of (ULift.{w} ℤ) (ULift.{w} ℤ)
+    localHomologySingletonIntAddEquiv hd z a =
+      ((localHomologySingletonIso N
+        (chartAt E z ≫ₕ e.toHomeomorph.toOpenPartialHomeomorph)
+        ⟨mem_chart_source E z, mem_univ _⟩ hF).hom a).down := by
+  simp [localHomologySingletonIntAddEquiv, localHomologySingletonLinearEquiv,
+    ChartedSpace.chartAt_ofFinrankEq]
 
 /-- The local class of `μ` at a point `x` of a set `S` is the restriction to `x` of the image of
 `μ` in the local homology `Hₖ(M, M ∖ S; N)` along `S`. -/

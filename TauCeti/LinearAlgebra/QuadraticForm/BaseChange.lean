@@ -420,11 +420,12 @@ theorem not_anisotropic_baseChange [FaithfulSMul R A] [Module.Flat R M]
 theorem _root_.QuadraticMap.IsTotallyIsotropic.baseChange {Q : QuadraticForm R M}
     {W : Submodule R M} (hW : Q.IsTotallyIsotropic W) :
     (Q.baseChange A).IsTotallyIsotropic (W.baseChange A) := by
-  let f : Q.restrict W →qᵢ Q := ⟨W.subtype, fun _ ↦ rfl⟩
+  let f := Q.subtypeIsometry W
   have h := (QuadraticMap.Isometry.baseChange f A).isTotallyIsotropic_map_iff (T := ⊤) |>.mpr
     (by simp [QuadraticMap.isTotallyIsotropic_iff_restrict_eq_zero.mp hW,
       QuadraticMap.isTotallyIsotropic_iff])
-  rw [← LinearMap.range_eq_map, QuadraticMap.Isometry.baseChange_toLinearMap] at h
+  rw [← LinearMap.range_eq_map, QuadraticMap.Isometry.baseChange_toLinearMap,
+    QuadraticMap.subtypeIsometry_toLinearMap] at h
   rwa [Submodule.baseChange]
 
 /-- A quadratic form taking a unit value still takes a unit value after base change. -/
@@ -884,7 +885,7 @@ theorem anisotropic_baseChange_iff_of_finrank_le_one [Invertible (2 : K)]
   refine (b.baseChange A).ext_elem fun i ↦ ?_
   rw [b.eq_baseChange_repr_tmul_of_subsingleton x i, baseChange_tmul, Algebra.smul_def,
     mul_eq_zero, mul_self_eq_zero] at hx
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   refine hx.resolve_left fun h ↦ b.ne_zero i (hQ _ ?_)
   exact (FaithfulSMul.algebraMap_injective K A).eq_iff.mp (h.trans (map_zero _).symm)
 

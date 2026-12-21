@@ -190,6 +190,20 @@ theorem mem_maximalUnramifiedExtension_of_pow_eq_one {n : ℕ} (hn : ¬ ringChar
     pow_pow_totient_eq_self hq hζ⟩
 
 variable {K Ω} in
+/-- Every `(Nat.card 𝓀[K] ^ m - 1)`-th root of unity (`m ≠ 0`) in `Ω` lies in
+`maximalUnramifiedExtension K Ω`. -/
+theorem mem_maximalUnramifiedExtension_of_pow_natCard_pow_sub_one_eq_one
+    {m : ℕ} (hm : m ≠ 0) {ζ : Ω} (hζ : ζ ^ (Nat.card 𝓀[K] ^ m - 1) = 1) :
+    ζ ∈ maximalUnramifiedExtension K Ω := by
+  let : Fintype 𝓀[K] := Fintype.ofFinite 𝓀[K]
+  obtain ⟨n, hp, hn⟩ := FiniteField.card 𝓀[K] (ringChar 𝓀[K])
+  have hdiv : ¬ringChar 𝓀[K] ∣ Nat.card 𝓀[K] ^ m - 1 := by
+    rw [Nat.card_eq_fintype_card, hn, ← pow_mul]
+    exact hp.coprime_iff_not_dvd.mp
+      (Nat.coprime_pow_sub_one hp.ne_zero (mul_ne_zero n.ne_zero hm))
+  exact mem_maximalUnramifiedExtension_of_pow_eq_one (K := K) hdiv hζ
+
+variable {K Ω} in
 /-- **Square roots of `-3` are unramified** when the residue characteristic of `K` is not `3`: such
 a square root `w` is `2 ζ + 1` for the cube root of unity `ζ = (w - 1) / 2`, and it is `1` when
 `2 = 0` in `Ω`. -/
@@ -410,14 +424,8 @@ variable {K Ω} in
 theorem liftNormal_maximalUnramifiedFrobenius_smul_of_pow_eq_one [Normal K Ω]
     {m : ℕ} (hm : m ≠ 0) {ζ : Ω} (hζ : ζ ^ (Nat.card 𝓀[K] ^ m - 1) = 1) :
     ((maximalUnramifiedFrobenius K Ω).liftNormal Ω) • ζ = ζ ^ Nat.card 𝓀[K] := by
-  let : Fintype 𝓀[K] := Fintype.ofFinite 𝓀[K]
-  obtain ⟨n, hp, hn⟩ := FiniteField.card 𝓀[K] (ringChar 𝓀[K])
-  have hdiv : ¬ringChar 𝓀[K] ∣ Nat.card 𝓀[K] ^ m - 1 := by
-    rw [Nat.card_eq_fintype_card, hn, ← pow_mul]
-    exact hp.coprime_iff_not_dvd.mp
-      (Nat.coprime_pow_sub_one hp.ne_zero (mul_ne_zero n.ne_zero hm))
   have hζ_mem : ζ ∈ maximalUnramifiedExtension K Ω :=
-    mem_maximalUnramifiedExtension_of_pow_eq_one (K := K) hdiv hζ
+    mem_maximalUnramifiedExtension_of_pow_natCard_pow_sub_one_eq_one hm hζ
   have hζ_pow : (⟨ζ, hζ_mem⟩ : maximalUnramifiedExtension K Ω) ^ Nat.card 𝓀[K] ^ m =
       ⟨ζ, hζ_mem⟩ := Subtype.ext <| by
     rw [IntermediateField.coe_pow]
@@ -554,10 +562,7 @@ theorem fixedField_zpowers_maximalUnramifiedFrobenius :
     refine Subtype.ext ?_
     rw [← coe_maximalUnramifiedFrobenius_apply_of_mem hyf]
     exact congrArg Subtype.val hy1
-  have hbot : (⟨y, hyf⟩ : L) ∈ (⊥ : IntermediateField K L) := by
-    rw [← IsGalois.fixedField_top, ← zpowers_frobeniusAlgEquiv (K := K) (L := L)]
-    exact (mem_fixedField_zpowers_iff _ _).2 hσ
-  obtain ⟨c, hc⟩ := mem_bot.1 hbot
+  obtain ⟨c, hc⟩ := (frobeniusAlgEquiv_apply_eq_self_iff K (⟨y, hyf⟩ : L)).mp hσ
   exact mem_bot.2 ⟨c, Subtype.ext (by simpa using congrArg Subtype.val hc)⟩
 
 variable {K Ω} in

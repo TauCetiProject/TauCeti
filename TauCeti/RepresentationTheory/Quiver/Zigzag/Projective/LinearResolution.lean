@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.Algebra.Category.GradedModuleCat.Resolution
-public import TauCeti.Algebra.Module.GradedModule.Nakayama
+public import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 public import TauCeti.LinearAlgebra.Exact
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Projective.CartanMap
 
@@ -141,8 +141,8 @@ private theorem eq_zero_of_zigzagVolume_smul_eq_zero
   have hpos (y : P) : s x y ∈ zigzagPositiveSpan k G := by
     refine mem_zigzagPositiveSpan_of_zigzagVolume_mul_eq_zero hns (u := u) ?_ ?_
     · conv_rhs => rw [← hx.2]
-      rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
-    · rw [← smul_eq_mul, ← Finsupp.smul_apply, ← map_smul, h, map_zero, Finsupp.zero_apply]
+      rw [map_smul, smul_apply, smul_eq_mul]
+    · rw [← smul_eq_mul, ← smul_apply, ← map_smul, h, map_zero, zero_apply]
   have hmem : x ∈ (⨆ (i : ℤ) (_ : 0 < i), zigzagIntegerGrade k G i) • (⊤ : Submodule k P) := by
     rw [← hsx, Finsupp.linearCombination_apply, Finsupp.sum]
     exact Submodule.sum_mem _ fun y _ =>
@@ -655,7 +655,7 @@ private theorem finrank_smul_zigzagGradedSimple_piece [Finite V] (v u : V) (p : 
       Finsupp.single_apply]
     rcases eq_or_ne p 0 with rfl | hp
     · simp [huv]
-    · simp [hp, Ne.symm hp]
+    · simp [hp]
   · simp [huv]
 
 variable [Fintype V]

@@ -49,6 +49,8 @@ The basic examples:
 * a Lie groupoid acts smoothly on its target map by composition
   (`TauCeti.IsLieGroupoid.isLieGroupoidAction_totalRight`), the action whose isotropy quotients
   are the orbits of the groupoid;
+* a Lie groupoid acts smoothly on its source map by composing before an arrow with the inverse
+  (`TauCeti.IsLieGroupoid.isLieGroupoidAction_totalLeft`);
 * a Lie groupoid acts smoothly on its objects along the identity map, an arrow sending its source
   to its target (`TauCeti.IsLieGroupoid.isLieGroupoidAction_id`);
 * an action of a Lie group `G` on a manifold is an action of the one-object Lie groupoid
@@ -76,10 +78,14 @@ groupoid reduction.
 * `ContMDiff.groupoidAct`: smooth families of arrows act smoothly on smooth families of points.
 * `TauCeti.IsLieGroupoid.isLieGroupoidAction_totalRight`: a Lie groupoid acts smoothly on its
   target map.
+* `TauCeti.IsLieGroupoid.isLieGroupoidAction_totalLeft`: a Lie groupoid acts smoothly on its
+  source map.
 * `TauCeti.IsLieGroupoid.isLieGroupoidAction_id`: a Lie groupoid acts smoothly on its objects.
 * `TauCeti.IsLieGroupoidAction.isSmoothEmbedding_graph`: the graph `(g, x) ↦ (g, x, g · x)` of a
   smooth action is a smooth embedding.
 * `TauCeti.IsLieGroupoidAction.mfderiv_infinitesimalAction`: `dp(a_X(x)) = dt(a)`.
+* `TauCeti.IsLieGroupoidAction.range_mfderiv_coe_fiber`: the tangent space of a regular fibre of
+  the anchor is the kernel of its differential.
 * `TauCeti.OneObjectGroupoid.isLieGroupoidAction_iff_contMDiffSMul`: smooth actions of `SingleObj G`
   are the smooth actions of the Lie group `G`.
 
@@ -415,6 +421,16 @@ theorem isSmoothEmbedding_coe_fiber {m : C} (hm : IsRegularValue K I p m) :
     (contMDiff_anchor (I := I) (J := J) (K := K) (p := p))
     BoundarylessManifold.isInteriorPoint hm
 
+/-- The tangent image of the inclusion of the fibre of the anchor over a regular value is the
+kernel of the differential of the anchor: `T_x(p⁻¹(m)) = ker dp_x`. -/
+theorem range_mfderiv_coe_fiber {m : C} (hm : IsRegularValue K I p m) (x : {x : X // p x = m}) :
+    letI := fiberChartedSpace I J hm
+    (mfderiv 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) K Subtype.val x).range =
+      (mfderiv K I p x.val).ker :=
+  range_mfderiv_coe_regularFiber (m := ∞) (by simp)
+    (contMDiff_anchor (I := I) (J := J) (K := K) (p := p))
+    BoundarylessManifold.isInteriorPoint hm x
+
 /-- The transport `x ↦ f · x` along an arrow `f : m ⟶ n` is smooth between the fibres of the
 anchor over two regular values `m` and `n`. -/
 theorem contMDiff_fiberMap {m n : C} (f : m ⟶ n) (hm : IsRegularValue K I p m)
@@ -486,6 +502,21 @@ instance isLieGroupoidAction_totalRight :
     have hemb := (isSmoothEmbedding_coe_actionDomain I J (contMDiff_target I J C)).contMDiff
     simpa only [GroupoidAction.act_totalRight] using
       hemb.snd.totalComp I J C le_rfl hemb.fst fun q ↦ q.property.symm
+
+/-- **A Lie groupoid acts smoothly on the sources of its arrows** by composing before them with
+the inverse: the arrow `k` sends an arrow `a` with source `s(k)` to `k⁻¹ ≫ a`. -/
+instance isLieGroupoidAction_totalLeft :
+    IsLieGroupoidAction I J J (Quiver.Total.left : Quiver.Total C → C) where
+  contMDiff_anchor := contMDiff_source I J C
+  contMDiff_act := by
+    let := actionDomainChartedSpace I J (contMDiff_source I J C)
+    have hemb := (isSmoothEmbedding_coe_actionDomain I J (contMDiff_source I J C)).contMDiff
+    have hinv : ContMDiff 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ) J ∞
+        fun q : {q : Quiver.Total C × Quiver.Total C // q.1.left = q.2.left} ↦
+          (⟨q.val.1.right, q.val.1.left, inv q.val.1.hom⟩ : Quiver.Total C) :=
+      (contMDiff_inverse (I := I) (J := J) (C := C)).comp hemb.fst
+    simpa only [GroupoidAction.act_totalLeft] using
+      hinv.totalComp I J C le_rfl hemb.snd fun q ↦ q.property
 
 /-- **A Lie groupoid acts smoothly on its objects** along the identity map: an arrow sends its
 source to its target. -/

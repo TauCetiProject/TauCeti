@@ -35,7 +35,9 @@ filtration by conjugation.
   reading off the first superdiagonal.
 * `TauCeti.UpperUnitriangularGroup.adjacentHom_transvection`: the first superdiagonal of a
   transvection.
-* `TauCeti.UpperUnitriangularGroup.sparseLift`: the section `a ↦ 1 + ∑ᵢ aᵢ E_{i,i+1}`.
+* `TauCeti.UpperUnitriangularGroup.sparseLift`: the section `a ↦ 1 + ∑ᵢ aᵢ E_{i,i+1}`, and
+  `TauCeti.UpperUnitriangularGroup.sparseLift_sub_one_apply`: the entries of `sparseLift R a - 1`
+  on the first superdiagonal.
 * `TauCeti.UpperUnitriangularGroup.ker_adjacentHom`: the kernel is `U^2`.
 * `TauCeti.UpperUnitriangularGroup.adjacentQuotientEquiv`: `U ⧸ U^2 ≃* Multiplicative (Fin n → R)`.
 * `TauCeti.UpperUnitriangularGroup.adjacentHom_comp_map` and
@@ -59,16 +61,6 @@ section Ring
 
 variable [Ring R]
 
-/-- The entry of a product of upper-unitriangular matrices one step above the diagonal is the sum
-of the entries of the factors. -/
-private theorem mul_apply_castSucc_succ (g h : upperUnitriangularGroup (Fin (n + 1)) R)
-    (i : Fin n) :
-    ((g * h : upperUnitriangularGroup (Fin (n + 1)) R) : GL (Fin (n + 1)) R) i.castSucc i.succ =
-      (g : GL (Fin (n + 1)) R) i.castSucc i.succ + (h : GL (Fin (n + 1)) R) i.castSucc i.succ := by
-  have hIoo : Finset.Ioo i.castSucc i.succ = ∅ :=
-    Finset.coe_eq_empty.1 (by rw [Finset.coe_Ioo]; exact (Fin.covBy_iff.2 (by simp)).Ioo_eq)
-  rw [mul_apply_of_lt g h Fin.castSucc_lt_succ, hIoo, Finset.sum_empty, add_zero]
-
 variable (R n) in
 /-- The homomorphism `Uₙ₊₁(R) → (Rⁿ, +)` sending an upper-unitriangular matrix to its entries
 `g_{i,i+1}` one step above the diagonal. -/
@@ -83,7 +75,7 @@ def adjacentHom : upperUnitriangularGroup (Fin (n + 1)) R →* Multiplicative (F
     rw [← ofAdd_add]
     congr 1
     funext i
-    exact mul_apply_castSucc_succ g h i
+    exact mul_apply_of_covBy g h (Fin.covBy_iff.2 (by simp))
 
 /-- The `i`-th coordinate of `adjacentHom g` is the entry `g_{i,i+1}`. -/
 @[simp]
@@ -158,6 +150,17 @@ theorem sparseLift_apply_castSucc_succ (a : Fin n → R) (i : Fin n) :
   · intro k _ hki
     exact Matrix.single_apply_of_ne _ _ _ _ _ fun h ↦ hki (Fin.castSucc_injective n h.1)
   · simp
+
+/-- The entry of `sparseLift R a - 1` at a position `(i, k)` with `k = i + 1` is `aᵢ`. -/
+theorem sparseLift_sub_one_apply (a : Fin n → R) {i k : Fin (n + 1)}
+    (hk : (k : ℕ) = i + 1) :
+    (((sparseLift R a : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R) - 1) i k =
+      a ⟨i, by omega⟩ := by
+  obtain ⟨t, rfl⟩ : ∃ t : Fin n, i = t.castSucc := ⟨⟨i, by omega⟩, rfl⟩
+  obtain rfl : k = t.succ := Fin.ext (by simpa using hk)
+  rw [Matrix.sub_apply, sparseLift_apply_castSucc_succ,
+    Matrix.one_apply_ne (Fin.castSucc_lt_succ (i := t)).ne, sub_zero]
+  exact congrArg a (Fin.ext (Fin.val_castSucc t).symm)
 
 /-- The sparse lift is a section of `adjacentHom`. -/
 @[simp]

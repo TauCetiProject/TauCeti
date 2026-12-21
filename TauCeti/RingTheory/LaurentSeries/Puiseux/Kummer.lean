@@ -186,7 +186,7 @@ theorem fixedField_zpowers_kummer_pow {ζ : PrimeToPTateModule 1 K}
     have hcoeff := congrArg (fun y : puiseuxField K ↦ (y : HahnSeries ℚ K).coeff q) hfix
     simp only [← map_pow, coeff_kummer] at hcoeff
     have hχ : ratChar K ζ (.ofAdd ((n : ℕ) * q)) = 1 := by
-      rw [← nsmul_eq_mul, ofAdd_nsmul, map_pow, ← MonoidHom.pow_apply, ← map_pow]
+      rw [← nsmul_eq_mul, ofAdd_nsmul, map_pow, ← pow_apply, ← map_pow]
       exact Units.val_eq_one.mp (mul_eq_right₀ (mem_support _ _ |>.mp hq) |>.mp hcoeff)
     rw [ratChar_ofAdd_eq_one_iff hζ, Rat.den_eq_one_iff] at hχ
     exact (Rat.den_dvd_iff_exists_eq_intCast_div n.ne_zero).mpr ⟨((n : ℕ) * q).num, by

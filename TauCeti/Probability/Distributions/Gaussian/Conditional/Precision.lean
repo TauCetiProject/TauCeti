@@ -15,10 +15,11 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Independence
 import TauCeti.Probability.Independence.Conditional
+import TauCeti.Data.Finset.Basic
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
 # Conditioning a Gaussian vector through its precision matrix
@@ -62,6 +63,9 @@ independent given the others exactly when `Q_{ij} = 0`.
   coordinate given the others (Rue–Held, Theorem 2.3).
 * `TauCeti.Probability.condIndepFun_iff_precision_eq_zero`: zero precision entries are
   conditional independence (Rue–Held, Theorem 2.2).
+* `TauCeti.Probability.condIndepFun_gaussianLaw_blocks_iff`: two blocks are conditionally
+  independent given a third exactly when the corresponding entries of the inverse of the
+  precision block off the third vanish.
 
 The route follows `MSSS/Lattice/GaussianMarkov.lean` of
 <https://github.com/bjbraams/lean-MSSS>, with blocks indexed by finite sets.
@@ -293,11 +297,11 @@ theorem condExp_gaussianLaw_restrict (μ : ι → ℝ) (A : Finset ι) (a : A) :
       x a).symm
   have hRint : Integrable R P :=
     (hasLaw_precisionResidual_gaussianLaw μ hQ A).integrable_comp
-      ((EuclideanSpace.proj (𝕜 := ℝ) a).integrable_comp IsGaussian.integrable_id)
+      (IsGaussian.integrable_id.eval_piLp (f := id) a)
   have hGint : Integrable G P := by
     refine (((hasLaw_toLp_gaussianLaw μ Q⁻¹).integrable_comp
-      ((EuclideanSpace.proj (𝕜 := ℝ) (a : ι)).integrable_comp
-        IsGaussian.integrable_id)).sub hRint).congr (.of_forall fun x ↦ ?_)
+      (IsGaussian.integrable_id.eval_piLp (f := id) (a : ι))).sub hRint).congr
+      (.of_forall fun x ↦ ?_)
     simp [show x a = R x + G x from congrFun hsplit x]
   have hGmeas : StronglyMeasurable[MeasurableSpace.comap
       ((univ \ A).restrict (π := fun _ ↦ ℝ)) inferInstance] G := by
@@ -461,9 +465,24 @@ theorem condIndepFun_iff_precision_eq_zero (μ : ι → ℝ) (hQ : Q.PosDef) (i 
   let a : A := ⟨i, by simp [A]⟩
   let b : A := ⟨j, by simp [A]⟩
   rw [condIndepFun_gaussianLaw_restrict_coord_iff μ hQ A a b]
-  exact (hQ.submatrix Subtype.val_injective).inv_apply_eq_zero_iff_of_eq_or_eq a b fun c ↦ by
-    rcases mem_insert.1 c.property with h | h
-    · exact Or.inl (Subtype.ext h)
-    · exact Or.inr (Subtype.ext (mem_singleton.1 h))
+  exact (hQ.submatrix Subtype.val_injective).inv_apply_eq_zero_iff_of_eq_or_eq a b
+    Finset.eq_or_eq_of_mem_pair
+
+/-- **Conditional independence of two blocks given a third.** For `x ~ N(μ, Q⁻¹)` with `Q`
+positive definite and finite sets `A` and `B` disjoint from `S`, the blocks `x_A` and `x_B` are
+conditionally independent given `x_S` exactly when the entries from `A` to `B` of `(Q_{DD})⁻¹`,
+`D = Sᶜ`, vanish: given `x_S`, the coordinates off `S` have covariance `(Q_{DD})⁻¹`. -/
+theorem condIndepFun_gaussianLaw_blocks_iff (μ : ι → ℝ) (hQ : Q.PosDef) {A B S : Finset ι}
+    (hA : Disjoint A S) (hB : Disjoint B S) :
+    A.restrict ⟂ᵢ[S.restrict, Finset.measurable_restrict _; gaussianLaw μ Q⁻¹] B.restrict ↔
+      ∀ a (ha : a ∈ A) b (hb : b ∈ B),
+        (Q.submatrix ((↑) : ↥Sᶜ → ι) ((↑) : ↥Sᶜ → ι))⁻¹ ⟨a, mem_compl.2 (disjoint_left.1 hA ha)⟩
+          ⟨b, mem_compl.2 (disjoint_left.1 hB hb)⟩ = 0 := by
+  have h := condIndepFun_gaussianLaw_restrict_iff μ hQ Sᶜ
+    (fun k : A ↦ ⟨k, mem_compl.2 (disjoint_left.1 hA k.property)⟩)
+    (fun t : B ↦ ⟨t, mem_compl.2 (disjoint_left.1 hB t.property)⟩)
+  rw [← Finset.compl_eq_univ_sdiff Sᶜ, compl_compl] at h
+  -- the selections `fun x k ↦ x ⟨k, _⟩` are `A.restrict` and `B.restrict` by definition
+  exact h.trans (by simp only [Subtype.forall])
 
 end TauCeti.Probability

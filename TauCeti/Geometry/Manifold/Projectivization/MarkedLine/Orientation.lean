@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine
-public import TauCeti.LinearAlgebra.Complex.Orientation
+public import TauCeti.Geometry.Manifold.Complex.Orientation
+public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Evaluation
 public import TauCeti.LinearAlgebra.Quotient.Basic
 public import TauCeti.LinearAlgebra.Quotient.Prod
 
@@ -39,20 +39,37 @@ of the three factors (`TauCeti.prod_complexOrientation`): the complex orientatio
 spaces of `H`, `{p}` and `{q}`. The intersection point therefore counts with sign `+1` for complex
 orientations (`TauCeti.map_complexOrientation_markedLineNormalEquiv`). This is the local
 contribution to the count of lines through two points meeting a hyperplane, the three-point
-invariant `⟨x, xⁿ, xⁿ⟩_L = 1` of the hyperplane class `x` in the class `L` of a line. The smooth
-structure on the space of marked lines, the evaluation map on it and the identification of its
-orientation with the complex one are not treated here.
+invariant `⟨x, xⁿ, xⁿ⟩_L = 1` of the hyperplane class `x` in the class `L` of a line.
+
+The same holds for the evaluation `TauCeti.markedLineEval` as a map of manifolds, defined on the
+open subset `TauCeti.markedLineSpace` of `ℙ²ⁿ⁺¹`. By the transversality of
+`TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Evaluation`, its derivative at `[A₀]`,
+followed by the projection onto the normal space of `H × {p} × {q}`, is an isomorphism from the
+tangent space of `ℙ²ⁿ⁺¹` at `[A₀]` (`TauCeti.markedLineEvalNormalEquiv`). Along the derivative of
+the projection `𝕜²ⁿ⁺² ∖ 0 → ℙ²ⁿ⁺¹` it is the isomorphism of homogeneous coordinates above
+(`TauCeti.markedLineEvalNormalEquiv_mfderivMk`). Over `ℂ` it carries the canonical orientation of
+the complex manifold `ℂℙ²ⁿ⁺¹` at `[A₀]` to the product of the complex orientations of the normal
+factors (`TauCeti.map_orientationAt_complexManifoldOrientation_markedLineEvalNormalEquiv`): for the
+complex orientations of the manifolds `ℂℙ²ⁿ⁺¹` and `ℂℙⁿ`, the evaluation meets `H × {p} × {q}` at
+`[A₀]` with sign `+1`.
 
 ## Main definitions
 
 * `TauCeti.markedLineNormalEquiv`: the isomorphism, induced by the derivative of the evaluation,
   from variations of the marked line modulo rescaling onto the normal space of `H × {p} × {q}`.
+* `TauCeti.markedLineEvalNormalEquiv`: the isomorphism, induced by the derivative of the
+  evaluation on `ℙ²ⁿ⁺¹`, from the tangent space at the marked line onto the same normal space.
 
 ## Main results
 
 * `TauCeti.map_complexOrientation_markedLineNormalEquiv`: over `ℂ`, the isomorphism carries the
   canonical orientation of its source to the product of the complex orientations of the normal
   spaces of `H`, `{p}` and `{q}`, so the intersection has sign `+1`.
+* `TauCeti.markedLineEvalNormalEquiv_mfderivMk`: the two isomorphisms agree along the derivative
+  of the projection.
+* `TauCeti.map_orientationAt_complexManifoldOrientation_markedLineEvalNormalEquiv`: over `ℂ`, the
+  normal derivative on `ℂℙ²ⁿ⁺¹` carries its canonical orientation at the marked line to the product
+  of the complex orientations of the normal factors.
 
 ## References
 
@@ -62,6 +79,8 @@ orientation with the complex one are not treated here.
 -/
 
 public section
+
+open scoped Manifold
 
 namespace TauCeti
 
@@ -118,9 +137,98 @@ theorem map_complexOrientation_markedLineNormalEquiv {φ : Dual ℂ (Fin (n + 1)
           ((complexOrientation (Fin n → ℂ)).prod (complexOrientation (Fin n → ℂ))
             finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
           finrank_real_eq_two_mul_finrank_complex
+          (by rw [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) :=
+  (markedLineNormalEquiv hvw hv hw).map_complexOrientation_eq_prod_prod
+
+/-! ### The normal derivative of the evaluation on projective space -/
+
+variable {v₀ : Fin (2 * n + 1 + 1) → 𝕜}
+
+/-- **The normal derivative of the evaluation of marked lines on `ℙ²ⁿ⁺¹`.** At the point `[v₀]` of
+the space of marked lines whose linear map is the line through `[v]` and `[w]` marked at its point
+`h = [u]` on `ℙ(ker φ)`, for `v` and `w` linearly independent and off `ker φ`, the derivative of
+the evaluation `TauCeti.markedLineEval` at `[v₀]`, followed by the projection onto the normal
+space `(T_h ℙⁿ ⧸ T_h ℙ(ker φ)) × T_[v] ℙⁿ × T_[w] ℙⁿ` of `ℙ(ker φ) × {[v]} × {[w]}`, is an
+isomorphism from the tangent space `𝕜²ⁿ⁺¹` of `ℙ²ⁿ⁺¹` at `[v₀]`
+(`TauCeti.markedLineEvalNormalEquiv_apply`). Here `T_h ℙ(ker φ)` is the image of `ker φ` under
+the derivative of the projection at `u`. -/
+noncomputable def markedLineEvalNormalEquiv (hvw : LinearIndependent 𝕜 ![v, w]) (hv : φ v ≠ 0)
+    (hw : φ w ≠ 0) (hv₀ : v₀ ≠ 0) (h₀ : markedLineCoords 𝕜 n v₀ = markedLine φ v w) :
+    (Fin (2 * n + 1) → 𝕜) ≃ₗ[𝕜]
+      ((Fin n → 𝕜) ⧸
+        (LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap) ×
+        (Fin n → 𝕜) × (Fin n → 𝕜) :=
+  -- The tangent spaces of `ℙ²ⁿ⁺¹` and of `ℙⁿ × ℙⁿ × ℙⁿ` are their model spaces, so the derivative
+  -- of the evaluation is read as a linear map between the model spaces. The kernel is elaborated
+  -- last (`by exact`), so that it is stated on the model spaces too.
+  (quotEquivOfEqBot _
+    (by exact comap_mfderiv_markedLineEval_eq_bot hvw hv hw hv₀ h₀)).symm.trans <|
+    (LinearMap.quotientComapEquivOfSupEqTop
+      (ContinuousLinearMap.toLinearMap (R := 𝕜) (S := 𝕜) (M := Fin (2 * n + 1) → 𝕜)
+        (M₂ := (Fin n → 𝕜) × (Fin n → 𝕜) × (Fin n → 𝕜))
+        (mfderiv 𝓘(𝕜, Fin (2 * n + 1) → 𝕜)
+          (𝓘(𝕜, Fin n → 𝕜).prod (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, Fin n → 𝕜))) (markedLineEval 𝕜 n)
+          (mk 𝕜 v₀ hv₀))) _
+      (range_mfderiv_markedLineEval_sup_eq_top hvw hv hw hv₀ h₀)).trans <|
+      (quotientProdEquiv _ ⊥).trans <| .prodCongr (.refl 𝕜 _) (quotEquivOfEqBot ⊥ rfl)
+
+/-- The normal derivative of the evaluation sends a tangent vector `X` at `[v₀]` to the class of
+the first component of the derivative of the evaluation along `X`, and to its other two
+components. -/
+@[simp]
+theorem markedLineEvalNormalEquiv_apply (hvw : LinearIndependent 𝕜 ![v, w]) (hv : φ v ≠ 0)
+    (hw : φ w ≠ 0) (hv₀ : v₀ ≠ 0) (h₀ : markedLineCoords 𝕜 n v₀ = markedLine φ v w)
+    (X : Fin (2 * n + 1) → 𝕜) :
+    markedLineEvalNormalEquiv hvw hv hw hv₀ h₀ X =
+      (Submodule.Quotient.mk (mfderiv 𝓘(𝕜, Fin (2 * n + 1) → 𝕜)
+        (𝓘(𝕜, Fin n → 𝕜).prod (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, Fin n → 𝕜))) (markedLineEval 𝕜 n)
+        (mk 𝕜 v₀ hv₀) X).1,
+        (mfderiv 𝓘(𝕜, Fin (2 * n + 1) → 𝕜)
+        (𝓘(𝕜, Fin n → 𝕜).prod (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, Fin n → 𝕜))) (markedLineEval 𝕜 n)
+        (mk 𝕜 v₀ hv₀) X).2) := by
+  simp only [markedLineEvalNormalEquiv, LinearEquiv.trans_apply]
+  -- `erw`: the tangent spaces of the derivative are its model spaces only up to unfolding.
+  erw [quotEquivOfEqBot_symm_apply, LinearMap.quotientComapEquivOfSupEqTop_mk,
+    quotientProdEquiv_apply_mk, ContinuousLinearMap.coe_coe]
+  simp only [LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply, quotEquivOfEqBot_apply_mk]
+
+/-- **The two normal derivatives agree.** Along the derivative of the projection
+`𝕜²ⁿ⁺² ∖ 0 → ℙ²ⁿ⁺¹` at `v₀`, the normal derivative of the evaluation on `ℙ²ⁿ⁺¹` is the normal
+derivative `TauCeti.markedLineNormalEquiv` of the evaluation in homogeneous coordinates, applied
+to the class of the linear map with the same coordinates. -/
+theorem markedLineEvalNormalEquiv_mfderivMk (hvw : LinearIndependent 𝕜 ![v, w]) (hv : φ v ≠ 0)
+    (hw : φ w ≠ 0) (hv₀ : v₀ ≠ 0) (h₀ : markedLineCoords 𝕜 n v₀ = markedLine φ v w)
+    (u : Fin (2 * n + 1 + 1) → 𝕜) :
+    markedLineEvalNormalEquiv hvw hv hw hv₀ h₀ (mfderivMk v₀ u) =
+      markedLineNormalEquiv hvw hv hw (Submodule.Quotient.mk (markedLineCoords 𝕜 n u)) := by
+  have h := mfderiv_markedLineEval_mfderivMk hv₀
+    (mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀) u
+  rw [markedPointsMFDeriv_apply, h₀] at h
+  rw [markedLineEvalNormalEquiv_apply, markedLineNormalEquiv_mk, h]
+
+/-- **On `ℂℙ²ⁿ⁺¹`, the marked line through two points meets `H × {p} × {q}` with sign `+1`.** At the
+line through `[v]` and `[w]` marked at its point on the hyperplane `ℙ(ker φ)` of `ℂℙⁿ`, the normal
+derivative of the evaluation on `ℂℙ²ⁿ⁺¹` carries the canonical orientation of the complex manifold
+`ℂℙ²ⁿ⁺¹` at that point to the ordered product of the canonical orientations of the three normal
+factors `T_h ℂℙⁿ ⧸ T_h ℙ(ker φ)`, `T_[v] ℂℙⁿ` and `T_[w] ℂℙⁿ`, with no sign. The last two are the
+canonical orientations of `ℂℙⁿ` at `[v]` and `[w]`
+(`TauCeti.orientationAt_complexManifoldOrientation_eq_complexOrientation`). -/
+theorem map_orientationAt_complexManifoldOrientation_markedLineEvalNormalEquiv
+    {φ : Dual ℂ (Fin (n + 1) → ℂ)} {v w : Fin (n + 1) → ℂ} {v₀ : Fin (2 * n + 1 + 1) → ℂ}
+    (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0) (hv₀ : v₀ ≠ 0)
+    (h₀ : markedLineCoords ℂ n v₀ = markedLine φ v w) :
+    Orientation.map _ ((markedLineEvalNormalEquiv hvw hv hw hv₀ h₀).restrictScalars ℝ)
+        ((complexManifoldOrientation (Fin (2 * n + 1) → ℂ)
+          (ℙ ℂ (Fin (2 * n + 1 + 1) → ℂ))).orientationAt (mk ℂ v₀ hv₀)) =
+      Orientation.reindex ℝ _
+        (finCongr (by rw [(markedLineEvalNormalEquiv hvw hv hw hv₀ h₀).finrank_eq, finrank_prod,
+          finrank_prod]; ring))
+        ((complexOrientation _).prod
+          ((complexOrientation (Fin n → ℂ)).prod (complexOrientation (Fin n → ℂ))
+            finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
+          finrank_real_eq_two_mul_finrank_complex
           (by rw [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
-  rw [(markedLineNormalEquiv hvw hv hw).map_complexOrientation, prod_complexOrientation,
-    Orientation.prod_reindex_finCongr_right, prod_complexOrientation]
-  simp only [Orientation.reindex_finCongr_reindex_finCongr]
+  rw [orientationAt_complexManifoldOrientation_eq_complexOrientation]
+  exact (markedLineEvalNormalEquiv hvw hv hw hv₀ h₀).map_complexOrientation_eq_prod_prod
 
 end TauCeti

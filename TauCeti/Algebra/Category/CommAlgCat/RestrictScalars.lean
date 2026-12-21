@@ -30,6 +30,8 @@ Mathlib provides the analogous `AlgCat.restrictScalars` on the
 * `CommAlgCat.isoRestrictScalarsObjOfHom`: the canonical `k`-algebra isomorphism between a
   `k`-algebra `C` and the restriction of scalars of `C` equipped with a compatible `K`-algebra
   structure.
+* `RingHom.commAlgCatRestrictScalarsId` and `RingHom.commAlgCatRestrictScalarsComp`: identity
+  and composition natural isomorphisms for `CommAlgCat.restrictScalars`.
 -/
 
 public section
@@ -100,6 +102,13 @@ lemma restrictScalars_map (f : k →+* K) {A B : CommAlgCat.{x} K} (χ : A ⟶ B
     (restrictScalars f).map χ = restrictScalarsMap f χ :=
   (rfl)
 
+/-- Restricting scalars does not change the underlying commutative ring functor. -/
+@[simp]
+lemma restrictScalars_comp_forget₂ (f : k →+* K) :
+    restrictScalars.{x} f ⋙ forget₂ (CommAlgCat.{x} k) CommRingCat.{x} =
+      forget₂ (CommAlgCat.{x} K) CommRingCat.{x} :=
+  (rfl)
+
 
 /-- Given a `k`-algebra `C` and a ring homomorphism `φ : K →+* C` compatible with `f : k →+* K`
 (i.e. `φ.comp f = algebraMap k C`), the canonical `k`-algebra isomorphism between `C` and the
@@ -124,4 +133,71 @@ lemma isoRestrictScalarsObjOfHom_inv_hom_apply (f : k →+* K) (C : CommAlgCat.{
     (isoRestrictScalarsObjOfHom f C φ hφ).inv.hom c = c :=
   (rfl)
 
+
 end CommAlgCat
+
+namespace RingHom
+
+universe x u w
+
+variable {k : Type u} {K : Type w} [CommRing k] [CommRing K]
+
+/-- Restricting scalars along an endomorphism equal to `RingHom.id k` is naturally isomorphic to
+the identity functor, lifted from `AlgCat.restrictScalarsId'`. -/
+noncomputable def commAlgCatRestrictScalarsId (f : k →+* k) (hf : f = RingHom.id k) :
+    CommAlgCat.restrictScalars.{x} f ≅ 𝟭 (CommAlgCat.{x} k) :=
+  NatIso.ofComponents
+    (fun A ↦
+      CommAlgCat.isoMk <|
+        ((AlgCat.restrictScalarsId'.{x} f hf).app
+          ((forget₂ (CommAlgCat.{x} k) (AlgCat.{x} k)).obj A)).toAlgEquiv)
+    fun χ ↦ CommAlgCat.hom_ext <|
+      congrArg AlgCat.Hom.hom <|
+        (AlgCat.restrictScalarsId'.{x} f hf).hom.naturality
+          ((forget₂ (CommAlgCat.{x} k) (AlgCat.{x} k)).map χ)
+
+/-- The forward component of `f.commAlgCatRestrictScalarsId hf` acts as the identity on
+elements. -/
+lemma commAlgCatRestrictScalarsId_hom_app_hom_apply (f : k →+* k) (hf : f = RingHom.id k)
+    (A : CommAlgCat.{x} k) (a : A) :
+    ((f.commAlgCatRestrictScalarsId.{x} hf).hom.app A).hom a = a :=
+  (rfl)
+
+/-- The inverse component of `f.commAlgCatRestrictScalarsId hf` acts as the identity on
+elements. -/
+lemma commAlgCatRestrictScalarsId_inv_app_hom_apply (f : k →+* k) (hf : f = RingHom.id k)
+    (A : CommAlgCat.{x} k) (a : A) :
+    ((f.commAlgCatRestrictScalarsId.{x} hf).inv.app A).hom a = a :=
+  (rfl)
+
+/-- Restricting scalars along a homomorphism `gf` equal to `g.comp f` is naturally isomorphic
+to restricting along `g` and then along `f`, lifted from `AlgCat.restrictScalarsComp'`. -/
+noncomputable def commAlgCatRestrictScalarsComp {L : Type*} [CommRing L] (f : k →+* K)
+    (g : K →+* L) (gf : k →+* L) (hgf : gf = g.comp f) :
+    CommAlgCat.restrictScalars.{x} gf ≅
+      CommAlgCat.restrictScalars.{x} g ⋙ CommAlgCat.restrictScalars.{x} f :=
+  NatIso.ofComponents
+    (fun A ↦
+      CommAlgCat.isoMk <|
+        ((AlgCat.restrictScalarsComp'.{x} f g gf hgf).app
+          ((forget₂ (CommAlgCat.{x} L) (AlgCat.{x} L)).obj A)).toAlgEquiv)
+    fun χ ↦ CommAlgCat.hom_ext <|
+      congrArg AlgCat.Hom.hom <|
+        (AlgCat.restrictScalarsComp'.{x} f g gf hgf).hom.naturality
+          ((forget₂ (CommAlgCat.{x} L) (AlgCat.{x} L)).map χ)
+
+/-- The forward component of `f.commAlgCatRestrictScalarsComp g gf hgf` acts as the identity on
+elements. -/
+lemma commAlgCatRestrictScalarsComp_hom_app_hom_apply {L : Type*} [CommRing L] (f : k →+* K)
+    (g : K →+* L) (gf : k →+* L) (hgf : gf = g.comp f) (A : CommAlgCat.{x} L) (a : A) :
+    ((f.commAlgCatRestrictScalarsComp.{x} g gf hgf).hom.app A).hom a = a :=
+  (rfl)
+
+/-- The inverse component of `f.commAlgCatRestrictScalarsComp g gf hgf` acts as the identity on
+elements. -/
+lemma commAlgCatRestrictScalarsComp_inv_app_hom_apply {L : Type*} [CommRing L] (f : k →+* K)
+    (g : K →+* L) (gf : k →+* L) (hgf : gf = g.comp f) (A : CommAlgCat.{x} L) (a : A) :
+    ((f.commAlgCatRestrictScalarsComp.{x} g gf hgf).inv.app A).hom a = a :=
+  (rfl)
+
+end RingHom

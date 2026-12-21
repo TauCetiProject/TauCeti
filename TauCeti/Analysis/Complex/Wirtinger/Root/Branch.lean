@@ -61,11 +61,12 @@ union of graphs of solutions of `D_C`, that is, of pseudoholomorphic sections of
 
 The collisions of roots, where `P'` vanishes, are shown to be isolated in
 `TauCeti.Analysis.Complex.Wirtinger.Root.Collision`. At an isolated collision of roots in a disc of
-`ℂ`, with the roots simple elsewhere on the disc, the roots are parametrized after a power
-substitution by continuous weak solutions of the pulled-back equation in
-`TauCeti.Analysis.Complex.Wirtinger.Root.Normalization`. Branches listing all the roots of `P_y`
-near `x`, simple or repeated with multiplicities that do not change, as along a multiply covered
-component, are constructed in `TauCeti.Analysis.Complex.Wirtinger.Root.Multiple`.
+`ℂ`, with the same number of distinct roots elsewhere on the disc, the distinct roots are
+parametrized after a power substitution, with constant multiplicities, by continuous weak
+solutions of the pulled-back equation in `TauCeti.Analysis.Complex.Wirtinger.Root.Normalization`.
+Branches listing all the roots of `P_y` near `x`, simple or repeated with multiplicities that do
+not change, as along a multiply covered component, are constructed in
+`TauCeti.Analysis.Complex.Wirtinger.Root.Multiple`.
 
 ## References
 

@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.PDE.Regularity.FlatBoundary
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.PDE.Ellipticity.Extension
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Topology.Algebra.Support
 
@@ -22,7 +24,11 @@ open `U` with an open set `H` invariant under translations orthogonal to a vecto
 half-space, and let `V` be compactly contained in `U`. For fixed ellipticity constants and a
 fixed Lipschitz bound, one constant `C` bounds the second-order norm of every weak solution of
 `-div(a ∇u) = f` with zero trace on the flat part on `Ω ∩ V` by `C (‖f‖_{L²(Ω)} + ‖u‖_{H¹(Ω)})`,
-uniformly over the coefficients, forcing and solution.
+uniformly over the coefficients, forcing and solution. Dividing the coefficient and the forcing
+by `λ` normalizes the estimate: with `Λ ≤ ratio · λ` and `K ≤ M λ`, the bound is
+`C (‖f‖_{L²(Ω)} / λ + ‖u‖_{H¹(Ω)})` with `C` independent of `λ`
+(`TauCeti.PDE.exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo_of_le_mul` and
+`TauCeti.PDE.exists_lowerOrder_eq_restrictL_and_norm_le_of_halfSpace_of_le_mul`).
 
 The input is the whole-domain bound
 `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_mapsTo` from
@@ -103,15 +109,7 @@ private theorem exists_norm_le_cutoff_restrictL_of_mapsTo (hν : ν ≠ 0)
   obtain ⟨w, g, hw, hg, hwv, -⟩ :=
     exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul_of_mem hM hK hΩH hu hψ hψc
       hψs hN _ _ hmem
-  -- Identify `w` with the zero extension of `ψ u` to bound its norm by `2 N ‖u‖`.
-  have hweq : w = W1p0.extendByZeroL hΩH ⟨_, hmem⟩ := by
-    refine Subtype.ext (W1p.ext_value (Lp.ext ?_))
-    filter_upwards [hwv, W1p.value_extendByZeroL_contDiffSMul_ae hΩH hψ hN _ _ u hmem]
-      with x h₁ h₂
-    exact h₁.trans h₂.symm
-  have hwle : ‖w‖ ≤ 2 * N * ‖u‖ := by
-    rw [hweq, W1p0.norm_extendByZeroL]
-    exact W1p.norm_contDiffSMul_le hψ hN _ _ u
+  have hwle : ‖w‖ ≤ 2 * N * ‖u‖ := norm_coe_le_of_value_ae_eq_indicator hΩH hψ hN _ _ hmem hwv
   have hgle : ‖g‖ ≤ N * ‖f‖ + B * ‖u‖ :=
     norm_le_localizedForcing_of_ae_eq_indicator hΩH hM hK hψ hψN hgradN hL hg
   -- The whole-domain estimate on `H` gives `U` with `‖U‖ ≤ ‖w‖ + A (‖g‖ + K ‖w‖)`.
@@ -229,5 +227,81 @@ theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_halfSpace {U : Opens (Eucl
           ‖W‖ ≤ C * (‖f‖ + ‖u‖) :=
   exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo hν
     (fun _ hτ => TauCeti.mapsTo_add_smul_of_halfSpace hH hτ) hΩU hV hVU K hlam hLam
+
+/-! ### The estimates normalized by the ellipticity constant -/
+
+/-- **The local `H²` estimate near a tangentially invariant boundary, normalized by the
+ellipticity constant.** Inside `U`, the open set `Ω` agrees with an open set `H` invariant under
+translations orthogonal to `ν`, and `V` is compactly contained in `U`. Fix `ratio` and `M`. There
+is a constant `C`, depending only on these data, with the following property. Let `a` be uniformly
+elliptic on `Ω ∩ U` with constants `λ ≤ Λ ≤ ratio · λ` and `K`-Lipschitz there in the operator norm
+of its bilinear forms, with `K ≤ M λ`. Then every weak solution of `-div(a ∇u) = f` having zero
+trace on the flat part, expressed by compactly supported cutoffs in `U`, restricts to `Ω ∩ V` with
+second-order Sobolev norm at most `C (‖f‖_{L²(Ω)} / λ + ‖u‖_{H¹(Ω)})`.
+
+The equation is invariant under dividing `(a, f)` by `λ`, which normalizes the ellipticity
+constants to `1` and `Λ / λ`; so `λ` and `Λ` enter only through `Λ / λ`, while the Lipschitz
+constant and the forcing are measured relative to `λ`. Compare
+`TauCeti.PDE.exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo`, whose constant depends on
+`λ`, `Λ` and `K` separately. -/
+theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo_of_le_mul
+    {U : Opens (EuclideanSpace ℝ ι)} (hν : ν ≠ 0)
+    (hH : ∀ τ, ⟪τ, ν⟫_ℝ = 0 → ∀ t : ℝ, MapsTo (· + t • τ) H H)
+    (hΩU : (Omega : Set (EuclideanSpace ℝ ι)) ∩ U = (H : Set (EuclideanSpace ℝ ι)) ∩ U)
+    (hV : IsCompact (closure (V : Set (EuclideanSpace ℝ ι))))
+    (hVU : closure (V : Set (EuclideanSpace ℝ ι)) ⊆ U) (ratio M : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ} {K : ℝ≥0},
+      UniformlyEllipticOn ((Omega : Set (EuclideanSpace ℝ ι)) ∩ U) a lam Lam →
+      Lam ≤ ratio * lam →
+      LipschitzOnWith K (fun x => matrixBilinearForm (a x))
+        ((Omega : Set (EuclideanSpace ℝ ι)) ∩ U) → (K : ℝ) ≤ M * lam →
+      ∀ {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p mu Omega 2},
+        (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+          ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+        (∀ ψ : EuclideanSpace ℝ ι → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ →
+          tsupport ψ ⊆ U → ∃ v : W1p0 mu Omega 2,
+            W1p.value (v : W1p mu Omega 2) =ᵐ[mu.restrict Omega] fun x => ψ x * W1p.value u x) →
+        ∃ W : Wkp mu (Omega ⊓ V) 2 2,
+          Wkp.lowerOrder 1 W = W1p.restrictL (inf_le_left : Omega ⊓ V ≤ Omega) u ∧
+          ‖W‖ ≤ C * (‖f‖ / lam + ‖u‖) := by
+  -- The base estimate needs its upper constant at least `1`, so it is taken at `max 1 ratio`.
+  obtain ⟨C, hC, hest⟩ := exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo (mu := mu) hν hH
+    hΩU hV hVU M.toNNReal one_pos (le_max_left 1 ratio)
+  refine ⟨C, hC, fun {a lam Lam K} ha hratio hK hKM {f u} hu hu0 => ?_⟩
+  have hlam := ha.pos
+  obtain ⟨W, hW, hle⟩ := hest (a := lam⁻¹ • a) (f := lam⁻¹ • f)
+    ((ha.inv_smul_of_le_mul hratio).mono_constants one_pos le_rfl (le_max_right 1 ratio))
+    (hK.matrixBilinearForm_inv_smul_of_le_mul hlam hKM)
+    (fun v => by
+      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹
+        (Lp.coeFn_smul lam⁻¹ f) (hu v)) hu0
+  refine ⟨W, hW, hle.trans_eq ?_⟩
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
+
+/-- The local `H²` estimate normalized by the ellipticity constant when the original domain
+agrees with a half-space on the larger patch: the constant depends on `λ` and `Λ` only through a
+bound `ratio` for `Λ / λ`, the Lipschitz constant `K ≤ M λ` of the coefficient and the forcing
+are measured relative to `λ`, and the bound is `C (‖f‖_{L²(Ω)} / λ + ‖u‖_{H¹(Ω)})`. -/
+theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_halfSpace_of_le_mul
+    {U : Opens (EuclideanSpace ℝ ι)} (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
+    (hΩU : (Omega : Set (EuclideanSpace ℝ ι)) ∩ U = (H : Set (EuclideanSpace ℝ ι)) ∩ U)
+    (hV : IsCompact (closure (V : Set (EuclideanSpace ℝ ι))))
+    (hVU : closure (V : Set (EuclideanSpace ℝ ι)) ⊆ U) (ratio M : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ} {K : ℝ≥0},
+      UniformlyEllipticOn ((Omega : Set (EuclideanSpace ℝ ι)) ∩ U) a lam Lam →
+      Lam ≤ ratio * lam →
+      LipschitzOnWith K (fun x => matrixBilinearForm (a x))
+        ((Omega : Set (EuclideanSpace ℝ ι)) ∩ U) → (K : ℝ) ≤ M * lam →
+      ∀ {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p mu Omega 2},
+        (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+          ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+        (∀ ψ : EuclideanSpace ℝ ι → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ →
+          tsupport ψ ⊆ U → ∃ v : W1p0 mu Omega 2,
+            W1p.value (v : W1p mu Omega 2) =ᵐ[mu.restrict Omega] fun x => ψ x * W1p.value u x) →
+        ∃ W : Wkp mu (Omega ⊓ V) 2 2,
+          Wkp.lowerOrder 1 W = W1p.restrictL (inf_le_left : Omega ⊓ V ≤ Omega) u ∧
+          ‖W‖ ≤ C * (‖f‖ / lam + ‖u‖) :=
+  exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo_of_le_mul hν
+    (fun _ hτ => TauCeti.mapsTo_add_smul_of_halfSpace hH hτ) hΩU hV hVU ratio M
 
 end TauCeti.PDE

@@ -81,6 +81,20 @@ theorem mul_reversedRate_apply_self (Q : Matrix S S R) {p : S → R} {i : S}
     p i * Q.reversedRate p i i = -∑ j ∈ univ.erase i, p j * Q j i := by
   rw [reversedRate_apply_self, ← sum_div, mul_neg, mul_div_cancel₀ _ hp]
 
+/-- **Reversal as a conjugated transpose.** With `D` the diagonal matrix of nonzero masses `p`,
+`D * Q.reversedRate p = Qᵀ * D - diagonal (p ᵥ* Q)`: off the diagonal the reversed fluxes are the
+transposed forward fluxes, and the diagonal is corrected by the velocity `p ᵥ* Q`. No row sums
+of `Q` are needed. -/
+theorem diagonal_mul_reversedRate (Q : Matrix S S R) {p : S → R} (hp : ∀ i, p i ≠ 0) :
+    diagonal p * Q.reversedRate p = Qᵀ * diagonal p - diagonal (p ᵥ* Q) := by
+  ext i j
+  rw [diagonal_mul, Matrix.sub_apply, mul_diagonal, transpose_apply]
+  rcases eq_or_ne i j with rfl | hij
+  · rw [mul_reversedRate_apply_self Q (hp i), diagonal_apply_eq, vecMul_apply_eq_sum,
+      ← add_sum_erase _ _ (mem_univ i)]
+    ring
+  · rw [mul_reversedRate_apply_of_ne Q (hp i) hij, diagonal_apply_ne _ hij, sub_zero, mul_comm]
+
 /-- Reversing rates reverses the velocity of a row vector. Only the zero row sums of `Q`
 and nonzero masses are needed for this algebraic identity. -/
 theorem vecMul_reversedRate (Q : Matrix S S R) {p : S → R}

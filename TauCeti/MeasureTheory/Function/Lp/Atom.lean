@@ -9,8 +9,10 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
+public import TauCeti.MeasureTheory.Function.Lp.VanishingOn
 public import TauCeti.MeasureTheory.Measure.Atom
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
@@ -26,8 +28,12 @@ functionals on the Bochner space `Lᵖ(μ; X)` on and over atoms.
 
 If `μ A < ∞`, every a.e. strongly measurable function is a.e. constant on `A`
 (`MeasureTheory.AEStronglyMeasurable.exists_ae_eq_const_restrict_of_atom`), so the part of
-`Lᵖ(μ; X)` living on `A` is a copy of `X`. A continuous linear map `T` on `Lᵖ(μ; X)` therefore
-acts on functions supported on `A` through the single map `x ↦ T (1_A x)`, whose norm is at most
+`Lᵖ(μ; X)` living on `A` is a copy of `X`: its classes are the indicator classes of constants
+(`MeasureTheory.Measure.IsAtom.exists_eq_indicatorConstLp`), and for scalar classes they form a
+finite-dimensional space (`MeasureTheory.Measure.IsAtom.finiteDimensional_vanishingOn_compl`).
+A continuous linear map `T` on
+`Lᵖ(μ; X)` therefore acts on functions supported on `A` through the single map `x ↦ T (1_A x)`,
+whose norm is at most
 `‖T‖ μ(A) ^ (1 / p)` (`ContinuousLinearMap.norm_comp_indicatorConstLpL_le`). In integral form,
 `T (1_A f) = ∫_A μ(A)⁻¹ T (1_A f(s)) dμ(s)`
 (`ContinuousLinearMap.apply_toLp_indicator_eq_setIntegral_of_atom`): for a functional `Φ`,
@@ -54,6 +60,13 @@ Radon–Nikodým condition on `X*`, the integral pairing
 atomic measure space, and for `p = 1` if `μ` is moreover σ-finite. Since it is isometric, it is a
 linear isometric equivalence. This is the Bochner-space counterpart of the constant-fibre case of
 the duality `ℓᵖ(I; X)* ≃ ℓ^q(I; X*)` given by `lp.strongDualEquiv`.
+
+The same local densities represent a functional on the functions that factor through a measurable
+map `t` into a finite discrete space, over a finite measure, even though the fibres of `t` need not
+be atoms of `μ`: such functions are constant on each fibre. Testing against simple functions of
+`t` bounds the `L^q` norm of the assembled density by `‖Φ‖`
+(`ContinuousLinearMap.exists_density_comp_of_finite`). This is the finite-algebra step in the
+duality of finite coefficient spaces.
 
 ## Main results
 
@@ -83,16 +96,46 @@ variable {𝕜 S X : Type*} [MeasurableSpace S] {μ : Measure S} [NormedAddCommG
 
 namespace MeasureTheory.MemLp
 
-/-- **Infinite atoms carry no `Lᵖ` functions for finite `p`.** A function in `Lᵖ`, `0 < p < ∞`,
+/-- **Infinite atoms carry no `Lᵖ` functions for finite `p`.** A function in `Lᵖ`, `p < ∞`,
 vanishes almost everywhere on an atom of infinite measure. -/
 theorem ae_eq_zero_restrict_of_measure_eq_top_of_isAtom {f : S → X} (hf : MemLp f p μ)
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) {A : Set S} (hAinf : μ A = ∞) (hAatom : μ.IsAtom A) :
+    (hp : p ≠ ∞) {A : Set S} (hAinf : μ A = ∞) (hAatom : μ.IsAtom A) :
     f =ᵐ[μ.restrict A] 0 :=
-  hf.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp0 hp
+  hf.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp
     hAatom.measurableSet.nullMeasurableSet fun _ htA _ ↦
       (hAatom.measure_eq_zero_or_eq htA).imp_right (·.trans hAinf)
 
 end MeasureTheory.MemLp
+
+namespace MeasureTheory.Measure.IsAtom
+
+/-- **`Lᵖ` classes living on a finite atom are indicator classes.** An `Lᵖ` class that vanishes
+almost everywhere off an atom `A` of finite measure is the indicator class of a constant on `A`. -/
+theorem exists_eq_indicatorConstLp {A : Set S} (hA : μ.IsAtom A) (hfin : μ A ≠ ∞)
+    {f : Lp X p μ} (hf : ∀ᵐ x ∂μ, x ∉ A → f x = 0) :
+    ∃ c : X, f = indicatorConstLp p hA.measurableSet hfin c := by
+  obtain ⟨c, hc⟩ :=
+    (Lp.aestronglyMeasurable f).restrict.exists_ae_eq_const_restrict_of_atom hfin hA
+  refine ⟨c, ?_⟩
+  rw [← (Lp.memLp f).toLp_indicator_eq_indicatorConstLp hA.measurableSet hfin hc]
+  refine Lp.ext ?_
+  filter_upwards [((Lp.memLp f).indicator hA.measurableSet.nullMeasurableSet).coeFn_toLp, hf]
+    with x hx hfx
+  rw [hx]
+  by_cases hxA : x ∈ A
+  · rw [indicator_of_mem hxA]
+  · rw [indicator_of_notMem hxA, hfx hxA]
+
+/-- **Scalar `Lᵖ` classes living on a finite atom form a finite-dimensional space.** The scalar
+`Lᵖ` classes vanishing off an atom `A` of finite measure are the multiples of its indicator. -/
+theorem finiteDimensional_vanishingOn_compl [NormedField 𝕜] {A : Set S}
+    (hA : μ.IsAtom A) (hfin : μ A ≠ ∞) : FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 p μ Aᶜ) :=
+  Submodule.finiteDimensional_of_le
+    (S₂ := 𝕜 ∙ indicatorConstLp p hA.measurableSet hfin (1 : 𝕜)) fun g hg ↦ by
+      obtain ⟨c, rfl⟩ := hA.exists_eq_indicatorConstLp hfin (Lp.mem_vanishingOn_iff.1 hg)
+      exact Submodule.mem_span_singleton.2 ⟨c, (TauCeti.indicatorConstLp_eq_smul_one _ hfin c).symm⟩
+
+end MeasureTheory.Measure.IsAtom
 
 namespace ContinuousLinearMap
 
@@ -159,12 +202,11 @@ private theorem setIntegral_atomDensity (hp : p ≠ ∞) (hA : ∀ i, μ.IsAtom 
       Φ (((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
         ((A i).indicator f)) := by
   by_cases hi : μ (A i) = ∞
-  · have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-    have h0 : ((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
+  · have h0 : ((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
         ((A i).indicator f) = 0 :=
       Lp.eq_zero_iff_ae_eq_zero.2 <| (MemLp.coeFn_toLp _).trans <|
         indicator_ae_eq_zero_of_restrict_ae_eq_zero (hA i).measurableSet <|
-          (Lp.memLp f).ae_eq_zero_restrict_of_measure_eq_top_of_isAtom hp0 hp hi (hA i)
+          (Lp.memLp f).ae_eq_zero_restrict_of_measure_eq_top_of_isAtom hp hi (hA i)
     simp [h0, atomDensity, hi]
   · rw [Φ.apply_toLp_indicator_eq_setIntegral_of_atom (Lp.memLp f) hi (hA i)]
     simp [atomDensity, hi]
@@ -257,9 +299,8 @@ private theorem bochnerDualMap_toLp_eq_of_eq_atomDensity (hp : p ≠ ∞) (hA : 
     bochnerDualMap 𝕜 X μ p q (hg.toLp g) = Φ := by
   ext f
   rw [bochnerDualMap_apply_of_ae_eq hg.coeFn_toLp (ae_eq_refl _)]
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   obtain ⟨J, hJc, hfJ⟩ :=
-    ((Lp.memLp f).aefinStronglyMeasurable hp0 hp).exists_countable_ae_mem_biUnion_of_ne_zero hcov
+    ((Lp.memLp f).aefinStronglyMeasurable hp).exists_countable_ae_mem_biUnion_of_ne_zero hcov
   have := hJc.to_subtype
   simp only [biUnion_eq_iUnion] at hfJ
   have hdJ : Pairwise (Disjoint on fun i : J ↦ A i) := hd.comp_of_injective Subtype.val_injective
@@ -323,7 +364,9 @@ theorem exists_bochnerDualMap_eq_of_atoms (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ Si
   have hg_le : eLpNorm g q μ ≤ ENNReal.ofReal ‖Φ‖ :=
     Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun F ↦ eLpNorm_sum_indicator_le hp hμ hA hd Φ _) hG
       (aestronglyMeasurable_of_tendsto_ae atTop hG (.of_forall hlim)) (.of_forall hlim)
-  have hg_mem : MemLp g q μ := hg_le.trans_lt ENNReal.ofReal_lt_top
+  have hg_mem : MemLp g q μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').2
+      (hg_le.trans_lt ENNReal.ofReal_lt_top)
   have hJ := bochnerDualMap_toLp_eq_of_eq_atomDensity hp hA hd hcov Φ hg_mem hg_eq
   refine ⟨hg_mem.toLp g, fun i hi ↦ ?_, hJ⟩
   filter_upwards [ae_restrict_of_ae hg_mem.coeFn_toLp, ae_restrict_mem (hA i).measurableSet]
@@ -379,3 +422,62 @@ theorem bochnerDualEquivOfAtoms_symm_ae_eq (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ S
   exact hg i hi
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+variable [RCLike 𝕜] [NormedSpace 𝕜 X] {q : ℝ≥0∞} [Fact (1 ≤ p)] [q.HolderConjugate p]
+  {K : Type*} [Finite K] [MeasurableSpace K] [DiscreteMeasurableSpace K] [IsFiniteMeasure μ]
+
+/-- **Densities on the fibres of a finite partition.** Let `t` be a measurable map from a finite
+measure space into a finite discrete space. A functional `Φ` on `Lᵖ(μ; X)` acts on the functions
+that factor through `t` as the integral pairing with a density `c ∘ t` of `L^q` norm at most
+`‖Φ‖`, `1 / p + 1 / q = 1`. -/
+theorem exists_density_comp_of_finite (Φ : StrongDual 𝕜 (Lp X p μ)) {t : S → K}
+    (ht : Measurable t) :
+    ∃ c : K → StrongDual 𝕜 X,
+      (∀ (φ : K → X) (F : Lp X p μ), F =ᵐ[μ] (fun s ↦ φ (t s)) →
+        Φ F = ∫ s, c (t s) (φ (t s)) ∂μ) ∧
+      eLpNorm (fun s ↦ c (t s)) q μ ≤ ‖Φ‖ₑ := by
+  classical
+  have := Fintype.ofFinite K
+  have hA (k : K) : MeasurableSet (t ⁻¹' {k}) := ht (.of_discrete)
+  -- On the fibre over `k` the density is `x ↦ μ(t⁻¹{k})⁻¹ Φ (1_{t⁻¹{k}} x)`, zero on null fibres.
+  let c : K → StrongDual 𝕜 X := fun k ↦
+    (μ.real (t ⁻¹' {k}))⁻¹ • Φ.comp (TauCeti.indicatorConstLpL 𝕜 p (hA k) (measure_ne_top μ _))
+  -- A function of `t` is the sum of its indicator classes on the fibres, where `c` reproduces `Φ`.
+  have hrep (φ : K → X) (F : Lp X p μ) (hF : F =ᵐ[μ] fun s ↦ φ (t s)) :
+      Φ F = ∫ s, c (t s) (φ (t s)) ∂μ := by
+    have hsum : F = ∑ k, indicatorConstLp p (hA k) (measure_ne_top μ _) (φ k) := by
+      refine Lp.ext ?_
+      filter_upwards [hF, Lp.coeFn_fun_finsetSum Finset.univ
+          fun k ↦ indicatorConstLp p (hA k) (measure_ne_top μ _) (φ k),
+        ae_all_iff.2 fun k ↦ indicatorConstLp_coeFn (p := p) (hs := hA k)
+          (hμs := measure_ne_top μ _) (c := φ k)] with s h₀ h₁ h₂
+      simp only [h₀, h₁, h₂]
+      rw [Finset.sum_eq_single (t s) (fun k _ hk ↦ by simp [Ne.symm hk]) (by simp)]
+      simp
+    rw [← integral_map (f := fun k ↦ c k (φ k)) ht.aemeasurable
+      StronglyMeasurable.of_discrete.aestronglyMeasurable, integral_fintype Integrable.of_finite,
+      hsum, _root_.map_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [map_measureReal_apply ht (.of_discrete)]
+    by_cases h0 : μ (t ⁻¹' {k}) = 0
+    · simp [measureReal_def, h0, TauCeti.indicatorConstLp_eq_zero_iff.2 (Or.inl h0)]
+    · have h0' : μ.real (t ⁻¹' {k}) ≠ 0 :=
+        ENNReal.toReal_ne_zero.2 ⟨h0, measure_ne_top μ _⟩
+      simp [c, smul_smul, mul_inv_cancel₀ h0']
+  refine ⟨c, hrep, ?_⟩
+  -- Test the density against simple functions of `t`, on the image measure.
+  have hc : StronglyMeasurable c := .of_discrete
+  rw [← Function.comp_def, ← eLpNorm_map_measure hc.aestronglyMeasurable ht.aemeasurable]
+  refine hc.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le
+    (p := p) fun g _ ↦ ?_
+  have hg : MemLp (fun s ↦ g (t s)) p μ :=
+    (memLp_map_measure_iff g.aestronglyMeasurable ht.aemeasurable).1
+      (g.memLp_of_isFiniteMeasure _ _)
+  rw [integral_map (f := fun k ↦ c k (g k)) ht.aemeasurable
+    StronglyMeasurable.of_discrete.aestronglyMeasurable, ← hrep g (hg.toLp _) hg.coeFn_toLp,
+    eLpNorm_map_measure g.aestronglyMeasurable ht.aemeasurable]
+  exact Φ.le_opENorm_of_le (Lp.eNorm_toLp hg).le
+
+end ContinuousLinearMap

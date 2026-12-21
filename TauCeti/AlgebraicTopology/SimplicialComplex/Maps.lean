@@ -179,6 +179,11 @@ theorem coe_inclusion [DecidableEq α] (h : K ≤ K') : ⇑(inclusion h) = _root
 theorem inclusion_apply [DecidableEq α] (h : K ≤ K') (x : α) : inclusion h x = x :=
   (rfl)
 
+/-- The inclusion of a subcomplex is injective. -/
+theorem inclusion_injective [DecidableEq α] (h : K ≤ K') : Function.Injective (inclusion h) := by
+  rw [coe_inclusion]
+  exact Function.injective_id
+
 end SimplicialMap
 
 end PreAbstractSimplicialComplex
@@ -291,6 +296,17 @@ theorem map_id [DecidableEq α] (c : RealizationCell K n) :
       (by simp) = c := by
   apply Subtype.ext
   simp
+
+/-- The inclusion of a subcomplex keeps the vertices of each cell. This is not a `simp` lemma:
+`simp` proves it from `map_face`, `coe_faceOrderHom_apply` and `coe_inclusion`. -/
+theorem val_val_map_inclusion [DecidableEq α] (c : RealizationCell K n)
+    {K' : AbstractSimplicialComplex α}
+    (h : K.toPreAbstractSimplicialComplex ≤ K'.toPreAbstractSimplicialComplex) :
+    (c.map (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)
+      (PreAbstractSimplicialComplex.SimplicialMap.inclusion_injective h).injOn).val.val =
+        c.val.val := by
+  refine Finset.coe_injective ?_
+  rw [coe_map_face, PreAbstractSimplicialComplex.SimplicialMap.coe_inclusion, Set.image_id]
 
 /-- Mapping a cell successively agrees with mapping it along the composite simplicial map. -/
 theorem map_map {γ : Type*} [DecidableEq γ] {P : AbstractSimplicialComplex γ}

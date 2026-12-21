@@ -9,10 +9,13 @@ public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasur
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.Order.Filter.IndicatorFunction
+import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.Topology.MetricSpace.MetricSeparated
 
 /-!
 # Almost everywhere strong measurability
@@ -53,6 +56,8 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.aestronglyMeasurable_uncurry_sum_indicator`: a function of two variables that is
   piecewise in the first variable on a finite measurable family, with a.e. strongly measurable
   slices, is a.e. strongly measurable for the product measure.
+- `TauCeti.aestronglyMeasurable_uncurry_of_countable`: a countable family of a.e. strongly
+  measurable functions is jointly a.e. strongly measurable for the product of arbitrary measures.
 - `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le`: an a.e. strongly
   measurable function with `‖f‖ ≤ C` almost everywhere agrees almost everywhere with a strongly
   measurable function bounded everywhere by `max C 0`.
@@ -70,6 +75,11 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
   `t ↦ f t • u t` is, with no measurability hypothesis on `f`.
 - `MeasureTheory.AEStronglyMeasurable.of_id_mul`: a real function `f` is a.e. strongly
   measurable whenever `x ↦ x * f x` is, including for measures with an atom at zero.
+- `MeasureTheory.exists_isClosed_isSeparable_submodule_ae_mem`: a countable family of a.e.
+  strongly measurable functions takes values almost everywhere in a common closed separable
+  submodule.
+- `TauCeti.exists_separable_submodule_measurable_retraction`: such a submodule admits a
+  measurable retraction that preserves the family almost everywhere.
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
   map sending a set of nonzero measure to pairwise `ε`-separated points (`ε > 0`) is not a.e.
   strongly measurable on that set.
@@ -388,6 +398,41 @@ theorem AEStronglyMeasurable.of_id_mul {μ : Measure ℝ} {f : ℝ → ℝ}
     (ae_of_all _ fun x ↦ ?_)
   by_cases hx : x = 0 <;> simp [Set.piecewise, hx]
 
+/-- A countable family of almost everywhere strongly measurable functions takes values almost
+everywhere in a common closed separable submodule, over a separable ring of scalars: the closure
+of the span of separable sets carrying their values. Over `ℤ` this gives a closed separable
+additive subgroup of a topological additive group. -/
+theorem exists_isClosed_isSeparable_submodule_ae_mem {ι α R E : Type*} [Countable ι]
+    {m : MeasurableSpace α} {μ : Measure α} [Semiring R] [TopologicalSpace R]
+    [TopologicalSpace.SeparableSpace R] [AddCommMonoid E] [Module R E] [TopologicalSpace E]
+    [ContinuousAdd E] [ContinuousSMul R E] {f : ι → α → E}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+    ∃ E₀ : Submodule R E, IsClosed (E₀ : Set E) ∧ TopologicalSpace.IsSeparable (E₀ : Set E) ∧
+      ∀ i, ∀ᵐ x ∂μ, f i x ∈ E₀ := by
+  choose t ht hft using fun i ↦ (hf i).isSeparable_ae_range
+  refine ⟨(Submodule.span R (⋃ i, t i)).topologicalClosure,
+    Submodule.isClosed_topologicalClosure _, ?_, fun i ↦ (hft i).mono fun x hx ↦
+      Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_iUnion.2 ⟨i, hx⟩))⟩
+  rw [Submodule.topologicalClosure_coe]
+  exact (TopologicalSpace.IsSeparable.iUnion ht).span.closure
+
+/-- A countable family of a.e. strongly measurable functions admits a common closed separable
+submodule and a measurable retraction onto it that preserves every function almost everywhere.
+The retraction fixes the submodule pointwise; no continuity or linearity is asserted. -/
+theorem _root_.TauCeti.exists_separable_submodule_measurable_retraction
+    {ι α R E : Type*} [Countable ι] [MeasurableSpace α] {μ : Measure α}
+    [Semiring R] [TopologicalSpace R] [TopologicalSpace.SeparableSpace R]
+    [AddCommMonoid E] [Module R E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSMul R E] [MeasurableSpace E] [OpensMeasurableSpace E] {f : ι → α → E}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+    ∃ V : Submodule R E, IsClosed (V : Set E) ∧ TopologicalSpace.IsSeparable (V : Set E) ∧
+      ∃ r : E → V, Measurable r ∧ (∀ x : V, r x = x) ∧
+        ∀ i, ∀ᵐ x ∂μ, (r (f i x) : E) = f i x := by
+  obtain ⟨V, hV, hsep, hmem⟩ := exists_isClosed_isSeparable_submodule_ae_mem (R := R) hf
+  obtain ⟨r, hr, hfix⟩ := hV.measurableSet.exists_measurable_proj ⟨0, V.zero_mem⟩
+  exact ⟨V, hV, hsep, r, hr, hfix, fun i ↦ (hmem i).mono fun x hx ↦
+    congrArg Subtype.val (hfix ⟨f i x, hx⟩)⟩
+
 section StarSMul
 
 /-- Pairs `(x, c • x)` with `‖x‖ ≠ 0` and `c : 𝕜`, the domain of `pairScalar`. -/
@@ -518,26 +563,52 @@ theorem not_aestronglyMeasurable_restrict_of_pairwise_le_dist {α β : Type*} [M
     ¬ AEStronglyMeasurable u (μ.restrict s) := by
   intro hmeas
   obtain ⟨t, ht_sep, ht_ae⟩ := hmeas.isSeparable_ae_range
-  -- Open `(ε / 2)`-balls in the separable subspace `t` around `u x` (`x ∈ s ∩ u ⁻¹' t`) are
-  -- pairwise disjoint, so `s ∩ u ⁻¹' t` is countable and therefore `μ`-null.
-  have hpair : Set.PairwiseDisjoint (s ∩ u ⁻¹' t)
-      fun x : α => ((↑) : t → β) ⁻¹' Metric.ball (u x) (ε / 2) := by
-    rintro x ⟨hxs, _⟩ y ⟨hys, _⟩ hxy
-    refine Set.disjoint_left.2 fun z hzx hzy => ?_
-    have htri : dist (u x) (u y) ≤ dist (u x) (z : β) + dist (z : β) (u y) :=
-      dist_triangle _ _ _
-    have hdx : dist (u x) (z : β) < ε / 2 := by simpa [dist_comm] using Metric.mem_ball.1 hzx
-    have hdy : dist (z : β) (u y) < ε / 2 := Metric.mem_ball.1 hzy
-    linarith [hsep hxs hys hxy]
-  have hcnt : (s ∩ u ⁻¹' t).Countable := by
-    have : TopologicalSpace.SeparableSpace t := ht_sep.separableSpace
-    exact hpair.countable_of_isOpen (fun _ _ => Metric.isOpen_ball.preimage continuous_subtypeVal)
-      fun x hx => ⟨⟨u x, hx.2⟩, Set.mem_preimage.2 (Metric.mem_ball_self (half_pos hε))⟩
+  -- The points `u x` (`x ∈ s`) are pairwise more than `ε / 2` apart, so the separable set `t`
+  -- contains countably many of them. As `u` is injective on `s`, `s ∩ u ⁻¹' t` is countable and
+  -- therefore `μ`-null.
+  have hinj : Set.InjOn u s := fun x hx y hy hxy => by
+    by_contra hne
+    have := hsep hx hy hne
+    simp only [hxy, dist_self] at this
+    linarith
+  have hsep' : Metric.IsSeparated (ENNReal.ofReal (ε / 2)) (u '' s) := by
+    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne
+    have hxy := hsep hx hy fun h => hne (h ▸ rfl)
+    rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (hε.trans_le hxy)]
+    linarith
+  have hcnt : (s ∩ u ⁻¹' t).Countable :=
+    Set.MapsTo.countable_of_injOn (t := u '' s ∩ t)
+      (fun x hx => ⟨Set.mem_image_of_mem u hx.1, hx.2⟩) (hinj.mono Set.inter_subset_left)
+      ((hsep'.subset Set.inter_subset_left).countable_of_isSeparable
+        (ENNReal.ofReal_pos.2 (half_pos hε)).ne' (ht_sep.mono Set.inter_subset_right))
   have hnull : μ s = 0 := by
     refine measure_mono_null (fun x hx => ?_)
       (measure_union_null (hcnt.measure_zero μ)
         (Measure.measure_inter_eq_zero_of_restrict (mem_ae_iff.1 ht_ae)))
     exact (em (x ∈ u ⁻¹' t)).imp (fun h => ⟨hx, h⟩) (fun h => ⟨h, hx⟩)
   exact hμs hnull
+
+/-- A finite sum of scalar products from the two factors is a.e. strongly measurable on
+the product when each factor is a.e. strongly measurable, for arbitrary measures. -/
+theorem aestronglyMeasurable_sum_smul_prod
+    {α β ι 𝕜 X : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β}
+    [Fintype ι] [TopologicalSpace 𝕜] [TopologicalSpace X] [AddCommMonoid X] [ContinuousAdd X]
+    [SMul 𝕜 X] [ContinuousSMul 𝕜 X] (k : ι → α → 𝕜) (v : ι → β → X)
+    (hk : ∀ i, AEStronglyMeasurable (k i) μ)
+    (hv : ∀ i, AEStronglyMeasurable (v i) ν) :
+    AEStronglyMeasurable (fun z : α × β ↦ ∑ i, k i z.1 • v i z.2) (μ.prod ν) := by
+  exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hk i).comp_fst.smul (hv i).comp_snd
+
+/-- A countable family of a.e. strongly measurable functions is jointly a.e. strongly
+measurable on a product whose first factor is the index space, for arbitrary measures. -/
+theorem aestronglyMeasurable_uncurry_of_countable {α ι X : Type*} [MeasurableSpace α]
+    [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] [TopologicalSpace X]
+    {ν : Measure ι} {μ : Measure α} {f : ι → α → X} (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+    AEStronglyMeasurable (Function.uncurry f) (ν.prod μ) := by
+  refine ⟨Function.uncurry fun i ↦ (hf i).mk (f i), stronglyMeasurable_uncurry_of_countable
+    fun i ↦ (hf i).stronglyMeasurable_mk, ?_⟩
+  have h : ∀ᵐ t ∂μ, ∀ i, f i t = (hf i).mk (f i) t := ae_all_iff.mpr fun i ↦ (hf i).ae_eq_mk
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae h] with z hz using hz z.1
 
 end TauCeti

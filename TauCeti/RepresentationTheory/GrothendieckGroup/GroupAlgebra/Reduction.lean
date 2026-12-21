@@ -45,13 +45,6 @@ universe u
 
 variable (k : Type u) [CommRing k] {G : Type u} [Monoid G] {O : Type*} [CommRing O] [Algebra O k]
 
-/-- The module of a reduction `k ⊗_O W` that is finitely generated over `k`, for instance because
-`W` is finitely generated over `O`, is finitely generated over `k[G]`. -/
-instance instModuleFiniteAsModuleBaseChange {W : Type u} [AddCommGroup W] [Module O W]
-    [Module.Finite k (k ⊗[O] W)] (ρ : Representation O G W) :
-    Module.Finite k[G] (Representation.baseChange k ρ).asModule :=
-  Module.Finite.of_restrictScalars_finite k k[G] _
-
 variable {W : Type u} [AddCommGroup W] [Module O W] [Module.Finite k (k ⊗[O] W)]
 
 /-- **The reduction class** of a representation `ρ` of `G` on an `O`-module `W` whose reduction
@@ -100,5 +93,25 @@ theorem reductionK0_eq_zero_of_subsingleton [Subsingleton W] (ρ : Representatio
     (ModuleCat.isFG k[G]).ι _
       (ModuleCat.isZero_of_subsingleton
         (ModuleCat.of k[G] (Representation.baseChange k ρ).asModule))
+
+section Prod
+
+variable {W X : Type u} [AddCommGroup W] [Module O W] [AddCommGroup X] [Module O X]
+
+/-- **The reduction class of a product.** The reduction of a direct sum (product) of two
+representations has class the sum of the classes of the reductions. -/
+theorem reductionK0_prod [Module.Finite k (k ⊗[O] W)] [Module.Finite k (k ⊗[O] X)]
+    (ρ : Representation O G W) (σ : Representation O G X) :
+    letI : Module.Finite k (k ⊗[O] (W × X)) :=
+      Module.Finite.equiv (TensorProduct.prodRight O k k W X).symm
+    reductionK0 k (ρ.prod σ) = reductionK0 k ρ + reductionK0 k σ := by
+  let : Module.Finite k (k ⊗[O] (W × X)) :=
+    Module.Finite.equiv (TensorProduct.prodRight O k k W X).symm
+  rw [reductionK0_def, reductionK0_def, reductionK0_def, ← exactK0_fgModuleCat_prod]
+  refine ExactK0.of_congr (LinearEquiv.toFGModuleCatIso (R := k[G])
+    ((Representation.asModuleLinearEquivOfEquiv (Representation.baseChangeProdEquiv ρ σ)).trans
+      (Representation.prodAsModuleEquiv _ _)))
+
+end Prod
 
 end TauCeti

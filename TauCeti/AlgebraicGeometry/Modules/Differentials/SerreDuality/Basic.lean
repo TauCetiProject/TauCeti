@@ -74,10 +74,6 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
   (hdim : ∀ y : X, coheight y ≤ 1)
 
-/-- The top open of an integral scheme is nonempty. -/
-local instance nonemptyTopOpensResidueTraceDuality : Nonempty (⊤ : X.Opens) :=
-  ⟨⟨Classical.choice inferInstance, trivial⟩⟩
-
 /-- **The trace duality map** `Hom(F, Ω_{X/k}) → H¹(X, F)^∨`, sending `φ : F ⟶ Ω_{X/k}` to the
 linear form `tr ∘ H¹(φ)` on `H¹(X, F)`, where `tr` is the residue trace. -/
 abbrev residueTraceDualityHom (F : X.Modules) :

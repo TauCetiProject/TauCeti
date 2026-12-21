@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.SpinC
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
-public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection
+public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Basic
 
 /-!
 # The curvature of a `Spinᶜ` connection on spinors
@@ -59,6 +60,11 @@ Half-spinors have weight one, so the determinant part of the curvature acts on t
   `ρ_*(R_A) + (k F_A' / 2) Id`, along every `C²` local section of the principal bundle.
 * `Orientation.curvatureOperator_covariantDerivative_spinCConnectionForm`: the curvature of the
   `Spinᶜ` connection on spinors is `ρ_*(R_A) + (F_A' / 2) Id`.
+* `CliffordAlgebra.spinCGroup.`
+  `curvatureOperator_covariantDerivative_add_mpullback_proj_realDetLiftForm`: translating a
+  connection form by the central lift of a real one-form `a`
+  (`CliffordAlgebra.spinCGroup.realDetLiftForm`) adds `i da` to the curvature of the determinant
+  line.
 
 ## References
 
@@ -149,7 +155,9 @@ theorem curvatureOperator_covariantDerivative_spinCConnectionForm
     {A : SmoothForm (IB.prod 𝓘(ℝ, SpecialOrthogonalLieModel(n)))
       (ManifoldTotalSpace (SpecialOrthogonalUnitsRange(n)) P) (SpecialOrthogonalLieModel(n)) 1}
     {A' : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle Q) (EuclideanSpace ℝ (Fin 1)) 1}
-    (hω : IsConnectionForm (FiberProd.spinCConnectionForm hQ hf A A'))
+    (hω : IsConnectionForm (FiberProd.spinCConnectionForm
+      (realToSpecialOrthogonalProdDetSmoothRange n hQ)
+      (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) hf A A'))
     {s : ∀ y, R y} {u : B → V}
     {σ : ∀ y, AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) R V y}
     {X Y : Π y : B, TangentSpace IB y} {x : B}
@@ -161,7 +169,9 @@ theorem curvatureOperator_covariantDerivative_spinCConnectionForm
     (hσ : ∀ᶠ y in 𝓝 x,
       σ y = AssociatedBundle.mk (spinCGroup (realCliffordForm n 0) hQ) (s y) (u y)) :
     CovariantDerivative.curvatureOperator
-        (AssociatedBundle.covariantDerivative (FiberProd.spinCConnectionForm hQ hf A A'))
+        (AssociatedBundle.covariantDerivative (FiberProd.spinCConnectionForm
+          (realToSpecialOrthogonalProdDetSmoothRange n hQ)
+          (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) hf A A'))
         X Y σ x =
       AssociatedBundle.mk (spinCGroup (realCliffordForm n 0) hQ) (s x)
         (fundamentalLinearMap (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
@@ -186,13 +196,17 @@ theorem curvatureOperator_covariantDerivative_spinCConnectionForm
     hY hσ]
   congr 1
   -- Read the two components of the curvature of `ω` under `e`.
-  simp only [mpullback_apply_pair,
-    ← fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_gaugeCurvature_spinCConnectionForm
-      hf A A' hβK hβ,
-    ← snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_gaugeCurvature_spinCConnectionForm
-      hf A A' hβK hβ']
+  simp only [mpullback_apply_pair, ← realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_def,
+    ← fst_groupLieAlgebraEquivOfIsLocalDiffeomorphAt_gaugeCurvature_spinCConnectionForm
+      (realToSpecialOrthogonalProdDetSmoothRange n hQ)
+      (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) hf A A'
+      hβK hβ,
+    ← snd_groupLieAlgebraEquivOfIsLocalDiffeomorphAt_gaugeCurvature_spinCConnectionForm
+      (realToSpecialOrthogonalProdDetSmoothRange n hQ)
+      (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) hf A A'
+      hβK hβ']
   -- Split the value `η` of the curvature through `e` into its two components.
-  generalize (gaugeCurvature βK (FiberProd.spinCConnectionForm hQ hf A A')).val _ _ = η
+  generalize (gaugeCurvature βK (FiberProd.spinCConnectionForm _ _ hf A A')).val _ _ = η
   have hη (e : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
       (spinCGroup (realCliffordForm n 0) hQ) ≃L[ℝ] SpecialOrthogonalLieModel(n) ×
         EuclideanSpace ℝ (Fin 1)) :
@@ -204,6 +218,66 @@ theorem curvatureOperator_covariantDerivative_spinCConnectionForm
   congr 1
   exact fundamentalLinearMap_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod n hQ
     k hk _ (u x)
+
+/-! ### The curvature of the determinant line under translation -/
+
+section Translation
+
+variable {n : ℕ} {hQ : realCliffordForm n 0 ≠ 0}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
+  {P : B → Type*} [TopologicalSpace (TotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)]
+  [∀ x, TopologicalSpace (P x)] [FiberBundle (spinCGroup (realCliffordForm n 0) hQ) P]
+  [∀ x, MulAction (spinCGroup (realCliffordForm n 0) hQ)ᵐᵒᵖ (P x)]
+  [PrincipalBundle (spinCGroup (realCliffordForm n 0) hQ) P]
+  [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0) hQ) P IB
+    (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))]
+
+open CovariantDerivative in
+/-- **The curvature of the determinant line changes by `i da`.** Translating a connection form `A`
+on a principal `Spinᶜ(n)`-bundle by the central lift of a real one-form `a` adds `i da` to the
+curvature of the connection induced on the determinant line:
+
+`R^(A + π^* ã)(X, Y) λ = R^A(X, Y) λ + da(X, Y) i λ`
+
+at `x`, for a section `λ` differentiable at `x`. The other hypotheses are the differentiability at
+`x` of the vector fields and of the sections `∇^A_X λ`, `∇^A_Y λ`. -/
+theorem curvatureOperator_covariantDerivative_add_mpullback_proj_realDetLiftForm
+    (A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
+      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
+      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1)
+    (a : SmoothForm IB B ℝ 1) {X Y : Π x : B, TangentSpace IB x}
+    {σ : Π x : B, detLineBundle n hQ P x} {x : B}
+    (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
+    (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, DetFiber n hQ))
+      (fun y ↦ TotalSpace.mk' (DetFiber n hQ) y (σ y)) x)
+    (hXσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, DetFiber n hQ)) (fun y ↦ TotalSpace.mk'
+      (DetFiber n hQ) y (AssociatedBundle.covariantDerivative A σ y (X y))) x)
+    (hYσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, DetFiber n hQ)) (fun y ↦ TotalSpace.mk'
+      (DetFiber n hQ) y (AssociatedBundle.covariantDerivative A σ y (Y y))) x) :
+    curvatureOperator (AssociatedBundle.covariantDerivative (A + SmoothForm.mpullback
+        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
+        (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _) (realDetLiftForm n hQ a))) X Y σ x =
+      curvatureOperator (AssociatedBundle.covariantDerivative A) X Y σ x +
+        mextDeriv a.val x ![X x, Y x] • (Complex.I • σ x) := by
+  set J : Π x, detLineBundle n hQ P x →L[ℝ] detLineBundle n hQ P x :=
+    fun x ↦ Complex.smulIEquiv (detLineBundle n hQ P x)
+  have hJ (x : B) (l : detLineBundle n hQ P x) : J x l = Complex.I • l :=
+    Complex.smulIEquiv_apply l
+  -- Multiplication by `i` is smooth, and parallel for the induced connection.
+  have hJσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, DetFiber n hQ))
+      (fun y ↦ TotalSpace.mk' (DetFiber n hQ) y (J y (σ y))) x :=
+    ((contMDiff_smulIEquiv_bundle (n := ∞)).mdifferentiableAt (by simp)).clm_bundle_apply hσ
+  have hJpar (v : TangentSpace IB x) :
+      AssociatedBundle.covariantDerivative A (fun y ↦ J y (σ y)) x v =
+        J x (AssociatedBundle.covariantDerivative A σ x v) := by
+    simp only [hJ]
+    exact AssociatedBundle.covariantDerivative_const_smul A hσ Complex.I v
+  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm A a hJ,
+    curvatureOperator_addOneForm_smulRightOneForm _ a J hX hY hXσ hYσ hJσ hJpar, hJ]
+
+end Translation
 
 end CliffordAlgebra.spinCGroup
 
@@ -264,7 +338,9 @@ theorem curvatureOperator_covariantDerivative_spinCConnectionForm
     {A : SmoothForm (IB.prod 𝓘(ℝ, SpecialOrthogonalLieModel(4)))
       (ManifoldTotalSpace (SpecialOrthogonalUnitsRange(4)) P) (SpecialOrthogonalLieModel(4)) 1}
     {A' : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle Q') (EuclideanSpace ℝ (Fin 1)) 1}
-    (hω : IsConnectionForm (FiberProd.spinCConnectionForm hpos hf A A'))
+    (hω : IsConnectionForm (FiberProd.spinCConnectionForm
+      (spinCGroup.realToSpecialOrthogonalProdDetSmoothRange 4 hpos)
+      (spinCGroup.isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange 4 hpos 1) hf A A'))
     {s : ∀ y, R y} {u : B → SpinCHalfSpinor o hQ b ρ ε}
     {σ : ∀ y, o.spinorBundle hQ b ρ ε R y} {X Y : Π y : B, TangentSpace IB y} {x : B}
     (hs : ContMDiffAt IB (IB.prod I) 2 (fun y ↦ ManifoldTotalSpace.homeomorph SpinC R ⟨y, s y⟩) x)
@@ -273,7 +349,10 @@ theorem curvatureOperator_covariantDerivative_spinCConnectionForm
     (hY : MDifferentiableAt IB IB.tangent (fun y ↦ (Y y : TangentBundle IB B)) x)
     (hσ : ∀ᶠ y in 𝓝 x, σ y = AssociatedBundle.mk SpinC (s y) (u y)) :
     CovariantDerivative.curvatureOperator
-        (AssociatedBundle.covariantDerivative (FiberProd.spinCConnectionForm hpos hf A A'))
+        (AssociatedBundle.covariantDerivative (FiberProd.spinCConnectionForm
+          (spinCGroup.realToSpecialOrthogonalProdDetSmoothRange 4 hpos)
+          (spinCGroup.isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange 4 hpos 1) hf A
+          A'))
         X Y σ x =
       AssociatedBundle.mk SpinC (s x)
         (fundamentalLinearMap I SpinC (SpinCHalfSpinor o hQ b ρ ε)

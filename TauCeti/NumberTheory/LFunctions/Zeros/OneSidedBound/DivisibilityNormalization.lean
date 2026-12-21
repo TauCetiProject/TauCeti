@@ -10,8 +10,8 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.NormalizationB
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeAdicGain
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.PrimeBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
 /-!
 # Divisibility normalization on admissible theta-lift data
@@ -21,12 +21,17 @@ primes. A single positive rational factor removes the guaranteed gains after los
 the level prime included in the product to allow loss even there. The sum of logarithms of
 these primes bounds the cost of rounding the net gains to integers. At the level prime the
 net gain is just the negative of the loss, and the full allowed loss needs no rounding.
+The direction weights lie between `1` and `x * b`, so the totals of the local prime sums at
+the cutoff `x * b` are the totals without cutoff (`localPrimeSumTotal_eq_sum_localPrimeSum`).
 
-The normalization follows `New.Data.gain`, `New.Data.invGainFactor` and its estimates in
-[lsernau/grh-lean, `New/Reduction/ShortAndEnough.lean`][short-proof]. The level-prime case
-follows `New.Data.exists_colengthDvd_gaugeLe_compositeLift` in
-[`New/UpperBound/Divisibility/LocalDivisibility.lean`][local-divisibility].
+The gain and its support follow lsernau/grh-lean's `New.Data.gain` in [ShortColumns.lean][gain]
+and `New.Data.gain_eq_zero` in [Estimates.lean][gain-support]. The factor and its estimates
+follow `New.Data.invGainFactor`, `New.Data.norm_invGainFactor` and `New.Data.log_invGainFactor_le`
+in [ShortAndEnough.lean][short-proof]. The level-prime case follows
+`New.Data.exists_colengthDvd_gaugeLe_compositeLift` in [LocalDivisibility.lean][local-divisibility].
 
+[gain]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Size/ShortColumns.lean
+[gain-support]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Size/Estimates.lean
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/ShortAndEnough.lean
 [local-divisibility]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Divisibility/LocalDivisibility.lean
 -/
@@ -46,7 +51,8 @@ noncomputable def primeGain (p : Nat.Primes) : ℝ :=
   chainPrimeGain P.d (x * D.b) (2 ^ D.e) (3 ^ D.e' + 1 - 2 ^ D.e) D.aPlaces (x * D.b : ℕ)
     (fun τ ↦ D.cutoffWeight τ) (fun n τ ↦ P.placeOfInt s (-(n : ℤ)) * τ) p.val
 
-/-- Express the gain on the datum as a chain gain in cyclotomic unit coordinates. -/
+/-- Express the gain on the datum as a chain gain in cyclotomic unit coordinates.
+See `chainPrimeGain_def` for the local row sums. -/
 theorem primeGain_def (p : Nat.Primes) :
     D.primeGain p =
       let s := 22 * D.e
@@ -60,7 +66,8 @@ theorem primeGain_def (p : Nat.Primes) :
   exact chainPrimeGain_eq_zero_of_legendreSym_eq_one P.d hp
 
 /-- A prime at or above the second cutoff contributes no gain. -/
-theorem primeGain_eq_zero_of_le {p : Nat.Primes} (hp : D.x₁ ≤ p.val) : D.primeGain p = 0 := by
+@[simp] theorem primeGain_eq_zero_of_x₁_le {p : Nat.Primes} (hp : D.x₁ ≤ p.val) :
+    D.primeGain p = 0 := by
   rw [D.primeGain_def]
   exact chainPrimeGain_eq_zero_of_le P.d (Nat.cast_le.mpr hp) (Nat.cast_pos.mpr D.x₁_pos)
     (Nat.cast_nonneg _) (fun τ ↦ (D.cast_cutoffWeight_mem_Icc τ).1)
@@ -74,11 +81,41 @@ theorem primeGain_eq_zero_of_notMem_smallNonsplitPrimes {p : Nat.Primes}
     (Nat.cast_nonneg _) (fun τ ↦ (D.cast_cutoffWeight_mem_Icc τ).1)
     (fun τ ↦ (D.cast_cutoffWeight_mem_Icc τ).2)
 
+/-- On the datum, the totals `S_p` of the local prime sums at the cutoff `x * b` need no cutoff:
+every direction weight is at most `x * b` and at least `1`, as `x₁` divides `x * b`. -/
+theorem localPrimeSumTotal_eq_sum_localPrimeSum (p : ℕ) :
+    let next : ℕ → (ZMod (P.q₁ (22 * D.e)))ˣ → (ZMod (P.q₁ (22 * D.e)))ˣ :=
+      fun n τ ↦ P.placeOfInt (22 * D.e) (-(n : ℤ)) * τ
+    localPrimeSumTotal P.d (x * D.b) (fun τ ↦ (D.cutoffWeight τ : ℝ)) next p =
+      ∑ σ, localPrimeSum P.d p
+        (fun n ↦ max ((D.cutoffWeight σ : ℝ) / n - D.cutoffWeight (next n σ)) 0) := by
+  intro next
+  have hpos : 0 < x * D.b := Nat.mul_pos D.x_pos D.b_pos
+  have hone (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : (1 : ℝ) ≤ D.cutoffWeight τ :=
+    Nat.one_le_cast.2 ((Nat.div_pos (Nat.le_of_dvd hpos D.x₁_dvd_mul_b) D.x₁_pos).trans_le
+      (D.cutoffWeight_mem_Icc τ).1)
+  refine OneSidedBound.localPrimeSumTotal_eq_sum_localPrimeSum P.d (fun _ ↦ Nat.cast_nonneg _)
+    (fun σ τ ↦ ((div_le_one (by positivity)).2 ?_).trans (hone τ)) p
+  exact (D.cast_cutoffWeight_mem_Icc σ).2.trans (le_add_of_nonneg_right zero_le_one)
+
+/-- The primes where the normalization rounds the net gain. -/
+noncomputable def normalizationPrimes : Finset Nat.Primes :=
+  insert ⟨D.N, D.prime_N⟩ (smallNonsplitPrimes P.d D.x₁)
+
+/-- The normalization primes are the level prime and the small nonsplit primes. -/
+theorem normalizationPrimes_def : D.normalizationPrimes =
+    insert ⟨D.N, D.prime_N⟩ (smallNonsplitPrimes P.d D.x₁) := (rfl)
+
+/-- A prime enters the normalizing product if it is the level prime or is small and nonsplit. -/
+@[simp] theorem mem_normalizationPrimes {p : Nat.Primes} :
+    p ∈ D.normalizationPrimes ↔ p.val = D.N ∨ p ∈ smallNonsplitPrimes P.d D.x₁ := by
+  rw [D.normalizationPrimes_def]
+  exact mem_insert.trans (or_congr_left Subtype.ext_iff)
+
 /-- The rational scalar removing the rounded net gain, allowing loss at the level prime
 as well as below the second cutoff. -/
 noncomputable def inverseGainFactor (loss : Nat.Primes → ℝ) : ℚ :=
-  (insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁)).inverseGainFactor
-    D.primeGain loss
+  D.normalizationPrimes.inverseGainFactor D.primeGain loss
 
 /-- The inverse gain factor uses only the small nonsplit primes and the level prime. -/
 theorem inverseGainFactor_def (loss : Nat.Primes → ℝ) :
@@ -98,8 +135,21 @@ At all other primes the scalar is a unit. -/
     padicNorm p.val (D.inverseGainFactor loss) =
       if p.val = D.N ∨ p ∈ smallNonsplitPrimes P.d D.x₁ then
         (p.val : ℚ) ^ ⌊D.primeGain p - loss p⌋ else 1 := by
-  rw [D.inverseGainFactor_def, p.padicNorm_inverseGainFactor]
-  exact if_congr (mem_insert.trans (or_congr_left Subtype.ext_iff)) rfl rfl
+  rw [inverseGainFactor, p.padicNorm_inverseGainFactor]
+  exact if_congr D.mem_normalizationPrimes rfl rfl
+
+/-- The local norm is the exact rounded net gain at `p`, even outside the product, provided
+`⌊-loss p⌋ = 0` there. This applies in particular to losses supported on the normalization
+primes. -/
+theorem padicNorm_inverseGainFactor_of_floor_neg_eq_zero (p : Nat.Primes)
+    (loss : Nat.Primes → ℝ) (h : p ∉ D.normalizationPrimes → ⌊-loss p⌋ = 0) :
+    padicNorm p.val (D.inverseGainFactor loss) = (p.val : ℚ) ^ ⌊D.primeGain p - loss p⌋ := by
+  rw [inverseGainFactor, p.padicNorm_inverseGainFactor]
+  split_ifs with hp
+  · rfl
+  · have hs : p ∉ smallNonsplitPrimes P.d D.x₁ :=
+      fun hs ↦ hp (D.mem_normalizationPrimes.mpr (Or.inr hs))
+    rw [D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes hs, zero_sub, h hp, zpow_zero]
 
 /-- The level prime does not occur among the small nonsplit primes, since it is beyond
 the second cutoff. -/
@@ -167,41 +217,38 @@ theorem inverseGainFactor_allowedLoss_mul_mem_integers_iff_of_levelPrime
 /-- Chebyshev's theta bound and the level window pay for all the primes at which the gain
 is rounded. -/
 theorem theta_add_log_levelPrime_le : Chebyshev.theta D.x₁ + log (D.N : ℝ) ≤ D.b := by
-  have hL := D.sixty_four_le_log_b
-  have hxx₁ : x ≤ D.x₁ := D.x_le_x₁_and_x₁_le_b.1
-  have hLx₁ : log (D.b : ℝ) ≤ D.x₁ := calc
-    _ ≤ log (D.b : ℝ) ^ 100 := le_self_pow₀ (by linarith) (by decide)
-    _ ≤ x := D.log_b_pow_le
-    _ ≤ D.x₁ := Nat.cast_le.mpr hxx₁
-  have hm : (2 : ℝ) ^ D.e ≤ D.x₁ := by
-    exact_mod_cast D.chainLength_le_cutoff.trans hxx₁
-  have hlog4 : log (4 : ℝ) ≤ 2 := by
-    rw [Real.log_four_eq]
-    linarith [log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
-  have hθ : Chebyshev.theta D.x₁ ≤ 2 * (D.x₁ : ℝ) :=
-    (Chebyshev.theta_le_log4_mul_x (by positivity)).trans
-      (mul_le_mul_of_nonneg_right hlog4 (Nat.cast_nonneg _))
-  have hN : log (D.N : ℝ) ≤ 30 * (D.x₁ : ℝ) ^ 2 := D.log_levelPrime_le.trans (by
-    rw [sq, mul_assoc]; gcongr)
-  have hx₁ : (64 : ℝ) ≤ D.x₁ := hL.trans hLx₁
-  have hsq : (D.x₁ : ℝ) ≤ (D.x₁ : ℝ) ^ 2 := le_self_pow₀ (by linarith) (by decide)
-  calc
-    _ ≤ 32 * (D.x₁ : ℝ) ^ 2 := by linarith only [hθ, hN, hsq]
-    _ ≤ (D.x₁ : ℝ) ^ 3 := by
-      calc
-        _ ≤ (D.x₁ : ℝ) * (D.x₁ : ℝ) ^ 2 := mul_le_mul_of_nonneg_right
-          (by linarith only [hx₁]) (sq_nonneg (D.x₁ : ℝ))
-        _ = _ := (pow_succ' (D.x₁ : ℝ) 2).symm
-    _ ≤ D.b := by
-      exact_mod_cast (pow_le_pow_right₀ D.x₁_pos (by decide : 3 ≤ 10 ^ 6)).trans D.pow_x₁_le_b
+  have hxx₁ := D.x_le_x₁_and_x₁_le_b.1
+  have hx := D.three_pow_eight_le_cutoff
+  refine theta_add_log_le_of_pow_le (m := 2 ^ D.e) ?_ ?_ ?_ (by simpa using D.log_N_le)
+  · exact_mod_cast (by omega : 2 ≤ D.x₁)
+  · exact_mod_cast D.pow_x₁_le_b_of_le (by decide : 18 ≤ 10 ^ 6)
+  · exact_mod_cast D.chainLength_sq_mem.2.trans (Nat.mul_le_mul_left 4 hxx₁)
 
 /-- Summing the logarithms of the primes in the normalizing product costs at most `b`. -/
 theorem sum_log_normalizationPrimes_le :
-    (∑ p ∈ insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁),
-      log (p.val : ℝ)) ≤ D.b :=
-  ((smallNonsplitPrimes P.d D.x₁).sum_insert_prime_log_le_theta_add_log ⟨D.N, D.prime_N⟩
+    ∑ p ∈ D.normalizationPrimes, log (p.val : ℝ) ≤ D.b := by
+  rw [D.normalizationPrimes_def]
+  exact ((smallNonsplitPrimes P.d D.x₁).sum_insert_prime_log_le_theta_add_log ⟨D.N, D.prime_N⟩
     (fun _ hp ↦ Nat.cast_le.mpr (mem_smallNonsplitPrimes.mp hp).1.le)).trans
     D.theta_add_log_levelPrime_le
+
+/-- If the sum of `loss p * log p` over the normalization primes (including the level prime)
+is at most `f * (x * b) * (log b)^3`, the log factor is bounded by the negative small-prime
+log-weighted gain plus that budget and the rounding cost `b`. Here `f` is the place count. -/
+theorem log_inverseGainFactor_le (loss : Nat.Primes → ℝ)
+    (hloss : ∑ p ∈ D.normalizationPrimes, loss p * log (p.val : ℝ) ≤
+      (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) * log (D.b : ℝ) ^ 3) :
+    log (D.inverseGainFactor loss : ℝ) ≤
+      -(∑ p ∈ smallNonsplitPrimes P.d D.x₁, D.primeGain p * log (p.val : ℝ)) +
+        (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) *
+          log (D.b : ℝ) ^ 3 + D.b := by
+  have hsubset : smallNonsplitPrimes P.d D.x₁ ⊆ D.normalizationPrimes := by
+    rw [D.normalizationPrimes_def]
+    exact subset_insert _ _
+  rw [inverseGainFactor]
+  exact D.normalizationPrimes.log_inverseGainFactor_le_of_subset D.primeGain loss hsubset
+    (fun p _ hp ↦ (D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes hp).ge)
+    hloss D.sum_log_normalizationPrimes_le
 
 /-- The inverse gain factor cancels the log-weighted prime gain up to the total loss
 budget `f * a * (log b)^3` and the rounding cost `b`. Here `f` is the number of cyclotomic
@@ -216,7 +263,7 @@ theorem log_inverseGainFactor_le_of_le_allowedLoss (loss : Nat.Primes → ℝ)
           log (D.b : ℝ) ^ 3 + D.b := by
   have hg := OneSidedBound.log_inverseGainFactor_le_of_le_allowedLoss P.d ⟨D.N, D.prime_N⟩
     D.primeGain loss D.sixty_four_le_log_b D.log_x₁_pow_le D.chainLength_sq_mem.2
-    (by simpa using D.log_levelPrime_le) hloss
+    (by simpa using D.log_N_le) hloss
   rw [D.inverseGainFactor_def]
   have hsum : (∑ p ∈ insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁),
       D.primeGain p * log (p : ℕ)) =

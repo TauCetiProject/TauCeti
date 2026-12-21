@@ -134,6 +134,8 @@ Coefficients are an object `R` of an abelian category with coproducts.
 * `TauCeti.singularHomologyTopCatSphereGenerator` and
   `TauCeti.exists_eq_smul_singularHomologyTopCatSphereGenerator`: with coefficients in a ring `k`,
   the standard generator of `Hₙ₊₁(TopCat.sphere (n + 1); k)`, of which every class is a multiple.
+* `TauCeti.singularHomologyTopCatSphereGeneratorCoord`: the coordinate along the standard generator,
+  a linear equivalence `Hₙ₊₁(TopCat.sphere (n + 1); k) ≃ k` sending the generator to `1`.
 * `ModuleCat.finrank_singularHomology_sphere`: with coefficients in a free module `M` of finite
   rank, `H_q(Sᵈ; M)` is free of rank `rank M` for `q = 0` and for `q = d` (of rank `2 rank M`
   when `d = q = 0`), and vanishes otherwise.
@@ -1013,21 +1015,42 @@ lemma singularHomologyTopCatSphereGenerator_def (n : ℕ) :
         ((reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) (n + 1)).inv 1) :=
   (rfl)
 
+/-- **The coordinate along the standard generator**: the linear equivalence
+`Hₙ₊₁(TopCat.sphere (n + 1); k) ≃ k` of the standard identification of the reduced homology
+`TauCeti.reducedSingularHomologyTopCatSphereIso`, which sends the standard generator
+`TauCeti.singularHomologyTopCatSphereGenerator` to `1`. -/
+def singularHomologyTopCatSphereGeneratorCoord (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) (n + 1)).obj
+      (ModuleCat.of k k)).obj (TopCat.sphere.{w} (n + 1)) ≃ₗ[k] k :=
+  (((reducedSingularHomologySuccIso (ModuleCat.of k k) n).app
+      (TopCat.sphere.{w} (n + 1))).symm ≪≫
+    reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) (n + 1)).toLinearEquiv
+
+/-- The inverse of the coordinate along the standard generator sends `1` to the generator. -/
+@[simp]
+theorem singularHomologyTopCatSphereGeneratorCoord_symm_one (n : ℕ) :
+    (singularHomologyTopCatSphereGeneratorCoord k n).symm 1 =
+      singularHomologyTopCatSphereGenerator k n := by
+  rw [singularHomologyTopCatSphereGeneratorCoord, Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply]
+  simp [singularHomologyTopCatSphereGenerator]
+
+/-- The coordinate of the standard generator is `1`. -/
+@[simp]
+theorem singularHomologyTopCatSphereGeneratorCoord_singularHomologyTopCatSphereGenerator
+    (n : ℕ) :
+    singularHomologyTopCatSphereGeneratorCoord k n (singularHomologyTopCatSphereGenerator k n) =
+      1 := by
+  rw [← singularHomologyTopCatSphereGeneratorCoord_symm_one, LinearEquiv.apply_symm_apply]
+
 /-- **Every class of `Hₙ₊₁(TopCat.sphere (n + 1); k)` is a multiple of the standard
-generator.** -/
+generator**, by its coordinate `TauCeti.singularHomologyTopCatSphereGeneratorCoord`. -/
 theorem exists_eq_smul_singularHomologyTopCatSphereGenerator (n : ℕ)
     (x : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) (n + 1)).obj
       (ModuleCat.of k k)).obj (TopCat.sphere.{w} (n + 1))) :
     ∃ r : k, x = r • singularHomologyTopCatSphereGenerator k n := by
-  let E := ((reducedSingularHomologySuccIso (ModuleCat.of k k) n).app
-      (TopCat.sphere.{w} (n + 1))).symm ≪≫
-    reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) (n + 1)
-  refine ⟨E.hom x, ?_⟩
-  have h1 : E.inv (E.hom x) = x := by simp
-  have h2 : E.hom x = (E.hom x : k) • (1 : k) := by rw [smul_eq_mul, mul_one]
-  rw [h2, map_smul] at h1
-  refine h1.symm.trans (congrArg (E.hom x • ·) ?_)
-  simp [E, singularHomologyTopCatSphereGenerator]
+  refine ⟨singularHomologyTopCatSphereGeneratorCoord k n x, ?_⟩
+  rw [← singularHomologyTopCatSphereGeneratorCoord_symm_one, ← LinearEquiv.map_smul, smul_eq_mul,
+    mul_one, LinearEquiv.symm_apply_apply]
 
 end TopCatSphereGenerator
 

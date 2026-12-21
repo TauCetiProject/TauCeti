@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
+import TauCeti.Algebra.Category.ModuleCat.End
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Linear
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
@@ -30,6 +32,16 @@ local degree on the slice. It is how the local orientability of the fiber produc
 atlases, cut out of their product by the normal coordinate of the diagonal composed with the
 matching maps, follows from that of the product.
 
+More generally, let `h` transform the normal coordinate by an injective linear map `L`,
+`(e (h y)).1 = L (e y).1`, as a symmetry acting linearly on the normal directions does. If `h`
+acts on the local orientation line of the slice by `ε`, then it acts on that of `T` by
+`sign (det L) * ε` (`TauCeti.localHomologyMap_uliftInt_eq_sign_det_mul_smul_of_slice`): the local
+orientation line of `T` along `C` is that of `C` times that of the normal directions, on which
+`L` acts by the sign of its determinant
+(`TauCeti.localHomologyMap_continuousLinearMap_eq_sign_det_smul`). This is how a symmetry of an
+implicit atlas compares on the thickening `X_J` and on the zero set of the extra obstruction
+`s_(J ∖ I)`, which `Γ_J` transforms through its representation on `E_(J ∖ I)`.
+
 Two general statements about local degrees with coefficients `ℤ` make up the argument.
 
 * **Comparison through a chart up to homotopy**
@@ -44,6 +56,9 @@ Two general statements about local degrees with coefficients `ℤ` make up the a
   does `g` on the local homology of `Y` at `y`. This is the converse of the product rule
   `TauCeti.localHomologyMap_uliftInt_prodMap_eq_smul` for an identity factor, and is proved beside
   it in `TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod`.
+
+For a linear `L`, the same chart and homotopy compare `h` with `L × k`, and the product rule
+`TauCeti.localHomologyMap_uliftInt_prodMap_eq_smul` computes the action of `L × k`.
 
 ## References
 
@@ -65,15 +80,15 @@ variable {T V F : Type} [TopologicalSpace T] [T1Space T]
 
 omit [T1Space T] [FiniteDimensional ℝ V] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
 /-- Near a point `x` of the source of a chart `e : T → V × F` whose first coordinate vanishes at
-`x`, and fixed by a continuous map `h`: there is `δ > 0` such that for `‖v‖ < δ`,
-`dist y (e x).2 < δ` and `t ∈ [0, 1]`, the point `(t v, y)` lies in the target of `e`, `h` sends
-`e⁻¹(t v, y)` into the source of `e`, and `(v, (e (h (e⁻¹(t v, y)))).2)` lies in the target
-of `e`. -/
+`x`, and fixed by a continuous map `h`, and for a continuous linear map `L` of `V`: there is
+`δ > 0` such that for `‖v‖ < δ`, `dist y (e x).2 < δ` and `t ∈ [0, 1]`, the point `(t v, y)` lies
+in the target of `e`, `h` sends `e⁻¹(t v, y)` into the source of `e`, and
+`(L v, (e (h (e⁻¹(t v, y)))).2)` lies in the target of `e`. -/
 private theorem exists_pos_forall_mem_target (e : OpenPartialHomeomorph T (V × F)) {x : T}
-    (hx : x ∈ e.source) (hx₁ : (e x).1 = 0) {h : C(T, T)} (hxx : h x = x) :
+    (hx : x ∈ e.source) (hx₁ : (e x).1 = 0) {h : C(T, T)} (hxx : h x = x) (L : V →L[ℝ] V) :
     ∃ δ > 0, ∀ v : V, ‖v‖ < δ → ∀ y : F, dist y (e x).2 < δ → ∀ t ∈ Icc (0 : ℝ) 1,
       (t • v, y) ∈ e.target ∧ h (e.symm (t • v, y)) ∈ e.source ∧
-        (v, (e (h (e.symm (t • v, y)))).2) ∈ e.target := by
+        (L v, (e (h (e.symm (t • v, y)))).2) ∈ e.target := by
   -- Membership in a ball about `e x`, whose first coordinate is `0`.
   have hmem : ∀ (w : V × F) (s : ℝ), w ∈ ball (e x) s ↔ ‖w.1‖ < s ∧ dist w.2 (e x).2 < s :=
     fun w s ↦ by rw [mem_ball, Prod.dist_eq, max_lt_iff, hx₁, dist_zero_right]
@@ -85,19 +100,22 @@ private theorem exists_pos_forall_mem_target (e : OpenPartialHomeomorph T (V × 
     h.continuous.continuousAt.comp (e.continuousAt_symm (e.map_source hx))
   have hc₂ : ContinuousAt (fun z ↦ e (h (e.symm z))) (e x) :=
     ContinuousAt.comp_of_eq (e.continuousAt hx) hc₁ hval
-  have hev : ∀ᶠ z in 𝓝 (e x), (h (e.symm z) ∈ e.source ∧ e (h (e.symm z)) ∈ ball (e x) r) ∧
-      z ∈ ball (e x) r :=
-    Filter.Eventually.and (Filter.Eventually.and
+  have hc₃ : ContinuousAt (fun z : V × F ↦ (L z.1, z.2)) (e x) := by fun_prop
+  have hval₃ : (L (e x).1, (e x).2) = e x := Prod.ext (by simp [hx₁]) rfl
+  have hev : ∀ᶠ z in 𝓝 (e x), ((h (e.symm z) ∈ e.source ∧ e (h (e.symm z)) ∈ ball (e x) r) ∧
+      z ∈ ball (e x) r) ∧ (L z.1, z.2) ∈ ball (e x) r :=
+    Filter.Eventually.and (Filter.Eventually.and (Filter.Eventually.and
       (hc₁.preimage_mem_nhds (by rw [hval]; exact e.open_source.mem_nhds hx))
       (hc₂.preimage_mem_nhds (by simpa [hval] using ball_mem_nhds (e x) hr)))
-      (ball_mem_nhds _ hr)
+      (ball_mem_nhds _ hr))
+      (hc₃.preimage_mem_nhds (by rw [hval₃]; exact ball_mem_nhds _ hr))
   obtain ⟨δ, hδ, hδs⟩ := Metric.eventually_nhds_iff_ball.1 hev
   refine ⟨δ, hδ, fun v hv y hy t ht ↦ ?_⟩
   have hball : ∀ s ∈ Icc (0 : ℝ) 1, (s • v, y) ∈ ball (e x) δ := fun s hs ↦ by
     refine (hmem _ _).2 ⟨?_, hy⟩
     rw [norm_smul, Real.norm_of_nonneg hs.1]
     exact (mul_le_of_le_one_left (norm_nonneg _) hs.2).trans_lt hv
-  obtain ⟨⟨hs, hb⟩, hbr⟩ := hδs _ (hball t ht)
+  obtain ⟨⟨⟨hs, hb⟩, hbr⟩, -⟩ := hδs _ (hball t ht)
   have h1 := (hδs _ (hball 1 ⟨zero_le_one, le_rfl⟩)).2
   exact ⟨hrt hbr, hs, hrt ((hmem _ _).2 ⟨by simpa using ((hmem _ _).1 h1).1, ((hmem _ _).1 hb).2⟩)⟩
 
@@ -174,19 +192,19 @@ theorem localHomologyMap_uliftInt_eq_smul_of_homotopy_chart {Z : Type} [Topologi
   simp
 
 omit [T1Space T] [FiniteDimensional ℝ V] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- The homotopy `(τ, v, c) ↦ e⁻¹(v, (e (h (e⁻¹(τ v, (e c).2)))).2)` on a set `U ⊆ V × C` where it
-is defined, for `h` preserving the first coordinate of `e`: it runs from
-`(v, c) ↦ e⁻¹(v, (e (h c)).2)` to `(v, c) ↦ h (e⁻¹(v, (e c).2))`, and sends no point other than
-`(0, x)` to the point `x` of the slice `C` fixed by `h`. -/
+/-- The homotopy `(τ, v, c) ↦ e⁻¹(L v, (e (h (e⁻¹(τ v, (e c).2)))).2)` on a set `U ⊆ V × C` where
+it is defined, for `h` transforming the first coordinate of `e` by an injective continuous linear
+map `L`: it runs from `(v, c) ↦ e⁻¹(L v, (e (h c)).2)` to `(v, c) ↦ h (e⁻¹(v, (e c).2))`, and
+sends no point other than `(0, x)` to the point `x` of the slice `C` fixed by `h`. -/
 private theorem exists_sliceHomotopy (e : OpenPartialHomeomorph T (V × F)) {C : Set T}
     (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0) {x : T} (hxC : x ∈ C) (hx : x ∈ e.source)
-    {h : C(T, T)} (hh : h ⁻¹' {x} ⊆ {x})
-    (hν : ∀ y ∈ e.source, h y ∈ e.source → (e (h y)).1 = (e y).1) {k : C(C, C)}
+    {h : C(T, T)} (hh : h ⁻¹' {x} ⊆ {x}) {L : V →L[ℝ] V} (hL : Function.Injective L)
+    (hν : ∀ y ∈ e.source, h y ∈ e.source → (e (h y)).1 = L (e y).1) {k : C(C, C)}
     (hk : ∀ y, (k y : T) = h y) {U : Set (V × C)} (hU : ∀ w ∈ U, (w.2 : T) ∈ e.source)
     (hkey : ∀ w ∈ U, ∀ t ∈ Icc (0 : ℝ) 1, (t • w.1, (e w.2).2) ∈ e.target ∧
       h (e.symm (t • w.1, (e w.2).2)) ∈ e.source ∧
-      (w.1, (e (h (e.symm (t • w.1, (e w.2).2)))).2) ∈ e.target) :
-    ∃ G : C(unitInterval × U, T), (∀ w : U, G (0, w) = e.symm (w.val.1, (e (k w.val.2)).2)) ∧
+      (L w.1, (e (h (e.symm (t • w.1, (e w.2).2)))).2) ∈ e.target) :
+    ∃ G : C(unitInterval × U, T), (∀ w : U, G (0, w) = e.symm (L w.val.1, (e (k w.val.2)).2)) ∧
       (∀ w : U, G (1, w) = h (e.symm (w.val.1, (e w.val.2).2))) ∧
       ∀ (τ : unitInterval) (w : U), G (τ, w) = x → (w : V × C) = (0, ⟨x, hxC⟩) := by
   -- On the slice, `e⁻¹(0, (e c).2) = c`.
@@ -206,16 +224,16 @@ private theorem exists_sliceHomotopy (e : OpenPartialHomeomorph T (V × F)) {C :
       e (h (e.symm ((p.1 : ℝ) • p.2.val.1, (e p.2.val.2).2))) :=
     e.continuousOn.comp_continuous (h.continuous.comp hβ) fun p ↦
       (hkey _ p.2.property _ p.1.property).2.1
-  refine ⟨⟨fun p ↦ e.symm (p.2.val.1, (e (h (e.symm ((p.1 : ℝ) • p.2.val.1,
+  refine ⟨⟨fun p ↦ e.symm (L p.2.val.1, (e (h (e.symm ((p.1 : ℝ) • p.2.val.1,
       (e p.2.val.2).2)))).2), e.continuousOn_symm.comp_continuous
-      ((continuous_fst.comp (continuous_subtypeVal.comp continuous_snd)).prodMk
+      ((L.continuous.comp (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd))).prodMk
         (continuous_snd.comp hγ)) fun p ↦ (hkey _ p.2.property _ p.1.property).2.2⟩,
     fun w ↦ ?_, fun w ↦ ?_, fun τ w hw ↦ ?_⟩
   · simp [hk, hslice _ (hU _ w.property)]
-  · -- At `τ = 1`, `h` preserves the first coordinate of `e⁻¹(v, (e c).2)`.
+  · -- At `τ = 1`, `h` sends the first coordinate `v` of `e⁻¹(v, (e c).2)` to `L v`.
     obtain ⟨ht, hs, -⟩ := hkey _ w.property 1 ⟨zero_le_one, le_rfl⟩
     rw [one_smul] at ht hs
-    have h1 : (w.val.1, (e (h (e.symm (w.val.1, (e w.val.2).2)))).2) =
+    have h1 : (L w.val.1, (e (h (e.symm (w.val.1, (e w.val.2).2)))).2) =
         e (h (e.symm (w.val.1, (e w.val.2).2))) :=
       Prod.ext (by rw [hν _ (e.map_target ht) hs, e.right_inv ht]) rfl
     simp only [ContinuousMap.coe_mk, Set.Icc.coe_one, one_smul]
@@ -225,12 +243,76 @@ private theorem exists_sliceHomotopy (e : OpenPartialHomeomorph T (V × F)) {C :
     have he := congrArg e hw
     simp only [ContinuousMap.coe_mk] at he
     rw [e.right_inv ht, ← Prod.mk.eta (p := e x), (hC x hx).1 hxC, Prod.mk.injEq] at he
-    obtain ⟨hv, hy⟩ := he
+    obtain ⟨hLv, hy⟩ := he
+    have hv : w.val.1 = 0 := hL (hLv.trans (map_zero L).symm)
     rw [hv, smul_zero, hslice _ (hU _ w.property)] at hy hs
     have hkC : h w.val.2 ∈ C := by rw [← hk]; exact (k w.val.2).property
     have hex : e (h w.val.2) = e x :=
       Prod.ext (((hC _ hs).1 hkC).trans ((hC x hx).1 hxC).symm) hy
     exact Prod.ext hv (Subtype.ext (mem_singleton_iff.1 (hh (e.injOn hs hx hex))))
+
+omit [FiniteDimensional ℝ V] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
+/-- The comparison behind the slice theorems. Let `e : T → V × F` be a chart around `x ∈ C`, on
+whose source `C` is the zero set of the first coordinate, and let `h : T → T` fix `x`, with no
+other preimage of `x`, restrict to a map `k : C → C`, and transform the first coordinate of `e` by
+an injective continuous linear map `L`. Then the slice has a chart `ψ` at `x`, and whenever `h`
+acts on `Hⱼ(T, T ∖ {x}; ℤ)` as multiplication by `ε`, so does `L × k` on
+`Hⱼ(V × C, V × C ∖ {(0, x)}; ℤ)`: through the chart `Φ(v, c) = e⁻¹(v, (e c).2)` of `T` on `V × C`,
+the maps `Φ ∘ (L × k)` and `h ∘ Φ` are homotopic near `(0, x)` (`exists_sliceHomotopy`). -/
+private theorem exists_chart_forall_localHomologyMap_eq_smul_of_slice
+    (e : OpenPartialHomeomorph T (V × F)) {C : Set T}
+    (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0) {x : T} (hxC : x ∈ C) (hx : x ∈ e.source)
+    {h : C(T, T)} (hxx : h x = x) (hh : h ⁻¹' {x} ⊆ {x}) {L : V →L[ℝ] V}
+    (hL : Function.Injective L)
+    (hν : ∀ y ∈ e.source, h y ∈ e.source → (e (h y)).1 = L (e y).1) {k : C(C, C)}
+    (hk : ∀ y, (k y : T) = h y) {P : C(V × C, V × C)} (hPw : ∀ w, P w = (L w.1, k w.2))
+    (hP : P ⁻¹' {((0 : V), ⟨x, hxC⟩)} ⊆ {((0 : V), ⟨x, hxC⟩)}) :
+    ∃ ψ : OpenPartialHomeomorph C F, ⟨x, hxC⟩ ∈ ψ.source ∧ ∀ (j : ℕ) (ε : ℤ),
+      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) h hh j = ε • 𝟙 _ →
+        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) P hP j = ε • 𝟙 _ := by
+  -- The chart `ψ c = (e c).2` of the slice, and the chart `Φ(v, c) = e⁻¹(v, (e c).2)` of `T`.
+  have : Nonempty C := ⟨⟨x, hxC⟩⟩
+  let ψ : OpenPartialHomeomorph C F := (e.subtypeFst (t := {(0 : V)}) fun y hy ↦
+    (hC y hy).trans mem_singleton_iff.symm).transHomeomorph (Homeomorph.uniqueProd _ _)
+  have hψ : ∀ c : C, ψ c = (e c).2 := fun c ↦ by simp [ψ]
+  have hψs : ψ.source = Subtype.val ⁻¹' e.source := by simp [ψ]
+  let Φ : OpenPartialHomeomorph (V × C) T :=
+    ((OpenPartialHomeomorph.refl V).prod ψ).trans e.symm
+  have hΦ : ∀ w, Φ w = e.symm (w.1, (e w.2).2) := fun w ↦ by simp [Φ, hψ]
+  have hΦs : ∀ w : V × C, w ∈ Φ.source ↔ (w.2 : T) ∈ e.source ∧ (w.1, (e w.2).2) ∈ e.target :=
+    fun w ↦ by simp [Φ, hψs, hψ]
+  refine ⟨ψ, by rw [hψs]; exact hx, fun j ε hε ↦ ?_⟩
+  -- The neighbourhood `U` of `(0, x)` in `V × C` on which the homotopy is defined.
+  obtain ⟨δ, hδ, hδs⟩ := exists_pos_forall_mem_target e hx (hC x hx |>.1 hxC) hxx L
+  let U : Set (V × C) := ball (0 : V) δ ×ˢ (ψ.source ∩ ψ ⁻¹' ball (e x).2 δ)
+  have memU : ∀ w : V × C, w ∈ U ↔ ‖w.1‖ < δ ∧ (w.2 : T) ∈ e.source ∧ dist (e w.2).2 (e x).2 < δ :=
+    fun w ↦ by simp [U, hψs, hψ, mem_ball, dist_zero_right]
+  have hkey : ∀ w ∈ U, ∀ t ∈ Icc (0 : ℝ) 1, (t • w.1, (e w.2).2) ∈ e.target ∧
+      h (e.symm (t • w.1, (e w.2).2)) ∈ e.source ∧
+      (L w.1, (e (h (e.symm (t • w.1, (e w.2).2)))).2) ∈ e.target := fun w hw ↦
+    hδs _ ((memU w).1 hw).1 _ ((memU w).1 hw).2.2
+  have hsrc : ∀ w ∈ U, (w.2 : T) ∈ e.source := fun w hw ↦ ((memU w).1 hw).2.1
+  obtain ⟨G, hG₀, hG₁, hGx⟩ := exists_sliceHomotopy e hC hxC hx hh hL hν hk hsrc hkey
+  have hΦx : Φ ((0 : V), ⟨x, hxC⟩) = x := by
+    have h0 : ((0 : V), (e x).2) = e x := Prod.ext ((hC x hx).1 hxC).symm rfl
+    rw [hΦ]
+    dsimp only
+    rw [h0, e.left_inv hx]
+  -- Through `Φ`, `h` is homotopic to `P = L × k`, which therefore acts on local homology by `ε`.
+  refine localHomologyMap_uliftInt_eq_smul_of_homotopy_chart Φ
+    (isOpen_ball.prod (ψ.isOpen_inter_preimage isOpen_ball))
+    (fun w hw ↦ (hΦs w).2 ⟨hsrc w hw, by simpa using (hkey w hw 1 ⟨zero_le_one, le_rfl⟩).1⟩)
+    ((memU _).2 ⟨by simp [hδ], hx, by simp [hδ]⟩)
+    hΦx hh hP (fun w hw ↦ ?_) G (fun w ↦ (hG₀ w).trans (by rw [hΦ, hPw]))
+    (fun w ↦ (hG₁ w).trans (congrArg h (hΦ _).symm)) hGx hε
+  -- `P` maps `U` into the source of `Φ`.
+  obtain ⟨-, hs, ht⟩ := hkey w hw 0 ⟨le_rfl, zero_le_one⟩
+  have h0 : e.symm ((0 : ℝ) • w.1, (e w.2).2) = w.2 := by
+    rw [zero_smul, ← (Prod.ext ((hC _ (hsrc w hw)).1 w.2.property) rfl :
+      e w.2 = ((0 : V), (e w.2).2)), e.left_inv (hsrc w hw)]
+  rw [h0] at hs ht
+  rw [hPw]
+  exact (hΦs _).2 ⟨by simpa [hk] using hs, by simpa [hk] using ht⟩
 
 /-- **A map preserving a normal coordinate acts on the local homology of the slice as on the
 ambient space.** Let `e : T → V × F` be a chart around `x ∈ C`, where `V` and `F` have finite
@@ -247,54 +329,63 @@ theorem localHomologyMap_uliftInt_slice_eq_smul (e : OpenPartialHomeomorph T (V 
     (hε : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) h hh (a + b) = ε • 𝟙 _) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) k hk' b = ε • 𝟙 _ := by
   subst ha hb
-  -- The chart `ψ c = (e c).2` of the slice, and the chart `Φ(v, c) = e⁻¹(v, (e c).2)` of `T`.
-  have : Nonempty C := ⟨⟨x, hxC⟩⟩
-  let ψ : OpenPartialHomeomorph C F := (e.subtypeFst (t := {(0 : V)}) fun y hy ↦
-    (hC y hy).trans mem_singleton_iff.symm).transHomeomorph (Homeomorph.uniqueProd _ _)
-  have hψ : ∀ c : C, ψ c = (e c).2 := fun c ↦ by simp [ψ]
-  have hψs : ψ.source = Subtype.val ⁻¹' e.source := by simp [ψ]
-  let Φ : OpenPartialHomeomorph (V × C) T :=
-    ((OpenPartialHomeomorph.refl V).prod ψ).trans e.symm
-  have hΦ : ∀ w, Φ w = e.symm (w.1, (e w.2).2) := fun w ↦ by simp [Φ, hψ]
-  have hΦs : ∀ w : V × C, w ∈ Φ.source ↔ (w.2 : T) ∈ e.source ∧ (w.1, (e w.2).2) ∈ e.target :=
-    fun w ↦ by simp [Φ, hψs, hψ]
-  -- The neighbourhood `U` of `(0, x)` in `V × C` on which the homotopy is defined.
-  obtain ⟨δ, hδ, hδs⟩ := exists_pos_forall_mem_target e hx (hC x hx |>.1 hxC) hxx
-  let U : Set (V × C) := ball (0 : V) δ ×ˢ (ψ.source ∩ ψ ⁻¹' ball (e x).2 δ)
-  have memU : ∀ w : V × C, w ∈ U ↔ ‖w.1‖ < δ ∧ (w.2 : T) ∈ e.source ∧ dist (e w.2).2 (e x).2 < δ :=
-    fun w ↦ by simp [U, hψs, hψ, mem_ball, dist_zero_right]
-  have hkey : ∀ w ∈ U, ∀ t ∈ Icc (0 : ℝ) 1, (t • w.1, (e w.2).2) ∈ e.target ∧
-      h (e.symm (t • w.1, (e w.2).2)) ∈ e.source ∧
-      (w.1, (e (h (e.symm (t • w.1, (e w.2).2)))).2) ∈ e.target := fun w hw ↦
-    hδs _ ((memU w).1 hw).1 _ ((memU w).1 hw).2.2
-  have hsrc : ∀ w ∈ U, (w.2 : T) ∈ e.source := fun w hw ↦ ((memU w).1 hw).2.1
-  obtain ⟨G, hG₀, hG₁, hGx⟩ := exists_sliceHomotopy e hC hxC hx hh hν hk hsrc hkey
-  -- Through `Φ`, `h` is homotopic to `id × k`, which therefore acts on local homology by `ε`.
   have hP : (ContinuousMap.id V).prodMap k ⁻¹' {((0 : V), ⟨x, hxC⟩)} ⊆ {((0 : V), ⟨x, hxC⟩)} :=
     fun w hw ↦ by
       simp only [mem_preimage, mem_singleton_iff, ContinuousMap.prodMap_apply, Prod.map,
         ContinuousMap.id_apply, Prod.mk.injEq] at hw
       exact Prod.ext hw.1 (hk' hw.2)
-  have hΦx : Φ ((0 : V), ⟨x, hxC⟩) = x := by
-    have h0 : ((0 : V), (e x).2) = e x := Prod.ext ((hC x hx).1 hxC).symm rfl
-    rw [hΦ]
-    dsimp only
-    rw [h0, e.left_inv hx]
-  have hP_eq := localHomologyMap_uliftInt_eq_smul_of_homotopy_chart Φ
-    (isOpen_ball.prod (ψ.isOpen_inter_preimage isOpen_ball))
-    (fun w hw ↦ (hΦs w).2 ⟨hsrc w hw, by simpa using (hkey w hw 1 ⟨zero_le_one, le_rfl⟩).1⟩)
-    ((memU _).2 ⟨by simp [hδ], hx, by simp [hδ]⟩)
-    hΦx hh hP (fun w hw ↦ ?_) G (fun w ↦ (hG₀ w).trans (hΦ ((w : V × C).1, k (w : V × C).2)).symm)
-    (fun w ↦ (hG₁ w).trans (congrArg h (hΦ _).symm)) hGx hε
-  · -- Cancelling the identity of `V`, `k` acts on the local homology of `C` at `x` by `ε`.
-    exact localHomologyMap_uliftInt_eq_smul_of_prodMap_id ψ (by rw [hψs]; exact hx) hk' hP rfl rfl
-      hP_eq
-  · -- `id × k` maps `U` into the source of `Φ`.
-    obtain ⟨-, hs, ht⟩ := hkey w hw 0 ⟨le_rfl, zero_le_one⟩
-    have h0 : e.symm ((0 : ℝ) • w.1, (e w.2).2) = w.2 := by
-      rw [zero_smul, ← (Prod.ext ((hC _ (hsrc w hw)).1 w.2.property) rfl :
-        e w.2 = ((0 : V), (e w.2).2)), e.left_inv (hsrc w hw)]
-    rw [h0] at hs ht
-    exact (hΦs _).2 ⟨by simpa [hk] using hs, by simpa [hk] using ht⟩
+  -- Through the chart, `id × k` acts on local homology as `h` does, by `ε`; cancel the identity.
+  obtain ⟨ψ, hψx, hcomp⟩ := exists_chart_forall_localHomologyMap_eq_smul_of_slice e hC hxC hx hxx
+    hh (L := ContinuousLinearMap.id ℝ V) Function.injective_id
+    (fun y hy hhy ↦ by simpa using hν y hy hhy) hk (fun _ ↦ rfl) hP
+  exact localHomologyMap_uliftInt_eq_smul_of_prodMap_id ψ hψx hk' hP rfl rfl (hcomp _ _ hε)
+
+/-- **A map transforming a normal coordinate linearly acts on the ambient local homology as on the
+slice, times the sign of the linear map.** Let `e : T → V × F` be a chart around `x ∈ C`, where
+`V` and `F` have finite dimensions `a` and `b`, and on whose source `C` is the zero set of the
+first coordinate. Let `h : T → T` fix `x`, with no other preimage of `x`, restrict to a map
+`k : C → C`, and transform the first coordinate of `e` by an injective continuous linear map `L`:
+`(e (h y)).1 = L (e y).1`. If `k` acts on `H_b(C, C ∖ {x}; ℤ)` as multiplication by `ε`, then `h`
+acts on `H_(a+b)(T, T ∖ {x}; ℤ)` as multiplication by `sign (det L) * ε`.
+
+This is the normal factor of a local orientation of `T` along `C`: near `C`, the local
+orientation line of `T` is that of `C` tensored with that of the normal directions `V`, on which
+`h` acts by the sign of `det L` (`TauCeti.localHomologyMap_continuousLinearMap_eq_sign_det_smul`).
+For `L` the identity it is the converse of `TauCeti.localHomologyMap_uliftInt_slice_eq_smul`. -/
+theorem localHomologyMap_uliftInt_eq_sign_det_mul_smul_of_slice
+    (e : OpenPartialHomeomorph T (V × F)) {C : Set T}
+    (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0) {x : T} (hxC : x ∈ C) (hx : x ∈ e.source)
+    {h : C(T, T)} (hxx : h x = x) (hh : h ⁻¹' {x} ⊆ {x}) {L : V →L[ℝ] V}
+    (hL : Function.Injective L)
+    (hν : ∀ y ∈ e.source, h y ∈ e.source → (e (h y)).1 = L (e y).1) {k : C(C, C)}
+    (hk : ∀ y, (k y : T) = h y) (hk' : k ⁻¹' {⟨x, hxC⟩} ⊆ {⟨x, hxC⟩}) {a b : ℕ}
+    (ha : finrank ℝ V = a) (hb : finrank ℝ F = b) {ε : ℤ}
+    (hε : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) k hk' b = ε • 𝟙 _) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) h hh (a + b) =
+      ((SignType.sign L.det : ℤ) * ε) • 𝟙 _ := by
+  subst ha hb
+  have hL0 : ContinuousMap.ofClass L ⁻¹' {0} ⊆ {0} := fun v hv ↦
+    hL ((mem_singleton_iff.1 hv).trans (map_zero L).symm)
+  have hP : (ContinuousMap.ofClass L).prodMap k ⁻¹' {((0 : V), ⟨x, hxC⟩)} ⊆
+      {((0 : V), ⟨x, hxC⟩)} := fun w hw ↦ by
+    simp only [mem_preimage, mem_singleton_iff, ContinuousMap.prodMap_apply, Prod.map,
+      Prod.mk.injEq] at hw
+    exact Prod.ext (hL0 hw.1) (hk' hw.2)
+  obtain ⟨ψ, hψx, hcomp⟩ := exists_chart_forall_localHomologyMap_eq_smul_of_slice e hC hxC hx hxx
+    hh hL hν hk (fun _ ↦ rfl) hP
+  -- `h` acts on the local homology of `T` at `x`, free of rank one, by an integer `c`.
+  obtain ⟨c, hc, -⟩ := Iso.existsUnique_eq_zsmul_id_of_uliftInt
+    (singularHomologyComplSingletonFinrankIso _ e hx) (localHomologyMap _ h hh (finrank ℝ (V × F)))
+  rw [Module.finrank_prod] at hc
+  -- By the product rule, `L × k` acts by `sign (det L) * ε`; through the chart it acts by `c`.
+  have hprod := localHomologyMap_uliftInt_prodMap_eq_smul (OpenPartialHomeomorph.refl V)
+    (mem_univ 0) ψ hψx rfl rfl hL0 hk' hP
+    (localHomologyMap_continuousLinearMap_eq_sign_det_smul _ L hL0 _) hε
+  have hiso := singularHomologyComplSingletonFinrankIso (ModuleCat.of ℤ (ULift.{0} ℤ))
+    ((OpenPartialHomeomorph.refl V).prod ψ) (x := ((0 : V), ⟨x, hxC⟩)) (by simp [hψx])
+  rw [Module.finrank_prod] at hiso
+  obtain ⟨c', -, hc'⟩ := hiso.existsUnique_eq_zsmul_id_of_uliftInt
+    (localHomologyMap _ ((ContinuousMap.ofClass L).prodMap k) hP (finrank ℝ V + finrank ℝ F))
+  rw [hc, hc' _ (hcomp _ _ hc), hc' _ hprod]
 
 end TauCeti

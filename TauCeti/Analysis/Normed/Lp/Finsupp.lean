@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Geometry.Convex.ConvexSpace.Module
 public import TauCeti.Analysis.Normed.Lp.Reindex
+import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Geometry.Convex.ConvexSpace.Topology
 
 /-!
@@ -38,6 +40,8 @@ elements of `ℓᵖ` as the nonnegative finitely supported sequences of sum `1`
 ## Main definitions
 
 * `Finsupp.toLp`: the additive inclusion of `α →₀ E` into `lp (fun _ : α ↦ E) p`.
+* `lp.finiteSupport`: the submodule of finitely supported elements of `lp (fun _ : α ↦ E) p`, the
+  range of `Finsupp.toLp` (`lp.coe_finiteSupport`), dense for `p ≠ ∞` (`lp.dense_finiteSupport`).
 * `Convexity.StdSimplex.toLp`: inclusion of finitely supported probabilities `StdSimplex ℝ α` into
   `lp (fun _ : α ↦ ℝ) p`.
 
@@ -47,6 +51,8 @@ elements of `ℓᵖ` as the nonnegative finitely supported sequences of sum `1`
   has finite support.
 * `Finsupp.norm_toLp_one`, `Finsupp.tsum_toLp`: the `ℓ¹` norm and series sum of `Finsupp.toLp`
   reduce to `Finsupp.sum`.
+* `lp.ext_continuousLinearMap_toLp`: for `p ≠ ∞`, continuous linear maps out of `ℓᵖ(α, E)` are
+  determined by their values on the finitely supported functions.
 * `Convexity.StdSimplex.norm_toLp_one`, `Convexity.StdSimplex.tsum_toLp`: a finitely supported
   probability has `ℓ¹` norm `1` and series sum `1`.
 * `Convexity.StdSimplex.range_toLp_eq_convexHull`: the finitely supported probabilities in `ℓᵖ`
@@ -161,6 +167,49 @@ theorem toLp_mapDomain_equiv (e : α ≃ β) (f : α →₀ E) :
   rw [← equivMapDomain_eq_mapDomain, toLp_equivMapDomain]
 
 end Finsupp
+
+/-- Two continuous linear maps out of `ℓᵖ(α, E)`, `p ≠ ∞`, that agree on the finitely supported
+functions are equal, since these are dense. -/
+theorem lp.ext_continuousLinearMap_toLp {α E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedRing 𝕜]
+    [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F]
+    [T2Space F] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    ⦃A B : lp (fun _ : α ↦ E) p →L[𝕜] F⦄
+    (h : ∀ f : α →₀ E, A (Finsupp.toLp p f) = B (Finsupp.toLp p f)) : A = B := by
+  classical
+  refine lp.ext_continuousLinearMap hp fun a ↦ ContinuousLinearMap.ext fun v ↦ ?_
+  simpa using h (Finsupp.single a v)
+
+namespace lp
+
+variable (𝕜 α E : Type*) [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  (p : ℝ≥0∞)
+
+/-- The submodule of finitely supported elements of `ℓᵖ(α, E)`, which is the range of
+`Finsupp.toLp` (`lp.coe_finiteSupport`). -/
+def finiteSupport : Submodule 𝕜 (lp (fun _ : α ↦ E) p) where
+  carrier := {u | (⇑u).HasFiniteSupport}
+  add_mem' {u v} hu hv := by simpa using Function.HasFiniteSupport.add hu hv
+  zero_mem' := by simp [Function.HasFiniteSupport]
+  smul_mem' c u hu := hu.subset (Function.support_const_smul_subset c _)
+
+variable {𝕜 α E p}
+
+@[simp]
+theorem mem_finiteSupport {u : lp (fun _ : α ↦ E) p} :
+    u ∈ finiteSupport 𝕜 α E p ↔ (⇑u).HasFiniteSupport :=
+  Iff.rfl
+
+/-- The finitely supported elements of `ℓᵖ(α, E)` are the range of `Finsupp.toLp`. -/
+theorem coe_finiteSupport :
+    (finiteSupport 𝕜 α E p : Set (lp (fun _ : α ↦ E) p)) = Set.range (Finsupp.toLp p) :=
+  Set.ext fun _ ↦ Finsupp.mem_range_toLp_iff.symm
+
+/-- For `1 ≤ p < ∞`, the finitely supported elements are dense in `ℓᵖ(α, E)`. -/
+theorem dense_finiteSupport [Fact (1 ≤ p)] (hp : p ≠ ∞) :
+    Dense (finiteSupport 𝕜 α E p : Set (lp (fun _ : α ↦ E) p)) :=
+  lp.dense_setOf_finite_support hp
+
+end lp
 
 namespace Convexity.StdSimplex
 

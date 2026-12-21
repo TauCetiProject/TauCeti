@@ -50,6 +50,9 @@ to a complete separated uniform space extends uniquely to the Novikov series. Th
 ## Main results
 
 * `TauCeti.NovikovSeries.exists_mem_periodFiltration`: every series lies in some `U_C`.
+* `TauCeti.NovikovSeries.periodFiltration_eq_top_of_forall_le`,
+  `TauCeti.NovikovSeries.periodFiltration_eq_bot_of_forall_lt`: `U_C` is everything below every
+  period and zero above every period, so the zero period map has the trivial filtration.
 * `TauCeti.NovikovSeries.mem_periodFiltration_iff_le_order`: a nonzero series lies in `U_C`
   exactly when `C` is at most its order.
 * `TauCeti.NovikovSeries.mem_periodFiltration_intCast_add_one_iff`: a series on `ℤ` lies in
@@ -69,6 +72,8 @@ to a complete separated uniform space extends uniquely to the Novikov series. Th
   there.
 * `TauCeti.NovikovSeries.coeff_eq_finsum_of_hasSum`: a coefficient of a convergent sum is the
   finite sum of the coefficients of its terms.
+* `TauCeti.NovikovSeries.coeff_of_hasSum_single`: a convergent sum of monomials at pairwise
+  distinct exponents has their coefficients.
 * `TauCeti.NovikovSeries.isClosed_setOf_support_subset`: series supported in any fixed set form a
   closed set.
 * `TauCeti.NovikovSeries.summable_sigma_fin_iff` and `TauCeti.NovikovSeries.tsum_sigma_fin`:
@@ -146,6 +151,19 @@ theorem exists_mem_periodFiltration (a : NovikovSeries R H N) :
     ∃ C, a ∈ periodFiltration R N C := by
   obtain ⟨C, hC⟩ := a.bddBelow_image_support
   exact ⟨C, fun h hh => by_contra fun ha => (hC ⟨h, mem_support.2 ha, rfl⟩).not_gt hh⟩
+
+/-- If every exponent has period at least `C`, then `U_C` contains every series. For the zero
+period map this is the case for every `C ≤ 0`. -/
+theorem periodFiltration_eq_top_of_forall_le (hC : ∀ h, C ≤ N h) :
+    periodFiltration R N C = ⊤ :=
+  eq_top_iff.2 fun _ _ h hh => absurd (hC h) hh.not_ge
+
+/-- If every exponent has period below `C`, then `U_C` is zero. For the zero period map this is
+the case for every `C > 0`: the period filtration of `R[H]` with the zero period map is the
+trivial filtration, everything up to `0` and nothing above. -/
+theorem periodFiltration_eq_bot_of_forall_lt (hC : ∀ h, N h < C) :
+    periodFiltration R N C = ⊥ :=
+  eq_bot_iff.2 fun _ ha => (AddSubgroup.mem_bot).2 <| ext fun h => ha h (hC h)
 
 /-- The monomial `r e^h` lies in `U_(N h)`. -/
 theorem single_mem_periodFiltration (h : H) (r : R) :
@@ -365,6 +383,14 @@ theorem coeff_eq_finsum_of_hasSum {ι : Type*} {f : ι → NovikovSeries R H N}
     ((IsLocallyConstant.iff_eventually_eq _).1 (isLocallyConstant_coeff h) a))
   rw [finsum_eq_sum_of_support_subset _ (s := s ∪ hfin.toFinset)
     (by simp), ← coeff_sum, hs _ Finset.subset_union_left]
+
+/-- **Coefficients of a convergent sum of monomials.** If the monomials `c i e^(g i)`, at pairwise
+distinct exponents `g i`, have sum `a`, then the coefficient of `a` at `g i` is `c i`. -/
+theorem coeff_of_hasSum_single {ι : Type*} {g : ι → H} (hg : Injective g) {c : ι → R}
+    {a : NovikovSeries R H N} (hf : HasSum (fun i => single (g i) (c i)) a) (i : ι) :
+    a.coeff (g i) = c i := by
+  rw [coeff_eq_finsum_of_hasSum hf,
+    finsum_eq_single _ i fun j hj => coeff_single_of_ne (hg.ne hj).symm _, coeff_single_same]
 
 /-- The Novikov series are complete for the period topology: the limit of a Cauchy filter has, at
 each exponent, the coefficient on which the filter eventually agrees. -/

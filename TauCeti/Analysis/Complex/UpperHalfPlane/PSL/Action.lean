@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 -- supplies the `FaithfulSMul PGL(2, ℝ) ℍ` instance behind the projective faithfulness
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
@@ -47,8 +47,12 @@ Mathlib's `GL(2, ℝ)`-invariance).
   `PSL(2, ℝ)` misses a point of the upper half-plane.
 * `Subgroup.orbitRel_map_sl2zToPSL2R_iff` — the orbits of the image in `PSL(2, ℝ)` of a
   subgroup `Γ ≤ SL(2, ℤ)` are the orbits of `Γ`.
+* `Subgroup.forall_mem_map_sl2zToPSL2R_apply_smul_eq_iff` — a function on `ℍ` is invariant under
+  that image exactly when it is invariant under `Γ`.
 * `Matrix.GLPos.toPSL_smul` — the det-normalized projective representative
   `Matrix.GLPos.toPSL g` of a `GL(2, ℝ)⁺` element acts on `ℍ` exactly as the original element.
+* `TauCeti.ModularGroup.coe_T_zpow_smul` — the integral powers of `T` act by horizontal
+  translations.
 * `TauCeti.UpperHalfPlane.pslS_smul` — `TauCeti.pslS` (the `PSL(2, ℝ)` image of
   `ModularGroup.S`) acts on `ℍ` as `ModularGroup.S` does; `re_pslS_smul` gives its effect on
   the real part, up to the `normSq` factor.
@@ -227,6 +231,14 @@ theorem _root_.Subgroup.orbitRel_map_sl2zToPSL2R_iff (Γ : Subgroup SL(2, ℤ)) 
     exact ⟨⟨sl2zToPSL2R g, Subgroup.mem_map_of_mem _ hg⟩,
       by rwa [Subgroup.smul_def, sl2zToPSL2R_smul]⟩
 
+/-- **Invariance under the effective image of `Γ`.** A function on `ℍ`, with values in any type, is
+invariant under the image of `Γ ≤ SL(2, ℤ)` in `PSL(2, ℝ)` exactly when it is invariant under
+`Γ`. -/
+theorem _root_.Subgroup.forall_mem_map_sl2zToPSL2R_apply_smul_eq_iff {α : Type*}
+    (Γ : Subgroup SL(2, ℤ)) {f : ℍ → α} :
+    (∀ g ∈ Γ.map sl2zToPSL2R, ∀ τ : ℍ, f (g • τ) = f τ) ↔ ∀ γ ∈ Γ, ∀ τ : ℍ, f (γ • τ) = f τ := by
+  simp only [← SetLike.mem_coe, Subgroup.coe_map, Set.forall_mem_image, sl2zToPSL2R_smul]
+
 /-- The `PSL(2, ℤ)`-action on `ℍ` is faithful, through the injective descent
 `psl2zToPSL2R` and the faithfulness of the `PSL(2, ℝ)`-action. -/
 instance : FaithfulSMul PSL(2, ℤ) ℍ where
@@ -274,3 +286,13 @@ theorem exists_psl_smul_eq_iff_mem_range (c : PGL(2, ℝ)) :
     exact ⟨q, fun z ↦ (toPGL_smul q z).symm⟩
 
 end TauCeti.UpperHalfPlane
+
+namespace TauCeti.ModularGroup
+
+/-- The translation `Tⁿ`, as an element of `PSL(2, ℤ)`, acts on `ℍ` by `z ↦ z + n`. -/
+@[simp]
+theorem coe_T_zpow_smul (n : ℤ) (z : ℍ) :
+    (_root_.ModularGroup.T : PSL(2, ℤ)) ^ n • z = (n : ℝ) +ᵥ z := by
+  rw [← QuotientGroup.mk_zpow, UpperHalfPlane.pslMk_smul, UpperHalfPlane.modular_T_zpow_smul]
+
+end TauCeti.ModularGroup

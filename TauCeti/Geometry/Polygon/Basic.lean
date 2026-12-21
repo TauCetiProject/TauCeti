@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Polygon.Basic
-public import TauCeti.Data.Fin.Basic
+public import TauCeti.Logic.Equiv.Fin.Rotate
+public import TauCeti.Data.Fin.SuccAbove
 
 import Mathlib.Algebra.Group.Fin.Basic
 import TauCeti.Analysis.Convex.Between
@@ -191,6 +192,12 @@ theorem edgePath_insertVertex_succ_self :
 theorem edgePath_add (k : Fin n) (r c : R) : poly.edgePath R k (r + c) =
     c • (poly (finRotate n k) -ᵥ poly k) +ᵥ poly.edgePath R k r := by
   simp only [edgePath, AffineMap.lineMap_apply, vadd_vadd, ← add_smul, add_comm]
+
+/-- In a module, edge `k` of a polygon starts at vertex `k` and moves along the edge vector to
+the next vertex. -/
+theorem edgePath_apply (poly : Polygon V n) (k : Fin n) (t : R) :
+    poly.edgePath R k t = poly k + t • (poly (finRotate n k) - poly k) := by
+  rw [edgePath, AffineMap.lineMap_apply_module', add_comm]
 
 end EdgePath
 

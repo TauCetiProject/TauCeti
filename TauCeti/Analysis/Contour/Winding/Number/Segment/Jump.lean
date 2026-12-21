@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.Contour.Winding.Number.Segment.Formula
-public import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On
-import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Concat
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Continuity
@@ -20,10 +19,11 @@ Letting the reference point `v · (s ± h·i) + z₀` approach an interior point
 of the segment from the two sides as `h → 0⁺`, the two limits of the index integral differ
 by exactly `1`.
 
-For a *closed* piecewise-`C¹` curve one of whose pieces is a straight segment, if the rest of the
-curve avoids an interior point `p` of that piece (hypothesis `hp`), the non-segment contribution is
-continuous at `p`, so the winding number of the whole curve differs by exactly `1` between the two
-sides of the segment near `p`: it is one larger on the side to the left of the direction of travel.
+For a *closed* absolutely continuous curve one of whose pieces is a straight segment, if the rest
+of the curve avoids an interior point `p` of that piece (hypothesis `hp`), the non-segment
+contribution is continuous at `p`, so the winding number of the whole curve differs by exactly `1`
+between the two sides of the segment near `p`: it is one larger on the side to the left of the
+direction of travel.
 
 ## Main results
 
@@ -32,8 +32,8 @@ sides of the segment near `p`: it is one larger on the side to the left of the d
   number at an interior point, from the left and from the right.
 * `TauCeti.Contour.tendsto_windingNumber_segment_sub` — the difference of
   the winding numbers tends to `1`.
-* `TauCeti.Contour.exists_forall_windingNumber_eq_add_one_of_eqOn_segment` — **a closed curve
-  differs by one across a straight piece**.
+* `AbsolutelyContinuousOnInterval.exists_forall_windingNumber_eq_add_one_of_eqOn_segment` — **a
+  closed curve differs by one across a straight piece**.
 
 ## References
 
@@ -164,7 +164,7 @@ private theorem convex_ball_inter_halfSpace_gt (p v : ℂ) (r σ : ℝ) :
   exact (convex_ball p r).inter ((convex_halfSpace_gt hlin _).translate_preimage_right _)
 
 private theorem exists_ball_forall_notMem_image_of_eqOn_segment {Γ : ℝ → ℂ}
-    (hΓ : IsPiecewiseC1On Γ a c) (hbc : b ≤ c)
+    (hΓ : AbsolutelyContinuousOnInterval Γ a c) (hbc : b ≤ c)
     (hseg : EqOn Γ (fun t : ℝ ↦ v * (t : ℂ) + z₀) (Icc a b)) (hv : v ≠ 0) (hs : s ∈ Ioo a b)
     (hp : v * s + z₀ ∉ Γ '' Icc b c) :
     ∃ r > 0, ∀ w ∈ ball (v * s + z₀) r,
@@ -192,7 +192,7 @@ private theorem exists_ball_forall_notMem_image_of_eqOn_segment {Γ : ℝ → �
   · exact hball hw hmem'
 
 private theorem windingNumber_eq_of_mem_ball_of_mul_im_pos {Γ : ℝ → ℂ} {p : ℂ} {r : ℝ}
-    (hΓ : IsPiecewiseC1On Γ a c) (hclosed : Γ a = Γ c)
+    (hΓ : AbsolutelyContinuousOnInterval Γ a c) (hclosed : Γ a = Γ c)
     (hoff : ∀ w ∈ ball p r, ((w - p) / v).im ≠ 0 → w ∉ Γ '' uIcc a c) (σ : ℝ) :
     ∀ w₁ ∈ ball p r, ∀ w₂ ∈ ball p r,
       0 < σ * ((w₁ - p) / v).im → 0 < σ * ((w₂ - p) / v).im →
@@ -202,14 +202,14 @@ private theorem windingNumber_eq_of_mem_ball_of_mul_im_pos {Γ : ℝ → ℂ} {p
     intro w hw
     have hw2 : 0 < σ * ((w - p) / v).im := hw.2
     exact hoff w hw.1 fun h0 ↦ hw2.ne' (by rw [h0, mul_zero])
-  exact hΓ.absolutelyContinuousOnInterval.windingNumber_eq_of_mem_connectedComponentIn hclosed
+  exact hΓ.windingNumber_eq_of_mem_connectedComponentIn hclosed
     ((convex_ball_inter_halfSpace_gt p v r σ).isPreconnected.subset_connectedComponentIn
       ⟨hw₂, h₂⟩ hDsub ⟨hw₁, h₁⟩)
 
 /-- The winding number of a curve which is a straight segment on `[a, b]` is the sum of the
 winding number of that segment and of the rest of the curve, about a point off the whole curve. -/
 private theorem windingNumber_eq_segment_add_of_notMem {Γ : ℝ → ℂ} {w : ℂ}
-    (hΓ : IsPiecewiseC1On Γ a c) (hab : a ≤ b) (hbc : b ≤ c)
+    (hΓ : AbsolutelyContinuousOnInterval Γ a c) (hab : a ≤ b) (hbc : b ≤ c)
     (hseg : EqOn Γ (fun t : ℝ ↦ v * (t : ℂ) + z₀) (Icc a b)) (hw : w ∉ Γ '' uIcc a c) :
     windingNumber Γ a c w
       = windingNumber (fun t : ℝ ↦ v * (t : ℂ) + z₀) a b w + windingNumber Γ b c w := by
@@ -219,8 +219,7 @@ private theorem windingNumber_eq_segment_add_of_notMem {Γ : ℝ → ℂ} {w : �
   have hbc' : uIcc b c ⊆ uIcc a c := by
     rw [uIcc_of_le hbc, uIcc_of_le (hab.trans hbc)]
     exact Icc_subset_Icc hab le_rfl
-  rw [(hΓ.mono hab').absolutelyContinuousOnInterval.windingNumber_concat
-    (hΓ.mono hbc').absolutelyContinuousOnInterval (fun h ↦ hw (image_mono hab' h))
+  rw [(hΓ.mono hab').windingNumber_concat (hΓ.mono hbc') (fun h ↦ hw (image_mono hab' h))
     (fun h ↦ hw (image_mono hbc' h))]
   congr 1
   refine windingNumber_congr_curve fun t ht ↦ hseg ?_
@@ -228,12 +227,13 @@ private theorem windingNumber_eq_segment_add_of_notMem {Γ : ℝ → ℂ} {w : �
   exact Ioo_subset_Icc_self ht
 
 /-- **The winding numbers on the two sides of a straight piece differ by one in the limit.** Let `Γ`
-be a piecewise-`C¹` curve on `[a, c]` which on `[a, b]` is the straight segment `t ↦ v · t + z₀`,
-and let `p = v · s + z₀` with `s ∈ (a, b)` be a point of that segment not visited by the rest of
-the curve. If the points `v (s ± h i) + z₀` avoid the curve for small `h > 0`, the winding number at
-the `+` point minus that at the `-` point tends to `1` as `h → 0⁺`. -/
+be an absolutely continuous curve on `[a, c]` which on `[a, b]` is the straight segment
+`t ↦ v · t + z₀`, and let `p = v · s + z₀` with `s ∈ (a, b)` be a point of that segment not
+visited by the rest of the curve. If the points `v (s ± h i) + z₀` avoid the curve for small
+`h > 0`, the winding number at the `+` point minus that at the `-` point tends to `1` as
+`h → 0⁺`. -/
 private theorem tendsto_windingNumber_sub_of_eqOn_segment {Γ : ℝ → ℂ}
-    (hΓ : IsPiecewiseC1On Γ a c) (hbc : b ≤ c)
+    (hΓ : AbsolutelyContinuousOnInterval Γ a c) (hbc : b ≤ c)
     (hseg : EqOn Γ (fun t : ℝ ↦ v * (t : ℂ) + z₀) (Icc a b)) (hv : v ≠ 0) (hs : s ∈ Ioo a b)
     (hp : v * s + z₀ ∉ Γ '' Icc b c)
     (hadd : ∀ᶠ h : ℝ in 𝓝[>] 0, v * (s + h * I) + z₀ ∉ Γ '' uIcc a c)
@@ -254,10 +254,10 @@ private theorem tendsto_windingNumber_sub_of_eqOn_segment {Γ : ℝ → ℂ}
       windingNumber_eq_segment_add_of_notMem hΓ hab.le hbc hseg h₂]
     ring
   refine Tendsto.congr' h_eq ?_
-  have hΓbc : IsPiecewiseC1On Γ b c := hΓ.mono (by
+  have hΓbc : AbsolutelyContinuousOnInterval Γ b c := hΓ.mono (by
     rw [uIcc_of_le hbc, uIcc_of_le (hab.le.trans hbc)]
     exact Icc_subset_Icc hab.le le_rfl)
-  have hrest := (hΓbc.absolutelyContinuousOnInterval.tendsto_windingNumber_add_smul_sub
+  have hrest := (hΓbc.tendsto_windingNumber_add_smul_sub
     (z := v * s + z₀) (by rwa [uIcc_of_le hbc]) (v * I)).mono_left
     (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
   have hpos (h : ℝ) : v * (s + h * I) + z₀ = v * s + z₀ + h • (v * I) := by
@@ -269,18 +269,24 @@ private theorem tendsto_windingNumber_sub_of_eqOn_segment {Γ : ℝ → ℂ}
   simp only [← hpos, ← hneg] at hrest
   simpa using (tendsto_windingNumber_segment_sub (z₀ := z₀) hv hs).add hrest
 
-/-- **A closed curve jumps by one across a straight piece.** Let `Γ` be a closed piecewise-`C¹`
-curve on `[a, c]` which on `[a, b]` is the straight segment `t ↦ v · t + z₀`, and let
+/-- **A closed curve jumps by one across a straight piece.** Let `Γ` be a closed absolutely
+continuous curve on `[a, c]` which on `[a, b]` is the straight segment `t ↦ v · t + z₀`, and let
 `p = v · s + z₀` with `s ∈ (a, b)` be a point of that segment not visited by the rest of the curve.
 Then on a small disc about `p` the winding number takes one value on the side to the left of the
 direction of travel and the value one less on the side to the right. -/
-theorem exists_forall_windingNumber_eq_add_one_of_eqOn_segment {Γ : ℝ → ℂ}
-    (hΓ : IsPiecewiseC1On Γ a c) (hclosed : Γ a = Γ c) (hbc : b ≤ c)
-    (hseg : EqOn Γ (fun t : ℝ ↦ v * (t : ℂ) + z₀) (Icc a b)) (hv : v ≠ 0) (hs : s ∈ Ioo a b)
+theorem _root_.AbsolutelyContinuousOnInterval.exists_forall_windingNumber_eq_add_one_of_eqOn_segment
+    {Γ : ℝ → ℂ} (hΓ : AbsolutelyContinuousOnInterval Γ a c) (hclosed : Γ a = Γ c) (hbc : b ≤ c)
+    (hseg : EqOn Γ (fun t : ℝ ↦ v * (t : ℂ) + z₀) (Icc a b)) (hs : s ∈ Ioo a b)
     (hp : v * s + z₀ ∉ Γ '' Icc b c) :
     ∃ r > 0, ∀ w₁ ∈ ball (v * s + z₀) r, ∀ w₂ ∈ ball (v * s + z₀) r,
       0 < ((w₁ - (v * s + z₀)) / v).im → ((w₂ - (v * s + z₀)) / v).im < 0 →
         windingNumber Γ a c w₁ = windingNumber Γ a c w₂ + 1 := by
+  -- For `v = 0` the closed curve would return to `z₀ = Γ a` after the segment, against `hp`.
+  have hv : v ≠ 0 := by
+    rintro rfl
+    exact hp ⟨c, ⟨hbc, le_rfl⟩, by
+      rw [← hclosed, hseg ⟨le_rfl, (hs.1.trans hs.2).le⟩]
+      simp⟩
   obtain ⟨r, hr, hoff⟩ :=
     exists_ball_forall_notMem_image_of_eqOn_segment hΓ hbc hseg hv hs hp
   refine ⟨r, hr, ?_⟩
@@ -315,7 +321,7 @@ theorem exists_forall_windingNumber_eq_add_one_of_eqOn_segment {Γ : ℝ → ℂ
         (1 : ℂ) < 1 :=
     h_tend (Metric.ball_mem_nhds (1 : ℂ) one_pos)
   obtain ⟨h, hh_near, hh_pos, hh_lt⟩ := (h_near.and h_small).exists
-  have h_jump := hΓ.absolutelyContinuousOnInterval.windingNumber_eq_add_intCast_of_dist_lt
+  have h_jump := hΓ.windingNumber_eq_add_intCast_of_dist_lt
     (k := 1) hclosed (h_off_add h hh_pos hh_lt) (h_off_sub h hh_pos hh_lt)
     (by simpa using hh_near)
   intro w₁ hw₁ w₂ hw₂ h₁ h₂

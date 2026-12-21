@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Transvection.Basic
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.Algebra.Algebra
@@ -93,6 +94,8 @@ finitely many vectors.
   `TauCeti.ContinuousRep.range_toContRepresentation`: a continuous representation is determined
   by its operators, and the Mathlib continuous representations arising this way are those with
   jointly continuous action.
+* `TauCeti.ContinuousRep.continuous_toContRepresentation`: on a finite-dimensional normed space,
+  the operators depend continuously on the group element in the operator norm.
 * `TauCeti.ContinuousRep.finite_range`: a continuous representation on a finite carrier has
   finite image.
 * `TauCeti.ContinuousRep.isClosed_ker`: a continuous representation of a group on a Hausdorff
@@ -428,6 +431,21 @@ theorem toContRepresentation_trivial :
   (rfl)
 
 end ContRepresentation
+
+section FiniteDimensional
+
+variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup V]
+  [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+
+/-- **Operator-norm continuity in finite dimensions.** On a finite-dimensional normed space, the
+operators of a jointly continuous representation depend continuously on the group element in the
+operator norm: there the norm topology is that of pointwise convergence (`continuous_clm_apply`),
+and the orbits are continuous. -/
+theorem continuous_toContRepresentation (ρ : ContinuousRep Γ 𝕜 V) :
+    Continuous ρ.toContRepresentation :=
+  continuous_clm_apply.2 ρ.continuous_orbit
+
+end FiniteDimensional
 
 section Matrix
 
@@ -813,17 +831,17 @@ variable {Γ A M : Type*} [Monoid Γ] [TopologicalSpace Γ] [CommRing A] [Topolo
 /-- **Extension of scalars to the coefficient ring itself is trivial**: `A ⊗[A] M ≅ M` through
 `TensorProduct.lid`, equivariantly and homeomorphically. -/
 def baseChangeSelfIso (ρ : ContinuousRep Γ A M) : Iso (ρ.baseChange A) ρ :=
-  .ofEquiv (.mk (TensorProduct.lid A M) fun g => by ext; simp)
+  .ofEquiv ρ.toRepresentation.baseChangeSelfEquiv
 
 @[simp]
 theorem baseChangeSelfIso_tmul (ρ : ContinuousRep Γ A M) (a : A) (x : M) :
     ρ.baseChangeSelfIso (a ⊗ₜ x) = a • x :=
-  TensorProduct.lid_tmul x a
+  ρ.toRepresentation.baseChangeSelfEquiv_tmul a x
 
 @[simp]
 theorem baseChangeSelfIso_symm_apply (ρ : ContinuousRep Γ A M) (x : M) :
     ρ.baseChangeSelfIso.symm x = 1 ⊗ₜ x :=
-  TensorProduct.lid_symm_apply x
+  ρ.toRepresentation.baseChangeSelfEquiv_symm_apply x
 
 end BaseChangeSelf
 

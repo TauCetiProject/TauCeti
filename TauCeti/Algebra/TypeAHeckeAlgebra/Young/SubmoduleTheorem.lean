@@ -97,7 +97,7 @@ theorem parabolicEigenSum_smul_eq_smul_youngPolytabloid
     basisTw_repr_parabolicEigenSum_levelParabolicSet_colIndex_smul_youngPermutationModuleBasis
       q (colSuperstandard μ) (-(↑q⁻¹ : R))
   rw [← youngPolytabloid_def] at hc
-  rw [hv, Submodule.coe_smul_of_tower, map_smul, Finsupp.smul_apply, hc, smul_eq_mul, mul_one]
+  rw [hv, Submodule.coe_smul_of_tower, map_smul, smul_apply, hc, smul_eq_mul, mul_one]
 
 /-- **The submodule theorem for Hecke Specht modules.** Over a field, a Hecke submodule of the
 Young permutation module either contains the polytabloid submodule or is orthogonal to it for

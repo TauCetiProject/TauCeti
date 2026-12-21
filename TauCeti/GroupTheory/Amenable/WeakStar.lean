@@ -41,6 +41,9 @@ Følner sets.
   ones taking the value `1` at `1`.
 * `TauCeti.Mean.isCompact_range_toWeakDual`: the means form a weak-* compact subset of the dual
   unit ball; hence `Mean G` is a compact Hausdorff space.
+* `TauCeti.Mean.convex_range_toWeakDual`: the means form a convex subset of the weak-* dual.
+* `TauCeti.Mean.instContinuousEval`: evaluation `(m, f) ↦ m f` is jointly continuous for the
+  weak-* topology on means and the norm topology on `UCB G`.
 * `TauCeti.Mean.tendsto_iff_forall_apply_tendsto`: weak-* convergence of means is convergence at
   every function.
 * `TauCeti.Mean.isCompact_setOf_isLeftInvariant`: the left-invariant means form a compact set.
@@ -96,6 +99,17 @@ theorem mem_range_toWeakDual_iff {φ : WeakDual ℝ (UCB G)} :
   rw [this, mem_range_toContinuousLinearMap_iff]
   simp [WeakDual.toStrongDual_apply]
 
+/-- The means form a convex subset of the weak-* dual of `UCB G`. -/
+theorem convex_range_toWeakDual :
+    Convex ℝ (Set.range (toWeakDual : Mean G → WeakDual ℝ (UCB G))) := by
+  have h : Set.range (toWeakDual : Mean G → WeakDual ℝ (UCB G)) =
+      StrongDual.toWeakDual.toLinearMap '' Set.range (toContinuousLinearMap : Mean G → _) := by
+    -- `toWeakDual` is by definition `StrongDual.toWeakDual` after `toContinuousLinearMap`.
+    rw [← Set.range_comp]
+    rfl
+  rw [h]
+  exact convex_range_toContinuousLinearMap.linear_image _
+
 /-- The means lie in the closed unit ball of the dual of `UCB G`. -/
 theorem range_toWeakDual_subset_closedBall :
     Set.range (toWeakDual : Mean G → WeakDual ℝ (UCB G)) ⊆
@@ -136,11 +150,15 @@ theorem isEmbedding_toWeakDual : IsEmbedding (toWeakDual : Mean G → WeakDual �
 theorem continuous_toWeakDual : Continuous (toWeakDual : Mean G → WeakDual ℝ (UCB G)) :=
   isEmbedding_toWeakDual.continuous
 
-/-- Evaluation of means at a fixed function is weak-* continuous. -/
-instance : ContinuousEvalConst (Mean G) (UCB G) ℝ where
-  continuous_eval_const f := by
-    simpa only [Function.comp_def, id_eq, toWeakDual_apply] using
-      (WeakDual.continuous_eval continuous_id f).comp continuous_toWeakDual
+/-- Evaluation `(m, f) ↦ m f` is jointly continuous for the weak-* topology on means and the
+supremum norm on `UCB G`. Evaluation at a fixed function is weak-* continuous, and all means are
+`1`-Lipschitz, so a small change of the function changes every mean by little. -/
+instance instContinuousEval : ContinuousEval (Mean G) (UCB G) ℝ where
+  continuous_eval := by
+    have hconst (f : UCB G) : Continuous fun m : Mean G => m f := by
+      simpa only [Function.comp_def, id_eq, toWeakDual_apply] using
+        (WeakDual.continuous_eval continuous_id f).comp continuous_toWeakDual
+    exact continuous_prod_of_continuous_lipschitzWith' _ 1 (fun m => m.lipschitzWith) hconst
 
 instance : T2Space (Mean G) :=
   isEmbedding_toWeakDual.t2Space

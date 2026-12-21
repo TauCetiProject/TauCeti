@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Octonion.Automorphism
 public import TauCeti.RepresentationTheory.Intertwining.Cancellation
+public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -45,6 +46,9 @@ seven-dimensional representations `v ∘ ρ`.
 
 * `TauCeti.Octonion.isSemisimpleRepresentation_octonionRep_iff`
 * `TauCeti.Octonion.nonempty_octonionRep_equiv_iff`
+* `TauCeti.Octonion.imaginaryRep_apply_eq_one_iff`: `imaginaryRep ρ` is a faithful image of `ρ`.
+* `TauCeti.Octonion.isInvariantForm_imaginaryRep_polarBilin_restrict`: `imaginaryRep ρ` preserves
+  the polar form of the norm on the imaginary octonions.
 
 ## References
 
@@ -74,11 +78,38 @@ def imaginaryRep (ρ : Γ →* automorphismGroup R (Octonion R)) :
     Representation R Γ (imaginary R) :=
   LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (restrictImaginary.comp ρ)
 
+/-- The action of `imaginaryRep ρ` at `γ` is the restriction of `ρ γ` to the imaginary
+octonions. -/
+theorem imaginaryRep_apply (ρ : Γ →* automorphismGroup R (Octonion R)) (γ : Γ) :
+    imaginaryRep ρ γ = (restrictImaginary (ρ γ) : imaginary R ≃ₗ[R] imaginary R).toLinearMap :=
+  (rfl)
+
 /-- The action of `imaginaryRep ρ` at `γ` evaluates the automorphism `ρ γ`. -/
 @[simp]
 theorem coe_imaginaryRep_apply (ρ : Γ →* automorphismGroup R (Octonion R)) (γ : Γ)
     (x : imaginary R) : (imaginaryRep ρ γ x : Octonion R) = (ρ γ).val x := by
   simp [imaginaryRep]
+
+/-- **`imaginaryRep ρ` is a faithful image of `ρ`**: `γ` acts trivially on the imaginary
+octonions exactly when `ρ γ` is the identity, since an automorphism of `𝕆` is determined by its
+restriction to the imaginary octonions (`TauCeti.Octonion.restrictImaginary_injective`). -/
+theorem imaginaryRep_apply_eq_one_iff (ρ : Γ →* automorphismGroup R (Octonion R)) (γ : Γ) :
+    imaginaryRep ρ γ = 1 ↔ ρ γ = 1 := by
+  rw [← restrictImaginary_injective.eq_iff, map_one]
+  refine ⟨fun h ↦ LinearEquiv.ext fun x ↦ Subtype.ext ?_,
+    fun h ↦ LinearMap.ext fun x ↦ Subtype.ext ?_⟩
+  · simpa using congrArg Subtype.val (LinearMap.congr_fun h x)
+  · simpa using congrArg Subtype.val (LinearEquiv.congr_fun h x)
+
+/-- **`v ∘ ρ` is orthogonal**: the representation `imaginaryRep ρ` preserves the polar form of the
+norm restricted to the imaginary octonions. -/
+theorem isInvariantForm_imaginaryRep_polarBilin_restrict
+    (ρ : Γ →* automorphismGroup R (Octonion R)) :
+    Representation.IsInvariantForm (imaginaryRep ρ)
+      (LinearMap.BilinForm.restrict (QuadraticMap.polarBilin (normQuadraticForm R))
+        (imaginary R)) :=
+  Representation.isInvariantForm_iff.2 fun γ x y => by
+    simp [polar_map_of_mem_automorphismGroup (ρ γ).property]
 
 variable [Invertible (2 : R)]
 

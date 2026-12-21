@@ -38,9 +38,10 @@ and `t > max(Q(N/q²), 5, p)` is a prime dividing `q + 1`. Since `t` divides nei
 
 These are the first steps of Khare and Wintenberger's proof (Lemma 6.3(i)) that a locally
 good-dihedral residual representation has non-solvable image with projective image other than
-`A₅`. The rest of that proof, which uses Dickson's classification of finite subgroups of `PGL₂`
-over an algebraic closure of `𝔽_p` and the arithmetic of the quadratic fields unramified outside
-the ramification of `ρ`, is not done here.
+`A₅`. The rest of that proof uses Dickson's classification of finite subgroups of `PGL₂` over an
+algebraic closure of `𝔽_p` and the arithmetic of the quadratic fields unramified outside the
+ramification of `ρ`; its group-theoretic part is in
+`TauCeti.NumberTheory.GaloisRepresentation.GoodDihedral.Solvable`.
 
 ## Main statements
 
@@ -100,7 +101,8 @@ theorem exists_orderOf_mk_eq_pow [CommRing K] {ρ : G →* GL (Fin 2) K}
   -- Its order is a nontrivial divisor of `t ^ a`, the order of `ψ`.
   have hdvd : orderOf (ψ x ^ (q - 1)) ∣ t ^ a := by
     refine (orderOf_pow_dvd _).trans (orderOf_dvd_of_pow_eq_one ?_)
-    rw [← hψ, ← MonoidHom.pow_apply, pow_orderOf_eq_one, MonoidHom.one_apply]
+    rw [← hψ]
+    exact DFunLike.congr_fun (pow_orderOf_eq_one ψ) x
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow ht).1 hdvd
   refine ⟨x, j, Nat.pos_of_ne_zero fun hj0 ↦ hx ?_, hord.trans hj⟩
   exact orderOf_eq_one_iff.1 (by rw [hj, hj0, pow_zero])
@@ -176,12 +178,7 @@ theorem span_range_comp_subtype_eq_top (h : ρ.IsGoodDihedralAt ι p N q)
     (hφ : ∀ x, ρ (φ * ι q x * φ⁻¹) = ρ (ι q x) ^ q) {H : Subgroup G} (hι : ∀ x, ι q x ∈ H)
     (hφH : φ ∈ H) :
     Submodule.span K (Set.range fun g : H ↦ (ρ g : Matrix (Fin 2) (Fin 2) K)) = ⊤ := by
-  obtain ⟨ψ, hψq, B, hB⟩ := h.exists_pow_ne_self
-  -- Some `ψ x` differs from `ψ x ^ q`, since `ψ ^ q ≠ ψ`.
-  obtain ⟨x, hx⟩ : ∃ x, ψ x ^ q ≠ ψ x := by
-    contrapose! hψq
-    ext1 x
-    simp [hψq x]
+  obtain ⟨ψ, x, hx, B, hB⟩ := h.exists_apply_pow_ne_apply
   -- `ρ(ι_q x)` has the eigenvalue `ψ x`, whose `q`-th power is the other eigenvalue `ψ x ^ q`.
   refine MonoidHom.span_range_eq_top_of_map_conj_eq_pow
     (u := (Units.coeHom (Matrix (Fin 2) (Fin 2) K)).comp (ρ.comp H.subtype))

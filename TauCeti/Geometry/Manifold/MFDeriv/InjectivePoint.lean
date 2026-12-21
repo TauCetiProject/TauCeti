@@ -21,7 +21,9 @@ characterizes the simple curves among the nonconstant closed pseudoholomorphic c
 condition under which the transversality theory of moduli spaces of curves applies.
 
 An injective point is always a point of differentiability
-(`TauCeti.IsInjectivePoint.mdifferentiableAt`), as the definition intends.
+(`TauCeti.IsInjectivePoint.mdifferentiableAt`), as the definition intends. For an injective map
+the injective points are exactly the points with injective derivative
+(`Function.Injective.isInjectivePoint_iff`).
 
 Injective points compose: if `x` is an injective point of `f` and `f x` one of `g`, then `x` is
 an injective point of `g ∘ f` (`TauCeti.IsInjectivePoint.comp`). Every point is an injective point
@@ -92,6 +94,12 @@ theorem isInjectivePoint_iff :
     exact ⟨fun hy ↦ h.eq_of_apply_eq hy, fun hy ↦ hy ▸ rfl⟩
   · have hy' : y ∈ f ⁻¹' {f x} := hy
     rwa [h.2] at hy'
+
+/-- For an injective map, the injective points are exactly the points where the manifold derivative
+is injective. -/
+theorem _root_.Function.Injective.isInjectivePoint_iff (hf : Injective f) :
+    IsInjectivePoint I I' f x ↔ Injective (mfderiv I I' f x) :=
+  ⟨fun h ↦ h.injective_mfderiv, fun h ↦ ⟨h, fun _ hy ↦ hf hy⟩⟩
 
 theorem isSomewhereInjective_iff :
     IsSomewhereInjective I I' f ↔ ∃ x, IsInjectivePoint I I' f x :=

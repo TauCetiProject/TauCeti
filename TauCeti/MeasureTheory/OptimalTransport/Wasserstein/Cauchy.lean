@@ -20,8 +20,9 @@ This includes zero scale, where the laws are Dirac masses.
 
 A positive-scale Cauchy law has no finite `p`-moment in this range. Thus its finite-distance
 component is not the usual finite-moment space: it contains all translates of the law,
-although none of those translates has finite moment. The distance formula exercises the
-extended Wasserstein and quantile APIs without imposing moment hypotheses.
+although none of those translates has finite moment. Conversely, a positive-scale Cauchy law is
+at infinite distance from every probability law with a finite first moment. The distance formula
+exercises the extended Wasserstein and quantile APIs without imposing moment hypotheses.
 
 The unequal-scale case follows from the quantile formula: the difference of the quantiles
 contains a nonzero multiple of the standard Cauchy quantile, which is not integrable.
@@ -62,7 +63,7 @@ theorem wassersteinEDist_cauchyMeasure_eq_top_of_scale_ne {p : ℝ≥0∞} (hp :
   let Q := (cauchyMeasure 0 1).quantile
   let D := fun t ↦ (cauchyMeasure m γ).quantile t - (cauchyMeasure n δ).quantile t
   have hD : Integrable D U := by
-    exact memLp_one_iff_integrable.mp <|
+    exact memLp_one_iff_integrable.mp <| (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 <|
       lt_of_le_of_lt (eLpNorm_le_eLpNorm_of_exponent_le hp)
         (by simpa [D, U, wassersteinEDist_eq_eLpNorm_quantile_sub hp] using
           (lt_top_iff_ne_top.mpr hfin))
@@ -109,5 +110,17 @@ theorem hasFiniteMoment_cauchyMeasure_iff {p : ℝ≥0∞} (hp : 1 ≤ p)
   rw [hasFiniteMoment_iff_wassersteinEDist_dirac_ne_top measurable_edist m,
     ← cauchyMeasure_zero_scale m, wassersteinEDist_cauchyMeasure_ne_top_iff hp]
   exact eq_comm
+
+/-- A Cauchy law of positive scale is at infinite `p`-Wasserstein distance from every probability
+law with a finite first moment, for every `p ≥ 1`, since it has no finite first moment itself. -/
+theorem wassersteinEDist_cauchyMeasure_eq_top_of_hasFiniteMoment {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 0) {ν : Measure ℝ} [IsProbabilityMeasure ν]
+    (hν : HasFiniteMoment 1 ν) :
+    wassersteinEDist p (cauchyMeasure x₀ γ) ν = ∞ := by
+  refine eq_top_mono (wassersteinEDist_mono_exponent hp _ _) ?_
+  by_contra h
+  rw [wassersteinEDist_comm measurable_edist] at h
+  exact hγ ((hasFiniteMoment_cauchyMeasure_iff le_rfl x₀ γ).1
+    ((hasFiniteMoment_iff_wassersteinEDist_ne_top_of_hasFiniteMoment measurable_edist hν).2 h))
 
 end TauCeti

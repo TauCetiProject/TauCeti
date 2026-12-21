@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
+public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
 
 /-!
 # Weight spaces by corestriction to a monoid algebra
@@ -21,6 +23,9 @@ makes `V` an `R[X]`-comodule. The resulting comodule decomposes into the weight 
 
 `TauCeti.DiagonalizableGroup.weightSpace V π x` is the `x`-weight submodule of the corestricted
 comodule, and `V` is the internal direct sum of these submodules.
+
+Pulling the coefficient functional of `x` on `R[X]` back along `π` gives an element of the
+convolution algebra of `C`; it acts on `V` as the projection onto the `x`-weight submodule.
 
 When `X` is a commutative group, `C` is the coordinate bialgebra of an affine group scheme `G`,
 and `π` underlies a bialgebra morphism, it is the coordinate morphism of a homomorphism
@@ -45,13 +50,30 @@ specialization to the adjoint representation.
   direct sum of its weight submodules.**
 * `TauCeti.DiagonalizableGroup.finite_setOf_weightSpace_ne_bot`: a comodule that is finitely
   generated as a module has finitely many nonzero weight submodules after corestriction.
+* `TauCeti.DiagonalizableGroup.exists_weightSpace_ne_bot`: a nontrivial comodule has a nonzero
+  weight submodule after corestriction.
 * `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp`: pushing the characters forward
   along `q : X →* Y` sums the weight submodules over the fibres of `q`.
+* `TauCeti.DiagonalizableGroup.orthogonalIdempotents_convPrecomp_monoidCoeff`: the coefficient
+  functionals of `R[X]`, pulled back along `π`, are orthogonal idempotents for convolution.
+* `TauCeti.DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff`: convolution by the
+  pulled-back coefficient functional of `x` is the `x`-weight projection, and
+  `TauCeti.DiagonalizableGroup.range_convolutionAction_convPrecomp_monoidCoeff`: its image is the
+  `x`-weight submodule.
+* `TauCeti.DiagonalizableGroup.convolutionAction_convPrecomp_of_mem_weightSpace`: convolution by
+  any linear functional on `R[X]`, pulled back along `π`, multiplies an `x`-weight vector by the
+  value of the functional at `x`.
+* `TauCeti.DiagonalizableGroup.eq_of_forall_rTensor_convolutionAction_eq`: an element of `V ⊗ N`
+  is determined by its images under the weight projections of `V`.
 * `TauCeti.DiagonalizableGroup.mem_weightSpace_iff_endOfPoint`: the universal point detects
   membership in a weight space.
+* `TauCeti.DiagonalizableGroup.map_mem_weightSpace`: a comodule morphism preserves weight vectors.
 * `TauCeti.DiagonalizableGroup.weightSpace_eq_comap_of_injective`: an injective comodule morphism
   pulls the weight submodules of its target back to those of its source; for a subcomodule this is
   `TauCeti.DiagonalizableGroup.weightSpace_subcomodule`.
+* `TauCeti.DiagonalizableGroup.weightSpace_eq_map_of_surjective`: a surjective comodule morphism
+  maps the weight submodules of its source onto those of its target; for a quotient by a
+  subcomodule this is `TauCeti.DiagonalizableGroup.weightSpace_quotient`.
 * `TauCeti.DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace`: a monoid-algebra point acts on
   the `x`-weight submodule by multiplication by its value on `x`; for a commutative group `X`,
   this is the corresponding action of a point of `D(X)`.
@@ -125,12 +147,31 @@ theorem isInternal_weightSpace (π : C →ₗc[R] MonoidAlgebra R X) :
   letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
   Comodule.isInternal_weightSpace R X V
 
+/-- The weight projections of the comodule corestricted along `π` are contractions of the original
+coaction: the projection onto the `x`-weight submodule contracts the coaction against the
+functional taking the coefficient of `x` after `π`. -/
+theorem coactComponent_monoidCoeff_comp (π : C →ₗc[R] MonoidAlgebra R X) (x : X) (v : V) :
+    letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+    Comodule.coactComponent ((Comodule.monoidCoeff R X x).comp π.toLinearMap) v =
+      Comodule.weightProj R X V x v := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  rw [Comodule.weightProj_apply, Comodule.corestrict_coact_apply,
+    LinearMap.tensorComponent_map, LinearMap.id_apply, Comodule.coactComponent_apply]
+
 /-- **A comodule that is finitely generated as a module has only finitely many nonzero weight
 submodules after corestriction.** -/
 theorem finite_setOf_weightSpace_ne_bot [Module.Finite R V] (π : C →ₗc[R] MonoidAlgebra R X) :
     {x : X | weightSpace V π x ≠ ⊥}.Finite :=
   letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
   Comodule.finite_setOf_weightSpace_ne_bot R X V
+
+/-- **A nontrivial comodule has a nonzero weight submodule after corestriction.** -/
+theorem exists_weightSpace_ne_bot [Nontrivial V] (π : C →ₗc[R] MonoidAlgebra R X) :
+    ∃ x, weightSpace V π x ≠ ⊥ := by
+  by_contra! h
+  have htop := (isInternal_weightSpace V π).submodule_iSup_eq_top
+  rw [iSup_eq_bot.mpr h] at htop
+  exact bot_ne_top htop
 
 /-- **Pushing the characters forward along a monoid homomorphism collects weight submodules.** For
 `q : X →* Y`, the `y`-weight submodule after corestricting along `R[q] ∘ π` is the sum of the
@@ -176,6 +217,108 @@ theorem weightSpace_mapDomainBialgHom_comp [Monoid X] {Y : Type*} [Monoid Y]
     exact hcomp x
 
 end Decomposition
+
+section Convolution
+
+variable {R : Type*} [CommSemiring R]
+variable {C : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+variable {X : Type*}
+variable {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R C V]
+
+open WithConv
+
+/-- **The pulled-back coefficient functionals are orthogonal idempotents.** Pulling back the
+coefficient functional of each `x` along a coalgebra morphism `π : C → R[X]` gives a family of
+orthogonal idempotents in the convolution algebra of `C`. -/
+theorem orthogonalIdempotents_convPrecomp_monoidCoeff (π : C →ₗc[R] MonoidAlgebra R X) :
+    OrthogonalIdempotents fun x : X ↦ π.convPrecomp (toConv (Comodule.monoidCoeff R X x)) :=
+  (Comodule.orthogonalIdempotents_toConv_monoidCoeff R X).map π.convPrecomp.toRingHom
+
+variable (V) in
+/-- Convolution by the pullback along `π` of the coefficient functional of `x` is the projection
+onto the `x`-weight component of the comodule corestricted along `π`. -/
+theorem convolutionAction_convPrecomp_monoidCoeff (π : C →ₗc[R] MonoidAlgebra R X) (x : X) :
+    letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+    Comodule.convolutionAction (M := V) (π.convPrecomp (toConv (Comodule.monoidCoeff R X x))) =
+      Comodule.weightProj R X V x := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  ext v
+  rw [Comodule.convolutionAction_apply, Comodule.weightProj_apply,
+    Comodule.corestrict_coact_apply, LinearMap.tensorComponent_map, LinearMap.id_apply]
+  simp
+
+/-- Convolution by the pullback along `π` of the coefficient functional of `x` maps into the
+`x`-weight submodule. -/
+theorem convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace
+    (π : C →ₗc[R] MonoidAlgebra R X) (x : X) (v : V) :
+    Comodule.convolutionAction (π.convPrecomp (toConv (Comodule.monoidCoeff R X x))) v ∈
+      weightSpace V π x := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  rw [convolutionAction_convPrecomp_monoidCoeff, weightSpace_eq_comoduleWeightSpace]
+  exact Comodule.weightProj_mem_weightSpace _ _
+
+/-- Convolution by the pullback along `π` of the coefficient functional of `x` fixes the
+`x`-weight submodule. -/
+theorem convolutionAction_convPrecomp_monoidCoeff_of_mem {π : C →ₗc[R] MonoidAlgebra R X}
+    {x : X} {v : V} (hv : v ∈ weightSpace V π x) :
+    Comodule.convolutionAction (π.convPrecomp (toConv (Comodule.monoidCoeff R X x))) v = v := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  rw [weightSpace_eq_comoduleWeightSpace] at hv
+  rw [convolutionAction_convPrecomp_monoidCoeff]
+  exact Comodule.weightProj_of_mem hv
+
+/-- Convolution by the pullback along `π` of the coefficient functional of `x` kills the
+`y`-weight submodule when `x ≠ y`. -/
+theorem convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne {π : C →ₗc[R] MonoidAlgebra R X}
+    {x y : X} (hne : x ≠ y) {v : V} (hv : v ∈ weightSpace V π y) :
+    Comodule.convolutionAction (π.convPrecomp (toConv (Comodule.monoidCoeff R X x))) v = 0 := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  rw [weightSpace_eq_comoduleWeightSpace] at hv
+  rw [convolutionAction_convPrecomp_monoidCoeff]
+  exact Comodule.weightProj_of_mem_of_ne hne hv
+
+/-- **Convolution by a functional pulled back along `π` multiplies an `x`-weight vector by the
+value of the functional at `x`.** For the coefficient functionals this gives the two cases
+`convolutionAction_convPrecomp_monoidCoeff_of_mem` and
+`convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne`. -/
+theorem convolutionAction_convPrecomp_of_mem_weightSpace {π : C →ₗc[R] MonoidAlgebra R X}
+    {x : X} {v : V} (hv : v ∈ weightSpace V π x) (ψ : MonoidAlgebra R X →ₗ[R] R) :
+    Comodule.convolutionAction (π.convPrecomp (toConv ψ)) v =
+      ψ (MonoidAlgebra.single x 1) • v := by
+  have h := LinearMap.tensorComponent_map ψ (LinearMap.id : V →ₗ[R] V) π.toLinearMap
+    (Comodule.coact (R := R) (C := C) v)
+  rw [mem_weightSpace.mp hv, LinearMap.tensorComponent_tmul, LinearMap.id_apply] at h
+  rw [Comodule.convolutionAction_apply, h]
+  simp
+
+variable (V) in
+/-- **The image of convolution by the pullback along `π` of the coefficient functional of `x` is
+the `x`-weight submodule.** -/
+theorem range_convolutionAction_convPrecomp_monoidCoeff (π : C →ₗc[R] MonoidAlgebra R X)
+    (x : X) :
+    LinearMap.range (Comodule.convolutionAction (M := V)
+        (π.convPrecomp (toConv (Comodule.monoidCoeff R X x)))) =
+      weightSpace V π x := by
+  refine le_antisymm ?_ fun v hv ↦ ⟨v, convolutionAction_convPrecomp_monoidCoeff_of_mem hv⟩
+  rintro _ ⟨v, rfl⟩
+  exact convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace π x v
+
+/-- **A tensor is determined by its weight components.** Two elements of `V ⊗ N` with the same
+image under `p ⊗ id`, for every weight projection `p` of `V`, are equal. The projection onto the
+`x`-weight submodule is convolution by the pullback along `π` of the coefficient functional of
+`x`. -/
+theorem eq_of_forall_rTensor_convolutionAction_eq (π : C →ₗc[R] MonoidAlgebra R X)
+    {N : Type*} [AddCommMonoid N] [Module R N] {y y' : V ⊗[R] N}
+    (h : ∀ x, (Comodule.convolutionAction (M := V)
+        (π.convPrecomp (toConv (Comodule.monoidCoeff R X x)))).rTensor N y =
+      (Comodule.convolutionAction (M := V)
+        (π.convPrecomp (toConv (Comodule.monoidCoeff R X x)))).rTensor N y') : y = y' := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  refine Comodule.eq_of_forall_rTensor_weightProj_eq (G := X) fun x ↦ ?_
+  rw [← convolutionAction_convPrecomp_monoidCoeff V π x]
+  exact h x
+
+end Convolution
 
 section Points
 
@@ -244,6 +387,22 @@ variable {X : Type*}
 variable {V W : Type*} [AddCommMonoid V] [Module R V] [Comodule R C V]
   [AddCommMonoid W] [Module R W] [Comodule R C W]
 
+/-- A comodule morphism sends the `x`-weight submodule of its source into the `x`-weight submodule
+of its target. -/
+theorem map_mem_weightSpace (π : C →ₗc[R] MonoidAlgebra R X) (f : Comodule.Hom R C V W) {x : X}
+    {v : V} (hv : v ∈ weightSpace V π x) : f v ∈ weightSpace W π x := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  let : Comodule R (MonoidAlgebra R X) W := Comodule.Corestrict (M := W) π
+  rw [weightSpace_eq_comoduleWeightSpace] at hv ⊢
+  exact (Comodule.corestrictHom π f).map_mem_weightSpace hv
+
+/-- A comodule morphism maps the `x`-weight submodule of its source into the `x`-weight submodule
+of its target. -/
+theorem map_weightSpace_le (π : C →ₗc[R] MonoidAlgebra R X) (f : Comodule.Hom R C V W) (x : X) :
+    (weightSpace V π x).map f.toLinearMap ≤ weightSpace W π x := by
+  rintro _ ⟨v, hv, rfl⟩
+  exact map_mem_weightSpace π f hv
+
 /-- **An injective comodule morphism identifies the weight submodules of its source with the
 preimages of those of its target.** Corestricted along `π`, the morphism commutes with the weight
 projections, and an injective one detects when a vector is fixed by them. -/
@@ -257,6 +416,19 @@ theorem weightSpace_eq_comap_of_injective (π : C →ₗc[R] MonoidAlgebra R X)
   exact (Comodule.corestrictHom π f).weightSpace_eq_comap_of_injective
     (fun a b h ↦ hf (by simpa only [Comodule.corestrictHom_apply] using h)) x
 
+/-- **A surjective comodule morphism maps the weight submodules of its source onto those of its
+target.** Corestricted along `π`, the morphism commutes with the weight projections, so a weight
+vector of the target is the image of the weight component of any of its preimages. -/
+theorem weightSpace_eq_map_of_surjective (π : C →ₗc[R] MonoidAlgebra R X)
+    (f : Comodule.Hom R C V W) (hf : Function.Surjective f) (x : X) :
+    weightSpace W π x = (weightSpace V π x).map f.toLinearMap := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  let : Comodule R (MonoidAlgebra R X) W := Comodule.Corestrict (M := W) π
+  rw [weightSpace_eq_comoduleWeightSpace, weightSpace_eq_comoduleWeightSpace,
+    ← Comodule.corestrictHom_toLinearMap π f]
+  exact (Comodule.corestrictHom π f).weightSpace_eq_map_of_surjective
+    (fun w ↦ by simpa only [Comodule.corestrictHom_apply] using hf w) x
+
 variable [Module.Flat R C]
 
 /-- The weight submodules of a subcomodule, with its inherited coaction, are the traces on it of
@@ -269,15 +441,32 @@ theorem weightSpace_subcomodule (N : Subcomodule R C V) (π : C →ₗc[R] Monoi
 
 end Subcomodule
 
+section Quotient
+
+variable {R : Type*} [CommRing R]
+variable {C : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+variable {X : Type*}
+variable {V : Type*} [AddCommGroup V] [Module R V] [Comodule R C V]
+
+/-- The weight submodules of the quotient by a subcomodule are the images of the weight submodules
+of the ambient comodule. -/
+@[simp]
+theorem weightSpace_quotient (N : Subcomodule R C V) (π : C →ₗc[R] MonoidAlgebra R X) (x : X) :
+    weightSpace (V ⧸ N.toSubmodule) π x = (weightSpace V π x).map N.toSubmodule.mkQ := by
+  rw [weightSpace_eq_map_of_surjective π N.mkQ N.mkQ_surjective x, Subcomodule.mkQ_toLinearMap]
+
+end Quotient
+
 section MatrixCoefficient
 
-variable {R C X W : Type*} [CommRing R]
+variable {R C X W : Type*}
 
 /-- Under `π`, a matrix coefficient of an `x`-weight vector `w` becomes the multiple `φ w • x` of
 the basis element `x` of `R[X]`. -/
-theorem map_matrixCoefficient_of_mem_weightSpace [AddCommMonoid C] [Module R C] [Coalgebra R C]
-    [AddCommMonoid W] [Module R W] [Comodule R C W] (π : C →ₗc[R] MonoidAlgebra R X)
-    {x : X} {w : W} (hw : w ∈ weightSpace W π x) (φ : Module.Dual R W) :
+theorem map_matrixCoefficient_of_mem_weightSpace [CommSemiring R] [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] [AddCommMonoid W] [Module R W] [Comodule R C W]
+    (π : C →ₗc[R] MonoidAlgebra R X) {x : X} {w : W} (hw : w ∈ weightSpace W π x)
+    (φ : Module.Dual R W) :
     π (Comodule.matrixCoefficient (R := R) (C := C) φ w) = φ w • MonoidAlgebra.single x 1 := by
   rw [mem_weightSpace] at hw
   let _ : Comodule R (MonoidAlgebra R X) W := Comodule.Corestrict π
@@ -287,9 +476,9 @@ theorem map_matrixCoefficient_of_mem_weightSpace [AddCommMonoid C] [Module R C] 
 
 /-- Under `π`, every matrix coefficient lies in the span of the weights whose weight spaces are
 nonzero. -/
-theorem map_matrixCoefficient_mem_span_single [AddCommMonoid C] [Module R C] [Coalgebra R C]
-    [AddCommMonoid W] [Module R W] [Comodule R C W] (π : C →ₗc[R] MonoidAlgebra R X)
-    (φ : Module.Dual R W) (w : W) :
+theorem map_matrixCoefficient_mem_span_single [CommSemiring R] [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] [AddCommMonoid W] [Module R W] [Comodule R C W]
+    (π : C →ₗc[R] MonoidAlgebra R X) (φ : Module.Dual R W) (w : W) :
     π (Comodule.matrixCoefficient (R := R) (C := C) φ w) ∈
       Submodule.span R
         ((fun x ↦ MonoidAlgebra.single x (1 : R)) '' {x | weightSpace W π x ≠ ⊥}) := by
@@ -309,9 +498,9 @@ theorem map_matrixCoefficient_mem_span_single [AddCommMonoid C] [Module R C] [Co
 
 /-- If every vector of a finite free comodule has weight `x`, the determinant of its coefficient
 matrix restricts to the character `x ^ n`, where `n` is the rank. -/
-theorem map_det_coefficientMatrix_of_forall_mem_weightSpace [CommRing C] [Bialgebra R C]
-    [CommMonoid X] [AddCommMonoid W] [Module R W] [Comodule R C W] {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (π : C →ₐc[R] MonoidAlgebra R X) {x : X}
+theorem map_det_coefficientMatrix_of_forall_mem_weightSpace [CommRing R] [CommRing C]
+    [Bialgebra R C] [CommMonoid X] [AddCommMonoid W] [Module R W] [Comodule R C W] {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (π : C →ₐc[R] MonoidAlgebra R X) {x : X}
     (hW : ∀ w : W, w ∈ weightSpace W π.toCoalgHom x) (b : Module.Basis ι R W) :
     π (Comodule.coefficientMatrix (C := C) b).det =
       MonoidAlgebra.single (x ^ Fintype.card ι) 1 := by
@@ -324,7 +513,7 @@ theorem map_det_coefficientMatrix_of_forall_mem_weightSpace [CommRing C] [Bialge
       Finsupp.single_apply]
     rcases eq_or_ne i j with rfl | hij
     · simp
-    · simp [hij, hij.symm]
+    · simp [hij]
   rw [← BialgHom.coe_toAlgHom, AlgHom.map_det, AlgHom.mapMatrix_apply, hmap, Matrix.det_diagonal,
     Finset.prod_const, Finset.card_univ, MonoidAlgebra.single_pow, one_pow]
 

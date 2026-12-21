@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Basic
-import TauCeti.MeasureTheory.Constructions.Cylinder.FullShift
 
 /-!
-# Translations, rotation and limits of lozenge Gibbs measures
+# Translations and rotation of lozenge Gibbs measures
 
 A permutation `π` of the edges of the triangular lattice that carries faces to faces (there is a
 permutation `σ` of the faces with `π e ∈ (σ f).edges ↔ e ∈ f.edges`) acts on configurations by
@@ -21,16 +20,6 @@ three are such permutations (`TauCeti.IsLozengeGibbs.map_vadd`, `TauCeti.IsLozen
 Since `ρ` commutes with the translations up to `ρ` on the translation vector, it also preserves
 translation invariance, hence `𝒢_inv`
 (`TauCeti.map_edgePermConfig_rot_mem_lozengeGibbsInvariant`).
-
-A measure whose cylinder masses are the limits of those of lozenge Gibbs measures is lozenge
-Gibbs (`TauCeti.isLozengeGibbs_of_tendsto`): the empty cylinder gives mass one, the cylinder
-identities pass to the limit, and the configurations that are not plane tilings are covered by the
-countably many cylinders on the three edges of a face that do not have exactly one edge there,
-each null for every measure carried by plane tilings. The measures along the way need not be
-lozenge Gibbs: probability measures carried by plane tilings that satisfy each cylinder identity
-from some point on suffice (`TauCeti.isLozengeGibbs_of_tendsto_of_eventually`). Translation
-invariance passes to such limits too (`TauCeti.vaddInvariantMeasure_of_tendsto`), since a
-translate of a cylinder is a cylinder and a finite measure is determined by its cylinders.
 
 ## Main statements
 
@@ -45,12 +34,6 @@ translate of a cylinder is a cylinder and a finite measure is determined by its 
 * `TauCeti.ergodicVAdd_map_edgePermConfig_rot`: `ρ` preserves ergodicity under the translations.
 * `TauCeti.edgePermConfig_rot_decide_k_eq`: `ρ` carries the frozen configuration of direction `k`
   to that of direction `k + 1`.
-* `TauCeti.isLozengeGibbs_of_tendsto`: they are preserved by limits of cylinder probabilities.
-* `TauCeti.isLozengeGibbs_of_tendsto_of_eventually`: a limit of cylinder probabilities of
-  probability measures carried by plane tilings, each cylinder identity holding eventually, is
-  lozenge Gibbs.
-* `TauCeti.vaddInvariantMeasure_of_tendsto`: a finite limit of cylinder probabilities of
-  translation-invariant measures is translation invariant.
 
 ## References
 
@@ -195,108 +178,5 @@ theorem ergodicVAdd_map_edgePermConfig_rot {μ : Measure (TriEdge → Bool)}
     simp
   rw [hpre]
   exact hT.quasiMeasurePreserving.preimage_ae_eq (hinv (latticeRot w))
-
-/-! ### Limits of cylinder probabilities -/
-
-/-- The configurations that meet a face `f` in other than exactly one edge lie in the cylinder on
-the three edges of `f` of a pattern `p` with other than exactly one edge. -/
-private theorem setOf_not_isTiling_subset :
-    {ω : TriEdge → Bool | ¬ IsTiling univ {e | ω e = true}} ⊆
-      ⋃ (f : TriFace) (p : Fin 3 → Bool) (_ : ¬ ∃! k, p k = true),
-        {η | ∀ e ∈ f.edges, η e = p e.k} := by
-  intro ω hω
-  rw [mem_ofPred_eq, isTiling_univ_setOf_iff, not_forall] at hω
-  obtain ⟨f, hf⟩ := hω
-  refine mem_iUnion.2 ⟨f, mem_iUnion.2 ⟨fun k => ω (f.edge k), mem_iUnion.2 ⟨hf,
-    fun e he => ?_⟩⟩⟩
-  simp only
-  rw [TriFace.mem_edges_iff_edge_eq.1 he]
-
-/-- A cylinder on the three edges of a face of a pattern with other than exactly one edge
-contains no plane tiling, so it is null for every measure carried by plane tilings. -/
-private theorem measure_cylinder_face_eq_zero {μ : Measure (TriEdge → Bool)}
-    (h : μ {ω | ¬IsTiling univ {e | ω e = true}} = 0) (f : TriFace) {p : Fin 3 → Bool}
-    (hp : ¬ ∃! k, p k = true) :
-    μ {η | ∀ e ∈ f.edges, η e = p e.k} = 0 := by
-  refine measure_mono_null (fun η hη => ?_) h
-  intro hηt
-  apply hp
-  have hk : ∀ k, η (f.edge k) = p k := fun k => by
-    simpa using hη _ (f.edge_mem_edges k)
-  simpa [hk] using isTiling_univ_setOf_iff.1 hηt f
-
-/-- **Limits of cylinder probabilities satisfying the cylinder identities eventually are lozenge
-Gibbs**: if, along a non-trivial filter, the measures `μ k` are eventually probability measures
-carried by plane tilings, each cylinder identity of lozenge Gibbs measures eventually holds for
-them, and the masses of all cylinders under `μ k` converge to their masses under `ν`, then `ν` is
-lozenge Gibbs. Unlike `TauCeti.isLozengeGibbs_of_tendsto`, the `μ k` need not be lozenge Gibbs:
-each cylinder identity is only required from some point on, depending on the identity, as for the
-uniform measures on the tilings of growing tori. -/
-theorem isLozengeGibbs_of_tendsto_of_eventually {ι : Type*} {l : Filter ι} [l.NeBot]
-    {μ : ι → Measure (TriEdge → Bool)} (hprob : ∀ᶠ k in l, IsProbabilityMeasure (μ k))
-    (htil : ∀ᶠ k in l, μ k {ω | ¬IsTiling univ {e | ω e = true}} = 0)
-    (hcyl : ∀ (F E : Finset TriEdge) (ω ω' : TriEdge → Bool),
-      IsTiling univ {e | ω e = true} → IsTiling univ {e | ω' e = true} →
-      (∀ e ∉ F, ω e = ω' e) →
-      (∀ e ∈ F, ∀ (f : TriFace) (e' : TriEdge), e ∈ f.edges → e' ∈ f.edges → e' ∈ E) →
-      ∀ᶠ k in l, μ k {η | ∀ e ∈ E, η e = ω e} = μ k {η | ∀ e ∈ E, η e = ω' e})
-    {ν : Measure (TriEdge → Bool)}
-    (hν : ∀ (E : Finset TriEdge) (ω : TriEdge → Bool),
-      Tendsto (fun k => μ k {η | ∀ e ∈ E, η e = ω e}) l (𝓝 (ν {η | ∀ e ∈ E, η e = ω e}))) :
-    IsLozengeGibbs ν := by
-  refine isLozengeGibbs_iff.2 ⟨⟨?_⟩, ?_, fun F E ω ω' hω hω' hF hE => ?_⟩
-  · have h₁ := hν ∅ (fun _ => true)
-    simp only [Finset.notMem_empty, IsEmpty.forall_iff, implies_true, ofPred_true] at h₁
-    exact tendsto_nhds_unique h₁ <| tendsto_const_nhds.congr' <|
-      hprob.mono fun k hk => hk.measure_univ.symm
-  · refine measure_mono_null setOf_not_isTiling_subset ?_
-    refine measure_iUnion_null fun f => measure_iUnion_null fun p =>
-      measure_iUnion_null fun hp => ?_
-    exact tendsto_nhds_unique (hν f.edges fun e => p e.k) <| tendsto_const_nhds.congr' <|
-      htil.mono fun k hk => (measure_cylinder_face_eq_zero hk f hp).symm
-  · exact tendsto_nhds_unique (hν E ω) <| (hν E ω').congr' <|
-      (hcyl F E ω ω' hω hω' hF hE).mono fun k hk => hk.symm
-
-/-- **Lozenge Gibbs measures are preserved by limits of cylinder probabilities**: if, along a
-non-trivial filter, the masses of all cylinders under measures `μ k` that are eventually lozenge
-Gibbs converge to their masses under `ν`, then `ν` is lozenge Gibbs. -/
-theorem isLozengeGibbs_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
-    {μ : ι → Measure (TriEdge → Bool)} (hμ : ∀ᶠ k in l, IsLozengeGibbs (μ k))
-    {ν : Measure (TriEdge → Bool)}
-    (hν : ∀ (E : Finset TriEdge) (ω : TriEdge → Bool),
-      Tendsto (fun k => μ k {η | ∀ e ∈ E, η e = ω e}) l (𝓝 (ν {η | ∀ e ∈ E, η e = ω e}))) :
-    IsLozengeGibbs ν :=
-  isLozengeGibbs_of_tendsto_of_eventually (hμ.mono fun _ hk => hk.isProbabilityMeasure)
-    (hμ.mono fun _ hk => hk.measure_setOf_not_isTiling)
-    (fun _ _ _ _ hω hω' hF hE => hμ.mono fun _ hk => hk.cylinder hω hω' hF hE) hν
-
-/-- **Translation invariance is preserved by limits of cylinder probabilities**: if, along a
-non-trivial filter, the masses of all cylinders under translation-invariant measures `μ k` converge
-to their masses under a finite measure `ν`, then `ν` is translation invariant. -/
-theorem vaddInvariantMeasure_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
-    {μ : ι → Measure (TriEdge → Bool)} [∀ k, VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) (μ k)]
-    {ν : Measure (TriEdge → Bool)} [IsFiniteMeasure ν]
-    (hν : ∀ (E : Finset TriEdge) (ω : TriEdge → Bool),
-      Tendsto (fun k => μ k {η | ∀ e ∈ E, η e = ω e}) l (𝓝 (ν {η | ∀ e ∈ E, η e = ω e}))) :
-    VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) ν := by
-  classical
-  refine ⟨fun w A hA => ?_⟩
-  have hmap : ν.map (w +ᵥ ·) = ν := by
-    refine SymbolicDynamics.FullShift.measure_ext_of_cylinder fun E ω => ?_
-    -- The preimage of a cylinder under a translation is the cylinder of the translated pattern
-    -- on the translated window.
-    have hpre : (w +ᵥ ·) ⁻¹' SymbolicDynamics.FullShift.cylinder E ω =
-        {η | ∀ e ∈ E.image (-w +ᵥ ·), η e = ω (w +ᵥ e)} := by
-      ext η
-      simp [SymbolicDynamics.FullShift.mem_cylinder]
-    have hcyl : ∀ k, μ k {η | ∀ e ∈ E.image (-w +ᵥ ·), η e = ω (w +ᵥ e)} =
-        μ k {η | ∀ e ∈ E, η e = ω e} := fun k => by
-      rw [← hpre]
-      exact VAddInvariantMeasure.measure_preimage_vadd _
-        (SymbolicDynamics.FullShift.measurableSet_cylinder E ω)
-    rw [Measure.map_apply (measurable_const_vadd w)
-      (SymbolicDynamics.FullShift.measurableSet_cylinder E ω), hpre]
-    exact tendsto_nhds_unique ((hν _ _).congr hcyl) (hν E ω)
-  rw [← Measure.map_apply (measurable_const_vadd w) hA, hmap]
 
 end TauCeti

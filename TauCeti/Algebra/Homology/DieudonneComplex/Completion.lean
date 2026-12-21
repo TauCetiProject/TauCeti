@@ -66,6 +66,8 @@ the completion of the saturation of the `p`-completed de Rham complex of `B` (Bh
 * `TauCeti.DieudonneComplex.IsSaturated.toCompletion_f_apply_eq_zero_iff`: the kernel of `ρ_M`
   in degree `n` is `⋂_r Nʳ Mⁿ`.
 * `TauCeti.DieudonneComplex.IsSaturated.toCompletion_comp_completionMap`: `ρ` is natural.
+* `TauCeti.DieudonneComplex.IsSaturated.isIso_completionMap`: `W` takes isomorphisms to
+  isomorphisms.
 
 ## Implementation notes
 
@@ -489,6 +491,12 @@ include hK in
 lemma completionMap_comp (f : M ⟶ N) (g : N ⟶ K) :
     hM.completionMap hK (f ≫ g) = hM.completionMap hN f ≫ hN.completionMap hK g :=
   hom_ext <| hK.completion_hom_ext fun r ↦ by simp [hM.verschiebungQuotientMap_comp hN hK]
+
+/-- `W` takes isomorphisms to isomorphisms: `W(f)` is an isomorphism whenever `f` is. -/
+instance isIso_completionMap (f : M ⟶ N) [IsIso f] : IsIso (hM.completionMap hN f) :=
+  ⟨hN.completionMap hM (inv f),
+    by rw [← completionMap_comp, IsIso.hom_inv_id, completionMap_id],
+    by rw [← completionMap_comp, IsIso.inv_hom_id, completionMap_id]⟩
 
 /-- `ρ` is natural: `W(f) ∘ ρ_M = ρ_N ∘ f`. -/
 @[reassoc (attr := simp)]
