@@ -7,28 +7,30 @@ module
 
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-import Mathlib.Algebra.Group.Subgroup.Ker
-import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
 /-!
-# Base-change descent and splitting-character identities on topological groups
+# Base-change descent and splitting-character identities
 
-Let `q : G →ₜ* U` be a continuous quotient homomorphism between topological groups
-(in the CM-field application, `y ↦ y / ȳ` from the ideles `(𝔸 E)ˣ` onto the norm-one ideles
+Let `q : G →ₜ* U` be a continuous quotient homomorphism between topological groups (in the
+CM-field application, `y ↦ y / ȳ` from the ideles `(𝔸 E)ˣ` onto the norm-one ideles
 `unitary (𝔸 E)`), and let `P_G ⊆ G`, `P_U ⊆ U` be subsets satisfying `P_U ⊆ q '' P_G` (in the
-CM-field application, principal ideles and Hilbert's Theorem 90). This file proves:
+CM-field application, principal ideles and Hilbert's Theorem 90). Building on
+`ContinuousMonoidHom.liftOfIsQuotientMap`, this file proves:
 
-* `ContinuousMonoidHom.exists_comp_eq_of_ker_le`: a continuous character `ξ : G →ₜ* C` trivial on
-  `ker q` and on `P_G` descends to a continuous character `ν : U →ₜ* C` with `ν.comp q = ξ` that
-  is trivial on `P_U`.
-* `ContinuousMonoidHom.existsUnique_comp_eq_iff`: under `P_U ⊆ q '' P_G` and `∀ y ∈ P_G, ξ y = 1`,
-  there exists a unique `ν : U →ₜ* C` with `ν.comp q = ξ` and `∀ u ∈ P_U, ν u = 1` if and only if
-  `ξ` is trivial on `ker q`.
+* `ContinuousMonoidHom.exists_comp_eq_of_ker_le`: a continuous homomorphism `ξ : G →ₜ* C` trivial
+  on `ker q` and on `P_G` descends to a continuous homomorphism `ν : U →ₜ* C` with `ν.comp q = ξ`
+  that is trivial on `P_U`.
+* `ContinuousMonoidHom.existsUnique_comp_eq_iff`: under `Topology.IsQuotientMap q`,
+  `P_U ⊆ q '' P_G`, and `∀ y ∈ P_G, ξ y = 1`, there exists a unique `ν : U →ₜ* C` with
+  `ν.comp q = ξ` and `∀ u ∈ P_U, ν u = 1` if and only if `ξ` is trivial on `ker q`.
 * `ContinuousMonoidHom.existsUnique_comp_mul_zpow_neg_eq_iff`: given a fixed character
   `υ : G →ₜ* C` trivial on `P_G` and of order at most `2` on `ker q`, a character `χ : G →ₜ* C`
   trivial on `P_G` agrees with `υ ^ k` on `ker q` (for `k : ℤ`) if and only if there is a unique
   `ν : U →ₜ* C` trivial on `P_U` with `ν.comp q * υ ^ (-k) = χ`.
+* `ContinuousMonoidHom.compRightHom`, `ContinuousMonoidHom.compRightHom_apply`: precomposition
+  with `q : G →ₜ* U` as a monoid homomorphism `(U →ₜ* C) →* (G →ₜ* C)`.
 * `ContinuousMonoidHom.comp_mul_zpow_neg_add`,
   `ContinuousMonoidHom.comp_inv_mul_zpow_mul_zpow_neg`,
   `ContinuousMonoidHom.comp_mul_zpow_add_two_mul`,
@@ -36,7 +38,7 @@ CM-field application, principal ideles and Hilbert's Theorem 90). This file prov
   `ContinuousMonoidHom.comp_mul_pow_div_two_mul_zpow_neg`,
   `ContinuousMonoidHom.inv_comp_inv_mul_pow_div_two_mul_zpow_neg`: the algebraic identities for
   rank-`k` splitting characters `ν.comp q * υ ^ (-k)` under products, inverses, hyperbolic shifts
-  `k ↦ k + 2l`, signatures `n₊ - n₋`, and parity twists `ν * upsilonU1 ^ (n / 2)`.
+  `k ↦ k + 2l`, signatures `nPos - nNeg`, and parity twists `ν * upsilonU1 ^ (n / 2)`.
 
 ## Provenance
 
@@ -48,9 +50,8 @@ Adapted from `New.HeckeChar.exists_baseChange_eq`, `New.HeckeChar.exists_baseCha
 `grh/src/Lib/ClassField/HeckeCharacter/SplittingCharacters.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from CM-field idele class characters and
-`Circle` to arbitrary topological groups `G`, `U` (and topological group `C`, commutative in the
-splitting-character identities), an arbitrary quotient homomorphism `q : G →ₜ* U`, and integer
-ranks `k, l : ℤ`.
+`Circle` to arbitrary topological groups/monoids `G`, `U`, `C`, an arbitrary quotient
+homomorphism `q : G →ₜ* U`, and integer ranks `k, l : ℤ`.
 -/
 
 public section
@@ -60,7 +61,7 @@ namespace ContinuousMonoidHom
 section Descent
 
 variable {G U C : Type*} [Group G] [TopologicalSpace G]
-  [Group U] [TopologicalSpace U] [Group C] [TopologicalSpace C]
+  [Group U] [TopologicalSpace U] [Monoid C] [TopologicalSpace C]
 
 /-- **Base-change descent along a quotient homomorphism.** If `q : G →ₜ* U` is a quotient map,
 `P_U ⊆ q '' P_G`, and `ξ : G →ₜ* C` is trivial on `ker q` and on `P_G`, then `ξ` factors through
@@ -69,24 +70,16 @@ theorem exists_comp_eq_of_ker_le {q : G →ₜ* U} (hq : Topology.IsQuotientMap 
     {P_G : Set G} {P_U : Set U} (hP : P_U ⊆ q '' P_G)
     {ξ : G →ₜ* C} (hker : ∀ x : G, q x = 1 → ξ x = 1) (hξP : ∀ y ∈ P_G, ξ y = 1) :
     ∃ ν : U →ₜ* C, ν.comp q = ξ ∧ ∀ u ∈ P_U, ν u = 1 := by
-  have hsurj : Function.Surjective q := hq.surjective
-  have hker' : q.toMonoidHom.ker ≤ ξ.toMonoidHom.ker := fun x hx ↦ hker x hx
-  let ν₀ : U →* C := q.toMonoidHom.liftOfSurjective hsurj ⟨ξ.toMonoidHom, hker'⟩
-  have hν₀_q (x : G) : ν₀ (q x) = ξ x :=
-    q.toMonoidHom.liftOfRightInverse_comp_apply _ (Function.rightInverse_surjInv hsurj) _ x
-  have hν₀_cont : Continuous ν₀ :=
-    hq.continuous_iff.mpr (ξ.continuous_toFun.congr fun x ↦ (hν₀_q x).symm)
-  refine ⟨⟨ν₀, hν₀_cont⟩, ?_, ?_⟩
-  · ext x
-    exact hν₀_q x
-  · intro u hu
-    obtain ⟨y, hyP, rfl⟩ := hP hu
-    exact (hν₀_q y).trans (hξP y hyP)
+  have hker' : (q : G →* U).ker ≤ (ξ : G →* C).ker := fun x hx ↦ hker x hx
+  refine ⟨liftOfIsQuotientMap q hq ξ hker', liftOfIsQuotientMap_comp q hq ξ hker', ?_⟩
+  intro u hu
+  obtain ⟨y, hyP, rfl⟩ := hP hu
+  rw [liftOfIsQuotientMap_comp_apply, hξP y hyP]
 
 /-- **Uniqueness and characterization of base-change characters.** Under a quotient homomorphism
-`q : G →ₜ* U` with `P_U ⊆ q '' P_G`, a continuous character `ξ : G →ₜ* C` trivial on `P_G` factors
-uniquely through `q` via a continuous character trivial on `P_U` if and only if `ξ` is trivial on
-`ker q`. -/
+`q : G →ₜ* U` with `P_U ⊆ q '' P_G`, a continuous homomorphism `ξ : G →ₜ* C` trivial on `P_G`
+factors uniquely through `q` via a continuous homomorphism trivial on `P_U` if and only if `ξ` is
+trivial on `ker q`. -/
 theorem existsUnique_comp_eq_iff {q : G →ₜ* U} (hq : Topology.IsQuotientMap q)
     {P_G : Set G} {P_U : Set U} (hP : P_U ⊆ q '' P_G)
     {ξ : G →ₜ* C} (hξP : ∀ y ∈ P_G, ξ y = 1) :
@@ -96,17 +89,15 @@ theorem existsUnique_comp_eq_iff {q : G →ₜ* U} (hq : Topology.IsQuotientMap 
   · rintro ⟨ν, ⟨rfl, -⟩, -⟩ x hx
     simp [hx]
   · intro hker
+    have hker' : (q : G →* U).ker ≤ (ξ : G →* C).ker := fun x hx ↦ hker x hx
     obtain ⟨ν, hν_comp, hνP⟩ := exists_comp_eq_of_ker_le hq hP hker hξP
     refine ⟨ν, ⟨hν_comp, hνP⟩, fun ν' ⟨hν'_comp, _⟩ ↦ ?_⟩
-    ext u
-    obtain ⟨x, rfl⟩ := hq.surjective u
-    have h1 := DFunLike.congr_fun hν'_comp x
-    have h2 := DFunLike.congr_fun hν_comp x
-    exact h1.trans h2.symm
+    exact (liftOfIsQuotientMap_unique q hq ξ hker' ν' hν'_comp).trans
+      (liftOfIsQuotientMap_unique q hq ξ hker' ν hν_comp).symm
 
 end Descent
 
-section Splitting
+section SplittingDescent
 
 variable {G U C : Type*} [Group G] [TopologicalSpace G]
   [Group U] [TopologicalSpace U] [CommGroup C] [TopologicalSpace C] [IsTopologicalGroup C]
@@ -123,10 +114,8 @@ theorem existsUnique_comp_mul_zpow_neg_eq_iff {q : G →ₜ* U} (hq : Topology.I
     {χ : G →ₜ* C} (hχP : ∀ y ∈ P_G, χ y = 1) (k : ℤ) :
     (∀ x : G, q x = 1 → χ x = υ x ^ k) ↔
       ∃! ν : U →ₜ* C, ν.comp q * υ ^ (-k) = χ ∧ ∀ u ∈ P_U, ν u = 1 := by
-  have hzpow (x : G) : (υ ^ k) x = υ x ^ k :=
-    map_zpow (MonoidHom.mk' (fun f : G →ₜ* C ↦ f x) fun _ _ ↦ rfl) υ k
   have hP_prod : ∀ y ∈ P_G, (χ * υ ^ k) y = 1 := fun y hy ↦ by
-    rw [mul_apply, hzpow, hχP y hy, hυP y hy, one_zpow, one_mul]
+    rw [mul_apply, zpow_apply, hχP y hy, hυP y hy, one_zpow, one_mul]
   have hequiv : (∃! ν : U →ₜ* C, ν.comp q * υ ^ (-k) = χ ∧ ∀ u ∈ P_U, ν u = 1) ↔
       ∃! ν : U →ₜ* C, ν.comp q = χ * υ ^ k ∧ ∀ u ∈ P_U, ν u = 1 := by
     refine existsUnique_congr fun ν ↦ and_congr_left fun _ ↦ ?_
@@ -134,16 +123,28 @@ theorem existsUnique_comp_mul_zpow_neg_eq_iff {q : G →ₜ* U} (hq : Topology.I
   rw [hequiv, existsUnique_comp_eq_iff hq hP hP_prod]
   refine forall₂_congr fun x hx ↦ ?_
   have hυ_inv : (υ x)⁻¹ ^ k = υ x ^ k := by rw [hυ_sq x hx]
-  rw [mul_apply, hzpow x, mul_eq_one_iff_eq_inv, ← inv_zpow, hυ_inv]
+  rw [mul_apply, zpow_apply, mul_eq_one_iff_eq_inv, ← inv_zpow, hυ_inv]
+
+end SplittingDescent
+
+section SplittingAlgebra
+
+variable {G U C : Type*} [Monoid G] [TopologicalSpace G]
+  [Monoid U] [TopologicalSpace U] [CommGroup C] [TopologicalSpace C] [IsTopologicalGroup C]
+
+/-- Precomposition with `q : G →ₜ* U` as a monoid homomorphism `(U →ₜ* C) →* (G →ₜ* C)`. -/
+def compRightHom (q : G →ₜ* U) : (U →ₜ* C) →* (G →ₜ* C) :=
+  MonoidHom.mk' (fun f ↦ f.comp q) fun _ _ ↦ by ext; rfl
+
+@[simp]
+theorem compRightHom_apply (q : G →ₜ* U) (f : U →ₜ* C) : compRightHom q f = f.comp q := by
+  rfl
 
 /-- Product rule for splitting characters: multiplying `ν` at rank `k` and `ν'` at rank `l` yields
 `ν * ν'` at rank `k + l`. -/
 theorem comp_mul_zpow_neg_add (q : G →ₜ* U) (υ : G →ₜ* C) (ν ν' : U →ₜ* C) (k l : ℤ) :
     (ν * ν').comp q * υ ^ (-(k + l)) = (ν.comp q * υ ^ (-k)) * (ν'.comp q * υ ^ (-l)) := by
-  let Φ : (U →ₜ* C) →* (G →ₜ* C) :=
-    MonoidHom.mk' (fun f ↦ f.comp q) fun _ _ ↦ by ext; rfl
-  have hmul : (ν * ν').comp q = ν.comp q * ν'.comp q := Φ.map_mul ν ν'
-  rw [hmul, neg_add, zpow_add]
+  rw [← compRightHom_apply q, map_mul, compRightHom_apply, compRightHom_apply, neg_add, zpow_add]
   ac_rfl
 
 /-- Inversion rule for splitting characters: if `upsilonU1.comp q = υ ^ (2 : ℤ)`, then replacing
@@ -151,11 +152,8 @@ theorem comp_mul_zpow_neg_add (q : G →ₜ* U) (υ : G →ₜ* C) (ν ν' : U �
 theorem comp_inv_mul_zpow_mul_zpow_neg {q : G →ₜ* U} {υ : G →ₜ* C} {upsilonU1 : U →ₜ* C}
     (hυ1 : upsilonU1.comp q = υ ^ (2 : ℤ)) (ν : U →ₜ* C) (k : ℤ) :
     (ν⁻¹ * upsilonU1 ^ k).comp q * υ ^ (-k) = (ν.comp q * υ ^ (-k))⁻¹ := by
-  let Φ : (U →ₜ* C) →* (G →ₜ* C) :=
-    MonoidHom.mk' (fun f ↦ f.comp q) fun _ _ ↦ by ext; rfl
-  have hcomp : (ν⁻¹ * upsilonU1 ^ k).comp q = (ν.comp q)⁻¹ * (upsilonU1.comp q) ^ k :=
-    (Φ.map_mul ν⁻¹ (upsilonU1 ^ k)).trans (by rw [Φ.map_inv, Φ.map_zpow]; rfl)
-  rw [hcomp, hυ1, ← zpow_mul, mul_assoc, ← zpow_add]
+  rw [← compRightHom_apply q, map_mul, map_inv, map_zpow, compRightHom_apply, compRightHom_apply,
+    hυ1, ← zpow_mul, mul_assoc, ← zpow_add]
   have hexp : (2 : ℤ) * k + -k = k := by ring
   rw [hexp, mul_inv, zpow_neg, inv_inv]
 
@@ -164,11 +162,8 @@ while multiplying `ν` by `upsilonU1 ^ l` preserves the splitting character. -/
 theorem comp_mul_zpow_add_two_mul {q : G →ₜ* U} {υ : G →ₜ* C} {upsilonU1 : U →ₜ* C}
     (hυ1 : upsilonU1.comp q = υ ^ (2 : ℤ)) (ν : U →ₜ* C) (k l : ℤ) :
     (ν * upsilonU1 ^ l).comp q * υ ^ (-(k + 2 * l)) = ν.comp q * υ ^ (-k) := by
-  let Φ : (U →ₜ* C) →* (G →ₜ* C) :=
-    MonoidHom.mk' (fun f ↦ f.comp q) fun _ _ ↦ by ext; rfl
-  have hcomp : (ν * upsilonU1 ^ l).comp q = ν.comp q * (upsilonU1.comp q) ^ l :=
-    (Φ.map_mul ν (upsilonU1 ^ l)).trans (by rw [Φ.map_zpow]; rfl)
-  rw [hcomp, hυ1, ← zpow_mul, mul_assoc, ← zpow_add]
+  rw [← compRightHom_apply q, map_mul, map_zpow, compRightHom_apply, compRightHom_apply, hυ1,
+    ← zpow_mul, mul_assoc, ← zpow_add]
   have hexp : (2 : ℤ) * l + -(k + 2 * l) = -k := by ring
   rw [hexp]
 
@@ -178,10 +173,8 @@ theorem comp_mul_zpow_add_two_mul {q : G →ₜ* U} {υ : G →ₜ* C} {upsilonU
 theorem comp_pow_mul_zpow_neg_add {q : G →ₜ* U} {υ : G →ₜ* C} {upsilonU1 : U →ₜ* C}
     (hυ1 : upsilonU1.comp q = υ ^ (2 : ℤ)) (nPos nNeg : ℕ) :
     (upsilonU1 ^ nNeg).comp q * υ ^ (-((nPos + nNeg : ℕ) : ℤ)) = υ ^ (-((nPos : ℤ) - nNeg)) := by
-  let Φ : (U →ₜ* C) →* (G →ₜ* C) :=
-    MonoidHom.mk' (fun f ↦ f.comp q) fun _ _ ↦ by ext; rfl
-  have hcomp : (upsilonU1 ^ nNeg).comp q = (upsilonU1.comp q) ^ nNeg := Φ.map_pow upsilonU1 nNeg
-  rw [hcomp, hυ1, ← zpow_natCast (υ ^ (2 : ℤ)) nNeg, ← zpow_mul, ← zpow_add]
+  rw [← compRightHom_apply q, map_pow, compRightHom_apply, hυ1, ← zpow_natCast (υ ^ (2 : ℤ)) nNeg,
+    ← zpow_mul, ← zpow_add]
   congr 1
   push_cast
   ring
@@ -220,6 +213,6 @@ theorem inv_comp_inv_mul_pow_div_two_mul_zpow_neg {q : G →ₜ* U} {υ : G →�
   · ext x
     simp [mul_comm]
 
-end Splitting
+end SplittingAlgebra
 
 end ContinuousMonoidHom
