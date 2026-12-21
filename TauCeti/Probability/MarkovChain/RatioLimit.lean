@@ -98,11 +98,7 @@ theorem IsRecurrent.ae_tendsto_inv_visitCount_smul_sum [Countable α] (hx : κ.I
     (measurableSet_singleton x) (hx.ae_tendsto_inv_visitCount_smul_sum_dirac hh)] with w hw hhit
   obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp hhit
   obtain ⟨hinf, hlim⟩ := hw m hm.symm
-  -- No visit to `x` happens before the first entrance.
-  have h0 : visitCount w x m = 0 :=
-    (successiveVisit_eq_coe_iff (X := fun n (v : ℕ → α) => v n)).mp
-      (by rw [successiveVisit_zero]; exact hm.symm) |>.2
-  exact tendsto_inv_visitCount_smul_sum_of_shift h0 hinf hlim
+  exact tendsto_inv_visitCount_smul_sum_of_shift hinf hlim
 
 /-- **The ratio limit theorem.** Let `κ` be an irreducible kernel, recurrent at a state `x`, and
 let `μ` be an invariant measure, finite or not. For `μ`-integrable real functions `f` and `g` with

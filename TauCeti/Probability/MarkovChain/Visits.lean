@@ -145,9 +145,9 @@ theorem ae_shift_iterate_hittingAfter_of_ae_dirac {y : α} (hy : MeasurableSet (
     exact ae_smul_measure hp _
   filter_upwards [(ae_restrict_iff' hS).1 hfuture] with x hx m hm
   have hσx : σ x = m := by simpa only [σ, successiveVisit_zero] using hm
-  have hpx := hx (hσx ▸ WithTop.coe_ne_top)
-  rw [stoppedValue, hσx] at hpx
-  exact_mod_cast hpx
+  -- The stopped value at `σ x = m` is the `m`-fold shift: unfold `untopA` on the cast of `m`.
+  simpa only [stoppedValue, hσx, WithTop.untopA, ← ENat.some_eq_natCast, WithTop.untopD_coe]
+    using hx (hσx ▸ WithTop.coe_ne_top)
 
 /-- **The number of visits has a geometric tail.** For every initial measure `ν`, the path measure
 gives the event that the chain is at `y` more than `k` times the mass `ℙ_ν(H_y < ∞) · ρ_y ^ k`,

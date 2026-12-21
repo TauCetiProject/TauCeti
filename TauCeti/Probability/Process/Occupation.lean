@@ -17,7 +17,7 @@ The expected occupation count is the sum of the individual visit probabilities.
 Deleting finitely many initial observations does not change a limiting visit frequency.
 This pathwise fact allows occupation limits to pass through a finite entrance time.
 The same holds for partial sums of an observable divided by the number of visits to a state
-that the path visits infinitely often, when the deleted prefix avoids that state.
+that the path visits infinitely often.
 The count `visitCount x y n` includes times zero through `n - 1`; shifting once gives the
 positive-time convention, counting times one through `n`.
 -/
@@ -67,13 +67,13 @@ theorem tendsto_visitCount_shift_iterate_div_iff (x : ℕ → α) (y : α) (k : 
   | succ k ih =>
     simpa only [Function.iterate_succ_apply'] using (hone ((shift α)^[k] x)).trans ih
 
-/-- **Partial sums against visit counts through a finite entrance time.** Let the first `m`
-values of a path avoid `y`, and let the path shifted by `m` visit `y` infinitely often. If, along
-the shifted path, the partial sums of `h` divided by the number of visits to `y` tend to `L`, then
-the same holds along the original path: the deleted prefix adds no visits, and its fixed sum
-becomes negligible against the growing visit count. -/
+/-- **Partial sums against visit counts through a finite prefix.** Let the path shifted by `m`
+visit `y` infinitely often. If, along the shifted path, the partial sums of `h` divided by the
+number of visits to `y` tend to `L`, then the same holds along the original path: the deleted
+prefix adds a fixed number of visits and a fixed sum, both negligible against the growing visit
+count. -/
 theorem tendsto_inv_visitCount_smul_sum_of_shift {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] {x : ℕ → α} {y : α} {m : ℕ} (h0 : visitCount x y m = 0)
+    [NormedSpace ℝ E] {x : ℕ → α} {y : α} {m : ℕ}
     (hx : {n | (shift α)^[m] x n = y}.Infinite) {h : α → E} {L : E}
     (hL : Tendsto (fun n => (visitCount ((shift α)^[m] x) y n : ℝ)⁻¹ •
       ∑ k ∈ Finset.range n, h ((shift α)^[m] x k)) atTop (𝓝 L)) :
@@ -81,14 +81,23 @@ theorem tendsto_inv_visitCount_smul_sum_of_shift {E : Type*} [SeminormedAddCommG
   have hv : (shift α)^[m] x = fun i => x (m + i) :=
     funext fun i => by rw [shift_iterate_apply, add_comm]
   rw [hv] at hx hL
-  have hinv : Tendsto (fun n => (visitCount (fun i => x (m + i)) y n : ℝ)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp
-      (tendsto_natCast_atTop_atTop.comp (tendsto_visitCount_atTop_of_infinite hx))
-  have hlim := (hinv.smul_const (∑ k ∈ Finset.range m, h (x k))).add hL
-  rw [zero_smul, zero_add] at hlim
+  have hN := tendsto_visitCount_atTop_of_infinite hx
+  -- With `c` visits in the prefix and `N` after it, the shifted average is rescaled by
+  -- `N / (N + c) → 1`.
+  have hinv : Tendsto (fun n => ((visitCount (fun i => x (m + i)) y n : ℝ) +
+      visitCount x y m)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right _ _
+      (tendsto_natCast_atTop_atTop.comp hN))
+  have hratio := (tendsto_natCast_div_add_atTop (visitCount x y m : ℝ)).comp hN
+  have hlim := (hinv.smul_const (∑ k ∈ Finset.range m, h (x k))).add (hratio.smul hL)
+  rw [zero_smul, zero_add, one_smul] at hlim
   rw [← tendsto_add_atTop_iff_nat m]
-  refine hlim.congr fun n => ?_
-  rw [add_comm n m, visitCount_add, h0, zero_add, Finset.sum_range_add, smul_add]
+  refine hlim.congr' ?_
+  filter_upwards [hN.eventually_ne_atTop 0] with n hn
+  have hn' : (visitCount (fun i => x (m + i)) y n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  simp only [Function.comp_apply]
+  rw [add_comm n m, visitCount_add, Finset.sum_range_add, smul_add, smul_smul, Nat.cast_add,
+    add_comm (visitCount x y m : ℝ), div_mul_eq_mul_div, mul_inv_cancel₀ hn', one_div]
 
 /-- The expected number of visits in the first `n` observations is the sum of their
 probabilities. The initial observation is included. A finite measure suffices. -/
