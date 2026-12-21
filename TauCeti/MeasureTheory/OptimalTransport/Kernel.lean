@@ -70,22 +70,17 @@ end ProbabilityTheory.Kernel
 
 open ProbabilityTheory
 
-/-- Extend an s-finite coupling by a Markov kernel coupling the fibre laws almost everywhere.
-Pairing each base coordinate with its fibre gives a coupling of the composition-products;
-projecting back to the base coordinates recovers the original joint law. -/
+/-- Extend an s-finite coupling by an s-finite kernel coupling the fibre laws almost everywhere.
+Pairing each base coordinate with its fibre gives a coupling of the composition-products. -/
 theorem TauCeti.IsCoupling.compProd {X Y S T : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     [MeasurableSpace S] [MeasurableSpace T] {μ : Measure X} {ν : Measure Y}
     {π : Measure (X × Y)} [SFinite π] {κ : Kernel X S} {η : Kernel Y T}
-    [IsSFiniteKernel κ] [IsSFiniteKernel η] {ξ : Kernel (X × Y) (S × T)} [IsMarkovKernel ξ]
+    [IsSFiniteKernel κ] [IsSFiniteKernel η] {ξ : Kernel (X × Y) (S × T)} [IsSFiniteKernel ξ]
     (hπ : IsCoupling π μ ν) (hξ : ∀ᵐ z ∂π, IsCoupling (ξ z) (κ z.1) (η z.2)) :
-    let γ := (π ⊗ₘ ξ).map fun z ↦ ((z.1.1, z.2.1), (z.1.2, z.2.2))
-    IsCoupling γ (μ ⊗ₘ κ) (ν ⊗ₘ η) ∧ γ.map (Prod.map Prod.fst Prod.fst) = π := by
+    IsCoupling ((π ⊗ₘ ξ).map fun z ↦ ((z.1.1, z.2.1), (z.1.2, z.2.2)))
+      (μ ⊗ₘ κ) (ν ⊗ₘ η) := by
   have h₁ : MeasurePreserving (Prod.map Prod.fst Prod.fst) (π ⊗ₘ ξ) (μ ⊗ₘ κ) :=
     hπ.measurePreserving_fst.compProd measurable_fst (hξ.mono fun _ hz ↦ hz.measurePreserving_fst)
   have h₂ : MeasurePreserving (Prod.map Prod.snd Prod.snd) (π ⊗ₘ ξ) (ν ⊗ₘ η) :=
     hπ.measurePreserving_snd.compProd measurable_snd (hξ.mono fun _ hz ↦ hz.measurePreserving_snd)
-  refine ⟨isCoupling_map_prodMk_of_measurePreserving h₁ h₂, ?_⟩
-  rw [Measure.map_map (measurable_fst.prodMap measurable_fst) (by fun_prop)]
-  have hproj : Prod.map Prod.fst Prod.fst ∘
-      (fun z : (X × Y) × S × T ↦ ((z.1.1, z.2.1), (z.1.2, z.2.2))) = Prod.fst := rfl
-  rw [hproj, ← Measure.fst, Measure.fst_compProd]
+  exact isCoupling_map_prodMk_of_measurePreserving h₁ h₂

@@ -171,6 +171,19 @@ theorem _root_.MeasureTheory.MeasurePreserving.compProd {T : Type*} [MeasurableS
     _ = (μ ⊗ₘ η.comap f hf.measurable).map (Prod.map f id) := by rw [compProd_congr heq]
     _ = ν ⊗ₘ η := by rw [map_prodMap_compProd_comap, hf.map_eq]
 
+/-- After pairing each base coordinate with its fibre in a composition-product with a Markov
+kernel, projecting onto both base coordinates recovers the original joint law. -/
+@[simp]
+theorem map_prodMap_fst_fst_map_compProd {X S T : Type*} [MeasurableSpace X]
+    [MeasurableSpace S] [MeasurableSpace T] (π : Measure (X × Y)) [SFinite π]
+    (ξ : Kernel (X × Y) (S × T)) [IsMarkovKernel ξ] :
+    ((π ⊗ₘ ξ).map fun z ↦ ((z.1.1, z.2.1), (z.1.2, z.2.2))).map
+      (Prod.map Prod.fst Prod.fst) = π := by
+  rw [map_map (measurable_fst.prodMap measurable_fst) (by fun_prop)]
+  have hproj : Prod.map Prod.fst Prod.fst ∘
+      (fun z : (X × Y) × S × T ↦ ((z.1.1, z.2.1), (z.1.2, z.2.2))) = Prod.fst := rfl
+  rw [hproj, ← Measure.fst, fst_compProd]
+
 /-- Pushing a kernel forward along `g` before pulling its input back along `f` pushes the second
 factor of the composition-product forward along `Prod.map id g`, with no s-finiteness assumption on
 the base measure `μ`. -/

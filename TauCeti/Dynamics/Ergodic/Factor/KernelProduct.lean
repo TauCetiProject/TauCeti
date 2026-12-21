@@ -13,8 +13,8 @@ import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 # Factor maps of a joint kernel law
 
 Under the product of the identity on the parameter and a state transformation, the coordinate
-projections of a joint kernel law are factor maps. The joint law and its state marginal are
-invariant when almost every kernel measure is invariant.
+projections of a joint kernel law are factor maps. The state marginal (the kernel mixture)
+is invariant when almost every kernel measure is invariant.
 -/
 
 public section

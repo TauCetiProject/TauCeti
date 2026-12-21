@@ -96,13 +96,13 @@ private theorem exists_isCoupling_prod_sq_transport_le (hw : Measurable w)
   have := hπ.isProbabilityMeasure_of_right
   have := hπ.swap.isProbabilityMeasure_right
   obtain ⟨ξ, hξ, hcouple, hcost⟩ := exists_kernel_sq_transport_le hw h (μ := ν) κ hε
-  obtain ⟨hγ, hfst⟩ := hπ.compProd (κ := Kernel.const X P) (η := κ)
+  have hγ := hπ.compProd (κ := Kernel.const X P) (η := κ)
     (ξ := ξ.comap Prod.snd measurable_snd) (by
       filter_upwards [hπ.measurePreserving_snd.quasiMeasurePreserving.ae hcouple] with z hz
       rw [Kernel.comap_apply, Kernel.const_apply]
       exact hz)
   rw [Measure.compProd_const] at hγ
-  refine ⟨_, hγ, hfst, ?_⟩
+  refine ⟨_, hγ, Measure.map_prodMap_fst_fst_map_compProd _ _, ?_⟩
   have hm : Measurable fun z : (X × Y) × X × Y ↦ w (z.1.2, z.2.2) := by fun_prop
   rw [lintegral_map hm (by fun_prop)]
   simp only [Prod.mk.eta]
@@ -136,24 +136,9 @@ private theorem sq_transport_prod_le (hw : Measurable w)
 
 end Step
 
-/-- The infimum of the scaled sum of squared mean costs over couplings of two target laws
-is bounded by the same sum for the pulled-back costs under any one source coupling.
-The costs need not be measurable: the one-sided change of variables suffices. -/
-theorem IsCoupling.sum_sq_transport_le_map {X Y X' Y' : Type*}
-    [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace X'] [MeasurableSpace Y']
-    {π : Measure (X × Y)} {μ : Measure X} {ν : Measure Y} {ι : Type*} [Fintype ι] {C : ℝ≥0∞}
-    {μ' : Measure X'} {ν' : Measure Y'} {f : X → X'} {g : Y → Y'}
-    (hπ : IsCoupling π μ ν) (hf : MeasurePreserving f μ μ') (hg : MeasurePreserving g ν ν')
-    (w : ι → X' × Y' → ℝ≥0∞) :
-    ⨅ γ, ⨅ _ : IsCoupling γ μ' ν', C * ∑ i, (∫⁻ z, w i z ∂γ) ^ 2 ≤
-      C * ∑ i, (∫⁻ z, w i (f z.1, g z.2) ∂π) ^ 2 := by
-  have hγ := hπ.map hf.measurable hg.measurable
-  rw [hf.map_eq, hg.map_eq] at hγ
-  refine iInf₂_le_of_le _ hγ (mul_le_mul_right (Finset.sum_le_sum fun i _ ↦ ?_) C)
-  exact pow_le_pow_left₀ (by positivity)
-    (lintegral_map_le (w i) (hf.measurable.prodMap hg.measurable).aemeasurable) 2
+universe u
 
-variable {ι : Type*} [fi : Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+variable {ι : Type u} [fi : Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
   {P : ∀ i, Measure (α i)} {w : ∀ i, α i → α i → ℝ≥0∞} {C : ℝ≥0∞}
 
 variable [∀ i, IsProbabilityMeasure (P i)] [∀ i, StandardBorelSpace (α i)]
@@ -169,6 +154,8 @@ theorem sum_sq_transport_pi_le (hw : ∀ i, Measurable (Function.uncurry (w i)))
     (Q : Measure (∀ i, α i)) [IsProbabilityMeasure Q] :
     ⨅ π, ⨅ _ : IsCoupling π (Measure.pi P) Q,
       C * ∑ i, (∫⁻ z, w i (z.1 i) (z.2 i) ∂π) ^ 2 ≤ klDiv Q (Measure.pi P) := by
+  have hmono {I : Type u} [Fintype I] : Monotone fun a : I → ℝ≥0∞ ↦ C * ∑ i, a i ^ 2 :=
+    fun _ _ h ↦ mul_le_mul_right (Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ zero_le (h i) 2) C
   revert α
   -- Make the family explicit so elaboration does not introduce it before induction.
   change ∀ (β : ι → Type _), _
@@ -183,7 +170,8 @@ theorem sum_sq_transport_pi_le (hw : ∀ i, Measurable (Function.uncurry (w i)))
       (fun i ↦ hv (f i)) (fun i ↦ h (f i)) (q.map e.symm)
     conv_rhs => rw [← hp.map_eq, ← hq.map_eq, Measure.klDiv_map_measurableEquiv]
     refine le_trans (le_iInf₂ fun π hπ ↦ ?_) hrec
-    refine (hπ.sum_sq_transport_le_map hp hq (fun i z ↦ v i (z.1 i) (z.2 i))).trans_eq ?_
+    refine (hπ.iInf_le_of_monotone_lintegral_map hp hq
+      (fun i z ↦ v i (z.1 i) (z.2 i)) hmono).trans_eq ?_
     rw [← Equiv.sum_comp f]
     simp only [e, MeasurableEquiv.piCongrLeft_apply_apply]
   · intro _ _ p _ _ _ _ _ q _
@@ -199,7 +187,8 @@ theorem sum_sq_transport_pi_le (hw : ∀ i, Measurable (Function.uncurry (w i)))
       (fun π ↦ C * ∑ i, (∫⁻ z, v (some i) (z.1 i) (z.2 i) ∂π) ^ 2) hrec
     conv_rhs => rw [← hp.map_eq, ← hq.map_eq, Measure.klDiv_map_measurableEquiv]
     refine le_trans (le_iInf₂ fun γ hγ ↦ ?_) hprod
-    refine (hγ.sum_sq_transport_le_map hp hq (fun i z ↦ v i (z.1 i) (z.2 i))).trans_eq ?_
+    refine (hγ.iInf_le_of_monotone_lintegral_map hp hq
+      (fun i z ↦ v i (z.1 i) (z.2 i)) hmono).trans_eq ?_
     rw [Fintype.sum_option, mul_add, add_comm]
     simp only [e, MeasurableEquiv.piOptionEquivProd_symm_apply_some,
       MeasurableEquiv.piOptionEquivProd_symm_apply_none, Function.uncurry_apply_pair]
