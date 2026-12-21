@@ -123,10 +123,10 @@ theorem discreteSplittingClass_def [Nonempty S.AddSection] :
         S.splittingClass := by
   rw [discreteSplittingClass]
 
+-- The left-hand side is stated through `dsimp% only`: Mathlib's `continuousCohomologyFunctor` is
+-- an `abbrev`, which `simp` unfolds to a `homologyMap` before it looks a term up.
 /-- The inverse of `TauCeti.PointwiseHom.topRepIsoInternalHom` carries the discrete splitting class
-back to the pointwise splitting class. The left-hand side is stated through `dsimp% only`:
-Mathlib's `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a `homologyMap`
-before it looks a term up. -/
+back to the pointwise splitting class. -/
 @[simp]
 theorem coeffMap_inv_discreteSplittingClass [Nonempty S.AddSection] :
     (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]

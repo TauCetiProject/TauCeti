@@ -159,11 +159,11 @@ section Int
 variable {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {M : Type v}
   [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
 
+-- The left-hand side is stated through `dsimp% only`: Mathlib's `continuousCohomologyFunctor` is
+-- an `abbrev`, which `simp` unfolds to a `homologyMap` before it looks a term up.
 /-- At `R = ℤ` the action of `instModuleOfDiscreteModule` is the `ℤ`-module structure of the
 cohomology object: the coefficient map of multiplication by an integer `k` on `M` is
-multiplication by `k` on `Hⁿ(G, M)`. The left-hand side is stated through `dsimp% only`:
-Mathlib's `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a `homologyMap`
-before it looks a term up. -/
+multiplication by `k` on `Hⁿ(G, M)`. -/
 @[simp]
 theorem coeffMap_ofDiscreteModuleSMulMap_int_apply (k : ℤ) (n : ℕ)
     (x : continuousCohomology n (ofDiscreteModule ℤ G M)) :

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
-public import Mathlib.Algebra.Homology.Linear
+public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.RepresentationTheory.Continuous.TopRep.Res
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
@@ -36,8 +36,8 @@ and cup products, need linearity before passing to cohomology.
   `TauCeti.ContinuousCohomology.homogeneousCochainsFunctor_linear`: the cochain functor is additive
   and, over a commutative coefficient ring, linear. Its action on maps of discrete modules is
   `cochainsMap_ofDiscreteModulePair_id`. The cohomology functor, which is the cochain functor
-  followed by homology, inherits additivity;
-  `TauCeti.ContinuousCohomology.continuousCohomologyFunctor_linear` installs its linearity.
+  followed by homology, inherits additivity and, through the linearity of
+  homology (`HomologicalComplex.homologyMap_smul`), linearity.
 * `TauCeti.ContinuousCohomology.subsingleton_continuousCohomology_of_subsingleton`: continuous
   cohomology vanishes on subsingleton coefficients, a consequence of additivity.
 * `TauCeti.ContinuousCohomology.subsingleton_continuousCohomology_ofDiscreteModule_of_subsingleton`:
@@ -215,10 +215,10 @@ noncomputable instance homogeneousCochainsFunctor_additive :
     rw [← cochainsResMap_id_eq, ← cochainsResMap_id_eq, ← cochainsResMap_id_eq]
     exact cochainsMap_add (X := X) (ContinuousMonoidHom.id G) f g
 
+-- The left-hand side is stated through `dsimp% only`: Mathlib's `continuousCohomologyFunctor` is
+-- an `abbrev`, which `simp` unfolds to a `homologyMap` before it looks a term up.
 /-- Multiplication by `k` on a discrete coefficient module induces multiplication by `k`
-on continuous cohomology in every degree. The left-hand side is stated through `dsimp% only`:
-Mathlib's `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a `homologyMap`
-before it looks a term up. -/
+on continuous cohomology in every degree. -/
 @[simp]
 theorem coeffMap_nsmulAddMonoidHom {M : Type v} [AddCommGroup M]
     [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M] (k n : ℕ) :
@@ -380,13 +380,6 @@ noncomputable instance homogeneousCochainsFunctor_linear :
   map_smul {X _Y} f r := by
     rw [← cochainsResMap_id_eq, ← cochainsResMap_id_eq]
     exact cochainsMap_smul (X := X) (ContinuousMonoidHom.id G) r f
-
-/-- Continuous cohomology in a fixed degree is linear in the coefficient representation. -/
-noncomputable instance continuousCohomologyFunctor_linear (n : ℕ) :
-    (continuousCohomologyFunctor R G n).Linear R where
-  map_smul {X _Y} f r := by
-    rw [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map]
-    exact map_smul (X := X) (ContinuousMonoidHom.id G) r f n
 
 variable {R G} in
 /-- A scalar multiple of the coefficient identity induces the same scalar on cohomology. -/

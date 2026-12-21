@@ -66,11 +66,11 @@ noncomputable def h2MuToUnits :
   ((continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 2).mapIso
     (kummerCoeffIsoTrivialF2 K)).inv ≫ h2KummerToUnits K 2
 
+-- The left-hand side is stated through `dsimp% only`: Mathlib's `continuousCohomologyFunctor` is
+-- an `abbrev`, which `simp` unfolds to a `homologyMap` before it looks a term up.
 /-- Transporting a `μ₂`-class to trivial `𝔽₂` coefficients before applying
 `TauCeti.h2MuToUnits` recovers the Kummer-sequence map at `n = 2`. This equation characterizes
-the coefficient transport used in `TauCeti.h2MuToUnits`. The coefficient map is stated through
-`dsimp% only`: Mathlib's `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a
-`homologyMap` before it looks a term up. -/
+the coefficient transport used in `TauCeti.h2MuToUnits`. -/
 @[simp, reassoc (attr := simp)]
 theorem kummerCoeffIsoTrivialF2_hom_comp_h2MuToUnits :
     (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]

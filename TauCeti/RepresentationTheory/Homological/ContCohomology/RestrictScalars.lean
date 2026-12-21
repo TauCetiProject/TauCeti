@@ -463,11 +463,11 @@ theorem cocyclesMap_comp_cocyclesRestrictScalarsIntIso_hom :
           (cochainsResMap (ContinuousMonoidHom.id G) f)) TopModuleCat.restrictScalarsInt)).trans
         (Category.assoc _ _ _).symm
 
+-- The left-hand side is stated through `dsimp% only`: Mathlib's `continuousCohomologyFunctor` is
+-- an `abbrev`, which `simp` unfolds to a `homologyMap` before it looks a term up.
 /-- **Continuous cohomology does not see the scalars, naturally.** The identification
 `restrictScalarsIntIso` is natural in the representation: it carries the coefficient map of the
-underlying additive map of `f` to the underlying additive map of the coefficient map of `f`.
-The left-hand side is stated through `dsimp% only`: Mathlib's `continuousCohomologyFunctor` is
-an `abbrev`, which `simp` unfolds to a `homologyMap` before it looks a term up. -/
+underlying additive map of `f` to the underlying additive map of the coefficient map of `f`. -/
 @[reassoc (attr := simp)]
 theorem coeffMap_comp_restrictScalarsIntIso_hom :
     (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
