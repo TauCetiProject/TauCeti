@@ -40,9 +40,9 @@ For `q : ℂˣ` and square matrices `A` and `B`, this file solves the single-blo
   vanishes identically on `ℂˣ`.
 
 The recurrence `a k = q ^ (k + d) • T (a (k + d))` forces every coefficient of a bilateral sequence
-to vanish when `d > 0`, `‖q‖ ≤ 1`, and the weights `‖a n‖ * r ^ n` for `n : ℕ` are summable
-at some radius `r ≥ max 1 ‖T‖`.
-Applying `eq_zero_of_summable_norm_mul_pow_of_backward_recurrence` to Laurent coefficients gives
+to vanish when `d > 0`, `‖q‖ ≤ 1`, and the weights `‖a n‖ * r ^ n` for `n : ℕ` tend to zero
+at some positive radius with `‖T‖ ≤ r ^ d`.
+Applying `eq_zero_of_tendsto_norm_mul_pow_of_backward_recurrence` to Laurent coefficients gives
 `eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul`.
 
 The solver’s proof expands `Y` in a bilateral Laurent series on `ℂˣ`, represents the `k`-th Laurent
@@ -381,9 +381,11 @@ theorem eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul {m n : Type*} [Fin
     rw [hinv, map_smul] at hmul
     exact hmul.symm
   have hzero : ∀ k, circleLaurentCoeff Xf 0 1 k = 0 :=
-    eq_zero_of_summable_norm_mul_pow_of_backward_recurrence (q := (q : ℂ)) hq hd
-      ⟨max 1 ‖T‖, le_rfl, hL.summable_norm_mul_pow
-        (zero_lt_one.trans_le (le_max_left _ _)) (by simp)⟩ hrec
+    eq_zero_of_tendsto_norm_mul_pow_of_backward_recurrence (q := (q : ℂ)) hq hd
+      (r := max 1 ‖T‖) (zero_lt_one.trans_le (le_max_left _ _))
+      ((le_max_right _ _).trans (le_self_pow₀ (le_max_left _ _) hd.ne'))
+      (hL.summable_norm_mul_pow (zero_lt_one.trans_le (le_max_left _ _))
+        (by simp)).tendsto_atTop_zero hrec
   exact fun z hz ↦ Matrix.ext fun i j ↦
     congr_fun₂ (hL.eqOn_zero hzero (by simpa using hz)) i j
 

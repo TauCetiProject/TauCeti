@@ -97,10 +97,8 @@ middle sheaf has trivial sections there as well. -/
 theorem subsingleton_obj {U : Cᵒᵖ}
     (hA : Subsingleton (A.obj.obj U)) (hQ : Subsingleton (Q.obj.obj U)) :
     Subsingleton (B.obj.obj U) := by
-  have eq_one (b : B.obj.obj U) : b = 1 := by
-    obtain ⟨a, rfl⟩ := hE.exists_app_eq (hQ.elim (π.hom.app U b) 1)
-    rw [hA.elim a 1, map_one]
-  exact ⟨fun b b' ↦ (eq_one b).trans (eq_one b').symm⟩
+  exact Function.Surjective.subsingleton (f := i.hom.app U)
+    (fun b ↦ hE.exists_app_eq (hQ.elim (π.hom.app U b) 1))
 
 variable (π) in
 /-- The subpresheaf of `B`, viewed as a presheaf of sets, of lifts of a global section `q` of `Q`:
