@@ -9,12 +9,11 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.Calculus.Deriv.Parity
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.MeasureTheory.Integral.Dilation
 
@@ -157,29 +156,6 @@ private theorem hasDerivAt_gasProfile (s : ℝ) {b : ℝ} (hb : 0 < b) :
     convert ((hasDerivAt_id' b).rpow_const (p := -s / 2) (Or.inl hb.ne')).div_const s using 1
     field_simp
 
-/-- Pairing the gradient of a radial profile with the gradient of a test function
-gives the derivative of the test at `(x, y)` in the direction `(x, y)`, multiplied by
-twice the profile derivative at the squared radius. -/
-private theorem inner_gradient_add_deriv_mul_of_comp_radius_sq
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [CompleteSpace E] {x : E} {y a : ℝ} {g : ℝ → ℝ} {φ : E × ℝ → ℝ}
-    (hg : HasDerivAt g a (‖x‖ ^ 2 + y ^ 2)) (hφ : DifferentiableAt ℝ φ (x, y)) :
-    Inner.inner ℝ (gradient (g ∘ (fun u ↦ ‖u‖ ^ 2 + y ^ 2)) x) (gradient (fun u ↦ φ (u, y)) x) +
-        _root_.deriv (g ∘ (fun t ↦ ‖x‖ ^ 2 + t ^ 2)) y *
-          _root_.deriv (fun t ↦ φ (x, t)) y =
-      2 * a * fderiv ℝ φ (x, y) (x, y) := by
-  have hx := hg.comp_hasFDerivAt (𝕜 := ℝ) (f := fun u : E ↦ ‖u‖ ^ 2 + y ^ 2)
-    x ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.add_const (y ^ 2))
-  have hy := hg.comp (h := fun t : ℝ ↦ ‖x‖ ^ 2 + t ^ 2) y
-    (((hasDerivAt_id' y).fun_pow 2).const_add (‖x‖ ^ 2))
-  rw [inner_gradient_left, hx.fderiv, hy.deriv]
-  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, nsmul_eq_mul]
-  rw [inner_gradient_right, starRingEnd_apply, star_trivial,
-    TauCeti.fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hφ (x, y)]
-  simp only [fderiv_eq_smul_deriv, smul_eq_mul]
-  norm_num
-  ring
-
 /-- The weighted gradient pairing is a scalar multiple of the derivative of the test function
 at `p` in the direction `p`. At the pole both sides vanish with Lean's totalized derivatives. -/
 theorem gasKernelExtensionPairing_eq_fderiv (s : ℝ)
@@ -207,7 +183,7 @@ theorem gasKernelExtensionPairing_eq_fderiv (s : ℝ)
   have hb : 0 < b := radius_sq_pos (p := (x, y)) hp
   have hg : HasDerivAt g (-(b ^ (-s / 2 - 1)) / 2) b := hasDerivAt_gasProfile s hb
   simp only [gasKernelExtensionPairing_apply, gasKernelExtension_apply]
-  have h := inner_gradient_add_deriv_mul_of_comp_radius_sq hg hφ
+  have h := hg.inner_gradient_add_deriv_mul_of_comp_radius_sq hφ
   simp only [Function.comp_def, g] at h
   refine (congrArg (fun v : ℝ ↦ |y| ^ (s + 1 - (finrank ℝ E : ℝ)) * v) h).trans ?_
   have halg (w a q : ℝ) : w * (2 * (-a / 2) * q) = -(w * (a * q)) := by ring
