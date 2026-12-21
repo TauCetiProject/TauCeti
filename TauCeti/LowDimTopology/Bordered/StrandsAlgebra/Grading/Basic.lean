@@ -18,6 +18,7 @@ public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Horizontal
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Int.MulPred
+import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
 # The grading of the strands algebra
@@ -1158,19 +1159,14 @@ theorem mem_gradedPartBy_iff_of_basis {γ G' : Type*} [LinearOrder γ]
 
 /-- Every element of the strands algebra is a sum of elements homogeneous for `d`. -/
 theorem iSup_gradedPartBy (d : StrandDiagram α → G) : ⨆ g : G, gradedPartBy R d g = ⊤ := by
-  have h : ⋃ g : G, {φ : StrandDiagram α | d φ = g} = Set.univ :=
-    Set.iUnion_eq_univ_iff.2 fun φ ↦ ⟨d φ, rfl⟩
-  simp only [gradedPartBy, ← Submodule.map_iSup, ← Finsupp.supported_iUnion, h,
-    Finsupp.supported_univ, Submodule.map_top, LinearEquiv.range]
+  simp only [gradedPartBy, ← Submodule.map_iSup, Finsupp.iSup_supported_setOf_eq,
+    Submodule.map_top, LinearEquiv.range]
 
 /-- The parts of different degrees for `d` are independent. -/
 theorem iSupIndep_gradedPartBy (d : StrandDiagram α → G) :
-    iSupIndep (gradedPartBy R d) := by
-  refine LinearMap.iSupIndep_map _ (basis R α).repr.symm.injective fun g ↦
-    (Finsupp.disjoint_supported_supported (s := {φ : StrandDiagram α | d φ = g})
-      (t := {φ | d φ ≠ g})
-      (Set.disjoint_left.2 fun _ hφ hφ' ↦ hφ' hφ)).mono_right ?_
-  exact iSup₂_le fun h hne ↦ Finsupp.supported_mono fun φ (hφ : d φ = h) ↦ hφ.trans_ne hne
+    iSupIndep (gradedPartBy R d) :=
+  LinearMap.iSupIndep_map _ (basis R α).repr.symm.injective
+    (Finsupp.iSupIndep_supported_setOf_eq (M := R) R d)
 
 variable [Fintype α]
 
