@@ -39,7 +39,9 @@ surely at each fixed time to the original process
 Cutting localizing times off at the initial time outside increasing, exhausting initial events
 preserves localization (`ProbabilityTheory.IsLocalizingSequence.piecewise_bot`). The corresponding
 indicator-restricted stopped stages suffice to establish any local property
-(`ProbabilityTheory.IsLocalizingSequence.locally_of_indicator`).
+(`ProbabilityTheory.IsLocalizingSequence.locally_of_indicator`). In particular, a process
+constant in time with an initially measurable value `f` has locally every property of the bounded
+processes `1_{‖f‖ ≤ n} f` (`ProbabilityTheory.locally_const_of_stronglyMeasurable`).
 
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
 adding these regularity requirements to any local property does not change locality.
@@ -149,6 +151,22 @@ theorem IsLocalizingSequence.locally_of_indicator (hτ : IsLocalizingSequence �
   convert hp n using 1
   ext t ω
   by_cases hω : ω ∈ A n <;> simp [stopIndicator_apply, hω]
+
+/-- A process constant in time, whose value `f` is `ℱ ⊥`-strongly measurable, has locally every
+property which holds for the bounded processes `1_{‖f‖ ≤ n} f`. The localizing sequence is `⊤` on
+`{‖f‖ ≤ n}` and `⊥` elsewhere, so no integrability of `f` is needed. -/
+theorem locally_const_of_stronglyMeasurable {F : Type*} [SeminormedAddCommGroup F]
+    {p : (ι → Ω → F) → Prop} {f : Ω → F} (hf : StronglyMeasurable[ℱ ⊥] f)
+    (hp : ∀ n : ℕ, p fun _ ↦ {ω | ‖f ω‖ ≤ n}.indicator f) :
+    Locally p ℱ (fun _ ↦ f) P := by
+  refine (isLocalizingSequence_const_top ℱ P).locally_of_indicator
+    (A := fun n : ℕ ↦ {ω | ‖f ω‖ ≤ n}) (fun n ↦ hf.norm.measurable measurableSet_Iic)
+    (fun n m hnm ω hω ↦ ?_) (ae_of_all _ fun ω ↦ ?_) fun n ↦ ?_
+  · simp only [Set.mem_ofPred_eq] at hω ⊢
+    exact hω.trans (Nat.cast_le.2 hnm)
+  · filter_upwards [eventually_ge_atTop ⌈‖f ω‖⌉₊] with n hn
+    simpa using (Nat.le_ceil _).trans (Nat.cast_le.2 hn)
+  · simpa using hp n
 
 /-- On one common full-measure event, native stopped stages along a localizing sequence
 are eventually equal to the original path on each bounded initial time interval.

@@ -20,6 +20,12 @@ property is stable when it is preserved by every `stopIndicator τ` with `τ` a 
 (`ProbabilityTheory.isStable_iff_stopIndicator`).
 Killing the process where `τ = ⊥` lets an unbounded value at the initial time be localized away.
 
+A stable property of `stopIndicator σ X` passes to `stopIndicator τ X` for every stopping time
+`τ ≤ σ` (`ProbabilityTheory.IsStable.stopIndicator_of_le`). Local properties are carried by
+pointwise maps vanishing at `0` (`ProbabilityTheory.Locally.map`), and, when both properties are
+stable, by pointwise operations of two processes vanishing at `(0, 0)`, such as the sum and the
+difference (`ProbabilityTheory.Locally.map₂`).
+
 This file gives the explicit value of `stopIndicator τ X`, its dependence only on `τ ω` and on the
 path up to the current time, its values before `τ`, where `τ = ⊥` and at the initial time, its
 agreement with `X^τ` when `τ` is everywhere positive
@@ -264,5 +270,50 @@ time `τ`. -/
 theorem isStable_iff_stopIndicator {p : (ι → Ω → E) → Prop} :
     IsStable 𝓕 p ↔ ∀ X, p X → ∀ τ, IsStoppingTime 𝓕 τ → p (stopIndicator τ X) :=
   Iff.rfl
+
+/-- If a stable property holds for `stopIndicator σ X`, it holds for `stopIndicator τ X` for every
+stopping time `τ ≤ σ`. -/
+theorem IsStable.stopIndicator_of_le {p : (ι → Ω → E) → Prop} (hp : IsStable 𝓕 p)
+    {X : ι → Ω → E} {σ τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) (hτσ : τ ≤ σ)
+    (hX : p (stopIndicator σ X)) : p (stopIndicator τ X) := by
+  have h := isStable_iff_stopIndicator.1 hp _ hX τ hτ
+  rwa [stopIndicator_stopIndicator, inf_eq_left.2 hτσ] at h
+
+section Map
+
+variable [TopologicalSpace ι] [OrderTopology ι] {F G : Type*} [Zero F] [Zero G]
+  {P : Measure Ω} {X : ι → Ω → E} {Y : ι → Ω → F}
+
+/-- If `X` has a property `p` locally and a pointwise map `f` with `f 0 = 0` sends the processes
+with `p` to processes with `q`, then `f ∘ X` has `q` locally, along the same localizing sequence.
+No stability is needed. -/
+theorem Locally.map {p : (ι → Ω → E) → Prop} {q : (ι → Ω → F) → Prop} (hX : Locally p 𝓕 X P)
+    (f : E → F) (hf : f 0 = 0) (hpq : ∀ X', p X' → q fun t ω ↦ f (X' t ω)) :
+    Locally q 𝓕 (fun t ω ↦ f (X t ω)) P := by
+  obtain ⟨τ, hτ, hpτ⟩ := locally_iff_stopIndicator.1 hX
+  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
+  rw [stopIndicator_comp _ _ f hf]
+  exact hpq _ (hpτ n)
+
+/-- If `X` has a stable property `p` locally, `Y` has a stable property `q` locally, and a pointwise
+operation `f` with `f 0 0 = 0` sends the pairs of processes with `p` and `q` to processes with `r`,
+then `(t, ω) ↦ f (X t ω) (Y t ω)` has `r` locally, along the minimum of the two localizing
+sequences. -/
+theorem Locally.map₂ {p : (ι → Ω → E) → Prop} {q : (ι → Ω → F) → Prop}
+    {r : (ι → Ω → G) → Prop} (hp : IsStable 𝓕 p) (hq : IsStable 𝓕 q) (hX : Locally p 𝓕 X P)
+    (hY : Locally q 𝓕 Y P) (f : E → F → G) (hf : f 0 0 = 0)
+    (hpqr : ∀ X' Y', p X' → q Y' → r fun t ω ↦ f (X' t ω) (Y' t ω)) :
+    Locally r 𝓕 (fun t ω ↦ f (X t ω) (Y t ω)) P := by
+  obtain ⟨τ, hτ, hpτ⟩ := locally_iff_stopIndicator.1 hX
+  obtain ⟨σ, hσ, hqσ⟩ := locally_iff_stopIndicator.1 hY
+  refine locally_iff_stopIndicator.2 ⟨min τ σ, hτ.min hσ, fun n ↦ ?_⟩
+  have hX' := hp.stopIndicator_of_le ((hτ.min hσ).isStoppingTime n) (fun _ ↦ min_le_left _ _)
+    (hpτ n)
+  have hY' := hq.stopIndicator_of_le ((hτ.min hσ).isStoppingTime n) (fun _ ↦ min_le_right _ _)
+    (hqσ n)
+  rw [stopIndicator_comp₂ _ _ _ f hf]
+  exact hpqr _ _ hX' hY'
+
+end Map
 
 end ProbabilityTheory
