@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Mod
+public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import Mathlib.CategoryTheory.Limits.Creates
 
 /-!
@@ -15,6 +15,22 @@ If the action of a fixed monoid object preserves colimits of a given shape, the
 forgetful functor from its modules creates these colimits. The action on the
 underlying colimit is induced by the actions on the objects of the diagram.
 Thus colimits of modules can be computed in the ambient category.
+
+## Main results
+
+* `CategoryTheory.Mod.isColimitOfForget`: a module cocone is colimiting whenever its
+  underlying cocone is colimiting and its acted-on injections are jointly epic.
+* `CategoryTheory.Mod.actionHomRight_ι_jointlyEpi`,
+  `CategoryTheory.Mod.isColimitOfForgetOfPreserves`, and
+  `CategoryTheory.Mod.forgetReflectsColimit`: colimit reflection when the action
+  preserves the underlying colimit.
+* `CategoryTheory.Mod.ColimitConstruction`: explicit construction of the induced module
+  structure, lifted cocone, and colimit witness preserving the underlying carrier.
+* `CategoryTheory.Mod.forgetCreatesColimit`,
+  `CategoryTheory.Mod.forgetCreatesColimitsOfShape`,
+  `CategoryTheory.Mod.forgetCreatesColimits`,
+  `CategoryTheory.Mod.hasColimitsOfShape`, and `CategoryTheory.Mod.hasColimitsOfSize`:
+  colimit creation and inheritance for internal module objects.
 
 The construction follows `Monad.ForgetCreatesColimits` in Mathlib's
 `CategoryTheory/Monad/Limits`, using the native monoidal-action and module APIs.
@@ -42,15 +58,14 @@ the acted-on injections `A ⊴ₗ (c.ι.app j).hom` are jointly epic. -/
 def isColimitOfForget (c : Cocone F) (hc : IsColimit ((forget A).mapCocone c))
     (h : ∀ {Z : D} {f g : A ⊙ₗ c.pt.X ⟶ Z},
       (∀ j, A ⊴ₗ (c.ι.app j).hom ≫ f = A ⊴ₗ (c.ι.app j).hom ≫ g) → f = g) :
-    IsColimit c where
-  desc s :=
-    let l : c.pt.X ⟶ s.pt.X := hc.desc ((forget A).mapCocone s)
-    Hom.mk' l (h fun j ↦ by
-      have hl : (c.ι.app j).hom ≫ l = (s.ι.app j).hom := hc.fac ((forget A).mapCocone s) j
-      rw [← IsModHom.smul_hom_assoc, hl, ← actionHomRight_comp_assoc, hl, IsModHom.smul_hom])
-  fac s j := hom_ext _ _ (hc.fac ((forget A).mapCocone s) j)
-  uniq s m hm := hom_ext _ _ (hc.uniq ((forget A).mapCocone s) m.hom fun j ↦
-    congrArg Hom.hom (hm j))
+    IsColimit c :=
+  IsColimit.ofFaithful (forget A) hc
+    (fun s ↦
+      let l : c.pt.X ⟶ s.pt.X := hc.desc ((forget A).mapCocone s)
+      Hom.mk' l (h fun j ↦ by
+        have hl : (c.ι.app j).hom ≫ l = (s.ι.app j).hom := hc.fac ((forget A).mapCocone s) j
+        rw [← IsModHom.smul_hom_assoc, hl, ← actionHomRight_comp_assoc, hl, IsModHom.smul_hom]))
+    (fun _ ↦ rfl)
 
 /-- The universal descent is the descent of the underlying colimiting cocone. -/
 @[simp]
@@ -62,14 +77,34 @@ theorem isColimitOfForget_desc_hom (c : Cocone F) (hc : IsColimit ((forget A).ma
 
 variable [PreservesColimit (F ⋙ forget A) (actionLeft D A)]
 
+/-- If the monoid's action preserves the colimit of the underlying diagram, then the acted-on
+injections of any cocone colimiting in `D` are jointly epic. -/
+theorem actionHomRight_ι_jointlyEpi (c : Cocone F) (hc : IsColimit ((forget A).mapCocone c))
+    {Z : D} {f g : A ⊙ₗ c.pt.X ⟶ Z}
+    (h : ∀ j, A ⊴ₗ (c.ι.app j).hom ≫ f = A ⊴ₗ (c.ι.app j).hom ≫ g) : f = g :=
+  (isColimitOfPreserves (actionLeft D A) hc).hom_ext fun j ↦ by
+    dsimp only [Functor.mapCocone_ι_app, Functor.comp_obj, forget_obj, forget_map,
+      curriedAction_obj_obj, curriedAction_obj_map]
+    exact h j
+
+/-- A module cocone is colimiting whenever its underlying cocone is colimiting and
+the monoid's action preserves the colimit of the underlying diagram. -/
+def isColimitOfForgetOfPreserves (c : Cocone F) (hc : IsColimit ((forget A).mapCocone c)) :
+    IsColimit c :=
+  isColimitOfForget F c hc (actionHomRight_ι_jointlyEpi F c hc)
+
+/-- The universal descent of `isColimitOfForgetOfPreserves` is the descent of the underlying
+colimiting cocone. -/
+@[simp]
+theorem isColimitOfForgetOfPreserves_desc_hom (c : Cocone F)
+    (hc : IsColimit ((forget A).mapCocone c)) (s : Cocone F) :
+    ((isColimitOfForgetOfPreserves F c hc).desc s).hom = hc.desc ((forget A).mapCocone s) :=
+  (rfl)
+
 /-- The forgetful functor reflects a diagram's colimit whenever the monoid's action
 preserves the colimit of the underlying diagram. -/
 instance forgetReflectsColimit : ReflectsColimit F (forget (D := D) A) where
-  reflects hc := ⟨isColimitOfForget F _ hc fun h ↦
-    (isColimitOfPreserves (actionLeft D A) hc).hom_ext fun j ↦ by
-      dsimp only [Functor.mapCocone_ι_app, Functor.comp_obj, forget_obj, forget_map,
-        curriedAction_obj_obj, curriedAction_obj_map]
-      exact h j⟩
+  reflects hc := ⟨isColimitOfForgetOfPreserves F _ hc⟩
 
 namespace ColimitConstruction
 
@@ -81,10 +116,12 @@ private def actionCocone : Cocone ((F ⋙ forget A) ⋙ actionLeft D A) where
   ι :=
     { app := fun j ↦ γ[A, (F.obj j).X] ≫ c.ι.app j
       naturality := fun i j f ↦ by
-        dsimp only [Functor.comp_obj, Functor.comp_map, forget, actionLeft, curriedAction,
-          Functor.const_obj_obj, Functor.const_obj_map]
-        have hw : (F.map f).hom ≫ c.ι.app j = c.ι.app i := c.w f
-        rw [← IsModHom.smul_hom_assoc, Category.assoc, Category.comp_id, hw] }
+        let p (k : J) : (F.obj k).X ⟶ c.pt := c.ι.app k
+        have hw : (F.map f).hom ≫ p j = p i := c.w f
+        calc
+          A ⊴ₗ (F.map f).hom ≫ γ[A, (F.obj j).X] ≫ p j
+            = γ[A, (F.obj i).X] ≫ (F.map f).hom ≫ p j := by rw [← IsModHom.smul_hom_assoc]
+          _ = (γ[A, (F.obj i).X] ≫ p i) ≫ 𝟙 c.pt := by rw [hw, Category.comp_id] }
 
 /-- The action map induced on the point of an underlying colimiting cocone. -/
 private noncomputable def actionMap : A ⊙ₗ c.pt ⟶ c.pt :=
@@ -149,6 +186,9 @@ noncomputable def cocone : Cocone F where
           id_hom']
         exact (c.w f).trans (Category.comp_id _).symm) }
 
+/-- The point of the lifted cocone is `c.pt` equipped with the induced action `action F c hc`. -/
+theorem cocone_pt : (cocone F c hc).pt = { X := c.pt, mod := action F c hc } := (rfl)
+
 /-- The underlying object of the lifted cocone is the specified colimit object. -/
 theorem cocone_pt_X : (cocone F c hc).pt.X = c.pt := (rfl)
 
@@ -162,10 +202,7 @@ theorem cocone_ι_hom (j : J) :
 
 /-- Forgetting the lifted cocone recovers the specified underlying cocone. -/
 noncomputable def forgetCoconeIso : (forget A).mapCocone (cocone F c hc) ≅ c :=
-  Cocone.ext (Iso.refl _) fun _ ↦ by
-    dsimp only [Functor.mapCocone_pt, Functor.mapCocone_ι_app, forget_obj, forget_map,
-      Iso.refl_hom, cocone, Hom.mk'_hom]
-    exact Category.comp_id _
+  Cocone.ext (Iso.refl _) fun j ↦ cocone_ι_hom F c hc j
 
 /-- The forward map of `forgetCoconeIso` is the carrier transport. -/
 @[simp]
@@ -179,12 +216,7 @@ theorem forgetCoconeIso_inv_hom :
 
 /-- The cocone lifted from an underlying colimit is itself a colimit. -/
 noncomputable def isColimit : IsColimit (cocone F c hc) :=
-  let hc' := IsColimit.ofIsoColimit hc (forgetCoconeIso F c hc).symm
-  isColimitOfForget F _ hc' fun h ↦
-    (isColimitOfPreserves (actionLeft D A) hc').hom_ext fun j ↦ by
-      dsimp only [Functor.mapCocone_ι_app, Functor.comp_obj, forget_obj, forget_map,
-        curriedAction_obj_obj, curriedAction_obj_map]
-      exact h j
+  isColimitOfForgetOfPreserves F _ (hc.ofIsoColimit (forgetCoconeIso F c hc).symm)
 
 /-- The universal descent of the lifted colimit agrees with the underlying descent after
 carrier transport. -/
