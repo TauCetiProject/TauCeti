@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.GradedModule.Finsupp
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.LinearAlgebra.DirectSum.Basis
 public import TauCeti.Algebra.Homology.EulerCharacteristic.GradedDimension
@@ -16,6 +17,12 @@ A homogeneous basis restricts to a basis in each degree. Consequently the dimens
 homogeneous piece counts basis vectors of that degree, and the graded dimension of a finite
 homogeneous basis is the sum of its degree monomials. The same holds for a family of submodules
 with a `DirectSum.Decomposition` (`TauCeti.InternalGrading.basisDecompositionPiece`).
+
+Conversely, a basis `b` together with degrees `d` of its vectors grades the module
+(`TauCeti.InternalGrading.ofBasis b d`), with `b a` in degree `d a`. A linear map out of this
+grading is homogeneous of degree `q` exactly when it sends each `b a` into degree `d a + q`
+(`TauCeti.InternalGrading.isHomogeneous_ofBasis_iff`), a case of the same criterion for any
+grading with a homogeneous basis (`TauCeti.InternalGrading.isHomogeneous_iff_of_basis_mem`).
 -/
 
 public section
@@ -67,6 +74,18 @@ theorem finrank_piece_eq_card_basis [StrongRankCondition R] (p : ι) :
     Module.finrank R (G.piece p) = Nat.card {a // d a = p} :=
   Module.finrank_eq_nat_card_basis (G.basisPiece b d hb p)
 
+/-- A linear map out of a module with a homogeneous basis is homogeneous of degree `q` exactly
+when it sends each basis vector `b a` into degree `d a + q`. -/
+theorem isHomogeneous_iff_of_basis_mem [Add ι] {N : Type*} [AddCommMonoid N] [Module R N]
+    {ℬ : ι → Submodule R N} {f : M →ₗ[R] N} {q : ι} :
+    LinearMap.IsHomogeneous f G.piece ℬ q ↔ ∀ a, f (b a) ∈ ℬ (d a + q) := by
+  -- Homogeneity is a property of the whole family of pieces, so lift the pointwise span equality
+  -- to an equality of families before applying the span criterion.
+  have hG : G.piece = fun p ↦ Submodule.span R (Set.range fun a : {a // d a = p} ↦ b a.val) :=
+    funext (G.piece_eq_span_basis b d hb)
+  rw [hG, LinearMap.isHomogeneous_span_iff]
+  simp
+
 end TauCeti.InternalGrading
 
 namespace TauCeti.InternalGrading
@@ -107,5 +126,51 @@ theorem gradedDimension_eq_sum_basis (h : HasFiniteLaurentSupport K fun p ↦ G.
   ext p
   rw [coeff_gradedDimension, G.finrank_piece_eq_card_basis b d hb]
   simp [LaurentPolynomial.T_apply, Nat.card_eq_fintype_card, Fintype.card_subtype, eq_comm]
+
+end TauCeti.InternalGrading
+
+/-! ### The grading of a basis by assigned degrees -/
+
+namespace TauCeti.InternalGrading
+
+variable {R M N ι α : Type*} [Ring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [DecidableEq ι]
+
+/-- The grading of a module with a basis `b` that puts each basis vector `b a` in degree `d a`: the
+grading `TauCeti.InternalGrading.finsupp` of the coordinates, transported along `b`. -/
+def ofBasis (b : Module.Basis α R M) (d : α → ι) : InternalGrading R M ι :=
+  (finsupp R d).map b.repr.symm
+
+/-- The degree-`p` piece of `TauCeti.InternalGrading.ofBasis b d` is the image under `b.repr.symm`
+of the coordinates supported on basis vectors of degree `p`. -/
+theorem ofBasis_piece (b : Module.Basis α R M) (d : α → ι) (p : ι) :
+    (ofBasis b d).piece p = ((finsupp R d).piece p).map b.repr.symm.toLinearMap :=
+  map_piece _ _ p
+
+/-- An element has degree `p` for `TauCeti.InternalGrading.ofBasis b d` exactly when each of its
+nonzero coordinates is at a basis vector of degree `p`. -/
+@[simp]
+theorem mem_ofBasis_piece_iff {b : Module.Basis α R M} {d : α → ι} {p : ι} {x : M} :
+    x ∈ (ofBasis b d).piece p ↔ ∀ a, b.repr x a ≠ 0 → d a = p := by
+  rw [ofBasis, mem_map_piece_iff, LinearEquiv.symm_symm, mem_finsupp_piece_iff]
+
+/-- The basis vector `b a` has degree `d a`. -/
+theorem basis_mem_ofBasis_piece (b : Module.Basis α R M) (d : α → ι) (a : α) :
+    b a ∈ (ofBasis b d).piece (d a) := by
+  rw [ofBasis, mem_map_piece_iff, LinearEquiv.symm_symm, Module.Basis.repr_self]
+  exact single_mem_finsupp_piece a 1
+
+/-- A linear map out of a module graded by a basis is homogeneous of degree `q` exactly when it
+sends each basis vector `b a` into degree `d a + q`. -/
+theorem isHomogeneous_ofBasis_iff [Add ι] {b : Module.Basis α R M} {d : α → ι}
+    {ℬ : ι → Submodule R N} {f : M →ₗ[R] N} {q : ι} :
+    LinearMap.IsHomogeneous f (ofBasis b d).piece ℬ q ↔ ∀ a, f (b a) ∈ ℬ (d a + q) :=
+  (ofBasis b d).isHomogeneous_iff_of_basis_mem b d (basis_mem_ofBasis_piece b d)
+
+/-- The coordinates `b.repr` have degree zero, from the grading of `b` to the grading of the
+coordinates by `d`. -/
+theorem isHomogeneous_repr_ofBasis (b : Module.Basis α R M) (d : α → ι) [AddMonoid ι] :
+    LinearMap.IsHomogeneous b.repr.toLinearMap (ofBasis b d).piece (finsupp R d).piece 0 :=
+  (finsupp R d).isHomogeneous_map_symm b.repr.symm
 
 end TauCeti.InternalGrading

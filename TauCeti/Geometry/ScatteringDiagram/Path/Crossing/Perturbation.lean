@@ -9,6 +9,7 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 public import TauCeti.Geometry.ScatteringDiagram.Path.Common
 import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Topology.Algebra.Affine.Span
 import TauCeti.Combinatorics.Quiver.Vertices
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.RingTheory.SimpleModule.Basic

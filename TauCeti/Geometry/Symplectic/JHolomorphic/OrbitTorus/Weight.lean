@@ -405,6 +405,21 @@ theorem twistLabel_orbitTorusTwistSign (P : Matrix (Fin 2) (Fin 2) R) :
   split_ifs <;> simp
 
 omit [IsStrictOrderedRing R] in
+/-- Signs `s` on the sign characters of a lattice `Λ` that are those prescribed by `P`, read
+through a basis `e : ℤ × ℤ ≃+ Λ`, have the untwisted sign and the twist label of `P`. -/
+theorem apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign {Λ : Type*} [AddCommGroup Λ]
+    [Module.Free ℤ Λ] [Module.Finite ℤ Λ] (hrank : Module.finrank ℤ Λ = 2) {e : ℤ × ℤ ≃+ Λ}
+    {s : (Λ →+ ZMod 2) → SignType}
+    (hs : ∀ χ, s χ = orbitTorusTwistSign P (χ.comp e.toAddMonoidHom)) :
+    s 0 = orbitTorusTwistSign P 0 ∧
+      twistLabel hrank s = twistLabel (by simp) (orbitTorusTwistSign P) := by
+  have hs' : s = orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
+    rw [Function.comp_apply, hs, AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm,
+      AddEquiv.toAddMonoidHom_eq_coe]
+  refine ⟨by rw [hs', Function.comp_apply, map_zero], Fin.ext ?_⟩
+  rw [val_twistLabel, val_twistLabel, hs', twistIndex_comp_addMonoidHomCongrLeft]
+
+omit [IsStrictOrderedRing R] in
 /-- **Regular orbit tori.** The four signs that the return map `P` prescribes are all nonzero
 exactly when `det (1 - P)` and `det (1 + P)` are both nonzero. -/
 theorem forall_orbitTorusTwistSign_ne_zero_iff (P : Matrix (Fin 2) (Fin 2) R) :
@@ -470,6 +485,27 @@ theorem X_mul_derivative_torusWeightSeries_orbitTorusTwistSign (hdet : P.det = 1
         mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ) := by
   simp only [twistLabel_orbitTorusTwistSign, orbitTorusTwistSign_zero, sign_eq_one_iff]
   exact X_mul_derivative_torusWeightSeries_of_det_eq_one hdet hP
+
+/-- **Orbit-torus weights read through a basis.** Let `e : ℤ × ℤ ≃+ L` be a basis of a lattice `L`
+of rank two, such as the lattice of an orbit torus, and read the signs
+`TauCeti.orbitTorusTwistSign P` on the sign characters of `L` through `e`. For `P` of determinant
+one all of whose iterates are nondegenerate, the local series `f_(σ, i)` with the label of these
+signs satisfies `t f' = f ∑_{k ≥ 1} sgn det (1 - P ^ k) t ^ k`, as in
+`TauCeti.X_mul_derivative_torusWeightSeries_orbitTorusTwistSign`. -/
+theorem X_mul_derivative_torusWeightSeries_orbitTorusTwistSign_comp {L : Type*} [AddCommGroup L]
+    [Module.Free ℤ L] [Module.Finite ℤ L] (hrank : Module.finrank ℤ L = 2) (e : ℤ × ℤ ≃+ L)
+    (hdet : P.det = 1) (hP : ∀ k ≠ 0, (1 - P ^ k).det ≠ 0) :
+    X * d⁄dX (torusWeightSeries
+        (decide ((orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft) 0 = 1))
+        (twistLabel hrank (orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft))) =
+      torusWeightSeries (decide ((orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft) 0 = 1))
+          (twistLabel hrank (orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft)) *
+        mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - P ^ k).det : ℤ) := by
+  have hlabel : twistLabel hrank (orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft) =
+      twistLabel (by simp) (orbitTorusTwistSign P) :=
+    Fin.ext (by rw [val_twistLabel, val_twistLabel, twistIndex_comp_addMonoidHomCongrLeft])
+  rw [hlabel, Function.comp_apply, map_zero]
+  exact X_mul_derivative_torusWeightSeries_orbitTorusTwistSign hdet hP
 
 /-! ### The signs of the finite covers of an orbit torus -/
 

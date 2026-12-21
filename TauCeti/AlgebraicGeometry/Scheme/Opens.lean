@@ -335,6 +335,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq
   rw [← Scheme.Hom.comp_preimage, hw, Scheme.Hom.comp_preimage]
   exact f'.preimage_mono h
 
+/-- Containment on the bases of a commutative square induces containment on inverse images. -/
+lemma _root_.CategoryTheory.CommSq.preimage_le_preimage_of_le
+    {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
+    (H : CommSq g' f' f g) {U : Y.Opens} {V : Y'.Opens} (hVU : V ≤ g ⁻¹ᵁ U) :
+    f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U :=
+  inf_eq_right.mp (Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq H.w hVU).symm
+
 /-- In a commutative square `g' ≫ f = f' ≫ g` of schemes, the two sides of the square have the
 same preimages of opens of the base `S`. -/
 theorem preimage_preimage_eq_of_comp_eq {X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'}

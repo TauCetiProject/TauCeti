@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Linear.ArrowQuiver
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Linear
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Presentable
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Semiperfect
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
@@ -46,6 +48,11 @@ The two representable modules, which are projective, are `Hom(-, 1) = (0 → k)`
 `Hom(-, 2) = (k → k)`, the latter with a bijective arrow action
 (`TauCeti.ArrowQuiverCat.isZero_yoneda_one_obj_two`,
 `TauCeti.ArrowQuiverCat.yoneda_two_map_arrow_bijective`).
+When `k` is local, both vertices have local endomorphism ring `k`, so every finitely generated
+projective module is a finite sum of these two representables
+(`TauCeti.ArrowQuiverCat.isFiniteFree_of_proj`). More generally, when `k` is semiperfect, the
+finitely generated projective modules form a Krull-Schmidt category
+(`TauCeti.ArrowQuiverCat.isKrullSchmidt_proj`).
 
 **The ring `ℤ`.** The module docstring of `TauCeti.CategoryTheory.FinitelyPresentedFunctor.Basic`
 cites the free module `ℤ²` over the ring `ℤ`, seen as a preadditive category with one object. This
@@ -57,7 +64,10 @@ functor has an epimorphism onto it, since `ℤ²` is not cyclic
 (`CategoryTheory.SingleObj.not_exists_epi_preadditiveYoneda_obj_intSquare`). Finite biproducts in
 `C` suffice for the single-representable form of finite presentation
 (`TauCeti.isFinitelyPresentedFunctor_iff_exists_single`); this example shows that it can fail
-without them.
+without them. The other finite-presentation conditions also hold for `ℤ²`: it is the cokernel of
+a morphism between finitely generated projective modules (`TauCeti.presented_proj_intSquare`), it
+is finitely presentable in the module category (`TauCeti.isFinitelyPresentable_intSquare`), and
+the abelian group `Fin 2 → ℤ` is a finitely presented `ℤ`-module (a Mathlib instance).
 -/
 
 public section
@@ -484,6 +494,21 @@ theorem yoneda_two_map_arrow_bijective :
   rw [h]
   exact (homLinearEquiv _).symm.bijective.comp (homLinearEquiv _).bijective
 
+/-! ### Finitely generated projective modules over a local or semiperfect ring -/
+
+/-- Over a local ring `k`, every finitely generated projective module over the quiver `1 → 2` is
+a finite sum of the representable modules `Hom(-, 1)` and `Hom(-, 2)`. -/
+theorem isFiniteFree_of_proj [IsLocalRing k] {F : ModCat.{u} (ArrowQuiverCat k)}
+    (hF : ModCat.proj (ArrowQuiverCat k) F) : ModCat.isFiniteFree (ArrowQuiverCat k) F :=
+  (ModCat.proj_eq_isFiniteFree (C := ArrowQuiverCat k) fun _ ↦ inferInstance).le F hF
+
+/-- Over a semiperfect ring `k` (for instance a local ring), the finitely generated projective
+modules over the quiver `1 → 2` form a Krull-Schmidt category. -/
+theorem isKrullSchmidt_proj [IsSemiperfectRing k] :
+    IsKrullSchmidt (ModCat.proj (ArrowQuiverCat k)).FullSubcategory :=
+  (ModCat.isSemiperfectCategory_iff_isKrullSchmidt_proj (C := ArrowQuiverCat k)).1
+    ⟨fun X ↦ (endRingEquiv X).symm.isSemiperfectRing⟩
+
 end TauCeti.ArrowQuiverCat
 
 namespace TauCeti
@@ -497,6 +522,16 @@ noncomputable abbrev intSquare : ModCat.{0} (SingleObj ℤᵐᵒᵖ) :=
 /-- `ℤ²` is finitely presented by finite sums of representable functors. -/
 theorem isFinitelyPresentedFunctor_intSquare : IsFinitelyPresentedFunctor intSquare.obj :=
   (ModuleCat.isFinitelyPresentedFunctor_moduleCatEquivModCat_iff _).mpr inferInstance
+
+/-- `ℤ²` is the cokernel of a morphism between finitely generated projective modules. -/
+theorem presented_proj_intSquare : (ModCat.proj (SingleObj ℤᵐᵒᵖ)).presented intSquare :=
+  ((ModCat.isFinitelyPresentedFunctor_tfae intSquare).out 2 1).1
+    isFinitelyPresentedFunctor_intSquare
+
+/-- `ℤ²` is a finitely presentable object of the module category. -/
+theorem isFinitelyPresentable_intSquare : IsFinitelyPresentable.{0} intSquare :=
+  ((ModCat.isFinitelyPresentedFunctor_tfae intSquare).out 2 3).1
+    isFinitelyPresentedFunctor_intSquare
 
 end TauCeti
 

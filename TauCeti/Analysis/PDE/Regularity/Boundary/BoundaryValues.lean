@@ -151,7 +151,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   obtain ⟨Cd, hCd, hdecay⟩ :=
     hdecay hq hqn (NNReal.coe_pos.2 hα) (hαα₀.trans_le (min_le_right _ _)) hαγ
   -- There is no scalar datum, so the covering step may use the exponent `q` for it as well.
-  obtain ⟨C, hC, hglob⟩ := hglob (r := q) (by exact_mod_cast (show (1 : ℝ) < q by linarith))
+  obtain ⟨C, hC, hglob⟩ := hglob (r := q) (by exact_mod_cast (show (1 : ℝ) ≤ q by linarith))
     (by linarith) hq hqn hα (hαα₀.trans_le (min_le_left _ _)) (by linarith) hαγ.le
   refine ⟨C * (1 + Cd) * (1 + Cb), by positivity,
     fun {Omega a F u R} hfin h ha hF hu0 hu hR hext => ?_⟩

@@ -294,15 +294,13 @@ whose trajectories are evaluated through `θ ∘ φ`, to the DG Morse complex `�
 whose trajectories are evaluated through `θ`. When `T` is given by fundamental chains of the
 continuation spaces, it models for `φ` the identity of `M` the comparison of the DG Morse complexes
 of two choices of Morse data on `M`, and for a general smooth `φ` transverse to the stable
-manifolds of `X₁` the chain-level direct map `φ_*` of Barraud, Damian, Humilière and Oancea. For
-`φ` the identity, with coefficients in a ring whose only unit is `1`, representing `S₀` and `S₁`,
-and levels `c₀` dense below the critical values of `f₀` and `c₁` dense above those of `f₁`, such
-systems exist by `IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_isCollared`
-when every continuation space has dimension at most two and those of dimension two have collared
-boundaries. Along any smooth Morse–Smale `φ`, with the same coefficients, representing `S₀` and
-`S₁`, and levels dense in the same way, they exist with no collar hypothesis when every
-continuation space has dimension at most one, by
-`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_le_add_one`. -/
+manifolds of `X₁` the chain-level direct map `φ_*` of Barraud, Damian, Humilière and Oancea. Along
+a smooth Morse–Smale `φ`, the identity included, with coefficients in a ring whose only unit is
+`1`, representing `S₀` and `S₁`, and levels `c₀` dense below the critical values of `f₀` and `c₁`
+dense above those of `f₁`, such systems exist by
+`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_isCollared` when every
+continuation space has dimension at most two and those of dimension two have collared boundaries,
+a hypothesis that is vacuous when every continuation space has dimension at most one. -/
 def dgMorseComplexContinuationHom
     (T : ContinuationChainSystem
       (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦

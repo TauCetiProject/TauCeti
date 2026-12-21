@@ -48,6 +48,9 @@ Here `Λ(t, dt)` is realised as the differential graded algebra of the derivatio
   evaluation, in particular each end of the interval, is a quasi-isomorphism.
 * `TauCeti.PolynomialInterval.unitHom_cohomologyMap_not_bijective_of_charP`: in characteristic
   `p > 0` the unit is not a quasi-isomorphism, since the form `t ^ (p - 1) dt` is not exact.
+* `TauCeti.PolynomialInterval.isCohomologicallyConnected_iff`: `Λ(t, dt)` is cohomologically
+  connected exactly in characteristic zero. In characteristic `p > 0`, the degree-zero cycle
+  `t ^ p` is not a scalar.
 * `TauCeti.PolynomialInterval.eval_comp_pullback` and
   `TauCeti.PolynomialInterval.pullback_comp_pullback`: pullback is compatible with evaluation and
   with composition; for `s = 1 - t` it is the reflection of the interval, an involution
@@ -170,6 +173,20 @@ theorem unitHom_cohomologyMap_not_bijective_of_charP (p : ℕ) [CharP K p] [NeZe
     ¬Function.Bijective (isDGAlgebra K).unitHom.cohomologyMap := fun h ↦
   derivative_not_surjective_of_charP p
     (derivative'.trivSqZeroExtUnitHom_cohomologyMap_bijective_iff.mp h).2.2
+
+/-- The polynomial interval is cohomologically connected exactly in characteristic zero. -/
+@[simp]
+theorem isCohomologicallyConnected_iff (K : Type*) [Field K] :
+    (isDGAlgebra K).IsCohomologicallyConnected ↔ CharZero K := by
+  rw [(derivative' (R := K)).isCohomologicallyConnected_trivSqZeroExt_iff]
+  constructor
+  · rintro ⟨-, hker⟩
+    refine charZero_of_inj_zero fun n hn ↦ ?_
+    obtain ⟨r, hr⟩ := hker (X ^ n) (by
+      rw [derivative'_apply, derivative_X_pow, hn, map_zero, zero_mul])
+    simpa [Polynomial.algebraMap_eq] using congrArg natDegree hr.symm
+  · intro hK
+    exact ⟨C_injective, fun p hp ↦ ⟨p.coeff 0, (eq_C_of_derivative_eq_zero hp).symm⟩⟩
 
 /-- The algebra map underlying `TauCeti.PolynomialInterval.pullback`. -/
 private noncomputable def pullbackAlgHom (s : K[X]) :

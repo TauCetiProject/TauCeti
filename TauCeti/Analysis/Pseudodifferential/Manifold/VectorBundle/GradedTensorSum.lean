@@ -69,8 +69,11 @@ with the operator of `P` and `Q` on smooth sections.
   in the two partial Sobolev spaces both map to `u`
   (`exists_pos_forall_norm_sq_add_norm_sq_le_and_le_gradedTensorSum_hermitianDilation` in the
   namespace `TauCeti.IsSectionClassicalElliptic`).
-  For operators of order `1` this intersection is expected to be the Sobolev space `H¹` of the
-  product, but its comparison with `H¹` on `M × N` is not made here.
+  For operators of order `1`, the graph norm of `D` on finite sums of pure tensors of smooth
+  sections is equivalent to the norm of `H¹` on `M × N` of their four blocks
+  (`exists_pos_forall_norm_sectionChartReading_sq_le_and_le_gradedTensorSum_hermitianDilation` in
+  the namespace `TauCeti.IsSectionClassicalElliptic`, in
+  `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.GradedTensorSum.ProductSobolev`).
 * **The product formula.** The kernel of `D` is finite-dimensional and invariant under the total
   grading `Γ ⊗ Γ₂`, and its graded dimension is the product of the indices of `P` and `Q`:
 

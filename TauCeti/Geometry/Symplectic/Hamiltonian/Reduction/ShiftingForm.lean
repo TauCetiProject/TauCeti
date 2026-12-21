@@ -178,14 +178,14 @@ theorem mpullback_smul_prodMk_prod_neg_leftInvariantKirillovForm
   have ha : ContMDiff (I.prod IZ) I' ∞ fun p : G × Z ↦ p.1 • i p.2 :=
     contMDiff_fst.smul (hi.comp contMDiff_snd)
   -- The components of `(g, z) ↦ (g • i z, g)` are the action map and the first projection.
-  have hM : SmoothForm.mpullback _ (ha.prodMk contMDiff_fst)
-      (SmoothForm.mpullback Prod.fst contMDiff_fst σ) = SmoothForm.mpullback _ ha σ :=
-    SmoothForm.mpullback_mpullback _ _ _ _ _
-  have hK : SmoothForm.mpullback _ (ha.prodMk contMDiff_fst)
-      (SmoothForm.mpullback Prod.snd contMDiff_snd c.leftInvariantKirillovForm) =
+  have hM : SmoothForm.mpullback _ (contMDiff_fst.comp (ha.prodMk contMDiff_fst)) σ =
+      SmoothForm.mpullback _ ha σ :=
+    rfl
+  have hK : SmoothForm.mpullback _ (contMDiff_snd.comp (ha.prodMk contMDiff_fst))
+      c.leftInvariantKirillovForm =
         SmoothForm.mpullback Prod.fst contMDiff_fst c.leftInvariantKirillovForm :=
-    SmoothForm.mpullback_mpullback _ _ _ _ _
-  rw [prod_def, map_add, map_neg, map_neg, hM, hK,
+    rfl
+  rw [mpullback_prod, map_neg, hM, hK,
     h.mpullback_smul_eq_prod_leftInvariantKirillovForm hG hi hic hc, prod_def, add_neg_cancel_comm]
 
 /-! ### The shifting identity on `G ×_{G_c} Z` -/
