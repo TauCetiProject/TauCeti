@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 public import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Coordinate projections in a Hilbert basis
@@ -47,6 +48,8 @@ built from finitely many eigenvectors.
   of the vectors whose coordinates off `s` vanish.
 * `HilbertBasis.tendsto_projection_apply`: the projections onto growing finite sets of indices
   converge pointwise to the identity.
+* `HilbertBasis.tendstoUniformlyOn_projection_comp`: these projections converge uniformly on
+  the image of a compact set under a continuous map.
 * `HilbertBasis.projection_mul_projection`, `HilbertBasis.commute_projection`,
   `HilbertBasis.isIdempotentElem_projection`, `HilbertBasis.isSymmetric_projection`,
   `HilbertBasis.projection_compl`: it is an orthogonal projection, and these projections form a
@@ -260,6 +263,18 @@ theorem norm_projection_le : ‖b.projection s‖ ≤ 1 :=
     rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
     refine hasSum_le (fun i ↦ ?_) (b.hasSum_norm_projection_sq s x) (b.hasSum_norm_inner_sq x)
     by_cases hi : i ∈ s <;> simp [hi]
+
+/-- The coordinate projections converge uniformly along the image of a compact set under
+a continuous map as the projected index sets exhaust the basis. -/
+theorem tendstoUniformlyOn_projection_comp {α X : Type*} [TopologicalSpace X]
+    {l : Filter α} {K : α → Finset ι} (hK : Filter.Tendsto K l Filter.atTop)
+    {S : Set X} (hS : IsCompact S) {w : X → E} (hw : ContinuousOn w S) :
+    TendstoUniformlyOn (fun a x ↦ b.projection (K a) (w x)) w l S :=
+  ((TauCeti.tendstoUniformlyOn_of_lipschitzWith (K := 1)
+    (Filter.Eventually.of_forall fun a ↦ (b.projection (K a)).lipschitzWith.weaken
+      (by exact_mod_cast b.norm_projection_le _))
+    (hS.image_of_continuousOn hw).totallyBounded
+    fun x _ ↦ b.tendsto_projection_apply hK x).comp w).mono (Set.subset_preimage_image w S)
 
 /-- The coordinate projection onto a nonempty set of indices has norm exactly one: it is a
 contraction, and it fixes the basis vectors `b i` with `i ∈ s`. -/
