@@ -20,6 +20,9 @@ This applies the finite phase contraction estimate
 `TauCeti.norm_sum_smul_le_of_forall_norm_eq_one` in `Lᵖ`. In particular it permits suppression
 of arbitrary differences in a martingale transform without changing a phase-transform bound.
 
+Reversing the sign of one summand isolates it: if a sum and its reflection in one coordinate
+are both in `Lᵖ`, so is that summand (`MeasureTheory.MemLp.of_sum_of_sum_update_neg_one`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -76,5 +79,24 @@ theorem eLpNorm_sum_const_smul_le_of_forall_norm_eq_one (hp : 1 ≤ p)
     _ = t * C := by
       rw [ENNReal.ofReal_mul t.coe_nonneg, ENNReal.ofReal_coe_nnreal,
         ENNReal.ofReal_toReal htop]
+
+/-- If the sum of a finite family of functions and the same sum with the sign of the `i`-th
+summand reversed both belong to `Lᵖ`, then so does the `i`-th summand, being half of their
+difference. -/
+theorem MemLp.of_sum_of_sum_update_neg_one [Fintype ι] [DecidableEq ι] {f : ι → Ω → E}
+    (i : ι) (hf : MemLp (fun ω ↦ ∑ k, f k ω) p μ)
+    (hi : MemLp (fun ω ↦ ∑ k, Function.update (fun _ ↦ (1 : 𝕂)) i (-1) k • f k ω) p μ) :
+    MemLp (f i) p μ := by
+  have hid : f i = (2⁻¹ : 𝕂) • ((fun ω ↦ ∑ k, f k ω) -
+      fun ω ↦ ∑ k, Function.update (fun _ ↦ (1 : 𝕂)) i (-1) k • f k ω) := by
+    ext ω
+    simp only [Pi.smul_apply, Pi.sub_apply, ← Finset.sum_sub_distrib]
+    rw [Finset.sum_eq_single i]
+    · simp [← two_smul 𝕂, smul_smul]
+    · intro k _ hki
+      simp [hki]
+    · simp
+  rw [hid]
+  exact (hf.sub hi).const_smul _
 
 end MeasureTheory

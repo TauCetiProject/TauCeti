@@ -15,14 +15,15 @@ import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 # Pointwise hulls of operator families
 
 Let `ν` be a field-symmetric σ-finite coefficient law and `p ≥ 1`, for example uniform signs
-or phases, or a standard Gaussian law; no scalar moment is assumed. If every operator of a
-family `T` maps each vector `x` into the closed absolutely convex hull of the values `G x`,
-`G ∈ S`, together with zero, then `T` has at most the bound of `S` in the finite tests with
-output moment `p` and arbitrary input moment `q`. Consequently, passing to the convex hull, the
-absolutely convex hull or the closed absolutely convex hull of a family does not change its
-bound. Convex hull invariance needs only `p ≥ 1`, without field symmetry. By Hahn–Banach, the
-hull condition, with zero adjoined even when `S` is empty, follows from the scalar test
-`‖f (F x)‖ ≤ sup_{G ∈ S} ‖f (G x)‖` for all continuous linear functionals `f`.
+(over `ℝ`), uniform phases, or a standard (real or complex) Gaussian law; no scalar moment is
+assumed. If every operator of a family `T` maps each vector `x` into the closed absolutely
+convex hull of the values `G x`, `G ∈ S`, together with zero, then `T` has at most the bound of
+`S` in the finite tests with output moment `p` and arbitrary input moment `q`. Consequently,
+passing to the convex hull, the absolutely convex hull or the closed absolutely convex hull of a
+family does not change its bound. Convex hull invariance needs only `p ≥ 1`, without field
+symmetry. By Hahn–Banach, the hull condition, with zero adjoined even when `S` is empty, follows
+from the scalar test `‖f (F x)‖ ≤ sup_{G ∈ S} ‖f (G x)‖` for all continuous linear functionals
+`f`.
 
 The main statements are:
 
@@ -130,16 +131,19 @@ private theorem isClosed_setOf_lawNorm_update_le {k : ℕ} (y : Fin k → Y) (j 
   ((lowerSemicontinuous_lawNorm ν p).comp
     (continuous_const.update j continuous_id)).isClosed_preimage M
 
+/-- Evaluation at `x`, as a function of the operator, is the continuous linear map
+`ContinuousLinearMap.apply 𝕜 Y x`. -/
+private theorem eval_eq_apply (x : X) :
+    (fun G : X →L[𝕜] Y ↦ G x) = ContinuousLinearMap.apply 𝕜 Y x :=
+  funext fun G ↦ (ContinuousLinearMap.apply_apply x G).symm
+
 /-- Evaluation at `x` maps the absolutely convex hull of a family of operators into the
 absolutely convex hull of the values of the family at `x`. -/
 private theorem apply_mem_absConvexHull_image {S : Set (X →L[𝕜] Y)} {G : X →L[𝕜] Y}
     (hG : G ∈ absConvexHull 𝕜 S) (x : X) :
     G x ∈ absConvexHull 𝕜 ((fun G : X →L[𝕜] Y ↦ G x) '' S) := by
   let e := ContinuousLinearMap.apply 𝕜 Y x
-  have he : (fun G : X →L[𝕜] Y ↦ G x) = e := by
-    ext G
-    exact (ContinuousLinearMap.apply_apply x G).symm
-  rw [he]
+  rw [eval_eq_apply x]
   have hsub : absConvexHull 𝕜 S ⊆ e ⁻¹' absConvexHull 𝕜 (e '' S) :=
     absConvexHull_min (fun G hG ↦ subset_absConvexHull ⟨G, hG, rfl⟩)
       ⟨balanced_absConvexHull.mulActionHom_preimage e.toLinearMap.toMulActionHom,
@@ -233,9 +237,10 @@ theorem familyBound_convexHull (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
   refine le_antisymm (familyBound_le_of_forall_mem_hull (convexHull 𝕜)
     (fun k y j M A hA ↦ convexHull_min hA (convex_setOf_lawNorm_update_le hp y j M))
     fun F hF x ↦ ?_) (familyBound_mono (subset_convexHull 𝕜 S))
-  have h := (ContinuousLinearMap.apply 𝕜 Y x).toLinearMap.image_convexHull S
-  rw [Set.ext_iff] at h
-  exact (h (F x)).mp ⟨F, hF, ContinuousLinearMap.apply_apply x F⟩
+  have h := mem_image_of_mem
+    (ContinuousLinearMap.apply 𝕜 Y x : (X →L[𝕜] Y) →ₗ[𝕜] Y) hF
+  rwa [LinearMap.image_convexHull, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.apply_apply, ← eval_eq_apply x] at h
 
 /-- **Scalar test.** Let `ν` be a field-symmetric σ-finite law and `1 ≤ p`. If for every
 operator `F` in `T`, vector `x` and continuous linear functional `f`, `‖f (F x)‖ₑ` is at most
