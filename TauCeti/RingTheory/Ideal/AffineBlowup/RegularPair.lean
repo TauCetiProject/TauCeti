@@ -177,10 +177,14 @@ theorem _root_.RingTheory.Sequence.IsWeaklyRegular.height_eq_two_of_isMaximal_of
     isNoetherianRing_of_ringEquiv _ (adjoinRootEquivAffineBlowup S hag).toRingEquiv
   let := Quotient.field (span {a, g})
   let e := (affineBlowupQuotEquivPolynomial S hag).toRingEquiv
-  -- The exceptional divisor `(a)` is prime, as its quotient is the affine line over a field.
-  have : (span {algebraMap R ((span {a, g}).affineBlowup a S) a}).IsPrime := by
-    rw [← Quotient.isDomain_iff_prime]
-    exact e.toMulEquiv.isDomain _
+  have hg : IsWeaklyRegular R (a :: List.ofFn (![g] : Fin 1 → R)) := by
+    simpa [List.ofFn_succ] using hag
+  have hI : ofList (a :: List.ofFn (![g] : Fin 1 → R)) = span {a, g} := by
+    -- The singleton tuple enumerates only the second generator.
+    change ofList [a, g] = _
+    simp only [ofList_cons, ofList_nil, bot_le, sup_of_le_left]
+    rw [← span_union, Set.singleton_union]
+  have := TauCeti.isPrime_span_algebraMap_affineBlowup S hI hg
   -- It is strictly contained in `q`, since the affine line is not a field.
   have hlt : span {algebraMap R ((span {a, g}).affineBlowup a S) a} < q := by
     refine lt_of_le_of_ne ((span_singleton_le_iff_mem _).mpr hq) fun h ↦ ?_
