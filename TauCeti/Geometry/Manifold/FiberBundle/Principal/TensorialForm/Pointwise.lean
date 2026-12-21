@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm
 public import TauCeti.Geometry.Lie.Adjoint.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.Tensoriality
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.FiberBundle.Submersion
 
 /-!
@@ -58,6 +59,8 @@ are needed to test tensorial forms against each other.
 ## Main results
 
 * `TauCeti.PrincipalBundle.baseFormSMul_apply`: `(π^* c) ξ` evaluates as `c(dπ v) ξ(x)`.
+* `TauCeti.PrincipalBundle.mextDerivₗ_coe_baseFormSMul`: `d((π^* b) ζ) = (π^* db) ζ` when the
+  section `ζ` of `ad P` is closed over the support of `b`.
 * `TauCeti.PrincipalBundle.baseFormSMul_add_left`,
   `TauCeti.PrincipalBundle.baseFormSMul_smul_left`,
   `TauCeti.PrincipalBundle.baseFormSMul_add_right`,
@@ -70,6 +73,10 @@ are needed to test tensorial forms against each other.
   dimension, a tensorial one-form takes a prescribed value on some tangent vector at a point.
 * `TauCeti.PrincipalBundle.evalAdTensorialForms_surjective`: evaluation of sections of `ad P` at a
   point is surjective.
+* `TauCeti.PrincipalBundle.sum_baseFormSMul_ofFunction_apply`: the value of a combination
+  `Σ_i ρ_i ζ_i` of sections of `ad P` with functions on the base.
+* `TauCeti.PrincipalBundle.eventually_forall_apply_eq_zero`: a section of `ad P` vanishing near a
+  point vanishes on the fibres over a neighbourhood of its base point.
 
 ## References
 
@@ -204,6 +211,44 @@ def baseFormSMulₗ :
 theorem baseFormSMulₗ_apply (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :
     baseFormSMulₗ c ξ = baseFormSMul c ξ :=
   (rfl)
+
+/-- **The exterior derivative of a product with a form on the base.** If a section `ζ` of `ad P`
+is closed at every point over the support of a real `n`-form `b` on the base, then
+`d ((π^* b) ζ) = (π^* db) ζ`: the Leibniz rule `d ((π^* b) ζ) = (π^* db) ζ ± π^* b ∧ dζ` loses its
+second term. -/
+theorem mextDerivₗ_coe_baseFormSMul {n : ℕ} (b : SmoothForm IB B ℝ n)
+    (ζ : adTensorialForms G P IB IG 0)
+    (hζ : ∀ x, proj G P x ∈ tsupport (α := EB [⋀^Fin n]→L[ℝ] ℝ) b.val →
+      mextDeriv (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x = 0) :
+    mextDerivₗ (IB.prod IG) n
+        (baseFormSMul b ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG n) =
+      (baseFormSMul (mextDerivₗ IB n b) ζ :
+        SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (n + 1)) := by
+  have hπ := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
+  -- The second term of the Leibniz rule vanishes pointwise.
+  have h0 : SmoothForm.wedgeWith (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] EG →L[ℝ] EG)
+      (SmoothForm.mpullback (proj G P) hπ b)
+      (mextDerivₗ (IB.prod IG) 0 (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)) =
+        0 := by
+    refine SmoothBundleForm.ext fun x v ↦ ?_
+    rw [SmoothForm.coe_wedgeWith, RoughForm.wedgeWith_apply', SmoothBundleForm.val_zero_apply]
+    by_cases hx : proj G P x ∈ tsupport (α := EB [⋀^Fin n]→L[ℝ] ℝ) b.val
+    · rw [show (mextDerivₗ (IB.prod IG) 0
+          (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)).val x = 0 by
+            rw [mextDerivₗ_apply]; exact hζ x hx,
+        ContinuousAlternatingMap.pairedWedge_zero_right, zero_apply]
+    · have hb : (SmoothForm.mpullback (proj G P) hπ b).val x = 0 := by
+        ext u
+        rw [SmoothForm.mpullback_apply, image_eq_zero_of_notMem_tsupport hx]
+        -- The zero map at `π x` is applied to images of tangent vectors at `x`, through the
+        -- identification of both tangent spaces with `EB`, so `zero_apply` does not match.
+        rfl
+      rw [hb, ContinuousAlternatingMap.pairedWedge_zero_left, zero_apply]
+  rw [coe_baseFormSMul, coe_baseFormSMul]
+  refine (SmoothForm.mextDerivₗ_wedgeWith (k := n) (l := 0) _ _ _).trans ?_
+  rw [h0, ← SmoothForm.mextDerivₗ_mpullback]
+  simp only [Nat.add_zero, LinearEquiv.cast_refl, LinearEquiv.refl_apply, map_zero, smul_zero,
+    add_zero]
 
 /-! ### Sections of the adjoint bundle with a prescribed value -/
 
@@ -448,5 +493,49 @@ theorem evalAdTensorialForms_surjective [FiniteDimensional ℝ EB] [T2Space B]
     (x₀ : ManifoldTotalSpace G P) : Surjective (evalAdTensorialForms IB IG x₀) := fun z ↦ by
   obtain ⟨ξ, -, -, hξ, -⟩ := exists_adTensorialForms_zero_apply_eq (IB := IB) (IG := IG) x₀ z
   exact ⟨ξ, hξ⟩
+
+/-- **Combinations of sections with functions on the base, pointwise.** The section
+`Σ_i ρ_i ζ_i` of the adjoint bundle, for functions `ρ_i` on the base, takes the value
+`Σ_i ρ_i(π x) ζ_i(x)` at `x`. -/
+theorem sum_baseFormSMul_ofFunction_apply {ι : Type*} [Fintype ι]
+    (ρ : ι → C^∞⟮IB, B; 𝓘(ℝ), ℝ⟯) (ζ : ι → adTensorialForms G P IB IG 0)
+    (x : ManifoldTotalSpace G P) :
+    ((∑ i, baseFormSMul (SmoothForm.ofFunction (ρ i)) (ζ i) : adTensorialForms G P IB IG 0) :
+      SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
+      ∑ i, ρ i (proj G P x) •
+        (ζ i : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
+  have h := map_sum (evalAdTensorialForms IB IG x)
+    (fun i ↦ baseFormSMul (SmoothForm.ofFunction (ρ i)) (ζ i)) Finset.univ
+  simp only [evalAdTensorialForms_apply, baseFormSMul_apply, SmoothForm.coe_ofFunction,
+    RoughForm.ofFunction_apply] at h
+  exact h
+
+open Filter Topology in
+/-- A section of `ad P` vanishing near a point `x` vanishes at every point over a neighbourhood of
+`π x`: along a local section `s` of `P` through `x` it vanishes near `π x`, and every point over
+`b` is `s b · g`, where the section takes the value `Ad(g⁻¹) ξ(s b)`. -/
+theorem eventually_forall_apply_eq_zero {ζ : adTensorialForms G P IB IG 0}
+    {x : ManifoldTotalSpace G P}
+    (h : ∀ᶠ y in 𝓝 x, (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y 0 = 0) :
+    ∀ᶠ b in 𝓝 (proj G P x), ∀ y, proj G P y = b →
+      (ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y 0 = 0 := by
+  set b₀ := proj G P x
+  have hb₀ := mem_baseSet_trivializationAt G P b₀
+  -- The local section `b ↦ s b · g₀` through `x`.
+  obtain ⟨g₀, hg₀⟩ := exists_op_smul_eq_of_proj_eq (x := preferredSection G P b₀ b₀) (y := x)
+    (proj_preferredSection hb₀)
+  have hc : ContinuousAt (fun b ↦ op g₀ • preferredSection G P b₀ b) b₀ :=
+    (contMDiff_const_smul (I := IB.prod IG) (n := ∞) (op g₀)).continuous.continuousAt.comp
+      (contMDiffAt_preferredSection (IB := IB) (IG := IG) (n := 0) b₀).continuousAt
+  have ht : Tendsto (fun b ↦ op g₀ • preferredSection G P b₀ b) (𝓝 b₀) (𝓝 x) := by
+    have := hc.tendsto
+    rwa [hg₀] at this
+  filter_upwards [ht.eventually h,
+    (trivializationAt G P b₀).open_baseSet.mem_nhds hb₀] with b hb hbV y hy
+  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq
+    (x := op g₀ • preferredSection G P b₀ b) (y := y)
+    (by rw [ManifoldTotalSpace.proj_smul, proj_preferredSection hbV, hy])
+  rw [(mem_adTensorialForms.1 ζ.property).apply_op_smul_zero, hb]
+  exact (Lie.adjointContinuousLinearMap (I := IG) g⁻¹).map_zero
 
 end TauCeti.PrincipalBundle
