@@ -131,8 +131,9 @@ private theorem density_mul_conformalLaplacian_rescale
 
 variable [LindelofSpace M]
 
-/-- Integrability of the conformal Laplacian pairing is preserved under conformal change,
-even for a singular weight `w`. -/
+/-- In dimension `n ≠ 2`, let `u` be positive with `ĝ = u^(4/(n-2)) g` a smooth metric.
+For any weight `w` and `C²` function `v`, `w L_ĝ v` is integrable against `dV_ĝ` if and only if
+`(u w) L_g (u v)` is integrable against `dV_g`. This includes singular weights. -/
 theorem integrable_mul_conformalLaplacian_rescale_iff
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (hn : finrank ℝ E ≠ 2) {u : M → ℝ} (hu_pos : ∀ x, 0 < u x)
@@ -157,9 +158,10 @@ theorem integrable_mul_conformalLaplacian_rescale_iff
       ⟨(g.rescale _ hf hf_pos).toRiemannianMetric⟩; conformalLaplacian I v y)),
     density_mul_conformalLaplacian_rescale g hn hu_pos hv w]
 
-/-- **Conformal covariance of the pairing with the conformal Laplacian.** For any weight
-`w` and `C²` function `v`, `∫ w L_ĝ v dV_ĝ = ∫ (u w) L_g (u v) dV_g`. Taking `w = v` gives
-the energy identity. No integrability hypothesis is needed. -/
+/-- In dimension `n ≠ 2`, let `u` be positive with `ĝ = u^(4/(n-2)) g` a smooth metric.
+For any weight `w` and `C²` function `v`, `∫ w L_ĝ v dV_ĝ = ∫ (u w) L_g (u v) dV_g` without
+an integrability hypothesis. Taking `w = v` gives the quadratic pairing formula
+`∫ v L_ĝ v dV_ĝ = ∫ (u v) L_g (u v) dV_g` used in the energy identity. -/
 theorem integral_mul_conformalLaplacian_rescale
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (hn : finrank ℝ E ≠ 2) {u : M → ℝ} (hu_pos : ∀ x, 0 < u x)
