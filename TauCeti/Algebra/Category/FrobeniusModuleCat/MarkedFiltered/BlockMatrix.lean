@@ -208,7 +208,7 @@ whose diagonal blocks are the system matrices of `P i` in the bases `b i`. -/
   rw [systemMatrix_ofSystemMatrix, coe_leadingBlock, Matrix.toBlock_def, IsUnit.unit_spec]
 
 /-- The filtration inclusion extends the vector of earlier coordinates by zero. -/
-theorem MarkedFilteredModule.ofBlockTriangular_incl
+theorem MarkedFilteredModule.ofBlockTriangular_incl_hom_f
     {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S} (hA : A.BlockTriangular Sigma.fst)
     (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂)
     (i : Fin n) :
@@ -222,11 +222,11 @@ theorem MarkedFilteredModule.ofBlockTriangular_incl
     (i : Fin n) (v : LeadingIdx α i.castSucc → S) (p : LeadingIdx α i.succ) :
     ((MarkedFilteredModule.ofBlockTriangular P b A hA hdiag).incl i).hom.f v p =
       if h : p.val.fst.val < i.val then v ⟨p.val, h⟩ else 0 := by
-  rw [MarkedFilteredModule.ofBlockTriangular_incl]
+  rw [MarkedFilteredModule.ofBlockTriangular_incl_hom_f]
   exact LeadingIdx.extendByZero_old_apply i v p
 
 /-- The filtration projection reads the last block in the given basis. -/
-theorem MarkedFilteredModule.ofBlockTriangular_proj
+theorem MarkedFilteredModule.ofBlockTriangular_proj_hom_f
     {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S} (hA : A.BlockTriangular Sigma.fst)
     (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂)
     (i : Fin n) :
@@ -234,14 +234,14 @@ theorem MarkedFilteredModule.ofBlockTriangular_proj
       ModuleCat.ofHom (lastBlockLinearMap P b i) :=
   homMk_hom_f _ _
 
-@[simp] theorem MarkedFilteredModule.ofBlockTriangular_proj_apply
+@[simp] theorem MarkedFilteredModule.repr_ofBlockTriangular_proj_apply
     {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S} (hA : A.BlockTriangular Sigma.fst)
     (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂)
     (i : Fin n) (v : LeadingIdx α i.succ → S) (a : α i) :
     (b i).repr (((MarkedFilteredModule.ofBlockTriangular P b A hA hdiag).proj i).hom.f v) a =
       v (LeadingIdx.last i a) := by
   have h := congrArg (fun f : ModuleCat.of S (LeadingIdx α i.succ → S) ⟶ (P i).carrier ↦ f v)
-    (ofBlockTriangular_proj P b hA hdiag i)
+    (ofBlockTriangular_proj_hom_f P b hA hdiag i)
   calc
     _ = (b i).repr ((ModuleCat.ofHom (lastBlockLinearMap P b i)) v) a :=
       congrArg (fun w ↦ (b i).repr w a) h
@@ -258,7 +258,7 @@ same coordinate in the next leading block. -/
     (i : Fin n) (p : LeadingIdx α i.castSucc) (c : S) :
     ((ofBlockTriangular P b A hA hdiag).incl i).hom.f (Pi.single p c) =
       Pi.single (LeadingIdx.old i p) c := by
-  rw [ofBlockTriangular_incl]
+  rw [ofBlockTriangular_incl_hom_f]
   exact Function.ExtendByZero.linearMap_single S (LeadingIdx.old i).injective p c
 
 private lemma toMatrix_stepMap_comm_incl_entry
@@ -349,8 +349,8 @@ private lemma blockUnitriangular_of_leading_comm
         (f (Pi.basisFun S _ j))) a =
       (b i).repr (((MarkedFilteredModule.ofBlockTriangular P b A₁ hA₁ hdiag₁).proj i).hom.f
         (Pi.basisFun S _ j)) a at hc
-    rw [MarkedFilteredModule.ofBlockTriangular_proj_apply,
-      MarkedFilteredModule.ofBlockTriangular_proj_apply] at hc
+    rw [MarkedFilteredModule.repr_ofBlockTriangular_proj_apply,
+      MarkedFilteredModule.repr_ofBlockTriangular_proj_apply] at hc
     refine (hstep i.succ (LeadingIdx.last i a) j).symm.trans ?_
     -- The leading-step matrix uses the underlying linear map `f`.
     change LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _) f _ _ = _
@@ -408,8 +408,8 @@ private def homOfBlockUnitriangular
       change (stepMap i.succ).hom.f ((M₁.incl i).hom.f v) =
         (M₂.incl i).hom.f ((stepMap i.castSucc).hom.f v)
       refine (hstep i.succ _).trans ?_
-      rw [hstep i.castSucc v, MarkedFilteredModule.ofBlockTriangular_incl P b hA₁ hdiag₁ i,
-        MarkedFilteredModule.ofBlockTriangular_incl P b hA₂ hdiag₂ i]
+      rw [hstep i.castSucc v, MarkedFilteredModule.ofBlockTriangular_incl_hom_f P b hA₁ hdiag₁ i,
+        MarkedFilteredModule.ofBlockTriangular_incl_hom_f P b hA₂ hdiag₂ i]
       exact hG.blockTriangular.submatrix_mulVec_extendByZero_old i v
     comm_proj := fun i ↦ hom_ext <| ModuleCat.hom_ext <| LinearMap.ext fun v ↦
       (b i).equivFun.injective <| funext fun a ↦ by
@@ -419,9 +419,9 @@ private def homOfBlockUnitriangular
         -- The projection square is evaluated in the coordinates of the last block.
         change (b i).repr ((M₂.proj i).hom.f ((stepMap i.succ).hom.f v')) a =
           (b i).repr ((M₁.proj i).hom.f v') a
-        rw [h1, MarkedFilteredModule.ofBlockTriangular_proj_apply P b hA₂ hdiag₂ i
+        rw [h1, MarkedFilteredModule.repr_ofBlockTriangular_proj_apply P b hA₂ hdiag₂ i
           ((G.submatrix Subtype.val Subtype.val) *ᵥ v') a,
-          MarkedFilteredModule.ofBlockTriangular_proj_apply P b hA₁ hdiag₁ i v' a]
+          MarkedFilteredModule.repr_ofBlockTriangular_proj_apply P b hA₁ hdiag₁ i v' a]
         exact hG.submatrix_mulVec_last i v' a }
 
 namespace MarkedFilteredModule
@@ -642,13 +642,13 @@ def MarkedFilteredModule.isoOfCompatibleLeadingBases
         apply (b i).repr.injective
         ext a
         rw [compatibleLeadingBasis_proj_repr P b M e hincl hproj,
-          MarkedFilteredModule.ofBlockTriangular_proj_apply]
+          MarkedFilteredModule.repr_ofBlockTriangular_proj_apply]
         simp only [Matrix.submatrix_apply, Matrix.one_apply, Pi.basisFun_apply,
           Pi.single_apply, id_eq, eq_comm])
 
 /-- The realization associated to compatible leading bases sends a coordinate basis vector
 at each step to the corresponding vector of the chosen basis. -/
-@[simp↓] theorem MarkedFilteredModule.isoOfCompatibleLeadingBases_hom_stepMap_apply_basis
+@[simp↓] theorem MarkedFilteredModule.isoOfCompatibleLeadingBases_hom_stepMap_apply_single
     {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S} (hA : A.BlockTriangular Sigma.fst)
     (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂)
     (M : MarkedFilteredModule P)
