@@ -23,6 +23,9 @@ map is formed. This file defines it and proves its identity law and two compatib
 
 * `CategoryTheory.Iso.shiftedConjugate_id`: the shifted conjugate of the identity by `D` and `D`
   is the identification of `Y` with its shift by `d - d = 0`;
+* `CategoryTheory.Iso.shiftedConjugate_eq_comp_shiftFunctorZero'_inv_app`: for `D₁` and `D₀` with
+  the same shift `d`, the shifted conjugate of `r` is any morphism `s` with
+  `s ≫ D₀.hom = D₁.hom ≫ r⟦d⟧'`, read through the identification of `Y₀` with its shift by `0`;
 * `CategoryTheory.Iso.shiftedConjugate_comp_shift_map`: followed by the shift of a morphism `b`
   which the isomorphisms intertwine with a morphism `a`, the shifted conjugate of `r` is that of
   `r ≫ a`;
@@ -70,6 +73,17 @@ theorem shiftedConjugate_id {d : A} {Y X : C} (D : Y ≅ X⟦d⟧) :
   rintro b rfl hd
   rw [shiftFunctorAdd'_add_zero_hom_app, shiftFunctorZero'_eq_shiftFunctorZero,
     ← (shiftFunctorZero C A).inv.naturality D.inv, Functor.id_map, Iso.hom_inv_id_assoc]
+
+/-- **The shifted conjugate of an intertwined morphism.** For isomorphisms `D₁ : Y₁ ≅ X₁⟦d⟧` and
+`D₀ : Y₀ ≅ X₀⟦d⟧` with the same shift `d`, if `s : Y₁ ⟶ Y₀` satisfies
+`s ≫ D₀.hom = D₁.hom ≫ r⟦d⟧'`, then the shifted conjugate of `r` by `D₁` and `D₀` is `s` followed
+by the identification `Y₀ ≅ Y₀⟦d - d⟧` of the shift by `d - d = 0` with the identity. -/
+theorem shiftedConjugate_eq_comp_shiftFunctorZero'_inv_app {d : A} {Y₁ X₁ Y₀ X₀ : C}
+    (D₁ : Y₁ ≅ X₁⟦d⟧) (D₀ : Y₀ ≅ X₀⟦d⟧) (r : X₁ ⟶ X₀) (s : Y₁ ⟶ Y₀)
+    (h : s ≫ D₀.hom = D₁.hom ≫ r⟦d⟧') :
+    shiftedConjugate D₁ D₀ r = s ≫ (shiftFunctorZero' C (d - d) (sub_self d)).inv.app Y₀ := by
+  rw [← shiftedConjugate_id D₀, shiftedConjugate_def, shiftedConjugate_def, Functor.map_id,
+    Category.id_comp, ← Category.assoc, ← h, Category.assoc]
 
 /-- **Shifted conjugates absorb intertwined morphisms.** If the isomorphisms `D₀' : Y₀' ≅ X₀'⟦d₀⟧`
 and `D₀ : Y₀ ≅ X₀⟦d₀⟧` intertwine `a : X₀' ⟶ X₀` with `b : Y₀' ⟶ Y₀`, then the shifted conjugate
