@@ -49,17 +49,15 @@ theorem homeomorphProd_symm_apply (x : N × G) :
   ext <;> simp [homeomorphProd]
 
 /-- For the trivial action, the coordinate homeomorphism is a multiplicative equivalence. -/
-def continuousMulEquivProd : (N ⋊[(1 : G →* MulAut N)] G) ≃ₜ* N × G where
-  toMulEquiv := mulEquivProd
-  continuous_toFun := (homeomorphProd (φ := (1 : G →* MulAut N))).continuous_toFun
-  continuous_invFun := (homeomorphProd (φ := (1 : G →* MulAut N))).continuous_invFun
+def continuousMulEquivProd : (N ⋊[(1 : G →* MulAut N)] G) ≃ₜ* N × G :=
+  ContinuousMulEquiv.mk' homeomorphProd (fun x y ↦ by
+    simpa only [homeomorphProd_apply, mulEquivProd_apply] using mulEquivProd.map_mul x y)
 
 /-- The continuous multiplicative equivalence for the trivial action projects to coordinates. -/
 @[simp]
 theorem continuousMulEquivProd_apply (x : N ⋊[(1 : G →* MulAut N)] G) :
     continuousMulEquivProd x = (x.left, x.right) := by
-  change mulEquivProd x = (x.left, x.right)
-  simp
+  rw [continuousMulEquivProd, ContinuousMulEquiv.coe_mk', homeomorphProd_apply]
 
 /-- The inverse continuous multiplicative equivalence for the trivial action forms the pair. -/
 @[simp]
@@ -106,6 +104,10 @@ theorem continuous_inr : Continuous (inr : G → N ⋊[φ] G) :=
 @[fun_prop]
 theorem continuous_rightHom : Continuous (rightHom : (N ⋊[φ] G) → G) := continuous_right
 
+/-- The normal coordinate projection is open. -/
+theorem isOpenMap_left : IsOpenMap (left : (N ⋊[φ] G) → N) :=
+  isOpenMap_fst.comp homeomorphProd.isOpenMap
+
 /-- The projection onto the acting group is open. -/
 theorem isOpenMap_rightHom : IsOpenMap (rightHom : (N ⋊[φ] G) → G) :=
   isOpenMap_snd.comp homeomorphProd.isOpenMap
@@ -139,9 +141,8 @@ theorem isClosedEmbedding_inr_iff : IsClosedEmbedding (inr : G → N ⋊[φ] G) 
     · intro hx
       exact ⟨x.right, SemidirectProduct.ext hx.symm rfl⟩
   rw [hr]
-  have ho : IsOpenMap (left : (N ⋊[φ] G) → N) :=
-    isOpenMap_fst.comp homeomorphProd.isOpenMap
-  exact (ho.isQuotientMap continuous_left (fun n ↦ ⟨inl n, rfl⟩)).isClosed_preimage
+  exact (isOpenMap_left.isQuotientMap continuous_left
+    (fun n ↦ ⟨inl n, rfl⟩)).isClosed_preimage
 
 /-- The natural map of semidirect products is continuous exactly when both of its coordinate
 homomorphisms are continuous. -/
@@ -166,6 +167,28 @@ theorem continuous_map {N' G' : Type*} [Group N'] [Group G']
     {h : ∀ g : G, fn.comp (φ g).toMonoidHom = (φ' (fg g)).toMonoidHom.comp fn}
     (hfn : Continuous fn) (hfg : Continuous fg) : Continuous (map fn fg h) :=
   (continuous_map_iff fn fg h).mpr ⟨hfn, hfg⟩
+
+/-- A homomorphism defined by compatible maps out of a semidirect product is continuous
+exactly when both factor homomorphisms are continuous. -/
+theorem continuous_lift_iff {H : Type*} [Group H] [TopologicalSpace H] [ContinuousMul H]
+    (fn : N →* H) (fg : G →* H)
+    (h : ∀ g, fn.comp (φ g).toMonoidHom = (MulAut.conj (fg g)).toMonoidHom.comp fn) :
+    Continuous (lift fn fg h) ↔ Continuous fn ∧ Continuous fg := by
+  constructor
+  · intro hc
+    exact ⟨by simpa only [Function.comp_def, lift_inl] using hc.comp continuous_inl,
+      by simpa only [Function.comp_def, lift_inr] using hc.comp continuous_inr⟩
+  · rintro ⟨hfn, hfg⟩
+    simpa only [lift, MonoidHom.coe_mk, OneHom.coe_mk, Function.comp_def, Pi.mul_def] using
+      (hfn.comp continuous_left).mul (hfg.comp continuous_right)
+
+/-- Compatible continuous factor homomorphisms induce a continuous lift. -/
+@[fun_prop]
+theorem continuous_lift {H : Type*} [Group H] [TopologicalSpace H] [ContinuousMul H]
+    {fn : N →* H} {fg : G →* H}
+    {h : ∀ g, fn.comp (φ g).toMonoidHom = (MulAut.conj (fg g)).toMonoidHom.comp fn}
+    (hfn : Continuous fn) (hfg : Continuous fg) : Continuous (lift fn fg h) :=
+  (continuous_lift_iff fn fg h).mpr ⟨hfn, hfg⟩
 
 /-- A jointly continuous action gives continuous multiplication on the semidirect product. -/
 theorem continuousMul_of_continuous_action [ContinuousMul N] [ContinuousMul G]
