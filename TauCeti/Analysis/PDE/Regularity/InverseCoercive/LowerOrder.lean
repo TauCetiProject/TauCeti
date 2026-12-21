@@ -58,8 +58,8 @@ exponents and the dimension, and on the normalization of the Haar measure. All o
   (Gilbarg–Trudinger, Theorem 8.24), for every exponent `α < α₀` at most both gains, where `α₀`
   depends neither on `σ` nor on `r` and `q`.
 * **De Giorgi's estimates for a mass coefficient of either sign.** On balls with `βR ≤ σλ` and
-  `γR² ≤ σλ`, with no sign condition on `c` and a right-hand side `f + ∂ᵢFⁱ` as above but with
-  `r > 1`, a weak solution satisfies
+  `γR² ≤ σλ`, with no sign condition on `c` and a right-hand side `f + ∂ᵢFⁱ` as above, a weak
+  solution satisfies
   `|u| ≤ D (R^(-n/2) ‖u‖_{L²(B(x₀, R))} + (R^(2-n/r) ‖f‖_{Lʳ} + R^(1-n/q) ‖F‖_{L^q}) / λ)` on
   `B(x₀, R/2)`, and its precise representative is `α`-Hölder on every set `K` whose closed
   `R`-thickening lies in `Ω`, with constant
@@ -676,7 +676,7 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_diverg
 
 /-- **Local boundedness with a right-hand side and a mass coefficient of either sign under
 inverse-coercive ellipticity** (Gilbarg–Trudinger, Theorem 8.17). Let `n ≥ 1` be the dimension,
-let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and fix a bound `ratio` for the ellipticity
+let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and fix a bound `ratio` for the ellipticity
 ratio and a bound `σ` for `βR/λ` and `γR²/λ`. There is `D > 0`, depending only on `ratio`, `σ`,
 `n`, `r`, `q` and the normalization of `mu`, such that the following holds. Let `a` be measurable
 and uniformly elliptic on `Ω` in the inverse-coercive sense with constants `λ, Λ`,
@@ -691,7 +691,7 @@ and uniformly elliptic on `Ω` in the inverse-coercive sense with constants `λ,
 For `c ≥ 0` the condition on `γ` is not needed and `D` does not depend on it: see
 `exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence` in this namespace. -/
 theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence_of_mul_sq_le
-    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
+    [Nonempty ι] {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
     (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (ratio σ : ℝ) :
     ∃ D : ℝ, 0 < D ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -735,7 +735,7 @@ theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence_of_mul
 inverse-coercive ellipticity** (Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension and
 fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ ∈ (0, 1]`, depending only on
 `ratio`, `n` and the normalization of the additive Haar measure `mu`, with the following property.
-Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, fix a bound `σ` for `βR/λ` and `γR²/λ`, and
+Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, fix a bound `σ` for `βR/λ` and `γR²/λ`, and
 let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`, depending only on these
 quantities, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` in
 the inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, let
@@ -753,7 +753,7 @@ the cost of the factor `1 + γR²/λ` in the constant: see
 `exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence` in this namespace. -/
 theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_mul_sq_le
     [Nonempty ι] (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
     2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ (σ : ℝ) {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ}

@@ -851,8 +851,6 @@ private theorem ae_value_le_add_of_finrank_eq_one
   set L := (eLpNorm (W1p.value w) ∞ (mu.restrict Omega)).toReal
   have hω : 0 < ω := Metric.measureReal_ball_pos mu 0 one_pos
   -- `‖w‖_{L^∞} ≤ S ‖∇w‖_{L²}` and `κ ‖∇w‖_{L²} ≤ S ‖f‖_{L¹}`.
-  have hsob := W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one hE
-    hOmega ENNReal.ofNat_ne_top hboundary
   have hL : L ≤ S * ‖W1p.gradient w‖ := by
     have :=
       W1p.toReal_eLpNorm_value_top_le_mul_measureReal_rpow_mul_norm_gradient_of_finrank_eq_one hE
@@ -872,10 +870,8 @@ private theorem ae_value_le_add_of_finrank_eq_one
   -- `u - k ≤ (u - k)⁺ ≤ ‖(u - k)⁺‖_{L^∞}`.
   filter_upwards [W1p.value_posPartAbove_ae (by norm_num) hk u,
     ae_le_eLpNormEssSup (f := W1p.value w) (μ := mu.restrict Omega)] with x hx hxL
-  -- This exponent bound is not used by name: `finiteness` below needs it.
-  have he : (0 : ℝ) ≤ 1 - (2 : ℝ≥0∞).toReal⁻¹ := by norm_num
   have hLfin : eLpNorm (W1p.value w) ∞ (mu.restrict Omega) ≠ ∞ :=
-    ne_top_of_le_ne_top (by finiteness) hsob
+    (W1p.memLp_value_top_of_finrank_eq_one hE hOmega ENNReal.ofNat_ne_top hboundary).eLpNorm_ne_top
   have habs : W1p.value w x ≤ L := (Real.le_norm_self _).trans (by
     simpa only [toReal_eNorm] using
       ENNReal.toReal_mono hLfin (hxL.trans eLpNormEssSup_le_eLpNorm_top))

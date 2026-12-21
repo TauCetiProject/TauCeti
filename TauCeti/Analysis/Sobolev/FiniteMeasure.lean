@@ -53,6 +53,8 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
   in dimension one and for every `p ≥ 1`, the bound into `L^∞(Ω)`,
   `‖u‖_{L^∞} ≤ ω⁻¹ μ(Ω) ^ (1 - 1/p) ‖∇u‖_{Lᵖ}`; its real form is
 `TauCeti.W1p.toReal_eLpNorm_value_top_le_mul_measureReal_rpow_mul_norm_gradient_of_finrank_eq_one`.
+* `TauCeti.W1p.memLp_value_top_of_finrank_eq_one`: in dimension one, `W^{1,p}_0(Ω)` lies in
+  `L^∞(Ω)`.
 * `TauCeti.W1p.eLpNorm_value_le_mul_rpow_mul_enorm_gradient_of_eq_ball`: the scale-invariant form
   on a ball `B(x₀, R)`, with constant a multiple of `R ^ (1 - n δ)`.
 * `TauCeti.W1p.exists_forall_eLpNorm_value_le_mul_rpow_mul_enorm_gradient_of_eq_ball`: the same
@@ -312,17 +314,22 @@ theorem W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_
   · exact (ENNReal.continuous_ofReal.continuousAt.comp (continuousAt_const.mul
       ((Real.continuousAt_const_rpow hm.ne').comp
         (continuousAt_const.sub continuousAt_id)))).tendsto.mono_left nhdsWithin_le_nhds
-  -- At every finite `q ≥ p`, `δ = 1/p - 1/q < 1` and the constant is `ω⁻¹ μ(Ω) ^ (1 - δ)`.
-  have hδ1 : 0 < 1 - (p.toReal⁻¹ - (q : ℝ)⁻¹) := by
+  -- At every finite `q ≥ p`, `δ = 1/p - 1/q < 1`.
+  set δ := p.toReal⁻¹ - (q : ℝ)⁻¹ with hδ
+  have hδ1 : 0 < 1 - δ := by
     have : (0 : ℝ) < (q : ℝ)⁻¹ := inv_pos.2 (by exact_mod_cast hq0)
     have : 0 ≤ 1 - p.toReal⁻¹ := one_div p.toReal ▸ ENNReal.one_sub_one_div_toReal_nonneg Fact.out
     linarith
-  have h := W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt hOmega hpq rfl
+  have h := W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt hOmega hpq hδ.symm
     (by rw [hE, Nat.cast_one, inv_one]; linarith) hu
-  -- In dimension one the constant is `ω⁻¹ μ(Ω) ^ (1 - δ)`.
-  rw [hE, Nat.cast_one, inv_one, one_mul, div_self hδ1.ne', Real.one_rpow, mul_one,
-    Real.rpow_neg_one, hmeas, ENNReal.ofReal_rpow_of_pos hm, ← ENNReal.ofReal_mul hω] at h
-  exact h
+  -- In dimension one the constant of the Sobolev inequality is `ω⁻¹`, and its exponent `1 - δ`.
+  have hK : (finrank ℝ E : ℝ)⁻¹ * mu.real (ball 0 1) ^ (-(finrank ℝ E : ℝ)⁻¹) *
+      ((1 - δ) / ((finrank ℝ E : ℝ)⁻¹ - δ)) ^ (1 - δ) = (mu.real (ball 0 1))⁻¹ := by
+    simp [hE, div_self hδ1.ne', Real.rpow_neg_one]
+  have hexp : (finrank ℝ E : ℝ)⁻¹ - δ = 1 - δ := by simp [hE]
+  rw [hK, hexp] at h
+  calc _ ≤ _ := h
+    _ = _ := by rw [hmeas, ENNReal.ofReal_rpow_of_pos hm, ENNReal.ofReal_mul hω]
 
 /-- The real form of
 `TauCeti.W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one`: in
@@ -337,6 +344,20 @@ theorem W1p.toReal_eLpNorm_value_top_le_mul_measureReal_rpow_mul_norm_gradient_o
   simpa only [toReal_eNorm] using toReal_le_mul_measureReal_rpow_mul hOmega
     (inv_nonneg.2 measureReal_nonneg) he eNorm_ne_top
     (W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one hE hOmega hp hu)
+
+/-- **`W^{1,p}_0(Ω)` lies in `L^∞(Ω)` in dimension one.** Let `E` have dimension one, let
+`1 ≤ p < ∞`, and let `Ω` have finite measure. Then every `u ∈ W^{1,p}_0(Ω)` is essentially bounded
+on `Ω`, by
+`TauCeti.W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one`. -/
+theorem W1p.memLp_value_top_of_finrank_eq_one (hE : finrank ℝ E = 1) (hOmega : mu Omega ≠ ∞)
+    (hp : p ≠ ∞) {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
+    MemLp (W1p.value u : E → ℝ) ∞ (mu.restrict Omega) := by
+  have he : 0 ≤ 1 - p.toReal⁻¹ := one_div p.toReal ▸ ENNReal.one_sub_one_div_toReal_nonneg Fact.out
+  refine (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 <|
+    (W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one hE hOmega hp
+      hu).trans_lt ?_
+  exact ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+    (ENNReal.rpow_lt_top_of_nonneg he hOmega)) eNorm_lt_top
 
 /-- **The Sobolev inequality on `W^{1,p}_0` of a ball.** Let `n` be the dimension and
 `ω = μ(B(0, 1))`, and let `p ≤ q < ∞` with `δ = 1/p - 1/q < 1/n`. If `Ω = B(x₀, R)`, then every
@@ -663,13 +684,8 @@ theorem W1p0.integrable_mul_value_of_memLp [Nontrivial E]
   · -- At `r = 1`, `n = 1` and `v` is essentially bounded.
     have hE := finrank_eq_one_of_mul_two_sub_lt_two_mul NNReal.coe_one.le hrn
     rw [ENNReal.coe_one] at hf
-    -- This exponent bound is not used by name: `finiteness` below needs it.
-    have : (0 : ℝ) ≤ 1 - (2 : ℝ≥0∞).toReal⁻¹ := by norm_num
-    have hv : MemLp (W1p.value (v : W1p mu Omega 2)) ∞ (mu.restrict Omega) :=
-      memLp_iff_eLpNorm_of_isFiniteMeasure.2 <|
-      (W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one hE hOmega
-        ENNReal.ofNat_ne_top v.property).trans_lt (by finiteness)
-    exact (memLp_one_iff_integrable.1 hf).mul_of_top_left hv
+    exact (memLp_one_iff_integrable.1 hf).mul_of_top_left
+      (W1p.memLp_value_top_of_finrank_eq_one hE hOmega ENNReal.ofNat_ne_top v.property)
   have hn : (1 : ℝ) ≤ (finrank ℝ E : ℝ) := Nat.one_le_cast.2 finrank_pos
   obtain ⟨t, ht0, h2t, hτn, hrt⟩ :=
     ENNReal.exists_nnreal_two_le_inv_sub_lt_and_inv_add_le_one (zero_lt_one.trans_le hn) hr hrn
