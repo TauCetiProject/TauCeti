@@ -15,6 +15,7 @@ import TauCeti.RingTheory.Affinoid.KrullDimension
 import TauCeti.RingTheory.Huber.Restricted.Noetherian
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Complete
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.ResidueField
+import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
 # Local dimension at points of a rigid affinoid
@@ -73,11 +74,15 @@ theorem affinoidLocalDim_eq_iSup (x : spa (powerBoundedSubring A)) :
       ⨆ p ∈ {p ∈ minimalPrimes A | p ≤ x.val.supp}, ringKrullDim (A ⧸ p) :=
   (exists_nat_eq_iSup_ringKrullDim_quotient hA x).choose_spec
 
-/-- On the spectrum of an affinoid domain, all points have the full dimension. -/
-theorem affinoidLocalDim_eq_of_isDomain [IsDomain A] (x : spa (powerBoundedSubring A)) :
+/-- If `Spec A` is irreducible, every point of `Spa(A, A°)` has local dimension `dim A`. -/
+theorem affinoidLocalDim_eq_of_irreducibleSpace [IrreducibleSpace (PrimeSpectrum A)]
+    (x : spa (powerBoundedSubring A)) :
     (affinoidLocalDim hA x : WithBot ℕ∞) = ringKrullDim A := by
-  simp [affinoidLocalDim_eq_iSup, IsDomain.minimalPrimes_eq_singleton_bot, iSup_and,
-    ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot A)]
+  have : (nilradical A).IsPrime := PrimeSpectrum.irreducibleSpace_iff_isPrime_nilradical.mp ‹_›
+  have hmin : minimalPrimes A = {nilradical A} := by
+    rw [← Ideal.minimalPrimes_eq_subsingleton_self (I := nilradical A), nilradical,
+      Ideal.radical_minimalPrimes, Ideal.zero_eq_bot]
+  simp [affinoidLocalDim_eq_iSup, hmin, iSup_and, nilradical_le_prime x.val.supp]
 
 /-- Near any point the local dimension is at most its value at that point. -/
 theorem eventually_affinoidLocalDim_le (x : spa (powerBoundedSubring A)) :
