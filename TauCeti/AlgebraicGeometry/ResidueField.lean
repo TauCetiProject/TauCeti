@@ -46,6 +46,8 @@ give residue-field generators even after restricting the source to an open subsc
   `k`-algebra whose spectrum maps to `Spec k` by the canonical morphism.
 * `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_specMap_comp_of_surjective`: a geometric point lifts
   along a surjective morphism after an extension of algebraically closed fields.
+* `AlgebraicGeometry.Scheme.Hom.surjective_of_geometricPoint_lifts`: a morphism is surjective if
+  every geometric point of its target lifts over its field.
 * `AlgebraicGeometry.Scheme.eq_of_SpecMap_comp_fromSpecResidueField`: maps out of `κ(x)` are
   determined by their spectra composed with `Spec κ(x) ⟶ X`, since this morphism is a monomorphism.
 * `AlgebraicGeometry.Scheme.fromSpecResidueField_closedPoint_mem`: the closed point of
@@ -432,6 +434,20 @@ theorem Scheme.Hom.exists_comp_eq_specMap_comp_of_surjective {S T : Scheme.{u}} 
   refine ⟨_, inferInstance, inferInstance, this, e ≫ Limits.pullback.snd x g, ?_⟩
   rw [show Spec.map (CommRingCat.ofHom (algebraMap Ω _)) = e ≫ Limits.pullback.fst x g from
     Spec.map_preimage _, Category.assoc, Category.assoc, Limits.pullback.condition]
+
+/-- A scheme morphism is surjective when each geometric point of the target lifts over its
+field. -/
+theorem Scheme.Hom.surjective_of_geometricPoint_lifts
+    {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (h : ∀ (K : Type u) [Field K] [IsAlgClosed K] (p : Spec (.of K) ⟶ Y),
+      ∃ x : Spec (.of K) ⟶ X, x ≫ f = p) : Surjective f := by
+  constructor
+  intro y
+  let K := AlgebraicClosure (Y.residueField y)
+  obtain ⟨x, hx⟩ := h K (Y.fromSpecAlgebraicClosure y)
+  let s : Spec (.of K) := IsLocalRing.closedPoint K
+  exact ⟨x s, by
+    rw [← Scheme.Hom.comp_apply, hx, Scheme.fromSpecAlgebraicClosure_apply]⟩
 
 /-- Two ring maps out of the residue field `κ(x)` agree once their spectra agree after
 composition with the canonical morphism `Spec κ(x) ⟶ X`. -/
