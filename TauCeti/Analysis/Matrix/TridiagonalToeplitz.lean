@@ -146,6 +146,7 @@ theorem tridiagonalToeplitz_zero_zero (n : ℕ) : tridiagonalToeplitz n (0 : R) 
 
 /-- A map sending `0` to `0`, applied entrywise, sends a tridiagonal Toeplitz matrix to the
 tridiagonal Toeplitz matrix of the images of its coefficients. -/
+@[simp]
 theorem tridiagonalToeplitz_map {S : Type*} [CommRing S] (n : ℕ) (a b : R) {f : R → S}
     (hf : f 0 = 0) : (tridiagonalToeplitz n a b).map f = tridiagonalToeplitz n (f a) (f b) := by
   ext i j

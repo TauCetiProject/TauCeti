@@ -132,12 +132,7 @@ theorem IsConsistentlyOrdered.spectralRadius_sorMatrix_omegaOpt [Nonempty ι] {A
       have h : 1 ≤ |ω - 1| := by rw [abs_of_pos (by linarith)]; linarith
       exact ((ENNReal.ofReal_lt_ofReal_iff (by linarith)).2 (by linarith)).trans_le
         (ofReal_abs_sub_one_le_spectralRadius_sorMatrix hD ω)
-  · have h := hY 1 zero_le_one one_lt_two
-    simp only [hopt1, ↓reduceIte, Complex.ofReal_one] at h
-    have hsq : √(1 - 1 + 1 ^ 2 * β ^ 2 / 4) = β / 2 := by
-      rw [show (1 : ℝ) - 1 + 1 ^ 2 * β ^ 2 / 4 = (β / 2) ^ 2 by ring]
-      exact Real.sqrt_sq (by positivity)
-    rw [h, hsq]
-    ring_nf
+  · rw [hA.spectralRadius_sorMatrix_one hD, ENNReal.ofReal_pow hβ0,
+      ENNReal.ofReal_toReal (ne_top_of_lt hβ)]
 
 end Matrix
