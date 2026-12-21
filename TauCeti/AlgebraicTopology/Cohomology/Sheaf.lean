@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Sheaves.Flasque
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
+import Mathlib.Algebra.Homology.Single
 import TauCeti.Algebra.Homology.Adjunction
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
 
@@ -28,6 +29,9 @@ is the canonical `TopCat.singularCochainComplex`, and restrictions are the compo
 coefficient object `ℤ` and the cochain value object the specified abelian group in the
 category of `ℤ`-modules. These complexes supply the presheaf and sheafification used in
 the singular-cochain resolution of the constant sheaf on Hausdorff CW complexes.
+The constant presheaf maps to degree-zero cochains by the native constant-cochain construction;
+this augmentation has zero coboundary. These constructions alone do not assert exactness or
+flasqueness of the sheafification on arbitrary spaces.
 
 ## References
 
@@ -92,6 +96,72 @@ theorem singularCochainPresheafComplex_X_map_apply {U V : Opens X} (i : U ⟶ V)
         (((X.singularCochainPresheafComplex R k M).X n).map i.op g) =
       (SSet.chainComplexMap (toSSet.map ((Opens.toTopCat X).map i)) R).f n ≫
         (X.singularCochainPresheafSectionEquiv R k M V n) g := (rfl)
+
+
+/-- The constant presheaf with value the coefficient module maps to singular zero-cochains
+by assigning the same coefficient to each vertex. This supplies the presheaf-level augmentation
+used in the singular-cochain sheaf resolution. -/
+def singularCochainPresheafAugmentation :
+    (Functor.const (Opens X)ᵒᵖ).obj (ModuleCat.of k (R ⟶ M)) ⟶
+      (X.singularCochainPresheafComplex R k M).X 0 where
+  app U := ModuleCat.ofHom
+    { toFun := fun e ↦ (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain e
+      map_add' := by
+        intro e f
+        change (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain (e + f) =
+          (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain e +
+            (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain f
+        apply SSet.chainComplex_hom_ext
+        intro x
+        simp
+      map_smul' := by
+        intro a e
+        change (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain (a • e) =
+          a • (toSSet.obj ((Opens.toTopCat X).obj U.unop)).constCochain e
+        apply SSet.chainComplex_hom_ext
+        intro x
+        simp }
+  naturality _ _ i := by
+    ext e
+    change (toSSet.obj ((Opens.toTopCat X).obj _)).constCochain e =
+      (SSet.chainComplexMap (toSSet.map ((Opens.toTopCat X).map i.unop)) R).f 0 ≫
+        (toSSet.obj ((Opens.toTopCat X).obj _)).constCochain e
+    apply SSet.chainComplex_hom_ext
+    intro x
+    simp [SSet.ι_chainComplexMap_f_assoc]
+
+/-- The degree-zero augmentation evaluates to the constant singular cochain. -/
+theorem singularCochainPresheafAugmentation_app (U : Opens X) (e : R ⟶ M) :
+    (X.singularCochainPresheafSectionEquiv R k M U 0)
+        ((X.singularCochainPresheafAugmentation R k M).app (op U) e) =
+      (toSSet.obj ((Opens.toTopCat X).obj U)).constCochain e := by
+  rfl
+
+/-- Constant singular zero-cochains have zero coboundary. -/
+@[reassoc (attr := simp)]
+theorem singularCochainPresheafAugmentation_comp_d :
+    X.singularCochainPresheafAugmentation R k M ≫
+      (X.singularCochainPresheafComplex R k M).d 0 1 = 0 := by
+  ext U e
+  exact (toSSet.obj ((Opens.toTopCat X).obj U.unop)).d_comp_constCochain e
+
+
+/-- The constant coefficient presheaf, concentrated in degree zero, augments the singular
+cochain presheaf complex. -/
+def constantToSingularCochainPresheafComplex :
+    (CochainComplex.single₀ (X.Presheaf (ModuleCat.{w} k))).obj
+        ((Functor.const (Opens X)ᵒᵖ).obj (ModuleCat.of k (R ⟶ M))) ⟶
+      X.singularCochainPresheafComplex R k M :=
+  (CochainComplex.fromSingle₀Equiv _ _).symm
+    ⟨X.singularCochainPresheafAugmentation R k M,
+      X.singularCochainPresheafAugmentation_comp_d R k M⟩
+
+/-- In degree zero the augmentation is the constant-cochain map. -/
+@[simp]
+theorem constantToSingularCochainPresheafComplex_f_zero :
+    (X.constantToSingularCochainPresheafComplex R k M).f 0 =
+      X.singularCochainPresheafAugmentation R k M :=
+  CochainComplex.fromSingle₀Equiv_symm_apply_f_zero _ _
 
 
 section Sheafification
