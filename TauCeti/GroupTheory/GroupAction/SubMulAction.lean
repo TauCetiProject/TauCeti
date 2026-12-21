@@ -44,6 +44,14 @@ Mathlib has no membership or coercion lemma for `Units.nonZeroSubMul R M`: they 
 `Units.mem_nonZeroSubMul` and `Units.coe_nonZeroSubMul` here, and its cardinality is
 `Nat.card M - 1` (`Units.natCard_nonZeroSubMul`).
 
+The fixed points `α^M` of an action of a monoid `M` on `α` are stable under `M`, which acts
+trivially on them (`TauCeti.smul_fixedPointsSubMul`). They form a `SubMulAction M α`,
+`TauCeti.fixedPointsSubMul`, so that `α^M` is a type with an `M`-action and an equivariant
+inclusion into `α` (`SubMulAction.subtype`), as used to compare a space with its fixed locus in
+equivariant topology. Mathlib's `fixedPointsSubMulOfNormal` does the same for the fixed points of a
+normal subgroup `H` of a group `G`, as a sub-`G`-action; for `H = ⊤` its carrier is
+`fixedPoints (⊤ : Subgroup G) α` rather than `fixedPoints G α`, and it needs a group.
+
 Restricting a faithful left-cancellative action to the complement of a fixed point preserves
 faithfulness (`SubMulAction.complFixedPoint.faithfulSMul`): its elements are determined by their
 values away from the fixed point, since they all fix it. In particular, the stabilizer of a point
@@ -322,3 +330,32 @@ theorem natCard_nonZeroSubMul : Nat.card (nonZeroSubMul R M) = Nat.card M - 1 :=
     coe_nonZeroSubMul, Nat.card_coe_set_eq]
 
 end Units
+
+namespace TauCeti
+
+open MulAction
+
+variable (M : Type*) [Monoid M] (α : Type*) [MulAction M α]
+
+/-- The fixed points of an action of `M` on `α`, as a sub-action of `α` on which `M` acts
+trivially (`TauCeti.smul_fixedPointsSubMul`). -/
+def fixedPointsSubMul : SubMulAction M α where
+  carrier := fixedPoints M α
+  smul_mem' m a ha := by rwa [ha m]
+
+variable {M α}
+
+@[simp]
+theorem mem_fixedPointsSubMul {a : α} : a ∈ fixedPointsSubMul M α ↔ a ∈ fixedPoints M α :=
+  Iff.rfl
+
+@[simp]
+theorem coe_fixedPointsSubMul : (fixedPointsSubMul M α : Set α) = fixedPoints M α :=
+  Set.ext fun _ ↦ Iff.rfl
+
+/-- `M` acts trivially on its fixed points. -/
+@[simp]
+theorem smul_fixedPointsSubMul (m : M) (a : fixedPointsSubMul M α) : m • a = a :=
+  Subtype.ext (a.property m)
+
+end TauCeti
