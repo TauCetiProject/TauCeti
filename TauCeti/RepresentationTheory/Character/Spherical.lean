@@ -75,16 +75,12 @@ theorem sphericalFunction_inv (x : G) :
   rw [mul_inv_rev, char_mul_comm]
   simp
 
-open TauCeti.ClassFunction in
 /-- Averaging the dual character amounts to inverting the argument. -/
 @[simp]
 theorem sphericalFunction_dual (x : G) :
     ρ.dual.sphericalFunction K x = ρ.sphericalFunction K x⁻¹ := by
   rw [sphericalFunction_inv, sphericalFunction_apply]
-  congr 1
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  simpa only [invMap_apply, ofCharacter_apply] using
-    congrArg (fun f : TauCeti.ClassFunction k G ↦ f.val (x * a)) (invMap_ofCharacter ρ).symm
+  simp only [character_dual]
 
 /-- Complex conjugation inverts the argument of a finite group's spherical function. -/
 @[simp]
@@ -103,9 +99,20 @@ projection for the restricted representation. -/
 theorem sphericalFunction_eq_trace (x : G) :
     ρ.sphericalFunction K x =
       LinearMap.trace k V (ρ x * averageMap (ρ.comp K.subtype)) := by
-  simp only [sphericalFunction_apply, averageMap_eq_invOf_card_smul_norm, norm,
-    mul_smul_comm, Finset.mul_sum, map_smul, map_sum, smul_eq_mul, invOf_eq_inv,
-    character, map_mul, MonoidHom.comp_apply, Subgroup.subtype_apply]
+  simpa only [mul_one, invOf_eq_inv, sphericalFunction_apply, character] using
+    (ρ.trace_mul_averageMap_mul K x 1).symm
+
+/-- The trace of translation compressed to the fixed space is the spherical function,
+even when the subgroup is not normal. -/
+theorem trace_compression_eq_sphericalFunction [FiniteDimensional k V] (x : G) :
+    LinearMap.trace k (invariants (ρ.comp K.subtype))
+      ((isProj_averageMap (ρ.comp K.subtype)).codRestrict ∘ₗ
+        (ρ x ∘ₗ (invariants (ρ.comp K.subtype)).subtype)) = ρ.sphericalFunction K x := by
+  -- Adapt the cyclic trace argument of Representation.character_quotientToInvariants_mk
+  -- (Character/QuotientInvariants.lean at c3f54c2e8b4c61f172fb7429e824067a355e3128).
+  rw [← LinearMap.trace_comp_comm' (isProj_averageMap (ρ.comp K.subtype)).codRestrict,
+    LinearMap.comp_assoc, LinearMap.IsProj.subtype_comp_codRestrict,
+    sphericalFunction_eq_trace, Module.End.mul_eq_comp]
 
 /-- At the identity the average counts fixed dimensions. In particular the value
 is one for a one-dimensional fixed space. -/
@@ -129,14 +136,7 @@ theorem averageMap_mul_apply_mul_averageMap [FiniteDimensional k V]
     · have := finrank_zero_iff.mp hz
       exact Subsingleton.elim _ _
     have hI : finrank k I = 1 := le_antisymm h hp
-    -- Adapt the cyclic trace argument of Representation.character_quotientToInvariants_mk
-    -- (Character/QuotientInvariants.lean at c3f54c2e8b4c61f172fb7429e824067a355e3128).
-    -- For a possibly non-normal subgroup we compress instead of taking a quotient action.
-    have ht : ρ.sphericalFunction K x = LinearMap.trace k I T := by
-      rw [sphericalFunction_eq_trace, Module.End.mul_eq_comp,
-        ← σ.isProj_averageMap.subtype_comp_codRestrict, ← LinearMap.comp_assoc,
-        LinearMap.trace_comp_comm' π]
-    rw [ht]
+    rw [← ρ.trace_compression_eq_sphericalFunction K x]
     exact LinearMap.eq_trace_smul_one_of_finrank_eq_one hI T
   rw [Module.End.mul_eq_comp, Module.End.mul_eq_comp,
     ← σ.isProj_averageMap.subtype_comp_codRestrict]
@@ -158,18 +158,13 @@ theorem sphericalFunction_product_formula (h : finrank k (invariants (ρ.comp K.
   swap
   · simp [sphericalFunction_apply, ρ.character_eq_zero_of_not_finite hV]
   let := invertibleOfNonzero hK
-  let P := averageMap (ρ.comp K.subtype)
   calc
-    _ = LinearMap.trace k V (ρ x * P * ρ y * P) := by
-      -- Expand just the middle projection, keeping the final one inside the trace.
-      unfold P
-      nth_rw 1 [averageMap_eq_invOf_card_smul_norm (ρ.comp K.subtype)]
-      simp only [sphericalFunction_eq_trace,
-        norm, mul_smul_comm, smul_mul_assoc, Finset.mul_sum, Finset.sum_mul,
-        map_smul, map_sum, smul_eq_mul, invOf_eq_inv, map_mul, MonoidHom.comp_apply,
-        Subgroup.subtype_apply]
+    _ = LinearMap.trace k V (ρ x * averageMap (ρ.comp K.subtype) *
+        (ρ y * averageMap (ρ.comp K.subtype))) := by
+      rw [trace_mul_averageMap_mul, invOf_eq_inv]
+      simp only [sphericalFunction_eq_trace, map_mul, mul_assoc]
     _ = _ := by
-      rw [mul_assoc, mul_assoc, ← mul_assoc P, ρ.averageMap_mul_apply_mul_averageMap K h,
+      rw [mul_assoc, ← mul_assoc (averageMap _), ρ.averageMap_mul_apply_mul_averageMap K h,
         mul_smul_comm, map_smul, smul_eq_mul, ← sphericalFunction_eq_trace, mul_comm]
 
 end Representation

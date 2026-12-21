@@ -80,12 +80,34 @@ theorem trace_mul_asAlgebraHom_eq_sum {k G V : Type*} [Field k] [Monoid G] [Fint
   refine Finset.sum_congr rfl fun g _ ↦ ?_
   rw [mul_smul_comm, ← map_mul ρ, map_smul, character]
 
+/-- Expand the averaging projection between a translation and an arbitrary endomorphism
+inside a trace. -/
+theorem trace_mul_averageMap_mul {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V]
+    [Module k V] (ρ : Representation k G V) (K : Subgroup G) [Fintype K]
+    [Invertible (Fintype.card K : k)] (x : G) (A : Module.End k V) :
+    LinearMap.trace k V (ρ x * averageMap (ρ.comp K.subtype) * A) =
+      ⅟(Fintype.card K : k) * ∑ a : K, LinearMap.trace k V (ρ (x * a) * A) := by
+  rw [averageMap_eq_invOf_card_smul_norm, mul_smul_comm, smul_mul_assoc, map_smul, smul_eq_mul]
+  simp only [norm, Finset.mul_sum, Finset.sum_mul, map_sum, map_mul, MonoidHom.comp_apply,
+    Subgroup.subtype_apply]
+
 /-- The character vanishes on a representation space that is not finite-dimensional. -/
 theorem character_eq_zero_of_not_finite {k G V : Type*} [Field k] [Monoid G]
     [AddCommGroup V] [Module k V] (ρ : Representation k G V) (h : ¬ FiniteDimensional k V) :
     ρ.character = 0 := by
   funext g
   simp [character, TauCeti.LinearMap.trace_eq_zero_of_not_finite h]
+
+-- Extracted from the proof of TauCeti.ClassFunction.invMap_ofCharacter
+-- (CharacterTable/ClassFunction/Basic.lean at f7a6205b5c891464e8288d03170f3533b44d687b).
+/-- The dual character evaluates the original character at the inverse, in any dimension. -/
+theorem character_dual {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) (g : G) : ρ.dual.character g = ρ.character g⁻¹ := by
+  by_cases hV : FiniteDimensional k V
+  · exact char_dual ρ g
+  have hVd : ¬ Module.Finite k (Module.Dual k V) := fun h =>
+    hV ((Module.finite_dual_iff k).mp h)
+  simp [ρ.character_eq_zero_of_not_finite hV, ρ.dual.character_eq_zero_of_not_finite hVd]
 
 /-- A representation whose character is nonzero at some element is finite-dimensional: this is the
 contrapositive of `Representation.character_eq_zero_of_not_finite`. It is typically applied at
