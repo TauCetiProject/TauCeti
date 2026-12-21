@@ -28,7 +28,7 @@ representation type*, LNM 832 (1980), Proposition 1, p. 233.
 
 public section
 
-open CategoryTheory Comma TauCeti.DimensionSequence
+open TauCeti.DimensionSequence
 
 universe u
 
@@ -55,12 +55,6 @@ theorem getElem_rightDimensions (M : Arrow.{u}) (k i : ℕ)
 variable {M : Arrow.{u}} (h : M.FiniteLeft) (hf : Finite (M.IndecomposableClasses h))
 
 include hf
-
-/-- In finite type the number of indecomposable classes is positive, since it includes
-the sink simple even when the arrow vanishes. -/
-theorem card_indecomposable_pos : 0 < Nat.card (M.IndecomposableClasses h) := by
-  have : Nonempty (M.IndecomposableClasses h) := ⟨toSkeleton ⟨_, indecomposable_atSink⟩⟩
-  exact Nat.card_pos
 
 /-- In finite type every nonempty prefix supplies a chain of adjoint tensor functors. -/
 theorem isReflectionSequence_rightDimensions {k : ℕ} (hk : 0 < k) :

@@ -44,14 +44,24 @@ variable {A B : Type*} [Category* A] [Category* B] {G : B ⥤ A} {F : A ⥤ B}
     [HasZeroMorphisms B] (adj : G ⊣ F)
 
 /-- Reflect at the sink and express the kernel inclusion in adjoint coordinates. -/
-@[expose]
 noncomputable def commaSinkReflection [HasKernels B] : Comma F (𝟭 B) ⥤ Comma G (𝟭 A) :=
   kernelFunctor F ⋙ adj.commaEquivalence.functor
 
 /-- Transpose the structure map back and reflect at the source. -/
-@[expose]
 noncomputable def commaSourceReflection [HasCokernels B] : Comma G (𝟭 A) ⥤ Comma F (𝟭 B) :=
   adj.commaEquivalence.inverse ⋙ cokernelFunctor F
+
+-- The functor bodies are opaque to importing modules. These equations let the Hom
+-- bijections use composition without exposing either implementation.
+/-- Sink reflection factors through kernel reflection and transposition. -/
+theorem commaSinkReflection_def [HasKernels B] :
+    adj.commaSinkReflection = kernelFunctor F ⋙ adj.commaEquivalence.functor :=
+  (rfl)
+
+/-- Source reflection factors through transposition and cokernel reflection. -/
+theorem commaSourceReflection_def [HasCokernels B] :
+    adj.commaSourceReflection = adj.commaEquivalence.inverse ⋙ cokernelFunctor F :=
+  (rfl)
 
 /-- Sink reflection transposes the kernel inclusion. -/
 theorem commaSinkReflection_obj [HasKernels B] (X : Comma F (𝟭 B)) :

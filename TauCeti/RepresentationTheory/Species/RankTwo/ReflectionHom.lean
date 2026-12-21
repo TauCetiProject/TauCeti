@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Comma.Reflection.Hom
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.RepresentationTheory.Species.RankTwo.FiniteType
-import TauCeti.CategoryTheory.Endomorphism
 
 /-!
 # Transport of morphisms along the right-dual orbit
@@ -102,12 +101,18 @@ theorem rightDualIterateIndecomposableEquiv_toSkeleton_of_epi (hX : Indecomposab
         (toSkeleton ⟨X, hX⟩) =
       toSkeleton ⟨_, indecomposable_rightDualReflection_obj h hf k hX he⟩ := by
   induction k with
-  | zero => rw [rightDualIterateIndecomposableEquiv_zero]; rfl
+  | zero =>
+    rw [rightDualIterateIndecomposableEquiv_zero]
+    -- The proof in the subtype depends on the reflected object, so rewriting the
+    -- functor alone is ill-typed. Its recursion at zero reduces to the identity.
+    rfl
   | succ k ih =>
     have := he k k.lt_succ_self
     have he' := fun i hi ↦ he i (Nat.lt_succ_of_lt hi)
     rw [rightDualIterateIndecomposableEquiv_succ_apply, ih he',
       rightDualIndecomposableEquiv_toSkeleton_of_epi]
+    -- The same dependent pair prevents rewriting by rightDualReflection_succ.
+    -- The successor case of the recursion composes with the next sink reflection.
     rfl
 
 variable (X Y)
@@ -138,7 +143,7 @@ noncomputable def rightDualReflectionEndEquiv
     (he : ∀ i < k, Epi ((rightDualReflection h hf i).obj X).hom) :
     End X ≃+* End ((rightDualReflection h hf k).obj X) :=
   RingEquiv.ofBijective ((rightDualReflection h hf k).mapEndRingHom X) (by
-    rw [Functor.coe_mapEndRingHom, Functor.mapEnd_bijective_iff]
+    rw [Functor.mapEndRingHom_bijective_iff]
     exact rightDualReflection_map_bijective h hf k X X he)
 
 variable {X Y} (hX : ∀ i < k, Epi ((rightDualReflection h hf i).obj X).hom)

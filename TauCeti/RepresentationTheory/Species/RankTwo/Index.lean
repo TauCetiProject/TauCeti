@@ -65,7 +65,8 @@ theorem indecomposableIndex_eq_zero_iff (x : M.IndecomposableClasses h) :
   rw [← indecomposableIndex_atSink h hf, Fin.val_inj, Equiv.apply_eq_iff_eq]
 
 /-- The horizontal unit vector occupies the last position. -/
-theorem indecomposableIndex_of_dimensionVector_eq_source {X : Comma (M.tensorFunctor h) (𝟭 _)}
+theorem indecomposableIndex_add_one_eq_card_of_dimensionVector_eq_source
+    {X : Comma (M.tensorFunctor h) (𝟭 _)}
     (hX : Indecomposable X) (hv : X.dimensionVector = (1, 0)) :
     (indecomposableIndex h hf (toSkeleton ⟨X, hX⟩)).val + 1 =
       Nat.card (M.IndecomposableClasses h) := by

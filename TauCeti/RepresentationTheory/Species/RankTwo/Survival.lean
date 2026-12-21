@@ -89,7 +89,7 @@ theorem isZero_rightDualReflection_obj_of_index_lt (k : ℕ)
     exact isZero_reflection_succ h hf k ((Comma.isZero_iff _).mp ih).1
 
 /-- The index counts the steps for which all earlier incoming maps are epic. -/
-theorem epi_rightDualReflection_obj_iff (k : ℕ) :
+theorem forall_lt_epi_rightDualReflection_obj_iff (k : ℕ) :
     (∀ i < k, Epi ((rightDualReflection h hf i).obj X).hom) ↔
       k ≤ (indecomposableIndex h hf (toSkeleton ⟨X, hX⟩)).val := by
   refine ⟨fun he ↦ le_of_not_gt fun hk ↦ ?_, fun hk i hi ↦
@@ -104,7 +104,7 @@ theorem indecomposable_rightDualReflection_obj_iff (k : ℕ) :
   exact ⟨fun hi ↦ le_of_not_gt fun hk ↦ hi.1
     (isZero_rightDualReflection_obj_of_index_lt h hf hX k hk),
     fun hk ↦ indecomposable_rightDualReflection_obj h hf k hX
-      ((epi_rightDualReflection_obj_iff h hf hX k).mpr hk)⟩
+      ((forall_lt_epi_rightDualReflection_obj_iff h hf hX k).mpr hk)⟩
 
 /-- Every morphism from a higher-index indecomposable to a lower-index one is zero. -/
 theorem hom_eq_zero_of_index_lt {Y : Comma (M.tensorFunctor h) (𝟭 _)}
@@ -113,7 +113,7 @@ theorem hom_eq_zero_of_index_lt {Y : Comma (M.tensorFunctor h) (𝟭 _)}
       (indecomposableIndex h hf (toSkeleton ⟨X, hX⟩)).val) (f : X ⟶ Y) : f = 0 := by
   -- Reflect past the target's index while reflection is still faithful out of the source.
   let k := (indecomposableIndex h hf (toSkeleton ⟨Y, hY⟩)).val + 1
-  have he := (epi_rightDualReflection_obj_iff h hf hX k).mpr hlt
+  have he := (forall_lt_epi_rightDualReflection_obj_iff h hf hX k).mpr hlt
   apply (rightDualReflection_map_bijective h hf k X Y he).injective
   exact (isZero_rightDualReflection_obj_of_index_lt h hf hY k (Nat.lt_succ_self _)).eq_of_tgt _ _
 

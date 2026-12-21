@@ -45,7 +45,7 @@ theorem indecomposableIndex_rightDualIndecomposableEquiv_add_one_modEq
   by_cases hx : x = toSkeleton ⟨_, indecomposable_atSink⟩
   · subst x
     rw [rightDualIndecomposableEquiv_atSink, indecomposableIndex_atSink,
-      indecomposableIndex_of_dimensionVector_eq_source _ _ _ (by
+      indecomposableIndex_add_one_eq_card_of_dimensionVector_eq_source _ _ _ (by
         rw [Adjunction.dimensionVector_commaEquivalence_functor_obj, dimensionVector_atSource]),
       ← Nat.card_congr (rightDualIndecomposableEquiv h hr)]
     exact (dvd_refl _).modEq_zero_nat
@@ -89,6 +89,8 @@ theorem reflectionIndex_apply (k : ℕ) (x : M.IndecomposableClasses h) :
 theorem reflectionIndex_zero : reflectionIndex h hf 0 = indecomposableIndex h hf := by
   ext x
   rw [reflectionIndex_apply, rightDualIterateIndecomposableEquiv_zero]
+  -- Taking the value removes the finCongr cast. The zeroth dual is definitionally M
+  -- and the class equivalence reduces to the identity.
   rfl
 
 /-- Iteration subtracts the number of steps modulo the number of classes. -/

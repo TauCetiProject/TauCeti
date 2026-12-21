@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Comma.Reflection.Adjunction
-import TauCeti.CategoryTheory.Limits.Shapes.NormalMono.Basic
 
 /-!
 # Morphisms under reflection
@@ -31,49 +30,14 @@ namespace CategoryTheory
 
 variable {A B : Type*} [Category* A] [Category* B] {G : B ⥤ A} {F : A ⥤ B}
 
-section
-
-variable [HasZeroMorphisms B]
-
-namespace Comma
-
--- Descend the square on the unchanged vertex and use monicity to recover its other side.
-@[to_dual (reorder := X Y)]
-private theorem kernelFunctor_map_bijective_of_isColimit [HasKernels B]
-    {X Y : Comma F (𝟭 B)}
-    (hc : IsColimit (CokernelCofork.ofπ X.hom (kernel.condition X.hom))) :
-    Function.Bijective ((kernelFunctor F).map (X := X) (Y := Y)) := by
-  have : Epi X.hom := Cofork.IsColimit.epi hc
-  refine ⟨kernelFunctor_map_injective, fun f ↦ ?_⟩
-  obtain ⟨g, hg⟩ := CokernelCofork.IsColimit.desc' hc (F.map f.right ≫ Y.hom) (by
-    have hw : f.left ≫ kernel.ι Y.hom = kernel.ι X.hom ≫ F.map f.right := f.w
-    rw [← Category.assoc, ← hw, Category.assoc, kernel.condition, comp_zero])
-  let p : X ⟶ Y := ⟨f.right, g, hg.symm⟩
-  refine ⟨p, hom_ext _ _ ((cancel_mono (kernel.ι Y.hom)).mp ?_) rfl⟩
-  exact ((kernelFunctor F).map p).w.trans f.w.symm
-
-/-- Kernel reflection is bijective on morphisms from a normal epimorphism. -/
-theorem kernelFunctor_map_bijective [HasKernels B] {X Y : Comma F (𝟭 B)}
-    [NormalEpi X.hom] :
-    Function.Bijective ((kernelFunctor F).map (X := X) (Y := Y)) :=
-  kernelFunctor_map_bijective_of_isColimit (NormalEpi.isColimitCokernelCoforkKernelι X.hom)
-
-/-- Cokernel reflection is bijective on morphisms into a normal monomorphism. -/
-theorem cokernelFunctor_map_bijective [HasCokernels B] {X Y : Comma (𝟭 B) F}
-    [NormalMono Y.hom] :
-    Function.Bijective ((cokernelFunctor F).map (X := X) (Y := Y)) :=
-  cokernelFunctor_map_bijective_of_isLimit (NormalMono.isLimitKernelForkCokernelπ Y.hom)
-
-end Comma
-
-variable (adj : G ⊣ F)
+variable [HasZeroMorphisms B] (adj : G ⊣ F)
 
 /-- Sink reflection is bijective on morphisms out of an object whose structure map
 is a normal epimorphism. -/
 theorem Adjunction.commaSinkReflection_map_bijective [HasKernels B] {X Y : Comma F (𝟭 B)}
     [NormalEpi X.hom] :
     Function.Bijective (adj.commaSinkReflection.map (X := X) (Y := Y)) := by
-  unfold commaSinkReflection
+  rw [commaSinkReflection_def]
   exact (adj.commaEquivalence.fullyFaithfulFunctor.map_bijective _ _).comp
     kernelFunctor_map_bijective
 
@@ -81,10 +45,8 @@ theorem Adjunction.commaSinkReflection_map_bijective [HasKernels B] {X Y : Comma
 theorem Adjunction.commaSourceReflection_map_bijective [HasCokernels B] {X Y : Comma G (𝟭 A)}
     [NormalMono (adj.commaEquivalence.inverse.obj Y).hom] :
     Function.Bijective (adj.commaSourceReflection.map (X := X) (Y := Y)) := by
-  unfold commaSourceReflection
+  rw [commaSourceReflection_def]
   exact cokernelFunctor_map_bijective.comp
     (adj.commaEquivalence.fullyFaithfulInverse.map_bijective X Y)
-
-end
 
 end CategoryTheory

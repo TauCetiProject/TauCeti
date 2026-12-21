@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Species.RankTwo.Survival
 import TauCeti.Algebra.Category.FGModuleCat.End
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.CategoryTheory.Comma.Projection
-import TauCeti.CategoryTheory.Endomorphism
 
 /-!
 # Vertex division rings from reflected indecomposables
@@ -41,14 +40,14 @@ theorem nonempty_endRingEquiv_of_index {X : Comma (M.tensorFunctor h) (𝟭 _)}
     (hk : k = (indecomposableIndex h hf (toSkeleton ⟨X, hX⟩)).val) :
     Nonempty (End X ≃+* (rightDual^[k] M).leftᵐᵒᵖ) := by
   obtain ⟨e⟩ := nonempty_iso_atSink_rightDualReflection_obj h hf hX k hk
-  have he := (epi_rightDualReflection_obj_iff h hf hX k).mpr hk.le
+  have he := (forall_lt_epi_rightDualReflection_obj_iff h hf hX k).mpr hk.le
   let N := rightDual^[k] M
   let F := N.tensorFunctor
     (finiteLeft_and_finiteRight_rightDualIterate_of_finite_indecomposable h hf k).1
   let S := atSink F (of N.left N.left)
   have hz : IsZero S.left := by rw [atSink_left]; exact isZero_zero _
   have hb : Function.Bijective ((snd F (𝟭 _)).mapEndRingHom S) := by
-    rw [Functor.coe_mapEndRingHom, Functor.mapEnd_bijective_iff]
+    rw [Functor.mapEndRingHom_bijective_iff]
     exact snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial
   refine ⟨(rightDualReflectionEndEquiv h hf k X he).trans (e.endRingEquiv.trans
     ((RingEquiv.ofBijective _ hb).trans ?_))⟩
@@ -65,12 +64,12 @@ theorem nonempty_ringEquiv_right_left_rightDualIterate (k : ℕ)
   let X : Comma F (𝟭 _) := ⟨of M.right M.right, 0, 0⟩
   have hX : Indecomposable X :=
     indecomposable_of_epi_of_left_regular (F := F) (0 : F.obj (of M.right M.right) ⟶ 0)
-  have hi := indecomposableIndex_of_dimensionVector_eq_source h hf hX
+  have hi := indecomposableIndex_add_one_eq_card_of_dimensionVector_eq_source h hf hX
     (by simp [X, Prod.ext_iff])
   obtain ⟨e⟩ := nonempty_endRingEquiv_of_index h hf hX k (Nat.succ.inj (hk.trans hi.symm))
   have hz : IsZero X.right := isZero_zero _
   have hb : Function.Bijective ((fst F (𝟭 _)).mapEndRingHom X) := by
-    rw [Functor.coe_mapEndRingHom, Functor.mapEnd_bijective_iff]
+    rw [Functor.mapEndRingHom_bijective_iff]
     exact fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal
   -- Project the source simple to its regular left module.
   let a := (RingEquiv.moduleEndSelf M.right).trans
