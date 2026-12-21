@@ -243,52 +243,31 @@ theorem map_maximalIdeal_eq_of_residue_notMem_range
   rw [show x = ![φ a, φ g] from rfl, Matrix.range_cons_cons_empty] at hspan
   exact hspan
 
-/-- Suppose `B` is regular local of dimension two, `κ(R) → κ(B)` is finite and
-`ψ ∘ φ = eg ∘ b₀`. If `a, g` generate `𝔪_R`, `b₀ a` generates `𝔪_{V₀}` and
-`b₀ g = t * b₀ a` with the residue of `t` transcendental over `κ(R)`, then the images of
-`𝔪_R` under `φ` generate `𝔪_B`. -/
+/-- Suppose `B` is regular local of dimension two, `κ(R) → κ(B)` is finite, and `V` is
+a local domain that is not a field. If `a, g` generate `𝔪_R`, the image of `a` generates `𝔪_V`,
+and the images satisfy `ψ (φ g) = t * ψ (φ a)` with residue of `t` transcendental over `κ(R)`,
+then the images of `𝔪_R` under `φ` generate `𝔪_B`. -/
 theorem map_maximalIdeal_eq_of_transcendental_ratio
-    {R B V₀ V : Type*} [CommRing R] [CommRing B] [CommRing V₀] [CommRing V]
-    [IsLocalRing R] [IsRegularLocalRing B] [IsLocalRing V₀] [IsLocalRing V] [IsDomain V]
-    (hdimB : ringKrullDim B = 2) (hdimV : ringKrullDim V ≠ 0)
+    {R B V : Type*} [CommRing R] [CommRing B] [CommRing V]
+    [IsLocalRing R] [IsRegularLocalRing B] [IsLocalRing V] [IsDomain V]
+    (hdimB : ringKrullDim B = 2) (hV : ¬ IsField V)
     (φ : R →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
-    (b₀ : R →+* V₀) [IsLocalHom b₀] (eg : V₀ ≃+* V)
-    (hcomp : ψ.comp φ = eg.toRingHom.comp b₀) (hfin : (ResidueField.map φ).Finite)
-    {a g : R} {t : V₀} (hgen : Ideal.span {a, g} = maximalIdeal R)
-    (hspan : Ideal.span {b₀ a} = maximalIdeal V₀) (hrel : b₀ g = t * b₀ a)
-    (htr : letI := (ResidueField.map b₀).toAlgebra
-      Transcendental (ResidueField R) (IsLocalRing.residue V₀ t)) :
+    (hfin : (ResidueField.map φ).Finite)
+    {a g : R} {t : V} (hgen : Ideal.span {a, g} = maximalIdeal R)
+    (hspan : Ideal.span {ψ (φ a)} = maximalIdeal V) (hrel : ψ (φ g) = t * ψ (φ a))
+    (htr : letI := (ResidueField.map (ψ.comp φ)).toAlgebra
+      Transcendental (ResidueField R) (IsLocalRing.residue V t)) :
     (maximalIdeal R).map φ = maximalIdeal B := by
-  have hcomp' (x) : ψ (φ x) = eg (b₀ x) := congrFun (congrArg DFunLike.coe hcomp) x
-  have hspan_p : Ideal.span {ψ (φ a)} = maximalIdeal V := by
-    rw [hcomp', ← Set.image_singleton,
-      ← RingEquiv.coe_toRingHom, ← Ideal.map_span, hspan]
-    exact IsLocalRing.map_ringEquiv_maximalIdeal eg
-  have hrel' : ψ (φ g) = eg t * ψ (φ a) := by rw [hcomp', hcomp', hrel, map_mul]
-  let : IsLocalHom eg.toRingHom := isLocalHom_toRingHom eg
-  have hres :
-      (ResidueField.map ψ).comp (ResidueField.map φ) =
-        (ResidueField.map eg.toRingHom).comp (ResidueField.map b₀) := by
-    rw [← ResidueField.map_comp, ← ResidueField.map_comp]
-    simp only [hcomp]
-  have hvalue : (eg : V₀ →+* V) t = eg t := congrFun eg.coe_toRingHom t
-  have htr' : IsLocalRing.residue V (eg t) ∉ Set.range (ResidueField.map ψ) := by
-    let := (ResidueField.map b₀).toAlgebra
-    let := ((ResidueField.map ψ).comp (ResidueField.map φ)).toAlgebra
-    refine RingHom.Finite.notMem_range_of_transcendental_comp (ResidueField.map φ)
-      (ResidueField.map ψ) hfin (transcendental_iff.mpr ?_)
-    intro q hq
-    apply transcendental_iff.mp htr q
-    apply (ResidueField.mapEquiv eg).injective
-    simp only [Polynomial.aeval_def, RingHom.algebraMap_toAlgebra] at hq ⊢
-    rw [hres] at hq
-    rw [ResidueField.mapEquiv_apply, Polynomial.hom_eval₂, map_zero,
-      ResidueField.map_residue, hvalue]
-    exact hq
-  have ha0 : ψ (φ a) ≠ 0 := fun h0 ↦ hdimV <|
-    ringKrullDim_eq_zero_of_isField (IsLocalRing.isField_iff_maximalIdeal_eq.mpr
-      (by rw [← hspan_p, h0]; simp))
+  have ht : IsLocalRing.residue V t ∉ Set.range (ResidueField.map ψ) := by
+    refine RingHom.notMem_range_of_transcendental_comp_of_isAlgebraic (ResidueField.map φ)
+      (ResidueField.map ψ) ?_ ?_
+    · let := (ResidueField.map φ).toAlgebra
+      have : Module.Finite (ResidueField R) (ResidueField B) := hfin
+      exact Algebra.IsAlgebraic.of_finite _ _
+    · rwa [← ResidueField.map_comp]
+  have ha0 : ψ (φ a) ≠ 0 := fun h0 ↦ hV <|
+    IsLocalRing.isField_iff_maximalIdeal_eq.mpr (by rw [← hspan, h0]; simp)
   exact TauCeti.IsRegularLocalRing.map_maximalIdeal_eq_of_residue_notMem_range
-    hdimB φ ψ hgen ha0 hspan_p hrel' htr'
+    hdimB φ ψ hgen ha0 hspan hrel ht
 
 end TauCeti.IsRegularLocalRing
