@@ -14,7 +14,8 @@ import TauCeti.Topology.Order.LeftRightLim
 
 A step function taking its right-hand value at its jump time is càdlàg
 (`TauCeti.isCadlag_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
-càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with a continuous strictly
+càdlàg property (`IsCadlag.comp_min_const`), with left limits computed by
+`Filter.Tendsto.comp_min_const_nhdsLT`, as does precomposition with a continuous strictly
 increasing map (`IsCadlag.comp_strictMono`). Precomposition with a right-continuous monotone map
 also preserves right continuity (`IsRightContinuous.comp_monotone`). Every monotone right-continuous
 function into a conditionally complete linear order with the order topology is càdlàg
@@ -124,6 +125,20 @@ theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [Topolog
   exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
     (fun _ h ↦ hg h.le)
 
+/-- Along times increasing strictly to `t`, a path stopped at the constant time `u` tends to the
+value `f u` if `u < t`, and to the left limit `l` of `f` at `t` if `t ≤ u`. -/
+theorem Filter.Tendsto.comp_min_const_nhdsLT {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderClosedTopology X] [TopologicalSpace Y] {f : X → Y} {t : X} {l : Y}
+    (hf : Tendsto f (𝓝[<] t) (𝓝 l)) (u : X) :
+    Tendsto (fun s ↦ f (min s u)) (𝓝[<] t) (𝓝 (if t ≤ u then l else f u)) := by
+  split_ifs with htu
+  · refine hf.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with s hs
+    rw [min_eq_left (le_of_lt (lt_of_lt_of_le hs htu))]
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [Ioo_mem_nhdsLT (lt_of_not_ge htu)] with s hs
+    rw [min_eq_right hs.1.le]
+
 namespace IsCadlag
 
 /-- Along times approaching `x` strictly from the right, the strict left limit of a càdlàg
@@ -146,14 +161,8 @@ theorem comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [Order
         (by simp [min_eq_right hut])
       simp [min_eq_right (hut.trans (le_of_lt hs))]
   tendsto_nhdsLT t := by
-    rcases le_or_gt t u with htu | hut
-    · obtain ⟨l, hl⟩ := hf.tendsto_nhdsLT t
-      refine ⟨l, hl.congr' ?_⟩
-      filter_upwards [self_mem_nhdsWithin] with s hs
-      simp [(le_of_lt hs).trans htu]
-    · refine ⟨f u, tendsto_const_nhds.congr' ?_⟩
-      filter_upwards [Ioo_mem_nhdsLT hut] with s hs
-      simp [min_eq_right hs.1.le]
+    obtain ⟨l, hl⟩ := hf.tendsto_nhdsLT t
+    exact ⟨_, hl.comp_min_const_nhdsLT u⟩
 
 /-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
 function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of
