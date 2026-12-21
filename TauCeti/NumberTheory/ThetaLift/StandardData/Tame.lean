@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Basic
+public import TauCeti.Topology.LocallyConstant.CompactSupport
 import TauCeti.Topology.Algebra.Support.Extend
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Instances.Matrix.LocallyConstant
@@ -30,6 +32,12 @@ residue ring along the reduction modulo a uniformizer, which is locally constant
   the standard data of a locally constant character over an open subring are locally constant.
 * `Subring.hasCompactSupport_standardRowDatum`, `Subring.hasCompactSupport_standardColDatum`:
   over a compact subring the standard data have compact support.
+
+## Main definitions
+
+* `Subring.standardRowSchwartzBruhat`, `Subring.standardColSchwartzBruhat`: over an open compact
+  subring, the standard data of a locally constant complex character, as compactly supported
+  locally constant functions of the entries `(i, j) ↦ x i j` of a matrix `x`.
 
 The support of the column datum consists of matrices with an integral left inverse by
 `Subring.exists_leftInverse_of_standardColDatum_ne_zero`.
@@ -90,5 +98,56 @@ theorem hasCompactSupport_standardColDatum [R1Space A] (hO : IsCompact (O : Set 
   rw [standardColDatum_def]
   exact Continuous.hasCompactSupport_extend_zero_of_compactSpace
     (continuous_id.matrix_map continuous_subtypeVal) _
+
+end Subring
+
+namespace Subring
+
+variable {A b a : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [R1Space A]
+  [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a] (O : Subring A)
+  (hO : IsOpen (O : Set A)) (hOc : IsCompact (O : Set A)) (χ : MulChar O ℂ)
+  (hχ : IsLocallyConstant χ) (s : Matrix b (b ⊕ a) O)
+
+/-- Over an open compact subring `O`, the standard row datum of a locally constant character `χ`
+as a compactly supported locally constant function of the entries `(i, j) ↦ x i j` of an
+`a × (b ⊕ a)` matrix `x`: it sends `x` to `χ(det (s; x))⁻¹` if `x` is integral, and to `0`
+otherwise. -/
+noncomputable def standardRowSchwartzBruhat :
+    LocallyConstant.compactlySupported ℂ (a × (b ⊕ a) → A) ℂ :=
+  LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+    (Homeomorph.piCurry.symm : Matrix a (b ⊕ a) A ≃ₜ (a × (b ⊕ a) → A))
+    ⟨⟨O.standardRowDatum χ s, O.isLocallyConstant_standardRowDatum χ s hO hχ⟩,
+      LocallyConstant.mem_compactlySupported.2 (O.hasCompactSupport_standardRowDatum χ s hOc)⟩
+
+/-- The standard row datum, read on the entries of a matrix. -/
+@[simp]
+theorem standardRowSchwartzBruhat_apply (x : a × (b ⊕ a) → A) :
+    (O.standardRowSchwartzBruhat hO hOc χ hχ s : LocallyConstant (a × (b ⊕ a) → A) ℂ) x =
+      O.standardRowDatum χ s (Matrix.of fun i j ↦ x (i, j)) := by
+  rw [standardRowSchwartzBruhat, LocallyConstant.compactlySupported.congrLeftₗ_apply]
+  -- `Homeomorph.piCurry` curries `x`
+  rfl
+
+omit [DecidableEq a] in
+/-- Over an open compact subring `O`, the standard column datum of a locally constant character
+`χ` as a compactly supported locally constant function of the entries `(i, j) ↦ y i j` of a
+`(b ⊕ a) × b` matrix `y`: it sends `y` to `χ(det (s y))⁻¹` if `y` is integral, and to `0`
+otherwise. -/
+noncomputable def standardColSchwartzBruhat :
+    LocallyConstant.compactlySupported ℂ ((b ⊕ a) × b → A) ℂ :=
+  LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+    (Homeomorph.piCurry.symm : Matrix (b ⊕ a) b A ≃ₜ ((b ⊕ a) × b → A))
+    ⟨⟨O.standardColDatum χ s, O.isLocallyConstant_standardColDatum χ s hO hχ⟩,
+      LocallyConstant.mem_compactlySupported.2 (O.hasCompactSupport_standardColDatum χ s hOc)⟩
+
+omit [DecidableEq a] in
+/-- The standard column datum, read on the entries of a matrix. -/
+@[simp]
+theorem standardColSchwartzBruhat_apply (y : (b ⊕ a) × b → A) :
+    (O.standardColSchwartzBruhat hO hOc χ hχ s : LocallyConstant ((b ⊕ a) × b → A) ℂ) y =
+      O.standardColDatum χ s (Matrix.of fun i j ↦ y (i, j)) := by
+  rw [standardColSchwartzBruhat, LocallyConstant.compactlySupported.congrLeftₗ_apply]
+  -- `Homeomorph.piCurry` curries `y`
+  rfl
 
 end Subring
