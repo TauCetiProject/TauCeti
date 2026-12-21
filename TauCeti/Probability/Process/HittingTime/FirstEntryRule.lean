@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.HittingTime.Basic
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # First entry under history-dependent tests
@@ -95,6 +95,7 @@ theorem isStoppingTime {Ω : Type*} {m : MeasurableSpace Ω} {f : Filtration ℕ
     IsStoppingTime f (fun ω ↦ B.time (X · ω)) := by
   have ha : Adapted f (fun n ω ↦ (fun j : Fin (n + 1) ↦ X j ω) ∈ B.test n) := by
     intro n
+    -- Without this instance, Measurable.of_eval selects the ambient m instead of f n.
     let _ : MeasurableSpace Ω := f n
     have hp : Measurable[f n] (fun ω (j : Fin (n + 1)) ↦ X j ω) :=
       Measurable.of_eval fun j ↦ hX.measurable_le (Nat.le_of_lt_succ j.isLt)
@@ -164,14 +165,11 @@ variable [ClosedIicTopology E]
 
 /-- Exit from a closed interval, including immediate exit if it is empty. -/
 def exit (a b : E) : FirstEntryRule E :=
-  endpoint (Icc a b)ᶜ (by
-    rw [← Ici_inter_Iic]
-    exact (measurableSet_Ici.inter measurableSet_Iic).compl)
+  endpoint (Icc a b)ᶜ measurableSet_Icc_of_closedIciTopology.compl
 
 theorem exit_eq_endpoint (a b : E) :
-    exit a b = endpoint (Icc a b)ᶜ (by
-      rw [← Ici_inter_Iic]
-      exact (measurableSet_Ici.inter measurableSet_Iic).compl) := (rfl)
+    exit a b =
+      endpoint (Icc a b)ᶜ measurableSet_Icc_of_closedIciTopology.compl := (rfl)
 
 @[simp] theorem mem_exit_test :
     p ∈ (exit a b).test n ↔ ¬ (a ≤ p (Fin.last n) ∧ p (Fin.last n) ≤ b) := by
