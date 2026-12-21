@@ -95,12 +95,15 @@ for every value `c`, whether or not it is fixed by the coadjoint action.
 
 ## Main results
 
-All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
+Unless stated otherwise, the declarations are in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
 * `prod_neg_coadjointOrbitForm`: `Ψ` is a coadjoint-equivariant moment map on `M × O⁻`.
 * `stabilizer_eq_stabilizer_fst_of_apply_eq_orbitMap`,
   `smul_eq_of_smul_fst_eq_of_apply_eq_orbitMap`: stabilizers on `Ψ⁻¹(0)`, and the projection of
   `Ψ⁻¹(0)` to `M` is injective and equivariant.
+* `TauCeti.SmoothTwoForm.mpullback_smul_prod_neg_coadjointOrbitForm`: if `g ∈ G` preserves `σ`, its
+  diagonal action preserves `σ ⊞ (-ω_KKS)`.
 * `prod_coadjointOrbitForm`, `mem_levelSubMulAction_prod_coadjointOrbitForm`: the moment map
   `μ + ι_O` of the opposite sign on `M × O` and its zero level.
 * `mem_levelSubMulAction_prod_neg_coadjointOrbitForm_of_forall`,
