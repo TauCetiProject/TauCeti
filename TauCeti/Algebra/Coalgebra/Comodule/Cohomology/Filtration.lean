@@ -117,7 +117,7 @@ theorem isZero_cohomology_succ_of_filtration (F : ℕ → Subcomodule R H M) (hF
     exact Subsingleton.elim _ _
   | succ i ih =>
     let f : Hom R H (F i) (F (i + 1)) := Subcomodule.inclusion (hF i.le_succ)
-    have hf (m : F i) : (f m : M) = m := Subcomodule.coe_inclusion_apply _ m
+    have hf (m : F i) : (f m : M) = m := Subcomodule.coe_inclusion _ m
     have hfq : Function.Exact f (q i) := fun m ↦ (hker i m).trans
       ⟨fun hm ↦ ⟨⟨m, hm⟩, Subtype.ext (hf _)⟩, by rintro ⟨x, rfl⟩; exact (hf x).symm ▸ x.property⟩
     exact isZero_cohomology_succ_of_exact (f := f) (g := q i)
