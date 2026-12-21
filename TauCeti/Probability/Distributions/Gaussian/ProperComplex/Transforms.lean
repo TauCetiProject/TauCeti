@@ -128,7 +128,7 @@ theorem map_re_mul_properComplexGaussianScalar (w : ℂ) :
 
 /-- The mean absolute real projection `E |Re (w * z)|` of a standard scalar proper complex
 Gaussian is `‖w‖ / √π`. -/
-theorem integral_abs_re_mul_properComplexGaussianScalar (w : ℂ) :
+theorem _root_.Complex.integral_abs_re_mul_properComplexGaussianScalar (w : ℂ) :
     ∫ z, |(w * z).re| ∂properComplexGaussianScalar = ‖w‖ / √Real.pi := by
   have h := integral_map (μ := properComplexGaussianScalar) (φ := fun z : ℂ ↦ (w * z).re)
     (f := fun t : ℝ ↦ |t|) (by fun_prop) (by fun_prop)

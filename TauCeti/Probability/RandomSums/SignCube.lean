@@ -31,10 +31,11 @@ law of large numbers handle unbounded coefficients with a finite moment directly
 
 With real coefficients of any law instead, the same synthesis has norm the `ℓ¹` norm of the
 coefficients, so its first moment is `n` times the first absolute moment of the law. Comparing
-the two growth rates bounds every lower multiplier from real to circular coefficients. For
-standard Gaussian coefficients the rates are `√(2 / π)` and `1 / √π`, so `1 / √2` is the largest
-lower multiplier from real to circular Gaussian sums at every finite exponent `p ≥ 1`; the
-comparison with this constant holds on every complex normed space.
+the two growth rates gives `c * E|t| ≤ E|Re z|` for every lower multiplier `c` from real to
+circular coefficients. For standard Gaussian coefficients the rates are `√(2 / π)` and
+`1 / √π`, so `1 / √2` is the largest lower multiplier from real to circular Gaussian sums at
+every finite exponent `p ≥ 1`; the comparison with this constant holds on every complex
+normed space.
 
 ## Main results
 
@@ -147,7 +148,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- With real coefficients of a probability law `μ`, the first moment of the complex
 coordinate-sign synthesis is the number of coordinates times the first absolute moment of
 `μ`, finite or not. -/
-theorem lawNorm_one_intCast_apply (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+@[simp] theorem _root_.MeasureTheory.Measure.lawNorm_one_intCast_apply
+    (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     μ.lawNorm 1 (fun i (ε : ι → ℤˣ) ↦ ((ε i : ℤ) : ℂ)) =
       Fintype.card ι * ∫⁻ t, ‖t‖ₑ ∂μ := by
   have hnorm (z : ι → ℝ) :
@@ -163,9 +165,9 @@ theorem lawNorm_one_intCast_apply (μ : Measure ℝ) [IsProbabilityMeasure μ] :
   simp
 
 /-- A lower multiplier from real coefficients of law `μ` to circular coefficients of law `ν`,
-tested only on the complex coordinate-sign families, is bounded by the ratio of the mean
-absolute real projection of `ν` to the first absolute moment of `μ`. In particular this bounds
-every such multiplier valid on all complex Banach spaces. -/
+tested only on the complex coordinate-sign families, satisfies `c * E|t| ≤ E|Re z|`, where
+`t` has law `μ` and `z` has law `ν`. In particular this inequality holds for every such
+multiplier valid on all complex Banach spaces. -/
 theorem mul_lintegral_enorm_le_integral_abs_re_of_forall_mul_lawNorm_le
     {μ : Measure ℝ} [IsProbabilityMeasure μ] (hp : 1 ≤ p) (hp' : p ≠ ∞)
     (hν : MemLp id p ν) (hs : SymmetricLaw ℂ id ν) {c : ℝ≥0∞}
@@ -175,7 +177,7 @@ theorem mul_lintegral_enorm_le_integral_abs_re_of_forall_mul_lawNorm_le
   refine le_integral_abs_re_of_forall_mul_le_lawNorm_intCast_apply hp hp' hν hs fun n ↦ ?_
   calc
     c * (∫⁻ t, ‖t‖ₑ ∂μ) * n = c * μ.lawNorm 1 (fun i (ε : Fin n → ℤˣ) ↦ ((ε i : ℤ) : ℂ)) := by
-      rw [lawNorm_one_intCast_apply, Fintype.card_fin, mul_assoc, mul_comm (∫⁻ t, ‖t‖ₑ ∂μ)]
+      rw [μ.lawNorm_one_intCast_apply, Fintype.card_fin, mul_assoc, mul_comm (∫⁻ t, ‖t‖ₑ ∂μ)]
     _ ≤ c * μ.lawNorm p (fun i (ε : Fin n → ℤˣ) ↦ ((ε i : ℤ) : ℂ)) := by
       gcongr
       exact Measure.lawNorm_mono_exponent hp _
@@ -225,7 +227,7 @@ theorem forall_mul_lawNorm_gaussianReal_le_lawNorm_properComplexGaussianScalar_i
         ((memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable le_rfl)]
       simp [Real.norm_eq_abs, integral_abs_gaussianReal, Real.sqrt_div' _ pi_pos.le]
     rw [hg, show ∫ z, |z.re| ∂properComplexGaussianScalar = 1 / √π by
-        simpa using integral_abs_re_mul_properComplexGaussianScalar 1,
+        simpa using Complex.integral_abs_re_mul_properComplexGaussianScalar 1,
       ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul c.coe_nonneg,
       ENNReal.ofReal_le_ofReal_iff (by positivity), ← mul_div_assoc,
       div_le_div_iff_of_pos_right (by positivity)] at key

@@ -135,7 +135,7 @@ of functions on its sign cube has norm equal to the number of coordinates. -/
 
 /-- With real coefficients, the complex coordinate-sign synthesis has supremum norm equal to
 the `ℓ¹` norm of its coefficients. -/
-theorem norm_sum_real_smul_intCast_apply (t : ι → ℝ) :
+@[simp] theorem norm_sum_real_smul_intCast_apply (t : ι → ℝ) :
     ‖∑ i, t i • (fun ε : ι → ℤˣ ↦ ((ε i : ℤ) : ℂ))‖ = ∑ i, |t i| := by
   have hre (u : Circle) :
       ∑ i, |((u : ℂ) * (t i : ℂ)).re| = |(u : ℂ).re| * ∑ i, |t i| := by
