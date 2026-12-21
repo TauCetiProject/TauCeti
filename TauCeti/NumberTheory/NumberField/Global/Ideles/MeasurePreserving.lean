@@ -18,8 +18,8 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 Let `L` be a number field and `σ` an automorphism of `L` over a subfield `K`. The maps `x ↦ σ • x`
 and `x ↦ (σ • x)⁻¹` of the idele group `𝔸_L^×` preserve every Haar measure. In particular, in the
 variable `(σ • x)⁻¹` as in `x`, the normalized measure `d^×x` is the product of its archimedean and
-its finite factor. For the complex conjugation of a CM field, `(σ • x)⁻¹` is `x̄⁻¹`, the variable on
-the dual side of Poisson's formula in Tate's integral.
+its finite factor. For the complex conjugation of a CM field, `(σ • x)⁻¹` is `(conj x)⁻¹`, the
+variable on the dual side of Poisson's formula in Tate's integral.
 
 ## Main results
 
@@ -37,11 +37,10 @@ the dual side of Poisson's formula in Tate's integral.
 
 Adapted from `New.Exchange.measurePreserving_poissonVariable` and
 `New.Exchange.exists_haar_ideleParts` in `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of the
-community Riemann Hypothesis repository
-(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
-descends from https://github.com/lsernau/grh-lean). There the variable is `x` or `x̄⁻¹` for a CM
-field, and the measure on the finite ideles is only shown to exist; here `σ` is any field
-automorphism and the two factors are the normalized measures.
+community Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis,
+commit `bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean). There the
+variable is `x` or `(conj x)⁻¹` for a CM field, and the measure on the finite ideles is only shown
+to exist; here `σ` is any field automorphism and the two factors are the normalized measures.
 -/
 
 public section
@@ -74,7 +73,7 @@ theorem measurePreserving_idele_smul (σ : L ≃ₐ[K] L) (μ : Measure (IdeleGr
 
 /-- For an automorphism `σ` of a number field `L` over a subfield `K`, the map `x ↦ (σ • x)⁻¹`
 preserves every Haar measure on `𝔸_L^×`. For the complex conjugation of a CM field it is
-`x ↦ x̄⁻¹`. -/
+`x ↦ (conj x)⁻¹`. -/
 theorem measurePreserving_idele_smul_inv (σ : L ≃ₐ[K] L) (μ : Measure (IdeleGroup (𝓞 L) L))
     [μ.IsHaarMeasure] : MeasurePreserving (fun x : IdeleGroup (𝓞 L) L ↦ (σ • x)⁻¹) μ μ :=
   have : μ.Regular := .of_sigmaCompactSpace_of_isLocallyFiniteMeasure μ
@@ -91,7 +90,7 @@ theorem measurePreserving_prodUnits_ideleHaar :
 
 /-- For an automorphism `σ` of a number field `L` over a subfield `K`, the infinite and finite
 parts of `(σ • x)⁻¹` carry `d^×x` to the product of `d^×x_∞` and the Haar measure `d^×x_f` giving
-`Ôˣ` mass one. For the complex conjugation of a CM field, `(σ • x)⁻¹` is `x̄⁻¹`. -/
+`Ôˣ` mass one. For the complex conjugation of a CM field, `(σ • x)⁻¹` is `(conj x)⁻¹`. -/
 theorem measurePreserving_prodUnits_smul_inv_ideleHaar (σ : L ≃ₐ[K] L) :
     MeasurePreserving
       (fun x : IdeleGroup (𝓞 L) L ↦
