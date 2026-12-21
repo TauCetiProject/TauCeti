@@ -54,21 +54,39 @@ through `α` and `β`, these say that `A q` induces `c q` on contact lines and c
 of `D` to that of `D'` through `c q`. On the Levi orthogonal `A q` is `B q`, which involves neither
 `α` nor `β`, so the local data agree there.
 
-As the local data induce `c` on contact lines, so does `φ`, by the gluing principle. The map
-induced by `φ` on conformal symplectic normal spaces along `i(Q)` is not claimed to be the one given
-by `C`.
+As the local data induce `c` on contact lines, so does `φ`, by the gluing principle.
+
+**The conformal symplectic normal map.** When `i(Q)` is closed in `M` and `C` maps the tangent
+image of `i` into that of `j`, as a lift of a map of conformal symplectic normal bundles does, `φ`
+can moreover be chosen so that `dφ_(i q) v - C q v` lies in the tangent image of `j` for every `v`
+in the Levi orthogonal of `i`
+(`exists_partialDiffeomorph_comp_eq_map_mfderiv_mfderiv_apply_eq_add_of_isHorizontalMap`, in the
+namespace `TauCeti.SmoothEmbedding`). So `φ` induces exactly the map
+`(T_q Q)^⊥ ⧸ di_q(T_q Q) → (T_q Q)^⊥' ⧸ dj_q(T_q Q)` given by `C` on conformal symplectic normal
+spaces, and not only a map homotopic to it, even when the contact lines are nontrivial along `Q`.
+For a closed isotropic embedding the gluing principle gives the germ the differential `B q` on the
+Levi orthogonal, through Gray's isotopy corrected to have identity differential on the contact
+hyperplanes along `i(Q)`
+(`TauCeti.IsContactDistributionFamily.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self`).
+Writing `s = v - di_q (P v)` for the normal part of `v` and `C (di_q (P v)) = dj_q t'`, the value
+`B q v = C s + dj_q (P v - P' (C s))` is `C q v + dj_q (P v - t' - P' (C s))`.
 
 ## Main results
 
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap`:
   the isotropic neighbourhood theorem for contact structures, with possibly nontrivial contact
   lines, inducing the prescribed map of contact lines.
+* `exists_partialDiffeomorph_comp_eq_map_mfderiv_mfderiv_apply_eq_add_of_isHorizontalMap`, in the
+  namespace `TauCeti.SmoothEmbedding`: for a closed isotropic embedding, the germ can be chosen to
+  induce the map of conformal symplectic normal spaces given by `C` as well.
 
 ## References
 
 * H. Geiges, *An Introduction to Contact Topology*, Cambridge Studies in Advanced Mathematics 109
   (2008), Section 2.5 (the isotropic neighbourhood theorem, which compares two contact structures
   after identifying their first-order data along the submanifold).
+* A. Weinstein, *Neighborhood classification of isotropic embeddings*, Journal of Differential
+  Geometry 16 (1981), 125–128.
 -/
 
 public section
@@ -398,6 +416,76 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap [I.B
   obtain ⟨U, hU, hq₀, A, hAs, hA⟩ := exists_local_data hD hD' i j c hC hCc hi hj gM gN hCL hCω q₀
   exact ⟨U, hU, hq₀, A, hAs, fun q hq ↦ ⟨(hA q hq).1, (hA q hq).2.1, (hA q hq).2.2.1,
     fun v hv ↦ ((hA q hq).2.2.2 v hv).trans (by simp)⟩⟩
+
+/-- **The isotropic neighbourhood theorem for contact structures, realizing the conformal
+symplectic normal map.** In the setting of
+`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap`,
+suppose moreover that `i(Q)` is closed in `M` and that `C q` maps the tangent image of `i` into that
+of `j`, as every lift of a map of conformal symplectic normal bundles does. Then `φ` can moreover
+be chosen so that `dφ_(i q) v - C q v` lies in the tangent image of `j` for every `v` in the Levi
+orthogonal of the tangent image of `i`: it induces on the conformal symplectic normal spaces exactly
+the map given by `C`, and not only a map homotopic to it. The contact lines may be nontrivial, even
+along `Q`, and neither `Q` nor `M` need be compact. -/
+theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_mfderiv_apply_eq_add_of_isHorizontalMap
+    [I.Boundaryless] [J.Boundaryless] [K.Boundaryless] [T2Space M] [SecondCountableTopology M]
+    [T2Space N] [SecondCountableTopology N] [Nonempty Q] (hD : IsContactDistribution I ∞ D)
+    (hD' : IsContactDistribution K ∞ D') (i : SmoothEmbedding J I ∞ Q M)
+    (j : SmoothEmbedding J K ∞ Q N) (hic : IsClosed (range i)) (hi : IsHorizontalMap J D i)
+    (hj : IsHorizontalMap J D' j) (hdim : finrank ℝ E = finrank ℝ F)
+    (c : ∀ q, (TangentSpace I (i q) ⧸ D (i q)) →ₗ[ℝ] TangentSpace K (j q) ⧸ D' (j q))
+    (hc : ∀ q, Injective (c q)) {C : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (j q)}
+    (hC : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle K N)))
+    (hCc : ∀ q v, (D' (j q)).mkQ (C q v) = c q ((D (i q)).mkQ v))
+    (hCL : ∀ q, ∀ v ∈ leviOrthogonal J D i q, C q v ∈ leviOrthogonal J D' j q)
+    (hCω : ∀ q (v w : D (i q)) (hv : C q v ∈ D' (j q)) (hw : C q w ∈ D' (j q)),
+      (v : TangentSpace I (i q)) ∈ leviOrthogonal J D i q →
+      (w : TangentSpace I (i q)) ∈ leviOrthogonal J D i q →
+      distributionLeviForm D' (j q) ⟨C q v, hv⟩ ⟨C q w, hw⟩ =
+        c q (distributionLeviForm D (i q) v w))
+    (hCi : ∀ q t, ∃ t', C q (mfderiv J I i q t) = mfderiv J K j q t') :
+    ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = j ∧
+      (∀ x ∈ φ.source, (D x).map (mfderiv I K φ x).toLinearMap = D' (φ x)) ∧
+      (∀ q v, (D' (j q)).mkQ (mfderiv I K φ (i q) v) = c q ((D (i q)).mkQ v)) ∧
+      ∀ q, ∀ v ∈ leviOrthogonal J D i q,
+        ∃ t, mfderiv I K φ (i q) v = C q v + mfderiv J K j q t := by
+  -- Auxiliary smooth Riemannian metrics on `M` and `N`.
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace G := K.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
+  obtain ⟨gM⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := E)
+    (E := fun x : M ↦ TangentSpace I x)
+  obtain ⟨gN⟩ := nonempty_contMDiffRiemannianMetric (IB := K) (n := ⊤) (F := F)
+    (E := fun y : N ↦ TangentSpace K y)
+  -- Glue the local data, which agree on the Levi orthogonals with the field `B` built from `C`;
+  -- along the closed image of `i` the germ has the differential `B` there.
+  obtain ⟨φ, hsrc, hφi, hφD, hφc, hφd⟩ :=
+    i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_of_local_leviOrthogonal hic
+      hi hD hD'.isContMDiffDistribution j.contMDiff hj j.isEmbedding.isInducing hdim c hc
+      (fun q ↦ (C q).comp (i.normalPart gM q) + (mfderiv J K j q).comp (i.tangentialPart gM q) -
+        (mfderiv J K j q).comp ((j.tangentialPart gN q).comp ((C q).comp (i.normalPart gM q))))
+      fun q₀ ↦ by
+        obtain ⟨U, hU, hq₀, A, hAs, hA⟩ :=
+          exists_local_data hD hD' i j c hC hCc hi hj gM gN hCL hCω q₀
+        exact ⟨U, hU, hq₀, A, hAs, fun q hq ↦ ⟨(hA q hq).1, (hA q hq).2.1, (hA q hq).2.2.1,
+          fun v hv ↦ ((hA q hq).2.2.2 v hv).trans (by simp)⟩⟩
+  refine ⟨φ, hsrc, hφi, hφD, hφc, fun q v hv ↦ ?_⟩
+  -- `B q v = C q v + dj (P v - t' - P' (C (v - di (P v))))`, where `C (di (P v)) = dj t'`.
+  obtain ⟨t', ht'⟩ := hCi q (i.tangentialPart gM q v)
+  have hn : C q (i.normalPart gM q v) = C q v - mfderiv J K j q t' := by
+    rw [i.normalPart_apply, map_sub, ht']
+  refine ⟨i.tangentialPart gM q v - t' - j.tangentialPart gN q (C q (i.normalPart gM q v)), ?_⟩
+  rw [hφd q v hv]
+  -- `hφd` gives the value in the fibre at `φ (i q)`, and the goal compares it with vectors in the
+  -- fibre at `j q`; both fibres are definitionally `F`, so the goal is restated with the value of
+  -- `B q v` read in the fibre at `j q`.
+  change C q (i.normalPart gM q v) + mfderiv J K j q (i.tangentialPart gM q v) -
+    mfderiv J K j q (j.tangentialPart gN q (C q (i.normalPart gM q v))) = _
+  rw [hn]
+  simp only [map_sub]
+  abel
 
 end SmoothEmbedding
 
