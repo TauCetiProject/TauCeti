@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.Action
 public import TauCeti.Geometry.Manifold.FiberBundle.GroupCocycle
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Naturality
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 public import TauCeti.Topology.Covering.DeckChange
 public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
@@ -54,6 +55,20 @@ loop `γ` at `x₀`, which runs from the constant-path point `e₀` to `γ⁻¹ 
 which ends at `[e₀, 1] · ρ(γ)`. So the holonomy of the flat connection based at `[e₀, 1]` is `ρ`
 (`MonoidHom.holonomy_flatConnection`).
 
+**Other bundles.** Let `Ψ` be a smooth map from the total space of a principal `G`-bundle `P` over
+`X` to the flat bundle of `ρ`, equivariant for the right actions and preserving the fibres. The
+pullback by `Ψ` of the flat connection is a flat connection on `P`
+(`MonoidHom.mpullback_flatConnection_mem_flatConnectionForms`), and by naturality of the holonomy
+representation
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_mpullback_of_proj_apply`) its
+holonomy based at a point `y₀` with `Ψ y₀ = [e₀, 1]` is `ρ`
+(`MonoidHom.holonomy_mpullback_flatConnection`). So `ρ` lies in the image of the holonomy map of
+the framed moduli space of flat connections on `P` at `y₀`
+(`MonoidHom.mem_range_framedFlatModuliHolonomy`), and its conjugacy class lies in the image of the
+holonomy map of the moduli space of flat connections on `P`
+(`MonoidHom.conjugacyClass_mem_range_flatModuliHolonomy`). The converse, that a bundle carrying a
+flat connection with holonomy `ρ` maps to the flat bundle of `ρ`, is not proved here.
+
 The declarations are in the namespace `MonoidHom`, for dot notation on `ρ`.
 
 ## Main definitions
@@ -71,6 +86,13 @@ The declarations are in the namespace `MonoidHom`, for dot notation on `ρ`.
 * `MonoidHom.gaugeCurvature_flatConnection`: the flat connection is flat.
 * `MonoidHom.holonomy_flatConnection`: for the universal cover, its holonomy based at `[e₀, 1]` is
   `ρ`.
+* `MonoidHom.holonomy_mpullback_flatConnection`: the pullback of the flat connection along a smooth
+  equivariant map `Ψ` of bundles over `X` has holonomy `ρ` at every point that `Ψ` sends to
+  `[e₀, 1]`.
+* `MonoidHom.mem_range_framedFlatModuliHolonomy`,
+  `MonoidHom.conjugacyClass_mem_range_flatModuliHolonomy`: if a bundle `P` maps to the flat bundle
+  of `ρ`, then `ρ` is the holonomy of a flat connection on `P`, and its conjugacy class lies in the
+  image of the holonomy map of the moduli space of flat connections on `P`.
 
 ## References
 
@@ -78,6 +100,9 @@ The declarations are in the namespace `MonoidHom`, for dot notation on `ρ`.
   §9 (flat connections and their holonomy).
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer,
   1993, Theorem 11.7 (flat principal bundles and representations of the fundamental group).
+* J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. II. The
+  stratification*, Math. Z. 221 (1996), 83–92, arXiv:dg-ga/9411007v1, Theorem 2.3 (the flat
+  connections on a fixed bundle and the representations of the fundamental group).
 -/
 
 public section
@@ -517,6 +542,98 @@ theorem holonomy_flatConnection [IB.Boundaryless]
   rw [WithHorizontalLeafTopology.holonomy_eq_iff_coe_monodromyPerm_eq hq,
     IsCoveringMap.coe_monodromyPerm, ← h]
   simp only [f, ContinuousMap.coe_mk, flatBundleLift_smul, map_inv, inv_inv]
+
+/-! ### Flat connections with prescribed holonomy on other bundles -/
+
+variable [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
+  {P : X → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  [ContMDiffFiberBundle ∞ G P IB IG]
+  {Ψ : ManifoldTotalSpace G P → ManifoldTotalSpace G (ρ.flatBundleCore isQuotientCoveringMap).Fiber}
+
+/-- **Pulling back the flat connection of `ρ`.** For a smooth map `Ψ` from the total space of a
+principal `G`-bundle `P` over `X` to the flat bundle of `ρ`, equivariant for the right actions and
+preserving the fibres, the pullback by `Ψ` of the flat connection of `ρ` is a flat connection form
+on `P`. -/
+theorem mpullback_flatConnection_mem_flatConnectionForms
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hΨ : ContMDiff (IB.prod IG) (IB.prod IG) ∞ Ψ)
+    (hΨg : ∀ (g : G) (x : ManifoldTotalSpace G P),
+      Ψ (MulOpposite.op g • x) = MulOpposite.op g • Ψ x) :
+    SmoothForm.mpullback Ψ hΨ (ρ.flatConnection isQuotientCoveringMap IB IG) ∈
+      flatConnectionForms G P IB IG hβ := by
+  refine (mem_flatConnectionForms_iff hβ).2
+    ⟨(ρ.isConnectionForm_flatConnection isQuotientCoveringMap).mpullback hΨ hΨg, ?_⟩
+  rw [← mpullback_gaugeCurvature, ρ.gaugeCurvature_flatConnection isQuotientCoveringMap hβ,
+    map_zero]
+
+/-- **The holonomy of the pulled back flat connection is `ρ`.** Let `Ψ` be a smooth map from the
+total space of a principal `G`-bundle `P` over `X` to the flat bundle of `ρ`, equivariant for the
+right actions and preserving the fibres, which sends a point `y₀` to the point `[e₀, 1]` over the
+constant-path point `e₀` of the universal cover. Then the holonomy representation of the pullback
+by `Ψ` of the flat connection of `ρ`, based at `y₀`, is `ρ`. -/
+theorem holonomy_mpullback_flatConnection (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hΨ : ContMDiff (IB.prod IG) (IB.prod IG) ∞ Ψ)
+    (hΨg : ∀ (g : G) (x : ManifoldTotalSpace G P),
+      Ψ (MulOpposite.op g • x) = MulOpposite.op g • Ψ x)
+    (hΨp : ∀ x, ManifoldTotalSpace.proj G _ (Ψ x) = ManifoldTotalSpace.proj G P x)
+    {y₀ : ManifoldTotalSpace G P} (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀)
+    (hΨy₀ : Ψ y₀ = ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
+    (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology
+      (SmoothForm.mpullback Ψ hΨ (ρ.flatConnection isQuotientCoveringMap IB IG)) → X) Gᵐᵒᵖ) :
+    WithHorizontalLeafTopology.holonomy hp y₀ hy₀ = ρ := by
+  have hq := ρ.isQuotientCoveringMap_flatConnection isQuotientCoveringMap (IB := IB) (IG := IG) hβ
+  rw [WithHorizontalLeafTopology.holonomy_mpullback_of_proj_apply hβ
+    (ρ.isConnectionForm_flatConnection isQuotientCoveringMap)
+    (ρ.gaugeCurvature_flatConnection isQuotientCoveringMap hβ) hΨ hΨg hΨp hp hq hy₀]
+  -- The base point `Ψ y₀` of the holonomy is `[e₀, 1]`, at which the holonomy is `ρ`.
+  convert ρ.holonomy_flatConnection hq using 2
+
+/-- **`ρ` is the holonomy of a flat connection on `P`, framed version.** Let `Ψ` be a smooth map
+from the total space of a principal `G`-bundle `P` over `X` to the flat bundle of `ρ`, equivariant
+for the right actions and preserving the fibres, which sends a point `y₀` to the point `[e₀, 1]`
+over the constant-path point `e₀` of the universal cover. Then `ρ` lies in the image of the holonomy
+map of the framed moduli space of flat connections on `P` at `y₀`: it is the holonomy of the
+pullback by `Ψ` of the flat connection of `ρ`. -/
+theorem mem_range_framedFlatModuliHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hΨ : ContMDiff (IB.prod IG) (IB.prod IG) ∞ Ψ)
+    (hΨg : ∀ (g : G) (x : ManifoldTotalSpace G P),
+      Ψ (MulOpposite.op g • x) = MulOpposite.op g • Ψ x)
+    (hΨp : ∀ x, ManifoldTotalSpace.proj G _ (Ψ x) = ManifoldTotalSpace.proj G P x)
+    {y₀ : ManifoldTotalSpace G P} (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀)
+    (hΨy₀ : Ψ y₀ = ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀)) :
+    ρ ∈ Set.range (framedFlatModuliHolonomy IB IG hβ y₀ hy₀) := by
+  set A : flatConnectionForms G P IB IG hβ :=
+    ⟨_, ρ.mpullback_flatConnection_mem_flatConnectionForms hβ hΨ hΨg⟩
+  have hA := (mem_flatConnectionForms_iff hβ).1 A.property
+  refine ⟨Quotient.mk'' A, ?_⟩
+  rw [framedFlatModuliHolonomy_mk, flatHolonomy_eq_holonomy hβ hy₀ A
+    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ hA.1 hA.2)]
+  exact ρ.holonomy_mpullback_flatConnection hβ hΨ hΨg hΨp hy₀ hΨy₀ _
+
+/-- **The conjugacy class of `ρ` is the holonomy of a flat connection on `P`.** If there is a
+smooth map from the total space of a principal `G`-bundle `P` over `X` to the flat bundle of `ρ`,
+equivariant for the right actions and preserving the fibres, then the conjugacy class of `ρ` lies
+in the image of the holonomy map of the moduli space of flat connections on `P`, based at any point
+`y₀` over `x₀`. -/
+theorem conjugacyClass_mem_range_flatModuliHolonomy
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hΨ : ContMDiff (IB.prod IG) (IB.prod IG) ∞ Ψ)
+    (hΨg : ∀ (g : G) (x : ManifoldTotalSpace G P),
+      Ψ (MulOpposite.op g • x) = MulOpposite.op g • Ψ x)
+    (hΨp : ∀ x, ManifoldTotalSpace.proj G _ (Ψ x) = ManifoldTotalSpace.proj G P x)
+    {y₀ : ManifoldTotalSpace G P} (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) :
+    ρ.conjugacyClass ∈ Set.range (flatModuliHolonomy IB IG hβ y₀ hy₀) := by
+  -- Move `y₀` within its fibre to the point `y₁` that `Ψ` sends to `[e₀, 1]`; the holonomy map of
+  -- the moduli space does not depend on the point of the fibre.
+  obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (x := Ψ y₀)
+    (y := ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
+    (by rw [hΨp, hy₀, proj_flatBundleLift, proj_basepointLift])
+  set y₁ := MulOpposite.op g • y₀
+  have hy₁ : ManifoldTotalSpace.proj G P y₁ = x₀ := (ManifoldTotalSpace.proj_smul _ y₀).trans hy₀
+  obtain ⟨c, hc⟩ := ρ.mem_range_framedFlatModuliHolonomy hβ hΨ hΨg hΨp hy₁ ((hΨg g y₀).trans hg)
+  refine ⟨framedFlatModuliQuotientEquiv IB IG hβ y₁ (Quotient.mk'' c), ?_⟩
+  rw [← flatModuliHolonomy_op_smul hβ hy₀ g, flatModuliHolonomy_framedFlatModuliQuotientEquiv, hc]
 
 end UniversalCover
 
