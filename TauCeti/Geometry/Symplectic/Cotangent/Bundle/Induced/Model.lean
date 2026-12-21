@@ -121,6 +121,8 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
   hypotheses of symplectic induction.
 * `mpullback_smul_localModelForm_eq_iff`: an element of `K` preserves the fibre form exactly when
   it acts on `V` by a linear symplectomorphism.
+* `mpullback_prodMap_localModelForm`: a linear map `L : V → V'` carrying `ω'` back to `ω` makes
+  `(a, v) ↦ (a, L v)` pull the fibre form of `𝔪* × V'` back to that of `𝔪* × V`.
 * `isMomentMap_localModelForm_linearActionMomentMap`: `μ_V ∘ pr_V` is a moment map of the fibre.
 * `mvfderiv_linearActionMomentMap_snd_apply`, `mvfderiv_localModelMap_apply`: the derivatives of
   `μ_V ∘ pr_V` and of the fibre map at any point.
@@ -255,6 +257,19 @@ theorem eval₂_localModelForm (p : StrongDual ℝ 𝔪 × V)
 theorem isClosed_localModelForm : (localModelForm 𝔪 ωV).IsClosed :=
   ωV.isClosed_constSmooth.mpullback Prod.snd
     (contDiff_snd (𝕜 := ℝ) (E := StrongDual ℝ 𝔪) (F := V)).contMDiff
+
+/-- **Linear symplectic maps of slices preserve the fibre form.** If a continuous linear map
+`L : V → V'` carries `ω'` back to `ω`, then `(a, v) ↦ (a, L v)` pulls the fibre form
+`pr_{V'}^* ω'` of `𝔪* × V'` back to the fibre form `pr_V^* ω` of `𝔪* × V`. -/
+theorem mpullback_prodMap_localModelForm {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V']
+    [FiniteDimensional ℝ V'] {ωV' : SymplecticForm V'} (L : V →L[ℝ] V')
+    (hL : ∀ u w, ωV' (L u) (L w) = ωV u w) :
+    SmoothForm.mpullback (Prod.map id L) (contDiff_id.prodMap L.contDiff).contMDiff
+      (localModelForm 𝔪 ωV') = localModelForm 𝔪 ωV := by
+  rw [localModelForm, localModelForm, SmoothForm.mpullback_mpullback_of_comp_eq
+      (contDiff_id.prodMap L.contDiff).contMDiff contDiff_snd.contMDiff contDiff_snd.contMDiff
+      L.contMDiff (funext fun _ ↦ rfl),
+    ωV'.mpullback_constSmooth_eq_smul L (c := 1) (by simpa using hL), one_smul]
 
 variable [DistribMulAction K (StrongDual ℝ 𝔪)]
   [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)]
