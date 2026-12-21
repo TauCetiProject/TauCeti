@@ -43,9 +43,9 @@ The dilation `x ↦ a • x` has derivative `a • id` at every point, hence der
 * `HasFDerivWithinAt.smul_of_eq_zero_right` and `HasFDerivAt.smul_of_eq_zero_right`: the
   scalar-multiplication rule at a zero of the vector factor, with only continuity of the scalar
   factor.
-* `TauCeti.hasFDerivAt_pi_smul_apply`, `TauCeti.det_piMap_lsmul_ne_zero`: multiplying the
-  coordinates of a finite product by factors continuous at the origin has, there, the derivative
-  multiplying them by the values of the factors, invertible when these are nonzero.
+* `TauCeti.hasFDerivAt_pi_smul_apply`: multiplying the coordinates of a finite product by factors
+  continuous at the origin has, there, the derivative multiplying them by the values of the
+  factors.
 * `TauCeti.fderiv_smul_apply`: the Leibniz rule for the derivative of a scalar multiple, applied to
   a direction.
 * `TauCeti.norm_fderiv_fun_smul_le`: the Leibniz estimate for the norm of the derivative of a
@@ -151,18 +151,6 @@ theorem hasFDerivAt_pi_smul_apply {g : κ → (∀ k, F k) → 𝕜'} (hg : ∀ 
   refine hasFDerivAt_pi'' fun k ↦ ?_
   rw [ContinuousLinearMap.piMap, ContinuousLinearMap.proj_pi]
   exact (hasFDerivAt_apply k 0).smul_of_eq_zero_right (hg k) rfl
-
-/-- Multiplying each coordinate of a finite product of finite-dimensional spaces by a nonzero
-scalar is a linear map of nonzero determinant. -/
-theorem det_piMap_lsmul_ne_zero [∀ k, FiniteDimensional 𝕜 (F k)]
-    [IsCancelMulZero 𝕜'] [∀ k, Module.IsTorsionFree 𝕜' (F k)] {a : κ → 𝕜'} (ha : ∀ k, a k ≠ 0) :
-    (ContinuousLinearMap.piMap fun k ↦ ContinuousLinearMap.lsmul 𝕜 𝕜' (a k) :
-      (∀ k, F k) →L[𝕜] ∀ k, F k).det ≠ 0 := by
-  -- The map multiplies the coordinates by nonzero scalars, so it is injective.
-  refine ((LinearMap.isUnit_iff_isUnit_det _).1 ((LinearMap.isUnit_iff_ker_eq_bot _).2
-    (LinearMap.ker_eq_bot.2 ?_))).ne_zero
-  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_piMap']
-  exact Function.Injective.piMap fun k ↦ smul_right_injective _ (ha k)
 
 end CoordinatewiseScaling
 

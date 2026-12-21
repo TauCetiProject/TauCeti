@@ -8,11 +8,12 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.DegreeTwo
 public import TauCeti.Geometry.Toric.Delzant.Quotient.DanilovJurkiewicz
 public import TauCeti.Geometry.Toric.Delzant.Quotient.FundamentalClass
-public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.Transverse
+public import TauCeti.Topology.VectorBundle.Orientation.Complex.Whitney.Pi.Transverse
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Geometry.Toric.Delzant.Quotient.Topology
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The theorem of Danilov and Jurkiewicz for Delzant toric manifolds
@@ -280,7 +281,7 @@ private theorem exists_hasFDerivAt_facetSection {v : StrongDual ℝ V}
     (fun k ↦ (continuous_subtypeVal.comp (facetCharacter i u (l.get k)).continuous)
       |>.continuousAt.comp (ContinuousAt.comp (by rwa [map_zero]) Ψ.symm.continuous.continuousAt))
   refine ⟨_, hφp ▸ hA.congr_of_eventuallyEq ?_,
-    det_piMap_lsmul_ne_zero fun _ ↦ Circle.coe_ne_zero _⟩
+    ContinuousLinearMap.det_piMap_lsmul_ne_zero fun _ ↦ Circle.coe_ne_zero _⟩
   have hpsrc : p ∈ φ.source := by
     rw [OpenPartialHomeomorph.transHomeomorph_source]
     exact χ.map_target h0T
