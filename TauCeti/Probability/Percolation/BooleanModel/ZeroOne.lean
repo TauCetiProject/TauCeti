@@ -24,7 +24,7 @@ shells of a compact exhaustion outside any of its members, and these restriction
 independent. Kolmogorov's zero-one law applies.
 
 Percolation is monotone in the intensity: by independent thinning, a Poisson point process with
-intensity `c • Λ`, `c ≤ 1`, has the law of a part of a Poisson point process with intensity `Λ`,
+intensity `Λ' ≤ Λ` has the law of a part of a Poisson point process with intensity `Λ`,
 and adding points preserves percolation. With the zero-one law this gives the two phases of the
 stationary Poisson Boolean model in `ℝ^d`: percolation has probability `0` below the threshold
 `z_d = criticalIntensity d` and `1` above it.
@@ -108,18 +108,31 @@ theorem IsPoissonPointProcess.measure_percolates_eq_zero_or_one
   exact (comap_measurable (X i)).mono (le_iSup₂ (f := fun i (_ : i ≥ n) ↦ s i) i hi) le_rfl
 
 /-- **Percolation is monotone in the intensity.** If `N` is a Poisson point process with intensity
-`Λ` and `N'` one with intensity `c • Λ` for some `c ≤ 1`, then `N'` percolates with at most the
+`Λ` and `N'` one with intensity `Λ' ≤ Λ`, then `N'` percolates with at most the
 probability that `N` does. By independent thinning, `N'` has the law of a part of `N`. -/
 theorem IsPoissonPointProcess.measure_percolates_le {Ω' : Type*} [MeasurableSpace Ω']
-    {P' : Measure Ω'} {N' : Ω' → PointMeasure S} {c : ℝ≥0} (hc : c ≤ 1)
-    (h : IsPoissonPointProcess P N Λ) (h' : IsPoissonPointProcess P' N' ((c : ℝ≥0∞) • Λ))
+    {P' : Measure Ω'} {N' : Ω' → PointMeasure S} {Λ' : Measure S} (hΛ : Λ' ≤ Λ)
+    (h : IsPoissonPointProcess P N Λ) (h' : IsPoissonPointProcess P' N' Λ')
     (r : ℝ) : P' {ω | Percolates r (N' ω)} ≤ P {ω | Percolates r (N ω)} := by
   have := h.isFiniteMeasureOnCompacts
   have := h'.isFiniteMeasureOnCompacts
   have := IsPoissonRandomMeasure.isProbabilityMeasure h
-  let p : unitInterval := ⟨c, c.coe_nonneg, by exact_mod_cast hc⟩
-  obtain ⟨η, hη, h₁, -, -, hadd⟩ := IsPoissonRandomMeasure.exists_bernoulli_thinning h p
-  rw [show unitInterval.toNNReal p = c from NNReal.eq (unitInterval.coe_toNNReal p)] at h₁
+  -- Cap the Radon–Nikodym derivative at one to get a retention probability everywhere.
+  let p : S → unitInterval := fun x ↦
+    ⟨min (Λ'.rnDeriv Λ x).toReal 1, le_min ENNReal.toReal_nonneg zero_le_one, min_le_right _ _⟩
+  have hp : Measurable p :=
+    ((Measure.measurable_rnDeriv Λ' Λ).ennreal_toReal.min measurable_const).subtype_mk
+  obtain ⟨η, hη, h₁, -, -, hadd⟩ :=
+    IsPoissonRandomMeasure.exists_bernoulli_thinning_of_measurable h hp
+  have hd : (fun x ↦ (unitInterval.toNNReal (p x) : ℝ≥0∞)) =ᵐ[Λ] Λ'.rnDeriv Λ := by
+    filter_upwards [Measure.rnDeriv_le_one_of_le hΛ] with x hx
+    dsimp only [Pi.one_apply] at hx
+    rw [← ENNReal.ofReal_coe_nnreal, unitInterval.coe_toNNReal]
+    dsimp only [p]
+    rw [min_eq_left (ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hx)),
+      ENNReal.ofReal_toReal (hx.trans_lt ENNReal.one_lt_top).ne]
+  rw [withDensity_congr_ae hd, Measure.withDensity_rnDeriv_eq _ _
+    (Measure.absolutelyContinuous_of_le hΛ)] at h₁
   -- Percolation of point measures is read off a measurable set of measures.
   obtain ⟨T, hT, hTeq⟩ := MeasurableSpace.measurableSet_comap.1 (measurableSet_percolates
     (S := S) r)
@@ -171,11 +184,7 @@ theorem poisson_percolates_zero_one {d : ℕ} {z : ℝ≥0}
   -- Above the threshold some smaller intensity `z'` percolates with positive probability.
   rw [criticalIntensityAt_def] at hz
   obtain ⟨_, ⟨z', ⟨Q', hQ', hpos⟩, rfl⟩, hz'⟩ := sInf_lt_iff.1 hz
-  have hz'z : z' < z := by exact_mod_cast hz'
-  have hz0 : z ≠ 0 := (hz'z.trans_le' zero_le).ne'
-  have hQ'' : IsPoissonPointProcess Q' id (((z' / z : ℝ≥0) : ℝ≥0∞) • ((z : ℝ≥0∞) • volume)) := by
-    rwa [smul_smul, ← ENNReal.coe_mul, div_mul_cancel₀ _ hz0]
-  have hle := hQ.measure_percolates_le (div_le_one_of_le₀ hz'z.le zero_le) hQ'' (1 / 2)
+  have hle := hQ.measure_percolates_le (fun s ↦ mul_le_mul_left hz'.le (volume s)) hQ' (1 / 2)
   exact hpos.ne' (le_antisymm (hle.trans_eq h0) zero_le)
 
 end TauCeti
