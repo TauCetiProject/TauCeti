@@ -722,6 +722,14 @@ def extendScalarsPureNormalFormProj (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p
     (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).homEquiv _ _).symm
     (pureNormalFormIsoOfEqMul q r p hp a η 0 (by simp)).hom
 
+/-- The projection is adjoint to the change of parameter by the given root of unity. -/
+theorem extendScalarsPureNormalFormProj_def (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
+    (a : ℤ) (c : 𝕜ˣ) (η : rootsOfUnity (r : ℕ) 𝕜) :
+    extendScalarsPureNormalFormProj q r p hp a c η =
+      ((extendRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
+        (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).homEquiv _ _).symm
+        (pureNormalFormIsoOfEqMul q r p hp a η 0 (by simp)).hom := (rfl)
+
 /-- Evaluation of `extendScalarsPureNormalFormProj` on a pure tensor `1 ⊗ₜ m`. -/
 @[simp↓]
 theorem extendScalarsPureNormalFormProj_apply_one_tmul (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)

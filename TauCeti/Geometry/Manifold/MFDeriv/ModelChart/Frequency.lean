@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import Mathlib.Order.Filter.AtTopBot.Field
 
 /-!
-# Large frequencies of scaled covectors
+# Frequencies of covectors in charts
 
 Let `M` be a manifold modelled on a real Hilbert space `E`, with the trivial model `𝓘(ℝ, E)`. A
 covector `ξ ∈ T*ₓM` is read in a chart `e` of the maximal atlas at `x` as its frequency, the vector
@@ -20,6 +20,14 @@ many charts at once.
 
 Arguments about principal symbols use this to pass from statements about large frequencies to
 statements about all nonzero covectors, through the homogeneity of principal symbols.
+
+When `E` is finite-dimensional, the frequencies of one covector in two charts are comparable over
+a compact set in the sources of both: the frequency in the second chart is at most a constant
+times the frequency in the first, uniformly over the compact set
+(`TauCeti.exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul` and
+`TauCeti.exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_le_mul_of_finite`, in the imported
+chart module). Conditions on covectors stated through their frequencies in several charts, such as
+conic cutoffs read in the charts of an atlas, are compared in this way.
 
 ## Main results
 
