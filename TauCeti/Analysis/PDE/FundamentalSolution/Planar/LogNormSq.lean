@@ -81,6 +81,15 @@ private theorem contDiffAt_of_ne_zero
   filter_upwards [hfac] with w hw
   rw [hw, (isZeroMultiplicity_of_contDiffAt hn).eq_zero_iff.2 hz, pow_zero, one_mul]
 
+/-- Off `z`, the logarithm of `|(w - z) ^ k v|²` splits as `2 k log |w - z| + log |v|²`. -/
+private theorem log_norm_sq_sub_pow_mul {w z v : ℂ} (hwz : w ≠ z) (hv : v ≠ 0) (k : ℕ) :
+    Real.log (‖(w - z) ^ k * v‖ ^ 2) = 2 * k * Real.log ‖w - z‖ + Real.log (‖v‖ ^ 2) := by
+  have hwz' : ‖w - z‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hwz)
+  rw [norm_mul, norm_pow, mul_pow, Real.log_mul (pow_ne_zero _ (pow_ne_zero _ hwz'))
+    (pow_ne_zero _ (norm_ne_zero_iff.2 hv)), ← pow_mul, Real.log_pow]
+  push_cast
+  ring
+
 /-- Near each point `z₀`, and off `z₀`, the function `log |f|² + 4π ∑ n_z G(· - z)` agrees with a
 function `C²` at `z₀`: writing `f = (w - z₀) ^ n z₀ * v` with `v` of class `C²`, the singular part
 `2 n_{z₀} log |w - z₀| = -4π n_{z₀} G(w - z₀)` of `log |f|²` cancels. -/
@@ -110,13 +119,7 @@ private theorem exists_contDiffAt_eventuallyEq_log_norm_sq_add
   filter_upwards [nhdsWithin_le_nhds hfac,
     nhdsWithin_le_nhds (hv.continuousAt.eventually_ne hv₀), self_mem_nhdsWithin]
     with w hw hvw hwz
-  have hwz' : ‖w - z₀‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hwz)
-  have hlog : Real.log (‖f w‖ ^ 2) =
-      2 * n z₀ * Real.log ‖w - z₀‖ + Real.log (‖v w‖ ^ 2) := by
-    rw [hw]
-    simp [norm_pow, Real.log_mul, Real.log_pow, hwz', hvw]
-    ring
-  rw [hsplit w, hlog, planarNewtonianKernel_def]
+  rw [hsplit w, hw, log_norm_sq_sub_pow_mul hwz hvw, planarNewtonianKernel_def]
   field_simp
   ring
 
@@ -240,13 +243,7 @@ theorem locallyIntegrable_log_norm_sq (hn : IsZeroMultiplicity f n) :
   filter_upwards [ae_restrict_mem measurableSet_closedBall, ae_restrict_of_ae
     (measure_eq_zero_iff_ae_notMem.mp (measure_singleton z))] with w hw hwz
   obtain ⟨⟨hfw, hvw⟩, hCw⟩ := hU w (Metric.closedBall_subset_ball (half_lt_self hr) hw)
-  have hwz' : ‖w - z‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hwz)
-  have hlog : Real.log (‖f w‖ ^ 2) =
-      2 * n z * Real.log ‖z - w‖ + Real.log (‖v w‖ ^ 2) := by
-    rw [hfw, norm_sub_rev z w]
-    simp [norm_pow, Real.log_mul, Real.log_pow, hwz', hvw]
-    ring
-  rw [hlog, Real.norm_eq_abs]
+  rw [hfw, log_norm_sq_sub_pow_mul hwz hvw, norm_sub_rev w z, Real.norm_eq_abs]
   refine (abs_add_le _ _).trans (add_le_add (le_of_eq ?_) hCw)
   rw [abs_mul, abs_of_nonneg (by positivity)]
 

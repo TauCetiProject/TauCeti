@@ -434,8 +434,11 @@ theorem integral_mul_cutoffCurrent_apply_one_I_eq_add (hb : ContDiff ℝ 2 b)
   have hsum : ∑ᶠ z, (D.count z : ℝ) * φ z = (D.map g).sum := by
     simp_rw [← nsmul_eq_mul, Multiset.finsum_count_nsmul_eq_sum_map]
     refine congrArg Multiset.sum (Multiset.map_congr rfl fun z hz ↦ ?_)
-    refine (congrArg (· * g z) (hψ₁ z <| le_of_not_gt fun h ↦ hc₀.not_gt ?_)).trans (one_mul _)
-    simpa [not_not.1 (mt hD.eq_zero_iff.2 (Multiset.count_ne_zero.2 hz))] using hρ z h.le
+    -- `α z = 0`, so `|α z|² ≤ c` and `z` lies in the disc of radius `ρ`.
+    have hαz : α z = 0 := hD.pos_iff.1 (Multiset.count_pos.2 hz)
+    have hzρ : ‖z‖ ≤ ρ :=
+      le_of_not_gt fun h ↦ hc₀.not_gt (by simpa [hαz] using hρ z h.le)
+    simp only [hφdef, hψ₁ z hzρ, one_mul]
   rw [hA, integral_mul_cutoffCurrent_apply_one_I_eq_neg_add hα₂ (hb.of_le one_le_two) hdbar hχ hχ₀
     hφ hφc, hE, hlog, hsum]
   ring
@@ -483,7 +486,7 @@ theorem integral_cutoffCurrent_apply_one_I_smul_eq_add (hb : ContDiff ℝ 2 b)
         2⁻¹ * ∫ z, (modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2)) • Δ h z := by
   have hα₂ := contDiff_of_isZeroMultiplicity hb hα hdbar hD
   set Θ : ℂ → ℝ := fun z ↦ cutoffCurrent χ b α z ![1, I] with hΘ
-  set G : ℂ → ℝ := fun z ↦ modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2)
+  set G : ℂ → ℝ := fun z ↦ modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2) with hG
   have hΘc : HasCompactSupport Θ :=
     (hasCompactSupport_cutoffCurrent (b := b) hα₂ hχ₀ hχ₁ hvac).mono fun z hz h ↦
       hz (by simp [hΘ, h])
@@ -510,7 +513,9 @@ theorem integral_cutoffCurrent_apply_one_I_smul_eq_add (hb : ContDiff ℝ 2 b)
     simp only [hΔ, Function.comp_apply] at key
     simp only [hR, ← L.integral_comp_comm hint, ← L.integral_comp_comm hintG, map_add, map_smul,
       map_multiset_sum, Multiset.map_map, smul_eq_mul, Function.comp_def]
-    simpa only [mul_comm] using key
+    rw [integral_congr_ae (.of_forall fun z ↦ mul_comm (Θ z) (L (h z))),
+      integral_congr_ae (.of_forall fun z ↦ mul_comm (G z) (L (Δ h z))), hΘ, hG]
+    exact key
   exact Complex.ext (hL reCLM) (hL imCLM)
 
 /-- **The holomorphic moments of the cutoff current of a holomorphic section.** Under the
