@@ -97,9 +97,6 @@ def branchComplex : BranchComplex.{u} where
                 c.val (FinInj.toEmbedding f.unop (FinInj.toEmbedding g.unop i))
               rw [FinInj.comp_apply]
 
-/-- The `0`-cells of `K.branchComplex` form a singleton. -/
-theorem branchComplex_cell_zero : K.branchComplex.cell 0 = PUnit.{u + 1} := (rfl)
-
 /-- A positive-rank cell of `K.branchComplex` is equivalent to an ordered vertex tuple
 spanning a face of `K`. Use the inverse equivalence to construct a cell from such a tuple. -/
 noncomputable def branchComplexCellSuccEquiv (n : ℕ) :
@@ -444,25 +441,6 @@ private lemma realizationToDualComplex_eq_mk_of_support_subset {n : ℕ} (a : Fi
     simp only [weights_map_enumeratedFaceHomeomorph_symm, hzval]
   exact hlhs.trans (hres.trans (congrArg (DualComplex.mk ca) hw))
 
-/-- The inverse comparison sends a point in an enumerated face to its simplex coordinates
-in the corresponding dual-complex cell. -/
-theorem realizationToDualComplex_faceInclusion_of_map {n : ℕ} (a : Fin (n + 1) ↪ ι)
-    (ha : Finset.univ.map a ∈ K) (y : StandardSimplex (Finset.univ.map a)) :
-    K.realizationToDualComplex (K.faceInclusion ⟨Finset.univ.map a, ha⟩ y) =
-      DualComplex.mk ((K.toPreAbstractSimplicialComplex.branchComplexCellSuccEquiv n).symm ⟨a, ha⟩)
-        (realizationTopHomeomorphStdSimplex
-          ((realizationTopHomeomorphFace K a (Finset.map_eq_image a _ ▸ ha)).symm
-            ⟨K.faceInclusion ⟨Finset.univ.map a, ha⟩ y, by
-              rw [faceInclusion_val, ← Finset.map_eq_image]
-              exact y.support_subset⟩)) := by
-  let z : {z : K.Realization // z.val.support ⊆ Finset.univ.image a} :=
-    ⟨K.faceInclusion ⟨Finset.univ.map a, ha⟩ y, by
-      rw [faceInclusion_val, ← Finset.map_eq_image]
-      exact y.support_subset⟩
-  have h := K.realizationToDualComplex_eq_mk_of_support_subset a ha z
-  simpa only [enumeratedFaceHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.symm_symm, z]
-    using h
-
 /-- The canonical inverse map `realizationToDualComplex` is continuous. -/
 @[fun_prop]
 theorem continuous_realizationToDualComplex : Continuous K.realizationToDualComplex := by
@@ -510,6 +488,21 @@ theorem realizationToDualComplex_dualComplexToRealization
       Subtype.ext (by rw [dualComplexToRealization_mk_val, enumeratedFaceHomeomorph_val])
     rw [hpt, K.realizationToDualComplex_eq_mk_of_support_subset a.val a.property (e w)]
     rw [Subtype.eta, Equiv.symm_apply_apply, show _ = w from e.symm_apply_apply w]
+
+/-- The inverse comparison identifies pushed-forward simplex weights with their dual-complex
+cell representative. -/
+theorem realizationToDualComplex_eq_mk {n : ℕ} (a : Fin (n + 1) ↪ ι)
+    (ha : Finset.univ.map a ∈ K) (w : StdSimplex ℝ (Fin (n + 1))) (x : K.Realization)
+    (hx : (x : ι →₀ ℝ) = (w.map a).weights) :
+    K.realizationToDualComplex x =
+      DualComplex.mk ((K.toPreAbstractSimplicialComplex.branchComplexCellSuccEquiv n).symm ⟨a, ha⟩)
+        w := by
+  let c := (K.toPreAbstractSimplicialComplex.branchComplexCellSuccEquiv n).symm ⟨a, ha⟩
+  have hc : K.dualComplexToRealization (DualComplex.mk c w) = x := Subtype.ext (by
+    rw [dualComplexToRealization_mk_val]
+    dsimp only [c]
+    rw [Equiv.apply_symm_apply, hx])
+  rw [← hc, realizationToDualComplex_dualComplexToRealization]
 
 /-- **Simplicial-complex comparison.** For every abstract simplicial complex `K`, the dual complex
 of `K.branchComplex` is canonically homeomorphic to the geometric realization `K.Realization`. -/

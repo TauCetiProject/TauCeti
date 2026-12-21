@@ -193,9 +193,22 @@ private def interiorSetoid (B : BranchComplex.{u}) : Setoid (InteriorPoint B) wh
           rw [Equiv.trans_toEmbedding, B.restrict_comp, hc₂, hc₁], by
           rw [Equiv.coe_trans, StdSimplex.map_comp, hw₁, hw₂]⟩ }
 
+private structure InteriorRepresentative {n : ℕ} (w : StdSimplex ℝ (Fin n)) where
+  rankPred : ℕ
+  embedding : Fin (rankPred + 1) ↪ Fin n
+  weights : StdSimplex ℝ (Fin (rankPred + 1))
+  weights_ne_zero : ∀ i, weights.weights i ≠ 0
+  map_eq : w = weights.map embedding
+
+private noncomputable def interiorRepresentative {n : ℕ} (w : StdSimplex ℝ (Fin n)) :
+    InteriorRepresentative w :=
+  Classical.choice (by
+    obtain ⟨k, f, w₀, hf, hw₀, hmap⟩ := w.exists_strictMono_map_eq
+    exact ⟨⟨k, ⟨f, hf.injective⟩, w₀, hw₀, hmap⟩⟩)
+
 private noncomputable def stripToInterior {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)) :
     Quotient (interiorSetoid B) :=
-  let w₀ := w.interiorRepresentative
+  let w₀ := interiorRepresentative w
   Quotient.mk (interiorSetoid B)
     ⟨w₀.rankPred + 1, B.restrict w₀.embedding c, ⟨w₀.weights, w₀.weights_ne_zero⟩⟩
 
@@ -220,8 +233,8 @@ private lemma interiorQuot_eq_of_map_eq {n k₁ k₂ : ℕ} (c : B.cell n)
 
 private noncomputable def toInteriorQuot : DualComplex B → Quotient (interiorSetoid B) :=
   lift (fun c w ↦ stripToInterior c w) fun g c w ↦ by
-    let w₁ := w.interiorRepresentative
-    let w₂ := (w.map g).interiorRepresentative
+    let w₁ := interiorRepresentative w
+    let w₂ := interiorRepresentative (w.map g)
     have hmap : w₁.weights.map (w₁.embedding.trans g) = w₂.weights.map w₂.embedding := by
       rw [Function.Embedding.coe_trans, StdSimplex.map_comp, ← w₁.map_eq]
       exact w₂.map_eq
@@ -232,7 +245,7 @@ private noncomputable def toInteriorQuot : DualComplex B → Quotient (interiorS
 private lemma toInteriorQuot_mk_of_weights_ne_zero {n : ℕ} (c : B.cell n)
     (w : StdSimplex ℝ (Fin n)) (hw : ∀ i, w.weights i ≠ 0) :
     toInteriorQuot (mk c w) = Quotient.mk (interiorSetoid B) ⟨n, c, ⟨w, hw⟩⟩ := by
-  let w₀ := w.interiorRepresentative
+  let w₀ := interiorRepresentative w
   have hmap : w₀.weights.map w₀.embedding = w.map (Function.Embedding.refl _) := by
     rw [Function.Embedding.coe_refl, StdSimplex.map_id, ← w₀.map_eq]
   -- Evaluating the lift on the cell generator gives its chosen interior representative.
@@ -290,21 +303,22 @@ theorem mk_single_injective :
 /-! ### Emptiness and zero-dimensional complexes -/
 
 /-- `B.DualComplex` is empty iff every positive-rank cell type is empty. -/
-theorem isEmpty_iff_forall : IsEmpty (DualComplex B) ↔ ∀ n, IsEmpty (B.cell (n + 1)) :=
+theorem isEmpty_iff_forall_isEmpty_cell_succ :
+    IsEmpty (DualComplex B) ↔ ∀ n, IsEmpty (B.cell (n + 1)) :=
   ⟨fun h n ↦ ⟨fun c ↦ h.false (mk c (StdSimplex.single 0))⟩,
    fun h ↦ ⟨fun x ↦ by obtain ⟨n, c, -, -, -⟩ := exists_mk_weights_ne_zero x; exact (h n).false c⟩⟩
 
 /-- `B.DualComplex` is empty iff `B.cell 1` is empty. -/
 theorem isEmpty_iff_isEmpty_cell_one : IsEmpty (DualComplex B) ↔ IsEmpty (B.cell 1) := by
-  rw [isEmpty_iff_forall]
+  rw [isEmpty_iff_forall_isEmpty_cell_succ]
   exact ⟨fun h ↦ h 0, fun _ n ↦ B.isEmpty_cell_of_le (Nat.succ_le_succ (Nat.zero_le n))⟩
 
 /-- `B.DualComplex` is empty iff `B.dualDim = ⊥`. -/
 theorem isEmpty_iff_dualDim_eq_bot : IsEmpty (DualComplex B) ↔ B.dualDim = ⊥ :=
-  isEmpty_iff_forall.trans B.dualDim_eq_bot_iff.symm
+  isEmpty_iff_forall_isEmpty_cell_succ.trans B.dualDim_eq_bot_iff.symm
 
 /-- `B.DualComplex` is nonempty iff `B.cell 1` is nonempty. -/
-theorem nonempty_iff : Nonempty (DualComplex B) ↔ Nonempty (B.cell 1) := by
+theorem nonempty_iff_nonempty_cell_one : Nonempty (DualComplex B) ↔ Nonempty (B.cell 1) := by
   rw [← not_isEmpty_iff, ← not_isEmpty_iff, isEmpty_iff_isEmpty_cell_one]
 
 /-- A branch complex with at most one `1`-cell and no `2`-cells has subsingleton dual complex. -/
