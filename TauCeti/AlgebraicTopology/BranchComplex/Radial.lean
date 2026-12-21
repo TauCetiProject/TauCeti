@@ -86,6 +86,11 @@ theorem toConeComplex_injective : Function.Injective (toConeComplex (B := B)) :=
   exact (StdSimplex.map_equiv_eq_iff e w v).mpr fun i ↦
     (Real.toNNReal_eq_toNNReal_iff (v.nonneg _) (w.nonneg _)).mp (heq i).symm
 
+@[simp]
+theorem toConeComplex_inj {x y : B.DualComplex} :
+    x.toConeComplex = y.toConeComplex ↔ x = y :=
+  toConeComplex_injective.eq_iff
+
 end DualComplex
 
 namespace Cone
@@ -199,6 +204,7 @@ theorem posHomeomorph_symm_snd (x : {x : B.ConeComplex // x.totalWeight ≠ 0}) 
   rw [Homeomorph.symm_apply_apply, posHomeomorph_apply, totalWeight_smul_toConeComplex]
 
 /-- The simplex coordinate divides the weights by their sum. -/
+@[simp]
 theorem toConeComplex_posHomeomorph_symm_fst
     (x : {x : B.ConeComplex // x.totalWeight ≠ 0}) :
     ((posHomeomorph B).symm x).1.toConeComplex = x.val.totalWeight⁻¹ • x.val := by
@@ -233,6 +239,12 @@ def unitWeightHomeomorph (B : BranchComplex.{u}) :
 @[simp]
 theorem unitWeightHomeomorph_apply (q : B.DualComplex) :
     (unitWeightHomeomorph B q).val = q.toConeComplex := (rfl)
+
+@[simp]
+theorem toConeComplex_unitWeightHomeomorph_symm
+    (x : {x : B.ConeComplex // x.totalWeight = 1}) :
+    ((unitWeightHomeomorph B).symm x).toConeComplex = x.val := by
+  rw [← unitWeightHomeomorph_apply, Homeomorph.apply_symm_apply]
 
 variable [Unique (B.cell 0)]
 
@@ -287,6 +299,16 @@ theorem coneHomeomorph_apex :
   simp only [coneHomeomorph, Equiv.toHomeomorph_apply, Equiv.ofBijective_apply,
     fromOpenCone, OpenCone.lift_apex]
 
+@[simp]
+theorem coneHomeomorph_symm_smul_toConeComplex (q : B.DualComplex) (r : ℝ≥0) :
+    (coneHomeomorph B).symm (r • q.toConeComplex) = OpenCone.mk q r :=
+  (coneHomeomorph B).symm_apply_eq.mpr (coneHomeomorph_mk q r).symm
+
+@[simp]
+theorem coneHomeomorph_symm_mk_zero :
+    (coneHomeomorph B).symm (mk (n := 0) default Fin.elim0) = OpenCone.apex _ :=
+  (coneHomeomorph B).symm_apply_eq.mpr coneHomeomorph_apex.symm
+
 /-- Radial coordinates intertwine the nonnegative scalar actions, including at the apex. -/
 @[simp]
 theorem coneHomeomorph_smul (a : ℝ≥0) (x : OpenCone B.DualComplex) :
@@ -300,6 +322,12 @@ theorem coneHomeomorph_smul (a : ℝ≥0) (x : OpenCone B.DualComplex) :
 theorem totalWeight_coneHomeomorph (x : OpenCone B.DualComplex) :
     (coneHomeomorph B x).totalWeight = x.height :=
   totalWeight_fromOpenCone x
+
+/-- The inverse radial identification sends total weight to cone height. -/
+@[simp]
+theorem height_coneHomeomorph_symm (x : B.ConeComplex) :
+    ((coneHomeomorph B).symm x).height = x.totalWeight := by
+  rw [← totalWeight_coneHomeomorph, Homeomorph.apply_symm_apply]
 
 /-- The radial identification commutes with maps of branch complexes. -/
 theorem map_coneHomeomorph {D : BranchComplex.{u}} [Unique (D.cell 0)] (φ : B ⟶ D)
