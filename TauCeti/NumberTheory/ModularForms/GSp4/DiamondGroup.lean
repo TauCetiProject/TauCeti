@@ -114,17 +114,27 @@ noncomputable def klingenLevelPlusPi (f : ∀ x, R x →+* K x) (i : l) :
     Subgroup (∀ x, GSp l (R x)) :=
   Subgroup.pi Set.univ fun x ↦ klingenLevelPlus l (f x) i
 
+/-- `K₀(Q)` is the product subgroup `∏_x Π(f x)`. -/
+theorem klingenLevelPi_eq_pi (f : ∀ x, R x →+* K x) (i : l) :
+    klingenLevelPi l f i = Subgroup.pi Set.univ fun x ↦ klingenLevel l (f x) i := by
+  rw [klingenLevelPi]
+
+/-- `K₁(Q)` is the product subgroup `∏_x Π⁺(f x)`. -/
+theorem klingenLevelPlusPi_eq_pi (f : ∀ x, R x →+* K x) (i : l) :
+    klingenLevelPlusPi l f i = Subgroup.pi Set.univ fun x ↦ klingenLevelPlus l (f x) i := by
+  rw [klingenLevelPlusPi]
+
 /-- Membership in `K₀(Q)`: every component lies in the Klingen level `Π(f x)`. -/
 @[simp]
 theorem mem_klingenLevelPi_iff {f : ∀ x, R x →+* K x} {i : l} {γ : ∀ x, GSp l (R x)} :
     γ ∈ klingenLevelPi l f i ↔ ∀ x, γ x ∈ klingenLevel l (f x) i := by
-  simp only [klingenLevelPi, Subgroup.mem_pi, Set.mem_univ, true_imp_iff]
+  simp only [klingenLevelPi_eq_pi, Subgroup.mem_pi, Set.mem_univ, true_imp_iff]
 
 /-- Membership in `K₁(Q)`: every component lies in the Klingen level `Π⁺(f x)`. -/
 @[simp]
 theorem mem_klingenLevelPlusPi_iff {f : ∀ x, R x →+* K x} {i : l} {γ : ∀ x, GSp l (R x)} :
     γ ∈ klingenLevelPlusPi l f i ↔ ∀ x, γ x ∈ klingenLevelPlus l (f x) i := by
-  simp only [klingenLevelPlusPi, Subgroup.mem_pi, Set.mem_univ, true_imp_iff]
+  simp only [klingenLevelPlusPi_eq_pi, Subgroup.mem_pi, Set.mem_univ, true_imp_iff]
 
 /-- `K₁(Q) ⊆ K₀(Q)`. -/
 theorem klingenLevelPlusPi_le_klingenLevelPi (f : ∀ x, R x →+* K x) (i : l) :
@@ -162,7 +172,9 @@ theorem ker_character (f : ∀ x, R x →+* K x) (i : l) :
   have h := TauCeti.subgroup_pi_subgroupOf_pi Set.univ (fun x ↦ klingenLevelPlus l (f x) i)
     fun x ↦ klingenLevel l (f x) i
   simp only [← klingenLevel.ker_character, ← MonoidHom.ker_piMap, MonoidHom.comap_ker] at h
-  -- `h` is the claim with `klingenLevelPi`, `klingenLevelPlusPi` and `character` unfolded.
+  rw [klingenLevelPlusPi_eq_pi]
+  -- `h` is the claim with `klingenLevelPi` and `character` unfolded; the domain of `character` is
+  -- `klingenLevelPi`, so it cannot be rewritten to `Subgroup.pi` with `klingenLevelPi_eq_pi`.
   exact h.symm
 
 /-- **`K₁(Q)` is normal in `K₀(Q)`.** -/
@@ -218,6 +230,7 @@ variable {f : ∀ x, R x →+* K x} {i : l} {D D' : Subgroup (∀ x, (K x)ˣ)}
 
 /-- Membership in `K_D(Q)`: an element of `K₀(Q)` whose image under the diamond map lies in
 `D`. -/
+@[simp]
 theorem mem_klingenDiamondLevel_iff {γ : ∀ x, GSp l (R x)} :
     γ ∈ klingenDiamondLevel l f i D ↔
       ∃ h : γ ∈ klingenLevelPi l f i, klingenLevelPi.character l f i ⟨γ, h⟩ ∈ D := by
@@ -314,7 +327,7 @@ reflects units (both sides being `0` when some factor is infinite). -/
 theorem relIndex_klingenLevelPlusPi [Fintype ι] [∀ x, IsLocalHom (f x)]
     (hf : ∀ x, Function.Surjective (f x)) (i : l) :
     (klingenLevelPlusPi l f i).relIndex (klingenLevelPi l f i) = ∏ x, Nat.card (K x)ˣ := by
-  rw [klingenLevelPlusPi, klingenLevelPi, TauCeti.subgroup_relIndex_pi_univ]
+  rw [klingenLevelPlusPi_eq_pi, klingenLevelPi_eq_pi, TauCeti.subgroup_relIndex_pi_univ]
   exact Finset.prod_congr rfl fun x _ ↦ relIndex_klingenLevelPlus (hf x) i
 
 /-- **The level of the quotient `Δ_Q / Δ_Qⁿ`** for finite residue fields: the preimage in `K₀(Q)`
@@ -342,7 +355,7 @@ theorem relIndex_klingenLevelPlusPi_toZMod [Fintype ι] (i : l) :
     (klingenLevelPlusPi l (fun j ↦ PadicInt.toZMod (p := x j)) i).relIndex
         (klingenLevelPi l (fun j ↦ PadicInt.toZMod (p := x j)) i) =
       ∏ j, (x j - 1) := by
-  rw [klingenLevelPlusPi, klingenLevelPi, TauCeti.subgroup_relIndex_pi_univ]
+  rw [klingenLevelPlusPi_eq_pi, klingenLevelPi_eq_pi, TauCeti.subgroup_relIndex_pi_univ]
   exact Finset.prod_congr rfl fun j _ ↦ relIndex_klingenLevelPlus_toZMod i
 
 /-- **The level of the quotient `Δ_Q / Δ_Qⁿ` at a finite family of primes**: the preimage in
