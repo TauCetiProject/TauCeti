@@ -54,12 +54,9 @@ theorem toConeComplex_mk {n : ℕ} (c : B.cell n) (w : StdSimplex ℝ (Fin n)) :
   lift_mk _ cone_mk_restrict c w
 
 @[fun_prop]
-theorem continuous_toConeComplex : Continuous (toConeComplex (B := B)) := by
-  apply continuous_iff.mpr
-  intro n c
-  simp only [Function.comp_def, toConeComplex_mk]
-  exact (Cone.continuous_mk c).comp (continuous_pi fun i ↦
-    continuous_real_toNNReal.comp (StdSimplex.continuous_weights_apply ℝ i))
+theorem continuous_toConeComplex : Continuous (toConeComplex (B := B)) :=
+  continuous_lift _ cone_mk_restrict fun c ↦ (Cone.continuous_mk c).comp
+    (continuous_pi fun i ↦ continuous_real_toNNReal.comp (StdSimplex.continuous_weights_apply ℝ i))
 
 @[simp]
 theorem totalWeight_toConeComplex (q : B.DualComplex) : q.toConeComplex.totalWeight = 1 := by
