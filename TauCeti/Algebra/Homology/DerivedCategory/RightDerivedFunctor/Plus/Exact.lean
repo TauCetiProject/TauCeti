@@ -122,6 +122,7 @@ def rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso
     (isoWhiskerRight (mapHomotopyCategoryPlusCompIso (Iso.refl (G ⋙ F))).symm _)
 
 /-- The comparison is Mathlib's canonical composition comparison. -/
+@[simp]
 lemma rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso_hom
     (G : A ⥤ C) [G.Additive] [EnoughInjectives A]
     (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F] :
@@ -150,6 +151,7 @@ def mapDerivedCategoryPlusCompRightDerivedFunctorPlusIso
     (isoWhiskerRight (mapHomotopyCategoryPlusCompIso (Iso.refl (F ⋙ G))).symm _)
 
 /-- The comparison is Mathlib's canonical composition comparison. -/
+@[simp]
 lemma mapDerivedCategoryPlusCompRightDerivedFunctorPlusIso_hom
     [EnoughInjectives C]
     (G : D ⥤ B) [G.Additive] [EnoughInjectives D]
@@ -189,6 +191,7 @@ def rightDerivedFunctorPlusCompMapDerivedCategoryPlusIsoOfIso
         (mapHomotopyCategoryPlusCompIso (Iso.refl (P ⋙ H))).symm) _)
 
 /-- The comparison is Mathlib's canonical composition comparison. -/
+@[simp]
 lemma rightDerivedFunctorPlusCompMapDerivedCategoryPlusIsoOfIso_hom
     {E : Type*} [Category* E] [Abelian E] [HasDerivedCategory E]
     (G : A ⥤ C) [G.Additive] [EnoughInjectives A]
