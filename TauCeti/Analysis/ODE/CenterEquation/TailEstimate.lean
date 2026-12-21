@@ -10,13 +10,16 @@ public import TauCeti.Analysis.ODE.CenterEquation.Transverse
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.Analysis.Inequalities.Hardy.Integral
 import TauCeti.Analysis.InnerProductSpace.Projection.Deriv
 import TauCeti.Analysis.InnerProductSpace.Projection.RankOne
 import TauCeti.Analysis.ODE.CenterEquation.Longitudinal.Amplitude
 import TauCeti.Analysis.ODE.CenterEquation.Longitudinal.Projection
+import TauCeti.Analysis.ODE.GreenIntegral.Weighted
+import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Projection
 
 /-!
 # The tail estimate at a degenerate end
@@ -34,8 +37,8 @@ and the linearized operator `ξ ↦ ξ' + B ξ` is bounded from `W_u` to `L_u`
 (`TauCeti.DegenerateEndWeight.linearizedCLM`). This file proves the reverse estimate far out on
 the degenerate end: there are `b` and `C` with `‖ξ‖_{W_u} ≤ C ‖ξ' + B ξ‖_{L_u}` for every
 compactly supported `C¹` section `ξ` vanishing on `(-∞, b]`
-(`TauCeti.exists_forall_eLpNorm_tailWeight_le_of_dichotomy`). This is the estimate at the
-degenerate end in the semi-Fredholm property of `W_u → L_u`.
+(`TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_add_eLpNorm_deriv_proj_le`).
+This is the estimate at the degenerate end in the semi-Fredholm property of `W_u → L_u`.
 
 The hypotheses are the fold estimates `‖v‖ ≍ s⁻²` and `v' = O(s⁻³)`, and that the velocity
 approaches the line of a vector `e`, the kernel direction of the limit operator: the component of
@@ -68,8 +71,9 @@ fixed space `E`, so `W^{1,q}` measures the derivative in `s` only.
 
 ## Main results
 
-* `TauCeti.exists_forall_eLpNorm_tailWeight_le_of_dichotomy`: the `W_u` norm of a section far out
-  on a degenerate end is bounded by the `L_u` norm of its image under the linearized operator.
+* `TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_add_eLpNorm_deriv_proj_le`:
+  the `W_u` norm of a section far out on a degenerate end is bounded by the `L_u` norm of its
+  image under the linearized operator.
 
 ## References
 
@@ -92,49 +96,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-! ### Auxiliary bounds -/
 
-/-- A pointwise bound `‖f‖ ≤ ‖g‖ + c ‖h‖` gives the same bound on `Lᵖ` norms. -/
-private theorem eLpNorm_le_add_mul {F G H : Type*} [NormedAddCommGroup F] [NormedAddCommGroup G]
-    [NormedAddCommGroup H] {μ : Measure ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) {c : ℝ} (hc : 0 ≤ c)
-    {f : ℝ → F} {g : ℝ → G} {h : ℝ → H} (hf : AEStronglyMeasurable f μ)
-    (hg : AEStronglyMeasurable g μ) (hh : AEStronglyMeasurable h μ)
-    (hfgh : ∀ t, ‖f t‖ ≤ ‖g t‖ + c * ‖h t‖) :
-    eLpNorm f p μ ≤ eLpNorm g p μ + ENNReal.ofReal c * eLpNorm h p μ := by
-  calc eLpNorm f p μ ≤ eLpNorm (fun t ↦ ‖g t‖ + c • ‖h t‖) p μ := eLpNorm_mono_real hf hfgh
-    _ ≤ eLpNorm (fun t ↦ ‖g t‖) p μ + eLpNorm (c • fun t ↦ ‖h t‖) p μ := eLpNorm_add_le hp
-    _ = _ := by rw [eLpNorm_norm g hg, eLpNorm_const_smul, Real.eNorm_of_nonneg hc,
-      eLpNorm_norm h hh]
-
-/-- A pointwise bound `‖f‖ ≤ ‖g‖ + c (‖h₁‖ + ‖h₂‖)` gives the same bound on `Lᵖ` norms. -/
-private theorem eLpNorm_le_add_mul_add {F G H₁ H₂ : Type*} [NormedAddCommGroup F]
-    [NormedAddCommGroup G] [NormedAddCommGroup H₁] [NormedAddCommGroup H₂] {μ : Measure ℝ}
-    {p : ℝ≥0∞} (hp : 1 ≤ p) {c : ℝ} (hc : 0 ≤ c) {f : ℝ → F} {g : ℝ → G} {h₁ : ℝ → H₁}
-    {h₂ : ℝ → H₂} (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
-    (hh₁ : AEStronglyMeasurable h₁ μ) (hh₂ : AEStronglyMeasurable h₂ μ)
-    (h : ∀ t, ‖f t‖ ≤ ‖g t‖ + c * (‖h₁ t‖ + ‖h₂ t‖)) :
-    eLpNorm f p μ ≤ eLpNorm g p μ + ENNReal.ofReal c * (eLpNorm h₁ p μ + eLpNorm h₂ p μ) := by
-  refine (eLpNorm_le_add_mul (h := fun t ↦ ‖h₁ t‖ + ‖h₂ t‖) hp hc hf hg
-    (hh₁.norm.add hh₂.norm) fun t ↦ ?_).trans ?_
-  · rw [Real.norm_of_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _))]
-    exact h t
-  · gcongr
-    rw [← eLpNorm_norm h₁ hh₁, ← eLpNorm_norm h₂ hh₂]
-    exact eLpNorm_add_le hp
-
-/-- Absorption: if `A ≤ N + k W`, `W ≤ c (M + m A)` with `k c m ≤ 1/2` and `A` is finite, then
-`A ≤ 2 (N + k c M)`. -/
-private theorem le_two_mul_of_le_add_mul {A N M W k c m : ℝ≥0∞} (hA : A ≠ ∞)
-    (h₁ : A ≤ N + k * W) (h₂ : W ≤ c * (M + m * A)) (h : k * c * m ≤ 2⁻¹) :
-    A ≤ 2 * (N + k * c * M) := by
-  have key : A ≤ (N + k * c * M) + A / 2 :=
-    calc A ≤ N + k * (c * (M + m * A)) := h₁.trans (by gcongr)
-      _ = (N + k * c * M) + (k * c * m) * A := by ring
-      _ ≤ (N + k * c * M) + 2⁻¹ * A := by gcongr
-      _ = (N + k * c * M) + A / 2 := by rw [ENNReal.div_eq_inv_mul]
-  have h2 : A / 2 ≤ N + k * c * M := by
-    refine ENNReal.le_of_add_le_add_right (ENNReal.div_ne_top hA two_ne_zero) ?_
-    rwa [ENNReal.add_halves]
-  calc A = 2 * (A / 2) := (ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
-    _ ≤ 2 * (N + k * c * M) := by gcongr
+/-- A function vanishing on `(-∞, b]` vanishes near every `t < b`, so its derivative vanishes
+there. -/
+private theorem eventuallyEq_zero_and_deriv_eq_zero {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : ℝ → F} {b t : ℝ} (hf : ∀ s ≤ b, f s = 0) (ht : t < b) :
+    f =ᶠ[𝓝 t] (fun _ ↦ 0) ∧ deriv f t = 0 := by
+  have h : f =ᶠ[𝓝 t] fun _ ↦ 0 := by
+    filter_upwards [Iio_mem_nhds ht] with s hs using hf s hs.le
+  exact ⟨h, by rw [h.deriv_eq, deriv_const]⟩
 
 /-- **The longitudinal component of the linearized equation.** Let `T` be symmetric with
 `T v = -v'`, and let `η = a v + x' + T x` with `x'` orthogonal to `e`. Then the amplitude `a` is
@@ -152,9 +121,8 @@ private theorem abs_le_of_eq_smul_add_add {e v v' η x x' : E} {T : E →L[ℝ] 
       ← ContinuousLinearMap.coe_coe T, ← hT v x, ContinuousLinearMap.coe_coe, hTv, inner_neg_left]
     ring
   have hproj : ‖v‖⁻¹ * ‖(ℝ ∙ v).starProjection η‖ = ‖v‖⁻¹ ^ 2 * |⟪v, η⟫| := by
-    simp only [Submodule.starProjection_singleton, norm_smul, norm_div, RCLike.norm_ofReal,
-      abs_pow, abs_norm, Real.norm_eq_abs]
-    field_simp
+    rw [Submodule.norm_starProjection_singleton_apply, Real.norm_eq_abs]
+    ring
   have ha : a = ‖v‖⁻¹ ^ 2 * (⟪v, η⟫ - ⟪(ℝ ∙ e)ᗮ.starProjection v, x'⟫ + ⟪v', x⟫) := by
     rw [hinner]
     field_simp
@@ -179,22 +147,13 @@ private theorem exists_amplitude {e : E} {v ξ : ℝ → E} {b₀ b : ℝ} (hbb 
   · rcases lt_or_ge b₀ t with ht | ht
     · exact (contDiffAt_const.inner ℝ hξ.contDiffAt).div (contDiffAt_const.inner ℝ hv.contDiffAt)
         (he t ht)
-    · refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
-      filter_upwards [Iio_mem_nhds (ht.trans_lt hbb)] with s hs
-      simp [hξb s hs.le]
+    · exact (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
+        (eventuallyEq_zero_and_deriv_eq_zero (fun s hs ↦ by simp [hξb s hs])
+          (ht.trans_lt hbb)).1
   · rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_sub_right, inner_smul_right]
     rcases lt_or_ge b₀ t with ht | ht
     · rw [div_mul_cancel₀ _ (he t ht), sub_self]
     · simp [hξb t (ht.trans hbb.le)]
-
-/-- The projection of a measurable section onto the lines spanned by a continuous curve is
-measurable. -/
-private theorem aestronglyMeasurable_starProjection_span_singleton {μ : Measure ℝ} {v w : ℝ → E}
-    (hv : Continuous v) (hw : AEStronglyMeasurable w μ) :
-    AEStronglyMeasurable (fun t ↦ (ℝ ∙ v t).starProjection (w t)) μ := by
-  simp_rw [Submodule.starProjection_singleton, RCLike.ofReal_real_eq_id, id]
-  exact (((hv.aestronglyMeasurable (μ := μ)).inner hw).aemeasurable.div
-    (hv.norm.pow 2).aemeasurable).aestronglyMeasurable.smul hv.aestronglyMeasurable
 
 omit [InnerProductSpace ℝ E] in
 /-- On the tail, where `σ = ‖v‖⁻¹`, a bound `σ^{3/2} ‖y‖ ≤ K` gives `σ² ‖y‖ ≤ K σ^{1/2}`. -/
@@ -206,21 +165,6 @@ private theorem inv_sq_mul_le_of_mul_inv_mul_sqrt_le {F : Type*} [NormedAddCommG
     _ ≤ K * √‖w‖⁻¹ := by gcongr
 
 /-! ### The weighted estimate on a tail -/
-
-/-- If `|ρ'| ≤ K₁ ρ` and `ρ ≥ 0` at `t`, then `ρ ‖x'‖ ≤ ‖(ρ x)'‖ + K₁ ρ ‖x‖` there. -/
-private theorem mul_norm_deriv_le {ρ : ℝ → ℝ} {x : ℝ → E} {t K₁ : ℝ}
-    (hρ : DifferentiableAt ℝ ρ t) (hx : DifferentiableAt ℝ x t) (hρ0 : 0 ≤ ρ t)
-    (hρ' : |deriv ρ t| ≤ K₁ * ρ t) :
-    ρ t * ‖deriv x t‖ ≤ ‖deriv (fun t ↦ ρ t • x t) t‖ + K₁ * (ρ t * ‖x t‖) := by
-  calc ρ t * ‖deriv x t‖ = ‖ρ t • deriv x t‖ := by rw [norm_smul, Real.norm_of_nonneg hρ0]
-    _ ≤ ‖deriv (fun t ↦ ρ t • x t) t‖ + ‖deriv ρ t • x t‖ := by
-        have hd : HasDerivAt (fun t ↦ ρ t • x t) (ρ t • deriv x t + deriv ρ t • x t) t :=
-          hρ.hasDerivAt.smul hx.hasDerivAt
-        rw [hd.deriv]
-        exact norm_le_add_norm_add _ _
-    _ ≤ _ := by
-        rw [norm_smul, Real.norm_eq_abs, ← mul_assoc]
-        gcongr
 
 /-- **The longitudinal part of a section vanishing on `(-∞, b]`.** If on `(b, ∞)`, `a + 1 ≤ b`,
 `0 < b`, the decay bound `t ‖v‖^{1/2} ≤ K₅` holds and `α` is `C¹` with `α = 0` on `(-∞, b]`, then
@@ -260,7 +204,13 @@ private theorem le_mul_add_of_absorb {S D W₁ W₂ N₁ N₂ H k c m : ℝ≥0�
     (hS : S ≤ H * D + W₁) (hW : W₁ + W₂ ≤ c * (N₁ + m * D)) (hII : D ≤ N₂ + k * (W₁ + W₂))
     (h : k * c * m ≤ 2⁻¹) :
     S ≤ ((H + c * m) * 2 * (1 + k * c) + c) * (N₁ + N₂) := by
-  have hAle := le_two_mul_of_le_add_mul hD hII hW h
+  -- half of `D` is absorbed into the left-hand side, which is finite
+  have hAle : D ≤ 2 * (N₂ + k * c * N₁) := by
+    refine (ENNReal.le_mul_two_of_le_add_div_two hD ?_).trans_eq (mul_comm _ _)
+    calc D ≤ N₂ + k * (c * (N₁ + m * D)) := hII.trans (by gcongr)
+      _ = (N₂ + k * c * N₁) + (k * c * m) * D := by ring
+      _ ≤ (N₂ + k * c * N₁) + 2⁻¹ * D := by gcongr
+      _ = (N₂ + k * c * N₁) + D / 2 := by rw [ENNReal.div_eq_inv_mul]
   calc S ≤ H * D + (W₁ + W₂) := hS.trans (by gcongr; exact le_self_add)
     _ ≤ H * D + c * (N₁ + m * D) := by gcongr
     _ = (H + c * m) * D + c * N₁ := by ring
@@ -282,6 +232,15 @@ private theorem ofReal_mul_ofReal_mul_ofReal_inv_le {k C : ℝ} (hk : 0 ≤ k) :
         nlinarith [mul_nonneg hk (le_max_right C 0)]
     _ = 2⁻¹ := by rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
 
+/-- The three terms of the `W_u` norm: if `S ≤ D (N₁ + N₂)`, `T ≤ N₁ + k₂ S` and
+`U ≤ N₂ + k₃ S`, then `S + T + U ≤ ((1 + k₂ + k₃) D + 1) (N₁ + N₂)`. -/
+private theorem add_add_le_mul_add_mul {S T U N₁ N₂ k₂ k₃ D : ℝ≥0∞} (hS : S ≤ D * (N₁ + N₂))
+    (hT : T ≤ N₁ + k₂ * S) (hU : U ≤ N₂ + k₃ * S) :
+    S + T + U ≤ ((1 + k₂ + k₃) * D + 1) * (N₁ + N₂) :=
+  calc S + T + U ≤ S + (N₁ + k₂ * S) + (N₂ + k₃ * S) := by gcongr
+    _ = (1 + k₂ + k₃) * S + (N₁ + N₂) := by ring
+    _ ≤ (1 + k₂ + k₃) * (D * (N₁ + N₂)) + (N₁ + N₂) := by gcongr
+    _ = _ := by ring
 
 
 /-- **The amplitude–transverse decomposition on a tail.** If `ξ` vanishes on `(-∞, b]`, and on
@@ -296,15 +255,11 @@ private theorem exists_amplitude_transverse {e : E} {v ξ : ℝ → E} {B : ℝ 
       (∀ t, ξ t = α t • v t + x t) ∧ (∀ t, x t ∈ (ℝ ∙ e)ᗮ) ∧ (∀ t, deriv x t ∈ (ℝ ∙ e)ᗮ) ∧
       ∀ t, deriv ξ t + B t (ξ t) = deriv α t • v t + deriv x t + B t (x t) := by
   obtain ⟨α, hα, hα0, hαX⟩ := exists_amplitude hbb hv hξ hξb fun t ht ↦ (htail t ht).1
-  -- the section and its amplitude vanish near every point of `(-∞, b₀]`
-  have hloc : ∀ t ≤ b₀, ∀ᶠ s in 𝓝 t, ξ s = 0 ∧ α s = 0 := fun t ht ↦ by
-    filter_upwards [Iio_mem_nhds (ht.trans_lt hbb)] with s hs
-    exact ⟨hξb s hs.le, hα0 s (hξb s hs.le)⟩
+  -- the section and its amplitude vanish on `(-∞, b]`, so their derivatives vanish on `(-∞, b₀]`
   have hξ0 : ∀ t ≤ b₀, ξ t = 0 ∧ deriv ξ t = 0 ∧ α t = 0 ∧ deriv α t = 0 := fun t ht ↦
-    ⟨(hloc t ht).self_of_nhds.1,
-      by rw [(show ξ =ᶠ[𝓝 t] fun _ ↦ 0 from (hloc t ht).mono fun _ h ↦ h.1).deriv_eq, deriv_const],
-      (hloc t ht).self_of_nhds.2,
-      by rw [(show α =ᶠ[𝓝 t] fun _ ↦ 0 from (hloc t ht).mono fun _ h ↦ h.2).deriv_eq, deriv_const]⟩
+    ⟨hξb t (ht.trans hbb.le), (eventuallyEq_zero_and_deriv_eq_zero hξb (ht.trans_lt hbb)).2,
+      hα0 t (hξb t (ht.trans hbb.le)), (eventuallyEq_zero_and_deriv_eq_zero
+        (fun s hs ↦ hα0 s (hξb s hs)) (ht.trans_lt hbb)).2⟩
   set x' : ℝ → E := fun t ↦ deriv ξ t - (α t • deriv v t + deriv α t • v t) with hx'_def
   have hdE : ∀ t, HasDerivAt (fun t ↦ ξ t - α t • v t) (x' t) t := fun t ↦
     (hξ.differentiable one_ne_zero t).hasDerivAt.sub
@@ -376,9 +331,12 @@ private theorem eLpNorm_transverse_le {e : E} {v ξ x : ℝ → E}
   simp only [htr] at hW
   refine hW.trans (mul_le_mul_right ?_ _)
   -- the source `η - α' v` costs `‖σ^{1/2} η‖ + ε ‖α'‖`, since `σ^{1/2} ‖v‖ = ‖v‖^{1/2}`
-  refine eLpNorm_le_add_mul hq hε
+  refine (eLpNorm_le_mul_add_mul_of_ae_norm_le (A := 1) (B := ε.toNNReal)
+    (g := fun t ↦ ρ t • η t) hq
     (hρd.continuous.smul (hηc.sub (hα'c.smul hv.continuous))).aestronglyMeasurable
-    (hρd.continuous.smul hηc).aestronglyMeasurable hα'c.aestronglyMeasurable fun t ↦ ?_
+    (hρd.continuous.smul hηc).aestronglyMeasurable hα'c.aestronglyMeasurable
+    (ae_of_all _ fun t ↦ ?_)).trans_eq (by rw [ENNReal.coe_one, one_mul]; rfl)
+  rw [NNReal.coe_one, one_mul, Real.coe_toNNReal _ hε]
   rcases lt_or_ge b₀ t with ht | ht
   · have hvt : 0 < ‖v t‖ := norm_pos_iff.2 (hne t (by linarith))
     have hρv : ρ t * ‖v t‖ = √‖v t‖ := by
@@ -423,13 +381,24 @@ private theorem eLpNorm_deriv_amplitude_le [CompleteSpace E] {e : E} {v ξ : ℝ
   set ρ : ℝ → ℝ := fun t ↦ √(σ t)
   have hσpos : ∀ t, 0 < σ t := tailWeight_pos hc fun s hs ↦ hne s hs.le
   have hρd : ContDiff ℝ 1 ρ := (contDiff_tailWeight hv hne).sqrt fun s ↦ (hσpos s).ne'
-  refine eLpNorm_le_add_mul_add hq (by positivity)
+  have hρx := (hρd.continuous.smul hx.continuous).aestronglyMeasurable (μ := volume)
+  refine (eLpNorm_le_mul_add_mul_of_ae_norm_le (A := 1) (B := (K * (1 + K₁)).toNNReal)
+    (g := fun t ↦ σ t • (ℝ ∙ v t).starProjection (deriv ξ t + B t (ξ t)))
+    (h := fun t ↦ ‖ρ t • x t‖ + ‖deriv (fun t ↦ ρ t • x t) t‖) hq
     (hα.continuous_deriv le_rfl).aestronglyMeasurable
     ((contDiff_tailWeight hv hne).continuous.aestronglyMeasurable.smul
-      (aestronglyMeasurable_starProjection_span_singleton hv.continuous
+      (hv.continuous.aestronglyMeasurable.starProjection_span_singleton (𝕜 := ℝ)
         ((hξ.continuous_deriv le_rfl).add (hB.clm_apply hξ.continuous)).aestronglyMeasurable))
-    (hρd.continuous.smul hx.continuous).aestronglyMeasurable
-    (aestronglyMeasurable_deriv _ _) fun t ↦ ?_
+    (hρx.norm.add (aestronglyMeasurable_deriv _ _).norm) (ae_of_all _ fun t ↦ ?_)).trans ?_
+  swap
+  · rw [ENNReal.coe_one, one_mul, ← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal _ (by positivity)]
+    gcongr
+    refine (eLpNorm_add_le (f := fun t ↦ ‖ρ t • x t‖)
+      (g := fun t ↦ ‖deriv (fun t ↦ ρ t • x t) t‖) hq).trans_eq ?_
+    rw [eLpNorm_norm (fun t ↦ ρ t • x t) hρx, eLpNorm_norm _ (aestronglyMeasurable_deriv _ _)]
+  have hρ0 : 0 ≤ ρ t := Real.sqrt_nonneg _
+  rw [NNReal.coe_one, one_mul, Real.coe_toNNReal _ (by positivity),
+    Real.norm_of_nonneg (add_nonneg (norm_nonneg (ρ t • x t)) (norm_nonneg _))]
   rcases lt_or_ge b₀ t with ht | ht
   · obtain ⟨hsym, hBv, hP, hv'⟩ := htail t ht
     have hvt : v t ≠ 0 := hne t (by linarith)
@@ -440,26 +409,21 @@ private theorem eLpNorm_deriv_amplitude_le [CompleteSpace E] {e : E} {v ξ : ℝ
     have hρt : ρ t = √‖v t‖⁻¹ := by simp only [ρ, hσt]
     rw [← hρt] at h1 h2
     -- `σ^{1/2} x' = (σ^{1/2} x)' - (σ^{1/2})' x`
-    have hρx' := mul_norm_deriv_le (hρd.differentiable one_ne_zero t)
-      (hx.differentiable one_ne_zero t) (Real.sqrt_nonneg _) (hρ' t)
+    have hρx' : ρ t * ‖deriv x t‖ ≤ ‖deriv (fun t ↦ ρ t • x t) t‖ + K₁ * (ρ t * ‖x t‖) := by
+      have h := norm_sub_le (ρ t • deriv x t + deriv ρ t • x t) (deriv ρ t • x t)
+      rw [add_sub_cancel_right, norm_smul, norm_smul (deriv ρ t), Real.norm_of_nonneg hρ0,
+        Real.norm_eq_abs, ← deriv_fun_smul (hρd.differentiable one_ne_zero t)
+          (hx.differentiable one_ne_zero t)] at h
+      refine h.trans (add_le_add le_rfl ?_)
+      rw [← mul_assoc]
+      gcongr
+      exact hρ' t
     rw [norm_smul (σ t), Real.norm_of_nonneg (hσpos t).le, norm_smul (ρ t),
-      Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_eq_abs, hσt]
-    have hρ0 : 0 ≤ ρ t := Real.sqrt_nonneg _
-    calc |deriv α t| ≤ ‖v t‖⁻¹ * ‖(ℝ ∙ v t).starProjection (deriv ξ t + B t (ξ t))‖ +
-          (‖v t‖⁻¹ ^ 2 * ‖(ℝ ∙ e)ᗮ.starProjection (v t)‖ * ‖deriv x t‖ +
-            ‖v t‖⁻¹ ^ 2 * ‖deriv v t‖ * ‖x t‖) := hlong.trans (le_of_eq (by ring))
-      _ ≤ ‖v t‖⁻¹ * ‖(ℝ ∙ v t).starProjection (deriv ξ t + B t (ξ t))‖ +
-          (K * ρ t * ‖deriv x t‖ + K * ρ t * ‖x t‖) := by gcongr
-      _ ≤ ‖v t‖⁻¹ * ‖(ℝ ∙ v t).starProjection (deriv ξ t + B t (ξ t))‖ +
-          (K * (‖deriv (fun t ↦ ρ t • x t) t‖ + K₁ * (ρ t * ‖x t‖)) + K * (ρ t * ‖x t‖)) := by
-          rw [mul_assoc K (ρ t) (‖deriv x t‖), mul_assoc K (ρ t) (‖x t‖)]
-          gcongr
-      _ ≤ ‖v t‖⁻¹ * ‖(ℝ ∙ v t).starProjection (deriv ξ t + B t (ξ t))‖ +
-          K * (1 + K₁) * (ρ t * ‖x t‖ + ‖deriv (fun t ↦ ρ t • x t) t‖) := by
-          have hdn := norm_nonneg (deriv (fun t ↦ ρ t • x t) t)
-          have hxn : 0 ≤ ρ t * ‖x t‖ := mul_nonneg hρ0 (norm_nonneg _)
-          nlinarith [mul_nonneg hK hK₁, mul_nonneg (mul_nonneg hK hK₁) hdn, hxn]
-      _ = _ := by rw [hρt]
+      Real.norm_of_nonneg hρ0, Real.norm_eq_abs, hσt]
+    -- `‖v‖⁻² ‖Q v‖ ‖x'‖ + ‖v‖⁻² ‖v'‖ ‖x‖ ≤ K σ^{1/2} (‖x'‖ + ‖x‖)`, then the product rule
+    nlinarith [mul_le_mul_of_nonneg_right h1 (norm_nonneg (deriv x t)),
+      mul_le_mul_of_nonneg_right h2 (norm_nonneg (x t)), mul_le_mul_of_nonneg_left hρx' hK,
+      mul_nonneg (mul_nonneg hK hK₁) (norm_nonneg (deriv (fun t ↦ ρ t • x t) t))]
   · rw [hα'0 t ht, norm_zero]
     positivity
 
@@ -500,78 +464,40 @@ private theorem eLpNorm_sqrt_tailWeight_smul_le_of_transverse [CompleteSpace E] 
   have hρd : ContDiff ℝ 1 ρ := (contDiff_tailWeight hv hne).sqrt fun s ↦
     (tailWeight_pos hc (fun s hs ↦ hne s hs.le) s).ne'
   obtain ⟨α, x, hα, hx, h0, hα'0, hξx, hxX, hdxX, hsplit⟩ :=
-    exists_amplitude_transverse (B := B) hbb hv hξ hξb fun t ht ↦
-      ⟨(htail t ht).1, (htail t ht).2.2.1⟩
-  have hξ0 : ∀ t ≤ b₀, ξ t = 0 := fun t ht ↦ hξb t (ht.trans hbb.le)
+    exists_amplitude_transverse (B := B) hbb hv hξ hξb fun t ht ↦ by
+      obtain ⟨he, -, hBv, -⟩ := htail t ht
+      exact ⟨he, hBv⟩
   have hW := eLpNorm_transverse_le hq.le hab hv hne hc hB hA hT hξ hξc hα hx hxX
-    (fun t h ↦ (h0 t h).2) (fun t ht ↦ ⟨hξ0 t ht, by
-      rw [(show ξ =ᶠ[𝓝 t] fun _ ↦ 0 from eventually_of_mem (Iio_mem_nhds (ht.trans_lt hbb))
-        fun s hs ↦ hξb s (le_of_lt hs)).deriv_eq, deriv_const], hα'0 t ht⟩) hsplit hε0
-    fun t ht ↦ ⟨(htail t ht).2.2.2.1, (htail t ht).2.2.2.2.2.2.2⟩
+    (fun t h ↦ (h0 t h).2) (fun t ht ↦ ⟨hξb t (ht.trans hbb.le),
+      (eventuallyEq_zero_and_deriv_eq_zero hξb (ht.trans_lt hbb)).2, hα'0 t ht⟩) hsplit hε0
+    fun t ht ↦ by
+      obtain ⟨-, -, -, hδ, -, -, -, hε⟩ := htail t ht
+      exact ⟨hδ, hε⟩
   have hII := eLpNorm_deriv_amplitude_le hq.le hab hv hne hc hB hξ hα hx hK₁ hρ' hK hα'0 hdxX
-    hsplit
-    fun t ht ↦ ⟨(htail t ht).2.1, (htail t ht).2.2.1, (htail t ht).2.2.2.2.1,
-      (htail t ht).2.2.2.2.2.1⟩
+    hsplit fun t ht ↦ by
+      obtain ⟨-, hsym, hBv, -, hP, hv', -, -⟩ := htail t ht
+      exact ⟨hsym, hBv, hP, hv'⟩
   -- the longitudinal part `α v` costs `‖α'‖`, by Hardy's inequality, since `α (b) = 0`
   have hαc : HasCompactSupport α := hξc.mono fun t ht h ↦ ht (h0 t h).1
   have hAmp := eLpNorm_sqrt_tailWeight_smul_smul_le_deriv (c := c) hq hq' (hab.trans hbb.le) hb hv
-    hne hα (fun t ht ↦ (h0 t (hξb t ht)).1) fun s hs ↦ (htail s (hbb.trans hs)).2.2.2.2.2.2.1
+    hne hα (fun t ht ↦ (h0 t (hξb t ht)).1) fun s hs ↦ by
+      obtain ⟨-, -, -, -, -, -, hK₅, -⟩ := htail s (hbb.trans hs)
+      exact hK₅
   -- `σ^{1/2} ξ` splits into `σ^{1/2} α v` and `σ^{1/2} x`
   have hS : eLpNorm (fun t ↦ ρ t • ξ t) q volume ≤
-      eLpNorm (fun t ↦ ρ t • (α t • v t)) q volume +
-        ENNReal.ofReal 1 * eLpNorm (fun t ↦ ρ t • x t) q volume := by
-    refine eLpNorm_le_add_mul hq.le zero_le_one
+      eLpNorm (fun t ↦ ρ t • (α t • v t)) q volume + eLpNorm (fun t ↦ ρ t • x t) q volume := by
+    refine (eLpNorm_le_mul_add_mul_of_ae_norm_le (A := 1) (B := 1) hq.le
       (hρd.continuous.smul hξ.continuous).aestronglyMeasurable
       (hρd.continuous.smul (hα.continuous.smul hv.continuous)).aestronglyMeasurable
-      (hρd.continuous.smul hx.continuous).aestronglyMeasurable fun t ↦ ?_
-    rw [hξx t, smul_add, one_mul]
+      (hρd.continuous.smul hx.continuous).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)).trans_eq
+      (by rw [ENNReal.coe_one, one_mul, one_mul]; rfl)
+    simp only [Pi.smul_apply', NNReal.coe_one, one_mul]
+    rw [hξx t, smul_add]
     exact norm_add_le _ _
-  rw [ENNReal.ofReal_one, one_mul] at hS
   -- absorb the amplitude derivative
   exact le_mul_add_of_absorb
     ((hα.continuous_deriv le_rfl).memLp_of_hasCompactSupport hαc.deriv).eLpNorm_lt_top.ne
     (hS.trans (add_le_add_left hAmp _)) hW hII hε
-
-/-- **The derivative term of `W_u`.** If `|(σ^{1/2})'| ≤ K₁ σ^{1/2}` and `‖B ξ‖ ≤ M ‖ξ‖`, then
-`‖(σ^{1/2} ξ)'‖_{L^q} ≤ ‖σ^{1/2} (ξ' + B ξ)‖_{L^q} + (K₁ + M) ‖σ^{1/2} ξ‖_{L^q}`. -/
-private theorem eLpNorm_deriv_sqrt_tailWeight_smul_le [CompleteSpace E] {v ξ : ℝ → E}
-    {B : ℝ → E →L[ℝ] E} {c a K₁ M : ℝ} {q : ℝ≥0∞} (hq : 1 ≤ q) (hv : ContDiff ℝ 1 v)
-    (hne : ∀ s ≥ a, v s ≠ 0) (hc : 0 < c) (hB : Continuous B) (hξ : ContDiff ℝ 1 ξ)
-    (hK₁ : 0 ≤ K₁) (hM : 0 ≤ M)
-    (hρ' : ∀ t, |deriv (fun t ↦ √(tailWeight v c a t)) t| ≤ K₁ * √(tailWeight v c a t))
-    (hBξ : ∀ t, ‖B t (ξ t)‖ ≤ M * ‖ξ t‖) :
-    eLpNorm (deriv fun t ↦ √(tailWeight v c a t) • ξ t) q volume ≤
-      eLpNorm (fun t ↦ √(tailWeight v c a t) • (deriv ξ t + B t (ξ t))) q volume +
-        ENNReal.ofReal (K₁ + M) * eLpNorm (fun t ↦ √(tailWeight v c a t) • ξ t) q volume := by
-  have hρd : ContDiff ℝ 1 fun t ↦ √(tailWeight v c a t) :=
-    (contDiff_tailWeight hv hne).sqrt fun s ↦
-      (tailWeight_pos hc (fun s hs ↦ hne s hs.le) s).ne'
-  refine eLpNorm_le_add_mul hq (by positivity) (aestronglyMeasurable_deriv _ _)
-    (hρd.continuous.smul ((hξ.continuous_deriv le_rfl).add
-      (hB.clm_apply hξ.continuous))).aestronglyMeasurable
-    (hρd.continuous.smul hξ.continuous).aestronglyMeasurable fun t ↦ ?_
-  have hρ0 : 0 ≤ √(tailWeight v c a t) := Real.sqrt_nonneg _
-  have hd : HasDerivAt (fun t ↦ √(tailWeight v c a t) • ξ t)
-      (√(tailWeight v c a t) • deriv ξ t + deriv (fun t ↦ √(tailWeight v c a t)) t • ξ t) t :=
-    (hρd.differentiable one_ne_zero t).hasDerivAt.smul (hξ.differentiable one_ne_zero t).hasDerivAt
-  rw [hd.deriv,
-    show deriv ξ t = (deriv ξ t + B t (ξ t)) - B t (ξ t) by abel, smul_sub, norm_smul (√_) (ξ t),
-    Real.norm_of_nonneg hρ0]
-  calc ‖√(tailWeight v c a t) • (deriv ξ t + B t (ξ t)) - √(tailWeight v c a t) • B t (ξ t) +
-        deriv (fun t ↦ √(tailWeight v c a t)) t • ξ t‖
-      ≤ ‖√(tailWeight v c a t) • (deriv ξ t + B t (ξ t))‖ +
-          √(tailWeight v c a t) * ‖B t (ξ t)‖ +
-          |deriv (fun t ↦ √(tailWeight v c a t)) t| * ‖ξ t‖ := by
-        refine (norm_add_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (le_of_eq ?_))
-          (le_of_eq ?_))
-        · rw [norm_smul (√_) (B t (ξ t)), Real.norm_of_nonneg hρ0]
-        · rw [norm_smul, Real.norm_eq_abs]
-    _ ≤ ‖√(tailWeight v c a t) • (deriv ξ t + B t (ξ t))‖ +
-          √(tailWeight v c a t) * (M * ‖ξ t‖) + K₁ * √(tailWeight v c a t) * ‖ξ t‖ := by
-        gcongr
-        · exact hBξ t
-        · exact hρ' t
-    _ = _ := by rw [sub_add_cancel]; ring
 
 /-- For a symmetric `T` with `T v = -v'`, the two correction terms `Π' w` and `Π (T w)` of the
 derivative of the projection onto `ℝ ∙ v` are each bounded by `(‖v'‖ / ‖v‖) ‖w‖`. -/
@@ -604,12 +530,15 @@ private theorem eLpNorm_tailWeight_smul_deriv_starProjection_le [CompleteSpace E
           volume +
         ENNReal.ofReal (2 * K) * eLpNorm (fun t ↦ √(tailWeight v c a t) • ξ t) q volume := by
   have hσ : Continuous (tailWeight v c a) := (contDiff_tailWeight hv hne).continuous
-  refine eLpNorm_le_add_mul hq (by positivity)
+  refine (eLpNorm_le_mul_add_mul_of_ae_norm_le (A := 1) (B := (2 * K).toNNReal) hq
     (hσ.aestronglyMeasurable.smul (aestronglyMeasurable_deriv _ _))
-    (hσ.aestronglyMeasurable.smul (aestronglyMeasurable_starProjection_span_singleton
-      hv.continuous ((hξ.continuous_deriv le_rfl).add
-        (hB.clm_apply hξ.continuous)).aestronglyMeasurable))
-    (hσ.sqrt.smul hξ.continuous).aestronglyMeasurable fun t ↦ ?_
+    (hσ.aestronglyMeasurable.smul
+      (hv.continuous.aestronglyMeasurable.starProjection_span_singleton (𝕜 := ℝ)
+        ((hξ.continuous_deriv le_rfl).add (hB.clm_apply hξ.continuous)).aestronglyMeasurable))
+    (hσ.sqrt.smul hξ.continuous).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)).trans_eq
+    (by rw [ENNReal.coe_one, one_mul]; rfl)
+  simp only [Pi.smul_apply', Pi.add_apply]
+  rw [NNReal.coe_one, one_mul, Real.coe_toNNReal _ (by positivity)]
   rcases lt_or_ge b₀ t with ht | ht
   · obtain ⟨hsym, hBv, hv'⟩ := htail t ht
     have hvt : v t ≠ 0 := hne t (by linarith)
@@ -636,10 +565,8 @@ private theorem eLpNorm_tailWeight_smul_deriv_starProjection_le [CompleteSpace E
       _ ≤ ‖v t‖⁻¹ * ‖(ℝ ∙ v t).starProjection (deriv ξ t + B t (ξ t))‖ +
             2 * (K * √‖v t‖⁻¹) * ‖ξ t‖ := by gcongr
       _ = _ := by rw [sub_add_cancel]; ring
-  · have hloc : (fun t ↦ (ℝ ∙ v t).starProjection (ξ t)) =ᶠ[𝓝 t] fun _ ↦ 0 := by
-      filter_upwards [Iio_mem_nhds (ht.trans_lt hbb)] with s hs
-      simp [hξb s hs.le]
-    rw [hloc.deriv_eq, deriv_const, smul_zero, norm_zero]
+  · rw [(eventuallyEq_zero_and_deriv_eq_zero (f := fun t ↦ (ℝ ∙ v t).starProjection (ξ t))
+      (fun s hs ↦ by simp [hξb s hs]) (ht.trans_lt hbb)).2, smul_zero, norm_zero]
     positivity
 
 
@@ -720,9 +647,10 @@ satisfies
 
 for `1 < q < ∞`: on the tail the `W_u` norm of `ξ` is controlled by the `L_u` norm of its image
 under the linearized operator. -/
-theorem exists_forall_eLpNorm_tailWeight_le_of_dichotomy [CompleteSpace E] {e : E} {v : ℝ → E}
-    {c a : ℝ} {B : ℝ → E →L[ℝ] E} {B₀ : E →L[ℝ] E} {A P : E →L[ℝ] E}
-    {K α : ℝ≥0} {q : ℝ≥0∞} (hv : ContDiff ℝ 1 v) (hne : ∀ s ≥ a, v s ≠ 0) (hc : 0 < c)
+theorem exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_add_eLpNorm_deriv_proj_le
+    [CompleteSpace E] {e : E} {v : ℝ → E} {c a : ℝ} {B : ℝ → E →L[ℝ] E} {B₀ : E →L[ℝ] E}
+    {A P : E →L[ℝ] E} {K α : ℝ≥0} {q : ℝ≥0∞} (hv : ContDiff ℝ 1 v) (hne : ∀ s ≥ a, v s ≠ 0)
+    (hc : 0 < c)
     (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
     (hdecay : v =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
@@ -768,24 +696,26 @@ theorem exists_forall_eLpNorm_tailWeight_le_of_dichotomy [CompleteSpace E] {e : 
   rw [ENNReal.ofReal_toReal (by finiteness)]
   have hS := eLpNorm_sqrt_tailWeight_smul_le_of_transverse hq hq' hab hbb hb hv hne hc hB hA hT
     (le_max_right K₁ 0) hρ' hK' hε.le hb₀ hεX hξ hξc hξb
-  have hD := eLpNorm_deriv_sqrt_tailWeight_smul_le (M := M) hq.le hv hne hc hB hξ
-    (le_max_right K₁ 0) (by positivity) hρ' fun t ↦ by
+  -- the product rule for `(σ^{1/2} ξ)'`, with `ξ' + B ξ = ξ' - 0 ξ - (-B ξ)` and `‖B‖ ≤ M`
+  have hM : 0 ≤ M := by positivity
+  have hD := eLpNorm_deriv_smul_le (A := 0) (K' := (max K₁ 0).toNNReal) (δ := M.toNNReal)
+    (r := fun t ↦ -B t (ξ t))
+    ((contDiff_tailWeight hv hne).sqrt (fun s ↦ (tailWeight_pos hc (fun s hs ↦ hne s hs.le) s).ne')
+      |>.differentiable one_ne_zero) (fun _ ↦ Real.sqrt_nonneg _)
+    (by simpa only [Real.coe_toNNReal _ (le_max_right K₁ 0)] using hρ')
+    (hξ.differentiable one_ne_zero) (hB.clm_apply hξ.continuous).neg.aestronglyMeasurable
+    (fun t ↦ by
+      rw [norm_neg, Real.coe_toNNReal _ hM]
       rcases lt_or_ge b₀ t with ht | ht
-      · refine (B t).le_of_opNorm_le ?_ _
-        linarith [norm_le_norm_add_norm_sub' (B t) B₀, (hb₀ t ht).2.2.2.1]
-      · simp [hξb t (ht.trans hbb.le)]
+      · obtain ⟨-, -, -, hδt, -, -, -, -⟩ := hb₀ t ht
+        exact (B t).le_of_opNorm_le (by linarith [norm_le_norm_add_norm_sub' (B t) B₀]) _
+      · simp [hξb t (ht.trans hbb.le)]) hq.le
+  simp only [zero_apply, sub_zero, sub_neg_eq_add, norm_zero, add_zero,
+    Real.coe_toNNReal _ (le_max_right K₁ 0), Real.coe_toNNReal _ hM] at hD
   have hL := eLpNorm_tailWeight_smul_deriv_starProjection_le (c := c) hq.le hab hbb hv hne hB hξ hξb
-    hK' fun t ht ↦ ⟨(hb₀ t ht).2.1, (hb₀ t ht).2.2.1, (hb₀ t ht).2.2.2.2.2.1⟩
-  generalize eLpNorm (fun s ↦ √(tailWeight v c a s) • ξ s) q volume = S at hS hD hL
-  generalize eLpNorm (fun s ↦ √(tailWeight v c a s) • (deriv ξ s + B s (ξ s))) q volume = N₁
-    at hS hD ⊢
-  generalize eLpNorm (fun s ↦ tailWeight v c a s • (ℝ ∙ v s).starProjection
-    (deriv ξ s + B s (ξ s))) q volume = N₂ at hS hL ⊢
-  generalize ENNReal.ofReal (max K₁ 0 + M) = k₂ at hD ⊢
-  generalize ENNReal.ofReal (2 * K') = k₃ at hL ⊢
-  calc _ ≤ S + (N₁ + k₂ * S) + (N₂ + k₃ * S) := add_le_add (add_le_add le_rfl hD) hL
-    _ = (1 + k₂ + k₃) * S + (N₁ + N₂) := by ring
-    _ ≤ (1 + k₂ + k₃) * (D * (N₁ + N₂)) + (N₁ + N₂) := by gcongr
-    _ = _ := by ring
+    hK' fun t ht ↦ by
+      obtain ⟨-, hsym, hBv, -, -, hv', -, -⟩ := hb₀ t ht
+      exact ⟨hsym, hBv, hv'⟩
+  exact add_add_le_mul_add_mul hS hD hL
 
 end TauCeti
