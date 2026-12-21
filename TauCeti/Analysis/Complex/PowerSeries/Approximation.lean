@@ -73,6 +73,23 @@ theorem DifferentiableOn.exists_differentiable_norm_sub_lt {h : ℂ → W} {c : 
       linarith [show ‖z - c‖ ≤ r by simpa [dist_eq_norm] using hz]
     simpa [dist_eq_norm] using hN (z - c) (by simpa using hz')
 
+/-- The degree-`< n` partial sum of a complex formal power series centred at `c`, as a polynomial
+in `Polynomial ℂ`. -/
+noncomputable def FormalMultilinearSeries.partialSumPoly (p : FormalMultilinearSeries ℂ ℂ ℂ)
+    (c : ℂ) (n : ℕ) : Polynomial ℂ :=
+  ∑ k ∈ Finset.range n, Polynomial.C (p.coeff k) * (Polynomial.X - Polynomial.C c) ^ k
+
+/-- Evaluating `FormalMultilinearSeries.partialSumPoly p c n` at `z` agrees with the partial sum
+`p.partialSum n (z - c)`. -/
+@[simp]
+theorem FormalMultilinearSeries.eval_partialSumPoly (p : FormalMultilinearSeries ℂ ℂ ℂ)
+    (c : ℂ) (n : ℕ) (z : ℂ) :
+    (p.partialSumPoly c n).eval z = p.partialSum n (z - c) := by
+  rw [partialSumPoly, ← Polynomial.coe_evalRingHom]
+  simp only [map_sum, map_mul, map_pow, map_sub, Polynomial.coe_evalRingHom,
+    Polynomial.eval_C, Polynomial.eval_X, FormalMultilinearSeries.partialSum,
+    FormalMultilinearSeries.apply_eq_pow_smul_coeff, smul_eq_mul, mul_comm]
+
 /-- Every entire function `f : ℂ → ℂ` can be approximated uniformly on any bounded set `K ⊆ ℂ` by
 polynomials in `Polynomial ℂ`. -/
 theorem Differentiable.exists_polynomial_norm_sub_lt {f : ℂ → ℂ} (hf : Differentiable ℂ f)
@@ -87,36 +104,9 @@ theorem Differentiable.exists_polynomial_norm_sub_lt {f : ℂ → ℂ} (hf : Dif
     ENNReal.coe_lt_top
   obtain ⟨N, hN⟩ := (Metric.tendstoUniformlyOn_iff.1 hu ε hε).exists
   set q := cauchyPowerSeries f 0 1
-  refine ⟨∑ n ∈ Finset.range N, Polynomial.C (q.coeff n) * Polynomial.X ^ n, fun z hz ↦ ?_⟩
-  have hq_eval : (∑ n ∈ Finset.range N, Polynomial.C (q.coeff n) * Polynomial.X ^ n).eval z =
-      q.partialSum N z := by
-    rw [← Polynomial.coe_evalRingHom]
-    simp only [map_sum, map_mul, map_pow, Polynomial.coe_evalRingHom,
-      Polynomial.eval_C, Polynomial.eval_X, FormalMultilinearSeries.partialSum,
-      FormalMultilinearSeries.apply_eq_pow_smul_coeff, smul_eq_mul, mul_comm]
-  rw [hq_eval]
+  refine ⟨q.partialSumPoly 0 N, fun z hz ↦ ?_⟩
+  rw [FormalMultilinearSeries.eval_partialSumPoly, sub_zero]
   simpa [zero_add, dist_eq_norm, norm_sub_rev] using hN z (hKsub hz)
-
-/-- The degree-`< n` partial sum of a complex formal power series centred at `c`, as a polynomial
-in `Polynomial ℂ`. -/
-noncomputable def FormalMultilinearSeries.partialSumPoly (p : FormalMultilinearSeries ℂ ℂ ℂ)
-    (c : ℂ) (n : ℕ) : Polynomial ℂ :=
-  ∑ k ∈ Finset.range n, Polynomial.C (p k fun _ ↦ 1) * (Polynomial.X - Polynomial.C c) ^ k
-
-/-- Evaluating `FormalMultilinearSeries.partialSumPoly p c n` at `z` agrees with the partial sum
-`p.partialSum n (z - c)`. -/
-@[simp]
-theorem FormalMultilinearSeries.eval_partialSumPoly (p : FormalMultilinearSeries ℂ ℂ ℂ)
-    (c : ℂ) (n : ℕ) (z : ℂ) :
-    (p.partialSumPoly c n).eval z = p.partialSum n (z - c) := by
-  rw [partialSumPoly, ← Polynomial.coe_evalRingHom, map_sum]
-  simp only [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C,
-    Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_X, FormalMultilinearSeries.partialSum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hsmul : (fun _ : Fin k ↦ z - c) = fun _ : Fin k ↦ (z - c) • (1 : ℂ) := by
-    ext; simp
-  rw [hsmul, ContinuousMultilinearMap.map_smul_univ, Finset.prod_const, Finset.card_univ,
-    Fintype.card_fin, smul_eq_mul, mul_comm]
 
 /-- A function holomorphic on `ball c s` can be approximated uniformly on `closedBall c r` for any
 `r < s` by polynomials in `Polynomial ℂ`. -/

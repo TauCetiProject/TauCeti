@@ -172,8 +172,7 @@ theorem norm_ringInverse_smul_sub_le_of_re_inner_nonpos_of_re_pos {A : E →L[�
     ‖Ring.inverse (z • (1 : E →L[𝕜] E) - A)‖ ≤ (RCLike.re z)⁻¹ := by
   by_cases hu : IsUnit (z • (1 : E →L[𝕜] E) - A)
   · refine opNorm_le_bound _ (inv_nonneg.mpr hz.le) fun x ↦ ?_
-    have hmul : (z • (1 : E →L[𝕜] E) - A) (Ring.inverse (z • (1 : E →L[𝕜] E) - A) x) = x := by
-      rw [← comp_apply, ← mul_def, Ring.mul_inverse_cancel _ hu, one_def, id_apply]
+    have hmul := apply_ringInverse_apply hu x
     have hle := re_mul_norm_le_norm_smul_sub_apply hA z (Ring.inverse (z • (1 : E →L[𝕜] E) - A) x)
     rw [hmul] at hle
     exact (le_inv_mul_iff₀ hz).mpr hle

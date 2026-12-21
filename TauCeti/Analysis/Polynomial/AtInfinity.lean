@@ -77,16 +77,6 @@ open Asymptotics Filter MeasureTheory Topology
 
 variable {P : Polynomial ℂ}
 
-/-- A monic complex polynomial of degree `m` is asymptotic to `z ^ m` at infinity:
-`P z / z ^ m → 1` in the cocompact filter. -/
-theorem Monic.tendsto_eval_div_pow_natDegree_cocompact (hP : P.Monic) :
-    Tendsto (fun z ↦ P.eval z / z ^ P.natDegree) (cocompact ℂ) (𝓝 1) := by
-  have hz : ∀ᶠ z : ℂ in cocompact ℂ, z ≠ 0 :=
-    (isCompact_singleton (x := (0 : ℂ))).compl_mem_cocompact
-  have he := Polynomial.isEquivalent_cobounded_leading_monomial (P := P)
-  simp only [hP.leadingCoeff, one_mul, Metric.cobounded_eq_cocompact] at he
-  exact (isEquivalent_iff_tendsto_one (hz.mono fun z hz ↦ pow_ne_zero _ hz)).mp he
-
 /-- Every complex polynomial `P` satisfies `P z / z ^ P.natDegree → P.leadingCoeff` along
 `Bornology.cobounded ℂ`. -/
 theorem tendsto_eval_div_pow_natDegree_cobounded (P : Polynomial ℂ) :
@@ -98,12 +88,16 @@ theorem tendsto_eval_div_pow_natDegree_cobounded (P : Polynomial ℂ) :
   have heq' : (fun z : ℂ ↦ P.eval z / z ^ P.natDegree) ~[Bornology.cobounded ℂ]
       Function.const ℂ P.leadingCoeff := by
     refine heq.trans (Filter.EventuallyEq.isEquivalent ?_)
-    have hz : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, z ≠ 0 := by
-      rw [Metric.cobounded_eq_cocompact]
-      exact (isCompact_singleton (x := (0 : ℂ))).compl_mem_cocompact
-    filter_upwards [hz] with z hz
+    filter_upwards [Bornology.eventually_ne_cobounded (0 : ℂ)] with z hz
     exact mul_div_cancel_right₀ _ (pow_ne_zero _ hz)
   exact heq'.tendsto_const
+
+/-- A monic complex polynomial of degree `m` is asymptotic to `z ^ m` at infinity:
+`P z / z ^ m → 1` in the cocompact filter. -/
+theorem Monic.tendsto_eval_div_pow_natDegree_cocompact (hP : P.Monic) :
+    Tendsto (fun z ↦ P.eval z / z ^ P.natDegree) (cocompact ℂ) (𝓝 1) := by
+  simpa [hP.leadingCoeff, Metric.cobounded_eq_cocompact] using
+    tendsto_eval_div_pow_natDegree_cobounded P
 
 /-- If `p, q : Polynomial ℂ` with `q ≠ 0` and `‖p.eval z / q.eval z‖` is bounded on an unbounded
 set `S ⊆ ℂ`, then `p.natDegree ≤ q.natDegree`. -/
@@ -127,16 +121,13 @@ theorem natDegree_le_of_forall_norm_eval_div_le {p q : Polynomial ℂ} (hq : q �
     (tendsto_pow_atTop (Nat.sub_ne_zero_of_lt hlt)).comp tendsto_norm_cobounded_atTop
   have hratio : Tendsto (fun z : ℂ ↦ ‖p.eval z / q.eval z‖) (Bornology.cobounded ℂ) atTop := by
     refine (hconst.pos_mul_atTop (div_pos hlead_p hlead_q) hpow_top).congr' ?_
-    have hz : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, z ≠ 0 := by
-      rw [Metric.cobounded_eq_cocompact]
-      exact (isCompact_singleton (x := (0 : ℂ))).compl_mem_cocompact
     have hqz : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, q.eval z ≠ 0 := by
       have hq_ne : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, q.eval z / z ^ q.natDegree ≠ 0 :=
         (tendsto_eval_div_pow_natDegree_cobounded q).eventually_ne
           (Polynomial.leadingCoeff_ne_zero.mpr hq)
       filter_upwards [hq_ne] with z hzd hq0
       exact hzd (by simp [hq0])
-    filter_upwards [hz, hqz] with z hz hqz
+    filter_upwards [Bornology.eventually_ne_cobounded (0 : ℂ), hqz] with z hz hqz
     rw [norm_div, norm_div, norm_div, norm_pow, norm_pow]
     have hpow : ‖z‖ ^ p.natDegree = ‖z‖ ^ q.natDegree * ‖z‖ ^ (p.natDegree - q.natDegree) := by
       rw [← pow_add, add_tsub_cancel_of_le hlt.le]

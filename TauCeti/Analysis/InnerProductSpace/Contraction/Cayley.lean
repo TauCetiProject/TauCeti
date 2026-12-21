@@ -35,7 +35,7 @@ rational functions of `A` bounded on the closed left half-plane `{z : ℂ | z.re
 
 * `ContinuousLinearMap.norm_cayleyCoord_one_neg_le_one`: the Cayley transform
   `TauCeti.cayleyCoord 1 (-A)` is a contraction.
-* `ContinuousLinearMap.norm_aeval_mul_inverse_le_of_re_inner_nonpos`: **von Neumann's inequality
+* `ContinuousLinearMap.norm_aeval_mul_ringInverse_le_of_re_inner_nonpos`: **von Neumann's inequality
   for rational functions of operators with nonpositive numerical range**.
 
 ## References
@@ -65,8 +65,7 @@ theorem norm_cayleyCoord_one_neg_le_one {A : H →L[ℂ] H}
   · refine opNorm_le_bound _ zero_le_one fun y => ?_
     rw [one_mul]
     set x : H := Ring.inverse ((1 : H →L[ℂ] H) - A) y
-    have hxy : ((1 : H →L[ℂ] H) - A) x = y := by
-      rw [← comp_apply, ← mul_def, Ring.mul_inverse_cancel _ hu, one_def, id_apply]
+    have hxy : ((1 : H →L[ℂ] H) - A) x = y := apply_ringInverse_apply hu y
     have hVy : cayleyCoord (1 : H →L[ℂ] H) (-A) y = ((1 : H →L[ℂ] H) + A) x := by
       rw [cayleyCoord_neg, mul_def, comp_apply]
     rw [hVy, ← hxy]
@@ -254,7 +253,7 @@ range.** Let `A : H →L[ℂ] H` be a bounded operator on a complex Hilbert spac
 `∀ x, (⟪A x, x⟫_ℂ).re ≤ 0`, and let `p, q : ℂ[X]` be complex polynomials such that `q` has no
 roots in `{z : ℂ | z.re ≤ 0}` and `‖p.eval z / q.eval z‖ ≤ c` for all `z` with `z.re ≤ 0`.
 Then `‖Polynomial.aeval A p * Ring.inverse (Polynomial.aeval A q)‖ ≤ c`. -/
-theorem norm_aeval_mul_inverse_le_of_re_inner_nonpos
+theorem norm_aeval_mul_ringInverse_le_of_re_inner_nonpos
     {A : H →L[ℂ] H} (hA : ∀ x : H, (⟪A x, x⟫_ℂ).re ≤ 0)
     (p q : ℂ[X]) (hq : ∀ z : ℂ, z.re ≤ 0 → q.eval z ≠ 0)
     {c : ℝ} (hc : ∀ z : ℂ, z.re ≤ 0 → ‖p.eval z / q.eval z‖ ≤ c) :
