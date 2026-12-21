@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.Lp.PiLp
 public import TauCeti.Probability.RandomSums.Norm
 import TauCeti.MeasureTheory.Constructions.Pi
 
@@ -16,6 +17,9 @@ For probability laws, inserting zero coordinates also preserves the random norm,
 including at the essential supremum and when the law has no finite moments.
 These identities allow finite type and cotype tests to be transported between
 index types and compared at different lengths.
+Restricting to a single row of an array indexed by `ι × κ` likewise identifies the
+`ℓᵖ` norm of the row sums with the sequence of row moments
+(`MeasureTheory.Measure.eLpNorm_toLp_sum_smul_eq_eLpNorm_count_lawNorm`).
 
 ## References
 
@@ -68,5 +72,21 @@ theorem lawNorm_extend_zero [IsProbabilityMeasure ν] (e : ι ↪ κ) (x : ι �
     (Finset.stronglyMeasurable_fun_sum Finset.univ
       fun i _ ↦ (measurable_pi_apply i).stronglyMeasurable.smul_const (x i)).aestronglyMeasurable
     (TauCeti.measurePreserving_pi_comp_embedding (fun _ : κ ↦ ν) e)
+
+/-- The matching moment of the finite sequence of row sums is the sequence norm of
+the individual row moments. Entries outside the selected row integrate out. -/
+theorem eLpNorm_toLp_sum_smul_eq_eLpNorm_count_lawNorm [IsProbabilityMeasure ν]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] [Fact (1 ≤ s)] (x : ι × κ → E) :
+    eLpNorm (fun z : ι × κ → 𝕜 ↦ WithLp.toLp s (fun i ↦ ∑ j, z (i, j) • x (i, j))) s
+        (Measure.pi fun _ : ι × κ ↦ ν) =
+      eLpNorm (fun i ↦ lawNorm ν s (fun j ↦ x (i, j))) s Measure.count := by
+  rw [← eLpNorm_count_eLpNorm_eval_piLp]
+  congr 1
+  funext i
+  rw [lawNorm_def]
+  exact eLpNorm_comp_measurePreserving
+    (by fun_prop : Continuous (fun z : κ → 𝕜 ↦ ∑ j, z j • x (i, j))).aestronglyMeasurable
+    (TauCeti.measurePreserving_pi_comp_embedding (fun _ : ι × κ ↦ ν)
+      ⟨fun j ↦ (i, j), fun _ _ h ↦ (Prod.mk.inj h).2⟩)
 
 end MeasureTheory.Measure

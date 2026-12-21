@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Length
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-public import TauCeti.Probability.RandomSums.Norm.Product
+public import TauCeti.Probability.RandomSums.UnitRandomization
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 
 /-!
