@@ -296,7 +296,16 @@ theorem exists_hasDerivAt_neg_fderiv_mpullbackWithin_comp_of_forall_eq_zero
   -- The solution is `A u = dφ_{1,1-u}(x) ∘ P + (1 - P)`.
   refine ⟨fun u ↦ (G (1 - u)).comp Pq + (1 - Pq), fun u ↦ ?_, by ext w; simp [hG₁],
     fun v hv ↦ ?_⟩
-  · have h := (hGd (1 - u)).clm_comp_add_one_sub hPP' (hGP' (1 - u))
+  · have hL : ((-((fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
+        (X (1 - u)) (range I)) (extChartAt I x x) : E →L[ℝ] E) :
+          TangentSpace I x →L[ℝ] TangentSpace I x)).comp P : E →L[ℝ] E) =
+        (-(fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
+          (X (1 - u)) (range I)) (extChartAt I x x) : E →L[ℝ] E)).comp Pq := by
+      -- The two sides differ only in reading the tangent space at `x` as the model space `E`.
+      subst hPq
+      rfl
+    rw [hL]
+    have h := (hGd (1 - u)).clm_comp_add_one_sub hPP' (hGP' (1 - u))
     subst hPq hG
     exact h
   · -- On the range of `P`, `A 1 = G 0`.
