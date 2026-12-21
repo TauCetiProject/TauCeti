@@ -424,7 +424,7 @@ theorem isQuotientCoveringMap_flatConnection [FiniteDimensional ℝ EG] [IB.Boun
     IsQuotientCoveringMap
       (WithHorizontalLeafTopology.proj :
         WithHorizontalLeafTopology (ρ.flatConnection hp IB IG) → X) Gᵐᵒᵖ :=
-  WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ (ρ.isConnectionForm_flatConnection hp)
+  WithHorizontalLeafTopology.isQuotientCoveringMap_proj (ρ.isConnectionForm_flatConnection hp)
     (ρ.gaugeCurvature_flatConnection hp hβ)
 
 variable (IB IG) in

@@ -303,7 +303,7 @@ def flatHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b 
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
     (A : flatConnectionForms G P IB IG hβ) : FundamentalGroup B b →* G :=
   WithHorizontalLeafTopology.holonomy
-    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ
+    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj
       ((mem_flatConnectionForms_iff hβ).1 A.property).1
       ((mem_flatConnectionForms_iff hβ).1 A.property).2) x₀ hx₀
 
