@@ -17,10 +17,11 @@ At a nonpositive integer lower parameter the first terms of the regularized seri
 `Complex.regularizedGaussHypergeometric_neg_natCast_lower` expresses the remaining tail
 on the cut plane as a power times an ordinary Gauss function. This gives the proportionality factor
 for solutions of the Gauss equation when the exponents at zero differ by a positive integer.
+`Complex.regularizedGaussHypergeometric_zero_lower` gives the formula at `c = 0`.
 
 `Complex.tendsto_gaussHypergeometric_div_Gamma` recovers the regularized value at every lower
 parameter as a punctured limit of the quotient by Gamma.
-For `m, ℓ : ℕ`, `Complex.tendsto_gaussHypergeometric_sub_natCast` gives the finite limit
+For `m, ℓ : ℕ`, `Complex.tendsto_gaussHypergeometric_sub_natCast_lower` gives the finite limit
 of the ordinary Gauss function as `a → -m` along `c = a - ℓ` in terms of the derivative
 of the regularized function along this line.
 
@@ -75,6 +76,13 @@ theorem regularizedGaussHypergeometric_neg_natCast_lower (a b : ℂ) (n : ℕ) (
       simp [coeff_regularizedGaussHGFunSeries, he, Gamma_neg_nat_eq_zero]
   · simp [hz]
 
+/-- At lower parameter zero, the regularized Gauss function is `a b z` times the
+ordinary Gauss function with upper parameters increased by one and lower parameter two. -/
+theorem regularizedGaussHypergeometric_zero_lower (a b z : ℂ) :
+    regularizedGaussHypergeometric a b 0 z =
+      a * b * z * gaussHypergeometric (a + 1) (b + 1) 2 z := by
+  simpa using regularizedGaussHypergeometric_neg_natCast_lower a b 0 z
+
 /-- The punctured limit of `F / Γ` at any lower parameter is the regularized Gauss function.
 This includes the poles of Gamma, where the quotient itself is zero (DLMF 15.2.3_5). -/
 theorem tendsto_gaussHypergeometric_div_Gamma (a b c₀ z : ℂ) :
@@ -93,7 +101,7 @@ theorem tendsto_gaussHypergeometric_div_Gamma (a b c₀ z : ℂ) :
 /-- DLMF 15.2.6. Along `c = a - ℓ` the zero of the regularized function cancels the
 Gamma pole at `a = -m`. The limit involves the derivative along this line, so it need
 not agree with the value obtained by terminating the series before varying `c`. -/
-theorem tendsto_gaussHypergeometric_sub_natCast (b : ℂ) (m ℓ : ℕ) (z : ℂ) :
+theorem tendsto_gaussHypergeometric_sub_natCast_lower (b : ℂ) (m ℓ : ℕ) (z : ℂ) :
     Tendsto (fun a : ℂ => gaussHypergeometric a b (a - ℓ) z) (𝓝[≠] (-(m : ℂ)))
       (𝓝 ((-1) ^ (m + ℓ) / ((m + ℓ)! : ℂ) *
         deriv (fun a : ℂ => regularizedGaussHypergeometric a b (a - ℓ) z) (-m))) := by
