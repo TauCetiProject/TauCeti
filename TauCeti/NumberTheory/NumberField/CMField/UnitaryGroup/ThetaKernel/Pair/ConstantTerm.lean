@@ -55,9 +55,10 @@ modulo its centre and its rational points.
   radical are continuous and bounded by `‖θ₀‖ ‖f[x_T⁻¹ ξ]‖`.
 * `TauCeti.IsotropicSplitting.hasSum_radicalThetaTerm`: the constant term of the theta kernel at
   `1` is `∑_ξ CT_ξ(f)`.
-* `TauCeti.IsotropicSplitting.quotientMean_centerCoeff_thetaIntegral`: for a target-bounded datum
-  `f` and a finite measure `ν`, the constant term at `g` of the theta integral
-  `k ↦ ∫ θ(ω_{a,b}(k, h) f) dν(h)` is `∫ ∑_ξ CT_ξ(ω_{a,b}(g, h) f) dν(h)`.
+* `quotientMean_centerCoeff_zero_thetaIntegral_eq_integral_tsum_radicalThetaTerm`, in
+  `TauCeti.IsotropicSplitting`: for a target-bounded datum `f` and a finite measure `ν`, the
+  constant term at `g` of the theta integral `k ↦ ∫ θ(ω_{a,b}(k, h) f) dν(h)` is
+  `∫ ∑_ξ CT_ξ(ω_{a,b}(g, h) f) dν(h)`.
 
 The proof combines the Gram-fibre expansion of the Fourier coefficients of the kernel along the
 centre (`TauCeti.IsotropicSplitting.centerCoeff_pairWeilRep_eq_tsum`), the trivial Heisenberg
@@ -387,9 +388,9 @@ growth. Then for every finite measure `ν` on `G(s′)` and every `g ∈ G(s)`, 
 `c ∈ M_{n₀ × p}(𝔸) / M_{n₀ × p}(E)` of its Fourier coefficient at `0` along the centre at
 `n(x₀⁻¹ c, 0) g`, is `∫ ∑_ξ CT_ξ(ω_{a,b}(g, h) f) dν(h)`. The hypotheses on `θ`, `θ₀` and `μ` are
 those of `TauCeti.IsotropicSplitting.hasSum_radicalThetaTerm`. -/
-theorem quotientMean_centerCoeff_thetaIntegral [MeasurableSpace (adelicUnitaryGroup E s')]
-    [OpensMeasurableSpace (adelicUnitaryGroup E s')] (ν : Measure (adelicUnitaryGroup E s'))
-    [IsFiniteMeasure ν] {f : W.spaceOfData (pairSigns s' s)}
+theorem quotientMean_centerCoeff_zero_thetaIntegral_eq_integral_tsum_radicalThetaTerm
+    [MeasurableSpace (adelicUnitaryGroup E s')] [OpensMeasurableSpace (adelicUnitaryGroup E s')]
+    (ν : Measure (adelicUnitaryGroup E s')) [IsFiniteMeasure ν] {f : W.spaceOfData (pairSigns s' s)}
     (hf : (W.pairThetaKernel a b h₄ h₇ hθ).IsTargetBounded f) (g : adelicUnitaryGroup E s) :
     (principalMatrixProdSubgroup E n₀ p).quotientMean (fun c ↦
         D.centerCoeff 0 ((W.pairThetaKernel a b h₄ h₇ hθ).thetaIntegral ν f)
