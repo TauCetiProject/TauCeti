@@ -700,6 +700,12 @@ theorem integralPointsToConeComplex_mk (B : BranchComplex.{u}) {n : ℕ} (c : B.
     B.integralPointsToConeComplex (Cone.mk c w) = Cone.mk c (Nat.cast ∘ w) :=
   (rfl)
 
+/-- The inclusion of integral points preserves total weight under natural-number coercion. -/
+@[simp] theorem totalWeight_integralPointsToConeComplex {B : BranchComplex.{u}}
+    (x : B.IntegralPoints) :
+    (B.integralPointsToConeComplex x).totalWeight = (x.totalWeight : ℝ≥0) :=
+  Cone.totalWeight_mapWeight (Nat.castAddMonoidHom ℝ≥0) x
+
 /-- The inclusion of integral points is injective. -/
 theorem integralPointsToConeComplex_injective (B : BranchComplex.{u}) :
     Function.Injective B.integralPointsToConeComplex :=

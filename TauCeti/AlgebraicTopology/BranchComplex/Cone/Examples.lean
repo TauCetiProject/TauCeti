@@ -104,7 +104,7 @@ theorem Cone.mk_truncatedUnit_comp_perm {M : Type v} [Zero M] {k n : ℕ}
   mk_comp_of_mem_stabilizer (by rw [stabilizer_truncatedUnit_eq_top]; exact Subgroup.mem_top σ) w
 
 /-- The transposition fixes the unique two-cell, so swapping its weights preserves its point. -/
-theorem Cone.mk_foldedEdge_swap {M : Type v} [Zero M] (w : Fin 2 → M) :
+example {M : Type v} [Zero M] (w : Fin 2 → M) :
     Cone.mk (truncatedUnitCell.{u} 2 2 le_rfl) (w ∘ Equiv.swap 0 1) =
       Cone.mk (truncatedUnitCell.{u} 2 2 le_rfl) w :=
   Cone.mk_truncatedUnit_comp_perm (Equiv.swap 0 1) (truncatedUnitCell 2 2 le_rfl) w
