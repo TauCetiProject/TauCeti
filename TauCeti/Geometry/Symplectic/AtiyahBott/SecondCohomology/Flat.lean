@@ -134,7 +134,8 @@ private theorem exists_parallelChart (hA : IsConnectionForm A) (hF : gaugeCurvat
     (b : B) {N : Set B} (hN : N ∈ 𝓝 b) :
     ∃ C : ParallelChart A β, b ∈ C.U ∧ (C.U : Set B) ⊆ N := by
   obtain ⟨U, hU, hbU, hUN, Z, hframe, hpar⟩ :=
-    hA.exists_parallelFrame hβ (.of_forall fun _ _ _ ↦ by rw [hF]; rfl) hN
+    hA.exists_parallelFrame hβ
+      (.of_forall fun _ _ _ ↦ by rw [hF, Submodule.coe_zero, Pi.zero_apply]) hN
   obtain ⟨W, hbW, hWU, ⟨Ψ⟩⟩ := exists_opens_subset_diffeomorph_euclideanSpace (n := ⊤)
     (BoundarylessManifold.isInteriorPoint (I := IB) (x := b)) (hU.mem_nhds hbU)
   exact ⟨⟨W, (toEuclidean (E := EB)).toDiffeomorph.trans Ψ.symm, Z,
@@ -236,7 +237,7 @@ private theorem apply_eq_apply (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA
       C'.parallel u x' hx'.2, sub_self]
   obtain ⟨O, hO, hOζ⟩ := (hA.eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero
     (mem_adTensorialForms.1 ζ.property) (C.U ⊓ C'.U).isOpen hζd
-    (.of_forall fun _ _ _ ↦ by rw [hF]; rfl) ⟨hx, hx'⟩
+    (.of_forall fun _ _ _ ↦ by rw [hF, Submodule.coe_zero, Pi.zero_apply]) ⟨hx, hx'⟩
     (by rw [hζval, hv, hu, sub_self])).exists_mem
   -- A form `θ` of integral one supported near `π x`, in both charts.
   obtain ⟨θ, hθU, hθ⟩ := exists_compactlySupportedClosedForms_integralTopForm_eq_one o (proj G P x)

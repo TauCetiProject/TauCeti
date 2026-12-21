@@ -234,7 +234,8 @@ theorem isInvolutiveDistribution_horizontalDistribution_iff
       (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x (w 1)))
   · intro hF
     rw [← isInvolutiveDistributionOn_univ]
-    exact isInvolutiveDistributionOn_horizontalDistribution fun x _ ↦ by rw [hF]; rfl
+    exact isInvolutiveDistributionOn_horizontalDistribution fun x _ ↦ by
+      rw [hF, Submodule.coe_zero, Pi.zero_apply]
 
 /-- **A horizontal distribution involutive near a point has a horizontal local section through
 it.** If the horizontal distribution `ker A` of a connection form `A` is involutive on a
@@ -282,14 +283,12 @@ theorem exists_isHorizontalSectionOn_of_eventually_gaugeCurvature_eq_zero (hA : 
 /-- **A flat connection has horizontal local sections.** If the curvature of a connection form `A`
 vanishes, then through every point `p` of the total space passes a horizontal local section over an
 open neighbourhood of `π p`. -/
-theorem exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+theorem exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) (p : ManifoldTotalSpace G P) :
     ∃ U : Set B, IsOpen U ∧ proj G P p ∈ U ∧
       ∃ s : B → ManifoldTotalSpace G P, IsHorizontalSectionOn A s U ∧ s (proj G P p) = p :=
-  hA.exists_isHorizontalSectionOn_of_isInvolutiveDistributionOn
-    (((hA.isInvolutiveDistribution_horizontalDistribution_iff hβ).2 hF).isInvolutiveDistributionOn
-      univ) Filter.univ_mem
+  hA.exists_isHorizontalSectionOn_of_eventually_gaugeCurvature_eq_zero
+    (.of_forall fun _ ↦ by rw [hF, Submodule.coe_zero, Pi.zero_apply])
 
 /-- **Flat connections are those with horizontal local sections through every point.** The
 curvature of a
@@ -300,7 +299,7 @@ theorem gaugeCurvature_eq_zero_iff_forall_exists_isHorizontalSectionOn
     gaugeCurvature β A = 0 ↔ ∀ p : ManifoldTotalSpace G P, ∃ U : Set B, IsOpen U ∧
       proj G P p ∈ U ∧ ∃ s : B → ManifoldTotalSpace G P, IsHorizontalSectionOn A s U ∧
         s (proj G P p) = p := by
-  refine ⟨fun hF ↦ hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF, fun h ↦ ?_⟩
+  refine ⟨fun hF ↦ hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hF, fun h ↦ ?_⟩
   refine Subtype.ext (funext fun p ↦ ?_)
   obtain ⟨U, hU, hpU, s, hs, hsp⟩ := h p
   rw [← hsp]
@@ -346,12 +345,11 @@ theorem gaugeCurvature_eq_zero_iff_forall_exists_trivialization
 vanishes, every point of the base has an open neighbourhood `U` such that every `C²` loop staying in
 `U` has trivial holonomy, based at any point over its base point. -/
 theorem exists_isOpen_forall_holonomy_eq_one_of_gaugeCurvature_eq_zero [T2Space G]
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0) (p : ManifoldTotalSpace G P) :
+    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) (p : ManifoldTotalSpace G P) :
     ∃ U : Set B, IsOpen U ∧ proj G P p ∈ U ∧ ∀ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 2 γ →
       (∀ t, γ t ∈ U) → ∀ t₀ t : ℝ, γ t = γ t₀ → ∀ q : ManifoldTotalSpace G P,
         proj G P q = γ t₀ → holonomy A γ t₀ t q = 1 := by
-  obtain ⟨U, hU, hpU, s, hs, -⟩ := hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF p
+  obtain ⟨U, hU, hpU, s, hs, -⟩ := hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hF p
   exact ⟨U, hU, hpU, fun γ hγ hγU t₀ t hts q hq ↦ hs.holonomy_eq_one hA hU hγ hγU hts hq⟩
 
 end IsConnectionForm
