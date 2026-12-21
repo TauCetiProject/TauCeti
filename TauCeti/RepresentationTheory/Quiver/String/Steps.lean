@@ -134,6 +134,9 @@ private theorem cannot_turn {p : Path i j} {e : j ⟶ m}
   | @cons v _ p f =>
     obtain ⟨l, r, h₁, -, rfl⟩ := segment_iff.mp h
     obtain ⟨l', r', h₂, -, he⟩ := segment_iff.mp g
+    -- Inject the position equality before rewriting, since the proof field depends on the paths.
+    -- On the left, mapPath on cons maps f to f.toPos by Symmetrify.of.map, and comp
+    -- pushes through cons. On the right, comp with toPath reduces to appending e.toNeg.
     have h' : (l.comp (Symmetrify.of.mapPath p)).cons f.toPos = l'.cons e.toNeg := by
       injection he
     have hv := Path.obj_eq_of_cons_eq_cons h'
