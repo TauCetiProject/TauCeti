@@ -227,14 +227,14 @@ theorem inverse_apply_apply (f : DGAlgHom hA hB) (hf : Function.Bijective f) (a 
 
 /-- A bijective morphism composed with its inverse is the identity of the target. -/
 @[simp]
-theorem comp_inverse (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
+theorem comp_inverse_cancel (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
     f.comp (f.inverse hf) = DGAlgHom.id hB := by
   ext b
   rw [comp_apply, apply_inverse_apply, id_apply]
 
 /-- The inverse of a bijective morphism composed with it is the identity of the source. -/
 @[simp]
-theorem inverse_comp (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
+theorem inverse_comp_cancel (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
     (f.inverse hf).comp f = DGAlgHom.id hA := by
   ext a
   rw [comp_apply, inverse_apply_apply, id_apply]
