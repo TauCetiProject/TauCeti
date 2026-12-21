@@ -46,10 +46,15 @@ with `ω_G ≅ O_C ⧸ p^{1/2}` has degree `1/2`, although `ω_G` has no finite 
 * `AddValuation.groupSchemeDegree_le_add_of_isShortExact`: over a valuation ring,
   `deg H ≤ deg H' + deg H''` for a short exact sequence `1 → H' → H → H'' → 1`. Fargues proves
   equality, the additivity of the degree, over the ring of integers of a valued extension of
-  `ℚ_p`, using the co-Lie complex; it is not proved here, because the right exact conormal
-  sequence `ω_{H''} → ω_H → ω_{H'} → 0` alone gives only this inequality.
+  `ℚ_p`, using the co-Lie complex; it is not proved here in general, because the right exact
+  conormal sequence `ω_{H''} → ω_H → ω_{H'} → 0` alone gives only this inequality.
+* `AddValuation.groupSchemeDegree_eq_add_of_isShortExact_of_injective`: over a valuation ring,
+  equality `deg H = deg H' + deg H''` holds whenever `ω_{H''} → ω_H` is injective.
 * `AddValuation.groupSchemeDegree_eq_of_isShortExact_of_etale`: an étale quotient does not change
   the degree.
+* `AddValuation.groupSchemeDegree_eq_of_isShortExact_of_etale_kernel`: dividing by an étale
+  subgroup does not change the degree. As étale groups have degree zero for `v` nonnegative, the
+  degree is then additive whenever the kernel or the quotient is étale.
 * `AddValuation.groupSchemeDegree_ne_top`: over a valuation ring, for `v` infinite only at zero,
   the degree of a group whose order is nonzero in `R` is finite: the order kills `ω_G`
   (`FiniteLocallyFreeCommAffineGroupSchemeCat.isTorsion_cotangentSpaceFunctor_obj`). In particular,
@@ -200,6 +205,28 @@ theorem groupSchemeDegree_eq_of_isShortExact_of_etale
   exact v.fittingDegree_congr (LinearEquiv.ofBijective _
     ⟨hinj, cotangentSpaceFunctor_map_surjective h.surjective⟩)
 
+/-- **Dividing by an étale subgroup does not change the degree.** For a short exact sequence
+`1 → H' → H → H'' → 1` of finite locally free commutative group schemes over `Spec R` with `H'`
+étale, `deg H = deg H''`: the pullback `ω_{H''} → ω_H` of conormal modules is then an
+isomorphism. This holds over every ring and for every additive valuation. -/
+theorem groupSchemeDegree_eq_of_isShortExact_of_etale_kernel
+    {H' H H'' : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} {i : H' ⟶ H}
+    {π : H ⟶ H''}
+    (h : CommHopfAlgCat.IsShortExact
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map π.op).hom
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map i.op).hom)
+    (hH' : AlgebraicGeometry.Etale H'.obj.obj.X.hom) :
+    v.groupSchemeDegree H = v.groupSchemeDegree H'' := by
+  have : Subsingleton ((cotangentSpaceFunctor R).obj (op H')) :=
+    (ModuleCat.isZero_iff_subsingleton).1 ((etale_iff_isZero_cotangentSpaceFunctor_obj H').1 hH')
+  -- With `ω_{H'} = 0`, exactness of `ω_{H''} → ω_H → ω_{H'}` makes the first map surjective.
+  have hsurj : Function.Surjective ((cotangentSpaceFunctor R).map π.op).hom := fun y ↦
+    (exact_cotangentSpaceFunctor_map h y).1 (Subsingleton.elim _ _)
+  exact (v.fittingDegree_congr (LinearEquiv.ofBijective _
+    ⟨injective_cotangentSpaceFunctor_map_of_etale h hH', hsurj⟩)).symm
+
 section IsBezout
 
 variable [IsBezout R]
@@ -273,6 +300,25 @@ theorem groupSchemeDegree_le_add_of_isShortExact (hv : ∀ x, 0 ≤ v x)
     v.groupSchemeDegree H ≤ v.groupSchemeDegree H' + v.groupSchemeDegree H'' :=
   (v.fittingDegree_le_add_of_exact hv (cotangentSpaceFunctor_map_surjective h.surjective)
     (exact_cotangentSpaceFunctor_map h)).trans_eq (add_comm _ _)
+
+/-- **Additivity of the degree along a left exact conormal sequence.** Over a valuation ring, for
+`v` nonnegative on `R`, a short exact sequence `1 → H' → H → H'' → 1` of finite locally free
+commutative group schemes over `Spec R` whose conormal map `ω_{H''} → ω_H` is injective gives
+`deg H = deg H' + deg H''`. The conormal sequence `0 → ω_{H''} → ω_H → ω_{H'} → 0` is then
+exact. Injectivity holds, for instance, when `H'` is étale
+(`FiniteLocallyFreeCommAffineGroupSchemeCat.injective_cotangentSpaceFunctor_map_of_etale`). -/
+theorem groupSchemeDegree_eq_add_of_isShortExact_of_injective (hv : ∀ x, 0 ≤ v x)
+    {H' H H'' : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} {i : H' ⟶ H}
+    {π : H ⟶ H''}
+    (h : CommHopfAlgCat.IsShortExact
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map π.op).hom
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map i.op).hom)
+    (hinj : Function.Injective ((cotangentSpaceFunctor R).map π.op).hom) :
+    v.groupSchemeDegree H = v.groupSchemeDegree H' + v.groupSchemeDegree H'' :=
+  (v.fittingDegree_eq_add_of_exact hv hinj (cotangentSpaceFunctor_map_surjective h.surjective)
+    (exact_cotangentSpaceFunctor_map h)).trans (add_comm _ _)
 
 end ValuationRing
 

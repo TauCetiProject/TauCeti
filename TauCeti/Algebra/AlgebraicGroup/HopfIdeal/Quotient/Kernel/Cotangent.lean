@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
+public import Mathlib.RingTheory.Smooth.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Smooth
 
 /-!
 # The conormal sequence of a short exact sequence of affine groups
@@ -21,7 +24,8 @@ right exact sequence of cotangent spaces at the identity
 
 over an arbitrary commutative base ring. Faithful flatness of `G → Q` is not used. The first map
 is not injective in general: for `1 → μ_p → μ_{p²} → μ_p → 1` over `𝔽_p` it is zero, while
-`ω_{μ_p} ≅ 𝔽_p`.
+`ω_{μ_p} ≅ 𝔽_p`. It is injective when the kernel `N` is smooth, for instance étale, since
+`G → Q` is then smooth, so that the sequence `0 → ω_Q → ω_G → ω_N → 0` is exact.
 
 This is the cotangent-space form of `TauCeti.CommHopfAlgCat.kernelLieEquiv`, which identifies the
 Lie algebra of the kernel with the kernel of the differential. Over a general base ring the
@@ -37,6 +41,8 @@ vanishes. Over a domain of characteristic `p` this fails: `ω_{μ_p}` is free of
 * `TauCeti.CommHopfAlgCat.IsShortExact.exact_cotangentSpaceMap`: exactness of
   `ω_Q → ω_G → ω_N` for a short exact sequence; the second map is surjective by
   `TauCeti.Bialgebra.cotangentSpaceMap_surjective`.
+* `TauCeti.CommHopfAlgCat.IsShortExact.injective_cotangentSpaceMap_of_smooth`: injectivity of
+  `ω_Q → ω_G` when the kernel is smooth.
 
 ## References
 
@@ -75,5 +81,22 @@ theorem IsShortExact.exact_cotangentSpaceMap {p : Q ⟶ G} {i : G ⟶ N} (h : Is
     Function.Exact (Bialgebra.cotangentSpaceMap p.hom) (Bialgebra.cotangentSpaceMap i.hom) :=
   Bialgebra.exact_cotangentSpaceMap h.surjective
     (h.ker_eq.trans (by rw [kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal]))
+
+/-- **Left exactness of the conormal sequence for a smooth kernel.** For a short exact sequence
+`1 → N → G → Q → 1` of affine groups with `N` smooth over the base, for instance étale, the
+cotangent map `ω_Q → ω_G` is injective. With `IsShortExact.exact_cotangentSpaceMap`, the conormal
+sequence `0 → ω_Q → ω_G → ω_N → 0` is then exact. -/
+theorem IsShortExact.injective_cotangentSpaceMap_of_smooth {p : Q ⟶ G} {i : G ⟶ N}
+    (h : IsShortExact p i) [Algebra.Smooth R N] :
+    Function.Injective (Bialgebra.cotangentSpaceMap p.hom) := by
+  -- The kernel of `G → Q` is `N`, so `G → Q` is smooth, in particular formally smooth.
+  have : Algebra.Smooth R (G ⧸ (kernelHopfIdeal p).toIdeal) :=
+    Algebra.Smooth.of_equiv (_root_.CommHopfAlgCat.ofIso h.kernelIso).toAlgEquiv.symm
+  have hp := (_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal p
+    h.faithfullyFlat).mpr this
+  let := p.hom.toAlgHom.toRingHom.toAlgebra
+  have : Algebra.Smooth Q G := hp
+  exact p.hom.cotangentSpaceMap_injective_of_formallySmooth
+    (inferInstanceAs (Algebra.FormallySmooth Q G))
 
 end TauCeti.CommHopfAlgCat
