@@ -121,8 +121,31 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_map_comp_init_last_eq_compPr
   -- Subsampling the prefix at the observation times reads off `x (t i)` for `i ≤ k`.
   rfl
 
-/-- The cylinder product formula for an s-finite initial measure. -/
-private theorem markovChainLaw_setOf_forall_apply_eq_of_sFinite [SFinite ν]
+/-- For any history event `C` up to time `n` on which the state at time `n` is constantly `a`,
+the mass of `C` followed by a measurable set `B` at time `n + d` factors as the mass of `C`
+times `(κ ^ d) a B`. This holds for every initial measure `ν`. -/
+private theorem markovChainLaw_inter_preimage_eval_add_of_const
+    {n d : ℕ} {a : α} {C : Set (ℕ → α)} {B : Set α}
+    (hC : MeasurableSet[Filtration.piLE n] C) (hCa : ∀ x ∈ C, x n = a) (hB : MeasurableSet B) :
+    markovChainLaw ν κ (C ∩ (fun x => x (n + d)) ⁻¹' B) =
+      markovChainLaw ν κ C * (κ ^ d : Kernel α α) a B := by
+  have hC' : MeasurableSet C := Filtration.piLE.le n _ hC
+  have hS : MeasurableSet (C ∩ (fun x : ℕ → α => x (n + d)) ⁻¹' B) :=
+    hC'.inter (measurable_pi_apply (n + d) hB)
+  -- Integrate the Dirac-started Markov property against `ν`.
+  rw [Measure.markovChainLaw_eq_comp, Measure.bind_apply hS (Kernel.aemeasurable _),
+    Measure.bind_apply hC' (Kernel.aemeasurable _),
+    ← lintegral_mul_const _ (Kernel.measurable_coe _ hC')]
+  refine lintegral_congr fun x => ?_
+  rw [Kernel.markovChainKernel_apply,
+    Measure.markovChainLaw_inter_preimage_eval_add (Measure.dirac x) κ n d hC hB,
+    setLIntegral_congr_fun hC' (fun y hy => by rw [hCa y hy]), setLIntegral_const, mul_comm]
+
+/-- **Cylinder probabilities of the chain.** On a state space with measurable singletons, for
+nondecreasing times `t 0 ≤ … ≤ t k`, the probability that the chain visits `w 0, …, w k` at those
+times is the time-`t 0` weight of `w 0` times the product of the multi-step transition weights
+over the gaps. This holds for every initial measure `ν`. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq
     [MeasurableSingletonClass α] (k : ℕ) {t : Fin (k + 1) → ℕ} (ht : Monotone t)
     (w : Fin (k + 1) → α) :
     markovChainLaw ν κ {x | ∀ i, x (t i) = w i} =
@@ -141,58 +164,29 @@ private theorem markovChainLaw_setOf_forall_apply_eq_of_sFinite [SFinite ν]
       ht (Fin.castSucc_le_castSucc_iff.2 (Fin.le_last i))
     have hnd : n + (t (Fin.last (k + 1)) - n) = t (Fin.last (k + 1)) :=
       Nat.add_sub_cancel' (ht (Fin.le_last _))
-    set B := {x : ℕ → α | ∀ i : Fin (k + 1), x (t i.castSucc) = w i.castSucc}
-    -- The first `k + 1` observations form an event of the history through time `n`.
-    have hB : MeasurableSet[Filtration.piLE n] B := by
-      rw [Filtration.piLE_eq_comap_prefix]
-      refine ⟨⋂ i : Fin (k + 1), (fun u : Fin (n + 1) → α =>
-        u ⟨t i.castSucc, Nat.lt_succ_of_le (hle i)⟩) ⁻¹' {w i.castSucc},
-        MeasurableSet.iInter fun i => measurable_pi_apply _ (measurableSet_singleton _), ?_⟩
-      ext x
-      simp [B]
+    set C := {x : ℕ → α | ∀ i : Fin (k + 1), x (t i.castSucc) = w i.castSucc}
+    have hC : MeasurableSet[Filtration.piLE n] C := by
+      simp only [C, Set.ofPred_forall]
+      exact MeasurableSet.iInter fun i =>
+        Filtration.adapted_piLE.measurable_le (hle i) (measurableSet_singleton _)
     have hset : {x : ℕ → α | ∀ i, x (t i) = w i} =
-        B ∩ (fun x => x (n + (t (Fin.last (k + 1)) - n))) ⁻¹' {w (Fin.last (k + 1))} := by
+        C ∩ (fun x => x (n + (t (Fin.last (k + 1)) - n))) ⁻¹' {w (Fin.last (k + 1))} := by
       ext x
       simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff,
-        hnd, B]
+        hnd, C]
       exact ⟨fun h => ⟨fun i => h _, h _⟩, fun h i => Fin.lastCases h.2 h.1 i⟩
-    -- The induction hypothesis computes the mass of `B`, the cylinder at the first `k + 1` times.
-    have hB' := ih (ht.comp Fin.strictMono_castSucc.monotone) (w ∘ Fin.castSucc)
-    simp only [Function.comp_apply] at hB'
-    -- On `B` the integrand is the constant transition weight out of `w k`.
-    rw [hset, Measure.markovChainLaw_inter_preimage_eval_add ν κ n _ hB
+    rw [hset, markovChainLaw_inter_preimage_eval_add_of_const ν κ hC (fun x hx => hx (Fin.last k))
         (measurableSet_singleton _),
-      setLIntegral_congr_fun (Filtration.piLE.le n _ hB) (fun x hx => by rw [hx (Fin.last k)]),
-      setLIntegral_const, hB', Fin.prod_univ_castSucc]
+      ih (t := fun i => t i.castSucc) (ht.comp Fin.strictMono_castSucc.monotone)
+        (fun i => w i.castSucc), Fin.prod_univ_castSucc]
     simp only [Fin.castSucc_zero, Fin.succ_last, Fin.succ_castSucc, n]
     ring
 
-/-- **Cylinder probabilities of the chain.** On a state space with measurable singletons, for
-nondecreasing times `t 0 ≤ … ≤ t k`, the probability that the chain visits `w 0, …, w k` at those
-times is the time-`t 0` weight of `w 0` times the product of the multi-step transition weights
-over the gaps. This holds for every initial measure `ν`. -/
-theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq
-    [MeasurableSingletonClass α] (k : ℕ) {t : Fin (k + 1) → ℕ} (ht : Monotone t)
-    (w : Fin (k + 1) → α) :
-    markovChainLaw ν κ {x | ∀ i, x (t i) = w i} =
-      ((κ ^ t 0 : Kernel α α) ∘ₘ ν) {w 0} *
-        ∏ i : Fin k, (κ ^ (t i.succ - t i.castSucc)) (w i.castSucc) {w i.succ} := by
-  have hS : MeasurableSet {x : ℕ → α | ∀ i, x (t i) = w i} := by
-    simp only [Set.ofPred_forall]
-    exact MeasurableSet.iInter fun i => measurable_pi_apply _ (measurableSet_singleton _)
-  -- Integrate the formula for the chains started at fixed states against `ν`.
-  rw [Measure.markovChainLaw_eq_comp, Measure.bind_apply hS (Kernel.aemeasurable _),
-    Measure.bind_apply (measurableSet_singleton _) (Kernel.aemeasurable _),
-    ← lintegral_mul_const _ (Kernel.measurable_coe _ (measurableSet_singleton _))]
-  refine lintegral_congr fun x => ?_
-  rw [Kernel.markovChainKernel_apply, markovChainLaw_setOf_forall_apply_eq_of_sFinite _ κ k ht w,
-    Measure.dirac_bind (Kernel.measurable _)]
-
-/-- **Cylinder-and-event probabilities of the chain.** On a state space with measurable
-singletons, for nondecreasing times `t 0 ≤ … ≤ t k`, gap `d`, and a measurable set `B`, the
-probability that the chain visits `w 0, …, w k` at times `t 0, …, t k` and lands in `B` at time
-`t k + d` is the cylinder probability multiplied by `(κ ^ d) (w k) B`. This holds for every
-initial measure `ν`. -/
+/-- **Cylinder-and-event measures of the chain.** On a state space with measurable singletons,
+for nondecreasing times `t 0 ≤ … ≤ t k`, gap `d`, and a measurable set `B`, the measure of the
+event that the chain visits `w 0, …, w k` at times `t 0, …, t k` and lies in `B` at time
+`t k + d` is the cylinder mass multiplied by `(κ ^ d) (w k) B`. This holds for every initial
+measure `ν`. -/
 theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq_and_mem
     [MeasurableSingletonClass α] (k : ℕ) {t : Fin (k + 1) → ℕ} (ht : Monotone t) (d : ℕ)
     (w : Fin (k + 1) → α) {B : Set α} (hB : MeasurableSet B) :
@@ -200,35 +194,20 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq_and_me
       ((κ ^ t 0 : Kernel α α) ∘ₘ ν) {w 0} *
         (∏ i : Fin k, (κ ^ (t i.succ - t i.castSucc)) (w i.castSucc) {w i.succ}) *
         (κ ^ d : Kernel α α) (w (Fin.last k)) B := by
-  set n := t (Fin.last k)
-  set C : Set (ℕ → α) := {x | ∀ i, x (t i) = w i}
-  have hC : MeasurableSet[Filtration.piLE n] C := by
-    simp only [C, Set.ofPred_forall]
+  have hC : MeasurableSet[Filtration.piLE (t (Fin.last k))] {x : ℕ → α | ∀ i, x (t i) = w i} := by
+    simp only [Set.ofPred_forall]
     exact MeasurableSet.iInter fun i =>
-      ((Filtration.adapted_piLE (t i)).mono (Filtration.piLE.mono (ht (Fin.le_last i))) le_rfl :
-        Measurable[Filtration.piLE n] fun x : ℕ → α => x (t i)) (measurableSet_singleton (w i))
-  have hset : {x : ℕ → α | (∀ i, x (t i) = w i) ∧ x (n + d) ∈ B} =
-      C ∩ (fun x : ℕ → α => x (n + d)) ⁻¹' B := rfl
-  have hS : MeasurableSet {x : ℕ → α | (∀ i, x (t i) = w i) ∧ x (n + d) ∈ B} :=
-    (Filtration.piLE.le n _ hC).inter (measurable_pi_apply (n + d) hB)
-  have hdirac (x : α) :
-      markovChainLaw (Measure.dirac x) κ {y | (∀ i, y (t i) = w i) ∧ y (n + d) ∈ B} =
-        ((κ ^ t 0 : Kernel α α) ∘ₘ Measure.dirac x) {w 0} *
-          (∏ i : Fin k, (κ ^ (t i.succ - t i.castSucc)) (w i.castSucc) {w i.succ}) *
-          (κ ^ d : Kernel α α) (w (Fin.last k)) B := by
-    rw [hset, Measure.markovChainLaw_inter_preimage_eval_add (Measure.dirac x) κ n d hC hB,
-      setLIntegral_congr_fun (Filtration.piLE.le n _ hC) (fun y hy => by rw [hy (Fin.last k)]),
-      setLIntegral_const, Measure.markovChainLaw_setOf_forall_apply_eq _ κ k ht w, mul_comm]
-  rw [Measure.markovChainLaw_eq_comp, Measure.bind_apply hS (Kernel.aemeasurable _),
-    Measure.bind_apply (measurableSet_singleton _) (Kernel.aemeasurable _),
-    mul_assoc, ← lintegral_mul_const _ (Kernel.measurable_coe _ (measurableSet_singleton _))]
-  refine lintegral_congr fun x => ?_
-  rw [Kernel.markovChainKernel_apply, hdirac x, Measure.dirac_bind (Kernel.measurable _), mul_assoc]
+      Filtration.adapted_piLE.measurable_le (ht (Fin.le_last i)) (measurableSet_singleton _)
+  -- Splitting the conjunction turns the trailing membership into a preimage.
+  have hset : {x : ℕ → α | (∀ i, x (t i) = w i) ∧ x (t (Fin.last k) + d) ∈ B} =
+      {x | ∀ i, x (t i) = w i} ∩ (fun x => x (t (Fin.last k) + d)) ⁻¹' B := rfl
+  rw [hset, markovChainLaw_inter_preimage_eval_add_of_const ν κ hC (fun x hx => hx (Fin.last k)) hB,
+    Measure.markovChainLaw_setOf_forall_apply_eq ν κ k ht w]
 
 /-- Prefix cylinder probability for a Markov chain started deterministically at `w 0`: the
 probability that the first `m + 1` states equal `w 0, …, w m` is the product of the one-step
 transition probabilities. -/
-theorem markovChainLaw_dirac_setOf_forall_apply_val_eq
+theorem _root_.ProbabilityTheory.Kernel.markovChainLaw_dirac_setOf_forall_apply_val_eq
     [MeasurableSingletonClass α] (m : ℕ) (w : Fin (m + 1) → α) :
     markovChainLaw (Measure.dirac (w 0)) κ {x | ∀ i : Fin (m + 1), x i.val = w i} =
       ∏ i : Fin m, κ (w i.castSucc) {w i.succ} := by
@@ -240,7 +219,7 @@ theorem markovChainLaw_dirac_setOf_forall_apply_val_eq
 /-- Prefix cylinder-and-event probability for a Markov chain started deterministically at `w 0`:
 the probability of following `w 0, …, w m` and landing in a measurable set `B` at time `m + 1`
 is the product of the one-step transition probabilities times `κ (w (Fin.last m)) B`. -/
-theorem markovChainLaw_dirac_setOf_forall_apply_val_eq_and_mem
+theorem _root_.ProbabilityTheory.Kernel.markovChainLaw_dirac_setOf_forall_apply_val_eq_and_mem
     [MeasurableSingletonClass α] (m : ℕ) (w : Fin (m + 1) → α) {B : Set α}
     (hB : MeasurableSet B) :
     markovChainLaw (Measure.dirac (w 0)) κ
@@ -282,6 +261,25 @@ theorem _root_.ProbabilityTheory.HasLaw.measure_setOf_forall_eq_markovChainLaw
     Measure.map_apply₀ h.aemeasurable hS.nullMeasurableSet]
   -- The preimage of the path cylinder under the path map is the cylinder event of `X`.
   rfl
+
+/-- **Cylinder-and-event measures of a Markov chain.** If the path of `X` has law
+`markovChainLaw ν κ` on a state space with measurable singletons, then for nondecreasing times
+`t 0 ≤ … ≤ t k`, gap `d`, and a measurable set `B`, the measure of the event that `X` visits
+`w 0, …, w k` at those times and lies in `B` at time `t k + d` is given by
+`MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq_and_mem`. -/
+theorem _root_.ProbabilityTheory.HasLaw.measure_setOf_forall_eq_and_mem_markovChainLaw
+    [MeasurableSingletonClass α] (h : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) μ) (k : ℕ)
+    {t : Fin (k + 1) → ℕ} (ht : Monotone t) (d : ℕ) (w : Fin (k + 1) → α) {B : Set α}
+    (hB : MeasurableSet B) :
+    μ {ω | (∀ i, X (t i) ω = w i) ∧ X (t (Fin.last k) + d) ω ∈ B} =
+      ((κ ^ t 0 : Kernel α α) ∘ₘ ν) {w 0} *
+        (∏ i : Fin k, (κ ^ (t i.succ - t i.castSucc)) (w i.castSucc) {w i.succ}) *
+        (κ ^ d : Kernel α α) (w (Fin.last k)) B := by
+  have hS : MeasurableSet {x : ℕ → α | (∀ i, x (t i) = w i) ∧ x (t (Fin.last k) + d) ∈ B} := by
+    simp only [Set.ofPred_and, Set.ofPred_forall]
+    exact (MeasurableSet.iInter fun i =>
+      measurable_pi_apply _ (measurableSet_singleton _)).inter (measurable_pi_apply _ hB)
+  rw [h.measure_eq hS, Measure.markovChainLaw_setOf_forall_apply_eq_and_mem ν κ k ht d w hB]
 
 end Process
 
