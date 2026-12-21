@@ -52,8 +52,6 @@ any ring homomorphism `R →+* A⟦x⟧` sending the two lines to `eˣ` and `e�
 * `TauCeti.PreLambdaStructure.wittenTheta_add`: `Θ_q(x + y) = Θ_q(x) Θ_q(y)`, with the finite
   sum form `TauCeti.PreLambdaStructure.wittenTheta_sum`.
 * `TauCeti.PreLambdaHom.map_wittenTheta`: morphisms of pre-λ structures preserve `Θ_q`.
-* `TauCeti.PreLambdaStructure.IsLine.symSeries_add_sub_two_mul`: for line elements `l`, `m`,
-  `σ_t(l + m - 2) (1 - l t) (1 - m t) = (1 - t)²`.
 * `TauCeti.PreLambdaStructure.map_wittenTheta_add_sub_two_eq_wittenQProduct`: the comparison
   with the `q`-part of the characteristic series of the Witten genus.
 
@@ -161,16 +159,6 @@ theorem wittenTheta_nsmul (n : ℕ) (x : R) : Λ.wittenTheta (n • x) = Λ.witt
 /-! ### Line elements and the characteristic series of the Witten genus -/
 
 variable {Λ}
-
-/-- For line elements `l` and `m`, when `1` is also a line element,
-`σ_t(l + m - 2) = (1 - t)² / ((1 - l t) (1 - m t))`. -/
-theorem IsLine.symSeries_add_sub_two_mul {l m : R} (hl : Λ.IsLine l) (hm : Λ.IsLine m)
-    (h₁ : Λ.IsLine 1) :
-    Λ.symSeries (l + m - 2) * ((1 - C l * X) * (1 - C m * X)) = (1 - X) ^ 2 := by
-  have h2 : (2 : R) = ((2 : ℕ) : R) := by norm_num
-  rw [h2, symSeries_sub_natCast h₁, symSeries_add]
-  linear_combination (Λ.symSeries m * (1 - C m * X) * (1 - X) ^ 2) * hl.symSeries_mul_one_sub +
-    (1 - X) ^ 2 * hm.symSeries_mul_one_sub
 
 /-- **The Chern character of `Θ_q(L ⊕ L* - 2)`.** Let `l` and `m` be line elements, with `1` also a
 line element, and let `φ : R →+* A⟦x⟧` send `l` to `eˣ` and `m` to `e⁻ˣ`, as the Chern character

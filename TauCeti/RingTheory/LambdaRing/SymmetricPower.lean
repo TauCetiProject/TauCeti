@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.LambdaRing.Basic
 
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
@@ -41,6 +42,8 @@ series are the building blocks of the characteristic series `Θ_q` of the Witten
 * `TauCeti.PreLambdaStructure.IsLine.symSeries_eq`: `σ_t l = ∑ₙ lⁿ tⁿ` for a line element `l`.
 * `TauCeti.PreLambdaStructure.symSeries_sub_natCast`: `σ_t (x - r) = σ_t x · (1 - t)ʳ` when `1`
   is a line element.
+* `TauCeti.PreLambdaStructure.IsLine.symSeries_add_sub_two_mul`: for line elements `l`, `m`,
+  `σ_t(l + m - 2) (1 - l t) (1 - m t) = (1 - t)²`.
 * `TauCeti.PreLambdaHom.map_symSeries`: morphisms of pre-λ structures preserve `σ_t`.
 
 ## References
@@ -153,6 +156,16 @@ theorem symSeries_sub_natCast (h₁ : Λ.IsLine 1) (x : R) (r : ℕ) :
     Λ.symSeries (x - r) = Λ.symSeries x * (1 - X) ^ r := by
   rw [sub_eq_add_neg, symSeries_add, ← nsmul_one, ← smul_neg, symSeries_nsmul, h₁.symSeries_neg,
     map_one, one_mul]
+
+/-- For line elements `l` and `m`, when `1` is also a line element,
+`σ_t(l + m - 2) = (1 - t)² / ((1 - l t) (1 - m t))`. -/
+theorem IsLine.symSeries_add_sub_two_mul {l m : R} (hl : Λ.IsLine l) (hm : Λ.IsLine m)
+    (h₁ : Λ.IsLine 1) :
+    Λ.symSeries (l + m - 2) * ((1 - C l * X) * (1 - C m * X)) = (1 - X) ^ 2 := by
+  have h2 : (2 : R) = ((2 : ℕ) : R) := by norm_num
+  rw [h2, symSeries_sub_natCast h₁, symSeries_add]
+  linear_combination (Λ.symSeries m * (1 - C m * X) * (1 - X) ^ 2) * hl.symSeries_mul_one_sub +
+    (1 - X) ^ 2 * hm.symSeries_mul_one_sub
 
 end PreLambdaStructure
 
