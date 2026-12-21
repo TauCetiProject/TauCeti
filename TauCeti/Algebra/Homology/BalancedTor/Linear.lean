@@ -126,4 +126,16 @@ theorem balancedTorLinearIsoOfFunctorLinearIso_hom_app
   (Category.assoc _ _ _).trans (congrArg (· ≫ _)
     (NatIso.leftDerived_hom (G := V ⋙ (ModCat.linearTensor R).obj (F.obj M)) (e.app M) n))
 
+open scoped ModCat ModuleCat.Algebra in
+variable (R A) in
+/-- **`Tor` over a ring as `R`-linear `Tor` over its one-object category.** The `R`-modules
+`Tor_n^A(M, N)` are the `R`-modules `ModCat.linearTor R n` over the `R`-linear category
+`SingleObj Aᵐᵒᵖ` of the corresponding modules, naturally in both modules. This refines
+`balancedTorForgetIso`, which compares the underlying abelian groups with `ModCat.tor`. -/
+def balancedTorLinearIso (n : ℕ) :
+    BalancedTor R A n ≅ (moduleCatMulOppositeEquivModCatOp.{v} A).functor ⋙
+      ModCat.linearTor (C := SingleObj Aᵐᵒᵖ) R n ⋙
+        (Functor.whiskeringLeft _ _ _).obj (moduleCatEquivModCat.{v} A).functor :=
+  balancedTorLinearIsoOfFunctorLinearIso R A (BalancedTensorProduct.functorLinearIso R A) n
+
 end TauCeti

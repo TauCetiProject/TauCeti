@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Opposite
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Functor
 
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.Algebra.Category.ModuleCat.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Adjunction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Swap
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Basic
@@ -37,7 +39,10 @@ For an algebra `A` over a commutative ring `R`, the same comparison identifies t
 abelian group of the `R`-module `M ⊗_A N` with the coend tensor
 (`TauCeti.BalancedTensorProduct.tensorObjForgetIso`), naturally in both modules
 (`TauCeti.BalancedTensorProduct.functorForgetIso`). Since the coend tensor with a fixed module is a
-left adjoint, it follows that `M ⊗_A -` is right exact.
+left adjoint, it follows that `M ⊗_A -` is right exact. Both sides are `R`-linear in the left
+module, `SingleObj Aᵐᵒᵖ` being `R`-linear, so this comparison is an isomorphism of `R`-modules: the
+`R`-module `M ⊗_A N` is the `R`-linear coend tensor `ModCat.linearTensor R`
+(`TauCeti.BalancedTensorProduct.functorLinearIso`).
 
 Over the opposite category `(SingleObj Aᵐᵒᵖ)ᵒᵖ`, a right `Aᵐᵒᵖ`-module `P`, which is a left
 `A`-module through `RingEquiv.opOp A`, and a left `Aᵐᵒᵖ`-module `M` have coend tensor product the
@@ -367,6 +372,70 @@ theorem functorForgetIso_hom_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleC
 theorem functorForgetIso_inv_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
     ((functorForgetIso R A).inv.app M).app N = (tensorObjForgetIso R M N).inv :=
   functorForgetIsoOfIntIso_inv_app_app R _ _ _ M N
+
+section Linear
+
+open scoped TauCeti.ModCat ModuleCat.Algebra
+
+/-- The component at a right module `M` of `functorLinearIso`, lifting that of
+`functorForgetIso` to `R`-modules. -/
+private noncomputable def functorLinearIsoApp (M : ModuleCat.{v} Aᵐᵒᵖ) :
+    (functor R A).obj M ≅ (moduleCatEquivModCat.{v} A).functor ⋙
+      (ModCat.linearTensor R).obj ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M) :=
+  Functor.isoOfModuleCoeffIsoOfLinear ((functorForgetIso R A).app M ≪≫
+    Functor.isoWhiskerLeft (moduleCatEquivModCat.{v} A).functor
+      ((ModCat.linearTensorForgetIso R).app _).symm)
+
+variable (A) in
+/-- **The balanced tensor product is the `R`-linear one-object coend tensor product.** The
+balanced tensor product bifunctor over `A`, valued in `R`-modules, is the `R`-linear coend tensor
+product bifunctor `ModCat.linearTensor R` over `SingleObj Aᵐᵒᵖ`, naturally in both modules. Its
+underlying maps are those of `functorForgetIso` (`functorLinearIso_hom_app_app_apply`). -/
+noncomputable def functorLinearIso :
+    functor.{v} R A ≅
+      (moduleCatMulOppositeEquivModCatOp.{v} A).functor ⋙ ModCat.linearTensor R ⋙
+        (Functor.whiskeringLeft _ _ _).obj (moduleCatEquivModCat.{v} A).functor :=
+  NatIso.ofComponents (functorLinearIsoApp R) fun f ↦ by
+      ext N z
+      simp only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply, functorLinearIsoApp,
+        Functor.isoOfModuleCoeffIsoOfLinear_hom_app_apply, Iso.trans_hom,
+        Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Iso.symm_hom, Iso.app_inv,
+        ConcreteCategory.comp_apply, Iso.app_hom, Functor.comp_map,
+        Functor.whiskeringLeft_obj_map]
+      -- Both sides are the two sides of the naturality square of `functorForgetIso` at `f`, read
+      -- through the identity comparisons `linearTensorForgetIso` and
+      -- `linearTensor_flip_map_hom_apply`.
+      exact (ModCat.linearTensorForgetIso_inv_app_app_apply R _ _ _).trans
+        ((ConcreteCategory.congr_hom
+          (NatTrans.congr_app ((functorForgetIso R A).hom.naturality f) N) z).trans
+          ((ModCat.linearTensor_flip_map_hom_apply R _ _ _).symm.trans
+            (congrArg _ (ModCat.linearTensorForgetIso_inv_app_app_apply R _ _ _).symm)))
+
+/-- The `R`-linear comparison `functorLinearIso` has the underlying maps of `functorForgetIso`,
+whose components are `tensorObjForgetIso`. -/
+theorem functorLinearIso_hom_app_app_apply (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A)
+    (z : ((functor R A).obj M).obj N) :
+    ((functorLinearIso R A).hom.app M).app N z = (tensorObjForgetIso R M N).hom z := by
+  simp only [functorLinearIso, NatIso.ofComponents_hom_app, functorLinearIsoApp,
+    Functor.isoOfModuleCoeffIsoOfLinear_hom_app_apply, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Iso.symm_hom, Iso.app_inv, Iso.app_hom,
+    functorForgetIso_hom_app_app]
+  exact ModCat.linearTensorForgetIso_inv_app_app_apply R _ _ _
+
+/-- The inverse of the `R`-linear comparison `functorLinearIso` has the underlying maps of the
+inverse of `functorForgetIso`, whose components are the inverses of `tensorObjForgetIso`. -/
+theorem functorLinearIso_inv_app_app_apply (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A)
+    (y : ((ModCat.linearTensor R).obj ((moduleCatMulOppositeEquivModCatOp A).functor.obj M)).obj
+      ((moduleCatEquivModCat A).functor.obj N)) :
+    ((functorLinearIso R A).inv.app M).app N y = (tensorObjForgetIso R M N).inv y := by
+  simp only [functorLinearIso, NatIso.ofComponents_inv_app, functorLinearIsoApp,
+    Functor.isoOfModuleCoeffIsoOfLinear_inv_app_apply, Iso.trans_inv, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app, Iso.symm_inv, Iso.app_inv, Iso.app_hom,
+    functorForgetIso_inv_app_app]
+  exact congrArg (tensorObjForgetIso R M N).inv
+    (ModCat.linearTensorForgetIso_hom_app_app_apply (C := SingleObj Aᵐᵒᵖ) R _ _ y)
+
+end Linear
 
 variable (A) in
 /-- The underlying abelian-group-valued balanced tensor product bifunctor over `Aᵐᵒᵖ`, formed over

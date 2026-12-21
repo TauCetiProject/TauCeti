@@ -42,7 +42,9 @@ When `A` is an `R`-algebra, `SingleObj A` is `R`-linear by the instance
 `TauCeti.ModCat.linear` makes `ModCat (SingleObj Aᵐᵒᵖ)` an `R`-linear category, with `r` acting
 through the source as in `CategoryTheory.AdditiveFunctor.sourceLinear`, and
 `TauCeti.moduleCatEquivModCat A` is `R`-linear for the action of `R` on `A`-modules through
-`algebraMap R A` (`TauCeti.moduleCatEquivModCat_functor_linear`). If `A` is `w`-small, then
+`algebraMap R A` (`TauCeti.moduleCatEquivModCat_functor_linear`); likewise the forward functor of
+`TauCeti.moduleCatMulOppositeEquivModCatOp A` is `R`-linear
+(`TauCeti.moduleCatMulOppositeEquivModCatOp_functor_linear`). If `A` is `w`-small, then
 `SingleObj Aᵐᵒᵖ` is essentially `w`-small, by `TauCeti.small_mulOpposite`
 (`TauCeti/Logic/Small/Opposite.lean`).
 
@@ -403,6 +405,23 @@ theorem moduleCatMulOppositeEquivModCatOp_functor_map_hom_app
     ((moduleCatMulOppositeEquivModCatOp A).functor.map φ).hom.app X =
       AddCommGrpCat.ofHom φ.hom.toAddMonoidHom :=
   (rfl)
+
+open scoped TauCeti.ModCat ModuleCat.Algebra in
+/-- For an algebra `A` over a commutative ring `R`, the forward functor of
+`moduleCatMulOppositeEquivModCatOp A` is `R`-linear, for the action of `r` on right `A`-modules
+through `algebraMap R Aᵐᵒᵖ r` (`ModuleCat.Algebra`) and the action on modules over
+`(SingleObj Aᵐᵒᵖ)ᵒᵖ` through the source (`TauCeti.ModCat.linear`). -/
+instance moduleCatMulOppositeEquivModCatOp_functor_linear (R : Type*) [CommRing R]
+    [Algebra R A] : (moduleCatMulOppositeEquivModCatOp.{v} A).functor.Linear R where
+  map_smul {M N} f r := by
+    ext X x
+    simp only [moduleCatMulOppositeEquivModCatOp_functor_map_hom_app,
+      AdditiveFunctor.sourceLinear_smul_hom_app,
+      moduleCatMulOppositeEquivModCatOp_functor_obj_obj_map, ModuleCat.hom_smul, Linear.unop_smul,
+      unop_id]
+    -- Both sides act on `f x`: on the left by `r`, through `algebraMap R Aᵐᵒᵖ`, and on the right by
+    -- `r • 1 : Aᵐᵒᵖ`.
+    exact (smul_one_smul Aᵐᵒᵖ r (f.hom x : N)).symm
 
 /-- On the right module associated to `F`, the scalar `a` acts by the value of `F` on `a.op.op`. -/
 @[simp]
