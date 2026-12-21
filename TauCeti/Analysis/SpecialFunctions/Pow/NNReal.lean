@@ -312,12 +312,16 @@ theorem mul_rpow_lt_of_lt_rpow_of_le_mul {p q : ℝ} (hpq : p.HolderConjugate q)
   calc L * H ≤ C * A ^ (1 / p) * H := by gcongr
     _ = C * H * A ^ (1 / p) := by ring
 
+/-- For `1 ≤ p`, `a ^ p = a * a ^ (p - 1)` in `ℝ≥0∞`. -/
+theorem rpow_eq_mul_rpow_sub_one (a : ℝ≥0∞) {p : ℝ} (hp : 1 ≤ p) :
+    a ^ p = a * a ^ (p - 1) := by
+  conv_lhs => rw [← add_sub_cancel 1 p,
+    rpow_add_of_nonneg 1 (p - 1) zero_le_one (sub_nonneg.2 hp), rpow_one]
+
 /-- For `1 ≤ r` and `a ≤ b`, `a ^ r ≤ b ^ (r - 1) * a`. -/
 theorem rpow_le_rpow_sub_one_mul {a b : ℝ≥0∞} (hab : a ≤ b) {r : ℝ} (hr : 1 ≤ r) :
     a ^ r ≤ b ^ (r - 1) * a := by
-  calc a ^ r = a ^ (r - 1) * a := by
-        conv_lhs => rw [← sub_add_cancel r 1]
-        rw [rpow_add_of_nonneg _ _ (by linarith) zero_le_one, rpow_one]
+  calc a ^ r = a ^ (r - 1) * a := by rw [rpow_eq_mul_rpow_sub_one a hr, mul_comm]
     _ ≤ b ^ (r - 1) * a := by gcongr
 
 /-- **The tangent-line inequality for powers in `ℝ≥0∞`.** For `1 ≤ r`, the increment of `x ↦ x ^ r`
@@ -692,21 +696,10 @@ theorem min_le_rpow_one_sub_mul_rpow (x y : ℝ≥0∞) {p : ℝ} (hp₀ : 0 ≤
     _ ≤ x ^ (1 - p) * y ^ p := mul_le_mul' (rpow_le_rpow (min_le_left _ _) (sub_nonneg.2 hp₁))
         (rpow_le_rpow (min_le_right _ _) hp₀)
 
-/-- For `1 ≤ p`, `a ^ p = a * a ^ (p - 1)` in `ℝ≥0∞`. -/
-theorem rpow_eq_mul_rpow_sub_one (a : ℝ≥0∞) {p : ℝ} (hp : 1 ≤ p) :
-    a ^ p = a * a ^ (p - 1) := by
-  conv_lhs => rw [← add_sub_cancel 1 p,
-    rpow_add_of_nonneg 1 (p - 1) zero_le_one (sub_nonneg.2 hp), rpow_one]
-
 /-- For `0 < p`, `a ^ p = ⨆ t < a, t ^ p` in `ℝ≥0∞`. -/
 theorem rpow_eq_iSup_lt (a : ℝ≥0∞) {p : ℝ} (hp : 0 < p) :
     a ^ p = ⨆ (t : ℝ≥0∞) (_ : t < a), t ^ p := by
-  refine le_antisymm ?_ (iSup₂_le fun t ht ↦ rpow_le_rpow ht.le hp.le)
-  refine le_of_forall_lt_imp_le_of_dense fun b hb ↦ ?_
-  have hlt : b ^ p⁻¹ < a := by
-    simpa [← rpow_mul, mul_inv_cancel₀ hp.ne'] using rpow_lt_rpow hb (inv_pos.2 hp)
-  calc b = (b ^ p⁻¹) ^ p := by rw [← rpow_mul, inv_mul_cancel₀ hp.ne', rpow_one]
-    _ ≤ _ := le_iSup₂ (f := fun t (_ : t < a) ↦ t ^ p) (b ^ p⁻¹) hlt
+  simp only [← ENNReal.iSup_rpow_of_pos hp, ENNReal.iSup_lt_eq_self]
 
 /-- A nonpositive real power is antitone on `ℝ≥0∞`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`. -/
 theorem rpow_le_rpow_of_nonpos {x y : ℝ≥0∞} {z : ℝ} (hxy : x ≤ y) (hz : z ≤ 0) :
@@ -989,9 +982,7 @@ theorem rpow_one_sub_inv_mul_le_add_rpow {r : ℝ} (hr : 1 ≤ r) (x y : ℝ≥0
             congr 1
             field_simp
     calc x ^ (1 - r⁻¹) * y ≤ y ^ (r - 1) * y := by gcongr
-      _ = y ^ (r - 1) * y ^ (1 : ℝ) := by rw [ENNReal.rpow_one]
-      _ = y ^ r := by
-          rw [← ENNReal.rpow_add_of_nonneg _ _ (by linarith) zero_le_one, sub_add_cancel]
+      _ = y ^ r := by rw [mul_comm, ← ENNReal.rpow_eq_mul_rpow_sub_one y hr]
       _ ≤ x + y ^ r := le_add_self
 
 /-- A bound `‖a‖ ≤ ‖b‖ + ‖c‖` between norms, raised to a power `q ≥ 1` in `ℝ≥0∞`:
